@@ -199,6 +199,31 @@ describe("advanceOnce", () => {
     ]);
   });
 
+  it("actor 结果声明不需要舞台：只推 npc，齐平后仍收 world", async () => {
+    const npc = entry("戈特", "agent", 0);
+    const base = makePort({
+      states: [
+        { order: order([npc], npc), round: round() },
+        { order: order([entry("戈特", "agent", 1)], null), round: round() },
+      ],
+      stages: [stage("炉厅", ["戈特"])],
+    });
+    const requests: TurnRequest[] = [];
+    const port: AdvancePort = {
+      ...base,
+      runTurn: async (request) => {
+        requests.push(request);
+        return {
+          jobId: "job-1",
+          result: request.kind === "npc" ? { ok: true, needsStage: false } : null,
+        } as TurnJob;
+      },
+    };
+
+    expect(await advanceOnce(port)).toEqual({ kind: "advanced", steps: ["npc", "world"] });
+    expect(requests.map((request) => request.kind)).toEqual(["npc", "world"]);
+  });
+
   it("视图过期就重读重算一次，不是这一回合的失败", async () => {
     const npc = entry("戈特", "agent", 0);
     const stale = entry("温娜", "agent", 0);
@@ -280,6 +305,18 @@ describe("advanceAfterPlayer", () => {
       { kind: "stage", stage: "stage-炉厅", stageName: "炉厅" },
       { kind: "world", expectedVersion: 3 },
     ]);
+  });
+
+  it("玩家动作声明不需要舞台：跳过 stage，但仍检查 world", async () => {
+    const actor = entry("无名旅人", "player", 1);
+    const port = makePort({
+      states: [{ order: order([actor], actor), round: round() }],
+    });
+
+    expect(
+      await advanceAfterPlayer(port, { id: "stage-炉厅", name: "炉厅" }, { needsStage: false }),
+    ).toEqual({ kind: "advanced", steps: ["world"] });
+    expect(port.requests).toEqual([{ kind: "world", expectedVersion: 3 }]);
   });
 
   it("本轮没齐平就只补 stage，不提前收 world", async () => {

@@ -257,6 +257,7 @@ export async function runActorTurn(
     ok: applied.ok,
     plan,
     loopSuccess: loop.success,
+    needsStage: applied.needsStage ?? false,
     ...(applied.death ? { death: applied.death } : {}),
     ...(applied.deathTasks ? { deathTasks: applied.deathTasks } : {}),
   };

@@ -9,7 +9,13 @@ import { enqueueTurn, fetchTurnJob, type TurnRequest } from "./api";
  * 「怎么读、怎么跑」。
  */
 export type { AdvancePort, AdvanceResult } from "@ai-trpg/api-client";
-export { advanceAfterPlayer, advanceOnce, roundComplete, stageOfActor } from "@ai-trpg/api-client";
+export {
+  advanceAfterPlayer,
+  advanceOnce,
+  needsStageOf,
+  roundComplete,
+  stageOfActor,
+} from "@ai-trpg/api-client";
 
 async function readStageMap(game: string): Promise<StageRoster[]> {
   return unwrap(await api.GET("/api/v1/games/{game}/stage-map", { params: { path: { game } } }))

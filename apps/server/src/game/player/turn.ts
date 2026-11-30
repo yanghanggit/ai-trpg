@@ -178,6 +178,7 @@ async function settlePlayerTurnOnState(
     ok: true,
     plan,
     loopSuccess: true,
+    needsStage: result.needsStage ?? false,
     ...(result.death ? { death: result.death } : {}),
     ...(result.deathTasks ? { deathTasks: result.deathTasks } : {}),
   };

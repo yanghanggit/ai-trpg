@@ -844,6 +844,8 @@ export type ActorTurnResult = TurnDelivery & {
   ok: boolean;
   plan: ActorPlan | null;
   loopSuccess: boolean;
+  /** 这次落账后游戏编排是否需要补一个舞台回合；未落账时为 false。 */
+  needsStage: boolean;
   /** 本次行动之后逐个收尾的死者；失败不回滚这次行动，但要让上层看得见。 */
   death?: DeathSettlement[];
   /** 本次行动触发的死亡任务；job 模式留给上层入队，inline 模式已跑完。 */

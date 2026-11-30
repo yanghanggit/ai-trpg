@@ -225,6 +225,7 @@ export async function settlePlan(
     }[] = [];
     const pendingMemory: { content: string; metadata: Record<string, unknown> }[] = [];
     const killed = new Map<string, DeathTrigger>();
+    let needsStage = false;
     for (const [actionIndex, action] of resolved.actions.entries()) {
       const spec = actionSpec(action.kind);
       // 逐动作取当时的舞台地址：动作组合里先 move / teleport 再说话时，后一个动作的
@@ -252,6 +253,13 @@ export async function settlePlan(
         revealed,
         trace,
       );
+      const stagePolicy = spec.needsStage;
+      if (
+        stagePolicy === undefined ||
+        (typeof stagePolicy === "function" ? stagePolicy(result) : stagePolicy)
+      ) {
+        needsStage = true;
+      }
       for (const outcome of result.outcomes ?? []) {
         if (outcome.targetDied) {
           killed.set(outcome.actorId, {
@@ -389,6 +397,7 @@ export async function settlePlan(
       ok: true,
       affixRequests,
       applied,
+      needsStage,
       ...(killed.size === 0 ? {} : { killed: [...killed.values()] }),
     };
   });

@@ -275,6 +275,12 @@ export type SettlePlanResult = {
   /** 拒绝类别，与写入 memory 的 kind 一致；轨迹按它聚合。 */
   rejectionCode?: string;
   affixRequests?: AffixRequest[];
+  /**
+   * 这次计划落账后是否需要舞台回合。
+   *
+   * 不落账时为 undefined；成功但全是本地/无舞台后果的动作时也明确给 false。
+   */
+  needsStage?: boolean;
   /** 实际落账的动作事件（事务提交后才写轨迹）。 */
   applied?: {
     event: "applied";

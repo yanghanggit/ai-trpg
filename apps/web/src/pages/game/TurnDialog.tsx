@@ -9,7 +9,12 @@ import {
   useRemoveActionOrder,
 } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
-import { advanceAfterPlayer, advanceOnce, createAdvancePort } from "../../features/turns/advance";
+import {
+  advanceAfterPlayer,
+  advanceOnce,
+  createAdvancePort,
+  needsStageOf,
+} from "../../features/turns/advance";
 import { passTurn } from "../../features/turns/api";
 import { strictTargetRef } from "../../features/turns/targets";
 import { outcomeOf, type TurnJob } from "../../features/turns/turnJob";
@@ -95,10 +100,12 @@ export default function TurnDialog({
         onClose();
         return;
       }
-      // 玩家只替代了 plan；落账之后仍与 NPC 一样走 stage → world。
+      // 玩家只替代了 plan；落账之后仍按动作结果决定是否补 stage，再检查 world。
       setFinishing(true);
       setAdvanceNote(null);
-      void advanceAfterPlayer(createAdvancePort(slug), stage)
+      void advanceAfterPlayer(createAdvancePort(slug), stage, {
+        needsStage: needsStageOf(job),
+      })
         .then(async () => {
           await queryClient.invalidateQueries({ queryKey: ["games", slug, "view"] });
           await queryClient.invalidateQueries({ queryKey: ["games", slug, "action-order"] });
@@ -277,7 +284,7 @@ export default function TurnDialog({
           {turn.job !== null && turn.isRunning ? (
             <p className="muted">{progressText(turn.job)}</p>
           ) : null}
-          {finishing ? <p className="muted">舞台与 world 收尾中…</p> : null}
+          {finishing ? <p className="muted">收尾中…</p> : null}
         </>
       ) : null}
 

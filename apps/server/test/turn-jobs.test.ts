@@ -174,7 +174,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       errorCode: null,
       // NPC 回合跑完最后停在这一格：出计划 → 落账 → 收尾。
       progress: { step: "finalizing" },
-      result: { ok: true, actions: ["wait"] },
+      result: { ok: true, actions: ["wait"], needsStage: false },
     });
     const after = (await readActionOrderOp(handle.db, game)).order;
     expect(after?.entries[0]?.turnsTaken).toBe(1);
@@ -338,7 +338,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
     expect(await readTurnJob(handle.db, game, job.jobId)).toMatchObject({
       status: "succeeded",
-      result: { ok: true, actions: ["wait"] },
+      result: { ok: true, actions: ["wait"], needsStage: false },
     });
     const after = (await readActionOrderOp(handle.db, game)).order;
     expect(after?.entries[0]?.turnsTaken).toBe(1);

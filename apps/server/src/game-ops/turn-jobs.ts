@@ -88,6 +88,8 @@ export type TurnJobResult = {
   messageCursor?: number;
   /** 这一回合实际落账的动作种类，供调用方核对。 */
   actions?: string[];
+  /** actor / player 回合之后是否还需要补一个舞台回合；其他作业层不填。 */
+  needsStage?: boolean;
 };
 
 export type TurnJobDeps = {
@@ -174,6 +176,7 @@ async function runNpcTurn(
     ok: result.ok,
     messageCursor: result.messageCursor,
     actions: result.plan?.actions.map((action) => action.kind) ?? [],
+    needsStage: result.needsStage,
   };
 }
 
@@ -199,6 +202,7 @@ async function runPlayerTurn(
     ok: true,
     messageCursor: output.messageCursor,
     actions: output.plan?.actions.map((action) => action.kind) ?? [],
+    needsStage: output.needsStage,
   };
 }
 

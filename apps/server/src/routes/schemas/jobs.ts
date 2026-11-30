@@ -21,6 +21,7 @@ const turnJobResultSchema = z
     ok: z.boolean(),
     messageCursor: z.number().optional(),
     actions: z.array(z.string()).optional(),
+    needsStage: z.boolean().optional(),
   })
   .meta({ id: "TurnJobResult" }) satisfies z.ZodType<TurnJobResult>;
 

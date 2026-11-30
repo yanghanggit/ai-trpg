@@ -1,0 +1,157 @@
+/**
+ * 舞台触发：游戏编排只在 actor 动作真的留下舞台后果时补 stage 回合。
+ *
+ * 这里钉住动作层的策略，不测编排；编排的消费逻辑在 `api-client` 的用例里。
+ */
+
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import "../src/db/env";
+import { type DatabaseHandle, openDatabase } from "../src/db/connect";
+import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { runMigrations } from "../src/db/migrate";
+import { createGame, findActorByName, getGameState, settleActorPlan } from "../src/game";
+import { actionSpec } from "../src/game/actions/registry";
+import { DEMO_USER } from "../src/identity";
+import { TEST_WORLD } from "./test-world";
+
+const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
+
+describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
+  let handle: DatabaseHandle;
+
+  beforeAll(async () => {
+    handle = openDatabase("TEST_DATABASE_URL");
+    await runMigrations(handle.db);
+    await resetDomainData(handle.db);
+    await seedDemoData(handle.db);
+  });
+
+  afterAll(async () => {
+    await handle.pool.end();
+  });
+
+  async function freshGame(name: string) {
+    return (
+      await createGame(handle.db, {
+        username: DEMO_USER.username,
+        name,
+        world: TEST_WORLD,
+      })
+    ).game.slug;
+  }
+
+  async function keeperOf(game: string) {
+    return findActorByName(await getGameState(handle.db, game), "守烬人").actor;
+  }
+
+  it("本地动作、定点对话与移动不要求舞台回合", async () => {
+    const game = await freshGame("舞台触发本地局");
+    const state = await getGameState(handle.db, game);
+    const keeper = await keeperOf(game);
+
+    const wait = await settleActorPlan(
+      handle.db,
+      state.game.id,
+      keeper.id,
+      {
+        actions: [{ kind: "wait" }],
+      },
+      true,
+    );
+    expect(wait).toMatchObject({ ok: true, needsStage: false });
+
+    const say = await settleActorPlan(
+      handle.db,
+      state.game.id,
+      keeper.id,
+      {
+        actions: [
+          {
+            kind: "say",
+            mind: "问他一句。",
+            targetActorHandle: "提灯修士",
+            message: "钟声还在吗？",
+          },
+        ],
+      },
+      true,
+    );
+    expect(say).toMatchObject({ ok: true, needsStage: false });
+
+    const unequip = await settleActorPlan(
+      handle.db,
+      state.game.id,
+      keeper.id,
+      {
+        actions: [{ kind: "unequip", slot: "armor" }],
+      },
+      true,
+    );
+    expect(unequip).toMatchObject({ ok: true, needsStage: false });
+
+    const move = await settleActorPlan(
+      handle.db,
+      state.game.id,
+      keeper.id,
+      {
+        actions: [{ kind: "move", targetStageName: "断钟中殿" }],
+      },
+      true,
+    );
+    expect(move).toMatchObject({ ok: true, needsStage: false });
+  });
+
+  it("无目标喊话要求舞台回合；舞台动作即使不点名也要求", async () => {
+    const game = await freshGame("舞台触发公共局");
+    const state = await getGameState(handle.db, game);
+    const keeper = await keeperOf(game);
+
+    const announce = await settleActorPlan(
+      handle.db,
+      state.game.id,
+      keeper.id,
+      {
+        actions: [{ kind: "announce", mind: "对门廊说。", message: "芝麻开门。" }],
+      },
+      true,
+    );
+    expect(announce).toMatchObject({ ok: true, needsStage: true });
+
+    // 拾取是舞台-owned 状态变化；这里只断言策略，实际拾取由 items 用例覆盖。
+    expect(actionSpec("pickup").needsStage).toBeUndefined();
+    expect(actionSpec("use").needsStage).toBeUndefined();
+    expect(actionSpec("fit").needsStage).toBeUndefined();
+  });
+
+  it("真的造成伤害的攻击要求舞台回合", async () => {
+    const game = await freshGame("舞台触发战斗局");
+    const state = await getGameState(handle.db, game);
+    const keeper = await keeperOf(game);
+
+    const strike = await settleActorPlan(
+      handle.db,
+      state.game.id,
+      keeper.id,
+      {
+        actions: [{ kind: "strike", targetActorHandle: "提灯修士" }],
+      },
+      true,
+    );
+    expect(strike).toMatchObject({ ok: true, needsStage: true });
+  });
+
+  it("攻击按实际命中结果决定：没造成伤害不推舞台，造成伤害才推", async () => {
+    const strike = actionSpec("strike");
+    const judge = (dealtDamage: number, targetDied = false) =>
+      typeof strike.needsStage === "function"
+        ? strike.needsStage({
+            feedback: "",
+            outcomes: [{ actorId: "target", dealtDamage, targetDied }],
+          })
+        : (strike.needsStage ?? true);
+
+    expect(judge(0)).toBe(false);
+    expect(judge(1)).toBe(true);
+    expect(judge(0, true)).toBe(true);
+  });
+});

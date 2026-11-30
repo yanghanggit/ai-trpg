@@ -1,8 +1,8 @@
 /**
  * `tick`：客户端自己编排的一次推进循环，不对应单个端点。
  *
- * 按顺位从头到尾逐个 actor：推一个回合，就推一次它所在的 stage；本轮齐平后推一次
- * world 占位回合。world 占位只收轮与记账，不跑世界模型。
+ * 按顺位从头到尾逐个 actor：推一个回合；只有回合结果声明需要舞台表达时，才推它所在的
+ * stage。本轮齐平后推一次 world 占位回合。world 占位只收轮与记账，不跑世界模型。
  * 服务器没有 tick 这个概念，这些先后关系只在这里——手点同样的顺序也能走完。
  */
 
@@ -89,7 +89,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
     name: "tick",
     group: "编排",
     summary:
-      "客户端自己编排一个 tick：按顺位逐个 actor 推回合，行动完推它所在的 stage；齐平后推 world 占位",
+      "客户端自己编排一个 tick：按顺位逐个 actor 推回合，需要舞台表达时才推它所在的 stage；齐平后推 world 占位",
     options: [
       gameOption(),
       optionalOption("--ticks <n>", "跑几个 tick，默认 1"),
@@ -136,26 +136,32 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         );
 
       /** 推一个回合；失败时回一句原因，`null` 表示落账了。视图过期重读一次再试。 */
-      const advance = async (name: string, expectedVersion: number): Promise<string | null> => {
+      const advance = async (
+        name: string,
+        expectedVersion: number,
+      ): Promise<{ failure: string | null; needsStage: boolean }> => {
         try {
-          await runTurnJob(client, input.game, "/turns/npc", { actor: name, expectedVersion });
-          return null;
+          const job = await runTurnJob(client, input.game, "/turns/npc", {
+            actor: name,
+            expectedVersion,
+          });
+          return { failure: null, needsStage: job.result?.needsStage ?? true };
         } catch (error) {
           if (!isStaleView(error)) {
-            return reason(error);
+            return { failure: reason(error), needsStage: true };
           }
           const fresh = await readOrder();
           if (fresh === null) {
-            return reason(error);
+            return { failure: reason(error), needsStage: true };
           }
           try {
-            await runTurnJob(client, input.game, "/turns/npc", {
+            const job = await runTurnJob(client, input.game, "/turns/npc", {
               actor: name,
               expectedVersion: fresh.gameVersion,
             });
-            return null;
+            return { failure: null, needsStage: job.result?.needsStage ?? true };
           } catch (retry) {
-            return reason(retry);
+            return { failure: reason(retry), needsStage: true };
           }
         }
       };
@@ -255,24 +261,32 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
               `这一回合数到 ${current.turnsTaken + 1}）`,
           );
           planned += 1;
-          const failure = await advance(entry.actorName, order.gameVersion);
-          if (failure === null) {
+          const outcome = await advance(entry.actorName, order.gameVersion);
+          let recorded = false;
+          if (outcome.failure === null) {
             advanced += 1;
+            recorded = true;
           } else if (await counted(order, entry.actorId)) {
             // 超时或连接断了，但回合其实落了账：不能补空回合，否则同一回合 +2。
             advanced += 1;
-            note(`  ${stage.name}: ${entry.actorName} 的回合已落账（${failure}）`);
+            recorded = true;
+            note(`  ${stage.name}: ${entry.actorName} 的回合已落账（${outcome.failure}）`);
           } else {
             await passStage([entry.actorName]);
-            note(`  ${stage.name}: ${entry.actorName} 空回合（${failure}）`);
+            note(`  ${stage.name}: ${entry.actorName} 空回合（${outcome.failure}）`);
             passed += 1;
           }
-          note(`  ${stage.name}: stage 回合`);
-          try {
-            await runTurnJob(client, input.game, "/turns/stage", { stage: stage.id });
-          } catch (error) {
-            note(`  ${stage.name}: stage 回合失败（${reason(error)}），继续下一个`);
-            skipped += 1;
+          // 没落账的空回合不推舞台；落账但结果没带 needsStage 时按需要处理。
+          if (recorded && outcome.needsStage) {
+            note(`  ${stage.name}: stage 回合`);
+            try {
+              await runTurnJob(client, input.game, "/turns/stage", { stage: stage.id });
+            } catch (error) {
+              note(`  ${stage.name}: stage 回合失败（${reason(error)}），继续下一个`);
+              skipped += 1;
+            }
+          } else {
+            note(`  ${stage.name}: stage 跳过`);
           }
         }
         if (!dryRun) {

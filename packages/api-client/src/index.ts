@@ -8,6 +8,7 @@ export {
   type AdvanceStepKind,
   advanceAfterPlayer,
   advanceOnce,
+  needsStageOf,
   type PlayerAction,
   type Reader,
   roundComplete,

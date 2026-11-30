@@ -111,6 +111,14 @@ export type ActorActionSpec<K extends ActionKind = ActionKind> = {
     resolved: Extract<ResolvedAction, { kind: K }>,
     input: AffixRequestInput,
   ) => AffixRequest | null;
+  /**
+   * 这次落账之后要不要跑一个舞台回合；省略为需要。
+   *
+   * 舞台回合不是「动作的展示」，而是 environment / 锚点 / 通道的写入时机，也是舞台
+   * 对本舞台事件做仲裁的时机。只有动作不可能改变这些、或明确不需要舞台即时表达时才跳过；
+   * 新增动作默认需要，避免漏掉舞台后果。
+   */
+  needsStage?: boolean | ((result: ActionResult) => boolean);
 };
 
 /** 只回反馈文本的落账实现包一层，省得每一行都写一遍结果对象。 */
@@ -122,6 +130,7 @@ function feedbackOnly<R>(
 
 export const ACTOR_ACTIONS = {
   say: {
+    needsStage: false,
     buildTool: (context) => buildSayTool(context.targets),
     parse: parseSay,
     resolve: async (context, action) =>
@@ -144,6 +153,7 @@ export const ACTOR_ACTIONS = {
     ),
   },
   whisper: {
+    needsStage: false,
     buildTool: (context) => buildWhisperTool(context.targets),
     parse: parseWhisper,
     resolve: async (context, action) =>
@@ -167,6 +177,7 @@ export const ACTOR_ACTIONS = {
     ),
   },
   announce: {
+    // 无目标公开说话：舞台可以据此仲裁（例如“芝麻开门”），所以默认需要舞台回合。
     buildTool: () => buildAnnounceTool(),
     parse: parseAnnounce,
     resolve: async (context, action) => {
@@ -179,6 +190,7 @@ export const ACTOR_ACTIONS = {
     ),
   },
   call: {
+    needsStage: false,
     buildTool: () => buildCallTool(),
     parse: parseCall,
     resolve: async (context, action) =>
@@ -194,6 +206,7 @@ export const ACTOR_ACTIONS = {
     ),
   },
   move: {
+    needsStage: false,
     buildTool: (context) => buildMoveTool(context.stageRefs),
     parse: parseMove,
     resolve: async (context, action) =>
@@ -210,6 +223,7 @@ export const ACTOR_ACTIONS = {
     ),
   },
   teleport: {
+    needsStage: false,
     buildTool: () => buildTeleportTool(),
     parse: parseTeleport,
     resolve: async (context, action) =>
@@ -226,6 +240,7 @@ export const ACTOR_ACTIONS = {
     ),
   },
   wait: {
+    needsStage: false,
     buildTool: () => buildWaitTool(),
     parse: () => parseWait(),
     resolve: async (context, action) => resolveWait(context.stage, action),
@@ -234,6 +249,7 @@ export const ACTOR_ACTIONS = {
     ),
   },
   hide: {
+    needsStage: false,
     buildTool: () => buildHideTool(),
     parse: () => parseHide(),
     resolve: async (context, action) => resolveHide(context.stage, action),
@@ -242,6 +258,7 @@ export const ACTOR_ACTIONS = {
     ),
   },
   reveal: {
+    needsStage: false,
     buildTool: () => buildRevealTool(),
     parse: () => parseReveal(),
     resolve: async (context, action) => resolveReveal(context.stage, action),
@@ -257,6 +274,9 @@ export const ACTOR_ACTIONS = {
     ),
   },
   strike: {
+    // 只有真的造成伤害才需要舞台表达；未命中不留下环境后果。
+    needsStage: (result) =>
+      (result.outcomes ?? []).some((outcome) => outcome.dealtDamage > 0 || outcome.targetDied),
     buildTool: (context) => buildStrikeTool(context.targets),
     parse: parseStrike,
     resolve: async (context, action) =>
@@ -283,6 +303,9 @@ export const ACTOR_ACTIONS = {
       itemAffixRequest("strike", resolved.item, { targetActorIds: [resolved.target.id] }, input),
   },
   cleave: {
+    // 只有真的造成伤害才需要舞台表达；未命中不留下环境后果。
+    needsStage: (result) =>
+      (result.outcomes ?? []).some((outcome) => outcome.dealtDamage > 0 || outcome.targetDied),
     buildTool: (context) => buildCleaveTool(context.targets, context.actionCaps.cleave),
     parse: parseCleave,
     resolve: async (context, action) => {
@@ -342,6 +365,7 @@ export const ACTOR_ACTIONS = {
     ),
   },
   steal: {
+    needsStage: false,
     buildTool: (context) => buildStealTool(context.targets),
     parse: parseSteal,
     resolve: async (context, action) =>
@@ -367,6 +391,7 @@ export const ACTOR_ACTIONS = {
     ),
   },
   inspect: {
+    needsStage: false,
     buildTool: (context) => buildInspectTool(context.targets),
     parse: parseInspect,
     resolve: async (context, action) =>
@@ -389,6 +414,7 @@ export const ACTOR_ACTIONS = {
     ),
   },
   loot: {
+    needsStage: false,
     buildTool: (context) => buildLootTool(context.targets),
     parse: parseLoot,
     resolve: async (context, action) =>
@@ -413,6 +439,7 @@ export const ACTOR_ACTIONS = {
     ),
   },
   give: {
+    needsStage: false,
     buildTool: (context) => buildGiveTool(context.targets),
     parse: parseGive,
     resolve: async (context, action) =>
@@ -515,6 +542,7 @@ export const ACTOR_ACTIONS = {
       itemAffixRequest("fit", resolved.transferItem, { targetAnchor: resolved.anchorLabel }, input),
   },
   equip: {
+    needsStage: false,
     buildTool: (context) => buildEquipTool(context.wearableItemNames),
     parse: parseEquip,
     resolve: async (context, action) => resolveEquip(context.executor, context.actorRow, action),
@@ -522,6 +550,7 @@ export const ACTOR_ACTIONS = {
       applyEquip(context.executor, context.actorRow, resolved, context.now),
   },
   unequip: {
+    needsStage: false,
     buildTool: (context) => buildUnequipTool(context.occupiedSlots),
     parse: parseUnequip,
     resolve: async (context, action) => resolveUnequip(context.actorRow, action),

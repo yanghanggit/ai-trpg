@@ -2,8 +2,9 @@
  * 编排：一次推进要走哪几步。
  *
  * 服务器只拥有单层入口与顺位快照，次序刻意留给客户端（`docs/action-order.md`）：
- * 推完一个 actor，再推它所在的舞台；本轮活人计数齐平后推 world 占位回合。
- * 遇到玩家席位就停手。world 占位回合只收轮与记账，不运行世界模型。
+ * 推完一个 actor；只有该回合的结果需要舞台表达时，才推它所在的舞台；
+ * 本轮活人计数齐平后推 world 占位回合。遇到玩家席位就停手。
+ * world 占位回合只收轮与记账，不运行世界模型。
  * 这份次序是玩家端与管理后台共用的同一份——两边各写一遍，同一条顺位就会走出不同结果。
  *
  * 本模块不认识网络：读状态、读舞台名单、跑一个回合由调用方以 `AdvancePort` 注入，
@@ -90,6 +91,16 @@ export function stageOfActor(stages: StageRoster[], actorId: string): StageRoste
   return stages.find((stage) => stage.actors.some((actor) => actor.id === actorId));
 }
 
+/**
+ * 这个回合是否留下需要舞台表达的东西。
+ *
+ * 结果缺省按“需要”处理：旧作业、测试替身或未来新增的作业层没有给出结论时，
+ * 宁可多推一次舞台，也不让环境停留在旧值。
+ */
+export function needsStageOf(job: TurnJob): boolean {
+  return job.result?.needsStage ?? true;
+}
+
 /** 视图过期是我们自己簿记的错：重读一次就能继续，不是这一回合的失败。 */
 function isStaleView(error: unknown): boolean {
   return error instanceof TurnJobFailure && error.code === "stale_view";
@@ -160,14 +171,14 @@ async function advanceStep(port: AdvancePort): Promise<AdvanceResult> {
   // 而该反应的是「他在哪动的手」（A 的人听到动静、A 的锚点被动过），不是「他到了哪」（B）。
   const stage = stageOfActor(await port.readStageMap(), next.actorId);
 
-  await port.runTurn({
+  const npcJob = await port.runTurn({
     kind: "npc",
     actor: next.actorName,
     expectedVersion: order.gameVersion,
   });
   const steps: AdvanceStepKind[] = ["npc"];
 
-  if (stage !== undefined) {
+  if (stage !== undefined && needsStageOf(npcJob)) {
     // 不再带视图版本：上一回合已经改过世界，旧版本必然过期。
     await port.runTurn({ kind: "stage", stage: stage.id, stageName: stage.name });
     steps.push("stage");
@@ -184,14 +195,19 @@ async function advanceStep(port: AdvancePort): Promise<AdvanceResult> {
  * 玩家动作之后的编排：动作已经由玩家提交并落账，这里只补它欠的 stage 与 world。
  *
  * 舞台取**动作之前**所在的那一处：move 已把 actor 送到别处，事后再读就是到达地。
- * 这与 NPC 分支「推他动手时所在的舞台」同一口径。
+ * 这与 NPC 分支「推他动手时所在的舞台」同一口径。`needsStage` 来自玩家动作作业的结果；
+ * 不需要舞台时仍然检查 world 是否该收轮。
  */
 export async function advanceAfterPlayer(
   port: AdvancePort,
   stage: { id: string; name: string },
+  options: { needsStage?: boolean } = {},
 ): Promise<AdvanceResult> {
-  await port.runTurn({ kind: "stage", stage: stage.id, stageName: stage.name });
-  const steps: AdvanceStepKind[] = ["stage"];
+  const steps: AdvanceStepKind[] = [];
+  if (options.needsStage ?? true) {
+    await port.runTurn({ kind: "stage", stage: stage.id, stageName: stage.name });
+    steps.push("stage");
+  }
   if (await runWorldIfPending(port, await port.readState())) {
     steps.push("world");
   }

@@ -18,6 +18,7 @@ export type TurnJobResult = {
   ok: boolean;
   messageCursor?: number;
   actions?: string[];
+  needsStage?: boolean;
 };
 
 export type TurnJob = {
