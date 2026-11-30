@@ -19,6 +19,32 @@ export const imageOutputFormatSchema = z.enum(["png", "jpg", "webp"]);
 export type ImageOutputFormat = z.infer<typeof imageOutputFormatSchema>;
 
 /**
+ * 归一化分辨率档位。
+ *
+ * 领域层与落帐只认这三个值；厂商字面量（`1K` / `1024x1024` / `hd`）由 provider
+ * 映射过来，避免不同厂商的写法直接进入 ledger。新增档位只改这一处枚举。
+ */
+export const imageResolutionSchema = z.enum(["1k", "2k", "4k"]);
+export type ImageResolution = z.infer<typeof imageResolutionSchema>;
+
+/**
+ * 模型能力位：回答「这个模型能不能做这件事」。
+ * 参数级的开关（seed / steps …）由 provider 从自身的字段映射推导，不需要手填。
+ */
+export const imageModelFeatureSchema = z.enum([
+  "negative_prompt",
+  "steps",
+  "guidance",
+  "seed",
+  "safety_filter",
+  "search_grounding",
+]);
+export type ImageModelFeature = z.infer<typeof imageModelFeatureSchema>;
+
+/** 参数值只允许标量：可直接落帐，不会把结构体写进 meta。 */
+export type ImageParamValue = string | number | boolean;
+
+/**
  * 一次生成请求。所有模型共用这套字段，由 provider 按模型能力裁剪；
  * 模型不支持的字段会被明确拒绝，而不是静默丢弃。
  */
@@ -31,6 +57,8 @@ export const imageGenerationRequestSchema = z
     width: z.number().int().positive().optional(),
     height: z.number().int().positive().optional(),
     aspectRatio: z.string().min(1).optional(),
+    /** 归一化分辨率档位；不支持的模型会明确拒绝。 */
+    resolution: imageResolutionSchema.optional(),
     /** 图生图输入：本地路径、HTTP(S) URL 或 data URL。 */
     inputImages: z.array(z.string().min(1)).optional(),
     outputFormat: imageOutputFormatSchema.optional(),
@@ -49,7 +77,14 @@ export type ImageGenerationRequest = z.infer<typeof imageGenerationRequestSchema
 export type ImageModelCapabilities = {
   sources: readonly ImageSource[];
   aspectRatios: readonly string[];
+  /** 支持的归一化档位；空数组表示该模型不接受分辨率参数。 */
+  resolutions: readonly ImageResolution[];
+  /** 不指定时模型自己会用的档位；不支持分辨率时为 undefined。 */
+  defaultResolution: ImageResolution | undefined;
   outputFormats: readonly ImageOutputFormat[];
+  /** 图生图最多几张参考图；0 表示不支持图生图。 */
+  maxInputImages: number;
+  features: readonly ImageModelFeature[];
 };
 
 export type ImageModelInfo = {
@@ -66,8 +101,10 @@ export type ProviderGeneration = {
   model: string;
   modelRef: string;
   outputUrls: readonly string[];
-  /** 已脱敏的实际模型输入：文件输入替换为占位符，可安全写入 meta。 */
-  resolvedInput: Readonly<Record<string, unknown>>;
+  /** 归一化后的生效参数（camelCase、provider 无关）；落帐直接写这一份。 */
+  params: Readonly<Record<string, ImageParamValue>>;
+  /** 厂商私有开关，键名原样回传；领域层不解释它们。 */
+  providerOptions: Readonly<Record<string, ImageParamValue>>;
   logs: string;
   metrics: Readonly<Record<string, number>>;
   elapsedMs: number;

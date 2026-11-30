@@ -18,9 +18,12 @@ import { ImageGenError } from "../errors";
 import {
   type FetchLike,
   type ImageGenerationRequest,
+  type ImageModelFeature,
   type ImageModelInfo,
   type ImageOutputFormat,
+  type ImageParamValue,
   type ImageProvider,
+  type ImageResolution,
   type ImageSource,
   imageGenerationRequestSchema,
   type ProviderGeneration,
@@ -28,7 +31,6 @@ import {
 } from "../types";
 
 export const PROVIDER_ID = "replicate";
-export const DEFAULT_MODEL = "nano-banana";
 export const API_TOKEN_ENV = "REPLICATE_API_TOKEN";
 
 const DEFAULT_BASE_URL = "https://api.replicate.com";
@@ -37,6 +39,18 @@ const DEFAULT_CANCEL_AFTER_SECONDS = 300;
 const DEFAULT_TIMEOUT_MS = 240_000;
 const DEFAULT_POLL_INTERVAL_MS = 1_500;
 const MAX_INPUT_FILE_BYTES = 20 * 1024 * 1024;
+/** 上游建议 <=256KB 的输入才用 data URL，超过就要先传图拿 URL。 */
+const MAX_INLINE_INPUT_BYTES = 256 * 1024;
+
+/** 未声明上限时的多图默认值；模型有硬限制时必须用 spec.maxInputImages 覆盖。 */
+const DEFAULT_MULTI_INPUT_LIMIT = 14;
+
+/** 归一化档位 → 该厂商的 wire 字面量；其它厂商按同样方式在自己的适配器里映射。 */
+const RESOLUTION_WIRE: Readonly<Record<ImageResolution, string>> = {
+  "1k": "1K",
+  "2k": "2K",
+  "4k": "4K",
+};
 
 const INPUT_MIME: Readonly<Record<string, string>> = {
   ".png": "image/png",
@@ -45,12 +59,14 @@ const INPUT_MIME: Readonly<Record<string, string>> = {
   ".webp": "image/webp",
 };
 
+/** 这些键由领域层语义字段生成，禁止再经 `providerOptions` 覆盖。 */
 const RESERVED_INPUT_KEYS = new Set([
   "prompt",
   "negative_prompt",
   "aspect_ratio",
   "width",
   "height",
+  "resolution",
   "seed",
   "num_inference_steps",
   "guidance_scale",
@@ -70,6 +86,11 @@ type ModelSpec = {
   aspectRatios: readonly string[];
   defaultTextAspectRatio: string;
   defaultEditAspectRatio?: string;
+  /** 支持的归一化档位；不填表示该模型不接受分辨率参数。 */
+  resolutions?: readonly ImageResolution[];
+  defaultResolution?: ImageResolution;
+  /** 分辨率在 wire 入参里的键名；档位字面量由 RESOLUTION_WIRE 映射。 */
+  resolutionKey?: string;
   outputFormats: readonly ImageOutputFormat[];
   outputFormatKey?: string;
   defaultOutputFormat?: ImageOutputFormat;
@@ -81,29 +102,37 @@ type ModelSpec = {
   heightKey?: string;
   imageInputsKey?: string;
   imageInputsMode?: ImageInputMode;
+  /** 参考图数量上限；不填时由 imageInputsMode 推导。 */
+  maxInputImages?: number;
   extraInputs?: readonly string[];
   fixedInputs?: Readonly<Record<string, string | number | boolean>>;
 };
 
+/**
+ * 模型目录：一行一个模型，全部平级，没有「版本链」或「推荐」字段。
+ * 差异只体现为能力与字段映射的不同，生成流程完全共用。
+ */
+const GOOGLE_ASPECT_RATIOS = [
+  "match_input_image",
+  "1:1",
+  "2:3",
+  "3:2",
+  "3:4",
+  "4:3",
+  "4:5",
+  "5:4",
+  "9:16",
+  "16:9",
+  "21:9",
+] as const;
+
 const MODELS: readonly ModelSpec[] = [
   {
     id: "nano-banana",
-    label: "Gemini 2.5 Flash Image",
+    label: "Nano Banana (Gemini 2.5 Flash Image)",
     ref: "google/nano-banana",
     sources: ["text2image", "image_edit"],
-    aspectRatios: [
-      "match_input_image",
-      "1:1",
-      "2:3",
-      "3:2",
-      "3:4",
-      "4:3",
-      "4:5",
-      "5:4",
-      "9:16",
-      "16:9",
-      "21:9",
-    ],
+    aspectRatios: GOOGLE_ASPECT_RATIOS,
     defaultTextAspectRatio: "1:1",
     defaultEditAspectRatio: "match_input_image",
     outputFormats: ["png", "jpg"],
@@ -111,33 +140,48 @@ const MODELS: readonly ModelSpec[] = [
     defaultOutputFormat: "png",
     imageInputsKey: "image_input",
     imageInputsMode: "multiple",
+    // 上游文档写「supports multiple images」，Gemini 2.5 Flash Image 实际上限 3 张。
+    maxInputImages: 3,
+  },
+  {
+    id: "nano-banana-2",
+    label: "Nano Banana 2 (Gemini 3.1 Flash Image)",
+    ref: "google/nano-banana-2",
+    sources: ["text2image", "image_edit"],
+    // 比其它 Google 图像模型多 1:4 / 4:1 / 1:8 / 8:1 四种极端比例。
+    aspectRatios: [...GOOGLE_ASPECT_RATIOS, "1:4", "4:1", "1:8", "8:1"],
+    defaultTextAspectRatio: "1:1",
+    defaultEditAspectRatio: "match_input_image",
+    resolutions: ["1k", "2k", "4k"],
+    defaultResolution: "1k",
+    resolutionKey: "resolution",
+    outputFormats: ["png", "jpg"],
+    outputFormatKey: "output_format",
+    defaultOutputFormat: "png",
+    imageInputsKey: "image_input",
+    imageInputsMode: "multiple",
+    maxInputImages: 14,
+    extraInputs: ["google_search", "image_search"],
   },
   {
     id: "nano-banana-pro",
-    label: "Gemini 3 Pro Image",
+    label: "Nano Banana Pro (Gemini 3 Pro Image)",
     ref: "google/nano-banana-pro",
     sources: ["text2image", "image_edit"],
-    aspectRatios: [
-      "match_input_image",
-      "1:1",
-      "2:3",
-      "3:2",
-      "3:4",
-      "4:3",
-      "4:5",
-      "5:4",
-      "9:16",
-      "16:9",
-      "21:9",
-    ],
+    aspectRatios: GOOGLE_ASPECT_RATIOS,
     defaultTextAspectRatio: "1:1",
     defaultEditAspectRatio: "match_input_image",
+    resolutions: ["1k", "2k", "4k"],
+    // 上游默认 2K；写进目录是为了让计费档位显式可见。
+    defaultResolution: "2k",
+    resolutionKey: "resolution",
     outputFormats: ["png", "jpg"],
     outputFormatKey: "output_format",
     defaultOutputFormat: "png",
     imageInputsKey: "image_input",
     imageInputsMode: "multiple",
-    extraInputs: ["resolution", "safety_filter_level"],
+    maxInputImages: 14,
+    extraInputs: ["safety_filter_level"],
   },
   {
     id: "flux-schnell",
@@ -179,7 +223,7 @@ const MODELS: readonly ModelSpec[] = [
     defaultTextAspectRatio: "1:1",
     outputFormats: [],
     seedKey: "seed",
-    extraInputs: ["resolution", "magic_prompt_option", "style_type", "style_preset"],
+    extraInputs: ["magic_prompt_option", "style_type", "style_preset"],
   },
   {
     id: "stable-diffusion-3.5-large",
@@ -202,6 +246,44 @@ const MODELS: readonly ModelSpec[] = [
 
 const MODELS_BY_ID = new Map(MODELS.map((model) => [model.id, model]));
 
+/**
+ * 目录是手写表，字段之间的一致性在这里一次性校验：
+ * 声明了档位就必须有 wire 键，默认档必须在该模型的档位里，图生图上限不能凭空出现。
+ */
+function validateSpecs(): void {
+  for (const spec of MODELS) {
+    const hasTiers = (spec.resolutions?.length ?? 0) > 0;
+    if (hasTiers && !spec.resolutionKey) {
+      throw new ImageGenError(
+        "provider",
+        `模型目录配置错误: ${spec.id} 声明了档位但没有 resolutionKey`,
+        {
+          kind: "config",
+        },
+      );
+    }
+    if (
+      spec.defaultResolution !== undefined &&
+      !spec.resolutions?.includes(spec.defaultResolution)
+    ) {
+      throw new ImageGenError(
+        "provider",
+        `模型目录配置错误: ${spec.id} 的默认档 ${spec.defaultResolution} 不在 resolutions 里`,
+        { kind: "config" },
+      );
+    }
+    if (spec.maxInputImages !== undefined && !spec.imageInputsKey) {
+      throw new ImageGenError(
+        "provider",
+        `模型目录配置错误: ${spec.id} 声明了输入图上限但不支持图生图`,
+        { kind: "config" },
+      );
+    }
+  }
+}
+
+validateSpecs();
+
 function getSpec(modelId: string): ModelSpec {
   const spec = MODELS_BY_ID.get(modelId);
   if (!spec) {
@@ -222,9 +304,47 @@ function modelInfo(spec: ModelSpec): ImageModelInfo {
     capabilities: {
       sources: spec.sources,
       aspectRatios: spec.aspectRatios,
+      resolutions: spec.resolutions ?? [],
+      defaultResolution: spec.defaultResolution,
       outputFormats: spec.outputFormats,
+      maxInputImages: maxInputImagesOf(spec),
+      features: featuresOf(spec),
     },
   };
+}
+
+function maxInputImagesOf(spec: ModelSpec): number {
+  if (!spec.imageInputsKey) {
+    return 0;
+  }
+  if (spec.maxInputImages !== undefined) {
+    return spec.maxInputImages;
+  }
+  return spec.imageInputsMode === "single" ? 1 : DEFAULT_MULTI_INPUT_LIMIT;
+}
+
+/** 能力位由字段映射推导，避免「目录声明」与「实际下发」两处打架。 */
+function featuresOf(spec: ModelSpec): ImageModelFeature[] {
+  const features: ImageModelFeature[] = [];
+  if (spec.negativePromptKey) {
+    features.push("negative_prompt");
+  }
+  if (spec.stepsKey) {
+    features.push("steps");
+  }
+  if (spec.guidanceKey) {
+    features.push("guidance");
+  }
+  if (spec.seedKey) {
+    features.push("seed");
+  }
+  if (spec.extraInputs?.includes("safety_filter_level")) {
+    features.push("safety_filter");
+  }
+  if (spec.extraInputs?.some((key) => key === "google_search" || key === "image_search")) {
+    features.push("search_grounding");
+  }
+  return features;
 }
 
 function nearestAspectRatio(
@@ -285,7 +405,10 @@ function absoluteInputPath(reference: string): string {
   return resolve(findRepoRoot(), reference);
 }
 
-async function inputReferenceToUrl(reference: string): Promise<string> {
+/** 本地输入图超出 data URL 上限时的上传通道；返回可直接下发的 URL。 */
+type InputUploader = (path: string, bytes: Buffer, mime: string) => Promise<string>;
+
+async function inputReferenceToUrl(reference: string, upload: InputUploader): Promise<string> {
   if (/^https?:\/\//i.test(reference) || reference.startsWith("data:")) {
     return reference;
   }
@@ -312,17 +435,45 @@ async function inputReferenceToUrl(reference: string): Promise<string> {
       { kind: "validation" },
     );
   }
+  if (bytes.length > MAX_INLINE_INPUT_BYTES) {
+    return upload(path, bytes, mime);
+  }
   return `data:${mime};base64,${bytes.toString("base64")}`;
 }
 
 type BuiltInput = {
   wireInput: Record<string, unknown>;
-  resolvedInput: Record<string, unknown>;
+  /** 归一化生效参数；领域层唯一会写进 meta 的参数形态。 */
+  params: Record<string, ImageParamValue>;
+  /** 厂商私有开关（白名单校验通过后原样下发）。 */
+  providerOptions: Record<string, ImageParamValue>;
 };
+
+/** 只下发给支持该档位的模型；默认值由服务层按配置决定，provider 不猜。 */
+function resolveResolution(
+  spec: ModelSpec,
+  request: ImageGenerationRequest,
+): ImageResolution | undefined {
+  if (request.resolution === undefined) {
+    return undefined;
+  }
+  const allowed = spec.resolutions ?? [];
+  if (!allowed.includes(request.resolution)) {
+    throw new ImageGenError(
+      "provider",
+      allowed.length === 0
+        ? `模型 ${spec.id} 不支持分辨档位`
+        : `模型 ${spec.id} 不支持分辨档位 ${request.resolution}（可用: ${allowed.join(", ")}）`,
+      { kind: "validation" },
+    );
+  }
+  return request.resolution;
+}
 
 async function buildModelInput(
   spec: ModelSpec,
   request: ImageGenerationRequest,
+  upload: InputUploader,
 ): Promise<BuiltInput> {
   const isEdit = (request.inputImages?.length ?? 0) > 0;
   if (isEdit && !spec.sources.includes("image_edit")) {
@@ -330,6 +481,7 @@ async function buildModelInput(
   }
 
   const input: Record<string, unknown> = { prompt: request.prompt };
+  const params: Record<string, ImageParamValue> = {};
 
   if (request.negativePrompt !== undefined && request.negativePrompt !== "") {
     if (!spec.negativePromptKey) {
@@ -338,6 +490,7 @@ async function buildModelInput(
       });
     }
     input[spec.negativePromptKey] = request.negativePrompt;
+    params.negativePrompt = request.negativePrompt;
   }
 
   if (request.steps !== undefined) {
@@ -347,6 +500,7 @@ async function buildModelInput(
       });
     }
     input[spec.stepsKey] = request.steps;
+    params.steps = request.steps;
   }
 
   if (request.guidance !== undefined) {
@@ -356,6 +510,7 @@ async function buildModelInput(
       });
     }
     input[spec.guidanceKey] = request.guidance;
+    params.guidance = request.guidance;
   }
 
   if (request.seed !== undefined) {
@@ -365,19 +520,29 @@ async function buildModelInput(
       });
     }
     input[spec.seedKey] = request.seed;
+    params.seed = request.seed;
   }
 
   const aspectRatio = resolveAspectRatio(spec, request, isEdit);
   if (aspectRatio !== undefined) {
     input.aspect_ratio = aspectRatio;
+    params.aspectRatio = aspectRatio;
+  }
+
+  const resolution = resolveResolution(spec, request);
+  if (resolution !== undefined && spec.resolutionKey) {
+    input[spec.resolutionKey] = RESOLUTION_WIRE[resolution];
+    params.resolution = resolution;
   }
 
   if (request.width !== undefined && request.height !== undefined) {
     if (spec.widthKey) {
       input[spec.widthKey] = request.width;
+      params.width = request.width;
     }
     if (spec.heightKey) {
       input[spec.heightKey] = request.height;
+      params.height = request.height;
     }
   }
 
@@ -390,11 +555,14 @@ async function buildModelInput(
       );
     }
     input[spec.outputFormatKey] = request.outputFormat;
+    params.outputFormat = request.outputFormat;
   } else if (spec.outputFormatKey && spec.defaultOutputFormat) {
     input[spec.outputFormatKey] = spec.defaultOutputFormat;
+    params.outputFormat = spec.defaultOutputFormat;
   }
 
   const extraInputs = new Set(spec.extraInputs ?? []);
+  const providerOptions: Record<string, ImageParamValue> = {};
   for (const [key, value] of Object.entries(request.providerOptions ?? {})) {
     if (RESERVED_INPUT_KEYS.has(key)) {
       throw new ImageGenError("provider", `providerOptions 不能覆盖保留字段: ${key}`, {
@@ -407,6 +575,7 @@ async function buildModelInput(
       });
     }
     input[key] = value;
+    providerOptions[key] = value;
   }
 
   if (spec.fixedInputs) {
@@ -416,7 +585,6 @@ async function buildModelInput(
   }
 
   const images = request.inputImages ?? [];
-  let imagePlaceholders: string[] = [];
   if (images.length > 0) {
     if (!spec.imageInputsKey) {
       throw new ImageGenError("provider", `模型 ${spec.id} 不支持图生图`, {
@@ -428,18 +596,19 @@ async function buildModelInput(
         kind: "validation",
       });
     }
-    const urls = await Promise.all(images.map(inputReferenceToUrl));
+    const limit = maxInputImagesOf(spec);
+    if (images.length > limit) {
+      throw new ImageGenError("provider", `模型 ${spec.id} 最多接受 ${limit} 张输入图片`, {
+        kind: "validation",
+      });
+    }
+    const urls = await Promise.all(
+      images.map((reference) => inputReferenceToUrl(reference, upload)),
+    );
     input[spec.imageInputsKey] = spec.imageInputsMode === "single" ? urls[0] : urls;
-    imagePlaceholders = images.map((reference) => `<input:${reference}>`);
   }
 
-  const resolvedInput: Record<string, unknown> = { ...input };
-  if (spec.imageInputsKey && images.length > 0) {
-    resolvedInput[spec.imageInputsKey] =
-      spec.imageInputsMode === "single" ? imagePlaceholders[0] : imagePlaceholders;
-  }
-
-  return { wireInput: input, resolvedInput };
+  return { wireInput: input, params, providerOptions };
 }
 
 type Prediction = {
@@ -694,7 +863,11 @@ export class ReplicateProvider implements ImageProvider {
     }
     const spec = getSpec(parsed.data.model);
     const startedAt = performance.now();
-    const { wireInput, resolvedInput } = await buildModelInput(spec, parsed.data);
+    const { wireInput, params, providerOptions } = await buildModelInput(
+      spec,
+      parsed.data,
+      (path, bytes, mime) => this.uploadInputFile(path, bytes, mime),
+    );
 
     const prediction = await this.createPrediction(spec, wireInput, options.signal);
     const completed = await this.waitForPrediction(prediction, options.signal);
@@ -717,11 +890,49 @@ export class ReplicateProvider implements ImageProvider {
       model: spec.id,
       modelRef: spec.ref,
       outputUrls: urls,
-      resolvedInput,
+      params,
+      providerOptions,
       logs,
       metrics: numericMetrics(completed.metrics),
       elapsedMs: performance.now() - startedAt,
     };
+  }
+
+  /**
+   * 本地大图先上传再引 URL：上游只接受 <=256KB 的 data URL，直接内联会在网关层失败。
+   * 上传后的文件 URL 有效期有限，只当作本次预测的输入，不写进 meta。
+   */
+  private async uploadInputFile(path: string, bytes: Buffer, mime: string): Promise<string> {
+    const form = new FormData();
+    form.append("content", new Blob([bytes], { type: mime }), path.split(/[\\/]/).pop() ?? "input");
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}/v1/files`, {
+        method: "POST",
+        headers: this.headers(),
+        body: form,
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "";
+      const kind = name === "TimeoutError" || name === "AbortError" ? "timeout" : "connection";
+      throw new ImageGenError("provider", `上传输入图片失败: ${path}（${String(error)}）`, {
+        kind,
+        cause: error,
+      });
+    }
+
+    const body = await this.readJson(response, "provider");
+    const url = isRecord(body) && isRecord(body.urls) ? asString(body.urls.get) : undefined;
+    if (!url) {
+      throw new ImageGenError("provider", `上传输入图片失败: ${path}（响应缺少 urls.get）`, {
+        kind: "api",
+        details: body,
+      });
+    }
+    this.logger.debug(`输入图片已上传: ${path} → ${url}`);
+    return url;
   }
 
   private async createPrediction(

@@ -60,12 +60,37 @@ describe("hosted provider model catalog", () => {
   it("exposes logical models with capabilities", () => {
     const provider = new ReplicateProvider({ apiToken: "token" });
     const models = provider.listModels();
-    expect(models.map((model) => model.id)).toContain("nano-banana");
+    expect(models.map((model) => model.id)).toEqual(
+      expect.arrayContaining(["nano-banana", "nano-banana-2", "nano-banana-pro"]),
+    );
     expect(provider.supports("nano-banana")).toBe(true);
     expect(provider.supports("missing")).toBe(false);
+
     const nano = models.find((model) => model.id === "nano-banana");
-    expect(nano?.capabilities.sources).toEqual(["text2image", "image_edit"]);
-    expect(nano?.capabilities.outputFormats).toEqual(["png", "jpg"]);
+    expect(nano?.capabilities).toMatchObject({
+      sources: ["text2image", "image_edit"],
+      outputFormats: ["png", "jpg"],
+      resolutions: [],
+      maxInputImages: 3,
+    });
+
+    // 平级的两个 nano banana：差异只体现在能力上，没有版本链。
+    const nano2 = models.find((model) => model.id === "nano-banana-2");
+    expect(nano2?.capabilities).toMatchObject({
+      resolutions: ["1k", "2k", "4k"],
+      defaultResolution: "1k",
+      maxInputImages: 14,
+      features: ["search_grounding"],
+    });
+    expect(nano2?.capabilities.aspectRatios).toEqual(
+      expect.arrayContaining(["1:4", "4:1", "1:8", "8:1"]),
+    );
+
+    const pro = models.find((model) => model.id === "nano-banana-pro");
+    expect(pro?.capabilities).toMatchObject({
+      defaultResolution: "2k",
+      features: ["safety_filter"],
+    });
   });
 });
 
@@ -113,7 +138,7 @@ describe("ReplicateProvider.generate", () => {
     expect(body.input.aspect_ratio).toBe("16:9");
   });
 
-  it("sends local edit inputs as data URLs but keeps meta placeholders", async () => {
+  it("sends small local edit inputs as data URLs", async () => {
     const dir = await temporaryDir();
     const input = join(dir, "input.png");
     await writeFile(input, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
@@ -130,7 +155,80 @@ describe("ReplicateProvider.generate", () => {
     expect(body.input.aspect_ratio).toBe("match_input_image");
     const images = body.input.image_input as string[];
     expect(images[0]).toMatch(/^data:image\/png;base64,/);
-    expect(result.resolvedInput.image_input).toEqual([`<input:${input}>`]);
+    expect(result.params.aspectRatio).toBe("match_input_image");
+  });
+
+  it("uploads large local inputs instead of inlining a data URL", async () => {
+    const dir = await temporaryDir();
+    const input = join(dir, "big.png");
+    // 超过上游 256KB 建议上限：必须传图拿 URL。
+    await writeFile(input, Buffer.alloc(300 * 1024, 0x89));
+
+    const { fetch, calls } = recordingFetch((call) =>
+      call.url.endsWith("/v1/files")
+        ? jsonResponse({ id: "file-1", urls: { get: "https://api.replicate.com/v1/files/file-1" } })
+        : successfulPrediction(),
+    );
+    const provider = new ReplicateProvider({ apiToken: "token", fetch });
+    const result = await provider.generate({
+      model: "nano-banana-2",
+      prompt: "改成水彩",
+      inputImages: [input],
+    });
+
+    expect(calls.map((call) => call.url)).toEqual([
+      "https://api.replicate.com/v1/files",
+      "https://api.replicate.com/v1/models/google/nano-banana-2/predictions",
+    ]);
+    const body = JSON.parse(String(calls[1]?.init?.body)) as { input: Record<string, unknown> };
+    expect(body.input.image_input).toEqual(["https://api.replicate.com/v1/files/file-1"]);
+    expect(result.params.outputFormat).toBe("png");
+  });
+
+  it("maps nano-banana-2 resolution and search switches", async () => {
+    const { fetch, calls } = recordingFetch(() => successfulPrediction());
+    const provider = new ReplicateProvider({ apiToken: "token", fetch });
+
+    const result = await provider.generate({
+      model: "nano-banana-2",
+      prompt: "雨中的霓虹街",
+      aspectRatio: "1:8",
+      resolution: "2k",
+      providerOptions: { google_search: true, image_search: false },
+    });
+
+    expect(calls[0]?.url).toBe(
+      "https://api.replicate.com/v1/models/google/nano-banana-2/predictions",
+    );
+    const body = JSON.parse(String(calls[0]?.init?.body)) as { input: Record<string, unknown> };
+    expect(body.input).toEqual({
+      prompt: "雨中的霓虹街",
+      aspect_ratio: "1:8",
+      resolution: "2K",
+      output_format: "png",
+      google_search: true,
+      image_search: false,
+    });
+    // 归一化档位与厂商字面量分开：落帐只认 2k。
+    expect(result.params).toEqual({
+      aspectRatio: "1:8",
+      resolution: "2k",
+      outputFormat: "png",
+    });
+    expect(result.providerOptions).toEqual({ google_search: true, image_search: false });
+  });
+
+  it("rejects resolution on models without tiers and unsupported tiers", async () => {
+    const { fetch, calls } = recordingFetch(() => successfulPrediction());
+    const provider = new ReplicateProvider({ apiToken: "token", fetch });
+
+    await expect(
+      provider.generate({ model: "nano-banana", prompt: "x", resolution: "2k" }),
+    ).rejects.toMatchObject({ kind: "validation" });
+    await expect(
+      provider.generate({ model: "nano-banana-2", prompt: "x", resolution: "8k" as never }),
+    ).rejects.toMatchObject({ kind: "validation" });
+    expect(calls).toHaveLength(0);
   });
 
   it("maps provider-specific parameters only when the model supports them", async () => {

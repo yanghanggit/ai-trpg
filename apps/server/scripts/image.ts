@@ -15,19 +15,33 @@ import { config as loadEnvFile } from "dotenv";
 import { z } from "zod";
 import { ROOT_ENV_FILE } from "../src/env";
 import {
-  createImageProvider,
-  DEFAULT_IMAGE_MODEL,
+  createImageService,
+  DEFAULT_IMAGEGEN_CONFIG,
   ImageGenError,
   type ImageGenerationRequest,
-  ImageGenerationService,
+  type ImagegenConfig,
   type ImageMeta,
   imageGenerationRequestSchema,
+  imageResolutionSchema,
   normalizeImageFormat,
+  readImagegenConfig,
 } from "../src/imagegen";
-import { type Logger, silentLogger } from "../src/logging";
+import type { Logger } from "../src/logging";
 import { findRepoRoot } from "../src/paths";
 
 loadEnvFile({ path: ROOT_ENV_FILE, quiet: true });
+
+/** 配置必须在 dotenv 之后读，这样 `.env` 里的 IMAGE_* 能生效。 */
+const configRead: { config: ImagegenConfig } | { error: unknown } = (() => {
+  try {
+    return { config: readImagegenConfig() };
+  } catch (error) {
+    return { error };
+  }
+})();
+
+/** 读失败时先用代码默认值把选项文案与实例建起来，真正报错留给命令执行。 */
+const IMAGEGEN_CONFIG = "config" in configRead ? configRead.config : DEFAULT_IMAGEGEN_CONFIG;
 
 /** CLI 日志一律走 stderr，避免污染 `--json` 的 stdout。 */
 const cliLogger: Logger = {
@@ -41,9 +55,30 @@ const cliLogger: Logger = {
   error: (message, ...args) => console.error(message, ...args),
 };
 
-const service = new ImageGenerationService({
-  provider: createImageProvider({ logger: cliLogger }),
-  logger: silentLogger,
+/** `--json` 时服务层日志也静默，否则会与 stderr 上的错误信封混在一起。 */
+let serviceLogsEnabled = true;
+const serviceLogger: Logger = {
+  debug: (message, ...args) => {
+    if (serviceLogsEnabled) {
+      cliLogger.debug(message, ...args);
+    }
+  },
+  info: (message, ...args) => {
+    if (serviceLogsEnabled) {
+      cliLogger.info(message, ...args);
+    }
+  },
+  warn: (message, ...args) => {
+    if (serviceLogsEnabled) {
+      cliLogger.warn(message, ...args);
+    }
+  },
+  error: (message, ...args) => cliLogger.error(message, ...args),
+};
+
+const service = createImageService({
+  config: IMAGEGEN_CONFIG,
+  logger: serviceLogger,
 });
 
 /** commander 用这几个 code 表示「帮助/版本已输出」，属于成功路径。 */
@@ -53,11 +88,14 @@ const HELP_TIP = [
   "",
   "示例：",
   '  pnpm image generate "黄昏的小酒馆" --aspect-ratio 16:9 --format png',
+  '  pnpm image generate --model nano-banana-2 --resolution 2k "雨中霓虹街"',
   '  pnpm image edit --input a.png --prompt "换成水彩风格"',
   "  pnpm image batch --file specs.json --concurrency 2",
   "",
   "edit：--input 可重复，支持本地路径、HTTP(S) URL 或 data URL。",
   'batch：JSON 为请求数组，或 { "requests": [...] }；字段同 generate/edit。',
+  "模型：默认值与偏好档位可用 IMAGE_DEFAULT_MODEL / IMAGE_DEFAULT_RESOLUTION 覆盖；",
+  "同名模型可用 provider/id（如 vendor/model-id）消歧。",
   "相对输入路径按仓库根解析；加 --json 输出机器可读结果。",
 ].join("\n");
 
@@ -183,6 +221,16 @@ const imageFormat = z.string().transform((raw, ctx) => {
   return format;
 });
 
+/** 档位在领域层是归一化值，CLI 只做大小写宽容，枚举以 schema 为准。 */
+const imageResolution = z.string().transform((raw, ctx) => {
+  const parsed = imageResolutionSchema.safeParse(raw.trim().toLowerCase());
+  if (!parsed.success) {
+    ctx.addIssue({ code: "custom", message: "--resolution 必须是 1k / 2k / 4k" });
+    return z.NEVER;
+  }
+  return parsed.data;
+});
+
 const optionalText = (label: string) =>
   z.string().trim().min(1, `${label} 需要非空字符串`).optional();
 
@@ -201,6 +249,7 @@ const requestOptions = z.object({
   model: optionalText("--model"),
   negative: optionalText("--negative"),
   "aspect-ratio": optionalText("--aspect-ratio"),
+  resolution: imageResolution.optional(),
   width: positiveInt("--width").optional(),
   height: positiveInt("--height").optional(),
   format: imageFormat.optional(),
@@ -250,11 +299,12 @@ function toRequest(
 ): ImageGenerationRequest {
   const providerOptions = toProviderOptions(options.option);
   return imageGenerationRequestSchema.parse({
-    model: options.model ?? DEFAULT_IMAGE_MODEL,
+    model: options.model ?? IMAGEGEN_CONFIG.defaultModel,
     prompt,
     ...compact({
       negativePrompt: options.negative,
       aspectRatio: options["aspect-ratio"],
+      resolution: options.resolution,
       width: options.width,
       height: options.height,
       outputFormat: options.format,
@@ -302,6 +352,7 @@ function summarize(image: { meta: ImageMeta; path: string; metaPath: string }): 
     `   图片: ${repoRelative(image.path)}`,
     `   meta: ${repoRelative(image.metaPath)}`,
     `   模型: ${image.meta.model} (${image.meta.modelRef})`,
+    `   档位: ${image.meta.resolution || "-"}  比例: ${image.meta.aspectRatio || "-"}`,
     `   预测: ${image.meta.predictionId}`,
   ];
 }
@@ -319,9 +370,13 @@ const jsonOption = () => new Option("--json", "输出 JSON（错误也输出 JSO
 /** 生成类命令共用的 flags；字段与 `requestOptions` 一一对应。 */
 function generationOptions(): Option[] {
   return [
-    new Option("-m, --model <id>", `模型（默认 ${DEFAULT_IMAGE_MODEL}）`),
+    new Option(
+      "-m, --model <id>",
+      `模型 id 或 provider/id（默认 ${IMAGEGEN_CONFIG.defaultModel}）`,
+    ),
     promptOption(),
     new Option("-a, --aspect-ratio <r>", "宽高比，如 16:9；也可用 --width/--height 推导"),
+    new Option("--resolution <tier>", "分辨档位：1k / 2k / 4k（模型支持时）"),
     new Option("--width <px>", "目标宽度（模型支持时）"),
     new Option("--height <px>", "目标高度（模型支持时）"),
     new Option("-f, --format <fmt>", "输出格式：png / jpg / webp"),
@@ -412,14 +467,14 @@ async function commandBatch(
       : [];
     return imageGenerationRequestSchema.parse({
       ...entry,
-      model: typeof entry.model === "string" ? entry.model : DEFAULT_IMAGE_MODEL,
+      model: typeof entry.model === "string" ? entry.model : IMAGEGEN_CONFIG.defaultModel,
       prompt,
       ...(inputImages.length > 0 ? { inputImages } : {}),
     });
   });
 
   const results = await service.batch(requests, {
-    maxConcurrency: input.concurrency ?? 2,
+    maxConcurrency: input.concurrency ?? IMAGEGEN_CONFIG.batchConcurrency,
     logger: cliLogger,
   });
   const failed = results.filter((result) => !result.ok).length;
@@ -496,10 +551,12 @@ async function commandShow(
       `filename: ${meta.filename}`,
       `path: ${repoRelative(path)}`,
       `model: ${meta.model} (${meta.modelRef})`,
+      `provider: ${meta.provider}`,
       `source: ${meta.source}`,
       `prompt: ${meta.prompt}`,
-      `aspectRatio: ${meta.aspectRatio || "-"}`,
+      `aspectRatio: ${meta.aspectRatio || "-"}  resolution: ${meta.resolution || "-"}`,
       `format: ${meta.format}  size: ${meta.sizeBytes} bytes`,
+      `params: ${JSON.stringify(meta.params)}`,
       `prediction: ${meta.predictionId}`,
     ],
   );
@@ -511,15 +568,32 @@ async function commandModels(
   ctx: CliContext,
 ): Promise<void> {
   const models = service.listModels();
-  emit(
-    ctx,
-    { ok: true, models },
-    models.map(
-      (model) =>
-        `${model.id.padEnd(28)} ${model.label.padEnd(28)} ` +
-        `[${model.capabilities.sources.join(",")}] formats=${model.capabilities.outputFormats.join("|") || "-"}`,
-    ),
-  );
+  const payload = {
+    ok: true,
+    defaultModel: IMAGEGEN_CONFIG.defaultModel,
+    defaultResolution: IMAGEGEN_CONFIG.defaultResolution,
+    models,
+  };
+  const lines = models.map((model) => {
+    const { capabilities } = model;
+    const resolutions =
+      capabilities.resolutions.length === 0
+        ? "-"
+        : `${capabilities.resolutions.join("|")}(默认 ${capabilities.defaultResolution ?? "?"})`;
+    const mark = model.id === IMAGEGEN_CONFIG.defaultModel ? "*" : " ";
+    return (
+      `${mark} ${model.id.padEnd(26)} ${model.label.padEnd(42)} ` +
+      `[${capabilities.sources.join(",")}] res=${resolutions} ` +
+      `formats=${capabilities.outputFormats.join("|") || "-"} ` +
+      `maxInput=${capabilities.maxInputImages} ` +
+      `features=${capabilities.features.join("|") || "-"}`
+    );
+  });
+  emit(ctx, payload, [
+    `默认模型: ${IMAGEGEN_CONFIG.defaultModel}（偏好档位 ${IMAGEGEN_CONFIG.defaultResolution}，` +
+      `默认格式 ${IMAGEGEN_CONFIG.defaultOutputFormat}）`,
+    ...lines,
+  ]);
 }
 
 async function commandCheck(
@@ -527,10 +601,14 @@ async function commandCheck(
   _positional: string | undefined,
   ctx: CliContext,
 ): Promise<void> {
-  const status = await service.checkConnection();
-  emit(ctx, { ok: true, latencyMs: status.latencyMs, detail: status.detail }, [
-    `✅ 连接正常（${status.latencyMs.toFixed(0)}ms，${status.detail}）`,
-  ]);
+  const statuses = await service.checkConnections();
+  emit(
+    ctx,
+    { ok: true, providers: statuses },
+    Object.entries(statuses).map(
+      ([id, status]) => `✅ ${id} 连接正常（${status.latencyMs.toFixed(0)}ms，${status.detail}）`,
+    ),
+  );
 }
 
 // ---------------------------------------------------------------- 命令装配
@@ -683,9 +761,13 @@ async function runImageCli(argv: readonly string[]): Promise<number> {
       exitCode = code;
     },
   };
+  serviceLogsEnabled = !json;
   const program = createProgram(ctx, sinks);
 
   try {
+    if ("error" in configRead) {
+      throw configRead.error;
+    }
     // 没有子命令等同 `--help`，仍算成功路径。
     if (argv.filter((token) => !token.startsWith("-")).length === 0) {
       program.outputHelp();
@@ -694,6 +776,8 @@ async function runImageCli(argv: readonly string[]): Promise<number> {
       }
       return 0;
     }
+    // 配置指到一个不存在的模型属于启动期错误，先于任何命令暴露。
+    service.resolveModel(IMAGEGEN_CONFIG.defaultModel);
     await program.parseAsync([...argv], { from: "user" });
     return exitCode;
   } catch (error) {

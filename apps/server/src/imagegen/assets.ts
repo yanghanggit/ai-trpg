@@ -24,7 +24,7 @@ import {
 } from "./types";
 
 export const IMAGE_META_SUFFIX = ".meta";
-export const IMAGE_META_SCHEMA_VERSION = 1;
+export const IMAGE_META_SCHEMA_VERSION = 2;
 export const IMAGE_FORMATS: readonly ImageOutputFormat[] = ["png", "jpg", "webp"];
 
 const DEFAULT_MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024;
@@ -38,25 +38,32 @@ const CONTENT_TYPE_FORMATS: Readonly<Record<string, ImageOutputFormat>> = {
   "image/webp": "webp",
 };
 
-/** 生成的图片资产元数据；字段是跨 provider 的生成溯源，不含厂商私有调参。 */
+/**
+ * 生成的图片资产元数据；字段是跨 provider 的生成溯源。
+ *
+ * 结构约定：
+ * - 平铺列只放「所有人都会问」的语义（prompt / 宽高比 / 档位 / 格式 / 输入图）；
+ * - `params` 是归一化后的生效参数全集（camelCase，provider 无关）；
+ * - `providerOptions` 原样保留厂商开关，领域层不解释键名。
+ *
+ * v1 的 width / height / seed / steps / guidance 平铺列已收进 `params`；
+ * v1 资产不做迁移，读取时给出可读提示。
+ */
 export const imageMetaSchema = z.object({
-  schemaVersion: z.literal(IMAGE_META_SCHEMA_VERSION).default(IMAGE_META_SCHEMA_VERSION),
-  type: z.literal("image").default("image"),
+  schemaVersion: z.literal(IMAGE_META_SCHEMA_VERSION),
+  type: z.literal("image"),
   filename: z.string().min(1),
   provider: z.string().min(1),
   model: z.string().min(1),
   modelRef: z.string().min(1),
   source: imageSourceSchema,
   prompt: z.string(),
-  negativePrompt: z.string().default(""),
   aspectRatio: z.string().default(""),
-  width: z.number().int().nonnegative().default(0),
-  height: z.number().int().nonnegative().default(0),
-  seed: z.number().int().nullable().default(null),
-  steps: z.number().int().nonnegative().nullable().default(null),
-  guidance: z.number().nonnegative().nullable().default(null),
+  /** 归一化档位（1k / 2k / 4k）；模型不支持分辨率时为空串。 */
+  resolution: z.string().default(""),
   format: imageOutputFormatSchema,
   inputImages: z.array(z.string()).default([]),
+  params: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
   providerOptions: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
   sizeBytes: z.number().int().nonnegative(),
   predictionId: z.string().default(""),
@@ -326,14 +333,37 @@ export class ImageAssetStore {
       });
     }
 
+    let raw: unknown;
     try {
-      return imageMetaSchema.parse(JSON.parse(text));
+      raw = JSON.parse(text) as unknown;
     } catch (error) {
-      throw new ImageGenError("image_asset", `meta 解析失败: ${metaPath}`, {
+      throw new ImageGenError("image_asset", `meta 不是合法 JSON: ${metaPath}`, {
         kind: "validation",
         cause: error,
       });
     }
+
+    const version =
+      typeof raw === "object" && raw !== null && "schemaVersion" in raw
+        ? (raw as { schemaVersion?: unknown }).schemaVersion
+        : undefined;
+    if (version !== IMAGE_META_SCHEMA_VERSION) {
+      throw new ImageGenError(
+        "image_asset",
+        `meta 版本 ${String(version)} 不受支持: ${metaPath}（当前 schema v${IMAGE_META_SCHEMA_VERSION}，旧资产需重新生成）`,
+        { kind: "validation" },
+      );
+    }
+
+    const parsed = imageMetaSchema.safeParse(raw);
+    if (!parsed.success) {
+      throw new ImageGenError("image_asset", `meta 解析失败: ${metaPath}`, {
+        kind: "validation",
+        cause: parsed.error,
+        details: parsed.error.issues,
+      });
+    }
+    return parsed.data;
   }
 
   /** 按创建时间倒序列出全部资产；坏 meta 只告警并跳过。 */

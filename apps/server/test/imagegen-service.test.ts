@@ -7,7 +7,9 @@ import {
   ImageGenError,
   type ImageGenerationRequest,
   ImageGenerationService,
+  type ImageModelCapabilities,
   type ImageModelInfo,
+  type ImageParamValue,
   type ImageProvider,
   type ProviderGeneration,
   type ProviderStatus,
@@ -28,27 +30,47 @@ afterEach(async () => {
   );
 });
 
+const DEFAULT_CAPABILITIES: ImageModelCapabilities = {
+  sources: ["text2image", "image_edit"],
+  aspectRatios: ["1:1"],
+  resolutions: [],
+  defaultResolution: undefined,
+  outputFormats: ["png"],
+  maxInputImages: 3,
+  features: [],
+};
+
+type FakeProviderOptions = {
+  id?: string;
+  modelId?: string;
+  capabilities?: Partial<ImageModelCapabilities>;
+};
+
 class FakeProvider implements ImageProvider {
-  readonly id = "fake-provider";
+  readonly id: string;
+  readonly modelId: string;
+  readonly capabilities: ImageModelCapabilities;
   readonly requests: ImageGenerationRequest[] = [];
+
+  constructor(options: FakeProviderOptions = {}) {
+    this.id = options.id ?? "fake-provider";
+    this.modelId = options.modelId ?? "fake-model";
+    this.capabilities = { ...DEFAULT_CAPABILITIES, ...options.capabilities };
+  }
 
   listModels(): readonly ImageModelInfo[] {
     return [
       {
-        id: "fake-model",
+        id: this.modelId,
         label: "Fake",
         provider: this.id,
-        capabilities: {
-          sources: ["text2image", "image_edit"],
-          aspectRatios: ["1:1"],
-          outputFormats: ["png"],
-        },
+        capabilities: this.capabilities,
       },
     ];
   }
 
   supports(model: string): boolean {
-    return model === "fake-model";
+    return model === this.modelId;
   }
 
   async generate(request: ImageGenerationRequest): Promise<ProviderGeneration> {
@@ -56,17 +78,23 @@ class FakeProvider implements ImageProvider {
     if (request.prompt.includes("bad")) {
       throw new ImageGenError("fake", "预测失败", { kind: "model" });
     }
+    const params: Record<string, ImageParamValue> = {
+      aspectRatio: request.aspectRatio ?? "1:1",
+      outputFormat: request.outputFormat ?? "png",
+    };
+    if (request.resolution !== undefined) {
+      params.resolution = request.resolution;
+    }
+    if (request.seed !== undefined) {
+      params.seed = request.seed;
+    }
     return {
       predictionId: `prediction-${this.requests.length}`,
-      model: "fake-model",
-      modelRef: "fake/model",
+      model: this.modelId,
+      modelRef: `fake/${this.modelId}`,
       outputUrls: ["https://cdn.example/result.png"],
-      resolvedInput: {
-        prompt: request.prompt,
-        aspect_ratio: "1:1",
-        output_format: "png",
-        seed: request.seed ?? null,
-      },
+      params,
+      providerOptions: { ...(request.providerOptions ?? {}) },
       logs: "",
       metrics: {},
       elapsedMs: 5,
@@ -85,24 +113,26 @@ function imageResponse(): Response {
   });
 }
 
-async function makeService(): Promise<{
-  service: ImageGenerationService;
-  store: ImageAssetStore;
-  provider: FakeProvider;
-}> {
-  const provider = new FakeProvider();
+async function makeService(
+  options: {
+    providers?: readonly ImageProvider[];
+    config?: ConstructorParameters<typeof ImageGenerationService>[0]["config"];
+  } = {},
+): Promise<{ service: ImageGenerationService; store: ImageAssetStore }> {
   const store = new ImageAssetStore({ dir: await temporaryDir() });
   const service = new ImageGenerationService({
-    provider,
+    providers: options.providers ?? [new FakeProvider()],
     store,
     fetch: async () => imageResponse(),
+    ...(options.config ? { config: options.config } : {}),
   });
-  return { service, store, provider };
+  return { service, store };
 }
 
 describe("ImageGenerationService", () => {
-  it("writes raw + meta for text-to-image", async () => {
-    const { service, store, provider } = await makeService();
+  it("writes raw + meta v2 for text-to-image", async () => {
+    const provider = new FakeProvider();
+    const { service, store } = await makeService({ providers: [provider] });
     const image = await service.generateText({
       model: "fake-model",
       prompt: "一座雾中的修道院",
@@ -112,20 +142,24 @@ describe("ImageGenerationService", () => {
 
     expect(provider.requests[0]).toMatchObject({ prompt: "一座雾中的修道院" });
     expect(image.meta).toMatchObject({
+      schemaVersion: 2,
       provider: "fake-provider",
       model: "fake-model",
-      modelRef: "fake/model",
+      modelRef: "fake/fake-model",
       source: "text2image",
       format: "png",
       aspectRatio: "1:1",
-      seed: 7,
+      resolution: "",
       predictionId: "prediction-1",
       sizeBytes: PNG_BYTES.length,
     });
+    // 归一化参数是落帐的权威来源；平铺列只是常用视图。
+    expect(image.meta.params).toEqual({ aspectRatio: "1:1", outputFormat: "png", seed: 7 });
     expect(await readFile(image.path)).toEqual(PNG_BYTES);
     expect(JSON.parse(await readFile(image.metaPath, "utf8"))).toMatchObject({
       filename: image.meta.filename,
       type: "image",
+      params: { seed: 7 },
     });
     expect((await store.list())[0]?.filename).toBe(image.meta.filename);
   });
@@ -141,6 +175,52 @@ describe("ImageGenerationService", () => {
     expect(image.meta.source).toBe("image_edit");
     expect(image.meta.inputImages).toEqual(["images/source.png"]);
     expect(JSON.stringify(image.meta)).not.toContain("data:image");
+  });
+
+  it("applies config preferences only where the model supports them", async () => {
+    const withResolution = new FakeProvider({
+      capabilities: { resolutions: ["1k", "2k"], defaultResolution: "1k" },
+    });
+    const withoutResolution = new FakeProvider({ id: "other", modelId: "no-res" });
+    const { service } = await makeService({
+      providers: [withResolution, withoutResolution],
+      config: { defaultResolution: "2k", defaultOutputFormat: "png" },
+    });
+
+    const image = await service.generateText({ model: "fake-model", prompt: "x" });
+    expect(image.meta.resolution).toBe("2k");
+    expect(withResolution.requests[0]?.resolution).toBe("2k");
+
+    const plain = await service.generateText({ model: "other/no-res", prompt: "x" });
+    expect(plain.meta.resolution).toBe("");
+    expect(withoutResolution.requests[0]?.resolution).toBeUndefined();
+  });
+
+  it("routes models across providers and rejects ambiguous ids", async () => {
+    const first = new FakeProvider({ id: "alpha", modelId: "shared" });
+    const second = new FakeProvider({ id: "beta", modelId: "shared" });
+    const { service } = await makeService({ providers: [first, second] });
+
+    await expect(service.generateText({ model: "shared", prompt: "x" })).rejects.toThrow(
+      /多个 provider 下同名/,
+    );
+    await expect(service.generateText({ model: "gamma/shared", prompt: "x" })).rejects.toThrow(
+      /不支持的模型/,
+    );
+
+    const image = await service.generateText({ model: "alpha/shared", prompt: "x" });
+    expect(image.meta.provider).toBe("alpha");
+    expect(first.requests).toHaveLength(1);
+    expect(second.requests).toHaveLength(0);
+  });
+
+  it("rejects more input images than the model accepts", async () => {
+    const provider = new FakeProvider({ capabilities: { maxInputImages: 1 } });
+    const { service } = await makeService({ providers: [provider] });
+    await expect(
+      service.edit({ model: "fake-model", prompt: "x", inputImages: ["a.png", "b.png"] }),
+    ).rejects.toMatchObject({ kind: "validation" });
+    expect(provider.requests).toHaveLength(0);
   });
 
   it("propagates provider failures", async () => {
@@ -172,7 +252,8 @@ describe("ImageGenerationService", () => {
   });
 
   it("rejects invalid requests before calling the provider", async () => {
-    const { service, provider } = await makeService();
+    const provider = new FakeProvider();
+    const { service } = await makeService({ providers: [provider] });
     await expect(service.generate({ model: "fake-model", prompt: "   " })).rejects.toMatchObject({
       kind: "validation",
     });
@@ -182,10 +263,21 @@ describe("ImageGenerationService", () => {
     expect(provider.requests).toHaveLength(0);
   });
 
+  it("requires at least one provider", () => {
+    expect(() => new ImageGenerationService({})).toThrow(/至少需要注册一个 provider/);
+  });
+
   it("lists and reads stored assets", async () => {
     const { service } = await makeService();
     const image = await service.generateText({ model: "fake-model", prompt: "x" });
     expect((await service.listImages())[0]?.filename).toBe(image.meta.filename);
     expect((await service.readImage(image.meta.filename)).prompt).toBe("x");
+  });
+
+  it("checks every registered provider", async () => {
+    const { service } = await makeService({
+      providers: [new FakeProvider({ id: "alpha" }), new FakeProvider({ id: "beta" })],
+    });
+    expect(Object.keys(await service.checkConnections())).toEqual(["alpha", "beta"]);
   });
 });

@@ -50,7 +50,7 @@
 | [客户端页面与 mock 目录](web-client.md)  | 容器/展现分离、数据刷新口径、能力对照、mock 与隔离 |
 | [LLM 基础组件](llm.md)                   | provider 分层、循环与批量、错误与重试              |
 | [Agent 与工具](agents.md)                | 四类 agent 的判据、当前归属与 prompt 分层          |
-| [图像生成基建](image-generation.md)      | 图像 provider 分层、资产边界与失败模型             |
+| [图像生成基建](image-generation.md)      | 模型目录、统一落帐、provider 分层与失败模型        |
 | [后台作业队列](background-jobs.md)       | 队列选型、worker 租约、串行键与接入边界            |
 | [术语表](glossary.md)                    | 名字、签名称呼、引用、签名与两个面                 |
 | [引擎概念用词](terminology.md)           | 四实体与机制词的正名、废弃说法、定词判据           |

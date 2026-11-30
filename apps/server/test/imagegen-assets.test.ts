@@ -35,7 +35,7 @@ afterEach(async () => {
 
 function metaFor(filename: string): ImageMeta {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     type: "image",
     filename,
     provider: "test-provider",
@@ -43,15 +43,11 @@ function metaFor(filename: string): ImageMeta {
     modelRef: "owner/model",
     source: "text2image",
     prompt: "一座雾中的修道院",
-    negativePrompt: "",
     aspectRatio: "16:9",
-    width: 0,
-    height: 0,
-    seed: null,
-    steps: null,
-    guidance: null,
+    resolution: "2k",
     format: "png",
     inputImages: [],
+    params: { aspectRatio: "16:9", resolution: "2k", outputFormat: "png" },
     providerOptions: {},
     sizeBytes: PNG_BYTES.length,
     predictionId: "prediction-1",
@@ -114,6 +110,17 @@ describe("ImageAssetStore", () => {
     const broken = { ...metaFor(filename), format: "gif" } as unknown as ImageMeta;
     await expect(store.save(broken, PNG_BYTES)).rejects.toThrow();
     await expect(store.readMeta(filename)).rejects.toThrow(/meta 不存在/);
+  });
+
+  it("rejects pre-v2 meta with a readable message", async () => {
+    const dir = await temporaryDir();
+    const store = new ImageAssetStore({ dir });
+    const filename = newImageFilename("png");
+    await writeFile(
+      join(dir, `${filename}.meta`),
+      JSON.stringify({ ...metaFor(filename), schemaVersion: 1 }),
+    );
+    await expect(store.readMeta(filename)).rejects.toThrow(/meta 版本 1 不受支持/);
   });
 
   it("enforces filename/format consistency and records the actual size", async () => {
