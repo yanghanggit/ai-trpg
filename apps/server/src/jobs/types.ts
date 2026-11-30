@@ -108,7 +108,7 @@ export type JobListFilter = {
   statuses?: readonly JobStatus[];
   kind?: string;
   queue?: string;
-  /** 同一组作业的组键（回合作业用 `turn:<gameId>`）。 */
+  /** 同一组作业的组键（回合作业用局前缀下的舞台 / world 车道）。 */
   serializationKey?: string;
   /** 一次取多组的组键：跨局列表用，避免按局逐个查。 */
   serializationKeys?: readonly string[];

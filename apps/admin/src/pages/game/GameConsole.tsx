@@ -1,4 +1,10 @@
-import { advanceOnce, type TurnJob, type TurnRequest, waitForTurnJob } from "@ai-trpg/api-client";
+import {
+  advanceOnce,
+  advanceWave,
+  type TurnJob,
+  type TurnRequest,
+  waitForTurnJob,
+} from "@ai-trpg/api-client";
 import { useState } from "react";
 import { describeApiError } from "../../api/describeApiError";
 import {
@@ -119,6 +125,28 @@ export default function GameConsole({ slug }: { slug: string }) {
       });
     },
 
+    wave: async () => {
+      await run("推进一波", async () => {
+        setAdvanceSteps([]);
+        setAdvanceNote(undefined);
+        const { order } = await fetchTurnState(slug);
+        if (order === null) {
+          const created = await actions.openOrder();
+          await actions.refresh();
+          setAdvanceNote(`开了一条顺位（${created.entries.length} 个名次）。再点一次开始推。`);
+          return;
+        }
+        if (order.nextActor === null) {
+          await actions.completeOrder(order.id);
+          setAdvanceNote("顺位上没有活着的人了：这条顺位已收工。");
+          return;
+        }
+        const result = await advanceWave(port, { retryOnStale: true });
+        await actions.refresh();
+        setAdvanceNote(waveNoteOf(result));
+      });
+    },
+
     closeGame: async (input) => {
       await run("运维强制关闭本局", async () => {
         await actions.closeGame(input);
@@ -166,5 +194,33 @@ function noteOf(result: Awaited<ReturnType<typeof advanceOnce>>): string {
       return `轮到 ${result.actorName}，这是玩家席位：由玩家端自己动手，后台不替他决定。`;
     case "advanced":
       return `已推：${result.steps.map((step) => STEP_LABEL[step]).join(" → ")}。`;
+  }
+}
+
+/** 并发一波回到界面时的一句话：推了谁、停了谁、哪条车道失败。 */
+function waveNoteOf(result: Awaited<ReturnType<typeof advanceWave>>): string {
+  switch (result.kind) {
+    case "no-order":
+      return "没有进行中的顺位：先开一条再推。";
+    case "idle":
+      return `停住了：${result.reason}。`;
+    case "player":
+      return `等待玩家：${result.players.map((player) => `${player.actorName}（${player.stageName}）`).join("、")}。`;
+    case "failed":
+      return `没有车道推进成功：${result.failures.map((failure) => `${failure.stageName}/${failure.actorName}：${failure.message}`).join("；")}。`;
+    case "advanced": {
+      const pushed =
+        result.actors.length === 0 ? "已收 world 占位" : `已并发推进：${result.actors.join("、")}`;
+      const steps = `（${result.steps.map((step) => STEP_LABEL[step]).join(" → ")}）`;
+      const failures =
+        result.failures.length === 0
+          ? ""
+          : `；失败：${result.failures.map((failure) => `${failure.stageName}/${failure.actorName}：${failure.message}`).join("；")}`;
+      const players =
+        result.players.length === 0
+          ? ""
+          : `；等待玩家：${result.players.map((player) => `${player.actorName}（${player.stageName}）`).join("、")}`;
+      return `${pushed}${steps}${failures}${players}。`;
+    }
   }
 }

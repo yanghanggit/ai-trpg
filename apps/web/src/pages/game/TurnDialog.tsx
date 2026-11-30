@@ -25,7 +25,7 @@ import ActionForm from "./panels/ActionForm";
 import OrderPanel from "./panels/OrderPanel";
 
 /**
- * 撞上「已有回合在跑」时给一句能照着做的话。
+ * 撞上「这个舞台已有回合在跑」时给一句能照着做的话。
  *
  * 其余错误照旧由传输层翻成人话——这里只补契约里已经能分辨的那一种（按错误码，不看文本）。
  */
@@ -35,7 +35,7 @@ function hintOf(error: unknown): string {
       ? (error.body as { error?: unknown }).error
       : undefined;
   if (code === "invalid_state") {
-    return "这一局已有回合在跑，等它结束再试（顶部的提示会告诉你进度）";
+    return "这个舞台已有回合在跑，等它结束再试（顶部的提示会告诉你进度）";
   }
   return describeApiError(error);
 }

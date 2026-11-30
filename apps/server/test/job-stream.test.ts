@@ -15,7 +15,7 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { games } from "../src/db/schema";
 import type { Env } from "../src/env";
-import { TURN_JOB, TURN_QUEUE, turnSerializationKey } from "../src/game-ops";
+import { stageTurnSerializationKey, TURN_JOB, TURN_QUEUE } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { JobChangeBroker, JobStore, parseJobChange } from "../src/jobs";
 
@@ -148,7 +148,7 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
       kind: TURN_JOB.actorPlayer,
       payload: { gameId, actorName: "无名旅人", action: { kind: "wait" } },
       queue: TURN_QUEUE,
-      serializationKey: turnSerializationKey(gameId),
+      serializationKey: stageTurnSerializationKey(gameId, "test-stage"),
     });
 
     const first = (await readJobFrames(reader as ReadableStreamDefaultReader<Uint8Array>, 1))[0];
@@ -189,7 +189,9 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
 
   it("给了 since 就补发那之后的终态，并忽略别局的作业", async () => {
     // 上一条已经 succeeded：从它之前一点开始补，应该能拿到终态。
-    const [existing] = await store.list({ serializationKey: turnSerializationKey(gameId) });
+    const [existing] = await store.list({
+      serializationKey: stageTurnSerializationKey(gameId, "test-stage"),
+    });
     expect(existing).toBeDefined();
     const since = new Date((existing?.updatedAt.getTime() ?? 0) - 60_000).toISOString();
 

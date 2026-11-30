@@ -155,9 +155,11 @@ export type GamePageActions = {
   /**
    * 下一个：按游戏设计走一步（开顺位 / 推一位角色与他的舞台 / 收工）。
    *
-   * 后台只有这一个推进入口：不许指定推谁，也不许指定只推哪一层。
+   * 单步入口，不许指定推谁，也不许指定只推哪一层。
    */
   next: () => Promise<void>;
+  /** 一波多舞台并发：每个舞台最多推一位，收完再检查 world。 */
+  wave: () => Promise<void>;
   closeGame: (input: { reason: string }) => Promise<void>;
   openFeed: () => void;
   closeFeed: () => void;

@@ -5,6 +5,8 @@ import {
   type AdvancePort,
   advanceAfterPlayer,
   advanceOnce,
+  advanceWave,
+  nextActorsByStage,
   roundComplete,
   stageOfActor,
 } from "./advance";
@@ -122,6 +124,120 @@ describe("roundComplete", () => {
         order([entry("甲", "agent", 1), { ...entry("乙", "agent", 0), alive: false }], null),
       ),
     ).toBe(true);
+  });
+});
+
+describe("nextActorsByStage", () => {
+  it("每个舞台只取一位，且只取全局计数最小的那些", () => {
+    const entries = [
+      { ...entry("甲", "agent", 0), position: 1 },
+      { ...entry("乙", "agent", 0), position: 2 },
+      { ...entry("丙", "agent", 0), position: 3 },
+      { ...entry("丁", "agent", 1), position: 4 },
+    ];
+    const stages = [stage("A", ["甲", "乙"]), stage("B", ["丙"]), stage("C", ["丁"])];
+    expect(nextActorsByStage(order(entries, null), stages).map((actor) => actor.actorName)).toEqual(
+      ["甲", "丙"],
+    );
+  });
+
+  it("找不到舞台的条目不会把全局门槛拖住", () => {
+    const entries = [entry("甲", "agent", 0), entry("游离", "agent", 0)];
+    const stages = [stage("A", ["甲"])];
+    expect(nextActorsByStage(order(entries, null), stages).map((actor) => actor.actorName)).toEqual(
+      ["甲"],
+    );
+  });
+});
+
+describe("advanceWave", () => {
+  it("一舞台一位并发推进，全部收完再收 world", async () => {
+    const a = { ...entry("甲", "agent", 0), position: 1 };
+    const b = { ...entry("乙", "agent", 0), position: 2 };
+    const port = makePort({
+      states: [
+        { order: order([a, b], null), round: round() },
+        {
+          order: order(
+            [
+              { ...a, turnsTaken: 1 },
+              { ...b, turnsTaken: 1 },
+            ],
+            null,
+          ),
+          round: round(),
+        },
+      ],
+      stages: [stage("A", ["甲"]), stage("B", ["乙"])],
+    });
+    port.runTurn = async (request) => {
+      port.requests.push(request);
+      return {
+        jobId: `job-${request.kind}`,
+        result: request.kind === "npc" ? { ok: true, needsStage: false } : null,
+      } as TurnJob;
+    };
+
+    expect(await advanceWave(port)).toEqual({
+      kind: "advanced",
+      actors: ["甲", "乙"],
+      steps: ["npc", "world"],
+      failures: [],
+      players: [],
+    });
+    expect(port.requests.map((request) => request.kind)).toEqual(["npc", "npc", "world"]);
+  });
+
+  it("stage 失败只让车道带伤返回，不抹掉已落账的 actor", async () => {
+    const a = entry("甲", "agent", 0);
+    const port = makePort({
+      states: [{ order: order([a], null), round: round() }],
+      stages: [stage("A", ["甲"])],
+    });
+    port.runTurn = async (request) => {
+      port.requests.push(request);
+      if (request.kind === "stage") {
+        throw new TurnJobFailure("invalid_state", "舞台失败");
+      }
+      return { jobId: "job-npc" } as TurnJob;
+    };
+
+    expect(await advanceWave(port)).toEqual({
+      kind: "advanced",
+      actors: ["甲"],
+      steps: ["npc"],
+      failures: [{ actorName: "甲", stageName: "A", message: "舞台失败" }],
+      players: [],
+    });
+    expect(port.requests.map((request) => request.kind)).toEqual(["npc", "stage"]);
+  });
+
+  it("玩家所在舞台阻塞，不阻止其他舞台这一波", async () => {
+    const player = entry("甲", "player", 0);
+    const npc = entry("乙", "agent", 0);
+    const port = makePort({
+      states: [
+        { order: order([player, npc], null), round: round() },
+        { order: order([player, { ...npc, turnsTaken: 1 }], null), round: round() },
+      ],
+      stages: [stage("A", ["甲"]), stage("B", ["乙"])],
+    });
+    port.runTurn = async (request) => {
+      port.requests.push(request);
+      return {
+        jobId: "job-npc",
+        result: request.kind === "npc" ? { ok: true, needsStage: false } : null,
+      } as TurnJob;
+    };
+
+    expect(await advanceWave(port)).toEqual({
+      kind: "advanced",
+      actors: ["乙"],
+      steps: ["npc"],
+      failures: [],
+      players: [{ actorName: "甲", stageName: "A" }],
+    });
+    expect(port.requests.map((request) => request.kind)).toEqual(["npc"]);
   });
 });
 

@@ -26,7 +26,7 @@ import {
   listTurnJobs,
   readTurnJob,
   type TurnJobView,
-  turnSerializationKey,
+  turnSerializationKeyPrefix,
 } from "../game-ops";
 import { HttpError } from "../http-error";
 import type { JobChangeBroker } from "../jobs";
@@ -99,8 +99,8 @@ export function createJobStreamRoutes(
         }
 
         const since = request.query.since === undefined ? undefined : new Date(request.query.since);
-        const key = turnSerializationKey(game.id);
         const lanePrefixes = [
+          turnSerializationKeyPrefix(game.id),
           deathSerializationKeyPrefix(game.id),
           appearanceSerializationKeyPrefix(game.id),
         ];
@@ -204,9 +204,8 @@ export function createJobStreamRoutes(
           }
           const serializationKey = event.change.serializationKey;
           if (
-            serializationKey !== key &&
-            (serializationKey === null ||
-              !lanePrefixes.some((prefix) => serializationKey.startsWith(prefix)))
+            serializationKey === null ||
+            !lanePrefixes.some((prefix) => serializationKey.startsWith(prefix))
           ) {
             return;
           }

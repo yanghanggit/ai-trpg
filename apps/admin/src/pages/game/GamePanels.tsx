@@ -266,6 +266,15 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
           type="button"
           className="button button--ghost"
           disabled={busy}
+          onClick={() => void actions.wave()}
+          title="每个舞台最多推一位，多个舞台并发；收完这一波再检查 world"
+        >
+          推进一波
+        </button>
+        <button
+          type="button"
+          className="button button--ghost"
+          disabled={busy}
           onClick={() => actions.openFeed()}
         >
           新事件{unseen > 0 ? ` · ${unseen}` : ""}

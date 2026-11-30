@@ -10,7 +10,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame, getGameMeta } from "../src/game";
+import { createGame, findActorByName, getGameMeta, getGameState } from "../src/game";
 import {
   cancelTurnJob,
   createActionOrderOp,
@@ -24,8 +24,10 @@ import {
   passTurn,
   readActionOrderOp,
   readTurnJob,
+  stageTurnSerializationKey,
   TURN_QUEUE,
   takeControlOp,
+  worldTurnSerializationKey,
 } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
@@ -156,13 +158,16 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       throw new Error("顺位没有条目");
     }
 
+    const meta = await getGameMeta(handle.db, game);
+    const state = await getGameState(handle.db, game);
+    const leadActor = findActorByName(state, lead.actorName);
     const job = await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
     expect(job).toMatchObject({
       kind: "turn.actor.npc",
       status: "pending",
       attempts: 0,
       maxAttempts: 1,
-      serializationKey: `turn:${(await getGameMeta(handle.db, game)).id}`,
+      serializationKey: stageTurnSerializationKey(meta.id, leadActor.stage.id),
     });
 
     expect(await drain()).toBe(1);
@@ -180,7 +185,33 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     expect(after?.entries[0]?.turnsTaken).toBe(1);
   });
 
-  it("同一局已有回合在跑时，第二个入队被拒；跑完释放", async () => {
+  it("不同舞台可以同时入队；同一舞台仍共用一条车道", async () => {
+    const game = await freshGame("回合作业舞台车道局");
+    const { order } = await createActionOrderOp(handle.db, game);
+    const state = await getGameState(handle.db, game);
+    const byStage = new Map<string, string>();
+    for (const entry of order.entries) {
+      const { stage } = findActorByName(state, entry.actorName);
+      if (!byStage.has(stage.id)) {
+        byStage.set(stage.id, entry.actorName);
+      }
+    }
+    const names = [...byStage.values()];
+    expect(names.length).toBeGreaterThan(1);
+
+    const jobs = await Promise.all(
+      names.map((actor) => enqueueActorTurn(handle.db, game, { actor })),
+    );
+    expect(new Set(jobs.map((job) => job.serializationKey)).size).toBe(names.length);
+    expect(await listTurnJobs(handle.db, game)).toHaveLength(names.length);
+
+    expect(await drain()).toBe(names.length);
+    for (const job of jobs) {
+      expect(await readTurnJob(handle.db, game, job.jobId)).toMatchObject({ status: "succeeded" });
+    }
+  });
+
+  it("同一舞台已有回合在跑时，第二个入队被拒；跑完释放", async () => {
     const game = await freshGame("回合作业串行局");
     const { order } = await createActionOrderOp(handle.db, game);
     const lead = order.entries[0];
@@ -370,7 +401,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     expect(job).toMatchObject({
       kind: "turn.world",
       status: "pending",
-      serializationKey: `turn:${meta.id}`,
+      serializationKey: worldTurnSerializationKey(meta.id),
     });
     expect(await drain()).toBe(1);
 

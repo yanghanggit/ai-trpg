@@ -20,7 +20,7 @@ import {
 import { advanceAppearance } from "./play";
 import type { TurnServices } from "./services";
 
-/** 队列名：外观重推单独排队，不和行动回合争 `turn:<game>` 锁。 */
+/** 队列名：外观重推单独排队，不和行动回合争舞台车道锁。 */
 export const APPEARANCE_QUEUE = "appearances";
 
 /** 外观重推作业的稳定 kind。 */

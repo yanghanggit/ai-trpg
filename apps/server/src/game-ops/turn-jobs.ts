@@ -1,9 +1,10 @@
 /**
  * 回合作业：一条回合一个作业，入队即返回，执行在 HTTP 请求之外。
  *
- * 三个回合层（actor / stage / world 占位）与玩家动作共用一套 payload 契约与同一把串行键：
- * 同一局同一时刻只有一个行动回合在跑，冲突由 `jobs_active_serialization_unique` 兜住。
- * 作业不排队等前一个，冲突直接回 409——「这一局有回合在跑」是客户端该看见的事实。
+ * 三个回合层（actor / stage / world 占位）与玩家动作共用一套 payload 契约。
+ * actor 与 stage 共用一条 **舞台车道** 的串行键：同一舞台同一时刻只有一个回合在跑，
+ * 不同舞台可以并行；world 占位单独一条键。冲突由 `jobs_active_serialization_unique` 兜住。
+ * 作业不排队等前一个，冲突直接回 409——「这个车道有回合在跑」是客户端该看见的事实。
  * 死亡收尾另走 `deaths` 队列与按死者的串行键，不和行动回合互斥。
  * 维护性外观重推走 `appearances` 队列与按 actor 的串行键，同理。
  *
@@ -13,7 +14,7 @@
 import { z } from "zod";
 import type { Database } from "../db/pool";
 import type { TurnStepReporter } from "../game";
-import { GameError, getGameMeta } from "../game";
+import { findActorByName, findStage, GameError, getGameMeta, getGameStateSlice } from "../game";
 import {
   ACTIVE_JOB_STATUSES,
   defineJob,
@@ -111,13 +112,39 @@ export function createTurnJobRegistry(deps: TurnJobDeps): JobRegistry {
 }
 
 /**
- * 串行键：一局一把锁，不分 actor 与舞台层。
+ * 回合车道前缀：一局的所有 actor / stage / world 作业都在它下面。
  *
- * 顺位与 stage 的先后由客户端决定；服务器能保证的是「同时只有一件事在改这个世界」，
- * 所以键取局而不是实体——两发并发改同一局，无论改的是不是同一个 actor，都会撞锁。
+ * 列表与流式按前缀取一局，具体车道由 `stageTurnSerializationKey` 与
+ * `worldTurnSerializationKey` 给出。
  */
-export function turnSerializationKey(gameId: string): string {
-  return `turn:${gameId}`;
+export function turnSerializationKeyPrefix(gameId: string): string {
+  return `turn:${gameId}:`;
+}
+
+/**
+ * 舞台车道：同一舞台的 actor 与 stage 回合共用一把锁。
+ *
+ * 不同舞台的键不同，因此可以并行；同一舞台仍然一次只跑一个，避免两个角色同时
+ * 读同一份环境又各自落账。
+ */
+export function stageTurnSerializationKey(gameId: string, stageId: string): string {
+  return `${turnSerializationKeyPrefix(gameId)}stage:${stageId}`;
+}
+
+/** world 占位单独一条车道；它是否该跑仍由编排的齐平屏障决定，键只防重复。 */
+export function worldTurnSerializationKey(gameId: string): string {
+  return `${turnSerializationKeyPrefix(gameId)}world`;
+}
+
+/** world 收轮前确认没有舞台车道还在跑；键分开后不能让 world 抢在 stage 前面。 */
+async function hasActiveStageTurns(db: Database, gameId: string): Promise<boolean> {
+  const records = await new JobStore(db).listRecords({
+    statuses: ACTIVE_JOB_STATUSES,
+    queue: TURN_QUEUE,
+    serializationKeyPrefix: `${turnSerializationKeyPrefix(gameId)}stage:`,
+    limit: 1,
+  });
+  return records.length > 0;
 }
 
 function turnJobDefinitions(
@@ -241,6 +268,9 @@ async function runWorldRound(
 ): Promise<TurnJobResult> {
   const db = deps.db();
   await assertExpectedVersion(db, payload.gameId, payload.expectedVersion);
+  if (await hasActiveStageTurns(db, payload.gameId)) {
+    throw new GameError("invalid_state", "舞台车道还有回合在跑，不能先收 world");
+  }
   await context.reportProgress("applying");
   const result = await advanceWorldPlaceholder(db, payload.gameId);
   const logger = deps.services().logger;
@@ -330,12 +360,14 @@ export async function enqueueActorTurn(
   input: ActorTurnInput,
 ): Promise<JobSnapshot> {
   const game = await requireActiveGame(db, gameRef);
+  const state = await getGameStateSlice(db, game.id);
+  const { actor, stage } = findActorByName(state, input.actor);
   const payload = npcPayload.parse({
     gameId: game.id,
-    actorName: input.actor,
+    actorName: actor.name,
     ...versionOf(input.expectedVersion),
   });
-  return put(db, TURN_JOB.actorNpc, game.id, payload);
+  return put(db, TURN_JOB.actorNpc, stageTurnSerializationKey(game.id, stage.id), payload);
 }
 
 /** 入队一个玩家动作；它同样是一个回合，计数由执行端记。 */
@@ -345,13 +377,15 @@ export async function enqueuePlayerTurn(
   input: PlayerTurnInput,
 ): Promise<JobSnapshot> {
   const game = await requireActiveGame(db, gameRef);
+  const state = await getGameStateSlice(db, game.id);
+  const { actor, stage } = findActorByName(state, input.actor);
   const payload = playerPayload.parse({
     gameId: game.id,
-    actorName: input.actor,
+    actorName: actor.name,
     action: input.action,
     ...versionOf(input.expectedVersion),
   });
-  return put(db, TURN_JOB.actorPlayer, game.id, payload);
+  return put(db, TURN_JOB.actorPlayer, stageTurnSerializationKey(game.id, stage.id), payload);
 }
 
 export async function enqueueStageTurn(
@@ -360,12 +394,14 @@ export async function enqueueStageTurn(
   input: StageTurnInput,
 ): Promise<JobSnapshot> {
   const game = await requireActiveGame(db, gameRef);
+  const state = await getGameStateSlice(db, game.id);
+  const stage = findStage(state, input.stage);
   const payload = stagePayload.parse({
     gameId: game.id,
-    stageRef: input.stage,
+    stageRef: stage.id,
     ...versionOf(input.expectedVersion),
   });
-  return put(db, TURN_JOB.stage, game.id, payload);
+  return put(db, TURN_JOB.stage, stageTurnSerializationKey(game.id, stage.id), payload);
 }
 
 export type WorldTurnInput = { expectedVersion?: number };
@@ -381,7 +417,7 @@ export async function enqueueWorldTurn(
     gameId: game.id,
     ...versionOf(input.expectedVersion),
   });
-  return put(db, TURN_JOB.world, game.id, payload);
+  return put(db, TURN_JOB.world, worldTurnSerializationKey(game.id), payload);
 }
 
 /**
@@ -457,7 +493,7 @@ export async function listTurnJobs(
 ): Promise<TurnJobView[]> {
   const game = await getGameMeta(db, gameRef);
   // 一次查询取全（含 result）：列表不该按 id 逐条补一遍。
-  // 回合作业按 turn:<game> 聚合；死亡收尾作业按 death:<game>:<actor> 聚合，二者各自查再合并。
+  // 回合作业按 turn:<game>: 聚合；死亡与外观作业各按自己的前缀查，三类再合并。
   const store = new JobStore(db);
   const common = {
     ...(options.updatedSince === undefined && options.activeOnly !== false
@@ -467,7 +503,7 @@ export async function listTurnJobs(
     ...(options.limit === undefined ? {} : { limit: options.limit }),
   } as const;
   const [turnRecords, deathRecords, appearanceRecords] = await Promise.all([
-    store.listRecords({ ...common, serializationKey: turnSerializationKey(game.id) }),
+    store.listRecords({ ...common, serializationKeyPrefix: turnSerializationKeyPrefix(game.id) }),
     store.listRecords({
       ...common,
       queue: DEATH_QUEUE,
@@ -558,7 +594,7 @@ async function requireActiveGame(db: Database, gameRef: string) {
 async function put(
   db: Database,
   kind: string,
-  gameId: string,
+  serializationKey: string,
   payload: Record<string, unknown>,
 ): Promise<JobSnapshot> {
   try {
@@ -566,15 +602,15 @@ async function put(
       kind,
       payload: toJsonValue(payload, `${kind}.payload`),
       queue: TURN_QUEUE,
-      serializationKey: turnSerializationKey(gameId),
+      serializationKey,
       maxAttempts: 1,
     });
   } catch (error) {
-    // 串行键被占：这一局已经有回合在跑。对客户端是「稍后再入队」，不是 500。
+    // 串行键被占：这个车道已经有回合在跑。对客户端是「稍后再入队」，不是 500。
     if (error instanceof JobSerializationConflictError) {
       throw new GameError(
         "invalid_state",
-        `这一局已有回合在跑，等它结束后再入队${error.existingJobId ? `: ${error.existingJobId}` : ""}`,
+        `这个车道已有回合在跑，等它结束后再入队${error.existingJobId ? `: ${error.existingJobId}` : ""}`,
       );
     }
     throw error;

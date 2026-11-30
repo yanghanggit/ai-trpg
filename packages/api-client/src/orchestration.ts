@@ -62,6 +62,38 @@ export type AdvanceResult =
   | { kind: "player"; actorName: string }
   | { kind: "advanced"; steps: AdvanceStepKind[] };
 
+/** 一个舞台这一波要推的角色；一个舞台至多一位。 */
+export type WaveActor = {
+  actorId: string;
+  actorName: string;
+  stage: StageRoster;
+  position: number;
+  turnsTaken: number;
+  control: "agent" | "player";
+};
+
+/** 一条舞台车道没走成的原因；其余车道仍会继续。 */
+export type WaveFailure = {
+  actorName: string;
+  stageName: string;
+  message: string;
+};
+
+export type WavePlayer = { actorName: string; stageName: string };
+
+export type AdvanceWaveResult =
+  | { kind: "no-order" }
+  | { kind: "idle"; reason: string }
+  | { kind: "player"; players: WavePlayer[] }
+  | { kind: "failed"; failures: WaveFailure[]; players: WavePlayer[] }
+  | {
+      kind: "advanced";
+      actors: string[];
+      steps: AdvanceStepKind[];
+      failures: WaveFailure[];
+      players: WavePlayer[];
+    };
+
 /**
  * 这一轮是不是人人都动过：活人计数齐平，且不是全零（那是还没开始）。
  *
@@ -99,6 +131,55 @@ export function stageOfActor(stages: StageRoster[], actorId: string): StageRoste
  */
 export function needsStageOf(job: TurnJob): boolean {
   return job.result?.needsStage ?? true;
+}
+
+/**
+ * 这一波每个舞台的候选：每个舞台取自己计数最少、名次最靠前的一位，
+ * 但只允许全局计数最小的那些。
+ *
+ * 全局最小值是公平门槛：某个舞台不会因为演员少就连跑几轮，把别的舞台甩在后面。
+ * 同一舞台内仍然只取一位——舞台环境需要线性更新。
+ */
+export function nextActorsByStage(
+  order: Pick<ActionOrder, "entries">,
+  stages: readonly StageRoster[],
+): WaveActor[] {
+  const stageOf = new Map<string, StageRoster>();
+  for (const stage of stages) {
+    for (const actor of stage.actors) {
+      stageOf.set(actor.id, stage);
+    }
+  }
+  const staged = order.entries
+    .filter((entry) => entry.alive && stageOf.has(entry.actorId))
+    .map((entry) => ({ entry, stage: stageOf.get(entry.actorId) as StageRoster }));
+  if (staged.length === 0) {
+    return [];
+  }
+  const minTurns = Math.min(...staged.map(({ entry }) => entry.turnsTaken));
+  const picked = new Map<string, WaveActor>();
+  for (const { entry, stage } of staged) {
+    if (entry.turnsTaken > minTurns) {
+      continue;
+    }
+    const existing = picked.get(stage.id);
+    const candidate: WaveActor = {
+      actorId: entry.actorId,
+      actorName: entry.actorName,
+      stage,
+      position: entry.position,
+      turnsTaken: entry.turnsTaken,
+      control: entry.control,
+    };
+    if (
+      existing === undefined ||
+      candidate.turnsTaken < existing.turnsTaken ||
+      (candidate.turnsTaken === existing.turnsTaken && candidate.position < existing.position)
+    ) {
+      picked.set(stage.id, candidate);
+    }
+  }
+  return [...picked.values()].sort((left, right) => left.position - right.position);
 }
 
 /** 视图过期是我们自己簿记的错：重读一次就能继续，不是这一回合的失败。 */
@@ -212,6 +293,138 @@ export async function advanceAfterPlayer(
     steps.push("world");
   }
   return { kind: "advanced", steps };
+}
+
+type WaveLaneResult = {
+  actorName: string;
+  stageName: string;
+  /** actor 回合本身是否已落账；stage 失败不回滚它。 */
+  actorAdvanced: boolean;
+  steps: AdvanceStepKind[];
+  failure?: string;
+};
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** 推一个舞台车道：actor，再按结果决定是否补它的 stage。 */
+async function runWaveLane(
+  port: AdvancePort,
+  lane: WaveActor,
+  expectedVersion: number,
+  retryOnStale: boolean,
+): Promise<WaveLaneResult> {
+  const base = { actorName: lane.actorName, stageName: lane.stage.name };
+  const afterNpc = async (
+    job: TurnJob,
+  ): Promise<Omit<WaveLaneResult, "actorName" | "stageName">> => {
+    const steps: AdvanceStepKind[] = ["npc"];
+    if (!needsStageOf(job)) {
+      return { actorAdvanced: true, steps };
+    }
+    try {
+      await port.runTurn({
+        kind: "stage",
+        stage: lane.stage.id,
+        stageName: lane.stage.name,
+      });
+      steps.push("stage");
+      return { actorAdvanced: true, steps };
+    } catch (error) {
+      // actor 已落账；stage 失败只让这条车道带伤返回，不伪装成 actor 没动过。
+      return { actorAdvanced: true, steps, failure: messageOf(error) };
+    }
+  };
+
+  try {
+    const job = await port.runTurn({
+      kind: "npc",
+      actor: lane.actorName,
+      expectedVersion,
+    });
+    return { ...base, ...(await afterNpc(job)) };
+  } catch (error) {
+    if (!retryOnStale || !isStaleView(error)) {
+      return { ...base, actorAdvanced: false, steps: [], failure: messageOf(error) };
+    }
+    const fresh = await port.readState();
+    if (fresh.order === null) {
+      return { ...base, actorAdvanced: false, steps: [], failure: messageOf(error) };
+    }
+    try {
+      const job = await port.runTurn({
+        kind: "npc",
+        actor: lane.actorName,
+        expectedVersion: fresh.order.gameVersion,
+      });
+      return { ...base, ...(await afterNpc(job)) };
+    } catch (retry) {
+      return { ...base, actorAdvanced: false, steps: [], failure: messageOf(retry) };
+    }
+  }
+}
+
+/**
+ * 一波多舞台推进：每个舞台最多一位 actor，各车道并行；全部收完才检查 world。
+ *
+ * 这是可选的并发入口，`advanceOnce` 仍是单步默认。车道失败互不取消，失败会回到结果里；
+ * 有失败时本轮不收 world，留给下一次重试。
+ */
+export async function advanceWave(
+  port: AdvancePort,
+  options: { retryOnStale?: boolean } = {},
+): Promise<AdvanceWaveResult> {
+  const state = await port.readState();
+  const order = state.order;
+  if (order === null) {
+    return { kind: "no-order" };
+  }
+
+  if (await runWorldIfPending(port, state)) {
+    return { kind: "advanced", actors: [], steps: ["world"], failures: [], players: [] };
+  }
+
+  const stages = await port.readStageMap();
+  const lanes = nextActorsByStage(order, stages);
+  const players = lanes
+    .filter((lane) => lane.control === "player")
+    .map((lane) => ({ actorName: lane.actorName, stageName: lane.stage.name }));
+  const runnable = lanes.filter((lane) => lane.control === "agent");
+
+  if (runnable.length === 0) {
+    return players.length > 0
+      ? { kind: "player", players }
+      : { kind: "idle", reason: "没有可推进的舞台" };
+  }
+
+  const results = await Promise.all(
+    runnable.map((lane) =>
+      runWaveLane(port, lane, order.gameVersion, options.retryOnStale !== false),
+    ),
+  );
+  const failures = results.flatMap((result) =>
+    result.failure === undefined
+      ? []
+      : [{ actorName: result.actorName, stageName: result.stageName, message: result.failure }],
+  );
+  const actors = results.flatMap((result) => (result.actorAdvanced ? [result.actorName] : []));
+  const steps: AdvanceStepKind[] = [];
+  if (results.some((result) => result.steps.includes("npc"))) {
+    steps.push("npc");
+  }
+  if (results.some((result) => result.steps.includes("stage"))) {
+    steps.push("stage");
+  }
+
+  if (failures.length === 0 && (await runWorldIfPending(port, await port.readState()))) {
+    steps.push("world");
+  }
+
+  if (actors.length === 0) {
+    return { kind: "failed", failures, players };
+  }
+  return { kind: "advanced", actors, steps, failures, players };
 }
 
 /**
