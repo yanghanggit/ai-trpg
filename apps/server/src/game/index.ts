@@ -31,4 +31,5 @@ export * from "./player";
 export * from "./route";
 export * from "./settle";
 export * from "./stage-state";
+export * from "./status-effects";
 export * from "./world-definition";

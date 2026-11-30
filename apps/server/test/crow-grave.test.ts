@@ -29,6 +29,14 @@ describe("crow-grave seed world", () => {
     expect(world.actors.filter((item) => item.isDefaultPlayer).map((item) => item.key)).toEqual([
       "eli",
     ]);
+    expect(actor("eli").statusEffects).toMatchObject([
+      {
+        key: "grave-rot",
+        name: "尸毒",
+        duration: 3,
+        tick: { kind: "damage", amount: 2 },
+      },
+    ]);
   });
 
   it("keeps the story, props and locations free of the old motif", () => {
@@ -95,7 +103,7 @@ describe("crow-grave seed world", () => {
 
   it("starts the crow hunter concealed and grants hide through a skill", () => {
     const vela = actor("vela");
-    expect(world.contentVersion).toBe("crow-grave.v4");
+    expect(world.contentVersion).toBe("crow-grave.v5");
     expect(vela.concealed).toBe(true);
     expect(vela.proficiencies).toEqual([
       expect.objectContaining({ key: "ambush", name: "暗伏", actions: ["hide"] }),

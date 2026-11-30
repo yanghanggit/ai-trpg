@@ -20,7 +20,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 本世界；黑疖病是战役层共享的瘟疫，不随剧本改变。
  */
 export const CROW_GRAVE: Script = {
-  contentVersion: "crow-grave.v4",
+  contentVersion: "crow-grave.v5",
   contentKey: "crow-grave",
   worldName: "鸦葬岗的故事",
   functionPrompts: renderFunctionPrompts({
@@ -409,6 +409,16 @@ export const CROW_GRAVE: Script = {
       },
       hp: 20,
       stats: { maxHp: 20, strength: 10, wisdom: 4, agility: 6, damage: 0, block: 0 },
+      // 试验用 DOT：拾骨人碰过旧骨后感染尸毒，每回合掉 2 点，持续 3 个 actor 回合。
+      statusEffects: [
+        {
+          key: "grave-rot",
+          name: "尸毒",
+          content: "旧疤边缘渗出发黑的水，骨头缝里像有细小的牙在咬。",
+          duration: 3,
+          tick: { kind: "damage", amount: 2 },
+        },
+      ],
       isDefaultPlayer: true,
       equipment: {
         weapon: "拾骨钩",

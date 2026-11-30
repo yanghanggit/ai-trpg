@@ -58,9 +58,11 @@ import {
   roundComplete,
   runActorTurn,
   runStageTurn,
+  runStatusEffectPhase,
   runWorldTurn,
   scanDeathsToSettle,
   settleDeath,
+  settleDeathsForAction,
   takeActorControl,
   updateAppearance,
 } from "../game";
@@ -767,10 +769,21 @@ export async function passTurn(
   const results: { actorName: string; counted: boolean }[] = [];
   for (const name of new Set(input.actors)) {
     const actor = findActorByName(state, name).actor;
-    results.push({
-      actorName: actor.name,
-      counted: await recordPassTurn(db, state.game.id, actor.id),
+    const counted = await recordPassTurn(db, state.game.id, actor.id);
+    results.push({ actorName: actor.name, counted });
+    // 空回合也过去了：状态效果按时长结算；死亡 actor 由 tick 自己跳过。
+    const status = await runStatusEffectPhase(db, state.game.id, actor.id, {
+      trace: createTurnTrace({ game: state.game, turnKind: "actor" }),
     });
+    // DOT 可能在这个空回合里打死人；动作回合由 settleActorPlan 的死亡阶段接手，
+    // 空回合没有那一步，这里补一次宣布，并把尸体外观/掉落交给 death 作业。
+    if (status?.alive === false) {
+      await settleDeathsForAction(db, state.game.id, {
+        trigger: { actorId: actor.id, actorName: actor.name, killed: [] },
+        dispatch: "job",
+      });
+      await dispatchDeathTasks(db, state.game.id, undefined, "job");
+    }
   }
   return { results };
 }

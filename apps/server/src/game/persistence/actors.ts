@@ -84,6 +84,37 @@ export async function listStageActors(executor: Executor, stageId: string): Prom
   return executor.select().from(actors).where(eq(actors.stageId, stageId));
 }
 
+/**
+ * 锁住一个 actor 行，供需要读-改-写的回合后处理使用。
+ *
+ * 状态效果的 duration 递减与移除必须在同一把行锁里完成；调用方包在事务里，锁才有效。
+ */
+export async function loadActorForUpdate(
+  executor: Executor,
+  actorId: string,
+): Promise<ActorRow | undefined> {
+  const [row] = await executor
+    .select()
+    .from(actors)
+    .where(eq(actors.id, actorId))
+    .limit(1)
+    .for("update");
+  return row;
+}
+
+/** 覆盖 actor 身上的状态效果数组；时长递减与到期移除共用这条写。 */
+export async function setActorStatusEffects(
+  executor: Executor,
+  actorId: string,
+  statusEffects: ActorRow["statusEffects"],
+  now: Date,
+): Promise<void> {
+  await executor
+    .update(actors)
+    .set({ statusEffects, updatedAt: now })
+    .where(eq(actors.id, actorId));
+}
+
 /** 覆盖穿戴索引（槽位 → 道具名）。 */
 export async function setActorEquipment(
   executor: Executor,

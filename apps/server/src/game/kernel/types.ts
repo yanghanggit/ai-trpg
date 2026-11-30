@@ -534,7 +534,7 @@ export type ActorState = {
   isDefaultPlayer: boolean;
   equipment: EquipmentSlots;
   /**
-   * 身上带着的状态效果；v1 只在建局时注入，运行时不变。
+   * 身上带着的状态效果；只在建局时注入，运行时维护剩余时长，不新增效果。
    * 效果是属性来源而不是属性本身，所以不进 `stats`。
    */
   statusEffects: readonly StatusEffect[];

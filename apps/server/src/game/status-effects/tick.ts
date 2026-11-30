@@ -1,0 +1,183 @@
+import type { Database } from "../../db/pool";
+import { type TraceContext, traceEvent } from "../../debug/trace";
+import type { Logger } from "../../logging";
+import { describeError, GameError } from "../errors";
+import {
+  PERMANENT_STATUS_EFFECT_DURATION,
+  type StatusEffect,
+  statusEffectDuration,
+} from "../kernel/status-effects";
+import {
+  damageActor,
+  healActor,
+  loadActorForUpdate,
+  setActorStatusEffects,
+} from "../persistence/actors";
+import { bumpGameVersion } from "../persistence/games";
+
+/**
+ * 一条状态效果的 tick 结果。
+ *
+ * `applied` 为 false 表示这条效果到期被清除，没有进入处理器；永久效果的
+ * `durationBefore/After` 都是 -1。
+ */
+export type StatusEffectTick = {
+  effectKey: string;
+  effectName: string;
+  durationBefore: number;
+  durationAfter: number;
+  applied: boolean;
+  expired: boolean;
+  /** 静态效果会带出这次 tick 前后的生命值；只有时长维护的占位效果不带。 */
+  hpBefore?: number;
+  hpAfter?: number;
+  /** 当前的处理器类别；LLM 处理将来单独加入。 */
+  handler: "placeholder" | "static";
+};
+
+export type StatusEffectTickResult = {
+  actorId: string;
+  actorName: string;
+  /** 回合结束时 actor 已死亡时不结算，数组为空。 */
+  alive: boolean;
+  ticks: StatusEffectTick[];
+};
+
+export type StatusEffectTickOptions = {
+  trace?: TraceContext;
+  logger?: Logger;
+  /** 测试注入固定时间；运行时使用当前时间。 */
+  now?: Date;
+};
+
+/**
+ * actor 回合后的状态效果结算。
+ *
+ * 时长语义：`-1` 永久；`0` 在下一次 tick 直接清除；`>0` 先经过处理器，再递减，减到 0
+ * 时从 actor 行移除。静态 `tick` 已支持固定伤害/治疗；没有 `tick` 的效果只占位，
+ * LLM 处理后续在这里分派。
+ *
+ * 读-改-写在一个事务里，并锁住 actor 行；同一 actor 的并发回合不会互相覆盖。
+ * actor 在动作回合里死亡时不结算——尸体上的剩余时长没有后续意义。
+ */
+export async function tickActorStatusEffects(
+  db: Database,
+  gameId: string,
+  actorId: string,
+  options: StatusEffectTickOptions = {},
+): Promise<StatusEffectTickResult> {
+  const now = options.now ?? new Date();
+  const result = await db.transaction(async (tx) => {
+    const actor = await loadActorForUpdate(tx, actorId);
+    if (!actor) {
+      throw new GameError("not_found", `actor 不存在: ${actorId}`);
+    }
+    if (actor.hp <= 0) {
+      return { actorId, actorName: actor.name, alive: false, ticks: [] };
+    }
+
+    const ticks: StatusEffectTick[] = [];
+    const remaining: StatusEffect[] = [];
+    let changed = false;
+    let alive = true;
+
+    for (const effect of actor.statusEffects) {
+      const before = statusEffectDuration(effect);
+      if (before === 0) {
+        ticks.push(tickOf(effect, before, 0, false));
+        changed = true;
+        continue;
+      }
+
+      const after = before === PERMANENT_STATUS_EFFECT_DURATION ? before : before - 1;
+      const tick = tickOf(effect, before, after, true);
+      // 静态 DOT/HOT 和时长维护在同一个事务里：扣血/回血与递减要么一起成功，要么一起失败。
+      if (alive && effect.tick !== undefined) {
+        const impact =
+          effect.tick.kind === "damage"
+            ? await damageActor(tx, actorId, effect.tick.amount, now)
+            : await healActor(tx, actorId, effect.tick.amount, now);
+        if (impact.status === "applied") {
+          tick.hpBefore = impact.row.hp;
+          tick.hpAfter = impact.remainingHp;
+          alive = impact.remainingHp > 0;
+        } else if (impact.status === "already-dead" || impact.status === "death-settled") {
+          alive = false;
+        }
+      }
+      ticks.push(tick);
+      if (after === 0) {
+        changed = true;
+        continue;
+      }
+      remaining.push(after === effect.duration ? effect : { ...effect, duration: after });
+      if (after !== effect.duration) {
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      await setActorStatusEffects(tx, actorId, remaining, now);
+      await bumpGameVersion(tx, gameId, now);
+    }
+    return { actorId, actorName: actor.name, alive, ticks };
+  });
+
+  for (const tick of result.ticks) {
+    await traceEvent(options.trace, {
+      event: "phase",
+      name: "status-effect",
+      status: "ok",
+      actorName: result.actorName,
+      detail: tick,
+    });
+    const hp =
+      tick.hpBefore === undefined ? "" : ` HP ${tick.hpBefore} -> ${tick.hpAfter ?? tick.hpBefore}`;
+    options.logger?.debug(
+      `状态效果结算: ${result.actorName} / ${tick.effectName} ${tick.durationBefore} -> ${tick.durationAfter}${hp}`,
+      { gameId, actorId, ...tick },
+    );
+  }
+  return result;
+}
+
+/**
+ * 回合后结算的容错入口：动作已经落账，状态效果时长维护失败只记轨迹与告警，
+ * 不能把已经发生的回合反过来判成失败。
+ */
+export async function runStatusEffectPhase(
+  db: Database,
+  gameId: string,
+  actorId: string,
+  options: StatusEffectTickOptions = {},
+): Promise<StatusEffectTickResult | undefined> {
+  try {
+    return await tickActorStatusEffects(db, gameId, actorId, options);
+  } catch (error) {
+    await traceEvent(options.trace, {
+      event: "phase",
+      name: "status-effect",
+      status: "failed",
+      detail: { reason: describeError(error) },
+    });
+    options.logger?.warn("状态效果结算失败", error);
+    return undefined;
+  }
+}
+
+function tickOf(
+  effect: StatusEffect,
+  durationBefore: number,
+  durationAfter: number,
+  applied: boolean,
+): StatusEffectTick {
+  return {
+    effectKey: effect.key,
+    effectName: effect.name,
+    durationBefore,
+    durationAfter,
+    applied,
+    expired: durationAfter === 0,
+    handler: effect.tick === undefined ? "placeholder" : "static",
+  };
+}

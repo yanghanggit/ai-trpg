@@ -84,17 +84,25 @@ const skillSchema = z
   .strict();
 
 /**
- * 状态效果：开局带上的静态属性调整。
+ * 状态效果：开局带上的静态属性调整、剩余时长与每回合固定数值后果。
  *
- * 只声明「身上现在有什么」，不声明触发与时长；哪些字段可以调由 `invariants` 收紧到
- * 有结算读点的源属性。
+ * `duration` 省略即永久（-1）；非负整数按 actor 回合递减。哪些属性可以调由 `invariants`
+ * 收紧到有结算读点的源属性。
  */
 const statusEffectSchema = z
   .object({
     key: z.string().trim().min(1),
     name: z.string().trim().min(1),
     content: z.string().trim().min(1),
+    duration: z.number().int().min(-1).optional(),
     stats: statsSchema.optional(),
+    tick: z
+      .object({
+        kind: z.enum(["damage", "heal"]),
+        amount: z.number().int().positive(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 

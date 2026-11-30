@@ -217,7 +217,7 @@ export const actors = pgTable("actors", {
   /** 对旁人隐匿：不进入 actor 名单与被动观察；仍由自己行动。 */
   concealed: boolean("concealed").notNull().default(false),
   equipment: jsonb("equipment").$type<EquipmentSlots>().notNull().default({}),
-  /** 状态效果：建局时注入的静态属性调整；v1 运行时只读。 */
+  /** 状态效果：建局时注入的静态属性调整与剩余时长；运行时只维护时长。 */
   statusEffects: jsonb("status_effects").$type<StatusEffect[]>().notNull().default([]),
   /** 角色可以读取的受限知识标签；空数组 = 只读无门槛知识。 */
   knowledgeAccess: text("knowledge_access").array().notNull().default(sql`'{}'::text[]`),

@@ -2,6 +2,7 @@ import type { Database } from "../../db/pool";
 import { traceEvent } from "../../debug/trace";
 import type { ActorPlan } from "../kernel/types";
 import { auditTurnNameLeaks, nameAuditEnabled, nameAuditSince } from "../name-audit";
+import { runStatusEffectPhase } from "../status-effects";
 import { runIncrementPhases } from "./increment";
 import { settlePlan } from "./plan";
 import type { SettleActorPlanOptions, SettlePlanResult } from "./types";
@@ -52,6 +53,11 @@ export async function settleActorPlan(
   }
 
   options.onStep?.("finalizing");
+  // 回合后的时长维护先于死亡收尾：将来 DOT/HOT 造成死亡时，仍走同一条死亡阶段。
+  await runStatusEffectPhase(db, gameId, actorId, {
+    ...(options.trace ? { trace: options.trace } : {}),
+    ...(options.logger ? { logger: options.logger } : {}),
+  });
   const increment = await runIncrementPhases(
     db,
     gameId,

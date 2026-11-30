@@ -138,6 +138,7 @@ describe("source and final collection", () => {
         key: "overreach",
         name: "越界",
         content: "不该生效的加成。",
+        duration: -1,
         stats: { ...EMPTY_STATS, maxHp: 4, wisdom: 5, damage: 9, agility: -1 },
       },
     ];
