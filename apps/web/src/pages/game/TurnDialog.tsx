@@ -9,7 +9,7 @@ import {
   useRemoveActionOrder,
 } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
-import { advanceOnce, createAdvancePort } from "../../features/turns/advance";
+import { advanceAfterPlayer, advanceOnce, createAdvancePort } from "../../features/turns/advance";
 import { passTurn } from "../../features/turns/api";
 import { strictTargetRef } from "../../features/turns/targets";
 import { outcomeOf, type TurnJob } from "../../features/turns/turnJob";
@@ -76,15 +76,38 @@ export default function TurnDialog({
   const activeJobs = useActiveTurnJobs(slug);
   const [advancing, setAdvancing] = useState(false);
   const [passing, setPassing] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const [advanceNote, setAdvanceNote] = useState<string | null>(null);
+  // 玩家动作提交前所在舞台：动作可能把他送走，舞台回合仍应推他动手的那一处。
+  const postActionStage = useRef<{ id: string; name: string } | null>(null);
 
   const turn = useStartTurn(slug, {
     onTerminal: (job) => {
       void queryClient.invalidateQueries({ queryKey: ["games", slug, "view"] });
       void queryClient.invalidateQueries({ queryKey: ["games", slug, "action-order"] });
-      if (outcomeOf(job).ok) {
-        onClose();
+      if (!outcomeOf(job).ok) {
+        postActionStage.current = null;
+        return;
       }
+      const stage = postActionStage.current;
+      postActionStage.current = null;
+      if (stage === null) {
+        onClose();
+        return;
+      }
+      // 玩家只替代了 plan；落账之后仍与 NPC 一样走 stage → world。
+      setFinishing(true);
+      setAdvanceNote(null);
+      void advanceAfterPlayer(createAdvancePort(slug), stage)
+        .then(async () => {
+          await queryClient.invalidateQueries({ queryKey: ["games", slug, "view"] });
+          await queryClient.invalidateQueries({ queryKey: ["games", slug, "action-order"] });
+          onClose();
+        })
+        .catch((error) => {
+          setAdvanceNote(describeApiError(error));
+        })
+        .finally(() => setFinishing(false));
     },
   });
 
@@ -243,14 +266,18 @@ export default function TurnDialog({
             actor={view.viewer.name}
             targets={others}
             exits={view.stage.exits}
-            disabled={turn.isRunning}
+            disabled={turn.isRunning || finishing}
             onSubmit={(request) => {
-              void turn.start(request).catch(() => undefined);
+              postActionStage.current = { id: view.stage.id, name: view.stage.name };
+              void turn.start(request).catch(() => {
+                postActionStage.current = null;
+              });
             }}
           />
           {turn.job !== null && turn.isRunning ? (
             <p className="muted">{progressText(turn.job)}</p>
           ) : null}
+          {finishing ? <p className="muted">舞台与 world 收尾中…</p> : null}
         </>
       ) : null}
 

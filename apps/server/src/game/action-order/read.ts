@@ -75,7 +75,7 @@ export async function projectActionOrder(
  * 行动轮：本轮的进度读数，从回合账上算，不落库。
  *
  * 报的是「最近一笔账所属的行动轮」：world 落账之后仍然报它，直到下一笔角色回合开新轮——
- * 所以「这一轮的 world 推过没有」是一个稳定的读数，而不是会被推完就清零的状态。
+ * 所以「这一轮的 world 占位回合推过没有」是一个稳定的读数，而不是会被推完就清零的状态。
  * 只读那一轮的行，长度与「这一轮走了几步」成正比，不随局的长度增长。
  */
 export async function readActionOrderRound(

@@ -127,10 +127,10 @@ export async function recordStageTurn(
 }
 
 /**
- * 世界回合落账后记一笔。
+ * world 占位回合落账后记一笔。
  *
- * 这一行同时是行动轮的分界：下一笔角色回合进下一轮。所以「这一轮 world 推过没有」
- * 从此是一条可读的事实，不用再拿「活人计数齐平」去猜。
+ * 这一行同时是行动轮的分界：下一笔角色回合进下一轮。占位回合不跑世界模型，
+ * 只推进时钟并写账；「这一轮 world 推过没有」因此仍是可读的事实。
  */
 export async function recordWorldTurn(
   executor: Executor,

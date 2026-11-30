@@ -150,7 +150,7 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
       true,
     );
 
-    // world 回合不再进入游戏流程：报告留在 world memory，游戏保持 active。
+    // 游戏编排里的 world 是占位回合，不裁决报告；报告留在 world memory，游戏保持 active。
     const state = await getGameState(handle.db, slug);
     expect(state.game.status).toBe("active");
     const king = state.world.stages

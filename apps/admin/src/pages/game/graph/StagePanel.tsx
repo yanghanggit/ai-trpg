@@ -104,7 +104,7 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
 
       <h4>
         本行动轮 · 第 {round?.index ?? 1} 轮
-        <Hint text="这一段来自回合账：本舞台的演员在这一轮落过账没有、本舞台自己推过几次、world 推过没有。账只记事实，不挡任何推进；没有账时说明这一轮还没开始。" />
+        <Hint text="这一段来自回合账：本舞台的演员在这一轮落过账没有、本舞台自己推过几次、world 占位回合推过没有。world 占位只收轮与记账，不跑世界模型。账只记事实，不挡任何推进；没有账时说明这一轮还没开始。" />
       </h4>
       <ul className="inspector__list">
         <li>
@@ -124,7 +124,7 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
           </span>
         </li>
         <li>
-          <strong>world 回合</strong>
+          <strong>world 占位回合</strong>
           <span className="muted">{round?.world === true ? "这一轮推过了" : "这一轮还没推"}</span>
         </li>
       </ul>

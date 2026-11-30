@@ -1,7 +1,8 @@
 /**
  * `tick`：客户端自己编排的一次推进循环，不对应单个端点。
  *
- * 按顺位从头到尾逐个 actor：推一个回合，就推一次它所在的 stage；world 不进入游戏编排。
+ * 按顺位从头到尾逐个 actor：推一个回合，就推一次它所在的 stage；本轮齐平后推一次
+ * world 占位回合。world 占位只收轮与记账，不跑世界模型。
  * 服务器没有 tick 这个概念，这些先后关系只在这里——手点同样的顺序也能走完。
  */
 
@@ -76,12 +77,19 @@ function queue(order: Order): Entry[] {
     .sort((left, right) => left.turnsTaken - right.turnsTaken || left.position - right.position);
 }
 
+/** 这一轮是不是活人都动过：与共享编排同一口径。 */
+function roundComplete(order: Order): boolean {
+  const counts = order.entries.filter((entry) => entry.alive).map((entry) => entry.turnsTaken);
+  const first = counts[0];
+  return first !== undefined && first > 0 && counts.every((count) => count === first);
+}
+
 export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]): void {
   addApiCommand(program, {
     name: "tick",
     group: "编排",
     summary:
-      "客户端自己编排一个 tick：按顺位逐个 actor 推回合，行动完推它所在的 stage；world 不进入游戏编排",
+      "客户端自己编排一个 tick：按顺位逐个 actor 推回合，行动完推它所在的 stage；齐平后推 world 占位",
     options: [
       gameOption(),
       optionalOption("--ticks <n>", "跑几个 tick，默认 1"),
@@ -119,6 +127,12 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         unwrap<Order | null>(
           await client.call({ method: "GET", path: `${gamePath}/action-orders/current` }),
           "order",
+        );
+
+      const readRound = async (): Promise<{ world: boolean } | null> =>
+        unwrap<{ world: boolean } | null>(
+          await client.call({ method: "GET", path: `${gamePath}/action-orders/current` }),
+          "round",
         );
 
       /** 推一个回合；失败时回一句原因，`null` 表示落账了。视图过期重读一次再试。 */
@@ -264,6 +278,16 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         if (!dryRun) {
           const after = await readOrder();
           if (after !== null) {
+            const round = await readRound();
+            if (roundComplete(after) && round?.world !== true) {
+              note("  world 占位回合");
+              try {
+                await runTurnJob(client, input.game, "/turns/world", {});
+              } catch (error) {
+                note(`  world 占位回合失败（${reason(error)}）`);
+                skipped += 1;
+              }
+            }
             note(`[tick ${index}] 顺位：${tally(after)}`);
           }
         }

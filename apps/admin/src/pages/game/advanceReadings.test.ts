@@ -80,6 +80,22 @@ describe("advanceReadings", () => {
     expect(readings.nextStep).toContain("墓园");
   });
 
+  it("world 的读数来自回合账：账上推过就是推过，不看计数", () => {
+    const base = graph();
+    const order = base.order as NonNullable<GameGraph["order"]>;
+    const even = { ...order, entries: [entry("鼠王", 3), entry("小狗", 3)] };
+
+    const pending = advanceReadings(graph({ order: even }), round({ actors: [], world: false }));
+    expect(pending.roundDone).toBe(true);
+    expect(pending.worldPushed).toBe(false);
+    expect(pending.roundClosed).toBe(false);
+    expect(pending.nextStep).toContain("world 占位回合");
+
+    const closed = advanceReadings(graph({ order: even }), round({ world: true }));
+    expect(closed.roundClosed).toBe(true);
+    expect(closed.blocked).toBeUndefined();
+  });
+
   it("轮到玩家席位时停手，并说清楚为什么", () => {
     const base = graph();
     const order = base.order as NonNullable<GameGraph["order"]>;

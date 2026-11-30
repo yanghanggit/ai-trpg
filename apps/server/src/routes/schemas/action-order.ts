@@ -58,13 +58,13 @@ const roundStageSchema = z.object({
  */
 export const actionOrderRoundSchema = z
   .object({
-    /** 行动轮编号：已落账的 world 回合数 + 1。 */
+    /** 行动轮编号：已落账的 world 行数 + 1；world 是占位收轮，不跑模型。 */
     index: z.number(),
     /** 本轮已经落过账的角色（含空回合）。 */
     actors: z.array(roundActorSchema),
     /** 本轮已经推过的舞台与次数。 */
     stages: z.array(roundStageSchema),
-    /** 本轮的 world 回合推过没有。 */
+    /** 本轮的 world 占位回合推过没有。 */
     world: z.boolean(),
   })
   .meta({ id: "ActionOrderRound" }) satisfies z.ZodType<ActionOrderRoundState>;

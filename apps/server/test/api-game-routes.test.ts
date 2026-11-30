@@ -60,7 +60,13 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
 
   afterAll(async () => {
     if (handle) {
-      for (const slug of [SLUG, `${SLUG}-list`, `${SLUG}-prompt`, `${SLUG}-close`]) {
+      for (const slug of [
+        SLUG,
+        `${SLUG}-list`,
+        `${SLUG}-prompt`,
+        `${SLUG}-close`,
+        `${SLUG}-world`,
+      ]) {
         await handle.db.delete(games).where(eq(games.slug, slug));
       }
       await handle.pool.end();
@@ -217,6 +223,74 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(messages.statusCode).toBe(200);
     expect(messages.json()).toMatchObject({ messageCursor: expect.any(Number) });
     expect((messages.json() as { messages: unknown[] }).messages.length).toBeGreaterThan(0);
+  });
+
+  it("world 占位回合可由编排入队：只收轮，不改生命周期", async () => {
+    const slug = `${SLUG}-world`;
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/games",
+      headers: auth,
+      payload: { seed: "dark-fantasy:crow-grave", slug },
+    });
+    expect(created.statusCode).toBe(200);
+
+    const opened = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/action-orders`,
+      headers: auth,
+    });
+    const order = (opened.json() as { order: { entries: { actorName: string }[] } }).order;
+    const names = order.entries.map((entry) => entry.actorName);
+    const passed = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/turns/pass`,
+      headers: auth,
+      payload: { actors: names },
+    });
+    expect(passed.statusCode).toBe(200);
+
+    const queued = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/turns/world`,
+      headers: auth,
+      payload: {},
+    });
+    expect(queued.statusCode).toBe(202);
+    const jobId = (queued.json() as { job: { jobId: string } }).job.jobId;
+
+    const worker = new JobWorker({
+      store: new JobStore(handle.db),
+      registry: createTurnJobRegistry({
+        db: () => handle.db,
+        services: () => ({ service: unusedService, inferenceService: unusedService }),
+      }),
+      queues: [TURN_QUEUE],
+    });
+    expect(await worker.runOnce()).toBe(1);
+
+    const finished = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${slug}/jobs/${jobId}`,
+      headers: auth,
+    });
+    expect(finished.json()).toMatchObject({
+      job: { kind: "turn.world", status: "succeeded", result: { ok: true } },
+    });
+
+    const current = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${slug}/action-orders/current`,
+      headers: auth,
+    });
+    expect(current.json()).toMatchObject({ round: { world: true } });
+
+    const state = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${slug}/state`,
+      headers: auth,
+    });
+    expect(state.json()).toMatchObject({ state: { game: { status: "active" } } });
   });
 
   it("动作参数组合错误在服务端也被拦下", async () => {
@@ -829,7 +903,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/actors/{actor}/actions");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/close");
     expect(Object.keys(paths)).not.toContain("/api/v1/games/{game}/end");
-    expect(Object.keys(paths)).not.toContain("/api/v1/games/{game}/turns/world");
+    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/world");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders/{order}/complete");
     expect(Object.keys(paths)).toContain("/api/v1/traces");

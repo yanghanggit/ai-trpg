@@ -18,7 +18,9 @@ import {
   enqueueActorTurn,
   enqueuePlayerTurn,
   enqueueStageTurn,
+  enqueueWorldTurn,
   listTurnJobs,
+  passTurn,
   readActionOrderOp,
   readTurnJob,
   TURN_QUEUE,
@@ -354,6 +356,30 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       status: "succeeded",
       result: { ok: true },
     });
+  });
+
+  it("world 占位作业：不调模型，只收轮与记账", async () => {
+    const game = await freshGame("回合作业 world 占位局");
+    const { order } = await createActionOrderOp(handle.db, game);
+    const names = order.entries.map((entry) => entry.actorName);
+    await passTurn(handle.db, game, { actors: names });
+
+    const meta = await getGameMeta(handle.db, game);
+    const job = await enqueueWorldTurn(handle.db, game, { expectedVersion: meta.version });
+    expect(job).toMatchObject({
+      kind: "turn.world",
+      status: "pending",
+      serializationKey: `turn:${meta.id}`,
+    });
+    expect(await drain()).toBe(1);
+
+    expect(await readTurnJob(handle.db, game, job.jobId)).toMatchObject({
+      status: "succeeded",
+      progress: { step: "applying" },
+      result: { ok: true },
+    });
+    const after = await readActionOrderOp(handle.db, game);
+    expect(after.round?.world).toBe(true);
   });
 
   it("作业只对本局可见", async () => {

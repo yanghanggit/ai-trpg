@@ -9,6 +9,7 @@ import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import {
   type AppearanceOutcome,
+  applyWorldPlan,
   closeGame,
   createGame,
   deleteGameRow,
@@ -44,10 +45,12 @@ import {
   playerWait,
   playerWhisper,
   readActionOrder,
+  readActionOrderRound,
   recordPassTurn,
   recordTurnTaken,
   refreshCorpseAppearance,
   releaseActorControl,
+  roundComplete,
   runActorTurn,
   runStageTurn,
   runWorldTurn,
@@ -57,7 +60,7 @@ import {
   updateAppearance,
 } from "../game";
 import { visitedStagesForActor } from "../game/actor-state";
-import { getGameState, getGameStateSlice } from "../game/game-state";
+import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
 import type {
   ActionOrderState,
   ActorPlan,
@@ -762,6 +765,62 @@ export async function advanceWorld(
     ...(services.onStep === undefined ? {} : { onStep: services.onStep }),
   });
   return worldTurnOutput(result);
+}
+
+export type WorldRoundOutput = {
+  ok: boolean;
+  /** 本轮已经收过：没有重复写账，也没有再推进时钟。 */
+  skipped: boolean;
+  state: GameStateSlice;
+  messageCursor: number;
+};
+
+/**
+ * world 占位回合：只收轮与记账，不跑模型。
+ *
+ * 这是游戏编排里的 world 台阶：保留它，行动轮才有分界。真实 world 仲裁仍由
+ * `advanceWorld` 在开发期入口运行；这里只做一次“空计划”落账——推进时钟、
+ * 写一条 world 账，不写 memory、不写公共事件、不结束游戏。
+ *
+ * 守卫放在落账前：本轮没齐平不推；本轮已经推过则幂等跳过。占位回合不 bump
+ * version，和现有空 world 计划保持同一口径。
+ */
+export async function advanceWorldPlaceholder(
+  db: Database,
+  gameRef: string,
+): Promise<WorldRoundOutput> {
+  const state = await getGameStateSlice(db, gameRef);
+  if (state.game.status !== "active") {
+    throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
+  }
+  const order = await readActionOrder(db, state.game.id);
+  if (order === null) {
+    throw new GameError("invalid_state", "没有进行中的行动顺位，不能推 world 回合");
+  }
+  const round = await readActionOrderRound(db, order.id);
+  if (round.world) {
+    return { ok: true, skipped: true, ...(await readTurnDelivery(db, state.game.id)) };
+  }
+  if (!roundComplete(order)) {
+    throw new GameError("invalid_state", "本轮还没走完，不能推 world 回合");
+  }
+
+  const trace = createTurnTrace({ game: state.game, turnKind: "world" });
+  await traceEvent(trace, {
+    event: "turn_start",
+    label: state.world.name,
+    contentVersion: state.game.contentVersion,
+    clock: state.game.clock,
+    at: state.game.clock + 1,
+  });
+  const ok = await applyWorldPlan(db, state.game.id, { actions: [] }, true, trace);
+  await traceEvent(trace, {
+    event: "turn_end",
+    ok,
+    loopSuccess: true,
+    detail: { placeholder: true },
+  });
+  return { ok, skipped: false, ...(await readTurnDelivery(db, state.game.id)) };
 }
 
 export type AppearanceInput = { actors: readonly string[] };

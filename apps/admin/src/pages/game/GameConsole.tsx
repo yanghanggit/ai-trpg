@@ -113,10 +113,6 @@ export default function GameConsole({ slug }: { slug: string }) {
           setAdvanceNote("顺位上没有活着的人了：这条顺位已收工。");
           return;
         }
-        if (order.nextActor.control === "player") {
-          setAdvanceNote(`轮到 ${order.nextActor.actorName}：玩家席位由玩家端自己决定。`);
-          return;
-        }
         const result = await advanceOnce(port, { retryOnStale: true });
         await actions.refresh();
         setAdvanceNote(noteOf(result));
@@ -157,7 +153,7 @@ export default function GameConsole({ slug }: { slug: string }) {
   return <GamePanels data={data} actions={handlers} />;
 }
 
-const STEP_LABEL = { npc: "NPC 回合", stage: "舞台回合" } as const;
+const STEP_LABEL = { npc: "NPC 回合", stage: "舞台回合", world: "world 占位回合" } as const;
 
 /** 编排回到界面时的一句话：停在哪、为什么停。 */
 function noteOf(result: Awaited<ReturnType<typeof advanceOnce>>): string {

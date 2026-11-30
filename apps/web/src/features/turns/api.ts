@@ -40,6 +40,13 @@ export async function enqueueTurn(game: string, request: TurnRequest): Promise<T
           body: { stage: request.stage, ...versionOf(request.expectedVersion) },
         }),
       ).job;
+    case "world":
+      return unwrap(
+        await api.POST("/api/v1/games/{game}/turns/world", {
+          params: { path: { game } },
+          body: versionOf(request.expectedVersion),
+        }),
+      ).job;
   }
 }
 

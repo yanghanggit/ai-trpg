@@ -530,7 +530,7 @@ export type ActorState = {
   hp: number;
   /** 是否对旁人隐匿：不进名单与被动观察，但仍能自己行动。 */
   concealed: boolean;
-  /** 是否为默认玩家角色；主角死亡时只通知 world，收尾由 world 回合决定。 */
+  /** 是否为默认玩家角色；主角死亡时只通知 world，不改变生命周期。 */
   isDefaultPlayer: boolean;
   equipment: EquipmentSlots;
   /**
@@ -668,7 +668,7 @@ export type ActionOrderTurnKind = "actor" | "pass" | "stage" | "world";
  */
 export type ActionOrderTurnState = {
   seq: number;
-  /** 行动轮编号：该顺位已落账的 world 行数 + 1。 */
+  /** 行动轮编号：该顺位已落账的 world 行数 + 1；world 行由占位回合写入。 */
   round: number;
   kind: ActionOrderTurnKind;
   /** 角色 / 舞台的 id；world 行是固定字符串。 */
@@ -688,8 +688,8 @@ export type ActionOrderTurnState = {
 /**
  * 行动轮：本轮的进度读数，从账上算出来，不落库。
  *
- * `world` 是这一轮补上的那个事实：world 推完不改任何计数，所以此前只能靠齐平猜；
- * 现在它是一行账。读数仍然只是读数——引擎不判「本轮结束」，也不拒推错。
+ * `world` 是这一轮的收轮标记：占位 world 回合只推进时钟、写一行账，不跑世界模型。
+ * 读数仍然只是读数——引擎不判「本轮结束」，也不拒推错。
  */
 export type ActionOrderRoundState = {
   /** 最近一笔账所属的行动轮；world 落账后仍报它，直到下一笔角色回合开新轮。 */
@@ -698,7 +698,7 @@ export type ActionOrderRoundState = {
   actors: { actorId: string; name: string; empty: boolean }[];
   /** 本轮已经推过的舞台与次数。 */
   stages: { stageId: string; name: string; turns: number }[];
-  /** 本轮的 world 回合推过没有。 */
+  /** 本轮的 world 占位回合推过没有。 */
   world: boolean;
 };
 

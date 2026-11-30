@@ -170,8 +170,9 @@ export type ActionOrderTurnDraft = {
 /**
  * 记一笔账：这一行动轮里，这一层落过一次。
  *
- * 行动轮编号在这里定：已落账的 world 行数 + 1。所以 world 那笔本身也算进它收尾的那一轮，
- * 之后的第一笔角色回合自然进下一轮。写入不做守卫——账是记录，落不进去也不影响回合。
+ * 行动轮编号在这里定：已落账的 world 行数 + 1。world 是占位收轮：只写一行账、
+ * 推进时钟，不跑世界模型。world 那笔本身算进它收尾的那一轮，之后的第一笔角色回合
+ * 自然进下一轮。写入不做守卫——账是记录，落不进去也不影响回合。
  */
 export async function appendActionOrderTurn(
   executor: Executor,

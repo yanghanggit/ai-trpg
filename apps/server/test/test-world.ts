@@ -48,7 +48,7 @@ export const TEST_WORLD: World = {
   contentVersion: "test-world.v1",
   contentKey: "test-world",
   worldName: "灰烬测试局",
-  profile: "一个封闭的测试世界：故事在门廊与中殿之间收束，没有别的出口。",
+  profile: "一个封闭的测试世界：故事在门廊与中殿之间展开，没有别的出口。",
   campaignSetting: TEST_CAMPAIGN_SETTING,
   globalRules: TEST_GLOBAL_RULES,
   functionPrompts: renderTestFunctionPrompts(),

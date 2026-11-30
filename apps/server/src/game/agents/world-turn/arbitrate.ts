@@ -15,7 +15,7 @@ import { loadWorldByGame } from "../../persistence/worlds";
  * 把 world 的通知应用到数据库；业务校验失败时写 world memory 并返回 false。
  *
  * world 不结束游戏：这里只写 stage memory 与版本，不碰 games.status。
- * 世界回合当前不进入游戏编排，这个入口只在开发期单独运行时使用。
+ * 真实世界仲裁只在开发期单独运行；游戏编排只以空计划调用它收轮。
  */
 export async function applyWorldPlan(
   db: Database,

@@ -129,13 +129,14 @@ type AdvanceSectionProps = {
  */
 function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: AdvanceSectionProps) {
   const readings = advanceReadings(graph, graph?.round);
-  const { hasOrder, rows, blocked, nextStep } = readings;
+  const { hasOrder, rows, worldPushed, roundDone, roundClosed, blocked, nextStep, worldName } =
+    readings;
 
   return (
     <section className="panel panel--advance">
       <h2>
         推进
-        <Hint text="一次点击走一步：没有顺位就先开一条，顺位上没人了就收工；否则推下一位角色，再推他动手时所在的那个舞台（走开之后推的是他出发的地方，不是到达的地方）。每一步都重新读顺位与回合账，不拿面板上那份旧图做决定。玩家席位不替人决定，遇到它会停下。world 不进入游戏编排。「新事件」只读上次看过之后新增的那几条——水位记在这个浏览器里，所以它数的是「你错过的」，不是「这一局有多少」。" />
+        <Hint text="一次点击走一步：没有顺位就先开一条，顺位上没人了就收工；这一轮活人已齐平而 world 还没推，就先补 world 占位回合；否则推下一位角色，再推他动手时所在的那个舞台（走开之后推的是他出发的地方，不是到达的地方）。world 占位回合只收轮与记账，不跑世界模型。每一步都重新读顺位与回合账，不拿面板上那份旧图做决定。玩家席位不替人决定，遇到它会停下。「新事件」只读上次看过之后新增的那几条——水位记在这个浏览器里，所以它数的是「你错过的」，不是「这一局有多少」。" />
       </h2>
 
       {hasOrder ? null : (
@@ -182,6 +183,22 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
                 </td>
               </tr>
             ))}
+            <tr className={roundDone && !worldPushed ? "orchestration__row--next" : undefined}>
+              <td className="orchestration__pos">—</td>
+              <td colSpan={2}>
+                world 占位回合
+                {worldName === undefined ? null : <span className="muted"> · {worldName}</span>}
+              </td>
+              <td>
+                {worldPushed ? (
+                  <span className="badge badge--ok">✓</span>
+                ) : roundDone ? (
+                  <span className="badge badge--pending">该推</span>
+                ) : (
+                  <span className="muted">齐平后</span>
+                )}
+              </td>
+            </tr>
           </tbody>
         </table>
       ) : null}
@@ -205,6 +222,7 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
         </button>
         <span className="muted">
           第 {readings.roundIndex} 轮 · 下一个：{nextStep}
+          {roundClosed ? "（这一轮已收尾，下一步开始下一轮）" : ""}
           {blocked === undefined ? "" : ` · ${blocked}`}
         </span>
       </div>

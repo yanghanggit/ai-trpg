@@ -181,6 +181,8 @@ describe("TurnDialog", () => {
     screen.getByRole("button", { name: "提交这一回合" }).click();
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+    // 玩家只替代 plan；动作落账后仍补他动手时所在舞台的 stage 回合。
+    expect(calls.some((call) => call.url.includes("/turns/stage"))).toBe(true);
     const submitted = calls.find((call) => call.url.includes("/actions"));
     // fixture 里舞台 token 就是编号，所以这里等于原样提交；「认得的名字 → 编号」
     // 这条换算是 `targetRefOf` 的职责，由它自己的用例守着。
@@ -215,7 +217,7 @@ describe("TurnDialog：推进一步", () => {
         control: "agent" as const,
       },
     };
-    // 推进之后：这一轮人人动过，但 world 不再进入游戏编排。
+    // 推进之后：这一轮人人动过，world 占位回合跟着收轮。
     const after = {
       ...before,
       entries: [
@@ -286,13 +288,15 @@ describe("TurnDialog：推进一步", () => {
     fireEvent.click(await screen.findByRole("button", { name: "推进一步" }));
 
     await waitFor(() =>
-      expect(calls.filter((call) => call.url.includes("/turns/"))).toHaveLength(2),
+      expect(calls.filter((call) => call.url.includes("/turns/"))).toHaveLength(3),
     );
     const turns = calls.filter((call) => call.url.includes("/turns/")).map((call) => call.body);
     expect(turns[0]).toMatchObject({ actor: "戈特", expectedVersion: 0 });
     // 舞台用 id 定位（名字会重），显示名不进请求体。
     expect(turns[1]).toMatchObject({ stage: "stage-鸦葬岗" });
-    expect(await screen.findByText(/推了 npc \+ stage/)).toBeInTheDocument();
+    // 本轮齐平后补 world 占位；它只收轮，不跑模型。
+    expect(turns[2]).toMatchObject({ expectedVersion: 0 });
+    expect(await screen.findByText(/推了 npc \+ stage \+ world/)).toBeInTheDocument();
   });
 });
 

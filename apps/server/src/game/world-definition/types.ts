@@ -137,7 +137,7 @@ export type Actor = {
   stats: Stats;
   /** 初始当前生命；省略时等于 `stats.maxHp`。`hp` 为 0 就是尸体。 */
   hp?: number;
-  /** 是否为默认玩家角色；主角死亡时只通知 world，收尾由 world 回合决定。 */
+  /** 是否为默认玩家角色；主角死亡时只通知 world，不改变生命周期。 */
   isDefaultPlayer?: boolean;
   /**
    * 开局是否对旁人隐匿。隐匿中的角色不进同舞台名单、不产生被动观察，

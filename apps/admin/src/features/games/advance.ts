@@ -47,6 +47,13 @@ export async function enqueueTurn(slug: string, request: TurnRequest): Promise<T
           body: { stage: request.stage, ...versionOf(request.expectedVersion) },
         }),
       ).job;
+    case "world":
+      return unwrap(
+        await api.POST("/api/v1/games/{game}/turns/world", {
+          params: { path: path(slug) },
+          body: versionOf(request.expectedVersion),
+        }),
+      ).job;
   }
 }
 
@@ -71,11 +78,6 @@ export async function fetchTurnState(
   return { order: payload.order, round: payload.round };
 }
 
-/** 读当前进行中的顺位；只关心「该谁了」的地方用它。 */
-export async function fetchOrder(slug: string): Promise<ActionOrder | null> {
-  return (await fetchTurnState(slug)).order;
-}
-
 /** 舞台名单：名字 → 谁在这个舞台上。舞台回合的目标由它决定。 */
 export async function fetchStageMap(slug: string): Promise<StageRoster[]> {
   return unwrap(await api.GET("/api/v1/games/{game}/stage-map", { params: { path: path(slug) } }))
@@ -92,6 +94,8 @@ export function labelOf(request: TurnRequest): string {
     case "stage":
       // 请求里带的是 id；名字只在给人看的时候用。
       return `舞台回合 · ${request.stageName ?? request.stage}`;
+    case "world":
+      return "world 占位回合";
   }
 }
 
@@ -105,7 +109,7 @@ export function createAdvancePort(
   runTurn?: (request: TurnRequest) => Promise<TurnJob>,
 ): AdvancePort {
   return {
-    readOrder: () => fetchOrder(slug),
+    readState: () => fetchTurnState(slug),
     readStageMap: () => fetchStageMap(slug),
     runTurn:
       runTurn ??

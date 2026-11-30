@@ -1,7 +1,7 @@
 /**
  * 回合作业：一条回合一个作业，入队即返回，执行在 HTTP 请求之外。
  *
- * 两个回合层（actor / stage）与玩家动作共用一套 payload 契约与同一把串行键：
+ * 三个回合层（actor / stage / world 占位）与玩家动作共用一套 payload 契约与同一把串行键：
  * 同一局同一时刻只有一个回合在跑，冲突由 `jobs_active_serialization_unique` 兜住。
  * 作业不排队等前一个，冲突直接回 409——「这一局有回合在跑」是客户端该看见的事实。
  *
@@ -26,7 +26,13 @@ import {
   toJsonValue,
 } from "../jobs";
 import { ChatCompletionRequest, type ChatCompletionService } from "../llm";
-import { advanceNpc, advanceStage, assertExpectedVersion, submitPlayerAction } from "./play";
+import {
+  advanceNpc,
+  advanceStage,
+  advanceWorldPlaceholder,
+  assertExpectedVersion,
+  submitPlayerAction,
+} from "./play";
 import { type PlayerActionRequest, playerActionBodySchema } from "./player-action";
 import type { LlmServices, TurnServices } from "./services";
 
@@ -37,6 +43,8 @@ export const TURN_JOB = {
   /** 玩家接管的 actor 回合：客户端已经决定好了一个动作。 */
   actorPlayer: "turn.actor.player",
   stage: "turn.stage",
+  /** 游戏编排里的 world 占位回合：只收轮与记账，不跑模型。 */
+  world: "turn.world",
 } as const;
 
 /** 队列名：回合作业在这里排，worker 按它分流。 */
@@ -53,6 +61,7 @@ const playerPayload = z.object({
   expectedVersion,
 });
 const stagePayload = z.object({ gameId, stageRef: z.string().trim().min(1), expectedVersion });
+const worldPayload = z.object({ gameId, expectedVersion });
 
 /** 作业结果只放摘要：活状态与事件流由客户端重读，不塞进作业行。 */
 export type TurnJobResult = {
@@ -69,10 +78,10 @@ export type TurnJobDeps = {
   services: () => TurnServices;
 };
 
-/** 显式注册三个回合作业；worker 不认识未注册的 kind，直接标记失败。 */
+/** 显式注册四个回合作业；worker 不认识未注册的 kind，直接标记失败。 */
 export function createTurnJobRegistry(deps: TurnJobDeps): JobRegistry {
-  const [npc, player, stage] = turnJobDefinitions(deps);
-  return new JobRegistry().register(npc).register(player).register(stage);
+  const [npc, player, stage, world] = turnJobDefinitions(deps);
+  return new JobRegistry().register(npc).register(player).register(stage).register(world);
 }
 
 /**
@@ -91,6 +100,7 @@ function turnJobDefinitions(
   JobDefinition<z.infer<typeof npcPayload>, TurnJobResult>,
   JobDefinition<z.infer<typeof playerPayload>, TurnJobResult>,
   JobDefinition<z.infer<typeof stagePayload>, TurnJobResult>,
+  JobDefinition<z.infer<typeof worldPayload>, TurnJobResult>,
 ] {
   return [
     defineJob({
@@ -107,6 +117,11 @@ function turnJobDefinitions(
       name: TURN_JOB.stage,
       payload: stagePayload,
       run: (payload, context) => runStageTurn(deps, payload, context),
+    }),
+    defineJob({
+      name: TURN_JOB.world,
+      payload: worldPayload,
+      run: (payload, context) => runWorldRound(deps, payload, context),
     }),
   ];
 }
@@ -182,6 +197,29 @@ async function runStageTurn(
   if (result === undefined) {
     throw new GameError("invalid_state", `舞台回合没有产出: ${payload.stageRef}`);
   }
+  return { ok: result.ok, messageCursor: result.messageCursor };
+}
+
+/**
+ * world 占位回合：编排仍然入队，但执行只做收轮与记账。
+ *
+ * 真实 world 仲裁走 `agent-game turn world`；这里刻意不取模型服务，避免
+ * “保留台阶”又被误当成世界会自己推进。
+ */
+async function runWorldRound(
+  deps: TurnJobDeps,
+  payload: z.infer<typeof worldPayload>,
+  context: JobContext,
+): Promise<TurnJobResult> {
+  const db = deps.db();
+  await assertExpectedVersion(db, payload.gameId, payload.expectedVersion);
+  await context.reportProgress("applying");
+  const result = await advanceWorldPlaceholder(db, payload.gameId);
+  const logger = deps.services().logger;
+  logger?.info("world 回合占位：模型未运行，仅收轮与记账", {
+    gameId: payload.gameId,
+    skipped: result.skipped,
+  });
   return { ok: result.ok, messageCursor: result.messageCursor };
 }
 
@@ -300,6 +338,22 @@ export async function enqueueStageTurn(
     ...versionOf(input.expectedVersion),
   });
   return put(db, TURN_JOB.stage, game.id, payload);
+}
+
+export type WorldTurnInput = { expectedVersion?: number };
+
+/** 入队一次 world 占位回合；它只收轮，不跑世界模型。 */
+export async function enqueueWorldTurn(
+  db: Database,
+  gameRef: string,
+  input: WorldTurnInput,
+): Promise<JobSnapshot> {
+  const game = await requireActiveGame(db, gameRef);
+  const payload = worldPayload.parse({
+    gameId: game.id,
+    ...versionOf(input.expectedVersion),
+  });
+  return put(db, TURN_JOB.world, game.id, payload);
 }
 
 /**

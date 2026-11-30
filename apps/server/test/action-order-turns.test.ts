@@ -8,12 +8,19 @@ import { actionOrderTurns } from "../src/db/schema";
 import {
   createGame,
   getGameState,
+  latestMessageSequence,
+  loadAgentMemory,
   readActionOrderRound,
   recordStageTurn,
   recordTurnTaken,
   recordWorldTurn,
 } from "../src/game";
-import { createActionOrderOp, passTurn, readActionOrderOp } from "../src/game-ops";
+import {
+  advanceWorldPlaceholder,
+  createActionOrderOp,
+  passTurn,
+  readActionOrderOp,
+} from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
@@ -104,6 +111,46 @@ describe.skipIf(!testDatabaseUrl)("action order turns", () => {
     expect(round.world).toBe(false);
     expect(round.stages).toEqual([]);
     expect(round.actors).toHaveLength(1);
+  });
+
+  it("world 占位回合只收轮：推进时钟、写 world 账，不写事件与版本", async () => {
+    const { slug, order, state } = await freshOrder("world 占位测试局");
+    const actorNames = state.world.stages.flatMap((stage) =>
+      stage.actors.map((actor) => actor.name),
+    );
+    await passTurn(handle.db, slug, { actors: actorNames });
+
+    const before = await getGameState(handle.db, slug);
+    const beforeCursor = await latestMessageSequence(handle.db, state.game.id);
+    const beforeMemory = await loadAgentMemory(handle.db, state.game.id, "world", state.world.id);
+    const result = await advanceWorldPlaceholder(handle.db, slug);
+    const after = await getGameState(handle.db, slug);
+    const round = await readActionOrderRound(handle.db, order?.id ?? "");
+
+    expect(result.ok).toBe(true);
+    expect(result.skipped).toBe(false);
+    expect(after.game.clock).toBe(before.game.clock + 1);
+    expect(after.game.version).toBe(before.game.version);
+    expect(after.game.status).toBe("active");
+    expect(await latestMessageSequence(handle.db, state.game.id)).toBe(beforeCursor);
+    const afterMemory = await loadAgentMemory(handle.db, state.game.id, "world", state.world.id);
+    expect(afterMemory?.messages).toHaveLength(beforeMemory?.messages.length ?? 0);
+    expect(round).toMatchObject({ index: 1, world: true });
+
+    // 重复推是幂等的：不重复记账，也不再多走一刻。
+    const again = await advanceWorldPlaceholder(handle.db, slug);
+    expect(again.skipped).toBe(true);
+    expect((await getGameState(handle.db, slug)).game.clock).toBe(after.game.clock);
+  });
+
+  it("本轮没齐平时拒绝 world 占位", async () => {
+    const { slug, state } = await freshOrder("world 未齐平测试局");
+    const first = state.world.stages[0]?.actors[0]?.name;
+    if (first === undefined) {
+      throw new Error("测试世界没有角色");
+    }
+    await passTurn(handle.db, slug, { actors: [first] });
+    await expect(advanceWorldPlaceholder(handle.db, slug)).rejects.toThrow("本轮还没走完");
   });
 
   it("读顺位的投影把 round 与 order 并列给出", async () => {

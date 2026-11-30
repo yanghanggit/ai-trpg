@@ -28,6 +28,7 @@ import {
   enqueueActorTurn,
   enqueuePlayerTurn,
   enqueueStageTurn,
+  enqueueWorldTurn,
   listGamesOp,
   listPromptBundlesOp,
   listSnapshotsOp,
@@ -145,7 +146,7 @@ const closeGameBody = z.object({
 });
 
 /**
- * 一条请求入队一个回合：一个 actor、一个舞台、一个 world。
+ * 一条请求入队一个回合：一个 actor、一个舞台，或一个 world 占位收轮。
  *
  * `expectedVersion` 是客户端读到的那份视图的版本，执行开始时才比对——入队到开跑之间
  * 世界可能已经被别的回合改过。
@@ -915,6 +916,28 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         const job = await enqueueStageTurn(db(), request.params.game, request.body);
+        return reply.code(202).send({ job: toJobView(job) });
+      },
+    );
+
+    app.post(
+      "/games/:game/turns/world",
+      {
+        schema: {
+          tags: ["turns"],
+          summary: "入队一个 world 占位回合：立刻返回作业，只收轮与记账",
+          description:
+            "游戏编排用它给行动轮收尾。当前不运行世界模型，也不写记忆或公共事件；" +
+            "真实 world 仲裁仍走开发期 `agent-game turn world`。",
+          params: gameParams,
+          body: z.object(turnVersionBody),
+          response: { 202: z.object({ job: turnJobSchema }) },
+        },
+      },
+      async (request, reply) => {
+        const user = await requireUser(db(), request);
+        await requireGameAccess(db(), request.params.game, user);
+        const job = await enqueueWorldTurn(db(), request.params.game, request.body);
         return reply.code(202).send({ job: toJobView(job) });
       },
     );
