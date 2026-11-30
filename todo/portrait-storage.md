@@ -54,6 +54,12 @@ worker ──生成──> 对象存储（key = 内容哈希，不可枚举）
 - **不存 URL**：URL 由配置的 base URL + `storage_key` 推导，换 CDN 域名不动数据。
 - **不存字节**：不写 `bytea`，也不塞进 `appearance.input` 的 jsonb。
 
+## 开发期怎么看图
+
+`images/` 继续留在开发期：`pnpm image` 落盘后直接打开文件看，或者让页面走 web dev server 的 `/images/*`（只读、单层文件名、可读 `.meta`）。这段中间件只存在于 dev（`apply: "serve"`），构建产物与服务端都没有它。
+
+将来接对象存储时，客户端不要自己拼本地路径，而是从 meta / API 拿 URL——这样迁移只改服务端。
+
 ## 生成与读取
 
 写入（worker 侧）：
