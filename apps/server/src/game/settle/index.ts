@@ -60,6 +60,7 @@ export async function settleActorPlan(
     options,
   );
   settlement.result.death = increment.death;
+  settlement.result.deathTasks = increment.deathTasks;
   if (increment.deathError) {
     settlement.result.deathError = increment.deathError;
   }

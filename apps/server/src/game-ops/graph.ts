@@ -15,7 +15,9 @@ import type { Database } from "../db/pool";
 import {
   type ActionOrderRoundState,
   type ActionOrderState,
+  type DeathTaskState,
   getGameStateSlice,
+  listDeathTasks,
   readActionOrder,
   readActionOrderRound,
 } from "../game";
@@ -106,6 +108,8 @@ export type GameGraphData = {
   order: ActionOrderState | null;
   /** 本行动轮的进度读数；与顺位并列，不嵌套。 */
   round: ActionOrderRoundState | null;
+  /** 当前顺位触发的死亡任务；控制台据此把死亡挂到触发它的 actor 后面。 */
+  deaths: DeathTaskState[];
 };
 
 export async function readGameGraph(db: Database, gameRef: string): Promise<GameGraphData> {
@@ -174,5 +178,9 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
     ),
     order,
     round: order === null ? null : await readActionOrderRound(db, order.id),
+    deaths:
+      order === null
+        ? await listDeathTasks(db, state.game.id, { includeFinished: false })
+        : await listDeathTasks(db, state.game.id, { orderId: order.id }),
   };
 }

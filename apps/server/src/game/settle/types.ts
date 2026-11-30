@@ -8,6 +8,7 @@ import type {
   CallAction,
   CleaveAction,
   DeathSettlement,
+  DeathTaskState,
   EquipAction,
   FitAction,
   GiveAction,
@@ -236,6 +237,16 @@ export type ResolvedAction =
   | ResolvedEquip
   | ResolvedUnequip;
 
+/** 一次行动里被击杀的目标：触发死亡任务时用它记触发动作的顺序。 */
+export type DeathTrigger = {
+  actorId: string;
+  stageId: string;
+  actionIndex: number;
+};
+
+/** 死亡收尾的调度方式：CLI 直接跑完，HTTP/作业路径只宣布后入队。 */
+export type DeathDispatch = "inline" | "job";
+
 /** 结算的推理端依赖：词缀、外观、死亡收尾各自按需取用。 */
 export type IncrementOptions = {
   /** 词缀补充效果需要 LLM agent。 */
@@ -246,6 +257,8 @@ export type IncrementOptions = {
   logger?: Logger;
   /** 回合轨迹；有值时记录计划、拒绝、落账与子阶段结果。 */
   trace?: TraceContext;
+  /** 死亡收尾调度；默认 inline，作业路径显式传 job。 */
+  deathDispatch?: DeathDispatch;
 };
 
 export type SettleActorPlanOptions = IncrementOptions & {
@@ -274,6 +287,10 @@ export type SettlePlanResult = {
   }[];
   /** 这次行动之后逐个收尾的死者；失败不回滚这次行动。 */
   death?: DeathSettlement[];
+  /** 本次行动触发的死亡任务；job 模式由上层入队，inline 模式已跑完。 */
+  deathTasks?: DeathTaskState[];
   /** 取死者名单这一步没能跑起来的原因（例如数据库错误）；行动本身仍然成功。 */
   deathError?: string;
+  /** 本次结算里被击杀的目标，只在引擎内部用来登记死亡任务。 */
+  killed?: DeathTrigger[];
 };

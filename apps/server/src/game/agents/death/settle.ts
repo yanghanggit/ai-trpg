@@ -15,16 +15,16 @@ import { declareDeath } from "./declare";
 import { dropCorpseMaterials } from "./drop";
 
 /**
- * 死亡收尾是逐人推进的：调用方先取名单，再对每个人调一次 `settleDeath`。
+ * 死亡收尾分成两段：
+ * - `declareDeath`：认领并宣布，同步、无 LLM；
+ * - `settleDeathArtifacts`：尸体外观 → 掉落，可被放进独立 death 作业。
  *
- * 一个人身上固定走三段 宣布 → 尸体外观 → 掉落：宣布时顺带把默认玩家的死亡通知
- * world，是否关闭由运维决定；尸体外观排在掉落之前，掉落才能读到刚写下的
- * 尸体描写。三段各自失败只落在这一条记录里，不影响别人，也不回滚触发它的行动。
+ * 游戏编排里宣布必须紧贴击杀动作，尸体推理则可以和后续 actor 并发；
+ * `settleDeath` 仍保留为两段一起跑的开发/维护入口。
  *
  * 幂等分两段，不要混为一谈：
  * - 宣布是至少一次。认领失败或事务回滚都不写标记，下次扫描会重试。
- * - 尸体外观与掉落是至多一次。它们排在认领之后，每次认领只跑一次，失败了不补账，
- *   也不另加收尾标记：开发期不为这一步引入新的待补状态，等到需要重试时再说。
+ * - 尸体外观与掉落是至多一次。它们排在认领之后，每次认领只跑一次，失败了不补账。
  *   所以外观失败时，掉落读到的是生前最后一条外观，不是尸体描写。
  *
  * 认领语义见 `claimDeath`，取舍见 docs/database.md。
@@ -36,6 +36,13 @@ export type DeathSettlementOptions = {
   logger?: Logger;
   /** 触发这次收尾的回合轨迹；子阶段结果写进该回合。 */
   trace?: TraceContext;
+};
+
+/** 尸体外观与掉落的产物；不包含宣布结果。 */
+export type DeathArtifactResult = {
+  dropped: string[];
+  appearanceFailure?: string;
+  dropFailure?: string;
 };
 
 /**
@@ -54,80 +61,87 @@ export async function scanDeathsToSettle(db: Database, gameId: string): Promise<
   return listDeathsToSettle(db, gameId);
 }
 
-/** 三段各自的日志标签；`settleDeath` 的失败记账都从这里取。 */
+/** 三段各自的日志标签；失败记账都从这里取。 */
 const PHASE_LABELS = {
   death: "死亡宣布",
   appearance: "尸体外观",
   drop: "尸体掉落",
 } as const;
 
+/** 子阶段失败：写日志与轨迹，并把原因交给调用方决定落进哪条记录。 */
+async function reportFailure(
+  phase: keyof typeof PHASE_LABELS,
+  actor: PendingDeath,
+  reason: string,
+  options: DeathSettlementOptions,
+  cause?: unknown,
+): Promise<void> {
+  const retry = phase === "death" ? "，下次调用会重试" : "";
+  options.logger?.warn(`${PHASE_LABELS[phase]}失败: ${actor.name}（${reason}）${retry}`, cause);
+  await traceEvent(options.trace, {
+    event: "phase",
+    name: phase,
+    status: "failed",
+    actorName: actor.name,
+    detail: { reason },
+  });
+}
+
 /**
- * 收尾一个死者：宣布 → 尸体外观 → 掉落。
+ * 宣布一个死者；成功返回 true。
  *
- * 业务失败写在返回值里，不抛：调用方（行动落账、CLI）不该因为一具尸体没写好而失败。
+ * 失败只写日志/轨迹，不抛：调用方（行动落账、CLI）不该因为一具尸体没写好而失败。
  */
-export async function settleDeath(
+export async function declareDeathSafely(
   db: Database,
   gameId: string,
   actor: PendingDeath,
   options: DeathSettlementOptions = {},
-): Promise<DeathSettlement> {
-  const { service, logger, trace } = options;
-  const settlement: DeathSettlement = { actorName: actor.name, declared: false, dropped: [] };
-
-  const fail = async (
-    phase: keyof typeof PHASE_LABELS,
-    reason: string,
-    cause?: unknown,
-  ): Promise<void> => {
-    if (phase === "death") {
-      settlement.failure = reason;
-    } else if (phase === "appearance") {
-      settlement.appearanceFailure = reason;
-    } else {
-      settlement.dropFailure = reason;
-    }
-    const retry = phase === "death" ? "，下次调用会重试" : "";
-    logger?.warn(`${PHASE_LABELS[phase]}失败: ${actor.name}（${reason}）${retry}`, cause);
-    await traceEvent(trace, {
-      event: "phase",
-      name: phase,
-      status: "failed",
-      actorName: actor.name,
-      detail: { reason },
-    });
-  };
-
+): Promise<{ declared: boolean; failure?: string }> {
   try {
     // 输了认领：别人已经宣布，或死者刚复活。
-    if (
-      !(await declareDeath(db, gameId, actor, {
-        ...(trace ? { trace } : {}),
-        ...(logger ? { logger } : {}),
-      }))
-    ) {
-      return settlement;
+    const declared = await declareDeath(db, gameId, actor, {
+      ...(options.trace ? { trace: options.trace } : {}),
+      ...(options.logger ? { logger: options.logger } : {}),
+    });
+    if (!declared) {
+      return { declared: false };
     }
+    await traceEvent(options.trace, {
+      event: "phase",
+      name: "death",
+      status: "ok",
+      actorName: actor.name,
+    });
+    return { declared: true };
   } catch (error) {
     // 事务回滚会连认领一起回滚，所以失败仍然可以重试。
-    await fail("death", describeError(error), error);
-    return settlement;
+    const reason = describeError(error);
+    await reportFailure("death", actor, reason, options, error);
+    return { declared: false, failure: reason };
   }
+}
 
-  settlement.declared = true;
-  await traceEvent(trace, {
-    event: "phase",
-    name: "death",
-    status: "ok",
-    actorName: actor.name,
-  });
-
+/**
+ * 尸体外观与掉落：不碰宣布，不读死亡标记。
+ *
+ * 只由已经宣布成功的调用方使用；声明阶段已经写过公共事件与记忆，
+ * 这里只更新尸体本身，失败不回滚死亡事实。
+ */
+export async function settleDeathArtifacts(
+  db: Database,
+  gameId: string,
+  actor: PendingDeath,
+  options: DeathSettlementOptions = {},
+): Promise<DeathArtifactResult> {
+  const { service, trace } = options;
+  const result: DeathArtifactResult = { dropped: [] };
   if (!service) {
-    return settlement;
+    return result;
   }
   const subPhaseOptions = {
     service,
-    ...(logger ? { logger } : {}),
+    ...(options.logger ? { logger: options.logger } : {}),
     ...(trace ? { trace } : {}),
   };
 
@@ -142,18 +156,21 @@ export async function settleDeath(
         actorName: actor.name,
       });
     } else {
-      await fail("appearance", appearance.reason ?? "未知原因");
+      result.appearanceFailure = appearance.reason ?? "未知原因";
+      await reportFailure("appearance", actor, result.appearanceFailure, options);
     }
   } catch (error) {
-    await fail("appearance", describeError(error), error);
+    result.appearanceFailure = describeError(error);
+    await reportFailure("appearance", actor, result.appearanceFailure, options, error);
   }
 
   try {
     const drop = await dropCorpseMaterials(db, gameId, actor.name, subPhaseOptions);
     if (!drop.ok) {
-      await fail("drop", drop.reason ?? "未知原因");
+      result.dropFailure = drop.reason ?? "未知原因";
+      await reportFailure("drop", actor, result.dropFailure, options);
     } else {
-      settlement.dropped = drop.dropped;
+      result.dropped = drop.dropped;
       await traceEvent(trace, {
         event: "phase",
         name: "drop",
@@ -163,8 +180,49 @@ export async function settleDeath(
       });
     }
   } catch (error) {
-    await fail("drop", describeError(error), error);
+    result.dropFailure = describeError(error);
+    await reportFailure("drop", actor, result.dropFailure, options, error);
   }
 
+  return result;
+}
+
+/**
+ * 收尾一个死者：宣布 → 尸体外观 → 掉落。
+ *
+ * 开发期 CLI 与维护入口用它；游戏编排走拆分后的宣布 + 异步收尾。
+ * 业务失败写在返回值里，不抛。
+ */
+export async function settleDeath(
+  db: Database,
+  gameId: string,
+  actor: PendingDeath,
+  options: DeathSettlementOptions = {},
+): Promise<DeathSettlement> {
+  const settlement: DeathSettlement = { actorName: actor.name, declared: false, dropped: [] };
+  const declared = await declareDeathSafely(db, gameId, actor, options);
+  if (declared.failure !== undefined) {
+    settlement.failure = declared.failure;
+  }
+  if (!declared.declared) {
+    return settlement;
+  }
+  settlement.declared = true;
+  const artifacts = await settleDeathArtifacts(db, gameId, actor, options);
+  settlement.dropped = artifacts.dropped;
+  if (artifacts.appearanceFailure !== undefined) {
+    settlement.appearanceFailure = artifacts.appearanceFailure;
+  }
+  if (artifacts.dropFailure !== undefined) {
+    settlement.dropFailure = artifacts.dropFailure;
+  }
   return settlement;
+}
+
+/** 把一个 `DeathSettlement` 归并成任务错误；没有错误时返回 null。 */
+export function deathTaskError(settlement: DeathSettlement): string | null {
+  const reasons = [settlement.failure, settlement.appearanceFailure, settlement.dropFailure].filter(
+    (reason): reason is string => reason !== undefined,
+  );
+  return reasons.length === 0 ? null : reasons.join("；");
 }

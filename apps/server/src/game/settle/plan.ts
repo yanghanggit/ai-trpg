@@ -19,7 +19,7 @@ import { upsertSignatureName } from "../persistence/signature-names";
 import { describeRoute, describeRouteFailure, loadRouteWorld } from "../route";
 import { resolvePlan } from "./resolve";
 import { describeMemoryState } from "./state-snapshot";
-import type { ResolvedAction, SettlePlanResult } from "./types";
+import type { DeathTrigger, ResolvedAction, SettlePlanResult } from "./types";
 
 /**
  * 结算的计算端：校验、解析、逐动作落账、写行动事实，全部在一个事务里。
@@ -224,7 +224,8 @@ export async function settlePlan(
       revealed?: boolean;
     }[] = [];
     const pendingMemory: { content: string; metadata: Record<string, unknown> }[] = [];
-    for (const action of resolved.actions) {
+    const killed = new Map<string, DeathTrigger>();
+    for (const [actionIndex, action] of resolved.actions.entries()) {
       const spec = actionSpec(action.kind);
       // 逐动作取当时的舞台地址：动作组合里先 move / teleport 再说话时，后一个动作的
       // 引用必须按它自己的舞台重算；上限放开后也不会拿旧舞台的地址表落账。
@@ -251,6 +252,15 @@ export async function settlePlan(
         revealed,
         trace,
       );
+      for (const outcome of result.outcomes ?? []) {
+        if (outcome.targetDied) {
+          killed.set(outcome.actorId, {
+            actorId: outcome.actorId,
+            stageId: action.stage.id,
+            actionIndex,
+          });
+        }
+      }
       if (revealed) {
         result.feedback = `${result.feedback}\n你从暗处现身了。`;
         await traceEvent(trace, {
@@ -379,6 +389,7 @@ export async function settlePlan(
       ok: true,
       affixRequests,
       applied,
+      ...(killed.size === 0 ? {} : { killed: [...killed.values()] }),
     };
   });
 

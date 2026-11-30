@@ -63,6 +63,8 @@ export type ActorTurnOptions = {
   auditNameLeaks?: boolean;
   /** 阶段回调：规划阶段按轮上报，落账与收尾由结算层上报。 */
   onStep?: TurnStepReporter;
+  /** 死亡收尾调度：CLI 直接跑完，HTTP/作业路径只宣布后入队。 */
+  deathDispatch?: "inline" | "job";
   /**
    * 上层预先开好的回合轨迹；不给就自己开一条。
    *
@@ -123,6 +125,7 @@ export async function runActorTurn(
     ...(options.logger ? { logger: options.logger } : {}),
     ...(trace ? { trace } : {}),
     ...(options.auditNameLeaks === undefined ? {} : { auditNameLeaks: options.auditNameLeaks }),
+    ...(options.deathDispatch === undefined ? {} : { deathDispatch: options.deathDispatch }),
   };
 
   // 世界知识检索是所有 actor 都能用的只读工具，不按角色开关；返回范围由知识标签决定。
@@ -255,5 +258,6 @@ export async function runActorTurn(
     plan,
     loopSuccess: loop.success,
     ...(applied.death ? { death: applied.death } : {}),
+    ...(applied.deathTasks ? { deathTasks: applied.deathTasks } : {}),
   };
 }

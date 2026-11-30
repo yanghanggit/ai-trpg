@@ -21,6 +21,7 @@ import type {
   ActionOrderTurnKind,
   AffixTriggers,
   CarriedActionKind,
+  DeathTaskStatus,
   EquipmentSlots,
   GameStatus,
   InnateActionKind,
@@ -576,6 +577,58 @@ export const actionOrderTurns = pgTable(
 );
 
 /**
+ * 死亡收尾任务：一次死亡一条，记录触发它的动作与尸体外观/掉落的进度。
+ *
+ * 死亡本身仍是 `actors.hp <= 0`；`actors.death_settled_at` 表示已宣布。
+ * 本表不参与「谁该行动」，只让编排层把死亡事件挂到触发它的 actor 后面，
+ * 并让外观/掉落作业可以与后续 actor 并发。
+ *
+ * `status` 只做任务进度；`declared_at` 之后即使外观/掉落失败，死亡事实仍然成立。
+ */
+export const deathTasks = pgTable(
+  "death_tasks",
+  {
+    id: uuid("id").primaryKey(),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => actors.id, { onDelete: "cascade" }),
+    actorName: text("actor_name").notNull(),
+    stageId: uuid("stage_id")
+      .notNull()
+      .references(() => stages.id, { onDelete: "cascade" }),
+    /** 触发这次死亡的 actor；脱离行动顺位的死亡为 null。 */
+    triggerActorId: uuid("trigger_actor_id").references(() => actors.id, { onDelete: "set null" }),
+    triggerActorName: text("trigger_actor_name"),
+    triggerOrderId: uuid("trigger_order_id").references(() => actionOrders.id, {
+      onDelete: "set null",
+    }),
+    /** 触发时所属的行动轮；没有进行中的顺位时为 null。 */
+    triggerRound: integer("trigger_round"),
+    /** 触发回合里的动作顺序，用于同一击杀者造成多个死亡时排序。 */
+    triggerActionIndex: integer("trigger_action_index"),
+    status: text("status").$type<DeathTaskStatus>().notNull().default("pending"),
+    declaredAt: timestamp("declared_at", { withTimezone: true }),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    jobId: uuid("job_id"),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("death_tasks_game_status_idx").on(table.gameId, table.status),
+    index("death_tasks_order_round_idx").on(table.triggerOrderId, table.triggerRound),
+    /** 同一 actor 同时只有一条未完成的死亡任务；done / failed 留给历史。 */
+    uniqueIndex("death_tasks_active_actor_unique")
+      .on(table.gameId, table.actorId)
+      .where(sql`${table.status} in ('pending', 'declared', 'running')`),
+  ],
+);
+
+/**
  * 玩家对话黑名单/审计记录。
  *
  * 只记录被拒绝的玩家对话（内容违规或审核不可用），允许的对话不落库。
@@ -728,5 +781,6 @@ export const schema = {
   agentMemoryMessages,
   actionOrders,
   actionOrderEntries,
+  deathTasks,
   jobs,
 };

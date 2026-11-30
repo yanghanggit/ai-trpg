@@ -1,0 +1,175 @@
+/**
+ * 死亡任务：击杀后同步宣布、异步收尾、顺位快照不动。
+ *
+ * 这里用真实数据库，但把尸体外观/掉落的推理换成假服务；
+ * 行动本身走玩家入口，死亡收尾走独立 death 作业。
+ */
+
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import "../src/db/env";
+import { type DatabaseHandle, openDatabase } from "../src/db/connect";
+import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { runMigrations } from "../src/db/migrate";
+import { actors } from "../src/db/schema";
+import {
+  createGame,
+  getGameState,
+  listDeathTasks,
+  readActionOrder,
+  takeActorControl,
+} from "../src/game";
+import {
+  createActionOrderOp,
+  createTurnJobRegistry,
+  DEATH_QUEUE,
+  listTurnJobs,
+  readGameGraph,
+  submitPlayerAction,
+} from "../src/game-ops";
+import { DEMO_USER } from "../src/identity";
+import { JobStore, JobWorker } from "../src/jobs";
+import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { TEST_WORLD } from "./test-world";
+
+const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
+
+/** 只提交尸体外观、掉落为空；calls 只数外观推理。 */
+class DeathAppearanceService implements ChatCompletionService {
+  calls = 0;
+
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    const dropping = (request.tools ?? []).some((tool) => tool.function.name === "drop_materials");
+    if (dropping) {
+      const toolCalls = [
+        {
+          id: "drop-1",
+          type: "function" as const,
+          function: { name: "drop_materials", arguments: JSON.stringify({ items: [] }) },
+        },
+      ];
+      return new ChatCompletionResult({
+        request,
+        aiMessage: { type: "ai", content: "", toolCalls },
+        finishReason: "tool_calls",
+        toolCalls,
+      });
+    }
+    this.calls += 1;
+    const toolCalls = [
+      {
+        id: "appearance-1",
+        type: "function" as const,
+        function: {
+          name: "submit_appearance",
+          arguments: JSON.stringify({
+            appearance: "他倒在石阶上，斗篷翻到一侧，手还按着地面的灰。",
+          }),
+        },
+      },
+    ];
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "", toolCalls },
+      finishReason: "tool_calls",
+      toolCalls,
+    });
+  }
+}
+
+describe.skipIf(!testDatabaseUrl)("death tasks", () => {
+  let handle: DatabaseHandle;
+
+  beforeAll(async () => {
+    handle = openDatabase("TEST_DATABASE_URL");
+    await runMigrations(handle.db);
+    await resetDomainData(handle.db);
+    await seedDemoData(handle.db);
+  });
+
+  afterAll(async () => {
+    await handle.pool.end();
+  });
+
+  it("击杀后同步登记并宣布死亡，尸体外观由独立作业收尾", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "死亡任务测试局",
+      world: TEST_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    await createActionOrderOp(handle.db, created.game.slug);
+    const beforeOrder = await readActionOrder(handle.db, created.game.id);
+    const state = await getGameState(handle.db, created.game.slug);
+    const monk = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    await handle.db.update(actors).set({ hp: 1 }).where(eq(actors.id, monk.id));
+
+    const service = new DeathAppearanceService();
+    const result = await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "守烬人",
+      { kind: "strike", target: "提灯修士" },
+      { service, inferenceService: service, deathDispatch: "job" },
+    );
+    expect(service.calls).toBe(0);
+    expect(result.deathTasks).toHaveLength(1);
+    expect(result.deathTasks?.[0]).toMatchObject({
+      actorId: monk.id,
+      actorName: "提灯修士",
+      triggerActorName: "守烬人",
+      triggerRound: 1,
+      status: "declared",
+    });
+
+    // 死亡宣布已经发生，但尸体外观/掉落还没跑。
+    const declared = await getGameState(handle.db, created.game.slug);
+    const deadMonk = declared.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    expect(deadMonk?.hp).toBe(0);
+    expect(service.calls).toBe(0);
+
+    // 顺位快照没有因为死亡被重排；死者的条目仍在，只是 alive 变 false。
+    const order = await readActionOrder(handle.db, created.game.id);
+    expect(order?.status).toBe("active");
+    expect(order?.entries.find((entry) => entry.actorId === monk.id)?.alive).toBe(false);
+    // 名次是快照：死亡只改读出的 alive，不移动任何人的 position。
+    expect(order?.entries.map((entry) => [entry.actorId, entry.position])).toEqual(
+      beforeOrder?.entries.map((entry) => [entry.actorId, entry.position]),
+    );
+
+    const tasksBefore = await listDeathTasks(handle.db, created.game.id);
+    expect(tasksBefore[0]?.status).toBe("declared");
+    const graph = await readGameGraph(handle.db, created.game.slug);
+    expect(graph.deaths[0]).toMatchObject({ actorName: "提灯修士", status: "declared" });
+
+    // 服务端在玩家动作结束后自动入队；不需要客户端再推死亡步骤。
+    const jobs = await listTurnJobs(handle.db, created.game.slug);
+    expect(jobs.map((job) => job.kind)).toContain("turn.death");
+    const worker = new JobWorker({
+      store: new JobStore(handle.db),
+      registry: createTurnJobRegistry({
+        db: () => handle.db,
+        services: () => ({ service, inferenceService: service }),
+      }),
+      queues: [DEATH_QUEUE],
+    });
+    await worker.runOnce();
+
+    const tasksAfter = await listDeathTasks(handle.db, created.game.id);
+    expect(tasksAfter[0]?.status).toBe("done");
+    expect(service.calls).toBe(1);
+
+    const after = await getGameState(handle.db, created.game.slug);
+    const corpse = after.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    expect(corpse?.appearance.text).toContain("倒");
+  });
+});

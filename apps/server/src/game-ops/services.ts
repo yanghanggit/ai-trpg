@@ -20,6 +20,8 @@ export type TurnServices = {
    * 引擎不关心谁在听（作业层用它写进度、测试用它断言顺序），也不允许在这里塞状态。
    */
   onStep?: TurnStepReporter;
+  /** 死亡收尾调度：直接入口默认 inline，回合作业显式传 job。 */
+  deathDispatch?: "inline" | "job";
 };
 
 /** 只跑一次推理的入口（探针、舞台 / 世界回合、压缩、死亡）。 */

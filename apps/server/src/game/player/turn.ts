@@ -165,6 +165,7 @@ async function settlePlayerTurnOnState(
     ...(options.logger ? { logger: options.logger } : {}),
     ...(options.auditNameLeaks === undefined ? {} : { auditNameLeaks: options.auditNameLeaks }),
     ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
+    ...(options.deathDispatch === undefined ? {} : { deathDispatch: options.deathDispatch }),
     ...(trace ? { trace } : {}),
   });
   await traceEvent(trace, { event: "turn_end", ok: result.ok, loopSuccess: true });
@@ -178,5 +179,6 @@ async function settlePlayerTurnOnState(
     plan,
     loopSuccess: true,
     ...(result.death ? { death: result.death } : {}),
+    ...(result.deathTasks ? { deathTasks: result.deathTasks } : {}),
   };
 }

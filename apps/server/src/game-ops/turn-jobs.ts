@@ -2,8 +2,9 @@
  * 回合作业：一条回合一个作业，入队即返回，执行在 HTTP 请求之外。
  *
  * 三个回合层（actor / stage / world 占位）与玩家动作共用一套 payload 契约与同一把串行键：
- * 同一局同一时刻只有一个回合在跑，冲突由 `jobs_active_serialization_unique` 兜住。
+ * 同一局同一时刻只有一个行动回合在跑，冲突由 `jobs_active_serialization_unique` 兜住。
  * 作业不排队等前一个，冲突直接回 409——「这一局有回合在跑」是客户端该看见的事实。
+ * 死亡收尾另走 `deaths` 队列与按死者的串行键，不和行动回合互斥。
  *
  * 计数与落账仍在原来的 ops 里：作业只是执行载体，入队成功不等于回合发生过。
  */
@@ -27,6 +28,12 @@ import {
 } from "../jobs";
 import { ChatCompletionRequest, type ChatCompletionService } from "../llm";
 import {
+  DEATH_JOB,
+  DEATH_QUEUE,
+  deathJobDefinition,
+  deathSerializationKeyPrefix,
+} from "./death-jobs";
+import {
   advanceNpc,
   advanceStage,
   advanceWorldPlaceholder,
@@ -45,6 +52,8 @@ export const TURN_JOB = {
   stage: "turn.stage",
   /** 游戏编排里的 world 占位回合：只收轮与记账，不跑模型。 */
   world: "turn.world",
+  /** 死亡宣布之后，尸体外观/掉落的独立收尾作业。 */
+  death: DEATH_JOB,
 } as const;
 
 /** 队列名：回合作业在这里排，worker 按它分流。 */
@@ -78,10 +87,15 @@ export type TurnJobDeps = {
   services: () => TurnServices;
 };
 
-/** 显式注册四个回合作业；worker 不认识未注册的 kind，直接标记失败。 */
+/** 显式注册回合作业与死亡收尾作业；worker 不认识未注册的 kind，直接标记失败。 */
 export function createTurnJobRegistry(deps: TurnJobDeps): JobRegistry {
   const [npc, player, stage, world] = turnJobDefinitions(deps);
-  return new JobRegistry().register(npc).register(player).register(stage).register(world);
+  return new JobRegistry()
+    .register(npc)
+    .register(player)
+    .register(stage)
+    .register(world)
+    .register(deathJobDefinition(deps));
 }
 
 /**
@@ -140,7 +154,7 @@ async function runNpcTurn(
     db,
     payload.gameId,
     { actors: [payload.actorName] },
-    guard.services(deps.services()),
+    guard.services({ ...deps.services(), deathDispatch: "job" }),
   );
   const result = results[0];
   if (result === undefined) {
@@ -169,7 +183,7 @@ async function runPlayerTurn(
     payload.gameId,
     payload.actorName,
     payload.action,
-    guard.services(deps.services()),
+    guard.services({ ...deps.services(), deathDispatch: "job" }),
   );
   return {
     ok: true,
@@ -429,16 +443,26 @@ export async function listTurnJobs(
 ): Promise<TurnJobView[]> {
   const game = await getGameMeta(db, gameRef);
   // 一次查询取全（含 result）：列表不该按 id 逐条补一遍。
-  const records = await new JobStore(db).listRecords({
-    serializationKey: turnSerializationKey(game.id),
+  // 回合作业按 turn:<game> 聚合；死亡收尾作业按 death:<game>:<actor> 聚合，二者各自查再合并。
+  const store = new JobStore(db);
+  const common = {
     ...(options.updatedSince === undefined && options.activeOnly !== false
       ? { statuses: ACTIVE_JOB_STATUSES }
       : {}),
     ...(options.updatedSince === undefined ? {} : { updatedSince: options.updatedSince }),
     ...(options.limit === undefined ? {} : { limit: options.limit }),
-  });
-  return records
+  } as const;
+  const [turnRecords, deathRecords] = await Promise.all([
+    store.listRecords({ ...common, serializationKey: turnSerializationKey(game.id) }),
+    store.listRecords({
+      ...common,
+      queue: DEATH_QUEUE,
+      serializationKeyPrefix: deathSerializationKeyPrefix(game.id),
+    }),
+  ]);
+  return [...turnRecords, ...deathRecords]
     .filter((record) => isPayloadOf(record.payload, game.id))
+    .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime())
     .map((record) => ({
       ...toJobView(record),
       result: (record.result as TurnJobResult | null) ?? null,

@@ -29,6 +29,7 @@ import {
   enqueuePlayerTurn,
   enqueueStageTurn,
   enqueueWorldTurn,
+  listDeathTasksOp,
   listGamesOp,
   listPromptBundlesOp,
   listSnapshotsOp,
@@ -64,6 +65,7 @@ import { isAdmin } from "../identity";
 import { type AuthUser, requireAdmin, requireUser } from "../plugins/auth";
 import { actionOrderRoundSchema, actionOrderSchema } from "./schemas/action-order";
 import { actorLogSchema, actorViewSchema, gameMessageSchema } from "./schemas/client-view";
+import { deathTaskListSchema } from "./schemas/death-tasks";
 import { gameGraphSchema } from "./schemas/graph";
 import { turnJobSchema } from "./schemas/jobs";
 import { gameMemorySchema, gameProbeSchema } from "./schemas/memory";
@@ -536,6 +538,26 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
 
     // 图谱（上帝视角、带名字）：控制台画「世界 → 舞台 → actor → 道具」的实体索引。
     app.get(
+      "/games/:game/deaths",
+      {
+        schema: {
+          tags: ["games"],
+          summary: "列出死亡收尾任务",
+          description:
+            "宣布与尸体外观/掉落的控制面投影；不参与行动顺位，也不表示谁该行动。" +
+            "同一条任务记录触发它的 actor、行动轮与收尾状态。",
+          params: gameParams,
+          response: { 200: deathTaskListSchema },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameAccess(db(), request.params.game, user);
+        return listDeathTasksOp(db(), request.params.game);
+      },
+    );
+
+    app.get(
       "/games/:game/graph",
       {
         schema: {
@@ -968,7 +990,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["turns"],
-          summary: "对每个未收尾的死者跑一次死亡阶段",
+          summary: "同步补跑：对每个未收尾的死者跑一次完整死亡收尾",
           params: gameParams,
           response: { 200: z.object({ deaths: z.array(z.unknown()) }) },
         },

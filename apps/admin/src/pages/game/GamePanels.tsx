@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import GamePageLinks from "../../components/GamePageLinks";
 import Hint from "../../components/Hint";
 import PageHeader from "../../components/PageHeader";
@@ -121,6 +121,32 @@ type AdvanceSectionProps = {
   onOpenActor: (actorId: string) => void;
 };
 
+/** 死亡任务状态在编排表里的短标签。 */
+function deathStatusLabel(status: "pending" | "declared" | "running" | "done" | "failed"): string {
+  switch (status) {
+    case "pending":
+      return "待宣布";
+    case "declared":
+      return "已宣布";
+    case "running":
+      return "收尾中";
+    case "done":
+      return "✓";
+    case "failed":
+      return "失败";
+  }
+}
+
+function deathBadgeClass(status: "pending" | "declared" | "running" | "done" | "failed"): string {
+  if (status === "failed") {
+    return "badge badge--error";
+  }
+  if (status === "done") {
+    return "badge badge--ok";
+  }
+  return "badge badge--pending";
+}
+
 /**
  * 推进：一次点击走一步，步与步之间的判断全在按钮背后。
  *
@@ -131,6 +157,7 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
   const readings = advanceReadings(graph, graph?.round);
   const { hasOrder, rows, worldPushed, roundDone, roundClosed, blocked, nextStep, worldName } =
     readings;
+  const deaths = graph?.deaths ?? [];
 
   return (
     <section className="panel panel--advance">
@@ -154,35 +181,58 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <tr key={row.actorId} className={row.isNext ? "orchestration__row--next" : undefined}>
-                <td className="orchestration__pos">{row.position}</td>
-                <td>
-                  <button
-                    type="button"
-                    className={row.alive ? "linkish" : "linkish muted"}
-                    onClick={() => onOpenActor(row.actorId)}
-                  >
-                    {row.actorName}
-                  </button>
-                  <span className="orchestration__control">
-                    {row.control === "player" ? "玩家" : "NPC"}
-                  </span>
-                </td>
-                <td className="muted">{row.stageName ?? "—"}</td>
-                <td>
-                  {row.actedThisRound ? (
-                    <span className={row.emptyThisRound ? "badge" : "badge badge--ok"}>
-                      {row.emptyThisRound ? "空过" : "✓"}
-                    </span>
-                  ) : row.isNext ? (
-                    <span className="badge badge--pending">下一个</span>
-                  ) : (
-                    <span className="muted">—</span>
-                  )}
-                </td>
-              </tr>
-            ))}
+            {rows.map((row) => {
+              const rowDeaths = deaths.filter(
+                (death) =>
+                  death.triggerActorId === row.actorId &&
+                  (death.triggerRound === readings.roundIndex || death.status !== "done"),
+              );
+              return (
+                <Fragment key={row.actorId}>
+                  <tr className={row.isNext ? "orchestration__row--next" : undefined}>
+                    <td className="orchestration__pos">{row.position}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className={row.alive ? "linkish" : "linkish muted"}
+                        onClick={() => onOpenActor(row.actorId)}
+                      >
+                        {row.actorName}
+                      </button>
+                      <span className="orchestration__control">
+                        {row.control === "player" ? "玩家" : "NPC"}
+                      </span>
+                    </td>
+                    <td className="muted">{row.stageName ?? "—"}</td>
+                    <td>
+                      {row.actedThisRound ? (
+                        <span className={row.emptyThisRound ? "badge" : "badge badge--ok"}>
+                          {row.emptyThisRound ? "空过" : "✓"}
+                        </span>
+                      ) : row.isNext ? (
+                        <span className="badge badge--pending">下一个</span>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                  </tr>
+                  {rowDeaths.map((death) => (
+                    <tr key={death.id} className="orchestration__death">
+                      <td className="orchestration__pos">↳</td>
+                      <td colSpan={2}>
+                        <span className="muted">死亡收尾 · </span>
+                        {death.actorName}
+                      </td>
+                      <td>
+                        <span className={deathBadgeClass(death.status)}>
+                          {deathStatusLabel(death.status)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </Fragment>
+              );
+            })}
             <tr className={roundDone && !worldPushed ? "orchestration__row--next" : undefined}>
               <td className="orchestration__pos">—</td>
               <td colSpan={2}>

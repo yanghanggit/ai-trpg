@@ -12,15 +12,20 @@ import {
   applyWorldPlan,
   closeGame,
   createGame,
+  deathTaskError,
   deleteGameRow,
   dispatchFacts,
+  ensureDeathTask,
   findActorByName,
   findActorByRef,
   GameError,
   getGameMeta,
   isAlive,
   latestMessageSequence,
+  listDeathTasksAwaitingJob,
   listGameMessages,
+  markDeathTaskDeclared,
+  markDeathTaskFinished,
   type PlayerActionOptions,
   playerAnnounce,
   playerBrawl,
@@ -66,6 +71,7 @@ import type {
   ActorPlan,
   ActorTurnResult,
   DeathSettlement,
+  DeathTaskState,
   GameState,
   GameStateSlice,
   MessageState,
@@ -74,6 +80,7 @@ import type {
 } from "../game/kernel/types";
 import type { World } from "../game/world-definition";
 import type { Logger } from "../logging";
+import { enqueueDeathTask } from "./death-jobs";
 import type { PlayerActionRequest } from "./player-action";
 import type { LlmServices, TurnServices } from "./services";
 
@@ -228,6 +235,7 @@ export type PlayerActionOutput = {
   /** 回合结束时公共事件流里最大的序号；客户端从这里往后拉新事件。 */
   messageCursor: number;
   death?: DeathSettlement[];
+  deathTasks?: DeathTaskState[];
 };
 
 /** 玩家动作的统一输出：计划、结算后的活状态，死亡阶段有结果时一并带出。 */
@@ -237,6 +245,7 @@ export function playerActionOutput(result: ActorTurnResult): PlayerActionOutput 
     state: result.state,
     messageCursor: result.messageCursor,
     ...(result.death === undefined ? {} : { death: result.death }),
+    ...(result.deathTasks === undefined ? {} : { deathTasks: result.deathTasks }),
   };
 }
 
@@ -286,6 +295,7 @@ export async function submitPlayerAction(
     const result = await dispatchPlayerAction(db, gameRef, actorRef, action, services, trace);
     // 被拒的动作走不到这里（落账层直接抛错），所以「回来且 ok」就是「发生过」。
     if (result.ok) {
+      await dispatchDeathTasks(db, state.game.id, services.logger, services.deathDispatch);
       const dispatchStage = dispatchStageOf(state, actor.id);
       await recordTurnTaken(db, result.state.game.id, actor.id, {
         ...(dispatchStage === undefined ? {} : { stage: dispatchStage }),
@@ -314,6 +324,7 @@ async function dispatchPlayerAction(
   const turnOptions = (needed: PlayerActionOptions = {}): PlayerActionOptions => ({
     ...needed,
     ...(trace === undefined ? {} : { trace }),
+    ...(services.deathDispatch === undefined ? {} : { deathDispatch: services.deathDispatch }),
   });
   switch (action.kind) {
     case "say":
@@ -512,6 +523,7 @@ export type ActorTurnOutput = {
   state: GameStateSlice;
   messageCursor: number;
   death?: DeathSettlement[];
+  deathTasks?: DeathTaskState[];
 };
 
 export type StageTurnOutput = {
@@ -531,6 +543,7 @@ function actorTurnOutput(result: ActorTurnResult): ActorTurnOutput {
     state: result.state,
     messageCursor: result.messageCursor,
     ...(result.death === undefined ? {} : { death: result.death }),
+    ...(result.deathTasks === undefined ? {} : { deathTasks: result.deathTasks }),
   };
 }
 
@@ -621,6 +634,32 @@ function releaseAdvances(keys: readonly string[]): void {
 }
 
 /**
+ * 宣布已经完成、死亡任务仍是 declared 时，把尸体收尾交给独立作业。
+ *
+ * 这一步失败只告警：死亡已经宣布，任务行还在，下一次 job 模式推进可以补推。
+ * inline 模式的任务已经是 done/failed，不会入队。
+ */
+async function dispatchDeathTasks(
+  db: Database,
+  gameId: string,
+  logger: TurnServices["logger"],
+  dispatch: TurnServices["deathDispatch"],
+): Promise<void> {
+  if (dispatch !== "job") {
+    return;
+  }
+  // 不只本次 result：上次进程在「宣布成功、作业入队之前」断掉时，
+  // 任务会停在 declared 且没有 jobId；这里只补这一种，不重跑已入队的收尾。
+  for (const task of await listDeathTasksAwaitingJob(db, gameId)) {
+    try {
+      await enqueueDeathTask(db, task.gameId, task.actorId, task.id);
+    } catch (error) {
+      logger?.warn(`死亡收尾入队失败: ${task.actorName}`, error);
+    }
+  }
+}
+
+/**
  * 记一条推进：这一回合顺位算出的期望名次、实际推的名次、两者是否一致。
  *
  * 只记录、不判罚：判据还没定，先把事实攒在过程轨迹里。推的人不在顺位上（开顺位后才加入
@@ -660,6 +699,7 @@ export async function advanceNpc(
     inferenceService: services.inferenceService,
     ...(services.logger === undefined ? {} : { logger: services.logger }),
     ...(services.onStep === undefined ? {} : { onStep: services.onStep }),
+    ...(services.deathDispatch === undefined ? {} : { deathDispatch: services.deathDispatch }),
   };
   const game = await getGameMeta(db, gameRef);
   await assertExpectedVersion(db, gameRef, input.expectedVersion);
@@ -681,6 +721,7 @@ export async function advanceNpc(
         ...(trace === undefined ? {} : { trace }),
       });
       results.push(actorTurnOutput(result));
+      await dispatchDeathTasks(db, game.id, services.logger, services.deathDispatch);
       const { actor } = findActorByName(result.state, name);
       if (result.ok) {
         // 出手舞台取自回合之前读的那份状态：这一回合里他可能已经走开了。
@@ -863,7 +904,21 @@ export async function settleDeaths(
   const state = await getGameState(db, gameRef);
   const deaths: DeathSettlement[] = [];
   for (const actor of await scanDeathsToSettle(db, state.game.id)) {
-    deaths.push(await settleDeath(db, state.game.id, actor, { service: services.service }));
+    const task = await ensureDeathTask(db, {
+      gameId: state.game.id,
+      actorId: actor.id,
+      actorName: actor.name,
+      stageId: actor.stageId,
+    });
+    const settlement = await settleDeath(db, state.game.id, actor, {
+      service: services.service,
+      ...(services.logger === undefined ? {} : { logger: services.logger }),
+    });
+    if (settlement.declared) {
+      await markDeathTaskDeclared(db, task.id);
+      await markDeathTaskFinished(db, task.id, { error: deathTaskError(settlement) });
+    }
+    deaths.push(settlement);
   }
   return { deaths };
 }

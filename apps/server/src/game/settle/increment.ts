@@ -2,21 +2,23 @@ import type { Database } from "../../db/pool";
 import { traceEvent } from "../../debug/trace";
 import { runAffixPhase } from "../agents/affixes";
 import { updateAppearance } from "../agents/appearance";
-import { scanDeathsToSettle, settleDeath } from "../agents/death";
+import { settleDeathsForAction } from "../agents/death";
 import { describeError, GameError } from "../errors";
-import type { DeathSettlement } from "../kernel/types";
+import type { DeathSettlement, DeathTaskState } from "../kernel/types";
 import type { IncrementOptions, SettlePlanResult } from "./types";
 
 /**
  * 结算的推理端：默认效果提交之后才跑，纯增量。
  *
  * 失败只等于「这次没有增量」——不回滚计算端结果，也不阻断后面其它阶段；不做跨回合补账，
- * 但失败要进过程轨迹。顺序固定：词缀 → 外观 → 死亡收尾。
+ * 但失败要进过程轨迹。顺序固定：词缀 → 外观 → 死亡登记/宣布。
  */
 
 export type IncrementResult = {
   /** 这次行动之后逐个收尾的死者；没有死者时是空数组。 */
   death: DeathSettlement[];
+  /** 这次行动触发的死亡任务；job 模式由上层入队，inline 模式已跑完。 */
+  deathTasks: DeathTaskState[];
   /** 取死者名单没能跑起来的原因；行动本身仍然成功。 */
   deathError?: string;
 };
@@ -67,23 +69,22 @@ export async function runIncrementPhases(
     });
   }
 
-  // 死亡收尾在事务外跑：它要调 LLM，失败也不能回滚这次行动。
-  // 一次行动可能打死多个目标，所以先取名单再逐个推进；单个死者失败只落在自己那条记录里。
-  const settlementOptions = {
+  // 死亡在事务外登记与收尾：宣布要贴着这次行动，尸体推理则可以被调度到独立作业。
+  // 一次行动可能打死多个目标，登记时带上触发动作的顺序；生成在 register 内逐人推进。
+  const death = await settleDeathsForAction(db, gameId, {
+    trigger: {
+      actorId: actor.id,
+      actorName: actor.name ?? actor.id,
+      killed: result.killed ?? [],
+    },
+    dispatch: options.deathDispatch ?? "inline",
     ...(options.inferenceService ? { service: options.inferenceService } : {}),
     ...(options.logger ? { logger: options.logger } : {}),
     ...(options.trace ? { trace: options.trace } : {}),
+  });
+  return {
+    death: death.death,
+    deathTasks: death.deathTasks,
+    ...(death.deathError === undefined ? {} : { deathError: death.deathError }),
   };
-  const settlements: DeathSettlement[] = [];
-  let deathError: string | undefined;
-  try {
-    for (const target of await scanDeathsToSettle(db, gameId)) {
-      settlements.push(await settleDeath(db, gameId, target, settlementOptions));
-    }
-  } catch (error) {
-    // 名单没取成：下一次 hp 变化或 `agent:game deaths` 会再来。
-    deathError = error instanceof Error ? error.message : String(error);
-    options.logger?.warn("死亡收尾扫描失败，下次调用会重试", error);
-  }
-  return { death: settlements, ...(deathError ? { deathError } : {}) };
 }

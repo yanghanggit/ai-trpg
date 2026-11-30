@@ -24,6 +24,7 @@ export * from "./memory";
 export * from "./name-audit";
 export * from "./persistence/actor-controls";
 export * from "./persistence/actors";
+export * from "./persistence/death-tasks";
 export * from "./persistence/game-messages";
 export * from "./persistence/games";
 export * from "./player";

@@ -20,7 +20,13 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Database } from "../db/pool";
 import { findGame } from "../game/persistence/games";
-import { listTurnJobs, readTurnJob, type TurnJobView, turnSerializationKey } from "../game-ops";
+import {
+  deathSerializationKeyPrefix,
+  listTurnJobs,
+  readTurnJob,
+  type TurnJobView,
+  turnSerializationKey,
+} from "../game-ops";
 import { HttpError } from "../http-error";
 import type { JobChangeBroker } from "../jobs";
 import { requireUser } from "../plugins/auth";
@@ -93,6 +99,7 @@ export function createJobStreamRoutes(
 
         const since = request.query.since === undefined ? undefined : new Date(request.query.since);
         const key = turnSerializationKey(game.id);
+        const deathKeyPrefix = deathSerializationKeyPrefix(game.id);
 
         // 先取头部再 hijack：onRequest 阶段挂上的 CORS 头要跟着一起写进去。
         const inherited: Record<string, string | number | string[]> = {};
@@ -191,7 +198,11 @@ export function createJobStreamRoutes(
             });
             return;
           }
-          if (event.change.serializationKey !== key) {
+          const serializationKey = event.change.serializationKey;
+          if (
+            serializationKey !== key &&
+            (serializationKey === null || !serializationKey.startsWith(deathKeyPrefix))
+          ) {
             return;
           }
           // 通知只带 jobId：内容回库里读，推出去的东西与 `GET jobs/:job` 永远同源。

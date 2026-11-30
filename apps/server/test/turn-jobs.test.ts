@@ -15,6 +15,7 @@ import {
   cancelTurnJob,
   createActionOrderOp,
   createTurnJobRegistry,
+  DEATH_QUEUE,
   enqueueActorTurn,
   enqueuePlayerTurn,
   enqueueStageTurn,
@@ -136,7 +137,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
         db: () => handle.db,
         services: () => ({ service, inferenceService: service }),
       }),
-      queues: [TURN_QUEUE],
+      queues: [TURN_QUEUE, DEATH_QUEUE],
       // 测试里等不了默认的 1 秒：取消检查点调紧。
       cancelPollIntervalMs: 10,
     });

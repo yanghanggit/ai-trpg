@@ -7,7 +7,17 @@ export {
 export { buildDropInput, type DropOptions, type DropOutcome, dropCorpseMaterials } from "./drop";
 export { buildDropMaterialsTool, parseDrops } from "./drop-materials";
 export {
+  type DeathActionTrigger,
+  type DeathBatchOptions,
+  type DeathBatchResult,
+  settleDeathsForAction,
+} from "./register";
+export {
+  type DeathArtifactResult,
   type DeathSettlementOptions,
+  deathTaskError,
+  declareDeathSafely,
   scanDeathsToSettle,
   settleDeath,
+  settleDeathArtifacts,
 } from "./settle";

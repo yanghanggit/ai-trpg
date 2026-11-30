@@ -7,7 +7,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, gt, inArray, isNotNull, lt, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, like, lt, lte, sql } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import { type JsonValue, jobs } from "../db/schema";
 import { JobSerializationConflictError } from "./errors";
@@ -206,6 +206,9 @@ export class JobStore {
       filter.serializationKeys !== undefined && filter.serializationKeys.length > 0
         ? inArray(jobs.serializationKey, [...filter.serializationKeys])
         : undefined,
+      filter.serializationKeyPrefix === undefined
+        ? undefined
+        : like(jobs.serializationKey, `${filter.serializationKeyPrefix}%`),
       filter.updatedSince ? gt(jobs.updatedAt, filter.updatedSince) : undefined,
     ].filter((condition) => condition !== undefined);
     return conditions.length > 0 ? and(...conditions) : undefined;

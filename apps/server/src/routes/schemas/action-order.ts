@@ -47,7 +47,7 @@ const roundActorSchema = z.object({
 const roundStageSchema = z.object({
   stageId: z.string(),
   name: z.string(),
-  /** 这一行动轮推过几次（每个演员回合之后各一次）。 */
+  /** 这一行动轮推过几次（每个角色回合之后各一次）。 */
   turns: z.number(),
 });
 

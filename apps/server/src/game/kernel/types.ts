@@ -722,6 +722,35 @@ export type ActionOrderState = {
   nextActor: ActionOrderNextActorState | null;
 };
 
+/** 死亡收尾任务的状态：宣布与外观/掉落分开推进。 */
+export type DeathTaskStatus = "pending" | "declared" | "running" | "done" | "failed";
+
+/**
+ * 一次死亡收尾任务：谁死了、由哪次行动触发、收尾做到哪一步。
+ *
+ * 死亡本身仍由 `hp <= 0` 表达；`death_settled_at` 表示已宣布。
+ * 这张投影只给控制台看任务状态，不参与「谁该行动」。
+ */
+export type DeathTaskState = {
+  id: string;
+  gameId: string;
+  actorId: string;
+  actorName: string;
+  stageId: string;
+  /** 触发这次死亡的 actor；脱离行动顺位的死亡为 null。 */
+  triggerActorId: string | null;
+  triggerActorName: string | null;
+  triggerOrderId: string | null;
+  triggerRound: number | null;
+  triggerActionIndex: number | null;
+  status: DeathTaskStatus;
+  declaredAt: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  error: string | null;
+  createdAt: string;
+};
+
 /** 一局的生命周期：active 进行中，closed 由运维关闭。 */
 export type GameStatus = "active" | "closed";
 
@@ -817,6 +846,8 @@ export type ActorTurnResult = TurnDelivery & {
   loopSuccess: boolean;
   /** 本次行动之后逐个收尾的死者；失败不回滚这次行动，但要让上层看得见。 */
   death?: DeathSettlement[];
+  /** 本次行动触发的死亡任务；job 模式留给上层入队，inline 模式已跑完。 */
+  deathTasks?: DeathTaskState[];
 };
 
 export type StageTurnResult = TurnDelivery & {

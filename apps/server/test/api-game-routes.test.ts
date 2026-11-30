@@ -20,7 +20,7 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { games, users } from "../src/db/schema";
 import type { Env } from "../src/env";
-import { createTurnJobRegistry, TURN_QUEUE } from "../src/game-ops";
+import { createTurnJobRegistry, DEATH_QUEUE, TURN_QUEUE } from "../src/game-ops";
 import { ADMIN_USER, DEMO_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import type { ChatCompletionResult, ChatCompletionService } from "../src/llm";
@@ -201,7 +201,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
-      queues: [TURN_QUEUE],
+      queues: [TURN_QUEUE, DEATH_QUEUE],
     });
     expect(await worker.runOnce()).toBe(1);
 
@@ -265,7 +265,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
-      queues: [TURN_QUEUE],
+      queues: [TURN_QUEUE, DEATH_QUEUE],
     });
     expect(await worker.runOnce()).toBe(1);
 
@@ -346,6 +346,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       connections: { fromStageId: string; toStageId: string; passage: string }[];
       actors: { id: string; stageId: string; hp: number; maxHp: number }[];
       order: unknown;
+      deaths: unknown[];
       messages?: unknown;
       visits?: unknown;
       player?: unknown;
@@ -354,6 +355,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(before.world.name.length).toBeGreaterThan(0);
     expect(before.stages.length).toBeGreaterThan(0);
     expect(before.actors.length).toBeGreaterThan(0);
+    expect(before.deaths).toEqual([]);
 
     // 舞台与 actor 靠 stageId 相连；边是有向的，两端都得是已知舞台。
     const stageIds = new Set(before.stages.map((stage) => stage.id));
@@ -897,6 +899,16 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(response.json()).toMatchObject({ error: "not_found" });
   });
 
+  it("死亡收尾列表是控制面投影，空局返回空数组", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${SLUG}/deaths`,
+      headers: auth,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ deaths: [] });
+  });
+
   it("OpenAPI 收录动作、顺位与轨迹端点", async () => {
     const response = await app.inject({ method: "GET", url: "/openapi.json" });
     const paths = response.json().paths as Record<string, unknown>;
@@ -904,6 +916,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/close");
     expect(Object.keys(paths)).not.toContain("/api/v1/games/{game}/end");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/world");
+    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/deaths");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders/{order}/complete");
     expect(Object.keys(paths)).toContain("/api/v1/traces");
