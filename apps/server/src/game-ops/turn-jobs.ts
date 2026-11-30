@@ -5,6 +5,7 @@
  * 同一局同一时刻只有一个行动回合在跑，冲突由 `jobs_active_serialization_unique` 兜住。
  * 作业不排队等前一个，冲突直接回 409——「这一局有回合在跑」是客户端该看见的事实。
  * 死亡收尾另走 `deaths` 队列与按死者的串行键，不和行动回合互斥。
+ * 维护性外观重推走 `appearances` 队列与按 actor 的串行键，同理。
  *
  * 计数与落账仍在原来的 ops 里：作业只是执行载体，入队成功不等于回合发生过。
  */
@@ -27,6 +28,12 @@ import {
   toJsonValue,
 } from "../jobs";
 import { ChatCompletionRequest, type ChatCompletionService } from "../llm";
+import {
+  APPEARANCE_JOB,
+  APPEARANCE_QUEUE,
+  appearanceJobDefinition,
+  appearanceSerializationKeyPrefix,
+} from "./appearance-jobs";
 import {
   DEATH_JOB,
   DEATH_QUEUE,
@@ -54,6 +61,8 @@ export const TURN_JOB = {
   world: "turn.world",
   /** 死亡宣布之后，尸体外观/掉落的独立收尾作业。 */
   death: DEATH_JOB,
+  /** 维护性批量重推：一个 actor 一个作业，不接管换装动作的即时外观。 */
+  appearance: APPEARANCE_JOB,
 } as const;
 
 /** 队列名：回合作业在这里排，worker 按它分流。 */
@@ -95,7 +104,8 @@ export function createTurnJobRegistry(deps: TurnJobDeps): JobRegistry {
     .register(player)
     .register(stage)
     .register(world)
-    .register(deathJobDefinition(deps));
+    .register(deathJobDefinition(deps))
+    .register(appearanceJobDefinition(deps));
 }
 
 /**
@@ -452,15 +462,20 @@ export async function listTurnJobs(
     ...(options.updatedSince === undefined ? {} : { updatedSince: options.updatedSince }),
     ...(options.limit === undefined ? {} : { limit: options.limit }),
   } as const;
-  const [turnRecords, deathRecords] = await Promise.all([
+  const [turnRecords, deathRecords, appearanceRecords] = await Promise.all([
     store.listRecords({ ...common, serializationKey: turnSerializationKey(game.id) }),
     store.listRecords({
       ...common,
       queue: DEATH_QUEUE,
       serializationKeyPrefix: deathSerializationKeyPrefix(game.id),
     }),
+    store.listRecords({
+      ...common,
+      queue: APPEARANCE_QUEUE,
+      serializationKeyPrefix: appearanceSerializationKeyPrefix(game.id),
+    }),
   ]);
-  return [...turnRecords, ...deathRecords]
+  return [...turnRecords, ...deathRecords, ...appearanceRecords]
     .filter((record) => isPayloadOf(record.payload, game.id))
     .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime())
     .map((record) => ({

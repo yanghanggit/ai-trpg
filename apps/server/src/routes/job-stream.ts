@@ -21,6 +21,7 @@ import { z } from "zod";
 import type { Database } from "../db/pool";
 import { findGame } from "../game/persistence/games";
 import {
+  appearanceSerializationKeyPrefix,
   deathSerializationKeyPrefix,
   listTurnJobs,
   readTurnJob,
@@ -99,7 +100,10 @@ export function createJobStreamRoutes(
 
         const since = request.query.since === undefined ? undefined : new Date(request.query.since);
         const key = turnSerializationKey(game.id);
-        const deathKeyPrefix = deathSerializationKeyPrefix(game.id);
+        const lanePrefixes = [
+          deathSerializationKeyPrefix(game.id),
+          appearanceSerializationKeyPrefix(game.id),
+        ];
 
         // 先取头部再 hijack：onRequest 阶段挂上的 CORS 头要跟着一起写进去。
         const inherited: Record<string, string | number | string[]> = {};
@@ -201,7 +205,8 @@ export function createJobStreamRoutes(
           const serializationKey = event.change.serializationKey;
           if (
             serializationKey !== key &&
-            (serializationKey === null || !serializationKey.startsWith(deathKeyPrefix))
+            (serializationKey === null ||
+              !lanePrefixes.some((prefix) => serializationKey.startsWith(prefix)))
           ) {
             return;
           }

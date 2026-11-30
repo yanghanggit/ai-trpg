@@ -916,6 +916,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/close");
     expect(Object.keys(paths)).not.toContain("/api/v1/games/{game}/end");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/world");
+    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/appearance/jobs");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/deaths");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders/{order}/complete");

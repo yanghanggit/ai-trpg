@@ -6,6 +6,7 @@
  */
 
 export * from "./action-order";
+export * from "./appearance-jobs";
 export * from "./artifacts";
 export * from "./build";
 export * from "./death-jobs";

@@ -3,7 +3,7 @@ import { buildApp } from "./app";
 import { openDatabase } from "./db/connect";
 import { DEEPSEEK_SERVICE } from "./deepseek";
 import { loadEnv, ROOT_ENV_FILE } from "./env";
-import { createTurnJobRegistry, DEATH_QUEUE, TURN_QUEUE } from "./game-ops";
+import { APPEARANCE_QUEUE, createTurnJobRegistry, DEATH_QUEUE, TURN_QUEUE } from "./game-ops";
 import { JobChangeBroker, JobStore, JobWorker } from "./jobs";
 import type { Logger } from "./logging";
 
@@ -36,7 +36,7 @@ const worker = new JobWorker({
     db: () => db,
     services: () => ({ service: DEEPSEEK_SERVICE, inferenceService: DEEPSEEK_SERVICE }),
   }),
-  queues: [TURN_QUEUE, DEATH_QUEUE],
+  queues: [TURN_QUEUE, DEATH_QUEUE, APPEARANCE_QUEUE],
   logger: jobLogger(),
 });
 

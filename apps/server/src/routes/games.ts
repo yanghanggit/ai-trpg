@@ -26,6 +26,7 @@ import {
   createGameOp,
   deleteGameOp,
   enqueueActorTurn,
+  enqueueAppearanceTasks,
   enqueuePlayerTurn,
   enqueueStageTurn,
   enqueueWorldTurn,
@@ -982,6 +983,27 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           ...services(),
           logger: request.log,
         });
+      },
+    );
+
+    app.post(
+      "/games/:game/turns/appearance/jobs",
+      {
+        schema: {
+          tags: ["turns"],
+          summary: "入队一批外观重推：一个 actor 一个作业，立刻返回",
+          description:
+            "维护性批量入口：按 actor 拆成独立作业并发收尾，不占用行动回合锁，也不改变换装动作的即时外观语义。",
+          params: gameParams,
+          body: appearanceTurnBody,
+          response: { 202: z.object({ jobs: z.array(turnJobSchema) }) },
+        },
+      },
+      async (request, reply) => {
+        const user = await requireUser(db(), request);
+        await requireGameAccess(db(), request.params.game, user);
+        const jobs = await enqueueAppearanceTasks(db(), request.params.game, request.body.actors);
+        return reply.code(202).send({ jobs: jobs.map((job) => toJobView(job)) });
       },
     );
 
