@@ -1,5 +1,5 @@
 {
-  "id": "3fdf08a5-1857-4999-974a-d6975bf04c7e",
+  "id": "95b7c857-b22a-4c1c-8549-3339c3499a25",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1707,8 +1707,20 @@
           "notNull": true,
           "default": "'active'"
         },
-        "outcome": {
-          "name": "outcome",
+        "closed_at": {
+          "name": "closed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closed_by": {
+          "name": "closed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "close_reason": {
+          "name": "close_reason",
           "type": "text",
           "primaryKey": false,
           "notNull": false

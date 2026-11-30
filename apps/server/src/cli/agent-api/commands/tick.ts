@@ -1,7 +1,7 @@
 /**
  * `tick`：客户端自己编排的一次推进循环，不对应单个端点。
  *
- * 按顺位从头到尾逐个 actor：推一个回合，就推一次它所在的 stage；全走完推一次 world。
+ * 按顺位从头到尾逐个 actor：推一个回合，就推一次它所在的 stage；world 不进入游戏编排。
  * 服务器没有 tick 这个概念，这些先后关系只在这里——手点同样的顺序也能走完。
  */
 
@@ -81,7 +81,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
     name: "tick",
     group: "编排",
     summary:
-      "客户端自己编排一个 tick：按顺位逐个 actor 推回合，行动完推它所在的 stage，最后推 world",
+      "客户端自己编排一个 tick：按顺位逐个 actor 推回合，行动完推它所在的 stage；world 不进入游戏编排",
     options: [
       gameOption(),
       optionalOption("--ticks <n>", "跑几个 tick，默认 1"),
@@ -177,7 +177,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         }
         const state = await snapshot();
         if (state.status !== "active") {
-          note(`[tick ${index}] 游戏已结束（${state.status}），收工`);
+          note(`[tick ${index}] 游戏已关闭（${state.status}），收工`);
           break;
         }
 
@@ -261,14 +261,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
             skipped += 1;
           }
         }
-        note("  world 回合");
         if (!dryRun) {
-          try {
-            await runTurnJob(client, input.game, "/turns/world", {});
-          } catch (error) {
-            note(`  world 回合失败（${reason(error)}）`);
-            skipped += 1;
-          }
           const after = await readOrder();
           if (after !== null) {
             note(`[tick ${index}] 顺位：${tally(after)}`);

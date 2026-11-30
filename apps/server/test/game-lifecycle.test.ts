@@ -16,9 +16,9 @@ import {
   games,
   worlds,
 } from "../src/db/schema";
-import { allActors, createGame, endGame, getGameStateSlice, listGameMessages } from "../src/game";
-import { createActionOrderOp, deleteGameOp, endGameOp } from "../src/game-ops";
-import { DEMO_USER } from "../src/identity";
+import { allActors, closeGame, createGame, getGameStateSlice, listGameMessages } from "../src/game";
+import { closeGameOp, createActionOrderOp, deleteGameOp } from "../src/game-ops";
+import { ADMIN_USER, DEMO_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -57,49 +57,56 @@ describe.skipIf(!testDatabaseUrl)("game lifecycle", () => {
     return created.game;
   }
 
-  it("客户端叫停：翻状态、写结束事件，版本跟着走", async () => {
-    const game = await freshGame("结束一局用例局");
+  it("运维关闭：翻状态、记录原因，对玩家静默", async () => {
+    const game = await freshGame("关闭一局用例局");
+    const beforeMessages = await listGameMessages(handle.db, game.id);
 
-    const ended = await endGameOp(handle.db, game.slug, {
-      outcome: "钟声停了",
-      message: "钟声停在中殿，故事到此为止。",
+    const closed = await closeGameOp(handle.db, game.slug, {
+      reason: "测试环境回收",
+      closedBy: ADMIN_USER.username,
     });
-    expect(ended).toEqual({ ended: true });
+    expect(closed).toEqual({ closed: true });
 
     const row = async () => (await handle.db.select().from(games).where(eq(games.id, game.id)))[0];
-    expect(await row()).toMatchObject({ status: "completed", outcome: "钟声停了" });
+    expect(await row()).toMatchObject({
+      status: "closed",
+      closedBy: ADMIN_USER.username,
+      closeReason: "测试环境回收",
+    });
+    expect((await row())?.closedAt).not.toBeNull();
 
-    const messages = await listGameMessages(handle.db, game.id);
-    expect(messages.filter((message) => message.kind === "game_completed")).toHaveLength(1);
-
-    // 结束是一次写入：客户端据此重读，不能停在旧版本上。
+    // 关闭是一次写入：客户端据此重读，不能停在旧版本上。
     expect((await row())?.version).toBeGreaterThan(game.version);
 
-    // 结束再结束是收敛：不报错、不写第二条事件、不改结局。
-    expect(await endGameOp(handle.db, game.slug, { outcome: "另一个结局" })).toEqual({
-      ended: false,
+    // 完全静默：不写公共事件。
+    expect(await listGameMessages(handle.db, game.id)).toEqual(beforeMessages);
+
+    // 再关闭是收敛：不报错、不覆盖第一次的原因。
+    expect(
+      await closeGameOp(handle.db, game.slug, {
+        reason: "另一个原因",
+        closedBy: ADMIN_USER.username,
+      }),
+    ).toEqual({ closed: false });
+    expect(await row()).toMatchObject({
+      status: "closed",
+      closeReason: "测试环境回收",
     });
-    expect(await row()).toMatchObject({ status: "completed", outcome: "钟声停了" });
-    const after = await listGameMessages(handle.db, game.id);
-    expect(after.filter((message) => message.kind === "game_completed")).toHaveLength(1);
+    expect(await listGameMessages(handle.db, game.id)).toEqual(beforeMessages);
   });
 
-  it("不给正文就只翻状态，不编句子", async () => {
-    const game = await freshGame("结束无正文用例局");
-
-    expect(await endGame(handle.db, game.id, { outcome: "无人知晓" })).toEqual({ ended: true });
-    const messages = await listGameMessages(handle.db, game.id);
-    expect(messages.filter((message) => message.kind === "game_completed")).toHaveLength(0);
-  });
-
-  it("结局标签不能为空", async () => {
-    const game = await freshGame("结束空标签用例局");
-    await expect(endGame(handle.db, game.id, { outcome: "  " })).rejects.toThrow(
-      "结局标签不能为空",
+  it("关闭原因与关闭人都不能为空", async () => {
+    const game = await freshGame("关闭空原因用例局");
+    await expect(
+      closeGame(handle.db, game.id, { reason: "  ", closedBy: ADMIN_USER.username }),
+    ).rejects.toThrow("关闭原因不能为空");
+    await expect(closeGame(handle.db, game.id, { reason: "回收", closedBy: "  " })).rejects.toThrow(
+      "关闭人不能为空",
     );
     await expect(
-      endGame(handle.db, "00000000-0000-4000-8000-0000000000ff", {
-        outcome: "不存在",
+      closeGame(handle.db, "00000000-0000-4000-8000-0000000000ff", {
+        reason: "不存在",
+        closedBy: ADMIN_USER.username,
       }),
     ).rejects.toThrow("游戏不存在");
   });
@@ -113,7 +120,10 @@ describe.skipIf(!testDatabaseUrl)("game lifecycle", () => {
     expect(actorIds.length).toBeGreaterThan(0);
     const { order } = await createActionOrderOp(handle.db, game.slug);
     expect(order.entries.length).toBeGreaterThan(0);
-    await endGameOp(handle.db, game.slug, { outcome: "删掉了" });
+    await closeGameOp(handle.db, game.slug, {
+      reason: "删掉了",
+      closedBy: ADMIN_USER.username,
+    });
 
     await expect(deleteGameOp(handle.db, game.slug)).resolves.toEqual({
       deleted: game.id,

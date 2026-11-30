@@ -2,23 +2,21 @@ import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { recordWorldTurn } from "../../action-order/record";
 import { GameError } from "../../errors";
-import { MAX_WORLD_ACTIONS_PER_TURN } from "../../kernel/limits";
+import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "../../kernel/limits";
 import type { WorldPlan } from "../../kernel/types";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
 import { appendStageDirective } from "../../memory/world-channel";
-import { appendPublicMessage } from "../../persistence/game-messages";
-import {
-  advanceGameClock,
-  bumpGameVersion,
-  completeGameIfActive,
-  lockGameRow,
-} from "../../persistence/games";
-import type { Executor } from "../../persistence/rows";
+import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { listStagesOfWorld } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
 
-/** 把 world 的动作应用到数据库；业务校验失败时写 world memory 并返回 false。 */
+/**
+ * 把 world 的通知应用到数据库；业务校验失败时写 world memory 并返回 false。
+ *
+ * world 不结束游戏：这里只写 stage memory 与版本，不碰 games.status。
+ * 世界回合当前不进入游戏编排，这个入口只在开发期单独运行时使用。
+ */
 export async function applyWorldPlan(
   db: Database,
   gameId: string,
@@ -73,26 +71,17 @@ export async function applyWorldPlan(
       await recordWorldTurn(tx, gameId, world.name);
       return true;
     }
-    if (actions.length > MAX_WORLD_ACTIONS_PER_TURN) {
-      return reject(`本轮最多 ${MAX_WORLD_ACTIONS_PER_TURN} 个世界动作。`);
+    if (actions.length > MAX_WORLD_NOTIFICATIONS_PER_TURN) {
+      return reject(`本轮最多 ${MAX_WORLD_NOTIFICATIONS_PER_TURN} 条世界通知。`);
     }
-    const endIndex = actions.findIndex((action) => action.kind === "end_game");
-    if (endIndex !== -1 && endIndex !== actions.length - 1) {
-      return reject("end_game 必须是本轮最后一个动作。");
-    }
-    for (const action of actions) {
-      if (action.kind === "end_game" && !worldActions.includes("end_game")) {
-        return reject("world 没有 end_game 能力。");
-      }
-      if (action.kind === "notify_stage" && !worldActions.includes("notify_stage")) {
-        return reject("world 没有 notify_stage 能力。");
-      }
+    if (!worldActions.includes("notify_stage")) {
+      return reject("world 没有 notify_stage 能力。");
     }
 
     const stageRows = await listStagesOfWorld(tx, world.id);
     const stageByName = new Map(stageRows.map((stage) => [stage.name, stage]));
     for (const action of actions) {
-      if (action.kind === "notify_stage" && !stageByName.has(action.stageName)) {
+      if (!stageByName.has(action.stageName)) {
         return reject(`world 找不到目标舞台: ${action.stageName}`);
       }
     }
@@ -101,63 +90,20 @@ export async function applyWorldPlan(
     await advanceGameClock(tx, gameId);
     await recordWorldTurn(tx, gameId, world.name);
     const now = new Date();
-    let completed = false;
     for (const action of actions) {
-      if (action.kind === "notify_stage") {
-        const stage = stageByName.get(action.stageName);
-        if (!stage) {
-          throw new GameError("invalid_state", `world 找不到目标舞台: ${action.stageName}`);
-        }
-        await appendStageDirective(tx, gameId, stage.id, world.id, action.content, trace);
-        await traceEvent(trace, {
-          event: "applied",
-          actionKind: action.kind,
-          detail: { stageName: action.stageName },
-        });
-        continue;
+      const stage = stageByName.get(action.stageName);
+      if (!stage) {
+        throw new GameError("invalid_state", `world 找不到目标舞台: ${action.stageName}`);
       }
-
-      await endGame(tx, gameId, action.message, action.outcome, now);
-      await appendMemoryMessages(tx, memory.row.id, [
-        {
-          type: "human",
-          content: `# 世界结果\n${action.message}`,
-          metadata: { kind: MEMORY_KINDS.worldDirective },
-        },
-      ]);
+      await appendStageDirective(tx, gameId, stage.id, world.id, action.content, trace);
       await traceEvent(trace, {
         event: "applied",
         actionKind: action.kind,
-        detail: { outcome: action.outcome },
+        detail: { stageName: action.stageName },
       });
-      completed = true;
     }
 
     await bumpGameVersion(tx, gameId, now);
-    return completed || actions.length > 0;
-  });
-}
-
-/**
- * 结束一局：状态位翻成 completed，再写一条公共结束事件；两者只能一起发生。
- *
- * 已经结束的游戏不再写第二条事件，所以先看状态位是否真的翻过来了——
- * `completeGameIfActive` 是并发下的裁决点。
- */
-async function endGame(
-  executor: Executor,
-  gameId: string,
-  message: string,
-  outcome: string,
-  now: Date,
-): Promise<void> {
-  if (!(await completeGameIfActive(executor, gameId, now, outcome))) {
-    return;
-  }
-  await appendPublicMessage(executor, gameId, null, {
-    kind: "game_completed",
-    stageId: null,
-    visibility: "stage",
-    content: message,
+    return true;
   });
 }

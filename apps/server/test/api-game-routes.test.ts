@@ -60,7 +60,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
 
   afterAll(async () => {
     if (handle) {
-      for (const slug of [SLUG, `${SLUG}-list`, `${SLUG}-prompt`]) {
+      for (const slug of [SLUG, `${SLUG}-list`, `${SLUG}-prompt`, `${SLUG}-close`]) {
         await handle.db.delete(games).where(eq(games.slug, slug));
       }
       await handle.pool.end();
@@ -548,7 +548,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       games: {
         slug: string;
         status: string;
-        outcome: string | null;
+        closeReason: string | null;
         clock: number;
         version: number;
         updatedAt: string;
@@ -561,7 +561,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     const mine = body.games.find((game) => game.slug === listSlug);
     expect(mine).toMatchObject({
       status: "active",
-      outcome: null,
+      closeReason: null,
       version: 0,
       clock: 0,
       updatedAt: expect.any(String),
@@ -585,15 +585,104 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     );
     expect(queuedRow).not.toHaveProperty("activeJob");
 
-    // 状态过滤直接作用在列表上：这一局还没结束，不该出现在 completed 里。
-    const completed = await app.inject({
+    // 状态过滤直接作用在列表上：这一局还没关闭，不该出现在 closed 里。
+    const closed = await app.inject({
       method: "GET",
-      url: "/api/v1/games?status=completed&limit=100",
+      url: "/api/v1/games?status=closed&limit=100",
       headers: auth,
     });
-    expect(
-      (completed.json() as { games: { slug: string }[] }).games.map((g) => g.slug),
-    ).not.toContain(listSlug);
+    expect((closed.json() as { games: { slug: string }[] }).games.map((g) => g.slug)).not.toContain(
+      listSlug,
+    );
+  });
+
+  it("关闭只对运维开放，且对玩家静默", async () => {
+    const slug = `${SLUG}-close`;
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/games",
+      headers: auth,
+      payload: { seed: "dark-fantasy:crow-grave", slug },
+    });
+    expect(created.statusCode).toBe(200);
+
+    const before = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${slug}/messages`,
+      headers: auth,
+    });
+    const beforeMessages = (before.json() as { messages: unknown[] }).messages;
+
+    const byOwner = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/close`,
+      headers: auth,
+      payload: { reason: "玩家想关闭" },
+    });
+    expect(byOwner.statusCode).toBe(403);
+
+    const missingReason = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/close`,
+      headers: adminAuth,
+      payload: {},
+    });
+    expect(missingReason.statusCode).toBe(400);
+
+    const closed = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/close`,
+      headers: adminAuth,
+      payload: { reason: "测试环境回收" },
+    });
+    expect(closed.statusCode).toBe(200);
+    expect(closed.json()).toEqual({ closed: true });
+
+    const repeated = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/close`,
+      headers: adminAuth,
+      payload: { reason: "另一个原因" },
+    });
+    expect(repeated.json()).toEqual({ closed: false });
+
+    const after = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${slug}/messages`,
+      headers: auth,
+    });
+    expect((after.json() as { messages: unknown[] }).messages).toEqual(beforeMessages);
+
+    const ownerList = await app.inject({
+      method: "GET",
+      url: "/api/v1/games?status=closed&limit=100",
+      headers: auth,
+    });
+    const ownerRow = (ownerList.json() as { games: Record<string, unknown>[] }).games.find(
+      (game) => game.slug === slug,
+    );
+    expect(ownerRow).toMatchObject({ status: "closed", closeReason: null, closedBy: null });
+
+    const adminList = await app.inject({
+      method: "GET",
+      url: "/api/v1/games?status=closed&limit=100",
+      headers: adminAuth,
+    });
+    const adminRow = (adminList.json() as { games: Record<string, unknown>[] }).games.find(
+      (game) => game.slug === slug,
+    );
+    expect(adminRow).toMatchObject({
+      status: "closed",
+      closeReason: "测试环境回收",
+      closedBy: ADMIN_USER.username,
+    });
+
+    const ownerDelete = await app.inject({
+      method: "DELETE",
+      url: `/api/v1/games/${slug}`,
+      headers: auth,
+    });
+    expect(ownerDelete.statusCode).toBe(403);
   });
 
   it("节点自述给出进程、数据库与轨迹目录，且不含凭据", async () => {
@@ -738,7 +827,9 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     const response = await app.inject({ method: "GET", url: "/openapi.json" });
     const paths = response.json().paths as Record<string, unknown>;
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/actors/{actor}/actions");
-    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/world");
+    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/close");
+    expect(Object.keys(paths)).not.toContain("/api/v1/games/{game}/end");
+    expect(Object.keys(paths)).not.toContain("/api/v1/games/{game}/turns/world");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders/{order}/complete");
     expect(Object.keys(paths)).toContain("/api/v1/traces");

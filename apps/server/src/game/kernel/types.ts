@@ -423,10 +423,8 @@ export type StagePlan = {
   actions: StageAction[];
 };
 
-/** world 对 stage 的下行动作。 */
-export type WorldAction =
-  | { kind: "notify_stage"; stageName: string; content: string }
-  | { kind: "end_game"; message: string; outcome: string };
+/** world 对 stage 的下行动作；world 不结束游戏，生命周期只属于运维。 */
+export type WorldAction = { kind: "notify_stage"; stageName: string; content: string };
 
 /** world 的能力清单成员；由 `WorldAction` 派生。 */
 export type WorldActionKind = WorldAction["kind"];
@@ -724,15 +722,16 @@ export type ActionOrderState = {
   nextActor: ActionOrderNextActorState | null;
 };
 
+/** 一局的生命周期：active 进行中，closed 由运维关闭。 */
+export type GameStatus = "active" | "closed";
+
 export type GameState = {
   game: {
     id: string;
     ownerId: string;
     name: string;
     slug: string;
-    status: string;
-    /** 结束时的结局标签，由 world 自己命名；active 局为 null。 */
-    outcome: string | null;
+    status: GameStatus;
     contentVersion: string;
     version: number;
     /** 逻辑时钟：已落账的回合数；0 是开局。 */

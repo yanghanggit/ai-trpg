@@ -284,7 +284,6 @@ function assembleState(rows: StateRows): GameStateSlice {
       name: rows.game.name,
       slug: rows.game.slug,
       status: rows.game.status,
-      outcome: rows.game.outcome ?? null,
       contentVersion: rows.game.contentVersion,
       version: rows.game.version,
       clock: rows.game.clock,

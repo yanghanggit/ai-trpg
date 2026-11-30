@@ -19,8 +19,8 @@ export const MAX_ACTIONS_PER_TURN = 1;
 /** 一轮 stage 最多向 world 发出的通知条数。 */
 export const MAX_STAGE_NOTIFICATIONS_PER_TURN = 2;
 
-/** 一轮 world 最多执行的下行/结束动作条数；只读工具不计入。 */
-export const MAX_WORLD_ACTIONS_PER_TURN = 3;
+/** 一轮 world 最多下发的通知条数；只读工具不计入。 */
+export const MAX_WORLD_NOTIFICATIONS_PER_TURN = 3;
 
 /** 一轮 stage 最多进行的锚点增删改条数：锚点变化是舞台级事实，一轮一改。 */
 export const MAX_STAGE_ANCHOR_WRITES_PER_TURN = 1;

@@ -242,5 +242,5 @@ export const TEST_WORLD: World = {
       ],
     },
   ],
-  actions: ["notify_stage", "end_game"],
+  actions: ["notify_stage"],
 };

@@ -19,16 +19,15 @@ import {
   advanceAppearance,
   buildDataOp,
   cancelTurnJob,
+  closeGameOp,
   compactOp,
   completeActionOrderOp,
   createActionOrderOp,
   createGameOp,
   deleteGameOp,
-  endGameOp,
   enqueueActorTurn,
   enqueuePlayerTurn,
   enqueueStageTurn,
-  enqueueWorldTurn,
   listGamesOp,
   listPromptBundlesOp,
   listSnapshotsOp,
@@ -61,7 +60,7 @@ import {
 } from "../game-ops";
 import { HttpError } from "../http-error";
 import { isAdmin } from "../identity";
-import { type AuthUser, requireUser } from "../plugins/auth";
+import { type AuthUser, requireAdmin, requireUser } from "../plugins/auth";
 import { actionOrderRoundSchema, actionOrderSchema } from "./schemas/action-order";
 import { actorLogSchema, actorViewSchema, gameMessageSchema } from "./schemas/client-view";
 import { gameGraphSchema } from "./schemas/graph";
@@ -99,8 +98,11 @@ const gameSummarySchema = z
     ownerUsername: z.string(),
     worldName: z.string().nullable(),
     name: z.string(),
-    status: z.string(),
-    outcome: z.string().nullable(),
+    status: z.enum(["active", "closed"]),
+    /** 运维关闭字段；只有 admin 能看到原因。 */
+    closedAt: z.iso.datetime().nullable(),
+    closedBy: z.string().nullable(),
+    closeReason: z.string().nullable(),
     contentVersion: z.string(),
     version: z.number(),
     clock: z.number(),
@@ -127,7 +129,7 @@ const gameBuildSchema = z
   .meta({ id: "GameBuild" });
 
 const listGamesQuery = z.object({
-  status: z.enum(["active", "completed"]).optional(),
+  status: z.enum(["active", "closed"]).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
@@ -138,10 +140,8 @@ const createBody = z.object({
   slug: z.string().trim().min(1).optional(),
 });
 
-const endGameBody = z.object({
-  outcome: z.string().trim().min(1, "需要结局标签"),
-  /** 可选的结束正文；不给就只翻状态，不写公共事件。 */
-  message: z.string().optional(),
+const closeGameBody = z.object({
+  reason: z.string().trim().min(1, "需要关闭原因").max(200, "关闭原因最多 200 字"),
 });
 
 /**
@@ -429,43 +429,46 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
     );
 
     /**
-     * 结束一局：与 world 回合的结束同一个转移点，只多一个「谁叫停的」的区分。
+     * 运维关闭一局：生命周期唯一的转移点，只对运维开放。
      *
-     * 已结束的局再结束返回 `ended: false`，不是错误——客户端重试不该看到失败。
+     * 关闭对玩家完全静默：不写公共事件、不写任何 agent memory，只改 games 行与版本。
+     * 已关闭的局再关闭返回 `closed: false`，不是错误——运维重试不该看到失败。
      */
     app.post(
-      "/games/:game/end",
+      "/games/:game/close",
       {
         schema: {
           tags: ["games"],
-          summary: "结束一局（客户端叫停，与 world 裁决同一转移点）",
-          description: "结局标签归调用方；正文可选，不给就只翻状态、不写事件。",
+          summary: "运维关闭一局（admin-only；对玩家静默）",
+          description:
+            "只接受关闭原因。不写公共事件、不写记忆；关闭原因只在 admin 的局列表里可见。",
           params: gameParams,
-          body: endGameBody,
-          response: { 200: z.object({ ended: z.boolean() }) },
+          body: closeGameBody,
+          response: { 200: z.object({ closed: z.boolean() }) },
         },
       },
       async (request) => {
-        const user = await requireUser(db(), request);
-        await requireGameAccess(db(), request.params.game, user);
-        return endGameOp(db(), request.params.game, request.body);
+        const user = await requireAdmin(db(), request);
+        return closeGameOp(db(), request.params.game, {
+          reason: request.body.reason,
+          closedBy: user.username,
+        });
       },
     );
 
-    /** 删局：一行级联清场，不留归档；轨迹文件是旁路，不跟着删。 */
+    /** 删局：一行级联清场，不留归档；轨迹文件是旁路，不跟着删。只对运维开放。 */
     app.delete(
       "/games/:game",
       {
         schema: {
           tags: ["games"],
-          summary: "删除一局（级联清场，不可恢复）",
+          summary: "删除一局（admin-only，级联清场，不可恢复）",
           params: gameParams,
           response: { 200: z.object({ deleted: z.string(), slug: z.string() }) },
         },
       },
       async (request) => {
-        const user = await requireUser(db(), request);
-        await requireGameAccess(db(), request.params.game, user);
+        await requireAdmin(db(), request);
         return deleteGameOp(db(), request.params.game);
       },
     );
@@ -912,25 +915,6 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         const job = await enqueueStageTurn(db(), request.params.game, request.body);
-        return reply.code(202).send({ job: toJobView(job) });
-      },
-    );
-
-    app.post(
-      "/games/:game/turns/world",
-      {
-        schema: {
-          tags: ["turns"],
-          summary: "入队一个 world 回合：立刻返回作业，执行在请求之外",
-          params: gameParams,
-          body: z.object(turnVersionBody),
-          response: { 202: z.object({ job: turnJobSchema }) },
-        },
-      },
-      async (request, reply) => {
-        const user = await requireUser(db(), request);
-        await requireGameAccess(db(), request.params.game, user);
-        const job = await enqueueWorldTurn(db(), request.params.game, request.body);
         return reply.code(202).send({ job: toJobView(job) });
       },
     );

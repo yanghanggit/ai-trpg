@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Database } from "../../db/pool";
 import { gamePlayers, games, users, worlds } from "../../db/schema";
 import { GameError } from "../errors";
+import type { GameStatus } from "../kernel/types";
 import type { Executor } from "./rows";
 
 /**
@@ -60,9 +61,11 @@ export type GameListRow = {
    */
   worldName: string | null;
   name: string;
-  status: string;
-  /** 结束时的结局标签；active 局为空。 */
-  outcome: string | null;
+  status: GameStatus;
+  /** 运维关闭的时间/人/原因；active 局为空。 */
+  closedAt: Date | null;
+  closedBy: string | null;
+  closeReason: string | null;
   contentVersion: string;
   version: number;
   clock: number;
@@ -77,7 +80,7 @@ export type GameListRow = {
  */
 export async function listGames(
   db: Reader,
-  options: { ownerId?: string; status?: string; limit?: number } = {},
+  options: { ownerId?: string; status?: GameStatus; limit?: number } = {},
 ): Promise<GameListRow[]> {
   const conditions = [
     options.ownerId === undefined ? undefined : eq(games.ownerId, options.ownerId),
@@ -93,7 +96,9 @@ export async function listGames(
       worldName: worlds.name,
       name: games.name,
       status: games.status,
-      outcome: games.outcome,
+      closedAt: games.closedAt,
+      closedBy: games.closedBy,
+      closeReason: games.closeReason,
       contentVersion: games.contentVersion,
       version: games.version,
       clock: games.clock,
@@ -111,7 +116,7 @@ export async function listGames(
 export type GameMeta = {
   id: string;
   slug: string;
-  status: string;
+  status: GameStatus;
   contentVersion: string;
   version: number;
   /** 逻辑时钟：已落账的回合数，0 是开局。 */
@@ -159,7 +164,7 @@ export async function getGameMeta(db: Database, ref: string): Promise<GameMeta> 
 export async function lockGameRow(
   executor: Executor,
   gameId: string,
-): Promise<{ id: string; status: string } | undefined> {
+): Promise<{ id: string; status: GameStatus } | undefined> {
   const [game] = await executor
     .select({ id: games.id, status: games.status })
     .from(games)
@@ -172,13 +177,13 @@ export async function lockGameRow(
 /**
  * 游戏生命周期的写操作。
  *
- * 返回「这次调用是否真的改了状态」，调用方据此决定要不要写结束事件。
+ * 返回「这次调用是否真的改了状态」，调用方据此决定要不要递增版本。
  */
-export async function completeGameIfActive(
+export async function closeGameIfActive(
   executor: Executor,
   gameId: string,
   now: Date,
-  outcome: string,
+  input: { reason: string; closedBy: string },
 ): Promise<boolean> {
   const [game] = await executor
     .select({ status: games.status })
@@ -188,12 +193,18 @@ export async function completeGameIfActive(
   if (!game) {
     throw new Error(`游戏不存在: ${gameId}`);
   }
-  if (game.status === "completed") {
+  if (game.status === "closed") {
     return false;
   }
   await executor
     .update(games)
-    .set({ status: "completed", outcome, updatedAt: now })
+    .set({
+      status: "closed",
+      closedAt: now,
+      closedBy: input.closedBy,
+      closeReason: input.reason,
+      updatedAt: now,
+    })
     .where(eq(games.id, gameId));
   return true;
 }

@@ -9,6 +9,7 @@
  */
 
 import type { Database } from "../db/pool";
+import type { GameStatus } from "../game/kernel/types";
 import { listGames } from "../game/persistence/games";
 import { isAdmin } from "../identity";
 
@@ -20,9 +21,11 @@ export type GameSummaryView = {
   /** 世界（剧本）名；这一局用的是哪套内容。缺世界行时为 null。 */
   worldName: string | null;
   name: string;
-  status: string;
-  /** 结束时的结局标签；active 局为 null。 */
-  outcome: string | null;
+  status: GameStatus;
+  /** 运维关闭字段；active 局为 null。只有 admin 能看到原因。 */
+  closedAt: string | null;
+  closedBy: string | null;
+  closeReason: string | null;
   contentVersion: string;
   version: number;
   /** 逻辑时钟：已落账的回合数，0 是开局。 */
@@ -32,7 +35,7 @@ export type GameSummaryView = {
 };
 
 export type ListGamesOptions = {
-  status?: "active" | "completed";
+  status?: GameStatus;
   limit?: number;
 };
 
@@ -46,8 +49,9 @@ export async function listGamesOp(
   viewer: { id: string; username: string },
   options: ListGamesOptions = {},
 ): Promise<{ games: GameSummaryView[] }> {
+  const admin = isAdmin(viewer.username);
   const rows = await listGames(db, {
-    ...(isAdmin(viewer.username) ? {} : { ownerId: viewer.id }),
+    ...(admin ? {} : { ownerId: viewer.id }),
     ...options,
   });
 
@@ -60,7 +64,10 @@ export async function listGamesOp(
       worldName: row.worldName,
       name: row.name,
       status: row.status,
-      outcome: row.outcome,
+      // 关闭对玩家静默：原因、关闭人与时间只回给运维。
+      closedAt: admin && row.closedAt !== null ? row.closedAt.toISOString() : null,
+      closedBy: admin ? row.closedBy : null,
+      closeReason: admin ? row.closeReason : null,
       contentVersion: row.contentVersion,
       version: row.version,
       clock: row.clock,

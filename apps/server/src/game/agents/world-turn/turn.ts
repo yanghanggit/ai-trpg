@@ -14,12 +14,10 @@ import { applyWorldPlan } from "./arbitrate";
 import { createWorldPlanSession } from "./plan-session";
 import { buildWorldTurnInput } from "./prompt";
 import {
-  buildEndGameTool,
   buildNotifyStageTool,
   buildSubmitWorldPlanTool,
   buildWorldLookStageTool,
   describeStageForWorld,
-  parseEndGame,
   parseNotifyStage,
 } from "./tools";
 
@@ -57,22 +55,15 @@ export async function runWorldTurn(
 
   const lookStageTool = buildWorldLookStageTool(state);
   const notifyStageTool = buildNotifyStageTool(state.world.stages.map((stage) => stage.name));
-  const endGameTool = buildEndGameTool();
   const submitWorldPlanTool = buildSubmitWorldPlanTool();
   const session = createWorldPlanSession();
   const canNotify = state.world.actions.includes("notify_stage");
-  const canEnd = state.world.actions.includes("end_game");
 
   const loop = await agentLoop({
     name: state.world.name,
     inputMessage: buildWorldTurnInput(state),
     messages: memory.messages,
-    tools: [
-      lookStageTool,
-      ...(canNotify ? [notifyStageTool] : []),
-      ...(canEnd ? [endGameTool] : []),
-      submitWorldPlanTool,
-    ],
+    tools: [lookStageTool, ...(canNotify ? [notifyStageTool] : []), submitWorldPlanTool],
     handlers: {
       [lookStageTool.function.name]: (args) => {
         const stageName = typeof args.stageName === "string" ? args.stageName : "";
@@ -82,15 +73,6 @@ export async function runWorldTurn(
         ? {
             [notifyStageTool.function.name]: (args: Record<string, unknown>) => {
               const action: WorldAction = parseNotifyStage(args);
-              session.add(action);
-              return `${action.kind} 已加入计划`;
-            },
-          }
-        : {}),
-      ...(canEnd
-        ? {
-            [endGameTool.function.name]: (args: Record<string, unknown>) => {
-              const action: WorldAction = parseEndGame(args);
               session.add(action);
               return `${action.kind} 已加入计划`;
             },

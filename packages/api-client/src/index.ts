@@ -8,7 +8,6 @@ export {
   advanceOnce,
   type PlayerAction,
   type Reader,
-  roundComplete,
   type StageRoster,
   stageOfActor,
   type TurnRequest,

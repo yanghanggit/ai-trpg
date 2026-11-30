@@ -29,7 +29,7 @@ function graph(
   } = {},
 ): GameGraph {
   return {
-    game: { id: "g", slug: "s", name: "n", status: "active", outcome: null, clock: 5, version: 9 },
+    game: { id: "g", slug: "s", name: "n", status: "active", clock: 5, version: 9 },
     world: { id: "w", name: "世界", contentKey: "k" },
     stages: [
       { id: "cellar", name: "地窖" },
@@ -78,27 +78,6 @@ describe("advanceReadings", () => {
     expect(readings.rows[1]?.isNext).toBe(true);
     expect(readings.nextStep).toContain("NPC 小狗");
     expect(readings.nextStep).toContain("墓园");
-  });
-
-  it("world 的读数来自回合账：账上推过就是推过，不看计数", () => {
-    const base = graph();
-    const order = base.order as NonNullable<GameGraph["order"]>;
-    const even = { ...order, entries: [entry("鼠王", 3), entry("小狗", 3)] };
-
-    const pending = advanceReadings(
-      graph({ order: even, round: round({ actors: [], world: false }) }),
-      round({ actors: [], world: false }),
-    );
-    expect(pending.roundDone).toBe(true);
-    expect(pending.worldPushed).toBe(false);
-    expect(pending.roundClosed).toBe(false);
-    expect(pending.nextStep).toContain("world 回合");
-
-    const closed = advanceReadings(
-      graph({ order: even, round: round({ world: true }) }),
-      round({ world: true }),
-    );
-    expect(closed.roundClosed).toBe(true);
   });
 
   it("轮到玩家席位时停手，并说清楚为什么", () => {

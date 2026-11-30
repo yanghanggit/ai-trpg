@@ -11,12 +11,12 @@ import { enqueueTurn, fetchTurnJob } from "./advance";
 import type { MemoryOwner } from "./useGameData";
 import { useRefreshGame } from "./useRefreshGame";
 
-/** 后台能推的三层回合；world 与另外两层一样是入队，不在请求里同步跑。 */
-export type AdvanceKind = "npc" | "stage" | "world";
+/** 后台能推的两层回合；world 不进入游戏编排。 */
+export type AdvanceKind = "npc" | "stage";
 
 export type AdvanceInput = {
   kind: AdvanceKind;
-  /** npc 要 actor 名，stage 要 stageId 或 stageName，world 不用。 */
+  /** npc 要 actor 名，stage 要 stageId 或 stageName。 */
   target?: string;
   /** 读到的那份视图的版本；给了就由服务端在执行开始时比对。 */
   expectedVersion?: number;
@@ -42,20 +42,13 @@ export function useGameActions(slug: string) {
               ? {}
               : { expectedVersion: input.expectedVersion }),
           }
-        : input.kind === "stage"
-          ? {
-              kind: "stage",
-              stage: input.target ?? "",
-              ...(input.expectedVersion === undefined
-                ? {}
-                : { expectedVersion: input.expectedVersion }),
-            }
-          : {
-              kind: "world",
-              ...(input.expectedVersion === undefined
-                ? {}
-                : { expectedVersion: input.expectedVersion }),
-            };
+        : {
+            kind: "stage",
+            stage: input.target ?? "",
+            ...(input.expectedVersion === undefined
+              ? {}
+              : { expectedVersion: input.expectedVersion }),
+          };
     const job = await enqueueTurn(slug, request);
     const done = await waitForTurnJob(job, (jobId) => fetchTurnJob(slug, jobId));
     await refresh();
@@ -81,16 +74,11 @@ export function useGameActions(slug: string) {
     await refresh();
   }
 
-  async function endGame(input: { outcome: string; message?: string }): Promise<void> {
+  async function closeGame(input: { reason: string }): Promise<void> {
     unwrap(
-      await api.POST("/api/v1/games/{game}/end", {
+      await api.POST("/api/v1/games/{game}/close", {
         params: { path: { game: slug } },
-        body: {
-          outcome: input.outcome,
-          ...(input.message === undefined || input.message.length === 0
-            ? {}
-            : { message: input.message }),
-        },
+        body: { reason: input.reason },
       }),
     );
     await refresh();
@@ -147,7 +135,7 @@ export function useGameActions(slug: string) {
     advance,
     openOrder,
     completeOrder,
-    endGame,
+    closeGame,
     compact,
     probe,
     snapshot,

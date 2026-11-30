@@ -6,7 +6,7 @@ import { useAutoRefreshInterval } from "../autoRefresh";
 /** 契约里的局列表一行；页面数据形状就是它，不另立一份。 */
 export type GameSummary = components["schemas"]["GameSummary"];
 
-export type GameListStatus = "active" | "completed";
+export type GameListStatus = "active" | "closed";
 
 /**
  * 删一局：数据库里那一行级联清掉。

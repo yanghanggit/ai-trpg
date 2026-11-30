@@ -34,11 +34,6 @@ const appearanceInput = z.object({
 
 const gameOnly = z.object({ game: z.string() });
 
-const worldInput = z.object({
-  game: z.string(),
-  expectedVersion: z.coerce.number().int().min(0).optional(),
-});
-
 export function registerTurnCommands(program: Command): void {
   addApiCommand(program, {
     name: "npc",
@@ -110,19 +105,6 @@ export function registerTurnCommands(program: Command): void {
       }
       return { jobs };
     },
-  });
-
-  addApiCommand(program, {
-    name: "world",
-    group: GROUP,
-    summary: "推进 world 回合（读取 stage 通知并裁决）",
-    options: [gameOption(), optionalOption("--expected-version <n>", "执行开始时比对")],
-    schema: worldInput,
-    run: async (input, client) => ({
-      job: await runTurnJob(client, input.game, "/turns/world", {
-        ...(input.expectedVersion === undefined ? {} : { expectedVersion: input.expectedVersion }),
-      }),
-    }),
   });
 
   addApiCommand(program, {

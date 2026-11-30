@@ -445,8 +445,6 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.status).toBe("active");
-    expect(state.game.outcome).toBeNull();
-    expect(state.messages.filter((message) => message.kind === "game_completed")).toHaveLength(0);
 
     const memory = await loadAgentMemory(handle.db, created.game.id, "world", created.world.id);
     expect(memory?.messages.some((message) => message.content.includes("# 主角死亡"))).toBe(true);
@@ -519,7 +517,6 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.status).toBe("active");
-    expect(state.game.outcome).toBeNull();
   });
 });
 

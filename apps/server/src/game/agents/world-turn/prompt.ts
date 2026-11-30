@@ -1,5 +1,5 @@
 import { renderTurnClock } from "../../kernel/clock";
-import { MAX_WORLD_ACTIONS_PER_TURN } from "../../kernel/limits";
+import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "../../kernel/limits";
 import type { GameStateSlice } from "../../kernel/types";
 import { isAlive } from "../../lookup";
 
@@ -43,9 +43,8 @@ ${stageLines}
 
 读取 stage memory 中的舞台通知，裁决世界级事实与跨舞台后果。
 - 需要让某个舞台知道世界级变化时，使用 notify_stage 写入该舞台 memory。
-- end_game 必须是本轮最后一个动作。
 - 本轮没有任何世界级事实需要裁决时，直接提交空计划结束；不要为了走完提交流程而编造通知。
 
-只读工具（look_stage）可以多次调用，不占额度；会写库的动作（notify_stage / end_game）本轮最多 ${MAX_WORLD_ACTIONS_PER_TURN} 个。
-先规划再执行：需要查看时先 look_stage，然后按顺序加入通知与 end_game，最后调用 submit_world_plan；提交本身不占动作额度，但同样消耗一轮。`;
+只读工具（look_stage）可以多次调用，不占额度；会写库的动作（notify_stage）本轮最多 ${MAX_WORLD_NOTIFICATIONS_PER_TURN} 条。
+先规划再执行：需要查看时先 look_stage，然后按顺序加入通知，最后调用 submit_world_plan；提交本身不占通知额度，但同样消耗一轮。`;
 }

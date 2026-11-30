@@ -89,7 +89,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 
 **两个投影**：`GET /api/v1/games/{game}` 返回客户端读的观看者投影（默认主角视角），`GET /api/v1/games/{game}/state` 返回控制面的全量活状态；`agent:game view` / `agent:api view` 读前者。设计与守卫见 `docs/architecture.md`。
 
-**管理后台**：`pnpm dev:admin`（`pnpm dev` 也会一起起）在独立端口起控制面界面，读的是全知视图：活状态、轨迹、作业、记忆与探针，并支持推进回合、结束与删除一局。它只监听本机。
+**管理后台**：`pnpm dev:admin`（`pnpm dev` 也会一起起）在独立端口起控制面界面，读的是全知视图：活状态、轨迹、作业、记忆与探针，并支持推进角色/舞台回合、运维关闭与删除一局。它只监听本机。
 
 **开发期身份**：只有两行用户，名字写在 `@ai-trpg/shared`。
 

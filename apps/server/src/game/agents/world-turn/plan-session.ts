@@ -1,5 +1,5 @@
 import { GameError } from "../../errors";
-import { MAX_WORLD_ACTIONS_PER_TURN } from "../../kernel/limits";
+import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "../../kernel/limits";
 import type { WorldAction, WorldPlan } from "../../kernel/types";
 
 /**
@@ -29,8 +29,11 @@ export function createWorldPlanSession(): WorldPlanSession {
       if (confirmed) {
         throw new GameError("invalid_action", "计划已提交");
       }
-      if (actions.length >= MAX_WORLD_ACTIONS_PER_TURN) {
-        throw new GameError("invalid_action", `本轮最多 ${MAX_WORLD_ACTIONS_PER_TURN} 个世界动作`);
+      if (actions.length >= MAX_WORLD_NOTIFICATIONS_PER_TURN) {
+        throw new GameError(
+          "invalid_action",
+          `本轮最多 ${MAX_WORLD_NOTIFICATIONS_PER_TURN} 条世界通知`,
+        );
       }
       actions.push(action);
       snapshot();

@@ -86,14 +86,12 @@ describe("broken-bridge-inn seed world", () => {
     expect(actor("gott").openingBriefing).toContain("温掌柜");
   });
 
-  it("keeps the stage to environment and reporting, and the world to endings", () => {
+  it("keeps the stage to environment and reporting, and the world to notifications", () => {
     const room = world.stages[0];
     expect(room?.actions).toEqual(["submit_environment", "notify_world"]);
     expect(room?.anchors?.map((anchor) => anchor.label)).toEqual(["炉膛", "柜台", "店门"]);
-    expect(world.actions).toEqual(["notify_stage", "end_game"]);
-    expect(world.profile).toContain("只有两种收尾");
-    expect(world.profile).toContain("有人推门走进雨里");
-    expect(world.profile).toContain("已经全部睡下");
+    expect(world.actions).toEqual(["notify_stage"]);
+    expect(world.profile).not.toContain("收尾");
   });
 
   it("passes content validation", () => {

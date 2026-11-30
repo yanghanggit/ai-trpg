@@ -10,7 +10,7 @@
 
 ## 显式推进边界
 
-`agent:game` 不自动编排回合：`stage` 与 `world` 必须显式执行，`create` 必须显式提供内容，RAG ingest、compact 与旧局结构升级都不会自动发生。只有 world 能主动结束游戏；主角死亡只写一条 world 通知，收尾仍然要显式跑 `world`。
+`agent:game` 不自动编排回合：`stage` 必须显式执行，`create` 必须显式提供内容，RAG ingest、compact 与旧局结构升级都不会自动发生。`world` 回合只保留开发期单独入口，不进入游戏编排。生命周期只由运维关闭；主角死亡只写一条 world 通知，不改变生命周期。
 
 ## 运行时 system prompt 导出
 

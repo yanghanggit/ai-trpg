@@ -9,10 +9,10 @@ import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import {
   type AppearanceOutcome,
+  closeGame,
   createGame,
   deleteGameRow,
   dispatchFacts,
-  endGame,
   findActorByName,
   findActorByRef,
   GameError,
@@ -106,30 +106,30 @@ export async function readGameState(db: Database, gameRef: string): Promise<{ st
   return { state: await getGameState(db, gameRef) };
 }
 
-export type EndGameOpInput = {
-  outcome: string;
-  message?: string;
+export type CloseGameOpInput = {
+  /** 运维关闭原因；玩家不可见。 */
+  reason: string;
 };
 
 /**
- * 结束一局：客户端叫停与 world 裁决走同一个转移点。
+ * 运维关闭一局：生命周期唯一的控制面入口。
  *
  * 放在控制面而不是回合里：它不推进世界，只标记「这一局到此为止」。
- * 句子给不给可选——不给就只翻状态，引擎不替调用方编结局。
+ * 关闭对玩家静默；只写 games 行与版本，不写事件、不写记忆。
  */
-export async function endGameOp(
+export async function closeGameOp(
   db: Database,
   gameRef: string,
-  input: EndGameOpInput,
-): Promise<{ ended: boolean }> {
+  input: CloseGameOpInput & { closedBy: string },
+): Promise<{ closed: boolean }> {
   const game = await getGameMeta(db, gameRef);
-  return endGame(db, game.id, {
-    outcome: input.outcome,
-    ...(input.message === undefined ? {} : { message: input.message }),
+  return closeGame(db, game.id, {
+    reason: input.reason,
+    closedBy: input.closedBy,
   });
 }
 
-/** 删局：一行级联清场，不留归档。owner 之外的人在路由层就被挡下。 */
+/** 删局：一行级联清场，不留归档。只对运维开放，判定在路由层。 */
 export async function deleteGameOp(
   db: Database,
   gameRef: string,

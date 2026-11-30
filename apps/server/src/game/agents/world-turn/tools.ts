@@ -72,44 +72,6 @@ export function parseNotifyStage(args: Record<string, unknown>): WorldAction {
   return { kind: "notify_stage", stageName, content };
 }
 
-/** 构造 world 结束游戏的工具；这是唯一允许结束游戏的入口。 */
-export function buildEndGameTool(): ToolDefinition {
-  return {
-    type: "function",
-    function: {
-      name: "end_game",
-      description: "结束整局游戏；必须给出结局标签与世界内可见的结束文案。",
-      parameters: {
-        type: "object",
-        properties: {
-          outcome: {
-            type: "string",
-            description: "结局标签：一个简短词语，只用于记录，不进入叙事。",
-          },
-          message: {
-            type: "string",
-            description: "世界内可见的结束文案，只收束已经发生的事实，不替舞台补写细节",
-          },
-        },
-        required: ["outcome", "message"],
-      },
-    },
-  };
-}
-
-/** 解析 end_game；`outcome` 是 world 自己命名的短标签。 */
-export function parseEndGame(args: Record<string, unknown>): WorldAction {
-  const message = typeof args.message === "string" ? args.message.trim() : "";
-  const outcome = typeof args.outcome === "string" ? args.outcome.trim() : "";
-  if (message.length === 0) {
-    throw new GameError("invalid_action", "end_game 需要非空 message");
-  }
-  if (outcome.length === 0) {
-    throw new GameError("invalid_action", "end_game 需要非空 outcome");
-  }
-  return { kind: "end_game", message, outcome };
-}
-
 /** 构造 world 的终止工具。 */
 export function buildSubmitWorldPlanTool(): ToolDefinition {
   return {

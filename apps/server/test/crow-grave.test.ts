@@ -184,14 +184,14 @@ describe("crow-grave seed world", () => {
     expect(actorInnateActions(actor("karl"))).not.toContain("inspect");
   });
 
-  it("writes the two opening rules and the three endings into the content", () => {
+  it("writes the two opening rules and leaves endings out of the world", () => {
     // 机关写成“见证即开锁”：舞台认的是事件，不是引擎动作名。
     expect(stage("graveyard").profile).toContain("塔门钥匙对上塔门");
     expect(stage("graveyard").profile).toContain("窖钉对上锁石");
     expect(stage("watchtower").profile).toContain("必须向世界报告");
     expect(stage("plague-cellar").profile).toContain("窖底的东西见了光");
-    expect(world.profile).toContain("拾骨人从守夜塔离开鸦葬岗");
-    expect(world.profile).toContain("拾骨人死在这里");
-    expect(world.profile).toContain("石壁后的封尸窖被打开");
+    // 收尾已从 world 移除：不再把三种结局写进运行时 profile。
+    expect(world.profile).not.toContain("收尾");
+    expect(world.profile).not.toContain("拾骨人从守夜塔离开鸦葬岗");
   });
 });

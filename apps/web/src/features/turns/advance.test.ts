@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActionOrder } from "../action-order/useActionOrder";
-import { type AdvancePort, advanceOnce, roundComplete, stageOfActor } from "./advance";
+import { type AdvancePort, advanceOnce, stageOfActor } from "./advance";
 import type { TurnRequest } from "./api";
 import { type TurnJob, TurnJobFailure } from "./turnJob";
 
@@ -72,25 +72,6 @@ function makePort(script: {
   };
 }
 
-describe("roundComplete", () => {
-  it("活人计数齐平且不为零才算走完一轮", () => {
-    expect(roundComplete(null)).toBe(false);
-    expect(roundComplete({ entries: [entry("a", "agent", 0), entry("b", "agent", 0)] })).toBe(
-      false,
-    );
-    expect(roundComplete({ entries: [entry("a", "agent", 1), entry("b", "agent", 0)] })).toBe(
-      false,
-    );
-    expect(roundComplete({ entries: [entry("a", "agent", 1), entry("b", "agent", 1)] })).toBe(true);
-    // 死人不挡路：他停在旧计数上，不影响「这一轮走完」。
-    expect(
-      roundComplete({
-        entries: [entry("a", "agent", 2), entry("b", "agent", 2), entry("c", "agent", 0, false)],
-      }),
-    ).toBe(true);
-  });
-});
-
 describe("stageOfActor", () => {
   it("按 actorId 找舞台；找不到就是没这个人在任何舞台上", () => {
     const stages = [stage("炉厅", ["温娜", "戈特"]), stage("后院", [])];
@@ -136,26 +117,24 @@ describe("advanceOnce", () => {
       return reads === 1 ? [from] : [to];
     };
 
-    expect(await advanceOnce(port)).toEqual({ kind: "advanced", steps: ["npc", "stage", "world"] });
+    expect(await advanceOnce(port)).toEqual({ kind: "advanced", steps: ["npc", "stage"] });
     expect(port.requests).toContainEqual({ kind: "stage", stage: from.id, stageName: from.name });
     expect(port.requests).not.toContainEqual({ kind: "stage", stage: to.id, stageName: to.name });
   });
 
-  it("agent 回合：推它、再推他动手时所在的舞台；一轮走完补 world", async () => {
+  it("agent 回合：推它、再推他动手时所在的舞台", async () => {
     const npc = entry("戈特", "agent", 0);
     const port = makePort({
-      // 第一次读：推进前；第二次读：判断这一轮是否走完。
       orders: [order([npc], npc), order([entry("戈特", "agent", 1)], null)],
       stages: [stage("炉厅", ["戈特", "温娜"])],
     });
 
-    expect(await advanceOnce(port)).toEqual({ kind: "advanced", steps: ["npc", "stage", "world"] });
+    expect(await advanceOnce(port)).toEqual({ kind: "advanced", steps: ["npc", "stage"] });
     expect(port.requests).toEqual([
       // 带视图版本：执行时比对，过期就拒。
       { kind: "npc", actor: "戈特", expectedVersion: 3 },
       // 舞台回合不带版本：上一回合已经改过世界。定位用 id，名字只为显示。
       { kind: "stage", stage: "stage-炉厅", stageName: "炉厅" },
-      { kind: "world", expectedVersion: undefined },
     ]);
   });
 
@@ -200,7 +179,7 @@ describe("advanceOnce", () => {
     await expect(advanceOnce(failing)).rejects.toThrow("已有回合在跑");
   });
 
-  it("还没轮到所有人时不推 world；不在任何舞台上的 actor 跳过舞台回合", async () => {
+  it("不在任何舞台上的 actor 跳过舞台回合", async () => {
     const npc = entry("戈特", "agent", 0);
     const port = makePort({
       orders: [

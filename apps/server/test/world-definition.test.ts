@@ -6,8 +6,17 @@ describe("world content validation", () => {
   it("accepts the test world and strips unknown fields", () => {
     const world = parseWorldContent({ ...TEST_WORLD, extra: "ignored" });
     expect(world.worldName).toBe(TEST_WORLD.worldName);
-    expect(world.actions).toEqual(["notify_stage", "end_game"]);
+    expect(world.actions).toEqual(["notify_stage"]);
     expect("extra" in world).toBe(false);
+  });
+
+  it("rejects end_game: world no longer owns game lifecycle", () => {
+    expect(() =>
+      parseWorldContent({
+        ...TEST_WORLD,
+        actions: ["notify_stage", "end_game"],
+      }),
+    ).toThrow(/notify_stage|invalid_value/);
   });
 
   it("rejects actor final values: damage / block are derived, not stored", () => {

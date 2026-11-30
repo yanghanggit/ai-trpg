@@ -18,7 +18,6 @@ import {
   enqueueActorTurn,
   enqueuePlayerTurn,
   enqueueStageTurn,
-  enqueueWorldTurn,
   listTurnJobs,
   readActionOrderOp,
   readTurnJob,
@@ -52,9 +51,9 @@ class WaitService implements ChatCompletionService {
   }
 }
 
-/** 只提交该层的空计划：舞台 / world 回合允许这一轮没有变化。 */
+/** 只提交舞台的空计划：舞台回合允许这一轮没有变化。 */
 class EmptyPlanService implements ChatCompletionService {
-  constructor(private readonly tool: "submit_stage_plan" | "submit_world_plan") {}
+  constructor(private readonly tool: "submit_stage_plan") {}
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     const toolCalls = [
@@ -342,7 +341,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     expect(after?.entries[0]?.turnsTaken).toBe(1);
   });
 
-  it("舞台与 world 回合也走作业", async () => {
+  it("舞台回合也走作业", async () => {
     const game = await freshGame("回合作业分层局");
     const stage = TEST_WORLD.stages[0];
     if (!stage) {
@@ -352,13 +351,6 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     const stageJob = await enqueueStageTurn(handle.db, game, { stage: stage.name });
     expect(await drain(new EmptyPlanService("submit_stage_plan"))).toBe(1);
     expect(await readTurnJob(handle.db, game, stageJob.jobId)).toMatchObject({
-      status: "succeeded",
-      result: { ok: true },
-    });
-
-    const worldJob = await enqueueWorldTurn(handle.db, game, {});
-    expect(await drain(new EmptyPlanService("submit_world_plan"))).toBe(1);
-    expect(await readTurnJob(handle.db, game, worldJob.jobId)).toMatchObject({
       status: "succeeded",
       result: { ok: true },
     });

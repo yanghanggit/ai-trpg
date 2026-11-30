@@ -14,7 +14,6 @@ import {
   getGameState,
   playerMove,
   runStageTurn,
-  runWorldTurn,
   takeActorControl,
 } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
@@ -167,7 +166,7 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
     expect(moved.world.stages.find((stage) => stage.name === PATH)?.actors).toHaveLength(1);
   });
 
-  it("lets only the mountain path report to the world, and ends the game there", async () => {
+  it("lets only the mountain path report to the world", async () => {
     const created = await createBellGame("逃出测试局");
     await takeActorControl(handle.db, created.game.slug, "无名者");
     await playerMove(handle.db, created.game.slug, "无名者", { targetStageRef: "墓园" });
@@ -205,15 +204,8 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
       true,
     );
 
-    const ending = "那个人走出了枯钟修道院，山道尽头只剩风声。";
-    const world = await runWorldTurn(handle.db, created.game.slug, {
-      service: new ScriptedService([
-        call("end_game", { outcome: "escaped", message: ending }),
-        call("submit_world_plan", {}),
-      ]),
-    });
-    expect(world.ok).toBe(true);
-    expect(world.state.game.status).toBe("completed");
+    const state = await getGameState(handle.db, created.game.slug);
+    expect(state.game.status).toBe("active");
   });
 
   it("rejects passage changes from stages without the ability or without a sealed edge", async () => {

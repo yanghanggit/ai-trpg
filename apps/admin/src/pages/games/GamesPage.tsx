@@ -77,7 +77,10 @@ export default function GamesPage({ data, onOpenGame, onOpenBuild, onDelete, onR
                     <code>{game.ownerUsername}</code>
                   </td>
                   <td>
-                    {game.outcome === null ? game.status : `${game.status} · ${game.outcome}`}
+                    {game.status}
+                    {game.closeReason === null ? null : (
+                      <span className="muted"> · {game.closeReason}</span>
+                    )}
                   </td>
                   <td>{formatNumber(game.clock)}</td>
                   <td>{formatNumber(game.version)}</td>

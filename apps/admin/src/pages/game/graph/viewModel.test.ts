@@ -60,7 +60,6 @@ function graph(overrides: Partial<GameGraph> = {}): GameGraph {
       slug: "g",
       name: "g",
       status: "active",
-      outcome: null,
       clock: 3,
       version: 2,
       contentVersion: "v",

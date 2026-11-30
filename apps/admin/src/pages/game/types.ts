@@ -153,12 +153,12 @@ export type GamePageData = {
 export type GamePageActions = {
   refresh: () => Promise<void>;
   /**
-   * 下一个：按游戏设计走一步（开顺位 / 补 world / 推一位角色与他的舞台 / 收工）。
+   * 下一个：按游戏设计走一步（开顺位 / 推一位角色与他的舞台 / 收工）。
    *
    * 后台只有这一个推进入口：不许指定推谁，也不许指定只推哪一层。
    */
   next: () => Promise<void>;
-  endGame: (input: { outcome: string; message?: string }) => Promise<void>;
+  closeGame: (input: { reason: string }) => Promise<void>;
   openFeed: () => void;
   closeFeed: () => void;
   openLeaks: () => void;

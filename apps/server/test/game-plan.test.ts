@@ -20,7 +20,7 @@ import { buildWaitTool, parseWait } from "../src/game/actions/wait";
 import { buildWhisperTool, parseWhisper } from "../src/game/actions/whisper";
 import { describeSelf, describeStats } from "../src/game/agents/actor-turn";
 import { formatForm } from "../src/game/agents/appearance/form";
-import { parseEndGame } from "../src/game/agents/world-turn";
+import { parseNotifyStage } from "../src/game/agents/world-turn";
 import { describeEquipment, describeItems, toItemState } from "../src/game/item-state";
 import { itemNamesWithTrigger } from "../src/game/kernel/affixes";
 import { toStatusEffect } from "../src/game/kernel/status-effects";
@@ -334,14 +334,14 @@ describe("action parsers", () => {
 });
 
 describe("world action parsers", () => {
-  it("end_game 的结局标签由 world 自己命名，只要非空", () => {
-    expect(parseEndGame({ outcome: "逃出修道院", message: "门在身后合上了。" })).toEqual({
-      kind: "end_game",
-      outcome: "逃出修道院",
-      message: "门在身后合上了。",
+  it("notify_stage 需要非空舞台名与内容", () => {
+    expect(parseNotifyStage({ stageName: "灰烬门廊", content: "门开了。" })).toEqual({
+      kind: "notify_stage",
+      stageName: "灰烬门廊",
+      content: "门开了。",
     });
-    expect(() => parseEndGame({ message: "门在身后合上了。" })).toThrow(/outcome/);
-    expect(() => parseEndGame({ outcome: "", message: "门在身后合上了。" })).toThrow(/outcome/);
+    expect(() => parseNotifyStage({ stageName: "", content: "门开了。" })).toThrow(/stageName/);
+    expect(() => parseNotifyStage({ stageName: "灰烬门廊", content: "  " })).toThrow(/content/);
   });
 });
 

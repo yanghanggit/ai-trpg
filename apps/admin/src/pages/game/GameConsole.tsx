@@ -1,10 +1,4 @@
-import {
-  advanceOnce,
-  roundComplete,
-  type TurnJob,
-  type TurnRequest,
-  waitForTurnJob,
-} from "@ai-trpg/api-client";
+import { advanceOnce, type TurnJob, type TurnRequest, waitForTurnJob } from "@ai-trpg/api-client";
 import { useState } from "react";
 import { describeApiError } from "../../api/describeApiError";
 import {
@@ -107,7 +101,7 @@ export default function GameConsole({ slug }: { slug: string }) {
         setAdvanceSteps([]);
         setAdvanceNote(undefined);
         // 每一步都重新读：面板上那份 5 秒前的图不能拿来做决定。
-        const { order, round } = await fetchTurnState(slug);
+        const { order } = await fetchTurnState(slug);
         if (order === null) {
           const created = await actions.openOrder();
           await actions.refresh();
@@ -117,14 +111,6 @@ export default function GameConsole({ slug }: { slug: string }) {
         if (order.nextActor === null) {
           await actions.completeOrder(order.id);
           setAdvanceNote("顺位上没有活着的人了：这条顺位已收工。");
-          return;
-        }
-        // 账上说这一轮 world 还没推、而活人计数已经齐平：先把这一轮收尾，
-        // 否则下一位的回合会把这一轮的第一位盖过去，world 就被跳掉了。
-        if (roundComplete(order) && round?.world !== true) {
-          await runStep({ kind: "world" });
-          await actions.refresh();
-          setAdvanceNote(`world 回合推完了第 ${round?.index ?? 1} 轮。`);
           return;
         }
         if (order.nextActor.control === "player") {
@@ -137,9 +123,9 @@ export default function GameConsole({ slug }: { slug: string }) {
       });
     },
 
-    endGame: async (input) => {
-      await run("强制结束本局", async () => {
-        await actions.endGame(input);
+    closeGame: async (input) => {
+      await run("运维强制关闭本局", async () => {
+        await actions.closeGame(input);
       });
     },
     openFeed: () => setFeedOpen(true),
@@ -171,7 +157,7 @@ export default function GameConsole({ slug }: { slug: string }) {
   return <GamePanels data={data} actions={handlers} />;
 }
 
-const STEP_LABEL = { npc: "NPC 回合", stage: "舞台回合", world: "world 回合" } as const;
+const STEP_LABEL = { npc: "NPC 回合", stage: "舞台回合" } as const;
 
 /** 编排回到界面时的一句话：停在哪、为什么停。 */
 function noteOf(result: Awaited<ReturnType<typeof advanceOnce>>): string {

@@ -1,9 +1,9 @@
 /**
  * 建局、读状态与生命周期：`create` / `status` / `stage-map` / `snapshot` / `story` /
- * `end` / `delete`。
+ * `close` / `delete`。
  *
  * 读命令不调用 LLM、不改状态；`create` 必须显式给出内容来源，不做隐式默认。
- * `end` 与 `delete` 是客户端的叫停手段：结束保留档案，删除清场重建。
+ * `close` 与 `delete` 是开发/运维手段：关闭保留档案，删除清场重建。
  */
 
 import { readFile } from "node:fs/promises";
@@ -16,9 +16,9 @@ import { DEEPSEEK_SERVICE } from "../../../deepseek";
 import type { World } from "../../../game/world-definition";
 import { parseWorldContent } from "../../../game/world-definition";
 import {
+  closeGameOp,
   createGameOp,
   deleteGameOp,
-  endGameOp,
   readActorLog,
   readActorView,
   readGameMessages,
@@ -27,6 +27,7 @@ import {
   snapshotOp,
   storyOp,
 } from "../../../game-ops";
+import { ADMIN_USER } from "../../../identity";
 import { gameOption, optionalOption, requiredOption } from "../../args";
 import { UsageError } from "../../errors";
 import { addCommand } from "../command";
@@ -116,24 +117,22 @@ export function registerGameCommands(program: Command, ctx: CommandContext): voi
   });
 
   addCommand(program, ctx, {
-    name: "end",
+    name: "close",
     group: GROUP,
-    summary: "结束一局（与 world 裁决同一转移点，可重试）",
+    summary: "运维关闭一局（开发期直接写库；对玩家静默，可重试）",
     options: [
       gameOption(),
-      requiredOption("--outcome <text>", "结局标签，写进 games.outcome"),
-      optionalOption("--message <text>", "玩家可见的结束正文；不给就只翻状态"),
+      requiredOption("--reason <text>", "运维关闭原因，写进 games.close_reason"),
     ],
     schema: z.object({
       game: z.string(),
-      outcome: z.string().trim().min(1, "需要 --outcome <text>"),
-      message: z.string().optional(),
+      reason: z.string().trim().min(1, "需要 --reason <text>"),
     }),
     run: async (input, ctx) =>
       ctx.db((db) =>
-        endGameOp(db, input.game, {
-          outcome: input.outcome,
-          ...(input.message === undefined ? {} : { message: input.message }),
+        closeGameOp(db, input.game, {
+          reason: input.reason,
+          closedBy: ADMIN_USER.username,
         }),
       ),
   });

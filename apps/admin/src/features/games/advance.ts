@@ -47,13 +47,6 @@ export async function enqueueTurn(slug: string, request: TurnRequest): Promise<T
           body: { stage: request.stage, ...versionOf(request.expectedVersion) },
         }),
       ).job;
-    case "world":
-      return unwrap(
-        await api.POST("/api/v1/games/{game}/turns/world", {
-          params: { path: path(slug) },
-          body: versionOf(request.expectedVersion),
-        }),
-      ).job;
   }
 }
 
@@ -89,7 +82,7 @@ export async function fetchStageMap(slug: string): Promise<StageRoster[]> {
     .stages;
 }
 
-/** 一个回合在日志里叫什么：三层各一句，不写接口名。 */
+/** 一个回合在日志里叫什么：每层一句，不写接口名。 */
 export function labelOf(request: TurnRequest): string {
   switch (request.kind) {
     case "npc":
@@ -99,8 +92,6 @@ export function labelOf(request: TurnRequest): string {
     case "stage":
       // 请求里带的是 id；名字只在给人看的时候用。
       return `舞台回合 · ${request.stageName ?? request.stage}`;
-    case "world":
-      return "world 回合";
   }
 }
 

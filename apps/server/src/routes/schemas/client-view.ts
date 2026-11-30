@@ -71,7 +71,7 @@ const viewerGameSchema = z
     id: z.string(),
     name: z.string(),
     slug: z.string(),
-    status: z.string(),
+    status: z.enum(["active", "closed"]),
     version: z.number(),
     contentVersion: z.string(),
   })

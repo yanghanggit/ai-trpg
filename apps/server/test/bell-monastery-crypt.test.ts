@@ -17,7 +17,6 @@ import {
   playerMove,
   playerSteal,
   runStageTurn,
-  runWorldTurn,
   takeActorControl,
 } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
@@ -151,19 +150,10 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
       true,
     );
 
-    const ended = await runWorldTurn(handle.db, slug, {
-      service: new ScriptedService([
-        call("end_game", {
-          outcome: "钟窖被打开",
-          message: "铜钟被掀开，压在底下的人终于被人看见；黑疖病的源头跟着见了光。",
-        }),
-        call("submit_world_plan", {}),
-      ]),
-    });
-    expect(ended.ok).toBe(true);
-    expect(ended.state.game.status).toBe("completed");
-    // 收尾只看钟窖：鼠王已经被打死，钟窖的结局照样成立。
-    const king = ended.state.world.stages
+    // world 回合不再进入游戏流程：报告留在 world memory，游戏保持 active。
+    const state = await getGameState(handle.db, slug);
+    expect(state.game.status).toBe("active");
+    const king = state.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "鼠王");
     expect(king?.hp).toBe(0);

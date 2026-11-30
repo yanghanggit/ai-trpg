@@ -152,7 +152,7 @@ export async function cancelTurnJob(
   })) as { outcome: "canceled" | "requested"; job: TurnJob };
 }
 
-/** 流是怎么结束的：服务端到点收尾（`close`）还是连接自己断了（`eof`）。 */
+/** 流是怎么结束的：服务端到点关闭（`close`）还是连接自己断了（`eof`）。 */
 export type WatchStreamEnd = "closed" | "eof";
 
 export type WatchTurnJobsOptions = {

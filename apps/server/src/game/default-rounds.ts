@@ -1,4 +1,7 @@
-import { MAX_STAGE_NOTIFICATIONS_PER_TURN, MAX_WORLD_ACTIONS_PER_TURN } from "./kernel/limits";
+import {
+  MAX_STAGE_NOTIFICATIONS_PER_TURN,
+  MAX_WORLD_NOTIFICATIONS_PER_TURN,
+} from "./kernel/limits";
 
 /**
  * 每个推理 loop 的默认轮数预算：调用点的 `maxRounds` 可以覆盖，不给就用这里的值。
@@ -20,8 +23,8 @@ export const DEFAULT_ACTOR_MAX_ROUNDS = 4;
  */
 export const DEFAULT_STAGE_MAX_ROUNDS = MAX_STAGE_NOTIFICATIONS_PER_TURN + 5;
 
-/** world 的轮数预算：一次定位 + 全部写动作 + 提交 + 一次纠偏余量。 */
-export const DEFAULT_WORLD_MAX_ROUNDS = MAX_WORLD_ACTIONS_PER_TURN + 3;
+/** world 的轮数预算：一次定位 + 全部通知 + 提交 + 一次纠偏余量。 */
+export const DEFAULT_WORLD_MAX_ROUNDS = MAX_WORLD_NOTIFICATIONS_PER_TURN + 3;
 
 /** 外观推理 loop 的默认轮数：只有一个终止工具，留纠偏余量。 */
 export const DEFAULT_APPEARANCE_MAX_ROUNDS = 3;

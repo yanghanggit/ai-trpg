@@ -193,7 +193,7 @@ describe("TurnDialog", () => {
 });
 
 describe("TurnDialog：推进一步", () => {
-  it("agent 回合由界面推：一个 actor + 它所在舞台，轮末补 world", async () => {
+  it("agent 回合由界面推：一个 actor + 它所在舞台", async () => {
     const npc = {
       ...order("agent").entries[0],
       actorName: "戈特",
@@ -215,7 +215,7 @@ describe("TurnDialog：推进一步", () => {
         control: "agent" as const,
       },
     };
-    // 推进之后：活人计数齐平（1/1），下一次读就该补 world。
+    // 推进之后：这一轮人人动过，但 world 不再进入游戏编排。
     const after = {
       ...before,
       entries: [
@@ -286,15 +286,13 @@ describe("TurnDialog：推进一步", () => {
     fireEvent.click(await screen.findByRole("button", { name: "推进一步" }));
 
     await waitFor(() =>
-      expect(calls.filter((call) => call.url.includes("/turns/"))).toHaveLength(3),
+      expect(calls.filter((call) => call.url.includes("/turns/"))).toHaveLength(2),
     );
     const turns = calls.filter((call) => call.url.includes("/turns/")).map((call) => call.body);
     expect(turns[0]).toMatchObject({ actor: "戈特", expectedVersion: 0 });
     // 舞台用 id 定位（名字会重），显示名不进请求体。
     expect(turns[1]).toMatchObject({ stage: "stage-鸦葬岗" });
-    // world 回合没有 body：它推的是整个世界的这一拍。
-    expect(turns[2]).toEqual({});
-    expect(await screen.findByText(/推了 npc \+ stage \+ world/)).toBeInTheDocument();
+    expect(await screen.findByText(/推了 npc \+ stage/)).toBeInTheDocument();
   });
 });
 

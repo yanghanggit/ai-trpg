@@ -22,6 +22,7 @@ import type {
   AffixTriggers,
   CarriedActionKind,
   EquipmentSlots,
+  GameStatus,
   InnateActionKind,
   ItemKind,
   PassageState,
@@ -72,9 +73,14 @@ export const games = pgTable(
     /** 对外引用名：URL / CLI 里代替 id 的短名，仅在同一 owner 内唯一。 */
     slug: text("slug").notNull(),
     name: text("name").notNull(),
-    status: text("status").notNull().default("active"),
-    /** 结束时的结局标签，由 world 自己命名；active 局为空。 */
-    outcome: text("outcome"),
+    /** 生命周期：active 进行中，closed 由运维关闭；没有叙事收尾状态。 */
+    status: text("status").$type<GameStatus>().notNull().default("active"),
+    /** 运维关闭的时间；active 局为空。 */
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    /** 关闭这一局的运维用户名快照；active 局为空。 */
+    closedBy: text("closed_by"),
+    /** 运维关闭的原因；active 局为空。 */
+    closeReason: text("close_reason"),
     contentVersion: text("content_version").notNull(),
     version: integer("version").notNull().default(0),
     /**

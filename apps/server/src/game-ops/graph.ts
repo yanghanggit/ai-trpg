@@ -19,6 +19,7 @@ import {
   readActionOrder,
   readActionOrderRound,
 } from "../game";
+import type { GameStatus } from "../game/kernel/types";
 
 /** 通道的通行状态；`sealed` 表示剧情相连但此刻过不去。 */
 export type GameGraphPassage = "open" | "sealed";
@@ -30,8 +31,7 @@ export type GameGraphGame = {
   id: string;
   slug: string;
   name: string;
-  status: string;
-  outcome: string | null;
+  status: GameStatus;
   /** 逻辑时钟：已落账的回合数。 */
   clock: number;
   version: number;
@@ -119,7 +119,6 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
       slug: state.game.slug,
       name: state.game.name,
       status: state.game.status,
-      outcome: state.game.outcome,
       clock: state.game.clock,
       version: state.game.version,
       contentVersion: state.game.contentVersion,

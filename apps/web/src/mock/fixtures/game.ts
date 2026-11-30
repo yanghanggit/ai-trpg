@@ -11,7 +11,7 @@ const game = {
   id: "6f1c4f43-0000-4000-8000-00000000c001",
   name: "鸦葬岗的夜",
   slug: "crow-run-1",
-  status: "active",
+  status: "active" as const,
   version: 19,
   contentVersion: "crow-grave.v3",
 };
@@ -165,7 +165,7 @@ export const gameFixtures = {
 
   /** 收束：出口封上、同伴已死、自己隐匿。 */
   sealed: {
-    game: { ...game, name: "封尸窖的尽头", slug: "mock-sealed", status: "completed", version: 63 },
+    game: { ...game, name: "封尸窖的尽头", slug: "mock-sealed", status: "closed", version: 63 },
     viewer: { ...viewer, concealed: true },
     stage: {
       id: "st3",

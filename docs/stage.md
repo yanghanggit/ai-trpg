@@ -43,7 +43,7 @@
 
 落账按模型给出的动作顺序执行，事件顺序随之。每个动作加入时就刷新计划快照，模型忘记终结或轮次用尽时，已暂存的动作仍会落账。写动作的上限写进任务文本，模型不必靠试错发现。
 
-world 通知是 stage 报告，不是世界事实，也不是系统指令：它进 world memory，由 world 回合裁决。只有跨舞台与世界级后果才报告，判断必须来自本舞台已有信息。
+world 通知是 stage 报告，不是世界事实，也不是系统指令：它进 world memory，由 world 回合裁决（当前开发期不跑 world 回合）。只有跨舞台与世界级后果才报告，判断必须来自本舞台已有信息。
 
 ## 事件
 
@@ -51,8 +51,8 @@ environment、锚点或通道实际变化才产生事件，相同快照不写；
 
 actor 行动产生的舞台事件也进 stage memory；移动分别写起点与终点两个 stage。
 
-## 推进与收尾
+## 推进与关闭
 
-stage 回合不跟随 actor 行动自动运行，也不调用 actor loop；world 回合读取 stage 报告并裁决。只有 world 能结束游戏，结局标签由它自己命名；world 回合允许没有动作——显式提交空计划表示本轮无世界级变更，与「没提交计划」相区分。
+stage 回合不跟随 actor 行动自动运行，也不调用 actor loop。world 回合当前不进入游戏流程：代码保留供开发期单独运行，正常游戏不调度它。生命周期只由运维关闭（`active` → `closed`），玩家与 world 都不能结束一局；关闭对玩家静默。
 
 → 参见：[Actor 行动与记忆](actor-actions-memory.md)、[Agent 探针](probe.md)、[开发期 Agent 工作流](debug-workflow.md)

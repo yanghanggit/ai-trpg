@@ -15,7 +15,6 @@ import {
   playerPickup,
   playerSteal,
   runStageTurn,
-  runWorldTurn,
   takeActorControl,
 } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
@@ -144,21 +143,12 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
       true,
     );
 
-    const ended = await runWorldTurn(handle.db, slug, {
-      service: new ScriptedService([
-        call("end_game", {
-          outcome: "封尸窖被打开",
-          message: "锁石被撬开，窖底的小棺与骨渣终于见了光；坡上的乌鸦落回坟头。",
-        }),
-        call("submit_world_plan", {}),
-      ]),
-    });
-    expect(ended.ok).toBe(true);
-    expect(ended.state.game.status).toBe("completed");
-    expect(ended.state.game.outcome).toBe("封尸窖被打开");
+    // world 回合不再进入游戏流程：报告留在 world memory，游戏保持 active。
+    const state = await getGameState(handle.db, slug);
+    expect(state.game.status).toBe("active");
   });
 
-  it("steals the tower key from the mad corpse-collector, unlocks the tower, and lets the tower end the game", async () => {
+  it("steals the tower key from the mad corpse-collector, unlocks the tower, and lets the tower report to the world", async () => {
     const created = await createCrowGraveGame(handle, "鸦葬岗守夜塔 e2e");
     const slug = created.game.slug;
 
@@ -207,17 +197,7 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     expect(reported.ok).toBe(true);
     expect(reported.plan?.actions).toEqual([{ kind: "notify_world", notification }]);
 
-    const ended = await runWorldTurn(handle.db, slug, {
-      service: new ScriptedService([
-        call("end_game", {
-          outcome: "守夜塔的烽火亮了",
-          message: "守夜塔的烽火亮了起来，坡下的人看见了；拾骨人走出了鸦葬岗。",
-        }),
-        call("submit_world_plan", {}),
-      ]),
-    });
-    expect(ended.ok).toBe(true);
-    expect(ended.state.game.status).toBe("completed");
-    expect(ended.state.game.outcome).toBe("守夜塔的烽火亮了");
+    const state = await getGameState(handle.db, slug);
+    expect(state.game.status).toBe("active");
   });
 });

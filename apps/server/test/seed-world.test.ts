@@ -282,17 +282,18 @@ describe("dark fantasy seed world", () => {
       "remove_anchor",
       "update_anchor",
     ]);
-    expect(BELL_MONASTERY_WORLD.actions).toEqual(["notify_stage", "end_game"]);
+    expect(BELL_MONASTERY_WORLD.actions).toEqual(["notify_stage"]);
   });
 
-  it("gives the world its own profile and leaves ending rules to it", () => {
+  it("gives the world its own profile without ending authority", () => {
     const profile = BELL_MONASTERY_WORLD.profile;
     expect(profile).toContain("这局故事的世界是枯钟修道院");
     // 工具名只出现在任务提示词构建里；内容不能与工具名耦合。
     expect(profile).not.toContain("end_game");
     expect(profile).not.toContain("notify_stage");
-    // 收束条件属于世界设定；全局规则只定边界，不重复具体玩法。
-    expect(profile).toContain("有且只有三种收尾");
+    // 收束已从 world 移除：内容不再写“由你裁决”的收尾规则。
+    expect(profile).not.toContain("收尾");
+    expect(profile).not.toContain("裁决故事结束");
     const prompt = buildWorldSystemPrompt(BELL_MONASTERY_WORLD);
     expect(prompt).toContain("## 本局世界");
     expect(prompt).toContain("主角倒下只是通知");

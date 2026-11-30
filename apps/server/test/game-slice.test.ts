@@ -588,8 +588,6 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.status).toBe("active");
-    expect(state.game.outcome).toBeNull();
-    expect(state.messages.some((message) => message.kind === "game_completed")).toBe(false);
   });
 
   it("runs one action per turn, so move then talk takes two turns", async () => {

@@ -1,4 +1,4 @@
-import type { PassageState, SignatureNameSource } from "../kernel/types";
+import type { GameStatus, PassageState, SignatureNameSource } from "../kernel/types";
 
 /**
  * 客户端用的「世界面」投影形状。
@@ -102,7 +102,7 @@ export type ViewerGame = {
   /** 局名；与观察者无关，标题用它。 */
   name: string;
   slug: string;
-  status: string;
+  status: GameStatus;
   version: number;
   contentVersion: string;
 };

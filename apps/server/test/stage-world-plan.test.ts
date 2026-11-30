@@ -4,7 +4,7 @@ import { createWorldPlanSession } from "../src/game/agents/world-turn";
 import {
   MAX_STAGE_ANCHOR_WRITES_PER_TURN,
   MAX_STAGE_NOTIFICATIONS_PER_TURN,
-  MAX_WORLD_ACTIONS_PER_TURN,
+  MAX_WORLD_NOTIFICATIONS_PER_TURN,
 } from "../src/game/kernel/limits";
 
 describe("stage plan session", () => {
@@ -56,12 +56,12 @@ describe("stage plan session", () => {
 describe("world plan session", () => {
   it("条数上限在写入时拒绝，提交后不能再写", () => {
     const session = createWorldPlanSession();
-    for (let index = 0; index < MAX_WORLD_ACTIONS_PER_TURN; index += 1) {
+    for (let index = 0; index < MAX_WORLD_NOTIFICATIONS_PER_TURN; index += 1) {
       session.add({ kind: "notify_stage", stageName: "山道", content: `第 ${index} 条` });
     }
     expect(() =>
       session.add({ kind: "notify_stage", stageName: "山道", content: "再来一条" }),
-    ).toThrow(`本轮最多 ${MAX_WORLD_ACTIONS_PER_TURN} 个世界动作`);
+    ).toThrow(`本轮最多 ${MAX_WORLD_NOTIFICATIONS_PER_TURN} 条世界通知`);
 
     const submitted = createWorldPlanSession();
     submitted.submit();
