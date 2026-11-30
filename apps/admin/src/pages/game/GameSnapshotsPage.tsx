@@ -47,7 +47,7 @@ export default function GameSnapshotsPage({ data, onOpen, onRefresh, onTake }: P
       <section className="panel">
         <h2>
           快照
-          <Hint text="每份快照是那一刻的完整只读切片：world / game / messages / 全部记忆 + manifest。存在 logs/worlds 下，库才是权威状态源。" />
+          <Hint text="每份快照是那一刻的完整只读切片：world / game / messages / 全部记忆 + manifest。存在 var/worlds 下，库才是权威状态源。" />
         </h2>
         <p className="muted">
           <code>{data.dir ?? "…"}</code>

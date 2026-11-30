@@ -207,7 +207,7 @@ export function registerGameCommands(program: Command): void {
     name: "snapshot",
     group: GROUP,
     summary: "把当前局落成服务端文件快照",
-    options: [gameOption(), optionalOption("--root <dir>", "快照根目录，默认服务端仓库 logs 下")],
+    options: [gameOption(), optionalOption("--root <dir>", "快照根目录，默认服务端仓库 var 下")],
     schema: z.object({ game: z.string(), root: z.string().trim().min(1).optional() }),
     run: async (input, client) =>
       (await client.call({

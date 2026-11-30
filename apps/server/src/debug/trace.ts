@@ -8,7 +8,7 @@
  * 三层各自一个所有者，互不替代：L0 状态在数据库（角色此刻知道什么），
  * 这里只记 L1 轨迹（这一轮发生了什么），L2 进程日志是 pino（启动、5xx、未捕获异常）。
  *
- * 目录：<repoRoot>/logs/trace/<gameSlug>/<YYYYMMDD>.jsonl，可用 `TRACE_DIR` 覆盖。
+ * 目录：<repoRoot>/var/trace/<gameSlug>/<YYYYMMDD>.jsonl，可用 `TRACE_DIR` 覆盖。
  * 落盘是尽力而为：写不进去只告警一次，不回滚游戏。
  */
 
@@ -28,7 +28,7 @@ import { promisify } from "node:util";
 import { gunzip, gzip } from "node:zlib";
 import { getBufferString } from "../llm/messages";
 import type { ChatMessage, ToolCall, ToolDefinition, Usage } from "../llm/types";
-import { findRepoRoot } from "./paths";
+import { varRoot } from "./paths";
 
 export const TRACE_VERSION = 1;
 export const ENV_TRACE_SWITCH = "TRACE_ENABLED";
@@ -211,9 +211,7 @@ export function traceEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
 /** 轨迹根目录：固定落在仓库根，不依赖进程 cwd。 */
 export function traceRoot(env: NodeJS.ProcessEnv = process.env): string {
   const override = env[ENV_TRACE_DIR]?.trim();
-  return override && override.length > 0
-    ? resolve(override)
-    : join(findRepoRoot(), "logs", "trace");
+  return override && override.length > 0 ? resolve(override) : join(varRoot(), "trace");
 }
 
 /** 开一条回合轨迹；`enabled` 仅供需要强制开关的调用方与测试使用。 */
@@ -371,7 +369,7 @@ export type TraceGameEntry = {
 };
 
 /**
- * 列目录：这一台机器的 `logs/trace` 里有什么。
+ * 列目录：这一台机器的 `var/trace` 里有什么。
  *
  * 阅览器要的是「文件夹里有什么」，不是「跑过几回合」——所以这里只 stat，不解析行；
  * 回合与事件按需再读。空目录不算一局，避免把手工建的空文件夹显示成局。

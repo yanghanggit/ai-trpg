@@ -11,7 +11,7 @@ export type GameListStatus = "active" | "closed";
 /**
  * 删一局：数据库里那一行级联清掉。
  *
- * 它不碰 `logs/` 下的产物（快照、故事、系统提示词、轨迹），所以「不可恢复」说的是
+ * 它不碰 `var/` 下的产物（快照、故事、系统提示词、轨迹），所以「不可恢复」说的是
  * 库里的世界——那些文件删完局面之后就再没有界面入口了，要一起清得手动删目录。
  */
 export async function deleteGame(slug: string): Promise<void> {

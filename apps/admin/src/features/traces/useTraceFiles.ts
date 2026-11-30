@@ -10,7 +10,7 @@ export type TraceFilesResponse =
 export type TraceGameEntry = TraceFilesResponse["games"][number];
 
 /**
- * `logs/trace` 的目录清单。
+ * `var/trace` 的目录清单。
  *
  * 只读元数据（文件名、大小、mtime），不读正文：阅览器先让人看到「有什么」，再按需读回合。
  */

@@ -48,7 +48,7 @@ export default function GameStoriesPage({ data, onOpen, onRefresh, onRun }: Prop
       <section className="panel">
         <h2>
           故事总结
-          <Hint text="story agent 读全部记忆与事件流、多轮 LLM 后交一份故事。落盘在 logs/stories；跑它不改局状态，但会在轨迹里留一条 story 回合。" />
+          <Hint text="story agent 读全部记忆与事件流、多轮 LLM 后交一份故事。落盘在 var/stories；跑它不改局状态，但会在轨迹里留一条 story 回合。" />
         </h2>
         <p className="muted">
           <code>{data.dir ?? "…"}</code>

@@ -28,7 +28,7 @@
 - **开发期身份与 `app_meta`**：`identity.ts` 里两行用户（玩家 `demo` / 运维 `admin`），`app_meta` 只记录 `{ version: 1, fixture: "seed-users" }`，都不写故事名。
 - **CLI 建局**：必须显式给内容来源，没有默认故事；RAG 同理，建局不会自动 ingest。
 - **测试**：主要用例使用独立的 `TEST_WORLD`，演示 seed 的回归单独存在。
-- **导出产物**：`logs/prompts/` 是从内容生成的调试旁路，gitignore；数据库仍是运行时唯一真相。
+- **导出产物**：`var/prompts/` 是从内容生成的调试旁路，gitignore；数据库仍是运行时唯一真相。
 
 道具按触发声明静态与推理词缀，挥击与使用各自取自己的列表；道具还能把动作借给穿戴它的角色；stage 报告是报告、不是世界事实；world 不直接替 stage 写 environment，只下发 directive。
 

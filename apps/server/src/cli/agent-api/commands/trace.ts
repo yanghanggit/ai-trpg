@@ -1,5 +1,5 @@
 /**
- * 轨迹子系统：与 `agent-game trace` 的读命令对齐，走服务端的 `logs/` 读取。
+ * 轨迹子系统：与 `agent-game trace` 的读命令对齐，走服务端的 `var/` 读取。
  *
  * 渲染在本地完成（服务端只回事件），归档 `gc` 是调用方机器上的文件操作，
  * 因此不经 HTTP。
@@ -250,7 +250,7 @@ export function registerTraceCommands(program: Command): void {
   addApiCommand(trace, {
     name: "gc",
     action: ACTION,
-    summary: "归档或删除早于某天的轨迹（读本地 logs）",
+    summary: "归档或删除早于某天的轨迹（读本地 var）",
     options: [
       optionalOption("--game <ref>", "只处理这一局"),
       requiredOption("--before <YYYYMMDD>", "早于这天"),

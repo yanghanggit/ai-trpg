@@ -6,7 +6,7 @@ import type { TracesData, TracesHandlers } from "./types";
 type Props = { data: TracesData } & TracesHandlers;
 
 /**
- * 第一层：`logs/trace` 下有哪些局。
+ * 第一层：`var/trace` 下有哪些局。
  *
  * 一屏只做一件事——找局。回合与事件各自一屏，这里不预览任何内容。
  */
@@ -16,7 +16,7 @@ export default function TracesPage({ data, onOpenGame, onRefresh }: Props) {
       <PageHeader
         crumbs={[{ label: "总览", to: "/" }, { label: "轨迹" }]}
         title="轨迹"
-        hint="logs/trace 的只读阅览器：这一屏是局目录，点进去看它的回合，再点一个回合看原始事件。文件不读数据库，也不按 owner 过滤。"
+        hint="var/trace 的只读阅览器：这一屏是局目录，点进去看它的回合，再点一个回合看原始事件。文件不读数据库，也不按 owner 过滤。"
         onRefresh={onRefresh}
       />
 

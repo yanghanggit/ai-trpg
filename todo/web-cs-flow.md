@@ -39,7 +39,7 @@
 7. 回合进行中刷新页面 → 顶部提示出现，浮窗能接上同一条作业。
 8. 换多舞台种子再走一遍：A→B 的移动之后，舞台回合推的是 **A**（出手的那一处），编排层已有一条 move 用例压着。
 
-观察点（走查时由服务端这边核对，不用界面看）：`jobs` 表的 `status/progress/errorCode`、`action_orders` 的 `turnsTaken`、`logs/trace/` 里的回合轨迹与 dispatch 对账。
+观察点（走查时由服务端这边核对，不用界面看）：`jobs` 表的 `status/progress/errorCode`、`action_orders` 的 `turnsTaken`、`var/trace/` 里的回合轨迹与 dispatch 对账。
 
 ## 5. 已知的小瑕疵
 

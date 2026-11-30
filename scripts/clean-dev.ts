@@ -1,12 +1,12 @@
 /**
- * 清理开发期临时产物：logs/ 下的各类留痕与渲染结果，以及 images 与本地缓存。
+ * 清理开发期临时产物：var/ 下的各类留痕与渲染结果，以及 images 与本地缓存。
  *
  * 这些目录只存可重新生成的输出，都被 gitignore 忽略。脚本默认只预览，加 --yes 才真的删；
  * 根目录的 .gitkeep 占位保留。
  *
  *   pnpm clean:dev                  # 预览将删除的内容
  *   pnpm clean:dev --yes            # 真的删
- *   pnpm clean:dev --only logs      # 只清 logs/ 下的全部内容
+ *   pnpm clean:dev --only var       # 只清 var/ 下的全部内容
  *   pnpm clean:dev --only prompts   # 只清某一类
  *   pnpm clean:dev --list           # 只列出可清目录
  */
@@ -22,18 +22,18 @@ type Target = {
 };
 
 /** 会被清空的开发期目录；都在 .gitignore 里，删掉不损失源码。 */
-const LOG_TARGETS: readonly Target[] = [
-  { name: "trace", path: "logs/trace", description: "LLM 过程轨迹" },
-  { name: "memories", path: "logs/memories", description: "记忆导出" },
-  { name: "prompts", path: "logs/prompts", description: "system prompt 导出" },
-  { name: "worlds", path: "logs/worlds", description: "世界快照" },
-  { name: "stories", path: "logs/stories", description: "故事总结" },
-  { name: "screenshots", path: "logs/screenshots", description: "页面截图" },
-  { name: "e2e", path: "logs/e2e", description: "手工 e2e 留痕" },
+const VAR_TARGETS: readonly Target[] = [
+  { name: "trace", path: "var/trace", description: "LLM 过程轨迹" },
+  { name: "memories", path: "var/memories", description: "记忆导出" },
+  { name: "prompts", path: "var/prompts", description: "system prompt 导出" },
+  { name: "worlds", path: "var/worlds", description: "世界快照" },
+  { name: "stories", path: "var/stories", description: "故事总结" },
+  { name: "screenshots", path: "var/screenshots", description: "页面截图" },
+  { name: "e2e", path: "var/e2e", description: "手工 e2e 留痕" },
 ];
 
 const TARGETS: readonly Target[] = [
-  ...LOG_TARGETS,
+  ...VAR_TARGETS,
   { name: "images", path: "images", description: "生成的图片资产" },
   {
     name: "cache",
@@ -42,8 +42,8 @@ const TARGETS: readonly Target[] = [
   },
 ];
 
-/** `--only logs` 展开为 logs/ 下的全部类别。 */
-const LOG_GROUP = "logs";
+/** `--only var` 展开为 var/ 下的全部类别。 */
+const VAR_GROUP = "var";
 
 type ParsedArgs = {
   names: string[];
@@ -66,7 +66,7 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
     if (arg === "--only") {
       const value = argv[index + 1];
       if (!value) {
-        throw new Error("--only 需要目录名，例如 --only prompts,logs");
+        throw new Error("--only 需要目录名，例如 --only prompts,var");
       }
       parsed.names.push(...value.split(",").map((name) => name.trim()));
       index += 1;
@@ -169,14 +169,14 @@ function selectTargets(names: readonly string[]): Target[] {
   }
   const selected: Target[] = [];
   for (const name of names) {
-    if (name === LOG_GROUP) {
-      selected.push(...LOG_TARGETS);
+    if (name === VAR_GROUP) {
+      selected.push(...VAR_TARGETS);
       continue;
     }
     const target = TARGETS.find((candidate) => candidate.name === name);
     if (!target) {
       throw new Error(
-        `未知目录: ${name}（可用: ${[...TARGETS.map((candidate) => candidate.name), LOG_GROUP].join(", ")}）`,
+        `未知目录: ${name}（可用: ${[...TARGETS.map((candidate) => candidate.name), VAR_GROUP].join(", ")}）`,
       );
     }
     selected.push(target);
@@ -195,7 +195,7 @@ async function main(): Promise<void> {
       console.log(`  ${target.name.padEnd(13)} ${target.path.padEnd(22)} ${target.description}`);
     }
     console.log(
-      `  ${LOG_GROUP.padEnd(13)} ${"logs/".padEnd(22)} logs/ 下的全部类别（${LOG_TARGETS.map((target) => target.name).join(" / ")}）`,
+      `  ${VAR_GROUP.padEnd(13)} ${"var/".padEnd(22)} var/ 下的全部类别（${VAR_TARGETS.map((target) => target.name).join(" / ")}）`,
     );
     return;
   }

@@ -9,7 +9,7 @@ import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Logger } from "../logging";
-import { findRepoRoot } from "./paths";
+import { varRoot } from "./paths";
 
 /** 覆盖导出根目录；也用于在测试环境强制开启导出。 */
 export const PROMPTS_DIR_ENV = "PROMPTS_DIR";
@@ -49,7 +49,7 @@ export type PromptDumpManifest = {
   files: PromptDumpFile[];
 };
 
-/** 导出根目录：`PROMPTS_DIR` > `<repo>/logs/prompts`。 */
+/** 导出根目录：`PROMPTS_DIR` > `<repo>/var/prompts`。 */
 export function promptsRoot(root?: string): string {
   if (root !== undefined) {
     return join(root);
@@ -58,7 +58,7 @@ export function promptsRoot(root?: string): string {
   if (overridden) {
     return join(overridden);
   }
-  return join(findRepoRoot(), "logs", "prompts");
+  return join(varRoot(), "prompts");
 }
 
 export function safeFileName(value: string): string {

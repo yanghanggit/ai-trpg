@@ -209,7 +209,7 @@ export function registerGameCommands(program: Command, ctx: CommandContext): voi
     name: "snapshot",
     group: GROUP,
     summary: "把当前局落成文件快照",
-    options: [gameOption(), optionalOption("--root <dir>", "快照根目录，默认仓库 logs 下")],
+    options: [gameOption(), optionalOption("--root <dir>", "快照根目录，默认仓库 var 下")],
     schema: z.object({ game: z.string(), root: z.string().trim().min(1).optional() }),
     run: async (input, ctx) =>
       ctx.db((db) =>

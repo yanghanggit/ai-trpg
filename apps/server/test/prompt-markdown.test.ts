@@ -8,7 +8,7 @@ import {
 } from "../src/game/memory";
 
 /**
- * 导出的 system prompt 是 Markdown 文件（`logs/prompts/`），会被人直接打开阅读。
+ * 导出的 system prompt 是 Markdown 文件（`var/prompts/`），会被人直接打开阅读。
  * 模板拼接出的列表必须与前后文空行隔开，否则 markdownlint 报 MD032。
  *
  * 这里只查 `- ` 与 `1. ` 两种列表；它们是模板里真实用到的两种写法。

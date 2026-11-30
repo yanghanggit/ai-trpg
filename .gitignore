@@ -15,9 +15,9 @@ packages/api-client/src/schema.d.ts
 # 测试与覆盖率
 coverage
 
-# LLM 调试落盘（保留目录占位）
-**/logs/*
-!**/logs/.gitkeep
+# 运行期旁路产物（保留目录占位）
+**/var/*
+!**/var/.gitkeep
 
 # 生成的图片资产（保留目录占位）
 **/images/*

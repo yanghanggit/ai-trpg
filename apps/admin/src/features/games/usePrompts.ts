@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 
 /**
- * 建局时导出的 system prompt（`logs/prompts`）。
+ * 建局时导出的 system prompt（`var/prompts`）。
  *
  * 它只在建局那一刻写一次，之后不随回合变，所以不开自动刷新：
  * 新的导出意味着又建了一局，那是页面重读一次就够的事。

@@ -2,7 +2,7 @@
  * 记忆快照导出：把某个 agent 当前的 memory 渲染成一份 Markdown。
  *
  * - 只读数据库里的 memory 投影，不含当前舞台、observation、工具定义与本轮任务提示词。
- * - 默认写到 `<repo>/logs/memories/<gameSlug>/`，`MEMORIES_DIR` 可覆盖根目录。
+ * - 默认写到 `<repo>/var/memories/<gameSlug>/`，`MEMORIES_DIR` 可覆盖根目录。
  * - 自动文件名：`<YYYYMMDD_HHmmss>-v<游戏版本>-<ownerType>-<ownerName>.md`；同一秒重复导出追加序号。
  */
 
@@ -10,7 +10,7 @@ import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import type { AgentMemoryMessageState, AgentMemoryState } from "../game/memory";
-import { findRepoRoot } from "./paths";
+import { varRoot } from "./paths";
 import { safeFileName, timestampName } from "./prompt-dump";
 import { markdownFence } from "./trace";
 
@@ -32,14 +32,14 @@ export type MemoryDumpInput = {
 };
 
 export type MemoryDumpOptions = {
-  /** 覆盖根目录；不给时用 `MEMORIES_DIR` 或仓库根 `logs/memories/`。 */
+  /** 覆盖根目录；不给时用 `MEMORIES_DIR` 或仓库根 `var/memories/`。 */
   root?: string;
   /** 目录或明确的 `.md` 路径；目录时自动命名并避免覆盖。 */
   out?: string;
   now?: Date;
 };
 
-/** 导出根目录：显式 root > `MEMORIES_DIR` > `<repo>/logs/memories`。 */
+/** 导出根目录：显式 root > `MEMORIES_DIR` > `<repo>/var/memories`。 */
 export function memoriesRoot(root?: string): string {
   if (root !== undefined) {
     return join(root);
@@ -48,7 +48,7 @@ export function memoriesRoot(root?: string): string {
   if (overridden) {
     return join(overridden);
   }
-  return join(findRepoRoot(), "logs", "memories");
+  return join(varRoot(), "memories");
 }
 
 export function memoryDumpFileName(
