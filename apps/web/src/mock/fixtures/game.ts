@@ -3,6 +3,7 @@ import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
 import { bellMonasteryFixtures, bellMonasteryHistory } from "./bellMonastery";
 import { innFixtures, innHistory } from "./brokenBridgeInn";
+import { equipmentSlots } from "./slots";
 
 /**
  * 局内页的 fixture：都是完整的观看者投影。
@@ -38,12 +39,16 @@ const viewer = {
       kind: "weapon",
       kindLabel: "武器",
       description: "弯钩磨得发亮，柄上缠着旧布条",
+      // 拿在手上：挥击这类动作由它借出来。
+      wearableSlot: { key: "weapon" as const, label: "武器" },
+      wornSlot: { key: "weapon" as const, label: "武器" },
     },
     {
       name: "旧骨哨",
       kind: "accessory",
       kindLabel: "饰品",
       description: "吹起来像鸟叫",
+      wearableSlot: { key: "accessory" as const, label: "饰品" },
     },
     {
       name: "半截蜡烛",
@@ -64,6 +69,7 @@ const viewer = {
       description: "铜的，齿口磨平了一半",
     },
   ],
+  equipmentSlots,
 };
 
 export const crowGraveFixtures = {

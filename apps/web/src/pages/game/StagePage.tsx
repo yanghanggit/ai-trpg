@@ -1,7 +1,8 @@
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
 import Dialog from "./Dialog";
+import ItemDialog from "./ItemDialog";
 import ActorPanel from "./panels/ActorPanel";
 import AnchorPanel from "./panels/AnchorPanel";
 import InventoryPanel from "./panels/InventoryPanel";
@@ -24,7 +25,9 @@ type Sheet =
   | { kind: "history" }
   | { kind: "stage" }
   | { kind: "anchor"; anchor: GameView["stage"]["anchors"][number] }
-  | { kind: "actor"; actor: GameView["stage"]["actors"][number] };
+  | { kind: "actor"; actor: GameView["stage"]["actors"][number] }
+  // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
+  | { kind: "item"; name: string };
 
 type StagePageProps = {
   view: GameView;
@@ -49,6 +52,16 @@ type StagePageProps = {
   order?: ActionOrder | null;
   /** 播放键：按一下走一个人。编排在容器里跑，页面只画一颗键。 */
   play?: { pending: boolean; onStep: () => void };
+  /**
+   * 道具浮窗上的穿脱：按钮长在页面里，动作交给外层——正式端是一次作业，
+   * mock 是本地翻转。页面不判断成不成，只把 `pending` 与错误照原样画出来。
+   */
+  wear?: {
+    pending: boolean;
+    error: string | null;
+    onEquip: (item: GameView["viewer"]["items"][number]) => void;
+    onUnequip: (item: GameView["viewer"]["items"][number]) => void;
+  };
 };
 
 /** 按顺位名次排在场的人；没有名次的接在末尾，保持投影原序。 */
@@ -89,59 +102,77 @@ export default function StagePage({
   notice,
   order,
   play,
+  wear,
 }: StagePageProps) {
-  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [sheets, setSheets] = useState<Sheet[]>([]);
   const { stage, viewer } = view;
   const maxHp = viewer.stats.find((stat) => stat.key === "maxHp")?.value ?? 0;
   /** 出口数：封着的也算一扇，但两样都没有时卡面不报数，省下一行。 */
   const exits = stage.exits.length + stage.sealedExits.length;
   /** 这一刻该谁动手；空表示顺位没跑起来，卡片只按原序排。 */
   const nowActorId = order?.nextActor?.actorId ?? null;
-  const open = (next: Sheet) => setSheet(next);
-  const close = () => setSheet(null);
+  // 浮窗是栈：本人里点背包会压在它上面，关掉这一层退回去一层。
+  const open = (next: Sheet) => setSheets((previous) => [...previous, next]);
+  const close = () => setSheets((previous) => previous.slice(0, -1));
 
   function renderSheet(opened: Sheet) {
-    const key = opened.kind;
     switch (opened.kind) {
       case "me":
         return (
-          <Dialog key={key} title="本人" onClose={close}>
+          <Dialog title="本人" onClose={close}>
             <MePanel view={view} />
           </Dialog>
         );
       case "inventory":
         return (
-          <Dialog key={key} title="背包" onClose={close} variant="gridfill">
-            <InventoryPanel items={view.viewer.items} />
+          <Dialog title="背包" onClose={close} variant="gridfill">
+            <InventoryPanel
+              items={view.viewer.items}
+              onOpenItem={(name) => open({ kind: "item", name })}
+            />
           </Dialog>
         );
+      case "item": {
+        // 穿脱之后这一件换了读数：浮窗按名字重读，手里不留旧快照。
+        const item = view.viewer.items.find((entry) => entry.name === opened.name);
+        return item === undefined ? null : (
+          <ItemDialog
+            item={item}
+            onClose={close}
+            onEquip={wear?.onEquip}
+            onUnequip={wear?.onUnequip}
+            pending={wear?.pending ?? false}
+            error={wear?.error ?? null}
+          />
+        );
+      }
       case "people":
         return (
-          <Dialog key={key} title="相识" onClose={close} variant="gridfill">
+          <Dialog title="相识" onClose={close} variant="gridfill">
             <PeoplePanel view={view} />
           </Dialog>
         );
       case "places":
         return (
-          <Dialog key={key} title="行迹" onClose={close} variant="gridfill">
+          <Dialog title="行迹" onClose={close} variant="gridfill">
             <PlacesPanel view={view} />
           </Dialog>
         );
       case "stage":
         return (
-          <Dialog key={key} title={stage.name} onClose={close} variant="gridfill">
+          <Dialog title={stage.name} onClose={close} variant="gridfill">
             <StagePanel view={view} />
           </Dialog>
         );
       case "anchor":
         return (
-          <Dialog key={key} title={opened.anchor.label} onClose={close} variant="gridfill">
+          <Dialog title={opened.anchor.label} onClose={close} variant="gridfill">
             <AnchorPanel anchor={opened.anchor} />
           </Dialog>
         );
       case "actor":
         return (
-          <Dialog key={key} title={opened.actor.name} onClose={close}>
+          <Dialog title={opened.actor.name} onClose={close}>
             <ActorPanel actor={opened.actor} />
           </Dialog>
         );
@@ -292,7 +323,10 @@ export default function StagePage({
         </ul>
       </section>
 
-      {sheet === null ? null : renderSheet(sheet)}
+      {sheets.map((sheet, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 栈只在栈尾进出，层数就是稳定的身份
+        <Fragment key={`${index}-${sheet.kind}`}>{renderSheet(sheet)}</Fragment>
+      ))}
     </main>
   );
 }

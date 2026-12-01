@@ -1,10 +1,15 @@
 import {
+  EQUIPMENT_SLOT_KINDS,
+  EQUIPMENT_SLOT_LABELS,
+  EQUIPMENT_SLOTS,
+  type EquipmentSlot,
+  type EquipmentSlots,
   type GameStateSlice,
   ITEM_KIND_LABELS,
   type ItemState,
   type StageState,
 } from "../kernel/types";
-import type { ViewerAnchor, ViewerGame, ViewerItem } from "./types";
+import type { ViewerAnchor, ViewerGame, ViewerItem, ViewerSlot } from "./types";
 
 /**
  * 两个视图共用的小投影：游戏头与锚点列表。
@@ -40,4 +45,25 @@ export function viewerItemOf(item: ItemState): ViewerItem {
     kindLabel: ITEM_KIND_LABELS[item.kind],
     description: item.description,
   };
+}
+
+/**
+ * 角色背包里的一件：在公共形状上补两个槽位读数。
+ *
+ * 舞台与锚点上的道具不走这里——放在地上的东西没有「穿着」这回事，
+ * 它们只需要 `viewerItemOf`。穿戴状态是角色自己的事实，所以读的是角色的 `equipment`。
+ */
+export function actorItemOf(item: ItemState, equipment: EquipmentSlots): ViewerItem {
+  const wearable = EQUIPMENT_SLOTS.find((slot) => EQUIPMENT_SLOT_KINDS[slot].includes(item.kind));
+  const worn = EQUIPMENT_SLOTS.find((slot) => equipment[slot] === item.name);
+  return {
+    ...viewerItemOf(item),
+    ...(wearable === undefined ? {} : { wearableSlot: slotOf(wearable) }),
+    ...(worn === undefined ? {} : { wornSlot: slotOf(worn) }),
+  };
+}
+
+/** 槽位的展示口径：枚举值给提交与对位用，展示名给界面用。 */
+export function slotOf(slot: EquipmentSlot): ViewerSlot {
+  return { key: slot, label: EQUIPMENT_SLOT_LABELS[slot] };
 }

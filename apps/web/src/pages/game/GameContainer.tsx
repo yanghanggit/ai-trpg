@@ -4,6 +4,7 @@ import { describeApiError } from "../../api/describeApiError";
 import { useEnsureActionOrder } from "../../features/action-order/useActionOrder";
 import { useAvailableActions } from "../../features/games/useAvailableActions";
 import { useGameView } from "../../features/games/useGameView";
+import { useSubmitAction } from "../../features/turns/useSubmitAction";
 import { useActiveTurnJobs } from "../../features/turns/useTurnJob";
 import { useTurnPlay } from "../../features/turns/useTurnPlay";
 import ActionsDialog from "./ActionsDialog";
@@ -37,6 +38,8 @@ export default function GameContainer({ slug }: { slug: string }) {
   // 顺位由客户端要：没有就开一条，卡片上的「顺序」与「轮到」都读它。
   const order = useEnsureActionOrder(slug, game.data?.game.status === "active");
   const play = useTurnPlay(slug);
+  // 穿脱走的是玩家动作这条路：一次提交一个回合，成功后重读世界、动作与顺位。
+  const wear = useSubmitAction(slug, game.data?.viewer.name ?? "");
   // 「动作」浮窗读的那份清单：随穿戴变化，单独一个 query。
   const actions = useAvailableActions(slug, game.data?.viewer.name ?? "");
   // 有人（或刷新前的自己）正在推这一局：页面先给出事实，别让人对着旧投影干等。
@@ -89,6 +92,22 @@ export default function GameContainer({ slug }: { slug: string }) {
       renderHistory={({ slug: gameSlug, onClose }) => (
         <HistoryDialog slug={gameSlug} onClose={onClose} />
       )}
+      wear={{
+        pending: wear.isPending,
+        error: wear.isError ? describeApiError(wear.error) : null,
+        onEquip: (item) => {
+          const slot = item.wearableSlot?.key;
+          if (slot !== undefined) {
+            wear.mutate({ kind: "equip", item: item.name, slot });
+          }
+        },
+        onUnequip: (item) => {
+          const slot = item.wornSlot?.key;
+          if (slot !== undefined) {
+            wear.mutate({ kind: "unequip", slot });
+          }
+        },
+      }}
       renderActions={({ onClose }) => (
         <ActionsDialog
           actions={actions.data}

@@ -10,11 +10,11 @@ import { getGameStateSlice } from "../game-state";
 import { effectiveSourcesOf } from "../gameplay/effective";
 import { addressLookupFor, handleOf, nameOf } from "../kernel/addressing";
 import { SOURCE_STAT_KEYS, STAT_LABELS } from "../kernel/attributes";
-import type { ActorState, GameStateSlice } from "../kernel/types";
+import { type ActorState, EQUIPMENT_SLOTS, type GameStateSlice } from "../kernel/types";
 import { getMemoryState } from "../memory";
 import { adjacentStages } from "../stage-state";
 import { actorLog } from "./log";
-import { gameOf, viewerAnchors, viewerItemOf } from "./project";
+import { actorItemOf, gameOf, slotOf, viewerAnchors } from "./project";
 import type { ActorLogView, ActorView, ViewerAddress, ViewerName, ViewerStat } from "./types";
 
 /**
@@ -87,7 +87,8 @@ export async function getActorView(
       hp: actor.hp,
       // 源属性现值：本体 + 穿戴 + 状态效果。顺时输出（伤害、格挡）不上面板。
       stats: statPanelOf(actor),
-      items: actor.items.map(viewerItemOf),
+      items: actor.items.map((item) => actorItemOf(item, actor.equipment)),
+      equipmentSlots: EQUIPMENT_SLOTS.map(slotOf),
     },
     stage: {
       id: stage.id,

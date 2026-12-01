@@ -338,6 +338,10 @@ describe("StagePage", () => {
 
     fireEvent.click(avatar);
     const me = screen.getByRole("dialog", { name: "本人" });
+    // 装备按槽位一行一行：三行固定，空槽写破折号；只读，穿脱都在背包里做。
+    expect(within(me).getByText("武器").closest("div")).toHaveTextContent("拾骨钩");
+    expect(within(me).getByText("护甲").closest("div")).toHaveTextContent("护甲—");
+    expect(within(me).getByText("饰品").closest("div")).toHaveTextContent("饰品—");
     // 明细里把读数压成一行（顶部条上已经有一份），含上限。
     const dd = within(me).getByText(/生命 9 \/ 12/);
     expect(dd).toHaveTextContent("力量 4");
@@ -362,6 +366,101 @@ describe("StagePage", () => {
     expect(within(bag).getAllByRole("listitem")).toHaveLength(5);
     expect(within(bag).getByText("拾骨钩")).toBeInTheDocument();
     expect(within(bag).getByText("武器")).toBeInTheDocument();
+    // 穿着的在卡面上就标出来：只有拾骨钩带「穿着」，包里的旧骨哨不带。
+    const wornCards = [...bag.querySelectorAll(".slot")].filter(
+      (card) => card.querySelector(".slot__worn") !== null,
+    );
+    expect(wornCards).toHaveLength(1);
+    expect(wornCards[0]).toHaveTextContent("拾骨钩");
+    expect(wornCards[0]).toHaveTextContent("穿着");
+  });
+
+  it("点背包里的东西：道具浮窗压在背包上，关掉退回背包", () => {
+    const onEquip = vi.fn();
+    const onUnequip = vi.fn();
+    render(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={({ onClose }) => (
+          <button type="button" onClick={onClose}>
+            提交这一回合
+          </button>
+        )}
+        renderHistory={({ onClose }) => (
+          <button type="button" onClick={onClose}>
+            关闭记录
+          </button>
+        )}
+        wear={{ pending: false, error: null, onEquip, onUnequip }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "背包" }));
+    const bag = screen.getByRole("dialog", { name: "背包" });
+    fireEvent.click(within(bag).getByRole("button", { name: /湿透的旧斗篷/ }));
+
+    const item = screen.getByRole("dialog", { name: "湿透的旧斗篷" });
+    expect(within(item).getByText("穿在护甲上")).toBeInTheDocument();
+    // 两层同时在：道具是压在背包上的一层，不是把背包顶掉。
+    expect(screen.getByRole("dialog", { name: "背包" })).toBeInTheDocument();
+
+    fireEvent.click(within(item).getByRole("button", { name: "卸下" }));
+    expect(onUnequip).toHaveBeenCalledWith(expect.objectContaining({ name: "湿透的旧斗篷" }));
+    expect(onEquip).not.toHaveBeenCalled();
+
+    // 关掉这一层退回背包，背包仍在。
+    fireEvent.click(within(item).getByRole("button", { name: "关闭" }));
+    expect(screen.queryByRole("dialog", { name: "湿透的旧斗篷" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "背包" })).toBeInTheDocument();
+  });
+
+  it("道具浮窗按名字重读那件：换了读数，按钮跟着换", () => {
+    const { rerender } = render(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={({ onClose }) => (
+          <button type="button" onClick={onClose}>
+            提交这一回合
+          </button>
+        )}
+        renderHistory={({ onClose }) => (
+          <button type="button" onClick={onClose}>
+            关闭记录
+          </button>
+        )}
+        wear={{ pending: false, error: null, onEquip: vi.fn(), onUnequip: vi.fn() }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "背包" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "背包" })).getByRole("button", {
+        name: /干羊毛斗篷/,
+      }),
+    );
+    expect(screen.getByRole("button", { name: "装备" })).toBeInTheDocument();
+
+    // 换装之后投影重读了一遍：同一层浮窗上，那件已经穿在身上。
+    rerender(
+      <StagePage
+        view={innFixtures.changed}
+        renderActions={({ onClose }) => (
+          <button type="button" onClick={onClose}>
+            提交这一回合
+          </button>
+        )}
+        renderHistory={({ onClose }) => (
+          <button type="button" onClick={onClose}>
+            关闭记录
+          </button>
+        )}
+        wear={{ pending: false, error: null, onEquip: vi.fn(), onUnequip: vi.fn() }}
+      />,
+    );
+
+    const item = screen.getByRole("dialog", { name: "干羊毛斗篷" });
+    expect(within(item).getByText("穿在护甲上")).toBeInTheDocument();
+    expect(within(item).getByRole("button", { name: "卸下" })).toBeInTheDocument();
   });
 
   it("「相识」浮窗是卡片：编号、我叫他什么、形态", () => {

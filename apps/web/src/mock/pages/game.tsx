@@ -10,6 +10,41 @@ import { defineMockPage } from "../defineMockPage";
 import { gameActions } from "../fixtures/actions";
 import { gameHistories, gameOrders, gameVariants } from "../fixtures/game";
 
+type Item = GameView["viewer"]["items"][number];
+
+/**
+ * 本地换装：把一件穿上，同槽原有的那件退回背包。
+ *
+ * 口径照服务端的 `equipSlot`：穿上不离开背包，只是多了「穿在哪」这个读数，
+ * 被顶下来的那件少掉它。真实换装还会推动外观，这里不演那一步。
+ */
+function equip(previous: Item[], name: string): Item[] {
+  const item = previous.find((entry) => entry.name === name);
+  const slot = item?.wearableSlot;
+  if (item === undefined || slot === undefined) {
+    return previous;
+  }
+  return previous.map((entry) => {
+    if (entry.name === name) {
+      return { ...entry, wornSlot: slot };
+    }
+    // 同槽的其它那件被替换下来。
+    const { wornSlot: _dropped, ...rest } = entry;
+    return entry.wornSlot?.key === slot.key ? rest : entry;
+  });
+}
+
+/** 本地卸下：这个槽空出来，道具留在背包里。 */
+function unequip(previous: Item[], name: string): Item[] {
+  return previous.map((entry) => {
+    if (entry.name !== name) {
+      return entry;
+    }
+    const { wornSlot: _dropped, ...rest } = entry;
+    return rest;
+  });
+}
+
 /** 顺位口径照服务端：计数最少者，同值取名次靠前。 */
 function nextOf(entries: ActionOrder["entries"]): ActionOrder["nextActor"] {
   const alive = entries.filter((entry) => entry.alive);
@@ -54,6 +89,8 @@ function MockStage({
   actions: ViewerAction[];
 }) {
   const [current, setCurrent] = useState(order);
+  // 换装在本地翻：这一版要演的是「按钮、状态行、本人面板跟着变」，不是作业。
+  const [items, setItems] = useState(view.viewer.items);
 
   // 一按一个回合，谁都不例外：轮到玩家那一下就是空过。
   const step = () => {
@@ -65,9 +102,15 @@ function MockStage({
 
   return (
     <StagePage
-      view={view}
+      view={{ ...view, viewer: { ...view.viewer, items } }}
       order={current}
       play={{ pending: false, onStep: step }}
+      wear={{
+        pending: false,
+        error: null,
+        onEquip: (item) => setItems((previous) => equip(previous, item.name)),
+        onUnequip: (item) => setItems((previous) => unequip(previous, item.name)),
+      }}
       renderActions={({ onClose }) => (
         <ActionsDialog actions={actions} loading={false} error={null} onClose={onClose} />
       )}

@@ -1,4 +1,4 @@
-import type { GameStatus, PassageState, SignatureNameSource } from "../kernel/types";
+import type { EquipmentSlot, GameStatus, PassageState, SignatureNameSource } from "../kernel/types";
 
 /**
  * 客户端用的「世界面」投影形状。
@@ -27,6 +27,12 @@ export type ViewerAddress = {
   alive: boolean;
 };
 
+/** 一个装备槽的读数：枚举值给提交用，展示名给界面用。 */
+export type ViewerSlot = {
+  key: EquipmentSlot;
+  label: string;
+};
+
 /** 一件道具的世界面：名字、大类（公共标签）与描述。 */
 export type ViewerItem = {
   name: string;
@@ -35,6 +41,15 @@ export type ViewerItem = {
   /** 大类的展示名；客户端不自己翻译枚举。 */
   kindLabel: string;
   description: string;
+  /**
+   * 能穿的话，它该去的槽。
+   *
+   * 槽位与道具大类是一一对应的，所以「穿到哪」不用问人，也不用客户端猜：
+   * 有这一项就是能穿，没有就是穿不上（书、钥匙之类）。
+   */
+  wearableSlot?: ViewerSlot;
+  /** 现在穿在哪个槽。没有这一项就是没穿着。穿着的道具并不离开背包。 */
+  wornSlot?: ViewerSlot;
 };
 
 /**
@@ -123,6 +138,13 @@ export type ActorView = {
     stats: ViewerStat[];
     /** 身上的道具：自己看得见全部，包括不参与外观的那些。 */
     items: ViewerItem[];
+    /**
+     * 装备槽的固定表：三个槽，顺序即展示顺序。
+     *
+     * 只给槽位与展示名，不给穿着状态——状态在道具的 `wornSlot` 上，一处只有一份。
+     * 空槽因此不需要额外字段：表里有这一格，道具里没有一件穿着它。
+     */
+    equipmentSlots: ViewerSlot[];
   };
   /** 角色所在的舞台；actor 一定属于某个舞台，所以这里不是可空引用。 */
   stage: ViewerStage;

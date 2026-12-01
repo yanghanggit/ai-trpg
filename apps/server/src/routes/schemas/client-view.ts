@@ -16,17 +16,27 @@ import type {
   ActorView,
   ViewerAction,
   ViewerAnchor,
+  ViewerItem,
   ViewerLogEntry,
+  ViewerSlot,
 } from "../../game/client-view";
 import type { MessageState } from "../../game/kernel/types";
 import { EQUIPMENT_SLOTS } from "../../game/kernel/types";
+
+const viewerSlotSchema = z.object({
+  key: z.enum(EQUIPMENT_SLOTS),
+  label: z.string(),
+}) satisfies z.ZodType<ViewerSlot>;
 
 const viewerItemSchema = z.object({
   name: z.string(),
   kind: z.string(),
   kindLabel: z.string(),
   description: z.string(),
-});
+  // 穿戴读数：能穿就给槽位，穿着就给穿的槽。两者都没有就是穿不上。
+  wearableSlot: viewerSlotSchema.optional(),
+  wornSlot: viewerSlotSchema.optional(),
+}) satisfies z.ZodType<ViewerItem>;
 
 const viewerStatSchema = z
   .object({
@@ -107,6 +117,8 @@ export const actorViewSchema = z
       hp: z.number(),
       stats: z.array(viewerStatSchema),
       items: z.array(viewerItemSchema),
+      // 固定的三个槽：只给槽位与展示名，穿着状态在道具上。
+      equipmentSlots: z.array(viewerSlotSchema),
     }),
     stage: viewerStageSchema,
     names: z.array(

@@ -28,13 +28,20 @@ describe("断桥客栈 fixture", () => {
     expect(view.stage.actors.find((actor) => actor.self)?.token).toBe("无名旅人");
   });
 
-  it("换装只改外观，背包一件不少", () => {
+  it("换装改外观与穿戴读数，背包一件不少", () => {
     const changed = innFixtures.changed;
+    const wornIn = (items: typeof view.viewer.items) =>
+      items.filter((item) => item.wornSlot !== undefined).map((item) => item.name);
 
     expect(changed.viewer.appearance).not.toBe(view.viewer.appearance);
-    expect(changed.viewer.items).toEqual(view.viewer.items);
-    expect(changed.viewer.items).toHaveLength(4);
     expect(changed.game.version).toBeGreaterThan(view.game.version);
+    // 穿着的仍在背包里：换装换的是「穿在哪」，不是东西在不在这。
+    expect(changed.viewer.items).toHaveLength(4);
+    expect(changed.viewer.items.map((item) => item.name)).toEqual(
+      view.viewer.items.map((item) => item.name),
+    );
+    expect(wornIn(view.viewer.items)).toEqual(["湿透的旧斗篷", "灰羊毛围巾"]);
+    expect(wornIn(changed.viewer.items)).toEqual(["干羊毛斗篷"]);
   });
 
   it("记录里三种说话都在，耳语只有目标收得到", () => {

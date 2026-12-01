@@ -1,5 +1,6 @@
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
+import { equipmentSlots } from "./slots";
 
 /**
  * 断桥客栈（`dark-fantasy:broken-bridge-inn`）的观看者投影。
@@ -21,6 +22,52 @@ const game = {
   contentVersion: "broken-bridge-inn.v2",
 };
 
+type Item = GameView["viewer"]["items"][number];
+
+/**
+ * 行李里的四件：两件穿着，两件在包里。
+ *
+ * 穿着的不离开背包——穿上只是多一个「穿在哪」的读数，这正是背包能出「卸下」按钮的依据。
+ */
+const items: Item[] = [
+  {
+    name: "湿透的旧斗篷",
+    kind: "equipment",
+    kindLabel: "装备",
+    description: "粗呢斗篷在雨里泡透了，下摆滴着泥水，肩缝磨得发白；兜帽的边缘已经卷起。",
+    wearableSlot: { key: "armor", label: "护甲" },
+    wornSlot: { key: "armor", label: "护甲" },
+  },
+  {
+    name: "干羊毛斗篷",
+    kind: "equipment",
+    kindLabel: "装备",
+    description: "从行李底层翻出来的一件干羊毛斗篷，领口缝着补丁，还带着旧行李的霉味。",
+    wearableSlot: { key: "armor", label: "护甲" },
+  },
+  {
+    name: "灰羊毛围巾",
+    kind: "accessory",
+    kindLabel: "饰品",
+    description: "一条洗得发白的灰羊毛围巾，末端磨出了毛边，绕在领口时露出一截。",
+    wearableSlot: { key: "accessory", label: "饰品" },
+    wornSlot: { key: "accessory", label: "饰品" },
+  },
+  {
+    name: "贴身的骨符",
+    kind: "accessory",
+    kindLabel: "饰品",
+    description: "一截巴掌长的旧骨片，用皮绳系在腰上、贴着皮肉；上面刻着几道看不出意思的浅痕。",
+    wearableSlot: { key: "accessory", label: "饰品" },
+  },
+];
+
+/** 换装之后：干斗篷上身，另外两件都退回背包（四件一件不少）。 */
+const dressedItems: Item[] = items.map((item) => {
+  const { wornSlot: _dropped, ...rest } = item;
+  return item.name === "干羊毛斗篷" ? { ...rest, wornSlot: { key: "armor", label: "护甲" } } : rest;
+});
+
 /** 玩家是那个无名旅人：湿斗篷与围巾都在身上，行李里还有一件干的与一枚骨符。 */
 const viewer = {
   actorId: "t1",
@@ -36,32 +83,8 @@ const viewer = {
     { key: "wisdom", label: "智慧", value: 6 },
     { key: "agility", label: "敏捷", value: 6 },
   ],
-  items: [
-    {
-      name: "湿透的旧斗篷",
-      kind: "equipment",
-      kindLabel: "装备",
-      description: "粗呢斗篷在雨里泡透了，下摆滴着泥水，肩缝磨得发白；兜帽的边缘已经卷起。",
-    },
-    {
-      name: "干羊毛斗篷",
-      kind: "equipment",
-      kindLabel: "装备",
-      description: "从行李底层翻出来的一件干羊毛斗篷，领口缝着补丁，还带着旧行李的霉味。",
-    },
-    {
-      name: "灰羊毛围巾",
-      kind: "accessory",
-      kindLabel: "饰品",
-      description: "一条洗得发白的灰羊毛围巾，末端磨出了毛边，绕在领口时露出一截。",
-    },
-    {
-      name: "贴身的骨符",
-      kind: "accessory",
-      kindLabel: "饰品",
-      description: "一截巴掌长的旧骨片，用皮绳系在腰上、贴着皮肉；上面刻着几道看不出意思的浅痕。",
-    },
-  ],
+  items,
+  equipmentSlots,
 };
 
 /**
@@ -162,15 +185,15 @@ export const innFixtures = {
   },
 
   /**
-   * 换装之后：干羊毛斗篷上身，湿围巾塞回褡裢。
+   * 换装之后：干羊毛斗篷上身，湿斗篷与围巾退回背包。
    *
-   * 契约里没有「哪件在穿戴」这一栏——投影只给当前外观与背包，所以两个状态的差别
-   * 只有外观文本与版本号，包里的东西一件不少。
+   * 与开局的差别有三处：外观文本、版本号、哪件带着「穿在哪」。包里的东西一件不少。
    */
   changed: {
     game: { ...game, version: 7 },
     viewer: {
       ...viewer,
+      items: dressedItems,
       appearance:
         "干燥的羊毛斗篷披在肩上，领口的补丁朝外，下摆还带着旧行李的褶子；脖子上留着一道被湿围巾勒出的红痕；靴子上的泥干成了壳，走路时几乎没有声音。",
     },

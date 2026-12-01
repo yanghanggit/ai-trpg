@@ -1,5 +1,6 @@
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
+import { equipmentSlots } from "./slots";
 
 /**
  * 枯钟修道院（`dark-fantasy:bell-monastery`）的观看者投影。
@@ -38,20 +39,26 @@ const viewer = {
       kind: "equipment",
       kindLabel: "装备",
       description: "半幅发黄的粗麻裹尸布，布角沾着湿泥与石灰，还留着尸坑的霉味。",
+      wearableSlot: { key: "armor" as const, label: "护甲" },
+      wornSlot: { key: "armor" as const, label: "护甲" },
     },
     {
       name: "颈上的断链",
       kind: "accessory",
       kindLabel: "饰品",
       description: "半截被鼠牙啃过的铁链，断口发亮，仍挂在颈间。",
+      wearableSlot: { key: "accessory" as const, label: "饰品" },
+      wornSlot: { key: "accessory" as const, label: "饰品" },
     },
     {
       name: "撬弯的棺钉",
       kind: "weapon",
       kindLabel: "武器",
       description: "从棺盖上撬下来的一截铁钉，钉尖被撬弯，握在手里像一把短锥。",
+      wearableSlot: { key: "weapon" as const, label: "武器" },
     },
   ],
+  equipmentSlots,
 };
 
 export const bellMonasteryFixtures = {

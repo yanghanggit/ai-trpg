@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
-import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
+import { BELL_MONASTERY_WORLD, BROKEN_BRIDGE_INN_WORLD } from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
@@ -137,6 +137,38 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     await expect(
       playerMove(handle.db, created.game.slug, "无名者", { targetStageRef: "不存在的地方" }),
     ).rejects.toThrow(/舞台不存在/);
+  });
+
+  it("道具带穿戴读数：能穿的说槽位，穿着的说穿在哪", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "穿戴读数测试局",
+      world: BROKEN_BRIDGE_INN_WORLD,
+    });
+
+    const view = await getActorView(handle.db, created.game.slug, "无名旅人");
+    const byName = new Map(view.viewer.items.map((item) => [item.name, item]));
+
+    // 槽位表是固定的三行，顺序即展示顺序；空槽也在这里，不靠道具反推。
+    expect(view.viewer.equipmentSlots).toEqual([
+      { key: "weapon", label: "武器" },
+      { key: "armor", label: "护甲" },
+      { key: "accessory", label: "饰品" },
+    ]);
+
+    // 身上两件：斗篷在护甲、围巾在饰品。穿着的道具不离开背包，所以它们仍在清单里。
+    expect(byName.get("湿透的旧斗篷")?.wornSlot).toEqual({ key: "armor", label: "护甲" });
+    expect(byName.get("灰羊毛围巾")?.wornSlot).toEqual({ key: "accessory", label: "饰品" });
+    // 备用的两件没穿：只给「该去的槽」，界面据此出「装备」按钮。
+    expect(byName.get("干羊毛斗篷")).toMatchObject({
+      wearableSlot: { key: "armor", label: "护甲" },
+    });
+    expect(byName.get("干羊毛斗篷")?.wornSlot).toBeUndefined();
+    expect(byName.get("贴身的骨符")?.wearableSlot).toEqual({ key: "accessory", label: "饰品" });
+
+    // 舞台与锚点上的道具没有穿戴这回事：同一件放在地上时不带槽位读数。
+    const stageItems = view.stage?.anchors.flatMap((anchor) => anchor.items) ?? [];
+    expect(stageItems.every((item) => item.wornSlot === undefined)).toBe(true);
   });
 
   it("keeps stage items free of type prefixes", async () => {

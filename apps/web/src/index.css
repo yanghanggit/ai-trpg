@@ -834,6 +834,14 @@ code {
   line-height: 1.6;
 }
 
+/* 道具浮窗底下的那一条操作：一行只有一颗按钮，不排一排。 */
+.item__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 18px;
+}
+
 /* 名字表：认得的人按签名一行一条。 */
 .table {
   width: 100%;
@@ -1010,6 +1018,7 @@ code {
 
 /* 道具卡：与舞台/角色卡同一个比例（见 .card），只是尺寸小一档。 */
 .slot {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -1043,6 +1052,22 @@ code {
   border-style: dashed;
   background: transparent;
   opacity: 0.5;
+}
+
+/* 已经穿着的那件在卡面右上角标一句：不用点开详情就知道它在身上。
+   只看配色分不出来——背包里都是自己的东西，「我」那套强调色在这里不构成对比。 */
+.slot__worn {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  padding: 1px 7px;
+  border: 1px solid rgb(224 163 92 / 45%);
+  border-radius: 999px;
+  background: rgb(224 163 92 / 12%);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 
 .slot__kind {
