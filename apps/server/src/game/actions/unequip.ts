@@ -76,7 +76,7 @@ export async function applyUnequip(
     kind: "unequip",
     stageId: resolved.stage.id,
     visibility: "stage",
-    content: `${actor.name}把${label}上的${resolved.itemName}卸了下来。`,
+    content: `${actor.name}卸下了${resolved.itemName}（${label}）。`,
   });
   return {
     feedback: `你卸下了${resolved.itemName}（${label}）。`,

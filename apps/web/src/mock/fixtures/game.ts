@@ -251,7 +251,7 @@ export const crowGraveHistory: Record<CrowGraveState, GameMessage[]> = {
       targetActorId: "a2",
     }),
     message(15, "world_notification", "夜往深里走了一层。"),
-    message(16, "equip", "拾骨人伊莱把旧骨哨穿到了饰品上。", { sourceActorId: "a1" }),
+    message(16, "equip", "拾骨人伊莱穿上了旧骨哨（饰品）。", { sourceActorId: "a1" }),
     message(17, "appearance", "拾骨人伊莱的可见外观变了：颈上多了一枚磨白的骨哨。", {
       sourceActorId: "a1",
     }),

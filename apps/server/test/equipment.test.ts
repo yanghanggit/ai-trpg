@@ -86,9 +86,9 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     // 旁人「知不知道」不靠这一行——那是各自的外观观察（见外观用例）。
     expect(state.messages.map((message) => message.kind)).toEqual(["unequip", "equip"]);
     expect(state.messages[0]?.content).toBe(
-      `奥德里克把护甲上的${keeperBefore?.equipment.armor}卸了下来。`,
+      `奥德里克卸下了${keeperBefore?.equipment.armor}（护甲）。`,
     );
-    expect(state.messages[1]?.content).toBe("奥德里克把补丁斗篷穿到了护甲上。");
+    expect(state.messages[1]?.content).toBe("奥德里克穿上了补丁斗篷（护甲）。");
 
     // 写进 actor 记忆的反馈已经脱敏：道具名就是名字本身。
     const memories = await getGameMemories(handle.db, created.game.id);
@@ -194,8 +194,8 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     // 公共事件流按次记，不做「净变化」归并：两次换装就是两条。
     expect(state.messages.map((message) => message.kind)).toEqual(["equip", "equip"]);
     expect(state.messages.map((message) => message.content)).toEqual([
-      "守烬人把备用短刀穿到了武器上。",
-      "守烬人把裂齿短刃穿到了武器上。",
+      "守烬人穿上了备用短刀（武器）。",
+      "守烬人穿上了裂齿短刃（武器）。",
     ]);
   });
 
@@ -379,6 +379,12 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       .find((actor) => actor.name === "奥德里克");
     expect(keeper?.equipment.weapon).toBeUndefined();
     expect(keeper?.appearance.text).toBe("空着手，旧斗篷还披在肩上。");
+
+    // 公共事件流与玩家入口完全同路：NPC 自己换装也留下穿脱一条与外观一条。
+    expect(state.messages.map((message) => message.kind)).toEqual(["unequip", "appearance"]);
+    expect(state.messages[0]?.content).toBe("奥德里克卸下了掘墓人的铁锹（武器）。");
+    expect(state.messages[1]?.content).toBe("奥德里克的可见外观变了：空着手，旧斗篷还披在肩上。");
+    expect(state.messages.every((message) => message.sourceActorId === keeper?.id)).toBe(true);
   });
 });
 

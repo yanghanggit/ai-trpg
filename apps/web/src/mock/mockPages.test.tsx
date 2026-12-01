@@ -86,7 +86,7 @@ describe("mock 目录", () => {
 
     const log = openLog();
     expect(within(log).getByText("已载入 8 / 8 条")).toBeInTheDocument();
-    expect(within(log).getByText(/把干羊毛斗篷穿到了护甲上/)).toBeInTheDocument();
+    expect(within(log).getByText(/穿上了干羊毛斗篷（护甲）/)).toBeInTheDocument();
     // 外观那条不在这里补：重算是模型的事，mock 没有模型，编一段只会与投影打架。
     expect(within(log).queryByText(/的可见外观变了/)).not.toBeInTheDocument();
   });

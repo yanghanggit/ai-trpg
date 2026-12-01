@@ -104,7 +104,8 @@ export async function applyEquip(
     kind: "equip",
     stageId: resolved.stage.id,
     visibility: "stage",
-    content: `${actor.name}把${item.name}穿到了${label}上。`,
+    // 与发起人自己的反馈同一个说法（「你穿上了…（护甲）。」），换成人称与真名。
+    content: `${actor.name}穿上了${item.name}（${label}）。`,
   });
   return {
     feedback: `你穿上了${item.name}（${label}）。`,

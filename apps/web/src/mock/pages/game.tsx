@@ -157,12 +157,12 @@ function MockStage({
         onEquip: (item) => {
           setItems((previous) => equip(previous, item.name));
           setCurrent((previous) => takeOwnTurn(previous, view.viewer.actorId));
-          log("equip", `${view.viewer.name}把${item.name}穿到了${item.wearableSlot?.label}上。`);
+          log("equip", `${view.viewer.name}穿上了${item.name}（${item.wearableSlot?.label}）。`);
         },
         onUnequip: (item) => {
           setItems((previous) => unequip(previous, item.name));
           setCurrent((previous) => takeOwnTurn(previous, view.viewer.actorId));
-          log("unequip", `${view.viewer.name}把${item.wornSlot?.label}上的${item.name}卸了下来。`);
+          log("unequip", `${view.viewer.name}卸下了${item.name}（${item.wornSlot?.label}）。`);
         },
       }}
       renderActions={({ onClose }) => (

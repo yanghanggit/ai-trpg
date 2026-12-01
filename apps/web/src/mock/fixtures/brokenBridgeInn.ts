@@ -240,7 +240,7 @@ export const innHistory = {
     }),
     message(3, "announce", "温娜公开说：今夜谁都别上楼。", { sourceActorId: "w1" }),
     // 换装的两行：穿脱一条（谁把什么穿到哪个槽），外观重算一条（带新外观全文）。
-    message(4, "equip", "无名旅人把干羊毛斗篷穿到了护甲上。", { sourceActorId: "t1" }),
+    message(4, "equip", "无名旅人穿上了干羊毛斗篷（护甲）。", { sourceActorId: "t1" }),
     message(5, "appearance", "无名旅人的可见外观变了：干燥的羊毛斗篷披在肩上，领口的补丁朝外。", {
       sourceActorId: "t1",
     }),
