@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
 import { crowGraveFixtures, crowGraveHistory } from "../../mock/fixtures/game";
 import HistoryDrawer from "./HistoryDrawer";
@@ -63,6 +64,121 @@ describe("StagePage", () => {
     expect(stageCard).toHaveTextContent("坡地上插满木杆");
     expect(screen.queryByText("鸦葬岗的夜")).not.toBeInTheDocument();
     expect(screen.queryByText("crow-run-1")).not.toBeInTheDocument();
+  });
+
+  it("在场的人按顺位名次排，「轮到谁」只用 ▶ 标", () => {
+    // 名次顺序与投影原序故意不同：卡片顺序该听顺位的。
+    const order: ActionOrder = {
+      id: "o1",
+      status: "active",
+      createdAt: "2026-01-02T03:04:05.000Z",
+      completedAt: null,
+      clock: 0,
+      gameVersion: 0,
+      entries: [
+        {
+          actorId: "g1",
+          actorName: "盐贩子",
+          position: 1,
+          agility: 6,
+          turnsTaken: 0,
+          control: "agent",
+          alive: true,
+        },
+        {
+          actorId: "t1",
+          actorName: "无名旅人",
+          position: 2,
+          agility: 5,
+          turnsTaken: 0,
+          control: "player",
+          alive: true,
+        },
+        {
+          actorId: "w1",
+          actorName: "掌柜的",
+          position: 3,
+          agility: 4,
+          turnsTaken: 0,
+          control: "agent",
+          alive: true,
+        },
+      ],
+      nextActor: { position: 3, actorId: "w1", actorName: "掌柜的", control: "agent" },
+    };
+
+    render(
+      <StagePage
+        view={innFixtures.active}
+        order={order}
+        renderTurn={() => null}
+        renderHistory={() => null}
+      />,
+    );
+
+    const names = screen
+      .getAllByRole("button")
+      .map((node) => node.textContent ?? "")
+      .filter((text) => /盐贩子|无名旅人|掌柜的/.test(text));
+    expect(names[0]).toContain("盐贩子");
+    expect(names[1]).toContain("无名旅人");
+    expect(names[2]).toContain("掌柜的");
+    // 「我」走配色，「轮到」走符号：两者落在不同的卡上，互不冒充。
+    const cur = screen.getByRole("button", { name: /掌柜的/ });
+    expect(cur).toHaveClass("card--now");
+    expect(cur).not.toHaveClass("card--self");
+    expect(screen.getByRole("button", { name: /无名旅人/ })).toHaveClass("card--self");
+    expect(screen.getByRole("button", { name: /盐贩子/ })).not.toHaveClass("card--now");
+  });
+
+  it("不在顺位上的人接在末尾，不改投影原序", () => {
+    const order: ActionOrder = {
+      id: "o2",
+      status: "active",
+      createdAt: "2026-01-02T03:04:05.000Z",
+      completedAt: null,
+      clock: 0,
+      gameVersion: 0,
+      // 顺位开后进来的「盐贩子」不在名单里；另外两位都有名次。
+      entries: [
+        {
+          actorId: "w1",
+          actorName: "掌柜的",
+          position: 1,
+          agility: 6,
+          turnsTaken: 0,
+          control: "agent",
+          alive: true,
+        },
+        {
+          actorId: "t1",
+          actorName: "无名旅人",
+          position: 2,
+          agility: 5,
+          turnsTaken: 0,
+          control: "player",
+          alive: true,
+        },
+      ],
+      nextActor: { position: 1, actorId: "w1", actorName: "掌柜的", control: "agent" },
+    };
+
+    render(
+      <StagePage
+        view={innFixtures.active}
+        order={order}
+        renderTurn={() => null}
+        renderHistory={() => null}
+      />,
+    );
+
+    const names = screen
+      .getAllByRole("button")
+      .map((node) => node.textContent ?? "")
+      .filter((text) => /盐贩子|无名旅人|掌柜的/.test(text));
+    expect(names[0]).toContain("掌柜的");
+    expect(names[1]).toContain("无名旅人");
+    expect(names[2]).toContain("盐贩子");
   });
 
   it("没有出口、没有道具就不报数，卡面只留名字", () => {

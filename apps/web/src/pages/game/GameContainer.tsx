@@ -1,8 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { describeApiError } from "../../api/describeApiError";
+import { useEnsureActionOrder } from "../../features/action-order/useActionOrder";
 import { useGameView } from "../../features/games/useGameView";
 import { useActiveTurnJobs } from "../../features/turns/useTurnJob";
+import { useTurnPlay } from "../../features/turns/useTurnPlay";
 import HistoryDialog from "./HistoryDialog";
 import StagePage from "./StagePage";
 import TurnDialog from "./TurnDialog";
@@ -15,9 +17,25 @@ function describeProgress(job: {
   return job.progress?.detail ?? job.progress?.step ?? job.status;
 }
 
+/** 顶上那条提示：播放停在哪儿，或者有回合在别处跑。两者都不抢镜。 */
+function noticeOf(
+  playNote: string | null,
+  running: { progress: { step?: string; detail?: string } | null; status: string } | null,
+): string | null {
+  if (playNote !== null) {
+    return playNote;
+  }
+  return running === null
+    ? null
+    : `这一局有回合在跑（${describeProgress(running)}）；结束后重读这一页可以看到结果。`;
+}
+
 /** 取数；渲染交给 `StagePage`（mock 用的也是这个页面组件）。 */
 export default function GameContainer({ slug }: { slug: string }) {
   const game = useGameView(slug);
+  // 顺位由客户端要：没有就开一条，卡片上的「顺序」与「轮到」都读它。
+  const order = useEnsureActionOrder(slug, game.data?.game.status === "active");
+  const play = useTurnPlay(slug);
   // 有人（或刷新前的自己）正在推这一局：页面先给出事实，别让人对着旧投影干等。
   const activeJobs = useActiveTurnJobs(slug);
   const running = activeJobs.data?.[0] ?? null;
@@ -58,22 +76,20 @@ export default function GameContainer({ slug }: { slug: string }) {
     );
   }
 
+  const notice = noticeOf(play.note, running);
+
   return (
     <StagePage
       view={game.data}
+      order={order.data ?? null}
+      play={{ state: play.state, onToggle: play.toggle }}
       renderHistory={({ slug: gameSlug, onClose }) => (
         <HistoryDialog slug={gameSlug} onClose={onClose} />
       )}
       renderTurn={({ slug: gameSlug, onClose }) => (
         <TurnDialog slug={gameSlug} view={game.data} onClose={onClose} />
       )}
-      notice={
-        running === null ? undefined : (
-          <p className="muted">
-            {`这一局有回合在跑（${describeProgress(running)}）；结束后重读这一页可以看到结果。`}
-          </p>
-        )
-      }
+      notice={notice === null ? undefined : <p className="muted">{notice}</p>}
     />
   );
 }

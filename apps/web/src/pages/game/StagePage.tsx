@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
 import Dialog from "./Dialog";
 import ActorPanel from "./panels/ActorPanel";
@@ -39,7 +40,30 @@ type StagePageProps = {
   renderTurn: (args: { slug: string; onClose: () => void }) => ReactNode;
   /** 顶上的一条提示（例如「这一局有回合在跑」）；内容由外层决定，页面只留位置。 */
   notice?: ReactNode;
+  /**
+   * 当前顺位：只用来给在场角色排序与标出「轮到谁」。
+   *
+   * 顺位是全世界的，卡片只有这一个舞台的人，两个集合不等——所以顺序按名次，
+   * 不在这条顺位上的（顺位开后进来的、之后出生的）按投影原序接在末尾。
+   */
+  order?: ActionOrder | null;
+  /** 播放键：编排在容器里跑，页面只画一颗键。不给就不画（mock 也可以不给）。 */
+  play?: { state: "idle" | "playing"; onToggle: () => void };
 };
+
+/** 按顺位名次排在场的人；没有名次的接在末尾，保持投影原序。 */
+function orderedBySeat<T extends { actorId: string }>(
+  actors: readonly T[],
+  order: ActionOrder | null | undefined,
+): T[] {
+  const seats = new Map<string, number>();
+  for (const entry of order?.entries ?? []) {
+    seats.set(entry.actorId, entry.position);
+  }
+  const rank = (actor: T) => seats.get(actor.actorId) ?? Number.MAX_SAFE_INTEGER;
+  // 排序稳定：没上榜的人名次相同，相对次序仍是投影给的。
+  return [...actors].sort((left, right) => rank(left) - rank(right));
+}
 
 /** 头像上的字：本名的第一个字（引号、括号里的部分不算）。 */
 function initialOf(name: string): string {
@@ -58,12 +82,21 @@ function initialOf(name: string): string {
  * 打开舞台浮窗才列成按钮：从哪扇门出去属于「这个舞台」，不属于「我此刻看得见的东西」。卡片只放名字与一句提示，
  * 描写类文本（环境、外观）都在浮窗里——那是给模型读的上下文，不是主页要铺的东西。
  */
-export default function StagePage({ view, renderHistory, renderTurn, notice }: StagePageProps) {
+export default function StagePage({
+  view,
+  renderHistory,
+  renderTurn,
+  notice,
+  order,
+  play,
+}: StagePageProps) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const { stage, viewer } = view;
   const maxHp = viewer.stats.find((stat) => stat.key === "maxHp")?.value ?? 0;
   /** 出口数：封着的也算一扇，但两样都没有时卡面不报数，省下一行。 */
   const exits = stage.exits.length + stage.sealedExits.length;
+  /** 这一刻该谁动手；空表示顺位没跑起来，卡片只按原序排。 */
+  const nowActorId = order?.nextActor?.actorId ?? null;
   const open = (next: Sheet) => setSheet(next);
   const close = () => setSheet(null);
 
@@ -151,6 +184,11 @@ export default function StagePage({ view, renderHistory, renderTurn, notice }: S
         </div>
 
         <div className="game__actions">
+          {play === undefined ? null : (
+            <button type="button" className="action" onClick={play.onToggle}>
+              {play.state === "playing" ? "暂停" : "播放"}
+            </button>
+          )}
           <button type="button" className="action" onClick={() => open({ kind: "act" })}>
             动作
           </button>
@@ -209,18 +247,30 @@ export default function StagePage({ view, renderHistory, renderTurn, notice }: S
         </ul>
 
         <ul className="board__row">
-          {stage.actors.map((item) => {
-            // 「我」这张卡要一眼认得出：外框与名字都换成强调色，与旁人拉开距离。
-            const card = item.self ? "card card--self" : "card";
+          {orderedBySeat(stage.actors, order).map((item) => {
+            // 两个通道分开：「我」走配色（恒定的身份），「轮到谁」走位置与符号（会变的时刻）。
+            const card = [
+              "card",
+              item.self ? "card--self" : "",
+              item.actorId === nowActorId ? "card--now" : "",
+              item.alive ? "" : "card--faded",
+            ]
+              .filter(Boolean)
+              .join(" ");
             return (
               <li key={item.actorId}>
                 <button
                   type="button"
-                  className={item.alive ? card : `${card} card--faded`}
+                  className={card}
                   onClick={() =>
                     item.self ? open({ kind: "me" }) : open({ kind: "actor", actor: item })
                   }
                 >
+                  {item.actorId === nowActorId ? (
+                    <span className="card__now" title="轮到他">
+                      ▶
+                    </span>
+                  ) : null}
                   <span className="card__kind">{item.self ? "我" : "角色"}</span>
                   <span className="card__title">{item.name}</span>
                   {/* 引用（`#12` 或称呼）不上面板：点开这张卡里面就有，卡面只留人物。 */}

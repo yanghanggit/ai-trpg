@@ -560,6 +560,7 @@ code {
 
 /* 竖卡片：定宽 + 固定比例。舞台、锚点、角色都是同一种卡，所以这个比例全局统一一处。 */
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -657,6 +658,21 @@ code {
 .card--self .card__kind,
 .card--self .card__title {
   color: var(--accent);
+}
+
+/* 「轮到谁」只用位置与符号，不借强调色——那是「我」的颜色。
+   一道贴边的亮线当光标，角上一枚 ▶ 指明是谁：卡片自己不动，标记在动。 */
+.card--now {
+  box-shadow: inset 0 2px 0 #dbe7f2;
+}
+
+.card__now {
+  position: absolute;
+  top: 13px;
+  right: 14px;
+  font-size: 10px;
+  line-height: 1;
+  color: #dbe7f2;
 }
 
 /* 小一号的卡面装不下基础字号：同一套读法整体降一档，摘要再让出两行。 */

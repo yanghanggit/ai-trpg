@@ -1,3 +1,4 @@
+import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
 import { bellMonasteryFixtures, bellMonasteryHistory } from "./bellMonastery";
@@ -280,6 +281,89 @@ export const gameHistories: Record<string, Record<string, GameMessage[]>> = {
   "dark-fantasy:broken-bridge-inn": innHistory,
   "dark-fantasy:bell-monastery": bellMonasteryHistory,
   "dark-fantasy:crow-grave": crowGraveHistory,
+};
+
+/**
+ * 一条顺位：名次由服务端按敏捷算，这里只抄结果。
+ *
+ * `nextActor` 不手写，按服务端的口径算出来：**计数最少者，同值取名次靠前**（`docs/action-order.md`）。
+ * 手写一个「轮到第 2 位」很容易与计数自相矛盾——那样点播放的第一步就不对了。
+ */
+function seatOrder(
+  id: string,
+  seats: {
+    actorId: string;
+    actorName: string;
+    agility?: number;
+    control?: "agent" | "player";
+    turns?: number;
+  }[],
+): ActionOrder {
+  const entries = seats.map((seat, index) => ({
+    actorId: seat.actorId,
+    actorName: seat.actorName,
+    position: index + 1,
+    agility: seat.agility ?? 5,
+    turnsTaken: seat.turns ?? 0,
+    control: seat.control ?? ("agent" as const),
+    alive: true,
+  }));
+  const alive = entries.filter((entry) => entry.alive);
+  const least = Math.min(...alive.map((entry) => entry.turnsTaken));
+  const at = alive.find((entry) => entry.turnsTaken === least);
+  return {
+    id,
+    status: "active",
+    createdAt: "2026-01-02T10:00:00.000Z",
+    completedAt: null,
+    entries,
+    clock: 0,
+    gameVersion: 0,
+    nextActor:
+      at === undefined
+        ? null
+        : {
+            position: at.position,
+            actorId: at.actorId,
+            actorName: at.actorName,
+            control: at.control,
+          },
+  };
+}
+
+export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
+  "dark-fantasy:broken-bridge-inn": {
+    // 玩家已经动过一轮，所以轮到掌柜的——不是开局那一瞬（那时计数全零，该轮到位列第一的人）。
+    active: seatOrder("o-inn", [
+      { actorId: "t1", actorName: "无名旅人", control: "player", turns: 1 },
+      { actorId: "w1", actorName: "掌柜的" },
+      { actorId: "g1", actorName: "盐贩子" },
+    ]),
+    changed: seatOrder("o-inn-changed", [
+      { actorId: "t1", actorName: "无名旅人", control: "player", turns: 1 },
+      { actorId: "w1", actorName: "掌柜的", turns: 1 },
+      { actorId: "g1", actorName: "盐贩子" },
+    ]),
+  },
+  "dark-fantasy:bell-monastery": {
+    // 只有自己一个人：轮到谁都是自己，播放一按就停。
+    active: seatOrder("o-bell", [{ actorId: "n1", actorName: "无名者", control: "player" }]),
+    graveyard: seatOrder("o-bell-grave", [
+      { actorId: "n1", actorName: "无名者", control: "player", turns: 1 },
+      { actorId: "o1", actorName: "#8", turns: 1 },
+      { actorId: "c1", actorName: "#9" },
+      { actorId: "b1", actorName: "#10" },
+    ]),
+  },
+  "dark-fantasy:crow-grave": {
+    active: seatOrder("o-crow", [
+      { actorId: "a1", actorName: "拾骨人伊莱", control: "player", turns: 1 },
+      { actorId: "a2", actorName: "收尸人卡尔" },
+    ]),
+    sealed: seatOrder("o-crow-sealed", [
+      { actorId: "a1", actorName: "拾骨人伊莱", control: "player" },
+    ]),
+  },
 };
 
 /** mock 里有数据的剧本名：入口页拿它当内容包列表，避免选了没有数据的包。 */
