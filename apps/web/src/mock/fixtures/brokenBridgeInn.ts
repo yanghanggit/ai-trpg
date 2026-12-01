@@ -231,6 +231,71 @@ export const innHistory = {
     }),
     message(6, "environment_change", "湿柴在炉膛里爆了一声，火星溅到石沿上。"),
     message(7, "wait", "无名旅人留在原地，继续观察四周。", { sourceActorId: "t1" }),
+    message(8, "environment_change", "门缝里渗进来的泥水在地上摊开一小片，慢慢向柜台那边爬。"),
+    message(9, "say", "无名旅人对温娜说：「桥那边塌了半边，我是蹚水过来的。」", {
+      sourceActorId: "t1",
+      targetActorId: "w1",
+    }),
+    message(10, "say", "温娜对无名旅人说：「塌了就别想着今晚回去。」", {
+      sourceActorId: "w1",
+      targetActorId: "t1",
+    }),
+    message(11, "wait", "戈特留在原地，继续观察四周。", { sourceActorId: "g1" }),
+    message(12, "environment_change", "楼上传来一声闷响，像是有东西从木板床上滚了下来。"),
+    message(13, "say", "戈特对温娜说：「楼上那位又醒了？」", {
+      sourceActorId: "g1",
+      targetActorId: "w1",
+    }),
+    message(14, "whisper", "温娜对戈特耳语：别去碰楼梯口那块布帘。", {
+      sourceActorId: "w1",
+      targetActorId: "g1",
+      visibility: "private",
+    }),
+    message(15, "wait", "无名旅人留在原地，继续观察四周。", { sourceActorId: "t1" }),
+    message(16, "environment_change", "炉膛里的火苗矮下去一截，铁钩上的水汽凝成水滴。"),
+    message(17, "move", "戈特从桌边挪到门边。", { sourceActorId: "g1" }),
+    message(18, "say", "戈特对无名旅人说：「门是我开的，你别站太近。」", {
+      sourceActorId: "g1",
+      targetActorId: "t1",
+    }),
+    message(19, "pickup", "无名旅人从柜台上拾取了半截蜡烛。", { sourceActorId: "t1" }),
+    message(20, "say", "温娜对无名旅人说：「拿了就点着，别把蜡油滴在桌上。」", {
+      sourceActorId: "w1",
+      targetActorId: "t1",
+    }),
+    message(21, "environment_change", "蜡烛点起来，火光把三个人的影子推到墙上。"),
+    message(22, "announce", "戈特公开说：雨小一点我就走，谁都别拦。", { sourceActorId: "g1" }),
+    message(23, "wait", "温娜留在原地，继续观察四周。", { sourceActorId: "w1" }),
+    message(24, "environment_change", "窗外一道闪，屋里所有铜器一起亮了一下。"),
+    message(25, "say", "无名旅人对戈特说：「桥头的绳子还挂着，明早能过去。」", {
+      sourceActorId: "t1",
+      targetActorId: "g1",
+    }),
+    message(26, "equip", "无名旅人穿上了贴身的骨符（饰品）。", { sourceActorId: "t1" }),
+    message(27, "appearance", "无名旅人的可见外观变了：湿斗篷外多了一枚贴在腰上的旧骨片。", {
+      sourceActorId: "t1",
+    }),
+    message(28, "whisper", "戈特对无名旅人耳语：那枚骨头别让旁人看见。", {
+      sourceActorId: "g1",
+      targetActorId: "t1",
+      visibility: "private",
+    }),
+    message(29, "world_notification", "夜往深里走了一层。"),
+    message(30, "environment_change", "炉膛里的炭塌了一角，火星顺着炉沿烧到了柴堆边缘。"),
+    message(31, "say", "温娜对戈特说：「踩灭它。」", {
+      sourceActorId: "w1",
+      targetActorId: "g1",
+    }),
+    message(32, "brawl", "戈特扑向炉膛边的柴堆。", { sourceActorId: "g1", targetActorId: null }),
+    message(33, "environment_change", "火被踩灭在石沿上，屋里只剩蜡烛那点光。"),
+    message(34, "unequip", "无名旅人卸下了灰羊毛围巾（饰品）。", { sourceActorId: "t1" }),
+    message(35, "appearance", "无名旅人的可见外观变了：领口空了出来，湿痕还留在颈上。", {
+      sourceActorId: "t1",
+    }),
+    message(36, "say", "戈特对无名旅人说：「你这身干得快啊，老兄。」", {
+      sourceActorId: "g1",
+      targetActorId: "t1",
+    }),
   ],
   changed: [
     message(1, "environment_change", "雨把门板砸得直响，炉膛里的火压得很低。"),

@@ -22,6 +22,12 @@ body,
   min-height: 100%;
 }
 
+/* 有模态浮窗时，后面那一页不再滚动：遮罩上的滚动手势不该把背景挪走。
+   `:has` 让这条规则跟着「有没有开着的 dialog」自动进出，不用 JS 加锁与解锁。 */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 body {
   margin: 0;
   font-family:
@@ -419,6 +425,9 @@ code {
 
 .game__bar {
   display: flex;
+  /* 顶上这一排按钮装不下就换行：让它横向溢出的话，整页会多出一条可以左右拖的缝，
+     开浮窗时浏览器把焦点滚进来，后面那一页就跟着挪了。 */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -495,6 +504,7 @@ code {
 
 .game__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -724,7 +734,16 @@ code {
   opacity: 0.5;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1080px) {
+  /* 中等宽度先让按钮自己瘦一点，别急着换行：两行顶栏比一行紧凑的更占地方。 */
+  .action {
+    min-width: 74px;
+    padding: 9px 12px;
+  }
+}
+
+@media (max-width: 880px) {
+  /* 窄到卡片排到右边时，这颗键会压住最后一张卡：收起来，顶部那颗「播放」还在。 */
   .play-fab {
     display: none;
   }
@@ -886,6 +905,10 @@ code {
 
 /* 浮窗：原生 dialog，样式只管尺寸与配色。 */
 .sheet {
+  /* 弹窗自己也是一个「滚到头就不再往外传」的容器：遮罩上的滚动手势不该落到后面那一页。
+     overflow: hidden 让它成为滚动容器，overscroll-behavior 才有作用。 */
+  overflow: hidden;
+  overscroll-behavior: contain;
   width: min(720px, calc(100vw - 32px));
   max-height: min(80vh, 880px);
   padding: 0;
@@ -938,6 +961,8 @@ code {
 .sheet__body {
   padding: 18px 20px 22px;
   overflow-y: auto;
+  /* 滚到头之后别再把手势交给后面那一页：弹窗里的滚动只属于弹窗。 */
+  overscroll-behavior: contain;
   max-height: calc(80vh - 62px);
 }
 

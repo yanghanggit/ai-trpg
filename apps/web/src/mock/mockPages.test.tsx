@@ -65,7 +65,7 @@ describe("mock 目录", () => {
       fireEvent.click(screen.getByRole("button", { name: "记录" }));
       return screen.getByRole("dialog", { name: "记录" });
     };
-    expect(within(openLog()).getByText("已载入 7 / 7 条")).toBeInTheDocument();
+    expect(within(openLog()).getByText("已载入 36 / 36 条")).toBeInTheDocument();
     fireEvent.click(
       within(screen.getByRole("dialog", { name: "记录" })).getByRole("button", {
         name: "关闭",
@@ -85,10 +85,12 @@ describe("mock 目录", () => {
     fireEvent.click(within(bag).getByRole("button", { name: "关闭" }));
 
     const log = openLog();
-    expect(within(log).getByText("已载入 8 / 8 条")).toBeInTheDocument();
-    expect(within(log).getByText(/穿上了干羊毛斗篷（护甲）/)).toBeInTheDocument();
-    // 外观那条不在这里补：重算是模型的事，mock 没有模型，编一段只会与投影打架。
-    expect(within(log).queryByText(/的可见外观变了/)).not.toBeInTheDocument();
+    expect(within(log).getByText("已载入 37 / 37 条")).toBeInTheDocument();
+    // 补的就是那一条穿脱：滚到最后，最后一行是它，后面没有跟着外观行。
+    // （外观那条不在这里补：重算是模型的事，mock 没有模型，编一段只会与投影打架。）
+    const rows = [...log.querySelectorAll(".entries > li")];
+    expect(rows.at(-1)).toHaveTextContent("穿上了干羊毛斗篷（护甲）");
+    expect(rows.at(-1)).not.toHaveTextContent("可见外观变了");
   });
 
   it("卸下武器之后，动作清单里就没有挥击了", () => {
