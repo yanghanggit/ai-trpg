@@ -12,7 +12,7 @@ export default function ActorPanel({ actor }: { actor: Card }) {
           <dd>{actor.name}</dd>
         </div>
         <div>
-          <dt>编号</dt>
+          <dt>引用</dt>
           <dd>
             <code>{actor.token}</code>
           </dd>

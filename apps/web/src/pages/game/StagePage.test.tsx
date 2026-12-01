@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { gameFixtures, gameHistoryFixtures } from "../../mock/fixtures/game";
+import { crowGraveFixtures, crowGraveHistory } from "../../mock/fixtures/game";
 import HistoryDrawer from "./HistoryDrawer";
 import StagePage from "./StagePage";
 
-function renderGame(state: keyof typeof gameFixtures = "active") {
+function renderGame(state: keyof typeof crowGraveFixtures = "active") {
   // 不套 Router：这一页不该依赖路由（没有返回入口之类的导航）。
   return render(
     <StagePage
-      view={gameFixtures[state]}
+      view={crowGraveFixtures[state]}
       renderTurn={({ onClose }) => (
         <button type="button" onClick={onClose}>
           提交这一回合
@@ -18,8 +18,8 @@ function renderGame(state: keyof typeof gameFixtures = "active") {
         <HistoryDrawer
           onClose={onClose}
           history={{
-            items: gameHistoryFixtures[state],
-            total: gameHistoryFixtures[state].length,
+            items: crowGraveHistory[state],
+            total: crowGraveHistory[state].length,
             hasMore: false,
             loadMore: () => undefined,
             loading: false,
@@ -44,6 +44,10 @@ describe("StagePage", () => {
 
     // 锚点卡面只有描写与「道具 n」，具体名字点开浮窗才看。
     const anchorCard = screen.getByRole("button", { name: /锚点\s*最高的木杆/ });
+    // 锚点比舞台卡小一号（同一个 7/10 比例），所以两者在视觉上分得开。
+    expect(anchorCard).toHaveClass("card--anchor");
+    expect(stageCard).toHaveClass("card");
+    expect(stageCard).not.toHaveClass("card--anchor");
     expect(anchorCard).toHaveTextContent("杆上挂着褪色的布条");
     expect(anchorCard.querySelector(".card__count")).toHaveTextContent("道具 1");
     expect(anchorCard).not.toHaveTextContent("旧骨哨");
@@ -58,6 +62,31 @@ describe("StagePage", () => {
     expect(stageCard).toHaveTextContent("坡地上插满木杆");
     expect(screen.queryByText("鸦葬岗的夜")).not.toBeInTheDocument();
     expect(screen.queryByText("crow-run-1")).not.toBeInTheDocument();
+  });
+
+  it("卡面只写「我 / 角色 + 名字」：引用留在浮窗里", () => {
+    renderGame();
+
+    // 卡面不再摆引用：重名或没称呼时那里会出现 `#12`，而点开浮窗同样看得到。
+    expect(screen.getByRole("button", { name: /我\s*拾骨人伊莱/ })).not.toHaveTextContent("#1");
+    expect(screen.getByRole("button", { name: /角色\s*收尸人卡尔/ })).not.toHaveTextContent("#2");
+  });
+
+  it("「我」那张卡单独一类：旁人卡不带这个修饰", () => {
+    renderGame();
+
+    const self = screen.getByRole("button", { name: /我\s*拾骨人伊莱/ });
+    expect(self).toHaveClass("card--self");
+    expect(screen.getByRole("button", { name: /角色\s*收尸人卡尔/ })).not.toHaveClass("card--self");
+    // 锚点卡也不会被认成自己。
+    expect(screen.getByRole("button", { name: /锚点\s*最高的木杆/ })).not.toHaveClass("card--self");
+  });
+
+  it("死掉的角色只在卡面标一句「已死」", () => {
+    renderGame("sealed");
+
+    expect(screen.getByRole("button", { name: /角色\s*收尸人卡尔/ })).toHaveTextContent("已死");
+    expect(screen.getByRole("button", { name: /我\s*拾骨人伊莱/ })).not.toHaveTextContent("已死");
   });
 
   it("点舞台卡片看环境与出口，点锚点看承载", () => {
@@ -99,7 +128,7 @@ describe("StagePage", () => {
     expect(within(sheet).getByText("crow-run-1")).toBeInTheDocument();
   });
 
-  it("点别人的卡片：浮窗给出称呼、编号、生死与外观", () => {
+  it("点别人的卡片：浮窗给出称呼、引用、生死与外观", () => {
     renderGame();
 
     fireEvent.click(screen.getByRole("button", { name: /角色\s*收尸人卡尔/ }));

@@ -575,6 +575,18 @@ code {
   cursor: pointer;
 }
 
+/* 锚点是舞台上的东西，不是主角：同一个比例里小一号，排在一起一眼分得出两类。
+   宽度按舞台卡的比例缩，内距跟着缩；字号在后面跟基础样式一起覆盖。 */
+.card--anchor {
+  width: clamp(132px, 9.6vw, 160px);
+  gap: 6px;
+  padding: 12px 13px 13px;
+  border-radius: 12px;
+  /* 行高由最高那张（舞台卡）定，但锚点卡靠自己的比例定高、贴着底边站：
+     两类卡的描写块就落在同一条底线上了。 */
+  align-self: flex-end;
+}
+
 .card:hover {
   border-color: var(--accent);
 }
@@ -631,6 +643,41 @@ code {
 
 .card--faded .card__title {
   color: var(--muted);
+}
+
+/* 自己那张卡是「你」：描边、底色、名字一起换成强调色，旁人一眼分出这是玩家控制的那一个。
+   卡面上的「我」字是画面之外的第二信号（读屏、色觉差异），不是靠它在视觉上区分。 */
+.card--self {
+  border-color: #e0a35c8c;
+  background:
+    linear-gradient(180deg, #e0a35c1f, #e0a35c0a),
+    linear-gradient(180deg, var(--panel-soft), var(--panel));
+}
+
+.card--self .card__kind,
+.card--self .card__title {
+  color: var(--accent);
+}
+
+/* 小一号的卡面装不下基础字号：同一套读法整体降一档，摘要再让出两行。 */
+.card--anchor .card__kind {
+  font-size: 10px;
+}
+
+.card--anchor .card__title {
+  font-size: 15px;
+}
+
+.card--anchor .card__hint {
+  font-size: 11px;
+}
+
+.card--anchor .card__count {
+  font-size: 12px;
+}
+
+.card--anchor .card__line--clamp {
+  -webkit-line-clamp: 2;
 }
 
 /* 横向滚动条压细一点，别把卡片挤扁。 */

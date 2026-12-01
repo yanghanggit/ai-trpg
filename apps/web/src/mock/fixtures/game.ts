@@ -1,5 +1,7 @@
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
+import { bellMonasteryFixtures, bellMonasteryHistory } from "./bellMonastery";
+import { innFixtures, innHistory } from "./brokenBridgeInn";
 
 /**
  * 局内页的 fixture：都是完整的观看者投影。
@@ -63,7 +65,7 @@ const viewer = {
   ],
 };
 
-export const gameFixtures = {
+export const crowGraveFixtures = {
   /** 局中：有锚点、有同伴、有日志、有两个出口。 */
   active: {
     game,
@@ -205,10 +207,10 @@ export const gameFixtures = {
   },
 } satisfies Record<string, GameView>;
 
-export type GameMockState = keyof typeof gameFixtures;
+export type CrowGraveState = keyof typeof crowGraveFixtures;
 
 /** 「记录」浮窗的 fixture：与页面状态同名，打开时按状态给一条流。 */
-export const gameHistoryFixtures: Record<GameMockState, GameMessage[]> = {
+export const crowGraveHistory: Record<CrowGraveState, GameMessage[]> = {
   // 18 条：侧板只有一屏高，这个量能真的上下滚一滚。
   active: [
     message(1, "stage_opening", "鸦葬岗的夜开始了。坡上的木杆在风里响。"),
@@ -260,6 +262,28 @@ export const gameHistoryFixtures: Record<GameMockState, GameMessage[]> = {
     },
   ],
 };
+
+/**
+ * 剧本 → 这个剧本在局内页上的样子。
+ *
+ * 键就是 `apps/server/seeds/index.ts` 里的内容包名：入口页的「内容包」下拉、目录里的分组、
+ * 局内页的数据都读这一份，所以加一个剧本只加数据，不动流程。第一个状态是建局后的默认状态。
+ */
+export const gameVariants: Record<string, Record<string, GameView>> = {
+  "dark-fantasy:broken-bridge-inn": innFixtures,
+  "dark-fantasy:bell-monastery": bellMonasteryFixtures,
+  "dark-fantasy:crow-grave": crowGraveFixtures,
+};
+
+/** 「记录」浮窗的 fixture：与状态同名，按剧本分开——两个剧本说的是两局不同的事。 */
+export const gameHistories: Record<string, Record<string, GameMessage[]>> = {
+  "dark-fantasy:broken-bridge-inn": innHistory,
+  "dark-fantasy:bell-monastery": bellMonasteryHistory,
+  "dark-fantasy:crow-grave": crowGraveHistory,
+};
+
+/** mock 里有数据的剧本名：入口页拿它当内容包列表，避免选了没有数据的包。 */
+export const mockPackNames = Object.keys(gameVariants);
 
 /**
  * 事件流的一行：只写有变化的部分，其余按「发生在鸦葬岗、公开、无人称」补齐。

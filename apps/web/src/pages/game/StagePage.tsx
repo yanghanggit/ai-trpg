@@ -189,7 +189,7 @@ export default function StagePage({ view, renderHistory, renderTurn, notice }: S
             <li key={item.key}>
               <button
                 type="button"
-                className="card"
+                className="card card--anchor"
                 onClick={() => open({ kind: "anchor", anchor: item })}
               >
                 <span className="card__kind">锚点</span>
@@ -210,24 +210,26 @@ export default function StagePage({ view, renderHistory, renderTurn, notice }: S
         </ul>
 
         <ul className="board__row">
-          {stage.actors.map((item) => (
-            <li key={item.actorId}>
-              <button
-                type="button"
-                className={item.alive ? "card" : "card card--faded"}
-                onClick={() =>
-                  item.self ? open({ kind: "me" }) : open({ kind: "actor", actor: item })
-                }
-              >
-                <span className="card__kind">{item.self ? "我" : "角色"}</span>
-                <span className="card__title">{item.name}</span>
-                <span className="card__hint">
-                  <code>{item.token}</code>
-                  {item.alive ? "" : " · 已死"}
-                </span>
-              </button>
-            </li>
-          ))}
+          {stage.actors.map((item) => {
+            // 「我」这张卡要一眼认得出：外框与名字都换成强调色，与旁人拉开距离。
+            const card = item.self ? "card card--self" : "card";
+            return (
+              <li key={item.actorId}>
+                <button
+                  type="button"
+                  className={item.alive ? card : `${card} card--faded`}
+                  onClick={() =>
+                    item.self ? open({ kind: "me" }) : open({ kind: "actor", actor: item })
+                  }
+                >
+                  <span className="card__kind">{item.self ? "我" : "角色"}</span>
+                  <span className="card__title">{item.name}</span>
+                  {/* 引用（`#12` 或称呼）不上面板：点开这张卡里面就有，卡面只留人物。 */}
+                  {item.alive ? null : <span className="card__hint">已死</span>}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </section>
 

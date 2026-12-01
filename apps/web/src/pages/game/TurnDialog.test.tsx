@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { gameFixtures } from "../../mock/fixtures/game";
+import { crowGraveFixtures } from "../../mock/fixtures/game";
 import TurnDialog from "./TurnDialog";
 
-const view = gameFixtures.active;
+const view = crowGraveFixtures.active;
 const self = view.viewer.actorId;
 
 function order(control: "agent" | "player") {

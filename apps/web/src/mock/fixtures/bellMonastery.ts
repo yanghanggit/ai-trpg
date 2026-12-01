@@ -1,0 +1,200 @@
+import type { GameMessage } from "../../features/games/useGameMessages";
+import type { GameView } from "../../features/games/useGameView";
+
+/**
+ * 枯钟修道院（`dark-fantasy:bell-monastery`）的观看者投影。
+ *
+ * 内容层在 `apps/server/seeds/dark-fantasy/bell-monastery.ts`。玩家是那具从棺材里爬出来的
+ * 「无名者」——他谁也不认识，所以墓园里三个人在卡面上只有编号：这是「不认识就显示 `#`」
+ * 的真实样子，不是占位符。
+ */
+
+const game = {
+  id: "5f2b8c10-0000-4000-8000-00000000a001",
+  name: "枯钟修道院的故事",
+  slug: "mock-bell-monastery",
+  status: "active" as const,
+  version: 2,
+  contentVersion: "bell-monastery.v18",
+};
+
+const viewer = {
+  actorId: "n1",
+  signatureId: "s4",
+  name: "无名者",
+  appearance:
+    "身上裹着半幅发黄的裹尸布，布角拖过石灰；皮肤灰白，指甲缝里塞着干涸的黑蜡与棺木屑，锁骨上留着被锁链磨出的暗红旧痕；颈上挂着半截被鼠牙啃过的断链，断口发亮；走路时关节会发出干涩的响声。",
+  concealed: false,
+  hp: 20,
+  stats: [
+    { key: "maxHp", label: "最大生命", value: 20 },
+    { key: "strength", label: "力量", value: 12 },
+    { key: "wisdom", label: "智慧", value: 2 },
+    { key: "agility", label: "敏捷", value: 3 },
+  ],
+  items: [
+    {
+      name: "发黄的裹尸布",
+      kind: "equipment",
+      kindLabel: "装备",
+      description: "半幅发黄的粗麻裹尸布，布角沾着湿泥与石灰，还留着尸坑的霉味。",
+    },
+    {
+      name: "颈上的断链",
+      kind: "accessory",
+      kindLabel: "饰品",
+      description: "半截被鼠牙啃过的铁链，断口发亮，仍挂在颈间。",
+    },
+    {
+      name: "撬弯的棺钉",
+      kind: "weapon",
+      kindLabel: "武器",
+      description: "从棺盖上撬下来的一截铁钉，钉尖被撬弯，握在手里像一把短锥。",
+    },
+  ],
+};
+
+export const bellMonasteryFixtures = {
+  /** 开局：他还在棺材里，只有自己，只有一条往上爬的路。 */
+  active: {
+    game,
+    viewer,
+    stage: {
+      id: "st-coffin",
+      name: "棺材",
+      environment:
+        "棺内很窄，肩背抵着两侧棺板；棺盖缝里漏下石灰和一线灰白的天光，空气里全是土腥与蜡味。内壁的符文在暗处泛出干涸的黑亮，钟形花纹中央被指甲抠出一道浅坑，坑里还剩着黑蜡的碎屑。棺底积着薄薄一层石灰、碎木屑和几粒发黑的种子；棺角被鼠牙啃出一个破洞。",
+      anchors: [],
+      actors: [
+        {
+          actorId: "n1",
+          signatureId: "s4",
+          token: "无名者",
+          name: "无名者",
+          appearance: "身上裹着半幅发黄的裹尸布，布角拖过石灰；颈上挂着半截被鼠牙啃过的断链。",
+          self: true,
+          alive: true,
+        },
+      ],
+      // 只往上通墓园：坑壁陡，回不去。
+      exits: [{ stageId: "st-graveyard", name: "墓园", ref: "#1" }],
+      sealedExits: [],
+    },
+    names: [],
+    visitedStages: [{ stageId: "st-coffin", name: "棺材" }],
+  },
+
+  /** 爬到墓园：一个守门人和两条狗，他一个都不认识，所以只有编号。 */
+  graveyard: {
+    game: { ...game, version: 6 },
+    viewer,
+    stage: {
+      id: "st-graveyard",
+      name: "墓园",
+      environment:
+        "墓园被一圈倒塌的石墙围住，石灰在枯草上结出白斑；墓碑之间插着几十块木牌，只剩模糊的日期。北侧铁闸门缠着三圈铁链，锁孔里塞着蜡。西侧石阶向下没入黑暗，东边小屋后飘出焦糊味。南面斜坡塌了半边，坡底的坑沿上搁着一口只压了薄土的棺材；坡能爬上来，却下不去。",
+      anchors: [
+        {
+          key: "lock",
+          label: "锁孔",
+          description: "铁闸门上被干蜡塞住的锁孔。",
+          items: [],
+        },
+      ],
+      actors: [
+        {
+          actorId: "n1",
+          signatureId: "s4",
+          token: "无名者",
+          name: "无名者",
+          appearance: "身上裹着半幅发黄的裹尸布，布角拖过石灰；颈上挂着半截被鼠牙啃过的断链。",
+          self: true,
+          alive: true,
+        },
+        {
+          actorId: "o1",
+          signatureId: "s1",
+          token: "#8",
+          name: "#8",
+          appearance: "旧呢斗篷上沾着石灰与新土，背后斜靠一把磨亮的铁锹。",
+          self: false,
+          alive: true,
+        },
+        {
+          actorId: "c1",
+          signatureId: "s2",
+          token: "#9",
+          name: "#9",
+          appearance: "一条黑狗，肋骨顶着一层湿亮的皮，左耳缺了一角。",
+          self: false,
+          alive: true,
+        },
+        {
+          actorId: "b1",
+          signatureId: "s3",
+          token: "#10",
+          name: "#10",
+          appearance: "灰扑扑的小鼠，左后腿有点瘸，尾巴尖被咬断过。",
+          self: false,
+          alive: true,
+        },
+      ],
+      exits: [
+        { stageId: "st-cellar", name: "地窖", ref: "#3" },
+        { stageId: "st-crematorium", name: "焚尸房", ref: "#5" },
+        { stageId: "st-gate", name: "铁闸门", ref: "#6" },
+      ],
+      sealedExits: [],
+    },
+    names: [],
+    visitedStages: [
+      { stageId: "st-coffin", name: "棺材" },
+      { stageId: "st-graveyard", name: "墓园" },
+    ],
+  },
+} satisfies Record<string, GameView>;
+
+/**
+ * 「记录」浮窗：事件流是上帝视角、带真名的，所以这里能看见「奥德里克」——
+ * 而卡面上还只有 `#8`。这个落差就是「认知」与「回顾」两条通道的分工。
+ */
+export const bellMonasteryHistory = {
+  active: [
+    message(1, "stage_opening", "棺材里的石灰落了一层，棺盖缝里漏下一线灰白的天光。"),
+    message(2, "action_observation", "你把棺盖推开一道缝，土和石灰掉进领口。"),
+  ],
+  graveyard: [
+    message(1, "stage_opening", "棺材里的石灰落了一层，棺盖缝里漏下一线灰白的天光。"),
+    message(2, "action_observation", "你把棺盖推开一道缝，土和石灰掉进领口。"),
+    message(3, "move", "无名者从棺材走向墓园。"),
+    message(4, "say", "奥德里克对无名者说：「站着别动。你从哪儿爬出来的。」", {
+      sourceActorId: "o1",
+      targetActorId: "n1",
+    }),
+    message(5, "action_observation", "那条黑狗压低了身子，喉咙里的声音一直没停。", {
+      sourceActorId: "c1",
+    }),
+    message(6, "environment_observation", "石灰在枯草上结出白斑，铁闸门上的链条响了一声。"),
+  ],
+} satisfies Record<keyof typeof bellMonasteryFixtures, GameMessage[]>;
+
+/** 事件流的一行：只写有变化的部分，其余按「发生在墓园、公开、无人称」补齐。 */
+function message(
+  sequence: number,
+  kind: string,
+  content: string,
+  extra: Partial<GameMessage> = {},
+): GameMessage {
+  return {
+    id: `bell-m${sequence}`,
+    sequence,
+    kind,
+    stageId: "st-graveyard",
+    sourceActorId: null,
+    targetActorId: null,
+    visibility: "stage",
+    content,
+    createdAt: `2026-02-02T20:${String(sequence).padStart(2, "0")}:00.000Z`,
+    ...extra,
+  };
+}

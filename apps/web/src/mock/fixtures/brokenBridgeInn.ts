@@ -1,0 +1,250 @@
+import type { GameMessage } from "../../features/games/useGameMessages";
+import type { GameView } from "../../features/games/useGameView";
+
+/**
+ * 断桥客栈（`dark-fantasy:broken-bridge-inn`）的观看者投影。
+ *
+ * 内容层在 `apps/server/seeds/dark-fantasy/broken-bridge-inn.ts`；这里只抄「这一局在玩家
+ * 眼里是什么样」：一间没有出口的炉厅、三个能开口的人、四件随身物。抄形状不抄 id 与序号——
+ * 序号由引擎按建局顺序分配，fixture 里只要看起来合理。
+ *
+ * 这个剧本专门用来开发非战斗动作与外观通知：`say` / `whisper` / `announce` 走公共事件流，
+ * `equip` / `unequip` 只写自己的过程与旁人的外观观察。
+ */
+
+const game = {
+  id: "9a3c1d20-0000-4000-8000-00000000b001",
+  name: "断桥客栈的故事",
+  slug: "mock-inn",
+  status: "active" as const,
+  version: 3,
+  contentVersion: "broken-bridge-inn.v2",
+};
+
+/** 玩家是那个无名旅人：湿斗篷与围巾都在身上，行李里还有一件干的与一枚骨符。 */
+const viewer = {
+  actorId: "t1",
+  signatureId: "s3",
+  name: "无名旅人",
+  appearance:
+    "湿透的旧斗篷一直盖到膝盖，兜帽压得很低，只露出下巴和一段发白的嘴唇；领口绕着一条湿透的灰羊毛围巾，末端贴在胸口；靴子上全是泥，走路时几乎没有声音。",
+  concealed: false,
+  hp: 20,
+  stats: [
+    { key: "maxHp", label: "最大生命", value: 20 },
+    { key: "strength", label: "力量", value: 10 },
+    { key: "wisdom", label: "智慧", value: 6 },
+    { key: "agility", label: "敏捷", value: 6 },
+  ],
+  items: [
+    {
+      name: "湿透的旧斗篷",
+      kind: "equipment",
+      kindLabel: "装备",
+      description: "粗呢斗篷在雨里泡透了，下摆滴着泥水，肩缝磨得发白；兜帽的边缘已经卷起。",
+    },
+    {
+      name: "干羊毛斗篷",
+      kind: "equipment",
+      kindLabel: "装备",
+      description: "从行李底层翻出来的一件干羊毛斗篷，领口缝着补丁，还带着旧行李的霉味。",
+    },
+    {
+      name: "灰羊毛围巾",
+      kind: "accessory",
+      kindLabel: "饰品",
+      description: "一条洗得发白的灰羊毛围巾，末端磨出了毛边，绕在领口时露出一截。",
+    },
+    {
+      name: "贴身的骨符",
+      kind: "accessory",
+      kindLabel: "饰品",
+      description: "一截巴掌长的旧骨片，用皮绳系在腰上、贴着皮肉；上面刻着几道看不出意思的浅痕。",
+    },
+  ],
+};
+
+/**
+ * 一间炉厅、三个人。
+ *
+ * 称呼按观察者渲染：旅人只认「掌柜的」「盐贩子」，温娜与戈特彼此用的是对方的名字。
+ * 所以卡面标题是称呼，不是真名——真名只能靠对话说出来。
+ */
+const stage = {
+  id: "st1",
+  name: "炉厅",
+  environment:
+    "炉厅不大，梁上挂着熏黑的铁钩；炉膛里的火压得很低，湿柴偶尔爆出一声轻响。三张桌子拼在一起，桌面被酒渍和刀痕磨得发亮；靠墙的长凳有一条腿垫着碎砖。柜台后堆着几只封口的陶罐，墙上钉着一张发霉的皮纸。门板被雨点砸得直响，门缝里渗进冷风和泥水；窗子用木闩顶着，玻璃上蒙着一层水汽。楼梯通向楼上，梯口挂着一块褪色的布帘。",
+  // 三个锚点都不承载道具：这一局不验证拾取与偷窃。
+  anchors: [
+    {
+      key: "hearth",
+      label: "炉膛",
+      description: "石砌的炉膛，火压得很低，旁边堆着几根半湿的柴。",
+      items: [],
+    },
+    {
+      key: "counter",
+      label: "柜台",
+      description: "靠墙的旧木柜台，台面被手肘磨得发亮；柜台下塞着几只封口的陶罐。",
+      items: [],
+    },
+    {
+      key: "door",
+      label: "店门",
+      description: "通往后院的木门，门板被雨点砸得直响，门缝里渗进泥水。",
+      items: [],
+    },
+  ],
+  actors: [
+    {
+      actorId: "t1",
+      signatureId: "s3",
+      token: "无名旅人",
+      name: "无名旅人",
+      appearance:
+        "湿透的旧斗篷一直盖到膝盖，兜帽压得很低，只露出下巴和一段发白的嘴唇；领口绕着一条湿透的灰羊毛围巾。",
+      self: true,
+      alive: true,
+    },
+    {
+      actorId: "w1",
+      signatureId: "s1",
+      token: "掌柜的",
+      name: "掌柜的",
+      appearance:
+        "灰白的头发用一根木簪别在脑后，肩膀宽，左手少一截小指；粗布围裙上全是灶灰、油渍和洗不掉的旧血印。她站在柜台后面时，像一件用旧了但还没坏的家具。",
+      self: false,
+      alive: true,
+    },
+    {
+      actorId: "g1",
+      signatureId: "s2",
+      token: "盐贩子",
+      name: "盐贩子",
+      appearance:
+        "补过三次的毡帽压得很低，瘦小的身子裹在一件过长的旧外套里；腰间挂着一杆小秤和一只磨破的褡裢，手指被盐渍咬得发白。",
+      self: false,
+      alive: true,
+    },
+  ],
+  // 单房间是设计：没有相邻舞台，也没有可走的边。
+  exits: [],
+  sealedExits: [],
+};
+
+/** 认得的人：只有这两条，且都来自开局关系（`source: "content"`）。 */
+const names = [
+  {
+    name: "掌柜的",
+    token: "#2",
+    form: "人类:中年女人，肩膀宽，左手少一截小指；围裙上全是灶灰与油渍。",
+    source: "content" as const,
+    learnedAt: null,
+  },
+  {
+    name: "盐贩子",
+    token: "#3",
+    form: "人类:瘦小，戴一顶补过的毡帽，鼻子尖，笑起来露出缺牙。",
+    source: "content" as const,
+    learnedAt: null,
+  },
+];
+
+export const innFixtures = {
+  /** 开局：湿斗篷与围巾都在身上，三个人都在炉厅。 */
+  active: {
+    game,
+    viewer,
+    stage,
+    names,
+    visitedStages: [{ stageId: "st1", name: "炉厅" }],
+  },
+
+  /**
+   * 换装之后：干羊毛斗篷上身，湿围巾塞回褡裢。
+   *
+   * 契约里没有「哪件在穿戴」这一栏——投影只给当前外观与背包，所以两个状态的差别
+   * 只有外观文本与版本号，包里的东西一件不少。
+   */
+  changed: {
+    game: { ...game, version: 7 },
+    viewer: {
+      ...viewer,
+      appearance:
+        "干燥的羊毛斗篷披在肩上，领口的补丁朝外，下摆还带着旧行李的褶子；脖子上留着一道被湿围巾勒出的红痕；靴子上的泥干成了壳，走路时几乎没有声音。",
+    },
+    stage,
+    names,
+    visitedStages: [{ stageId: "st1", name: "炉厅" }],
+  },
+} satisfies Record<string, GameView>;
+
+/**
+ * 「记录」浮窗的 fixture：内容按引擎写公共事件流的写法抄——
+ * `say` 是「甲对乙说：…」，`whisper` 是「甲对乙耳语：…」且只有目标收得到，
+ * `announce` 是「甲公开说：…」；都带真名，因为事件流是上帝视角。
+ *
+ * 换装不在里面：`equip` / `unequip` 是发起人的自身过程，只写自己的反馈与旁人的外观观察，
+ * 不进公共事件流。所以 `changed` 的差别只能从外观和别人的问话里看出来。
+ */
+export const innHistory = {
+  active: [
+    message(1, "stage_opening", "雨把门板砸得直响，炉膛里的火压得很低。"),
+    message(2, "say", "温娜对无名旅人说：「门关上。风把火吹歪了。」", {
+      sourceActorId: "w1",
+      targetActorId: "t1",
+    }),
+    message(3, "announce", "温娜公开说：今夜谁都别上楼。", { sourceActorId: "w1" }),
+    message(4, "whisper", "温娜对无名旅人耳语：柜台下的罐子不给人碰。", {
+      sourceActorId: "w1",
+      targetActorId: "t1",
+      visibility: "private",
+    }),
+    message(5, "say", "戈特对无名旅人说：「老兄，南边来的？桥那头有人接吗。」", {
+      sourceActorId: "g1",
+      targetActorId: "t1",
+    }),
+    message(6, "environment_observation", "湿柴在炉膛里爆了一声，火星溅到石沿上。"),
+    message(7, "action_observation", "你把斗篷上的水抖在门槛外，水滴在石板上摊开一小片。"),
+  ],
+  changed: [
+    message(1, "stage_opening", "雨把门板砸得直响，炉膛里的火压得很低。"),
+    message(2, "say", "温娜对无名旅人说：「门关上。风把火吹歪了。」", {
+      sourceActorId: "w1",
+      targetActorId: "t1",
+    }),
+    message(3, "announce", "温娜公开说：今夜谁都别上楼。", { sourceActorId: "w1" }),
+    message(4, "environment_observation", "湿柴在炉膛里爆了一声，火星溅到石沿上。"),
+    message(5, "say", "戈特对无名旅人说：「你这身干得快啊，老兄。」", {
+      sourceActorId: "g1",
+      targetActorId: "t1",
+    }),
+    message(6, "whisper", "戈特对无名旅人耳语：斗篷底下藏着什么，我不问。", {
+      sourceActorId: "g1",
+      targetActorId: "t1",
+      visibility: "private",
+    }),
+  ],
+} satisfies Record<keyof typeof innFixtures, GameMessage[]>;
+
+/** 事件流的一行：只写有变化的部分，其余按「发生在炉厅、公开、无人称」补齐。 */
+function message(
+  sequence: number,
+  kind: string,
+  content: string,
+  extra: Partial<GameMessage> = {},
+): GameMessage {
+  return {
+    id: `inn-m${sequence}`,
+    sequence,
+    kind,
+    stageId: "st1",
+    sourceActorId: null,
+    targetActorId: null,
+    visibility: "stage",
+    content,
+    createdAt: `2026-02-01T21:${String(sequence).padStart(2, "0")}:00.000Z`,
+    ...extra,
+  };
+}
