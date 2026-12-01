@@ -17,14 +17,13 @@ describe("EntryPage", () => {
   });
 
   it("提交时把选中的内容包交给注入的回调", async () => {
-    const onCreate = vi.fn(async (input: CreateGameRequest) => input.slug);
+    const onCreate = vi.fn(async (_input: CreateGameRequest) => undefined);
     render(<EntryPage data={data} onCreate={onCreate} />);
 
-    fireEvent.change(screen.getByLabelText(/slug/), { target: { value: "mock-slug" } });
     fireEvent.click(screen.getByRole("button", { name: "开始游戏" }));
 
     expect(await screen.findByRole("button", { name: "开始游戏" })).toBeEnabled();
-    expect(onCreate).toHaveBeenCalledWith({ seed: "dark-fantasy:crow-grave", slug: "mock-slug" });
+    expect(onCreate).toHaveBeenCalledWith({ seed: "dark-fantasy:crow-grave" });
   });
 
   it("建局失败时显示可读错误，且不卡在 pending", async () => {

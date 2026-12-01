@@ -2,10 +2,15 @@ import { Link } from "react-router";
 import { pages } from "../pages/registry";
 import { mockPages } from "./mockPages";
 
-/** `/`：页面 × 状态的目录。每条链接都直达某页的某个状态。 */
+/**
+ * `/`：页面 × 状态的目录。每条链接都直达某页的某一种样子。
+ *
+ * 这是 mock 里唯一的路口：页面上没有切换器，看别的状态就往回走。这样渲染出去的那一屏
+ * 与正式端逐像素相同，截图可以直接当验收。
+ */
 export default function MockIndex() {
   return (
-    <main className="launch">
+    <main className="launch mock-index">
       <div className="launch__inner">
         <header className="launch__header">
           <p className="launch__eyebrow">AI TRPG · mock</p>
@@ -15,24 +20,26 @@ export default function MockIndex() {
           </p>
         </header>
 
-        {mockPages.map((page) => {
-          const path = pages.find((entry) => entry.key === page.key)?.path;
-          return (
-            <section key={page.key} className="panel mock-page">
-              <h2>
-                {page.title}
-                {path === undefined ? null : <code className="mock-page__path">{path}</code>}
-              </h2>
-              <ul className="links">
-                {page.states.map((state) => (
-                  <li key={state}>
-                    <Link to={`/p/${page.key}?state=${encodeURIComponent(state)}`}>{state}</Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+        <div className="mock-page-list">
+          {mockPages.map((page) => {
+            const path = pages.find((entry) => entry.key === page.key)?.path;
+            return (
+              <section key={page.key} className="panel mock-page">
+                <h2>
+                  {page.title}
+                  {path === undefined ? null : <code className="mock-page__path">{path}</code>}
+                </h2>
+                <ul className="mock-page__states">
+                  {page.states.map((state) => (
+                    <li key={state}>
+                      <Link to={`/p/${page.key}?state=${encodeURIComponent(state)}`}>{state}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
 
         <footer className="launch__footer">
           这个入口只在 <code>pnpm dev:mock</code> 下提供，正式构建不包含 mock 文件。

@@ -16,7 +16,6 @@ function FixtureEntry({ state }: { state: EntryMockState }) {
             }
           : async () => {
               navigate("/p/game?state=active");
-              return "mock-game-1";
             }
       }
     />

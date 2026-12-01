@@ -10,7 +10,6 @@ type Props = {
 /** 入口页：只吃数据与一个建局回调，不直接触网。 */
 export default function EntryPage({ data, onCreate }: Props) {
   const [seed, setSeed] = useState("");
-  const [slug, setSlug] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
 
@@ -26,7 +25,7 @@ export default function EntryPage({ data, onCreate }: Props) {
     setPending(true);
     setError(undefined);
     try {
-      await onCreate({ seed: selectedSeed, slug: slug.trim() });
+      await onCreate({ seed: selectedSeed });
     } catch (caught) {
       setError(describeApiError(caught));
     } finally {
@@ -40,7 +39,6 @@ export default function EntryPage({ data, onCreate }: Props) {
         <header className="launch__header">
           <p className="launch__eyebrow">AI TRPG</p>
           <h1>入口</h1>
-          <p className="launch__lead">开发期入口：身份固定为演示用户，选一个内容包开一局。</p>
         </header>
 
         <section className="panel">
@@ -81,17 +79,6 @@ export default function EntryPage({ data, onCreate }: Props) {
               </select>
             </label>
 
-            <label className="field">
-              <span>slug（可选，留空自动生成）</span>
-              <input
-                value={slug}
-                onChange={(event) => setSlug(event.target.value)}
-                placeholder="例如 crow-run-2"
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </label>
-
             {error === undefined ? null : (
               <p className="form-error" role="alert">
                 {error}
@@ -103,10 +90,6 @@ export default function EntryPage({ data, onCreate }: Props) {
             </button>
           </form>
         </section>
-
-        <footer className="launch__footer">
-          下一阶段：局内页面（回合、动作、事件流）。现在建局成功只会跳到占位页。
-        </footer>
       </div>
     </main>
   );

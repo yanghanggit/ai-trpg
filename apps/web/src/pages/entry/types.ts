@@ -9,12 +9,9 @@ export type EntryPageData = {
 
 export type CreateGameRequest = {
   seed: string;
-  slug?: string;
 };
 
 /**
- * 建一局。成功返回 slug，失败抛出可展示的错误。
- *
- * 页面只管调用与显示，跳转由注入方决定——mock 因此可以模拟「建局成功」而不写入任何东西。
+ * 建一局。页面只管调用与显示，跳去由注入方决定——mock 因此可以模拟「建局成功」而不写入任何东西。
  */
-export type CreateGameHandler = (input: CreateGameRequest) => Promise<string | undefined>;
+export type CreateGameHandler = (input: CreateGameRequest) => Promise<void>;

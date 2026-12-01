@@ -22,11 +22,9 @@ export default function EntryContainer() {
     packsError: packs.isError ? describeApiError(packs.error) : undefined,
   };
 
-  async function handleCreate(input: CreateGameRequest) {
+  async function handleCreate(input: CreateGameRequest): Promise<void> {
     const view = await createGame.mutateAsync(input);
-    const slug = view.game.slug;
-    navigate(`/g/${encodeURIComponent(slug)}`);
-    return slug;
+    navigate(`/g/${encodeURIComponent(view.game.slug)}`);
   }
 
   return <EntryPage data={data} onCreate={handleCreate} />;

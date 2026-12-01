@@ -1,89 +1,63 @@
 /* 只被 mock 入口引用：正式产物里不会出现这些样式。 */
 
-/* mock 目录：一个页面一行标题 + 一行状态链接，避免为了“看清单”占掉整屏。 */
+/* 目录是一张清单，不是页面：从顶上往下读，宽度也用满一档。 */
+.mock-index {
+  place-items: start center;
+  padding-top: 64px;
+}
+
+.mock-index .launch__inner {
+  width: min(1100px, 100%);
+}
+
+/* 页面多了就自然分栏，不靠手调断点。 */
+.mock-page-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+
+/* 间距由网格统一给，别和 `.panel` 的上边距叠加。 */
+.mock-page-list .panel {
+  margin-top: 0;
+}
+
 .mock-page h2 {
   display: flex;
   align-items: baseline;
   gap: 10px;
   margin: 0;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 600;
 }
 
 .mock-page__path {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--muted);
 }
 
-.mock-page .links {
+/* 状态做成胶囊：一行扫过去就知道这一页有哪几种样子。 */
+.mock-page__states {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
-  margin-top: 12px;
-}
-
-.mock-page .links a {
-  font-size: 13px;
-}
-
-/* dev dock：叠在页面右下角的状态切换器，不占页面布局，正式端没有这层。 */
-.dev-dock {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 40;
-  display: flex;
-  align-items: center;
   gap: 10px;
-  max-width: min(560px, calc(100vw - 36px));
-  padding: 8px 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mock-page__states a {
+  display: inline-block;
+  padding: 6px 16px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgb(11 15 20 / 92%);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 45%);
-  backdrop-filter: blur(8px);
-  font-size: 12px;
-}
-
-.dev-dock__title {
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.dev-dock__states {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.dev-dock__state {
-  padding: 3px 10px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.dev-dock__state:hover {
-  border-color: var(--line);
-  color: var(--text);
-}
-
-.dev-dock__state--active {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.dev-dock__link {
-  color: var(--muted);
+  font-size: 15px;
   text-decoration: none;
-  white-space: nowrap;
 }
 
-.dev-dock__link:hover {
+.mock-page__states a:hover {
+  border-color: var(--accent);
   color: var(--accent);
 }
