@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
 import { crowGraveFixtures, crowGraveHistory } from "../../mock/fixtures/game";
 import HistoryDrawer from "./HistoryDrawer";
 import StagePage from "./StagePage";
@@ -62,6 +63,21 @@ describe("StagePage", () => {
     expect(stageCard).toHaveTextContent("坡地上插满木杆");
     expect(screen.queryByText("鸦葬岗的夜")).not.toBeInTheDocument();
     expect(screen.queryByText("crow-run-1")).not.toBeInTheDocument();
+  });
+
+  it("没有出口、没有道具就不报数，卡面只留名字", () => {
+    // 炉厅没有出口，三个锚点也都不承载道具：这两种「零」不该各占一行。
+    render(
+      <StagePage view={innFixtures.active} renderTurn={() => null} renderHistory={() => null} />,
+    );
+
+    const stageCard = screen.getByRole("button", { name: /舞台\s*炉厅/ });
+    expect(stageCard).not.toHaveTextContent("出口");
+    expect(stageCard.querySelector(".card__count")).toBeNull();
+
+    const anchorCard = screen.getByRole("button", { name: /锚点\s*炉膛/ });
+    expect(anchorCard).not.toHaveTextContent("空的");
+    expect(anchorCard.querySelector(".card__count")).toBeNull();
   });
 
   it("卡面只写「我 / 角色 + 名字」：引用留在浮窗里", () => {

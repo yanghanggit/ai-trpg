@@ -54,7 +54,7 @@ function initialOf(name: string): string {
  * 不是「这一局」的全部界面——配置、回放之类的局级页面将来是它的兄弟，不归它管。
  *
  * 页面分两段：顶部四颗按钮是围绕此刻的四个抽屉（本人／相识／行迹／记录），
- * 核心区是两排卡片：舞台与它的锚点、在场角色。出口不占卡片——它写在舞台卡上（`出口 2`），
+ * 核心区是两排卡片：舞台与它的锚点、在场角色。出口不占卡片——有出口时在舞台卡上留一个计数，
  * 打开舞台浮窗才列成按钮：从哪扇门出去属于「这个舞台」，不属于「我此刻看得见的东西」。卡片只放名字与一句提示，
  * 描写类文本（环境、外观）都在浮窗里——那是给模型读的上下文，不是主页要铺的东西。
  */
@@ -62,6 +62,8 @@ export default function StagePage({ view, renderHistory, renderTurn, notice }: S
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const { stage, viewer } = view;
   const maxHp = viewer.stats.find((stat) => stat.key === "maxHp")?.value ?? 0;
+  /** 出口数：封着的也算一扇，但两样都没有时卡面不报数，省下一行。 */
+  const exits = stage.exits.length + stage.sealedExits.length;
   const open = (next: Sheet) => setSheet(next);
   const close = () => setSheet(null);
 
@@ -178,9 +180,7 @@ export default function StagePage({ view, renderHistory, renderTurn, notice }: S
               <span className="card__hint">
                 {/* 环境原文可能是整段（真实数据两百多字），卡面只放开头几行当摘要。 */}
                 <span className="card__line card__line--clamp">{stage.environment}</span>
-                <span className="card__line card__count">
-                  出口 {stage.exits.length + stage.sealedExits.length}
-                </span>
+                {exits === 0 ? null : <span className="card__line card__count">出口 {exits}</span>}
               </span>
             </button>
           </li>
@@ -198,9 +198,8 @@ export default function StagePage({ view, renderHistory, renderTurn, notice }: S
                   {item.description === undefined ? null : (
                     <span className="card__line">{item.description}</span>
                   )}
-                  {item.items.length === 0 ? (
-                    <span className="card__line">空的</span>
-                  ) : (
+                  {/* 没有道具就不报数：空锚点不需要一行「空的」占地方。 */}
+                  {item.items.length === 0 ? null : (
                     <span className="card__line card__count">道具 {item.items.length}</span>
                   )}
                 </span>
