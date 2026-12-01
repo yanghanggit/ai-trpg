@@ -6,6 +6,20 @@ import { entryFixtures } from "./fixtures/entry";
 import { mockPackNames } from "./fixtures/game";
 import { mockPages } from "./mockPages";
 
+/** 按到轮到自己：卡上出现 ▶ 的那一下就是我的回合。穿脱只在这里做得了。 */
+function reachMyTurn() {
+  for (let i = 0; i < 6; i += 1) {
+    if (document.querySelector(".card--self.card--now") !== null) {
+      return;
+    }
+    const [key] = screen.getAllByRole("button", { name: /^(行动|空过|播放)$/ });
+    if (key === undefined) {
+      return;
+    }
+    fireEvent.click(key);
+  }
+}
+
 describe("mock 目录", () => {
   it("与正式路由清单一一对应", () => {
     const keys = (entries: { key: string }[]) => entries.map((entry) => entry.key).sort();
@@ -37,9 +51,7 @@ describe("mock 目录", () => {
       [...document.querySelectorAll(".card--now .card__title")].map((node) => node.textContent);
     // 开局计数 1/0/0：轮到掌柜的。两下播放之后三人都是 1，按名次轮到旅人自己。
     expect(markerOf()).toEqual(["掌柜的"]);
-    for (const button of screen.getAllByRole("button", { name: "播放" })) {
-      fireEvent.click(button);
-    }
+    reachMyTurn();
     expect(markerOf()).toEqual(["无名旅人"]);
 
     // 换一件衣服：本地翻读数，同时记一个自己的回合——▶ 于是交给下一位。
@@ -75,6 +87,8 @@ describe("mock 目录", () => {
     );
 
     // 换一件：本地翻读数之外，事件流里补一条穿脱（正式端还多一条外观，那是模型的产物）。
+    // 穿脱是一次行动，先按到自己的回合。
+    reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: "背包" }));
     const bag = screen.getByRole("dialog", { name: "背包" });
     fireEvent.click(within(bag).getByRole("button", { name: /干羊毛斗篷/ }));
@@ -110,6 +124,8 @@ describe("mock 目录", () => {
     );
 
     const wear = async (item: string, button: string) => {
+      // 每穿脱一次就消耗一个回合，所以要重新按到轮到自己。
+      reachMyTurn();
       fireEvent.click(screen.getByRole("button", { name: "背包" }));
       const bag = screen.getByRole("dialog", { name: "背包" });
       fireEvent.click(within(bag).getByRole("button", { name: new RegExp(item) }));
@@ -147,6 +163,7 @@ describe("mock 目录", () => {
     fireEvent.click(within(armed).getByRole("button", { name: "关闭" }));
 
     // 卸下来：动作清单跟着换一份，挥击那一行消失，固有动作还在。
+    reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: "背包" }));
     const bag = screen.getByRole("dialog", { name: "背包" });
     fireEvent.click(within(bag).getByRole("button", { name: /拾骨钩/ }));

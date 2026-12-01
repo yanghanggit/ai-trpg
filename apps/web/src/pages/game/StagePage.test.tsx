@@ -3,9 +3,39 @@ import { describe, expect, it, vi } from "vitest";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
-import { crowGraveFixtures, crowGraveHistory } from "../../mock/fixtures/game";
+import { crowGraveFixtures, crowGraveHistory, gameOrders } from "../../mock/fixtures/game";
 import HistoryDrawer from "./HistoryDrawer";
 import StagePage from "./StagePage";
+
+/** 把一条顺位拨到某个人手上。 */
+function orderAt(order: ActionOrder | null | undefined, actorId: string): ActionOrder {
+  if (order === null || order === undefined) {
+    throw new Error("fixture 里没有这条顺位");
+  }
+  const at = order.entries.find((entry) => entry.actorId === actorId);
+  return {
+    ...order,
+    nextActor:
+      at === undefined
+        ? null
+        : {
+            position: at.position,
+            actorId: at.actorId,
+            actorName: at.actorName,
+            control: at.control,
+          },
+  };
+}
+
+/**
+ * 一条轮到「我」的顺位。
+ *
+ * 穿脱是一次行动，只在自己的回合里能做——所以凡是点「装备 / 卸下」的用例，
+ * 都得先有一份指着自己的顺位，否则按钮是灰的。
+ */
+function orderOnMe(): ActionOrder {
+  return orderAt(gameOrders["dark-fantasy:broken-bridge-inn"]?.active, "t1");
+}
 
 function renderGame(state: keyof typeof crowGraveFixtures = "active") {
   // 不套 Router：这一页不该依赖路由（没有返回入口之类的导航）。
@@ -409,6 +439,7 @@ describe("StagePage", () => {
           </button>
         )}
         wear={{ pending: false, error: null, onEquip, onUnequip }}
+        order={orderOnMe()}
       />,
     );
 
@@ -417,7 +448,7 @@ describe("StagePage", () => {
     fireEvent.click(within(bag).getByRole("button", { name: /湿透的旧斗篷/ }));
 
     const item = screen.getByRole("dialog", { name: "湿透的旧斗篷" });
-    expect(within(item).getByText("穿在护甲上")).toBeInTheDocument();
+    expect(item).toHaveTextContent("护甲 · 穿着");
     // 两层同时在：道具是压在背包上的一层，不是把背包顶掉。
     expect(screen.getByRole("dialog", { name: "背包" })).toBeInTheDocument();
 
@@ -447,6 +478,7 @@ describe("StagePage", () => {
         )}
         // 提交成功：Promise 落定之后浮窗就该全收，卡上的变化才看得见。
         wear={{ pending: false, error: null, onEquip: async () => undefined, onUnequip: vi.fn() }}
+        order={orderOnMe()}
       />,
     );
 
@@ -485,6 +517,7 @@ describe("StagePage", () => {
           },
           onUnequip: vi.fn(),
         }}
+        order={orderOnMe()}
       />,
     );
 
@@ -518,6 +551,7 @@ describe("StagePage", () => {
           </button>
         )}
         wear={{ pending: false, error: null, onEquip: vi.fn(), onUnequip: vi.fn() }}
+        order={orderOnMe()}
       />,
     );
 
@@ -544,11 +578,12 @@ describe("StagePage", () => {
           </button>
         )}
         wear={{ pending: false, error: null, onEquip: vi.fn(), onUnequip: vi.fn() }}
+        order={orderOnMe()}
       />,
     );
 
     const item = screen.getByRole("dialog", { name: "干羊毛斗篷" });
-    expect(within(item).getByText("穿在护甲上")).toBeInTheDocument();
+    expect(item).toHaveTextContent("护甲 · 穿着");
     expect(within(item).getByRole("button", { name: "卸下" })).toBeInTheDocument();
   });
 
@@ -658,6 +693,71 @@ describe("StagePage", () => {
     expect(
       within(screen.getByRole("dialog", { name: "行迹" })).getByText("墓园"),
     ).toBeInTheDocument();
+  });
+});
+
+describe("StagePage：回合与按键", () => {
+  it("播放键的字跟着回合走：别人的回合「行动」，自己的回合「空过」，没有顺位不猜", () => {
+    const play = { pending: false, onStep: vi.fn() };
+    const crow = gameOrders["dark-fantasy:crow-grave"]?.active;
+    const { rerender } = render(
+      <StagePage
+        view={crowGraveFixtures.active}
+        order={orderAt(crow, "a2")}
+        play={play}
+        renderActions={() => null}
+        renderHistory={() => null}
+      />,
+    );
+    // 轮到别人：这一下是让他自己行动。顶栏一颗、行尾一颗，同一颗键。
+    expect(screen.getAllByRole("button", { name: "行动" })).toHaveLength(2);
+
+    rerender(
+      <StagePage
+        view={crowGraveFixtures.active}
+        order={orderAt(crow, "a1")}
+        play={play}
+        renderActions={() => null}
+        renderHistory={() => null}
+      />,
+    );
+    // 轮到自己：这一下是空过——不落动作，计数照加。
+    expect(screen.getAllByRole("button", { name: "空过" })).toHaveLength(2);
+
+    rerender(
+      <StagePage
+        view={crowGraveFixtures.active}
+        order={null}
+        play={play}
+        renderActions={() => null}
+        renderHistory={() => null}
+      />,
+    );
+    // 顺位还没跑起来：不冒充任何一种，写作「播放」。
+    expect(screen.getAllByRole("button", { name: "播放" })).toHaveLength(2);
+  });
+
+  it("不是自己的回合：穿脱按钮灰着，并说明为什么", () => {
+    render(
+      <StagePage
+        view={innFixtures.active}
+        order={orderAt(gameOrders["dark-fantasy:broken-bridge-inn"]?.active, "w1")}
+        wear={{ pending: false, error: null, onEquip: vi.fn(), onUnequip: vi.fn() }}
+        renderActions={() => null}
+        renderHistory={() => null}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "背包" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "背包" })).getByRole("button", {
+        name: /干羊毛斗篷/,
+      }),
+    );
+
+    // 轮到掌柜的：这会儿换装点不动——按钮冻着，位置与字都还在，不另加解释。
+    expect(screen.getByRole("button", { name: "装备" })).toBeDisabled();
+    expect(screen.getByRole("dialog", { name: "干羊毛斗篷" })).toHaveTextContent("护甲");
   });
 });
 

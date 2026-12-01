@@ -523,9 +523,18 @@ code {
   cursor: pointer;
 }
 
-.action:hover {
+.action:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* 按不动的那一下：冻结成灰的，位置与字都不动。 */
+.action:disabled {
+  border-color: var(--line);
+  background: var(--panel-soft);
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.55;
 }
 
 /* 顶栏按钮上的计数：这一颗后面有多少条没看过。 */

@@ -33,7 +33,15 @@ export type ViewerSlot = {
   label: string;
 };
 
-/** 一件道具的世界面：名字、大类（公共标签）与描述。 */
+/**
+ * 一件道具的一条读数（伤害、格挡、最多目标、数量…）。
+ *
+ * 只给「有数」的项，展示名由服务端给：同一件东西在不同大类下读出来的项不一样，
+ * 客户端不按大类自己列字段，也就不会漏一项、多一项。
+ */
+export type ViewerRead = { label: string; value: number };
+
+/** 一件道具的世界面：名字、大类（公共标签）、描述与读数。 */
 export type ViewerItem = {
   name: string;
   /** 大类枚举值。 */
@@ -41,6 +49,8 @@ export type ViewerItem = {
   /** 大类的展示名；客户端不自己翻译枚举。 */
   kindLabel: string;
   description: string;
+  /** 有数的项才在；一把没有数值的钥匙就是空数组。 */
+  reads: ViewerRead[];
   /**
    * 能穿的话，它该去的槽。
    *

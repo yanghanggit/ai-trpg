@@ -12,6 +12,13 @@ type ItemDialogProps = {
   /** 提交中的那些事实由外层给：页面不判断成功了没有。 */
   pending?: boolean;
   error?: string | null;
+  /**
+   * 现在不是这个人的回合。
+   *
+   * 穿脱是一次行动，行动只在自己的回合里发生；别人的回合里按钮冻结成灰的——
+   * 不额外解释、也不藏起来：位置和字都还在，只是这一下现在按不动。
+   */
+  locked?: boolean;
 };
 
 /**
@@ -27,6 +34,7 @@ export default function ItemDialog({
   onUnequip,
   pending = false,
   error = null,
+  locked = false,
 }: ItemDialogProps) {
   const worn = item.wornSlot;
   const wearable = item.wearableSlot;
@@ -40,19 +48,23 @@ export default function ItemDialog({
         : { label: "卸下", run: onUnequip };
 
   return (
-    <Dialog title={item.name} onClose={onClose}>
+    // 穿在哪不占一行：跟在名字后面当标记，位置在标题上，读一眼就知道这件在不在身上。
+    <Dialog title={item.name} aside={wearTagOf(item)} onClose={onClose}>
       <dl className="rows">
         <div>
           <dt>大类</dt>
           <dd>{item.kindLabel}</dd>
         </div>
+        {/* 读数只在这件东西真的带着数时出现：武器是伤害，护甲是格挡，饰品多半什么都没有。 */}
+        {item.reads.length === 0 ? null : (
+          <div>
+            <dt>读数</dt>
+            <dd>{item.reads.map((read) => `${read.label} ${read.value}`).join(" · ")}</dd>
+          </div>
+        )}
         <div>
           <dt>描述</dt>
           <dd>{item.description}</dd>
-        </div>
-        <div>
-          <dt>穿戴</dt>
-          <dd>{wearStateOf(item)}</dd>
         </div>
       </dl>
       {error === null ? null : (
@@ -65,7 +77,7 @@ export default function ItemDialog({
           <button
             type="button"
             className="action"
-            disabled={pending}
+            disabled={pending || locked}
             onClick={() => action.run(item)}
           >
             {pending ? "提交中…" : action.label}
@@ -76,10 +88,15 @@ export default function ItemDialog({
   );
 }
 
-/** 一行状态：穿着的说穿在哪，能穿的说能穿到哪，都不行的直说穿不上。 */
-function wearStateOf(item: Item): string {
+/**
+ * 名字后面的那枚标记：这件东西归哪个槽、现在在不在身上。
+ *
+ * 穿着是「槽位 · 穿着」，没穿只说槽位，穿不上的干脆没有——它的不可穿戴已经写在
+ * 大类里（贵重品、材料都不带穿戴），不需要再说一遍。
+ */
+function wearTagOf(item: Item): string | undefined {
   if (item.wornSlot !== undefined) {
-    return `穿在${item.wornSlot.label}上`;
+    return `${item.wornSlot.label} · 穿着`;
   }
-  return item.wearableSlot === undefined ? "不能穿戴" : `可以穿到${item.wearableSlot.label}`;
+  return item.wearableSlot?.label;
 }

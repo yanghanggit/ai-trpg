@@ -124,6 +124,21 @@ export default function StagePage({
   const exits = stage.exits.length + stage.sealedExits.length;
   /** 这一刻该谁动手；空表示顺位没跑起来，卡片只按原序排。 */
   const nowActorId = order?.nextActor?.actorId ?? null;
+  /** 现在是不是我的回合：穿脱是一次行动，只在自己的回合里发生。 */
+  const myTurn = nowActorId !== null && nowActorId === viewer.actorId;
+  /**
+   * 播放键的字跟着「轮到谁」变。
+   *
+   * 同一颗键，两件事：轮到自己，按下去就是这一回合空过（不落动作，计数照加）；
+   * 轮到别人，按下去是让他按自己的意思行动。顺位还没跑起来时不猜——写作「播放」。
+   */
+  const playLabel = nowActorId === null ? "播放" : myTurn ? "空过" : "行动";
+  const playHint =
+    nowActorId === null
+      ? undefined
+      : myTurn
+        ? "这一回合空过：不落动作，计数照加"
+        : "让他按自己的意思行动";
   // 浮窗是栈：本人里点背包会压在它上面，关掉这一层退回去一层。
   const open = (next: Sheet) => setSheets((previous) => [...previous, next]);
   const close = () => setSheets((previous) => previous.slice(0, -1));
@@ -245,6 +260,7 @@ export default function StagePage({
             onUnequip={(item) => wearThenClose(wear?.onUnequip, item)}
             pending={wear?.pending ?? false}
             error={wear?.error ?? null}
+            locked={!myTurn}
           />
         );
       }
@@ -318,8 +334,14 @@ export default function StagePage({
 
         <div className="game__actions">
           {play === undefined ? null : (
-            <button type="button" className="action" disabled={play.pending} onClick={step}>
-              播放
+            <button
+              type="button"
+              className="action"
+              disabled={play.pending}
+              onClick={step}
+              title={playHint}
+            >
+              {playLabel}
             </button>
           )}
           <button type="button" className="action" onClick={() => open({ kind: "act" })}>
@@ -432,11 +454,17 @@ export default function StagePage({
 
           {/* 同一颗键钉在卡片行右侧的空白里：桌面上鼠标在手边，不必横穿一屏去点顶栏。 */}
           {play === undefined ? null : (
-            <button type="button" className="play-fab" disabled={play.pending} onClick={step}>
+            <button
+              type="button"
+              className="play-fab"
+              disabled={play.pending}
+              onClick={step}
+              title={playHint}
+            >
               <span className="play-fab__mark" aria-hidden="true">
                 ▶
               </span>
-              <span className="play-fab__label">播放</span>
+              <span className="play-fab__label">{playLabel}</span>
             </button>
           )}
         </div>

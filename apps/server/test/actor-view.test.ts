@@ -168,6 +168,12 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     expect(byName.get("干羊毛斗篷")?.wornSlot).toBeUndefined();
     expect(byName.get("贴身的骨符")?.wearableSlot).toEqual({ key: "accessory", label: "饰品" });
 
+    // 读数按值发言：护甲读出格挡，饰品什么都没有，所以同一种写法就够。
+    expect(byName.get("湿透的旧斗篷")?.reads).toEqual([{ label: "格挡", value: 1 }]);
+    expect(byName.get("干羊毛斗篷")?.reads).toEqual([{ label: "格挡", value: 2 }]);
+    expect(byName.get("灰羊毛围巾")?.reads).toEqual([]);
+    expect(byName.get("贴身的骨符")?.reads).toEqual([]);
+
     // 舞台与锚点上的道具没有穿戴这回事：同一件放在地上时不带槽位读数。
     const stageItems = view.stage?.anchors.flatMap((anchor) => anchor.items) ?? [];
     expect(stageItems.every((item) => item.wornSlot === undefined)).toBe(true);

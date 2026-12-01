@@ -1,3 +1,4 @@
+import { STAT_KEYS, STAT_LABELS } from "../kernel/attributes";
 import {
   EQUIPMENT_SLOT_KINDS,
   EQUIPMENT_SLOT_LABELS,
@@ -9,7 +10,7 @@ import {
   type ItemState,
   type StageState,
 } from "../kernel/types";
-import type { ViewerAnchor, ViewerGame, ViewerItem, ViewerSlot } from "./types";
+import type { ViewerAnchor, ViewerGame, ViewerItem, ViewerRead, ViewerSlot } from "./types";
 
 /**
  * 两个视图共用的小投影：游戏头与锚点列表。
@@ -44,7 +45,29 @@ export function viewerItemOf(item: ItemState): ViewerItem {
     kind: item.kind,
     kindLabel: ITEM_KIND_LABELS[item.kind],
     description: item.description,
+    reads: itemReadsOf(item),
   };
+}
+
+/**
+ * 一件道具的读数：属性里非零的那几项，加上「最多目标」与「数量」。
+ *
+ * 不按大类分支——大类决定哪些字段有值，这里只按值发言：武器读出伤害、护甲读出格挡、
+ * 饰品多半什么都没有、成堆的东西读出数量。所以同一种写法就够，界面也就不用为大类各写一套。
+ */
+export function itemReadsOf(item: ItemState): ViewerRead[] {
+  const reads: ViewerRead[] = STAT_KEYS.filter((key) => item.stats[key] !== 0).map((key) => ({
+    label: STAT_LABELS[key],
+    value: item.stats[key],
+  }));
+  // 只有武器会大于 1：一条动作最多扫到几个人。
+  if (item.maxTargets > 1) {
+    reads.push({ label: "最多目标", value: item.maxTargets });
+  }
+  if (item.count > 1) {
+    reads.push({ label: "数量", value: item.count });
+  }
+  return reads;
 }
 
 /**
