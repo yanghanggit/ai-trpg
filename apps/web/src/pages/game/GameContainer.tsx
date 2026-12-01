@@ -2,12 +2,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { describeApiError } from "../../api/describeApiError";
 import { useEnsureActionOrder } from "../../features/action-order/useActionOrder";
+import { useAvailableActions } from "../../features/games/useAvailableActions";
 import { useGameView } from "../../features/games/useGameView";
 import { useActiveTurnJobs } from "../../features/turns/useTurnJob";
 import { useTurnPlay } from "../../features/turns/useTurnPlay";
+import ActionsDialog from "./ActionsDialog";
 import HistoryDialog from "./HistoryDialog";
 import StagePage from "./StagePage";
-import TurnDialog from "./TurnDialog";
 
 /** 进度只有阶段与一句补充；页面只负责把它们串成人话。 */
 function describeProgress(job: {
@@ -36,6 +37,8 @@ export default function GameContainer({ slug }: { slug: string }) {
   // 顺位由客户端要：没有就开一条，卡片上的「顺序」与「轮到」都读它。
   const order = useEnsureActionOrder(slug, game.data?.game.status === "active");
   const play = useTurnPlay(slug);
+  // 「动作」浮窗读的那份清单：随穿戴变化，单独一个 query。
+  const actions = useAvailableActions(slug, game.data?.viewer.name ?? "");
   // 有人（或刷新前的自己）正在推这一局：页面先给出事实，别让人对着旧投影干等。
   const activeJobs = useActiveTurnJobs(slug);
   const running = activeJobs.data?.[0] ?? null;
@@ -86,8 +89,13 @@ export default function GameContainer({ slug }: { slug: string }) {
       renderHistory={({ slug: gameSlug, onClose }) => (
         <HistoryDialog slug={gameSlug} onClose={onClose} />
       )}
-      renderTurn={({ slug: gameSlug, onClose }) => (
-        <TurnDialog slug={gameSlug} view={game.data} onClose={onClose} />
+      renderActions={({ onClose }) => (
+        <ActionsDialog
+          actions={actions.data}
+          loading={actions.isPending}
+          error={actions.isError ? describeApiError(actions.error) : null}
+          onClose={onClose}
+        />
       )}
       notice={notice === null ? undefined : <p className="muted">{notice}</p>}
     />

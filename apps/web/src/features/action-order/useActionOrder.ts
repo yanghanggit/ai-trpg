@@ -37,38 +37,6 @@ export function useCreateActionOrder(game: string) {
   });
 }
 
-/** 完成一条顺位：打标记，之后不再记数。 */
-export function useCompleteActionOrder(game: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (order: string) =>
-      unwrap(
-        await api.POST("/api/v1/games/{game}/action-orders/{order}/complete", {
-          params: { path: { game, order } },
-        }),
-      ).order,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["games", game, "action-order"] });
-    },
-  });
-}
-
-/** 移除一条顺位：删行，条目级联。 */
-export function useRemoveActionOrder(game: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (order: string) =>
-      unwrap(
-        await api.DELETE("/api/v1/games/{game}/action-orders/{order}", {
-          params: { path: { game, order } },
-        }),
-      ).removed,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["games", game, "action-order"] });
-    },
-  });
-}
-
 /**
  * 顺位是客户端编排的标尺：这一局还没有，就用它开一条。
  *

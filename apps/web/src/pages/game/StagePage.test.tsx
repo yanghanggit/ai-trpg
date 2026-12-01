@@ -11,7 +11,7 @@ function renderGame(state: keyof typeof crowGraveFixtures = "active") {
   return render(
     <StagePage
       view={crowGraveFixtures[state]}
-      renderTurn={({ onClose }) => (
+      renderActions={({ onClose }) => (
         <button type="button" onClick={onClose}>
           提交这一回合
         </button>
@@ -111,7 +111,7 @@ describe("StagePage", () => {
       <StagePage
         view={innFixtures.active}
         order={order}
-        renderTurn={() => null}
+        renderActions={() => null}
         renderHistory={() => null}
       />,
     );
@@ -167,7 +167,7 @@ describe("StagePage", () => {
       <StagePage
         view={innFixtures.active}
         order={order}
-        renderTurn={() => null}
+        renderActions={() => null}
         renderHistory={() => null}
       />,
     );
@@ -187,7 +187,7 @@ describe("StagePage", () => {
       <StagePage
         view={crowGraveFixtures.active}
         play={{ pending: false, onStep }}
-        renderTurn={() => null}
+        renderActions={() => null}
         renderHistory={() => null}
       />,
     );
@@ -204,7 +204,7 @@ describe("StagePage", () => {
       <StagePage
         view={crowGraveFixtures.active}
         play={{ pending: true, onStep }}
-        renderTurn={() => null}
+        renderActions={() => null}
         renderHistory={() => null}
       />,
     );
@@ -216,7 +216,7 @@ describe("StagePage", () => {
   it("没有出口、没有道具就不报数，卡面只留名字", () => {
     // 炉厅没有出口，三个锚点也都不承载道具：这两种「零」不该各占一行。
     render(
-      <StagePage view={innFixtures.active} renderTurn={() => null} renderHistory={() => null} />,
+      <StagePage view={innFixtures.active} renderActions={() => null} renderHistory={() => null} />,
     );
 
     const stageCard = screen.getByRole("button", { name: /舞台\s*炉厅/ });

@@ -1,11 +1,13 @@
 import { useState } from "react";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
+import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
-import Dialog from "../../pages/game/Dialog";
+import ActionsDialog from "../../pages/game/ActionsDialog";
 import HistoryDrawer from "../../pages/game/HistoryDrawer";
 import StagePage from "../../pages/game/StagePage";
 import { defineMockPage } from "../defineMockPage";
+import { gameActions } from "../fixtures/actions";
 import { gameHistories, gameOrders, gameVariants } from "../fixtures/game";
 
 /** 顺位口径照服务端：计数最少者，同值取名次靠前。 */
@@ -44,10 +46,12 @@ function MockStage({
   view,
   order,
   history,
+  actions,
 }: {
   view: GameView;
   order: ActionOrder | null;
   history: GameMessage[];
+  actions: ViewerAction[];
 }) {
   const [current, setCurrent] = useState(order);
 
@@ -64,13 +68,8 @@ function MockStage({
       view={view}
       order={current}
       play={{ pending: false, onStep: step }}
-      renderTurn={({ onClose }) => (
-        <Dialog title="动作" onClose={onClose}>
-          <p className="muted">正式端在这里提交一个动作：入队之后，结果由作业终态给出。</p>
-          <button type="button" className="button" onClick={onClose}>
-            提交这一回合
-          </button>
-        </Dialog>
+      renderActions={({ onClose }) => (
+        <ActionsDialog actions={actions} loading={false} error={null} onClose={onClose} />
       )}
       renderHistory={({ onClose }) => (
         <HistoryDrawer
@@ -96,11 +95,19 @@ export const gameMock = defineMockPage<string, string>({
   render: ({ pack, state }) => {
     const view = gameVariants[pack]?.[state];
     const history = gameHistories[pack]?.[state] ?? [];
+    const actions = gameActions[pack]?.[state] ?? [];
     // 目录与深链接都已经校验过这一对，取不到只可能是有人手改了 URL。
     if (view === undefined) {
       throw new Error(`mock 里没有 ${pack} 的 ${state}`);
     }
 
-    return <MockStage view={view} order={gameOrders[pack]?.[state] ?? null} history={history} />;
+    return (
+      <MockStage
+        view={view}
+        order={gameOrders[pack]?.[state] ?? null}
+        history={history}
+        actions={actions}
+      />
+    );
   },
 });

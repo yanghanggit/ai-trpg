@@ -42,6 +42,7 @@ import {
   playerActionBodySchema,
   probeOp,
   readActionOrderOp,
+  readActorActions,
   readActorLog,
   readActorView,
   readGameGraph,
@@ -65,7 +66,12 @@ import { HttpError } from "../http-error";
 import { isAdmin } from "../identity";
 import { type AuthUser, requireAdmin, requireUser } from "../plugins/auth";
 import { actionOrderRoundSchema, actionOrderSchema } from "./schemas/action-order";
-import { actorLogSchema, actorViewSchema, gameMessageSchema } from "./schemas/client-view";
+import {
+  actorLogSchema,
+  actorViewSchema,
+  gameMessageSchema,
+  viewerActionSchema,
+} from "./schemas/client-view";
 import { deathTaskListSchema } from "./schemas/death-tasks";
 import { gameGraphSchema } from "./schemas/graph";
 import { turnJobSchema } from "./schemas/jobs";
@@ -515,6 +521,26 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         return readActorLog(db(), request.params.game, request.query.actor);
+      },
+    );
+
+    // 这个角色此刻能用的动作：客户端摆动作面板时要的那一份。
+    app.get(
+      "/games/:game/actors/:actor/actions",
+      {
+        schema: {
+          tags: ["games"],
+          summary: "读取某个角色此刻可用的动作",
+          description:
+            "固有动作 ∪ 槽位携带 ∪ 持有携带，与提示词、工具表同源；候选（目标 / 道具 / 槽位 / 舞台 / 锚点 / 舞台道具）一律是观察者称呼。表单级参数不在这里。",
+          params: actorParams,
+          response: { 200: z.object({ actions: z.array(viewerActionSchema) }) },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameAccess(db(), request.params.game, user);
+        return readActorActions(db(), request.params.game, request.params.actor);
       },
     );
 

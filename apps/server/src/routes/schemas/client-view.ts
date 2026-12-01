@@ -10,8 +10,16 @@
  */
 
 import { z } from "zod";
-import type { ActorLogView, ActorView, ViewerAnchor, ViewerLogEntry } from "../../game/client-view";
+import { ACTION_KINDS } from "../../game/actions";
+import type {
+  ActorLogView,
+  ActorView,
+  ViewerAction,
+  ViewerAnchor,
+  ViewerLogEntry,
+} from "../../game/client-view";
 import type { MessageState } from "../../game/kernel/types";
+import { EQUIPMENT_SLOTS } from "../../game/kernel/types";
 
 const viewerItemSchema = z.object({
   name: z.string(),
@@ -138,6 +146,31 @@ export const gameMessageSchema = z
     createdAt: z.string(),
   })
   .meta({ id: "GameMessage" }) satisfies z.ZodType<MessageState>;
+
+/**
+ * 一个动作在客户端手里的样子：动作、说明、来源、候选与目标上限。
+ *
+ * 候选字段按动作给（目标 / 道具 / 槽位 / 舞台 / 锚点 / 舞台道具），没给就是这个动作不需要它。
+ * 表单级参数（台词、数量）不在这里：这一份回答「能做什么」，不回答「怎么填」。
+ */
+export const viewerActionSchema = z
+  .object({
+    kind: z.enum(ACTION_KINDS),
+    summary: z.string(),
+    source: z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("innate") }),
+      z.object({ kind: z.literal("slot"), slot: z.enum(EQUIPMENT_SLOTS), item: z.string() }),
+      z.object({ kind: z.literal("held"), item: z.string() }),
+    ]),
+    maxTargets: z.number(),
+    targets: z.array(z.string()).optional(),
+    items: z.array(z.string()).optional(),
+    slots: z.array(z.enum(EQUIPMENT_SLOTS)).optional(),
+    stages: z.array(z.string()).optional(),
+    anchors: z.array(z.string()).optional(),
+    stageItems: z.array(z.string()).optional(),
+  })
+  .meta({ id: "ViewerAction" }) satisfies z.ZodType<ViewerAction>;
 
 /** 感知日志：这个角色经历过的事，单独一个端点，不跟着投影一起发。 */
 export const actorLogSchema = z

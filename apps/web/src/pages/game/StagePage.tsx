@@ -34,10 +34,10 @@ type StagePageProps = {
    */
   renderHistory: (args: { slug: string; onClose: () => void }) => ReactNode;
   /**
-   * 「动作」浮窗也由外层注入：它要连服务端、要写状态，页面只负责开与关。
-   * mock 传一个假实现，同一个按钮在目录里就能点开。
+   * 「动作」浮窗：这一版只显示此刻能用的动作清单，内容由外层注入。
+   * 清单要连服务端才拿得到，页面只负责开与关；mock 传 fixture，同一个按钮照样点得开。
    */
-  renderTurn: (args: { slug: string; onClose: () => void }) => ReactNode;
+  renderActions: (args: { onClose: () => void }) => ReactNode;
   /** 顶上的一条提示（例如「这一局有回合在跑」）；内容由外层决定，页面只留位置。 */
   notice?: ReactNode;
   /**
@@ -85,7 +85,7 @@ function initialOf(name: string): string {
 export default function StagePage({
   view,
   renderHistory,
-  renderTurn,
+  renderActions,
   notice,
   order,
   play,
@@ -146,7 +146,7 @@ export default function StagePage({
           </Dialog>
         );
       case "act":
-        return renderTurn({ slug: view.game.slug, onClose: close });
+        return renderActions({ onClose: close });
       case "history":
         return renderHistory({ slug: view.game.slug, onClose: close });
     }

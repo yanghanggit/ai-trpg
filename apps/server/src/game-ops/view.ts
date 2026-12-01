@@ -7,7 +7,14 @@
 
 import type { Database } from "../db/pool";
 import { defaultPlayerActor, findActorByRef } from "../game/actor-state";
-import { type ActorLogView, type ActorView, getActorLog, getActorView } from "../game/client-view";
+import {
+  type ActorLogView,
+  type ActorView,
+  getActorLog,
+  getActorView,
+  type ViewerAction,
+  viewerActionsFor,
+} from "../game/client-view";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
 import type { GameStateSlice } from "../game/kernel/types";
@@ -54,4 +61,23 @@ export async function readActorLog(
       ? (defaultPlayerActor(state)?.actor ?? noPlayerActor(gameRef))
       : findActorByRef(state, actorRef);
   return { log: await getActorLog(db, gameRef, actor.name, state) };
+}
+
+/**
+ * 某个角色此刻能用的动作清单；不传 `actor` 时同样用默认玩家角色。
+ *
+ * 与投影分开：投影回答「现在是什么样」，这份回答「我现在能做什么」——它随穿戴变化，
+ * 而客户端只在需要摆动作面板时才要它。
+ */
+export async function readActorActions(
+  db: Database,
+  gameRef: string,
+  actorRef?: string,
+): Promise<{ actions: ViewerAction[] }> {
+  const state: GameStateSlice = await getGameStateSlice(db, gameRef);
+  const actor =
+    actorRef === undefined
+      ? (defaultPlayerActor(state)?.actor ?? noPlayerActor(gameRef))
+      : findActorByRef(state, actorRef);
+  return { actions: viewerActionsFor(state, actor) };
 }
