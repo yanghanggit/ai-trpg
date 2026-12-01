@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
-/** 一个泡泡：这张卡说出了它的新外观。 */
-export type StageBubble = { actorId: string; text: string };
+/** 一个泡泡：这张卡说出了它的新外观。`kind` 是这句话的类型，画在行首当标签。 */
+export type StageBubble = { actorId: string; kind: string; text: string };
 
 /**
  * 谁的外观刚变了，就在他的卡上说一句。
@@ -29,7 +29,9 @@ export function useAppearanceBubble(actors: readonly { actorId: string; appearan
       return before !== undefined && before !== actor.appearance;
     });
     if (changed.length > 0) {
-      setBubbles(changed.map((actor) => ({ actorId: actor.actorId, text: actor.appearance })));
+      setBubbles(
+        changed.map((actor) => ({ actorId: actor.actorId, kind: "外观", text: actor.appearance })),
+      );
     }
   }, [actors]);
 

@@ -8,7 +8,13 @@ import HistoryDrawer from "../../pages/game/HistoryDrawer";
 import StagePage from "../../pages/game/StagePage";
 import { defineMockPage } from "../defineMockPage";
 import { bareActions, gameActions } from "../fixtures/actions";
-import { gameDressedAppearances, gameHistories, gameOrders, gameVariants } from "../fixtures/game";
+import {
+  gameBareAppearances,
+  gameDressedAppearances,
+  gameHistories,
+  gameOrders,
+  gameVariants,
+} from "../fixtures/game";
 
 type Item = GameView["viewer"]["items"][number];
 
@@ -100,6 +106,7 @@ function MockStage({
   actions,
   actionsBare,
   dressed,
+  bare,
 }: {
   view: GameView;
   order: ActionOrder | null;
@@ -109,6 +116,8 @@ function MockStage({
   actionsBare?: ViewerAction[];
   /** 穿上包里那件能穿的东西之后，人看起来是什么样。 */
   dressed: string;
+  /** 把身上那件收起来之后，人看起来是什么样。 */
+  bare: string;
 }) {
   const [current, setCurrent] = useState(order);
   // 记录也跟着换装长两行：穿脱一条、外观一条（正式端就是这么写的）。
@@ -179,7 +188,7 @@ function MockStage({
           log("equip", `${view.viewer.name}穿上了${item.name}（${item.wearableSlot?.label}）。`);
         },
         onUnequip: (item) => {
-          setAppearance(view.viewer.appearance);
+          setAppearance(bare);
           setItems((previous) => unequip(previous, item.name));
           setCurrent((previous) => takeOwnTurn(previous, view.viewer.actorId));
           log("unequip", `${view.viewer.name}卸下了${item.name}（${item.wornSlot?.label}）。`);
@@ -226,6 +235,7 @@ export const gameMock = defineMockPage<string, string>({
         actions={actions}
         actionsBare={bareActions[pack]?.[state]}
         dressed={gameDressedAppearances[pack] ?? view.viewer.appearance}
+        bare={gameBareAppearances[pack] ?? view.viewer.appearance}
       />
     );
   },

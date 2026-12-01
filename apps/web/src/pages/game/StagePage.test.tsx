@@ -728,9 +728,11 @@ describe("StagePage：卡上的变化", () => {
       ),
     );
     const bubble = document.querySelector(".bubble");
-    expect(bubble).toHaveTextContent("斗篷换了新的，腰上多了把拾骨钩");
-    // 挂在本人那张卡上，别处没有。
-    expect(bubble?.closest("li")).toHaveTextContent("拾骨人伊莱");
+    // 行首带类型：这段读数说的是外观，不是台词。
+    expect(bubble).toHaveTextContent("[外观]:斗篷换了新的，腰上多了把拾骨钩");
+    expect(bubble?.querySelector(".bubble__kind")).toHaveTextContent("[外观]");
+    // 认得出它是谁的：泡泡自己带着 actorId，浮层靠它对位到那张卡。
+    expect(bubble).toHaveAttribute("data-actor-id", "a1");
 
     fireEvent.click(bubble as Element);
     expect(document.querySelector(".bubble")).toBeNull();

@@ -101,6 +101,33 @@ describe("mock 目录", () => {
     expect(rows.at(-1)).not.toHaveTextContent("可见外观变了");
   });
 
+  it("穿与脱各冒一个泡泡：两段手写外观各说一句", async () => {
+    const page = mockPages.find((entry) => entry.key === "game");
+    render(
+      <MemoryRouter>
+        {page?.renderFixture({ pack: "dark-fantasy:broken-bridge-inn", state: "active" })}
+      </MemoryRouter>,
+    );
+
+    const wear = async (item: string, button: string) => {
+      fireEvent.click(screen.getByRole("button", { name: "背包" }));
+      const bag = screen.getByRole("dialog", { name: "背包" });
+      fireEvent.click(within(bag).getByRole("button", { name: new RegExp(item) }));
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+    };
+
+    // 卸下开局就穿着的那件：外观换成「收起来之后」那一段。
+    await wear("湿透的旧斗篷", "卸下");
+    expect(document.querySelector(".bubble")).toHaveTextContent("只穿着贴身的旧衬衣");
+
+    // 再穿上一件：外观换成「穿上之后」那一段——不能拿开局那段顶，那样就没有变化。
+    await wear("干羊毛斗篷", "装备");
+    expect(document.querySelector(".bubble")).toHaveTextContent("干燥的羊毛斗篷披在肩上");
+  });
+
   it("卸下武器之后，动作清单里就没有挥击了", () => {
     const page = mockPages.find((entry) => entry.key === "game");
     render(

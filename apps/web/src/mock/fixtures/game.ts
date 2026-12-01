@@ -283,15 +283,27 @@ export const gameVariants: Record<string, Record<string, GameView>> = {
 };
 
 /**
- * 换装之后的观感：穿上包里那件能穿的东西，人看起来变成什么样。
+ * 穿脱的两段手写外观：穿上之后一段，收起来之后一段。
  *
- * mock 没有模型，所以这一句是手写的：开场那段照样打在前面，后面接一句「多了什么」。
- * 只有炉厅那一局有现成的换装之后（`changed`），直接抄它，免得两处说法不一样。
+ * 正式的这两段是模型按「形态 + 穿戴 + 记忆」生成的，mock 没有模型，就各写一句顶上。
+ * 两段必须是**两句话**，不能拿开局那段当「收起来之后」——换下原本穿在身上的东西时，
+ * 文本要是没变，卡上就不会冒泡泡，而穿脱在 mock 里正是要演这件事。
+ *
+ * 炉厅那一局有现成的换装之后（`changed`），直接抄它，免得两处说法不一样。
  */
 export const gameDressedAppearances: Record<string, string> = {
   "dark-fantasy:broken-bridge-inn": innFixtures.changed.viewer.appearance,
   "dark-fantasy:bell-monastery": `${bellMonasteryFixtures.active.viewer.appearance}腰上别着那根棺钉，钉头上还沾着封尸的黑蜡。`,
   "dark-fantasy:crow-grave": `${crowGraveFixtures.active.viewer.appearance}；拾骨钩挂在腰侧，钩尖被骨粉磨得发亮。`,
+};
+
+/** 收起来之后：把身上那件放回行李，人看起来是什么样。 */
+export const gameBareAppearances: Record<string, string> = {
+  "dark-fantasy:broken-bridge-inn":
+    "只穿着贴身的旧衬衣，湿斗篷和围巾都收进了行李；领口空了出来，颈上留着一道被勒出的红痕，靴子上的泥干成了壳。",
+  "dark-fantasy:bell-monastery":
+    "灰白的皮露在空气里，锁骨上被锁链磨出的旧痕还在；裹尸布与断链都收进了行李，走路时只剩干涩的关节响。",
+  "dark-fantasy:crow-grave": "裹着旧斗篷的人，手上全是骨粉；腰间空着，钩子收回了行李。",
 };
 
 /** 「记录」浮窗的 fixture：与状态同名，按剧本分开——两个剧本说的是两局不同的事。 */

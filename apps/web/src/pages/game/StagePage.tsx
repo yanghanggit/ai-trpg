@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
 import Dialog from "./Dialog";
@@ -10,7 +10,7 @@ import MePanel from "./panels/MePanel";
 import PeoplePanel from "./panels/PeoplePanel";
 import PlacesPanel from "./panels/PlacesPanel";
 import StagePanel from "./panels/StagePanel";
-import { useAppearanceBubble } from "./useAppearanceBubble";
+import { type StageBubble, useAppearanceBubble } from "./useAppearanceBubble";
 import { useUnreadMessages } from "./useUnreadMessages";
 
 /**
@@ -30,6 +30,14 @@ type Sheet =
   | { kind: "actor"; actor: GameView["stage"]["actors"][number] }
   // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
   | { kind: "item"; name: string };
+
+/** 泡泡与卡顶之间的那条缝。 */
+const BUBBLE_GAP = 14;
+/** 泡泡最窄到这里：比卡片宽一号，一句话才不至于挤成三行半。 */
+const BUBBLE_MIN_WIDTH = 380;
+
+/** 量过位置的泡泡：`left` / `bottom` / `width` 都是牌桌内的像素，`tail` 是尾巴在泡泡里的横位。 */
+type PlacedBubble = StageBubble & { left: number; bottom: number; width: number; tail: number };
 
 type StagePageProps = {
   view: GameView;
@@ -122,6 +130,69 @@ export default function StagePage({
 
   const { unread, markRead } = useUnreadMessages(view.messageCursor);
   const { bubbles, dismiss, clear } = useAppearanceBubble(stage.actors);
+
+  const board = useRef<HTMLElement>(null);
+  const seatRow = useRef<HTMLUListElement>(null);
+  const [placed, setPlaced] = useState<PlacedBubble[]>([]);
+
+  /**
+   * 泡泡在牌桌的上一层：位置按卡片量出来，所以它比卡片宽也不挤卡片。
+   *
+   * 量的是「卡片此刻在哪儿」，所以行内横向滚动与窗口变化都要重新对位——浮层不跟着
+   * 卡片一起滚，错开一眼就看得出。量完写进状态，渲染只读结果。
+   */
+  useLayoutEffect(() => {
+    const layer = board.current;
+    const row = seatRow.current;
+    if (layer === null || row === null) {
+      return;
+    }
+    const place = () => {
+      const bounds = layer.getBoundingClientRect();
+      setPlaced(
+        bubbles.flatMap((bubble) => {
+          const card = row.querySelector<HTMLElement>(`[data-actor-id="${bubble.actorId}"]`);
+          if (card === null) {
+            return [];
+          }
+          const rect = card.getBoundingClientRect();
+          // 那张卡被滚出行外就不挂了：贴在边上说一句，指向的却不是它了。
+          const visible = Math.min(rect.right, bounds.right) - Math.max(rect.left, bounds.left);
+          if (visible < rect.width / 2) {
+            return [];
+          }
+          // 比卡片宽一号，但不出牌桌（量不到尺寸时——没有布局的环境——就用最窄那一档）。
+          const width = Math.max(
+            BUBBLE_MIN_WIDTH,
+            Math.min(bounds.width - 16, Math.max(BUBBLE_MIN_WIDTH, rect.width * 2.2)),
+          );
+          const left = Math.max(8, Math.min(rect.left - bounds.left, bounds.width - width - 8));
+          // 尾巴对着卡片中线：卡片靠边时贴住泡泡自己的边界，不跑到外面去。
+          const tail = Math.min(
+            width - 26,
+            Math.max(26, rect.left + rect.width / 2 - bounds.left - left),
+          );
+          // 落在卡片行上方：底边贴着卡顶留一条缝，往上长。
+          return [
+            {
+              ...bubble,
+              left,
+              width,
+              tail,
+              bottom: bounds.bottom - rect.top + BUBBLE_GAP,
+            },
+          ];
+        }),
+      );
+    };
+    place();
+    row.addEventListener("scroll", place, { passive: true });
+    window.addEventListener("resize", place);
+    return () => {
+      row.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+    };
+  }, [bubbles]);
 
   /**
    * 穿脱成功就把整个栈收掉，退回棋盘：这一下改的是卡上看得见的东西（外观、未读数），
@@ -284,7 +355,7 @@ export default function StagePage({
 
       {notice === undefined ? null : <div className="game__notice">{notice}</div>}
 
-      <section className="board" aria-label="当前舞台">
+      <section className="board" aria-label="当前舞台" ref={board}>
         <ul className="board__row">
           <li>
             <button type="button" className="card" onClick={() => open({ kind: "stage" })}>
@@ -323,7 +394,7 @@ export default function StagePage({
 
         {/* 角色行连它右边那颗播放键一起包起来：键的下边缘要贴着卡片的下边缘。 */}
         <div className="board__seats">
-          <ul className="board__row">
+          <ul className="board__row" ref={seatRow}>
             {orderedBySeat(stage.actors, order).map((item) => {
               // 两个通道分开：「我」走配色（恒定的身份），「轮到谁」走位置与符号（会变的时刻）。
               const card = [
@@ -334,12 +405,12 @@ export default function StagePage({
               ]
                 .filter(Boolean)
                 .join(" ");
-              const bubble = bubbles.find((entry) => entry.actorId === item.actorId);
               return (
                 <li key={item.actorId} className="board__cell">
                   <button
                     type="button"
                     className={card}
+                    data-actor-id={item.actorId}
                     onClick={() =>
                       item.self ? open({ kind: "me" }) : open({ kind: "actor", actor: item })
                     }
@@ -354,12 +425,6 @@ export default function StagePage({
                     {/* 引用（`#12` 或称呼）不上面板：点开这张卡里面就有，卡面只留人物。 */}
                     {item.alive ? null : <span className="card__hint">已死</span>}
                   </button>
-                  {/* 泡泡是卡上的客人，不是卡的一部分：点它只是收掉这句话，不会打开浮窗。 */}
-                  {bubble === undefined ? null : (
-                    <button type="button" className="bubble" onClick={() => dismiss(item.actorId)}>
-                      <span className="bubble__text">{bubble.text}</span>
-                    </button>
-                  )}
                 </li>
               );
             })}
@@ -374,6 +439,32 @@ export default function StagePage({
               <span className="play-fab__label">播放</span>
             </button>
           )}
+        </div>
+
+        {/*
+         * 第二层：泡泡浮在牌桌之上。位置由卡片量出来（见上面的 useLayoutEffect），
+         * 所以它比卡片宽也不挤卡片、不改变任何一格的排版。点它只收掉这句话。
+         */}
+        <div className="board__bubbles" aria-live="polite">
+          {placed.map((bubble) => (
+            <button
+              key={bubble.actorId}
+              type="button"
+              className="bubble"
+              data-actor-id={bubble.actorId}
+              style={{
+                left: bubble.left,
+                bottom: bubble.bottom,
+                width: bubble.width,
+                ["--bubble-tail" as string]: `${bubble.tail}px`,
+              }}
+              onClick={() => dismiss(bubble.actorId)}
+            >
+              <span className="bubble__text">
+                <span className="bubble__kind">[{bubble.kind}]</span>:{bubble.text}
+              </span>
+            </button>
+          ))}
         </div>
       </section>
 

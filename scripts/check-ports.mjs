@@ -29,7 +29,16 @@ const portNumbers = values;
 
 const allowed = [sharedFile, "scripts/check-ports.mjs", ".env.example", "README.md", "docs/"];
 
-const ignoredDirs = new Set(["node_modules", "dist", ".git", "coverage", ".vite", ".idea"]);
+const ignoredDirs = new Set([
+  "node_modules",
+  "dist",
+  ".git",
+  "coverage",
+  ".vite",
+  ".idea",
+  // 编辑器插件生成的统计报告，跟着 lint:md 的排除走。
+  ".VSCodeCounter",
+]);
 const ignoredFiles = new Set([
   "pnpm-lock.yaml",
   "packages/api-client/openapi.json",

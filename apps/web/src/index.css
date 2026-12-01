@@ -555,6 +555,7 @@ code {
 
 /* 卡片区：横向两排——舞台与锚点、在场角色。排内横向滚动。 */
 .board {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -587,47 +588,59 @@ code {
 }
 
 /*
- * 卡上的泡泡：这张卡的外观刚变，就把新的那段原文说出来。
+ * 泡泡这一层：牌桌上面另开的一层，不参与排版。
  *
- * 绝对定位在卡面之内（排外是裁剪区），所以卡片的尺寸与位置一格都不动；
- * 点它只收掉这句话，不打开浮窗。
+ * 卡片是排版（谁在第几位、多宽），泡泡是浮在上面的读数——所以它按卡片量出的位置摆，
+ * 可以比卡片宽、可以压在上一排的卡上，而牌桌的格子一格都不挪。
  */
-.bubble {
+.board__bubbles {
   position: absolute;
-  inset: auto 8px 8px;
-  max-height: 58%;
-  padding: 8px 10px;
-  border: 1px solid rgb(219 231 242 / 40%);
-  border-radius: 10px;
-  background: #101318f2;
-  box-shadow: 0 10px 22px rgb(0 0 0 / 45%);
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-  line-height: 1.5;
-  text-align: left;
-  cursor: pointer;
+  inset: 0;
+  pointer-events: none;
 }
 
-/* 小尾巴朝上：这句话是卡面上那个人说的，不是脚下那块地。 */
+.bubble {
+  position: absolute;
+  max-height: 246px;
+  padding: 14px 16px;
+  border: 1px solid rgb(219 231 242 / 38%);
+  border-radius: 12px;
+  background: #101318f5;
+  box-shadow: 0 16px 34px rgb(0 0 0 / 55%);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.65;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* 小尾巴朝下：这句话说的是它下面那张卡。 */
 .bubble::after {
   content: "";
   position: absolute;
-  top: -5px;
-  left: 18px;
-  width: 8px;
-  height: 8px;
-  border-top: 1px solid rgb(219 231 242 / 40%);
-  border-left: 1px solid rgb(219 231 242 / 40%);
+  left: var(--bubble-tail, 28px);
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  border-right: 1px solid rgb(219 231 242 / 38%);
+  border-bottom: 1px solid rgb(219 231 242 / 38%);
   background: #101318;
   transform: rotate(45deg);
+}
+
+/* 行首那句类型：说清这一段是什么读数，正文照样跟着裁行。 */
+.bubble__kind {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .bubble__text {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 6;
 }
 
 /* 竖卡片：定宽 + 固定比例。舞台、锚点、角色都是同一种卡，所以这个比例全局统一一处。 */
