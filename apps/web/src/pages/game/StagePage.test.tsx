@@ -181,6 +181,38 @@ describe("StagePage", () => {
     expect(names[2]).toContain("盐贩子");
   });
 
+  it("播放键有两个位置，走的是同一条路", () => {
+    const onStep = vi.fn();
+    const { rerender } = render(
+      <StagePage
+        view={crowGraveFixtures.active}
+        play={{ pending: false, onStep }}
+        renderTurn={() => null}
+        renderHistory={() => null}
+      />,
+    );
+
+    // 顶栏一颗、右下角一颗：同一颗键的两个位置，点哪个都推一步。
+    const keys = screen.getAllByRole("button", { name: "播放" });
+    expect(keys).toHaveLength(2);
+    fireEvent.click(keys[0] as HTMLElement);
+    fireEvent.click(keys[1] as HTMLElement);
+    expect(onStep).toHaveBeenCalledTimes(2);
+
+    // 一步没落地时两颗一起禁：连点不该把同一回合推两遍。
+    rerender(
+      <StagePage
+        view={crowGraveFixtures.active}
+        play={{ pending: true, onStep }}
+        renderTurn={() => null}
+        renderHistory={() => null}
+      />,
+    );
+    for (const key of screen.getAllByRole("button", { name: "播放" })) {
+      expect(key).toBeDisabled();
+    }
+  });
+
   it("没有出口、没有道具就不报数，卡面只留名字", () => {
     // 炉厅没有出口，三个锚点也都不承载道具：这两种「零」不该各占一行。
     render(

@@ -47,8 +47,8 @@ type StagePageProps = {
    * 不在这条顺位上的（顺位开后进来的、之后出生的）按投影原序接在末尾。
    */
   order?: ActionOrder | null;
-  /** 播放键：编排在容器里跑，页面只画一颗键。不给就不画（mock 也可以不给）。 */
-  play?: { state: "idle" | "playing"; onToggle: () => void };
+  /** 播放键：按一下走一个人。编排在容器里跑，页面只画一颗键。 */
+  play?: { pending: boolean; onStep: () => void };
 };
 
 /** 按顺位名次排在场的人；没有名次的接在末尾，保持投影原序。 */
@@ -185,8 +185,8 @@ export default function StagePage({
 
         <div className="game__actions">
           {play === undefined ? null : (
-            <button type="button" className="action" onClick={play.onToggle}>
-              {play.state === "playing" ? "暂停" : "播放"}
+            <button type="button" className="action" disabled={play.pending} onClick={play.onStep}>
+              播放
             </button>
           )}
           <button type="button" className="action" onClick={() => open({ kind: "act" })}>
@@ -208,6 +208,16 @@ export default function StagePage({
       </nav>
 
       {notice === undefined ? null : <div className="game__notice">{notice}</div>}
+
+      {/* 同一颗键钉在卡片行右侧的空白里：桌面上鼠标在手边，不必横穿一屏去点顶栏。 */}
+      {play === undefined ? null : (
+        <button type="button" className="play-fab" disabled={play.pending} onClick={play.onStep}>
+          <span className="play-fab__mark" aria-hidden="true">
+            ▶
+          </span>
+          <span className="play-fab__label">播放</span>
+        </button>
+      )}
 
       <section className="board" aria-label="当前舞台">
         <ul className="board__row">

@@ -666,6 +666,57 @@ code {
   box-shadow: inset 0 2px 0 #dbe7f2;
 }
 
+/* 播放键的第二个位置：钉在右下角，鼠标顺手。
+   两颗键是同一个动作（`play.onStep`），这里只是位置不同；
+   窄屏上收起来——它固定定位，会压住卡片。 */
+.play-fab {
+  position: fixed;
+  /* 落在卡片行右侧的空白里，不贴着屏幕角：手伸过去不用先找边。 */
+  right: clamp(24px, 4vw, 64px);
+  bottom: clamp(88px, 18vh, 180px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: clamp(132px, 13vw, 184px);
+  height: clamp(112px, 13vh, 156px);
+  border: 1px solid #e0a35c8c;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #e0a35c2b, #e0a35c0e), var(--panel);
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 45%);
+}
+
+.play-fab__mark {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.play-fab__label {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.play-fab:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, #e0a35c3d, #e0a35c16), var(--panel);
+}
+
+.play-fab:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+@media (max-width: 720px) {
+  .play-fab {
+    display: none;
+  }
+}
+
 .card__now {
   position: absolute;
   top: 13px;

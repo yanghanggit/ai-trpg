@@ -82,7 +82,7 @@ export default function GameContainer({ slug }: { slug: string }) {
     <StagePage
       view={game.data}
       order={order.data ?? null}
-      play={{ state: play.state, onToggle: play.toggle }}
+      play={{ pending: play.pending, onStep: play.step }}
       renderHistory={({ slug: gameSlug, onClose }) => (
         <HistoryDialog slug={gameSlug} onClose={onClose} />
       )}
