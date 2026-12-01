@@ -660,10 +660,23 @@ code {
   color: var(--accent);
 }
 
-/* 「轮到谁」只用位置与符号，不借强调色——那是「我」的颜色。
-   一道贴边的亮线当光标，角上一枚 ▶ 指明是谁：卡片自己不动，标记在动。 */
+/* 「轮到谁」只用位置与亮度，不借强调色——那是「我」的颜色。
+   用一圈套在卡片外面的冷白光环当记号，再把卡片抬起来：光环比描边粗、比描边靠外，
+   所以「我」（暖色描边，贴着卡边）与「轮到」（冷白光环，套在外面）能同时看见、互不吞掉。 */
 .card--now {
-  box-shadow: inset 0 2px 0 #dbe7f2;
+  /* 面积与位置都不动，只改样式：卡边亮一档、头顶压一条亮带、里面浮一层冷白。
+     整套都在卡内画，不往外溢——所以不用给这一排加留白，窄屏滚动时也不会被裁。 */
+  border-color: #dbe7f2b3;
+  background:
+    linear-gradient(180deg, #dbe7f224, #dbe7f200 55%),
+    linear-gradient(180deg, var(--panel-soft), var(--panel));
+  /* 头顶压一条 4px 亮带：用内阴影画，圆角由浏览器替我们裁，不会溢到卡外。 */
+  box-shadow: inset 0 4px 0 #dbe7f2;
+}
+
+/* 又是我、又轮到我：暖色描边是身份，恒定的那个留着；「轮到」交给顶上的亮带与 ▶。 */
+.card--self.card--now {
+  border-color: #e0a35c8c;
 }
 
 /* 播放键的第二个位置：钉在右下角，鼠标顺手。
@@ -719,11 +732,12 @@ code {
 
 .card__now {
   position: absolute;
-  top: 13px;
+  top: 12px;
   right: 14px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1;
   color: #dbe7f2;
+  filter: drop-shadow(0 0 6px rgb(219 231 242 / 55%));
 }
 
 /* 小一号的卡面装不下基础字号：同一套读法整体降一档，摘要再让出两行。 */

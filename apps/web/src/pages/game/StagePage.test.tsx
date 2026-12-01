@@ -129,6 +129,22 @@ describe("StagePage", () => {
     expect(cur).not.toHaveClass("card--self");
     expect(screen.getByRole("button", { name: /无名旅人/ })).toHaveClass("card--self");
     expect(screen.getByRole("button", { name: /盐贩子/ })).not.toHaveClass("card--now");
+
+    // 轮到自己时两个通道叠在同一张卡上：暖色描边说「我」，冷白光环说「轮到」。
+    render(
+      <StagePage
+        view={innFixtures.active}
+        order={{
+          ...order,
+          nextActor: { position: 1, actorId: "t1", actorName: "无名旅人", control: "player" },
+        }}
+        renderActions={() => null}
+        renderHistory={() => null}
+      />,
+    );
+    const mine = screen.getAllByRole("button", { name: /无名旅人/ }).at(-1);
+    expect(mine).toHaveClass("card--self");
+    expect(mine).toHaveClass("card--now");
   });
 
   it("不在顺位上的人接在末尾，不改投影原序", () => {
