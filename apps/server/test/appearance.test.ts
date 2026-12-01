@@ -20,6 +20,7 @@ import {
   playerUnequip,
   takeActorControl,
 } from "../src/game";
+import { setActorConcealed } from "../src/game/persistence/actors";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -386,5 +387,43 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const selfLatest = memories.find((memory) => memory.name === "奥德里克")?.messages.at(-1);
     expect(selfLatest?.content).toContain("你的可见外观变了");
     expect(selfLatest?.content).toContain("斗篷下摆结着新泥，手背全是湿土。");
+
+    // 公共事件流也有一条：上帝视角、带真名、带新外观全文——客户端据此做后续处理。
+    const after = await getGameState(handle.db, created.game.slug);
+    const appearances = after.messages.filter((message) => message.kind === "appearance");
+    expect(appearances).toHaveLength(1);
+    expect(appearances[0]?.content).toContain("奥德里克的可见外观变了");
+    expect(appearances[0]?.content).toContain("斗篷下摆结着新泥，手背全是湿土。");
+    expect(appearances[0]?.sourceActorId).toBe(odric.id);
+  });
+
+  it("隐匿中不写外观行：不广播的那次，世界面上没有「外观变了」这条事实", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "隐匿换装测试局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const odric = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克");
+    if (!odric) {
+      throw new Error("缺少奥德里克");
+    }
+    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    // 先让他藏起来，再换装：外观记录照写，但不广播，也就不进公共事件流。
+    await setActorConcealed(handle.db, odric.id, true, new Date());
+    await playerUnequip(
+      handle.db,
+      created.game.slug,
+      "奥德里克",
+      { slot: "armor" },
+      { inferenceService: new AppearanceService("斗篷不见了，只剩一身旧衬衣。") },
+    );
+
+    const after = await getGameState(handle.db, created.game.slug);
+    // 穿脱本身照常记：谁在哪个槽上做了什么，与世界看不看得见无关。
+    expect(after.messages.some((message) => message.kind === "unequip")).toBe(true);
+    expect(after.messages.some((message) => message.kind === "appearance")).toBe(false);
   });
 });

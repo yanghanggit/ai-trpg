@@ -9,6 +9,7 @@ import {
 } from "../kernel/types";
 import { resolveActorItem } from "../lookup";
 import { setActorEquipment } from "../persistence/actors";
+import { appendPublicMessage } from "../persistence/game-messages";
 import { loadActorItemByName } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedEquip } from "../settle/types";
@@ -85,6 +86,7 @@ export async function resolveEquip(
 
 export async function applyEquip(
   executor: Executor,
+  gameId: string,
   actorRow: ActorWithStageRow,
   resolved: ResolvedEquip,
   now: Date,
@@ -96,8 +98,14 @@ export async function applyEquip(
   await setActorEquipment(executor, actor.id, equipment, now);
 
   const label = EQUIPMENT_SLOT_LABELS[resolved.action.slot];
-  // 穿/脱是发起人的自身过程：不进公共事件与舞台记忆。
-  // 旁人只通过外观变化观察结果（见 settle/increment 与 appearance 广播）。
+  // 公共事件流是上帝视角：穿什么、穿在哪个槽，是一条世界事实，与别的动作一样落一行。
+  // 旁人能否据此知道发生了什么，是读法的事——角色记忆走各自的外观观察，与这行无关。
+  await appendPublicMessage(executor, gameId, actor.id, {
+    kind: "equip",
+    stageId: resolved.stage.id,
+    visibility: "stage",
+    content: `${actor.name}把${item.name}穿到了${label}上。`,
+  });
   return {
     feedback: `你穿上了${item.name}（${label}）。`,
     // 换装的可见后果由新旧两件道具共同决定：不参与外观的那件换上去不行，

@@ -8,6 +8,7 @@ import {
   type UnequipAction,
 } from "../kernel/types";
 import { setActorEquipment } from "../persistence/actors";
+import { appendPublicMessage } from "../persistence/game-messages";
 import { loadActorItemByName } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedUnequip } from "../settle/types";
@@ -59,6 +60,7 @@ export function resolveUnequip(
 
 export async function applyUnequip(
   executor: Executor,
+  gameId: string,
   actorRow: ActorWithStageRow,
   resolved: ResolvedUnequip,
   now: Date,
@@ -70,7 +72,12 @@ export async function applyUnequip(
   await setActorEquipment(executor, actor.id, equipment, now);
 
   const label = EQUIPMENT_SLOT_LABELS[resolved.action.slot];
-  // 与穿戴同一口径：动作只回给发起人，旁人看外观结果。
+  await appendPublicMessage(executor, gameId, actor.id, {
+    kind: "unequip",
+    stageId: resolved.stage.id,
+    visibility: "stage",
+    content: `${actor.name}把${label}上的${resolved.itemName}卸了下来。`,
+  });
   return {
     feedback: `你卸下了${resolved.itemName}（${label}）。`,
     // 读不到道具时按“可能影响外观”处理：宁可多算一次，也不留下旧外观。

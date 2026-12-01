@@ -4,6 +4,7 @@ import { GameError } from "../../errors";
 import { appearanceChangeText, renderAppearanceChange } from "../../kernel/observation-text";
 import { appendCustomStageObservation, appendSelfObservation } from "../../observations";
 import { type AppearanceContext, recordAppearance } from "../../persistence/appearances";
+import { appendPublicMessage } from "../../persistence/game-messages";
 import { bumpGameVersion, lockGameRow } from "../../persistence/games";
 import type { MemoryTarget } from "../bypass";
 import { buildSubmitAppearanceTool } from "./prompt";
@@ -83,6 +84,16 @@ export async function writeAppearanceSnapshot(
         (_observerId, address) => renderAppearanceChange(address(actor.id), appearance, stage.id),
         trace,
       );
+      // 公共事件流同样落一行：外观变化是世界事实，客户端要能凭它做后续处理
+      // （例如刷新立绘）。与记忆同一条事务、同一个条件——不广播的那次不写。
+      await appendPublicMessage(tx, state.game.id, actor.id, {
+        kind: "appearance",
+        stageId: stage.id,
+        visibility: "stage",
+        // 记忆那条带「# 舞台动态」的标题（给人读段落用），公共事件流是一行句子——
+        // 与 say / pickup 那些同一种写法，不带标题。
+        content: `${actor.name}的可见外观变了：${appearance}`,
+      });
     }
     await bumpGameVersion(tx, state.game.id, now);
   });

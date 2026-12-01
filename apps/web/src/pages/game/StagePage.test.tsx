@@ -547,7 +547,10 @@ describe("StagePage", () => {
     // 记录是右侧板，不是居中浮窗。
     expect(sheet).toHaveClass("sheet--drawer");
     expect(within(sheet).getByText(/今晚别往窖里去/)).toBeInTheDocument();
-    expect(within(sheet).getByText("已载入 18 / 18 条")).toBeInTheDocument();
+    expect(within(sheet).getByText("已载入 17 / 17 条")).toBeInTheDocument();
+    // 换装的两行也在流里：穿脱一条、外观一条——客户端读的就是这几行。
+    expect(within(sheet).getByText(/把旧骨哨穿到了饰品上/)).toBeInTheDocument();
+    expect(within(sheet).getByText(/的可见外观变了/)).toBeInTheDocument();
   });
 
   it("空态：刚开局没有历史，也没有别处去过", () => {

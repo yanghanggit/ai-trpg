@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { pages } from "../pages/registry";
@@ -23,6 +23,103 @@ describe("mock 目录", () => {
         }
       }
     }
+  });
+
+  it("换装记的是自己的回合：轮到自己时，换完就轮到下一位", () => {
+    const page = mockPages.find((entry) => entry.key === "game");
+    render(
+      <MemoryRouter>
+        {page?.renderFixture({ pack: "dark-fantasy:broken-bridge-inn", state: "active" })}
+      </MemoryRouter>,
+    );
+
+    const markerOf = () =>
+      [...document.querySelectorAll(".card--now .card__title")].map((node) => node.textContent);
+    // 开局计数 1/0/0：轮到掌柜的。两下播放之后三人都是 1，按名次轮到旅人自己。
+    expect(markerOf()).toEqual(["掌柜的"]);
+    for (const button of screen.getAllByRole("button", { name: "播放" })) {
+      fireEvent.click(button);
+    }
+    expect(markerOf()).toEqual(["无名旅人"]);
+
+    // 换一件衣服：本地翻读数，同时记一个自己的回合——▶ 于是交给下一位。
+    fireEvent.click(screen.getByRole("button", { name: "背包" }));
+    const bag = screen.getByRole("dialog", { name: "背包" });
+    fireEvent.click(within(bag).getByRole("button", { name: /干羊毛斗篷/ }));
+    fireEvent.click(screen.getByRole("button", { name: "装备" }));
+
+    expect(markerOf()).toEqual(["掌柜的"]);
+    // 换上的那件与围巾都在身上：背包里两处角标。
+    expect(within(bag).getAllByText("穿着")).toHaveLength(2);
+  });
+
+  it("换装往记录里补一行：穿脱那条", () => {
+    const page = mockPages.find((entry) => entry.key === "game");
+    render(
+      <MemoryRouter>
+        {page?.renderFixture({ pack: "dark-fantasy:broken-bridge-inn", state: "active" })}
+      </MemoryRouter>,
+    );
+
+    const openLog = () => {
+      fireEvent.click(screen.getByRole("button", { name: "记录" }));
+      return screen.getByRole("dialog", { name: "记录" });
+    };
+    expect(within(openLog()).getByText("已载入 7 / 7 条")).toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "记录" })).getByRole("button", {
+        name: "关闭",
+      }),
+    );
+
+    // 换一件：本地翻读数之外，事件流里补两条——正式端一次提交就写这两行。
+    fireEvent.click(screen.getByRole("button", { name: "背包" }));
+    const bag = screen.getByRole("dialog", { name: "背包" });
+    fireEvent.click(within(bag).getByRole("button", { name: /干羊毛斗篷/ }));
+    fireEvent.click(screen.getByRole("button", { name: "装备" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "干羊毛斗篷" })).getByRole("button", {
+        name: "关闭",
+      }),
+    );
+    fireEvent.click(within(bag).getByRole("button", { name: "关闭" }));
+
+    const log = openLog();
+    expect(within(log).getByText("已载入 8 / 8 条")).toBeInTheDocument();
+    expect(within(log).getByText(/把干羊毛斗篷穿到了护甲上/)).toBeInTheDocument();
+    // 外观那条不在这里补：重算是模型的事，mock 没有模型，编一段只会与投影打架。
+    expect(within(log).queryByText(/的可见外观变了/)).not.toBeInTheDocument();
+  });
+
+  it("卸下武器之后，动作清单里就没有挥击了", () => {
+    const page = mockPages.find((entry) => entry.key === "game");
+    render(
+      <MemoryRouter>
+        {page?.renderFixture({ pack: "dark-fantasy:crow-grave", state: "active" })}
+      </MemoryRouter>,
+    );
+
+    const openActions = () => {
+      fireEvent.click(screen.getByRole("button", { name: "动作" }));
+      return screen.getByRole("dialog", { name: "动作" });
+    };
+
+    // 提着拾骨钩：挥击由它借出来，来源写在行上。
+    const armed = openActions();
+    expect(within(armed).getByText("装备 · 拾骨钩")).toBeInTheDocument();
+    fireEvent.click(within(armed).getByRole("button", { name: "关闭" }));
+
+    // 卸下来：动作清单跟着换一份，挥击那一行消失，固有动作还在。
+    fireEvent.click(screen.getByRole("button", { name: "背包" }));
+    const bag = screen.getByRole("dialog", { name: "背包" });
+    fireEvent.click(within(bag).getByRole("button", { name: /拾骨钩/ }));
+    fireEvent.click(screen.getByRole("button", { name: "卸下" }));
+    fireEvent.click(within(bag).getByRole("button", { name: "关闭" }));
+
+    const bare = openActions();
+    expect(within(bare).queryByText("装备 · 拾骨钩")).not.toBeInTheDocument();
+    expect(within(bare).queryByText("用装备的武器攻击同舞台目标")).not.toBeInTheDocument();
+    expect(within(bare).getByText("留在原地")).toBeInTheDocument();
   });
 
   it("指向了一个没写过数据的剧本时，退回本页第一组", () => {

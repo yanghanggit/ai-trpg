@@ -547,7 +547,7 @@ export const ACTOR_ACTIONS = {
     parse: parseEquip,
     resolve: async (context, action) => resolveEquip(context.executor, context.actorRow, action),
     apply: (context, resolved) =>
-      applyEquip(context.executor, context.actorRow, resolved, context.now),
+      applyEquip(context.executor, context.gameId, context.actorRow, resolved, context.now),
   },
   unequip: {
     needsStage: false,
@@ -555,7 +555,7 @@ export const ACTOR_ACTIONS = {
     parse: parseUnequip,
     resolve: async (context, action) => resolveUnequip(context.actorRow, action),
     apply: (context, resolved) =>
-      applyUnequip(context.executor, context.actorRow, resolved, context.now),
+      applyUnequip(context.executor, context.gameId, context.actorRow, resolved, context.now),
   },
 } satisfies { [K in ActionKind]: ActorActionSpec<K> };
 

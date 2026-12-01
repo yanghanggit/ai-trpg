@@ -218,55 +218,51 @@ export type CrowGraveState = keyof typeof crowGraveFixtures;
 
 /** 「记录」浮窗的 fixture：与页面状态同名，打开时按状态给一条流。 */
 export const crowGraveHistory: Record<CrowGraveState, GameMessage[]> = {
-  // 18 条：侧板只有一屏高，这个量能真的上下滚一滚。
+  // 17 条：侧板只有一屏高，这个量能真的上下滚一滚。
+  //
+  // 词表照真实事件流：`kind` 是动作名与舞台变化那几类，没有「记忆类别」混进来；
+  // 内容是上帝视角（第三人称、真名），所以要读第二人称的东西应该在记忆里，不在这。
   active: [
-    message(1, "stage_opening", "鸦葬岗的夜开始了。坡上的木杆在风里响。"),
-    message(2, "environment_observation", "风把木杆上的布条吹得笔直，指向坡下。"),
-    message(3, "communication", "「今晚别往窖里去。」卡尔说完就笑了。", { sourceActorId: "a2" }),
-    message(4, "action_observation", "卡尔把一具尸体拖到坑边，抬头看了你一眼。", {
+    message(1, "environment_change", "鸦葬岗的夜开始了。坡上的木杆在风里响。"),
+    message(2, "environment_change", "风把木杆上的布条吹得笔直，指向坡下。"),
+    message(3, "say", "收尸人卡尔对拾骨人伊莱说：「今晚别往窖里去。」", {
       sourceActorId: "a2",
-    }),
-    message(5, "movement", "你走到最高的木杆底下。布条扫过你的额头，是湿的。"),
-    message(6, "environment_observation", "坑底有东西在动，细看是水在渗。"),
-    message(7, "communication", "「拾骨的，帮我把绳子解开。」卡尔的声音从坑那边过来。", {
-      sourceActorId: "a2",
-    }),
-    message(8, "action_feedback", "你蹲下去解绳结，麻绳吃透了水，一拉一手黑。"),
-    message(9, "action_observation", "薇拉从塔门那边过来，鸦站在她肩上，头一直偏着。", {
-      sourceActorId: "a3",
-    }),
-    message(10, "communication", "「他今晚挖的是第四个。」薇拉说，声音压得很低。", {
-      sourceActorId: "a3",
       targetActorId: "a1",
     }),
-    message(11, "identity_update", "你知道了她的名字：鸦猎薇拉。", { visibility: "private" }),
-    message(12, "environment_observation", "雾从坡下的石阶那边漫上来，先湿了脚背。"),
-    message(13, "action_observation", "卡尔把锤子插进土里，蹲在坟前不说话。", {
+    message(4, "move", "收尸人卡尔把一具尸体拖到坑边。", { sourceActorId: "a2" }),
+    message(5, "move", "拾骨人伊莱走到最高的木杆底下。", { sourceActorId: "a1" }),
+    message(6, "environment_change", "坑底有东西在动，细看是水在渗。"),
+    message(7, "say", "收尸人卡尔对拾骨人伊莱说：「拾骨的，帮我把绳子解开。」", {
       sourceActorId: "a2",
+      targetActorId: "a1",
     }),
-    message(14, "route_failed", "石阶的断口在雾里断了，你退回来一步。"),
-    message(15, "communication", "「别数了。」薇拉说，「数到五，雾就到腰了。」", {
+    message(8, "wait", "拾骨人伊莱留在原地，继续观察四周。", { sourceActorId: "a1" }),
+    message(9, "move", "鸦猎薇拉从塔门那边过来。", { sourceActorId: "a3" }),
+    message(10, "whisper", "鸦猎薇拉对拾骨人伊莱耳语：他今晚挖的是第四个。", {
       sourceActorId: "a3",
+      targetActorId: "a1",
+      visibility: "private",
     }),
-    message(16, "world_notification", "夜往深里走了一层。"),
-    message(17, "action_observation", "坑边多了一块没写字的木牌，是新的。", {
-      sourceActorId: "a2",
+    message(11, "pickup", "拾骨人伊莱从最高的木杆上拾取了旧骨哨。", { sourceActorId: "a1" }),
+    message(12, "environment_change", "雾从坡下的石阶那边漫上来，先湿了脚背。"),
+    message(13, "wait", "收尸人卡尔留在原地，继续观察四周。", { sourceActorId: "a2" }),
+    message(14, "say", "鸦猎薇拉对收尸人卡尔说：「数到五，雾就到腰了。」", {
+      sourceActorId: "a3",
+      targetActorId: "a2",
     }),
-    message(18, "stage_observation", "木杆还在响，但节奏变了，慢下来了。"),
+    message(15, "world_notification", "夜往深里走了一层。"),
+    message(16, "equip", "拾骨人伊莱把旧骨哨穿到了饰品上。", { sourceActorId: "a1" }),
+    message(17, "appearance", "拾骨人伊莱的可见外观变了：颈上多了一枚磨白的骨哨。", {
+      sourceActorId: "a1",
+    }),
   ],
   fresh: [],
   sealed: [
-    {
-      id: "m41",
-      sequence: 41,
-      kind: "action_feedback",
+    message(1, "move", "封尸窖的铁闸门落了下来。", { stageId: "st3" }),
+    message(2, "appearance", "拾骨人伊莱的可见外观变了：斗篷下摆结着泥，脸藏在兜帽里。", {
       stageId: "st3",
       sourceActorId: "a1",
-      targetActorId: null,
-      visibility: "stage",
-      content: "铁闸门在你身后落下，锁扣咬住了。",
-      createdAt: "2026-01-02T12:20:00.000Z",
-    },
+    }),
   ],
 };
 

@@ -52,9 +52,10 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
   it("换装只改穿戴索引，不自动重写外观快照", async () => {
     const created = await createKeeperGame("换装不推外观测试局");
     const before = await getGameState(handle.db, created.game.slug);
-    const appearanceBefore = before.world.stages
+    const keeperBefore = before.world.stages
       .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "奥德里克")?.appearance.text;
+      .find((actor) => actor.name === "奥德里克");
+    const appearanceBefore = keeperBefore?.appearance.text;
 
     // 先把斗篷卸下，再穿回去，两次都是纯动作。
     const removed = await playerUnequip(handle.db, created.game.slug, "奥德里克", {
@@ -81,8 +82,13 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(keeper?.equipment.armor).toBe("补丁斗篷");
     // 没提供 inferenceService：动作不会顺手改外观，需要 agent:game appearance 单独推动。
     expect(keeper?.appearance.text).toBe(appearanceBefore);
-    // 穿脱不进公共事件：旁人只通过外观结果得知变化。
-    expect(state.messages).toEqual([]);
+    // 穿脱各落一条公共事件：公共事件流是上帝视角，穿什么、穿在哪个槽是一条世界事实。
+    // 旁人「知不知道」不靠这一行——那是各自的外观观察（见外观用例）。
+    expect(state.messages.map((message) => message.kind)).toEqual(["unequip", "equip"]);
+    expect(state.messages[0]?.content).toBe(
+      `奥德里克把护甲上的${keeperBefore?.equipment.armor}卸了下来。`,
+    );
+    expect(state.messages[1]?.content).toBe("奥德里克把补丁斗篷穿到了护甲上。");
 
     // 写进 actor 记忆的反馈已经脱敏：道具名就是名字本身。
     const memories = await getGameMemories(handle.db, created.game.id);
@@ -183,9 +189,14 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(Object.values(keeper?.equipment ?? {}).filter((name) => name === "备用短刀")).toEqual(
       [],
     );
-    // 换装只改索引：外观快照保持原样，不触发任何推理；也不产生公共事件。
+    // 换装只改索引：外观快照保持原样，不触发任何推理。
     expect(keeper?.appearance.text).toBe(appearanceBefore);
-    expect(state.messages).toEqual([]);
+    // 公共事件流按次记，不做「净变化」归并：两次换装就是两条。
+    expect(state.messages.map((message) => message.kind)).toEqual(["equip", "equip"]);
+    expect(state.messages.map((message) => message.content)).toEqual([
+      "守烬人把备用短刀穿到了武器上。",
+      "守烬人把裂齿短刃穿到了武器上。",
+    ]);
   });
 
   it("同舞台名单列出已穿戴装备，回合输入直接可读", async () => {
@@ -288,11 +299,16 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(describeStageForActor(state, { actor: cinder, stage })).not.toContain("颈上的断链");
     expect(describeSelf(nameless)).toContain("颈上的断链");
 
-    // 卸下：只有发起人自己的行动结果，没有公共事件，也没有旁观者记忆。
+    // 卸下：公共事件流照常记一条（上帝视角），但旁人没有对应的观察与记忆，
+    // 也没有外观行——不参与外观的饰品，世界面上什么都不变。
     await playerUnequip(handle.db, created.game.slug, "无名者", { slot: "accessory" });
     state = await getGameState(handle.db, created.game.slug);
-    expect(state.messages.some((message) => message.kind === "unequip")).toBe(false);
-    expect(state.messages.some((message) => message.content.includes("颈上的断链"))).toBe(false);
+    expect(
+      state.messages.filter(
+        (message) => message.kind === "unequip" && message.content.includes("颈上的断链"),
+      ),
+    ).toHaveLength(1);
+    expect(state.messages.some((message) => message.kind === "appearance")).toBe(false);
     const memories = await getGameMemories(handle.db, created.game.id);
     const seen =
       memories

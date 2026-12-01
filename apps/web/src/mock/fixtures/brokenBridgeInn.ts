@@ -213,7 +213,8 @@ export const innFixtures = {
  */
 export const innHistory = {
   active: [
-    message(1, "stage_opening", "雨把门板砸得直响，炉膛里的火压得很低。"),
+    // kind 与真实事件流同一个词表：舞台变化是 `environment_change`，动作是动作名。
+    message(1, "environment_change", "雨把门板砸得直响，炉膛里的火压得很低。"),
     message(2, "say", "温娜对无名旅人说：「门关上。风把火吹歪了。」", {
       sourceActorId: "w1",
       targetActorId: "t1",
@@ -228,22 +229,27 @@ export const innHistory = {
       sourceActorId: "g1",
       targetActorId: "t1",
     }),
-    message(6, "environment_observation", "湿柴在炉膛里爆了一声，火星溅到石沿上。"),
-    message(7, "action_observation", "你把斗篷上的水抖在门槛外，水滴在石板上摊开一小片。"),
+    message(6, "environment_change", "湿柴在炉膛里爆了一声，火星溅到石沿上。"),
+    message(7, "wait", "无名旅人留在原地，继续观察四周。", { sourceActorId: "t1" }),
   ],
   changed: [
-    message(1, "stage_opening", "雨把门板砸得直响，炉膛里的火压得很低。"),
+    message(1, "environment_change", "雨把门板砸得直响，炉膛里的火压得很低。"),
     message(2, "say", "温娜对无名旅人说：「门关上。风把火吹歪了。」", {
       sourceActorId: "w1",
       targetActorId: "t1",
     }),
     message(3, "announce", "温娜公开说：今夜谁都别上楼。", { sourceActorId: "w1" }),
-    message(4, "environment_observation", "湿柴在炉膛里爆了一声，火星溅到石沿上。"),
-    message(5, "say", "戈特对无名旅人说：「你这身干得快啊，老兄。」", {
+    // 换装的两行：穿脱一条（谁把什么穿到哪个槽），外观重算一条（带新外观全文）。
+    message(4, "equip", "无名旅人把干羊毛斗篷穿到了护甲上。", { sourceActorId: "t1" }),
+    message(5, "appearance", "无名旅人的可见外观变了：干燥的羊毛斗篷披在肩上，领口的补丁朝外。", {
+      sourceActorId: "t1",
+    }),
+    message(6, "environment_change", "湿柴在炉膛里爆了一声，火星溅到石沿上。"),
+    message(7, "say", "戈特对无名旅人说：「你这身干得快啊，老兄。」", {
       sourceActorId: "g1",
       targetActorId: "t1",
     }),
-    message(6, "whisper", "戈特对无名旅人耳语：斗篷底下藏着什么，我不问。", {
+    message(8, "whisper", "戈特对无名旅人耳语：斗篷底下藏着什么，我不问。", {
       sourceActorId: "g1",
       targetActorId: "t1",
       visibility: "private",

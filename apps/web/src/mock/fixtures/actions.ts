@@ -153,6 +153,14 @@ const crowActions: ViewerAction[] = [
   },
 ];
 
+/**
+ * 空手时的那一份：只有挥击是武器借出来的，其余都是固有动作，一行也不用改。
+ *
+ * 手写整份而不是在页面里重算合并——合并只存在于服务端（固有 ∪ 槽位携带 ∪ 持有携带），
+ * mock 只切换「哪一份」，不推导「为什么这份里有它」。
+ */
+const crowBare: ViewerAction[] = crowActions.filter((action) => action.kind !== "strike");
+
 /** 按剧本与状态分：状态不同的地方，能用的东西也不同（例如只剩一个人时没有目标）。 */
 export const gameActions: Record<string, Record<string, ViewerAction[]>> = {
   "dark-fantasy:broken-bridge-inn": { active: innActions, changed: innActions },
@@ -166,4 +174,14 @@ export const gameActions: Record<string, Record<string, ViewerAction[]>> = {
       .slice(0, 4)
       .map((action) => (action.targets === undefined ? action : { ...action, targets: [] })),
   },
+};
+
+/**
+ * 空手时该用哪一份：只有写过的那几处需要另说，其余剧本手上本来就没有武器。
+ *
+ * 页面按「武器槽上有没有东西」在两组之间切——它读的是同一个事实（`wornSlot`），
+ * 不重新判断「哪个动作由哪件道具借出」。
+ */
+export const bareActions: Record<string, Record<string, ViewerAction[]>> = {
+  "dark-fantasy:crow-grave": { active: crowBare, fresh: crowBare, sealed: crowBare },
 };

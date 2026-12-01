@@ -167,21 +167,19 @@ export const bellMonasteryFixtures = {
  */
 export const bellMonasteryHistory = {
   active: [
-    message(1, "stage_opening", "棺材里的石灰落了一层，棺盖缝里漏下一线灰白的天光。"),
-    message(2, "action_observation", "你把棺盖推开一道缝，土和石灰掉进领口。"),
+    message(1, "environment_change", "棺材里的石灰落了一层，棺盖缝里漏下一线灰白的天光。"),
+    message(2, "move", "无名者把棺盖推开一道缝，土和石灰掉进领口。", { sourceActorId: "n1" }),
   ],
   graveyard: [
-    message(1, "stage_opening", "棺材里的石灰落了一层，棺盖缝里漏下一线灰白的天光。"),
-    message(2, "action_observation", "你把棺盖推开一道缝，土和石灰掉进领口。"),
-    message(3, "move", "无名者从棺材走向墓园。"),
+    message(1, "environment_change", "棺材里的石灰落了一层，棺盖缝里漏下一线灰白的天光。"),
+    message(2, "move", "无名者把棺盖推开一道缝，土和石灰掉进领口。", { sourceActorId: "n1" }),
+    message(3, "move", "无名者从棺材爬向墓园。", { sourceActorId: "n1" }),
     message(4, "say", "奥德里克对无名者说：「站着别动。你从哪儿爬出来的。」", {
       sourceActorId: "o1",
       targetActorId: "n1",
     }),
-    message(5, "action_observation", "那条黑狗压低了身子，喉咙里的声音一直没停。", {
-      sourceActorId: "c1",
-    }),
-    message(6, "environment_observation", "石灰在枯草上结出白斑，铁闸门上的链条响了一声。"),
+    message(5, "brawl", "小狗「煤渣」扑向无名者。", { sourceActorId: "c1", targetActorId: "n1" }),
+    message(6, "environment_change", "石灰在枯草上结出白斑，铁闸门上的链条响了一声。"),
   ],
 } satisfies Record<keyof typeof bellMonasteryFixtures, GameMessage[]>;
 

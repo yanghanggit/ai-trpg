@@ -7,7 +7,7 @@ import ActionsDialog from "../../pages/game/ActionsDialog";
 import HistoryDrawer from "../../pages/game/HistoryDrawer";
 import StagePage from "../../pages/game/StagePage";
 import { defineMockPage } from "../defineMockPage";
-import { gameActions } from "../fixtures/actions";
+import { bareActions, gameActions } from "../fixtures/actions";
 import { gameHistories, gameOrders, gameVariants } from "../fixtures/game";
 
 type Item = GameView["viewer"]["items"][number];
@@ -71,6 +71,22 @@ function advance(order: ActionOrder, actorId: string): ActionOrder {
   return { ...order, entries, nextActor: nextOf(entries) };
 }
 
+/** 播放键：把「轮到的那位」记一个回合，`▶` 交给下一个计数最少的人。 */
+function passToNext(previous: ActionOrder | null): ActionOrder | null {
+  const next = previous?.nextActor ?? null;
+  return previous === null || next === null ? null : advance(previous, next.actorId);
+}
+
+/**
+ * 提交一次玩家动作：记的是**自己**这一个回合，不管 `▶` 此刻停在谁身上。
+ *
+ * 换装也走这条路——它会推动外观重算，旁人看得见，所以服务端同样 +1。
+ * 计数变了不一定换人：`▶` 只认「谁最少」，自己本来就不是最少的时候，它停在原地。
+ */
+function takeOwnTurn(previous: ActionOrder | null, actorId: string): ActionOrder | null {
+  return previous === null ? null : advance(previous, actorId);
+}
+
 /**
  * 局内页的 mock 版：数据全由 fixture 给，播放键在本地照同一套口径推。
  *
@@ -82,23 +98,52 @@ function MockStage({
   order,
   history,
   actions,
+  actionsBare,
 }: {
   view: GameView;
   order: ActionOrder | null;
   history: GameMessage[];
   actions: ViewerAction[];
+  /** 空手时的那一份；手上本来就没武器的剧本不给这个字段。 */
+  actionsBare?: ViewerAction[];
 }) {
   const [current, setCurrent] = useState(order);
+  // 记录也跟着换装长两行：穿脱一条、外观一条（正式端就是这么写的）。
+  const [entries, setEntries] = useState(history);
   // 换装在本地翻：这一版要演的是「按钮、状态行、本人面板跟着变」，不是作业。
   const [items, setItems] = useState(view.viewer.items);
+  // 可用动作随穿戴变：这里只读一个事实（武器槽上有没有东西），不重算来源。
+  const armed = items.some((item) => item.wornSlot?.key === "weapon");
+  const available = !armed && actionsBare !== undefined ? actionsBare : actions;
 
   // 一按一个回合，谁都不例外：轮到玩家那一下就是空过。
-  const step = () => {
-    setCurrent((previous) => {
-      const next = previous?.nextActor ?? null;
-      return previous === null || next === null ? previous : advance(previous, next.actorId);
+  const step = () => setCurrent(passToNext);
+
+  /**
+   * 在记录末尾补一条：序号接着走，其余字段按「发生在本舞台、公开」补齐。
+   *
+   * 只补穿脱那一条。正式端换装还会写一条 `appearance`（外观重算的结果），那是模型的产物——
+   * mock 没有模型，重造一段「新外观」的文案只会写出与投影不一致的假话。那条在静态的
+   * 「换装之后」记录里手写了一份，演的是同一件事。
+   */
+  const log = (kind: string, content: string) =>
+    setEntries((previous) => {
+      const sequence = (previous.at(-1)?.sequence ?? 0) + 1;
+      return [
+        ...previous,
+        {
+          id: `local-${sequence}`,
+          sequence,
+          kind,
+          stageId: view.stage.id,
+          sourceActorId: view.viewer.actorId,
+          targetActorId: null,
+          visibility: "stage" as const,
+          content,
+          createdAt: new Date().toISOString(),
+        },
+      ];
     });
-  };
 
   return (
     <StagePage
@@ -108,18 +153,27 @@ function MockStage({
       wear={{
         pending: false,
         error: null,
-        onEquip: (item) => setItems((previous) => equip(previous, item.name)),
-        onUnequip: (item) => setItems((previous) => unequip(previous, item.name)),
+        // 换装是一次提交：本地翻穿戴读数，同时把它记成一个回合（正式端就是这么计的）。
+        onEquip: (item) => {
+          setItems((previous) => equip(previous, item.name));
+          setCurrent((previous) => takeOwnTurn(previous, view.viewer.actorId));
+          log("equip", `${view.viewer.name}把${item.name}穿到了${item.wearableSlot?.label}上。`);
+        },
+        onUnequip: (item) => {
+          setItems((previous) => unequip(previous, item.name));
+          setCurrent((previous) => takeOwnTurn(previous, view.viewer.actorId));
+          log("unequip", `${view.viewer.name}把${item.wornSlot?.label}上的${item.name}卸了下来。`);
+        },
       }}
       renderActions={({ onClose }) => (
-        <ActionsDialog actions={actions} loading={false} error={null} onClose={onClose} />
+        <ActionsDialog actions={available} loading={false} error={null} onClose={onClose} />
       )}
       renderHistory={({ onClose }) => (
         <HistoryDrawer
           onClose={onClose}
           history={{
-            items: history,
-            total: history.length,
+            items: entries,
+            total: entries.length,
             hasMore: false,
             loadMore: () => undefined,
             loading: false,
@@ -150,6 +204,7 @@ export const gameMock = defineMockPage<string, string>({
         order={gameOrders[pack]?.[state] ?? null}
         history={history}
         actions={actions}
+        actionsBare={bareActions[pack]?.[state]}
       />
     );
   },
