@@ -40,19 +40,18 @@ const innActions: ViewerAction[] = [
     maxTargets: 1,
     targets: ["掌柜的", "盐贩子"],
   },
+  // 穿脱是人的固有动作：只报「能做」，不列此刻有哪些道具能穿。
   {
     kind: "equip",
     summary: "把背包里的道具穿到槽位",
     source: { kind: "innate" },
     maxTargets: 1,
-    items: ["湿透的旧斗篷", "干羊毛斗篷", "灰羊毛围巾", "贴身的骨符"],
   },
   {
     kind: "unequip",
     summary: "卸下某个槽位的装备",
     source: { kind: "innate" },
     maxTargets: 1,
-    slots: ["armor", "accessory"],
   },
 ];
 

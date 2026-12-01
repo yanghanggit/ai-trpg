@@ -34,10 +34,6 @@ export type ViewerAction = {
   maxTargets: number;
   /** 可指向的角色（观察者称呼）。`use` 里含自己。 */
   targets?: string[];
-  /** `equip` / `use` 能用的道具名。 */
-  items?: string[];
-  /** `unequip` 已占用的槽位。 */
-  slots?: EquipmentSlot[];
   /** `move` 能去的相邻舞台。 */
   stages?: string[];
   /** `fit` / `pickup` 能作用的锚点标签。 */
@@ -81,7 +77,14 @@ function sourceOf(
   return { kind: "innate" };
 }
 
-/** 候选参数：与工具形状同源，都从 `actorTurnContext` 取，不另外查库。 */
+/**
+ * 候选参数：与工具形状同源，都从 `actorTurnContext` 取，不另外查库。
+ *
+ * 只给「这一下要指向谁 / 哪」的东西。`equip` 与 `unequip` 不给候选：
+ * 它们是人的固有动作——「我能不能穿」与「此刻有没有东西可穿」是两件事，
+ * 列上道具名就等于把后一件混进了清单。同理，`strike` 这类由装备借出的动作
+ * 只写 `source`（哪件武器），不再重复列一遍道具。
+ */
 function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnContext>) {
   const candidates: Partial<ViewerAction> = {};
   if (TARGET_ACTION_KINDS.includes(kind)) {
@@ -90,14 +93,8 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
   const anchors = context.current.stage.anchors.map((anchor) => anchor.label);
   switch (kind) {
     case "use":
+      // 用哪件道具是 `source` 说的（能力和来源两件事），这里只给能指向谁。
       candidates.targets = context.selfAndTargets;
-      candidates.items = context.triggerItems.use;
-      break;
-    case "equip":
-      candidates.items = context.wearableItemNames;
-      break;
-    case "unequip":
-      candidates.slots = context.occupiedSlots;
       break;
     case "move":
       candidates.stages = context.stageRefs;

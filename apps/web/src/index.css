@@ -763,7 +763,7 @@ code {
   line-height: 1.8;
 }
 
-/* 可用动作清单：一行一个动作，说明在上、候选在下。
+/* 可用动作清单：一行一个动作，只写「能做什么、从哪来」。
    这一版只读——不选目标、不提交，所以整行不做得像按钮。 */
 .actions {
   display: flex;
@@ -803,18 +803,6 @@ code {
 .actions__source {
   font-size: 11px;
   color: var(--accent);
-}
-
-.actions__cap {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.actions__candidates {
-  margin: 6px 0 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--muted);
 }
 
 /* 简单列表：一行一项，标签在左、值在右；不加边框、不铺卡片。 */

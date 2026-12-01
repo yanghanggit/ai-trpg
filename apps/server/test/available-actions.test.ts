@@ -57,12 +57,22 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     expect(actions.some((action) => action.kind === "strike")).toBe(false);
     expect(actions.some((action) => action.kind === "use")).toBe(false);
 
+    // equip / unequip 是人的固有动作：能不能穿与此刻有没有东西可穿是两件事，
+    // 所以清单上只写这两个动作本身，不挂道具名、也不挂槽位。
     const equip = actions.find((action) => action.kind === "equip");
-    expect(equip?.items).toEqual(
-      expect.arrayContaining(["湿透的旧斗篷", "干羊毛斗篷", "灰羊毛围巾"]),
-    );
+    expect(equip).toEqual({
+      kind: "equip",
+      summary: "把背包里的道具穿到槽位",
+      source: { kind: "innate" },
+      maxTargets: 1,
+    });
     const unequip = actions.find((action) => action.kind === "unequip");
-    expect(unequip?.slots).toEqual(expect.arrayContaining(["armor", "accessory"]));
+    expect(unequip).toEqual({
+      kind: "unequip",
+      summary: "卸下某个槽位的装备",
+      source: { kind: "innate" },
+      maxTargets: 1,
+    });
   });
 
   it("目标是观察者称呼，不是真名", async () => {
@@ -107,7 +117,8 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     const { actions } = await readActorActions(handle.db, slug, "鸦猎薇拉");
     const use = actions.find((action) => action.kind === "use");
     expect(use?.source).toEqual({ kind: "held", item: "旧骨哨" });
-    expect(use?.items).toEqual(["旧骨哨"]);
+    // 用哪件道具写在来源里，候选只剩「指向谁」——不再重复一遍道具名。
+    expect(use).not.toHaveProperty("items");
     // 她的鸦啄是短刃：只提供挥击，没有横扫。
     expect(actions.find((action) => action.kind === "strike")?.source).toEqual({
       kind: "slot",

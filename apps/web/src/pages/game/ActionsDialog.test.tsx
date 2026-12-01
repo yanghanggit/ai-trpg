@@ -30,7 +30,6 @@ const actions: ViewerAction[] = [
     summary: "用自己的道具作用于角色或舞台",
     source: { kind: "held", item: "旧骨哨" },
     maxTargets: 1,
-    items: ["旧骨哨"],
     targets: ["薇拉"],
   },
 ];
@@ -48,27 +47,20 @@ function renderDialog(overrides: Partial<Parameters<typeof ActionsDialog>[0]> = 
 }
 
 describe("可用动作清单", () => {
-  it("一行一个动作：说明、标识、来源、候选都在", () => {
+  it("一行一个动作：说明、标识、来源，仅此三样", () => {
     renderDialog();
 
     expect(screen.getByText("对目标公开说话")).toBeInTheDocument();
     // 技术标识留在旁边：排查时对得上服务端的 kind。
     expect(screen.getByText("say")).toBeInTheDocument();
     // 来源分三种，各写各的。
-    expect(screen.getAllByText("固有").length).toBe(1);
     expect(screen.getByText("装备 · 拾骨钩")).toBeInTheDocument();
     expect(screen.getByText("随身 · 旧骨哨")).toBeInTheDocument();
-    // 候选按动作给：目标、道具都只出现在该出现的行上。
-    expect(screen.getByText("目标：掌柜的 / 盐贩子")).toBeInTheDocument();
-    expect(screen.getByText(/目标：薇拉\s+道具：旧骨哨/)).toBeInTheDocument();
-  });
+    expect(screen.getAllByText("固有")).toHaveLength(1);
 
-  it("目标上限大于一时才写出来", () => {
-    renderDialog();
-
-    // 横扫（cleave）来自封尸锤，锤子声明了最多 2 个目标。
-    expect(screen.getByText("最多 2 个目标")).toBeInTheDocument();
-    expect(screen.getAllByText(/最多 \d+ 个目标/)).toHaveLength(1);
+    // 清单只回答「此刻能做什么」：目标、候选、上限这些动态解释不摆在这里。
+    expect(screen.queryByText(/目标：/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/最多 \d+ 个目标/)).not.toBeInTheDocument();
   });
 
   it("空态、读中、报错各说一句话", () => {

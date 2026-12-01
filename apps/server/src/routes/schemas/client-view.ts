@@ -164,8 +164,6 @@ export const viewerActionSchema = z
     ]),
     maxTargets: z.number(),
     targets: z.array(z.string()).optional(),
-    items: z.array(z.string()).optional(),
-    slots: z.array(z.enum(EQUIPMENT_SLOTS)).optional(),
     stages: z.array(z.string()).optional(),
     anchors: z.array(z.string()).optional(),
     stageItems: z.array(z.string()).optional(),
