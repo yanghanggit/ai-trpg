@@ -10,6 +10,8 @@ import MePanel from "./panels/MePanel";
 import PeoplePanel from "./panels/PeoplePanel";
 import PlacesPanel from "./panels/PlacesPanel";
 import StagePanel from "./panels/StagePanel";
+import { useAppearanceBubble } from "./useAppearanceBubble";
+import { useUnreadMessages } from "./useUnreadMessages";
 
 /**
  * 打开的是哪一张浮窗。卡片与顶部按钮共用这一个状态。
@@ -55,12 +57,15 @@ type StagePageProps = {
   /**
    * 道具浮窗上的穿脱：按钮长在页面里，动作交给外层——正式端是一次作业，
    * mock 是本地翻转。页面不判断成不成，只把 `pending` 与错误照原样画出来。
+   *
+   * 返回 Promise 的那一条会被等：换装成功就把浮窗全关掉，让人看见棋盘上的变化；
+   * 失败留在原地（错误由 `error` 报），所以拒绝也照常吞掉。
    */
   wear?: {
     pending: boolean;
     error: string | null;
-    onEquip: (item: GameView["viewer"]["items"][number]) => void;
-    onUnequip: (item: GameView["viewer"]["items"][number]) => void;
+    onEquip: (item: GameView["viewer"]["items"][number]) => void | Promise<void>;
+    onUnequip: (item: GameView["viewer"]["items"][number]) => void | Promise<void>;
   };
 };
 
@@ -115,6 +120,32 @@ export default function StagePage({
   const open = (next: Sheet) => setSheets((previous) => [...previous, next]);
   const close = () => setSheets((previous) => previous.slice(0, -1));
 
+  const { unread, markRead } = useUnreadMessages(view.messageCursor);
+  const { bubbles, dismiss, clear } = useAppearanceBubble(stage.actors);
+
+  /**
+   * 穿脱成功就把整个栈收掉，退回棋盘：这一下改的是卡上看得见的东西（外观、未读数），
+   * 挡在浮窗后面等于白改。失败不动——错误要留在浮窗里给人看。
+   */
+  function wearThenClose(
+    run: ((item: GameView["viewer"]["items"][number]) => void | Promise<void>) | undefined,
+    item: GameView["viewer"]["items"][number],
+  ) {
+    if (run === undefined) {
+      return;
+    }
+    void Promise.resolve(run(item)).then(
+      () => setSheets([]),
+      () => undefined,
+    );
+  }
+
+  /** 一按播放：上一次留下的泡泡先收掉，新的一下的后果等新数据回来说。 */
+  function step() {
+    clear();
+    play?.onStep();
+  }
+
   function renderSheet(opened: Sheet) {
     switch (opened.kind) {
       case "me":
@@ -139,8 +170,8 @@ export default function StagePage({
           <ItemDialog
             item={item}
             onClose={close}
-            onEquip={wear?.onEquip}
-            onUnequip={wear?.onUnequip}
+            onEquip={(item) => wearThenClose(wear?.onEquip, item)}
+            onUnequip={(item) => wearThenClose(wear?.onUnequip, item)}
             pending={wear?.pending ?? false}
             error={wear?.error ?? null}
           />
@@ -216,7 +247,7 @@ export default function StagePage({
 
         <div className="game__actions">
           {play === undefined ? null : (
-            <button type="button" className="action" disabled={play.pending} onClick={play.onStep}>
+            <button type="button" className="action" disabled={play.pending} onClick={step}>
               播放
             </button>
           )}
@@ -232,23 +263,26 @@ export default function StagePage({
           <button type="button" className="action" onClick={() => open({ kind: "places" })}>
             行迹
           </button>
-          <button type="button" className="action" onClick={() => open({ kind: "history" })}>
+          <button
+            type="button"
+            className="action"
+            aria-label={unread === 0 ? "记录" : `记录（${unread} 条未读）`}
+            onClick={() => {
+              markRead();
+              open({ kind: "history" });
+            }}
+          >
             记录
+            {unread === 0 ? null : (
+              <span className="action__badge" aria-hidden="true">
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
           </button>
         </div>
       </nav>
 
       {notice === undefined ? null : <div className="game__notice">{notice}</div>}
-
-      {/* 同一颗键钉在卡片行右侧的空白里：桌面上鼠标在手边，不必横穿一屏去点顶栏。 */}
-      {play === undefined ? null : (
-        <button type="button" className="play-fab" disabled={play.pending} onClick={play.onStep}>
-          <span className="play-fab__mark" aria-hidden="true">
-            ▶
-          </span>
-          <span className="play-fab__label">播放</span>
-        </button>
-      )}
 
       <section className="board" aria-label="当前舞台">
         <ul className="board__row">
@@ -287,40 +321,60 @@ export default function StagePage({
           ))}
         </ul>
 
-        <ul className="board__row">
-          {orderedBySeat(stage.actors, order).map((item) => {
-            // 两个通道分开：「我」走配色（恒定的身份），「轮到谁」走位置与符号（会变的时刻）。
-            const card = [
-              "card",
-              item.self ? "card--self" : "",
-              item.actorId === nowActorId ? "card--now" : "",
-              item.alive ? "" : "card--faded",
-            ]
-              .filter(Boolean)
-              .join(" ");
-            return (
-              <li key={item.actorId}>
-                <button
-                  type="button"
-                  className={card}
-                  onClick={() =>
-                    item.self ? open({ kind: "me" }) : open({ kind: "actor", actor: item })
-                  }
-                >
-                  {item.actorId === nowActorId ? (
-                    <span className="card__now" title="轮到他">
-                      ▶
-                    </span>
-                  ) : null}
-                  <span className="card__kind">{item.self ? "我" : "角色"}</span>
-                  <span className="card__title">{item.name}</span>
-                  {/* 引用（`#12` 或称呼）不上面板：点开这张卡里面就有，卡面只留人物。 */}
-                  {item.alive ? null : <span className="card__hint">已死</span>}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        {/* 角色行连它右边那颗播放键一起包起来：键的下边缘要贴着卡片的下边缘。 */}
+        <div className="board__seats">
+          <ul className="board__row">
+            {orderedBySeat(stage.actors, order).map((item) => {
+              // 两个通道分开：「我」走配色（恒定的身份），「轮到谁」走位置与符号（会变的时刻）。
+              const card = [
+                "card",
+                item.self ? "card--self" : "",
+                item.actorId === nowActorId ? "card--now" : "",
+                item.alive ? "" : "card--faded",
+              ]
+                .filter(Boolean)
+                .join(" ");
+              const bubble = bubbles.find((entry) => entry.actorId === item.actorId);
+              return (
+                <li key={item.actorId} className="board__cell">
+                  <button
+                    type="button"
+                    className={card}
+                    onClick={() =>
+                      item.self ? open({ kind: "me" }) : open({ kind: "actor", actor: item })
+                    }
+                  >
+                    {item.actorId === nowActorId ? (
+                      <span className="card__now" title="轮到他">
+                        ▶
+                      </span>
+                    ) : null}
+                    <span className="card__kind">{item.self ? "我" : "角色"}</span>
+                    <span className="card__title">{item.name}</span>
+                    {/* 引用（`#12` 或称呼）不上面板：点开这张卡里面就有，卡面只留人物。 */}
+                    {item.alive ? null : <span className="card__hint">已死</span>}
+                  </button>
+                  {/* 泡泡是卡上的客人，不是卡的一部分：点它只是收掉这句话，不会打开浮窗。 */}
+                  {bubble === undefined ? null : (
+                    <button type="button" className="bubble" onClick={() => dismiss(item.actorId)}>
+                      <span className="bubble__text">{bubble.text}</span>
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* 同一颗键钉在卡片行右侧的空白里：桌面上鼠标在手边，不必横穿一屏去点顶栏。 */}
+          {play === undefined ? null : (
+            <button type="button" className="play-fab" disabled={play.pending} onClick={step}>
+              <span className="play-fab__mark" aria-hidden="true">
+                ▶
+              </span>
+              <span className="play-fab__label">播放</span>
+            </button>
+          )}
+        </div>
       </section>
 
       {sheets.map((sheet, index) => (

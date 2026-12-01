@@ -2,6 +2,8 @@ import { type ReactNode, useEffect, useRef } from "react";
 
 type DialogProps = {
   title: string;
+  /** 标题旁边的一句读数（例如「已载入 36 / 36 条」）；不点、不占一条版心。 */
+  aside?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   /**
@@ -18,7 +20,7 @@ type DialogProps = {
  * 用原生元素而不是自绘遮罩，是因为焦点陷阱、ESC 关闭与 `::backdrop` 都由浏览器给，
  * 自绘一套只会少几样。jsdom 还没实现 `showModal`，那里退化成 `open` 属性（不影响查询）。
  */
-export default function Dialog({ title, onClose, children, variant }: DialogProps) {
+export default function Dialog({ title, aside, onClose, children, variant }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -62,6 +64,7 @@ export default function Dialog({ title, onClose, children, variant }: DialogProp
     >
       <header className="sheet__header">
         <h2>{title}</h2>
+        {aside === undefined ? null : <span className="sheet__aside">{aside}</span>}
         <button type="button" className="sheet__close" onClick={onClose}>
           关闭
         </button>

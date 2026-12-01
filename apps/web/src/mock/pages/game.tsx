@@ -8,7 +8,7 @@ import HistoryDrawer from "../../pages/game/HistoryDrawer";
 import StagePage from "../../pages/game/StagePage";
 import { defineMockPage } from "../defineMockPage";
 import { bareActions, gameActions } from "../fixtures/actions";
-import { gameHistories, gameOrders, gameVariants } from "../fixtures/game";
+import { gameDressedAppearances, gameHistories, gameOrders, gameVariants } from "../fixtures/game";
 
 type Item = GameView["viewer"]["items"][number];
 
@@ -99,6 +99,7 @@ function MockStage({
   history,
   actions,
   actionsBare,
+  dressed,
 }: {
   view: GameView;
   order: ActionOrder | null;
@@ -106,10 +107,16 @@ function MockStage({
   actions: ViewerAction[];
   /** 空手时的那一份；手上本来就没武器的剧本不给这个字段。 */
   actionsBare?: ViewerAction[];
+  /** 穿上包里那件能穿的东西之后，人看起来是什么样。 */
+  dressed: string;
 }) {
   const [current, setCurrent] = useState(order);
   // 记录也跟着换装长两行：穿脱一条、外观一条（正式端就是这么写的）。
   const [entries, setEntries] = useState(history);
+  // 未读数是「事件流走到第几条」减「读到第几条」，所以本地也得跟着往前走。
+  const [cursor, setCursor] = useState(view.messageCursor);
+  // 换装会推动外观重算，旁人看得见；mock 没有模型，换的是事先写好的那一段。
+  const [appearance, setAppearance] = useState(view.viewer.appearance);
   // 换装在本地翻：这一版要演的是「按钮、状态行、本人面板跟着变」，不是作业。
   const [items, setItems] = useState(view.viewer.items);
   // 可用动作随穿戴变：这里只读一个事实（武器槽上有没有东西），不重算来源。
@@ -126,7 +133,8 @@ function MockStage({
    * mock 没有模型，重造一段「新外观」的文案只会写出与投影不一致的假话。那条在静态的
    * 「换装之后」记录里手写了一份，演的是同一件事。
    */
-  const log = (kind: string, content: string) =>
+  const log = (kind: string, content: string) => {
+    setCursor((previous) => previous + 1);
     setEntries((previous) => {
       const sequence = (previous.at(-1)?.sequence ?? 0) + 1;
       return [
@@ -144,10 +152,20 @@ function MockStage({
         },
       ];
     });
+  };
 
   return (
     <StagePage
-      view={{ ...view, viewer: { ...view.viewer, items } }}
+      view={{
+        ...view,
+        messageCursor: cursor,
+        viewer: { ...view.viewer, items, appearance },
+        // 卡上那份外观也要跟着换：泡泡说的就是它。
+        stage: {
+          ...view.stage,
+          actors: view.stage.actors.map((actor) => (actor.self ? { ...actor, appearance } : actor)),
+        },
+      }}
       order={current}
       play={{ pending: false, onStep: step }}
       wear={{
@@ -155,11 +173,13 @@ function MockStage({
         error: null,
         // 换装是一次提交：本地翻穿戴读数，同时把它记成一个回合（正式端就是这么计的）。
         onEquip: (item) => {
+          setAppearance(dressed);
           setItems((previous) => equip(previous, item.name));
           setCurrent((previous) => takeOwnTurn(previous, view.viewer.actorId));
           log("equip", `${view.viewer.name}穿上了${item.name}（${item.wearableSlot?.label}）。`);
         },
         onUnequip: (item) => {
+          setAppearance(view.viewer.appearance);
           setItems((previous) => unequip(previous, item.name));
           setCurrent((previous) => takeOwnTurn(previous, view.viewer.actorId));
           log("unequip", `${view.viewer.name}卸下了${item.name}（${item.wornSlot?.label}）。`);
@@ -205,6 +225,7 @@ export const gameMock = defineMockPage<string, string>({
         history={history}
         actions={actions}
         actionsBare={bareActions[pack]?.[state]}
+        dressed={gameDressedAppearances[pack] ?? view.viewer.appearance}
       />
     );
   },

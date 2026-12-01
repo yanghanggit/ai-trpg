@@ -12,6 +12,7 @@ import { addressLookupFor, handleOf, nameOf } from "../kernel/addressing";
 import { SOURCE_STAT_KEYS, STAT_LABELS } from "../kernel/attributes";
 import { type ActorState, EQUIPMENT_SLOTS, type GameStateSlice } from "../kernel/types";
 import { getMemoryState } from "../memory";
+import { latestMessageSequence } from "../persistence/game-messages";
 import { adjacentStages } from "../stage-state";
 import { actorLog } from "./log";
 import { actorItemOf, gameOf, slotOf, viewerAnchors } from "./project";
@@ -90,6 +91,8 @@ export async function getActorView(
       items: actor.items.map((item) => actorItemOf(item, actor.equipment)),
       equipmentSlots: EQUIPMENT_SLOTS.map(slotOf),
     },
+    // 未读数由客户端算：这里只报事件流走到第几条。
+    messageCursor: await latestMessageSequence(db, state.game.id),
     stage: {
       id: stage.id,
       name: stage.name,

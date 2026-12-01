@@ -61,11 +61,8 @@ export default function HistoryPanel({ history }: { history: HistoryState }) {
         ))}
       </ol>
 
-      <footer className="sheet__footer">
-        <span className="muted">
-          已载入 {history.items.length} / {history.total} 条
-        </span>
-        {history.hasMore ? (
+      {history.hasMore ? (
+        <footer className="sheet__footer">
           <button
             type="button"
             className="button button--ghost"
@@ -74,9 +71,9 @@ export default function HistoryPanel({ history }: { history: HistoryState }) {
           >
             {history.loadingMore ? "读取中…" : "加载更多"}
           </button>
-        ) : null}
-      </footer>
-      {/* 落点放在最后：滚到它，最新一条与页脚（载入进度、加载更多）一起进画面。 */}
+        </footer>
+      ) : null}
+      {/* 落点放在最后：滚到它，最新一条与「加载更多」一起进画面。 */}
       <div ref={endRef} aria-hidden="true" />
     </>
   );

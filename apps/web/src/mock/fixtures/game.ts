@@ -76,6 +76,7 @@ export const crowGraveFixtures = {
   /** 局中：有锚点、有同伴、有日志、有两个出口。 */
   active: {
     game,
+    messageCursor: 17,
     viewer,
     stage: {
       id: "st1",
@@ -148,6 +149,8 @@ export const crowGraveFixtures = {
   /** 刚开局：没有同伴、没有历史，渲染空态。 */
   fresh: {
     game: { ...game, name: "未命名的一局", slug: "mock-fresh", version: 0 },
+    // 一条事件都还没有。
+    messageCursor: 0,
     viewer,
     stage: {
       id: "st9",
@@ -175,6 +178,7 @@ export const crowGraveFixtures = {
   /** 收束：出口封上、同伴已死、自己隐匿。 */
   sealed: {
     game: { ...game, name: "封尸窖的尽头", slug: "mock-sealed", status: "closed", version: 63 },
+    messageCursor: 2,
     viewer: { ...viewer, concealed: true },
     stage: {
       id: "st3",
@@ -276,6 +280,18 @@ export const gameVariants: Record<string, Record<string, GameView>> = {
   "dark-fantasy:broken-bridge-inn": innFixtures,
   "dark-fantasy:bell-monastery": bellMonasteryFixtures,
   "dark-fantasy:crow-grave": crowGraveFixtures,
+};
+
+/**
+ * 换装之后的观感：穿上包里那件能穿的东西，人看起来变成什么样。
+ *
+ * mock 没有模型，所以这一句是手写的：开场那段照样打在前面，后面接一句「多了什么」。
+ * 只有炉厅那一局有现成的换装之后（`changed`），直接抄它，免得两处说法不一样。
+ */
+export const gameDressedAppearances: Record<string, string> = {
+  "dark-fantasy:broken-bridge-inn": innFixtures.changed.viewer.appearance,
+  "dark-fantasy:bell-monastery": `${bellMonasteryFixtures.active.viewer.appearance}腰上别着那根棺钉，钉头上还沾着封尸的黑蜡。`,
+  "dark-fantasy:crow-grave": `${crowGraveFixtures.active.viewer.appearance}；拾骨钩挂在腰侧，钩尖被骨粉磨得发亮。`,
 };
 
 /** 「记录」浮窗的 fixture：与状态同名，按剧本分开——两个剧本说的是两局不同的事。 */

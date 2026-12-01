@@ -65,6 +65,7 @@ export const bellMonasteryFixtures = {
   /** 开局：他还在棺材里，只有自己，只有一条往上爬的路。 */
   active: {
     game,
+    messageCursor: 6,
     viewer,
     stage: {
       id: "st-coffin",
@@ -94,6 +95,7 @@ export const bellMonasteryFixtures = {
   /** 爬到墓园：一个守门人和两条狗，他一个都不认识，所以只有编号。 */
   graveyard: {
     game: { ...game, version: 6 },
+    messageCursor: 6,
     viewer,
     stage: {
       id: "st-graveyard",

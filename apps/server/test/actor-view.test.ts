@@ -56,6 +56,8 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     );
     expect(view.stage?.exits.every((exit) => /^#\d+$/.test(exit.ref))).toBe(true);
     // 锚点是公共标签，不走观察者遮蔽。
+    // 事件流走到第几条：客户端拿它减掉自己读到的位置，就是「记录」上的未读数。
+    expect(view.messageCursor).toBeGreaterThan(0);
     expect(view.stage?.anchors).toEqual([
       { key: "lock", label: "锁孔", description: "铁闸门上被干蜡塞住的锁孔。", items: [] },
     ]);

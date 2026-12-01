@@ -95,16 +95,17 @@ export default function GameContainer({ slug }: { slug: string }) {
       wear={{
         pending: wear.isPending,
         error: wear.isError ? describeApiError(wear.error) : null,
-        onEquip: (item) => {
+        // 交回 Promise：换装成功之后页面要收起浮窗，失败则留在原地报错。
+        onEquip: async (item) => {
           const slot = item.wearableSlot?.key;
           if (slot !== undefined) {
-            wear.mutate({ kind: "equip", item: item.name, slot });
+            await wear.mutateAsync({ kind: "equip", item: item.name, slot });
           }
         },
-        onUnequip: (item) => {
+        onUnequip: async (item) => {
           const slot = item.wornSlot?.key;
           if (slot !== undefined) {
-            wear.mutate({ kind: "unequip", slot });
+            await wear.mutateAsync({ kind: "unequip", slot });
           }
         },
       }}

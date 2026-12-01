@@ -18,7 +18,17 @@ export default function HistoryDrawer({
   onClose: () => void;
 }) {
   return (
-    <Dialog title="记录" onClose={onClose} variant="drawer">
+    <Dialog
+      title="记录"
+      // 载入进度挂在标题旁边：读日志的人第一眼要知道「这是全部，还是还没读完」。
+      aside={
+        history.items.length === 0
+          ? undefined
+          : `已载入 ${history.items.length} / ${history.total} 条`
+      }
+      onClose={onClose}
+      variant="drawer"
+    >
       <HistoryPanel history={history} />
       {note}
     </Dialog>

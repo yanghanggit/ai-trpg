@@ -120,6 +120,8 @@ export const actorViewSchema = z
       // 固定的三个槽：只给槽位与展示名，穿着状态在道具上。
       equipmentSlots: z.array(viewerSlotSchema),
     }),
+    // 公共事件流的最新序号；客户端用自己的读数去减，得到未读条数。
+    messageCursor: z.number().int(),
     stage: viewerStageSchema,
     names: z.array(
       z.object({

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { pages } from "../pages/registry";
@@ -49,11 +49,13 @@ describe("mock 目录", () => {
     fireEvent.click(screen.getByRole("button", { name: "装备" }));
 
     expect(markerOf()).toEqual(["掌柜的"]);
-    // 换上的那件与围巾都在身上：背包里两处角标。
-    expect(within(bag).getAllByText("穿着")).toHaveLength(2);
+    // 换装成功就把浮窗全收了：这一下改的是卡上看得见的东西，退回棋盘才看得见。
+    return waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 
-  it("换装往记录里补一行：穿脱那条", () => {
+  it("换装之后：浮窗全收、记录多一条、卡上冒一个泡泡", async () => {
     const page = mockPages.find((entry) => entry.key === "game");
     render(
       <MemoryRouter>
@@ -61,30 +63,36 @@ describe("mock 目录", () => {
       </MemoryRouter>,
     );
 
-    const openLog = () => {
-      fireEvent.click(screen.getByRole("button", { name: "记录" }));
-      return screen.getByRole("dialog", { name: "记录" });
-    };
-    expect(within(openLog()).getByText("已载入 36 / 36 条")).toBeInTheDocument();
+    // 先看一遍记录：进这一局时已有的 36 条不算未读。
+    fireEvent.click(screen.getByRole("button", { name: "记录" }));
+    expect(
+      within(screen.getByRole("dialog", { name: "记录" })).getByText("已载入 36 / 36 条"),
+    ).toBeInTheDocument();
     fireEvent.click(
       within(screen.getByRole("dialog", { name: "记录" })).getByRole("button", {
         name: "关闭",
       }),
     );
 
-    // 换一件：本地翻读数之外，事件流里补两条——正式端一次提交就写这两行。
+    // 换一件：本地翻读数之外，事件流里补一条穿脱（正式端还多一条外观，那是模型的产物）。
     fireEvent.click(screen.getByRole("button", { name: "背包" }));
     const bag = screen.getByRole("dialog", { name: "背包" });
     fireEvent.click(within(bag).getByRole("button", { name: /干羊毛斗篷/ }));
     fireEvent.click(screen.getByRole("button", { name: "装备" }));
-    fireEvent.click(
-      within(screen.getByRole("dialog", { name: "干羊毛斗篷" })).getByRole("button", {
-        name: "关闭",
-      }),
-    );
-    fireEvent.click(within(bag).getByRole("button", { name: "关闭" }));
 
-    const log = openLog();
+    // 三层浮窗一起收掉，退回棋盘。
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    // 卡上的泡泡说的是换装之后的外观。
+    expect(document.querySelector(".bubble")).toHaveTextContent("干燥的羊毛斗篷披在肩上");
+
+    // 记录上多了一条，未读数跟着涨；打开就清零。
+    fireEvent.click(screen.getByRole("button", { name: "记录（1 条未读）" }));
+    expect(screen.getByRole("button", { name: "记录" })).toBeInTheDocument();
+
+    const log = screen.getByRole("dialog", { name: "记录" });
     expect(within(log).getByText("已载入 37 / 37 条")).toBeInTheDocument();
     // 补的就是那一条穿脱：滚到最后，最后一行是它，后面没有跟着外观行。
     // （外观那条不在这里补：重算是模型的事，mock 没有模型，编一段只会与投影打架。）

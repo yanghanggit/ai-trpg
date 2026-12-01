@@ -510,6 +510,7 @@ code {
 
 /* 顶部按钮：两个字、定宽，长宽比 2.8:1（缩放时一起缩）。 */
 .action {
+  position: relative;
   min-width: 96px;
   padding: 9px 18px;
   border: 1px solid var(--line);
@@ -525,6 +526,22 @@ code {
 .action:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* 顶栏按钮上的计数：这一颗后面有多少条没看过。 */
+.action__badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #17181a;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
 }
 
 /* 页面顶上的一条事实提示（例如「有回合在跑」）：不抢版面，不点也不跳。 */
@@ -563,9 +580,54 @@ code {
 }
 
 .board__row > li {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
   scroll-snap-align: start;
+}
+
+/*
+ * 卡上的泡泡：这张卡的外观刚变，就把新的那段原文说出来。
+ *
+ * 绝对定位在卡面之内（排外是裁剪区），所以卡片的尺寸与位置一格都不动；
+ * 点它只收掉这句话，不打开浮窗。
+ */
+.bubble {
+  position: absolute;
+  inset: auto 8px 8px;
+  max-height: 58%;
+  padding: 8px 10px;
+  border: 1px solid rgb(219 231 242 / 40%);
+  border-radius: 10px;
+  background: #101318f2;
+  box-shadow: 0 10px 22px rgb(0 0 0 / 45%);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 小尾巴朝上：这句话是卡面上那个人说的，不是脚下那块地。 */
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 18px;
+  width: 8px;
+  height: 8px;
+  border-top: 1px solid rgb(219 231 242 / 40%);
+  border-left: 1px solid rgb(219 231 242 / 40%);
+  background: #101318;
+  transform: rotate(45deg);
+}
+
+.bubble__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
 }
 
 /* 竖卡片：定宽 + 固定比例。舞台、锚点、角色都是同一种卡，所以这个比例全局统一一处。 */
@@ -692,21 +754,26 @@ code {
 /* 播放键的第二个位置：钉在右下角，鼠标顺手。
    两颗键是同一个动作（`play.onStep`），这里只是位置不同；
    窄屏上收起来——它固定定位，会压住卡片。 */
+/* 角色行与它右边那颗播放键：键是行上的挂件，不参与排版——所以行的宽度、卡片的位置都不动。 */
+.board__seats {
+  position: relative;
+}
+
 .play-fab {
-  position: fixed;
-  /* 落在卡片行右侧的空白里，不贴着屏幕角：手伸过去不用先找边。 */
-  right: clamp(24px, 4vw, 64px);
-  bottom: clamp(88px, 18vh, 180px);
+  position: absolute;
+  /* 下边缘跟卡片的下边缘齐（行底留的那 2px 是给横向滚动条让位的）。 */
+  right: 0;
+  bottom: 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  width: clamp(132px, 13vw, 184px);
-  height: clamp(112px, 13vh, 156px);
+  gap: 2px;
+  width: clamp(92px, 7.4vw, 116px);
+  height: clamp(92px, 7.4vw, 116px);
   border: 1px solid #e0a35c8c;
-  border-radius: 20px;
-  background: linear-gradient(180deg, #e0a35c2b, #e0a35c0e), var(--panel);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 34%, #e0a35c33, #e0a35c0d 62%), var(--panel);
   color: var(--accent);
   font: inherit;
   cursor: pointer;
@@ -714,19 +781,19 @@ code {
 }
 
 .play-fab__mark {
-  font-size: 26px;
+  font-size: 20px;
   line-height: 1;
 }
 
 .play-fab__label {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.12em;
 }
 
 .play-fab:hover:not(:disabled) {
   border-color: var(--accent);
-  background: linear-gradient(180deg, #e0a35c3d, #e0a35c16), var(--panel);
+  background: radial-gradient(circle at 50% 34%, #e0a35c47, #e0a35c16 62%), var(--panel);
 }
 
 .play-fab:disabled {
@@ -905,10 +972,6 @@ code {
 
 /* 浮窗：原生 dialog，样式只管尺寸与配色。 */
 .sheet {
-  /* 弹窗自己也是一个「滚到头就不再往外传」的容器：遮罩上的滚动手势不该落到后面那一页。
-     overflow: hidden 让它成为滚动容器，overscroll-behavior 才有作用。 */
-  overflow: hidden;
-  overscroll-behavior: contain;
   width: min(720px, calc(100vw - 32px));
   max-height: min(80vh, 880px);
   padding: 0;
@@ -928,8 +991,9 @@ code {
   position: sticky;
   top: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  /* 标题、读数、关闭：读数贴着标题，关闭推到最右。 */
+  align-items: baseline;
+  justify-content: flex-start;
   gap: 12px;
   padding: 16px 20px;
   border-bottom: 1px solid var(--line);
@@ -942,7 +1006,13 @@ code {
   font-weight: 600;
 }
 
+.sheet__aside {
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .sheet__close {
+  margin-left: auto;
   padding: 4px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;

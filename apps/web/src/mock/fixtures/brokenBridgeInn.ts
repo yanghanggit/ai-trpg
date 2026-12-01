@@ -178,6 +178,8 @@ export const innFixtures = {
   /** 开局：湿斗篷与围巾都在身上，三个人都在炉厅。 */
   active: {
     game,
+    // 公共事件流走到第几条：与这一份的「记录」对得上（36 条）。
+    messageCursor: 36,
     viewer,
     stage,
     names,
@@ -191,6 +193,7 @@ export const innFixtures = {
    */
   changed: {
     game: { ...game, version: 7 },
+    messageCursor: 8,
     viewer: {
       ...viewer,
       items: dressedItems,

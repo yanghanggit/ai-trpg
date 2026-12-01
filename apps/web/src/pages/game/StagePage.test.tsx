@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
+import type { GameView } from "../../features/games/useGameView";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
 import { crowGraveFixtures, crowGraveHistory } from "../../mock/fixtures/game";
 import HistoryDrawer from "./HistoryDrawer";
@@ -424,10 +425,82 @@ describe("StagePage", () => {
     expect(onUnequip).toHaveBeenCalledWith(expect.objectContaining({ name: "湿透的旧斗篷" }));
     expect(onEquip).not.toHaveBeenCalled();
 
-    // 关掉这一层退回背包，背包仍在。
+    // 什么都不点：关掉这一层退回背包，背包仍在。
     fireEvent.click(within(item).getByRole("button", { name: "关闭" }));
     expect(screen.queryByRole("dialog", { name: "湿透的旧斗篷" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "背包" })).toBeInTheDocument();
+  });
+
+  it("换装成功：整个栈收掉，退回棋盘", async () => {
+    render(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={({ onClose }) => (
+          <button type="button" onClick={onClose}>
+            提交这一回合
+          </button>
+        )}
+        renderHistory={({ onClose }) => (
+          <button type="button" onClick={onClose}>
+            关闭记录
+          </button>
+        )}
+        // 提交成功：Promise 落定之后浮窗就该全收，卡上的变化才看得见。
+        wear={{ pending: false, error: null, onEquip: async () => undefined, onUnequip: vi.fn() }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "背包" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "背包" })).getByRole("button", {
+        name: /干羊毛斗篷/,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "装备" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  it("换装失败：浮窗留在原地，错误照原样画出来", async () => {
+    render(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={({ onClose }) => (
+          <button type="button" onClick={onClose}>
+            提交这一回合
+          </button>
+        )}
+        renderHistory={({ onClose }) => (
+          <button type="button" onClick={onClose}>
+            关闭记录
+          </button>
+        )}
+        wear={{
+          pending: false,
+          error: "这一件穿不上",
+          onEquip: async () => {
+            throw new Error("穿不上");
+          },
+          onUnequip: vi.fn(),
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "背包" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "背包" })).getByRole("button", {
+        name: /干羊毛斗篷/,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "装备" }));
+
+    // 拒绝不等于成功：浮窗留着，人才能看见哪一步不对。
+    await waitFor(() => {
+      expect(screen.getByRole("dialog", { name: "干羊毛斗篷" })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("这一件穿不上");
   });
 
   it("道具浮窗按名字重读那件：换了读数，按钮跟着换", () => {
@@ -585,6 +658,129 @@ describe("StagePage", () => {
     expect(
       within(screen.getByRole("dialog", { name: "行迹" })).getByText("墓园"),
     ).toBeInTheDocument();
+  });
+});
+
+describe("StagePage：卡上的变化", () => {
+  /** 一份投影，只换「事件流走到第几条」与自己的外观。 */
+  function withPulse(
+    view: GameView,
+    changed: { messageCursor?: number; appearance?: string } = {},
+  ): GameView {
+    return {
+      ...view,
+      messageCursor: changed.messageCursor ?? view.messageCursor,
+      stage: {
+        ...view.stage,
+        actors: view.stage.actors.map((actor) =>
+          actor.self && changed.appearance !== undefined
+            ? { ...actor, appearance: changed.appearance }
+            : actor,
+        ),
+      },
+    };
+  }
+
+  function renderPulse(view: GameView, play?: { pending: boolean; onStep: () => void }) {
+    return (
+      <StagePage
+        view={view}
+        play={play}
+        renderActions={({ onClose }) => (
+          <button type="button" onClick={onClose}>
+            提交这一回合
+          </button>
+        )}
+        renderHistory={({ onClose }) => (
+          <button type="button" onClick={onClose}>
+            关闭记录
+          </button>
+        )}
+      />
+    );
+  }
+
+  it("「记录」上的数字是没看过的条数：新事件进来才涨，打开就清零", () => {
+    const { rerender } = render(
+      renderPulse(withPulse(crowGraveFixtures.active, { messageCursor: 17 })),
+    );
+    // 进这一局时已有的那些不算新消息。
+    expect(screen.getByRole("button", { name: "记录" })).toBeInTheDocument();
+
+    rerender(renderPulse(withPulse(crowGraveFixtures.active, { messageCursor: 19 })));
+    const badge = screen.getByRole("button", { name: "记录（2 条未读）" });
+    expect(badge.querySelector(".action__badge")).toHaveTextContent("2");
+
+    // 打开就是读过了：数字消失，记录也开出来了。
+    fireEvent.click(badge);
+    expect(screen.getByRole("button", { name: "记录" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "关闭记录" })).toBeInTheDocument();
+  });
+
+  it("外观变了：那张卡上冒一个泡泡，说的是新的外观，点一下收掉", () => {
+    const { rerender } = render(renderPulse(crowGraveFixtures.active));
+    // 本来就这样，不算「刚变过」。
+    expect(document.querySelector(".bubble")).toBeNull();
+
+    rerender(
+      renderPulse(
+        withPulse(crowGraveFixtures.active, { appearance: "斗篷换了新的，腰上多了把拾骨钩" }),
+      ),
+    );
+    const bubble = document.querySelector(".bubble");
+    expect(bubble).toHaveTextContent("斗篷换了新的，腰上多了把拾骨钩");
+    // 挂在本人那张卡上，别处没有。
+    expect(bubble?.closest("li")).toHaveTextContent("拾骨人伊莱");
+
+    fireEvent.click(bubble as Element);
+    expect(document.querySelector(".bubble")).toBeNull();
+  });
+
+  it("刚进舞台的人不冒泡泡：那不叫外观变了", () => {
+    const { rerender } = render(renderPulse(crowGraveFixtures.active));
+
+    // 多出一个人，他本来就这样。
+    rerender(
+      renderPulse({
+        ...crowGraveFixtures.active,
+        stage: {
+          ...crowGraveFixtures.active.stage,
+          actors: [
+            ...crowGraveFixtures.active.stage.actors,
+            {
+              actorId: "a3",
+              signatureId: "s3",
+              token: "#3",
+              name: "路过的",
+              appearance: "一身湿泥，兜帽压得很低",
+              self: false,
+              alive: true,
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(document.querySelector(".bubble")).toBeNull();
+  });
+
+  it("下一次播放把上一条泡泡收掉", () => {
+    const onStep = vi.fn();
+    const { rerender } = render(renderPulse(crowGraveFixtures.active, { pending: false, onStep }));
+    rerender(
+      renderPulse(withPulse(crowGraveFixtures.active, { appearance: "斗篷换了新的" }), {
+        pending: false,
+        onStep,
+      }),
+    );
+    expect(document.querySelector(".bubble")).not.toBeNull();
+
+    // 播放键有两颗（顶栏与行尾）：点哪一颗都算「下一回合开始」。
+    for (const button of screen.getAllByRole("button", { name: "播放" })) {
+      fireEvent.click(button);
+    }
+    expect(onStep).toHaveBeenCalled();
+    expect(document.querySelector(".bubble")).toBeNull();
   });
 });
 
