@@ -604,8 +604,10 @@ code {
  */
 .board__bubbles {
   position: absolute;
+  /* 盖住整片牌桌，并且自己吃下点击：泡泡在的时候，下面那些卡与播放键都点不动。 */
   inset: 0;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: default;
 }
 
 .bubble {

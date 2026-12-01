@@ -144,7 +144,7 @@ export default function StagePage({
   const close = () => setSheets((previous) => previous.slice(0, -1));
 
   const { unread, markRead } = useUnreadMessages(view.messageCursor);
-  const { bubbles, dismiss, clear } = useAppearanceBubble(stage.actors);
+  const { bubbles, clear } = useAppearanceBubble(stage.actors);
 
   const board = useRef<HTMLElement>(null);
   const seatRow = useRef<HTMLUListElement>(null);
@@ -470,30 +470,36 @@ export default function StagePage({
         </div>
 
         {/*
-         * 第二层：泡泡浮在牌桌之上。位置由卡片量出来（见上面的 useLayoutEffect），
-         * 所以它比卡片宽也不挤卡片、不改变任何一格的排版。点它只收掉这句话。
+         * 第二层：泡泡浮在牌桌之上，出现时它就是最高层。
+         *
+         * 位置由卡片量出来（见上面的 useLayoutEffect），所以它比卡片宽也不挤卡片；
+         * 这一层盖住整片牌桌，下面那些卡与播放键在它在的时候点不动——点哪儿都只是收掉它。
          */}
-        <div className="board__bubbles" aria-live="polite">
-          {placed.map((bubble) => (
-            <button
-              key={bubble.actorId}
-              type="button"
-              className="bubble"
-              data-actor-id={bubble.actorId}
-              style={{
-                left: bubble.left,
-                bottom: bubble.bottom,
-                width: bubble.width,
-                ["--bubble-tail" as string]: `${bubble.tail}px`,
-              }}
-              onClick={() => dismiss(bubble.actorId)}
-            >
-              <span className="bubble__text">
-                <span className="bubble__kind">[{bubble.kind}]</span>:{bubble.text}
-              </span>
-            </button>
-          ))}
-        </div>
+        {placed.length === 0 ? null : (
+          // biome-ignore lint/a11y/noStaticElementInteractions: 这一层是遮罩不是控件：键盘走里面那颗泡泡按钮，鼠标点哪儿都关。
+          // biome-ignore lint/a11y/useKeyWithClickEvents: 同理，键盘的关闭由遮罩里的按钮承担。
+          <div className="board__bubbles" aria-live="polite" onClick={clear}>
+            {placed.map((bubble) => (
+              <button
+                key={bubble.actorId}
+                type="button"
+                className="bubble"
+                data-actor-id={bubble.actorId}
+                onClick={clear}
+                style={{
+                  left: bubble.left,
+                  bottom: bubble.bottom,
+                  width: bubble.width,
+                  ["--bubble-tail" as string]: `${bubble.tail}px`,
+                }}
+              >
+                <span className="bubble__text">
+                  <span className="bubble__kind">[{bubble.kind}]</span>:{bubble.text}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       {sheets.map((sheet, index) => (

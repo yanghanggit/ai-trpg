@@ -37,10 +37,12 @@ export function useAppearanceBubble(actors: readonly { actorId: string; appearan
 
   return {
     bubbles,
-    /** 点一下就收：说完了，不需要一个计时器替人决定什么时候看完。 */
-    dismiss: (actorId: string) =>
-      setBubbles((previous) => previous.filter((bubble) => bubble.actorId !== actorId)),
-    /** 下一次播放时全收：泡泡说的是「刚才那一下」，新的一下开始，它就不再是新闻。 */
+    /**
+     * 全收：点这一层、或者按下播放。
+     *
+     * 泡泡是牌桌上面的一层，出现时下面点不动，所以「关掉」就是这一层唯一的动作——
+     * 不按人分开收，也不需要计时器替人决定什么时候看完。
+     */
     clear: () => setBubbles([]),
   };
 }

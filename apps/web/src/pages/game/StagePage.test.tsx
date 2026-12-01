@@ -838,6 +838,26 @@ describe("StagePage：卡上的变化", () => {
     expect(document.querySelector(".bubble")).toBeNull();
   });
 
+  it("变的是别人：泡泡挂在那个人的卡上", () => {
+    const dressed = (text: string): GameView => ({
+      ...crowGraveFixtures.active,
+      stage: {
+        ...crowGraveFixtures.active.stage,
+        actors: crowGraveFixtures.active.stage.actors.map((actor) =>
+          actor.actorId === "a2" ? { ...actor, appearance: text } : actor,
+        ),
+      },
+    });
+    const { rerender } = render(renderPulse(crowGraveFixtures.active));
+
+    rerender(renderPulse(dressed("围裙上又压了一层新石灰，左眼的蜡被刮掉了")));
+
+    // 同舞台、别人换的：泡泡认的是那个人，不是「我」。
+    const bubble = document.querySelector(".bubble");
+    expect(bubble).toHaveAttribute("data-actor-id", "a2");
+    expect(bubble).toHaveTextContent("[外观]:围裙上又压了一层新石灰，左眼的蜡被刮掉了");
+  });
+
   it("刚进舞台的人不冒泡泡：那不叫外观变了", () => {
     const { rerender } = render(renderPulse(crowGraveFixtures.active));
 
@@ -864,6 +884,21 @@ describe("StagePage：卡上的变化", () => {
     );
 
     expect(document.querySelector(".bubble")).toBeNull();
+  });
+
+  it("泡泡是最高层：它出来的时候，点牌桌上任何地方都只是收掉它", () => {
+    const { rerender } = render(renderPulse(crowGraveFixtures.active));
+    rerender(renderPulse(withPulse(crowGraveFixtures.active, { appearance: "斗篷换了新的" })));
+
+    const layer = document.querySelector(".board__bubbles");
+    expect(layer).not.toBeNull();
+    // 这一层盖住整片牌桌（inset 0），并且自己吃下点击。
+    expect(layer).toContainElement(document.querySelector(".bubble"));
+
+    // 点这一层的空白处（不是泡泡本身）也收掉：出现之后它唯一的动作就是「关掉」。
+    fireEvent.click(layer as Element);
+    expect(document.querySelector(".bubble")).toBeNull();
+    expect(document.querySelector(".board__bubbles")).toBeNull();
   });
 
   it("下一次播放把上一条泡泡收掉", () => {

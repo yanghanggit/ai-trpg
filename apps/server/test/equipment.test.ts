@@ -10,6 +10,7 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   createGame,
+  getActorView,
   getGameMemories,
   getGameState,
   playerEquip,
@@ -386,6 +387,39 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(state.messages[1]?.content).toBe("奥德里克的可见外观变了：空着手，旧斗篷还披在肩上。");
     expect(state.messages.every((message) => message.sourceActorId === keeper?.id)).toBe(true);
   });
+
+  /** 同舞台多人的一条线路：NPC 换装 → 外观重算 → 另一个人的投影与游标。 */
+  it("同舞台里一个人换装：另一个观看者立刻读到新外观，游标也往前走了两条", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "同舞台换装线路测试局",
+      world: BELL_MONASTERY_WORLD,
+    });
+
+    // 换装前：煤渣和奥德里克同处墓园，是这件事的另一双眼睛。
+    const before = await getActorView(handle.db, created.game.slug, "小狗“煤渣”");
+    const keeperBefore = before.stage.actors.find((actor) => actor.name === "奥德里克");
+    expect(keeperBefore?.appearance).not.toContain("补丁");
+
+    const turn = await runActorTurn(handle.db, created.game.slug, "奥德里克", {
+      service: new EquipPlanService(),
+      inferenceService: new AppearanceSubmitService("旧斗篷上又添了一层补丁，腰间挂着闸门钥匙。"),
+    });
+    expect(turn.ok).toBe(true);
+
+    // 客户端要的两样都在这一份投影里：新的外观（泡泡的判据）与往前走的游标（未读数）。
+    const after = await getActorView(handle.db, created.game.slug, "小狗“煤渣”");
+    const keeperAfter = after.stage.actors.find((actor) => actor.name === "奥德里克");
+    expect(keeperAfter?.appearance).toBe("旧斗篷上又添了一层补丁，腰间挂着闸门钥匙。");
+    expect(after.messageCursor - before.messageCursor).toBe(2);
+
+    // 两条都在公共事件流上：穿脱一条、外观一条，来源都是换装的那个人。
+    const state = await getGameState(handle.db, created.game.slug);
+    const fresh = state.messages.slice(-2);
+    expect(fresh.map((message) => message.kind)).toEqual(["equip", "appearance"]);
+    expect(fresh.every((message) => message.sourceActorId === keeperAfter?.actorId)).toBe(true);
+    expect(fresh.every((message) => message.visibility === "stage")).toBe(true);
+  });
 });
 
 /** 只提交一个外观的假服务；calls 用来数外观 loop。 */
@@ -407,6 +441,32 @@ class AppearanceSubmitService implements ChatCompletionService {
           arguments: JSON.stringify({ appearance: this.appearance }),
         },
       },
+    ];
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "", toolCalls },
+      finishReason: "tool_calls",
+      toolCalls,
+    });
+  }
+}
+
+/** 只提交一个穿装计划的假服务：把背包里的补丁斗篷穿到护甲上。 */
+class EquipPlanService implements ChatCompletionService {
+  calls = 0;
+
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    this.calls += 1;
+    const toolCalls: ToolCall[] = [
+      {
+        id: randomUUID(),
+        type: "function",
+        function: {
+          name: "equip",
+          arguments: JSON.stringify({ itemName: "补丁斗篷", slot: "armor" }),
+        },
+      },
+      { id: randomUUID(), type: "function", function: { name: "submit_plan", arguments: "{}" } },
     ];
     return new ChatCompletionResult({
       request,
