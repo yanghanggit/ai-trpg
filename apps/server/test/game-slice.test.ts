@@ -18,6 +18,7 @@ import {
   createGame,
   getGameMemories,
   getGameState,
+  releaseActorControl,
   runActorTurn,
   settleActorPlan,
 } from "../src/game";
@@ -326,6 +327,8 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(keeperService.tools).toContain("unequip");
 
     // 世界知识检索对所有 actor 开放，不按角色开关；返回范围由知识标签决定。
+    // 建局即把座位绑给默认玩家；这里要看的是 agent 回合，先把座位放回去。
+    await releaseActorControl(handle.db, created.game.slug, "无名者");
     const corpseService = new ToolCaptureService();
     await runActorTurn(handle.db, created.game.slug, "无名者", { service: corpseService });
     expect(corpseService.tools).toContain("steal");

@@ -28,7 +28,7 @@ function order(control: "agent" | "player") {
   };
 }
 
-/** 按路径分发：顺位、作业读取、入队、接管。读作业回放给定序列。 */
+/** 按路径分发：顺位、作业读取、入队。读作业回放给定序列。 */
 function stubServer(options: {
   control: "agent" | "player";
   order: ReturnType<typeof order> | null;
@@ -83,9 +83,6 @@ function stubServer(options: {
       }
       if (url.includes("/action-orders")) {
         return json({ order: order("player") });
-      }
-      if (url.includes("/control")) {
-        return json({ result: { actorId: self } });
       }
       if (url.includes("/actions")) {
         const first = jobs[0] ?? pendingJob();
@@ -148,15 +145,16 @@ describe("TurnDialog", () => {
     expect(screen.queryByRole("button", { name: "提交这一回合" })).not.toBeInTheDocument();
   });
 
-  it("agent 驱动的角色先给接管按钮", async () => {
+  it("座位不由玩家决定时只说明，不给动作也不提接管", async () => {
+    // 座位在建局时就绑好了；这一段只可能在异常投影里出现，界面的责任是解释而不是去抢。
     const calls = stubServer({ control: "agent", order: order("agent") });
     renderDialog();
 
-    expect(await screen.findByRole("button", { name: "接管" })).toBeInTheDocument();
+    expect(await screen.findByText(/由引擎决定/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /接管/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "提交这一回合" })).not.toBeInTheDocument();
-
-    screen.getByRole("button", { name: "接管" }).click();
-    await waitFor(() => expect(calls.some((call) => call.url.includes("/control"))).toBe(true));
+    // 也不该偷偷替玩家去要座位：这条路只该由服务端在建局时走。
+    expect(calls.some((call) => call.url.includes("/actors/"))).toBe(false);
   });
 
   it("玩家回合：目标用引用而不是真名，提交后到终态就关窗", async () => {

@@ -225,6 +225,47 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect((messages.json() as { messages: unknown[] }).messages.length).toBeGreaterThan(0);
   });
 
+  it("建局即把座位绑给默认玩家：不调接管也能交动作", async () => {
+    // 玩家端没有「接管」这个动作——界面不给，能力留在控制面。座位是建局的事实。
+    const slug = `${SLUG}-seat`;
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/games",
+      headers: auth,
+      payload: { seed: "dark-fantasy:broken-bridge-inn", slug },
+    });
+    expect(created.statusCode).toBe(200);
+
+    const queued = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/actors/无名旅人/actions`,
+      headers: auth,
+      payload: { action: { kind: "wait" } },
+    });
+    expect(queued.statusCode).toBe(202);
+    const jobId = (queued.json() as { job: { jobId: string } }).job.jobId;
+
+    const worker = new JobWorker({
+      store: new JobStore(handle.db),
+      registry: createTurnJobRegistry({
+        db: () => handle.db,
+        services: () => ({ service: unusedService, inferenceService: unusedService }),
+      }),
+      queues: [TURN_QUEUE, DEATH_QUEUE],
+    });
+    expect(await worker.runOnce()).toBe(1);
+
+    // 结算这一关才校验控制权：没绑定会在这里报「actor 未被玩家接管」。
+    const finished = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${slug}/jobs/${jobId}`,
+      headers: auth,
+    });
+    expect(finished.json()).toMatchObject({
+      job: { status: "succeeded", result: { ok: true, actions: ["wait"] } },
+    });
+  });
+
   it("world 占位回合可由编排入队：只收轮，不改生命周期", async () => {
     const slug = `${SLUG}-world`;
     const created = await app.inject({

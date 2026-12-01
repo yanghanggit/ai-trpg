@@ -27,6 +27,8 @@ const FORBIDDEN = [
   "/snapshot",
   "/story",
   "/log",
+  // 绑定/释放座位是控制面的事：建局时服务端自己绑好，玩家端不该出现这个入口。
+  "/control",
 ];
 
 const violations = [];

@@ -32,10 +32,16 @@ export async function createActors(
     stageIds: Map<string, string>;
     now: Date;
   },
-): Promise<{ actorRefs: Map<string, OpeningActorRef>; prompts: PromptDump[] }> {
+): Promise<{
+  actorRefs: Map<string, OpeningActorRef>;
+  prompts: PromptDump[];
+  /** 内容里标了 `isDefaultPlayer` 的那一位：建局时就把座位绑给他。 */
+  playerActorId: string | undefined;
+}> {
   const actorRefs = new Map<string, OpeningActorRef>();
   const prompts: PromptDump[] = [];
   const { gameId, worldId, world, stageIds, now } = input;
+  let playerActorId: string | undefined;
 
   for (const actor of world.actors) {
     const actorStageId = stageIds.get(actor.stageKey);
@@ -68,6 +74,9 @@ export async function createActors(
       now,
     });
     actorRefs.set(actor.key, { actorId, signatureId, signatureSeq, name: actor.name });
+    if (actor.isDefaultPlayer === true) {
+      playerActorId = actorId;
+    }
 
     for (const item of actor.inventory) {
       await tx
@@ -100,7 +109,7 @@ export async function createActors(
     // 开局即在起始舞台：起点算一次到访，起点名字从一开始就是 actor 的知识。
     await recordStageVisit(tx, gameId, actorId, actorStageId, now);
   }
-  return { actorRefs, prompts };
+  return { actorRefs, prompts, playerActorId };
 }
 
 async function insertActor(

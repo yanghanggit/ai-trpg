@@ -7,6 +7,7 @@ import type { Logger } from "../../logging";
 import { GameError } from "../errors";
 import { getGameState } from "../game-state";
 import type { GameState } from "../kernel/types";
+import { bindActorControl } from "../persistence/actor-controls";
 import { parseWorldContent } from "../world-definition";
 import { bindSignatureNames, bindVisitedStages, createActors } from "./actors";
 import { bindOpeningObservations } from "./observations";
@@ -79,6 +80,16 @@ export async function createGame(
       world,
       actorRefs: actors.actorRefs,
     });
+    // 座位在建局这一刻就绑给默认玩家：玩家端因此没有「接管」这个动作，进局即能动手。
+    // 绑定本身仍是控制面能力（`agent:api take-control` / 管理后台），这里只是把它提前成事实。
+    if (actors.playerActorId !== undefined) {
+      await bindActorControl(tx, {
+        gameId,
+        playerId: created.playerId,
+        actorId: actors.playerActorId,
+        name: world.actors.find((actor) => actor.isDefaultPlayer === true)?.name ?? "默认玩家",
+      });
+    }
   });
 
   await dumpSystemPrompts({

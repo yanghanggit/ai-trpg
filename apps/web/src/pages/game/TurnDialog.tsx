@@ -18,7 +18,6 @@ import {
 import { passTurn } from "../../features/turns/api";
 import { strictTargetRef } from "../../features/turns/targets";
 import { outcomeOf, type TurnJob } from "../../features/turns/turnJob";
-import { useTakeControl } from "../../features/turns/useTakeControl";
 import { useActiveTurnJobs, useStartTurn } from "../../features/turns/useTurnJob";
 import Dialog from "./Dialog";
 import ActionForm from "./panels/ActionForm";
@@ -77,7 +76,6 @@ export default function TurnDialog({
   const createOrder = useCreateActionOrder(slug);
   const completeOrder = useCompleteActionOrder(slug);
   const removeOrder = useRemoveActionOrder(slug);
-  const takeControl = useTakeControl(slug);
   const activeJobs = useActiveTurnJobs(slug);
   const [advancing, setAdvancing] = useState(false);
   const [passing, setPassing] = useState(false);
@@ -251,20 +249,11 @@ export default function TurnDialog({
       )}
 
       {self !== undefined && self.control === "agent" ? (
-        <>
-          <p className="muted">
-            {view.viewer.name} 现在由 agent 驱动（名次 {self.position}
-            ）。接管之后，这一角色的回合由你决定。
-          </p>
-          <button
-            type="button"
-            className="button"
-            disabled={takeControl.isPending}
-            onClick={() => takeControl.mutate(view.viewer.name)}
-          >
-            接管
-          </button>
-        </>
+        // 座位不由你决定时只说明，不给动作：换谁来决定是控制面的事（座位在建局时就绑好了），
+        // 玩家端不提供这个入口，也不把「接管」这个词带进界面。
+        <p className="muted">
+          {view.viewer.name} 这一回合由引擎决定（名次 {self.position}），等它落账。
+        </p>
       ) : null}
 
       {self !== undefined && self.control === "player" ? (

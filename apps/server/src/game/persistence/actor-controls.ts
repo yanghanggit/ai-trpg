@@ -4,6 +4,7 @@ import { actorControls } from "../../db/schema";
 import { GameError } from "../errors";
 import { resolveActorByNameInWorld } from "./actors";
 import { getGameMeta } from "./games";
+import type { Executor } from "./rows";
 
 /**
  * 接管关系（`actor_controls`）的具名读写：谁替这个 actor 决定回合。
@@ -29,27 +30,24 @@ async function resolveControlTarget(
   return { gameId: game.id, playerId: game.playerId, actor };
 }
 
-/** 重复接管是幂等 upsert。 */
-export async function takeActorControl(
-  db: Database,
-  gameRef: string,
-  actorRef: string,
+/** 把座位绑到 actor 上：多带一个名字只为写失败时能说清是谁。 */
+export async function bindActorControl(
+  db: Executor,
+  input: { gameId: string; playerId: string; actorId: string; name: string },
 ): Promise<ActorControlRow> {
-  const { gameId, playerId, actor } = await resolveControlTarget(db, gameRef, actorRef);
-
   const [control] = await db
     .insert(actorControls)
     .values({
-      actorId: actor.id,
-      gameId,
-      playerId,
+      actorId: input.actorId,
+      gameId: input.gameId,
+      playerId: input.playerId,
       controllerType: "player",
     })
     .onConflictDoUpdate({
       target: actorControls.actorId,
       set: {
-        gameId,
-        playerId,
+        gameId: input.gameId,
+        playerId: input.playerId,
         controllerType: "player",
         updatedAt: new Date(),
       },
@@ -57,9 +55,19 @@ export async function takeActorControl(
     .returning();
 
   if (!control) {
-    throw new GameError("invalid_state", `接管 actor 失败: ${actor.name}`);
+    throw new GameError("invalid_state", `座位绑到 actor 失败: ${input.name}`);
   }
   return control;
+}
+
+/** 重复接管是幂等 upsert。 */
+export async function takeActorControl(
+  db: Database,
+  gameRef: string,
+  actorRef: string,
+): Promise<ActorControlRow> {
+  const { gameId, playerId, actor } = await resolveControlTarget(db, gameRef, actorRef);
+  return bindActorControl(db, { gameId, playerId, actorId: actor.id, name: actor.name });
 }
 
 /** 释放接管：删掉绑定即回到 agent 控制，下一次回合由 actor 自己决定。 */

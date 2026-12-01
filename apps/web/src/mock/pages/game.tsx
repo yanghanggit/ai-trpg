@@ -19,12 +19,9 @@ export const gameMock = defineMockPage<string, string>({
     return (
       <StagePage
         view={view}
-        renderTurn={({ slug, onClose }) => (
+        renderTurn={({ onClose }) => (
           <Dialog title="动作" onClose={onClose}>
-            <p className="muted">
-              这里在正式端是「接管 + 提交一个动作」。mock 只演示形状：
-              {slug} 的这一回合会入队，结果由作业终态给出。
-            </p>
+            <p className="muted">正式端在这里提交一个动作：入队之后，结果由作业终态给出。</p>
             <button type="button" className="button" onClick={onClose}>
               提交这一回合
             </button>

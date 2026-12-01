@@ -11,6 +11,7 @@ import {
   loadAgentMemory,
   playerMove,
   playerRecallRoute,
+  releaseActorControl,
   runActorTurn,
   takeActorControl,
 } from "../src/game";
@@ -204,13 +205,14 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
   });
 
   it("is a plan-level recall the model can trigger without spending its action", async () => {
-    // NPC 回合要求 actor 未被接管，所以这里不用 newGame。
+    // NPC 回合要求 actor 未被接管：建局绑好的座位先放回去。
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "路线工具测试局",
       world: BELL_MONASTERY_WORLD,
     });
     const slug = created.game.slug;
+    await releaseActorControl(handle.db, slug, "无名者");
 
     const turn = await runActorTurn(handle.db, slug, "无名者", {
       service: new RecallRouteService("墓园"),
@@ -232,6 +234,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
       world: BELL_MONASTERY_WORLD,
     });
     const slug = created.game.slug;
+    await releaseActorControl(handle.db, slug, "无名者");
 
     const turn = await runActorTurn(handle.db, slug, "无名者", {
       service: new RecallRouteService("根本没有这个地方"),
