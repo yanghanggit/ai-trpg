@@ -34,8 +34,8 @@ import {
 export type DeathActionTrigger = {
   actorId: string;
   actorName: string;
-  /** 本回合被击杀的目标，带动作顺序；没有直接击杀目标的死亡也可以为空。 */
-  killed: readonly { actorId: string; stageId: string; actionIndex: number }[];
+  /** 本回合被击杀的目标，带动作顺序与致死动作种类；没有直接击杀目标的死亡也可以为空。 */
+  killed: readonly { actorId: string; stageId: string; actionIndex: number; kind: string }[];
 };
 
 export type DeathBatchOptions = DeathSettlementOptions & {
@@ -75,6 +75,7 @@ export async function settleDeathsForAction(
   const order = await readActionOrder(db, gameId);
   const round = order === null ? null : await readActionOrderRound(db, order.id);
   const actionIndex = new Map(trigger.killed.map((item) => [item.actorId, item.actionIndex]));
+  const causeByActor = new Map(trigger.killed.map((item) => [item.actorId, item.kind]));
 
   for (const actor of pending) {
     const draft: DeathTaskDraft = {
@@ -87,6 +88,7 @@ export async function settleDeathsForAction(
       triggerOrderId: order?.id ?? null,
       triggerRound: round?.index ?? null,
       triggerActionIndex: actionIndex.get(actor.id) ?? null,
+      cause: causeByActor.get(actor.id) ?? null,
     };
     let task = await ensureDeathTask(db, draft);
     const declared = await declareDeathSafely(db, gameId, actor, options);
@@ -107,8 +109,14 @@ export async function settleDeathsForAction(
     }
 
     if (dispatch === "inline" && declared.declared) {
-      const artifacts = await settleDeathArtifacts(db, gameId, actor, options);
+      const artifacts = await settleDeathArtifacts(db, gameId, actor, {
+        ...options,
+        cause: causeByActor.get(actor.id) ?? null,
+      });
       settlement.dropped = artifacts.dropped;
+      if (artifacts.conditionsFailure !== undefined) {
+        settlement.conditionsFailure = artifacts.conditionsFailure;
+      }
       if (artifacts.appearanceFailure !== undefined) {
         settlement.appearanceFailure = artifacts.appearanceFailure;
       }

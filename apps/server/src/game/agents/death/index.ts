@@ -1,9 +1,8 @@
 export type { PendingDeath } from "../../persistence/deaths";
 export {
-  buildCorpseAppearanceInput,
-  type CorpseAppearanceInput,
-  refreshCorpseAppearance,
-} from "./corpse-appearance";
+  buildDeathConditionInput,
+  refreshDeathConditions,
+} from "./death-conditions";
 export { buildDropInput, type DropOptions, type DropOutcome, dropCorpseMaterials } from "./drop";
 export { buildDropMaterialsTool, parseDrops } from "./drop-materials";
 export {

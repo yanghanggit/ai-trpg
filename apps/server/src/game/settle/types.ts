@@ -3,6 +3,7 @@ import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
 import type { AffixRequest } from "../agents/affixes";
 import type {
+  ActionKind,
   AnnounceAction,
   BrawlAction,
   CallAction,
@@ -237,11 +238,13 @@ export type ResolvedAction =
   | ResolvedEquip
   | ResolvedUnequip;
 
-/** 一次行动里被击杀的目标：触发死亡任务时用它记触发动作的顺序。 */
+/** 一次行动里被击杀的目标：触发死亡任务时用它记触发动作的顺序与动作种类。 */
 export type DeathTrigger = {
   actorId: string;
   stageId: string;
   actionIndex: number;
+  /** 致死动作种类；情景条件用它还原死因。 */
+  kind: ActionKind;
 };
 
 /** 死亡收尾的调度方式：CLI 直接跑完，HTTP/作业路径只宣布后入队。 */

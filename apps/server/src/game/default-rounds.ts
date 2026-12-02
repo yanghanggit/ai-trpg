@@ -29,6 +29,9 @@ export const DEFAULT_WORLD_MAX_ROUNDS = MAX_WORLD_NOTIFICATIONS_PER_TURN + 3;
 /** 外观推理 loop 的默认轮数：只有一个终止工具，留纠偏余量。 */
 export const DEFAULT_APPEARANCE_MAX_ROUNDS = 3;
 
+/** 情景条件推理 loop 的默认轮数：三句短事实，只有一次提交，留一次纠偏。 */
+export const DEFAULT_CONDITIONS_MAX_ROUNDS = 2;
+
 /** 掉落推理 loop 的默认轮数；只有一个终止工具，留一次纠偏。 */
 export const DEFAULT_DROP_MAX_ROUNDS = 3;
 

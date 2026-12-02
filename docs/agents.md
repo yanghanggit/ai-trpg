@@ -18,7 +18,11 @@
 
 ### 旁路
 
-不新建实体，只借某个记忆实体的一份记忆做一次推理，因此不重复携带设定——它直接沿用目标的宪法。产物写回目标实体的是外观与尸体留下的材料，属运行流程；只回给调用方的是只读探针，让内容自己开口。
+不新建实体，只借某个记忆实体的一份记忆做一次推理，因此不重复携带设定——它直接沿用目标的宪法。产物写回目标实体的是尸体留下的材料，属运行流程；只回给调用方的是只读探针，让内容自己开口。
+
+### 无状态渲染
+
+不吃任何人的记忆，也不记上一轮；宪法由引擎按局装配（战役设定与全局规则），输入是本轮的几个状态分量。外观属于这一类：它是锁定公式的渲染端，同输入即同输出，所以可以按输入哈希直接命中。
 
 ## 框架工具
 
@@ -33,12 +37,13 @@
 | 世界职能 | `agents/story` | 把记忆与事件流整理成故事 |
 | 世界职能 | `agents/compact` | 把超长记忆压成可继续用的短记忆 |
 | 世界职能 | `agents/dialogue-audit` | 一句玩家台词能不能进入这个世界 |
-| 旁路 | `agents/appearance` | 借角色记忆生成或刷新可见外观（活人重算 / 尸体刷新），写回实体 |
+| 旁路 | `agents/conditions` | 借角色记忆写出非穿戴的可见状态（姿态 / 表面 / 结构），写回 `actor_conditions` |
+| 无状态渲染 | `agents/appearance` | 按公式渲染可见外观（活人 / 尸体同一条路径），写回实体 |
 | 旁路 | `agents/death`（掉落） | 借死者记忆生成尸体留下的材料，写进尸体背包 |
 | 旁路 | `agents/probe` | 借 actor / stage 记忆只读回答，只回调用方 |
 | 框架工具 | `name-audit` | 检查 actor 记忆里的真名泄漏，无 LLM |
 
-`game/` 分两层：本表前四类都在 `game/agents/`（`bypass/` 是旁路共用的推理回路，跟着一起）；其余平铺在 `game/` 根与 `game/kernel/`。
+`game/` 分两层：世界面的各类都在 `game/agents/`（`bypass/` 是旁路共用的推理回路，跟着一起）；框架工具与其余模块平铺在 `game/` 根与 `game/kernel/`。
 
 - `game/kernel/`：零 I/O 的内容形状与文本渲染——`types.ts`、`attributes.ts`、`limits.ts`、`addressing/`（谁能叫出谁）、`observation-text/`（观察文本）、`affixes.ts`（词缀形状归一）。除 `errors.ts` 与 `memory/kinds.ts` 两个零依赖常量外，它不 import 任何游戏模块；玩法与 agent 都可以依赖它，它不依赖回来。
 - `game/` 根：动作与结算（`actions` / `settle` / `combat`）、属性换算与数值对抗（`gameplay`）、状态投影（`actor-state` / `stage-state` / `item-state`）、观察（`observations`）、读侧与寻址（`lookup` / `client-view` / `route`）、持久化与装配（`persistence` / `memory` / `game-state` / `create-game`）、内容校验（`world-definition`）、玩家接管（`player`）、框架工具（`name-audit`）。
@@ -81,6 +86,6 @@
 
 `campaignSetting` 是每局的世界宪法。世界面内的 agent 都要拿到它，否则材质名与压缩后的术语会退回模型的世界外常识，而下游看不出题材越界。
 
-设定是约束，不是剧情事实：记忆实体与世界职能都经各自的 system prompt 携带（世界职能的宪法另加它自己的一份口径），旁路直接沿用目标的宪法。框架工具是唯一不注入的一组。任务提示词只放本轮事实——内容不进任务层。
+设定是约束，不是剧情事实：记忆实体与世界职能都经各自的 system prompt 携带（世界职能的宪法另加它自己的一份口径），旁路直接沿用目标的宪法，无状态渲染由引擎装配一份只含设定与规则的样式包。框架工具是唯一不注入的一组。任务提示词只放本轮事实——内容不进任务层。
 
 → 参见：[数据库](database.md)、[舞台](stage.md)、[Actor 记忆](actor-actions-memory.md)、[数据驱动](data-driven.md)

@@ -97,11 +97,14 @@ async function runDeathTask(
       {
         service: services.inferenceService,
         ...(services.logger === undefined ? {} : { logger: services.logger }),
+        cause: task.cause,
       },
     );
-    const reasons = [artifacts.appearanceFailure, artifacts.dropFailure].filter(
-      (reason): reason is string => reason !== undefined,
-    );
+    const reasons = [
+      artifacts.conditionsFailure,
+      artifacts.appearanceFailure,
+      artifacts.dropFailure,
+    ].filter((reason): reason is string => reason !== undefined);
     const error = reasons.length === 0 ? null : reasons.join("；");
     await markDeathTaskFinished(db, task.id, { error });
     services.logger?.info("死亡收尾完成", {

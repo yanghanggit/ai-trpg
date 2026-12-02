@@ -24,6 +24,8 @@ export type DeathTaskDraft = {
   triggerOrderId?: string | null;
   triggerRound?: number | null;
   triggerActionIndex?: number | null;
+  /** 致死动作种类；情景条件按它还原死因。 */
+  cause?: string | null;
 };
 
 const ACTIVE_STATUSES: readonly DeathTaskStatus[] = ["pending", "declared", "running"];
@@ -98,6 +100,7 @@ export async function ensureDeathTask(
         triggerOrderId: draft.triggerOrderId ?? null,
         triggerRound: draft.triggerRound ?? null,
         triggerActionIndex: draft.triggerActionIndex ?? null,
+        cause: draft.cause ?? null,
         status: "pending" satisfies DeathTaskStatus,
         updatedAt: now,
       })

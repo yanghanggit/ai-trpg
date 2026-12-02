@@ -33,6 +33,7 @@ import type {
   WorldFunction,
 } from "../game/kernel/types";
 import type { AppearanceInput } from "../game/persistence/appearances";
+import type { ConditionInput } from "../game/persistence/conditions";
 import type { DialogueActionKind, DialogueCategory } from "../game/persistence/dialogue-blocks";
 import type { JobStatus } from "../jobs/types";
 import { EMBEDDING_DIMENSIONS } from "../rag/constants";
@@ -285,7 +286,7 @@ export const actorSignatures = pgTable(
 /**
  * 外观渲染记录：每次成功生成外观都是一行不可变快照。
  *
- * `text` 是最终渲染值；`input` 保存生成那一刻的完整输入（prompt / 穿戴 / 来源）。
+ * `text` 是最终渲染值；`key` 标识锁定公式的输入，`input` 保存生成那一刻的输入快照。
  * 每个签名同时只有一条 `superseded_at is null` 的当前记录；历史行不覆盖、不删除。
  */
 export const appearances = pgTable(
@@ -302,6 +303,12 @@ export const appearances = pgTable(
     text: text("text").notNull(),
     /** 来源：seed（预编译）/ runtime（运行时 LLM）。 */
     source: text("source").notNull(),
+    /**
+     * 锁定公式的输入哈希：`f(stylePack, form, worn[], conditions)`。
+     *
+     * 同 key 即同一张快照，命中就不再推理；seed 行留空——作者写的快照不进公式。
+     */
+    key: text("key"),
     /** 生成那一刻的输入快照；结构见 `AppearanceInput`。 */
     input: jsonb("input").$type<AppearanceInput>().notNull(),
     /** 被后续渲染取代的时间；null 表示当前。 */
@@ -314,6 +321,54 @@ export const appearances = pgTable(
       .where(sql`${table.supersededAt} is null`),
     index("appearances_game_created_idx").on(table.gameId, table.createdAt),
     index("appearances_signature_created_idx").on(table.signatureId, table.createdAt),
+    index("appearances_signature_key_idx").on(table.signatureId, table.key),
+  ],
+);
+
+/**
+ * 情景条件记录：一个 actor 非穿戴的可见状态。
+ *
+ * 活着时是空条件，死亡时记姿态、表面与结构三句短事实；`cause` 是引擎给的致死方式。
+ * 它不存 hp 与状态效果的数值——同一事实只能有一个所有者，否则缓存会跟着数值抖动。
+ * 与 `appearances` 同构：append-only，每个 actor 同时只有一条 `superseded_at is null`。
+ */
+export const actorConditions = pgTable(
+  "actor_conditions",
+  {
+    id: uuid("id").primaryKey(),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => actors.id, { onDelete: "cascade" }),
+    /** 输入哈希；同一 actor 内同 key 只留一行。 */
+    key: text("key").notNull(),
+    /** 生命状态：`alive` / `dead`。 */
+    life: text("life").notNull(),
+    /** 致死方式枚举；活着为 null。 */
+    cause: text("cause"),
+    /** 姿态：身体的摆放与朝向。 */
+    posture: text("posture"),
+    /** 表面：身体与随身穿戴的外表上能被看见的痕迹。 */
+    surface: text("surface"),
+    /** 结构：身体轮廓与支撑关系上的变化。 */
+    structure: text("structure"),
+    /** 来源：seed（开局空条件）/ runtime（推理）。 */
+    source: text("source").notNull(),
+    /** 生成那一刻的输入快照；结构见 `ConditionInput`。 */
+    input: jsonb("input").$type<ConditionInput>().notNull(),
+    /** 被后续条件取代的时间；null 表示当前。 */
+    supersededAt: timestamp("superseded_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("actor_conditions_current_unique")
+      .on(table.actorId)
+      .where(sql`${table.supersededAt} is null`),
+    uniqueIndex("actor_conditions_actor_key_unique").on(table.actorId, table.key),
+    index("actor_conditions_game_created_idx").on(table.gameId, table.createdAt),
+    check("actor_conditions_life_valid", sql`${table.life} in ('alive', 'dead')`),
   ],
 );
 
@@ -609,6 +664,8 @@ export const deathTasks = pgTable(
     triggerRound: integer("trigger_round"),
     /** 触发回合里的动作顺序，用于同一击杀者造成多个死亡时排序。 */
     triggerActionIndex: integer("trigger_action_index"),
+    /** 致死动作种类；情景条件按它还原死因，作业路径也读它。 */
+    cause: text("cause"),
     status: text("status").$type<DeathTaskStatus>().notNull().default("pending"),
     declaredAt: timestamp("declared_at", { withTimezone: true }),
     startedAt: timestamp("started_at", { withTimezone: true }),

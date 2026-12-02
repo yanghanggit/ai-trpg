@@ -146,14 +146,38 @@ describe.skipIf(!testDatabaseUrl)("actor status", () => {
   });
 });
 
-/** 只提交尸体外观、掉落一律为空的假服务；calls 只数外观推理。 */
+const CONDITION_FACTS = {
+  posture: "仰面倒在石阶上，一条腿蜷着。",
+  surface: "斗篷边缘烧焦，脸上覆着灰。",
+  structure: "肋侧的轮廓塌下去一块。",
+};
+
+/** 按本轮可用工具分别提交情景条件、尸体外观或空的掉落；`calls` 只数外观推理。 */
 class DeathAppearanceService implements ChatCompletionService {
   calls = 0;
   input = "";
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
-    const dropping = (request.tools ?? []).some((tool) => tool.function.name === "drop_materials");
-    if (dropping) {
+    const toolName = (request.tools ?? [])[0]?.function.name;
+    if (toolName === "submit_conditions") {
+      const conditionCalls = [
+        {
+          id: "conditions-1",
+          type: "function" as const,
+          function: {
+            name: "submit_conditions",
+            arguments: JSON.stringify(CONDITION_FACTS),
+          },
+        },
+      ];
+      return new ChatCompletionResult({
+        request,
+        aiMessage: { type: "ai", content: "", toolCalls: conditionCalls },
+        finishReason: "tool_calls",
+        toolCalls: conditionCalls,
+      });
+    }
+    if (toolName === "drop_materials") {
       const dropCalls = [
         {
           id: "drop-1",
@@ -269,14 +293,11 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     if (deathInput?.source !== "runtime") {
       throw new Error("缺少死亡外观输入快照");
     }
-    const context = deathInput.context;
-    if (context.task !== "death") {
-      throw new Error("死亡外观快照应记录 death 任务");
-    }
-    expect(context.base).toBeTruthy();
-    expect(deathInput.prompt.inputMessage).toContain("尸体外观");
-    // 尸体刷新的底就是刷新前那份外观：任务输入里必须完整带着它。
-    expect(deathInput.prompt.inputMessage).toContain(context.base);
+    // 输入是锁定公式的四个分量：条件 key 进快照，文本按同一套模板渲染。
+    expect(deathInput.conditionsKey).toBe(monkAfter.conditions.key);
+    expect(deathInput.reused).toBe(false);
+    expect(deathInput.inputMessage).toContain("情景条件");
+    expect(deathInput.inputMessage).toContain(CONDITION_FACTS.posture);
 
     // 收尾只跑一次：第二次扫描不再重复调用。
     const again = await settleAllDeaths(handle.db, created.game.id, { service });
@@ -284,7 +305,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     expect(service.calls).toBe(1);
   });
 
-  it("refreshes the corpse from the pre-death appearance in one pass", async () => {
+  it("renders the corpse from conditions instead of the pre-death appearance", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "尸体刷新测试局",
@@ -313,6 +334,13 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
       { inferenceService: service },
     );
 
+    // 外观只推理一次；输入由形态 + 穿戴 + 条件构成，没有任何记忆或旧外观。
+    expect(service.calls).toBe(1);
+    expect(service.input).toContain(CONDITION_FACTS.surface);
+    expect(service.input).toContain(CONDITION_FACTS.structure);
+    expect(service.input).toContain("已经死亡");
+    expect(service.input).not.toContain(preDeath);
+
     const state = await getGameState(handle.db, created.game.slug);
     const monk = state.world.stages
       .flatMap((stage) => stage.actors)
@@ -320,25 +348,12 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     if (!monk) {
       throw new Error("缺少提灯修士");
     }
-    // 只有一次推理：不再先让死者写一段变化简报。
-    expect(service.calls).toBe(1);
-    expect(service.input).toContain(preDeath);
-
     const rows = await handle.db
       .select()
       .from(appearances)
       .where(and(eq(appearances.signatureId, monk.signature.id), isNull(appearances.supersededAt)));
     expect(rows).toHaveLength(1);
-    const input = rows[0]?.input;
-    if (input?.source !== "runtime") {
-      throw new Error("缺少死亡外观输入快照");
-    }
-    const context = input.context;
-    if (context.task !== "death") {
-      throw new Error("死亡外观快照应记录 death 任务");
-    }
-    expect(context.base).toBe(preDeath);
-    expect(input.prompt.tools.map((tool) => tool.function.name)).toEqual(["submit_appearance"]);
+    expect(rows[0]?.key).toBeTruthy();
   });
 
   it("复活式写入把 hp 抬回正数后，收尾标记会被清空，下次死亡重新收尾", async () => {
@@ -374,7 +389,8 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
     const second = await settleAllDeaths(handle.db, created.game.id, { service });
     expect(declaredNames(second)).toEqual(["提灯修士"]);
-    expect(service.calls).toBe(2);
+    // 外观输入只含渲染后的条件文本：条件行换了 key，但文本没变，所以外观命中旧快照。
+    expect(service.calls).toBe(1);
   });
 
   it("认领是 compare-and-set：同一次死亡只有一个调用者有权宣布", async () => {
@@ -584,17 +600,19 @@ describe.skipIf(!testDatabaseUrl)("appearance maintenance", () => {
       { service },
     );
     expect(corpse.results.map((result) => [result.actor, result.ok])).toEqual([["提灯修士", true]]);
-    expect(service.calls).toBe(4);
+    // 输入没变：命中当前快照，不重复推理也不写新记录。
+    expect(corpse.results[0]?.reused).toBe(true);
+    expect(service.calls).toBe(3);
 
     // 重推尸体不补宣布：已收尾的死人不会被 `deaths` 再扫描到。
     const settled = await settleAllDeaths(handle.db, created.game.id, { service });
     expect(declaredNames(settled)).toEqual([]);
-    expect(service.calls).toBe(4);
+    expect(service.calls).toBe(3);
 
     const after = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士")?.appearance;
-    expect(after?.id).not.toBe(corpseAppearance?.id);
+    expect(after?.id).toBe(corpseAppearance?.id);
   });
 });
 

@@ -34,7 +34,15 @@ const WORLD = {
 
 const ACTOR = {
   name: "守烬人",
-  appearance: "斗篷边缘被烧焦，脸上覆着一层洗不净的灰。",
+  appearance: { id: "appearance-1", text: "斗篷边缘被烧焦，脸上覆着一层洗不净的灰。" },
+  conditions: {
+    id: "condition-1",
+    life: "dead",
+    cause: "strike",
+    posture: "侧卧。",
+    surface: "脸上覆着一层灰。",
+    structure: null,
+  },
   signature: { id: "signature-1", seq: 1, form: TEST_WORLD.actors[0]?.signature.form },
 } as unknown as ActorState;
 
@@ -66,7 +74,7 @@ describe("runtime agents carry the campaign setting", () => {
   });
 
   it("旁路（掉落）的任务提示词只放本轮事实", () => {
-    const prompt = buildDropInput(ACTOR, STAGE);
+    const prompt = buildDropInput(ACTOR, ACTOR.conditions, STAGE);
     expect(prompt).not.toContain(TEST_WORLD.campaignSetting);
   });
 

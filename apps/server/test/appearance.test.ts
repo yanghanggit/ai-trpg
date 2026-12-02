@@ -9,8 +9,7 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actorSignatureNames, appearances } from "../src/db/schema";
 import {
-  buildAppearanceUpdateInput,
-  buildCorpseAppearanceInput,
+  buildAppearanceInput,
   createGame,
   getGameMemories,
   getGameState,
@@ -18,6 +17,7 @@ import {
   playerEquip,
   playerGive,
   playerUnequip,
+  rebuildAppearance,
   takeActorControl,
 } from "../src/game";
 import { setActorConcealed } from "../src/game/persistence/actors";
@@ -56,6 +56,34 @@ class AppearanceService implements ChatCompletionService {
         function: {
           name: "submit_appearance",
           arguments: JSON.stringify({ appearance: this.appearance }),
+        },
+      },
+    ];
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "", toolCalls },
+      finishReason: "tool_calls",
+      toolCalls,
+    });
+  }
+}
+
+/** 文本随穿戴变化的假服务：用来验证「穿 / 脱 / 穿」每次都广播。 */
+class WornAwareAppearanceService implements ChatCompletionService {
+  calls = 0;
+
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    this.calls += 1;
+    const text = request.inputMessage.includes("补丁斗篷")
+      ? "披着补丁斗篷，手背沾着新土。"
+      : "只穿旧衬衣，手背沾着新土。";
+    const toolCalls: ToolCall[] = [
+      {
+        id: randomUUID(),
+        type: "function",
+        function: {
+          name: "submit_appearance",
+          arguments: JSON.stringify({ appearance: text }),
         },
       },
     ];
@@ -147,15 +175,16 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     if (input?.source !== "runtime") {
       throw new Error("缺少运行时外观输入快照");
     }
-    expect(input.context.form).toContain("人类:");
-    expect(input.context.task).toBe("update");
-    // 上下文是开放形状：具体字段由图任务定义，测试只验它没带上被卸下的穿戴。
-    expect(input.context.worn).toEqual(
+    expect(input.form).toContain("人类:");
+    // 快照是锁定公式的四个分量：被卸下的穿戴不在其中，条件 key 与当前条件一致。
+    expect(input.worn).toEqual(
       expect.not.arrayContaining([expect.objectContaining({ name: "补丁斗篷" })]),
     );
-    expect(input.prompt.inputMessage).toContain("外观更新");
-    expect(input.prompt.messages.length).toBeGreaterThan(0);
-    expect(input.prompt.tools[0]?.function.name).toBe("submit_appearance");
+    expect(input.inputMessage).toContain("## 当前穿戴");
+    expect(input.inputMessage).not.toContain("补丁斗篷");
+    expect(input.conditionsKey).toBe(updated.conditions.key);
+    expect(input.reused).toBe(false);
+    expect(input.key).toBe(equipmentRow?.key);
     expect(input.model).toBeNull();
 
     const memories = await getGameMemories(handle.db, created.game.id);
@@ -249,11 +278,8 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     }
     // 穿戴索引照常维护：它只是不进外观。
     expect(actor.equipment.accessory).toBe("胸口的铁泵");
-    expect(buildAppearanceUpdateInput(actor).worn.map(({ name }) => name)).not.toContain(
-      "胸口的铁泵",
-    );
     expect(
-      buildCorpseAppearanceInput(actor, actor.appearance.text).worn.map(({ name }) => name),
+      buildAppearanceInput(actor, actor.conditions).worn.map(({ name }) => name),
     ).not.toContain("胸口的铁泵");
 
     // 卸下也一样：从头到尾没有外观推理。
@@ -337,6 +363,95 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     // 交出没穿的东西：输入没变，不重算。
     expect((await give("闸门钥匙")).ok).toBe(true);
     expect(service.calls).toBe(1);
+  });
+
+  it("reuses the locked snapshot: same key does not call the model again", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "外观缓存测试局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    const service = new AppearanceService("只穿旧衬衣，手背沾着新土。");
+
+    const first = await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { service });
+    expect(first.ok).toBe(true);
+    expect(first.reused).toBe(false);
+    expect(service.calls).toBe(1);
+
+    // 输入没变：当前行的 key 就是这次的 key，不推理、不追加记录。
+    const second = await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { service });
+    expect(second.ok).toBe(true);
+    expect(second.reused).toBe(true);
+    expect(second.appearance).toBe(first.appearance);
+    expect(service.calls).toBe(1);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const actor = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((candidate) => candidate.name === "奥德里克");
+    if (!actor) {
+      throw new Error("缺少奥德里克");
+    }
+    const rows = await handle.db
+      .select()
+      .from(appearances)
+      .where(eq(appearances.signatureId, actor.signature.id));
+    // seed 一条 + 重推一条：第二次命中没有写行。
+    expect(rows).toHaveLength(2);
+  });
+
+  it("reuses a historical snapshot when the same inputs come back", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "外观回头测试局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    const service = new WornAwareAppearanceService();
+    const unequip = () =>
+      playerUnequip(
+        handle.db,
+        created.game.slug,
+        "奥德里克",
+        { slot: "armor" },
+        { inferenceService: service },
+      );
+    const equip = () =>
+      playerEquip(
+        handle.db,
+        created.game.slug,
+        "奥德里克",
+        { slot: "armor", itemName: "补丁斗篷" },
+        { inferenceService: service },
+      );
+
+    expect((await unequip()).ok).toBe(true);
+    expect(service.calls).toBe(1);
+    const stateAfterFirst = await getGameState(handle.db, created.game.slug);
+    const withoutArmor = stateAfterFirst.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克")?.appearance.text;
+    expect(withoutArmor).toBeTruthy();
+
+    // 穿回去：穿戴回到开局那一组，但开局记录没有 key，所以这里仍是一次新渲染。
+    expect((await equip()).ok).toBe(true);
+    expect(service.calls).toBe(2);
+
+    // 再脱一次：这组输入出现过，复用那一段文本，不再问模型。
+    expect((await unequip()).ok).toBe(true);
+    expect(service.calls).toBe(2);
+    const stateAfterThird = await getGameState(handle.db, created.game.slug);
+    const backToWithout = stateAfterThird.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克");
+    expect(backToWithout?.appearance.text).toBe(withoutArmor);
+
+    // 过程仍是三个世界事件：穿、脱、穿各广播一次，最后一条回到最初那段文本。
+    const broadcasts = stateAfterThird.messages.filter((message) => message.kind === "appearance");
+    expect(broadcasts).toHaveLength(3);
+    expect(broadcasts[0]?.content).toContain(withoutArmor);
+    expect(broadcasts.at(-1)?.content).toContain(withoutArmor);
   });
 
   it("broadcasts the new appearance with observer-relative references", async () => {

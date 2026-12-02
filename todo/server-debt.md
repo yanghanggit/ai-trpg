@@ -27,11 +27,22 @@
 - `jobs` 用 `turn:<gameId>` 字符串当分组键（`serialization_key`）。多业务共用作业表时，应该落一个正式的 `game_id` / scope 列。
 - `max_attempts` 对回合作业固定 1：落账不幂等，整回合不自动重试，重试归客户端。别看到失败就加自动重试。
 
+## 5. 多签名（伪装 / 变身）落地前的三条约束
+
+`actor_signatures` 支持多签名，但 `switchCurrentSignature` 至今没有调用方，运行时每个 actor 恒有一条签名。任何动作真正开始切换 / 新建签名时，先守住这三条，否则会和外观快照打架：
+
+- **每个签名恒有一条当前外观行。** 状态投影按当前签名 inner join 外观行；新签名没有外观行，actor 会直接从投影里消失并报 `actor 缺少签名`。开签名必须同时写外观行（或复用该签名已有的历史行）。
+- **切回旧签名时按需重算。** `worn` 与 `conditions` 是 actor 级的，签名下的外观是上次渲染的快照；在别的签名期间换过装，切回来就是旧样子。切换后跑一次外观渲染即可：输入没变命中当前行（零成本），变了才重算。
+- **写入要校验签名。** `recordAppearance` 自己解析「当前签名」；切换与落账并发时，行可能写到新签名下却带着旧 `form` 算出的 key。届时把签名 id 显式传进写入、并要求它仍是当前签名，不一致就重读重算。
+
+→ 参见：[外观](../docs/appearance.md)
+
 ## 改 schema 的方式
 
 仓库只有一份基线迁移 `apps/server/drizzle/0000_baseline.sql`，开发期不留迁移历史：
 
 1. 改 `apps/server/src/db/schema.ts`；
-2. `pnpm --filter @ai-trpg/server db:generate --name baseline`（先把 `apps/server/drizzle/` 清空再生成）；
+2. 删掉 `apps/server/drizzle/` 整个目录，再 `pnpm --filter @ai-trpg/server db:generate --name baseline`（只留一份基线；增量留在表里，不留在迁移历史里）；
 3. 两个库都重置：`drop schema public cascade; drop schema drizzle cascade; create schema public;`；
-4. `pnpm db:migrate`（dev 与 test 各一次，test 用 `DATABASE_URL=$TEST_DATABASE_URL` 的形式），再 `pnpm db:demo`。
+4. `pnpm db:migrate`（dev 与 test 各一次，test 用 `DATABASE_URL=$TEST_DATABASE_URL` 的形式），再 `pnpm db:demo`；
+5. 跑一遍 `pnpm --filter @ai-trpg/server test`，确认新建的库能独立跑起来。

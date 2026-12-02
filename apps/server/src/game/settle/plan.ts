@@ -266,6 +266,7 @@ export async function settlePlan(
             actorId: outcome.actorId,
             stageId: action.stage.id,
             actionIndex,
+            kind: action.kind,
           });
         }
       }

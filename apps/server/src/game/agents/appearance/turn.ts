@@ -1,14 +1,12 @@
 import type { Database } from "../../../db/pool";
-import { loadMemoryTarget } from "../bypass";
 import { runAppearanceTask } from "./compose";
-import { buildAppearanceUpdateInput } from "./prompt";
 import type { AppearanceOptions, AppearanceOutcome } from "./types";
 
 /**
- * 活人的外观：按形态 + 穿戴 + 记忆重新生成，覆盖当前记录，并广播这次可见变化。
+ * 活人的外观：按锁定公式重渲染，覆盖当前记录，并广播这次可见变化。
  *
- * 只更新运行时外观，不改 system prompt：签名上的 `form` 才是稳定身份。写回后把这次
- * 可见变化写进记忆：自己一条、同舞台他人各一条。
+ * 输入没变（key 相同）就什么都不做：不写库、不广播、不调模型。
+ * 外观不再读写记忆，也不再改 system prompt；签名上的 `form` 才是稳定身份。
  */
 export async function updateAppearance(
   db: Database,
@@ -16,27 +14,11 @@ export async function updateAppearance(
   actorRef: string,
   options: AppearanceOptions,
 ): Promise<AppearanceOutcome> {
-  const target = await loadMemoryTarget(db, gameRef, actorRef);
-  const input = buildAppearanceUpdateInput(target.actor);
-  return runAppearanceTask(
-    db,
-    target,
-    {
-      inputMessage: input.inputMessage,
-      context: {
-        task: "update",
-        form: input.form,
-        worn: input.worn,
-        contentVersion: target.state.game.contentVersion,
-      },
-      notify: true,
-    },
-    options,
-  );
+  return runAppearanceTask(db, gameRef, actorRef, { notify: true, label: "外观" }, options);
 }
 
 /**
- * 维护性重推：任务与 `updateAppearance` 相同，但不写变化事件。
+ * 维护性重推：和 `updateAppearance` 走同一条公式，但不写变化事件。
  *
  * 重推的输入没变、结果也不该变，它不是世界里发生的事实；往记忆里贴一条「外观变了」
  * 只会让下一次回合读到假事件。批量维护走这里。
@@ -47,21 +29,20 @@ export async function rebuildAppearance(
   actorRef: string,
   options: AppearanceOptions,
 ): Promise<AppearanceOutcome> {
-  const target = await loadMemoryTarget(db, gameRef, actorRef);
-  const input = buildAppearanceUpdateInput(target.actor);
-  return runAppearanceTask(
-    db,
-    target,
-    {
-      inputMessage: input.inputMessage,
-      context: {
-        task: "update",
-        form: input.form,
-        worn: input.worn,
-        contentVersion: target.state.game.contentVersion,
-      },
-      notify: false,
-    },
-    options,
-  );
+  return runAppearanceTask(db, gameRef, actorRef, { notify: false, label: "外观重推" }, options);
+}
+
+/**
+ * 尸体外观：条件已经由死亡收尾写下，这里只做公式的渲染端。
+ *
+ * 与活人共用同一条路径，差别只在条件（`life === "dead"` 时模板会要求写成尸体）。
+ * 失败保留生前那条记录，不补账、不重试；也不写变化事件——宣布阶段已经说过了。
+ */
+export async function refreshCorpseAppearance(
+  db: Database,
+  gameRef: string,
+  actorRef: string,
+  options: AppearanceOptions,
+): Promise<AppearanceOutcome> {
+  return runAppearanceTask(db, gameRef, actorRef, { notify: false, label: "尸体外观" }, options);
 }

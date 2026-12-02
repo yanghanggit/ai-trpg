@@ -12,11 +12,21 @@ import { MECHANISM_TERMS } from "../src/game/mechanism-terms";
  */
 const FRAMEWORK_ROOTS = ["src", "scripts"];
 
+/**
+ * 维度可以留在框架，具体样子属于内容：引擎的任务提示词只给“姿态 / 表面 / 结构”
+ * 这类维度，不举「蜷缩」「断口」这类具体样子——那等于替内容写好了题材包络里的实例。
+ * 见 `docs/data-driven.md` 的「状态词归引擎，材质词归内容」。
+ */
+const CONCRETIZED_DIMENSION_SAMPLES = ["蜷缩", "仰面", "半跪", "断口", "塌陷", "弯折"];
+
 /** 只在框架层不该出现的“具体机构部件”样例词；通用表达请用语义描述。 */
 const CONCRETE_MECHANISM_SAMPLES = ["锁孔", "门闩", "铭文", "炉膛", "表面纹样"];
 
 /** 题材化的伤害类型与身体材料：换一个剧本就不再成立，prompt 里只能写语义。 */
 const GENRE_SAMPLES = [
+  "皮肤",
+  "毛发",
+  "衣物",
   "灼烧",
   "冻伤",
   "腐蚀",
@@ -95,6 +105,15 @@ describe("framework prompts stay content-agnostic", () => {
     expect(hits).toEqual([]);
   });
 
+  it("gives dimensions instead of their concrete instances", () => {
+    const hits = promptFiles.flatMap(({ path, body }) =>
+      CONCRETIZED_DIMENSION_SAMPLES.filter((sample) => body.includes(sample)).map(
+        (sample) => `${path}: ${sample}`,
+      ),
+    );
+    expect(hits).toEqual([]);
+  });
+
   it("uses semantic descriptions instead of concrete mechanism samples", () => {
     const hits = promptFiles.flatMap(({ path, body }) =>
       CONCRETE_MECHANISM_SAMPLES.filter((sample) => body.includes(sample)).map(
@@ -107,7 +126,11 @@ describe("framework prompts stay content-agnostic", () => {
   it("keeps the blacklists disjoint from the mechanism vocabulary", () => {
     // 黑名单与 `docs/data-driven.md` 的「题材包络」必须不打架：把机制词（工具名、
     // 动作标签、属性名、状态词）写进黑名单，等于让确定性守卫去报语义审查已经豁免的词。
-    const blacklist = [...CONCRETE_MECHANISM_SAMPLES, ...GENRE_SAMPLES];
+    const blacklist = [
+      ...CONCRETE_MECHANISM_SAMPLES,
+      ...CONCRETIZED_DIMENSION_SAMPLES,
+      ...GENRE_SAMPLES,
+    ];
     const overlap = blacklist.filter((sample) =>
       MECHANISM_TERMS.some((term) => term === sample || term.includes(sample)),
     );

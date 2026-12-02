@@ -6,6 +6,7 @@ import { toStats } from "../kernel/attributes";
 import { toStatusEffect } from "../kernel/status-effects";
 import { buildActorSystemPrompt, createActorMemory } from "../memory";
 import { recordAppearance } from "../persistence/appearances";
+import { ALIVE_CONDITION_KEY, recordConditions } from "../persistence/conditions";
 import { allocateEntitySeq } from "../persistence/entity-seq";
 import type { Executor } from "../persistence/rows";
 import { upsertSignatureName } from "../persistence/signature-names";
@@ -70,6 +71,28 @@ export async function createActors(
         actorKey: actor.key,
         form: actor.signature.form,
         fallback: !actor.signature.appearance?.trim(),
+      },
+      now,
+    });
+    // 开局条件是空的：活着、没有死因、没有姿态。它占住当前行的位置，
+    // 外观的 key 才有东西可引用；死亡时再追加一条（旧行只写 `superseded_at`）。
+    await recordConditions(tx, {
+      gameId,
+      actorId,
+      key: ALIVE_CONDITION_KEY,
+      life: "alive",
+      cause: null,
+      posture: null,
+      surface: null,
+      structure: null,
+      source: "seed",
+      input: {
+        task: "seed",
+        form: actor.signature.form,
+        cause: null,
+        memoryCursor: "-",
+        contentVersion: world.contentVersion,
+        model: null,
       },
       now,
     });

@@ -5,15 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1796008229228,
+      "when": 1796188753985,
       "tag": "0000_baseline",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1796017872042,
-      "tag": "0001_blue_cobalt_man",
       "breakpoints": true
     }
   ]

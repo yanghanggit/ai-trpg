@@ -39,6 +39,28 @@ class MaterialDropService implements ChatCompletionService {
     this.inputs.push(request.inputMessage);
     this.systemPrompts.push(request.messages[0]?.content ?? "");
     const toolNames = (request.tools ?? []).map((tool) => tool.function.name);
+    if (toolNames.includes("submit_conditions")) {
+      const toolCalls = [
+        {
+          id: "conditions-1",
+          type: "function" as const,
+          function: {
+            name: "submit_conditions",
+            arguments: JSON.stringify({
+              posture: "仰面倒在石阶上。",
+              surface: "灰袍翻起一角。",
+              structure: "指缝里嵌着冷灰。",
+            }),
+          },
+        },
+      ];
+      return new ChatCompletionResult({
+        request,
+        aiMessage: { type: "ai", content: "", toolCalls },
+        finishReason: "tool_calls",
+        toolCalls,
+      });
+    }
     const dropping = toolNames.includes("drop_materials");
     if (dropping) {
       this.dropMemory.push(request.messages.map((message) => message.content).join("\n"));

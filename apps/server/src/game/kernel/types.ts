@@ -46,6 +46,24 @@ export type AppearanceState = {
   text: string;
 };
 
+/**
+ * 情景条件：一个 actor 非穿戴的可见状态。
+ *
+ * 活着时 `life` 为 `alive`、其余为空；死亡时补姿态、表面与结构三句短事实。
+ * 它是外观锁定公式的第四个输入，不是外观本身——外观只负责把条件写成一段话。
+ */
+export type ConditionState = {
+  id: string;
+  /** 输入哈希；外观 key 引用它，同一条件不会重复渲染。 */
+  key: string;
+  life: "alive" | "dead";
+  /** 致死方式枚举；活着为 null。 */
+  cause: string | null;
+  posture: string | null;
+  surface: string | null;
+  structure: string | null;
+};
+
 export const EQUIPMENT_SLOT_LABELS: Record<EquipmentSlot, string> = {
   weapon: "武器",
   armor: "护甲",
@@ -523,6 +541,8 @@ export type ActorState = {
   profile: string;
   /** 当前外观；`text` 是最终渲染值，`id` 用于追溯生成来源。 */
   appearance: AppearanceState;
+  /** 当前情景条件；与外观同为一个 actor 的当前行，活人是空条件。 */
+  conditions: ConditionState;
   /** 当前正在使用的签名；观察者编号与名字绑定都以它为单位。 */
   signature: SignatureState;
   stats: Stats;
@@ -820,6 +840,8 @@ export type DeathSettlement = {
   declared: boolean;
   /** 宣布失败、需要重试的原因；这类失败不写标记，下次扫描会再来。 */
   failure?: string;
+  /** 情景条件没生成成，写了兜底条件的原因；后续两段照跑。 */
+  conditionsFailure?: string;
   /** 死亡已宣布、但尸体外观快照没推成的原因；按设计放着不管。 */
   appearanceFailure?: string;
   /** 这次写进尸体的材料名；材料在尸体背包里，靠 `loot` 取走。 */

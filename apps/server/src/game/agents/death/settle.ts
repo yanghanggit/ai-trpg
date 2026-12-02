@@ -4,28 +4,30 @@ import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { describeError } from "../../errors";
 import type { DeathSettlement } from "../../kernel/types";
+import { findActiveDeathTask } from "../../persistence/death-tasks";
 import {
   listDeathsToSettle,
   listStageIdsOfGame,
   type PendingDeath,
   resetRevivedDeathMarkers,
 } from "../../persistence/deaths";
-import { refreshCorpseAppearance } from "./corpse-appearance";
+import { refreshCorpseAppearance } from "../appearance";
+import { refreshDeathConditions } from "./death-conditions";
 import { declareDeath } from "./declare";
 import { dropCorpseMaterials } from "./drop";
 
 /**
  * 死亡收尾分成两段：
  * - `declareDeath`：认领并宣布，同步、无 LLM；
- * - `settleDeathArtifacts`：尸体外观 → 掉落，可被放进独立 death 作业。
+ * - `settleDeathArtifacts`：情景条件 → 尸体外观 → 掉落，可被放进独立 death 作业。
  *
  * 游戏编排里宣布必须紧贴击杀动作，尸体推理则可以和后续 actor 并发；
  * `settleDeath` 仍保留为两段一起跑的开发/维护入口。
  *
  * 幂等分两段，不要混为一谈：
  * - 宣布是至少一次。认领失败或事务回滚都不写标记，下次扫描会重试。
- * - 尸体外观与掉落是至多一次。它们排在认领之后，每次认领只跑一次，失败了不补账。
- *   所以外观失败时，掉落读到的是生前最后一条外观，不是尸体描写。
+ * - 条件、外观与掉落是至多一次。它们排在认领之后，每次认领只跑一次，失败了不补账。
+ *   条件失败会留下一行只含 `dead` 的兜底条件，后两段因此不会读到活人的空条件。
  *
  * 认领语义见 `claimDeath`，取舍见 docs/database.md。
  */
@@ -36,11 +38,14 @@ export type DeathSettlementOptions = {
   logger?: Logger;
   /** 触发这次收尾的回合轨迹；子阶段结果写进该回合。 */
   trace?: TraceContext;
+  /** 致死动作种类；不给就从当前死亡任务里读。 */
+  cause?: string | null;
 };
 
-/** 尸体外观与掉落的产物；不包含宣布结果。 */
+/** 尸体收尾的产物；不包含宣布结果。 */
 export type DeathArtifactResult = {
   dropped: string[];
+  conditionsFailure?: string;
   appearanceFailure?: string;
   dropFailure?: string;
 };
@@ -61,9 +66,10 @@ export async function scanDeathsToSettle(db: Database, gameId: string): Promise<
   return listDeathsToSettle(db, gameId);
 }
 
-/** 三段各自的日志标签；失败记账都从这里取。 */
+/** 各段自己的日志标签；失败记账都从这里取。 */
 const PHASE_LABELS = {
   death: "死亡宣布",
+  conditions: "情景条件",
   appearance: "尸体外观",
   drop: "尸体掉落",
 } as const;
@@ -123,7 +129,10 @@ export async function declareDeathSafely(
 }
 
 /**
- * 尸体外观与掉落：不碰宣布，不读死亡标记。
+ * 尸体收尾：不碰宣布，不读死亡标记。
+ *
+ * 顺序固定：情景条件 → 尸体外观 → 掉落。前两者是「输入 → 投影」：条件是短事实，
+ * 外观只按公式消费它；掉落读条件，所以不再受外观成败影响。
  *
  * 只由已经宣布成功的调用方使用；声明阶段已经写过公共事件与记忆，
  * 这里只更新尸体本身，失败不回滚死亡事实。
@@ -144,8 +153,30 @@ export async function settleDeathArtifacts(
     ...(options.logger ? { logger: options.logger } : {}),
     ...(trace ? { trace } : {}),
   };
+  const cause = await resolveCause(db, gameId, actor.id, options.cause);
 
-  // 尸体外观排在掉落之前：掉落要读刚写下的尸体描写。
+  // 条件排在最前面：外观与掉落都读它，它没写成就没有「这具尸体长什么样」。
+  try {
+    const conditions = await refreshDeathConditions(db, gameId, actor.name, cause, subPhaseOptions);
+    await traceEvent(trace, {
+      event: "phase",
+      name: "conditions",
+      status: conditions.ok ? "ok" : "failed",
+      actorName: actor.name,
+      ...(conditions.ok
+        ? {}
+        : { detail: { reason: conditions.reason ?? "未生成情景条件", fallback: true } }),
+    });
+    if (!conditions.ok) {
+      result.conditionsFailure = conditions.reason ?? "未生成情景条件";
+      await reportFailure("conditions", actor, result.conditionsFailure, options);
+    }
+  } catch (error) {
+    result.conditionsFailure = describeError(error);
+    await reportFailure("conditions", actor, result.conditionsFailure, options, error);
+  }
+
+  // 尸体外观排在掉落之前：掉落要读刚写下的尸体条件。
   try {
     const appearance = await refreshCorpseAppearance(db, gameId, actor.name, subPhaseOptions);
     if (appearance.ok) {
@@ -210,6 +241,9 @@ export async function settleDeath(
   settlement.declared = true;
   const artifacts = await settleDeathArtifacts(db, gameId, actor, options);
   settlement.dropped = artifacts.dropped;
+  if (artifacts.conditionsFailure !== undefined) {
+    settlement.conditionsFailure = artifacts.conditionsFailure;
+  }
   if (artifacts.appearanceFailure !== undefined) {
     settlement.appearanceFailure = artifacts.appearanceFailure;
   }
@@ -219,10 +253,27 @@ export async function settleDeath(
   return settlement;
 }
 
+/** 致死方式跟着死亡任务走：作业路径手上只有任务行，CLI 可以显式传。 */
+async function resolveCause(
+  db: Database,
+  gameId: string,
+  actorId: string,
+  explicit: string | null | undefined,
+): Promise<string | null> {
+  if (explicit !== undefined) {
+    return explicit;
+  }
+  const task = await findActiveDeathTask(db, gameId, actorId);
+  return task?.cause ?? null;
+}
+
 /** 把一个 `DeathSettlement` 归并成任务错误；没有错误时返回 null。 */
 export function deathTaskError(settlement: DeathSettlement): string | null {
-  const reasons = [settlement.failure, settlement.appearanceFailure, settlement.dropFailure].filter(
-    (reason): reason is string => reason !== undefined,
-  );
+  const reasons = [
+    settlement.failure,
+    settlement.conditionsFailure,
+    settlement.appearanceFailure,
+    settlement.dropFailure,
+  ].filter((reason): reason is string => reason !== undefined);
   return reasons.length === 0 ? null : reasons.join("；");
 }

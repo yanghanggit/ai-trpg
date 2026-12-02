@@ -1,21 +1,24 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { actorSignatures, appearances } from "../../db/schema";
-import type { ChatMessage, ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
+import type { AppearanceWornItem } from "../kernel/types";
 import type { Executor } from "./rows";
 
 /**
- * 外观渲染的持久化原语。
+ * 外观记录与情景条件记录是同一形状：append-only，旧行只写 `superseded_at`，
+ * 每个签名 / actor 同时只有一条当前行。
  *
- * 外观是 append-only 的：每次成功生成插入一行，旧行只写 `superseded_at`。
- * `input` 保存生成那一刻的完整输入，`text` 是最终渲染值。
+ * 外观是锁定公式 `f(stylePack, form, worn[], conditions)` 的产物，所以每行自带
+ * 输入哈希 `key`：同 key 即同一张快照，不需要重算。`input` 保存生成那一刻的
+ * 结构化输入，够复盘即可——它不再复制整份记忆。
  */
 
 /**
  * 生成外观那一刻的输入快照。
  *
- * 运行时分支保存发给模型的完整 prompt 与结构化上下文；seed 分支只记录内容来源。
+ * seed 分支只记内容来源；runtime 分支记锁定公式的四个分量与工具 / 样式指纹，
+ * 不存 prompt 消息：外观不读记忆，输入本来就只有这几百字节。
  */
 export type AppearanceInput =
   | {
@@ -31,31 +34,27 @@ export type AppearanceInput =
       source: "runtime";
       /** provider 未暴露模型名时为 null。 */
       model: string | null;
-      prompt: {
-        messages: readonly ChatMessage[];
-        inputMessage: string;
-        tools: readonly ToolDefinition[];
-        maxRounds: number;
-      };
-      context: AppearanceContext;
+      /** 输入哈希：同 key 复用同一段文本。 */
+      key: string;
+      /** 样式包的哈希；内容版一变，旧文本就不该再被命中。 */
+      styleHash: string;
+      contentVersion: string;
+      form: string;
+      worn: readonly AppearanceWornItem[];
+      /** 这一轮消费的条件行 key；活人是常量。 */
+      conditionsKey: string;
+      /** 渲染用的任务文本；体积等于几个分量之和，保留它是为了可复盘。 */
+      inputMessage: string;
+      /** 这次是命中已有快照（没调模型）还是新生成。 */
+      reused: boolean;
     };
-
-/**
- * 运行时外观的生成上下文：任务标签 + 该任务自己的结构化细节，原样进审计快照。
- *
- * 存储只要求一个 `task` 标签，不枚举有哪些任务：任务形状归调用方的业务，
- * 增一个任务不改存储类型。
- */
-export type AppearanceContext = {
-  /** 任务标签，取值由调用方定义（`update` / `death` / …）。 */
-  task: string;
-  [field: string]: unknown;
-};
 
 export type AppearanceWrite = {
   gameId: string;
   actorId: string;
   text: string;
+  /** 锁定公式的输入哈希；seed 行没有。 */
+  key?: string | null;
   input: AppearanceInput;
   now: Date;
 };
@@ -86,8 +85,42 @@ export async function recordAppearance(
     signatureId: signature.id,
     text: write.text,
     source: write.input.source,
+    key: write.key ?? null,
     input: write.input,
     createdAt: write.now,
   });
   return id;
+}
+
+/** 某个签名的当前外观行；没有时返回 undefined（调用方决定算不算错误）。 */
+export async function currentAppearance(
+  executor: Executor,
+  signatureId: string,
+): Promise<typeof appearances.$inferSelect | undefined> {
+  const [row] = await executor
+    .select()
+    .from(appearances)
+    .where(and(eq(appearances.signatureId, signatureId), isNull(appearances.supersededAt)))
+    .limit(1);
+  return row;
+}
+
+/**
+ * 这个签名下是否已经渲染过同一张快照。
+ *
+ * 同 key 的历史行可以原样复用：输入一样，文本按定义一样。「穿回原样」因此是一次
+ * 文本复用加一行新记录，不必再问模型。
+ */
+export async function findAppearanceByKey(
+  executor: Executor,
+  signatureId: string,
+  key: string,
+): Promise<typeof appearances.$inferSelect | undefined> {
+  const [row] = await executor
+    .select()
+    .from(appearances)
+    .where(and(eq(appearances.signatureId, signatureId), eq(appearances.key, key)))
+    .orderBy(desc(appearances.createdAt))
+    .limit(1);
+  return row;
 }

@@ -1,7 +1,7 @@
 import type { Database } from "../../../db/pool";
 import { DEFAULT_DROP_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
-import type { ActorState, StageState } from "../../kernel/types";
+import type { ActorState, ConditionState, StageState } from "../../kernel/types";
 import { bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { addActorMaterials, type MaterialDrop } from "../../persistence/items";
 import { loadMemoryTarget, type MemoryRenderOptions, renderWithMemory } from "../bypass";
@@ -21,14 +21,15 @@ export type DropOutcome = {
 /**
  * 掉落推理的输入：这一轮要模型看什么。
  *
- * 掉落是旁路：宪法与过往都来自死者自己的记忆，任务层只补当下的状态——形态、此刻的
- * 可见外观、所在舞台。舞台可以给（尸体躺在水里和躺在灰里有差别），因为掉落是一次性
- * 产物；外观不注入舞台，是因为外观会随环境反复漂移、没有稳定终点。
- *
- * 外观小节报「此刻的可见外观」而不是「尸体外观」：尸体外观是至多一次的后置推理，
- * 没跑成时这里就是生前最后一条记录，不能向模型承诺它一定是尸体描写。
+ * 掉落是旁路：宪法与过往都来自死者自己的记忆，任务层只补当下的状态——形态、
+ * 情景条件与所在舞台。舞台可以给（尸体躺在水里和躺在灰里有差别），因为掉落是一次性
+ * 产物；条件只读引擎已经写下的短事实，不重算外观，所以外观第二段成败不影响掉落。
  */
-export function buildDropInput(actor: ActorState, stage: StageState): string {
+export function buildDropInput(
+  actor: ActorState,
+  conditions: ConditionState,
+  stage: StageState,
+): string {
   return `# 尸体掉落
 
 你已经死亡。
@@ -37,9 +38,9 @@ export function buildDropInput(actor: ActorState, stage: StageState): string {
 
 ${actor.signature.form}
 
-## 你此刻的可见外观
+## 尸体状态
 
-${actor.appearance.text}
+${describeConditions(conditions)}
 
 ## 你所在舞台
 
@@ -52,6 +53,16 @@ ${stage.name}：${stage.environment}
 材料名与描述是别人能看见的公共标签：不写只有你自己知道的秘密、身份与来历，不含角色名或编号引用。
 
 不写你原本持有的道具；那些留在你的背包里，不走掉落。不写心理与规则，不解释推理过程。没有合理产物就提交空数组。完成后调用 drop_materials 提交。`;
+}
+
+/** 三句短事实直接当输入；兜底条件（只有 dead）就不编造细节。 */
+function describeConditions(conditions: ConditionState): string {
+  const lines = [
+    ["姿态", conditions.posture],
+    ["表面", conditions.surface],
+    ["结构", conditions.structure],
+  ].flatMap(([label, value]) => (value === null ? [] : [`${label}：${value}`]));
+  return lines.length === 0 ? "无记录" : lines.join("\n");
 }
 
 /**
@@ -75,7 +86,7 @@ export async function dropCorpseMaterials(
   const rendered = await renderWithMemory<MaterialDrop[]>(
     target,
     {
-      inputMessage: buildDropInput(actor, target.stage),
+      inputMessage: buildDropInput(actor, actor.conditions, target.stage),
       maxRounds: options.maxRounds ?? DEFAULT_DROP_MAX_ROUNDS,
       tool: buildDropMaterialsTool(),
       parse: (args) => parseDrops(args, target.actorNames),

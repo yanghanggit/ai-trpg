@@ -39,8 +39,30 @@ class DeathAppearanceService implements ChatCompletionService {
   calls = 0;
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
-    const dropping = (request.tools ?? []).some((tool) => tool.function.name === "drop_materials");
-    if (dropping) {
+    const toolName = (request.tools ?? [])[0]?.function.name;
+    if (toolName === "submit_conditions") {
+      const toolCalls = [
+        {
+          id: "conditions-1",
+          type: "function" as const,
+          function: {
+            name: "submit_conditions",
+            arguments: JSON.stringify({
+              posture: "仰面倒在石阶上。",
+              surface: "斗篷边缘烧焦。",
+              structure: "没有明显变形。",
+            }),
+          },
+        },
+      ];
+      return new ChatCompletionResult({
+        request,
+        aiMessage: { type: "ai", content: "", toolCalls },
+        finishReason: "tool_calls",
+        toolCalls,
+      });
+    }
+    if (toolName === "drop_materials") {
       const toolCalls = [
         {
           id: "drop-1",

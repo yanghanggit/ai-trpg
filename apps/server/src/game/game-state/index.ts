@@ -26,6 +26,7 @@ import type {
   StageState,
   StageVisitState,
 } from "../kernel/types";
+import { listCurrentConditions } from "../persistence/conditions";
 import { latestMessageSequence, listGameMessages } from "../persistence/game-messages";
 import { findGame } from "../persistence/games";
 import { listSignatureNames } from "../persistence/signature-names";
@@ -47,6 +48,7 @@ type VisitRow = typeof stageVisits.$inferSelect;
 type ItemRow = typeof items.$inferSelect;
 type StageItemRow = typeof stageItems.$inferSelect;
 type SignatureView = Awaited<ReturnType<typeof listCurrentSignatureViews>>[number];
+type ConditionRow = Awaited<ReturnType<typeof listCurrentConditions>>[number];
 type SignatureNameRow = Awaited<ReturnType<typeof listSignatureNames>>[number];
 
 /** 一次装配需要的全部行：查询与映射分开，映射部分是纯函数。 */
@@ -60,6 +62,7 @@ type StateRows = {
   visits: VisitRow[];
   items: ItemRow[];
   signatures: SignatureView[];
+  conditions: ConditionRow[];
   stageItems: StageItemRow[];
   signatureNames: SignatureNameRow[];
 };
@@ -129,7 +132,7 @@ export async function getGameStateSlice(db: Database, ref: string): Promise<Game
           .orderBy(asc(actors.seq));
   const actorIds = actorRows.map((actor) => actor.id);
 
-  const [visitRows, itemRows, signatureViews, stageItemRows] = await Promise.all([
+  const [visitRows, itemRows, signatureViews, conditionRows, stageItemRows] = await Promise.all([
     actorIds.length === 0
       ? []
       : db
@@ -142,6 +145,8 @@ export async function getGameStateSlice(db: Database, ref: string): Promise<Game
       : db.select().from(items).where(inArray(items.actorId, actorIds)).orderBy(asc(items.seq)),
     // 每个 actor 当前只有一条签名；外观由该签名的当前渲染行提供。
     listCurrentSignatureViews(db, actorIds),
+    // 情景条件按 actor 存；当前行与签名、外观无关，活着时是空条件。
+    listCurrentConditions(db, actorIds),
     stageIds.length === 0
       ? []
       : db
@@ -161,6 +166,7 @@ export async function getGameStateSlice(db: Database, ref: string): Promise<Game
     visits: visitRows,
     items: itemRows,
     signatures: signatureViews,
+    conditions: conditionRows,
     stageItems: stageItemRows,
     signatureNames: signatureNameRows,
   });
@@ -202,12 +208,19 @@ function assembleState(rows: StateRows): GameStateSlice {
       { signature, appearance },
     ]),
   );
+  const conditionsByActor = new Map(
+    rows.conditions.map((condition) => [condition.actorId, condition]),
+  );
 
   const actorsByStage = new Map<string, ActorState[]>();
   for (const actor of rows.actors) {
     const view = signatureByActor.get(actor.id);
     if (!view) {
       throw new GameError("invalid_state", `actor 缺少签名: ${actor.name}`);
+    }
+    const condition = conditionsByActor.get(actor.id);
+    if (!condition) {
+      throw new GameError("invalid_state", `actor 缺少情景条件: ${actor.name}`);
     }
     const list = actorsByStage.get(actor.stageId) ?? [];
     list.push({
@@ -217,6 +230,15 @@ function assembleState(rows: StateRows): GameStateSlice {
       name: actor.name,
       profile: actor.profile,
       appearance: { id: view.appearance.id, text: view.appearance.text },
+      conditions: {
+        id: condition.id,
+        key: condition.key,
+        life: condition.life === "dead" ? "dead" : "alive",
+        cause: condition.cause,
+        posture: condition.posture,
+        surface: condition.surface,
+        structure: condition.structure,
+      },
       signature: {
         id: view.signature.id,
         seq: view.signature.seq,
