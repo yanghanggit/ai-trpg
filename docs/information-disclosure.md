@@ -22,7 +22,7 @@
 
 `concealed` 是 actor 的运行时状态：隐匿者不进入旁人的名单与观察，也不能被同舞台动作指向；它自己仍看得见旁人。移动、传送、等待、换装、查看与远端传话不破隐，其余交互动作先自动现身；动作与现身事件的路由归[Actor 行动与记忆](actor-actions-memory.md)。舞台仍全知，但 environment 与叙述不得下推。
 
-→ 参见：[术语表](glossary.md)、[舞台](stage.md)、[道具](items.md)、[Actor 行动与记忆](actor-actions-memory.md)
+→ 参见：[名字与引用](naming.md)、[舞台](stage.md)、[道具](items.md)、[Actor 行动与记忆](actor-actions-memory.md)
 
 ## 下行披露
 

@@ -176,7 +176,7 @@ export async function settleDeathArtifacts(
     await reportFailure("conditions", actor, result.conditionsFailure, options, error);
   }
 
-  // 尸体外观排在掉落之前：掉落要读刚写下的尸体条件。
+  // 尸体外观排在掉落之前：掉落要读刚写下的情景条件。
   try {
     const appearance = await refreshCorpseAppearance(db, gameId, actor.name, subPhaseOptions);
     if (appearance.ok) {
