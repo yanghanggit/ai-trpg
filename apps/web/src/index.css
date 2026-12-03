@@ -466,23 +466,9 @@ code {
   color: var(--muted);
 }
 
-.avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 46px;
-  height: 46px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, #3d3529, #17181a 72%);
-  color: var(--accent);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 600;
-}
-
-/* 左下角的本人面板：左半「本人」按钮（菜单），右半是牌库三行（当前行高亮）。 */
-.self-panel {
+/* 左下角的总菜单入口面板：左边是菜单入口，右边是牌库入口与三个容器（当前行高亮）。
+   身份与读数不在这块面板上——它是入口，不是「本人」。 */
+.menu-panel {
   position: fixed;
   left: var(--seat-panel-left);
   bottom: clamp(14px, 2vw, 28px);
@@ -499,7 +485,7 @@ code {
   box-shadow: 0 18px 40px rgb(0 0 0 / 50%);
 }
 
-.self-panel__self {
+.menu-panel__entry {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -515,27 +501,27 @@ code {
   cursor: pointer;
 }
 
-.self-panel__self:hover {
+.menu-panel__entry:hover {
   border-color: var(--accent);
 }
 
-.self-panel__self:focus-visible {
+.menu-panel__entry:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.self-panel__icon {
+.menu-panel__icon {
   font-size: 22px;
   line-height: 1;
 }
 
-.self-panel__label {
+.menu-panel__label {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.14em;
 }
 
-.self-panel__rows {
+.menu-panel__rows {
   display: flex;
   flex: none;
   flex-direction: column;
@@ -544,7 +530,7 @@ code {
   padding: 2px 0;
 }
 
-.self-row {
+.menu-panel__row {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -562,34 +548,34 @@ code {
   cursor: pointer;
 }
 
-.self-row:hover {
+.menu-panel__row:hover {
   color: var(--accent);
 }
 
-.self-row:focus-visible {
+.menu-panel__row:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.self-row--active {
+.menu-panel__row--active {
   border-color: #e0a35c66;
   background: rgb(224 163 92 / 8%);
   color: var(--accent);
 }
 
-.self-row--over {
+.menu-panel__row--over {
   border-color: var(--accent);
   background: rgb(224 163 92 / 12%);
   color: var(--accent);
 }
 
-.self-row__mark {
+.menu-panel__mark {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
 
-.self-row__count {
+.menu-panel__count {
   color: var(--text);
   font-size: 14px;
   font-weight: 600;
@@ -597,33 +583,29 @@ code {
   line-height: 1;
 }
 
-.self-row--active .self-row__count {
+.menu-panel__row--active .menu-panel__count {
   color: var(--accent);
 }
 
 /* 牌库入口：四个竖排按钮的第一个，样式与行按钮同一套，但用虚线和「牌库」区分。 */
-.self-row--deck {
+.menu-panel__row--deck {
   border-style: dashed;
   border-color: var(--line);
 }
 
-.self-row--deck:hover {
+.menu-panel__row--deck:hover {
   border-color: var(--accent);
 }
 
-.self-row--deck .self-row__count {
+.menu-panel__row--deck .menu-panel__count {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 
-/* 菜单：更宽的菜单 / 帮助页。左边身份 + 入口，右边这一局的宏观信息。 */
-.sheet--menu {
-  width: min(880px, calc(100vw - 32px));
-}
-
 .menu {
   display: grid;
+  flex: 1;
   grid-template-columns: minmax(0, 1.15fr) minmax(250px, 0.85fr);
   gap: clamp(20px, 3vw, 40px);
   min-height: 0;
@@ -683,37 +665,11 @@ code {
   }
 }
 
-.menu__hp {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-.menu__self {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.menu__who {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.menu__name {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-}
-
 .menu__list {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 16px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -743,46 +699,6 @@ code {
 .menu__item:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-.vitals {
-  display: flex;
-  align-items: baseline;
-  gap: 20px;
-  margin: 0;
-}
-
-.vitals > div {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
-.vitals dt {
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
-.vitals dd {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.vitals__hp dd {
-  color: var(--accent);
-}
-
-.vitals__max {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--muted);
-}
-
-.menu__self .vitals {
-  flex-wrap: wrap;
-  gap: 6px 16px;
 }
 
 /* 顶部按钮：两个字、定宽，长宽比 2.8:1（缩放时一起缩）。 */
@@ -896,7 +812,7 @@ code {
 /* 卡片区：横向两排——舞台与锚点、在场角色。排内横向滚动。 */
 .board {
   --dock: clamp(120px, 18vh, 190px);
-  /* 手牌卡的宽：高按 7:10 反推。右侧「本人」侧板的下缘也避让它。 */
+  /* 手牌卡的宽：高按 7:10 反推；同层详情面板的下缘也由它算。 */
   --hand-card-w: clamp(132px, 11vw, 168px);
   /* 卡片的「光晕」：悬浮抬起的距离、阴影半径、焦点轮廓。滚动容器必须留出这些像素，
      否则第一张/最后一张卡的阴影或轮廓会在容器边上被切掉。 */
@@ -904,7 +820,7 @@ code {
   --card-halo: 56px;
   /* 悬浮/激活时轻微放大；放大后的边也在光晕里面。 */
   --card-scale: 1.03;
-  /* 手牌下缘离牌桌底：与本人面板/播放键同一底边。卡片边缘留出余量；
+  /* 手牌下缘离牌桌底：与菜单面板/播放键同一底边。卡片边缘留出余量；
      投影超出屏幕的部分自然消失在底色里，不再为它把整排牌抬高。 */
   --hand-bottom: 12px;
   /* 手牌卡顶到同层详情面板的下缘：要容下抬起、放大和激活投影，面板不能压住卡的上边。 */
@@ -1625,7 +1541,7 @@ code {
   line-height: 1.6;
 }
 
-/* 本人明细里的已装备件：名字就是入口，点开还是同一条道具浮窗。 */
+/* 角色详情里的已装备件：名字就是入口，点开还是同一条道具浮窗。 */
 /* 属性一行：源属性与结算期读数并排，增减标记只在试穿时出现。 */
 .me-stats {
   display: flex;
@@ -2063,6 +1979,22 @@ code {
 
 .sheet--gridfill .sheet__body {
   flex: 1;
+  max-height: none;
+  overflow-y: auto;
+}
+
+/* 菜单页：与角色 / 道具详情同宽同高，换层时不跳。左边是入口，右边是这一局的宏观信息。 */
+.sheet--menu {
+  width: min(1040px, calc(100vw - 48px));
+  height: min(560px, calc(100vh - 96px));
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet--menu .sheet__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   max-height: none;
   overflow-y: auto;
 }

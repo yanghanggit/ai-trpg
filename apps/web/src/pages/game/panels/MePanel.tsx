@@ -84,9 +84,14 @@ export default function MePanel({
           {reads.map((read) => {
             const previous = before.get(read.key);
             const delta = previous === undefined ? 0 : read.value - previous;
+            // 生命是「当前 / 上限」一格：当前值在 `viewer.hp`，服务端给的 `maxHp` 只是上限。
+            const text =
+              read.key === "maxHp"
+                ? `生命 ${viewer.hp} / ${read.value}`
+                : `${read.label} ${read.value}`;
             return (
               <span key={read.key} className="me-stat">
-                {read.label} {read.value}
+                {text}
                 {delta === 0 ? null : (
                   <span className={`me-stat__delta me-stat__delta--${delta > 0 ? "up" : "down"}`}>
                     {delta > 0 ? `+${delta}` : delta}

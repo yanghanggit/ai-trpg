@@ -20,7 +20,7 @@ function reachMyTurn() {
   }
 }
 
-/** 顶部不再常驻入口：动作等入口从左下角「本人」面板的菜单里选。 */
+/** 顶部不再常驻入口：动作等入口从左下角菜单面板的菜单里选。 */
 function chooseFromMenu(name: string | RegExp) {
   fireEvent.click(screen.getByRole("button", { name: "菜单" }));
   const menu = screen.getByRole("dialog", { name: "菜单" });
@@ -160,7 +160,7 @@ describe("mock 目录", () => {
       expect(screen.getByRole("button", { name: /第 I 行，4 张/ })).toBeInTheDocument();
     });
     expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).not.toHaveClass(
-      "self-row--active",
+      "menu-panel__row--active",
     );
     expect(document.querySelector('[data-hand-card="湿透的旧斗篷"]')).not.toBeNull();
   });

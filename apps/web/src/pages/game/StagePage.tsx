@@ -41,10 +41,10 @@ import {
 import HandCard from "./deck/HandCard";
 import { ItemCardFace } from "./deck/ItemCard";
 import { SelfCardFace } from "./deck/SelfCard";
-import SelfPanel from "./deck/SelfPanel";
 import { useDeck } from "./deck/useDeck";
 import ItemDialog from "./ItemDialog";
 import MenuDialog, { type MenuChoice } from "./MenuDialog";
+import MenuPanel from "./MenuPanel";
 import ExitPanel from "./map/ExitPanel";
 import MapCanvas from "./map/MapCanvas";
 import type { MapNode } from "./map/mapView";
@@ -172,8 +172,8 @@ type StagePageProps = {
  * 不是「这一局」的全部界面——配置、回放之类的局级页面将来是它的兄弟，不归它管。
  *
  * 顶部留一条空栏；核心是当前舞台的一张已知地图与一手牌：地图只画地方（当前舞台、出口、
- * 走过的舞台），手牌是当前行（主角 + 未装备道具）。左下角是本人面板：牌库入口 + 三行，右缘
- * 是记录；点击主角卡展开同层的「角色详情」，手牌可以拖进右侧立绘区穿上。
+ * 走过的舞台），手牌是当前行（主角 + 未装备道具）。左下角是总菜单入口面板：菜单、牌库入口
+ * + 三行，右缘是记录；点击主角卡展开同层的「角色详情」，手牌可以拖进右侧立绘区穿上。
  */
 export default function StagePage({
   view,
@@ -221,7 +221,7 @@ export default function StagePage({
   }, [view, draft]);
   const { stage } = view;
   const viewer = shownView.viewer;
-  // 已装备的道具不进牌库/手牌：它们的明细在主角卡的「本人」浮窗里点开。
+  // 已装备的道具不进牌库/手牌：它们的明细在主角卡的「角色详情」里点开。
   const deckItems = useMemo(
     () => viewer.items.filter((item) => item.wornSlot === undefined),
     [viewer.items],
@@ -918,7 +918,7 @@ export default function StagePage({
             </div>
           )}
         </DragOverlay>
-        <SelfPanel
+        <MenuPanel
           rows={displayRows}
           activeRow={deck.activeRow}
           onOpenMenu={() => open({ kind: "menu" })}

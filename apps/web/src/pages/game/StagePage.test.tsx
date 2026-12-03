@@ -106,7 +106,7 @@ function renderGame(state: keyof typeof crowGraveFixtures = "active") {
 }
 
 /**
- * 顶部不再常驻入口：身份、读数与入口都从左下角小骷髅打开的菜单里点。
+ * 顶部不再常驻入口：入口都从左下角菜单面板打开的菜单里点。
  *
  * 菜单是选择器：选一项就把它换成那一项，所以选择之后下层不会还留着菜单。
  */
@@ -356,7 +356,7 @@ describe("StagePage", () => {
     expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
   });
 
-  it("顶部让出来：菜单面板常驻，身份、生命与入口都收在菜单里", () => {
+  it("顶部让出来：菜单面板常驻，入口与这一局的信息收在菜单里", () => {
     renderGame();
 
     // 顶部不再有导航条，也不再常驻读数。
@@ -369,23 +369,26 @@ describe("StagePage", () => {
 
     fireEvent.click(panel);
     const menu = screen.getByRole("dialog", { name: "菜单" });
-    expect(within(menu).getByText("拾骨人伊莱")).toBeInTheDocument();
-    expect(within(menu).getByText(/生命 9 \/ 12/)).toBeInTheDocument();
-    // 菜单只管入口与身份，属性读数在角色明细里。
+    // 菜单只管入口与这一局的宏观信息：身份与生命不在这张菜单里。
+    expect(within(menu).queryByText("拾骨人伊莱")).not.toBeInTheDocument();
+    expect(within(menu).queryByText(/生命/)).not.toBeInTheDocument();
     expect(within(menu).queryByText("力量")).not.toBeInTheDocument();
+    expect(within(menu).getByText("鸦葬岗的夜")).toBeInTheDocument();
     for (const label of ["动作", "相识", "行迹"]) {
       expect(within(menu).getByRole("button", { name: label })).toBeInTheDocument();
     }
 
-    // 本人明细从手牌上的主角卡进；菜单关掉之后装备仍按槽位一行一行。
+    // 角色明细从手牌上的主角卡进；菜单关掉之后装备仍按槽位一行一行。
     fireEvent.click(within(menu).getByRole("button", { name: "关闭" }));
     fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
     const me = screen.getByRole("dialog", { name: "角色详情" });
     expect(within(me).getByText("武器").closest("div")).toHaveTextContent("拾骨钩");
     expect(within(me).getByText("护甲").closest("div")).toHaveTextContent("护甲—");
     expect(within(me).getByText("饰品").closest("div")).toHaveTextContent("饰品—");
-    // 属性读数照服务端给的画：源属性 + 结算期读数。
+    // 属性读数照服务端给的画：源属性 + 结算期读数；生命写成「当前 / 上限」，不单列「最大生命」。
     const stats = within(me).getByText("属性").closest("div");
+    expect(stats).toHaveTextContent("生命 9 / 12");
+    expect(stats).not.toHaveTextContent("最大生命");
     expect(stats).toHaveTextContent("力量 4");
     expect(stats).toHaveTextContent("敏捷 3");
     expect(stats).toHaveTextContent("伤害 9");
@@ -399,7 +402,9 @@ describe("StagePage", () => {
     fireEvent.click(screen.getByRole("button", { name: /第 II 行，0 张/ }));
     expect(screen.queryByRole("dialog", { name: "我的牌" })).not.toBeInTheDocument();
     expect(screen.getByText("这一行还没有牌")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).toHaveClass("self-row--active");
+    expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).toHaveClass(
+      "menu-panel__row--active",
+    );
 
     // 牌库入口是四个按钮里的第一个。
     fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
