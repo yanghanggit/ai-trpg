@@ -1,19 +1,19 @@
-import type { TraceContext } from "../../../debug/trace";
-import { GameError } from "../../errors";
+import type { TraceContext } from "../../debug/trace";
+import { GameError } from "../errors";
 import {
   type AddressLookup,
   actionRef,
   findTextLeaks,
   mentionOf,
   NAME_MARKER_PATTERN,
-} from "../../kernel/addressing";
-import type { AffixTrigger } from "../../kernel/affixes";
-import { type ObservationView, withAppearances } from "../../kernel/observation-text";
-import { listStageActorViews } from "../../lookup";
-import { MEMORY_KINDS } from "../../memory/kinds";
-import { appendCustomObservation, appendStageMemory } from "../../observations";
-import { appendPublicMessage } from "../../persistence/game-messages";
-import type { Executor, StageRow } from "../../persistence/rows";
+} from "../kernel/addressing";
+import type { AffixTrigger } from "../kernel/affixes";
+import { type ObservationView, withAppearances } from "../kernel/observation-text";
+import { listStageActorViews } from "../lookup";
+import { MEMORY_KINDS } from "../memory/kinds";
+import { appendCustomObservation, appendStageMemory } from "../observations";
+import { appendPublicMessage } from "../persistence/game-messages";
+import type { Executor, StageRow } from "../persistence/rows";
 
 /**
  * 见证事件：静态 `witness` op 与 agent `record_witness` 共用同一份结构化事实。

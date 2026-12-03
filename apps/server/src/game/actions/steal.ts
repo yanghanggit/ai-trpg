@@ -10,7 +10,7 @@ import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedSteal } from "../settle/types";
+import type { ResolvedSteal } from "../settle-plan/types";
 
 export function buildStealTool(targetActorHandles: readonly string[]): ToolDefinition {
   return {

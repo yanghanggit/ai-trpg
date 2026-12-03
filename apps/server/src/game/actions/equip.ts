@@ -12,7 +12,7 @@ import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { loadActorItemByName } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedEquip } from "../settle/types";
+import type { ResolvedEquip } from "../settle-plan/types";
 import type { ActionResult } from "./registry";
 
 const SLOT_LABELS = EQUIPMENT_SLOTS.map((slot) => `${slot}（${EQUIPMENT_SLOT_LABELS[slot]}）`).join(

@@ -15,7 +15,7 @@ import type {
 } from "../kernel/types";
 import { MEMORY_KINDS } from "../memory/kinds";
 import { isPlayerControlled } from "../persistence/actor-controls";
-import { settleActorPlan } from "../settle";
+import { settleActorPlan } from "../settle-plan";
 import { auditDialogueOrThrow } from "./audit";
 import type { PlayerActionOptions } from "./inputs";
 

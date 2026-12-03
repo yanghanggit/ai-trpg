@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { EMPTY_STATS, type Stats } from "../src/game/kernel/attributes";
+import { toStatusEffect } from "../src/game/kernel/status-effects";
 import {
   actorDamage,
   attackPower,
@@ -11,9 +13,7 @@ import {
   orderActors,
   strengthToDamage,
   unarmedAttackPower,
-} from "../src/game/gameplay";
-import { EMPTY_STATS, type Stats } from "../src/game/kernel/attributes";
-import { toStatusEffect } from "../src/game/kernel/status-effects";
+} from "../src/game/numbers";
 
 /** 只改一条开关，其余沿用默认；用来断言「关掉后会变成什么」。 */
 const withRules = (rules: Partial<GameplayRules>): GameplayRules => ({
@@ -41,7 +41,7 @@ const wearer = {
   ],
 };
 
-describe("gameplay rules", () => {
+describe("numbers rules", () => {
   it("默认两条玩法规则都开着", () => {
     expect(GAMEPLAY_RULES).toEqual({
       strengthAddsToAttack: true,

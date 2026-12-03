@@ -6,7 +6,7 @@ import type { WhisperAction } from "../kernel/types";
 import { appendCommunicationObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedWhisper } from "../settle/types";
+import type { ResolvedWhisper } from "../settle-plan/types";
 
 export function buildWhisperTool(targets: readonly string[]): ToolDefinition {
   return {

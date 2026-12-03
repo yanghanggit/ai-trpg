@@ -7,11 +7,11 @@ import {
   visitedStagesForActor,
 } from "../actor-state";
 import { getGameStateSlice } from "../game-state";
-import { effectiveSourcesOf } from "../gameplay/effective";
 import { addressLookupFor, handleOf, nameOf } from "../kernel/addressing";
 import { SOURCE_STAT_KEYS, STAT_LABELS } from "../kernel/attributes";
 import { type ActorState, EQUIPMENT_SLOTS, type GameStateSlice } from "../kernel/types";
 import { getMemoryState } from "../memory";
+import { effectiveSourcesOf } from "../numbers/effective";
 import { latestMessageSequence } from "../persistence/game-messages";
 import { adjacentStages } from "../stage-state";
 import { actorLog } from "./log";

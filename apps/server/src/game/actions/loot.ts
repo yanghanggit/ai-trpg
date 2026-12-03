@@ -10,7 +10,7 @@ import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedLoot } from "../settle/types";
+import type { ResolvedLoot } from "../settle-plan/types";
 
 /**
  * 搜刮尸体：与 `pickup` 平行的取物入口，对象只能是同舞台的尸体。

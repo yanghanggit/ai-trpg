@@ -1,5 +1,5 @@
-import type { SettlementHitResult, SettlementOutcome } from "../../gameplay/settlement";
 import type { AffixTrigger } from "../../kernel/affixes";
+import type { SettlementHitResult, SettlementOutcome } from "../../settlement";
 
 export type AffixOperation =
   | {

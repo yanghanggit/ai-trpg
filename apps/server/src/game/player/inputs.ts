@@ -1,6 +1,6 @@
 import type { DialogueJudge } from "../agents/dialogue-audit";
 import type { EquipmentSlot } from "../kernel/types";
-import type { SettleActorPlanOptions } from "../settle";
+import type { SettleActorPlanOptions } from "../settle-plan";
 
 /**
  * 玩家入口的服务层输入。

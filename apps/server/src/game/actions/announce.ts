@@ -6,7 +6,7 @@ import type { AnnounceAction } from "../kernel/types";
 import { appendCommunicationObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedAnnounce } from "../settle/types";
+import type { ResolvedAnnounce } from "../settle-plan/types";
 
 export function buildAnnounceTool(): ToolDefinition {
   return {

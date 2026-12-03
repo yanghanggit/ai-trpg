@@ -1,6 +1,12 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
+import type { AddressLookup } from "../kernel/addressing";
+import { hasAffixes } from "../kernel/affixes";
+import type { CleaveAction } from "../kernel/types";
+import { assertNotSelf, resolveEquippedItems } from "../lookup";
+import type { ActorRow, ActorWithStageRow, Executor } from "../persistence/rows";
+import type { ResolvedCleave } from "../settle-plan/types";
 import {
   applySettlement,
   buildActorSnapshot,
@@ -8,13 +14,7 @@ import {
   type SettlementHitResult,
   type SettlementOutcome,
   settle,
-} from "../gameplay/settlement";
-import type { AddressLookup } from "../kernel/addressing";
-import { hasAffixes } from "../kernel/affixes";
-import type { CleaveAction } from "../kernel/types";
-import { assertNotSelf, resolveEquippedItems } from "../lookup";
-import type { ActorRow, ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedCleave } from "../settle/types";
+} from "../settlement";
 
 /**
  * 武器动作：一次挥击命中多个目标，动作本身不带道具参数，武器隐式来自 `weapon` 槽。

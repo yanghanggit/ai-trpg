@@ -9,7 +9,7 @@ import { assertNotSelf, listActorItems } from "../lookup";
 import { appendInspectObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedInspect } from "../settle/types";
+import type { ResolvedInspect } from "../settle-plan/types";
 
 /**
  * 查看他人随身携带的道具：与 `steal` / `loot` 同组的动作，不是免费读取。

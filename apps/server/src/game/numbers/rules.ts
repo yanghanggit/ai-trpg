@@ -9,7 +9,7 @@
  * 关掉一条规则时，面向 agent 的表述跟着同一份开关走，不会出现「规则关了、
  * 提示词还在描述」的分叉。
  *
- * 改这里的成本是测试要跟着改：`test/gameplay.test.ts` 逐条断言开关生效。
+ * 改这里的成本是测试要跟着改：`test/numbers.test.ts` 逐条断言开关生效。
  */
 export const GAMEPLAY_RULES = {
   /** 力量是否换算成攻击力；关掉后攻击力只剩装备终值里的 `damage`。 */

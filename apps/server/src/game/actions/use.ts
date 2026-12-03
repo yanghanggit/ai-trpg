@@ -1,7 +1,6 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { applyItemAction } from "../gameplay/settlement";
 import { type AddressLookup, actionRef } from "../kernel/addressing";
 import { hasAffixes, staticAffixes } from "../kernel/affixes";
 import type { AffixTriggers, UseAction } from "../kernel/types";
@@ -9,7 +8,8 @@ import { resolveActorItem } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedUse } from "../settle/types";
+import type { ResolvedUse } from "../settle-plan/types";
+import { applyItemAction } from "../settlement";
 
 export function buildUseTool(
   availableItemNames: readonly string[],

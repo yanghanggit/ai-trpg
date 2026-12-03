@@ -1,4 +1,4 @@
-import { GAMEPLAY_RULES, type GameplayRules } from "../rules";
+import { GAMEPLAY_RULES, type GameplayRules } from "../numbers/rules";
 import type { ResolvedRules } from "./types";
 
 /**

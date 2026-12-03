@@ -6,7 +6,7 @@ import type { SayAction } from "../kernel/types";
 import { appendCommunicationObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedSay } from "../settle/types";
+import type { ResolvedSay } from "../settle-plan/types";
 
 export function buildSayTool(targets: readonly string[]): ToolDefinition {
   return {

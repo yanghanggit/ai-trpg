@@ -1,7 +1,7 @@
-import { GameError } from "../../errors";
-import { staticAffixes, triggerAlwaysHits } from "../../kernel/affixes";
-import type { AffixStatRef, AffixTrigger, DamageAmount } from "../../kernel/types";
-import { mitigatedDamage } from "../combat";
+import { GameError } from "../errors";
+import { staticAffixes, triggerAlwaysHits } from "../kernel/affixes";
+import type { AffixStatRef, AffixTrigger, DamageAmount } from "../kernel/types";
+import { mitigatedDamage } from "../numbers/combat";
 import type {
   ActorSnapshot,
   HpEffect,

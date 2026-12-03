@@ -10,7 +10,7 @@ import { moveActorToStage } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor, WorldRow } from "../persistence/rows";
 import { recordStageVisit } from "../persistence/visits";
-import type { ResolvedTeleport } from "../settle/types";
+import type { ResolvedTeleport } from "../settle-plan/types";
 
 export function buildTeleportTool(): ToolDefinition {
   return {

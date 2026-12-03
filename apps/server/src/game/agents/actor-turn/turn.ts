@@ -29,7 +29,7 @@ import {
   resolveRouteQuestion,
   routeWorldFromState,
 } from "../../route";
-import { settleActorPlan } from "../../settle";
+import { settleActorPlan } from "../../settle-plan";
 import { roundProgress } from "../step-progress";
 import { actorTurnContext } from "./context";
 import { describeNameCollision } from "./identity";

@@ -7,7 +7,7 @@ import { appendCustomStageObservation, appendStageMemory } from "../observations
 import { setActorConcealed } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedReveal } from "../settle/types";
+import type { ResolvedReveal } from "../settle-plan/types";
 
 export function buildRevealTool(): ToolDefinition {
   return {

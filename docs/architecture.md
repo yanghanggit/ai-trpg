@@ -33,7 +33,7 @@
 | 服务 | `game/` | 玩法、结算、回合与持久化原语 | 基础设施的类型与具名函数 |
 | 基础设施 | `db/`、`debug/`、`llm/`、`deepseek/`、`rag/`、`imagegen/` | 连接、语料、模型与检索 | 不依赖上层 |
 
-依赖只能向下。**玩法模块不写 SQL**：动作、道具效果、stage / world 回合、死亡与外观只调用 `game/persistence/` 的具名读写原语；解析动作的只读查询在 `game/lookup/`，事务边界在 `game/settle/`（`plan.ts` 计算端、`increment.ts` 推理端），行投影与事务执行器在 `game/persistence/rows.ts`，建局在 `game/create-game/`，整局状态的装配在 `game/game-state/`，事件流与游戏行的读写都在 `game/persistence/`。`test/persistence-boundary.test.ts` 用源码扫描守住这条边界。
+依赖只能向下。**玩法模块不写 SQL**：动作、道具效果、stage / world 回合、死亡与外观只调用 `game/persistence/` 的具名读写原语；解析动作的只读查询在 `game/lookup/`，一次命中动作的结算在 `game/settlement/`，事务边界在 `game/settle-plan/`（`plan.ts` 计算端、`increment.ts` 推理端），行投影与事务执行器在 `game/persistence/rows.ts`，建局在 `game/create-game/`，整局状态的装配在 `game/game-state/`，事件流与游戏行的读写都在 `game/persistence/`。`test/persistence-boundary.test.ts` 用源码扫描守住这条边界。
 
 `game/` 是业务层：不含 HTTP 适配（`fastify` 零引用，入口在 `routes/` 与 `plugins/`）、进程与调度（`cli/`、`jobs/`）、外部服务客户端（`llm/`、`deepseek/`、`rag/`、`imagegen`），只消费它们的类型、常量与默认实例；`db/` 与 `debug/` 同理，可以调具名函数，不持有连接、不自己开副作用。
 
@@ -125,6 +125,6 @@ LLM 是服务端内部依赖，不是客户端可调用的 API：浏览器只提
 
 实现上分为 provider 无关的 `llm` 与 DeepSeek 实现 `deepseek`，依赖方向固定为 `deepseek → llm`。
 
-结算分两端，顺序固定（`game/settle/plan.ts` 与 `increment.ts`）：计算端（公式、装备、静态词缀、数值）先结算并提交；推理/泛化端（agent 词缀、外观、掉落这类自然语言后果）只在提交之后追加。推理端是纯增量——失败只等于「这次没有增量」，不回滚计算端结果，也不阻断同回合的其它阶段；增量不做跨回合补账，但失败必须在过程轨迹里留下可解释的记录。
+结算分两端，顺序固定（`game/settle-plan/plan.ts` 与 `increment.ts`）：计算端（公式、装备、静态词缀、数值）先结算并提交；推理/泛化端（agent 词缀、外观、掉落这类自然语言后果）只在提交之后追加。推理端是纯增量——失败只等于「这次没有增量」，不回滚计算端结果，也不阻断同回合的其它阶段；增量不做跨回合补账，但失败必须在过程轨迹里留下可解释的记录。
 
 → 参见：[Agent 与工具](agents.md)、[词缀](affixes.md)、[过程轨迹](debug-workflow.md)

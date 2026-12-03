@@ -2,7 +2,7 @@ import type { ToolDefinition } from "../../llm/types";
 import type { HideAction } from "../kernel/types";
 import { setActorConcealed } from "../persistence/actors";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedHide } from "../settle/types";
+import type { ResolvedHide } from "../settle-plan/types";
 
 export function buildHideTool(): ToolDefinition {
   return {

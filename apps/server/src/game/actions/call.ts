@@ -10,7 +10,7 @@ import { appendDirectObservation } from "../observations";
 import { resolveActorByNameInWorld } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { Executor, WorldRow } from "../persistence/rows";
-import type { ResolvedCall } from "../settle/types";
+import type { ResolvedCall } from "../settle-plan/types";
 
 /**
  * 用目标的真名跨舞台传话。

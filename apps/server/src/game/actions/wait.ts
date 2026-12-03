@@ -6,7 +6,7 @@ import type { WaitAction } from "../kernel/types";
 import { appendCustomStageObservation, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedWait } from "../settle/types";
+import type { ResolvedWait } from "../settle-plan/types";
 
 export function buildWaitTool(): ToolDefinition {
   return {

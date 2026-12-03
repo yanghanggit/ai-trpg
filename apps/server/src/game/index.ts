@@ -31,7 +31,7 @@ export * from "./persistence/game-messages";
 export * from "./persistence/games";
 export * from "./player";
 export * from "./route";
-export * from "./settle";
+export * from "./settle-plan";
 export * from "./stage-state";
 export * from "./status-effects";
 export * from "./world-definition";

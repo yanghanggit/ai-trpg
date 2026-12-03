@@ -11,7 +11,6 @@ import {
 } from "../../db/schema";
 import { carriedActionsForKind, isSlotActionKind } from "../actions";
 import { GameError } from "../errors";
-import type { Wearer } from "../gameplay";
 import {
   type AddressLookup,
   handleOf,
@@ -23,6 +22,7 @@ import {
 import { hasAffixes } from "../kernel/affixes";
 import type { HeldActionKind, SlotActionKind } from "../kernel/types";
 import { EQUIPMENT_SLOTS } from "../kernel/types";
+import type { Wearer } from "../numbers";
 import type {
   ActorRow,
   Executor,
@@ -314,7 +314,7 @@ export async function resolveActionSources(
 /**
  * 现值计算的输入：本体属性、穿戴槽与在穿的道具行。
  *
- * 怎么分「源属性」与「终值」归玩法层（`gameplay/effective.ts`）；这里只负责把行取齐，
+ * 怎么分「源属性」与「终值」归玩法层（`numbers/effective.ts`）；这里只负责把行取齐，
  * 面板与结算因此永远读同一份来源。
  */
 export async function wearerView(executor: Executor, actor: ActorRow): Promise<Wearer> {

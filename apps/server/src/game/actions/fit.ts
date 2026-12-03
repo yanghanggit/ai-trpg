@@ -1,7 +1,6 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { applyItemAction } from "../gameplay/settlement";
 import type { AddressLookup } from "../kernel/addressing";
 import { hasAffixes } from "../kernel/affixes";
 import type { FitAction } from "../kernel/types";
@@ -9,7 +8,8 @@ import { resolveActorItem } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedFit } from "../settle/types";
+import type { ResolvedFit } from "../settle-plan/types";
+import { applyItemAction } from "../settlement";
 
 export function buildFitTool(
   availableItemNames: readonly string[],

@@ -1,6 +1,6 @@
-import type { Stats } from "../../kernel/attributes";
-import type { AffixTriggers, HitAction } from "../../kernel/types";
-import type { GameplayRules } from "../rules";
+import type { Stats } from "../kernel/attributes";
+import type { AffixTriggers, HitAction } from "../kernel/types";
+import type { GameplayRules } from "../numbers/rules";
 
 /**
  * 结算快照：一次动作里「瞬时脱离角色行」的只读值，生成后不回库、不写回。

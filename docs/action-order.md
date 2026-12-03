@@ -52,4 +52,4 @@
 
 一条边界：计数只在这条顺位之内，删掉即清零；时刻跟着局走，不随顺位清零。
 
-→ 参见：[回合作业](turn-jobs.md)、[Actor 行动与记忆](actor-actions-memory.md)、[玩法数值](gameplay.md)、[数据库](database.md)、[开发期 Agent 工作流](debug-workflow.md)
+→ 参见：[回合作业](turn-jobs.md)、[Actor 行动与记忆](actor-actions-memory.md)、[玩法数值](numbers.md)、[数据库](database.md)、[开发期 Agent 工作流](debug-workflow.md)

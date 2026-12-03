@@ -1,12 +1,12 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { applyUnarmedAction } from "../gameplay/settlement";
 import type { AddressLookup } from "../kernel/addressing";
 import type { BrawlAction } from "../kernel/types";
 import { assertNotSelf } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedBrawl } from "../settle/types";
+import type { ResolvedBrawl } from "../settle-plan/types";
+import { applyUnarmedAction } from "../settlement";
 
 /**
  * 身体动作：不读任何道具，伤害只来自行动者自身 stats。

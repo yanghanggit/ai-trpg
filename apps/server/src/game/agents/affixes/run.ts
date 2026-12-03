@@ -6,7 +6,18 @@ import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { describeError, GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
-import { effectiveSourcesOf, equipmentFinalsOf, guardPower } from "../../gameplay";
+import { findTextLeaks, NAME_MARKER_PATTERN } from "../../kernel/addressing";
+import { agentAffixes } from "../../kernel/affixes";
+import { MAX_AFFIX_WITNESSES } from "../../kernel/limits";
+import { isAlive, stageAddressLookup } from "../../lookup";
+import { appendMemoryMessages, loadAgentMemory } from "../../memory";
+import { MEMORY_KINDS } from "../../memory/kinds";
+import { effectiveSourcesOf, equipmentFinalsOf, guardPower } from "../../numbers";
+import { loadActorByNameInStage, loadActorWithStage } from "../../persistence/actors";
+import { bumpGameVersion, lockGameRow } from "../../persistence/games";
+import { loadActorItem } from "../../persistence/items";
+import type { Executor, StageRow } from "../../persistence/rows";
+import { loadWorldByGame } from "../../persistence/worlds";
 import {
   appendWitnessEvent,
   applySettlement,
@@ -15,18 +26,7 @@ import {
   type SettlementHitResult,
   settleAdditionalDamage,
   type WitnessTarget,
-} from "../../gameplay/settlement";
-import { findTextLeaks, NAME_MARKER_PATTERN } from "../../kernel/addressing";
-import { agentAffixes } from "../../kernel/affixes";
-import { MAX_AFFIX_WITNESSES } from "../../kernel/limits";
-import { isAlive, stageAddressLookup } from "../../lookup";
-import { appendMemoryMessages, loadAgentMemory } from "../../memory";
-import { MEMORY_KINDS } from "../../memory/kinds";
-import { loadActorByNameInStage, loadActorWithStage } from "../../persistence/actors";
-import { bumpGameVersion, lockGameRow } from "../../persistence/games";
-import { loadActorItem } from "../../persistence/items";
-import type { Executor, StageRow } from "../../persistence/rows";
-import { loadWorldByGame } from "../../persistence/worlds";
+} from "../../settlement";
 import { hasOnlyKnownPlaceholders } from "../../world-definition/item-schema";
 import { buildAffixPrompt, buildAffixSystemPrompt } from "./prompt";
 import { buildAffixTools } from "./tools";

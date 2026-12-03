@@ -10,7 +10,10 @@ import type { SettleActorPlanOptions, SettlePlanResult } from "./types";
 export type { SettleActorPlanOptions, SettlePlanResult } from "./types";
 
 /**
- * 一次 actor 计划的结算：计算端（一个事务）提交，推理端（词缀 → 外观 → 死亡收尾）追加。
+ * 一次 actor 计划的落账：计算端（一个事务）提交，推理端（词缀 → 外观 → 死亡收尾）追加。
+ *
+ * 这里不决定一次动作扣多少血——那是 `../settlement` 的事；本模块只负责把计划的各项
+ * 后果写进账本，并在同一个事务边界内决定哪些阶段先提交。
  *
  * LLM 不进入数据库事务。推理端只做增量：词缀阶段的任何失败（含未配置 service）都只丢
  * 增量，不回滚默认效果，也不阻断随后的死亡阶段。

@@ -1,8 +1,8 @@
-import type { Stats } from "../../kernel/attributes";
-import { wearerView } from "../../lookup";
-import type { ActorRow, Executor } from "../../persistence/rows";
-import { attackPower, guardPower, unarmedAttackPower } from "../combat";
-import { effectiveSourcesOf, equipmentFinalsOf } from "../effective";
+import type { Stats } from "../kernel/attributes";
+import { wearerView } from "../lookup";
+import { attackPower, guardPower, unarmedAttackPower } from "../numbers/combat";
+import { effectiveSourcesOf, equipmentFinalsOf } from "../numbers/effective";
+import type { ActorRow, Executor } from "../persistence/rows";
 import type { ActorSnapshot, ItemSnapshot, SettlementRole } from "./types";
 
 /**

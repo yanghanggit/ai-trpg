@@ -7,7 +7,7 @@ import { appendItemObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { moveStageItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedPickup } from "../settle/types";
+import type { ResolvedPickup } from "../settle-plan/types";
 
 export function buildPickupTool(
   availableAnchors: readonly string[] = [],

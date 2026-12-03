@@ -10,7 +10,7 @@ import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedGive } from "../settle/types";
+import type { ResolvedGive } from "../settle-plan/types";
 import type { ActionResult } from "./registry";
 
 export function buildGiveTool(targetActorHandles: readonly string[]): ToolDefinition {

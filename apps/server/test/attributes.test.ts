@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { formatForm, isValidForm, resolveAppearance } from "../src/game/agents/appearance/form";
+import { equippedSlotOf, toItemState } from "../src/game/item-state";
+import { addStats, EMPTY_STATS, toStats } from "../src/game/kernel/attributes";
 import {
   attackPower,
   effectiveSourcesOf,
   equipmentFinalsOf,
   guardPower,
   strengthToDamage,
-} from "../src/game/gameplay";
-import { equippedSlotOf, toItemState } from "../src/game/item-state";
-import { addStats, EMPTY_STATS, toStats } from "../src/game/kernel/attributes";
+} from "../src/game/numbers";
 
 const ROW = {
   id: "item-1",

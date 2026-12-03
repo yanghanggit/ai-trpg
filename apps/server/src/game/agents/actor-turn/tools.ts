@@ -18,7 +18,6 @@ import {
   visitedTeleportTargetsFor,
 } from "../../actor-state";
 import { GameError } from "../../errors";
-import { attackPower, effectiveSourcesOf, equipmentFinalsOf, guardPower } from "../../gameplay";
 import {
   describeEquipment,
   describeEquipmentBrief,
@@ -29,6 +28,7 @@ import { STAT_LABELS } from "../../kernel/attributes";
 import { describeStatusEffect, STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import type { ActorState, GameStateSlice } from "../../kernel/types";
 import { isAlive } from "../../lookup";
+import { attackPower, effectiveSourcesOf, equipmentFinalsOf, guardPower } from "../../numbers";
 import type { RouteQuestion } from "../../route";
 import { describeStageAnchorsSection } from "../../stage-state/describe";
 import {

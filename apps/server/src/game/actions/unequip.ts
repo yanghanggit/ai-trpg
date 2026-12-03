@@ -11,7 +11,7 @@ import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { loadActorItemByName } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedUnequip } from "../settle/types";
+import type { ResolvedUnequip } from "../settle-plan/types";
 import { parseSlot } from "./equip";
 import type { ActionResult } from "./registry";
 

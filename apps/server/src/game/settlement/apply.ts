@@ -1,16 +1,16 @@
-import type { TraceContext } from "../../../debug/trace";
-import { type AddressLookup, actionRef, mentionOf } from "../../kernel/addressing";
-import { damageActionText, withAppearances } from "../../kernel/observation-text";
-import type { AffixTrigger, HitAction } from "../../kernel/types";
-import { MEMORY_KINDS } from "../../memory/kinds";
+import type { TraceContext } from "../../debug/trace";
+import { type AddressLookup, actionRef, mentionOf } from "../kernel/addressing";
+import { damageActionText, withAppearances } from "../kernel/observation-text";
+import type { AffixTrigger, HitAction } from "../kernel/types";
+import { MEMORY_KINDS } from "../memory/kinds";
 import {
   appendCustomObservation,
   appendDamageObservations,
   appendStageMemory,
-} from "../../observations";
-import { damageActor, healActor } from "../../persistence/actors";
-import { appendPublicMessage } from "../../persistence/game-messages";
-import type { Executor, StageRow } from "../../persistence/rows";
+} from "../observations";
+import { damageActor, healActor } from "../persistence/actors";
+import { appendPublicMessage } from "../persistence/game-messages";
+import type { Executor, StageRow } from "../persistence/rows";
 import type { ActorSnapshot, SettlementHitResult, SettlementOutcome } from "./types";
 import { appendWitnessEvent } from "./witness";
 

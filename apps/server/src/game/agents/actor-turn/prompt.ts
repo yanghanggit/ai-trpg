@@ -1,7 +1,6 @@
 import { ACTION_SUMMARIES } from "../../actions";
 import { visitedTeleportTargetsFor } from "../../actor-state";
 import { DEFAULT_ACTOR_MAX_ROUNDS } from "../../default-rounds";
-import { effectiveSourcesOf } from "../../gameplay";
 import { describeEquipmentBrief } from "../../item-state/describe";
 import { refOf } from "../../kernel/addressing";
 import { STAT_LABELS } from "../../kernel/attributes";
@@ -9,6 +8,7 @@ import { renderTurnClock } from "../../kernel/clock";
 import { MAX_ACTIONS_PER_TURN } from "../../kernel/limits";
 import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import { isAlive } from "../../lookup";
+import { effectiveSourcesOf } from "../../numbers";
 import { describeStageAnchors } from "../../stage-state/describe";
 import type { ActorTurnContext } from "./context";
 import { renderStageEnvironmentForActor, sealedVisitedStageRefsForActor } from "./observed-stage";

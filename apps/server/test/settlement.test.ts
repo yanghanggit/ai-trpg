@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
+import type { Stats } from "../src/game/kernel/attributes";
 import {
   type ActorSnapshot,
   type ItemSnapshot,
   resolveRules,
   settle,
   settleAdditionalDamage,
-} from "../src/game/gameplay/settlement";
-import type { Stats } from "../src/game/kernel/attributes";
+} from "../src/game/settlement";
 
 const BASE: Stats = { maxHp: 10, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 };
 

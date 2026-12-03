@@ -5,8 +5,8 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame } from "../src/game";
 import { describeStats } from "../src/game/agents/actor-turn";
-import { effectiveSourcesOf } from "../src/game/gameplay";
 import { EMPTY_STATS } from "../src/game/kernel/attributes";
+import { effectiveSourcesOf } from "../src/game/numbers";
 import { DEMO_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 

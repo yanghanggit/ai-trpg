@@ -1,16 +1,16 @@
 import type { Database } from "../../db/pool";
 import { allActors } from "../actor-state";
 import { GameError } from "../errors";
-import { orderActors } from "../gameplay/ordering";
 import type { ActionOrderState, GameStateSlice } from "../kernel/types";
+import { orderActors } from "../numbers/ordering";
 import { findActiveActionOrder, insertActionOrder } from "../persistence/action-orders";
 import { readActionOrder } from "./read";
 
 /**
  * 开一条顺位：先后由服务端算，调用方只回答「现在开一条」。
  *
- * 这里只做顺位该做的事——取此刻的 actor、把 gameplay 排好的先后编成名次 1..N、落库。
- * 「谁排前面」的判定在 `gameplay/ordering.ts`，本文件不认识敏捷。
+ * 这里只做顺位该做的事——取此刻的 actor、把 numbers 排好的先后编成名次 1..N、落库。
+ * 「谁排前面」的判定在 `numbers/ordering.ts`，本文件不认识敏捷。
  *
  * 「一局同时只有一条进行中的顺位」是硬约束，不是建议：先查再插只是为了让失败带上
  * 人话，真正的兜底是 `action_orders_game_active_unique`，并发下两条只能成一条。

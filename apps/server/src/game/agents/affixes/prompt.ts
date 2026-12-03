@@ -1,7 +1,7 @@
-import type { SettlementHitResult, SettlementOutcome } from "../../gameplay/settlement";
 import type { AffixTrigger } from "../../kernel/affixes";
 import { STAT_KEYS, STAT_LABELS, type Stats } from "../../kernel/attributes";
 import type { Affix, WorldState } from "../../kernel/types";
+import type { SettlementHitResult, SettlementOutcome } from "../../settlement";
 import { worldFunctionPrompt } from "../../world-function";
 
 /** 属性渲染成 `力量 8、格挡 2`；未用到的字段不出现，全 0 写“无”。 */

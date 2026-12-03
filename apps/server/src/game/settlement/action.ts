@@ -1,9 +1,9 @@
-import type { TraceContext } from "../../../debug/trace";
-import type { AddressLookup } from "../../kernel/addressing";
-import type { AffixTrigger } from "../../kernel/types";
-import type { ActorRow, ActorWithStageRow, Executor, StageRow } from "../../persistence/rows";
+import type { TraceContext } from "../../debug/trace";
+import type { AddressLookup } from "../kernel/addressing";
+import type { AffixTrigger } from "../kernel/types";
+import type { ActorRow, ActorWithStageRow, Executor, StageRow } from "../persistence/rows";
 import { applySettlement } from "./apply";
-import { resolveRules } from "./rules";
+import { resolveRules } from "./resolved-rules";
 import { settle } from "./settle";
 import { buildActorSnapshot } from "./snapshot";
 import type { ItemSnapshot, SettlementHitResult, SettlementOutcome } from "./types";
