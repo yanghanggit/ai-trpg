@@ -1636,6 +1636,10 @@ code {
   margin-top: 18px;
 }
 
+.item__error {
+  margin-top: 18px;
+}
+
 /* 名字表：认得的人按签名一行一条。 */
 .table {
   width: 100%;
@@ -1836,6 +1840,26 @@ code {
   background: linear-gradient(180deg, #141b24f7, #0e141bf7);
   box-shadow: 0 26px 60px rgb(0 0 0 / 55%);
   transform: translateX(-50%);
+}
+
+/* 牌库上层的大详情：外壳只负责原生 dialog 的居中与遮罩，面板仍用同一套
+   character-detail / item-detail。这样打开时牌库不会被替换掉，关掉才回到牌库。 */
+.sheet--detail {
+  width: min(1040px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.character-detail--modal,
+.item-detail--modal {
+  position: static;
+  width: 100%;
+  height: min(560px, calc(100vh - 96px));
+  transform: none;
 }
 
 .sheet::backdrop {

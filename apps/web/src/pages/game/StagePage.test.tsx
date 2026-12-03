@@ -369,6 +369,43 @@ describe("StagePage", () => {
     expect(within(deck).getAllByText("拖动卡片到这里")).toHaveLength(2);
   });
 
+  it("牌库里点主角卡：角色详情压在牌库上，关掉后回到牌库", () => {
+    renderGame();
+
+    fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
+    const deck = screen.getByRole("dialog", { name: "我的牌" });
+    fireEvent.click(within(deck).getByRole("button", { name: /主角 拾骨人伊莱/ }));
+
+    // 不是切回主区域：牌库还在下面，角色详情是压在它上面的一层。
+    expect(screen.getByRole("dialog", { name: "我的牌" })).toBeInTheDocument();
+    const me = screen.getByRole("dialog", { name: "角色详情" });
+    expect(me).toBeInTheDocument();
+
+    // 关掉详情只退这一层，牌库还在；再关才是牌库。
+    fireEvent.click(within(me).getByRole("button", { name: "关闭" }));
+    expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "我的牌" })).toBeInTheDocument();
+  });
+
+  it("牌库里点道具：宽详情压在牌库上，未穿的不摆按钮", () => {
+    renderGame();
+
+    fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
+    const deck = screen.getByRole("dialog", { name: "我的牌" });
+    fireEvent.click(within(deck).getByRole("button", { name: /饰品 旧骨哨/ }));
+
+    // 牌库上层用宽详情；未穿的只读——穿上仍从手牌拖进立绘区。
+    const item = screen.getByRole("dialog", { name: "旧骨哨" });
+    expect(item).toBeInTheDocument();
+    expect(document.querySelector(".item-detail--modal")).not.toBeNull();
+    expect(within(item).queryByRole("button", { name: "穿上" })).not.toBeInTheDocument();
+    expect(within(item).queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "我的牌" })).toBeInTheDocument();
+
+    fireEvent.click(within(item).getByRole("button", { name: "关闭" }));
+    expect(screen.getByRole("dialog", { name: "我的牌" })).toBeInTheDocument();
+  });
+
   it("在角色详情里点已装备的道具：直接卸下，不再开道具浮窗", () => {
     const onEquip = vi.fn();
     const onUnequip = vi.fn();

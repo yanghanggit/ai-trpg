@@ -24,6 +24,7 @@ export default function CharacterDetail({
   error,
   onUnequip,
   onClose,
+  modal = false,
 }: {
   view: GameView;
   /** 正在拖的那张手牌；没有拖拽时为 null。 */
@@ -36,6 +37,8 @@ export default function CharacterDetail({
   error: string | null;
   onUnequip: (item: Item) => void;
   onClose: () => void;
+  /** 牌库上层：放进原生 dialog 里，去掉自己的绝对定位；外壳由调用方包。 */
+  modal?: boolean;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: CHARACTER_PORTRAIT_DROP_ID });
   const slot = activeItem?.wearableSlot;
@@ -54,7 +57,11 @@ export default function CharacterDetail({
             : `拖到这里穿上 · ${slot.label}`;
 
   return (
-    <section className="character-detail" role="dialog" aria-label="角色详情">
+    <section
+      className={modal ? "character-detail character-detail--modal" : "character-detail"}
+      role={modal ? undefined : "dialog"}
+      aria-label={modal ? undefined : "角色详情"}
+    >
       <header className="character-detail__head">
         <span className="character-detail__kind">主角</span>
         <h2 className="character-detail__name">{view.viewer.name}</h2>

@@ -58,7 +58,8 @@ import { useUnreadMessages } from "./useUnreadMessages";
  * 浮窗是栈：牌库里点一件东西，道具浮窗压在牌库上，关掉这一层退回去。
  */
 type Sheet =
-  | { kind: "me" }
+  // `from: "deck"` 时是压在牌库上的模态宽详情；手牌上的主角卡仍是同层详情。
+  | { kind: "me"; from?: "hand" | "deck" }
   | { kind: "people" }
   | { kind: "places" }
   | { kind: "act" }
@@ -207,7 +208,9 @@ export default function StagePage({
    */
   function openHandCard(cardId: string) {
     const next: Sheet =
-      cardId === SELF_CARD_ID ? { kind: "me" } : { kind: "item", name: cardId, from: "hand" };
+      cardId === SELF_CARD_ID
+        ? { kind: "me", from: "hand" }
+        : { kind: "item", name: cardId, from: "hand" };
     setSheets((previous) => {
       const top = previous.at(-1);
       if (top?.kind === "me" && next.kind === "me") {
@@ -230,7 +233,8 @@ export default function StagePage({
   const topSheet = sheets.at(-1);
   /** 角色详情与手牌道具详情都不是原生 dialog；ESC 由页面接，且只关栈顶这一层。 */
   const handDetailOpen =
-    topSheet?.kind === "me" || (topSheet?.kind === "item" && topSheet.from === "hand");
+    (topSheet?.kind === "me" && topSheet.from !== "deck") ||
+    (topSheet?.kind === "item" && topSheet.from === "hand");
   useEffect(() => {
     if (!handDetailOpen) {
       return;
@@ -269,7 +273,7 @@ export default function StagePage({
   const handCards = displayRows[deck.activeRow] ?? [];
   /** 哪张手牌的详情正开着：它保持上移，直到换一张或关掉详情。 */
   const activeHandId =
-    topSheet?.kind === "me" && handCards.includes(SELF_CARD_ID)
+    topSheet?.kind === "me" && topSheet.from !== "deck" && handCards.includes(SELF_CARD_ID)
       ? SELF_CARD_ID
       : topSheet?.kind === "item" && topSheet.from === "hand" && handCards.includes(topSheet.name)
         ? topSheet.name
@@ -337,6 +341,20 @@ export default function StagePage({
       window.removeEventListener("resize", place);
     };
   }, [bubbles]);
+
+  /**
+   * 卸下一件：成功后把当前行拨回 I。
+   *
+   * 卸下的道具在 `reconcile` 里是「新道具」，会追加到第一行；手牌只显示当前行，
+   * 所以不把当前行拨回 I，东西虽然回来了，手牌上却看不见。
+   */
+  async function unequipItem(item: Item) {
+    if (wear?.onUnequip === undefined) {
+      return;
+    }
+    await wear.onUnequip(item);
+    deck.setActiveRow(0);
+  }
 
   /** 一按播放：上一次留下的泡泡先收掉，新的一下的后果等新数据回来说。 */
   function step() {
@@ -544,8 +562,9 @@ export default function StagePage({
 
   function renderSheet(opened: Sheet) {
     switch (opened.kind) {
-      case "me":
-        return (
+      case "me": {
+        const fromDeck = opened.from === "deck";
+        const detail = (
           <CharacterDetail
             view={view}
             activeItem={dragCard?.item ?? null}
@@ -554,20 +573,41 @@ export default function StagePage({
             pending={wear?.pending ?? false}
             error={wear?.error ?? null}
             onUnequip={(item) => {
-              if (wear?.onUnequip === undefined) {
-                return;
-              }
-              // 点已装备件就是卸下：角色详情不关，卸下的那件直接回手牌。
-              void Promise.resolve(wear.onUnequip(item)).catch(() => undefined);
+              // 点已装备件就是卸下：角色详情不关，卸下的那件回第一行手牌。
+              void unequipItem(item).catch(() => undefined);
             }}
             onClose={close}
+            modal={fromDeck}
           />
         );
+        return fromDeck ? (
+          <Dialog bare title="角色详情" variant="detail" onClose={close}>
+            {detail}
+          </Dialog>
+        ) : (
+          detail
+        );
+      }
       case "item": {
         // 穿脱之后这一件换了读数：浮窗按名字重读，手里不留旧快照。
         const item = view.viewer.items.find((entry) => entry.name === opened.name);
-        return item === undefined ? null : (
-          <ItemDialog item={item} onClose={close} layer={opened.from === "hand"} />
+        if (item === undefined) {
+          return null;
+        }
+        // 牌库里点开的是模态浮窗：手牌被盖住，穿脱只能走这一颗按钮；
+        // 手牌上点开的同层详情仍然只读，拖动那条路还在。
+        const fromDeck = opened.from === "deck";
+        const canUseActions = fromDeck && wear !== undefined;
+        return (
+          <ItemDialog
+            item={item}
+            onClose={close}
+            layer={opened.from === "hand"}
+            modal={fromDeck}
+            onUnequip={canUseActions ? unequipItem : undefined}
+            pending={wear?.pending ?? false}
+            error={wear?.error ?? null}
+          />
         );
       }
       case "people":
@@ -613,7 +653,7 @@ export default function StagePage({
             onSelectRow={deck.setActiveRow}
             onReplace={deck.replace}
             onOpenItem={(name) => open({ kind: "item", name, from: "deck" })}
-            onOpenSelf={() => replaceWith({ kind: "me" })}
+            onOpenSelf={() => open({ kind: "me", from: "deck" })}
             onClose={close}
           />
         );

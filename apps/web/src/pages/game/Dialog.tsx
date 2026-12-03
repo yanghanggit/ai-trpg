@@ -11,9 +11,12 @@ type DialogProps = {
    * `gridfill` 再加一个固定高度（纯网格：背包、行迹、相识），
    * `drawer` 改成贴右边、吃满屏幕高度的侧板（记录这种长列表用）；
    * `deck` 是接近整页的管理面板（牌库三行用）；
-   * `menu` 是更宽的菜单 / 帮助页（身份 + 入口 + 这一局的宏观信息）。
+   * `menu` 是更宽的菜单 / 帮助页（身份 + 入口 + 这一局的宏观信息）；
+   * `detail` 是牌库上层的大详情面板：外壳透明，标题与关闭由里面的面板自己画。
    */
-  variant?: "grid" | "gridfill" | "drawer" | "deck" | "menu";
+  variant?: "grid" | "gridfill" | "drawer" | "deck" | "menu" | "detail";
+  /** 不画通用 header/body，children 自己是一整块面板（角色 / 道具的宽详情用）。 */
+  bare?: boolean;
 };
 
 /**
@@ -22,7 +25,14 @@ type DialogProps = {
  * 用原生元素而不是自绘遮罩，是因为焦点陷阱、ESC 关闭与 `::backdrop` 都由浏览器给，
  * 自绘一套只会少几样。jsdom 还没实现 `showModal`，那里退化成 `open` 属性（不影响查询）。
  */
-export default function Dialog({ title, aside, onClose, children, variant }: DialogProps) {
+export default function Dialog({
+  title,
+  aside,
+  onClose,
+  children,
+  variant,
+  bare = false,
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -64,14 +74,20 @@ export default function Dialog({ title, aside, onClose, children, variant }: Dia
         }
       }}
     >
-      <header className="sheet__header">
-        <h2>{title}</h2>
-        {aside === undefined ? null : <span className="sheet__aside">{aside}</span>}
-        <button type="button" className="sheet__close" onClick={onClose}>
-          关闭
-        </button>
-      </header>
-      <div className="sheet__body">{children}</div>
+      {bare ? (
+        children
+      ) : (
+        <>
+          <header className="sheet__header">
+            <h2>{title}</h2>
+            {aside === undefined ? null : <span className="sheet__aside">{aside}</span>}
+            <button type="button" className="sheet__close" onClick={onClose}>
+              关闭
+            </button>
+          </header>
+          <div className="sheet__body">{children}</div>
+        </>
+      )}
     </dialog>
   );
 }

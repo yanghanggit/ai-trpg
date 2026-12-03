@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { pages } from "../pages/registry";
@@ -100,8 +100,9 @@ describe("mock 目录", () => {
     // 外观泡泡的触发先关掉：卸下只改详情里的外观与记录，不往牌桌上弹。
     expect(document.querySelector(".bubble")).toBeNull();
 
-    // 详情不关：点关闭回棋盘；记录上多了一条，未读数跟着涨。
+    // 详情不关：点关闭回棋盘；卸下的卡已经回到第一行手牌。
     fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
+    expect(screen.getByRole("button", { name: /湿透的旧斗篷/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "记录（1 条未读）" }));
 
     const log = screen.getByRole("dialog", { name: "记录" });
@@ -110,6 +111,35 @@ describe("mock 目录", () => {
     const rows = [...log.querySelectorAll(".entries > li")];
     expect(rows.at(-1)).toHaveTextContent("卸下了湿透的旧斗篷（护甲）");
     expect(rows.at(-1)).not.toHaveTextContent("可见外观变了");
+  });
+
+  it("卸下之后：卡回到第一行手牌，不留在别的行", async () => {
+    const page = mockPages.find((entry) => entry.key === "game");
+    render(
+      <MemoryRouter>
+        {page?.renderFixture({ pack: "dark-fantasy:broken-bridge-inn", state: "active" })}
+      </MemoryRouter>,
+    );
+
+    // 先把当前行拨到 II，再进牌库打开角色详情；卸下后应该回到 I，而不是留在 II。
+    fireEvent.click(screen.getByRole("button", { name: /第 II 行，0 张/ }));
+    expect(screen.getByText("这一行还没有牌")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
+    const deck = screen.getByRole("dialog", { name: "我的牌" });
+    fireEvent.click(within(deck).getByRole("button", { name: /主角 无名旅人/ }));
+    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
+
+    // 卸下这一步在角色详情里完成；回到手牌时行已经拨回 I。
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /第 I 行，4 张/ })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).not.toHaveClass(
+      "self-row--active",
+    );
+    // 牌库还在后面，同一张卡在牌库与手牌各有一份；这里只认手牌那一份。
+    expect(document.querySelector('[data-hand-card="湿透的旧斗篷"]')).not.toBeNull();
   });
 
   it("卸下武器之后，动作清单里就没有挥击了", () => {
