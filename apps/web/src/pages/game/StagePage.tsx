@@ -76,7 +76,6 @@ type Item = GameView["viewer"]["items"][number];
 
 /** 菜单里的选择落到哪一叠浮窗。 */
 const MENU_SHEETS: Record<MenuChoice, Sheet> = {
-  me: { kind: "me" },
   act: { kind: "act" },
   people: { kind: "people" },
   places: { kind: "places" },
@@ -325,23 +324,6 @@ export default function StagePage({
     };
   }, [bubbles]);
 
-  /**
-   * 穿脱成功就把整个栈收掉，退回棋盘：这一下改的是卡上看得见的东西（外观、未读数），
-   * 挡在浮窗后面等于白改。失败不动——错误要留在浮窗里给人看。
-   */
-  function wearThenClose(
-    run: ((item: GameView["viewer"]["items"][number]) => void | Promise<void>) | undefined,
-    item: GameView["viewer"]["items"][number],
-  ) {
-    if (run === undefined) {
-      return;
-    }
-    void Promise.resolve(run(item)).then(
-      () => setSheets([]),
-      () => undefined,
-    );
-  }
-
   /** 一按播放：上一次留下的泡泡先收掉，新的一下的后果等新数据回来说。 */
   function step() {
     clear();
@@ -351,6 +333,26 @@ export default function StagePage({
   /** 菜单是选择器：选一项就把它换成那一项，关掉那一层回到棋盘。 */
   function chooseFromMenu(choice: MenuChoice) {
     replaceWith(MENU_SHEETS[choice]);
+  }
+
+  /**
+   * 同层详情不是模态：点在面板外面，就等于点到了牌桌。这一下先把详情收掉，
+   * 再让同一个事件落到地图/按钮上，不留下「地图动了、详情还挂着」的半截状态。
+   *
+   * 手牌卡例外：点另一张是切换详情，从手牌往立绘区拖也不能先把手牌层关掉。
+   */
+  function closeHandDetailOutside(event: React.PointerEvent<HTMLElement>) {
+    if (!handDetailOpen) {
+      return;
+    }
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    if (target.closest(".character-detail, .item-detail, [data-hand-card]")) {
+      return;
+    }
+    setSheets((previous) => previous.slice(0, -1));
   }
 
   /** 丢掉这一次拖动的全部临时状态；正式牌库只有在松手时才动。 */
@@ -534,11 +536,11 @@ export default function StagePage({
             view={view}
             activeItem={dragCard?.item ?? null}
             canEquip={canEquip}
-            canUnequip={canEquip}
+            canUnequip={wear !== undefined && !wear.pending}
             pending={wear?.pending ?? false}
             error={wear?.error ?? null}
             onUnequip={(item) => {
-              if (!canEquip || wear?.onUnequip === undefined) {
+              if (wear?.onUnequip === undefined) {
                 return;
               }
               // 点已装备件就是卸下：角色详情不关，卸下的那件直接回手牌。
@@ -551,16 +553,7 @@ export default function StagePage({
         // 穿脱之后这一件换了读数：浮窗按名字重读，手里不留旧快照。
         const item = view.viewer.items.find((entry) => entry.name === opened.name);
         return item === undefined ? null : (
-          <ItemDialog
-            item={item}
-            onClose={close}
-            onEquip={(item) => wearThenClose(wear?.onEquip, item)}
-            onUnequip={(item) => wearThenClose(wear?.onUnequip, item)}
-            pending={wear?.pending ?? false}
-            error={wear?.error ?? null}
-            locked={!myTurn}
-            layer={opened.from === "hand"}
-          />
+          <ItemDialog item={item} onClose={close} layer={opened.from === "hand"} />
         );
       }
       case "people":
@@ -616,7 +609,7 @@ export default function StagePage({
   }
 
   return (
-    <main className="game">
+    <main className="game" onPointerDownCapture={closeHandDetailOutside}>
       {/* 顶部先留一条空栏：现在没有内容，位置留给之后的阶段 / 读数。 */}
       <header className="game__top" />
 
@@ -723,7 +716,6 @@ export default function StagePage({
           )}
         </DragOverlay>
         <SelfPanel
-          viewer={viewer}
           rows={displayRows}
           activeRow={deck.activeRow}
           onOpenMenu={() => open({ kind: "menu" })}

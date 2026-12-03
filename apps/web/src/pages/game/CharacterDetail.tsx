@@ -64,22 +64,22 @@ export default function CharacterDetail({
         </button>
       </header>
 
-      <div className="character-detail__body">
-        <div className="character-detail__info">
+      <div className="detail-body">
+        <div className="detail-info">
           <MePanel view={view} canUnequip={canUnequip} onUnequip={onUnequip} />
         </div>
 
-        <div className="character-detail__side">
+        <div className="detail-side">
           <div
             ref={setNodeRef}
-            className={`character-detail__art${hot ? " character-detail__art--over" : ""}`}
+            className={`detail-art${hot ? " detail-art--over" : ""}`}
             role="img"
             aria-label="立绘预留"
           >
-            <span className="character-detail__art-initial">{initialOf(view.viewer.name)}</span>
-            <span className="character-detail__art-kind">主角</span>
-            <span className="character-detail__art-name">{view.viewer.name}</span>
-            <span className="character-detail__art-note">立绘预留</span>
+            <span className="detail-art__initial">{initialOf(view.viewer.name)}</span>
+            <span className="detail-art__kind">主角</span>
+            <span className="detail-art__name">{view.viewer.name}</span>
+            <span className="detail-art__note">立绘预留</span>
           </div>
           <p className={`character-hint${hot ? " character-hint--hot" : ""}`}>{hint}</p>
           {error === null ? null : (

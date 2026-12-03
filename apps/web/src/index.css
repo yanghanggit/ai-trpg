@@ -454,7 +454,7 @@ code {
   display: flex;
   align-items: stretch;
   gap: 10px;
-  width: clamp(128px, 12vw, 168px);
+  width: clamp(188px, 16vw, 236px);
   height: clamp(220px, 27vh, 280px);
   padding: 12px;
   border: 1px solid var(--line);
@@ -488,23 +488,15 @@ code {
   outline-offset: 2px;
 }
 
+.self-panel__icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
 .self-panel__label {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.14em;
-}
-
-.self-panel__hp {
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--text);
-}
-
-.self-panel__max {
-  font-size: 9px;
-  font-weight: 400;
-  color: var(--muted);
 }
 
 .self-panel__rows {
@@ -589,7 +581,72 @@ code {
   letter-spacing: 0.02em;
 }
 
-/* 菜单：身份与生命在上，四个入口在下。 */
+/* 菜单：更宽的菜单 / 帮助页。左边身份 + 入口，右边这一局的宏观信息。 */
+.sheet--menu {
+  width: min(880px, calc(100vw - 32px));
+}
+
+.menu {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(250px, 0.85fr);
+  gap: clamp(20px, 3vw, 40px);
+  min-height: 0;
+}
+
+.menu__main {
+  min-width: 0;
+}
+
+.menu__meta {
+  min-width: 0;
+  padding-left: clamp(18px, 2.5vw, 32px);
+  border-left: 1px solid var(--line);
+}
+
+.menu__meta h3 {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.menu__meta dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.menu__meta dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.menu__meta dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.menu__meta code {
+  color: var(--accent);
+}
+
+@media (max-width: 720px) {
+  .menu {
+    grid-template-columns: 1fr;
+  }
+
+  .menu__meta {
+    padding-top: 18px;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
 .menu__hp {
   margin: 0;
   color: var(--muted);
@@ -811,8 +868,9 @@ code {
   --card-halo: 56px;
   /* 悬浮/激活时轻微放大；放大后的边也在光晕里面。 */
   --card-scale: 1.03;
-  /* 手牌下缘离牌桌底的距离：要把激活卡的投影也算进去，否则投影会在屏幕底被切。 */
-  --hand-bottom: 56px;
+  /* 手牌下缘离牌桌底：与本人面板/播放键同一底边。卡片边缘留出余量；
+     投影超出屏幕的部分自然消失在底色里，不再为它把整排牌抬高。 */
+  --hand-bottom: 12px;
   /* 手牌卡顶到同层详情面板的下缘：要容下抬起、放大和激活投影，面板不能压住卡的上边。 */
   --hand-gap: 48px;
   position: relative;
@@ -951,9 +1009,9 @@ code {
   gap: clamp(12px, 1.2vw, 18px);
   /* 三层留白：上 = 光晕 + 抬起，左右/下 = 光晕。负 margin 把外框收回，
      卡片本身的位置和高度不变，只是滚动容器多了一圈可以画阴影的空间。 */
-  padding: calc(var(--card-halo) + var(--card-lift)) var(--card-halo) var(--card-halo);
+  padding: calc(var(--card-halo) + var(--card-lift)) var(--card-halo) var(--hand-bottom);
   margin: calc(-1 * (var(--card-halo) + var(--card-lift))) calc(-1 * var(--card-halo))
-    calc(-1 * var(--card-halo));
+    calc(-1 * var(--hand-bottom));
   list-style: none;
   overflow-x: auto;
   overflow-y: hidden;
@@ -1180,28 +1238,12 @@ code {
   line-height: 1.35;
 }
 
-.card__hint {
-  display: flex;
-  flex-direction: column;
-  /* 各占一行，但不拉满：`code` 的背景要贴着字。 */
-  align-items: flex-start;
-  gap: 3px;
-  margin-top: auto;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--muted);
-}
-
 .card--deck .card__kind {
   font-size: 9px;
 }
 
 .card--deck .card__title {
   font-size: 13px;
-}
-
-.card--deck .card__hint {
-  font-size: 9px;
 }
 
 /* 卡面上的计数：这是要一眼看见的东西，比提示文字更亮一档。 */
@@ -1217,10 +1259,6 @@ code {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
   overflow: hidden;
-}
-
-.card__hint code {
-  color: var(--accent);
 }
 
 /* 「我」不再有专属配色：身份写在卡面的「主角」上；穿戴数量用胶囊标。
@@ -1277,7 +1315,7 @@ code {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 0 clamp(120px, 10vw, 150px) var(--hand-bottom) clamp(170px, 15vw, 210px);
+  padding: 0 clamp(120px, 10vw, 150px) var(--hand-bottom) clamp(230px, 19vw, 300px);
   pointer-events: none;
 }
 
@@ -1357,10 +1395,6 @@ code {
 
 .card--anchor .card__title {
   font-size: 15px;
-}
-
-.card--anchor .card__hint {
-  font-size: 11px;
 }
 
 .card--anchor .card__count {
@@ -1445,6 +1479,20 @@ code {
 
 .rows > div:last-child {
   border-bottom: none;
+}
+
+/* 菜单里的宏观信息：放在 .rows 之后，避免高 Specificity 的 dl > div 出现在更低的选择器之前。 */
+.menu__meta dl > div {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.menu__meta dl > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 .rows dt {
@@ -1600,7 +1648,7 @@ code {
   font-size: 12px;
 }
 
-.character-detail__body {
+.detail-body {
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1.9fr) minmax(220px, 0.85fr);
@@ -1609,14 +1657,14 @@ code {
   padding: clamp(14px, 2vh, 22px) clamp(16px, 2vw, 26px);
 }
 
-.character-detail__info {
+.detail-info {
   min-width: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 8px;
 }
 
-.character-detail__side {
+.detail-side {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1626,7 +1674,7 @@ code {
   min-height: 0;
 }
 
-.character-detail__art {
+.detail-art {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1643,14 +1691,14 @@ code {
   box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
 }
 
-.character-detail__art--over {
+.detail-art--over {
   border-color: var(--accent);
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   background: linear-gradient(180deg, #1a1d1df7, #10151bf7);
 }
 
-.character-detail__art-initial {
+.detail-art__initial {
   position: absolute;
   inset: 8% 0 auto;
   color: rgb(219 231 242 / 10%);
@@ -1660,19 +1708,19 @@ code {
   text-align: center;
 }
 
-.character-detail__art-kind {
+.detail-art__kind {
   color: var(--muted);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;
 }
 
-.character-detail__art-name {
+.detail-art__name {
   font-size: 20px;
   font-weight: 600;
 }
 
-.character-detail__art-note {
+.detail-art__note {
   margin-top: 4px;
   color: var(--muted);
   font-size: 12px;
@@ -1699,8 +1747,8 @@ code {
   z-index: 4;
   display: flex;
   flex-direction: column;
-  width: min(560px, calc(100% - 48px));
-  max-height: min(
+  width: min(1040px, calc(100% - 48px));
+  height: min(
     560px,
     calc(100% - var(--hand-card-w) * 1.4286 - var(--hand-bottom) - var(--hand-gap) - 20px)
   );
@@ -1764,14 +1812,6 @@ code {
   /* 滚到头之后别再把手势交给后面那一页：弹窗里的滚动只属于弹窗。 */
   overscroll-behavior: contain;
   max-height: calc(80vh - 62px);
-}
-
-/* 同层道具详情：面板本身有上限，内容区跟着收缩、自己滚，不把底边撑破。 */
-.item-detail .sheet__body {
-  flex: 1;
-  min-height: 0;
-  max-height: none;
-  overflow-y: auto;
 }
 
 .sheet__footer {

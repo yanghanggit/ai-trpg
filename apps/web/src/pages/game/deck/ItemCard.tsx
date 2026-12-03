@@ -9,11 +9,6 @@ export function ItemCardFace({ item }: { item: Item }) {
       {item.wornSlot === undefined ? null : <span className="card__worn">穿着</span>}
       <span className="card__kind">{item.kindLabel}</span>
       <span className="card__title">{item.name}</span>
-      {item.reads.length === 0 ? null : (
-        <span className="card__hint">
-          {item.reads.map((read) => `${read.label} ${read.value}`).join(" · ")}
-        </span>
-      )}
     </>
   );
 }

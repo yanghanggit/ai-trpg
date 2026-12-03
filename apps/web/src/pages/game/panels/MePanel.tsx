@@ -3,7 +3,7 @@ import type { GameView } from "../../../features/games/useGameView";
 type Item = GameView["viewer"]["items"][number];
 
 /**
- * 角色明细：先列身上穿的三格，再是引用、隐匿、外观；局信息退到末尾。
+ * 角色明细：先列身上穿的三格，再是引用、隐匿、外观。局信息在菜单里，不在这张面板里。
  *
  * 属性读数先不显示（后续另有计划）；伤害、格挡是动手那一刻的顺时输出，也不上面板。
  * 已装备的道具不在牌库/手牌里，只在这里按槽位列出；名字后面的读数照常给，
@@ -18,7 +18,7 @@ export default function MePanel({
   canUnequip: boolean;
   onUnequip: (item: Item) => void;
 }) {
-  const { game, viewer, stage } = view;
+  const { viewer, stage } = view;
   const self = stage.actors.find((actor) => actor.self);
 
   return (
@@ -65,27 +65,6 @@ export default function MePanel({
       <div>
         <dt>外观</dt>
         <dd>{viewer.appearance}</dd>
-      </div>
-      {/* 局信息留在最后：角色详情首先是这个人的明细。 */}
-      <div>
-        <dt>局</dt>
-        <dd>{game.name}</dd>
-      </div>
-      <div>
-        <dt>slug</dt>
-        <dd>
-          <code>{game.slug}</code>
-        </dd>
-      </div>
-      <div>
-        <dt>状态</dt>
-        <dd>{game.status}</dd>
-      </div>
-      <div>
-        <dt>版本</dt>
-        <dd>
-          v{game.version} · {game.contentVersion}
-        </dd>
       </div>
     </dl>
   );

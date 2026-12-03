@@ -1,24 +1,12 @@
 import type { GameView } from "../../features/games/useGameView";
 import Dialog from "./Dialog";
+import { initialOf } from "./initialOf";
 
 type Item = GameView["viewer"]["items"][number];
 
 type ItemDialogProps = {
   item: Item;
   onClose: () => void;
-  /** 穿脱各一条路：页面不知道背后是作业还是本地翻转。 */
-  onEquip?: (item: Item) => void;
-  onUnequip?: (item: Item) => void;
-  /** 提交中的那些事实由外层给：页面不判断成功了没有。 */
-  pending?: boolean;
-  error?: string | null;
-  /**
-   * 现在不是这个人的回合。
-   *
-   * 穿脱是一次行动，行动只在自己的回合里发生；别人的回合里按钮冻结成灰的——
-   * 不额外解释、也不藏起来：位置和字都还在，只是这一下现在按不动。
-   */
-  locked?: boolean;
   /**
    * 同层详情：手牌点开的道具用这一档——它不是原生 `<dialog>`，没有遮罩，
    * 底部手牌仍然悬停、点击、拖动；ESC 由页面接。牌库里点开的仍然是模态浮窗。
@@ -27,32 +15,12 @@ type ItemDialogProps = {
 };
 
 /**
- * 「道具」：一件东西的详情，加上此刻能对它做的事。
+ * 「道具」：一件东西的只读详情。
  *
- * 操作只有一条：穿着就卸下，没穿就装备。槽位不用选——道具该去哪个槽是引擎的规则，
- * 投影里已经写在 `wearableSlot` 上；两个槽位读数都没有，就是这件穿不上，也就没有按钮。
+ * 穿不在这里做：手牌拖进角色详情的立绘区就是穿上，角色详情里点已装备件就是卸下。
+ * 详情只回答「这是什么、归哪个槽、现在在不在身上」，不摆第二颗操作按钮。
  */
-export default function ItemDialog({
-  item,
-  onClose,
-  onEquip,
-  onUnequip,
-  pending = false,
-  error = null,
-  locked = false,
-  layer = false,
-}: ItemDialogProps) {
-  const worn = item.wornSlot;
-  const wearable = item.wearableSlot;
-  const action =
-    worn === undefined
-      ? wearable === undefined || onEquip === undefined
-        ? null
-        : { label: "装备", run: onEquip }
-      : onUnequip === undefined
-        ? null
-        : { label: "卸下", run: onUnequip };
-
+export default function ItemDialog({ item, onClose, layer = false }: ItemDialogProps) {
   const tag = wearTagOf(item);
   // 穿在哪不占一行：跟在名字后面当标记，位置在标题上，读一眼就知道这件在不在身上。
   const content = (
@@ -74,23 +42,6 @@ export default function ItemDialog({
           <dd>{item.description}</dd>
         </div>
       </dl>
-      {error === null ? null : (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-      {action === null ? null : (
-        <div className="item__actions">
-          <button
-            type="button"
-            className="action"
-            disabled={pending || locked}
-            onClick={() => action.run(item)}
-          >
-            {pending ? "提交中…" : action.label}
-          </button>
-        </div>
-      )}
     </>
   );
 
@@ -104,7 +55,17 @@ export default function ItemDialog({
             关闭
           </button>
         </header>
-        <div className="sheet__body">{content}</div>
+        <div className="detail-body">
+          <div className="detail-info">{content}</div>
+          <div className="detail-side">
+            <div className="detail-art" role="img" aria-label="立绘预留">
+              <span className="detail-art__initial">{initialOf(item.name)}</span>
+              <span className="detail-art__kind">{item.kindLabel}</span>
+              <span className="detail-art__name">{item.name}</span>
+              <span className="detail-art__note">立绘预留</span>
+            </div>
+          </div>
+        </div>
       </section>
     );
   }

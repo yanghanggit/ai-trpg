@@ -10,9 +10,10 @@ type DialogProps = {
    * 尺寸变体：`grid` 只统一宽度（锚点这种带描述的浮窗用），
    * `gridfill` 再加一个固定高度（纯网格：背包、行迹、相识），
    * `drawer` 改成贴右边、吃满屏幕高度的侧板（记录这种长列表用）；
-   * `deck` 是接近整页的管理面板（牌库三行用）。
+   * `deck` 是接近整页的管理面板（牌库三行用）；
+   * `menu` 是更宽的菜单 / 帮助页（身份 + 入口 + 这一局的宏观信息）。
    */
-  variant?: "grid" | "gridfill" | "drawer" | "deck";
+  variant?: "grid" | "gridfill" | "drawer" | "deck" | "menu";
 };
 
 /**
