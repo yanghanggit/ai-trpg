@@ -120,6 +120,14 @@ function chooseFromMenu(name: string | RegExp) {
   fireEvent.click(within(menu).getByRole("button", { name }));
 }
 
+/** 地图是菜单里的一个入口：点菜单 → 地图，返回那一层的画布。 */
+function openMap() {
+  chooseFromMenu("地图");
+  return within(screen.getByRole("dialog", { name: "地图" })).getByRole("region", {
+    name: "已知地图",
+  });
+}
+
 /** 右侧边缘那条窄键：记录不再进菜单，常驻在屏幕右缘。 */
 function openRecord() {
   fireEvent.click(screen.getByRole("button", { name: /^记录/ }));
@@ -129,20 +137,25 @@ describe("StagePage", () => {
   it("主页是一张已知地图：当前舞台 + 出口 + 在场手牌", () => {
     renderGame();
 
-    const map = screen.getByRole("region", { name: "已知地图" });
-    // 地图上只有「点 + 名字」：环境与锚点都不铺在这里，点开舞台点才看细节。
-    expect(within(map).getByRole("button", { name: /此刻\s*鸦葬岗/ })).toBeInTheDocument();
-    expect(map).not.toHaveTextContent("坡地上插满木杆");
-    expect(within(map).queryByRole("button", { name: /锚点/ })).not.toBeInTheDocument();
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    // 画布上写的是这一间屋子：名字 + 环境摘要；点开是舞台浮窗（全文与出口）。
+    expect(within(canvas).getByRole("button", { name: /舞台\s*鸦葬岗/ })).toHaveTextContent(
+      "坡地上插满木杆",
+    );
+    // 锚点也在画布上：只写标签与「上面有几件」，明细在浮窗里。
+    expect(within(canvas).getByRole("button", { name: /最高的木杆/ })).toBeInTheDocument();
+    expect(within(canvas).getByRole("button", { name: /新挖的坑/ })).toBeInTheDocument();
 
-    // 出口是地图上的节点，不是舞台卡上的计数。
-    expect(within(map).getByRole("button", { name: /出口\s*守夜塔/ })).toBeInTheDocument();
-    expect(within(map).getByRole("button", { name: /出口\s*封尸窖/ })).toBeInTheDocument();
-    // 走过的舞台里，已经在出口上的不重复画。
-    expect(within(map).queryByRole("button", { name: /去过\s*守夜塔/ })).not.toBeInTheDocument();
+    // 在场的人都画在画布上：自己是一张卡，旁人也是——但只有自己的能点开。
+    expect(canvas.querySelectorAll(".actor-card")).toHaveLength(2);
+    expect(canvas).toHaveTextContent("收尸人卡尔");
+    expect(within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱/ })).toBeInTheDocument();
+    // 「去哪儿」不在这张画布上：地图在菜单里。
+    expect(
+      within(canvas).queryByRole("button", { name: /出口|封着|去过/ }),
+    ).not.toBeInTheDocument();
 
-    // 手牌 = 主角 + 未装备道具；已装备的拾骨钩不在手牌里；在场角色不再进手牌。
-    expect(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ })).toBeInTheDocument();
+    // 手牌只有我的道具：主角不在牌里，已装备的拾骨钩也不在。
     expect(screen.queryByRole("button", { name: /拾骨钩/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /旧骨哨/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /半截蜡烛/ })).toBeInTheDocument();
@@ -150,8 +163,8 @@ describe("StagePage", () => {
     expect(screen.getByRole("button", { name: /塔门钥匙/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /角色\s*收尸人卡尔/ })).not.toBeInTheDocument();
 
-    // 左下面板是三行计数：默认不分类，全部（含主角）在第一行。
-    expect(screen.getByRole("button", { name: /第 I 行，5 张/ })).toBeInTheDocument();
+    // 左下面板是三行计数：默认不分类，四件道具都在第一行。
+    expect(screen.getByRole("button", { name: /第 I 行，4 张/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /第 III 行，0 张/ })).toBeInTheDocument();
 
@@ -188,13 +201,13 @@ describe("StagePage", () => {
     expect(screen.getByRole("button", { name: "播放" })).toBeDisabled();
   });
 
-  it("没有出口就只画当前舞台", () => {
+  it("地图只画已知的地方：没有出口就只剩当前舞台", () => {
     // 炉厅没有出口：地图上只该有当前舞台这一个点。
     render(
       <StagePage view={innFixtures.active} renderActions={() => null} renderHistory={() => null} />,
     );
 
-    const map = screen.getByRole("region", { name: "已知地图" });
+    const map = openMap();
     expect(within(map).queryByRole("button", { name: /出口/ })).not.toBeInTheDocument();
     expect(within(map).queryByRole("button", { name: /封着/ })).not.toBeInTheDocument();
     expect(within(map).getAllByRole("button")).toHaveLength(1);
@@ -229,13 +242,13 @@ describe("StagePage", () => {
     expect(screen.getByRole("button", { name: /旧骨哨/ })).not.toHaveClass("card--self");
   });
 
-  it("点当前舞台看出口，点出口看通行", () => {
+  it("点画布上的舞台看出口，点地图上的出口看通行", () => {
     renderGame();
 
-    // 舞台浮窗：只有出口（环境摘要已经在地图节点上）。
-    fireEvent.click(screen.getByRole("button", { name: /此刻\s*鸦葬岗/ }));
+    // 舞台浮窗：环境全文 + 出口（画布上只有环境摘要）。
+    fireEvent.click(screen.getByRole("button", { name: /舞台\s*鸦葬岗/ }));
     const stageSheet = screen.getByRole("dialog", { name: "鸦葬岗" });
-    // 地图节点只放摘要；全文在浮窗里。
+    // 画布只放摘要；全文在浮窗里。
     expect(stageSheet).toHaveTextContent("坡地上插满木杆");
     expect(stageSheet.querySelectorAll(".slot")).toHaveLength(8);
     expect(within(stageSheet).getByRole("button", { name: /守夜塔/ })).toHaveTextContent("通着");
@@ -243,7 +256,8 @@ describe("StagePage", () => {
     fireEvent.click(within(stageSheet).getByRole("button", { name: "关闭" }));
 
     // 地图上的出口节点只回答「认得出、通不通」，不假装能走过去。
-    fireEvent.click(screen.getByRole("button", { name: /出口\s*守夜塔/ }));
+    const map = openMap();
+    fireEvent.click(within(map).getByRole("button", { name: /出口\s*守夜塔/ }));
     const exitSheet = screen.getByRole("dialog", { name: "守夜塔" });
     expect(exitSheet).toHaveTextContent("通着");
     expect(exitSheet).toHaveTextContent("#4");
@@ -269,30 +283,30 @@ describe("StagePage", () => {
     expect(within(menu).getByText(/^v\d+/)).toBeInTheDocument();
   });
 
-  it("点详情页旁边的地图：详情先关掉，地图的点击照常生效", () => {
+  it("点详情页旁边的画布：详情先关掉，画布上的点击照常生效", () => {
     renderGame();
 
     fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
     expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
 
-    // 点在面板外：pointerdown 先收详情，随后的 click 才落到地图节点上。
-    const marker = screen.getByRole("button", { name: /此刻\s*鸦葬岗/ });
-    fireEvent.pointerDown(marker);
-    fireEvent.click(marker);
+    // 点在面板外：pointerdown 先收详情，随后的 click 才落到画布的舞台上。
+    const scene = screen.getByRole("button", { name: /舞台\s*鸦葬岗/ });
+    fireEvent.pointerDown(scene);
+    fireEvent.click(scene);
 
     expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "鸦葬岗" })).toBeInTheDocument();
   });
 
-  it("点道具详情旁边的地图：道具详情先关掉", () => {
+  it("点道具详情旁边的画布：道具详情先关掉", () => {
     renderGame();
 
     fireEvent.click(screen.getByRole("button", { name: /旧骨哨/ }));
     expect(screen.getByRole("dialog", { name: "旧骨哨" })).toBeInTheDocument();
 
-    const marker = screen.getByRole("button", { name: /此刻\s*鸦葬岗/ });
-    fireEvent.pointerDown(marker);
-    fireEvent.click(marker);
+    const scene = screen.getByRole("button", { name: /舞台\s*鸦葬岗/ });
+    fireEvent.pointerDown(scene);
+    fireEvent.click(scene);
 
     expect(screen.queryByRole("dialog", { name: "旧骨哨" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "鸦葬岗" })).toBeInTheDocument();
@@ -320,17 +334,15 @@ describe("StagePage", () => {
   it("手牌详情锁定上移：点第二张，第一张复位，详情换过去", () => {
     renderGame();
 
-    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
-    fireEvent.click(self);
-    expect(self).toHaveClass("hand-card--active");
+    // 角色详情从画布上自己那张卡打开：它不是模态，手牌照样点得开。
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
     expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
 
-    // 角色详情不是模态：直接点手牌上的另一张，详情换成它，主角卡复位。
+    // 点手牌上的另一张，详情换成它，角色详情退掉。
     const whistle = screen.getByRole("button", { name: /旧骨哨/ });
     fireEvent.click(whistle);
     expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "旧骨哨" })).toBeInTheDocument();
-    expect(self).not.toHaveClass("hand-card--active");
     expect(whistle).toHaveClass("hand-card--active");
 
     // 再点第三张：上一张复位，这一张锁定；详情仍然只有一层。
@@ -410,8 +422,8 @@ describe("StagePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
 
     const deck = screen.getByRole("dialog", { name: "我的牌" });
-    // 主角也在牌里；三行容器空着也保留。
-    expect(within(deck).getByRole("button", { name: /主角 拾骨人伊莱/ })).toBeInTheDocument();
+    // 牌里只有道具：主角是画布上的一张卡，不跟着牌一起整理。
+    expect(within(deck).queryByRole("button", { name: /主角/ })).not.toBeInTheDocument();
     expect(within(deck).getByRole("button", { name: /饰品 旧骨哨/ })).toBeInTheDocument();
     // 已装备的拾骨钩不进牌库，也不带「穿着」标记。
     expect(within(deck).queryByRole("button", { name: /武器 拾骨钩/ })).not.toBeInTheDocument();
@@ -419,47 +431,17 @@ describe("StagePage", () => {
     expect(within(deck).getAllByText("拖动卡片到这里")).toHaveLength(2);
   });
 
-  it("牌库里点主角卡：角色详情压在牌库上，关掉后回到牌库", () => {
+  it("牌里只有道具：主角不跟着牌一起整理，点开仍在画布上", () => {
     renderGame();
 
     fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
     const deck = screen.getByRole("dialog", { name: "我的牌" });
-    fireEvent.click(within(deck).getByRole("button", { name: /主角 拾骨人伊莱/ }));
+    expect(within(deck).queryByRole("button", { name: /主角/ })).not.toBeInTheDocument();
+    fireEvent.click(within(deck).getByRole("button", { name: "关闭" }));
 
-    // 不是切回主区域：牌库还在下面，角色详情是压在它上面的一层。
-    expect(screen.getByRole("dialog", { name: "我的牌" })).toBeInTheDocument();
-    const me = screen.getByRole("dialog", { name: "角色详情" });
-    expect(me).toBeInTheDocument();
-
-    // 关掉详情只退这一层，牌库还在；再关才是牌库。
-    fireEvent.click(within(me).getByRole("button", { name: "关闭" }));
-    expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
-    expect(screen.getByRole("dialog", { name: "我的牌" })).toBeInTheDocument();
-  });
-
-  it("牌库里点开的主角卡是只读快照：卸下换成看详情", () => {
-    renderGame();
-
-    fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
-    const deck = screen.getByRole("dialog", { name: "我的牌" });
-    fireEvent.click(within(deck).getByRole("button", { name: /主角 拾骨人伊莱/ }));
-    const me = screen.getByRole("dialog", { name: "角色详情" });
-
-    // 穿着的还是在：那一手从「卸下」换成「详情」。
-    expect(within(me).queryByText("卸下")).not.toBeInTheDocument();
-    const worn = within(me).getByRole("button", { name: /拾骨钩/ });
-    expect(worn).toHaveTextContent("详情");
-    // 立绘区那行提示说明这一层为什么不能穿。
-    expect(within(me).getByText(/牌库里只看不换/)).toBeInTheDocument();
-
-    // 点它就是这一件的详情，压在快照上；关掉回到快照，牌库还在后面。
-    fireEvent.click(worn);
-    const item = screen.getByRole("dialog", { name: "拾骨钩" });
-    expect(document.querySelector(".item-detail--modal")).not.toBeNull();
-    expect(within(item).queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
-    fireEvent.click(within(item).getByRole("button", { name: "关闭" }));
+    // 主角卡还在画布上：点开就是角色详情。
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
     expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
-    expect(screen.getByRole("dialog", { name: "我的牌" })).toBeInTheDocument();
   });
 
   it("牌库里点道具：宽详情压在牌库上，未穿的不摆按钮", () => {
@@ -757,7 +739,8 @@ describe("StagePage", () => {
   it("封着的出口照画，但点开标成过不去", () => {
     renderGame("sealed");
 
-    fireEvent.click(screen.getByRole("button", { name: /封着\s*鸦葬岗/ }));
+    const map = openMap();
+    fireEvent.click(within(map).getByRole("button", { name: /封着\s*鸦葬岗/ }));
 
     const sheet = screen.getByRole("dialog", { name: "鸦葬岗" });
     expect(sheet).toHaveTextContent("封着——认得出，但过不去");

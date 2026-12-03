@@ -1,33 +1,21 @@
 import { describe, expect, it } from "vitest";
-import {
-  defaultRows,
-  flattenRows,
-  insertionIndex,
-  moveCard,
-  reconcile,
-  resolveDrop,
-  SELF_CARD_ID,
-} from "./deck";
+import { defaultRows, flattenRows, insertionIndex, moveCard, reconcile, resolveDrop } from "./deck";
 
 const items = [{ name: "拾骨钩" }, { name: "旧斗篷" }, { name: "半截蜡烛" }, { name: "塔门钥匙" }];
 
 describe("defaultRows", () => {
-  it("不分类：全部放进第一行，「我」在最前", () => {
-    expect(defaultRows(items)).toEqual([
-      [SELF_CARD_ID, "拾骨钩", "旧斗篷", "半截蜡烛", "塔门钥匙"],
-      [],
-      [],
-    ]);
+  it("不分类：全部放进第一行", () => {
+    expect(defaultRows(items)).toEqual([["拾骨钩", "旧斗篷", "半截蜡烛", "塔门钥匙"], [], []]);
   });
 
-  it("空牌库也有三行，「我」仍在第一行", () => {
-    expect(defaultRows([])).toEqual([[SELF_CARD_ID], [], []]);
+  it("空牌库也有三行", () => {
+    expect(defaultRows([])).toEqual([[], [], []]);
   });
 });
 
 describe("reconcile", () => {
   it("保留玩家的行与顺序，移除消失的，新卡追加到第一行", () => {
-    const rows = [["拾骨钩", "旧斗篷"], ["半截蜡烛", SELF_CARD_ID], ["塔门钥匙"]];
+    const rows = [["拾骨钩", "旧斗篷"], ["半截蜡烛"], ["塔门钥匙"]];
     expect(
       reconcile(rows, [
         { name: "拾骨钩" },
@@ -35,31 +23,19 @@ describe("reconcile", () => {
         { name: "新的护甲" },
         { name: "塔门钥匙" },
       ]),
-    ).toEqual([["拾骨钩", "旧斗篷", "新的护甲"], [SELF_CARD_ID], ["塔门钥匙"]]);
+    ).toEqual([["拾骨钩", "旧斗篷", "新的护甲"], [], ["塔门钥匙"]]);
   });
 
   it("同一张卡只留第一次出现的位置", () => {
-    expect(reconcile([["拾骨钩"], ["拾骨钩", SELF_CARD_ID], []], [{ name: "拾骨钩" }])).toEqual([
+    expect(reconcile([["拾骨钩"], ["拾骨钩"], []], [{ name: "拾骨钩" }])).toEqual([
       ["拾骨钩"],
-      [SELF_CARD_ID],
-      [],
-    ]);
-  });
-
-  it("找不到「我」就补回第一行最前", () => {
-    expect(reconcile([["拾骨钩"], [], []], [{ name: "拾骨钩" }])).toEqual([
-      [SELF_CARD_ID, "拾骨钩"],
       [],
       [],
     ]);
   });
 
   it("行数不足时补到三行", () => {
-    expect(reconcile([[SELF_CARD_ID, "拾骨钩"]], [{ name: "拾骨钩" }])).toEqual([
-      [SELF_CARD_ID, "拾骨钩"],
-      [],
-      [],
-    ]);
+    expect(reconcile([["拾骨钩"]], [{ name: "拾骨钩" }])).toEqual([["拾骨钩"], [], []]);
   });
 });
 

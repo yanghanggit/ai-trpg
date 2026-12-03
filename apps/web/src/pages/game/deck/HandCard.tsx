@@ -1,42 +1,32 @@
 import { useDraggable } from "@dnd-kit/core";
 import { useRef } from "react";
 import type { GameView } from "../../../features/games/useGameView";
-import { SELF_CARD_ID } from "./deck";
 import { ItemCardFace } from "./ItemCard";
-import { SelfCardFace } from "./SelfCard";
 
 type Item = GameView["viewer"]["items"][number];
 
 /**
- * 手牌上的一张卡：主角和道具共用这一层。
+ * 手牌上的一张道具卡。
  *
  * 整张卡既是按钮，也是拖拽源：按下后移动超过阈值才开始拖，原地松手仍然是点开详情。
  * 拖拽永远打开——整理牌不是行动，不该等自己的回合；只有拖到立绘区那一下才看回合。
  * `active` 是「它的详情正开着」：鼠标移开也保持上移，直到点开另一张或关掉详情。
+ *
+ * 手牌里只有道具：主角是舞台画布上的一张卡，不在这里。
  */
 export default function HandCard({
   cardId,
   item,
   label,
   active,
-  wearCount = 0,
-  name = "",
-  actorId,
   onOpen,
 }: {
   cardId: string;
-  item?: Item;
+  item: Item;
   label: string;
   active: boolean;
-  /** 主角卡上的「穿戴 n」。 */
-  wearCount?: number;
-  /** 主角名字，只有主角卡用。 */
-  name?: string;
-  /** 主角卡上的 actor id：外观泡泡按它找卡片。 */
-  actorId?: string;
   onOpen: () => void;
 }) {
-  const isSelf = cardId === SELF_CARD_ID;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `hand:${cardId}`,
     data: { cardId, item },
@@ -64,7 +54,7 @@ export default function HandCard({
 
   const classes = [
     "card",
-    isSelf ? "card--self" : "card--item",
+    "card--item",
     "hand-card",
     active ? "hand-card--active" : "",
     isDragging ? "hand-card--dragging" : "",
@@ -79,7 +69,6 @@ export default function HandCard({
       className={classes}
       aria-label={label}
       data-hand-card={cardId}
-      data-actor-id={actorId}
       onClick={() => {
         if (!moved.current) {
           onOpen();
@@ -90,11 +79,7 @@ export default function HandCard({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
     >
-      {isSelf ? (
-        <SelfCardFace name={name} wearCount={wearCount} />
-      ) : item === undefined ? null : (
-        <ItemCardFace item={item} />
-      )}
+      <ItemCardFace item={item} />
     </button>
   );
 }

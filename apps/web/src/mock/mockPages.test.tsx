@@ -121,7 +121,7 @@ describe("mock 目录", () => {
     expect(rows.at(-1)).not.toHaveTextContent("可见外观变了");
   });
 
-  it("牌库那层只读，卸下走手牌那张主角卡：卡仍落在第一行", async () => {
+  it("卸下走画布上那张主角卡：卸下的那件回第一行，行不会被留在空行", async () => {
     const page = mockPages.find((entry) => entry.key === "game");
     render(
       <MemoryRouter>
@@ -134,30 +134,20 @@ describe("mock 目录", () => {
     fireEvent.click(screen.getByRole("button", { name: /第 II 行，0 张/ }));
     expect(screen.getByText("这一行还没有牌")).toBeInTheDocument();
 
-    // 牌库里点开的主角卡是快照：只列名字，没有「卸下」。
+    // 牌里只有道具：主角不跟着牌一起整理。
     fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
     const deck = screen.getByRole("dialog", { name: "我的牌" });
-    fireEvent.click(within(deck).getByRole("button", { name: /主角 无名旅人/ }));
-    const snapshot = screen.getByRole("dialog", { name: "角色详情" });
-    expect(within(snapshot).queryByText("卸下")).not.toBeInTheDocument();
-
-    // 点已装备件是这一件的详情（只读），压在快照上。
-    fireEvent.click(within(snapshot).getByRole("button", { name: /湿透的旧斗篷/ }));
-    const item = screen.getByRole("dialog", { name: "湿透的旧斗篷" });
-    expect(item).toHaveTextContent("格挡 1");
-    expect(within(item).queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
-    fireEvent.click(within(item).getByRole("button", { name: "关闭" }));
-    fireEvent.click(within(snapshot).getByRole("button", { name: "关闭" }));
+    expect(within(deck).queryByRole("button", { name: /主角/ })).not.toBeInTheDocument();
     fireEvent.click(within(deck).getByRole("button", { name: "关闭" }));
 
-    // 回到牌桌：切回第一行，在主角卡里卸下——行不会停在拨过去的那一行。
-    fireEvent.click(screen.getByRole("button", { name: /第 I 行，3 张/ }));
-    fireEvent.click(screen.getByRole("button", { name: /主角/ }));
+    // 主角卡在画布上：点开角色详情，点已装备件就是卸下。
+    fireEvent.click(screen.getByRole("button", { name: /主角 无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
 
+    // 卸下的那件落到第一行（2 → 3），当前行跟着拨回第一行。
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /第 I 行，4 张/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /第 I 行，3 张/ })).toBeInTheDocument();
     });
     expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).not.toHaveClass(
       "menu-panel__row--active",

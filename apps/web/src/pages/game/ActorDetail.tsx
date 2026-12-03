@@ -11,7 +11,7 @@ type Item = GameView["viewer"]["items"][number];
 /**
  * 角色详情：同层大面板，不是模态。拖手牌进立绘区是试穿，点明细里的已装备件是卸下。
  *
- * 牌库里点开的那一份是只读快照（`readonly`）：不接拖放，卸下换成看详情。
+ * 从舞台画布上自己那张卡点开——换装只有这一个入口。
  */
 export default function ActorDetail({
   view,
@@ -23,10 +23,7 @@ export default function ActorDetail({
   pending,
   error,
   onUnequip,
-  onInspect,
   onClose,
-  modal = false,
-  readonly = false,
 }: {
   view: GameView;
   /** 正在拖的那张手牌；没有拖拽时为 null。 */
@@ -41,38 +38,26 @@ export default function ActorDetail({
   pending: boolean;
   error: string | null;
   onUnequip: (item: Item) => void;
-  /** 只读层点已装备件：打开这一件的详情。 */
-  onInspect?: (item: Item) => void;
   onClose: () => void;
-  /** 牌库上层：放进原生 dialog 里，去掉自己的绝对定位；外壳由调用方包。 */
-  modal?: boolean;
-  /** 牌库里看的是快照：不给卸下，也不接拖放。 */
-  readonly?: boolean;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: ACTOR_PORTRAIT_DROP_ID, disabled: readonly });
+  const { setNodeRef, isOver } = useDroppable({ id: ACTOR_PORTRAIT_DROP_ID });
   const slot = activeItem?.wearableSlot;
   const wearable = slot !== undefined;
-  const hot = isOver && canEquip && wearable && !readonly;
-  const hint = readonly
-    ? "牌库里只看不换：换装回牌桌上做"
-    : pending
-      ? "正在试穿…"
-      : !canEquip
-        ? "还没轮到你：换装等自己的回合"
-        : activeItem === null
-          ? "把手牌拖到立绘区试穿"
-          : !wearable
-            ? "这件穿不上"
-            : hot
-              ? "松手，试穿"
-              : `拖到这里试穿 · ${slot.label}`;
+  const hot = isOver && canEquip && wearable;
+  const hint = pending
+    ? "正在试穿…"
+    : !canEquip
+      ? "还没轮到你：换装等自己的回合"
+      : activeItem === null
+        ? "把手牌拖到立绘区试穿"
+        : !wearable
+          ? "这件穿不上"
+          : hot
+            ? "松手，试穿"
+            : `拖到这里试穿 · ${slot.label}`;
 
   return (
-    <section
-      className={modal ? "actor-detail actor-detail--modal" : "actor-detail"}
-      role={modal ? undefined : "dialog"}
-      aria-label={modal ? undefined : "角色详情"}
-    >
+    <section className="actor-detail" role="dialog" aria-label="角色详情">
       <header className="actor-detail__head">
         <span className="actor-detail__kind">主角</span>
         <h2 className="actor-detail__name">{view.viewer.name}</h2>
@@ -94,17 +79,7 @@ export default function ActorDetail({
           <MePanel
             view={view}
             {...(baseline === undefined ? {} : { baseline })}
-            worn={
-              readonly
-                ? onInspect === undefined
-                  ? undefined
-                  : { kind: "inspect", onPick: onInspect }
-                : {
-                    kind: "unequip",
-                    blockedReason: canUnequip ? null : "还没轮到你",
-                    onPick: onUnequip,
-                  }
-            }
+            worn={{ blockedReason: canUnequip ? null : "还没轮到你", onPick: onUnequip }}
           />
         </div>
 

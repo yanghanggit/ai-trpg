@@ -2,16 +2,13 @@
  * 牌库的整理规则：四个自由容器、按卡片 id 对齐。
  *
  * 这里只有纯函数：牌库是客户端的视图状态，不改引擎、不落盘。三行没有分类语义，
- * 卡片可以放到任意一行；「我」也是一张卡（`SELF_CARD_ID`），跟着一起移动。
+ * 卡片可以放到任意一行。牌库里只有道具——「我」不在牌里，它是舞台画布上的一张卡。
  */
 
 export const DECK_ROW_COUNT = 3;
 
 /** 行号；行本身没有名字，也不绑定任何类别。 */
 export const DECK_ROW_MARKS = ["I", "II", "III"] as const;
-
-/** 「我」在牌库里的卡 id；它不来自 `viewer.items`，但和道具一样占一个位置。 */
-export const SELF_CARD_ID = "__self__";
 
 /** 拖动时行里的临时占位 id；只活在预览里，不落到 `useDeck` 的正式牌库。 */
 export const DRAG_PLACEHOLDER_ID = "__drag_placeholder__";
@@ -22,7 +19,7 @@ export const HAND_ROW_DROP_ID = "hand-row";
 /** 手牌拖到左下角某一行按钮时的 droppable id 前缀。 */
 export const HAND_ROW_DROP_PREFIX = "hand-row-";
 
-/** 牌库只关心名字；道具与「我」都是同一层的卡。 */
+/** 牌库只关心名字。 */
 export type DeckItem = { name: string };
 
 /** 三行卡片 id；行内顺序就是玩家整理出来的顺序。 */
@@ -43,10 +40,10 @@ export function sameRows(a: DeckRows, b: DeckRows): boolean {
   });
 }
 
-/** 初始牌库：不分类，全部放进第一行；「我」排在最前。 */
+/** 初始牌库：不分类，全部放进第一行。 */
 export function defaultRows(items: readonly DeckItem[]): DeckRows {
   const rows = emptyRows();
-  rows[0] = [SELF_CARD_ID, ...items.map((item) => item.name)];
+  rows[0] = items.map((item) => item.name);
   return rows;
 }
 
@@ -54,7 +51,6 @@ export function defaultRows(items: readonly DeckItem[]): DeckRows {
  * 投影重读之后的重新对齐。
  *
  * 保留玩家已经排好的行与顺序；消失的道具移除；新道具追加到第一行。
- * 「我」始终在牌库里：如果整理后找不到它，补回第一行最前。
  */
 export function reconcile(rows: DeckRows, items: readonly DeckItem[]): DeckRows {
   const known = new Set(items.map((item) => item.name));
@@ -64,7 +60,7 @@ export function reconcile(rows: DeckRows, items: readonly DeckItem[]): DeckRows 
       if (seen.has(id)) {
         return false;
       }
-      if (id === SELF_CARD_ID || known.has(id)) {
+      if (known.has(id)) {
         seen.add(id);
         return true;
       }
@@ -75,10 +71,6 @@ export function reconcile(rows: DeckRows, items: readonly DeckItem[]): DeckRows 
   const first = next[0];
   if (first === undefined) {
     return next;
-  }
-  if (!seen.has(SELF_CARD_ID)) {
-    first.unshift(SELF_CARD_ID);
-    seen.add(SELF_CARD_ID);
   }
   for (const item of items) {
     if (seen.has(item.name)) {

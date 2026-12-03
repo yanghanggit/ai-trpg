@@ -954,6 +954,161 @@ code {
   opacity: 0.72;
 }
 
+/* ---------------------------------------------------------------- 舞台画布 */
+
+/* 当前舞台：这一间屋子。占的是地图原来的位置，画的是此刻在场的东西，不是已知地图。
+   世界层包在中心，拖动只动这一层；坐标来自 `layoutStage`（纯函数，不进状态）。 */
+.stage-canvas {
+  position: absolute;
+  inset: 0 0 var(--dock) 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background:
+    radial-gradient(900px 500px at 50% 45%, rgb(224 163 92 / 7%), transparent 65%),
+    repeating-linear-gradient(45deg, transparent 0 22px, rgb(139 155 176 / 4%) 22px 23px),
+    linear-gradient(180deg, var(--panel-soft), var(--bg));
+  cursor: grab;
+  touch-action: none;
+  /* 画布上的卡比手牌小一号：一列放得下几个人，也还看得清名字。 */
+  --hand-card-w: clamp(120px, 9vw, 144px);
+}
+
+.stage-canvas--dragging {
+  cursor: grabbing;
+}
+
+.stage-canvas__world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+/* 舞台块：名字 + 环境摘要；点开是舞台浮窗（全文与出口）。 */
+.stage-scene {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(460px, 46vw);
+  padding: 14px 16px;
+  border: 1px solid #e0a35c4d;
+  border-radius: 14px;
+  background: rgb(18 25 34 / 92%);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 40%);
+}
+
+.stage-scene:hover {
+  border-color: var(--accent);
+}
+
+.stage-scene:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.stage-scene__name {
+  color: var(--accent);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.stage-scene__env {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* 锚点：画布上可以摸的东西。只写标签与「上面有几件」，全文与明细在浮窗里。 */
+.stage-anchor {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(18 25 34 / 92%);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
+}
+
+.stage-anchor:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.stage-anchor:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.stage-anchor__mark {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+}
+
+.stage-anchor__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-anchor__count {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* 在场的卡：自己那张点开角色详情，旁人的只读。位置由世界坐标给，
+   卡片自己的中心落在那个点上（`.card` 自带 position: relative，这里要压过它）。 */
+.stage-canvas .actor-card {
+  position: absolute;
+  cursor: default;
+  transform: translate(-50%, -50%);
+}
+
+.stage-canvas .actor-card--self {
+  cursor: pointer;
+}
+
+/* 旁人的卡只是画布上的读数：悬浮不该看着像能点。 */
+.stage-canvas .actor-card:not(.actor-card--self):hover {
+  border-color: var(--line);
+}
+
+/* 地图浮窗里的画布：dialog 里没有操作带，画布自己给出高度。 */
+.map-embed {
+  position: relative;
+  height: min(460px, 52vh);
+}
+
+.map-embed .map {
+  inset: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
 .board__row {
   display: flex;
   /* 高度由卡片自己定（见 .card 的比例），排不拉伸：卡片不被放大，多出来的空间留在下方。 */
@@ -1826,7 +1981,7 @@ code {
 }
 
 /* 牌库上层的大详情：外壳只负责原生 dialog 的居中与遮罩，面板仍用同一套
-   actor-detail / item-detail。这样打开时牌库不会被替换掉，关掉才回到牌库。 */
+   item-detail。这样打开时牌库不会被替换掉，关掉才回到牌库。 */
 .sheet--detail {
   width: min(1040px, calc(100vw - 48px));
   max-height: calc(100vh - 48px);
@@ -1837,7 +1992,6 @@ code {
   overflow: visible;
 }
 
-.actor-detail--modal,
 .item-detail--modal {
   position: static;
   width: 100%;

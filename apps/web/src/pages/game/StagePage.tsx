@@ -35,12 +35,10 @@ import {
   HAND_ROW_DROP_PREFIX,
   insertionIndex,
   moveCard,
-  SELF_CARD_ID,
   sameRows,
 } from "./deck/deck";
 import HandCard from "./deck/HandCard";
 import { ItemCardFace } from "./deck/ItemCard";
-import { SelfCardFace } from "./deck/SelfCard";
 import { useDeck } from "./deck/useDeck";
 import ItemDialog from "./ItemDialog";
 import MenuDialog, { type MenuChoice } from "./MenuDialog";
@@ -52,6 +50,7 @@ import AnchorPanel from "./panels/AnchorPanel";
 import PeoplePanel from "./panels/PeoplePanel";
 import PlacesPanel from "./panels/PlacesPanel";
 import StagePanel from "./panels/StagePanel";
+import StageCanvas from "./stage/StageCanvas";
 import { type StageBubble, useAppearanceBubble } from "./useAppearanceBubble";
 import { useUnreadMessages } from "./useUnreadMessages";
 
@@ -61,13 +60,14 @@ import { useUnreadMessages } from "./useUnreadMessages";
  * 浮窗是栈：牌库里点一件东西，道具浮窗压在牌库上，关掉这一层退回去。
  */
 type Sheet =
-  // `from: "deck"` 时是压在牌库上的模态宽详情；手牌上的主角卡仍是同层详情。
-  | { kind: "me"; from?: "hand" | "deck" }
+  // 角色详情：从舞台画布上自己那张卡打开，没有第二层入口，所以不带来源。
+  | { kind: "me" }
   | { kind: "people" }
   | { kind: "places" }
   | { kind: "act" }
   | { kind: "history" }
   | { kind: "stage" }
+  | { kind: "map" }
   | { kind: "menu" }
   | { kind: "deck" }
   | { kind: "exit"; node: MapNode }
@@ -83,6 +83,7 @@ const MENU_SHEETS: Record<MenuChoice, Sheet> = {
   act: { kind: "act" },
   people: { kind: "people" },
   places: { kind: "places" },
+  map: { kind: "map" },
 };
 
 /** 泡泡与卡顶之间的那条缝。 */
@@ -260,25 +261,14 @@ export default function StagePage({
   const open = (next: Sheet) => setSheets((previous) => [...previous, next]);
   const close = () => setSheets((previous) => previous.slice(0, -1));
   /**
-   * 点一张手牌：打开它的详情；已经开着手牌详情时**替换**栈顶，不叠一层。
+   * 点一张手牌：打开它的详情；已经开着同层详情时**替换**栈顶，不叠一层。
    * 这样「上一张复位、这一张锁定」只由栈顶那一层决定。
    */
-  function openHandCard(cardId: string) {
-    const next: Sheet =
-      cardId === SELF_CARD_ID
-        ? { kind: "me", from: "hand" }
-        : { kind: "item", name: cardId, from: "hand" };
+  function openHandCard(name: string) {
+    const next: Sheet = { kind: "item", name, from: "hand" };
     setSheets((previous) => {
       const top = previous.at(-1);
-      if (top?.kind === "me" && next.kind === "me") {
-        return previous;
-      }
-      if (
-        top?.kind === "item" &&
-        top.from === "hand" &&
-        next.kind === "item" &&
-        top.name === next.name
-      ) {
+      if (top?.kind === "item" && top.from === "hand" && top.name === name) {
         return previous;
       }
       if (top?.kind === "me" || (top?.kind === "item" && top.from === "hand")) {
@@ -290,8 +280,7 @@ export default function StagePage({
   const topSheet = sheets.at(-1);
   /** 角色详情与手牌道具详情都不是原生 dialog；ESC 由页面接，且只关栈顶这一层。 */
   const handDetailOpen =
-    (topSheet?.kind === "me" && topSheet.from !== "deck") ||
-    (topSheet?.kind === "item" && topSheet.from === "hand");
+    topSheet?.kind === "me" || (topSheet?.kind === "item" && topSheet.from === "hand");
   useEffect(() => {
     if (!handDetailOpen) {
       return;
@@ -339,19 +328,13 @@ export default function StagePage({
     setRevealCard(null);
   }, [revealCard, deck.rows]);
 
-  /** 用一层替换当前这一层（菜单选项、牌库里点主角卡都走这里）。 */
+  /** 用一层替换当前这一层：菜单选项、地图上的节点都走这里（关掉这一层就回牌桌）。 */
   function replaceWith(next: Sheet) {
-    setSheets((previous) => {
-      const rest = previous.slice(0, -1);
-      if (next.kind === "me" && rest.some((sheet) => sheet.kind === "me")) {
-        return rest;
-      }
-      return [...rest, next];
-    });
+    setSheets((previous) => [...previous.slice(0, -1), next]);
   }
 
   const { unread, markRead } = useUnreadMessages(view.messageCursor);
-  // 手牌只画「我 + 道具」：外观泡泡也只跟「我」，旁人的变化走记录。
+  // 泡泡只跟「我」：它挂在舞台画布上自己那张卡上，旁人的变化走记录。
   const selfActor = stage.actors.find((actor) => actor.self);
   const { bubbles, clear } = useAppearanceBubble(selfActor === undefined ? [] : [selfActor], {
     enabled: APPEARANCE_BUBBLE_ENABLED,
@@ -362,11 +345,9 @@ export default function StagePage({
   const handCards = displayRows[deck.activeRow] ?? [];
   /** 哪张手牌的详情正开着：它保持上移，直到换一张或关掉详情。 */
   const activeHandId =
-    topSheet?.kind === "me" && topSheet.from !== "deck" && handCards.includes(SELF_CARD_ID)
-      ? SELF_CARD_ID
-      : topSheet?.kind === "item" && topSheet.from === "hand" && handCards.includes(topSheet.name)
-        ? topSheet.name
-        : null;
+    topSheet?.kind === "item" && topSheet.from === "hand" && handCards.includes(topSheet.name)
+      ? topSheet.name
+      : null;
 
   const board = useRef<HTMLElement>(null);
   const seatRow = useRef<HTMLUListElement>(null);
@@ -375,20 +356,19 @@ export default function StagePage({
   /**
    * 泡泡在牌桌的上一层：位置按卡片量出来，所以它比卡片宽也不挤卡片。
    *
-   * 量的是「卡片此刻在哪儿」，所以行内横向滚动与窗口变化都要重新对位——浮层不跟着
-   * 卡片一起滚，错开一眼就看得出。量完写进状态，渲染只读结果。
+   * 量的是「卡片此刻在哪儿」——自己那张卡在舞台画布上，画布平移与窗口变化都要
+   * 重新对位。量完写进状态，渲染只读结果。
    */
   useLayoutEffect(() => {
     const layer = board.current;
-    const row = seatRow.current;
-    if (layer === null || row === null) {
+    if (layer === null) {
       return;
     }
     const place = () => {
       const bounds = layer.getBoundingClientRect();
       setPlaced(
         bubbles.flatMap((bubble) => {
-          const card = row.querySelector<HTMLElement>(`[data-actor-id="${bubble.actorId}"]`);
+          const card = layer.querySelector<HTMLElement>(`[data-actor-id="${bubble.actorId}"]`);
           if (card === null) {
             return [];
           }
@@ -423,12 +403,8 @@ export default function StagePage({
       );
     };
     place();
-    row.addEventListener("scroll", place, { passive: true });
     window.addEventListener("resize", place);
-    return () => {
-      row.removeEventListener("scroll", place);
-      window.removeEventListener("resize", place);
-    };
+    return () => window.removeEventListener("resize", place);
   }, [bubbles]);
 
   /** 试穿：改一格，把整份布局交给服务端算读数；净变化为零时草稿自己消失。 */
@@ -685,9 +661,8 @@ export default function StagePage({
 
   function renderSheet(opened: Sheet) {
     switch (opened.kind) {
-      case "me": {
-        const fromDeck = opened.from === "deck";
-        const detail = (
+      case "me":
+        return (
           <ActorDetail
             view={shownView}
             {...(draftLocked ? { draft: { hint: draftHintText } } : {})}
@@ -702,24 +677,8 @@ export default function StagePage({
               void unequipItem(item).catch(() => undefined);
             }}
             onClose={close}
-            modal={fromDeck}
-            readonly={fromDeck}
-            {...(fromDeck
-              ? {
-                  // 只读层点已装备件：把这一件的详情压在快照上，关掉回到快照。
-                  onInspect: (item: Item) => open({ kind: "item", name: item.name, from: "deck" }),
-                }
-              : {})}
           />
         );
-        return fromDeck ? (
-          <Dialog bare title="角色详情" variant="detail" onClose={close}>
-            {detail}
-          </Dialog>
-        ) : (
-          detail
-        );
-      }
       case "item": {
         // 穿脱之后这一件换了读数：浮窗按名字重读，手里不留旧快照。
         const item = viewer.items.find((entry) => entry.name === opened.name);
@@ -727,7 +686,7 @@ export default function StagePage({
           return null;
         }
         // 两处都是只读：手牌上是同层详情（拖动那条路还在），牌库那层是浏览。
-        // 换装只在牌桌上的那张主角卡里做，卸下也在那儿。
+        // 换装只在舞台画布上自己那张卡里做，卸下也在那儿。
         return (
           <ItemDialog
             item={item}
@@ -747,6 +706,21 @@ export default function StagePage({
         return (
           <Dialog title="行迹" onClose={close} variant="gridfill">
             <PlacesPanel view={view} />
+          </Dialog>
+        );
+      case "map":
+        // 地图是菜单里的一个入口：打开它，点节点就换成那个节点的那一层，
+        // 关掉回到牌桌——不在上面再叠一张地图。
+        return (
+          <Dialog title="地图" variant="gridfill" onClose={close}>
+            <div className="map-embed">
+              <MapCanvas
+                view={view}
+                onOpenStage={() => replaceWith({ kind: "stage" })}
+                onOpenExit={(node) => replaceWith({ kind: "exit", node })}
+                onOpenVisited={() => replaceWith({ kind: "places" })}
+              />
+            </div>
           </Dialog>
         );
       case "stage":
@@ -784,7 +758,6 @@ export default function StagePage({
             onSelectRow={deck.setActiveRow}
             onReplace={deck.replace}
             onOpenItem={(name) => open({ kind: "item", name, from: "deck" })}
-            onOpenSelf={() => open({ kind: "me", from: "deck" })}
             onClose={close}
           />
         );
@@ -809,24 +782,23 @@ export default function StagePage({
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        <section className="board" aria-label="当前舞台" ref={board}>
-          <MapCanvas
-            view={view}
+        <section className="board" aria-label="牌桌" ref={board}>
+          <StageCanvas
+            view={shownView}
+            wearCount={wearCount}
             onOpenStage={() => open({ kind: "stage" })}
-            onOpenExit={(node) => open({ kind: "exit", node })}
-            onOpenVisited={() => open({ kind: "places" })}
+            onOpenAnchor={(anchor) => open({ kind: "anchor", anchor })}
+            onOpenSelf={() => open({ kind: "me" })}
           />
-          {/* 地图到此为止：下面这条操作带是另一层，手牌跨在交界上。 */}
+          {/* 画布到此为止：下面这条操作带是另一层，手牌跨在交界上。 */}
           <div className="board__dock" />
 
-          {/* 手牌：当前行（主角 + 未装备道具），按行序横向滚动。 */}
+          {/* 手牌：当前行（只有未装备的道具），按行序横向滚动。 */}
           <div className="board__seats">
             <HandRow
               rowRef={seatRow}
               cards={handCards}
               itemsByName={itemsByName}
-              viewer={viewer}
-              wearCount={wearCount}
               activeHandId={activeHandId}
               dragCard={dragCard}
               dragSize={dragSize}
@@ -908,11 +880,7 @@ export default function StagePage({
         </section>
 
         <DragOverlay dropAnimation={null}>
-          {dragCard === null ? null : dragCard.cardId === SELF_CARD_ID ? (
-            <div className="card card--self hand-overlay" style={dragSize ?? undefined}>
-              <SelfCardFace name={viewer.name} wearCount={wearCount} />
-            </div>
-          ) : dragCard.item === undefined ? null : (
+          {dragCard === null || dragCard.item === undefined ? null : (
             <div className="card card--item hand-overlay" style={dragSize ?? undefined}>
               <ItemCardFace item={dragCard.item} />
             </div>
@@ -959,8 +927,6 @@ function HandRow({
   rowRef,
   cards,
   itemsByName,
-  viewer,
-  wearCount,
   activeHandId,
   dragCard,
   dragSize,
@@ -969,12 +935,10 @@ function HandRow({
   rowRef: { current: HTMLUListElement | null };
   cards: readonly string[];
   itemsByName: Map<string, Item>;
-  viewer: GameView["viewer"];
-  wearCount: number;
   activeHandId: string | null;
   dragCard: { cardId: string; item?: Item } | null;
   dragSize: { width: number; height: number } | null;
-  onOpenCard: (cardId: string) => void;
+  onOpenCard: (name: string) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: HAND_ROW_DROP_ID });
   /** 同一个 `<ul>` 既给泡泡量位置，也给 dnd 当落点。 */
@@ -993,31 +957,12 @@ function HandRow({
             return (
               <li key={id} className="board__cell">
                 <div
-                  className="card hand-card hand-ghost"
+                  className="card card--item hand-card hand-ghost"
                   aria-hidden="true"
                   style={dragSize ?? undefined}
                 >
-                  {dragCard?.cardId === SELF_CARD_ID ? (
-                    <SelfCardFace name={viewer.name} wearCount={wearCount} />
-                  ) : dragCard?.item === undefined ? null : (
-                    <ItemCardFace item={dragCard.item} />
-                  )}
+                  {dragCard?.item === undefined ? null : <ItemCardFace item={dragCard.item} />}
                 </div>
-              </li>
-            );
-          }
-          if (id === SELF_CARD_ID) {
-            return (
-              <li key={id} className="board__cell">
-                <HandCard
-                  cardId={SELF_CARD_ID}
-                  label={`主角 ${viewer.name}`}
-                  name={viewer.name}
-                  actorId={viewer.actorId}
-                  wearCount={wearCount}
-                  active={activeHandId === SELF_CARD_ID}
-                  onOpen={() => onOpenCard(SELF_CARD_ID)}
-                />
               </li>
             );
           }

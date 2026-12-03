@@ -1,5 +1,6 @@
-import { type PointerEvent, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import type { GameView } from "../../../features/games/useGameView";
+import { useCanvasPan } from "../useCanvasPan";
 import { knownMapOf, layoutKnownMap, type MapNode } from "./mapView";
 
 type MapCanvasProps = {
@@ -9,8 +10,6 @@ type MapCanvasProps = {
   onOpenVisited: () => void;
 };
 
-type DragState = { pointerId: number; x: number; y: number; panX: number; panY: number };
-
 /**
  * 已知地图的画布：当前舞台是地图上的一个小点，出口与走过的舞台也是小点。
  *
@@ -18,6 +17,7 @@ type DragState = { pointerId: number; x: number; y: number; panX: number; panY: 
  * 才由浮窗处理。节点全部来自 `ActorView`，mock 与正式端走同一条路。
  *
  * 世界坐标系以当前舞台为原点，拖动只改平移；地图可以比屏幕大，容器裁掉外面的部分。
+ * 它是菜单里的「地图」入口打开的那一层——主页上放的是当前舞台的画布。
  */
 export default function MapCanvas({
   view,
@@ -27,9 +27,7 @@ export default function MapCanvas({
 }: MapCanvasProps) {
   const map = useMemo(() => knownMapOf(view), [view]);
   const positions = useMemo(() => layoutKnownMap(map), [map]);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [dragging, setDragging] = useState(false);
-  const drag = useRef<DragState | null>(null);
+  const canvas = useCanvasPan();
 
   const current = map.nodes.find((node) => node.kind === "current");
   if (current === undefined) {
@@ -41,56 +39,20 @@ export default function MapCanvas({
     return { left: position.x, top: position.y };
   };
 
-  function startDrag(event: PointerEvent<HTMLElement>) {
-    // 节点与按钮自己要吃点击：从它们身上按下时不平移，只在空白处拖。
-    if ((event.target as HTMLElement).closest("button, a, input, select, textarea")) {
-      return;
-    }
-    drag.current = {
-      pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      panX: pan.x,
-      panY: pan.y,
-    };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setDragging(true);
-  }
-
-  function moveDrag(event: PointerEvent<HTMLElement>) {
-    const active = drag.current;
-    if (active === null || active.pointerId !== event.pointerId) {
-      return;
-    }
-    setPan({
-      x: active.panX + event.clientX - active.x,
-      y: active.panY + event.clientY - active.y,
-    });
-  }
-
-  function endDrag(event: PointerEvent<HTMLElement>) {
-    const active = drag.current;
-    if (active === null || active.pointerId !== event.pointerId) {
-      return;
-    }
-    drag.current = null;
-    setDragging(false);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-  }
-
   return (
     <section
-      className={dragging ? "map map--dragging" : "map"}
+      className={canvas.dragging ? "map map--dragging" : "map"}
       aria-label="已知地图"
-      onPointerDown={startDrag}
-      onPointerMove={moveDrag}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
-      onLostPointerCapture={endDrag}
+      onPointerDown={canvas.startDrag}
+      onPointerMove={canvas.moveDrag}
+      onPointerUp={canvas.endDrag}
+      onPointerCancel={canvas.endDrag}
+      onLostPointerCapture={canvas.endDrag}
     >
-      <div className="map__world" style={{ transform: `translate(${pan.x}px, ${pan.y}px)` }}>
+      <div
+        className="map__world"
+        style={{ transform: `translate(${canvas.pan.x}px, ${canvas.pan.y}px)` }}
+      >
         <svg className="map__edges" width="1" height="1" aria-hidden="true">
           {map.edges.map((edge) => {
             const from = positions.get(edge.from);

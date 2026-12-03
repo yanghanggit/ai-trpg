@@ -30,11 +30,9 @@ import {
   insertionIndex,
   moveCard,
   resolveDrop,
-  SELF_CARD_ID,
   sameRows,
 } from "./deck";
 import { ItemCardFace } from "./ItemCard";
-import { SelfCardFace } from "./SelfCard";
 
 type Item = GameView["viewer"]["items"][number];
 type ItemMap = Map<string, Item>;
@@ -55,7 +53,9 @@ const deckCollisionDetection: CollisionDetection = (args) => {
 };
 
 /**
- * 我的牌：四个自由容器，卡片可以跨行拖动；「我」也是其中一张卡。
+ * 我的牌：四个自由容器，卡片可以跨行拖动。
+ *
+ * 牌里只有道具：主角是舞台画布上的一张卡，不跟着牌一起整理。
  *
  * 拖动时并不在原顺序上做交换动画，而是先把被拖的卡从行里拿出来，换成一张
  * 虚化占位，然后把占位**实时**移到当前落点：底下的牌已经是最终顺序。
@@ -69,7 +69,6 @@ export default function DeckDialog({
   onSelectRow,
   onReplace,
   onOpenItem,
-  onOpenSelf,
   onClose,
 }: {
   view: GameView;
@@ -78,7 +77,6 @@ export default function DeckDialog({
   onSelectRow: (row: number) => void;
   onReplace: (rows: DeckRows) => void;
   onOpenItem: (name: string) => void;
-  onOpenSelf: () => void;
   onClose: () => void;
 }) {
   const [activeName, setActiveName] = useState<string | null>(null);
@@ -92,7 +90,6 @@ export default function DeckDialog({
   const activeId = useRef<string | null>(null);
   const items: ItemMap = new Map(view.viewer.items.map((item) => [item.name, item]));
   const activeItem = activeName === null ? undefined : items.get(activeName);
-  const wearCount = view.viewer.items.filter((item) => item.wornSlot !== undefined).length;
   const displayRows = previewRows ?? rows;
 
   const sensors = useSensors(
@@ -233,26 +230,15 @@ export default function DeckDialog({
                 index={index}
                 names={names}
                 items={items}
-                viewer={view.viewer}
                 active={index === activeRow}
-                wearCount={wearCount}
                 ghostItem={activeItem}
-                ghostSelf={activeName === SELF_CARD_ID}
                 onSelect={() => onSelectRow(index)}
                 onOpenItem={onOpenItem}
-                onOpenSelf={onOpenSelf}
               />
             ))}
           </div>
           <DragOverlay dropAnimation={null}>
-            {activeName === null ? null : activeName === SELF_CARD_ID ? (
-              <div
-                className="deck-overlay card card--self card--deck"
-                style={activeSize ?? undefined}
-              >
-                <SelfCardFace name={view.viewer.name} wearCount={wearCount} />
-              </div>
-            ) : activeItem === undefined ? null : (
+            {activeItem === undefined ? null : (
               <div
                 className="deck-overlay card card--item card--deck"
                 style={activeSize ?? undefined}
@@ -271,26 +257,18 @@ function DeckRow({
   index,
   names,
   items,
-  viewer,
   active,
-  wearCount,
   ghostItem,
-  ghostSelf,
   onSelect,
   onOpenItem,
-  onOpenSelf,
 }: {
   index: number;
   names: readonly string[];
   items: ItemMap;
-  viewer: GameView["viewer"];
   active: boolean;
-  wearCount: number;
   ghostItem: Item | undefined;
-  ghostSelf: boolean;
   onSelect: () => void;
   onOpenItem: (name: string) => void;
-  onOpenSelf: () => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `${DECK_ROW_DROP_PREFIX}${index}` });
   const mark = DECK_ROW_MARKS[index] ?? String(index + 1);
@@ -309,23 +287,9 @@ function DeckRow({
         <SortableContext items={[...names]} strategy={horizontalListSortingStrategy}>
           {names.map((id) =>
             id === DRAG_PLACEHOLDER_ID ? (
-              <GhostCard
-                key={id}
-                item={ghostItem}
-                viewer={viewer}
-                wearCount={wearCount}
-                isSelf={ghostSelf}
-              />
+              <GhostCard key={id} item={ghostItem} />
             ) : (
-              <DeckCard
-                key={id}
-                id={id}
-                item={items.get(id)}
-                viewer={viewer}
-                wearCount={wearCount}
-                onOpenItem={onOpenItem}
-                onOpenSelf={onOpenSelf}
-              />
+              <DeckCard key={id} id={id} item={items.get(id)} onOpenItem={onOpenItem} />
             ),
           )}
         </SortableContext>
@@ -336,29 +300,11 @@ function DeckRow({
 }
 
 /** 被拖卡片的占位：长着同一张脸，但虚化、虚线、不能点；同时作为落点，避免指针停在占位上时来回跳。 */
-function GhostCard({
-  item,
-  viewer,
-  wearCount,
-  isSelf,
-}: {
-  item: Item | undefined;
-  viewer: GameView["viewer"];
-  wearCount: number;
-  isSelf: boolean;
-}) {
+function GhostCard({ item }: { item: Item | undefined }) {
   const { setNodeRef } = useDroppable({ id: DRAG_PLACEHOLDER_ID });
   return (
-    <div
-      ref={setNodeRef}
-      className={`deck-ghost card ${isSelf ? "card--self" : "card--item"} card--deck`}
-      aria-hidden="true"
-    >
-      {isSelf ? (
-        <SelfCardFace name={viewer.name} wearCount={wearCount} />
-      ) : item === undefined ? null : (
-        <ItemCardFace item={item} />
-      )}
+    <div ref={setNodeRef} className="deck-ghost card card--item card--deck" aria-hidden="true">
+      {item === undefined ? null : <ItemCardFace item={item} />}
     </div>
   );
 }
@@ -366,43 +312,26 @@ function GhostCard({
 function DeckCard({
   id,
   item,
-  viewer,
-  wearCount,
   onOpenItem,
-  onOpenSelf,
 }: {
   id: string;
   item: Item | undefined;
-  viewer: GameView["viewer"];
-  wearCount: number;
   onOpenItem: (name: string) => void;
-  onOpenSelf: () => void;
 }) {
   const { attributes, listeners, setNodeRef } = useSortable({ id });
-  const isSelf = id === SELF_CARD_ID;
 
   return (
     <button
       type="button"
       ref={setNodeRef}
-      className={`deck-card card ${isSelf ? "card--self" : "card--item"} card--deck`}
-      aria-label={
-        isSelf
-          ? `主角 ${viewer.name}`
-          : item === undefined
-            ? undefined
-            : `${item.kindLabel} ${item.name}`
-      }
+      className="deck-card card card--item card--deck"
+      aria-label={item === undefined ? undefined : `${item.kindLabel} ${item.name}`}
       data-deck-card={id}
       {...attributes}
       {...listeners}
-      onClick={isSelf ? onOpenSelf : item === undefined ? undefined : () => onOpenItem(item.name)}
+      onClick={item === undefined ? undefined : () => onOpenItem(item.name)}
     >
-      {isSelf ? (
-        <SelfCardFace name={viewer.name} wearCount={wearCount} />
-      ) : item === undefined ? null : (
-        <ItemCardFace item={item} />
-      )}
+      {item === undefined ? null : <ItemCardFace item={item} />}
     </button>
   );
 }
