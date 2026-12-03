@@ -148,6 +148,8 @@ export default function StagePage({
   wear,
 }: StagePageProps) {
   const [sheets, setSheets] = useState<Sheet[]>([]);
+  /** 播放键的按下反馈计数器：每点一下换一个 key，让那一圈涟漪重新跑一遍。 */
+  const [pressTick, setPressTick] = useState(0);
   /** 此刻被拖起来的那张手牌；没有拖拽时为 null。 */
   const [dragCard, setDragCard] = useState<{ cardId: string; item?: Item } | null>(null);
   /** 拖动中的预览牌库：被拖的卡换成占位，松手才落到正式牌库。 */
@@ -186,6 +188,8 @@ export default function StagePage({
       : myTurn
         ? "这一回合空过：不落动作，计数照加"
         : "让他按自己的意思行动";
+  /** 右下角按钮的颜色只回答一件事：这一下是我的回合，还是推动下一位。 */
+  const playTone = nowActorId === null ? "idle" : myTurn ? "mine" : "next";
   // 浮窗是栈：牌库里点道具会压在它上面，关掉这一层退回去一层。
   const open = (next: Sheet) => setSheets((previous) => [...previous, next]);
   const close = () => setSheets((previous) => previous.slice(0, -1));
@@ -642,7 +646,6 @@ export default function StagePage({
               itemsByName={itemsByName}
               viewer={viewer}
               wearCount={wearCount}
-              nowActorId={nowActorId}
               activeHandId={activeHandId}
               dragCard={dragCard}
               dragSize={dragSize}
@@ -653,11 +656,17 @@ export default function StagePage({
             {play === undefined ? null : (
               <button
                 type="button"
-                className="play-fab"
+                className={`play-fab play-fab--${playTone}`}
                 disabled={play.pending}
-                onClick={step}
+                onClick={() => {
+                  setPressTick((tick) => tick + 1);
+                  step();
+                }}
                 title={playHint}
               >
+                {pressTick === 0 ? null : (
+                  <span key={pressTick} className="play-fab__ripple" aria-hidden="true" />
+                )}
                 <span className="play-fab__mark" aria-hidden="true">
                   ▶
                 </span>
@@ -758,7 +767,6 @@ function HandRow({
   itemsByName,
   viewer,
   wearCount,
-  nowActorId,
   activeHandId,
   dragCard,
   dragSize,
@@ -769,7 +777,6 @@ function HandRow({
   itemsByName: Map<string, Item>;
   viewer: GameView["viewer"];
   wearCount: number;
-  nowActorId: string | null;
   activeHandId: string | null;
   dragCard: { cardId: string; item?: Item } | null;
   dragSize: { width: number; height: number } | null;
@@ -814,7 +821,6 @@ function HandRow({
                   name={viewer.name}
                   actorId={viewer.actorId}
                   wearCount={wearCount}
-                  now={viewer.actorId === nowActorId}
                   active={activeHandId === SELF_CARD_ID}
                   onOpen={() => onOpenCard(SELF_CARD_ID)}
                 />

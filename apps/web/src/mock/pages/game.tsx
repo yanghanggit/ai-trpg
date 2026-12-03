@@ -77,17 +77,17 @@ function advance(order: ActionOrder, actorId: string): ActionOrder {
   return { ...order, entries, nextActor: nextOf(entries) };
 }
 
-/** 播放键：把「轮到的那位」记一个回合，`▶` 交给下一个计数最少的人。 */
+/** 播放键：把「轮到的那位」记一个回合，顺位交给下一个计数最少的人。 */
 function passToNext(previous: ActionOrder | null): ActionOrder | null {
   const next = previous?.nextActor ?? null;
   return previous === null || next === null ? null : advance(previous, next.actorId);
 }
 
 /**
- * 提交一次玩家动作：记的是**自己**这一个回合，不管 `▶` 此刻停在谁身上。
+ * 提交一次玩家动作：记的是**自己**这一个回合，不管顺位此刻停在谁身上。
  *
  * 换装也走这条路——它会推动外观重算，旁人看得见，所以服务端同样 +1。
- * 计数变了不一定换人：`▶` 只认「谁最少」，自己本来就不是最少的时候，它停在原地。
+ * 计数变了不一定换人：顺位只认「谁最少」，自己本来就不是最少的时候，它停在原地。
  */
 function takeOwnTurn(previous: ActionOrder | null, actorId: string): ActionOrder | null {
   return previous === null ? null : advance(previous, actorId);
@@ -97,7 +97,7 @@ function takeOwnTurn(previous: ActionOrder | null, actorId: string): ActionOrder
  * 局内页的 mock 版：数据全由 fixture 给，播放键在本地照同一套口径推。
  *
  * 它不连服务端，所以「一回合」在这里只是计数 +1：画面能演的是**顺位怎么走、
- * ▶ 停在哪**——那正是这一版要对照的东西。真实回合的后果由真数据给出。
+ * 顺位停在哪**——那正是这一版要对照的东西。真实回合的后果由真数据给出。
  */
 function MockStage({
   view,

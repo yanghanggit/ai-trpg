@@ -19,7 +19,6 @@ export default function HandCard({
   item,
   label,
   active,
-  now = false,
   wearCount = 0,
   name = "",
   actorId,
@@ -29,8 +28,6 @@ export default function HandCard({
   item?: Item;
   label: string;
   active: boolean;
-  /** 轮到我：主角卡带亮带与 ▶。 */
-  now?: boolean;
   /** 主角卡上的「穿戴 n」。 */
   wearCount?: number;
   /** 主角名字，只有主角卡用。 */
@@ -69,7 +66,6 @@ export default function HandCard({
     "card",
     isSelf ? "card--self" : "card--item",
     "hand-card",
-    now ? "card--now" : "",
     active ? "hand-card--active" : "",
     isDragging ? "hand-card--dragging" : "",
   ]
@@ -95,14 +91,7 @@ export default function HandCard({
       onPointerMove={handlePointerMove}
     >
       {isSelf ? (
-        <>
-          {now ? (
-            <span className="card__now" title="轮到我">
-              ▶
-            </span>
-          ) : null}
-          <SelfCardFace name={name} wearCount={wearCount} />
-        </>
+        <SelfCardFace name={name} wearCount={wearCount} />
       ) : item === undefined ? null : (
         <ItemCardFace item={item} />
       )}

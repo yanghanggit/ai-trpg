@@ -414,6 +414,14 @@ code {
 
 /* 局内页：桌面横屏优先。整页吃满宽度，内容按栏分，不再挤在居中的窄列里。 */
 .game {
+  /* 左下菜单、右下运行键与手牌座位带共用这一组尺寸：
+     座位带左右各留出「面板 + 缝」，手牌可视区正好夹在两个圆角面板之间，
+     不再靠左右两个独立的 padding 猜，宽屏也不会被运行键压住。 */
+  --seat-panel-left: clamp(14px, 2vw, 28px);
+  --seat-panel-w: clamp(188px, 16vw, 236px);
+  --seat-play-right: clamp(16px, 2vw, 34px);
+  --seat-play-w: clamp(144px, 13.5vw, 200px);
+  --seat-gap: clamp(18px, 1.8vw, 28px);
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -448,13 +456,13 @@ code {
 /* 左下角的本人面板：左半「本人」按钮（菜单），右半是牌库三行（当前行高亮）。 */
 .self-panel {
   position: fixed;
-  left: clamp(14px, 2vw, 28px);
+  left: var(--seat-panel-left);
   bottom: clamp(14px, 2vw, 28px);
   z-index: 6;
   display: flex;
   align-items: stretch;
   gap: 10px;
-  width: clamp(188px, 16vw, 236px);
+  width: var(--seat-panel-w);
   height: clamp(220px, 27vh, 280px);
   padding: 12px;
   border: 1px solid var(--line);
@@ -1292,18 +1300,6 @@ code {
   color: var(--muted);
 }
 
-/* 「轮到谁」只用亮度与位置，不借强调色；强调色留给穿戴胶囊这类状态。 */
-.card--now {
-  /* 面积与位置都不动，只改样式：卡边亮一档、头顶压一条亮带、里面浮一层冷白。
-     整套都在卡内画，不往外溢——所以不用给这一排加留白，窄屏滚动时也不会被裁。 */
-  border-color: #dbe7f2b3;
-  background:
-    linear-gradient(180deg, #dbe7f224, #dbe7f200 55%),
-    linear-gradient(180deg, var(--panel-soft), var(--panel));
-  /* 头顶压一条 4px 亮带：用内阴影画，圆角由浏览器替我们裁，不会溢到卡外。 */
-  box-shadow: inset 0 4px 0 #dbe7f2;
-}
-
 /* 手牌层：压在地图下缘的另一层，不占地图的排版高度。
    渐变让它从地图上浮出来；空白处不吃指针，地图仍然可以在缝里拖。 */
 .board__seats {
@@ -1315,18 +1311,31 @@ code {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 0 clamp(120px, 10vw, 150px) var(--hand-bottom) clamp(230px, 19vw, 300px);
+  padding: 0 calc(var(--seat-play-right) + var(--seat-play-w) + var(--seat-gap)) var(--hand-bottom)
+    calc(var(--seat-panel-left) + var(--seat-panel-w) + var(--seat-gap));
   pointer-events: none;
 }
 
 .board__seats .board__row {
-  /* 行本身仍要能滚动；光晕留白不接鼠标见上。 */
+  /* 行本身仍要能滚动；光晕留白不接鼠标见上。
+     宽度必须收在座位带的内容框里，否则 15 张牌会把整行撑到屏幕外，
+     居中之后左边几张直接滑不回来——溢出的滚动得发生在行自己身上。 */
+  flex: 0 1 auto;
+  width: 100%;
+  min-width: 0;
   pointer-events: none;
 }
 
+/* 右下角这颗键用颜色回答「这一下是谁的回合」：
+   暖金 = 轮到我（此时写「空过」），冷蓝 = 推动下一位（写「行动」），灰 = 顺位没跑起来（「播放」）。
+   字仍然是主读法，颜色只是把状态铺满整颗键，手牌上不再另画回合标记。 */
 .play-fab {
+  --play: #e8ad66;
+  --play-line: #e8ad6699;
+  --play-fill: #e8ad6638;
+  --play-fill-soft: #e8ad660f;
   position: fixed;
-  right: clamp(16px, 2vw, 34px);
+  right: var(--seat-play-right);
   bottom: clamp(16px, 2vw, 30px);
   z-index: 6;
   display: flex;
@@ -1334,40 +1343,119 @@ code {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  width: clamp(144px, 13.5vw, 200px);
-  height: clamp(144px, 13.5vw, 200px);
-  border: 1px solid #e0a35c8c;
+  width: var(--seat-play-w);
+  height: var(--seat-play-w);
+  border: 1px solid var(--play-line);
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 34%, #e0a35c33, #e0a35c0d 62%), var(--panel);
-  color: var(--accent);
+  background:
+    radial-gradient(circle at 50% 34%, var(--play-fill), var(--play-fill-soft) 62%), var(--panel);
+  color: var(--play);
   font: inherit;
   cursor: pointer;
   box-shadow: 0 18px 40px rgb(0 0 0 / 45%);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* 轮到我：暖金，整颗键比另外两档更亮一档。 */
+.play-fab--mine {
+  --play: #f0b46c;
+  --play-line: #f0b46cb3;
+  --play-fill: #f0b46c4a;
+  --play-fill-soft: #f0b46c14;
+}
+
+/* 推动下一位：冷蓝。和「我的回合」一眼分开，不靠读字。 */
+.play-fab--next {
+  --play: #9fc4e8;
+  --play-line: #9fc4e899;
+  --play-fill: #9fc4e833;
+  --play-fill-soft: #9fc4e80d;
+}
+
+/* 顺位还没跑起来：没有「谁」可指，退回中性灰。 */
+.play-fab--idle {
+  --play: #9aa4ae;
+  --play-line: #9aa4ae66;
+  --play-fill: #9aa4ae24;
+  --play-fill-soft: #9aa4ae0a;
 }
 
 .play-fab__mark {
+  position: relative;
+  z-index: 1;
   font-size: 30px;
   line-height: 1;
 }
 
 .play-fab__label {
+  position: relative;
+  z-index: 1;
   font-size: 16px;
   font-weight: 600;
   letter-spacing: 0.12em;
 }
 
+/* 按下的那一圈：key 每次点击都换，动画重新跑一遍，所以连点也看得见。 */
+.play-fab__ripple {
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6e8 0%, #fff6e8cc 30%, transparent 68%);
+  opacity: 0;
+  pointer-events: none;
+  animation: play-press 460ms ease-out;
+}
+
+@keyframes play-press {
+  from {
+    opacity: 0.5;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
 .play-fab:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: radial-gradient(circle at 50% 34%, #e0a35c47, #e0a35c16 62%), var(--panel);
+  border-color: var(--play);
+  background: radial-gradient(circle at 50% 34%, var(--play-fill), transparent 66%), var(--panel);
+}
+
+.play-fab:active:not(:disabled) {
+  transform: scale(0.965);
+  box-shadow:
+    0 6px 18px rgb(0 0 0 / 45%),
+    inset 0 0 0 1px var(--play-line);
+  filter: brightness(1.1);
+}
+
+.play-fab:focus-visible {
+  outline: 2px solid var(--play);
+  outline-offset: 4px;
 }
 
 .play-fab:disabled {
   cursor: default;
-  opacity: 0.5;
+  opacity: 0.55;
 }
 
 .board__seats .play-fab {
   pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-fab__ripple {
+    animation: none;
+    opacity: 0;
+  }
+
+  .play-fab:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 @media (max-width: 1080px) {
@@ -1376,16 +1464,6 @@ code {
     min-width: 74px;
     padding: 9px 12px;
   }
-}
-
-.card__now {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  font-size: 12px;
-  line-height: 1;
-  color: #dbe7f2;
-  filter: drop-shadow(0 0 6px rgb(219 231 242 / 55%));
 }
 
 /* 小一号的卡面装不下基础字号：同一套读法整体降一档，摘要再让出两行。 */

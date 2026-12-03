@@ -66,6 +66,102 @@ const items: Item[] = [
   },
 ];
 
+/**
+ * 「行囊塞满」那一档：开局四件之外再塞一包杂物，专门用来演手牌横向滚动。
+ *
+ * 两件穿在身上、其余都在包里，所以手牌是「主角 + 十四件」，一屏放不下。
+ * 这里只加数据，不改流程：拖拽、点开详情、切行都还是同一套。
+ */
+const packedItems: Item[] = [
+  ...items,
+  {
+    name: "粗麻绳",
+    kind: "material",
+    kindLabel: "材料",
+    reads: [],
+    description: "一捆被雨泡硬的粗麻绳，绳头散着，像是从哪张网上割下来的。",
+  },
+  {
+    name: "火折子",
+    kind: "consumable",
+    kindLabel: "消耗品",
+    reads: [],
+    description: "竹管里塞着引火的棉絮，晃一晃还能听见细碎的响。",
+  },
+  {
+    name: "干粮",
+    kind: "consumable",
+    kindLabel: "消耗品",
+    reads: [],
+    description: "用油纸包着的硬饼，边角已经发霉，掰开时掉渣。",
+  },
+  {
+    name: "旧地图",
+    kind: "valuable",
+    kindLabel: "贵重品",
+    reads: [],
+    description: "一张对折过很多次的皮纸，桥与河道的位置被手指磨得发白。",
+  },
+  {
+    name: "铜扣",
+    kind: "material",
+    kindLabel: "材料",
+    reads: [],
+    description: "从旧衣上拆下来的铜扣，背面刻着一个看不清的姓。",
+  },
+  {
+    name: "半瓶灯油",
+    kind: "consumable",
+    kindLabel: "消耗品",
+    reads: [],
+    description: "瓶口塞着布团，油只剩一半，晃起来有股呛人的烟味。",
+  },
+  {
+    name: "折刀",
+    kind: "weapon",
+    kindLabel: "武器",
+    reads: [{ label: "伤害", value: 2 }],
+    description: "一柄短折刀，刀刃上有几处卷口，刀柄缠着发黑的麻线。",
+    wearableSlot: { key: "weapon", label: "武器" },
+  },
+  {
+    name: "霉味药包",
+    kind: "consumable",
+    kindLabel: "消耗品",
+    reads: [],
+    description: "纸包上写着几味药名，纸角被潮气浸成了深色。",
+  },
+  {
+    name: "磨亮的铜板",
+    kind: "valuable",
+    kindLabel: "贵重品",
+    reads: [],
+    description: "一枚被摸得发亮的旧铜板，边缘薄得能割手。",
+  },
+  {
+    name: "木梳",
+    kind: "accessory",
+    kindLabel: "饰品",
+    reads: [],
+    description: "缺了两根齿的木梳，梳背刻着半朵花。",
+    wearableSlot: { key: "accessory", label: "饰品" },
+  },
+  {
+    name: "写坏的符纸",
+    kind: "material",
+    kindLabel: "材料",
+    reads: [],
+    description: "黄纸上的朱砂写到一半断了笔，符文歪向一边。",
+  },
+  {
+    name: "缺口的陶片",
+    kind: "material",
+    kindLabel: "材料",
+    reads: [],
+    description: "一片带着釉光的陶片，断口很新，像是刚摔的。",
+  },
+];
+
 /** 换装之后：干斗篷上身，另外两件都退回背包（四件一件不少）。 */
 const dressedItems: Item[] = items.map((item) => {
   const { wornSlot: _dropped, ...rest } = item;
@@ -185,6 +281,20 @@ export const innFixtures = {
     // 公共事件流走到第几条：与这一份的「记录」对得上（36 条）。
     messageCursor: 36,
     viewer,
+    stage,
+    names,
+    visitedStages: [{ stageId: "st1", name: "炉厅" }],
+  },
+
+  /**
+   * 行囊塞满：同一间炉厅、同一条时间线，只是包里多了一堆杂物。
+   *
+   * 这一档不铺记录，专门用来看手牌滚动；记录为空，未读数也跟着为 0。
+   */
+  packed: {
+    game: { ...game, version: 4 },
+    messageCursor: 0,
+    viewer: { ...viewer, items: packedItems },
     stage,
     names,
     visitedStages: [{ stageId: "st1", name: "炉厅" }],
@@ -327,6 +437,8 @@ export const innHistory = {
       visibility: "private",
     }),
   ],
+  // 这一档只演手牌滚动，不铺记录。
+  packed: [],
 } satisfies Record<keyof typeof innFixtures, GameMessage[]>;
 
 /** 事件流的一行：只写有变化的部分，其余按「发生在炉厅、公开、无人称」补齐。 */

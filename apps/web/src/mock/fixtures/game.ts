@@ -380,6 +380,12 @@ export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
       { actorId: "w1", actorName: "掌柜的", turns: 1 },
       { actorId: "g1", actorName: "盐贩子" },
     ]),
+    // 行囊塞满那一档沿用同一条顺位：手牌多，但回合、播放键都不变。
+    packed: seatOrder("o-inn-packed", [
+      { actorId: "t1", actorName: "无名旅人", control: "player", turns: 1 },
+      { actorId: "w1", actorName: "掌柜的" },
+      { actorId: "g1", actorName: "盐贩子" },
+    ]),
   },
   "dark-fantasy:bell-monastery": {
     // 只有自己一个人：轮到谁都是自己，播放一按就停。

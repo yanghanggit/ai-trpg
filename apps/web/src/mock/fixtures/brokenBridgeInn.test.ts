@@ -44,6 +44,18 @@ describe("断桥客栈 fixture", () => {
     expect(wornIn(changed.viewer.items)).toEqual(["干羊毛斗篷"]);
   });
 
+  it("行囊塞满：手牌够多，能真的横向滚", () => {
+    const packed = innFixtures.packed;
+    const unworn = packed.viewer.items.filter((item) => item.wornSlot === undefined);
+
+    // 两件仍穿在身上；包里十四件，加上主角卡，一屏放不下。
+    expect(packed.viewer.items).toHaveLength(16);
+    expect(unworn).toHaveLength(14);
+    expect(unworn.map((item) => item.name)).toEqual(
+      expect.arrayContaining(["干羊毛斗篷", "贴身的骨符", "粗麻绳", "缺口的陶片"]),
+    );
+  });
+
   it("记录里三种说话都在，耳语只有目标收得到", () => {
     const kinds = innHistory.active.map((entry) => entry.kind);
 

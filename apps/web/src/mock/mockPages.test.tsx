@@ -6,10 +6,10 @@ import { entryFixtures } from "./fixtures/entry";
 import { mockPackNames } from "./fixtures/game";
 import { mockPages } from "./mockPages";
 
-/** 按到轮到自己：卡上出现 ▶ 的那一下就是我的回合。穿脱只在这里做得了。 */
+/** 按到轮到自己：右下角按钮变成「我的回合」颜色那一下。穿脱只在这里做得了。 */
 function reachMyTurn() {
   for (let i = 0; i < 6; i += 1) {
-    if (document.querySelector(".card--self.card--now") !== null) {
+    if (document.querySelector(".play-fab--mine") !== null) {
       return;
     }
     const [key] = screen.getAllByRole("button", { name: /^(行动|空过|播放)$/ });
@@ -54,14 +54,13 @@ describe("mock 目录", () => {
       </MemoryRouter>,
     );
 
-    const markerOf = () =>
-      [...document.querySelectorAll(".card--now .card__title")].map((node) => node.textContent);
-    // 手牌只画「主角 + 道具」：开局轮不到我，所以没有带 ▶ 的卡。
-    expect(markerOf()).toEqual([]);
+    const myTurn = () => document.querySelector(".play-fab--mine") !== null;
+    // 开局轮不到我：右下角按钮不是「我的回合」那一档颜色。
+    expect(myTurn()).toBe(false);
     reachMyTurn();
-    expect(markerOf()).toEqual(["无名旅人"]);
+    expect(myTurn()).toBe(true);
 
-    // 卸下一件开局穿着的衣服：本地翻读数，同时记一个自己的回合——▶ 于是交给下一位。
+    // 卸下一件开局穿着的衣服：本地翻读数，同时记一个自己的回合——颜色于是交给下一位。
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
@@ -69,8 +68,8 @@ describe("mock 目录", () => {
     expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
     fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
 
-    // 轮不到我：手牌上没有带 ▶ 的卡（NPC 不再有卡）。
-    expect(markerOf()).toEqual([]);
+    // 轮不到我：右下角按钮回到「推动下一位」那一档（NPC 不再有卡）。
+    expect(myTurn()).toBe(false);
   });
 
   it("卸下之后：详情不关、记录多一条、卡上冒一个泡泡", () => {
