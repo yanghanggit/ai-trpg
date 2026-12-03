@@ -445,7 +445,7 @@ code {
   font-weight: 600;
 }
 
-/* 左下角的本人面板：左半肖像（菜单），右半是牌库四行（当前行高亮）。 */
+/* 左下角的本人面板：左半「本人」按钮（菜单），右半是牌库三行（当前行高亮）。 */
 .self-panel {
   position: fixed;
   left: clamp(14px, 2vw, 28px);
@@ -1623,7 +1623,7 @@ code {
   overflow-y: auto;
 }
 
-/* 牌库页：接近整页的管理面板，四行横向滚动。 */
+/* 牌库页：接近整页的管理面板，三行横向滚动。 */
 .sheet--deck {
   width: min(1180px, calc(100vw - 40px));
   height: min(920px, calc(100vh - 24px));

@@ -2,7 +2,7 @@ import type { GameView } from "../../../features/games/useGameView";
 import { DECK_ROW_MARKS, type DeckRows } from "./deck";
 
 /**
- * 左下角的本人面板：骷髅肖像开菜单，右边四行是牌库的当前行。
+ * 左下角的本人面板：左边「本人」按钮开菜单，右边三行是牌库的当前行。
  *
  * 属性读数不在这里（也不在菜单里）；生命压成肖像上的小读数，够看一眼。
  * 点某一行 → 由外层把当前行设成它并打开牌库页。

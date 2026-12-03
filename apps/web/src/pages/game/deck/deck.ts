@@ -1,14 +1,14 @@
 /**
  * 牌库的整理规则：四个自由容器、按卡片 id 对齐。
  *
- * 这里只有纯函数：牌库是客户端的视图状态，不改引擎、不落盘。四行没有分类语义，
+ * 这里只有纯函数：牌库是客户端的视图状态，不改引擎、不落盘。三行没有分类语义，
  * 卡片可以放到任意一行；「我」也是一张卡（`SELF_CARD_ID`），跟着一起移动。
  */
 
-export const DECK_ROW_COUNT = 4;
+export const DECK_ROW_COUNT = 3;
 
 /** 行号；行本身没有名字，也不绑定任何类别。 */
-export const DECK_ROW_MARKS = ["I", "II", "III", "IV"] as const;
+export const DECK_ROW_MARKS = ["I", "II", "III"] as const;
 
 /** 「我」在牌库里的卡 id；它不来自 `viewer.items`，但和道具一样占一个位置。 */
 export const SELF_CARD_ID = "__self__";
@@ -16,7 +16,7 @@ export const SELF_CARD_ID = "__self__";
 /** 牌库只关心名字；道具与「我」都是同一层的卡。 */
 export type DeckItem = { name: string };
 
-/** 四行卡片 id；行内顺序就是玩家整理出来的顺序。 */
+/** 三行卡片 id；行内顺序就是玩家整理出来的顺序。 */
 export type DeckRows = string[][];
 
 function emptyRows(): DeckRows {

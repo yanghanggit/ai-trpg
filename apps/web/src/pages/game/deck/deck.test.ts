@@ -9,18 +9,17 @@ describe("defaultRows", () => {
       [SELF_CARD_ID, "拾骨钩", "旧斗篷", "半截蜡烛", "塔门钥匙"],
       [],
       [],
-      [],
     ]);
   });
 
-  it("空牌库也有四行，「我」仍在第一行", () => {
-    expect(defaultRows([])).toEqual([[SELF_CARD_ID], [], [], []]);
+  it("空牌库也有三行，「我」仍在第一行", () => {
+    expect(defaultRows([])).toEqual([[SELF_CARD_ID], [], []]);
   });
 });
 
 describe("reconcile", () => {
   it("保留玩家的行与顺序，移除消失的，新卡追加到第一行", () => {
-    const rows = [["拾骨钩", "旧斗篷"], ["半截蜡烛", SELF_CARD_ID], ["塔门钥匙"], []];
+    const rows = [["拾骨钩", "旧斗篷"], ["半截蜡烛", SELF_CARD_ID], ["塔门钥匙"]];
     expect(
       reconcile(rows, [
         { name: "拾骨钩" },
@@ -28,28 +27,28 @@ describe("reconcile", () => {
         { name: "新的护甲" },
         { name: "塔门钥匙" },
       ]),
-    ).toEqual([["拾骨钩", "旧斗篷", "新的护甲"], [SELF_CARD_ID], ["塔门钥匙"], []]);
+    ).toEqual([["拾骨钩", "旧斗篷", "新的护甲"], [SELF_CARD_ID], ["塔门钥匙"]]);
   });
 
   it("同一张卡只留第一次出现的位置", () => {
-    expect(reconcile([["拾骨钩"], ["拾骨钩", SELF_CARD_ID], [], []], [{ name: "拾骨钩" }])).toEqual(
-      [["拾骨钩"], [SELF_CARD_ID], [], []],
-    );
+    expect(reconcile([["拾骨钩"], ["拾骨钩", SELF_CARD_ID], []], [{ name: "拾骨钩" }])).toEqual([
+      ["拾骨钩"],
+      [SELF_CARD_ID],
+      [],
+    ]);
   });
 
   it("找不到「我」就补回第一行最前", () => {
-    expect(reconcile([["拾骨钩"], [], [], []], [{ name: "拾骨钩" }])).toEqual([
+    expect(reconcile([["拾骨钩"], [], []], [{ name: "拾骨钩" }])).toEqual([
       [SELF_CARD_ID, "拾骨钩"],
-      [],
       [],
       [],
     ]);
   });
 
-  it("行数不足时补到四行", () => {
+  it("行数不足时补到三行", () => {
     expect(reconcile([[SELF_CARD_ID, "拾骨钩"]], [{ name: "拾骨钩" }])).toEqual([
       [SELF_CARD_ID, "拾骨钩"],
-      [],
       [],
       [],
     ]);
@@ -57,22 +56,22 @@ describe("reconcile", () => {
 });
 
 describe("moveCard", () => {
-  const rows = [["a", "b", "c"], ["d", "e"], [], []];
+  const rows = [["a", "b", "c"], ["d", "e"], []];
 
   it("跨行移动：从原行移除，插到目标位置", () => {
-    expect(moveCard(rows, "b", 1, 1)).toEqual([["a", "c"], ["d", "b", "e"], [], []]);
+    expect(moveCard(rows, "b", 1, 1)).toEqual([["a", "c"], ["d", "b", "e"], []]);
   });
 
   it("同一行往后挪：下标按移除后的行算", () => {
-    expect(moveCard(rows, "a", 0, 2)).toEqual([["b", "a", "c"], ["d", "e"], [], []]);
+    expect(moveCard(rows, "a", 0, 2)).toEqual([["b", "a", "c"], ["d", "e"], []]);
   });
 
   it("同一行往前挪", () => {
-    expect(moveCard(rows, "c", 0, 0)).toEqual([["c", "a", "b"], ["d", "e"], [], []]);
+    expect(moveCard(rows, "c", 0, 0)).toEqual([["c", "a", "b"], ["d", "e"], []]);
   });
 
   it("落到行末与夹取越界位置", () => {
-    expect(moveCard(rows, "a", 1, 99)).toEqual([["b", "c"], ["d", "e", "a"], [], []]);
+    expect(moveCard(rows, "a", 1, 99)).toEqual([["b", "c"], ["d", "e", "a"], []]);
   });
 
   it("找不到这张卡时原样返回", () => {
@@ -82,16 +81,16 @@ describe("moveCard", () => {
 
 describe("flattenRows", () => {
   it("按行序拼成整副牌", () => {
-    expect(flattenRows([["a"], ["b", "c"], [], ["d"]])).toEqual(["a", "b", "c", "d"]);
+    expect(flattenRows([["a"], ["b", "c"], ["d"]])).toEqual(["a", "b", "c", "d"]);
   });
 });
 
 describe("resolveDrop", () => {
-  const rows = [["a", "b"], ["c"], [], []];
+  const rows = [["a", "b"], ["c"], []];
 
   it("落在行容器：追加到行末", () => {
     expect(resolveDrop(rows, "row-1")).toEqual({ row: 1, index: 1 });
-    expect(resolveDrop(rows, "row-3")).toEqual({ row: 3, index: 0 });
+    expect(resolveDrop(rows, "row-2")).toEqual({ row: 2, index: 0 });
   });
 
   it("落在卡片：插到它前面", () => {

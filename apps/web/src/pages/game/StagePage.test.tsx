@@ -110,11 +110,10 @@ describe("StagePage", () => {
     expect(screen.getByRole("button", { name: /塔门钥匙/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /角色\s*收尸人卡尔/ })).not.toBeInTheDocument();
 
-    // 左下面板是四行计数：默认不分类，全部（含主角）在第一行。
+    // 左下面板是三行计数：默认不分类，全部（含主角）在第一行。
     expect(screen.getByRole("button", { name: /第 I 行，5 张/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /第 III 行，0 张/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /第 IV 行，0 张/ })).toBeInTheDocument();
 
     // 局的信息仍不铺在主页上。
     expect(screen.queryByText("鸦葬岗的夜")).not.toBeInTheDocument();
@@ -266,7 +265,7 @@ describe("StagePage", () => {
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
     expect(screen.queryByText("生命")).not.toBeInTheDocument();
 
-    // 左下面板：左半是「本人」按钮，右半是牌库四行。
+    // 左下面板：左半是「本人」按钮，右半是牌库三行。
     const panel = screen.getByRole("button", { name: "本人与菜单" });
     expect(panel).toHaveTextContent("本人");
     expect(panel).toHaveTextContent("9");
@@ -290,19 +289,19 @@ describe("StagePage", () => {
     expect(within(me).queryByText("属性")).not.toBeInTheDocument();
   });
 
-  it("左下面板是牌库四行：点一行打开牌库", () => {
+  it("左下面板是牌库三行：点一行打开牌库", () => {
     renderGame();
 
     fireEvent.click(screen.getByRole("button", { name: /第 I 行，5 张/ }));
 
     const deck = screen.getByRole("dialog", { name: "我的牌" });
-    // 主角也在牌里；四行容器空着也保留。
+    // 主角也在牌里；三行容器空着也保留。
     expect(within(deck).getByRole("button", { name: /主角 拾骨人伊莱/ })).toBeInTheDocument();
     expect(within(deck).getByRole("button", { name: /饰品 旧骨哨/ })).toBeInTheDocument();
     // 已装备的拾骨钩不进牌库，也不带「穿着」标记。
     expect(within(deck).queryByRole("button", { name: /武器 拾骨钩/ })).not.toBeInTheDocument();
     expect(within(deck).queryByText("穿着")).not.toBeInTheDocument();
-    expect(within(deck).getAllByText("拖动卡片到这里")).toHaveLength(3);
+    expect(within(deck).getAllByText("拖动卡片到这里")).toHaveLength(2);
   });
 
   it("从主角明细点已装备的道具：道具浮窗直接开，穿脱走同一条路", () => {
