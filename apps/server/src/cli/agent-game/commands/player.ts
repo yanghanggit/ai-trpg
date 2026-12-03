@@ -337,7 +337,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-inspect",
     group: GROUP,
-    summary: "查看目标随身携带的全部道具（占一次行动；察觉看敏捷）",
+    summary: "查看目标随身携带的全部道具（占一次行动；会惊动对方）",
     options: [gameOption(), actorOption(), targetOption()],
     schema: targetInput,
     run: (input, ctx) =>

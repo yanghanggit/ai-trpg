@@ -35,7 +35,7 @@ export function resolveReveal(
 /**
  * 一次「从暗处现身」的舞台可见事实。
  *
- * 用于显式 `reveal`，以及动作本身不写给舞台的自动破隐（耳语、被察觉的窃取）。
+ * 用于显式 `reveal`，以及动作本身不写给舞台的自动破隐（耳语、窃取）。
  * 舞台广播会按观察者渲染引用；公共事件与舞台记忆仍用真名，属上帝视角与舞台全知。
  */
 export async function announceReveal(

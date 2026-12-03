@@ -179,7 +179,7 @@ describe("resolveRules", () => {
     expect(resolveRules({ params: { lifestealRate: 0.5 } }).params.lifestealRate).toBe(0.5);
     expect(resolveRules({ switches: { strengthAddsToAttack: false } }).switches).toMatchObject({
       strengthAddsToAttack: false,
-      agilityGovernsAwareness: true,
+      actionOrderByAgility: true,
     });
   });
 });

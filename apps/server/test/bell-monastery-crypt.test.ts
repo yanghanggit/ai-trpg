@@ -15,7 +15,6 @@ import {
   playerFit,
   playerLoot,
   playerMove,
-  playerSteal,
   runStageTurn,
   takeActorControl,
 } from "../src/game";
@@ -74,15 +73,9 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     await playerMove(handle.db, slug, "无名者", { targetStageRef: "墓园" });
     await playerMove(handle.db, slug, "无名者", { targetStageRef: "地窖" });
 
-    // 鼠王比无名者敏捷：活着的钟舌偷不到，这条路线是打死它再搜尸体。
-    await expect(
-      playerSteal(handle.db, slug, "无名者", {
-        targetActorRef: "鼠王",
-        itemName: "旧钟的钟舌",
-      }),
-    ).rejects.toThrow("比你敏捷，你没能得手");
-
     // 钟舌是鼠王随身收着的 valuable，不是身体材料：打死它才会落到尸体背包里。
+    // 注意：偷窃不再比敏捷，「活着的钟舌偷不到」不再是引擎拦下来的——这条主线
+    // 现在靠内容（鼠王打不动、钟舌是它随身的唯一目标）而不是判定来维持。
     // 鼠王打不动（block 100）：这里直接写库把 hp 归零跳过战斗，钟舌留在它的背包里。
     // 与 `actor-status.test.ts` 里造尸体的做法一致；存取边界只约束 src/game。
     const corpse = created.world.stages

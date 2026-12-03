@@ -259,7 +259,7 @@ const SHARED_BLADE = {
   affixes: TEST_BLADE.affixes,
 };
 
-/** 只改一个角色的敏捷：察觉与窃取成败都拿它比较。 */
+/** 只改一个角色的敏捷：行动顺位拿它排序。 */
 const withAgility = (world: World, name: string, agility: number): World => ({
   ...world,
   actors: world.actors.map((actor) =>
@@ -430,7 +430,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await handle.pool.end();
   });
 
-  it("steals silently when the thief is more agile than the target", async () => {
+  it("steals and always leaves a trace the target can feel", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "窃取测试局",
@@ -456,23 +456,22 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(keeper?.items.map((item) => item.name)).toContain("铅封提灯");
     expect(monk?.items.map((item) => item.name)).not.toContain("铅封提灯");
 
-    // 守烬人敏捷 4，提灯修士 3：偷得走，也不留观察。
+    // 窃取一定留痕：目标收到「你被窃取」，窃取者的反馈也写明被察觉。
     const memories = await getGameMemories(handle.db, created.game.id);
     const keeperMemory = memories.find((memory) => memory.name === "守烬人");
-    expect(keeperMemory?.messages.some((message) => message.content.includes("没有惊动对方"))).toBe(
+    expect(keeperMemory?.messages.some((message) => message.content.includes("察觉到了"))).toBe(
       true,
     );
     const monkMemory = memories.find((memory) => memory.name === "提灯修士");
+    expect(monkMemory?.messages.some((message) => message.content.includes("你被窃取"))).toBe(true);
+    // 观察范围仍只到目标：同舞台旁人拿不到这条。
     const observerMemory = memories.find((memory) => memory.name === "缄默抄经人");
-    expect(monkMemory?.messages.some((message) => message.content.includes("你被窃取"))).toBe(
-      false,
-    );
     expect(observerMemory?.messages.some((message) => message.content.includes("取走了"))).toBe(
       false,
     );
   });
 
-  it("steals with a notice at equal agility and fails below it", async () => {
+  it("steals regardless of agility, and nobody else hears about it", async () => {
     const equalWorld = withAgility(ITEM_WORLD, "提灯修士", 4);
     const equalGame = await createGame(handle.db, {
       username: DEMO_USER.username,
@@ -497,7 +496,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         ?.messages.some((message) => message.content.includes("察觉到了")),
     ).toBe(true);
 
-    // 目标更快：整次行动被拒，什么也没搬走。
+    // 目标更敏也不例外：不再有「比你敏捷，你没能得手」这一档。
     const quickWorld = withAgility(ITEM_WORLD, "提灯修士", 9);
     const quickGame = await createGame(handle.db, {
       username: DEMO_USER.username,
@@ -505,22 +504,21 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       world: quickWorld,
     });
     await takeActorControl(handle.db, quickGame.game.slug, "守烬人");
-    await expect(
-      playerSteal(handle.db, quickGame.game.slug, "守烬人", {
-        targetActorRef: "提灯修士",
-        itemName: "铅封提灯",
-      }),
-    ).rejects.toThrow("比你敏捷，你没能得手");
+    const quick = await playerSteal(handle.db, quickGame.game.slug, "守烬人", {
+      targetActorRef: "提灯修士",
+      itemName: "铅封提灯",
+    });
+    expect(quick.ok).toBe(true);
     const quickState = await getGameState(handle.db, quickGame.game.slug);
     expect(
       quickState.world.stages
         .flatMap((stage) => stage.actors)
         .find((actor) => actor.name === "提灯修士")
         ?.items.map((item) => item.name),
-    ).toContain("铅封提灯");
+    ).not.toContain("铅封提灯");
   });
 
-  it("inspects without a trace when more agile, and leaves the list to the inspector", async () => {
+  it("inspects with a trace, and leaves the list to the inspector", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "查看行囊测试局",
@@ -552,10 +550,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(feedback).toContain("铅封提灯");
     expect(feedback).toContain("已穿戴");
 
-    // 守烬人敏捷 4 > 提灯修士 3：目标没有察觉；别的舞台更收不到任何观察。
+    // 查看一定留痕：目标收到「有人在查看你的道具」；别的舞台仍收不到。
     const monkMemory = memories.find((memory) => memory.name === "提灯修士");
     expect(monkMemory?.messages.some((item) => item.content.includes("有人在查看你的道具"))).toBe(
-      false,
+      true,
     );
     const otherStageMemory = memories.find((memory) => memory.name === "缄默抄经人");
     expect(otherStageMemory?.messages.some((item) => item.content.includes("查看"))).toBe(false);
@@ -568,11 +566,11 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(monk?.equipment.armor).toBe("铅封提灯");
   });
 
-  it("lets the target notice an inspection when agility is not higher", async () => {
+  it("lets the target notice an inspection even when agility is higher", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "查看被察觉测试局",
-      world: withAgility(ARMORED_MONK_WORLD, "提灯修士", 4),
+      world: withAgility(ARMORED_MONK_WORLD, "提灯修士", 1),
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     const inspected = await playerInspect(handle.db, created.game.slug, "守烬人", {

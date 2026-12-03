@@ -376,7 +376,7 @@ export const ACTOR_ACTIONS = {
         action,
         await context.visible(action.targetActorHandle),
       ),
-    reveals: (resolved) => resolved.noticed,
+    reveals: () => true,
     revealEvent: true,
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "steal" }>>(async (context, resolved) =>
       applySteal(
@@ -396,7 +396,6 @@ export const ACTOR_ACTIONS = {
     parse: parseInspect,
     resolve: async (context, action) =>
       resolveInspect(
-        context.executor,
         context.stage,
         context.actorRow,
         action,

@@ -63,6 +63,15 @@ describe("可用动作清单", () => {
     expect(screen.queryByText(/最多 \d+ 个目标/)).not.toBeInTheDocument();
   });
 
+  it("纯读数：没有输入、没有提交，只有关闭", () => {
+    renderDialog();
+
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /提交|确定|发送/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "关闭" })).toBeInTheDocument();
+  });
+
   it("空态、读中、报错各说一句话", () => {
     renderDialog({ actions: [] });
     expect(screen.getByText("此刻没有可用动作。")).toBeInTheDocument();

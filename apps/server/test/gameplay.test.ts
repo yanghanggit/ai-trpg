@@ -2,16 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   actorDamage,
   attackPower,
-  awarenessRuleText,
   effectiveSourcesOf,
   equipmentFinalsOf,
   GAMEPLAY_RULES,
   type GameplayRules,
   guardPower,
-  inspectNoticed,
   mitigatedDamage,
   orderActors,
-  stealOutcome,
   strengthToDamage,
   unarmedAttackPower,
 } from "../src/game/gameplay";
@@ -25,7 +22,6 @@ const withRules = (rules: Partial<GameplayRules>): GameplayRules => ({
 });
 
 const STRENGTH_OFF = withRules({ strengthAddsToAttack: false });
-const AWARENESS_OFF = withRules({ agilityGovernsAwareness: false });
 const ORDER_OFF = withRules({ actionOrderByAgility: false });
 
 const item = (name: string, stats: Partial<Stats>) => ({
@@ -46,10 +42,9 @@ const wearer = {
 };
 
 describe("gameplay rules", () => {
-  it("默认三条玩法规则都开着", () => {
+  it("默认两条玩法规则都开着", () => {
     expect(GAMEPLAY_RULES).toEqual({
       strengthAddsToAttack: true,
-      agilityGovernsAwareness: true,
       actionOrderByAgility: true,
     });
   });
@@ -152,40 +147,6 @@ describe("source and final collection", () => {
     // 终值仍只来自穿戴：效果不参与格挡与武器伤害。
     expect(equipmentFinalsOf(effected)).toEqual({ ...EMPTY_STATS, damage: 2, block: 3 });
     expect(attackPower(effectiveSourcesOf(effected), equipmentFinalsOf(effected))).toBe(3);
-  });
-});
-
-describe("agility contests", () => {
-  it("查看：只有自己更快才不留痕迹", () => {
-    expect(inspectNoticed({ self: 5, target: 4 }, true)).toBe(false);
-    expect(inspectNoticed({ self: 4, target: 4 }, true)).toBe(true);
-    expect(inspectNoticed({ self: 3, target: 4 }, true)).toBe(true);
-  });
-
-  it("查看：尸体不会察觉，关掉规则后活人也不察觉", () => {
-    expect(inspectNoticed({ self: 1, target: 9 }, false)).toBe(false);
-    expect(inspectNoticed({ self: 1, target: 9 }, true, AWARENESS_OFF)).toBe(false);
-  });
-
-  it("窃取：达不到目标敏捷就不成立，持平得手但被察觉", () => {
-    expect(stealOutcome({ self: 6, target: 5 })).toEqual({ allowed: true, noticed: false });
-    expect(stealOutcome({ self: 5, target: 5 })).toEqual({ allowed: true, noticed: true });
-    expect(stealOutcome({ self: 4, target: 5 })).toEqual({ allowed: false, noticed: false });
-  });
-
-  it("窃取：关掉规则后恒得手且不被察觉", () => {
-    expect(stealOutcome({ self: 1, target: 9 }, AWARENESS_OFF)).toEqual({
-      allowed: true,
-      noticed: false,
-    });
-  });
-
-  it("面向 agent 的表述跟着开关走", () => {
-    expect(awarenessRuleText("inspect")).toContain("你的敏捷高于目标时无人察觉");
-    expect(awarenessRuleText("steal")).toContain("持平也能得手");
-    // 关掉后不能再描述一套已经不存在的判定。
-    expect(awarenessRuleText("inspect", AWARENESS_OFF)).toBe("查看不会惊动任何人。");
-    expect(awarenessRuleText("steal", AWARENESS_OFF)).toBe("窃取不会被拦下，也不会惊动对方。");
   });
 });
 

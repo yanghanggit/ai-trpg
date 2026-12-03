@@ -1,4 +1,3 @@
-import { GAMEPLAY_RULES } from "../../gameplay";
 import { isHandleRef } from "../../kernel/addressing";
 import type { ActorTurnContext } from "./context";
 
@@ -46,28 +45,15 @@ const unarmedHint: Hint = (context) => {
 };
 
 // 取物前通常要先看清名字：inspect 与 steal / loot 各占一次行动，所以分两回合走。
+// 查看与窃取都会留痕：这条提示只说先后，代价写在各自工具描述里。
 const inspectHint: Hint = (context) =>
   context.allowed.includes("inspect") &&
   (context.allowed.includes("steal") || context.allowed.includes("loot"))
-    ? "不知道对方身上有什么、或者记不准道具名时，先 inspect 看清，下个回合再取。"
+    ? "不知道对方身上有什么、或者记不准道具名时，先 inspect 看清，下个回合再取。查看会惊动目标，别当成免费的侦察。"
     : "";
-
-// 察觉与成败都看敏捷：自己这一侧的数值在「你的状态」里，对方的敏捷只能靠试。
-// 规则开关归玩法层；关掉时两件事都不再有代价，也就不必再提示。
-const agilityHint: Hint = (context) => {
-  if (!GAMEPLAY_RULES.agilityGovernsAwareness) {
-    return "";
-  }
-  if (context.allowed.includes("steal")) {
-    return "查看与窃取比敏捷：你比目标敏捷时两件事都不留痕迹；持平能偷到，但对方会察觉；不如对方时偷不到，查看也会被发现。";
-  }
-  return context.allowed.includes("inspect")
-    ? "查看比敏捷：你比目标敏捷时对方不会察觉，否则对方知道你在看他的东西。"
-    : "";
-};
 
 /** 顺序即提示词的顺序；空提示自然消失。 */
-const HINTS: readonly Hint[] = [knowledgeHint, identityHint, unarmedHint, inspectHint, agilityHint];
+const HINTS: readonly Hint[] = [knowledgeHint, identityHint, unarmedHint, inspectHint];
 
 /** 把本轮适用的提示按固定顺序拼成一段；没有一条适用时返回空串。 */
 export function renderHints(context: ActorTurnContext): string {

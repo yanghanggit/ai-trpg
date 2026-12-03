@@ -47,7 +47,8 @@ type StagePageProps = {
    */
   renderHistory: (args: { slug: string; onClose: () => void }) => ReactNode;
   /**
-   * 「动作」浮窗：这一版只显示此刻能用的动作清单，内容由外层注入。
+   * 「可用动作」浮窗：只显示此刻能用的动作清单，内容由外层注入。
+   * 它是能力读数，不是行动入口——所以页面只负责开与关，不在这里接提交。
    * 清单要连服务端才拿得到，页面只负责开与关；mock 传 fixture，同一个按钮照样点得开。
    */
   renderActions: (args: { onClose: () => void }) => ReactNode;

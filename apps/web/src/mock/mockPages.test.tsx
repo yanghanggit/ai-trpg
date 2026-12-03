@@ -154,7 +154,7 @@ describe("mock 目录", () => {
 
     const openActions = () => {
       fireEvent.click(screen.getByRole("button", { name: "动作" }));
-      return screen.getByRole("dialog", { name: "动作" });
+      return screen.getByRole("dialog", { name: "可用动作" });
     };
 
     // 提着拾骨钩：挥击由它借出来，来源写在行上。

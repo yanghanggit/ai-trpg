@@ -9,7 +9,7 @@ import type { EquipmentSlots } from "../kernel/types";
  * （穿戴中的 `damage` / `block`，加上本次动手而没在穿戴中的那件）。两类分开收集，
  * 不再并进同一个 `Stats` 桶——分层见 `docs/attributes.md`。
  *
- * 只做收集，不做换算：攻击力、格挡、察觉与否归 `combat.ts` / `awareness.ts`。
+ * 只做收集，不做换算：攻击力与格挡归 `combat.ts`。
  * 读库是调用方的事，这里全是纯函数，数据库行与运行时状态共用同一套判断。
  *
  * `maxHp` 是源属性，但装备带来的 `maxHp` 没有读取点：生命上限仍取角色自身的

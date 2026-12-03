@@ -107,7 +107,7 @@ export const ACTION_SUMMARIES: Record<ActionKind, string> = {
   cleave: "用装备的武器同时攻击同舞台的多个目标",
   brawl: "用身体与同舞台目标肉搏",
   steal: "从活着的目标身上取物",
-  inspect: "查看同舞台目标随身携带的全部道具（察觉看敏捷）",
+  inspect: "查看同舞台目标随身携带的全部道具",
   loot: "从同舞台的尸体上搜走道具（默认全部）",
   give: "把自己的道具交给目标",
   pickup: "拾起舞台道具",

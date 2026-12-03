@@ -1,11 +1,10 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { awarenessRuleText, effectiveSourcesOf, stealOutcome } from "../gameplay";
 import { withoutEquippedItem } from "../item-state";
 import { type AddressLookup, actionRef } from "../kernel/addressing";
 import type { StealAction } from "../kernel/types";
-import { assertNotSelf, isAlive, resolveActorItem, wearerView } from "../lookup";
+import { assertNotSelf, isAlive, resolveActorItem } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
 import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
@@ -18,7 +17,8 @@ export function buildStealTool(targetActorHandles: readonly string[]): ToolDefin
     type: "function",
     function: {
       name: "steal",
-      description: `把一次窃取加入计划：从同舞台的活人身上取走一件背包里的道具，拿不走目标穿戴中的东西。${awarenessRuleText("steal")}尸体不能偷，用 loot。`,
+      description:
+        "把一次窃取加入计划：从同舞台的活人身上取走一件背包里的道具，拿不走目标穿戴中的东西。动手一定留下痕迹，目标会察觉。尸体不能偷，用 loot。",
       parameters: {
         type: "object",
         properties: {
@@ -48,7 +48,7 @@ export function parseSteal(args: Record<string, unknown>): StealAction {
 /**
  * 偷窃只看活人：死者的东西走 loot，两边的拒绝文案互相指路。
  *
- * 成败与痕迹由玩法层判定（`gameplay/awareness.ts`），这里只把结论落成拒绝或 `noticed`。
+ * 这里只做结构校验（不能偷自己、不能偷穿戴中的东西）；察觉与否不判定，一律留痕。
  */
 export async function resolveSteal(
   executor: Executor,
@@ -61,18 +61,6 @@ export async function resolveSteal(
   if (!isAlive(target)) {
     throw new GameError("invalid_action", `${target.name}已经死了，搜刮尸体用 loot`);
   }
-  const [thief, targetView] = await Promise.all([
-    wearerView(executor, actorRow.actor),
-    wearerView(executor, target),
-  ]);
-  const [thiefSources, targetSources] = [effectiveSourcesOf(thief), effectiveSourcesOf(targetView)];
-  const outcome = stealOutcome({
-    self: thiefSources.agility,
-    target: targetSources.agility,
-  });
-  if (!outcome.allowed) {
-    throw new GameError("invalid_action", `${target.name}比你敏捷，你没能得手`);
-  }
   const transferItem = await resolveActorItem(executor, target.id, action.itemName);
   if (Object.values(target.equipment).includes(transferItem.name)) {
     throw new GameError(
@@ -80,14 +68,7 @@ export async function resolveSteal(
       `${target.name}还活着，拿不走已装备的道具: ${transferItem.name}`,
     );
   }
-  return {
-    kind: "steal",
-    action,
-    stage,
-    target,
-    transferItem,
-    noticed: outcome.noticed,
-  };
+  return { kind: "steal", action, stage, target, transferItem };
 }
 
 export async function applySteal(
@@ -119,21 +100,18 @@ export async function applySteal(
     visibility: "private",
     content,
   });
-  // 不被察觉的窃取不写对方的观察：受害者记忆里没有这一笔，公共流仍是上帝视角。
-  if (resolved.noticed) {
-    await appendItemObservations(
-      executor,
-      gameId,
-      resolved.stage,
-      {
-        actor: thief,
-        itemName: item.name,
-        event: "steal",
-        target,
-      },
-      trace,
-    );
-  }
+  await appendItemObservations(
+    executor,
+    gameId,
+    resolved.stage,
+    {
+      actor: thief,
+      itemName: item.name,
+      event: "steal",
+      target,
+    },
+    trace,
+  );
   await appendStageMemory(
     executor,
     gameId,
@@ -145,8 +123,7 @@ export async function applySteal(
     },
     trace,
   );
-  const noticedNote = resolved.noticed
-    ? `${actionRef(address(target.id))}察觉到了`
-    : "没有惊动对方";
-  return `你从${actionRef(address(target.id))}身上取走了${item.name}；${noticedNote}。`;
+  return `你从${actionRef(address(target.id))}身上取走了${item.name}；${actionRef(
+    address(target.id),
+  )}察觉到了。`;
 }

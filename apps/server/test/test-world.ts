@@ -106,7 +106,7 @@ export const TEST_WORLD: World = {
       },
       hp: 12,
       // 攻击力全部来自源属性：力量 6 = 旧的 strength 0 + damage 6，数值断言不变；
-      // 力量如何进入挥击/横扫由专门的用例覆盖。敏捷按 4，用于察觉与窃取的比较。
+      // 力量如何进入挥击/横扫由专门的用例覆盖。敏捷按 4，用于行动顺位的排序。
       // 防御只能来自装备：旧的角色 block 2 落在那件斗篷上。
       stats: { maxHp: 12, strength: 6, wisdom: 2, agility: 4, damage: 0, block: 0 },
       equipment: { weapon: "裂齿短刃", armor: "旧羊毛斗篷" },

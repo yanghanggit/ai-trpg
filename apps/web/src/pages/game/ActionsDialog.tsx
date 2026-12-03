@@ -14,10 +14,11 @@ function sourceLabel(source: ViewerAction["source"]): string {
 }
 
 /**
- * 可用动作清单：这一版只回答「此刻能做什么」，不做选目标、不提交。
+ * 可用动作清单：一行一个动作，只回答「此刻能做什么」。
  *
- * 一行一个动作：说明、标识、来源。数据里还有目标、舞台、锚点这些候选，是留给
- * 「真的去做」那一刻的，不摆在静态清单里——清单里出现动态解释，读起来就不再是能力本身。
+ * 这是能力读数，不是行动入口：不选目标、不提交、不摆候选。候选（目标 / 舞台 /
+ * 锚点 / 舞台道具）是动手那一刻的东西，放进静态清单就会把「能做什么」与
+ * 「这一下怎么做」混成一份。动作的种类与合并结果全部来自服务端，页面不推导。
  */
 export default function ActionsDialog({
   actions,
@@ -31,7 +32,7 @@ export default function ActionsDialog({
   onClose: () => void;
 }) {
   return (
-    <Dialog title="动作" variant="grid" onClose={onClose}>
+    <Dialog title="可用动作" variant="grid" onClose={onClose}>
       {error === null ? null : (
         <p className="form-error" role="alert">
           {error}

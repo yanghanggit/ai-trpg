@@ -30,8 +30,8 @@ import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
-/** 测试局：抄经人开局隐匿；给守烬人一枚可偷的铜币；敏捷可调用来覆盖察觉。 */
-function worldWith(options: { scribeAgility?: number } = {}): World {
+/** 测试局：抄经人开局隐匿；给守烬人一枚可偷的铜币。 */
+function worldWith(): World {
   return {
     ...TEST_WORLD,
     contentVersion: "test-concealment.v1",
@@ -40,7 +40,6 @@ function worldWith(options: { scribeAgility?: number } = {}): World {
         return {
           ...actor,
           concealed: true,
-          stats: { ...actor.stats, agility: options.scribeAgility ?? 4 },
           actions: ["steal", "inspect", "call", ...actor.actions, "reveal"],
           proficiencies: [
             ...(actor.proficiencies ?? []),
@@ -122,11 +121,11 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     await handle.pool.end();
   });
 
-  async function create(options: { scribeAgility?: number } = {}) {
+  async function create() {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: `隐匿测试局-${Math.random().toString(36).slice(2, 8)}`,
-      world: worldWith(options),
+      world: worldWith(),
     });
     await Promise.all([
       takeActorControl(handle.db, created.game.slug, "守烬人"),
@@ -238,7 +237,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     expect(memoriesOf(memories, "守烬人")).not.toContain("从暗处现身");
   });
 
-  it("隐匿中查看被察觉时，只给目标匿名提示，仍保持隐匿", async () => {
+  it("隐匿中查看留痕但只给目标匿名提示，仍保持隐匿", async () => {
     const slug = await create();
     await gather(slug);
     const result = await playerInspect(handle.db, slug, "缄默抄经人", {
@@ -254,29 +253,20 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     expect(target).not.toContain("缄默抄经人");
   });
 
-  it("窃取被察觉才现身；未被察觉时保持隐匿", async () => {
-    const noticedSlug = await create();
-    await gather(noticedSlug);
-    const noticed = await playerSteal(handle.db, noticedSlug, "缄默抄经人", {
+  it("隐匿中窃取一律先现身：不留无声的窃取", async () => {
+    const slug = await create();
+    await gather(slug);
+    const stolen = await playerSteal(handle.db, slug, "缄默抄经人", {
       targetActorRef: "守烬人",
       itemName: "旧铜币",
     });
-    expect(noticed.ok).toBe(true);
-    const noticedState = await getGameState(handle.db, noticedSlug);
-    expect(actorIn(noticedState, "缄默抄经人").concealed).toBe(false);
+    expect(stolen.ok).toBe(true);
 
-    // 比目标敏捷时不会察觉，也就继续隐匿。
-    const quietSlug = await create({ scribeAgility: 10 });
-    await gather(quietSlug);
-    const quiet = await playerSteal(handle.db, quietSlug, "缄默抄经人", {
-      targetActorRef: "守烬人",
-      itemName: "旧铜币",
-    });
-    expect(quiet.ok).toBe(true);
-    const quietState = await getGameState(handle.db, quietSlug);
-    expect(actorIn(quietState, "缄默抄经人").concealed).toBe(true);
-    const quietMemories = await getGameMemories(handle.db, quietState.game.id);
-    expect(memoriesOf(quietMemories, "守烬人")).not.toContain("取走了");
+    const state = await getGameState(handle.db, slug);
+    expect(actorIn(state, "缄默抄经人").concealed).toBe(false);
+    // 现身是一条舞台可见的事件，窃取本身只写给目标。
+    const memories = await getGameMemories(handle.db, state.game.id);
+    expect(memoriesOf(memories, "守烬人")).toContain("取走了");
   });
 
   it("隐匿移动不写旁人观察；之后可重新隐匿与主动现身", async () => {
