@@ -47,8 +47,8 @@ export function toItemState(row: {
   switch (row.kind) {
     case "weapon":
       return { ...base, kind: "weapon" };
-    case "equipment":
-      return { ...base, kind: "equipment" };
+    case "armor":
+      return { ...base, kind: "armor" };
     case "accessory":
       return { ...base, kind: "accessory" };
     case "consumable":
@@ -65,7 +65,7 @@ export function toItemState(row: {
 }
 
 export function isWearable(item: ItemState): item is WearableItemState {
-  return item.kind === "weapon" || item.kind === "equipment" || item.kind === "accessory";
+  return item.kind === "weapon" || item.kind === "armor" || item.kind === "accessory";
 }
 
 /**

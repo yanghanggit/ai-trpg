@@ -80,7 +80,8 @@ describe("道具详情", () => {
     const art = screen.getByRole("img", { name: "立绘预留" });
     expect(art).toBeInTheDocument();
     expect(art).toHaveTextContent("干羊毛斗篷");
-    expect(art).toHaveTextContent("装备");
+    // 大类名只说它是什么：护甲就说护甲，「装备」是武器 / 护甲 / 饰品的上位说法。
+    expect(art).toHaveTextContent("护甲");
     expect(screen.getByRole("dialog", { name: "干羊毛斗篷" })).toContainElement(art);
   });
 

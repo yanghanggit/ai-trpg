@@ -4,7 +4,6 @@ import { actors, games, stages, worlds } from "../../db/schema";
 import { type TraceContext, traceEvent } from "../../debug/trace";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";
-import { applyWearChanges } from "../actions/wear";
 import type { AffixRequest } from "../agents/affixes";
 import { GameError } from "../errors";
 import { type AddressLookup, sanitizeActorFacingText } from "../kernel/addressing";
@@ -161,8 +160,7 @@ export async function settlePlan(
     const plannedExtras =
       (plan?.identities?.length ?? 0) +
       (plan?.routes?.length ?? 0) +
-      (plan?.routeFailures?.length ?? 0) +
-      (plan?.wear?.length ?? 0);
+      (plan?.routeFailures?.length ?? 0);
     if (!plan || (plan.actions.length === 0 && plannedExtras === 0)) {
       await appendMemoryResult("# 行动结果\n本轮没有提交有效行动计划，状态未改变。", {
         kind: MEMORY_KINDS.planFailed,
@@ -228,29 +226,6 @@ export async function settlePlan(
     const pendingMemory: { content: string; metadata: Record<string, unknown> }[] = [];
     const killed = new Map<string, DeathTrigger>();
     let needsStage = false;
-    if (resolved.wear) {
-      const wearAddress = await stageAddressLookup(
-        tx,
-        gameId,
-        actorRow.actor.id,
-        actorRow.stage.id,
-      );
-      const wearStageRefs = await listStageActorRefs(tx, actorRow.stage.id);
-      const worn = await applyWearChanges(tx, gameId, actorRow, resolved.wear, now);
-      const feedback = `# 行动结果\n${worn.feedback}`;
-      applied.push({
-        event: "applied",
-        actionKind: "wear",
-        feedback,
-        ...(worn.affectsAppearance ? { affectsAppearance: true } : {}),
-      });
-      pendingMemory.push({
-        content: sanitizeActorFacingText(feedback, wearStageRefs, wearAddress, [], {
-          resolveHandles: false,
-        }),
-        metadata: { kind: MEMORY_KINDS.actionFeedback },
-      });
-    }
 
     for (const [actionIndex, action] of resolved.actions.entries()) {
       const spec = actionSpec(action.kind);
@@ -374,13 +349,9 @@ export async function settlePlan(
           })
         : undefined;
 
-    // 一次写入事务只推一次版本：动过 GameState（动作落账、批量换装、或只改名写
+    // 一次写入事务只推一次版本：动过 GameState（动作落账，或只改名写
     // `signatureNames`）就推；纯记忆的路线与拒绝不进 GameState，不推。
-    if (
-      resolved.actions.length > 0 ||
-      resolved.wear !== undefined ||
-      resolved.identities.length > 0
-    ) {
+    if (resolved.actions.length > 0 || resolved.identities.length > 0) {
       await bumpGameVersion(tx, gameId, now);
     }
 

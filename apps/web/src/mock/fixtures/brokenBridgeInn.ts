@@ -33,8 +33,8 @@ type Item = GameView["viewer"]["items"][number];
 const items: Item[] = [
   {
     name: "湿透的旧斗篷",
-    kind: "equipment",
-    kindLabel: "装备",
+    kind: "armor",
+    kindLabel: "护甲",
     reads: [{ label: "格挡", value: 1 }],
     description: "粗呢斗篷在雨里泡透了，下摆滴着泥水，肩缝磨得发白；兜帽的边缘已经卷起。",
     wearableSlot: { key: "armor", label: "护甲" },
@@ -42,8 +42,8 @@ const items: Item[] = [
   },
   {
     name: "干羊毛斗篷",
-    kind: "equipment",
-    kindLabel: "装备",
+    kind: "armor",
+    kindLabel: "护甲",
     reads: [{ label: "格挡", value: 2 }],
     description: "从行李底层翻出来的一件干羊毛斗篷，领口缝着补丁，还带着旧行李的霉味。",
     wearableSlot: { key: "armor", label: "护甲" },

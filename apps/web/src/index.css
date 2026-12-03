@@ -438,34 +438,6 @@ code {
   border-bottom: 1px solid rgb(255 255 255 / 4%);
 }
 
-/* 试穿提示：与圆形键的「提交」同一档颜色。 */
-.actor-draft {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border: 1px solid #f0b46c66;
-  border-radius: 10px;
-  background: rgb(240 180 108 / 8%);
-  font-size: 12px;
-}
-
-.actor-draft__title {
-  color: var(--pending);
-  letter-spacing: 0.04em;
-}
-
-.actor-draft__hint {
-  color: var(--text);
-}
-
-.actor-draft__note {
-  margin-left: auto;
-  color: var(--muted);
-}
-
 /* 左下角的总菜单入口面板：左边是菜单入口，右边是牌库入口与三个容器（当前行高亮）。
    身份与读数不在这块面板上——它是入口，不是「本人」。 */
 .menu-panel {
@@ -1684,19 +1656,6 @@ code {
   flex-wrap: wrap;
   gap: 2px 12px;
   font-variant-numeric: tabular-nums;
-}
-
-.me-stat__delta {
-  margin-left: 3px;
-  font-size: 11px;
-}
-
-.me-stat__delta--up {
-  color: var(--ok);
-}
-
-.me-stat__delta--down {
-  color: var(--error);
 }
 
 .me-worn {

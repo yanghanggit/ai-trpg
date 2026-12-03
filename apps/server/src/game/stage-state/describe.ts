@@ -6,7 +6,7 @@
  */
 
 import { itemSourceNote } from "../item-state/describe";
-import type { StageAnchorState, StageState } from "../kernel/types";
+import { ITEM_KIND_LABELS, type StageAnchorState, type StageState } from "../kernel/types";
 
 /** 舞台锚点的统一渲染：stage 与 actor 都看同一份公开列表，道具作为子项挂在锚点下。 */
 export function describeStageAnchors(anchors: readonly StageAnchorState[]): string {
@@ -19,7 +19,8 @@ export function describeStageAnchors(anchors: readonly StageAnchorState[]): stri
         ? `- ${anchor.label}：${anchor.description}`
         : `- ${anchor.label}`;
       const items = anchor.items.map(
-        (item) => `  - ${item.name}（${item.kind}${itemSourceNote(item)}）：${item.description}`,
+        (item) =>
+          `  - ${item.name}（${ITEM_KIND_LABELS[item.kind]}${itemSourceNote(item)}）：${item.description}`,
       );
       return [head, ...items];
     })

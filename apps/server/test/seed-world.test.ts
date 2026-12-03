@@ -85,7 +85,7 @@ describe("dark fantasy seed world", () => {
     });
     expect(keeper?.inventory.find((item) => item.name === "补丁斗篷")).toMatchObject({
       key: "patched-cloak",
-      kind: "equipment",
+      kind: "armor",
       stats: { block: 3 },
     });
     // 钥匙是剧情道具（valuable），不在穿戴槽里，所以活着时也能被窃取。
@@ -113,7 +113,7 @@ describe("dark fantasy seed world", () => {
     expect(king?.stats.damage).toBe(0);
     expect(king?.stats.block).toBe(0);
     expect(king?.inventory.find((item) => item.name === "结痂的厚皮")).toMatchObject({
-      kind: "equipment",
+      kind: "armor",
       stats: { block: 100 },
     });
     expect(king?.equipment).toEqual({ armor: "结痂的厚皮" });

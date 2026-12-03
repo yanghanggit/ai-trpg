@@ -8,6 +8,7 @@ import {
   type AppearanceWornItem,
   type ConditionState,
   EQUIPMENT_SLOT_LABELS,
+  ITEM_KIND_LABELS,
 } from "../../kernel/types";
 
 /**
@@ -86,7 +87,7 @@ export function renderWorn(worn: readonly AppearanceWornItem[]): string {
   return worn
     .map(
       ({ slot, name, kind, description }) =>
-        `- ${EQUIPMENT_SLOT_LABELS[slot]}：${name}（${kind}）：${description}`,
+        `- ${EQUIPMENT_SLOT_LABELS[slot]}：${name}（${ITEM_KIND_LABELS[kind]}）：${description}`,
     )
     .join("\n");
 }

@@ -10,6 +10,7 @@ import {
   type ActorState,
   EQUIPMENT_SLOT_LABELS,
   EQUIPMENT_SLOTS,
+  ITEM_KIND_LABELS,
   type ItemState,
 } from "../kernel/types";
 import { participatesInAppearance } from "./project";
@@ -35,7 +36,8 @@ export function describeItems(actor: Pick<ActorState, "items" | "equipment">): s
     }
     const stats = notes.length > 0 ? `（${notes.join("，")}）` : "";
     const worn = Object.values(actor.equipment).includes(item.name) ? "，已穿戴" : "";
-    return `- ${item.name}（${item.kind}，count ${item.count}${itemSourceNote(item)}${worn}）：${item.description}${stats}`;
+    // 大类写中文名：模型读的是同一套词表，不该在中文里夹一个英文枚举。
+    return `- ${item.name}（${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${itemSourceNote(item)}${worn}）：${item.description}${stats}`;
   });
   return `道具：
 ${lines.join("\n")}`;

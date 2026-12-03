@@ -48,7 +48,6 @@ import {
   playerUnequip,
   playerUse,
   playerWait,
-  playerWear,
   playerWhisper,
   readActionOrder,
   readActionOrderRound,
@@ -484,7 +483,7 @@ async function dispatchPlayerAction(
         db,
         gameRef,
         actorRef,
-        { itemName: action.item, slot: action.slot },
+        { itemName: action.item, ...(action.slot === undefined ? {} : { slot: action.slot }) },
         turnOptions({ inferenceService: services.inferenceService }),
       );
     case "unequip":
@@ -492,15 +491,10 @@ async function dispatchPlayerAction(
         db,
         gameRef,
         actorRef,
-        { slot: action.slot },
-        turnOptions({ inferenceService: services.inferenceService }),
-      );
-    case "wear":
-      return playerWear(
-        db,
-        gameRef,
-        actorRef,
-        { slots: action.slots },
+        {
+          ...(action.item === undefined ? {} : { itemName: action.item }),
+          ...(action.slot === undefined ? {} : { slot: action.slot }),
+        },
         turnOptions({ inferenceService: services.inferenceService }),
       );
     case "recognize-identity":

@@ -62,14 +62,14 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     const equip = actions.find((action) => action.kind === "equip");
     expect(equip).toEqual({
       kind: "equip",
-      summary: "把背包里的道具穿到槽位",
+      summary: "穿上背包里的一件道具，同槽那件被换下",
       source: { kind: "innate" },
       maxTargets: 1,
     });
     const unequip = actions.find((action) => action.kind === "unequip");
     expect(unequip).toEqual({
       kind: "unequip",
-      summary: "卸下某个槽位的装备",
+      summary: "脱下身上穿着的一件道具",
       source: { kind: "innate" },
       maxTargets: 1,
     });
@@ -96,7 +96,12 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     // 收尸人卡尔扛着封尸锤：单手砸 + 半圈抡开，目标上限写在锤子上。
     const { actions } = await readActorActions(handle.db, slug, "收尸人卡尔");
     const strike = actions.find((action) => action.kind === "strike");
-    expect(strike?.source).toEqual({ kind: "slot", slot: "weapon", item: "封尸锤" });
+    expect(strike?.source).toEqual({
+      kind: "slot",
+      slot: "weapon",
+      slotLabel: "武器",
+      item: "封尸锤",
+    });
     const cleave = actions.find((action) => action.kind === "cleave");
     expect(cleave?.maxTargets).toBe(2);
 
@@ -105,6 +110,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     expect(asPlayer.actions.find((action) => action.kind === "strike")?.source).toEqual({
       kind: "slot",
       slot: "weapon",
+      slotLabel: "武器",
       item: "拾骨钩",
     });
     expect(asPlayer.actions.some((action) => action.kind === "cleave")).toBe(false);
@@ -123,6 +129,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     expect(actions.find((action) => action.kind === "strike")?.source).toEqual({
       kind: "slot",
       slot: "weapon",
+      slotLabel: "武器",
       item: "鸦啄",
     });
     expect(actions.some((action) => action.kind === "cleave")).toBe(false);

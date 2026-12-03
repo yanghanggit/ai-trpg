@@ -79,7 +79,7 @@ describe("item state", () => {
   });
 
   it("narrows every registered item kind", () => {
-    for (const kind of ["weapon", "equipment", "accessory", "consumable", "valuable"] as const) {
+    for (const kind of ["weapon", "armor", "accessory", "consumable", "valuable"] as const) {
       expect(toItemState({ ...ROW, kind, stats: EMPTY_STATS }).kind).toBe(kind);
     }
   });

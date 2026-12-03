@@ -14,7 +14,6 @@ import { ACTION_KINDS } from "../../game/actions";
 import type {
   ActorLogView,
   ActorView,
-  EquipmentPreview,
   ViewerAction,
   ViewerAnchor,
   ViewerItem,
@@ -180,7 +179,12 @@ export const viewerActionSchema = z
     summary: z.string(),
     source: z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("innate") }),
-      z.object({ kind: z.literal("slot"), slot: z.enum(EQUIPMENT_SLOTS), item: z.string() }),
+      z.object({
+        kind: z.literal("slot"),
+        slot: z.enum(EQUIPMENT_SLOTS),
+        slotLabel: z.string(),
+        item: z.string(),
+      }),
       z.object({ kind: z.literal("held"), item: z.string() }),
     ]),
     maxTargets: z.number(),
@@ -190,17 +194,6 @@ export const viewerActionSchema = z
     stageItems: z.array(z.string()).optional(),
   })
   .meta({ id: "ViewerAction" }) satisfies z.ZodType<ViewerAction>;
-
-/** 批量换装的预览：与投影同源；外观不在里面（提交后才重算）。 */
-export const equipmentPreviewSchema = z
-  .object({
-    items: z.array(viewerItemSchema),
-    stats: z.array(viewerStatSchema),
-    finals: z.array(viewerStatSchema),
-    actions: z.array(viewerActionSchema),
-    unchanged: z.boolean(),
-  })
-  .meta({ id: "EquipmentPreview" }) satisfies z.ZodType<EquipmentPreview>;
 
 /** 感知日志：这个角色经历过的事，单独一个端点，不跟着投影一起发。 */
 export const actorLogSchema = z

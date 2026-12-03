@@ -118,6 +118,16 @@ export function actionMaxTargets(
   return actor.items.find((item) => item.id === grant.itemId)?.maxTargets ?? 1;
 }
 
+/**
+ * 大类对应的槽：反查依赖「一个大类只进一个槽」这条不变式（见 `EQUIPMENT_SLOT_KINDS`）。
+ *
+ * 哪天一个大类被允许进多个槽，反查就有歧义，那时 `equip` 的槽位必须显式给。
+ * 不可穿戴的大类返回 undefined。
+ */
+export function slotForItemKind(kind: ItemKind): EquipmentSlot | undefined {
+  return EQUIPMENT_SLOTS.find((slot) => EQUIPMENT_SLOT_KINDS[slot].includes(kind));
+}
+
 export function equipSlot(
   equipment: EquipmentSlots,
   slot: EquipmentSlot,

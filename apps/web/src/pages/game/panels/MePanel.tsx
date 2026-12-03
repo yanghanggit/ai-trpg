@@ -7,31 +7,22 @@ type WornAction = { blockedReason: string | null; onPick: (item: Item) => void }
 /**
  * 角色明细：先列身上穿的三格，再是属性、引用、隐匿、外观。
  *
- * 属性一行给源属性与结算期读数（伤害、格挡），全部照服务端给的画；
- * 试穿时传 `baseline`，变更的项就在后面标一个增减。
+ * 属性一行给源属性与结算期读数（伤害、格挡），全部照服务端给的画。
  *
  * 已装备件后面跟着什么，由 `worn` 决定：给了就摆「卸下」（不在自己的回合时挡住），
  * 什么都不传就只是名字。
  */
 export default function MePanel({
   view,
-  baseline,
   worn,
 }: {
   view: GameView;
-  /** 试穿中的对照；没传就没有增减标记。 */
-  baseline?: GameView["viewer"];
   /** 已装备件后面的那一手：卸下；不给就只显示名字。 */
   worn?: WornAction;
 }) {
   const { viewer, stage } = view;
   const self = stage.actors.find((actor) => actor.self);
   const reads = [...viewer.stats, ...viewer.finals];
-  const before = new Map(
-    baseline === undefined
-      ? []
-      : [...baseline.stats, ...baseline.finals].map((read) => [read.key, read.value] as const),
-  );
 
   return (
     <dl className="rows">
@@ -74,8 +65,6 @@ export default function MePanel({
         <dt>属性</dt>
         <dd className="me-stats">
           {reads.map((read) => {
-            const previous = before.get(read.key);
-            const delta = previous === undefined ? 0 : read.value - previous;
             // 生命是「当前 / 上限」一格：当前值在 `viewer.hp`，服务端给的 `maxHp` 只是上限。
             const text =
               read.key === "maxHp"
@@ -84,11 +73,6 @@ export default function MePanel({
             return (
               <span key={read.key} className="me-stat">
                 {text}
-                {delta === 0 ? null : (
-                  <span className={`me-stat__delta me-stat__delta--${delta > 0 ? "up" : "down"}`}>
-                    {delta > 0 ? `+${delta}` : delta}
-                  </span>
-                )}
               </span>
             );
           })}

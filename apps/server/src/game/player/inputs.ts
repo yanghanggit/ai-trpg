@@ -1,5 +1,5 @@
 import type { DialogueJudge } from "../agents/dialogue-audit";
-import type { EquipmentSlot, EquipmentSlots } from "../kernel/types";
+import type { EquipmentSlot } from "../kernel/types";
 import type { SettleActorPlanOptions } from "../settle-plan";
 
 /**
@@ -74,16 +74,14 @@ export type PlayerPickupInput = {
 
 export type PlayerEquipInput = {
   itemName: string;
-  slot: EquipmentSlot;
+  /** 省略时由道具大类推出槽位。 */
+  slot?: EquipmentSlot;
 };
 
 export type PlayerUnequipInput = {
-  slot: EquipmentSlot;
-};
-
-/** 批量换装提交整份目标布局；差异由服务端与当前穿戴算出。 */
-export type PlayerWearInput = {
-  slots: EquipmentSlots;
+  /** 与 `itemName` 至少给一个；两个都给时必须一致。 */
+  slot?: EquipmentSlot;
+  itemName?: string;
 };
 
 export type PlayerUseInput = {

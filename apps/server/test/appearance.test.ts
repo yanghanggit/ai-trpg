@@ -216,20 +216,23 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
     const service = new AppearanceService("裹着发黄的布，颈上的断链垂在锁骨前。");
-    const wear = (slot: "armor" | "accessory", itemName: string) =>
+    const wear = (itemName: string, slot?: "armor" | "accessory") =>
       playerEquip(
         handle.db,
         created.game.slug,
         "无名者",
-        { slot, itemName },
+        { itemName, ...(slot === undefined ? {} : { slot }) },
         { inferenceService: service },
       );
 
     // 护甲槽只接受 equipment 大类。
-    await expect(wear("armor", "颈上的断链")).rejects.toThrow("不能放进护甲槽");
+    await expect(wear("颈上的断链", "armor")).rejects.toThrow("不能放进护甲槽");
+    // 已经穿着的那件再穿一次：拒绝，不白烧一个回合。
+    await expect(wear("颈上的断链")).rejects.toThrow("已经穿着这件道具");
 
-    // 断链声明了参与外观：穿进饰品槽就带进输入，并补一次外观推理。
-    expect((await wear("accessory", "颈上的断链")).ok).toBe(true);
+    // 断链声明了参与外观：先脱、再按名字穿回去，就带进输入并补一次外观推理。
+    await playerUnequip(handle.db, created.game.slug, "无名者", { itemName: "颈上的断链" });
+    expect((await wear("颈上的断链")).ok).toBe(true);
     expect(service.calls).toBe(1);
     expect(service.observation).toContain("饰品：颈上的断链");
 

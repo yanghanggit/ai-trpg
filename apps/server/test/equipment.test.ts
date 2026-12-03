@@ -21,6 +21,7 @@ import {
 } from "../src/game";
 
 import { describeSelf, describeStageForActor } from "../src/game/agents/actor-turn";
+import { submitPlayerAction } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { buildActorTurnInput } from "./actor-turn-input";
 
@@ -103,12 +104,14 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(feedback).toContain("你卸下了补丁斗篷");
   });
 
-  it("道具仍在背包里，只是不再计入穿戴", async () => {
+  it("可以只给道具名脱下；道具仍在背包里，只是不再计入穿戴", async () => {
     const created = await createKeeperGame("卸下后仍在背包测试局");
+    // 按道具名寻址：槽位由它此刻占着的那一格反查，不必让调用方知道槽位。
     const removed = await playerUnequip(handle.db, created.game.slug, "奥德里克", {
-      slot: "weapon",
+      itemName: "掘墓人的铁锹",
     });
     expect(removed.ok).toBe(true);
+    expect(removed.plan?.actions[0]).toEqual({ kind: "unequip", itemName: "掘墓人的铁锹" });
 
     const state = await getGameState(handle.db, created.game.slug);
     const keeper = state.world.stages
@@ -116,6 +119,83 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       .find((actor) => actor.name === "奥德里克");
     expect(keeper?.equipment.weapon).toBeUndefined();
     expect(keeper?.items.map((item) => item.name)).toContain("掘墓人的铁锹");
+    expect(state.messages[0]?.content).toBe("奥德里克卸下了掘墓人的铁锹（武器）。");
+  });
+
+  /**
+   * 走路由那一层：请求形状 → 动作分派 → 服务层。
+   *
+   * 服务层的用例直接调 `playerEquip` / `playerUnequip`，绕过了分派；这里专门盯住
+   * 「请求里的字段有没有被原样带下去」——漏一个字段，服务层只会看到「什么都没给」。
+   */
+  it("HTTP/CLI 的请求形状原样带到服务层：槽位可省，脱下可按名字", async () => {
+    const created = await createKeeperGame("换装请求形状测试局");
+    const state = await getGameState(handle.db, created.game.slug);
+    const keeper = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克");
+    // 换装不跑规划 loop；外观那一步给一个假服务，好让这一趟离线跑完。
+    const services = {
+      service: new AppearanceSubmitService("空着手，铁锹靠在肩上。"),
+      inferenceService: new AppearanceSubmitService("空着手，铁锹靠在肩上。"),
+    };
+    // 先把武器脱掉，留出能按名字重穿的一件。
+    await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "奥德里克",
+      { kind: "unequip", item: "掘墓人的铁锹" },
+      services,
+    );
+    const afterUnequip = await getGameState(handle.db, created.game.slug);
+    const bare = afterUnequip.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克");
+    expect(bare?.equipment.weapon).toBeUndefined();
+    expect(afterUnequip.messages.map((message) => message.content)).toContain(
+      "奥德里克卸下了掘墓人的铁锹（武器）。",
+    );
+
+    // 穿回去：不给槽位，由大类推出。
+    await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "奥德里克",
+      { kind: "equip", item: "掘墓人的铁锹" },
+      services,
+    );
+    const afterEquip = await getGameState(handle.db, created.game.slug);
+    const armed = afterEquip.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.id === keeper?.id);
+    expect(armed?.equipment.weapon).toBe("掘墓人的铁锹");
+  });
+
+  it("没穿着的、穿不上的、重复穿同一件，都直接拒绝且不烧回合", async () => {
+    const created = await createKeeperGame("换装拒绝测试局");
+    const before = await getGameState(handle.db, created.game.slug);
+
+    await expect(
+      playerUnequip(handle.db, created.game.slug, "奥德里克", { itemName: "闸门钥匙" }),
+    ).rejects.toThrow("你身上没有穿着这件道具");
+    await expect(
+      playerEquip(handle.db, created.game.slug, "奥德里克", { itemName: "闸门钥匙" }),
+    ).rejects.toThrow("这件道具不能穿戴");
+    // 已经穿着的那件再穿一次什么都不会变：拒绝，而不是白烧一个回合。
+    await expect(
+      playerEquip(handle.db, created.game.slug, "奥德里克", { itemName: "补丁斗篷" }),
+    ).rejects.toThrow("已经穿着这件道具");
+    // 道具名与槽位同时给、而且对不上：不猜谁对，直接拒绝。
+    await expect(
+      playerUnequip(handle.db, created.game.slug, "奥德里克", {
+        slot: "weapon",
+        itemName: "补丁斗篷",
+      }),
+    ).rejects.toThrow("武器槽穿的是掘墓人的铁锹，不是补丁斗篷");
+
+    const after = await getGameState(handle.db, created.game.slug);
+    expect(after.messages).toHaveLength(before.messages.length);
+    expect(after.game.clock).toBe(before.game.clock);
   });
 
   it("没有声明 equip / unequip 的角色被拒时给出定向说明", async () => {
@@ -213,9 +293,10 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(keeper?.appearance.text).toBe(appearanceBefore);
     // 公共事件流按次记，不做「净变化」归并：两次换装就是两条。
     expect(state.messages.map((message) => message.kind)).toEqual(["equip", "equip"]);
+    // 「换一下」要写在文里：被换下的那件仍留着，但世界要知道换的是谁。
     expect(state.messages.map((message) => message.content)).toEqual([
-      "守烬人穿上了备用短刀（武器）。",
-      "守烬人穿上了裂齿短刃（武器）。",
+      "守烬人穿上了备用短刀（武器），换下了裂齿短刃。",
+      "守烬人穿上了裂齿短刃（武器），换下了备用短刀。",
     ]);
   });
 
@@ -421,21 +502,21 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(keeperBefore?.appearance).not.toContain("补丁");
 
     const turn = await runActorTurn(handle.db, created.game.slug, "奥德里克", {
-      service: new EquipPlanService(),
-      inferenceService: new AppearanceSubmitService("旧斗篷上又添了一层补丁，腰间挂着闸门钥匙。"),
+      service: new UnequipPlanService(),
+      inferenceService: new AppearanceSubmitService("铁锹靠在墙边，旧斗篷上的补丁叠着补丁。"),
     });
     expect(turn.ok).toBe(true);
 
     // 客户端要的两样都在这一份投影里：新的外观（泡泡的判据）与往前走的游标（未读数）。
     const after = await getActorView(handle.db, created.game.slug, "小狗“煤渣”");
     const keeperAfter = after.stage.actors.find((actor) => actor.name === "奥德里克");
-    expect(keeperAfter?.appearance).toBe("旧斗篷上又添了一层补丁，腰间挂着闸门钥匙。");
+    expect(keeperAfter?.appearance).toBe("铁锹靠在墙边，旧斗篷上的补丁叠着补丁。");
     expect(after.messageCursor - before.messageCursor).toBe(2);
 
     // 两条都在公共事件流上：穿脱一条、外观一条，来源都是换装的那个人。
     const state = await getGameState(handle.db, created.game.slug);
     const fresh = state.messages.slice(-2);
-    expect(fresh.map((message) => message.kind)).toEqual(["equip", "appearance"]);
+    expect(fresh.map((message) => message.kind)).toEqual(["unequip", "appearance"]);
     expect(fresh.every((message) => message.sourceActorId === keeperAfter?.actorId)).toBe(true);
     expect(fresh.every((message) => message.visibility === "stage")).toBe(true);
   });
@@ -460,32 +541,6 @@ class AppearanceSubmitService implements ChatCompletionService {
           arguments: JSON.stringify({ appearance: this.appearance }),
         },
       },
-    ];
-    return new ChatCompletionResult({
-      request,
-      aiMessage: { type: "ai", content: "", toolCalls },
-      finishReason: "tool_calls",
-      toolCalls,
-    });
-  }
-}
-
-/** 只提交一个穿装计划的假服务：把背包里的补丁斗篷穿到护甲上。 */
-class EquipPlanService implements ChatCompletionService {
-  calls = 0;
-
-  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
-    this.calls += 1;
-    const toolCalls: ToolCall[] = [
-      {
-        id: randomUUID(),
-        type: "function",
-        function: {
-          name: "equip",
-          arguments: JSON.stringify({ itemName: "补丁斗篷", slot: "armor" }),
-        },
-      },
-      { id: randomUUID(), type: "function", function: { name: "submit_plan", arguments: "{}" } },
     ];
     return new ChatCompletionResult({
       request,

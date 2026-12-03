@@ -97,7 +97,7 @@ describe("action sources", () => {
       seq: 2,
       name: "尸布围裙",
       description: "浸过石灰的粗布围裙。",
-      kind: "equipment",
+      kind: "armor",
       count: 1,
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 1 },
       actions: ["strike"],

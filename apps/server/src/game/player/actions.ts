@@ -1,19 +1,10 @@
 import type { Database } from "../../db/pool";
-import { readActionOrder } from "../action-order";
 import { parseCall } from "../actions/call";
 import { parseTeleport } from "../actions/teleport";
-import { defaultPlayerActor, findActorByRef, stageOfActor } from "../actor-state";
-import { GameError } from "../errors";
+import { findActorByRef, stageOfActor } from "../actor-state";
 import { getGameStateSlice } from "../game-state";
 import { handleOf, parseSignatureName } from "../kernel/addressing";
-import {
-  type ActorAction,
-  type ActorState,
-  type ActorTurnResult,
-  EQUIPMENT_SLOTS,
-  type EquipmentSlots,
-  type WearChange,
-} from "../kernel/types";
+import type { ActorAction, ActorTurnResult } from "../kernel/types";
 import { type RouteQuestion, resolveRouteQuestion } from "../route";
 import type {
   PlayerActionOptions,
@@ -34,9 +25,8 @@ import type {
   PlayerTeleportInput,
   PlayerUnequipInput,
   PlayerUseInput,
-  PlayerWearInput,
 } from "./inputs";
-import { applyPlayerAction, applyPlayerCognitionOnState, applyPlayerWear } from "./turn";
+import { applyPlayerAction, applyPlayerCognitionOnState } from "./turn";
 
 /**
  * 每个动作一个入口：把服务层输入翻译成一条动作，再交给同一份计划落账。
@@ -276,7 +266,11 @@ export async function playerEquip(
   input: PlayerEquipInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  const action: ActorAction = { kind: "equip", itemName: input.itemName, slot: input.slot };
+  const action: ActorAction = {
+    kind: "equip",
+    itemName: input.itemName,
+    ...(input.slot === undefined ? {} : { slot: input.slot }),
+  };
   return applyPlayerAction(db, gameRef, actorRef, action, options);
 }
 
@@ -287,58 +281,12 @@ export async function playerUnequip(
   input: PlayerUnequipInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  const action: ActorAction = { kind: "unequip", slot: input.slot };
+  const action: ActorAction = {
+    kind: "unequip",
+    ...(input.slot === undefined ? {} : { slot: input.slot }),
+    ...(input.itemName === undefined ? {} : { itemName: input.itemName }),
+  };
   return applyPlayerAction(db, gameRef, actorRef, action, options);
-}
-
-/** 玩家席位的批量换装：整份布局与当前穿戴比出差异，一次落账。 */
-export async function playerWear(
-  db: Database,
-  gameRef: string,
-  actorRef: string,
-  input: PlayerWearInput,
-  options: PlayerActionOptions = {},
-): Promise<ActorTurnResult> {
-  const state = await getGameStateSlice(db, gameRef);
-  const actor = findActorByRef(state, actorRef);
-  const playerActor = defaultPlayerActor(state)?.actor;
-  if (playerActor === undefined || playerActor.id !== actor.id) {
-    throw new GameError(
-      "invalid_action",
-      `${actor.name}不是玩家角色：批量换装只对默认玩家开放，其余角色用 equip / unequip`,
-    );
-  }
-  await assertPlayerTurn(db, state.game.id, actor);
-  return applyPlayerWear(db, state, actor, wearChangesFor(actor, input.slots), options);
-}
-
-/** 顺位门：没轮到他就不收这批换装；没有进行中的顺位时不判。 */
-async function assertPlayerTurn(db: Database, gameId: string, actor: ActorState): Promise<void> {
-  const order = await readActionOrder(db, gameId);
-  const next = order?.nextActor ?? null;
-  if (next === null || next.actorId === actor.id) {
-    return;
-  }
-  throw new GameError("invalid_action", `${actor.name}还没轮到自己：换装只在它的回合里做`);
-}
-
-/** 整份布局 → 与当前穿戴的差异，按槽位表排序；空差异直接拒绝。 */
-function wearChangesFor(actor: ActorState, slots: EquipmentSlots): WearChange[] {
-  const changes: WearChange[] = [];
-  for (const slot of EQUIPMENT_SLOTS) {
-    const from = actor.equipment[slot];
-    const to = slots[slot];
-    if (from === to) {
-      continue;
-    }
-    changes.push(
-      to === undefined ? { kind: "unequip", slot } : { kind: "equip", itemName: to, slot },
-    );
-  }
-  if (changes.length === 0) {
-    throw new GameError("invalid_action", "没有需要提交的换装：目标布局与当前穿戴一致");
-  }
-  return changes;
 }
 
 export async function playerUse(

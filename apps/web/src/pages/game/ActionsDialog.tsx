@@ -7,7 +7,8 @@ function sourceLabel(source: ViewerAction["source"]): string {
     case "innate":
       return "固有";
     case "slot":
-      return `装备 · ${source.item}`;
+      // 槽位自己的名字：武器借出的动作就写「武器 · …」，不拿上位词「装备」代替。
+      return `${source.slotLabel} · ${source.item}`;
     case "held":
       return `随身 · ${source.item}`;
   }

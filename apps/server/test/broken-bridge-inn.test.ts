@@ -58,7 +58,7 @@ describe("broken-bridge-inn seed world", () => {
     // 穿戴索引里的名字必须真在背包里，否则外观推理拿不到那件道具。
     expect(Object.values(traveler.equipment ?? {}).every((name) => byName.has(name))).toBe(true);
     // 同槽至少两件才能换：护甲与饰品各一槽。
-    expect([...byName.values()].filter((item) => item.kind === "equipment")).toHaveLength(2);
+    expect([...byName.values()].filter((item) => item.kind === "armor")).toHaveLength(2);
     expect([...byName.values()].filter((item) => item.kind === "accessory")).toHaveLength(2);
     // 一件参与外观的饰品与一件不参与的饰品，覆盖广播与静默两条路。
     const appearances = new Set(

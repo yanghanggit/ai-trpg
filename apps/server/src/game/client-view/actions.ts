@@ -8,7 +8,13 @@ import {
   type HeldActionGrant,
   heldActions,
 } from "../item-state";
-import type { ActionKind, ActorState, EquipmentSlot, GameStateSlice } from "../kernel/types";
+import {
+  type ActionKind,
+  type ActorState,
+  EQUIPMENT_SLOT_LABELS,
+  type EquipmentSlot,
+  type GameStateSlice,
+} from "../kernel/types";
 import { stageItemNames } from "../stage-state/describe";
 
 /**
@@ -23,7 +29,8 @@ import { stageItemNames } from "../stage-state/describe";
  */
 export type ViewerActionSource =
   | { kind: "innate" }
-  | { kind: "slot"; slot: EquipmentSlot; item: string }
+  /** 槽位携带：哪一件、在哪个槽；`slotLabel` 是槽位自己的名字（武器 / 护甲 / 饰品）。 */
+  | { kind: "slot"; slot: EquipmentSlot; slotLabel: string; item: string }
   | { kind: "held"; item: string };
 
 export type ViewerAction = {
@@ -67,7 +74,12 @@ function sourceOf(
   }
   const slot = slots.find((grant) => grant.kind === kind);
   if (slot !== undefined) {
-    return { kind: "slot", slot: slot.slot, item: slot.itemName };
+    return {
+      kind: "slot",
+      slot: slot.slot,
+      slotLabel: EQUIPMENT_SLOT_LABELS[slot.slot],
+      item: slot.itemName,
+    };
   }
   const hold = held.find((grant) => grant.kind === kind);
   if (hold !== undefined) {
@@ -115,7 +127,7 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
 /** 一个角色此刻的动作清单；顺序由 `ACTION_KINDS` 决定，不随来源合并顺序变化。 */
 export function viewerActionsFor(state: GameStateSlice, actor: ActorState): ViewerAction[] {
   // 舞台要就地定位：动作清单里的候选（舞台道具、锚点、可去舞台）都按他此刻站的地方算。
-  // actor 用调用方给的那一份：换装预览会替换它的穿戴，其余字段与状态里的同源。
+  // actor 用调用方给的那一份，其余字段与状态里的同源。
   const { stage } = stageOfActor(state, actor.id);
   const context = actorTurnContext(state, { actor, stage });
   const slots = carriedActions(actor);

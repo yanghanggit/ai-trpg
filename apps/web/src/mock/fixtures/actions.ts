@@ -43,13 +43,13 @@ const innActions: ViewerAction[] = [
   // 穿脱是人的固有动作：只报「能做」，不列此刻有哪些道具能穿。
   {
     kind: "equip",
-    summary: "把背包里的道具穿到槽位",
+    summary: "穿上背包里的一件道具，同槽那件被换下",
     source: { kind: "innate" },
     maxTargets: 1,
   },
   {
     kind: "unequip",
-    summary: "卸下某个槽位的装备",
+    summary: "脱下身上穿着的一件道具",
     source: { kind: "innate" },
     maxTargets: 1,
   },
@@ -140,7 +140,7 @@ const crowActions: ViewerAction[] = [
   {
     kind: "strike",
     summary: "用装备的武器攻击同舞台目标",
-    source: { kind: "slot", slot: "weapon", item: "拾骨钩" },
+    source: { kind: "slot", slot: "weapon", slotLabel: "武器", item: "拾骨钩" },
     maxTargets: 1,
     targets: ["收尸人卡尔"],
   },

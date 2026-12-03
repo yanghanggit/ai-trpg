@@ -34,7 +34,7 @@ const ITEM_WORLD: World = {
                 key: "test-lantern",
                 name: "测试提灯",
                 description: "测试用的舞台道具。",
-                kind: "equipment",
+                kind: "armor",
               },
             ],
           })),

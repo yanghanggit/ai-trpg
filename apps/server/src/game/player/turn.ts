@@ -12,7 +12,6 @@ import type {
   ActorTurnResult,
   GameStateSlice,
   StageState,
-  WearChange,
 } from "../kernel/types";
 import { MEMORY_KINDS } from "../memory/kinds";
 import { isPlayerControlled } from "../persistence/actor-controls";
@@ -58,9 +57,6 @@ function normalizePlayerTargets(
 
 /** 没有动作的回合用认知类别做轨迹标签；顺序与落账顺序一致。 */
 function extraLabel(plan: ActorPlan): string {
-  if ((plan.wear?.length ?? 0) > 0) {
-    return "wear";
-  }
   if ((plan.identities?.length ?? 0) > 0) {
     return MEMORY_KINDS.identityUpdate;
   }
@@ -104,17 +100,6 @@ export async function applyPlayerCognitionOnState(
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
   return settlePlayerTurnOnState(db, state, actor, { actions: [], ...cognition }, options);
-}
-
-/** 玩家席位的批量换装：与其它玩家动作同一条结算路径，仍是一个回合。 */
-export async function applyPlayerWear(
-  db: Database,
-  state: GameStateSlice,
-  actor: ActorState,
-  wear: readonly WearChange[],
-  options: PlayerActionOptions = {},
-): Promise<ActorTurnResult> {
-  return settlePlayerTurnOnState(db, state, actor, { actions: [], wear: [...wear] }, options);
 }
 
 /**

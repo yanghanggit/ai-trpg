@@ -113,8 +113,8 @@ export const ACTION_SUMMARIES: Record<ActionKind, string> = {
   pickup: "拾起舞台道具",
   use: "用自己的道具作用于角色或舞台",
   fit: "把自己的一件道具对上舞台锚点",
-  equip: "把背包里的道具穿到槽位",
-  unequip: "卸下某个槽位的装备",
+  equip: "穿上背包里的一件道具，同槽那件被换下",
+  unequip: "脱下身上穿着的一件道具",
 };
 
 /**

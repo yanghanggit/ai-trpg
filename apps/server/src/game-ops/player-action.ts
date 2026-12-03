@@ -6,7 +6,6 @@
  */
 
 import { z } from "zod";
-import type { EquipmentSlots } from "../game/kernel/types";
 import { EQUIPMENT_SLOTS } from "../game/kernel/types";
 
 const text = (label: string) => z.string().trim().min(1, `需要 ${label}`);
@@ -14,16 +13,6 @@ const reason = z.string().trim().min(1).optional();
 
 const talk = (kind: "say" | "whisper" | "call") =>
   z.object({ kind: z.literal(kind), target: text("target"), message: text("message"), reason });
-
-/** 批量换装的整份目标布局：空槽用缺字段表达，多余槽位由 strict 拒掉。 */
-const wearSlots = z.strictObject({
-  weapon: text("weapon").optional(),
-  armor: text("armor").optional(),
-  accessory: text("accessory").optional(),
-}) satisfies z.ZodType<EquipmentSlots>;
-
-/** 试衣间预览的请求体：与 `wear` 的 `slots` 是同一份形状。 */
-export const equipmentPreviewBodySchema = z.object({ slots: wearSlots });
 
 export const playerActionSchema = z.discriminatedUnion("kind", [
   talk("say"),
@@ -54,9 +43,18 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
     anchor: z.string().trim().min(1).optional(),
   }),
   z.object({ kind: z.literal("fit"), item: text("item"), anchor: text("anchor") }),
-  z.object({ kind: z.literal("equip"), item: text("item"), slot: z.enum(EQUIPMENT_SLOTS) }),
-  z.object({ kind: z.literal("unequip"), slot: z.enum(EQUIPMENT_SLOTS) }),
-  z.object({ kind: z.literal("wear"), slots: wearSlots }),
+  // 槽位可省略：省略后由道具大类推出；显式给槽只用于把「大类对不上槽」说清楚。
+  z.object({
+    kind: z.literal("equip"),
+    item: text("item"),
+    slot: z.enum(EQUIPMENT_SLOTS).optional(),
+  }),
+  // 道具名与槽位至少给一个；两个都给时由解析期校验一致。
+  z.object({
+    kind: z.literal("unequip"),
+    item: text("item").optional(),
+    slot: z.enum(EQUIPMENT_SLOTS).optional(),
+  }),
   z.object({
     kind: z.literal("recognize-identity"),
     target: text("target"),
@@ -73,9 +71,15 @@ export type PlayerActionRequest = z.infer<typeof playerActionSchema>;
 
 /**
  * 组合规则（与 CLI 的 zod refine 对齐）：`use` 的 `target` / `stage` 二选一，
- * `anchor` 只能跟 `stage` 一起给。
+ * `anchor` 只能跟 `stage` 一起给；`unequip` 的道具名与槽位至少给一个。
  */
 export const playerActionBodySchema = playerActionSchema.superRefine((action, ctx) => {
+  if (action.kind === "unequip") {
+    if (action.item === undefined && action.slot === undefined) {
+      ctx.addIssue({ code: "custom", message: "unequip 需要道具名或槽位" });
+    }
+    return;
+  }
   if (action.kind !== "use") {
     return;
   }

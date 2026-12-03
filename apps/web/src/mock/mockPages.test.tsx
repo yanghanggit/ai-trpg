@@ -46,7 +46,7 @@ describe("mock 目录", () => {
     }
   });
 
-  it("卸下只是试穿：确认提交才记一个回合，交给下一位", async () => {
+  it("卸下就是一次行动：点一下就走一个回合，交给下一位", async () => {
     const page = mockPages.find((entry) => entry.key === "game");
     render(
       <MemoryRouter>
@@ -60,24 +60,19 @@ describe("mock 目录", () => {
     reachMyTurn();
     expect(myTurn()).toBe(true);
 
-    // 卸下一件开局穿着的衣服：读数进草稿，回合还没过去——颜色仍是「我的」。
+    // 点已装备的一件：没有试穿，也没有草稿——这一下就是提交，回合立刻过去。
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
-    // 圆键从「空过」换成「提交」，仍是暖色那一档（还能按）。
-    expect(await screen.findByRole("button", { name: /提交/ })).toBeInTheDocument();
-    expect(myTurn()).toBe(true);
-
-    // 提交：一次提交就是一个回合，颜色于是交给下一位。
-    fireEvent.click(screen.getByRole("button", { name: /提交/ }));
     await waitFor(() => {
       expect(myTurn()).toBe(false);
     });
-    // 详情还开着（提交不需要关它），圆键回到「行动」。
+    // 详情还开着（提交不需要关它），圆键回到别人那一档。
     expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
+    expect(screen.queryByText("试穿中")).not.toBeInTheDocument();
   });
 
-  it("提交之后：详情不关、记录多一条，外观泡泡先不弹", async () => {
+  it("卸下之后：详情不关、记录多一条，外观泡泡先不弹", async () => {
     const page = mockPages.find((entry) => entry.key === "game");
     render(
       <MemoryRouter>
@@ -96,23 +91,22 @@ describe("mock 目录", () => {
       }),
     );
 
-    // 卸下：先只是试穿，事件流还是 36 条。
+    // 卸下：一次提交就把事件流推到 37 条。
     reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
-    expect(await screen.findByText("试穿中")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "记录（1 条未读）" })).toBeInTheDocument();
+    });
 
     // 外观泡泡的触发先关掉：换装只改详情里的读数与记录，不往牌桌上弹。
     expect(document.querySelector(".bubble")).toBeNull();
 
-    // 试穿中的那件已经回到第一行手牌。
+    // 卸下的那件已经回到第一行手牌。
     expect(screen.getByRole("button", { name: /湿透的旧斗篷/ })).toBeInTheDocument();
 
-    // 提交：事件流里补一条脱装（正式端还多一条外观，那是模型的产物）。
-    fireEvent.click(screen.getByRole("button", { name: /提交/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "记录（1 条未读）" }));
-
+    fireEvent.click(screen.getByRole("button", { name: "记录（1 条未读）" }));
     const log = screen.getByRole("dialog", { name: "记录" });
     expect(within(log).getByText("已载入 37 / 37 条")).toBeInTheDocument();
     // 补的就是那一条脱装：滚到最后，最后一行是它，后面没有跟着外观行。
@@ -155,7 +149,7 @@ describe("mock 目录", () => {
     expect(document.querySelector('[data-hand-card="湿透的旧斗篷"]')).not.toBeNull();
   });
 
-  it("连续卸两件再提交：槽位、手牌、属性与未读一次对齐", async () => {
+  it("卸下一件：槽位、手牌、属性与未读一次对齐，回合交给下一位", async () => {
     const page = mockPages.find((entry) => entry.key === "game");
     render(
       <MemoryRouter>
@@ -167,31 +161,15 @@ describe("mock 目录", () => {
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
 
-    // 第一次试穿：护甲卸下，格挡 1 → 0。
+    // 一次点击就是一次提交：护甲卸下，格挡 1 → 0。
     fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
-    await within(detail).findByText("试穿中");
-    expect(within(detail).getByText("属性").closest("div")).toHaveTextContent("格挡 0-1");
-
-    // 第二次试穿：饰品也卸下，草稿累加（两条差异）。
-    fireEvent.click(within(detail).getByRole("button", { name: /灰羊毛围巾/ }));
     await waitFor(() => {
-      expect(within(detail).getByText("试穿中").closest("p")).toHaveTextContent("护甲 卸下");
+      expect(within(detail).getByText("护甲").closest("div")).toHaveTextContent("护甲—");
     });
-    expect(within(detail).getByText("试穿中").closest("p")).toHaveTextContent("饰品 卸下");
-
-    // 提交：一次一个回合；槽位清空、两件都回手牌、属性留在提交后的值。
-    fireEvent.click(screen.getByRole("button", { name: /提交/ }));
-    await waitFor(() => {
-      expect(screen.queryByText("试穿中")).not.toBeInTheDocument();
-    });
-    expect(within(detail).getByText("护甲").closest("div")).toHaveTextContent("护甲—");
-    expect(within(detail).getByText("饰品").closest("div")).toHaveTextContent("饰品—");
     expect(within(detail).getByText("属性").closest("div")).toHaveTextContent("格挡 0");
-    expect(within(detail).getByText("属性").closest("div")).not.toHaveTextContent("-1");
-    // 两件都回到手牌，未读跟着两条穿脱记录走，圆键交给下一位。
+    // 它回到手牌，未读跟着那一条穿脱记录走，圆键交给下一位。
     expect(screen.getByRole("button", { name: /湿透的旧斗篷/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /灰羊毛围巾/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "记录（2 条未读）" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "记录（1 条未读）" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /行动/ })).toBeInTheDocument();
   });
 
@@ -210,20 +188,22 @@ describe("mock 目录", () => {
 
     // 提着拾骨钩：挥击由它借出来，来源写在行上。
     const armed = openActions();
-    expect(within(armed).getByText("装备 · 拾骨钩")).toBeInTheDocument();
+    expect(within(armed).getByText("武器 · 拾骨钩")).toBeInTheDocument();
     fireEvent.click(within(armed).getByRole("button", { name: "关闭" }));
 
-    // 卸下来：动作清单跟着换一份，挥击那一行消失，固有动作还在。
+    // 卸下来：一次提交就落账，动作清单跟着换一份，挥击那一行消失，固有动作还在。
     reachMyTurn();
     // 拾骨钩已经装备：手牌里没有它，进角色详情点槽位就是卸下，再收起详情。
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     const me = screen.getByRole("dialog", { name: "角色详情" });
     fireEvent.click(within(me).getByRole("button", { name: /拾骨钩/ }));
-    // 试穿即时改读数：草稿里武器槽已经空了；角色详情留着，关掉就放弃。
-    expect(await screen.findByText("试穿中")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(me).getByText("武器").closest("div")).toHaveTextContent("武器—");
+    });
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
 
     const bare = openActions();
-    expect(within(bare).queryByText("装备 · 拾骨钩")).not.toBeInTheDocument();
+    expect(within(bare).queryByText("武器 · 拾骨钩")).not.toBeInTheDocument();
     expect(within(bare).queryByText("用装备的武器攻击同舞台目标")).not.toBeInTheDocument();
     expect(within(bare).getByText("留在原地")).toBeInTheDocument();
   });

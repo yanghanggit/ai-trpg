@@ -10,26 +10,14 @@ import { defaultPlayerActor, findActorByRef } from "../game/actor-state";
 import {
   type ActorLogView,
   type ActorView,
-  type EquipmentPreview,
-  finalsPanelOf,
   getActorLog,
   getActorView,
-  statPanelOf,
   type ViewerAction,
   viewerActionsFor,
 } from "../game/client-view";
-import { actorItemOf } from "../game/client-view/project";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
-import { equipSlot } from "../game/item-state";
-import {
-  type ActorState,
-  EQUIPMENT_SLOTS,
-  type EquipmentSlot,
-  type EquipmentSlots,
-  type GameStateSlice,
-} from "../game/kernel/types";
-import { isPlayerControlled } from "../game/persistence/actor-controls";
+import type { GameStateSlice } from "../game/kernel/types";
 
 /**
  * 一局对某个观看者的投影；不传 `actor` 时用默认玩家角色。
@@ -54,59 +42,6 @@ function noPlayerActor(gameRef: string): never {
     "invalid_state",
     `这一局没有默认玩家角色，读取投影需要显式指定 actor: ${gameRef}`,
   );
-}
-
-/**
- * 批量换装的预览：只读，不写库、不写事件、不跑推理（外观保持提交前那一份）。
- *
- * 只对玩家席位开放，服务的是客户端试衣间；其余角色只有单件 `equip` / `unequip`。
- */
-export async function readEquipmentPreview(
-  db: Database,
-  gameRef: string,
-  actorRef: string,
-  slots: EquipmentSlots,
-): Promise<{ preview: EquipmentPreview }> {
-  const state: GameStateSlice = await getGameStateSlice(db, gameRef);
-  const actor = findActorByRef(state, actorRef);
-  const playerActor = defaultPlayerActor(state)?.actor;
-  if (playerActor === undefined || playerActor.id !== actor.id) {
-    throw new GameError(
-      "invalid_action",
-      `${actor.name}不是玩家角色：批量换装只对默认玩家开放，其余角色用 equip / unequip`,
-    );
-  }
-  if (!(await isPlayerControlled(db, state.game.id, actor.id))) {
-    throw new GameError("invalid_action", `actor 未被玩家接管: ${actor.name}`);
-  }
-
-  const equipment = equipmentFromSlots(actor, slots);
-  return {
-    preview: {
-      items: actor.items.map((item) => actorItemOf(item, equipment)),
-      stats: statPanelOf({ ...actor, equipment }),
-      finals: finalsPanelOf({ ...actor, equipment }),
-      actions: viewerActionsFor(state, { ...actor, equipment }),
-      unchanged: EQUIPMENT_SLOTS.every((slot) => actor.equipment[slot] === equipment[slot]),
-    },
-  };
-}
-
-/** 整份布局 → 槽位索引，顺带整份校验；任一件不成立就整份拒绝。 */
-function equipmentFromSlots(actor: ActorState, slots: EquipmentSlots): EquipmentSlots {
-  let equipment: EquipmentSlots = {};
-  for (const slot of EQUIPMENT_SLOTS) {
-    const name = slots[slot as EquipmentSlot];
-    if (name === undefined) {
-      continue;
-    }
-    const item = actor.items.find((candidate) => candidate.name === name);
-    if (item === undefined) {
-      throw new GameError("invalid_action", `${actor.name}身上没有这件道具: ${name}`);
-    }
-    equipment = equipSlot(equipment, slot, item);
-  }
-  return equipment;
 }
 
 /**

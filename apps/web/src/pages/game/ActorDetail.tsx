@@ -9,17 +9,16 @@ export const ACTOR_PORTRAIT_DROP_ID = "actor-portrait";
 type Item = GameView["viewer"]["items"][number];
 
 /**
- * 角色详情：同层大面板，不是模态。拖手牌进立绘区是试穿，点明细里的已装备件是卸下。
+ * 角色详情：同层大面板，不是模态。拖手牌进立绘区就是换上，点明细里的已装备件就是脱下。
  *
- * 从舞台画布上自己那张卡点开——换装只有这一个入口。
+ * 从舞台画布上自己那张卡点开——换装只有这一个入口。没有试穿：一次点击就是一次提交，
+ * 各算一个回合，所以只在轮到自己时才接活。
  */
 export default function ActorDetail({
   view,
   activeItem,
   canEquip,
   canUnequip,
-  draft,
-  baseline,
   pending,
   error,
   onUnequip,
@@ -31,10 +30,6 @@ export default function ActorDetail({
   /** 自己的回合且没有作业在跑；两个动作共用这一个门。 */
   canEquip: boolean;
   canUnequip: boolean;
-  /** 试穿中的差异：有它就说明关掉这一层等于放弃。 */
-  draft?: { hint: string };
-  /** 试穿中的对照读数，用来标增减。 */
-  baseline?: GameView["viewer"];
   pending: boolean;
   error: string | null;
   onUnequip: (item: Item) => void;
@@ -45,16 +40,16 @@ export default function ActorDetail({
   const wearable = slot !== undefined;
   const hot = isOver && canEquip && wearable;
   const hint = pending
-    ? "正在试穿…"
+    ? "正在换装…"
     : !canEquip
       ? "还没轮到你：换装等自己的回合"
       : activeItem === null
-        ? "把手牌拖到立绘区试穿"
+        ? "把手牌拖到立绘区换上（算一个回合）"
         : !wearable
           ? "这件穿不上"
           : hot
-            ? "松手，试穿"
-            : `拖到这里试穿 · ${slot.label}`;
+            ? "松手，换上"
+            : `拖到这里换上 · ${slot.label}`;
 
   return (
     <ActorSheet
@@ -81,16 +76,8 @@ export default function ActorDetail({
         </>
       }
     >
-      {draft === undefined ? null : (
-        <p className="actor-draft" role="status">
-          <span className="actor-draft__title">试穿中</span>
-          <span className="actor-draft__hint">{draft.hint}</span>
-          <span className="actor-draft__note">关掉这一层即放弃</span>
-        </p>
-      )}
       <MePanel
         view={view}
-        {...(baseline === undefined ? {} : { baseline })}
         worn={{ blockedReason: canUnequip ? null : "还没轮到你", onPick: onUnequip }}
       />
     </ActorSheet>

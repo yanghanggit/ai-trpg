@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
-import type { EquipmentPreview, EquipmentSlots } from "../../features/games/useEquipmentPreview";
 import type { GameView } from "../../features/games/useGameView";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
 import { crowGraveFixtures, crowGraveHistory, gameOrders } from "../../mock/fixtures/game";
@@ -39,42 +38,17 @@ function orderOnMe(): ActionOrder {
   return orderAt(gameOrders["dark-fantasy:broken-bridge-inn"]?.active, "t1");
 }
 
-type SlotKey = NonNullable<GameView["viewer"]["items"][number]["wornSlot"]>["key"];
-
 /**
- * 试穿一次的返回：把槽位映射翻成穿戴读数。
+ * 换装的两个口：穿上与脱下各一次提交，各算一个回合。
  *
- * 页面只消费这份返回值（读数、可用动作、`unchanged`），所以测试里照同一口径拼一份即可，
- * 不必连服务端。
+ * 页面只把道具名交出去（槽位由服务端按大类推出），所以测试里也只断言名字。
  */
-function previewFor(view: GameView, slots: EquipmentSlots): EquipmentPreview {
-  const items = view.viewer.items.map((item) => {
-    const slot = (Object.keys(slots) as SlotKey[]).find((key) => slots[key] === item.name);
-    if (slot === undefined) {
-      const { wornSlot: _dropped, ...rest } = item;
-      return rest;
-    }
-    return { ...item, wornSlot: { key: slot, label: item.wearableSlot?.label ?? slot } };
-  });
-  return {
-    items,
-    stats: view.viewer.stats,
-    finals: view.viewer.finals,
-    actions: [],
-    unchanged: view.viewer.equipmentSlots.every((slot) => {
-      const worn = view.viewer.items.find((item) => item.wornSlot?.key === slot.key);
-      return (worn?.name ?? undefined) === slots[slot.key];
-    }),
-  };
-}
-
-/** 换装的两个口：试穿只问预览，确认提交才落账。 */
-function wearFor(view: GameView) {
+function equipmentFor() {
   return {
     pending: false,
     error: null,
-    onPreview: vi.fn(async (slots: EquipmentSlots) => previewFor(view, slots)),
-    onApply: vi.fn(),
+    onEquip: vi.fn(),
+    onUnequip: vi.fn(),
   };
 }
 
@@ -343,7 +317,7 @@ describe("StagePage", () => {
         renderActions={() => null}
         renderHistory={() => null}
         order={orderOnMe()}
-        wear={wearFor(innFixtures.active)}
+        equipment={equipmentFor()}
       />,
     );
 
@@ -487,8 +461,8 @@ describe("StagePage", () => {
     expect(screen.getByRole("dialog", { name: "我的牌" })).toBeInTheDocument();
   });
 
-  it("点已装备的道具只是试穿：读数进草稿，确认提交才落账", async () => {
-    const wear = wearFor(innFixtures.active);
+  it("点已装备的道具就是脱下：一次提交，一个回合", async () => {
+    const equipment = equipmentFor();
     render(
       <StagePage
         view={innFixtures.active}
@@ -502,7 +476,7 @@ describe("StagePage", () => {
             关闭记录
           </button>
         )}
-        wear={wear}
+        equipment={equipment}
         order={orderOnMe()}
       />,
     );
@@ -513,18 +487,13 @@ describe("StagePage", () => {
     expect(worn).toHaveTextContent("卸下");
 
     fireEvent.click(worn);
-    // 只问预览：整份布局里那一格空出来，别的槽照旧。
-    expect(wear.onPreview).toHaveBeenCalledWith({ accessory: "灰羊毛围巾" });
-    expect(wear.onApply).not.toHaveBeenCalled();
-    // 卸下不关角色详情，也不开道具浮窗；详情里写明「关掉这一层即放弃」。
-    expect(await screen.findByText("试穿中")).toBeInTheDocument();
-    expect(screen.getByText("关掉这一层即放弃")).toBeInTheDocument();
+    // 没有试穿也没有草稿：点一下就是把道具名交出去，提交即落账（一个回合）。
+    expect(equipment.onUnequip).toHaveBeenCalledWith("湿透的旧斗篷");
+    expect(equipment.onEquip).not.toHaveBeenCalled();
+    // 卸下不关角色详情，也不开道具浮窗。
     expect(screen.queryByRole("dialog", { name: "湿透的旧斗篷" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
-
-    // 提交键在右下角那颗圆键上：有草稿时它就是「提交」。
-    fireEvent.click(screen.getByRole("button", { name: /提交/ }));
-    expect(wear.onApply).toHaveBeenCalledWith({ accessory: "灰羊毛围巾" });
+    expect(screen.queryByText("试穿中")).not.toBeInTheDocument();
   });
 
   it("卸下的卡落在手牌行尾时，把它滚进可视区", async () => {
@@ -532,15 +501,13 @@ describe("StagePage", () => {
     const spy = vi.fn();
     Element.prototype.scrollIntoView = spy;
     try {
-      render(
-        <StagePage
-          view={innFixtures.active}
-          renderActions={() => null}
-          renderHistory={() => null}
-          wear={wearFor(innFixtures.active)}
-          order={orderOnMe()}
-        />,
-      );
+      const props = {
+        renderActions: () => null,
+        renderHistory: () => null,
+        equipment: equipmentFor(),
+        order: orderOnMe(),
+      };
+      const { rerender } = render(<StagePage view={innFixtures.active} {...props} />);
 
       fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
       fireEvent.click(
@@ -549,125 +516,14 @@ describe("StagePage", () => {
         }),
       );
 
-      await screen.findByText("试穿中");
-      expect(spy).toHaveBeenCalled();
-      expect(document.querySelector('[data-hand-card="湿透的旧斗篷"]')?.scrollIntoView).toBe(spy);
+      // 服务端落了账、投影重读一遍：那件回到手牌，于是要把它滚进可视区。
+      rerender(<StagePage view={innFixtures.changed} {...props} />);
+      await waitFor(() => {
+        expect(document.querySelector('[data-hand-card="湿透的旧斗篷"]')?.scrollIntoView).toBe(spy);
+      });
     } finally {
       Element.prototype.scrollIntoView = original;
     }
-  });
-
-  it("提交键不算「面板外面」：按下它先不关角色详情，照常提交", async () => {
-    const wear = wearFor(innFixtures.active);
-    render(
-      <StagePage
-        view={innFixtures.active}
-        renderActions={() => null}
-        renderHistory={() => null}
-        wear={wear}
-        order={orderOnMe()}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
-    fireEvent.click(
-      within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
-        name: /湿透的旧斗篷/,
-      }),
-    );
-    const commit = await screen.findByRole("button", { name: /提交/ });
-
-    // 真实鼠标先 pointerdown 再 click：不能被当成「点到了面板外面」。
-    fireEvent.pointerDown(commit);
-    fireEvent.click(commit);
-
-    await waitFor(() => {
-      expect(wear.onApply).toHaveBeenCalledWith({ accessory: "灰羊毛围巾" });
-    });
-    expect(wear.onPreview).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
-  });
-
-  it("属性读数在试穿时读预览那一份，并标出增减", async () => {
-    const wear = {
-      pending: false,
-      error: null,
-      // 服务端算出来的预览值：这里直接给一组明显不同的数字，验证页面不自己换算。
-      onPreview: vi.fn(async () => ({
-        items: innFixtures.active.viewer.items,
-        stats: innFixtures.active.viewer.stats,
-        finals: [
-          { key: "damage", label: "伤害", value: 3 },
-          { key: "block", label: "格挡", value: 99 },
-        ],
-        actions: [],
-        unchanged: false,
-      })),
-      onApply: vi.fn(),
-    };
-    render(
-      <StagePage
-        view={innFixtures.active}
-        renderActions={() => null}
-        renderHistory={() => null}
-        wear={wear}
-        order={orderOnMe()}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
-    fireEvent.click(
-      within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
-        name: /湿透的旧斗篷/,
-      }),
-    );
-
-    await screen.findByText("试穿中");
-    const panel = screen.getByRole("dialog", { name: "角色详情" });
-    const row = within(panel).getByText("属性").closest("div");
-    // 页面照预览给的数字画，并标出与当前值的差。
-    expect(row).toHaveTextContent("格挡 99+98");
-    expect(row).toHaveTextContent("伤害 3-7");
-  });
-
-  it("有草稿时圆键变成提交键；关掉角色详情就是放弃", async () => {
-    const onStep = vi.fn();
-    const wear = wearFor(innFixtures.active);
-    render(
-      <StagePage
-        view={innFixtures.active}
-        renderActions={() => null}
-        renderHistory={() => null}
-        play={{ pending: false, onStep }}
-        wear={wear}
-        order={orderOnMe()}
-      />,
-    );
-
-    // 没有草稿：圆键还是「空过」。
-    expect(screen.getByRole("button", { name: /空过/ })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
-    fireEvent.click(
-      within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
-        name: /湿透的旧斗篷/,
-      }),
-    );
-    // 有草稿：圆键换字换符号，播放那一路不再接活。
-    const commit = await screen.findByRole("button", { name: /提交/ });
-    expect(commit).toHaveTextContent("✓");
-    expect(commit).toHaveTextContent("护甲 卸下");
-    expect(screen.queryByRole("button", { name: /空过/ })).not.toBeInTheDocument();
-
-    // 关掉角色详情就是放弃：不落账，圆键回到播放键。
-    fireEvent.click(
-      within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
-        name: "关闭",
-      }),
-    );
-    expect(wear.onApply).not.toHaveBeenCalled();
-    expect(await screen.findByRole("button", { name: /空过/ })).toBeInTheDocument();
-    expect(screen.queryByText("试穿中")).not.toBeInTheDocument();
   });
 
   it("道具详情按名字重读那件：穿着标记跟着换，详情不摆操作按钮", () => {
@@ -684,7 +540,7 @@ describe("StagePage", () => {
             关闭记录
           </button>
         )}
-        wear={wearFor(innFixtures.active)}
+        equipment={equipmentFor()}
         order={orderOnMe()}
       />,
     );
@@ -707,7 +563,7 @@ describe("StagePage", () => {
             关闭记录
           </button>
         )}
-        wear={wearFor(innFixtures.active)}
+        equipment={equipmentFor()}
         order={orderOnMe()}
       />,
     );
@@ -865,13 +721,13 @@ describe("StagePage：回合与按键", () => {
     expect(onStep).toHaveBeenCalledTimes(1);
   });
 
-  it("不是自己的回合：角色详情只读，点已装备件不试穿", async () => {
-    const wear = wearFor(innFixtures.active);
+  it("不是自己的回合：角色详情只读，点已装备件不提交", async () => {
+    const equipment = equipmentFor();
     render(
       <StagePage
         view={innFixtures.active}
         order={orderAt(gameOrders["dark-fantasy:broken-bridge-inn"]?.active, "w1")}
-        wear={wear}
+        equipment={equipment}
         play={{ pending: false, onStep: vi.fn() }}
         renderActions={() => null}
         renderHistory={() => null}
@@ -885,47 +741,7 @@ describe("StagePage：回合与按键", () => {
     expect(worn).toBeDisabled();
     expect(screen.getByText("还没轮到你：换装等自己的回合")).toBeInTheDocument();
     fireEvent.click(worn);
-    expect(wear.onPreview).not.toHaveBeenCalled();
-    // 圆键还是播放键那一档，不会变成提交。
-    expect(screen.getByRole("button", { name: /行动|空过|播放/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /提交/ })).not.toBeInTheDocument();
-  });
-
-  it("回合被推过去：草稿跟着消失，圆键回到播放键", async () => {
-    const play = { pending: false, onStep: vi.fn() };
-    const { rerender } = render(
-      <StagePage
-        view={innFixtures.active}
-        renderActions={() => null}
-        renderHistory={() => null}
-        wear={wearFor(innFixtures.active)}
-        play={play}
-        order={orderOnMe()}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
-    fireEvent.click(
-      within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
-        name: /湿透的旧斗篷/,
-      }),
-    );
-    expect(await screen.findByText("试穿中")).toBeInTheDocument();
-
-    rerender(
-      <StagePage
-        view={innFixtures.active}
-        renderActions={() => null}
-        renderHistory={() => null}
-        wear={wearFor(innFixtures.active)}
-        play={play}
-        order={orderAt(gameOrders["dark-fantasy:broken-bridge-inn"]?.active, "w1")}
-      />,
-    );
-
-    expect(screen.queryByText("试穿中")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /提交/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /行动|空过|播放/ })).toBeInTheDocument();
+    expect(equipment.onUnequip).not.toHaveBeenCalled();
   });
 });
 

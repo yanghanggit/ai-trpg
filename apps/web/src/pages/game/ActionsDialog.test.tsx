@@ -14,14 +14,14 @@ const actions: ViewerAction[] = [
   {
     kind: "strike",
     summary: "用装备的武器攻击同舞台目标",
-    source: { kind: "slot", slot: "weapon", item: "拾骨钩" },
+    source: { kind: "slot", slot: "weapon", slotLabel: "武器", item: "拾骨钩" },
     maxTargets: 1,
     targets: ["收尸人卡尔"],
   },
   {
     kind: "cleave",
     summary: "用装备的武器同时攻击同舞台的多个目标",
-    source: { kind: "slot", slot: "weapon", item: "封尸锤" },
+    source: { kind: "slot", slot: "weapon", slotLabel: "武器", item: "封尸锤" },
     maxTargets: 2,
     targets: ["拾骨人伊莱"],
   },
@@ -54,7 +54,7 @@ describe("可用动作清单", () => {
     // 技术标识留在旁边：排查时对得上服务端的 kind。
     expect(screen.getByText("say")).toBeInTheDocument();
     // 来源分三种，各写各的。
-    expect(screen.getByText("装备 · 拾骨钩")).toBeInTheDocument();
+    expect(screen.getByText("武器 · 拾骨钩")).toBeInTheDocument();
     expect(screen.getByText("随身 · 旧骨哨")).toBeInTheDocument();
     expect(screen.getAllByText("固有")).toHaveLength(1);
 

@@ -41,8 +41,8 @@ const viewer = {
   items: [
     {
       name: "发黄的裹尸布",
-      kind: "equipment",
-      kindLabel: "装备",
+      kind: "armor",
+      kindLabel: "护甲",
       reads: [{ label: "格挡", value: 2 }],
       description: "半幅发黄的粗麻裹尸布，布角沾着湿泥与石灰，还留着尸坑的霉味。",
       wearableSlot: { key: "armor" as const, label: "护甲" },

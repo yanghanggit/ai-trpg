@@ -29,7 +29,7 @@ import {
 /** 道具大类清单；`satisfies` 保证这里的每一项都在运行时 `ItemKind` 里。 */
 const ITEM_KINDS = [
   "weapon",
-  "equipment",
+  "armor",
   "accessory",
   "consumable",
   "valuable",

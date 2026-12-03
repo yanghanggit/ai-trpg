@@ -88,8 +88,15 @@ describe("action tools", () => {
     expect(buildUseTool(items, targets, "灰烬门廊").function.parameters.required).toEqual([
       "itemName",
     ]);
-    expect(buildEquipTool(items).function.parameters.required).toEqual(["itemName", "slot"]);
-    expect(buildUnequipTool(["weapon"]).function.parameters.required).toEqual(["slot"]);
+    // 换装按道具名寻址：槽位由大类推出，所以工具里只有道具名。
+    expect(buildEquipTool(items).function.parameters.required).toEqual(["itemName"]);
+    expect(buildUnequipTool(["铁锹"]).function.parameters.required).toEqual(["itemName"]);
+    expect(Object.keys(buildEquipTool(items).function.parameters.properties ?? {})).toEqual([
+      "itemName",
+    ]);
+    expect(Object.keys(buildUnequipTool(["铁锹"]).function.parameters.properties ?? {})).toEqual([
+      "itemName",
+    ]);
 
     // 每个工具的参数就是它自己的输入，没有中间层字段。
     const strikeProps = Object.keys(buildStrikeTool(targets).function.parameters.properties ?? {});
@@ -113,9 +120,9 @@ describe("action tools", () => {
       { enum?: string[] }
     >;
     expect(anchoredProps.targetAnchor).toMatchObject({ enum: ["门闩"] });
+    // 换装的工具只有一个参数：槽位由道具大类推出，不摆一个能填错的字段。
     expect(Object.keys(buildEquipTool(items).function.parameters.properties ?? {})).toEqual([
       "itemName",
-      "slot",
     ]);
   });
 });
@@ -244,7 +251,14 @@ describe("action parsers", () => {
       itemName: "裂齿短刃",
       slot: "weapon",
     });
+    // 槽位省略：由道具大类推出，解析期不碰数据库。
+    expect(parseEquip({ itemName: "裂齿短刃" })).toEqual({ kind: "equip", itemName: "裂齿短刃" });
     expect(parseUnequip({ slot: "armor" })).toEqual({ kind: "unequip", slot: "armor" });
+    expect(parseUnequip({ itemName: " 裂齿短刃 " })).toEqual({
+      kind: "unequip",
+      itemName: "裂齿短刃",
+    });
+    expect(() => parseUnequip({})).toThrow("unequip 需要道具名或槽位");
     expect(() => parseUnequip({ slot: "head" })).toThrow("未知的装备槽位");
     expect(parseSteal({ targetActorHandle: "提灯修士", itemName: "铅封提灯" })).toEqual({
       kind: "steal",
@@ -412,7 +426,8 @@ describe("read-only descriptions", () => {
     expect(describeStats(actor)).not.toContain("attack：");
     expect(describeStats(actor)).not.toContain("defense：");
     expect(describeStats(actor)).toContain("状态：存活");
-    expect(describeItems(actor)).toContain("裂齿短刃（weapon，count 1，已穿戴）：刃口崩了三处。");
+    // 大类写中文名：模型读的与界面读的是同一套词表。
+    expect(describeItems(actor)).toContain("裂齿短刃（武器，count 1，已穿戴）：刃口崩了三处。");
     // 道具数值同样用中文名，不再出现 damage / block。
     expect(describeItems(actor)).toContain("伤害 3");
     expect(describeItems(actor)).not.toContain("damage ");
@@ -461,8 +476,8 @@ describe("read-only descriptions", () => {
         },
       ],
     };
-    expect(describeItems(bag)).toContain("灰烬骨片（material，count 2，源自 提灯修士）");
-    expect(describeItems(bag)).not.toContain("裂齿短刃（weapon，count 1，源自");
+    expect(describeItems(bag)).toContain("灰烬骨片（材料，count 2，源自 提灯修士）");
+    expect(describeItems(bag)).not.toContain("裂齿短刃（武器，count 1，源自");
   });
 });
 
@@ -485,7 +500,7 @@ describe("stage anchors", () => {
 
     const text = describeStageAnchors(anchors);
     expect(text).toContain("- 墙角：炉门旁的墙角。");
-    expect(text).toContain("  - 松脂火把（weapon）：一支浸透松脂的火把。");
+    expect(text).toContain("  - 松脂火把（武器）：一支浸透松脂的火把。");
     expect(text).toContain("- 锁孔");
     expect(stageItemNames({ anchors })).toEqual(["松脂火把"]);
   });

@@ -12,19 +12,19 @@ import {
   gameVariants,
 } from "../fixtures/game";
 import {
-  commitWear,
+  equipItem,
   type MockActionLists,
   type MockAppearances,
   type MockGameData,
   mockActions,
   passTurn,
-  previewWear,
+  unequipItem,
 } from "./mockGame";
 
 /**
  * 局内页的 mock 版：数据全由 fixture 给，换装与播放都只换一份快照。
  *
- * 它不连服务端，但流程照服务器走——试穿读一份预览，提交换一份新数据（`./mockGame`）。
+ * 它不连服务端，但流程照服务器走——穿上 / 脱下各换一份新数据（`./mockGame`），各算一个回合。
  */
 function MockStage({
   data,
@@ -42,15 +42,16 @@ function MockStage({
       view={session.view}
       order={session.order}
       play={{ pending: false, onStep: () => setSession(passTurn) }}
-      wear={{
+      equipment={{
         pending: false,
         error: null,
-        onPreview: async (slots) => previewWear(session, actions, slots),
-        onApply: (slots) => setSession((previous) => commitWear(previous, slots, appearances)),
+        onEquip: (itemName) => setSession((previous) => equipItem(previous, itemName, appearances)),
+        onUnequip: (itemName) =>
+          setSession((previous) => unequipItem(previous, itemName, appearances)),
       }}
-      renderActions={({ onClose, actions: previewed }) => (
+      renderActions={({ onClose }) => (
         <ActionsDialog
-          actions={previewed ?? mockActions(session, actions)}
+          actions={mockActions(session, actions)}
           loading={false}
           error={null}
           onClose={onClose}

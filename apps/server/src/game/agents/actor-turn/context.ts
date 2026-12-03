@@ -3,6 +3,8 @@ import { type ActorWithStage, perceivedOthersInStage } from "../../actor-state";
 import {
   actionMaxTargets,
   equippedItemActions,
+  equippedItems,
+  equippedSlotOf,
   heldItemActions,
   isWearable,
 } from "../../item-state";
@@ -13,8 +15,6 @@ import {
   type ActorState,
   AFFIX_TRIGGERS,
   type AffixTrigger,
-  EQUIPMENT_SLOTS,
-  type EquipmentSlot,
   type GameStateSlice,
 } from "../../kernel/types";
 import { adjacentStageRefsForActor } from "./observed-stage";
@@ -50,10 +50,10 @@ export type ActorTurnContext = {
    * 与触发清单同源，新增触发不需要在这里加字段。
    */
   triggerItems: Record<AffixTrigger, string[]>;
-  /** 能穿到槽位上的道具名。 */
+  /** 能换上的道具名：可穿戴、且此刻没穿着（重复穿同一件会被拒）。 */
   wearableItemNames: string[];
-  /** 已占用的槽位。 */
-  occupiedSlots: EquipmentSlot[];
+  /** 穿着中的道具名，`unequip` 的候选。 */
+  wornItemNames: string[];
   /** 每个动作的目标上限：由授予那个动作的道具声明，没授予者或没声明时为 1。 */
   actionCaps: Record<ActionKind, number>;
 };
@@ -77,8 +77,13 @@ export function actorTurnContext(state: GameStateSlice, current: ActorWithStage)
     selfAndTargets: [address(current.actor.id).token, ...targets],
     allowed: allowedActionKinds(current.actor.actions, slotActions, heldItemActions(current.actor)),
     triggerItems,
-    wearableItemNames: current.actor.items.filter(isWearable).map((item) => item.name),
-    occupiedSlots: EQUIPMENT_SLOTS.filter((slot) => current.actor.equipment[slot] !== undefined),
+    wearableItemNames: current.actor.items
+      .filter(
+        (item) =>
+          isWearable(item) && equippedSlotOf(current.actor.equipment, item.name) === undefined,
+      )
+      .map((item) => item.name),
+    wornItemNames: equippedItems(current.actor).map(({ item }) => item.name),
     actionCaps: Object.fromEntries(
       ACTION_KINDS.map((kind) => [kind, actionMaxTargets(current.actor, kind)]),
     ) as Record<ActionKind, number>,

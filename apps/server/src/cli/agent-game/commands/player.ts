@@ -5,7 +5,7 @@
  * 与 HTTP 的动作端点共用同一份；本文件不重复挑选依赖。
  */
 
-import type { Command } from "commander";
+import { type Command, Option } from "commander";
 import { z } from "zod";
 import { DEEPSEEK_SERVICE } from "../../../deepseek";
 import { EQUIPMENT_SLOTS } from "../../../game/kernel/types";
@@ -19,7 +19,6 @@ import {
 import {
   actorOption,
   actorRef,
-  choiceOption,
   gameOption,
   gameRef,
   itemName,
@@ -44,8 +43,9 @@ const targetOption = (flags = "--target <actorName>", description = "目标 acto
 
 const itemOption = () => requiredOption("--item <name>", "道具名");
 
-const slotOption = () =>
-  choiceOption("--slot <slot>", `装备槽：${EQUIPMENT_SLOTS.join(" / ")}`, EQUIPMENT_SLOTS);
+/** 换装可省略槽位：穿上时按大类推出，脱下时按道具名反查。 */
+const optionalSlotOption = () =>
+  new Option("--slot <slot>", "可选：只在要指明槽位时给").choices([...EQUIPMENT_SLOTS]);
 
 const controlInput = z.object({ ...gameAndActor });
 
@@ -99,28 +99,22 @@ const fitInput = z.object({
   anchor: z.string().trim().min(1),
 });
 
-const slotInput = z.object({
-  ...gameAndActor,
-  slot: z.enum(EQUIPMENT_SLOTS),
-});
-
 const equipInput = z.object({
   ...gameAndActor,
   item: itemName,
-  slot: z.enum(EQUIPMENT_SLOTS),
+  slot: z.enum(EQUIPMENT_SLOTS).optional(),
 });
 
-/**
- * 批量换装：给几个槽就是整份布局，没给的槽表示空着。
- *
- * 与客户端试衣间同一份语义：提交的是目标布局，差异由服务端算。
- */
-const wearInput = z.object({
-  ...gameAndActor,
-  weapon: z.string().trim().min(1).optional(),
-  armor: z.string().trim().min(1).optional(),
-  accessory: z.string().trim().min(1).optional(),
-});
+/** 脱下：道具名与槽位至少给一个。 */
+const unequipInput = z
+  .object({
+    ...gameAndActor,
+    item: itemName.optional(),
+    slot: z.enum(EQUIPMENT_SLOTS).optional(),
+  })
+  .refine((input) => input.item !== undefined || input.slot !== undefined, {
+    message: "需要 --item 或 --slot",
+  });
 
 const recognizeInput = z.object({
   ...gameAndActor,
@@ -489,8 +483,8 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-equip",
     group: GROUP,
-    summary: "把道具穿到指定槽位",
-    options: [gameOption(), actorOption(), slotOption(), itemOption()],
+    summary: "穿上一件道具（同槽原有的会被换下）",
+    options: [gameOption(), actorOption(), itemOption(), optionalSlotOption()],
     schema: equipInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -498,7 +492,11 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          { kind: "equip", item: input.item, slot: input.slot },
+          {
+            kind: "equip",
+            item: input.item,
+            ...(input.slot === undefined ? {} : { slot: input.slot }),
+          },
           services,
         ),
       ),
@@ -507,33 +505,14 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-unequip",
     group: GROUP,
-    summary: "清空指定槽位",
-    options: [gameOption(), actorOption(), slotOption()],
-    schema: slotInput,
-    run: (input, ctx) =>
-      ctx.db((db) =>
-        submitPlayerAction(
-          db,
-          input.game,
-          input.actor,
-          { kind: "unequip", slot: input.slot },
-          services,
-        ),
-      ),
-  });
-
-  addCommand(program, ctx, {
-    name: "player-wear",
-    group: GROUP,
-    summary: "按整份布局换装（批量，一次提交 = 一个回合）",
+    summary: "脱下一件道具（给道具名或槽位）",
     options: [
       gameOption(),
       actorOption(),
-      optionalOption("--weapon <name>", "武器槽要穿的道具名；不给就是空着"),
-      optionalOption("--armor <name>", "护甲槽要穿的道具名；不给就是空着"),
-      optionalOption("--accessory <name>", "饰品槽要穿的道具名；不给就是空着"),
+      optionalOption("--item <name>", "要脱下的道具名"),
+      optionalSlotOption(),
     ],
-    schema: wearInput,
+    schema: unequipInput,
     run: (input, ctx) =>
       ctx.db((db) =>
         submitPlayerAction(
@@ -541,12 +520,9 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           input.game,
           input.actor,
           {
-            kind: "wear",
-            slots: {
-              ...(input.weapon === undefined ? {} : { weapon: input.weapon }),
-              ...(input.armor === undefined ? {} : { armor: input.armor }),
-              ...(input.accessory === undefined ? {} : { accessory: input.accessory }),
-            },
+            kind: "unequip",
+            ...(input.item === undefined ? {} : { item: input.item }),
+            ...(input.slot === undefined ? {} : { slot: input.slot }),
           },
           services,
         ),

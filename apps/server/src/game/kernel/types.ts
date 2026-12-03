@@ -5,18 +5,17 @@ import type { StatusEffect } from "./status-effects";
 export type MessageVisibility = "stage" | "private";
 
 /** 道具大类；每个大类对应一个运行时子类。 */
-export type ItemKind =
-  | "weapon"
-  | "equipment"
-  | "accessory"
-  | "consumable"
-  | "valuable"
-  | "material";
+export type ItemKind = "weapon" | "armor" | "accessory" | "consumable" | "valuable" | "material";
 
-/** 道具大类的展示名；枚举改了这里跟着变，渲染与契约都读这一份。 */
+/**
+ * 道具大类的展示名；枚举改了这里跟着变，渲染与契约都读这一份。
+ *
+ * 三个可穿戴大类与它们的槽同名（武器 / 护甲 / 饰品），所以「大类」与「槽」不用翻译。
+ * 「装备」是这三类共有的上位说法，只出现在槽位集合、穿戴索引与 `equip` / `unequip` 上。
+ */
 export const ITEM_KIND_LABELS: Record<ItemKind, string> = {
   weapon: "武器",
-  equipment: "装备",
+  armor: "护甲",
   accessory: "饰品",
   consumable: "消耗品",
   valuable: "贵重品",
@@ -70,9 +69,10 @@ export const EQUIPMENT_SLOT_LABELS: Record<EquipmentSlot, string> = {
   accessory: "饰品",
 };
 
+/** 可穿戴大类与槽一一对应，且同名；反查因此不需要翻译表。 */
 export const EQUIPMENT_SLOT_KINDS: Record<EquipmentSlot, readonly ItemKind[]> = {
   weapon: ["weapon"],
-  armor: ["equipment"],
+  armor: ["armor"],
   accessory: ["accessory"],
 };
 
@@ -316,21 +316,22 @@ export type FitAction = {
   targetAnchor: string;
 };
 
+/**
+ * 穿上：按道具名寻址，槽位可省略——大类与槽一一对应（`EQUIPMENT_SLOT_KINDS`），
+ * 省略时由大类推出。显式给槽只为一件事：把「大类对不上槽」的错写清楚。
+ */
 export type EquipAction = {
   kind: "equip";
   itemName: string;
-  slot: EquipmentSlot;
+  slot?: EquipmentSlot;
 };
 
+/** 脱下：给槽或给道具名，至少一个；两个都给时必须互相一致。 */
 export type UnequipAction = {
   kind: "unequip";
-  slot: EquipmentSlot;
+  slot?: EquipmentSlot;
+  itemName?: string;
 };
-
-/** 换装的最小单位；不是 `ActionKind`——批量换装是落账形状，不是能力。 */
-export type WearChange =
-  | { kind: "equip"; itemName: string; slot: EquipmentSlot }
-  | { kind: "unequip"; slot: EquipmentSlot };
 
 /** 隐匿起来：旁人不再被动看见你；移动、传送、等待、换装与查看不破隐。 */
 export type HideAction = { kind: "hide" };
@@ -433,8 +434,6 @@ export type RouteFailure = {
 /** 一个回合的计划：按提交顺序执行的动作列表；条数上限由 `MAX_ACTIONS_PER_TURN` 约束。 */
 export type ActorPlan = {
   actions: ActorAction[];
-  /** 批量换装：一次提交一整批，仍是一个回合，不占 `MAX_ACTIONS_PER_TURN`。 */
-  wear?: WearChange[];
   /** 认知更新：与动作同事务落账，但不产生公共事件、不占行动名额。 */
   identities?: IdentityBinding[];
   /** 路线回忆：同样是自己的认知，端点必须是已解析的舞台 id。 */
@@ -491,8 +490,8 @@ export type ItemBaseState = {
 /** 武器：`strike` 与 `cleave` 读它的 `damage`；`cleave` 还读 `maxTargets`。穿戴后 `block` 与其它槽一样计入减伤。 */
 export type WeaponState = ItemBaseState & { kind: "weapon" };
 
-/** 装备：不能用于出手，但穿戴后 `block` 计入减伤。 */
-export type EquipmentState = ItemBaseState & { kind: "equipment" };
+/** 护甲：不能用于出手，但穿戴后 `block` 计入减伤。 */
+export type ArmorState = ItemBaseState & { kind: "armor" };
 
 /**
  * 饰品：随身携带的非战斗道具，`appearsInAppearance` 决定旁人能否被动感知它。
@@ -501,7 +500,7 @@ export type EquipmentState = ItemBaseState & { kind: "equipment" };
 export type AccessoryState = ItemBaseState & { kind: "accessory" };
 
 /** 可穿戴道具状态的联合，用于外观推理筛选。 */
-export type WearableItemState = WeaponState | EquipmentState | AccessoryState;
+export type WearableItemState = WeaponState | ArmorState | AccessoryState;
 
 /** 消耗品：数量语义保留；当前 `use` 不自动扣除 count。 */
 export type ConsumableState = ItemBaseState & { kind: "consumable" };
@@ -518,7 +517,7 @@ export type MaterialState = ItemBaseState & {
 
 export type ItemState =
   | WeaponState
-  | EquipmentState
+  | ArmorState
   | AccessoryState
   | ConsumableState
   | ValuableState

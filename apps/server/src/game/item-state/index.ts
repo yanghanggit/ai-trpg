@@ -24,6 +24,7 @@ export {
   type HeldActionGrant,
   heldActions,
   heldItemActions,
+  slotForItemKind,
   unequipSlot,
   withoutEquippedItem,
 } from "./slots";
