@@ -299,7 +299,7 @@ export default function StagePage({
             rows={deck.rows}
             activeRow={deck.activeRow}
             onSelectRow={deck.setActiveRow}
-            onMove={deck.move}
+            onReplace={deck.replace}
             onOpenItem={(name) => open({ kind: "item", name })}
             onOpenSelf={() => open({ kind: "me" })}
             onClose={close}

@@ -1031,12 +1031,17 @@ code {
   line-height: 1.6;
 }
 
+/* 牌库卡只由行高定大小：高度填满行，宽度按 7:10 反推，
+   所以不管窗口多宽多高，所有卡（包括「我」）都是同一个比例。 */
 .card--deck {
-  width: clamp(88px, 7vw, 112px);
+  width: auto;
+  min-width: 0;
+  height: 100%;
   gap: 4px;
   padding: 8px 9px 9px;
   border-radius: 10px;
   box-shadow: none;
+  aspect-ratio: 7 / 10;
 }
 
 .card--deck .card__worn {
@@ -1673,6 +1678,11 @@ code {
 }
 
 .deck-row {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 190px;
+  overflow: hidden;
   padding-top: 6px;
   border-top: 1px solid var(--line);
 }
@@ -1713,15 +1723,17 @@ code {
 
 .deck-row__cards {
   display: flex;
+  flex: 1;
+  align-items: stretch;
   gap: 10px;
-  min-height: 92px;
+  min-height: 0;
   padding: 6px 2px 8px;
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x proximity;
 }
 
-.deck-row__cards--over {
+.deck-row--over {
   border-radius: 12px;
   background: rgb(224 163 92 / 6%);
   box-shadow: inset 0 0 0 1px rgb(224 163 92 / 35%);
@@ -1735,46 +1747,31 @@ code {
 }
 
 .deck-card {
-  position: relative;
   flex: 0 0 auto;
-  padding-top: 8px;
+  min-width: 0;
+  height: 100%;
   scroll-snap-align: start;
-}
-
-.deck-card--dragging {
-  opacity: 0.35;
-}
-
-.deck-card__grip {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  z-index: 2;
-  width: 28px;
-  height: 16px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  color: var(--muted);
-  font: inherit;
-  font-size: 10px;
-  line-height: 1;
   cursor: grab;
-  transform: translate(-50%, -50%);
+  touch-action: none;
+  user-select: none;
 }
 
-.deck-card__grip:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.deck-card__grip:active {
+.deck-card:active {
   cursor: grabbing;
 }
 
+/* 被拖卡片的占位：和实卡同尺寸，虚化、虚线，让位给跟着指针的浮层。 */
+.deck-ghost {
+  opacity: 0.3;
+  border-style: dashed;
+  box-shadow: none;
+  pointer-events: none;
+}
+
 .deck-overlay {
-  width: 112px;
+  width: auto;
+  height: 154px;
+  aspect-ratio: 7 / 10;
   box-shadow: 0 20px 40px rgb(0 0 0 / 55%);
   transform: rotate(2deg);
 }

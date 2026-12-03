@@ -1,11 +1,13 @@
 import {
+  type CollisionDetection,
   closestCenter,
   DndContext,
-  type DragEndEvent,
+  type DragOverEvent,
   DragOverlay,
   type DragStartEvent,
   KeyboardSensor,
   PointerSensor,
+  pointerWithin,
   useDroppable,
   useSensor,
   useSensors,
@@ -16,36 +18,56 @@ import {
   sortableKeyboardCoordinates,
   useSortable,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { GameView } from "../../../features/games/useGameView";
 import Dialog from "../Dialog";
 import {
   DECK_ROW_DROP_PREFIX,
   DECK_ROW_MARKS,
   type DeckRows,
+  moveCard,
   resolveDrop,
   SELF_CARD_ID,
+  sameRows,
 } from "./deck";
-import ItemCard, { ItemCardFace } from "./ItemCard";
-import SelfCard, { SelfCardFace } from "./SelfCard";
+import { ItemCardFace } from "./ItemCard";
+import { SelfCardFace } from "./SelfCard";
 
 type Item = GameView["viewer"]["items"][number];
 type ItemMap = Map<string, Item>;
 
+/** 拖动时行里的临时占位 id；只活在预览里，不落到 `useDeck` 的正式牌库。 */
+const PLACEHOLDER_ID = "__drag_placeholder__";
+
+/**
+ * 指针落在卡片上时按卡片排序；落在行头或空行里时按整行接收。
+ * 只靠 `closestCenter` 会在行头和卡片之间摇摆，空行的落点会丢。
+ */
+const deckCollisionDetection: CollisionDetection = (args) => {
+  const within = pointerWithin(args);
+  const cards = within.filter(
+    (collision) => !String(collision.id).startsWith(DECK_ROW_DROP_PREFIX),
+  );
+  if (cards.length > 0) {
+    return cards;
+  }
+  return within.length > 0 ? within : closestCenter(args);
+};
+
 /**
  * 我的牌：四个自由容器，卡片可以跨行拖动；「我」也是其中一张卡。
  *
- * 拖拽用 dnd-kit：手柄是拖动源，卡片本身仍是按钮（点击开本人/道具浮窗）。
- * 落点由 `resolveDrop` 翻成行与下标，真正的移动交给纯函数 `moveCard`。
- * 没有分类、没有固定「我」、没有底部说明；四行就是四个容器。
+ * 拖动时并不在原顺序上做交换动画，而是先把被拖的卡从行里拿出来，换成一张
+ * 虚化占位，然后把占位**实时**移到当前落点：底下的牌已经是最终顺序。
+ * 浮层跟着指针走；松手只是把占位换成实卡，所以没有交换/回弹动画。
+ * 占位是 `PLACEHOLDER_ID`，只存在于这一层预览里；取消就丢弃预览。
  */
 export default function DeckDialog({
   view,
   rows,
   activeRow,
   onSelectRow,
-  onMove,
+  onReplace,
   onOpenItem,
   onOpenSelf,
   onClose,
@@ -54,14 +76,19 @@ export default function DeckDialog({
   rows: DeckRows;
   activeRow: number;
   onSelectRow: (row: number) => void;
-  onMove: (name: string, toRow: number, toIndex: number) => void;
+  onReplace: (rows: DeckRows) => void;
   onOpenItem: (name: string) => void;
   onOpenSelf: () => void;
   onClose: () => void;
 }) {
   const [activeName, setActiveName] = useState<string | null>(null);
+  /** 拖动过程中的预览牌库：被拖的卡换成占位，顺序实时更新。 */
+  const [previewRows, setPreviewRows] = useState<DeckRows | null>(null);
+  /** 按下时的指针坐标；加上 dnd-kit 的 delta 就是当前指针，用来判断落在两张牌之间。 */
+  const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const items: ItemMap = new Map(view.viewer.items.map((item) => [item.name, item]));
   const activeItem = activeName === null ? undefined : items.get(activeName);
+  const displayRows = previewRows ?? rows;
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -69,20 +96,94 @@ export default function DeckDialog({
   );
 
   function handleDragStart(event: DragStartEvent) {
-    setActiveName(String(event.active.id));
+    const active = String(event.active.id);
+    const activator = event.activatorEvent as Event & {
+      clientX?: unknown;
+      clientY?: unknown;
+    };
+    pointerStart.current =
+      typeof activator.clientX === "number" && typeof activator.clientY === "number"
+        ? { x: activator.clientX, y: activator.clientY }
+        : null;
+    setActiveName(active);
+    const fromRow = rows.findIndex((names) => names.includes(active));
+    if (fromRow === -1) {
+      return;
+    }
+    const fromIndex = rows[fromRow]?.indexOf(active) ?? 0;
+    // 手一按下，原位置就变成虚化占位；之后的移动只挪这个占位。
+    const preview = rows.map((names) => [...names]);
+    preview[fromRow]?.splice(fromIndex, 1, PLACEHOLDER_ID);
+    setPreviewRows(preview);
   }
 
-  function handleDragEnd(event: DragEndEvent) {
-    setActiveName(null);
+  function handleDragOver(event: DragOverEvent) {
     if (event.over === null) {
       return;
     }
-    const target = resolveDrop(rows, String(event.over.id));
-    if (target === null) {
+    const overId = String(event.over.id);
+    if (overId === PLACEHOLDER_ID) {
       return;
     }
-    onMove(String(event.active.id), target.row, target.index);
-    onSelectRow(target.row);
+    setPreviewRows((previous) => {
+      if (previous === null) {
+        return previous;
+      }
+      const target = resolveDrop(previous, overId);
+      if (target === null) {
+        return previous;
+      }
+      // 指针在两卡之间时，over 可能是整行；用指针 x 和卡片中心重新算插入点，
+      // 这样落点不会因为占位把牌挤开而跳到行末。
+      let index = target.index;
+      const start = pointerStart.current;
+      if (start !== null) {
+        const rowElement = document.querySelector(`.deck-row[data-deck-row="${target.row}"]`);
+        if (rowElement !== null) {
+          const cards = [...rowElement.querySelectorAll<HTMLElement>(".deck-card, .deck-ghost")];
+          const pointerX = start.x + event.delta.x;
+          const firstAfter = cards.findIndex((card) => {
+            const rect = card.getBoundingClientRect();
+            return rect.left + rect.width / 2 > pointerX;
+          });
+          index = firstAfter === -1 ? cards.length : firstAfter;
+        }
+      }
+      const next = moveCard(previous, PLACEHOLDER_ID, target.row, index);
+      return sameRows(previous, next) ? previous : next;
+    });
+  }
+
+  function handleDragEnd() {
+    const preview = previewRows;
+    const active = activeName;
+    setActiveName(null);
+    setPreviewRows(null);
+    pointerStart.current = null;
+    if (preview === null || active === null) {
+      return;
+    }
+    const row = preview.findIndex((names) => names.includes(PLACEHOLDER_ID));
+    const target = preview[row];
+    if (row === -1 || target === undefined) {
+      return;
+    }
+    const index = target.indexOf(PLACEHOLDER_ID);
+    // 占位已经在最终位置：直接把占位换成实卡，整副牌一次性落到正式状态。
+    const next = preview.map((names) => [...names]);
+    const nextTarget = next[row];
+    if (nextTarget !== undefined) {
+      nextTarget[index] = active;
+    }
+    onReplace(next);
+    onSelectRow(row);
+  }
+
+  function handleDragCancel() {
+    // 取消：预览整个丢掉，正式牌库从来没动过。
+    setActiveName(null);
+    setPreviewRows(null);
+    pointerStart.current = null;
   }
 
   return (
@@ -90,13 +191,14 @@ export default function DeckDialog({
       <div className="deck">
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCenter}
+          collisionDetection={deckCollisionDetection}
           onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
-          onDragCancel={() => setActiveName(null)}
+          onDragCancel={handleDragCancel}
         >
           <div className="deck__rows">
-            {rows.map((names, index) => (
+            {displayRows.map((names, index) => (
               <DeckRow
                 key={DECK_ROW_MARKS[index] ?? index}
                 index={index}
@@ -104,13 +206,15 @@ export default function DeckDialog({
                 items={items}
                 viewer={view.viewer}
                 active={index === activeRow}
+                ghostItem={activeItem}
+                ghostSelf={activeName === SELF_CARD_ID}
                 onSelect={() => onSelectRow(index)}
                 onOpenItem={onOpenItem}
                 onOpenSelf={onOpenSelf}
               />
             ))}
           </div>
-          <DragOverlay>
+          <DragOverlay dropAnimation={null}>
             {activeName === null ? null : activeName === SELF_CARD_ID ? (
               <div className="deck-overlay card card--self card--deck">
                 <SelfCardFace name={view.viewer.name} />
@@ -133,6 +237,8 @@ function DeckRow({
   items,
   viewer,
   active,
+  ghostItem,
+  ghostSelf,
   onSelect,
   onOpenItem,
   onOpenSelf,
@@ -142,6 +248,8 @@ function DeckRow({
   items: ItemMap;
   viewer: GameView["viewer"];
   active: boolean;
+  ghostItem: Item | undefined;
+  ghostSelf: boolean;
   onSelect: () => void;
   onOpenItem: (name: string) => void;
   onOpenSelf: () => void;
@@ -150,27 +258,61 @@ function DeckRow({
   const mark = DECK_ROW_MARKS[index] ?? String(index + 1);
 
   return (
-    <section className={`deck-row${active ? " deck-row--active" : ""}`}>
+    <section
+      ref={setNodeRef}
+      data-deck-row={index}
+      className={`deck-row${active ? " deck-row--active" : ""}${isOver ? " deck-row--over" : ""}`}
+    >
       <button type="button" className="deck-row__head" onClick={onSelect}>
         <span className="deck-row__mark">{mark}</span>
         <span className="deck-row__count">{names.length}</span>
       </button>
-      <div ref={setNodeRef} className={`deck-row__cards${isOver ? " deck-row__cards--over" : ""}`}>
+      <div className="deck-row__cards">
         <SortableContext items={[...names]} strategy={horizontalListSortingStrategy}>
-          {names.map((id) => (
-            <DeckCard
-              key={id}
-              id={id}
-              item={items.get(id)}
-              viewer={viewer}
-              onOpenItem={onOpenItem}
-              onOpenSelf={onOpenSelf}
-            />
-          ))}
+          {names.map((id) =>
+            id === PLACEHOLDER_ID ? (
+              <GhostCard key={id} item={ghostItem} viewer={viewer} isSelf={ghostSelf} />
+            ) : (
+              <DeckCard
+                key={id}
+                id={id}
+                item={items.get(id)}
+                viewer={viewer}
+                onOpenItem={onOpenItem}
+                onOpenSelf={onOpenSelf}
+              />
+            ),
+          )}
         </SortableContext>
         {names.length === 0 ? <p className="deck-row__empty">拖动卡片到这里</p> : null}
       </div>
     </section>
+  );
+}
+
+/** 被拖卡片的占位：长着同一张脸，但虚化、虚线、不能点；同时作为落点，避免指针停在占位上时来回跳。 */
+function GhostCard({
+  item,
+  viewer,
+  isSelf,
+}: {
+  item: Item | undefined;
+  viewer: GameView["viewer"];
+  isSelf: boolean;
+}) {
+  const { setNodeRef } = useDroppable({ id: PLACEHOLDER_ID });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`deck-ghost card ${isSelf ? "card--self" : "card--item"} card--deck`}
+      aria-hidden="true"
+    >
+      {isSelf ? (
+        <SelfCardFace name={viewer.name} />
+      ) : item === undefined ? null : (
+        <ItemCardFace item={item} />
+      )}
+    </div>
   );
 }
 
@@ -187,31 +329,30 @@ function DeckCard({
   onOpenItem: (name: string) => void;
   onOpenSelf: () => void;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id,
-  });
+  const { attributes, listeners, setNodeRef } = useSortable({ id });
   const isSelf = id === SELF_CARD_ID;
 
   return (
-    <div
+    <button
+      type="button"
       ref={setNodeRef}
-      className={`deck-card${isDragging ? " deck-card--dragging" : ""}`}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`deck-card card ${isSelf ? "card--self" : "card--item"} card--deck`}
+      aria-label={
+        isSelf
+          ? `我 ${viewer.name}`
+          : item === undefined
+            ? undefined
+            : `${item.kindLabel} ${item.name}`
+      }
+      {...attributes}
+      {...listeners}
+      onClick={isSelf ? onOpenSelf : item === undefined ? undefined : () => onOpenItem(item.name)}
     >
-      <button
-        type="button"
-        className="deck-card__grip"
-        aria-label={`拖动 ${isSelf ? "我" : (item?.name ?? "")}`}
-        {...attributes}
-        {...listeners}
-      >
-        ⠿
-      </button>
       {isSelf ? (
-        <SelfCard name={viewer.name} actorId={viewer.actorId} compact onOpen={onOpenSelf} />
+        <SelfCardFace name={viewer.name} />
       ) : item === undefined ? null : (
-        <ItemCard item={item} compact onOpen={() => onOpenItem(item.name)} />
+        <ItemCardFace item={item} />
       )}
-    </div>
+    </button>
   );
 }

@@ -23,6 +23,17 @@ function emptyRows(): DeckRows {
   return Array.from({ length: DECK_ROW_COUNT }, () => []);
 }
 
+/** 行与顺序都没变时返回 true；拖拽悬停会高频触发，用它挡掉无意义的 setState。 */
+export function sameRows(a: DeckRows, b: DeckRows): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  return a.every((row, index) => {
+    const other = b[index] ?? [];
+    return row.length === other.length && row.every((id, at) => id === other[at]);
+  });
+}
+
 /** 初始牌库：不分类，全部放进第一行；「我」排在最前。 */
 export function defaultRows(items: readonly DeckItem[]): DeckRows {
   const rows = emptyRows();
