@@ -98,9 +98,13 @@ describe.skipIf(!testDatabaseUrl)("批量换装", () => {
       slot: "weapon",
       item: "撬弯的棺钉",
     });
-    // 读数与 `wornSlot` 按目标布局给。
+    // 读数与 `wornSlot` 按目标布局给：棺钉 2 点伤害加在力量 12 上，格挡来自裹尸布。
     const nail = preview.items.find((item) => item.name === "撬弯的棺钉");
     expect(nail?.wornSlot).toEqual({ key: "weapon", label: "武器" });
+    expect(preview.finals).toEqual([
+      { key: "damage", label: "伤害", value: 14 },
+      { key: "block", label: "格挡", value: 2 },
+    ]);
     expect(preview.items.find((item) => item.name === "发黄的裹尸布")?.wornSlot?.key).toBe("armor");
     expect(preview.unchanged).toBe(false);
 

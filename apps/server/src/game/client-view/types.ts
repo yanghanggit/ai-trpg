@@ -75,6 +75,7 @@ export type ViewerStat = { key: string; label: string; value: number };
 export type EquipmentPreview = {
   items: ViewerItem[];
   stats: ViewerStat[];
+  finals: ViewerStat[];
   actions: ViewerAction[];
   /** 目标布局与当前穿戴一致时为 true：没什么可提交。 */
   unchanged: boolean;
@@ -156,6 +157,8 @@ export type ActorView = {
     hp: number;
     /** 源属性现值，按展示顺序。 */
     stats: ViewerStat[];
+    /** 结算期读数（伤害 / 格挡），与动手时那条公式同源。 */
+    finals: ViewerStat[];
     /** 身上的道具：自己看得见全部，包括不参与外观的那些。 */
     items: ViewerItem[];
     /**

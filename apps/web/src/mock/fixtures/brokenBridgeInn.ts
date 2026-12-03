@@ -184,6 +184,11 @@ const viewer = {
     { key: "wisdom", label: "智慧", value: 6 },
     { key: "agility", label: "敏捷", value: 6 },
   ],
+  // 没有武器（伤害 = 力量），格挡来自湿斗篷那 1 点。
+  finals: [
+    { key: "damage", label: "伤害", value: 10 },
+    { key: "block", label: "格挡", value: 1 },
+  ],
   items,
   equipmentSlots,
 };
@@ -312,6 +317,11 @@ export const innFixtures = {
     viewer: {
       ...viewer,
       items: dressedItems,
+      // 干羊毛斗篷 2 点格挡。
+      finals: [
+        { key: "damage", label: "伤害", value: 10 },
+        { key: "block", label: "格挡", value: 2 },
+      ],
       appearance:
         "干燥的羊毛斗篷披在肩上，领口的补丁朝外，下摆还带着旧行李的褶子；脖子上留着一道被湿围巾勒出的红痕；靴子上的泥干成了壳，走路时几乎没有声音。",
     },

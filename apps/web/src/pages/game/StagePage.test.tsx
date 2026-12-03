@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { EquipmentPreview, EquipmentSlots } from "../../features/games/useEquipmentPreview";
@@ -59,6 +59,7 @@ function previewFor(view: GameView, slots: EquipmentSlots): EquipmentPreview {
   return {
     items,
     stats: view.viewer.stats,
+    finals: view.viewer.finals,
     actions: [],
     unchanged: view.viewer.equipmentSlots.every((slot) => {
       const worn = view.viewer.items.find((item) => item.wornSlot?.key === slot.key);
@@ -370,7 +371,7 @@ describe("StagePage", () => {
     const menu = screen.getByRole("dialog", { name: "菜单" });
     expect(within(menu).getByText("拾骨人伊莱")).toBeInTheDocument();
     expect(within(menu).getByText(/生命 9 \/ 12/)).toBeInTheDocument();
-    // 属性读数先不显示。
+    // 菜单只管入口与身份，属性读数在角色明细里。
     expect(within(menu).queryByText("力量")).not.toBeInTheDocument();
     for (const label of ["动作", "相识", "行迹"]) {
       expect(within(menu).getByRole("button", { name: label })).toBeInTheDocument();
@@ -383,7 +384,12 @@ describe("StagePage", () => {
     expect(within(me).getByText("武器").closest("div")).toHaveTextContent("拾骨钩");
     expect(within(me).getByText("护甲").closest("div")).toHaveTextContent("护甲—");
     expect(within(me).getByText("饰品").closest("div")).toHaveTextContent("饰品—");
-    expect(within(me).queryByText("属性")).not.toBeInTheDocument();
+    // 属性读数照服务端给的画：源属性 + 结算期读数。
+    const stats = within(me).getByText("属性").closest("div");
+    expect(stats).toHaveTextContent("力量 4");
+    expect(stats).toHaveTextContent("敏捷 3");
+    expect(stats).toHaveTextContent("伤害 9");
+    expect(stats).toHaveTextContent("格挡 0");
   });
 
   it("左下四个竖排按钮：牌库入口打开牌库，三行直接切手牌", () => {
@@ -483,6 +489,109 @@ describe("StagePage", () => {
     // 提交键在右下角那颗圆键上：有草稿时它就是「提交」。
     fireEvent.click(screen.getByRole("button", { name: /提交/ }));
     expect(wear.onApply).toHaveBeenCalledWith({ accessory: "灰羊毛围巾" });
+  });
+
+  it("卸下的卡落在手牌行尾时，把它滚进可视区", async () => {
+    const original = Element.prototype.scrollIntoView;
+    const spy = vi.fn();
+    Element.prototype.scrollIntoView = spy;
+    try {
+      render(
+        <StagePage
+          view={innFixtures.active}
+          renderActions={() => null}
+          renderHistory={() => null}
+          wear={wearFor(innFixtures.active)}
+          order={orderOnMe()}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
+      fireEvent.click(
+        within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
+          name: /湿透的旧斗篷/,
+        }),
+      );
+
+      await screen.findByText("试穿中");
+      expect(spy).toHaveBeenCalled();
+      expect(document.querySelector('[data-hand-card="湿透的旧斗篷"]')?.scrollIntoView).toBe(spy);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it("提交键不算「面板外面」：按下它先不关角色详情，照常提交", async () => {
+    const wear = wearFor(innFixtures.active);
+    render(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={() => null}
+        renderHistory={() => null}
+        wear={wear}
+        order={orderOnMe()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
+        name: /湿透的旧斗篷/,
+      }),
+    );
+    const commit = await screen.findByRole("button", { name: /提交/ });
+
+    // 真实鼠标先 pointerdown 再 click：不能被当成「点到了面板外面」。
+    fireEvent.pointerDown(commit);
+    fireEvent.click(commit);
+
+    await waitFor(() => {
+      expect(wear.onApply).toHaveBeenCalledWith({ accessory: "灰羊毛围巾" });
+    });
+    expect(wear.onPreview).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
+  });
+
+  it("属性读数在试穿时读预览那一份，并标出增减", async () => {
+    const wear = {
+      pending: false,
+      error: null,
+      // 服务端算出来的预览值：这里直接给一组明显不同的数字，验证页面不自己换算。
+      onPreview: vi.fn(async () => ({
+        items: innFixtures.active.viewer.items,
+        stats: innFixtures.active.viewer.stats,
+        finals: [
+          { key: "damage", label: "伤害", value: 3 },
+          { key: "block", label: "格挡", value: 99 },
+        ],
+        actions: [],
+        unchanged: false,
+      })),
+      onApply: vi.fn(),
+    };
+    render(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={() => null}
+        renderHistory={() => null}
+        wear={wear}
+        order={orderOnMe()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
+        name: /湿透的旧斗篷/,
+      }),
+    );
+
+    await screen.findByText("试穿中");
+    const panel = screen.getByRole("dialog", { name: "角色详情" });
+    const row = within(panel).getByText("属性").closest("div");
+    // 页面照预览给的数字画，并标出与当前值的差。
+    expect(row).toHaveTextContent("格挡 99+98");
+    expect(row).toHaveTextContent("伤害 3-7");
   });
 
   it("有草稿时圆键变成提交键；关掉角色详情就是放弃", async () => {

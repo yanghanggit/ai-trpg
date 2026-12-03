@@ -33,6 +33,11 @@ const viewer = {
     { key: "wisdom", label: "智慧", value: 1 },
     { key: "agility", label: "敏捷", value: 3 },
   ],
+  // 手里那把钩子 5 点伤害 + 力量 4；没穿护甲。
+  finals: [
+    { key: "damage", label: "伤害", value: 9 },
+    { key: "block", label: "格挡", value: 0 },
+  ],
   items: [
     {
       name: "拾骨钩",

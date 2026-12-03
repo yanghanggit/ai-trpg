@@ -33,12 +33,17 @@ const viewer = {
     { key: "wisdom", label: "智慧", value: 2 },
     { key: "agility", label: "敏捷", value: 3 },
   ],
+  // 空手（伤害 = 力量 12），格挡来自裹尸布那 2 点。
+  finals: [
+    { key: "damage", label: "伤害", value: 12 },
+    { key: "block", label: "格挡", value: 2 },
+  ],
   items: [
     {
       name: "发黄的裹尸布",
       kind: "equipment",
       kindLabel: "装备",
-      reads: [{ label: "格挡", value: 3 }],
+      reads: [{ label: "格挡", value: 2 }],
       description: "半幅发黄的粗麻裹尸布，布角沾着湿泥与石灰，还留着尸坑的霉味。",
       wearableSlot: { key: "armor" as const, label: "护甲" },
       wornSlot: { key: "armor" as const, label: "护甲" },

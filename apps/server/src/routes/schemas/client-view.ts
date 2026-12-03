@@ -121,6 +121,8 @@ export const actorViewSchema = z
       concealed: z.boolean(),
       hp: z.number(),
       stats: z.array(viewerStatSchema),
+      // 结算期读数：伤害与格挡，与动手那条公式同源。
+      finals: z.array(viewerStatSchema),
       items: z.array(viewerItemSchema),
       // 固定的三个槽：只给槽位与展示名，穿着状态在道具上。
       equipmentSlots: z.array(viewerSlotSchema),
@@ -194,6 +196,7 @@ export const equipmentPreviewSchema = z
   .object({
     items: z.array(viewerItemSchema),
     stats: z.array(viewerStatSchema),
+    finals: z.array(viewerStatSchema),
     actions: z.array(viewerActionSchema),
     unchanged: z.boolean(),
   })

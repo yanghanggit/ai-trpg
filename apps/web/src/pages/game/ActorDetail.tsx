@@ -4,19 +4,20 @@ import { initialOf } from "./initialOf";
 import MePanel from "./panels/MePanel";
 
 /** 拖拽落在立绘区，就算穿到这个角色身上。 */
-export const CHARACTER_PORTRAIT_DROP_ID = "character-portrait";
+export const ACTOR_PORTRAIT_DROP_ID = "actor-portrait";
 
 type Item = GameView["viewer"]["items"][number];
 
 /**
  * 角色详情：同层大面板，不是模态。拖手牌进立绘区是试穿，点明细里的已装备件是卸下。
  */
-export default function CharacterDetail({
+export default function ActorDetail({
   view,
   activeItem,
   canEquip,
   canUnequip,
   draft,
+  baseline,
   pending,
   error,
   onUnequip,
@@ -31,6 +32,8 @@ export default function CharacterDetail({
   canUnequip: boolean;
   /** 试穿中的差异：有它就说明关掉这一层等于放弃。 */
   draft?: { hint: string };
+  /** 试穿中的对照读数，用来标增减。 */
+  baseline?: GameView["viewer"];
   pending: boolean;
   error: string | null;
   onUnequip: (item: Item) => void;
@@ -38,7 +41,7 @@ export default function CharacterDetail({
   /** 牌库上层：放进原生 dialog 里，去掉自己的绝对定位；外壳由调用方包。 */
   modal?: boolean;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: CHARACTER_PORTRAIT_DROP_ID });
+  const { setNodeRef, isOver } = useDroppable({ id: ACTOR_PORTRAIT_DROP_ID });
   const slot = activeItem?.wearableSlot;
   const wearable = slot !== undefined;
   const hot = isOver && canEquip && wearable;
@@ -56,14 +59,14 @@ export default function CharacterDetail({
 
   return (
     <section
-      className={modal ? "character-detail character-detail--modal" : "character-detail"}
+      className={modal ? "actor-detail actor-detail--modal" : "actor-detail"}
       role={modal ? undefined : "dialog"}
       aria-label={modal ? undefined : "角色详情"}
     >
-      <header className="character-detail__head">
-        <span className="character-detail__kind">主角</span>
-        <h2 className="character-detail__name">{view.viewer.name}</h2>
-        <span className="character-detail__label">角色详情</span>
+      <header className="actor-detail__head">
+        <span className="actor-detail__kind">主角</span>
+        <h2 className="actor-detail__name">{view.viewer.name}</h2>
+        <span className="actor-detail__label">角色详情</span>
         <button type="button" className="sheet__close" onClick={onClose}>
           关闭
         </button>
@@ -72,13 +75,18 @@ export default function CharacterDetail({
       <div className="detail-body">
         <div className="detail-info">
           {draft === undefined ? null : (
-            <p className="character-draft" role="status">
-              <span className="character-draft__title">试穿中</span>
-              <span className="character-draft__hint">{draft.hint}</span>
-              <span className="character-draft__note">关掉这一层即放弃</span>
+            <p className="actor-draft" role="status">
+              <span className="actor-draft__title">试穿中</span>
+              <span className="actor-draft__hint">{draft.hint}</span>
+              <span className="actor-draft__note">关掉这一层即放弃</span>
             </p>
           )}
-          <MePanel view={view} canUnequip={canUnequip} onUnequip={onUnequip} />
+          <MePanel
+            view={view}
+            {...(baseline === undefined ? {} : { baseline })}
+            canUnequip={canUnequip}
+            onUnequip={onUnequip}
+          />
         </div>
 
         <div className="detail-side">
@@ -93,7 +101,7 @@ export default function CharacterDetail({
             <span className="detail-art__name">{view.viewer.name}</span>
             <span className="detail-art__note">立绘预留</span>
           </div>
-          <p className={`character-hint${hot ? " character-hint--hot" : ""}`}>{hint}</p>
+          <p className={`actor-hint${hot ? " actor-hint--hot" : ""}`}>{hint}</p>
           {error === null ? null : (
             <p className="form-error" role="alert">
               {error}

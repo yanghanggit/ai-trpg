@@ -11,7 +11,8 @@ import { addressLookupFor, handleOf, nameOf } from "../kernel/addressing";
 import { SOURCE_STAT_KEYS, STAT_LABELS } from "../kernel/attributes";
 import { type ActorState, EQUIPMENT_SLOTS, type GameStateSlice } from "../kernel/types";
 import { getMemoryState } from "../memory";
-import { effectiveSourcesOf } from "../numbers/effective";
+import { attackPower, guardPower } from "../numbers/combat";
+import { effectiveSourcesOf, equipmentFinalsOf } from "../numbers/effective";
 import { latestMessageSequence } from "../persistence/game-messages";
 import { adjacentStages } from "../stage-state";
 import { actorLog } from "./log";
@@ -86,8 +87,8 @@ export async function getActorView(
       appearance: actor.appearance.text,
       concealed: actor.concealed,
       hp: actor.hp,
-      // 源属性现值：本体 + 穿戴 + 状态效果。顺时输出（伤害、格挡）不上面板。
       stats: statPanelOf(actor),
+      finals: finalsPanelOf(actor),
       items: actor.items.map((item) => actorItemOf(item, actor.equipment)),
       equipmentSlots: EQUIPMENT_SLOTS.map(slotOf),
     },
@@ -132,6 +133,7 @@ export async function getActorLog(
 }
 
 /** 面板读数：只取源属性，顺序与 `STAT_KEYS` 一致。 */
+/** 源属性现值：本体 + 穿戴 + 状态效果。 */
 export function statPanelOf(actor: ActorState): ViewerStat[] {
   const sources = effectiveSourcesOf(actor);
   return SOURCE_STAT_KEYS.map((key) => ({
@@ -139,4 +141,18 @@ export function statPanelOf(actor: ActorState): ViewerStat[] {
     label: STAT_LABELS[key],
     value: sources[key],
   }));
+}
+
+/**
+ * 结算期读数：伤害与格挡，与结算那条公式同一份（`numbers/combat.ts`）。
+ *
+ * 它们是顺时值，不写回角色；面板上展示的是「此刻动手会是这个数」。
+ */
+export function finalsPanelOf(actor: ActorState): ViewerStat[] {
+  const sources = effectiveSourcesOf(actor);
+  const finals = equipmentFinalsOf(actor);
+  return [
+    { key: "damage", label: STAT_LABELS.damage, value: attackPower(sources, finals) },
+    { key: "block", label: STAT_LABELS.block, value: guardPower(finals) },
+  ];
 }

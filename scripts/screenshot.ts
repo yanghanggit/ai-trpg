@@ -52,6 +52,7 @@ const USAGE = `用真实浏览器给页面截图：导航 → 等待 → （可�
   --click <文本>     截图前点一下这个按钮、链接或图谱节点（按 aria-label 或可见文字匹配）
                      用 | 分隔可连点多下，如：--click "立即重试|确定"
                      重名时点最后一个（浮层后渲染，也就是看得见的那一层）
+  --pointer          用真实鼠标事件点（会触发 pointerdown / hover）；默认是 DOM 的 click()
   --wait <ms>        导航后等待，默认 ${DEFAULT_WAIT_MS}（等 React 挂载与接口返回）
   --click-wait <ms>  每次点击后等待，默认 ${DEFAULT_CLICK_WAIT_MS}
   --hover <文本>     截图前把鼠标移到这个元素上（按 aria-label 或可见文字匹配）
@@ -69,6 +70,7 @@ interface Options {
   out: string;
   size: string;
   click: string;
+  pointer: boolean;
   hover: string;
   wait: number;
   clickWait: number;
@@ -82,6 +84,7 @@ function parseArgs(argv: string[]): Options {
     out: "",
     size: DEFAULT_SIZE,
     click: "",
+    pointer: false,
     hover: "",
     wait: DEFAULT_WAIT_MS,
     clickWait: DEFAULT_CLICK_WAIT_MS,
@@ -101,6 +104,9 @@ function parseArgs(argv: string[]): Options {
     "--click": (value) => {
       options.click = value;
     },
+    "--pointer": () => {
+      options.pointer = true;
+    },
     "--hover": (value) => {
       options.hover = value;
     },
@@ -116,6 +122,10 @@ function parseArgs(argv: string[]): Options {
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === undefined) {
+      continue;
+    }
+    if (arg === "--pointer") {
+      options.pointer = true;
       continue;
     }
     if (arg === "--help" || arg === "-h") {
@@ -462,11 +472,37 @@ async function main(): Promise<void> {
         .split("|")
         .map((entry) => entry.trim())
         .filter(Boolean)) {
-        const clicked = await evaluate(cdp, clickExpression(label));
-        if (clicked !== "ok") {
-          throw new Error(
-            `页面上没有按钮「${label}」。当前按钮：\n  ${String(clicked).split(" | ").join("\n  ")}`,
-          );
+        if (options.pointer) {
+          // 真实鼠标：鼠标移过去、按下、松开——pointerdown 与 hover 都会触发。
+          const point = await evaluate(cdp, centerExpression(label));
+          if (point === null || typeof point !== "object") {
+            throw new Error(`页面上找不到可点的元素「${label}」`);
+          }
+          const { x, y } = point as { x: number; y: number };
+          await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+          await cdp.send("Input.dispatchMouseEvent", {
+            type: "mousePressed",
+            x,
+            y,
+            button: "left",
+            buttons: 1,
+            clickCount: 1,
+          });
+          await cdp.send("Input.dispatchMouseEvent", {
+            type: "mouseReleased",
+            x,
+            y,
+            button: "left",
+            buttons: 0,
+            clickCount: 1,
+          });
+        } else {
+          const clicked = await evaluate(cdp, clickExpression(label));
+          if (clicked !== "ok") {
+            throw new Error(
+              `页面上没有按钮「${label}」。当前按钮：\n  ${String(clicked).split(" | ").join("\n  ")}`,
+            );
+          }
         }
         await sleep(options.clickWait);
       }

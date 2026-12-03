@@ -439,7 +439,7 @@ code {
 }
 
 /* 试穿提示：与圆形键的「提交」同一档颜色。 */
-.character-draft {
+.actor-draft {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -452,16 +452,16 @@ code {
   font-size: 12px;
 }
 
-.character-draft__title {
+.actor-draft__title {
   color: var(--pending);
   letter-spacing: 0.04em;
 }
 
-.character-draft__hint {
+.actor-draft__hint {
   color: var(--text);
 }
 
-.character-draft__note {
+.actor-draft__note {
   margin-left: auto;
   color: var(--muted);
 }
@@ -1626,6 +1626,27 @@ code {
 }
 
 /* 本人明细里的已装备件：名字就是入口，点开还是同一条道具浮窗。 */
+/* 属性一行：源属性与结算期读数并排，增减标记只在试穿时出现。 */
+.me-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.me-stat__delta {
+  margin-left: 3px;
+  font-size: 11px;
+}
+
+.me-stat__delta--up {
+  color: var(--ok);
+}
+
+.me-stat__delta--down {
+  color: var(--error);
+}
+
 .me-worn {
   display: flex;
   flex-wrap: wrap;
@@ -1723,7 +1744,7 @@ code {
 
 /* 角色详情：点主角卡展开的同层大面板，左侧明细 + 右侧立绘预留。
    不是原生 dialog，没有遮罩；下缘停在手牌卡顶之上，手牌始终看得见、点得动。 */
-.character-detail {
+.actor-detail {
   position: absolute;
   bottom: calc(var(--hand-card-w) * 1.4286 + var(--hand-bottom) + var(--hand-gap));
   left: 50%;
@@ -1743,7 +1764,7 @@ code {
   transform: translateX(-50%);
 }
 
-.character-detail__head {
+.actor-detail__head {
   display: flex;
   flex: 0 0 auto;
   align-items: baseline;
@@ -1753,20 +1774,20 @@ code {
   background: var(--panel-soft);
 }
 
-.character-detail__kind {
+.actor-detail__kind {
   color: var(--muted);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
 }
 
-.character-detail__name {
+.actor-detail__name {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
 }
 
-.character-detail__label {
+.actor-detail__label {
   color: var(--muted);
   font-size: 12px;
 }
@@ -1849,7 +1870,7 @@ code {
   font-size: 12px;
 }
 
-.character-hint {
+.actor-hint {
   margin: 0;
   color: var(--muted);
   font-size: 12px;
@@ -1857,7 +1878,7 @@ code {
   text-align: center;
 }
 
-.character-hint--hot {
+.actor-hint--hot {
   color: var(--accent);
   font-weight: 600;
 }
@@ -1884,7 +1905,7 @@ code {
 }
 
 /* 牌库上层的大详情：外壳只负责原生 dialog 的居中与遮罩，面板仍用同一套
-   character-detail / item-detail。这样打开时牌库不会被替换掉，关掉才回到牌库。 */
+   actor-detail / item-detail。这样打开时牌库不会被替换掉，关掉才回到牌库。 */
 .sheet--detail {
   width: min(1040px, calc(100vw - 48px));
   max-height: calc(100vh - 48px);
@@ -1895,7 +1916,7 @@ code {
   overflow: visible;
 }
 
-.character-detail--modal,
+.actor-detail--modal,
 .item-detail--modal {
   position: static;
   width: 100%;

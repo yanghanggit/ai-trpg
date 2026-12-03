@@ -152,6 +152,46 @@ describe("mock 目录", () => {
     expect(document.querySelector('[data-hand-card="湿透的旧斗篷"]')).not.toBeNull();
   });
 
+  it("连续卸两件再提交：槽位、手牌、属性与未读一次对齐", async () => {
+    const page = mockPages.find((entry) => entry.key === "game");
+    render(
+      <MemoryRouter>
+        {page?.renderFixture({ pack: "dark-fantasy:broken-bridge-inn", state: "active" })}
+      </MemoryRouter>,
+    );
+
+    reachMyTurn();
+    fireEvent.click(screen.getByRole("button", { name: /主角/ }));
+    const detail = screen.getByRole("dialog", { name: "角色详情" });
+
+    // 第一次试穿：护甲卸下，格挡 1 → 0。
+    fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
+    await within(detail).findByText("试穿中");
+    expect(within(detail).getByText("属性").closest("div")).toHaveTextContent("格挡 0-1");
+
+    // 第二次试穿：饰品也卸下，草稿累加（两条差异）。
+    fireEvent.click(within(detail).getByRole("button", { name: /灰羊毛围巾/ }));
+    await waitFor(() => {
+      expect(within(detail).getByText("试穿中").closest("p")).toHaveTextContent("护甲 卸下");
+    });
+    expect(within(detail).getByText("试穿中").closest("p")).toHaveTextContent("饰品 卸下");
+
+    // 提交：一次一个回合；槽位清空、两件都回手牌、属性留在提交后的值。
+    fireEvent.click(screen.getByRole("button", { name: /提交/ }));
+    await waitFor(() => {
+      expect(screen.queryByText("试穿中")).not.toBeInTheDocument();
+    });
+    expect(within(detail).getByText("护甲").closest("div")).toHaveTextContent("护甲—");
+    expect(within(detail).getByText("饰品").closest("div")).toHaveTextContent("饰品—");
+    expect(within(detail).getByText("属性").closest("div")).toHaveTextContent("格挡 0");
+    expect(within(detail).getByText("属性").closest("div")).not.toHaveTextContent("-1");
+    // 两件都回到手牌，未读跟着两条穿脱记录走，圆键交给下一位。
+    expect(screen.getByRole("button", { name: /湿透的旧斗篷/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /灰羊毛围巾/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "记录（2 条未读）" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /行动/ })).toBeInTheDocument();
+  });
+
   it("卸下武器之后，动作清单里就没有挥击了", async () => {
     const page = mockPages.find((entry) => entry.key === "game");
     render(

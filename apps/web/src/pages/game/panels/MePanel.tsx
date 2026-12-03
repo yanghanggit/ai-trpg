@@ -3,23 +3,31 @@ import type { GameView } from "../../../features/games/useGameView";
 type Item = GameView["viewer"]["items"][number];
 
 /**
- * 角色明细：先列身上穿的三格，再是引用、隐匿、外观。局信息在菜单里，不在这张面板里。
+ * 角色明细：先列身上穿的三格，再是属性、引用、隐匿、外观。
  *
- * 属性读数先不显示（后续另有计划）；伤害、格挡是动手那一刻的顺时输出，也不上面板。
- * 已装备的道具不在牌库/手牌里，只在这里按槽位列出；名字后面的读数照常给，
- * 点这一行就是卸下——不再绕进道具浮窗。
+ * 属性一行给源属性与结算期读数（伤害、格挡），全部照服务端给的画；
+ * 试穿时传 `baseline`，变更的项就在后面标一个增减。
  */
 export default function MePanel({
   view,
+  baseline,
   canUnequip,
   onUnequip,
 }: {
   view: GameView;
+  /** 试穿中的对照；没传就没有增减标记。 */
+  baseline?: GameView["viewer"];
   canUnequip: boolean;
   onUnequip: (item: Item) => void;
 }) {
   const { viewer, stage } = view;
   const self = stage.actors.find((actor) => actor.self);
+  const reads = [...viewer.stats, ...viewer.finals];
+  const before = new Map(
+    baseline === undefined
+      ? []
+      : [...baseline.stats, ...baseline.finals].map((read) => [read.key, read.value] as const),
+  );
 
   return (
     <dl className="rows">
@@ -54,6 +62,25 @@ export default function MePanel({
           </div>
         );
       })}
+      <div>
+        <dt>属性</dt>
+        <dd className="me-stats">
+          {reads.map((read) => {
+            const previous = before.get(read.key);
+            const delta = previous === undefined ? 0 : read.value - previous;
+            return (
+              <span key={read.key} className="me-stat">
+                {read.label} {read.value}
+                {delta === 0 ? null : (
+                  <span className={`me-stat__delta me-stat__delta--${delta > 0 ? "up" : "down"}`}>
+                    {delta > 0 ? `+${delta}` : delta}
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </dd>
+      </div>
       <div>
         <dt>引用</dt>
         <dd>{self?.token ?? "—"}</dd>

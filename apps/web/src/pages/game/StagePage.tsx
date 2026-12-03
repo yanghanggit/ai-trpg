@@ -25,7 +25,7 @@ import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { EquipmentPreview, EquipmentSlots } from "../../features/games/useEquipmentPreview";
 import type { GameView } from "../../features/games/useGameView";
-import CharacterDetail, { CHARACTER_PORTRAIT_DROP_ID } from "./CharacterDetail";
+import ActorDetail, { ACTOR_PORTRAIT_DROP_ID } from "./ActorDetail";
 import Dialog from "./Dialog";
 import DeckDialog from "./deck/DeckDialog";
 import {
@@ -198,18 +198,25 @@ export default function StagePage({
     null,
   );
   const [draftError, setDraftError] = useState<string | null>(null);
+  /** 刚卸下的那件：它落在行尾，牌多时得把这一行滚过去才看得见。 */
+  const [revealCard, setRevealCard] = useState<string | null>(null);
   const dragRect = useRef<{ left: number; width: number } | null>(null);
   const dragId = useRef<string | null>(null);
   const dragFromRow = useRef<number | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
-  /** 有草稿时把 `wornSlot` 与读数换成预览那一份；外观与舞台仍是真的那一份。 */
+  /** 有草稿时把穿戴与读数换成预览那一份；外观与舞台仍是真的那一份。 */
   const shownView = useMemo<GameView>(() => {
     if (draft === null) {
       return view;
     }
     return {
       ...view,
-      viewer: { ...view.viewer, items: draft.preview.items, stats: draft.preview.stats },
+      viewer: {
+        ...view.viewer,
+        items: draft.preview.items,
+        stats: draft.preview.stats,
+        finals: draft.preview.finals,
+      },
     };
   }, [view, draft]);
   const { stage } = view;
@@ -311,6 +318,26 @@ export default function StagePage({
     setDraftError(null);
     setDraft(null);
   }, [draft, myTurn, sheets]);
+
+  useEffect(() => {
+    if (revealCard === null) {
+      return;
+    }
+    // 牌先落进行里（reconcile 在下一轮渲染）才滚得到；没落进去就等下一次。
+    if (!deck.rows.some((row) => row.includes(revealCard))) {
+      return;
+    }
+    const card = seatRow.current?.querySelector<HTMLElement>(
+      `[data-hand-card="${CSS.escape(revealCard)}"]`,
+    );
+    if (card === null || card === undefined) {
+      return;
+    }
+    if (typeof card.scrollIntoView === "function") {
+      card.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    }
+    setRevealCard(null);
+  }, [revealCard, deck.rows]);
 
   /** 用一层替换当前这一层（菜单选项、牌库里点主角卡都走这里）。 */
   function replaceWith(next: Sheet) {
@@ -423,9 +450,10 @@ export default function StagePage({
     try {
       const preview = await wear.onPreview(slots);
       setDraft(preview.unchanged ? null : { slots, preview });
-      // 卸下的道具回到手牌（草稿里它已经没有槽位），把当前行拨回 I 才看得见。
+      // 卸下的道具回到手牌：拨回第一行，牌多时再滚到它。
       if (kind === "unequip") {
         deck.setActiveRow(0);
+        setRevealCard(item.name);
       }
     } catch (error) {
       setDraftError(describeApiError(error));
@@ -468,6 +496,7 @@ export default function StagePage({
    * 再让同一个事件落到地图/按钮上，不留下「地图动了、详情还挂着」的半截状态。
    *
    * 手牌卡例外：点另一张是切换详情，从手牌往立绘区拖也不能先把手牌层关掉。
+   * 有草稿时圆形键也是例外：它此刻就是「提交」，按它不该先把自己关成放弃。
    */
   function closeHandDetailOutside(event: React.PointerEvent<HTMLElement>) {
     if (!handDetailOpen) {
@@ -477,7 +506,10 @@ export default function StagePage({
     if (!(target instanceof Element)) {
       return;
     }
-    if (target.closest(".character-detail, .item-detail, [data-hand-card]")) {
+    if (target.closest(".actor-detail, .item-detail, [data-hand-card]")) {
+      return;
+    }
+    if (draftLocked && target.closest(".play-fab") !== null) {
       return;
     }
     setSheets((previous) => previous.slice(0, -1));
@@ -536,7 +568,7 @@ export default function StagePage({
       return;
     }
     const overId = String(over.id);
-    if (overId === DRAG_PLACEHOLDER_ID || overId === CHARACTER_PORTRAIT_DROP_ID) {
+    if (overId === DRAG_PLACEHOLDER_ID || overId === ACTOR_PORTRAIT_DROP_ID) {
       return;
     }
     let targetRow: number;
@@ -610,7 +642,7 @@ export default function StagePage({
       }
       return;
     }
-    if (overId === CHARACTER_PORTRAIT_DROP_ID) {
+    if (overId === ACTOR_PORTRAIT_DROP_ID) {
       // 拖到角色身上不是整理：先回到源行，再按槽位「试穿」——提交留给换装条上的确认。
       if (fromRow !== null) {
         deck.setActiveRow(fromRow);
@@ -656,9 +688,10 @@ export default function StagePage({
       case "me": {
         const fromDeck = opened.from === "deck";
         const detail = (
-          <CharacterDetail
+          <ActorDetail
             view={shownView}
             {...(draftLocked ? { draft: { hint: draftHintText } } : {})}
+            baseline={view.viewer}
             activeItem={dragCard?.item ?? null}
             canEquip={canEquip}
             canUnequip={canEquip}

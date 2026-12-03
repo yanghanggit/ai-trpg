@@ -11,6 +11,7 @@ import {
   type ActorLogView,
   type ActorView,
   type EquipmentPreview,
+  finalsPanelOf,
   getActorLog,
   getActorView,
   statPanelOf,
@@ -84,6 +85,7 @@ export async function readEquipmentPreview(
     preview: {
       items: actor.items.map((item) => actorItemOf(item, equipment)),
       stats: statPanelOf({ ...actor, equipment }),
+      finals: finalsPanelOf({ ...actor, equipment }),
       actions: viewerActionsFor(state, { ...actor, equipment }),
       unchanged: EQUIPMENT_SLOTS.every((slot) => actor.equipment[slot] === equipment[slot]),
     },
