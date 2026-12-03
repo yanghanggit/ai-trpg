@@ -81,12 +81,7 @@ export type PlayerUnequipInput = {
   slot: EquipmentSlot;
 };
 
-/**
- * 玩家席位的批量换装：提交的是**整份目标槽位索引**，不是一串操作。
- *
- * 服务端自己拿它与当前 `equipment` 比出差异，所以客户端从不需要发送「原来是什么」；
- * 空槽用缺字段表达。整份布局天然幂等，重发不会多穿一次。
- */
+/** 批量换装提交整份目标布局；差异由服务端与当前穿戴算出。 */
 export type PlayerWearInput = {
   slots: EquipmentSlots;
 };

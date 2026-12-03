@@ -547,7 +547,6 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       },
     );
 
-    // 试衣间：整份目标布局的 what-if 读数。只读，不占回合、不写事件、不跑外观推理。
     app.post(
       "/games/:game/actors/:actor/equipment/preview",
       {

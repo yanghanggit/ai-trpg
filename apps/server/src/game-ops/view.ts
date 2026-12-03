@@ -56,11 +56,9 @@ function noPlayerActor(gameRef: string): never {
 }
 
 /**
- * 批量换装的预览：把整份目标布局算成「如果这样穿，我会变成什么样」。
+ * 批量换装的预览：只读，不写库、不写事件、不跑推理（外观保持提交前那一份）。
  *
- * 只对玩家席位开放（`isDefaultPlayer` + 已被玩家接管），因为它服务的是客户端试衣间；
- * 其余角色只有单件 `equip` / `unequip`。整个函数只读：不写库、不写事件、不跑推理，
- * 也不影响别人看到的任何东西——外观仍保持提交前那一份，提交后才由推理重算。
+ * 只对玩家席位开放，服务的是客户端试衣间；其余角色只有单件 `equip` / `unequip`。
  */
 export async function readEquipmentPreview(
   db: Database,
@@ -84,22 +82,15 @@ export async function readEquipmentPreview(
   const equipment = equipmentFromSlots(actor, slots);
   return {
     preview: {
-      // 读法与视图同源：能穿就给 `wearableSlot`，穿着就给 `wornSlot`。
       items: actor.items.map((item) => actorItemOf(item, equipment)),
       stats: statPanelOf({ ...actor, equipment }),
-      // 动作清单跟着穿戴走：换上武器才有挥击，这条在预览里就该看得见。
       actions: viewerActionsFor(state, { ...actor, equipment }),
       unchanged: EQUIPMENT_SLOTS.every((slot) => actor.equipment[slot] === equipment[slot]),
     },
   };
 }
 
-/**
- * 整份目标布局 → 槽位索引，顺带做整份校验。
- *
- * 校验口径与单件换装一致：道具必须在自己身上、大类必须与槽匹配、同一件不能进两个槽
- * （大类与槽一一对应，构造上已经不成立）。任一件不成立就整份拒绝，不做部分预览。
- */
+/** 整份布局 → 槽位索引，顺带整份校验；任一件不成立就整份拒绝。 */
 function equipmentFromSlots(actor: ActorState, slots: EquipmentSlots): EquipmentSlots {
   let equipment: EquipmentSlots = {};
   for (const slot of EQUIPMENT_SLOTS) {

@@ -41,7 +41,7 @@ export function parseUnequip(args: Record<string, unknown>): UnequipAction {
   return { kind: "unequip", slot: parseSlot(args.slot) };
 }
 
-/** 单件卸装只是批量换装的一条：解析与落账都走 `wear.ts`。 */
+/** 单件卸装是一条批量换装；解析与落账在 `wear.ts`。 */
 export async function resolveUnequip(
   executor: Executor,
   actorRow: ActorWithStageRow,

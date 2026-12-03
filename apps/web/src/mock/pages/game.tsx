@@ -21,7 +21,7 @@ type Item = GameView["viewer"]["items"][number];
 
 type SlotKey = NonNullable<Item["wornSlot"]>["key"];
 
-/** 槽位索引：把投影里「穿着」读成槽 → 名字，与 StagePage 同一口径。 */
+/** 投影里的「穿着」→ 槽位索引，与 StagePage 同一口径。 */
 function slotsOf(items: readonly Item[]): EquipmentSlots {
   const slots: EquipmentSlots = {};
   for (const item of items) {
@@ -33,13 +33,7 @@ function slotsOf(items: readonly Item[]): EquipmentSlots {
   return slots;
 }
 
-/**
- * 本地预览：照服务端的口径把整份布局翻成穿戴读数。
- *
- * 穿上不离开背包，只是多了「穿在哪」这个读数；被顶下来的那件少掉它。
- * mock 没有引擎的派生值，所以读数（伤害 / 格挡 / 属性）原样照抄——这一版演的是
- * 「穿着翻没翻、按钮与记录跟不跟」，不是数值。
- */
+/** 本地预览：整份布局 → 穿戴读数（不离开背包，只换「穿在哪」）。 */
 function previewOf(items: readonly Item[], slots: EquipmentSlots): Item[] {
   return items.map((entry) => {
     const slot = (Object.keys(slots) as SlotKey[]).find((key) => slots[key] === entry.name);
@@ -183,7 +177,6 @@ function MockStage({
       wear={{
         pending: false,
         error: null,
-        // 试穿只翻读数：不记回合、不改外观（正式端也只有预览，没有推理）。
         onPreview: async (slots) => {
           const next = previewOf(items, slots);
           const unchanged = view.viewer.equipmentSlots.every(
@@ -197,7 +190,6 @@ function MockStage({
           };
           return preview;
         },
-        // 确认提交：一次算一个回合、换一次外观、记录逐件长（正式端就是这么写的）。
         onApply: (slots) => {
           const before = slotsOf(items);
           const next = previewOf(items, slots);

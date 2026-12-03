@@ -438,8 +438,7 @@ code {
   border-bottom: 1px solid rgb(255 255 255 / 4%);
 }
 
-/* 试穿提示：压在角色明细最上面一行。颜色与圆形键的「提交」同一档，
-   两处一起说「这一屏还在试衣间里，关掉就放弃」。 */
+/* 试穿提示：与圆形键的「提交」同一档颜色。 */
 .character-draft {
   display: flex;
   align-items: baseline;
@@ -1425,7 +1424,7 @@ code {
   letter-spacing: 0.12em;
 }
 
-/* 提交键上的那一行：把「这次会提交什么」压在字下面。放不下就省略号，不换行。 */
+/* 提交键上的差异行：放不下就省略号。 */
 .play-fab__hint {
   position: relative;
   z-index: 1;

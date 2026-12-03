@@ -51,8 +51,7 @@ export async function resolvePlan(
     }
   }
 
-  // 批量换装：仍逐条过能力校验（equip / unequip 都是内容声明的固有动作），
-  // 但不占 `MAX_ACTIONS_PER_TURN`——它是玩家席位的一次整理，不是额外能力。
+  // 批量换装：逐条过能力校验，不占行动名额。
   let wear: ResolvedWear | undefined;
   if (plan.wear !== undefined && plan.wear.length > 0) {
     for (const change of plan.wear) {

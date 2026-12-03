@@ -57,9 +57,7 @@ export function parseEquip(args: Record<string, unknown>): EquipAction {
   return { kind: "equip", itemName, slot: parseSlot(args.slot) };
 }
 
-/**
- * 单件换装只是批量换装的一条：解析与落账都走 `wear.ts`，这里只把结果摆成动作形状。
- */
+/** 单件换装是一条批量换装；解析与落账在 `wear.ts`。 */
 export async function resolveEquip(
   executor: Executor,
   actorRow: ActorWithStageRow,
@@ -89,8 +87,6 @@ export async function applyEquip(
   resolved: ResolvedEquip,
   now: Date,
 ): Promise<ActionResult> {
-  // 公共事件流是上帝视角：穿什么、穿在哪个槽，是一条世界事实，与别的动作一样落一行。
-  // 旁人能否据此知道发生了什么，是读法的事——角色记忆走各自的外观观察，与这行无关。
   const { feedback, affectsAppearance } = await applyWearChanges(
     executor,
     gameId,

@@ -129,6 +129,8 @@ describe("mock 目录", () => {
       </MemoryRouter>,
     );
 
+    // 换装只在玩家自己的回合里做：先把回合推到主角头上。
+    reachMyTurn();
     // 先把当前行拨到 II，再进牌库打开角色详情；卸下后应该回到 I，而不是留在 II。
     fireEvent.click(screen.getByRole("button", { name: /第 II 行，0 张/ }));
     expect(screen.getByText("这一行还没有牌")).toBeInTheDocument();

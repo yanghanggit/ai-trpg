@@ -10,6 +10,7 @@ import {
   getGameMemories,
   getGameState,
   playerWear,
+  recordTurnTaken,
   takeActorControl,
 } from "../src/game";
 import {
@@ -55,6 +56,20 @@ describe.skipIf(!testDatabaseUrl)("批量换装", () => {
 
   async function stateOf(slug: string) {
     return getGameState(handle.db, slug);
+  }
+
+  /** 把顺位推到某个人头上：网页上是点播放键，这里直接记别人的回合。 */
+  async function advanceTo(slug: string, actorName: string) {
+    const state = await stateOf(slug);
+    for (let hop = 0; hop < 16; hop += 1) {
+      const order = (await readActionOrderOp(handle.db, slug)).order;
+      const next = order?.nextActor ?? null;
+      if (next === null || next.actorName === actorName) {
+        return;
+      }
+      await recordTurnTaken(handle.db, state.game.id, next.actorId);
+    }
+    throw new Error(`顺位推不到 ${actorName}`);
   }
 
   async function actorNamed(slug: string, name: string) {
@@ -129,6 +144,8 @@ describe.skipIf(!testDatabaseUrl)("批量换装", () => {
     const slug = await newGame("批量换装提交测试局");
     await takeActorControl(handle.db, slug, "无名者");
     const { order } = await createActionOrderOp(handle.db, slug);
+    // 顺位门：换装只在自己的回合里做，先把回合推到主角头上。
+    await advanceTo(slug, "无名者");
     const appearance = new CountingAppearanceService("裹尸布收进背包，腰间别着撬弯的棺钉。");
 
     // 走路由那一层的入口：回合计数在 `submitPlayerAction` 里记，不在服务层。
@@ -186,6 +203,19 @@ describe.skipIf(!testDatabaseUrl)("批量换装", () => {
     await takeActorControl(handle.db, slug, "无名者");
     const { order } = await createActionOrderOp(handle.db, slug);
     const appearance = new CountingAppearanceService("不该被调用");
+    // 没轮到时先挡在门外：这批换装根本不收，也不留痕。
+    await expect(
+      submitPlayerAction(
+        handle.db,
+        slug,
+        "无名者",
+        { kind: "wear", slots: { armor: "发黄的裹尸布" } },
+        { service: appearance, inferenceService: appearance },
+      ),
+    ).rejects.toThrow("还没轮到自己：换装只在它的回合里做");
+    expect(appearance.calls).toBe(0);
+
+    await advanceTo(slug, "无名者");
 
     // 目标布局与当前穿戴一致：拒绝，不推进。
     await expect(

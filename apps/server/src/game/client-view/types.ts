@@ -71,12 +71,7 @@ export type ViewerItem = {
  */
 export type ViewerStat = { key: string; label: string; value: number };
 
-/**
- * 批量换装的预览：如果穿上这一份布局，自己的读数与能做的动作会变成什么。
- *
- * 只回答「如果」：不写库、不写事件、不跑外观推理，也不影响别人看到的任何东西。
- * 外观不在这里——它只由提交后的推理产出，预览里保持提交前那一份。
- */
+/** 批量换装的预览：只回答「如果」，外观不在里面（提交后才重算）。 */
 export type EquipmentPreview = {
   items: ViewerItem[];
   stats: ViewerStat[];

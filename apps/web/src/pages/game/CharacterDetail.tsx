@@ -9,11 +9,7 @@ export const CHARACTER_PORTRAIT_DROP_ID = "character-portrait";
 type Item = GameView["viewer"]["items"][number];
 
 /**
- * 角色详情：点击主角卡展开的同层大面板，不是模态浮窗。
- *
- * 左边是角色明细，右边是留给未来立绘的卡片位；两者都在牌桌这一层，底部手牌始终可见。
- * 把手牌拖到立绘区就是试穿，具体槽位由引擎的 `wearableSlot` 决定；明细里的已装备件
- * 点一下就是卸下。
+ * 角色详情：同层大面板，不是模态。拖手牌进立绘区是试穿，点明细里的已装备件是卸下。
  */
 export default function CharacterDetail({
   view,
@@ -30,11 +26,10 @@ export default function CharacterDetail({
   view: GameView;
   /** 正在拖的那张手牌；没有拖拽时为 null。 */
   activeItem: Item | null;
-  /** 换装没在跑：试穿不算回合，所以不看顺位。 */
+  /** 自己的回合且没有作业在跑；两个动作共用这一个门。 */
   canEquip: boolean;
-  /** 同上：卸下也只是试穿。 */
   canUnequip: boolean;
-  /** 试穿中的差异；有它就说明这一层关掉等于放弃。 */
+  /** 试穿中的差异：有它就说明关掉这一层等于放弃。 */
   draft?: { hint: string };
   pending: boolean;
   error: string | null;
@@ -50,7 +45,7 @@ export default function CharacterDetail({
   const hint = pending
     ? "正在试穿…"
     : !canEquip
-      ? "换装暂时不可用"
+      ? "还没轮到你：换装等自己的回合"
       : activeItem === null
         ? "把手牌拖到立绘区试穿"
         : !wearable

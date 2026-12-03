@@ -742,13 +742,14 @@ describe("StagePage：回合与按键", () => {
     expect(onStep).toHaveBeenCalledTimes(1);
   });
 
-  it("不是自己的回合：可以试穿，但确认提交是灰的", async () => {
+  it("不是自己的回合：角色详情只读，点已装备件不试穿", async () => {
     const wear = wearFor(innFixtures.active);
     render(
       <StagePage
         view={innFixtures.active}
         order={orderAt(gameOrders["dark-fantasy:broken-bridge-inn"]?.active, "w1")}
         wear={wear}
+        play={{ pending: false, onStep: vi.fn() }}
         renderActions={() => null}
         renderHistory={() => null}
       />,
@@ -757,13 +758,51 @@ describe("StagePage：回合与按键", () => {
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     const worn = within(detail).getByRole("button", { name: /湿透的旧斗篷/ });
-    // 试穿不算回合，所以不看顺位；提交才是行动，等自己的回合。
-    expect(worn).not.toBeDisabled();
+    // 不在自己的回合：装备操作全部冻结，拖拽区也写着等自己的回合。
+    expect(worn).toBeDisabled();
+    expect(screen.getByText("还没轮到你：换装等自己的回合")).toBeInTheDocument();
     fireEvent.click(worn);
-    expect(wear.onPreview).toHaveBeenCalledWith({ accessory: "灰羊毛围巾" });
-    // 试穿看得见，但「提交」按不动：那颗键还是热的，只是灰的。
-    expect(await screen.findByRole("button", { name: /提交/ })).toBeDisabled();
-    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
+    expect(wear.onPreview).not.toHaveBeenCalled();
+    // 圆键还是播放键那一档，不会变成提交。
+    expect(screen.getByRole("button", { name: /行动|空过|播放/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /提交/ })).not.toBeInTheDocument();
+  });
+
+  it("回合被推过去：草稿跟着消失，圆键回到播放键", async () => {
+    const play = { pending: false, onStep: vi.fn() };
+    const { rerender } = render(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={() => null}
+        renderHistory={() => null}
+        wear={wearFor(innFixtures.active)}
+        play={play}
+        order={orderOnMe()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
+        name: /湿透的旧斗篷/,
+      }),
+    );
+    expect(await screen.findByText("试穿中")).toBeInTheDocument();
+
+    rerender(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={() => null}
+        renderHistory={() => null}
+        wear={wearFor(innFixtures.active)}
+        play={play}
+        order={orderAt(gameOrders["dark-fantasy:broken-bridge-inn"]?.active, "w1")}
+      />,
+    );
+
+    expect(screen.queryByText("试穿中")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /提交/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /行动|空过|播放/ })).toBeInTheDocument();
   });
 });
 

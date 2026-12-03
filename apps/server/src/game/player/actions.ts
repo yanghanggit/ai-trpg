@@ -1,4 +1,5 @@
 import type { Database } from "../../db/pool";
+import { readActionOrder } from "../action-order";
 import { parseCall } from "../actions/call";
 import { parseTeleport } from "../actions/teleport";
 import { defaultPlayerActor, findActorByRef, stageOfActor } from "../actor-state";
@@ -290,12 +291,7 @@ export async function playerUnequip(
   return applyPlayerAction(db, gameRef, actorRef, action, options);
 }
 
-/**
- * 玩家席位的批量换装：把整份目标布局与当前穿戴比出差异，一次落账。
- *
- * 只有默认玩家角色（`isDefaultPlayer`）能用这条路——它是客户端试衣间的提交口，
- * 不是一条新的能力：`equip` / `unequip` 仍要在内容里声明，NPC 走单件动作。
- */
+/** 玩家席位的批量换装：整份布局与当前穿戴比出差异，一次落账。 */
 export async function playerWear(
   db: Database,
   gameRef: string,
@@ -305,7 +301,6 @@ export async function playerWear(
 ): Promise<ActorTurnResult> {
   const state = await getGameStateSlice(db, gameRef);
   const actor = findActorByRef(state, actorRef);
-  // 默认玩家角色唯一由内容保证（`defaultPlayerActor`）；这里只回答「是不是那一位」。
   const playerActor = defaultPlayerActor(state)?.actor;
   if (playerActor === undefined || playerActor.id !== actor.id) {
     throw new GameError(
@@ -313,15 +308,21 @@ export async function playerWear(
       `${actor.name}不是玩家角色：批量换装只对默认玩家开放，其余角色用 equip / unequip`,
     );
   }
+  await assertPlayerTurn(db, state.game.id, actor);
   return applyPlayerWear(db, state, actor, wearChangesFor(actor, input.slots), options);
 }
 
-/**
- * 整份目标布局 → 与当前穿戴的差异。
- *
- * 顺序固定按槽位表，不按提交顺序：同一份布局永远得到同一串变更。
- * 空差异直接拒绝——不该用一次提交换来一个空回合。
- */
+/** 顺位门：没轮到他就不收这批换装；没有进行中的顺位时不判。 */
+async function assertPlayerTurn(db: Database, gameId: string, actor: ActorState): Promise<void> {
+  const order = await readActionOrder(db, gameId);
+  const next = order?.nextActor ?? null;
+  if (next === null || next.actorId === actor.id) {
+    return;
+  }
+  throw new GameError("invalid_action", `${actor.name}还没轮到自己：换装只在它的回合里做`);
+}
+
+/** 整份布局 → 与当前穿戴的差异，按槽位表排序；空差异直接拒绝。 */
 function wearChangesFor(actor: ActorState, slots: EquipmentSlots): WearChange[] {
   const changes: WearChange[] = [];
   for (const slot of EQUIPMENT_SLOTS) {

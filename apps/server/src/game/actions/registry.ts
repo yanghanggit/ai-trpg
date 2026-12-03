@@ -544,7 +544,6 @@ export const ACTOR_ACTIONS = {
     buildTool: (context) => buildEquipTool(context.wearableItemNames),
     parse: parseEquip,
     resolve: async (context, action) => resolveEquip(context.executor, context.actorRow, action),
-    // 穿脱是内容声明的固有动作，不走道具授权：玩家入口绕过工具列表，不可用时要说明原因。
     blockedReason: (actorName) => `${actorName}不会装备：equip 是固有动作，需要在角色内容里声明`,
     apply: (context, resolved) =>
       applyEquip(context.executor, context.gameId, context.actorRow, resolved, context.now),

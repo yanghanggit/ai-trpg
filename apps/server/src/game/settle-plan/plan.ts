@@ -228,9 +228,6 @@ export async function settlePlan(
     const pendingMemory: { content: string; metadata: Record<string, unknown> }[] = [];
     const killed = new Map<string, DeathTrigger>();
     let needsStage = false;
-    // 批量换装在动作之前落账：一次提交一批，槽位索引只写一次，公共事件逐条。
-    // 它不占 `MAX_ACTIONS_PER_TURN`，也永远只出现在「这次提交就是整理装备」的计划里。
-    // 地址表按他此刻所在的舞台取：换装不改变舞台。
     if (resolved.wear) {
       const wearAddress = await stageAddressLookup(
         tx,
