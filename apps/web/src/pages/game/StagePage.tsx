@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
 import Dialog from "./Dialog";
@@ -114,7 +114,12 @@ export default function StagePage({
 }: StagePageProps) {
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const { stage, viewer } = view;
-  const deck = useDeck(view.viewer.items);
+  // 已装备的道具不进牌库/手牌：它们的明细在主角卡的「本人」浮窗里点开。
+  const deckItems = useMemo(
+    () => viewer.items.filter((item) => item.wornSlot === undefined),
+    [viewer.items],
+  );
+  const deck = useDeck(deckItems);
   /** 身上穿着几件：主角卡上的「穿戴 n」只数有槽位的道具。 */
   const wearCount = viewer.items.filter((item) => item.wornSlot !== undefined).length;
   /** 这一刻该谁动手；空表示顺位没跑起来。 */
@@ -242,7 +247,7 @@ export default function StagePage({
       case "me":
         return (
           <Dialog title="本人" onClose={close}>
-            <MePanel view={view} />
+            <MePanel view={view} onOpenItem={(name) => open({ kind: "item", name })} />
           </Dialog>
         );
       case "item": {
@@ -329,7 +334,7 @@ export default function StagePage({
         {/* 地图到此为止：下面这条操作带是另一层，手牌跨在交界上。 */}
         <div className="board__dock" />
 
-        {/* 手牌：最左是「我」，后面是牌库里的全部道具，按行序横向滚动。 */}
+        {/* 手牌：当前行（主角 + 未装备道具），按行序横向滚动。 */}
         <div className="board__seats">
           <ul className="board__row" ref={seatRow}>
             {handCards.length === 0 ? (

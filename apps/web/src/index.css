@@ -1363,6 +1363,23 @@ code {
   line-height: 1.6;
 }
 
+/* 本人明细里的已装备件：名字就是入口，点开还是同一条道具浮窗。 */
+.me-worn__item {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.me-worn__item:hover {
+  color: var(--text);
+}
+
 /* 道具浮窗底下的那一条操作：一行只有一颗按钮，不排一排。 */
 .item__actions {
   display: flex;

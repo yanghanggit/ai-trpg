@@ -129,7 +129,15 @@ describe("mock 目录", () => {
     const wear = async (item: string, button: string) => {
       // 每穿脱一次就消耗一个回合，所以要重新按到轮到自己。
       reachMyTurn();
-      fireEvent.click(screen.getByRole("button", { name: new RegExp(item) }));
+      const inHand = screen.queryByRole("button", { name: new RegExp(item) });
+      if (inHand === null) {
+        // 已装备的不在手牌：从主角卡的「本人」明细里点槽位上的那件。
+        fireEvent.click(screen.getByRole("button", { name: /主角/ }));
+        const me = screen.getByRole("dialog", { name: "本人" });
+        fireEvent.click(within(me).getByRole("button", { name: new RegExp(item) }));
+      } else {
+        fireEvent.click(inHand);
+      }
       fireEvent.click(screen.getByRole("button", { name: button }));
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -165,7 +173,10 @@ describe("mock 目录", () => {
 
     // 卸下来：动作清单跟着换一份，挥击那一行消失，固有动作还在。
     reachMyTurn();
-    fireEvent.click(screen.getByRole("button", { name: /拾骨钩/ }));
+    // 拾骨钩已经装备：手牌里没有它，先从主角卡进本人明细。
+    fireEvent.click(screen.getByRole("button", { name: /主角/ }));
+    const me = screen.getByRole("dialog", { name: "本人" });
+    fireEvent.click(within(me).getByRole("button", { name: /拾骨钩/ }));
     fireEvent.click(screen.getByRole("button", { name: "卸下" }));
 
     const bare = openActions();

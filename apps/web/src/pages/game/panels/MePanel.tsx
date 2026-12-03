@@ -4,10 +4,16 @@ import type { GameView } from "../../../features/games/useGameView";
  * 「本人」：局的信息、角色明细与装备。
  *
  * 属性读数先不显示（后续另有计划）；伤害、格挡是动手那一刻的顺时输出，也不上面板。
- * 装备按槽位一行一行列：穿什么、脱什么都在道具浮窗里做，这里只回答「现在戴着什么」，
+ * 已装备的道具不在牌库/手牌里，只在这里按槽位列出；点名字开道具浮窗，穿脱仍走那一条路。
  * 空槽写一个破折号——三行固定，扫一眼就知道哪格是空的。
  */
-export default function MePanel({ view }: { view: GameView }) {
+export default function MePanel({
+  view,
+  onOpenItem,
+}: {
+  view: GameView;
+  onOpenItem: (name: string) => void;
+}) {
   const { game, viewer, stage } = view;
   const self = stage.actors.find((actor) => actor.self);
 
@@ -49,23 +55,40 @@ export default function MePanel({ view }: { view: GameView }) {
         <dt>外观</dt>
         <dd>{viewer.appearance}</dd>
       </div>
-      {wornRows(viewer).map((row) => (
-        <div key={row.slot}>
-          <dt>{row.label}</dt>
-          <dd>{row.item ?? "—"}</dd>
-        </div>
-      ))}
+      {wornRows(viewer).map((row) => {
+        const item = row.item;
+        return (
+          <div key={row.slot}>
+            <dt>{row.label}</dt>
+            <dd>
+              {item === null ? (
+                "—"
+              ) : (
+                <button
+                  type="button"
+                  className="me-worn__item"
+                  onClick={() => onOpenItem(item.name)}
+                >
+                  {item.name}
+                </button>
+              )}
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }
 
+type Item = GameView["viewer"]["items"][number];
+
 /** 一个槽一行：顺序与槽位名都听引擎的（`equipmentSlots`），空槽给 null。 */
 function wornRows(
   viewer: GameView["viewer"],
-): { slot: string; label: string; item: string | null }[] {
+): { slot: string; label: string; item: Item | null }[] {
   const worn = new Map(
     viewer.items.flatMap((item) =>
-      item.wornSlot === undefined ? [] : [[item.wornSlot.key, item.name] as const],
+      item.wornSlot === undefined ? [] : [[item.wornSlot.key, item] as const],
     ),
   );
   return viewer.equipmentSlots.map((slot) => ({
