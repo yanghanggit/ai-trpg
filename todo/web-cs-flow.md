@@ -1,6 +1,15 @@
 # 客户端回路：还差什么
 
-目标是把「一个回合从界面发出去、到看得见结果」这条回路做顺。现在的实现见 `apps/web/src/features/turns/` 与 `apps/web/src/pages/game/TurnDialog.tsx`。
+目标是把「一个回合从界面发出去、到看得见结果」这条回路做顺。现在的实现见 `apps/web/src/features/turns/` 与 `apps/web/src/pages/game/GameContainer.tsx`。
+
+## 0. 普通动作提交（先只做「说」）
+
+「动作」浮窗现在只读：一行一个可用动作，没有选中、没有参数、没有提交。上一版的 `panels/ActionForm.tsx` 只支持说/看/走/等且无人引用，已删除——不要在它上面续写。
+
+- 顺序：先做 `say`（目标 + 文本 + 提交 + 进度 + 终态重读），跑通后再把同一套字段规则衍射到 `announce`（无目标、向舞台）与 `whisper`（目标 + 文本、私有）。其它动作种类再往后。
+- 数据来源只有 `GET /games/{game}/actors/{actor}/actions`：`targets` 是观察者编号（`#n`），`stages` / `anchors` / `stageItems` 同理。界面把编号换成在场名字显示，换不出来就不让选；提交仍用编号或真名。
+- 一次提交就是一个回合：复用 `useSubmitAction` 那条路，成功重读 view / actions / order。回合跑着的时候动作按钮冻结，先别叠第二个提交。
+- mock 不另写一套动作逻辑：在 fixture 上注入假提交，本地补一条事件，演「选中 → 提交 → 结果」。
 
 ## 1. 停止（对应 CLI 的 `job-cancel`）
 
@@ -8,7 +17,7 @@
 
 - 验收：点「停止」后，排队中的作业立刻变 `canceled`；执行中的先显示「正在停」，一秒内变 `canceled`；已经进写事务的那一回合会跑完并以 `succeeded` 收尾（此时「停止」不生效，界面要按终态说话，别宣布已取消）。
 - 位置待定：动作浮窗内（挨着进度）还是顶部提示条上。倾向浮窗内 + 顶部提示条一个小按钮。
-- 涉及：`features/turns/api.ts` 加 `cancelTurnJob`，浮窗加按钮，终态复用 `useTurnJob`。
+- 涉及：`features/turns/api.ts` 加 `cancelTurnJob`，浮窗加按钮；终态复用 `fetchTurnJob` 的单条读法（`waitForTurnJob` 已经在用）。
 
 ## 2. 订阅入口（`useJobStream` 已写、未接）
 
@@ -49,5 +58,5 @@
 
 ## 刻意没做
 
-- 动作种类停在 4 种（说/看/走/等）。要补时是「种类 → 字段」的表，不是逐个手写表单；其余 18 种见 `apps/server/src/game-ops/player-action.ts` 的可判别联合。
+- 动作种类不再一次铺开：先把 `say` 做透（目标、文本、提交、失败回显），再衍射 `announce` / `whisper`，其余按「种类 → 字段」的表补。
 - 「一键走完一轮」：现在一次只推一个 actor。做之前先走查，看手动节奏到底够不够。

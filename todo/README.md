@@ -10,7 +10,7 @@
 
 运维侧另有一个独立产物 `apps/admin`：身份 / 节点 / 局 / 轨迹 / 事件流 / 记忆 / 系统提示词 / 快照 / 故事各自成页，能推进回合与做危险操作。控制台顶部一张世界图谱（舞台图），点进去按舞台 → actor → 道具逐层看；推进面板只有「下一个」一个按钮：它自己开顺位、收工、补 world、推一位角色与他的舞台；面板上是按名次排的编排表，舞台跟着人走，本轮状态来自回合账（`action_order_turns`）。它还缺的是「撤掉正在跑的作业」、作业总览与图谱的检索框。后台现在与 web、服务端一样监听 `0.0.0.0`，能走局域网；代价是那道「只听本机」的墙换成了共享口令 `ADMIN_TOKEN`（`x-admin-token`），它不是身份——同一台机器上的多个观看者仍是同一个 `admin`。
 
-web 还没做的是「让回路在真界面里顺滑」：取消入口、订阅入口、作业历史视图，以及一次真机走查。动作种类停在 4 种（说/看/走/等），是刻意冻结的。
+web 还没做的是「让回路在真界面里顺滑」：普通动作的提交入口（先说，再衍射到 announce / whisper）、取消入口、订阅入口、作业历史视图，以及一次真机走查。
 
 ## 索引
 
@@ -36,7 +36,7 @@ web 还没做的是「让回路在真界面里顺滑」：取消入口、订阅�
 - 回合与作业：`apps/server/src/game-ops/turn-jobs.ts`（四个入口、串行键、进度、取消）、`apps/server/src/jobs/`（队列、worker、进度、取消、`LISTEN/NOTIFY` 广播）
 - 作业的 HTTP 面：`apps/server/src/routes/games.ts`（列表 / 读取 / 取消）、`apps/server/src/routes/job-stream.ts`（SSE）
 - 编排规则（一份、两端共用）：`packages/api-client/src/orchestration.ts`（一次推进走哪几步、舞台推哪一处、`stale_view` 重试）；端口在 `apps/web/src/features/turns/advance.ts` 与 `apps/admin/src/features/games/advance.ts`
-- web 的回路：`apps/web/src/features/turns/`（入队、轮询、订阅、寻址）、`apps/web/src/pages/game/TurnDialog.tsx`（容器）、`panels/ActionForm.tsx` 与 `panels/OrderPanel.tsx`（纯展示）
+- web 的回路：`apps/web/src/features/turns/`（入队、轮询、订阅、编排）、`apps/web/src/pages/game/GameContainer.tsx`（容器）、`pages/game/StagePage.tsx` 与 `panels/`（纯展示）
 - 运维台：`apps/admin/src/components/PageHeader.tsx`（页头与导航）、`pages/game/`（一局的七个页）、`pages/game/graph/`（世界图谱：布局纯函数 + xyflow 画布）、`pages/overview/`（身份与节点）
 - 图谱的读：`apps/server/src/game-ops/graph.ts`（活状态的另一个切面）、`apps/server/src/routes/schemas/graph.ts`（线上契约）
 - 提示词导出的读：`apps/server/src/debug/prompt-dump.ts`（写盘与 `manifest.json`）、`apps/server/src/game-ops/prompts.ts`（按局认领、整包读回）
@@ -44,4 +44,4 @@ web 还没做的是「让回路在真界面里顺滑」：取消入口、订阅�
 
 ## 现在的验证位置
 
-`apps/server` 781 passed / 1 skipped，`apps/web` 52 passed，`apps/admin` 51 passed；`pnpm typecheck`、`pnpm lint` 全绿。数据库只有一份基线迁移（`apps/server/drizzle/0000_baseline.sql`），改 schema 的方式见 `docs/database.md` 与待办里的说明。
+`apps/server` 836 passed / 1 skipped，`apps/web` 98 passed，`apps/admin` 52 passed；`pnpm typecheck`、`pnpm lint` 全绿。数据库只有一份基线迁移（`apps/server/drizzle/0000_baseline.sql`），改 schema 的方式见 `docs/database.md` 与待办里的说明。
