@@ -432,6 +432,31 @@ describe("StagePage", () => {
     expect(screen.getByRole("dialog", { name: "我的牌" })).toBeInTheDocument();
   });
 
+  it("牌库里点开的主角卡是只读快照：卸下换成看详情", () => {
+    renderGame();
+
+    fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
+    const deck = screen.getByRole("dialog", { name: "我的牌" });
+    fireEvent.click(within(deck).getByRole("button", { name: /主角 拾骨人伊莱/ }));
+    const me = screen.getByRole("dialog", { name: "角色详情" });
+
+    // 穿着的还是在：那一手从「卸下」换成「详情」。
+    expect(within(me).queryByText("卸下")).not.toBeInTheDocument();
+    const worn = within(me).getByRole("button", { name: /拾骨钩/ });
+    expect(worn).toHaveTextContent("详情");
+    // 立绘区那行提示说明这一层为什么不能穿。
+    expect(within(me).getByText(/牌库里只看不换/)).toBeInTheDocument();
+
+    // 点它就是这一件的详情，压在快照上；关掉回到快照，牌库还在后面。
+    fireEvent.click(worn);
+    const item = screen.getByRole("dialog", { name: "拾骨钩" });
+    expect(document.querySelector(".item-detail--modal")).not.toBeNull();
+    expect(within(item).queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
+    fireEvent.click(within(item).getByRole("button", { name: "关闭" }));
+    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "我的牌" })).toBeInTheDocument();
+  });
+
   it("牌库里点道具：宽详情压在牌库上，未穿的不摆按钮", () => {
     renderGame();
 

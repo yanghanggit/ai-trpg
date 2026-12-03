@@ -2,23 +2,29 @@ import type { GameView } from "../../../features/games/useGameView";
 
 type Item = GameView["viewer"]["items"][number];
 
+type WornAction =
+  | { kind: "unequip"; blockedReason: string | null; onPick: (item: Item) => void }
+  | { kind: "inspect"; onPick: (item: Item) => void };
+
 /**
  * 角色明细：先列身上穿的三格，再是属性、引用、隐匿、外观。
  *
  * 属性一行给源属性与结算期读数（伤害、格挡），全部照服务端给的画；
  * 试穿时传 `baseline`，变更的项就在后面标一个增减。
+ *
+ * 已装备件后面跟着什么，由 `worn` 决定：换装那层是「卸下」，只读层是「详情」，
+ * 什么都不传就只是名字。
  */
 export default function MePanel({
   view,
   baseline,
-  canUnequip,
-  onUnequip,
+  worn,
 }: {
   view: GameView;
   /** 试穿中的对照；没传就没有增减标记。 */
   baseline?: GameView["viewer"];
-  canUnequip: boolean;
-  onUnequip: (item: Item) => void;
+  /** 已装备件后面的那一手：换装层卸下（可挡）、只读层看详情。 */
+  worn?: WornAction;
 }) {
   const { viewer, stage } = view;
   const self = stage.actors.find((actor) => actor.self);
@@ -41,16 +47,26 @@ export default function MePanel({
                 "—"
               ) : (
                 <div className="me-worn">
-                  <button
-                    type="button"
-                    className="me-worn__item"
-                    disabled={!canUnequip}
-                    title={canUnequip ? `卸下 ${item.name}` : "还没轮到你"}
-                    onClick={() => onUnequip(item)}
-                  >
-                    {item.name}
-                    <span className="me-worn__action">卸下</span>
-                  </button>
+                  {worn === undefined ? (
+                    <span className="me-worn__item me-worn__item--static">{item.name}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="me-worn__item"
+                      disabled={worn.kind === "unequip" && worn.blockedReason !== null}
+                      title={
+                        worn.kind === "inspect"
+                          ? `看 ${item.name} 的详情`
+                          : (worn.blockedReason ?? `卸下 ${item.name}`)
+                      }
+                      onClick={() => worn.onPick(item)}
+                    >
+                      {item.name}
+                      <span className="me-worn__action">
+                        {worn.kind === "inspect" ? "详情" : "卸下"}
+                      </span>
+                    </button>
+                  )}
                   {item.reads.length === 0 ? null : (
                     <span className="me-worn__reads">
                       {item.reads.map((read) => `${read.label} ${read.value}`).join(" · ")}

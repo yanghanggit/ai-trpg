@@ -1675,6 +1675,11 @@ code {
   cursor: default;
 }
 
+.me-worn__item--static {
+  color: var(--text);
+  cursor: default;
+}
+
 .me-worn__action {
   margin-left: 6px;
   color: var(--muted);
@@ -1927,6 +1932,15 @@ code {
 .sheet::backdrop {
   background: rgb(4 6 9 / 70%);
   backdrop-filter: blur(2px);
+}
+
+/*
+ * 宽详情总是压在牌库上，牌库自己已经压暗了牌桌：这一层只轻轻再压一点，
+ * 不然叠到第三层（牌库 → 角色快照 → 道具）就黑成一片，看不出是「压在上面」。
+ */
+.sheet--detail::backdrop {
+  background: rgb(4 6 9 / 28%);
+  backdrop-filter: none;
 }
 
 .sheet__header {

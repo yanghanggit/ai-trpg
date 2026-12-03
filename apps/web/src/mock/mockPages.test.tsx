@@ -121,7 +121,7 @@ describe("mock 目录", () => {
     expect(rows.at(-1)).not.toHaveTextContent("可见外观变了");
   });
 
-  it("卸下之后：卡回到第一行手牌，不留在别的行", async () => {
+  it("牌库那层只读，卸下走手牌那张主角卡：卡仍落在第一行", async () => {
     const page = mockPages.find((entry) => entry.key === "game");
     render(
       <MemoryRouter>
@@ -129,26 +129,39 @@ describe("mock 目录", () => {
       </MemoryRouter>,
     );
 
-    // 换装只在玩家自己的回合里做：先把回合推到主角头上。
+    // 换装只在玩家自己的回合里做：先把回合推到主角头上，再把当前行拨到空的 II。
     reachMyTurn();
-    // 先把当前行拨到 II，再进牌库打开角色详情；卸下后应该回到 I，而不是留在 II。
     fireEvent.click(screen.getByRole("button", { name: /第 II 行，0 张/ }));
     expect(screen.getByText("这一行还没有牌")).toBeInTheDocument();
 
+    // 牌库里点开的主角卡是快照：只列名字，没有「卸下」。
     fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
     const deck = screen.getByRole("dialog", { name: "我的牌" });
     fireEvent.click(within(deck).getByRole("button", { name: /主角 无名旅人/ }));
+    const snapshot = screen.getByRole("dialog", { name: "角色详情" });
+    expect(within(snapshot).queryByText("卸下")).not.toBeInTheDocument();
+
+    // 点已装备件是这一件的详情（只读），压在快照上。
+    fireEvent.click(within(snapshot).getByRole("button", { name: /湿透的旧斗篷/ }));
+    const item = screen.getByRole("dialog", { name: "湿透的旧斗篷" });
+    expect(item).toHaveTextContent("格挡 1");
+    expect(within(item).queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
+    fireEvent.click(within(item).getByRole("button", { name: "关闭" }));
+    fireEvent.click(within(snapshot).getByRole("button", { name: "关闭" }));
+    fireEvent.click(within(deck).getByRole("button", { name: "关闭" }));
+
+    // 回到牌桌：切回第一行，在主角卡里卸下——行不会停在拨过去的那一行。
+    fireEvent.click(screen.getByRole("button", { name: /第 I 行，3 张/ }));
+    fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
 
-    // 卸下这一步在角色详情里完成；回到手牌时行已经拨回 I。
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /第 I 行，4 张/ })).toBeInTheDocument();
     });
     expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).not.toHaveClass(
       "self-row--active",
     );
-    // 牌库还在后面，同一张卡在牌库与手牌各有一份；这里只认手牌那一份。
     expect(document.querySelector('[data-hand-card="湿透的旧斗篷"]')).not.toBeNull();
   });
 

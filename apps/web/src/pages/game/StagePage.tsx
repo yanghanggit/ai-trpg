@@ -703,6 +703,13 @@ export default function StagePage({
             }}
             onClose={close}
             modal={fromDeck}
+            readonly={fromDeck}
+            {...(fromDeck
+              ? {
+                  // 只读层点已装备件：把这一件的详情压在快照上，关掉回到快照。
+                  onInspect: (item: Item) => open({ kind: "item", name: item.name, from: "deck" }),
+                }
+              : {})}
           />
         );
         return fromDeck ? (
@@ -719,19 +726,14 @@ export default function StagePage({
         if (item === undefined) {
           return null;
         }
-        // 牌库里点开的是模态浮窗：手牌被盖住，穿脱只能走这一颗按钮；
-        // 手牌上点开的同层详情仍然只读，拖动那条路还在。
-        const fromDeck = opened.from === "deck";
-        const canUseActions = fromDeck && canEquip;
+        // 两处都是只读：手牌上是同层详情（拖动那条路还在），牌库那层是浏览。
+        // 换装只在牌桌上的那张主角卡里做，卸下也在那儿。
         return (
           <ItemDialog
             item={item}
             onClose={close}
             layer={opened.from === "hand"}
-            modal={fromDeck}
-            onUnequip={canUseActions ? unequipItem : undefined}
-            pending={wear?.pending ?? false}
-            error={draftError ?? wear?.error ?? null}
+            modal={opened.from === "deck"}
           />
         );
       }
