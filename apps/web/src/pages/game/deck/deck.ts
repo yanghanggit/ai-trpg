@@ -124,6 +124,37 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+/**
+ * 按卡片中心算插入位置：拖着的卡中心落在哪两张卡的中心之间，就插到那里。
+ *
+ * `current` 是原来所在的插入位（行内第几张之前）；给一点回滞，避免中心压线时
+ * 占位在两张卡之间来回跳。没有 `current`（跨行）时不设回滞。
+ */
+export function insertionIndex(
+  centers: readonly number[],
+  centerX: number,
+  current?: number,
+  hysteresis = 6,
+): number {
+  const at = centers.findIndex((center) => center > centerX);
+  const next = at === -1 ? centers.length : at;
+  if (current === undefined || next === current) {
+    return next;
+  }
+  if (next > current) {
+    const boundary = centers[next - 1];
+    if (boundary !== undefined && centerX < boundary + hysteresis) {
+      return current;
+    }
+  } else {
+    const boundary = centers[next];
+    if (boundary !== undefined && centerX > boundary - hysteresis) {
+      return current;
+    }
+  }
+  return next;
+}
+
 /** 行容器的 droppable id 前缀；拖到行空白处就是追加到行末。 */
 export const DECK_ROW_DROP_PREFIX = "row-";
 

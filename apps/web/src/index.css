@@ -567,6 +567,22 @@ code {
   color: var(--accent);
 }
 
+/* 牌库入口：四个竖排按钮的第一个，样式与行按钮同一套，但用虚线和「牌库」区分。 */
+.self-row--deck {
+  border-style: dashed;
+  border-color: var(--line);
+}
+
+.self-row--deck:hover {
+  border-color: var(--accent);
+}
+
+.self-row--deck .self-row__count {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
 /* 菜单：身份与生命在上，四个入口在下。 */
 .menu__hp {
   margin: 0;
@@ -1378,6 +1394,13 @@ code {
 }
 
 /* 本人明细里的已装备件：名字就是入口，点开还是同一条道具浮窗。 */
+.me-worn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
 .me-worn__item {
   padding: 0;
   border: 0;
@@ -1385,13 +1408,33 @@ code {
   color: var(--accent);
   font: inherit;
   text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 3px;
   cursor: pointer;
 }
 
-.me-worn__item:hover {
+.me-worn__item:hover:not(:disabled) {
   color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.me-worn__item:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.me-worn__action {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.me-worn__item:hover:not(:disabled) .me-worn__action {
+  color: var(--accent);
+}
+
+.me-worn__reads {
+  color: var(--muted);
+  font-size: 12px;
 }
 
 /* 道具浮窗底下的那一条操作：一行只有一颗按钮，不排一排。 */
@@ -1442,31 +1485,129 @@ code {
   box-shadow: 0 40px 80px rgb(0 0 0 / 60%);
 }
 
-/* 「本人」：牌桌右侧的同层侧板，不是原生模态 dialog。
-   下缘停在手牌卡顶之上，手牌仍然看得见、点得动；拖到手牌卡上就是穿到这个人身上。 */
-.sheet--character {
+/* 角色详情：点主角卡展开的同层大面板，左侧明细 + 右侧立绘预留。
+   不是原生 dialog，没有遮罩；下缘停在手牌卡顶之上，手牌始终看得见、点得动。 */
+.character-detail {
   position: absolute;
-  top: clamp(12px, 2vh, 20px);
-  right: clamp(12px, 2vw, 24px);
   bottom: calc(var(--hand-card-w) * 1.4286 + 34px);
+  left: 50%;
   z-index: 4;
   display: flex;
   flex-direction: column;
-  width: min(380px, 42vw);
-  max-height: none;
-  margin: 0;
-  padding: 0;
+  width: min(1040px, calc(100% - 48px));
+  height: min(560px, calc(100% - var(--hand-card-w) * 1.4286 - 54px));
   overflow: hidden;
-  border-color: #e0a35c4d;
+  border: 1px solid #e0a35c4d;
+  border-radius: 16px;
   background: linear-gradient(180deg, #141b24f7, #0e141bf7);
   box-shadow: 0 26px 60px rgb(0 0 0 / 55%);
+  transform: translateX(-50%);
 }
 
-.sheet--character-over {
+.character-detail__head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-soft);
+}
+
+.character-detail__kind {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.character-detail__name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.character-detail__label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.character-detail__body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.9fr) minmax(220px, 0.85fr);
+  gap: clamp(16px, 2vw, 28px);
+  min-height: 0;
+  padding: clamp(14px, 2vh, 22px) clamp(16px, 2vw, 26px);
+}
+
+.character-detail__info {
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 8px;
+}
+
+.character-detail__side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.character-detail__art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: auto;
+  max-width: 100%;
+  height: min(390px, 100%);
+  aspect-ratio: 7 / 10;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--panel-soft), var(--panel));
+  box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
+}
+
+.character-detail__art--over {
   border-color: var(--accent);
-  outline: 1px solid var(--accent);
-  outline-offset: -1px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
   background: linear-gradient(180deg, #1a1d1df7, #10151bf7);
+}
+
+.character-detail__art-initial {
+  position: absolute;
+  inset: 8% 0 auto;
+  color: rgb(219 231 242 / 10%);
+  font-size: clamp(80px, 10vw, 150px);
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.character-detail__art-kind {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.character-detail__art-name {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.character-detail__art-note {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .character-hint {
@@ -1474,6 +1615,7 @@ code {
   color: var(--muted);
   font-size: 12px;
   letter-spacing: 0.02em;
+  text-align: center;
 }
 
 .character-hint--hot {
@@ -1547,19 +1689,6 @@ code {
 
 .sheet__footer .muted {
   margin: 0;
-}
-
-.sheet--character .sheet__body {
-  flex: 1;
-  max-height: none;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.sheet--character .sheet__footer {
-  flex: 0 0 auto;
-  margin-top: 0;
-  background: rgb(11 15 20 / 55%);
 }
 
 /* 侧板：贴右边滑出，高度吃满屏幕。长列表在板内滚，页脚钉在底部。 */
@@ -1859,8 +1988,6 @@ code {
 
 .deck-overlay {
   width: auto;
-  height: 154px;
   aspect-ratio: 7 / 10;
   box-shadow: 0 20px 40px rgb(0 0 0 / 55%);
-  transform: rotate(2deg);
 }

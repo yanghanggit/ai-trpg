@@ -1,25 +1,28 @@
 import type { GameView } from "../../../features/games/useGameView";
 
+type Item = GameView["viewer"]["items"][number];
+
 /**
- * 「本人」：角色明细与装备；局信息退到末尾。
+ * 角色明细：先列身上穿的三格，再是引用、隐匿、外观；局信息退到末尾。
  *
  * 属性读数先不显示（后续另有计划）；伤害、格挡是动手那一刻的顺时输出，也不上面板。
- * 已装备的道具不在牌库/手牌里，只在这里按槽位列出；点名字开道具浮窗，穿脱仍走那一条路。
- * 空槽写一个破折号——三行固定，扫一眼就知道哪格是空的。三格排在最前，拖进来的结果立刻看得见。
+ * 已装备的道具不在牌库/手牌里，只在这里按槽位列出；名字后面的读数照常给，
+ * 点这一行就是卸下——不再绕进道具浮窗。
  */
 export default function MePanel({
   view,
-  onOpenItem,
+  canUnequip,
+  onUnequip,
 }: {
   view: GameView;
-  onOpenItem: (name: string) => void;
+  canUnequip: boolean;
+  onUnequip: (item: Item) => void;
 }) {
   const { game, viewer, stage } = view;
   const self = stage.actors.find((actor) => actor.self);
 
   return (
     <dl className="rows">
-      {/* 先列身上穿的三格：侧板打开就能看见拖进来的落点与结果。 */}
       {wornRows(viewer).map((row) => {
         const item = row.item;
         return (
@@ -29,13 +32,23 @@ export default function MePanel({
               {item === null ? (
                 "—"
               ) : (
-                <button
-                  type="button"
-                  className="me-worn__item"
-                  onClick={() => onOpenItem(item.name)}
-                >
-                  {item.name}
-                </button>
+                <div className="me-worn">
+                  <button
+                    type="button"
+                    className="me-worn__item"
+                    disabled={!canUnequip}
+                    title={canUnequip ? `卸下 ${item.name}` : "还没轮到你"}
+                    onClick={() => onUnequip(item)}
+                  >
+                    {item.name}
+                    <span className="me-worn__action">卸下</span>
+                  </button>
+                  {item.reads.length === 0 ? null : (
+                    <span className="me-worn__reads">
+                      {item.reads.map((read) => `${read.label} ${read.value}`).join(" · ")}
+                    </span>
+                  )}
+                </div>
               )}
             </dd>
           </div>
@@ -53,7 +66,7 @@ export default function MePanel({
         <dt>外观</dt>
         <dd>{viewer.appearance}</dd>
       </div>
-      {/* 局信息留在最后：侧板首先是这个人的明细，不是这一局的调试面板。 */}
+      {/* 局信息留在最后：角色详情首先是这个人的明细。 */}
       <div>
         <dt>局</dt>
         <dd>{game.name}</dd>
@@ -77,8 +90,6 @@ export default function MePanel({
     </dl>
   );
 }
-
-type Item = GameView["viewer"]["items"][number];
 
 /** 一个槽一行：顺序与槽位名都听引擎的（`equipmentSlots`），空槽给 null。 */
 function wornRows(

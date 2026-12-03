@@ -8,10 +8,18 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { Fragment, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
-import CharacterSheet, { CHARACTER_DROP_ID } from "./CharacterSheet";
+import CharacterDetail, { CHARACTER_PORTRAIT_DROP_ID } from "./CharacterDetail";
 import Dialog from "./Dialog";
 import DeckDialog from "./deck/DeckDialog";
 import { SELF_CARD_ID } from "./deck/deck";
@@ -115,8 +123,8 @@ type StagePageProps = {
  * 不是「这一局」的全部界面——配置、回放之类的局级页面将来是它的兄弟，不归它管。
  *
  * 顶部留一条空栏；核心是当前舞台的一张已知地图与一手牌：地图只画地方（当前舞台、出口、
- * 走过的舞台），手牌是当前行（主角 + 未装备道具）。左下角是本人面板与牌库三行入口，右缘
- * 是记录；右边的「本人」是同层侧板，手牌可以拖上去穿。
+ * 走过的舞台），手牌是当前行（主角 + 未装备道具）。左下角是本人面板：牌库入口 + 三行，右缘
+ * 是记录；点击主角卡展开同层的「角色详情」，手牌可以拖进右侧立绘区穿上。
  */
 export default function StagePage({
   view,
@@ -145,7 +153,7 @@ export default function StagePage({
   /** 现在是不是我的回合：穿脱是一次行动，只在自己的回合里发生。 */
   const myTurn = nowActorId !== null && nowActorId === viewer.actorId;
   const meOpen = sheets.some((sheet) => sheet.kind === "me");
-  /** 换装是行动：侧板开着、轮到自己、且没有作业在跑，手牌才拖得动。 */
+  /** 换装是行动：详情开着、轮到自己、且没有作业在跑，手牌才拖得动。 */
   const canEquip = myTurn && wear !== undefined && !wear.pending;
   const handDraggable = meOpen && canEquip;
   /**
@@ -169,6 +177,25 @@ export default function StagePage({
     setSheets((previous) =>
       previous.some((sheet) => sheet.kind === "me") ? previous : [...previous, { kind: "me" }],
     );
+  /**
+   * 角色详情不是原生 dialog，ESC 由页面自己接；只在这一层是栈顶时关，
+   * 压在它上面的道具浮窗/菜单仍由它们自己处理 ESC。
+   */
+  useEffect(() => {
+    if (sheets.at(-1)?.kind !== "me") {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") {
+        return;
+      }
+      event.preventDefault();
+      setSheets((previous) => previous.slice(0, -1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sheets]);
+
   /** 用一层替换当前这一层（菜单选项、牌库里点主角卡都走这里）。 */
   function replaceWith(next: Sheet) {
     setSheets((previous) => {
@@ -291,7 +318,7 @@ export default function StagePage({
   function handleDragEnd(event: DragEndEvent) {
     const item = activeHandItem;
     setActiveHandItem(null);
-    if (item === null || event.over?.id !== CHARACTER_DROP_ID) {
+    if (item === null || event.over?.id !== CHARACTER_PORTRAIT_DROP_ID) {
       return;
     }
     if (!canEquip || item.wearableSlot === undefined || wear?.onEquip === undefined) {
@@ -305,13 +332,20 @@ export default function StagePage({
     switch (opened.kind) {
       case "me":
         return (
-          <CharacterSheet
+          <CharacterDetail
             view={view}
             activeItem={activeHandItem}
             canEquip={canEquip}
+            canUnequip={canEquip}
             pending={wear?.pending ?? false}
             error={wear?.error ?? null}
-            onOpenItem={(name) => open({ kind: "item", name })}
+            onUnequip={(item) => {
+              if (!canEquip || wear?.onUnequip === undefined) {
+                return;
+              }
+              // 点已装备件就是卸下：角色详情不关，卸下的那件直接回手牌。
+              void Promise.resolve(wear.onUnequip(item)).catch(() => undefined);
+            }}
             onClose={close}
           />
         );
@@ -529,10 +563,8 @@ export default function StagePage({
         rows={deck.rows}
         activeRow={deck.activeRow}
         onOpenMenu={() => open({ kind: "menu" })}
-        onOpenRow={(row) => {
-          deck.setActiveRow(row);
-          open({ kind: "deck" });
-        }}
+        onOpenDeck={() => open({ kind: "deck" })}
+        onSelectRow={deck.setActiveRow}
       />
     </main>
   );

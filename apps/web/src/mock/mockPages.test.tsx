@@ -131,14 +131,15 @@ describe("mock 目录", () => {
       reachMyTurn();
       const inHand = screen.queryByRole("button", { name: new RegExp(item) });
       if (inHand === null) {
-        // 已装备的不在手牌：从主角卡的「本人」明细里点槽位上的那件。
+        // 已装备的不在手牌：在角色详情里点槽位就是卸下，卸完收起详情。
         fireEvent.click(screen.getByRole("button", { name: /主角/ }));
-        const me = screen.getByRole("dialog", { name: "本人" });
-        fireEvent.click(within(me).getByRole("button", { name: new RegExp(item) }));
+        const detail = screen.getByRole("dialog", { name: "角色详情" });
+        fireEvent.click(within(detail).getByRole("button", { name: new RegExp(item) }));
+        fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
       } else {
         fireEvent.click(inHand);
+        fireEvent.click(screen.getByRole("button", { name: button }));
       }
-      fireEvent.click(screen.getByRole("button", { name: button }));
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
@@ -173,11 +174,11 @@ describe("mock 目录", () => {
 
     // 卸下来：动作清单跟着换一份，挥击那一行消失，固有动作还在。
     reachMyTurn();
-    // 拾骨钩已经装备：手牌里没有它，先从主角卡进本人明细。
+    // 拾骨钩已经装备：手牌里没有它，进角色详情点槽位就是卸下，再收起详情。
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
-    const me = screen.getByRole("dialog", { name: "本人" });
+    const me = screen.getByRole("dialog", { name: "角色详情" });
     fireEvent.click(within(me).getByRole("button", { name: /拾骨钩/ }));
-    fireEvent.click(screen.getByRole("button", { name: "卸下" }));
+    fireEvent.click(within(me).getByRole("button", { name: "关闭" }));
 
     const bare = openActions();
     expect(within(bare).queryByText("装备 · 拾骨钩")).not.toBeInTheDocument();

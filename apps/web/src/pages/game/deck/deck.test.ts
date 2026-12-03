@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { defaultRows, flattenRows, moveCard, reconcile, resolveDrop, SELF_CARD_ID } from "./deck";
+import {
+  defaultRows,
+  flattenRows,
+  insertionIndex,
+  moveCard,
+  reconcile,
+  resolveDrop,
+  SELF_CARD_ID,
+} from "./deck";
 
 const items = [{ name: "拾骨钩" }, { name: "旧斗篷" }, { name: "半截蜡烛" }, { name: "塔门钥匙" }];
 
@@ -82,6 +90,23 @@ describe("moveCard", () => {
 describe("flattenRows", () => {
   it("按行序拼成整副牌", () => {
     expect(flattenRows([["a"], ["b", "c"], ["d"]])).toEqual(["a", "b", "c", "d"]);
+  });
+});
+
+describe("insertionIndex", () => {
+  const centers = [100, 300];
+
+  it("按卡片中心分三段：B 前、B/C 之间、C 后", () => {
+    expect(insertionIndex(centers, 50)).toBe(0);
+    expect(insertionIndex(centers, 150)).toBe(1);
+    expect(insertionIndex(centers, 350)).toBe(2);
+  });
+
+  it("中心压线时留 6px 回滞，不让占位来回跳", () => {
+    expect(insertionIndex(centers, 103, 0)).toBe(0);
+    expect(insertionIndex(centers, 107, 0)).toBe(1);
+    expect(insertionIndex(centers, 298, 2)).toBe(2);
+    expect(insertionIndex(centers, 294, 2)).toBe(1);
   });
 });
 

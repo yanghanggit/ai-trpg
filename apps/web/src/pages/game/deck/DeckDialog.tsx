@@ -2,6 +2,7 @@ import {
   type CollisionDetection,
   closestCenter,
   DndContext,
+  type DragMoveEvent,
   type DragOverEvent,
   DragOverlay,
   type DragStartEvent,
@@ -25,6 +26,7 @@ import {
   DECK_ROW_DROP_PREFIX,
   DECK_ROW_MARKS,
   type DeckRows,
+  insertionIndex,
   moveCard,
   resolveDrop,
   SELF_CARD_ID,
@@ -84,8 +86,12 @@ export default function DeckDialog({
   const [activeName, setActiveName] = useState<string | null>(null);
   /** 拖动过程中的预览牌库：被拖的卡换成占位，顺序实时更新。 */
   const [previewRows, setPreviewRows] = useState<DeckRows | null>(null);
-  /** 按下时的指针坐标；加上 dnd-kit 的 delta 就是当前指针，用来判断落在两张牌之间。 */
-  const pointerStart = useRef<{ x: number; y: number } | null>(null);
+  /** 浮层与源卡同尺寸；按下时量一次，避免牌库行高变化后浮层还是旧大小。 */
+  const [activeSize, setActiveSize] = useState<{ width: number; height: number } | null>(null);
+  /** 被拖卡按下时的位置与宽度：加 delta 得到卡片中心，插入点按中心算。 */
+  const activeRect = useRef<{ left: number; width: number } | null>(null);
+  /** 同步记下被拖卡 id：第一帧预览还没渲染时，要靠它把源卡从中心比较里剔掉。 */
+  const activeId = useRef<string | null>(null);
   const items: ItemMap = new Map(view.viewer.items.map((item) => [item.name, item]));
   const activeItem = activeName === null ? undefined : items.get(activeName);
   const wearCount = view.viewer.items.filter((item) => item.wornSlot !== undefined).length;
@@ -98,14 +104,14 @@ export default function DeckDialog({
 
   function handleDragStart(event: DragStartEvent) {
     const active = String(event.active.id);
-    const activator = event.activatorEvent as Event & {
-      clientX?: unknown;
-      clientY?: unknown;
-    };
-    pointerStart.current =
-      typeof activator.clientX === "number" && typeof activator.clientY === "number"
-        ? { x: activator.clientX, y: activator.clientY }
-        : null;
+    activeId.current = active;
+    // 源卡还在 DOM 里，直接量它；`active.rect` 在部分传感器下要到拖动开始后才填。
+    const source = [...document.querySelectorAll<HTMLElement>("[data-deck-card]")].find(
+      (element) => element.dataset.deckCard === active,
+    );
+    const rect = source?.getBoundingClientRect() ?? event.active.rect.current.initial;
+    activeRect.current = rect === null ? null : { left: rect.left, width: rect.width };
+    setActiveSize(rect === null ? null : { width: rect.width, height: rect.height });
     setActiveName(active);
     const fromRow = rows.findIndex((names) => names.includes(active));
     if (fromRow === -1) {
@@ -118,11 +124,15 @@ export default function DeckDialog({
     setPreviewRows(preview);
   }
 
-  function handleDragOver(event: DragOverEvent) {
-    if (event.over === null) {
+  /**
+   * 拖动中实时更新预览。`onDragMove` 每动一下都会来，`onDragOver` 只在 over 变时来；
+   * 两个都接，保证占位跟着卡片中心连续走，而不是等到跨过整张卡才跳一下。
+   */
+  function updatePreview(over: DragOverEvent["over"], delta: DragOverEvent["delta"]) {
+    if (over === null) {
       return;
     }
-    const overId = String(event.over.id);
+    const overId = String(over.id);
     if (overId === PLACEHOLDER_ID) {
       return;
     }
@@ -134,25 +144,40 @@ export default function DeckDialog({
       if (target === null) {
         return previous;
       }
-      // 指针在两卡之间时，over 可能是整行；用指针 x 和卡片中心重新算插入点，
-      // 这样落点不会因为占位把牌挤开而跳到行末。
+      // 用**被拖卡的中心**和行内实卡的中心排插入位；占位自己不算，
+      // 否则它每挪一格都会改变被比较的中心，越拖越跳。
+      const ghostIndex = previous[target.row]?.indexOf(PLACEHOLDER_ID) ?? -1;
       let index = target.index;
-      const start = pointerStart.current;
+      const start = activeRect.current;
       if (start !== null) {
         const rowElement = document.querySelector(`.deck-row[data-deck-row="${target.row}"]`);
         if (rowElement !== null) {
-          const cards = [...rowElement.querySelectorAll<HTMLElement>(".deck-card, .deck-ghost")];
-          const pointerX = start.x + event.delta.x;
-          const firstAfter = cards.findIndex((card) => {
+          const cards = [...rowElement.querySelectorAll<HTMLElement>(".deck-card")].filter(
+            // 第一帧预览还没换掉源卡：它自己不能参与中心比较，否则索引会多一位。
+            (card) => card.dataset.deckCard !== activeId.current,
+          );
+          const centers = cards.map((card) => {
             const rect = card.getBoundingClientRect();
-            return rect.left + rect.width / 2 > pointerX;
+            return rect.left + rect.width / 2;
           });
-          index = firstAfter === -1 ? cards.length : firstAfter;
+          const centerX = start.left + delta.x + start.width / 2;
+          index = insertionIndex(centers, centerX, ghostIndex === -1 ? undefined : ghostIndex);
         }
       }
-      const next = moveCard(previous, PLACEHOLDER_ID, target.row, index);
+      // `insertionIndex` 给的是「拿掉占位之后」的下标；`moveCard` 要的是移动前的下标，
+      // 占位在目标前面时补一位，否则同一行往右永远挪不动。
+      const toIndex = ghostIndex !== -1 && ghostIndex < index ? index + 1 : index;
+      const next = moveCard(previous, PLACEHOLDER_ID, target.row, toIndex);
       return sameRows(previous, next) ? previous : next;
     });
+  }
+
+  function handleDragOver(event: DragOverEvent) {
+    updatePreview(event.over, event.delta);
+  }
+
+  function handleDragMove(event: DragMoveEvent) {
+    updatePreview(event.over, event.delta);
   }
 
   function handleDragEnd() {
@@ -160,7 +185,9 @@ export default function DeckDialog({
     const active = activeName;
     setActiveName(null);
     setPreviewRows(null);
-    pointerStart.current = null;
+    setActiveSize(null);
+    activeRect.current = null;
+    activeId.current = null;
     if (preview === null || active === null) {
       return;
     }
@@ -184,7 +211,9 @@ export default function DeckDialog({
     // 取消：预览整个丢掉，正式牌库从来没动过。
     setActiveName(null);
     setPreviewRows(null);
-    pointerStart.current = null;
+    setActiveSize(null);
+    activeRect.current = null;
+    activeId.current = null;
   }
 
   return (
@@ -195,6 +224,7 @@ export default function DeckDialog({
           collisionDetection={deckCollisionDetection}
           onDragStart={handleDragStart}
           onDragOver={handleDragOver}
+          onDragMove={handleDragMove}
           onDragEnd={handleDragEnd}
           onDragCancel={handleDragCancel}
         >
@@ -218,11 +248,17 @@ export default function DeckDialog({
           </div>
           <DragOverlay dropAnimation={null}>
             {activeName === null ? null : activeName === SELF_CARD_ID ? (
-              <div className="deck-overlay card card--self card--deck">
+              <div
+                className="deck-overlay card card--self card--deck"
+                style={activeSize ?? undefined}
+              >
                 <SelfCardFace name={view.viewer.name} wearCount={wearCount} />
               </div>
             ) : activeItem === undefined ? null : (
-              <div className="deck-overlay card card--item card--deck">
+              <div
+                className="deck-overlay card card--item card--deck"
+                style={activeSize ?? undefined}
+              >
                 <ItemCardFace item={activeItem} />
               </div>
             )}
@@ -359,6 +395,7 @@ function DeckCard({
             ? undefined
             : `${item.kindLabel} ${item.name}`
       }
+      data-deck-card={id}
       {...attributes}
       {...listeners}
       onClick={isSelf ? onOpenSelf : item === undefined ? undefined : () => onOpenItem(item.name)}
