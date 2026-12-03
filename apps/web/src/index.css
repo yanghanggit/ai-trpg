@@ -1056,16 +1056,38 @@ code {
   transform: translate(-50%, -50%);
 }
 
-/* 地图浮窗里的画布：dialog 里没有操作带，画布自己给出高度。 */
-.map-embed {
-  position: relative;
-  height: min(460px, 52vh);
+/* 画布右上角那颗固定的键：舞台 ⇄ 世界地图。钉在画布上，不随世界平移。 */
+.canvas-switch {
+  position: absolute;
+  top: clamp(12px, 1.2vw, 18px);
+  right: clamp(12px, 1.2vw, 18px);
+  z-index: 3;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(18 25 34 / 92%);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
 }
 
-.map-embed .map {
-  inset: 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+.canvas-switch:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.canvas-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 地图上走过的舞台只是画出来的来路，不是按钮。 */
+.map-marker--visited {
+  cursor: default;
 }
 
 .board__row {

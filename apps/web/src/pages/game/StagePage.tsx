@@ -49,7 +49,6 @@ import type { MapNode } from "./map/mapView";
 import OtherActorDetail from "./OtherActorDetail";
 import AnchorPanel from "./panels/AnchorPanel";
 import PeoplePanel from "./panels/PeoplePanel";
-import PlacesPanel from "./panels/PlacesPanel";
 import StagePanel from "./panels/StagePanel";
 import StageCanvas from "./stage/StageCanvas";
 import { type StageBubble, useAppearanceBubble } from "./useAppearanceBubble";
@@ -64,11 +63,9 @@ type Sheet =
   // 角色详情：从舞台画布上自己那张卡打开，没有第二层入口，所以不带来源。
   | { kind: "me" }
   | { kind: "people" }
-  | { kind: "places" }
   | { kind: "act" }
   | { kind: "history" }
   | { kind: "stage" }
-  | { kind: "map" }
   | { kind: "menu" }
   | { kind: "deck" }
   | { kind: "exit"; node: MapNode }
@@ -85,8 +82,6 @@ type Item = GameView["viewer"]["items"][number];
 const MENU_SHEETS: Record<MenuChoice, Sheet> = {
   act: { kind: "act" },
   people: { kind: "people" },
-  places: { kind: "places" },
-  map: { kind: "map" },
 };
 
 /** 泡泡与卡顶之间的那条缝。 */
@@ -189,6 +184,8 @@ export default function StagePage({
   wear,
 }: StagePageProps) {
   const [sheets, setSheets] = useState<Sheet[]>([]);
+  /** 中间这块画布现在画哪一张：舞台，还是世界地图。同一个槽位，右上角那颗键切。 */
+  const [canvasView, setCanvasView] = useState<"stage" | "map">("stage");
   /** 播放键的按下反馈计数器：每点一下换一个 key，让那一圈涟漪重新跑一遍。 */
   const [pressTick, setPressTick] = useState(0);
   /** 此刻被拖起来的那张手牌；没有拖拽时为 null。 */
@@ -715,27 +712,6 @@ export default function StagePage({
             <PeoplePanel view={view} />
           </Dialog>
         );
-      case "places":
-        return (
-          <Dialog title="行迹" onClose={close} variant="gridfill">
-            <PlacesPanel view={view} />
-          </Dialog>
-        );
-      case "map":
-        // 地图是菜单里的一个入口：打开它，点节点就换成那个节点的那一层，
-        // 关掉回到牌桌——不在上面再叠一张地图。
-        return (
-          <Dialog title="地图" variant="gridfill" onClose={close}>
-            <div className="map-embed">
-              <MapCanvas
-                view={view}
-                onOpenStage={() => replaceWith({ kind: "stage" })}
-                onOpenExit={(node) => replaceWith({ kind: "exit", node })}
-                onOpenVisited={() => replaceWith({ kind: "places" })}
-              />
-            </div>
-          </Dialog>
-        );
       case "stage":
         return (
           <Dialog title={stage.name} onClose={close} variant="gridfill">
@@ -796,14 +772,33 @@ export default function StagePage({
         onDragCancel={handleDragCancel}
       >
         <section className="board" aria-label="牌桌" ref={board}>
-          <StageCanvas
-            view={shownView}
-            wearCount={wearCount}
-            onOpenStage={() => open({ kind: "stage" })}
-            onOpenAnchor={(anchor) => open({ kind: "anchor", anchor })}
-            onOpenSelf={() => open({ kind: "me" })}
-            onOpenActor={(actor) => open({ kind: "actor", actorId: actor.actorId })}
-          />
+          {canvasView === "map" ? (
+            <MapCanvas
+              view={view}
+              onOpenStage={() => setCanvasView("stage")}
+              onOpenExit={(node) => open({ kind: "exit", node })}
+            />
+          ) : (
+            <StageCanvas
+              view={shownView}
+              wearCount={wearCount}
+              onOpenStage={() => open({ kind: "stage" })}
+              onOpenAnchor={(anchor) => open({ kind: "anchor", anchor })}
+              onOpenSelf={() => open({ kind: "me" })}
+              onOpenActor={(actor) => open({ kind: "actor", actorId: actor.actorId })}
+            />
+          )}
+
+          {/* 右上角固定的一颗键：舞台 ⇄ 世界地图。它钉在画布上，不随世界平移。 */}
+          <button
+            type="button"
+            className="canvas-switch"
+            aria-pressed={canvasView === "map"}
+            onClick={() => setCanvasView(canvasView === "map" ? "stage" : "map")}
+          >
+            {canvasView === "map" ? "回到舞台" : "世界地图"}
+          </button>
+
           {/* 画布到此为止：下面这条操作带是另一层，手牌跨在交界上。 */}
           <div className="board__dock" />
 

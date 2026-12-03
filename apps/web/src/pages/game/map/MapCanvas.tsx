@@ -5,9 +5,9 @@ import { knownMapOf, layoutKnownMap, type MapNode } from "./mapView";
 
 type MapCanvasProps = {
   view: GameView;
+  /** 点当前舞台那个点：回到舞台画布（它已经在看了）。 */
   onOpenStage: () => void;
   onOpenExit: (node: MapNode) => void;
-  onOpenVisited: () => void;
 };
 
 /**
@@ -17,14 +17,9 @@ type MapCanvasProps = {
  * 才由浮窗处理。节点全部来自 `ActorView`，mock 与正式端走同一条路。
  *
  * 世界坐标系以当前舞台为原点，拖动只改平移；地图可以比屏幕大，容器裁掉外面的部分。
- * 它是菜单里的「地图」入口打开的那一层——主页上放的是当前舞台的画布。
+ * 它是画布右上角那颗键切出来的第二张画布：舞台 ⇄ 世界地图，同一个槽位。
  */
-export default function MapCanvas({
-  view,
-  onOpenStage,
-  onOpenExit,
-  onOpenVisited,
-}: MapCanvasProps) {
+export default function MapCanvas({ view, onOpenStage, onOpenExit }: MapCanvasProps) {
   const map = useMemo(() => knownMapOf(view), [view]);
   const positions = useMemo(() => layoutKnownMap(map), [map]);
   const canvas = useCanvasPan();
@@ -84,24 +79,37 @@ export default function MapCanvas({
           <span className="map-marker__name">{view.stage.name}</span>
         </button>
 
-        {leaves.map((node) => (
-          <button
-            key={node.id}
-            type="button"
-            className={`map-marker map-marker--${node.kind}`}
-            style={placeOf(node)}
-            aria-label={`${node.kind === "sealed" ? "封着" : node.kind === "visited" ? "去过" : "出口"} ${node.name}`}
-            onClick={() => (node.kind === "visited" ? onOpenVisited() : onOpenExit(node))}
-          >
-            <span className="map-marker__icon" aria-hidden="true" />
-            <span className="map-marker__name">{node.name}</span>
-            {node.ref === null ? null : (
-              <span className="map-marker__ref" aria-hidden="true">
-                {node.ref}
-              </span>
-            )}
-          </button>
-        ))}
+        {leaves.map((node) => {
+          const content = (
+            <>
+              <span className="map-marker__icon" aria-hidden="true" />
+              <span className="map-marker__name">{node.name}</span>
+              {node.ref === null ? null : (
+                <span className="map-marker__ref" aria-hidden="true">
+                  {node.ref}
+                </span>
+              )}
+            </>
+          );
+          const className = `map-marker map-marker--${node.kind}`;
+          // 走过的舞台只画出来：它是来路，不是可以再点进去的入口。
+          return node.kind === "visited" ? (
+            <span key={node.id} className={className} style={placeOf(node)}>
+              {content}
+            </span>
+          ) : (
+            <button
+              key={node.id}
+              type="button"
+              className={className}
+              style={placeOf(node)}
+              aria-label={`${node.kind === "sealed" ? "封着" : "出口"} ${node.name}`}
+              onClick={() => onOpenExit(node)}
+            >
+              {content}
+            </button>
+          );
+        })}
       </div>
     </section>
   );

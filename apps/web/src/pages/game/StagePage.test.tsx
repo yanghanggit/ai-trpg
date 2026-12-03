@@ -120,12 +120,10 @@ function chooseFromMenu(name: string | RegExp) {
   fireEvent.click(within(menu).getByRole("button", { name }));
 }
 
-/** 地图是菜单里的一个入口：点菜单 → 地图，返回那一层的画布。 */
+/** 世界地图是画布右上角那颗键切出来的第二张画布。 */
 function openMap() {
-  chooseFromMenu("地图");
-  return within(screen.getByRole("dialog", { name: "地图" })).getByRole("region", {
-    name: "已知地图",
-  });
+  fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
+  return screen.getByRole("region", { name: "已知地图" });
 }
 
 /** 右侧边缘那条窄键：记录不再进菜单，常驻在屏幕右缘。 */
@@ -412,7 +410,7 @@ describe("StagePage", () => {
     expect(within(menu).queryByText(/生命/)).not.toBeInTheDocument();
     expect(within(menu).queryByText("力量")).not.toBeInTheDocument();
     expect(within(menu).getByText("鸦葬岗的夜")).toBeInTheDocument();
-    for (const label of ["动作", "相识", "行迹"]) {
+    for (const label of ["动作", "相识"]) {
       expect(within(menu).getByRole("button", { name: label })).toBeInTheDocument();
     }
 
@@ -738,7 +736,7 @@ describe("StagePage", () => {
     // 称呼来源不回显。
     expect(sheet).not.toHaveTextContent("内容预设");
     expect(sheet).not.toHaveTextContent("在鸦葬岗改的");
-    // 地方不在「相识」里，去的门在「行迹」。
+    // 地方不在这份名单里：走过的舞台与门在世界地图上。
     expect(within(sheet).queryByText("守夜塔")).not.toBeInTheDocument();
   });
 
@@ -772,28 +770,6 @@ describe("StagePage", () => {
     expect(sheet).toHaveTextContent("封着——认得出，但过不去");
   });
 
-  it("「行迹」浮窗是卡片网格，每格都能点（暂时只打日志）", () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    renderGame();
-
-    chooseFromMenu("行迹");
-
-    const sheet = screen.getByRole("dialog", { name: "行迹" });
-    // 2 个舞台 + 6 个空格。
-    expect(sheet.querySelectorAll(".slot")).toHaveLength(8);
-
-    const cards = sheet.querySelectorAll(".slot--action");
-    expect(cards).toHaveLength(2);
-    expect(cards[0]).toHaveTextContent("鸦葬岗");
-
-    fireEvent.click(within(sheet).getByRole("button", { name: /守夜塔/ }));
-    // 走过去是一次动作提交，这一版先不做，只留一条日志当接线点。
-    expect(log).toHaveBeenCalledWith("行迹", "守夜塔", "st2");
-    expect(screen.getByRole("dialog", { name: "行迹" })).toBeInTheDocument();
-
-    log.mockRestore();
-  });
-
   it("「记录」浮窗由注入的容器渲染事件流", () => {
     renderGame();
 
@@ -820,11 +796,10 @@ describe("StagePage", () => {
     expect(screen.getByText("还没认得任何人。")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "关闭" }));
 
-    chooseFromMenu("行迹");
-    // 开局所在舞台本身就是一次到访，所以这里永远是「去过一个地方」。
-    expect(
-      within(screen.getByRole("dialog", { name: "行迹" })).getByText("墓园"),
-    ).toBeInTheDocument();
+    // 世界地图上只有此刻这一座舞台加它看得见的那扇门：没有走过的别处。
+    const map = openMap();
+    expect(within(map).getByRole("button", { name: /此刻\s*墓园/ })).toBeInTheDocument();
+    expect(map.querySelectorAll(".map-marker--visited")).toHaveLength(0);
   });
 });
 

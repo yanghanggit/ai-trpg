@@ -2,7 +2,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { DECK_ROW_MARKS, type DeckRows, HAND_ROW_DROP_PREFIX } from "./deck/deck";
 
 /**
- * 左下角的总菜单入口面板：左边是菜单（菜单页里才是动作 / 相识 / 行迹），
+ * 左下角的总菜单入口面板：左边是菜单（菜单页里才是动作 / 相识），
  * 右边四个竖排按钮是牌库入口与三个容器。
  *
  * 它不是「本人」面板——身份与读数不在这里，也不在别处常驻：本人明细从手牌上的

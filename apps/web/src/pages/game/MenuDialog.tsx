@@ -2,19 +2,17 @@ import type { GameView } from "../../features/games/useGameView";
 import Dialog from "./Dialog";
 
 /** 菜单里的入口；每个都对应一叠已有的浮窗。 */
-export type MenuChoice = "act" | "people" | "places" | "map";
+export type MenuChoice = "act" | "people";
 
 const CHOICES: { kind: MenuChoice; label: string }[] = [
   { kind: "act", label: "动作" },
   { kind: "people", label: "相识" },
-  { kind: "places", label: "行迹" },
-  { kind: "map", label: "地图" },
 ];
 
 /**
  * 左下角「菜单」打开的这一页。
  *
- * 它只有两类东西：入口（动作 / 相识 / 行迹 / 地图）与这一局的宏观信息。身份与生命不在这里，
+ * 它只有两类东西：入口（动作 / 相识）与这一局的宏观信息。身份与生命不在这里，
  * 也不在别处常驻——本人明细从手牌上的主角卡打开。选一项就把这一层换成那一项
  * （菜单是选择器，不是栈里的一层）；关掉选择的那一层回到棋盘。
  */
