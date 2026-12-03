@@ -10,8 +10,15 @@ export type StageBubble = { actorId: string; kind: string; text: string };
  * 也不管这一下是谁推动的——自己换装、别人换装，走的是同一套读法。
  *
  * 只有本舞台的卡有泡泡：棋盘画的本来就只是这一个舞台的人。
+ *
+ * `enabled` 是触发开关：机制（比较、冒泡、收掉）都在，关掉只是页面不再自动弹。
+ * 关着的时候仍然记底，重新打开后只对「打开之后的变化」冒泡，不补旧账。
  */
-export function useAppearanceBubble(actors: readonly { actorId: string; appearance: string }[]) {
+export function useAppearanceBubble(
+  actors: readonly { actorId: string; appearance: string }[],
+  options: { enabled?: boolean } = {},
+) {
+  const { enabled = true } = options;
   const seen = useRef<Map<string, string> | null>(null);
   const [bubbles, setBubbles] = useState<StageBubble[]>([]);
 
@@ -20,7 +27,7 @@ export function useAppearanceBubble(actors: readonly { actorId: string; appearan
     const previous = seen.current;
     seen.current = next;
     // 第一次落下来只记底：那是「本来就这样」，不是「刚变过」。
-    if (previous === null) {
+    if (previous === null || !enabled) {
       return;
     }
     // 只认「本来认得的那个人变了样」：刚进舞台的人没有上一份外观，那不是变化。
@@ -33,7 +40,7 @@ export function useAppearanceBubble(actors: readonly { actorId: string; appearan
         changed.map((actor) => ({ actorId: actor.actorId, kind: "外观", text: actor.appearance })),
       );
     }
-  }, [actors]);
+  }, [actors, enabled]);
 
   return {
     bubbles,

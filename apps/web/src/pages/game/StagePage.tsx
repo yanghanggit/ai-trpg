@@ -86,6 +86,14 @@ const BUBBLE_GAP = 14;
 /** 泡泡最窄到这里：比卡片宽一号，一句话才不至于挤成三行半。 */
 const BUBBLE_MIN_WIDTH = 380;
 
+/**
+ * 外观变化后自动弹泡泡：先关掉触发，机制保留。
+ *
+ * hook、浮层、按卡片量位置、点击/播放收掉都还在；只是换装之后不再自己冒出来。
+ * 要恢复时把这里改成 true——不要顺手删 hook 和那一层，之后还会用。
+ */
+const APPEARANCE_BUBBLE_ENABLED = false;
+
 /** 量过位置的泡泡：`left` / `bottom` / `width` 都是牌桌内的像素，`tail` 是尾巴在泡泡里的横位。 */
 type PlacedBubble = StageBubble & { left: number; bottom: number; width: number; tail: number };
 
@@ -252,7 +260,9 @@ export default function StagePage({
   const { unread, markRead } = useUnreadMessages(view.messageCursor);
   // 手牌只画「我 + 道具」：外观泡泡也只跟「我」，旁人的变化走记录。
   const selfActor = stage.actors.find((actor) => actor.self);
-  const { bubbles, clear } = useAppearanceBubble(selfActor === undefined ? [] : [selfActor]);
+  const { bubbles, clear } = useAppearanceBubble(selfActor === undefined ? [] : [selfActor], {
+    enabled: APPEARANCE_BUBBLE_ENABLED,
+  });
 
   const itemsByName = new Map(view.viewer.items.map((item) => [item.name, item]));
   const displayRows = handPreview ?? deck.rows;

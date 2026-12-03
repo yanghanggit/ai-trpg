@@ -701,9 +701,8 @@ describe("StagePage：卡上的变化", () => {
     expect(screen.getByRole("button", { name: "记录" })).toBeInTheDocument();
   });
 
-  it("外观变了：那张卡上冒一个泡泡，说的是新的外观，点一下收掉", () => {
+  it("外观变了先不冒泡泡：机制留在 hook 里，页面不触发", () => {
     const { rerender } = render(renderPulse(crowGraveFixtures.active));
-    // 本来就这样，不算「刚变过」。
     expect(document.querySelector(".bubble")).toBeNull();
 
     rerender(
@@ -711,49 +710,10 @@ describe("StagePage：卡上的变化", () => {
         withPulse(crowGraveFixtures.active, { appearance: "斗篷换了新的，腰上多了把拾骨钩" }),
       ),
     );
-    const bubble = document.querySelector(".bubble");
-    // 行首带类型：这段读数说的是外观，不是台词。
-    expect(bubble).toHaveTextContent("[外观]:斗篷换了新的，腰上多了把拾骨钩");
-    expect(bubble?.querySelector(".bubble__kind")).toHaveTextContent("[外观]");
-    // 认得出它是谁的：泡泡自己带着 actorId，浮层靠它对位到那张卡。
-    expect(bubble).toHaveAttribute("data-actor-id", "a1");
 
-    fireEvent.click(bubble as Element);
-    expect(document.querySelector(".bubble")).toBeNull();
-  });
-
-  it("泡泡是最高层：它出来的时候，点牌桌上任何地方都只是收掉它", () => {
-    const { rerender } = render(renderPulse(crowGraveFixtures.active));
-    rerender(renderPulse(withPulse(crowGraveFixtures.active, { appearance: "斗篷换了新的" })));
-
-    const layer = document.querySelector(".board__bubbles");
-    expect(layer).not.toBeNull();
-    // 这一层盖住整片牌桌（inset 0），并且自己吃下点击。
-    expect(layer).toContainElement(document.querySelector(".bubble"));
-
-    // 点这一层的空白处（不是泡泡本身）也收掉：出现之后它唯一的动作就是「关掉」。
-    fireEvent.click(layer as Element);
+    // 触发开关暂时关着；hook、浮层和收掉逻辑都还在，只是不再自动弹。
     expect(document.querySelector(".bubble")).toBeNull();
     expect(document.querySelector(".board__bubbles")).toBeNull();
-  });
-
-  it("下一次播放把上一条泡泡收掉", () => {
-    const onStep = vi.fn();
-    const { rerender } = render(renderPulse(crowGraveFixtures.active, { pending: false, onStep }));
-    rerender(
-      renderPulse(withPulse(crowGraveFixtures.active, { appearance: "斗篷换了新的" }), {
-        pending: false,
-        onStep,
-      }),
-    );
-    expect(document.querySelector(".bubble")).not.toBeNull();
-
-    // 播放键有两颗（顶栏与行尾）：点哪一颗都算「下一回合开始」。
-    for (const button of screen.getAllByRole("button", { name: "播放" })) {
-      fireEvent.click(button);
-    }
-    expect(onStep).toHaveBeenCalled();
-    expect(document.querySelector(".bubble")).toBeNull();
   });
 });
 

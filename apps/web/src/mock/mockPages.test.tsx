@@ -72,7 +72,7 @@ describe("mock 目录", () => {
     expect(myTurn()).toBe(false);
   });
 
-  it("卸下之后：详情不关、记录多一条、卡上冒一个泡泡", () => {
+  it("卸下之后：详情不关、记录多一条，外观泡泡先不弹", () => {
     const page = mockPages.find((entry) => entry.key === "game");
     render(
       <MemoryRouter>
@@ -97,8 +97,8 @@ describe("mock 目录", () => {
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
 
-    // 卡上的泡泡说的是卸下之后的外观。
-    expect(document.querySelector(".bubble")).toHaveTextContent("只穿着贴身的旧衬衣");
+    // 外观泡泡的触发先关掉：卸下只改详情里的外观与记录，不往牌桌上弹。
+    expect(document.querySelector(".bubble")).toBeNull();
 
     // 详情不关：点关闭回棋盘；记录上多了一条，未读数跟着涨。
     fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
