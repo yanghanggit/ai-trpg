@@ -138,18 +138,19 @@ describe("StagePage", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    // 画布上写的是这一间屋子：名字 + 环境摘要；点开是舞台浮窗（全文与出口）。
+    // 舞台在画布上只是一颗珠子：名字而已，环境全文折进点开的舞台浮窗。
     expect(within(canvas).getByRole("button", { name: /舞台\s*鸦葬岗/ })).toHaveTextContent(
-      "坡地上插满木杆",
+      "鸦葬岗",
     );
+    expect(canvas).not.toHaveTextContent("坡地上插满木杆");
     // 锚点也在画布上：只写标签与「上面有几件」，明细在浮窗里。
     expect(within(canvas).getByRole("button", { name: /最高的木杆/ })).toBeInTheDocument();
     expect(within(canvas).getByRole("button", { name: /新挖的坑/ })).toBeInTheDocument();
 
-    // 在场的人都画在画布上：自己是一张卡，旁人也是——但只有自己的能点开。
+    // 在场的人都画在画布上，卡面同一套读法：自己多一个「穿戴 n」。
     expect(canvas.querySelectorAll(".actor-card")).toHaveLength(2);
-    expect(canvas).toHaveTextContent("收尸人卡尔");
     expect(within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱/ })).toBeInTheDocument();
+    expect(within(canvas).getByRole("button", { name: /NPC\s*收尸人卡尔/ })).toBeInTheDocument();
     // 「去哪儿」不在这张画布上：地图在菜单里。
     expect(
       within(canvas).queryByRole("button", { name: /出口|封着|去过/ }),
@@ -229,6 +230,31 @@ describe("StagePage", () => {
     expect(within(detail).getByRole("button", { name: /拾骨钩/ })).toHaveTextContent("卸下");
     // 点槽位是卸下，不再另开一层道具浮窗。
     expect(screen.queryByRole("dialog", { name: "拾骨钩" })).not.toBeInTheDocument();
+  });
+
+  it("旁人的卡点开是人物浮窗：卡面同一套，内容只到投影为止", () => {
+    renderGame();
+
+    const card = screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ });
+    // 卡面只写类别与名字——和主角卡同一种写法，只是没有「穿戴 n」。
+    expect(card).toHaveClass("actor-card");
+    expect(card).toHaveTextContent("NPC");
+    expect(card).toHaveTextContent("收尸人卡尔");
+    expect(card.querySelector(".card__wear")).toBeNull();
+
+    fireEvent.click(card);
+    const sheet = screen.getByRole("dialog", { name: "人物" });
+    expect(sheet).toHaveTextContent("收尸人卡尔");
+    // 引用与外观观察是投影给的；槽位、属性、换装都是主角自己的读数，这里没有。
+    expect(sheet).toHaveTextContent("#2");
+    expect(sheet).toHaveTextContent("浸过石灰的粗布围裙");
+    expect(within(sheet).queryByText("武器")).not.toBeInTheDocument();
+    expect(within(sheet).queryByText("卸下")).not.toBeInTheDocument();
+
+    // 同层：手牌照样点得开，点它就换成道具详情。
+    fireEvent.click(screen.getByRole("button", { name: /旧骨哨/ }));
+    expect(screen.queryByRole("dialog", { name: "人物" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "旧骨哨" })).toBeInTheDocument();
   });
 
   it("「主角」卡保留独立语义：视觉与道具卡同一套", () => {

@@ -16,8 +16,6 @@
 
 两个客户端读的不是同一份投影：`web` 只读观看者投影，`admin` 读控制面。这条分界由 `scripts/check-client-scope.mjs` 守住——玩家端产物里不出现控制面路径。
 
-→ 参见：[客户端页面与 mock 目录](web-client.md)
-
 → 参见：[开发规范](conventions.md)
 
 ## 分层与依赖方向

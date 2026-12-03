@@ -985,51 +985,6 @@ code {
   top: 50%;
 }
 
-/* 舞台块：名字 + 环境摘要；点开是舞台浮窗（全文与出口）。 */
-.stage-scene {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(460px, 46vw);
-  padding: 14px 16px;
-  border: 1px solid #e0a35c4d;
-  border-radius: 14px;
-  background: rgb(18 25 34 / 92%);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 14px 34px rgb(0 0 0 / 40%);
-}
-
-.stage-scene:hover {
-  border-color: var(--accent);
-}
-
-.stage-scene:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.stage-scene__name {
-  color: var(--accent);
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-}
-
-.stage-scene__env {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.8;
-}
-
 /* 锚点：画布上可以摸的东西。只写标签与「上面有几件」，全文与明细在浮窗里。 */
 .stage-anchor {
   position: absolute;
@@ -1080,21 +1035,25 @@ code {
   font-weight: 400;
 }
 
-/* 在场的卡：自己那张点开角色详情，旁人的只读。位置由世界坐标给，
+/* 舞台本身也是画布上的一颗珠子：只有名字，菱形标记与锚点区分开。
+   环境全文不铺在画布上——它是将来背板图的说明文本，折在点开的浮窗里。 */
+.stage-anchor--scene {
+  padding: 8px 12px;
+  border-color: #e0a35c8c;
+  color: var(--accent);
+  font-size: 14px;
+}
+
+.stage-anchor--scene .stage-anchor__mark {
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+
+/* 在场的卡：点哪张进哪个人物浮窗（自己那份是角色详情）。位置由世界坐标给，
    卡片自己的中心落在那个点上（`.card` 自带 position: relative，这里要压过它）。 */
 .stage-canvas .actor-card {
   position: absolute;
-  cursor: default;
   transform: translate(-50%, -50%);
-}
-
-.stage-canvas .actor-card--self {
-  cursor: pointer;
-}
-
-/* 旁人的卡只是画布上的读数：悬浮不该看着像能点。 */
-.stage-canvas .actor-card:not(.actor-card--self):hover {
-  border-color: var(--line);
 }
 
 /* 地图浮窗里的画布：dialog 里没有操作带，画布自己给出高度。 */

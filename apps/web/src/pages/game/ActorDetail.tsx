@@ -1,6 +1,6 @@
 import { useDroppable } from "@dnd-kit/core";
 import type { GameView } from "../../features/games/useGameView";
-import { initialOf } from "./initialOf";
+import ActorSheet, { ActorPortrait } from "./ActorSheet";
 import MePanel from "./panels/MePanel";
 
 /** 拖拽落在立绘区，就算穿到这个角色身上。 */
@@ -57,43 +57,20 @@ export default function ActorDetail({
             : `拖到这里试穿 · ${slot.label}`;
 
   return (
-    <section className="actor-detail" role="dialog" aria-label="角色详情">
-      <header className="actor-detail__head">
-        <span className="actor-detail__kind">主角</span>
-        <h2 className="actor-detail__name">{view.viewer.name}</h2>
-        <span className="actor-detail__label">角色详情</span>
-        <button type="button" className="sheet__close" onClick={onClose}>
-          关闭
-        </button>
-      </header>
-
-      <div className="detail-body">
-        <div className="detail-info">
-          {draft === undefined ? null : (
-            <p className="actor-draft" role="status">
-              <span className="actor-draft__title">试穿中</span>
-              <span className="actor-draft__hint">{draft.hint}</span>
-              <span className="actor-draft__note">关掉这一层即放弃</span>
-            </p>
-          )}
-          <MePanel
-            view={view}
-            {...(baseline === undefined ? {} : { baseline })}
-            worn={{ blockedReason: canUnequip ? null : "还没轮到你", onPick: onUnequip }}
-          />
-        </div>
-
-        <div className="detail-side">
+    <ActorSheet
+      kind="主角"
+      name={view.viewer.name}
+      note="角色详情"
+      onClose={onClose}
+      side={
+        <>
           <div
             ref={setNodeRef}
             className={`detail-art${hot ? " detail-art--over" : ""}`}
             role="img"
             aria-label="立绘预留"
           >
-            <span className="detail-art__initial">{initialOf(view.viewer.name)}</span>
-            <span className="detail-art__kind">主角</span>
-            <span className="detail-art__name">{view.viewer.name}</span>
-            <span className="detail-art__note">立绘预留</span>
+            <ActorPortrait kind="主角" name={view.viewer.name} />
           </div>
           <p className={`actor-hint${hot ? " actor-hint--hot" : ""}`}>{hint}</p>
           {error === null ? null : (
@@ -101,8 +78,21 @@ export default function ActorDetail({
               {error}
             </p>
           )}
-        </div>
-      </div>
-    </section>
+        </>
+      }
+    >
+      {draft === undefined ? null : (
+        <p className="actor-draft" role="status">
+          <span className="actor-draft__title">试穿中</span>
+          <span className="actor-draft__hint">{draft.hint}</span>
+          <span className="actor-draft__note">关掉这一层即放弃</span>
+        </p>
+      )}
+      <MePanel
+        view={view}
+        {...(baseline === undefined ? {} : { baseline })}
+        worn={{ blockedReason: canUnequip ? null : "还没轮到你", onPick: onUnequip }}
+      />
+    </ActorSheet>
   );
 }

@@ -6,7 +6,7 @@
 
 - 调度命令里的角色一律用**真名或编号**（`#n`）。服务端的玩家入口**不接受**「他认得的名字」：那是扮演信息、属于「认不认识」这一层记忆机制，不是命令寻址。
 - 客户端会做一件事：把界面上认得的名字换成它背后的签名编号；换不出来就不让选，绝不把昵称发上去让服务端猜。
-- 相关：`docs/web-client.md`、`apps/server/src/game/actor-state/locate.ts`、`apps/server/src/game/kernel/addressing/`（编号由 `handleOf` 生成）。
+- 相关：`apps/server/src/game/actor-state/locate.ts`、`apps/server/src/game/kernel/addressing/`（编号由 `handleOf` 生成）。
 
 ## 回合与作业
 

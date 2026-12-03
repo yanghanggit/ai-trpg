@@ -42,7 +42,7 @@ web 还没做的是「让回路在真界面里顺滑」：普通动作的提交�
 - 运维台：`apps/admin/src/components/PageHeader.tsx`（页头与导航）、`pages/game/`（一局的七个页）、`pages/game/graph/`（世界图谱：布局纯函数 + xyflow 画布）、`pages/overview/`（身份与节点）
 - 图谱的读：`apps/server/src/game-ops/graph.ts`（活状态的另一个切面）、`apps/server/src/routes/schemas/graph.ts`（线上契约）
 - 提示词导出的读：`apps/server/src/debug/prompt-dump.ts`（写盘与 `manifest.json`）、`apps/server/src/game-ops/prompts.ts`（按局认领、整包读回）
-- 契约：`packages/api-client` 由 openapi 生成；`docs/` 里 `turn-jobs.md`、`background-jobs.md`、`web-client.md` 是这三块的所有者
+- 契约：`packages/api-client` 由 openapi 生成；`docs/` 里 `turn-jobs.md` 与 `background-jobs.md` 是这两块的所有者
 
 ## 现在的验证位置
 

@@ -46,6 +46,7 @@ import MenuPanel from "./MenuPanel";
 import ExitPanel from "./map/ExitPanel";
 import MapCanvas from "./map/MapCanvas";
 import type { MapNode } from "./map/mapView";
+import OtherActorDetail from "./OtherActorDetail";
 import AnchorPanel from "./panels/AnchorPanel";
 import PeoplePanel from "./panels/PeoplePanel";
 import PlacesPanel from "./panels/PlacesPanel";
@@ -74,7 +75,9 @@ type Sheet =
   | { kind: "anchor"; anchor: GameView["stage"]["anchors"][number] }
   // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
   // `from` 决定它是模态（牌库里点开）还是同层详情（手牌上点开）。
-  | { kind: "item"; name: string; from?: "hand" | "deck" };
+  | { kind: "item"; name: string; from?: "hand" | "deck" }
+  // 旁人的人物浮窗：卡片点开，内容只到投影为止（没有换装）。
+  | { kind: "actor"; actorId: string };
 
 type Item = GameView["viewer"]["items"][number];
 
@@ -271,18 +274,24 @@ export default function StagePage({
       if (top?.kind === "item" && top.from === "hand" && top.name === name) {
         return previous;
       }
-      if (top?.kind === "me" || (top?.kind === "item" && top.from === "hand")) {
+      if (
+        top?.kind === "me" ||
+        top?.kind === "actor" ||
+        (top?.kind === "item" && top.from === "hand")
+      ) {
         return [...previous.slice(0, -1), next];
       }
       return [...previous, next];
     });
   }
   const topSheet = sheets.at(-1);
-  /** 角色详情与手牌道具详情都不是原生 dialog；ESC 由页面接，且只关栈顶这一层。 */
-  const handDetailOpen =
-    topSheet?.kind === "me" || (topSheet?.kind === "item" && topSheet.from === "hand");
+  /** 同层详情（人物与手牌道具）都不是原生 dialog；ESC 由页面接，且只关栈顶这一层。 */
+  const layerDetailOpen =
+    topSheet?.kind === "me" ||
+    topSheet?.kind === "actor" ||
+    (topSheet?.kind === "item" && topSheet.from === "hand");
   useEffect(() => {
-    if (!handDetailOpen) {
+    if (!layerDetailOpen) {
       return;
     }
     const onKey = (event: KeyboardEvent) => {
@@ -294,7 +303,7 @@ export default function StagePage({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [handDetailOpen]);
+  }, [layerDetailOpen]);
 
   /** 草稿只在「角色详情开着 + 还是自己的回合」时存在；缺一个就放弃。 */
   useEffect(() => {
@@ -475,7 +484,7 @@ export default function StagePage({
    * 有草稿时圆形键也是例外：它此刻就是「提交」，按它不该先把自己关成放弃。
    */
   function closeHandDetailOutside(event: React.PointerEvent<HTMLElement>) {
-    if (!handDetailOpen) {
+    if (!layerDetailOpen) {
       return;
     }
     const target = event.target;
@@ -696,6 +705,10 @@ export default function StagePage({
           />
         );
       }
+      case "actor": {
+        const actor = stage.actors.find((entry) => entry.actorId === opened.actorId);
+        return actor === undefined ? null : <OtherActorDetail actor={actor} onClose={close} />;
+      }
       case "people":
         return (
           <Dialog title="相识" onClose={close} variant="gridfill">
@@ -789,6 +802,7 @@ export default function StagePage({
             onOpenStage={() => open({ kind: "stage" })}
             onOpenAnchor={(anchor) => open({ kind: "anchor", anchor })}
             onOpenSelf={() => open({ kind: "me" })}
+            onOpenActor={(actor) => open({ kind: "actor", actorId: actor.actorId })}
           />
           {/* 画布到此为止：下面这条操作带是另一层，手牌跨在交界上。 */}
           <div className="board__dock" />

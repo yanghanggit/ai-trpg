@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { GameView } from "../../../features/games/useGameView";
 import { SelfCardFace } from "../deck/SelfCard";
+import { OTHER_ACTOR_KIND, type StageActor } from "../OtherActorDetail";
 import { useCanvasPan } from "../useCanvasPan";
 import { layoutStage, type StagePoint } from "./stageView";
 
@@ -9,11 +10,13 @@ type Anchor = GameView["stage"]["anchors"][number];
 /**
  * 当前舞台的画布：画的是这一间屋子，不是已知地图。
  *
- * 画布上只有此刻在场的东西：舞台（名字 + 环境摘要，点开是舞台浮窗：全文与出口）、
- * 舞台上可以摸的锚点，以及在场所有人的卡。自己那张卡点开角色详情——换装、卸下
- * 都在那里；旁人只有看，没有可点的入口。
+ * 画布上只有此刻在场的东西：舞台本身（一颗珠子，点开是舞台浮窗：环境全文与出口）、
+ * 舞台上可以摸的锚点、以及在场所有人的卡。卡只有一种写法——类别 + 名字；自己的那张
+ * 底下多一个「穿戴 n」。点自己的卡进角色详情（换装在里面），点旁人的卡进人物浮窗。
  *
- * 「去哪儿」不在这张画布上：地图是菜单里的一个入口。两张画布都能拖，坐标由
+ * 环境描写不铺在这里：它是给画布背板（将来的舞台图）准备的文本，折在舞台那颗珠子里。
+ *
+ * 「去哪儿」也不在这张画布上：地图是菜单里的一个入口。两张画布都能拖，坐标由
  * `layoutStage` 给出，画布比屏幕大就裁掉——想铺得更开只改那一个纯函数。
  */
 export default function StageCanvas({
@@ -22,6 +25,7 @@ export default function StageCanvas({
   onOpenStage,
   onOpenAnchor,
   onOpenSelf,
+  onOpenActor,
 }: {
   view: GameView;
   /** 自己身上的穿戴件数：舞台画布上那张主角卡要显示它。 */
@@ -29,6 +33,7 @@ export default function StageCanvas({
   onOpenStage: () => void;
   onOpenAnchor: (anchor: Anchor) => void;
   onOpenSelf: () => void;
+  onOpenActor: (actor: StageActor) => void;
 }) {
   const { stage, viewer } = view;
   const layout = useMemo(() => layoutStage(stage), [stage]);
@@ -49,15 +54,16 @@ export default function StageCanvas({
         className="stage-canvas__world"
         style={{ transform: `translate(${canvas.pan.x}px, ${canvas.pan.y}px)` }}
       >
+        {/* 舞台本身：只有名字。环境全文与出口在点开的浮窗里。 */}
         <button
           type="button"
-          className="stage-scene"
+          className="stage-anchor stage-anchor--scene"
           style={placeOf(layout.scene)}
           aria-label={`舞台 ${stage.name}`}
           onClick={onOpenStage}
         >
-          <span className="stage-scene__name">{stage.name}</span>
-          <span className="stage-scene__env">{stage.environment}</span>
+          <span className="stage-anchor__mark" aria-hidden="true" />
+          <span className="stage-anchor__label">{stage.name}</span>
         </button>
 
         {stage.anchors.map((anchor) => (
@@ -76,7 +82,7 @@ export default function StageCanvas({
           </button>
         ))}
 
-        {/* 自己：唯一能点开的卡——角色详情、换装、卸下都在那一层。 */}
+        {/* 自己：卡面与旁人同款，只多一个「穿戴 n」。 */}
         <button
           type="button"
           className="card card--self actor-card actor-card--self"
@@ -89,16 +95,18 @@ export default function StageCanvas({
         </button>
 
         {others.map((actor) => (
-          <div
+          <button
             key={actor.actorId}
+            type="button"
             className={`card actor-card${actor.alive ? "" : " card--faded"}`}
             style={placeOf(layout.actors.get(actor.actorId))}
+            aria-label={`${OTHER_ACTOR_KIND} ${actor.name}`}
             data-actor-id={actor.actorId}
+            onClick={() => onOpenActor(actor)}
           >
-            <span className="card__kind">{actor.token}</span>
+            <span className="card__kind">{OTHER_ACTOR_KIND}</span>
             <span className="card__title">{actor.name}</span>
-            <span className="card__line card__line--clamp">{actor.appearance}</span>
-          </div>
+          </button>
         ))}
       </div>
     </section>
