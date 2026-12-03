@@ -34,6 +34,8 @@ export type AppearanceInput =
       source: "runtime";
       /** provider 未暴露模型名时为 null。 */
       model: string | null;
+      /** 产出这段文本的渲染器指纹。 */
+      renderer: string;
       /** 输入哈希：同 key 复用同一段文本。 */
       key: string;
       /** 样式包的哈希；内容版一变，旧文本就不该再被命中。 */
@@ -43,6 +45,12 @@ export type AppearanceInput =
       worn: readonly AppearanceWornItem[];
       /** 这一轮消费的条件行 key；活人是常量。 */
       conditionsKey: string;
+      /** 条件的结构快照，便于这条记录单独复盘。 */
+      conditions: {
+        posture: string | null;
+        surface: string | null;
+        structure: string | null;
+      };
       /** 渲染用的任务文本；体积等于几个分量之和，保留它是为了可复盘。 */
       inputMessage: string;
       /** 这次是命中已有快照（没调模型）还是新生成。 */

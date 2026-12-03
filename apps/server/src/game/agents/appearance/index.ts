@@ -2,8 +2,8 @@ export { runAppearanceTask } from "./compose";
 export { formatForm, isValidForm, resolveAppearance } from "./form";
 export { appearanceKey, styleHashOf } from "./key";
 export {
-  type AppearanceInput,
-  buildAppearanceInput,
+  type AppearanceFormula,
+  buildAppearanceFormula,
   buildSubmitAppearanceTool,
   parseAppearance,
   renderConditions,
@@ -13,8 +13,16 @@ export {
   wornForAppearance,
 } from "./prompt";
 export { type AppearanceSnapshot, writeAppearanceSnapshot } from "./record";
-export { type RenderedAppearance, renderAppearance } from "./render";
+export { appearanceRendererOf, llmAppearanceRenderer } from "./render";
 export { buildAppearanceStylePrompt } from "./style";
 export { type AppearanceSubject, loadAppearanceSubject } from "./subject";
 export { rebuildAppearance, refreshCorpseAppearance, updateAppearance } from "./turn";
-export type { AppearanceOptions, AppearanceOutcome, AppearanceTask } from "./types";
+export type {
+  AppearanceOptions,
+  AppearanceOutcome,
+  AppearanceRenderContext,
+  AppearanceRenderer,
+  AppearanceRenderInput,
+  AppearanceRenderResult,
+  AppearanceTask,
+} from "./types";

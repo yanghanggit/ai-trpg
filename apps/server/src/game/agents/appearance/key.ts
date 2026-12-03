@@ -1,26 +1,19 @@
 import { createHash } from "node:crypto";
-import { SUBMIT_APPEARANCE_TOOL_FINGERPRINT } from "./prompt";
 
 /**
- * 外观快照的输入哈希。
+ * 外观快照的输入哈希：键格式版本、渲染器指纹、样式包哈希、渲染后的任务文本。
  *
- * 参与哈希的四样：键格式版本、工具契约指纹、样式包哈希、渲染后的任务文本。
- * 任务文本已经完整包含 `stylePack` 之外的三个分量（形态、穿戴、情景条件），所以：
- *
- * - 改模板、改守卫、改公式 → 任务文本变 → 新 key；
- * - 改工具描述 → 工具指纹变 → 新 key；
- * - 改内容 → 样式包或任务文本变 → 新 key。
- *
- * 不需要人工维护「提示词版本号」，也不会在发版后把旧文本永久粘住。
+ * 改模板、守卫、公式、渲染器或内容，key 都会自然变化，不需要人工版本号。
+ * 渲染器指纹由实现给：LLM 用工具契约哈希，模板类用模板哈希。
  */
 const KEY_VERSION = "appearance:v1";
 
-export function appearanceKey(input: { styleHash: string; inputMessage: string }): string {
-  return digest(KEY_VERSION, [
-    SUBMIT_APPEARANCE_TOOL_FINGERPRINT,
-    input.styleHash,
-    input.inputMessage,
-  ]);
+export function appearanceKey(input: {
+  rendererId: string;
+  styleHash: string;
+  inputMessage: string;
+}): string {
+  return digest(KEY_VERSION, [input.rendererId, input.styleHash, input.inputMessage]);
 }
 
 /** 样式包的哈希：内容版本一变，旧外观就不再是同一张快照。 */

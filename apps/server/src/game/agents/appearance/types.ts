@@ -1,22 +1,61 @@
 import type { TraceContext } from "../../../debug/trace";
-import type { agentLoop } from "../../../llm/agent-loop";
 import type { ChatCompletionService } from "../../../llm/protocol";
+import type { Logger } from "../../../logging";
+import type { AppearanceWornItem, ConditionState } from "../../kernel/types";
 
-/** 外观渲染的依赖：服务、日志与所属回合的轨迹。 */
+/** 锁定公式的输入：可序列化，渲染器只依赖它；`appearances.input` 是它的审计投影。 */
+export type AppearanceRenderInput = {
+  stylePack: string;
+  /** 样式包的哈希；内容层一变，旧快照就不再是同一张。 */
+  styleHash: string;
+  form: string;
+  worn: readonly AppearanceWornItem[];
+  /** 情景条件；活着是空条件行，模板不会把空节渲染进去。 */
+  conditions: ConditionState;
+  /** 按模板渲染出的任务文本；文本渲染器直接用它。 */
+  task: string;
+};
+
+/** 渲染上下文：日志、轨迹与守卫；不进输入哈希。 */
+export type AppearanceRenderContext = {
+  /** 世界面守卫的名字表：产出不能出现这些名字与编号引用。 */
+  forbiddenNames: readonly string[];
+  /** 中文任务名，用于失败原因与轨迹。 */
+  label: string;
+  /** 只进日志与轨迹，不进提示词。 */
+  actorName: string;
+  maxRounds: number;
+  logger?: Logger;
+  trace?: TraceContext;
+};
+
+/** 渲染结果：文本，或没生成时的原因。 */
+export type AppearanceRenderResult = {
+  text: string | null;
+  reason?: string;
+};
+
+/** 输入 → 文本。不写库、不广播、不读状态；缓存、落账与守卫归引擎。 */
+export type AppearanceRenderer = {
+  /** 实现指纹，进 key；实现或提示词一改，旧快照即失效。 */
+  readonly id: string;
+  render(
+    input: AppearanceRenderInput,
+    context: AppearanceRenderContext,
+  ): Promise<AppearanceRenderResult>;
+};
+
+/** 渲染依赖：不传 `renderer` 时用 `service` 造默认 LLM 渲染器；两者至少给一个。 */
 export type AppearanceOptions = {
-  service: ChatCompletionService;
-  logger?: Parameters<typeof agentLoop>[0]["logger"];
+  service?: ChatCompletionService;
+  renderer?: AppearanceRenderer;
+  logger?: Logger;
   /** 所属回合的轨迹；有值则把这次推理并入该回合。 */
   trace?: TraceContext;
   maxRounds?: number;
 };
 
-/**
- * 一次外观任务的输入。
- *
- * 业务只决定「要不要广播」与失败时怎么称呼这次任务；渲染输入由锁定公式从状态里取，
- * 调用方不再拼任务文本——那是公式的一部分，拼错了 key 就不准。
- */
+/** 一次外观任务的输入：广播策略与任务名；渲染输入由公式装配。 */
 export type AppearanceTask = {
   /** 生成后是否把可见变化写成观察；广播策略归调用方。 */
   notify: boolean;
@@ -28,8 +67,8 @@ export type AppearanceTask = {
 export type AppearanceOutcome = {
   ok: boolean;
   appearance: string | null;
-  /** 输入命中已有快照，这次没有调用模型。 */
+  /** 输入命中已有快照，这次没有调用渲染器。 */
   reused: boolean;
-  /** 没生成时的原因：loop 失败，或模型没调用提交工具。 */
+  /** 没生成时的原因：渲染失败，或渲染器没交出文本。 */
   reason?: string;
 };

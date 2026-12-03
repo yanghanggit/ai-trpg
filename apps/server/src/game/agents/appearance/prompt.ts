@@ -108,33 +108,34 @@ export const VISIBILITY_RULES = `穿戴只由上面列出的道具构成：形�
 
 只写可见外观，不写心理、名字与规则；不要解释过程。产出是第三人称、不带名字与引用的可见描述。完成后调用 submit_appearance 提交。`;
 
-export type AppearanceInput = {
-  inputMessage: string;
+/** 公式里与 actor 有关的那部分：形态、穿戴、条件与任务文本。 */
+export type AppearanceFormula = {
+  form: string;
   worn: AppearanceWornItem[];
+  conditions: ConditionState;
+  task: string;
 };
 
 /**
- * 锁定公式的渲染端：`f(stylePack, form, worn[], conditions)`。
- *
- * 活人与尸体的差别只在条件：活着没有条件，死亡时调用方已经写下了三句事实。
- * 两侧共用同一份模板，产出都是第三人称快照。
+ * 锁定公式的模板端：只产出与 actor 有关的部分，样式包由调用方装配。
+ * 活人与尸体共用同一份模板，差别只在条件。
  */
-export function buildAppearanceInput(
+export function buildAppearanceFormula(
   actor: ActorState,
   conditions: ConditionState,
-): AppearanceInput {
+): AppearanceFormula {
   const worn = wornForAppearance(actor);
   const dead = conditions.life === "dead";
   const conditionSection = dead
     ? `\n\n## 情景条件\n\n${renderConditions(conditions) || "无记录"}`
     : "";
-  const task = dead
+  const taskLine = dead
     ? `你已经死亡。写出尸体此刻的样子：以形态与穿戴为底，把情景条件里的姿态、表面与结构写成看得见的样子。
 
 - 只动姿态、表面与结构；条件里没有的事不要补。
 - 不加原本没有的东西；形态与穿戴不变。`
     : "写出此刻的可见外观：形态与穿戴合成一段第三人称快照。";
-  const inputMessage = `# 外观
+  const task = `# 外观
 
 ## 形态
 
@@ -146,8 +147,8 @@ ${renderWorn(worn)}${conditionSection}
 
 # 本轮任务
 
-${task}
+${taskLine}
 
 ${VISIBILITY_RULES}`;
-  return { inputMessage, worn };
+  return { form: actor.signature.form, worn, conditions, task };
 }

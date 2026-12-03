@@ -15,45 +15,48 @@ import type { AppearanceSubject } from "./subject";
 /** 落账要写的东西：新外观 + 生成它的输入快照 + 广播策略。 */
 export type AppearanceSnapshot = {
   subject: AppearanceSubject;
+  /** 输入哈希，由渲染器指纹、样式包与任务文本算出。 */
+  key: string;
+  /** 产出这段文本的渲染器。 */
+  rendererId: string;
   text: string;
   /** 是否把这次可见变化写进观察：广播策略归调用方。 */
   notify: boolean;
-  /** 这段文本来自历史快照（没有调用模型）。 */
+  /** 这段文本来自历史快照（没有调用渲染器）。 */
   reused: boolean;
   trace?: TraceContext;
 };
 
 /**
- * 落账：写回一条当前外观，`notify` 且文本确实变了时才广播。
+ * 落账：一个事务里锁游戏、取代旧当前行、写新行、按 `notify` 广播、递增版本。
  *
- * 一个事务：锁游戏、旧记录标为已取代、写新记录、可选广播、递增 game version。
- * 广播与落账因此要么一起发生、要么都不发生，不存在「外观变了但没人被通知」的中间态。
- *
- * 写之前在同一事务里再比一次 key 与文本：并发生成的同一张快照若连文本都相同，
- * 后到的那次不再落账——它的广播判定本来也是「文本没变」，不会丢事件。
- * key 相同而文本不同，说明两次渲染各出了一个版本：两条都保留，各自按文本是否
- * 变化决定要不要广播。串行的穿 / 脱 / 穿不受影响，每次都变文本，每次都广播。
- *
- * 外观变化是可见事实：自己一条用「你」，旁人各一条用观察者相对的引用，都不带真名。
- * 文本逐字相同时不广播——key 变了不等于旁人看到的样子变了。
+ * key 与文本都相同的重复写入不再落账；文本逐字相同时不广播。
+ * 广播是自己一条用「你」、旁人各一条观察者相对的引用，都不带真名。
  */
 export async function writeAppearanceSnapshot(
   db: Database,
   write: AppearanceSnapshot,
 ): Promise<{ text: string; written: boolean }> {
-  const { subject, text, notify, reused, trace } = write;
-  const { state, actor, stage, styleHash, inputMessage, worn, key } = subject;
+  const { subject, text, notify, reused, trace, key, rendererId } = write;
+  const { state, actor, stage } = subject;
+  const { styleHash, form, worn, conditions, task: inputMessage } = subject.input;
   const now = new Date();
   const input: AppearanceInput = {
     source: "runtime",
     // provider 契约尚未暴露模型名；先留空，不为审计改 LLM 基建。
     model: null,
+    renderer: rendererId,
     key,
     styleHash,
     contentVersion: state.game.contentVersion,
-    form: actor.signature.form,
+    form,
     worn,
-    conditionsKey: actor.conditions.key,
+    conditionsKey: conditions.key,
+    conditions: {
+      posture: conditions.posture,
+      surface: conditions.surface,
+      structure: conditions.structure,
+    },
     inputMessage,
     reused,
   };

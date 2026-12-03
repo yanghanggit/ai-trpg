@@ -1,68 +1,68 @@
 import { randomUUID } from "node:crypto";
 import { DEFAULT_ERROR_RETRIES, loopErrorReason } from "../../../llm";
 import { agentLoop } from "../../../llm/agent-loop";
-import { DEFAULT_APPEARANCE_MAX_ROUNDS } from "../../default-rounds";
+import type { ChatCompletionService } from "../../../llm/protocol";
 import { GameError } from "../../errors";
-import { buildSubmitAppearanceTool, parseAppearance } from "./prompt";
-import type { AppearanceSubject } from "./subject";
-import type { AppearanceOptions } from "./types";
+import {
+  buildSubmitAppearanceTool,
+  parseAppearance,
+  SUBMIT_APPEARANCE_TOOL_FINGERPRINT,
+} from "./prompt";
+import type { AppearanceOptions, AppearanceRenderer } from "./types";
 
-/** 一次渲染的产出：文本，或没生成时的原因。 */
-export type RenderedAppearance = {
-  appearance: string | null;
-  reason?: string;
-};
+/** 默认渲染器：一次推理，由模型调用 `submit_appearance` 交出文本。 */
+export function llmAppearanceRenderer(deps: {
+  service: ChatCompletionService;
+}): AppearanceRenderer {
+  return {
+    id: `llm:${SUBMIT_APPEARANCE_TOOL_FINGERPRINT}`,
+    async render(input, context) {
+      let submitted: string | null = null;
+      const submitAppearanceTool = buildSubmitAppearanceTool();
 
-/**
- * 渲染：按样式包与任务文本跑一次推理。
- *
- * `messages` 只有一条静态 system（样式包），没有历史、也没有借来的记忆——
- * 外观是无状态渲染，同一组输入就该产出同一段文本。
- */
-export async function renderAppearance(
-  subject: AppearanceSubject,
-  options: AppearanceOptions,
-  label: string,
-): Promise<RenderedAppearance> {
-  const maxRounds = options.maxRounds ?? DEFAULT_APPEARANCE_MAX_ROUNDS;
-  let submitted: string | null = null;
-  const submitAppearanceTool = buildSubmitAppearanceTool();
+      const loop = await agentLoop({
+        name: context.actorName,
+        inputMessage: input.task,
+        messages: [{ type: "system", content: input.stylePack }],
+        tools: [submitAppearanceTool],
+        handlers: {
+          [submitAppearanceTool.function.name]: (args) => {
+            if (submitted !== null) {
+              throw new GameError("invalid_action", "外观已提交");
+            }
+            submitted = parseAppearance(args, context.forbiddenNames);
+            return "外观已提交";
+          },
+        },
+        terminalTools: [submitAppearanceTool],
+        service: deps.service,
+        maxRounds: context.maxRounds,
+        errorRetries: DEFAULT_ERROR_RETRIES,
+        loopId: randomUUID(),
+        ...(context.logger ? { logger: context.logger } : {}),
+        ...(context.trace ? { trace: context.trace } : {}),
+      });
 
-  const loop = await agentLoop({
-    name: subject.actor.name,
-    inputMessage: subject.inputMessage,
-    messages: [{ type: "system", content: subject.stylePack }],
-    tools: [submitAppearanceTool],
-    handlers: {
-      [submitAppearanceTool.function.name]: (args) => {
-        if (submitted !== null) {
-          throw new GameError("invalid_action", "外观已提交");
-        }
-        submitted = parseAppearance(args, actorNamesOf(subject));
-        return "外观已提交";
-      },
-    },
-    terminalTools: [submitAppearanceTool],
-    service: options.service,
-    maxRounds,
-    errorRetries: DEFAULT_ERROR_RETRIES,
-    loopId: randomUUID(),
-    ...(options.logger ? { logger: options.logger } : {}),
-    ...(options.trace ? { trace: options.trace } : {}),
-  });
-
-  if (!loop.success) {
-    return { appearance: null, reason: loopErrorReason(loop) ?? "推理未完成" };
-  }
-  return submitted === null
-    ? {
-        appearance: null,
-        reason: `模型未调用 ${submitAppearanceTool.function.name} 提交${label}`,
+      if (!loop.success) {
+        return { text: null, reason: loopErrorReason(loop) ?? "推理未完成" };
       }
-    : { appearance: submitted };
+      return submitted === null
+        ? {
+            text: null,
+            reason: `模型未调用 ${submitAppearanceTool.function.name} 提交${context.label}`,
+          }
+        : { text: submitted };
+    },
+  };
 }
 
-/** 世界面守卫要的名字表：产出不能出现名字与编号。 */
-function actorNamesOf(subject: AppearanceSubject): string[] {
-  return subject.state.world.stages.flatMap((stage) => stage.actors.map((present) => present.name));
+/** 显式 `renderer` 优先；否则用 `service` 造默认 LLM 渲染器。 */
+export function appearanceRendererOf(options: AppearanceOptions): AppearanceRenderer {
+  if (options.renderer) {
+    return options.renderer;
+  }
+  if (!options.service) {
+    throw new GameError("invalid_state", "外观渲染需要 service 或 renderer");
+  }
+  return llmAppearanceRenderer({ service: options.service });
 }

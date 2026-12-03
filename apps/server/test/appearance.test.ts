@@ -9,7 +9,10 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actorSignatureNames, appearances } from "../src/db/schema";
 import {
-  buildAppearanceInput,
+  type AppearanceRenderer,
+  type AppearanceRenderInput,
+  appearanceKey,
+  buildAppearanceFormula,
   createGame,
   getGameMemories,
   getGameState,
@@ -19,6 +22,7 @@ import {
   playerUnequip,
   rebuildAppearance,
   takeActorControl,
+  updateAppearance,
 } from "../src/game";
 import { setActorConcealed } from "../src/game/persistence/actors";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
@@ -33,6 +37,16 @@ describe("appearance input", () => {
     expect(() => parseAppearance({ appearance: "煤渣倒在门口。" })).not.toThrow();
     expect(() => parseAppearance({ appearance: "煤渣倒在门口。" }, ["煤渣"])).toThrow(
       "不能包含角色名",
+    );
+  });
+
+  it("keys the snapshot by renderer as well as input", () => {
+    const input = { styleHash: "style", inputMessage: "task" };
+    expect(appearanceKey({ ...input, rendererId: "llm:a" })).not.toBe(
+      appearanceKey({ ...input, rendererId: "llm:b" }),
+    );
+    expect(appearanceKey({ ...input, rendererId: "llm:a" })).toBe(
+      appearanceKey({ ...input, rendererId: "llm:a" }),
     );
   });
 });
@@ -279,7 +293,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     // 穿戴索引照常维护：它只是不进外观。
     expect(actor.equipment.accessory).toBe("胸口的铁泵");
     expect(
-      buildAppearanceInput(actor, actor.conditions).worn.map(({ name }) => name),
+      buildAppearanceFormula(actor, actor.conditions).worn.map(({ name }) => name),
     ).not.toContain("胸口的铁泵");
 
     // 卸下也一样：从头到尾没有外观推理。
@@ -540,5 +554,133 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     // 穿脱本身照常记：谁在哪个槽上做了什么，与世界看不看得见无关。
     expect(after.messages.some((message) => message.kind === "unequip")).toBe(true);
     expect(after.messages.some((message) => message.kind === "appearance")).toBe(false);
+  });
+});
+
+/** 记录输入的假渲染器：不碰模型，直接交回固定文本。 */
+function fixedRenderer(id: string, text: string) {
+  const calls: AppearanceRenderInput[] = [];
+  const renderer: AppearanceRenderer = {
+    id,
+    async render(input) {
+      calls.push(input);
+      return { text };
+    },
+  };
+  return { renderer, calls };
+}
+
+describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
+  let handle: DatabaseHandle;
+
+  beforeAll(async () => {
+    handle = openDatabase("TEST_DATABASE_URL");
+    await runMigrations(handle.db);
+    await resetDomainData(handle.db);
+    await seedDemoData(handle.db);
+  });
+
+  afterAll(async () => {
+    await handle.pool.end();
+  });
+
+  it("feeds the structured input to an injected renderer and audits its id", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "渲染器注入测试局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    const { renderer, calls } = fixedRenderer("test:fixed", "只穿旧衬衣，手背沾着新土。");
+
+    const first = await updateAppearance(handle.db, created.game.slug, "奥德里克", { renderer });
+    expect(first.ok).toBe(true);
+    expect(first.reused).toBe(false);
+    expect(calls).toHaveLength(1);
+
+    const input = calls[0];
+    if (!input) {
+      throw new Error("渲染器没有收到输入");
+    }
+    expect(input.form.length).toBeGreaterThan(0);
+    expect(input.stylePack).toContain("外观渲染");
+    expect(input.conditions.life).toBe("alive");
+    expect(input.task).toContain("## 当前穿戴");
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const actor = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((candidate) => candidate.name === "奥德里克");
+    if (!actor) {
+      throw new Error("缺少奥德里克");
+    }
+    // 输入里的穿戴与引擎公式完全一致：插件拿到的就是引擎要渲染的那份数据。
+    expect(input.worn.map((item) => item.name)).toEqual(
+      buildAppearanceFormula(actor, actor.conditions).worn.map((item) => item.name),
+    );
+    const rows = await handle.db
+      .select()
+      .from(appearances)
+      .where(eq(appearances.signatureId, actor.signature.id));
+    const runtime = rows.filter((row) => row.input.source === "runtime");
+    expect(runtime).toHaveLength(1);
+    expect(runtime[0]?.input.source === "runtime" && runtime[0].input.renderer).toBe("test:fixed");
+    expect(runtime[0]?.input.source === "runtime" && runtime[0].input.conditions).toEqual({
+      posture: null,
+      surface: null,
+      structure: null,
+    });
+    expect(runtime[0]?.key).toBe(
+      appearanceKey({
+        rendererId: "test:fixed",
+        styleHash: runtime[0]?.input.source === "runtime" ? runtime[0].input.styleHash : "",
+        inputMessage: runtime[0]?.input.source === "runtime" ? runtime[0].input.inputMessage : "",
+      }),
+    );
+
+    // 同一份输入 + 同一个渲染器：直接命中当前行，不再调用渲染器。
+    const second = await updateAppearance(handle.db, created.game.slug, "奥德里克", { renderer });
+    expect(second.reused).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("re-renders when the renderer changes even if the input is identical", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "渲染器替换测试局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    const a = fixedRenderer("test:a", "甲版的旧衬衣。");
+    const b = fixedRenderer("test:b", "乙版的旧衬衣。");
+
+    expect(
+      (await updateAppearance(handle.db, created.game.slug, "奥德里克", { renderer: a.renderer }))
+        .ok,
+    ).toBe(true);
+    const second = await updateAppearance(handle.db, created.game.slug, "奥德里克", {
+      renderer: b.renderer,
+    });
+
+    expect(second.ok).toBe(true);
+    expect(second.reused).toBe(false);
+    expect(b.calls).toHaveLength(1);
+    expect(second.appearance).toBe("乙版的旧衬衣。");
+  });
+
+  it("guards text from a renderer that bypasses the submit tool", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "渲染器守卫测试局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    const leaked = fixedRenderer("test:leak", "奥德里克站在门口。");
+
+    const result = await updateAppearance(handle.db, created.game.slug, "奥德里克", {
+      renderer: leaked.renderer,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.reason).toContain("不能包含角色名");
   });
 });
