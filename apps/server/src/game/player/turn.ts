@@ -12,6 +12,7 @@ import type {
   ActorTurnResult,
   GameStateSlice,
   StageState,
+  WearChange,
 } from "../kernel/types";
 import { MEMORY_KINDS } from "../memory/kinds";
 import { isPlayerControlled } from "../persistence/actor-controls";
@@ -57,6 +58,10 @@ function normalizePlayerTargets(
 
 /** 没有动作的回合用认知类别做轨迹标签；顺序与落账顺序一致。 */
 function extraLabel(plan: ActorPlan): string {
+  // 批量换装没有对应的 `ActionKind`，轨迹上就写这一个词。
+  if ((plan.wear?.length ?? 0) > 0) {
+    return "wear";
+  }
   if ((plan.identities?.length ?? 0) > 0) {
     return MEMORY_KINDS.identityUpdate;
   }
@@ -100,6 +105,23 @@ export async function applyPlayerCognitionOnState(
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
   return settlePlayerTurnOnState(db, state, actor, { actions: [], ...cognition }, options);
+}
+
+/**
+ * 玩家席位的一次整理：批量换装走同一条结算路径。
+ *
+ * 与单件 `equip` / `unequip` 的差别只在形状：一次提交一整批，仍是一个回合
+ * （时钟 +1、顺位 +1、外观重算一次）。它不占 `MAX_ACTIONS_PER_TURN`，
+ * 因为玩家入口一次提交本来就只有一个「行动」。
+ */
+export async function applyPlayerWear(
+  db: Database,
+  state: GameStateSlice,
+  actor: ActorState,
+  wear: readonly WearChange[],
+  options: PlayerActionOptions = {},
+): Promise<ActorTurnResult> {
+  return settlePlayerTurnOnState(db, state, actor, { actions: [], wear: [...wear] }, options);
 }
 
 /**

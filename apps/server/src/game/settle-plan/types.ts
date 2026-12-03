@@ -1,6 +1,7 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
+import type { ResolvedWear } from "../actions/wear";
 import type { AffixRequest } from "../agents/affixes";
 import type {
   ActionKind,
@@ -46,6 +47,8 @@ export type ResolvedPlan = {
   identities: ResolvedIdentity[];
   routes: RouteQuery[];
   routeFailures: RouteFailure[];
+  /** 批量换装：一次提交里的一整批变更；没有时为 undefined。 */
+  wear?: ResolvedWear;
 };
 
 /** 通过校验、已解析出具体对象的动作；`kind` 与动作类型一一对应。 */
@@ -202,6 +205,8 @@ export type ResolvedEquip = {
   item: ItemRow;
   /** 被替换下来的同槽道具；空槽时为 undefined。外观要不要重算也要看它。 */
   replaced?: ItemRow;
+  /** 与批量提交共用的落账单位：一条变更、写后的索引、外观判据。 */
+  wear: ResolvedWear;
 };
 
 export type ResolvedUnequip = {
@@ -209,6 +214,7 @@ export type ResolvedUnequip = {
   action: UnequipAction;
   stage: StageRow;
   itemName: string;
+  wear: ResolvedWear;
 };
 
 export type ResolvedAction =

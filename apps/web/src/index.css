@@ -438,6 +438,35 @@ code {
   border-bottom: 1px solid rgb(255 255 255 / 4%);
 }
 
+/* 试穿提示：压在角色明细最上面一行。颜色与圆形键的「提交」同一档，
+   两处一起说「这一屏还在试衣间里，关掉就放弃」。 */
+.character-draft {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid #f0b46c66;
+  border-radius: 10px;
+  background: rgb(240 180 108 / 8%);
+  font-size: 12px;
+}
+
+.character-draft__title {
+  color: var(--pending);
+  letter-spacing: 0.04em;
+}
+
+.character-draft__hint {
+  color: var(--text);
+}
+
+.character-draft__note {
+  margin-left: auto;
+  color: var(--muted);
+}
+
 .avatar {
   display: flex;
   align-items: center;
@@ -1394,6 +1423,19 @@ code {
   font-size: 16px;
   font-weight: 600;
   letter-spacing: 0.12em;
+}
+
+/* 提交键上的那一行：把「这次会提交什么」压在字下面。放不下就省略号，不换行。 */
+.play-fab__hint {
+  position: relative;
+  z-index: 1;
+  max-width: 84%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 按下的那一圈：key 每次点击都换，动画重新跑一遍，所以连点也看得见。 */

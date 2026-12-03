@@ -553,7 +553,7 @@ export const ACTOR_ACTIONS = {
     needsStage: false,
     buildTool: (context) => buildUnequipTool(context.occupiedSlots),
     parse: parseUnequip,
-    resolve: async (context, action) => resolveUnequip(context.actorRow, action),
+    resolve: async (context, action) => resolveUnequip(context.executor, context.actorRow, action),
     blockedReason: (actorName) => `${actorName}不会卸装：unequip 是固有动作，需要在角色内容里声明`,
     apply: (context, resolved) =>
       applyUnequip(context.executor, context.gameId, context.actorRow, resolved, context.now),

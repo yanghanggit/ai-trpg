@@ -6,6 +6,7 @@
  */
 
 import { z } from "zod";
+import type { EquipmentSlots } from "../game/kernel/types";
 import { EQUIPMENT_SLOTS } from "../game/kernel/types";
 
 const text = (label: string) => z.string().trim().min(1, `需要 ${label}`);
@@ -13,6 +14,20 @@ const reason = z.string().trim().min(1).optional();
 
 const talk = (kind: "say" | "whisper" | "call") =>
   z.object({ kind: z.literal(kind), target: text("target"), message: text("message"), reason });
+
+/**
+ * 批量换装的整份目标布局：空槽用缺字段表达。
+ *
+ * 三个槽与 `EQUIPMENT_SLOTS` 同源；多写一个槽会被 strict 拒掉，少写一个槽则编译期报错。
+ */
+const wearSlots = z.strictObject({
+  weapon: text("weapon").optional(),
+  armor: text("armor").optional(),
+  accessory: text("accessory").optional(),
+}) satisfies z.ZodType<EquipmentSlots>;
+
+/** 试衣间预览的请求体：与 `wear` 的 `slots` 是同一份形状。 */
+export const equipmentPreviewBodySchema = z.object({ slots: wearSlots });
 
 export const playerActionSchema = z.discriminatedUnion("kind", [
   talk("say"),
@@ -45,6 +60,8 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("fit"), item: text("item"), anchor: text("anchor") }),
   z.object({ kind: z.literal("equip"), item: text("item"), slot: z.enum(EQUIPMENT_SLOTS) }),
   z.object({ kind: z.literal("unequip"), slot: z.enum(EQUIPMENT_SLOTS) }),
+  // 玩家席位的批量换装：一次提交整份布局，落账仍是一个回合。
+  z.object({ kind: z.literal("wear"), slots: wearSlots }),
   z.object({
     kind: z.literal("recognize-identity"),
     target: text("target"),

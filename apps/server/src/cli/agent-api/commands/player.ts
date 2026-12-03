@@ -77,6 +77,13 @@ const lootInput = z.object({
 });
 const equipInput = z.object({ ...gameAndActor, item: itemName, slot: z.enum(EQUIPMENT_SLOTS) });
 const slotInput = z.object({ ...gameAndActor, slot: z.enum(EQUIPMENT_SLOTS) });
+/** 批量换装：给几个槽就是整份布局，没给的槽表示空着。 */
+const wearInput = z.object({
+  ...gameAndActor,
+  weapon: z.string().trim().min(1).optional(),
+  armor: z.string().trim().min(1).optional(),
+  accessory: z.string().trim().min(1).optional(),
+});
 const recognizeInput = z.object({
   ...gameAndActor,
   target: actorRef,
@@ -364,6 +371,27 @@ export function registerPlayerCommands(program: Command): void {
     options: [gameOption(), actorOption(), slot()],
     schema: slotInput,
     body: (input) => ({ slot: input.slot }),
+  });
+
+  actionCommand(program, {
+    command: "player-wear",
+    kind: "wear",
+    summary: "按整份布局换装（批量，一次提交 = 一个回合）",
+    options: [
+      gameOption(),
+      actorOption(),
+      optionalOption("--weapon <name>", "武器槽要穿的道具名；不给就是空着"),
+      optionalOption("--armor <name>", "护甲槽要穿的道具名；不给就是空着"),
+      optionalOption("--accessory <name>", "饰品槽要穿的道具名；不给就是空着"),
+    ],
+    schema: wearInput,
+    body: (input) => ({
+      slots: {
+        ...(input.weapon === undefined ? {} : { weapon: input.weapon }),
+        ...(input.armor === undefined ? {} : { armor: input.armor }),
+        ...(input.accessory === undefined ? {} : { accessory: input.accessory }),
+      },
+    }),
   });
 
   actionCommand(program, {

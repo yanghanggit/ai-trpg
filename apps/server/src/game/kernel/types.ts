@@ -327,6 +327,16 @@ export type UnequipAction = {
   slot: EquipmentSlot;
 };
 
+/**
+ * 换装的最小单位：换到哪个槽 / 卸下哪个槽。
+ *
+ * 单件动作（`equip` / `unequip`）与批量提交（`ActorPlan.wear`）共用这一份形状，
+ * 区别只在一次提交里有几条。它不是 `ActionKind`：批量换装是落账形状，不是能力。
+ */
+export type WearChange =
+  | { kind: "equip"; itemName: string; slot: EquipmentSlot }
+  | { kind: "unequip"; slot: EquipmentSlot };
+
 /** 隐匿起来：旁人不再被动看见你；移动、传送、等待、换装与查看不破隐。 */
 export type HideAction = { kind: "hide" };
 
@@ -428,6 +438,13 @@ export type RouteFailure = {
 /** 一个回合的计划：按提交顺序执行的动作列表；条数上限由 `MAX_ACTIONS_PER_TURN` 约束。 */
 export type ActorPlan = {
   actions: ActorAction[];
+  /**
+   * 批量换装：一次提交把整份槽位差异落账，仍是一个回合。
+   *
+   * 与 `actions` 并列而不是寄在动作里：`equip` / `unequip` 一次只改一件，
+   * 而玩家席位（`isDefaultPlayer`）的试衣间要一次提交一整批。不影响 `MAX_ACTIONS_PER_TURN`。
+   */
+  wear?: WearChange[];
   /** 认知更新：与动作同事务落账，但不产生公共事件、不占行动名额。 */
   identities?: IdentityBinding[];
   /** 路线回忆：同样是自己的认知，端点必须是已解析的舞台 id。 */

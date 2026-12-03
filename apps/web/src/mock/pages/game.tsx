@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
+import type { EquipmentPreview, EquipmentSlots } from "../../features/games/useEquipmentPreview";
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
 import ActionsDialog from "../../pages/game/ActionsDialog";
@@ -18,36 +19,35 @@ import {
 
 type Item = GameView["viewer"]["items"][number];
 
-/**
- * 本地换装：把一件穿上，同槽原有的那件退回背包。
- *
- * 口径照服务端的 `equipSlot`：穿上不离开背包，只是多了「穿在哪」这个读数，
- * 被顶下来的那件少掉它。真实换装还会推动外观，这里不演那一步。
- */
-function equip(previous: Item[], name: string): Item[] {
-  const item = previous.find((entry) => entry.name === name);
-  const slot = item?.wearableSlot;
-  if (item === undefined || slot === undefined) {
-    return previous;
-  }
-  return previous.map((entry) => {
-    if (entry.name === name) {
-      return { ...entry, wornSlot: slot };
+type SlotKey = NonNullable<Item["wornSlot"]>["key"];
+
+/** 槽位索引：把投影里「穿着」读成槽 → 名字，与 StagePage 同一口径。 */
+function slotsOf(items: readonly Item[]): EquipmentSlots {
+  const slots: EquipmentSlots = {};
+  for (const item of items) {
+    const slot = item.wornSlot?.key;
+    if (slot !== undefined) {
+      slots[slot] = item.name;
     }
-    // 同槽的其它那件被替换下来。
-    const { wornSlot: _dropped, ...rest } = entry;
-    return entry.wornSlot?.key === slot.key ? rest : entry;
-  });
+  }
+  return slots;
 }
 
-/** 本地卸下：这个槽空出来，道具留在背包里。 */
-function unequip(previous: Item[], name: string): Item[] {
-  return previous.map((entry) => {
-    if (entry.name !== name) {
-      return entry;
+/**
+ * 本地预览：照服务端的口径把整份布局翻成穿戴读数。
+ *
+ * 穿上不离开背包，只是多了「穿在哪」这个读数；被顶下来的那件少掉它。
+ * mock 没有引擎的派生值，所以读数（伤害 / 格挡 / 属性）原样照抄——这一版演的是
+ * 「穿着翻没翻、按钮与记录跟不跟」，不是数值。
+ */
+function previewOf(items: readonly Item[], slots: EquipmentSlots): Item[] {
+  return items.map((entry) => {
+    const slot = (Object.keys(slots) as SlotKey[]).find((key) => slots[key] === entry.name);
+    if (slot === undefined) {
+      const { wornSlot: _dropped, ...rest } = entry;
+      return rest;
     }
-    const { wornSlot: _dropped, ...rest } = entry;
-    return rest;
+    return { ...entry, wornSlot: { key: slot, label: entry.wearableSlot?.label ?? slot } };
   });
 }
 
@@ -129,8 +129,11 @@ function MockStage({
   // 换装在本地翻：这一版要演的是「按钮、状态行、本人面板跟着变」，不是作业。
   const [items, setItems] = useState(view.viewer.items);
   // 可用动作随穿戴变：这里只读一个事实（武器槽上有没有东西），不重算来源。
-  const armed = items.some((item) => item.wornSlot?.key === "weapon");
-  const available = !armed && actionsBare !== undefined ? actionsBare : actions;
+  const armedIn = (candidate: readonly Item[]) =>
+    candidate.some((item) => item.wornSlot?.key === "weapon");
+  const actionsFor = (candidate: readonly Item[]) =>
+    !armedIn(candidate) && actionsBare !== undefined ? actionsBare : actions;
+  const available = actionsFor(items);
 
   // 一按一个回合，谁都不例外：轮到玩家那一下就是空过。
   const step = () => setCurrent(passToNext);
@@ -180,22 +183,51 @@ function MockStage({
       wear={{
         pending: false,
         error: null,
-        // 换装是一次提交：本地翻穿戴读数，同时把它记成一个回合（正式端就是这么计的）。
-        onEquip: (item) => {
-          setAppearance(dressed);
-          setItems((previous) => equip(previous, item.name));
-          setCurrent((previous) => takeOwnTurn(previous, view.viewer.actorId));
-          log("equip", `${view.viewer.name}穿上了${item.name}（${item.wearableSlot?.label}）。`);
+        // 试穿只翻读数：不记回合、不改外观（正式端也只有预览，没有推理）。
+        onPreview: async (slots) => {
+          const next = previewOf(items, slots);
+          const unchanged = view.viewer.equipmentSlots.every(
+            (slot) => slotsOf(items)[slot.key] === slots[slot.key],
+          );
+          const preview: EquipmentPreview = {
+            items: next,
+            stats: view.viewer.stats,
+            actions: actionsFor(next),
+            unchanged,
+          };
+          return preview;
         },
-        onUnequip: (item) => {
-          setAppearance(bare);
-          setItems((previous) => unequip(previous, item.name));
+        // 确认提交：一次算一个回合、换一次外观、记录逐件长（正式端就是这么写的）。
+        onApply: (slots) => {
+          const before = slotsOf(items);
+          const next = previewOf(items, slots);
+          const gained = (Object.keys(slots) as SlotKey[]).some(
+            (key) => slots[key] !== undefined && before[key] !== slots[key],
+          );
+          setAppearance(gained ? dressed : bare);
+          setItems(next);
           setCurrent((previous) => takeOwnTurn(previous, view.viewer.actorId));
-          log("unequip", `${view.viewer.name}卸下了${item.name}（${item.wornSlot?.label}）。`);
+          for (const slot of view.viewer.equipmentSlots) {
+            const from = before[slot.key];
+            const to = slots[slot.key];
+            if (from === to) {
+              continue;
+            }
+            if (to === undefined && from !== undefined) {
+              log("unequip", `${view.viewer.name}卸下了${from}（${slot.label}）。`);
+            } else if (to !== undefined) {
+              log("equip", `${view.viewer.name}穿上了${to}（${slot.label}）。`);
+            }
+          }
         },
       }}
-      renderActions={({ onClose }) => (
-        <ActionsDialog actions={available} loading={false} error={null} onClose={onClose} />
+      renderActions={({ onClose, actions: previewed }) => (
+        <ActionsDialog
+          actions={previewed ?? available}
+          loading={false}
+          error={null}
+          onClose={onClose}
+        />
       )}
       renderHistory={({ onClose }) => (
         <HistoryDrawer

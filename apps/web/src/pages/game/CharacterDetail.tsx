@@ -12,7 +12,7 @@ type Item = GameView["viewer"]["items"][number];
  * 角色详情：点击主角卡展开的同层大面板，不是模态浮窗。
  *
  * 左边是角色明细，右边是留给未来立绘的卡片位；两者都在牌桌这一层，底部手牌始终可见。
- * 把手牌拖到立绘区就是穿上，具体槽位由引擎的 `wearableSlot` 决定；明细里的已装备件
+ * 把手牌拖到立绘区就是试穿，具体槽位由引擎的 `wearableSlot` 决定；明细里的已装备件
  * 点一下就是卸下。
  */
 export default function CharacterDetail({
@@ -20,6 +20,7 @@ export default function CharacterDetail({
   activeItem,
   canEquip,
   canUnequip,
+  draft,
   pending,
   error,
   onUnequip,
@@ -29,10 +30,12 @@ export default function CharacterDetail({
   view: GameView;
   /** 正在拖的那张手牌；没有拖拽时为 null。 */
   activeItem: Item | null;
-  /** 轮到自己、且换装作业没在跑。 */
+  /** 换装没在跑：试穿不算回合，所以不看顺位。 */
   canEquip: boolean;
-  /** 同上：卸下也只在有行动权时打开。 */
+  /** 同上：卸下也只是试穿。 */
   canUnequip: boolean;
+  /** 试穿中的差异；有它就说明这一层关掉等于放弃。 */
+  draft?: { hint: string };
   pending: boolean;
   error: string | null;
   onUnequip: (item: Item) => void;
@@ -45,16 +48,16 @@ export default function CharacterDetail({
   const wearable = slot !== undefined;
   const hot = isOver && canEquip && wearable;
   const hint = pending
-    ? "正在换装…"
+    ? "正在试穿…"
     : !canEquip
-      ? "还没轮到你：换装等自己的回合"
+      ? "换装暂时不可用"
       : activeItem === null
-        ? "把手牌拖到立绘区穿上"
+        ? "把手牌拖到立绘区试穿"
         : !wearable
           ? "这件穿不上"
           : hot
-            ? "松手，穿上"
-            : `拖到这里穿上 · ${slot.label}`;
+            ? "松手，试穿"
+            : `拖到这里试穿 · ${slot.label}`;
 
   return (
     <section
@@ -73,6 +76,13 @@ export default function CharacterDetail({
 
       <div className="detail-body">
         <div className="detail-info">
+          {draft === undefined ? null : (
+            <p className="character-draft" role="status">
+              <span className="character-draft__title">试穿中</span>
+              <span className="character-draft__hint">{draft.hint}</span>
+              <span className="character-draft__note">关掉这一层即放弃</span>
+            </p>
+          )}
           <MePanel view={view} canUnequip={canUnequip} onUnequip={onUnequip} />
         </div>
 

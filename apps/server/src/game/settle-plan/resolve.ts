@@ -1,5 +1,6 @@
 import { allowedActionKinds, assertActionAllowed } from "../actions";
 import { actionSpec, type ResolveContext } from "../actions/registry";
+import { type ResolvedWear, resolveWearChanges } from "../actions/wear";
 import { GameError } from "../errors";
 import type { ActorPlan } from "../kernel/types";
 import { findSignatureByHandleInWorld, resolveActionSources, resolveVisibleActor } from "../lookup";
@@ -50,6 +51,22 @@ export async function resolvePlan(
     }
   }
 
+  // 批量换装：仍逐条过能力校验（equip / unequip 都是内容声明的固有动作），
+  // 但不占 `MAX_ACTIONS_PER_TURN`——它是玩家席位的一次整理，不是额外能力。
+  let wear: ResolvedWear | undefined;
+  if (plan.wear !== undefined && plan.wear.length > 0) {
+    for (const change of plan.wear) {
+      const spec = actionSpec(change.kind);
+      assertActionAllowed(
+        allowed,
+        change.kind,
+        actorRow.actor.name,
+        spec.blockedReason?.(actorRow.actor.name),
+      );
+    }
+    wear = await resolveWearChanges(executor, actorRow, plan.wear);
+  }
+
   // 名字更新不设条数上限：每个编号都必须是世界内已存在的签名，天然被世界规模约束；
   // 同一个编号在一份计划里重复出现时，后一次覆盖前一次。
   const bindings = new Map(
@@ -90,5 +107,6 @@ export async function resolvePlan(
     identities,
     routes: plan.routes ?? [],
     routeFailures: plan.routeFailures ?? [],
+    ...(wear === undefined ? {} : { wear }),
   };
 }

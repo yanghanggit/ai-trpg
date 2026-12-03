@@ -14,6 +14,7 @@ import { ACTION_KINDS } from "../../game/actions";
 import type {
   ActorLogView,
   ActorView,
+  EquipmentPreview,
   ViewerAction,
   ViewerAnchor,
   ViewerItem,
@@ -187,6 +188,21 @@ export const viewerActionSchema = z
     stageItems: z.array(z.string()).optional(),
   })
   .meta({ id: "ViewerAction" }) satisfies z.ZodType<ViewerAction>;
+
+/**
+ * 批量换装的预览：如果穿上这一份布局，自己的读数与能做的动作会变成什么。
+ *
+ * 与投影同源（`ViewerItem` / `ViewerStat` / `ViewerAction`），客户端不需要第二套读法。
+ * 外观不在里面：它只由提交后的推理产出。
+ */
+export const equipmentPreviewSchema = z
+  .object({
+    items: z.array(viewerItemSchema),
+    stats: z.array(viewerStatSchema),
+    actions: z.array(viewerActionSchema),
+    unchanged: z.boolean(),
+  })
+  .meta({ id: "EquipmentPreview" }) satisfies z.ZodType<EquipmentPreview>;
 
 /** 感知日志：这个角色经历过的事，单独一个端点，不跟着投影一起发。 */
 export const actorLogSchema = z

@@ -1,19 +1,15 @@
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { equipSlot, participatesInAppearance } from "../item-state";
 import {
   EQUIPMENT_SLOT_LABELS,
   EQUIPMENT_SLOTS,
   type EquipAction,
   type EquipmentSlot,
 } from "../kernel/types";
-import { resolveActorItem } from "../lookup";
-import { setActorEquipment } from "../persistence/actors";
-import { appendPublicMessage } from "../persistence/game-messages";
-import { loadActorItemByName } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedEquip } from "../settle-plan/types";
 import type { ActionResult } from "./registry";
+import { applyWearChanges, resolveWearChanges } from "./wear";
 
 const SLOT_LABELS = EQUIPMENT_SLOTS.map((slot) => `${slot}（${EQUIPMENT_SLOT_LABELS[slot]}）`).join(
   " / ",
@@ -61,26 +57,28 @@ export function parseEquip(args: Record<string, unknown>): EquipAction {
   return { kind: "equip", itemName, slot: parseSlot(args.slot) };
 }
 
+/**
+ * 单件换装只是批量换装的一条：解析与落账都走 `wear.ts`，这里只把结果摆成动作形状。
+ */
 export async function resolveEquip(
   executor: Executor,
   actorRow: ActorWithStageRow,
   action: EquipAction,
 ): Promise<ResolvedEquip> {
-  const item = await resolveActorItem(executor, actorRow.actor.id, action.itemName);
-  // 提前校验，避免把非法槽位写进索引；真正写入由 equipSlot 再校验一次。
-  equipSlot(actorRow.actor.equipment, action.slot, item);
-  // 同槽原有的那件会被替换下来：它的可见性也是这次换装的一部分。
-  const previous = actorRow.actor.equipment[action.slot];
-  const replaced =
-    previous === undefined
-      ? undefined
-      : await loadActorItemByName(executor, actorRow.actor.id, previous);
+  const wear = await resolveWearChanges(executor, actorRow, [
+    { kind: "equip", itemName: action.itemName, slot: action.slot },
+  ]);
+  const change = wear.changes[0];
+  if (change === undefined || change.kind !== "equip") {
+    throw new GameError("invalid_state", `equip 解析结果不成立: ${action.itemName}`);
+  }
   return {
     kind: "equip",
     action,
     stage: actorRow.stage,
-    item,
-    ...(replaced ? { replaced } : {}),
+    item: change.item,
+    ...(change.replaced === undefined ? {} : { replaced: change.replaced }),
+    wear,
   };
 }
 
@@ -91,28 +89,14 @@ export async function applyEquip(
   resolved: ResolvedEquip,
   now: Date,
 ): Promise<ActionResult> {
-  const actor = { id: actorRow.actor.id, name: actorRow.actor.name };
-  const item = resolved.item;
-  const replaced = resolved.replaced;
-  const equipment = equipSlot(actorRow.actor.equipment, resolved.action.slot, item);
-  await setActorEquipment(executor, actor.id, equipment, now);
-
-  const label = EQUIPMENT_SLOT_LABELS[resolved.action.slot];
   // 公共事件流是上帝视角：穿什么、穿在哪个槽，是一条世界事实，与别的动作一样落一行。
   // 旁人能否据此知道发生了什么，是读法的事——角色记忆走各自的外观观察，与这行无关。
-  await appendPublicMessage(executor, gameId, actor.id, {
-    kind: "equip",
-    stageId: resolved.stage.id,
-    visibility: "stage",
-    // 与发起人自己的反馈同一个说法（「你穿上了…（护甲）。」），换成人称与真名。
-    content: `${actor.name}穿上了${item.name}（${label}）。`,
-  });
-  return {
-    feedback: `你穿上了${item.name}（${label}）。`,
-    // 换装的可见后果由新旧两件道具共同决定：不参与外观的那件换上去不行，
-    // 把一件参与外观的饰品换下来同样改变了输入。
-    affectsAppearance:
-      participatesInAppearance(item) ||
-      (replaced !== undefined && participatesInAppearance(replaced)),
-  };
+  const { feedback, affectsAppearance } = await applyWearChanges(
+    executor,
+    gameId,
+    actorRow,
+    resolved.wear,
+    now,
+  );
+  return { feedback, affectsAppearance };
 }

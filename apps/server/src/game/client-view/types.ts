@@ -1,4 +1,5 @@
 import type { EquipmentSlot, GameStatus, PassageState, SignatureNameSource } from "../kernel/types";
+import type { ViewerAction } from "./actions";
 
 /**
  * 客户端用的「世界面」投影形状。
@@ -69,6 +70,20 @@ export type ViewerItem = {
  * 不进面板。`key` 是引擎字段名，`label` 是它的中文名，客户端不自己翻译。
  */
 export type ViewerStat = { key: string; label: string; value: number };
+
+/**
+ * 批量换装的预览：如果穿上这一份布局，自己的读数与能做的动作会变成什么。
+ *
+ * 只回答「如果」：不写库、不写事件、不跑外观推理，也不影响别人看到的任何东西。
+ * 外观不在这里——它只由提交后的推理产出，预览里保持提交前那一份。
+ */
+export type EquipmentPreview = {
+  items: ViewerItem[];
+  stats: ViewerStat[];
+  actions: ViewerAction[];
+  /** 目标布局与当前穿戴一致时为 true：没什么可提交。 */
+  unchanged: boolean;
+};
 
 /** 锚点连它承载的道具一起给；道具不再有独立的扁平列表。 */
 export type ViewerAnchor = {

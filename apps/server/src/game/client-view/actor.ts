@@ -132,7 +132,7 @@ export async function getActorLog(
 }
 
 /** 面板读数：只取源属性，顺序与 `STAT_KEYS` 一致。 */
-function statPanelOf(actor: ActorState): ViewerStat[] {
+export function statPanelOf(actor: ActorState): ViewerStat[] {
   const sources = effectiveSourcesOf(actor);
   return SOURCE_STAT_KEYS.map((key) => ({
     key,

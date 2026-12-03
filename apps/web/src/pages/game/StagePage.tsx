@@ -20,7 +20,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { describeApiError } from "../../api/describeApiError";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
+import type { ViewerAction } from "../../features/games/useAvailableActions";
+import type { EquipmentPreview, EquipmentSlots } from "../../features/games/useEquipmentPreview";
 import type { GameView } from "../../features/games/useGameView";
 import CharacterDetail, { CHARACTER_PORTRAIT_DROP_ID } from "./CharacterDetail";
 import Dialog from "./Dialog";
@@ -98,6 +101,40 @@ const APPEARANCE_BUBBLE_ENABLED = false;
 /** 量过位置的泡泡：`left` / `bottom` / `width` 都是牌桌内的像素，`tail` 是尾巴在泡泡里的横位。 */
 type PlacedBubble = StageBubble & { left: number; bottom: number; width: number; tail: number };
 
+/** 槽位索引：把投影里「穿着」读成槽 → 名字。 */
+function slotsOf(items: readonly GameView["viewer"]["items"][number][]): EquipmentSlots {
+  const slots: EquipmentSlots = {};
+  for (const item of items) {
+    const slot = item.wornSlot?.key;
+    if (slot !== undefined) {
+      slots[slot] = item.name;
+    }
+  }
+  return slots;
+}
+
+/**
+ * 草稿与当前穿戴的差异，压成一行给圆形键与角色详情用。
+ *
+ * 键上放不下长句，所以这里只写「槽位 动作」：`护甲 卸下`、`武器 换上撬弯的棺钉`。
+ */
+function draftHint(draft: EquipmentSlots, view: GameView): string {
+  const current = slotsOf(view.viewer.items);
+  return view.viewer.equipmentSlots
+    .flatMap(({ key, label }) => {
+      const from = current[key];
+      const to = draft[key];
+      if (from === to) {
+        return [];
+      }
+      if (to === undefined) {
+        return [`${label} 卸下`];
+      }
+      return [from === undefined ? `${label} 换上${to}` : `${label} ${from}→${to}`];
+    })
+    .join(" · ");
+}
+
 type StagePageProps = {
   view: GameView;
   /**
@@ -110,7 +147,7 @@ type StagePageProps = {
    * 它是能力读数，不是行动入口——所以页面只负责开与关，不在这里接提交。
    * 清单要连服务端才拿得到；mock 传 fixture，同一个按钮照样点得开。
    */
-  renderActions: (args: { onClose: () => void }) => ReactNode;
+  renderActions: (args: { onClose: () => void; actions?: ViewerAction[] }) => ReactNode;
   /** 顶上的一条提示（例如「这一局有回合在跑」）；内容由外层决定，页面只留位置。 */
   notice?: ReactNode;
   /**
@@ -132,8 +169,10 @@ type StagePageProps = {
   wear?: {
     pending: boolean;
     error: string | null;
-    onEquip: (item: GameView["viewer"]["items"][number]) => void | Promise<void>;
-    onUnequip: (item: GameView["viewer"]["items"][number]) => void | Promise<void>;
+    /** 试穿一次：服务端只算「如果这样穿」，不落账、不算回合。 */
+    onPreview: (slots: EquipmentSlots) => Promise<EquipmentPreview>;
+    /** 确认提交：整份布局一次落账，仍是一个回合。 */
+    onApply: (slots: EquipmentSlots) => void | Promise<void>;
   };
 };
 
@@ -165,11 +204,38 @@ export default function StagePage({
   const [handPreview, setHandPreview] = useState<DeckRows | null>(null);
   /** 浮层与源卡同尺寸；按下时量一次。 */
   const [dragSize, setDragSize] = useState<{ width: number; height: number } | null>(null);
+  /**
+   * 试衣间的草稿：一旦动过换装，这一份就接管「穿着」的读数，页面进入锁定态。
+   *
+   * 草稿只活在这一次交互里：不落库、刷新即丢。读数与可用动作用预览那一份，
+   * 外观仍用真的那一份（提交后才会重算）。
+   */
+  const [draft, setDraft] = useState<{ slots: EquipmentSlots; preview: EquipmentPreview } | null>(
+    null,
+  );
+  /** 试穿失败的那一句：留在换装条上，不清空已有草稿。 */
+  const [draftError, setDraftError] = useState<string | null>(null);
   const dragRect = useRef<{ left: number; width: number } | null>(null);
   const dragId = useRef<string | null>(null);
   const dragFromRow = useRef<number | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
-  const { stage, viewer } = view;
+  /**
+   * 页面读的那一份投影：有草稿时把「穿着」与读数换成预览那一份，外观不动。
+   *
+   * 只换 `viewer` 的两块（`items` 上的 `wornSlot`、`stats`）：舞台上的人与环境仍是
+   * 真的那一份——草稿是试衣间里的读数，不是世界事实。
+   */
+  const shownView = useMemo<GameView>(() => {
+    if (draft === null) {
+      return view;
+    }
+    return {
+      ...view,
+      viewer: { ...view.viewer, items: draft.preview.items, stats: draft.preview.stats },
+    };
+  }, [view, draft]);
+  const { stage } = view;
+  const viewer = shownView.viewer;
   // 已装备的道具不进牌库/手牌：它们的明细在主角卡的「本人」浮窗里点开。
   const deckItems = useMemo(
     () => viewer.items.filter((item) => item.wornSlot === undefined),
@@ -180,10 +246,23 @@ export default function StagePage({
   const wearCount = viewer.items.filter((item) => item.wornSlot !== undefined).length;
   /** 这一刻该谁动手；空表示顺位没跑起来。 */
   const nowActorId = order?.nextActor?.actorId ?? null;
-  /** 现在是不是我的回合：穿脱是一次行动，只在自己的回合里发生。 */
+  /** 现在是不是我的回合：提交换装是行动，只在自己的回合里做。 */
   const myTurn = nowActorId !== null && nowActorId === viewer.actorId;
-  /** 换装是行动：轮到自己、且没有作业在跑，拖到立绘区才真的会穿；整理牌本身不受这个限制。 */
-  const canEquip = myTurn && wear !== undefined && !wear.pending;
+  /**
+   * 试穿随时可以，提交要轮到自己。
+   *
+   * 草稿不算回合，所以拖动不受顺位限制；「确认提交」才是一次行动（+1 计数）。
+   */
+  const canEquip = wear !== undefined && !wear.pending;
+  const canCommit = draft !== null && myTurn && wear !== undefined && !wear.pending;
+  /** 有草稿就锁住这一屏：换装没提交之前，别的动作不能落账（否则读数与结算打架）。 */
+  const draftLocked = draft !== null;
+  /** 草稿的差异文案：圆形键、tooltip 与角色详情共用同一句。 */
+  const draftHintText = draft === null ? "" : draftHint(draft.slots, view);
+  /** 提交键的 tooltip：按下会发生什么，以及为什么按不动。 */
+  const commitHint = !canCommit
+    ? "还没轮到你：换装等自己的回合；关掉角色详情即放弃"
+    : `提交换装：${draftHintText}。提交后重算外观，并记一个回合`;
   /**
    * 播放键的字跟着「轮到谁」变。
    *
@@ -250,6 +329,23 @@ export default function StagePage({
     return () => window.removeEventListener("keydown", onKey);
   }, [handDetailOpen]);
 
+  /**
+   * 草稿只在角色详情开着的时候存在：**关掉那一层就是放弃**。
+   *
+   * 「关闭」按钮、ESC、点地图把那一层换掉——都算关闭；提交成功时草稿已经被清掉，
+   * 这个 effect 不会再碰它。牌库/菜单压在上面时「角色详情」还在栈里，草稿照旧。
+   */
+  useEffect(() => {
+    if (draft === null) {
+      return;
+    }
+    if (sheets.some((sheet) => sheet.kind === "me")) {
+      return;
+    }
+    setDraftError(null);
+    setDraft(null);
+  }, [draft, sheets]);
+
   /** 用一层替换当前这一层（菜单选项、牌库里点主角卡都走这里）。 */
   function replaceWith(next: Sheet) {
     setSheets((previous) => {
@@ -268,7 +364,7 @@ export default function StagePage({
     enabled: APPEARANCE_BUBBLE_ENABLED,
   });
 
-  const itemsByName = new Map(view.viewer.items.map((item) => [item.name, item]));
+  const itemsByName = new Map(viewer.items.map((item) => [item.name, item]));
   const displayRows = handPreview ?? deck.rows;
   const handCards = displayRows[deck.activeRow] ?? [];
   /** 哪张手牌的详情正开着：它保持上移，直到换一张或关掉详情。 */
@@ -343,21 +439,63 @@ export default function StagePage({
   }, [bubbles]);
 
   /**
-   * 卸下一件：成功后把当前行拨回 I。
+   * 试穿一次：把这一件（穿上或卸下）叠进草稿，再把整份布局交给服务端算读数。
    *
-   * 卸下的道具在 `reconcile` 里是「新道具」，会追加到第一行；手牌只显示当前行，
-   * 所以不把当前行拨回 I，东西虽然回来了，手牌上却看不见。
+   * 只问不写：服务端只回答「如果这样穿会怎样」，回合与外观都等到确认提交。
+   * 布局改回与当前穿戴一致时草稿自动消失（净变化为零，没什么可提交）。
    */
-  async function unequipItem(item: Item) {
-    if (wear?.onUnequip === undefined) {
+  async function stageWear(kind: "equip" | "unequip", item: Item) {
+    if (wear?.onPreview === undefined) {
       return;
     }
-    await wear.onUnequip(item);
-    deck.setActiveRow(0);
+    const slot = kind === "equip" ? item.wearableSlot?.key : item.wornSlot?.key;
+    if (slot === undefined) {
+      return;
+    }
+    const slots = { ...(draft?.slots ?? slotsOf(viewer.items)) };
+    if (kind === "equip") {
+      slots[slot] = item.name;
+    } else {
+      delete slots[slot];
+    }
+    setDraftError(null);
+    try {
+      const preview = await wear.onPreview(slots);
+      setDraft(preview.unchanged ? null : { slots, preview });
+      // 卸下的道具回到手牌（草稿里它已经没有槽位），把当前行拨回 I 才看得见。
+      if (kind === "unequip") {
+        deck.setActiveRow(0);
+      }
+    } catch (error) {
+      setDraftError(describeApiError(error));
+    }
+  }
+
+  /** 卸下一件：只是试穿；真正落账要等确认提交。 */
+  async function unequipItem(item: Item) {
+    await stageWear("unequip", item);
+  }
+
+  /** 确认提交：整份布局一次落账，一个回合（顺位计数 +1、外观重算一次）。 */
+  async function commitDraft() {
+    if (draft === null || wear === undefined) {
+      return;
+    }
+    setDraftError(null);
+    try {
+      await wear.onApply(draft.slots);
+      setDraft(null);
+    } catch (error) {
+      // 失败留在原地：草稿不丢，用户接着改或再提交。
+      setDraftError(describeApiError(error));
+    }
   }
 
   /** 一按播放：上一次留下的泡泡先收掉，新的一下的后果等新数据回来说。 */
   function step() {
+    if (draftLocked) {
+      return;
+    }
     clear();
     play?.onStep();
   }
@@ -515,20 +653,15 @@ export default function StagePage({
       return;
     }
     if (overId === CHARACTER_PORTRAIT_DROP_ID) {
-      // 拖到角色身上不是整理：先回到源行，再按槽位穿上。
+      // 拖到角色身上不是整理：先回到源行，再按槽位「试穿」——提交留给换装条上的确认。
       if (fromRow !== null) {
         deck.setActiveRow(fromRow);
       }
       const item = card.item;
-      if (
-        !canEquip ||
-        item === undefined ||
-        item.wearableSlot === undefined ||
-        wear?.onEquip === undefined
-      ) {
+      if (!canEquip || item === undefined || item.wearableSlot === undefined) {
         return;
       }
-      void Promise.resolve(wear.onEquip(item)).catch(() => undefined);
+      void stageWear("equip", item);
       return;
     }
     if (preview === null) {
@@ -566,12 +699,14 @@ export default function StagePage({
         const fromDeck = opened.from === "deck";
         const detail = (
           <CharacterDetail
-            view={view}
+            view={shownView}
+            // 有草稿就把差异交进去：角色详情是唯一能试穿的地方，关掉它等于放弃。
+            {...(draftLocked ? { draft: { hint: draftHintText } } : {})}
             activeItem={dragCard?.item ?? null}
             canEquip={canEquip}
             canUnequip={wear !== undefined && !wear.pending}
             pending={wear?.pending ?? false}
-            error={wear?.error ?? null}
+            error={draftError ?? wear?.error ?? null}
             onUnequip={(item) => {
               // 点已装备件就是卸下：角色详情不关，卸下的那件回第一行手牌。
               void unequipItem(item).catch(() => undefined);
@@ -590,7 +725,7 @@ export default function StagePage({
       }
       case "item": {
         // 穿脱之后这一件换了读数：浮窗按名字重读，手里不留旧快照。
-        const item = view.viewer.items.find((entry) => entry.name === opened.name);
+        const item = viewer.items.find((entry) => entry.name === opened.name);
         if (item === undefined) {
           return null;
         }
@@ -606,7 +741,7 @@ export default function StagePage({
             modal={fromDeck}
             onUnequip={canUseActions ? unequipItem : undefined}
             pending={wear?.pending ?? false}
-            error={wear?.error ?? null}
+            error={draftError ?? wear?.error ?? null}
           />
         );
       }
@@ -641,13 +776,17 @@ export default function StagePage({
           </Dialog>
         );
       case "act":
-        return renderActions({ onClose: close });
+        // 有草稿时用预览那一份：换上武器就该看得见挥击，不能等到提交。
+        return renderActions({
+          onClose: close,
+          ...(draft === null ? {} : { actions: draft.preview.actions }),
+        });
       case "menu":
         return <MenuDialog view={view} onClose={close} onChoose={chooseFromMenu} />;
       case "deck":
         return (
           <DeckDialog
-            view={view}
+            view={shownView}
             rows={deck.rows}
             activeRow={deck.activeRow}
             onSelectRow={deck.setActiveRow}
@@ -702,25 +841,43 @@ export default function StagePage({
               onOpenCard={openHandCard}
             />
 
-            {/* 播放键钉在右下角：桌面上鼠标在手边，不必横穿一屏去点顶栏。 */}
-            {play === undefined ? null : (
+            {/*
+             * 右下角圆形键：平时是播放键，有换装草稿时它就是**提交键**。
+             *
+             * 颜色与文字一起回答「下一步能做什么」：暖金「提交」= 按下去就把这次换装落成
+             * 一个回合；灰「提交」= 还没轮到你；没有草稿时回到播放键的三档（空过 / 行动 / 播放）。
+             */}
+            {play === undefined && !draftLocked ? null : (
               <button
                 type="button"
-                className={`play-fab play-fab--${playTone}`}
-                disabled={play.pending}
+                className={`play-fab play-fab--${
+                  draftLocked ? (canCommit ? "mine" : "idle") : playTone
+                }`}
+                disabled={
+                  draftLocked ? !canCommit || (wear?.pending ?? false) : (play?.pending ?? false)
+                }
                 onClick={() => {
+                  if (draftLocked) {
+                    void commitDraft();
+                    return;
+                  }
                   setPressTick((tick) => tick + 1);
                   step();
                 }}
-                title={playHint}
+                title={draftLocked ? commitHint : playHint}
               >
-                {pressTick === 0 ? null : (
+                {pressTick === 0 || draftLocked ? null : (
                   <span key={pressTick} className="play-fab__ripple" aria-hidden="true" />
                 )}
                 <span className="play-fab__mark" aria-hidden="true">
-                  ▶
+                  {draftLocked ? "✓" : "▶"}
                 </span>
-                <span className="play-fab__label">{playLabel}</span>
+                <span className="play-fab__label">
+                  {draftLocked ? ((wear?.pending ?? false) ? "提交中" : "提交") : playLabel}
+                </span>
+                {draftLocked ? (
+                  <span className="play-fab__hint">{draft === null ? "" : draftHintText}</span>
+                ) : null}
               </button>
             )}
           </div>

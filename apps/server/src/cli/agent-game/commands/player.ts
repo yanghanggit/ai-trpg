@@ -110,6 +110,18 @@ const equipInput = z.object({
   slot: z.enum(EQUIPMENT_SLOTS),
 });
 
+/**
+ * 批量换装：给几个槽就是整份布局，没给的槽表示空着。
+ *
+ * 与客户端试衣间同一份语义：提交的是目标布局，差异由服务端算。
+ */
+const wearInput = z.object({
+  ...gameAndActor,
+  weapon: z.string().trim().min(1).optional(),
+  armor: z.string().trim().min(1).optional(),
+  accessory: z.string().trim().min(1).optional(),
+});
+
 const recognizeInput = z.object({
   ...gameAndActor,
   target: actorRef,
@@ -505,6 +517,37 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           input.game,
           input.actor,
           { kind: "unequip", slot: input.slot },
+          services,
+        ),
+      ),
+  });
+
+  addCommand(program, ctx, {
+    name: "player-wear",
+    group: GROUP,
+    summary: "按整份布局换装（批量，一次提交 = 一个回合）",
+    options: [
+      gameOption(),
+      actorOption(),
+      optionalOption("--weapon <name>", "武器槽要穿的道具名；不给就是空着"),
+      optionalOption("--armor <name>", "护甲槽要穿的道具名；不给就是空着"),
+      optionalOption("--accessory <name>", "饰品槽要穿的道具名；不给就是空着"),
+    ],
+    schema: wearInput,
+    run: (input, ctx) =>
+      ctx.db((db) =>
+        submitPlayerAction(
+          db,
+          input.game,
+          input.actor,
+          {
+            kind: "wear",
+            slots: {
+              ...(input.weapon === undefined ? {} : { weapon: input.weapon }),
+              ...(input.armor === undefined ? {} : { armor: input.armor }),
+              ...(input.accessory === undefined ? {} : { accessory: input.accessory }),
+            },
+          },
           services,
         ),
       ),

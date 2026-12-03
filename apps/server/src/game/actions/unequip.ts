@@ -1,19 +1,16 @@
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { participatesInAppearance, unequipSlot } from "../item-state";
 import {
   EQUIPMENT_SLOT_LABELS,
   EQUIPMENT_SLOTS,
   type EquipmentSlot,
   type UnequipAction,
 } from "../kernel/types";
-import { setActorEquipment } from "../persistence/actors";
-import { appendPublicMessage } from "../persistence/game-messages";
-import { loadActorItemByName } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedUnequip } from "../settle-plan/types";
 import { parseSlot } from "./equip";
 import type { ActionResult } from "./registry";
+import { applyWearChanges, resolveWearChanges } from "./wear";
 
 const SLOT_LABELS = EQUIPMENT_SLOTS.map((slot) => `${slot}（${EQUIPMENT_SLOT_LABELS[slot]}）`).join(
   " / ",
@@ -44,18 +41,26 @@ export function parseUnequip(args: Record<string, unknown>): UnequipAction {
   return { kind: "unequip", slot: parseSlot(args.slot) };
 }
 
-export function resolveUnequip(
+/** 单件卸装只是批量换装的一条：解析与落账都走 `wear.ts`。 */
+export async function resolveUnequip(
+  executor: Executor,
   actorRow: ActorWithStageRow,
   action: UnequipAction,
-): ResolvedUnequip {
-  const itemName = actorRow.actor.equipment[action.slot];
-  if (itemName === undefined) {
-    throw new GameError(
-      "invalid_action",
-      `${EQUIPMENT_SLOT_LABELS[action.slot]}槽没有装备: ${actorRow.actor.name}`,
-    );
+): Promise<ResolvedUnequip> {
+  const wear = await resolveWearChanges(executor, actorRow, [
+    { kind: "unequip", slot: action.slot },
+  ]);
+  const change = wear.changes[0];
+  if (change === undefined || change.kind !== "unequip") {
+    throw new GameError("invalid_state", `unequip 解析结果不成立: ${action.slot}`);
   }
-  return { kind: "unequip", action, stage: actorRow.stage, itemName };
+  return {
+    kind: "unequip",
+    action,
+    stage: actorRow.stage,
+    itemName: change.itemName,
+    wear,
+  };
 }
 
 export async function applyUnequip(
@@ -65,22 +70,12 @@ export async function applyUnequip(
   resolved: ResolvedUnequip,
   now: Date,
 ): Promise<ActionResult> {
-  const actor = { id: actorRow.actor.id, name: actorRow.actor.name };
-  // 卸下的道具仍留在背包里，读到的就是刚离开槽位的那件：用它判定外观要不要重算。
-  const item = await loadActorItemByName(executor, actor.id, resolved.itemName);
-  const equipment = unequipSlot(actorRow.actor.equipment, resolved.action.slot);
-  await setActorEquipment(executor, actor.id, equipment, now);
-
-  const label = EQUIPMENT_SLOT_LABELS[resolved.action.slot];
-  await appendPublicMessage(executor, gameId, actor.id, {
-    kind: "unequip",
-    stageId: resolved.stage.id,
-    visibility: "stage",
-    content: `${actor.name}卸下了${resolved.itemName}（${label}）。`,
-  });
-  return {
-    feedback: `你卸下了${resolved.itemName}（${label}）。`,
-    // 读不到道具时按“可能影响外观”处理：宁可多算一次，也不留下旧外观。
-    affectsAppearance: item === undefined || participatesInAppearance(item),
-  };
+  const { feedback, affectsAppearance } = await applyWearChanges(
+    executor,
+    gameId,
+    actorRow,
+    resolved.wear,
+    now,
+  );
+  return { feedback, affectsAppearance };
 }

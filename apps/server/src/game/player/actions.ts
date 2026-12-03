@@ -1,10 +1,18 @@
 import type { Database } from "../../db/pool";
 import { parseCall } from "../actions/call";
 import { parseTeleport } from "../actions/teleport";
-import { findActorByRef, stageOfActor } from "../actor-state";
+import { defaultPlayerActor, findActorByRef, stageOfActor } from "../actor-state";
+import { GameError } from "../errors";
 import { getGameStateSlice } from "../game-state";
 import { handleOf, parseSignatureName } from "../kernel/addressing";
-import type { ActorAction, ActorTurnResult } from "../kernel/types";
+import {
+  type ActorAction,
+  type ActorState,
+  type ActorTurnResult,
+  EQUIPMENT_SLOTS,
+  type EquipmentSlots,
+  type WearChange,
+} from "../kernel/types";
 import { type RouteQuestion, resolveRouteQuestion } from "../route";
 import type {
   PlayerActionOptions,
@@ -25,8 +33,9 @@ import type {
   PlayerTeleportInput,
   PlayerUnequipInput,
   PlayerUseInput,
+  PlayerWearInput,
 } from "./inputs";
-import { applyPlayerAction, applyPlayerCognitionOnState } from "./turn";
+import { applyPlayerAction, applyPlayerCognitionOnState, applyPlayerWear } from "./turn";
 
 /**
  * 每个动作一个入口：把服务层输入翻译成一条动作，再交给同一份计划落账。
@@ -279,6 +288,56 @@ export async function playerUnequip(
 ): Promise<ActorTurnResult> {
   const action: ActorAction = { kind: "unequip", slot: input.slot };
   return applyPlayerAction(db, gameRef, actorRef, action, options);
+}
+
+/**
+ * 玩家席位的批量换装：把整份目标布局与当前穿戴比出差异，一次落账。
+ *
+ * 只有默认玩家角色（`isDefaultPlayer`）能用这条路——它是客户端试衣间的提交口，
+ * 不是一条新的能力：`equip` / `unequip` 仍要在内容里声明，NPC 走单件动作。
+ */
+export async function playerWear(
+  db: Database,
+  gameRef: string,
+  actorRef: string,
+  input: PlayerWearInput,
+  options: PlayerActionOptions = {},
+): Promise<ActorTurnResult> {
+  const state = await getGameStateSlice(db, gameRef);
+  const actor = findActorByRef(state, actorRef);
+  // 默认玩家角色唯一由内容保证（`defaultPlayerActor`）；这里只回答「是不是那一位」。
+  const playerActor = defaultPlayerActor(state)?.actor;
+  if (playerActor === undefined || playerActor.id !== actor.id) {
+    throw new GameError(
+      "invalid_action",
+      `${actor.name}不是玩家角色：批量换装只对默认玩家开放，其余角色用 equip / unequip`,
+    );
+  }
+  return applyPlayerWear(db, state, actor, wearChangesFor(actor, input.slots), options);
+}
+
+/**
+ * 整份目标布局 → 与当前穿戴的差异。
+ *
+ * 顺序固定按槽位表，不按提交顺序：同一份布局永远得到同一串变更。
+ * 空差异直接拒绝——不该用一次提交换来一个空回合。
+ */
+function wearChangesFor(actor: ActorState, slots: EquipmentSlots): WearChange[] {
+  const changes: WearChange[] = [];
+  for (const slot of EQUIPMENT_SLOTS) {
+    const from = actor.equipment[slot];
+    const to = slots[slot];
+    if (from === to) {
+      continue;
+    }
+    changes.push(
+      to === undefined ? { kind: "unequip", slot } : { kind: "equip", itemName: to, slot },
+    );
+  }
+  if (changes.length === 0) {
+    throw new GameError("invalid_action", "没有需要提交的换装：目标布局与当前穿戴一致");
+  }
+  return changes;
 }
 
 export async function playerUse(

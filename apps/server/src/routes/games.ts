@@ -30,6 +30,7 @@ import {
   enqueuePlayerTurn,
   enqueueStageTurn,
   enqueueWorldTurn,
+  equipmentPreviewBodySchema,
   listDeathTasksOp,
   listGamesOp,
   listPromptBundlesOp,
@@ -45,6 +46,7 @@ import {
   readActorActions,
   readActorLog,
   readActorView,
+  readEquipmentPreview,
   readGameGraph,
   readGameMessages,
   readGameState,
@@ -69,6 +71,7 @@ import { actionOrderRoundSchema, actionOrderSchema } from "./schemas/action-orde
 import {
   actorLogSchema,
   actorViewSchema,
+  equipmentPreviewSchema,
   gameMessageSchema,
   viewerActionSchema,
 } from "./schemas/client-view";
@@ -541,6 +544,33 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         return readActorActions(db(), request.params.game, request.params.actor);
+      },
+    );
+
+    // 试衣间：整份目标布局的 what-if 读数。只读，不占回合、不写事件、不跑外观推理。
+    app.post(
+      "/games/:game/actors/:actor/equipment/preview",
+      {
+        schema: {
+          tags: ["actions"],
+          summary: "预览一份换装布局的读数（不落账）",
+          description:
+            "把整份目标槽位索引算成「如果这样穿，我的读数与可用动作会变成什么样」，只回给默认玩家角色。" +
+            "不写库、不写事件、不推时钟、不跑外观推理；提交走 `wear` 动作。",
+          params: actorParams,
+          body: equipmentPreviewBodySchema,
+          response: { 200: z.object({ preview: equipmentPreviewSchema }) },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameAccess(db(), request.params.game, user);
+        return readEquipmentPreview(
+          db(),
+          request.params.game,
+          request.params.actor,
+          request.body.slots,
+        );
       },
     );
 

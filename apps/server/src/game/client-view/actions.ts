@@ -115,7 +115,9 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
 /** 一个角色此刻的动作清单；顺序由 `ACTION_KINDS` 决定，不随来源合并顺序变化。 */
 export function viewerActionsFor(state: GameStateSlice, actor: ActorState): ViewerAction[] {
   // 舞台要就地定位：动作清单里的候选（舞台道具、锚点、可去舞台）都按他此刻站的地方算。
-  const context = actorTurnContext(state, stageOfActor(state, actor.id));
+  // actor 用调用方给的那一份：换装预览会替换它的穿戴，其余字段与状态里的同源。
+  const { stage } = stageOfActor(state, actor.id);
+  const context = actorTurnContext(state, { actor, stage });
   const slots = carriedActions(actor);
   const held = heldActions(actor);
 

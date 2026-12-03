@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { describeApiError } from "../../api/describeApiError";
 import { useEnsureActionOrder } from "../../features/action-order/useActionOrder";
 import { useAvailableActions } from "../../features/games/useAvailableActions";
+import { useEquipmentPreview } from "../../features/games/useEquipmentPreview";
 import { useGameView } from "../../features/games/useGameView";
 import { useSubmitAction } from "../../features/turns/useSubmitAction";
 import { useActiveTurnJobs } from "../../features/turns/useTurnJob";
@@ -38,8 +39,10 @@ export default function GameContainer({ slug }: { slug: string }) {
   // 顺位由客户端要：没有就开一条，卡片上的「顺序」与「轮到」都读它。
   const order = useEnsureActionOrder(slug, game.data?.game.status === "active");
   const play = useTurnPlay(slug);
-  // 穿脱走的是玩家动作这条路：一次提交一个回合，成功后重读世界、动作与顺位。
-  const wear = useSubmitAction(slug, game.data?.viewer.name ?? "");
+  // 穿脱分两步：试穿只问预览（只读、不算回合），确认提交才走玩家动作（一次提交一个回合）。
+  const actor = game.data?.viewer.name ?? "";
+  const wear = useSubmitAction(slug, actor);
+  const equipmentPreview = useEquipmentPreview(slug, actor);
   // 「动作」浮窗读的那份清单：随穿戴变化，单独一个 query。
   const actions = useAvailableActions(slug, game.data?.viewer.name ?? "");
   // 有人（或刷新前的自己）正在推这一局：页面先给出事实，别让人对着旧投影干等。
@@ -93,26 +96,22 @@ export default function GameContainer({ slug }: { slug: string }) {
         <HistoryDialog slug={gameSlug} onClose={onClose} />
       )}
       wear={{
-        pending: wear.isPending,
-        error: wear.isError ? describeApiError(wear.error) : null,
-        // 交回 Promise：换装成功之后页面要收起浮窗，失败则留在原地报错。
-        onEquip: async (item) => {
-          const slot = item.wearableSlot?.key;
-          if (slot !== undefined) {
-            await wear.mutateAsync({ kind: "equip", item: item.name, slot });
-          }
-        },
-        onUnequip: async (item) => {
-          const slot = item.wornSlot?.key;
-          if (slot !== undefined) {
-            await wear.mutateAsync({ kind: "unequip", slot });
-          }
+        pending: wear.isPending || equipmentPreview.isPending,
+        error:
+          equipmentPreview.isError || wear.isError
+            ? describeApiError(equipmentPreview.error ?? wear.error)
+            : null,
+        // 试穿：只问服务端「如果这样穿」，页面拿回来当读法用。
+        onPreview: (slots) => equipmentPreview.mutateAsync(slots),
+        // 提交：整份布局一次落账，一个回合。
+        onApply: async (slots) => {
+          await wear.mutateAsync({ kind: "wear", slots });
         },
       }}
-      renderActions={({ onClose }) => (
+      renderActions={({ onClose, actions: previewed }) => (
         <ActionsDialog
-          actions={actions.data}
-          loading={actions.isPending}
+          actions={previewed ?? actions.data}
+          loading={previewed === undefined && actions.isPending}
           error={actions.isError ? describeApiError(actions.error) : null}
           onClose={onClose}
         />
