@@ -3,6 +3,10 @@ import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
 import Dialog from "./Dialog";
 import ItemDialog from "./ItemDialog";
+import MenuDialog, { type MenuChoice } from "./MenuDialog";
+import ExitPanel from "./map/ExitPanel";
+import MapCanvas from "./map/MapCanvas";
+import type { MapNode } from "./map/mapView";
 import ActorPanel from "./panels/ActorPanel";
 import AnchorPanel from "./panels/AnchorPanel";
 import InventoryPanel from "./panels/InventoryPanel";
@@ -26,10 +30,21 @@ type Sheet =
   | { kind: "act" }
   | { kind: "history" }
   | { kind: "stage" }
+  | { kind: "menu" }
+  | { kind: "exit"; node: MapNode }
   | { kind: "anchor"; anchor: GameView["stage"]["anchors"][number] }
   | { kind: "actor"; actor: GameView["stage"]["actors"][number] }
   // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
   | { kind: "item"; name: string };
+
+/** 菜单里的选择落到哪一叠浮窗。 */
+const MENU_SHEETS: Record<MenuChoice, Sheet> = {
+  me: { kind: "me" },
+  act: { kind: "act" },
+  inventory: { kind: "inventory" },
+  people: { kind: "people" },
+  places: { kind: "places" },
+};
 
 /** 泡泡与卡顶之间的那条缝。 */
 const BUBBLE_GAP = 14;
@@ -92,22 +107,19 @@ function orderedBySeat<T extends { actorId: string }>(
   return [...actors].sort((left, right) => rank(left) - rank(right));
 }
 
-/** 头像上的字：本名的第一个字（引号、括号里的部分不算）。 */
-function initialOf(name: string): string {
-  const plain = name.split(/[（(“"]/)[0]?.trim() ?? "";
-  return plain.slice(0, 1) || "?";
-}
-
 /**
  * 舞台页：一位观看者此刻所见的这一个舞台。只吃观看者投影，不取数、不读路由。
  *
  * 名字里的「舞台」就是契约里的 `ActorView.stage`：这一页回答「我在哪、看得见什么」，
  * 不是「这一局」的全部界面——配置、回放之类的局级页面将来是它的兄弟，不归它管。
  *
- * 页面分两段：顶部四颗按钮是围绕此刻的四个抽屉（本人／相识／行迹／记录），
- * 核心区是两排卡片：舞台与它的锚点、在场角色。出口不占卡片——有出口时在舞台卡上留一个计数，
- * 打开舞台浮窗才列成按钮：从哪扇门出去属于「这个舞台」，不属于「我此刻看得见的东西」。卡片只放名字与一句提示，
- * 描写类文本（环境、外观）都在浮窗里——那是给模型读的上下文，不是主页要铺的东西。
+ * 顶部不再常驻任何东西：身份、读数与入口都收在左下角小骷髅打开的菜单里，先把整片版面
+ * 让给地图。菜单是临时的选择器，选一项就换成那一项；地图与手牌落位后会逐步缩小。
+ *
+ * 核心区是一张已知地图与一手牌：地图只画地方（当前舞台、出口、走过的舞台），手牌放在场的人；
+ * 锚点与环境这些细节留给点开舞台点之后的浮窗。
+ * 卡片与地图节点只放名字与可扫读的读数；描写类文本（环境、外观）都在浮窗里——
+ * 那是给模型读的上下文，不是主页要铺的东西。
  */
 export default function StagePage({
   view,
@@ -121,8 +133,6 @@ export default function StagePage({
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const { stage, viewer } = view;
   const maxHp = viewer.stats.find((stat) => stat.key === "maxHp")?.value ?? 0;
-  /** 出口数：封着的也算一扇，但两样都没有时卡面不报数，省下一行。 */
-  const exits = stage.exits.length + stage.sealedExits.length;
   /** 这一刻该谁动手；空表示顺位没跑起来，卡片只按原序排。 */
   const nowActorId = order?.nextActor?.actorId ?? null;
   /** 现在是不是我的回合：穿脱是一次行动，只在自己的回合里发生。 */
@@ -233,6 +243,11 @@ export default function StagePage({
     play?.onStep();
   }
 
+  /** 菜单是选择器：选一项就把它换成那一项，关掉那一层回到棋盘。 */
+  function chooseFromMenu(choice: MenuChoice) {
+    setSheets((previous) => [...previous.slice(0, -1), MENU_SHEETS[choice]]);
+  }
+
   function renderSheet(opened: Sheet) {
     switch (opened.kind) {
       case "me":
@@ -289,6 +304,12 @@ export default function StagePage({
             <AnchorPanel anchor={opened.anchor} />
           </Dialog>
         );
+      case "exit":
+        return (
+          <Dialog title={opened.node.name} onClose={close}>
+            <ExitPanel node={opened.node} />
+          </Dialog>
+        );
       case "actor":
         return (
           <Dialog title={opened.actor.name} onClose={close}>
@@ -297,6 +318,8 @@ export default function StagePage({
         );
       case "act":
         return renderActions({ onClose: close });
+      case "menu":
+        return <MenuDialog view={view} onClose={close} onChoose={chooseFromMenu} />;
       case "history":
         return renderHistory({ slug: view.game.slug, onClose: close });
     }
@@ -304,116 +327,20 @@ export default function StagePage({
 
   return (
     <main className="game">
-      <nav className="game__bar">
-        <div className="game__identity">
-          <button
-            type="button"
-            className="avatar"
-            aria-label="本人"
-            onClick={() => open({ kind: "me" })}
-          >
-            <span aria-hidden="true">{initialOf(viewer.name)}</span>
-          </button>
-          <dl className="vitals">
-            <div className="vitals__hp">
-              <dt>生命</dt>
-              <dd>
-                {viewer.hp}
-                <span className="vitals__max"> / {maxHp}</span>
-              </dd>
-            </div>
-            {viewer.stats
-              .filter((stat) => stat.key !== "maxHp")
-              .map((stat) => (
-                <div key={stat.key}>
-                  <dt>{stat.label}</dt>
-                  <dd>{stat.value}</dd>
-                </div>
-              ))}
-          </dl>
-        </div>
-
-        <div className="game__actions">
-          {play === undefined ? null : (
-            <button
-              type="button"
-              className="action"
-              disabled={play.pending}
-              onClick={step}
-              title={playHint}
-            >
-              {playLabel}
-            </button>
-          )}
-          <button type="button" className="action" onClick={() => open({ kind: "act" })}>
-            动作
-          </button>
-          <button type="button" className="action" onClick={() => open({ kind: "inventory" })}>
-            背包
-          </button>
-          <button type="button" className="action" onClick={() => open({ kind: "people" })}>
-            相识
-          </button>
-          <button type="button" className="action" onClick={() => open({ kind: "places" })}>
-            行迹
-          </button>
-          <button
-            type="button"
-            className="action"
-            aria-label={unread === 0 ? "记录" : `记录（${unread} 条未读）`}
-            onClick={() => {
-              markRead();
-              open({ kind: "history" });
-            }}
-          >
-            记录
-            {unread === 0 ? null : (
-              <span className="action__badge" aria-hidden="true">
-                {unread > 99 ? "99+" : unread}
-              </span>
-            )}
-          </button>
-        </div>
-      </nav>
+      {/* 顶部先留一条空栏：现在没有内容，位置留给之后的阶段 / 读数。 */}
+      <header className="game__top" />
 
       {notice === undefined ? null : <div className="game__notice">{notice}</div>}
 
       <section className="board" aria-label="当前舞台" ref={board}>
-        <ul className="board__row">
-          <li>
-            <button type="button" className="card" onClick={() => open({ kind: "stage" })}>
-              <span className="card__kind">舞台</span>
-              <span className="card__title">{stage.name}</span>
-              <span className="card__hint">
-                {/* 环境原文可能是整段（真实数据两百多字），卡面只放开头几行当摘要。 */}
-                <span className="card__line card__line--clamp">{stage.environment}</span>
-                {exits === 0 ? null : <span className="card__line card__count">出口 {exits}</span>}
-              </span>
-            </button>
-          </li>
-
-          {stage.anchors.map((item) => (
-            <li key={item.key}>
-              <button
-                type="button"
-                className="card card--anchor"
-                onClick={() => open({ kind: "anchor", anchor: item })}
-              >
-                <span className="card__kind">锚点</span>
-                <span className="card__title">{item.label}</span>
-                <span className="card__hint">
-                  {item.description === undefined ? null : (
-                    <span className="card__line">{item.description}</span>
-                  )}
-                  {/* 没有道具就不报数：空锚点不需要一行「空的」占地方。 */}
-                  {item.items.length === 0 ? null : (
-                    <span className="card__line card__count">道具 {item.items.length}</span>
-                  )}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <MapCanvas
+          view={view}
+          onOpenStage={() => open({ kind: "stage" })}
+          onOpenExit={(node) => open({ kind: "exit", node })}
+          onOpenVisited={() => open({ kind: "places" })}
+        />
+        {/* 地图到此为止：下面这条操作带是另一层，手牌跨在交界上。 */}
+        <div className="board__dock" />
 
         {/* 角色行连它右边那颗播放键一起包起来：键的下边缘要贴着卡片的下边缘。 */}
         <div className="board__seats">
@@ -503,10 +430,79 @@ export default function StagePage({
         )}
       </section>
 
+      {/* 右侧边缘的记录入口：常驻一条窄键，点开就是现有的记录侧板。 */}
+      <button
+        type="button"
+        className="record-tab"
+        aria-label={unread === 0 ? "记录" : `记录（${unread} 条未读）`}
+        onClick={() => {
+          markRead();
+          open({ kind: "history" });
+        }}
+      >
+        <span className="record-tab__mark" aria-hidden="true">
+          «
+        </span>
+        {unread === 0 ? null : (
+          <span className="action__badge" aria-hidden="true">
+            {unread > 99 ? "99+" : unread}
+          </span>
+        )}
+      </button>
+
+      {/* 左下角的小骷髅：身份、读数与入口都收在它打开的菜单里，顶部不再常驻。 */}
+      <button
+        type="button"
+        className="self-fab"
+        aria-label="本人与菜单"
+        onClick={() => open({ kind: "menu" })}
+      >
+        <span className="self-fab__portrait" aria-hidden="true">
+          <SkullIcon />
+        </span>
+        <span className="self-fab__meters" aria-hidden="true">
+          <span className="self-fab__hp">
+            {viewer.hp}
+            <span className="self-fab__max">/{maxHp}</span>
+          </span>
+          {viewer.stats
+            .filter((stat) => stat.key !== "maxHp")
+            .map((stat) => (
+              <span key={stat.key} className="self-fab__stat">
+                <span className="self-fab__stat-label">{stat.label}</span>
+                <span className="self-fab__stat-value">{stat.value}</span>
+              </span>
+            ))}
+        </span>
+      </button>
+
       {sheets.map((sheet, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: 栈只在栈尾进出，层数就是稳定的身份
         <Fragment key={`${index}-${sheet.kind}`}>{renderSheet(sheet)}</Fragment>
       ))}
     </main>
+  );
+}
+
+/** 左下角那颗小骷髅：只是开关，读数在它打开的菜单里。 */
+function SkullIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="22"
+      height="22"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+    >
+      <path
+        d="M12 3a7 7 0 0 0-7 7v2.6c0 1.4.8 2.6 2 3.2V19a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-3.2c1.2-.6 2-1.8 2-3.2V10a7 7 0 0 0-7-7Z"
+        strokeLinejoin="round"
+      />
+      <circle cx="9.2" cy="10.3" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="14.8" cy="10.3" r="1.4" fill="currentColor" stroke="none" />
+      <path d="M11 14.6 12 16l1-1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

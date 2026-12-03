@@ -5,10 +5,10 @@ type Stage = GameView["stage"];
 type Exit = { stageId: string; name: string; ref: string | null; sealed: boolean };
 
 /**
- * 「舞台」浮窗：从这里能去哪。
+ * 「舞台」浮窗：环境全文与这里能去哪。
  *
- * 环境原文在主页那张卡上（那里已经写了开头几行），所以这里只剩出口。
- * 出口是卡片，与道具同一套：走过去是一次动作提交（要判门、要过回合），现在点下去只打日志。
+ * 地图节点只放环境摘要（多出几行就裁掉），全文放回这里；出口仍是同一套卡片，
+ * 与道具、舞台一样。走过去是一次动作提交，入口还没接上，所以点下去暂时只打日志。
  */
 export default function StagePanel({ view }: { view: GameView }) {
   const { stage } = view;
@@ -16,6 +16,7 @@ export default function StagePanel({ view }: { view: GameView }) {
 
   return (
     <>
+      <p className="prose">{stage.environment}</p>
       {exits.length === 0 ? (
         <p className="muted">这里没有出去的路。</p>
       ) : (

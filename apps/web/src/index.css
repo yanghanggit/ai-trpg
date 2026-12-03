@@ -420,26 +420,14 @@ code {
   max-width: 1680px;
   min-height: 100vh;
   margin: 0 auto;
-  padding: 18px clamp(16px, 2vw, 34px) 24px;
+  padding: 0 clamp(16px, 2vw, 34px) 10px;
 }
 
-.game__bar {
-  display: flex;
-  /* 顶上这一排按钮装不下就换行：让它横向溢出的话，整页会多出一条可以左右拖的缝，
-     开浮窗时浏览器把焦点滚进来，后面那一页就跟着挪了。 */
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
-}
-
-/* 左上角：头像 + 读数。头像就是「本人」的入口，读数常驻，不点也能看见。 */
-.game__identity {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+/* 顶部先留一条空栏：现在没有内容，位置留给之后的阶段 / 读数。 */
+.game__top {
+  flex: 0 0 auto;
+  height: clamp(48px, 6vh, 64px);
+  border-bottom: 1px solid rgb(255 255 255 / 4%);
 }
 
 .avatar {
@@ -455,14 +443,156 @@ code {
   font: inherit;
   font-size: 17px;
   font-weight: 600;
-  cursor: pointer;
 }
 
-.avatar:hover {
+/* 左下角的小骷髅：顶部让出来之后，本人、读数与入口都收在它打开的菜单里。 */
+.self-fab {
+  position: fixed;
+  left: clamp(14px, 2vw, 28px);
+  bottom: clamp(14px, 2vw, 28px);
+  z-index: 6;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  width: clamp(128px, 12vw, 168px);
+  height: clamp(220px, 27vh, 280px);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--panel-soft), var(--panel));
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 50%);
+}
+
+.self-fab:hover {
   border-color: var(--accent);
 }
 
-.avatar:focus-visible {
+.self-fab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 左半是一张竖着的肖像位：骷髅放在拱形框里，不铺任何说明。 */
+.self-fab__portrait {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  border: 1px solid #e0a35c4d;
+  border-radius: 60px 60px 12px 12px;
+  background:
+    radial-gradient(circle at 50% 34%, rgb(224 163 92 / 16%), transparent 64%),
+    linear-gradient(180deg, #16202b, #0e141b);
+}
+
+.self-fab__portrait svg {
+  width: clamp(36px, 4vw, 52px);
+  height: auto;
+}
+
+/* 右半是一条竖排读数：生命在上，三项源属性在下。 */
+.self-fab__meters {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  width: 40px;
+  padding: 4px 0 2px 8px;
+  border-left: 1px solid var(--line);
+}
+
+.self-fab__hp {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+}
+
+.self-fab__max {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.self-fab__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  color: var(--muted);
+}
+
+.self-fab__stat-label {
+  font-size: 9px;
+  letter-spacing: 0.02em;
+}
+
+.self-fab__stat-value {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+}
+
+/* 菜单：身份与属性在上，五个入口在下。 */
+.menu__self {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.menu__who {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.menu__name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.menu__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 2%);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu__item:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.menu__item:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -502,10 +632,9 @@ code {
   color: var(--muted);
 }
 
-.game__actions {
-  display: flex;
+.menu__self .vitals {
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px 16px;
 }
 
 /* 顶部按钮：两个字、定宽，长宽比 2.8:1（缩放时一起缩）。 */
@@ -553,25 +682,199 @@ code {
   text-align: center;
 }
 
-/* 页面顶上的一条事实提示（例如「有回合在跑」）：不抢版面，不点也不跳。 */
+.menu__item .action__badge {
+  position: static;
+}
+
+/* 右侧边缘的记录入口：常驻一条窄键，点开就是现有的记录侧板。 */
+.record-tab {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 34px;
+  height: 96px;
+  border: 1px solid var(--line);
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  background: rgb(18 25 34 / 92%);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: -8px 0 24px rgb(0 0 0 / 35%);
+  transform: translateY(-50%);
+}
+
+.record-tab:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.record-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.record-tab__mark {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.record-tab .action__badge {
+  top: 8px;
+  right: 4px;
+}
+
+/* 页面上的事实提示（例如「有回合在跑」）：浮在播放键上方，不占版面。 */
 .game__notice {
-  margin: 0 24px;
+  position: fixed;
+  right: clamp(16px, 2vw, 34px);
+  bottom: calc(clamp(16px, 2vw, 30px) + clamp(92px, 7.4vw, 116px) + 14px);
+  z-index: 5;
+  max-width: min(420px, calc(100vw - 32px));
+  margin: 0;
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel-soft);
+  box-shadow: 0 14px 30px rgb(0 0 0 / 45%);
 }
 
 /* 卡片区：横向两排——舞台与锚点、在场角色。排内横向滚动。 */
 .board {
+  --dock: clamp(120px, 18vh, 190px);
   position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
-  /* 两排上下居中，排间留出一整行的余地：不顶格、不贴边。 */
-  justify-content: center;
-  gap: clamp(24px, 2.8vw, 44px);
   min-height: 0;
+}
+
+/* 地图底部的操作带：地图到此为止，手牌跨在这条交界上。 */
+.board__dock {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  height: var(--dock);
+  border-top: 1px solid var(--line);
+  background: linear-gradient(180deg, rgb(11 15 20 / 96%), var(--bg));
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- 已知地图 */
+
+/* 可拖动的画布：世界以当前舞台为原点，拖动只改平移，不重算布局。 */
+.map {
+  position: absolute;
+  inset: 0 0 var(--dock) 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background:
+    radial-gradient(900px 500px at 50% 45%, rgb(224 163 92 / 7%), transparent 65%),
+    repeating-linear-gradient(45deg, transparent 0 22px, rgb(139 155 176 / 4%) 22px 23px),
+    linear-gradient(180deg, var(--panel-soft), var(--bg));
+  cursor: grab;
+  touch-action: none;
+}
+
+.map--dragging {
+  cursor: grabbing;
+}
+
+.map__world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+.map__edges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.map-edge {
+  stroke: rgb(224 163 92 / 38%);
+  stroke-width: 1.4;
+}
+
+.map-edge--sealed {
+  stroke: rgb(139 155 176 / 38%);
+  stroke-dasharray: 6 5;
+}
+
+/* 节点：地图上只有「点 + 名字」，细节留给点开之后的浮窗。 */
+.map-marker {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(18 25 34 / 92%);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
+}
+
+.map-marker:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.map-marker:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.map-marker__icon {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 1px solid currentcolor;
+  transform: rotate(45deg);
+}
+
+.map-marker__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-marker__ref {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.map-marker--current {
+  padding: 8px 12px;
+  border-color: #e0a35c8c;
+  color: var(--accent);
+  font-size: 14px;
+}
+
+.map-marker--sealed,
+.map-marker--visited {
+  border-style: dashed;
+  opacity: 0.72;
 }
 
 .board__row {
@@ -606,6 +909,7 @@ code {
   position: absolute;
   /* 盖住整片牌桌，并且自己吃下点击：泡泡在的时候，下面那些卡与播放键都点不动。 */
   inset: 0;
+  z-index: 20;
   pointer-events: auto;
   cursor: default;
 }
@@ -659,12 +963,13 @@ code {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  width: clamp(160px, 12vw, 200px);
+  gap: 7px;
+  width: clamp(132px, 11vw, 168px);
   aspect-ratio: 7 / 10;
-  padding: 14px 16px 15px;
+  padding: 12px 14px 13px;
   border: 1px solid var(--line);
   border-radius: 14px;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
   background: linear-gradient(180deg, var(--panel-soft), var(--panel));
   color: var(--text);
   font: inherit;
@@ -775,26 +1080,37 @@ code {
   border-color: #e0a35c8c;
 }
 
-/* 播放键的第二个位置：钉在右下角，鼠标顺手。
-   两颗键是同一个动作（`play.onStep`），这里只是位置不同；
-   窄屏上收起来——它固定定位，会压住卡片。 */
-/* 角色行与它右边那颗播放键：键是行上的挂件，不参与排版——所以行的宽度、卡片的位置都不动。 */
+/* 手牌层：压在地图下缘的另一层，不占地图的排版高度。
+   渐变让它从地图上浮出来；空白处不吃指针，地图仍然可以在缝里拖。 */
 .board__seats {
-  position: relative;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 clamp(120px, 10vw, 150px) 12px clamp(170px, 15vw, 210px);
+  pointer-events: none;
+}
+
+.board__seats .board__row {
+  pointer-events: auto;
 }
 
 .play-fab {
-  position: absolute;
-  /* 下边缘跟卡片的下边缘齐（行底留的那 2px 是给横向滚动条让位的）。 */
-  right: 0;
-  bottom: 2px;
+  position: fixed;
+  right: clamp(16px, 2vw, 34px);
+  bottom: clamp(16px, 2vw, 30px);
+  z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  width: clamp(92px, 7.4vw, 116px);
-  height: clamp(92px, 7.4vw, 116px);
+  width: clamp(144px, 13.5vw, 200px);
+  height: clamp(144px, 13.5vw, 200px);
   border: 1px solid #e0a35c8c;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 34%, #e0a35c33, #e0a35c0d 62%), var(--panel);
@@ -805,12 +1121,12 @@ code {
 }
 
 .play-fab__mark {
-  font-size: 20px;
+  font-size: 30px;
   line-height: 1;
 }
 
 .play-fab__label {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: 0.12em;
 }
@@ -825,18 +1141,15 @@ code {
   opacity: 0.5;
 }
 
+.board__seats .play-fab {
+  pointer-events: auto;
+}
+
 @media (max-width: 1080px) {
   /* 中等宽度先让按钮自己瘦一点，别急着换行：两行顶栏比一行紧凑的更占地方。 */
   .action {
     min-width: 74px;
     padding: 9px 12px;
-  }
-}
-
-@media (max-width: 880px) {
-  /* 窄到卡片排到右边时，这颗键会压住最后一张卡：收起来，顶部那颗「播放」还在。 */
-  .play-fab {
-    display: none;
   }
 }
 
@@ -852,7 +1165,7 @@ code {
 
 /* 小一号的卡面装不下基础字号：同一套读法整体降一档，摘要再让出两行。 */
 .card--anchor .card__kind {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .card--anchor .card__title {

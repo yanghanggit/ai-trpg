@@ -20,6 +20,13 @@ function reachMyTurn() {
   }
 }
 
+/** 顶部不再常驻入口：背包、动作、记录都从左下角小骷髅的菜单里选。 */
+function chooseFromMenu(name: string | RegExp) {
+  fireEvent.click(screen.getByRole("button", { name: "本人与菜单" }));
+  const menu = screen.getByRole("dialog", { name: "菜单" });
+  fireEvent.click(within(menu).getByRole("button", { name }));
+}
+
 describe("mock 目录", () => {
   it("与正式路由清单一一对应", () => {
     const keys = (entries: { key: string }[]) => entries.map((entry) => entry.key).sort();
@@ -55,7 +62,7 @@ describe("mock 目录", () => {
     expect(markerOf()).toEqual(["无名旅人"]);
 
     // 换一件衣服：本地翻读数，同时记一个自己的回合——▶ 于是交给下一位。
-    fireEvent.click(screen.getByRole("button", { name: "背包" }));
+    chooseFromMenu("背包");
     const bag = screen.getByRole("dialog", { name: "背包" });
     fireEvent.click(within(bag).getByRole("button", { name: /干羊毛斗篷/ }));
     fireEvent.click(screen.getByRole("button", { name: "装备" }));
@@ -75,7 +82,7 @@ describe("mock 目录", () => {
       </MemoryRouter>,
     );
 
-    // 先看一遍记录：进这一局时已有的 36 条不算未读。
+    // 先看一遍记录：进这一局时已有的 36 条不算未读。记录挂在屏幕右缘。
     fireEvent.click(screen.getByRole("button", { name: "记录" }));
     expect(
       within(screen.getByRole("dialog", { name: "记录" })).getByText("已载入 36 / 36 条"),
@@ -89,7 +96,7 @@ describe("mock 目录", () => {
     // 换一件：本地翻读数之外，事件流里补一条穿脱（正式端还多一条外观，那是模型的产物）。
     // 穿脱是一次行动，先按到自己的回合。
     reachMyTurn();
-    fireEvent.click(screen.getByRole("button", { name: "背包" }));
+    chooseFromMenu("背包");
     const bag = screen.getByRole("dialog", { name: "背包" });
     fireEvent.click(within(bag).getByRole("button", { name: /干羊毛斗篷/ }));
     fireEvent.click(screen.getByRole("button", { name: "装备" }));
@@ -104,7 +111,6 @@ describe("mock 目录", () => {
 
     // 记录上多了一条，未读数跟着涨；打开就清零。
     fireEvent.click(screen.getByRole("button", { name: "记录（1 条未读）" }));
-    expect(screen.getByRole("button", { name: "记录" })).toBeInTheDocument();
 
     const log = screen.getByRole("dialog", { name: "记录" });
     expect(within(log).getByText("已载入 37 / 37 条")).toBeInTheDocument();
@@ -126,7 +132,7 @@ describe("mock 目录", () => {
     const wear = async (item: string, button: string) => {
       // 每穿脱一次就消耗一个回合，所以要重新按到轮到自己。
       reachMyTurn();
-      fireEvent.click(screen.getByRole("button", { name: "背包" }));
+      chooseFromMenu("背包");
       const bag = screen.getByRole("dialog", { name: "背包" });
       fireEvent.click(within(bag).getByRole("button", { name: new RegExp(item) }));
       fireEvent.click(screen.getByRole("button", { name: button }));
@@ -153,7 +159,7 @@ describe("mock 目录", () => {
     );
 
     const openActions = () => {
-      fireEvent.click(screen.getByRole("button", { name: "动作" }));
+      chooseFromMenu("动作");
       return screen.getByRole("dialog", { name: "可用动作" });
     };
 
@@ -164,7 +170,7 @@ describe("mock 目录", () => {
 
     // 卸下来：动作清单跟着换一份，挥击那一行消失，固有动作还在。
     reachMyTurn();
-    fireEvent.click(screen.getByRole("button", { name: "背包" }));
+    chooseFromMenu("背包");
     const bag = screen.getByRole("dialog", { name: "背包" });
     fireEvent.click(within(bag).getByRole("button", { name: /拾骨钩/ }));
     fireEvent.click(screen.getByRole("button", { name: "卸下" }));
