@@ -781,6 +781,8 @@ code {
 /* 卡片区：横向两排——舞台与锚点、在场角色。排内横向滚动。 */
 .board {
   --dock: clamp(120px, 18vh, 190px);
+  /* 手牌卡的宽：高按 7:10 反推。右侧「本人」侧板的下缘也避让它。 */
+  --hand-card-w: clamp(132px, 11vw, 168px);
   position: relative;
   display: flex;
   flex: 1;
@@ -932,6 +934,18 @@ code {
   scroll-snap-align: start;
 }
 
+/* 手牌里的道具卡同时是拖拽源：拖起来时原卡留在行里当底，浮层跟着指针。 */
+.hand-card--dragging {
+  opacity: 0.3;
+}
+
+.hand-overlay {
+  z-index: 40;
+  cursor: grabbing;
+  pointer-events: none;
+  box-shadow: 0 24px 48px rgb(0 0 0 / 60%);
+}
+
 .board__cell--empty {
   align-items: center;
   padding: 0 12px;
@@ -1004,7 +1018,7 @@ code {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  width: clamp(132px, 11vw, 168px);
+  width: var(--hand-card-w, clamp(132px, 11vw, 168px));
   aspect-ratio: 7 / 10;
   padding: 12px 14px 13px;
   border: 1px solid var(--line);
@@ -1428,6 +1442,45 @@ code {
   box-shadow: 0 40px 80px rgb(0 0 0 / 60%);
 }
 
+/* 「本人」：牌桌右侧的同层侧板，不是原生模态 dialog。
+   下缘停在手牌卡顶之上，手牌仍然看得见、点得动；拖到手牌卡上就是穿到这个人身上。 */
+.sheet--character {
+  position: absolute;
+  top: clamp(12px, 2vh, 20px);
+  right: clamp(12px, 2vw, 24px);
+  bottom: calc(var(--hand-card-w) * 1.4286 + 34px);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, 42vw);
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-color: #e0a35c4d;
+  background: linear-gradient(180deg, #141b24f7, #0e141bf7);
+  box-shadow: 0 26px 60px rgb(0 0 0 / 55%);
+}
+
+.sheet--character-over {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+  background: linear-gradient(180deg, #1a1d1df7, #10151bf7);
+}
+
+.character-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.character-hint--hot {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .sheet::backdrop {
   background: rgb(4 6 9 / 70%);
   backdrop-filter: blur(2px);
@@ -1494,6 +1547,19 @@ code {
 
 .sheet__footer .muted {
   margin: 0;
+}
+
+.sheet--character .sheet__body {
+  flex: 1;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet--character .sheet__footer {
+  flex: 0 0 auto;
+  margin-top: 0;
+  background: rgb(11 15 20 / 55%);
 }
 
 /* 侧板：贴右边滑出，高度吃满屏幕。长列表在板内滚，页脚钉在底部。 */

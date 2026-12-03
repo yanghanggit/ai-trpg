@@ -233,11 +233,30 @@ describe("StagePage", () => {
     const sheet = screen.getByRole("dialog", { name: "本人" });
     expect(within(sheet).getByText("鸦葬岗的夜")).toBeInTheDocument();
     expect(within(sheet).getByText("crow-run-1")).toBeInTheDocument();
-    expect(within(sheet).getByText("拾骨人伊莱")).toBeInTheDocument();
+    expect(within(sheet).getAllByText("拾骨人伊莱").length).toBeGreaterThan(0);
     expect(within(sheet).getByText("#1")).toBeInTheDocument();
 
     fireEvent.click(within(sheet).getByRole("button", { name: "关闭" }));
     expect(screen.queryByRole("dialog", { name: "本人" })).not.toBeInTheDocument();
+  });
+
+  it("「本人」是牌桌右侧的同层侧板：手牌不被压住，照样点得开", () => {
+    render(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={() => null}
+        renderHistory={() => null}
+        order={orderOnMe()}
+        wear={{ pending: false, error: null, onEquip: vi.fn(), onUnequip: vi.fn() }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
+    expect(screen.getByRole("dialog", { name: "本人" })).toBeInTheDocument();
+
+    // 侧板不是模态：底部手牌没被遮罩吃掉，未装备的那件仍然点得开。
+    fireEvent.click(screen.getByRole("button", { name: /干羊毛斗篷/ }));
+    expect(screen.getByRole("dialog", { name: "干羊毛斗篷" })).toBeInTheDocument();
   });
 
   it("顶部让出来：本人面板常驻，身份、生命与入口都收在菜单里", () => {

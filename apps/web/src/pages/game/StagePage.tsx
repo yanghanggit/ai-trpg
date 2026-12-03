@@ -1,10 +1,22 @@
+import {
+  DndContext,
+  type DragEndEvent,
+  DragOverlay,
+  type DragStartEvent,
+  PointerSensor,
+  pointerWithin,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
 import { Fragment, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
+import CharacterSheet, { CHARACTER_DROP_ID } from "./CharacterSheet";
 import Dialog from "./Dialog";
 import DeckDialog from "./deck/DeckDialog";
 import { SELF_CARD_ID } from "./deck/deck";
-import ItemCard from "./deck/ItemCard";
+import HandCard from "./deck/HandCard";
+import { ItemCardFace } from "./deck/ItemCard";
 import SelfCard from "./deck/SelfCard";
 import SelfPanel from "./deck/SelfPanel";
 import { useDeck } from "./deck/useDeck";
@@ -14,7 +26,6 @@ import ExitPanel from "./map/ExitPanel";
 import MapCanvas from "./map/MapCanvas";
 import type { MapNode } from "./map/mapView";
 import AnchorPanel from "./panels/AnchorPanel";
-import MePanel from "./panels/MePanel";
 import PeoplePanel from "./panels/PeoplePanel";
 import PlacesPanel from "./panels/PlacesPanel";
 import StagePanel from "./panels/StagePanel";
@@ -39,6 +50,8 @@ type Sheet =
   | { kind: "anchor"; anchor: GameView["stage"]["anchors"][number] }
   // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
   | { kind: "item"; name: string };
+
+type Item = GameView["viewer"]["items"][number];
 
 /** 菜单里的选择落到哪一叠浮窗。 */
 const MENU_SHEETS: Record<MenuChoice, Sheet> = {
@@ -83,7 +96,8 @@ type StagePageProps = {
    * 道具浮窗上的穿脱：按钮长在页面里，动作交给外层——正式端是一次作业，
    * mock 是本地翻转。页面不判断成不成，只把 `pending` 与错误照原样画出来。
    *
-   * 返回 Promise 的那一条会被等：换装成功就把浮窗全关掉，让人看见棋盘上的变化；
+   * 返回 Promise 的那一条会被等。道具浮窗上的动作成功就把浮窗全收掉；
+   * 从手牌拖到「本人」侧板上的那一下不关侧板——人还要接着拖下一件。
    * 失败留在原地（错误由 `error` 报），所以拒绝也照常吞掉。
    */
   wear?: {
@@ -113,6 +127,9 @@ export default function StagePage({
   wear,
 }: StagePageProps) {
   const [sheets, setSheets] = useState<Sheet[]>([]);
+  /** 此刻被拖起来的那张手牌；没有拖拽时为 null。 */
+  const [activeHandItem, setActiveHandItem] = useState<Item | null>(null);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const { stage, viewer } = view;
   // 已装备的道具不进牌库/手牌：它们的明细在主角卡的「本人」浮窗里点开。
   const deckItems = useMemo(
@@ -126,6 +143,10 @@ export default function StagePage({
   const nowActorId = order?.nextActor?.actorId ?? null;
   /** 现在是不是我的回合：穿脱是一次行动，只在自己的回合里发生。 */
   const myTurn = nowActorId !== null && nowActorId === viewer.actorId;
+  const meOpen = sheets.some((sheet) => sheet.kind === "me");
+  /** 换装是行动：侧板开着、轮到自己、且没有作业在跑，手牌才拖得动。 */
+  const canEquip = myTurn && wear !== undefined && !wear.pending;
+  const handDraggable = meOpen && canEquip;
   /**
    * 播放键的字跟着「轮到谁」变。
    *
@@ -142,6 +163,21 @@ export default function StagePage({
   // 浮窗是栈：牌库里点道具会压在它上面，关掉这一层退回去一层。
   const open = (next: Sheet) => setSheets((previous) => [...previous, next]);
   const close = () => setSheets((previous) => previous.slice(0, -1));
+  /** 展开「本人」：已经开着就不再加一层，免得同一块侧板叠两次。 */
+  const openMe = () =>
+    setSheets((previous) =>
+      previous.some((sheet) => sheet.kind === "me") ? previous : [...previous, { kind: "me" }],
+    );
+  /** 用一层替换当前这一层（菜单选项、牌库里点主角卡都走这里）。 */
+  function replaceWith(next: Sheet) {
+    setSheets((previous) => {
+      const rest = previous.slice(0, -1);
+      if (next.kind === "me" && rest.some((sheet) => sheet.kind === "me")) {
+        return rest;
+      }
+      return [...rest, next];
+    });
+  }
 
   const { unread, markRead } = useUnreadMessages(view.messageCursor);
   // 手牌只画「我 + 道具」：外观泡泡也只跟「我」，旁人的变化走记录。
@@ -239,16 +275,44 @@ export default function StagePage({
 
   /** 菜单是选择器：选一项就把它换成那一项，关掉那一层回到棋盘。 */
   function chooseFromMenu(choice: MenuChoice) {
-    setSheets((previous) => [...previous.slice(0, -1), MENU_SHEETS[choice]]);
+    replaceWith(MENU_SHEETS[choice]);
+  }
+
+  function handleDragStart(event: DragStartEvent) {
+    const data = event.active.data.current as { item?: Item } | undefined;
+    setActiveHandItem(data?.item ?? null);
+  }
+
+  function handleDragCancel() {
+    setActiveHandItem(null);
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    const item = activeHandItem;
+    setActiveHandItem(null);
+    if (item === null || event.over?.id !== CHARACTER_DROP_ID) {
+      return;
+    }
+    if (!canEquip || item.wearableSlot === undefined || wear?.onEquip === undefined) {
+      return;
+    }
+    // 拖到角色身上：槽位由引擎决定；侧板不关，接着还能拖下一件。
+    void Promise.resolve(wear.onEquip(item)).catch(() => undefined);
   }
 
   function renderSheet(opened: Sheet) {
     switch (opened.kind) {
       case "me":
         return (
-          <Dialog title="本人" onClose={close}>
-            <MePanel view={view} onOpenItem={(name) => open({ kind: "item", name })} />
-          </Dialog>
+          <CharacterSheet
+            view={view}
+            activeItem={activeHandItem}
+            canEquip={canEquip}
+            pending={wear?.pending ?? false}
+            error={wear?.error ?? null}
+            onOpenItem={(name) => open({ kind: "item", name })}
+            onClose={close}
+          />
         );
       case "item": {
         // 穿脱之后这一件换了读数：浮窗按名字重读，手里不留旧快照。
@@ -308,7 +372,7 @@ export default function StagePage({
             onSelectRow={deck.setActiveRow}
             onReplace={deck.replace}
             onOpenItem={(name) => open({ kind: "item", name })}
-            onOpenSelf={() => open({ kind: "me" })}
+            onOpenSelf={() => replaceWith({ kind: "me" })}
             onClose={close}
           />
         );
@@ -324,95 +388,120 @@ export default function StagePage({
 
       {notice === undefined ? null : <div className="game__notice">{notice}</div>}
 
-      <section className="board" aria-label="当前舞台" ref={board}>
-        <MapCanvas
-          view={view}
-          onOpenStage={() => open({ kind: "stage" })}
-          onOpenExit={(node) => open({ kind: "exit", node })}
-          onOpenVisited={() => open({ kind: "places" })}
-        />
-        {/* 地图到此为止：下面这条操作带是另一层，手牌跨在交界上。 */}
-        <div className="board__dock" />
+      <DndContext
+        sensors={sensors}
+        collisionDetection={pointerWithin}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
+      >
+        <section className="board" aria-label="当前舞台" ref={board}>
+          <MapCanvas
+            view={view}
+            onOpenStage={() => open({ kind: "stage" })}
+            onOpenExit={(node) => open({ kind: "exit", node })}
+            onOpenVisited={() => open({ kind: "places" })}
+          />
+          {/* 地图到此为止：下面这条操作带是另一层，手牌跨在交界上。 */}
+          <div className="board__dock" />
 
-        {/* 手牌：当前行（主角 + 未装备道具），按行序横向滚动。 */}
-        <div className="board__seats">
-          <ul className="board__row" ref={seatRow}>
-            {handCards.length === 0 ? (
-              <li className="board__cell board__cell--empty">这一行还没有牌</li>
-            ) : (
-              handCards.map((id) => {
-                if (id === SELF_CARD_ID) {
-                  return (
+          {/* 手牌：当前行（主角 + 未装备道具），按行序横向滚动。 */}
+          <div className="board__seats">
+            <ul className="board__row" ref={seatRow}>
+              {handCards.length === 0 ? (
+                <li className="board__cell board__cell--empty">这一行还没有牌</li>
+              ) : (
+                handCards.map((id) => {
+                  if (id === SELF_CARD_ID) {
+                    return (
+                      <li key={id} className="board__cell">
+                        <SelfCard
+                          name={viewer.name}
+                          actorId={viewer.actorId}
+                          wearCount={wearCount}
+                          isNext={viewer.actorId === nowActorId}
+                          onOpen={openMe}
+                        />
+                      </li>
+                    );
+                  }
+                  const item = itemsByName.get(id);
+                  return item === undefined ? null : (
                     <li key={id} className="board__cell">
-                      <SelfCard
-                        name={viewer.name}
-                        actorId={viewer.actorId}
-                        wearCount={wearCount}
-                        isNext={viewer.actorId === nowActorId}
-                        onOpen={() => open({ kind: "me" })}
+                      <HandCard
+                        item={item}
+                        enabled={handDraggable}
+                        onOpen={() => open({ kind: "item", name: item.name })}
                       />
                     </li>
                   );
-                }
-                const item = itemsByName.get(id);
-                return item === undefined ? null : (
-                  <li key={id} className="board__cell">
-                    <ItemCard item={item} onOpen={() => open({ kind: "item", name: item.name })} />
-                  </li>
-                );
-              })
-            )}
-          </ul>
+                })
+              )}
+            </ul>
 
-          {/* 播放键钉在右下角：桌面上鼠标在手边，不必横穿一屏去点顶栏。 */}
-          {play === undefined ? null : (
-            <button
-              type="button"
-              className="play-fab"
-              disabled={play.pending}
-              onClick={step}
-              title={playHint}
-            >
-              <span className="play-fab__mark" aria-hidden="true">
-                ▶
-              </span>
-              <span className="play-fab__label">{playLabel}</span>
-            </button>
-          )}
-        </div>
-
-        {/*
-         * 第二层：泡泡浮在牌桌之上，出现时它就是最高层。
-         *
-         * 位置由卡片量出来（见上面的 useLayoutEffect），所以它比卡片宽也不挤卡片；
-         * 这一层盖住整片牌桌，下面那些卡与播放键在它在的时候点不动——点哪儿都只是收掉它。
-         */}
-        {placed.length === 0 ? null : (
-          // biome-ignore lint/a11y/noStaticElementInteractions: 这一层是遮罩不是控件：键盘走里面那颗泡泡按钮，鼠标点哪儿都关。
-          // biome-ignore lint/a11y/useKeyWithClickEvents: 同理，键盘的关闭由遮罩里的按钮承担。
-          <div className="board__bubbles" aria-live="polite" onClick={clear}>
-            {placed.map((bubble) => (
+            {/* 播放键钉在右下角：桌面上鼠标在手边，不必横穿一屏去点顶栏。 */}
+            {play === undefined ? null : (
               <button
-                key={bubble.actorId}
                 type="button"
-                className="bubble"
-                data-actor-id={bubble.actorId}
-                onClick={clear}
-                style={{
-                  left: bubble.left,
-                  bottom: bubble.bottom,
-                  width: bubble.width,
-                  ["--bubble-tail" as string]: `${bubble.tail}px`,
-                }}
+                className="play-fab"
+                disabled={play.pending}
+                onClick={step}
+                title={playHint}
               >
-                <span className="bubble__text">
-                  <span className="bubble__kind">[{bubble.kind}]</span>:{bubble.text}
+                <span className="play-fab__mark" aria-hidden="true">
+                  ▶
                 </span>
+                <span className="play-fab__label">{playLabel}</span>
               </button>
-            ))}
+            )}
           </div>
-        )}
-      </section>
+
+          {/*
+           * 第二层：泡泡浮在牌桌之上，出现时它就是最高层。
+           *
+           * 位置由卡片量出来（见上面的 useLayoutEffect），所以它比卡片宽也不挤卡片；
+           * 这一层盖住整片牌桌，下面那些卡与播放键在它在的时候点不动——点哪儿都只是收掉它。
+           */}
+          {placed.length === 0 ? null : (
+            // biome-ignore lint/a11y/noStaticElementInteractions: 这一层是遮罩不是控件：键盘走里面那颗泡泡按钮，鼠标点哪儿都关。
+            // biome-ignore lint/a11y/useKeyWithClickEvents: 同理，键盘的关闭由遮罩里的按钮承担。
+            <div className="board__bubbles" aria-live="polite" onClick={clear}>
+              {placed.map((bubble) => (
+                <button
+                  key={bubble.actorId}
+                  type="button"
+                  className="bubble"
+                  data-actor-id={bubble.actorId}
+                  onClick={clear}
+                  style={{
+                    left: bubble.left,
+                    bottom: bubble.bottom,
+                    width: bubble.width,
+                    ["--bubble-tail" as string]: `${bubble.tail}px`,
+                  }}
+                >
+                  <span className="bubble__text">
+                    <span className="bubble__kind">[{bubble.kind}]</span>:{bubble.text}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {sheets.map((sheet, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 栈只在栈尾进出，层数就是稳定的身份
+            <Fragment key={`${index}-${sheet.kind}`}>{renderSheet(sheet)}</Fragment>
+          ))}
+        </section>
+
+        <DragOverlay dropAnimation={null}>
+          {activeHandItem === null ? null : (
+            <div className="card card--item hand-overlay">
+              <ItemCardFace item={activeHandItem} />
+            </div>
+          )}
+        </DragOverlay>
+      </DndContext>
 
       {/* 右侧边缘的记录入口：常驻一条窄键，点开就是现有的记录侧板。 */}
       <button
@@ -444,11 +533,6 @@ export default function StagePage({
           open({ kind: "deck" });
         }}
       />
-
-      {sheets.map((sheet, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: 栈只在栈尾进出，层数就是稳定的身份
-        <Fragment key={`${index}-${sheet.kind}`}>{renderSheet(sheet)}</Fragment>
-      ))}
     </main>
   );
 }

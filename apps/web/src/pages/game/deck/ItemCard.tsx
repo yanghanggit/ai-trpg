@@ -17,31 +17,3 @@ export function ItemCardFace({ item }: { item: Item }) {
     </>
   );
 }
-
-/**
- * 一件道具的卡：手牌里是大卡，牌库里是小一档的紧凑卡；点击开现有道具浮窗。
- *
- * 牌库的拖拽由外层 `DeckDialog` 的 sortable 包装负责，这张卡只管「长什么样、点了做什么」。
- */
-export default function ItemCard({
-  item,
-  onOpen,
-  compact = false,
-}: {
-  item: Item;
-  onOpen: () => void;
-  compact?: boolean;
-}) {
-  const classes = ["card", "card--item", compact ? "card--deck" : ""].filter(Boolean).join(" ");
-
-  return (
-    <button
-      type="button"
-      className={classes}
-      aria-label={`${item.kindLabel} ${item.name}`}
-      onClick={onOpen}
-    >
-      <ItemCardFace item={item} />
-    </button>
-  );
-}
