@@ -258,6 +258,35 @@ describe("StagePage", () => {
     expect(screen.getByRole("dialog", { name: "干羊毛斗篷" })).toBeInTheDocument();
   });
 
+  it("手牌详情锁定上移：点第二张，第一张复位，详情换过去", () => {
+    renderGame();
+
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    fireEvent.click(self);
+    expect(self).toHaveClass("hand-card--active");
+    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
+
+    // 角色详情不是模态：直接点手牌上的另一张，详情换成它，主角卡复位。
+    const whistle = screen.getByRole("button", { name: /旧骨哨/ });
+    fireEvent.click(whistle);
+    expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "旧骨哨" })).toBeInTheDocument();
+    expect(self).not.toHaveClass("hand-card--active");
+    expect(whistle).toHaveClass("hand-card--active");
+
+    // 再点第三张：上一张复位，这一张锁定；详情仍然只有一层。
+    const candle = screen.getByRole("button", { name: /半截蜡烛/ });
+    fireEvent.click(candle);
+    expect(screen.getByRole("dialog", { name: "半截蜡烛" })).toBeInTheDocument();
+    expect(whistle).not.toHaveClass("hand-card--active");
+    expect(candle).toHaveClass("hand-card--active");
+
+    // ESC 关掉手牌详情，锁定的上移也跟着复位。
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(candle).not.toHaveClass("hand-card--active");
+  });
+
   it("角色详情按 ESC 关闭", () => {
     renderGame();
 

@@ -549,6 +549,12 @@ code {
   color: var(--accent);
 }
 
+.self-row--over {
+  border-color: var(--accent);
+  background: rgb(224 163 92 / 12%);
+  color: var(--accent);
+}
+
 .self-row__mark {
   font-size: 12px;
   font-weight: 700;
@@ -799,6 +805,16 @@ code {
   --dock: clamp(120px, 18vh, 190px);
   /* 手牌卡的宽：高按 7:10 反推。右侧「本人」侧板的下缘也避让它。 */
   --hand-card-w: clamp(132px, 11vw, 168px);
+  /* 卡片的「光晕」：悬浮抬起的距离、阴影半径、焦点轮廓。滚动容器必须留出这些像素，
+     否则第一张/最后一张卡的阴影或轮廓会在容器边上被切掉。 */
+  --card-lift: 8px;
+  --card-halo: 56px;
+  /* 悬浮/激活时轻微放大；放大后的边也在光晕里面。 */
+  --card-scale: 1.03;
+  /* 手牌下缘离牌桌底的距离：要把激活卡的投影也算进去，否则投影会在屏幕底被切。 */
+  --hand-bottom: 56px;
+  /* 手牌卡顶到同层详情面板的下缘：要容下抬起、放大和激活投影，面板不能压住卡的上边。 */
+  --hand-gap: 48px;
   position: relative;
   display: flex;
   flex: 1;
@@ -933,14 +949,24 @@ code {
   /* 高度由卡片自己定（见 .card 的比例），排不拉伸：卡片不被放大，多出来的空间留在下方。 */
   flex: 0 0 auto;
   gap: clamp(12px, 1.2vw, 18px);
-  margin: 0;
-  padding: 0 0 2px;
+  /* 三层留白：上 = 光晕 + 抬起，左右/下 = 光晕。负 margin 把外框收回，
+     卡片本身的位置和高度不变，只是滚动容器多了一圈可以画阴影的空间。 */
+  padding: calc(var(--card-halo) + var(--card-lift)) var(--card-halo) var(--card-halo);
+  margin: calc(-1 * (var(--card-halo) + var(--card-lift))) calc(-1 * var(--card-halo))
+    calc(-1 * var(--card-halo));
   list-style: none;
   overflow-x: auto;
   overflow-y: hidden;
+  scroll-padding-inline: var(--card-halo);
   scroll-snap-type: x proximity;
+  /* 留白只用来画光晕，不接鼠标：地图上的点仍然点得到；卡片自己恢复 pointer-events。 */
+  pointer-events: none;
   /* 卡片少时整排居中；撑满一格时退回左对齐，否则左边那几张会滑不出去。 */
   justify-content: safe center;
+}
+
+.board__row > li {
+  pointer-events: auto;
 }
 
 .board__row > li {
@@ -950,9 +976,47 @@ code {
   scroll-snap-align: start;
 }
 
-/* 手牌里的道具卡同时是拖拽源：拖起来时原卡留在行里当底，浮层跟着指针。 */
+/* 手牌卡：悬浮或详情锁定在上时才抬起一点。整张卡也是拖拽源。 */
+.hand-card {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.hand-card:hover,
+.hand-card.hand-card--active {
+  z-index: 1;
+  transform: translateY(calc(-1 * var(--card-lift))) scale(var(--card-scale));
+  border-color: var(--accent);
+}
+
+.hand-card.hand-card--active {
+  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand-card {
+    transition: none;
+  }
+}
+
+/* 手牌里的卡同时是拖拽源：拖起来时原卡留在行里当底，浮层跟着指针。 */
 .hand-card--dragging {
   opacity: 0.3;
+  transform: none;
+  cursor: grabbing;
+}
+
+/* 被拖卡的占位：和实卡同尺寸，虚化、虚线；不参与指针命中。 */
+.hand-ghost {
+  opacity: 0.3;
+  border-style: dashed;
+  box-shadow: none;
+  pointer-events: none;
 }
 
 .hand-overlay {
@@ -1213,12 +1277,13 @@ code {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 0 clamp(120px, 10vw, 150px) 12px clamp(170px, 15vw, 210px);
+  padding: 0 clamp(120px, 10vw, 150px) var(--hand-bottom) clamp(170px, 15vw, 210px);
   pointer-events: none;
 }
 
 .board__seats .board__row {
-  pointer-events: auto;
+  /* 行本身仍要能滚动；光晕留白不接鼠标见上。 */
+  pointer-events: none;
 }
 
 .play-fab {
@@ -1489,13 +1554,16 @@ code {
    不是原生 dialog，没有遮罩；下缘停在手牌卡顶之上，手牌始终看得见、点得动。 */
 .character-detail {
   position: absolute;
-  bottom: calc(var(--hand-card-w) * 1.4286 + 34px);
+  bottom: calc(var(--hand-card-w) * 1.4286 + var(--hand-bottom) + var(--hand-gap));
   left: 50%;
   z-index: 4;
   display: flex;
   flex-direction: column;
   width: min(1040px, calc(100% - 48px));
-  height: min(560px, calc(100% - var(--hand-card-w) * 1.4286 - 54px));
+  height: min(
+    560px,
+    calc(100% - var(--hand-card-w) * 1.4286 - var(--hand-bottom) - var(--hand-gap) - 20px)
+  );
   overflow: hidden;
   border: 1px solid #e0a35c4d;
   border-radius: 16px;
@@ -1623,6 +1691,27 @@ code {
   font-weight: 600;
 }
 
+/* 手牌道具的同层详情：和角色详情一样停在手牌卡顶之上，没有遮罩，手牌可点可拖。 */
+.item-detail {
+  position: absolute;
+  bottom: calc(var(--hand-card-w) * 1.4286 + var(--hand-bottom) + var(--hand-gap));
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100% - 48px));
+  max-height: min(
+    560px,
+    calc(100% - var(--hand-card-w) * 1.4286 - var(--hand-bottom) - var(--hand-gap) - 20px)
+  );
+  overflow: hidden;
+  border: 1px solid #e0a35c4d;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #141b24f7, #0e141bf7);
+  box-shadow: 0 26px 60px rgb(0 0 0 / 55%);
+  transform: translateX(-50%);
+}
+
 .sheet::backdrop {
   background: rgb(4 6 9 / 70%);
   backdrop-filter: blur(2px);
@@ -1675,6 +1764,14 @@ code {
   /* 滚到头之后别再把手势交给后面那一页：弹窗里的滚动只属于弹窗。 */
   overscroll-behavior: contain;
   max-height: calc(80vh - 62px);
+}
+
+/* 同层道具详情：面板本身有上限，内容区跟着收缩、自己滚，不把底边撑破。 */
+.item-detail .sheet__body {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
 }
 
 .sheet__footer {
@@ -1945,9 +2042,11 @@ code {
   align-items: stretch;
   gap: 10px;
   min-height: 0;
-  padding: 6px 2px 8px;
+  /* 牌库卡没有投影，只需要给焦点轮廓留出四周的空间。 */
+  padding: 10px 12px;
   overflow-x: auto;
   overflow-y: hidden;
+  scroll-padding-inline: 12px;
   scroll-snap-type: x proximity;
 }
 

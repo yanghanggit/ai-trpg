@@ -19,6 +19,11 @@ type ItemDialogProps = {
    * 不额外解释、也不藏起来：位置和字都还在，只是这一下现在按不动。
    */
   locked?: boolean;
+  /**
+   * 同层详情：手牌点开的道具用这一档——它不是原生 `<dialog>`，没有遮罩，
+   * 底部手牌仍然悬停、点击、拖动；ESC 由页面接。牌库里点开的仍然是模态浮窗。
+   */
+  layer?: boolean;
 };
 
 /**
@@ -35,6 +40,7 @@ export default function ItemDialog({
   pending = false,
   error = null,
   locked = false,
+  layer = false,
 }: ItemDialogProps) {
   const worn = item.wornSlot;
   const wearable = item.wearableSlot;
@@ -47,9 +53,10 @@ export default function ItemDialog({
         ? null
         : { label: "卸下", run: onUnequip };
 
-  return (
-    // 穿在哪不占一行：跟在名字后面当标记，位置在标题上，读一眼就知道这件在不在身上。
-    <Dialog title={item.name} aside={wearTagOf(item)} onClose={onClose}>
+  const tag = wearTagOf(item);
+  // 穿在哪不占一行：跟在名字后面当标记，位置在标题上，读一眼就知道这件在不在身上。
+  const content = (
+    <>
       <dl className="rows">
         <div>
           <dt>大类</dt>
@@ -84,6 +91,27 @@ export default function ItemDialog({
           </button>
         </div>
       )}
+    </>
+  );
+
+  if (layer) {
+    return (
+      <section className="item-detail" role="dialog" aria-label={item.name}>
+        <header className="sheet__header">
+          <h2>{item.name}</h2>
+          {tag === undefined ? null : <span className="sheet__aside">{tag}</span>}
+          <button type="button" className="sheet__close" onClick={onClose}>
+            关闭
+          </button>
+        </header>
+        <div className="sheet__body">{content}</div>
+      </section>
+    );
+  }
+
+  return (
+    <Dialog title={item.name} aside={tag} onClose={onClose}>
+      {content}
     </Dialog>
   );
 }

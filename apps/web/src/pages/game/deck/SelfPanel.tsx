@@ -1,5 +1,6 @@
+import { useDroppable } from "@dnd-kit/core";
 import type { GameView } from "../../../features/games/useGameView";
-import { DECK_ROW_MARKS, type DeckRows } from "./deck";
+import { DECK_ROW_MARKS, type DeckRows, HAND_ROW_DROP_PREFIX } from "./deck";
 
 /**
  * 左下角的本人面板：左边「本人」按钮开菜单，右边四个竖排按钮。
@@ -57,19 +58,50 @@ export default function SelfPanel({
         {rows.map((names, index) => {
           const mark = DECK_ROW_MARKS[index] ?? String(index + 1);
           return (
-            <button
+            <RowDropButton
               key={mark}
-              type="button"
-              className={`self-row${index === activeRow ? " self-row--active" : ""}`}
-              aria-label={`第 ${mark} 行，${names.length} 张`}
-              onClick={() => onSelectRow(index)}
-            >
-              <span className="self-row__mark">{mark}</span>
-              <span className="self-row__count">{names.length}</span>
-            </button>
+              index={index}
+              mark={mark}
+              count={names.length}
+              active={index === activeRow}
+              onSelect={() => onSelectRow(index)}
+            />
           );
         })}
       </div>
     </div>
+  );
+}
+
+/**
+ * 一行按钮：点一下切手牌；拖着手牌经过时它是落点——手牌会立刻切到这一行，
+ * 让人看得见牌要落到哪儿。行号与张数只读投影，不在这里改。
+ */
+function RowDropButton({
+  index,
+  mark,
+  count,
+  active,
+  onSelect,
+}: {
+  index: number;
+  mark: string;
+  count: number;
+  active: boolean;
+  onSelect: () => void;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: `${HAND_ROW_DROP_PREFIX}${index}` });
+  return (
+    <button
+      ref={setNodeRef}
+      type="button"
+      className={`self-row${active ? " self-row--active" : ""}${isOver ? " self-row--over" : ""}`}
+      aria-label={`第 ${mark} 行，${count} 张`}
+      title={`第 ${mark} 行`}
+      onClick={onSelect}
+    >
+      <span className="self-row__mark">{mark}</span>
+      <span className="self-row__count">{count}</span>
+    </button>
   );
 }

@@ -26,6 +26,7 @@ import {
   DECK_ROW_DROP_PREFIX,
   DECK_ROW_MARKS,
   type DeckRows,
+  DRAG_PLACEHOLDER_ID,
   insertionIndex,
   moveCard,
   resolveDrop,
@@ -37,9 +38,6 @@ import { SelfCardFace } from "./SelfCard";
 
 type Item = GameView["viewer"]["items"][number];
 type ItemMap = Map<string, Item>;
-
-/** 拖动时行里的临时占位 id；只活在预览里，不落到 `useDeck` 的正式牌库。 */
-const PLACEHOLDER_ID = "__drag_placeholder__";
 
 /**
  * 指针落在卡片上时按卡片排序；落在行头或空行里时按整行接收。
@@ -62,7 +60,7 @@ const deckCollisionDetection: CollisionDetection = (args) => {
  * 拖动时并不在原顺序上做交换动画，而是先把被拖的卡从行里拿出来，换成一张
  * 虚化占位，然后把占位**实时**移到当前落点：底下的牌已经是最终顺序。
  * 浮层跟着指针走；松手只是把占位换成实卡，所以没有交换/回弹动画。
- * 占位是 `PLACEHOLDER_ID`，只存在于这一层预览里；取消就丢弃预览。
+ * 占位是 `DRAG_PLACEHOLDER_ID`，只存在于这一层预览里；取消就丢弃预览。
  */
 export default function DeckDialog({
   view,
@@ -120,7 +118,7 @@ export default function DeckDialog({
     const fromIndex = rows[fromRow]?.indexOf(active) ?? 0;
     // 手一按下，原位置就变成虚化占位；之后的移动只挪这个占位。
     const preview = rows.map((names) => [...names]);
-    preview[fromRow]?.splice(fromIndex, 1, PLACEHOLDER_ID);
+    preview[fromRow]?.splice(fromIndex, 1, DRAG_PLACEHOLDER_ID);
     setPreviewRows(preview);
   }
 
@@ -133,7 +131,7 @@ export default function DeckDialog({
       return;
     }
     const overId = String(over.id);
-    if (overId === PLACEHOLDER_ID) {
+    if (overId === DRAG_PLACEHOLDER_ID) {
       return;
     }
     setPreviewRows((previous) => {
@@ -146,7 +144,7 @@ export default function DeckDialog({
       }
       // 用**被拖卡的中心**和行内实卡的中心排插入位；占位自己不算，
       // 否则它每挪一格都会改变被比较的中心，越拖越跳。
-      const ghostIndex = previous[target.row]?.indexOf(PLACEHOLDER_ID) ?? -1;
+      const ghostIndex = previous[target.row]?.indexOf(DRAG_PLACEHOLDER_ID) ?? -1;
       let index = target.index;
       const start = activeRect.current;
       if (start !== null) {
@@ -167,7 +165,7 @@ export default function DeckDialog({
       // `insertionIndex` 给的是「拿掉占位之后」的下标；`moveCard` 要的是移动前的下标，
       // 占位在目标前面时补一位，否则同一行往右永远挪不动。
       const toIndex = ghostIndex !== -1 && ghostIndex < index ? index + 1 : index;
-      const next = moveCard(previous, PLACEHOLDER_ID, target.row, toIndex);
+      const next = moveCard(previous, DRAG_PLACEHOLDER_ID, target.row, toIndex);
       return sameRows(previous, next) ? previous : next;
     });
   }
@@ -191,12 +189,12 @@ export default function DeckDialog({
     if (preview === null || active === null) {
       return;
     }
-    const row = preview.findIndex((names) => names.includes(PLACEHOLDER_ID));
+    const row = preview.findIndex((names) => names.includes(DRAG_PLACEHOLDER_ID));
     const target = preview[row];
     if (row === -1 || target === undefined) {
       return;
     }
-    const index = target.indexOf(PLACEHOLDER_ID);
+    const index = target.indexOf(DRAG_PLACEHOLDER_ID);
     // 占位已经在最终位置：直接把占位换成实卡，整副牌一次性落到正式状态。
     const next = preview.map((names) => [...names]);
     const nextTarget = next[row];
@@ -310,7 +308,7 @@ function DeckRow({
       <div className="deck-row__cards">
         <SortableContext items={[...names]} strategy={horizontalListSortingStrategy}>
           {names.map((id) =>
-            id === PLACEHOLDER_ID ? (
+            id === DRAG_PLACEHOLDER_ID ? (
               <GhostCard
                 key={id}
                 item={ghostItem}
@@ -349,7 +347,7 @@ function GhostCard({
   wearCount: number;
   isSelf: boolean;
 }) {
-  const { setNodeRef } = useDroppable({ id: PLACEHOLDER_ID });
+  const { setNodeRef } = useDroppable({ id: DRAG_PLACEHOLDER_ID });
   return (
     <div
       ref={setNodeRef}

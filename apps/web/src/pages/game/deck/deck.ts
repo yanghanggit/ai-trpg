@@ -13,6 +13,15 @@ export const DECK_ROW_MARKS = ["I", "II", "III"] as const;
 /** 「我」在牌库里的卡 id；它不来自 `viewer.items`，但和道具一样占一个位置。 */
 export const SELF_CARD_ID = "__self__";
 
+/** 拖动时行里的临时占位 id；只活在预览里，不落到 `useDeck` 的正式牌库。 */
+export const DRAG_PLACEHOLDER_ID = "__drag_placeholder__";
+
+/** 手牌这一行的 droppable id；牌库的三行用 `DECK_ROW_DROP_PREFIX`。 */
+export const HAND_ROW_DROP_ID = "hand-row";
+
+/** 手牌拖到左下角某一行按钮时的 droppable id 前缀。 */
+export const HAND_ROW_DROP_PREFIX = "hand-row-";
+
 /** 牌库只关心名字；道具与「我」都是同一层的卡。 */
 export type DeckItem = { name: string };
 

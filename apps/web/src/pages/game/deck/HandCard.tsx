@@ -1,29 +1,48 @@
 import { useDraggable } from "@dnd-kit/core";
 import { useRef } from "react";
 import type { GameView } from "../../../features/games/useGameView";
+import { SELF_CARD_ID } from "./deck";
 import { ItemCardFace } from "./ItemCard";
+import { SelfCardFace } from "./SelfCard";
 
 type Item = GameView["viewer"]["items"][number];
 
 /**
- * 手牌上的一张道具卡。
+ * 手牌上的一张卡：主角和道具共用这一层。
  *
  * 整张卡既是按钮，也是拖拽源：按下后移动超过阈值才开始拖，原地松手仍然是点开详情。
- * 拖拽只在「本人」展开、且轮到自己时打开（见 `StagePage` 的 `enabled`）。
+ * 拖拽永远打开——整理牌不是行动，不该等自己的回合；只有拖到立绘区那一下才看回合。
+ * `active` 是「它的详情正开着」：鼠标移开也保持上移，直到点开另一张或关掉详情。
  */
 export default function HandCard({
+  cardId,
   item,
-  enabled,
+  label,
+  active,
+  now = false,
+  wearCount = 0,
+  name = "",
+  actorId,
   onOpen,
 }: {
-  item: Item;
-  enabled: boolean;
+  cardId: string;
+  item?: Item;
+  label: string;
+  active: boolean;
+  /** 轮到我：主角卡带亮带与 ▶。 */
+  now?: boolean;
+  /** 主角卡上的「穿戴 n」。 */
+  wearCount?: number;
+  /** 主角名字，只有主角卡用。 */
+  name?: string;
+  /** 主角卡上的 actor id：外观泡泡按它找卡片。 */
+  actorId?: string;
   onOpen: () => void;
 }) {
+  const isSelf = cardId === SELF_CARD_ID;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `hand:${item.name}`,
-    data: { item },
-    disabled: !enabled,
+    id: `hand:${cardId}`,
+    data: { cardId, item },
   });
   /** 这一次按下之后有没有真正拖起来：拖过就不再把松手当成点击。 */
   const moved = useRef(false);
@@ -46,12 +65,25 @@ export default function HandCard({
     }
   }
 
+  const classes = [
+    "card",
+    isSelf ? "card--self" : "card--item",
+    "hand-card",
+    now ? "card--now" : "",
+    active ? "hand-card--active" : "",
+    isDragging ? "hand-card--dragging" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <button
       ref={setNodeRef}
       type="button"
-      className={`card card--item${isDragging ? " hand-card--dragging" : ""}`}
-      aria-label={`${item.kindLabel} ${item.name}`}
+      className={classes}
+      aria-label={label}
+      data-hand-card={cardId}
+      data-actor-id={actorId}
       onClick={() => {
         if (!moved.current) {
           onOpen();
@@ -62,7 +94,18 @@ export default function HandCard({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
     >
-      <ItemCardFace item={item} />
+      {isSelf ? (
+        <>
+          {now ? (
+            <span className="card__now" title="轮到我">
+              ▶
+            </span>
+          ) : null}
+          <SelfCardFace name={name} wearCount={wearCount} />
+        </>
+      ) : item === undefined ? null : (
+        <ItemCardFace item={item} />
+      )}
     </button>
   );
 }
