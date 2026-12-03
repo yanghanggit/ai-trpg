@@ -445,8 +445,8 @@ code {
   font-weight: 600;
 }
 
-/* 左下角的小骷髅：顶部让出来之后，本人、读数与入口都收在它打开的菜单里。 */
-.self-fab {
+/* 左下角的本人面板：左半肖像（菜单），右半是牌库四行（当前行高亮）。 */
+.self-panel {
   position: fixed;
   left: clamp(14px, 2vw, 28px);
   bottom: clamp(14px, 2vw, 28px);
@@ -460,86 +460,119 @@ code {
   border: 1px solid var(--line);
   border-radius: 18px;
   background: linear-gradient(180deg, var(--panel-soft), var(--panel));
-  color: var(--accent);
-  font: inherit;
-  cursor: pointer;
   box-shadow: 0 18px 40px rgb(0 0 0 / 50%);
 }
 
-.self-fab:hover {
+.self-panel__self {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  border: 1px solid #e0a35c4d;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 3%);
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.self-panel__self:hover {
   border-color: var(--accent);
 }
 
-.self-fab:focus-visible {
+.self-panel__self:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* 左半是一张竖着的肖像位：骷髅放在拱形框里，不铺任何说明。 */
-.self-fab__portrait {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  border: 1px solid #e0a35c4d;
-  border-radius: 60px 60px 12px 12px;
-  background:
-    radial-gradient(circle at 50% 34%, rgb(224 163 92 / 16%), transparent 64%),
-    linear-gradient(180deg, #16202b, #0e141b);
+.self-panel__label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
 }
 
-.self-fab__portrait svg {
-  width: clamp(36px, 4vw, 52px);
-  height: auto;
-}
-
-/* 右半是一条竖排读数：生命在上，三项源属性在下。 */
-.self-fab__meters {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: space-between;
-  width: 40px;
-  padding: 4px 0 2px 8px;
-  border-left: 1px solid var(--line);
-}
-
-.self-fab__hp {
-  font-size: 20px;
+.self-panel__hp {
+  font-size: 14px;
   font-weight: 700;
   line-height: 1;
   color: var(--text);
 }
 
-.self-fab__max {
-  font-size: 10px;
+.self-panel__max {
+  font-size: 9px;
   font-weight: 400;
   color: var(--muted);
 }
 
-.self-fab__stat {
+.self-panel__rows {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 48px;
+  padding: 2px 0;
+}
+
+.self-row {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  justify-content: center;
+  gap: 2px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
   color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
 }
 
-.self-fab__stat-label {
-  font-size: 9px;
-  letter-spacing: 0.02em;
+.self-row:hover {
+  color: var(--accent);
 }
 
-.self-fab__stat-value {
+.self-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.self-row--active {
+  border-color: #e0a35c66;
+  background: rgb(224 163 92 / 8%);
+  color: var(--accent);
+}
+
+.self-row__mark {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.self-row__count {
+  color: var(--text);
   font-size: 14px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
-  color: var(--text);
 }
 
-/* 菜单：身份与属性在上，五个入口在下。 */
+.self-row--active .self-row__count {
+  color: var(--accent);
+}
+
+/* 菜单：身份与生命在上，四个入口在下。 */
+.menu__hp {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
 .menu__self {
   display: flex;
   align-items: center;
@@ -899,6 +932,13 @@ code {
   scroll-snap-align: start;
 }
 
+.board__cell--empty {
+  align-items: center;
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /*
  * 泡泡这一层：牌桌上面另开的一层，不参与排版。
  *
@@ -977,6 +1017,35 @@ code {
   cursor: pointer;
 }
 
+/* 道具卡：手牌用大卡，牌库用紧凑卡；穿着标记压在右上角。 */
+.card__worn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #17181a;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.card--deck {
+  width: clamp(88px, 7vw, 112px);
+  gap: 4px;
+  padding: 8px 9px 9px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.card--deck .card__worn {
+  top: 5px;
+  right: 5px;
+  padding: 0 4px;
+  font-size: 8px;
+}
+
 /* 锚点是舞台上的东西，不是主角：同一个比例里小一号，排在一起一眼分得出两类。
    宽度按舞台卡的比例缩，内距跟着缩；字号在后面跟基础样式一起覆盖。 */
 .card--anchor {
@@ -1022,6 +1091,18 @@ code {
   font-size: 12px;
   line-height: 1.5;
   color: var(--muted);
+}
+
+.card--deck .card__kind {
+  font-size: 9px;
+}
+
+.card--deck .card__title {
+  font-size: 13px;
+}
+
+.card--deck .card__hint {
+  font-size: 9px;
 }
 
 /* 卡面上的计数：这是要一眼看见的东西，比提示文字更亮一档。 */
@@ -1448,6 +1529,23 @@ code {
   overflow-y: auto;
 }
 
+/* 牌库页：接近整页的管理面板，四行横向滚动。 */
+.sheet--deck {
+  width: min(1180px, calc(100vw - 40px));
+  height: min(920px, calc(100vh - 24px));
+  max-height: calc(100vh - 24px);
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet--deck .sheet__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  max-height: none;
+  overflow: hidden;
+}
+
 /* 四列网格；空格子与道具同尺寸，所以行数与面积不会随道具数量跳。 */
 .slots {
   display: grid;
@@ -1553,4 +1651,130 @@ code {
 .readout b,
 .readout strong {
   color: var(--text);
+}
+
+/* ---------------------------------------------------------------- 牌库 */
+
+.deck {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.deck__rows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.deck-row {
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.deck-row--active {
+  border-top-color: #e0a35c66;
+}
+
+.deck-row__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.deck-row__head:hover,
+.deck-row--active .deck-row__head {
+  color: var(--accent);
+}
+
+.deck-row__mark {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.deck-row__count {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-row__cards {
+  display: flex;
+  gap: 10px;
+  min-height: 92px;
+  padding: 6px 2px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+}
+
+.deck-row__cards--over {
+  border-radius: 12px;
+  background: rgb(224 163 92 / 6%);
+  box-shadow: inset 0 0 0 1px rgb(224 163 92 / 35%);
+}
+
+.deck-row__empty {
+  align-self: center;
+  margin: 0 auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.deck-card {
+  position: relative;
+  flex: 0 0 auto;
+  padding-top: 8px;
+  scroll-snap-align: start;
+}
+
+.deck-card--dragging {
+  opacity: 0.35;
+}
+
+.deck-card__grip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 2;
+  width: 28px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1;
+  cursor: grab;
+  transform: translate(-50%, -50%);
+}
+
+.deck-card__grip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.deck-card__grip:active {
+  cursor: grabbing;
+}
+
+.deck-overlay {
+  width: 112px;
+  box-shadow: 0 20px 40px rgb(0 0 0 / 55%);
+  transform: rotate(2deg);
 }

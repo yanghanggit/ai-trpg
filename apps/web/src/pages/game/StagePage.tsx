@@ -2,14 +2,18 @@ import { Fragment, type ReactNode, useLayoutEffect, useRef, useState } from "rea
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
 import Dialog from "./Dialog";
+import DeckDialog from "./deck/DeckDialog";
+import { SELF_CARD_ID } from "./deck/deck";
+import ItemCard from "./deck/ItemCard";
+import SelfCard from "./deck/SelfCard";
+import SelfPanel from "./deck/SelfPanel";
+import { useDeck } from "./deck/useDeck";
 import ItemDialog from "./ItemDialog";
 import MenuDialog, { type MenuChoice } from "./MenuDialog";
 import ExitPanel from "./map/ExitPanel";
 import MapCanvas from "./map/MapCanvas";
 import type { MapNode } from "./map/mapView";
-import ActorPanel from "./panels/ActorPanel";
 import AnchorPanel from "./panels/AnchorPanel";
-import InventoryPanel from "./panels/InventoryPanel";
 import MePanel from "./panels/MePanel";
 import PeoplePanel from "./panels/PeoplePanel";
 import PlacesPanel from "./panels/PlacesPanel";
@@ -18,22 +22,21 @@ import { type StageBubble, useAppearanceBubble } from "./useAppearanceBubble";
 import { useUnreadMessages } from "./useUnreadMessages";
 
 /**
- * 打开的是哪一张浮窗。卡片与顶部按钮共用这一个状态。
+ * 打开的是哪一张浮窗。卡片、地图节点与左下面板共用这一个状态。
  *
- * 浮窗是个栈：本人里点 inventory 会在它上面再开一层，关掉这一层退回去。
+ * 浮窗是栈：牌库里点一件东西，道具浮窗压在牌库上，关掉这一层退回去。
  */
 type Sheet =
   | { kind: "me" }
-  | { kind: "inventory" }
   | { kind: "people" }
   | { kind: "places" }
   | { kind: "act" }
   | { kind: "history" }
   | { kind: "stage" }
   | { kind: "menu" }
+  | { kind: "deck" }
   | { kind: "exit"; node: MapNode }
   | { kind: "anchor"; anchor: GameView["stage"]["anchors"][number] }
-  | { kind: "actor"; actor: GameView["stage"]["actors"][number] }
   // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
   | { kind: "item"; name: string };
 
@@ -41,7 +44,6 @@ type Sheet =
 const MENU_SHEETS: Record<MenuChoice, Sheet> = {
   me: { kind: "me" },
   act: { kind: "act" },
-  inventory: { kind: "inventory" },
   people: { kind: "people" },
   places: { kind: "places" },
 };
@@ -64,16 +66,15 @@ type StagePageProps = {
   /**
    * 「可用动作」浮窗：只显示此刻能用的动作清单，内容由外层注入。
    * 它是能力读数，不是行动入口——所以页面只负责开与关，不在这里接提交。
-   * 清单要连服务端才拿得到，页面只负责开与关；mock 传 fixture，同一个按钮照样点得开。
+   * 清单要连服务端才拿得到；mock 传 fixture，同一个按钮照样点得开。
    */
   renderActions: (args: { onClose: () => void }) => ReactNode;
   /** 顶上的一条提示（例如「这一局有回合在跑」）；内容由外层决定，页面只留位置。 */
   notice?: ReactNode;
   /**
-   * 当前顺位：只用来给在场角色排序与标出「轮到谁」。
+   * 当前顺位：播放键的字与穿脱的锁定读它。
    *
-   * 顺位是全世界的，卡片只有这一个舞台的人，两个集合不等——所以顺序按名次，
-   * 不在这条顺位上的（顺位开后进来的、之后出生的）按投影原序接在末尾。
+   * 手牌已经不再按在场角色排序——「轮到谁」只看播放键（播放 / 行动 / 空过）。
    */
   order?: ActionOrder | null;
   /** 播放键：按一下走一个人。编排在容器里跑，页面只画一颗键。 */
@@ -93,33 +94,14 @@ type StagePageProps = {
   };
 };
 
-/** 按顺位名次排在场的人；没有名次的接在末尾，保持投影原序。 */
-function orderedBySeat<T extends { actorId: string }>(
-  actors: readonly T[],
-  order: ActionOrder | null | undefined,
-): T[] {
-  const seats = new Map<string, number>();
-  for (const entry of order?.entries ?? []) {
-    seats.set(entry.actorId, entry.position);
-  }
-  const rank = (actor: T) => seats.get(actor.actorId) ?? Number.MAX_SAFE_INTEGER;
-  // 排序稳定：没上榜的人名次相同，相对次序仍是投影给的。
-  return [...actors].sort((left, right) => rank(left) - rank(right));
-}
-
 /**
  * 舞台页：一位观看者此刻所见的这一个舞台。只吃观看者投影，不取数、不读路由。
  *
  * 名字里的「舞台」就是契约里的 `ActorView.stage`：这一页回答「我在哪、看得见什么」，
  * 不是「这一局」的全部界面——配置、回放之类的局级页面将来是它的兄弟，不归它管。
  *
- * 顶部不再常驻任何东西：身份、读数与入口都收在左下角小骷髅打开的菜单里，先把整片版面
- * 让给地图。菜单是临时的选择器，选一项就换成那一项；地图与手牌落位后会逐步缩小。
- *
- * 核心区是一张已知地图与一手牌：地图只画地方（当前舞台、出口、走过的舞台），手牌放在场的人；
- * 锚点与环境这些细节留给点开舞台点之后的浮窗。
- * 卡片与地图节点只放名字与可扫读的读数；描写类文本（环境、外观）都在浮窗里——
- * 那是给模型读的上下文，不是主页要铺的东西。
+ * 顶部留一条空栏；核心是一张已知地图与一手牌：地图只画地方（当前舞台、出口、走过的
+ * 舞台），手牌是「我 + 全部道具」。左下角的面板是牌库的四行入口，右缘是记录。
  */
 export default function StagePage({
   view,
@@ -132,8 +114,8 @@ export default function StagePage({
 }: StagePageProps) {
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const { stage, viewer } = view;
-  const maxHp = viewer.stats.find((stat) => stat.key === "maxHp")?.value ?? 0;
-  /** 这一刻该谁动手；空表示顺位没跑起来，卡片只按原序排。 */
+  const deck = useDeck(view.viewer.items);
+  /** 这一刻该谁动手；空表示顺位没跑起来。 */
   const nowActorId = order?.nextActor?.actorId ?? null;
   /** 现在是不是我的回合：穿脱是一次行动，只在自己的回合里发生。 */
   const myTurn = nowActorId !== null && nowActorId === viewer.actorId;
@@ -150,12 +132,17 @@ export default function StagePage({
       : myTurn
         ? "这一回合空过：不落动作，计数照加"
         : "让他按自己的意思行动";
-  // 浮窗是栈：本人里点背包会压在它上面，关掉这一层退回去一层。
+  // 浮窗是栈：牌库里点道具会压在它上面，关掉这一层退回去一层。
   const open = (next: Sheet) => setSheets((previous) => [...previous, next]);
   const close = () => setSheets((previous) => previous.slice(0, -1));
 
   const { unread, markRead } = useUnreadMessages(view.messageCursor);
-  const { bubbles, clear } = useAppearanceBubble(stage.actors);
+  // 手牌只画「我 + 道具」：外观泡泡也只跟「我」，旁人的变化走记录。
+  const selfActor = stage.actors.find((actor) => actor.self);
+  const { bubbles, clear } = useAppearanceBubble(selfActor === undefined ? [] : [selfActor]);
+
+  const itemsByName = new Map(view.viewer.items.map((item) => [item.name, item]));
+  const handCards = deck.rows[deck.activeRow] ?? [];
 
   const board = useRef<HTMLElement>(null);
   const seatRow = useRef<HTMLUListElement>(null);
@@ -256,15 +243,6 @@ export default function StagePage({
             <MePanel view={view} />
           </Dialog>
         );
-      case "inventory":
-        return (
-          <Dialog title="背包" onClose={close} variant="gridfill">
-            <InventoryPanel
-              items={view.viewer.items}
-              onOpenItem={(name) => open({ kind: "item", name })}
-            />
-          </Dialog>
-        );
       case "item": {
         // 穿脱之后这一件换了读数：浮窗按名字重读，手里不留旧快照。
         const item = view.viewer.items.find((entry) => entry.name === opened.name);
@@ -310,16 +288,23 @@ export default function StagePage({
             <ExitPanel node={opened.node} />
           </Dialog>
         );
-      case "actor":
-        return (
-          <Dialog title={opened.actor.name} onClose={close}>
-            <ActorPanel actor={opened.actor} />
-          </Dialog>
-        );
       case "act":
         return renderActions({ onClose: close });
       case "menu":
         return <MenuDialog view={view} onClose={close} onChoose={chooseFromMenu} />;
+      case "deck":
+        return (
+          <DeckDialog
+            view={view}
+            rows={deck.rows}
+            activeRow={deck.activeRow}
+            onSelectRow={deck.setActiveRow}
+            onMove={deck.move}
+            onOpenItem={(name) => open({ kind: "item", name })}
+            onOpenSelf={() => open({ kind: "me" })}
+            onClose={close}
+          />
+        );
       case "history":
         return renderHistory({ slug: view.game.slug, onClose: close });
     }
@@ -342,45 +327,36 @@ export default function StagePage({
         {/* 地图到此为止：下面这条操作带是另一层，手牌跨在交界上。 */}
         <div className="board__dock" />
 
-        {/* 角色行连它右边那颗播放键一起包起来：键的下边缘要贴着卡片的下边缘。 */}
+        {/* 手牌：最左是「我」，后面是牌库里的全部道具，按行序横向滚动。 */}
         <div className="board__seats">
           <ul className="board__row" ref={seatRow}>
-            {orderedBySeat(stage.actors, order).map((item) => {
-              // 两个通道分开：「我」走配色（恒定的身份），「轮到谁」走位置与符号（会变的时刻）。
-              const card = [
-                "card",
-                item.self ? "card--self" : "",
-                item.actorId === nowActorId ? "card--now" : "",
-                item.alive ? "" : "card--faded",
-              ]
-                .filter(Boolean)
-                .join(" ");
-              return (
-                <li key={item.actorId} className="board__cell">
-                  <button
-                    type="button"
-                    className={card}
-                    data-actor-id={item.actorId}
-                    onClick={() =>
-                      item.self ? open({ kind: "me" }) : open({ kind: "actor", actor: item })
-                    }
-                  >
-                    {item.actorId === nowActorId ? (
-                      <span className="card__now" title="轮到他">
-                        ▶
-                      </span>
-                    ) : null}
-                    <span className="card__kind">{item.self ? "我" : "角色"}</span>
-                    <span className="card__title">{item.name}</span>
-                    {/* 引用（`#12` 或称呼）不上面板：点开这张卡里面就有，卡面只留人物。 */}
-                    {item.alive ? null : <span className="card__hint">已死</span>}
-                  </button>
-                </li>
-              );
-            })}
+            {handCards.length === 0 ? (
+              <li className="board__cell board__cell--empty">这一行还没有牌</li>
+            ) : (
+              handCards.map((id) => {
+                if (id === SELF_CARD_ID) {
+                  return (
+                    <li key={id} className="board__cell">
+                      <SelfCard
+                        name={viewer.name}
+                        actorId={viewer.actorId}
+                        isNext={viewer.actorId === nowActorId}
+                        onOpen={() => open({ kind: "me" })}
+                      />
+                    </li>
+                  );
+                }
+                const item = itemsByName.get(id);
+                return item === undefined ? null : (
+                  <li key={id} className="board__cell">
+                    <ItemCard item={item} onOpen={() => open({ kind: "item", name: item.name })} />
+                  </li>
+                );
+              })
+            )}
           </ul>
 
-          {/* 同一颗键钉在卡片行右侧的空白里：桌面上鼠标在手边，不必横穿一屏去点顶栏。 */}
+          {/* 播放键钉在右下角：桌面上鼠标在手边，不必横穿一屏去点顶栏。 */}
           {play === undefined ? null : (
             <button
               type="button"
@@ -450,59 +426,21 @@ export default function StagePage({
         )}
       </button>
 
-      {/* 左下角的小骷髅：身份、读数与入口都收在它打开的菜单里，顶部不再常驻。 */}
-      <button
-        type="button"
-        className="self-fab"
-        aria-label="本人与菜单"
-        onClick={() => open({ kind: "menu" })}
-      >
-        <span className="self-fab__portrait" aria-hidden="true">
-          <SkullIcon />
-        </span>
-        <span className="self-fab__meters" aria-hidden="true">
-          <span className="self-fab__hp">
-            {viewer.hp}
-            <span className="self-fab__max">/{maxHp}</span>
-          </span>
-          {viewer.stats
-            .filter((stat) => stat.key !== "maxHp")
-            .map((stat) => (
-              <span key={stat.key} className="self-fab__stat">
-                <span className="self-fab__stat-label">{stat.label}</span>
-                <span className="self-fab__stat-value">{stat.value}</span>
-              </span>
-            ))}
-        </span>
-      </button>
+      <SelfPanel
+        viewer={viewer}
+        rows={deck.rows}
+        activeRow={deck.activeRow}
+        onOpenMenu={() => open({ kind: "menu" })}
+        onOpenRow={(row) => {
+          deck.setActiveRow(row);
+          open({ kind: "deck" });
+        }}
+      />
 
       {sheets.map((sheet, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: 栈只在栈尾进出，层数就是稳定的身份
         <Fragment key={`${index}-${sheet.kind}`}>{renderSheet(sheet)}</Fragment>
       ))}
     </main>
-  );
-}
-
-/** 左下角那颗小骷髅：只是开关，读数在它打开的菜单里。 */
-function SkullIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="22"
-      height="22"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    >
-      <path
-        d="M12 3a7 7 0 0 0-7 7v2.6c0 1.4.8 2.6 2 3.2V19a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-3.2c1.2-.6 2-1.8 2-3.2V10a7 7 0 0 0-7-7Z"
-        strokeLinejoin="round"
-      />
-      <circle cx="9.2" cy="10.3" r="1.4" fill="currentColor" stroke="none" />
-      <circle cx="14.8" cy="10.3" r="1.4" fill="currentColor" stroke="none" />
-      <path d="M11 14.6 12 16l1-1.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }

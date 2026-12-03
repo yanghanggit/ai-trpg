@@ -20,7 +20,7 @@ function reachMyTurn() {
   }
 }
 
-/** 顶部不再常驻入口：背包、动作、记录都从左下角小骷髅的菜单里选。 */
+/** 顶部不再常驻入口：动作等入口从左下角「本人」面板的菜单里选。 */
 function chooseFromMenu(name: string | RegExp) {
   fireEvent.click(screen.getByRole("button", { name: "本人与菜单" }));
   const menu = screen.getByRole("dialog", { name: "菜单" });
@@ -56,18 +56,17 @@ describe("mock 目录", () => {
 
     const markerOf = () =>
       [...document.querySelectorAll(".card--now .card__title")].map((node) => node.textContent);
-    // 开局计数 1/0/0：轮到掌柜的。两下播放之后三人都是 1，按名次轮到旅人自己。
-    expect(markerOf()).toEqual(["掌柜的"]);
+    // 手牌只画「我 + 道具」：开局轮不到我，所以没有带 ▶ 的卡。
+    expect(markerOf()).toEqual([]);
     reachMyTurn();
     expect(markerOf()).toEqual(["无名旅人"]);
 
     // 换一件衣服：本地翻读数，同时记一个自己的回合——▶ 于是交给下一位。
-    chooseFromMenu("背包");
-    const bag = screen.getByRole("dialog", { name: "背包" });
-    fireEvent.click(within(bag).getByRole("button", { name: /干羊毛斗篷/ }));
+    fireEvent.click(screen.getByRole("button", { name: /干羊毛斗篷/ }));
     fireEvent.click(screen.getByRole("button", { name: "装备" }));
 
-    expect(markerOf()).toEqual(["掌柜的"]);
+    // 轮不到我：手牌上没有带 ▶ 的卡（NPC 不再有卡）。
+    expect(markerOf()).toEqual([]);
     // 换装成功就把浮窗全收了：这一下改的是卡上看得见的东西，退回棋盘才看得见。
     return waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -96,9 +95,7 @@ describe("mock 目录", () => {
     // 换一件：本地翻读数之外，事件流里补一条穿脱（正式端还多一条外观，那是模型的产物）。
     // 穿脱是一次行动，先按到自己的回合。
     reachMyTurn();
-    chooseFromMenu("背包");
-    const bag = screen.getByRole("dialog", { name: "背包" });
-    fireEvent.click(within(bag).getByRole("button", { name: /干羊毛斗篷/ }));
+    fireEvent.click(screen.getByRole("button", { name: /干羊毛斗篷/ }));
     fireEvent.click(screen.getByRole("button", { name: "装备" }));
 
     // 三层浮窗一起收掉，退回棋盘。
@@ -132,9 +129,7 @@ describe("mock 目录", () => {
     const wear = async (item: string, button: string) => {
       // 每穿脱一次就消耗一个回合，所以要重新按到轮到自己。
       reachMyTurn();
-      chooseFromMenu("背包");
-      const bag = screen.getByRole("dialog", { name: "背包" });
-      fireEvent.click(within(bag).getByRole("button", { name: new RegExp(item) }));
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(item) }));
       fireEvent.click(screen.getByRole("button", { name: button }));
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -170,11 +165,8 @@ describe("mock 目录", () => {
 
     // 卸下来：动作清单跟着换一份，挥击那一行消失，固有动作还在。
     reachMyTurn();
-    chooseFromMenu("背包");
-    const bag = screen.getByRole("dialog", { name: "背包" });
-    fireEvent.click(within(bag).getByRole("button", { name: /拾骨钩/ }));
+    fireEvent.click(screen.getByRole("button", { name: /拾骨钩/ }));
     fireEvent.click(screen.getByRole("button", { name: "卸下" }));
-    fireEvent.click(within(bag).getByRole("button", { name: "关闭" }));
 
     const bare = openActions();
     expect(within(bare).queryByText("装备 · 拾骨钩")).not.toBeInTheDocument();

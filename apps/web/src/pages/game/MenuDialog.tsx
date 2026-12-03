@@ -3,12 +3,11 @@ import Dialog from "./Dialog";
 import { initialOf } from "./initialOf";
 
 /** 菜单里的入口；每个都对应一叠已有的浮窗。 */
-export type MenuChoice = "me" | "act" | "inventory" | "people" | "places";
+export type MenuChoice = "me" | "act" | "people" | "places";
 
 const CHOICES: { kind: MenuChoice; label: string }[] = [
   { kind: "me", label: "本人" },
   { kind: "act", label: "动作" },
-  { kind: "inventory", label: "背包" },
   { kind: "people", label: "相识" },
   { kind: "places", label: "行迹" },
 ];
@@ -40,23 +39,9 @@ export default function MenuDialog({
         </span>
         <div className="menu__who">
           <p className="menu__name">{viewer.name}</p>
-          <dl className="vitals">
-            <div className="vitals__hp">
-              <dt>生命</dt>
-              <dd>
-                {viewer.hp}
-                <span className="vitals__max"> / {maxHp}</span>
-              </dd>
-            </div>
-            {viewer.stats
-              .filter((stat) => stat.key !== "maxHp")
-              .map((stat) => (
-                <div key={stat.key}>
-                  <dt>{stat.label}</dt>
-                  <dd>{stat.value}</dd>
-                </div>
-              ))}
-          </dl>
+          <p className="menu__hp">
+            生命 {viewer.hp} / {maxHp}
+          </p>
         </div>
       </div>
 
