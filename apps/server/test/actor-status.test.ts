@@ -51,8 +51,9 @@ class WaitService implements ChatCompletionService {
 /** 内容里直接把 hp 写成 0：这就是尸体的唯一表达方式。 */
 const DEAD_CONTENT_WORLD = {
   ...TEST_WORLD,
+  // 提灯不穿在身上：搜刮拿不走穿戴中的东西，这条用例验证的是「尸体仍可被搜」。
   actors: TEST_WORLD.actors.map((actor) =>
-    actor.name === "提灯修士" ? { ...actor, hp: 0, equipment: { armor: "铅封提灯" } } : actor,
+    actor.name === "提灯修士" ? { ...actor, hp: 0, equipment: {} } : actor,
   ),
 };
 

@@ -9,8 +9,9 @@ import { equipmentSlots } from "./slots";
  * 眼里是什么样」：一间没有出口的炉厅、三个能开口的人、四件随身物。抄形状不抄 id 与序号——
  * 序号由引擎按建局顺序分配，fixture 里只要看起来合理。
  *
- * 这个剧本专门用来开发非战斗动作与外观通知：`say` / `whisper` / `announce` 走公共事件流，
- * `equip` / `unequip` 只写自己的过程与旁人的外观观察。
+ * 这个剧本专门用来开发非战斗动作与外观通知：`say` / `whisper` / `announce` 走公共事件流；
+ * `equip` / `unequip` 同样各落一行（谁把什么穿到哪个槽是世界事实），触发外观重算时再加一条
+ * `appearance`。旁人**知不知道**不靠这两行——他们只拿到外观观察。
  */
 
 const game = {
@@ -325,8 +326,9 @@ export const innFixtures = {
  * `say` 是「甲对乙说：…」，`whisper` 是「甲对乙耳语：…」且只有目标收得到，
  * `announce` 是「甲公开说：…」；都带真名，因为事件流是上帝视角。
  *
- * 换装不在里面：`equip` / `unequip` 是发起人的自身过程，只写自己的反馈与旁人的外观观察，
- * 不进公共事件流。所以 `changed` 的差别只能从外观和别人的问话里看出来。
+ * 换装也在里面：`equip` / `unequip` 一行、外观重算一行（`appearance` 只在真的变了才写）。
+ * 事件流是上帝视角；旁人记不记得住另说——旁人只有外观观察，所以 `changed` 的差别
+ * 同时体现在外观与别人的问话里。
  */
 export const innHistory = {
   active: [

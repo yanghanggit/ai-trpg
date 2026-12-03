@@ -648,33 +648,34 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ).rejects.toThrow("拿不走已装备的道具");
   });
 
-  it("loots a worn item from a corpse and clears the corpse's slot", async () => {
+  it("refuses to loot an item the corpse is still wearing", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
-      name: "尸体取物测试局",
+      name: "尸体穿戴保护测试局",
       world: CORPSE_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const looted = await playerLoot(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
-      itemNames: ["铅封提灯"],
-    });
-    expect(looted.ok).toBe(true);
+    // 穿戴保护与活人一致：尸体也不能把身上那件脱给你。
+    await expect(
+      playerLoot(handle.db, created.game.slug, "守烬人", {
+        targetActorRef: "提灯修士",
+        itemNames: ["铅封提灯"],
+      }),
+    ).rejects.toThrow("身上还穿着这些道具，拿不走: 铅封提灯");
+
+    // 默认搜刮只展开未穿着的那部分；这里唯一的一件正穿着，就是没得搜。
+    await expect(
+      playerLoot(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" }),
+    ).rejects.toThrow("身上剩下的道具都还穿着，搜不走: 铅封提灯");
 
     const state = await getGameState(handle.db, created.game.slug);
-    // 搜刮是公开行为：消息可见性跟着 pickup 走，不用 steal 的私密。
-    const lootMessage = state.messages.find((message) => message.kind === "loot");
-    expect(lootMessage?.visibility).toBe("stage");
-    expect(lootMessage?.content).toContain("搜走了铅封提灯");
     const actors = state.world.stages.flatMap((stage) => stage.actors);
-    expect(
-      actors.find((actor) => actor.name === "守烬人")?.items.map((item) => item.name),
-    ).toContain("铅封提灯");
-    expect(actors.find((actor) => actor.name === "提灯修士")?.equipment.armor).toBeUndefined();
+    expect(actors.find((actor) => actor.name === "提灯修士")?.equipment.armor).toBe("铅封提灯");
+    expect(state.messages.some((message) => message.kind === "loot")).toBe(false);
   });
 
-  it("loots everything on a corpse when itemNames is omitted", async () => {
+  it("loots everything unworn on a corpse when itemNames is omitted", async () => {
     const world = {
       ...MERGE_WORLD,
       actors: MERGE_WORLD.actors.map((actor) =>
@@ -694,23 +695,24 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       targetActorRef: "提灯修士",
     });
     expect(looted.ok).toBe(true);
-    // 不点名 = 搜刮全部：计划里不带 itemNames，由解析期展开成整份清单。
+    // 不点名 = 搜刮全部：计划里不带 itemNames，由解析期展开成「未穿着的那部分」。
     expect(looted.plan?.actions[0]).toEqual({ kind: "loot", targetActorHandle: "提灯修士" });
 
     const state = await getGameState(handle.db, created.game.slug);
     const actors = state.world.stages.flatMap((stage) => stage.actors);
     const keeper = actors.find((actor) => actor.name === "守烬人");
     const corpse = actors.find((actor) => actor.name === "提灯修士");
-    expect(keeper?.items.map((item) => item.name)).toEqual(
-      expect.arrayContaining(["铅封提灯", "裂齿短刃"]),
-    );
-    expect(corpse?.items).toEqual([]);
-    // 穿戴槽跟着清空：尸体不再「穿着」已被搜走的东西。
-    expect(corpse?.equipment.armor).toBeUndefined();
+    // 背包里那件的两份被搬走；穿在身上的提灯不跟着走。
+    expect(keeper?.items.map((item) => item.name)).toContain("裂齿短刃");
+    expect(keeper?.items.map((item) => item.name)).not.toContain("铅封提灯");
+    expect(corpse?.items.map((item) => item.name)).toEqual(["铅封提灯"]);
+    // 没有搬走，穿戴槽就照旧。
+    expect(corpse?.equipment.armor).toBe("铅封提灯");
 
     const lootMessage = state.messages.find((message) => message.kind === "loot");
     // 一次动作一条消息，道具用顿号并列，不拆成多条。
-    expect(lootMessage?.content).toContain("搜走了铅封提灯、裂齿短刃");
+    expect(lootMessage?.content).toContain("搜走了裂齿短刃");
+    expect(lootMessage?.content).not.toContain("铅封提灯");
   });
 
   it("rejects a loot list that names an item the corpse does not have", async () => {

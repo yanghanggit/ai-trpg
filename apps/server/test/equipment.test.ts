@@ -118,6 +118,25 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(keeper?.items.map((item) => item.name)).toContain("掘墓人的铁锹");
   });
 
+  it("没有声明 equip / unequip 的角色被拒时给出定向说明", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "穿脱授权测试局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    // 煤渣的动作表里没有穿脱：工具表里不会出现，控制面硬提交也要说清为什么不行。
+    await takeActorControl(handle.db, created.game.slug, "小狗“煤渣”");
+    await expect(
+      playerEquip(handle.db, created.game.slug, "小狗“煤渣”", {
+        itemName: "补丁斗篷",
+        slot: "armor",
+      }),
+    ).rejects.toThrow("不会装备：equip 是固有动作");
+    await expect(
+      playerUnequip(handle.db, created.game.slug, "小狗“煤渣”", { slot: "armor" }),
+    ).rejects.toThrow("不会卸装：unequip 是固有动作");
+  });
+
   it("槽位大类不匹配时拒绝", async () => {
     const created = await createKeeperGame("槽位大类测试局");
     await expect(
