@@ -56,7 +56,7 @@ describe("mock 目录", () => {
 
     const markerOf = () =>
       [...document.querySelectorAll(".card--now .card__title")].map((node) => node.textContent);
-    // 手牌只画「我 + 道具」：开局轮不到我，所以没有带 ▶ 的卡。
+    // 手牌只画「主角 + 道具」：开局轮不到我，所以没有带 ▶ 的卡。
     expect(markerOf()).toEqual([]);
     reachMyTurn();
     expect(markerOf()).toEqual(["无名旅人"]);

@@ -115,6 +115,8 @@ export default function StagePage({
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const { stage, viewer } = view;
   const deck = useDeck(view.viewer.items);
+  /** 身上穿着几件：主角卡上的「穿戴 n」只数有槽位的道具。 */
+  const wearCount = viewer.items.filter((item) => item.wornSlot !== undefined).length;
   /** 这一刻该谁动手；空表示顺位没跑起来。 */
   const nowActorId = order?.nextActor?.actorId ?? null;
   /** 现在是不是我的回合：穿脱是一次行动，只在自己的回合里发生。 */
@@ -340,6 +342,7 @@ export default function StagePage({
                       <SelfCard
                         name={viewer.name}
                         actorId={viewer.actorId}
+                        wearCount={wearCount}
                         isNext={viewer.actorId === nowActorId}
                         onOpen={() => open({ kind: "me" })}
                       />

@@ -1129,27 +1129,38 @@ code {
   color: var(--accent);
 }
 
+/* 「我」不再有专属配色：身份写在卡面的「主角」上；穿戴数量用胶囊标。
+   有穿戴时点亮，和道具卡右上角的「穿着」一样，是状态而不是身份。 */
+.card__wear {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.card__wear--on {
+  border-color: #e0a35c99;
+  background: rgb(224 163 92 / 12%);
+  color: var(--accent);
+}
+
+.card--deck .card__wear {
+  padding: 0 6px;
+  font-size: 9px;
+}
+
 .card--faded .card__title {
   color: var(--muted);
 }
 
-/* 自己那张卡是「你」：描边、底色、名字一起换成强调色，旁人一眼分出这是玩家控制的那一个。
-   卡面上的「我」字是画面之外的第二信号（读屏、色觉差异），不是靠它在视觉上区分。 */
-.card--self {
-  border-color: #e0a35c8c;
-  background:
-    linear-gradient(180deg, #e0a35c1f, #e0a35c0a),
-    linear-gradient(180deg, var(--panel-soft), var(--panel));
-}
-
-.card--self .card__kind,
-.card--self .card__title {
-  color: var(--accent);
-}
-
-/* 「轮到谁」只用位置与亮度，不借强调色——那是「我」的颜色。
-   用一圈套在卡片外面的冷白光环当记号，再把卡片抬起来：光环比描边粗、比描边靠外，
-   所以「我」（暖色描边，贴着卡边）与「轮到」（冷白光环，套在外面）能同时看见、互不吞掉。 */
+/* 「轮到谁」只用亮度与位置，不借强调色；强调色留给穿戴胶囊这类状态。 */
 .card--now {
   /* 面积与位置都不动，只改样式：卡边亮一档、头顶压一条亮带、里面浮一层冷白。
      整套都在卡内画，不往外溢——所以不用给这一排加留白，窄屏滚动时也不会被裁。 */
@@ -1159,11 +1170,6 @@ code {
     linear-gradient(180deg, var(--panel-soft), var(--panel));
   /* 头顶压一条 4px 亮带：用内阴影画，圆角由浏览器替我们裁，不会溢到卡外。 */
   box-shadow: inset 0 4px 0 #dbe7f2;
-}
-
-/* 又是我、又轮到我：暖色描边是身份，恒定的那个留着；「轮到」交给顶上的亮带与 ▶。 */
-.card--self.card--now {
-  border-color: #e0a35c8c;
 }
 
 /* 手牌层：压在地图下缘的另一层，不占地图的排版高度。

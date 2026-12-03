@@ -88,6 +88,7 @@ export default function DeckDialog({
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const items: ItemMap = new Map(view.viewer.items.map((item) => [item.name, item]));
   const activeItem = activeName === null ? undefined : items.get(activeName);
+  const wearCount = view.viewer.items.filter((item) => item.wornSlot !== undefined).length;
   const displayRows = previewRows ?? rows;
 
   const sensors = useSensors(
@@ -206,6 +207,7 @@ export default function DeckDialog({
                 items={items}
                 viewer={view.viewer}
                 active={index === activeRow}
+                wearCount={wearCount}
                 ghostItem={activeItem}
                 ghostSelf={activeName === SELF_CARD_ID}
                 onSelect={() => onSelectRow(index)}
@@ -217,7 +219,7 @@ export default function DeckDialog({
           <DragOverlay dropAnimation={null}>
             {activeName === null ? null : activeName === SELF_CARD_ID ? (
               <div className="deck-overlay card card--self card--deck">
-                <SelfCardFace name={view.viewer.name} />
+                <SelfCardFace name={view.viewer.name} wearCount={wearCount} />
               </div>
             ) : activeItem === undefined ? null : (
               <div className="deck-overlay card card--item card--deck">
@@ -237,6 +239,7 @@ function DeckRow({
   items,
   viewer,
   active,
+  wearCount,
   ghostItem,
   ghostSelf,
   onSelect,
@@ -248,6 +251,7 @@ function DeckRow({
   items: ItemMap;
   viewer: GameView["viewer"];
   active: boolean;
+  wearCount: number;
   ghostItem: Item | undefined;
   ghostSelf: boolean;
   onSelect: () => void;
@@ -271,13 +275,20 @@ function DeckRow({
         <SortableContext items={[...names]} strategy={horizontalListSortingStrategy}>
           {names.map((id) =>
             id === PLACEHOLDER_ID ? (
-              <GhostCard key={id} item={ghostItem} viewer={viewer} isSelf={ghostSelf} />
+              <GhostCard
+                key={id}
+                item={ghostItem}
+                viewer={viewer}
+                wearCount={wearCount}
+                isSelf={ghostSelf}
+              />
             ) : (
               <DeckCard
                 key={id}
                 id={id}
                 item={items.get(id)}
                 viewer={viewer}
+                wearCount={wearCount}
                 onOpenItem={onOpenItem}
                 onOpenSelf={onOpenSelf}
               />
@@ -294,10 +305,12 @@ function DeckRow({
 function GhostCard({
   item,
   viewer,
+  wearCount,
   isSelf,
 }: {
   item: Item | undefined;
   viewer: GameView["viewer"];
+  wearCount: number;
   isSelf: boolean;
 }) {
   const { setNodeRef } = useDroppable({ id: PLACEHOLDER_ID });
@@ -308,7 +321,7 @@ function GhostCard({
       aria-hidden="true"
     >
       {isSelf ? (
-        <SelfCardFace name={viewer.name} />
+        <SelfCardFace name={viewer.name} wearCount={wearCount} />
       ) : item === undefined ? null : (
         <ItemCardFace item={item} />
       )}
@@ -320,12 +333,14 @@ function DeckCard({
   id,
   item,
   viewer,
+  wearCount,
   onOpenItem,
   onOpenSelf,
 }: {
   id: string;
   item: Item | undefined;
   viewer: GameView["viewer"];
+  wearCount: number;
   onOpenItem: (name: string) => void;
   onOpenSelf: () => void;
 }) {
@@ -339,7 +354,7 @@ function DeckCard({
       className={`deck-card card ${isSelf ? "card--self" : "card--item"} card--deck`}
       aria-label={
         isSelf
-          ? `我 ${viewer.name}`
+          ? `主角 ${viewer.name}`
           : item === undefined
             ? undefined
             : `${item.kindLabel} ${item.name}`
@@ -349,7 +364,7 @@ function DeckCard({
       onClick={isSelf ? onOpenSelf : item === undefined ? undefined : () => onOpenItem(item.name)}
     >
       {isSelf ? (
-        <SelfCardFace name={viewer.name} />
+        <SelfCardFace name={viewer.name} wearCount={wearCount} />
       ) : item === undefined ? null : (
         <ItemCardFace item={item} />
       )}

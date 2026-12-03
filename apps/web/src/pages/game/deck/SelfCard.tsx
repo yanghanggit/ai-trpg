@@ -1,11 +1,19 @@
 import type { GameView } from "../../../features/games/useGameView";
 
-/** 「我」的卡面：和道具卡同一套骨架，只换掉来源。 */
-export function SelfCardFace({ name }: { name: string }) {
+/**
+ * 「我」的卡面：和道具卡同一套骨架，类别写「主角」。
+ *
+ * 身上穿着几件不另做一张清单，只压一个「穿戴 n」胶囊；有穿戴时用强调色，
+ * 一眼能看出这个人现在是不是披挂齐了。
+ */
+export function SelfCardFace({ name, wearCount = 0 }: { name: string; wearCount?: number }) {
   return (
     <>
-      <span className="card__kind">我</span>
+      <span className="card__kind">主角</span>
       <span className="card__title">{name}</span>
+      <span className={`card__wear${wearCount > 0 ? " card__wear--on" : ""}`}>
+        穿戴 {wearCount}
+      </span>
     </>
   );
 }
@@ -18,12 +26,14 @@ export function SelfCardFace({ name }: { name: string }) {
 export default function SelfCard({
   name,
   actorId,
+  wearCount = 0,
   onOpen,
   isNext = false,
   compact = false,
 }: {
   name: string;
   actorId: string;
+  wearCount?: number;
   onOpen: () => void;
   /** 轮到我了：手牌上的「我」卡带亮带与 ▶。 */
   isNext?: boolean;
@@ -37,7 +47,7 @@ export default function SelfCard({
     <button
       type="button"
       className={classes}
-      aria-label={`我 ${name}`}
+      aria-label={`主角 ${name}`}
       data-actor-id={actorId}
       onClick={onOpen}
     >
@@ -46,7 +56,7 @@ export default function SelfCard({
           ▶
         </span>
       ) : null}
-      <SelfCardFace name={name} />
+      <SelfCardFace name={name} wearCount={wearCount} />
     </button>
   );
 }

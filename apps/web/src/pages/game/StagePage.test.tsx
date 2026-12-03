@@ -102,7 +102,7 @@ describe("StagePage", () => {
     expect(within(map).queryByRole("button", { name: /去过\s*守夜塔/ })).not.toBeInTheDocument();
 
     // 手牌 = 我 + 全部道具；在场角色不再进手牌。
-    expect(screen.getByRole("button", { name: /我\s*拾骨人伊莱/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /拾骨钩/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /旧骨哨/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /半截蜡烛/ })).toBeInTheDocument();
@@ -162,20 +162,23 @@ describe("StagePage", () => {
     expect(within(map).getByRole("button", { name: /此刻\s*炉厅/ })).toBeInTheDocument();
   });
 
-  it("卡面写「我 / 道具 + 名字与读数」：引用留在浮窗里", () => {
+  it("卡面写「主角 / 道具 + 名字与读数」：引用留在浮窗里", () => {
     renderGame();
 
     // 手牌不摆引用：重名或没称呼时那里会出现 `#12`，而点开浮窗同样看得到。
-    expect(screen.getByRole("button", { name: /我\s*拾骨人伊莱/ })).not.toHaveTextContent("#1");
+    expect(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ })).not.toHaveTextContent("#1");
     expect(screen.getByRole("button", { name: /拾骨钩/ })).toHaveTextContent("伤害 5");
     expect(screen.getByRole("button", { name: /拾骨钩/ })).not.toHaveTextContent("#");
   });
 
-  it("「我」那张卡单独一类：道具卡不带这个修饰", () => {
+  it("「主角」卡保留独立语义：视觉与道具卡同一套", () => {
     renderGame();
 
-    const self = screen.getByRole("button", { name: /我\s*拾骨人伊莱/ });
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
     expect(self).toHaveClass("card--self");
+    expect(self).toHaveTextContent("主角");
+    expect(self.querySelector(".card__wear")).toHaveTextContent("穿戴 1");
+    expect(self.querySelector(".card__wear")).toHaveClass("card__wear--on");
     expect(screen.getByRole("button", { name: /拾骨钩/ })).not.toHaveClass("card--self");
   });
 
@@ -203,7 +206,7 @@ describe("StagePage", () => {
   it("点自己那张卡片，和从左下角菜单选「本人」是同一张浮窗", () => {
     renderGame();
 
-    fireEvent.click(screen.getByRole("button", { name: /我\s*拾骨人伊莱/ }));
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
 
     const sheet = screen.getByRole("dialog", { name: "本人" });
     expect(within(sheet).getByText("鸦葬岗的夜")).toBeInTheDocument();
@@ -268,7 +271,7 @@ describe("StagePage", () => {
 
     const deck = screen.getByRole("dialog", { name: "我的牌" });
     // 「我」也在牌里；四行容器空着也保留。
-    expect(within(deck).getByRole("button", { name: /我 拾骨人伊莱/ })).toBeInTheDocument();
+    expect(within(deck).getByRole("button", { name: /主角 拾骨人伊莱/ })).toBeInTheDocument();
     expect(within(deck).getByRole("button", { name: /武器 拾骨钩/ })).toBeInTheDocument();
     expect(within(deck).getByRole("button", { name: /饰品 旧骨哨/ })).toBeInTheDocument();
     expect(within(deck).getAllByText("拖动卡片到这里")).toHaveLength(3);
