@@ -59,7 +59,7 @@ export type AdvanceStepKind = "npc" | "stage" | "world";
 export type AdvanceResult =
   | { kind: "no-order" }
   | { kind: "idle"; reason: string }
-  | { kind: "player"; actorName: string }
+  | { kind: "player"; actorId: string; actorName: string }
   | { kind: "advanced"; steps: AdvanceStepKind[] };
 
 /** 一个舞台这一波要推的角色；一个舞台至多一位。 */
@@ -245,7 +245,7 @@ async function advanceStep(port: AdvancePort): Promise<AdvanceResult> {
     return { kind: "idle", reason: "顺位没有下一位" };
   }
   if (next.control === "player") {
-    return { kind: "player", actorName: next.actorName };
+    return { kind: "player", actorId: next.actorId, actorName: next.actorName };
   }
 
   // 舞台名单要在这一回合**之前**读：move 会当场落账，推完再读就是他到达的那个舞台了，

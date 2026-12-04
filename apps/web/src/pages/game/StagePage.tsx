@@ -181,21 +181,33 @@ export default function StagePage({
   const dropReady =
     dragCard?.item !== undefined && dragCard.item.wearableSlot !== undefined && !wearBlocked;
 
-  /** 播放键的字：轮到自己 = 空过，轮到别人 = 行动，顺位没跑起来 = 播放。 */
-  const playLabel = wearSubmit
-    ? "更新外观"
+  /** 顺位在、但名单里没人活着：这和「看不见某个人」是两件事。 */
+  const noActorToAct = nowActorId === null && order !== null && order !== undefined;
+  /** 下一位在本舞台叫什么；他在别处或隐匿时取不到。 */
+  const nextName =
+    nowActorId === null ? null : (stage.actors.find((a) => a.actorId === nowActorId)?.name ?? null);
+  /** 我这一下要做的事：欠外观是交出去，否则就是等一回合。 */
+  const myAction = wearSubmit ? "更新外观" : "等待";
+  /**
+   * 运行键的字：「谁 + 做什么」，一次按下就是一步。
+   *
+   * 名字只取自本舞台的感知名单（隐匿者不在其中），取不到写 `??`；
+   * 控制面那份 `nextActor.actorName` 永不渲染。
+   */
+  const playLabel = myTurn
+    ? `${viewer.name} ${myAction}`
+    : nowActorId !== null
+      ? `${nextName ?? "??"} 行动`
+      : noActorToAct
+        ? "没人能行动"
+        : "顺位没跑起来";
+  const playHint = myTurn
+    ? wearSubmit
+      ? "这一身换上并结束本回合"
+      : "这一回合留在原地，计数照加"
     : nowActorId === null
-      ? "播放"
-      : myTurn
-        ? "空过"
-        : "行动";
-  const playHint = wearSubmit
-    ? "这一身换上并结束本回合"
-    : nowActorId === null
-      ? undefined
-      : myTurn
-        ? "这一回合空过：不落动作，计数照加"
-        : "让他按自己的意思行动";
+      ? "名单里没有人能动"
+      : "按下去走他这一步";
   /** 圆键的颜色：我的回合 / 推动下一位 / 顺位没跑起来。 */
   const playTone = nowActorId === null ? "idle" : myTurn ? "mine" : "next";
   /** 角色详情开着时它已经在面板里说了，提示条不再重复。 */

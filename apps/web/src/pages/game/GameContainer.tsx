@@ -37,7 +37,13 @@ export default function GameContainer({ slug }: { slug: string }) {
   const game = useGameView(slug);
   // 顺位由客户端要：没有就开一条，卡片上的「顺序」与「轮到」都读它。
   const order = useEnsureActionOrder(slug, game.data?.game.status === "active");
-  const play = useTurnPlay(slug);
+  const viewer = game.data?.viewer;
+  const stage = game.data?.stage;
+  const play = useTurnPlay(slug, {
+    actorId: viewer?.actorId ?? "",
+    actorName: viewer?.name ?? "",
+    stage: stage === undefined ? null : { id: stage.id, name: stage.name },
+  });
   // 换装是编辑：落账但不烧回合；外观等「更新外观」那一次回合重算。
   const actor = game.data?.viewer.name ?? "";
   const wear = useSubmitAction(slug, actor);

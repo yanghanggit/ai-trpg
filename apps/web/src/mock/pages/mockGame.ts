@@ -6,7 +6,7 @@ import type { GameView } from "../../features/games/useGameView";
 /**
  * mock 的「服务器」：一份数据快照 + 几个纯函数。
  *
- * 形状照接口来——`equipItem` / `unequipItem` / `passTurn` 各换一份新快照
+ * 形状照接口来——`equipItem` / `unequipItem` / `advanceTurn` 各换一份新快照
  * （一次提交就是一个回合）。不发请求；页面代码与正式端同一份。
  */
 
@@ -103,19 +103,21 @@ function advance(order: ActionOrder, actorId: string): ActionOrder {
 }
 
 /**
- * 播放键：把「轮到的那位」记一个回合。
+ * 推进一步：轮到谁就记谁的一个回合。
  *
- * 主角攒着换装的时候，这一下同时是「更新外观」：外观换成对应那一套，脏位清掉。
+ * 只有轮到我时才会把攒下的换装交出去（`wait` 那一次回合）；别人动手的那一步不动我的外观。
  */
-export function passTurn(data: MockGameData, appearances: MockAppearances): MockGameData {
+export function advanceTurn(data: MockGameData, appearances: MockAppearances): MockGameData {
   const order = data.order;
   const next = order?.nextActor ?? null;
   if (order === null || next === null) {
     return data;
   }
-  const settled: MockGameData = data.view.viewer.appearanceStale
-    ? { ...data, view: settleWear(data.view, appearances) }
-    : data;
+  const mine = next.actorId === data.view.viewer.actorId;
+  const settled: MockGameData =
+    mine && data.view.viewer.appearanceStale
+      ? { ...data, view: settleWear(data.view, appearances) }
+      : data;
   return { ...settled, order: advance(order, next.actorId) };
 }
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 export type PlayTone = "idle" | "mine" | "next";
 
 /**
- * 右下角那颗运行键：按一下走一步。
+ * 右下角那颗运行键。
  *
  * 字与提示由页面给（它读顺位）；涟漪的计数在这里，连点也看得见。
  */

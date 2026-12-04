@@ -12,12 +12,12 @@ import {
   gameVariants,
 } from "../fixtures/game";
 import {
+  advanceTurn,
   equipItem,
   type MockActionLists,
   type MockAppearances,
   type MockGameData,
   mockActions,
-  passTurn,
   unequipItem,
 } from "./mockGame";
 
@@ -43,7 +43,7 @@ function MockStage({
       order={session.order}
       play={{
         pending: false,
-        onStep: () => setSession((previous) => passTurn(previous, appearances)),
+        onStep: () => setSession((previous) => advanceTurn(previous, appearances)),
       }}
       equipment={{
         pending: false,

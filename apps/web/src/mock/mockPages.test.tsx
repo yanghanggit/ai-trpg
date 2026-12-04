@@ -6,14 +6,14 @@ import { entryFixtures } from "./fixtures/entry";
 import { mockPackNames } from "./fixtures/game";
 import { mockPages } from "./mockPages";
 
-/** 按到轮到自己：右下角按钮变成「我的回合」颜色那一下。穿脱只在这里做得了。 */
+/** 按到轮到自己：一下推一步，按到右下角那颗键变成我的回合颜色就停。 */
 function reachMyTurn() {
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < 8; i += 1) {
     if (document.querySelector(".play-fab--mine") !== null) {
       return;
     }
-    const [key] = screen.getAllByRole("button", { name: /^(行动|空过|播放)$/ });
-    if (key === undefined) {
+    const key = document.querySelector<HTMLButtonElement>(".play-fab");
+    if (key === null || key.disabled) {
       return;
     }
     fireEvent.click(key);
@@ -51,9 +51,10 @@ describe("mock 目录", () => {
     if (screen.queryByRole("dialog", { name: "角色详情" }) !== null) {
       fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
     }
-    fireEvent.click(screen.getByRole("button", { name: "更新外观" }));
+    // 一次按下就是一步：「谁 + 做什么」。
+    fireEvent.click(screen.getByRole("button", { name: /更新外观/ }));
     await waitFor(() => {
-      expect(screen.queryByRole("button", { name: "更新外观" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /更新外观/ })).not.toBeInTheDocument();
     });
   }
 

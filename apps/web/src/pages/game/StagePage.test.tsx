@@ -156,8 +156,8 @@ describe("StagePage", () => {
       />,
     );
 
-    // 顶部让出来之后，播放只留右下角这一颗。
-    const key = screen.getByRole("button", { name: "播放" });
+    // 顶部让出来之后，播放只留右下角这一颗；没有顺位时一下直推。
+    const key = screen.getByRole("button", { name: "顺位没跑起来" });
     fireEvent.click(key);
     expect(onStep).toHaveBeenCalledTimes(1);
 
@@ -170,7 +170,7 @@ describe("StagePage", () => {
         renderHistory={() => null}
       />,
     );
-    expect(screen.getByRole("button", { name: "播放" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "顺位没跑起来" })).toBeDisabled();
   });
 
   it("地图只画已知的地方：没有出口就只剩当前舞台", () => {
@@ -579,7 +579,8 @@ describe("StagePage", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /空过/ }));
+    // 一次按下就是一步：这一步是 wait，不是 equip。
+    fireEvent.click(screen.getByRole("button", { name: "无名旅人 等待" }));
     expect(onStep).toHaveBeenCalledTimes(1);
     expect(equipment.onEquip).not.toHaveBeenCalled();
   });
@@ -766,7 +767,7 @@ describe("StagePage", () => {
 });
 
 describe("StagePage：回合与按键", () => {
-  it("播放键的字跟着回合走：别人的回合「行动」，自己的回合「空过」，没有顺位不猜", () => {
+  it("运行键的字永远是「谁 + 做什么」：名字取自本舞台，取不到写 ??", () => {
     const play = { pending: false, onStep: vi.fn() };
     const crow = gameOrders["dark-fantasy:crow-grave"]?.active;
     const { rerender } = render(
@@ -778,8 +779,8 @@ describe("StagePage：回合与按键", () => {
         renderHistory={() => null}
       />,
     );
-    // 轮到别人：这一下是让他自己行动，键铺冷蓝。只剩右下角那一颗。
-    const next = screen.getByRole("button", { name: "行动" });
+    // 轮到别人：主语是他在本舞台的名字与称呼。只剩右下角那一颗。
+    const next = screen.getByRole("button", { name: "收尸人卡尔 行动" });
     expect(next).toHaveClass("play-fab--next");
 
     rerender(
@@ -791,8 +792,8 @@ describe("StagePage：回合与按键", () => {
         renderHistory={() => null}
       />,
     );
-    // 轮到自己：这一下是空过——不落动作，计数照加；键换成暖金。
-    const mine = screen.getByRole("button", { name: "空过" });
+    // 轮到自己：主语是我，动词是等待；键换成暖金。
+    const mine = screen.getByRole("button", { name: "拾骨人伊莱 等待" });
     expect(mine).toHaveClass("play-fab--mine");
     expect(mine).not.toHaveClass("play-fab--next");
 
@@ -805,8 +806,25 @@ describe("StagePage：回合与按键", () => {
         renderHistory={() => null}
       />,
     );
-    // 顺位还没跑起来：不冒充任何一种，写作「播放」，用中性灰。
-    expect(screen.getByRole("button", { name: "播放" })).toHaveClass("play-fab--idle");
+    // 顺位还没跑起来：实话实说，用中性灰。
+    expect(screen.getByRole("button", { name: "顺位没跑起来" })).toHaveClass("play-fab--idle");
+  });
+
+  it("一次按下就是一步：轮到我自己时写「我 + 要做什么」", () => {
+    const onStep = vi.fn();
+    render(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={() => null}
+        renderHistory={() => null}
+        order={orderOnMe()}
+        play={{ pending: false, onStep }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "无名旅人 等待" }));
+    expect(onStep).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "无名旅人 等待" })).toBeInTheDocument();
   });
 
   it("点播放键有按下反馈：每点一下冒一圈涟漪", () => {
@@ -820,7 +838,7 @@ describe("StagePage：回合与按键", () => {
       />,
     );
 
-    const key = screen.getByRole("button", { name: "播放" });
+    const key = screen.getByRole("button", { name: "顺位没跑起来" });
     expect(document.querySelector(".play-fab__ripple")).toBeNull();
     fireEvent.click(key);
     expect(document.querySelector(".play-fab__ripple")).not.toBeNull();

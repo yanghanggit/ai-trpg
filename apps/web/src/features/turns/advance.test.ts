@@ -262,7 +262,11 @@ describe("advanceOnce", () => {
   it("轮到玩家就停下，把决定交回界面", async () => {
     const player = entry("无名旅人", "player", 0);
     const port = makePort({ states: [{ order: order([player], player), round: round() }] });
-    expect(await advanceOnce(port)).toEqual({ kind: "player", actorName: "无名旅人" });
+    expect(await advanceOnce(port)).toEqual({
+      kind: "player",
+      actorId: "id-无名旅人",
+      actorName: "无名旅人",
+    });
     expect(port.requests).toEqual([]);
   });
 
