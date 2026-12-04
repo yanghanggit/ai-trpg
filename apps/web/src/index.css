@@ -678,6 +678,8 @@ code {
   --card-halo: 56px;
   /* 悬浮/激活时轻微放大；放大后的边也在光晕里面。 */
   --card-scale: 1.03;
+  /* 画布上只有字的小珠子（锚点、地图节点）放大得比卡片多一档才看得出来。 */
+  --canvas-hover-scale: 1.08;
   /* 手牌下缘离牌桌底：与左右两块座位同一底边，三样东西站在同一条线上。 */
   --hand-bottom: var(--seat-inset);
   /* 手牌卡顶到同层详情面板的下缘：要容下抬起、放大和激活投影，面板不能压住卡的上边。 */
@@ -769,9 +771,15 @@ code {
   box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
 }
 
-.map-marker:hover {
+/* 悬浮即抬起：放大一点、边框点亮、投影加深，移开就落回去。
+   走过的舞台只是画出来的来路，不接这一下——它不是能选的东西。 */
+.map-marker:not(.map-marker--visited):hover,
+.map-marker:not(.map-marker--visited):focus-visible {
+  z-index: 2;
   border-color: var(--accent);
   color: var(--accent);
+  transform: translate(-50%, -50%) scale(var(--canvas-hover-scale));
+  box-shadow: 0 12px 26px rgb(0 0 0 / 45%);
 }
 
 .map-marker:focus-visible {
@@ -809,6 +817,18 @@ code {
 .map-marker--visited {
   border-style: dashed;
   opacity: 0.72;
+}
+
+/* 画布上可选的东西共用这一档「悬浮抬起」：卡片按手牌那一档放大（它们同尺寸），
+   只有字的小珠子放大得多一点才看得出来。 */
+.stage-canvas .actor-card,
+.stage-anchor,
+.map-marker {
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    color 140ms ease;
 }
 
 /* ---------------------------------------------------------------- 舞台画布 */
@@ -861,9 +881,13 @@ code {
   box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
 }
 
-.stage-anchor:hover {
+.stage-anchor:hover,
+.stage-anchor:focus-visible {
+  z-index: 2;
   border-color: var(--accent);
   color: var(--accent);
+  transform: translate(-50%, -50%) scale(var(--canvas-hover-scale));
+  box-shadow: 0 12px 26px rgb(0 0 0 / 45%);
 }
 
 .stage-anchor:focus-visible {
@@ -909,6 +933,16 @@ code {
 .stage-canvas .actor-card {
   position: absolute;
   transform: translate(-50%, -50%);
+}
+
+/* 与手牌同一套「抬起」：放大、边框点亮、投影加深；移开或焦点走了就落回去。
+   画布上的元素都用 translate(-50%,-50%) 定位，放大必须接在它后面，否则会挪位。 */
+.stage-canvas .actor-card:hover,
+.stage-canvas .actor-card:focus-visible {
+  z-index: 2;
+  border-color: var(--accent);
+  transform: translate(-50%, -50%) scale(var(--card-scale));
+  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
 }
 
 /* 画布右上角那颗固定的键：舞台 ⇄ 世界地图。钉在画布上，不随世界平移。 */
@@ -1000,8 +1034,21 @@ code {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hand-card {
+  .hand-card,
+  .stage-canvas .actor-card,
+  .stage-anchor,
+  .map-marker {
     transition: none;
+  }
+
+  /* 抬起只留边框与投影：放大是动效，这一类用户看到的是「选中了」而不是「跳一下」。 */
+  .stage-canvas .actor-card:hover,
+  .stage-canvas .actor-card:focus-visible,
+  .stage-anchor:hover,
+  .stage-anchor:focus-visible,
+  .map-marker:not(.map-marker--visited):hover,
+  .map-marker:not(.map-marker--visited):focus-visible {
+    transform: translate(-50%, -50%);
   }
 }
 
