@@ -22,7 +22,6 @@ export type DeathTaskDraft = {
   triggerActorId?: string | null;
   triggerActorName?: string | null;
   triggerOrderId?: string | null;
-  triggerRound?: number | null;
   triggerActionIndex?: number | null;
   /** 致死动作种类；情景条件按它还原死因。 */
   cause?: string | null;
@@ -40,7 +39,6 @@ export function deathTaskState(row: DeathTaskRow): DeathTaskState {
     triggerActorId: row.triggerActorId,
     triggerActorName: row.triggerActorName,
     triggerOrderId: row.triggerOrderId,
-    triggerRound: row.triggerRound,
     triggerActionIndex: row.triggerActionIndex,
     status: row.status,
     declaredAt: row.declaredAt === null ? null : row.declaredAt.toISOString(),
@@ -98,7 +96,6 @@ export async function ensureDeathTask(
         triggerActorId: draft.triggerActorId ?? null,
         triggerActorName: draft.triggerActorName ?? null,
         triggerOrderId: draft.triggerOrderId ?? null,
-        triggerRound: draft.triggerRound ?? null,
         triggerActionIndex: draft.triggerActionIndex ?? null,
         cause: draft.cause ?? null,
         status: "pending" satisfies DeathTaskStatus,

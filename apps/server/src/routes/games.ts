@@ -65,7 +65,7 @@ import {
 import { HttpError } from "../http-error";
 import { isAdmin } from "../identity";
 import { type AuthUser, requireAdmin, requireUser } from "../plugins/auth";
-import { actionOrderRoundSchema, actionOrderSchema } from "./schemas/action-order";
+import { actionOrderSchema } from "./schemas/action-order";
 import {
   actorLogSchema,
   actorViewSchema,
@@ -572,7 +572,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           summary: "列出死亡收尾任务",
           description:
             "宣布与尸体外观/掉落的控制面投影；不参与行动顺位，也不表示谁该行动。" +
-            "同一条任务记录触发它的 actor、行动轮与收尾状态。",
+            "同一条任务记录触发它的 actor、顺位与收尾状态。",
           params: gameParams,
           response: { 200: deathTaskListSchema },
         },
@@ -866,7 +866,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           tags: ["actions"],
           summary: "入队一个玩家动作：一次提交就是一个回合",
           description:
-            "动作本身就是回合：入队后立刻返回作业，落账与计数在作业里完成。" +
+            "动作本身就是回合：入队后立刻返回作业，落账与记账在作业里完成。" +
             "一个 `kind` 对应 `agent-game` 的一个 `player-*` 子命令。",
           params: actorParams,
           body: playerTurnBody,
@@ -917,7 +917,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         schema: {
           tags: ["turns"],
           summary: "入队一个 NPC 回合：立刻返回作业，执行在请求之外",
-          description: "同一个 actor 一次一个回合；结果与计数以作业终态为准。",
+          description: "同一个 actor 一次一个回合；结果与记账以作业终态为准。",
           params: gameParams,
           body: npcTurnBody,
           response: { 202: z.object({ job: turnJobSchema }) },
@@ -936,7 +936,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["turns"],
-          summary: "记空回合：计数照加，不产生动作",
+          summary: "记空回合：账上留一笔，不产生动作",
           description: "跳过失败的一轮、或玩家席位这一趟没动手。",
           params: gameParams,
           body: passTurnBody,
@@ -976,7 +976,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           tags: ["turns"],
           summary: "入队一个 world 占位回合：立刻返回作业，只收轮与记账",
           description:
-            "游戏编排用它给行动轮收尾。当前不运行世界模型，也不写记忆或公共事件；" +
+            "游戏编排用它给一条顺位收尾。当前不运行世界模型，也不写记忆或公共事件；" +
             "真实 world 仲裁仍走开发期 `agent-game turn world`。",
           params: gameParams,
           body: z.object(turnVersionBody),
@@ -1057,7 +1057,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["action-orders"],
-          summary: "开一条行动顺位（按敏捷排序的快照）",
+          summary: "开一条行动顺位（此刻的快照 + 按敏捷排好的计划）",
           params: gameParams,
           response: { 200: z.object({ order: actionOrderSchema }) },
         },
@@ -1074,14 +1074,9 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["action-orders"],
-          summary: "读当前进行中的行动顺位",
+          summary: "读当前进行中的行动顺位（计划 + 折出来的读数）",
           params: gameParams,
-          response: {
-            200: z.object({
-              order: actionOrderSchema.nullable(),
-              round: actionOrderRoundSchema.nullable(),
-            }),
-          },
+          response: { 200: z.object({ order: actionOrderSchema.nullable() }) },
         },
       },
       async (request) => {

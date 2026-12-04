@@ -9,7 +9,7 @@ import { GAMEPLAY_RULES, type GameplayRules } from "./rules";
  * 「此刻谁更快」，不是谁的基础值高。`agility` 照实返回，由调用方决定要不要留档。
  *
  * 两个口径属于玩法而非顺位：死者不参与排序（他这一回合已经不能行动），并列按实体序号
- * 升序（名字会变，同值必须可复现）。快照、编号与计数不在这里——那归 `action-order`。
+ * 升序（名字会变，同值必须可复现）。快照与次序落库不在这里——那归 `action-order`。
  */
 export type ActionOrderCandidate = Wearer & {
   readonly id: string;

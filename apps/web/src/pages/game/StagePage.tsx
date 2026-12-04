@@ -204,7 +204,7 @@ export default function StagePage({
   const playHint = myTurn
     ? wearSubmit
       ? "这一身换上并结束本回合"
-      : "这一回合留在原地，计数照加"
+      : "这一回合留在原地，账照记"
     : nowActorId === null
       ? "名单里没有人能动"
       : "按下去走他这一步";

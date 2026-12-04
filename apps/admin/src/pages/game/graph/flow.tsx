@@ -218,7 +218,7 @@ export function stageFlow(
           ? {}
           : {
               position: entry.position,
-              turnsTaken: entry.turnsTaken,
+              acted: entry.acted,
               control: entry.control,
             }),
         alive: entry?.alive ?? actor.hp > 0,

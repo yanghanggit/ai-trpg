@@ -1,32 +1,21 @@
-CREATE TABLE "action_order_entries" (
-	"id" uuid PRIMARY KEY NOT NULL,
-	"order_id" uuid NOT NULL,
-	"actor_id" uuid NOT NULL,
-	"position" integer NOT NULL,
-	"agility" integer NOT NULL,
-	"turns_taken" integer DEFAULT 0 NOT NULL
-);
---> statement-breakpoint
 CREATE TABLE "action_order_turns" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"order_id" uuid NOT NULL,
 	"seq" bigserial NOT NULL,
-	"round" integer NOT NULL,
 	"kind" text NOT NULL,
 	"subject_id" text NOT NULL,
 	"subject_name" text NOT NULL,
 	"stage_id" uuid,
 	"clock" integer NOT NULL,
-	"expected_position" integer,
-	"actual_position" integer,
-	"followed" boolean,
 	"at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "action_orders" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"game_id" uuid NOT NULL,
+	"strategy" text NOT NULL,
 	"status" text DEFAULT 'active' NOT NULL,
+	"plan" jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"completed_at" timestamp with time zone
 );
@@ -91,8 +80,8 @@ CREATE TABLE "actors" (
 	"death_settled_at" timestamp with time zone,
 	"is_default_player" boolean DEFAULT false NOT NULL,
 	"concealed" boolean DEFAULT false NOT NULL,
-	"appearance_stale" boolean DEFAULT false NOT NULL,
 	"equipment" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"appearance_stale" boolean DEFAULT false NOT NULL,
 	"status_effects" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"knowledge_access" text[] DEFAULT '{}'::text[] NOT NULL,
 	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
@@ -150,7 +139,6 @@ CREATE TABLE "death_tasks" (
 	"trigger_actor_id" uuid,
 	"trigger_actor_name" text,
 	"trigger_order_id" uuid,
-	"trigger_round" integer,
 	"trigger_action_index" integer,
 	"cause" text,
 	"status" text DEFAULT 'pending' NOT NULL,
@@ -351,8 +339,6 @@ CREATE TABLE "worlds" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "action_order_entries" ADD CONSTRAINT "action_order_entries_order_id_action_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "public"."action_orders"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "action_order_entries" ADD CONSTRAINT "action_order_entries_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "action_order_turns" ADD CONSTRAINT "action_order_turns_order_id_action_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "public"."action_orders"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "action_orders" ADD CONSTRAINT "action_orders_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "actor_conditions" ADD CONSTRAINT "actor_conditions_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -396,10 +382,7 @@ ALTER TABLE "stage_visits" ADD CONSTRAINT "stage_visits_actor_id_actors_id_fk" F
 ALTER TABLE "stage_visits" ADD CONSTRAINT "stage_visits_stage_id_stages_id_fk" FOREIGN KEY ("stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stages" ADD CONSTRAINT "stages_world_id_worlds_id_fk" FOREIGN KEY ("world_id") REFERENCES "public"."worlds"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "worlds" ADD CONSTRAINT "worlds_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE UNIQUE INDEX "action_order_entries_order_actor_unique" ON "action_order_entries" USING btree ("order_id","actor_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "action_order_entries_order_position_unique" ON "action_order_entries" USING btree ("order_id","position");--> statement-breakpoint
-CREATE INDEX "action_order_turns_order_round_idx" ON "action_order_turns" USING btree ("order_id","round");--> statement-breakpoint
-CREATE INDEX "action_order_turns_order_kind_idx" ON "action_order_turns" USING btree ("order_id","kind");--> statement-breakpoint
+CREATE INDEX "action_order_turns_order_seq_idx" ON "action_order_turns" USING btree ("order_id","seq");--> statement-breakpoint
 CREATE UNIQUE INDEX "action_orders_game_active_unique" ON "action_orders" USING btree ("game_id") WHERE "action_orders"."status" = 'active';--> statement-breakpoint
 CREATE UNIQUE INDEX "actor_conditions_current_unique" ON "actor_conditions" USING btree ("actor_id") WHERE "actor_conditions"."superseded_at" is null;--> statement-breakpoint
 CREATE UNIQUE INDEX "actor_conditions_actor_key_unique" ON "actor_conditions" USING btree ("actor_id","key");--> statement-breakpoint
@@ -415,7 +398,6 @@ CREATE INDEX "appearances_game_created_idx" ON "appearances" USING btree ("game_
 CREATE INDEX "appearances_signature_created_idx" ON "appearances" USING btree ("signature_id","created_at");--> statement-breakpoint
 CREATE INDEX "appearances_signature_key_idx" ON "appearances" USING btree ("signature_id","key");--> statement-breakpoint
 CREATE INDEX "death_tasks_game_status_idx" ON "death_tasks" USING btree ("game_id","status");--> statement-breakpoint
-CREATE INDEX "death_tasks_order_round_idx" ON "death_tasks" USING btree ("trigger_order_id","trigger_round");--> statement-breakpoint
 CREATE UNIQUE INDEX "death_tasks_active_actor_unique" ON "death_tasks" USING btree ("game_id","actor_id") WHERE "death_tasks"."status" in ('pending', 'declared', 'running');--> statement-breakpoint
 CREATE INDEX "dialogue_blocks_game_created_idx" ON "dialogue_blocks" USING btree ("game_id","created_at");--> statement-breakpoint
 CREATE INDEX "dialogue_blocks_game_hash_idx" ON "dialogue_blocks" USING btree ("game_id","content_hash");--> statement-breakpoint

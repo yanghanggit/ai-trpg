@@ -85,12 +85,11 @@ type Props = {
 export default function StagePanel({ graph, view, onItemClick, onSelectStage }: Props) {
   const { stage, neighbours } = view;
   const people = graph.actors.filter((actor) => actor.stageId === stage.id);
-  const round = graph.round;
-  const stageActorIds = new Set(people.map((actor) => actor.id));
-  const stageActors = (round?.actors ?? [])
-    .filter((row) => stageActorIds.has(row.actorId))
-    .map((row) => ({ name: row.name, empty: row.empty, acted: true }));
-  const stageTurns = (round?.stages ?? []).find((row) => row.stageId === stage.id)?.turns ?? 0;
+  const order = graph.order;
+  const stageActors = (order?.slots ?? [])
+    .filter((slot) => slot.acted && people.some((actor) => actor.id === slot.actorId))
+    .map((slot) => ({ name: slot.actorName, empty: slot.empty }));
+  const stageTurns = (order?.stages ?? []).find((row) => row.stageId === stage.id)?.turns ?? 0;
 
   return (
     <aside className="inspector">
@@ -103,8 +102,8 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
       </header>
 
       <h4>
-        本行动轮 · 第 {round?.index ?? 1} 轮
-        <Hint text="这一段来自回合账：本舞台的演员在这一轮落过账没有、本舞台自己推过几次、world 占位回合推过没有。world 占位只收轮与记账，不跑世界模型。账只记事实，不挡任何推进；没有账时说明这一轮还没开始。" />
+        本遍 · 这一条顺位
+        <Hint text="这一段来自回合账：本舞台的演员在这一遍落过账没有、本舞台自己推过几次、world 收尾回合推过没有。world 收尾只记一笔、不跑世界模型。账只记事实，不挡任何推进；没有账时说明这一遍还没开始。" />
       </h4>
       <ul className="inspector__list">
         <li>
@@ -112,20 +111,20 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
           <span className="muted">
             {stageActors.length === 0
               ? "没有活着的演员"
-              : stageActors
-                  .map((row) => `${row.name}${row.empty ? "（空过）" : row.acted ? " ✓" : ""}`)
-                  .join(" · ")}
+              : stageActors.map((row) => `${row.name}${row.empty ? "（空过）" : " ✓"}`).join(" · ")}
           </span>
         </li>
         <li>
           <strong>本舞台</strong>
           <span className="muted">
-            {stageTurns === 0 ? "这一轮还没推过" : `这一轮推过 ${stageTurns} 次`}
+            {stageTurns === 0 ? "这一遍还没推过" : `这一遍推过 ${stageTurns} 次`}
           </span>
         </li>
         <li>
-          <strong>world 占位回合</strong>
-          <span className="muted">{round?.world === true ? "这一轮推过了" : "这一轮还没推"}</span>
+          <strong>world 收尾回合</strong>
+          <span className="muted">
+            {order?.status === "completed" ? "这一遍已收尾" : "这一遍还没收尾"}
+          </span>
         </li>
       </ul>
 

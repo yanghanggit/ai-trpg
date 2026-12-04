@@ -40,10 +40,10 @@ export default function ActorNode({ data }: NodeProps<ActorFlowNode>) {
             {data.control === "player" ? "玩家" : "NPC"}
           </>
         )}
-        {data.turnsTaken === undefined ? null : (
+        {data.acted === undefined ? null : (
           <>
             <span className="graph-node__dot">·</span>
-            {data.turnsTaken} 回合
+            {data.acted ? "这一遍走过" : "这一遍没走"}
           </>
         )}
       </span>

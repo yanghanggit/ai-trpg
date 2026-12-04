@@ -1,6 +1,6 @@
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
-import { recordWorldTurn } from "../../action-order/record";
+import { recordWorldTurn } from "../../action-order";
 import { GameError } from "../../errors";
 import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "../../kernel/limits";
 import type { WorldPlan } from "../../kernel/types";

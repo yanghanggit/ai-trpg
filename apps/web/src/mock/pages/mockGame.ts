@@ -82,24 +82,37 @@ export function actionsOf(items: readonly Item[], actions: MockActionLists): Vie
   return !armed && actions.bare !== undefined ? actions.bare : actions.armed;
 }
 
-/** 顺位口径照服务端：计数最少者，同值取名次靠前。 */
-function nextOf(entries: ActionOrder["entries"]): ActionOrder["nextActor"] {
-  const alive = entries.filter((entry) => entry.alive);
-  if (alive.length === 0) {
-    return null;
-  }
-  const least = Math.min(...alive.map((entry) => entry.turnsTaken));
-  const at = alive.find((entry) => entry.turnsTaken === least);
+/** 顺位口径照服务端：下一个 = 计划里第一个还没走过账的槽位。 */
+function nextOf(order: ActionOrder): ActionOrder["nextActor"] {
+  const at = order.slots.find((slot) => !slot.acted);
   return at === undefined
     ? null
-    : { position: at.position, actorId: at.actorId, actorName: at.actorName, control: at.control };
+    : { actorId: at.actorId, actorName: at.actorName, control: at.control, alive: at.alive };
 }
 
+/**
+ * 把一个人的那一格勾掉，再折一次读数。
+ *
+ * 每个槽位都走过 = 这一遍走完，world 也收过了。真实客户端接下来会删掉这一条、开下一条；
+ * mock 没有服务端，就地重开一遍（场景是连续演下去的，不是演到收工就停）。
+ */
 function advance(order: ActionOrder, actorId: string): ActionOrder {
-  const entries = order.entries.map((entry) =>
-    entry.actorId === actorId ? { ...entry, turnsTaken: entry.turnsTaken + 1 } : entry,
+  const marked = order.slots.map((slot) =>
+    slot.actorId === actorId ? { ...slot, acted: true, empty: false } : slot,
   );
-  return { ...order, entries, nextActor: nextOf(entries) };
+  const rolled =
+    marked.length > 0 && marked.every((slot) => slot.acted)
+      ? {
+          ...order,
+          slots: marked.map((slot) => ({ ...slot, acted: false, empty: false })),
+          clock: order.clock + 1,
+        }
+      : { ...order, slots: marked };
+  return {
+    ...rolled,
+    nextActor: nextOf(rolled),
+    worldPending: false,
+  };
 }
 
 /**

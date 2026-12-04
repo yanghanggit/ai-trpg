@@ -102,9 +102,9 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
       kind: MEMORY_KINDS.planFailed,
     });
 
-    // 顺位计数发生在回合入口上，不在结算函数里：这里只钉住时间与记忆的口径。
+    // 勾格与落账在同一次提交里：落账那次已经把这一格勾掉，被拒的那次没有再添一笔。
     const orderAfter = await readActionOrder(handle.db, state.game.id);
-    expect(orderAfter?.entries[0]?.turnsTaken).toBe(0);
+    expect(orderAfter?.slots[0]?.acted).toBe(true);
     expect(orderAfter?.clock).toBe(1);
   });
 

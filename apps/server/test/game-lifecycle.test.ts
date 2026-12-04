@@ -5,8 +5,8 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
-  actionOrderEntries,
   actionOrders,
+  actionOrderTurns,
   actorControls,
   actors,
   agentMemories,
@@ -119,7 +119,7 @@ describe.skipIf(!testDatabaseUrl)("game lifecycle", () => {
     );
     expect(actorIds.length).toBeGreaterThan(0);
     const { order } = await createActionOrderOp(handle.db, game.slug);
-    expect(order.entries.length).toBeGreaterThan(0);
+    expect(order.slots.length).toBeGreaterThan(0);
     await closeGameOp(handle.db, game.slug, {
       reason: "删掉了",
       closedBy: ADMIN_USER.username,
@@ -139,10 +139,7 @@ describe.skipIf(!testDatabaseUrl)("game lifecycle", () => {
     }
     // 顺位条目随顺位一起没，不需要单独删。
     expect(
-      await handle.db
-        .select()
-        .from(actionOrderEntries)
-        .where(eq(actionOrderEntries.orderId, order.id)),
+      await handle.db.select().from(actionOrderTurns).where(eq(actionOrderTurns.orderId, order.id)),
     ).toEqual([]);
 
     await expect(deleteGameOp(handle.db, game.slug)).rejects.toThrow("游戏不存在");

@@ -1,129 +1,9 @@
 {
-  "id": "93dee6c6-1d73-4e1a-a1a8-41191a267f7d",
+  "id": "da874a9a-84eb-4c5b-8cce-7a0a8b37a9aa",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.action_order_entries": {
-      "name": "action_order_entries",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "order_id": {
-          "name": "order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actor_id": {
-          "name": "actor_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "agility": {
-          "name": "agility",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "turns_taken": {
-          "name": "turns_taken",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        }
-      },
-      "indexes": {
-        "action_order_entries_order_actor_unique": {
-          "name": "action_order_entries_order_actor_unique",
-          "columns": [
-            {
-              "expression": "order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "actor_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "action_order_entries_order_position_unique": {
-          "name": "action_order_entries_order_position_unique",
-          "columns": [
-            {
-              "expression": "order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "action_order_entries_order_id_action_orders_id_fk": {
-          "name": "action_order_entries_order_id_action_orders_id_fk",
-          "tableFrom": "action_order_entries",
-          "tableTo": "action_orders",
-          "columnsFrom": [
-            "order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "action_order_entries_actor_id_actors_id_fk": {
-          "name": "action_order_entries_actor_id_actors_id_fk",
-          "tableFrom": "action_order_entries",
-          "tableTo": "actors",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.action_order_turns": {
       "name": "action_order_turns",
       "schema": "",
@@ -143,12 +23,6 @@
         "seq": {
           "name": "seq",
           "type": "bigserial",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "round": {
-          "name": "round",
-          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
@@ -182,24 +56,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "expected_position": {
-          "name": "expected_position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "actual_position": {
-          "name": "actual_position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "followed": {
-          "name": "followed",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
         "at": {
           "name": "at",
           "type": "timestamp with time zone",
@@ -209,8 +65,8 @@
         }
       },
       "indexes": {
-        "action_order_turns_order_round_idx": {
-          "name": "action_order_turns_order_round_idx",
+        "action_order_turns_order_seq_idx": {
+          "name": "action_order_turns_order_seq_idx",
           "columns": [
             {
               "expression": "order_id",
@@ -219,28 +75,7 @@
               "nulls": "last"
             },
             {
-              "expression": "round",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "action_order_turns_order_kind_idx": {
-          "name": "action_order_turns_order_kind_idx",
-          "columns": [
-            {
-              "expression": "order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "kind",
+              "expression": "seq",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -289,12 +124,24 @@
           "primaryKey": false,
           "notNull": true
         },
+        "strategy": {
+          "name": "strategy",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "status": {
           "name": "status",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "default": "'active'"
+        },
+        "plan": {
+          "name": "plan",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
         },
         "created_at": {
           "name": "created_at",
@@ -965,19 +812,19 @@
           "notNull": true,
           "default": false
         },
-        "appearance_stale": {
-          "name": "appearance_stale",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "equipment": {
           "name": "equipment",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'::jsonb"
+        },
+        "appearance_stale": {
+          "name": "appearance_stale",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "status_effects": {
           "name": "status_effects",
@@ -1507,12 +1354,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "trigger_round": {
-          "name": "trigger_round",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "trigger_action_index": {
           "name": "trigger_action_index",
           "type": "integer",
@@ -1589,27 +1430,6 @@
             },
             {
               "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "death_tasks_order_round_idx": {
-          "name": "death_tasks_order_round_idx",
-          "columns": [
-            {
-              "expression": "trigger_order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "trigger_round",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

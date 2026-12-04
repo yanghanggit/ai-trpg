@@ -50,12 +50,10 @@ import {
   playerWait,
   playerWhisper,
   readActionOrder,
-  readActionOrderRound,
+  readLatestActionOrder,
   recordPassTurn,
-  recordTurnTaken,
   refreshCorpseAppearance,
   releaseActorControl,
-  roundComplete,
   runActorTurn,
   runStageTurn,
   runStatusEffectPhase,
@@ -254,21 +252,6 @@ export function playerActionOutput(result: ActorTurnResult): PlayerActionOutput 
   };
 }
 
-/**
- * 动手时所在的舞台：move 会在回合里当场换舞台，事后再读就是到达地，不是事发地。
- *
- * 舞台回合推的是同一处（`stage-map` 在回合之前读），两边因此对得上。
- */
-function dispatchStageOf(
-  state: GameStateSlice,
-  actorId: string,
-): { id: string; name: string } | undefined {
-  const stage = state.world.stages.find((candidate) =>
-    candidate.actors.some((actor) => actor.id === actorId),
-  );
-  return stage === undefined ? undefined : { id: stage.id, name: stage.name };
-}
-
 function reasonOf(action: { reason?: string }): { reason?: string } {
   return action.reason === undefined ? {} : { reason: action.reason };
 }
@@ -279,7 +262,7 @@ function reasonOf(action: { reason?: string }): { reason?: string } {
  * 服务注入与 `agent-game` 保持一致：计划阶段用 `service`，结算后的增量阶段用
  * `inferenceService`；不需要推理的动作不传，免得白付一次模型调用。
  *
- * 一次提交就是一个动作、一个回合，成功就在顺位上 +1——玩家与 NPC 同样计数。玩家入口
+ * 一次提交就是一个动作、一个回合，成功就在账上留一笔——玩家与 NPC 同样记录。玩家入口
  * 没有「一份计划里连做几件事」的形状，连打这个入口就是几个回合。
  */
 export async function submitPlayerAction(
@@ -289,10 +272,10 @@ export async function submitPlayerAction(
   action: PlayerActionRequest,
   services: TurnServices,
 ): Promise<PlayerActionOutput> {
-  // 与点名推进占同一个位置：玩家动作同样整回合跑在写事务之外，两发并发会多记一次数。
+  // 与点名推进占同一个位置：玩家动作同样整回合跑在写事务之外，两发并发会跑两遍回合。
   const state = await getGameStateSlice(db, gameRef);
   const actor = findActorByRef(state, actorRef);
-  // 期望名次要在回合之前读：推进之后计数已经变了，事后再读就不是这一刻的判断。
+  // 期望次序要在回合之前读：推进之后账已经变了，事后再读就不是这一刻的判断。
   const order = await readActionOrder(db, state.game.id);
   const claims = claimAdvances(state.game.id, [actor]);
   const trace = createTurnTrace({ game: state.game, turnKind: "player" });
@@ -303,13 +286,9 @@ export async function submitPlayerAction(
     dispatched = !result.ok || result.endedTurn;
     // 被拒的动作走不到这里（落账层直接抛错），所以「回来且 ok」就是「发生过」。
     // 换装编辑不算回合（`endedTurn: false`）：它落了账，但顺位不动。
+    // 顺位那一格由落账层在同一次提交里勾掉（`settleActorPlan`），这里只补后续作业。
     if (result.ok && result.endedTurn) {
       await dispatchDeathTasks(db, state.game.id, services.logger, services.deathDispatch);
-      const dispatchStage = dispatchStageOf(state, actor.id);
-      await recordTurnTaken(db, result.state.game.id, actor.id, {
-        ...(dispatchStage === undefined ? {} : { stage: dispatchStage }),
-        ...(order === null ? {} : { facts: dispatchFacts(order, actor.id) }),
-      });
     }
     return playerActionOutput(result);
   } finally {
@@ -745,14 +724,6 @@ export async function advanceNpc(
       results.push(actorTurnOutput(result));
       await dispatchDeathTasks(db, game.id, services.logger, services.deathDispatch);
       const { actor } = findActorByName(result.state, name);
-      if (result.ok) {
-        // 出手舞台取自回合之前读的那份状态：这一回合里他可能已经走开了。
-        const dispatchStage = dispatchStageOf(state, actor.id);
-        await recordTurnTaken(db, game.id, actor.id, {
-          ...(dispatchStage === undefined ? {} : { stage: dispatchStage }),
-          ...(order === null ? {} : { facts: dispatchFacts(order, actor.id) }),
-        });
-      }
       if (order !== null) {
         await recordDispatch({ trace, order, actorId: actor.id, actorName: actor.name });
       }
@@ -766,7 +737,7 @@ export async function advanceNpc(
 export type PassTurnInput = { actors: readonly string[] };
 
 /**
- * 空回合：这一回合过去了，但没有动作落账，计数照加。
+ * 空回合：这一回合过去了，但没有动作落账，账上仍然留一笔。
  *
  * 客户端用它跳过失败的一轮（否则那个人会永远卡在队首）、或记下玩家席位这一趟没动手。
  * 记的是一条事实——「轮到过他，他没动」——不是替谁编动作。
@@ -850,14 +821,13 @@ export type WorldRoundOutput = {
 };
 
 /**
- * world 占位回合：只收轮与记账，不跑模型。
+ * world 占位回合：一条顺位的最后一格，只记一笔与收尾，不跑模型。
  *
- * 这是游戏编排里的 world 台阶：保留它，行动轮才有分界。真实 world 仲裁仍由
- * `advanceWorld` 在开发期入口运行；这里只做一次“空计划”落账——推进时钟、
- * 写一条 world 账，不写 memory、不写公共事件、不结束游戏。
+ * 真实 world 仲裁仍由 `advanceWorld` 在开发期入口运行；这里只做一次“空计划”落账——
+ * 推进时钟、记一条 world 账、把顺位标记为完成，不写 memory、不写公共事件、不结束游戏。
  *
- * 守卫放在落账前：本轮没齐平不推；本轮已经推过则幂等跳过。占位回合不 bump
- * version，和现有空 world 计划保持同一口径。
+ * 守卫放在落账前：活人没走完不推；这一遍已经收过则幂等跳过（`skipped`）。
+ * 占位回合不 bump version，与空 world 计划保持同一口径。
  */
 export async function advanceWorldPlaceholder(
   db: Database,
@@ -867,16 +837,16 @@ export async function advanceWorldPlaceholder(
   if (state.game.status !== "active") {
     throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
   }
-  const order = await readActionOrder(db, state.game.id);
+  // 读最近一条（含已收尾的）：没有顺位是错，已经收过是幂等跳过。
+  const order = await readLatestActionOrder(db, state.game.id);
   if (order === null) {
     throw new GameError("invalid_state", "没有进行中的行动顺位，不能推 world 回合");
   }
-  const round = await readActionOrderRound(db, order.id);
-  if (round.world) {
+  if (order.status === "completed") {
     return { ok: true, skipped: true, ...(await readTurnDelivery(db, state.game.id)) };
   }
-  if (!roundComplete(order)) {
-    throw new GameError("invalid_state", "本轮还没走完，不能推 world 回合");
+  if (!order.worldPending) {
+    throw new GameError("invalid_state", "活人还没走完，不能推 world 回合");
   }
 
   const trace = createTurnTrace({ game: state.game, turnKind: "world" });

@@ -150,10 +150,10 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     return makeWorker(service).runOnce();
   }
 
-  it("入队即返回，执行后落账并给顺位 +1", async () => {
+  it("入队即返回，执行后落账并在账上留一行", async () => {
     const game = await freshGame("回合作业基本局");
     const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.entries[0];
+    const lead = order.slots[0];
     if (!lead) {
       throw new Error("顺位没有条目");
     }
@@ -182,7 +182,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       result: { ok: true, actions: ["wait"], needsStage: false },
     });
     const after = (await readActionOrderOp(handle.db, game)).order;
-    expect(after?.entries[0]?.turnsTaken).toBe(1);
+    expect(after?.slots[0]?.acted).toBe(true);
   });
 
   it("不同舞台可以同时入队；同一舞台仍共用一条车道", async () => {
@@ -190,7 +190,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     const { order } = await createActionOrderOp(handle.db, game);
     const state = await getGameState(handle.db, game);
     const byStage = new Map<string, string>();
-    for (const entry of order.entries) {
+    for (const entry of order.slots) {
       const { stage } = findActorByName(state, entry.actorName);
       if (!byStage.has(stage.id)) {
         byStage.set(stage.id, entry.actorName);
@@ -214,7 +214,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
   it("同一舞台已有回合在跑时，第二个入队被拒；跑完释放", async () => {
     const game = await freshGame("回合作业串行局");
     const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.entries[0];
+    const lead = order.slots[0];
     if (!lead) {
       throw new Error("顺位没有条目");
     }
@@ -236,7 +236,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     const game = await freshGame("回合作业列表局");
     const other = await freshGame("回合作业列表局-别局");
     const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.entries[0];
+    const lead = order.slots[0];
     if (!lead) {
       throw new Error("顺位没有条目");
     }
@@ -258,7 +258,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
   it("排队中的回合可以取消，撤掉后串行键释放", async () => {
     const game = await freshGame("回合作业取消局");
     const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.entries[0];
+    const lead = order.slots[0];
     if (!lead) {
       throw new Error("顺位没有条目");
     }
@@ -287,7 +287,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
   it("执行中取消：中断模型调用、不落账、计数不变", async () => {
     const game = await freshGame("回合作业执行中取消局");
     const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.entries[0];
+    const lead = order.slots[0];
     if (!lead) {
       throw new Error("顺位没有条目");
     }
@@ -313,7 +313,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     });
     // 没落账，顺位不计数——取消不是「跑完一个空回合」。
     const after = (await readActionOrderOp(handle.db, game)).order;
-    expect(after?.entries[0]?.turnsTaken).toBe(0);
+    expect(after?.slots[0]?.acted).toBe(false);
   });
 
   it("执行期间上报阶段，终态仍以行为准", async () => {
@@ -355,7 +355,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
   it("玩家动作也是作业：一个动作一个回合，计数同样 +1", async () => {
     const game = await freshGame("回合作业玩家局");
     const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.entries[0];
+    const lead = order.slots[0];
     if (!lead) {
       throw new Error("顺位没有条目");
     }
@@ -372,7 +372,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       result: { ok: true, actions: ["wait"], needsStage: false },
     });
     const after = (await readActionOrderOp(handle.db, game)).order;
-    expect(after?.entries[0]?.turnsTaken).toBe(1);
+    expect(after?.slots[0]?.acted).toBe(true);
   });
 
   it("舞台回合也走作业", async () => {
@@ -390,10 +390,10 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     });
   });
 
-  it("world 占位作业：不调模型，只收轮与记账", async () => {
+  it("world 占位作业：不调模型，只收尾与记账", async () => {
     const game = await freshGame("回合作业 world 占位局");
     const { order } = await createActionOrderOp(handle.db, game);
-    const names = order.entries.map((entry) => entry.actorName);
+    const names = order.slots.map((entry) => entry.actorName);
     await passTurn(handle.db, game, { actors: names });
 
     const meta = await getGameMeta(handle.db, game);
@@ -410,8 +410,8 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       progress: { step: "applying" },
       result: { ok: true },
     });
-    const after = await readActionOrderOp(handle.db, game);
-    expect(after.round?.world).toBe(true);
+    const after = await readActionOrderOp(handle.db, game, order.id);
+    expect(after.order?.status).toBe("completed");
   });
 
   it("作业只对本局可见", async () => {

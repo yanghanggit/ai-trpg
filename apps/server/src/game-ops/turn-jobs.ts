@@ -8,7 +8,7 @@
  * 死亡收尾另走 `deaths` 队列与按死者的串行键，不和行动回合互斥。
  * 维护性外观重推走 `appearances` 队列与按 actor 的串行键，同理。
  *
- * 计数与落账仍在原来的 ops 里：作业只是执行载体，入队成功不等于回合发生过。
+ * 记账与落账仍在原来的 ops 里：作业只是执行载体，入队成功不等于回合发生过。
  */
 
 import { z } from "zod";
@@ -131,7 +131,7 @@ export function stageTurnSerializationKey(gameId: string, stageId: string): stri
   return `${turnSerializationKeyPrefix(gameId)}stage:${stageId}`;
 }
 
-/** world 占位单独一条车道；它是否该跑仍由编排的齐平屏障决定，键只防重复。 */
+/** world 收尾单独一条车道；它是否该跑仍由编排的读数决定，键只防重复。 */
 export function worldTurnSerializationKey(gameId: string): string {
   return `${turnSerializationKeyPrefix(gameId)}world`;
 }
@@ -370,7 +370,7 @@ export async function enqueueActorTurn(
   return put(db, TURN_JOB.actorNpc, stageTurnSerializationKey(game.id, stage.id), payload);
 }
 
-/** 入队一个玩家动作；它同样是一个回合，计数由执行端记。 */
+/** 入队一个玩家动作；它同样是一个回合，账由执行端写。 */
 export async function enqueuePlayerTurn(
   db: Database,
   gameRef: string,

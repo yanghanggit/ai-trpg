@@ -4,24 +4,22 @@ import type { QueueRow, StageExit, StageView } from "./types";
 /**
  * 图谱的读法：把契约里的两张平表拼成「世界 → 舞台 → actor」三层。
  *
- * 只做投影，不做判定：名次只读 `order.entries`，不自己按敏捷重排；谁在场只看 `stageId`。
+ * 只做投影，不做判定：次序只读 `order.slots` 的下标，不自己按敏捷重排；谁在场只看 `stageId`。
  * 这些函数都是纯的，所以能在 node 环境里直接断言（后台的页面测试不引 jsdom）。
  */
 
-/** 顺位：名次、已走回合、控制方、是否已死都在服务端算好了。 */
+/** 顺位：名次、走过没有、控制方、是否已死都在服务端算好了。 */
 export function queueRows(graph: GameGraph): QueueRow[] {
   const nextActorId = graph.order?.nextActor?.actorId;
-  return [...(graph.order?.entries ?? [])]
-    .sort((left, right) => left.position - right.position)
-    .map((entry) => ({
-      actorId: entry.actorId,
-      name: entry.actorName,
-      position: entry.position,
-      turnsTaken: entry.turnsTaken,
-      control: entry.control,
-      alive: entry.alive,
-      isNext: entry.actorId === nextActorId,
-    }));
+  return (graph.order?.slots ?? []).map((slot, index) => ({
+    actorId: slot.actorId,
+    name: slot.actorName,
+    position: index + 1,
+    acted: slot.acted,
+    control: slot.control,
+    alive: slot.alive,
+    isNext: slot.actorId === nextActorId,
+  }));
 }
 
 /** 两个舞台之间的连通：一条线代表一对舞台，方向表里装一到两条。 */
@@ -69,8 +67,8 @@ export function connectionPairs(graph: GameGraph): ConnectionPair[] {
  * 免得多一个地方自己判一遍，日后分叉。
  */
 export function actorIsAlive(graph: GameGraph, actor: GameGraph["actors"][number]): boolean {
-  const entry = graph.order?.entries.find((item) => item.actorId === actor.id);
-  return entry?.alive ?? actor.hp > 0;
+  const slot = graph.order?.slots.find((item) => item.actorId === actor.id);
+  return slot?.alive ?? actor.hp > 0;
 }
 
 /** 一个舞台此刻的人：活着几个、躺着几个。 */

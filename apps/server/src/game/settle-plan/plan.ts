@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { actors, games, stages, worlds } from "../../db/schema";
 import { type TraceContext, traceEvent } from "../../debug/trace";
+import { recordActorTurn } from "../action-order";
 import { WEAR_ACTION_KINDS } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";
@@ -221,6 +222,12 @@ export async function settlePlan(
     // 换装编辑（`endTurn: false`）不是回合，时钟不动。
     if (endTurn) {
       await advanceGameClock(tx, gameId);
+      // 顺位那一格与「世界真的变了」在同一次提交里勾掉：断了就都不算，不会出现
+      // 「世界变了、人还没走过」—— 那样客户端会让他再动一次。
+      // 舞台取 `actorRow` 里那份：它是回合开始时读的，move 还没发生，所以是出手地。
+      await recordActorTurn(tx, gameId, actorRow.actor.id, {
+        stage: { id: actorRow.stage.id, name: actorRow.stage.name },
+      });
     }
     const now = new Date();
     const applied: {

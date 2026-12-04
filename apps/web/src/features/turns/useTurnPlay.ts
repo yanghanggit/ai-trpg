@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { describeApiError } from "../../api/describeApiError";
+import type { AdvanceResult } from "./advance";
 import { advanceAfterPlayer, advanceOnce, createAdvancePort, needsStageOf } from "./advance";
-import { passTurn } from "./api";
+import { passTurn, removeActionOrder } from "./api";
 import { useSubmitAction } from "./useSubmitAction";
 
 export type TurnPlay = {
@@ -37,6 +38,15 @@ export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
   // 连点守卫放在 ref 里：state 要等下一次渲染才看得见。
   const running = useRef(false);
   const { mutateAsync: submit } = useSubmitAction(game, seat.actorName);
+  /** 这一下把这一遍收尾了：按五步循环的最后一步把它删掉，下一遍重新开。 */
+  const closeIfDone = useCallback(
+    async (result: AdvanceResult) => {
+      if (result.kind === "advanced" && result.closedOrderId !== undefined) {
+        await removeActionOrder(game, result.closedOrderId);
+      }
+    },
+    [game],
+  );
   const seatActorId = seat.actorId;
   const stageId = seat.stage?.id;
   const stageName = seat.stage?.name;
@@ -53,15 +63,17 @@ export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
       try {
         const port = createAdvancePort(game);
         const result = await advanceOnce(port);
+        await closeIfDone(result);
         if (result.kind === "player") {
           if (result.actorId === seatActorId && stageId !== undefined && stageName !== undefined) {
             // 我的回合：这一下是我这一回合的 wait 动作，不是一个空记录。
             const job = await submit({ kind: "wait" });
-            await advanceAfterPlayer(
+            const after = await advanceAfterPlayer(
               port,
               { id: stageId, name: stageName },
               { needsStage: needsStageOf(job) },
             );
+            await closeIfDone(after);
           } else {
             // 别人的玩家席位（或还不知道我在哪）：替它记一个空回合。
             await passTurn(game, [result.actorName]);
@@ -81,7 +93,7 @@ export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
         setPending(false);
       }
     })();
-  }, [game, queryClient, seatActorId, stageId, stageName, submit]);
+  }, [game, queryClient, seatActorId, stageId, stageName, submit, closeIfDone]);
 
   return { pending, note, step };
 }

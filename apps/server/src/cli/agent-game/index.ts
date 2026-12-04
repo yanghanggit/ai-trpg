@@ -13,6 +13,7 @@ import { registerActionOrderCommands } from "./commands/action-order";
 import { registerGameCommands } from "./commands/game";
 import { registerInspectCommands } from "./commands/inspect";
 import { registerPlayerCommands } from "./commands/player";
+import { registerTickCommand } from "./commands/tick";
 import { registerTraceCommands } from "./commands/trace";
 import { registerTurnCommands } from "./commands/turn";
 import { createContext } from "./context";
@@ -39,6 +40,7 @@ export function createProgram(): Command {
   const ctx = createContext();
   registerGameCommands(program, ctx);
   registerPlayerCommands(program, ctx);
+  registerTickCommand(program, ctx);
   registerTurnCommands(program, ctx);
   registerActionOrderCommands(program, ctx);
   registerInspectCommands(program, ctx);

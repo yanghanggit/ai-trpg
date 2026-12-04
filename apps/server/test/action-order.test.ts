@@ -7,14 +7,16 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { actionOrderEntries, actors } from "../src/db/schema";
+import { actionOrderTurns, actors } from "../src/db/schema";
 import {
   createGame,
+  foldTurns,
   getGameMeta,
   getGameState,
   listGameMessages,
-  nextEntry,
-  recordTurnTaken,
+  nextSlotOf,
+  recordActorTurn,
+  worldPendingOf,
 } from "../src/game";
 import type { ActionOrderState } from "../src/game/kernel/types";
 import {
@@ -33,7 +35,7 @@ import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 
-/** 只提交一次 wait：回合能落账，但什么都不改，方便只看计数。 */
+/** 只提交一次 wait：回合能落账，但什么都不改，方便只看账。 */
 class WaitService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     const toolCalls = [
@@ -93,48 +95,80 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
   return { promise, resolve };
 }
 
-/** 顺位为空只可能是建单失败；用例里当成断言失败处理，顺带让类型收窄。 */
-function firstEntry(order: ActionOrderState) {
-  const entry = order.entries[0];
-  if (!entry) {
-    throw new Error("顺位没有条目");
-  }
-  return entry;
-}
-
-/** 按名次取条目：比数组下标清楚，也不依赖「下标恰好等于名次」。 */
-function entryAt(order: ActionOrderState, position: number) {
-  const entry = order.entries.find((item) => item.position === position);
-  if (!entry) {
+/** 按执行次序取槽位：下标即名次，所以用它当断言里的「名次」。 */
+function slotAt(order: ActionOrderState, position: number) {
+  const slot = order.slots[position - 1];
+  if (!slot) {
     throw new Error(`顺位没有名次 ${position}`);
   }
-  return entry;
+  return slot;
 }
 
-describe("nextEntry", () => {
-  const entry = (position: number, turnsTaken: number) => ({
-    actorId: `actor-${position}`,
-    actorName: `甲${position}`,
-    position,
+function firstSlot(order: ActionOrderState) {
+  return slotAt(order, 1);
+}
+
+describe("计划与账", () => {
+  const slot = (index: number) => ({
+    actorId: `actor-${index}`,
+    actorName: `甲${index}`,
     agility: 1,
-    turnsTaken,
-    control: "agent" as const,
-    alive: true,
   });
 
-  it("取回合计数最少的；同值取名次靠前", () => {
-    const entries = [entry(1, 2), entry(2, 1), entry(3, 3)];
-    const all = new Set(entries.map((item) => item.actorId));
-    expect(nextEntry(entries, all)?.actorId).toBe("actor-2");
-    // 2 与 3 的次数相同，名次靠前的赢。
-    expect(nextEntry([entry(1, 1), entry(2, 2), entry(3, 2)], all)?.position).toBe(1);
+  it("下一个是计划里第一个还没走过账的槽位", () => {
+    const slots = [slot(1), slot(2), slot(3)];
+    expect(nextSlotOf(slots, { acted: new Set() })?.actorId).toBe("actor-1");
+    // 次序是计划给的，不是补落后的那个——直线没有公平算法。
+    expect(nextSlotOf(slots, { acted: new Set(["actor-1", "actor-3"]) })?.actorId).toBe("actor-2");
+    // 死者也轮到：不看 alive，客户端读到 alive=false 就记一个空回合。
+    expect(nextSlotOf(slots, { acted: new Set(["actor-1"]) })?.actorId).toBe("actor-2");
+    expect(nextSlotOf(slots, { acted: new Set(["actor-1", "actor-2", "actor-3"]) })).toBeNull();
+    expect(nextSlotOf([], { acted: new Set() })).toBeNull();
   });
 
-  it("只从候选里挑；候选为空就是没有下一个", () => {
-    const entries = [entry(1, 0), entry(2, 0)];
-    expect(nextEntry(entries, new Set(["actor-2"]))?.position).toBe(2);
-    expect(nextEntry(entries, new Set())).toBeNull();
-    expect(nextEntry([], new Set(["actor-1"]))).toBeNull();
+  it("每个槽位都走过才算该收尾；world 收过就不再欠", () => {
+    const slots = [slot(1), slot(2)];
+    const empty = foldTurns([]);
+    expect(worldPendingOf({ status: "active", slots, facts: empty })).toBe(false);
+
+    const half = foldTurns([
+      { kind: "actor", subjectId: "actor-1", subjectName: "甲1", stageId: null },
+    ]);
+    expect(worldPendingOf({ status: "active", slots, facts: half })).toBe(false);
+
+    // 空回合（含死者的）也算走过：收尾判断不再按生死筛一遍。
+    const done = foldTurns([
+      { kind: "actor", subjectId: "actor-1", subjectName: "甲1", stageId: null },
+      { kind: "pass", subjectId: "actor-2", subjectName: "甲2", stageId: null },
+    ]);
+    expect(worldPendingOf({ status: "active", slots, facts: done })).toBe(true);
+    // 收过尾就不再欠；计划为空时也不收（那是收工，由调用方决定）。
+    expect(
+      worldPendingOf({
+        status: "active",
+        slots,
+        facts: foldTurns([
+          { kind: "actor", subjectId: "actor-1", subjectName: "甲1", stageId: null },
+          { kind: "world", subjectId: "world", subjectName: "世界", stageId: null },
+        ]),
+      }),
+    ).toBe(false);
+    expect(worldPendingOf({ status: "active", slots: [], facts: done })).toBe(false);
+    expect(worldPendingOf({ status: "completed", slots, facts: done })).toBe(false);
+  });
+
+  it("折账：走过、空过、舞台推过几次、world 收过没有", () => {
+    const facts = foldTurns([
+      { kind: "actor", subjectId: "a", subjectName: "甲", stageId: "s1" },
+      { kind: "stage", subjectId: "s1", subjectName: "门厅", stageId: "s1" },
+      { kind: "stage", subjectId: "s1", subjectName: "门厅", stageId: "s1" },
+      { kind: "pass", subjectId: "b", subjectName: "乙", stageId: null },
+      { kind: "world", subjectId: "world", subjectName: "世界", stageId: null },
+    ]);
+    expect([...facts.acted].sort()).toEqual(["a", "b"]);
+    expect([...facts.empty]).toEqual(["b"]);
+    expect(facts.stages).toEqual([{ stageId: "s1", name: "门厅", turns: 2 }]);
+    expect(facts.world).toBe(true);
   });
 });
 
@@ -161,40 +195,42 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     return created.game.slug;
   }
 
-  it("开一条：活人按敏捷排成连续顺位，计数从 0 起", async () => {
+  it("开一条：活人按敏捷排成一条直线，谁都没走过", async () => {
     const game = await freshGame("行动顺位用例局");
 
     const { order } = await createActionOrderOp(handle.db, game);
+    expect(order.strategy).toBe("line");
     expect(order.status).toBe("active");
     expect(order.completedAt).toBeNull();
-    expect(order.entries).toHaveLength(3);
-    expect(order.entries.map((entry) => entry.position)).toEqual([1, 2, 3]);
-    expect(order.entries.every((entry) => entry.turnsTaken === 0)).toBe(true);
+    expect(order.slots).toHaveLength(3);
+    expect(order.slots.every((slot) => !slot.acted && !slot.empty)).toBe(true);
+    expect(order.worldPending).toBe(false);
+    expect(order.stages).toEqual([]);
 
     // 敏捷降序：只断言单调性，具体数值归 TEST_WORLD 内容。
-    const agilities = order.entries.map((entry) => entry.agility);
+    const agilities = order.slots.map((slot) => slot.agility);
     expect(agilities).toEqual([...agilities].sort((left, right) => right - left));
 
-    // 全员 0 次时，该轮到名次 1；世界版本一并给出，客户端拿它去比对。
+    // 世界版本一并给出，客户端拿它去比对。
     expect(order.gameVersion).toBe((await getGameMeta(handle.db, game)).version);
     expect(order.nextActor).toEqual({
-      position: 1,
-      actorId: firstEntry(order).actorId,
-      actorName: firstEntry(order).actorName,
+      actorId: firstSlot(order).actorId,
+      actorName: firstSlot(order).actorName,
       control: "agent",
+      alive: true,
     });
-    // 名次是快照，生死与执行方是读出时的当下事实：刚开的顺位人人活着、都归 agent。
-    expect(order.entries.every((entry) => entry.alive && entry.control === "agent")).toBe(true);
+    // 生死与执行方是读出时的当下事实：刚开的顺位人人活着、都归 agent。
+    expect(order.slots.every((slot) => slot.alive && slot.control === "agent")).toBe(true);
 
     // 进行中的那条就是 current；按 id 读回同一条。
     expect((await readActionOrderOp(handle.db, game)).order?.id).toBe(order.id);
     expect((await readActionOrderOp(handle.db, game, order.id)).order).toEqual(order);
   });
 
-  it("“谁快轮到”跟着计数走，死者留在名次上但不再被选中", async () => {
+  it("走过一个人在账上留一行，下一个跟着往右移", async () => {
     const game = await freshGame("行动顺位候选局");
     const { order } = await createActionOrderOp(handle.db, game);
-    const lead = firstEntry(order);
+    const lead = firstSlot(order);
 
     await advanceNpc(
       handle.db,
@@ -202,91 +238,72 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
       { actors: [lead.actorName] },
       { service: new WaitService(), inferenceService: new WaitService() },
     );
-    // 名次 1 推过了，轮到名次 2。
-    expect((await readActionOrderOp(handle.db, game)).order?.nextActor?.position).toBe(2);
+    const after = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
+    expect(slotAt(after, 1).acted).toBe(true);
+    expect(after.nextActor?.actorId).toBe(slotAt(order, 2).actorId);
 
-    // 名次 2 的人死掉后不再算候选，他的席位也就没人接班。
+    // 名次 2 的人死掉后仍然占着这一格：轮到他也是一回合，只是要记空回合。
     await handle.db
       .update(actors)
       .set({ hp: 0 })
-      .where(eq(actors.id, entryAt(order, 2).actorId));
-    const shrunk = (await readActionOrderOp(handle.db, game)).order;
-    expect(shrunk?.nextActor?.position).toBe(3);
-    // 人留在名次上、计数留着，只是不再被选中——死者不是「删掉」，是「轮不到」。
-    expect(entryAt(shrunk as ActionOrderState, 2).alive).toBe(false);
+      .where(eq(actors.id, slotAt(order, 2).actorId));
+    const shrunk = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
+    expect(shrunk.nextActor?.actorId).toBe(slotAt(order, 2).actorId);
+    expect(shrunk.nextActor?.alive).toBe(false);
+    expect(slotAt(shrunk, 2).alive).toBe(false);
+
+    // 替他记一个空回合：时间照走一格，格子被勾掉，下一个才是名次 3。
+    await passTurn(handle.db, game, { actors: [slotAt(order, 2).actorName] });
+    const passed = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
+    expect(slotAt(passed, 2).empty).toBe(true);
+    expect(passed.nextActor?.actorId).toBe(slotAt(order, 3).actorId);
   });
 
-  it("玩家接管不改变名次，只改变谁执行；玩家提交的动作也是标准回合", async () => {
+  it("玩家接管不改变次序，只改变谁执行；玩家提交的动作也是标准回合", async () => {
     const game = await freshGame("行动顺位玩家局");
     const { order } = await createActionOrderOp(handle.db, game);
-    const lead = firstEntry(order);
-
-    // 接管之前：这个人排在名次 1，由 agent 跑循环。
-    expect(lead.control).toBe("agent");
+    const lead = firstSlot(order);
 
     await takeControlOp(handle.db, game, lead.actorName);
-    const taken = (await readActionOrderOp(handle.db, game)).order;
-    // 接管不把人从序列里摘出去——只是这一回合改由客户端直接提交动作。
-    expect(entryAt(taken as ActionOrderState, 1).control).toBe("player");
-    expect(taken?.nextActor).toEqual({
-      position: 1,
+    const taken = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
+    // 接管不把人从计划里摘出去——只是这一回合改由客户端直接提交动作。
+    expect(slotAt(taken, 1).control).toBe("player");
+    expect(taken.nextActor).toEqual({
       actorId: lead.actorId,
       actorName: lead.actorName,
       control: "player",
+      alive: true,
     });
 
-    // 玩家直接提交一个动作：同一条落账路径，同一个回合计数。
+    // 玩家直接提交一个动作：同一条落账路径，同一种账。
     await submitPlayerAction(
       handle.db,
       game,
       lead.actorName,
       { kind: "wait" },
-      {
-        service: new WaitService(),
-        inferenceService: new WaitService(),
-      },
+      { service: new WaitService(), inferenceService: new WaitService() },
     );
 
-    const after = (await readActionOrderOp(handle.db, game)).order;
-    expect(entryAt(after as ActionOrderState, 1).turnsTaken).toBe(1);
-    // 计数走完，轮到下一个；玩家不会因为「不是 agent」而被跳过。
-    expect(after?.nextActor?.position).toBe(2);
+    const after = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
+    expect(slotAt(after, 1).acted).toBe(true);
+    expect(slotAt(after, 1).empty).toBe(false);
+    expect(after.nextActor?.actorId).toBe(slotAt(order, 2).actorId);
   });
 
-  it("推进一个 NPC 只给他在顺位上 +1", async () => {
-    const game = await freshGame("行动顺位计数局");
-    const { order } = await createActionOrderOp(handle.db, game);
-    const target = firstEntry(order);
-
-    await advanceNpc(
-      handle.db,
-      game,
-      { actors: [target.actorName] },
-      {
-        service: new WaitService(),
-        inferenceService: new WaitService(),
-      },
-    );
-
-    const after = (await readActionOrderOp(handle.db, game)).order;
-    expect(after?.entries.map((entry) => [entry.actorName, entry.turnsTaken])).toEqual(
-      order.entries.map((entry) => [entry.actorName, entry.actorId === target.actorId ? 1 : 0]),
-    );
-  });
-
-  it("空回合也计数：跳过的一轮不会让下一个人堵住", async () => {
+  it("空回合也是一行账：跳过的那一位往下挪，不会堵住后面", async () => {
     const game = await freshGame("行动顺位空回合局");
     const { order } = await createActionOrderOp(handle.db, game);
-    const lead = firstEntry(order);
+    const lead = firstSlot(order);
 
     expect(await passTurn(handle.db, game, { actors: [lead.actorName] })).toEqual({
       results: [{ actorName: lead.actorName, counted: true }],
     });
 
-    const after = (await readActionOrderOp(handle.db, game)).order;
-    expect(entryAt(after as ActionOrderState, 1).turnsTaken).toBe(1);
+    const after = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
+    expect(slotAt(after, 1).acted).toBe(true);
+    expect(slotAt(after, 1).empty).toBe(true);
+    expect(after.nextActor?.actorId).toBe(slotAt(order, 2).actorId);
     // 空回合不写动作、也不写事件：它只记「轮到过他」。
-    expect(after?.nextActor?.position).toBe(2);
     const gameId = (await getGameMeta(handle.db, game)).id;
     expect(await listGameMessages(handle.db, gameId)).toEqual([]);
 
@@ -297,7 +314,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     });
   });
 
-  it("一局只能有一条进行中的顺位；完成后才能再开", async () => {
+  it("一局只能有一条进行中的顺位；收尾后才能再开一条", async () => {
     const game = await freshGame("行动顺位单张局");
     const { order } = await createActionOrderOp(handle.db, game);
     await expect(createActionOrderOp(handle.db, game)).rejects.toThrow("已有进行中的行动顺位");
@@ -310,15 +327,16 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     expect(again.order.status).toBe("completed");
     expect(again.order.completedAt).toBe(completed.order.completedAt);
 
-    // 完成后 current 是空的，计数也不再记。
+    // 完成后 current 是空的，账也不再记。
     expect((await readActionOrderOp(handle.db, game)).order).toBeNull();
     const gameId = (await getGameState(handle.db, game)).game.id;
-    expect(await recordTurnTaken(handle.db, gameId, firstEntry(order).actorId)).toBe(false);
+    expect(await recordActorTurn(handle.db, gameId, firstSlot(order).actorId)).toBe(false);
 
-    // 上一条已完成，可以开下一条。
+    // 上一条已收尾，可以开下一条：计划重排，账从零开始。
     const next = await createActionOrderOp(handle.db, game);
     expect(next.order.id).not.toBe(order.id);
     expect(next.order.status).toBe("active");
+    expect(next.order.slots.every((slot) => !slot.acted)).toBe(true);
   });
 
   it("视图过期直接拒：客户端必须重读后再推", async () => {
@@ -330,25 +348,25 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
       advanceNpc(
         handle.db,
         game,
-        { actors: [firstEntry(order).actorName], expectedVersion: meta.version + 1 },
+        { actors: [firstSlot(order).actorName], expectedVersion: meta.version + 1 },
         { service: new WaitService(), inferenceService: new WaitService() },
       ),
     ).rejects.toThrow("视图已过期");
 
-    // 对得上就照常推进，计数也照常记。
+    // 对得上就照常推进，账也照常记。
     await advanceNpc(
       handle.db,
       game,
-      { actors: [firstEntry(order).actorName], expectedVersion: meta.version },
+      { actors: [firstSlot(order).actorName], expectedVersion: meta.version },
       { service: new WaitService(), inferenceService: new WaitService() },
     );
-    expect((await readActionOrderOp(handle.db, game)).order?.entries[0]?.turnsTaken).toBe(1);
+    expect((await readActionOrderOp(handle.db, game)).order?.slots[0]?.acted).toBe(true);
   });
 
   it("同一 actor 并发推进：后来的那个被拒，前面的照常落账", async () => {
     const game = await freshGame("行动顺位并发局");
     const { order } = await createActionOrderOp(handle.db, game);
-    const target = firstEntry(order).actorName;
+    const target = firstSlot(order).actorName;
     // 卡在服务里：第一发一直占着这个 actor，不用拿睡眠去赌时序。
     const slow = new BlockingService();
     const services = { service: slow, inferenceService: slow };
@@ -361,13 +379,13 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
 
     slow.release();
     await expect(first).resolves.toMatchObject({ results: [{ ok: true }] });
-    expect((await readActionOrderOp(handle.db, game)).order?.entries[0]?.turnsTaken).toBe(1);
+    expect((await readActionOrderOp(handle.db, game)).order?.slots[0]?.acted).toBe(true);
   });
 
   it("同一 actor 并发推进：玩家动作与点名推进共用一个位置", async () => {
     const game = await freshGame("行动顺位玩家并发局");
     const { order } = await createActionOrderOp(handle.db, game);
-    const lead = firstEntry(order);
+    const lead = firstSlot(order);
     await takeControlOp(handle.db, game, lead.actorName);
 
     const slow = new BlockingService();
@@ -395,45 +413,45 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     await expect(first).resolves.toMatchObject({
       plan: { actions: [{ kind: "wait" }] },
     });
-    // 被拒的那一发没落账：一个回合，计数只加一。
-    const after = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
-    expect(entryAt(after, 1).turnsTaken).toBe(1);
+    // 被拒的那一发没落账：账上只有一行。
+    const rows = await handle.db
+      .select()
+      .from(actionOrderTurns)
+      .where(eq(actionOrderTurns.orderId, order.id));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.kind).toBe("actor");
 
-    // 位置放开了，下一发照常。
+    // 位置放开了，下一发照常；同一个人再走一次，账上再添一行。
     await expect(
       submitPlayerAction(handle.db, game, lead.actorName, { kind: "wait" }, services),
     ).resolves.toBeDefined();
-    const later = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
-    expect(entryAt(later, 1).turnsTaken).toBe(2);
+    expect(
+      await handle.db.select().from(actionOrderTurns).where(eq(actionOrderTurns.orderId, order.id)),
+    ).toHaveLength(2);
   });
 
-  it("移除删行：条目级联，按 id 也读不回来", async () => {
+  it("移除删行：账跟着级联，按 id 也读不回来", async () => {
     const game = await freshGame("行动顺位移除局");
     const { order } = await createActionOrderOp(handle.db, game);
+    await passTurn(handle.db, game, { actors: [firstSlot(order).actorName] });
 
     await expect(removeActionOrderOp(handle.db, game, order.id)).resolves.toEqual({
       removed: order.id,
     });
     expect((await readActionOrderOp(handle.db, game, order.id)).order).toBeNull();
     expect(
-      await handle.db
-        .select()
-        .from(actionOrderEntries)
-        .where(eq(actionOrderEntries.orderId, order.id)),
+      await handle.db.select().from(actionOrderTurns).where(eq(actionOrderTurns.orderId, order.id)),
     ).toEqual([]);
     await expect(completeActionOrderOp(handle.db, game, order.id)).rejects.toThrow("不存在");
   });
 
-  it("没有进行中的顺位时推进照旧，不报错也不记数", async () => {
-    const game = await freshGame("行动顺位空台账局");
+  it("没有进行中的顺位时推进照旧，不报错也不记账", async () => {
+    const game = await freshGame("行动顺位空账局");
     const result = await advanceNpc(
       handle.db,
       game,
       { actors: ["守烬人"] },
-      {
-        service: new WaitService(),
-        inferenceService: new WaitService(),
-      },
+      { service: new WaitService(), inferenceService: new WaitService() },
     );
     expect(result.results).toHaveLength(1);
     expect((await readActionOrderOp(handle.db, game)).order).toBeNull();
@@ -442,7 +460,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
   it("玩家动作也在过程轨迹里留推进对账，与回合同一条", async () => {
     const game = await freshGame("行动顺位对账局");
     const { order } = await createActionOrderOp(handle.db, game);
-    const lead = firstEntry(order);
+    const lead = firstSlot(order);
     await takeControlOp(handle.db, game, lead.actorName);
 
     // 测试环境默认不落盘：这一段显式打开，并换成临时目录。

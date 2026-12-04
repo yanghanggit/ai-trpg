@@ -25,7 +25,8 @@ export type ActorNodeData = {
   maxHp: number;
   /** 顺位名次；不在顺位上就是 `undefined`。 */
   position?: number;
-  turnsTaken?: number;
+  /** 这一遍走过没有；不在顺位上就是 `undefined`。 */
+  acted?: boolean;
   control?: "agent" | "player";
   alive: boolean;
   concealed: boolean;
@@ -36,12 +37,12 @@ export type ActorNodeData = {
 export type StageFlowNode = Node<StageNodeData, "stage">;
 export type ActorFlowNode = Node<ActorNodeData, "actor">;
 
-/** 顺位的一行：直接从 `order.entries` 来，不另算名次。 */
+/** 顺位的一行：直接从 `order.slots` 来，不另算名次。 */
 export type QueueRow = {
   actorId: string;
   name: string;
   position: number;
-  turnsTaken: number;
+  acted: boolean;
   control: "agent" | "player";
   alive: boolean;
   isNext: boolean;

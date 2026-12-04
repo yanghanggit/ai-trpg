@@ -170,6 +170,18 @@ describe("agent-game CLI", () => {
     expect(help.stdout).toContain("--order");
   });
 
+  it("tick 的用法守卫：缺 --game 退出码 2，-h 列出四个开关", async () => {
+    const missing = await run(["tick"]);
+    expect(missing.code).toBe(2);
+    expect(jsonOf(missing).error).toContain("--game");
+
+    const help = await run(["tick", "--help"]);
+    expect(help.code).toBe(0);
+    for (const flag of ["--ticks", "--interval", "--open", "--dry-run"]) {
+      expect(help.stdout).toContain(flag);
+    }
+  });
+
   it("trace 无子命令时默认 list", async () => {
     const result = await run(["trace"]);
     expect(result.code).toBe(0);

@@ -1,5 +1,5 @@
 import type { Database } from "../../../db/pool";
-import { readActionOrder, readActionOrderRound } from "../../action-order";
+import { readActionOrder } from "../../action-order";
 import type { DeathSettlement, DeathTaskState } from "../../kernel/types";
 import {
   type DeathTaskDraft,
@@ -71,9 +71,8 @@ export async function settleDeathsForAction(
     return { death: [], deathTasks: [] };
   }
 
-  // 触发轮在宣布之前读：之后世界版本/时刻可能变化，但这条任务属于当时那一轮。
+  // 触发它的那条顺位在宣布之前读：之后世界版本/时刻可能变化，但任务属于当时那一条。
   const order = await readActionOrder(db, gameId);
-  const round = order === null ? null : await readActionOrderRound(db, order.id);
   const actionIndex = new Map(trigger.killed.map((item) => [item.actorId, item.actionIndex]));
   const causeByActor = new Map(trigger.killed.map((item) => [item.actorId, item.kind]));
 
@@ -86,7 +85,6 @@ export async function settleDeathsForAction(
       triggerActorId: trigger.actorId,
       triggerActorName: trigger.actorName,
       triggerOrderId: order?.id ?? null,
-      triggerRound: round?.index ?? null,
       triggerActionIndex: actionIndex.get(actor.id) ?? null,
       cause: causeByActor.get(actor.id) ?? null,
     };

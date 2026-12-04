@@ -1,6 +1,6 @@
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
-import { recordStageTurn } from "../../action-order/record";
+import { recordStageTurn } from "../../action-order";
 import { GameError } from "../../errors";
 import { assertStageFacingText } from "../../kernel/addressing";
 import {

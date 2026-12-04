@@ -154,16 +154,15 @@ function deathBadgeClass(status: "pending" | "declared" | "running" | "done" | "
  * 编排表——名次、角色、他所在的舞台、这一轮过了没有——按钮只有一个：按游戏设计往下走。
  */
 function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: AdvanceSectionProps) {
-  const readings = advanceReadings(graph, graph?.round);
-  const { hasOrder, rows, worldPushed, roundDone, roundClosed, blocked, nextStep, worldName } =
-    readings;
+  const readings = advanceReadings(graph);
+  const { hasOrder, rows, worldPushed, allActed, closed, blocked, nextStep, worldName } = readings;
   const deaths = graph?.deaths ?? [];
 
   return (
     <section className="panel panel--advance">
       <h2>
         推进
-        <Hint text="一次点击走一步：没有顺位就先开一条，顺位上没人了就收工；这一轮活人已齐平而 world 还没推，就先补 world 占位回合；否则推下一位角色，再推他动手时所在的那个舞台（走开之后推的是他出发的地方，不是到达的地方）。world 占位回合只收轮与记账，不跑世界模型。每一步都重新读顺位与回合账，不拿面板上那份旧图做决定。玩家席位不替人决定，遇到它会停下。「新事件」只读上次看过之后新增的那几条——水位记在这个浏览器里，所以它数的是「你错过的」，不是「这一局有多少」。" />
+        <Hint text="一次点击走一步：没有顺位就先开一条；计划上没人了、或这一遍已收尾，就开新的一条；每个槽位都走过而 world 还没收，就先补 world 收尾回合；否则推下一个槽位，再推他动手时所在的那个舞台（走开之后推的是他出发的地方，不是到达的地方）。轮到死者不跳过：记一个空回合，时间照走一格。world 收尾回合只记一笔、不跑世界模型。每一步都重新读顺位，不拿面板上那份旧图做决定。玩家席位不替人决定，遇到它会停下。「新事件」只读上次看过之后新增的那几条——水位记在这个浏览器里，所以它数的是「你错过的」，不是「这一局有多少」。" />
       </h2>
 
       {hasOrder ? null : (
@@ -177,7 +176,7 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
               <th>#</th>
               <th>角色</th>
               <th>舞台</th>
-              <th>本轮</th>
+              <th>本遍</th>
             </tr>
           </thead>
           <tbody>
@@ -185,7 +184,7 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
               const rowDeaths = deaths.filter(
                 (death) =>
                   death.triggerActorId === row.actorId &&
-                  (death.triggerRound === readings.roundIndex || death.status !== "done"),
+                  (death.triggerOrderId === graph?.order?.id || death.status !== "done"),
               );
               return (
                 <Fragment key={row.actorId}>
@@ -205,9 +204,9 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
                     </td>
                     <td className="muted">{row.stageName ?? "—"}</td>
                     <td>
-                      {row.actedThisRound ? (
-                        <span className={row.emptyThisRound ? "badge" : "badge badge--ok"}>
-                          {row.emptyThisRound ? "空过" : "✓"}
+                      {row.acted ? (
+                        <span className={row.empty ? "badge" : "badge badge--ok"}>
+                          {row.empty ? "空过" : "✓"}
                         </span>
                       ) : row.isNext ? (
                         <span className="badge badge--pending">下一个</span>
@@ -233,19 +232,19 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
                 </Fragment>
               );
             })}
-            <tr className={roundDone && !worldPushed ? "orchestration__row--next" : undefined}>
+            <tr className={allActed && !worldPushed ? "orchestration__row--next" : undefined}>
               <td className="orchestration__pos">—</td>
               <td colSpan={2}>
-                world 占位回合
+                world 收尾回合
                 {worldName === undefined ? null : <span className="muted"> · {worldName}</span>}
               </td>
               <td>
                 {worldPushed ? (
                   <span className="badge badge--ok">✓</span>
-                ) : roundDone ? (
+                ) : allActed ? (
                   <span className="badge badge--pending">该推</span>
                 ) : (
-                  <span className="muted">齐平后</span>
+                  <span className="muted">走完后</span>
                 )}
               </td>
             </tr>
@@ -266,22 +265,13 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
           type="button"
           className="button button--ghost"
           disabled={busy}
-          onClick={() => void actions.wave()}
-          title="每个舞台最多推一位，多个舞台并发；收完这一波再检查 world"
-        >
-          推进一波
-        </button>
-        <button
-          type="button"
-          className="button button--ghost"
-          disabled={busy}
           onClick={() => actions.openFeed()}
         >
           新事件{unseen > 0 ? ` · ${unseen}` : ""}
         </button>
         <span className="muted">
-          第 {readings.roundIndex} 轮 · 下一个：{nextStep}
-          {roundClosed ? "（这一轮已收尾，下一步开始下一轮）" : ""}
+          下一个：{nextStep}
+          {closed ? "（这一遍已走完，下一步开新的一条）" : ""}
           {blocked === undefined ? "" : ` · ${blocked}`}
         </span>
       </div>

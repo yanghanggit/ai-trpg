@@ -1,20 +1,18 @@
-import {
-  type ActionOrder,
-  type ActionOrderRound,
-  type AdvancePort,
-  type StageRoster,
-  type TurnJob,
-  type TurnRequest,
-  unwrap,
-  waitForTurnJob,
+import type {
+  ActionOrder,
+  AdvancePort,
+  StageRoster,
+  TurnJob,
+  TurnRequest,
 } from "@ai-trpg/api-client";
+import { unwrap, waitForTurnJob } from "@ai-trpg/api-client";
 import { api } from "../../api/client";
 
 /**
- * 后台的编排端口：规则来自 `@ai-trpg/api-client`（与玩家端同一份），这里只注入做法。
+ * 后台的编排端口：规则来自 `@ai-trpg/api-client`（与玩家端、CLI 同一份），这里只注入做法。
  *
- * 三件事各一条请求：读顺位、读舞台名单、跑一个回合。跑一个回合是「入队 + 轮询到终态」，
- * 因为后台要看的是结果，不是入队回执。
+ * 每件事各一条请求：读顺位、读舞台名单、跑一个回合、记一个空回合。
+ * 跑一个回合是「入队 + 轮询到终态」，因为后台要看的是结果，不是入队回执。
  */
 
 const path = (slug: string) => ({ game: slug });
@@ -66,22 +64,32 @@ export async function fetchTurnJob(slug: string, jobId: string): Promise<TurnJob
   ).job;
 }
 
-/** 顺位与行动轮一起读：一个回答「该谁了」，一个回答「这一轮推到哪了」。 */
-export async function fetchTurnState(
-  slug: string,
-): Promise<{ order: ActionOrder | null; round: ActionOrderRound | null }> {
-  const payload = unwrap(
+/** 空回合不走作业：它只记一笔，服务端同步完成。 */
+async function passTurn(slug: string, actors: readonly string[]): Promise<void> {
+  unwrap(
+    await api.POST("/api/v1/games/{game}/turns/pass", {
+      params: { path: path(slug) },
+      body: { actors: [...actors] },
+    }),
+  );
+}
+
+/** 读当前顺位：计划 + 折出来的读数，一份就够。 */
+export async function fetchTurnState(slug: string): Promise<ActionOrder | null> {
+  return unwrap(
     await api.GET("/api/v1/games/{game}/action-orders/current", {
       params: { path: path(slug) },
     }),
-  );
-  return { order: payload.order, round: payload.round };
+  ).order;
 }
 
 /** 舞台名单：名字 → 谁在这个舞台上。舞台回合的目标由它决定。 */
 export async function fetchStageMap(slug: string): Promise<StageRoster[]> {
-  return unwrap(await api.GET("/api/v1/games/{game}/stage-map", { params: { path: path(slug) } }))
-    .stages;
+  return unwrap(
+    await api.GET("/api/v1/games/{game}/stage-map", {
+      params: { path: path(slug) },
+    }),
+  ).stages;
 }
 
 /** 一个回合在日志里叫什么：每层一句，不写接口名。 */
@@ -99,6 +107,12 @@ export function labelOf(request: TurnRequest): string {
   }
 }
 
+/** 入队一个回合并等到终态；失败按作业留下的错误码抛出。 */
+async function runTurnAndWait(slug: string, request: TurnRequest): Promise<TurnJob> {
+  const job = await enqueueTurn(slug, request);
+  return waitForTurnJob(job, (jobId) => fetchTurnJob(slug, jobId));
+}
+
 /**
  * 建一个编排端口。
  *
@@ -111,11 +125,7 @@ export function createAdvancePort(
   return {
     readState: () => fetchTurnState(slug),
     readStageMap: () => fetchStageMap(slug),
-    runTurn:
-      runTurn ??
-      (async (request) => {
-        const job = await enqueueTurn(slug, request);
-        return waitForTurnJob(job, (jobId) => fetchTurnJob(slug, jobId));
-      }),
+    runTurn: runTurn ?? ((request) => runTurnAndWait(slug, request)),
+    runPass: (actors) => passTurn(slug, actors),
   };
 }

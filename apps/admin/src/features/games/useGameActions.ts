@@ -71,10 +71,20 @@ export function useGameActions(slug: string) {
     return order;
   }
 
-  /** 收工：这条顺位不再挡下一条。 */
+  /** 收工：给这条顺位打上完成标记，下一遍要新开一条。 */
   async function completeOrder(orderId: string): Promise<void> {
     unwrap(
       await api.POST("/api/v1/games/{game}/action-orders/{order}/complete", {
+        params: { path: { game: slug, order: orderId } },
+      }),
+    );
+    await refresh();
+  }
+
+  /** 删除：五步循环的最后一步，删掉之后这一遍不留档。 */
+  async function removeOrder(orderId: string): Promise<void> {
+    unwrap(
+      await api.DELETE("/api/v1/games/{game}/action-orders/{order}", {
         params: { path: { game: slug, order: orderId } },
       }),
     );
@@ -142,6 +152,7 @@ export function useGameActions(slug: string) {
     advance,
     openOrder,
     completeOrder,
+    removeOrder,
     closeGame,
     compact,
     probe,

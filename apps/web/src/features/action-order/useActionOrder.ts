@@ -1,6 +1,6 @@
 import { type components, unwrap } from "@ai-trpg/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { api } from "../../api/client";
 
 /** 顺位：控制面投影，页面读它判断「轮到谁、谁来动」。 */
@@ -41,26 +41,26 @@ export function useCreateActionOrder(game: string) {
  * 顺位是客户端编排的标尺：这一局还没有，就用它开一条。
  *
  * 开一条顺位只按此刻的敏捷排一次快照，不算推进世界，所以页面一打开就可以要——
- * 卡片上的「顺序」要靠它才存在。撞上「已有进行中的顺位」只说明别人先开了：
- * 那不是什么错误，重读一次就能拿到同一条，因此这里不重试、不报红。
+ * 卡片上的「顺序」要靠它才存在。走完一遍、上一条被删掉之后，这里会再开一条：
+ * 五步循环的第五步就落在这个 effect 上。
+ *
+ * 失败不重试：`isError` 一起挡在条件里，一次开不成就停手，不把页面变成重试循环。
+ * 撞上「已有进行中的顺位」只说明别人先开了，重读一次就能拿到同一条。
  */
 export function useEnsureActionOrder(game: string, enabled: boolean) {
   const order = useActionOrder(game);
   const create = useCreateActionOrder(game);
-  // 只试一次：失败也不该把页面变成重试循环。
-  const tried = useRef(false);
-  const { mutate } = create;
+  const { mutate, isPending, isError } = create;
 
   useEffect(() => {
-    if (!enabled || tried.current || order.isPending || order.isError) {
+    if (!enabled || isPending || isError || order.isPending || order.isError) {
       return;
     }
     if (order.data !== null) {
       return;
     }
-    tried.current = true;
     mutate();
-  }, [enabled, mutate, order.data, order.isError, order.isPending]);
+  }, [enabled, mutate, isPending, isError, order.data, order.isError, order.isPending]);
 
   return order;
 }

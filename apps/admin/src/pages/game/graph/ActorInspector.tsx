@@ -49,8 +49,8 @@ export default function ActorInspector({ actor, entry, onItemClick }: Props) {
           <dd>{entry === undefined ? "不在顺位上" : `${entry.position} 名`}</dd>
         </div>
         <div>
-          <dt>已走回合</dt>
-          <dd>{entry?.turnsTaken ?? 0}</dd>
+          <dt>这一遍</dt>
+          <dd>{entry === undefined ? "—" : entry.acted ? "走过" : "没走"}</dd>
         </div>
         <div>
           <dt>控制方</dt>

@@ -145,7 +145,8 @@ describe.skipIf(!testDatabaseUrl)("death tasks", () => {
       actorId: monk.id,
       actorName: "提灯修士",
       triggerActorName: "守烬人",
-      triggerRound: 1,
+      // 死亡挂着触发它的那条顺位：不记轮号，一条顺位就是一遍。
+      triggerOrderId: expect.any(String),
       status: "declared",
     });
 
@@ -157,13 +158,13 @@ describe.skipIf(!testDatabaseUrl)("death tasks", () => {
     expect(deadMonk?.hp).toBe(0);
     expect(service.calls).toBe(0);
 
-    // 顺位快照没有因为死亡被重排；死者的条目仍在，只是 alive 变 false。
+    // 计划没有因为死亡被重排；死者的槽位仍在，只是 alive 变 false。
     const order = await readActionOrder(handle.db, created.game.id);
     expect(order?.status).toBe("active");
-    expect(order?.entries.find((entry) => entry.actorId === monk.id)?.alive).toBe(false);
-    // 名次是快照：死亡只改读出的 alive，不移动任何人的 position。
-    expect(order?.entries.map((entry) => [entry.actorId, entry.position])).toEqual(
-      beforeOrder?.entries.map((entry) => [entry.actorId, entry.position]),
+    expect(order?.slots.find((slot) => slot.actorId === monk.id)?.alive).toBe(false);
+    // 计划是快照：死亡只改读出的 alive，不动任何人的槽位。
+    expect(order?.slots.map((slot) => slot.actorId)).toEqual(
+      beforeOrder?.slots.map((slot) => slot.actorId),
     );
 
     const tasksBefore = await listDeathTasks(handle.db, created.game.id);

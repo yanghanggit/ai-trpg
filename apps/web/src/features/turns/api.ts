@@ -59,6 +59,20 @@ export async function fetchTurnJob(game: string, jobId: string): Promise<TurnJob
   ).job;
 }
 
+/**
+ * 删除一条已收尾的顺位：五步循环的最后一步，删掉即不留档。
+ *
+ * 只有这一条路能拿到它的 id——`/current` 只回进行中的那条，收尾之后就读不到了，
+ * 所以由编排在收尾时把它带出来。
+ */
+export async function removeActionOrder(game: string, orderId: string): Promise<void> {
+  unwrap(
+    await api.DELETE("/api/v1/games/{game}/action-orders/{order}", {
+      params: { path: { game, order: orderId } },
+    }),
+  );
+}
+
 /** 这一局的活跃作业：重载后靠它接上「正在跑的那一个」。 */
 export async function fetchActiveTurnJobs(game: string): Promise<TurnJob[]> {
   return unwrap(

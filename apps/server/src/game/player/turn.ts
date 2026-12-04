@@ -91,7 +91,7 @@ export async function applyPlayerAction(
 /**
  * 玩家替自己控制的角色记一条认知：改名或回忆路线。
  *
- * 它不占动作名额，但同样是一个回合——计数只看「这个回合发生过」，不看里面有几个动作。
+ * 它不占动作名额，但同样是一个回合——账只看「这个回合发生过」，不看里面有几个动作。
  */
 export async function applyPlayerCognitionOnState(
   db: Database,

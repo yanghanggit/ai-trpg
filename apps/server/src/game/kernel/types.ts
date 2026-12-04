@@ -653,107 +653,83 @@ export type StageVisitState = {
   lastVisitedAt: string;
 };
 
-/** 顺位的生命周期：进行中记数，完成后不再记数也不再挡下一条。 */
+/** 顺位的生命周期：这一遍还在走，或者已经收尾。 */
 export type ActionOrderStatus = "active" | "completed";
 
-/**
- * 行动顺位的条目：一个角色在这条快照里的名次与已推进的回合数。
- *
- * `agility` 是开顺位那一刻的敏捷现值（含穿戴与状态效果），只用于排序与留证；
- * 之后的属性变化不回写，快照就是快照。
- */
 /** 这一回合由谁执行：引擎跑 agent 循环，还是客户端直接提交一个已决定好的动作。 */
 export type ActionOrderControl = "agent" | "player";
 
-export type ActionOrderEntryState = {
+/** 两个策略按布局分开；判别符既在 payload 里，也在库上留一列。 */
+export type ActionOrderStrategy = "line";
+
+/**
+ * 计划里的一个槽位：它在数组里的下标就是执行次序，不再另存名次。
+ *
+ * `agility` 是开顺位那一刻的敏捷现值（含穿戴与状态效果），只用于排序与留证；
+ * 之后的属性变化不回写——计划落库之后没有任何路径会写它。
+ */
+export type ActionOrderSlotPlan = {
   actorId: string;
   actorName: string;
-  /** 1 起的名次，同一条顺位内不重复。 */
-  position: number;
   agility: number;
-  turnsTaken: number;
-  /** 顺位不区分玩家与 NPC，只区分谁执行；主角被玩家接管后就是 `player`。 */
-  control: ActionOrderControl;
-  /** 起顺位之后死掉的人留在名次上，但不再被选中。 */
-  alive: boolean;
 };
 
 /**
- * 此刻该轮到谁：名次、身份与执行方，不给理由。
- *
- * 它是读出时算出的派生值，不落库——世界一变（有人死了、有人被玩家接管），
- * 同一个名次可能指向别人。
+ * 策略 1 · 直线：全员按敏捷拉成的一条直线，客户端顺着数组推。
+ * 分车道是并列的另一种 payload，不是它的特例。
  */
-export type ActionOrderNextActorState = {
-  position: number;
-  actorId: string;
-  actorName: string;
-  /** 照 `entries[].control` 抄一份：客户端据此决定跑循环还是等人提交动作。 */
-  control: ActionOrderControl;
+export type LineActionOrderPlan = {
+  strategy: "line";
+  slots: ActionOrderSlotPlan[];
 };
+
+export type ActionOrderPlan = LineActionOrderPlan;
 
 /** 账上的一行是哪一层：角色、空回合（也是角色的一回合）、舞台、世界。 */
 export type ActionOrderTurnKind = "actor" | "pass" | "stage" | "world";
 
-/**
- * 回合账的一行：某一行动轮里，某一层落过一次账。
- *
- * 只回答「谁推过什么」，不回答「该谁」——该谁仍然是顺位的 `nextActor`。
- */
-export type ActionOrderTurnState = {
-  seq: number;
-  /** 行动轮编号：该顺位已落账的 world 行数 + 1；world 行由占位回合写入。 */
-  round: number;
-  kind: ActionOrderTurnKind;
-  /** 角色 / 舞台的 id；world 行是固定字符串。 */
-  subjectId: string;
-  subjectName: string;
-  /** 角色行记他落账时所在的舞台；舞台行是自己；world 行没有。 */
-  stageId: string | null;
-  /** 落账后的时刻。 */
-  clock: number;
-  /** 只角色行有：顺位期望的名次、实际名次、是否一致；不在顺位上时为 null。 */
-  expectedPosition: number | null;
-  actualPosition: number | null;
-  followed: boolean | null;
-  at: string;
+/** 槽位 + 读出时补的当下事实 + **这一遍**的事实。 */
+export type ActionOrderSlotState = ActionOrderSlotPlan & {
+  /** 起顺位之后死掉的人留在计划里，但不再被选中。读出时补。 */
+  alive: boolean;
+  /** 顺位不区分玩家与 NPC，只区分谁执行。读出时补。 */
+  control: ActionOrderControl;
+  /** 这一遍他走过（有 `actor` 或 `pass` 行）。 */
+  acted: boolean;
+  /** 走过但没动手：那一行是 `pass`。 */
+  empty: boolean;
 };
 
 /**
- * 行动轮：本轮的进度读数，从账上算出来，不落库。
+ * 一条行动顺位：一个时刻的快照 + 一份按敏捷排好的计划。
  *
- * `world` 是这一轮的收轮标记：占位 world 回合只推进时钟、写一行账，不跑世界模型。
- * 读数仍然只是读数——引擎不判「本轮结束」，也不拒推错。
- */
-export type ActionOrderRoundState = {
-  /** 最近一笔账所属的行动轮；world 落账后仍报它，直到下一笔角色回合开新轮。 */
-  index: number;
-  /** 本轮已经落过账的角色（含空回合）。 */
-  actors: { actorId: string; name: string; empty: boolean }[];
-  /** 本轮已经推过的舞台与次数。 */
-  stages: { stageId: string; name: string; turns: number }[];
-  /** 本轮的 world 占位回合推过没有。 */
-  world: boolean;
-};
-
-/**
- * 一条行动顺位：快照 + 每个名次的计数 + 生命周期标记。
- *
- * `clock` 是读出这一刻的逻辑时刻（本局已落账的回合数）。它不属于这条顺位：
- * 顺位可以收工、删掉、重开，时刻只随回合前进，不会清零。
+ * 走得怎么样不存状态，全部从回合账折出来——所以这里只有「计划」与「折出来的读数」。
+ * `clock` 归局：顺位收工、删掉、重开都不影响它。
  */
 export type ActionOrderState = {
+  strategy: ActionOrderStrategy;
   id: string;
   status: ActionOrderStatus;
   createdAt: string;
   completedAt: string | null;
-  entries: ActionOrderEntryState[];
   /** 读出这一刻的游戏时刻；回合落账时 +1，被拒的回合不动。 */
   clock: number;
   /** 读出这一刻的世界版本：客户端据此判断自己手上的视图过不过期。 */
   gameVersion: number;
-  /** 顺位上没有还活着的人时为 null。玩家角色与 NPC 一样参与排队。 */
-  nextActor: ActionOrderNextActorState | null;
+  /** 计划（快照 + 次序），按执行次序展开；下标即名次。 */
+  slots: ActionOrderSlotState[];
+  /** 下一个该轮到的人：计划里第一个还没走过账的槽位；没有为 null。 */
+  nextActor: {
+    actorId: string;
+    actorName: string;
+    control: ActionOrderControl;
+    /** 已经死了：轮到他也是一回合，但客户端替他记空回合，不替他编动作。 */
+    alive: boolean;
+  } | null;
+  /** 每个槽位都走过、world 还没收：true 时编排补一次 world，它落账即这条顺位收尾。 */
+  worldPending: boolean;
+  /** 这一遍推过的舞台与次数（从账上折）。舞台只回答「推过没有」，不占次序。 */
+  stages: { stageId: string; name: string; turns: number }[];
 };
 
 /** 死亡收尾任务的状态：宣布与外观/掉落分开推进。 */
@@ -775,7 +751,6 @@ export type DeathTaskState = {
   triggerActorId: string | null;
   triggerActorName: string | null;
   triggerOrderId: string | null;
-  triggerRound: number | null;
   triggerActionIndex: number | null;
   status: DeathTaskStatus;
   declaredAt: string | null;

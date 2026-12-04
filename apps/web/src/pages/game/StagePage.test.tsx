@@ -13,17 +13,17 @@ function orderAt(order: ActionOrder | null | undefined, actorId: string): Action
   if (order === null || order === undefined) {
     throw new Error("fixture 里没有这条顺位");
   }
-  const at = order.entries.find((entry) => entry.actorId === actorId);
+  const at = order.slots.find((slot) => slot.actorId === actorId);
   return {
     ...order,
     nextActor:
       at === undefined
         ? null
         : {
-            position: at.position,
             actorId: at.actorId,
             actorName: at.actorName,
             control: at.control,
+            alive: at.alive,
           },
   };
 }

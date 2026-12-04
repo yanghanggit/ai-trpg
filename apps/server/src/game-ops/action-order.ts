@@ -1,20 +1,18 @@
 /**
- * 行动顺位的四件事：开一条、读当前、完成、移除。
+ * 行动顺位的四件事：开一条、读当前、标记完成、删除。
  *
- * 都只动这条顺位，不推进任何回合：顺位回答「谁在顺位上、各自推过几个回合」，不回答
- * 「下一个该推谁」。点名推进仍归 `npc`，本文件不代选目标，也不改顺位顺序。
+ * 建议流程就是这四步 + 推回合：开 → 按计划推 → 标记完成（world 落账会自己做）→ 删除 →
+ * 再开一条。这里都只动这条顺位，不推进任何回合；引擎不强制顺序，客户端可以跳过中间步骤。
  */
 
 import type { Database } from "../db/pool";
 import {
-  type ActionOrderRoundState,
   type ActionOrderState,
   completeActionOrder,
   getGameMeta,
   getGameStateSlice,
   openActionOrder,
   readActionOrder,
-  readActionOrderRound,
   removeActionOrder,
 } from "../game";
 
@@ -27,22 +25,17 @@ export async function createActionOrderOp(
 }
 
 /**
- * 不给 id 就读当前进行中的那张；没有就回 `null`，不是错误。
+ * 不给 id 就读当前进行中的那张；没有（或已收尾）就回 `null`，不是错误。
  *
- * 顺位与行动轮并列返回：一个回答「谁排第几、该谁了」，一个回答「这一轮推到哪了」。
- * 两者不互相嵌套——账不是顺位的一部分，硬塞进去会让两个名字都变糊。
+ * 计划与读数在一份里：`slots` 是计划，`nextActor` / `acted` / `worldPending` 是从账上折出来的。
  */
 export async function readActionOrderOp(
   db: Database,
   gameRef: string,
   orderId?: string,
-): Promise<{ order: ActionOrderState | null; round: ActionOrderRoundState | null }> {
+): Promise<{ order: ActionOrderState | null }> {
   const game = await getGameMeta(db, gameRef);
-  const order = await readActionOrder(db, game.id, orderId);
-  return {
-    order,
-    round: order === null ? null : await readActionOrderRound(db, order.id),
-  };
+  return { order: await readActionOrder(db, game.id, orderId) };
 }
 
 export async function completeActionOrderOp(

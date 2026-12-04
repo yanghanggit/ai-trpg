@@ -1,10 +1,4 @@
-import {
-  advanceOnce,
-  advanceWave,
-  type TurnJob,
-  type TurnRequest,
-  waitForTurnJob,
-} from "@ai-trpg/api-client";
+import { advanceOnce, type TurnJob, type TurnRequest, waitForTurnJob } from "@ai-trpg/api-client";
 import { useState } from "react";
 import { describeApiError } from "../../api/describeApiError";
 import {
@@ -107,43 +101,26 @@ export default function GameConsole({ slug }: { slug: string }) {
         setAdvanceSteps([]);
         setAdvanceNote(undefined);
         // 每一步都重新读：面板上那份 5 秒前的图不能拿来做决定。
-        const { order } = await fetchTurnState(slug);
+        const order = await fetchTurnState(slug);
+        // 五步循环：开 → 按计划推 → world 收尾 → 删除 → 再开。
         if (order === null) {
           const created = await actions.openOrder();
           await actions.refresh();
-          setAdvanceNote(`开了一条顺位（${created.entries.length} 个名次）。再点一次开始推。`);
+          setAdvanceNote(`开了一条顺位（${created.slots.length} 个名次）。再点一次开始推。`);
           return;
         }
         if (order.nextActor === null) {
           await actions.completeOrder(order.id);
-          setAdvanceNote("顺位上没有活着的人了：这条顺位已收工。");
+          setAdvanceNote("计划上已经没人了：这条顺位已收工，再点一次开新的一条。");
           return;
         }
         const result = await advanceOnce(port, { retryOnStale: true });
+        // 这一下收尾了：五步循环的最后一步是把它删掉，下一遍重新开。
+        if (result.kind === "advanced" && result.closedOrderId !== undefined) {
+          await actions.removeOrder(result.closedOrderId);
+        }
         await actions.refresh();
         setAdvanceNote(noteOf(result));
-      });
-    },
-
-    wave: async () => {
-      await run("推进一波", async () => {
-        setAdvanceSteps([]);
-        setAdvanceNote(undefined);
-        const { order } = await fetchTurnState(slug);
-        if (order === null) {
-          const created = await actions.openOrder();
-          await actions.refresh();
-          setAdvanceNote(`开了一条顺位（${created.entries.length} 个名次）。再点一次开始推。`);
-          return;
-        }
-        if (order.nextActor === null) {
-          await actions.completeOrder(order.id);
-          setAdvanceNote("顺位上没有活着的人了：这条顺位已收工。");
-          return;
-        }
-        const result = await advanceWave(port, { retryOnStale: true });
-        await actions.refresh();
-        setAdvanceNote(waveNoteOf(result));
       });
     },
 
@@ -181,7 +158,12 @@ export default function GameConsole({ slug }: { slug: string }) {
   return <GamePanels data={data} actions={handlers} />;
 }
 
-const STEP_LABEL = { npc: "NPC 回合", stage: "舞台回合", world: "world 占位回合" } as const;
+const STEP_LABEL = {
+  pass: "空回合",
+  npc: "NPC 回合",
+  stage: "舞台回合",
+  world: "world 收尾回合",
+} as const;
 
 /** 编排回到界面时的一句话：停在哪、为什么停。 */
 function noteOf(result: Awaited<ReturnType<typeof advanceOnce>>): string {
@@ -189,38 +171,10 @@ function noteOf(result: Awaited<ReturnType<typeof advanceOnce>>): string {
     case "no-order":
       return "没有进行中的顺位：先开一条再推。";
     case "idle":
-      return `停住了：${result.reason}。活人都推完了就收工。`;
+      return `停住了：${result.reason}。`;
     case "player":
       return `轮到 ${result.actorName}，这是玩家席位：由玩家端自己动手，后台不替他决定。`;
     case "advanced":
       return `已推：${result.steps.map((step) => STEP_LABEL[step]).join(" → ")}。`;
-  }
-}
-
-/** 并发一波回到界面时的一句话：推了谁、停了谁、哪条车道失败。 */
-function waveNoteOf(result: Awaited<ReturnType<typeof advanceWave>>): string {
-  switch (result.kind) {
-    case "no-order":
-      return "没有进行中的顺位：先开一条再推。";
-    case "idle":
-      return `停住了：${result.reason}。`;
-    case "player":
-      return `等待玩家：${result.players.map((player) => `${player.actorName}（${player.stageName}）`).join("、")}。`;
-    case "failed":
-      return `没有车道推进成功：${result.failures.map((failure) => `${failure.stageName}/${failure.actorName}：${failure.message}`).join("；")}。`;
-    case "advanced": {
-      const pushed =
-        result.actors.length === 0 ? "已收 world 占位" : `已并发推进：${result.actors.join("、")}`;
-      const steps = `（${result.steps.map((step) => STEP_LABEL[step]).join(" → ")}）`;
-      const failures =
-        result.failures.length === 0
-          ? ""
-          : `；失败：${result.failures.map((failure) => `${failure.stageName}/${failure.actorName}：${failure.message}`).join("；")}`;
-      const players =
-        result.players.length === 0
-          ? ""
-          : `；等待玩家：${result.players.map((player) => `${player.actorName}（${player.stageName}）`).join("、")}`;
-      return `${pushed}${steps}${failures}${players}。`;
-    }
   }
 }

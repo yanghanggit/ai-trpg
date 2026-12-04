@@ -5,7 +5,7 @@
  * 公共事件流（随长局无界增长）与世界级提示词（world 的系统宪法）。
  *
  * 舞台与 actor 摊平成两张表，靠 `stageId` 相连：客户端要按舞台分组、也要按顺位横着排，
- * 嵌套结构两边都得再拆一次。顺位另读一张快照：它回答「轮到谁」，不属于世界结构。
+ * 嵌套结构两边都得再拆一次。顺位另读一次：它回答「轮到谁」，不属于世界结构。
  *
  * 叶子实体（道具、装备、状态效果、属性）原样透传，字段不收窄——与建局数据同一条口径：
  * 翻译一层就少一层可信。
@@ -13,13 +13,11 @@
 
 import type { Database } from "../db/pool";
 import {
-  type ActionOrderRoundState,
   type ActionOrderState,
   type DeathTaskState,
   getGameStateSlice,
   listDeathTasks,
   readActionOrder,
-  readActionOrderRound,
 } from "../game";
 import type { GameStatus } from "../game/kernel/types";
 
@@ -106,8 +104,6 @@ export type GameGraphData = {
   actors: GameGraphActor[];
   /** 当前进行中的顺位；没有就是 `null`，不是错误。 */
   order: ActionOrderState | null;
-  /** 本行动轮的进度读数；与顺位并列，不嵌套。 */
-  round: ActionOrderRoundState | null;
   /** 当前顺位触发的死亡任务；控制台据此把死亡挂到触发它的 actor 后面。 */
   deaths: DeathTaskState[];
 };
@@ -177,7 +173,6 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
       })),
     ),
     order,
-    round: order === null ? null : await readActionOrderRound(db, order.id),
     deaths:
       order === null
         ? await listDeathTasks(db, state.game.id, { includeFinished: false })

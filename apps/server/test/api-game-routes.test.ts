@@ -281,8 +281,8 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       url: `/api/v1/games/${slug}/action-orders`,
       headers: auth,
     });
-    const order = (opened.json() as { order: { entries: { actorName: string }[] } }).order;
-    const names = order.entries.map((entry) => entry.actorName);
+    const order = (opened.json() as { order: { slots: { actorName: string }[] } }).order;
+    const names = order.slots.map((entry) => entry.actorName);
     const passed = await app.inject({
       method: "POST",
       url: `/api/v1/games/${slug}/turns/pass`,
@@ -319,12 +319,13 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       job: { kind: "turn.world", status: "succeeded", result: { ok: true } },
     });
 
+    // world 落账 = 这一遍收尾：current 不再有进行中的那一条，而按 id 读它已完成。
     const current = await app.inject({
       method: "GET",
       url: `/api/v1/games/${slug}/action-orders/current`,
       headers: auth,
     });
-    expect(current.json()).toMatchObject({ round: { world: true } });
+    expect(current.json()).toMatchObject({ order: null });
 
     const state = await app.inject({
       method: "GET",
@@ -433,7 +434,9 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       order: {
         id: orderId,
         status: "active",
-        nextActor: { actorName: expect.any(String), position: expect.any(Number) },
+        strategy: "line",
+        nextActor: { actorName: expect.any(String), alive: expect.any(Boolean) },
+        slots: expect.arrayContaining([expect.objectContaining({ actorId: expect.any(String) })]),
       },
     });
 

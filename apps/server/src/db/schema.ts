@@ -17,7 +17,9 @@ import {
 import type { Stats } from "../game/kernel/attributes";
 import type { StatusEffect } from "../game/kernel/status-effects";
 import type {
+  ActionOrderPlan,
   ActionOrderStatus,
+  ActionOrderStrategy,
   ActionOrderTurnKind,
   AffixTriggers,
   CarriedActionKind,
@@ -88,7 +90,7 @@ export const games = pgTable(
     /**
      * 逻辑时钟：每落账一个回合（任何一层）+1，0 是开局。
      *
-     * 它回答「这是这个回合制世界的第几刻」，与墙钟时间、变更版本、行动轮计数都无关。
+     * 它回答「这是这个回合制世界的第几刻」，与墙钟时间、变更版本、顺位进度都无关。
      * 只在回合落账的写事务里推进；被拒的回合不推进。
      */
     clock: integer("clock").notNull().default(0),
@@ -552,10 +554,11 @@ export const actorControls = pgTable("actor_controls", {
 });
 
 /**
- * 行动顺位：一次「此刻全员按敏捷排好」的快照，加上每个名次已推进的回合数。
+ * 行动顺位：一个时刻的快照 + 一份按敏捷排好的计划。
  *
- * 一局内可以有很多条顺位，同时最多一条进行中（部分唯一索引兜住）；完成是打标记、
- * 移除是删行。条目按 `actor_id` 级联，顺位删掉即不留痕。快照只记敏捷值，不跟随后续换装。
+ * 计划落库之后**永不更新**——"快照不回写" 由结构保证，不靠纪律。走得怎么样不存状态，
+ * 全部由回合账折出。两个策略只差这份 `plan` 的布局：直线是一个数组，分车道是 stage → 数组。
+ * 一局同时最多一条进行中（部分唯一索引兜住）；收尾是打标记，移除是删行。
  */
 export const actionOrders = pgTable(
   "action_orders",
@@ -564,7 +567,11 @@ export const actionOrders = pgTable(
     gameId: uuid("game_id")
       .notNull()
       .references(() => games.id, { onDelete: "cascade" }),
+    /** 与 payload 里的判别符同一份；留一列是为了能约束、也能只读这一列。 */
+    strategy: text("strategy").$type<ActionOrderStrategy>().notNull(),
     status: text("status").$type<ActionOrderStatus>().notNull().default("active"),
+    /** 布局就是策略：直线是 `{ strategy, slots }`，分车道是 `{ strategy, lanes }`。 */
+    plan: jsonb("plan").$type<ActionOrderPlan>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     completedAt: timestamp("completed_at", { withTimezone: true }),
   },
@@ -575,38 +582,11 @@ export const actionOrders = pgTable(
   ],
 );
 
-export const actionOrderEntries = pgTable(
-  "action_order_entries",
-  {
-    id: uuid("id").primaryKey(),
-    orderId: uuid("order_id")
-      .notNull()
-      .references(() => actionOrders.id, { onDelete: "cascade" }),
-    actorId: uuid("actor_id")
-      .notNull()
-      .references(() => actors.id, { onDelete: "cascade" }),
-    /** 1 起的名次；同一条顺位内唯一。 */
-    position: integer("position").notNull(),
-    /** 开顺位那一刻的敏捷现值：排序依据的快照，之后换装不回写。 */
-    agility: integer("agility").notNull(),
-    /** 在这个顺位下已落账的回合数；一次回合只加一，与它做了几个动作无关。 */
-    turnsTaken: integer("turns_taken").notNull().default(0),
-  },
-  (table) => [
-    uniqueIndex("action_order_entries_order_actor_unique").on(table.orderId, table.actorId),
-    uniqueIndex("action_order_entries_order_position_unique").on(table.orderId, table.position),
-  ],
-);
-
 /**
- * 回合账：顺位上每落账一个回合记一行（角色 / 空回合 / 舞台 / 世界）。
+ * 回合账：每落账一个回合记一行，只用来对账。
  *
- * 只追加，不参与回合决策，也不挡任何推进——与顺位、`dispatch` 同一条立场：记录，不是前置条件。
- * 它补的是两个此前只能猜的事实：某一行动轮里，某个舞台推过没有、world 占位回合推过没有。
- *
- * `round` 写入时定下来（该顺位已落账的 world 行数 + 1），读侧一条区间查询就能拿到本行动轮。
- * `subject_name` 冗余：账是历史，改名不改历史。`stage_id` 不给外键：舞台随局删掉之后，
- * 这一行仍是「当时在哪儿落过账」的事实，名字还在。
+ * 只追加，不参与回合决策，也不挡任何推进。名字与舞台 id 都照当时的写下来：账是历史，
+ * 改名不改历史。没有 `round`——一条顺位就是一遍，没有「第几轮」。
  */
 export const actionOrderTurns = pgTable(
   "action_order_turns",
@@ -617,25 +597,16 @@ export const actionOrderTurns = pgTable(
       .references(() => actionOrders.id, { onDelete: "cascade" }),
     /** 单调序号：行序不靠时间戳，同一毫秒里的两笔也分得清先后。 */
     seq: bigserial("seq", { mode: "number" }).notNull(),
-    /** 行动轮编号：写入时 = 该顺位已落账的 world 行数 + 1。 */
-    round: integer("round").notNull(),
     kind: text("kind").$type<ActionOrderTurnKind>().notNull(),
     subjectId: text("subject_id").notNull(),
     subjectName: text("subject_name").notNull(),
-    /** 角色行记他落账时所在的舞台；舞台行是自己；world 行没有。 */
+    /** 角色行记他落账时所在的舞台；舞台行是自己；world 行没有。不给外键。 */
     stageId: uuid("stage_id"),
     /** 落账后的时刻。 */
     clock: integer("clock").notNull(),
-    /** 只角色行有：顺位期望的名次、实际名次、是否一致；不在顺位上时留空。 */
-    expectedPosition: integer("expected_position"),
-    actualPosition: integer("actual_position"),
-    followed: boolean("followed"),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [
-    index("action_order_turns_order_round_idx").on(table.orderId, table.round),
-    index("action_order_turns_order_kind_idx").on(table.orderId, table.kind),
-  ],
+  (table) => [index("action_order_turns_order_seq_idx").on(table.orderId, table.seq)],
 );
 
 /**
@@ -667,8 +638,7 @@ export const deathTasks = pgTable(
     triggerOrderId: uuid("trigger_order_id").references(() => actionOrders.id, {
       onDelete: "set null",
     }),
-    /** 触发时所属的行动轮；没有进行中的顺位时为 null。 */
-    triggerRound: integer("trigger_round"),
+
     /** 触发回合里的动作顺序，用于同一击杀者造成多个死亡时排序。 */
     triggerActionIndex: integer("trigger_action_index"),
     /** 致死动作种类；情景条件按它还原死因，作业路径也读它。 */
@@ -684,7 +654,6 @@ export const deathTasks = pgTable(
   },
   (table) => [
     index("death_tasks_game_status_idx").on(table.gameId, table.status),
-    index("death_tasks_order_round_idx").on(table.triggerOrderId, table.triggerRound),
     /** 同一 actor 同时只有一条未完成的死亡任务；done / failed 留给历史。 */
     uniqueIndex("death_tasks_active_actor_unique")
       .on(table.gameId, table.actorId)
@@ -844,7 +813,7 @@ export const schema = {
   agentMemories,
   agentMemoryMessages,
   actionOrders,
-  actionOrderEntries,
+  actionOrderTurns,
   deathTasks,
   jobs,
 };

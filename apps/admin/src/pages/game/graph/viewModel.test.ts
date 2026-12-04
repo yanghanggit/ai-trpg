@@ -73,35 +73,38 @@ function graph(overrides: Partial<GameGraph> = {}): GameGraph {
     ],
     actors: [actor("a", "hall", 1), actor("b", "hall", 2), actor("c", "yard", 3)],
     order: {
+      strategy: "line",
       id: "o",
       status: "active",
       createdAt: "2026-01-01T00:00:00.000Z",
       completedAt: null,
       clock: 3,
       gameVersion: 2,
-      nextActor: { position: 2, actorId: "b", actorName: "b", control: "agent" },
-      entries: [
-        {
-          actorId: "b",
-          actorName: "b",
-          position: 2,
-          agility: 2,
-          turnsTaken: 1,
-          control: "agent",
-          alive: false,
-        },
+      nextActor: { actorId: "b", actorName: "b", control: "agent", alive: false },
+      // 次序就是数组下标：a 有名次、b 已死。
+      slots: [
         {
           actorId: "a",
           actorName: "a",
-          position: 1,
           agility: 3,
-          turnsTaken: 0,
+          acted: false,
+          empty: false,
           control: "player",
           alive: true,
         },
+        {
+          actorId: "b",
+          actorName: "b",
+          agility: 2,
+          acted: true,
+          empty: false,
+          control: "agent",
+          alive: false,
+        },
       ],
+      worldPending: false,
+      stages: [],
     },
-    round: { index: 1, actors: [], stages: [], world: false },
     deaths: [],
     ...overrides,
   };
@@ -143,6 +146,7 @@ describe("stageCensus", () => {
 
   it("顺位上有权威答案时以它为准，没有才看血", () => {
     const order = {
+      strategy: "line" as const,
       id: "o",
       status: "active" as const,
       createdAt: "2026-01-01T00:00:00.000Z",
@@ -150,18 +154,20 @@ describe("stageCensus", () => {
       clock: 1,
       gameVersion: 1,
       nextActor: null,
-      // 血还满着，但顺位说他已经倒下：账上的答案优先。
-      entries: [
+      // 血还满着，但顺位说他已经倒下：投影里的答案优先。
+      slots: [
         {
           actorId: "a",
           actorName: "a",
-          position: 1,
           agility: 5,
-          turnsTaken: 0,
+          acted: false,
+          empty: false,
           control: "agent" as const,
           alive: false,
         },
       ],
+      worldPending: false,
+      stages: [],
     };
     const census = stageCensus(
       graph({ actors: [actor("a", "hall", 1), actor("b", "hall", 2)], order }),
