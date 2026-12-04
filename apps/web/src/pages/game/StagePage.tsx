@@ -40,7 +40,6 @@ import { ItemCardFace } from "./deck/ItemCard";
 import { useDeck } from "./deck/useDeck";
 import ItemDialog from "./ItemDialog";
 import MenuDialog, { type MenuChoice } from "./MenuDialog";
-import MenuPanel from "./MenuPanel";
 import ExitPanel from "./map/ExitPanel";
 import MapCanvas from "./map/MapCanvas";
 import type { MapNode } from "./map/mapView";
@@ -48,12 +47,13 @@ import OtherActorDetail from "./OtherActorDetail";
 import AnchorPanel from "./panels/AnchorPanel";
 import PeoplePanel from "./panels/PeoplePanel";
 import StagePanel from "./panels/StagePanel";
+import SeatConsole from "./SeatConsole";
 import StageCanvas from "./stage/StageCanvas";
 import { type StageBubble, useAppearanceBubble } from "./useAppearanceBubble";
 import { useUnreadMessages } from "./useUnreadMessages";
 
 /**
- * 打开的是哪一张浮窗。卡片、地图节点与左下面板共用这一个状态。
+ * 打开的是哪一张浮窗。卡片、地图节点与左右两条边缘键共用这一个状态。
  *
  * 浮窗是栈：牌库里点一件东西，道具浮窗压在牌库上，关掉这一层退回去。
  */
@@ -148,8 +148,9 @@ type StagePageProps = {
  * 不是「这一局」的全部界面——配置、回放之类的局级页面将来是它的兄弟，不归它管。
  *
  * 顶部留一条空栏；核心是当前舞台的一张已知地图与一手牌：地图只画地方（当前舞台、出口、
- * 走过的舞台），手牌是当前行（主角 + 未装备道具）。左下角是总菜单入口面板：菜单、牌库入口
- * + 三行，右缘是记录；点击主角卡展开同层的「角色详情」，手牌可以拖进右侧立绘区穿上。
+ * 走过的舞台），手牌是当前行（主角 + 未装备道具）。左右两条边缘窄键各管一个侧板（菜单 /
+ * 记录），右下角一块控制区：牌库入口 + 三个手牌行 + 运行键；点击主角卡展开同层的
+ * 「角色详情」，手牌可以拖进右侧立绘区穿上。
  */
 export default function StagePage({
   view,
@@ -501,7 +502,7 @@ export default function StagePage({
   }
 
   /**
-   * 拖动中实时更新预览：行内按被拖卡中心落位；拖到左下角的行按钮上，
+   * 拖动中实时更新预览：行内按被拖卡中心落位；拖到右下的行键上，
    * 手牌会立刻切到那一行（让人看见牌去哪），占位先追加到行末。
    */
   function updateHandPreview(over: DragOverEvent["over"], delta: DragOverEvent["delta"]) {
@@ -765,27 +766,35 @@ export default function StagePage({
               onOpenCard={openHandCard}
             />
 
-            {/* 播放键：按一下走一个人。换装不再占这颗键——它自己就是一个动作。 */}
-            {play === undefined ? null : (
-              <button
-                type="button"
-                className={`play-fab play-fab--${playTone}`}
-                disabled={play?.pending ?? false}
-                onClick={() => {
-                  setPressTick((tick) => tick + 1);
-                  step();
-                }}
-                title={playHint}
-              >
-                {pressTick === 0 ? null : (
-                  <span key={pressTick} className="play-fab__ripple" aria-hidden="true" />
-                )}
-                <span className="play-fab__mark" aria-hidden="true">
-                  ▶
-                </span>
-                <span className="play-fab__label">{playLabel}</span>
-              </button>
-            )}
+            {/* 右下角控制区：牌库入口 + 三个手牌行 + 运行键，同一块地方。 */}
+            <SeatConsole
+              rows={displayRows}
+              activeRow={deck.activeRow}
+              onOpenDeck={() => open({ kind: "deck" })}
+              onSelectRow={deck.setActiveRow}
+              play={
+                play === undefined ? null : (
+                  <button
+                    type="button"
+                    className={`play-fab play-fab--${playTone}`}
+                    disabled={play?.pending ?? false}
+                    onClick={() => {
+                      setPressTick((tick) => tick + 1);
+                      step();
+                    }}
+                    title={playHint}
+                  >
+                    {pressTick === 0 ? null : (
+                      <span key={pressTick} className="play-fab__ripple" aria-hidden="true" />
+                    )}
+                    <span className="play-fab__mark" aria-hidden="true">
+                      ▶
+                    </span>
+                    <span className="play-fab__label">{playLabel}</span>
+                  </button>
+                )
+              }
+            />
           </div>
 
           {/*
@@ -833,27 +842,37 @@ export default function StagePage({
             </div>
           )}
         </DragOverlay>
-        <MenuPanel
-          rows={displayRows}
-          activeRow={deck.activeRow}
-          onOpenMenu={() => open({ kind: "menu" })}
-          onOpenDeck={() => open({ kind: "deck" })}
-          onSelectRow={deck.setActiveRow}
-        />
       </DndContext>
 
-      {/* 右侧边缘的记录入口：常驻一条窄键，点开就是现有的记录侧板。 */}
+      {/* 左右两条边缘键：菜单与记录都只占屏幕边上一条窄键，点开才是侧板。 */}
       <button
         type="button"
-        className="record-tab"
+        className="edge-tab edge-tab--left"
+        aria-label="菜单"
+        onClick={() => open({ kind: "menu" })}
+      >
+        <span className="edge-tab__mark" aria-hidden="true">
+          ☰
+        </span>
+        <span className="edge-tab__label" aria-hidden="true">
+          菜单
+        </span>
+      </button>
+
+      <button
+        type="button"
+        className="edge-tab edge-tab--right"
         aria-label={unread === 0 ? "记录" : `记录（${unread} 条未读）`}
         onClick={() => {
           markRead();
           open({ kind: "history" });
         }}
       >
-        <span className="record-tab__mark" aria-hidden="true">
+        <span className="edge-tab__mark" aria-hidden="true">
           «
+        </span>
+        <span className="edge-tab__label" aria-hidden="true">
+          记录
         </span>
         {unread === 0 ? null : (
           <span className="action__badge" aria-hidden="true">

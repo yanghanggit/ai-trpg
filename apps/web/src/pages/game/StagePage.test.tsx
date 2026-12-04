@@ -78,7 +78,7 @@ function renderGame(state: keyof typeof crowGraveFixtures = "active") {
 }
 
 /**
- * 顶部不再常驻入口：入口都从左下角菜单面板打开的菜单里点。
+ * 顶部不再常驻入口：入口都从左缘那条「菜单」窄键打开的菜单里点。
  *
  * 菜单是选择器：选一项就把它换成那一项，所以选择之后下层不会还留着菜单。
  */
@@ -98,7 +98,7 @@ function openMap() {
   return screen.getByRole("region", { name: "已知地图" });
 }
 
-/** 右侧边缘那条窄键：记录不再进菜单，常驻在屏幕右缘。 */
+/** 右侧边缘那条窄键：记录不进菜单，和左缘的「菜单」是同一对。 */
 function openRecord() {
   fireEvent.click(screen.getByRole("button", { name: /^记录/ }));
 }
@@ -366,14 +366,14 @@ describe("StagePage", () => {
     expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
   });
 
-  it("顶部让出来：菜单面板常驻，入口与这一局的信息收在菜单里", () => {
+  it("顶部让出来：菜单只占屏幕左缘一条窄键，入口与这一局的信息收在菜单里", () => {
     renderGame();
 
     // 顶部不再有导航条，也不再常驻读数。
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
     expect(screen.queryByText("生命")).not.toBeInTheDocument();
 
-    // 左下面板：左边是菜单入口，右边是牌库三行。
+    // 左缘窄键：点开才是侧板；牌库与三行在右下那排键里。
     const panel = screen.getByRole("button", { name: "菜单" });
     expect(panel).toHaveTextContent("菜单");
 
@@ -405,16 +405,14 @@ describe("StagePage", () => {
     expect(stats).toHaveTextContent("格挡 0");
   });
 
-  it("左下四个竖排按钮：牌库入口打开牌库，三行直接切手牌", () => {
+  it("右下一排键：牌库入口打开牌库，三行直接切手牌", () => {
     renderGame();
 
     // 点行只切当前行，不打开牌库。
     fireEvent.click(screen.getByRole("button", { name: /第 II 行，0 张/ }));
     expect(screen.queryByRole("dialog", { name: "我的牌" })).not.toBeInTheDocument();
     expect(screen.getByText("这一行还没有牌")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).toHaveClass(
-      "menu-panel__row--active",
-    );
+    expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).toHaveClass("seat-key--active");
 
     // 牌库入口是四个按钮里的第一个。
     fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));

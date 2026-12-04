@@ -57,6 +57,7 @@ const USAGE = `用真实浏览器给页面截图：导航 → 等待 → （可�
   --click-wait <ms>  每次点击后等待，默认 ${DEFAULT_CLICK_WAIT_MS}
   --hover <文本>     截图前把鼠标移到这个元素上（按 aria-label 或可见文字匹配）
                      用来截悬停才出现的东西：提示、下拉、菜单
+  --eval <js>        在这些点击之后求值并把结果打到 stdout（量布局用，如取 bounding box）
 
 环境变量：
   CHROME_PATH        指定浏览器可执行文件（默认按常见路径找 Chrome / Chromium）
@@ -72,6 +73,7 @@ interface Options {
   click: string;
   pointer: boolean;
   hover: string;
+  eval: string;
   wait: number;
   clickWait: number;
   help: boolean;
@@ -86,6 +88,7 @@ function parseArgs(argv: string[]): Options {
     click: "",
     pointer: false,
     hover: "",
+    eval: "",
     wait: DEFAULT_WAIT_MS,
     clickWait: DEFAULT_CLICK_WAIT_MS,
     help: false,
@@ -109,6 +112,9 @@ function parseArgs(argv: string[]): Options {
     },
     "--hover": (value) => {
       options.hover = value;
+    },
+    "--eval": (value) => {
+      options.eval = value;
     },
     "--wait": (value) => {
       options.wait = Number(value);
@@ -515,6 +521,11 @@ async function main(): Promise<void> {
         const { x, y } = point as { x: number; y: number };
         await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
         await sleep(options.clickWait);
+      }
+
+      if (options.eval !== "") {
+        // 值本身就是要看的东西：原样 JSON 打出来，方便跟下一版比对数字。
+        console.log(JSON.stringify(await evaluate(cdp, options.eval), null, 2));
       }
 
       const shot = await cdp.send<{ data: string }>("Page.captureScreenshot", { format: "png" });

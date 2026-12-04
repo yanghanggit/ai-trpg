@@ -414,13 +414,9 @@ code {
 
 /* 局内页：桌面横屏优先。整页吃满宽度，内容按栏分，不再挤在居中的窄列里。 */
 .game {
-  /* 左下菜单、右下运行键与手牌座位带共用这一组尺寸：
-     座位带左右各留出「面板 + 缝」，手牌可视区正好夹在两个圆角面板之间，
-     不再靠左右两个独立的 padding 猜，宽屏也不会被运行键压住。 */
-  --seat-panel-left: clamp(14px, 2vw, 28px);
-  --seat-panel-w: clamp(188px, 16vw, 236px);
-  --seat-play-right: clamp(16px, 2vw, 34px);
-  --seat-play-w: clamp(144px, 13.5vw, 200px);
+  /* 右下的控制区宽度（一排键与运行键同宽）；座位带右侧按它让位，手牌在剩下的空地里居中。 */
+  --seat-size: clamp(150px, 15vw, 200px);
+  --seat-inset: clamp(16px, 2vw, 30px);
   --seat-gap: clamp(18px, 1.8vw, 28px);
   display: flex;
   flex-direction: column;
@@ -428,7 +424,9 @@ code {
   max-width: 1680px;
   min-height: 100vh;
   margin: 0 auto;
-  padding: 0 clamp(16px, 2vw, 34px) 6px;
+  /* 底部不留白：手牌下缘由 `--hand-bottom` 定，左右两块座位也按同一个值离底，
+     三样东西才站在同一条线上（多出来的 6px 会让手牌浮起来一点）。 */
+  padding: 0 clamp(16px, 2vw, 34px);
 }
 
 /* 顶部这条只是留白：现在没有内容，位置留给之后的阶段 / 读数。
@@ -436,143 +434,6 @@ code {
 .game__top {
   flex: 0 0 auto;
   height: clamp(14px, 1.8vh, 22px);
-}
-
-/* 左下角的总菜单入口面板：左边是菜单入口，右边是牌库入口与三个容器（当前行高亮）。
-   身份与读数不在这块面板上——它是入口，不是「本人」。 */
-.menu-panel {
-  position: fixed;
-  left: var(--seat-panel-left);
-  bottom: clamp(14px, 2vw, 28px);
-  z-index: 6;
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
-  width: var(--seat-panel-w);
-  height: clamp(220px, 27vh, 280px);
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: linear-gradient(180deg, var(--panel-soft), var(--panel));
-  box-shadow: 0 18px 40px rgb(0 0 0 / 50%);
-}
-
-.menu-panel__entry {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-width: 0;
-  border: 1px solid #e0a35c4d;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 3%);
-  color: var(--accent);
-  font: inherit;
-  cursor: pointer;
-}
-
-.menu-panel__entry:hover {
-  border-color: var(--accent);
-}
-
-.menu-panel__entry:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.menu-panel__icon {
-  font-size: 22px;
-  line-height: 1;
-}
-
-.menu-panel__label {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-}
-
-.menu-panel__rows {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 48px;
-  padding: 2px 0;
-}
-
-.menu-panel__row {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.menu-panel__row:hover {
-  color: var(--accent);
-}
-
-.menu-panel__row:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.menu-panel__row--active {
-  border-color: #e0a35c66;
-  background: rgb(224 163 92 / 8%);
-  color: var(--accent);
-}
-
-.menu-panel__row--over {
-  border-color: var(--accent);
-  background: rgb(224 163 92 / 12%);
-  color: var(--accent);
-}
-
-.menu-panel__mark {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.menu-panel__count {
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.menu-panel__row--active .menu-panel__count {
-  color: var(--accent);
-}
-
-/* 牌库入口：四个竖排按钮的第一个，样式与行按钮同一套，但用虚线和「牌库」区分。 */
-.menu-panel__row--deck {
-  border-style: dashed;
-  border-color: var(--line);
-}
-
-.menu-panel__row--deck:hover {
-  border-color: var(--accent);
-}
-
-.menu-panel__row--deck .menu-panel__count {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
 }
 
 .menu {
@@ -723,54 +584,77 @@ code {
 }
 
 /* 右侧边缘的记录入口：常驻一条窄键，点开就是现有的记录侧板。 */
-.record-tab {
+/* 屏幕左右边缘各一条窄键：菜单与记录都收在这一条里，点开才是侧板。
+   它占的宽度只有一条边——版面留给画布与手牌。 */
+.edge-tab {
   position: fixed;
   top: 50%;
-  right: 0;
   z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 8px;
   width: 34px;
-  height: 96px;
+  padding: 16px 0;
   border: 1px solid var(--line);
-  border-right: 0;
-  border-radius: 12px 0 0 12px;
   background: rgb(18 25 34 / 92%);
   color: var(--muted);
   font: inherit;
   cursor: pointer;
-  box-shadow: -8px 0 24px rgb(0 0 0 / 35%);
   transform: translateY(-50%);
 }
 
-.record-tab:hover {
+.edge-tab--left {
+  left: 0;
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+  box-shadow: 8px 0 24px rgb(0 0 0 / 35%);
+}
+
+.edge-tab--right {
+  right: 0;
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  box-shadow: -8px 0 24px rgb(0 0 0 / 35%);
+}
+
+.edge-tab:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.record-tab:focus-visible {
+.edge-tab:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.record-tab__mark {
-  font-size: 16px;
+.edge-tab__mark {
+  font-size: 15px;
   line-height: 1;
 }
 
-.record-tab .action__badge {
-  top: 8px;
-  right: 4px;
+/* 竖排两个字：窄键里横着的字会挤出边。 */
+.edge-tab__label {
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  writing-mode: vertical-rl;
+}
+
+/* 未读角标朝屏幕里探出去：窄键里放不下，也会压住上面那个符号。 */
+.edge-tab--right .action__badge {
+  top: 4px;
+  right: auto;
+  left: -9px;
 }
 
 /* 页面上的事实提示（例如「有回合在跑」）：浮在播放键上方，不占版面。 */
 .game__notice {
   position: fixed;
-  right: clamp(16px, 2vw, 34px);
-  bottom: calc(clamp(16px, 2vw, 30px) + clamp(92px, 7.4vw, 116px) + 14px);
+  right: var(--seat-inset);
+  /* 浮在整块控制区（一排键 + 运行键）之上，不压住它们。 */
+  bottom: calc(var(--seat-inset) + var(--seat-size) + var(--seat-size) / 4 + 28px);
   z-index: 5;
   max-width: min(420px, calc(100vw - 32px));
   margin: 0;
@@ -794,9 +678,8 @@ code {
   --card-halo: 56px;
   /* 悬浮/激活时轻微放大；放大后的边也在光晕里面。 */
   --card-scale: 1.03;
-  /* 手牌下缘离牌桌底：与菜单面板/播放键同一底边。卡片边缘留出余量；
-     投影超出屏幕的部分自然消失在底色里，不再为它把整排牌抬高。 */
-  --hand-bottom: 12px;
+  /* 手牌下缘离牌桌底：与左右两块座位同一底边，三样东西站在同一条线上。 */
+  --hand-bottom: var(--seat-inset);
   /* 手牌卡顶到同层详情面板的下缘：要容下抬起、放大和激活投影，面板不能压住卡的上边。 */
   --hand-gap: 48px;
   position: relative;
@@ -1358,8 +1241,10 @@ code {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 0 calc(var(--seat-play-right) + var(--seat-play-w) + var(--seat-gap)) var(--hand-bottom)
-    calc(var(--seat-panel-left) + var(--seat-panel-w) + var(--seat-gap));
+  /* 右边让出整块控制区，左边只留一条边距：这排就在「剩下的空地」里居中，
+     而不是在整张画布上居中——控制区越宽，多出来的那一块都还给牌。 */
+  padding: 0 calc(var(--seat-inset) + var(--seat-size) + var(--seat-gap)) var(--hand-bottom)
+    calc(var(--seat-inset) + var(--seat-gap));
   pointer-events: none;
 }
 
@@ -1373,6 +1258,98 @@ code {
   pointer-events: none;
 }
 
+/* 右下角控制区：上面一排是牌库入口与三个手牌行，下面是运行键。
+   一排键与运行键同宽、右缘对齐，右下角因此是一块方角控制区，
+   座位带的右留白也仍然只按这块宽度算，手牌中点不动。 */
+.seat-console {
+  position: fixed;
+  right: var(--seat-inset);
+  bottom: var(--seat-inset);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1vw, 14px);
+  width: var(--seat-size);
+  pointer-events: none;
+}
+
+.seat-console > * {
+  pointer-events: auto;
+}
+
+/* 一排键是一整条：四段共用一条外框，段间一条细线。
+   它不是四颗散键，而是「牌库 + 三个手牌行」这一件事的四个面。 */
+.seat-console__keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgb(18 25 34 / 92%);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 35%);
+}
+
+.seat-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.seat-key:last-child {
+  border-right: 0;
+}
+
+.seat-key:hover {
+  background: rgb(255 255 255 / 4%);
+  color: var(--accent);
+}
+
+.seat-key:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* 当前这一行：整段点亮，和手牌上那几张是同一件事的两种看法。 */
+.seat-key--active,
+.seat-key--active:hover {
+  background: rgb(224 163 92 / 14%);
+  color: var(--accent);
+}
+
+/* 拖着手牌经过这一行：手牌已经切过来了，这里再描一道边表示「就是这里」。 */
+.seat-key--over {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.seat-key__mark {
+  font-size: clamp(10px, 1vw, 13px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.seat-key__count {
+  font-size: clamp(10px, 1vw, 13px);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.seat-key--deck .seat-key__count {
+  font-size: clamp(9px, 0.85vw, 11px);
+  letter-spacing: 0.02em;
+}
+
 /* 右下角这颗键用颜色回答「这一下是谁的回合」：
    暖金 = 轮到我（此时写「空过」），冷蓝 = 推动下一位（写「行动」），灰 = 顺位没跑起来（「播放」）。
    字仍然是主读法，颜色只是把状态铺满整颗键，手牌上不再另画回合标记。 */
@@ -1381,18 +1358,18 @@ code {
   --play-line: #e8ad6699;
   --play-fill: #e8ad6638;
   --play-fill-soft: #e8ad660f;
-  position: fixed;
-  right: var(--seat-play-right);
-  bottom: clamp(16px, 2vw, 30px);
-  z-index: 6;
+  /* 相对定位不是排版要求，是给里面那圈细边与按下涟漪一个定位基准：
+     它们都是 absolute + inset，定位祖先若跑到控制区上，圈就画成椭圆了。 */
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  width: var(--seat-play-w);
-  height: var(--seat-play-w);
+  gap: 6px;
+  width: 100%;
+  aspect-ratio: 1;
   border: 1px solid var(--play-line);
+  /* 占位是与左下同一块正方形（同一尺寸、同一底边），形状仍是圆的：圆心正落在方块中心。 */
   border-radius: 50%;
   background:
     radial-gradient(circle at 50% 34%, var(--play-fill), var(--play-fill-soft) 62%), var(--panel);
@@ -1402,6 +1379,18 @@ code {
   box-shadow: 0 18px 40px rgb(0 0 0 / 45%);
   overflow: hidden;
   isolation: isolate;
+}
+
+/* 与外框同心的一圈细边：左下有一圈内框，右下用同心圆呼应，两块座位读起来一样厚。 */
+.play-fab::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  z-index: 0;
+  border: 1px solid var(--play-line);
+  border-radius: 50%;
+  opacity: 0.38;
+  pointer-events: none;
 }
 
 /* 轮到我：暖金，整颗键比另外两档更亮一档。 */
@@ -1431,14 +1420,14 @@ code {
 .play-fab__mark {
   position: relative;
   z-index: 1;
-  font-size: 30px;
+  font-size: clamp(32px, 3vw, 44px);
   line-height: 1;
 }
 
 .play-fab__label {
   position: relative;
   z-index: 1;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: 0.12em;
 }
@@ -1447,7 +1436,7 @@ code {
 .play-fab__hint {
   position: relative;
   z-index: 1;
-  max-width: 84%;
+  max-width: 78%;
   overflow: hidden;
   color: var(--muted);
   font-size: 10px;
@@ -1501,10 +1490,6 @@ code {
 .play-fab:disabled {
   cursor: default;
   opacity: 0.55;
-}
-
-.board__seats .play-fab {
-  pointer-events: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
