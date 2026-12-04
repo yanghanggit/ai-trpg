@@ -1,3 +1,4 @@
+import { useDroppable } from "@dnd-kit/core";
 import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
@@ -10,6 +11,7 @@ import type { GameView } from "../../../features/games/useGameView";
 import { SelfCardFace, type WornSlot, wornSummary } from "../deck/SelfCard";
 import { OTHER_ACTOR_KIND, type StageActor } from "../OtherActorDetail";
 import { type PanControl, useCanvasPan } from "../useCanvasPan";
+import { SELF_CARD_DROP_ID, STAGE_SURFACE_DROP_ID } from "./dropIntent";
 import { layoutStage, type StagePoint } from "./stageView";
 import type { StageSlot } from "./useStageLayout";
 
@@ -59,6 +61,8 @@ type DragSession = {
  * 角色卡可以拖：位置是玩牌的人自己摆的（`useStageLayout`），只活在这次会话里。
  * 拖的是排布不是画布——卡上按下不会带动世界；想摆到画布外面，先把画布挪一下让出位置。
  *
+ * 它也是手牌的两个落点：自己那张卡 = 穿上，整块画布 = 放弃。
+ *
  * 环境描写不铺在这里：它是给画布背板（将来的舞台图）准备的文本，折在舞台那颗珠子里。
  *
  * 「去哪儿」也不在这张画布上：地图是菜单里的一个入口。两张画布都能拖，坐标由
@@ -68,6 +72,7 @@ export default function StageCanvas({
   view,
   slots,
   pan,
+  dropReady,
   onMoveActor,
   worn,
   onOpenStage,
@@ -80,6 +85,8 @@ export default function StageCanvas({
   slots: ReadonlyMap<string, StageSlot>;
   /** 视口的平移量：由页面拿着，看完世界地图回来还停在原处。 */
   pan: PanControl;
+  /** 此刻拖着的这张手牌能不能落到自己身上。 */
+  dropReady: boolean;
   onMoveActor: (actorId: string, point: StagePoint) => void;
   /** 自己身上那三格此刻穿着什么：主角卡的图标读它（含未提交的换装）。 */
   worn: readonly WornSlot[];
@@ -92,6 +99,15 @@ export default function StageCanvas({
   const layout = useMemo(() => layoutStage(stage), [stage]);
   const canvas = useCanvasPan(pan);
   const surface = useRef<HTMLElement>(null);
+  /** 画布底面：手牌落在这里 = 放弃。 */
+  const surfaceDrop = useDroppable({ id: STAGE_SURFACE_DROP_ID });
+  /** 自己那张卡：手牌落到这里 = 穿上。 */
+  const selfDrop = useDroppable({ id: SELF_CARD_DROP_ID });
+  /** 同一个 `<section>` 既给夹边量尺寸，也是落点。 */
+  const attachSurface = (node: HTMLElement | null) => {
+    surface.current = node;
+    surfaceDrop.setNodeRef(node);
+  };
   const session = useRef<DragSession | null>(null);
   /** 这一次按下之后有没有真的拖起来：拖过就不再把松手当成点击。 */
   const dragged = useRef(false);
@@ -239,7 +255,7 @@ export default function StageCanvas({
     <section
       className={canvas.dragging ? "stage-canvas stage-canvas--dragging" : "stage-canvas"}
       aria-label="当前舞台"
-      ref={surface}
+      ref={attachSurface}
       onPointerDown={canvas.startDrag}
       onPointerMove={canvas.moveDrag}
       onPointerUp={canvas.endDrag}
@@ -286,8 +302,11 @@ export default function StageCanvas({
               <button
                 key={actor.actorId}
                 type="button"
-                className={`card card--self actor-card actor-card--self${dragging ? " actor-card--dragging" : ""}`}
+                className={`card card--self actor-card actor-card--self${
+                  dragging ? " actor-card--dragging" : ""
+                }${selfDrop.isOver && dropReady ? " actor-card--drop" : ""}`}
                 style={cardStyle(actor.actorId)}
+                ref={selfDrop.setNodeRef}
                 aria-label={`主角 ${viewer.name}（${wornSummary(worn)}）`}
                 data-actor-id={viewer.actorId}
                 {...dragHandlers(actor.actorId)}

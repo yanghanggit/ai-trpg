@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { describeApiError } from "../../api/describeApiError";
+import { describeApiError, describeApiFailure } from "../../api/describeApiError";
 import { useEnsureActionOrder } from "../../features/action-order/useActionOrder";
 import { useAvailableActions } from "../../features/games/useAvailableActions";
 import { useGameView } from "../../features/games/useGameView";
@@ -104,7 +104,9 @@ export default function GameContainer({ slug }: { slug: string }) {
       )}
       equipment={{
         pending: wear.isPending,
-        error: wear.isError ? describeApiError(wear.error) : null,
+        error: wear.isError ? describeApiFailure(wear.error) : null,
+        // 收掉提示：错误挂在 mutation 上，页面只能请外层清。
+        onDismissError: () => wear.reset(),
         allowed: wearAllowed,
         // 一次编辑一次提交：落账是真的，界面等真结果。
         onEquip: async (itemName) => {

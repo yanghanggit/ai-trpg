@@ -1,10 +1,9 @@
 import { useDroppable } from "@dnd-kit/core";
+import type { ApiFailure } from "../../api/describeApiError";
 import type { GameView } from "../../features/games/useGameView";
 import ActorSheet, { ActorPortrait } from "./ActorSheet";
 import MePanel from "./panels/MePanel";
-
-/** 拖拽落在立绘区，就算穿到这个角色身上。 */
-export const ACTOR_PORTRAIT_DROP_ID = "actor-portrait";
+import { ACTOR_PORTRAIT_DROP_ID } from "./stage/dropIntent";
 
 type Item = GameView["viewer"]["items"][number];
 
@@ -33,7 +32,7 @@ export default function ActorDetail({
   blocked: boolean;
   /** 挡住的理由；只有内容没声明换装时才说，其余情况不念给玩家。 */
   blockNote: string | null;
-  error: string | null;
+  error: ApiFailure | null;
   onUnequip: (item: Item) => void;
   onClose: () => void;
 }) {
@@ -79,8 +78,11 @@ export default function ActorDetail({
             <p className={`actor-hint${hot ? " actor-hint--hot" : ""}`}>{hint}</p>
           )}
           {error === null ? null : (
-            <p className="form-error" role="alert">
-              {error}
+            <p
+              className={`form-error${error.kind === "rejected" ? " form-error--note" : ""}`}
+              role="alert"
+            >
+              {error.message}
             </p>
           )}
         </>

@@ -50,6 +50,8 @@ function MockStage({
         error: null,
         // 快照里的角色都会换装；mock 不跑授权，门禁照旧开着。
         allowed: { equip: true, unequip: true },
+        // mock 没有会失败的服务端：提示永远不出现，收掉也不需要做什么。
+        onDismissError: () => undefined,
         onEquip: (itemName) => setSession((previous) => equipItem(previous, itemName)),
         onUnequip: (itemName) => setSession((previous) => unequipItem(previous, itemName)),
       }}

@@ -1,0 +1,96 @@
+import { useEffect, useState } from "react";
+import type { GameView } from "../../features/games/useGameView";
+import type { MenuChoice } from "./MenuDialog";
+import type { MapNode } from "./map/mapView";
+
+/**
+ * 打开的是哪一张浮窗。卡片、地图节点与左右两条边缘键共用这一个状态。
+ *
+ * 浮窗是栈：牌库里点一件东西，道具浮窗压在牌库上，关掉这一层退回去。
+ */
+export type Sheet =
+  // 角色详情：从舞台画布上自己那张卡打开，没有第二层入口，所以不带来源。
+  | { kind: "me" }
+  | { kind: "people" }
+  | { kind: "act" }
+  | { kind: "history" }
+  | { kind: "stage" }
+  | { kind: "menu" }
+  | { kind: "deck" }
+  | { kind: "exit"; node: MapNode }
+  | { kind: "anchor"; anchor: GameView["stage"]["anchors"][number] }
+  // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
+  // `from` 决定它是模态（牌库里点开）还是同层详情（手牌上点开）。
+  | { kind: "item"; name: string; from?: "hand" | "deck" }
+  // 旁人的人物浮窗：卡片点开，内容只到投影为止（没有换装）。
+  | { kind: "actor"; actorId: string };
+
+/** 菜单里的选择落到哪一叠浮窗。 */
+export const MENU_SHEETS: Record<MenuChoice, Sheet> = {
+  act: { kind: "act" },
+  people: { kind: "people" },
+};
+
+/**
+ * 浮窗栈的读写。
+ *
+ * 同层详情（人物、手牌道具）不是原生 dialog，ESC 由这里接，一次只关栈顶这一层。
+ */
+export function useSheets() {
+  const [sheets, setSheets] = useState<Sheet[]>([]);
+
+  const open = (next: Sheet) => setSheets((previous) => [...previous, next]);
+  const close = () => setSheets((previous) => previous.slice(0, -1));
+  /** 用一层替换当前这一层：菜单选项、地图上的节点都走这里。 */
+  const replaceWith = (next: Sheet) => setSheets((previous) => [...previous.slice(0, -1), next]);
+
+  /** 点一张手牌：已经开着同层详情时替换栈顶，不叠一层。 */
+  function openHandCard(name: string) {
+    const next: Sheet = { kind: "item", name, from: "hand" };
+    setSheets((previous) => {
+      const top = previous.at(-1);
+      if (top?.kind === "item" && top.from === "hand" && top.name === name) {
+        return previous;
+      }
+      if (
+        top?.kind === "me" ||
+        top?.kind === "actor" ||
+        (top?.kind === "item" && top.from === "hand")
+      ) {
+        return [...previous.slice(0, -1), next];
+      }
+      return [...previous, next];
+    });
+  }
+
+  const topSheet = sheets.at(-1);
+  const layerDetailOpen =
+    topSheet?.kind === "me" ||
+    topSheet?.kind === "actor" ||
+    (topSheet?.kind === "item" && topSheet.from === "hand");
+
+  useEffect(() => {
+    if (!layerDetailOpen) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") {
+        return;
+      }
+      event.preventDefault();
+      setSheets((previous) => previous.slice(0, -1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [layerDetailOpen]);
+
+  return {
+    sheets,
+    topSheet,
+    layerDetailOpen,
+    open,
+    close,
+    replaceWith,
+    openHandCard,
+  };
+}

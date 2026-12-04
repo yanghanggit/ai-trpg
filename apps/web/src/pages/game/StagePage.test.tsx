@@ -47,6 +47,7 @@ function equipmentFor(overrides: { allowed?: { equip: boolean; unequip: boolean 
     allowed: overrides.allowed ?? { equip: true, unequip: true },
     onEquip: vi.fn(),
     onUnequip: vi.fn(),
+    onDismissError: vi.fn(),
   };
 }
 
@@ -511,6 +512,57 @@ describe("StagePage", () => {
     // 立绘角上的「!」只是提示，不是第二个提交入口。
     expect(document.querySelector(".detail-art__pending")).not.toBeNull();
     expect(within(detail).queryByRole("button", { name: "!" })).toBeNull();
+
+    // 这一身还欠一次外观：播放键底下那行把原因说清楚（样式一直空着，就是给这句的）。
+    expect(document.querySelector(".play-fab__hint")).toHaveTextContent("这一身还没交出去");
+  });
+
+  it("规则拒绝落在画布上，可收掉；开着详情时不重复", () => {
+    const equipment = equipmentFor();
+    render(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={() => null}
+        renderHistory={() => null}
+        equipment={{
+          ...equipment,
+          error: { message: "这个角色不会换装：内容里没声明这个动作", kind: "rejected" },
+        }}
+        order={orderOnMe()}
+      />,
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("这个角色不会换装");
+    expect(alert).toHaveClass("game__notice-error--note");
+
+    fireEvent.click(screen.getByRole("button", { name: "收掉这条提示" }));
+    expect(equipment.onDismissError).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
+    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    const alerts = screen.getAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(detail).toContainElement(alerts[0] ?? null);
+  });
+
+  it("设施故障不给收掉：它不是玩家能解决的那件事", () => {
+    render(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={() => null}
+        renderHistory={() => null}
+        equipment={{
+          ...equipmentFor(),
+          error: { message: "无法连接服务端，请确认服务已启动且地址正确", kind: "unavailable" },
+        }}
+        order={orderOnMe()}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("无法连接服务端");
+    expect(screen.getByRole("alert")).not.toHaveClass("game__notice-error--note");
+    expect(screen.queryByRole("button", { name: "收掉这条提示" })).toBeNull();
   });
 
   it("按「更新外观」只走一个回合，不替玩家再推一步", async () => {
