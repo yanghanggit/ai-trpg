@@ -196,14 +196,11 @@ export type ResolvedFit = {
   anchorLabel: string;
 };
 
+/** 穿上：一批逐件的换装都在 `wear.changes` 里，索引与外观判据在 `wear` 上。 */
 export type ResolvedEquip = {
   kind: "equip";
   action: EquipAction;
   stage: StageRow;
-  item: ItemRow;
-  /** 被替换下来的同槽道具；空槽时为 undefined。外观要不要重算也要看它。 */
-  replaced?: ItemRow;
-  /** 落账单位：写后的索引与外观判据。 */
   wear: ResolvedWear;
 };
 
@@ -211,7 +208,6 @@ export type ResolvedUnequip = {
   kind: "unequip";
   action: UnequipAction;
   stage: StageRow;
-  itemName: string;
   wear: ResolvedWear;
 };
 

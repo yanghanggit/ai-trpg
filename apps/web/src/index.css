@@ -1706,18 +1706,6 @@ code {
   font-size: 12px;
 }
 
-/* 道具浮窗底下的那一条操作：一行只有一颗按钮，不排一排。 */
-.item__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 18px;
-}
-
-.item__error {
-  margin-top: 18px;
-}
-
 /* 名字表：认得的人按签名一行一条。 */
 .table {
   width: 100%;

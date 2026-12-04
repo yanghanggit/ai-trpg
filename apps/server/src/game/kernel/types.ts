@@ -317,20 +317,26 @@ export type FitAction = {
 };
 
 /**
- * 穿上：按道具名寻址，槽位可省略——大类与槽一一对应（`EQUIPMENT_SLOT_KINDS`），
- * 省略时由大类推出。显式给槽只为一件事：把「大类对不上槽」的错写清楚。
+ * 穿上：按道具名寻址，槽位一律由大类推出（`EQUIPMENT_SLOT_KINDS` 一一对应），没有槽位参数。
+ *
+ * 一次可以给多件——「把这一套换上」是一个动作，不是几个。同一批里两件要进同一个槽会被
+ * 整批拒绝：一个槽只放得下一件，让「后到的赢」等于把结果交给数组顺序。
  */
 export type EquipAction = {
   kind: "equip";
-  itemName: string;
-  slot?: EquipmentSlot;
+  itemNames: string[];
 };
 
-/** 脱下：给槽或给道具名，至少一个；两个都给时必须互相一致。 */
+/**
+ * 脱下：给道具名或槽位，至少一个，可以混着给。
+ *
+ * 两种写法指的都是槽（名字按索引反查占着哪一格），所以同一个槽被说两遍只是同一件事，
+ * 不构成矛盾。一次可以脱多件，同样只算一个动作。
+ */
 export type UnequipAction = {
   kind: "unequip";
-  slot?: EquipmentSlot;
-  itemName?: string;
+  itemNames?: string[];
+  slots?: EquipmentSlot[];
 };
 
 /** 隐匿起来：旁人不再被动看见你；移动、传送、等待、换装与查看不破隐。 */

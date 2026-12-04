@@ -14,6 +14,19 @@ const reason = z.string().trim().min(1).optional();
 const talk = (kind: "say" | "whisper" | "call") =>
   z.object({ kind: z.literal(kind), target: text("target"), message: text("message"), reason });
 
+/**
+ * 道具名：一个名字或一组名字。
+ *
+ * 换装的动作本身能收一批，但单件是最常见的写法——两种都收，老调用方一个字都不用改；
+ * 批量只是「同一个字段多给几个」，不另开一个字段名。下面的 `slotOrSlots` 同理。
+ */
+const nameOrNames = z.union([text("item"), z.array(text("item")).min(1)]);
+const slotOrSlots = z.union([z.enum(EQUIPMENT_SLOTS), z.array(z.enum(EQUIPMENT_SLOTS)).min(1)]);
+
+/** 一种写法 → 一个数组：批量能力在内部只有一种形状。 */
+export const asList = <T>(value: T | T[] | undefined): T[] | undefined =>
+  value === undefined ? undefined : Array.isArray(value) ? value : [value];
+
 export const playerActionSchema = z.discriminatedUnion("kind", [
   talk("say"),
   talk("whisper"),
@@ -43,17 +56,13 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
     anchor: z.string().trim().min(1).optional(),
   }),
   z.object({ kind: z.literal("fit"), item: text("item"), anchor: text("anchor") }),
-  // 槽位可省略：省略后由道具大类推出；显式给槽只用于把「大类对不上槽」说清楚。
-  z.object({
-    kind: z.literal("equip"),
-    item: text("item"),
-    slot: z.enum(EQUIPMENT_SLOTS).optional(),
-  }),
-  // 道具名与槽位至少给一个；两个都给时由解析期校验一致。
+  // 换装一次可以给多件，但**一个名字或一组名字都收**：老调用方只发一个名字，不必改。
+  // 槽位一律由大类推出（穿上），所以 `slot` 只在脱下时有意义。
+  z.object({ kind: z.literal("equip"), item: nameOrNames }),
   z.object({
     kind: z.literal("unequip"),
-    item: text("item").optional(),
-    slot: z.enum(EQUIPMENT_SLOTS).optional(),
+    item: nameOrNames.optional(),
+    slot: slotOrSlots.optional(),
   }),
   z.object({
     kind: z.literal("recognize-identity"),

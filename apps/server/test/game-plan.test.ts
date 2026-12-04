@@ -88,14 +88,14 @@ describe("action tools", () => {
     expect(buildUseTool(items, targets, "灰烬门廊").function.parameters.required).toEqual([
       "itemName",
     ]);
-    // 换装按道具名寻址：槽位由大类推出，所以工具里只有道具名。
-    expect(buildEquipTool(items).function.parameters.required).toEqual(["itemName"]);
-    expect(buildUnequipTool(["铁锹"]).function.parameters.required).toEqual(["itemName"]);
+    // 换装按道具名寻址：槽位由大类推出，所以工具里只有一串道具名。
+    expect(buildEquipTool(items).function.parameters.required).toEqual(["itemNames"]);
+    expect(buildUnequipTool(["铁锹"]).function.parameters.required).toEqual(["itemNames"]);
     expect(Object.keys(buildEquipTool(items).function.parameters.properties ?? {})).toEqual([
-      "itemName",
+      "itemNames",
     ]);
     expect(Object.keys(buildUnequipTool(["铁锹"]).function.parameters.properties ?? {})).toEqual([
-      "itemName",
+      "itemNames",
     ]);
 
     // 每个工具的参数就是它自己的输入，没有中间层字段。
@@ -120,9 +120,9 @@ describe("action tools", () => {
       { enum?: string[] }
     >;
     expect(anchoredProps.targetAnchor).toMatchObject({ enum: ["门闩"] });
-    // 换装的工具只有一个参数：槽位由道具大类推出，不摆一个能填错的字段。
+    // 换装的工具只有一个参数：一串道具名，槽位由大类推出，不摆一个能填错的字段。
     expect(Object.keys(buildEquipTool(items).function.parameters.properties ?? {})).toEqual([
-      "itemName",
+      "itemNames",
     ]);
   });
 });
@@ -246,20 +246,23 @@ describe("action parsers", () => {
     expect(() => parseCleave({ targets: [] })).toThrow(/targets/);
     expect(() => parseCleave({ targets: ["提灯修士", "  "] })).toThrow(/targets/);
     expect(() => parseCleave({ targetActorHandle: "提灯修士" })).toThrow(/targets/);
-    expect(parseEquip({ itemName: " 裂齿短刃 ", slot: " weapon " })).toEqual({
+    // 穿上一批：名字逐个修掉首尾空格，槽位由大类推出，解析期不碰数据库。
+    expect(parseEquip({ itemNames: [" 裂齿短刃 ", " 破甲 "] })).toEqual({
       kind: "equip",
-      itemName: "裂齿短刃",
-      slot: "weapon",
+      itemNames: ["裂齿短刃", "破甲"],
     });
-    // 槽位省略：由道具大类推出，解析期不碰数据库。
-    expect(parseEquip({ itemName: "裂齿短刃" })).toEqual({ kind: "equip", itemName: "裂齿短刃" });
-    expect(parseUnequip({ slot: "armor" })).toEqual({ kind: "unequip", slot: "armor" });
-    expect(parseUnequip({ itemName: " 裂齿短刃 " })).toEqual({
+    expect(() => parseEquip({ itemNames: [] })).toThrow("equip 的 itemNames 不能为空");
+    expect(() => parseEquip({})).toThrow("equip 的 itemNames 必须是道具名数组");
+    expect(() => parseEquip({ itemNames: ["裂齿短刃", "裂齿短刃"] })).toThrow("不能重复");
+    expect(parseUnequip({ slots: ["armor"] })).toEqual({ kind: "unequip", slots: ["armor"] });
+    // 两种寻址可以混着给：同一个槽说两遍只是同一件事。
+    expect(parseUnequip({ itemNames: [" 裂齿短刃 "], slots: ["weapon", "weapon"] })).toEqual({
       kind: "unequip",
-      itemName: "裂齿短刃",
+      itemNames: ["裂齿短刃"],
+      slots: ["weapon"],
     });
     expect(() => parseUnequip({})).toThrow("unequip 需要道具名或槽位");
-    expect(() => parseUnequip({ slot: "head" })).toThrow("未知的装备槽位");
+    expect(() => parseUnequip({ slots: ["head"] })).toThrow("未知的装备槽位");
     expect(parseSteal({ targetActorHandle: "提灯修士", itemName: "铅封提灯" })).toEqual({
       kind: "steal",
       targetActorHandle: "提灯修士",

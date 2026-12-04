@@ -43,6 +43,15 @@ export default function GameContainer({ slug }: { slug: string }) {
   const wear = useSubmitAction(slug, actor);
   // 「动作」浮窗读的那份清单：随穿戴变化，单独一个 query。
   const actions = useAvailableActions(slug, game.data?.viewer.name ?? "");
+  // 换装的门禁读引擎那份清单：内容没声明 `equip` 的角色不该拖得动。
+  // 清单还没到（或读失败）时不设这道门——仍可提交，被拒时服务端那句落在原地。
+  const wearAllowed =
+    actions.data === undefined
+      ? undefined
+      : {
+          equip: actions.data.some((action) => action.kind === "equip"),
+          unequip: actions.data.some((action) => action.kind === "unequip"),
+        };
   // 有人（或刷新前的自己）正在推这一局：页面先给出事实，别让人对着旧投影干等。
   const activeJobs = useActiveTurnJobs(slug);
   const running = activeJobs.data?.[0] ?? null;
@@ -96,6 +105,7 @@ export default function GameContainer({ slug }: { slug: string }) {
       equipment={{
         pending: wear.isPending,
         error: wear.isError ? describeApiError(wear.error) : null,
+        allowed: wearAllowed,
         onEquip: async (itemName) => {
           await wear.mutateAsync({ kind: "equip", item: itemName });
         },

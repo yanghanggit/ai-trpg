@@ -5,7 +5,7 @@
  * 与 HTTP 的动作端点共用同一份；本文件不重复挑选依赖。
  */
 
-import { type Command, Option } from "commander";
+import type { Command } from "commander";
 import { z } from "zod";
 import { DEEPSEEK_SERVICE } from "../../../deepseek";
 import { EQUIPMENT_SLOTS } from "../../../game/kernel/types";
@@ -43,9 +43,12 @@ const targetOption = (flags = "--target <actorName>", description = "目标 acto
 
 const itemOption = () => requiredOption("--item <name>", "道具名");
 
-/** 换装可省略槽位：穿上时按大类推出，脱下时按道具名反查。 */
-const optionalSlotOption = () =>
-  new Option("--slot <slot>", "可选：只在要指明槽位时给").choices([...EQUIPMENT_SLOTS]);
+/** 换装一次可以给多件：`--item` 可重复，也可一次给多个。 */
+const itemsOption = () => requiredOption("--item <names...>", "道具名；可重复用或一次给多个");
+
+/** 脱下的另一形：只知道槽位时给槽，可重复。 */
+const slotsOption = () =>
+  optionalOption("--slot <slots...>", "可选：要脱下的槽位（weapon / armor / accessory），可重复");
 
 const controlInput = z.object({ ...gameAndActor });
 
@@ -101,16 +104,15 @@ const fitInput = z.object({
 
 const equipInput = z.object({
   ...gameAndActor,
-  item: itemName,
-  slot: z.enum(EQUIPMENT_SLOTS).optional(),
+  item: z.array(itemName).min(1),
 });
 
-/** 脱下：道具名与槽位至少给一个。 */
+/** 脱下：道具名与槽位至少给一个，可以混着给。 */
 const unequipInput = z
   .object({
     ...gameAndActor,
-    item: itemName.optional(),
-    slot: z.enum(EQUIPMENT_SLOTS).optional(),
+    item: z.array(itemName).min(1).optional(),
+    slot: z.array(z.enum(EQUIPMENT_SLOTS)).min(1).optional(),
   })
   .refine((input) => input.item !== undefined || input.slot !== undefined, {
     message: "需要 --item 或 --slot",
@@ -483,8 +485,8 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-equip",
     group: GROUP,
-    summary: "穿上一件道具（同槽原有的会被换下）",
-    options: [gameOption(), actorOption(), itemOption(), optionalSlotOption()],
+    summary: "穿上一件或多件道具（同槽原有的会被换下）",
+    options: [gameOption(), actorOption(), itemsOption()],
     schema: equipInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -492,11 +494,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          {
-            kind: "equip",
-            item: input.item,
-            ...(input.slot === undefined ? {} : { slot: input.slot }),
-          },
+          { kind: "equip", item: input.item },
           services,
         ),
       ),
@@ -505,12 +503,12 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-unequip",
     group: GROUP,
-    summary: "脱下一件道具（给道具名或槽位）",
+    summary: "脱下一件或多件道具（给道具名或槽位）",
     options: [
       gameOption(),
       actorOption(),
-      optionalOption("--item <name>", "要脱下的道具名"),
-      optionalSlotOption(),
+      optionalOption("--item <names...>", "要脱下的道具名，可重复"),
+      slotsOption(),
     ],
     schema: unequipInput,
     run: (input, ctx) =>

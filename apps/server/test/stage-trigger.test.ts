@@ -83,7 +83,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
       state.game.id,
       keeper.id,
       {
-        actions: [{ kind: "unequip", slot: "armor" }],
+        actions: [{ kind: "unequip", slots: ["armor"] }],
       },
       true,
     );

@@ -5,7 +5,7 @@
  * `kind` 区分动作；命令行的参数形状保持不变，方便两条工作流互换。
  */
 
-import { type Command, Option } from "commander";
+import type { Command, Option } from "commander";
 import { z } from "zod";
 import { EQUIPMENT_SLOTS } from "../../../game/kernel/types";
 import {
@@ -30,9 +30,12 @@ const reason = () => optionalOption("--reason <text>", "记入记忆的理由");
 const target = (flags = "--target <actorName>", description = "目标 actor 名称") =>
   requiredOption(flags, description);
 const item = () => requiredOption("--item <name>", "道具名");
-/** 换装可省略槽位：穿上时按大类推出，脱下时按道具名反查。 */
-const optionalSlot = () =>
-  new Option("--slot <slot>", "可选：只在要指明槽位时给").choices([...EQUIPMENT_SLOTS]);
+/** 换装一次可以给多件：`--item` 可重复。 */
+const items = () => requiredOption("--item <names...>", "道具名；可重复用或一次给多个");
+
+/** 脱下的另一形：只知道槽位时给槽，可重复。 */
+const slots = () =>
+  optionalOption("--slot <slots...>", "可选：要脱下的槽位（weapon / armor / accessory），可重复");
 
 const reasonField = z.string().trim().min(1).optional();
 const talkInput = z.object({
@@ -77,14 +80,13 @@ const lootInput = z.object({
 });
 const equipInput = z.object({
   ...gameAndActor,
-  item: itemName,
-  slot: z.enum(EQUIPMENT_SLOTS).optional(),
+  item: z.array(itemName).min(1),
 });
 const unequipInput = z
   .object({
     ...gameAndActor,
-    item: itemName.optional(),
-    slot: z.enum(EQUIPMENT_SLOTS).optional(),
+    item: z.array(itemName).min(1).optional(),
+    slot: z.array(z.enum(EQUIPMENT_SLOTS)).min(1).optional(),
   })
   .refine((input) => input.item !== undefined || input.slot !== undefined, {
     message: "player-unequip 需要 --item 或 --slot",
@@ -363,24 +365,21 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-equip",
     kind: "equip",
-    summary: "穿上一件道具（同槽原有的会被换下）",
-    options: [gameOption(), actorOption(), item(), optionalSlot()],
+    summary: "穿上一件或多件道具（同槽原有的会被换下）",
+    options: [gameOption(), actorOption(), items()],
     schema: equipInput,
-    body: (input) => ({
-      item: input.item,
-      ...(input.slot === undefined ? {} : { slot: input.slot }),
-    }),
+    body: (input) => ({ item: input.item }),
   });
 
   actionCommand(program, {
     command: "player-unequip",
     kind: "unequip",
-    summary: "脱下一件道具（给道具名或槽位）",
+    summary: "脱下一件或多件道具（给道具名或槽位）",
     options: [
       gameOption(),
       actorOption(),
-      optionalOption("--item <name>", "要脱下的道具名"),
-      optionalSlot(),
+      optionalOption("--item <names...>", "要脱下的道具名，可重复"),
+      slots(),
     ],
     schema: unequipInput,
     body: (input) => ({

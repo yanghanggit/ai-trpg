@@ -83,7 +83,7 @@ import type {
 import type { World } from "../game/world-definition";
 import type { Logger } from "../logging";
 import { enqueueDeathTask } from "./death-jobs";
-import type { PlayerActionRequest } from "./player-action";
+import { asList, type PlayerActionRequest } from "./player-action";
 import type { LlmServices, TurnServices } from "./services";
 
 // ---------------------------------------------------------------- 建局与读取
@@ -483,7 +483,7 @@ async function dispatchPlayerAction(
         db,
         gameRef,
         actorRef,
-        { itemName: action.item, ...(action.slot === undefined ? {} : { slot: action.slot }) },
+        { itemNames: asList(action.item) ?? [] },
         turnOptions({ inferenceService: services.inferenceService }),
       );
     case "unequip":
@@ -492,8 +492,8 @@ async function dispatchPlayerAction(
         gameRef,
         actorRef,
         {
-          ...(action.item === undefined ? {} : { itemName: action.item }),
-          ...(action.slot === undefined ? {} : { slot: action.slot }),
+          ...(action.item === undefined ? {} : { itemNames: asList(action.item) }),
+          ...(action.slot === undefined ? {} : { slots: asList(action.slot) }),
         },
         turnOptions({ inferenceService: services.inferenceService }),
       );

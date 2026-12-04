@@ -1,6 +1,8 @@
 import type { Database } from "../../db/pool";
 import { parseCall } from "../actions/call";
+import { parseEquip } from "../actions/equip";
 import { parseTeleport } from "../actions/teleport";
+import { parseUnequip } from "../actions/unequip";
 import { findActorByRef, stageOfActor } from "../actor-state";
 import { getGameStateSlice } from "../game-state";
 import { handleOf, parseSignatureName } from "../kernel/addressing";
@@ -266,11 +268,8 @@ export async function playerEquip(
   input: PlayerEquipInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  const action: ActorAction = {
-    kind: "equip",
-    itemName: input.itemName,
-    ...(input.slot === undefined ? {} : { slot: input.slot }),
-  };
+  // 批量规则只有一份：这里复用模型工具的解析器，参数错时的文案两边一致。
+  const action = parseEquip({ itemNames: input.itemNames });
   return applyPlayerAction(db, gameRef, actorRef, action, options);
 }
 
@@ -281,11 +280,7 @@ export async function playerUnequip(
   input: PlayerUnequipInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  const action: ActorAction = {
-    kind: "unequip",
-    ...(input.slot === undefined ? {} : { slot: input.slot }),
-    ...(input.itemName === undefined ? {} : { itemName: input.itemName }),
-  };
+  const action = parseUnequip({ itemNames: input.itemNames, slots: input.slots });
   return applyPlayerAction(db, gameRef, actorRef, action, options);
 }
 

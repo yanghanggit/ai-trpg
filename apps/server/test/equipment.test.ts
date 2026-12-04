@@ -21,7 +21,7 @@ import {
 } from "../src/game";
 
 import { describeSelf, describeStageForActor } from "../src/game/agents/actor-turn";
-import { submitPlayerAction } from "../src/game-ops";
+import { playerActionBodySchema, submitPlayerAction } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { buildActorTurnInput } from "./actor-turn-input";
 
@@ -61,21 +61,16 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
 
     // 先把斗篷卸下，再穿回去，两次都是纯动作。
     const removed = await playerUnequip(handle.db, created.game.slug, "奥德里克", {
-      slot: "armor",
+      slots: ["armor"],
     });
     expect(removed.ok).toBe(true);
-    expect(removed.plan?.actions[0]).toEqual({ kind: "unequip", slot: "armor" });
+    expect(removed.plan?.actions[0]).toEqual({ kind: "unequip", slots: ["armor"] });
 
     const worn = await playerEquip(handle.db, created.game.slug, "奥德里克", {
-      itemName: "补丁斗篷",
-      slot: "armor",
+      itemNames: ["补丁斗篷"],
     });
     expect(worn.ok).toBe(true);
-    expect(worn.plan?.actions[0]).toEqual({
-      kind: "equip",
-      itemName: "补丁斗篷",
-      slot: "armor",
-    });
+    expect(worn.plan?.actions[0]).toEqual({ kind: "equip", itemNames: ["补丁斗篷"] });
 
     const state = await getGameState(handle.db, created.game.slug);
     const keeper = state.world.stages
@@ -108,10 +103,10 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const created = await createKeeperGame("卸下后仍在背包测试局");
     // 按道具名寻址：槽位由它此刻占着的那一格反查，不必让调用方知道槽位。
     const removed = await playerUnequip(handle.db, created.game.slug, "奥德里克", {
-      itemName: "掘墓人的铁锹",
+      itemNames: ["掘墓人的铁锹"],
     });
     expect(removed.ok).toBe(true);
-    expect(removed.plan?.actions[0]).toEqual({ kind: "unequip", itemName: "掘墓人的铁锹" });
+    expect(removed.plan?.actions[0]).toEqual({ kind: "unequip", itemNames: ["掘墓人的铁锹"] });
 
     const state = await getGameState(handle.db, created.game.slug);
     const keeper = state.world.stages
@@ -156,7 +151,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       "奥德里克卸下了掘墓人的铁锹（武器）。",
     );
 
-    // 穿回去：不给槽位，由大类推出。
+    // 穿回去：不给槽位（本来也没有这个字段），由大类推出。
     await submitPlayerAction(
       handle.db,
       created.game.slug,
@@ -171,27 +166,54 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(armed?.equipment.weapon).toBe("掘墓人的铁锹");
   });
 
+  /**
+   * 请求体两种写法都收：一个名字（老调用方，web 至今这么发）与一组名字（批量）。
+   *
+   * 兼容是承诺，不是巧合：字段名不变，只把类型从「一个名字」放宽到「一个或一组」，
+   * 所以「一件」这个最常见的调用方一个字都不用改。
+   */
+  it("请求体：单个名字与一组名字都收，且都归一成一批", () => {
+    expect(playerActionBodySchema.parse({ kind: "equip", item: "补丁斗篷" })).toEqual({
+      kind: "equip",
+      item: "补丁斗篷",
+    });
+    expect(playerActionBodySchema.parse({ kind: "equip", item: ["斗篷", "短刃"] })).toEqual({
+      kind: "equip",
+      item: ["斗篷", "短刃"],
+    });
+    expect(playerActionBodySchema.parse({ kind: "unequip", slot: "armor" })).toEqual({
+      kind: "unequip",
+      slot: "armor",
+    });
+    expect(
+      playerActionBodySchema.parse({ kind: "unequip", item: "斗篷", slot: ["weapon", "armor"] }),
+    ).toEqual({ kind: "unequip", item: "斗篷", slot: ["weapon", "armor"] });
+    expect(() => playerActionBodySchema.parse({ kind: "unequip" })).toThrow(
+      "unequip 需要道具名或槽位",
+    );
+    expect(() => playerActionBodySchema.parse({ kind: "equip", item: [] })).toThrow();
+  });
+
   it("没穿着的、穿不上的、重复穿同一件，都直接拒绝且不烧回合", async () => {
     const created = await createKeeperGame("换装拒绝测试局");
     const before = await getGameState(handle.db, created.game.slug);
 
     await expect(
-      playerUnequip(handle.db, created.game.slug, "奥德里克", { itemName: "闸门钥匙" }),
+      playerUnequip(handle.db, created.game.slug, "奥德里克", { itemNames: ["闸门钥匙"] }),
     ).rejects.toThrow("你身上没有穿着这件道具");
     await expect(
-      playerEquip(handle.db, created.game.slug, "奥德里克", { itemName: "闸门钥匙" }),
+      playerEquip(handle.db, created.game.slug, "奥德里克", { itemNames: ["闸门钥匙"] }),
     ).rejects.toThrow("这件道具不能穿戴");
     // 已经穿着的那件再穿一次什么都不会变：拒绝，而不是白烧一个回合。
     await expect(
-      playerEquip(handle.db, created.game.slug, "奥德里克", { itemName: "补丁斗篷" }),
+      playerEquip(handle.db, created.game.slug, "奥德里克", { itemNames: ["补丁斗篷"] }),
     ).rejects.toThrow("已经穿着这件道具");
-    // 道具名与槽位同时给、而且对不上：不猜谁对，直接拒绝。
+    // 一批里只要有一件不成立，整批不落账：前面那件也不穿上。
     await expect(
-      playerUnequip(handle.db, created.game.slug, "奥德里克", {
-        slot: "weapon",
-        itemName: "补丁斗篷",
+      playerEquip(handle.db, created.game.slug, "奥德里克", {
+        itemNames: ["闸门钥匙", "补丁斗篷"],
       }),
-    ).rejects.toThrow("武器槽穿的是掘墓人的铁锹，不是补丁斗篷");
+    ).rejects.toThrow("这件道具不能穿戴");
 
     const after = await getGameState(handle.db, created.game.slug);
     expect(after.messages).toHaveLength(before.messages.length);
@@ -207,30 +229,54 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     // 煤渣的动作表里没有穿脱：工具表里不会出现，控制面硬提交也要说清为什么不行。
     await takeActorControl(handle.db, created.game.slug, "小狗“煤渣”");
     await expect(
-      playerEquip(handle.db, created.game.slug, "小狗“煤渣”", {
-        itemName: "补丁斗篷",
-        slot: "armor",
-      }),
+      playerEquip(handle.db, created.game.slug, "小狗“煤渣”", { itemNames: ["补丁斗篷"] }),
     ).rejects.toThrow("不会装备：equip 是固有动作");
     await expect(
-      playerUnequip(handle.db, created.game.slug, "小狗“煤渣”", { slot: "armor" }),
+      playerUnequip(handle.db, created.game.slug, "小狗“煤渣”", { slots: ["armor"] }),
     ).rejects.toThrow("不会卸装：unequip 是固有动作");
   });
 
-  it("槽位大类不匹配时拒绝", async () => {
-    const created = await createKeeperGame("槽位大类测试局");
+  it("同一批里两件要进同一个槽，整批拒绝", async () => {
+    const spare = {
+      key: "spare-blade",
+      name: "备用短刀",
+      description: "刀背磨得发亮。",
+      kind: "weapon" as const,
+      count: 1,
+      stats: { damage: 2, block: 0 },
+    };
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人" ? { ...actor, inventory: [...actor.inventory, spare] } : actor,
+      ),
+    };
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "同槽两件测试局",
+      world,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    // 背包里有两把武器：一个槽只放得下一件，先到先得会让结果取决于数组顺序。
     await expect(
-      playerEquip(handle.db, created.game.slug, "奥德里克", {
-        itemName: "闸门钥匙",
-        slot: "armor",
+      playerEquip(handle.db, created.game.slug, "守烬人", {
+        itemNames: ["备用短刀", "裂齿短刃"],
       }),
-    ).rejects.toThrow("不能放进护甲槽");
+    ).rejects.toThrow("武器槽一次只能穿一件");
+
+    // 整批拒绝：前面那件也没有穿上。
+    const state = await getGameState(handle.db, created.game.slug);
+    const keeper = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "守烬人");
+    expect(keeper?.equipment.weapon).toBe("裂齿短刃");
+    expect(state.messages).toHaveLength(0);
   });
 
   it("空槽位不能卸下", async () => {
     const created = await createKeeperGame("空槽位测试局");
     await expect(
-      playerUnequip(handle.db, created.game.slug, "奥德里克", { slot: "accessory" }),
+      playerUnequip(handle.db, created.game.slug, "奥德里克", { slots: ["accessory"] }),
     ).rejects.toThrow("槽没有装备");
   });
 
@@ -260,10 +306,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       .find((actor) => actor.name === "守烬人")?.appearance.text;
 
     // 背包里已有裂齿短刃，换成备用短刀。
-    await playerEquip(handle.db, created.game.slug, "守烬人", {
-      itemName: "备用短刀",
-      slot: "weapon",
-    });
+    await playerEquip(handle.db, created.game.slug, "守烬人", { itemNames: ["备用短刀"] });
     let state = await getGameState(handle.db, created.game.slug);
     const afterFirst = state.world.stages
       .flatMap((stage) => stage.actors)
@@ -271,10 +314,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(afterFirst?.equipment.weapon).toBe("备用短刀");
 
     // 再穿回裂齿短刃：不报错、不需要先卸下，槽位直接替换。
-    await playerEquip(handle.db, created.game.slug, "守烬人", {
-      itemName: "裂齿短刃",
-      slot: "weapon",
-    });
+    await playerEquip(handle.db, created.game.slug, "守烬人", { itemNames: ["裂齿短刃"] });
     state = await getGameState(handle.db, created.game.slug);
     const keeper = state.world.stages
       .flatMap((stage) => stage.actors)
@@ -332,10 +372,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
     await playerMove(handle.db, created.game.slug, "无名者", { targetStageRef: "墓园" });
-    await playerEquip(handle.db, created.game.slug, "无名者", {
-      itemName: "撬弯的棺钉",
-      slot: "weapon",
-    });
+    await playerEquip(handle.db, created.game.slug, "无名者", { itemNames: ["撬弯的棺钉"] });
 
     const state = await getGameState(handle.db, created.game.slug);
     const cinder = state.world.stages
@@ -402,7 +439,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
 
     // 卸下：公共事件流照常记一条（上帝视角），但旁人没有对应的观察与记忆，
     // 也没有外观行——不参与外观的饰品，世界面上什么都不变。
-    await playerUnequip(handle.db, created.game.slug, "无名者", { slot: "accessory" });
+    await playerUnequip(handle.db, created.game.slug, "无名者", { slots: ["accessory"] });
     state = await getGameState(handle.db, created.game.slug);
     expect(
       state.messages.filter(
@@ -432,7 +469,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       handle.db,
       created.game.slug,
       "奥德里克",
-      { slot: "armor" },
+      { slots: ["armor"] },
       { inferenceService: service },
     );
     expect(removed.ok).toBe(true);
@@ -561,7 +598,10 @@ class UnequipPlanService implements ChatCompletionService {
       {
         id: randomUUID(),
         type: "function",
-        function: { name: "unequip", arguments: JSON.stringify({ slot: "weapon" }) },
+        function: {
+          name: "unequip",
+          arguments: JSON.stringify({ itemNames: ["掘墓人的铁锹"] }),
+        },
       },
       { id: randomUUID(), type: "function", function: { name: "submit_plan", arguments: "{}" } },
     ];

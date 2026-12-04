@@ -128,6 +128,12 @@ export function slotForItemKind(kind: ItemKind): EquipmentSlot | undefined {
   return EQUIPMENT_SLOTS.find((slot) => EQUIPMENT_SLOT_KINDS[slot].includes(kind));
 }
 
+/**
+ * 把道具放进指定的槽，同槽那件被顶下来（仍留在背包，只是索引不再指向它）。
+ *
+ * 槽与大类必须对得上，这一条在这里守一次：正常路径的槽是由 `slotForItemKind` 推出的，
+ * 所以断言不会触发；留着是因为它是「一个槽放什么」的唯一一行规则，换装与将来的调用方都读它。
+ */
 export function equipSlot(
   equipment: EquipmentSlots,
   slot: EquipmentSlot,

@@ -129,6 +129,12 @@ type StagePageProps = {
   equipment?: {
     pending: boolean;
     error: string | null;
+    /**
+     * 这个角色会不会换装：读引擎那份可用动作清单。
+     *
+     * `undefined` 表示清单还没到——不设这道门，让人照旧能提交，被拒时服务端那句落在原地。
+     */
+    allowed: { equip: boolean; unequip: boolean } | undefined;
     onEquip: (itemName: string) => void | Promise<void>;
     onUnequip: (itemName: string) => void | Promise<void>;
   };
@@ -184,8 +190,28 @@ export default function StagePage({
   const nowActorId = order?.nextActor?.actorId ?? null;
   /** 现在是不是我的回合：提交换装是行动，只在自己的回合里做。 */
   const myTurn = nowActorId !== null && nowActorId === viewer.actorId;
-  /** 穿上与脱下共用一个门：不在自己的回合，角色详情只读。 */
-  const canEquip = myTurn && equipment !== undefined && !equipment.pending;
+  /**
+   * 换装的两道门：回合（此刻能不能提交）与能力（角色内容里声明了没有）。
+   *
+   * 能力门读服务端给的可用动作清单——没声明 `equip` 的角色不该拖得动。
+   * 只按道具大类猜「能穿」，就会给出一个必然被拒的入口：大类在，授权不在。
+   */
+  function wearBlock(kind: "equip" | "unequip"): string | null {
+    if (equipment === undefined || !myTurn) {
+      return "还没轮到你：换装等自己的回合";
+    }
+    if (equipment.pending) {
+      return "正在换装…";
+    }
+    if (equipment.allowed?.[kind] === false) {
+      return kind === "equip"
+        ? "这个角色不会换装：内容里没声明这个动作"
+        : "这个角色不会脱下：内容里没声明这个动作";
+    }
+    return null;
+  }
+  const equipBlocked = wearBlock("equip");
+  const unequipBlocked = wearBlock("unequip");
   /**
    * 播放键的字跟着「轮到谁」变。
    *
@@ -352,7 +378,7 @@ export default function StagePage({
    * 失败那一句由外层传进来的 `error` 说，这一层不另存一份。
    */
   function equipItem(item: Item) {
-    if (!canEquip || item.wearableSlot === undefined) {
+    if (equipBlocked !== null || item.wearableSlot === undefined) {
       return;
     }
     void submit(() => equipment?.onEquip(item.name));
@@ -585,9 +611,8 @@ export default function StagePage({
           <ActorDetail
             view={view}
             activeItem={dragCard?.item ?? null}
-            canEquip={canEquip}
-            canUnequip={canEquip}
-            pending={equipment?.pending ?? false}
+            equipBlocked={equipBlocked}
+            unequipBlocked={unequipBlocked}
             error={equipment?.error ?? null}
             onUnequip={(item) => {
               // 点已装备件就是脱下：角色详情不关，脱下的那件回第一行手牌。

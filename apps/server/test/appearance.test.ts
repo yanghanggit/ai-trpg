@@ -137,22 +137,23 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
     await takeActorControl(handle.db, created.game.slug, "奥德里克");
 
-    // 换装走真实入口：玩家行动 → 落账穿戴 → 事务外补一次外观推理。
     const service = new AppearanceService("只穿旧衬衣，手背沾着新土。");
+    // 先撞一次拒绝：已经穿着的那件再穿一次不落账、不烧回合，也不该碰外观。
     await expect(
       playerEquip(
         handle.db,
         created.game.slug,
         "奥德里克",
-        { slot: "weapon", itemName: "补丁斗篷" },
+        { itemNames: ["补丁斗篷"] },
         { inferenceService: service },
       ),
-    ).rejects.toThrow("不能放进武器槽");
+    ).rejects.toThrow("已经穿着这件道具");
+    // 换装走真实入口：玩家行动 → 落账穿戴 → 事务外补一次外观推理。
     const result = await playerUnequip(
       handle.db,
       created.game.slug,
       "奥德里克",
-      { slot: "armor" },
+      { slots: ["armor"] },
       { inferenceService: service },
     );
 
@@ -216,23 +217,21 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
     const service = new AppearanceService("裹着发黄的布，颈上的断链垂在锁骨前。");
-    const wear = (itemName: string, slot?: "armor" | "accessory") =>
+    const wear = (itemNames: string[]) =>
       playerEquip(
         handle.db,
         created.game.slug,
         "无名者",
-        { itemName, ...(slot === undefined ? {} : { slot }) },
+        { itemNames },
         { inferenceService: service },
       );
 
-    // 护甲槽只接受 equipment 大类。
-    await expect(wear("颈上的断链", "armor")).rejects.toThrow("不能放进护甲槽");
     // 已经穿着的那件再穿一次：拒绝，不白烧一个回合。
-    await expect(wear("颈上的断链")).rejects.toThrow("已经穿着这件道具");
+    await expect(wear(["颈上的断链"])).rejects.toThrow("已经穿着这件道具");
 
     // 断链声明了参与外观：先脱、再按名字穿回去，就带进输入并补一次外观推理。
-    await playerUnequip(handle.db, created.game.slug, "无名者", { itemName: "颈上的断链" });
-    expect((await wear("颈上的断链")).ok).toBe(true);
+    await playerUnequip(handle.db, created.game.slug, "无名者", { itemNames: ["颈上的断链"] });
+    expect((await wear(["颈上的断链"])).ok).toBe(true);
     expect(service.calls).toBe(1);
     expect(service.observation).toContain("饰品：颈上的断链");
 
@@ -278,7 +277,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
           handle.db,
           created.game.slug,
           "奥德里克",
-          { slot: "accessory", itemName: "胸口的铁泵" },
+          { itemNames: ["胸口的铁泵"] },
           { inferenceService: service },
         )
       ).ok,
@@ -306,7 +305,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
           handle.db,
           created.game.slug,
           "奥德里克",
-          { slot: "accessory" },
+          { slots: ["accessory"] },
           { inferenceService: service },
         )
       ).ok,
@@ -344,7 +343,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
           handle.db,
           created.game.slug,
           "无名者",
-          { slot: "accessory", itemName: "胸口的铁泵" },
+          { itemNames: ["胸口的铁泵"] },
           { inferenceService: service },
         )
       ).ok,
@@ -431,7 +430,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
         handle.db,
         created.game.slug,
         "奥德里克",
-        { slot: "armor" },
+        { slots: ["armor"] },
         { inferenceService: service },
       );
     const equip = () =>
@@ -439,7 +438,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
         handle.db,
         created.game.slug,
         "奥德里克",
-        { slot: "armor", itemName: "补丁斗篷" },
+        { itemNames: ["补丁斗篷"] },
         { inferenceService: service },
       );
 
@@ -505,7 +504,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       handle.db,
       created.game.slug,
       "奥德里克",
-      { slot: "armor" },
+      { slots: ["armor"] },
       { inferenceService: service },
     );
 
@@ -549,7 +548,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       handle.db,
       created.game.slug,
       "奥德里克",
-      { slot: "armor" },
+      { slots: ["armor"] },
       { inferenceService: new AppearanceService("斗篷不见了，只剩一身旧衬衣。") },
     );
 

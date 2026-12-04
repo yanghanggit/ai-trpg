@@ -4,46 +4,61 @@ import type { UnequipAction } from "../kernel/types";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedUnequip } from "../settle-plan/types";
 import { parseSlot } from "./equip";
+import { parseNameList } from "./names";
 import type { ActionResult } from "./registry";
-import { applyWearChange, resolveUnequipChange } from "./wear";
+import { applyWearChanges, resolveUnequipChanges } from "./wear";
 
 /**
- * 脱下：模型只按道具名寻址。
+ * 脱下：模型只按道具名寻址，一次可以给多件。
  *
- * 槽位那一形留给 HTTP / CLI（它们可能只知道槽），不进工具表——多一个能填错的字段，
- * 只会多一条「名字与槽对不上」的拒绝。
+ * 槽位那一形留给 HTTP / CLI（它们可能只知道槽），不进工具表：模型手上就有穿着中的
+ * 那几件名字，再给一个「用槽说」的第二形只会让它多一种能填错的方式。
  */
 export function buildUnequipTool(wornItemNames: readonly string[]): ToolDefinition {
   return {
     type: "function",
     function: {
       name: "unequip",
-      description: "脱下身上穿着的一件道具。脱下的道具仍留在背包里。这算一个行动。",
+      description: "脱下身上穿着的道具：一次可以给多件。脱下的道具仍留在背包里。这算一个行动。",
       parameters: {
         type: "object",
         properties: {
-          itemName: {
-            type: "string",
-            ...(wornItemNames.length > 0 ? { enum: [...wornItemNames] } : {}),
-            description: "要脱下的道具名（穿着中的那件）",
+          itemNames: {
+            type: "array",
+            items: {
+              type: "string",
+              ...(wornItemNames.length > 0 ? { enum: [...wornItemNames] } : {}),
+            },
+            minItems: 1,
+            description: "要脱下的道具名（穿着中的那些）",
           },
         },
-        required: ["itemName"],
+        required: ["itemNames"],
       },
     },
   };
 }
 
-/** 道具名与槽位至少给一个；两个都给时由解析期校验一致。 */
+/** 一组槽位；重复给的槽只是同一件事，去掉重复，顺序仍按槽位表。 */
+function parseSlots(raw: unknown): UnequipAction["slots"] {
+  if (!Array.isArray(raw)) {
+    throw new GameError("invalid_action", "unequip 的 slots 必须是槽位数组");
+  }
+  return [...new Set(raw.map((value) => parseSlot(value)))];
+}
+
+/** 道具名与槽位至少给一个，可以混着给；两种写法都翻成槽，冲突不存在。 */
 export function parseUnequip(args: Record<string, unknown>): UnequipAction {
-  const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
-  if (itemName.length === 0 && args.slot === undefined) {
+  const itemNames =
+    args.itemNames === undefined ? undefined : parseNameList(args.itemNames, "unequip");
+  const slots = args.slots === undefined ? undefined : parseSlots(args.slots);
+  if ((itemNames?.length ?? 0) === 0 && (slots?.length ?? 0) === 0) {
     throw new GameError("invalid_action", "unequip 需要道具名或槽位");
   }
   return {
     kind: "unequip",
-    ...(itemName.length === 0 ? {} : { itemName }),
-    ...(args.slot === undefined ? {} : { slot: parseSlot(args.slot) }),
+    ...(itemNames === undefined || itemNames.length === 0 ? {} : { itemNames }),
+    ...(slots === undefined || slots.length === 0 ? {} : { slots }),
   };
 }
 
@@ -52,15 +67,11 @@ export async function resolveUnequip(
   actorRow: ActorWithStageRow,
   action: UnequipAction,
 ): Promise<ResolvedUnequip> {
-  const wear = await resolveUnequipChange(executor, actorRow, {
-    ...(action.slot === undefined ? {} : { slot: action.slot }),
-    ...(action.itemName === undefined ? {} : { itemName: action.itemName }),
+  const wear = await resolveUnequipChanges(executor, actorRow, {
+    ...(action.slots === undefined ? {} : { slots: action.slots }),
+    ...(action.itemNames === undefined ? {} : { itemNames: action.itemNames }),
   });
-  const change = wear.change;
-  if (change.kind !== "unequip") {
-    throw new GameError("invalid_state", `unequip 解析结果不成立: ${action.itemName ?? ""}`);
-  }
-  return { kind: "unequip", action, stage: actorRow.stage, itemName: change.itemName, wear };
+  return { kind: "unequip", action, stage: actorRow.stage, wear };
 }
 
 export async function applyUnequip(
@@ -70,7 +81,7 @@ export async function applyUnequip(
   resolved: ResolvedUnequip,
   now: Date,
 ): Promise<ActionResult> {
-  const { feedback, affectsAppearance } = await applyWearChange(
+  const { feedback, affectsAppearance } = await applyWearChanges(
     executor,
     gameId,
     actorRow,

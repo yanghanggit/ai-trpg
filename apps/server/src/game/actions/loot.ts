@@ -9,6 +9,7 @@ import { appendPublicMessage } from "../persistence/game-messages";
 import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedLoot } from "../settle-plan/types";
+import { parseNameList } from "./names";
 
 /**
  * 搜刮尸体：与 `pickup` 平行的取物入口，对象只能是同舞台的尸体。
@@ -57,16 +58,7 @@ export function parseLoot(args: Record<string, unknown>): LootAction {
   if (raw === undefined) {
     return { kind: "loot", targetActorHandle };
   }
-  if (!Array.isArray(raw)) {
-    throw new GameError("invalid_action", "loot 的 itemNames 必须是道具名数组");
-  }
-  const itemNames = raw.map((value) => (typeof value === "string" ? value.trim() : ""));
-  if (itemNames.some((name) => name.length === 0)) {
-    throw new GameError("invalid_action", "loot 的 itemNames 不能含空名字");
-  }
-  if (new Set(itemNames).size !== itemNames.length) {
-    throw new GameError("invalid_action", "loot 的 itemNames 不能重复");
-  }
+  const itemNames = parseNameList(raw, "loot");
   if (itemNames.length === 0) {
     return { kind: "loot", targetActorHandle };
   }

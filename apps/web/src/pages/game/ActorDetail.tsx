@@ -17,9 +17,8 @@ type Item = GameView["viewer"]["items"][number];
 export default function ActorDetail({
   view,
   activeItem,
-  canEquip,
-  canUnequip,
-  pending,
+  equipBlocked,
+  unequipBlocked,
   error,
   onUnequip,
   onClose,
@@ -27,10 +26,9 @@ export default function ActorDetail({
   view: GameView;
   /** 正在拖的那张手牌；没有拖拽时为 null。 */
   activeItem: Item | null;
-  /** 自己的回合且没有作业在跑；两个动作共用这一个门。 */
-  canEquip: boolean;
-  canUnequip: boolean;
-  pending: boolean;
+  /** 穿上被挡住的那一句：`null` 表示此刻能做（理由由页面算好，这里只负责说出来）。 */
+  equipBlocked: string | null;
+  unequipBlocked: string | null;
   error: string | null;
   onUnequip: (item: Item) => void;
   onClose: () => void;
@@ -38,18 +36,16 @@ export default function ActorDetail({
   const { setNodeRef, isOver } = useDroppable({ id: ACTOR_PORTRAIT_DROP_ID });
   const slot = activeItem?.wearableSlot;
   const wearable = slot !== undefined;
-  const hot = isOver && canEquip && wearable;
-  const hint = pending
-    ? "正在换装…"
-    : !canEquip
-      ? "还没轮到你：换装等自己的回合"
-      : activeItem === null
-        ? "把手牌拖到立绘区换上（算一个回合）"
-        : !wearable
-          ? "这件穿不上"
-          : hot
-            ? "松手，换上"
-            : `拖到这里换上 · ${slot.label}`;
+  const hot = isOver && equipBlocked === null && wearable;
+  const hint =
+    equipBlocked ??
+    (activeItem === null
+      ? "把手牌拖到立绘区换上（算一个回合）"
+      : !wearable
+        ? "这件穿不上"
+        : hot
+          ? "松手，换上"
+          : `拖到这里换上 · ${slot.label}`);
 
   return (
     <ActorSheet
@@ -76,10 +72,7 @@ export default function ActorDetail({
         </>
       }
     >
-      <MePanel
-        view={view}
-        worn={{ blockedReason: canUnequip ? null : "还没轮到你", onPick: onUnequip }}
-      />
+      <MePanel view={view} worn={{ blockedReason: unequipBlocked, onPick: onUnequip }} />
     </ActorSheet>
   );
 }

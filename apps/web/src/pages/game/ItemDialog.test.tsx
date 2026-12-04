@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import type { GameView } from "../../features/games/useGameView";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
 import { crowGraveFixtures } from "../../mock/fixtures/game";
@@ -17,25 +17,16 @@ function itemOf(name: string): Item {
 }
 
 function renderDialog(item: Item, overrides: Partial<Parameters<typeof ItemDialog>[0]> = {}) {
-  const onClose = vi.fn();
-  const onUnequip = vi.fn();
-  render(<ItemDialog item={item} onClose={onClose} onUnequip={onUnequip} {...overrides} />);
-  return { onClose, onUnequip };
+  render(<ItemDialog item={item} onClose={() => undefined} {...overrides} />);
 }
 
 describe("道具详情", () => {
-  it("穿着的那件：状态说穿在哪；牌库弹窗里可以直接卸下", async () => {
-    const worn = itemOf("湿透的旧斗篷");
-    const { onUnequip, onClose } = renderDialog(worn);
+  it("穿着的那件：状态说穿在哪，详情里不摆卸下", () => {
+    renderDialog(itemOf("湿透的旧斗篷"));
 
     expect(screen.getByRole("dialog", { name: "湿透的旧斗篷" })).toHaveTextContent("护甲 · 穿着");
-    const button = screen.getByRole("button", { name: "卸下" });
-    fireEvent.click(button);
-
-    await waitFor(() => {
-      expect(onUnequip).toHaveBeenCalledWith(worn);
-      expect(onClose).toHaveBeenCalled();
-    });
+    // 换装只有角色详情一个入口：这里再摆一颗就是第二个入口、第二份禁用理由。
+    expect(screen.queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
   });
 
   it("没穿的那件：只读，详情里不再摆穿上按钮", () => {
@@ -66,7 +57,7 @@ describe("道具详情", () => {
     expect(screen.getAllByRole("dialog", { name: "干羊毛斗篷" })).toHaveLength(1);
   });
 
-  it("手牌同层详情仍然只读：有 handler 也不摆按钮", () => {
+  it("手牌同层详情：只读，不摆按钮", () => {
     renderDialog(itemOf("湿透的旧斗篷"), { layer: true });
 
     expect(screen.getByRole("dialog", { name: "湿透的旧斗篷" })).toBeInTheDocument();

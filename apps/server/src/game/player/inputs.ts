@@ -73,15 +73,14 @@ export type PlayerPickupInput = {
 };
 
 export type PlayerEquipInput = {
-  itemName: string;
-  /** 省略时由道具大类推出槽位。 */
-  slot?: EquipmentSlot;
+  /** 一次可以给多件，各占自己大类对应的那个槽。 */
+  itemNames: string[];
 };
 
 export type PlayerUnequipInput = {
-  /** 与 `itemName` 至少给一个；两个都给时必须一致。 */
-  slot?: EquipmentSlot;
-  itemName?: string;
+  /** 与 `slots` 至少给一个，可以混着给：两种写法指的都是槽。 */
+  itemNames?: string[];
+  slots?: EquipmentSlot[];
 };
 
 export type PlayerUseInput = {

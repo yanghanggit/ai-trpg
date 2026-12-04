@@ -43,10 +43,12 @@ function orderOnMe(): ActionOrder {
  *
  * 页面只把道具名交出去（槽位由服务端按大类推出），所以测试里也只断言名字。
  */
-function equipmentFor() {
+function equipmentFor(overrides: { allowed?: { equip: boolean; unequip: boolean } } = {}) {
   return {
     pending: false,
     error: null,
+    // 能力门读引擎那份清单：这两个角色的内容都声明了换装。
+    allowed: overrides.allowed ?? { equip: true, unequip: true },
     onEquip: vi.fn(),
     onUnequip: vi.fn(),
   };
@@ -740,6 +742,30 @@ describe("StagePage：回合与按键", () => {
     // 不在自己的回合：装备操作全部冻结，拖拽区也写着等自己的回合。
     expect(worn).toBeDisabled();
     expect(screen.getByText("还没轮到你：换装等自己的回合")).toBeInTheDocument();
+    fireEvent.click(worn);
+    expect(equipment.onUnequip).not.toHaveBeenCalled();
+  });
+
+  it("角色内容没声明换装：两个入口都挡住，理由说的是能力而不是回合", () => {
+    const equipment = equipmentFor({ allowed: { equip: false, unequip: false } });
+    render(
+      <StagePage
+        view={innFixtures.active}
+        order={orderOnMe()}
+        equipment={equipment}
+        play={{ pending: false, onStep: vi.fn() }}
+        renderActions={() => null}
+        renderHistory={() => null}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
+    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    // 轮到我了，只是这个角色不会换装：门禁读引擎那份动作清单，不按道具大类猜。
+    expect(screen.getByText("这个角色不会换装：内容里没声明这个动作")).toBeInTheDocument();
+    const worn = within(detail).getByRole("button", { name: /湿透的旧斗篷/ });
+    expect(worn).toBeDisabled();
+    expect(worn).toHaveAttribute("title", "这个角色不会脱下：内容里没声明这个动作");
     fireEvent.click(worn);
     expect(equipment.onUnequip).not.toHaveBeenCalled();
   });
