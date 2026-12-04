@@ -1,4 +1,4 @@
-import { ACTION_SUMMARIES } from "../actions";
+import { ACTION_SUMMARIES, type ActionControl } from "../actions";
 import { stageOfActor } from "../actor-state";
 import { actorTurnContext } from "../agents/actor-turn/context";
 import {
@@ -125,11 +125,15 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
 }
 
 /** 一个角色此刻的动作清单；顺序由 `ACTION_KINDS` 决定，不随来源合并顺序变化。 */
-export function viewerActionsFor(state: GameStateSlice, actor: ActorState): ViewerAction[] {
+export function viewerActionsFor(
+  state: GameStateSlice,
+  actor: ActorState,
+  control: ActionControl,
+): ViewerAction[] {
   // 舞台要就地定位：动作清单里的候选（舞台道具、锚点、可去舞台）都按他此刻站的地方算。
   // actor 用调用方给的那一份，其余字段与状态里的同源。
   const { stage } = stageOfActor(state, actor.id);
-  const context = actorTurnContext(state, { actor, stage });
+  const context = actorTurnContext(state, { actor, stage }, control);
   const slots = carriedActions(actor);
   const held = heldActions(actor);
 

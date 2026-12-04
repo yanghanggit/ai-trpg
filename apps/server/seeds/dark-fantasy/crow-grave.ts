@@ -387,6 +387,7 @@ export const CROW_GRAVE: Script = {
         "loot",
         "equip",
         "unequip",
+        "wear",
       ],
     },
     {
@@ -490,6 +491,7 @@ export const CROW_GRAVE: Script = {
         "loot",
         "equip",
         "unequip",
+        "wear",
       ],
     },
   ],

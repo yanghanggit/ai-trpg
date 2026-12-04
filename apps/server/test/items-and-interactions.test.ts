@@ -19,8 +19,8 @@ import {
   playerPickup,
   playerSteal,
   playerStrike,
-  playerUnequip,
   playerUse,
+  playerWear,
   runActorTurn,
   settleActorPlan,
   takeActorControl,
@@ -805,7 +805,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       world: WEAPON_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await playerUnequip(handle.db, created.game.slug, "守烬人", { slots: ["weapon"] });
+    await playerWear(handle.db, created.game.slug, "守烬人", { slots: { weapon: null } });
 
     const used = await playerUse(handle.db, created.game.slug, "守烬人", {
       itemName: "裂齿短刃",

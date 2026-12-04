@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { actors, games, stages, worlds } from "../../db/schema";
 import { type TraceContext, traceEvent } from "../../debug/trace";
+import type { ActionControl } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";
 import type { AffixRequest } from "../agents/affixes";
@@ -109,6 +110,7 @@ export async function settlePlan(
   plan: ActorPlan | null,
   loopSuccess: boolean,
   trace?: TraceContext,
+  control: ActionControl = "agent",
 ): Promise<PlanSettlement> {
   const affixRequests: AffixRequest[] = [];
   let actorName: string | undefined;
@@ -183,7 +185,7 @@ export async function settlePlan(
 
     let resolved: Awaited<ReturnType<typeof resolvePlan>>;
     try {
-      resolved = await resolvePlan(tx, world, actorRow, plan);
+      resolved = await resolvePlan(tx, world, actorRow, plan, control);
     } catch (error) {
       if (!(error instanceof GameError)) {
         throw error;

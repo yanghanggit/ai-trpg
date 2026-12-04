@@ -3,6 +3,7 @@ import { parseCall } from "../actions/call";
 import { parseEquip } from "../actions/equip";
 import { parseTeleport } from "../actions/teleport";
 import { parseUnequip } from "../actions/unequip";
+import { parseWear } from "../actions/wear";
 import { findActorByRef, stageOfActor } from "../actor-state";
 import { getGameStateSlice } from "../game-state";
 import { handleOf, parseSignatureName } from "../kernel/addressing";
@@ -27,6 +28,7 @@ import type {
   PlayerTeleportInput,
   PlayerUnequipInput,
   PlayerUseInput,
+  PlayerWearInput,
 } from "./inputs";
 import { applyPlayerAction, applyPlayerCognitionOnState } from "./turn";
 
@@ -281,6 +283,18 @@ export async function playerUnequip(
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
   const action = parseUnequip({ itemNames: input.itemNames, slots: input.slots });
+  return applyPlayerAction(db, gameRef, actorRef, action, options);
+}
+
+export async function playerWear(
+  db: Database,
+  gameRef: string,
+  actorRef: string,
+  input: PlayerWearInput,
+  options: PlayerActionOptions = {},
+): Promise<ActorTurnResult> {
+  // 目标态的判据只有一份：这里复用模型工具的解析器，参数错时的文案两边一致。
+  const action = parseWear({ slots: input.slots });
   return applyPlayerAction(db, gameRef, actorRef, action, options);
 }
 

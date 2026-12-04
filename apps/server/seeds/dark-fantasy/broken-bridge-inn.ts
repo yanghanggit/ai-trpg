@@ -171,7 +171,7 @@ export const BROKEN_BRIDGE_INN: Script = {
         },
       ],
       // 旅人身上有可换的衣物，所以只有他需要穿脱；另外两人没有可换的东西。
-      actions: ["say", "whisper", "announce", "wait", "brawl", "equip", "unequip"],
+      actions: ["say", "whisper", "announce", "wait", "brawl", "equip", "unequip", "wear"],
     },
   ],
   // 三个人在同一间屋里，但各自只知道一套称呼：温娜与戈特认识彼此，

@@ -325,6 +325,8 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     // 会操作道具的人类能自己穿脱装备；动物不能。
     expect(keeperService.tools).toContain("equip");
     expect(keeperService.tools).toContain("unequip");
+    // 玩家专属的目标态换装不进模型工具表：模型只有兜底的命令式两条。
+    expect(keeperService.tools).not.toContain("wear");
 
     // 世界知识检索对所有 actor 开放，不按角色开关；返回范围由知识标签决定。
     // 建局即把座位绑给默认玩家；这里要看的是 agent 回合，先把座位放回去。
@@ -355,6 +357,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(dogService.input).not.toContain("inspect");
     expect(dogService.tools).not.toContain("equip");
     expect(dogService.tools).not.toContain("unequip");
+    expect(dogService.tools).not.toContain("wear");
     // 犬没有武器，挥击由武器提供，所以没有这个动作；肉搏是身体动作，仍然有。
     expect(dogService.tools).not.toContain("strike");
     expect(dogService.tools).toContain("brawl");

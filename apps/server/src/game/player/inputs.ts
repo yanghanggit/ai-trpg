@@ -1,5 +1,5 @@
 import type { DialogueJudge } from "../agents/dialogue-audit";
-import type { EquipmentSlot } from "../kernel/types";
+import type { EquipmentSlot, WearTarget } from "../kernel/types";
 import type { SettleActorPlanOptions } from "../settle-plan";
 
 /**
@@ -81,6 +81,11 @@ export type PlayerUnequipInput = {
   /** 与 `slots` 至少给一个，可以混着给：两种写法指的都是槽。 */
   itemNames?: string[];
   slots?: EquipmentSlot[];
+};
+
+/** 换装：目标状态，至少一格，没写的槽不动。客户端「又穿又脱、一次落账」用这个。 */
+export type PlayerWearInput = {
+  slots: WearTarget;
 };
 
 export type PlayerUseInput = {

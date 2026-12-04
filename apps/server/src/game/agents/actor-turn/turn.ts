@@ -4,6 +4,7 @@ import { createTurnTrace, type TraceContext, traceEvent } from "../../../debug/t
 import { DEFAULT_ERROR_RETRIES } from "../../../llm";
 import { agentLoop } from "../../../llm/agent-loop";
 import type { ChatCompletionService } from "../../../llm/protocol";
+import type { ToolDefinition } from "../../../llm/types";
 import {
   countCollection,
   DEFAULT_RAG_TOP_K,
@@ -31,7 +32,7 @@ import {
 } from "../../route";
 import { settleActorPlan } from "../../settle-plan";
 import { roundProgress } from "../step-progress";
-import { actorTurnContext } from "./context";
+import { type ActorTurnContext, actorTurnContext } from "./context";
 import { describeNameCollision } from "./identity";
 import { createPlanSession } from "./plan-session";
 import { renderActorTurnInput } from "./prompt";
@@ -50,6 +51,14 @@ import {
   parseRecallRoute,
   parseRecognizeIdentity,
 } from "./tools";
+
+/** 可用动作里有工具的那些；玩家专属动作（`wear`）没有工具。 */
+function actorActionTools(context: ActorTurnContext): ToolDefinition[] {
+  return context.allowed.flatMap((kind) => {
+    const buildTool = ACTOR_ACTIONS[kind].buildTool;
+    return buildTool === undefined ? [] : [buildTool(context)];
+  });
+}
 
 export type ActorTurnOptions = {
   service: ChatCompletionService;
@@ -181,7 +190,7 @@ export async function runActorTurn(
       recallRouteTool,
       queryTool,
       recognizeIdentityTool,
-      ...context.allowed.map((kind) => ACTOR_ACTIONS[kind].buildTool(context)),
+      ...actorActionTools(context),
       submitPlanTool,
     ],
     handlers: {

@@ -1,7 +1,8 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
-import type { ResolvedWear } from "../actions/wear";
+import type { ActionControl } from "../actions";
+import type { WearOutcome } from "../actions/wear";
 import type { AffixRequest } from "../agents/affixes";
 import type {
   ActionKind,
@@ -30,6 +31,7 @@ import type {
   UnequipAction,
   UseAction,
   WaitAction,
+  WearAction,
   WhisperAction,
 } from "../kernel/types";
 import type { ActorRow, ItemRow, StageItemRow, StageRow } from "../persistence/rows";
@@ -196,19 +198,26 @@ export type ResolvedFit = {
   anchorLabel: string;
 };
 
-/** 穿上：一批逐件的换装都在 `wear.changes` 里，索引与外观判据在 `wear` 上。 */
+/** 三个换装动作同形：各自的参数 + 共用的落账输入（只有真会变的格子）。 */
 export type ResolvedEquip = {
   kind: "equip";
   action: EquipAction;
   stage: StageRow;
-  wear: ResolvedWear;
+  wear: WearOutcome;
 };
 
 export type ResolvedUnequip = {
   kind: "unequip";
   action: UnequipAction;
   stage: StageRow;
-  wear: ResolvedWear;
+  wear: WearOutcome;
+};
+
+export type ResolvedWear = {
+  kind: "wear";
+  action: WearAction;
+  stage: StageRow;
+  wear: WearOutcome;
 };
 
 export type ResolvedAction =
@@ -232,7 +241,8 @@ export type ResolvedAction =
   | ResolvedUse
   | ResolvedFit
   | ResolvedEquip
-  | ResolvedUnequip;
+  | ResolvedUnequip
+  | ResolvedWear;
 
 /** 一次行动里被击杀的目标：触发死亡任务时用它记触发动作的顺序与动作种类。 */
 export type DeathTrigger = {
@@ -261,6 +271,8 @@ export type IncrementOptions = {
 };
 
 export type SettleActorPlanOptions = IncrementOptions & {
+  /** 谁在决定这一份计划：玩家入口传 `player`，否则玩家专属动作不可用。 */
+  control?: ActionControl;
   /** 回合结束后审计新增的 actor 记忆；默认读 TRPG_AUDIT_NAMES。 */
   auditNameLeaks?: boolean;
   /** 阶段回调：落账前 `applying`，增量推理 `finalizing`。放结算层，玩家入口才能共用。 */

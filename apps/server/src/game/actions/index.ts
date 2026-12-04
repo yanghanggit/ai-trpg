@@ -37,6 +37,7 @@ export const INNATE_ACTION_KINDS = [
   "fit",
   "equip",
   "unequip",
+  "wear",
 ] as const;
 
 /** 全部动作 kind；顺序与提示词里的列举保持一致，供测试与文档引用。 */
@@ -62,6 +63,7 @@ export const ACTION_KINDS = [
   "fit",
   "equip",
   "unequip",
+  "wear",
 ] as const satisfies readonly ActionKind[];
 
 /**
@@ -115,7 +117,22 @@ export const ACTION_SUMMARIES: Record<ActionKind, string> = {
   fit: "把自己的一件道具对上舞台锚点",
   equip: "穿上背包里的一件道具，同槽那件被换下",
   unequip: "脱下身上穿着的一件道具",
+  wear: "换一身装备：把要改的那几格写成目标状态，穿与脱同在一个行动里",
 };
+
+/**
+ * 玩家专属动作：只有被接管的角色能提交，模型侧既不可用也没有工具。
+ *
+ * 仍要在内容里声明——能换装是角色属性，谁在驱动它不改变这一点。
+ */
+export const PLAYER_ONLY_ACTION_KINDS = ["wear"] as const satisfies readonly ActionKind[];
+
+export function isPlayerOnlyKind(kind: ActionKind): boolean {
+  return (PLAYER_ONLY_ACTION_KINDS as readonly ActionKind[]).includes(kind);
+}
+
+/** 谁在决定这个角色的回合：模型（`agent`）还是接管后的人（`player`）。 */
+export type ActionControl = "agent" | "player";
 
 /**
  * 角色可用的行动：固有动作 ∪ 槽位携带 ∪ 持有携带；顺序固定，不随合并顺序变化。
@@ -126,13 +143,16 @@ export function allowedActionKinds(
   innateActions: readonly InnateActionKind[],
   slotCarriedActions: readonly SlotActionKind[] = [],
   heldActions: readonly HeldActionKind[] = [],
+  control: ActionControl = "agent",
 ): ActionKind[] {
   const available: readonly ActionKind[] = [
     ...innateActions,
     ...slotCarriedActions,
     ...heldActions,
   ];
-  return ACTION_KINDS.filter((kind) => available.includes(kind));
+  return ACTION_KINDS.filter(
+    (kind) => available.includes(kind) && (control === "player" || !isPlayerOnlyKind(kind)),
+  );
 }
 
 /** 结算前的权威校验：`allowedActions` 是已经合并过携带者动作的可用清单。 */

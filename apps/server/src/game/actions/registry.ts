@@ -38,6 +38,7 @@ import { applyTeleport, buildTeleportTool, parseTeleport, resolveTeleport } from
 import { applyUnequip, buildUnequipTool, parseUnequip, resolveUnequip } from "./unequip";
 import { applyUse, buildUseTool, parseUse, resolveUse } from "./use";
 import { applyWait, buildWaitTool, parseWait, resolveWait } from "./wait";
+import { applyWear, parseWear, resolveWear } from "./wear";
 import { applyWhisper, buildWhisperTool, parseWhisper, resolveWhisper } from "./whisper";
 
 /**
@@ -89,8 +90,8 @@ export type AffixRequestInput = {
 };
 
 export type ActorActionSpec<K extends ActionKind = ActionKind> = {
-  /** 给模型看的工具形状；按本回合可见范围生成，所以是函数。 */
-  buildTool: (context: ActorTurnContext) => ToolDefinition;
+  /** 给模型看的工具形状；按本回合可见范围生成，所以是函数。玩家专属动作没有这一项。 */
+  buildTool?: ((context: ActorTurnContext) => ToolDefinition) | undefined;
   parse: (args: Record<string, unknown>) => Extract<ActorAction, { kind: K }>;
   resolve: (
     context: ResolveContext,
@@ -556,6 +557,16 @@ export const ACTOR_ACTIONS = {
     blockedReason: (actorName) => `${actorName}不会卸装：unequip 是固有动作，需要在角色内容里声明`,
     apply: (context, resolved) =>
       applyUnequip(context.executor, context.gameId, context.actorRow, resolved, context.now),
+  },
+  // 玩家专属：没有工具（模型那侧拿不到），只从控制面与客户端进来。
+  wear: {
+    needsStage: false,
+    buildTool: undefined,
+    parse: parseWear,
+    resolve: async (context, action) => resolveWear(context.executor, context.actorRow, action),
+    blockedReason: (actorName) => `${actorName}不会换装：wear 是固有动作，需要在角色内容里声明`,
+    apply: (context, resolved) =>
+      applyWear(context.executor, context.gameId, context.actorRow, resolved, context.now),
   },
 } satisfies { [K in ActionKind]: ActorActionSpec<K> };
 

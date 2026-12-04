@@ -16,7 +16,9 @@ import {
   playerEquip,
   playerMove,
   playerUnequip,
+  playerWear,
   runActorTurn,
+  settleActorPlan,
   takeActorControl,
 } from "../src/game";
 
@@ -192,6 +194,14 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       "unequip 需要道具名或槽位",
     );
     expect(() => playerActionBodySchema.parse({ kind: "equip", item: [] })).toThrow();
+    // 目标态：一格给名字、一格给 null，没写的槽不动；一格都不给是形状错误。
+    expect(
+      playerActionBodySchema.parse({ kind: "wear", slots: { armor: "护甲名", weapon: null } }),
+    ).toEqual({ kind: "wear", slots: { armor: "护甲名", weapon: null } });
+    expect(() => playerActionBodySchema.parse({ kind: "wear", slots: {} })).toThrow(
+      "wear 至少要改一个槽位",
+    );
+    expect(() => playerActionBodySchema.parse({ kind: "wear", slots: { armor: "  " } })).toThrow();
   });
 
   it("没穿着的、穿不上的、重复穿同一件，都直接拒绝且不烧回合", async () => {
@@ -271,6 +281,103 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       .find((actor) => actor.name === "守烬人");
     expect(keeper?.equipment.weapon).toBe("裂齿短刃");
     expect(state.messages).toHaveLength(0);
+  });
+
+  /**
+   * 目标态换装（`wear`）：玩家专属，一次说清整身要改成什么。
+   *
+   * 它存在的唯一理由是一回合只收一个动作：命令式表达不了「又穿又脱」，目标态可以。
+   * 所以这几条守的是目标态的语义本身——忽略没变的、拒绝整身没变的、按槽位顺序落账。
+   */
+  it("一次提交同时穿与脱：两者都在同一个动作里落账", async () => {
+    const created = await createKeeperGame("目标态换装测试局");
+    // 先空出武器槽：下面那一次才能演示「一穿一脱」同批发生。
+    await playerUnequip(handle.db, created.game.slug, "奥德里克", { slots: ["weapon"] });
+
+    await playerWear(handle.db, created.game.slug, "奥德里克", {
+      slots: { weapon: "掘墓人的铁锹", armor: null },
+    });
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const keeper = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克");
+    expect(keeper?.equipment).toEqual({ weapon: "掘墓人的铁锹" });
+    // 脱下的那件仍在背包里：换装从不搬道具，只改索引。
+    expect(keeper?.items.map((item) => item.name)).toContain("补丁斗篷");
+    // 一个动作、两条事实：穿一条、脱一条，各写各的（前面那条是空出武器槽的那一次）。
+    expect(state.messages.map((message) => message.kind)).toEqual(["unequip", "equip", "unequip"]);
+    expect(state.messages.slice(1).map((message) => message.content)).toEqual([
+      "奥德里克穿上了掘墓人的铁锹（武器）。",
+      "奥德里克卸下了补丁斗篷（护甲）。",
+    ]);
+  });
+
+  it("目标态与此刻一致的条目被忽略；整身没变才拒绝且不烧回合", async () => {
+    const created = await createKeeperGame("目标态幂等测试局");
+    // 把此刻这身原样交一次：一格都不会变，拒绝，不留事件、不推进版本。
+    const before = await getGameState(handle.db, created.game.slug);
+    await expect(
+      playerWear(handle.db, created.game.slug, "奥德里克", {
+        slots: { armor: "补丁斗篷", weapon: "掘墓人的铁锹" },
+      }),
+    ).rejects.toThrow("这身没变");
+    let state = await getGameState(handle.db, created.game.slug);
+    expect(state.messages).toHaveLength(before.messages.length);
+    expect(state.game.version).toBe(before.game.version);
+
+    // 一格没变、一格要脱：没变的那格被忽略，不报「已经穿着」。
+    await playerWear(handle.db, created.game.slug, "奥德里克", {
+      slots: { armor: "补丁斗篷", weapon: null },
+    });
+    state = await getGameState(handle.db, created.game.slug);
+    expect(state.messages.map((message) => message.content)).toEqual([
+      "奥德里克卸下了掘墓人的铁锹（武器）。",
+    ]);
+  });
+
+  it("类目与槽对不上、背包里没有、名字为空，都拒绝", async () => {
+    const created = await createKeeperGame("目标态拒绝测试局");
+    // 补丁斗篷是护甲，写进武器槽就是「一个槽放什么」这一条规则的事。
+    await expect(
+      playerWear(handle.db, created.game.slug, "奥德里克", {
+        slots: { weapon: "补丁斗篷" },
+      }),
+    ).rejects.toThrow("不能放进武器槽");
+    await expect(
+      playerWear(handle.db, created.game.slug, "奥德里克", { slots: { armor: "没有这件" } }),
+    ).rejects.toThrow("actor 没有这件道具");
+    await expect(
+      playerWear(handle.db, created.game.slug, "奥德里克", { slots: { armor: "  " } }),
+    ).rejects.toThrow("wear 的 armor");
+  });
+
+  it("没声明 wear 的角色不能用目标态换装", async () => {
+    const created = await createKeeperGame("目标态授权测试局");
+    // 小狗“煤渣”内容里没有换装：硬提交要说清为什么不行。
+    await takeActorControl(handle.db, created.game.slug, "小狗“煤渣”");
+    await expect(
+      playerWear(handle.db, created.game.slug, "小狗“煤渣”", { slots: { armor: "补丁斗篷" } }),
+    ).rejects.toThrow("不会换装：wear 是固有动作");
+  });
+
+  it("模型那一侧提交不了目标态换装：它不是「内容没声明」", async () => {
+    const created = await createKeeperGame("目标态模型侧测试局");
+    const state = await getGameState(handle.db, created.game.slug);
+    const keeper = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克");
+    // 同一个动作、同一个角色：走模型回合的落账路径（没有 control: "player"）就被拒，
+    // 理由是「玩家专属」，而不是「内容里没声明」——两句话说的是两件事。
+    const settled = await settleActorPlan(
+      handle.db,
+      state.game.id,
+      keeper?.id ?? "",
+      { actions: [{ kind: "wear", slots: { armor: null } }] },
+      true,
+    );
+    expect(settled.ok).toBe(false);
+    expect(settled.rejection).toContain("玩家专属动作");
   });
 
   it("空槽位不能卸下", async () => {

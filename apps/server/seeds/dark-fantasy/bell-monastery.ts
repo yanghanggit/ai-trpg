@@ -286,6 +286,7 @@ export const BELL_MONASTERY: Script = {
         "loot",
         "equip",
         "unequip",
+        "wear",
       ],
     },
     {
@@ -421,6 +422,7 @@ export const BELL_MONASTERY: Script = {
         "loot",
         "equip",
         "unequip",
+        "wear",
       ],
     },
     {

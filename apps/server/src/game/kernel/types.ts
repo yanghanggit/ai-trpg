@@ -11,7 +11,7 @@ export type ItemKind = "weapon" | "armor" | "accessory" | "consumable" | "valuab
  * 道具大类的展示名；枚举改了这里跟着变，渲染与契约都读这一份。
  *
  * 三个可穿戴大类与它们的槽同名（武器 / 护甲 / 饰品），所以「大类」与「槽」不用翻译。
- * 「装备」是这三类共有的上位说法，只出现在槽位集合、穿戴索引与 `equip` / `unequip` 上。
+ * 「装备」是这三类共有的上位说法，只出现在槽位集合、穿戴索引与三个换装动作上。
  */
 export const ITEM_KIND_LABELS: Record<ItemKind, string> = {
   weapon: "武器",
@@ -339,6 +339,20 @@ export type UnequipAction = {
   slots?: EquipmentSlot[];
 };
 
+/**
+ * 换装的槽位状态：名字 = 这一格穿这件，`null` = 空着，键之外不动。
+ *
+ * 目标态而不是命令：与此刻一致的格直接忽略，整身都没变才拒绝（不烧回合）。
+ */
+export type WearTarget = Partial<Record<EquipmentSlot, string | null>>;
+
+/** 换装（玩家专属，`PLAYER_ONLY_ACTION_KINDS`）：一次把这几格改成目标状态。 */
+export type WearAction = {
+  kind: "wear";
+  /** 至少一格。 */
+  slots: WearTarget;
+};
+
 /** 隐匿起来：旁人不再被动看见你；移动、传送、等待、换装与查看不破隐。 */
 export type HideAction = { kind: "hide" };
 
@@ -367,7 +381,8 @@ export type ActorAction =
   | UseAction
   | FitAction
   | EquipAction
-  | UnequipAction;
+  | UnequipAction
+  | WearAction;
 
 export type ActionKind = ActorAction["kind"];
 

@@ -377,7 +377,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
       handle.db,
       game,
       lead.actorName,
-      { kind: "unequip", slot: "armor" },
+      { kind: "wear", slots: { armor: null } },
       services,
     );
     await slow.entered;
@@ -389,7 +389,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     slow.release();
     // 一个动作一个回合：换装落了账，外观推理失败不影响这回合成功。
     await expect(first).resolves.toMatchObject({
-      plan: { actions: [{ kind: "unequip", slots: ["armor"] }] },
+      plan: { actions: [{ kind: "wear", slots: { armor: null } }] },
     });
     // 被拒的那一发没落账：一个动作一个回合，计数只加一。
     const after = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;

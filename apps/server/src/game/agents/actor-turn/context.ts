@@ -1,4 +1,4 @@
-import { ACTION_KINDS, allowedActionKinds } from "../../actions";
+import { ACTION_KINDS, type ActionControl, allowedActionKinds } from "../../actions";
 import { type ActorWithStage, perceivedOthersInStage } from "../../actor-state";
 import {
   actionMaxTargets,
@@ -58,7 +58,11 @@ export type ActorTurnContext = {
   actionCaps: Record<ActionKind, number>;
 };
 
-export function actorTurnContext(state: GameStateSlice, current: ActorWithStage): ActorTurnContext {
+export function actorTurnContext(
+  state: GameStateSlice,
+  current: ActorWithStage,
+  control: ActionControl = "agent",
+): ActorTurnContext {
   const others = perceivedOthersInStage(current.stage, current.actor.id);
   const address = addressLookupFor(state, current.actor, current.stage);
   const targets = others.map((actor) => address(actor.id).token);
@@ -75,7 +79,12 @@ export function actorTurnContext(state: GameStateSlice, current: ActorWithStage)
     selfHandle: address(current.actor.id).token,
     targets,
     selfAndTargets: [address(current.actor.id).token, ...targets],
-    allowed: allowedActionKinds(current.actor.actions, slotActions, heldItemActions(current.actor)),
+    allowed: allowedActionKinds(
+      current.actor.actions,
+      slotActions,
+      heldItemActions(current.actor),
+      control,
+    ),
     triggerItems,
     wearableItemNames: current.actor.items
       .filter(

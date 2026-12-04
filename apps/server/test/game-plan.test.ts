@@ -10,6 +10,7 @@ import { buildInspectTool, parseInspect } from "../src/game/actions/inspect";
 import { buildLootTool, parseLoot } from "../src/game/actions/loot";
 import { buildMoveTool, parseMove } from "../src/game/actions/move";
 import { buildPickupTool, parsePickup } from "../src/game/actions/pickup";
+import { ACTOR_ACTIONS } from "../src/game/actions/registry";
 import { buildSayTool, parseSay } from "../src/game/actions/say";
 import { buildStealTool, parseSteal } from "../src/game/actions/steal";
 import { buildStrikeTool, parseStrike } from "../src/game/actions/strike";
@@ -17,6 +18,7 @@ import { buildTeleportTool, parseTeleport } from "../src/game/actions/teleport";
 import { buildUnequipTool, parseUnequip } from "../src/game/actions/unequip";
 import { buildUseTool, parseUse } from "../src/game/actions/use";
 import { buildWaitTool, parseWait } from "../src/game/actions/wait";
+import { parseWear } from "../src/game/actions/wear";
 import { buildWhisperTool, parseWhisper } from "../src/game/actions/whisper";
 import { describeSelf, describeStats } from "../src/game/agents/actor-turn";
 import { formatForm } from "../src/game/agents/appearance/form";
@@ -88,7 +90,7 @@ describe("action tools", () => {
     expect(buildUseTool(items, targets, "灰烬门廊").function.parameters.required).toEqual([
       "itemName",
     ]);
-    // 换装按道具名寻址：槽位由大类推出，所以工具里只有一串道具名。
+    // 兜底的命令式换装：按道具名寻址，槽位由大类推出，所以工具里只有道具名。
     expect(buildEquipTool(items).function.parameters.required).toEqual(["itemNames"]);
     expect(buildUnequipTool(["铁锹"]).function.parameters.required).toEqual(["itemNames"]);
     expect(Object.keys(buildEquipTool(items).function.parameters.properties ?? {})).toEqual([
@@ -120,10 +122,8 @@ describe("action tools", () => {
       { enum?: string[] }
     >;
     expect(anchoredProps.targetAnchor).toMatchObject({ enum: ["门闩"] });
-    // 换装的工具只有一个参数：一串道具名，槽位由大类推出，不摆一个能填错的字段。
-    expect(Object.keys(buildEquipTool(items).function.parameters.properties ?? {})).toEqual([
-      "itemNames",
-    ]);
+    // 模型只有兜底那两条：`wear` 是玩家专属，工具表里不该出现它。
+    expect(ACTOR_ACTIONS.wear.buildTool).toBeUndefined();
   });
 });
 
@@ -246,7 +246,7 @@ describe("action parsers", () => {
     expect(() => parseCleave({ targets: [] })).toThrow(/targets/);
     expect(() => parseCleave({ targets: ["提灯修士", "  "] })).toThrow(/targets/);
     expect(() => parseCleave({ targetActorHandle: "提灯修士" })).toThrow(/targets/);
-    // 穿上一批：名字逐个修掉首尾空格，槽位由大类推出，解析期不碰数据库。
+    // 命令式换装：名字逐个修掉首尾空格；同一批里两件进同一个槽由解析期之后的索引规则拒。
     expect(parseEquip({ itemNames: [" 裂齿短刃 ", " 破甲 "] })).toEqual({
       kind: "equip",
       itemNames: ["裂齿短刃", "破甲"],
@@ -263,6 +263,19 @@ describe("action parsers", () => {
     });
     expect(() => parseUnequip({})).toThrow("unequip 需要道具名或槽位");
     expect(() => parseUnequip({ slots: ["head"] })).toThrow("未知的装备槽位");
+    // 目标态换装：名字修掉首尾空格，null 表示脱空，没写的槽不动；解析不碰数据库。
+    expect(parseWear({ slots: { armor: " 补丁斗篷 ", accessory: null } })).toEqual({
+      kind: "wear",
+      slots: { armor: "补丁斗篷", accessory: null },
+    });
+    expect(parseWear({ slots: { weapon: "裂齿短刃", armor: null } })).toEqual({
+      kind: "wear",
+      slots: { weapon: "裂齿短刃", armor: null },
+    });
+    expect(() => parseWear({ slots: {} })).toThrow("wear 至少要改一个槽位");
+    expect(() => parseWear({})).toThrow("wear 的 slots 必须是槽位对象");
+    expect(() => parseWear({ slots: { head: "铁盔" } })).toThrow("未知的装备槽位");
+    expect(() => parseWear({ slots: { armor: "  " } })).toThrow("wear 的 armor");
     expect(parseSteal({ targetActorHandle: "提灯修士", itemName: "铅封提灯" })).toEqual({
       kind: "steal",
       targetActorHandle: "提灯修士",

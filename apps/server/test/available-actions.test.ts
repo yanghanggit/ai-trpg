@@ -52,13 +52,13 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
       "brawl",
       "equip",
       "unequip",
+      // 主角在建局那一刻就被绑给玩家，所以玩家专属的目标态换装也在清单里。
+      "wear",
     ]);
     // 槽位与持有都没借出任何东西：这两个动作此时不该出现。
     expect(actions.some((action) => action.kind === "strike")).toBe(false);
     expect(actions.some((action) => action.kind === "use")).toBe(false);
 
-    // equip / unequip 是人的固有动作：能不能穿与此刻有没有东西可穿是两件事，
-    // 所以清单上只写这两个动作本身，不挂道具名、也不挂槽位。
     const equip = actions.find((action) => action.kind === "equip");
     expect(equip).toEqual({
       kind: "equip",
@@ -73,6 +73,26 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
       source: { kind: "innate" },
       maxTargets: 1,
     });
+    // 换装的三条都是人的固有动作：能不能换与此刻有没有东西可换是两件事，
+    // 所以清单上只写动作本身，不挂道具名、也不挂槽位。
+    const wear = actions.find((action) => action.kind === "wear");
+    expect(wear).toEqual({
+      kind: "wear",
+      summary: "换一身装备：把要改的那几格写成目标状态，穿与脱同在一个行动里",
+      source: { kind: "innate" },
+      maxTargets: 1,
+    });
+
+    // 同一个内容里的 NPC 没被接管：只有兜底的命令式两条，没有玩家专属的目标态。
+    const npc = await readActorActions(handle.db, slug, "温娜");
+    expect(npc.actions.map((action) => action.kind)).toEqual([
+      "say",
+      "whisper",
+      "announce",
+      "wait",
+      "brawl",
+    ]);
+    expect(npc.actions.some((action) => action.kind === "wear")).toBe(false);
   });
 
   it("目标是观察者称呼，不是真名", async () => {

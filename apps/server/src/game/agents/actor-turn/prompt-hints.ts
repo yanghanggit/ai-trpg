@@ -9,7 +9,7 @@ import type { ActorTurnContext } from "./context";
  * 管不了的事——跨工具的先后顺序（先 inspect 再取），以及本轮没有对应工具可调时的取舍
  * （没武器也没 brawl 就说清不能攻击）。
  *
- * 换装不在其列：`equip` / `unequip` 不借出别的动作，穿上要到下一回合才进可用清单
+ * 换装不在其列：`wear` 不借出别的动作，穿上要到下一回合才进可用清单
  * （`settle-plan/resolve.ts` 在计划开始时一次性读动作来源），所以没有可提醒的顺序。
  *
  * 一个 hint 只由 `allowed` / `targets` 决定，不看 state；需要舞台事实的写进环境段。

@@ -160,6 +160,7 @@ async function settlePlayerTurnOnState(
 
   // 只挑结算认得的字段：`judge` 是玩家入口的台词审核，结算不读它。
   const result = await settleActorPlan(db, state.game.id, actor.id, plan, true, {
+    control: "player",
     ...(options.service ? { service: options.service } : {}),
     ...(options.inferenceService ? { inferenceService: options.inferenceService } : {}),
     ...(options.logger ? { logger: options.logger } : {}),

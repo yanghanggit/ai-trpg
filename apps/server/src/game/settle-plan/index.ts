@@ -39,7 +39,15 @@ export async function settleActorPlan(
 
   // 关窗点：进了写事务这一回合就必须跑完，取消不再生效。
   options.onStep?.("applying");
-  const settlement = await settlePlan(db, gameId, actorId, plan, loopSuccess, options.trace);
+  const settlement = await settlePlan(
+    db,
+    gameId,
+    actorId,
+    plan,
+    loopSuccess,
+    options.trace,
+    options.control ?? "agent",
+  );
 
   await traceEvent(options.trace, { event: "plan", actions: plan?.actions ?? [] });
   if (!settlement.result.ok) {
