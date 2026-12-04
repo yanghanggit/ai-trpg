@@ -38,12 +38,12 @@ export default function GameContainer({ slug }: { slug: string }) {
   // 顺位由客户端要：没有就开一条，卡片上的「顺序」与「轮到」都读它。
   const order = useEnsureActionOrder(slug, game.data?.game.status === "active");
   const play = useTurnPlay(slug);
-  // 穿脱各是一次玩家动作：一次提交 = 一个回合，由服务端重算外观。
+  // 换装是编辑：落账但不烧回合；外观等「更新外观」那一次回合重算。
   const actor = game.data?.viewer.name ?? "";
   const wear = useSubmitAction(slug, actor);
   // 「动作」浮窗读的那份清单：随穿戴变化，单独一个 query。
   const actions = useAvailableActions(slug, game.data?.viewer.name ?? "");
-  // 换装的门禁读引擎那份清单：内容没声明 `equip` 的角色不该拖得动。
+  // 换装的门禁读引擎那份清单：没声明换装的角色不该拖得动。
   // 清单还没到（或读失败）时不设这道门——仍可提交，被拒时服务端那句落在原地。
   const wearAllowed =
     actions.data === undefined
@@ -106,6 +106,7 @@ export default function GameContainer({ slug }: { slug: string }) {
         pending: wear.isPending,
         error: wear.isError ? describeApiError(wear.error) : null,
         allowed: wearAllowed,
+        // 一次编辑一次提交：落账是真的，界面等真结果。
         onEquip: async (itemName) => {
           await wear.mutateAsync({ kind: "equip", item: itemName });
         },

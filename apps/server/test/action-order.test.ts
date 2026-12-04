@@ -370,16 +370,21 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     const lead = firstEntry(order);
     await takeControlOp(handle.db, game, lead.actorName);
 
-    // 换装会补一次外观推理：把它卡在服务里，第一发就一直占着这个 actor。
     const slow = new BlockingService();
     const services = { service: slow, inferenceService: slow };
-    const first = submitPlayerAction(
-      handle.db,
-      game,
-      lead.actorName,
-      { kind: "wear", slots: { armor: null } },
-      services,
-    );
+    // 先把护甲脱下来：这是编辑，落账但不烧回合（所以这一步不走外观推理）。
+    await expect(
+      submitPlayerAction(
+        handle.db,
+        game,
+        lead.actorName,
+        { kind: "unequip", slot: "armor" },
+        services,
+      ),
+    ).resolves.toBeDefined();
+
+    // 「更新外观」那一次回合会补一次外观推理：卡在服务里，这个 actor 就一直被占着。
+    const first = submitPlayerAction(handle.db, game, lead.actorName, { kind: "wait" }, services);
     await slow.entered;
 
     await expect(
@@ -387,11 +392,10 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     ).rejects.toThrow("正在推进中");
 
     slow.release();
-    // 一个动作一个回合：换装落了账，外观推理失败不影响这回合成功。
     await expect(first).resolves.toMatchObject({
-      plan: { actions: [{ kind: "wear", slots: { armor: null } }] },
+      plan: { actions: [{ kind: "wait" }] },
     });
-    // 被拒的那一发没落账：一个动作一个回合，计数只加一。
+    // 被拒的那一发没落账：一个回合，计数只加一。
     const after = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
     expect(entryAt(after, 1).turnsTaken).toBe(1);
 

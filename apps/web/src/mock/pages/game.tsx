@@ -41,15 +41,17 @@ function MockStage({
     <StagePage
       view={session.view}
       order={session.order}
-      play={{ pending: false, onStep: () => setSession(passTurn) }}
+      play={{
+        pending: false,
+        onStep: () => setSession((previous) => passTurn(previous, appearances)),
+      }}
       equipment={{
         pending: false,
         error: null,
         // 快照里的角色都会换装；mock 不跑授权，门禁照旧开着。
         allowed: { equip: true, unequip: true },
-        onEquip: (itemName) => setSession((previous) => equipItem(previous, itemName, appearances)),
-        onUnequip: (itemName) =>
-          setSession((previous) => unequipItem(previous, itemName, appearances)),
+        onEquip: (itemName) => setSession((previous) => equipItem(previous, itemName)),
+        onUnequip: (itemName) => setSession((previous) => unequipItem(previous, itemName)),
       }}
       renderActions={({ onClose }) => (
         <ActionsDialog

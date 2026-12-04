@@ -19,8 +19,9 @@ import {
   playerPickup,
   playerSteal,
   playerStrike,
+  playerUnequip,
   playerUse,
-  playerWear,
+  playerWait,
   runActorTurn,
   settleActorPlan,
   takeActorControl,
@@ -805,7 +806,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       world: WEAPON_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await playerWear(handle.db, created.game.slug, "守烬人", { slots: { weapon: null } });
+    await playerUnequip(handle.db, created.game.slug, "守烬人", { slots: ["weapon"] });
+    // 换装是编辑：这一身交出去之后，这个角色才轮到下一件事。
+    await playerWait(handle.db, created.game.slug, "守烬人");
 
     const used = await playerUse(handle.db, created.game.slug, "守烬人", {
       itemName: "裂齿短刃",

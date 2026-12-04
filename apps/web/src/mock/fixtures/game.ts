@@ -26,6 +26,7 @@ const viewer = {
   name: "拾骨人伊莱",
   appearance: "裹着旧斗篷的人，手上全是骨粉",
   concealed: false,
+  appearanceStale: false,
   hp: 9,
   stats: [
     { key: "maxHp", label: "最大生命", value: 12 },

@@ -1,5 +1,6 @@
 import type { Database } from "../../db/pool";
 import { createTurnTrace, traceEvent } from "../../debug/trace";
+import { WEAR_ACTION_KINDS } from "../actions";
 import { findActorByName, findActorByRef, stageOfActor } from "../actor-state";
 import { dialogueContextFor, isDialogueAction } from "../agents/dialogue-audit";
 import { GameError } from "../errors";
@@ -69,7 +70,7 @@ function extraLabel(plan: ActorPlan): string {
   return "empty_plan";
 }
 
-/** 玩家动作：一个动作就是一个回合。 */
+/** 玩家动作：一个动作就是一个回合；换装编辑例外（`endTurn: false`，见 `docs/items.md`）。 */
 export async function applyPlayerAction(
   db: Database,
   gameRef: string,
@@ -118,6 +119,14 @@ async function settlePlayerTurnOnState(
   if (!(await isPlayerControlled(db, state.game.id, actor.id))) {
     throw new GameError("invalid_action", `actor 未被玩家接管: ${actor.name}`);
   }
+  // 攒下的换装编辑还没交出去：这个回合只能更新外观（`wait`），或者接着改穿戴。
+  const wearOrSubmit = plan.actions.every(
+    (action) =>
+      action.kind === "wait" || (WEAR_ACTION_KINDS as readonly string[]).includes(action.kind),
+  );
+  if (actor.appearanceStale && !wearOrSubmit) {
+    throw new GameError("invalid_action", "这一身换装还没交出去：先用更新外观结束这个回合");
+  }
 
   const { stage } = stageOfActor(state, actor.id);
   // 台词审核要看目标是谁，必须用**玩家原本写的真名 / 编号**解析：
@@ -160,7 +169,8 @@ async function settlePlayerTurnOnState(
 
   // 只挑结算认得的字段：`judge` 是玩家入口的台词审核，结算不读它。
   const result = await settleActorPlan(db, state.game.id, actor.id, plan, true, {
-    control: "player",
+    // 换装编辑（`endTurn: false`）要一路传到结算：它决定推不推时钟、写不写记忆。
+    endTurn: options.endTurn ?? true,
     ...(options.service ? { service: options.service } : {}),
     ...(options.inferenceService ? { inferenceService: options.inferenceService } : {}),
     ...(options.logger ? { logger: options.logger } : {}),
@@ -180,6 +190,7 @@ async function settlePlayerTurnOnState(
     plan,
     loopSuccess: true,
     needsStage: result.needsStage ?? false,
+    endedTurn: options.endTurn ?? true,
     ...(result.death ? { death: result.death } : {}),
     ...(result.deathTasks ? { deathTasks: result.deathTasks } : {}),
   };

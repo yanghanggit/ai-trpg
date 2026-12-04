@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { GameView } from "../../../features/games/useGameView";
-import { SelfCardFace } from "../deck/SelfCard";
+import { SelfCardFace, type WornSlot, wornSummary } from "../deck/SelfCard";
 import { OTHER_ACTOR_KIND, type StageActor } from "../OtherActorDetail";
 import { useCanvasPan } from "../useCanvasPan";
 import { layoutStage, type StagePoint } from "./stageView";
@@ -12,7 +12,7 @@ type Anchor = GameView["stage"]["anchors"][number];
  *
  * 画布上只有此刻在场的东西：舞台本身（一颗珠子，点开是舞台浮窗：环境全文与出口）、
  * 舞台上可以摸的锚点、以及在场所有人的卡。卡只有一种写法——类别 + 名字；自己的那张
- * 底下多一个「穿戴 n」。点自己的卡进角色详情（换装在里面），点旁人的卡进人物浮窗。
+ * 底下多三个槽的图标（穿着就亮）。点自己的卡进角色详情（换装在里面），点旁人的卡进人物浮窗。
  *
  * 环境描写不铺在这里：它是给画布背板（将来的舞台图）准备的文本，折在舞台那颗珠子里。
  *
@@ -21,15 +21,15 @@ type Anchor = GameView["stage"]["anchors"][number];
  */
 export default function StageCanvas({
   view,
-  wearCount,
+  worn,
   onOpenStage,
   onOpenAnchor,
   onOpenSelf,
   onOpenActor,
 }: {
   view: GameView;
-  /** 自己身上的穿戴件数：舞台画布上那张主角卡要显示它。 */
-  wearCount: number;
+  /** 自己身上那三格此刻穿着什么：主角卡的图标读它（含未提交的换装）。 */
+  worn: readonly WornSlot[];
   onOpenStage: () => void;
   onOpenAnchor: (anchor: Anchor) => void;
   onOpenSelf: () => void;
@@ -82,16 +82,16 @@ export default function StageCanvas({
           </button>
         ))}
 
-        {/* 自己：卡面与旁人同款，只多一个「穿戴 n」。 */}
+        {/* 自己：卡面与旁人同款，底下多三个槽的图标。 */}
         <button
           type="button"
           className="card card--self actor-card actor-card--self"
           style={placeOf(layout.actors.get(viewer.actorId))}
-          aria-label={`主角 ${viewer.name}`}
+          aria-label={`主角 ${viewer.name}（${wornSummary(worn)}）`}
           data-actor-id={viewer.actorId}
           onClick={onOpenSelf}
         >
-          <SelfCardFace name={viewer.name} wearCount={wearCount} />
+          <SelfCardFace name={viewer.name} worn={worn} />
         </button>
 
         {others.map((actor) => (

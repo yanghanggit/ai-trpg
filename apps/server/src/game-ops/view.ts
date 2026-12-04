@@ -18,7 +18,6 @@ import {
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
 import type { GameStateSlice } from "../game/kernel/types";
-import { isPlayerControlled } from "../game/persistence/actor-controls";
 
 /**
  * 一局对某个观看者的投影；不传 `actor` 时用默认玩家角色。
@@ -80,6 +79,5 @@ export async function readActorActions(
     actorRef === undefined
       ? (defaultPlayerActor(state)?.actor ?? noPlayerActor(gameRef))
       : findActorByRef(state, actorRef);
-  const controlled = await isPlayerControlled(db, state.game.id, actor.id);
-  return { actions: viewerActionsFor(state, actor, controlled ? "player" : "agent") };
+  return { actions: viewerActionsFor(state, actor) };
 }

@@ -38,11 +38,12 @@ export async function runIncrementPhases(
   }
 
   // 换装改的是「别人看到的样子」：在事务外补一次外观推理。
-  // 只有可能改变外观输入的那次换装才算：不参与外观的饰品换上去，输入根本没变。
+  // 两种情形都要算：这次动作本身换了装（`affectsAppearance`），或者玩家之前已经攒下了
+  // 换装编辑、外观还欠这一下（`appearanceStale`）——后者就是「更新外观」那一次回合。
   // 失败与死亡阶段一致，只记日志，不回滚已落账的穿戴。
-  const appearanceAffected = (result.applied ?? []).some(
-    ({ affectsAppearance }) => affectsAppearance === true,
-  );
+  const appearanceAffected =
+    (result.applied ?? []).some(({ affectsAppearance }) => affectsAppearance === true) ||
+    result.appearanceStale === true;
   if (appearanceAffected && options.inferenceService) {
     if (!actor.name) {
       throw new GameError("invalid_state", `actor 名称缺失: ${actor.id}`);

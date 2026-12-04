@@ -1,7 +1,7 @@
 import type { GameView } from "../../features/games/useGameView";
 import ActorSheet, { ActorPortrait } from "./ActorSheet";
 
-/** 卡面上的类别：旁人与自己用同一张卡，只差这一个词与「穿戴 n」。 */
+/** 卡面上的类别：旁人与自己用同一张卡，只差这一个词与底下那三枚穿戴图标。 */
 export const OTHER_ACTOR_KIND = "NPC";
 
 export type StageActor = GameView["stage"]["actors"][number];

@@ -965,6 +965,13 @@
           "notNull": true,
           "default": false
         },
+        "appearance_stale": {
+          "name": "appearance_stale",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "equipment": {
           "name": "equipment",
           "type": "jsonb",

@@ -1,9 +1,4 @@
-import {
-  type ActionControl,
-  allowedActionKinds,
-  assertActionAllowed,
-  isPlayerOnlyKind,
-} from "../actions";
+import { allowedActionKinds, assertActionAllowed } from "../actions";
 import { actionSpec, type ResolveContext } from "../actions/registry";
 import { GameError } from "../errors";
 import type { ActorPlan } from "../kernel/types";
@@ -22,7 +17,6 @@ export async function resolvePlan(
   world: WorldRow,
   actorRow: ActorWithStageRow,
   plan: ActorPlan,
-  control: ActionControl = "agent",
 ): Promise<ResolvedPlan> {
   let stage: StageRow = actorRow.stage;
   const resolved: ResolvedAction[] = [];
@@ -36,16 +30,16 @@ export async function resolvePlan(
     });
   // 归属与装备在本轮解析期不回灌：本回合的卸下/换上要到下一回合才影响可用动作。
   const sources = await resolveActionSources(executor, actorRow.actor);
-  const allowed = allowedActionKinds(actorRow.actor.actions, sources.slot, sources.held, control);
+  const allowed = allowedActionKinds(actorRow.actor.actions, sources.slot, sources.held);
 
   for (const action of plan.actions) {
     const spec = actionSpec(action.kind);
-    // 玩家专属动作在模型回合不可用，与「内容里没声明」是两回事。
-    const unavailable =
-      control === "agent" && isPlayerOnlyKind(action.kind)
-        ? `${actorRow.actor.name}不能用 ${action.kind}：这是玩家专属动作，只在接管后由客户端或命令行提交`
-        : spec.blockedReason?.(actorRow.actor.name);
-    assertActionAllowed(allowed, action.kind, actorRow.actor.name, unavailable);
+    assertActionAllowed(
+      allowed,
+      action.kind,
+      actorRow.actor.name,
+      spec.blockedReason?.(actorRow.actor.name),
+    );
     const context: ResolveContext = { executor, world, actorRow, stage, visible: visibleTarget };
     const resolvedAction = await spec.resolve(context, action);
     resolved.push(resolvedAction);

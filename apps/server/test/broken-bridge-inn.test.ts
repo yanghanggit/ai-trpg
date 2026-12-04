@@ -52,9 +52,7 @@ describe("broken-bridge-inn seed world", () => {
 
   it("gives the traveler swappable clothes for the appearance notification path", () => {
     const traveler = actor("traveler");
-    expect(actorInnateActions(traveler)).toEqual(
-      expect.arrayContaining(["equip", "unequip", "wear"]),
-    );
+    expect(actorInnateActions(traveler)).toEqual(expect.arrayContaining(["equip", "unequip"]));
 
     const byName = new Map(traveler.inventory.map((item) => [item.name, item]));
     // 穿戴索引里的名字必须真在背包里，否则外观推理拿不到那件道具。

@@ -125,6 +125,19 @@ export async function setActorEquipment(
   await executor.update(actors).set({ equipment, updatedAt: now }).where(eq(actors.id, actorId));
 }
 
+/** 标「外观欠一次重算」；换装编辑置位，重算成功之后由推理端清掉。 */
+export async function setActorAppearanceStale(
+  executor: Executor,
+  actorId: string,
+  stale: boolean,
+  now: Date,
+): Promise<void> {
+  await executor
+    .update(actors)
+    .set({ appearanceStale: stale, updatedAt: now })
+    .where(eq(actors.id, actorId));
+}
+
 /** 改变隐匿状态；显式 hide / reveal 与自动破隐共用这一条写。 */
 export async function setActorConcealed(
   executor: Executor,

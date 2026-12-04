@@ -177,6 +177,7 @@ const viewer = {
   appearance:
     "湿透的旧斗篷一直盖到膝盖，兜帽压得很低，只露出下巴和一段发白的嘴唇；领口绕着一条湿透的灰羊毛围巾，末端贴在胸口；靴子上全是泥，走路时几乎没有声音。",
   concealed: false,
+  appearanceStale: false,
   hp: 20,
   stats: [
     { key: "maxHp", label: "最大生命", value: 20 },

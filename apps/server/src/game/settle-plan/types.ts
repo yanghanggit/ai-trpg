@@ -1,7 +1,6 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
-import type { ActionControl } from "../actions";
 import type { WearOutcome } from "../actions/wear";
 import type { AffixRequest } from "../agents/affixes";
 import type {
@@ -31,7 +30,6 @@ import type {
   UnequipAction,
   UseAction,
   WaitAction,
-  WearAction,
   WhisperAction,
 } from "../kernel/types";
 import type { ActorRow, ItemRow, StageItemRow, StageRow } from "../persistence/rows";
@@ -213,13 +211,6 @@ export type ResolvedUnequip = {
   wear: WearOutcome;
 };
 
-export type ResolvedWear = {
-  kind: "wear";
-  action: WearAction;
-  stage: StageRow;
-  wear: WearOutcome;
-};
-
 export type ResolvedAction =
   | ResolvedSay
   | ResolvedWhisper
@@ -241,8 +232,7 @@ export type ResolvedAction =
   | ResolvedUse
   | ResolvedFit
   | ResolvedEquip
-  | ResolvedUnequip
-  | ResolvedWear;
+  | ResolvedUnequip;
 
 /** 一次行动里被击杀的目标：触发死亡任务时用它记触发动作的顺序与动作种类。 */
 export type DeathTrigger = {
@@ -271,8 +261,13 @@ export type IncrementOptions = {
 };
 
 export type SettleActorPlanOptions = IncrementOptions & {
-  /** 谁在决定这一份计划：玩家入口传 `player`，否则玩家专属动作不可用。 */
-  control?: ActionControl;
+  /**
+   * 这一份计划算不算一个回合；默认 true。
+   *
+   * 玩家入口的换装编辑传 false：落账照做（索引、事件、版本），但不推时钟、不写记忆、
+   * 不重算外观——外观留到玩家「交出去」的那一次回合。
+   */
+  endTurn?: boolean;
   /** 回合结束后审计新增的 actor 记忆；默认读 TRPG_AUDIT_NAMES。 */
   auditNameLeaks?: boolean;
   /** 阶段回调：落账前 `applying`，增量推理 `finalizing`。放结算层，玩家入口才能共用。 */
@@ -292,6 +287,8 @@ export type SettlePlanResult = {
    * 不落账时为 undefined；成功但全是本地/无舞台后果的动作时也明确给 false。
    */
   needsStage?: boolean;
+  /** 落账前这一位就立着：外观欠一次重算（玩家攒下的换装编辑）。 */
+  appearanceStale?: boolean;
   /** 实际落账的动作事件（事务提交后才写轨迹）。 */
   applied?: {
     event: "applied";

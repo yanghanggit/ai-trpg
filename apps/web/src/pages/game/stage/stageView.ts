@@ -19,9 +19,14 @@ export type StageLayout = {
 /** 两列离原点的横向距离：舞台块宽 460，两侧各留出一条缝。 */
 const ANCHOR_X = -330;
 const ACTOR_X = 340;
-/** 列内相邻两个点的间距：画布上的卡高 206（宽 144，7:10）、锚点胶囊高 34，各留一条缝。 */
+/**
+ * 列内相邻两个点的间距：锚点胶囊高 34、角色卡与手牌同宽（最大 152，7:10 → 高 217），各留一条缝。
+ *
+ * 间距按卡片的最大宽度算：窗口窄时卡变小，缝变宽一点，但两列永远不会叠在一起。
+ * 卡片宽度改了，这里要跟着改——它是唯一带着卡片尺寸的那处常量。
+ */
 const ANCHOR_GAP = 96;
-const ACTOR_GAP = 216;
+const ACTOR_GAP = 232;
 
 /** 一行里第几个：整体居中于原点。 */
 function spread(count: number, index: number, gap: number): number {

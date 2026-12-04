@@ -86,6 +86,7 @@ export async function getActorView(
       name: actor.name,
       appearance: actor.appearance.text,
       concealed: actor.concealed,
+      appearanceStale: actor.appearanceStale,
       hp: actor.hp,
       stats: statPanelOf(actor),
       finals: finalsPanelOf(actor),

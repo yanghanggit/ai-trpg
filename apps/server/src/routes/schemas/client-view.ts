@@ -118,6 +118,7 @@ export const actorViewSchema = z
       name: z.string(),
       appearance: z.string(),
       concealed: z.boolean(),
+      appearanceStale: z.boolean(),
       hp: z.number(),
       stats: z.array(viewerStatSchema),
       // 结算期读数：伤害与格挡，与动手那条公式同源。

@@ -46,7 +46,18 @@ describe("mock 目录", () => {
     }
   });
 
-  it("卸下就是一次行动：点一下就走一个回合，交给下一位", async () => {
+  /** 交掉这一身：收起详情，再按右下那颗「更新外观」，一次一个回合。 */
+  async function commitWear(detail: HTMLElement) {
+    if (screen.queryByRole("dialog", { name: "角色详情" }) !== null) {
+      fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "更新外观" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "更新外观" })).not.toBeInTheDocument();
+    });
+  }
+
+  it("卸下是真落账：回合还在我手上，圆键变成「更新外观」", async () => {
     const page = mockPages.find((entry) => entry.key === "game");
     render(
       <MemoryRouter>
@@ -60,16 +71,20 @@ describe("mock 目录", () => {
     reachMyTurn();
     expect(myTurn()).toBe(true);
 
-    // 点已装备的一件：没有试穿，也没有草稿——这一下就是提交，回合立刻过去。
+    // 点已装备的一件：真的脱下（护甲那行空了），但这条编辑不烧回合。
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
+    expect(within(detail).getByText("护甲").closest("div")).toHaveTextContent("护甲—");
+    expect(myTurn()).toBe(true);
+    // 圆键此刻就是「更新外观」；面板还能接着拨。
+    expect(screen.getByRole("button", { name: /更新外观/ })).toBeInTheDocument();
+
+    // 交出去：回合交给下一位。
+    await commitWear(detail);
     await waitFor(() => {
       expect(myTurn()).toBe(false);
     });
-    // 详情还开着（提交不需要关它），圆键回到别人那一档。
-    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
-    expect(screen.queryByText("试穿中")).not.toBeInTheDocument();
   });
 
   it("卸下之后：详情不关、记录多一条，外观泡泡先不弹", async () => {
@@ -91,11 +106,12 @@ describe("mock 目录", () => {
       }),
     );
 
-    // 卸下：一次提交就把事件流推到 37 条。
+    // 卸下落账：一次提交就把事件流推到 37 条。
     reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
+    await commitWear(detail);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "记录（1 条未读）" })).toBeInTheDocument();
     });
@@ -113,6 +129,27 @@ describe("mock 目录", () => {
     const rows = [...log.querySelectorAll(".entries > li")];
     expect(rows.at(-1)).toHaveTextContent("卸下了湿透的旧斗篷（护甲）");
     expect(rows.at(-1)).not.toHaveTextContent("可见外观变了");
+  });
+
+  it("两件各是一次编辑，交出去只走一个回合、事实按件记两条", async () => {
+    const page = mockPages.find((entry) => entry.key === "game");
+    render(
+      <MemoryRouter>
+        {page?.renderFixture({ pack: "dark-fantasy:broken-bridge-inn", state: "active" })}
+      </MemoryRouter>,
+    );
+
+    reachMyTurn();
+    fireEvent.click(screen.getByRole("button", { name: /主角/ }));
+    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    // 两件各脱一次：每次都是一次真落账的编辑。
+    fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
+    fireEvent.click(within(detail).getByRole("button", { name: /灰羊毛围巾/ }));
+    await commitWear(detail);
+
+    // 两条事实、一个回合：圆键已经交给下一位，未读也是两条。
+    expect(screen.getByRole("button", { name: /行动/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "记录（2 条未读）" })).toBeInTheDocument();
   });
 
   it("卸下走画布上那张主角卡：卸下的那件回第一行，行不会被留在空行", async () => {
@@ -134,10 +171,11 @@ describe("mock 目录", () => {
     expect(within(deck).queryByRole("button", { name: /主角/ })).not.toBeInTheDocument();
     fireEvent.click(within(deck).getByRole("button", { name: "关闭" }));
 
-    // 主角卡在画布上：点开角色详情，点已装备件就是卸下。
+    // 主角卡在画布上：点开角色详情，点已装备件就是卸下，再按「更新外观」交出去。
     fireEvent.click(screen.getByRole("button", { name: /主角 无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
+    await commitWear(detail);
 
     // 卸下的那件落到第一行（2 → 3），当前行跟着拨回第一行。
     await waitFor(() => {
@@ -161,12 +199,13 @@ describe("mock 目录", () => {
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
 
-    // 一次点击就是一次提交：护甲卸下，格挡 1 → 0。
+    // 点一下就是一次真落账：护甲那行空了，格挡跟着从 1 变 0。
     fireEvent.click(within(detail).getByRole("button", { name: /湿透的旧斗篷/ }));
     await waitFor(() => {
       expect(within(detail).getByText("护甲").closest("div")).toHaveTextContent("护甲—");
     });
     expect(within(detail).getByText("属性").closest("div")).toHaveTextContent("格挡 0");
+    await commitWear(detail);
     // 它回到手牌，未读跟着那一条穿脱记录走，圆键交给下一位。
     expect(screen.getByRole("button", { name: /湿透的旧斗篷/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "记录（1 条未读）" })).toBeInTheDocument();
@@ -191,16 +230,13 @@ describe("mock 目录", () => {
     expect(within(armed).getByText("武器 · 拾骨钩")).toBeInTheDocument();
     fireEvent.click(within(armed).getByRole("button", { name: "关闭" }));
 
-    // 卸下来：一次提交就落账，动作清单跟着换一份，挥击那一行消失，固有动作还在。
+    // 卸下来：确认之后动作清单跟着换一份，挥击那一行消失，固有动作还在。
     reachMyTurn();
-    // 拾骨钩已经装备：手牌里没有它，进角色详情点槽位就是卸下，再收起详情。
+    // 拾骨钩已经装备：手牌里没有它，进角色详情点槽位就是卸下，再落账。
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     const me = screen.getByRole("dialog", { name: "角色详情" });
     fireEvent.click(within(me).getByRole("button", { name: /拾骨钩/ }));
-    await waitFor(() => {
-      expect(within(me).getByText("武器").closest("div")).toHaveTextContent("武器—");
-    });
-    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+    await commitWear(me);
 
     const bare = openActions();
     expect(within(bare).queryByText("武器 · 拾骨钩")).not.toBeInTheDocument();

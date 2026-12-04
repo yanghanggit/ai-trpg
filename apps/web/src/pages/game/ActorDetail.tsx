@@ -9,16 +9,17 @@ export const ACTOR_PORTRAIT_DROP_ID = "actor-portrait";
 type Item = GameView["viewer"]["items"][number];
 
 /**
- * 角色详情：同层大面板，不是模态。拖手牌进立绘区就是换上，点明细里的已装备件就是脱下。
+ * 角色详情：同层大面板，不是模态。拖手牌进立绘区是穿上，点明细里的已装备件是脱下。
  *
- * 从舞台画布上自己那张卡点开——换装只有这一个入口。没有试穿：一次点击就是一次提交，
- * 各算一个回合，所以只在轮到自己时才接活。
+ * 两个动作都直接落账：客户端不留草稿、不模拟穿戴，属性与手牌都读服务端的真实结果。
+ * 落账之后这一身就「等着交出去」——由右下的「更新外观」结束这个回合。
  */
 export default function ActorDetail({
   view,
   activeItem,
-  equipBlocked,
-  unequipBlocked,
+  pending,
+  blocked,
+  blockNote,
   error,
   onUnequip,
   onClose,
@@ -26,9 +27,12 @@ export default function ActorDetail({
   view: GameView;
   /** 正在拖的那张手牌；没有拖拽时为 null。 */
   activeItem: Item | null;
-  /** 穿上被挡住的那一句：`null` 表示此刻能做（理由由页面算好，这里只负责说出来）。 */
-  equipBlocked: string | null;
-  unequipBlocked: string | null;
+  /** 这一身改过、还等着交出去：立绘角上点一颗「!」，最终裁决在右下那颗键。 */
+  pending: boolean;
+  /** 此刻能不能动（回合 / 提交中 / 内容没声明）：理由由页面算好，这里只管挡。 */
+  blocked: boolean;
+  /** 挡住的理由；只有内容没声明换装时才说，其余情况不念给玩家。 */
+  blockNote: string | null;
   error: string | null;
   onUnequip: (item: Item) => void;
   onClose: () => void;
@@ -36,16 +40,18 @@ export default function ActorDetail({
   const { setNodeRef, isOver } = useDroppable({ id: ACTOR_PORTRAIT_DROP_ID });
   const slot = activeItem?.wearableSlot;
   const wearable = slot !== undefined;
-  const hot = isOver && equipBlocked === null && wearable;
-  const hint =
-    equipBlocked ??
-    (activeItem === null
-      ? "把手牌拖到立绘区换上（算一个回合）"
-      : !wearable
-        ? "这件穿不上"
-        : hot
-          ? "松手，换上"
-          : `拖到这里换上 · ${slot.label}`);
+  const hot = isOver && !blocked && wearable;
+  const hint = blocked
+    ? blockNote
+    : pending
+      ? "这一身还没交出去"
+      : activeItem === null
+        ? "把手牌拖到立绘区换上"
+        : !wearable
+          ? "这件穿不上"
+          : hot
+            ? "松手，换上"
+            : `拖到这里换上 · ${slot.label}`;
 
   return (
     <ActorSheet
@@ -62,8 +68,16 @@ export default function ActorDetail({
             aria-label="立绘预留"
           >
             <ActorPortrait kind="主角" name={view.viewer.name} />
+            {/* 只是提示，不是按钮：交出去那一下在右下那颗键上，这里不再开第二个入口。 */}
+            {pending ? (
+              <span className="detail-art__pending" aria-hidden="true">
+                !
+              </span>
+            ) : null}
           </div>
-          <p className={`actor-hint${hot ? " actor-hint--hot" : ""}`}>{hint}</p>
+          {hint === null ? null : (
+            <p className={`actor-hint${hot ? " actor-hint--hot" : ""}`}>{hint}</p>
+          )}
           {error === null ? null : (
             <p className="form-error" role="alert">
               {error}
@@ -72,7 +86,10 @@ export default function ActorDetail({
         </>
       }
     >
-      <MePanel view={view} worn={{ blockedReason: unequipBlocked, onPick: onUnequip }} />
+      <MePanel
+        view={view}
+        worn={{ blockedReason: blocked ? (blockNote ?? "此刻不能换装") : null, onPick: onUnequip }}
+      />
     </ActorSheet>
   );
 }

@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { actors, games, stages, worlds } from "../../db/schema";
 import { type TraceContext, traceEvent } from "../../debug/trace";
-import type { ActionControl } from "../actions";
+import { WEAR_ACTION_KINDS } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";
 import type { AffixRequest } from "../agents/affixes";
@@ -13,7 +13,7 @@ import type { ActorPlan, CommunicationKind } from "../kernel/types";
 import { isAlive, listStageActorRefs, stageAddressLookup } from "../lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../memory";
 import { MEMORY_KINDS } from "../memory/kinds";
-import { setActorConcealed } from "../persistence/actors";
+import { setActorAppearanceStale, setActorConcealed } from "../persistence/actors";
 import { advanceGameClock, bumpGameVersion } from "../persistence/games";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import { upsertSignatureName } from "../persistence/signature-names";
@@ -109,9 +109,10 @@ export async function settlePlan(
   actorId: string,
   plan: ActorPlan | null,
   loopSuccess: boolean,
-  trace?: TraceContext,
-  control: ActionControl = "agent",
+  trace: TraceContext | undefined,
+  options: { endTurn?: boolean } = {},
 ): Promise<PlanSettlement> {
+  const endTurn = options.endTurn ?? true;
   const affixRequests: AffixRequest[] = [];
   let actorName: string | undefined;
   const result: SettlePlanResult = await db.transaction(async (tx) => {
@@ -136,6 +137,7 @@ export async function settlePlan(
       throw new GameError("not_found", `actor 不存在: ${actorId}`);
     }
     actorName = actorRow.actor.name;
+    const staleAtStart = actorRow.actor.appearanceStale;
     if (!isAlive(actorRow.actor)) {
       throw new GameError("invalid_action", `actor 已死亡: ${actorRow.actor.name}`);
     }
@@ -185,7 +187,7 @@ export async function settlePlan(
 
     let resolved: Awaited<ReturnType<typeof resolvePlan>>;
     try {
-      resolved = await resolvePlan(tx, world, actorRow, plan, control);
+      resolved = await resolvePlan(tx, world, actorRow, plan);
     } catch (error) {
       if (!(error instanceof GameError)) {
         throw error;
@@ -216,7 +218,10 @@ export async function settlePlan(
 
     // 计划通过校验的那一刻推进时钟：此后这一回合写的记忆落在新的一刻，而上面被拒的
     // 记忆仍落在旧的一刻。被拒的回合没有落账，时间就不应该过去。
-    await advanceGameClock(tx, gameId);
+    // 换装编辑（`endTurn: false`）不是回合，时钟不动。
+    if (endTurn) {
+      await advanceGameClock(tx, gameId);
+    }
     const now = new Date();
     const applied: {
       event: "applied";
@@ -351,6 +356,17 @@ export async function settlePlan(
           })
         : undefined;
 
+    // 换装编辑立脏位；回合制动作（含「交出去」那一次空过）把它清掉。
+    // 外观重算在事务外尽力而为：它失败不该把玩家锁在「只能更新外观」里。
+    const wears = resolved.actions.some((action) =>
+      (WEAR_ACTION_KINDS as readonly string[]).includes(action.kind),
+    );
+    if (!endTurn && wears) {
+      await setActorAppearanceStale(tx, actorRow.actor.id, true, now);
+    } else if (endTurn && staleAtStart) {
+      await setActorAppearanceStale(tx, actorRow.actor.id, false, now);
+    }
+
     // 一次写入事务只推一次版本：动过 GameState（动作落账，或只改名写
     // `signatureNames`）就推；纯记忆的路线与拒绝不进 GameState，不推。
     if (resolved.actions.length > 0 || resolved.identities.length > 0) {
@@ -389,7 +405,7 @@ export async function settlePlan(
     if (carrier && state) {
       carrier.content = `${carrier.content}\n\n${state}`;
     }
-    if (pendingMemory.length > 0) {
+    if (endTurn && pendingMemory.length > 0) {
       await appendMemoryMessages(
         tx,
         memory.row.id,
@@ -402,6 +418,7 @@ export async function settlePlan(
       affixRequests,
       applied,
       needsStage,
+      ...(staleAtStart ? { appearanceStale: true } : {}),
       ...(killed.size === 0 ? {} : { killed: [...killed.values()] }),
     };
   });

@@ -7,7 +7,7 @@
 
 import type { Command, Option } from "commander";
 import { z } from "zod";
-import { EQUIPMENT_SLOTS, type EquipmentSlot, type WearTarget } from "../../../game/kernel/types";
+import { EQUIPMENT_SLOTS } from "../../../game/kernel/types";
 import {
   actorOption,
   actorRef,
@@ -35,12 +35,6 @@ const items = () => requiredOption("--item <names...>", "道具名；可重复�
 
 const slots = () =>
   optionalOption("--slot <slots...>", "可选：要脱下的槽位（weapon / armor / accessory），可重复");
-
-/** 目标态：`--set armor=护甲名` 说穿哪件，`--clear armor` 说空哪格。 */
-const setOption = () =>
-  optionalOption("--set <slot=item...>", "要改成的一格，可重复：armor=护甲名");
-const clearOption = () =>
-  optionalOption("--clear <slots...>", "要脱空的槽位（weapon / armor / accessory），可重复");
 
 const reasonField = z.string().trim().min(1).optional();
 const talkInput = z.object({
@@ -97,37 +91,6 @@ const unequipInput = z
     message: "player-unequip 需要 --item 或 --slot",
   });
 
-/** `槽=道具名`：命令行把目标状态写成键值对，一条参数说清一格。 */
-const setPairInput = z
-  .string()
-  .trim()
-  .regex(
-    new RegExp(`^(${EQUIPMENT_SLOTS.join("|")})=.+$`),
-    `格式是 槽=道具名，例如 armor=护甲名；槽只能是 ${EQUIPMENT_SLOTS.join(" / ")}`,
-  );
-const wearInput = z
-  .object({
-    ...gameAndActor,
-    set: z.array(setPairInput).min(1).optional(),
-    clear: z.array(z.enum(EQUIPMENT_SLOTS)).min(1).optional(),
-  })
-  .refine((input) => input.set !== undefined || input.clear !== undefined, {
-    message: "换装需要 --set 或 --clear 至少一个",
-  });
-
-/** `槽=道具名` 的一组写法 → 目标状态；`--set` 与 `--clear` 撞在同一格时 `--clear` 算数。 */
-function wearSlotsOf(input: { set?: readonly string[]; clear?: readonly string[] }): WearTarget {
-  const slots: WearTarget = {};
-  for (const pair of input.set ?? []) {
-    // 只按第一个 `=` 切：道具名里带等号也还认得出来。
-    const at = pair.indexOf("=");
-    slots[pair.slice(0, at) as EquipmentSlot] = pair.slice(at + 1);
-  }
-  for (const slot of (input.clear ?? []) as readonly EquipmentSlot[]) {
-    slots[slot] = null;
-  }
-  return slots;
-}
 const recognizeInput = z.object({
   ...gameAndActor,
   target: actorRef,
@@ -143,7 +106,7 @@ type PlayerSpec<T extends z.ZodType> = {
   body: (input: z.infer<T>) => Record<string, unknown>;
 };
 
-/** 提交一个动作：所有 `player-*` 共用的执行体；一个动作就是一个回合作业。 */
+/** 提交一个动作：所有 `player-*` 共用的执行体；一个动作就是一个回合作业（换装是编辑，不占回合）。 */
 function actionCommand<T extends z.ZodType>(program: Command, spec: PlayerSpec<T>): void {
   addApiCommand(program, {
     name: spec.command,
@@ -423,15 +386,6 @@ export function registerPlayerCommands(program: Command): void {
       ...(input.item === undefined ? {} : { item: input.item }),
       ...(input.slot === undefined ? {} : { slot: input.slot }),
     }),
-  });
-
-  actionCommand(program, {
-    command: "player-wear",
-    kind: "wear",
-    summary: "换装：把要改的那几格写成目标状态（穿与脱同一个动作，一次落账）",
-    options: [gameOption(), actorOption(), setOption(), clearOption()],
-    schema: wearInput,
-    body: (input) => ({ slots: wearSlotsOf(input) }),
   });
 
   actionCommand(program, {

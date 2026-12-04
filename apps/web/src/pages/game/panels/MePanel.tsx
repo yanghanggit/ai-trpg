@@ -9,8 +9,8 @@ type WornAction = { blockedReason: string | null; onPick: (item: Item) => void }
  *
  * 属性一行给源属性与结算期读数（伤害、格挡），全部照服务端给的画。
  *
- * 已装备件后面跟着什么，由 `worn` 决定：给了就摆「卸下」（不在自己的回合时挡住），
- * 什么都不传就只是名字。
+ * 三行穿戴照投影画：换装编辑已经落账，客户端不需要在这里叠一份草稿。
+ * 已装备件后面的一手由调用方决定，给了就摆「卸下」，不给就只显示名字。
  */
 export default function MePanel({
   view,

@@ -39,15 +39,9 @@ export async function settleActorPlan(
 
   // 关窗点：进了写事务这一回合就必须跑完，取消不再生效。
   options.onStep?.("applying");
-  const settlement = await settlePlan(
-    db,
-    gameId,
-    actorId,
-    plan,
-    loopSuccess,
-    options.trace,
-    options.control ?? "agent",
-  );
+  const settlement = await settlePlan(db, gameId, actorId, plan, loopSuccess, options.trace, {
+    endTurn: options.endTurn ?? true,
+  });
 
   await traceEvent(options.trace, { event: "plan", actions: plan?.actions ?? [] });
   if (!settlement.result.ok) {
@@ -61,6 +55,12 @@ export async function settleActorPlan(
   }
   for (const applied of settlement.result.applied ?? []) {
     await traceEvent(options.trace, applied);
+  }
+
+  // 换装编辑不是回合：没有词缀、没有外观重算、也不会有人死。这一趟到此为止。
+  if (options.endTurn === false) {
+    await auditNames();
+    return settlement.result;
   }
 
   options.onStep?.("finalizing");

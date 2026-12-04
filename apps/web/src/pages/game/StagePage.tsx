@@ -122,19 +122,20 @@ type StagePageProps = {
   /** 播放键：按一下走一个人。编排在容器里跑，页面只画一颗键。 */
   play?: { pending: boolean; onStep: () => void };
   /**
-   * 换装的两个动作：穿上与脱下，各自一次提交、各算一个回合。
+   * 换装：一次点击就是一次真实提交（落账、属性、手牌都读服务端的真结果）。
    *
-   * 没有试穿也没有草稿——拖到立绘区就是真的换上，按「卸下」就是真的脱下。
+   * 它在玩家手里是**编辑**：落账但不烧回合，外观要等「更新外观」那一次回合才重算。
    */
   equipment?: {
     pending: boolean;
     error: string | null;
     /**
-     * 这个角色会不会换装：读引擎那份可用动作清单。
+     * 这个角色能不能换装：读引擎那份可用动作清单里的 `equip` / `unequip`。
      *
      * `undefined` 表示清单还没到——不设这道门，让人照旧能提交，被拒时服务端那句落在原地。
      */
     allowed: { equip: boolean; unequip: boolean } | undefined;
+    /** 穿上 / 脱下各是一次真实提交；失败要抛，理由落在面板里。 */
     onEquip: (itemName: string) => void | Promise<void>;
     onUnequip: (itemName: string) => void | Promise<void>;
   };
@@ -184,43 +185,60 @@ export default function StagePage({
     [viewer.items],
   );
   const deck = useDeck(deckItems);
-  /** 身上穿着几件：主角卡上的「穿戴 n」只数有槽位的道具。 */
-  const wearCount = viewer.items.filter((item) => item.wornSlot !== undefined).length;
+  /** 主角卡上的三个槽图标：穿着就亮。 */
+  const wornSlots = viewer.equipmentSlots.map((slot) => ({
+    key: slot.key,
+    label: slot.label,
+    equipped: viewer.items.some((item) => item.wornSlot?.key === slot.key),
+  }));
   /** 这一刻该谁动手；空表示顺位没跑起来。 */
   const nowActorId = order?.nextActor?.actorId ?? null;
-  /** 现在是不是我的回合：提交换装是行动，只在自己的回合里做。 */
+  /** 现在是不是我的回合：换装只在轮到自己时才落账（它不烧回合，但仍是这一轮的事）。 */
   const myTurn = nowActorId !== null && nowActorId === viewer.actorId;
   /**
-   * 换装的两道门：回合（此刻能不能提交）与能力（角色内容里声明了没有）。
+   * 这一身改过、外观还欠一次重算：这个回合能做的只剩「更新外观」（空过）。
    *
-   * 能力门读服务端给的可用动作清单——没声明 `equip` 的角色不该拖得动。
+   * 编辑本身不受影响——可以接着拨，反正外观只在交出去那一下重算；别的行动由服务端挡住。
+   */
+  const wearsPending = viewer.appearanceStale;
+  /** 这一下圆键是不是「交出去」：只有轮到自己、且这一身还欠外观时才是。 */
+  const wearSubmit = wearsPending && myTurn;
+  /**
+   * 换装的几道门：回合、有没有正在提交、内容里声明了没有。
+   *
+   * 能力门读服务端给的可用动作清单——没声明换装的角色不该拖得动；
    * 只按道具大类猜「能穿」，就会给出一个必然被拒的入口：大类在，授权不在。
    */
-  function wearBlock(kind: "equip" | "unequip"): string | null {
-    if (equipment === undefined || !myTurn) {
-      return "还没轮到你：换装等自己的回合";
-    }
-    if (equipment.pending) {
-      return "正在换装…";
-    }
-    if (equipment.allowed?.[kind] === false) {
-      return kind === "equip"
-        ? "这个角色不会换装：内容里没声明这个动作"
-        : "这个角色不会脱下：内容里没声明这个动作";
-    }
-    return null;
-  }
-  const equipBlocked = wearBlock("equip");
-  const unequipBlocked = wearBlock("unequip");
+  const wearBlocked =
+    equipment === undefined ||
+    !myTurn ||
+    equipment.pending ||
+    equipment.allowed?.equip === false ||
+    equipment.allowed?.unequip === false;
+  /** 只有「内容没声明」值得念给玩家：没轮到自己、正在提交都是常态，不是错。 */
+  const wearNote =
+    equipment !== undefined &&
+    myTurn &&
+    (equipment.allowed?.equip === false || equipment.allowed?.unequip === false)
+      ? "这个角色不会换装：内容里没声明这个动作"
+      : null;
+
   /**
    * 播放键的字跟着「轮到谁」变。
    *
    * 同一颗键，两件事：轮到自己，按下去就是这一回合空过（不落动作，计数照加）；
    * 轮到别人，按下去是让他按自己的意思行动。顺位还没跑起来时不猜——写作「播放」。
    */
-  const playLabel = nowActorId === null ? "播放" : myTurn ? "空过" : "行动";
-  const playHint =
-    nowActorId === null
+  const playLabel = wearSubmit
+    ? "更新外观"
+    : nowActorId === null
+      ? "播放"
+      : myTurn
+        ? "空过"
+        : "行动";
+  const playHint = wearSubmit
+    ? "这一身换上并结束本回合"
+    : nowActorId === null
       ? undefined
       : myTurn
         ? "这一回合空过：不落动作，计数照加"
@@ -372,29 +390,28 @@ export default function StagePage({
   }, [bubbles]);
 
   /**
-   * 换装没有草稿：拖进立绘区就是真的换上，按「卸下」就是真的脱下。
+   * 穿上 / 脱下：直接发出去，界面等真结果。
    *
-   * 一次点击 = 一次提交 = 一个回合，所以只在「自己的回合 + 没有作业在跑」时才接活；
-   * 失败那一句由外层传进来的 `error` 说，这一层不另存一份。
+   * 不在这里判回合与能力——`wearBlocked` 非空时按钮就禁着、拖拽也落不下来。
    */
-  function equipItem(item: Item) {
-    if (equipBlocked !== null || item.wearableSlot === undefined) {
+  async function equipItem(item: Item) {
+    if (item.wearableSlot === undefined) {
       return;
     }
-    void submit(() => equipment?.onEquip(item.name));
+    await submit(() => equipment?.onEquip(item.name));
   }
 
+  /** 脱下额外把这一件拨回第一行手牌：它回到了手牌里，牌多时要滚过去才看得见。 */
   async function unequipItem(item: Item) {
     const done = await submit(() => equipment?.onUnequip(item.name));
     if (!done) {
       return;
     }
-    // 卸下的道具回到手牌：拨回第一行，牌多时再滚到它。
     deck.setActiveRow(0);
     setRevealCard(item.name);
   }
 
-  /** 一次换装提交；失败不在这里说话，外层把服务端那一句放进来。 */
+  /** 一次提交；失败不在这里说话，外层把服务端那一句放进 `equipment.error`。 */
   async function submit(run: () => void | Promise<void>): Promise<boolean> {
     try {
       await run();
@@ -404,7 +421,11 @@ export default function StagePage({
     }
   }
 
-  /** 一按播放：上一次留下的泡泡先收掉，新的一下的后果等新数据回来说。 */
+  /**
+   * 一按播放：有攒下的换装时，这一下就是「更新外观」——用掉这个回合，外观随之重算。
+   *
+   * 服务端按这条挡住别的行动（这一身还没交出去），所以这里只需要把玩家推下去。
+   */
   function step() {
     clear();
     play?.onStep();
@@ -420,7 +441,6 @@ export default function StagePage({
    * 再让同一个事件落到地图/按钮上，不留下「地图动了、详情还挂着」的半截状态。
    *
    * 手牌卡例外：点另一张是切换详情，从手牌往立绘区拖也不能先把手牌层关掉。
-   * 有草稿时圆形键也是例外：它此刻就是「提交」，按它不该先把自己关成放弃。
    */
   function closeHandDetailOutside(event: React.PointerEvent<HTMLElement>) {
     if (!layerDetailOpen) {
@@ -564,15 +584,15 @@ export default function StagePage({
       return;
     }
     if (overId === ACTOR_PORTRAIT_DROP_ID) {
-      // 拖到角色身上不是整理：先回到源行，再就地把这一件换上（一次提交、一个回合）。
+      // 拖到角色身上不是整理：先回到源行，再把这一件真的穿上（落账，但不烧回合）。
       if (fromRow !== null) {
         deck.setActiveRow(fromRow);
       }
       const item = card.item;
-      if (item === undefined) {
+      if (item === undefined || wearBlocked) {
         return;
       }
-      equipItem(item);
+      void equipItem(item);
       return;
     }
     if (preview === null) {
@@ -611,13 +631,11 @@ export default function StagePage({
           <ActorDetail
             view={view}
             activeItem={dragCard?.item ?? null}
-            equipBlocked={equipBlocked}
-            unequipBlocked={unequipBlocked}
+            pending={wearsPending}
+            blocked={wearBlocked}
+            blockNote={wearNote}
             error={equipment?.error ?? null}
-            onUnequip={(item) => {
-              // 点已装备件就是脱下：角色详情不关，脱下的那件回第一行手牌。
-              void unequipItem(item);
-            }}
+            onUnequip={unequipItem}
             onClose={close}
           />
         );
@@ -714,7 +732,7 @@ export default function StagePage({
           ) : (
             <StageCanvas
               view={view}
-              wearCount={wearCount}
+              worn={wornSlots}
               onOpenStage={() => open({ kind: "stage" })}
               onOpenAnchor={(anchor) => open({ kind: "anchor", anchor })}
               onOpenSelf={() => open({ kind: "me" })}

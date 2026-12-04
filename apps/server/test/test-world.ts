@@ -131,7 +131,6 @@ export const TEST_WORLD: World = {
         "loot",
         "equip",
         "unequip",
-        "wear",
       ],
       inventory: [
         {
@@ -194,7 +193,6 @@ export const TEST_WORLD: World = {
         "pickup",
         "equip",
         "unequip",
-        "wear",
       ],
       inventory: [
         {
@@ -231,7 +229,6 @@ export const TEST_WORLD: World = {
         "pickup",
         "equip",
         "unequip",
-        "wear",
       ],
       inventory: [
         {

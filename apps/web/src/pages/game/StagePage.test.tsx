@@ -38,11 +38,7 @@ function orderOnMe(): ActionOrder {
   return orderAt(gameOrders["dark-fantasy:broken-bridge-inn"]?.active, "t1");
 }
 
-/**
- * 换装的两个口：穿上与脱下各一次提交，各算一个回合。
- *
- * 页面只把道具名交出去（槽位由服务端按大类推出），所以测试里也只断言名字。
- */
+/** 换装：一次点击一次真实提交；落账之后这一身还等着「更新外观」。 */
 function equipmentFor(overrides: { allowed?: { equip: boolean; unequip: boolean } } = {}) {
   return {
     pending: false,
@@ -234,11 +230,13 @@ describe("StagePage", () => {
   it("「主角」卡保留独立语义：视觉与道具卡同一套", () => {
     renderGame();
 
+    // 三个槽各一枚图标：穿着的那枚亮着，空着的压暗；名字里也说得出穿了什么。
     const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
     expect(self).toHaveClass("card--self");
     expect(self).toHaveTextContent("主角");
-    expect(self.querySelector(".card__wear")).toHaveTextContent("穿戴 1");
-    expect(self.querySelector(".card__wear")).toHaveClass("card__wear--on");
+    expect(self.getAttribute("aria-label")).toContain("穿戴 武器");
+    expect(self.querySelectorAll(".card__wear-mark")).toHaveLength(3);
+    expect(self.querySelectorAll(".card__wear-mark--on")).toHaveLength(1);
     expect(screen.getByRole("button", { name: /旧骨哨/ })).not.toHaveClass("card--self");
   });
 
@@ -463,23 +461,16 @@ describe("StagePage", () => {
     expect(screen.getByRole("dialog", { name: "我的牌" })).toBeInTheDocument();
   });
 
-  it("点已装备的道具就是脱下：一次提交，一个回合", async () => {
+  it("点已装备的道具就是脱下：一次真实提交，界面等真结果", async () => {
     const equipment = equipmentFor();
     render(
       <StagePage
         view={innFixtures.active}
-        renderActions={({ onClose }) => (
-          <button type="button" onClick={onClose}>
-            提交这一回合
-          </button>
-        )}
-        renderHistory={({ onClose }) => (
-          <button type="button" onClick={onClose}>
-            关闭记录
-          </button>
-        )}
+        renderActions={() => null}
+        renderHistory={() => null}
         equipment={equipment}
         order={orderOnMe()}
+        play={{ pending: false, onStep: vi.fn() }}
       />,
     );
 
@@ -489,13 +480,76 @@ describe("StagePage", () => {
     expect(worn).toHaveTextContent("卸下");
 
     fireEvent.click(worn);
-    // 没有试穿也没有草稿：点一下就是把道具名交出去，提交即落账（一个回合）。
+    // 一次点击就是一次提交：没有草稿，没提交前界面也不会自己先改一份。
     expect(equipment.onUnequip).toHaveBeenCalledWith("湿透的旧斗篷");
     expect(equipment.onEquip).not.toHaveBeenCalled();
-    // 卸下不关角色详情，也不开道具浮窗。
-    expect(screen.queryByRole("dialog", { name: "湿透的旧斗篷" })).not.toBeInTheDocument();
+    // 详情不关，也不开道具浮窗。
     expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
-    expect(screen.queryByText("试穿中")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "湿透的旧斗篷" })).not.toBeInTheDocument();
+  });
+
+  it("换装攒下之后：圆键变成「更新外观」，别的入口都挡住", () => {
+    const equipment = equipmentFor();
+    const dirty = {
+      ...innFixtures.active,
+      viewer: { ...innFixtures.active.viewer, appearanceStale: true },
+    };
+    render(
+      <StagePage
+        view={dirty}
+        renderActions={() => null}
+        renderHistory={() => null}
+        equipment={equipment}
+        order={orderOnMe()}
+        play={{ pending: false, onStep: vi.fn() }}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: /更新外观/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
+    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    // 还能接着拨：编辑不烧回合，只有交出去那一下用掉这个回合。
+    expect(within(detail).getByRole("button", { name: /湿透的旧斗篷/ })).toBeEnabled();
+    // 立绘角上的「!」只是提示，不是第二个提交入口。
+    expect(document.querySelector(".detail-art__pending")).not.toBeNull();
+    expect(within(detail).queryByRole("button", { name: "!" })).toBeNull();
+  });
+
+  it("按「更新外观」只走一个回合，不替玩家再推一步", async () => {
+    const equipment = equipmentFor();
+    const onStep = vi.fn();
+    render(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={() => null}
+        renderHistory={() => null}
+        equipment={equipment}
+        order={orderOnMe()}
+        play={{ pending: false, onStep }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /空过/ }));
+    expect(onStep).toHaveBeenCalledTimes(1);
+    expect(equipment.onEquip).not.toHaveBeenCalled();
+  });
+
+  it("干净时关闭：不弹确认，直接关", () => {
+    render(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={() => null}
+        renderHistory={() => null}
+        equipment={equipmentFor()}
+        order={orderOnMe()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
+    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
+    expect(screen.queryByRole("dialog", { name: "装备有更改" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
   });
 
   it("卸下的卡落在手牌行尾时，把它滚进可视区", async () => {
@@ -739,14 +793,14 @@ describe("StagePage：回合与按键", () => {
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     const worn = within(detail).getByRole("button", { name: /湿透的旧斗篷/ });
-    // 不在自己的回合：装备操作全部冻结，拖拽区也写着等自己的回合。
+    // 不在自己的回合：装备操作全部冻结，但面板不解释「为什么」——没轮到自己不是错。
     expect(worn).toBeDisabled();
-    expect(screen.getByText("还没轮到你：换装等自己的回合")).toBeInTheDocument();
+    expect(document.querySelector(".actor-hint")).toBeNull();
     fireEvent.click(worn);
     expect(equipment.onUnequip).not.toHaveBeenCalled();
   });
 
-  it("角色内容没声明换装：两个入口都挡住，理由说的是能力而不是回合", () => {
+  it("角色内容没声明换装：入口挡住，理由说的是能力而不是回合", () => {
     const equipment = equipmentFor({ allowed: { equip: false, unequip: false } });
     render(
       <StagePage
@@ -765,7 +819,7 @@ describe("StagePage：回合与按键", () => {
     expect(screen.getByText("这个角色不会换装：内容里没声明这个动作")).toBeInTheDocument();
     const worn = within(detail).getByRole("button", { name: /湿透的旧斗篷/ });
     expect(worn).toBeDisabled();
-    expect(worn).toHaveAttribute("title", "这个角色不会脱下：内容里没声明这个动作");
+    expect(worn).toHaveAttribute("title", "这个角色不会换装：内容里没声明这个动作");
     fireEvent.click(worn);
     expect(equipment.onUnequip).not.toHaveBeenCalled();
   });

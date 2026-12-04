@@ -48,7 +48,6 @@ import {
   playerUnequip,
   playerUse,
   playerWait,
-  playerWear,
   playerWhisper,
   readActionOrder,
   readActionOrderRound,
@@ -297,10 +296,14 @@ export async function submitPlayerAction(
   const order = await readActionOrder(db, state.game.id);
   const claims = claimAdvances(state.game.id, [actor]);
   const trace = createTurnTrace({ game: state.game, turnKind: "player" });
+  /** 这一发有没有真的走一步：编辑（换装）落了账，但顺位不动，也不算一次派发。 */
+  let dispatched = true;
   try {
     const result = await dispatchPlayerAction(db, gameRef, actorRef, action, services, trace);
+    dispatched = !result.ok || result.endedTurn;
     // 被拒的动作走不到这里（落账层直接抛错），所以「回来且 ok」就是「发生过」。
-    if (result.ok) {
+    // 换装编辑不算回合（`endedTurn: false`）：它落了账，但顺位不动。
+    if (result.ok && result.endedTurn) {
       await dispatchDeathTasks(db, state.game.id, services.logger, services.deathDispatch);
       const dispatchStage = dispatchStageOf(state, actor.id);
       await recordTurnTaken(db, result.state.game.id, actor.id, {
@@ -311,7 +314,8 @@ export async function submitPlayerAction(
     return playerActionOutput(result);
   } finally {
     // 被拒也记：推了谁、该轮到谁，是客户端这一次决定的事实，不因为落账失败而消失。
-    if (order !== null) {
+    // 换装编辑不是「推了谁一步」，它只是把这一身改了——顺位那份事实留给交出去的那一次。
+    if (order !== null && dispatched) {
       await recordDispatch({ trace, order, actorId: actor.id, actorName: actor.name });
     }
     releaseAdvances(claims);
@@ -385,7 +389,13 @@ async function dispatchPlayerAction(
     case "teleport":
       return playerTeleport(db, gameRef, actorRef, { targetStageRef: action.to }, turnOptions());
     case "wait":
-      return playerWait(db, gameRef, actorRef, turnOptions());
+      // 空过也是「交出去」的那一下：攒下的换装编辑就等这一次外观重算，所以它要带推理端。
+      return playerWait(
+        db,
+        gameRef,
+        actorRef,
+        turnOptions({ inferenceService: services.inferenceService }),
+      );
     case "hide":
       return playerHide(db, gameRef, actorRef, turnOptions());
     case "reveal":
@@ -496,14 +506,6 @@ async function dispatchPlayerAction(
           ...(action.item === undefined ? {} : { itemNames: asList(action.item) }),
           ...(action.slot === undefined ? {} : { slots: asList(action.slot) }),
         },
-        turnOptions({ inferenceService: services.inferenceService }),
-      );
-    case "wear":
-      return playerWear(
-        db,
-        gameRef,
-        actorRef,
-        { slots: action.slots },
         turnOptions({ inferenceService: services.inferenceService }),
       );
     case "recognize-identity":

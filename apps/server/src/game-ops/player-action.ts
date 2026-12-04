@@ -27,20 +27,6 @@ const slotOrSlots = z.union([z.enum(EQUIPMENT_SLOTS), z.array(z.enum(EQUIPMENT_S
 export const asList = <T>(value: T | T[] | undefined): T[] | undefined =>
   value === undefined ? undefined : Array.isArray(value) ? value : [value];
 
-/** 换装的目标状态：一格给道具名（穿上）或 `null`（脱空），没写的槽不动；至少给一格。 */
-const slotTarget = z.union([
-  z.string().trim().min(1, "槽位要么给道具名，要么给 null（空这一格）"),
-  z.null(),
-]);
-const wearSlots = z
-  .object(
-    Object.fromEntries(EQUIPMENT_SLOTS.map((slot) => [slot, slotTarget.optional()])) as Record<
-      (typeof EQUIPMENT_SLOTS)[number],
-      z.ZodOptional<typeof slotTarget>
-    >,
-  )
-  .refine((slots) => Object.keys(slots).length > 0, { message: "wear 至少要改一个槽位" });
-
 export const playerActionSchema = z.discriminatedUnion("kind", [
   talk("say"),
   talk("whisper"),
@@ -77,8 +63,6 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
     item: nameOrNames.optional(),
     slot: slotOrSlots.optional(),
   }),
-  // 目标态：一格一格说清结果，穿与脱可以同在一个动作里。
-  z.object({ kind: z.literal("wear"), slots: wearSlots }),
   z.object({
     kind: z.literal("recognize-identity"),
     target: text("target"),

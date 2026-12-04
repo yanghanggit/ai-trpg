@@ -91,6 +91,7 @@ CREATE TABLE "actors" (
 	"death_settled_at" timestamp with time zone,
 	"is_default_player" boolean DEFAULT false NOT NULL,
 	"concealed" boolean DEFAULT false NOT NULL,
+	"appearance_stale" boolean DEFAULT false NOT NULL,
 	"equipment" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"status_effects" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"knowledge_access" text[] DEFAULT '{}'::text[] NOT NULL,

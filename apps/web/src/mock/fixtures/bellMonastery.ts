@@ -26,6 +26,7 @@ const viewer = {
   appearance:
     "身上裹着半幅发黄的裹尸布，布角拖过石灰；皮肤灰白，指甲缝里塞着干涸的黑蜡与棺木屑，锁骨上留着被锁链磨出的暗红旧痕；颈上挂着半截被鼠牙啃过的断链，断口发亮；走路时关节会发出干涩的响声。",
   concealed: false,
+  appearanceStale: false,
   hp: 20,
   stats: [
     { key: "maxHp", label: "最大生命", value: 20 },

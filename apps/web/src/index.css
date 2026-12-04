@@ -428,14 +428,14 @@ code {
   max-width: 1680px;
   min-height: 100vh;
   margin: 0 auto;
-  padding: 0 clamp(16px, 2vw, 34px) 10px;
+  padding: 0 clamp(16px, 2vw, 34px) 6px;
 }
 
-/* 顶部先留一条空栏：现在没有内容，位置留给之后的阶段 / 读数。 */
+/* 顶部这条只是留白：现在没有内容，位置留给之后的阶段 / 读数。
+   高度压到最小，省出来的全是画布——画布高一点，列里的人就少滚一点。 */
 .game__top {
   flex: 0 0 auto;
-  height: clamp(48px, 6vh, 64px);
-  border-bottom: 1px solid rgb(255 255 255 / 4%);
+  height: clamp(14px, 1.8vh, 22px);
 }
 
 /* 左下角的总菜单入口面板：左边是菜单入口，右边是牌库入口与三个容器（当前行高亮）。
@@ -783,9 +783,11 @@ code {
 
 /* 卡片区：横向两排——舞台与锚点、在场角色。排内横向滚动。 */
 .board {
-  --dock: clamp(120px, 18vh, 190px);
-  /* 手牌卡的宽：高按 7:10 反推；同层详情面板的下缘也由它算。 */
-  --hand-card-w: clamp(132px, 11vw, 168px);
+  /* 手牌带的高度：跟着卡片一起收，交界线与牌顶的关系保持不变。 */
+  --dock: clamp(112px, 16.5vh, 176px);
+  /* 手牌与画布角色卡的宽（两者同宽）：高按 7:10 反推；
+     同层详情面板的下缘、画布角色列的间距都由它算。 */
+  --hand-card-w: clamp(118px, 10vw, 152px);
   /* 卡片的「光晕」：悬浮抬起的距离、阴影半径、焦点轮廓。滚动容器必须留出这些像素，
      否则第一张/最后一张卡的阴影或轮廓会在容器边上被切掉。 */
   --card-lift: 8px;
@@ -943,8 +945,6 @@ code {
     linear-gradient(180deg, var(--panel-soft), var(--bg));
   cursor: grab;
   touch-action: none;
-  /* 画布上的卡比手牌小一号：一列放得下几个人，也还看得清名字。 */
-  --hand-card-w: clamp(120px, 9vw, 144px);
 }
 
 .stage-canvas--dragging {
@@ -1321,31 +1321,26 @@ code {
   overflow: hidden;
 }
 
-/* 「我」不再有专属配色：身份写在卡面的「主角」上；穿戴数量用胶囊标。
-   有穿戴时点亮，和道具卡右上角的「穿着」一样，是状态而不是身份。 */
+/* 「我」不再有专属配色：身份写在卡面的「主角」上；三个槽各一枚图标。
+   穿着的那枚点亮，空着的压暗——和道具卡右上角的「穿着」一样，是状态而不是身份。 */
 .card__wear {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
+  gap: 5px;
   margin-top: auto;
-  padding: 1px 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
   color: var(--muted);
-  font-size: 11px;
-  line-height: 1.6;
-  font-variant-numeric: tabular-nums;
 }
 
-.card__wear--on {
-  border-color: #e0a35c99;
-  background: rgb(224 163 92 / 12%);
+.card__wear-mark {
+  width: 17px;
+  height: 17px;
+  color: #8b9bb033;
+  transition: color 120ms ease;
+}
+
+.card__wear-mark--on {
   color: var(--accent);
-}
-
-.card--deck .card__wear {
-  padding: 0 6px;
-  font-size: 9px;
 }
 
 .card--faded .card__title {
@@ -1872,6 +1867,34 @@ code {
   margin-top: 4px;
   color: var(--muted);
   font-size: 12px;
+}
+
+/* 立绘带着还没交出去的换装：右上角一颗圆角标，只提示，不接点击。 */
+.detail-art__pending {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--accent);
+  color: #1a1206;
+  font: inherit;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+  animation: pending-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pending-pulse {
+  50% {
+    transform: scale(1.12);
+  }
 }
 
 .actor-hint {

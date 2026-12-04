@@ -142,6 +142,13 @@ export type ActorView = {
     appearance: string;
     /** 自己是否处于隐匿；只有自己看得到这个状态。 */
     concealed: boolean;
+    /**
+     * 身上那几格改过、外观还欠一次重算。
+     *
+     * 玩家在面板里换装是编辑：真落账但不烧回合。这一位立着的时候，这个回合只剩
+     * 「更新外观」（空过）一件事——客户端据此把别的入口挡住。
+     */
+    appearanceStale: boolean;
     /** 当前生命；上限在同名属性里（`maxHp`）。 */
     hp: number;
     /** 源属性现值，按展示顺序。 */

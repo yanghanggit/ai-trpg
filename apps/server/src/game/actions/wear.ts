@@ -11,24 +11,21 @@ import {
   EQUIPMENT_SLOTS,
   type EquipmentSlot,
   type EquipmentSlots,
-  type WearAction,
-  type WearTarget,
 } from "../kernel/types";
 import { resolveActorItem } from "../lookup";
 import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { loadActorItemByName } from "../persistence/items";
 import type { ActorWithStageRow, Executor, ItemRow } from "../persistence/rows";
-import type { ResolvedWear } from "../settle-plan/types";
 import type { ActionResult } from "./registry";
 
 /**
- * 换装：`equip` / `unequip` / `wear` 三个入口共用这一份解析与落账，分开写会漂移。
+ * 换装：`equip` 与 `unequip` 共用的那套实现——改的是同一份索引、判的是同一件事
+ * （要不要重算外观）、写的是同一句穿脱。分开各写一份就会漂移，所以解析与落账都收在这里。
  *
  * 换装只改槽位索引，道具行不动——「换下」不等于「回到背包」，它本来就没离开过背包。
  *
- * 一批要么全成立、要么一件都不落账，所以整批解析完才写索引。三个入口的区别只在寻址：
- * 命令式按名字或槽（`equip` / `unequip`），目标态按槽写最终状态（`wear`）。
+ * 一批要么全成立、要么一件都不落账，所以整批解析完才写索引。
  */
 
 export type ResolvedWearChange =
@@ -177,77 +174,6 @@ export async function resolveUnequipChanges(
   return { changes, equipment: next, affectsAppearance };
 }
 
-/**
- * 目标态换装：逐格与此刻比对，只留真的会变的那些；按槽位表顺序走，不随 JSON 键序变。
- *
- * 换下的那件也参与外观判定——换下之后外观输入里就没有它了。
- */
-export async function resolveWearChanges(
-  executor: Executor,
-  actorRow: ActorWithStageRow,
-  slots: WearTarget,
-): Promise<WearOutcome> {
-  const actorId = actorRow.actor.id;
-  const current = actorRow.actor.equipment;
-  let equipment: EquipmentSlots = { ...current };
-  const changes: ResolvedWearChange[] = [];
-  let affectsAppearance = false;
-
-  for (const slot of EQUIPMENT_SLOTS) {
-    if (!(slot in slots)) {
-      continue;
-    }
-    const target = slots[slot] ?? null;
-    const wornName = current[slot];
-
-    if (target === null) {
-      // 这一格空着：本来就空，属于「没变」的一部分。
-      if (wornName === undefined) {
-        continue;
-      }
-      const item = await loadActorItemByName(executor, actorId, wornName);
-      changes.push({
-        kind: "unequip",
-        slot,
-        itemName: wornName,
-        ...(item === undefined ? {} : { item }),
-      });
-      equipment = unequipSlot(equipment, slot);
-      if (item === undefined || participatesInAppearance(item)) {
-        affectsAppearance = true;
-      }
-      continue;
-    }
-
-    // 已经穿着这一件：目标态与此刻一致，忽略而不是拒绝。
-    if (wornName === target) {
-      continue;
-    }
-    const item = await resolveActorItem(executor, actorId, target);
-    // 大类与槽必须对得上：这是「一个槽放什么」的唯一一行规则。
-    equipment = equipSlot(equipment, slot, item);
-    const replaced =
-      wornName === undefined ? undefined : await loadActorItemByName(executor, actorId, wornName);
-    changes.push({
-      kind: "equip",
-      slot,
-      item,
-      ...(replaced === undefined ? {} : { replaced }),
-    });
-    if (
-      participatesInAppearance(item) ||
-      (replaced !== undefined && participatesInAppearance(replaced))
-    ) {
-      affectsAppearance = true;
-    }
-  }
-
-  if (changes.length === 0) {
-    throw new GameError("invalid_action", "这身没变：没有一格要穿或要脱");
-  }
-  return { changes, equipment, affectsAppearance };
-}
-
 /** 一次换装写成一句话：穿、换下、脱，三种说法各自只有一处。 */
 function wearClause(change: ResolvedWearChange): string {
   const label = EQUIPMENT_SLOT_LABELS[change.slot];
@@ -284,56 +210,4 @@ export async function applyWearChanges(
   }
 
   return { feedback: lines.join("\n"), affectsAppearance: outcome.affectsAppearance };
-}
-
-// ---------------------------------------------------------------- 目标态动作（玩家）
-
-/** 解析目标状态；解析期不碰数据库，名字对不对要等 `resolveWear`。 */
-export function parseWear(args: Record<string, unknown>): WearAction {
-  const raw = args.slots;
-  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
-    throw new GameError("invalid_action", "wear 的 slots 必须是槽位对象");
-  }
-  const entries = Object.entries(raw as Record<string, unknown>);
-  if (entries.length === 0) {
-    throw new GameError("invalid_action", "wear 至少要改一个槽位");
-  }
-  const slots: WearTarget = {};
-  for (const [key, value] of entries) {
-    if (!(EQUIPMENT_SLOTS as readonly string[]).includes(key)) {
-      throw new GameError("invalid_action", `未知的装备槽位: ${key}`);
-    }
-    slots[key as EquipmentSlot] = parseSlotTarget(key, value);
-  }
-  return { kind: "wear", slots };
-}
-
-function parseSlotTarget(slot: string, raw: unknown): string | null {
-  if (raw === null) {
-    return null;
-  }
-  const name = typeof raw === "string" ? raw.trim() : "";
-  if (name.length === 0) {
-    throw new GameError("invalid_action", `wear 的 ${slot} 要么给道具名，要么给 null（空这一格）`);
-  }
-  return name;
-}
-
-export async function resolveWear(
-  executor: Executor,
-  actorRow: ActorWithStageRow,
-  action: WearAction,
-): Promise<ResolvedWear> {
-  const outcome = await resolveWearChanges(executor, actorRow, action.slots);
-  return { kind: "wear", action, stage: actorRow.stage, wear: outcome };
-}
-
-export async function applyWear(
-  executor: Executor,
-  gameId: string,
-  actorRow: ActorWithStageRow,
-  resolved: ResolvedWear,
-  now: Date,
-): Promise<ActionResult> {
-  return applyWearChanges(executor, gameId, actorRow, resolved.wear, now);
 }
