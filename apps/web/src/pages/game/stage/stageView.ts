@@ -7,6 +7,9 @@ import type { GameView } from "../../../features/games/useGameView";
  * 在场角色排成右边一列。坐标不进契约、也不存状态——换一份投影才重排；
  * 拖动只改视口，不动这些点。人再多也只是这一列更长：画布本来就能拖，
  * 想换成别的排法（比如按站位散开）只改这里，画布不用跟着动。
+ *
+ * 这是**初始**排布：角色卡可以被玩家拖到别处，那份覆盖活在页面里（`useStageLayout`），
+ * 不回来改这里——所以同一份投影永远还是摆出同一张画布。
  */
 export type StagePoint = { x: number; y: number };
 

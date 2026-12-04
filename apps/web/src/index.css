@@ -429,8 +429,8 @@ code {
   padding: 0 clamp(16px, 2vw, 34px);
 }
 
-/* 顶部这条只是留白：现在没有内容，位置留给之后的阶段 / 读数。
-   高度压到最小，省出来的全是画布——画布高一点，列里的人就少滚一点。 */
+/* 顶部这一条只是留白：位置留给之后的阶段 / 读数。
+   画布的工具不放在这里——它们在画布自己的角落里（见 `.canvas-reset` / `.canvas-switch`）。 */
 .game__top {
   flex: 0 0 auto;
   height: clamp(14px, 1.8vh, 22px);
@@ -858,6 +858,9 @@ code {
   position: absolute;
   left: 50%;
   top: 50%;
+  /* 自己的层叠上下文：卡片的 z 只在画布内比高低（按谁最后动过叠），
+     不会穿过这一层压到右上角的工具条、右下的控制区或左缘的菜单键上。 */
+  isolation: isolate;
 }
 
 /* 锚点：画布上可以摸的东西。只写标签与「上面有几件」，全文与明细在浮窗里。 */
@@ -929,23 +932,38 @@ code {
 }
 
 /* 在场的卡：点哪张进哪个人物浮窗（自己那份是角色详情）。位置由世界坐标给，
-   卡片自己的中心落在那个点上（`.card` 自带 position: relative，这里要压过它）。 */
+   卡片自己的中心落在那个点上（`.card` 自带 position: relative，这里要压过它）。
+   位置本身是玩牌的人摆的：按下就拖，拖过阈值才算拖（阈值内仍是点击）。 */
 .stage-canvas .actor-card {
   position: absolute;
   transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
 
 /* 与手牌同一套「抬起」：放大、边框点亮、投影加深；移开或焦点走了就落回去。
-   画布上的元素都用 translate(-50%,-50%) 定位，放大必须接在它后面，否则会挪位。 */
+   画布上的元素都用 translate(-50%,-50%) 定位，放大必须接在它后面，否则会挪位。
+   叠放不在这里抢层：卡片的 z 是内联的（按「谁最后动过」），悬停不改变。 */
 .stage-canvas .actor-card:hover,
 .stage-canvas .actor-card:focus-visible {
-  z-index: 2;
   border-color: var(--accent);
   transform: translate(-50%, -50%) scale(var(--card-scale));
   box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
 }
 
-/* 画布右上角那颗固定的键：舞台 ⇄ 世界地图。钉在画布上，不随世界平移。 */
+/* 手上拖着的那张：放大留着（免得放下时一跳），但不再跟手重排过渡；
+   投影加深，读起来是「这张正被我拿着」。 */
+.stage-canvas .actor-card.actor-card--dragging {
+  cursor: grabbing;
+  transition: none;
+  border-color: var(--accent);
+  transform: translate(-50%, -50%) scale(var(--card-scale));
+  box-shadow: 0 24px 48px rgb(0 0 0 / 55%);
+}
+
+/* 画布内固定位置的几颗键：舞台 ⇄ 世界地图在右上，复位在左上。
+   左上那团角落永远是空的（锚点列在左中、角色列在右），底下不会压到东西。 */
 .canvas-switch {
   position: absolute;
   top: clamp(12px, 1.2vw, 18px);
@@ -972,6 +990,48 @@ code {
 .canvas-switch:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* 复位：一颗圆键，把「看哪儿」和「卡在哪儿」一起拨回去。
+   它是浮在画布上的工具，所以禁用时只压暗图标，不把整颗键隐到背景里。 */
+.canvas-reset {
+  position: absolute;
+  top: clamp(12px, 1.2vw, 18px);
+  left: clamp(12px, 1.2vw, 18px);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgb(18 25 34 / 92%);
+  color: var(--muted);
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
+}
+
+.canvas-reset__icon {
+  width: 17px;
+  height: 17px;
+}
+
+.canvas-reset:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.canvas-reset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.canvas-reset:disabled {
+  cursor: default;
+  border-color: var(--line);
+  color: #4c5561;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 25%);
 }
 
 /* 地图上走过的舞台只是画出来的来路，不是按钮。 */

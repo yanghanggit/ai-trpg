@@ -11,6 +11,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
+import { RotateCcw } from "lucide-react";
 import {
   Fragment,
   type ReactNode,
@@ -49,7 +50,9 @@ import PeoplePanel from "./panels/PeoplePanel";
 import StagePanel from "./panels/StagePanel";
 import SeatConsole from "./SeatConsole";
 import StageCanvas from "./stage/StageCanvas";
+import { useStageLayout } from "./stage/useStageLayout";
 import { type StageBubble, useAppearanceBubble } from "./useAppearanceBubble";
+import { useStagePan } from "./useCanvasPan";
 import { useUnreadMessages } from "./useUnreadMessages";
 
 /**
@@ -315,6 +318,18 @@ export default function StagePage({
   function replaceWith(next: Sheet) {
     setSheets((previous) => [...previous.slice(0, -1), next]);
   }
+
+  /**
+   * 角色卡的位置：初始排布 + 玩家拖过之后的覆盖。
+   *
+   * 它必须活在这一层：画布会随「舞台 ⇄ 世界地图」卸载，摆好的位置不能跟着没。
+   */
+  const stageLayout = useStageLayout(stage);
+  /**
+   * 视口的平移量：也在这一层。画布会随「舞台 ⇄ 世界地图」卸载，
+   * 看一眼前面那张地图回来还该是老位置——换一间屋子才回到中央。
+   */
+  const stagePan = useStagePan(stage.id);
 
   const { unread, markRead } = useUnreadMessages(view.messageCursor);
   // 泡泡只跟「我」：它挂在舞台画布上自己那张卡上，旁人的变化走记录。
@@ -709,7 +724,7 @@ export default function StagePage({
 
   return (
     <main className="game" onPointerDownCapture={closeHandDetailOutside}>
-      {/* 顶部先留一条空栏：现在没有内容，位置留给之后的阶段 / 读数。 */}
+      {/* 顶部的空栏：位置留给之后的阶段 / 读数（画布的工具在画布自己的角落里）。 */}
       <header className="game__top" />
 
       {notice === undefined ? null : <div className="game__notice">{notice}</div>}
@@ -733,6 +748,9 @@ export default function StagePage({
           ) : (
             <StageCanvas
               view={view}
+              slots={stageLayout.slots}
+              pan={stagePan}
+              onMoveActor={stageLayout.move}
               worn={wornSlots}
               onOpenStage={() => open({ kind: "stage" })}
               onOpenAnchor={(anchor) => open({ kind: "anchor", anchor })}
@@ -741,7 +759,27 @@ export default function StagePage({
             />
           )}
 
-          {/* 右上角固定的一颗键：舞台 ⇄ 世界地图。它钉在画布上，不随世界平移。 */}
+          {/*
+           * 左上角那颗圆键：复位。看哪儿（平移量）与卡在哪儿（排布）一起拨回初始，
+           * 和重进这一页看到的一样。没得拨的时候它禁着——不给点了没反应的键。
+           */}
+          {canvasView === "map" ? null : (
+            <button
+              type="button"
+              className="canvas-reset"
+              aria-label="复位"
+              title="视图与角色卡的排布回到初始"
+              disabled={stagePan.centered && !stageLayout.custom}
+              onClick={() => {
+                stagePan.recenter();
+                stageLayout.reset();
+              }}
+            >
+              <RotateCcw className="canvas-reset__icon" aria-hidden="true" strokeWidth={1.75} />
+            </button>
+          )}
+
+          {/* 右上角：舞台 ⇄ 世界地图。钉在画布上，不随世界平移。 */}
           <button
             type="button"
             className="canvas-switch"

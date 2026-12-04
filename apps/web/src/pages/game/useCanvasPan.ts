@@ -1,6 +1,44 @@
-import { type PointerEvent, useRef, useState } from "react";
+import { type PointerEvent, useCallback, useRef, useState } from "react";
+
+export type PanPoint = { x: number; y: number };
+
+/** 画布还没被拖动时的位置：世界原点落在视口中心。 */
+const CENTER: PanPoint = { x: 0, y: 0 };
 
 type DragState = { pointerId: number; x: number; y: number; panX: number; panY: number };
+
+/**
+ * 平移量该由谁拿着。
+ *
+ * 拿着它的那一层要活得比画布久：画布会随「舞台 ⇄ 世界地图」卸载，
+ * 看完地图回来视口还在原处，才像是同一张桌子。
+ */
+export type PanControl = {
+  pan: PanPoint;
+  setPan: (next: PanPoint) => void;
+};
+
+/**
+ * 舞台画布的平移量：活在页面里，换一间屋子才回到中央。
+ *
+ * 和卡片位置同一个待遇（见 `useStageLayout`）：纯界面读数，不落盘、不进投影，
+ * 重进这一页就回到中央。`stageId` 变了不追一次 effect，只是把旧的那份当没写过。
+ */
+export function useStagePan(stageId: string): PanControl & {
+  /** 已经回到中央：那颗键就没东西可按。 */
+  centered: boolean;
+  recenter: () => void;
+} {
+  const [state, setState] = useState<{ stageId: string; pan: PanPoint }>({
+    stageId,
+    pan: CENTER,
+  });
+  const pan = state.stageId === stageId ? state.pan : CENTER;
+  const setPan = useCallback((next: PanPoint) => setState({ stageId, pan: next }), [stageId]);
+  const recenter = useCallback(() => setState({ stageId, pan: CENTER }), [stageId]);
+
+  return { pan, setPan, centered: pan.x === 0 && pan.y === 0, recenter };
+}
 
 /**
  * 画布的平移：世界以画布中心为原点，拖动只改平移量，不重算任何坐标。
@@ -8,10 +46,15 @@ type DragState = { pointerId: number; x: number; y: number; panX: number; panY: 
  * 两张画布共用这一套：已知地图（放地方）与当前舞台（放人与锚点）。两者都能拖，
  * 内容比屏幕大时多出来的部分由容器裁掉；将来坐标铺得更开也不用改这里。
  *
+ * 不传 `control` 时平移量归自己（地图那张画布就这样：合上再打开回到中央）；
+ * 传了就把这份读数交给外面拿（舞台画布的视口要活得比画布久）。
+ *
  * 节点与按钮自己要吃点击：从它们身上按下时不平移，只在空白处拖。
  */
-export function useCanvasPan() {
-  const [pan, setPan] = useState({ x: 0, y: 0 });
+export function useCanvasPan(control?: PanControl) {
+  const [own, setOwn] = useState<PanPoint>(CENTER);
+  const pan = control?.pan ?? own;
+  const setPan = control?.setPan ?? setOwn;
   const [dragging, setDragging] = useState(false);
   const drag = useRef<DragState | null>(null);
 
@@ -26,7 +69,12 @@ export function useCanvasPan() {
       panX: pan.x,
       panY: pan.y,
     };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    // 拿不到指针（合成事件、没有实现的宿主）也不能让平移直接报错。
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // 没捕获到不影响按下的这一下：拖动仍然跟着容器上的事件走。
+    }
     setDragging(true);
   }
 
@@ -48,8 +96,12 @@ export function useCanvasPan() {
     }
     drag.current = null;
     setDragging(false);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // 本来就没捕获到：不需要放。
     }
   }
 

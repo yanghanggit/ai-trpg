@@ -908,3 +908,165 @@ describe("StagePage：动作入口", () => {
     expect(screen.queryByRole("button", { name: "提交这一回合" })).not.toBeInTheDocument();
   });
 });
+
+describe("StagePage：角色卡的位置", () => {
+  /** 一张角色卡此刻的位置（世界坐标，原点在画布中心）。 */
+  function spotOf(card: HTMLElement): [string, string] {
+    return [card.style.left, card.style.top];
+  }
+
+  /** 按下、拉开、松手，最后补一次 click——浏览器拖完那一下就是这样。 */
+  function drag(card: HTMLElement, dx: number, dy: number) {
+    fireEvent.pointerDown(card, { pointerId: 1, clientX: 100, clientY: 100, button: 0 });
+    fireEvent.pointerMove(card, { pointerId: 1, clientX: 100 + dx, clientY: 100 + dy });
+    fireEvent.pointerUp(card, { pointerId: 1, clientX: 100 + dx, clientY: 100 + dy });
+    fireEvent.click(card);
+  }
+
+  it("拖一下角色卡就换位置；松手那一下不再当成点击", () => {
+    renderGame();
+
+    const card = screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ });
+    // 初始排布：角色一列，按人数居中摊开。
+    expect(spotOf(card)).toEqual(["340px", "116px"]);
+
+    drag(card, 40, -20);
+    expect(spotOf(card)).toEqual(["380px", "96px"]);
+    // 拖完补的那一下 click 只落位置，不开人物浮窗。
+    expect(screen.queryByRole("dialog", { name: "人物" })).not.toBeInTheDocument();
+
+    // 阈值之内（差一个像素）仍然是一次点击：位置不动，浮窗照开。
+    fireEvent.pointerDown(card, { pointerId: 2, clientX: 100, clientY: 100, button: 0 });
+    fireEvent.pointerUp(card, { pointerId: 2, clientX: 101, clientY: 100 });
+    fireEvent.click(card);
+    expect(spotOf(card)).toEqual(["380px", "96px"]);
+    expect(screen.getByRole("dialog", { name: "人物" })).toBeInTheDocument();
+  });
+
+  it("拖动不重排 DOM：叠放靠 z，谁最后动过谁在上面", () => {
+    renderGame();
+
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    const order = () =>
+      [...canvas.querySelectorAll(".actor-card")].map((card) => card.getAttribute("data-actor-id"));
+    const before = order();
+
+    // 拿第一张（投影顺序里的第一个）拖动：从前是把它挪到 DOM 末尾，
+    // 浏览器会在节点被重新插入时释放指针捕获，第一次拖动就只走一步。
+    const first = canvas.querySelector(".actor-card");
+    if (!(first instanceof HTMLElement)) {
+      throw new Error("画布上没有角色卡");
+    }
+    drag(first, 40, 0);
+
+    expect(order()).toEqual(before);
+    expect(first.style.zIndex).toBe("1");
+    expect(canvas.querySelectorAll('.actor-card[style*="z-index: 0"]')).toHaveLength(
+      before.length - 1,
+    );
+  });
+
+  it("「复位」把卡放回初始排布：没挪过时它是禁着的", () => {
+    renderGame();
+
+    expect(screen.getByRole("button", { name: "复位" })).toBeDisabled();
+
+    const card = screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ });
+    drag(card, 60, 0);
+    expect(spotOf(card)).toEqual(["400px", "116px"]);
+
+    const reset = screen.getByRole("button", { name: "复位" });
+    expect(reset).toBeEnabled();
+    fireEvent.click(reset);
+
+    expect(spotOf(card)).toEqual(["340px", "116px"]);
+    expect(screen.getByRole("button", { name: "复位" })).toBeDisabled();
+  });
+
+  it("切去看世界地图再回来，摆好的位置还在", () => {
+    renderGame();
+
+    drag(screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ }), 40, 0);
+    openMap();
+    fireEvent.click(screen.getByRole("button", { name: "回到舞台" }));
+
+    // 位置活在页面这一层，不跟着画布卸载——不然看一眼地图回来就白摆了。
+    expect(spotOf(screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ }))).toEqual([
+      "380px",
+      "116px",
+    ]);
+  });
+});
+
+describe("StagePage：视口", () => {
+  /** 世界层此刻的平移：它就是画布「在看哪儿」。 */
+  function viewport(): string {
+    const world = screen
+      .getByRole("region", { name: "当前舞台" })
+      .querySelector<HTMLElement>(".stage-canvas__world");
+    if (world === null) {
+      throw new Error("画布上没有世界层");
+    }
+    return world.style.transform;
+  }
+
+  /** 在空白处拖一下：平移视口，不是拖卡（卡自己吃指针）。 */
+  function panCanvas(dx: number, dy: number) {
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    fireEvent.pointerDown(canvas, { pointerId: 3, clientX: 400, clientY: 300, button: 0 });
+    fireEvent.pointerMove(canvas, { pointerId: 3, clientX: 400 + dx, clientY: 300 + dy });
+    fireEvent.pointerUp(canvas, { pointerId: 3, clientX: 400 + dx, clientY: 300 + dy });
+  }
+
+  it("平移活得比画布久；「复位」把视口与卡片一起拨回去", () => {
+    renderGame();
+    expect(viewport()).toBe("translate(0px, 0px)");
+    expect(screen.getByRole("button", { name: "复位" })).toBeDisabled();
+
+    panCanvas(40, 20);
+    expect(viewport()).toBe("translate(40px, 20px)");
+
+    // 切去看世界地图再回来：视口还在原处，和卡片位置同一个待遇。
+    openMap();
+    fireEvent.click(screen.getByRole("button", { name: "回到舞台" }));
+    expect(viewport()).toBe("translate(40px, 20px)");
+
+    // 一颗键管两件事：视口回中央，角色卡回初始排布。
+    const card = screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ });
+    fireEvent.pointerDown(card, { pointerId: 4, clientX: 100, clientY: 100, button: 0 });
+    fireEvent.pointerMove(card, { pointerId: 4, clientX: 160, clientY: 100 });
+    fireEvent.pointerUp(card, { pointerId: 4, clientX: 160, clientY: 100 });
+    fireEvent.click(card);
+    expect(card.style.left).toBe("400px");
+
+    const reset = screen.getByRole("button", { name: "复位" });
+    expect(reset).toBeEnabled();
+    fireEvent.click(reset);
+
+    expect(viewport()).toBe("translate(0px, 0px)");
+    expect(screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ }).style.left).toBe("340px");
+    expect(screen.getByRole("button", { name: "复位" })).toBeDisabled();
+  });
+
+  it("换一间屋子：视口回到中央，上一间的没跟过来", () => {
+    const { rerender } = render(
+      <StagePage
+        view={crowGraveFixtures.active}
+        renderActions={() => null}
+        renderHistory={() => null}
+      />,
+    );
+    panCanvas(40, 20);
+    expect(viewport()).toBe("translate(40px, 20px)");
+
+    // 另一间屋子（stage id 不同）：上一间的视口没有意义。
+    rerender(
+      <StagePage
+        view={crowGraveFixtures.sealed}
+        renderActions={() => null}
+        renderHistory={() => null}
+      />,
+    );
+    expect(viewport()).toBe("translate(0px, 0px)");
+  });
+});

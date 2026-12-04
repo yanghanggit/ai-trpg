@@ -1,11 +1,53 @@
-import { useMemo } from "react";
+import {
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { GameView } from "../../../features/games/useGameView";
 import { SelfCardFace, type WornSlot, wornSummary } from "../deck/SelfCard";
 import { OTHER_ACTOR_KIND, type StageActor } from "../OtherActorDetail";
-import { useCanvasPan } from "../useCanvasPan";
+import { type PanControl, useCanvasPan } from "../useCanvasPan";
 import { layoutStage, type StagePoint } from "./stageView";
+import type { StageSlot } from "./useStageLayout";
 
 type Anchor = GameView["stage"]["anchors"][number];
+
+/** 拖起来要走过这么多像素才算拖动：阈值之内仍然是一次点击（点开浮窗）。 */
+const DRAG_THRESHOLD = 6;
+
+/** 拖起来的那张卡显式抬到最高：拖过去时它该压在别人上面。 */
+const DRAGGING_Z = 999;
+
+/** 卡片离画布边留的一条缝：贴边站住，卡本身不被画布的 `overflow: hidden` 切掉。 */
+const EDGE_GAP = 8;
+
+/**
+ * 夹边用的一份量：画布框、卡片半宽高、以及按下那一刻的平移量。
+ *
+ * 它在按下时量一次就够了——拖动期间画布不会跟着动（卡上按下时不启动平移）。
+ */
+type Limits = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  halfWidth: number;
+  halfHeight: number;
+  panX: number;
+  panY: number;
+};
+
+/** 一次拖动：从哪个指针、拖的是谁、按下时手指与卡片各自在哪。 */
+type DragSession = {
+  pointerId: number;
+  actorId: string;
+  fromPointer: StagePoint;
+  fromWorld: StagePoint;
+  limits: Limits | null;
+};
 
 /**
  * 当前舞台的画布：画的是这一间屋子，不是已知地图。
@@ -14,6 +56,9 @@ type Anchor = GameView["stage"]["anchors"][number];
  * 舞台上可以摸的锚点、以及在场所有人的卡。卡只有一种写法——类别 + 名字；自己的那张
  * 底下多三个槽的图标（穿着就亮）。点自己的卡进角色详情（换装在里面），点旁人的卡进人物浮窗。
  *
+ * 角色卡可以拖：位置是玩牌的人自己摆的（`useStageLayout`），只活在这次会话里。
+ * 拖的是排布不是画布——卡上按下不会带动世界；想摆到画布外面，先把画布挪一下让出位置。
+ *
  * 环境描写不铺在这里：它是给画布背板（将来的舞台图）准备的文本，折在舞台那颗珠子里。
  *
  * 「去哪儿」也不在这张画布上：地图是菜单里的一个入口。两张画布都能拖，坐标由
@@ -21,6 +66,9 @@ type Anchor = GameView["stage"]["anchors"][number];
  */
 export default function StageCanvas({
   view,
+  slots,
+  pan,
+  onMoveActor,
   worn,
   onOpenStage,
   onOpenAnchor,
@@ -28,6 +76,11 @@ export default function StageCanvas({
   onOpenActor,
 }: {
   view: GameView;
+  /** 每张卡此刻摆在哪（初始排布，或玩家挪过之后的排布）。 */
+  slots: ReadonlyMap<string, StageSlot>;
+  /** 视口的平移量：由页面拿着，看完世界地图回来还停在原处。 */
+  pan: PanControl;
+  onMoveActor: (actorId: string, point: StagePoint) => void;
   /** 自己身上那三格此刻穿着什么：主角卡的图标读它（含未提交的换装）。 */
   worn: readonly WornSlot[];
   onOpenStage: () => void;
@@ -37,13 +90,156 @@ export default function StageCanvas({
 }) {
   const { stage, viewer } = view;
   const layout = useMemo(() => layoutStage(stage), [stage]);
-  const others = stage.actors.filter((actor) => !actor.self);
-  const canvas = useCanvasPan();
+  const canvas = useCanvasPan(pan);
+  const surface = useRef<HTMLElement>(null);
+  const session = useRef<DragSession | null>(null);
+  /** 这一次按下之后有没有真的拖起来：拖过就不再把松手当成点击。 */
+  const dragged = useRef(false);
+  /** 按下的那张卡（可能还没越过阈值）：它一变就挂上/摘下全局的指针监听。 */
+  const [pressed, setPressed] = useState<string | null>(null);
+  /**
+   * 拖动中的位置：只活在这里，松手才交出去。
+   *
+   * 拖的是位置，不该每动一像素就重画整页（手牌、控制区、浮窗都在同一棵树上）。
+   * `pending` 是它的镜像：松手那一刻要读最后落点，读 state 只会读到旧闭包里的值。
+   */
+  const [live, setLive] = useState<{ actorId: string; point: StagePoint } | null>(null);
+  const pending = useRef<{ actorId: string; point: StagePoint } | null>(null);
+
+  /**
+   * 按下之后，移动与松手都听整个窗口的。
+   *
+   * 不靠元素自己的 pointer capture：卡片在拖动中一旦被重新插入文档，捕获会被浏览器
+   * 释放（`lostpointercapture`），拖动就只走第一步；手快于卡片时也会断。
+   * 用 `useLayoutEffect` 而不是 `useEffect`：监听要在下一次 pointermove 之前就挂上。
+   */
+  useLayoutEffect(() => {
+    if (pressed === null) {
+      return;
+    }
+
+    function onMove(event: PointerEvent) {
+      const active = session.current;
+      if (active === null || active.pointerId !== event.pointerId) {
+        return;
+      }
+      const dx = event.clientX - active.fromPointer.x;
+      const dy = event.clientY - active.fromPointer.y;
+      // 阈值之内还当是点击：不然想点开详情的人每次都会把卡搓动一两个像素。
+      if (!dragged.current && dx * dx + dy * dy < DRAG_THRESHOLD * DRAG_THRESHOLD) {
+        return;
+      }
+      dragged.current = true;
+      const next = {
+        actorId: active.actorId,
+        point: clampToCanvas(
+          { x: active.fromWorld.x + dx, y: active.fromWorld.y + dy },
+          active.limits,
+        ),
+      };
+      pending.current = next;
+      setLive(next);
+    }
+
+    function onEnd(event: PointerEvent) {
+      const active = session.current;
+      if (active === null || active.pointerId !== event.pointerId) {
+        return;
+      }
+      session.current = null;
+      setPressed(null);
+      const done = pending.current;
+      pending.current = null;
+      setLive(null);
+      // 拖过才落位：没越过阈值的一次点击不动排布。
+      if (done !== null) {
+        onMoveActor(done.actorId, done.point);
+      }
+    }
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onEnd);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onEnd);
+    };
+  }, [pressed, onMoveActor]);
+
+  /** 每张卡此刻该摆在哪：拖着的那张读本地落点，其余读页面那份排布。 */
+  function cardStyle(actorId: string): CSSProperties {
+    const slot = slots.get(actorId);
+    const point = live?.actorId === actorId ? live.point : slot;
+    return {
+      ...placeOf(point),
+      // 叠放按「谁最后动过」：拖起来的那张先抬到最高，松手后才落回它的层。
+      // 这些 z 被 `__world` 的 isolation 关在画布内，不会压到工具条与播放键。
+      zIndex: live?.actorId === actorId ? DRAGGING_Z : (slot?.z ?? 0),
+    };
+  }
+
+  /** 从卡片自己开始拖：量一次画布与卡片，之后只读差额。 */
+  function beginDrag(event: ReactPointerEvent<HTMLButtonElement>, actorId: string) {
+    // 只接主键：右键与中键不挪卡。
+    if (event.pointerType === "mouse" && event.button !== 0) {
+      return;
+    }
+    const slot = slots.get(actorId);
+    if (slot === undefined) {
+      return;
+    }
+    const element = event.currentTarget;
+    const box = surface.current?.getBoundingClientRect() ?? null;
+    session.current = {
+      pointerId: event.pointerId,
+      actorId,
+      fromPointer: { x: event.clientX, y: event.clientY },
+      fromWorld: { x: slot.x, y: slot.y },
+      limits:
+        box === null
+          ? null
+          : {
+              left: box.left,
+              top: box.top,
+              width: box.width,
+              height: box.height,
+              // 布局尺寸，不是悬浮放大之后的包围盒：夹边不该跟着放大抖。
+              halfWidth: element.offsetWidth / 2,
+              halfHeight: element.offsetHeight / 2,
+              panX: canvas.pan.x,
+              panY: canvas.pan.y,
+            },
+    };
+    // 每一次按下都从「还没拖」开始：拖到画布外松手那次不会有 click，不能把它带下去。
+    dragged.current = false;
+    pending.current = null;
+    setPressed(actorId);
+  }
+
+  /** 松手之后浏览器还会补一次 click：拖过的那一下只落位置，不再开浮窗。 */
+  function openUnlessDragged(open: () => void) {
+    // 用过一次就清掉：拖完之后按键盘 Enter（不走 pointerdown）也该开得开。
+    const wasDragged = dragged.current;
+    dragged.current = false;
+    if (wasDragged) {
+      return;
+    }
+    open();
+  }
+
+  /** 两张卡共用的一套指针事件：按下开始算差额，移动与松手都在窗口上听。 */
+  function dragHandlers(actorId: string) {
+    return {
+      onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => beginDrag(event, actorId),
+    };
+  }
 
   return (
     <section
       className={canvas.dragging ? "stage-canvas stage-canvas--dragging" : "stage-canvas"}
       aria-label="当前舞台"
+      ref={surface}
       onPointerDown={canvas.startDrag}
       onPointerMove={canvas.moveDrag}
       onPointerUp={canvas.endDrag}
@@ -82,35 +278,81 @@ export default function StageCanvas({
           </button>
         ))}
 
-        {/* 自己：卡面与旁人同款，底下多三个槽的图标。 */}
-        <button
-          type="button"
-          className="card card--self actor-card actor-card--self"
-          style={placeOf(layout.actors.get(viewer.actorId))}
-          aria-label={`主角 ${viewer.name}（${wornSummary(worn)}）`}
-          data-actor-id={viewer.actorId}
-          onClick={onOpenSelf}
-        >
-          <SelfCardFace name={viewer.name} worn={worn} />
-        </button>
-
-        {others.map((actor) => (
-          <button
-            key={actor.actorId}
-            type="button"
-            className={`card actor-card${actor.alive ? "" : " card--faded"}`}
-            style={placeOf(layout.actors.get(actor.actorId))}
-            aria-label={`${OTHER_ACTOR_KIND} ${actor.name}`}
-            data-actor-id={actor.actorId}
-            onClick={() => onOpenActor(actor)}
-          >
-            <span className="card__kind">{OTHER_ACTOR_KIND}</span>
-            <span className="card__title">{actor.name}</span>
-          </button>
-        ))}
+        {stage.actors.map((actor) => {
+          const dragging = live?.actorId === actor.actorId;
+          // 自己：卡面与旁人同款，底下多三个槽的图标。
+          if (actor.self) {
+            return (
+              <button
+                key={actor.actorId}
+                type="button"
+                className={`card card--self actor-card actor-card--self${dragging ? " actor-card--dragging" : ""}`}
+                style={cardStyle(actor.actorId)}
+                aria-label={`主角 ${viewer.name}（${wornSummary(worn)}）`}
+                data-actor-id={viewer.actorId}
+                {...dragHandlers(actor.actorId)}
+                onClick={() => openUnlessDragged(onOpenSelf)}
+              >
+                <SelfCardFace name={viewer.name} worn={worn} />
+              </button>
+            );
+          }
+          return (
+            <button
+              key={actor.actorId}
+              type="button"
+              className={`card actor-card${actor.alive ? "" : " card--faded"}${
+                dragging ? " actor-card--dragging" : ""
+              }`}
+              style={cardStyle(actor.actorId)}
+              aria-label={`${OTHER_ACTOR_KIND} ${actor.name}`}
+              data-actor-id={actor.actorId}
+              {...dragHandlers(actor.actorId)}
+              onClick={() => openUnlessDragged(() => onOpenActor(actor))}
+            >
+              <span className="card__kind">{OTHER_ACTOR_KIND}</span>
+              <span className="card__title">{actor.name}</span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
+}
+
+/**
+ * 把落点夹回画布：卡可以摆到任何地方，但不许整张跑出画布（那边被 `overflow: hidden` 切掉，
+ * 就再也拖不回来了）。想摆得更远，先挪画布——平移一改，「画布里」这一圈也跟着挪。
+ *
+ * 坐标是「世界」坐标（原点在画布中心），屏幕位置 = 画布中心 + 平移 + 世界坐标，
+ * 所以夹边要先把画布框换算回同一套坐标。量不到尺寸（没有布局的环境）时原样返回。
+ */
+function clampToCanvas(point: StagePoint, limits: Limits | null): StagePoint {
+  if (limits === null || limits.width <= 0 || limits.height <= 0) {
+    return point;
+  }
+  const centerX = limits.left + limits.width / 2 + limits.panX;
+  const centerY = limits.top + limits.height / 2 + limits.panY;
+  return {
+    x: clamp(
+      point.x,
+      limits.left + EDGE_GAP + limits.halfWidth - centerX,
+      limits.left + limits.width - EDGE_GAP - limits.halfWidth - centerX,
+    ),
+    y: clamp(
+      point.y,
+      limits.top + EDGE_GAP + limits.halfHeight - centerY,
+      limits.top + limits.height - EDGE_GAP - limits.halfHeight - centerY,
+    ),
+  };
+}
+
+/** 卡比画布还大时两头会倒挂：那就放在正中，至少还看得见一半。 */
+function clamp(value: number, min: number, max: number): number {
+  if (min > max) {
+    return (min + max) / 2;
+  }
+  return Math.min(max, Math.max(min, value));
 }
 
 /** 世界坐标 → 画布坐标：元素自己的中心落在那个点上（见 CSS 的 translate(-50%,-50%)）。 */
