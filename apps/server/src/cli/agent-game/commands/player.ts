@@ -33,8 +33,6 @@ const GROUP = "玩家动作";
 
 const gameAndActor = { game: gameRef, actor: actorRef };
 
-/** 每句台词只差目标与内容：`say` / `whisper` / `call` 的参数形状相同。 */
-
 const messageOption = () => requiredOption("--message <text>", "内容文本");
 
 const targetOption = (flags = "--target <actorName>", description = "目标 actor 名称") =>

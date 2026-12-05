@@ -15,9 +15,9 @@ import type { ResolvedCall } from "../settle-plan/types";
 /**
  * 用目标的真名跨舞台传话。
  *
- * 这是控制面/测试动作：目标必须写 `actors.name`（真名），不接受 #编号 或 id。
- * 目标必须在其他舞台，且双方都必须拥有 `call` 能力。只有目标听见；
- * 传音不在结构上携带发起人：来源身份只能由发起人自己写进 message。
+ * 目标必须写 `actors.name`（真名），不接受 #编号 或 id；必须在其他舞台，
+ * 且双方都必须拥有 `call` 能力。只有目标听见；
+ * 传音不在结构上携带发起人：要让对方知道是谁，得自己写进 message。
  */
 export function buildCallTool(): ToolDefinition {
   return {
