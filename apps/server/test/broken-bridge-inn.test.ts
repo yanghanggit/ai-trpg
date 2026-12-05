@@ -15,7 +15,7 @@ function actor(key: string) {
 describe("broken-bridge-inn seed world", () => {
   it("keeps one room and three talking actors in it", () => {
     expect(world.worldName).toBe("断桥客栈的故事");
-    expect(world.contentVersion).toBe("broken-bridge-inn.v2");
+    expect(world.contentVersion).toBe("broken-bridge-inn.v3");
     expect(world.stages.map((stage) => stage.name)).toEqual(["炉厅"]);
     expect(world.connections).toEqual([]);
     expect(world.actors.map((entry) => entry.name)).toEqual(["温娜", "戈特", "无名旅人"]);

@@ -22,23 +22,23 @@ function renderDialog(item: Item, overrides: Partial<Parameters<typeof ItemDialo
 
 describe("道具详情", () => {
   it("穿着的那件：状态说穿在哪，详情里不摆卸下", () => {
-    renderDialog(itemOf("湿透的旧斗篷"));
+    renderDialog(itemOf("旧斗篷"));
 
-    expect(screen.getByRole("dialog", { name: "湿透的旧斗篷" })).toHaveTextContent("护甲 · 穿着");
+    expect(screen.getByRole("dialog", { name: "旧斗篷" })).toHaveTextContent("护甲 · 穿着");
     // 换装只有角色详情一个入口：这里再摆一颗就是第二个入口、第二份禁用理由。
     expect(screen.queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
   });
 
   it("没穿的那件：只读，详情里不再摆穿上按钮", () => {
-    renderDialog(itemOf("干羊毛斗篷"));
+    renderDialog(itemOf("羊毛斗篷"));
 
-    expect(screen.getByRole("dialog", { name: "干羊毛斗篷" })).toHaveTextContent("护甲");
+    expect(screen.getByRole("dialog", { name: "羊毛斗篷" })).toHaveTextContent("护甲");
     expect(screen.queryByRole("button", { name: "穿上" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
   });
 
   it("穿不上的东西：直说穿不上，没有槽位标记，也没有操作按钮", () => {
-    renderDialog({ ...itemOf("干羊毛斗篷"), wearableSlot: undefined, wornSlot: undefined });
+    renderDialog({ ...itemOf("羊毛斗篷"), wearableSlot: undefined, wornSlot: undefined });
 
     // 不可穿戴已经写在「大类」里了。
     expect(screen.queryByText("穿戴")).not.toBeInTheDocument();
@@ -47,37 +47,37 @@ describe("道具详情", () => {
   });
 
   it("牌库上层：用宽详情面板，未穿的不摆按钮", () => {
-    renderDialog(itemOf("干羊毛斗篷"), { modal: true });
+    renderDialog(itemOf("羊毛斗篷"), { modal: true });
 
     const panel = document.querySelector(".item-detail--modal");
     expect(panel).not.toBeNull();
     expect(screen.queryByRole("button", { name: "穿上" })).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: "立绘预留" })).toBeInTheDocument();
     // 原生 dialog 只留一个 dialog 角色，面板自己不再抢一份。
-    expect(screen.getAllByRole("dialog", { name: "干羊毛斗篷" })).toHaveLength(1);
+    expect(screen.getAllByRole("dialog", { name: "羊毛斗篷" })).toHaveLength(1);
   });
 
   it("手牌同层详情：只读，不摆按钮", () => {
-    renderDialog(itemOf("湿透的旧斗篷"), { layer: true });
+    renderDialog(itemOf("旧斗篷"), { layer: true });
 
-    expect(screen.getByRole("dialog", { name: "湿透的旧斗篷" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "旧斗篷" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "穿上" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
   });
 
   it("同层详情给立绘留位置：和角色详情同一套框", () => {
-    renderDialog(itemOf("干羊毛斗篷"), { layer: true });
+    renderDialog(itemOf("羊毛斗篷"), { layer: true });
 
     const art = screen.getByRole("img", { name: "立绘预留" });
     expect(art).toBeInTheDocument();
-    expect(art).toHaveTextContent("干羊毛斗篷");
+    expect(art).toHaveTextContent("羊毛斗篷");
     // 大类名只说它是什么：护甲就说护甲，「装备」是武器 / 护甲 / 饰品的上位说法。
     expect(art).toHaveTextContent("护甲");
-    expect(screen.getByRole("dialog", { name: "干羊毛斗篷" })).toContainElement(art);
+    expect(screen.getByRole("dialog", { name: "羊毛斗篷" })).toContainElement(art);
   });
 
   it("护甲读出来的是格挡", () => {
-    renderDialog(itemOf("干羊毛斗篷"));
+    renderDialog(itemOf("羊毛斗篷"));
 
     expect(screen.getByText("读数")).toBeInTheDocument();
     expect(screen.getByText("格挡 2")).toBeInTheDocument();

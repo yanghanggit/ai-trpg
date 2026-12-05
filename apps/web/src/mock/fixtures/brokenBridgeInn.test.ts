@@ -40,8 +40,8 @@ describe("断桥客栈 fixture", () => {
     expect(changed.viewer.items.map((item) => item.name)).toEqual(
       view.viewer.items.map((item) => item.name),
     );
-    expect(wornIn(view.viewer.items)).toEqual(["湿透的旧斗篷", "灰羊毛围巾"]);
-    expect(wornIn(changed.viewer.items)).toEqual(["干羊毛斗篷"]);
+    expect(wornIn(view.viewer.items)).toEqual(["旧斗篷", "灰羊毛围巾"]);
+    expect(wornIn(changed.viewer.items)).toEqual(["羊毛斗篷"]);
   });
 
   it("行囊塞满：手牌够多，能真的横向滚", () => {
@@ -52,7 +52,7 @@ describe("断桥客栈 fixture", () => {
     expect(packed.viewer.items).toHaveLength(16);
     expect(unworn).toHaveLength(14);
     expect(unworn.map((item) => item.name)).toEqual(
-      expect.arrayContaining(["干羊毛斗篷", "贴身的骨符", "粗麻绳", "缺口的陶片"]),
+      expect.arrayContaining(["羊毛斗篷", "贴身的骨符", "粗麻绳", "缺口的陶片"]),
     );
   });
 

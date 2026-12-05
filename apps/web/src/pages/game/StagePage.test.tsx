@@ -329,8 +329,8 @@ describe("StagePage", () => {
     expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
 
     // 侧板不是模态：底部手牌没被遮罩吃掉，未装备的那件仍然点得开。
-    fireEvent.click(screen.getByRole("button", { name: /干羊毛斗篷/ }));
-    expect(screen.getByRole("dialog", { name: "干羊毛斗篷" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /羊毛斗篷/ }));
+    expect(screen.getByRole("dialog", { name: "羊毛斗篷" })).toBeInTheDocument();
   });
 
   it("手牌详情锁定上移：点第二张，第一张复位，详情换过去", () => {
@@ -478,16 +478,16 @@ describe("StagePage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
-    const worn = within(detail).getByRole("button", { name: /湿透的旧斗篷/ });
+    const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
     expect(worn).toHaveTextContent("卸下");
 
     fireEvent.click(worn);
     // 一次点击就是一次提交：没有草稿，没提交前界面也不会自己先改一份。
-    expect(equipment.onUnequip).toHaveBeenCalledWith("湿透的旧斗篷");
+    expect(equipment.onUnequip).toHaveBeenCalledWith("旧斗篷");
     expect(equipment.onEquip).not.toHaveBeenCalled();
     // 详情不关，也不开道具浮窗。
     expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
-    expect(screen.queryByRole("dialog", { name: "湿透的旧斗篷" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "旧斗篷" })).not.toBeInTheDocument();
   });
 
   it("换装攒下之后：圆键变成「更新外观」，别的入口都挡住", () => {
@@ -511,7 +511,7 @@ describe("StagePage", () => {
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     // 还能接着拨：编辑不烧回合，只有交出去那一下用掉这个回合。
-    expect(within(detail).getByRole("button", { name: /湿透的旧斗篷/ })).toBeEnabled();
+    expect(within(detail).getByRole("button", { name: /旧斗篷/ })).toBeEnabled();
     // 立绘角上的「!」只是提示，不是第二个提交入口。
     expect(document.querySelector(".detail-art__pending")).not.toBeNull();
     expect(within(detail).queryByRole("button", { name: "!" })).toBeNull();
@@ -622,14 +622,14 @@ describe("StagePage", () => {
       fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
       fireEvent.click(
         within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
-          name: /湿透的旧斗篷/,
+          name: /旧斗篷/,
         }),
       );
 
       // 服务端落了账、投影重读一遍：那件回到手牌，于是要把它滚进可视区。
       rerender(<StagePage view={innFixtures.changed} {...props} />);
       await waitFor(() => {
-        expect(document.querySelector('[data-hand-card="湿透的旧斗篷"]')?.scrollIntoView).toBe(spy);
+        expect(document.querySelector('[data-hand-card="旧斗篷"]')?.scrollIntoView).toBe(spy);
       });
     } finally {
       Element.prototype.scrollIntoView = original;
@@ -655,8 +655,8 @@ describe("StagePage", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /干羊毛斗篷/ }));
-    expect(screen.getByRole("dialog", { name: "干羊毛斗篷" })).toHaveTextContent("护甲");
+    fireEvent.click(screen.getByRole("button", { name: /羊毛斗篷/ }));
+    expect(screen.getByRole("dialog", { name: "羊毛斗篷" })).toHaveTextContent("护甲");
     expect(screen.queryByRole("button", { name: "装备" })).not.toBeInTheDocument();
 
     // 投影重读了一遍：同一层详情上，那件已经穿在身上；穿脱不在详情里做。
@@ -678,7 +678,7 @@ describe("StagePage", () => {
       />,
     );
 
-    const item = screen.getByRole("dialog", { name: "干羊毛斗篷" });
+    const item = screen.getByRole("dialog", { name: "羊毛斗篷" });
     expect(item).toHaveTextContent("护甲 · 穿着");
     expect(within(item).queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
   });
@@ -863,7 +863,7 @@ describe("StagePage：回合与按键", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
-    const worn = within(detail).getByRole("button", { name: /湿透的旧斗篷/ });
+    const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
     // 不在自己的回合：装备操作全部冻结，但面板不解释「为什么」——没轮到自己不是错。
     expect(worn).toBeDisabled();
     expect(document.querySelector(".actor-hint")).toBeNull();
@@ -888,7 +888,7 @@ describe("StagePage：回合与按键", () => {
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     // 轮到我了，只是这个角色不会换装：门禁读引擎那份动作清单，不按道具大类猜。
     expect(screen.getByText("这个角色不会换装：内容里没声明这个动作")).toBeInTheDocument();
-    const worn = within(detail).getByRole("button", { name: /湿透的旧斗篷/ });
+    const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
     expect(worn).toBeDisabled();
     expect(worn).toHaveAttribute("title", "这个角色不会换装：内容里没声明这个动作");
     fireEvent.click(worn);

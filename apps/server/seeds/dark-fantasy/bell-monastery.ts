@@ -267,7 +267,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "patched-cloak",
           name: "补丁斗篷",
-          description: "厚重的旧呢斗篷，补丁上结着石灰与新土，下摆有一片洗不掉的暗褐血渍。",
+          description: "厚重的旧呢斗篷，补丁上结着一层干硬的石灰，下摆有一片洗不掉的暗褐血渍。",
           kind: "armor" as const,
           count: 1,
           stats: { block: 3 },
@@ -367,7 +367,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "yellow-shroud",
           name: "发黄的裹尸布",
-          description: "半幅发黄的粗麻裹尸布，布角沾着湿泥与石灰，还留着尸坑的霉味。",
+          description: "半幅发黄的粗麻裹尸布，布角结着干泥与石灰，还留着尸坑的霉味。",
           kind: "armor" as const,
           count: 1,
           stats: { block: 2 },

@@ -4,7 +4,7 @@
 
 ## 模型
 
-- `actor_signatures` 存稳定形态，一个 actor 同时只有一条在用；换装不改写 `form`。
+- `actor_signatures` 存稳定形态，一个 actor 同时只有一条在用；换装不改写 `form`。形态因此也不写由环境当场赋予、又能被环境拿回去的状态，界线与道具文本同一条（见[道具](items.md)）。
 - `appearances` 是 append-only 渲染记录：每个签名只有一条当前记录，历史不覆盖、不删除。每行带输入哈希 `key`，同 key 即同一张快照。快照按签名分区——key 描述的是「这张脸」，不是「这个人」，同一个 key 只会在同一签名内命中。`ActorState.appearance` 只带展示文本与那条记录的 id。
 - `equipment` 是槽位到道具名的索引，穿戴状态只由 actor 维护。
 - `actor_conditions` 存非穿戴的可见状态：活着是空的，死亡时记姿态、表面与结构三句事实。它同样是 append-only、每个 actor 一条当前行。

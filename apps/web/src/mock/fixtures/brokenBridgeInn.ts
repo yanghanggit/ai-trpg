@@ -20,7 +20,7 @@ const game = {
   slug: "mock-inn",
   status: "active" as const,
   version: 3,
-  contentVersion: "broken-bridge-inn.v2",
+  contentVersion: "broken-bridge-inn.v3",
 };
 
 type Item = GameView["viewer"]["items"][number];
@@ -32,20 +32,20 @@ type Item = GameView["viewer"]["items"][number];
  */
 const items: Item[] = [
   {
-    name: "湿透的旧斗篷",
+    name: "旧斗篷",
     kind: "armor",
     kindLabel: "护甲",
     reads: [{ label: "格挡", value: 1 }],
-    description: "粗呢斗篷在雨里泡透了，下摆滴着泥水，肩缝磨得发白；兜帽的边缘已经卷起。",
+    description: "粗呢斗篷，下摆盖到膝盖，肩缝磨得发白；兜帽的边缘已经卷起。",
     wearableSlot: { key: "armor", label: "护甲" },
     wornSlot: { key: "armor", label: "护甲" },
   },
   {
-    name: "干羊毛斗篷",
+    name: "羊毛斗篷",
     kind: "armor",
     kindLabel: "护甲",
     reads: [{ label: "格挡", value: 2 }],
-    description: "从行李底层翻出来的一件干羊毛斗篷，领口缝着补丁，还带着旧行李的霉味。",
+    description: "从行李底层翻出来的一件羊毛斗篷，领口缝着补丁，还带着旧行李的霉味。",
     wearableSlot: { key: "armor", label: "护甲" },
   },
   {
@@ -163,19 +163,19 @@ const packedItems: Item[] = [
   },
 ];
 
-/** 换装之后：干斗篷上身，另外两件都退回背包（四件一件不少）。 */
+/** 换装之后：羊毛斗篷上身，另外两件都退回背包（四件一件不少）。 */
 const dressedItems: Item[] = items.map((item) => {
   const { wornSlot: _dropped, ...rest } = item;
-  return item.name === "干羊毛斗篷" ? { ...rest, wornSlot: { key: "armor", label: "护甲" } } : rest;
+  return item.name === "羊毛斗篷" ? { ...rest, wornSlot: { key: "armor", label: "护甲" } } : rest;
 });
 
-/** 玩家是那个无名旅人：湿斗篷与围巾都在身上，行李里还有一件干的与一枚骨符。 */
+/** 玩家是那个无名旅人：旧斗篷与围巾都在身上，行李里还有一件备用的与一枚骨符。 */
 const viewer = {
   actorId: "t1",
   signatureId: "s3",
   name: "无名旅人",
   appearance:
-    "湿透的旧斗篷一直盖到膝盖，兜帽压得很低，只露出下巴和一段发白的嘴唇；领口绕着一条湿透的灰羊毛围巾，末端贴在胸口；靴子上全是泥，走路时几乎没有声音。",
+    "被雨泡透的旧斗篷一直盖到膝盖，兜帽压得很低，只露出下巴和一段发白的嘴唇；领口绕着一条湿透的灰羊毛围巾，末端贴在胸口；靴子上全是泥，走路时几乎没有声音。",
   concealed: false,
   appearanceStale: false,
   hp: 20,
@@ -185,7 +185,7 @@ const viewer = {
     { key: "wisdom", label: "智慧", value: 6 },
     { key: "agility", label: "敏捷", value: 6 },
   ],
-  // 没有武器（伤害 = 力量），格挡来自湿斗篷那 1 点。
+  // 没有武器（伤害 = 力量），格挡来自旧斗篷那 1 点。
   finals: [
     { key: "damage", label: "伤害", value: 10 },
     { key: "block", label: "格挡", value: 1 },
@@ -233,7 +233,7 @@ const stage = {
       token: "无名旅人",
       name: "无名旅人",
       appearance:
-        "湿透的旧斗篷一直盖到膝盖，兜帽压得很低，只露出下巴和一段发白的嘴唇；领口绕着一条湿透的灰羊毛围巾。",
+        "旧斗篷一直盖到膝盖，兜帽压得很低，只露出下巴和一段发白的嘴唇；领口绕着一条湿透的灰羊毛围巾。",
       self: true,
       alive: true,
     },
@@ -282,7 +282,7 @@ const names = [
 ];
 
 export const innFixtures = {
-  /** 开局：湿斗篷与围巾都在身上，三个人都在炉厅。 */
+  /** 开局：旧斗篷与围巾都在身上，三个人都在炉厅。 */
   active: {
     game,
     // 公共事件流走到第几条：与这一份的「记录」对得上（36 条）。
@@ -308,7 +308,7 @@ export const innFixtures = {
   },
 
   /**
-   * 换装之后：干羊毛斗篷上身，湿斗篷与围巾退回背包。
+   * 换装之后：羊毛斗篷上身，旧斗篷与围巾退回背包。
    *
    * 与开局的差别有三处：外观文本、版本号、哪件带着「穿在哪」。包里的东西一件不少。
    */
@@ -318,7 +318,7 @@ export const innFixtures = {
     viewer: {
       ...viewer,
       items: dressedItems,
-      // 干羊毛斗篷 2 点格挡。
+      // 羊毛斗篷 2 点格挡。
       finals: [
         { key: "damage", label: "伤害", value: 10 },
         { key: "block", label: "格挡", value: 2 },
@@ -402,7 +402,7 @@ export const innHistory = {
       targetActorId: "g1",
     }),
     message(26, "equip", "无名旅人穿上了贴身的骨符（饰品）。", { sourceActorId: "t1" }),
-    message(27, "appearance", "无名旅人的可见外观变了：湿斗篷外多了一枚贴在腰上的旧骨片。", {
+    message(27, "appearance", "无名旅人的可见外观变了：旧斗篷外多了一枚贴在腰上的旧骨片。", {
       sourceActorId: "t1",
     }),
     message(28, "whisper", "戈特对无名旅人耳语：那枚骨头别让旁人看见。", {
@@ -435,7 +435,7 @@ export const innHistory = {
     }),
     message(3, "announce", "温娜公开说：今夜谁都别上楼。", { sourceActorId: "w1" }),
     // 换装的两行：穿脱一条（谁把什么穿到哪个槽），外观重算一条（带新外观全文）。
-    message(4, "equip", "无名旅人穿上了干羊毛斗篷（护甲）。", { sourceActorId: "t1" }),
+    message(4, "equip", "无名旅人穿上了羊毛斗篷（护甲）。", { sourceActorId: "t1" }),
     message(5, "appearance", "无名旅人的可见外观变了：干燥的羊毛斗篷披在肩上，领口的补丁朝外。", {
       sourceActorId: "t1",
     }),
