@@ -67,7 +67,7 @@ export function registerTurnCommands(program: Command): void {
   addApiCommand(program, {
     name: "pass",
     group: GROUP,
-    summary: "记空回合：这一轮跳过，顺位计数照加",
+    summary: "记空回合：这一遍跳过，时刻照走一格",
     options: [
       gameOption(),
       requiredOption("--actor <names...>", "actor 名称，可重复用或一次给多个"),

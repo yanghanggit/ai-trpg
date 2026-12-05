@@ -660,12 +660,7 @@ async function dispatchDeathTasks(
   }
 }
 
-/**
- * 记一条推进：这一回合顺位算出的期望名次、实际推的名次、两者是否一致。
- *
- * 只记录、不判罚：判据还没定，先把事实攒在过程轨迹里。推的人不在顺位上（开顺位后才加入
- * 世界）时“是否一致”无从谈起，记成空，不假装它是偏离。
- */
+/** 记一条 `dispatch` 轨迹：顺位期望的名次、实际推的名次、是否一致。只记录，不判罚。 */
 async function recordDispatch(input: {
   trace: TraceContext | undefined;
   order: ActionOrderState;
@@ -686,8 +681,7 @@ async function recordDispatch(input: {
  * 按给定名单逐个推进模型决策的 actor 回合。
  *
  * 不代选目标也没有「全部」开关：顺序、每人一次模型调用、撞上已死或被接管的 actor
- * 直接失败，都由调用方承担；重名去重，其余不筛。落账成功后在顺位上 +1，没有进行中
- * 的顺位就不记——顺位是记录，不影响这一回合能不能跑。
+ * 直接失败，都由调用方承担；重名去重，其余不筛。顺位只是记录，不影响这一回合能不能跑。
  */
 export async function advanceNpc(
   db: Database,
