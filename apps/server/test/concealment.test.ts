@@ -26,6 +26,7 @@ import { damageActor } from "../src/game/persistence/actors";
 import type { World } from "../src/game/world-definition";
 import { DEMO_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
+import { allowAllDialogue } from "./test-dialogue-judge";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -173,17 +174,23 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     // 名字指向被隐匿者时按「找不到」拒绝，不确认他在这里。
     await seat(slug, "守烬人");
     await expect(
-      playerSay(handle.db, slug, "守烬人", {
-        targetActorRef: "缄默抄经人",
-        message: "出来。",
-      }),
+      playerSay(
+        handle.db,
+        slug,
+        "守烬人",
+        { targetActorRef: "缄默抄经人", message: "出来。" },
+        { judge: allowAllDialogue },
+      ),
     ).rejects.toThrow("找不到");
     await seat(slug, "守烬人");
     await expect(
-      playerSay(handle.db, slug, "守烬人", {
-        targetActorRef: `#${scribe.signature.seq}`,
-        message: "出来。",
-      }),
+      playerSay(
+        handle.db,
+        slug,
+        "守烬人",
+        { targetActorRef: `#${scribe.signature.seq}`, message: "出来。" },
+        { judge: allowAllDialogue },
+      ),
     ).rejects.toThrow("找不到");
   });
 
@@ -191,10 +198,13 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     const slug = await create();
     await gather(slug);
     await seat(slug, "缄默抄经人");
-    const result = await playerSay(handle.db, slug, "缄默抄经人", {
-      targetActorRef: "守烬人",
-      message: "别动。",
-    });
+    const result = await playerSay(
+      handle.db,
+      slug,
+      "缄默抄经人",
+      { targetActorRef: "守烬人", message: "别动。" },
+      { judge: allowAllDialogue },
+    );
     expect(result.ok).toBe(true);
 
     const state = await getGameState(handle.db, slug);
@@ -215,10 +225,13 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     const slug = await create();
     await gather(slug, true);
     await seat(slug, "缄默抄经人");
-    const result = await playerWhisper(handle.db, slug, "缄默抄经人", {
-      targetActorRef: "守烬人",
-      message: "有人在等你。",
-    });
+    const result = await playerWhisper(
+      handle.db,
+      slug,
+      "缄默抄经人",
+      { targetActorRef: "守烬人", message: "有人在等你。" },
+      { judge: allowAllDialogue },
+    );
     expect(result.ok).toBe(true);
 
     const state = await getGameState(handle.db, slug);
@@ -234,10 +247,13 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
   it("远端传话不破隐：目标听见，旁人看不到现身", async () => {
     const slug = await create();
     await seat(slug, "缄默抄经人");
-    const result = await playerCall(handle.db, slug, "缄默抄经人", {
-      targetActorName: "守烬人",
-      message: "在门廊等我。",
-    });
+    const result = await playerCall(
+      handle.db,
+      slug,
+      "缄默抄经人",
+      { targetActorName: "守烬人", message: "在门廊等我。" },
+      { judge: allowAllDialogue },
+    );
     expect(result.ok).toBe(true);
     const state = await getGameState(handle.db, slug);
     expect(actorIn(state, "缄默抄经人").concealed).toBe(true);
@@ -304,10 +320,13 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
 
     // 显式 hide 幂等；reveal 让旁人看见，随后还能再 hide。
     await seat(slug, "缄默抄经人");
-    const hinted = await playerSay(handle.db, slug, "缄默抄经人", {
-      targetActorRef: "守烬人",
-      message: "我在这里。",
-    });
+    const hinted = await playerSay(
+      handle.db,
+      slug,
+      "缄默抄经人",
+      { targetActorRef: "守烬人", message: "我在这里。" },
+      { judge: allowAllDialogue },
+    );
     expect(hinted.ok).toBe(true);
     expect(actorIn(await getGameState(handle.db, slug), "缄默抄经人").concealed).toBe(false);
 
