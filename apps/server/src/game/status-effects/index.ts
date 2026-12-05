@@ -4,4 +4,5 @@ export {
   type StatusEffectTickOptions,
   type StatusEffectTickResult,
   tickActorStatusEffects,
+  visibleEffectsChanged,
 } from "./tick";

@@ -16,6 +16,7 @@ import {
   createGame,
   getGameMemories,
   getGameState,
+  listGameMessages,
   parseAppearance,
   playerEquip,
   playerGive,
@@ -25,8 +26,9 @@ import {
   takeActorControl,
   updateAppearance,
 } from "../src/game";
-import { setActorConcealed } from "../src/game/persistence/actors";
-import { advanceAppearance } from "../src/game-ops";
+import { type StatusEffectInput, toStatusEffect } from "../src/game/kernel/status-effects";
+import { setActorConcealed, setActorStatusEffects } from "../src/game/persistence/actors";
+import { advanceAppearance, passTurn } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -93,6 +95,36 @@ class WornAwareAppearanceService implements ChatCompletionService {
     const text = request.inputMessage.includes("补丁斗篷")
       ? "披着补丁斗篷，手背沾着新土。"
       : "只穿旧衬衣，手背沾着新土。";
+    const toolCalls: ToolCall[] = [
+      {
+        id: randomUUID(),
+        type: "function",
+        function: {
+          name: "submit_appearance",
+          arguments: JSON.stringify({ appearance: text }),
+        },
+      },
+    ];
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "", toolCalls },
+      finishReason: "tool_calls",
+      toolCalls,
+    });
+  }
+}
+
+/** 文本随「淋湿」这一条效果变化的假服务：到期前后必须写出两段不同的样子。 */
+class EffectAwareAppearanceService implements ChatCompletionService {
+  calls = 0;
+  observation = "";
+
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    this.calls += 1;
+    this.observation = request.inputMessage;
+    const text = request.inputMessage.includes("淋湿")
+      ? "披着旧衬衣，靴口一圈深色。"
+      : "披着旧衬衣，靴口是干的。";
     const toolCalls: ToolCall[] = [
       {
         id: randomUUID(),
@@ -736,5 +768,137 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
     });
     expect(result.ok).toBe(false);
     expect(result.reason).toContain("不能包含角色名");
+  });
+});
+
+describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
+  let handle: DatabaseHandle;
+
+  beforeAll(async () => {
+    handle = openDatabase("TEST_DATABASE_URL");
+    await runMigrations(handle.db);
+    await resetDomainData(handle.db);
+    await seedDemoData(handle.db);
+  });
+
+  afterAll(async () => {
+    await handle.pool.end();
+  });
+
+  /** 这一局的奥德里克；多数断言只看他的外观、效果与 hp。 */
+  const keeperOf = async (slug: string) => {
+    const state = await getGameState(handle.db, slug);
+    const keeper = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克");
+    if (!keeper) {
+      throw new Error("缺少奥德里克");
+    }
+    return keeper;
+  };
+
+  /** 建一局并把奥德里克的效果设成给的那组。 */
+  const withEffects = async (name: string, effects: readonly StatusEffectInput[]) => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name,
+      world: BELL_MONASTERY_WORLD,
+    });
+    const keeper = await keeperOf(created.game.slug);
+    await setActorStatusEffects(handle.db, keeper.id, effects.map(toStatusEffect), new Date());
+    return created;
+  };
+
+  const wet = (duration: number) => ({
+    key: "drenched",
+    name: "淋湿",
+    content: "雨还没干。",
+    appearance: "靴口一圈深色。",
+    duration,
+  });
+
+  it("可见效果进公式，时长变化不改变 key", async () => {
+    const created = await withEffects("效果进公式测试局", [wet(3)]);
+    const { renderer, calls } = fixedRenderer("test:effects", "披着旧衬衣，靴口一圈深色。");
+
+    const first = await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { renderer });
+    expect(first.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.task).toContain("## 当前状态");
+    expect(calls[0]?.task).toContain("- 淋湿：靴口一圈深色。");
+    expect(calls[0]?.task).toContain("以状态为准");
+    expect(calls[0]?.effects).toEqual([
+      { key: "drenched", name: "淋湿", appearance: "靴口一圈深色。" },
+    ]);
+
+    // 时长不进公式：减一之后是同一张快照，不烧一次推理。
+    const keeper = await keeperOf(created.game.slug);
+    await setActorStatusEffects(handle.db, keeper.id, [toStatusEffect(wet(2))], new Date());
+    const second = await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { renderer });
+    expect(second.reused).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("效果顺序不改变 key，没写可见文本的效果不参与", async () => {
+    const first = { key: "a", name: "甲", content: "甲。", appearance: "左手缠着布。" };
+    const second = { key: "b", name: "乙", content: "乙。", appearance: "袖口是湿的。" };
+    const created = await withEffects("效果顺序测试局", [first, second]);
+    const { renderer, calls } = fixedRenderer("test:order", "左手缠着布，袖口是湿的。");
+
+    expect(
+      (await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { renderer })).ok,
+    ).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.effects?.map((effect) => effect.key)).toEqual(["a", "b"]);
+
+    const keeper = await keeperOf(created.game.slug);
+    // 换顺序再加重一条看不见的效果：任务文本不变，key 也不该变。
+    const hidden = { key: "c", name: "丙", content: "只有自己知道。" };
+    await setActorStatusEffects(
+      handle.db,
+      keeper.id,
+      [second, hidden, first].map(toStatusEffect),
+      new Date(),
+    );
+    const again = await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { renderer });
+    expect(again.reused).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("空回合里效果到期：重算一次并广播，第二次空回合不再重算", async () => {
+    const created = await withEffects("效果到期测试局", [wet(1)]);
+    const service = new EffectAwareAppearanceService();
+
+    // 先在效果还在时算一次：任务文本里该有这一句。
+    await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { service });
+    expect(service.calls).toBe(1);
+    expect(service.observation).toContain("淋湿");
+
+    // 空回合把最后一格走完，效果到期：集合变了，重算一次并广播。
+    await passTurn(
+      handle.db,
+      created.game.slug,
+      { actors: ["奥德里克"] },
+      { inferenceService: service },
+    );
+    expect(service.calls).toBe(2);
+    expect(service.observation).not.toContain("淋湿");
+
+    const keeper = await keeperOf(created.game.slug);
+    expect(keeper.statusEffects).toEqual([]);
+    expect(keeper.appearance.text).toBe("披着旧衬衣，靴口是干的。");
+    const messages = await listGameMessages(handle.db, created.game.id);
+    expect(messages.filter((message) => message.kind === "appearance")).toHaveLength(1);
+
+    // 集合没再变：不重算、也不再广播。
+    await passTurn(
+      handle.db,
+      created.game.slug,
+      { actors: ["奥德里克"] },
+      { inferenceService: service },
+    );
+    expect(service.calls).toBe(2);
+    const after = await listGameMessages(handle.db, created.game.id);
+    expect(after.filter((message) => message.kind === "appearance")).toHaveLength(1);
   });
 });

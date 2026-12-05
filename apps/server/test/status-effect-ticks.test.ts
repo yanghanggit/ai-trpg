@@ -5,6 +5,7 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors, deathTasks } from "../src/db/schema";
+import type { StatusEffectTick } from "../src/game";
 import {
   createGame,
   getGameState,
@@ -12,6 +13,7 @@ import {
   playerWait,
   takeActorControl,
   tickActorStatusEffects,
+  visibleEffectsChanged,
 } from "../src/game";
 import type { StatusEffectInput } from "../src/game/kernel/status-effects";
 import { passTurn } from "../src/game-ops";
@@ -83,6 +85,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         applied: true,
         expired: false,
         handler: "placeholder",
+        visible: false,
       },
       {
         effectKey: "two",
@@ -92,6 +95,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         applied: true,
         expired: false,
         handler: "placeholder",
+        visible: false,
       },
       {
         effectKey: "one",
@@ -101,6 +105,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         applied: true,
         expired: true,
         handler: "placeholder",
+        visible: false,
       },
       {
         effectKey: "zero",
@@ -110,6 +115,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         applied: false,
         expired: true,
         handler: "placeholder",
+        visible: false,
       },
     ]);
     expect(logger.debug).toHaveBeenCalledTimes(4);
@@ -260,5 +266,99 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.id === game.keeperId);
     expect(keeper?.statusEffects).toMatchObject([{ key: "poison", duration: 2 }]);
+  });
+});
+
+/** 只用来证明「没被调用」：真被调用就抛错，外观会记成失败，计数也会露馅。 */
+class ForbiddenAppearance {
+  calls = 0;
+
+  async complete(): Promise<never> {
+    this.calls += 1;
+    throw new Error("不该为死者渲染活人外观");
+  }
+}
+
+describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
+  let handle: DatabaseHandle;
+
+  beforeAll(async () => {
+    handle = openDatabase("TEST_DATABASE_URL");
+    await runMigrations(handle.db);
+    await resetDomainData(handle.db);
+    await seedDemoData(handle.db);
+  });
+
+  afterAll(async () => {
+    await handle.pool.end();
+  });
+
+  it("DOT 在空回合里打死人时不套活人公式", async () => {
+    const effects: StatusEffectInput[] = [
+      {
+        key: "rot",
+        name: "尸毒",
+        content: "伤口在发黑。",
+        appearance: "手背上爬着一道发黑的痕。",
+        duration: 3,
+        tick: { kind: "damage", amount: 99 },
+      },
+    ];
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "DOT 打死人测试局",
+      world: worldWithEffects(effects),
+    });
+    const forbidden = new ForbiddenAppearance();
+
+    await passTurn(
+      handle.db,
+      created.game.slug,
+      { actors: [KEEPER] },
+      { inferenceService: forbidden },
+    );
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const keeper = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === KEEPER);
+    expect(keeper?.hp).toBe(0);
+    // 死了就不按活人公式重算：外观仍是开局那条，尸体外观归死亡管线。
+    expect(forbidden.calls).toBe(0);
+  });
+});
+
+describe("visibleEffectsChanged", () => {
+  const tick = (over: Partial<StatusEffectTick>) => ({
+    effectKey: "wet",
+    effectName: "淋湿",
+    durationBefore: 1,
+    durationAfter: 0,
+    applied: true,
+    expired: true,
+    handler: "placeholder" as const,
+    visible: true,
+    ...over,
+  });
+  const result = (ticks: StatusEffectTick[], alive = true) => ({
+    actorId: "actor",
+    actorName: "某人",
+    alive,
+    ticks,
+  });
+
+  it("可见效果离开集合才算变化", () => {
+    expect(visibleEffectsChanged(result([tick({})]))).toBe(true);
+    expect(visibleEffectsChanged(result([tick({ applied: false })]))).toBe(true);
+  });
+
+  it("时长递减与纯数值变化都不算", () => {
+    expect(visibleEffectsChanged(result([tick({ expired: false, durationAfter: 2 })]))).toBe(false);
+    expect(visibleEffectsChanged(result([tick({ visible: false })]))).toBe(false);
+    expect(visibleEffectsChanged(result([]))).toBe(false);
+  });
+
+  it("人已经死了不算：尸体外观归死亡管线", () => {
+    expect(visibleEffectsChanged(result([tick({})], false))).toBe(false);
   });
 });

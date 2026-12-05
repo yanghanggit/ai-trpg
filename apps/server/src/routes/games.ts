@@ -980,7 +980,9 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         await guardAdvanceRight(db(), request.params.game, user);
-        return passTurn(db(), request.params.game, request.body);
+        return passTurn(db(), request.params.game, request.body, {
+          inferenceService: DEEPSEEK_SERVICE,
+        });
       },
     );
 

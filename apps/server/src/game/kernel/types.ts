@@ -39,6 +39,13 @@ export type AppearanceWornItem = {
   description: string;
 };
 
+/** 参与外观的状态效果：只取看得见的那一句；时长不进公式。 */
+export type AppearanceVisibleEffect = {
+  key: string;
+  name: string;
+  appearance: string;
+};
+
 /** 当前可见外观：id 用于追溯来源，text 是最终渲染值。 */
 export type AppearanceState = {
   id: string;

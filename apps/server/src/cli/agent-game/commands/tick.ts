@@ -151,7 +151,14 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
 
             // 死者与玩家席位都不编动作：替它记一个空回合，时间照走一格。
             if (!next.alive || next.control === "player") {
-              await passTurn(db, input.game, { actors: [next.actorName] });
+              await passTurn(
+                db,
+                input.game,
+                { actors: [next.actorName] },
+                {
+                  inferenceService: DEEPSEEK_SERVICE,
+                },
+              );
               steps.push(`${next.actorName} 空回合（${next.alive ? "玩家待机" : "已死"}）`);
               passed += 1;
               continue;
@@ -169,7 +176,14 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
             const result = results[0];
             if (result === undefined || !result.ok) {
               // 计划被拒：这一回合没有落账，格子也不会勾——记一个空回合把它挪开。
-              await passTurn(db, input.game, { actors: [next.actorName] });
+              await passTurn(
+                db,
+                input.game,
+                { actors: [next.actorName] },
+                {
+                  inferenceService: DEEPSEEK_SERVICE,
+                },
+              );
               steps.push(
                 `${next.actorName} 回合被拒（${result?.plan === null ? "没有有效计划" : "落账失败"}），记为空回合`,
               );

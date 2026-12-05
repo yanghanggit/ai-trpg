@@ -54,6 +54,7 @@ import {
   readLatestActionOrder,
   rebuildAppearance,
   recordPassTurn,
+  refreshAppearanceForEffects,
   refreshCorpseAppearance,
   releaseActorControl,
   runActorTurn,
@@ -80,6 +81,7 @@ import type {
   WorldTurnResult,
 } from "../game/kernel/types";
 import type { World } from "../game/world-definition";
+import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
 import { enqueueDeathTask } from "./death-jobs";
 import { asList, type PlayerActionRequest } from "./player-action";
@@ -747,6 +749,12 @@ export async function advanceNpc(
 
 export type PassTurnInput = { actors: readonly string[] };
 
+/** 空回合之后要重算外观就得有 LLM；不给只维护时长，外观留到下一次回合。 */
+export type PassTurnOptions = {
+  inferenceService?: ChatCompletionService;
+  logger?: Logger;
+};
+
 /**
  * 空回合：这一回合过去了，但没有动作落账，账上仍然留一笔。
  *
@@ -757,6 +765,7 @@ export async function passTurn(
   db: Database,
   gameRef: string,
   input: PassTurnInput,
+  options: PassTurnOptions = {},
 ): Promise<{ results: { actorName: string; counted: boolean }[] }> {
   const state = await getGameStateSlice(db, gameRef);
   if (state.game.status !== "active") {
@@ -768,9 +777,9 @@ export async function passTurn(
     const counted = await recordPassTurn(db, state.game.id, actor.id);
     results.push({ actorName: actor.name, counted });
     // 空回合也过去了：状态效果按时长结算；死亡 actor 由 tick 自己跳过。
-    const status = await runStatusEffectPhase(db, state.game.id, actor.id, {
-      trace: createTurnTrace({ game: state.game, turnKind: "actor" }),
-    });
+    // 结算与可能要跑的外观重算共用一个回合轨迹。
+    const trace = createTurnTrace({ game: state.game, turnKind: "actor" });
+    const status = await runStatusEffectPhase(db, state.game.id, actor.id, { trace });
     // DOT 可能在这个空回合里打死人；动作回合由 settleActorPlan 的死亡阶段接手，
     // 空回合没有那一步，这里补一次宣布，并把尸体外观/掉落交给 death 作业。
     if (status?.alive === false) {
@@ -779,6 +788,15 @@ export async function passTurn(
         dispatch: "job",
       });
       await dispatchDeathTasks(db, state.game.id, undefined, "job");
+      continue;
+    }
+    // 效果可能在这个空回合里到期：看得见的东西少了，就要重算并广播。
+    if (status !== undefined && options.inferenceService !== undefined) {
+      await refreshAppearanceForEffects(db, state.game.id, actor.name, status, {
+        service: options.inferenceService,
+        ...(options.logger === undefined ? {} : { logger: options.logger }),
+        trace,
+      });
     }
   }
   return { results };

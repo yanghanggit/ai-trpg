@@ -2,7 +2,7 @@ import type { Database } from "../../db/pool";
 import { traceEvent } from "../../debug/trace";
 import type { ActorPlan } from "../kernel/types";
 import { auditTurnNameLeaks, nameAuditEnabled, nameAuditSince } from "../name-audit";
-import { runStatusEffectPhase } from "../status-effects";
+import { runStatusEffectPhase, visibleEffectsChanged } from "../status-effects";
 import { runIncrementPhases } from "./increment";
 import { settlePlan } from "./plan";
 import type { SettleActorPlanOptions, SettlePlanResult } from "./types";
@@ -65,7 +65,7 @@ export async function settleActorPlan(
 
   options.onStep?.("finalizing");
   // 回合后的时长维护先于死亡收尾：将来 DOT/HOT 造成死亡时，仍走同一条死亡阶段。
-  await runStatusEffectPhase(db, gameId, actorId, {
+  const status = await runStatusEffectPhase(db, gameId, actorId, {
     ...(options.trace ? { trace: options.trace } : {}),
     ...(options.logger ? { logger: options.logger } : {}),
   });
@@ -74,7 +74,13 @@ export async function settleActorPlan(
     gameId,
     { id: actorId, ...(settlement.actorName ? { name: settlement.actorName } : {}) },
     settlement.result,
-    options,
+    {
+      ...options,
+      ...(status === undefined ? {} : { actorAlive: status.alive }),
+      ...(status !== undefined && visibleEffectsChanged(status)
+        ? { effectsChangedAppearance: true }
+        : {}),
+    },
   );
   settlement.result.death = increment.death;
   settlement.result.deathTasks = increment.deathTasks;

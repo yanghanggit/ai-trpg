@@ -104,6 +104,7 @@ describe.skipIf(!testDatabaseUrl)("actor signatures", () => {
           contentVersion: "test",
           form: actor.signature.form,
           worn: [],
+          effects: [],
           conditionsKey: actor.conditions.key,
           conditions: { posture: null, surface: null, structure: null },
           inputMessage: "test",

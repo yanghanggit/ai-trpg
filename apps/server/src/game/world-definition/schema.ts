@@ -4,6 +4,7 @@ import { isValidForm } from "../agents/appearance/form";
 import { NAME_MARKER_PATTERN } from "../kernel/addressing";
 import { statsSchema } from "../kernel/attributes";
 import { MAX_STAGE_ANCHORS } from "../kernel/limits";
+import { MAX_STATUS_EFFECT_APPEARANCE } from "../kernel/status-effects";
 import type { StageActionKind, WorldActionKind, WorldFunction } from "../kernel/types";
 import { FUNCTION_PROMPT_VARIANTS, WORLD_FUNCTION_TYPES } from "../kernel/types";
 import { equipmentSchema, itemSchema } from "./item-schema";
@@ -103,6 +104,8 @@ const statusEffectSchema = z
       })
       .strict()
       .optional(),
+    /** 看见的样子：一句可见文本，进外观公式；不写就是看不见的效果。 */
+    appearance: z.string().trim().min(1).max(MAX_STATUS_EFFECT_APPEARANCE).optional(),
   })
   .strict();
 

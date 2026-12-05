@@ -1,7 +1,11 @@
 import type { TraceContext } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
-import type { AppearanceWornItem, ConditionState } from "../../kernel/types";
+import type {
+  AppearanceVisibleEffect,
+  AppearanceWornItem,
+  ConditionState,
+} from "../../kernel/types";
 
 /** 锁定公式的输入：可序列化，渲染器只依赖它；`appearances.input` 是它的审计投影。 */
 export type AppearanceRenderInput = {
@@ -10,6 +14,8 @@ export type AppearanceRenderInput = {
   styleHash: string;
   form: string;
   worn: readonly AppearanceWornItem[];
+  /** 参与外观的状态效果；已按 key 排序，空集合等于没有这一节。 */
+  effects: readonly AppearanceVisibleEffect[];
   /** 情景条件；活着是空条件行，模板不会把空节渲染进去。 */
   conditions: ConditionState;
   /** 按模板渲染出的任务文本；文本渲染器直接用它。 */

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { actorSignatures, appearances } from "../../db/schema";
 import { GameError } from "../errors";
-import type { AppearanceWornItem } from "../kernel/types";
+import type { AppearanceVisibleEffect, AppearanceWornItem } from "../kernel/types";
 import type { Executor } from "./rows";
 
 /**
@@ -43,6 +43,8 @@ export type AppearanceInput =
       contentVersion: string;
       form: string;
       worn: readonly AppearanceWornItem[];
+      /** 这一轮进公式的可见效果；时长不在里面。 */
+      effects: readonly AppearanceVisibleEffect[];
       /** 这一轮消费的条件行 key；活人是常量。 */
       conditionsKey: string;
       /** 条件的结构快照，便于这条记录单独复盘。 */

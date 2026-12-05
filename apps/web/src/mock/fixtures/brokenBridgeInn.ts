@@ -20,7 +20,7 @@ const game = {
   slug: "mock-inn",
   status: "active" as const,
   version: 3,
-  contentVersion: "broken-bridge-inn.v3",
+  contentVersion: "broken-bridge-inn.v4",
 };
 
 type Item = GameView["viewer"]["items"][number];

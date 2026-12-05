@@ -37,14 +37,17 @@ export async function runIncrementPhases(
     }
   }
 
-  // 换装改的是「别人看到的样子」：在事务外补一次外观推理。
-  // 两种情形都要算：这次动作本身换了装（`affectsAppearance`），或者玩家之前已经攒下了
-  // 换装编辑、外观还欠这一下（`appearanceStale`）——后者就是「更新外观」那一次回合。
-  // 失败与死亡阶段一致，只记日志，不回滚已落账的穿戴。
+  // 改的是「别人看到的样子」：在事务外补一次外观推理。三种理由都算：这次动作换了装
+  // （`affectsAppearance`）、玩家攒下的换装编辑还欠这一下（`appearanceStale`）、
+  // 或者状态效果刚刚离开了可见集合。失败与死亡阶段一致，只记日志，不回滚已落账的状态。
+  //
+  // `actorAlive === false` 时跳过：状态效果可能在这个回合里把人打死，hp 已归零但尚未宣布，
+  // 这具尸体由死亡管线按条件渲染，不能在这里套活人公式。
   const appearanceAffected =
     (result.applied ?? []).some(({ affectsAppearance }) => affectsAppearance === true) ||
-    result.appearanceStale === true;
-  if (appearanceAffected && options.inferenceService) {
+    result.appearanceStale === true ||
+    options.effectsChangedAppearance === true;
+  if (appearanceAffected && options.inferenceService && options.actorAlive !== false) {
     if (!actor.name) {
       throw new GameError("invalid_state", `actor 名称缺失: ${actor.id}`);
     }

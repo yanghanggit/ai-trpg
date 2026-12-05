@@ -258,6 +258,10 @@ export type IncrementOptions = {
   trace?: TraceContext;
   /** 死亡收尾调度；默认 inline，作业路径显式传 job。 */
   deathDispatch?: DeathDispatch;
+  /** 这次回合的状态效果结算改动了看得见的集合；换装之外的第二条重算理由。 */
+  effectsChangedAppearance?: boolean;
+  /** 回合结束后 actor 是否还活着；状态效果打死时为 false，外观交给死亡管线。 */
+  actorAlive?: boolean;
 };
 
 export type SettleActorPlanOptions = IncrementOptions & {

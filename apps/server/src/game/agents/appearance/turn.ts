@@ -1,4 +1,5 @@
 import type { Database } from "../../../db/pool";
+import { type StatusEffectTickResult, visibleEffectsChanged } from "../../status-effects";
 import { runAppearanceTask } from "./compose";
 import type { AppearanceOptions, AppearanceOutcome } from "./types";
 
@@ -30,6 +31,24 @@ export async function rebuildAppearance(
   options: AppearanceOptions,
 ): Promise<AppearanceOutcome> {
   return runAppearanceTask(db, gameRef, actorRef, { notify: false, label: "外观重推" }, options);
+}
+
+/**
+ * 状态效果之后的外观：看得见的集合变了才重算，其余情况返回 null。
+ *
+ * 与换装同一条路径——都是「别人看见的样子变了」，所以要广播。
+ */
+export async function refreshAppearanceForEffects(
+  db: Database,
+  gameRef: string,
+  actorRef: string,
+  tick: StatusEffectTickResult,
+  options: AppearanceOptions,
+): Promise<AppearanceOutcome | null> {
+  if (!visibleEffectsChanged(tick)) {
+    return null;
+  }
+  return updateAppearance(db, gameRef, actorRef, options);
 }
 
 /**

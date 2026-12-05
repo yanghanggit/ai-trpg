@@ -95,7 +95,10 @@ export function registerTurnCommands(program: Command, ctx: CommandContext): voi
       requiredOption("--actor <names...>", "actor 名称，可重复用或一次给多个"),
     ],
     schema: passInput,
-    run: async (input, ctx) => ctx.db((db) => passTurn(db, input.game, { actors: input.actor })),
+    run: async (input, ctx) =>
+      ctx.db((db) =>
+        passTurn(db, input.game, { actors: input.actor }, { inferenceService: DEEPSEEK_SERVICE }),
+      ),
   });
 
   addCommand(program, ctx, {

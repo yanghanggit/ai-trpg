@@ -111,6 +111,36 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(duplicated)).toThrow(/状态效果 key 重复: hunger/);
   });
 
+  it("状态效果的可见文本一句一行，不点名任何人", () => {
+    const withAppearance = (appearance: string) => ({
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              statusEffects: [{ key: "wet", name: "淋湿", content: "雨还没干。", appearance }],
+            }
+          : actor,
+      ),
+    });
+
+    const parsed = parseWorldContent(withAppearance("  靴口一圈深色。  "));
+    expect(
+      parsed.actors.find((actor) => actor.name === "守烬人")?.statusEffects?.[0],
+    ).toMatchObject({
+      appearance: "靴口一圈深色。",
+    });
+
+    // 外观谁都能看见：换行会把一段话塞进快照，点名等于替旁人认出人。
+    expect(() => parseWorldContent(withAppearance("靴口一圈深色。\n斗篷还在滴水。"))).toThrow(
+      /只能写一行/,
+    );
+    expect(() => parseWorldContent(withAppearance("守烬人站在门口。"))).toThrow(/不能包含角色名/);
+    expect(() => parseWorldContent(withAppearance("#3 站在门口。"))).toThrow(/编号引用/);
+    expect(() => parseWorldContent(withAppearance("断钟中殿的门口有一摊水。"))).toThrow(/舞台名/);
+    expect(() => parseWorldContent(withAppearance("湿。".repeat(40)))).toThrow();
+  });
+
   it("keeps use out of declared actions on both sides", () => {
     // 角色侧：use 由身上的道具借出，写进动作会被建局拒掉。
     const actorUse = {

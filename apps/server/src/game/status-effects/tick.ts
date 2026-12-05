@@ -3,6 +3,7 @@ import { type TraceContext, traceEvent } from "../../debug/trace";
 import type { Logger } from "../../logging";
 import { describeError, GameError } from "../errors";
 import {
+  effectIsVisible,
   PERMANENT_STATUS_EFFECT_DURATION,
   type StatusEffect,
   statusEffectDuration,
@@ -33,6 +34,8 @@ export type StatusEffectTick = {
   hpAfter?: number;
   /** 当前的处理器类别；LLM 处理将来单独加入。 */
   handler: "placeholder" | "static";
+  /** 这条效果参与外观；`visibleEffectsChanged` 只认这一类。 */
+  visible: boolean;
 };
 
 export type StatusEffectTickResult = {
@@ -179,5 +182,19 @@ function tickOf(
     applied,
     expired: durationAfter === 0,
     handler: effect.tick === undefined ? "placeholder" : "static",
+    visible: effectIsVisible(effect),
   };
+}
+
+/**
+ * 这次结算有没有改到「看得见的集合」：可见效果被清掉才算。
+ *
+ * 纯数值变化与时长递减都不算——可见文本里没有时长，key 不会变，重算只会白花一次调用。
+ * 人已经死了也不算：尸体外观归死亡管线，不能按活人公式再渲染一遍。
+ */
+export function visibleEffectsChanged(result: StatusEffectTickResult): boolean {
+  if (!result.alive) {
+    return false;
+  }
+  return result.ticks.some((tick) => tick.visible && (!tick.applied || tick.expired));
 }

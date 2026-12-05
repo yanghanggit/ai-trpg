@@ -14,6 +14,9 @@ import { EMPTY_STATS, type Stats, toStats } from "./attributes";
  *
  * `tick` 是每回合的静态数值后果：目前只支持固定值的伤害/治疗，DOT/HOT 共用这一形状；
  * 不写 `tick` 的效果只有属性加成与时长维护。
+ *
+ * `appearance` 是这一条效果「看见的样子」：非空即参与外观公式，空串按未声明处理。
+ * 它是外观的一个分量，不是规则——不写数值、不写时长。
  */
 export type StatusEffect = {
   /** 角色内唯一 key：去重靠它，将来的移除也靠它；改 `name` 不影响它。 */
@@ -30,6 +33,8 @@ export type StatusEffect = {
   stats: Stats;
   /** 每回合的静态数值后果；省略表示只维护时长，不产生伤害/治疗。 */
   tick?: StatusEffectTickSpec;
+  /** 参与外观的可见文本；省略表示这条效果看不见。 */
+  appearance?: string;
 };
 
 /** 静态每回合效果：DOT 扣血、HOT 回血；`amount` 是固定正整数。 */
@@ -37,6 +42,9 @@ export type StatusEffectTickSpec = {
   kind: "damage" | "heal";
   amount: number;
 };
+
+/** 可见文本只是一句「看见的样子」，长度按一句话收紧，别写成段落。 */
+export const MAX_STATUS_EFFECT_APPEARANCE = 60;
 
 /** 永久效果的时长哨兵；也是内容省略 duration 时的默认值。 */
 export const PERMANENT_STATUS_EFFECT_DURATION = -1;
@@ -64,7 +72,19 @@ export function toStatusEffect(input: StatusEffectInput): StatusEffect {
     duration: input.duration ?? PERMANENT_STATUS_EFFECT_DURATION,
     stats: toStats(input.stats),
     ...(input.tick === undefined ? {} : { tick: { ...input.tick } }),
+    ...visibleAppearanceOf(input.appearance),
   };
+}
+
+/** 空串与纯空白等于没声明：外观只认真的写了这一句的效果。 */
+function visibleAppearanceOf(appearance: string | undefined): { appearance?: string } {
+  const text = appearance?.trim() ?? "";
+  return text.length === 0 ? {} : { appearance: text };
+}
+
+/** 这条效果是否参与外观：只此一处判定，公式与 tick 都用它。 */
+export function effectIsVisible(effect: StatusEffect): boolean {
+  return (effect.appearance ?? "").trim().length > 0;
 }
 
 /** 读运行时效果时把缺失/非法的时长按永久处理，老行不会因为没这个字段就卡住推进。 */

@@ -114,7 +114,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
     checkItemNamesUnique(actor.inventory, ["actors", index, "inventory"], ctx);
     checkProficiencies(actor, index, ctx);
     checkActorSourcesOnly(actor, index, ctx);
-    checkStatusEffects(actor, index, ctx);
+    checkStatusEffects(actor, index, { actorNames, stageNames }, ctx);
     checkActorStageNames(actor, index, visitedStageKeys(world), visibleStageNames, stageNames, ctx);
   });
 }
@@ -191,16 +191,44 @@ function visitedStageKeys(world: World): Map<string, Set<string>> {
 }
 
 /**
- * 状态效果只调整有结算读点的源属性。
+ * 状态效果的两条内容约束：改哪些属性与看得见的那句话。
  *
- * 终值属于道具；智慧与生命上限没有读取点。允许写下去会得到「写了却不生效」的静默错，
+ * 属性：终值属于道具；智慧与生命上限没有读取点。允许写下去会得到「写了却不生效」的静默错，
  * 和角色自带终值一样直接拒绝：效果能改什么，在这里只定义一次。
+ * 文本：外观谁都能看见，所以不许点名角色、编号与舞台；一句一行，长度由 schema 卡住。
  */
-function checkStatusEffects(actor: Actor, actorIndex: number, ctx: z.RefinementCtx): void {
+function checkStatusEffects(
+  actor: Actor,
+  actorIndex: number,
+  names: { actorNames: readonly string[]; stageNames: readonly string[] },
+  ctx: z.RefinementCtx,
+): void {
   const allowed = new Set<string>(EFFECT_STAT_KEYS);
   const seen = new Set<string>();
   actor.statusEffects?.forEach((effect, index) => {
     const path = ["actors", actorIndex, "statusEffects", index];
+    if (effect.appearance !== undefined) {
+      const leaks = [
+        ...findTextLeaks(effect.appearance, names.actorNames),
+        ...findStageNameLeaks(effect.appearance, names.stageNames, new Set<string>()),
+      ];
+      if (leaks.length > 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: `状态效果的可见文本不能包含角色名、编号引用或舞台名: ${leaks
+            .map((leak) => leak.token)
+            .join("、")}；外观谁都能看见`,
+          path: [...path, "appearance"],
+        });
+      }
+      if (effect.appearance.includes("\n")) {
+        ctx.addIssue({
+          code: "custom",
+          message: "状态效果的可见文本只能写一行",
+          path: [...path, "appearance"],
+        });
+      }
+    }
     if (seen.has(effect.key)) {
       ctx.addIssue({
         code: "custom",

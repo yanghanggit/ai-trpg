@@ -19,7 +19,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 换装是外观通知链路的入口，所以留了同槽可换的几件，其余一概不提供。
  */
 export const BROKEN_BRIDGE_INN: Script = {
-  contentVersion: "broken-bridge-inn.v3",
+  contentVersion: "broken-bridge-inn.v4",
   contentKey: "broken-bridge-inn",
   worldName: "断桥客栈的故事",
   functionPrompts: renderFunctionPrompts({
@@ -98,12 +98,25 @@ export const BROKEN_BRIDGE_INN: Script = {
 **秘密**: 你的骡子和货不是被雨困在南岸的。你赌输了钱，把骡子押给了南岸的盐仓，两袋盐里有一袋掺了石粉；你不敢回去，也不敢让人验货。`,
       openingBriefing: `你被雨困在炉厅三天，嘴里说货在河对岸，钱却一天比一天少。你想从新来的披斗篷的那里问出桥能不能过、路上有没有关卡，也想把手里最后一点盐卖个好价。掌柜的你叫她温掌柜，她不好糊弄；别让她提起你的账。`,
       signature: {
-        form: formatForm("人类", "瘦小，戴一顶补过的毡帽，鼻子尖，笑起来露出缺牙。"),
+        form: formatForm(
+          "人类",
+          "瘦小，戴一顶补过的毡帽，一件过长的旧外套总裹在身上；鼻子尖，笑起来露出缺牙。",
+        ),
         appearance:
           "补过三次的毡帽压得很低，瘦小的身子裹在一件过长的旧外套里；腰间挂着一杆小秤和一只磨破的褡裢，手指被盐渍咬得发白。",
       },
       hp: 14,
       stats: { maxHp: 14, strength: 6, wisdom: 8, agility: 6, damage: 0, block: 0 },
+      // 淋着雨进屋的第一件事：这套衣服会湿，然后会干。外观链路的现成例子。
+      statusEffects: [
+        {
+          key: "drenched",
+          name: "淋湿",
+          content: "从桥头到门口那几步路，雨灌满了衣领；现在肩膀还在往下洇水。",
+          appearance: "旧外套肩头洇着深色，毡帽边沿塌了一圈，鞋面上全是泥点。",
+          duration: 3,
+        },
+      ],
       inventory: [],
       actions: ["say", "whisper", "announce", "wait", "brawl"],
     },
@@ -127,6 +140,15 @@ export const BROKEN_BRIDGE_INN: Script = {
       },
       hp: 20,
       stats: { maxHp: 20, strength: 10, wisdom: 6, agility: 6, damage: 0, block: 0 },
+      statusEffects: [
+        {
+          key: "drenched",
+          name: "淋湿",
+          content: "斗篷吸饱了雨，走一步拖一步；靴子里灌的水还没倒出来。",
+          appearance: "斗篷下摆滴着水，靴口一圈深色，脚步比平时沉。",
+          duration: 3,
+        },
+      ],
       isDefaultPlayer: true,
       // 开局穿戴与签名外观一致：旧斗篷在身上，围巾在脖子上。
       equipment: {
