@@ -1,4 +1,4 @@
-import { advanceOnce, type TurnJob, type TurnRequest, waitForTurnJob } from "@ai-trpg/api-client";
+import { advanceEach, type TurnJob, type TurnRequest, waitForTurnJob } from "@ai-trpg/api-client";
 import { useState } from "react";
 import { describeApiError } from "../../api/describeApiError";
 import {
@@ -27,6 +27,8 @@ export default function GameConsole({ slug }: { slug: string }) {
   const graph = useGameGraph(slug);
   const [advanceSteps, setAdvanceSteps] = useState<AdvanceStep[]>([]);
   const [advanceNote, setAdvanceNote] = useState<string>();
+  // 布局在下一条顺位上生效。
+  const [orderStrategy, setOrderStrategy] = useState<"line" | "lanes">("lanes");
 
   const [leaksOpen, setLeaksOpen] = useState(false);
   const leaks = useNameLeaks(slug, leaksOpen);
@@ -96,25 +98,29 @@ export default function GameConsole({ slug }: { slug: string }) {
         await actions.refresh();
       });
     },
+    setOrderStrategy,
     next: async () => {
-      await run("下一个", async () => {
+      await run("推一步", async () => {
         setAdvanceSteps([]);
         setAdvanceNote(undefined);
         // 每一步都重新读：面板上那份 5 秒前的图不能拿来做决定。
         const order = await fetchTurnState(slug);
         // 五步循环：开 → 按计划推 → world 收尾 → 删除 → 再开。
         if (order === null) {
-          const created = await actions.openOrder();
+          const created = await actions.openOrder(orderStrategy);
           await actions.refresh();
-          setAdvanceNote(`开了一条顺位（${created.slots.length} 个名次）。再点一次开始推。`);
+          setAdvanceNote(
+            `开了一条顺位（${created.strategy}，${created.slots.length} 个名次）。再点一次开始推。`,
+          );
           return;
         }
-        if (order.nextActor === null) {
+        if (order.nextActors.length === 0 && !order.worldPending) {
           await actions.completeOrder(order.id);
           setAdvanceNote("计划上已经没人了：这条顺位已收工，再点一次开新的一条。");
           return;
         }
-        const result = await advanceOnce(port, { retryOnStale: true });
+        // 名单上的每个人各推一个。
+        const result = await advanceEach(port, { retryOnStale: true });
         // 这一下收尾了：五步循环的最后一步是把它删掉，下一遍重新开。
         if (result.kind === "advanced" && result.closedOrderId !== undefined) {
           await actions.removeOrder(result.closedOrderId);
@@ -145,6 +151,7 @@ export default function GameConsole({ slug }: { slug: string }) {
     actionError,
     advanceSteps,
     ...(advanceNote === undefined ? {} : { advanceNote }),
+    orderStrategy,
     ...(graph.data === undefined ? {} : { graph: graph.data }),
     ...(graph.isError ? { graphError: describeApiError(graph.error) } : {}),
     leaks: leaks.data,
@@ -166,7 +173,7 @@ const STEP_LABEL = {
 } as const;
 
 /** 编排回到界面时的一句话：停在哪、为什么停。 */
-function noteOf(result: Awaited<ReturnType<typeof advanceOnce>>): string {
+function noteOf(result: Awaited<ReturnType<typeof advanceEach>>): string {
   switch (result.kind) {
     case "no-order":
       return "没有进行中的顺位：先开一条再推。";
@@ -174,7 +181,11 @@ function noteOf(result: Awaited<ReturnType<typeof advanceOnce>>): string {
       return `停住了：${result.reason}。`;
     case "player":
       return `轮到 ${result.actorName}，这是玩家席位：由玩家端自己动手，后台不替他决定。`;
-    case "advanced":
-      return `已推：${result.steps.map((step) => STEP_LABEL[step]).join(" → ")}。`;
+    case "advanced": {
+      const head = `已推：${result.steps.map((step) => STEP_LABEL[step]).join(" → ")}。`;
+      return result.waiting === undefined
+        ? head
+        : `${head}停在玩家席位：${result.waiting.join("、")}。`;
+    }
   }
 }

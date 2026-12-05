@@ -15,7 +15,11 @@ export type AdvanceRow = {
   /** 他现在所在的舞台。 */
   stageId?: string;
   stageName?: string;
-  /** 计划上的下一位就是他。 */
+  /** 哪条车道；`line` 没有车道。 */
+  laneId: string | null;
+  /** 车道的名字（舞台）；`line` 没有。 */
+  laneName?: string;
+  /** 名单上有他：这一下点下去会推到他。 */
   isNext: boolean;
 };
 
@@ -33,6 +37,8 @@ export type AdvanceReadings = {
   closed: boolean;
   /** 点了会被拦住的原因；没有就是能点。 */
   blocked?: string;
+  /** 名单上轮到、但要等人拿主意的人：批量推进跳过他们。 */
+  waiting: string[];
   /** 下一次点击会做什么，一句话。 */
   nextStep: string;
 };
@@ -47,6 +53,10 @@ export type AdvanceReadings = {
  */
 export function advanceReadings(graph: GameGraph | undefined): AdvanceReadings {
   const order = graph?.order ?? null;
+  /** 车道的名字就是舞台名：图谱是当下的权威。 */
+  const laneNameOf = (stageId: string) =>
+    graph?.stages.find((stage) => stage.id === stageId)?.name ??
+    order?.stages.find((stage) => stage.stageId === stageId)?.name;
   if (order === null) {
     return {
       hasOrder: false,
@@ -54,11 +64,12 @@ export function advanceReadings(graph: GameGraph | undefined): AdvanceReadings {
       worldPushed: false,
       allActed: false,
       closed: false,
+      waiting: [],
       nextStep: "开一条顺位",
     };
   }
 
-  const next = order.nextActor;
+  const heads = order.nextActors;
   const rows: AdvanceRow[] = order.slots.map((slot, index) => {
     const actor = graph?.actors.find((item) => item.id === slot.actorId);
     const stage = graph?.stages.find((item) => item.id === actor?.stageId);
@@ -71,31 +82,42 @@ export function advanceReadings(graph: GameGraph | undefined): AdvanceReadings {
       acted: slot.acted,
       empty: slot.empty,
       ...(stage === undefined ? {} : { stageId: stage.id, stageName: stage.name }),
-      isNext: next !== null && next.actorId === slot.actorId,
+      laneId: slot.laneId,
+      ...(slot.laneId === null ? {} : { laneName: laneNameOf(slot.laneId) }),
+      isNext: heads.some((head) => head.actorId === slot.actorId),
     };
   });
 
   const allActed = order.worldPending;
   const worldPushed = order.status === "completed";
-  const nextStage = rows.find((row) => row.isNext)?.stageName;
+  const players = heads.filter((head) => head.alive && head.control === "player");
+  const waiting = players.map((head) => head.actorName);
+  const stageNameOf = (actorId: string) =>
+    rows.find((row) => row.actorId === actorId)?.stageName ?? "（认不出）";
 
+  // 死者照样有一下能点（空回合），所以「什么都做不了」只看活着的那些是不是都在等人。
+  const actionable = heads.some((head) => !head.alive || head.control === "agent");
   const blocked =
-    next === null || allActed
+    heads.length === 0 || allActed || actionable
       ? undefined
-      : next.control === "player"
-        ? `轮到 ${next.actorName}：玩家席位由玩家端自己决定`
-        : undefined;
+      : `名单上只剩下玩家席位：${waiting.join("、")} 由玩家端自己决定`;
 
-  // 收尾先于「没人了」：每个槽位都走过时 next 也是 null，但下一步是补 world。
+  // 收尾先于「没人了」：每个车道的槽位都走过时 heads 也是空的，但下一步是补 world。
+  const planned = heads
+    .filter((head) => head.alive && head.control === "agent")
+    .map((head) => `NPC ${head.actorName} → 舞台 ${stageNameOf(head.actorId)}`);
+  const dead = heads
+    .filter((head) => !head.alive)
+    .map((head) => `空回合 ${head.actorName}（已死，时间照走一格）`);
   const nextStep = allActed
     ? `world 收尾回合（${graph?.world.name ?? "世界"}）`
-    : next === null
+    : heads.length === 0
       ? "收工（计划上已经没人了）"
       : blocked !== undefined
         ? "停在玩家席位"
-        : next.alive
-          ? `NPC ${next.actorName} → 舞台 ${nextStage ?? "（认不出）"}`
-          : `空回合 ${next.actorName}（已死，时间照走一格）`;
+        : [...planned, ...dead, ...players.map((head) => `等 ${head.actorName} 自己动手`)].join(
+            "；",
+          );
 
   return {
     hasOrder: true,
@@ -105,6 +127,7 @@ export function advanceReadings(graph: GameGraph | undefined): AdvanceReadings {
     allActed,
     closed: allActed || worldPushed,
     ...(blocked === undefined ? {} : { blocked }),
+    waiting,
     nextStep,
   };
 }

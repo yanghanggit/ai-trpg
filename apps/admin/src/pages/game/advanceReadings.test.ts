@@ -11,12 +11,18 @@ function actor(id: string, stageId: string): Actor {
 
 function slot(
   actorName: string,
-  options: { acted?: boolean; empty?: boolean; control?: "agent" | "player" } = {},
+  options: {
+    acted?: boolean;
+    empty?: boolean;
+    control?: "agent" | "player";
+    laneId?: string | null;
+  } = {},
 ): Slot {
   return {
     actorId: actorName,
     actorName,
     agility: 5,
+    laneId: options.laneId ?? null,
     control: options.control ?? "agent",
     alive: true,
     acted: options.acted ?? false,
@@ -45,7 +51,9 @@ function graph(
       clock: 5,
       gameVersion: 9,
       slots: [slot("鼠王"), slot("小狗")],
-      nextActor: { actorId: "鼠王", actorName: "鼠王", control: "agent", alive: true },
+      nextActors: [
+        { actorId: "鼠王", actorName: "鼠王", control: "agent", alive: true, laneId: null },
+      ],
       worldPending: false,
       stages: [],
     },
@@ -69,7 +77,9 @@ describe("advanceReadings", () => {
         order: {
           ...order,
           slots: [slot("鼠王", { acted: true }), slot("小狗")],
-          nextActor: { actorId: "小狗", actorName: "小狗", control: "agent", alive: true },
+          nextActors: [
+            { actorId: "小狗", actorName: "小狗", control: "agent", alive: true, laneId: null },
+          ],
         },
       }),
     );
@@ -92,7 +102,7 @@ describe("advanceReadings", () => {
         order: {
           ...order,
           slots: [slot("鼠王", { acted: true }), slot("小狗", { acted: true })],
-          nextActor: null,
+          nextActors: [],
           worldPending: true,
         },
       }),
@@ -107,7 +117,7 @@ describe("advanceReadings", () => {
         order: {
           ...order,
           slots: [slot("鼠王", { acted: true }), slot("小狗", { acted: true })],
-          nextActor: null,
+          nextActors: [],
           status: "completed",
         },
       }),
@@ -123,7 +133,9 @@ describe("advanceReadings", () => {
       graph({
         order: {
           ...order,
-          nextActor: { actorId: "小狗", actorName: "小狗", control: "player", alive: true },
+          nextActors: [
+            { actorId: "小狗", actorName: "小狗", control: "player", alive: true, laneId: null },
+          ],
         },
       }),
     );
@@ -134,7 +146,7 @@ describe("advanceReadings", () => {
   it("计划上没人了：下一步是收工", () => {
     const base = graph();
     const order = base.order as NonNullable<GameGraph["order"]>;
-    const readings = advanceReadings(graph({ order: { ...order, nextActor: null } }));
+    const readings = advanceReadings(graph({ order: { ...order, nextActors: [] } }));
     expect(readings.blocked).toBeUndefined();
     expect(readings.nextStep).toContain("收工");
   });
@@ -151,6 +163,65 @@ describe("advanceReadings", () => {
     expect(readings.rows[0]?.empty).toBe(true);
   });
 
+  it("分车道：行按车道分段，名单上每条车道各标一个，下一句把两条车道都写出来", () => {
+    const base = graph();
+    const order = base.order as NonNullable<GameGraph["order"]>;
+    const lanes = ["鼠王", "小狗"].map((name, index) => ({
+      actorId: name,
+      actorName: name,
+      control: "agent" as const,
+      alive: true,
+      laneId: index === 0 ? "cellar" : "yard",
+    }));
+    const readings = advanceReadings(
+      graph({
+        order: {
+          ...order,
+          strategy: "lanes",
+          slots: [
+            slot("鼠王", { laneId: "cellar" }),
+            slot("爬行者", { laneId: "cellar" }),
+            slot("小狗", { laneId: "yard" }),
+          ],
+          nextActors: lanes,
+        },
+      }),
+    );
+
+    // 每条车道各出一个：同一车道里排在后面的人不是「下一个」。
+    expect(
+      readings.rows.map((row) => [row.position, row.actorName, row.laneId, row.isNext]),
+    ).toEqual([
+      [1, "鼠王", "cellar", true],
+      [2, "爬行者", "cellar", false],
+      [3, "小狗", "yard", true],
+    ]);
+    expect(readings.rows[0]?.laneName).toBe("地窖");
+    expect(readings.waiting).toEqual([]);
+    expect(readings.nextStep).toContain("鼠王");
+    expect(readings.nextStep).toContain("小狗");
+
+    // 一条车道走完：它不再出现在名单上，另一条车道照旧轮到它的人。
+    const oneLeft = advanceReadings(
+      graph({
+        order: {
+          ...order,
+          strategy: "lanes",
+          slots: [
+            slot("鼠王", { laneId: "cellar" }),
+            slot("小狗", { laneId: "yard", acted: true }),
+          ],
+          nextActors: [
+            { actorId: "鼠王", actorName: "鼠王", control: "agent", alive: true, laneId: "cellar" },
+          ],
+        },
+      }),
+    );
+    expect(oneLeft.rows.map((row) => row.isNext)).toEqual([true, false]);
+    expect(oneLeft.nextStep).toContain("鼠王");
+    expect(oneLeft.nextStep).not.toContain("小狗");
+  });
+
   it("轮到死者：下一句写的是空回合，不是跳过", () => {
     const base = graph();
     const order = base.order as NonNullable<GameGraph["order"]>;
@@ -160,7 +231,9 @@ describe("advanceReadings", () => {
         order: {
           ...order,
           slots: [dead, slot("小狗")],
-          nextActor: { actorId: "鼠王", actorName: "鼠王", control: "agent", alive: false },
+          nextActors: [
+            { actorId: "鼠王", actorName: "鼠王", control: "agent", alive: false, laneId: null },
+          ],
         },
       }),
     );

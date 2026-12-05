@@ -1,9 +1,9 @@
 /**
  * 编排：一次推进要走哪几步。
  *
- * 服务器只拥有「一个时刻的快照 + 计划」，次序刻意留给客户端（`docs/action-order.md`）：
- * 顺着计划推；一个角色回合完，只有该回合的结果需要舞台表达时才推他所在的舞台；
- * 每个槽位都走过之后推一次 world 收尾。遇到玩家席位就停手。
+ * 次序归客户端（`docs/action-order.md`）；服务器只给计划与读数。两条约束：
+ * 「该谁了」是名单——`line` 恒不超过一项，`lanes` 每条车道一项，推进只有一条路；
+ * 舞台只在回合结果要求时推，且推的是他动手的那一处。
  *
  * 一轮的格式固定成一次请求一件事，客户端在两发之间重读：GET 拿计划与折出来的读数，
  * POST 做一件事。所以这里不需要在本地记任何进度——进度就是那份读数。
@@ -68,12 +68,11 @@ export type AdvanceResult =
       kind: "advanced";
       steps: AdvanceStepKind[];
       /**
-       * 这一下把顺位收尾了的话，收起的是哪一条。
-       *
-       * 五步循环的最后一步是删除，而删除要 id——`/current` 只回进行中的那条，
-       * 收尾之后就读不到了，所以由编排把它带出来。
+       * 这一下收尾了的话，收起的是哪一条：删除要 id，而收尾之后 `/current` 就读不到它。
        */
       closedOrderId?: string;
+      /** 名单上轮到、但由人拿主意的人：批量推进跳过他们，不算失败。 */
+      waiting?: { actorId: string; actorName: string }[];
     };
 
 /**
@@ -117,61 +116,21 @@ async function runWorldIfPending(
   return order.id;
 }
 
-/**
- * 推进一步。
- *
- * 先补上一遍欠的 world 收尾；否则轮到谁就推谁：
- * - 死者 → 替他记一个空回合（时间照走一格），不跳过、不替他编动作；
- * - 玩家席位 → 停手，把决定交回界面；
- * - 其余 → 跑 agent 循环，再按结果推**他动手时所在的那个舞台**。
- *
- * 视图过期就重读重算一次：调用方手里那份顺位可能是几秒前的，那是编排的簿记问题，
- * 不该让「推进一步」这个动作莫名其妙地失败。
- */
-export async function advanceOnce(
+/** 名单上的一个人：`control` 与生死都是读出时补的当下事实。 */
+type NextActor = ActionOrder["nextActors"][number];
+
+/** 推一个人：死者记空回合，其余跑 agent 循环，再按结果推他动手时所在的舞台。 */
+async function pushOne(
   port: AdvancePort,
-  options: { retryOnStale?: boolean } = {},
-): Promise<AdvanceResult> {
-  try {
-    return await advanceStep(port);
-  } catch (error) {
-    if (options.retryOnStale === false || !isStaleView(error)) {
-      throw error;
-    }
-    return await advanceStep(port);
-  }
-}
-
-async function advanceStep(port: AdvancePort): Promise<AdvanceResult> {
-  const order = await port.readState();
-  if (order === null) {
-    return { kind: "no-order" };
-  }
-
-  // 玩家动作或空回合可能已经把这一遍补齐，但没有经过 actor 分支；先补 world。
-  const closedFirst = await runWorldIfPending(port, order);
-  if (closedFirst !== null) {
-    return { kind: "advanced", steps: ["world"], closedOrderId: closedFirst };
-  }
-  if (order.status === "completed") {
-    return { kind: "idle", reason: "这一遍已收尾，开一条新的顺位" };
-  }
-
-  const next = order.nextActor;
-  if (next === null) {
-    return { kind: "idle", reason: "计划上已经没人了" };
-  }
+  order: ActionOrder,
+  next: NextActor,
+): Promise<{ steps: AdvanceStepKind[] }> {
   if (!next.alive) {
-    // 死者也有他这一回合：空执行一次，时钟走一格。
     await port.runPass([next.actorName]);
-    return { kind: "advanced", steps: ["pass"] };
-  }
-  if (next.control === "player") {
-    return { kind: "player", actorId: next.actorId, actorName: next.actorName };
+    return { steps: ["pass"] };
   }
 
-  // 舞台名单要在这一回合**之前**读：move 会当场落账，推完再读就是他到达的那个舞台了，
-  // 而该反应的是「他在哪动的手」（A 的人听到动静、A 的锚点被动过），不是「他到了哪」（B）。
+  // 舞台要在回合之前读：move 会当场换舞台，事后再读就是到达地，而该推的是事发地。
   const stage = stageOfActor(await port.readStageMap(), next.actorId);
 
   const npcJob = await port.runTurn({
@@ -182,17 +141,89 @@ async function advanceStep(port: AdvancePort): Promise<AdvanceResult> {
   const steps: AdvanceStepKind[] = ["npc"];
 
   if (stage !== undefined && needsStageOf(npcJob)) {
-    // 不再带视图版本：上一回合已经改过世界，旧版本必然过期。
+    // 不带视图版本：上一回合已经改过世界。
     await port.runTurn({ kind: "stage", stage: stage.id, stageName: stage.name });
     steps.push("stage");
   }
+  return { steps };
+}
 
-  // 这一遍刚好走完：在同一个点击里收尾，不把 world 留给下一次。
+function settled(
+  steps: AdvanceStepKind[],
+  closed: string | null,
+  waiting?: { actorId: string; actorName: string }[],
+): AdvanceResult {
+  return {
+    kind: "advanced",
+    steps,
+    ...(closed === null ? {} : { closedOrderId: closed }),
+    ...(waiting === undefined || waiting.length === 0 ? {} : { waiting }),
+  };
+}
+
+/**
+ * 推进一步：把名单上能推的都推了，每个车道一个；玩家席位跳过，回在 `waiting` 里。
+ *
+ * 车道之间不等谁，走完的车道自然不再出现。视图过期重读重算——批量推进里前一个人的
+ * 回合会改版本。
+ */
+export async function advanceEach(
+  port: AdvancePort,
+  options: { retryOnStale?: boolean } = {},
+): Promise<AdvanceResult> {
+  try {
+    return await advanceAllLanes(port);
+  } catch (error) {
+    if (options.retryOnStale === false || !isStaleView(error)) {
+      throw error;
+    }
+    return await advanceAllLanes(port);
+  }
+}
+
+async function advanceAllLanes(port: AdvancePort): Promise<AdvanceResult> {
+  const order = await port.readState();
+  if (order === null) {
+    return { kind: "no-order" };
+  }
+  const closedFirst = await runWorldIfPending(port, order);
+  if (closedFirst !== null) {
+    return { kind: "advanced", steps: ["world"], closedOrderId: closedFirst };
+  }
+  if (order.status === "completed") {
+    return { kind: "idle", reason: "这一遍已收尾，开一条新的顺位" };
+  }
+  if (order.nextActors.length === 0) {
+    return { kind: "idle", reason: "计划上已经没人了" };
+  }
+
+  const steps: AdvanceStepKind[] = [];
+  const waiting: { actorId: string; actorName: string }[] = [];
+  // 每人之前重读：前面的人可能已经改过世界。这份名单只用来知道该问哪些车道。
+  for (const head of order.nextActors) {
+    const current = await port.readState();
+    if (current === null || current.status !== "active" || current.worldPending) {
+      break;
+    }
+    const next =
+      current.nextActors.find((candidate) => candidate.actorId === head.actorId) ??
+      current.nextActors.find((candidate) => candidate.laneId === head.laneId);
+    if (next === undefined) {
+      continue;
+    }
+    if (next.alive && next.control === "player") {
+      waiting.push({ actorId: next.actorId, actorName: next.actorName });
+      continue;
+    }
+    const pushed = await pushOne(port, current, next);
+    steps.push(...pushed.steps);
+  }
+
   const closed = await runWorldIfPending(port, await port.readState());
   if (closed !== null) {
     steps.push("world");
   }
-  return { kind: "advanced", steps, ...(closed === null ? {} : { closedOrderId: closed }) };
+  return settled(steps, closed, waiting);
 }
 
 /**

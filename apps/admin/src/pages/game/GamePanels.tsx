@@ -70,6 +70,7 @@ export default function GamePanels({ data, actions }: Props) {
           graph={data.graph}
           steps={data.advanceSteps}
           unseen={data.unseen}
+          orderStrategy={data.orderStrategy}
           actions={actions}
           onOpenActor={(actorId) => {
             const stageId =
@@ -116,6 +117,8 @@ type AdvanceSectionProps = {
   graph?: GamePageData["graph"];
   steps: GamePageData["advanceSteps"];
   unseen: number;
+  /** 下一条顺位用哪种布局：只影响「开一条」。 */
+  orderStrategy: GamePageData["orderStrategy"];
   actions: GamePageActions;
   /** 点表里的角色：落到他的舞台页，看这个人现在的样子。 */
   onOpenActor: (actorId: string) => void;
@@ -153,7 +156,15 @@ function deathBadgeClass(status: "pending" | "declared" | "running" | "done" | "
  * 服务器只拥有单层入口与顺位/回合账的两份读数，次序在客户端。这里把次序摆成一张
  * 编排表——名次、角色、他所在的舞台、这一轮过了没有——按钮只有一个：按游戏设计往下走。
  */
-function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: AdvanceSectionProps) {
+function AdvanceSection({
+  busy,
+  graph,
+  steps,
+  unseen,
+  orderStrategy,
+  actions,
+  onOpenActor,
+}: AdvanceSectionProps) {
   const readings = advanceReadings(graph);
   const { hasOrder, rows, worldPushed, allActed, closed, blocked, nextStep, worldName } = readings;
   const deaths = graph?.deaths ?? [];
@@ -162,11 +173,28 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
     <section className="panel panel--advance">
       <h2>
         推进
-        <Hint text="一次点击走一步：没有顺位就先开一条；计划上没人了、或这一遍已收尾，就开新的一条；每个槽位都走过而 world 还没收，就先补 world 收尾回合；否则推下一个槽位，再推他动手时所在的那个舞台（走开之后推的是他出发的地方，不是到达的地方）。轮到死者不跳过：记一个空回合，时间照走一格。world 收尾回合只记一笔、不跑世界模型。每一步都重新读顺位，不拿面板上那份旧图做决定。玩家席位不替人决定，遇到它会停下。「新事件」只读上次看过之后新增的那几条——水位记在这个浏览器里，所以它数的是「你错过的」，不是「这一局有多少」。" />
+        <Hint text="一次点击推一步：没有顺位就先开一条；每条车道的槽位都走过而 world 还没收，就先补 world 收尾回合；否则推名单上的每个人——直线只有一条车道，那就是下一个槽位，分车道则每个车道各出一个——再推他动手时所在的那个舞台（走开之后推的是他出发的地方，不是到达的地方）。轮到死者不跳过：记一个空回合，时间照走一格。world 收尾回合只记一笔、不跑世界模型。每一步都重新读顺位，不拿面板上那份旧图做决定。玩家席位不替人决定，跳过它、继续推别的车道。「新事件」只读上次看过之后新增的那几条——水位记在这个浏览器里，所以它数的是「你错过的」，不是「这一局有多少」。" />
       </h2>
 
       {hasOrder ? null : (
-        <p className="muted">没有进行中的顺位。点「下一个」会开一条（名次按敏捷现值排）。</p>
+        <>
+          <p className="muted">
+            没有进行中的顺位。点「推一步」会开一条（名次按敏捷现值排），布局按这里选的来。
+          </p>
+          <label className="row">
+            布局
+            <select
+              value={orderStrategy}
+              onChange={(event) =>
+                actions.setOrderStrategy(event.target.value === "lanes" ? "lanes" : "line")
+              }
+            >
+              <option value="line">直线（一条线，逐个走）</option>
+              <option value="lanes">分车道（每个舞台一条线，各走各的）</option>
+            </select>
+            <span className="muted">只影响下一条顺位：已经开着的那条改不了。</span>
+          </label>
+        </>
       )}
 
       {hasOrder ? (
@@ -180,7 +208,9 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
+            {rows.map((row, index) => {
+              // 分车道时按车道分段读：一个舞台一条线，线上的人挨着排。
+              const newLane = row.laneId !== null && rows[index - 1]?.laneId !== row.laneId;
               const rowDeaths = deaths.filter(
                 (death) =>
                   death.triggerActorId === row.actorId &&
@@ -188,6 +218,12 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
               );
               return (
                 <Fragment key={row.actorId}>
+                  {newLane ? (
+                    <tr className="orchestration__lane">
+                      <td className="orchestration__pos">车道</td>
+                      <td colSpan={3}>{row.laneName ?? row.stageName ?? row.laneId}</td>
+                    </tr>
+                  ) : null}
                   <tr className={row.isNext ? "orchestration__row--next" : undefined}>
                     <td className="orchestration__pos">{row.position}</td>
                     <td>
@@ -259,7 +295,7 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
           disabled={busy}
           onClick={() => void actions.next()}
         >
-          下一个
+          推一步
         </button>
         <button
           type="button"
@@ -270,7 +306,7 @@ function AdvanceSection({ busy, graph, steps, unseen, actions, onOpenActor }: Ad
           新事件{unseen > 0 ? ` · ${unseen}` : ""}
         </button>
         <span className="muted">
-          下一个：{nextStep}
+          下一步：{nextStep}
           {closed ? "（这一遍已走完，下一步开新的一条）" : ""}
           {blocked === undefined ? "" : ` · ${blocked}`}
         </span>

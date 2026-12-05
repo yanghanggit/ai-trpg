@@ -1,10 +1,42 @@
 import type { Database } from "../../db/pool";
 import { allActors } from "../actor-state";
 import { GameError } from "../errors";
-import type { ActionOrderPlan, ActionOrderState, GameStateSlice } from "../kernel/types";
+import type {
+  ActionOrderLanePlan,
+  ActionOrderPlan,
+  ActionOrderSlotPlan,
+  ActionOrderState,
+  ActionOrderStrategy,
+  GameStateSlice,
+} from "../kernel/types";
 import { orderActors } from "../numbers/ordering";
 import { findActiveActionOrder, insertActionOrder } from "../persistence/action-orders";
 import { readActionOrder } from "./read";
+
+/**
+ * 分车道的计划：每个舞台一条线，线内按敏捷。
+ *
+ * 车道只按非空舞台开（没人或全死了就没有线）；车道之间的次序只为读出可复现。
+ */
+function lanePlansOf(
+  state: GameStateSlice,
+  actors: ReturnType<typeof allActors>,
+  slotOf: (actorId: string, agility: number) => ActionOrderSlotPlan,
+): ActionOrderLanePlan[] {
+  return [...state.world.stages]
+    .sort((left, right) => left.seq - right.seq)
+    .map((stage) => {
+      const ordered = orderActors(
+        actors.filter((entry) => entry.stage.id === stage.id).map(({ actor }) => actor),
+      );
+      return {
+        stageId: stage.id,
+        stageName: stage.name,
+        slots: ordered.map(({ actorId, agility }) => slotOf(actorId, agility)),
+      };
+    })
+    .filter((lane) => lane.slots.length > 0);
+}
 
 /** 部分唯一索引会挡住第二张进行中的顺位：那是「别人先开了」，不是服务器故障。 */
 function isUniqueViolation(error: unknown): boolean {
@@ -18,17 +50,15 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * 开一条顺位：先后由服务端算，调用方只回答「现在开一条」。
+ * 开一条顺位：先后由服务端算，调用方只回答「现在开一条、用哪种布局」。
  *
- * 这里只做顺位该做的事——取此刻的 actor、把 numbers 排好的先后落成一份计划、写一行。
- * 「谁排前面」的判定在 `numbers/ordering.ts`，本文件不认识敏捷。
- *
- * 计划写下之后永不再改：一条顺位走一遍，下一遍重开一条。所以这里没有事务，
- * 也没有「一局已有进行中的顺位」之外的并发问题。
+ * 先后归 `numbers/ordering.ts`，本文件不认识敏捷；布局决定这些先后排成一条线，
+ * 还是每个舞台各一条。计划写下之后永不再改，所以这里没有事务。
  */
 export async function openActionOrder(
   db: Database,
   state: GameStateSlice,
+  strategy: ActionOrderStrategy = "line",
 ): Promise<ActionOrderState> {
   if (state.game.status !== "active") {
     throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
@@ -38,19 +68,26 @@ export async function openActionOrder(
   }
 
   const actors = allActors(state);
+  const names = new Map(actors.map(({ actor }) => [actor.id, actor.name]));
+  const slotOf = (actorId: string, agility: number): ActionOrderSlotPlan => ({
+    actorId,
+    actorName: names.get(actorId) ?? actorId,
+    agility,
+  });
   const ordered = orderActors(actors.map(({ actor }) => actor));
   if (ordered.length === 0) {
     throw new GameError("invalid_state", "没有可进入顺位的 actor");
   }
-  const names = new Map(actors.map(({ actor }) => [actor.id, actor.name]));
-  const plan: ActionOrderPlan = {
-    strategy: "line",
-    slots: ordered.map(({ actorId, agility }) => ({
-      actorId,
-      actorName: names.get(actorId) ?? actorId,
-      agility,
-    })),
-  };
+  const plan: ActionOrderPlan =
+    strategy === "line"
+      ? {
+          strategy: "line",
+          slots: ordered.map(({ actorId, agility }) => slotOf(actorId, agility)),
+        }
+      : {
+          strategy: "lanes",
+          lanes: lanePlansOf(state, actors, slotOf),
+        };
 
   // 先查再插只是为了让失败带上人话；真正的兜底是 `action_orders_game_active_unique`。
   // 两个客户端同时开（都在跑五步循环）时，后来那条撞索引，仍然当成「已有进行中的顺位」。

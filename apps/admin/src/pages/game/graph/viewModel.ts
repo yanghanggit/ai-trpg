@@ -10,7 +10,8 @@ import type { QueueRow, StageExit, StageView } from "./types";
 
 /** 顺位：名次、走过没有、控制方、是否已死都在服务端算好了。 */
 export function queueRows(graph: GameGraph): QueueRow[] {
-  const nextActorId = graph.order?.nextActor?.actorId;
+  // 「下一个」是名单：图上标出名单上的所有人。
+  const nextActorIds = new Set(graph.order?.nextActors.map((next) => next.actorId) ?? []);
   return (graph.order?.slots ?? []).map((slot, index) => ({
     actorId: slot.actorId,
     name: slot.actorName,
@@ -18,7 +19,7 @@ export function queueRows(graph: GameGraph): QueueRow[] {
     acted: slot.acted,
     control: slot.control,
     alive: slot.alive,
-    isNext: slot.actorId === nextActorId,
+    isNext: nextActorIds.has(slot.actorId),
   }));
 }
 
@@ -114,7 +115,7 @@ export function describeCensus(census: StageCensus): string {
 
 /** 顺位上的下一个人站在哪个舞台：世界图上高亮它，回答「轮到谁、在哪儿」。 */
 export function nextStageId(graph: GameGraph): string | undefined {
-  const actorId = graph.order?.nextActor?.actorId;
+  const actorId = graph.order?.nextActors[0]?.actorId;
   if (actorId === undefined) {
     return undefined;
   }

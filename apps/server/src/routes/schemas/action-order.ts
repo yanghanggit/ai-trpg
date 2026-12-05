@@ -19,6 +19,8 @@ const actionOrderSlotSchema = z
     actorName: z.string(),
     /** 开顺位那一刻的敏捷现值：排序依据与留证，之后不回写。 */
     agility: z.number(),
+    /** 哪条车道；`line` 没有车道。 */
+    laneId: z.string().nullable(),
     /** 当下事实：还能不能轮到他。 */
     alive: z.boolean(),
     control: controlSchema,
@@ -31,7 +33,7 @@ const actionOrderSlotSchema = z
 
 export const actionOrderSchema = z
   .object({
-    strategy: z.enum(["line"]),
+    strategy: z.enum(["line", "lanes"]),
     id: z.string(),
     status: z.enum(["active", "completed"]),
     createdAt: z.string(),
@@ -39,19 +41,23 @@ export const actionOrderSchema = z
     /** 读出这一刻的游戏时刻；回合落账时 +1。 */
     clock: z.number(),
     gameVersion: z.number(),
-    /** 计划，按执行次序展开；下标即名次。 */
+    /** 计划，按执行次序展开；`line` 的下标即名次。 */
     slots: z.array(actionOrderSlotSchema),
-    nextActor: z
-      .object({
-        actorId: z.string(),
-        actorName: z.string(),
-        control: controlSchema,
-        /** 已经死了：轮到他也是一回合，客户端记空回合即可。 */
-        alive: z.boolean(),
-      })
-      .meta({ id: "ActionOrderNextActor" })
-      .nullable(),
-    /** 每个槽位都走过、world 还没收：true 时补一次 world，它落账即收尾。 */
+    /** 此刻可以推进的人：每条车道一个；`line` 的长度恒不超过一。 */
+    nextActors: z.array(
+      z
+        .object({
+          actorId: z.string(),
+          actorName: z.string(),
+          control: controlSchema,
+          /** 已经死了：轮到他也是一回合，客户端记空回合即可。 */
+          alive: z.boolean(),
+          /** 哪条车道；`line` 为 null。 */
+          laneId: z.string().nullable(),
+        })
+        .meta({ id: "ActionOrderNextActor" }),
+    ),
+    /** 每条车道的槽位都走过、world 还没收：true 时补一次 world，它落账即收尾。 */
     worldPending: z.boolean(),
     /** 这一遍推过的舞台与次数。 */
     stages: z.array(z.object({ stageId: z.string(), name: z.string(), turns: z.number() })),

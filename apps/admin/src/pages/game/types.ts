@@ -133,6 +133,8 @@ export type GamePageData = {
   advanceSteps: AdvanceStep[];
   /** 推进回到界面时的一句话：停在哪、为什么停。 */
   advanceNote?: string;
+  /** 下一条顺位用哪种布局：只影响「开一条」。 */
+  orderStrategy: "line" | "lanes";
 
   /** 世界图谱：舞台、actor 与当前顺位的上帝视角。 */
   graph?: GameGraph;
@@ -153,11 +155,13 @@ export type GamePageData = {
 export type GamePageActions = {
   refresh: () => Promise<void>;
   /**
-   * 下一个：按计划走一步（开顺位 / 推一个槽位与他的舞台 / world 收尾 / 删除重开）。
+   * 推一步：开顺位 / 推名单上的每个人（每个车道一个）与他的舞台 / world 收尾 / 删除重开。
    *
-   * 单步入口，不许指定推谁，也不许指定只推哪一层。
+   * 不许指定推谁，也不许指定只推哪一层——次序由名单给，多个车道就各推一个。
    */
   next: () => Promise<void>;
+  /** 换下一条顺位的布局：只在下一条生效。 */
+  setOrderStrategy: (strategy: "line" | "lanes") => void;
   closeGame: (input: { reason: string }) => Promise<void>;
   openFeed: () => void;
   closeFeed: () => void;

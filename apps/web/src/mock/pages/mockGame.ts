@@ -82,12 +82,20 @@ export function actionsOf(items: readonly Item[], actions: MockActionLists): Vie
   return !armed && actions.bare !== undefined ? actions.bare : actions.armed;
 }
 
-/** 顺位口径照服务端：下一个 = 计划里第一个还没走过账的槽位。 */
-function nextOf(order: ActionOrder): ActionOrder["nextActor"] {
+/** 顺位口径照服务端：名单 = 每条车道第一个还没走过账的槽位；mock 只有一条线。 */
+function nextOf(order: ActionOrder): ActionOrder["nextActors"] {
   const at = order.slots.find((slot) => !slot.acted);
   return at === undefined
-    ? null
-    : { actorId: at.actorId, actorName: at.actorName, control: at.control, alive: at.alive };
+    ? []
+    : [
+        {
+          actorId: at.actorId,
+          actorName: at.actorName,
+          control: at.control,
+          alive: at.alive,
+          laneId: at.laneId,
+        },
+      ];
 }
 
 /**
@@ -110,7 +118,7 @@ function advance(order: ActionOrder, actorId: string): ActionOrder {
       : { ...order, slots: marked };
   return {
     ...rolled,
-    nextActor: nextOf(rolled),
+    nextActors: nextOf(rolled),
     worldPending: false,
   };
 }
@@ -122,7 +130,7 @@ function advance(order: ActionOrder, actorId: string): ActionOrder {
  */
 export function advanceTurn(data: MockGameData, appearances: MockAppearances): MockGameData {
   const order = data.order;
-  const next = order?.nextActor ?? null;
+  const next = order?.nextActors[0] ?? null;
   if (order === null || next === null) {
     return data;
   }

@@ -5,11 +5,16 @@ import { enqueueTurn, fetchTurnJob, passTurn, type TurnRequest } from "./api";
 /**
  * 玩家端的编排端口：编排规则在 `@ai-trpg/api-client`，这里只注入这一局的几个读法。
  *
- * 规则与后台、CLI 共用同一份（`advanceOnce` / `advanceAfterPlayer`），端上只负责
+ * 规则与后台、CLI 共用同一份（`advanceEach` / `advanceAfterPlayer`），端上只负责
  * 「怎么读、怎么跑」。
  */
 export type { AdvancePort, AdvanceResult } from "@ai-trpg/api-client";
-export { advanceAfterPlayer, advanceOnce, needsStageOf, stageOfActor } from "@ai-trpg/api-client";
+export {
+  advanceAfterPlayer,
+  advanceEach,
+  needsStageOf,
+  stageOfActor,
+} from "@ai-trpg/api-client";
 
 async function readState(game: string) {
   return unwrap(

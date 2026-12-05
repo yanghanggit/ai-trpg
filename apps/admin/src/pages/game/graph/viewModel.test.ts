@@ -80,25 +80,27 @@ function graph(overrides: Partial<GameGraph> = {}): GameGraph {
       completedAt: null,
       clock: 3,
       gameVersion: 2,
-      nextActor: { actorId: "b", actorName: "b", control: "agent", alive: false },
+      nextActors: [{ actorId: "b", actorName: "b", control: "agent", alive: false, laneId: null }],
       // 次序就是数组下标：a 有名次、b 已死。
       slots: [
         {
           actorId: "a",
           actorName: "a",
           agility: 3,
+          laneId: null,
           acted: false,
           empty: false,
-          control: "player",
+          control: "player" as const,
           alive: true,
         },
         {
           actorId: "b",
           actorName: "b",
           agility: 2,
+          laneId: null,
           acted: true,
           empty: false,
-          control: "agent",
+          control: "agent" as const,
           alive: false,
         },
       ],
@@ -153,13 +155,14 @@ describe("stageCensus", () => {
       completedAt: null,
       clock: 1,
       gameVersion: 1,
-      nextActor: null,
+      nextActors: [],
       // 血还满着，但顺位说他已经倒下：投影里的答案优先。
       slots: [
         {
           actorId: "a",
           actorName: "a",
           agility: 5,
+          laneId: null,
           acted: false,
           empty: false,
           control: "agent" as const,

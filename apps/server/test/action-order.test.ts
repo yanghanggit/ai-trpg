@@ -13,8 +13,9 @@ import {
   foldTurns,
   getGameMeta,
   getGameState,
+  lanesOf,
   listGameMessages,
-  nextSlotOf,
+  nextSlotsOf,
   recordActorTurn,
   worldPendingOf,
 } from "../src/game";
@@ -115,15 +116,44 @@ describe("计划与账", () => {
     agility: 1,
   });
 
+  const oneLane = (slots: ReturnType<typeof slot>[]) => lanesOf({ strategy: "line", slots });
+
   it("下一个是计划里第一个还没走过账的槽位", () => {
     const slots = [slot(1), slot(2), slot(3)];
-    expect(nextSlotOf(slots, { acted: new Set() })?.actorId).toBe("actor-1");
+    const nextId = (acted: string[]) =>
+      nextSlotsOf(oneLane(slots), { acted: new Set(acted) })[0]?.slot.actorId;
+    expect(nextId([])).toBe("actor-1");
     // 次序是计划给的，不是补落后的那个——直线没有公平算法。
-    expect(nextSlotOf(slots, { acted: new Set(["actor-1", "actor-3"]) })?.actorId).toBe("actor-2");
+    expect(nextId(["actor-1", "actor-3"])).toBe("actor-2");
     // 死者也轮到：不看 alive，客户端读到 alive=false 就记一个空回合。
-    expect(nextSlotOf(slots, { acted: new Set(["actor-1"]) })?.actorId).toBe("actor-2");
-    expect(nextSlotOf(slots, { acted: new Set(["actor-1", "actor-2", "actor-3"]) })).toBeNull();
-    expect(nextSlotOf([], { acted: new Set() })).toBeNull();
+    expect(nextId(["actor-1"])).toBe("actor-2");
+    expect(
+      nextSlotsOf(oneLane(slots), { acted: new Set(["actor-1", "actor-2", "actor-3"]) }),
+    ).toEqual([]);
+    expect(nextSlotsOf(oneLane([]), { acted: new Set() })).toEqual([]);
+  });
+
+  it("分车道：每条车道各出一个人，走完的车道不出人", () => {
+    const lanes = lanesOf({
+      strategy: "lanes",
+      lanes: [
+        { stageId: "stage-a", stageName: "甲台", slots: [slot(1), slot(3)] },
+        { stageId: "stage-b", stageName: "乙台", slots: [slot(2)] },
+      ],
+    });
+    expect(
+      nextSlotsOf(lanes, { acted: new Set() }).map((next) => [next.laneId, next.slot.actorId]),
+    ).toEqual([
+      ["stage-a", "actor-1"],
+      ["stage-b", "actor-2"],
+    ]);
+    // 车道之间互不影响：乙台走完就空着，甲台照旧轮到第二个。
+    expect(
+      nextSlotsOf(lanes, { acted: new Set(["actor-1", "actor-2"]) }).map((next) => [
+        next.laneId,
+        next.slot.actorId,
+      ]),
+    ).toEqual([["stage-a", "actor-3"]]);
   });
 
   it("每个槽位都走过才算该收尾；world 收过就不再欠", () => {
@@ -213,11 +243,12 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
 
     // 世界版本一并给出，客户端拿它去比对。
     expect(order.gameVersion).toBe((await getGameMeta(handle.db, game)).version);
-    expect(order.nextActor).toEqual({
+    expect(order.nextActors[0]).toEqual({
       actorId: firstSlot(order).actorId,
       actorName: firstSlot(order).actorName,
       control: "agent",
       alive: true,
+      laneId: null,
     });
     // 生死与执行方是读出时的当下事实：刚开的顺位人人活着、都归 agent。
     expect(order.slots.every((slot) => slot.alive && slot.control === "agent")).toBe(true);
@@ -225,6 +256,50 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     // 进行中的那条就是 current；按 id 读回同一条。
     expect((await readActionOrderOp(handle.db, game)).order?.id).toBe(order.id);
     expect((await readActionOrderOp(handle.db, game, order.id)).order).toEqual(order);
+  });
+
+  it("分车道：每个舞台一条线，名单每条车道各一个，走完的不挡没走完的", async () => {
+    const game = await freshGame("行动顺位车道局");
+    const { order } = await createActionOrderOp(handle.db, game, "lanes");
+    expect(order.strategy).toBe("lanes");
+    expect(order.slots).toHaveLength(3);
+
+    // 舞台就是车道：同一舞台的人在同一条线上，线内仍按敏捷降序。
+    const lanes = new Map<string, typeof order.slots>();
+    for (const slot of order.slots) {
+      const laneId = slot.laneId ?? "(无车道)";
+      lanes.set(laneId, [...(lanes.get(laneId) ?? []), slot]);
+    }
+    expect(lanes.size).toBe(2);
+    expect([...lanes.values()].map((lane) => lane.length).sort()).toEqual([1, 2]);
+    for (const lane of lanes.values()) {
+      const agilities = lane.map((slot) => slot.agility);
+      expect(agilities).toEqual([...agilities].sort((left, right) => right - left));
+    }
+
+    // 名单：每条车道一个，互不相干。
+    expect(order.nextActors).toHaveLength(lanes.size);
+    expect(new Set(order.nextActors.map((next) => next.laneId))).toEqual(new Set(lanes.keys()));
+    for (const next of order.nextActors) {
+      expect(lanes.get(next.laneId as string)?.[0]?.actorId).toBe(next.actorId);
+    }
+
+    // 走完只有一个人的那条车道：它空出来，另一条车道照旧有下一个，不必等谁。
+    const single = order.nextActors.find((next) => lanes.get(next.laneId as string)?.length === 1);
+    expect(single).toBeDefined();
+    await passTurn(handle.db, game, { actors: [single?.actorName ?? ""] });
+    const after = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
+    expect(after.nextActors).toHaveLength(1);
+    expect(after.nextActors[0]?.laneId).not.toBe(single?.laneId);
+    expect(after.worldPending).toBe(false);
+
+    // 每条车道的槽位都走过才算这一遍走完——与直线是同一句话。
+    await passTurn(handle.db, game, { actors: [after.nextActors[0]?.actorName ?? ""] });
+    const rest = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
+    await passTurn(handle.db, game, { actors: [rest.nextActors[0]?.actorName ?? ""] });
+    const done = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
+    expect(done.nextActors).toEqual([]);
+    expect(done.worldPending).toBe(true);
   });
 
   it("走过一个人在账上留一行，下一个跟着往右移", async () => {
@@ -240,7 +315,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     );
     const after = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
     expect(slotAt(after, 1).acted).toBe(true);
-    expect(after.nextActor?.actorId).toBe(slotAt(order, 2).actorId);
+    expect(after.nextActors[0]?.actorId).toBe(slotAt(order, 2).actorId);
 
     // 名次 2 的人死掉后仍然占着这一格：轮到他也是一回合，只是要记空回合。
     await handle.db
@@ -248,15 +323,15 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
       .set({ hp: 0 })
       .where(eq(actors.id, slotAt(order, 2).actorId));
     const shrunk = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
-    expect(shrunk.nextActor?.actorId).toBe(slotAt(order, 2).actorId);
-    expect(shrunk.nextActor?.alive).toBe(false);
+    expect(shrunk.nextActors[0]?.actorId).toBe(slotAt(order, 2).actorId);
+    expect(shrunk.nextActors[0]?.alive).toBe(false);
     expect(slotAt(shrunk, 2).alive).toBe(false);
 
     // 替他记一个空回合：时间照走一格，格子被勾掉，下一个才是名次 3。
     await passTurn(handle.db, game, { actors: [slotAt(order, 2).actorName] });
     const passed = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
     expect(slotAt(passed, 2).empty).toBe(true);
-    expect(passed.nextActor?.actorId).toBe(slotAt(order, 3).actorId);
+    expect(passed.nextActors[0]?.actorId).toBe(slotAt(order, 3).actorId);
   });
 
   it("玩家接管不改变次序，只改变谁执行；玩家提交的动作也是标准回合", async () => {
@@ -268,11 +343,12 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     const taken = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
     // 接管不把人从计划里摘出去——只是这一回合改由客户端直接提交动作。
     expect(slotAt(taken, 1).control).toBe("player");
-    expect(taken.nextActor).toEqual({
+    expect(taken.nextActors[0]).toEqual({
       actorId: lead.actorId,
       actorName: lead.actorName,
       control: "player",
       alive: true,
+      laneId: null,
     });
 
     // 玩家直接提交一个动作：同一条落账路径，同一种账。
@@ -287,7 +363,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     const after = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
     expect(slotAt(after, 1).acted).toBe(true);
     expect(slotAt(after, 1).empty).toBe(false);
-    expect(after.nextActor?.actorId).toBe(slotAt(order, 2).actorId);
+    expect(after.nextActors[0]?.actorId).toBe(slotAt(order, 2).actorId);
   });
 
   it("空回合也是一行账：跳过的那一位往下挪，不会堵住后面", async () => {
@@ -302,7 +378,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     const after = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
     expect(slotAt(after, 1).acted).toBe(true);
     expect(slotAt(after, 1).empty).toBe(true);
-    expect(after.nextActor?.actorId).toBe(slotAt(order, 2).actorId);
+    expect(after.nextActors[0]?.actorId).toBe(slotAt(order, 2).actorId);
     // 空回合不写动作、也不写事件：它只记「轮到过他」。
     const gameId = (await getGameMeta(handle.db, game)).id;
     expect(await listGameMessages(handle.db, gameId)).toEqual([]);

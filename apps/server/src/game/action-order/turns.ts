@@ -7,6 +7,7 @@ import {
 } from "../persistence/action-orders";
 import { advanceGameClock, readGameClock } from "../persistence/games";
 import type { Executor } from "../persistence/rows";
+import { slotsOf } from "./plan";
 
 /**
  * 账的唯一写口：顺位不存进度，每落账一个回合就往账上追一行。
@@ -41,7 +42,7 @@ export async function recordActorTurn(
   if (!order) {
     return false;
   }
-  if (!order.plan.slots.some((slot) => slot.actorId === actorId)) {
+  if (!slotsOf(order.plan).some((slot) => slot.actorId === actorId)) {
     return false;
   }
   const actor = await readActorForLedger(executor, actorId);

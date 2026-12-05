@@ -27,12 +27,14 @@ type Order = {
   clock: number;
   gameVersion: number;
   slots: Slot[];
-  nextActor: {
+  /** 名单：每条车道第一个还没走过账的槽位；`line` 只有一条车道。 */
+  nextActors: {
     actorId: string;
     actorName: string;
     control: "agent" | "player";
     alive: boolean;
-  } | null;
+    laneId: string | null;
+  }[];
   worldPending: boolean;
 };
 
@@ -48,6 +50,7 @@ const tickInput = z.object({
   ticks: z.coerce.number().int().positive().optional(),
   interval: z.coerce.number().int().nonnegative().optional(),
   open: z.boolean().optional(),
+  strategy: z.enum(["line", "lanes"]).optional(),
   dryRun: z.boolean().optional(),
 });
 
@@ -91,6 +94,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
       optionalOption("--ticks <n>", "跑几遍，默认 1"),
       optionalOption("--interval <ms>", "两遍之间停多久，默认 0"),
       optionalOption("--open", "没有进行中的顺位时先开一条"),
+      optionalOption("--strategy <line|lanes>", "开一条时用哪种布局，默认 line"),
       optionalOption("--dry-run", "只打印会怎么走，不发推进请求"),
     ],
     schema: tickInput,
@@ -120,7 +124,11 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         );
 
       const openOrder = async (): Promise<void> => {
-        await client.call({ method: "POST", path: `${gamePath}/action-orders` });
+        await client.call({
+          method: "POST",
+          path: `${gamePath}/action-orders`,
+          body: { strategy: input.strategy },
+        });
       };
 
       const removeOrder = async (orderId: string): Promise<void> => {
@@ -160,8 +168,9 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
 
       /** 一个槽位：死者与玩家席位记空回合，其余跑 agent 循环。 */
       const stepOne = async (order: Order): Promise<{ advanced: boolean; passed: boolean }> => {
-        const next = order.nextActor;
-        if (next === null) {
+        // 名单顺序推，推完一个重读：下一个人可能是同车道的下一个。
+        const next = order.nextActors[0];
+        if (next === undefined) {
           return { advanced: false, passed: false };
         }
         const stage = (await snapshot()).stageOf.get(next.actorId);
@@ -268,7 +277,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
             closedId = current.id;
             break;
           }
-          if (current.nextActor === null) {
+          if (current.nextActors.length === 0) {
             note("  计划上已经没人了，收工");
             skipped += 1;
             break;

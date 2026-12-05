@@ -1,4 +1,5 @@
 import type {
+  ActionOrderPlan,
   ActionOrderSlotPlan,
   ActionOrderState,
   ActionOrderStatus,
@@ -8,7 +9,7 @@ import type {
 /**
  * 计划与事实：顺位不存进度，只存「一个时刻的计划」；走得怎么样全部从账上折。
  *
- * 本文件是唯一做这件事的地方——读出、推进、对账都问这里的三个纯函数，不各写一遍。
+ * 本文件是唯一做这件事的地方——读出、推进、对账都问这里的纯函数，不各写一遍。
  */
 
 /** 账上拿来折两件事的最小形状；`subjectName` 只有舞台计数要用。 */
@@ -56,33 +57,49 @@ export function foldTurns(turns: readonly TurnFactsInput[]): OrderFacts {
   return { acted, empty, stages: [...stages.values()], world };
 }
 
-/**
- * 下一个该轮到谁：计划里第一个还没走过账的槽位。
- *
- * 没有「跳过」这一步：死者轮到他也算一个回合，只是客户端会替他记一个空回合。
- * 于是这里连 `alive` 都不看——能不能动手是客户端要判的事，不是次序要判的事。
- *
- * 直线不需要公平算法：次序已经在计划里，没有任何人可以「落后」。推错人也不拦，
- * 他多一行账，槽位被标记为走过，下一个照旧指向没走的人。
- */
-export function nextSlotOf(
-  slots: readonly ActionOrderSlotPlan[],
-  facts: Pick<OrderFacts, "acted">,
-): ActionOrderSlotPlan | null {
-  for (const slot of slots) {
-    if (facts.acted.has(slot.actorId)) {
-      continue;
-    }
-    return slot;
+/** 布局归一之后的形状：`line` 是一条没有舞台的车道（`laneId` 为 null）。 */
+export type OrderLane = {
+  laneId: string | null;
+  slots: readonly ActionOrderSlotPlan[];
+};
+
+/** 把布局摊平成车道：`line` 一条，`lanes` 按计划里的车道顺序。 */
+export function lanesOf(plan: ActionOrderPlan): OrderLane[] {
+  if (plan.strategy === "line") {
+    return [{ laneId: null, slots: plan.slots }];
   }
-  return null;
+  return plan.lanes.map((lane) => ({ laneId: lane.stageId, slots: lane.slots }));
+}
+
+/** 计划上所有人，按布局展开。 */
+export function slotsOf(plan: ActionOrderPlan): ActionOrderSlotPlan[] {
+  return lanesOf(plan).flatMap((lane) => [...lane.slots]);
+}
+
+/**
+ * 此刻可以推进的人：每条车道第一个还没走过账的槽位，走完的车道不出人。
+ *
+ * 不看 `alive`——死者也是一回合，由客户端记空回合。推错人不拦：他多一行账，
+ * 槽位被勾掉，下一个照旧指向没走的人。
+ */
+export function nextSlotsOf(
+  lanes: readonly OrderLane[],
+  facts: Pick<OrderFacts, "acted">,
+): { laneId: string | null; slot: ActionOrderSlotPlan }[] {
+  const next: { laneId: string | null; slot: ActionOrderSlotPlan }[] = [];
+  for (const lane of lanes) {
+    const slot = lane.slots.find((candidate) => !facts.acted.has(candidate.actorId));
+    if (slot !== undefined) {
+      next.push({ laneId: lane.laneId, slot });
+    }
+  }
+  return next;
 }
 
 /**
  * 是不是该收尾了：每个槽位都走过、world 还没收。
  *
- * 死者也计入——他那一格会被记成空回合，所以「人都走完」不需要再按生死筛一遍。
- * 计划为空时不收：那是「收工」，由调用方决定。
+ * 传摊平之后的槽位，所以与布局无关。死者计入（记成空回合）；计划为空时不收——那是收工。
  */
 export function worldPendingOf(input: {
   status: ActionOrderStatus;
@@ -104,16 +121,23 @@ export type TurnDispatchFacts = {
 
 /** 从回合之前读到的那份顺位算出来：判据只有次序，不看别的。 */
 export function dispatchFacts(order: ActionOrderState, actorId: string): TurnDispatchFacts {
-  const expected = order.nextActor;
-  const actualPosition = order.slots.findIndex((slot) => slot.actorId === actorId) + 1;
-  const expectedPosition =
-    expected === null
-      ? null
-      : order.slots.findIndex((slot) => slot.actorId === expected.actorId) + 1;
+  const indexOf = (id: string) => {
+    const position = order.slots.findIndex((slot) => slot.actorId === id);
+    return position === -1 ? null : position + 1;
+  };
+  const slot = order.slots.find((candidate) => candidate.actorId === actorId);
+  // 车道下的「期望」是同一车道里该轮到的那个；找不到退回合上第一个。
+  const expected =
+    order.nextActors.find((candidate) => candidate.laneId === (slot?.laneId ?? null)) ??
+    order.nextActors[0];
+  const expectedPosition = expected === undefined ? null : indexOf(expected.actorId);
+  const actualPosition = indexOf(actorId);
   return {
-    expectedPosition: expectedPosition === 0 ? null : expectedPosition,
-    actualPosition: actualPosition === 0 ? null : actualPosition,
+    expectedPosition,
+    actualPosition,
     followed:
-      expectedPosition === 0 || actualPosition === 0 ? null : expectedPosition === actualPosition,
+      expectedPosition === null || actualPosition === null
+        ? null
+        : expectedPosition === actualPosition,
   };
 }

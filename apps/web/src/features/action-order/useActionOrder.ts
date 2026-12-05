@@ -21,14 +21,15 @@ export function useActionOrder(game: string) {
   });
 }
 
-/** 开一条顺位：按敏捷现值排序由服务端算，客户端不传顺序。 */
-export function useCreateActionOrder(game: string) {
+/** 开一条顺位：先后由服务端排，客户端只选布局；布局在这一刻定死。 */
+export function useCreateActionOrder(game: string, strategy: "line" | "lanes" = "lanes") {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () =>
       unwrap(
         await api.POST("/api/v1/games/{game}/action-orders", {
           params: { path: { game } },
+          body: { strategy },
         }),
       ).order,
     onSuccess: () => {

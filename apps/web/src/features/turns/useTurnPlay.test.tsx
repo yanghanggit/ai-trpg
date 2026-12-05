@@ -2,14 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { advanceAfterPlayer, advanceOnce } from "./advance";
+import { advanceAfterPlayer, advanceEach } from "./advance";
 import { passTurn } from "./api";
 import { useTurnPlay } from "./useTurnPlay";
 
 const { submit } = vi.hoisted(() => ({ submit: vi.fn() }));
 
 vi.mock("./advance", () => ({
-  advanceOnce: vi.fn(),
+  advanceEach: vi.fn(),
   advanceAfterPlayer: vi.fn(),
   createAdvancePort: vi.fn(() => ({})),
   needsStageOf: (job: { result?: { needsStage?: boolean } }) => job.result?.needsStage ?? true,
@@ -29,17 +29,17 @@ function harness(target = seat) {
 
 describe("useTurnPlay", () => {
   beforeEach(() => {
-    vi.mocked(advanceOnce).mockReset();
+    vi.mocked(advanceEach).mockReset();
     vi.mocked(advanceAfterPlayer).mockReset();
     vi.mocked(passTurn).mockReset();
     submit.mockReset();
   });
 
   it("轮到我：提交 wait，再按回合结果补推我的舞台", async () => {
-    vi.mocked(advanceOnce).mockResolvedValue({
-      kind: "player",
-      actorId: "a1",
-      actorName: seat.actorName,
+    vi.mocked(advanceEach).mockResolvedValue({
+      kind: "advanced",
+      steps: [],
+      waiting: [{ actorId: "a1", actorName: seat.actorName }],
     });
     submit.mockResolvedValue({ jobId: "j1", result: { needsStage: true } });
 
@@ -59,10 +59,10 @@ describe("useTurnPlay", () => {
   });
 
   it("轮到我但不需要舞台回合：只补 world 那一步", async () => {
-    vi.mocked(advanceOnce).mockResolvedValue({
-      kind: "player",
-      actorId: "a1",
-      actorName: seat.actorName,
+    vi.mocked(advanceEach).mockResolvedValue({
+      kind: "advanced",
+      steps: [],
+      waiting: [{ actorId: "a1", actorName: seat.actorName }],
     });
     submit.mockResolvedValue({ jobId: "j1", result: { needsStage: false } });
 
@@ -76,10 +76,10 @@ describe("useTurnPlay", () => {
   });
 
   it("别人的玩家席位：替他记一个空回合，不代他动作", async () => {
-    vi.mocked(advanceOnce).mockResolvedValue({
-      kind: "player",
-      actorId: "a2",
-      actorName: "收尸人卡尔",
+    vi.mocked(advanceEach).mockResolvedValue({
+      kind: "advanced",
+      steps: [],
+      waiting: [{ actorId: "a2", actorName: "收尸人卡尔" }],
     });
 
     const { result } = harness();
@@ -92,12 +92,12 @@ describe("useTurnPlay", () => {
   });
 
   it("推不动的两种情形都要说话", async () => {
-    vi.mocked(advanceOnce).mockResolvedValue({ kind: "no-order" });
+    vi.mocked(advanceEach).mockResolvedValue({ kind: "no-order" });
     const first = harness();
     act(() => first.result.current.step());
     await waitFor(() => expect(first.result.current.note).toBe("这一局还没有顺位"));
 
-    vi.mocked(advanceOnce).mockResolvedValue({ kind: "idle", reason: "顺位没有下一位" });
+    vi.mocked(advanceEach).mockResolvedValue({ kind: "idle", reason: "顺位没有下一位" });
     const second = harness();
     act(() => second.result.current.step());
     await waitFor(() => expect(second.result.current.note).toBe("顺位没有下一位"));

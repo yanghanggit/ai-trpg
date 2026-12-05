@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { describeApiError } from "../../api/describeApiError";
 import type { AdvanceResult } from "./advance";
-import { advanceAfterPlayer, advanceOnce, createAdvancePort, needsStageOf } from "./advance";
+import { advanceAfterPlayer, advanceEach, createAdvancePort, needsStageOf } from "./advance";
 import { passTurn, removeActionOrder } from "./api";
 import { useSubmitAction } from "./useSubmitAction";
 
@@ -23,13 +23,10 @@ export type TurnSeat = {
 };
 
 /**
- * 播放键：按一下推进一步。
+ * 播放键：一按一步——把名单上能推的都推了（`line` 一个，`lanes` 每车道一个）。
  *
- * 一按一个回合，不是循环。轮到 NPC 由引擎跑；轮到玩家席位时：
- * - 我自己那一席 → 提交 `wait`（一次动作回合：扣回合、清「欠一次外观」、按需重算）；
- * - 别人的席位 → 替它记一个空回合（`pass`，不产生动作），顺位才走得下去。
- *
- * 编排规则在 `@ai-trpg/api-client`，端上只负责注入读法与「怎么跑」。
+ * 玩家席位停手：自己那一席提交 `wait`，别人的替它记一个空回合；它不挡住别的车道。
+ * 编排规则在 `@ai-trpg/api-client`，端上只注入读法与「怎么跑」。
  */
 export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
   const queryClient = useQueryClient();
@@ -62,10 +59,15 @@ export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
     void (async () => {
       try {
         const port = createAdvancePort(game);
-        const result = await advanceOnce(port);
+        const result = await advanceEach(port);
         await closeIfDone(result);
-        if (result.kind === "player") {
-          if (result.actorId === seatActorId && stageId !== undefined && stageName !== undefined) {
+        // 名单上停下的玩家席位：我的我自己决定，别人的记空回合。
+        const waiting = result.kind === "advanced" ? (result.waiting ?? []) : [];
+        for (const seatTurn of waiting) {
+          if (seatTurn.actorId === seatActorId) {
+            if (stageId === undefined || stageName === undefined) {
+              continue;
+            }
             // 我的回合：这一下是我这一回合的 wait 动作，不是一个空记录。
             const job = await submit({ kind: "wait" });
             const after = await advanceAfterPlayer(
@@ -74,11 +76,12 @@ export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
               { needsStage: needsStageOf(job) },
             );
             await closeIfDone(after);
-          } else {
-            // 别人的玩家席位（或还不知道我在哪）：替它记一个空回合。
-            await passTurn(game, [result.actorName]);
+            continue;
           }
-        } else if (result.kind === "idle") {
+          // 别人的席位：只记空回合，不替它编动作。
+          await passTurn(game, [seatTurn.actorName]);
+        }
+        if (result.kind === "idle") {
           setNote(result.reason);
         } else if (result.kind === "no-order") {
           setNote("这一局还没有顺位");

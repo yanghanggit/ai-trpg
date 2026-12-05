@@ -9,7 +9,7 @@ import {
   listOrderParticipants,
 } from "../persistence/action-orders";
 import { readGameClock, readGameVersion } from "../persistence/games";
-import { foldTurns, nextSlotOf, worldPendingOf } from "./plan";
+import { foldTurns, lanesOf, nextSlotsOf, slotsOf, worldPendingOf } from "./plan";
 
 /**
  * 读投影：计划 + 从账上折出来的读数。
@@ -50,25 +50,29 @@ export async function projectActionOrder(
   row: ActionOrderRow,
 ): Promise<ActionOrderState> {
   const plan = row.plan;
+  const lanes = lanesOf(plan);
   const [turns, participants] = await Promise.all([
     listActionOrderTurns(db, row.id),
     listOrderParticipants(
       db,
-      plan.slots.map((slot) => slot.actorId),
+      slotsOf(plan).map((slot) => slot.actorId),
     ),
   ]);
   const facts = foldTurns(turns);
-  const slots: ActionOrderSlotState[] = plan.slots.map((slot) => {
-    const participant = participants.get(slot.actorId);
-    return {
-      ...slot,
-      alive: participant?.alive ?? false,
-      control: participant?.control ?? "agent",
-      acted: facts.acted.has(slot.actorId),
-      empty: facts.empty.has(slot.actorId),
-    };
-  });
-  const picked = nextSlotOf(slots, facts);
+  // 摊平成一份槽位，各带所属车道；`line` 的车道没有舞台。
+  const slots: ActionOrderSlotState[] = lanes.flatMap((lane) =>
+    lane.slots.map((slot) => {
+      const participant = participants.get(slot.actorId);
+      return {
+        ...slot,
+        laneId: lane.laneId,
+        alive: participant?.alive ?? false,
+        control: participant?.control ?? "agent",
+        acted: facts.acted.has(slot.actorId),
+        empty: facts.empty.has(slot.actorId),
+      };
+    }),
+  );
   return {
     strategy: row.strategy,
     id: row.id,
@@ -78,17 +82,15 @@ export async function projectActionOrder(
     clock: await readGameClock(db, row.gameId),
     gameVersion: await readGameVersion(db, row.gameId),
     slots,
-    nextActor:
-      picked === null
-        ? null
-        : {
-            actorId: picked.actorId,
-            actorName: picked.actorName,
-            control: participants.get(picked.actorId)?.control ?? "agent",
-            // 死者也会轮到：客户端读到 false 就替他记一个空回合，而不是跳过。
-            alive: participants.get(picked.actorId)?.alive ?? false,
-          },
-    worldPending: worldPendingOf({ status: row.status, slots, facts }),
+    nextActors: nextSlotsOf(lanes, facts).map(({ laneId, slot }) => ({
+      actorId: slot.actorId,
+      actorName: slot.actorName,
+      control: participants.get(slot.actorId)?.control ?? "agent",
+      // 死者也会轮到：客户端读到 false 就替他记一个空回合，而不是跳过。
+      alive: participants.get(slot.actorId)?.alive ?? false,
+      laneId,
+    })),
+    worldPending: worldPendingOf({ status: row.status, slots: slotsOf(plan), facts }),
     stages: [...facts.stages],
   };
 }

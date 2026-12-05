@@ -8,6 +8,7 @@
 import type { Database } from "../db/pool";
 import {
   type ActionOrderState,
+  type ActionOrderStrategy,
   completeActionOrder,
   getGameMeta,
   getGameStateSlice,
@@ -16,18 +17,20 @@ import {
   removeActionOrder,
 } from "../game";
 
+/** 开一条顺位：布局在这一刻定死，一条顺位只属于一种布局。 */
 export async function createActionOrderOp(
   db: Database,
   gameRef: string,
+  strategy?: ActionOrderStrategy,
 ): Promise<{ order: ActionOrderState }> {
   const state = await getGameStateSlice(db, gameRef);
-  return { order: await openActionOrder(db, state) };
+  return { order: await openActionOrder(db, state, strategy) };
 }
 
 /**
  * 不给 id 就读当前进行中的那张；没有（或已收尾）就回 `null`，不是错误。
  *
- * 计划与读数在一份里：`slots` 是计划，`nextActor` / `acted` / `worldPending` 是从账上折出来的。
+ * 计划与读数在一份里：`slots` 是计划，`nextActors` / `acted` / `worldPending` 是折出来的。
  */
 export async function readActionOrderOp(
   db: Database,

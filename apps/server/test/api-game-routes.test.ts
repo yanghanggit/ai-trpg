@@ -435,7 +435,9 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         id: orderId,
         status: "active",
         strategy: "line",
-        nextActor: { actorName: expect.any(String), alive: expect.any(Boolean) },
+        nextActors: expect.arrayContaining([
+          expect.objectContaining({ actorName: expect.any(String), alive: expect.any(Boolean) }),
+        ]),
         slots: expect.arrayContaining([expect.objectContaining({ actorId: expect.any(String) })]),
       },
     });

@@ -33,19 +33,33 @@ const tickInput = z.object({
   ticks: z.coerce.number().int().positive().optional(),
   interval: z.coerce.number().int().nonnegative().optional(),
   open: z.boolean().optional(),
+  strategy: z.enum(["line", "lanes"]).optional(),
   dryRun: z.boolean().optional(),
 });
 
-/** 顺位概览：时刻、名次、执行方、这一遍走过没有，死者标 `†`。 */
+/** 顺位概览：时刻、名次、执行方、这一遍走过没有，死者标 `†`；分车道时按车道分段。 */
 function tally(order: ActionOrderState): string {
-  return `第 ${order.clock} 刻 | ${order.slots
-    .map((slot, index) => {
-      const mark = slot.alive ? "" : "†";
-      const who = slot.control === "player" ? "玩家" : "agent";
-      const walked = slot.empty ? "空" : slot.acted ? "✓" : "·";
-      return `#${index + 1}${mark}(${who})${walked}`;
-    })
-    .join(" ")}`;
+  const describe = (slot: ActionOrderState["slots"][number], index: number) => {
+    const mark = slot.alive ? "" : "†";
+    const who = slot.control === "player" ? "玩家" : "agent";
+    const walked = slot.empty ? "空" : slot.acted ? "✓" : "·";
+    return `#${index + 1}${mark}(${who})${walked}`;
+  };
+  const lanes = new Map<string, string[]>();
+  order.slots.forEach((slot, index) => {
+    const key = slot.laneId ?? "";
+    const line = lanes.get(key) ?? [];
+    line.push(describe(slot, index));
+    lanes.set(key, line);
+  });
+  const body = [...lanes.entries()]
+    .map(([laneId, marks]) =>
+      laneId === ""
+        ? marks.join(" ")
+        : `${order.stages.find((s) => s.stageId === laneId)?.name ?? laneId}: ${marks.join(" ")}`,
+    )
+    .join(" | ");
+  return `第 ${order.clock} 刻 | ${body}`;
 }
 
 export function registerTickCommand(program: Command, ctx: CommandContext): void {
@@ -58,6 +72,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
       optionalOption("--ticks <n>", "跑几遍，默认 1"),
       optionalOption("--interval <ms>", "两遍之间停多久，默认 0"),
       optionalOption("--open", "没有进行中的顺位时先开一条"),
+      optionalOption("--strategy <line|lanes>", "开一条时用哪种布局，默认 line"),
       optionalOption("--dry-run", "只打印会怎么走，不推进"),
     ],
     schema: tickInput,
@@ -94,8 +109,8 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
             if (input.open !== true) {
               throw new Error("没有进行中的行动顺位：先开一条，或加 --open");
             }
-            order = (await createActionOrderOp(db, input.game)).order;
-            steps.push("[tick] 开了一条行动顺位");
+            order = (await createActionOrderOp(db, input.game, input.strategy)).order;
+            steps.push(`[tick] 开了一条行动顺位（${order.strategy}）`);
           }
 
           if (dryRun) {
@@ -126,8 +141,9 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
               steps.push("world 收尾回合");
               break;
             }
-            const next = current.nextActor;
-            if (next === null) {
+            // 名单顺序推，推完一个重读：下一个人可能是同车道的下一个。
+            const next = current.nextActors[0];
+            if (next === undefined) {
               steps.push("计划上已经没人了，收工");
               skipped += 1;
               break;

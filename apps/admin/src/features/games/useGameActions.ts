@@ -62,10 +62,13 @@ export function useGameActions(slug: string) {
     return done;
   }
 
-  /** 开一条顺位：先后由服务端按敏捷现值排。 */
-  async function openOrder(): Promise<ActionOrder> {
+  /** 开一条顺位：先后由服务端排，布局在这一刻定死。 */
+  async function openOrder(strategy: "line" | "lanes" = "lanes"): Promise<ActionOrder> {
     const order = unwrap(
-      await api.POST("/api/v1/games/{game}/action-orders", { params: { path: { game: slug } } }),
+      await api.POST("/api/v1/games/{game}/action-orders", {
+        params: { path: { game: slug } },
+        body: { strategy },
+      }),
     ).order;
     await refresh();
     return order;

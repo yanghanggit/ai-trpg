@@ -16,15 +16,18 @@ function orderAt(order: ActionOrder | null | undefined, actorId: string): Action
   const at = order.slots.find((slot) => slot.actorId === actorId);
   return {
     ...order,
-    nextActor:
+    nextActors:
       at === undefined
-        ? null
-        : {
-            actorId: at.actorId,
-            actorName: at.actorName,
-            control: at.control,
-            alive: at.alive,
-          },
+        ? []
+        : [
+            {
+              actorId: at.actorId,
+              actorName: at.actorName,
+              control: at.control,
+              alive: at.alive,
+              laneId: at.laneId,
+            },
+          ],
   };
 }
 

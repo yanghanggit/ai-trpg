@@ -659,8 +659,11 @@ export type ActionOrderStatus = "active" | "completed";
 /** 这一回合由谁执行：引擎跑 agent 循环，还是客户端直接提交一个已决定好的动作。 */
 export type ActionOrderControl = "agent" | "player";
 
-/** 两个策略按布局分开；判别符既在 payload 里，也在库上留一列。 */
-export type ActionOrderStrategy = "line";
+/**
+ * 两个策略按布局分开；判别符既在 payload 里，也在库上留一列。
+ * 读出归一成车道，`line` 是只有一条车道的那种。
+ */
+export type ActionOrderStrategy = "line" | "lanes";
 
 /**
  * 计划里的一个槽位：它在数组里的下标就是执行次序，不再另存名次。
@@ -674,22 +677,37 @@ export type ActionOrderSlotPlan = {
   agility: number;
 };
 
-/**
- * 策略 1 · 直线：全员按敏捷拉成的一条直线，客户端顺着数组推。
- * 分车道是并列的另一种 payload，不是它的特例。
- */
+/** 策略 1 · 直线：全员按敏捷拉成的一条直线，客户端顺着数组推。 */
 export type LineActionOrderPlan = {
   strategy: "line";
   slots: ActionOrderSlotPlan[];
 };
 
-export type ActionOrderPlan = LineActionOrderPlan;
+/** 一条车道：一个舞台与它自己的一条线。车道之间没有先后，先走完的先空着。 */
+export type ActionOrderLanePlan = {
+  stageId: string;
+  stageName: string;
+  slots: ActionOrderSlotPlan[];
+};
+
+/**
+ * 策略 2 · 分车道：每个舞台一条线，线内按敏捷，线与线之间无序。
+ * 车道按舞台序号排只为读出可复现，不构成执行次序。
+ */
+export type LanesActionOrderPlan = {
+  strategy: "lanes";
+  lanes: ActionOrderLanePlan[];
+};
+
+export type ActionOrderPlan = LineActionOrderPlan | LanesActionOrderPlan;
 
 /** 账上的一行是哪一层：角色、空回合（也是角色的一回合）、舞台、世界。 */
 export type ActionOrderTurnKind = "actor" | "pass" | "stage" | "world";
 
 /** 槽位 + 读出时补的当下事实 + **这一遍**的事实。 */
 export type ActionOrderSlotState = ActionOrderSlotPlan & {
+  /** 哪条车道；`line` 没有车道，为 null。读出时从布局算，不落库。 */
+  laneId: string | null;
   /** 起顺位之后死掉的人留在计划里，但不再被选中。读出时补。 */
   alive: boolean;
   /** 顺位不区分玩家与 NPC，只区分谁执行。读出时补。 */
@@ -716,17 +734,22 @@ export type ActionOrderState = {
   clock: number;
   /** 读出这一刻的世界版本：客户端据此判断自己手上的视图过不过期。 */
   gameVersion: number;
-  /** 计划（快照 + 次序），按执行次序展开；下标即名次。 */
+  /** 计划（快照 + 次序），按执行次序展开；`line` 的下标即名次。 */
   slots: ActionOrderSlotState[];
-  /** 下一个该轮到的人：计划里第一个还没走过账的槽位；没有为 null。 */
-  nextActor: {
+  /**
+   * 此刻可以推进的人：每条车道第一个还没走过账的槽位。
+   * 是一份名单——`line` 只有一条车道，长度因此恒不超过一。
+   */
+  nextActors: {
     actorId: string;
     actorName: string;
     control: ActionOrderControl;
     /** 已经死了：轮到他也是一回合，但客户端替他记空回合，不替他编动作。 */
     alive: boolean;
-  } | null;
-  /** 每个槽位都走过、world 还没收：true 时编排补一次 world，它落账即这条顺位收尾。 */
+    /** 哪条车道；`line` 为 null。 */
+    laneId: string | null;
+  }[];
+  /** 每条车道的槽位都走过、world 还没收：true 时编排补一次 world，它落账即这条顺位收尾。 */
   worldPending: boolean;
   /** 这一遍推过的舞台与次数（从账上折）。舞台只回答「推过没有」，不占次序。 */
   stages: { stageId: string; name: string; turns: number }[];

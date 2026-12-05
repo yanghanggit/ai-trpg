@@ -348,12 +348,13 @@ function seatOrder(
     actorId: seat.actorId,
     actorName: seat.actorName,
     agility: seat.agility ?? 5,
+    laneId: null,
     control: seat.control ?? ("agent" as const),
     alive: true,
     acted: seat.acted ?? false,
     empty: seat.empty ?? false,
   }));
-  const next = slots.find((slot) => !slot.acted) ?? null;
+  const next = slots.find((slot) => !slot.acted);
   return {
     strategy: "line",
     id,
@@ -363,15 +364,18 @@ function seatOrder(
     slots,
     clock: 0,
     gameVersion: 0,
-    nextActor:
-      next === null
-        ? null
-        : {
-            actorId: next.actorId,
-            actorName: next.actorName,
-            control: next.control,
-            alive: next.alive,
-          },
+    nextActors:
+      next === undefined
+        ? []
+        : [
+            {
+              actorId: next.actorId,
+              actorName: next.actorName,
+              control: next.control,
+              alive: next.alive,
+              laneId: null,
+            },
+          ],
     worldPending: slots.length > 0 && slots.every((slot) => slot.acted),
     stages: [],
   };

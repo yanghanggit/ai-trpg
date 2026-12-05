@@ -136,10 +136,14 @@ export default function StagePage({
     label: slot.label,
     equipped: viewer.items.some((item) => item.wornSlot?.key === slot.key),
   }));
-  /** 这一刻该谁动手；空表示顺位没跑起来。 */
-  const nowActorId = order?.nextActor?.actorId ?? null;
+  /** 这一页该显示谁在动手：本舞台车道上的下一个，没有就退到名单上的第一个。 */
+  const nowActorId =
+    order?.nextActors.find((next) => stage.actors.some((actor) => actor.actorId === next.actorId))
+      ?.actorId ??
+    order?.nextActors[0]?.actorId ??
+    null;
   /** 现在是不是我的回合：换装只在轮到自己时才落账（它不烧回合，但仍是这一轮的事）。 */
-  const myTurn = nowActorId !== null && nowActorId === viewer.actorId;
+  const myTurn = order?.nextActors.some((next) => next.actorId === viewer.actorId) ?? false;
   /**
    * 这一身改过、外观还欠一次重算：这个回合能做的只剩「更新外观」（空过）。
    *
