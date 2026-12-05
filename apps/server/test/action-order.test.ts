@@ -22,6 +22,7 @@ import {
 import type { ActionOrderState } from "../src/game/kernel/types";
 import {
   advanceNpc,
+  assertOperatorMayAdvance,
   completeActionOrderOp,
   createActionOrderOp,
   passTurn,
@@ -531,6 +532,35 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     );
     expect(result.results).toHaveLength(1);
     expect((await readActionOrderOp(handle.db, game)).order).toBeNull();
+  });
+
+  it("推权：没人动手时运维能推，玩家一落账就归玩家；下一遍再放开", async () => {
+    const game = await freshGame("推权局");
+    const { order } = await createActionOrderOp(handle.db, game);
+    const lead = firstSlot(order);
+
+    // 有席位但没人动手：运维能推。
+    await takeControlOp(handle.db, game, lead.actorName);
+    await expect(assertOperatorMayAdvance(handle.db, game)).resolves.toBeUndefined();
+
+    // 空回合不算玩家动手。
+    await passTurn(handle.db, game, { actors: [slotAt(order, 2).actorName] });
+    await expect(assertOperatorMayAdvance(handle.db, game)).resolves.toBeUndefined();
+
+    // 玩家落账：这一遍归玩家端。
+    await submitPlayerAction(
+      handle.db,
+      game,
+      lead.actorName,
+      { kind: "wait" },
+      { service: new WaitService(), inferenceService: new WaitService() },
+    );
+    await expect(assertOperatorMayAdvance(handle.db, game)).rejects.toThrow(/这一遍已有玩家推进/);
+
+    // 收尾并开新的：账干净，运维又能推。
+    await completeActionOrderOp(handle.db, game, order.id);
+    await createActionOrderOp(handle.db, game);
+    await expect(assertOperatorMayAdvance(handle.db, game)).resolves.toBeUndefined();
   });
 
   it("玩家动作也在过程轨迹里留推进对账，与回合同一条", async () => {

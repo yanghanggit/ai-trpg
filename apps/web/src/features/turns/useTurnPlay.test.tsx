@@ -3,7 +3,6 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { advanceAfterPlayer, advanceEach } from "./advance";
-import { passTurn } from "./api";
 import { useTurnPlay } from "./useTurnPlay";
 
 const { submit } = vi.hoisted(() => ({ submit: vi.fn() }));
@@ -14,7 +13,7 @@ vi.mock("./advance", () => ({
   createAdvancePort: vi.fn(() => ({})),
   needsStageOf: (job: { result?: { needsStage?: boolean } }) => job.result?.needsStage ?? true,
 }));
-vi.mock("./api", () => ({ passTurn: vi.fn() }));
+vi.mock("./api", () => ({ removeActionOrder: vi.fn() }));
 vi.mock("./useSubmitAction", () => ({ useSubmitAction: () => ({ mutateAsync: submit }) }));
 
 const seat = { actorId: "a1", actorName: "拾骨人伊莱", stage: { id: "st1", name: "鸦葬岗" } };
@@ -31,7 +30,6 @@ describe("useTurnPlay", () => {
   beforeEach(() => {
     vi.mocked(advanceEach).mockReset();
     vi.mocked(advanceAfterPlayer).mockReset();
-    vi.mocked(passTurn).mockReset();
     submit.mockReset();
   });
 
@@ -55,7 +53,6 @@ describe("useTurnPlay", () => {
       { id: "st1", name: "鸦葬岗" },
       { needsStage: true },
     );
-    expect(passTurn).not.toHaveBeenCalled();
   });
 
   it("轮到我但不需要舞台回合：只补 world 那一步", async () => {
@@ -75,7 +72,7 @@ describe("useTurnPlay", () => {
     });
   });
 
-  it("别人的玩家席位：替他记一个空回合，不代他动作", async () => {
+  it("名单上出现不由本端决定的玩家席位：报错，不替它勾格子", async () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],
@@ -86,7 +83,8 @@ describe("useTurnPlay", () => {
     act(() => result.current.step());
     await waitFor(() => expect(result.current.pending).toBe(false));
 
-    expect(passTurn).toHaveBeenCalledWith("crow-run-1", ["收尸人卡尔"]);
+    // 一局只有一个席位：第二个说明有人还在别处接管，这台客户端不该吞掉它的回合。
+    expect(result.current.note).toContain("收尸人卡尔");
     expect(submit).not.toHaveBeenCalled();
     expect(advanceAfterPlayer).not.toHaveBeenCalled();
   });

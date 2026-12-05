@@ -127,18 +127,21 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
       name: `隐匿测试局-${Math.random().toString(36).slice(2, 8)}`,
       world: worldWith(),
     });
-    await Promise.all([
-      takeActorControl(handle.db, created.game.slug, "守烬人"),
-      takeActorControl(handle.db, created.game.slug, "缄默抄经人"),
-      takeActorControl(handle.db, created.game.slug, "提灯修士"),
-    ]);
+    await seat(created.game.slug, "守烬人");
     return created.game.slug;
+  }
+
+  /** 动手前重新坐下：接管新的会放开旧的。 */
+  async function seat(slug: string, name: string): Promise<void> {
+    await takeActorControl(handle.db, slug, name);
   }
 
   /** 把守烬人移到中殿，与隐匿的抄经人同场；提灯修士可一起移过去当旁观者。 */
   async function gather(slug: string, withLantern = false) {
+    await seat(slug, "守烬人");
     await playerMove(handle.db, slug, "守烬人", { targetStageRef: "断钟中殿" });
     if (withLantern) {
+      await seat(slug, "提灯修士");
       await playerMove(handle.db, slug, "提灯修士", { targetStageRef: "断钟中殿" });
     }
   }
@@ -160,6 +163,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     expect(actorIn(state, "提灯修士").concealed).toBe(false);
 
     // 显式声明的 reveal 在已现身时幂等。
+    await seat(slug, "守烬人");
     const visibleReveal = await playerReveal(handle.db, slug, "守烬人");
     expect(visibleReveal.ok).toBe(true);
 
@@ -167,12 +171,14 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     expect(view.stage?.actors.map((actor) => actor.actorId)).not.toContain(scribe.id);
 
     // 名字指向被隐匿者时按「找不到」拒绝，不确认他在这里。
+    await seat(slug, "守烬人");
     await expect(
       playerSay(handle.db, slug, "守烬人", {
         targetActorRef: "缄默抄经人",
         message: "出来。",
       }),
     ).rejects.toThrow("找不到");
+    await seat(slug, "守烬人");
     await expect(
       playerSay(handle.db, slug, "守烬人", {
         targetActorRef: `#${scribe.signature.seq}`,
@@ -184,6 +190,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
   it("说话自动先现身，只追加一次反馈，之后进名单", async () => {
     const slug = await create();
     await gather(slug);
+    await seat(slug, "缄默抄经人");
     const result = await playerSay(handle.db, slug, "缄默抄经人", {
       targetActorRef: "守烬人",
       message: "别动。",
@@ -207,6 +214,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
   it("耳语会先现身：目标听见耳语，旁观者看到现身事件", async () => {
     const slug = await create();
     await gather(slug, true);
+    await seat(slug, "缄默抄经人");
     const result = await playerWhisper(handle.db, slug, "缄默抄经人", {
       targetActorRef: "守烬人",
       message: "有人在等你。",
@@ -225,6 +233,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
 
   it("远端传话不破隐：目标听见，旁人看不到现身", async () => {
     const slug = await create();
+    await seat(slug, "缄默抄经人");
     const result = await playerCall(handle.db, slug, "缄默抄经人", {
       targetActorName: "守烬人",
       message: "在门廊等我。",
@@ -240,6 +249,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
   it("隐匿中查看留痕但只给目标匿名提示，仍保持隐匿", async () => {
     const slug = await create();
     await gather(slug);
+    await seat(slug, "缄默抄经人");
     const result = await playerInspect(handle.db, slug, "缄默抄经人", {
       targetActorRef: "守烬人",
     });
@@ -256,6 +266,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
   it("隐匿中窃取一律先现身：不留无声的窃取", async () => {
     const slug = await create();
     await gather(slug);
+    await seat(slug, "缄默抄经人");
     const stolen = await playerSteal(handle.db, slug, "缄默抄经人", {
       targetActorRef: "守烬人",
       itemName: "旧铜币",
@@ -271,6 +282,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
 
   it("隐匿移动不写旁人观察；之后可重新隐匿与主动现身", async () => {
     const slug = await create();
+    await seat(slug, "缄默抄经人");
     await playerMove(handle.db, slug, "缄默抄经人", { targetStageRef: "灰烬门廊" });
 
     const state = await getGameState(handle.db, slug);
@@ -291,6 +303,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     expect(emberMemory).not.toContain("缄默抄经人");
 
     // 显式 hide 幂等；reveal 让旁人看见，随后还能再 hide。
+    await seat(slug, "缄默抄经人");
     const hinted = await playerSay(handle.db, slug, "缄默抄经人", {
       targetActorRef: "守烬人",
       message: "我在这里。",
@@ -298,10 +311,12 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     expect(hinted.ok).toBe(true);
     expect(actorIn(await getGameState(handle.db, slug), "缄默抄经人").concealed).toBe(false);
 
+    await seat(slug, "缄默抄经人");
     const hidden = await playerHide(handle.db, slug, "缄默抄经人");
     expect(hidden.ok).toBe(true);
     expect(actorIn(await getGameState(handle.db, slug), "缄默抄经人").concealed).toBe(true);
 
+    await seat(slug, "缄默抄经人");
     const revealed = await playerReveal(handle.db, slug, "缄默抄经人");
     expect(revealed.ok).toBe(true);
     expect(actorIn(await getGameState(handle.db, slug), "缄默抄经人").concealed).toBe(false);
@@ -309,6 +324,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
 
   it("死亡会解除隐匿：尸体必须能被发现", async () => {
     const slug = await create();
+    await seat(slug, "守烬人");
     await playerMove(handle.db, slug, "守烬人", { targetStageRef: "断钟中殿" });
     const state = await getGameState(handle.db, slug);
     const scribe = actorIn(state, "缄默抄经人");

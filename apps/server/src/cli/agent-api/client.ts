@@ -24,6 +24,7 @@ export type ApiRequest = {
 export type GlobalFlags = {
   base?: string;
   token?: string;
+  adminToken?: string;
   timeout?: string;
 };
 
@@ -60,6 +61,16 @@ function token(flag: string | undefined): string {
   return raw.trim();
 }
 
+/**
+ * 后台口令：`--admin-token` → `ADMIN_TOKEN`。只有运维身份需要它，玩家身份带了也无害。
+ *
+ * 服务端配了 `ADMIN_TOKEN` 时，运维的每个请求都要证明知道口令（`x-admin-token`）。
+ */
+function adminToken(flag: string | undefined): string | undefined {
+  const raw = (flag ?? process.env.ADMIN_TOKEN ?? "").trim();
+  return raw.length === 0 ? undefined : raw;
+}
+
 function timeoutMs(flag: string | undefined): number {
   const value = Number(flag ?? process.env.AGENT_API_TIMEOUT ?? 120_000);
   if (!Number.isFinite(value) || value <= 0) {
@@ -71,6 +82,7 @@ function timeoutMs(flag: string | undefined): number {
 export function createApiClient(flags: GlobalFlags): ApiClient {
   const base = baseUrl(flags.base);
   const auth = token(flags.token);
+  const admin = adminToken(flags.adminToken);
   const timeout = timeoutMs(flags.timeout);
 
   return {
@@ -89,6 +101,7 @@ export function createApiClient(flags: GlobalFlags): ApiClient {
         headers: {
           Accept: "application/json",
           Authorization: `Bearer ${auth}`,
+          ...(admin === undefined ? {} : { "x-admin-token": admin }),
           ...(request.body === undefined ? {} : { "Content-Type": "application/json" }),
         },
         ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),

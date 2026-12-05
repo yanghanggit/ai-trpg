@@ -38,6 +38,10 @@ export function createProgram(): Command {
     .exitOverride()
     .option("--base <url>", "服务端地址，默认 AGENT_API_BASE_URL 或本机默认端口")
     .option("--token <username>", "开发期身份：默认 AGENT_API_TOKEN，再缺省为玩家身份")
+    .option(
+      "--admin-token <token>",
+      "运维口令：默认 ADMIN_TOKEN；服务端配了它时运维身份的每个请求都要带",
+    )
     .option("--timeout <ms>", "单次请求超时，默认 120000");
 
   registerGameCommands(program);

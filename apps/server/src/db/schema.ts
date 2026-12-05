@@ -538,20 +538,29 @@ export const vectorDocuments = pgTable(
   ],
 );
 
-export const actorControls = pgTable("actor_controls", {
-  actorId: uuid("actor_id")
-    .primaryKey()
-    .references(() => actors.id, { onDelete: "cascade" }),
-  gameId: uuid("game_id")
-    .notNull()
-    .references(() => games.id, { onDelete: "cascade" }),
-  playerId: uuid("player_id")
-    .notNull()
-    .references(() => gamePlayers.id, { onDelete: "cascade" }),
-  controllerType: text("controller_type").notNull().default("player"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const actorControls = pgTable(
+  "actor_controls",
+  {
+    actorId: uuid("actor_id")
+      .primaryKey()
+      .references(() => actors.id, { onDelete: "cascade" }),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => gamePlayers.id, { onDelete: "cascade" }),
+    controllerType: text("controller_type").notNull().default("player"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // 一个玩家在同一局里只有一个席位：接管新的就要放开旧的。
+    uniqueIndex("actor_controls_player_unique")
+      .on(table.gameId, table.playerId)
+      .where(sql`${table.controllerType} = 'player'`),
+  ],
+);
 
 /**
  * 行动顺位：一个时刻的快照 + 一份按敏捷排好的计划。

@@ -26,6 +26,7 @@ import {
   updateAppearance,
 } from "../src/game";
 import { setActorConcealed } from "../src/game/persistence/actors";
+import { advanceAppearance } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -426,6 +427,42 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       .where(eq(appearances.signatureId, actor.signature.id));
     // seed 一条 + 重推一条：第二次命中没有写行。
     expect(rows).toHaveLength(2);
+  });
+
+  it("维护性重推写记录但不写外观事件：世界没有发生新事实", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "外观重推测试局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    const service = new AppearanceService("披着补丁斗篷，手背沾着新土。");
+
+    // 维护入口：真的重算了。
+    const pushed = await advanceAppearance(
+      handle.db,
+      created.game.slug,
+      { actors: ["奥德里克"] },
+      { service },
+    );
+    expect(pushed.results[0]?.ok).toBe(true);
+    expect(service.calls).toBe(1);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    // seed 一条 + 重推一条。
+    const actor = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((candidate) => candidate.name === "奥德里克");
+    if (!actor) {
+      throw new Error("缺少奥德里克");
+    }
+    const rows = await handle.db
+      .select()
+      .from(appearances)
+      .where(eq(appearances.signatureId, actor.signature.id));
+    expect(rows.length).toBeGreaterThanOrEqual(2);
+    // 没有「外观变了」事件。
+    expect(state.messages.some((message) => message.kind === "appearance")).toBe(false);
   });
 
   it("reuses a historical snapshot when the same inputs come back", async () => {

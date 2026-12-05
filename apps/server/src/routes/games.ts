@@ -17,6 +17,7 @@ import { findGame } from "../game/persistence/games";
 import { parseWorldContent } from "../game/world-definition";
 import {
   advanceAppearance,
+  assertOperatorMayAdvance,
   buildDataOp,
   cancelTurnJob,
   closeGameOp,
@@ -283,7 +284,10 @@ function services() {
 }
 
 /**
- * 定位一局并要求调用者是局主。
+ * 定位一局并要求调用者能读它：局主，或越权的运维。
+ *
+ * 读与推进走这一条，以角色身份写入走 `requireGameOwner`——两个门分开，是因为
+ * 「能看这一局」与「能替这一局里的人做决定」不是同一种权限。
  *
  * slug 只按 owner 唯一，`findGame` 在跨用户重名时会失败——那是正确行为，
  * 客户端应改用 id。
@@ -304,6 +308,34 @@ export async function requireGameAccess(
   if (game.ownerId !== user.id) {
     throw new HttpError(403, "forbidden", "无权访问该局");
   }
+}
+
+/**
+ * 以角色身份写入的门：只有局主能过，运维不能。
+ *
+ * 读与推进走 `requireGameAccess`；这条只挂在接管、释手与玩家动作上。接管的席位记在
+ * 这一局的玩家行上，运维接管等于替玩家开一个席位。
+ */
+export async function requireGameOwner(
+  db: Database,
+  gameRef: string,
+  user: AuthUser,
+): Promise<void> {
+  const game = await findGame(db, gameRef);
+  if (!game) {
+    throw new HttpError(404, "not_found", `游戏不存在: ${gameRef}`);
+  }
+  if (game.ownerId !== user.id) {
+    throw new HttpError(403, "forbidden", "以角色身份行动只属于局主");
+  }
+}
+
+/** 推进的门：运维只能推还没有玩家落账的局，玩家端不受限制。 */
+async function guardAdvanceRight(db: Database, gameRef: string, user: AuthUser): Promise<void> {
+  if (!isAdmin(user.username)) {
+    return;
+  }
+  await assertOperatorMayAdvance(db, gameRef);
 }
 
 function parseSplitNames(raw: string | undefined): string[] {
@@ -837,7 +869,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       },
       async (request) => {
         const user = await requireUser(db(), request);
-        await requireGameAccess(db(), request.params.game, user);
+        await requireGameOwner(db(), request.params.game, user);
         return takeControlOp(db(), request.params.game, request.params.actor);
       },
     );
@@ -854,7 +886,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       },
       async (request) => {
         const user = await requireUser(db(), request);
-        await requireGameAccess(db(), request.params.game, user);
+        await requireGameOwner(db(), request.params.game, user);
         return releaseControlOp(db(), request.params.game, request.params.actor);
       },
     );
@@ -875,7 +907,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       },
       async (request, reply) => {
         const user = await requireUser(db(), request);
-        await requireGameAccess(db(), request.params.game, user);
+        await requireGameOwner(db(), request.params.game, user);
         const job = await enqueuePlayerTurn(db(), request.params.game, {
           actor: request.params.actor,
           action: request.body.action,
@@ -926,6 +958,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       async (request, reply) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
+        await guardAdvanceRight(db(), request.params.game, user);
         const job = await enqueueActorTurn(db(), request.params.game, request.body);
         return reply.code(202).send({ job: toJobView(job) });
       },
@@ -946,6 +979,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       async (request) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
+        await guardAdvanceRight(db(), request.params.game, user);
         return passTurn(db(), request.params.game, request.body);
       },
     );
@@ -964,6 +998,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       async (request, reply) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
+        await guardAdvanceRight(db(), request.params.game, user);
         const job = await enqueueStageTurn(db(), request.params.game, request.body);
         return reply.code(202).send({ job: toJobView(job) });
       },
@@ -986,6 +1021,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       async (request, reply) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
+        await guardAdvanceRight(db(), request.params.game, user);
         const job = await enqueueWorldTurn(db(), request.params.game, request.body);
         return reply.code(202).send({ job: toJobView(job) });
       },

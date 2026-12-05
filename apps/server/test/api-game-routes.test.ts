@@ -20,6 +20,7 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { games, users } from "../src/db/schema";
 import type { Env } from "../src/env";
+import { getGameMeta, getGameState, recordActorTurn } from "../src/game";
 import { createTurnJobRegistry, DEATH_QUEUE, TURN_QUEUE } from "../src/game-ops";
 import { ADMIN_USER, DEMO_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
@@ -66,6 +67,8 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         `${SLUG}-prompt`,
         `${SLUG}-close`,
         `${SLUG}-world`,
+        `${SLUG}-operator`,
+        `${SLUG}-right`,
       ]) {
         await handle.db.delete(games).where(eq(games.slug, slug));
       }
@@ -264,6 +267,79 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(finished.json()).toMatchObject({
       job: { status: "succeeded", result: { ok: true, actions: ["wait"] } },
     });
+  });
+
+  it("运维不能以角色身份写入：接管与玩家动作都只属于局主", async () => {
+    const slug = `${SLUG}-operator`;
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/games",
+      headers: auth,
+      payload: { seed: "dark-fantasy:broken-bridge-inn", slug },
+    });
+    expect(created.statusCode).toBe(200);
+
+    // 以角色身份写入只留给局主：运维接管会把席位记到玩家名下。
+    const requests = [
+      { method: "POST" as const, url: `/api/v1/games/${slug}/actors/温娜/control`, payload: {} },
+      { method: "DELETE" as const, url: `/api/v1/games/${slug}/actors/温娜/control` },
+      {
+        method: "POST" as const,
+        url: `/api/v1/games/${slug}/actors/无名旅人/actions`,
+        payload: { action: { kind: "wait" } },
+      },
+    ];
+    for (const request of requests) {
+      const response = await app.inject({ ...request, headers: adminAuth });
+      expect(response.statusCode).toBe(403);
+    }
+  });
+
+  it("推权：无人动过的这一遍运维能推，玩家一落账就归玩家端", async () => {
+    const slug = `${SLUG}-right`;
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/games",
+      headers: auth,
+      payload: { seed: "dark-fantasy:broken-bridge-inn", slug },
+    });
+    expect(created.statusCode).toBe(200);
+    const opened = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/action-orders`,
+      headers: auth,
+    });
+    expect(opened.statusCode).toBe(200);
+    const order = (opened.json() as { order: { slots: { actorId: string; actorName: string }[] } })
+      .order;
+
+    // 有席位但没人动手：运维能推。
+    const passedByAdmin = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/turns/pass`,
+      headers: adminAuth,
+      payload: { actors: ["温娜"] },
+    });
+    expect(passedByAdmin.statusCode).toBe(200);
+
+    // 玩家落账：这一遍归玩家端。
+    const meta = await getGameMeta(handle.db, slug);
+    const traveler = (await getGameState(handle.db, slug)).world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "无名旅人");
+    expect(traveler).toBeDefined();
+    expect(order.slots.some((slot) => slot.actorId === traveler?.id)).toBe(true);
+    await recordActorTurn(handle.db, meta.id, traveler?.id as string);
+
+    const blocked = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/turns/pass`,
+      headers: adminAuth,
+      payload: { actors: ["温娜"] },
+    });
+    expect(blocked.statusCode).toBe(409);
+    expect(blocked.json()).toMatchObject({ error: "invalid_state" });
+    expect((blocked.json() as { message: string }).message).toContain("已有玩家推进");
   });
 
   it("world 占位回合可由编排入队：只收轮，不改生命周期", async () => {

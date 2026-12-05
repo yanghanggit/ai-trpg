@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { actorControls } from "../../db/schema";
 import { GameError } from "../errors";
@@ -11,6 +11,8 @@ import type { Executor } from "./rows";
  *
  * 控制者不是 actor 的属性，而是座位与 actor 的绑定——接管不改变身份、舞台、道具或 memory，
  * 释放后原地继续，所以这张表独立于 actor 本体。
+ *
+ * 一个玩家在同一局里只有一个席位：唯一索引守着，写入侧接管新的会先放开旧的。
  *
  * 两侧的入参形状不同，是刻意的：写侧面对外部入口（CLI / web 只给 slug 与名字），
  * 自己解析 id；读侧由引擎在回合判定里调用，手上已经是 id，不再多查一次名字。
@@ -35,6 +37,8 @@ export async function bindActorControl(
   db: Executor,
   input: { gameId: string; playerId: string; actorId: string; name: string },
 ): Promise<ActorControlRow> {
+  // 接管即转移：先放开旧席位再 upsert，顺序不能反（唯一索引要求旧的先不在）。
+  await releaseOtherSeats(db, input);
   const [control] = await db
     .insert(actorControls)
     .values({
@@ -60,14 +64,34 @@ export async function bindActorControl(
   return control;
 }
 
-/** 重复接管是幂等 upsert。 */
+/** 重复接管是幂等 upsert；接管新的会放开这个玩家在这一局的旧席位。 */
 export async function takeActorControl(
   db: Database,
   gameRef: string,
   actorRef: string,
 ): Promise<ActorControlRow> {
   const { gameId, playerId, actor } = await resolveControlTarget(db, gameRef, actorRef);
-  return bindActorControl(db, { gameId, playerId, actorId: actor.id, name: actor.name });
+  // 两步在一个事务里：失败不留「没有席位」的中间态。
+  return db.transaction(async (tx) =>
+    bindActorControl(tx, { gameId, playerId, actorId: actor.id, name: actor.name }),
+  );
+}
+
+/** 同一个玩家在这一局的其它席位；只动玩家控制行。 */
+async function releaseOtherSeats(
+  db: Executor,
+  input: { gameId: string; playerId: string; actorId: string },
+): Promise<void> {
+  await db
+    .delete(actorControls)
+    .where(
+      and(
+        eq(actorControls.gameId, input.gameId),
+        eq(actorControls.playerId, input.playerId),
+        eq(actorControls.controllerType, "player"),
+        ne(actorControls.actorId, input.actorId),
+      ),
+    );
 }
 
 /** 释放接管：删掉绑定即回到 agent 控制，下一次回合由 actor 自己决定。 */

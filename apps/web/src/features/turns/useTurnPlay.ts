@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { describeApiError } from "../../api/describeApiError";
 import type { AdvanceResult } from "./advance";
 import { advanceAfterPlayer, advanceEach, createAdvancePort, needsStageOf } from "./advance";
-import { passTurn, removeActionOrder } from "./api";
+import { removeActionOrder } from "./api";
 import { useSubmitAction } from "./useSubmitAction";
 
 export type TurnPlay = {
@@ -25,7 +25,7 @@ export type TurnSeat = {
 /**
  * 播放键：一按一步——把名单上能推的都推了（`line` 一个，`lanes` 每车道一个）。
  *
- * 玩家席位停手：自己那一席提交 `wait`，别人的替它记一个空回合；它不挡住别的车道。
+ * 玩家席位停手：自己那一席提交 `wait`；名单上出现别的玩家席位就报错，不替它勾格子。
  * 编排规则在 `@ai-trpg/api-client`，端上只注入读法与「怎么跑」。
  */
 export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
@@ -61,25 +61,26 @@ export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
         const port = createAdvancePort(game);
         const result = await advanceEach(port);
         await closeIfDone(result);
-        // 名单上停下的玩家席位：我的我自己决定，别人的记空回合。
+        // 名单上停下的玩家席位只该有我的那一席。
         const waiting = result.kind === "advanced" ? (result.waiting ?? []) : [];
-        for (const seatTurn of waiting) {
-          if (seatTurn.actorId === seatActorId) {
-            if (stageId === undefined || stageName === undefined) {
-              continue;
-            }
-            // 我的回合：这一下是我这一回合的 wait 动作，不是一个空记录。
-            const job = await submit({ kind: "wait" });
-            const after = await advanceAfterPlayer(
-              port,
-              { id: stageId, name: stageName },
-              { needsStage: needsStageOf(job) },
-            );
-            await closeIfDone(after);
-            continue;
-          }
-          // 别人的席位：只记空回合，不替它编动作。
-          await passTurn(game, [seatTurn.actorName]);
+        const foreign = waiting.filter((seatTurn) => seatTurn.actorId !== seatActorId);
+        if (foreign.length > 0) {
+          // 别人的席位不由本端决定：报错，不勾格子。
+          throw new Error(
+            `名单上出现了不由本端决定的玩家席位：${foreign
+              .map((seatTurn) => seatTurn.actorName)
+              .join("、")}`,
+          );
+        }
+        // 我的那一席：`wait` 是一个真动作，不是空记录。
+        if (waiting.length > 0 && stageId !== undefined && stageName !== undefined) {
+          const job = await submit({ kind: "wait" });
+          const after = await advanceAfterPlayer(
+            port,
+            { id: stageId, name: stageName },
+            { needsStage: needsStageOf(job) },
+          );
+          await closeIfDone(after);
         }
         if (result.kind === "idle") {
           setNote(result.reason);

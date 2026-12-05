@@ -50,7 +50,9 @@ import {
   playerWait,
   playerWhisper,
   readActionOrder,
+  readAdvanceRight,
   readLatestActionOrder,
+  rebuildAppearance,
   recordPassTurn,
   refreshCorpseAppearance,
   releaseActorControl,
@@ -62,7 +64,6 @@ import {
   settleDeath,
   settleDeathsForAction,
   takeActorControl,
-  updateAppearance,
 } from "../game";
 import { visitedStagesForActor } from "../game/actor-state";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
@@ -678,6 +679,22 @@ async function recordDispatch(input: {
 }
 
 /**
+ * 推权守卫：这一遍已有玩家落账的回合时，运维不能再推。
+ *
+ * 调用方只回答「这是不是运维」；身份判定在路由，领域只回答这一遍归谁。
+ */
+export async function assertOperatorMayAdvance(db: Database, gameRef: string): Promise<void> {
+  const game = await getGameMeta(db, gameRef);
+  const right = await readAdvanceRight(db, game.id);
+  if (right.player !== null) {
+    throw new GameError(
+      "invalid_state",
+      `这一遍已有玩家推进（${right.player} 已落账），运维只读；等这一遍收尾后开新的顺位`,
+    );
+  }
+}
+
+/**
  * 按给定名单逐个推进模型决策的 actor 回合。
  *
  * 不代选目标也没有「全部」开关：顺序、每人一次模型调用、撞上已死或被接管的 actor
@@ -868,6 +885,8 @@ export type AppearanceResult = AppearanceOutcome & { actor: string };
 /**
  * 按给定名单逐个重推外观：名字决定走哪条路径——活人重算，尸体刷新尸体外观。
  *
+ * 两条路都不写外观变化事件：维护性重推不广播，见 `docs/appearance.md`。
+ *
  * 名单由调用方给，引擎不代选，也没有隐式的「跳过尸体」：点名一具尸体就真的会重推它。
  * 这里也不顺手做死亡收尾——hp 归零后的掉活与宣布属于 `deaths`，两个入口刻意分开，
  * 谁都不替对方多做一步。
@@ -885,7 +904,7 @@ export async function advanceAppearance(
   for (const actorRef of new Set(input.actors)) {
     const target = findActorByName(state, actorRef).actor;
     const result = isAlive(target)
-      ? await updateAppearance(db, gameRef, actorRef, options)
+      ? await rebuildAppearance(db, gameRef, actorRef, options)
       : await refreshCorpseAppearance(db, gameRef, actorRef, options);
     results.push({ actor: actorRef, ...result });
   }

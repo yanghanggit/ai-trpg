@@ -1,5 +1,5 @@
 {
-  "id": "da874a9a-84eb-4c5b-8cce-7a0a8b37a9aa",
+  "id": "c7bc8e8f-a323-40e9-99c2-8cfcba4cd28f",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -423,7 +423,30 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "actor_controls_player_unique": {
+          "name": "actor_controls_player_unique",
+          "columns": [
+            {
+              "expression": "game_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "player_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"actor_controls\".\"controller_type\" = 'player'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "actor_controls_actor_id_actors_id_fk": {
           "name": "actor_controls_actor_id_actors_id_fk",
