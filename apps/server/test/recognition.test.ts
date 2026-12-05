@@ -756,17 +756,15 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
   });
 
   it("lets speech use names but still rejects handle placeholders", () => {
+    expect(() => parseSay({ targetActorHandle: "守烬人", message: "你是守烬人？" })).not.toThrow();
     expect(() =>
-      parseSay({ mind: "试探", targetActorHandle: "守烬人", message: "你是守烬人？" }),
+      parseWhisper({ targetActorHandle: "守烬人", message: "灰烬门廊见。" }),
     ).not.toThrow();
-    expect(() =>
-      parseWhisper({ mind: "试探", targetActorHandle: "守烬人", message: "灰烬门廊见。" }),
-    ).not.toThrow();
-    expect(() => parseAnnounce({ mind: "宣布", message: "裂齿短刃在我手里。" })).not.toThrow();
+    expect(() => parseAnnounce({ message: "裂齿短刃在我手里。" })).not.toThrow();
     // 称呼是角色会说的话；编号是系统占位，说出口就污染世界面。
-    expect(() =>
-      parseSay({ mind: "试探", targetActorHandle: "守烬人", message: "编号是 #3。" }),
-    ).toThrow(/编号引用/);
+    expect(() => parseSay({ targetActorHandle: "守烬人", message: "编号是 #3。" })).toThrow(
+      /编号引用/,
+    );
   });
 
   it("records as many signature names as the plan carries, and keeps the last one per handle", async () => {

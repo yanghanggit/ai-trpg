@@ -29,30 +29,22 @@ export function buildCallTool(): ToolDefinition {
       parameters: {
         type: "object",
         properties: {
-          mind: {
-            type: "string",
-            description: "第一人称内心独白，说明为什么这样说",
-          },
           targetActorName: {
             type: "string",
             description: "目标的真名（不在当前舞台、具备远程通讯能力；不是引用或 id）",
           },
           message: { type: "string", description: "你要说出的内容" },
         },
-        required: ["mind", "targetActorName", "message"],
+        required: ["targetActorName", "message"],
       },
     },
   };
 }
 
 export function parseCall(args: Record<string, unknown>): CallAction {
-  const mind = typeof args.mind === "string" ? args.mind.trim() : "";
   const message = typeof args.message === "string" ? args.message : "";
   const targetActorName =
     typeof args.targetActorName === "string" ? args.targetActorName.trim() : "";
-  if (mind.length === 0) {
-    throw new GameError("invalid_action", "call 需要非空 mind");
-  }
   if (message.trim().length === 0) {
     throw new GameError("invalid_action", "call 需要非空 message");
   }
@@ -63,7 +55,7 @@ export function parseCall(args: Record<string, unknown>): CallAction {
   if (isHandleRef(targetActorName)) {
     throw new GameError("invalid_action", "call 的目标必须使用真名，不能用编号占位");
   }
-  return { kind: "call", mind, targetActorName, message };
+  return { kind: "call", targetActorName, message };
 }
 
 export async function resolveCall(

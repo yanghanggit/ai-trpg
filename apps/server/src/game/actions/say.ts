@@ -17,10 +17,6 @@ export function buildSayTool(targets: readonly string[]): ToolDefinition {
       parameters: {
         type: "object",
         properties: {
-          mind: {
-            type: "string",
-            description: "第一人称内心独白，说明为什么这样说",
-          },
           targetActorHandle: {
             type: "string",
             description: "当前舞台内唯一的说话对象：用同舞台角色列表里的名字 或 #编号 引用",
@@ -28,20 +24,16 @@ export function buildSayTool(targets: readonly string[]): ToolDefinition {
           },
           message: { type: "string", description: "你要说出的内容" },
         },
-        required: ["mind", "targetActorHandle", "message"],
+        required: ["targetActorHandle", "message"],
       },
     },
   };
 }
 
 export function parseSay(args: Record<string, unknown>): SayAction {
-  const mind = typeof args.mind === "string" ? args.mind.trim() : "";
   const message = typeof args.message === "string" ? args.message : "";
   const targetActorHandle =
     typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
-  if (mind.length === 0) {
-    throw new GameError("invalid_action", "say 需要非空 mind");
-  }
   if (message.trim().length === 0) {
     throw new GameError("invalid_action", "say 需要非空 message");
   }
@@ -49,7 +41,7 @@ export function parseSay(args: Record<string, unknown>): SayAction {
   if (targetActorHandle.length === 0) {
     throw new GameError("invalid_action", "say 需要非空 targetActorHandle");
   }
-  return { kind: "say", mind, targetActorHandle, message };
+  return { kind: "say", targetActorHandle, message };
 }
 
 export function resolveSay(

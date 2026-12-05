@@ -61,12 +61,12 @@ describe("turn plan session", () => {
 
   it("计划是快照：取出来之后再写不会改到已取出的那份", () => {
     const session = createPlanSession();
-    session.addAction({ kind: "say", mind: "", targetActorHandle: "#2", message: "你好" });
+    session.addAction({ kind: "say", targetActorHandle: "#2", message: "你好" });
     const first = session.plan;
     session.addIdentity({ handle: "#2", name: "提灯修士" });
 
     expect(first).toEqual({
-      actions: [{ kind: "say", mind: "", targetActorHandle: "#2", message: "你好" }],
+      actions: [{ kind: "say", targetActorHandle: "#2", message: "你好" }],
     });
     expect(session.plan?.identities).toEqual([{ handle: "#2", name: "提灯修士" }]);
   });

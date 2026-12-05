@@ -68,7 +68,6 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
         actions: [
           {
             kind: "say",
-            mind: "问他一句。",
             targetActorHandle: "提灯修士",
             message: "钟声还在吗？",
           },
@@ -111,7 +110,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
       state.game.id,
       keeper.id,
       {
-        actions: [{ kind: "announce", mind: "对门廊说。", message: "芝麻开门。" }],
+        actions: [{ kind: "announce", message: "芝麻开门。" }],
       },
       true,
     );

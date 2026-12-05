@@ -130,7 +130,6 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         actions: [
           {
             kind: "say",
-            mind: "先试探他。",
             targetActorHandle: "提灯修士",
             message: "你听见钟声了吗？",
           },
@@ -140,7 +139,6 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         actions: [
           {
             kind: "whisper",
-            mind: "不要让它继续响。",
             targetActorHandle: "守烬人",
             message: "别回应它。",
           },
@@ -609,7 +607,6 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         actions: [
           {
             kind: "say",
-            mind: "到了中殿再问抄经人。",
             targetActorHandle: "缄默抄经人",
             message: "你看见钟摆了吗？",
           },
@@ -704,7 +701,6 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         actions: [
           {
             kind: "announce",
-            mind: "先让所有人听见。",
             message: "灰里有人。",
           },
         ],
@@ -713,7 +709,6 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         actions: [
           {
             kind: "say",
-            mind: "这句给目标，但旁人也会听见。",
             targetActorHandle: "提灯修士",
             message: "只对你说。",
           },
@@ -723,7 +718,6 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         actions: [
           {
             kind: "whisper",
-            mind: "这句只给他听。",
             targetActorHandle: "提灯修士",
             message: "别回头。",
           },

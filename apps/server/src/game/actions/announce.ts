@@ -17,29 +17,21 @@ export function buildAnnounceTool(): ToolDefinition {
       parameters: {
         type: "object",
         properties: {
-          mind: {
-            type: "string",
-            description: "第一人称内心独白，说明为什么这样说",
-          },
           message: { type: "string", description: "你要说出的内容" },
         },
-        required: ["mind", "message"],
+        required: ["message"],
       },
     },
   };
 }
 
 export function parseAnnounce(args: Record<string, unknown>): AnnounceAction {
-  const mind = typeof args.mind === "string" ? args.mind.trim() : "";
   const message = typeof args.message === "string" ? args.message : "";
-  if (mind.length === 0) {
-    throw new GameError("invalid_action", "announce 需要非空 mind");
-  }
   if (message.trim().length === 0) {
     throw new GameError("invalid_action", "announce 需要非空 message");
   }
   assertNoSystemReference(message);
-  return { kind: "announce", mind, message };
+  return { kind: "announce", message };
 }
 
 export async function applyAnnounce(

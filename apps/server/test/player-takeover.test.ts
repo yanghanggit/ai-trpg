@@ -73,14 +73,12 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
       {
         targetActorRef: "提灯修士",
         message: "公开对你说。",
-        reason: "先确认他是否听见钟声。",
       },
       { judge: allowAllDialogue },
     );
     expect(said.ok).toBe(true);
     expect(said.plan?.actions[0]).toMatchObject({
       kind: "say",
-      mind: "先确认他是否听见钟声。",
     });
 
     const whispered = await playerWhisper(

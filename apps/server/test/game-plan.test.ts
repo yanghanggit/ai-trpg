@@ -42,17 +42,12 @@ describe("action tools", () => {
 
     expect(buildSayTool(targets).function.name).toBe("say");
     expect(buildSayTool(targets).function.parameters.required).toEqual([
-      "mind",
       "targetActorHandle",
       "message",
     ]);
     expect(buildWhisperTool(targets).function.name).toBe("whisper");
-    expect(buildAnnounceTool().function.parameters.required).toEqual(["mind", "message"]);
-    expect(buildCallTool().function.parameters.required).toEqual([
-      "mind",
-      "targetActorName",
-      "message",
-    ]);
+    expect(buildAnnounceTool().function.parameters.required).toEqual(["message"]);
+    expect(buildCallTool().function.parameters.required).toEqual(["targetActorName", "message"]);
     expect(buildMoveTool(stages).function.parameters.required).toEqual(["targetStageName"]);
     expect(buildTeleportTool().function.parameters.required).toEqual(["targetStageName"]);
     expect(buildTeleportTool().function.parameters.properties).not.toMatchObject({
@@ -183,37 +178,30 @@ describe("use candidates", () => {
 
 describe("action parsers", () => {
   it("只检查形状，产出平铺动作", () => {
-    expect(
-      parseSay({ mind: "问一句。", targetActorHandle: "提灯修士", message: "钟声？" }),
-    ).toEqual({
+    expect(parseSay({ targetActorHandle: "提灯修士", message: "钟声？" })).toEqual({
       kind: "say",
-      mind: "问一句。",
       targetActorHandle: "提灯修士",
       message: "钟声？",
     });
-    expect(
-      parseWhisper({ mind: "低声。", targetActorHandle: "提灯修士", message: "别回头。" }),
-    ).toMatchObject({ kind: "whisper" });
-    expect(parseAnnounce({ mind: "让所有人听见。", message: "灰里有人。" })).toEqual({
+    expect(parseWhisper({ targetActorHandle: "提灯修士", message: "别回头。" })).toMatchObject({
+      kind: "whisper",
+    });
+    expect(parseAnnounce({ message: "灰里有人。" })).toEqual({
       kind: "announce",
-      mind: "让所有人听见。",
       message: "灰里有人。",
     });
     expect(
       parseCall({
-        mind: "他还在中殿。",
         targetActorName: "缄默抄经人",
         message: "钟声还在吗？",
       }),
     ).toEqual({
       kind: "call",
-      mind: "他还在中殿。",
       targetActorName: "缄默抄经人",
       message: "钟声还在吗？",
     });
     expect(() =>
       parseCall({
-        mind: "他还在中殿。",
         targetActorName: "#12",
         message: "钟声还在吗？",
       }),
@@ -316,15 +304,8 @@ describe("action parsers", () => {
   });
 
   it("拒绝缺参数或参数冲突的调用", () => {
-    expect(() => parseSay({ mind: "", targetActorHandle: "提灯修士", message: "喂" })).toThrow(
-      "mind",
-    );
-    expect(() => parseSay({ mind: "说。", targetActorHandle: " ", message: "喂" })).toThrow(
-      "targetActorHandle",
-    );
-    expect(() => parseSay({ mind: "说。", targetActorHandle: "提灯修士", message: "  " })).toThrow(
-      "message",
-    );
+    expect(() => parseSay({ targetActorHandle: " ", message: "喂" })).toThrow("targetActorHandle");
+    expect(() => parseSay({ targetActorHandle: "提灯修士", message: "  " })).toThrow("message");
     expect(() => parseMove({ targetStageName: "" })).toThrow("targetStageName");
     expect(() =>
       parseUse({ itemName: "钥匙", targetActorHandle: "守烬人", targetAnchor: "锁孔" }),

@@ -9,10 +9,9 @@ import { z } from "zod";
 import { EQUIPMENT_SLOTS } from "../game/kernel/types";
 
 const text = (label: string) => z.string().trim().min(1, `需要 ${label}`);
-const reason = z.string().trim().min(1).optional();
 
 const talk = (kind: "say" | "whisper" | "call") =>
-  z.object({ kind: z.literal(kind), target: text("target"), message: text("message"), reason });
+  z.object({ kind: z.literal(kind), target: text("target"), message: text("message") });
 
 /**
  * 道具名：一个名字或一组名字。
@@ -31,7 +30,7 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
   talk("say"),
   talk("whisper"),
   talk("call"),
-  z.object({ kind: z.literal("announce"), message: text("message"), reason }),
+  z.object({ kind: z.literal("announce"), message: text("message") }),
   z.object({ kind: z.literal("move"), to: text("to") }),
   z.object({ kind: z.literal("teleport"), to: text("to") }),
   z.object({ kind: z.literal("wait") }),

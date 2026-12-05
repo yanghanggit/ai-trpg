@@ -7,26 +7,20 @@ import type { SettleActorPlanOptions } from "../settle-plan";
  *
  * 这些是 `player*` 函数与路由之间的契约，与模型工具的参数不同：工具只能写引用，
  * 玩家入口是 god view，可以写真名、`#编号` 或 id，由引擎归一。
- *
- * `reason`（对应 agent 的 `mind`）只给开发期 agent / CLI 接管使用；
- * 正式 web 客户端的 DTO 不暴露该字段，路由调用时直接省略。
  */
 export type PlayerTalkInput = {
   message: string;
   targetActorRef: string;
-  reason?: string;
 };
 
 export type PlayerAnnounceInput = {
   message: string;
-  reason?: string;
 };
 
 /** 跨舞台传音；`targetActorName` 必须是真名，不接受引用或 id。 */
 export type PlayerCallInput = {
   message: string;
   targetActorName: string;
-  reason?: string;
 };
 
 export type PlayerMoveInput = {

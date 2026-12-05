@@ -255,10 +255,6 @@ export function playerActionOutput(result: ActorTurnResult): PlayerActionOutput 
   };
 }
 
-function reasonOf(action: { reason?: string }): { reason?: string } {
-  return action.reason === undefined ? {} : { reason: action.reason };
-}
-
 /**
  * 一个已决定的动作走同一份落账路径。
  *
@@ -327,7 +323,6 @@ async function dispatchPlayerAction(
         {
           message: action.message,
           targetActorRef: action.target,
-          ...reasonOf(action),
         },
         turnOptions(),
       );
@@ -339,7 +334,6 @@ async function dispatchPlayerAction(
         {
           message: action.message,
           targetActorRef: action.target,
-          ...reasonOf(action),
         },
         turnOptions(),
       );
@@ -351,7 +345,6 @@ async function dispatchPlayerAction(
         {
           message: action.message,
           targetActorName: action.target,
-          ...reasonOf(action),
         },
         turnOptions(),
       );
@@ -362,7 +355,6 @@ async function dispatchPlayerAction(
         actorRef,
         {
           message: action.message,
-          ...reasonOf(action),
         },
         turnOptions(),
       );

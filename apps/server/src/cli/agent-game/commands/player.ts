@@ -33,8 +33,7 @@ const GROUP = "玩家动作";
 
 const gameAndActor = { game: gameRef, actor: actorRef };
 
-/** 每句台词都可以带一个 `--reason`：写进自己的记忆，替代模型的 `mind`。 */
-const reasonOption = () => optionalOption("--reason <text>", "记入记忆的理由");
+/** 每句台词只差目标与内容：`say` / `whisper` / `call` 的参数形状相同。 */
 
 const messageOption = () => requiredOption("--message <text>", "内容文本");
 
@@ -55,7 +54,6 @@ const talkInput = z.object({
   ...gameAndActor,
   target: actorRef,
   message: nonEmptyText("--message"),
-  reason: z.string().trim().min(1).optional(),
 });
 
 const moveInput = z.object({
@@ -155,7 +153,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-say",
     group: GROUP,
     summary: "对同舞台目标说一句（占一个行动）",
-    options: [gameOption(), actorOption(), targetOption(), messageOption(), reasonOption()],
+    options: [gameOption(), actorOption(), targetOption(), messageOption()],
     schema: talkInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -167,7 +165,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-whisper",
     group: GROUP,
     summary: "私语：只有目标听见",
-    options: [gameOption(), actorOption(), targetOption(), messageOption(), reasonOption()],
+    options: [gameOption(), actorOption(), targetOption(), messageOption()],
     schema: talkInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -185,7 +183,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-announce",
     group: GROUP,
     summary: "对全场宣告",
-    options: [gameOption(), actorOption(), messageOption(), reasonOption()],
+    options: [gameOption(), actorOption(), messageOption()],
     schema: talkInput.omit({ target: true }),
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -196,7 +194,6 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           {
             kind: "announce",
             message: input.message,
-            ...(input.reason === undefined ? {} : { reason: input.reason }),
           },
           services,
         ),
@@ -212,7 +209,6 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       actorOption(),
       targetOption("--target <trueName>", "目标的真名"),
       messageOption(),
-      reasonOption(),
     ],
     schema: talkInput,
     run: (input, ctx) =>
@@ -588,13 +584,12 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
 
 /** 台词类动作只差一个 `kind`：`say` / `whisper` / `call` 的参数形状相同。 */
 function actionOf(
-  input: { target: string; message: string; reason?: string },
+  input: { target: string; message: string },
   base: { kind: "say" | "whisper" | "call" },
 ): PlayerActionRequest {
   return {
     ...base,
     target: input.target,
     message: input.message,
-    ...(input.reason === undefined ? {} : { reason: input.reason }),
   };
 }

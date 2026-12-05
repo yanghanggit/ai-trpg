@@ -182,7 +182,6 @@ export type AffixTriggers = Partial<Record<AffixTrigger, readonly Affix[]>>;
 
 export type SayAction = {
   kind: "say";
-  mind: string;
   targetActorHandle: string;
   message: string;
 };
@@ -190,21 +189,18 @@ export type SayAction = {
 /** 对同舞台的一个角色耳语，只有对方能听见。 */
 export type WhisperAction = {
   kind: "whisper";
-  mind: string;
   targetActorHandle: string;
   message: string;
 };
 
 export type AnnounceAction = {
   kind: "announce";
-  mind: string;
   message: string;
 };
 
 /** 用目标真名跨舞台传话；双方都要有 call 能力，目标必须不在当前舞台，只有目标听见。 */
 export type CallAction = {
   kind: "call";
-  mind: string;
   /** 目标的真名；不接收 #编号 或 id。 */
   targetActorName: string;
   message: string;

@@ -38,10 +38,6 @@ import { applyPlayerAction, applyPlayerCognitionOnState } from "./turn";
  * 免得两个入口各写一份规则。
  */
 
-function playerMind(reason: string | undefined): string {
-  return reason?.trim() || "玩家直接提交";
-}
-
 export async function playerSay(
   db: Database,
   gameRef: string,
@@ -51,7 +47,6 @@ export async function playerSay(
 ): Promise<ActorTurnResult> {
   const action: ActorAction = {
     kind: "say",
-    mind: playerMind(input.reason),
     targetActorHandle: input.targetActorRef,
     message: input.message,
   };
@@ -67,7 +62,6 @@ export async function playerWhisper(
 ): Promise<ActorTurnResult> {
   const action: ActorAction = {
     kind: "whisper",
-    mind: playerMind(input.reason),
     targetActorHandle: input.targetActorRef,
     message: input.message,
   };
@@ -83,7 +77,6 @@ export async function playerAnnounce(
 ): Promise<ActorTurnResult> {
   const action: ActorAction = {
     kind: "announce",
-    mind: playerMind(input.reason),
     message: input.message,
   };
   return applyPlayerAction(db, gameRef, actorRef, action, options);
@@ -97,7 +90,6 @@ export async function playerCall(
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
   const action = parseCall({
-    mind: playerMind(input.reason),
     targetActorName: input.targetActorName,
     message: input.message,
   });
