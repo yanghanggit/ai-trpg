@@ -222,7 +222,23 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     const selfNotes = (actorMemory?.messages ?? []).filter((message) =>
       message.content.includes("# 状态变化"),
     );
-    expect(selfNotes).toHaveLength(1);
+    // 刷新也写给当事人：时长重置了，只有他知道自己又湿了一回。
+    expect(selfNotes).toHaveLength(2);
+    expect(selfNotes.at(-1)?.content).toContain(`你身上的「${ASH_COVER.name}」又续上了`);
+  });
+
+  it("施予只写给当事人：旁人既没有广播，也拿不到这条事实", async () => {
+    const slug = await newGame(ENABLED_WORLD, "施予·只有当事人知道");
+    const { state } = await gateOf(slug);
+    await applyGate(state, APPLY_ASH("提灯修士"));
+
+    const memories = await getGameMemories(handle.db, state.game.id);
+    const bystander = memories.find((item) => item.name === "缄默抄经人");
+    expect(bystander?.messages.some((message) => message.content.includes("灰烬覆身"))).toBe(false);
+    expect(bystander?.messages.some((message) => message.content.includes("灰烬落在"))).toBe(false);
+    // 上帝视角的事件流照常有：它是审计用的，不进任何 agent 的记忆。
+    const after = await getGameState(handle.db, slug);
+    expect(after.messages.at(-1)).toMatchObject({ kind: "effect_change" });
   });
 
   it("时长已经是满的，再施予什么都没变", async () => {

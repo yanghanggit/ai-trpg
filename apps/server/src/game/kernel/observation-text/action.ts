@@ -19,6 +19,21 @@ export function renderAction(content: string, stageId: string): ObservationView 
 }
 
 /**
+ * 状态变化的自述：当事人视角，被施予与再被施予各一句。
+ *
+ * 这条事实没有旁人版本——旁人看得见的只有外观，那走外观变化那条路。
+ */
+export function effectChangeText(
+  effectName: string,
+  content: string,
+  change: "added" | "refreshed",
+): string {
+  const verb =
+    change === "added" ? `你身上多了「${effectName}」` : `你身上的「${effectName}」又续上了`;
+  return `# 状态变化\n${verb}：${content}`;
+}
+
+/**
  * 外观变化的两面：自己看是「你」，旁人看是观察者相对的引用。
  *
  * 外观本身在提交时已过世界面守卫，不含名字与系统引用；这里只换主语。

@@ -1,6 +1,6 @@
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { GameError } from "../../errors";
-import type { StageEventMetadata } from "../../kernel/observation-text";
+import { effectChangeText, type StageEventMetadata } from "../../kernel/observation-text";
 import { effectIsVisible, type StatusEffect } from "../../kernel/status-effects";
 import type { StageAction, StageEffectOutcome } from "../../kernel/types";
 import { appendWorldNotification } from "../../memory/world-channel";
@@ -112,18 +112,16 @@ async function applyStatusEffectChange(
     actionKind: change.action.kind,
     trace,
   });
-  // 只有新增写给当事人；刷新不重复说他已经知道的事。
-  if (!refresh) {
-    await appendSelfObservation(
-      tx,
-      gameId,
-      stage.id,
-      actor.id,
-      `# 状态变化\n你身上多了「${effect.name}」：${effect.content}`,
-      { effectName: effect.name, effectChange: "added" },
-      trace,
-    );
-  }
+  // 只写给当事人：旁人看不见一条效果落到谁身上，能看见的是外观。
+  await appendSelfObservation(
+    tx,
+    gameId,
+    stage.id,
+    actor.id,
+    effectChangeText(effect.name, effect.content, refresh ? "refreshed" : "added"),
+    { effectName: effect.name, effectChange: refresh ? "refreshed" : "added" },
+    trace,
+  );
   return outcome(refresh ? "refreshed" : "added");
 }
 
