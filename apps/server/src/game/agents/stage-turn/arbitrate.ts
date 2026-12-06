@@ -16,7 +16,12 @@ import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistenc
 import { listStageItems } from "../../persistence/items";
 import { listStagesOfWorld, loadStageInWorld } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
-import { type AnchorWrite, computeAnchorChange, isAnchorWrite, type StoredAnchor } from "./anchors";
+import {
+  type AnchorChange,
+  computeAnchorChange,
+  isAnchorWrite,
+  type StoredAnchor,
+} from "./anchors";
 import { applyStageAction } from "./effects";
 import { STAGE_TOOL_NAMES } from "./tool-names";
 
@@ -152,12 +157,7 @@ export async function applyStagePlan(
         );
       }
     }
-    let anchorChange: {
-      action: AnchorWrite;
-      anchors: StoredAnchor[];
-      summary: string;
-      removedAnchorKey?: string;
-    } | null = null;
+    let anchorChange: AnchorChange | null = null;
     if (anchorWrites.length > 0 && anchorWrites[0]) {
       const stored: StoredAnchor[] = stage.anchors.map((anchor) => ({
         key: anchor.key,
@@ -173,6 +173,7 @@ export async function applyStagePlan(
       try {
         anchorChange = {
           action: anchorWrites[0],
+          itemsByAnchor,
           ...computeAnchorChange(stored, itemsByAnchor, anchorWrites[0], guardStageFacing),
         };
       } catch (error) {

@@ -1,4 +1,5 @@
 export {
+  type AnchorChange,
   type AnchorWrite,
   computeAnchorChange,
   describeStoredAnchors,

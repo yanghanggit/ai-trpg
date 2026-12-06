@@ -10,6 +10,16 @@ export type AnchorWrite = Extract<
   { kind: "add_anchor" | "remove_anchor" | "update_anchor" }
 >;
 
+/** 一次锚点变更的完整结果：新列表、摘要，以及渲染事件所需的道具映射。 */
+export type AnchorChange = {
+  action: AnchorWrite;
+  anchors: StoredAnchor[];
+  summary: string;
+  removedAnchorKey?: string;
+  /** 按锚点 key 索引的现有道具名；变更不改道具，所以沿用变更前的读法。 */
+  itemsByAnchor: ReadonlyMap<string, readonly string[]>;
+};
+
 export function isAnchorWrite(action: StageAction): action is AnchorWrite {
   return (
     action.kind === "add_anchor" ||
@@ -32,13 +42,21 @@ function anchorText(
   return value;
 }
 
-export function describeStoredAnchors(anchors: readonly StoredAnchor[]): string {
+/** 锚点列表的文本投影；给了道具映射就按 key 追加该锚点现有的道具名。 */
+export function describeStoredAnchors(
+  anchors: readonly StoredAnchor[],
+  itemsByAnchor?: ReadonlyMap<string, readonly string[]>,
+): string {
   return anchors.length === 0
     ? "无"
     : anchors
-        .map((anchor) =>
-          anchor.description ? `- ${anchor.label}：${anchor.description}` : `- ${anchor.label}`,
-        )
+        .map((anchor) => {
+          const head = anchor.description
+            ? `- ${anchor.label}：${anchor.description}`
+            : `- ${anchor.label}`;
+          const items = itemsByAnchor?.get(anchor.key) ?? [];
+          return items.length === 0 ? head : `${head}（${items.join("、")}）`;
+        })
         .join("\n");
 }
 

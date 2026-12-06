@@ -7,6 +7,7 @@ import { runMigrations } from "../src/db/migrate";
 import {
   applyStagePlan,
   createGame,
+  describeStoredAnchors,
   getGameMemories,
   getGameState,
   runStageTurn,
@@ -97,6 +98,22 @@ const ADD_ONLY_WORLD: World = {
     stage.key === "gate" ? { ...stage, actions: ["submit_environment", "add_anchor"] } : stage,
   ),
 };
+
+describe("anchor change text", () => {
+  it("lists the items still hanging on each anchor", () => {
+    const anchors = [
+      { key: "latch", label: "门栓", description: "换成木栓。" },
+      { key: "niche", label: "壁龛" },
+    ];
+    const items = new Map([["latch", ["测试火把"]]]);
+    expect(describeStoredAnchors(anchors, items)).toBe("- 门栓：换成木栓。（测试火把）\n- 壁龛");
+    expect(describeStoredAnchors(anchors)).toBe("- 门栓：换成木栓。\n- 壁龛");
+  });
+
+  it("renders an empty anchor list as 无", () => {
+    expect(describeStoredAnchors([], new Map())).toBe("无");
+  });
+});
 
 describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
   let handle: DatabaseHandle;
@@ -196,6 +213,9 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     const gate = await gateOf(created.game.slug);
     expect(gate?.anchors.map((anchor) => [anchor.key, anchor.label])).toEqual([["latch", "门栓"]]);
     expect(gate?.anchors[0]?.items.map((item) => item.name)).toEqual(["测试火把"]);
+    // 事件里的锚点清单要能看出来道具还挂在上面。
+    const messages = (await getGameState(handle.db, created.game.slug)).messages;
+    expect(messages.at(-1)?.content).toContain("门栓：换成木栓。（测试火把）");
   });
 
   it("rejects anchor writes the stage did not declare", async () => {

@@ -9,12 +9,7 @@ import { appendPublicMessage } from "../../persistence/game-messages";
 import { deleteStageItemsByAnchor } from "../../persistence/items";
 import type { Executor, StageRow, WorldRow } from "../../persistence/rows";
 import { setStageAnchors, setStageEnvironment } from "../../persistence/stages";
-import {
-  type AnchorWrite,
-  describeStoredAnchors,
-  isAnchorWrite,
-  type StoredAnchor,
-} from "./anchors";
+import { type AnchorChange, describeStoredAnchors, isAnchorWrite } from "./anchors";
 
 /**
  * 一次舞台级事件的三个落点：公共事件、舞台记忆、轨迹。
@@ -60,12 +55,7 @@ export async function applyStageAction(
     world: WorldRow;
     stage: StageRow;
     stageByName: ReadonlyMap<string, StageRow>;
-    anchorChange: {
-      action: AnchorWrite;
-      anchors: StoredAnchor[];
-      summary: string;
-      removedAnchorKey?: string;
-    } | null;
+    anchorChange: AnchorChange | null;
     action: StageAction;
     trace: TraceContext | undefined;
   },
@@ -118,7 +108,7 @@ export async function applyStageAction(
     await recordStageEvent(tx, {
       gameId,
       stageId: stage.id,
-      content: `${stage.name}的锚点发生了变化。\n${anchorChange.summary}\n${describeStoredAnchors(anchorChange.anchors)}`,
+      content: `${stage.name}的锚点发生了变化。\n${anchorChange.summary}\n${describeStoredAnchors(anchorChange.anchors, anchorChange.itemsByAnchor)}`,
       meta: { eventKind: "anchor_change" },
       actionKind: action.kind,
       trace,
