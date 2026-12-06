@@ -116,7 +116,7 @@ describe("actor 任务提示词", () => {
     expect(renderHints(stubContext({ targets: ["守墓人", "#7"] }))).toContain("recognize_identity");
   });
 
-  it("三步流程按「查与记 → 做 → 提交」给出额度与本轮可用的动作", () => {
+  it("三步流程按「查与记 → 做 → 收尾」给出额度与本轮可用的动作", () => {
     const task = renderTask(stubContext({ allowed: ["say", "move"] }), 5);
 
     expect(task).toContain("# 本轮任务");
@@ -127,7 +127,7 @@ describe("actor 任务提示词", () => {
     expect(task).toContain("1. 查与记");
     expect(task).toContain("2. 做一件：say（");
     expect(task).toContain("move（");
-    expect(task).toContain("3. 提交：把 submit_plan 与动作工具放在同一次回复里");
+    expect(task).toContain("3. 收尾：定了就把 finish_turn 与动作工具放在同一次回复里");
   });
 
   it("隐匿中另起一段，说清哪些动作会先暴露", () => {

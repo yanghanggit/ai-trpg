@@ -121,6 +121,8 @@ export type AdvanceStep = {
   jobId: string;
   status: string;
   detail?: string;
+  /** 落账成功但模型没走终结工具：读的是最后一次暂存，不是它决定要交的那一份。 */
+  warning?: string;
 };
 
 /** 局控制台的展示数据；动作与数据都由容器给，页面不碰网络。 */

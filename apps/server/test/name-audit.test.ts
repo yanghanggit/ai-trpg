@@ -370,7 +370,7 @@ class WaitService implements ChatCompletionService {
       {
         id: randomUUID(),
         type: "function",
-        function: { name: "submit_plan", arguments: "{}" },
+        function: { name: "finish_turn", arguments: "{}" },
       },
     ];
     return new ChatCompletionResult({

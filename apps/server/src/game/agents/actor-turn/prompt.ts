@@ -105,7 +105,7 @@ export function renderTask(context: ActorTurnContext, maxRounds: number): string
 
 1. 查与记：不确定的先查（${ACTOR_READ_ONLY_TOOL_NAMES.join("、")}，只读）；要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。两类都不占行动名额，可以放在同一次回复里，并在前几轮做完。
 2. ${doStep}：${actionList}。动作工具只暂存，不落账。
-3. 提交：把 submit_plan 与动作工具放在同一次回复里。${concealment}
+3. 收尾：定了就把 finish_turn 与动作工具放在同一次回复里。不调它，推理会一直跑到轮数上限，最后落账的是你最后一次写入的那一份。${concealment}
 
 ${renderHints(context)}`;
 }

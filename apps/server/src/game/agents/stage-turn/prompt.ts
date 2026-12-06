@@ -66,7 +66,7 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿）`).join("\n")}
           "需要向世界报告时用 notify_world，写清发生了什么与需要裁决什么；只更新 environment 不会让世界知道。本舞台设定明确要求报告世界的事实，必须使用 notify_world。",
         ]
       : []),
-    "读完就调用 submit_stage_plan 提交；写动作与提交可以放在同一次回复里，没有改动就提交空计划。",
+    "读完就调用 finish_stage_turn 收尾；写动作与收尾可以放在同一次回复里，没有改动就直接收尾。",
     "本轮会写库的动作最多：environment 一次、锚点一次、通道一条、world 通知两条。",
   ];
 

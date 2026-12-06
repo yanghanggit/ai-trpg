@@ -44,8 +44,27 @@ class WaitService implements ChatCompletionService {
       {
         id: "call-2",
         type: "function" as const,
-        function: { name: "submit_plan", arguments: "{}" },
+        function: { name: "finish_turn", arguments: "{}" },
       },
+    ];
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "", toolCalls },
+      finishReason: "tool_calls",
+      toolCalls,
+    });
+  }
+}
+
+/**
+ * 从不调用收尾工具的 actor 服务：每轮都只写一个动作。
+ *
+ * 用来确认「没走终结工具也照常落账」，以及这件事留在作业结果里。
+ */
+class NoFinishService implements ChatCompletionService {
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    const toolCalls = [
+      { id: "call-1", type: "function" as const, function: { name: "wait", arguments: "{}" } },
     ];
     return new ChatCompletionResult({
       request,
@@ -58,7 +77,7 @@ class WaitService implements ChatCompletionService {
 
 /** 只提交舞台的空计划：舞台回合允许这一轮没有变化。 */
 class EmptyPlanService implements ChatCompletionService {
-  constructor(private readonly tool: "submit_stage_plan") {}
+  constructor(private readonly tool: "finish_stage_turn") {}
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     const toolCalls = [
@@ -183,6 +202,25 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     });
     const after = (await readActionOrderOp(handle.db, game)).order;
     expect(after?.slots[0]?.acted).toBe(true);
+  });
+
+  it("没调 finish_turn：落账最后一次暂存，作业结果记下没走到收尾", async () => {
+    const game = await freshGame("回合作业未收尾局");
+    await createActionOrderOp(handle.db, game);
+    const lead = (await readActionOrderOp(handle.db, game)).order?.slots[0];
+    if (lead === undefined) {
+      throw new Error("顺位没有条目");
+    }
+
+    const job = await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
+    expect(await drain(new NoFinishService())).toBe(1);
+
+    const view = await readTurnJob(handle.db, game, job.jobId);
+    // 落账照做（wait 真的落了），只是记下这一轮不是模型决定要交的那一份。
+    expect(view).toMatchObject({
+      status: "succeeded",
+      result: { ok: true, actions: ["wait"], loopSuccess: false },
+    });
   });
 
   it("不同舞台可以同时入队；同一舞台仍共用一条车道", async () => {
@@ -383,7 +421,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     }
 
     const stageJob = await enqueueStageTurn(handle.db, game, { stage: stage.name });
-    expect(await drain(new EmptyPlanService("submit_stage_plan"))).toBe(1);
+    expect(await drain(new EmptyPlanService("finish_stage_turn"))).toBe(1);
     expect(await readTurnJob(handle.db, game, stageJob.jobId)).toMatchObject({
       status: "succeeded",
       result: { ok: true },

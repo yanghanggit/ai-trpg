@@ -28,7 +28,7 @@ function call(name: string, args: Record<string, unknown> = {}): ToolCall {
 }
 
 function submitStagePlan(): ToolCall {
-  return call("submit_stage_plan");
+  return call("finish_stage_turn");
 }
 
 /** 一轮里返回给定调用；同时记录本轮暴露的工具与输入。 */

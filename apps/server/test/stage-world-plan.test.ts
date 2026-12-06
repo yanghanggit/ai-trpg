@@ -17,7 +17,7 @@ describe("stage plan session", () => {
     });
   });
 
-  it("写入即提交：没调 submit_stage_plan 也不会丢", () => {
+  it("写入即落账：没调 finish_stage_turn 也不会丢", () => {
     const session = createStagePlanSession();
     session.setEnvironment("门开着。");
     expect(session.plan?.actions).toHaveLength(1);
@@ -26,7 +26,7 @@ describe("stage plan session", () => {
   it("一次都没写时没有计划；显式提交空计划是合法的 no-op", () => {
     const empty = createStagePlanSession();
     expect(empty.plan).toBeNull();
-    empty.submit();
+    empty.finish();
     expect(empty.plan).toEqual({ actions: [] });
   });
 
@@ -63,17 +63,17 @@ describe("world plan session", () => {
       session.add({ kind: "notify_stage", stageName: "山道", content: "再来一条" }),
     ).toThrow(`本轮最多 ${MAX_WORLD_NOTIFICATIONS_PER_TURN} 条世界通知`);
 
-    const submitted = createWorldPlanSession();
-    submitted.submit();
+    const done = createWorldPlanSession();
+    done.finish();
     expect(() =>
-      submitted.add({ kind: "notify_stage", stageName: "山道", content: "迟到的通知" }),
-    ).toThrow("计划已提交");
+      done.add({ kind: "notify_stage", stageName: "山道", content: "迟到的通知" }),
+    ).toThrow("计划已收尾");
   });
 
   it("没写也没提交就没有计划，空提交才是合法 no-op", () => {
     expect(createWorldPlanSession().plan).toBeNull();
     const session = createWorldPlanSession();
-    session.submit();
+    session.finish();
     expect(session.plan).toEqual({ actions: [] });
   });
 });

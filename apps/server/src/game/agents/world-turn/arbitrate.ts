@@ -63,7 +63,7 @@ export async function applyWorldPlan(
     // 没提交计划 = 回合没走完（失败或漏调终止工具），仍算拒绝；
     // 显式提交空计划 = 本轮没有世界级变更，是合法的 no-op，不写记忆也不改版本。
     if (plan === null) {
-      return reject("本轮没有提交有效世界计划，状态未改变。");
+      return reject("本轮没有产生有效世界计划，状态未改变。");
     }
     if (actions.length === 0) {
       // 显式空计划也是世界的一次回合：时间照走，只是没有世界级变更要写。

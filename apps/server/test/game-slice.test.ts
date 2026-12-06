@@ -46,7 +46,7 @@ class ToolCaptureService implements ChatCompletionService {
         type: "function",
         function: { name: "wait", arguments: "{}" },
       },
-      { id: randomUUID(), type: "function", function: { name: "submit_plan", arguments: "{}" } },
+      { id: randomUUID(), type: "function", function: { name: "finish_turn", arguments: "{}" } },
     ];
     return new ChatCompletionResult({
       request,
@@ -81,7 +81,7 @@ class ScriptedNpcService implements ChatCompletionService {
     toolCalls.push({
       id: randomUUID(),
       type: "function",
-      function: { name: "submit_plan", arguments: "{}" },
+      function: { name: "finish_turn", arguments: "{}" },
     });
     return new ChatCompletionResult({
       request,
@@ -345,7 +345,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     // 不能再鼓励把只读调用拆成多轮，否则轮次还没到写就被吃完了。
     expect(corpseService.input).toContain("约束：最多 1 个行动、8 条认知、4 轮推理");
     expect(corpseService.input).toContain("可以放在同一次回复里");
-    expect(corpseService.input).toContain("把 submit_plan 与动作工具放在同一次回复里");
+    expect(corpseService.input).toContain("把 finish_turn 与动作工具放在同一次回复里");
     expect(corpseService.input).not.toContain("可以分多轮调用");
 
     const dogService = new ToolCaptureService();
@@ -408,14 +408,14 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     ).toBe(true);
   });
 
-  it("applies queued actions when the loop runs out of rounds without submit_plan", async () => {
+  it("applies queued actions when the loop runs out of rounds without finish_turn", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "轮次用尽测试局",
       world: TEST_WORLD,
     });
 
-    // 只调动作工具、从不调 submit_plan：轮次用尽时已暂存的动作仍要落账。
+    // 只调动作工具、从不调 finish_turn：轮次用尽时已暂存的动作仍要落账。
     class NoSubmitService implements ChatCompletionService {
       async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
         const toolCalls: ToolCall[] = [

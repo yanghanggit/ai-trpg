@@ -30,7 +30,7 @@ function submitStagePlan(): ToolCall {
   return {
     id: randomUUID(),
     type: "function",
-    function: { name: "submit_stage_plan", arguments: "{}" },
+    function: { name: "finish_stage_turn", arguments: "{}" },
   };
 }
 

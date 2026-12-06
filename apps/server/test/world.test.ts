@@ -68,9 +68,9 @@ class ScriptedRoundsService implements ChatCompletionService {
 
 describe("turn round budgets", () => {
   it("按任务提示正常规划时，探查、全部通知与提交能装进一轮", () => {
-    // world：look_stage + 全部通知 + submit_world_plan
+    // world：look_stage + 全部通知 + finish_world_turn
     expect(DEFAULT_WORLD_MAX_ROUNDS).toBeGreaterThanOrEqual(MAX_WORLD_NOTIFICATIONS_PER_TURN + 2);
-    // stage：submit_environment + 锚点 + open_passage + 两条通知 + submit_stage_plan
+    // stage：submit_environment + 锚点 + open_passage + 两条通知 + finish_stage_turn
     expect(DEFAULT_STAGE_MAX_ROUNDS).toBeGreaterThanOrEqual(MAX_STAGE_NOTIFICATIONS_PER_TURN + 5);
   });
 });
@@ -99,7 +99,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     const result = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
       service: new ScriptedService([
         call("notify_world", { content: notification }),
-        call("submit_stage_plan", {}),
+        call("finish_stage_turn", {}),
       ]),
     });
 
@@ -124,7 +124,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
       service: new ScriptedService([
         call("notify_world", { content: notification }),
-        call("submit_stage_plan", {}),
+        call("finish_stage_turn", {}),
       ]),
     });
 
@@ -132,7 +132,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     const result = await runWorldTurn(handle.db, created.game.slug, {
       service: new ScriptedService([
         call("notify_stage", { stageName: "灰烬门廊", content: directive }),
-        call("submit_world_plan", {}),
+        call("finish_world_turn", {}),
       ]),
     });
 
@@ -157,7 +157,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
 
     // 明确提交空计划 = 本轮没有世界级变更；不写拒绝记忆，也不递增版本。
     const result = await runWorldTurn(handle.db, created.game.slug, {
-      service: new ScriptedService([call("submit_world_plan", {})]),
+      service: new ScriptedService([call("finish_world_turn", {})]),
     });
 
     expect(result.ok).toBe(true);
@@ -172,7 +172,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     const memories = await getGameMemories(handle.db, created.game.id);
     const world = memories.find((memory) => memory.ownerType === "world");
     expect(
-      world?.messages.some((message) => message.content.includes("没有提交有效世界计划")),
+      world?.messages.some((message) => message.content.includes("没有产生有效世界计划")),
     ).toBe(false);
   });
 
@@ -186,7 +186,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     const result = await runWorldTurn(handle.db, created.game.slug, {
       service: new ScriptedService([
         call("notify_stage", { stageName: "灰烬门廊", content: "守烬人把门打开了。" }),
-        call("submit_world_plan", {}),
+        call("finish_world_turn", {}),
       ]),
     });
     expect(result.ok).toBe(true);
@@ -231,7 +231,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     const result = await runWorldTurn(handle.db, created.game.slug, {
       service: new ScriptedService([
         call("end_game", { outcome: "escaped", message: "门在身后合上了。" }),
-        call("submit_world_plan", {}),
+        call("finish_world_turn", {}),
       ]),
     });
 
@@ -253,7 +253,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
       service: new ScriptedService([
         call("notify_stage", { stageName: "灰烬门廊", content: "门廊的灯灭了。" }),
         call("notify_stage", { stageName: "断钟中殿", content: "中殿的钟裂开了。" }),
-        call("submit_world_plan", {}),
+        call("finish_world_turn", {}),
       ]),
     });
 

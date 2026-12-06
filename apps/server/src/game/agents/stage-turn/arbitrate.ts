@@ -89,7 +89,7 @@ export async function applyStagePlan(
     };
 
     if (!plan) {
-      return reject("本轮没有提交有效计划，状态未改变。", MEMORY_KINDS.planFailed);
+      return reject("本轮没有产生有效计划，状态未改变。", MEMORY_KINDS.planFailed);
     }
 
     const environments = plan.actions.flatMap((action) =>

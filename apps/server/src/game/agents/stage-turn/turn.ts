@@ -16,7 +16,7 @@ import { STAGE_ACTION_KINDS, stageTurnContext } from "./context";
 import { createStagePlanSession } from "./plan-session";
 import { renderStageTurnInput } from "./prompt";
 import { STAGE_ACTION_TOOLKITS } from "./toolkit";
-import { buildSubmitStagePlanTool } from "./tools";
+import { buildFinishStageTurnTool } from "./tools";
 
 export type StageTurnOptions = {
   service: ChatCompletionService;
@@ -55,7 +55,7 @@ export async function runStageTurn(
   });
 
   const context = stageTurnContext(state, stage);
-  const submitStagePlanTool = buildSubmitStagePlanTool();
+  const finishStageTurnTool = buildFinishStageTurnTool();
   const session = createStagePlanSession();
 
   // 能力清单是上限，具体工具还要看此刻有没有用武之地（例如通道全开着就没有 open_passage）。
@@ -77,16 +77,16 @@ export async function runStageTurn(
     messages: memory.messages,
     tools: [
       ...toolKinds.map((kind) => STAGE_ACTION_TOOLKITS[kind].build(context)),
-      submitStagePlanTool,
+      finishStageTurnTool,
     ],
     handlers: {
       ...actionHandlers,
-      [submitStagePlanTool.function.name]: () => {
-        session.submit();
-        return "计划已提交";
+      [finishStageTurnTool.function.name]: () => {
+        session.finish();
+        return "计划已收尾";
       },
     },
-    terminalTools: [submitStagePlanTool],
+    terminalTools: [finishStageTurnTool],
     service: options.service,
     maxRounds: options.maxRounds ?? DEFAULT_STAGE_MAX_ROUNDS,
     ...roundProgress(options.onStep),

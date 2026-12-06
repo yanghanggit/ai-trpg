@@ -14,8 +14,8 @@ import { applyWorldPlan } from "./arbitrate";
 import { createWorldPlanSession } from "./plan-session";
 import { buildWorldTurnInput } from "./prompt";
 import {
+  buildFinishWorldTurnTool,
   buildNotifyStageTool,
-  buildSubmitWorldPlanTool,
   buildWorldLookStageTool,
   describeStageForWorld,
   parseNotifyStage,
@@ -55,7 +55,7 @@ export async function runWorldTurn(
 
   const lookStageTool = buildWorldLookStageTool(state);
   const notifyStageTool = buildNotifyStageTool(state.world.stages.map((stage) => stage.name));
-  const submitWorldPlanTool = buildSubmitWorldPlanTool();
+  const finishWorldTurnTool = buildFinishWorldTurnTool();
   const session = createWorldPlanSession();
   const canNotify = state.world.actions.includes("notify_stage");
 
@@ -63,7 +63,7 @@ export async function runWorldTurn(
     name: state.world.name,
     inputMessage: buildWorldTurnInput(state),
     messages: memory.messages,
-    tools: [lookStageTool, ...(canNotify ? [notifyStageTool] : []), submitWorldPlanTool],
+    tools: [lookStageTool, ...(canNotify ? [notifyStageTool] : []), finishWorldTurnTool],
     handlers: {
       [lookStageTool.function.name]: (args) => {
         const stageName = typeof args.stageName === "string" ? args.stageName : "";
@@ -78,13 +78,13 @@ export async function runWorldTurn(
             },
           }
         : {}),
-      [submitWorldPlanTool.function.name]: () => {
+      [finishWorldTurnTool.function.name]: () => {
         const empty = session.plan === null;
-        session.submit();
-        return empty ? "世界计划已提交：本轮无世界级变更" : "世界计划已提交";
+        session.finish();
+        return empty ? "世界计划已收尾：本轮无世界级变更" : "世界计划已收尾";
       },
     },
-    terminalTools: [submitWorldPlanTool],
+    terminalTools: [finishWorldTurnTool],
     service: options.service,
     maxRounds: options.maxRounds ?? DEFAULT_WORLD_MAX_ROUNDS,
     ...roundProgress(options.onStep),

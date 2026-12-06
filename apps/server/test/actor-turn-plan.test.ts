@@ -10,8 +10,8 @@ describe("turn plan session", () => {
     const session = createPlanSession();
     session.addAction(wait());
 
-    // 模型忘了调 submit_plan：计划仍然是刚才那一条，而不是空计划。
-    expect(session.submitted).toBe(false);
+    // 模型忘了调 finish_turn：计划仍然是刚才那一条，而不是空计划。
+    expect(session.finished).toBe(false);
     expect(session.plan).toEqual({ actions: [{ kind: "wait" }] });
   });
 
@@ -22,15 +22,15 @@ describe("turn plan session", () => {
   it("提交后计划就是提交的那一份，再写要拒绝", () => {
     const session = createPlanSession();
     session.addAction(wait());
-    session.submit();
+    session.finish();
 
-    expect(session.submitted).toBe(true);
-    expect(() => session.addAction(wait())).toThrow("计划已提交");
-    expect(() => session.submit()).toThrow("计划已提交");
+    expect(session.finished).toBe(true);
+    expect(() => session.addAction(wait())).toThrow("计划已收尾");
+    expect(() => session.finish()).toThrow("计划已收尾");
   });
 
   it("空计划与超过条数上限都不成立", () => {
-    expect(() => createPlanSession().submit()).toThrow("计划中没有行动");
+    expect(() => createPlanSession().finish()).toThrow("计划中没有行动");
 
     const session = createPlanSession();
     for (let index = 0; index < MAX_ACTIONS_PER_TURN; index += 1) {

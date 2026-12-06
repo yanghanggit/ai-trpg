@@ -7,10 +7,10 @@ import type { StageAction, StagePlan } from "../../kernel/types";
 import { type AnchorWrite, isAnchorWrite } from "./anchors";
 
 /**
- * stage 本轮计划的本子：写进去就算提交。
+ * stage 本轮计划的本子：写进去就算数。
  *
  * 与 actor 的计划不同，仲裁没有「名额」概念——一次仲裁可以同时改 environment、
- * 开通道、发通知，所以每次写入都直接成为计划；模型忘记调 submit_stage_plan 时，
+ * 开通道、发通知，所以每次写入都直接成为计划；模型忘记调 finish_stage_turn 时，
  * 已写下的仲裁照样生效（曾经会整轮丢掉的正是这一种）。
  *
  * 各类动作的条数上限在这里把关：超出就当场拒绝，让模型在同一个回合里换个写法，
@@ -22,7 +22,7 @@ export type StagePlanSession = {
   addNotification(notification: string): void;
   addPassage(targetStageName: string): void;
   addAnchor(action: AnchorWrite): void;
-  submit(): void;
+  finish(): void;
   /** 本轮要落账的仲裁计划；一次都没写过时是 `null`（= 回合没走完）。 */
   readonly plan: StagePlan | null;
 };
@@ -76,7 +76,7 @@ export function createStagePlanSession(): StagePlanSession {
       actions.push(action);
       snapshot();
     },
-    submit: () => {
+    finish: () => {
       snapshot();
     },
     get plan() {

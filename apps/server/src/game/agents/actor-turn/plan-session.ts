@@ -9,10 +9,11 @@ import type {
 } from "../../kernel/types";
 
 /**
- * 本轮计划的本子：动作、称呼、路线回忆先暂存在这里，提交才成为计划。
+ * 本轮计划的本子：动作、称呼、路线回忆先暂存在这里，收尾时冻结成计划；
+ * 没等到收尾，就落账最后一次写入。
  *
  * 单独成模块是因为它有三条容易写错、又和 LLM 无关的规矩：
- * 每回合行动条数上限、提交后再写要拒绝、模型忘记提交时不能把已暂存的动作丢掉。
+ * 每回合行动条数上限、收尾后再写要拒绝、模型忘记收尾时不能把已暂存的动作丢掉。
  * 第三条曾经真的丢过（轮次用尽后计划为空），现在由「每次写入都刷新快照」保证。
  */
 export type TurnPlanSession = {
@@ -24,11 +25,11 @@ export type TurnPlanSession = {
   /** 记下一条路线问题；同一条问题只记一次，返回是否真的记下。 */
   noteRoute(query: RouteQuery): boolean;
   noteRouteFailure(failure: RouteFailure): boolean;
-  /** 提交本轮计划；空计划与重复提交都直接拒绝。 */
-  submit(): void;
-  readonly submitted: boolean;
+  /** 收尾：冻结成计划；空计划与重复收尾都直接拒绝。 */
+  finish(): void;
+  readonly finished: boolean;
   /**
-   * 本轮要落账的计划：提交过就是提交的那一份，否则是最后一次写入后的快照。
+   * 本轮要落账的计划：收过尾就是冻结的那一份，否则是最后一次写入后的快照。
    * 从没写过任何东西时是 `null`。
    */
   readonly plan: ActorPlan | null;
@@ -39,7 +40,7 @@ export function createPlanSession(): TurnPlanSession {
   const identities: IdentityBinding[] = [];
   const routes: RouteQuery[] = [];
   const routeFailures: RouteFailure[] = [];
-  let submitted: ActorPlan | null = null;
+  let finishedPlan: ActorPlan | null = null;
   let snapshot: ActorPlan | null = null;
 
   const freeze = (): ActorPlan => {
@@ -58,8 +59,8 @@ export function createPlanSession(): TurnPlanSession {
   };
 
   const ensureOpen = (): void => {
-    if (submitted) {
-      throw new GameError("invalid_action", "计划已提交");
+    if (finishedPlan) {
+      throw new GameError("invalid_action", "计划已收尾");
     }
   };
 
@@ -131,7 +132,7 @@ export function createPlanSession(): TurnPlanSession {
       freeze();
       return true;
     },
-    submit: () => {
+    finish: () => {
       ensureOpen();
       if (
         actions.length === 0 &&
@@ -141,13 +142,13 @@ export function createPlanSession(): TurnPlanSession {
       ) {
         throw new GameError("invalid_action", "计划中没有行动");
       }
-      submitted = freeze();
+      finishedPlan = freeze();
     },
-    get submitted() {
-      return submitted !== null;
+    get finished() {
+      return finishedPlan !== null;
     },
     get plan() {
-      return submitted ?? snapshot;
+      return finishedPlan ?? snapshot;
     },
   };
 }

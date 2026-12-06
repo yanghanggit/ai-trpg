@@ -51,7 +51,7 @@ function submitStagePlan(): ToolCall {
   return {
     id: randomUUID(),
     type: "function",
-    function: { name: "submit_stage_plan", arguments: "{}" },
+    function: { name: "finish_stage_turn", arguments: "{}" },
   };
 }
 
@@ -107,7 +107,7 @@ class CapturingWaitService implements ChatCompletionService {
       {
         id: randomUUID(),
         type: "function",
-        function: { name: "submit_plan", arguments: "{}" },
+        function: { name: "finish_turn", arguments: "{}" },
       },
     ];
     return new ChatCompletionResult({

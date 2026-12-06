@@ -37,12 +37,12 @@ import { createPlanSession } from "./plan-session";
 import { renderActorTurnInput } from "./prompt";
 import {
   buildActorLookStageTool,
+  buildFinishTurnTool,
   buildGetSelfTool,
   buildGetVisitedStagesTool,
   buildQueryTool,
   buildRecallRouteTool,
   buildRecognizeIdentityTool,
-  buildSubmitPlanTool,
   describeKnowledgeResults,
   describeSelf,
   describeStageForActor,
@@ -53,7 +53,7 @@ import {
 
 export type ActorTurnOptions = {
   service: ChatCompletionService;
-  /** 提交后的推理阶段（换装外观、尸体外观、掉落）需要 LLM；不传则只跑确定性的部分。 */
+  /** 落账后的推理阶段（换装外观、尸体外观、掉落）需要 LLM；不传则只跑确定性的部分。 */
   inferenceService?: ChatCompletionService;
   maxRounds?: number;
   logger?: Parameters<typeof agentLoop>[0]["logger"];
@@ -75,7 +75,7 @@ export type ActorTurnOptions = {
 };
 
 /**
- * 一个 actor 的一轮：读状态、让模型读与写、提交计划，最后落账。
+ * 一个 actor 的一轮：读状态、让模型读与写、收尾，最后落账。
  *
  * 「actor」而不是「NPC」：引擎不区分谁在玩，只区分这一轮是不是由模型决策
  * （玩家接管的 actor 走玩家动作入口）。回合的这一侧与 stage / world 对称。
@@ -140,7 +140,7 @@ export async function runActorTurn(
   const recognizeIdentityTool = buildRecognizeIdentityTool(
     context.others.map((actor) => handleOf(actor.signature.seq)),
   );
-  const submitPlanTool = buildSubmitPlanTool();
+  const finishTurnTool = buildFinishTurnTool();
 
   let routeWorld: RouteWorld | undefined;
   const routeWorldOnce = () => (routeWorld ??= routeWorldFromState(state, current));
@@ -182,7 +182,7 @@ export async function runActorTurn(
       queryTool,
       recognizeIdentityTool,
       ...context.allowed.map((kind) => ACTOR_ACTIONS[kind].buildTool(context)),
-      submitPlanTool,
+      finishTurnTool,
     ],
     handlers: {
       [lookStageTool.function.name]: () => describeStageForActor(state, current),
@@ -221,17 +221,17 @@ export async function runActorTurn(
         return `# 路线\n${describeRoute(routeWorldOnce(), resolution.query)}`;
       },
       [recognizeIdentityTool.function.name]: (args) => addIdentity(args),
-      [submitPlanTool.function.name]: () => {
-        session.submit();
-        return "计划已提交";
+      [finishTurnTool.function.name]: () => {
+        session.finish();
+        return "计划已收尾";
       },
     },
-    terminalTools: [submitPlanTool],
+    terminalTools: [finishTurnTool],
     service: options.service,
     maxRounds,
     ...roundProgress(options.onStep),
     finalRoundHint:
-      "# 最后一轮\n这是本回合最后一次推理机会，本次回复之后本轮结束。已决定做什么，就在这次回复里同时调用动作工具与 submit_plan；仍需信息就在这次回复里一并调完只读工具并立即提交，不要再留到下一轮。",
+      "# 最后一轮\n这是本回合最后一次推理机会，本次回复之后本轮结束。已决定做什么，就在这次回复里同时调用动作工具与 finish_turn；仍需信息就在这次回复里一并调完只读工具并立即收尾，不要再留到下一轮。",
     errorRetries: DEFAULT_ERROR_RETRIES,
     loopId: randomUUID(),
     ...optional,

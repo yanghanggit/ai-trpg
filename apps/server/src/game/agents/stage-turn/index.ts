@@ -12,11 +12,11 @@ export { buildStageTurnInput, renderStageTurnInput } from "./prompt";
 export { STAGE_ACTION_TOOLKITS, type StageActionToolkit } from "./toolkit";
 export {
   buildAddAnchorTool,
+  buildFinishStageTurnTool,
   buildNotifyWorldTool,
   buildOpenPassageTool,
   buildRemoveAnchorTool,
   buildSubmitEnvironmentTool,
-  buildSubmitStagePlanTool,
   buildUpdateAnchorTool,
   parseAddAnchor,
   parseEnvironment,

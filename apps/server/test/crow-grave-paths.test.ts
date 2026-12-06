@@ -106,7 +106,7 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     const opened = await runStageTurn(handle.db, slug, "鸦葬岗", {
       service: new ScriptedService([
         call("open_passage", { targetStageName: "封尸窖" }),
-        call("submit_stage_plan", {}),
+        call("finish_stage_turn", {}),
       ]),
     });
     expect(opened.ok).toBe(true);
@@ -131,7 +131,7 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     const reported = await runStageTurn(handle.db, slug, "封尸窖", {
       service: new ScriptedService([
         call("notify_world", { content: notification }),
-        call("submit_stage_plan", {}),
+        call("finish_stage_turn", {}),
       ]),
     });
     expect(reported.ok).toBe(true);
@@ -168,7 +168,7 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     const opened = await runStageTurn(handle.db, slug, "鸦葬岗", {
       service: new ScriptedService([
         call("open_passage", { targetStageName: "守夜塔" }),
-        call("submit_stage_plan", {}),
+        call("finish_stage_turn", {}),
       ]),
     });
     expect(opened.ok).toBe(true);
@@ -191,7 +191,7 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     const reported = await runStageTurn(handle.db, slug, "守夜塔", {
       service: new ScriptedService([
         call("notify_world", { content: notification }),
-        call("submit_stage_plan", {}),
+        call("finish_stage_turn", {}),
       ]),
     });
     expect(reported.ok).toBe(true);

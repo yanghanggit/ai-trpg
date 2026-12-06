@@ -107,7 +107,7 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     const opened = await runStageTurn(handle.db, slug, "地窖", {
       service: new ScriptedService([
         call("open_passage", { targetStageName: "钟窖" }),
-        call("submit_stage_plan", {}),
+        call("finish_stage_turn", {}),
       ]),
     });
     expect(opened.ok).toBe(true);
@@ -131,7 +131,7 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     const reported = await runStageTurn(handle.db, slug, "钟窖", {
       service: new ScriptedService([
         call("notify_world", { content: notification }),
-        call("submit_stage_plan", {}),
+        call("finish_stage_turn", {}),
       ]),
     });
     expect(reported.ok).toBe(true);

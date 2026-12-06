@@ -167,13 +167,13 @@ export async function settlePlan(
       (plan?.routes?.length ?? 0) +
       (plan?.routeFailures?.length ?? 0);
     if (!plan || (plan.actions.length === 0 && plannedExtras === 0)) {
-      await appendMemoryResult("# 行动结果\n本轮没有提交有效行动计划，状态未改变。", {
+      await appendMemoryResult("# 行动结果\n本轮没有产生有效行动计划，状态未改变。", {
         kind: MEMORY_KINDS.planFailed,
         loopSuccess,
       });
       return {
         ok: false,
-        rejection: "本轮没有提交有效行动计划",
+        rejection: "本轮没有产生有效行动计划",
         rejectionCode: MEMORY_KINDS.planFailed,
       };
     }

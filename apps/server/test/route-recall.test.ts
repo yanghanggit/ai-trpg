@@ -46,7 +46,7 @@ class RecallRouteService implements ChatCompletionService {
   constructor(private readonly to: string) {}
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
-    const toolCalls = [toolCall("recall_route", { to: this.to }), toolCall("submit_plan", {})];
+    const toolCalls = [toolCall("recall_route", { to: this.to }), toolCall("finish_turn", {})];
     return new ChatCompletionResult({
       request,
       aiMessage: { type: "ai", content: "", toolCalls },

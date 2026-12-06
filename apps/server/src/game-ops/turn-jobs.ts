@@ -97,6 +97,11 @@ export type TurnJobResult = {
   actions?: string[];
   /** actor / player 回合之后是否还需要补一个舞台回合；其他作业层不填。 */
   needsStage?: boolean;
+  /**
+   * 推理 loop 是否走到了终结工具（`finish_turn` / `finish_stage_turn`）。
+   * 没走到也照常落账，只是落的是最后一次写入——这一位留着让控制面能看见。
+   */
+  loopSuccess?: boolean;
 };
 
 export type TurnJobDeps = {
@@ -210,6 +215,7 @@ async function runNpcTurn(
     messageCursor: result.messageCursor,
     actions: result.plan?.actions.map((action) => action.kind) ?? [],
     needsStage: result.needsStage,
+    loopSuccess: result.loopSuccess,
   };
 }
 
@@ -267,7 +273,7 @@ async function runStageTurn(
   if (result === undefined) {
     throw new GameError("invalid_state", `舞台回合没有产出: ${payload.stageRef}`);
   }
-  return { ok: result.ok, messageCursor: result.messageCursor };
+  return { ok: result.ok, messageCursor: result.messageCursor, loopSuccess: result.loopSuccess };
 }
 
 /**

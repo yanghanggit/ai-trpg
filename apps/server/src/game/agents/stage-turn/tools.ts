@@ -43,12 +43,12 @@ export function parseEnvironment(args: Record<string, unknown>): string | undefi
 }
 
 /** 终结工具：把本轮已暂存的动作交出去；空计划表示本轮无改动。 */
-export function buildSubmitStagePlanTool(): ToolDefinition {
+export function buildFinishStageTurnTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "submit_stage_plan",
-      description: "提交本轮已暂存的动作并结束；没有动作时提交空计划。按加入顺序执行。",
+      name: "finish_stage_turn",
+      description: "结束本轮：已暂存的动作按加入顺序落账；没有动作时直接调用它，本轮就是无改动。",
       parameters: {
         type: "object",
         properties: {},

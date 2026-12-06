@@ -13,6 +13,7 @@ import { useMessageCursor, useNameLeaks } from "../../features/games/useGameData
 import { useGameGraph } from "../../features/games/useGameGraph";
 import GamePanels from "./GamePanels";
 import { readSeenCursor, unseenCount } from "./seenCursor";
+import { stepWarning } from "./stepOutcome";
 import type { AdvanceStep, GamePageActions, GamePageData } from "./types";
 
 /**
@@ -68,9 +69,12 @@ export default function GameConsole({ slug }: { slug: string }) {
     ]);
     try {
       const done = await waitForTurnJobSafe(job);
+      const warning = stepWarning(done.result);
       setAdvanceSteps((previous) =>
         previous.map((step) =>
-          step.jobId === job.jobId ? { ...step, status: done.status } : step,
+          step.jobId === job.jobId
+            ? { ...step, status: done.status, ...(warning === undefined ? {} : { warning }) }
+            : step,
         ),
       );
       return done;

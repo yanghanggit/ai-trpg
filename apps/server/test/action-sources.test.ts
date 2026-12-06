@@ -209,7 +209,7 @@ class PromptCaptureService implements ChatCompletionService {
     this.input = request.inputMessage;
     const toolCalls: ToolCall[] = [
       { id: randomUUID(), type: "function", function: { name: "wait", arguments: "{}" } },
-      { id: randomUUID(), type: "function", function: { name: "submit_plan", arguments: "{}" } },
+      { id: randomUUID(), type: "function", function: { name: "finish_turn", arguments: "{}" } },
     ];
     return new ChatCompletionResult({
       request,

@@ -250,7 +250,7 @@ export type DeathDispatch = "inline" | "job";
 export type IncrementOptions = {
   /** 词缀补充效果需要 LLM agent。 */
   service?: ChatCompletionService;
-  /** 提交后的推理阶段（换装外观、尸体外观、掉落）需要 LLM；不传则只跑确定性的部分。 */
+  /** 落账后的推理阶段（换装外观、尸体外观、掉落）需要 LLM；不传则只跑确定性的部分。 */
   inferenceService?: ChatCompletionService;
   /** 子阶段的失败只进日志与返回值，不抛给调用方。 */
   logger?: Logger;

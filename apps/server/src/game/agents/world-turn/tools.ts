@@ -73,12 +73,12 @@ export function parseNotifyStage(args: Record<string, unknown>): WorldAction {
 }
 
 /** 构造 world 的终止工具。 */
-export function buildSubmitWorldPlanTool(): ToolDefinition {
+export function buildFinishWorldTurnTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "submit_world_plan",
-      description: "提交本轮 world 计划并结束。计划按加入的顺序执行。",
+      name: "finish_world_turn",
+      description: "结束本轮：已暂存的 world 计划按加入顺序落账。",
       parameters: {
         type: "object",
         properties: {},

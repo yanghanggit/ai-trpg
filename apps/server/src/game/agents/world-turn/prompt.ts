@@ -43,8 +43,8 @@ ${stageLines}
 
 读取 stage memory 中的舞台通知，裁决世界级事实与跨舞台后果。
 - 需要让某个舞台知道世界级变化时，使用 notify_stage 写入该舞台 memory。
-- 本轮没有任何世界级事实需要裁决时，直接提交空计划结束；不要为了走完提交流程而编造通知。
+- 本轮没有任何世界级事实需要裁决时，直接收尾；不要为了走完收尾流程而编造通知。
 
 只读工具（look_stage）可以多次调用，不占额度；会写库的动作（notify_stage）本轮最多 ${MAX_WORLD_NOTIFICATIONS_PER_TURN} 条。
-先规划再执行：需要查看时先 look_stage，然后按顺序加入通知，最后调用 submit_world_plan；提交本身不占通知额度，但同样消耗一轮。`;
+先规划再执行：需要查看时先 look_stage，然后按顺序加入通知，最后调用 finish_world_turn；收尾本身不占通知额度，但同样消耗一轮。`;
 }

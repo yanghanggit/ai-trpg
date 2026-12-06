@@ -45,7 +45,7 @@ class WaitService implements ChatCompletionService {
       {
         id: "call-2",
         type: "function" as const,
-        function: { name: "submit_plan", arguments: "{}" },
+        function: { name: "finish_turn", arguments: "{}" },
       },
     ];
     return new ChatCompletionResult({
@@ -77,7 +77,7 @@ class BlockingService implements ChatCompletionService {
       {
         id: "call-2",
         type: "function" as const,
-        function: { name: "submit_plan", arguments: "{}" },
+        function: { name: "finish_turn", arguments: "{}" },
       },
     ];
     return new ChatCompletionResult({

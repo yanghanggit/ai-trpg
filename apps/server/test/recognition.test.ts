@@ -59,7 +59,7 @@ class RecognizeService implements ChatCompletionService {
     this.calls += 1;
     const toolCalls = [
       toolCall("recognize_identity", { handle: this.handle, name: this.name }),
-      toolCall("submit_plan", {}),
+      toolCall("finish_turn", {}),
     ];
     return new ChatCompletionResult({
       request,

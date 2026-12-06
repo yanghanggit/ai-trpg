@@ -22,5 +22,6 @@ export {
   outcomeOf,
   type TurnJob,
   TurnJobFailure,
+  type TurnJobResult,
   type TurnOutcome,
 } from "./turn-job";

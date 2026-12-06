@@ -164,7 +164,7 @@ class ToolCaptureService implements ChatCompletionService {
         type: "function",
         function: { name: "wait", arguments: "{}" },
       },
-      { id: randomUUID(), type: "function", function: { name: "submit_plan", arguments: "{}" } },
+      { id: randomUUID(), type: "function", function: { name: "finish_turn", arguments: "{}" } },
     ];
     return new ChatCompletionResult({
       request,

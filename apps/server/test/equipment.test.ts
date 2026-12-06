@@ -620,7 +620,7 @@ class UnequipPlanService implements ChatCompletionService {
           arguments: JSON.stringify({ itemNames: ["掘墓人的铁锹"] }),
         },
       },
-      { id: randomUUID(), type: "function", function: { name: "submit_plan", arguments: "{}" } },
+      { id: randomUUID(), type: "function", function: { name: "finish_turn", arguments: "{}" } },
     ];
     return new ChatCompletionResult({
       request,

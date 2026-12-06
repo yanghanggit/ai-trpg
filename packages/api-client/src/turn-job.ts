@@ -10,6 +10,9 @@ import type { components } from "./schema";
 /** 一条回合作业；形状就是生成契约里的那一份，不另立页面类型。 */
 export type TurnJob = components["schemas"]["TurnJob"];
 
+/** 作业结果摘要：成功与否、事件游标、落了哪些动作、收尾是否正常。 */
+export type TurnJobResult = components["schemas"]["TurnJobResult"];
+
 /** 终态：有了就不会再变，轮询与订阅都可以停。 */
 const TERMINAL_STATUSES: readonly TurnJob["status"][] = ["succeeded", "failed", "canceled"];
 

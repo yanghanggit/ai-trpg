@@ -321,6 +321,12 @@ function AdvanceSection({
               <span className={step.status === "failed" ? "badge badge--error" : "badge"}>
                 {step.status}
               </span>
+              {step.warning === undefined ? null : (
+                <>
+                  <span className="badge badge--pending">模型未收尾</span>
+                  <span className="muted steps__detail">{step.warning}</span>
+                </>
+              )}
               {step.detail === undefined ? null : (
                 <span className="muted steps__detail">{step.detail}</span>
               )}
