@@ -4,7 +4,7 @@
  * 与 `agent-game` 的子命令一一对应（`say` ↔ `player-say`，`identities` ↔ `player-recognize-identity`），
  * 所以路由 schema、HTTP 客户端与落账分派共用这一份定义，不各写一套。
  *
- * 认知不是动作：它不占那一个动作名额，因此可以和一条动作同车走同一个回合。
+ * 认知不是动作：它不占那一个行动名额，因此可以和一条动作同车走同一个回合。
  */
 
 import { z } from "zod";

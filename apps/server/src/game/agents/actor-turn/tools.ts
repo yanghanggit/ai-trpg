@@ -53,7 +53,7 @@ export function buildGetSelfTool(): ToolDefinition {
   };
 }
 
-/** 只读工具，不占动作名额。 */
+/** 只读工具，不占行动名额。 */
 export function buildQueryTool(): ToolDefinition {
   return {
     type: "function",

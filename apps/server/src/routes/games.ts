@@ -904,7 +904,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           description:
             "一次提交就是一个回合：入队后立刻返回作业，落账与记账在作业里完成。" +
             "`action` 对应 `agent-game` 的一个 `player-*` 子命令；`identities` / `routes` " +
-            "是认知，不占动作名额，可以和动作同车。",
+            "是认知，不占行动名额，可以和动作同车。",
           params: actorParams,
           body: playerTurnBody,
           response: { 202: z.object({ job: turnJobSchema }) },

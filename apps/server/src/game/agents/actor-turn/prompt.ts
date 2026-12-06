@@ -93,6 +93,8 @@ export function renderTask(context: ActorTurnContext, maxRounds: number): string
   const actionList = context.allowed
     .map((kind) => `${kind}（${ACTION_SUMMARIES[kind]}）`)
     .join("、");
+  // 额度为 1 时说「一件」，更多时才报数：句子跟着常量走。
+  const doStep = MAX_ACTIONS_PER_TURN === 1 ? "做一件" : `最多做 ${MAX_ACTIONS_PER_TURN} 件事`;
   const concealment = context.current?.actor.concealed
     ? "\n\n你在隐匿中：移动、传送、等待、换装、查看与远端传话不会暴露你；说话、攻击、递物、拾取、搜刮、使用、对上会先暴露你。"
     : "";
@@ -102,7 +104,7 @@ export function renderTask(context: ActorTurnContext, maxRounds: number): string
 约束：最多 ${MAX_ACTIONS_PER_TURN} 个行动、${MAX_COGNITION_PER_TURN} 条认知、${maxRounds} 轮推理。
 
 1. 查与记：不确定的先查（${ACTOR_READ_ONLY_TOOL_NAMES.join("、")}，只读）；要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。两类都不占行动名额，可以放在同一次回复里，并在前几轮做完。
-2. 做一件：${actionList}。动作工具只暂存，不落账。
+2. ${doStep}：${actionList}。动作工具只暂存，不落账。
 3. 提交：把 submit_plan 与动作工具放在同一次回复里。${concealment}
 
 ${renderHints(context)}`;

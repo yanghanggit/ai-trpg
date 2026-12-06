@@ -26,10 +26,15 @@ import type { ActionKind } from "../src/game/kernel/types";
  * 守两件事：一是提示只放跨工具的先后顺序与取舍，二是单工具的契约留在工具描述里
  * （下沉过的那几条规则在这里反向确认，免得被顺手删掉）。
  */
-function stubContext(input: { allowed?: ActionKind[]; targets?: string[] }): ActorTurnContext {
+function stubContext(input: {
+  allowed?: ActionKind[];
+  targets?: string[];
+  concealed?: boolean;
+}): ActorTurnContext {
   return {
     allowed: input.allowed ?? [],
     targets: input.targets ?? [],
+    current: { actor: { concealed: input.concealed ?? false } },
   } as unknown as ActorTurnContext;
 }
 
@@ -123,6 +128,17 @@ describe("actor 任务提示词", () => {
     expect(task).toContain("2. 做一件：say（");
     expect(task).toContain("move（");
     expect(task).toContain("3. 提交：把 submit_plan 与动作工具放在同一次回复里");
+  });
+
+  it("隐匿中另起一段，说清哪些动作会先暴露", () => {
+    const concealed = renderTask(stubContext({ concealed: true }), 3);
+
+    // 独立成段：混在流程里会被当成「提交」的一部分读过去。
+    expect(concealed).toContain(
+      "\n\n你在隐匿中：移动、传送、等待、换装、查看与远端传话不会暴露你；" +
+        "说话、攻击、递物、拾取、搜刮、使用、对上会先暴露你。",
+    );
+    expect(renderTask(stubContext({}), 3)).not.toContain("你在隐匿中");
   });
 });
 
