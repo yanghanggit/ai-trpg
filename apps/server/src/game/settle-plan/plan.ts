@@ -3,13 +3,17 @@ import type { Database } from "../../db/pool";
 import { actors, games, stages, worlds } from "../../db/schema";
 import { type TraceContext, traceEvent } from "../../debug/trace";
 import { recordActorTurn } from "../action-order";
-import { WEAR_ACTION_KINDS } from "../actions";
+import { countTurnActions, WEAR_ACTION_KINDS } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";
 import type { AffixRequest } from "../agents/affixes";
 import { GameError } from "../errors";
 import { type AddressLookup, sanitizeActorFacingText } from "../kernel/addressing";
-import { MAX_ACTIONS_PER_TURN, MAX_COGNITION_PER_TURN } from "../kernel/limits";
+import {
+  MAX_COGNITION_PER_TURN,
+  MAX_DIALOGUE_ACTIONS_PER_TURN,
+  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
+} from "../kernel/limits";
 import type { ActorPlan, CommunicationKind } from "../kernel/types";
 import { isAlive, listStageActorRefs, stageAddressLookup } from "../lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../memory";
@@ -178,12 +182,19 @@ export async function settlePlan(
       };
     }
 
-    if (plan.actions.length > MAX_ACTIONS_PER_TURN) {
-      const rejection = `本轮最多 ${MAX_ACTIONS_PER_TURN} 个行动，实际提交 ${plan.actions.length} 个`;
-      await appendMemoryResult(`# 行动结果\n行动被拒绝：${rejection}。`, {
+    // 两类额度分开算：对话可以连说几句，其余动作仍然一个回合一个。
+    const { dialogues, others } = countTurnActions(plan.actions);
+    const overLimit =
+      others > MAX_NON_DIALOGUE_ACTIONS_PER_TURN
+        ? `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作，实际提交 ${others} 个`
+        : dialogues > MAX_DIALOGUE_ACTIONS_PER_TURN
+          ? `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话，实际提交 ${dialogues} 句`
+          : undefined;
+    if (overLimit !== undefined) {
+      await appendMemoryResult(`# 行动结果\n行动被拒绝：${overLimit}。`, {
         kind: MEMORY_KINDS.actionRejected,
       });
-      return { ok: false, rejection, rejectionCode: MEMORY_KINDS.actionRejected };
+      return { ok: false, rejection: overLimit, rejectionCode: MEMORY_KINDS.actionRejected };
     }
 
     if (plannedExtras > MAX_COGNITION_PER_TURN) {

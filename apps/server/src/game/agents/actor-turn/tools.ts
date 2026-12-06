@@ -44,7 +44,7 @@ export function buildGetSelfTool(): ToolDefinition {
     function: {
       name: ACTOR_TOOL_NAMES.getSelf,
       description:
-        "查看自己的外观、数值、存活状态、穿戴槽与全部道具。数值里的力量与敏捷是源属性（含穿戴加成）；伤害与格挡是结算口径的现值：力量换算成伤害，再加上装备的伤害；格挡全部来自穿戴的装备。敏捷只影响行动顺位。这些是结算的读数，不是面板上限。只读，不占行动名额。",
+        "查看自己的外观、数值、存活状态、穿戴槽与全部道具。数值里的力量与敏捷是源属性（含穿戴加成）；伤害与格挡是结算口径的现值：力量换算成伤害，再加上装备的伤害；格挡全部来自穿戴的装备。敏捷只影响行动顺位。这些是结算的读数，不是面板上限。只读。",
       parameters: {
         type: "object",
         properties: {},
@@ -61,7 +61,7 @@ export function buildQueryTool(): ToolDefinition {
     function: {
       name: ACTOR_TOOL_NAMES.query,
       description:
-        "检索当前世界中你有条件知道的固定事实：常识，以及你的出身与训练让你读得懂的部分。世界事实由它供给，不由角色编造；查不到的，只代表你不知道，不代表世界没有，不要替它补写。只读，可多次调用，不占行动名额。",
+        "检索当前世界中你有条件知道的固定事实：常识，以及你的出身与训练让你读得懂的部分。世界事实由它供给，不由角色编造；查不到的，只代表你不知道，不代表世界没有，不要替它补写。只读，可多次调用。",
       parameters: {
         type: "object",
         properties: {
@@ -106,7 +106,7 @@ export function buildGetVisitedStagesTool(): ToolDefinition {
     type: "function",
     function: {
       name: ACTOR_TOOL_NAMES.getVisitedStages,
-      description: "查看你去过的舞台（含当前舞台）。只读，不占行动名额。",
+      description: "查看你去过的舞台（含当前舞台）。只读。",
       parameters: {
         type: "object",
         properties: {},
@@ -165,7 +165,7 @@ export function buildRecognizeIdentityTool(handles: readonly string[]): ToolDefi
       name: ACTOR_TOOL_NAMES.recognizeIdentity,
       description: `把某个编号记成你认得的名字。
 
-同一个编号再次记录会覆盖旧名字。它只写进你自己的记忆，不占行动名额。
+同一个编号再次记录会覆盖旧名字。它只写进你自己的记忆。
 编号只能取自你此刻看到的名单，不要凭印象或猜想去写。`,
       parameters: {
         type: "object",
@@ -198,7 +198,7 @@ export function buildRecallRouteTool(): ToolDefinition {
     type: "function",
     function: {
       name: ACTOR_TOOL_NAMES.recallRoute,
-      description: `回忆从 A 到 B 怎么走，结论会写进你自己的记忆（不占行动名额）。
+      description: `回忆从 A 到 B 怎么走，结论会写进你自己的记忆。
 
 起点与终点都写舞台真名，不能用 #序号（#序号 只是路上看得见、还没命名的站位）；中间站可以是不认识的地方，会写成 #序号。能走通就给整条路线；走不通时把断处标成 →[封着]→，可能给出多条。地名写错（没有这个舞台）时，这次回忆会被记成「无法寻路」。`,
       parameters: {

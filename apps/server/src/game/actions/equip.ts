@@ -33,7 +33,7 @@ export function buildEquipTool(wearableItemNames: readonly string[]): ToolDefini
       name: ACTION_TOOL_NAMES.equip,
       description:
         `把背包里的道具穿上：穿到哪个槽由大类决定（${SLOT_LABELS}），不用指定。` +
-        `一次可以给多件（最多 ${MAX_EQUIP_ITEMS} 件，一个槽一件）；同槽原本那件会被换下来，仍留在背包里。这算一个行动。`,
+        `一次可以给多件（最多 ${MAX_EQUIP_ITEMS} 件，一个槽一件）；同槽原本那件会被换下来，仍留在背包里。`,
       parameters: {
         type: "object",
         properties: {

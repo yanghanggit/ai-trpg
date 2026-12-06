@@ -1,3 +1,4 @@
+import { isDialogueKind } from "../../actions";
 import type {
   ActorAction,
   ActorState,
@@ -19,31 +20,31 @@ import type { DialogueContext } from "./types";
 export function isDialogueAction(
   action: ActorAction,
 ): action is SayAction | WhisperAction | AnnounceAction | CallAction {
-  return (
-    action.kind === "say" ||
-    action.kind === "whisper" ||
-    action.kind === "announce" ||
-    action.kind === "call"
-  );
+  return isDialogueKind(action.kind);
 }
 
-/** 供玩家入口使用的上下文构造；目标 id 由调用方预解析。 */
-export function dialogueContextFor(
-  state: GameStateSlice,
-  actor: ActorState,
-  stageName: string,
-  action: SayAction | WhisperAction | AnnounceAction | CallAction,
-  targetActorId?: string | null,
-): DialogueContext {
+/** 供玩家入口使用的上下文构造：一个回合里要审的对话动作全部在这里，按落账顺序。 */
+export function dialogueContextFor(input: {
+  state: GameStateSlice;
+  actor: ActorState;
+  stageName: string;
+  lines: readonly {
+    action: SayAction | WhisperAction | AnnounceAction | CallAction;
+    targetActorId?: string | null;
+  }[];
+}): DialogueContext {
+  const { state, actor, stageName, lines } = input;
   return {
     gameId: state.game.id,
     playerId: state.player.id,
     actorId: actor.id,
-    targetActorId: targetActorId ?? null,
-    actionKind: action.kind,
-    message: action.message,
     actorName: actor.name,
     stageName,
     world: state.world,
+    lines: lines.map(({ action, targetActorId }) => ({
+      actionKind: action.kind,
+      message: action.message,
+      ...(targetActorId === undefined ? {} : { targetActorId }),
+    })),
   };
 }

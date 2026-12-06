@@ -2,6 +2,7 @@ import { GameError } from "../errors";
 import type {
   ActionKind,
   CarriedActionKind,
+  CommunicationKind,
   HeldActionKind,
   InnateActionKind,
   ItemKind,
@@ -45,6 +46,32 @@ export const INNATE_ACTION_KINDS = [
  * 模型入口仍是普通动作（一个动作一个回合）；差别只在谁在驱动，见 `docs/items.md`。
  */
 export const WEAR_ACTION_KINDS = ["equip", "unequip"] as const satisfies readonly ActionKind[];
+
+/**
+ * 对话动作：一个回合里可以连说几句，合计受 `MAX_DIALOGUE_ACTIONS_PER_TURN` 约束。
+ *
+ * 用 `Record<CommunicationKind, true>` 而不是数组：漏一个或写错一个 kind 都编译不过，
+ * 所以「哪些动作算对话」只有这一份，结算、暂存与台词审核都问这里。
+ */
+const DIALOGUE_KINDS: Record<CommunicationKind, true> = {
+  say: true,
+  whisper: true,
+  announce: true,
+  call: true,
+};
+
+export function isDialogueKind(kind: ActionKind): kind is CommunicationKind {
+  return kind in DIALOGUE_KINDS;
+}
+
+/** 一批动作按两类额度分开计数：暂存、落账与契约校验都问这一处，免得三份判断漂移。 */
+export function countTurnActions(actions: readonly { kind: ActionKind }[]): {
+  dialogues: number;
+  others: number;
+} {
+  const dialogues = actions.filter((action) => isDialogueKind(action.kind)).length;
+  return { dialogues, others: actions.length - dialogues };
+}
 
 /** 全部动作 kind；顺序与提示词里的列举保持一致，供测试与文档引用。 */
 export const ACTION_KINDS = [

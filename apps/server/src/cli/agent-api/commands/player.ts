@@ -180,7 +180,7 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-say",
     kind: "say",
-    summary: "对同舞台目标说一句（占一个行动）",
+    summary: "对同舞台目标说一句（对话，与别的对话可同回合）",
     options: [gameOption(), actorOption(), target(), message()],
     schema: talkInput,
     body: (input) => ({ target: input.target, message: input.message }),
@@ -234,7 +234,7 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-wait",
     kind: "wait",
-    summary: "原地等待一个行动",
+    summary: "原地等待：不改变任何状态",
     options: [gameOption(), actorOption()],
     schema: controlInput,
     body: () => ({}),

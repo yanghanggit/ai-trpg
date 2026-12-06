@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { ACTION_KINDS } from "../src/game/actions";
 import { ACTOR_ACTIONS, createPlanSession } from "../src/game/agents/actor-turn";
-import { MAX_ACTIONS_PER_TURN, MAX_COGNITION_PER_TURN } from "../src/game/kernel/limits";
+import {
+  MAX_COGNITION_PER_TURN,
+  MAX_DIALOGUE_ACTIONS_PER_TURN,
+  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
+} from "../src/game/kernel/limits";
 
 const wait = () => ({ kind: "wait" }) as const;
+const say = (message: string) => ({ kind: "say", targetActorHandle: "#2", message }) as const;
 
 describe("turn plan session", () => {
   it("没提交也保留已暂存的行动：轮次用尽时计划不丢", () => {
@@ -33,10 +38,29 @@ describe("turn plan session", () => {
     expect(() => createPlanSession().finish()).toThrow("计划中没有行动");
 
     const session = createPlanSession();
-    for (let index = 0; index < MAX_ACTIONS_PER_TURN; index += 1) {
+    for (let index = 0; index < MAX_NON_DIALOGUE_ACTIONS_PER_TURN; index += 1) {
       session.addAction(wait());
     }
-    expect(() => session.addAction(wait())).toThrow(`本轮最多 ${MAX_ACTIONS_PER_TURN} 个行动`);
+    expect(() => session.addAction(wait())).toThrow(
+      `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作`,
+    );
+  });
+
+  it("对话动作不占非对话名额，两类各自有上限", () => {
+    const session = createPlanSession();
+    session.addAction(wait());
+    for (let index = 0; index < MAX_DIALOGUE_ACTIONS_PER_TURN; index += 1) {
+      session.addAction(say(`第 ${index + 1} 句`));
+    }
+    // 一个非对话动作 + 四句对话可以同在一个计划里。
+    expect(session.plan?.actions).toHaveLength(MAX_DIALOGUE_ACTIONS_PER_TURN + 1);
+    expect(() => session.addAction(say("多出来的一句"))).toThrow(
+      `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话`,
+    );
+    // 对话不占用那个名额：再塞一个非对话动作仍然被拒。
+    expect(() => session.addAction(wait())).toThrow(
+      `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作`,
+    );
   });
 
   it("同一编号重复记称呼是覆盖，不是新增", () => {

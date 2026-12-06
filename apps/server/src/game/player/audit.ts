@@ -2,23 +2,23 @@ import type { Database } from "../../db/pool";
 import { type TraceContext, traceEvent } from "../../debug/trace";
 import {
   auditPlayerDialogue,
+  type DialogueAuditResult,
   type DialogueContext,
   type DialogueJudge,
 } from "../agents/dialogue-audit";
-import { DialogueBlockedError } from "../errors";
 
 /**
- * 玩家台词的审核：通过就返回，不通过就把轨迹写完再抛。
+ * 玩家台词的审核：跑一次裁判，把结论交给调用方决定怎么落账。
  *
- * 审核结果决定这一轮是否执行，所以它是落账之前的一道闸，而不是事后检查。
- * 审核器不可用（503）与内容被拒（422）用不同状态码区分，调用方按 `failureKind` 判断。
+ * 它是落账之前的一道闸，不是事后检查：不放行的那几句不会进入游戏。
+ * 调用方按结论丢掉台词、保留其余动作，或者整个回合不执行——这个选择不在这里做。
  */
-export async function auditDialogueOrThrow(input: {
+export async function auditPlannedDialogues(input: {
   db: Database;
   trace: TraceContext | undefined;
   context: DialogueContext;
   judge?: DialogueJudge;
-}): Promise<void> {
+}): Promise<DialogueAuditResult> {
   const { db, trace, context, judge } = input;
   const audit = await auditPlayerDialogue(db, context, judge);
   await traceEvent(trace, {
@@ -32,15 +32,5 @@ export async function auditDialogueOrThrow(input: {
     model: audit.model,
     contentHash: audit.contentHash,
   });
-  if (audit.allowed) {
-    return;
-  }
-  await traceEvent(trace, { event: "turn_end", ok: false, loopSuccess: true });
-  throw new DialogueBlockedError({
-    httpStatus: audit.failureKind ? 503 : 422,
-    reason: audit.reason,
-    categories: audit.categories,
-    ...(audit.failureKind ? { failureKind: audit.failureKind } : {}),
-    auditId: audit.auditId ?? "",
-  });
+  return audit;
 }

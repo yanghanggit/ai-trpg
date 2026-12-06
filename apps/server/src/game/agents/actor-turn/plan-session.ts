@@ -1,5 +1,10 @@
+import { countTurnActions, isDialogueKind } from "../../actions";
 import { GameError } from "../../errors";
-import { MAX_ACTIONS_PER_TURN, MAX_COGNITION_PER_TURN } from "../../kernel/limits";
+import {
+  MAX_COGNITION_PER_TURN,
+  MAX_DIALOGUE_ACTIONS_PER_TURN,
+  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
+} from "../../kernel/limits";
 import type {
   ActorAction,
   ActorPlan,
@@ -13,7 +18,7 @@ import type {
  * 没等到收尾，就落账最后一次写入。
  *
  * 单独成模块是因为它有三条容易写错、又和 LLM 无关的规矩：
- * 每回合行动条数上限、收尾后再写要拒绝、模型忘记收尾时不能把已暂存的动作丢掉。
+ * 两类行动条数上限（对话与其余动作）、收尾后再写要拒绝、模型忘记收尾时不能把已暂存的动作丢掉。
  * 第三条曾经真的丢过（轮次用尽后计划为空），现在由「每次写入都刷新快照」保证。
  */
 export type TurnPlanSession = {
@@ -78,10 +83,18 @@ export function createPlanSession(): TurnPlanSession {
   return {
     addAction: (action) => {
       ensureOpen();
-      if (actions.length >= MAX_ACTIONS_PER_TURN) {
+      const { dialogues, others } = countTurnActions(actions);
+      if (isDialogueKind(action.kind)) {
+        if (dialogues >= MAX_DIALOGUE_ACTIONS_PER_TURN) {
+          throw new GameError(
+            "invalid_action",
+            `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话；还要再说请分几个回合`,
+          );
+        }
+      } else if (others >= MAX_NON_DIALOGUE_ACTIONS_PER_TURN) {
         throw new GameError(
           "invalid_action",
-          `本轮最多 ${MAX_ACTIONS_PER_TURN} 个行动；需要连着做多个动作时，请分几个回合`,
+          `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作；需要连着做多个动作时，请分几个回合`,
         );
       }
       actions.push(action);

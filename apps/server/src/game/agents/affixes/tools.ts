@@ -91,7 +91,7 @@ export function buildAffixTools(
       type: "function",
       function: {
         name: AFFIX_TOOL_NAMES.submit,
-        description: "结束本轮词缀任务。",
+        description: "结束这次词缀任务，把判定交回引擎。",
         parameters: { type: "object", properties: {}, required: [] },
       },
     },

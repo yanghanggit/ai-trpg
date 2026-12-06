@@ -28,7 +28,7 @@ export function buildInspectTool(targetActorHandles: readonly string[]): ToolDef
     function: {
       name: ACTION_TOOL_NAMES.inspect,
       description:
-        "把一次查看加入计划：看同舞台目标随身携带的全部道具（含已穿戴的），活人与尸体都能看。看过之后对方会知道你在翻他的东西。它占本轮行动名额。",
+        "把一次查看加入计划：看同舞台目标随身携带的全部道具（含已穿戴的），活人与尸体都能看。看过之后对方会知道你在翻他的东西。",
       parameters: {
         type: "object",
         properties: {

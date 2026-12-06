@@ -49,7 +49,7 @@ export function buildFinishStageTurnTool(): ToolDefinition {
     type: "function",
     function: {
       name: STAGE_TOOL_NAMES.finishTurn,
-      description: "结束本轮：已暂存的动作按加入顺序落账；没有动作时直接调用它，本轮就是无改动。",
+      description: "结束本轮：本轮写库的动作按加入顺序落账；没有动作时直接调用它，本轮就是无改动。",
       parameters: {
         type: "object",
         properties: {},
@@ -163,13 +163,13 @@ export function parseUpdateAnchor(args: Record<string, unknown>): StageAction {
   };
 }
 
-/** 把一条需要世界知晓的舞台报告加入本轮计划。 */
+/** 把一条需要世界知晓的舞台报告记进本轮，算本轮的一条写库动作。 */
 export function buildNotifyWorldTool(): ToolDefinition {
   return {
     type: "function",
     function: {
       name: STAGE_TOOL_NAMES.notifyWorld,
-      description: `把一条需要世界知晓的舞台报告加入本轮计划。报告只写本舞台已发生的事实与需要裁决的问题，不写裁决、结论与后果；状态描述、担忧与请求知情都不是事实，不要报。`,
+      description: `把一条需要世界知晓的舞台报告记进本轮，算本轮的一条写库动作。报告只写本舞台已发生的事实与需要裁决的问题，不写裁决、结论与后果；状态描述、担忧与请求知情都不是事实，不要报。`,
       parameters: {
         type: "object",
         properties: {
@@ -198,7 +198,7 @@ export function buildOpenPassageTool(sealedStageNames: readonly string[]): ToolD
     type: "function",
     function: {
       name: STAGE_TOOL_NAMES.openPassage,
-      description: `把本舞台通往某个尚未开启的相邻舞台的通道打开，加入本轮计划。`,
+      description: `把本舞台通往某个尚未开启的相邻舞台的通道打开，算本轮的一条写库动作。`,
       parameters: {
         type: "object",
         properties: {

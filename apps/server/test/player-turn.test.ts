@@ -11,7 +11,11 @@ import {
   playerTurn,
   takeActorControl,
 } from "../src/game";
-import { MAX_COGNITION_PER_TURN } from "../src/game/kernel/limits";
+import {
+  MAX_COGNITION_PER_TURN,
+  MAX_DIALOGUE_ACTIONS_PER_TURN,
+  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
+} from "../src/game/kernel/limits";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { playerTurnSchema } from "../src/game/player/request";
 import { DEMO_USER } from "../src/identity";
@@ -69,6 +73,58 @@ describe("player turn request", () => {
     expect(
       playerTurnSchema.safeParse({ identities: [{ target: "奥德里克", name: "掘墓人" }] }).success,
     ).toBe(true);
+  });
+
+  it("动作列表：两类额度各自成立，action 与 actions 不能同时给", () => {
+    const announce = (message: string) => ({ kind: "announce" as const, message });
+
+    // 1 个非对话动作 + 4 句对话同车：一个回合。
+    expect(
+      playerTurnSchema.safeParse({
+        actions: [{ kind: "wait" }, announce("一"), announce("二"), announce("三"), announce("四")],
+      }).success,
+    ).toBe(true);
+
+    // 对话合计 5 句：超额度。
+    const tooManyDialogues = Array.from({ length: MAX_DIALOGUE_ACTIONS_PER_TURN + 1 }, (_, index) =>
+      announce(`第 ${index + 1} 句`),
+    );
+    const dialogues = playerTurnSchema.safeParse({ actions: tooManyDialogues });
+    expect(dialogues.success).toBe(false);
+    expect(dialogues.error?.issues[0]?.message).toContain(
+      `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话`,
+    );
+
+    // 两个非对话动作：超额度。
+    const others = playerTurnSchema.safeParse({
+      actions: [{ kind: "wait" }, { kind: "hide" }],
+    });
+    expect(others.success).toBe(false);
+    expect(others.error?.issues[0]?.message).toContain(
+      `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作`,
+    );
+
+    // 两种写法只能给一个，避免「到底用哪一份」的猜谜。
+    expect(
+      playerTurnSchema.safeParse({
+        action: { kind: "wait" },
+        actions: [{ kind: "wait" }],
+      }).success,
+    ).toBe(false);
+
+    // 「编辑」指整份列表都是换装：夹了一句对话就不再是编辑，认知照旧可以同车。
+    expect(
+      playerTurnSchema.safeParse({
+        actions: [{ kind: "equip", item: "撬弯的棺钉" }, announce("一")],
+        identities: [{ target: "奥德里克", name: "掘墓人" }],
+      }).success,
+    ).toBe(true);
+    expect(
+      playerTurnSchema.safeParse({
+        actions: [{ kind: "equip", item: "撬弯的棺钉" }],
+        identities: [{ target: "奥德里克", name: "掘墓人" }],
+      }).success,
+    ).toBe(false);
   });
 
   it("换装编辑带认知在契约层就被拒，换装本身照旧成立", () => {

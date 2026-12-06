@@ -102,6 +102,17 @@ export type TurnJobResult = {
    * 没走到也照常落账，只是落的是最后一次写入——这一位留着让控制面能看见。
    */
   loopSuccess?: boolean;
+  /**
+   * 这一回合的台词被审核挡下了：`actions` 里已经没有它们，其余动作照常落账。
+   *
+   * 只有玩家回合会填。整个回合都是台词时作业直接失败（422/503），不走这里。
+   */
+  dialogueBlocked?: {
+    reason: string;
+    categories: string[];
+    failureKind?: string;
+    auditId?: string;
+  };
 };
 
 export type TurnJobDeps = {
@@ -219,10 +230,11 @@ async function runNpcTurn(
   };
 }
 
-/** 作业 payload 是拍平的；`turn` 只取那三个字段。 */
+/** 作业 payload 是拍平的；`turn` 只取那几个字段。 */
 function turnOf(payload: z.infer<typeof playerPayload>): PlayerTurnRequest {
   return {
     ...(payload.action === undefined ? {} : { action: payload.action }),
+    ...(payload.actions === undefined ? {} : { actions: payload.actions }),
     ...(payload.identities === undefined ? {} : { identities: payload.identities }),
     ...(payload.routes === undefined ? {} : { routes: payload.routes }),
   };
@@ -251,6 +263,14 @@ async function runPlayerTurn(
     messageCursor: output.messageCursor,
     actions: output.plan?.actions.map((action) => action.kind) ?? [],
     needsStage: output.needsStage,
+    ...(output.dialogueBlocked === undefined
+      ? {}
+      : {
+          dialogueBlocked: {
+            ...output.dialogueBlocked,
+            categories: [...output.dialogueBlocked.categories],
+          },
+        }),
   };
 }
 

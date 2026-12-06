@@ -23,6 +23,14 @@ const turnJobResultSchema = z
     actions: z.array(z.string()).optional(),
     needsStage: z.boolean().optional(),
     loopSuccess: z.boolean().optional(),
+    dialogueBlocked: z
+      .object({
+        reason: z.string(),
+        categories: z.array(z.string()),
+        failureKind: z.string().optional(),
+        auditId: z.string().optional(),
+      })
+      .optional(),
   })
   .meta({ id: "TurnJobResult" }) satisfies z.ZodType<TurnJobResult>;
 

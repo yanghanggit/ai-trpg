@@ -59,7 +59,11 @@ import type {
   StageTurnResult,
   WorldTurnResult,
 } from "../game/kernel/types";
-import type { PlayerActionRequest, PlayerTurnRequest } from "../game/player/request";
+import {
+  type PlayerActionRequest,
+  type PlayerTurnRequest,
+  turnActions,
+} from "../game/player/request";
 import type { World } from "../game/world-definition";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
@@ -220,6 +224,8 @@ export type PlayerActionOutput = {
   messageCursor: number;
   death?: DeathSettlement[];
   deathTasks?: DeathTaskState[];
+  /** 台词被审核挡下的那部分：`plan` 里已经没有它们。 */
+  dialogueBlocked?: ActorTurnResult["dialogueBlocked"];
 };
 
 /** 玩家回合的统一输出：计划、结算后的活状态，死亡阶段有结果时一并带出。 */
@@ -231,11 +237,12 @@ export function playerActionOutput(result: ActorTurnResult): PlayerActionOutput 
     messageCursor: result.messageCursor,
     ...(result.death === undefined ? {} : { death: result.death }),
     ...(result.deathTasks === undefined ? {} : { deathTasks: result.deathTasks }),
+    ...(result.dialogueBlocked === undefined ? {} : { dialogueBlocked: result.dialogueBlocked }),
   };
 }
 
 /**
- * 一次玩家提交就是一个回合：至多一条动作，加一批认知。
+ * 一次玩家提交就是一个回合：至多 1 个非对话动作 + 4 句对话，加一批认知。
  *
  * 服务注入与 `agent-game` 保持一致：计划阶段用 `service`，结算后的增量阶段用
  * `inferenceService`；不需要推理的动作不传，免得白付一次模型调用。
@@ -299,11 +306,16 @@ type PlayerActionServices = { service?: true; inferenceService?: true };
 function serviceOptions(
   turn: PlayerTurnRequest,
   services: TurnServices,
-): Pick<PlayerActionOptions, "service" | "inferenceService"> {
-  const needed = (turn.action === undefined ? undefined : ACTION_SERVICES[turn.action.kind]) ?? {};
+): Pick<PlayerActionOptions, "service" | "inferenceService" | "judge"> {
+  // 一个回合可以带多个动作：任何一个要推理，就把它那一份服务带上。
+  const kinds = turnActions(turn).map((action) => action.kind);
+  const needed = kinds.map((kind) => ACTION_SERVICES[kind] ?? {});
   return {
-    ...(needed.service === true ? { service: services.service } : {}),
-    ...(needed.inferenceService === true ? { inferenceService: services.inferenceService } : {}),
+    ...(needed.some((item) => item.service === true) ? { service: services.service } : {}),
+    ...(needed.some((item) => item.inferenceService === true)
+      ? { inferenceService: services.inferenceService }
+      : {}),
+    ...(services.judge === undefined ? {} : { judge: services.judge }),
   };
 }
 
@@ -340,6 +352,7 @@ function actorTurnOutput(result: ActorTurnResult): ActorTurnOutput {
     messageCursor: result.messageCursor,
     ...(result.death === undefined ? {} : { death: result.death }),
     ...(result.deathTasks === undefined ? {} : { deathTasks: result.deathTasks }),
+    ...(result.dialogueBlocked === undefined ? {} : { dialogueBlocked: result.dialogueBlocked }),
   };
 }
 

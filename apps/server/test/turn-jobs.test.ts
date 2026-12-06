@@ -11,6 +11,7 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, findActorByName, getGameMeta, getGameState } from "../src/game";
+import type { DialogueJudge } from "../src/game/agents/dialogue-audit";
 import {
   cancelTurnJob,
   createActionOrderOp,
@@ -151,12 +152,12 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     return created.game.slug;
   }
 
-  function makeWorker(service: ChatCompletionService): JobWorker {
+  function makeWorker(service: ChatCompletionService, judge?: DialogueJudge): JobWorker {
     return new JobWorker({
       store: new JobStore(handle.db),
       registry: createTurnJobRegistry({
         db: () => handle.db,
-        services: () => ({ service, inferenceService: service }),
+        services: () => ({ service, inferenceService: service, ...(judge ? { judge } : {}) }),
       }),
       queues: [TURN_QUEUE, DEATH_QUEUE],
       // 测试里等不了默认的 1 秒：取消检查点调紧。
@@ -165,8 +166,11 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
   }
 
   /** 用给定服务跑一轮 worker；返回处理掉的作业数。 */
-  async function drain(service: ChatCompletionService = new WaitService()): Promise<number> {
-    return makeWorker(service).runOnce();
+  async function drain(
+    service: ChatCompletionService = new WaitService(),
+    judge?: DialogueJudge,
+  ): Promise<number> {
+    return makeWorker(service, judge).runOnce();
   }
 
   it("入队即返回，执行后落账并在账上留一行", async () => {
@@ -367,6 +371,35 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     // 玩家回合的计划是客户端给的：只有落账这一步，没有 planning / finalizing。
     const view = await readTurnJob(handle.db, game, job.jobId);
     expect(view).toMatchObject({ status: "succeeded", progress: { step: "applying" } });
+  });
+
+  it("一个回合的多句对话要原样穿过作业：拍平 payload 时不能只剩单条写法", async () => {
+    const game = await freshGame("回合作业多句局");
+    await takeControlOp(handle.db, game, "守烬人");
+
+    const job = await enqueuePlayerTurn(handle.db, game, {
+      actor: "守烬人",
+      turn: {
+        actions: [
+          { kind: "wait" },
+          { kind: "announce", message: "第一句。" },
+          { kind: "announce", message: "第二句。" },
+        ],
+      },
+    });
+    const allowAll: DialogueJudge = async () => ({
+      allowed: true,
+      categories: [],
+      reason: "测试放行",
+    });
+    expect(await drain(new WaitService(), allowAll)).toBe(1);
+
+    // 作业 payload 是拍平的：`actions` 也要回到回合请求里，否则只剩单条 `action` 那条路。
+    const view = await readTurnJob(handle.db, game, job.jobId);
+    expect(view).toMatchObject({
+      status: "succeeded",
+      result: { ok: true, actions: ["wait", "announce", "announce"] },
+    });
   });
 
   it("视图过期在执行时判失败，带机器可读的错误码", async () => {

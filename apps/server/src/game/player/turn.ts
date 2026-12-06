@@ -2,8 +2,12 @@ import type { Database } from "../../db/pool";
 import { createTurnTrace, traceEvent } from "../../debug/trace";
 import { WEAR_ACTION_KINDS } from "../actions";
 import { findActorByName, findActorByRef, stageOfActor } from "../actor-state";
-import { dialogueContextFor, isDialogueAction } from "../agents/dialogue-audit";
-import { GameError } from "../errors";
+import {
+  type DialogueAuditResult,
+  dialogueContextFor,
+  isDialogueAction,
+} from "../agents/dialogue-audit";
+import { DialogueBlockedError, GameError } from "../errors";
 import { readTurnDelivery } from "../game-state";
 import { addressLookupFor } from "../kernel/addressing";
 import type {
@@ -16,7 +20,7 @@ import type {
 import { MEMORY_KINDS } from "../memory/kinds";
 import { isPlayerControlled } from "../persistence/actor-controls";
 import { settleActorPlan } from "../settle-plan";
-import { auditDialogueOrThrow } from "./audit";
+import { auditPlannedDialogues } from "./audit";
 import type { PlayerActionOptions } from "./inputs";
 
 /**
@@ -91,15 +95,24 @@ export async function settlePlayerPlan(
   const { stage } = stageOfActor(state, actor.id);
   // 台词审核要看目标是谁，必须用**玩家原本写的真名 / 编号**解析：
   // 地址一归一成观察者称呼，就不再是真名了。
-  const dialogue = plan.actions.find(isDialogueAction);
-  const dialogueTarget =
-    dialogue === undefined
-      ? null
-      : dialogue.kind === "announce"
-        ? null
-        : dialogue.kind === "call"
-          ? findActorByName(state, dialogue.targetActorName).actor
-          : findActorByRef(state, dialogue.targetActorHandle);
+  const dialogues = plan.actions.filter(isDialogueAction);
+  const auditContext =
+    dialogues.length === 0
+      ? undefined
+      : dialogueContextFor({
+          state,
+          actor,
+          stageName: stage?.name ?? "",
+          lines: dialogues.map((dialogue) => ({
+            action: dialogue,
+            targetActorId:
+              dialogue.kind === "announce"
+                ? null
+                : dialogue.kind === "call"
+                  ? findActorByName(state, dialogue.targetActorName).actor.id
+                  : findActorByRef(state, dialogue.targetActorHandle).id,
+          })),
+        });
   plan = normalizePlayerTargets(state, actor, stage, plan);
   // 轨迹由调用方开就沿用那一条：推进对账要挂在同一个回合上，不能自成一条孤立记录。
   const trace = options.trace ?? createTurnTrace({ game: state.game, turnKind: "player" });
@@ -112,19 +125,30 @@ export async function settlePlayerPlan(
     stageName: stage.name,
     contentVersion: state.game.contentVersion,
   });
-  if (dialogue !== undefined) {
-    await auditDialogueOrThrow({
+  // 审核是整批一个结论：任一句不合规就整批作废。作废之后还有非对话动作就照常落账，
+  // 只剩台词时整个回合不执行——与「一句台词被拒」的旧语义一致。
+  let blocked: DialogueAuditResult | undefined;
+  if (auditContext !== undefined) {
+    const audit = await auditPlannedDialogues({
       db,
       trace,
-      context: dialogueContextFor(
-        state,
-        actor,
-        stage?.name ?? "",
-        dialogue,
-        dialogueTarget?.id ?? null,
-      ),
+      context: auditContext,
       ...(options.judge ? { judge: options.judge } : {}),
     });
+    if (!audit.allowed) {
+      if (dialogues.length === plan.actions.length) {
+        await traceEvent(trace, { event: "turn_end", ok: false, loopSuccess: true });
+        throw new DialogueBlockedError({
+          httpStatus: audit.failureKind ? 503 : 422,
+          reason: audit.reason,
+          categories: audit.categories,
+          ...(audit.failureKind ? { failureKind: audit.failureKind } : {}),
+          auditId: audit.auditId ?? "",
+        });
+      }
+      blocked = audit;
+      plan = { ...plan, actions: plan.actions.filter((action) => !isDialogueAction(action)) };
+    }
   }
 
   // 只挑结算认得的字段：`judge` 是玩家入口的台词审核，结算不读它。
@@ -151,6 +175,16 @@ export async function settlePlayerPlan(
     loopSuccess: true,
     needsStage: result.needsStage ?? false,
     countedTurn: options.countsAsTurn ?? true,
+    ...(blocked === undefined
+      ? {}
+      : {
+          dialogueBlocked: {
+            reason: blocked.reason,
+            categories: blocked.categories,
+            ...(blocked.failureKind ? { failureKind: blocked.failureKind } : {}),
+            ...(blocked.auditId ? { auditId: blocked.auditId } : {}),
+          },
+        }),
     ...(result.death ? { death: result.death } : {}),
     ...(result.deathTasks ? { deathTasks: result.deathTasks } : {}),
   };

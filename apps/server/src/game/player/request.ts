@@ -1,15 +1,17 @@
 /**
- * 玩家回合的请求形状：至多一条动作，加上一批认知。
+ * 玩家回合的请求形状：至多 1 个非对话动作 + 4 句对话，加上一批认知。
  *
  * 与 `agent-game` 的子命令一一对应（`say` ↔ `player-say`，`identities` ↔ `player-recognize-identity`），
  * 所以路由 schema、HTTP 客户端与落账分派共用这一份定义，不各写一套。
  *
- * 认知不是动作：它不占那一个行动名额，因此可以和一条动作同车走同一个回合。
+ * 认知不是动作：它不占行动名额，因此可以和动作同车走同一个回合。对话动作是单独一类额度，
+ * 所以「说一句就走」是一个回合；额度与模型侧同源，都读 `kernel/limits`。
  */
 
 import { z } from "zod";
-import { WEAR_ACTION_KINDS } from "../actions";
-import { EQUIPMENT_SLOTS } from "../kernel/types";
+import { countTurnActions, WEAR_ACTION_KINDS } from "../actions";
+import { MAX_DIALOGUE_ACTIONS_PER_TURN, MAX_NON_DIALOGUE_ACTIONS_PER_TURN } from "../kernel/limits";
+import { type ActionKind, EQUIPMENT_SLOTS } from "../kernel/types";
 
 const text = (label: string) => z.string().trim().min(1, `需要 ${label}`);
 
@@ -91,8 +93,14 @@ export const playerActionBodySchema = playerActionSchema.superRefine((action, ct
   }
 });
 
+/** 一个回合最多提交的动作条数：两类额度相加。 */
+export const MAX_TURN_ACTIONS = MAX_NON_DIALOGUE_ACTIONS_PER_TURN + MAX_DIALOGUE_ACTIONS_PER_TURN;
+
 /** 认知：目标与舞台都按玩家视角写（真名、`#编号` 或 id），由引擎归一。 */
 export const playerTurnFields = {
+  /** 有序动作列表：顺序即落账顺序，所以「走过去再说」与「说完再走」是两件事。 */
+  actions: z.array(playerActionBodySchema).min(1).max(MAX_TURN_ACTIONS).optional(),
+  /** 单条写法：等价于 `actions: [action]`，与 `actions` 不能同时给。单条动作的包装函数用它。 */
   action: playerActionBodySchema.optional(),
   identities: z
     .array(z.object({ target: text("target"), name: text("name") }))
@@ -107,29 +115,60 @@ export const playerTurnFields = {
 /** 换装编辑带认知的拒绝文案：契约层与落账前各校验一次，措辞只有这一份。 */
 export const WEAR_WITH_COGNITION = "换装编辑不能带认知：编辑不是回合";
 
+/** 请求里的动作列表：`actions` 优先，单条写法补齐。 */
+export function turnActions(turn: {
+  action?: PlayerActionRequest;
+  actions?: readonly PlayerActionRequest[];
+}): readonly PlayerActionRequest[] {
+  if (turn.actions !== undefined) {
+    return turn.actions;
+  }
+  return turn.action === undefined ? [] : [turn.action];
+}
+
 /**
- * 回合整体的组合规则：至少一样内容；换装编辑不写记忆，所以不能带认知。
+ * 回合整体的组合规则：至少一样内容；两类动作额度各自成立；换装编辑不能带认知。
  *
  * 空回合不是这里的事：`/turns/pass` 才是「没有动作也没有认知」的那一回合。
- * 换装那条看的是整个回合（动作与认知都在请求里），所以挂在回合层而不是单条动作层。
+ * 这三条都看的是整个回合（动作与认知都在请求里），所以挂在回合层而不是单条动作层。
  */
 export function requireTurnContent(
   turn: {
-    action?: { kind: string };
+    action?: { kind: ActionKind };
+    actions?: readonly { kind: ActionKind }[];
     identities?: unknown[] | undefined;
     routes?: unknown[] | undefined;
   },
   ctx: z.RefinementCtx,
 ): void {
-  if (turn.action === undefined && turn.identities === undefined && turn.routes === undefined) {
+  const actions: readonly { kind: ActionKind }[] =
+    turn.actions ?? (turn.action === undefined ? [] : [turn.action]);
+  if (actions.length === 0 && turn.identities === undefined && turn.routes === undefined) {
     ctx.addIssue({ code: "custom", message: "需要一条动作或一批认知" });
     return;
   }
-  if (
-    turn.action !== undefined &&
-    (WEAR_ACTION_KINDS as readonly string[]).includes(turn.action.kind) &&
-    (turn.identities !== undefined || turn.routes !== undefined)
-  ) {
+  if (turn.action !== undefined && turn.actions !== undefined) {
+    ctx.addIssue({ code: "custom", path: ["actions"], message: "action 与 actions 只能给一个" });
+  }
+  const { dialogues, others } = countTurnActions(actions);
+  if (dialogues > MAX_DIALOGUE_ACTIONS_PER_TURN) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["actions"],
+      message: `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话，实际提交 ${dialogues} 句`,
+    });
+  }
+  if (others > MAX_NON_DIALOGUE_ACTIONS_PER_TURN) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["actions"],
+      message: `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作，实际提交 ${others} 个`,
+    });
+  }
+  const wear =
+    actions.length > 0 &&
+    actions.every((action) => (WEAR_ACTION_KINDS as readonly string[]).includes(action.kind));
+  if (wear && (turn.identities !== undefined || turn.routes !== undefined)) {
     ctx.addIssue({ code: "custom", path: ["identities"], message: WEAR_WITH_COGNITION });
   }
 }

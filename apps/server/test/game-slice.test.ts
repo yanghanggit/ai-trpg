@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
+import { MAX_DIALOGUE_ACTIONS_PER_TURN } from "../src/game/kernel/limits";
 import { DEMO_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
@@ -341,9 +342,11 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(corpseService.input).toContain("查看会惊动目标");
     expect(corpseService.input).not.toContain("在场的人都看得见");
     expect(corpseService.tools).toContain("query");
-    // 读写提交是一个协议：三条额度先写清、只读可并发、提交与动作同回复；
+    // 读写提交是一个协议：四类额度先写清、只读可并发、提交与动作同回复；
     // 不能再鼓励把只读调用拆成多轮，否则轮次还没到写就被吃完了。
-    expect(corpseService.input).toContain("约束：最多 1 个行动、8 条认知、4 轮推理");
+    expect(corpseService.input).toContain(
+      "约束：最多 1 个非对话行动、4 句对话、8 条认知、4 轮推理",
+    );
     expect(corpseService.input).toContain("可以放在同一次回复里");
     expect(corpseService.input).toContain("finish_turn 与动作工具在同一回复里调用");
     expect(corpseService.input).not.toContain("可以分多轮调用");
@@ -394,7 +397,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       true,
     );
     expect(result.ok).toBe(false);
-    expect(result.rejection).toContain("本轮最多 1 个行动");
+    expect(result.rejection).toContain("本轮最多 1 个非对话动作");
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.version).toBe(0);
@@ -404,8 +407,74 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     const memories = await getGameMemories(handle.db, created.game.id);
     const keeperMemory = memories.find((memory) => memory.name === "守烬人");
     expect(
-      keeperMemory?.messages.some((message) => message.content.includes("本轮最多 1 个行动")),
+      keeperMemory?.messages.some((message) => message.content.includes("本轮最多 1 个非对话动作")),
     ).toBe(true);
+  });
+
+  it("对话动作不占非对话名额：一个回合可以连说几句", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "对话连说测试局",
+      world: TEST_WORLD,
+    });
+    const keeper = created.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "守烬人");
+    expect(keeper).toBeDefined();
+
+    const result = await settleActorPlan(
+      handle.db,
+      created.game.id,
+      keeper?.id as string,
+      {
+        actions: [
+          { kind: "wait" },
+          { kind: "announce", message: "第一句。" },
+          { kind: "announce", message: "第二句。" },
+        ],
+      },
+      true,
+    );
+    expect(result.ok).toBe(true);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    // 三件事仍是一个回合：时钟只走一格。
+    expect(state.game.clock).toBe(1);
+    const said = state.messages.map((message) => message.content).join("\n");
+    expect(said).toContain("第一句。");
+    expect(said).toContain("第二句。");
+  });
+
+  it("对话超过额度时整份拒绝，不落任何一句", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "对话条数上限测试局",
+      world: TEST_WORLD,
+    });
+    const keeper = created.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "守烬人");
+    expect(keeper).toBeDefined();
+
+    const plan = {
+      actions: Array.from({ length: MAX_DIALOGUE_ACTIONS_PER_TURN + 1 }, (_, index) => ({
+        kind: "announce" as const,
+        message: `第 ${index + 1} 句。`,
+      })),
+    };
+    const result = await settleActorPlan(
+      handle.db,
+      created.game.id,
+      keeper?.id as string,
+      plan,
+      true,
+    );
+    expect(result.ok).toBe(false);
+    expect(result.rejection).toContain(`本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话`);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    expect(state.game.clock).toBe(0);
+    expect(state.messages).toEqual([]);
   });
 
   it("applies queued actions when the loop runs out of rounds without finish_turn", async () => {

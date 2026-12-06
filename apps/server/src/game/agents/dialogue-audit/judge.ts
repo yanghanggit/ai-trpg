@@ -12,13 +12,11 @@ import type { DialogueJudge } from "./types";
 /**
  * 默认审核器：单次 completion + 单个提交工具，不保留任何 agent 记忆。
  *
- * 审核没有 agent loop：一次调用、一个判定。失败（超时、传输错误、判定不合法）
+ * 审核没有 agent loop：一次调用、一个判定（整批一个）。失败（超时、传输错误、判定不合法）
  * 一律抛 `DialogueJudgeError`，由调用方决定「拒绝本次行动」而不是放行。
  */
 
 export const DIALOGUE_AUDIT_TIMEOUT_MS = 10_000;
-
-export const DIALOGUE_AUDIT_UNAVAILABLE_REASON = "审核暂时不可用，本次行动未执行";
 
 export class DialogueJudgeError extends Error {
   readonly failureKind: DialogueFailureKind;
@@ -37,7 +35,7 @@ export function createDeepSeekDialogueJudge(
   return async (input) => {
     const request = new ChatCompletionRequest({
       label: "dialogue-audit",
-      inputMessage: `dialogue-audit:${input.actionKind}`,
+      inputMessage: `dialogue-audit:${input.lines.map((line) => line.actionKind).join("+")}`,
       messages: [
         { type: "system", content: buildDialogueAuditSystemPrompt(input.world) },
         { type: "human", content: buildAuditMessage(input) },

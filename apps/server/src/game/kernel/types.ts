@@ -440,7 +440,12 @@ export type RouteFailure = {
   reason: "empty" | "handle_ref" | "unknown_stage" | "ambiguous";
 };
 
-/** 一个回合的计划：按提交顺序执行的动作列表；条数上限由 `MAX_ACTIONS_PER_TURN` 约束。 */
+/**
+ * 一个回合的计划：按提交顺序执行的动作列表。
+ *
+ * 额度分两类：对话动作合计最多 `MAX_DIALOGUE_ACTIONS_PER_TURN` 句，其余动作
+ * 最多 `MAX_NON_DIALOGUE_ACTIONS_PER_TURN` 个；顺序即落账顺序。
+ */
 export type ActorPlan = {
   actions: ActorAction[];
   /** 认知更新：与动作同事务落账，但不产生公共事件、不占行动名额。 */
@@ -883,6 +888,17 @@ export type ActorTurnResult = TurnDelivery & {
   loopSuccess: boolean;
   /** 这次落账后游戏编排是否需要补一个舞台回合；未落账时为 false。 */
   needsStage: boolean;
+  /**
+   * 这一回合的台词被审核挡下了：`plan` 里已经没有它们，其余动作照常落账。
+   *
+   * 只有玩家入口会填；整个回合都是台词时直接抛 `DialogueBlockedError`，不走到这里。
+   */
+  dialogueBlocked?: {
+    reason: string;
+    categories: readonly string[];
+    failureKind?: string;
+    auditId?: string;
+  };
   /**
    * 这一发有没有用掉这个回合。
    *

@@ -6,6 +6,7 @@
  */
 
 import type { TurnStepReporter } from "../game";
+import type { DialogueJudge } from "../game/agents/dialogue-audit";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
 
@@ -22,6 +23,8 @@ export type TurnServices = {
   onStep?: TurnStepReporter;
   /** 死亡收尾调度：直接入口默认 inline，回合作业显式传 job。 */
   deathDispatch?: "inline" | "job";
+  /** 玩家台词审核器；不传就用真实审核器，测试与离线环境可以注入。 */
+  judge?: DialogueJudge;
 };
 
 /** 只跑一次推理的入口（探针、舞台 / 世界回合、压缩、死亡）。 */

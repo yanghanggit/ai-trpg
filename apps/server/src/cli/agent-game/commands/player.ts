@@ -175,7 +175,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-say",
     group: GROUP,
-    summary: "对同舞台目标说一句（占一个行动）",
+    summary: "对同舞台目标说一句（对话，与别的对话可同回合）",
     options: [gameOption(), actorOption(), ...cognitionOptions(), targetOption(), messageOption()],
     schema: talkInput,
     run: (input, ctx) =>
@@ -302,7 +302,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-wait",
     group: GROUP,
-    summary: "原地等待一个行动",
+    summary: "原地等待：不改变任何状态",
     options: [gameOption(), actorOption(), ...cognitionOptions()],
     schema: actionOnlyInput,
     run: (input, ctx) =>

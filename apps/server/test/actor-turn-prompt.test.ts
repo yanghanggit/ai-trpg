@@ -17,7 +17,11 @@ import {
   ACTOR_MEMORY_TOOL_NAMES,
   ACTOR_READ_ONLY_TOOL_NAMES,
 } from "../src/game/agents/actor-turn/tools";
-import { MAX_ACTIONS_PER_TURN, MAX_COGNITION_PER_TURN } from "../src/game/kernel/limits";
+import {
+  MAX_COGNITION_PER_TURN,
+  MAX_DIALOGUE_ACTIONS_PER_TURN,
+  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
+} from "../src/game/kernel/limits";
 import type { ActionKind } from "../src/game/kernel/types";
 
 /**
@@ -122,12 +126,24 @@ describe("actor 任务提示词", () => {
     expect(task).toContain("# 本轮任务");
     // 额度是约束，放在流程前面一次说完。
     expect(task).toContain(
-      `约束：最多 ${MAX_ACTIONS_PER_TURN} 个行动、${MAX_COGNITION_PER_TURN} 条认知、5 轮推理`,
+      `约束：最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话行动、` +
+        `${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话、${MAX_COGNITION_PER_TURN} 条认知、5 轮推理`,
     );
     expect(task).toContain("1. 查与记");
-    expect(task).toContain("2. 做一件：say（");
-    expect(task).toContain("move（");
+    // 两类分开列：非对话进「做一件」，对话单独一句，名字都由这一步自己给出。
+    expect(task).toContain("2. 做一件：move（");
+    expect(task).toContain("对话单独一类，可以连说几句：say（");
+    // 「名额」是调度的说法：工具描述里不重复，提示词里只说一次。
     expect(task).toContain("3. 收尾：finish_turn 与动作工具在同一回复里调用");
+    expect(task).not.toContain("一起提交");
+  });
+
+  it("只有对话可用时，第 2 步改说说话，不留下空的动作清单", () => {
+    const task = renderTask(stubContext({ allowed: ["say", "announce"] }), 4);
+
+    expect(task).toContain("2. 说话：say（");
+    expect(task).toContain("announce（");
+    expect(task).not.toContain("2. 做一件");
   });
 
   it("隐匿中另起一段，说清哪些动作会先暴露", () => {
@@ -149,8 +165,10 @@ describe("工具描述承接的单工具契约", () => {
 
   it("recognize_identity 说清编号只能来自名单", () => {
     const description = descriptionOf(buildRecognizeIdentityTool([]));
-    expect(description).toContain("不占行动名额");
+    expect(description).toContain("只写进你自己的记忆");
     expect(description).toContain("不要凭印象");
+    // 名额由任务提示词说，工具描述不替调度说话。
+    expect(description).not.toContain("行动名额");
   });
 
   it("steal / loot 互相指路并说清边界", () => {
@@ -162,7 +180,7 @@ describe("工具描述承接的单工具契约", () => {
 
   it("get_self / look_stage 说清范围与代价", () => {
     expect(descriptionOf(buildGetSelfTool())).toContain("全部道具");
-    expect(descriptionOf(buildGetSelfTool())).toContain("不占行动名额");
+    expect(descriptionOf(buildGetSelfTool())).not.toContain("行动名额");
     expect(descriptionOf(buildActorLookStageTool())).toContain("看不了别的舞台");
   });
 });

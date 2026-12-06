@@ -11,10 +11,16 @@ import type {
  * 审核只管「这句话能不能进入游戏」，不判断角色是否知道它——认知由名字与记忆负责。
  */
 
-/** 审核判断的是“这句话能不能进入游戏”，不是角色是否知道它。 */
-export type DialogueAuditRequest = {
+/** 待审的一句话：动作种类决定语气与场合，文本本身是待审数据。 */
+export type DialogueAuditLine = {
   actionKind: DialogueActionKind;
   message: string;
+};
+
+/** 审核判断的是“这些话能不能进入游戏”，不是角色是否知道它们。 */
+export type DialogueAuditRequest = {
+  /** 按计划里的顺序；整批一个结论——任一句违规就拒绝整批。 */
+  lines: readonly DialogueAuditLine[];
   actorName: string;
   stageName: string;
   world: WorldState;
@@ -43,10 +49,13 @@ export type DialogueContext = {
   gameId: string;
   playerId: string;
   actorId: string;
-  targetActorId?: string | null;
-  actionKind: DialogueActionKind;
-  message: string;
   actorName: string;
   stageName: string;
   world: WorldState;
+  /** 这一个回合要审的对话动作，按落账顺序；目标是解析后的 actor id（`announce` 没有目标）。 */
+  lines: readonly {
+    actionKind: DialogueActionKind;
+    message: string;
+    targetActorId?: string | null;
+  }[];
 };

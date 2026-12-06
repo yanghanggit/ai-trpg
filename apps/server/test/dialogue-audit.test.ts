@@ -14,6 +14,7 @@ import {
   getGameState,
   playerAnnounce,
   playerSay,
+  playerTurn,
   playerWhisper,
   takeActorControl,
 } from "../src/game";
@@ -53,8 +54,7 @@ const AUDIT_WORLD = {
 } as unknown as WorldState;
 
 const AUDIT_INPUT = {
-  actionKind: "say" as const,
-  message: "测试台词。",
+  lines: [{ actionKind: "say" as const, message: "测试台词。" }],
   actorName: "奥德里克",
   stageName: "墓园",
   world: AUDIT_WORLD,
@@ -148,6 +148,77 @@ describe.skipIf(!testDatabaseUrl)("dialogue audit", () => {
       reason: "这个世界没有手机。",
       failureKind: null,
     });
+  });
+
+  it("整批审核：任一句被拒就整批作废，非对话动作照常落账", async () => {
+    const created = await createControlledGame("批量审核测试局");
+    const seen: string[] = [];
+    const judge: DialogueJudge = async (input) => {
+      for (const line of input.lines) {
+        seen.push(line.message);
+      }
+      return { allowed: false, categories: ["out_of_world"], reason: "第二句时代错位。" };
+    };
+
+    const turn = await playerTurn(
+      handle.db,
+      created.game.slug,
+      "奥德里克",
+      {
+        actions: [
+          { kind: "wait" },
+          { kind: "announce", message: "先报个名字。" },
+          { kind: "announce", message: "我打开手机看了一眼。" },
+        ],
+      },
+      { judge },
+    );
+
+    // 一次裁判看到整批的两句：整批一个结论，不逐条放行。
+    expect(seen).toEqual(["先报个名字。", "我打开手机看了一眼。"]);
+    // 台词作废，剩下的动作照常落账：这个回合仍然成立。
+    expect(turn.ok).toBe(true);
+    expect(turn.plan?.actions.map((action) => action.kind)).toEqual(["wait"]);
+    expect(turn.dialogueBlocked).toMatchObject({
+      reason: "第二句时代错位。",
+      categories: ["out_of_world"],
+    });
+
+    const state = await getGameState(handle.db, created.game.slug);
+    expect(state.game.clock).toBe(1);
+    expect(state.messages.some((message) => message.content.includes("先报个名字。"))).toBe(false);
+
+    // 被挡下的台词逐句留档：一句一行，方便复盘是哪一句越界。
+    const rows = await blocksFor(created.game.id);
+    expect(rows.map((row) => row.content).sort()).toEqual(["先报个名字。", "我打开手机看了一眼。"]);
+  });
+
+  it("整个回合只有台词时仍然整轮拒绝", async () => {
+    const created = await createControlledGame("纯台词审核测试局");
+    const judge: DialogueJudge = async () => ({
+      allowed: false,
+      categories: ["prohibited"],
+      reason: "不合适。",
+    });
+
+    await expect(
+      playerTurn(
+        handle.db,
+        created.game.slug,
+        "奥德里克",
+        {
+          actions: [
+            { kind: "announce", message: "第一句。" },
+            { kind: "announce", message: "第二句。" },
+          ],
+        },
+        { judge },
+      ),
+    ).rejects.toBeInstanceOf(DialogueBlockedError);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    expect(state.game.clock).toBe(0);
+    expect(state.messages).toEqual([]);
   });
 
   it("fails closed when the judge is unavailable", async () => {
@@ -400,7 +471,7 @@ describe("dialogue audit http mapping", () => {
     app.get("/unavailable", async () => {
       throw new DialogueBlockedError({
         httpStatus: 503,
-        reason: "审核暂时不可用，本次行动未执行",
+        reason: DIALOGUE_AUDIT_UNAVAILABLE_REASON,
         categories: [],
         failureKind: "timeout",
         auditId: "audit-2",
@@ -419,7 +490,7 @@ describe("dialogue audit http mapping", () => {
     expect(unavailable.statusCode).toBe(503);
     expect(unavailable.json()).toMatchObject({
       error: "dialogue_blocked",
-      message: "审核暂时不可用，本次行动未执行",
+      message: DIALOGUE_AUDIT_UNAVAILABLE_REASON,
       details: { failureKind: "timeout", auditId: "audit-2" },
     });
 
