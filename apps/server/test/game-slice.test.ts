@@ -445,6 +445,46 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(said).toContain("第二句。");
   });
 
+  it("一个回合里先走再说：每句话按它自己那一刻的舞台落账", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "多动作顺序测试局",
+      world: TEST_WORLD,
+    });
+    const gate = created.world.stages.find((stage) => stage.name === "灰烬门廊");
+    const hall = created.world.stages.find((stage) => stage.name === "断钟中殿");
+    const keeper = created.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "守烬人");
+    expect(gate && hall && keeper).toBeDefined();
+
+    const result = await settleActorPlan(
+      handle.db,
+      created.game.id,
+      keeper?.id as string,
+      {
+        actions: [
+          { kind: "say", targetActorHandle: "提灯修士", message: "我去断钟那边。" },
+          { kind: "move", targetStageName: "断钟中殿" },
+          { kind: "announce", message: "这口钟空了。" },
+        ],
+      },
+      true,
+    );
+    expect(result.rejection).toBeUndefined();
+    expect(result.ok).toBe(true);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    // 同一回合、同一格时钟，但两句话分属两个舞台：引用按动作那一刻的地址表解析。
+    expect(state.game.clock).toBe(1);
+    expect(
+      state.messages.find((message) => message.content.includes("我去断钟那边"))?.stageId,
+    ).toBe(gate?.id);
+    expect(state.messages.find((message) => message.content.includes("这口钟空了"))?.stageId).toBe(
+      hall?.id,
+    );
+  });
+
   it("对话超过额度时整份拒绝，不落任何一句", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
