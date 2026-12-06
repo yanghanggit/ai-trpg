@@ -163,6 +163,52 @@ export function parseUpdateAnchor(args: Record<string, unknown>): StageAction {
   };
 }
 
+/**
+ * 施予状态效果：目标限同舞台角色，效果限本舞台目录；时长与数值都由内容层定。
+ */
+export function buildApplyStatusEffectTool(input: {
+  effectNames: readonly string[];
+  targetNames: readonly string[];
+}): ToolDefinition {
+  return {
+    type: "function",
+    function: {
+      name: STAGE_TOOL_NAMES.applyStatusEffect,
+      description:
+        "给本舞台的一个角色施予一条状态效果，算本轮的一条写库动作。只有本舞台设定里写明的条件成立时才施予；目标身上已经带着同一条效果时，这一步只刷新它的剩余时长，不会叠加。",
+      parameters: {
+        type: "object",
+        properties: {
+          targetActorName: {
+            type: "string",
+            description: "要施予的目标：同舞台角色里的一个",
+            ...(input.targetNames.length > 0 ? { enum: [...input.targetNames] } : {}),
+          },
+          effectName: {
+            type: "string",
+            description: "要施予的状态效果：只能从本舞台声明的那些里选",
+            ...(input.effectNames.length > 0 ? { enum: [...input.effectNames] } : {}),
+          },
+        },
+        required: ["targetActorName", "effectName"],
+      },
+    },
+  };
+}
+
+export function parseApplyStatusEffect(args: Record<string, unknown>): StageAction {
+  const targetActorName =
+    typeof args.targetActorName === "string" ? args.targetActorName.trim() : "";
+  const effectName = typeof args.effectName === "string" ? args.effectName.trim() : "";
+  if (targetActorName.length === 0 || effectName.length === 0) {
+    throw new GameError(
+      "invalid_action",
+      `${STAGE_TOOL_NAMES.applyStatusEffect} 需要非空 targetActorName 与 effectName`,
+    );
+  }
+  return { kind: "apply_status_effect", targetActorName, effectName };
+}
+
 /** 把一条需要世界知晓的舞台报告记进本轮，算本轮的一条写库动作。 */
 export function buildNotifyWorldTool(): ToolDefinition {
   return {

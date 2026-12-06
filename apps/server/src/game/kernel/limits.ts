@@ -41,6 +41,9 @@ export const MAX_WORLD_NOTIFICATIONS_PER_TURN = 3;
 /** 一轮 stage 最多进行的锚点增删改条数：锚点变化是舞台级事实，一轮一改。 */
 export const MAX_STAGE_ANCHOR_WRITES_PER_TURN = 1;
 
+/** 一轮 stage 最多施予的状态效果条数：按同场人数取量级，不是调参项。 */
+export const MAX_STAGE_EFFECT_WRITES_PER_TURN = 3;
+
 /** 一个舞台最多保留的可交互锚点数：舞台模型自身的容量，schema 与运行时共用。 */
 export const MAX_STAGE_ANCHORS = 8;
 

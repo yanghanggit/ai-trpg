@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import { findStageNameLeaks, findTextLeaks, NAME_MARKER_PATTERN } from "../kernel/addressing";
 import { FINAL_STAT_KEYS, STAT_KEYS } from "../kernel/attributes";
-import { EFFECT_STAT_KEYS } from "../kernel/status-effects";
+import { EFFECT_STAT_KEYS, type StatusEffectInput } from "../kernel/status-effects";
 import type { Actor, World } from "../world-definition";
 
 /**
@@ -62,6 +62,22 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         path: ["stages", index, "environment"],
       });
     }
+    checkStatusEffects(
+      stage.statusEffects,
+      ["stages", index, "statusEffects"],
+      { actorNames, stageNames },
+      ctx,
+      { requireUniqueNames: true },
+    );
+    if (stage.statusEffects !== undefined && stage.statusEffects.length > 0) {
+      if (!stage.actions.includes("apply_status_effect")) {
+        ctx.addIssue({
+          code: "custom",
+          message: "舞台声明了可施予的状态效果，却没有 apply_status_effect 能力",
+          path: ["stages", index, "actions"],
+        });
+      }
+    }
     if (!stage.actions.includes("submit_environment")) {
       ctx.addIssue({
         code: "custom",
@@ -117,7 +133,13 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
     checkItemNamesUnique(actor.inventory, ["actors", index, "inventory"], ctx);
     checkProficiencies(actor, index, ctx);
     checkActorSourcesOnly(actor, index, ctx);
-    checkStatusEffects(actor, index, { actorNames, stageNames }, ctx);
+    checkStatusEffects(
+      actor.statusEffects,
+      ["actors", index, "statusEffects"],
+      { actorNames, stageNames },
+      ctx,
+      { requireUniqueNames: false },
+    );
     checkActorStageNames(actor, index, visitedStageKeys(world), visibleStageNames, stageNames, ctx);
   });
 }
@@ -273,52 +295,64 @@ function visitedStageKeys(world: World): Map<string, Set<string>> {
 }
 
 /**
- * 状态效果的两条内容约束：改哪些属性与看得见的那句话。
- *
- * 属性：终值属于道具；智慧与生命上限没有读取点。允许写下去会得到「写了却不生效」的静默错，
- * 和角色自带终值一样直接拒绝：效果能改什么，在这里只定义一次。
- * 文本：外观谁都能看见，所以不许点名角色、编号与舞台；一句一行，长度由 schema 卡住。
+ * 状态效果的内容约束，角色与舞台同一套：只调有读点的源属性；`content` 与 `appearance`
+ * 不点名角色、编号与舞台，可见文本一句一行；`key` 宿主内唯一。舞台目录另要求 `name` 唯一
+ * （施予时按名字挑）。
  */
 function checkStatusEffects(
-  actor: Actor,
-  actorIndex: number,
+  effects: readonly StatusEffectInput[] | undefined,
+  path: readonly (string | number)[],
   names: { actorNames: readonly string[]; stageNames: readonly string[] },
   ctx: z.RefinementCtx,
+  options: { requireUniqueNames: boolean },
 ): void {
   const allowed = new Set<string>(EFFECT_STAT_KEYS);
-  const seen = new Set<string>();
-  actor.statusEffects?.forEach((effect, index) => {
-    const path = ["actors", actorIndex, "statusEffects", index];
-    if (effect.appearance !== undefined) {
+  const seenKeys = new Set<string>();
+  const seenNames = new Set<string>();
+  effects?.forEach((effect, index) => {
+    const effectPath = [...path, index];
+    for (const field of ["appearance", "content"] as const) {
+      const text = effect[field];
+      if (text === undefined) {
+        continue;
+      }
       const leaks = [
-        ...findTextLeaks(effect.appearance, names.actorNames),
-        ...findStageNameLeaks(effect.appearance, names.stageNames, new Set<string>()),
+        ...findTextLeaks(text, names.actorNames),
+        ...findStageNameLeaks(text, names.stageNames, new Set<string>()),
       ];
       if (leaks.length > 0) {
         ctx.addIssue({
           code: "custom",
-          message: `状态效果的可见文本不能包含角色名、编号引用或舞台名: ${leaks
+          message: `状态效果的${field === "appearance" ? "可见文本" : "规则文本"}不能包含角色名、编号引用或舞台名: ${leaks
             .map((leak) => leak.token)
-            .join("、")}；外观谁都能看见`,
-          path: [...path, "appearance"],
+            .join("、")}；效果文本里不点名`,
+          path: [...effectPath, field],
         });
       }
-      if (effect.appearance.includes("\n")) {
+      if (field === "appearance" && text.includes("\n")) {
         ctx.addIssue({
           code: "custom",
           message: "状态效果的可见文本只能写一行",
-          path: [...path, "appearance"],
+          path: [...effectPath, field],
         });
       }
     }
-    if (seen.has(effect.key)) {
+    if (seenKeys.has(effect.key)) {
       ctx.addIssue({
         code: "custom",
         message: `状态效果 key 重复: ${effect.key}`,
-        path: [...path, "key"],
+        path: [...effectPath, "key"],
       });
     }
-    seen.add(effect.key);
+    seenKeys.add(effect.key);
+    if (options.requireUniqueNames && seenNames.has(effect.name)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `状态效果名称重复: ${effect.name}`,
+        path: [...effectPath, "name"],
+      });
+    }
+    seenNames.add(effect.name);
     for (const key of STAT_KEYS) {
       if (allowed.has(key) || (effect.stats?.[key] ?? 0) === 0) {
         continue;
@@ -326,7 +360,7 @@ function checkStatusEffects(
       ctx.addIssue({
         code: "custom",
         message: `状态效果不能调整 ${key}：v1 只调整有读点的源属性（${EFFECT_STAT_KEYS.join("/")}）`,
-        path: [...path, "stats", key],
+        path: [...effectPath, "stats", key],
       });
     }
   });

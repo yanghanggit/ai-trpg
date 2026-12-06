@@ -19,6 +19,7 @@ export function buildStageTurnInput(state: GameStateSlice, stage: StageState): s
 export function renderStageTurnInput(context: StageTurnContext): string {
   const { stage, allowed } = context;
   const canSubmit = allowed.includes("submit_environment");
+  const canApplyEffect = allowed.includes("apply_status_effect");
   const canOpen = allowed.includes("open_passage");
   const canNotify = allowed.includes("notify_world");
   const hasPassageAnchors = context.passageByAnchor.size > 0;
@@ -29,13 +30,18 @@ export function renderStageTurnInput(context: StageTurnContext): string {
     .map((kind) => STAGE_ACTION_TOOL_NAMES[kind]);
   const visibleActors = stage.actors.filter((actor) => !actor.concealed);
   const concealedActors = stage.actors.filter((actor) => actor.concealed);
+  // 已经带着的效果：施予时据此判断新增还是刷新。
+  const effectNote = (actor: StageState["actors"][number]): string =>
+    actor.statusEffects.length === 0
+      ? ""
+      : `（已带着：${actor.statusEffects.map((effect) => effect.name).join("、")}）`;
   const actorLines =
     visibleActors.length === 0
       ? "无"
       : visibleActors
           .map(
             (actor) =>
-              `${actor.name}：${actor.appearance.text}${isAlive(actor) ? "" : "（已死亡）"}`,
+              `${actor.name}：${actor.appearance.text}${effectNote(actor)}${isAlive(actor) ? "" : "（已死亡）"}`,
           )
           .join("\n");
   const concealedLines =
@@ -44,9 +50,20 @@ export function renderStageTurnInput(context: StageTurnContext): string {
       : `
 
 ## 隐匿中的角色（不在角色视野内）
-${concealedActors.map((actor) => `${actor.name}（隐匿）`).join("\n")}
+${concealedActors.map((actor) => `${actor.name}（隐匿）${effectNote(actor)}`).join("\n")}
 
 这些角色不在任何角色的视野里：不要写进 environment，不要让他们出现在角色可见的叙述中，也不要替其他角色对他们说话或行动。他们做出会暴露自己的动作后，才按普通角色处理。`;
+  // 只给名字与规则文本；没有这个能力的舞台整段不出现。
+  const effectSection = canApplyEffect
+    ? `
+
+## 可施予的状态效果
+${
+  stage.statusEffects.length === 0
+    ? "本舞台还没有声明任何可施予的状态效果。"
+    : stage.statusEffects.map((effect) => `- ${effect.name}：${effect.content}`).join("\n")
+}`
+    : "";
   const moveLines = context.moves.length === 0 ? "无" : context.moves.join("、");
   const sealedLines = context.sealed.length === 0 ? "无" : context.sealed.join("、");
   const taskLines = [
@@ -77,13 +94,20 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿）`).join("\n")}
             : []),
         ]
       : []),
+    ...(canApplyEffect
+      ? [
+          `给本舞台的角色加一条状态效果用 ${STAGE_ACTION_TOOL_NAMES.apply_status_effect}：目标只能是「同舞台角色」，效果只能从「可施予的状态效果」里选。`,
+          "只有本舞台设定里写明的条件成立时才施予；同一个角色已经带着同一条效果时，再施予只刷新它的时长，不会叠加，也不会多出一条。",
+          "状态效果不是 environment：不要把它写进 environment，也不要替角色描述它的数值与时长。",
+        ]
+      : []),
     ...(canNotify
       ? [
           `需要向世界报告时用 ${STAGE_ACTION_TOOL_NAMES.notify_world}，写清发生了什么与需要裁决什么；只更新 environment 不会让世界知道。本舞台设定明确要求报告世界的事实，必须使用 ${STAGE_ACTION_TOOL_NAMES.notify_world}。`,
         ]
       : []),
     `读完就调用 ${finishTurn} 收尾；写动作与收尾可以放在同一次回复里，没有改动就直接收尾。`,
-    "本轮会写库的动作最多：environment 一次、锚点一次、通道一条、world 通知两条。",
+    "本轮会写库的动作最多：environment 一次、锚点一次、通道一条、world 通知两条、状态效果三条。",
   ];
 
   return `# 当前舞台
@@ -102,7 +126,7 @@ ${stage.environment}
 ${actorLines}${concealedLines}
 
 ## 可交互锚点
-${describeStageAnchors(stage.anchors, context.passageByAnchor)}
+${describeStageAnchors(stage.anchors, context.passageByAnchor)}${effectSection}
 
 ## 可去舞台
 ${moveLines}

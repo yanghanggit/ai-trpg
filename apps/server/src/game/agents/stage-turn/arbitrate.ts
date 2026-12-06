@@ -5,10 +5,11 @@ import { GameError } from "../../errors";
 import { assertStageFacingText } from "../../kernel/addressing";
 import {
   MAX_STAGE_ANCHOR_WRITES_PER_TURN,
+  MAX_STAGE_EFFECT_WRITES_PER_TURN,
   MAX_STAGE_NOTIFICATIONS_PER_TURN,
 } from "../../kernel/limits";
-import type { StagePlan } from "../../kernel/types";
-import { listActorNamesInWorld } from "../../lookup";
+import type { StageEffectOutcome, StagePlan } from "../../kernel/types";
+import { listActorNamesInWorld, listStageActorViews } from "../../lookup";
 import { appendMemoryMessages, ensureStageOpeningSnapshot, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
 import {
@@ -26,7 +27,7 @@ import {
   isAnchorWrite,
   type StoredAnchor,
 } from "./anchors";
-import { applyStageAction } from "./effects";
+import { applyStageAction, type StageEffectChange } from "./effects";
 import { STAGE_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -43,7 +44,11 @@ function stageFacingGuard(input: {
   return (text: string, label: string): void => assertStageFacingText(text, { ...input, label });
 }
 
-/** 计划非法时写入 stage memory 并返回 false；数据库错误继续抛出。 */
+export type { StageEffectOutcome };
+
+export type StagePlanResult = { ok: boolean; effects: StageEffectOutcome[] };
+
+/** 计划非法时写入 stage memory 并返回 ok=false；数据库错误继续抛出。 */
 export async function applyStagePlan(
   db: Database,
   gameId: string,
@@ -51,7 +56,7 @@ export async function applyStagePlan(
   plan: StagePlan | null,
   loopSuccess: boolean,
   trace?: TraceContext,
-): Promise<boolean> {
+): Promise<StagePlanResult> {
   await traceEvent(trace, { event: "plan", actions: plan?.actions ?? [] });
   return db.transaction(async (tx) => {
     const game = await lockGameRow(tx, gameId);
@@ -86,7 +91,8 @@ export async function applyStagePlan(
     const stagesOfWorld = await listStagesOfWorld(tx, world.id);
     const stageActions = stage.actions;
 
-    const reject = async (content: string, kind: string): Promise<false> => {
+    const rejected: StagePlanResult = { ok: false, effects: [] };
+    const reject = async (content: string, kind: string): Promise<StagePlanResult> => {
       await appendMemoryMessages(tx, memory.row.id, [
         {
           type: "human",
@@ -95,7 +101,7 @@ export async function applyStagePlan(
         },
       ]);
       await traceEvent(trace, { event: "rejected", code: kind, reason: content });
-      return false;
+      return rejected;
     };
 
     if (!plan) {
@@ -110,6 +116,9 @@ export async function applyStagePlan(
     );
     const passages = plan.actions.flatMap((action) =>
       action.kind === "open_passage" ? [action.targetStageName] : [],
+    );
+    const effectWrites = plan.actions.flatMap((action) =>
+      action.kind === "apply_status_effect" ? [action] : [],
     );
     const anchorWrites = plan.actions.filter(isAnchorWrite);
     // 允许点名的舞台：本舞台自己的名字，加上开着的出入边对面，以及本轮就要打开的那条。
@@ -144,6 +153,18 @@ export async function applyStagePlan(
     if (passages.length > 0 && !stageActions.includes("open_passage")) {
       return reject(
         `通道变更被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.openPassage} 能力。`,
+        MEMORY_KINDS.actionRejected,
+      );
+    }
+    if (effectWrites.length > MAX_STAGE_EFFECT_WRITES_PER_TURN) {
+      return reject(
+        `本轮最多施予 ${MAX_STAGE_EFFECT_WRITES_PER_TURN} 条状态效果。`,
+        MEMORY_KINDS.actionRejected,
+      );
+    }
+    if (effectWrites.length > 0 && !stageActions.includes("apply_status_effect")) {
+      return reject(
+        `施予被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.applyStatusEffect} 能力。`,
         MEMORY_KINDS.actionRejected,
       );
     }
@@ -228,24 +249,61 @@ export async function applyStagePlan(
       }
     }
 
+    // 目标必须在本舞台且活着；效果只能来自本舞台目录。隐匿者不额外排除。
+    const effectTargets = await listStageActorViews(tx, stage.id);
+    const effectChanges: StageEffectChange[] = [];
+    for (const action of effectWrites) {
+      const target = effectTargets.find((view) => view.actor.name === action.targetActorName);
+      if (!target) {
+        return reject(
+          `施予被拒绝：「${action.targetActorName}」不在本舞台。`,
+          MEMORY_KINDS.actionRejected,
+        );
+      }
+      if (target.actor.hp <= 0) {
+        return reject(
+          `施予被拒绝：「${target.actor.name}」已经死亡，状态效果没有意义。`,
+          MEMORY_KINDS.actionRejected,
+        );
+      }
+      const effect = stage.statusEffects.find((candidate) => candidate.name === action.effectName);
+      if (!effect) {
+        return reject(
+          `施予被拒绝：本舞台不能施予「${action.effectName}」。`,
+          MEMORY_KINDS.actionRejected,
+        );
+      }
+      effectChanges.push({
+        action,
+        actor: target.actor,
+        effect,
+        refresh: target.actor.statusEffects.some((current) => current.key === effect.key),
+      });
+    }
+
     // 校验全部通过 = 这一回合真的会落账：此后写的舞台记忆落在新的一刻；
     // 上面被拒的记忆还落在旧的一刻。
     await advanceGameClock(tx, gameId);
     await recordStageTurn(tx, gameId, stage);
     const now = new Date();
+    const effects: StageEffectOutcome[] = [];
     for (const action of plan.actions) {
-      await applyStageAction(tx, {
+      const outcome = await applyStageAction(tx, {
         gameId,
         world,
         stage,
         stageByName,
         anchorChange,
+        effectChanges,
         action,
         trace,
       });
+      if (outcome) {
+        effects.push(outcome);
+      }
     }
 
     await bumpGameVersion(tx, gameId, now);
-    return true;
+    return { ok: true, effects };
   });
 }

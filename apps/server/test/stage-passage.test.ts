@@ -321,7 +321,7 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
       { actions: [{ kind: "open_passage", targetStageName: PATH }] },
       true,
     );
-    expect(rejectedByAbility).toBe(false);
+    expect(rejectedByAbility.ok).toBe(false);
     expect(
       (await getGameState(handle.db, created.game.slug)).world.connections.some(
         (connection) =>
@@ -341,7 +341,7 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
       { actions: [{ kind: "open_passage", targetStageName: "地窖" }] },
       true,
     );
-    expect(rejectedByEdge).toBe(false);
+    expect(rejectedByEdge.ok).toBe(false);
 
     const memories = await getGameMemories(handle.db, state.game.id);
     const gateMemory = memories.find((memory) => memory.name === GATE);

@@ -1,5 +1,5 @@
 {
-  "id": "4ddeb2a3-f213-4c27-a388-463462697761",
+  "id": "21620af1-865d-460f-83d5-e1bccdb24682",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -3037,6 +3037,13 @@
         },
         "actions": {
           "name": "actions",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "status_effects": {
+          "name": "status_effects",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,

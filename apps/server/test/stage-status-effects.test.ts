@@ -1,0 +1,306 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import "../src/db/env";
+import { type DatabaseHandle, openDatabase } from "../src/db/connect";
+import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { runMigrations } from "../src/db/migrate";
+import {
+  applyStagePlan,
+  createGame,
+  damageActor,
+  getGameMemories,
+  getGameState,
+  runStageTurn,
+  runStatusEffectPhase,
+} from "../src/game";
+import type {
+  GameState,
+  InnateActionKind,
+  StageAction,
+  StageActionKind,
+} from "../src/game/kernel/types";
+import type { World } from "../src/game/world-definition";
+import { DEMO_USER } from "../src/identity";
+import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { TEST_WORLD } from "./test-world";
+
+const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
+
+/** 门廊能施予一条看得见的「灰烬覆身」，另有一条看不见的「耳中余响」。 */
+const ASH_COVER: {
+  key: string;
+  name: string;
+  content: string;
+  duration: number;
+  appearance: string;
+} = {
+  key: "ash-cover",
+  name: "灰烬覆身",
+  content: "灰落在皮肤与衣料上，抖不掉，也擦不净。",
+  duration: 4,
+  appearance: "肩头与发间覆着一层灰白，动作带起细灰。",
+};
+
+const SILENT_ECHO = {
+  key: "silent-echo",
+  name: "耳中余响",
+  content: "断钟的余响留在耳中，别的声响都退远了。",
+  duration: 2,
+};
+
+const ENABLED_WORLD: World = {
+  ...TEST_WORLD,
+  stages: TEST_WORLD.stages.map((stage) =>
+    stage.key === "gate"
+      ? {
+          ...stage,
+          actions: [...stage.actions, "apply_status_effect"] satisfies StageActionKind[],
+          statusEffects: [ASH_COVER, SILENT_ECHO],
+        }
+      : stage,
+  ),
+};
+
+/** 既没声明能力也没声明目录的舞台。 */
+const NO_CATALOG_WORLD: World = TEST_WORLD;
+
+function call(name: string, args: Record<string, unknown> = {}): ToolCall {
+  return {
+    id: randomUUID(),
+    type: "function",
+    function: { name, arguments: JSON.stringify(args) },
+  };
+}
+
+/** 一轮里返回给定调用；同时记录本轮暴露的工具与输入。 */
+class ScriptedService implements ChatCompletionService {
+  tools: string[] = [];
+  input = "";
+
+  constructor(private readonly calls: ToolCall[]) {}
+
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    this.tools = request.tools?.map((tool) => tool.function.name) ?? [];
+    this.input = request.inputMessage;
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "", toolCalls: this.calls },
+      finishReason: "tool_calls",
+      toolCalls: this.calls,
+    });
+  }
+}
+
+const APPLY_ASH = (targetActorName: string): StageAction => ({
+  kind: "apply_status_effect",
+  targetActorName,
+  effectName: ASH_COVER.name,
+});
+
+describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
+  let handle: DatabaseHandle;
+
+  beforeAll(async () => {
+    handle = openDatabase("TEST_DATABASE_URL");
+    await runMigrations(handle.db);
+    await resetDomainData(handle.db);
+    await seedDemoData(handle.db);
+  });
+
+  afterAll(async () => {
+    await handle.pool.end();
+  });
+
+  const newGame = async (world: World, name: string) => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name,
+      world,
+    });
+    return created.game.slug;
+  };
+
+  const gateOf = async (slug: string) => {
+    const state = await getGameState(handle.db, slug);
+    const stage = state.world.stages.find((candidate) => candidate.name === "灰烬门廊");
+    if (!stage) {
+      throw new Error("缺少舞台: 灰烬门廊");
+    }
+    return { state, stage };
+  };
+
+  const actorOf = async (slug: string, name: string) => {
+    const { state } = await gateOf(slug);
+    const actor = state.world.stages.flatMap((stage) => stage.actors).find((a) => a.name === name);
+    if (!actor) {
+      throw new Error(`缺少角色: ${name}`);
+    }
+    return { state, actor };
+  };
+
+  const applyGate = (state: GameState, action: StageAction) => {
+    const stage = state.world.stages.find((candidate) => candidate.name === "灰烬门廊");
+    if (!stage) {
+      throw new Error("缺少舞台: 灰烬门廊");
+    }
+    return applyStagePlan(handle.db, state.game.id, stage.id, { actions: [action] }, true);
+  };
+
+  it("只在有能力也有目录的时候露出工具，并把目录写进任务文本", async () => {
+    const withCatalog = await newGame(ENABLED_WORLD, "施予·工具与目录");
+    const enabled = new ScriptedService([call("finish_stage_turn")]);
+    await runStageTurn(handle.db, withCatalog, "灰烬门廊", { service: enabled });
+    expect(enabled.tools).toContain("apply_status_effect");
+    expect(enabled.input).toContain("## 可施予的状态效果");
+    expect(enabled.input).toContain(ASH_COVER.name);
+    // 没有人带着效果时不会有那行标注。
+    expect(enabled.input).not.toContain("（已带着：");
+
+    const withoutCatalog = await newGame(NO_CATALOG_WORLD, "施予·没有目录");
+    const disabled = new ScriptedService([call("finish_stage_turn")]);
+    await runStageTurn(handle.db, withoutCatalog, "灰烬门廊", { service: disabled });
+    expect(disabled.tools).not.toContain("apply_status_effect");
+    // 既不施予也没声明目录的舞台，整段不出现。
+    expect(disabled.input).not.toContain("可施予的状态效果");
+  });
+
+  it("把效果落到目标身上，写舞台事件与当事人自述", async () => {
+    const slug = await newGame(ENABLED_WORLD, "施予·新增");
+    const { state } = await gateOf(slug);
+
+    const result = await applyGate(state, APPLY_ASH("提灯修士"));
+    expect(result.ok).toBe(true);
+    expect(result.effects).toEqual([
+      {
+        actorId: expect.any(String),
+        actorName: "提灯修士",
+        effectName: ASH_COVER.name,
+        change: "added",
+        appearanceChanged: true,
+      },
+    ]);
+
+    const { actor } = await actorOf(slug, "提灯修士");
+    expect(actor.statusEffects.map((effect) => effect.key)).toEqual([ASH_COVER.key]);
+    expect(actor.statusEffects[0]?.duration).toBe(ASH_COVER.duration);
+
+    const after = await getGameState(handle.db, slug);
+    expect(after.messages.at(-1)).toMatchObject({ kind: "effect_change" });
+    expect(after.messages.at(-1)?.content).toContain(`提灯修士身上的「${ASH_COVER.name}」多了一条`);
+
+    const memories = await getGameMemories(handle.db, after.game.id);
+    const stageMemory = memories.find((item) => item.name === "灰烬门廊");
+    expect(stageMemory?.messages.some((message) => message.content.includes("多了一条"))).toBe(
+      true,
+    );
+    const actorMemory = memories.find((item) => item.name === "提灯修士");
+    expect(actorMemory?.messages.some((message) => message.content.includes("# 状态变化"))).toBe(
+      true,
+    );
+  });
+
+  it("同一条效果再施予只刷新时长，不写第二条、也不重算外观", async () => {
+    const slug = await newGame(ENABLED_WORLD, "施予·刷新时长");
+    const { state } = await gateOf(slug);
+    await applyGate(state, APPLY_ASH("提灯修士"));
+
+    // 走一个 actor 回合，让时长真的减一。
+    const { actor, state: beforeTick } = await actorOf(slug, "提灯修士");
+    await runStatusEffectPhase(handle.db, beforeTick.game.id, actor.id);
+    const first = await actorOf(slug, "提灯修士");
+    expect(first.actor.statusEffects[0]?.duration).toBe(ASH_COVER.duration - 1);
+
+    const refreshed = await applyGate(first.state, APPLY_ASH("提灯修士"));
+    expect(refreshed.ok).toBe(true);
+    expect(refreshed.effects).toMatchObject([{ change: "refreshed", appearanceChanged: false }]);
+
+    const after = await actorOf(slug, "提灯修士");
+    expect(after.actor.statusEffects).toHaveLength(1);
+    expect(after.actor.statusEffects[0]?.duration).toBe(ASH_COVER.duration);
+    const memories = await getGameMemories(handle.db, after.state.game.id);
+    const actorMemory = memories.find((item) => item.name === "提灯修士");
+    const selfNotes = (actorMemory?.messages ?? []).filter((message) =>
+      message.content.includes("# 状态变化"),
+    );
+    expect(selfNotes).toHaveLength(1);
+  });
+
+  it("时长已经是满的，再施予什么都没变", async () => {
+    const slug = await newGame(ENABLED_WORLD, "施予·无变化");
+    const { state } = await gateOf(slug);
+    await applyGate(state, APPLY_ASH("提灯修士"));
+    const before = await getGameState(handle.db, slug);
+
+    const again = await applyGate(before, APPLY_ASH("提灯修士"));
+    expect(again.effects).toMatchObject([{ change: "unchanged", appearanceChanged: false }]);
+    const after = await getGameState(handle.db, slug);
+    expect(after.messages).toHaveLength(before.messages.length);
+  });
+
+  it("拒绝: 目标不在本舞台、效果不在目录、目标已死", async () => {
+    const slug = await newGame(ENABLED_WORLD, "施予·拒绝");
+    const { state } = await gateOf(slug);
+
+    const missing = await applyGate(state, APPLY_ASH("缄默抄经人"));
+    expect(missing.ok).toBe(false);
+
+    const unknownEffect = await applyGate(state, {
+      kind: "apply_status_effect",
+      targetActorName: "提灯修士",
+      effectName: "不存在的效果",
+    });
+    expect(unknownEffect.ok).toBe(false);
+
+    const { actor } = await actorOf(slug, "提灯修士");
+    const killed = await damageActor(handle.db, actor.id, 99, new Date());
+    expect(killed.status).toBe("applied");
+    const dead = await applyGate(state, APPLY_ASH("提灯修士"));
+    expect(dead.ok).toBe(false);
+  });
+
+  it("隐匿中的角色照样可以被施予，等他显现时效果已经在身上", async () => {
+    const hiddenWorld: World = {
+      ...ENABLED_WORLD,
+      actors: ENABLED_WORLD.actors.map((actor) =>
+        actor.key === "lantern-monk"
+          ? {
+              ...actor,
+              concealed: true,
+              // 声明隐匿就必须同时声明主动现身，引擎不补动作。
+              actions: [...actor.actions, "reveal"] as InnateActionKind[],
+            }
+          : actor,
+      ),
+    };
+    const slug = await newGame(hiddenWorld, "施予·隐匿目标");
+    const { state } = await gateOf(slug);
+
+    const result = await applyGate(state, APPLY_ASH("提灯修士"));
+    expect(result.ok).toBe(true);
+    expect(result.effects).toMatchObject([{ change: "added", appearanceChanged: true }]);
+    const { actor } = await actorOf(slug, "提灯修士");
+    expect(actor.statusEffects.map((effect) => effect.key)).toEqual([ASH_COVER.key]);
+  });
+
+  it("看不见的效果不触发外观重算", async () => {
+    const slug = await newGame(ENABLED_WORLD, "施予·隐形效果");
+    const { state } = await gateOf(slug);
+
+    const result = await applyGate(state, {
+      kind: "apply_status_effect",
+      targetActorName: "提灯修士",
+      effectName: SILENT_ECHO.name,
+    });
+    expect(result.effects).toMatchObject([{ change: "added", appearanceChanged: false }]);
+  });
+
+  it("没有能力的舞台在落账时被拒绝", async () => {
+    const slug = await newGame(NO_CATALOG_WORLD, "施予·没有能力");
+    const { state } = await gateOf(slug);
+
+    const result = await applyGate(state, APPLY_ASH("提灯修士"));
+    expect(result.ok).toBe(false);
+    const { actor } = await actorOf(slug, "提灯修士");
+    expect(actor.statusEffects).toEqual([]);
+  });
+});

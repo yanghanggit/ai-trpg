@@ -1,6 +1,7 @@
 import { GameError } from "../../errors";
 import {
   MAX_STAGE_ANCHOR_WRITES_PER_TURN,
+  MAX_STAGE_EFFECT_WRITES_PER_TURN,
   MAX_STAGE_NOTIFICATIONS_PER_TURN,
 } from "../../kernel/limits";
 import type { StageAction, StagePlan } from "../../kernel/types";
@@ -20,6 +21,7 @@ export type StagePlanSession = {
   /** environment 是快照：同一轮重复提交后一次覆盖前一次。 */
   setEnvironment(environment: string): void;
   addNotification(notification: string): void;
+  addEffect(action: Extract<StageAction, { kind: "apply_status_effect" }>): void;
   addPassage(targetStageName: string): void;
   addAnchor(action: AnchorWrite): void;
   finish(): void;
@@ -57,6 +59,16 @@ export function createStagePlanSession(): StagePlanSession {
         );
       }
       actions.push({ kind: "notify_world", notification });
+      snapshot();
+    },
+    addEffect: (action) => {
+      if (count("apply_status_effect") >= MAX_STAGE_EFFECT_WRITES_PER_TURN) {
+        throw new GameError(
+          "invalid_action",
+          `本轮最多施予 ${MAX_STAGE_EFFECT_WRITES_PER_TURN} 条状态效果`,
+        );
+      }
+      actions.push(action);
       snapshot();
     },
     addPassage: (targetStageName) => {

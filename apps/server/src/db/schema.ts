@@ -163,6 +163,8 @@ export const stages = pgTable(
       .notNull()
       .default([]),
     actions: jsonb("actions").$type<StageActionKind[]>().notNull().default([]),
+    /** 本舞台可以施予的状态效果目录；建局时从内容层物化。 */
+    statusEffects: jsonb("status_effects").$type<StatusEffect[]>().notNull().default([]),
     /** 禁止 teleport 进出；普通 move 不受影响。 */
     teleportBlocked: boolean("teleport_blocked").notNull().default(false),
     ordinal: integer("ordinal").notNull().default(0),
@@ -240,7 +242,7 @@ export const actors = pgTable("actors", {
    * 那一下重算一次；这一位就是「还欠一次渲染」。
    */
   appearanceStale: boolean("appearance_stale").notNull().default(false),
-  /** 状态效果：建局时注入的静态属性调整与剩余时长；运行时只维护时长。 */
+  /** 状态效果：静态属性调整与剩余时长；建局注入，运行时可被舞台施予或刷新时长。 */
   statusEffects: jsonb("status_effects").$type<StatusEffect[]>().notNull().default([]),
   /** 角色可以读取的受限知识标签；空数组 = 只读无门槛知识。 */
   knowledgeAccess: text("knowledge_access").array().notNull().default(sql`'{}'::text[]`),

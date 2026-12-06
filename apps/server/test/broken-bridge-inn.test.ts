@@ -23,7 +23,7 @@ function stage(key: string) {
 describe("broken-bridge-inn seed world", () => {
   it("keeps three stages wired into a ring and three talking actors in the hearth room", () => {
     expect(world.worldName).toBe("断桥客栈的故事");
-    expect(world.contentVersion).toBe("broken-bridge-inn.v5");
+    expect(world.contentVersion).toBe("broken-bridge-inn.v6");
     expect(world.stages.map((entry) => entry.name)).toEqual(["炉厅", "灶房", "后院"]);
     expect(world.actors.map((entry) => entry.name)).toEqual(["温娜", "戈特", "无名旅人"]);
     expect(world.actors.every((entry) => entry.stageKey === "hearth-room")).toBe(true);
@@ -117,7 +117,7 @@ describe("broken-bridge-inn seed world", () => {
     expect(actor("gott").openingBriefing).toContain("温掌柜");
   });
 
-  it("keeps stages to environment work, with the rain yard reporting", () => {
+  it("keeps stages to environment work, with the rain yard applying 淋湿", () => {
     expect(stage("hearth-room").actions).toEqual(["submit_environment", "notify_world"]);
     expect(stage("hearth-room").anchors?.map((anchor) => anchor.label)).toEqual([
       "炉膛",
@@ -127,13 +127,15 @@ describe("broken-bridge-inn seed world", () => {
     ]);
     // 灶房只写自己的环境：进出改的是别的舞台的陈设。
     expect(stage("kitchen").actions).toEqual(["submit_environment"]);
-    expect(stage("yard").actions).toEqual(["submit_environment", "notify_world"]);
+    // 后院是自己施予「淋湿」的那座舞台；它不向世界报告——这一局不测 world。
+    expect(stage("yard").actions).toEqual(["submit_environment", "apply_status_effect"]);
+    expect(stage("yard").statusEffects?.map((effect) => effect.name)).toEqual(["淋湿"]);
     expect(stage("yard").anchors?.map((anchor) => anchor.label)).toContain("桥头");
     expect(world.actions).toEqual(["notify_stage"]);
     expect(world.profile).not.toContain("收尾");
   });
 
-  it("leaves the rain outside and the wet guests carrying it", () => {
+  it("leaves the rain outside and only the guest who walked in wet", () => {
     // 露天的那一处只有后院：泥地、桥头与雨都写在同一份环境里。
     expect(stage("yard").environment).toContain("泥地");
     expect(stage("yard").anchors?.map((anchor) => anchor.label)).toEqual([
@@ -143,10 +145,12 @@ describe("broken-bridge-inn seed world", () => {
       "灰堆",
       "桥头",
     ]);
-    // 两份开场就带着的「淋湿」只属于从外面进来的人，掌柜没有。
+    // 戈特是淋着雨进屋的，旅人开局干燥（靠后院施予），掌柜一直没有。
     expect(actor("gott").statusEffects?.map((effect) => effect.key)).toEqual(["drenched"]);
-    expect(actor("traveler").statusEffects?.map((effect) => effect.key)).toEqual(["drenched"]);
+    expect(actor("traveler").statusEffects ?? []).toEqual([]);
     expect(actor("wenna").statusEffects ?? []).toEqual([]);
+    // 后院目录与戈特那条同 key：再施予只刷新时长。
+    expect(stage("yard").statusEffects?.[0]?.key).toBe("drenched");
   });
 
   it("passes content validation", () => {

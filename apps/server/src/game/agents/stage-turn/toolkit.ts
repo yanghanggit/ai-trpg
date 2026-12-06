@@ -6,12 +6,14 @@ import type { StagePlanSession } from "./plan-session";
 import { STAGE_TOOL_NAMES } from "./tool-names";
 import {
   buildAddAnchorTool,
+  buildApplyStatusEffectTool,
   buildNotifyWorldTool,
   buildOpenPassageTool,
   buildRemoveAnchorTool,
   buildSubmitEnvironmentTool,
   buildUpdateAnchorTool,
   parseAddAnchor,
+  parseApplyStatusEffect,
   parseEnvironment,
   parseOpenPassage,
   parseRemoveAnchor,
@@ -58,6 +60,19 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
       }
       session.setEnvironment(environment);
       return "environment 已加入本轮计划";
+    },
+  },
+  apply_status_effect: {
+    build: (context) =>
+      buildApplyStatusEffectTool({
+        effectNames: context.effectNames,
+        targetNames: context.effectTargetNames,
+      }),
+    // 没有可施予的效果、或者台上一个人都没有时，这个工具没有用武之地。
+    available: (context) => context.effectNames.length > 0 && context.effectTargetNames.length > 0,
+    apply: (session, args) => {
+      session.addEffect(narrow(parseApplyStatusEffect(args), "apply_status_effect"));
+      return "状态效果已加入本轮计划";
     },
   },
   notify_world: {

@@ -6,7 +6,7 @@ export {
   isAnchorWrite,
   type StoredAnchor,
 } from "./anchors";
-export { applyStagePlan } from "./arbitrate";
+export { applyStagePlan, type StagePlanResult } from "./arbitrate";
 export {
   passageNotesOf,
   STAGE_ACTION_KINDS,
@@ -18,6 +18,7 @@ export { buildStageTurnInput, renderStageTurnInput } from "./prompt";
 export { STAGE_ACTION_TOOLKITS, type StageActionToolkit } from "./toolkit";
 export {
   buildAddAnchorTool,
+  buildApplyStatusEffectTool,
   buildFinishStageTurnTool,
   buildNotifyWorldTool,
   buildOpenPassageTool,
@@ -25,6 +26,7 @@ export {
   buildSubmitEnvironmentTool,
   buildUpdateAnchorTool,
   parseAddAnchor,
+  parseApplyStatusEffect,
   parseEnvironment,
   parseOpenPassage,
   parseRemoveAnchor,

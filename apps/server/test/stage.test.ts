@@ -309,7 +309,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
       },
       true,
     );
-    expect(opened).toBe(true);
+    expect(opened.ok).toBe(true);
   });
 
   it("提交相同环境快照时不写事件", async () => {
@@ -334,7 +334,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
       true,
     );
 
-    expect(ok).toBe(true);
+    expect(ok.ok).toBe(true);
     const after = await getGameState(handle.db, created.game.slug);
     expect(after.messages).toHaveLength(before.messages.length);
     expect(after.world.stages.find((item) => item.id === stage.id)?.environment).toBe(
@@ -483,7 +483,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
       },
       true,
     );
-    expect(ok).toBe(false);
+    expect(ok.ok).toBe(false);
 
     const after = await getGameState(handle.db, created.game.slug);
     expect(after.world.stages.find((stage) => stage.id === graveyard.id)?.environment).toBe(
@@ -504,23 +504,27 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
     }
 
     expect(
-      await applyStagePlan(
-        handle.db,
-        before.game.id,
-        gate.id,
-        { actions: [{ kind: "submit_environment", environment: " #12 站在门后。" }] },
-        true,
-      ),
+      (
+        await applyStagePlan(
+          handle.db,
+          before.game.id,
+          gate.id,
+          { actions: [{ kind: "submit_environment", environment: " #12 站在门后。" }] },
+          true,
+        )
+      ).ok,
     ).toBe(false);
     // 道具名是公共标签：environment 里自然叙述它是合法的。
     expect(
-      await applyStagePlan(
-        handle.db,
-        before.game.id,
-        gate.id,
-        { actions: [{ kind: "submit_environment", environment: "门边靠着一把裂齿短刃。" }] },
-        true,
-      ),
+      (
+        await applyStagePlan(
+          handle.db,
+          before.game.id,
+          gate.id,
+          { actions: [{ kind: "submit_environment", environment: "门边靠着一把裂齿短刃。" }] },
+          true,
+        )
+      ).ok,
     ).toBe(true);
   });
 
@@ -544,7 +548,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
       },
       true,
     );
-    expect(ok).toBe(false);
+    expect(ok.ok).toBe(false);
     expect(
       (await getGameState(handle.db, created.game.slug)).world.stages.find(
         (item) => item.id === stage?.id,

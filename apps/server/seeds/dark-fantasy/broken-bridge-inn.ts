@@ -21,7 +21,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 连通性因此可以原样读出来，不必先解开一道机关。
  */
 export const BROKEN_BRIDGE_INN: Script = {
-  contentVersion: "broken-bridge-inn.v5",
+  contentVersion: "broken-bridge-inn.v6",
   contentKey: "broken-bridge-inn",
   worldName: "断桥客栈的故事",
   functionPrompts: renderFunctionPrompts({
@@ -100,7 +100,7 @@ export const BROKEN_BRIDGE_INN: Script = {
       name: "后院",
       profile: `**历史**: 客栈的后院，柴棚、晾绳与一座烧过东西的灰堆。黑疖病那年，温娜把丈夫和两个帮工拖到这里，一把火烧了三天；灰堆至今没清干净。院外的坡下就是断桥的桥头，桥面缺了一段，水声常年从缺口底下翻上来。
 **陈设**: 雨里的泥地、歪着的柴棚、院角那座发黑的灰堆，以及坡下露出水面的桥桩。屋檐下并排两道门：一道通回炉厅，一道钉着皮帘、门后就是灶房。
-**职能**: 「同舞台角色」里出现活物，就是有人站进了雨里：这一步成立。必须向世界报告这条事实（谁在雨里、雨此刻下得怎么样），由世界裁决后续后果；除此之外，只把雨里此刻看得见的样子写进 environment。前提不成立时，本回合什么都不报告。`,
+**职能**: 「同舞台角色」里出现活物，就是有人站进了雨里：这一步成立，给雨里的每一个角色施予「淋湿」。除此之外，只把雨里此刻看得见的样子写进 environment；前提不成立时，本回合什么都不做。`,
       environment:
         "院子不大，泥地被雨泡得发软，脚踩下去要拔一下才抬得起来；柴棚的木架歪着，柴禾半湿，水顺着棚顶的破洞往下滴。院角是一堆发黑的灰和几块没烧尽的骨头，雨水在灰堆边缘冲出几道小沟。坡下能看见断桥的桥头，石墩还在，桥面缺了一段，水声从缺口底下翻上来，桥桩露出水面，断口齐得像被锯过。屋檐下并排两道门：一道关着，门板被雨水泡得发黑；另一道钉着皮帘，帘子下半截已经湿透，门缝里透出一点灶火的红。",
       anchors: [
@@ -130,7 +130,17 @@ export const BROKEN_BRIDGE_INN: Script = {
           description: "坡下断桥的桥头，石墩还在，桥面缺了一段；桥桩露出水面，断口齐得像被锯过。",
         },
       ],
-      actions: ["submit_environment", "notify_world"],
+      actions: ["submit_environment", "apply_status_effect"],
+      // 时长压到 2：站在雨里不动就能看它到期，外观跟着重算一次。
+      statusEffects: [
+        {
+          key: "drenched",
+          name: "淋湿",
+          content: "雨水顺着领口往里灌，衣料贴在皮肤上，手指开始不太听使唤。",
+          appearance: "衣服湿透贴在身上，发梢和袖口都在滴水。",
+          duration: 2,
+        },
+      ],
     },
   ],
   // 三处舞台连成一个环：炉厅 ↔ 灶房 ↔ 后院 ↔ 炉厅。全部开局打开，
@@ -242,15 +252,7 @@ export const BROKEN_BRIDGE_INN: Script = {
       },
       hp: 20,
       stats: { maxHp: 20, strength: 10, wisdom: 6, agility: 6, damage: 0, block: 0 },
-      statusEffects: [
-        {
-          key: "drenched",
-          name: "淋湿",
-          content: "斗篷吸饱了雨，走一步拖一步；靴子里灌的水还没倒出来。",
-          appearance: "斗篷下摆滴着水，靴口一圈深色，脚步比平时沉。",
-          duration: 3,
-        },
-      ],
+      // 开局不带状态效果：他的「淋湿」由后院施予。
       isDefaultPlayer: true,
       // 开局穿戴与签名外观一致：旧斗篷在身上，围巾在脖子上。
       equipment: {

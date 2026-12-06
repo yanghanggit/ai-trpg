@@ -1,13 +1,15 @@
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { GameError } from "../../errors";
 import type { StageEventMetadata } from "../../kernel/observation-text";
-import type { StageAction } from "../../kernel/types";
+import { effectIsVisible, type StatusEffect } from "../../kernel/status-effects";
+import type { StageAction, StageEffectOutcome } from "../../kernel/types";
 import { appendWorldNotification } from "../../memory/world-channel";
-import { appendStageMemory } from "../../observations";
+import { appendSelfObservation, appendStageMemory } from "../../observations";
+import { setActorStatusEffects } from "../../persistence/actors";
 import { openPassage } from "../../persistence/edges";
 import { appendPublicMessage } from "../../persistence/game-messages";
 import { deleteStageItemsByAnchor } from "../../persistence/items";
-import type { Executor, StageRow, WorldRow } from "../../persistence/rows";
+import type { ActorRow, Executor, StageRow, WorldRow } from "../../persistence/rows";
 import { setStageAnchors, setStageEnvironment } from "../../persistence/stages";
 import { type AnchorChange, describeStoredAnchors, isAnchorWrite } from "./anchors";
 
@@ -47,6 +49,83 @@ async function recordStageEvent(
   });
 }
 
+/** 一条已解析好的施予：谁、哪条效果、是新增还是刷新。 */
+export type StageEffectChange = {
+  action: Extract<StageAction, { kind: "apply_status_effect" }>;
+  actor: ActorRow;
+  effect: StatusEffect;
+  /** 目标身上已经有同 key：只刷新时长，文本与数值保持原样。 */
+  refresh: boolean;
+};
+
+/** 落账一条施予；返回值交给调用方决定要不要补外观重算。 */
+async function applyStatusEffectChange(
+  tx: Executor,
+  input: {
+    gameId: string;
+    stage: StageRow;
+    change: StageEffectChange;
+    trace: TraceContext | undefined;
+  },
+): Promise<StageEffectOutcome> {
+  const { gameId, stage, change, trace } = input;
+  const { actor, effect, refresh } = change;
+  const outcome = (state: StageEffectOutcome["change"]): StageEffectOutcome => ({
+    actorId: actor.id,
+    actorName: actor.name,
+    effectName: effect.name,
+    change: state,
+    appearanceChanged: state === "added" && effectIsVisible(effect),
+  });
+  // 时长也还是满的：不写库、不写事件、不写观察。
+  if (
+    refresh &&
+    actor.statusEffects.some(
+      (current) => current.key === effect.key && current.duration === effect.duration,
+    )
+  ) {
+    await traceEvent(trace, {
+      event: "applied",
+      actionKind: change.action.kind,
+      feedback: `${effect.name} 已在 ${actor.name} 身上，时长未变`,
+    });
+    return outcome("unchanged");
+  }
+  const next = refresh
+    ? actor.statusEffects.map((current) =>
+        current.key === effect.key ? { ...current, duration: effect.duration } : current,
+      )
+    : [...actor.statusEffects, effect];
+  await setActorStatusEffects(tx, actor.id, next, new Date());
+  const moved = refresh ? "还没有消退" : "多了一条";
+  await recordStageEvent(tx, {
+    gameId,
+    stageId: stage.id,
+    content: `${stage.name}：${actor.name}身上的「${effect.name}」${moved}。`,
+    meta: {
+      eventKind: "effect_change",
+      targetActorId: actor.id,
+      effectName: effect.name,
+      effectChange: refresh ? "refreshed" : "added",
+    },
+    actionKind: change.action.kind,
+    trace,
+  });
+  // 只有新增写给当事人；刷新不重复说他已经知道的事。
+  if (!refresh) {
+    await appendSelfObservation(
+      tx,
+      gameId,
+      stage.id,
+      actor.id,
+      `# 状态变化\n你身上多了「${effect.name}」：${effect.content}`,
+      { effectName: effect.name, effectChange: "added" },
+      trace,
+    );
+  }
+  return outcome(refresh ? "refreshed" : "added");
+}
+
 /** 落账一条仲裁动作；上游已经校验过能力、上限与目标存在性。 */
 export async function applyStageAction(
   tx: Executor,
@@ -56,11 +135,12 @@ export async function applyStageAction(
     stage: StageRow;
     stageByName: ReadonlyMap<string, StageRow>;
     anchorChange: AnchorChange | null;
+    effectChanges: readonly StageEffectChange[];
     action: StageAction;
     trace: TraceContext | undefined;
   },
-): Promise<void> {
-  const { gameId, world, stage, stageByName, anchorChange, action, trace } = input;
+): Promise<StageEffectOutcome | undefined> {
+  const { gameId, world, stage, stageByName, anchorChange, effectChanges, action, trace } = input;
 
   if (action.kind === "submit_environment") {
     if (action.environment !== stage.environment) {
@@ -75,6 +155,14 @@ export async function applyStageAction(
       });
     }
     return;
+  }
+
+  if (action.kind === "apply_status_effect") {
+    const change = effectChanges.find((candidate) => candidate.action === action);
+    if (!change) {
+      throw new GameError("invalid_state", "状态效果没有通过校验");
+    }
+    return applyStatusEffectChange(tx, { gameId, stage, change, trace });
   }
 
   if (action.kind === "open_passage") {

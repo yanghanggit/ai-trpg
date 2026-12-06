@@ -97,14 +97,23 @@ export async function runStageTurn(
   });
 
   options.onStep?.("applying");
-  const ok = await applyStagePlan(db, state.game.id, stage.id, session.plan, loop.success, trace);
-  await traceEvent(trace, { event: "turn_end", ok, loopSuccess: loop.success });
+  const applied = await applyStagePlan(
+    db,
+    state.game.id,
+    stage.id,
+    session.plan,
+    loop.success,
+    trace,
+  );
+  await traceEvent(trace, { event: "turn_end", ok: applied.ok, loopSuccess: loop.success });
   options.onStep?.("finalizing");
 
   return {
     ...(await readTurnDelivery(db, state.game.id)),
-    ok,
+    ok: applied.ok,
     plan: session.plan,
     loopSuccess: loop.success,
+    // 施予的回执交给推理端：外观重算不进落账事务。
+    effects: applied.effects,
   };
 }

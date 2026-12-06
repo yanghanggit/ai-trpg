@@ -37,6 +37,10 @@ export type ObservationMetadata = {
   targetStageId?: string;
   targetStageName?: string;
   targetAnchor?: string;
+  /** 这次施予的状态效果名；`targetActorId` 是它的宿主。 */
+  effectName?: string;
+  /** 舞台里出现/消退一条状态效果：`added` 新落上，`refreshed` 只刷新了时长。 */
+  effectChange?: "added" | "refreshed";
 };
 
 /** stage 自己记忆里的舞台事件：`kind` 与 `stageId` 由写入方固定，调用方只说明事件类别。 */

@@ -44,8 +44,10 @@ import {
   settleDeath,
   settleDeathsForAction,
   takeActorControl,
+  updateAppearance,
 } from "../game";
 import { visitedStagesForActor } from "../game/actor-state";
+import { describeError } from "../game/errors";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
 import type {
   ActionOrderState,
@@ -628,9 +630,43 @@ export async function advanceStage(
   };
   const results: StageTurnOutput[] = [];
   for (const stage of new Set(input.stages)) {
-    results.push(stageTurnOutput(await runStageTurn(db, gameRef, stage, options)));
+    const result = await runStageTurn(db, gameRef, stage, options);
+    results.push(stageTurnOutput(result));
+    await refreshStageEffectAppearances(db, services, result);
   }
   return { results };
+}
+
+/**
+ * 舞台施予可见效果之后补一次外观重算；失败只记日志与轨迹，不回滚已落账的效果。
+ */
+async function refreshStageEffectAppearances(
+  db: Database,
+  services: LlmServices,
+  result: StageTurnResult,
+): Promise<void> {
+  const targets = result.effects.filter((effect) => effect.appearanceChanged);
+  if (targets.length === 0) {
+    return;
+  }
+  const trace = createTurnTrace({ game: result.state.game, turnKind: "stage" });
+  for (const target of targets) {
+    try {
+      await updateAppearance(db, result.state.game.slug, target.actorName, {
+        service: services.service,
+        ...(services.logger === undefined ? {} : { logger: services.logger }),
+        ...(trace === undefined ? {} : { trace }),
+      });
+    } catch (error) {
+      await traceEvent(trace, {
+        event: "phase",
+        name: "appearance",
+        status: "failed",
+        detail: { reason: describeError(error) },
+      });
+      services.logger?.warn("施予状态效果后外观重算失败", error);
+    }
+  }
 }
 
 export async function advanceWorld(

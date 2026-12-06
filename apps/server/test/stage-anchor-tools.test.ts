@@ -236,7 +236,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       { actions: [{ kind: "add_anchor", label: "壁龛" }] },
       true,
     );
-    expect(ok).toBe(false);
+    expect(ok.ok).toBe(false);
     const memory = (await getGameMemories(handle.db, created.game.id)).find(
       (item) => item.name === "灰烬门廊",
     );
@@ -275,7 +275,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       },
       true,
     );
-    expect(tooMany).toBe(false);
+    expect(tooMany.ok).toBe(false);
     memory = (await getGameMemories(handle.db, created.game.id)).find(
       (item) => item.name === "灰烬门廊",
     );

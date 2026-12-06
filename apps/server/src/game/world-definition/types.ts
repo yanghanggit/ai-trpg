@@ -92,6 +92,10 @@ export type Stage = {
   anchors?: readonly StageAnchorDefinition[];
   /** 舞台自身的能力清单；必须显式列出。 */
   actions: readonly StageActionKind[];
+  /**
+   * 本舞台可以施予的状态效果目录；施予时按时长落上，目标身上已有同 `key` 的只刷新时长。
+   */
+  statusEffects?: readonly StatusEffectInput[];
   /** 是否禁止 teleport 进出；普通 move 不受影响。 */
   teleportBlocked?: boolean;
 };

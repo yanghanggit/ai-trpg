@@ -411,6 +411,7 @@ export type ItemEventKind = Extract<
 /** stage 的一次仲裁动作；与 actor / world 的计划同构，都是有序动作列表。 */
 export type StageAction =
   | { kind: "submit_environment"; environment: string }
+  | { kind: "apply_status_effect"; targetActorName: string; effectName: string }
   | { kind: "notify_world"; notification: string }
   | { kind: "open_passage"; targetStageName: string }
   | { kind: "add_anchor"; label: string; description?: string }
@@ -585,7 +586,7 @@ export type ActorState = {
   /** 穿戴改过、外观还欠一次重算：玩家回合里「这身还没交出去」。 */
   appearanceStale: boolean;
   /**
-   * 身上带着的状态效果；只在建局时注入，运行时维护剩余时长，不新增效果。
+   * 身上带着的状态效果：建局时注入，之后只能由舞台的 `apply_status_effect` 新增或刷新时长。
    * 效果是属性来源而不是属性本身，所以不进 `stats`。
    */
   statusEffects: readonly StatusEffect[];
@@ -606,6 +607,8 @@ export type StageState = {
   profile: string;
   environment: string;
   anchors: StageAnchorState[];
+  /** 本舞台可以施予的状态效果（内容层声明）；不是在场角色身上已有的那些。 */
+  statusEffects: readonly StatusEffect[];
   ordinal: number;
   teleportBlocked: boolean;
   actors: ActorState[];
@@ -945,10 +948,23 @@ export type ActorTurnResult = TurnDelivery & {
   deathTasks?: DeathTaskState[];
 };
 
+/** 一次施予的落账结果；`appearanceChanged` 的那些还要由推理端重算外观。 */
+export type StageEffectOutcome = {
+  actorId: string;
+  actorName: string;
+  effectName: string;
+  /** 新增 / 只刷新了时长 / 什么都没变。 */
+  change: "added" | "refreshed" | "unchanged";
+  /** 这次变化改变了别人看得见的样子，需要重算外观。 */
+  appearanceChanged: boolean;
+};
+
 export type StageTurnResult = TurnDelivery & {
   ok: boolean;
   plan: StagePlan | null;
   loopSuccess: boolean;
+  /** 本轮施予的回执；`appearanceChanged` 的那些由 `advanceStage` 补外观重算。 */
+  effects: StageEffectOutcome[];
 };
 
 export type WorldTurnResult = TurnDelivery & {

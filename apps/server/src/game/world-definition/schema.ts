@@ -22,6 +22,7 @@ const actionKindSchema = z.enum(INNATE_ACTION_KINDS);
 
 const stageActionSchema = z.enum([
   "submit_environment",
+  "apply_status_effect",
   "notify_world",
   "open_passage",
   "add_anchor",
@@ -72,37 +73,10 @@ const stageAnchorSchema = z
   })
   .strict();
 
-const stageSchema = z
-  .object({
-    key: z.string().min(1),
-    name: z.string().min(1),
-    profile: z.string(),
-    environment: z.string(),
-    anchors: z.array(stageAnchorSchema).max(MAX_STAGE_ANCHORS).optional(),
-    actions: z.array(stageActionSchema),
-    teleportBlocked: z.boolean().optional(),
-  })
-  .strict();
-
 /**
- * 技艺：把几个动作捆在一个名字下的内容单元。
- *
- * 动作只能是没有携带者的固有动作：`strike` / `cleave` 由武器借出、`use` 由身上的道具借出。
- */
-const skillSchema = z
-  .object({
-    key: z.string().trim().min(1),
-    name: z.string().trim().min(1),
-    description: z.string().trim().min(1),
-    actions: z.array(actionKindSchema).min(1),
-  })
-  .strict();
-
-/**
- * 状态效果：开局带上的静态属性调整、剩余时长与每回合固定数值后果。
- *
- * `duration` 省略即永久（-1）；非负整数按 actor 回合递减。哪些属性可以调由 `invariants`
- * 收紧到有结算读点的源属性。
+ * 状态效果：静态属性调整、剩余时长与每回合固定数值后果。角色与舞台共用这份形状：
+ * 角色带开局状态，舞台声明自己能施予哪些。`duration` 省略即永久（-1），非负整数按
+ * actor 回合递减；可调的属性由 `invariants` 收紧到有结算读点的源属性。
  */
 const statusEffectSchema = z
   .object({
@@ -120,6 +94,34 @@ const statusEffectSchema = z
       .optional(),
     /** 看见的样子：一句可见文本，进外观公式；不写就是看不见的效果。 */
     appearance: z.string().trim().min(1).max(MAX_STATUS_EFFECT_APPEARANCE).optional(),
+  })
+  .strict();
+
+const stageSchema = z
+  .object({
+    key: z.string().min(1),
+    name: z.string().min(1),
+    profile: z.string(),
+    environment: z.string(),
+    anchors: z.array(stageAnchorSchema).max(MAX_STAGE_ANCHORS).optional(),
+    actions: z.array(stageActionSchema),
+    /** 本舞台可以施予的状态效果；形状与角色自带的那些完全一致。 */
+    statusEffects: z.array(statusEffectSchema).optional(),
+    teleportBlocked: z.boolean().optional(),
+  })
+  .strict();
+
+/**
+ * 技艺：把几个动作捆在一个名字下的内容单元。
+ *
+ * 动作只能是没有携带者的固有动作：`strike` / `cleave` 由武器借出、`use` 由身上的道具借出。
+ */
+const skillSchema = z
+  .object({
+    key: z.string().trim().min(1),
+    name: z.string().trim().min(1),
+    description: z.string().trim().min(1),
+    actions: z.array(actionKindSchema).min(1),
   })
   .strict();
 

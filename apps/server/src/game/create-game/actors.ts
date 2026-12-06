@@ -143,7 +143,7 @@ async function insertActor(
 ): Promise<string> {
   const actorId = randomUUID();
   const stats = toStats(actor.stats);
-  // 效果只在建局时注入；之后 actor 行是唯一真相，内容改了也不回改已建的局。
+  // 角色自带的效果只在建局时注入；之后 actor 行是唯一真相，改内容不回改已建的局。
   const statusEffects = (actor.statusEffects ?? []).map(toStatusEffect);
   await tx.insert(actors).values({
     id: actorId,
