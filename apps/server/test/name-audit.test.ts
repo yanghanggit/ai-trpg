@@ -18,6 +18,7 @@ import {
   nameAuditEnabled,
   playerMove,
   playerSay,
+  playerTurn,
   renderNameLeakReport,
   runActorTurn,
   takeActorControl,
@@ -525,6 +526,25 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
       communicationKind: "say",
       dialogue: "记住这个名字：无名者。",
     });
+  });
+
+  it("玩家用真名当称呼，审计不把它算成泄漏", async () => {
+    const created = await createMonasteryGame("名字审计起真名测试局");
+    const cinder = await actorByName(created.game.slug, "小狗“煤渣”");
+    await takeActorControl(handle.db, created.game.slug, "小狗“煤渣”");
+
+    // 起名只要求编号存在、不是自己：用对方的真名当称呼是合法的。
+    const named = await playerTurn(handle.db, created.game.slug, "小狗“煤渣”", {
+      identities: [{ target: "小鼠“坏运气”", name: "小鼠“坏运气”" }],
+    });
+    expect(named.ok).toBe(true);
+
+    // 这条认知把真名写进了自己的记忆，所以「记忆里出现真名」本身已经成立。
+    const memory = await loadAgentMemory(handle.db, created.game.id, "actor", cinder.id);
+    expect(memory?.messages.some((item) => item.content.includes("小鼠“坏运气”"))).toBe(true);
+
+    const report = await auditGameNameLeaks(handle.db, created.game.slug);
+    expect(report.leaks).toEqual([]);
   });
 
   it("writes a warning when the runtime audit is enabled", async () => {
