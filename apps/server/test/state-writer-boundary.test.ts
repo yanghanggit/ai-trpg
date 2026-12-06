@@ -13,6 +13,7 @@ const GAME_DIR = fileURLToPath(new URL("../src/game", import.meta.url));
  */
 const STATE_WRITERS: readonly { name: string; allowed: readonly string[] }[] = [
   { name: "setStageEnvironment", allowed: ["agents/stage-turn/effects.ts"] },
+  { name: "setStageAnchors", allowed: ["agents/stage-turn/effects.ts"] },
   {
     name: "recordAppearance",
     allowed: ["agents/appearance/record.ts", "create-game/actors.ts"],

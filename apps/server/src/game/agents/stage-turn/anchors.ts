@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { GameError } from "../../errors";
+import { anchorTextError } from "../../kernel/anchor-text";
 import { MAX_STAGE_ANCHORS } from "../../kernel/limits";
 import type { StageAction } from "../../kernel/types";
 
@@ -23,11 +24,9 @@ function anchorText(
   what: string,
 ): string {
   const value = text.trim();
-  if (value.length === 0) {
-    throw new GameError("invalid_action", `${what} 不能为空。`);
-  }
-  if (/[\r\n]/.test(value)) {
-    throw new GameError("invalid_action", `${what} 不能换行。`);
+  const error = anchorTextError(value, what);
+  if (error !== undefined) {
+    throw new GameError("invalid_action", error);
   }
   guard(value, what);
   return value;

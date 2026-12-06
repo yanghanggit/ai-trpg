@@ -2,6 +2,7 @@ import { z } from "zod";
 import { INNATE_ACTION_KINDS } from "../actions";
 import { isValidForm } from "../agents/appearance/form";
 import { NAME_MARKER_PATTERN } from "../kernel/addressing";
+import { anchorTextError } from "../kernel/anchor-text";
 import { statsSchema } from "../kernel/attributes";
 import { MAX_STAGE_ANCHORS } from "../kernel/limits";
 import { MAX_STATUS_EFFECT_APPEARANCE } from "../kernel/status-effects";
@@ -49,11 +50,24 @@ const worldSignatureNameSchema = z.strictObject({
   name: signatureNameSchema,
 });
 
+/** 锚点文本与运行时共用同一条形状规则：trim 后非空、不含换行。 */
+function anchorTextSchema(what: string) {
+  return z
+    .string()
+    .trim()
+    .superRefine((value, ctx) => {
+      const error = anchorTextError(value, what);
+      if (error !== undefined) {
+        ctx.addIssue({ code: "custom", message: error });
+      }
+    });
+}
+
 const stageAnchorSchema = z
   .object({
     key: z.string().trim().min(1),
-    label: z.string().trim().min(1),
-    description: z.string().trim().optional(),
+    label: anchorTextSchema("锚点 label"),
+    description: anchorTextSchema("锚点 description").optional(),
     items: z.array(itemSchema).optional(),
   })
   .strict();

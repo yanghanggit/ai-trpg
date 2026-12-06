@@ -442,6 +442,29 @@ describe("world content validation", () => {
     ]);
   });
 
+  it("rejects anchor text the runtime could not write", () => {
+    const cases = [
+      { anchor: { key: "latch", label: "门\n闩" }, error: /锚点 label 不能换行/ },
+      {
+        anchor: { key: "latch", label: "门闩", description: "门板内侧。\n还有灰。" },
+        error: /锚点 description 不能换行/,
+      },
+      {
+        anchor: { key: "latch", label: "门闩", description: "   " },
+        error: /锚点 description 不能为空/,
+      },
+    ];
+    for (const { anchor, error } of cases) {
+      const world = {
+        ...TEST_WORLD,
+        stages: TEST_WORLD.stages.map((stage, index) =>
+          index === 0 ? { ...stage, anchors: [anchor] } : stage,
+        ),
+      };
+      expect(() => parseWorldContent(world)).toThrow(error);
+    }
+  });
+
   it("rejects anchors that leak actor names or system references", () => {
     for (const label of ["守烬人的门闩", "#12 门闩"]) {
       const world = {
