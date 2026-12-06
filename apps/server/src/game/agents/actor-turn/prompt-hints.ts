@@ -1,13 +1,16 @@
+import { ACTION_TOOL_NAMES } from "../../actions";
 import { isHandleRef } from "../../kernel/addressing";
 import type { ActorTurnContext } from "./context";
+import { ACTOR_TOOL_NAMES } from "./tool-names";
 
 /**
  * 任务提示词里的「按能力出现的提示」：每条只管一件事，空字符串表示这轮不适用。
  *
  * 分工是硬的：**单个工具怎么用、参数与代价，写在工具描述里**（工具只在能做的时候出现在
  * 列表里，所以这类规则天然按能力出现，不需要在提示词里再抄一遍）。这里只放工具描述
- * 管不了的事——跨工具的先后顺序（先 inspect 再取），以及本轮没有对应工具可调时的取舍
- * （没武器也没 brawl 就说清不能攻击）。
+ * 管不了的事——跨工具的先后顺序，以及本轮没有对应工具可调时的取舍。
+ *
+ * 工具名一律从工具定义里取，与工具表同源；提示里不写死名字。
  *
  * 换装不在其列：`wear` 不借出别的动作，穿上要到下一回合才进可用清单
  * （`settle-plan/resolve.ts` 在计划开始时一次性读动作来源），所以没有可提醒的顺序。
@@ -23,17 +26,20 @@ function attackKinds(context: ActorTurnContext): readonly ("strike" | "cleave")[
   return (["strike", "cleave"] as const).filter((kind) => context.allowed.includes(kind));
 }
 
-const knowledgeHint: Hint = () =>
-  "当问题涉及任何进入该世界的人都可能观察、询问或从公开记载中得知的固定事实，而当前舞台与记忆无法直接确认时，必须先调用 query 检索，再回答或行动；不要用常识补全，也不要把检索结果当成亲眼所见。query 只读、不占行动名额，不提供角色秘密或当前状态。";
+const knowledgeHint: Hint = () => {
+  const query = ACTOR_TOOL_NAMES.query;
+  return `当问题涉及任何进入该世界的人都可能观察、询问或从公开记载中得知的固定事实，而当前舞台与记忆无法直接确认时，必须先调用 ${query} 检索，再回答或行动；不要用常识补全，也不要把检索结果当成亲眼所见。${query} 只读、不占行动名额，不提供角色秘密或当前状态。`;
+};
 
 // 只有名单里还有 `#编号` 时才提醒起名；已有名字也可以按 # 重新记录来更新称呼。
 const identityHint: Hint = (context) => {
   const unknownTargets = context.targets.filter(isHandleRef);
-  const base =
-    "行动对象写你对它的称呼（名单里的名字）；还不知道名字、或者两个人同名时写 `#编号`。编号是系统占位，绝不能说出口。use 的 targetAnchor 只能从当前舞台的「可交互锚点」里选，不能自己写位置描述。";
-  return unknownTargets.length === 0
-    ? base
-    : `${base}名单里还有 \`#编号\`：可以用 recognize_identity 把它记成你认得的称呼；需要改名时对同一个编号再记一次。`;
+  const base = `行动对象写你对它的称呼（名单里的名字）；还不知道名字、或者两个人同名时写 \`#编号\`。编号是系统占位，绝不能说出口。${ACTION_TOOL_NAMES.use} 的 targetAnchor 只能从当前舞台的「可交互锚点」里选，不能自己写位置描述。`;
+  if (unknownTargets.length === 0) {
+    return base;
+  }
+  const recognize = ACTOR_TOOL_NAMES.recognizeIdentity;
+  return `${base}名单里还有 \`#编号\`：可以用 ${recognize} 把它记成你认得的称呼；需要改名时对同一个编号再记一次。`;
 };
 
 // 攻击是能力面：引擎不自动授予 brawl，没武器时能用什么完全由角色固有声明决定。
@@ -43,17 +49,19 @@ const unarmedHint: Hint = (context) => {
     return "";
   }
   return context.allowed.includes("brawl")
-    ? "当前没有能出手的武器：近战只能用 brawl（身体攻击，不吃武器数值）。"
-    : "当前既没有能出手的武器，也没有 brawl：本轮无法发起攻击。";
+    ? `当前没有能出手的武器：近战只能用 ${ACTION_TOOL_NAMES.brawl}（身体攻击，不吃武器数值）。`
+    : `当前既没有能出手的武器，也没有 ${ACTION_TOOL_NAMES.brawl}：本轮无法发起攻击。`;
 };
 
-// 取物前通常要先看清名字：inspect 与 steal / loot 各占一次行动，所以分两回合走。
+// 取物前通常要先看清名字：查看与取物各占一次行动，所以分两回合走。
 // 查看与窃取都会留痕：这条提示只说先后，代价写在各自工具描述里。
-const inspectHint: Hint = (context) =>
-  context.allowed.includes("inspect") &&
-  (context.allowed.includes("steal") || context.allowed.includes("loot"))
-    ? "不知道对方身上有什么、或者记不准道具名时，先 inspect 看清，下个回合再取。查看会惊动目标，别当成免费的侦察。"
-    : "";
+const inspectHint: Hint = (context) => {
+  const canTake = context.allowed.includes("steal") || context.allowed.includes("loot");
+  if (!context.allowed.includes("inspect") || !canTake) {
+    return "";
+  }
+  return `不知道对方身上有什么、或者记不准道具名时，先 ${ACTION_TOOL_NAMES.inspect} 看清，下个回合再取。查看会惊动目标，别当成免费的侦察。`;
+};
 
 /** 顺序即提示词的顺序；空提示自然消失。 */
 const HINTS: readonly Hint[] = [knowledgeHint, identityHint, unarmedHint, inspectHint];

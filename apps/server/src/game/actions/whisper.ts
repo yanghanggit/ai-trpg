@@ -7,12 +7,13 @@ import { appendCommunicationObservations, appendStageMemory } from "../observati
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedWhisper } from "../settle-plan/types";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildWhisperTool(targets: readonly string[]): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "whisper",
+      name: ACTION_TOOL_NAMES.whisper,
       description: "把一次耳语加入计划：对当前舞台的一个角色低声说话，只有对方能听见。",
       parameters: {
         type: "object",
@@ -35,11 +36,14 @@ export function parseWhisper(args: Record<string, unknown>): WhisperAction {
   const targetActorHandle =
     typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
   if (message.trim().length === 0) {
-    throw new GameError("invalid_action", "whisper 需要非空 message");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.whisper} 需要非空 message`);
   }
   assertNoSystemReference(message);
   if (targetActorHandle.length === 0) {
-    throw new GameError("invalid_action", "whisper 需要非空 targetActorHandle");
+    throw new GameError(
+      "invalid_action",
+      `${ACTION_TOOL_NAMES.whisper} 需要非空 targetActorHandle`,
+    );
   }
   return { kind: "whisper", targetActorHandle, message };
 }
@@ -52,7 +56,7 @@ export function resolveWhisper(
 ): ResolvedWhisper {
   assertNoSystemReference(action.message);
   if (target.id === actorId) {
-    throw new GameError("invalid_action", "whisper 的目标不能是自己");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.whisper} 的目标不能是自己`);
   }
   return { kind: "whisper", action, stage, target };
 }

@@ -12,6 +12,7 @@ import {
   EQUIPMENT_SLOT_LABELS,
   ITEM_KIND_LABELS,
 } from "../../kernel/types";
+import { APPEARANCE_TOOL_NAMES } from "./tool-names";
 
 /**
  * 外观渲染的提交契约与共享片段。
@@ -25,7 +26,7 @@ export function buildSubmitAppearanceTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "submit_appearance",
+      name: APPEARANCE_TOOL_NAMES.submit,
       description: "提交渲染后的当前可见外观。",
       parameters: {
         type: "object",
@@ -131,7 +132,7 @@ export const VISIBILITY_RULES = `穿戴只由上面列出的道具构成：除�
 
 穿戴不等于露出：只写从外面能看见的部分。被外层遮住的部分与收在里面看不见的东西不要提，也不为了提到它去改写外形。
 
-只写可见外观，不写心理、名字与规则；不要解释过程。产出是第三人称、不带名字与引用的可见描述。完成后调用 submit_appearance 提交。`;
+只写可见外观，不写心理、名字与规则；不要解释过程。产出是第三人称、不带名字与引用的可见描述。完成后调用 ${APPEARANCE_TOOL_NAMES.submit} 提交。`;
 
 /** 有可见效果时才追加的一句：效果压在当前样子上，不新增穿戴。 */
 const EFFECT_RULES = `状态写的是此刻压在身上、看得见的痕迹：只改可见的表面，不新增穿戴、不改形态，也不替人宣布新的事实。与穿戴或形态冲突时，以状态为准。`;

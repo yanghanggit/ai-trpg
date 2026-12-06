@@ -5,6 +5,7 @@ import { GameError } from "../../errors";
 import { getGameState } from "../../game-state";
 import { getGameMemories } from "../../memory";
 import { buildStoryInput, buildStorySystemPrompt } from "./prompt";
+import { STORY_TOOL_NAMES } from "./tool-names";
 import {
   buildListMemoriesTool,
   buildReadEventsTool,
@@ -76,7 +77,7 @@ export async function runStory(
       [submitStoryTool.function.name]: (args) => {
         const text = typeof args.story === "string" ? args.story.trim() : "";
         if (text.length === 0) {
-          throw new GameError("invalid_action", "submit_story 需要非空 story");
+          throw new GameError("invalid_action", `${STORY_TOOL_NAMES.submit} 需要非空 story`);
         }
         const missing = memories
           .map((memory) => memoryKey(memory.ownerType, memory.name))
@@ -85,7 +86,7 @@ export async function runStory(
           throw new GameError("invalid_action", `还有未读取的实体记忆: ${missing.join(", ")}`);
         }
         if (!eventsRead) {
-          throw new GameError("invalid_action", "提交前必须先调用 read_events");
+          throw new GameError("invalid_action", `提交前必须先调用 ${STORY_TOOL_NAMES.readEvents}`);
         }
         story = text;
         return "story 已提交";

@@ -100,6 +100,8 @@ export function isSlotActionKind(kind: CarriedActionKind): kind is SlotActionKin
   return (SLOT_ACTION_KINDS as readonly string[]).includes(kind);
 }
 
+export { ACTION_TOOL_NAMES } from "./tool-names";
+
 export const ACTION_SUMMARIES: Record<ActionKind, string> = {
   say: "对目标公开说话",
   whisper: "对目标耳语，只有对方听见",

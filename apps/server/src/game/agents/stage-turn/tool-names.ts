@@ -1,0 +1,27 @@
+import type { StageActionKind } from "../../kernel/types";
+
+/**
+ * 舞台回合的工具名：六个仲裁动作 + 收尾。
+ *
+ * 工具表、提示词、拒绝文案都从这里取。动作工具的键按 kind 排，好让「按能力出现」
+ * 的那部分提示词按 kind 取名字。
+ */
+export const STAGE_TOOL_NAMES = {
+  submitEnvironment: "submit_environment",
+  notifyWorld: "notify_world",
+  openPassage: "open_passage",
+  addAnchor: "add_anchor",
+  removeAnchor: "remove_anchor",
+  updateAnchor: "update_anchor",
+  finishTurn: "finish_stage_turn",
+} as const;
+
+/** kind → 工具名：动作工具的显示名与工具表同源。 */
+export const STAGE_ACTION_TOOL_NAMES = {
+  submit_environment: STAGE_TOOL_NAMES.submitEnvironment,
+  notify_world: STAGE_TOOL_NAMES.notifyWorld,
+  open_passage: STAGE_TOOL_NAMES.openPassage,
+  add_anchor: STAGE_TOOL_NAMES.addAnchor,
+  remove_anchor: STAGE_TOOL_NAMES.removeAnchor,
+  update_anchor: STAGE_TOOL_NAMES.updateAnchor,
+} as const satisfies Record<StageActionKind, string>;

@@ -10,6 +10,7 @@ import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedEquip } from "../settle-plan/types";
 import { parseNameList } from "./names";
 import type { ActionResult } from "./registry";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 import { applyWearChanges, resolveEquipChanges } from "./wear";
 
 const SLOT_LABELS = EQUIPMENT_SLOTS.map((slot) => `${slot}（${EQUIPMENT_SLOT_LABELS[slot]}）`).join(
@@ -29,7 +30,7 @@ export function buildEquipTool(wearableItemNames: readonly string[]): ToolDefini
   return {
     type: "function",
     function: {
-      name: "equip",
+      name: ACTION_TOOL_NAMES.equip,
       description:
         `把背包里的道具穿上：穿到哪个槽由大类决定（${SLOT_LABELS}），不用指定。` +
         `一次可以给多件（最多 ${MAX_EQUIP_ITEMS} 件，一个槽一件）；同槽原本那件会被换下来，仍留在背包里。这算一个行动。`,
@@ -65,7 +66,7 @@ export function parseSlot(value: unknown): EquipmentSlot {
 export function parseEquip(args: Record<string, unknown>): EquipAction {
   const itemNames = parseNameList(args.itemNames, "equip");
   if (itemNames.length === 0) {
-    throw new GameError("invalid_action", "equip 的 itemNames 不能为空");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.equip} 的 itemNames 不能为空`);
   }
   if (itemNames.length > MAX_EQUIP_ITEMS) {
     throw new GameError(

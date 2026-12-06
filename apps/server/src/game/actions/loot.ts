@@ -10,6 +10,7 @@ import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedLoot } from "../settle-plan/types";
 import { parseNameList } from "./names";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
  * 搜刮尸体：与 `pickup` 平行的取物入口，对象只能是同舞台的尸体。
@@ -22,7 +23,7 @@ export function buildLootTool(targetActorHandles: readonly string[]): ToolDefini
   return {
     type: "function",
     function: {
-      name: "loot",
+      name: ACTION_TOOL_NAMES.loot,
       description:
         "把一次搜刮加入计划：从同舞台的尸体上取走道具，在场的人都看得见。尸体身上正穿着的武器、护甲与饰品拿不走，与活人一致。省略 itemNames 就取走其余全部。只能对尸体，活人用 steal。",
       parameters: {
@@ -52,7 +53,7 @@ export function parseLoot(args: Record<string, unknown>): LootAction {
   const targetActorHandle =
     typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
   if (targetActorHandle.length === 0) {
-    throw new GameError("invalid_action", "loot 需要非空 targetActorHandle");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.loot} 需要非空 targetActorHandle`);
   }
   const raw = args.itemNames;
   if (raw === undefined) {

@@ -10,6 +10,7 @@ import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedUse } from "../settle-plan/types";
 import { applyItemAction } from "../settlement";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildUseTool(
   availableItemNames: readonly string[],
@@ -20,7 +21,7 @@ export function buildUseTool(
   return {
     type: "function",
     function: {
-      name: "use",
+      name: ACTION_TOOL_NAMES.use,
       description:
         "把一次使用道具加入计划：使用一件自己带在身上的道具，作用于一个角色或当前舞台（二选一）。",
       parameters: {
@@ -66,10 +67,13 @@ export function parseUse(args: Record<string, unknown>): UseAction {
     typeof args.targetStageName === "string" ? args.targetStageName.trim() : "";
   const targetAnchor = typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
   if (itemName.length === 0) {
-    throw new GameError("invalid_action", "use 需要非空 itemName");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.use} 需要非空 itemName`);
   }
   if ((targetActorHandle.length === 0) === (targetStageName.length === 0)) {
-    throw new GameError("invalid_action", "use 需要 targetActorHandle 或 targetStageName 二选一");
+    throw new GameError(
+      "invalid_action",
+      `${ACTION_TOOL_NAMES.use} 需要 targetActorHandle 或 targetStageName 二选一`,
+    );
   }
   if (targetAnchor.length > 0 && targetStageName.length === 0) {
     throw new GameError("invalid_action", "targetAnchor 只能与 targetStageName 一起使用");
@@ -126,7 +130,7 @@ export async function resolveUse(
     targetStage = stage;
   } else {
     if (!targetActor) {
-      throw new GameError("invalid_action", "use 缺少目标");
+      throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.use} 缺少目标`);
     }
     // 目标不要求存活：对尸体使用道具同样合法（例如未来的复活类玩法）。
     target = targetActor;

@@ -6,6 +6,7 @@ import type { ResolvedUnequip } from "../settle-plan/types";
 import { parseSlot } from "./equip";
 import { parseNameList } from "./names";
 import type { ActionResult } from "./registry";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 import { applyWearChanges, resolveUnequipChanges } from "./wear";
 
 /**
@@ -18,7 +19,7 @@ export function buildUnequipTool(wornItemNames: readonly string[]): ToolDefiniti
   return {
     type: "function",
     function: {
-      name: "unequip",
+      name: ACTION_TOOL_NAMES.unequip,
       description: "脱下身上穿着的道具：一次可以给多件。脱下的道具仍留在背包里。这算一个行动。",
       parameters: {
         type: "object",
@@ -42,7 +43,7 @@ export function buildUnequipTool(wornItemNames: readonly string[]): ToolDefiniti
 /** 一组槽位；重复给的槽只是同一件事，去掉重复，顺序仍按槽位表。 */
 function parseSlots(raw: unknown): UnequipAction["slots"] {
   if (!Array.isArray(raw)) {
-    throw new GameError("invalid_action", "unequip 的 slots 必须是槽位数组");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.unequip} 的 slots 必须是槽位数组`);
   }
   return [...new Set(raw.map((value) => parseSlot(value)))];
 }
@@ -53,7 +54,7 @@ export function parseUnequip(args: Record<string, unknown>): UnequipAction {
     args.itemNames === undefined ? undefined : parseNameList(args.itemNames, "unequip");
   const slots = args.slots === undefined ? undefined : parseSlots(args.slots);
   if ((itemNames?.length ?? 0) === 0 && (slots?.length ?? 0) === 0) {
-    throw new GameError("invalid_action", "unequip 需要道具名或槽位");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.unequip} 需要道具名或槽位`);
   }
   return {
     kind: "unequip",

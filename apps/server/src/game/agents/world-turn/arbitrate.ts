@@ -10,6 +10,7 @@ import { appendStageDirective } from "../../memory/world-channel";
 import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { listStagesOfWorld } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
+import { WORLD_TOOL_NAMES } from "./tool-names";
 
 /**
  * 把 world 的通知应用到数据库；业务校验失败时写 world memory 并返回 false。
@@ -75,7 +76,7 @@ export async function applyWorldPlan(
       return reject(`本轮最多 ${MAX_WORLD_NOTIFICATIONS_PER_TURN} 条世界通知。`);
     }
     if (!worldActions.includes("notify_stage")) {
-      return reject("world 没有 notify_stage 能力。");
+      return reject(`world 没有 ${WORLD_TOOL_NAMES.notifyStage} 能力。`);
     }
 
     const stageRows = await listStagesOfWorld(tx, world.id);

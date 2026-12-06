@@ -127,7 +127,7 @@ describe("actor 任务提示词", () => {
     expect(task).toContain("1. 查与记");
     expect(task).toContain("2. 做一件：say（");
     expect(task).toContain("move（");
-    expect(task).toContain("3. 收尾：定了就把 finish_turn 与动作工具放在同一次回复里");
+    expect(task).toContain("3. 收尾：finish_turn 与动作工具在同一回复里调用");
   });
 
   it("隐匿中另起一段，说清哪些动作会先暴露", () => {

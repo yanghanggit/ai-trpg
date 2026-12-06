@@ -72,6 +72,8 @@
 
 一个工具在代码里有三个名字，都要由 `function.name`（模型契约）派生，好让 trace 里看到的工具名能直接对上代码：builder 是 `build` + CamelCase，局部变量是 CamelCase + `Tool`、不缩写，多工具 bundle 的键名同局部变量。两个 agent 产出同名工具时，builder 加一个角色前缀区分。守卫是 `test/tool-naming.test.ts`。
 
+工具名只在名字表里写一次：每个回合层一个 `tool-names.ts`（`ACTION_TOOL_NAMES`、`ACTOR_TOOL_NAMES`、`STAGE_TOOL_NAMES`、`WORLD_TOOL_NAMES`，以及词缀、外观、条件、掉落、故事各自的表）。builder 的 `name:`、提示词、工具报错文案都引用表——提示词要写的是「模型要调的那个名字」，写死字符串会在改名时留下读不到的旧词，也会让调用点难找。表的键是概念名，值是工具名；舞台那张另给 `StageActionKind` 的视图，好让「按能力出现」的提示词按 kind 取名字。`dialogue-audit` 的 `VERDICT_TOOL` 是下一段那种单用途常量。
+
 永远不变、单用途、只有一个固定调用点的内部工具才用常量，如 `dialogue-audit` 的 `VERDICT_TOOL`。
 
 ## 记忆模块

@@ -1,6 +1,7 @@
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
 import { assertWorldFaceText, NAME_MARKER_PATTERN } from "../../kernel/addressing";
+import { CONDITIONS_TOOL_NAMES } from "./tool-names";
 
 /**
  * 情景条件的提交契约与校验。
@@ -30,7 +31,7 @@ export function buildSubmitConditionsTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "submit_conditions",
+      name: CONDITIONS_TOOL_NAMES.submit,
       description: "提交死亡造成的可见状态：姿态、表面与结构各一句短事实。",
       parameters: {
         type: "object",
@@ -87,4 +88,4 @@ function parseField(raw: unknown, label: string, actorNames: readonly string[]):
 /** 条件推理共用的写作约束。 */
 export const CONDITION_RULES = `只写看得见的事实，不写观感、比喻与心理，也不解释过程。三个维度各管一件事，不要互相重复。
 
-不写名字与引用：条件会进外观推理与调试面，不能带角色名或 # 编号。完成后调用 submit_conditions 提交。`;
+不写名字与引用：条件会进外观推理与调试面，不能带角色名或 # 编号。完成后调用 ${CONDITIONS_TOOL_NAMES.submit} 提交。`;

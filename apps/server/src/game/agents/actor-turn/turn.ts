@@ -230,8 +230,10 @@ export async function runActorTurn(
     service: options.service,
     maxRounds,
     ...roundProgress(options.onStep),
-    finalRoundHint:
-      "# 最后一轮\n这是本回合最后一次推理机会，本次回复之后本轮结束。已决定做什么，就在这次回复里同时调用动作工具与 finish_turn；仍需信息就在这次回复里一并调完只读工具并立即收尾，不要再留到下一轮。",
+    finalRoundHint: [
+      "# 最后一轮",
+      `这是本回合最后一次推理机会，本次回复之后本轮结束。已决定做什么，就在这次回复里同时调用动作工具与 ${finishTurnTool.function.name}；仍需信息就在这次回复里一并调完只读工具并立即收尾，不要再留到下一轮。`,
+    ].join("\n"),
     errorRetries: DEFAULT_ERROR_RETRIES,
     loopId: randomUUID(),
     ...optional,

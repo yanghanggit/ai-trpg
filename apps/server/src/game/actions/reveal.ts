@@ -8,12 +8,13 @@ import { setActorConcealed } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedReveal } from "../settle-plan/types";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildRevealTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "reveal",
+      name: ACTION_TOOL_NAMES.reveal,
       description:
         "把一次现身加入计划：解除隐匿，让同舞台旁人看见你。只在此刻主动走出来；执行会暴露你的动作时会自动先现身，不必单独调用。",
       parameters: { type: "object", properties: {}, required: [] },

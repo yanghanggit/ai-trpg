@@ -7,12 +7,13 @@ import { appendCommunicationObservations, appendStageMemory } from "../observati
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedAnnounce } from "../settle-plan/types";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildAnnounceTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "announce",
+      name: ACTION_TOOL_NAMES.announce,
       description: "把一次公开宣告加入计划：向当前舞台的所有角色说话，没有指定对象。",
       parameters: {
         type: "object",
@@ -28,7 +29,7 @@ export function buildAnnounceTool(): ToolDefinition {
 export function parseAnnounce(args: Record<string, unknown>): AnnounceAction {
   const message = typeof args.message === "string" ? args.message : "";
   if (message.trim().length === 0) {
-    throw new GameError("invalid_action", "announce 需要非空 message");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.announce} 需要非空 message`);
   }
   assertNoSystemReference(message);
   return { kind: "announce", message };

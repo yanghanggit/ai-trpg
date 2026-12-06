@@ -2,6 +2,28 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { ACTION_TOOL_NAMES } from "../src/game/actions/tool-names";
+import { ACTOR_TOOL_NAMES } from "../src/game/agents/actor-turn/tool-names";
+import { AFFIX_TOOL_NAMES } from "../src/game/agents/affixes/tool-names";
+import { APPEARANCE_TOOL_NAMES } from "../src/game/agents/appearance/tool-names";
+import { CONDITIONS_TOOL_NAMES } from "../src/game/agents/conditions/tool-names";
+import { DEATH_TOOL_NAMES } from "../src/game/agents/death/tool-names";
+import { STAGE_TOOL_NAMES } from "../src/game/agents/stage-turn/tool-names";
+import { STORY_TOOL_NAMES } from "../src/game/agents/story/tool-names";
+import { WORLD_TOOL_NAMES } from "../src/game/agents/world-turn/tool-names";
+
+/** 所有工具名表：`name:` 引用表里的哪一项，这里就要有哪一张。 */
+const NAME_TABLES: Record<string, Record<string, string>> = {
+  ACTION_TOOL_NAMES,
+  ACTOR_TOOL_NAMES,
+  AFFIX_TOOL_NAMES,
+  APPEARANCE_TOOL_NAMES,
+  CONDITIONS_TOOL_NAMES,
+  DEATH_TOOL_NAMES,
+  STAGE_TOOL_NAMES,
+  STORY_TOOL_NAMES,
+  WORLD_TOOL_NAMES,
+};
 
 /**
  * 一个工具在代码里有三个名字：`function.name`（模型契约）、builder 名、调用点局部变量。
@@ -35,7 +57,12 @@ const sourceFiles = (dir: string): string[] =>
     return entry.name.endsWith(".ts") ? [path] : [];
   });
 
-/** 一个函数体里第一个 `name: "..."` 的字符串值。 */
+/**
+ * 一个函数体里第一个 `name:` 的工具名。
+ *
+ * 两种写法都认：字面量，以及 `ACTION_TOOL_NAMES.<kind>`（名字只有一张表，
+ * 表里的值才是工具名，所以这里要查表而不是拿键凑）。
+ */
 const toolNameIn = (node: ts.Node, source: ts.SourceFile): string | undefined => {
   let found: string | undefined;
   const visit = (child: ts.Node): void => {
@@ -45,11 +72,22 @@ const toolNameIn = (node: ts.Node, source: ts.SourceFile): string | undefined =>
     if (
       ts.isPropertyAssignment(child) &&
       ts.isIdentifier(child.name) &&
-      child.name.text === "name" &&
-      ts.isStringLiteralLike(child.initializer)
+      child.name.text === "name"
     ) {
-      found = child.initializer.text;
-      return;
+      if (ts.isStringLiteralLike(child.initializer)) {
+        found = child.initializer.text;
+        return;
+      }
+      const access = child.initializer;
+      if (ts.isPropertyAccessExpression(access) && ts.isIdentifier(access.expression)) {
+        const table = NAME_TABLES[access.expression.text];
+        if (table === undefined) {
+          // 名字来自没登记的表：要么补进 NAME_TABLES，要么这里会报「找不到 function.name」。
+          return;
+        }
+        found = table[access.name.text];
+        return;
+      }
     }
     ts.forEachChild(child, visit);
   };

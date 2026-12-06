@@ -8,6 +8,7 @@ import { assertNotSelf, resolveEquippedItems } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedStrike } from "../settle-plan/types";
 import { applyItemAction } from "../settlement";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
  * 武器动作：动作本身不带道具参数，武器隐式来自 `weapon` 槽。
@@ -19,7 +20,7 @@ export function buildStrikeTool(targetActorHandles: readonly string[]): ToolDefi
   return {
     type: "function",
     function: {
-      name: "strike",
+      name: ACTION_TOOL_NAMES.strike,
       description:
         "把一次挥击加入计划：用 weapon 槽里装备的武器攻击同舞台的一个角色；不判定命中与闪避，伤害由静态词缀直接结算。",
       parameters: {
@@ -41,7 +42,7 @@ export function parseStrike(args: Record<string, unknown>): StrikeAction {
   const targetActorHandle =
     typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
   if (targetActorHandle.length === 0) {
-    throw new GameError("invalid_action", "strike 需要非空 targetActorHandle");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.strike} 需要非空 targetActorHandle`);
   }
   return { kind: "strike", targetActorHandle };
 }

@@ -1,3 +1,4 @@
+import { STAGE_TOOL_NAMES } from "./tool-names";
 /** stage 回合的工具契约：仲裁动作与它们的解析器。
  *
  * 这里只管形状与就地校验；语义（锚点是否重复、通道是否存在）在 `arbitrate.ts`
@@ -19,7 +20,7 @@ export function buildSubmitEnvironmentTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "submit_environment",
+      name: STAGE_TOOL_NAMES.submitEnvironment,
       description:
         "提交本舞台 environment 的完整快照；它是普通写动作，不结束本轮。没有变化就不要调用。",
       parameters: {
@@ -47,7 +48,7 @@ export function buildFinishStageTurnTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "finish_stage_turn",
+      name: STAGE_TOOL_NAMES.finishTurn,
       description: "结束本轮：已暂存的动作按加入顺序落账；没有动作时直接调用它，本轮就是无改动。",
       parameters: {
         type: "object",
@@ -62,7 +63,7 @@ export function buildAddAnchorTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "add_anchor",
+      name: STAGE_TOOL_NAMES.addAnchor,
       description:
         "新增一个可交互锚点；标签舞台内唯一，描述可选。锚点只是可供性，不承载效果与后果。",
       parameters: {
@@ -81,7 +82,7 @@ export function buildRemoveAnchorTool(availableAnchors: readonly string[]): Tool
   return {
     type: "function",
     function: {
-      name: "remove_anchor",
+      name: STAGE_TOOL_NAMES.removeAnchor,
       description: "移除一个可交互锚点；它上面的道具会一起移除。",
       parameters: {
         type: "object",
@@ -102,7 +103,7 @@ export function buildUpdateAnchorTool(availableAnchors: readonly string[]): Tool
   return {
     type: "function",
     function: {
-      name: "update_anchor",
+      name: STAGE_TOOL_NAMES.updateAnchor,
       description:
         "改写一个可交互锚点：提交它的完整文本，省略 description 表示没有描述；改标签不影响挂在上面的道具。",
       parameters: {
@@ -126,7 +127,7 @@ export function buildUpdateAnchorTool(availableAnchors: readonly string[]): Tool
 export function parseAddAnchor(args: Record<string, unknown>): StageAction {
   const label = typeof args.label === "string" ? args.label.trim() : "";
   if (label.length === 0) {
-    throw new GameError("invalid_action", "add_anchor 需要非空 label");
+    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.addAnchor} 需要非空 label`);
   }
   const description = typeof args.description === "string" ? args.description.trim() : "";
   return {
@@ -139,7 +140,7 @@ export function parseAddAnchor(args: Record<string, unknown>): StageAction {
 export function parseRemoveAnchor(args: Record<string, unknown>): StageAction {
   const targetAnchor = typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
   if (targetAnchor.length === 0) {
-    throw new GameError("invalid_action", "remove_anchor 需要非空 targetAnchor");
+    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.removeAnchor} 需要非空 targetAnchor`);
   }
   return { kind: "remove_anchor", targetAnchor };
 }
@@ -148,10 +149,10 @@ export function parseUpdateAnchor(args: Record<string, unknown>): StageAction {
   const targetAnchor = typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
   const label = typeof args.label === "string" ? args.label.trim() : "";
   if (targetAnchor.length === 0) {
-    throw new GameError("invalid_action", "update_anchor 需要非空 targetAnchor");
+    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 targetAnchor`);
   }
   if (label.length === 0) {
-    throw new GameError("invalid_action", "update_anchor 需要非空 label");
+    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 label`);
   }
   const description = typeof args.description === "string" ? args.description.trim() : "";
   return {
@@ -167,7 +168,7 @@ export function buildNotifyWorldTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "notify_world",
+      name: STAGE_TOOL_NAMES.notifyWorld,
       description: `把一条需要世界知晓的舞台报告加入本轮计划。报告只写本舞台已发生的事实与需要裁决的问题，不写裁决、结论与后果；状态描述、担忧与请求知情都不是事实，不要报。`,
       parameters: {
         type: "object",
@@ -186,7 +187,7 @@ export function buildNotifyWorldTool(): ToolDefinition {
 export function parseWorldNotification(args: Record<string, unknown>): string {
   const content = typeof args.content === "string" ? args.content.trim() : "";
   if (content.length === 0) {
-    throw new GameError("invalid_action", "notify_world 需要非空 content");
+    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.notifyWorld} 需要非空 content`);
   }
   return content;
 }
@@ -196,7 +197,7 @@ export function buildOpenPassageTool(sealedStageNames: readonly string[]): ToolD
   return {
     type: "function",
     function: {
-      name: "open_passage",
+      name: STAGE_TOOL_NAMES.openPassage,
       description: `把本舞台通往某个尚未开启的相邻舞台的通道打开，加入本轮计划。`,
       parameters: {
         type: "object",
@@ -217,7 +218,10 @@ export function parseOpenPassage(args: Record<string, unknown>): StageAction {
   const targetStageName =
     typeof args.targetStageName === "string" ? args.targetStageName.trim() : "";
   if (targetStageName.length === 0) {
-    throw new GameError("invalid_action", "open_passage 需要非空 targetStageName");
+    throw new GameError(
+      "invalid_action",
+      `${STAGE_TOOL_NAMES.openPassage} 需要非空 targetStageName`,
+    );
   }
   return { kind: "open_passage", targetStageName };
 }

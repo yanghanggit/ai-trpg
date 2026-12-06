@@ -1,4 +1,4 @@
-import { ACTION_SUMMARIES } from "../../actions";
+import { ACTION_SUMMARIES, ACTION_TOOL_NAMES } from "../../actions";
 import { visitedTeleportTargetsFor } from "../../actor-state";
 import { DEFAULT_ACTOR_MAX_ROUNDS } from "../../default-rounds";
 import { describeEquipmentBrief } from "../../item-state/describe";
@@ -13,6 +13,7 @@ import { describeStageAnchors } from "../../stage-state/describe";
 import type { ActorTurnContext } from "./context";
 import { renderStageEnvironmentForActor, sealedVisitedStageRefsForActor } from "./observed-stage";
 import { renderHints } from "./prompt-hints";
+import { ACTOR_TOOL_NAMES } from "./tool-names";
 import { ACTOR_MEMORY_TOOL_NAMES, ACTOR_READ_ONLY_TOOL_NAMES } from "./tools";
 
 /**
@@ -90,11 +91,13 @@ function renderActorList(context: ActorTurnContext): string {
 
 /** 本轮任务：三步流程 + 按能力出现的提示。 */
 export function renderTask(context: ActorTurnContext, maxRounds: number): string {
+  // 动作清单写工具名而不是 kind：模型看到的、要调用的都是工具名。
   const actionList = context.allowed
-    .map((kind) => `${kind}（${ACTION_SUMMARIES[kind]}）`)
+    .map((kind) => `${ACTION_TOOL_NAMES[kind]}（${ACTION_SUMMARIES[kind]}）`)
     .join("、");
   // 额度为 1 时说「一件」，更多时才报数：句子跟着常量走。
   const doStep = MAX_ACTIONS_PER_TURN === 1 ? "做一件" : `最多做 ${MAX_ACTIONS_PER_TURN} 件事`;
+  const finishTurn = ACTOR_TOOL_NAMES.finishTurn;
   const concealment = context.current?.actor.concealed
     ? "\n\n你在隐匿中：移动、传送、等待、换装、查看与远端传话不会暴露你；说话、攻击、递物、拾取、搜刮、使用、对上会先暴露你。"
     : "";
@@ -105,7 +108,7 @@ export function renderTask(context: ActorTurnContext, maxRounds: number): string
 
 1. 查与记：不确定的先查（${ACTOR_READ_ONLY_TOOL_NAMES.join("、")}，只读）；要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。两类都不占行动名额，可以放在同一次回复里，并在前几轮做完。
 2. ${doStep}：${actionList}。动作工具只暂存，不落账。
-3. 收尾：定了就把 finish_turn 与动作工具放在同一次回复里。不调它，推理会一直跑到轮数上限，最后落账的是你最后一次写入的那一份。${concealment}
+3. 收尾：${finishTurn} 与动作工具在同一回复里调用。不调用则推理跑到轮数上限，落账最后一次写入。${concealment}
 
 ${renderHints(context)}`;
 }

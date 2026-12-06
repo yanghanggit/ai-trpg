@@ -3,6 +3,7 @@ import type { GameStateSlice, StageState } from "../../kernel/types";
 import { isAlive } from "../../lookup";
 import { describeStageAnchors } from "../../stage-state/describe";
 import { type StageTurnContext, stageTurnContext } from "./context";
+import { STAGE_ACTION_TOOL_NAMES, STAGE_TOOL_NAMES } from "./tool-names";
 
 /**
  * 舞台本轮的本舞台观察与仲裁规则；仲裁与探针共用。
@@ -20,9 +21,11 @@ export function renderStageTurnInput(context: StageTurnContext): string {
   const canSubmit = allowed.includes("submit_environment");
   const canOpen = allowed.includes("open_passage");
   const canNotify = allowed.includes("notify_world");
-  const anchorTools = (["add_anchor", "remove_anchor", "update_anchor"] as const).filter((kind) =>
-    allowed.includes(kind),
-  );
+  // 工具名只来自名字表：改名字不会在提示词里留下旧词。
+  const finishTurn = STAGE_TOOL_NAMES.finishTurn;
+  const anchorTools = (["add_anchor", "remove_anchor", "update_anchor"] as const)
+    .filter((kind) => allowed.includes(kind))
+    .map((kind) => STAGE_ACTION_TOOL_NAMES[kind]);
   const visibleActors = stage.actors.filter((actor) => !actor.concealed);
   const concealedActors = stage.actors.filter((actor) => actor.concealed);
   const actorLines =
@@ -60,13 +63,17 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿）`).join("\n")}
           "锚点不承载效果与后果；某个锚点要怎么才算可用（例如必须先完成某件事），写在本舞台设定里，由你仲裁。",
         ]
       : ["可交互锚点由内容层固定，本轮不提交、也不能修改；它们只是可供性，不是状态。"]),
-    ...(canOpen ? ["打开未开启的通道用 open_passage；它不通知世界，也不改变对面舞台。"] : []),
-    ...(canNotify
+    ...(canOpen
       ? [
-          "需要向世界报告时用 notify_world，写清发生了什么与需要裁决什么；只更新 environment 不会让世界知道。本舞台设定明确要求报告世界的事实，必须使用 notify_world。",
+          `打开未开启的通道用 ${STAGE_ACTION_TOOL_NAMES.open_passage}；它不通知世界，也不改变对面舞台。`,
         ]
       : []),
-    "读完就调用 finish_stage_turn 收尾；写动作与收尾可以放在同一次回复里，没有改动就直接收尾。",
+    ...(canNotify
+      ? [
+          `需要向世界报告时用 ${STAGE_ACTION_TOOL_NAMES.notify_world}，写清发生了什么与需要裁决什么；只更新 environment 不会让世界知道。本舞台设定明确要求报告世界的事实，必须使用 ${STAGE_ACTION_TOOL_NAMES.notify_world}。`,
+        ]
+      : []),
+    `读完就调用 ${finishTurn} 收尾；写动作与收尾可以放在同一次回复里，没有改动就直接收尾。`,
     "本轮会写库的动作最多：environment 一次、锚点一次、通道一条、world 通知两条。",
   ];
 

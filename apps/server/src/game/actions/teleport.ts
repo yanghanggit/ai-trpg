@@ -11,12 +11,13 @@ import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor, WorldRow } from "../persistence/rows";
 import { recordStageVisit } from "../persistence/visits";
 import type { ResolvedTeleport } from "../settle-plan/types";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildTeleportTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "teleport",
+      name: ACTION_TOOL_NAMES.teleport,
       description:
         "传送到一个舞台；写它的真名（不能用 #编号）。一次跳跃，不沿路径移动，也不产生中间舞台的观察。",
       parameters: {
@@ -43,11 +44,14 @@ export function parseTeleport(args: Record<string, unknown>): TeleportAction {
   const targetStageName =
     typeof args.targetStageName === "string" ? args.targetStageName.trim() : "";
   if (targetStageName.length === 0) {
-    throw new GameError("invalid_action", "teleport 需要非空 targetStageName");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.teleport} 需要非空 targetStageName`);
   }
   const target = targetStageName;
   if (isHandleRef(target)) {
-    throw new GameError("invalid_action", "teleport 需要目标舞台的真名，不能用 #编号");
+    throw new GameError(
+      "invalid_action",
+      `${ACTION_TOOL_NAMES.teleport} 需要目标舞台的真名，不能用 #编号`,
+    );
   }
   return { kind: "teleport", targetStageName: target };
 }

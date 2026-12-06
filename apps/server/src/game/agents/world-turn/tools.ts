@@ -1,3 +1,4 @@
+import { WORLD_TOOL_NAMES } from "./tool-names";
 /**
  * world 裁决动作的工具契约：模型看得见的形状 + 把参数变回 `WorldAction` 的解析器。
  *
@@ -17,7 +18,7 @@ export function buildWorldLookStageTool(state: GameStateSlice): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "look_stage",
+      name: WORLD_TOOL_NAMES.lookStage,
       description:
         "查看当前世界中某个舞台的设定、环境、角色、可交互锚点及其上的道具与可去方向。只读，可多次调用。",
       parameters: {
@@ -40,7 +41,7 @@ export function buildNotifyStageTool(stageNames: readonly string[]): ToolDefinit
   return {
     type: "function",
     function: {
-      name: "notify_stage",
+      name: WORLD_TOOL_NAMES.notifyStage,
       description:
         "把一条世界裁决或世界级变化下发给指定舞台，写入该舞台 memory，供其下一回合读取。",
       parameters: {
@@ -62,12 +63,15 @@ export function buildNotifyStageTool(stageNames: readonly string[]): ToolDefinit
   };
 }
 
-/** 解析 notify_stage。 */
+/** 解析下发裁决。 */
 export function parseNotifyStage(args: Record<string, unknown>): WorldAction {
   const stageName = typeof args.stageName === "string" ? args.stageName.trim() : "";
   const content = typeof args.content === "string" ? args.content.trim() : "";
   if (stageName.length === 0 || content.length === 0) {
-    throw new GameError("invalid_action", "notify_stage 需要非空 stageName 与 content");
+    throw new GameError(
+      "invalid_action",
+      `${WORLD_TOOL_NAMES.notifyStage} 需要非空 stageName 与 content`,
+    );
   }
   return { kind: "notify_stage", stageName, content };
 }
@@ -77,7 +81,7 @@ export function buildFinishWorldTurnTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "finish_world_turn",
+      name: WORLD_TOOL_NAMES.finishTurn,
       description: "结束本轮：已暂存的 world 计划按加入顺序落账。",
       parameters: {
         type: "object",

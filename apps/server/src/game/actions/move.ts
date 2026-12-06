@@ -11,12 +11,13 @@ import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor, WorldRow } from "../persistence/rows";
 import { recordStageVisit } from "../persistence/visits";
 import type { ResolvedMove } from "../settle-plan/types";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildMoveTool(stageNames: readonly string[]): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "move",
+      name: ACTION_TOOL_NAMES.move,
       description: "把一次移动加入计划：沿舞台连接前往一个相邻舞台。",
       parameters: {
         type: "object",
@@ -37,7 +38,7 @@ export function parseMove(args: Record<string, unknown>): MoveAction {
   const targetStageName =
     typeof args.targetStageName === "string" ? args.targetStageName.trim() : "";
   if (targetStageName.length === 0) {
-    throw new GameError("invalid_action", "move 需要非空 targetStageName");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.move} 需要非空 targetStageName`);
   }
   return { kind: "move", targetStageName };
 }

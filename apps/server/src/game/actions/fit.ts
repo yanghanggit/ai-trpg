@@ -10,6 +10,7 @@ import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedFit } from "../settle-plan/types";
 import { applyItemAction } from "../settlement";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildFitTool(
   availableItemNames: readonly string[],
@@ -18,7 +19,7 @@ export function buildFitTool(
   return {
     type: "function",
     function: {
-      name: "fit",
+      name: ACTION_TOOL_NAMES.fit,
       description:
         "把一次动手加入计划：把自己带着的一件道具对上当前舞台的某个锚点，试它配不配、能不能让那处地方动起来。会不会这门手艺看角色，会发生什么看道具。",
       parameters: {
@@ -46,10 +47,10 @@ export function parseFit(args: Record<string, unknown>): FitAction {
   const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
   const targetAnchor = typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
   if (itemName.length === 0) {
-    throw new GameError("invalid_action", "fit 需要非空 itemName");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.fit} 需要非空 itemName`);
   }
   if (targetAnchor.length === 0) {
-    throw new GameError("invalid_action", "fit 需要非空 targetAnchor");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.fit} 需要非空 targetAnchor`);
   }
   return { kind: "fit", itemName, targetAnchor };
 }

@@ -7,6 +7,7 @@ import { assertNotSelf } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedBrawl } from "../settle-plan/types";
 import { applyUnarmedAction } from "../settlement";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
  * 身体动作：不读任何道具，伤害只来自行动者自身 stats。
@@ -18,7 +19,7 @@ export function buildBrawlTool(targetActorHandles: readonly string[]): ToolDefin
   return {
     type: "function",
     function: {
-      name: "brawl",
+      name: ACTION_TOOL_NAMES.brawl,
       description:
         "把一次肉搏加入计划：用身体（拳脚等肢体）攻击同舞台的一个角色。不使用任何道具，武器数值不参与结算；不判定命中与闪避，伤害由结果直接结算。",
       parameters: {
@@ -40,7 +41,7 @@ export function parseBrawl(args: Record<string, unknown>): BrawlAction {
   const targetActorHandle =
     typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
   if (targetActorHandle.length === 0) {
-    throw new GameError("invalid_action", "brawl 需要非空 targetActorHandle");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.brawl} 需要非空 targetActorHandle`);
   }
   return { kind: "brawl", targetActorHandle };
 }

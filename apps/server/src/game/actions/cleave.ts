@@ -15,6 +15,7 @@ import {
   type SettlementOutcome,
   settle,
 } from "../settlement";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
  * 武器动作：一次挥击命中多个目标，动作本身不带道具参数，武器隐式来自 `weapon` 槽。
@@ -30,7 +31,7 @@ export function buildCleaveTool(
   return {
     type: "function",
     function: {
-      name: "cleave",
+      name: ACTION_TOOL_NAMES.cleave,
       description: `把一次横扫加入计划：用 weapon 槽里装备的武器同时攻击同舞台的 1–${maxTargets} 个角色；不判定命中与闪避，每个目标的伤害各自由静态词缀结算一次。`,
       parameters: {
         type: "object",
@@ -62,11 +63,11 @@ export function buildCleaveTool(
 export function parseCleave(args: Record<string, unknown>): CleaveAction {
   const raw = args.targets;
   if (!Array.isArray(raw)) {
-    throw new GameError("invalid_action", "cleave 需要非空的 targets 列表");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.cleave} 需要非空的 targets 列表`);
   }
   const targetActorHandles = raw.map((value) => (typeof value === "string" ? value.trim() : ""));
   if (targetActorHandles.length === 0 || targetActorHandles.some((handle) => handle.length === 0)) {
-    throw new GameError("invalid_action", "cleave 需要非空的 targets 列表");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.cleave} 需要非空的 targets 列表`);
   }
   return { kind: "cleave", targetActorHandles };
 }
@@ -102,7 +103,7 @@ export async function resolveCleave(
     throw new GameError("invalid_action", `weapon 槽的武器没有横扫词缀: ${item.name}`);
   }
   if (targets.length === 0) {
-    throw new GameError("invalid_action", "cleave 需要至少一个目标");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.cleave} 需要至少一个目标`);
   }
   if (targets.length > item.maxTargets) {
     throw new GameError(
@@ -115,7 +116,7 @@ export async function resolveCleave(
   }
   const unique = new Set(targets.map((target) => target.id));
   if (unique.size !== targets.length) {
-    throw new GameError("invalid_action", "cleave 的目标不能重复");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.cleave} 的目标不能重复`);
   }
   return { kind: "cleave", action, stage, targets: [...targets], item };
 }

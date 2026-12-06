@@ -18,6 +18,7 @@ import { listStagesOfWorld, loadStageInWorld } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
 import { type AnchorWrite, computeAnchorChange, isAnchorWrite, type StoredAnchor } from "./anchors";
 import { applyStageAction } from "./effects";
+import { STAGE_TOOL_NAMES } from "./tool-names";
 
 /**
  * environment / 锚点文本的写入守卫：角色名、编号，以及「还没打通的舞台名」。
@@ -126,10 +127,16 @@ export async function applyStagePlan(
       );
     }
     if (notifications.length > 0 && !stageActions.includes("notify_world")) {
-      return reject("通知被拒绝：本舞台没有 notify_world 能力。", MEMORY_KINDS.actionRejected);
+      return reject(
+        `通知被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.notifyWorld} 能力。`,
+        MEMORY_KINDS.actionRejected,
+      );
     }
     if (passages.length > 0 && !stageActions.includes("open_passage")) {
-      return reject("通道变更被拒绝：本舞台没有 open_passage 能力。", MEMORY_KINDS.actionRejected);
+      return reject(
+        `通道变更被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.openPassage} 能力。`,
+        MEMORY_KINDS.actionRejected,
+      );
     }
     if (anchorWrites.length > MAX_STAGE_ANCHOR_WRITES_PER_TURN) {
       return reject(

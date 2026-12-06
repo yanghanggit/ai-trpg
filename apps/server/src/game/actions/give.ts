@@ -12,12 +12,13 @@ import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedGive } from "../settle-plan/types";
 import type { ActionResult } from "./registry";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildGiveTool(targetActorHandles: readonly string[]): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "give",
+      name: ACTION_TOOL_NAMES.give,
       description:
         "把一次给予加入计划：把自己持有的一件道具交给同舞台的一个角色，舞台内其他角色也能看见。",
       parameters: {
@@ -44,7 +45,10 @@ export function parseGive(args: Record<string, unknown>): GiveAction {
     typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
   const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
   if (targetActorHandle.length === 0 || itemName.length === 0) {
-    throw new GameError("invalid_action", "give 需要非空 targetActorHandle 与 itemName");
+    throw new GameError(
+      "invalid_action",
+      `${ACTION_TOOL_NAMES.give} 需要非空 targetActorHandle 与 itemName`,
+    );
   }
   return { kind: "give", targetActorHandle, itemName };
 }

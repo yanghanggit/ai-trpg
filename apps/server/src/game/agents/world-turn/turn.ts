@@ -59,9 +59,10 @@ export async function runWorldTurn(
   const session = createWorldPlanSession();
   const canNotify = state.world.actions.includes("notify_stage");
 
+  const maxRounds = options.maxRounds ?? DEFAULT_WORLD_MAX_ROUNDS;
   const loop = await agentLoop({
     name: state.world.name,
-    inputMessage: buildWorldTurnInput(state),
+    inputMessage: buildWorldTurnInput(state, maxRounds),
     messages: memory.messages,
     tools: [lookStageTool, ...(canNotify ? [notifyStageTool] : []), finishWorldTurnTool],
     handlers: {
@@ -86,7 +87,7 @@ export async function runWorldTurn(
     },
     terminalTools: [finishWorldTurnTool],
     service: options.service,
-    maxRounds: options.maxRounds ?? DEFAULT_WORLD_MAX_ROUNDS,
+    maxRounds,
     ...roundProgress(options.onStep),
     errorRetries: DEFAULT_ERROR_RETRIES,
     loopId: randomUUID(),

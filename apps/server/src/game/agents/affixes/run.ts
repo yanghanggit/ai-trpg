@@ -29,6 +29,7 @@ import {
 } from "../../settlement";
 import { hasOnlyKnownPlaceholders } from "../../world-definition/item-schema";
 import { buildAffixPrompt, buildAffixSystemPrompt } from "./prompt";
+import { AFFIX_TOOL_NAMES } from "./tool-names";
 import { buildAffixTools } from "./tools";
 import type { AffixOperation, AffixRequest } from "./types";
 
@@ -155,7 +156,7 @@ async function evaluateAffix(
           !Number.isInteger(amount) ||
           amount <= 0
         ) {
-          throw new GameError("invalid_action", "damage_target 参数无效");
+          throw new GameError("invalid_action", `${AFFIX_TOOL_NAMES.damageTarget} 参数无效`);
         }
         operations.push({
           kind: "damage",
@@ -177,22 +178,37 @@ async function evaluateAffix(
         const template = typeof args.template === "string" ? args.template.trim() : "";
         const visibility = args.visibility === "target" ? "target" : "stage";
         if (!affixes.some((affix) => affix.name === affixName)) {
-          throw new GameError("invalid_action", "record_witness 的 affixName 不在本次词缀里");
+          throw new GameError(
+            "invalid_action",
+            `${AFFIX_TOOL_NAMES.recordWitness} 的 affixName 不在本次词缀里`,
+          );
         }
         if ((targetActorHandle.length === 0) === (targetAnchor.length === 0)) {
-          throw new GameError("invalid_action", "record_witness 需要角色或锚点二选一");
+          throw new GameError(
+            "invalid_action",
+            `${AFFIX_TOOL_NAMES.recordWitness} 需要角色或锚点二选一`,
+          );
         }
         if (targetActorHandle.length > 0 && !targetNames.includes(targetActorHandle)) {
-          throw new GameError("invalid_action", "record_witness 的目标不在当前舞台");
+          throw new GameError(
+            "invalid_action",
+            `${AFFIX_TOOL_NAMES.recordWitness} 的目标不在当前舞台`,
+          );
         }
         if (targetAnchor.length > 0 && !stage.anchors.some((a) => a.label === targetAnchor)) {
-          throw new GameError("invalid_action", "record_witness 的锚点不存在");
+          throw new GameError("invalid_action", `${AFFIX_TOOL_NAMES.recordWitness} 的锚点不存在`);
         }
         if (!template || !hasOnlyKnownPlaceholders(template)) {
-          throw new GameError("invalid_action", "record_witness 的 template 含未知占位符");
+          throw new GameError(
+            "invalid_action",
+            `${AFFIX_TOOL_NAMES.recordWitness} 的 template 含未知占位符`,
+          );
         }
         if (NAME_MARKER_PATTERN.test(template)) {
-          throw new GameError("invalid_action", "record_witness 的 template 不能包含 # 标记");
+          throw new GameError(
+            "invalid_action",
+            `${AFFIX_TOOL_NAMES.recordWitness} 的 template 不能包含 # 标记`,
+          );
         }
         const leaks = findTextLeaks(template, targetNames);
         if (leaks.length > 0) {

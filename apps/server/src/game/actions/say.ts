@@ -7,12 +7,13 @@ import { appendCommunicationObservations, appendStageMemory } from "../observati
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedSay } from "../settle-plan/types";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildSayTool(targets: readonly string[]): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "say",
+      name: ACTION_TOOL_NAMES.say,
       description: "把一次公开说话加入计划：对当前舞台的一个角色说一句话，舞台内其他角色也能听见。",
       parameters: {
         type: "object",
@@ -35,11 +36,11 @@ export function parseSay(args: Record<string, unknown>): SayAction {
   const targetActorHandle =
     typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
   if (message.trim().length === 0) {
-    throw new GameError("invalid_action", "say 需要非空 message");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.say} 需要非空 message`);
   }
   assertNoSystemReference(message);
   if (targetActorHandle.length === 0) {
-    throw new GameError("invalid_action", "say 需要非空 targetActorHandle");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.say} 需要非空 targetActorHandle`);
   }
   return { kind: "say", targetActorHandle, message };
 }
@@ -52,7 +53,7 @@ export function resolveSay(
 ): ResolvedSay {
   assertNoSystemReference(action.message);
   if (target.id === actorId) {
-    throw new GameError("invalid_action", "say 的目标不能是自己");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.say} 的目标不能是自己`);
   }
   return { kind: "say", action, stage, target };
 }

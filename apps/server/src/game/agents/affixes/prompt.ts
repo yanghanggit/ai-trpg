@@ -3,6 +3,7 @@ import { STAT_KEYS, STAT_LABELS, type Stats } from "../../kernel/attributes";
 import type { Affix, WorldState } from "../../kernel/types";
 import type { SettlementHitResult, SettlementOutcome } from "../../settlement";
 import { worldFunctionPrompt } from "../../world-function";
+import { AFFIX_TOOL_NAMES } from "./tool-names";
 
 /** 属性渲染成 `力量 8、格挡 2`；未用到的字段不出现，全 0 写“无”。 */
 function statsText(stats: Stats): string {
@@ -95,8 +96,8 @@ ${input.targets && input.targets.length > 0 ? input.targets.map(describeTarget).
 ## 规则
 
 - **判定**：按语义读参与判定的对象、条件与比例，同义与上下位都算成立；过程可见但后果不成立，也可以留一条见证。
-- **名单**：目标是名单时逐人判断；damage_target 与 record_witness 点到谁，后果只落在谁身上。
-- **减防**：damage_target 填减防前的值，引擎会统一减去目标格挡；不要自己扣。
+- **名单**：目标是名单时逐人判断；${AFFIX_TOOL_NAMES.damageTarget} 与 ${AFFIX_TOOL_NAMES.recordWitness} 点到谁，后果只落在谁身上。
+- **减防**：${AFFIX_TOOL_NAMES.damageTarget} 填减防前的值，引擎会统一减去目标格挡；不要自己扣。
 - **措辞**：见证用占位符写，只留旁人看得见的事实，不写名字、编号、数值、机制与心理。
 - **收尾**：无论是否落账，必调 ${input.terminalToolName}。`;
 }

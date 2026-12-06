@@ -11,12 +11,13 @@ import { appendPublicMessage } from "../persistence/game-messages";
 import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedSteal } from "../settle-plan/types";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildStealTool(targetActorHandles: readonly string[]): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "steal",
+      name: ACTION_TOOL_NAMES.steal,
       description:
         "把一次窃取加入计划：从同舞台的活人身上取走一件背包里的道具，拿不走目标穿戴中的东西。动手一定留下痕迹，目标会察觉。尸体不能偷，用 loot。",
       parameters: {
@@ -40,7 +41,10 @@ export function parseSteal(args: Record<string, unknown>): StealAction {
     typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
   const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
   if (targetActorHandle.length === 0 || itemName.length === 0) {
-    throw new GameError("invalid_action", "steal 需要非空 targetActorHandle 与 itemName");
+    throw new GameError(
+      "invalid_action",
+      `${ACTION_TOOL_NAMES.steal} 需要非空 targetActorHandle 与 itemName`,
+    );
   }
   return { kind: "steal", targetActorHandle, itemName };
 }

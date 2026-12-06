@@ -10,6 +10,7 @@ import { appendInspectObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedInspect } from "../settle-plan/types";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
  * 查看他人随身携带的道具：与 `steal` / `loot` 同组的动作，不是免费读取。
@@ -25,7 +26,7 @@ export function buildInspectTool(targetActorHandles: readonly string[]): ToolDef
   return {
     type: "function",
     function: {
-      name: "inspect",
+      name: ACTION_TOOL_NAMES.inspect,
       description:
         "把一次查看加入计划：看同舞台目标随身携带的全部道具（含已穿戴的），活人与尸体都能看。看过之后对方会知道你在翻他的东西。它占本轮行动名额。",
       parameters: {
@@ -47,7 +48,10 @@ export function parseInspect(args: Record<string, unknown>): InspectAction {
   const targetActorHandle =
     typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
   if (targetActorHandle.length === 0) {
-    throw new GameError("invalid_action", "inspect 需要非空 targetActorHandle");
+    throw new GameError(
+      "invalid_action",
+      `${ACTION_TOOL_NAMES.inspect} 需要非空 targetActorHandle`,
+    );
   }
   return { kind: "inspect", targetActorHandle };
 }

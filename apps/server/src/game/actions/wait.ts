@@ -7,12 +7,13 @@ import { appendCustomStageObservation, appendStageMemory } from "../observations
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedWait } from "../settle-plan/types";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildWaitTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "wait",
+      name: ACTION_TOOL_NAMES.wait,
       description: "把一次等待加入计划：留在原地继续观察，不改变舞台、道具或角色状态。",
       parameters: {
         type: "object",

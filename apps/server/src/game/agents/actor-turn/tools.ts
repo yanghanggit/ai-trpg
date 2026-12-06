@@ -1,3 +1,4 @@
+import { ACTOR_TOOL_NAMES } from "./tool-names";
 /**
  * actor 回合的工具契约：只读查看、称呼与收尾，以及它们各自的解析器与结果渲染。
  *
@@ -41,7 +42,7 @@ export function buildGetSelfTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "get_self",
+      name: ACTOR_TOOL_NAMES.getSelf,
       description:
         "查看自己的外观、数值、存活状态、穿戴槽与全部道具。数值里的力量与敏捷是源属性（含穿戴加成）；伤害与格挡是结算口径的现值：力量换算成伤害，再加上装备的伤害；格挡全部来自穿戴的装备。敏捷只影响行动顺位。这些是结算的读数，不是面板上限。只读，不占行动名额。",
       parameters: {
@@ -58,7 +59,7 @@ export function buildQueryTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "query",
+      name: ACTOR_TOOL_NAMES.query,
       description:
         "检索当前世界中你有条件知道的固定事实：常识，以及你的出身与训练让你读得懂的部分。世界事实由它供给，不由角色编造；查不到的，只代表你不知道，不代表世界没有，不要替它补写。只读，可多次调用，不占行动名额。",
       parameters: {
@@ -104,7 +105,7 @@ export function buildGetVisitedStagesTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "get_visited_stages",
+      name: ACTOR_TOOL_NAMES.getVisitedStages,
       description: "查看你去过的舞台（含当前舞台）。只读，不占行动名额。",
       parameters: {
         type: "object",
@@ -119,7 +120,7 @@ export function buildFinishTurnTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "finish_turn",
+      name: ACTOR_TOOL_NAMES.finishTurn,
       description: "结束本轮：已暂存的行动与认知更新按此落账。",
       parameters: {
         type: "object",
@@ -139,7 +140,7 @@ export function buildActorLookStageTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "look_stage",
+      name: ACTOR_TOOL_NAMES.lookStage,
       description:
         "重新查看你所在舞台的环境、在场角色、可交互锚点及其上的道具与可去方向。只看得到本舞台，看不了别的舞台。只读，可多次调用。",
       parameters: {
@@ -161,7 +162,7 @@ export function buildRecognizeIdentityTool(handles: readonly string[]): ToolDefi
   return {
     type: "function",
     function: {
-      name: "recognize_identity",
+      name: ACTOR_TOOL_NAMES.recognizeIdentity,
       description: `把某个编号记成你认得的名字。
 
 同一个编号再次记录会覆盖旧名字。它只写进你自己的记忆，不占行动名额。
@@ -196,7 +197,7 @@ export function buildRecallRouteTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "recall_route",
+      name: ACTOR_TOOL_NAMES.recallRoute,
       description: `回忆从 A 到 B 怎么走，结论会写进你自己的记忆（不占行动名额）。
 
 起点与终点都写舞台真名，不能用 #序号（#序号 只是路上看得见、还没命名的站位）；中间站可以是不认识的地方，会写成 #序号。能走通就给整条路线；走不通时把断处标成 →[封着]→，可能给出多条。地名写错（没有这个舞台）时，这次回忆会被记成「无法寻路」。`,
@@ -218,7 +219,7 @@ export function buildRecallRouteTool(): ToolDefinition {
 export function parseRecallRoute(args: Record<string, unknown>): RouteQuestion {
   const to = typeof args.to === "string" ? args.to.trim() : "";
   if (to.length === 0) {
-    throw new GameError("invalid_action", "recall_route 需要非空 to");
+    throw new GameError("invalid_action", `${ACTOR_TOOL_NAMES.recallRoute} 需要非空 to`);
   }
   const from = typeof args.from === "string" ? args.from.trim() : "";
   return { ...(from.length > 0 ? { fromStageRef: from } : {}), toStageRef: to };
@@ -311,17 +312,17 @@ ${describeStageAnchorsSection(stage.anchors)}
  * 名字从工具定义取，不手抄一份：改名只改 `function.name`，提示词自动跟随。
  */
 export const ACTOR_READ_ONLY_TOOL_NAMES: readonly string[] = [
-  buildActorLookStageTool(),
-  buildGetSelfTool(),
-  buildGetVisitedStagesTool(),
-  buildQueryTool(),
-].map((tool) => tool.function.name);
+  ACTOR_TOOL_NAMES.lookStage,
+  ACTOR_TOOL_NAMES.getSelf,
+  ACTOR_TOOL_NAMES.getVisitedStages,
+  ACTOR_TOOL_NAMES.query,
+];
 
 /** 只在落账时写自己认知的工具：查的时候不占名额，写的时候也不产生公共事件。 */
 export const ACTOR_MEMORY_TOOL_NAMES: readonly string[] = [
-  buildRecallRouteTool(),
-  buildRecognizeIdentityTool([]),
-].map((tool) => tool.function.name);
+  ACTOR_TOOL_NAMES.recallRoute,
+  ACTOR_TOOL_NAMES.recognizeIdentity,
+];
 
 /**
  * 去过哪些舞台。顺序直接沿用 `state.visits`（并列时已按舞台序号兜底），

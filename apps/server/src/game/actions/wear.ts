@@ -18,6 +18,7 @@ import { appendPublicMessage } from "../persistence/game-messages";
 import { loadActorItemByName } from "../persistence/items";
 import type { ActorWithStageRow, Executor, ItemRow } from "../persistence/rows";
 import type { ActionResult } from "./registry";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
  * 换装：`equip` 与 `unequip` 共用的那套实现——改的是同一份索引、判的是同一件事
@@ -127,7 +128,7 @@ export async function resolveUnequipChanges(
   const equipment = actorRow.actor.equipment;
 
   if ((input.itemNames?.length ?? 0) === 0 && (input.slots?.length ?? 0) === 0) {
-    throw new GameError("invalid_action", "unequip 需要道具名或槽位");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.unequip} 需要道具名或槽位`);
   }
 
   // 先把两种寻址都翻成槽：这一批到底动哪几格，只有这一个答案。

@@ -1,4 +1,5 @@
 import type { ToolDefinition } from "../../../llm";
+import { STORY_TOOL_NAMES } from "./tool-names";
 
 /**
  * 故事整理的四个工具：先列清单，再读每个实体，再读事件流，最后提交。
@@ -10,7 +11,7 @@ export function buildListMemoriesTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "list_memories",
+      name: STORY_TOOL_NAMES.listMemories,
       description: "列出本局所有实体记忆，包括 world、每个 stage 与每个 actor。",
       parameters: { type: "object", properties: {} },
     },
@@ -21,7 +22,7 @@ export function buildReadMemoryTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "read_memory",
+      name: STORY_TOOL_NAMES.readMemory,
       description: "读取一个实体的记忆；默认只读当前摘要。",
       parameters: {
         type: "object",
@@ -50,7 +51,7 @@ export function buildReadEventsTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "read_events",
+      name: STORY_TOOL_NAMES.readEvents,
       description: "读取本局全部公共与私密事件流，按 sequence 排序。",
       parameters: { type: "object", properties: {} },
     },
@@ -61,7 +62,7 @@ export function buildSubmitStoryTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "submit_story",
+      name: STORY_TOOL_NAMES.submit,
       description: "提交最终故事总结并结束。",
       parameters: {
         type: "object",

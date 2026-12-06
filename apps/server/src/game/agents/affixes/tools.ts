@@ -1,5 +1,6 @@
 import type { ToolDefinition } from "../../../llm/types";
 import { MAX_AFFIX_WITNESSES } from "../../kernel/limits";
+import { AFFIX_TOOL_NAMES } from "./tool-names";
 
 export function buildAffixTools(
   targetNames: readonly string[],
@@ -14,7 +15,7 @@ export function buildAffixTools(
     damageTarget: {
       type: "function",
       function: {
-        name: "damage_target",
+        name: AFFIX_TOOL_NAMES.damageTarget,
         description:
           "对舞台中的一个角色追加词缀伤害；amount 是减防前的追加值，不是最终总伤害，也不要重复静态结算——引擎会统一减一次目标格挡。",
         parameters: {
@@ -47,7 +48,7 @@ export function buildAffixTools(
     recordWitness: {
       type: "function",
       function: {
-        name: "record_witness",
+        name: AFFIX_TOOL_NAMES.recordWitness,
         description: `把词缀造成的可见后果写进舞台；不扣血、不改数值，最多 ${MAX_AFFIX_WITNESSES} 条。`,
         parameters: {
           type: "object",
@@ -89,7 +90,7 @@ export function buildAffixTools(
     submitAffix: {
       type: "function",
       function: {
-        name: "submit_affix",
+        name: AFFIX_TOOL_NAMES.submit,
         description: "结束本轮词缀任务。",
         parameters: { type: "object", properties: {}, required: [] },
       },

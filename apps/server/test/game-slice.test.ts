@@ -345,7 +345,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     // 不能再鼓励把只读调用拆成多轮，否则轮次还没到写就被吃完了。
     expect(corpseService.input).toContain("约束：最多 1 个行动、8 条认知、4 轮推理");
     expect(corpseService.input).toContain("可以放在同一次回复里");
-    expect(corpseService.input).toContain("把 finish_turn 与动作工具放在同一次回复里");
+    expect(corpseService.input).toContain("finish_turn 与动作工具在同一回复里调用");
     expect(corpseService.input).not.toContain("可以分多轮调用");
 
     const dogService = new ToolCaptureService();

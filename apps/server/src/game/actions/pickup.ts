@@ -8,6 +8,7 @@ import { appendPublicMessage } from "../persistence/game-messages";
 import { moveStageItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedPickup } from "../settle-plan/types";
+import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildPickupTool(
   availableAnchors: readonly string[] = [],
@@ -16,7 +17,7 @@ export function buildPickupTool(
   return {
     type: "function",
     function: {
-      name: "pickup",
+      name: ACTION_TOOL_NAMES.pickup,
       description:
         "把一次拾取加入计划：从当前舞台的某个锚点上取下一件道具，放进自己的背包。锚点与道具必须匹配。",
       parameters: {
@@ -43,10 +44,10 @@ export function parsePickup(args: Record<string, unknown>): PickupAction {
   const targetAnchor = typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
   const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
   if (targetAnchor.length === 0) {
-    throw new GameError("invalid_action", "pickup 需要非空 targetAnchor");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.pickup} 需要非空 targetAnchor`);
   }
   if (itemName.length === 0) {
-    throw new GameError("invalid_action", "pickup 需要非空 itemName");
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.pickup} 需要非空 itemName`);
   }
   return { kind: "pickup", targetAnchor, itemName };
 }

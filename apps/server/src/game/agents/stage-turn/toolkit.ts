@@ -3,6 +3,7 @@ import { GameError } from "../../errors";
 import type { StageAction, StageActionKind } from "../../kernel/types";
 import type { StageTurnContext } from "./context";
 import type { StagePlanSession } from "./plan-session";
+import { STAGE_TOOL_NAMES } from "./tool-names";
 import {
   buildAddAnchorTool,
   buildNotifyWorldTool,
@@ -50,7 +51,10 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
     apply: (session, args) => {
       const environment = parseEnvironment(args);
       if (environment === undefined) {
-        throw new GameError("invalid_action", "submit_environment 需要非空 environment");
+        throw new GameError(
+          "invalid_action",
+          `${STAGE_TOOL_NAMES.submitEnvironment} 需要非空 environment`,
+        );
       }
       session.setEnvironment(environment);
       return "environment 已加入本轮计划";

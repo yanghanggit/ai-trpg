@@ -17,6 +17,12 @@ import {
   runStageTurn,
   runWorldTurn,
 } from "../src/game";
+import { buildWorldTurnInput } from "../src/game/agents/world-turn";
+import {
+  buildFinishWorldTurnTool,
+  buildNotifyStageTool,
+  buildWorldLookStageTool,
+} from "../src/game/agents/world-turn/tools";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { declaredNames, settleAllDeaths } from "./death-settlement";
 import { TEST_WORLD } from "./test-world";
@@ -87,6 +93,31 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
 
   afterAll(async () => {
     await handle.pool.end();
+  });
+
+  it("任务提示词里的工具名取自工具定义，没有 notify_stage 的世界不提下发", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "世界提示词测试局",
+      world: TEST_WORLD,
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const lookStage = buildWorldLookStageTool(state).function.name;
+    const notifyStage = buildNotifyStageTool([]).function.name;
+    const finishTurn = buildFinishWorldTurnTool().function.name;
+
+    const prompt = buildWorldTurnInput(state);
+    for (const name of [lookStage, notifyStage, finishTurn]) {
+      expect(prompt).toContain(name);
+    }
+
+    // 能力闸门：世界没有这个动作时，工具表里没有它，提示词里也不能有。
+    const cannotNotify = buildWorldTurnInput({
+      ...state,
+      world: { ...state.world, actions: state.world.actions.filter((a) => a !== "notify_stage") },
+    });
+    expect(cannotNotify).not.toContain(notifyStage);
+    expect(cannotNotify).toContain("本世界不能向舞台下发通知");
   });
 
   it("lets a stage notify the world without changing environment", async () => {

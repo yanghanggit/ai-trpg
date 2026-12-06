@@ -6,6 +6,7 @@ import { bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { addActorMaterials, type MaterialDrop } from "../../persistence/items";
 import { loadMemoryTarget, type MemoryRenderOptions, renderWithMemory } from "../bypass";
 import { buildDropMaterialsTool, parseDrops } from "./drop-materials";
+import { DEATH_TOOL_NAMES } from "./tool-names";
 
 /** 掉落的依赖：旁路那份依赖，另加这一任务的轮数预算。 */
 export type DropOptions = MemoryRenderOptions & { maxRounds?: number };
@@ -52,7 +53,7 @@ ${stage.name}：${stage.environment}
 
 材料名与描述是别人能看见的公共标签：不写只有你自己知道的秘密、身份与来历，不含角色名或编号引用。
 
-不写你原本持有的道具；那些留在你的背包里，不走掉落。不写心理与规则，不解释推理过程。没有合理产物就提交空数组。完成后调用 drop_materials 提交。`;
+不写你原本持有的道具；那些留在你的背包里，不走掉落。不写心理与规则，不解释推理过程。没有合理产物就提交空数组。完成后调用 ${DEATH_TOOL_NAMES.dropMaterials} 提交。`;
 }
 
 /** 三句短事实直接当输入；兜底条件（只有 dead）就不编造细节。 */

@@ -2,6 +2,7 @@ import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
 import { assertWorldFaceText, NAME_MARKER_PATTERN } from "../../kernel/addressing";
 import type { MaterialDrop } from "../../persistence/items";
+import { DEATH_TOOL_NAMES } from "./tool-names";
 
 /**
  * 掉落材料的工具契约与校验：提交什么形状、什么算合法。
@@ -21,7 +22,7 @@ export function buildDropMaterialsTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: "drop_materials",
+      name: DEATH_TOOL_NAMES.dropMaterials,
       description: `提交尸体留下的材料；材料留在尸体上，名称与描述不得含角色名或系统引用。`,
       parameters: {
         type: "object",
@@ -68,7 +69,7 @@ export function parseDrops(
 ): MaterialDrop[] {
   const items = args.items;
   if (!Array.isArray(items)) {
-    throw new GameError("invalid_action", "drop_materials 需要 items 数组");
+    throw new GameError("invalid_action", `${DEATH_TOOL_NAMES.dropMaterials} 需要 items 数组`);
   }
   if (items.length > MAX_DROP_MATERIALS) {
     throw new GameError("invalid_action", `一次最多掉落 ${MAX_DROP_MATERIALS} 条材料`);
