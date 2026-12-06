@@ -49,14 +49,15 @@ async function recordStageEvent(
   });
 }
 
-/** 一条已解析好的施予：谁、哪条效果、是新增还是刷新。 */
+/** 一条已解析好的施予：谁、哪条效果。 */
 export type StageEffectChange = {
   action: Extract<StageAction, { kind: "apply_status_effect" }>;
   actor: ActorRow;
   effect: StatusEffect;
-  /** 目标身上已经有同 key：只刷新时长，文本与数值保持原样。 */
-  refresh: boolean;
 };
+
+/** 本轮已经落上的效果：一个人可能被施予多次，后一次必须看得见前一次。 */
+export type StageEffectState = Map<string, StatusEffect[]>;
 
 /** 落账一条施予；返回值交给调用方决定要不要补外观重算。 */
 async function applyStatusEffectChange(
@@ -65,11 +66,15 @@ async function applyStatusEffectChange(
     gameId: string;
     stage: StageRow;
     change: StageEffectChange;
+    effectState: StageEffectState;
     trace: TraceContext | undefined;
   },
 ): Promise<StageEffectOutcome> {
-  const { gameId, stage, change, trace } = input;
-  const { actor, effect, refresh } = change;
+  const { gameId, stage, change, effectState, trace } = input;
+  const { actor, effect } = change;
+  const current = effectState.get(actor.id) ?? [...actor.statusEffects];
+  const carried = current.find((item) => item.key === effect.key);
+  const refresh = carried !== undefined;
   const outcome = (state: StageEffectOutcome["change"]): StageEffectOutcome => ({
     actorId: actor.id,
     actorName: actor.name,
@@ -78,12 +83,7 @@ async function applyStatusEffectChange(
     appearanceChanged: state === "added" && effectIsVisible(effect),
   });
   // 时长也还是满的：不写库、不写事件、不写观察。
-  if (
-    refresh &&
-    actor.statusEffects.some(
-      (current) => current.key === effect.key && current.duration === effect.duration,
-    )
-  ) {
+  if (carried?.duration === effect.duration) {
     await traceEvent(trace, {
       event: "applied",
       actionKind: change.action.kind,
@@ -92,10 +92,11 @@ async function applyStatusEffectChange(
     return outcome("unchanged");
   }
   const next = refresh
-    ? actor.statusEffects.map((current) =>
-        current.key === effect.key ? { ...current, duration: effect.duration } : current,
+    ? current.map((item) =>
+        item.key === effect.key ? { ...item, duration: effect.duration } : item,
       )
-    : [...actor.statusEffects, effect];
+    : [...current, effect];
+  effectState.set(actor.id, next);
   await setActorStatusEffects(tx, actor.id, next, new Date());
   const moved = refresh ? "还没有消退" : "多了一条";
   await recordStageEvent(tx, {
@@ -136,11 +137,22 @@ export async function applyStageAction(
     stageByName: ReadonlyMap<string, StageRow>;
     anchorChange: AnchorChange | null;
     effectChanges: readonly StageEffectChange[];
+    effectState: StageEffectState;
     action: StageAction;
     trace: TraceContext | undefined;
   },
 ): Promise<StageEffectOutcome | undefined> {
-  const { gameId, world, stage, stageByName, anchorChange, effectChanges, action, trace } = input;
+  const {
+    gameId,
+    world,
+    stage,
+    stageByName,
+    anchorChange,
+    effectChanges,
+    effectState,
+    action,
+    trace,
+  } = input;
 
   if (action.kind === "submit_environment") {
     if (action.environment !== stage.environment) {
@@ -162,7 +174,7 @@ export async function applyStageAction(
     if (!change) {
       throw new GameError("invalid_state", "状态效果没有通过校验");
     }
-    return applyStatusEffectChange(tx, { gameId, stage, change, trace });
+    return applyStatusEffectChange(tx, { gameId, stage, change, effectState, trace });
   }
 
   if (action.kind === "open_passage") {

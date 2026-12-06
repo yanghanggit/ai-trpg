@@ -1,7 +1,6 @@
 import { GameError } from "../../errors";
 import {
   MAX_STAGE_ANCHOR_WRITES_PER_TURN,
-  MAX_STAGE_EFFECT_WRITES_PER_TURN,
   MAX_STAGE_NOTIFICATIONS_PER_TURN,
 } from "../../kernel/limits";
 import type { StageAction, StagePlan } from "../../kernel/types";
@@ -14,8 +13,8 @@ import { type AnchorWrite, isAnchorWrite } from "./anchors";
  * 开通道、发通知，所以每次写入都直接成为计划；模型忘记收尾时，
  * 已写下的仲裁照样生效（曾经会整轮丢掉的正是这一种）。
  *
- * 各类动作的条数上限在这里把关：超出就当场拒绝，让模型在同一个回合里换个写法，
- * 而不是等落账时才被打回。
+ * 结构上不该重复的动作（锚点、通道、world 通知）在这里按上限把关：超出就当场拒绝，
+ * 让模型在同一个回合里换个写法，而不是等落账时才被打回。施予不设上限。
  */
 export type StagePlanSession = {
   /** environment 是快照：同一轮重复提交后一次覆盖前一次。 */
@@ -62,12 +61,7 @@ export function createStagePlanSession(): StagePlanSession {
       snapshot();
     },
     addEffect: (action) => {
-      if (count("apply_status_effect") >= MAX_STAGE_EFFECT_WRITES_PER_TURN) {
-        throw new GameError(
-          "invalid_action",
-          `本轮最多施予 ${MAX_STAGE_EFFECT_WRITES_PER_TURN} 条状态效果`,
-        );
-      }
+      // 不设条数上限：什么时候、给几个人，是本舞台设定说了算的事。
       actions.push(action);
       snapshot();
     },

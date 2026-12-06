@@ -5,7 +5,6 @@ import { GameError } from "../../errors";
 import { assertStageFacingText } from "../../kernel/addressing";
 import {
   MAX_STAGE_ANCHOR_WRITES_PER_TURN,
-  MAX_STAGE_EFFECT_WRITES_PER_TURN,
   MAX_STAGE_NOTIFICATIONS_PER_TURN,
 } from "../../kernel/limits";
 import type { StageEffectOutcome, StagePlan } from "../../kernel/types";
@@ -27,7 +26,7 @@ import {
   isAnchorWrite,
   type StoredAnchor,
 } from "./anchors";
-import { applyStageAction, type StageEffectChange } from "./effects";
+import { applyStageAction, type StageEffectChange, type StageEffectState } from "./effects";
 import { STAGE_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -156,12 +155,6 @@ export async function applyStagePlan(
         MEMORY_KINDS.actionRejected,
       );
     }
-    if (effectWrites.length > MAX_STAGE_EFFECT_WRITES_PER_TURN) {
-      return reject(
-        `本轮最多施予 ${MAX_STAGE_EFFECT_WRITES_PER_TURN} 条状态效果。`,
-        MEMORY_KINDS.actionRejected,
-      );
-    }
     if (effectWrites.length > 0 && !stageActions.includes("apply_status_effect")) {
       return reject(
         `施予被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.applyStatusEffect} 能力。`,
@@ -273,12 +266,7 @@ export async function applyStagePlan(
           MEMORY_KINDS.actionRejected,
         );
       }
-      effectChanges.push({
-        action,
-        actor: target.actor,
-        effect,
-        refresh: target.actor.statusEffects.some((current) => current.key === effect.key),
-      });
+      effectChanges.push({ action, actor: target.actor, effect });
     }
 
     // 校验全部通过 = 这一回合真的会落账：此后写的舞台记忆落在新的一刻；
@@ -287,6 +275,7 @@ export async function applyStagePlan(
     await recordStageTurn(tx, gameId, stage);
     const now = new Date();
     const effects: StageEffectOutcome[] = [];
+    const effectState: StageEffectState = new Map();
     for (const action of plan.actions) {
       const outcome = await applyStageAction(tx, {
         gameId,
@@ -295,6 +284,7 @@ export async function applyStagePlan(
         stageByName,
         anchorChange,
         effectChanges,
+        effectState,
         action,
         trace,
       });

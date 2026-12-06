@@ -237,6 +237,57 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     expect(after.messages).toHaveLength(before.messages.length);
   });
 
+  it("同一轮给同一个角色两条不同的效果，两条都落上", async () => {
+    const slug = await newGame(ENABLED_WORLD, "施予·同一人两条");
+    const { state, stage } = await gateOf(slug);
+    const result = await applyStagePlan(
+      handle.db,
+      state.game.id,
+      stage.id,
+      {
+        actions: [ASH_COVER, SILENT_ECHO].map((effect) => ({
+          kind: "apply_status_effect" as const,
+          targetActorName: "提灯修士",
+          effectName: effect.name,
+        })),
+      },
+      true,
+    );
+    expect(result.ok).toBe(true);
+    expect(result.effects.map((effect) => effect.change)).toEqual(["added", "added"]);
+    // 效果是整份覆盖写：后一条必须带着前一条一起写，否则先落的那条会被旧快照盖掉。
+    const { actor } = await actorOf(slug, "提灯修士");
+    expect(actor.statusEffects.map((effect) => effect.key)).toEqual([
+      ASH_COVER.key,
+      SILENT_ECHO.key,
+    ]);
+  });
+
+  it("同一轮重复施予同一条，只落一条，也不重复写事件", async () => {
+    const slug = await newGame(ENABLED_WORLD, "施予·同一人重复");
+    const { state, stage } = await gateOf(slug);
+    const before = (await getGameState(handle.db, slug)).messages.length;
+    const result = await applyStagePlan(
+      handle.db,
+      state.game.id,
+      stage.id,
+      {
+        actions: [ASH_COVER, ASH_COVER].map((effect) => ({
+          kind: "apply_status_effect" as const,
+          targetActorName: "提灯修士",
+          effectName: effect.name,
+        })),
+      },
+      true,
+    );
+    expect(result.effects.map((effect) => effect.change)).toEqual(["added", "unchanged"]);
+    const { actor } = await actorOf(slug, "提灯修士");
+    expect(actor.statusEffects).toHaveLength(1);
+    // 只有第一次落库：事件一条，第二次什么都没写。
+    const after = await getGameState(handle.db, slug);
+    expect(after.messages.length).toBe(before + 1);
+  });
+
   it("拒绝: 目标不在本舞台、效果不在目录、目标已死", async () => {
     const slug = await newGame(ENABLED_WORLD, "施予·拒绝");
     const { state } = await gateOf(slug);

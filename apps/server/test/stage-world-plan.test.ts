@@ -51,6 +51,18 @@ describe("stage plan session", () => {
       `本轮最多调整 ${MAX_STAGE_ANCHOR_WRITES_PER_TURN} 个锚点`,
     );
   });
+
+  it("施予不设条数上限：同一个人也可以被施予多次", () => {
+    const session = createStagePlanSession();
+    for (const [targetActorName, effectName] of [
+      ["甲", "淋湿"],
+      ["甲", "发冷"],
+      ["乙", "淋湿"],
+    ] as const) {
+      session.addEffect({ kind: "apply_status_effect", targetActorName, effectName });
+    }
+    expect(session.plan?.actions).toHaveLength(3);
+  });
 });
 
 describe("world plan session", () => {
