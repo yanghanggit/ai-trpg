@@ -12,17 +12,44 @@ function actor(key: string) {
   return found;
 }
 
+function stage(key: string) {
+  const found = world.stages.find((candidate) => candidate.key === key);
+  if (!found) {
+    throw new Error(`缺少 stage: ${key}`);
+  }
+  return found;
+}
+
 describe("broken-bridge-inn seed world", () => {
-  it("keeps one room and three talking actors in it", () => {
+  it("keeps three stages wired into a ring and three talking actors in the hearth room", () => {
     expect(world.worldName).toBe("断桥客栈的故事");
-    expect(world.contentVersion).toBe("broken-bridge-inn.v4");
-    expect(world.stages.map((stage) => stage.name)).toEqual(["炉厅"]);
-    expect(world.passages).toEqual([]);
+    expect(world.contentVersion).toBe("broken-bridge-inn.v5");
+    expect(world.stages.map((entry) => entry.name)).toEqual(["炉厅", "灶房", "后院"]);
     expect(world.actors.map((entry) => entry.name)).toEqual(["温娜", "戈特", "无名旅人"]);
     expect(world.actors.every((entry) => entry.stageKey === "hearth-room")).toBe(true);
     expect(world.actors.filter((entry) => entry.isDefaultPlayer).map((entry) => entry.key)).toEqual(
       ["traveler"],
     );
+
+    // 环：炉厅 ↔ 灶房 ↔ 后院 ↔ 炉厅。每对舞台一条通道，两个方向都通。
+    const pairs = world.passages.map((passage) => [passage.from, passage.to].sort().join("|"));
+    expect(new Set(pairs)).toEqual(
+      new Set(["hearth-room|kitchen", "hearth-room|yard", "kitchen|yard"]),
+    );
+    for (const passage of world.passages) {
+      expect([passage.forward, passage.backward]).toEqual(["open", "open"]);
+    }
+    // 没有密封方向，所以没有任何舞台需要 open_passage。
+    expect(world.stages.some((entry) => entry.actions.includes("open_passage"))).toBe(false);
+  });
+
+  it("puts every passage end on an anchor of its own stage", () => {
+    for (const passage of world.passages) {
+      const from = stage(passage.from);
+      const to = stage(passage.to);
+      expect(from.anchors?.some((anchor) => anchor.key === passage.fromAnchor)).toBe(true);
+      expect(to.anchors?.some((anchor) => anchor.key === passage.toAnchor)).toBe(true);
+    }
   });
 
   it("gives every actor the three ways to talk and nothing to hide behind", () => {
@@ -38,6 +65,10 @@ describe("broken-bridge-inn seed world", () => {
       expect(actorInnateActions(entry)).not.toContain("cleave");
       expect(actorInnateActions(entry)).toContain("brawl");
     }
+    // 会走路的只有玩家：两个 NPC 留在炉厅，认知与对话的对照不随 LLM 搬家。
+    expect(actorInnateActions(actor("traveler"))).toContain("move");
+    expect(actorInnateActions(actor("wenna"))).not.toContain("move");
+    expect(actorInnateActions(actor("gott"))).not.toContain("move");
   });
 
   it("keeps the inn's other two guests without anything to swap", () => {
@@ -69,15 +100,15 @@ describe("broken-bridge-inn seed world", () => {
     expect(appearances).toEqual(new Set([true, false]));
   });
 
-  it("keeps names observer-specific and the player a stranger", () => {
+  it("keeps the two regulars knowing each other and the player a stranger", () => {
     expect(world.signatureNames).toEqual([
       { observer: "wenna", subject: "gott", name: "戈特" },
       { observer: "gott", subject: "wenna", name: "温掌柜" },
       { observer: "wenna", subject: "traveler", name: "披斗篷的" },
       { observer: "gott", subject: "traveler", name: "披斗篷的" },
-      { observer: "traveler", subject: "wenna", name: "掌柜的" },
-      { observer: "traveler", subject: "gott", name: "盐贩子" },
     ]);
+    // 旅人这一侧一条都没有：开局只看得见编号与相貌，认人是他自己要走的一步。
+    expect((world.signatureNames ?? []).some((edge) => edge.observer === "traveler")).toBe(false);
     // 玩家真名不出现在任何开局称呼里；两个 NPC 也不知道它。
     const knownNames = (world.signatureNames ?? []).map((edge) => edge.name);
     expect(knownNames).not.toContain("无名旅人");
@@ -86,12 +117,36 @@ describe("broken-bridge-inn seed world", () => {
     expect(actor("gott").openingBriefing).toContain("温掌柜");
   });
 
-  it("keeps the stage to environment and reporting, and the world to notifications", () => {
-    const room = world.stages[0];
-    expect(room?.actions).toEqual(["submit_environment", "notify_world"]);
-    expect(room?.anchors?.map((anchor) => anchor.label)).toEqual(["炉膛", "柜台", "店门"]);
+  it("keeps stages to environment work, with the rain yard reporting", () => {
+    expect(stage("hearth-room").actions).toEqual(["submit_environment", "notify_world"]);
+    expect(stage("hearth-room").anchors?.map((anchor) => anchor.label)).toEqual([
+      "炉膛",
+      "柜台",
+      "店门",
+      "灶房门",
+    ]);
+    // 灶房只写自己的环境：进出改的是别的舞台的陈设。
+    expect(stage("kitchen").actions).toEqual(["submit_environment"]);
+    expect(stage("yard").actions).toEqual(["submit_environment", "notify_world"]);
+    expect(stage("yard").anchors?.map((anchor) => anchor.label)).toContain("桥头");
     expect(world.actions).toEqual(["notify_stage"]);
     expect(world.profile).not.toContain("收尾");
+  });
+
+  it("leaves the rain outside and the wet guests carrying it", () => {
+    // 露天的那一处只有后院：泥地、桥头与雨都写在同一份环境里。
+    expect(stage("yard").environment).toContain("泥地");
+    expect(stage("yard").anchors?.map((anchor) => anchor.label)).toEqual([
+      "檐下的门",
+      "皮帘门",
+      "柴棚",
+      "灰堆",
+      "桥头",
+    ]);
+    // 两份开场就带着的「淋湿」只属于从外面进来的人，掌柜没有。
+    expect(actor("gott").statusEffects?.map((effect) => effect.key)).toEqual(["drenched"]);
+    expect(actor("traveler").statusEffects?.map((effect) => effect.key)).toEqual(["drenched"]);
+    expect(actor("wenna").statusEffects ?? []).toEqual([]);
   });
 
   it("passes content validation", () => {

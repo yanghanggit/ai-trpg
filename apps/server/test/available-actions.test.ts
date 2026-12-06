@@ -48,6 +48,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
       "say",
       "whisper",
       "announce",
+      "move",
       "wait",
       "brawl",
       "equip",
@@ -76,12 +77,15 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
   it("目标是观察者称呼，不是真名", async () => {
     const slug = await newGame("动作清单·称呼", BROKEN_BRIDGE_INN_WORLD);
 
-    // 旅人只认得「掌柜的 / 盐贩子」；真名在控制面，不该出现在这里。
+    // 旅人开局谁都不认识：两个目标只能是编号，不带任何称呼。
     const asTraveler = await readActorActions(handle.db, slug);
     const say = asTraveler.actions.find((action) => action.kind === "say");
-    expect(say?.targets).toEqual(["掌柜的", "盐贩子"]);
+    expect(say?.targets).toHaveLength(2);
+    for (const target of say?.targets ?? []) {
+      expect(target).toMatch(/^#\d+$/);
+    }
 
-    // 换一个观察者：同一个动作，看的仍是这两个人，但称呼跟着换。
+    // 换一个观察者：同两个人，认得的就写称呼，但不带一个真名。
     const asWenna = await readActorActions(handle.db, slug, "温娜");
     const herSay = asWenna.actions.find((action) => action.kind === "say");
     expect(herSay?.targets).toEqual(["戈特", "披斗篷的"]);
