@@ -94,7 +94,6 @@ export async function applyGive(
     kind: "give",
     stageId: resolved.stage.id,
     targetActorId: target.id,
-    visibility: "stage",
     content,
   });
   await appendItemObservations(

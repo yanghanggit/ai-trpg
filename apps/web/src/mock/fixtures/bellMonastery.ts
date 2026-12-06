@@ -204,11 +204,12 @@ function message(
   return {
     id: `bell-m${sequence}`,
     sequence,
+    clock: sequence,
     kind,
     stageId: "st-graveyard",
     sourceActorId: null,
     targetActorId: null,
-    visibility: "stage",
+    payload: {},
     content,
     createdAt: `2026-02-02T20:${String(sequence).padStart(2, "0")}:00.000Z`,
     ...extra,

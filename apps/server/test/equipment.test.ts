@@ -540,6 +540,12 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(state.messages[0]?.content).toBe("奥德里克卸下了掘墓人的铁锹（武器）。");
     expect(state.messages[1]?.content).toBe("奥德里克的可见外观变了：空着手，旧斗篷还披在肩上。");
     expect(state.messages.every((message) => message.sourceActorId === keeper?.id)).toBe(true);
+    // 槽位在句子里读不出来。
+    expect(state.messages[0]?.payload).toMatchObject({
+      slot: "weapon",
+      itemName: "掘墓人的铁锹",
+    });
+    expect(state.messages[0]?.clock).toBe(state.game.clock);
   });
 
   /** 同舞台多人的一条线路：NPC 换装 → 外观重算 → 另一个人的投影与游标。 */
@@ -572,7 +578,6 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const fresh = state.messages.slice(-2);
     expect(fresh.map((message) => message.kind)).toEqual(["unequip", "appearance"]);
     expect(fresh.every((message) => message.sourceActorId === keeperAfter?.actorId)).toBe(true);
-    expect(fresh.every((message) => message.visibility === "stage")).toBe(true);
   });
 });
 

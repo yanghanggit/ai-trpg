@@ -257,7 +257,6 @@ export const crowGraveHistory: Record<CrowGraveState, GameMessage[]> = {
     message(10, "whisper", "鸦猎薇拉对拾骨人伊莱耳语：他今晚挖的是第四个。", {
       sourceActorId: "a3",
       targetActorId: "a1",
-      visibility: "private",
     }),
     message(11, "pickup", "拾骨人伊莱从最高的木杆上拾取了旧骨哨。", { sourceActorId: "a1" }),
     message(12, "environment_change", "雾从坡下的石阶那边漫上来，先湿了脚背。"),
@@ -439,11 +438,12 @@ function message(
   return {
     id: `m${sequence}`,
     sequence,
+    clock: sequence,
     kind,
     stageId: "st1",
     sourceActorId: null,
     targetActorId: null,
-    visibility: "stage",
+    payload: {},
     content,
     createdAt: `2026-01-02T10:${String(sequence).padStart(2, "0")}:00.000Z`,
     ...extra,

@@ -43,7 +43,6 @@ export async function applyWait(
   await appendPublicMessage(executor, gameId, actorRow.actor.id, {
     kind: "wait",
     stageId: resolved.stage.id,
-    visibility: "stage",
     content,
   });
   await appendCustomStageObservation(

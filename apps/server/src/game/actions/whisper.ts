@@ -75,7 +75,6 @@ export async function applyWhisper(
     kind: "whisper",
     stageId: resolved.stage.id,
     targetActorId: target.id,
-    visibility: "private",
     content: `${source.name}对${target.name}耳语：${resolved.action.message}`,
   });
   await appendCommunicationObservations(

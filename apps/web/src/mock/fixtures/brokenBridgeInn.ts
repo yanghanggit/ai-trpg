@@ -353,7 +353,6 @@ export const innHistory = {
     message(4, "whisper", "温娜对无名旅人耳语：柜台下的罐子不给人碰。", {
       sourceActorId: "w1",
       targetActorId: "t1",
-      visibility: "private",
     }),
     message(5, "say", "戈特对无名旅人说：「老兄，南边来的？桥那头有人接吗。」", {
       sourceActorId: "g1",
@@ -379,7 +378,6 @@ export const innHistory = {
     message(14, "whisper", "温娜对戈特耳语：别去碰楼梯口那块布帘。", {
       sourceActorId: "w1",
       targetActorId: "g1",
-      visibility: "private",
     }),
     message(15, "wait", "无名旅人留在原地，继续观察四周。", { sourceActorId: "t1" }),
     message(16, "environment_change", "炉膛里的火苗矮下去一截，铁钩上的水汽凝成水滴。"),
@@ -408,7 +406,6 @@ export const innHistory = {
     message(28, "whisper", "戈特对无名旅人耳语：那枚骨头别让旁人看见。", {
       sourceActorId: "g1",
       targetActorId: "t1",
-      visibility: "private",
     }),
     message(29, "world_notification", "夜往深里走了一层。"),
     message(30, "environment_change", "炉膛里的炭塌了一角，火星顺着炉沿烧到了柴堆边缘。"),
@@ -447,7 +444,6 @@ export const innHistory = {
     message(8, "whisper", "戈特对无名旅人耳语：斗篷底下藏着什么，我不问。", {
       sourceActorId: "g1",
       targetActorId: "t1",
-      visibility: "private",
     }),
   ],
   // 这一档只演手牌滚动，不铺记录。
@@ -464,11 +460,12 @@ function message(
   return {
     id: `inn-m${sequence}`,
     sequence,
+    clock: sequence,
     kind,
     stageId: "st1",
     sourceActorId: null,
     targetActorId: null,
-    visibility: "stage",
+    payload: {},
     content,
     createdAt: `2026-02-01T21:${String(sequence).padStart(2, "0")}:00.000Z`,
     ...extra,

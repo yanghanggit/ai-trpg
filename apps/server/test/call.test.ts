@@ -82,7 +82,6 @@ describe.skipIf(!testDatabaseUrl)("cross-stage call", () => {
     expect(state.messages.at(-1)).toMatchObject({
       kind: "call",
       sourceActorId: null,
-      visibility: "private",
       stageId: targetStage?.id,
       targetActorId: target?.id,
     });

@@ -1,7 +1,13 @@
 import type { Stats } from "./attributes";
+import type { MessagePayload } from "./message-payload";
 import type { StatusEffect } from "./status-effects";
 
-/** 公共事件的可见范围：舞台公开或仅当事人可见。 */
+/**
+ * 一条事件的受众：舞台公开或只有当事人知道。
+ *
+ * 公共事件行不存它，由 `messageAudienceOf` 按 `kind` 现算；
+ * 观察 metadata 里的同名字段是另一件事——那个观察者收到了什么。
+ */
 export type MessageVisibility = "stage" | "private";
 
 /** 道具大类；每个大类对应一个运行时子类。 */
@@ -613,11 +619,18 @@ export type ConnectionState = {
 export type MessageState = {
   id: string;
   sequence: number;
+  /**
+   * 落账时的逻辑时刻，与同事务记忆的 `at` 同源。
+   *
+   * 是「写下这一行」的刻，不是「导致这件事的回合」：回合之后单独落账的观察可能更晚。
+   */
+  clock: number;
   kind: string;
   stageId: string | null;
   sourceActorId: string | null;
   targetActorId: string | null;
-  visibility: MessageVisibility;
+  /** 结构化附加参数；形状按 `kind` 约定，见 `MessagePayloadByKind`。 */
+  payload: MessagePayload;
   content: string;
   createdAt: string;
 };

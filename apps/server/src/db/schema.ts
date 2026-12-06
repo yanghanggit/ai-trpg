@@ -15,6 +15,7 @@ import {
   vector,
 } from "drizzle-orm/pg-core";
 import type { Stats } from "../game/kernel/attributes";
+import type { MessagePayload } from "../game/kernel/message-payload";
 import type { StatusEffect } from "../game/kernel/status-effects";
 import type {
   ActionOrderPlan,
@@ -497,6 +498,8 @@ export const gameMessages = pgTable(
       .notNull()
       .references(() => games.id, { onDelete: "cascade" }),
     sequence: integer("sequence").notNull(),
+    /** 落账时的逻辑时刻；写入方不用给，`appendPublicMessage` 自己读局上的那一刻。 */
+    clock: integer("clock").notNull(),
     kind: text("kind").notNull(),
     stageId: uuid("stage_id").references(() => stages.id, { onDelete: "set null" }),
     sourceActorId: uuid("source_actor_id").references(() => actors.id, {
@@ -505,7 +508,8 @@ export const gameMessages = pgTable(
     targetActorId: uuid("target_actor_id").references(() => actors.id, {
       onDelete: "set null",
     }),
-    visibility: text("visibility").notNull().default("stage"),
+    /** 结构化附加参数：一层平铺的标量，形状按 `kind` 约定（见 `kernel/message-payload.ts`）。 */
+    payload: jsonb("payload").$type<MessagePayload>().notNull().default(sql`'{}'::jsonb`),
     content: text("content").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

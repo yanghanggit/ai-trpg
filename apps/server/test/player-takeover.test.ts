@@ -108,11 +108,8 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
     expect(state.game.version).toBe(3);
     expect(state.messages.map((message) => message.kind)).toEqual(["say", "whisper", "announce"]);
     expect(state.messages[0]?.targetActorId).toBeTruthy();
-    expect(state.messages[0]?.visibility).toBe("stage");
     expect(state.messages[1]?.targetActorId).toBeTruthy();
-    expect(state.messages[1]?.visibility).toBe("private");
     expect(state.messages[2]?.targetActorId).toBeNull();
-    expect(state.messages[2]?.visibility).toBe("stage");
 
     const memories = await getGameMemories(handle.db, game.game.id);
     const keeper = memories.find((memory) => memory.name === "守烬人");

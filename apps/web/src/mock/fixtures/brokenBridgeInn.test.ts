@@ -64,6 +64,9 @@ describe("断桥客栈 fixture", () => {
     expect(kinds).toContain("announce");
     const whispers = innHistory.active.filter((entry) => entry.kind === "whisper");
     expect(whispers.length).toBeGreaterThan(0);
-    expect(whispers.every((entry) => entry.visibility === "private")).toBe(true);
+    // 受众（只有当事人知道）由服务端按 kind 派生，不在行上；这里只钉「耳语是点对点的」。
+    expect(
+      whispers.every((entry) => entry.targetActorId !== null && entry.sourceActorId !== null),
+    ).toBe(true);
   });
 });

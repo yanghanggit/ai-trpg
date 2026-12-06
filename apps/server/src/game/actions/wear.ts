@@ -6,6 +6,7 @@ import {
   slotForItemKind,
   unequipSlot,
 } from "../item-state";
+import type { WearMessagePayload } from "../kernel/message-payload";
 import {
   EQUIPMENT_SLOT_LABELS,
   EQUIPMENT_SLOTS,
@@ -186,6 +187,25 @@ function wearClause(change: ResolvedWearChange): string {
   return `卸下了${change.itemName}（${label}）`;
 }
 
+/**
+ * 同一次换装的结构化参数：与 `wearClause` 同一份输入，一个给句子、一个给字段。
+ *
+ * 槽位、道具 id 与「换下了哪件」在中文句子里读不出来，客户端要做槽位动画就得靠这里。
+ */
+function wearPayload(change: ResolvedWearChange): WearMessagePayload {
+  const itemName = change.kind === "equip" ? change.item.name : change.itemName;
+  const itemId = change.item?.id;
+  const replaced = change.kind === "equip" ? change.replaced : undefined;
+  return {
+    slot: change.slot,
+    itemName,
+    ...(itemId === undefined ? {} : { itemId }),
+    ...(replaced === undefined
+      ? {}
+      : { replacedItemName: replaced.name, replacedItemId: replaced.id }),
+  };
+}
+
 /** 落账一次换装：索引写一次，公共事件一件一条，反馈逐句拼起来。 */
 export async function applyWearChanges(
   executor: Executor,
@@ -203,9 +223,11 @@ export async function applyWearChanges(
     const clause = wearClause(change);
     await appendPublicMessage(executor, gameId, actor.id, {
       kind: change.kind,
+      // `actorRow.stage` 是回合开始时的舞台；换装与移动都是非对话动作、一回合只能一件，
+      // 所以两者不会同回合。若放开动作上限，这里要改成这个动作自己的舞台。
       stageId: actorRow.stage.id,
-      visibility: "stage",
       content: `${actor.name}${clause}。`,
+      payload: wearPayload(change),
     });
     lines.push(`你${clause}。`);
   }

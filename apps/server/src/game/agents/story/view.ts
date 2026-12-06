@@ -1,5 +1,6 @@
 import { findActorByName } from "../../actor-state";
 import { GameError } from "../../errors";
+import { messageAudienceOf } from "../../kernel/message-audience";
 import type { GameState } from "../../kernel/types";
 import type { AgentMemoryMessageState, AgentMemoryState } from "../../memory";
 import { findStage } from "../../stage-state";
@@ -111,7 +112,7 @@ export function renderMemoryRead(
   )}`;
 }
 
-/** 事件流的输出：全量事件流，id 换成当前名字，读得懂才写得进故事。 */
+/** 事件流的输出：全量事件流，id 换成当前名字，带时刻与受众，读得懂才写得进故事。 */
 export function renderEventStream(state: GameState): string {
   const actors = new Map(
     state.world.stages.flatMap((stage) =>
@@ -128,7 +129,7 @@ export function renderEventStream(state: GameState): string {
       const target = message.targetActorId
         ? (actors.get(message.targetActorId) ?? message.targetActorId)
         : "-";
-      return `[${message.sequence}] ${message.kind} | stage=${stage} | source=${source} | target=${target} | visibility=${message.visibility}\n${message.content}`;
+      return `[${message.sequence}] ${message.kind} | clock=${message.clock} | audience=${messageAudienceOf(message.kind)} | stage=${stage} | source=${source} | target=${target}\n${message.content}`;
     })
     .join("\n\n");
 }

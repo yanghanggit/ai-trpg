@@ -89,7 +89,6 @@ export async function applyInspect(
     kind: "inspect",
     stageId: resolved.stage.id,
     targetActorId: target.id,
-    visibility: "stage",
     content,
   });
   await appendInspectObservations(

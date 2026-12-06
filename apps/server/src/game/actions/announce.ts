@@ -46,7 +46,6 @@ export async function applyAnnounce(
   await appendPublicMessage(executor, gameId, source.id, {
     kind: "announce",
     stageId: resolved.stage.id,
-    visibility: "stage",
     content: `${source.name}公开说：${resolved.action.message}`,
   });
   await appendCommunicationObservations(

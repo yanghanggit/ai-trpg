@@ -83,8 +83,9 @@ export async function applyMove(
   await appendPublicMessage(executor, gameId, actorRow.actor.id, {
     kind: "move",
     stageId: target.id,
-    visibility: "stage",
     content: `${actorRow.actor.name}从${resolved.stage.name}走向${target.name}。`,
+    // 行上的 `stageId` 只记目的地；起点只有这里记。
+    payload: { fromStageId: resolved.stage.id, toStageId: target.id },
   });
   // 信息不对称：旧舞台只知道「他走了」，新舞台只知道「他来了」，完整路线只有移动者知道。
   const leaveText = `${actorRow.actor.name}离开了${resolved.stage.name}。`;

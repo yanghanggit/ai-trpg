@@ -180,9 +180,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     ]);
     expect(state.messages[0]?.targetActorId).toBeTruthy();
     expect(state.messages[0]?.sourceActorId).toBeTruthy();
-    expect(state.messages[0]?.visibility).toBe("stage");
     expect(state.messages[1]?.targetActorId).toBeTruthy();
-    expect(state.messages[1]?.visibility).toBe("private");
     expect(state.messages[2]?.targetActorId).toBeNull();
     const actorStages = state.world.stages.flatMap((stage) =>
       stage.actors.map((actor) => [actor.name, stage.name] as const),
@@ -571,7 +569,6 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(state.game.version).toBe(1);
     expect(state.messages.map((message) => message.kind)).toEqual(["wait"]);
     expect(state.messages[0]?.content).toContain("守烬人留在原地");
-    expect(state.messages[0]?.visibility).toBe("stage");
 
     const memories = await getGameMemories(handle.db, created.game.id);
     const monk = memories.find((memory) => memory.name === "提灯修士");
@@ -600,7 +597,6 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     );
     expect(state.messages[0]?.targetActorId).toBeTruthy();
     expect(state.messages[0]?.sourceActorId).toBeTruthy();
-    expect(state.messages[0]?.visibility).toBe("stage");
 
     const monkState = state.world.stages
       .flatMap((stage) => stage.actors)

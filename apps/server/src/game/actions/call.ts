@@ -113,7 +113,6 @@ export async function applyCall(
     kind: "call",
     stageId: targetStage.id,
     targetActorId: target.id,
-    visibility: "private",
     content: `隔空传音给${target.name}：${resolved.action.message}`,
   });
   await appendDirectObservation(

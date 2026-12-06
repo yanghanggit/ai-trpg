@@ -81,7 +81,6 @@ export async function applyPickup(
   await appendPublicMessage(executor, gameId, actor.id, {
     kind: "pickup",
     stageId: resolved.stage.id,
-    visibility: "stage",
     content,
   });
   await appendItemObservations(

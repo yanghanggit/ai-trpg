@@ -143,7 +143,6 @@ export async function applyLoot(
     kind: "loot",
     stageId: resolved.stage.id,
     targetActorId: corpse.id,
-    visibility: "stage",
     content,
   });
   await appendItemObservations(

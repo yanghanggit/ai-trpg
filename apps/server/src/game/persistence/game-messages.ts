@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, gt, max, sql } from "drizzle-orm";
 import type { Database } from "../../db/pool";
-import { gameMessages } from "../../db/schema";
-import type { MessageState, MessageVisibility } from "../kernel/types";
+import { gameMessages, games } from "../../db/schema";
+import { GameError } from "../errors";
+import type { MessagePayload, MessagePayloadByKind } from "../kernel/message-payload";
+import type { MessageState } from "../kernel/types";
 import type { Executor } from "./rows";
 
 /**
@@ -12,14 +14,20 @@ import type { Executor } from "./rows";
  * 读整局状态，不读事件流；只有控制面（快照、事件回顾、按游标增量拉）才需要这里的读。
  */
 
-/** 一条公共事件；`kind` 归业务，存储层不枚举。 */
-export type PublicMessage = {
-  kind: string;
+/**
+ * 一条公共事件；`kind` 归业务，存储层不枚举。
+ *
+ * 已登记形状的 kind 必填 `payload` 且按 kind 收窄（见 `MessagePayloadByKind`）；
+ * 未登记的可省，形状由调用点自己保证。
+ */
+export type PublicMessage<K extends string = string> = {
+  kind: K;
   stageId: string | null;
   targetActorId?: string;
-  visibility: MessageVisibility;
   content: string;
-};
+} & (K extends keyof MessagePayloadByKind
+  ? { payload: MessagePayloadByKind[K] }
+  : { payload?: MessagePayload });
 
 export type GameMessageQuery = {
   /** 只取序号大于它的消息；用于增量推进。 */
@@ -29,31 +37,42 @@ export type GameMessageQuery = {
 };
 
 /**
- * 追加一条公共事件，序号取当前最大值 + 1。
+ * 追加一条公共事件：序号取当前最大值 + 1，时刻取局上此刻，调用点两样都不用给。
  *
  * 同一局的写入由调用方串行化（回合持有 game 行锁）；这里不做重试，冲突显式失败。
  */
-export async function appendPublicMessage(
+export async function appendPublicMessage<K extends string>(
   executor: Executor,
   gameId: string,
   sourceActorId: string | null,
-  message: PublicMessage,
+  message: PublicMessage<K>,
 ): Promise<void> {
-  const [maxRow] = await executor
-    .select({ value: sql<number>`coalesce(max(${gameMessages.sequence}), 0)` })
-    .from(gameMessages)
-    .where(eq(gameMessages.gameId, gameId));
-  const sequence = Number(maxRow?.value ?? 0) + 1;
+  // 从 `games` 左接再按局分组：`games.clock` 靠主键函数依赖成立，没有事件时也不会读成 null。
+  const [row] = await executor
+    .select({
+      sequence: sql<number>`coalesce(max(${gameMessages.sequence}), 0)`,
+      clock: games.clock,
+    })
+    .from(games)
+    .leftJoin(gameMessages, eq(gameMessages.gameId, games.id))
+    .where(eq(games.id, gameId))
+    .groupBy(games.id);
+  const clock = row?.clock;
+  if (clock === undefined) {
+    throw new GameError("not_found", `游戏不存在: ${gameId}`);
+  }
 
   await executor.insert(gameMessages).values({
     id: randomUUID(),
     gameId,
-    sequence,
+    sequence: Number(row?.sequence ?? 0) + 1,
+    clock,
     kind: message.kind,
     stageId: message.stageId,
     sourceActorId,
     targetActorId: message.targetActorId ?? null,
-    visibility: message.visibility,
+    // 未登记 kind 写空对象，读侧只有一种形状。
+    payload: message.payload ?? {},
     content: message.content,
   });
 }
@@ -77,11 +96,12 @@ export async function listGameMessages(
   return rows.map((message) => ({
     id: message.id,
     sequence: message.sequence,
+    clock: message.clock,
     kind: message.kind,
     stageId: message.stageId,
     sourceActorId: message.sourceActorId,
     targetActorId: message.targetActorId,
-    visibility: message.visibility as MessageVisibility,
+    payload: message.payload,
     content: message.content,
     createdAt: message.createdAt.toISOString(),
   }));

@@ -112,8 +112,9 @@ export async function applyTeleport(
   await appendPublicMessage(executor, gameId, actorRow.actor.id, {
     kind: "teleport",
     stageId: target.id,
-    visibility: "stage",
     content: `${actorRow.actor.name}从${resolved.stage.name}传送到${target.name}。`,
+    // 同 move：行上的 `stageId` 只记目的地，起点在这里。
+    payload: { fromStageId: resolved.stage.id, toStageId: target.id },
   });
   await appendCustomStageObservation(
     executor,

@@ -175,7 +175,6 @@ async function recordUseEvent(
     kind: "use",
     stageId: stage.id,
     ...(target ? { targetActorId: target.id } : {}),
-    visibility: "stage",
     content,
   });
   await appendItemObservations(

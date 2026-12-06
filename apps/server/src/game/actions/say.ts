@@ -72,7 +72,6 @@ export async function applySay(
     kind: "say",
     stageId: resolved.stage.id,
     targetActorId: target.id,
-    visibility: "stage",
     content: `${source.name}对${target.name}说：${resolved.action.message}`,
   });
   await appendCommunicationObservations(

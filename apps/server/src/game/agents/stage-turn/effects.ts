@@ -35,7 +35,6 @@ async function recordStageEvent(
   await appendPublicMessage(tx, input.gameId, null, {
     kind: input.meta.eventKind,
     stageId: input.stageId,
-    visibility: "stage",
     content: input.content,
   });
   await appendStageMemory(

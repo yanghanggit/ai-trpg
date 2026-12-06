@@ -1,5 +1,6 @@
 import type { Database } from "../db/pool";
 import { getGameStateSlice } from "../game/game-state";
+import { messageAudienceOf } from "../game/kernel/message-audience";
 import { getGameMemories } from "../game/memory";
 import { listGameMessages } from "../game/persistence/game-messages";
 import { formatSnapshotId, type JsonValue, type SessionEvent, saveSnapshot } from "./snapshot";
@@ -37,10 +38,11 @@ export async function snapshotGame(
     type: `message.${message.kind}`,
     at: message.createdAt,
     payload: {
+      clock: message.clock,
       stageId: message.stageId,
       sourceActorId: message.sourceActorId,
       targetActorId: message.targetActorId,
-      visibility: message.visibility,
+      audience: messageAudienceOf(message.kind),
       content: message.content,
     },
   }));

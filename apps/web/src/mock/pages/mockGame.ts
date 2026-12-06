@@ -174,11 +174,13 @@ function applyWear(
   const added: GameMessage[] = events.map((event, index) => ({
     id: `local-${first + index}`,
     sequence: first + index,
+    // mock 没有服务端：这一回合的刻就是手上那条顺位的刻（`advance` 已经推过了）。
+    clock: data.order?.clock ?? 0,
     kind: event.kind,
     stageId: stage.id,
     sourceActorId: viewer.actorId,
     targetActorId: null,
-    visibility: "stage",
+    payload: {},
     content: event.content,
     createdAt: new Date().toISOString(),
   }));

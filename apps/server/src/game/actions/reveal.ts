@@ -52,7 +52,6 @@ export async function announceReveal(
   await appendPublicMessage(executor, gameId, actor.id, {
     kind: "reveal",
     stageId,
-    visibility: "stage",
     content,
   });
   await appendCustomStageObservation(

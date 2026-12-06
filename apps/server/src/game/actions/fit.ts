@@ -88,7 +88,6 @@ async function recordFitEvent(
   await appendPublicMessage(executor, gameId, actor.id, {
     kind: "fit",
     stageId: stage.id,
-    visibility: "stage",
     content,
   });
   await appendItemObservations(

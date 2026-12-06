@@ -149,6 +149,16 @@ export const actorViewSchema = z
   .meta({ id: "ActorView" }) satisfies z.ZodType<ActorView>;
 
 /**
+ * 公共事件的附加参数（`GameMessage.payload`）。
+ *
+ * 不按 `kind` 展开成联合：`kind` 归业务、随时会加，契约只保证「一层平铺的标量」；
+ * 具体字段见服务端 `kernel/message-payload.ts`。
+ */
+export const messagePayloadSchema = z
+  .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
+  .meta({ id: "MessagePayload" });
+
+/**
  * 公共事件流的一行。
  *
  * 它进契约是给「消息历史」用的：客户端要能按字段读，而不是把 `state` 那种不透明投影
@@ -158,11 +168,12 @@ export const gameMessageSchema = z
   .object({
     id: z.string(),
     sequence: z.number(),
+    clock: z.number(),
     kind: z.string(),
     stageId: z.string().nullable(),
     sourceActorId: z.string().nullable(),
     targetActorId: z.string().nullable(),
-    visibility: z.enum(["stage", "private"]),
+    payload: messagePayloadSchema,
     content: z.string(),
     createdAt: z.string(),
   })

@@ -46,7 +46,6 @@ export async function declareDeath(
       kind: "death",
       stageId: actor.stageId,
       targetActorId: actor.id,
-      visibility: "stage",
       content,
     });
     await appendStageMemory(

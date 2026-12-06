@@ -106,7 +106,6 @@ export async function writeAppearanceSnapshot(
       await appendPublicMessage(tx, state.game.id, actor.id, {
         kind: "appearance",
         stageId: stage.id,
-        visibility: "stage",
         // 记忆那条带「# 舞台动态」的标题（给人读段落用），公共事件流是一行句子——
         // 与 say / pickup 那些同一种写法，不带标题。
         content: `${actor.name}的可见外观变了：${text}`,

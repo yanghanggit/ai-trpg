@@ -100,7 +100,6 @@ async function writeDamage(input: {
     kind: action,
     stageId: input.stage.id,
     targetActorId: target.actorId,
-    visibility: "stage",
     content,
   });
   await appendDamageObservations(
@@ -165,7 +164,6 @@ async function writeHeal(input: {
     kind: action,
     stageId: input.stage.id,
     targetActorId: healed.actorId,
-    visibility: "stage",
     content,
   });
   await appendStageMemory(

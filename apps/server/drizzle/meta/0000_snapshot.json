@@ -1,5 +1,5 @@
 {
-  "id": "c7bc8e8f-a323-40e9-99c2-8cfcba4cd28f",
+  "id": "79bf427a-474c-4be0-964f-3c830bce6929",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1777,6 +1777,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "clock": {
+          "name": "clock",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -1801,12 +1807,12 @@
           "primaryKey": false,
           "notNull": false
         },
-        "visibility": {
-          "name": "visibility",
-          "type": "text",
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'stage'"
+          "default": "'{}'::jsonb"
         },
         "content": {
           "name": "content",

@@ -447,7 +447,6 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.messages.at(-1)?.kind).toBe("steal");
-    expect(state.messages.at(-1)?.visibility).toBe("private");
     const keeper = state.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "守烬人");
@@ -539,7 +538,6 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const state = await getGameState(handle.db, created.game.slug);
     // 查看是公开动作，但清单不进公共事件：只写「有人在看」。
     const message = state.messages.find((item) => item.kind === "inspect");
-    expect(message?.visibility).toBe("stage");
     expect(message?.content).toBe("守烬人查看了提灯修士随身携带的东西。");
     expect(message?.content).not.toContain("铅封提灯");
 

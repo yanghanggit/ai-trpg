@@ -152,7 +152,6 @@ export async function appendWitnessEvent(input: AppendWitnessInput): Promise<str
       kind: action,
       stageId: stage.id,
       ...(event.target?.kind === "actor" ? { targetActorId: event.target.actorId } : {}),
-      visibility: "stage",
       content: godContent,
     });
   }

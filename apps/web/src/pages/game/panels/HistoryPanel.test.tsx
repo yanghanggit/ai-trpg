@@ -7,11 +7,12 @@ function message(sequence: number): GameMessage {
   return {
     id: `m${sequence}`,
     sequence,
+    clock: sequence,
     kind: "say",
     stageId: "st1",
     sourceActorId: null,
     targetActorId: null,
-    visibility: "stage",
+    payload: {},
     content: `第 ${sequence} 条`,
     createdAt: "2026-01-02T03:04:05.000Z",
   };

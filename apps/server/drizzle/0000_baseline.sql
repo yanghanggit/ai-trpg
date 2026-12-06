@@ -172,11 +172,12 @@ CREATE TABLE "game_messages" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"game_id" uuid NOT NULL,
 	"sequence" integer NOT NULL,
+	"clock" integer NOT NULL,
 	"kind" text NOT NULL,
 	"stage_id" uuid,
 	"source_actor_id" uuid,
 	"target_actor_id" uuid,
-	"visibility" text DEFAULT 'stage' NOT NULL,
+	"payload" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"content" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );

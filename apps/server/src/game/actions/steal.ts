@@ -101,7 +101,6 @@ export async function applySteal(
     kind: "steal",
     stageId: resolved.stage.id,
     targetActorId: target.id,
-    visibility: "private",
     content,
   });
   await appendItemObservations(
