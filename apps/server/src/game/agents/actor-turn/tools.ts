@@ -164,7 +164,8 @@ export function buildRecognizeIdentityTool(handles: readonly string[]): ToolDefi
       name: "recognize_identity",
       description: `把某个编号记成你认得的名字。
 
-同一个编号再次记录会覆盖旧名字；一轮里可以记多个。它只写进你自己的记忆，不占行动名额。`,
+同一个编号再次记录会覆盖旧名字。它只写进你自己的记忆，不占行动名额。
+编号只能取自你此刻看到的名单，不要凭印象或猜想去写。`,
       parameters: {
         type: "object",
         properties: {

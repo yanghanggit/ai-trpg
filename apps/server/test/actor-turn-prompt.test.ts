@@ -17,6 +17,7 @@ import {
   ACTOR_MEMORY_TOOL_NAMES,
   ACTOR_READ_ONLY_TOOL_NAMES,
 } from "../src/game/agents/actor-turn/tools";
+import { MAX_ACTIONS_PER_TURN, MAX_COGNITION_PER_TURN } from "../src/game/kernel/limits";
 import type { ActionKind } from "../src/game/kernel/types";
 
 /**
@@ -51,7 +52,7 @@ describe("actor 任务提示词", () => {
     expect(ACTOR_READ_ONLY_TOOL_NAMES).toEqual(readOnly);
     expect(ACTOR_MEMORY_TOOL_NAMES).toEqual(memory);
 
-    // 两组都要在「先弄清再动手」那一步点名，否则模型不知道能问什么、能记什么。
+    // 两组都要在「查与记」那一步点名，否则模型不知道能问什么、能记什么。
     const task = renderTask(stubContext({}), 3);
     for (const name of [...readOnly, ...memory]) {
       expect(task).toContain(name);
@@ -110,22 +111,30 @@ describe("actor 任务提示词", () => {
     expect(renderHints(stubContext({ targets: ["守墓人", "#7"] }))).toContain("recognize_identity");
   });
 
-  it("三步流程按「查与记 → 做 → 提交」给出轮数预算与本轮可用的动作", () => {
+  it("三步流程按「查与记 → 做 → 提交」给出额度与本轮可用的动作", () => {
     const task = renderTask(stubContext({ allowed: ["say", "move"] }), 5);
 
     expect(task).toContain("# 本轮任务");
-    expect(task).toContain("本轮只有一件事要做：决定并提交 1 个行动");
-    expect(task).toContain("1. 先弄清再动手");
-    expect(task).toContain("本回合的推理预算是 5 轮");
+    // 额度是约束，放在流程前面一次说完。
+    expect(task).toContain(
+      `约束：最多 ${MAX_ACTIONS_PER_TURN} 个行动、${MAX_COGNITION_PER_TURN} 条认知、5 轮推理`,
+    );
+    expect(task).toContain("1. 查与记");
     expect(task).toContain("2. 做一件：say（");
     expect(task).toContain("move（");
-    expect(task).toContain("3. 提交：submit_plan");
+    expect(task).toContain("3. 提交：把 submit_plan 与动作工具放在同一次回复里");
   });
 });
 
 describe("工具描述承接的单工具契约", () => {
   it("call 说清传音与身份", () => {
     expect(descriptionOf(buildCallTool())).toContain("自称");
+  });
+
+  it("recognize_identity 说清编号只能来自名单", () => {
+    const description = descriptionOf(buildRecognizeIdentityTool([]));
+    expect(description).toContain("不占行动名额");
+    expect(description).toContain("不要凭印象");
   });
 
   it("steal / loot 互相指路并说清边界", () => {

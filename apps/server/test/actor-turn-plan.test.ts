@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTION_KINDS } from "../src/game/actions";
 import { ACTOR_ACTIONS, createPlanSession } from "../src/game/agents/actor-turn";
-import { MAX_ACTIONS_PER_TURN } from "../src/game/kernel/limits";
+import { MAX_ACTIONS_PER_TURN, MAX_COGNITION_PER_TURN } from "../src/game/kernel/limits";
 
 const wait = () => ({ kind: "wait" }) as const;
 
@@ -57,6 +57,26 @@ describe("turn plan session", () => {
     expect(session.noteRouteFailure(failure)).toBe(false);
     expect(session.plan?.routes).toEqual([route]);
     expect(session.plan?.routeFailures).toEqual([failure]);
+  });
+
+  it("认知有上限：改名、路线与寻路失败共用一份额度", () => {
+    const session = createPlanSession();
+    for (let index = 0; index < MAX_COGNITION_PER_TURN; index += 1) {
+      session.addIdentity({ handle: `#${index + 1}`, name: `人${index + 1}` });
+    }
+    expect(() => session.addIdentity({ handle: "#99", name: "多出来的人" })).toThrow(
+      `本轮最多 ${MAX_COGNITION_PER_TURN} 条认知`,
+    );
+    // 覆盖已有编号不算新增，满额时仍然可以改称呼。
+    expect(session.addIdentity({ handle: "#1", name: "改过的人" })).toBe("updated");
+
+    const mixed = createPlanSession();
+    for (let index = 0; index < MAX_COGNITION_PER_TURN; index += 1) {
+      mixed.noteRoute({ fromStageId: "a", toStageId: `b${index}` });
+    }
+    expect(() => mixed.noteRouteFailure({ toStageRef: "不存在", reason: "unknown_stage" })).toThrow(
+      `本轮最多 ${MAX_COGNITION_PER_TURN} 条认知`,
+    );
   });
 
   it("计划是快照：取出来之后再写不会改到已取出的那份", () => {

@@ -5,7 +5,7 @@ import { describeEquipmentBrief } from "../../item-state/describe";
 import { refOf } from "../../kernel/addressing";
 import { STAT_LABELS } from "../../kernel/attributes";
 import { renderTurnClock } from "../../kernel/clock";
-import { MAX_ACTIONS_PER_TURN } from "../../kernel/limits";
+import { MAX_ACTIONS_PER_TURN, MAX_COGNITION_PER_TURN } from "../../kernel/limits";
 import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import { isAlive } from "../../lookup";
 import { effectiveSourcesOf } from "../../numbers";
@@ -16,16 +16,9 @@ import { renderHints } from "./prompt-hints";
 import { ACTOR_MEMORY_TOOL_NAMES, ACTOR_READ_ONLY_TOOL_NAMES } from "./tools";
 
 /**
- * actor 本轮的输入：`# 当前环境`（本轮事实）+ `# 本轮任务`（调度顺序与能力提示）。
+ * 本轮 actor 输入：`# 当前环境`（从 state 派生的事实）与 `# 本轮任务`（顺序与约束）。
  *
- * 三段各管一件事，新内容按归属放，不要堆进模板：
- *
- * - 环境段只放本轮可见事实，一律从 state / context 派生，不写规则；
- * - 流程段只放「先读、再写、再提交」这类跨工具的先后顺序——工具描述只说自己做什么；
- * - 提示段（`./prompt-hints.ts`）只放跨工具的先后顺序与取舍；单个工具的契约、参数与代价
- *   写在工具描述里，不在这里复述。
- *
- * 渲染只读 state 与已算好的 context：没有 I/O，也没有写入。
+ * 新内容按归属放：事实进环境段，跨工具的顺序进流程段，工具自身的契约留在工具描述。
  */
 export function renderActorTurnInput(
   context: ActorTurnContext,
@@ -34,18 +27,16 @@ export function renderActorTurnInput(
   return `${renderEnvironment(context)}\n\n${renderTask(context, maxRounds)}`;
 }
 
-/** 本轮可见事实：舞台、状态、名单、可去方向；不含任何规则。 */
 function renderEnvironment(context: ActorTurnContext): string {
   const { state, current } = context;
   const { actor, stage } = current;
-  // 面板与结算用同一份源属性：本体 + 穿戴加成 + 状态效果，终值由它们现算。
   const shown = effectiveSourcesOf(actor);
-  // 效果只列名字：数值已经在力量 / 敏捷里生效，写第二遍会让模型把加成算两遍。
+  // 只列名字：数值已并入力量 / 敏捷，写第二遍会让模型重复计算。
   const effectNote =
     actor.statusEffects.length === 0
       ? ""
       : ` | ${STATUS_EFFECT_LABEL} ${actor.statusEffects.map((effect) => effect.name).join("、")}`;
-  // 去过、但现在封着的出口：记忆里的一道门。它不能走，只是认得出来。
+  // 去过但此刻封着的出口：认得出，走不了。
   const remembered = sealedVisitedStageRefsForActor(state, current);
   const sealedSection =
     remembered.length === 0
@@ -58,7 +49,6 @@ function renderEnvironment(context: ActorTurnContext): string {
       )}`
     : "";
 
-  // 两个可选小节各占一个插值位，各自带自己的空行：缺省时不留痕迹。
   return `# 当前环境
 
 ## 当前时间
@@ -84,7 +74,7 @@ ${listOrNone(context.targets)}
 ${listOrNone(context.stageRefs)}${sealedSection}${teleportSection}`;
 }
 
-/** 同舞台角色：引用 + 死亡标记 + 穿戴摘要；尸体也在名单里。 */
+/** 引用 + 死亡标记 + 穿戴摘要。 */
 function renderActorList(context: ActorTurnContext): string {
   if (context.others.length === 0) {
     return "无";
@@ -98,23 +88,22 @@ function renderActorList(context: ActorTurnContext): string {
     .join("\n");
 }
 
-/** 调度顺序：三步流程（查与记 → 做 → 提交）+ 按能力出现的提示；名单空则写「无」。 */
+/** 本轮任务：三步流程 + 按能力出现的提示。 */
 export function renderTask(context: ActorTurnContext, maxRounds: number): string {
   const actionList = context.allowed
     .map((kind) => `${kind}（${ACTION_SUMMARIES[kind]}）`)
     .join("、");
   const concealment = context.current?.actor.concealed
-    ? "\n你现在处于隐匿中：移动、传送、等待、换装、查看与远端传话不会暴露你；说话、攻击、递物、拾取、搜刮、使用、对上会先暴露你。"
+    ? "\n\n你在隐匿中：移动、传送、等待、换装、查看与远端传话不会暴露你；说话、攻击、递物、拾取、搜刮、使用、对上会先暴露你。"
     : "";
 
   return `# 本轮任务
 
-本轮只有一件事要做：决定并提交 ${MAX_ACTIONS_PER_TURN} 个行动。流程分三步：
+约束：最多 ${MAX_ACTIONS_PER_TURN} 个行动、${MAX_COGNITION_PER_TURN} 条认知、${maxRounds} 轮推理。
 
-1. 先弄清再动手：不知道的先查（${ACTOR_READ_ONLY_TOOL_NAMES.join("、")}，只读）；以后还要用的顺手记下（${ACTOR_MEMORY_TOOL_NAMES.join("、")}：结论写进你自己的认知，只有你自己知道）。两类都不占行动名额，一次回复里能问完就问完，不必为每项信息单独占一轮。本回合的推理预算是 ${maxRounds} 轮，查与记要在前几轮里做完。
-2. 做一件：${actionList}。一次回复只提交 ${MAX_ACTIONS_PER_TURN} 个行动——说话、移动、动手都算。动作工具只把动作暂存进计划，不会落账。
-3. 提交：submit_plan。必须与那一个动作工具放在同一次回复里调用；只调动作不提交，这一轮就什么都没发生。
-${concealment}
+1. 查与记：不确定的先查（${ACTOR_READ_ONLY_TOOL_NAMES.join("、")}，只读）；要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。两类都不占行动名额，可以放在同一次回复里，并在前几轮做完。
+2. 做一件：${actionList}。动作工具只暂存，不落账。
+3. 提交：把 submit_plan 与动作工具放在同一次回复里。${concealment}
 
 ${renderHints(context)}`;
 }

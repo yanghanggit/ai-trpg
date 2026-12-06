@@ -11,6 +11,7 @@ import {
   playerTurn,
   takeActorControl,
 } from "../src/game";
+import { MAX_COGNITION_PER_TURN } from "../src/game/kernel/limits";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { playerTurnSchema } from "../src/game/player/request";
 import { DEMO_USER } from "../src/identity";
@@ -152,6 +153,24 @@ describe.skipIf(!testDatabaseUrl)("player turn", () => {
         identities: [{ target: "#9999", name: "谁" }],
       }),
     ).rejects.toThrow("世界内没有这个编号: #9999");
+  });
+
+  it("认知条数有上限：满额放行、超额整份拒绝", async () => {
+    const slug = await newGame(handle, "认知条数上限测试局");
+    // 用地名触发「寻路失败」：它同样是一条认知，不经过玩家侧的引用解析。
+    const atLimit = Array.from({ length: MAX_COGNITION_PER_TURN }, (_, index) => ({
+      to: `没有这个地方${index}`,
+    }));
+
+    const full = await playerTurn(handle.db, slug, "无名者", { routes: atLimit });
+    expect(full.ok).toBe(true);
+    expect(full.plan?.routeFailures).toHaveLength(MAX_COGNITION_PER_TURN);
+
+    await expect(
+      playerTurn(handle.db, slug, "无名者", {
+        routes: [...atLimit, { to: "多出来的一条" }],
+      }),
+    ).rejects.toThrow(`本轮最多 ${MAX_COGNITION_PER_TURN} 条认知`);
   });
 
   it("换装编辑不能带认知", async () => {

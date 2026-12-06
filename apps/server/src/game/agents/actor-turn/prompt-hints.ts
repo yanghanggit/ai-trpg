@@ -58,9 +58,9 @@ const inspectHint: Hint = (context) =>
 /** 顺序即提示词的顺序；空提示自然消失。 */
 const HINTS: readonly Hint[] = [knowledgeHint, identityHint, unarmedHint, inspectHint];
 
-/** 把本轮适用的提示按固定顺序拼成一段；没有一条适用时返回空串。 */
+/** 把本轮适用的提示按固定顺序各占一行；没有一条适用时返回空串。 */
 export function renderHints(context: ActorTurnContext): string {
   return HINTS.map((hint) => hint(context))
     .filter((hint) => hint.length > 0)
-    .join("");
+    .join("\n");
 }

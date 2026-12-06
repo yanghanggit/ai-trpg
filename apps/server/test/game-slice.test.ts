@@ -341,10 +341,11 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(corpseService.input).toContain("查看会惊动目标");
     expect(corpseService.input).not.toContain("在场的人都看得见");
     expect(corpseService.tools).toContain("query");
-    // 读写提交是一个协议：只读可并发、写占名额、提交必须同回复；
+    // 读写提交是一个协议：三条额度先写清、只读可并发、提交与动作同回复；
     // 不能再鼓励把只读调用拆成多轮，否则轮次还没到写就被吃完了。
-    expect(corpseService.input).toContain("本回合的推理预算是");
-    expect(corpseService.input).toContain("必须与那一个动作工具放在同一次回复里调用");
+    expect(corpseService.input).toContain("约束：最多 1 个行动、8 条认知、4 轮推理");
+    expect(corpseService.input).toContain("可以放在同一次回复里");
+    expect(corpseService.input).toContain("把 submit_plan 与动作工具放在同一次回复里");
     expect(corpseService.input).not.toContain("可以分多轮调用");
 
     const dogService = new ToolCaptureService();

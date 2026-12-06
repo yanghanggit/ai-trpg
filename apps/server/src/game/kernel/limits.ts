@@ -16,6 +16,14 @@
  */
 export const MAX_ACTIONS_PER_TURN = 1;
 
+/**
+ * 一轮最多提交的认知条数：改名、路线与寻路失败合计。
+ *
+ * 认知不占动作名额，但每条都要解析一次签名或一段路，并各写一行记忆；
+ * 世界多大都不能变成一次回合的输入规模。
+ */
+export const MAX_COGNITION_PER_TURN = 8;
+
 /** 一轮 stage 最多向 world 发出的通知条数。 */
 export const MAX_STAGE_NOTIFICATIONS_PER_TURN = 2;
 

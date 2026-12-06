@@ -1,5 +1,5 @@
 import { GameError } from "../../errors";
-import { MAX_ACTIONS_PER_TURN } from "../../kernel/limits";
+import { MAX_ACTIONS_PER_TURN, MAX_COGNITION_PER_TURN } from "../../kernel/limits";
 import type {
   ActorAction,
   ActorPlan,
@@ -63,6 +63,17 @@ export function createPlanSession(): TurnPlanSession {
     }
   };
 
+  /** 认知按三类合计计数：改名、路线、寻路失败都是一条结论。 */
+  const ensureCognitionRoom = (): void => {
+    const total = identities.length + routes.length + routeFailures.length;
+    if (total >= MAX_COGNITION_PER_TURN) {
+      throw new GameError(
+        "invalid_action",
+        `本轮最多 ${MAX_COGNITION_PER_TURN} 条认知；需要更多时请分几个回合`,
+      );
+    }
+  };
+
   return {
     addAction: (action) => {
       ensureOpen();
@@ -83,6 +94,7 @@ export function createPlanSession(): TurnPlanSession {
         freeze();
         return "updated";
       }
+      ensureCognitionRoom();
       identities.push({ ...binding });
       freeze();
       return "added";
@@ -98,6 +110,7 @@ export function createPlanSession(): TurnPlanSession {
       if (duplicate) {
         return false;
       }
+      ensureCognitionRoom();
       routes.push({ ...query });
       freeze();
       return true;
@@ -113,6 +126,7 @@ export function createPlanSession(): TurnPlanSession {
       if (duplicate) {
         return false;
       }
+      ensureCognitionRoom();
       routeFailures.push({ ...failure });
       freeze();
       return true;
