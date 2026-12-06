@@ -222,7 +222,7 @@ export type PlayerActionOutput = {
   deathTasks?: DeathTaskState[];
 };
 
-/** 玩家动作的统一输出：计划、结算后的活状态，死亡阶段有结果时一并带出。 */
+/** 玩家回合的统一输出：计划、结算后的活状态，死亡阶段有结果时一并带出。 */
 export function playerActionOutput(result: ActorTurnResult): PlayerActionOutput {
   return {
     plan: result.plan,

@@ -61,7 +61,7 @@ function errorText(error: unknown): string {
   // 业务错误（带 code）只留一句人话：栈属于轨迹，客户端要读的是「为什么这一回合没成」。
   const text =
     error instanceof Error && errorCodeOf(error) !== null
-      ? `${error.name}: ${error.message}`
+      ? error.message
       : error instanceof Error
         ? (error.stack ?? `${error.name}: ${error.message}`)
         : String(error);

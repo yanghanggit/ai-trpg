@@ -4,7 +4,6 @@ import { GameError } from "../errors";
 import type { ActorPlan } from "../kernel/types";
 import { findSignatureByHandleInWorld, resolveActionSources, resolveVisibleActor } from "../lookup";
 import type { ActorWithStageRow, Executor, StageRow, WorldRow } from "../persistence/rows";
-import { signatureNamesFor } from "../persistence/signature-names";
 import type { ResolvedAction, ResolvedIdentity, ResolvedPlan } from "./types";
 
 /**
@@ -55,28 +54,16 @@ export async function resolvePlan(
   const bindings = new Map(
     (plan.identities ?? []).map((binding) => [binding.handle, binding] as const),
   );
-  const existingNames =
-    bindings.size === 0
-      ? new Map<string, string>()
-      : await signatureNamesFor(executor, world.gameId, actorRow.actor.id);
   const identities: ResolvedIdentity[] = [];
   for (const binding of bindings.values()) {
     const view = await findSignatureByHandleInWorld(executor, world.id, binding.handle);
     if (!view) {
-      throw new GameError("invalid_action", `世界内没有这个编号: ${binding.handle}`);
+      throw new GameError("not_found", `世界内没有这个编号: ${binding.handle}`);
     }
     if (view.actor.id === actorRow.actor.id) {
       throw new GameError("invalid_action", "不能给自己起名");
     }
-    // 名字属于回合开始时的认知舞台，不受本回合 move / teleport 改写；
-    // 已经绑定的签名可以从记忆里更新，即使它不在场。
-    const alreadyNamed = existingNames.has(view.signature.id);
-    if (view.actor.concealed && !alreadyNamed) {
-      throw new GameError("invalid_action", `当前舞台内找不到这个编号: ${binding.handle}`);
-    }
-    if (view.actor.stageId !== actorRow.stage.id && !alreadyNamed) {
-      throw new GameError("invalid_action", `只能给当前舞台内的角色起名: ${binding.handle}`);
-    }
+    // 舞台与隐匿都不拦：名字是写给自己看的认知，写哪一条由调用方决定。
     identities.push({
       handle: binding.handle,
       name: binding.name,

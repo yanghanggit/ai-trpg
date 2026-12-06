@@ -27,6 +27,7 @@ import { formatForm } from "../src/game/agents/appearance/form";
 import { addressLookupFor, handleOf, isHandleRef, refOf } from "../src/game/kernel/addressing";
 import { resolveVisibleActor } from "../src/game/lookup";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
+import { setActorConcealed } from "../src/game/persistence/actors";
 import { recordAppearance } from "../src/game/persistence/appearances";
 import { allocateEntitySeq } from "../src/game/persistence/entity-seq";
 import { insertSignature, switchCurrentSignature } from "../src/game/persistence/signatures";
@@ -464,7 +465,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     expect(promptAfter).not.toContain("用 recognize_identity 把它记成");
   });
 
-  it("rejects a new name for a signature outside the current stage", async () => {
+  it("names a signature in another stage", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "场外起名测试局",
@@ -481,40 +482,77 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       throw new Error("缺少测试角色");
     }
 
-    // 鼠王在地窖，奥德里克在墓园：没见过就没有起名依据。
+    // 鼠王在地窖，奥德里克在墓园：名字是认知，不是视觉，所以照样能记。
     const plan: ActorPlan = {
       actions: [],
-      identities: [{ handle: handleOf(ratKing.signature.seq), name: "鼠王" }],
+      identities: [{ handle: handleOf(ratKing.signature.seq), name: "地窖里的那个" }],
     };
     const result = await settleActorPlan(handle.db, created.game.id, odric.id, plan, true);
-    expect(result.ok).toBe(false);
-    expect(result.rejection).toMatch(/只能给当前舞台内的角色起名/);
+    expect(result.ok).toBe(true);
 
     const after = await getGameState(handle.db, created.game.slug);
     expect(
-      after.signatureNames.some(
+      after.signatureNames.find(
         (row) => row.observerActorId === odric.id && row.signatureId === ratKing.signature.id,
       ),
-    ).toBe(false);
+    ).toMatchObject({ name: "地窖里的那个", source: "self" });
   });
 
-  it("resolves a new name against the stage at the start of the turn", async () => {
+  it("moves and names someone in the destination stage in one plan", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "移动中起名测试局",
       world: BELL_MONASTERY_WORLD,
     });
     const state = await getGameState(handle.db, created.game.slug);
-    const actors = state.world.stages.flatMap((stage) => stage.actors);
-    const cinder = actors.find((candidate) => candidate.name === "小狗“煤渣”");
-    const badLuck = actors.find((candidate) => candidate.name === "小鼠“坏运气”");
+    const cinder = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((candidate) => candidate.name === "小狗“煤渣”");
+    const ratKing = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((candidate) => candidate.name === "鼠王");
+    if (!cinder || !ratKing) {
+      throw new Error("缺少测试角色");
+    }
+
+    // 走之前就知道地窖里有谁：位移与起名同在一份计划里，谁也不依赖谁。
+    const plan: ActorPlan = {
+      actions: [{ kind: "move", targetStageName: "地窖" }],
+      identities: [{ handle: handleOf(ratKing.signature.seq), name: "地窖里的那个" }],
+    };
+    const result = await settleActorPlan(handle.db, created.game.id, cinder.id, plan, true);
+    expect(result.ok).toBe(true);
+
+    const after = await getGameState(handle.db, created.game.slug);
+    expect(
+      after.signatureNames.find(
+        (row) => row.observerActorId === cinder.id && row.signatureId === ratKing.signature.id,
+      ),
+    ).toMatchObject({ name: "地窖里的那个", source: "self" });
+  });
+
+  it("names a concealed signature", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "隐匿者起名测试局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const cinder = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((candidate) => candidate.name === "小狗“煤渣”");
+    const badLuck = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((candidate) => candidate.name === "小鼠“坏运气”");
     if (!cinder || !badLuck) {
       throw new Error("缺少测试角色");
     }
 
-    // 煤渣在墓园看见坏运气，然后本回合走开；名字仍应来自出发时的舞台。
+    // 藏起来只影响别人能不能看见他，不影响我记不记得住他。
+    await setActorConcealed(handle.db, badLuck.id, true, new Date());
+
     const plan: ActorPlan = {
-      actions: [{ kind: "move", targetStageName: "地窖" }],
+      actions: [],
       identities: [{ handle: handleOf(badLuck.signature.seq), name: "小东西" }],
     };
     const result = await settleActorPlan(handle.db, created.game.id, cinder.id, plan, true);
@@ -526,6 +564,37 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
         (row) => row.observerActorId === cinder.id && row.signatureId === badLuck.signature.id,
       ),
     ).toMatchObject({ name: "小东西", source: "self" });
+  });
+
+  it("only accepts a signature that exists and is not the observer", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "起名边界测试局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const odric = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((candidate) => candidate.name === "奥德里克");
+    if (!odric) {
+      throw new Error("缺少测试角色");
+    }
+
+    const unknown: ActorPlan = {
+      actions: [],
+      identities: [{ handle: "#9999", name: "谁" }],
+    };
+    const missing = await settleActorPlan(handle.db, created.game.id, odric.id, unknown, true);
+    expect(missing.ok).toBe(false);
+    expect(missing.rejection).toMatch(/世界内没有这个编号/);
+
+    const self: ActorPlan = {
+      actions: [],
+      identities: [{ handle: handleOf(odric.signature.seq), name: "我自己" }],
+    };
+    const own = await settleActorPlan(handle.db, created.game.id, odric.id, self, true);
+    expect(own.ok).toBe(false);
+    expect(own.rejection).toMatch(/不能给自己起名/);
   });
 
   it("accepts any current name from the player and overwrites it on update", async () => {

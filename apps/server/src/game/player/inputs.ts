@@ -3,10 +3,11 @@ import type { EquipmentSlot } from "../kernel/types";
 import type { SettleActorPlanOptions } from "../settle-plan";
 
 /**
- * 玩家入口的服务层输入。
+ * `player*` 便捷入口里的输入形状。
  *
- * 这些是 `player*` 函数与路由之间的契约，与模型工具的参数不同：工具只能写引用，
- * 玩家入口是 god view，可以写真名、`#编号` 或 id，由引擎归一。
+ * 传输层不用它们：路由与两条 CLI 发的是 `PlayerTurnRequest`（`./request.ts`），
+ * 那里是玩家视角的引用（真名、`#编号` 或 id），由引擎归一。这里的类型只服务
+ * 进程内直接驱动一个动作的调用方（测试与调试）。
  */
 export type PlayerTalkInput = {
   message: string;
@@ -29,7 +30,7 @@ export type PlayerMoveInput = {
 };
 
 export type PlayerTeleportInput = {
-  /** 目标舞台的真名；`#编号` 与 id 都不接受，服务端另校验「这个 actor 知道这个真名」。 */
+  /** 目标舞台的真名；`#编号` 与 id 都不接受，服务端只按名字解析舞台。 */
   targetStageRef: string;
 };
 

@@ -58,7 +58,7 @@ export function findActorByName(state: GameStateSlice, name: string): ActorWithS
 export function findActorBySignatureSeq(state: GameStateSlice, seq: number): ActorWithStage {
   const matches = allActors(state).filter(({ actor }) => actor.signature.seq === seq);
   if (matches.length === 0) {
-    throw new GameError("not_found", `签名不存在: #${seq}`);
+    throw new GameError("not_found", `世界内没有这个编号: #${seq}`);
   }
   if (matches.length > 1) {
     throw new GameError("invalid_state", `签名序号不唯一: #${seq}`);

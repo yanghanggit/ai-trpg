@@ -144,6 +144,16 @@ describe.skipIf(!testDatabaseUrl)("player turn", () => {
     expect(await remembered(handle, slug, "无名者", MEMORY_KINDS.routeFailed)).toHaveLength(1);
   });
 
+  it("不存在的编号：玩家入口与计划入口同一句话", async () => {
+    const slug = await newGame(handle, "编号不存在测试局");
+
+    await expect(
+      playerTurn(handle.db, slug, "无名者", {
+        identities: [{ target: "#9999", name: "谁" }],
+      }),
+    ).rejects.toThrow("世界内没有这个编号: #9999");
+  });
+
   it("换装编辑不能带认知", async () => {
     const slug = await newGame(handle, "编辑搭车认知测试局");
 

@@ -1,8 +1,9 @@
 /**
- * 玩家接管与单动作提交：与 `agent-game` 的 `player-*` 一一对应。
+ * 玩家接管与回合提交：与 `agent-game` 的 `player-*` 一一对应。
  *
- * 服务端只有一个动作入口（`POST /games/:game/actors/:actor/actions`），
- * `kind` 区分动作；命令行的参数形状保持不变，方便两条工作流互换。
+ * 服务端只有一个回合入口（`POST /games/:game/actors/:actor/actions`），
+ * `action` 是那条动作、`identities` / `routes` 是搭车的认知；命令行的参数形状保持不变，
+ * 方便两条工作流互换。
  */
 
 import type { Command, Option } from "commander";
@@ -106,7 +107,7 @@ type PlayerSpec<T extends z.ZodType> = {
   cognition?: (input: z.infer<T>) => Pick<PlayerTurnRequest, "identities" | "routes">;
 };
 
-/** 提交一个回合：所有 `player-*` 共用的执行体；一个动作就是一个回合作业（换装是编辑，不占回合）。 */
+/** 提交一个回合：所有 `player-*` 共用的执行体；一次提交就是一个回合作业（换装是编辑，不占回合）。 */
 function actionCommand<T extends z.ZodType>(program: Command, spec: PlayerSpec<T>): void {
   addApiCommand(program, {
     name: spec.command,

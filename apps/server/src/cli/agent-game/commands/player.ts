@@ -1,8 +1,10 @@
 /**
- * 玩家接管与单动作提交：`take-control` / `release-control` / `player-*`。
+ * 玩家接管与回合提交：`take-control` / `release-control` / `player-*`。
  *
- * 参数与帮助在这里，动作 → 服务层调用的映射在 `game-ops` 的动作分派里，
+ * 参数与帮助在这里，回合 → 服务层调用的映射在 `game-ops` 的动作分派里，
  * 与 HTTP 的动作端点共用同一份；本文件不重复挑选依赖。
+ *
+ * 每条动作命令都能带 `--remember` / `--ask-route`：认知不是动作，和动作同一个回合。
  */
 
 import type { Command } from "commander";
