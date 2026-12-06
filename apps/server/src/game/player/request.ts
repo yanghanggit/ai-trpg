@@ -115,11 +115,8 @@ export const playerTurnFields = {
 /** 换装编辑带认知的拒绝文案：契约层与落账前各校验一次，措辞只有这一份。 */
 export const WEAR_WITH_COGNITION = "换装编辑不能带认知：编辑不是回合";
 
-/** 请求里的动作列表：`actions` 优先，单条写法补齐。 */
-export function turnActions(turn: {
-  action?: PlayerActionRequest;
-  actions?: readonly PlayerActionRequest[];
-}): readonly PlayerActionRequest[] {
+/** 请求里的动作列表：`actions` 优先，单条写法补齐。读请求一律走这里，不直接看 `action`。 */
+export function turnActions<T>(turn: { action?: T; actions?: readonly T[] }): readonly T[] {
   if (turn.actions !== undefined) {
     return turn.actions;
   }
@@ -141,8 +138,7 @@ export function requireTurnContent(
   },
   ctx: z.RefinementCtx,
 ): void {
-  const actions: readonly { kind: ActionKind }[] =
-    turn.actions ?? (turn.action === undefined ? [] : [turn.action]);
+  const actions = turnActions(turn);
   if (actions.length === 0 && turn.identities === undefined && turn.routes === undefined) {
     ctx.addIssue({ code: "custom", message: "需要一条动作或一批认知" });
     return;
