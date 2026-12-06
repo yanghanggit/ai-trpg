@@ -10,7 +10,7 @@ import type { StageView } from "./types";
 /**
  * 舞台看到的世界面：本舞台、在场角色、全部出边（含封着的）、记忆日志。
  *
- * 与 actor 视图的区别在出口：舞台要裁决 open_passage，所以它需要看见封着的边，
+ * 与 actor 视图的区别在出口：舞台要裁决开通道，所以它需要看见封着的边，
  * 而不像角色那样只看见能走的。日志同样按 stage 自己的白名单挑。
  */
 export async function getStageView(

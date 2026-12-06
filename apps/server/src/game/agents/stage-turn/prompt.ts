@@ -8,7 +8,7 @@ import { STAGE_ACTION_TOOL_NAMES, STAGE_TOOL_NAMES } from "./tool-names";
 /**
  * 舞台本轮的本舞台观察与仲裁规则；仲裁与探针共用。
  *
- * 规则按能力逐条出现：没有 notify_world 就不提通知，锚点不可改就说不可改。
+ * 规则按能力逐条出现：没有通知能力就不提通知，锚点不可改就说不可改。
  * 这些是「编排」而非工具契约，所以写在提示词里而不是每个工具的 description 里。
  */
 export function buildStageTurnInput(state: GameStateSlice, stage: StageState): string {

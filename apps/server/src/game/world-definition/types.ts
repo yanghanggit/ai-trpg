@@ -53,7 +53,7 @@ export type World = {
 /**
  * 开局时就已建立的名字绑定。
  *
- * 等价于建局时替观察者执行一次 `recognize_identity`：`observer` 与 `subject` 用内容 key，
+ * 等价于建局时让观察者认一次脸：`observer` 与 `subject` 用内容 key，
  * `name` 是观察者当前对这个签名的称呼；允许是真名、称号、误认或听来的叫法。
  */
 export type WorldSignatureName = {

@@ -17,7 +17,7 @@ import { adjacentStages } from "../../stage-state";
 /**
  * 把 environment 渲染成某个 actor 能读的版本。
  *
- * 回合初始输入与 `look_stage` 共用：environment 是拉取入口，读取时按观察者再脱敏
+ * 回合初始输入与只读的舞台视图共用：environment 是拉取入口，读取时按观察者再脱敏
  * 一次，不能只依赖写入守卫（建局数据与历史数据都可能绕过守卫）。
  */
 export function renderStageEnvironmentForActor(

@@ -10,7 +10,7 @@ import {
 } from "./prompt";
 import type { AppearanceOptions, AppearanceRenderer } from "./types";
 
-/** 默认渲染器：一次推理，由模型调用 `submit_appearance` 交出文本。 */
+/** 默认渲染器：一次推理，由模型用终结工具交出文本。 */
 export function llmAppearanceRenderer(deps: {
   service: ChatCompletionService;
 }): AppearanceRenderer {

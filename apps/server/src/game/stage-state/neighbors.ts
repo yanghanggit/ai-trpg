@@ -44,7 +44,7 @@ export function outgoingStages(
     });
 }
 
-/** 剧情上相连、但当前不可通过的舞台；供舞台判断能否 open_passage。 */
+/** 剧情上相连、但当前不可通过的舞台；供舞台判断能否开通道。 */
 export function sealedStages(state: GameStateSlice, stageId: string): StageState[] {
   const byId = stagesById(state);
   const edges = buildEdgeIndex(state.world.connections);

@@ -18,8 +18,8 @@ import {
 export const DEFAULT_ACTOR_MAX_ROUNDS = 4;
 
 /**
- * 舞台的轮数预算：environment + 锚点一次 + open_passage + 两条通知 +
- * finish_stage_turn，再加一次纠偏。
+ * 舞台的轮数预算：环境快照 + 锚点一次 + 开通道 + 两条通知 + 收尾，
+ * 再加一次纠偏。
  */
 export const DEFAULT_STAGE_MAX_ROUNDS = MAX_STAGE_NOTIFICATIONS_PER_TURN + 5;
 

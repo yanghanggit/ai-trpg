@@ -58,7 +58,7 @@ export async function runStageTurn(
   const finishStageTurnTool = buildFinishStageTurnTool();
   const session = createStagePlanSession();
 
-  // 能力清单是上限，具体工具还要看此刻有没有用武之地（例如通道全开着就没有 open_passage）。
+  // 能力清单是上限，具体工具还要看此刻有没有用武之地（例如通道全开着就没事可开）。
   const toolKinds = STAGE_ACTION_KINDS.filter(
     (kind) =>
       context.allowed.includes(kind) && (STAGE_ACTION_TOOLKITS[kind].available?.(context) ?? true),

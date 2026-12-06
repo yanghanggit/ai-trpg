@@ -2,7 +2,7 @@ import { WORLD_TOOL_NAMES } from "./tool-names";
 /**
  * world 裁决动作的工具契约：模型看得见的形状 + 把参数变回 `WorldAction` 的解析器。
  *
- * 只读的 look_stage 也在这里，连同它读出来的舞台文本：world 是 god view，读任意舞台的
+ * 只读的舞台视图也在这里，连同它读出来的舞台文本：world 是 god view，读任意舞台的
  * 完整视图（含 profile 与 environment），不按观察者脱敏。落账见 `./arbitrate.ts`，
  * 编排见 `./prompt.ts`。
  */

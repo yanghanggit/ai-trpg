@@ -88,7 +88,7 @@ export function entityProfile(state: GameState, ownerType: string, name: string)
   }
 }
 
-/** `list_memories` 的输出：每个实体一行，带上记忆体量与压缩水位。 */
+/** 实体清单的输出：每个实体一行，带上记忆体量与压缩水位。 */
 export function renderMemoryList(memories: readonly AgentMemoryState[]): string {
   return memories
     .map((memory) => {
@@ -98,7 +98,7 @@ export function renderMemoryList(memories: readonly AgentMemoryState[]): string 
     .join("\n");
 }
 
-/** `read_memory` 的输出：实体设定在前，记忆在后；归档按需展开。 */
+/** 单份实体记忆的输出：设定在前，记忆在后；归档按需展开。 */
 export function renderMemoryRead(
   state: GameState,
   memory: AgentMemoryState,
@@ -111,7 +111,7 @@ export function renderMemoryRead(
   )}`;
 }
 
-/** `read_events` 的输出：全量事件流，id 换成当前名字，读得懂才写得进故事。 */
+/** 事件流的输出：全量事件流，id 换成当前名字，读得懂才写得进故事。 */
 export function renderEventStream(state: GameState): string {
   const actors = new Map(
     state.world.stages.flatMap((stage) =>

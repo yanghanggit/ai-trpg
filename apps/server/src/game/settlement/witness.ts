@@ -16,7 +16,7 @@ import { appendPublicMessage } from "../persistence/game-messages";
 import type { Executor, StageRow } from "../persistence/rows";
 
 /**
- * 见证事件：静态 `witness` op 与 agent `record_witness` 共用同一份结构化事实。
+ * 见证事件：静态 `witness` op 与 agent 的见证工具共用同一份结构化事实。
  *
  * 文本本身不含名字：`{source}` / `{target}` / `{anchor}` / `{item}` 由引擎按收件人
  * 各自渲染，避免推理端把真名烧进别人的记忆。
