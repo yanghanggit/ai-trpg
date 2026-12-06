@@ -38,7 +38,12 @@ import type {
   PlayerUnequipInput,
   PlayerUseInput,
 } from "./inputs";
-import { asList, type PlayerActionRequest, type PlayerTurnRequest } from "./request";
+import {
+  asList,
+  type PlayerActionRequest,
+  type PlayerTurnRequest,
+  WEAR_WITH_COGNITION,
+} from "./request";
 import { settlePlayerPlan } from "./turn";
 
 /**
@@ -175,7 +180,7 @@ export async function playerTurn(
     plan.actions.length > 0 &&
     plan.actions.every((action) => (WEAR_ACTION_KINDS as readonly string[]).includes(action.kind));
   if (wear && (plan.identities !== undefined || plan.routes !== undefined)) {
-    throw new GameError("invalid_action", "换装编辑不能带认知：编辑不是回合");
+    throw new GameError("invalid_action", WEAR_WITH_COGNITION);
   }
   return settlePlayerPlan(db, state, actor, plan, { ...options, countsAsTurn: !wear });
 }

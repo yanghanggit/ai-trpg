@@ -8,6 +8,7 @@
  */
 
 import { z } from "zod";
+import { WEAR_ACTION_KINDS } from "../actions";
 import { EQUIPMENT_SLOTS } from "../kernel/types";
 
 const text = (label: string) => z.string().trim().min(1, `需要 ${label}`);
@@ -103,13 +104,33 @@ export const playerTurnFields = {
     .optional(),
 };
 
-/** 空回合不是这里的事：`/turns/pass` 才是「没有动作也没有认知」的那一回合。 */
+/** 换装编辑带认知的拒绝文案：契约层与落账前各校验一次，措辞只有这一份。 */
+export const WEAR_WITH_COGNITION = "换装编辑不能带认知：编辑不是回合";
+
+/**
+ * 回合整体的组合规则：至少一样内容；换装编辑不写记忆，所以不能带认知。
+ *
+ * 空回合不是这里的事：`/turns/pass` 才是「没有动作也没有认知」的那一回合。
+ * 换装那条看的是整个回合（动作与认知都在请求里），所以挂在回合层而不是单条动作层。
+ */
 export function requireTurnContent(
-  turn: { action?: unknown; identities?: unknown[]; routes?: unknown[] },
+  turn: {
+    action?: { kind: string };
+    identities?: unknown[] | undefined;
+    routes?: unknown[] | undefined;
+  },
   ctx: z.RefinementCtx,
 ): void {
   if (turn.action === undefined && turn.identities === undefined && turn.routes === undefined) {
     ctx.addIssue({ code: "custom", message: "需要一条动作或一批认知" });
+    return;
+  }
+  if (
+    turn.action !== undefined &&
+    (WEAR_ACTION_KINDS as readonly string[]).includes(turn.action.kind) &&
+    (turn.identities !== undefined || turn.routes !== undefined)
+  ) {
+    ctx.addIssue({ code: "custom", path: ["identities"], message: WEAR_WITH_COGNITION });
   }
 }
 

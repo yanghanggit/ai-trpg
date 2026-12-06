@@ -469,6 +469,34 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(response.json()).toMatchObject({ error: "invalid_request" });
   });
 
+  it("换装编辑带认知：入队前就退回 400，不留一个注定失败的作业", async () => {
+    const before = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${SLUG}/jobs`,
+      headers: auth,
+    });
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/actions`,
+      headers: auth,
+      payload: {
+        action: { kind: "equip", item: "拾骨钩" },
+        identities: [{ target: "奥德里克", name: "掘墓人" }],
+      },
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({
+      error: "invalid_request",
+      details: [{ message: "换装编辑不能带认知：编辑不是回合" }],
+    });
+    const after = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${SLUG}/jobs`,
+      headers: auth,
+    });
+    expect(after.json()).toMatchObject({ jobs: (before.json() as { jobs: unknown[] }).jobs });
+  });
+
   it("建局数据只取建局物化的行，不含运行时集合", async () => {
     const response = await app.inject({
       method: "GET",

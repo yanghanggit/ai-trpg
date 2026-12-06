@@ -70,6 +70,32 @@ describe("player turn request", () => {
       playerTurnSchema.safeParse({ identities: [{ target: "奥德里克", name: "掘墓人" }] }).success,
     ).toBe(true);
   });
+
+  it("换装编辑带认知在契约层就被拒，换装本身照旧成立", () => {
+    const wear = { kind: "equip", item: "撬弯的棺钉" } as const;
+    const identities = [{ target: "奥德里克", name: "掘墓人" }];
+
+    const withCognition = playerTurnSchema.safeParse({
+      action: wear,
+      identities,
+    });
+    expect(withCognition.success).toBe(false);
+    expect(withCognition.error?.issues[0]).toMatchObject({
+      path: ["identities"],
+      message: "换装编辑不能带认知：编辑不是回合",
+    });
+    expect(playerTurnSchema.safeParse({ action: wear, routes: [{ to: "地窖" }] }).success).toBe(
+      false,
+    );
+    // 同一条动作不带认知就是合法的编辑；带认知的普通动作也照旧。
+    expect(playerTurnSchema.safeParse({ action: wear }).success).toBe(true);
+    expect(
+      playerTurnSchema.safeParse({
+        action: { kind: "say", target: "奥德里克", message: "是我" },
+        identities,
+      }).success,
+    ).toBe(true);
+  });
 });
 
 describe.skipIf(!testDatabaseUrl)("player turn", () => {
