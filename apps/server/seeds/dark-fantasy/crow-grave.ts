@@ -20,7 +20,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 本世界；黑疖病是战役层共享的瘟疫，不随剧本改变。
  */
 export const CROW_GRAVE: Script = {
-  contentVersion: "crow-grave.v5",
+  contentVersion: "crow-grave.v6",
   contentKey: "crow-grave",
   worldName: "鸦葬岗的故事",
   functionPrompts: renderFunctionPrompts({
@@ -161,11 +161,12 @@ export const CROW_GRAVE: Script = {
   ],
   connections: [
     // 守夜塔是“普通 stage”：塔门锁着，钥匙在收尸人身上。门开之后才出现在可去方向里。
-    { from: "graveyard", to: "watchtower", passage: "sealed" },
+    // 塔门是这条边的可见面：通行状态在边上，锚点只告诉舞台这扇门通向哪里。
+    { from: "graveyard", to: "watchtower", passage: "sealed", anchor: "tower-door" },
     { from: "watchtower", to: "graveyard" },
     // 封尸窖是“密室”：入口在锁石上，把窖钉插回凹槽才会裂开。只声明 sealed——
     // 舞台看得到、actor 任何时候都看不见；锁石把它打开之后才以 `#编号` 出现。
-    { from: "graveyard", to: "plague-cellar", passage: "sealed" },
+    { from: "graveyard", to: "plague-cellar", passage: "sealed", anchor: "lock-stone" },
     { from: "plague-cellar", to: "graveyard" },
   ],
   actors: [

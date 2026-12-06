@@ -106,6 +106,7 @@ export async function createConnections(
       fromStageId,
       toStageId,
       passage: connection.passage ?? "open",
+      anchorKey: connection.anchor ?? null,
     });
   }
 }

@@ -614,6 +614,8 @@ export type ConnectionState = {
   fromStageId: string;
   toStageId: string;
   passage: PassageState;
+  /** 起点舞台上的通道可见面；没有就是一条没有可见把手的边。 */
+  anchorKey?: string;
 };
 
 export type MessageState = {

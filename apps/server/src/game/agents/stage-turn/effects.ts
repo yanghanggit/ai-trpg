@@ -86,10 +86,14 @@ export async function applyStageAction(
     if (!opened) {
       throw new GameError("invalid_state", `没有通往 ${target.name} 的未开启通道: ${stage.name}`);
     }
+    const door =
+      opened.anchorKey === undefined
+        ? undefined
+        : stage.anchors.find((anchor) => anchor.key === opened.anchorKey);
     await recordStageEvent(tx, {
       gameId,
       stageId: stage.id,
-      content: `${stage.name}通往${target.name}的通道开启了。`,
+      content: `${stage.name}通往${target.name}的通道开启了${door ? `（${door.label}）` : ""}。`,
       meta: { eventKind: "passage_change", targetStageId: target.id },
       actionKind: action.kind,
       trace,

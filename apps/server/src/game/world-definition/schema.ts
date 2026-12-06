@@ -177,6 +177,8 @@ export const worldSchema = z.object({
       from: z.string(),
       to: z.string(),
       passage: z.enum(["open", "sealed"]).optional(),
+      /** 起点舞台上的通道可见面；存在性与归属在 `invariants.ts` 校验。 */
+      anchor: z.string().trim().min(1).optional(),
     }),
   ),
   actors: z.array(actorSchema),

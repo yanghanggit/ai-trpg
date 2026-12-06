@@ -11,7 +11,11 @@ import type { StagePlan } from "../../kernel/types";
 import { listActorNamesInWorld } from "../../lookup";
 import { appendMemoryMessages, ensureStageOpeningSnapshot, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
-import { isPassageSealed, listOpenNeighborStageNames } from "../../persistence/edges";
+import {
+  isPassageSealed,
+  listOpenNeighborStageNames,
+  listOutgoingPassageAnchorKeys,
+} from "../../persistence/edges";
 import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { listStageItems } from "../../persistence/items";
 import { listStagesOfWorld, loadStageInWorld } from "../../persistence/stages";
@@ -170,11 +174,27 @@ export async function applyStagePlan(
         list.push(item.name);
         itemsByAnchor.set(item.anchorKey, list);
       }
+      const passageAnchors = anchorWrites.some((action) => action.kind === "remove_anchor")
+        ? await listOutgoingPassageAnchorKeys(tx, world.id, stage.id)
+        : new Set<string>();
       try {
+        const change = computeAnchorChange(
+          stored,
+          itemsByAnchor,
+          anchorWrites[0],
+          guardStageFacing,
+        );
+        if (change.removedAnchorKey !== undefined && passageAnchors.has(change.removedAnchorKey)) {
+          const removed = stored.find((anchor) => anchor.key === change.removedAnchorKey);
+          return reject(
+            `锚点变更被拒绝：「${removed?.label ?? change.removedAnchorKey}」是通道的可见面，不能移除；可以改标签或描述。`,
+            MEMORY_KINDS.actionRejected,
+          );
+        }
         anchorChange = {
           action: anchorWrites[0],
           itemsByAnchor,
-          ...computeAnchorChange(stored, itemsByAnchor, anchorWrites[0], guardStageFacing),
+          ...change,
         };
       } catch (error) {
         if (!(error instanceof GameError)) {

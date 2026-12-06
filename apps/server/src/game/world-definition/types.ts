@@ -101,6 +101,8 @@ export type Connection = {
   from: string;
   to: string;
   passage?: PassageState;
+  /** 起点舞台上的通道可见面；只由内容层写，运行时不改。 */
+  anchor?: string;
 };
 
 /**

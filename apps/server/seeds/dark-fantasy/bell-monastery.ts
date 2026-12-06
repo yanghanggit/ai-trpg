@@ -13,7 +13,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
 
 /** 剧本「枯钟修道院」：黑暗奇幻战役下的第一个故事切片。 */
 export const BELL_MONASTERY: Script = {
-  contentVersion: "bell-monastery.v18",
+  contentVersion: "bell-monastery.v19",
   contentKey: "bell-monastery",
   worldName: "枯钟修道院的故事",
   functionPrompts: renderFunctionPrompts({
@@ -185,14 +185,15 @@ export const BELL_MONASTERY: Script = {
     { from: "cellar", to: "graveyard" },
     // 钟窖是「密室」：入口在地窖后墙的祭坛上，把钟舌放回凹槽才会裂开。
     // 只声明 sealed——舞台看得到、actor 任何时候都看不见；地窖把它打开之后，
-    // 它才以 `#编号` 出现在角色的可去方向里。
-    { from: "cellar", to: "bell-crypt", passage: "sealed" },
+    // 它才以 `#编号` 出现在角色的可去方向里。祭坛是这条边的可见面。
+    { from: "cellar", to: "bell-crypt", passage: "sealed", anchor: "altar" },
     { from: "bell-crypt", to: "cellar" },
     { from: "graveyard", to: "crematorium" },
     { from: "crematorium", to: "graveyard" },
     { from: "graveyard", to: "gate" },
     { from: "gate", to: "graveyard" },
-    { from: "gate", to: "mountain-path", passage: "sealed" },
+    // 铁闸门上的锁孔是这条出边的可见面；墓园那侧的锁孔只是同一扇门的另一面，不挂关系。
+    { from: "gate", to: "mountain-path", passage: "sealed", anchor: "lock" },
   ],
   actors: [
     {

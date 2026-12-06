@@ -189,6 +189,8 @@ export const stageConnections = pgTable(
       .references(() => stages.id, { onDelete: "cascade" }),
     /** 通行状态；sealed 表示剧情上相连但当前不可通过。 */
     passage: text("passage").$type<PassageState>().notNull().default("open"),
+    /** 起点舞台上的通道可见面；内容层的锚点 key，只由建局写入。 */
+    anchorKey: text("anchor_key"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

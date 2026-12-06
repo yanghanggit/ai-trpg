@@ -1,5 +1,6 @@
 import type { GameStateSlice, StageActionKind, StageState } from "../../kernel/types";
 import { adjacentStageNames, sealedStageNames } from "../../stage-state";
+import type { AnchorPassage } from "../../stage-state/describe";
 
 /** 仲裁动作的固定顺序：工具列表按它排，内容里声明的先后不影响模型看到的顺序。 */
 export const STAGE_ACTION_KINDS = [
@@ -26,9 +27,35 @@ export type StageTurnContext = {
   moves: string[];
   /** 未开启通道对面的舞台名。 */
   sealed: string[];
+  /** 锚点 key → 它把守的出边；只在 stage 提示词里标在锚点行上。 */
+  passageByAnchor: ReadonlyMap<string, AnchorPassage>;
   anchorLabels: string[];
   actorNames: string[];
 };
+
+/** 本舞台出边的锚点注释：关系只在 stage 提示词里出现，actor 视图不调用它。 */
+export function passageNotesOf(
+  connections: GameStateSlice["world"]["connections"],
+  stages: readonly Pick<StageState, "id" | "name">[],
+  stageId: string,
+): Map<string, AnchorPassage> {
+  const stagesById = new Map(stages.map((candidate) => [candidate.id, candidate]));
+  const passageByAnchor = new Map<string, AnchorPassage>();
+  for (const connection of connections) {
+    if (connection.fromStageId !== stageId || connection.anchorKey === undefined) {
+      continue;
+    }
+    const target = stagesById.get(connection.toStageId);
+    if (target === undefined) {
+      continue;
+    }
+    passageByAnchor.set(connection.anchorKey, {
+      targetName: target.name,
+      passage: connection.passage,
+    });
+  }
+  return passageByAnchor;
+}
 
 export function stageTurnContext(state: GameStateSlice, stage: StageState): StageTurnContext {
   return {
@@ -37,6 +64,7 @@ export function stageTurnContext(state: GameStateSlice, stage: StageState): Stag
     allowed: stage.actions,
     moves: adjacentStageNames(state, stage.id),
     sealed: sealedStageNames(state, stage.id),
+    passageByAnchor: passageNotesOf(state.world.connections, state.world.stages, stage.id),
     anchorLabels: stage.anchors.map((anchor) => anchor.label),
     actorNames: stage.actors.map((actor) => actor.name),
   };

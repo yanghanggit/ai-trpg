@@ -10,8 +10,10 @@ import {
   adjacentStageNames,
   applyStagePlan,
   createGame,
+  describeStageAnchors,
   getGameMemories,
   getGameState,
+  passageNotesOf,
   playerMove,
   runStageTurn,
   takeActorControl,
@@ -65,6 +67,41 @@ class ToolCaptureService implements ChatCompletionService {
 
 const GATE = "铁闸门";
 const PATH = "山道";
+
+describe("stage passage notes", () => {
+  it("labels an anchor with its passage only when the stage passes the map", () => {
+    const anchors = [
+      { key: "latch", label: "门闩", description: "门板上被灰烬塞住的门闩。", items: [] },
+      { key: "lamp", label: "长明灯", items: [] },
+    ];
+    const notes = new Map([["latch", { targetName: "断钟中殿", passage: "sealed" as const }]]);
+    expect(describeStageAnchors(anchors, notes)).toContain(
+      "- 门闩：门板上被灰烬塞住的门闩。（通道：断钟中殿，未开启）",
+    );
+    expect(describeStageAnchors(anchors)).not.toContain("通道");
+  });
+
+  it("maps an outgoing edge's anchor to its target stage", () => {
+    const notes = passageNotesOf(
+      [
+        {
+          id: "edge-1",
+          fromStageId: "gate",
+          toStageId: "nave",
+          passage: "sealed",
+          anchorKey: "latch",
+        },
+        { id: "edge-2", fromStageId: "nave", toStageId: "gate", passage: "open" },
+      ],
+      [
+        { id: "gate", name: "灰烬门廊" },
+        { id: "nave", name: "断钟中殿" },
+      ],
+      "gate",
+    );
+    expect([...notes]).toEqual([["latch", { targetName: "断钟中殿", passage: "sealed" }]]);
+  });
+});
 
 describe.skipIf(!testDatabaseUrl)("stage passage", () => {
   let handle: DatabaseHandle;
@@ -152,6 +189,8 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
         message.content.includes(`${GATE}通往${PATH}的通道开启了`),
       ),
     ).toBe(true);
+    // 门有可见面时，事件把把手名一起写下来。
+    expect(gateMemory?.messages.some((message) => message.content.includes("（锁孔）"))).toBe(true);
     const worldMemory = memories.find((memory) => memory.ownerType === "world");
     expect(
       worldMemory?.messages.some((message) => message.content.includes("来自舞台的通知")),
@@ -206,6 +245,25 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.status).toBe("active");
+  });
+
+  it("refuses to remove an anchor that guards a passage", async () => {
+    const created = await createBellGame("通道锚点移除测试局");
+    const result = await runStageTurn(handle.db, created.game.slug, GATE, {
+      service: new ScriptedService([
+        call("remove_anchor", { targetAnchor: "锁孔" }),
+        call("finish_stage_turn", {}),
+      ]),
+    });
+    expect(result.ok).toBe(false);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const gate = state.world.stages.find((stage) => stage.name === GATE);
+    expect(gate?.anchors.map((anchor) => anchor.label)).toEqual(["锁孔"]);
+    const memory = (await getGameMemories(handle.db, created.game.id)).find(
+      (item) => item.name === GATE,
+    );
+    expect(memory?.messages.at(-1)?.content).toContain("通道的可见面");
   });
 
   it("rejects passage changes from stages without the ability or without a sealed edge", async () => {

@@ -21,6 +21,7 @@ export function renderStageTurnInput(context: StageTurnContext): string {
   const canSubmit = allowed.includes("submit_environment");
   const canOpen = allowed.includes("open_passage");
   const canNotify = allowed.includes("notify_world");
+  const hasPassageAnchors = context.passageByAnchor.size > 0;
   // 工具名只来自名字表：改名字不会在提示词里留下旧词。
   const finishTurn = STAGE_TOOL_NAMES.finishTurn;
   const anchorTools = (["add_anchor", "remove_anchor", "update_anchor"] as const)
@@ -61,11 +62,19 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿）`).join("\n")}
       ? [
           `锚点是舞台的可供性，可由你调整：${anchorTools.join(" / ")}。标签舞台内唯一，总数有上限；移除锚点会连同其上的道具一起移除；改标签不影响挂在上面的道具。`,
           "锚点不承载效果与后果；某个锚点要怎么才算可用（例如必须先完成某件事），写在本舞台设定里，由你仲裁。",
+          ...(hasPassageAnchors && allowed.includes("remove_anchor")
+            ? ["标了通道的锚点是那条通道的可见面，由内容固定：不能移除；改标签或描述不影响通道。"]
+            : []),
         ]
       : ["可交互锚点由内容层固定，本轮不提交、也不能修改；它们只是可供性，不是状态。"]),
     ...(canOpen
       ? [
           `打开未开启的通道用 ${STAGE_ACTION_TOOL_NAMES.open_passage}；它不通知世界，也不改变对面舞台。`,
+          ...(hasPassageAnchors
+            ? [
+                "锚点后标了「通道」的是那条通道的把守点：开通道仍填对面舞台名，并且只能由这个锚点的实际变化触发，不要用别的锚点或纯叙述绕过去。",
+              ]
+            : []),
         ]
       : []),
     ...(canNotify
@@ -93,7 +102,7 @@ ${stage.environment}
 ${actorLines}${concealedLines}
 
 ## 可交互锚点
-${describeStageAnchors(stage.anchors)}
+${describeStageAnchors(stage.anchors, context.passageByAnchor)}
 
 ## 可去舞台
 ${moveLines}

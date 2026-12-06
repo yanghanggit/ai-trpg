@@ -282,6 +282,7 @@ function assembleState(rows: StateRows): GameStateSlice {
     fromStageId: connection.fromStageId,
     toStageId: connection.toStageId,
     passage: connection.passage,
+    ...(connection.anchorKey === null ? {} : { anchorKey: connection.anchorKey }),
   }));
 
   const player: PlayerState = {

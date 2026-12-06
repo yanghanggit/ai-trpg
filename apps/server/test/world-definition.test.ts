@@ -299,6 +299,56 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(visited)).not.toThrow();
   });
 
+  it("accepts a passage anchor declared on the from stage", () => {
+    const world = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? { ...stage, actions: [...stage.actions, "open_passage" as const] }
+          : stage,
+      ),
+      connections: [{ from: "gate", to: "nave", passage: "sealed" as const, anchor: "latch" }],
+    };
+    expect(() => parseWorldContent(world)).not.toThrow();
+  });
+
+  it("rejects a passage anchor the from stage does not have", () => {
+    const world = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? { ...stage, actions: [...stage.actions, "open_passage" as const] }
+          : stage,
+      ),
+      connections: [{ from: "gate", to: "nave", passage: "sealed" as const, anchor: "missing" }],
+    };
+    expect(() => parseWorldContent(world)).toThrow(/锚点不在起点舞台/);
+  });
+
+  it("rejects one anchor guarding two outgoing passages", () => {
+    const world = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? { ...stage, actions: [...stage.actions, "open_passage" as const] }
+          : stage,
+      ),
+      connections: [
+        { from: "gate", to: "nave", passage: "sealed" as const, anchor: "latch" },
+        { from: "gate", to: "nave", passage: "sealed" as const, anchor: "latch" },
+      ],
+    };
+    expect(() => parseWorldContent(world)).toThrow(/同一个锚点不能把守两条出边/);
+  });
+
+  it("rejects a sealed passage whose stage cannot open it", () => {
+    const world = {
+      ...TEST_WORLD,
+      connections: [{ from: "gate", to: "nave", passage: "sealed" as const, anchor: "latch" }],
+    };
+    expect(() => parseWorldContent(world)).toThrow(/需要起点舞台声明 open_passage/);
+  });
+
   it("rejects a stage name the actor cannot see in an anchor description", () => {
     const world = {
       ...TEST_WORLD,

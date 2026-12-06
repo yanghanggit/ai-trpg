@@ -19,6 +19,8 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
   checkActorCognitionNames(world, ctx);
   // key 是内容引用实体的唯一方式：重复会静默指向另一样东西，宁可解析失败也不猜。
   checkKeysUnique(world, ctx);
+  // 通道的可见面也靠 key 引用：锚点必须在起点舞台，且不能被两条出边同时占用。
+  checkPassageAnchors(world, ctx);
   const actorNames = world.actors.map((actor) => actor.name);
   const stageNames = world.stages.map((stage) => stage.name);
   // 环境文本只能点名「从本舞台走得到的舞台」；未通的通道对面叫什么，要靠发现与对话浮出来。
@@ -177,6 +179,64 @@ function checkActorStageNames(
       path: ["actors", actorIndex, "signature"],
     });
   }
+}
+
+/**
+ * 通道的可见面：`connections[].anchor` 指向起点舞台上的锚点。
+ *
+ * 关系放在边上，锚点只做可见面：通行状态仍归边，锚点没有独立状态位。
+ * 校验只保证「引用得到、不歧义、开得了」；门怎么写仍归内容。
+ */
+function checkPassageAnchors(world: World, ctx: z.RefinementCtx): void {
+  const stagesByKey = new Map(world.stages.map((stage) => [stage.key, stage]));
+  const used = new Set<string>();
+
+  world.connections.forEach((connection, index) => {
+    const path = ["connections", index];
+    const from = stagesByKey.get(connection.from);
+    if (!from) {
+      ctx.addIssue({
+        code: "custom",
+        message: `连接引用了不存在的起点舞台: ${connection.from}`,
+        path: [...path, "from"],
+      });
+      return;
+    }
+    if (!stagesByKey.has(connection.to)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `连接引用了不存在的终点舞台: ${connection.to}`,
+        path: [...path, "to"],
+      });
+    }
+    if (connection.anchor === undefined) {
+      return;
+    }
+    if (!from.anchors?.some((anchor) => anchor.key === connection.anchor)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `连接引用的锚点不在起点舞台「${from.name}」: ${connection.anchor}`,
+        path: [...path, "anchor"],
+      });
+      return;
+    }
+    const owner = `${connection.from}\u0000${connection.anchor}`;
+    if (used.has(owner)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `同一个锚点不能把守两条出边: ${connection.anchor}`,
+        path: [...path, "anchor"],
+      });
+    }
+    used.add(owner);
+    if ((connection.passage ?? "open") === "sealed" && !from.actions.includes("open_passage")) {
+      ctx.addIssue({
+        code: "custom",
+        message: `封闭通道的可见面需要起点舞台声明 open_passage: ${connection.anchor}`,
+        path: [...path, "anchor"],
+      });
+    }
+  });
 }
 
 /** `visitedStages` 按 actor 分组；只用作内容校验的允许集。 */
