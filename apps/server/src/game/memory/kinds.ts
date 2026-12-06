@@ -13,6 +13,7 @@ export const MEMORY_KINDS = {
   compactedMemory: "compacted_memory",
   stageSystemPrompt: "stage_system_prompt",
   stageOpeningSnapshot: "stage_opening_snapshot",
+  stageOpeningBriefing: "stage_opening_briefing",
   worldSystemPrompt: "world_system_prompt",
   stageObservation: "stage_observation",
   actionFeedback: "action_feedback",

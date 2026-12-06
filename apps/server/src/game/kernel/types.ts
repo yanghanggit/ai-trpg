@@ -1,6 +1,6 @@
 import type { Stats } from "./attributes";
 import type { MessagePayload } from "./message-payload";
-import type { StatusEffect } from "./status-effects";
+import type { StatusEffect, StatusEffectInput } from "./status-effects";
 
 /**
  * 一条事件的受众：舞台公开或只有当事人知道。
@@ -411,7 +411,7 @@ export type ItemEventKind = Extract<
 /** stage 的一次仲裁动作；与 actor / world 的计划同构，都是有序动作列表。 */
 export type StageAction =
   | { kind: "submit_environment"; environment: string }
-  | { kind: "apply_status_effect"; targetActorName: string; effectName: string }
+  | { kind: "apply_status_effect"; targetActorName: string; effect: GrantedStatusEffect }
   | { kind: "notify_world"; notification: string }
   | { kind: "open_passage"; targetStageName: string }
   | { kind: "add_anchor"; label: string; description?: string }
@@ -597,6 +597,25 @@ export type ActorState = {
   actions: readonly InnateActionKind[];
 };
 
+/**
+ * 舞台的变量：一行「标签：值」，例如天气与这一刻的任务；键 `task` 就是任务书。
+ * 要施予的效果定义也写在值里。
+ */
+export type StageVariable = {
+  key: string;
+  label: string;
+  value: string;
+};
+
+/**
+ * 舞台施予的效果：定义随调用一起给，只有文本、时长与可见外观。
+ * 属性调整与每回合数值后果不在这里，一次工具调用改不了角色属性。
+ */
+export type GrantedStatusEffect = Pick<
+  StatusEffectInput,
+  "key" | "name" | "content" | "appearance"
+> & { duration: number };
+
 export type StageState = {
   id: string;
   /** 本局内唯一的实体序号；未访问舞台的 #seq 句柄由它派生。 */
@@ -607,8 +626,8 @@ export type StageState = {
   profile: string;
   environment: string;
   anchors: StageAnchorState[];
-  /** 本舞台可以施予的状态效果（内容层声明）；不是在场角色身上已有的那些。 */
-  statusEffects: readonly StatusEffect[];
+  /** 这一场的变量与任务；非空时在第一次回合把它写进记忆。 */
+  variables: readonly StageVariable[];
   ordinal: number;
   teleportBlocked: boolean;
   actors: ActorState[];

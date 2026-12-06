@@ -7,6 +7,7 @@ import {
   MAX_STAGE_ANCHOR_WRITES_PER_TURN,
   MAX_STAGE_NOTIFICATIONS_PER_TURN,
 } from "../../kernel/limits";
+import { toStatusEffect } from "../../kernel/status-effects";
 import type { StageEffectOutcome, StagePlan } from "../../kernel/types";
 import { listActorNamesInWorld, listStageActorViews } from "../../lookup";
 import { appendMemoryMessages, ensureStageOpeningSnapshot, loadAgentMemory } from "../../memory";
@@ -242,7 +243,7 @@ export async function applyStagePlan(
       }
     }
 
-    // 目标必须在本舞台且活着；效果只能来自本舞台目录。隐匿者不额外排除。
+    // 目标必须在本舞台且活着；效果文本过舞台面守卫。隐匿者不额外排除。
     const effectTargets = await listStageActorViews(tx, stage.id);
     const effectChanges: StageEffectChange[] = [];
     for (const action of effectWrites) {
@@ -259,12 +260,17 @@ export async function applyStagePlan(
           MEMORY_KINDS.actionRejected,
         );
       }
-      const effect = stage.statusEffects.find((candidate) => candidate.name === action.effectName);
-      if (!effect) {
-        return reject(
-          `施予被拒绝：本舞台不能施予「${action.effectName}」。`,
-          MEMORY_KINDS.actionRejected,
-        );
+      const effect = toStatusEffect(action.effect);
+      try {
+        guardStageFacing(effect.content, "状态效果的规则文本");
+        if (effect.appearance !== undefined) {
+          guardStageFacing(effect.appearance, "状态效果的可见文本");
+        }
+      } catch (error) {
+        if (!(error instanceof GameError)) {
+          throw error;
+        }
+        return reject(`施予被拒绝：${error.message}`, MEMORY_KINDS.actionRejected);
       }
       effectChanges.push({ action, actor: target.actor, effect });
     }

@@ -20,10 +20,14 @@ function stage(key: string) {
   return found;
 }
 
+function variable(key: string) {
+  return (stage("yard").variables ?? []).find((entry) => entry.key === key);
+}
+
 describe("broken-bridge-inn seed world", () => {
   it("keeps three stages wired into a ring and three talking actors in the hearth room", () => {
     expect(world.worldName).toBe("断桥客栈的故事");
-    expect(world.contentVersion).toBe("broken-bridge-inn.v7");
+    expect(world.contentVersion).toBe("broken-bridge-inn.v8");
     expect(world.stages.map((entry) => entry.name)).toEqual(["炉厅", "灶房", "后院"]);
     expect(world.actors.map((entry) => entry.name)).toEqual(["温娜", "戈特", "无名旅人"]);
     expect(world.actors.every((entry) => entry.stageKey === "hearth-room")).toBe(true);
@@ -129,7 +133,9 @@ describe("broken-bridge-inn seed world", () => {
     expect(stage("kitchen").actions).toEqual(["submit_environment"]);
     // 后院是自己施予「淋湿」的那座舞台；它不向世界报告——这一局不测 world。
     expect(stage("yard").actions).toEqual(["submit_environment", "apply_status_effect"]);
-    expect(stage("yard").statusEffects?.map((effect) => effect.name)).toEqual(["淋湿"]);
+    // 能施予什么只写在任务书里：舞台没有单独的效果目录。
+    expect(variable("task")?.value).toContain("淋湿");
+    expect("statusEffects" in stage("yard")).toBe(false);
     expect(stage("yard").anchors?.map((anchor) => anchor.label)).toContain("桥头");
     expect(world.actions).toEqual(["notify_stage"]);
     expect(world.profile).not.toContain("收尾");
@@ -149,8 +155,12 @@ describe("broken-bridge-inn seed world", () => {
     expect(actor("gott").statusEffects?.map((effect) => effect.key)).toEqual(["drenched"]);
     expect(actor("traveler").statusEffects ?? []).toEqual([]);
     expect(actor("wenna").statusEffects ?? []).toEqual([]);
-    // 后院目录与戈特那条同 key：再施予只刷新时长。
-    expect(stage("yard").statusEffects?.[0]?.key).toBe("drenched");
+    // 任务书里的 key 与戈特那条一致：再施予只刷新时长。
+    expect(variable("task")?.value).toContain("key：drenched");
+    // 环境里没有天时：雨写在变量里。
+    expect(stage("yard").environment).not.toContain("雨");
+    expect(variable("weather")?.value).toContain("雨");
+    expect(variable("task")?.value).toContain("淋湿");
   });
 
   it("passes content validation", () => {

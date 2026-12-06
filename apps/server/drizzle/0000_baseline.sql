@@ -301,7 +301,7 @@ CREATE TABLE "stages" (
 	"environment" text NOT NULL,
 	"anchors" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
-	"status_effects" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"variables" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"teleport_blocked" boolean DEFAULT false NOT NULL,
 	"ordinal" integer DEFAULT 0 NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL

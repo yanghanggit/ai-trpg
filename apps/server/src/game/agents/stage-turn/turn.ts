@@ -8,7 +8,7 @@ import { DEFAULT_STAGE_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import type { StageTurnResult, TurnStepReporter } from "../../kernel/types";
-import { loadAgentMemory } from "../../memory";
+import { ensureStageOpeningBriefing, loadAgentMemory } from "../../memory";
 import { findStage } from "../../stage-state";
 import { roundProgress } from "../step-progress";
 import { applyStagePlan } from "./arbitrate";
@@ -38,9 +38,13 @@ export async function runStageTurn(
     throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
   }
   const stage = findStage(state, stageRef);
-  const memory = await loadAgentMemory(db, state.game.id, "stage", stage.id);
+  let memory = await loadAgentMemory(db, state.game.id, "stage", stage.id);
   if (!memory) {
     throw new GameError("invalid_state", `stage 缺少 memory: ${stage.name}`);
+  }
+  // 变量与任务在第一次推动时才进记忆；写完重读一遍，这一回合就要看得见。
+  if (await ensureStageOpeningBriefing(db, memory, stage.variables)) {
+    memory = (await loadAgentMemory(db, state.game.id, "stage", stage.id)) ?? memory;
   }
 
   const trace = createTurnTrace({ game: state.game, turnKind: "stage" });

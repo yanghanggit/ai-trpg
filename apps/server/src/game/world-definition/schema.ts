@@ -74,9 +74,8 @@ const stageAnchorSchema = z
   .strict();
 
 /**
- * 状态效果：静态属性调整、剩余时长与每回合固定数值后果。角色与舞台共用这份形状：
- * 角色带开局状态，舞台声明自己能施予哪些。`duration` 省略即永久（-1），非负整数按
- * actor 回合递减；可调的属性由 `invariants` 收紧到有结算读点的源属性。
+ * 状态效果：静态属性调整、剩余时长与每回合固定数值后果，角色带开局状态。
+ * `duration` 省略即永久（-1），非负整数按 actor 回合递减；`invariants` 收紧可调的属性。
  */
 const statusEffectSchema = z
   .object({
@@ -97,6 +96,15 @@ const statusEffectSchema = z
   })
   .strict();
 
+/** 舞台变量：一行「标签：值」；键 `task` 是任务书，效果定义也写在值里。 */
+const stageVariableSchema = z
+  .object({
+    key: z.string().trim().min(1),
+    label: z.string().trim().min(1),
+    value: z.string().trim().min(1),
+  })
+  .strict();
+
 const stageSchema = z
   .object({
     key: z.string().min(1),
@@ -105,8 +113,8 @@ const stageSchema = z
     environment: z.string(),
     anchors: z.array(stageAnchorSchema).max(MAX_STAGE_ANCHORS).optional(),
     actions: z.array(stageActionSchema),
-    /** 本舞台可以施予的状态效果；形状与角色自带的那些完全一致。 */
-    statusEffects: z.array(statusEffectSchema).optional(),
+    /** 这一场的变量与任务书；`environment` 只写现象。 */
+    variables: z.array(stageVariableSchema).optional(),
     teleportBlocked: z.boolean().optional(),
   })
   .strict();

@@ -63,13 +63,9 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
     },
   },
   apply_status_effect: {
-    build: (context) =>
-      buildApplyStatusEffectTool({
-        effectNames: context.effectNames,
-        targetNames: context.effectTargetNames,
-      }),
-    // 没有可施予的效果、或者台上一个人都没有时，这个工具没有用武之地。
-    available: (context) => context.effectNames.length > 0 && context.effectTargetNames.length > 0,
+    build: (context) => buildApplyStatusEffectTool({ targetNames: context.effectTargetNames }),
+    // 台上没有人时没有用武之地。
+    available: (context) => context.effectTargetNames.length > 0,
     apply: (session, args) => {
       session.addEffect(narrow(parseApplyStatusEffect(args), "apply_status_effect"));
       return "状态效果已加入本轮计划";

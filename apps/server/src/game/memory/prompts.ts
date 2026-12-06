@@ -55,6 +55,23 @@ ${input.others.length === 0 ? "无" : input.others.join("\n")}
 }
 
 /**
+ * 舞台的情势简报：变量与交给它的任务，键 `task` 那一行是任务书。
+ * environment 只写看得见的样子，会变的事实走这里。
+ */
+export function buildStageOpeningBriefing(
+  variables: readonly { label: string; value: string }[],
+): string {
+  const lines = variables.map((variable) => `- ${variable.label}：${variable.value}`);
+  return `# 当前情势
+
+这一场此刻的外部条件与交给你的任务：
+
+${lines.join("\n")}
+
+environment 只写看得见的样子。它若还没有写进这些条件，就先把它补成此刻的样子；条件不在了，也不要照旧执行。`;
+}
+
+/**
  * 舞台的开局基线：t0 的 environment、锚点与锚点上的道具。不含在场角色——名单易变，
  * 且环境文本不允许出现角色名。
  */

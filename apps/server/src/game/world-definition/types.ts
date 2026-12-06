@@ -82,6 +82,15 @@ export type StageAnchorDefinition = {
   items?: readonly ItemDefinition[];
 };
 
+/**
+ * 内容层的舞台变量：一行「标签：值」，要施予的效果定义也写在值里。
+ */
+export type StageVariableInput = {
+  key: string;
+  label: string;
+  value: string;
+};
+
 /** World 内的初始舞台定义；`key` 仅在创建时用于连接与 actor 归属。 */
 export type Stage = {
   key: string;
@@ -93,9 +102,9 @@ export type Stage = {
   /** 舞台自身的能力清单；必须显式列出。 */
   actions: readonly StageActionKind[];
   /**
-   * 本舞台可以施予的状态效果目录；施予时按时长落上，目标身上已有同 `key` 的只刷新时长。
+   * 环境之外会变的事实（天气等）与任务书（键 `task`）；第一次回合合成进环境并进入记忆。
    */
-  statusEffects?: readonly StatusEffectInput[];
+  variables?: readonly StageVariableInput[];
   /** 是否禁止 teleport 进出；普通 move 不受影响。 */
   teleportBlocked?: boolean;
 };

@@ -54,12 +54,16 @@ describe("stage plan session", () => {
 
   it("施予不设条数上限：同一个人也可以被施予多次", () => {
     const session = createStagePlanSession();
-    for (const [targetActorName, effectName] of [
+    for (const [targetActorName, name] of [
       ["甲", "淋湿"],
       ["甲", "发冷"],
       ["乙", "淋湿"],
     ] as const) {
-      session.addEffect({ kind: "apply_status_effect", targetActorName, effectName });
+      session.addEffect({
+        kind: "apply_status_effect",
+        targetActorName,
+        effect: { key: name, name, content: `${name}。`, duration: 2 },
+      });
     }
     expect(session.plan?.actions).toHaveLength(3);
   });

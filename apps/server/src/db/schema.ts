@@ -31,6 +31,7 @@ import type {
   ItemKind,
   StageActionKind,
   StageAnchorState,
+  StageVariable,
   TraversalState,
   WorldActionKind,
   WorldFunction,
@@ -163,8 +164,8 @@ export const stages = pgTable(
       .notNull()
       .default([]),
     actions: jsonb("actions").$type<StageActionKind[]>().notNull().default([]),
-    /** 本舞台可以施予的状态效果目录；建局时从内容层物化。 */
-    statusEffects: jsonb("status_effects").$type<StatusEffect[]>().notNull().default([]),
+    /** 这一场的变量与任务书；`environment` 里不写它们。 */
+    variables: jsonb("variables").$type<StageVariable[]>().notNull().default([]),
     /** 禁止 teleport 进出；普通 move 不受影响。 */
     teleportBlocked: boolean("teleport_blocked").notNull().default(false),
     ordinal: integer("ordinal").notNull().default(0),

@@ -53,17 +53,6 @@ export function renderStageTurnInput(context: StageTurnContext): string {
 ${concealedActors.map((actor) => `${actor.name}（隐匿）${effectNote(actor)}`).join("\n")}
 
 这些角色不在任何角色的视野里：不要写进 environment，不要让他们出现在角色可见的叙述中，也不要替其他角色对他们说话或行动。他们做出会暴露自己的动作后，才按普通角色处理。`;
-  // 只给名字与规则文本；没有这个能力的舞台整段不出现。
-  const effectSection = canApplyEffect
-    ? `
-
-## 可施予的状态效果
-${
-  stage.statusEffects.length === 0
-    ? "本舞台还没有声明任何可施予的状态效果。"
-    : stage.statusEffects.map((effect) => `- ${effect.name}：${effect.content}`).join("\n")
-}`
-    : "";
   const moveLines = context.moves.length === 0 ? "无" : context.moves.join("、");
   const sealedLines = context.sealed.length === 0 ? "无" : context.sealed.join("、");
   const taskLines = [
@@ -96,8 +85,8 @@ ${
       : []),
     ...(canApplyEffect
       ? [
-          `给本舞台的角色加一条状态效果用 ${STAGE_ACTION_TOOL_NAMES.apply_status_effect}：目标只能是「同舞台角色」，效果只能从「可施予的状态效果」里选。`,
-          "只有本舞台设定里写明的条件成立时才施予。同一个角色已经带着同一条效果时，再施予只刷新它的时长，不会叠加，也不会多出一条。",
+          `给本舞台的角色加一条状态效果用 ${STAGE_ACTION_TOOL_NAMES.apply_status_effect}：目标只能是「同舞台角色」，效果的定义一律照记忆里任务书给出的抄——key、名字、规则文本、时长、可见外观，不要自己编、也不要改。`,
+          "只有当前环境与你记忆里的条件成立时才施予。任务书没给过的效果就是不能施予。同一个 key 的效果已经在目标身上时，这一步只刷新它的时长，不会叠加。",
           "状态效果不是 environment：不要把它写进 environment，也不要替角色描述它的数值与时长。",
         ]
       : []),
@@ -126,7 +115,7 @@ ${stage.environment}
 ${actorLines}${concealedLines}
 
 ## 可交互锚点
-${describeStageAnchors(stage.anchors, context.passageByAnchor)}${effectSection}
+${describeStageAnchors(stage.anchors, context.passageByAnchor)}
 
 ## 可去舞台
 ${moveLines}

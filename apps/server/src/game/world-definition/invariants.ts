@@ -62,22 +62,17 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         path: ["stages", index, "environment"],
       });
     }
-    checkStatusEffects(
-      stage.statusEffects,
-      ["stages", index, "statusEffects"],
-      { actorNames, stageNames },
-      ctx,
-      { requireUniqueNames: true },
-    );
-    if (stage.statusEffects !== undefined && stage.statusEffects.length > 0) {
-      if (!stage.actions.includes("apply_status_effect")) {
+    const variableKeys = new Set<string>();
+    (stage.variables ?? []).forEach((variable, variableIndex) => {
+      if (variableKeys.has(variable.key)) {
         ctx.addIssue({
           code: "custom",
-          message: "舞台声明了可施予的状态效果，却没有 apply_status_effect 能力",
-          path: ["stages", index, "actions"],
+          message: `舞台变量的 key 重复: ${variable.key}`,
+          path: ["stages", index, "variables", variableIndex, "key"],
         });
       }
-    }
+      variableKeys.add(variable.key);
+    });
     if (!stage.actions.includes("submit_environment")) {
       ctx.addIssue({
         code: "custom",
@@ -138,7 +133,6 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       ["actors", index, "statusEffects"],
       { actorNames, stageNames },
       ctx,
-      { requireUniqueNames: false },
     );
     checkActorStageNames(actor, index, visitedStageKeys(world), visibleStageNames, stageNames, ctx);
   });
@@ -295,20 +289,17 @@ function visitedStageKeys(world: World): Map<string, Set<string>> {
 }
 
 /**
- * 状态效果的内容约束，角色与舞台同一套：只调有读点的源属性；`content` 与 `appearance`
- * 不点名角色、编号与舞台，可见文本一句一行；`key` 宿主内唯一。舞台目录另要求 `name` 唯一
- * （施予时按名字挑）。
+ * 状态效果的内容约束：只调有读点的源属性；`content` 与 `appearance` 不点名角色、编号与
+ * 舞台，可见文本一句一行；`key` 在角色内唯一。
  */
 function checkStatusEffects(
   effects: readonly StatusEffectInput[] | undefined,
   path: readonly (string | number)[],
   names: { actorNames: readonly string[]; stageNames: readonly string[] },
   ctx: z.RefinementCtx,
-  options: { requireUniqueNames: boolean },
 ): void {
   const allowed = new Set<string>(EFFECT_STAT_KEYS);
   const seenKeys = new Set<string>();
-  const seenNames = new Set<string>();
   effects?.forEach((effect, index) => {
     const effectPath = [...path, index];
     for (const field of ["appearance", "content"] as const) {
@@ -345,14 +336,6 @@ function checkStatusEffects(
       });
     }
     seenKeys.add(effect.key);
-    if (options.requireUniqueNames && seenNames.has(effect.name)) {
-      ctx.addIssue({
-        code: "custom",
-        message: `状态效果名称重复: ${effect.name}`,
-        path: [...effectPath, "name"],
-      });
-    }
-    seenNames.add(effect.name);
     for (const key of STAT_KEYS) {
       if (allowed.has(key) || (effect.stats?.[key] ?? 0) === 0) {
         continue;

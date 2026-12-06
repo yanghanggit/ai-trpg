@@ -1,8 +1,14 @@
-import { MEMORY_KINDS } from "../memory/kinds";
+import type { StageVariable } from "../kernel/types";
 import { listStageItems } from "../persistence/items";
-import { buildStageOpeningSnapshot } from "./prompts";
+import { MEMORY_KINDS } from "./kinds";
+import { buildStageOpeningBriefing, buildStageOpeningSnapshot } from "./prompts";
 import { appendMemoryMessages } from "./store";
 import type { LoadedMemory, MemoryExecutor } from "./types";
+
+/**
+ * 舞台的开场记忆，幂等补写两次：**状态快照**是那一刻的环境、锚点与道具（从库里算）；
+ * **情势简报**是内容给的变量与任务（讲这一场要它做什么）。
+ */
 
 export function hasStageOpeningSnapshot(memory: LoadedMemory): boolean {
   return memory.messages.some(
@@ -50,5 +56,33 @@ export async function ensureStageOpeningSnapshot(
     // 补写落在任意时刻，但它描述的是开局：时刻固定为 0，不跟着「现在」漂。
     { at: 0 },
   );
+  return true;
+}
+
+export function hasStageOpeningBriefing(memory: LoadedMemory): boolean {
+  return memory.messages.some(
+    (message) => message.metadata?.kind === MEMORY_KINDS.stageOpeningBriefing,
+  );
+}
+
+/**
+ * 幂等补写：第一次推动舞台时把变量与任务写进记忆。
+ * 返回是否真的写了，调用方据此重读记忆。
+ */
+export async function ensureStageOpeningBriefing(
+  executor: MemoryExecutor,
+  memory: LoadedMemory,
+  variables: readonly StageVariable[],
+): Promise<boolean> {
+  if (variables.length === 0 || hasStageOpeningBriefing(memory)) {
+    return false;
+  }
+  await appendMemoryMessages(executor, memory.row.id, [
+    {
+      type: "human",
+      content: buildStageOpeningBriefing(variables),
+      metadata: { kind: MEMORY_KINDS.stageOpeningBriefing },
+    },
+  ]);
   return true;
 }

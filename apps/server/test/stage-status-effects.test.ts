@@ -55,7 +55,14 @@ const ENABLED_WORLD: World = {
       ? {
           ...stage,
           actions: [...stage.actions, "apply_status_effect"] satisfies StageActionKind[],
-          statusEffects: [ASH_COVER, SILENT_ECHO],
+          // 效果定义随任务书进记忆：舞台没有单独的效果目录。
+          variables: [
+            {
+              key: "task",
+              label: "这一轮要做的",
+              value: `灰落满门廊：给在场的人施予「${ASH_COVER.name}」与「${SILENT_ECHO.name}」。施予时照抄 key、名字、规则文本、时长与可见外观。`,
+            },
+          ],
         }
       : stage,
   ),
@@ -91,11 +98,27 @@ class ScriptedService implements ChatCompletionService {
   }
 }
 
-const APPLY_ASH = (targetActorName: string): StageAction => ({
+const apply = (
+  targetActorName: string,
+  effect: {
+    key: string;
+    name: string;
+    content: string;
+    duration: number;
+    appearance?: string;
+  } = ASH_COVER,
+): StageAction => ({
   kind: "apply_status_effect",
   targetActorName,
-  effectName: ASH_COVER.name,
+  effect: {
+    key: effect.key,
+    name: effect.name,
+    content: effect.content,
+    duration: effect.duration,
+    ...(effect.appearance === undefined ? {} : { appearance: effect.appearance }),
+  },
 });
+const APPLY_ASH = (targetActorName: string) => apply(targetActorName);
 
 describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
   let handle: DatabaseHandle;
@@ -146,22 +169,19 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     return applyStagePlan(handle.db, state.game.id, stage.id, { actions: [action] }, true);
   };
 
-  it("只在有能力也有目录的时候露出工具，并把目录写进任务文本", async () => {
-    const withCatalog = await newGame(ENABLED_WORLD, "施予·工具与目录");
+  it("有能力、台上有人就露出工具；效果定义靠任务书，不靠目录", async () => {
+    const slug = await newGame(ENABLED_WORLD, "施予·工具");
     const enabled = new ScriptedService([call("finish_stage_turn")]);
-    await runStageTurn(handle.db, withCatalog, "灰烬门廊", { service: enabled });
+    await runStageTurn(handle.db, slug, "灰烬门廊", { service: enabled });
     expect(enabled.tools).toContain("apply_status_effect");
-    expect(enabled.input).toContain("## 可施予的状态效果");
-    expect(enabled.input).toContain(ASH_COVER.name);
-    // 没有人带着效果时不会有那行标注。
-    expect(enabled.input).not.toContain("（已带着：");
+    // 提示词里不再有目录：定义只从记忆里的任务书来。
+    expect(enabled.input).not.toContain("## 可施予的状态效果");
+    expect(enabled.input).toContain("照记忆里任务书给出的抄");
 
-    const withoutCatalog = await newGame(NO_CATALOG_WORLD, "施予·没有目录");
+    const bare = await newGame(NO_CATALOG_WORLD, "施予·没有能力");
     const disabled = new ScriptedService([call("finish_stage_turn")]);
-    await runStageTurn(handle.db, withoutCatalog, "灰烬门廊", { service: disabled });
+    await runStageTurn(handle.db, bare, "灰烬门廊", { service: disabled });
     expect(disabled.tools).not.toContain("apply_status_effect");
-    // 既不施予也没声明目录的舞台，整段不出现。
-    expect(disabled.input).not.toContain("可施予的状态效果");
   });
 
   it("把效果落到目标身上，写舞台事件与当事人自述", async () => {
@@ -261,11 +281,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
       state.game.id,
       stage.id,
       {
-        actions: [ASH_COVER, SILENT_ECHO].map((effect) => ({
-          kind: "apply_status_effect" as const,
-          targetActorName: "提灯修士",
-          effectName: effect.name,
-        })),
+        actions: [ASH_COVER, SILENT_ECHO].map((effect) => apply("提灯修士", effect)),
       },
       true,
     );
@@ -288,11 +304,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
       state.game.id,
       stage.id,
       {
-        actions: [ASH_COVER, ASH_COVER].map((effect) => ({
-          kind: "apply_status_effect" as const,
-          targetActorName: "提灯修士",
-          effectName: effect.name,
-        })),
+        actions: [ASH_COVER, ASH_COVER].map((effect) => apply("提灯修士", effect)),
       },
       true,
     );
@@ -311,12 +323,18 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     const missing = await applyGate(state, APPLY_ASH("缄默抄经人"));
     expect(missing.ok).toBe(false);
 
-    const unknownEffect = await applyGate(state, {
+    // 定义随调用一起给，但文本要过舞台面守卫：不许点名角色。
+    const namedEffect = await applyGate(state, {
       kind: "apply_status_effect",
       targetActorName: "提灯修士",
-      effectName: "不存在的效果",
+      effect: {
+        key: "named",
+        name: "点名",
+        content: "灰落在提灯修士肩上。",
+        duration: 2,
+      },
     });
-    expect(unknownEffect.ok).toBe(false);
+    expect(namedEffect.ok).toBe(false);
 
     const { actor } = await actorOf(slug, "提灯修士");
     const killed = await damageActor(handle.db, actor.id, 99, new Date());
@@ -353,11 +371,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     const slug = await newGame(ENABLED_WORLD, "施予·隐形效果");
     const { state } = await gateOf(slug);
 
-    const result = await applyGate(state, {
-      kind: "apply_status_effect",
-      targetActorName: "提灯修士",
-      effectName: SILENT_ECHO.name,
-    });
+    const result = await applyGate(state, apply("提灯修士", SILENT_ECHO));
     expect(result.effects).toMatchObject([{ change: "added", appearanceChanged: false }]);
   });
 

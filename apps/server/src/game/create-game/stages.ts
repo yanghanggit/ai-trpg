@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { stageItems, stagePassages, stages } from "../../db/schema";
 import { GameError } from "../errors";
-import { toStatusEffect } from "../kernel/status-effects";
 import { buildStageSystemPrompt, createStageMemory } from "../memory";
 import { allocateEntitySeq } from "../persistence/entity-seq";
 import type { Executor } from "../persistence/rows";
@@ -81,8 +80,8 @@ async function insertStage(
       ...(anchor.description === undefined ? {} : { description: anchor.description }),
     })),
     actions: [...stage.actions],
-    // 可施予的效果与锚点初值同一条口径：建局时拷进行，运行时不再回查内容包。
-    statusEffects: (stage.statusEffects ?? []).map(toStatusEffect),
+    // 变量与锚点初值同一条口径：建局时拷进行，运行时不再回查内容包。
+    variables: (stage.variables ?? []).map((variable) => ({ ...variable })),
     teleportBlocked: stage.teleportBlocked ?? false,
     ordinal,
   });

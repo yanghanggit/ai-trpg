@@ -164,10 +164,9 @@ export function parseUpdateAnchor(args: Record<string, unknown>): StageAction {
 }
 
 /**
- * 施予状态效果：目标限同舞台角色，效果限本舞台目录；时长与数值都由内容层定。
+ * 施予状态效果：目标限同舞台角色，效果定义照记忆里的任务书抄。
  */
 export function buildApplyStatusEffectTool(input: {
-  effectNames: readonly string[];
   targetNames: readonly string[];
 }): ToolDefinition {
   return {
@@ -175,7 +174,7 @@ export function buildApplyStatusEffectTool(input: {
     function: {
       name: STAGE_TOOL_NAMES.applyStatusEffect,
       description:
-        "给本舞台的一个角色施予一条状态效果，算本轮的一条写库动作。只有本舞台设定里写明的条件成立时才施予；目标身上已经带着同一条效果时，这一步只刷新它的剩余时长，不会叠加。",
+        "给本舞台的一个角色施予一条状态效果，算本轮的一条写库动作。效果的定义必须照记忆里任务书给出的抄，不要自己编；目标身上已经有同 key 的效果时，这一步只刷新它的剩余时长。",
       parameters: {
         type: "object",
         properties: {
@@ -184,29 +183,55 @@ export function buildApplyStatusEffectTool(input: {
             description: "要施予的目标：同舞台角色里的一个",
             ...(input.targetNames.length > 0 ? { enum: [...input.targetNames] } : {}),
           },
-          effectName: {
+          effectKey: { type: "string", description: "效果的稳定 key，照任务书抄" },
+          effectName: { type: "string", description: "效果的名字，照任务书抄" },
+          effectContent: { type: "string", description: "写给当事人的规则文本，照任务书抄" },
+          effectDuration: {
+            type: "integer",
+            description: "剩余 actor 回合数：照任务书抄，-1 表示不会自己消退",
+          },
+          effectAppearance: {
             type: "string",
-            description: "要施予的状态效果：只能从本舞台声明的那些里选",
-            ...(input.effectNames.length > 0 ? { enum: [...input.effectNames] } : {}),
+            description: "看得见的样子，一句；任务书没给就不填",
           },
         },
-        required: ["targetActorName", "effectName"],
+        required: ["targetActorName", "effectKey", "effectName", "effectContent", "effectDuration"],
       },
     },
   };
 }
 
 export function parseApplyStatusEffect(args: Record<string, unknown>): StageAction {
-  const targetActorName =
-    typeof args.targetActorName === "string" ? args.targetActorName.trim() : "";
-  const effectName = typeof args.effectName === "string" ? args.effectName.trim() : "";
-  if (targetActorName.length === 0 || effectName.length === 0) {
+  const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+  const targetActorName = text(args.targetActorName);
+  const key = text(args.effectKey);
+  const name = text(args.effectName);
+  const content = text(args.effectContent);
+  const appearance = text(args.effectAppearance);
+  const duration = typeof args.effectDuration === "number" ? args.effectDuration : Number.NaN;
+  if (
+    targetActorName.length === 0 ||
+    key.length === 0 ||
+    name.length === 0 ||
+    content.length === 0 ||
+    !Number.isInteger(duration)
+  ) {
     throw new GameError(
       "invalid_action",
-      `${STAGE_TOOL_NAMES.applyStatusEffect} 需要非空 targetActorName 与 effectName`,
+      `${STAGE_TOOL_NAMES.applyStatusEffect} 需要 targetActorName 与完整的 effectKey / effectName / effectContent / effectDuration`,
     );
   }
-  return { kind: "apply_status_effect", targetActorName, effectName };
+  return {
+    kind: "apply_status_effect",
+    targetActorName,
+    effect: {
+      key,
+      name,
+      content,
+      duration,
+      ...(appearance.length === 0 ? {} : { appearance }),
+    },
+  };
 }
 
 /** 把一条需要世界知晓的舞台报告记进本轮，算本轮的一条写库动作。 */

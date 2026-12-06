@@ -39,8 +39,6 @@ export type StageTurnContext = {
   passageByAnchor: ReadonlyMap<string, readonly AnchorPassage[]>;
   anchorLabels: string[];
   actorNames: string[];
-  /** 可施予的状态效果名；空表示这座舞台不施予任何效果。 */
-  effectNames: string[];
   /** 可以成为施予目标的角色名：本舞台、活着的都算。 */
   effectTargetNames: string[];
 };
@@ -85,7 +83,6 @@ export function stageTurnContext(state: GameStateSlice, stage: StageState): Stag
     passageByAnchor: passageNotesOf(state.world.passages, state.world.stages, stage.id),
     anchorLabels: stage.anchors.map((anchor) => anchor.label),
     actorNames: stage.actors.map((actor) => actor.name),
-    effectNames: stage.statusEffects.map((effect) => effect.name),
     // 隐匿者也可以被施予：效果照常落上，只是不广播、不写别人的记忆。
     effectTargetNames: stage.actors.filter((actor) => isAlive(actor)).map((actor) => actor.name),
   };
