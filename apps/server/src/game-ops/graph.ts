@@ -19,10 +19,10 @@ import {
   listDeathTasks,
   readActionOrder,
 } from "../game";
-import type { GameStatus } from "../game/kernel/types";
+import type { GameStatus, TraversalState } from "../game/kernel/types";
 
 /** 通道的通行状态；`sealed` 表示剧情相连但此刻过不去。 */
-export type GameGraphPassage = "open" | "sealed";
+export type GameGraphPassageStatus = "open" | "sealed";
 
 /** 原样透传的叶子行：道具、装备、属性、外观、状态效果。 */
 export type GameGraphEntity = Record<string, unknown>;
@@ -70,7 +70,18 @@ export type GameGraphConnection = {
   id: string;
   fromStageId: string;
   toStageId: string;
-  passage: GameGraphPassage;
+  passage: GameGraphPassageStatus;
+};
+
+/** 一条物理通道：两端通道口与两个方向状态。 */
+export type GameGraphPassage = {
+  id: string;
+  fromStageId: string;
+  toStageId: string;
+  fromAnchorKey: string;
+  toAnchorKey: string;
+  forward: TraversalState;
+  backward: TraversalState;
 };
 
 export type GameGraphActor = {
@@ -100,6 +111,7 @@ export type GameGraphData = {
   game: GameGraphGame;
   world: GameGraphWorld;
   stages: GameGraphStage[];
+  passages: GameGraphPassage[];
   connections: GameGraphConnection[];
   actors: GameGraphActor[];
   /** 当前进行中的顺位；没有就是 `null`，不是错误。 */
@@ -144,6 +156,15 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
         ...(anchor.description === undefined ? {} : { description: anchor.description }),
         items: anchor.items,
       })),
+    })),
+    passages: state.world.passages.map((passage) => ({
+      id: passage.id,
+      fromStageId: passage.fromStageId,
+      toStageId: passage.toStageId,
+      fromAnchorKey: passage.fromAnchorKey,
+      toAnchorKey: passage.toAnchorKey,
+      forward: passage.forward,
+      backward: passage.backward,
     })),
     connections: state.world.connections.map((connection) => ({
       id: connection.id,

@@ -21,6 +21,7 @@ export * from "./kernel/affixes";
 export * from "./kernel/limits";
 export * from "./kernel/message-audience";
 export * from "./kernel/message-payload";
+export * from "./kernel/passages";
 export * from "./kernel/types";
 export * from "./lookup";
 export * from "./memory";

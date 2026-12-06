@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { stageConnections, stageItems, stages } from "../../db/schema";
+import { stageItems, stagePassages, stages } from "../../db/schema";
 import { GameError } from "../errors";
 import { buildStageSystemPrompt, createStageMemory } from "../memory";
 import { allocateEntitySeq } from "../persistence/entity-seq";
@@ -85,28 +85,30 @@ async function insertStage(
   });
 }
 
-/** 物化舞台图；两端都必须是本 world 里已声明的 stage。 */
-export async function createConnections(
+/** 物化物理通道；两端都必须是本 world 里已声明的 stage，通道口必须已存在。 */
+export async function createPassages(
   tx: Executor,
   input: { worldId: string; world: World; stageIds: Map<string, string> },
 ): Promise<void> {
-  for (const connection of input.world.connections) {
-    const fromStageId = input.stageIds.get(connection.from);
-    const toStageId = input.stageIds.get(connection.to);
+  for (const passage of input.world.passages) {
+    const fromStageId = input.stageIds.get(passage.from);
+    const toStageId = input.stageIds.get(passage.to);
     if (!fromStageId || !toStageId) {
       throw new GameError(
         "invalid_state",
-        `连接引用了不存在的 stage: ${connection.from} -> ${connection.to}`,
+        `通道引用了不存在的 stage: ${passage.from} <-> ${passage.to}`,
       );
     }
     assertEdgeShape(fromStageId, toStageId);
-    await tx.insert(stageConnections).values({
+    await tx.insert(stagePassages).values({
       id: randomUUID(),
       worldId: input.worldId,
       fromStageId,
       toStageId,
-      passage: connection.passage ?? "open",
-      anchorKey: connection.anchor ?? null,
+      fromAnchorKey: passage.fromAnchor,
+      toAnchorKey: passage.toAnchor,
+      forward: passage.forward ?? "open",
+      backward: passage.backward ?? "open",
     });
   }
 }

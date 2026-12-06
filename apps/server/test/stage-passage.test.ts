@@ -74,32 +74,71 @@ describe("stage passage notes", () => {
       { key: "latch", label: "门闩", description: "门板上被灰烬塞住的门闩。", items: [] },
       { key: "lamp", label: "长明灯", items: [] },
     ];
-    const notes = new Map([["latch", { targetName: "断钟中殿", passage: "sealed" as const }]]);
+    const notes = new Map([["latch", [{ targetName: "断钟中殿", passage: "sealed" as const }]]]);
     expect(describeStageAnchors(anchors, notes)).toContain(
       "- 门闩：门板上被灰烬塞住的门闩。（通道：断钟中殿，未开启）",
     );
     expect(describeStageAnchors(anchors)).not.toContain("通道");
   });
 
-  it("maps an outgoing edge's anchor to its target stage", () => {
-    const notes = passageNotesOf(
-      [
-        {
-          id: "edge-1",
-          fromStageId: "gate",
-          toStageId: "nave",
-          passage: "sealed",
-          anchorKey: "latch",
-        },
-        { id: "edge-2", fromStageId: "nave", toStageId: "gate", passage: "open" },
-      ],
-      [
-        { id: "gate", name: "灰烬门廊" },
-        { id: "nave", name: "断钟中殿" },
-      ],
-      "gate",
-    );
-    expect([...notes]).toEqual([["latch", { targetName: "断钟中殿", passage: "sealed" }]]);
+  it("maps each traversable direction to its local passage face", () => {
+    const passages = [
+      {
+        id: "passage-1",
+        fromStageId: "gate",
+        toStageId: "nave",
+        fromAnchorKey: "latch",
+        toAnchorKey: "arch",
+        forward: "sealed" as const,
+        backward: "open" as const,
+      },
+    ];
+    const stages = [
+      { id: "gate", name: "灰烬门廊" },
+      { id: "nave", name: "断钟中殿" },
+    ];
+    expect([...passageNotesOf(passages, stages, "gate")]).toEqual([
+      ["latch", [{ targetName: "断钟中殿", passage: "sealed" }]],
+    ]);
+    expect([...passageNotesOf(passages, stages, "nave")]).toEqual([
+      ["arch", [{ targetName: "灰烬门廊", passage: "open" }]],
+    ]);
+  });
+
+  it("lets one anchor face more than one passage", () => {
+    const passages = [
+      {
+        id: "passage-1",
+        fromStageId: "gate",
+        toStageId: "nave",
+        fromAnchorKey: "latch",
+        toAnchorKey: "arch",
+        forward: "open" as const,
+        backward: "open" as const,
+      },
+      {
+        id: "passage-2",
+        fromStageId: "gate",
+        toStageId: "vault",
+        fromAnchorKey: "latch",
+        toAnchorKey: "vault-door",
+        forward: "sealed" as const,
+        backward: "none" as const,
+      },
+    ];
+    const stages = [
+      { id: "gate", name: "灰烬门廊" },
+      { id: "nave", name: "断钟中殿" },
+      { id: "vault", name: "封着的后室" },
+    ];
+    const notes = passageNotesOf(passages, stages, "gate");
+    expect(notes.get("latch")?.map((note) => note.targetName)).toEqual(["断钟中殿", "封着的后室"]);
+    expect(
+      describeStageAnchors(
+        [{ key: "latch", label: "门闩", description: "门板上被灰烬塞住的门闩。", items: [] }],
+        notes,
+      ),
+    ).toContain("（通道：断钟中殿，已开启；封着的后室，未开启）");
   });
 });
 

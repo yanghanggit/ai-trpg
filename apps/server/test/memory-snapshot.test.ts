@@ -137,7 +137,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
     expect(content).toContain("# 当时");
     expect(content).toContain("舞台：断钟中殿");
     expect(content).toContain("在场：你、缄默抄经人");
-    expect(content).toContain("可交互：无");
+    expect(content).toContain("拱门");
     expect(content).not.toContain("舞台：灰烬门廊\n");
   });
 

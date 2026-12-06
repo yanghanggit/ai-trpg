@@ -74,14 +74,26 @@ function graphWorld(
   return {
     ...TEST_WORLD,
     contentVersion: version,
-    stages: stageNames.map((name, index) => ({ ...template, key: `s${index}`, name })),
-    connections: edges.map((edge) => {
+    stages: stageNames.map((name, index) => ({
+      ...template,
+      key: `s${index}`,
+      name,
+      actions: [...template.actions, "open_passage" as const],
+    })),
+    passages: edges.map((edge) => {
       const from = keys[edge.from];
       const to = keys[edge.to];
       if (!from || !to) {
-        throw new Error("测试边指向不存在的舞台");
+        throw new Error("测试通道指向不存在的舞台");
       }
-      return { from, to, ...(edge.sealed ? { passage: "sealed" as const } : {}) };
+      return {
+        from,
+        to,
+        fromAnchor: "latch",
+        toAnchor: "latch",
+        forward: edge.sealed ? ("sealed" as const) : ("open" as const),
+        backward: "open" as const,
+      };
     }),
     visitedStages: keys
       .slice(0, visitedCount)

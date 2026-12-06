@@ -13,7 +13,7 @@ import { bindSignatureNames, bindVisitedStages, createActors } from "./actors";
 import { bindOpeningObservations } from "./observations";
 import { buildFunctionPromptDumps } from "./prompts";
 import { resolveSlug } from "./slug";
-import { createConnections, createStages } from "./stages";
+import { createPassages, createStages } from "./stages";
 import type { CreateGameInput, PromptDump } from "./types";
 import { createGameWorld } from "./world";
 
@@ -55,7 +55,7 @@ export async function createGame(
 
     const stages = await createStages(tx, { gameId, worldId: created.worldId, world });
     stagePrompts.push(...stages.prompts);
-    await createConnections(tx, { worldId: created.worldId, world, stageIds: stages.stageIds });
+    await createPassages(tx, { worldId: created.worldId, world, stageIds: stages.stageIds });
 
     // 建局是一次写入：外观与起始到访共享同一个时间戳，免得同一批数据出现先后差异。
     const actors = await createActors(tx, {

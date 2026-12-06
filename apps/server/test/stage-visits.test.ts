@@ -84,9 +84,18 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
           profile: "中殿地下的石室，墙上刻满了谁都不再读的名单。",
           actions: ["submit_environment", "notify_world"],
           environment: "台阶上积着灰，墙角的旧蜡还在慢慢淌。",
+          anchors: [{ key: "crypt-door", label: "地窖门", description: "中殿地下的石室门。" }],
         },
       ],
-      connections: [...TEST_WORLD.connections, { from: "gate", to: "crypt" }],
+      passages: [
+        ...TEST_WORLD.passages,
+        {
+          from: "gate",
+          to: "crypt",
+          fromAnchor: "latch",
+          toAnchor: "crypt-door",
+        },
+      ],
     };
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,

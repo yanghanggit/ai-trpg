@@ -263,7 +263,7 @@ describe("world content validation", () => {
     const world = {
       ...TEST_WORLD,
       // 没有通道时，另一个舞台就是它不知道的地名。
-      connections: [],
+      passages: [],
       actors: TEST_WORLD.actors.map((actor) =>
         actor.key === "ember-keeper" ? { ...actor, profile: "你在断钟中殿里守过灯。" } : actor,
       ),
@@ -274,7 +274,21 @@ describe("world content validation", () => {
   it("rejects a stage name behind a sealed passage", () => {
     const world = {
       ...TEST_WORLD,
-      connections: [{ from: "gate", to: "nave", passage: "sealed" as const }],
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? { ...stage, actions: [...stage.actions, "open_passage" as const] }
+          : stage,
+      ),
+      passages: [
+        {
+          from: "gate",
+          to: "nave",
+          fromAnchor: "latch",
+          toAnchor: "arch",
+          forward: "sealed" as const,
+          backward: "none" as const,
+        },
+      ],
       actors: TEST_WORLD.actors.map((actor) =>
         actor.key === "ember-keeper" ? { ...actor, profile: "你在断钟中殿里守过灯。" } : actor,
       ),
@@ -293,66 +307,161 @@ describe("world content validation", () => {
 
     const visited = {
       ...visible,
-      connections: [],
+      passages: [],
       visitedStages: [{ actor: "ember-keeper", stage: "nave" }],
     };
     expect(() => parseWorldContent(visited)).not.toThrow();
   });
 
-  it("accepts a passage anchor declared on the from stage", () => {
+  it("accepts a two-way passage with a face on both stages", () => {
+    expect(() => parseWorldContent(TEST_WORLD)).not.toThrow();
+  });
+
+  it("accepts a one-way passage whose reverse direction is none", () => {
     const world = {
       ...TEST_WORLD,
-      stages: TEST_WORLD.stages.map((stage) =>
-        stage.key === "gate"
-          ? { ...stage, actions: [...stage.actions, "open_passage" as const] }
-          : stage,
-      ),
-      connections: [{ from: "gate", to: "nave", passage: "sealed" as const, anchor: "latch" }],
+      passages: [
+        {
+          from: "gate",
+          to: "nave",
+          fromAnchor: "latch",
+          toAnchor: "arch",
+          forward: "open" as const,
+          backward: "none" as const,
+        },
+      ],
     };
     expect(() => parseWorldContent(world)).not.toThrow();
   });
 
-  it("rejects a passage anchor the from stage does not have", () => {
-    const world = {
+  it("rejects a passage face the endpoint stage does not have", () => {
+    const missingFrom = {
       ...TEST_WORLD,
-      stages: TEST_WORLD.stages.map((stage) =>
-        stage.key === "gate"
-          ? { ...stage, actions: [...stage.actions, "open_passage" as const] }
-          : stage,
-      ),
-      connections: [{ from: "gate", to: "nave", passage: "sealed" as const, anchor: "missing" }],
-    };
-    expect(() => parseWorldContent(world)).toThrow(/锚点不在起点舞台/);
-  });
-
-  it("rejects one anchor guarding two outgoing passages", () => {
-    const world = {
-      ...TEST_WORLD,
-      stages: TEST_WORLD.stages.map((stage) =>
-        stage.key === "gate"
-          ? { ...stage, actions: [...stage.actions, "open_passage" as const] }
-          : stage,
-      ),
-      connections: [
-        { from: "gate", to: "nave", passage: "sealed" as const, anchor: "latch" },
-        { from: "gate", to: "nave", passage: "sealed" as const, anchor: "latch" },
+      passages: [
+        {
+          from: "gate",
+          to: "nave",
+          fromAnchor: "missing",
+          toAnchor: "arch",
+          forward: "open" as const,
+          backward: "none" as const,
+        },
       ],
     };
-    expect(() => parseWorldContent(world)).toThrow(/同一个锚点不能把守两条出边/);
+    expect(() => parseWorldContent(missingFrom)).toThrow(/通道口不在起点舞台/);
+
+    const missingTo = {
+      ...TEST_WORLD,
+      passages: [
+        {
+          from: "gate",
+          to: "nave",
+          fromAnchor: "latch",
+          toAnchor: "missing",
+          forward: "open" as const,
+          backward: "none" as const,
+        },
+      ],
+    };
+    expect(() => parseWorldContent(missingTo)).toThrow(/通道口不在终点舞台/);
   });
 
-  it("rejects a sealed passage whose stage cannot open it", () => {
+  it("rejects two passage rows for the same stage pair", () => {
     const world = {
       ...TEST_WORLD,
-      connections: [{ from: "gate", to: "nave", passage: "sealed" as const, anchor: "latch" }],
+      passages: [
+        {
+          from: "gate",
+          to: "nave",
+          fromAnchor: "latch",
+          toAnchor: "arch",
+          forward: "open" as const,
+          backward: "none" as const,
+        },
+        {
+          from: "nave",
+          to: "gate",
+          fromAnchor: "arch",
+          toAnchor: "latch",
+          forward: "open" as const,
+          backward: "none" as const,
+        },
+      ],
+    };
+    expect(() => parseWorldContent(world)).toThrow(/同一对舞台只能有一条通道/);
+  });
+
+  it("rejects a passage with no direction", () => {
+    const world = {
+      ...TEST_WORLD,
+      passages: [
+        {
+          from: "gate",
+          to: "nave",
+          fromAnchor: "latch",
+          toAnchor: "arch",
+          forward: "none" as const,
+          backward: "none" as const,
+        },
+      ],
+    };
+    expect(() => parseWorldContent(world)).toThrow(/通道至少需要一个方向/);
+  });
+
+  it("rejects a sealed direction whose stage cannot open it", () => {
+    const world = {
+      ...TEST_WORLD,
+      passages: [
+        {
+          from: "gate",
+          to: "nave",
+          fromAnchor: "latch",
+          toAnchor: "arch",
+          forward: "sealed" as const,
+          backward: "none" as const,
+        },
+      ],
     };
     expect(() => parseWorldContent(world)).toThrow(/需要起点舞台声明 open_passage/);
+  });
+
+  it("allows one anchor to face more than one passage", () => {
+    const world = {
+      ...TEST_WORLD,
+      stages: [
+        ...TEST_WORLD.stages.map((stage) =>
+          stage.key === "gate"
+            ? { ...stage, actions: [...stage.actions, "open_passage" as const] }
+            : stage,
+        ),
+        {
+          key: "vault",
+          name: "封着的后室",
+          profile: "门廊后面还没打通的一间小屋。",
+          actions: ["submit_environment" as const],
+          environment: "没有光。",
+          anchors: [{ key: "vault-door", label: "后室门", description: "墙后那扇没有缝的门。" }],
+        },
+      ],
+      passages: [
+        ...TEST_WORLD.passages,
+        {
+          from: "gate",
+          to: "vault",
+          fromAnchor: "latch",
+          toAnchor: "vault-door",
+          forward: "sealed" as const,
+          backward: "none" as const,
+        },
+      ],
+    };
+    expect(() => parseWorldContent(world)).not.toThrow();
   });
 
   it("rejects a stage name the actor cannot see in an anchor description", () => {
     const world = {
       ...TEST_WORLD,
-      connections: [],
+      passages: [],
       stages: TEST_WORLD.stages.map((stage) =>
         stage.key === "gate"
           ? {

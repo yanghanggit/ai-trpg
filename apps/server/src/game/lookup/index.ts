@@ -4,7 +4,6 @@ import {
   actors,
   appearances,
   items,
-  stageConnections,
   stageItems,
   stages,
   worlds,
@@ -23,6 +22,7 @@ import { hasAffixes } from "../kernel/affixes";
 import type { HeldActionKind, SlotActionKind } from "../kernel/types";
 import { EQUIPMENT_SLOTS } from "../kernel/types";
 import type { Wearer } from "../numbers";
+import { isPassageOpen } from "../persistence/edges";
 import type {
   ActorRow,
   Executor,
@@ -396,19 +396,8 @@ export async function resolveAdjacentStage(
   if (!target) {
     throw new GameError("invalid_action", `目标舞台不存在（需要 id、名字或 #编号）: ${ref}`);
   }
-  const [connection] = await executor
-    .select()
-    .from(stageConnections)
-    .where(
-      and(
-        eq(stageConnections.worldId, world.id),
-        eq(stageConnections.fromStageId, stage.id),
-        eq(stageConnections.toStageId, target.id),
-        eq(stageConnections.passage, "open"),
-      ),
-    )
-    .limit(1);
-  if (!connection) {
+  const open = await isPassageOpen(executor, world.id, stage.id, target.id);
+  if (!open) {
     // 回显调用方给的引用，不回显解析出的真名：`#7` 不该被翻译成那个地方的名字。
     throw new GameError("invalid_action", `没有从 ${stage.name} 到 ${ref} 的通道`);
   }

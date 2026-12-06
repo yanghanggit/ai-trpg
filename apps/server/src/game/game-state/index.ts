@@ -6,8 +6,8 @@ import {
   gamePlayers,
   type games,
   items,
-  stageConnections,
   stageItems,
+  stagePassages,
   stages,
   stageVisits,
   users,
@@ -15,6 +15,7 @@ import {
 } from "../../db/schema";
 import { GameError } from "../errors";
 import { toItemState } from "../item-state";
+import { connectionsFromPassages } from "../kernel/passages";
 import type {
   ActorState,
   ConnectionState,
@@ -23,6 +24,7 @@ import type {
   ItemState,
   PlayerState,
   SignatureNameState,
+  StagePassageState,
   StageState,
   StageVisitState,
 } from "../kernel/types";
@@ -42,7 +44,7 @@ type PlayerRow = {
 };
 type WorldRow = typeof worlds.$inferSelect;
 type StageRow = typeof stages.$inferSelect;
-type ConnectionRow = typeof stageConnections.$inferSelect;
+type PassageRow = typeof stagePassages.$inferSelect;
 type ActorRow = typeof actors.$inferSelect;
 type VisitRow = typeof stageVisits.$inferSelect;
 type ItemRow = typeof items.$inferSelect;
@@ -57,7 +59,7 @@ type StateRows = {
   player: PlayerRow;
   world: WorldRow;
   stages: StageRow[];
-  connections: ConnectionRow[];
+  passages: PassageRow[];
   actors: ActorRow[];
   visits: VisitRow[];
   items: ItemRow[];
@@ -107,7 +109,7 @@ export async function getGameStateSlice(db: Database, ref: string): Promise<Game
     throw new GameError("invalid_state", `游戏缺少 world: ${game.id}`);
   }
 
-  const [stageRows, connectionRows, signatureNameRows] = await Promise.all([
+  const [stageRows, passageRows, signatureNameRows] = await Promise.all([
     db
       .select()
       .from(stages)
@@ -115,9 +117,9 @@ export async function getGameStateSlice(db: Database, ref: string): Promise<Game
       .orderBy(asc(stages.ordinal), asc(stages.createdAt)),
     db
       .select()
-      .from(stageConnections)
-      .where(eq(stageConnections.worldId, worldRow.id))
-      .orderBy(asc(stageConnections.createdAt)),
+      .from(stagePassages)
+      .where(eq(stagePassages.worldId, worldRow.id))
+      .orderBy(asc(stagePassages.createdAt)),
     listSignatureNames(db, game.id),
   ]);
   const stageIds = stageRows.map((stage) => stage.id);
@@ -161,7 +163,7 @@ export async function getGameStateSlice(db: Database, ref: string): Promise<Game
     player: playerRow,
     world: worldRow,
     stages: stageRows,
-    connections: connectionRows,
+    passages: passageRows,
     actors: actorRows,
     visits: visitRows,
     items: itemRows,
@@ -277,13 +279,17 @@ function assembleState(rows: StateRows): GameStateSlice {
     actions: stage.actions,
   }));
 
-  const connections: ConnectionState[] = rows.connections.map((connection) => ({
-    id: connection.id,
-    fromStageId: connection.fromStageId,
-    toStageId: connection.toStageId,
-    passage: connection.passage,
-    ...(connection.anchorKey === null ? {} : { anchorKey: connection.anchorKey }),
+  const passages: StagePassageState[] = rows.passages.map((passage) => ({
+    id: passage.id,
+    fromStageId: passage.fromStageId,
+    toStageId: passage.toStageId,
+    fromAnchorKey: passage.fromAnchorKey,
+    toAnchorKey: passage.toAnchorKey,
+    forward: passage.forward,
+    backward: passage.backward,
   }));
+  // 有向边由通道派生；图、路线、移动与旧图谱读它。
+  const connections: ConnectionState[] = connectionsFromPassages(passages);
 
   const player: PlayerState = {
     id: rows.player.id,
@@ -326,6 +332,7 @@ function assembleState(rows: StateRows): GameStateSlice {
       functionPrompts: rows.world.functionPrompts,
       actions: rows.world.actions,
       stages,
+      passages,
       connections,
     },
     signatureNames,

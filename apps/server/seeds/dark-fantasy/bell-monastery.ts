@@ -13,7 +13,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
 
 /** 剧本「枯钟修道院」：黑暗奇幻战役下的第一个故事切片。 */
 export const BELL_MONASTERY: Script = {
-  contentVersion: "bell-monastery.v19",
+  contentVersion: "bell-monastery.v20",
   contentKey: "bell-monastery",
   worldName: "枯钟修道院的故事",
   functionPrompts: renderFunctionPrompts({
@@ -30,8 +30,29 @@ export const BELL_MONASTERY: Script = {
 南坡的坑沿上搁着一口只压了薄土的棺材，没有人说得清是谁抬来的。`,
       actions: ["submit_environment", "add_anchor", "remove_anchor", "update_anchor"],
       environment:
-        "墓园被一圈倒塌的石墙围住，石灰在枯草上结出白斑；墓碑之间插着几十块木牌，只剩模糊的日期。北侧铁闸门缠着三圈铁链，锁孔里塞着蜡。西侧石阶向下没入黑暗，东边小屋后飘出焦糊味。南面斜坡塌了半边，坡底的坑沿上搁着一口只压了薄土的棺材；坡能爬上来，却下不去。",
-      anchors: [{ key: "lock", label: "锁孔", description: "铁闸门上被干蜡塞住的锁孔。" }],
+        "墓园被一圈倒塌的石墙围住，石灰在枯草上结出白斑；墓碑之间插着几十块木牌，只剩模糊的日期。北侧铁闸门缠着三圈铁链，锁孔里塞着蜡。西侧石阶向下没入黑暗，东边小屋后有一扇通焚尸房的木门，门缝里飘出焦糊味。南面斜坡塌了半边，坡底的坑沿上搁着一口只压了薄土的棺材；坡能爬上来，却下不去。",
+      anchors: [
+        {
+          key: "lock",
+          label: "锁孔",
+          description: "铁闸门上被干蜡塞住的锁孔。",
+        },
+        {
+          key: "cellar-stairs",
+          label: "地窖石阶",
+          description: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
+        },
+        {
+          key: "crematorium-door",
+          label: "焚尸房的门",
+          description: "东边小屋后的一扇木门，门板被烟熏黑，门缝里飘出焦糊味。",
+        },
+        {
+          key: "pit-edge",
+          label: "坑沿",
+          description: "南坡坑沿，薄土上搁着一口没有钉死的棺材；土坡能爬上来，却下不去。",
+        },
+      ],
     },
     {
       key: "coffin",
@@ -43,6 +64,13 @@ export const BELL_MONASTERY: Script = {
       actions: ["submit_environment", "add_anchor", "remove_anchor", "update_anchor"],
       environment:
         "棺内很窄，肩背抵着两侧棺板；棺盖缝里漏下石灰和一线灰白的天光，空气里全是土腥与蜡味。内壁的符文在暗处泛出干涸的黑亮，钟形花纹中央被指甲抠出一道浅坑，坑里还剩着黑蜡的碎屑。棺底积着薄薄一层石灰、碎木屑和几粒发黑的种子；棺角被鼠牙啃出一个破洞。",
+      anchors: [
+        {
+          key: "coffin-mouth",
+          label: "棺盖",
+          description: "头顶没有被钉死的棺盖，只压着一层薄土；缝里漏下石灰和天光。",
+        },
+      ],
     },
     {
       key: "cellar",
@@ -58,12 +86,17 @@ export const BELL_MONASTERY: Script = {
         "update_anchor",
       ],
       environment:
-        "地窖顶很低，酒桶被啃出大洞，干涸的酒渍发黑；梁上垂着破绳，墙角堆着咬碎的骨头与发霉的粮袋。尽头的后墙前立着一座矮石台，台面上刻着钟形纹，正中的凹槽空着。",
+        "地窖顶很低，酒桶被啃出大洞，干涸的酒渍发黑；梁上垂着破绳，墙角堆着咬碎的骨头与发霉的粮袋。另一头是通回墓园的石阶口。尽头的后墙前立着一座矮石台，台面上刻着钟形纹，正中的凹槽空着。",
       anchors: [
         {
           key: "altar",
           label: "祭坛",
           description: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽。",
+        },
+        {
+          key: "cellar-stairs",
+          label: "石阶口",
+          description: "地窖通回墓园的石阶口，石阶向上没入黑暗。",
         },
       ],
     },
@@ -98,6 +131,11 @@ export const BELL_MONASTERY: Script = {
             },
           ],
         },
+        {
+          key: "crypt-gap",
+          label: "石缝",
+          description: "洞壁另一头湿泥滑落的石缝，缝外透回一点地窖的气味。",
+        },
       ],
     },
     {
@@ -107,8 +145,13 @@ export const BELL_MONASTERY: Script = {
 屋角靠着一支浸透松脂的火把——对毛皮厚实的活物来说，那是少数能顺着毛根烧进去的东西。`,
       actions: ["submit_environment", "add_anchor", "remove_anchor", "update_anchor"],
       environment:
-        "焚尸房的墙壁被烟熏成黑色，铁钩上挂着焦黑的布片；炉膛早已冷了，炉门半敞，内壁结着厚厚的灰白余烬。墙角靠着一支浸透松脂的火把，火头缠着一团干枯的毛。",
+        "焚尸房的墙壁被烟熏成黑色，铁钩上挂着焦黑的布片；炉膛早已冷了，炉门半敞，内壁结着厚厚的灰白余烬。另一头是通回墓园的木门。墙角靠着一支浸透松脂的火把，火头缠着一团干枯的毛。",
       anchors: [
+        {
+          key: "crematorium-door",
+          label: "焚尸房的门",
+          description: "焚尸房通回墓园的木门，门板被烟熏成黑色。",
+        },
         {
           key: "fire-corner",
           label: "墙角",
@@ -177,23 +220,69 @@ export const BELL_MONASTERY: Script = {
       ],
       environment:
         "山道贴着岩壁折下去，石阶被雨水冲得坑洼，一侧是没有护栏的陡坡；坡下是雾气里的河谷，远处有烟。身后那道铁门嵌在岩壁里，门板背面同样刻着钟形纹。",
+      anchors: [
+        {
+          key: "gate-back",
+          label: "铁门背面",
+          description: "山道尽头嵌在岩壁里的铁门背面，门板同样刻着钟形纹，门外没有声音。",
+        },
+      ],
     },
   ],
-  connections: [
-    { from: "coffin", to: "graveyard" },
-    { from: "graveyard", to: "cellar" },
-    { from: "cellar", to: "graveyard" },
+  passages: [
+    // 从棺材爬回墓园是单向的：坑壁陡而松，只能往上爬，回不去。
+    {
+      from: "coffin",
+      to: "graveyard",
+      fromAnchor: "coffin-mouth",
+      toAnchor: "pit-edge",
+      forward: "open",
+      backward: "none",
+    },
+    {
+      from: "graveyard",
+      to: "cellar",
+      fromAnchor: "cellar-stairs",
+      toAnchor: "cellar-stairs",
+      forward: "open",
+      backward: "open",
+    },
     // 钟窖是「密室」：入口在地窖后墙的祭坛上，把钟舌放回凹槽才会裂开。
-    // 只声明 sealed——舞台看得到、actor 任何时候都看不见；地窖把它打开之后，
-    // 它才以 `#编号` 出现在角色的可去方向里。祭坛是这条边的可见面。
-    { from: "cellar", to: "bell-crypt", passage: "sealed", anchor: "altar" },
-    { from: "bell-crypt", to: "cellar" },
-    { from: "graveyard", to: "crematorium" },
-    { from: "crematorium", to: "graveyard" },
-    { from: "graveyard", to: "gate" },
-    { from: "gate", to: "graveyard" },
-    // 铁闸门上的锁孔是这条出边的可见面；墓园那侧的锁孔只是同一扇门的另一面，不挂关系。
-    { from: "gate", to: "mountain-path", passage: "sealed", anchor: "lock" },
+    // 两端通道口分别是祭坛与洞壁石缝；反向仍开放，只是要等正向开了才走得到。
+    {
+      from: "cellar",
+      to: "bell-crypt",
+      fromAnchor: "altar",
+      toAnchor: "crypt-gap",
+      forward: "sealed",
+      backward: "open",
+    },
+    {
+      from: "graveyard",
+      to: "crematorium",
+      fromAnchor: "crematorium-door",
+      toAnchor: "crematorium-door",
+      forward: "open",
+      backward: "open",
+    },
+    // 铁闸门是同一扇门：锁孔在墓园与铁闸门两侧各是一个通道口；
+    // 铁闸门→山道再以同一个锁孔作为起点通道口，因此一个锚点会邻接两条通道。
+    {
+      from: "graveyard",
+      to: "gate",
+      fromAnchor: "lock",
+      toAnchor: "lock",
+      forward: "open",
+      backward: "open",
+    },
+    {
+      from: "gate",
+      to: "mountain-path",
+      fromAnchor: "lock",
+      toAnchor: "gate-back",
+      forward: "sealed",
+      backward: "none",
+    },
   ],
   actors: [
     {

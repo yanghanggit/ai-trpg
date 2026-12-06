@@ -14,8 +14,8 @@ import type {
   FunctionPrompts,
   InnateActionKind,
   ItemKind,
-  PassageState,
   StageActionKind,
+  TraversalState,
   WorldActionKind,
 } from "../kernel/types";
 
@@ -35,7 +35,7 @@ export type World = {
    */
   functionPrompts: FunctionPrompts;
   stages: readonly Stage[];
-  connections: readonly Connection[];
+  passages: readonly Passage[];
   actors: readonly Actor[];
   /** 开局时已经建立的名字绑定：观察者与对象都用 `Actor.key` 引用。 */
   signatureNames?: readonly WorldSignatureName[];
@@ -96,13 +96,14 @@ export type Stage = {
   teleportBlocked?: boolean;
 };
 
-/** 舞台图的初始有向连接；两端引用 `Stage.key`，默认已通行。 */
-export type Connection = {
+/** 内容层的物理通道；`from` / `to` 只是两端，方向状态见 `forward` / `backward`。 */
+export type Passage = {
   from: string;
   to: string;
-  passage?: PassageState;
-  /** 起点舞台上的通道可见面；只由内容层写，运行时不改。 */
-  anchor?: string;
+  fromAnchor: string;
+  toAnchor: string;
+  forward?: TraversalState;
+  backward?: TraversalState;
 };
 
 /**

@@ -58,7 +58,7 @@ export const BROKEN_BRIDGE_INN: Script = {
     },
   ],
   // 单房间是设计，不是遗漏：没有相邻舞台，也没有可走的边。
-  connections: [],
+  passages: [],
   actors: [
     {
       stageKey: "hearth-room",

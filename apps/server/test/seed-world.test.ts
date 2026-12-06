@@ -47,10 +47,14 @@ describe("dark fantasy seed world", () => {
     expect(BELL_MONASTERY_WORLD.actors.filter((actor) => actor.stageKey === "cellar")).toHaveLength(
       1,
     );
-    expect(stage("crematorium").anchors?.[0]?.items?.map((item) => item.name)).toEqual([
-      "松脂火把",
-    ]);
-    expect(stage("crematorium").anchors?.[0]?.items?.[0]).toMatchObject({
+    expect(
+      stage("crematorium")
+        .anchors?.find((anchor) => anchor.key === "fire-corner")
+        ?.items?.map((item) => item.name),
+    ).toEqual(["松脂火把"]);
+    expect(
+      stage("crematorium").anchors?.find((anchor) => anchor.key === "fire-corner")?.items?.[0],
+    ).toMatchObject({
       key: "crematorium-torch",
       kind: "weapon",
       count: 1,
@@ -151,9 +155,10 @@ describe("dark fantasy seed world", () => {
     expect(coffin.environment).toContain("钟形花纹");
     expect(`${coffin.profile}${coffin.environment}`).not.toContain("旧钟无名");
     // 棺材是唯一入口，且只能出不能进。
-    const edges = BELL_MONASTERY_WORLD.connections.map(
-      (connection) => `${connection.from}->${connection.to}`,
-    );
+    const edges = BELL_MONASTERY_WORLD.passages.flatMap((passage) => [
+      ...((passage.forward ?? "open") === "none" ? [] : [`${passage.from}->${passage.to}`]),
+      ...((passage.backward ?? "open") === "none" ? [] : [`${passage.to}->${passage.from}`]),
+    ]);
     expect(edges.filter((edge) => edge.endsWith("->coffin"))).toEqual([]);
     expect(edges).toContain("coffin->graveyard");
   });
@@ -256,6 +261,21 @@ describe("dark fantasy seed world", () => {
     ]);
     expect(stage("graveyard").anchors).toEqual([
       { key: "lock", label: "锁孔", description: "铁闸门上被干蜡塞住的锁孔。" },
+      {
+        key: "cellar-stairs",
+        label: "地窖石阶",
+        description: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
+      },
+      {
+        key: "crematorium-door",
+        label: "焚尸房的门",
+        description: "东边小屋后的一扇木门，门板被烟熏黑，门缝里飘出焦糊味。",
+      },
+      {
+        key: "pit-edge",
+        label: "坑沿",
+        description: "南坡坑沿，薄土上搁着一口没有钉死的棺材；土坡能爬上来，却下不去。",
+      },
     ]);
     expect(stage("gate").anchors).toEqual([
       { key: "lock", label: "锁孔", description: "铁闸门上被干蜡塞住的锁孔。" },
@@ -272,6 +292,11 @@ describe("dark fantasy seed world", () => {
         key: "altar",
         label: "祭坛",
         description: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽。",
+      },
+      {
+        key: "cellar-stairs",
+        label: "石阶口",
+        description: "地窖通回墓园的石阶口，石阶向上没入黑暗。",
       },
     ]);
     // 钟窖才是向 world 报告源头的地方。
@@ -383,7 +408,10 @@ describe("dark fantasy seed world", () => {
 
   it("connects the graveyard, coffin, cellar, bell crypt, crematorium, gate and mountain path", () => {
     const edges = new Set(
-      BELL_MONASTERY_WORLD.connections.map((connection) => `${connection.from}->${connection.to}`),
+      BELL_MONASTERY_WORLD.passages.flatMap((passage) => [
+        ...((passage.forward ?? "open") === "none" ? [] : [`${passage.from}->${passage.to}`]),
+        ...((passage.backward ?? "open") === "none" ? [] : [`${passage.to}->${passage.from}`]),
+      ]),
     );
     expect([...edges].sort()).toEqual(
       [
@@ -402,21 +430,19 @@ describe("dark fantasy seed world", () => {
   });
 
   it("keeps the bell crypt sealed behind the cellar's altar", () => {
-    const entrance = BELL_MONASTERY_WORLD.connections.find(
-      (connection) => connection.from === "cellar" && connection.to === "bell-crypt",
+    const entrance = BELL_MONASTERY_WORLD.passages.find(
+      (passage) => passage.from === "cellar" && passage.to === "bell-crypt",
     );
-    expect(entrance?.passage).toBe("sealed");
-    // 只能出、不能从别处进：回到修道院仍要走地窖。
+    expect(entrance?.forward).toBe("sealed");
+    // 只能出、不能从别处进：进钟窖只有这一条通道。
     expect(
-      BELL_MONASTERY_WORLD.connections
-        .filter((connection) => connection.to === "bell-crypt")
-        .map((connection) => connection.from),
-    ).toEqual(["cellar"]);
-    expect(
-      BELL_MONASTERY_WORLD.connections.some(
-        (connection) => connection.from === "bell-crypt" && connection.to === "cellar",
+      BELL_MONASTERY_WORLD.passages.filter(
+        (passage) =>
+          (passage.from === "bell-crypt" && passage.to !== "cellar") ||
+          (passage.to === "bell-crypt" && passage.from !== "cellar"),
       ),
-    ).toBe(true);
+    ).toEqual([]);
+    expect(entrance?.backward).toBe("open");
     // 发现与触发都写在地窖的舞台文本里：祭坛、钟舌、后墙；可观察文本不先把钟窖说出来。
     expect(stage("cellar").profile).toContain("钟形纹");
     expect(stage("cellar").profile).toContain("钟舌");
@@ -428,15 +454,11 @@ describe("dark fantasy seed world", () => {
   });
 
   it("keeps the way out sealed until the gate stage opens it", () => {
-    const wayOut = BELL_MONASTERY_WORLD.connections.find(
-      (connection) => connection.from === "gate" && connection.to === "mountain-path",
+    const wayOut = BELL_MONASTERY_WORLD.passages.find(
+      (passage) => passage.from === "gate" && passage.to === "mountain-path",
     );
-    expect(wayOut?.passage).toBe("sealed");
+    expect(wayOut?.forward).toBe("sealed");
     // 单向：逃出修道院后没有回头路。
-    expect(
-      BELL_MONASTERY_WORLD.connections.some(
-        (connection) => connection.from === "mountain-path" && connection.to === "gate",
-      ),
-    ).toBe(false);
+    expect(wayOut?.backward).toBe("none");
   });
 });

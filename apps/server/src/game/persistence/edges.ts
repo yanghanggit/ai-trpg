@@ -1,82 +1,102 @@
 import { and, eq, inArray, or } from "drizzle-orm";
-import { stageConnections, stages } from "../../db/schema";
-import type { PassageState } from "../kernel/types";
+import { stagePassages, stages } from "../../db/schema";
+import { connectionsFromPassages } from "../kernel/passages";
+import type { StagePassageState, TraversalState } from "../kernel/types";
 import type { Executor } from "./rows";
 
-/**
- * 把一条已存在、仍封闭的边打开；返回是否真的改动了行，以及它是否挂着可见面。
- *
- * 只改通行状态，不新建边：能连通哪些舞台由内容层声明的边决定，
- * 运行时只能打开自己舞台已有的出边。
- */
+type PassageRow = typeof stagePassages.$inferSelect;
+
+function toState(row: PassageRow): StagePassageState {
+  return {
+    id: row.id,
+    fromStageId: row.fromStageId,
+    toStageId: row.toStageId,
+    fromAnchorKey: row.fromAnchorKey,
+    toAnchorKey: row.toAnchorKey,
+    forward: row.forward,
+    backward: row.backward,
+  };
+}
+
+/** 按两端查通道，顺序不限。 */
+async function findPassage(
+  executor: Executor,
+  worldId: string,
+  fromStageId: string,
+  toStageId: string,
+): Promise<PassageRow | undefined> {
+  const [row] = await executor
+    .select()
+    .from(stagePassages)
+    .where(
+      and(
+        eq(stagePassages.worldId, worldId),
+        or(
+          and(eq(stagePassages.fromStageId, fromStageId), eq(stagePassages.toStageId, toStageId)),
+          and(eq(stagePassages.fromStageId, toStageId), eq(stagePassages.toStageId, fromStageId)),
+        ),
+      ),
+    )
+    .limit(1);
+  return row;
+}
+
+function directionOf(passage: PassageRow, fromStageId: string): TraversalState | undefined {
+  if (passage.fromStageId === fromStageId) {
+    return passage.forward;
+  }
+  if (passage.toStageId === fromStageId) {
+    return passage.backward;
+  }
+  return undefined;
+}
+
+/** 打开 fromStageId → toStageId 方向；只改这一侧，返回本侧通道口。 */
 export async function openPassage(
   executor: Executor,
   worldId: string,
   fromStageId: string,
   toStageId: string,
-): Promise<{ anchorKey?: string } | undefined> {
-  const rows = await executor
-    .update(stageConnections)
-    .set({ passage: "open" })
-    .where(
-      and(
-        eq(stageConnections.worldId, worldId),
-        eq(stageConnections.fromStageId, fromStageId),
-        eq(stageConnections.toStageId, toStageId),
-        eq(stageConnections.passage, "sealed"),
-      ),
-    )
-    .returning({ id: stageConnections.id, anchorKey: stageConnections.anchorKey });
-  const [row] = rows;
-  if (!row) {
+): Promise<{ anchorKey: string } | undefined> {
+  const passage = await findPassage(executor, worldId, fromStageId, toStageId);
+  if (!passage) {
     return undefined;
   }
-  return row.anchorKey === null ? {} : { anchorKey: row.anchorKey };
+  const forward = passage.fromStageId === fromStageId;
+  const state = forward ? passage.forward : passage.backward;
+  if (state !== "sealed") {
+    return undefined;
+  }
+  await executor
+    .update(stagePassages)
+    .set(forward ? { forward: "open" } : { backward: "open" })
+    .where(eq(stagePassages.id, passage.id));
+  return { anchorKey: forward ? passage.fromAnchorKey : passage.toAnchorKey };
 }
 
-/** 本舞台出边上的通道可见面 key；运行时不能移除它们，否则提示词里的关系会静默断掉。 */
-export async function listOutgoingPassageAnchorKeys(
-  executor: Executor,
-  worldId: string,
-  fromStageId: string,
-): Promise<Set<string>> {
-  const rows = await executor
-    .select({ anchorKey: stageConnections.anchorKey })
-    .from(stageConnections)
-    .where(
-      and(eq(stageConnections.worldId, worldId), eq(stageConnections.fromStageId, fromStageId)),
-    );
-  return new Set(rows.flatMap((row) => (row.anchorKey === null ? [] : [row.anchorKey])));
-}
-
-/** 判断一条已存在的边是否仍处于封闭状态；不存在时返回 false。 */
+/** 判断一个方向是否仍处于封闭状态；通道或方向不存在时返回 false。 */
 export async function isPassageSealed(
   executor: Executor,
   worldId: string,
   fromStageId: string,
   toStageId: string,
 ): Promise<boolean> {
-  const [row] = await executor
-    .select({ id: stageConnections.id })
-    .from(stageConnections)
-    .where(
-      and(
-        eq(stageConnections.worldId, worldId),
-        eq(stageConnections.fromStageId, fromStageId),
-        eq(stageConnections.toStageId, toStageId),
-        eq(stageConnections.passage, "sealed"),
-      ),
-    )
-    .limit(1);
-  return row !== undefined;
+  const passage = await findPassage(executor, worldId, fromStageId, toStageId);
+  return passage !== undefined && directionOf(passage, fromStageId) === "sealed";
 }
 
-/**
- * 从某个舞台「走得到」的舞台名：开着出入边的对面。
- *
- * 这是环境文本唯一被允许点名的舞台集合；`sealed` 边两侧彼此看不见名字，
- * 否则一句环境描写就等于替角色完成了发现。
- */
+/** 判断一个方向是否可通行；通道或方向不存在时返回 false。 */
+export async function isPassageOpen(
+  executor: Executor,
+  worldId: string,
+  fromStageId: string,
+  toStageId: string,
+): Promise<boolean> {
+  const passage = await findPassage(executor, worldId, fromStageId, toStageId);
+  return passage !== undefined && directionOf(passage, fromStageId) === "open";
+}
+
+/** 从舞台可见的相邻舞台名：通道任一方向开放即可见；可见不等于可走。 */
 export async function listOpenNeighborStageNames(
   executor: Executor,
   worldId: string,
@@ -84,23 +104,26 @@ export async function listOpenNeighborStageNames(
 ): Promise<string[]> {
   const rows = await executor
     .select({
-      fromStageId: stageConnections.fromStageId,
-      toStageId: stageConnections.toStageId,
+      fromStageId: stagePassages.fromStageId,
+      toStageId: stagePassages.toStageId,
+      forward: stagePassages.forward,
+      backward: stagePassages.backward,
     })
-    .from(stageConnections)
+    .from(stagePassages)
     .where(
       and(
-        eq(stageConnections.worldId, worldId),
-        eq(stageConnections.passage, "open"),
-        or(eq(stageConnections.fromStageId, stageId), eq(stageConnections.toStageId, stageId)),
+        eq(stagePassages.worldId, worldId),
+        or(eq(stagePassages.fromStageId, stageId), eq(stagePassages.toStageId, stageId)),
       ),
     );
   const neighborIds = [
     ...new Set(
-      rows.flatMap((row) => [
-        ...(row.fromStageId === stageId ? [] : [row.fromStageId]),
-        ...(row.toStageId === stageId ? [] : [row.toStageId]),
-      ]),
+      rows.flatMap((row) => {
+        if (row.forward !== "open" && row.backward !== "open") {
+          return [];
+        }
+        return [row.fromStageId === stageId ? row.toStageId : row.fromStageId];
+      }),
     ),
   ];
   if (neighborIds.length === 0) {
@@ -113,17 +136,56 @@ export async function listOpenNeighborStageNames(
   return neighbors.map((neighbor) => neighbor.name);
 }
 
-/** 本 world 的全部边（窄列）：路线回忆只需要端点与通行状态。 */
+/** 本舞台参与的通道口 key；这些锚点不能被移除。 */
+export async function listIncidentPassageAnchorKeys(
+  executor: Executor,
+  worldId: string,
+  stageId: string,
+): Promise<Set<string>> {
+  const rows = await executor
+    .select({
+      fromStageId: stagePassages.fromStageId,
+      toStageId: stagePassages.toStageId,
+      fromAnchorKey: stagePassages.fromAnchorKey,
+      toAnchorKey: stagePassages.toAnchorKey,
+    })
+    .from(stagePassages)
+    .where(
+      and(
+        eq(stagePassages.worldId, worldId),
+        or(eq(stagePassages.fromStageId, stageId), eq(stagePassages.toStageId, stageId)),
+      ),
+    );
+  return new Set(
+    rows.flatMap((row) => [
+      ...(row.fromStageId === stageId ? [row.fromAnchorKey] : []),
+      ...(row.toStageId === stageId ? [row.toAnchorKey] : []),
+    ]),
+  );
+}
+
+/** 本 world 的全部通道。 */
+export async function listPassagesOfWorld(
+  executor: Executor,
+  worldId: string,
+): Promise<StagePassageState[]> {
+  const rows = await executor
+    .select()
+    .from(stagePassages)
+    .where(eq(stagePassages.worldId, worldId))
+    .orderBy(stagePassages.createdAt);
+  return rows.map(toState);
+}
+
+/** 本 world 的有向边，供路线回忆。 */
 export async function listConnectionsOfWorld(
   executor: Executor,
   worldId: string,
-): Promise<{ fromStageId: string; toStageId: string; passage: PassageState }[]> {
-  return executor
-    .select({
-      fromStageId: stageConnections.fromStageId,
-      toStageId: stageConnections.toStageId,
-      passage: stageConnections.passage,
-    })
-    .from(stageConnections)
-    .where(eq(stageConnections.worldId, worldId));
+): Promise<{ fromStageId: string; toStageId: string; passage: "open" | "sealed" }[]> {
+  const passages = await listPassagesOfWorld(executor, worldId);
+  return connectionsFromPassages(passages).map((connection) => ({
+    fromStageId: connection.fromStageId,
+    toStageId: connection.toStageId,
+    passage: connection.passage,
+  }));
 }

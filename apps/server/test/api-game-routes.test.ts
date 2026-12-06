@@ -536,6 +536,15 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       game: { slug: string };
       world: { name: string };
       stages: { id: string; anchors: unknown[] }[];
+      passages: {
+        id: string;
+        fromStageId: string;
+        toStageId: string;
+        fromAnchorKey: string;
+        toAnchorKey: string;
+        forward: string;
+        backward: string;
+      }[];
       connections: { fromStageId: string; toStageId: string; passage: string }[];
       actors: { id: string; stageId: string; hp: number; maxHp: number }[];
       order: unknown;
@@ -556,6 +565,17 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(
       before.connections.every(
         (edge) => stageIds.has(edge.fromStageId) && stageIds.has(edge.toStageId),
+      ),
+    ).toBe(true);
+    // 通道是源数据：两端舞台与两端锚点都必须指向已知实体。
+    expect(before.passages.length).toBeGreaterThan(0);
+    expect(
+      before.passages.every(
+        (passage) =>
+          stageIds.has(passage.fromStageId) &&
+          stageIds.has(passage.toStageId) &&
+          passage.fromAnchorKey.length > 0 &&
+          passage.toAnchorKey.length > 0,
       ),
     ).toBe(true);
     expect(before.actors.every((actor) => actor.hp <= actor.maxHp)).toBe(true);

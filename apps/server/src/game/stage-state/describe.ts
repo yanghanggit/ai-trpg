@@ -13,13 +13,13 @@ import {
   type StageState,
 } from "../kernel/types";
 
-/** 锚点行上的通道注释：只在 stage 提示词里给，actor 与 world 不传。 */
+/** 锚点行上的通道注释；只给 stage 提示词。 */
 export type AnchorPassage = { targetName: string; passage: PassageState };
 
 /** 舞台锚点的统一渲染：道具作为子项挂在锚点下；通道注释只由 stage 传入。 */
 export function describeStageAnchors(
   anchors: readonly StageAnchorState[],
-  passages?: ReadonlyMap<string, AnchorPassage>,
+  passages?: ReadonlyMap<string, readonly AnchorPassage[]>,
 ): string {
   if (anchors.length === 0) {
     return "无";
@@ -29,12 +29,17 @@ export function describeStageAnchors(
       const head = anchor.description
         ? `- ${anchor.label}：${anchor.description}`
         : `- ${anchor.label}`;
-      const passage = passages?.get(anchor.key);
-      // 通道关系属于 stage 的裁决面：actor 只看得到门本身，看不到对面是哪座舞台。
-      const line =
-        passage === undefined
-          ? head
-          : `${head}（通道：${passage.targetName}，${passage.passage === "sealed" ? "未开启" : "已开启"}）`;
+      const notes = passages?.get(anchor.key);
+      // 只在 stage 视图传入；actor 看不到对面舞台名。
+      const note =
+        notes === undefined || notes.length === 0
+          ? ""
+          : `（通道：${notes
+              .map(
+                (item) => `${item.targetName}，${item.passage === "sealed" ? "未开启" : "已开启"}`,
+              )
+              .join("；")}）`;
+      const line = `${head}${note}`;
       const items = anchor.items.map(
         (item) =>
           `  - ${item.name}（${ITEM_KIND_LABELS[item.kind]}${itemSourceNote(item)}）：${item.description}`,

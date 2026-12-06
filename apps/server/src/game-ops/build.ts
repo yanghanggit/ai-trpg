@@ -17,8 +17,8 @@ import {
   gamePlayers,
   games,
   items,
-  stageConnections,
   stageItems,
+  stagePassages,
   stages,
   worlds,
 } from "../db/schema";
@@ -30,7 +30,7 @@ export type GameBuildData = {
   game: Record<string, unknown> | null;
   world: Record<string, unknown> | null;
   stages: Record<string, unknown>[];
-  stageConnections: Record<string, unknown>[];
+  stagePassages: Record<string, unknown>[];
   actors: Record<string, unknown>[];
   actorSignatures: Record<string, unknown>[];
   actorSignatureNames: Record<string, unknown>[];
@@ -52,10 +52,10 @@ export async function buildDataOp(db: Database, gameRef: string): Promise<GameBu
   const stageRows =
     world === undefined ? [] : await db.select().from(stages).where(eq(stages.worldId, world.id));
   const stageIds = stageRows.map((stage) => stage.id);
-  const connections =
+  const passages =
     world === undefined
       ? []
-      : await db.select().from(stageConnections).where(eq(stageConnections.worldId, world.id));
+      : await db.select().from(stagePassages).where(eq(stagePassages.worldId, world.id));
 
   const actorRows =
     stageIds.length === 0
@@ -80,7 +80,7 @@ export async function buildDataOp(db: Database, gameRef: string): Promise<GameBu
     game: (game as Record<string, unknown> | undefined) ?? null,
     world: (world as Record<string, unknown> | undefined) ?? null,
     stages: stageRows as Record<string, unknown>[],
-    stageConnections: connections as Record<string, unknown>[],
+    stagePassages: passages as Record<string, unknown>[],
     actors: actorRows as Record<string, unknown>[],
     actorSignatures: signatureRows as Record<string, unknown>[],
     actorSignatureNames: (await db

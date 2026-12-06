@@ -66,6 +66,7 @@ function graph(overrides: Partial<GameGraph> = {}): GameGraph {
       updatedAt: "2026-01-01T00:00:00.000Z",
     },
     world: { id: "w", name: "世界", contentKey: "k" },
+    passages: [],
     stages: [stage("hall", 0), stage("yard", 1)],
     connections: [
       { id: "c1", fromStageId: "hall", toStageId: "yard", passage: "open" },

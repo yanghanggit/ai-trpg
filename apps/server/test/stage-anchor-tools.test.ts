@@ -81,6 +81,8 @@ const ANCHORED_ITEM_WORLD: World = {
         }
       : stage,
   ),
+  // 这一组用例只验证锚点自身；没有通道，门闩就不是通道口，可以自由移除。
+  passages: [],
 };
 
 /** 没有锚点动作的舞台：三个工具都不该出现。 */
@@ -309,7 +311,8 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "移除空锚点测试局",
-      world: TEST_WORLD,
+      // 这里只验证锚点自身；去掉通道，门闩就不是通道口，可以自由移除。
+      world: { ...TEST_WORLD, passages: [] },
     });
     const duplicate = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
       service: new ScriptedService([call("add_anchor", { label: "门闩" }), submitStagePlan()]),

@@ -1,5 +1,5 @@
 {
-  "id": "79bf427a-474c-4be0-964f-3c830bce6929",
+  "id": "4ddeb2a3-f213-4c27-a388-463462697761",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -2538,125 +2538,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.stage_connections": {
-      "name": "stage_connections",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "world_id": {
-          "name": "world_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "from_stage_id": {
-          "name": "from_stage_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "to_stage_id": {
-          "name": "to_stage_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "passage": {
-          "name": "passage",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'open'"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "stage_connections_world_edge_unique": {
-          "name": "stage_connections_world_edge_unique",
-          "columns": [
-            {
-              "expression": "world_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "from_stage_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "to_stage_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "stage_connections_world_id_worlds_id_fk": {
-          "name": "stage_connections_world_id_worlds_id_fk",
-          "tableFrom": "stage_connections",
-          "tableTo": "worlds",
-          "columnsFrom": [
-            "world_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "stage_connections_from_stage_id_stages_id_fk": {
-          "name": "stage_connections_from_stage_id_stages_id_fk",
-          "tableFrom": "stage_connections",
-          "tableTo": "stages",
-          "columnsFrom": [
-            "from_stage_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "stage_connections_to_stage_id_stages_id_fk": {
-          "name": "stage_connections_to_stage_id_stages_id_fk",
-          "tableFrom": "stage_connections",
-          "tableTo": "stages",
-          "columnsFrom": [
-            "to_stage_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.stage_items": {
       "name": "stage_items",
       "schema": "",
@@ -2813,6 +2694,157 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.stage_passages": {
+      "name": "stage_passages",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "world_id": {
+          "name": "world_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_stage_id": {
+          "name": "from_stage_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "to_stage_id": {
+          "name": "to_stage_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_anchor_key": {
+          "name": "from_anchor_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "to_anchor_key": {
+          "name": "to_anchor_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "forward": {
+          "name": "forward",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "backward": {
+          "name": "backward",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "stage_passages_world_pair_unique": {
+          "name": "stage_passages_world_pair_unique",
+          "columns": [
+            {
+              "expression": "world_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "from_stage_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "to_stage_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "stage_passages_world_id_worlds_id_fk": {
+          "name": "stage_passages_world_id_worlds_id_fk",
+          "tableFrom": "stage_passages",
+          "tableTo": "worlds",
+          "columnsFrom": [
+            "world_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "stage_passages_from_stage_id_stages_id_fk": {
+          "name": "stage_passages_from_stage_id_stages_id_fk",
+          "tableFrom": "stage_passages",
+          "tableTo": "stages",
+          "columnsFrom": [
+            "from_stage_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "stage_passages_to_stage_id_stages_id_fk": {
+          "name": "stage_passages_to_stage_id_stages_id_fk",
+          "tableFrom": "stage_passages",
+          "tableTo": "stages",
+          "columnsFrom": [
+            "to_stage_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "stage_passages_forward_check": {
+          "name": "stage_passages_forward_check",
+          "value": "\"stage_passages\".\"forward\" in ('open', 'sealed', 'none')"
+        },
+        "stage_passages_backward_check": {
+          "name": "stage_passages_backward_check",
+          "value": "\"stage_passages\".\"backward\" in ('open', 'sealed', 'none')"
+        },
+        "stage_passages_direction_check": {
+          "name": "stage_passages_direction_check",
+          "value": "\"stage_passages\".\"forward\" <> 'none' or \"stage_passages\".\"backward\" <> 'none'"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.stage_visits": {

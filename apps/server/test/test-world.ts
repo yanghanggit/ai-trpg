@@ -79,11 +79,20 @@ export const TEST_WORLD: World = {
         "update_anchor",
       ],
       environment: "烛泪凝成黑色硬壳，空气里混着铁锈与旧蜡的味道。",
+      anchors: [
+        { key: "arch", label: "拱门", description: "门廊与中殿之间的拱门，门轴早已锈死。" },
+      ],
     },
   ],
-  connections: [
-    { from: "gate", to: "nave" },
-    { from: "nave", to: "gate" },
+  passages: [
+    {
+      from: "gate",
+      to: "nave",
+      fromAnchor: "latch",
+      toAnchor: "arch",
+      forward: "open",
+      backward: "open",
+    },
   ],
   // 测试世界里三个人一开始就同处门廊并互相认识；名字门槛由专门用例覆盖。
   signatureNames: [

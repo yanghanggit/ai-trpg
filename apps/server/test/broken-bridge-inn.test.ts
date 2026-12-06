@@ -17,7 +17,7 @@ describe("broken-bridge-inn seed world", () => {
     expect(world.worldName).toBe("断桥客栈的故事");
     expect(world.contentVersion).toBe("broken-bridge-inn.v4");
     expect(world.stages.map((stage) => stage.name)).toEqual(["炉厅"]);
-    expect(world.connections).toEqual([]);
+    expect(world.passages).toEqual([]);
     expect(world.actors.map((entry) => entry.name)).toEqual(["温娜", "戈特", "无名旅人"]);
     expect(world.actors.every((entry) => entry.stageKey === "hearth-room")).toBe(true);
     expect(world.actors.filter((entry) => entry.isDefaultPlayer).map((entry) => entry.key)).toEqual(

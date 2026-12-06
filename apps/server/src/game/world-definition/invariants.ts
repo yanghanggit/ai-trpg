@@ -19,8 +19,8 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
   checkActorCognitionNames(world, ctx);
   // key 是内容引用实体的唯一方式：重复会静默指向另一样东西，宁可解析失败也不猜。
   checkKeysUnique(world, ctx);
-  // 通道的可见面也靠 key 引用：锚点必须在起点舞台，且不能被两条出边同时占用。
-  checkPassageAnchors(world, ctx);
+  // 两端舞台、通道口与方向都必须成立。
+  checkPassages(world, ctx);
   const actorNames = world.actors.map((actor) => actor.name);
   const stageNames = world.stages.map((stage) => stage.name);
   // 环境文本只能点名「从本舞台走得到的舞台」；未通的通道对面叫什么，要靠发现与对话浮出来。
@@ -31,17 +31,18 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         visible.add(stage.name);
       }
     }
-    for (const connection of world.connections) {
-      if (connection.passage !== undefined && connection.passage !== "open") {
+    for (const passage of world.passages) {
+      const forward = passage.forward ?? "open";
+      const backward = passage.backward ?? "open";
+      // 任一方向开放，两端就彼此可见：环境可以写看得见的邻居，但不因此获得通行权。
+      if (forward !== "open" && backward !== "open") {
         continue;
       }
-      if (connection.from === stageKey || connection.to === stageKey) {
-        const neighbor = world.stages.find(
-          (stage) => stage.key === (connection.from === stageKey ? connection.to : connection.from),
-        );
-        if (neighbor) {
-          visible.add(neighbor.name);
-        }
+      const neighborKey =
+        passage.from === stageKey ? passage.to : passage.to === stageKey ? passage.from : undefined;
+      const neighbor = world.stages.find((stage) => stage.key === neighborKey);
+      if (neighbor) {
+        visible.add(neighbor.name);
       }
     }
     return visible;
@@ -181,61 +182,82 @@ function checkActorStageNames(
   }
 }
 
-/**
- * 通道的可见面：`connections[].anchor` 指向起点舞台上的锚点。
- *
- * 关系放在边上，锚点只做可见面：通行状态仍归边，锚点没有独立状态位。
- * 校验只保证「引用得到、不歧义、开得了」；门怎么写仍归内容。
- */
-function checkPassageAnchors(world: World, ctx: z.RefinementCtx): void {
+/** 通道的两端舞台、通道口、方向与无序唯一性。 */
+function checkPassages(world: World, ctx: z.RefinementCtx): void {
   const stagesByKey = new Map(world.stages.map((stage) => [stage.key, stage]));
-  const used = new Set<string>();
+  const pairs = new Set<string>();
 
-  world.connections.forEach((connection, index) => {
-    const path = ["connections", index];
-    const from = stagesByKey.get(connection.from);
+  world.passages.forEach((passage, index) => {
+    const path = ["passages", index];
+    const from = stagesByKey.get(passage.from);
     if (!from) {
       ctx.addIssue({
         code: "custom",
-        message: `连接引用了不存在的起点舞台: ${connection.from}`,
+        message: `通道引用了不存在的起点舞台: ${passage.from}`,
         path: [...path, "from"],
       });
-      return;
     }
-    if (!stagesByKey.has(connection.to)) {
+    const to = stagesByKey.get(passage.to);
+    if (!to) {
       ctx.addIssue({
         code: "custom",
-        message: `连接引用了不存在的终点舞台: ${connection.to}`,
+        message: `通道引用了不存在的终点舞台: ${passage.to}`,
         path: [...path, "to"],
       });
     }
-    if (connection.anchor === undefined) {
-      return;
-    }
-    if (!from.anchors?.some((anchor) => anchor.key === connection.anchor)) {
+    if (from && to && from.key === to.key) {
       ctx.addIssue({
         code: "custom",
-        message: `连接引用的锚点不在起点舞台「${from.name}」: ${connection.anchor}`,
-        path: [...path, "anchor"],
+        message: "通道两端不能是同一座舞台",
+        path: [...path, "to"],
       });
-      return;
     }
-    const owner = `${connection.from}\u0000${connection.anchor}`;
-    if (used.has(owner)) {
+    if (from && !from.anchors?.some((anchor) => anchor.key === passage.fromAnchor)) {
       ctx.addIssue({
         code: "custom",
-        message: `同一个锚点不能把守两条出边: ${connection.anchor}`,
-        path: [...path, "anchor"],
+        message: `通道口不在起点舞台「${from.name}」: ${passage.fromAnchor}`,
+        path: [...path, "fromAnchor"],
       });
     }
-    used.add(owner);
-    if ((connection.passage ?? "open") === "sealed" && !from.actions.includes("open_passage")) {
+    if (to && !to.anchors?.some((anchor) => anchor.key === passage.toAnchor)) {
       ctx.addIssue({
         code: "custom",
-        message: `封闭通道的可见面需要起点舞台声明 open_passage: ${connection.anchor}`,
-        path: [...path, "anchor"],
+        message: `通道口不在终点舞台「${to.name}」: ${passage.toAnchor}`,
+        path: [...path, "toAnchor"],
       });
     }
+    const forward = passage.forward ?? "open";
+    const backward = passage.backward ?? "open";
+    if (forward === "none" && backward === "none") {
+      ctx.addIssue({
+        code: "custom",
+        message: "通道至少需要一个方向",
+        path,
+      });
+    }
+    if (forward === "sealed" && from && !from.actions.includes("open_passage")) {
+      ctx.addIssue({
+        code: "custom",
+        message: `封闭方向需要起点舞台声明 open_passage: ${passage.from}`,
+        path: [...path, "forward"],
+      });
+    }
+    if (backward === "sealed" && to && !to.actions.includes("open_passage")) {
+      ctx.addIssue({
+        code: "custom",
+        message: `封闭方向需要终点舞台声明 open_passage: ${passage.to}`,
+        path: [...path, "backward"],
+      });
+    }
+    const pair = [passage.from, passage.to].sort().join("\u0000");
+    if (pairs.has(pair)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `同一对舞台只能有一条通道: ${passage.from} ↔ ${passage.to}`,
+        path,
+      });
+    }
+    pairs.add(pair);
   });
 }
 

@@ -380,9 +380,15 @@ const SEALED_WORLD: World = {
       anchors: [{ key: "keyhole", label: "锁孔", description: "门板中央的铜锁孔。" }],
     },
   ],
-  connections: [
-    { from: "gate", to: "sealed-gate" },
-    { from: "sealed-gate", to: "gate" },
+  passages: [
+    {
+      from: "gate",
+      to: "sealed-gate",
+      fromAnchor: "latch",
+      toAnchor: "keyhole",
+      forward: "open" as const,
+      backward: "open" as const,
+    },
   ],
   signatureNames: [],
   actors: [

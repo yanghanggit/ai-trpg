@@ -248,15 +248,6 @@ CREATE TABLE "jobs" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "stage_connections" (
-	"id" uuid PRIMARY KEY NOT NULL,
-	"world_id" uuid NOT NULL,
-	"from_stage_id" uuid NOT NULL,
-	"to_stage_id" uuid NOT NULL,
-	"passage" text DEFAULT 'open' NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
-);
---> statement-breakpoint
 CREATE TABLE "stage_items" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"seq" integer DEFAULT 0 NOT NULL,
@@ -274,6 +265,21 @@ CREATE TABLE "stage_items" (
 	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"appears_in_appearance" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "stage_passages" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"world_id" uuid NOT NULL,
+	"from_stage_id" uuid NOT NULL,
+	"to_stage_id" uuid NOT NULL,
+	"from_anchor_key" text NOT NULL,
+	"to_anchor_key" text NOT NULL,
+	"forward" text DEFAULT 'open' NOT NULL,
+	"backward" text DEFAULT 'open' NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "stage_passages_forward_check" CHECK ("stage_passages"."forward" in ('open', 'sealed', 'none')),
+	CONSTRAINT "stage_passages_backward_check" CHECK ("stage_passages"."backward" in ('open', 'sealed', 'none')),
+	CONSTRAINT "stage_passages_direction_check" CHECK ("stage_passages"."forward" <> 'none' or "stage_passages"."backward" <> 'none')
 );
 --> statement-breakpoint
 CREATE TABLE "stage_visits" (
@@ -374,10 +380,10 @@ ALTER TABLE "game_players" ADD CONSTRAINT "game_players_game_id_games_id_fk" FOR
 ALTER TABLE "game_players" ADD CONSTRAINT "game_players_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "games" ADD CONSTRAINT "games_owner_id_users_id_fk" FOREIGN KEY ("owner_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "items" ADD CONSTRAINT "items_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "stage_connections" ADD CONSTRAINT "stage_connections_world_id_worlds_id_fk" FOREIGN KEY ("world_id") REFERENCES "public"."worlds"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "stage_connections" ADD CONSTRAINT "stage_connections_from_stage_id_stages_id_fk" FOREIGN KEY ("from_stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "stage_connections" ADD CONSTRAINT "stage_connections_to_stage_id_stages_id_fk" FOREIGN KEY ("to_stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stage_items" ADD CONSTRAINT "stage_items_stage_id_stages_id_fk" FOREIGN KEY ("stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "stage_passages" ADD CONSTRAINT "stage_passages_world_id_worlds_id_fk" FOREIGN KEY ("world_id") REFERENCES "public"."worlds"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "stage_passages" ADD CONSTRAINT "stage_passages_from_stage_id_stages_id_fk" FOREIGN KEY ("from_stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "stage_passages" ADD CONSTRAINT "stage_passages_to_stage_id_stages_id_fk" FOREIGN KEY ("to_stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stage_visits" ADD CONSTRAINT "stage_visits_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stage_visits" ADD CONSTRAINT "stage_visits_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stage_visits" ADD CONSTRAINT "stage_visits_stage_id_stages_id_fk" FOREIGN KEY ("stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -412,8 +418,8 @@ CREATE INDEX "jobs_status_created_idx" ON "jobs" USING btree ("status","created_
 CREATE INDEX "jobs_kind_idx" ON "jobs" USING btree ("kind");--> statement-breakpoint
 CREATE INDEX "jobs_serialization_updated_idx" ON "jobs" USING btree ("serialization_key","updated_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "jobs_active_serialization_unique" ON "jobs" USING btree ("queue","serialization_key") WHERE "jobs"."serialization_key" is not null and "jobs"."status" in ('pending', 'running');--> statement-breakpoint
-CREATE UNIQUE INDEX "stage_connections_world_edge_unique" ON "stage_connections" USING btree ("world_id","from_stage_id","to_stage_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "stage_items_stage_anchor_name_unique" ON "stage_items" USING btree ("stage_id","anchor_key","name");--> statement-breakpoint
+CREATE UNIQUE INDEX "stage_passages_world_pair_unique" ON "stage_passages" USING btree ("world_id","from_stage_id","to_stage_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "stage_visits_actor_stage_unique" ON "stage_visits" USING btree ("actor_id","stage_id");--> statement-breakpoint
 CREATE INDEX "stage_visits_game_actor_idx" ON "stage_visits" USING btree ("game_id","actor_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "stages_world_name_unique" ON "stages" USING btree ("world_id","name");--> statement-breakpoint

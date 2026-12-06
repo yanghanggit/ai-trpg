@@ -97,6 +97,24 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
     ]);
     expect(graveyard.stage.anchors).toEqual([
       { key: "lock", label: "锁孔", description: "铁闸门上被干蜡塞住的锁孔。", items: [] },
+      {
+        key: "cellar-stairs",
+        label: "地窖石阶",
+        description: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
+        items: [],
+      },
+      {
+        key: "crematorium-door",
+        label: "焚尸房的门",
+        description: "东边小屋后的一扇木门，门板被烟熏黑，门缝里飘出焦糊味。",
+        items: [],
+      },
+      {
+        key: "pit-edge",
+        label: "坑沿",
+        description: "南坡坑沿，薄土上搁着一口没有钉死的棺材；土坡能爬上来，却下不去。",
+        items: [],
+      },
     ]);
 
     // 铁闸门通往山道的边是 sealed：stage 自己就是开门的写入方，所以它要看到通行状态。

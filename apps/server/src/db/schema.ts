@@ -29,9 +29,9 @@ import type {
   GameStatus,
   InnateActionKind,
   ItemKind,
-  PassageState,
   StageActionKind,
   StageAnchorState,
+  TraversalState,
   WorldActionKind,
   WorldFunction,
 } from "../game/kernel/types";
@@ -174,8 +174,8 @@ export const stages = pgTable(
   ],
 );
 
-export const stageConnections = pgTable(
-  "stage_connections",
+export const stagePassages = pgTable(
+  "stage_passages",
   {
     id: uuid("id").primaryKey(),
     worldId: uuid("world_id")
@@ -187,17 +187,27 @@ export const stageConnections = pgTable(
     toStageId: uuid("to_stage_id")
       .notNull()
       .references(() => stages.id, { onDelete: "cascade" }),
-    /** 通行状态；sealed 表示剧情上相连但当前不可通过。 */
-    passage: text("passage").$type<PassageState>().notNull().default("open"),
-    /** 起点舞台上的通道可见面；内容层的锚点 key，只由建局写入。 */
-    anchorKey: text("anchor_key"),
+    /** 起点舞台上的通道口；内容层的锚点 key，只由建局写入。 */
+    fromAnchorKey: text("from_anchor_key").notNull(),
+    /** 终点舞台上的通道口。 */
+    toAnchorKey: text("to_anchor_key").notNull(),
+    /** from → to；none 表示这个方向不存在。 */
+    forward: text("forward").$type<TraversalState>().notNull().default("open"),
+    /** to → from；none 表示这个方向不存在。 */
+    backward: text("backward").$type<TraversalState>().notNull().default("open"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex("stage_connections_world_edge_unique").on(
+    uniqueIndex("stage_passages_world_pair_unique").on(
       table.worldId,
       table.fromStageId,
       table.toStageId,
+    ),
+    check("stage_passages_forward_check", sql`${table.forward} in ('open', 'sealed', 'none')`),
+    check("stage_passages_backward_check", sql`${table.backward} in ('open', 'sealed', 'none')`),
+    check(
+      "stage_passages_direction_check",
+      sql`${table.forward} <> 'none' or ${table.backward} <> 'none'`,
     ),
   ],
 );
@@ -814,7 +824,7 @@ export const schema = {
   gamePlayers,
   worlds,
   stages,
-  stageConnections,
+  stagePassages,
   actors,
   stageVisits,
   actorSignatures,

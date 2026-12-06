@@ -1,4 +1,10 @@
-import type { GameStateSlice, StageActionKind, StageState } from "../../kernel/types";
+import type {
+  GameStateSlice,
+  PassageState,
+  StageActionKind,
+  StagePassageState,
+  StageState,
+} from "../../kernel/types";
 import { adjacentStageNames, sealedStageNames } from "../../stage-state";
 import type { AnchorPassage } from "../../stage-state/describe";
 
@@ -27,34 +33,40 @@ export type StageTurnContext = {
   moves: string[];
   /** 未开启通道对面的舞台名。 */
   sealed: string[];
-  /** 锚点 key → 它把守的出边；只在 stage 提示词里标在锚点行上。 */
-  passageByAnchor: ReadonlyMap<string, AnchorPassage>;
+  /** 锚点 key → 它邻接的通道；只在 stage 提示词里标在锚点行上。 */
+  passageByAnchor: ReadonlyMap<string, readonly AnchorPassage[]>;
   anchorLabels: string[];
   actorNames: string[];
 };
 
-/** 本舞台出边的锚点注释：关系只在 stage 提示词里出现，actor 视图不调用它。 */
+/** 本舞台可走方向的锚点注释；只给 stage 提示词。 */
 export function passageNotesOf(
-  connections: GameStateSlice["world"]["connections"],
+  passages: readonly StagePassageState[],
   stages: readonly Pick<StageState, "id" | "name">[],
   stageId: string,
-): Map<string, AnchorPassage> {
+): Map<string, AnchorPassage[]> {
   const stagesById = new Map(stages.map((candidate) => [candidate.id, candidate]));
-  const passageByAnchor = new Map<string, AnchorPassage>();
-  for (const connection of connections) {
-    if (connection.fromStageId !== stageId || connection.anchorKey === undefined) {
-      continue;
+  const notes = new Map<string, AnchorPassage[]>();
+  const add = (anchorKey: string, targetName: string, passage: PassageState) => {
+    const list = notes.get(anchorKey) ?? [];
+    list.push({ targetName, passage });
+    notes.set(anchorKey, list);
+  };
+  for (const passage of passages) {
+    if (passage.fromStageId === stageId && passage.forward !== "none") {
+      const target = stagesById.get(passage.toStageId);
+      if (target !== undefined) {
+        add(passage.fromAnchorKey, target.name, passage.forward);
+      }
     }
-    const target = stagesById.get(connection.toStageId);
-    if (target === undefined) {
-      continue;
+    if (passage.toStageId === stageId && passage.backward !== "none") {
+      const target = stagesById.get(passage.fromStageId);
+      if (target !== undefined) {
+        add(passage.toAnchorKey, target.name, passage.backward);
+      }
     }
-    passageByAnchor.set(connection.anchorKey, {
-      targetName: target.name,
-      passage: connection.passage,
-    });
   }
-  return passageByAnchor;
+  return notes;
 }
 
 export function stageTurnContext(state: GameStateSlice, stage: StageState): StageTurnContext {
@@ -64,7 +76,7 @@ export function stageTurnContext(state: GameStateSlice, stage: StageState): Stag
     allowed: stage.actions,
     moves: adjacentStageNames(state, stage.id),
     sealed: sealedStageNames(state, stage.id),
-    passageByAnchor: passageNotesOf(state.world.connections, state.world.stages, stage.id),
+    passageByAnchor: passageNotesOf(state.world.passages, state.world.stages, stage.id),
     anchorLabels: stage.anchors.map((anchor) => anchor.label),
     actorNames: stage.actors.map((actor) => actor.name),
   };

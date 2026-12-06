@@ -130,7 +130,7 @@ const gameBuildSchema = z
     game: buildRowSchema.nullable(),
     world: buildRowSchema.nullable(),
     stages: z.array(buildRowSchema),
-    stageConnections: z.array(buildRowSchema),
+    stagePassages: z.array(buildRowSchema),
     actors: z.array(buildRowSchema),
     actorSignatures: z.array(buildRowSchema),
     actorSignatureNames: z.array(buildRowSchema),

@@ -38,9 +38,8 @@ export default function GameBuildPage({ data, onRefresh }: Props) {
                 ? "没有 world 行（这局建到一半）"
                 : String(build.world.name ?? "world")}{" "}
               · stage {formatNumber(build.stages.length)} · 通路{" "}
-              {formatNumber(build.stageConnections.length)} · actor{" "}
-              {formatNumber(build.actors.length)} · 形态{" "}
-              {formatNumber(build.actorSignatures.length)} · 道具{" "}
+              {formatNumber(build.stagePassages.length)} · actor {formatNumber(build.actors.length)}{" "}
+              · 形态 {formatNumber(build.actorSignatures.length)} · 道具{" "}
               {formatNumber(build.items.length + build.stageItems.length)}
             </p>
             <pre className="json json--tall">{JSON.stringify(build, null, 2)}</pre>

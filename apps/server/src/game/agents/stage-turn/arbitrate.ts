@@ -13,8 +13,8 @@ import { appendMemoryMessages, ensureStageOpeningSnapshot, loadAgentMemory } fro
 import { MEMORY_KINDS } from "../../memory/kinds";
 import {
   isPassageSealed,
+  listIncidentPassageAnchorKeys,
   listOpenNeighborStageNames,
-  listOutgoingPassageAnchorKeys,
 } from "../../persistence/edges";
 import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { listStageItems } from "../../persistence/items";
@@ -175,7 +175,7 @@ export async function applyStagePlan(
         itemsByAnchor.set(item.anchorKey, list);
       }
       const passageAnchors = anchorWrites.some((action) => action.kind === "remove_anchor")
-        ? await listOutgoingPassageAnchorKeys(tx, world.id, stage.id)
+        ? await listIncidentPassageAnchorKeys(tx, world.id, stage.id)
         : new Set<string>();
       try {
         const change = computeAnchorChange(

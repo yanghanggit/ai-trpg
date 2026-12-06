@@ -20,7 +20,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 本世界；黑疖病是战役层共享的瘟疫，不随剧本改变。
  */
 export const CROW_GRAVE: Script = {
-  contentVersion: "crow-grave.v6",
+  contentVersion: "crow-grave.v7",
   contentKey: "crow-grave",
   worldName: "鸦葬岗的故事",
   functionPrompts: renderFunctionPrompts({
@@ -100,7 +100,7 @@ export const CROW_GRAVE: Script = {
 **陈设**: 梁上垂着一根火绳，绳头结着黑蜡；塔顶有一口铁火盆，盆底积着冷灰，旁边堆着几束干芦苇。楼板缝里能看见坡下的鸦葬岗。
 **职能**: 「同舞台角色」里出现活物，就是有人上来了：这一步成立。必须向世界报告「有人登上守夜塔、烽火亮了」这条事实：用 notify_world 报，由世界裁决后续后果；火盆点起来是同一件事的画面，写进 environment。前提不成立时，本回合什么都不报告。`,
       environment:
-        "塔里全是灰，木梯在脚下发颤；梁上垂着一根火绳，绳头结着黑蜡。塔顶有一口铁火盆，盆底积着冷灰，旁边堆着几束干芦苇。楼板缝里能看见坡下的鸦葬岗，雾从河谷漫上来。",
+        "塔里全是灰，木梯在脚下发颤；梁上垂着一根火绳，绳头结着黑蜡。北墙上嵌着塔门的内侧，门板背面钉着同样的鸦形铁片，门闩上结着黑蜡。塔顶有一口铁火盆，盆底积着冷灰，旁边堆着几束干芦苇。楼板缝里能看见坡下的鸦葬岗，雾从河谷漫上来。",
       anchors: [
         {
           key: "fire-basin",
@@ -111,6 +111,11 @@ export const CROW_GRAVE: Script = {
           key: "fire-rope",
           label: "火绳",
           description: "梁下垂下来的粗绳，绳头结着黑蜡。",
+        },
+        {
+          key: "tower-door-inside",
+          label: "塔门内侧",
+          description: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
         },
       ],
       actions: [
@@ -149,6 +154,11 @@ export const CROW_GRAVE: Script = {
           label: "石壁名字",
           description: "石壁上刻满名字，最下面一行被磨平，只剩一道浅痕。",
         },
+        {
+          key: "cellar-crack",
+          label: "裂口",
+          description: "头顶石壁上的一道裂口，透下灰白的光，边缘还挂着湿泥。",
+        },
       ],
       actions: [
         "submit_environment",
@@ -159,15 +169,27 @@ export const CROW_GRAVE: Script = {
       ],
     },
   ],
-  connections: [
+  passages: [
     // 守夜塔是“普通 stage”：塔门锁着，钥匙在收尸人身上。门开之后才出现在可去方向里。
-    // 塔门是这条边的可见面：通行状态在边上，锚点只告诉舞台这扇门通向哪里。
-    { from: "graveyard", to: "watchtower", passage: "sealed", anchor: "tower-door" },
-    { from: "watchtower", to: "graveyard" },
-    // 封尸窖是“密室”：入口在锁石上，把窖钉插回凹槽才会裂开。只声明 sealed——
-    // 舞台看得到、actor 任何时候都看不见；锁石把它打开之后才以 `#编号` 出现。
-    { from: "graveyard", to: "plague-cellar", passage: "sealed", anchor: "lock-stone" },
-    { from: "plague-cellar", to: "graveyard" },
+    // 两端各有通道口；反向仍然开放，只是要等正向开了才走得到。
+    {
+      from: "graveyard",
+      to: "watchtower",
+      fromAnchor: "tower-door",
+      toAnchor: "tower-door-inside",
+      forward: "sealed",
+      backward: "open",
+    },
+    // 封尸窖是“密室”：入口在锁石上，把窖钉插回凹槽才会裂开。
+    // 两端通道口分别是锁石与窖顶裂口；反向仍然开放。
+    {
+      from: "graveyard",
+      to: "plague-cellar",
+      fromAnchor: "lock-stone",
+      toAnchor: "cellar-crack",
+      forward: "sealed",
+      backward: "open",
+    },
   ],
   actors: [
     {

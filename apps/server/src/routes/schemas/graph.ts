@@ -15,6 +15,7 @@ import type {
   GameGraphConnection,
   GameGraphData,
   GameGraphGame,
+  GameGraphPassage,
   GameGraphStage,
   GameGraphWorld,
 } from "../../game-ops/graph";
@@ -76,6 +77,18 @@ const gameGraphConnectionSchema = z
   })
   .meta({ id: "GameGraphConnection" }) satisfies z.ZodType<GameGraphConnection>;
 
+const gameGraphPassageSchema = z
+  .object({
+    id: z.string(),
+    fromStageId: z.string(),
+    toStageId: z.string(),
+    fromAnchorKey: z.string(),
+    toAnchorKey: z.string(),
+    forward: z.enum(["open", "sealed", "none"]),
+    backward: z.enum(["open", "sealed", "none"]),
+  })
+  .meta({ id: "GameGraphPassage" }) satisfies z.ZodType<GameGraphPassage>;
+
 const gameGraphActorSchema = z
   .object({
     id: z.string(),
@@ -103,6 +116,7 @@ export const gameGraphSchema = z
     game: gameGraphGameSchema,
     world: gameGraphWorldSchema,
     stages: z.array(gameGraphStageSchema),
+    passages: z.array(gameGraphPassageSchema),
     connections: z.array(gameGraphConnectionSchema),
     actors: z.array(gameGraphActorSchema),
     order: actionOrderSchema.nullable(),

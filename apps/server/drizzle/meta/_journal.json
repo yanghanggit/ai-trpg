@@ -5,15 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1796458017754,
+      "when": 1796551192399,
       "tag": "0000_baseline",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1796549917865,
-      "tag": "0001_polite_mister_fear",
       "breakpoints": true
     }
   ]

@@ -1,1 +1,0 @@
-ALTER TABLE "stage_connections" ADD COLUMN "anchor_key" text;

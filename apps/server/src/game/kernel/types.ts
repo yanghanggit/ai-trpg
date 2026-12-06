@@ -131,6 +131,9 @@ export type StageAnchorState = {
 /** 舞台边的通行状态；sealed 表示两侧在剧情上相连，但当前不能通过。 */
 export type PassageState = "open" | "sealed";
 
+/** 一条通道的单个方向：open / sealed 可通行，none 表示这个方向不存在。 */
+export type TraversalState = PassageState | "none";
+
 /**
  * 词缀：短名字 + 一段规则文本，按触发舞台挂在道具上。
  *
@@ -614,8 +617,21 @@ export type ConnectionState = {
   fromStageId: string;
   toStageId: string;
   passage: PassageState;
-  /** 起点舞台上的通道可见面；没有就是一条没有可见把手的边。 */
-  anchorKey?: string;
+};
+
+/** 物理通道：两端舞台与通道口，两个方向各自独立。 */
+export type StagePassageState = {
+  id: string;
+  fromStageId: string;
+  toStageId: string;
+  /** 起点舞台上的通道口。 */
+  fromAnchorKey: string;
+  /** 终点舞台上的通道口。 */
+  toAnchorKey: string;
+  /** from → to。 */
+  forward: TraversalState;
+  /** to → from。 */
+  backward: TraversalState;
 };
 
 export type MessageState = {
@@ -645,7 +661,7 @@ export type PlayerState = {
   role: string;
 };
 
-/** 运行时 world 状态；由 worlds/stages/stage_connections 表水合得到。 */
+/** 运行时 world 状态；由 worlds/stages/stage_passages 表水合得到。 */
 export type WorldState = {
   id: string;
   /** 本局内唯一的排序号；身份仍用 id。 */
@@ -659,6 +675,9 @@ export type WorldState = {
   functionPrompts: FunctionPrompts;
   actions: WorldActionKind[];
   stages: StageState[];
+  /** 物理通道。 */
+  passages: StagePassageState[];
+  /** 由 `passages` 派生的有向边。 */
   connections: ConnectionState[];
 };
 

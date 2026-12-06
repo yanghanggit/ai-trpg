@@ -47,7 +47,7 @@ describe("crow-grave seed world", () => {
       worldName: world.worldName,
       profile: world.profile,
       stages: world.stages,
-      connections: world.connections,
+      passages: world.passages,
       actors: world.actors,
       signatureNames: world.signatureNames,
       visitedStages: world.visitedStages,
@@ -56,12 +56,24 @@ describe("crow-grave seed world", () => {
   });
 
   it("seals the watchtower and the plague cellar behind the graveyard, and lets both return", () => {
-    expect(world.connections).toEqual(
+    expect(world.passages).toEqual(
       expect.arrayContaining([
-        { from: "graveyard", to: "watchtower", passage: "sealed", anchor: "tower-door" },
-        { from: "watchtower", to: "graveyard" },
-        { from: "graveyard", to: "plague-cellar", passage: "sealed", anchor: "lock-stone" },
-        { from: "plague-cellar", to: "graveyard" },
+        {
+          from: "graveyard",
+          to: "watchtower",
+          fromAnchor: "tower-door",
+          toAnchor: "tower-door-inside",
+          forward: "sealed",
+          backward: "open",
+        },
+        {
+          from: "graveyard",
+          to: "plague-cellar",
+          fromAnchor: "lock-stone",
+          toAnchor: "cellar-crack",
+          forward: "sealed",
+          backward: "open",
+        },
       ]),
     );
     expect(stage("graveyard").actions).toEqual(
@@ -103,7 +115,7 @@ describe("crow-grave seed world", () => {
 
   it("starts the crow hunter concealed and grants hide through a skill", () => {
     const vela = actor("vela");
-    expect(world.contentVersion).toBe("crow-grave.v6");
+    expect(world.contentVersion).toBe("crow-grave.v7");
     expect(vela.concealed).toBe(true);
     expect(vela.proficiencies).toEqual([
       expect.objectContaining({ key: "ambush", name: "暗伏", actions: ["hide"] }),

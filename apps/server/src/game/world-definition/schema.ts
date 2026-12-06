@@ -172,13 +172,17 @@ export const worldSchema = z.object({
     ) as { [K in (typeof FUNCTION_PROMPT_VARIANTS)[number]]: z.ZodOptional<z.ZodString> }),
   }),
   stages: z.array(stageSchema).min(1),
-  connections: z.array(
+  passages: z.array(
     z.object({
-      from: z.string(),
-      to: z.string(),
-      passage: z.enum(["open", "sealed"]).optional(),
-      /** 起点舞台上的通道可见面；存在性与归属在 `invariants.ts` 校验。 */
-      anchor: z.string().trim().min(1).optional(),
+      from: z.string().min(1),
+      to: z.string().min(1),
+      /** 两端通道口；存在性与归属在 `invariants.ts` 校验。 */
+      fromAnchor: z.string().trim().min(1),
+      toAnchor: z.string().trim().min(1),
+      /** from → to；省略即 open。 */
+      forward: z.enum(["open", "sealed", "none"]).optional(),
+      /** to → from；省略即 open。 */
+      backward: z.enum(["open", "sealed", "none"]).optional(),
     }),
   ),
   actors: z.array(actorSchema),
