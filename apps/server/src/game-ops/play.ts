@@ -27,28 +27,7 @@ import {
   markDeathTaskDeclared,
   markDeathTaskFinished,
   type PlayerActionOptions,
-  playerAnnounce,
-  playerBrawl,
-  playerCall,
-  playerEquip,
-  playerFit,
-  playerGive,
-  playerHide,
-  playerInspect,
-  playerLoot,
-  playerMove,
-  playerPickup,
-  playerRecallRoute,
-  playerRecognizeIdentity,
-  playerReveal,
-  playerSay,
-  playerSteal,
-  playerStrike,
-  playerTeleport,
-  playerUnequip,
-  playerUse,
-  playerWait,
-  playerWhisper,
+  playerTurn,
   readActionOrder,
   readAdvanceRight,
   readLatestActionOrder,
@@ -80,11 +59,11 @@ import type {
   StageTurnResult,
   WorldTurnResult,
 } from "../game/kernel/types";
+import type { PlayerActionRequest, PlayerTurnRequest } from "../game/player/request";
 import type { World } from "../game/world-definition";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
 import { enqueueDeathTask } from "./death-jobs";
-import { asList, type PlayerActionRequest } from "./player-action";
 import type { LlmServices, TurnServices } from "./services";
 
 // ---------------------------------------------------------------- 建局与读取
@@ -256,22 +235,19 @@ export function playerActionOutput(result: ActorTurnResult): PlayerActionOutput 
 }
 
 /**
- * 一个已决定的动作走同一份落账路径。
+ * 一次玩家提交就是一个回合：至多一条动作，加一批认知。
  *
  * 服务注入与 `agent-game` 保持一致：计划阶段用 `service`，结算后的增量阶段用
  * `inferenceService`；不需要推理的动作不传，免得白付一次模型调用。
- *
- * 一次提交就是一个动作、一个回合，成功就在账上留一笔——玩家与 NPC 同样记录。玩家入口
- * 没有「一份计划里连做几件事」的形状，连打这个入口就是几个回合。
  */
 export async function submitPlayerAction(
   db: Database,
   gameRef: string,
   actorRef: string,
-  action: PlayerActionRequest,
+  turn: PlayerTurnRequest,
   services: TurnServices,
 ): Promise<PlayerActionOutput> {
-  // 与点名推进占同一个位置：玩家动作同样整回合跑在写事务之外，两发并发会跑两遍回合。
+  // 与点名推进占同一个位置：玩家回合同样整回合跑在写事务之外，两发并发会跑两遍回合。
   const state = await getGameStateSlice(db, gameRef);
   const actor = findActorByRef(state, actorRef);
   // 期望次序要在回合之前读：推进之后账已经变了，事后再读就不是这一刻的判断。
@@ -281,12 +257,14 @@ export async function submitPlayerAction(
   /** 这一发有没有真的走一步：编辑（换装）落了账，但顺位不动，也不算一次派发。 */
   let dispatched = true;
   try {
-    const result = await dispatchPlayerAction(db, gameRef, actorRef, action, services, trace);
-    dispatched = !result.ok || result.endedTurn;
-    // 被拒的动作走不到这里（落账层直接抛错），所以「回来且 ok」就是「发生过」。
-    // 换装编辑不算回合（`endedTurn: false`）：它落了账，但顺位不动。
+    const result = await playerTurn(db, gameRef, actorRef, turn, {
+      ...serviceOptions(turn, services),
+      ...(trace === undefined ? {} : { trace }),
+      ...(services.deathDispatch === undefined ? {} : { deathDispatch: services.deathDispatch }),
+    });
+    dispatched = result.countedTurn;
     // 顺位那一格由落账层在同一次提交里勾掉（`settleActorPlan`），这里只补后续作业。
-    if (result.ok && result.endedTurn) {
+    if (result.countedTurn) {
       await dispatchDeathTasks(db, state.game.id, services.logger, services.deathDispatch);
     }
     return playerActionOutput(result);
@@ -300,211 +278,33 @@ export async function submitPlayerAction(
   }
 }
 
-async function dispatchPlayerAction(
-  db: Database,
-  gameRef: string,
-  actorRef: string,
-  action: PlayerActionRequest,
+/**
+ * 哪些动作要付模型调用：计划阶段用 `service`，结算后的增量用 `inferenceService`。
+ *
+ * 换装也算：外观重算挂在增量阶段。`wait` 是「交出去」的那一下，攒下的换装编辑等它。
+ */
+const ACTION_SERVICES: Partial<Record<PlayerActionRequest["kind"], PlayerActionServices>> = {
+  wait: { inferenceService: true },
+  strike: { service: true, inferenceService: true },
+  brawl: { inferenceService: true },
+  give: { inferenceService: true },
+  use: { service: true, inferenceService: true },
+  fit: { service: true, inferenceService: true },
+  equip: { inferenceService: true },
+  unequip: { inferenceService: true },
+};
+
+type PlayerActionServices = { service?: true; inferenceService?: true };
+
+function serviceOptions(
+  turn: PlayerTurnRequest,
   services: TurnServices,
-  trace: TraceContext | undefined,
-): Promise<ActorTurnResult> {
-  // 轨迹跟着回合一整条走：每个 case 只挑自己需要的服务，轨迹统一在这里补上。
-  const turnOptions = (needed: PlayerActionOptions = {}): PlayerActionOptions => ({
-    ...needed,
-    ...(trace === undefined ? {} : { trace }),
-    ...(services.deathDispatch === undefined ? {} : { deathDispatch: services.deathDispatch }),
-  });
-  switch (action.kind) {
-    case "say":
-      return playerSay(
-        db,
-        gameRef,
-        actorRef,
-        {
-          message: action.message,
-          targetActorRef: action.target,
-        },
-        turnOptions(),
-      );
-    case "whisper":
-      return playerWhisper(
-        db,
-        gameRef,
-        actorRef,
-        {
-          message: action.message,
-          targetActorRef: action.target,
-        },
-        turnOptions(),
-      );
-    case "call":
-      return playerCall(
-        db,
-        gameRef,
-        actorRef,
-        {
-          message: action.message,
-          targetActorName: action.target,
-        },
-        turnOptions(),
-      );
-    case "announce":
-      return playerAnnounce(
-        db,
-        gameRef,
-        actorRef,
-        {
-          message: action.message,
-        },
-        turnOptions(),
-      );
-    case "move":
-      return playerMove(db, gameRef, actorRef, { targetStageRef: action.to }, turnOptions());
-    case "teleport":
-      return playerTeleport(db, gameRef, actorRef, { targetStageRef: action.to }, turnOptions());
-    case "wait":
-      // 空过也是「交出去」的那一下：攒下的换装编辑就等这一次外观重算，所以它要带推理端。
-      return playerWait(
-        db,
-        gameRef,
-        actorRef,
-        turnOptions({ inferenceService: services.inferenceService }),
-      );
-    case "hide":
-      return playerHide(db, gameRef, actorRef, turnOptions());
-    case "reveal":
-      return playerReveal(db, gameRef, actorRef, turnOptions());
-    case "strike":
-      return playerStrike(
-        db,
-        gameRef,
-        actorRef,
-        { targetActorRef: action.target },
-        turnOptions({
-          service: services.service,
-          inferenceService: services.inferenceService,
-        }),
-      );
-    case "brawl":
-      return playerBrawl(
-        db,
-        gameRef,
-        actorRef,
-        { targetActorRef: action.target },
-        turnOptions({ inferenceService: services.inferenceService }),
-      );
-    case "steal":
-      return playerSteal(
-        db,
-        gameRef,
-        actorRef,
-        {
-          targetActorRef: action.target,
-          itemName: action.item,
-        },
-        turnOptions(),
-      );
-    case "inspect":
-      return playerInspect(db, gameRef, actorRef, { targetActorRef: action.target }, turnOptions());
-    case "loot":
-      return playerLoot(
-        db,
-        gameRef,
-        actorRef,
-        {
-          targetActorRef: action.target,
-          ...(action.items === undefined ? {} : { itemNames: action.items }),
-        },
-        turnOptions(),
-      );
-    case "give":
-      return playerGive(
-        db,
-        gameRef,
-        actorRef,
-        { targetActorRef: action.target, itemName: action.item },
-        turnOptions({ inferenceService: services.inferenceService }),
-      );
-    case "pickup":
-      return playerPickup(
-        db,
-        gameRef,
-        actorRef,
-        {
-          targetAnchor: action.anchor,
-          itemName: action.item,
-        },
-        turnOptions(),
-      );
-    case "use":
-      return playerUse(
-        db,
-        gameRef,
-        actorRef,
-        {
-          itemName: action.item,
-          ...(action.target === undefined ? {} : { targetActorRef: action.target }),
-          ...(action.stage === undefined ? {} : { targetStageName: action.stage }),
-          ...(action.anchor === undefined ? {} : { targetAnchor: action.anchor }),
-        },
-        turnOptions({
-          service: services.service,
-          inferenceService: services.inferenceService,
-        }),
-      );
-    case "fit":
-      return playerFit(
-        db,
-        gameRef,
-        actorRef,
-        { itemName: action.item, targetAnchor: action.anchor },
-        turnOptions({
-          service: services.service,
-          inferenceService: services.inferenceService,
-        }),
-      );
-    case "equip":
-      return playerEquip(
-        db,
-        gameRef,
-        actorRef,
-        { itemNames: asList(action.item) ?? [] },
-        turnOptions({ inferenceService: services.inferenceService }),
-      );
-    case "unequip":
-      return playerUnequip(
-        db,
-        gameRef,
-        actorRef,
-        {
-          ...(action.item === undefined ? {} : { itemNames: asList(action.item) }),
-          ...(action.slot === undefined ? {} : { slots: asList(action.slot) }),
-        },
-        turnOptions({ inferenceService: services.inferenceService }),
-      );
-    case "recognize-identity":
-      return playerRecognizeIdentity(
-        db,
-        gameRef,
-        actorRef,
-        {
-          targetActorRef: action.target,
-          name: action.name,
-        },
-        turnOptions(),
-      );
-    case "ask-route":
-      return playerRecallRoute(
-        db,
-        gameRef,
-        actorRef,
-        {
-          ...(action.from === undefined ? {} : { fromStageRef: action.from }),
-          toStageRef: action.to,
-        },
-        turnOptions(),
-      );
-  }
+): Pick<PlayerActionOptions, "service" | "inferenceService"> {
+  const needed = (turn.action === undefined ? undefined : ACTION_SERVICES[turn.action.kind]) ?? {};
+  return {
+    ...(needed.service === true ? { service: services.service } : {}),
+    ...(needed.inferenceService === true ? { inferenceService: services.inferenceService } : {}),
+  };
 }
 
 // ---------------------------------------------------------------- 回合推进

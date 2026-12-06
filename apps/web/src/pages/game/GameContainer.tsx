@@ -116,10 +116,10 @@ export default function GameContainer({ slug }: { slug: string }) {
         allowed: wearAllowed,
         // 一次编辑一次提交：落账是真的，界面等真结果。
         onEquip: async (itemName) => {
-          await wear.mutateAsync({ kind: "equip", item: itemName });
+          await wear.mutateAsync({ action: { kind: "equip", item: itemName } });
         },
         onUnequip: async (itemName) => {
-          await wear.mutateAsync({ kind: "unequip", item: itemName });
+          await wear.mutateAsync({ action: { kind: "unequip", item: itemName } });
         },
       }}
       renderActions={({ onClose }) => (

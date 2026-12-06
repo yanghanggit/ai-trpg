@@ -4,10 +4,9 @@ import { WEAR_ACTION_KINDS } from "../actions";
 import { findActorByName, findActorByRef, stageOfActor } from "../actor-state";
 import { dialogueContextFor, isDialogueAction } from "../agents/dialogue-audit";
 import { GameError } from "../errors";
-import { getGameStateSlice, readTurnDelivery } from "../game-state";
+import { readTurnDelivery } from "../game-state";
 import { addressLookupFor } from "../kernel/addressing";
 import type {
-  ActorAction,
   ActorPlan,
   ActorState,
   ActorTurnResult,
@@ -21,13 +20,12 @@ import { auditDialogueOrThrow } from "./audit";
 import type { PlayerActionOptions } from "./inputs";
 
 /**
- * 玩家入口的回合：一个动作，或者一次纯认知。
+ * 玩家入口的回合：至多一条动作，加一批认知。
  *
  * 「一个回合一个动作」是形状上的约束，不是调用约定：这里没有能装下一串动作的入口。
  * 形状本身仍是 `ActorPlan`——落账与记忆只有一份，玩家入口只是跳过计划与工具，
  * 把已经决定好的那一条喂给同一个结算层（见 `docs/actor-actions-memory.md`）。
  */
-export type PlayerCognition = Partial<Pick<ActorPlan, "identities" | "routes" | "routeFailures">>;
 
 /**
  * 玩家入口是 god view，可以用真名 / 引用指定目标；但进入结算前必须
@@ -70,46 +68,8 @@ function extraLabel(plan: ActorPlan): string {
   return "empty_plan";
 }
 
-/** 玩家动作：一个动作就是一个回合；换装编辑例外（`endTurn: false`，见 `docs/items.md`）。 */
-export async function applyPlayerAction(
-  db: Database,
-  gameRef: string,
-  actorRef: string,
-  action: ActorAction,
-  options: PlayerActionOptions = {},
-): Promise<ActorTurnResult> {
-  const state = await getGameStateSlice(db, gameRef);
-  return settlePlayerTurnOnState(
-    db,
-    state,
-    findActorByRef(state, actorRef),
-    { actions: [action] },
-    options,
-  );
-}
-
-/**
- * 玩家替自己控制的角色记一条认知：改名或回忆路线。
- *
- * 它不占动作名额，但同样是一个回合——账只看「这个回合发生过」，不看里面有几个动作。
- */
-export async function applyPlayerCognitionOnState(
-  db: Database,
-  state: GameStateSlice,
-  actor: ActorState,
-  cognition: PlayerCognition,
-  options: PlayerActionOptions = {},
-): Promise<ActorTurnResult> {
-  return settlePlayerTurnOnState(db, state, actor, { actions: [], ...cognition }, options);
-}
-
-/**
- * 一个已决定的回合走同一份结算路径；计划只在这里就近组装，不给外部传入的机会。
- *
- * 需要先看状态再决定动作的入口（例如改称呼要先解析目标）复用这一层，
- * 避免为同一份状态装配两遍。
- */
-async function settlePlayerTurnOnState(
+/** 一个已决定的回合走同一份结算路径：审核、归一、落账各一次。 */
+export async function settlePlayerPlan(
   db: Database,
   state: GameStateSlice,
   actor: ActorState,
@@ -169,8 +129,8 @@ async function settlePlayerTurnOnState(
 
   // 只挑结算认得的字段：`judge` 是玩家入口的台词审核，结算不读它。
   const result = await settleActorPlan(db, state.game.id, actor.id, plan, true, {
-    // 换装编辑（`endTurn: false`）要一路传到结算：它决定推不推时钟、写不写记忆。
-    endTurn: options.endTurn ?? true,
+    // 换装编辑（`countsAsTurn: false`）要一路传到结算：它决定推不推时钟、写不写记忆。
+    countsAsTurn: options.countsAsTurn ?? true,
     ...(options.service ? { service: options.service } : {}),
     ...(options.inferenceService ? { inferenceService: options.inferenceService } : {}),
     ...(options.logger ? { logger: options.logger } : {}),
@@ -190,7 +150,7 @@ async function settlePlayerTurnOnState(
     plan,
     loopSuccess: true,
     needsStage: result.needsStage ?? false,
-    endedTurn: options.endTurn ?? true,
+    countedTurn: options.countsAsTurn ?? true,
     ...(result.death ? { death: result.death } : {}),
     ...(result.deathTasks ? { deathTasks: result.deathTasks } : {}),
   };

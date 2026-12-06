@@ -19,7 +19,7 @@ web 还没做的是「让回路在真界面里顺滑」：普通动作的提交�
 | [客户端回路](web-cs-flow.md) | web 侧待办：停止、订阅、作业历史、走查清单与观察点 |
 | [局内布局](web-layout.md) | 地图 + 手牌还差什么、玩家已知地图的数据边界 |
 | [服务器遗留](server-debt.md) | 归档策略、SSE 限流、取消边界等，含各自的触发条件 |
-| [控制者两侧的不对称](control-asymmetry.md) | NPC 与玩家入口在纯认知回合、参数校验与失败扣 turn 上的差异 |
+| [控制者两侧的不对称](control-asymmetry.md) | NPC 与玩家入口在参数校验与失败扣 turn 上的差异 |
 | [内容与验收](content-verify.md) | 种子缺敏捷装备、收尾路径 |
 | [管理后台](admin-console.md) | 控制面还没做的事，与几个先别动的边界 |
 | [立绘存储与访问](portrait-storage.md) | runtime 立绘的存储选型、表草案与分阶段触发条件 |
@@ -48,4 +48,4 @@ web 还没做的是「让回路在真界面里顺滑」：普通动作的提交�
 
 ## 现在的验证位置
 
-`apps/server` 858 passed / 1 skipped，`apps/web` 150 passed，`apps/admin` 54 passed；`pnpm typecheck`、`pnpm lint` 全绿。数据库只有一份基线迁移（`apps/server/drizzle/0000_baseline.sql`），改 schema 的方式见 `docs/database.md` 与待办里的说明。
+`apps/server` 864 passed / 1 skipped，`apps/web` 150 passed，`apps/admin` 54 passed；`pnpm typecheck`、`pnpm lint` 全绿。数据库只有一份基线迁移（`apps/server/drizzle/0000_baseline.sql`），改 schema 的方式见 `docs/database.md` 与待办里的说明。

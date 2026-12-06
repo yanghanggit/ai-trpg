@@ -16,6 +16,11 @@ import type { Database } from "../db/pool";
 import type { TurnStepReporter } from "../game";
 import { findActorByName, findStage, GameError, getGameMeta, getGameStateSlice } from "../game";
 import {
+  type PlayerTurnRequest,
+  playerTurnFields,
+  requireTurnContent,
+} from "../game/player/request";
+import {
   ACTIVE_JOB_STATUSES,
   defineJob,
   JobCanceledError,
@@ -48,7 +53,6 @@ import {
   assertExpectedVersion,
   submitPlayerAction,
 } from "./play";
-import { type PlayerActionRequest, playerActionBodySchema } from "./player-action";
 import type { LlmServices, TurnServices } from "./services";
 
 /** 作业 kind：稳定标识，注册表按它分派，查询与轨迹按它筛。 */
@@ -73,12 +77,14 @@ const gameId = z.string().trim().min(1);
 const expectedVersion = z.number().int().min(0).optional();
 
 const npcPayload = z.object({ gameId, actorName: z.string().trim().min(1), expectedVersion });
-const playerPayload = z.object({
-  gameId,
-  actorName: z.string().trim().min(1),
-  action: playerActionBodySchema,
-  expectedVersion,
-});
+const playerPayload = z
+  .object({
+    gameId,
+    actorName: z.string().trim().min(1),
+    ...playerTurnFields,
+    expectedVersion,
+  })
+  .superRefine(requireTurnContent);
 const stagePayload = z.object({ gameId, stageRef: z.string().trim().min(1), expectedVersion });
 const worldPayload = z.object({ gameId, expectedVersion });
 
@@ -207,6 +213,15 @@ async function runNpcTurn(
   };
 }
 
+/** 作业 payload 是拍平的；`turn` 只取那三个字段。 */
+function turnOf(payload: z.infer<typeof playerPayload>): PlayerTurnRequest {
+  return {
+    ...(payload.action === undefined ? {} : { action: payload.action }),
+    ...(payload.identities === undefined ? {} : { identities: payload.identities }),
+    ...(payload.routes === undefined ? {} : { routes: payload.routes }),
+  };
+}
+
 async function runPlayerTurn(
   deps: TurnJobDeps,
   payload: z.infer<typeof playerPayload>,
@@ -222,7 +237,7 @@ async function runPlayerTurn(
     db,
     payload.gameId,
     payload.actorName,
-    payload.action,
+    turnOf(payload),
     guard.services({ ...deps.services(), deathDispatch: "job" }),
   );
   return {
@@ -348,7 +363,7 @@ function llmServicesOf(services: TurnServices): LlmServices {
 export type ActorTurnInput = { actor: string; expectedVersion?: number };
 export type PlayerTurnInput = {
   actor: string;
-  action: PlayerActionRequest;
+  turn: PlayerTurnRequest;
   expectedVersion?: number;
 };
 export type StageTurnInput = { stage: string; expectedVersion?: number };
@@ -382,7 +397,7 @@ export async function enqueuePlayerTurn(
   const payload = playerPayload.parse({
     gameId: game.id,
     actorName: actor.name,
-    action: input.action,
+    ...input.turn,
     ...versionOf(input.expectedVersion),
   });
   return put(db, TURN_JOB.actorPlayer, stageTurnSerializationKey(game.id, stage.id), payload);

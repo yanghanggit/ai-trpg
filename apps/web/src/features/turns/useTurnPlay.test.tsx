@@ -47,7 +47,7 @@ describe("useTurnPlay", () => {
     await waitFor(() => expect(result.current.pending).toBe(false));
 
     // 「更新外观」与「空过」都是这一条：一次动作回合，不是一个空记录。
-    expect(submit).toHaveBeenCalledWith({ kind: "wait" });
+    expect(submit).toHaveBeenCalledWith({ action: { kind: "wait" } });
     expect(advanceAfterPlayer).toHaveBeenCalledWith(
       expect.anything(),
       { id: "st1", name: "鸦葬岗" },

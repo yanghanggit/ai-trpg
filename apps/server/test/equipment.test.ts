@@ -141,7 +141,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       handle.db,
       created.game.slug,
       "奥德里克",
-      { kind: "unequip", item: "掘墓人的铁锹" },
+      { action: { kind: "unequip", item: "掘墓人的铁锹" } },
       services,
     );
     const afterUnequip = await getGameState(handle.db, created.game.slug);
@@ -158,7 +158,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       handle.db,
       created.game.slug,
       "奥德里克",
-      { kind: "equip", item: "掘墓人的铁锹" },
+      { action: { kind: "equip", item: "掘墓人的铁锹" } },
       services,
     );
     const afterEquip = await getGameState(handle.db, created.game.slug);
@@ -482,14 +482,14 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       { inferenceService: service },
     );
     expect(removed.ok).toBe(true);
-    expect(removed.endedTurn).toBe(false);
+    expect(removed.countedTurn).toBe(false);
     expect(service.calls).toBe(0);
 
     // 交出去：空过这一下用掉回合，顺手把外观重算一次。
     const submitted = await playerWait(handle.db, created.game.slug, "奥德里克", {
       inferenceService: service,
     });
-    expect(submitted.endedTurn).toBe(true);
+    expect(submitted.countedTurn).toBe(true);
     // 玩家路径没有规划 loop，只有这一次外观 loop。
     expect(service.calls).toBe(1);
     expect(service.input).toContain("人类:");

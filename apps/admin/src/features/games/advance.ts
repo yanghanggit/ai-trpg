@@ -35,7 +35,7 @@ export async function enqueueTurn(slug: string, request: TurnRequest): Promise<T
       return unwrap(
         await api.POST("/api/v1/games/{game}/actors/{actor}/actions", {
           params: { path: { game: slug, actor: request.actor } },
-          body: { action: request.action, ...versionOf(request.expectedVersion) },
+          body: { ...request.turn, ...versionOf(request.expectedVersion) },
         }),
       ).job;
     case "stage":

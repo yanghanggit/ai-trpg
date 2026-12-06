@@ -111,9 +111,9 @@ export async function settlePlan(
   plan: ActorPlan | null,
   loopSuccess: boolean,
   trace: TraceContext | undefined,
-  options: { endTurn?: boolean } = {},
+  options: { countsAsTurn?: boolean } = {},
 ): Promise<PlanSettlement> {
-  const endTurn = options.endTurn ?? true;
+  const countsAsTurn = options.countsAsTurn ?? true;
   const affixRequests: AffixRequest[] = [];
   let actorName: string | undefined;
   const result: SettlePlanResult = await db.transaction(async (tx) => {
@@ -219,8 +219,8 @@ export async function settlePlan(
 
     // 计划通过校验的那一刻推进时钟：此后这一回合写的记忆落在新的一刻，而上面被拒的
     // 记忆仍落在旧的一刻。被拒的回合没有落账，时间就不应该过去。
-    // 换装编辑（`endTurn: false`）不是回合，时钟不动。
-    if (endTurn) {
+    // 换装编辑（`countsAsTurn: false`）不是回合，时钟不动。
+    if (countsAsTurn) {
       await advanceGameClock(tx, gameId);
       // 顺位那一格与「世界真的变了」在同一次提交里勾掉：断了就都不算，不会出现
       // 「世界变了、人还没走过」—— 那样客户端会让他再动一次。
@@ -368,9 +368,9 @@ export async function settlePlan(
     const wears = resolved.actions.some((action) =>
       (WEAR_ACTION_KINDS as readonly string[]).includes(action.kind),
     );
-    if (!endTurn && wears) {
+    if (!countsAsTurn && wears) {
       await setActorAppearanceStale(tx, actorRow.actor.id, true, now);
-    } else if (endTurn && staleAtStart) {
+    } else if (countsAsTurn && staleAtStart) {
       await setActorAppearanceStale(tx, actorRow.actor.id, false, now);
     }
 
@@ -412,7 +412,7 @@ export async function settlePlan(
     if (carrier && state) {
       carrier.content = `${carrier.content}\n\n${state}`;
     }
-    if (endTurn && pendingMemory.length > 0) {
+    if (countsAsTurn && pendingMemory.length > 0) {
       await appendMemoryMessages(
         tx,
         memory.row.id,

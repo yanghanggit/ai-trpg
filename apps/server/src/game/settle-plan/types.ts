@@ -271,7 +271,7 @@ export type SettleActorPlanOptions = IncrementOptions & {
    * 玩家入口的换装编辑传 false：落账照做（索引、事件、版本），但不推时钟、不写记忆、
    * 不重算外观——外观留到玩家「交出去」的那一次回合。
    */
-  endTurn?: boolean;
+  countsAsTurn?: boolean;
   /** 回合结束后审计新增的 actor 记忆；默认读 TRPG_AUDIT_NAMES。 */
   auditNameLeaks?: boolean;
   /** 阶段回调：落账前 `applying`，增量推理 `finalizing`。放结算层，玩家入口才能共用。 */

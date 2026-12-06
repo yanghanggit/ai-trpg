@@ -5,6 +5,7 @@
  * `artifacts` 写文件的调试产物。传输层只负责参数与错误，不重复编排。
  */
 
+export * from "../game/player/request";
 export * from "./action-order";
 export * from "./appearance-jobs";
 export * from "./artifacts";
@@ -15,7 +16,6 @@ export * from "./games";
 export * from "./graph";
 export * from "./inspect";
 export * from "./play";
-export * from "./player-action";
 export * from "./prompts";
 export * from "./services";
 export * from "./trace";

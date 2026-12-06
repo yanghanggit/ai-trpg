@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { runTurnAndWait } from "./advance";
-import type { PlayerAction } from "./api";
+import type { PlayerTurn } from "./api";
 
 /**
  * 提交一次玩家动作：入队一个回合、等它到终态，再把被它改过的读法放掉。
@@ -12,7 +12,7 @@ export function useSubmitAction(game: string, actor: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (action: PlayerAction) => runTurnAndWait(game, { kind: "player", actor, action }),
+    mutationFn: (turn: PlayerTurn) => runTurnAndWait(game, { kind: "player", actor, turn }),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["games", game, "view"] }),

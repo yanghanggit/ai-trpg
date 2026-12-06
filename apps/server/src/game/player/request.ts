@@ -1,12 +1,14 @@
 /**
- * 玩家动作的请求形状：一个 `kind` + 该动作自己的参数。
+ * 玩家回合的请求形状：至多一条动作，加上一批认知。
  *
- * 与 `agent-game` 的子命令一一对应（`say` ↔ `player-say`，`ask-route` ↔ `ask-route`），
+ * 与 `agent-game` 的子命令一一对应（`say` ↔ `player-say`，`identities` ↔ `player-recognize-identity`），
  * 所以路由 schema、HTTP 客户端与落账分派共用这一份定义，不各写一套。
+ *
+ * 认知不是动作：它不占那一个动作名额，因此可以和一条动作同车走同一个回合。
  */
 
 import { z } from "zod";
-import { EQUIPMENT_SLOTS } from "../game/kernel/types";
+import { EQUIPMENT_SLOTS } from "../kernel/types";
 
 const text = (label: string) => z.string().trim().min(1, `需要 ${label}`);
 
@@ -62,16 +64,6 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
     item: nameOrNames.optional(),
     slot: slotOrSlots.optional(),
   }),
-  z.object({
-    kind: z.literal("recognize-identity"),
-    target: text("target"),
-    name: text("name"),
-  }),
-  z.object({
-    kind: z.literal("ask-route"),
-    from: z.string().trim().min(1).optional(),
-    to: text("to"),
-  }),
 ]);
 
 export type PlayerActionRequest = z.infer<typeof playerActionSchema>;
@@ -97,3 +89,30 @@ export const playerActionBodySchema = playerActionSchema.superRefine((action, ct
     ctx.addIssue({ code: "custom", message: "use 的 anchor 只能与 stage 一起使用" });
   }
 });
+
+/** 认知：目标与舞台都按玩家视角写（真名、`#编号` 或 id），由引擎归一。 */
+export const playerTurnFields = {
+  action: playerActionBodySchema.optional(),
+  identities: z
+    .array(z.object({ target: text("target"), name: text("name") }))
+    .min(1)
+    .optional(),
+  routes: z
+    .array(z.object({ from: text("from").optional(), to: text("to") }))
+    .min(1)
+    .optional(),
+};
+
+/** 空回合不是这里的事：`/turns/pass` 才是「没有动作也没有认知」的那一回合。 */
+export function requireTurnContent(
+  turn: { action?: unknown; identities?: unknown[]; routes?: unknown[] },
+  ctx: z.RefinementCtx,
+): void {
+  if (turn.action === undefined && turn.identities === undefined && turn.routes === undefined) {
+    ctx.addIssue({ code: "custom", message: "需要一条动作或一批认知" });
+  }
+}
+
+export const playerTurnSchema = z.object(playerTurnFields).superRefine(requireTurnContent);
+
+export type PlayerTurnRequest = z.infer<typeof playerTurnSchema>;

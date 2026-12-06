@@ -888,7 +888,7 @@ export type ActorTurnResult = TurnDelivery & {
    *
    * 玩家入口的换装编辑是 `false`：它落了账，但回合还在玩家手上——所以不记顺位。
    */
-  endedTurn: boolean;
+  countedTurn: boolean;
   /** 本次行动之后逐个收尾的死者；失败不回滚这次行动，但要让上层看得见。 */
   death?: DeathSettlement[];
   /** 本次行动触发的死亡任务；job 模式留给上层入队，inline 模式已跑完。 */

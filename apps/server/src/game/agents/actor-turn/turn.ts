@@ -259,7 +259,7 @@ export async function runActorTurn(
     loopSuccess: loop.success,
     needsStage: applied.needsStage ?? false,
     // 模型的一次行动永远是一个回合。
-    endedTurn: true,
+    countedTurn: true,
     ...(applied.death ? { death: applied.death } : {}),
     ...(applied.deathTasks ? { deathTasks: applied.deathTasks } : {}),
   };

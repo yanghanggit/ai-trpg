@@ -21,18 +21,20 @@ export type ActionOrder = components["schemas"]["ActionOrder"];
 export type StageRoster = components["schemas"]["GameStageMap"]["stages"][number];
 
 /** 玩家动作的请求体：契约里那份可判别联合，调用方不必再抄一遍。 */
-export type PlayerAction = paths["/api/v1/games/{game}/actors/{actor}/actions"]["post"] extends {
+/** 一次玩家回合的请求体：动作可省，认知可省，至少一样。 */
+export type PlayerTurn = paths["/api/v1/games/{game}/actors/{actor}/actions"]["post"] extends {
   requestBody: { content: { "application/json": infer Body } };
 }
-  ? Body extends { action: infer Action }
-    ? Action
-    : never
+  ? Omit<Body, "expectedVersion">
   : never;
+
+/** 回合里那一条动作；不带动词时是 `never`。 */
+export type PlayerAction = NonNullable<PlayerTurn["action"]>;
 
 /** 一个回合的请求：调用方只负责把它们排成一次请求。 */
 export type TurnRequest =
   | { kind: "npc"; actor: string; expectedVersion?: number }
-  | { kind: "player"; actor: string; action: PlayerAction; expectedVersion?: number }
+  | { kind: "player"; actor: string; turn: PlayerTurn; expectedVersion?: number }
   | {
       kind: "stage";
       /** 舞台引用：编排给 id（服务端 id 与名字都收，名字重了会要求改 id）。 */

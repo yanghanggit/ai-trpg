@@ -9,6 +9,7 @@ export {
   advanceEach,
   needsStageOf,
   type PlayerAction,
+  type PlayerTurn,
   type Reader,
   type StageRoster,
   stageOfActor,

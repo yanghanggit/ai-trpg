@@ -322,7 +322,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
     const job = await enqueuePlayerTurn(handle.db, game, {
       actor: "守烬人",
-      action: { kind: "wait" },
+      turn: { action: { kind: "wait" } },
     });
     expect(await drain()).toBe(1);
 
@@ -363,7 +363,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
     const job = await enqueuePlayerTurn(handle.db, game, {
       actor: lead.actorName,
-      action: { kind: "wait" },
+      turn: { action: { kind: "wait" } },
     });
     expect(await drain()).toBe(1);
 

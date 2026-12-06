@@ -74,7 +74,7 @@ export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
         }
         // 我的那一席：`wait` 是一个真动作，不是空记录。
         if (waiting.length > 0 && stageId !== undefined && stageName !== undefined) {
-          const job = await submit({ kind: "wait" });
+          const job = await submit({ action: { kind: "wait" } });
           const after = await advanceAfterPlayer(
             port,
             { id: stageId, name: stageName },

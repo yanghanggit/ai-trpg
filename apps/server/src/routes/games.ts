@@ -40,7 +40,7 @@ import {
   memoryOp,
   nameLeaksOp,
   passTurn,
-  playerActionBodySchema,
+  playerTurnFields,
   probeOp,
   readActionOrderOp,
   readActorActions,
@@ -57,6 +57,7 @@ import {
   readVisitedStages,
   releaseControlOp,
   removeActionOrderOp,
+  requireTurnContent,
   settleDeaths,
   snapshotOp,
   storyOp,
@@ -181,10 +182,13 @@ const stageTurnBody = z.object({
 });
 
 /** 玩家动作的入队形状：动作本身仍是那份 discriminated union，只是外面多一层。 */
-const playerTurnBody = z.object({
-  action: playerActionBodySchema,
-  ...turnVersionBody,
-});
+/** 玩家回合：至多一条动作，可带认知，至少一样；空回合走 `/turns/pass`。 */
+const playerTurnBody = z
+  .object({
+    ...playerTurnFields,
+    ...turnVersionBody,
+  })
+  .superRefine(requireTurnContent);
 
 const appearanceTurnBody = z.object({
   actors: z.array(z.string().trim().min(1)).min(1, "需要至少一个 actor 名"),
@@ -896,10 +900,11 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["actions"],
-          summary: "入队一个玩家动作：一次提交就是一个回合",
+          summary: "入队一个玩家回合：至多一条动作，可带一批认知",
           description:
-            "动作本身就是回合：入队后立刻返回作业，落账与记账在作业里完成。" +
-            "一个 `kind` 对应 `agent-game` 的一个 `player-*` 子命令。",
+            "一次提交就是一个回合：入队后立刻返回作业，落账与记账在作业里完成。" +
+            "`action` 对应 `agent-game` 的一个 `player-*` 子命令；`identities` / `routes` " +
+            "是认知，不占动作名额，可以和动作同车。",
           params: actorParams,
           body: playerTurnBody,
           response: { 202: z.object({ job: turnJobSchema }) },
@@ -908,12 +913,11 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       async (request, reply) => {
         const user = await requireUser(db(), request);
         await requireGameOwner(db(), request.params.game, user);
+        const { expectedVersion, ...turn } = request.body;
         const job = await enqueuePlayerTurn(db(), request.params.game, {
           actor: request.params.actor,
-          action: request.body.action,
-          ...(request.body.expectedVersion === undefined
-            ? {}
-            : { expectedVersion: request.body.expectedVersion }),
+          turn,
+          ...(expectedVersion === undefined ? {} : { expectedVersion }),
         });
         return reply.code(202).send({ job: toJobView(job) });
       },

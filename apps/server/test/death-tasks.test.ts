@@ -136,7 +136,7 @@ describe.skipIf(!testDatabaseUrl)("death tasks", () => {
       handle.db,
       created.game.slug,
       "守烬人",
-      { kind: "strike", target: "提灯修士" },
+      { action: { kind: "strike", target: "提灯修士" } },
       { service, inferenceService: service, deathDispatch: "job" },
     );
     expect(service.calls).toBe(0);

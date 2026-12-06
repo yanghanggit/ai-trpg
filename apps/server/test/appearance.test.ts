@@ -196,7 +196,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     );
 
     expect(result.ok).toBe(true);
-    expect(result.endedTurn).toBe(false);
+    expect(result.countedTurn).toBe(false);
     expect(service.calls).toBe(0);
     expect((await submitWear(created.game.slug, "奥德里克", service)).ok).toBe(true);
     expect(service.calls).toBe(1);

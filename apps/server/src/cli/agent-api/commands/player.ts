@@ -8,6 +8,7 @@
 import type { Command, Option } from "commander";
 import { z } from "zod";
 import { EQUIPMENT_SLOTS } from "../../../game/kernel/types";
+import type { PlayerActionRequest, PlayerTurnRequest } from "../../../game/player/request";
 import {
   actorOption,
   actorRef,
@@ -18,6 +19,7 @@ import {
   optionalOption,
   requiredOption,
 } from "../../args";
+import { type CognitionFlags, cognitionFields, cognitionOptions, turnOf } from "../../player-turn";
 import { addApiCommand } from "../command";
 import { runTurnJob } from "../jobs";
 
@@ -26,7 +28,6 @@ const GROUP = "玩家动作";
 const gameAndActor = { game: gameRef, actor: actorRef };
 
 const message = () => requiredOption("--message <text>", "内容文本");
-const reason = () => optionalOption("--reason <text>", "记入记忆的理由");
 const target = (flags = "--target <actorName>", description = "目标 actor 名称") =>
   requiredOption(flags, description);
 const item = () => requiredOption("--item <name>", "道具名");
@@ -36,17 +37,14 @@ const items = () => requiredOption("--item <names...>", "道具名；可重复�
 const slots = () =>
   optionalOption("--slot <slots...>", "可选：要脱下的槽位（weapon / armor / accessory），可重复");
 
-const reasonField = z.string().trim().min(1).optional();
 const talkInput = z.object({
   ...gameAndActor,
   target: actorRef,
   message: nonEmptyText("--message"),
-  reason: reasonField,
 });
 const announceInput = z.object({
   ...gameAndActor,
   message: nonEmptyText("--message"),
-  reason: reasonField,
 });
 const controlInput = z.object({ ...gameAndActor });
 const targetInput = z.object({ ...gameAndActor, target: actorRef });
@@ -99,36 +97,47 @@ const recognizeInput = z.object({
 
 type PlayerSpec<T extends z.ZodType> = {
   command: string;
-  kind: string;
+  /** 动作种类；纯认知的命令没有动作。 */
+  kind?: PlayerActionRequest["kind"];
   summary: string;
   options: Option[];
   schema: T;
-  body: (input: z.infer<T>) => Record<string, unknown>;
+  body?: (input: z.infer<T>) => Record<string, unknown>;
+  cognition?: (input: z.infer<T>) => Pick<PlayerTurnRequest, "identities" | "routes">;
 };
 
-/** 提交一个动作：所有 `player-*` 共用的执行体；一个动作就是一个回合作业（换装是编辑，不占回合）。 */
+/** 提交一个回合：所有 `player-*` 共用的执行体；一个动作就是一个回合作业（换装是编辑，不占回合）。 */
 function actionCommand<T extends z.ZodType>(program: Command, spec: PlayerSpec<T>): void {
   addApiCommand(program, {
     name: spec.command,
     group: GROUP,
     summary: spec.summary,
-    options: [...spec.options, optionalOption("--expected-version <n>", "执行开始时比对")],
-    schema: spec.schema.and(
-      z.object({ expectedVersion: z.coerce.number().int().min(0).optional() }),
-    ),
+    options: [
+      ...spec.options,
+      ...cognitionOptions(),
+      optionalOption("--expected-version <n>", "执行开始时比对"),
+    ],
+    schema: spec.schema
+      .and(z.object(cognitionFields))
+      .and(z.object({ expectedVersion: z.coerce.number().int().min(0).optional() })),
     run: async (input, client) => {
       const parsed = input as z.infer<T> & {
         game: string;
         actor: string;
         expectedVersion?: number;
-      };
+      } & CognitionFlags;
+      // 动作参数的合法形状由服务端的 zod 契约校验，CLI 只负责装包。
+      const action =
+        spec.kind === undefined
+          ? undefined
+          : ({ kind: spec.kind, ...spec.body?.(input) } as PlayerActionRequest);
       return {
         job: await runTurnJob(
           client,
           parsed.game,
           `/actors/${encodeURIComponent(parsed.actor)}/actions`,
           {
-            action: { kind: spec.kind, ...spec.body(input) },
+            ...turnOf(parsed, action, spec.cognition?.(input)),
             ...(parsed.expectedVersion === undefined
               ? {}
               : { expectedVersion: parsed.expectedVersion }),
@@ -171,42 +180,36 @@ export function registerPlayerCommands(program: Command): void {
     command: "player-say",
     kind: "say",
     summary: "对同舞台目标说一句（占一个行动）",
-    options: [gameOption(), actorOption(), target(), message(), reason()],
+    options: [gameOption(), actorOption(), target(), message()],
     schema: talkInput,
-    body: (input) => ({ target: input.target, message: input.message, reason: input.reason }),
+    body: (input) => ({ target: input.target, message: input.message }),
   });
 
   actionCommand(program, {
     command: "player-whisper",
     kind: "whisper",
     summary: "私语：只有目标听见",
-    options: [gameOption(), actorOption(), target(), message(), reason()],
+    options: [gameOption(), actorOption(), target(), message()],
     schema: talkInput,
-    body: (input) => ({ target: input.target, message: input.message, reason: input.reason }),
+    body: (input) => ({ target: input.target, message: input.message }),
   });
 
   actionCommand(program, {
     command: "player-announce",
     kind: "announce",
     summary: "对全场宣告",
-    options: [gameOption(), actorOption(), message(), reason()],
+    options: [gameOption(), actorOption(), message()],
     schema: announceInput,
-    body: (input) => ({ message: input.message, reason: input.reason }),
+    body: (input) => ({ message: input.message }),
   });
 
   actionCommand(program, {
     command: "player-call",
     kind: "call",
     summary: "跨舞台传音：双方需会 call，目标必须用真名",
-    options: [
-      gameOption(),
-      actorOption(),
-      target("--target <trueName>", "目标的真名"),
-      message(),
-      reason(),
-    ],
+    options: [gameOption(), actorOption(), target("--target <trueName>", "目标的真名"), message()],
     schema: talkInput,
-    body: (input) => ({ target: input.target, message: input.message, reason: input.reason }),
+    body: (input) => ({ target: input.target, message: input.message }),
   });
 
   actionCommand(program, {
@@ -390,7 +393,6 @@ export function registerPlayerCommands(program: Command): void {
 
   actionCommand(program, {
     command: "player-recognize-identity",
-    kind: "recognize-identity",
     summary: "把目标记成某个名字（只改自己的记忆，不占行动）",
     options: [
       gameOption(),
@@ -399,12 +401,11 @@ export function registerPlayerCommands(program: Command): void {
       requiredOption("--as <name>", "自己记下的名字"),
     ],
     schema: recognizeInput,
-    body: (input) => ({ target: input.target, name: input.as }),
+    cognition: (input) => ({ identities: [{ target: input.target, name: input.as }] }),
   });
 
   actionCommand(program, {
     command: "ask-route",
-    kind: "ask-route",
     summary: "回忆从 A 到 B 怎么走（只写自己的认知，不占行动）",
     options: [
       gameOption(),
@@ -417,7 +418,9 @@ export function registerPlayerCommands(program: Command): void {
       from: z.string().trim().min(1).optional(),
       to: nonEmptyText("--to"),
     }),
-    body: (input) => ({ from: input.from, to: input.to }),
+    cognition: (input) => ({
+      routes: [{ to: input.to, ...(input.from === undefined ? {} : { from: input.from }) }],
+    }),
   });
 
   addApiCommand(program, {

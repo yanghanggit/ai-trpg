@@ -269,6 +269,53 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
   });
 
+  it("玩家回合可以只带认知；空请求被拒", async () => {
+    const slug = `${SLUG}-cognition`;
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/games",
+      headers: auth,
+      payload: { seed: "dark-fantasy:broken-bridge-inn", slug },
+    });
+    expect(created.statusCode).toBe(200);
+
+    const empty = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/actors/无名旅人/actions`,
+      headers: auth,
+      payload: {},
+    });
+    expect(empty.statusCode).toBe(400);
+
+    const queued = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/actors/无名旅人/actions`,
+      headers: auth,
+      payload: { identities: [{ target: "温娜", name: "老板娘" }] },
+    });
+    expect(queued.statusCode).toBe(202);
+    const jobId = (queued.json() as { job: { jobId: string } }).job.jobId;
+
+    const worker = new JobWorker({
+      store: new JobStore(handle.db),
+      registry: createTurnJobRegistry({
+        db: () => handle.db,
+        services: () => ({ service: unusedService, inferenceService: unusedService }),
+      }),
+      queues: [TURN_QUEUE, DEATH_QUEUE],
+    });
+    expect(await worker.runOnce()).toBe(1);
+
+    const finished = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${slug}/jobs/${jobId}`,
+      headers: auth,
+    });
+    expect(finished.json()).toMatchObject({
+      job: { status: "succeeded", result: { ok: true, actions: [] } },
+    });
+  });
+
   it("运维不能以角色身份写入：接管与玩家动作都只属于局主", async () => {
     const slug = `${SLUG}-operator`;
     const created = await app.inject({

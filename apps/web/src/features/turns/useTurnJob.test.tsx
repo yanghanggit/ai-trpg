@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PlayerAction } from "./api";
+import type { PlayerTurn } from "./api";
 import { isTerminalJob, outcomeOf, type TurnJob } from "./turnJob";
 
 function job(overrides: Partial<TurnJob> = {}): TurnJob {
@@ -48,7 +48,7 @@ describe("作业终态", () => {
   });
 
   it("动作类型来自契约，不是客户端抄的联合", () => {
-    const action: PlayerAction = { kind: "wait" };
-    expect(action.kind).toBe("wait");
+    const turn: PlayerTurn = { action: { kind: "wait" } };
+    expect(turn.action?.kind).toBe("wait");
   });
 });
