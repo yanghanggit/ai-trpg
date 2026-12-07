@@ -53,7 +53,7 @@ const deckCollisionDetection: CollisionDetection = (args) => {
 };
 
 /**
- * 我的牌：四个自由容器，卡片可以跨行拖动。
+ * 牌库：四个自由容器，卡片可以跨行拖动。
  *
  * 牌里只有道具：主角是舞台画布上的一张卡，不跟着牌一起整理。
  *
@@ -212,7 +212,7 @@ export default function DeckDialog({
   }
 
   return (
-    <Dialog title="我的牌" variant="deck" onClose={onClose}>
+    <Dialog title="牌库" variant="deck" onClose={onClose}>
       <div className="deck">
         <DndContext
           sensors={sensors}

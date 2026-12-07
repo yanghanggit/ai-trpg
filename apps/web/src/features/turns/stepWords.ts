@@ -29,7 +29,10 @@ function merge(names: readonly string[]): string[] {
 }
 
 /** 一个人在我眼里叫什么；感知名单里没有就是 `??`。 */
-function nameIn(roster: readonly { actorId: string; name: string }[], actorId: string): string {
+export function nameIn(
+  roster: readonly { actorId: string; name: string }[],
+  actorId: string,
+): string {
   return roster.find((actor) => actor.actorId === actorId)?.name ?? "??";
 }
 

@@ -208,7 +208,7 @@ describe("mock 目录", () => {
     fireEvent.click(within(detail).getByRole("button", { name: /灰羊毛围巾/ }));
     await commitWear(detail);
 
-    expect(screen.getByRole("button", { name: /行动/ })).toBeInTheDocument();
+    expect(document.querySelector(".play-fab")).not.toBeNull();
     expect(screen.getByRole("button", { name: "记录（2 条未读）" })).toBeInTheDocument();
   });
 
@@ -222,7 +222,7 @@ describe("mock 目录", () => {
 
     // 牌里只有道具：主角不跟着牌一起整理。
     fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
-    const deck = screen.getByRole("dialog", { name: "我的牌" });
+    const deck = screen.getByRole("dialog", { name: "牌库" });
     expect(within(deck).queryByRole("button", { name: /主角/ })).not.toBeInTheDocument();
     fireEvent.click(within(deck).getByRole("button", { name: "关闭" }));
 
@@ -256,7 +256,7 @@ describe("mock 目录", () => {
     await commitWear(detail);
     expect(screen.getByRole("button", { name: /旧斗篷/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "记录（1 条未读）" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /行动/ })).toBeInTheDocument();
+    expect(document.querySelector(".play-fab")).not.toBeNull();
   });
 
   it("卸下武器之后，动作清单里就没有挥击了", async () => {
@@ -364,6 +364,15 @@ describe("mock 目录", () => {
     // 本舞台那位我叫得出名字；灶房与后院的人不在眼前，重名合并成 ?? ×2。
     const key = screen.getByRole("button", { name: "温娜 · ?? ×2 · 行动" });
     expect(key.getAttribute("title")).toBe("按下去走他们这几步");
+
+    // 键上装不下全名，小键里一个个列出来。
+    fireEvent.click(screen.getByRole("button", { name: "即将行动" }));
+    const dialog = screen.getByRole("dialog", { name: "即将行动" });
+    expect(dialog).toHaveTextContent("3 人");
+    expect(within(dialog).getByText("温娜")).toBeInTheDocument();
+    expect(within(dialog).getByText("炉厅")).toBeInTheDocument();
+    expect(within(dialog).getAllByText("??")).toHaveLength(2);
+    expect(within(dialog).getAllByText("别处")).toHaveLength(2);
   });
 
   it("每屏的状态就是那个剧本 fixture 的记录，剧本名写在屏上", () => {

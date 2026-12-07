@@ -19,6 +19,8 @@ export type Sheet =
   | { kind: "settings" }
   | { kind: "menu" }
   | { kind: "deck" }
+  // 这一按会推谁：运行键旁边那颗小键打开，不受「键上只写得下三个」的限制。
+  | { kind: "stepActors" }
   | { kind: "exit"; node: MapNode }
   | { kind: "anchor"; anchor: GameView["stage"]["anchors"][number] }
   // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。

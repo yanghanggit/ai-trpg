@@ -1641,6 +1641,88 @@ code {
   letter-spacing: 0.02em;
 }
 
+/* 运行键与它右上角那枚名单键：圆键四角本来就是空的，角标贴在那儿，
+   既不挤占「牌库 + 三行」那条键，也不吃圆键自己的点击。 */
+.seat-console__play {
+  position: relative;
+}
+
+/* 「按下去推谁」：挂在运行键左侧外面——不压圆、也不挤上方那排键；
+   直径按点击目标给，字号跟着放大到看得清。 */
+.seat-console__who {
+  position: absolute;
+  right: calc(100% + 14px);
+  bottom: 24px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgb(18 25 34 / 88%);
+  color: var(--muted);
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.seat-console__who:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.seat-console__who:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* 「这一按推谁」：一个人一行，行尾是他所在的那一处。 */
+.step-actors {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step-actors__entry {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.step-actors__entry--dead {
+  color: var(--muted);
+}
+
+.step-actors__mark {
+  width: 1em;
+  color: var(--accent);
+  text-align: center;
+}
+
+.step-actors__entry--dead .step-actors__mark {
+  color: var(--muted);
+}
+
+.step-actors__name {
+  font-weight: 600;
+}
+
+.step-actors__note {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.step-actors__empty {
+  margin: 0;
+  color: var(--muted);
+}
+
 /* 右下角这颗键用颜色回答「这一下是谁的回合」：
    暖金 = 轮到我（此时写「空过」），冷蓝 = 推动下一位（写「行动」），灰 = 顺位没跑起来（「播放」）。
    字仍然是主读法，颜色只是把状态铺满整颗键，手牌上不再另画回合标记。 */

@@ -13,6 +13,7 @@ import type { ApiFailure } from "../../api/describeApiError";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameView } from "../../features/games/useGameView";
+import { describeStepActors } from "../../features/turns/stepActors";
 import { describeStep } from "../../features/turns/stepWords";
 import {
   type DraftMove,
@@ -41,6 +42,7 @@ import WorldPanel from "./panels/WorldPanel";
 import RenameDialog from "./RenameDialog";
 import SeatConsole from "./SeatConsole";
 import SettingsDialog from "./SettingsDialog";
+import StepActorsDialog from "./StepActorsDialog";
 import { SELF_CARD_DROP_ID, STAGE_SURFACE_DROP_ID, selfCardUnder } from "./stage/dropIntent";
 import StageBubbles from "./stage/StageBubbles";
 import StageCanvas from "./stage/StageCanvas";
@@ -163,7 +165,7 @@ export default function StagePage({
   }));
   /** 这一按会推谁：`lanes` 下可能好几个，名字按我的视角写在 `describeStep` 里。 */
   const stepView = describeStep(order?.nextActors, stage.actors);
-  /** 现在是不是我的回合：换装只在轮到自己时才落账（它不烧回合，但仍是这一轮的事）。 */
+  /** 现在是不是我的回合：换装只在轮到自己时才落账（它不烧回合，但仍是这一回合的事）。 */
   const myTurn = order?.nextActors.some((next) => next.actorId === viewer.actorId) ?? false;
   /**
    * 这一身改过、外观还欠一次重算：这个回合能做的只剩「更新外观」（空过）。
@@ -453,6 +455,17 @@ export default function StagePage({
             <PeoplePanel view={view} />
           </Dialog>
         );
+      case "stepActors":
+        return (
+          <StepActorsDialog
+            actors={describeStepActors(order?.nextActors, stage.actors, {
+              actorId: viewer.actorId,
+              stageId: stage.id,
+              stageName: stage.name,
+            })}
+            onClose={close}
+          />
+        );
       case "world":
         return (
           <Dialog title="基本世界信息" onClose={close}>
@@ -620,13 +633,23 @@ export default function StagePage({
               onSelectRow={deck.setActiveRow}
               play={
                 play === undefined ? null : (
-                  <PlayKey
-                    tone={playTone}
-                    parts={playParts}
-                    title={playHint}
-                    pending={play.pending}
-                    onPress={step}
-                  />
+                  <div className="seat-console__play">
+                    <button
+                      type="button"
+                      className="seat-console__who"
+                      aria-label="即将行动"
+                      onClick={() => open({ kind: "stepActors" })}
+                    >
+                      <span aria-hidden="true">⚑</span>
+                    </button>
+                    <PlayKey
+                      tone={playTone}
+                      parts={playParts}
+                      title={playHint}
+                      pending={play.pending}
+                      onPress={step}
+                    />
+                  </div>
                 )
               }
             />

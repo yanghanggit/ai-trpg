@@ -47,6 +47,17 @@ function orderWithLanes(
   return {
     ...order,
     strategy: "lanes",
+    // 槽位与名单同源：名字表、进度表读的是这两份，不能一个有一个没有。
+    slots: heads.map((head) => ({
+      actorId: head.actorId,
+      actorName: head.actorId,
+      agility: 5,
+      laneId: head.laneId,
+      control: "agent" as const,
+      alive: true,
+      acted: false,
+      empty: false,
+    })),
     nextActors: heads.map((head) => ({
       actorId: head.actorId,
       actorName: head.actorId,
@@ -54,6 +65,7 @@ function orderWithLanes(
       alive: true,
       laneId: head.laneId,
     })),
+    worldPending: false,
   };
 }
 
@@ -355,7 +367,46 @@ describe("StagePage", () => {
     });
 
     expect(screen.getByRole("button", { name: "拾骨人伊莱 · 等待" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /行动/ })).not.toBeInTheDocument();
+    // 别的车道不挤进这颗键；完整名单在「即将行动」里看。
+    expect(screen.queryByText("??")).not.toBeInTheDocument();
+  });
+
+  it("小键说清这一按推谁：键上装不下的名字都在这里", () => {
+    renderGame("active", {
+      order: orderWithLanes(gameOrders["dark-fantasy:crow-grave"]?.graveyard, [
+        { actorId: "a2", laneId: "st1" },
+        { actorId: "x9", laneId: "st2" },
+      ]),
+      play: { pending: false, onStep: vi.fn() },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "即将行动" }));
+    const dialog = screen.getByRole("dialog", { name: "即将行动" });
+    expect(dialog).toHaveTextContent("2 人");
+    expect(within(dialog).getByText("收尸人卡尔")).toBeInTheDocument();
+    // 本舞台写舞台名，别处只写「别处」。
+    expect(within(dialog).getByText("鸦葬岗")).toBeInTheDocument();
+    expect(within(dialog).getByText("别处")).toBeInTheDocument();
+    expect(within(dialog).getByText("??")).toBeInTheDocument();
+  });
+
+  it("轮到我时：键上只有我的计划，小键里仍看得到别人在等", () => {
+    renderGame("active", {
+      order: orderWithLanes(gameOrders["dark-fantasy:crow-grave"]?.graveyard, [
+        { actorId: "a1", laneId: "st1" },
+        { actorId: "x9", laneId: "st2" },
+      ]),
+      draft: EMPTY_DRAFT,
+      play: { pending: false, onStep: vi.fn() },
+    });
+
+    expect(screen.getByRole("button", { name: "拾骨人伊莱 · 等待" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "即将行动" }));
+    const dialog = screen.getByRole("dialog", { name: "即将行动" });
+    // 我那一行标「你」，另一条车道的人也在。
+    expect(within(dialog).getByText("拾骨人伊莱")).toBeInTheDocument();
+    expect(within(dialog).getByText("你")).toBeInTheDocument();
+    expect(within(dialog).getByText("??")).toBeInTheDocument();
   });
 
   it("「主角」卡保留独立语义：视觉与道具卡同一套", () => {
@@ -546,14 +597,14 @@ describe("StagePage", () => {
 
     // 点行只切当前行，不打开牌库。
     fireEvent.click(screen.getByRole("button", { name: /第 II 行，0 张/ }));
-    expect(screen.queryByRole("dialog", { name: "我的牌" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "牌库" })).not.toBeInTheDocument();
     expect(screen.getByText("这一行还没有牌")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).toHaveClass("seat-key--active");
 
     // 牌库入口是四个按钮里的第一个。
     fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
 
-    const deck = screen.getByRole("dialog", { name: "我的牌" });
+    const deck = screen.getByRole("dialog", { name: "牌库" });
     // 牌里只有道具：主角是画布上的一张卡，不跟着牌一起整理。
     expect(within(deck).queryByRole("button", { name: /主角/ })).not.toBeInTheDocument();
     expect(within(deck).getByRole("button", { name: /饰品 旧骨哨/ })).toBeInTheDocument();
@@ -567,7 +618,7 @@ describe("StagePage", () => {
     renderGame();
 
     fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
-    const deck = screen.getByRole("dialog", { name: "我的牌" });
+    const deck = screen.getByRole("dialog", { name: "牌库" });
     expect(within(deck).queryByRole("button", { name: /主角/ })).not.toBeInTheDocument();
     fireEvent.click(within(deck).getByRole("button", { name: "关闭" }));
 
@@ -580,7 +631,7 @@ describe("StagePage", () => {
     renderGame();
 
     fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
-    const deck = screen.getByRole("dialog", { name: "我的牌" });
+    const deck = screen.getByRole("dialog", { name: "牌库" });
     fireEvent.click(within(deck).getByRole("button", { name: /饰品 旧骨哨/ }));
 
     // 牌库上层用宽详情；未穿的只读——穿上仍从手牌拖进立绘区。
@@ -589,10 +640,10 @@ describe("StagePage", () => {
     expect(document.querySelector(".item-detail--modal")).not.toBeNull();
     expect(within(item).queryByRole("button", { name: "穿上" })).not.toBeInTheDocument();
     expect(within(item).queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
-    expect(screen.getByRole("dialog", { name: "我的牌" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "牌库" })).toBeInTheDocument();
 
     fireEvent.click(within(item).getByRole("button", { name: "关闭" }));
-    expect(screen.getByRole("dialog", { name: "我的牌" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "牌库" })).toBeInTheDocument();
   });
 
   it("点已装备的道具就是脱下：一次真实提交，界面等真结果", async () => {
