@@ -1,23 +1,79 @@
-import { useMemo } from "react";
+import {
+  type Edge,
+  type EdgeProps,
+  getStraightPath,
+  Handle,
+  type Node,
+  type NodeProps,
+  Position,
+  ReactFlow,
+  ReactFlowProvider,
+  useInternalNode,
+  useReactFlow,
+  useViewportStore,
+} from "@xyflow/react";
+import "@xyflow/react/dist/base.css";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { GameView } from "../../../features/games/useGameView";
-import { useCanvasPan } from "../useCanvasPan";
 import { knownMapOf, layoutKnownMap, type MapEdge, type MapNode } from "./mapView";
 
-const headcountOf = (node: MapNode): number => node.headcount ?? 0;
-
 /** 节点上写什么：有名字写名字，没名字就写它现在唯一的脸——编号。 */
-const labelOf = (node: MapNode): string => node.name ?? node.ref ?? "#?";
+const labelOf = (node: MapNode): string => node.name ?? node.ref;
 
-/** 那边有几个人：封着的路一无所知，就不写，别拿 0 冒充「看过了」。 */
-function Headcount({ node }: { node: MapNode }) {
-  if (node.headcount === null) {
-    return null;
-  }
+type PlaceData = { place: MapNode };
+type PassageData = { passage: MapEdge };
+
+type PlaceNode = Node<PlaceData, "place">;
+type PassageEdge = Edge<PassageData, "passage">;
+
+/**
+ * 一个地方：地图上的小胶囊。
+ *
+ * 两个不可见的端口只为让 xyflow 知道这条边挂在哪个节点上；线本身不走端口，
+ * 由 `PassageEdge` 自己算两个中心的连线——我们的图没有「端口」这个概念。
+ */
+function PlaceNodeView({ data }: NodeProps<PlaceNode>) {
+  const { place } = data;
   return (
-    <span className="map-marker__count" aria-hidden="true">
-      {node.headcount} 人
-    </span>
+    <>
+      <Handle type="target" position={Position.Left} id="in" isConnectable={false} />
+      <Handle type="source" position={Position.Right} id="out" isConnectable={false} />
+      <button
+        type="button"
+        className={`map-marker map-marker--${place.kind} nodrag`}
+        aria-label={`${place.kind === "current" ? "此刻" : place.link?.state === "sealed" ? "封着" : "通路"} ${labelOf(place)}${
+          place.headcount === null ? "" : ` · ${place.headcount} 人`
+        }`}
+      >
+        <span className="map-marker__icon" aria-hidden="true" />
+        <span className="map-marker__name">{labelOf(place)}</span>
+        {/* 没名字时编号就是标签本身，不再重复一遍。 */}
+        {place.name === null ? null : (
+          <span className="map-marker__ref" aria-hidden="true">
+            {place.ref}
+          </span>
+        )}
+        {place.headcount === null ? null : (
+          <span className="map-marker__count" aria-hidden="true">
+            {place.headcount} 人
+          </span>
+        )}
+      </button>
+    </>
   );
+}
+
+/** 中点坐标与方向单位向量：箭头与横杠都画在这里。 */
+function midpointBetween(from: { x: number; y: number }, to: { x: number; y: number }) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy) || 1;
+  return {
+    x: (from.x + to.x) / 2,
+    y: (from.y + to.y) / 2,
+    ux: dx / length,
+    uy: dy / length,
+  };
 }
 
 /**
@@ -25,17 +81,11 @@ function Headcount({ node }: { node: MapNode }) {
  * 两头都通的时候不画——没有方向要说。
  */
 function arrowAt(from: { x: number; y: number }, to: { x: number; y: number }) {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const length = Math.hypot(dx, dy) || 1;
-  const ux = dx / length;
-  const uy = dy / length;
-  const mx = (from.x + to.x) / 2;
-  const my = (from.y + to.y) / 2;
+  const { x, y, ux, uy } = midpointBetween(from, to);
   const size = 7;
-  const tip = `${mx + ux * size},${my + uy * size}`;
-  const baseX = mx - ux * size * 0.4;
-  const baseY = my - uy * size * 0.4;
+  const tip = `${x + ux * size},${y + uy * size}`;
+  const baseX = x - ux * size * 0.4;
+  const baseY = y - uy * size * 0.4;
   const left = `${baseX - uy * size * 0.6},${baseY + ux * size * 0.6}`;
   const right = `${baseX + uy * size * 0.6},${baseY - ux * size * 0.6}`;
   return `${tip} ${left} ${right}`;
@@ -46,24 +96,89 @@ function arrowAt(from: { x: number; y: number }, to: { x: number; y: number }) {
  * 与那条线正交，长度固定 16，中点落在线上。
  */
 function barAt(from: { x: number; y: number }, to: { x: number; y: number }) {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const length = Math.hypot(dx, dy) || 1;
+  const { x, y, ux, uy } = midpointBetween(from, to);
   const half = 8;
-  const px = (-dy / length) * half;
-  const py = (dx / length) * half;
-  const mx = (from.x + to.x) / 2;
-  const my = (from.y + to.y) / 2;
-  return { x1: mx - px, y1: my - py, x2: mx + px, y2: my + py };
+  return {
+    x1: x - uy * half,
+    y1: y + ux * half,
+    x2: x + uy * half,
+    y2: y - ux * half,
+  };
 }
 
-/** 一条边能走的方向：单向时箭头指向能走的那一头。 */
-function walkable(
-  edge: MapEdge,
-  one: { x: number; y: number },
-  other: { x: number; y: number },
-): [{ x: number; y: number }, { x: number; y: number }] {
-  return edge.passable === "b" ? [other, one] : [one, other];
+/**
+ * 一条通路：一对舞台一条直线，通不通、哪头通都读在线本身上。
+ *
+ * 连线画在两个节点的中心之间，不落在端口上——地图上的地方没有「接口」，
+ * 端口只是给 xyflow 记账用的。
+ */
+function PassageEdgeView({ data, source, target }: EdgeProps<PassageEdge>) {
+  const here = useInternalNode(source);
+  const there = useInternalNode(target);
+  const passage = data?.passage;
+  if (here === undefined || there === undefined || passage === undefined) {
+    return null;
+  }
+
+  // 位置是左上角（`nodeOrigin` 已经把中心折算进去），尺寸要自己加回来才是中心。
+  const centerOf = (node: typeof here) => ({
+    x: node.internals.positionAbsolute.x + (node.measured?.width ?? 0) / 2,
+    y: node.internals.positionAbsolute.y + (node.measured?.height ?? 0) / 2,
+  });
+  const one = centerOf(here);
+  const other = centerOf(there);
+  const sealed = passage.state === "sealed";
+  const [line] = getStraightPath({
+    sourceX: one.x,
+    sourceY: one.y,
+    targetX: other.x,
+    targetY: other.y,
+  });
+
+  return (
+    <>
+      <path d={line} className={`map-edge${sealed ? " map-edge--sealed" : ""}`} />
+      {passage.state === "oneway" ? (
+        <polygon
+          className="map-edge map-edge--arrow"
+          points={arrowAt(
+            passage.passable === "b" ? other : one,
+            passage.passable === "b" ? one : other,
+          )}
+        />
+      ) : null}
+      {sealed ? (
+        <line className="map-edge map-edge--sealed map-edge--bar" {...barAt(one, other)} />
+      ) : null}
+    </>
+  );
+}
+
+/** `nodeTypes` / `edgeTypes` 必须是模块级常量：每次渲染新建一份，xyflow 会把整张图重挂。 */
+const nodeTypes = { place: PlaceNodeView };
+const edgeTypes = { passage: PassageEdgeView };
+
+/**
+ * 世界原点落在视口中心：开局那一间就在画布正中间。
+ *
+ * 只在第一次量到画布尺寸时设一次——之后换屋子、重开地图，看到的还是同一张图，
+ * 位置不跳（布局本身与「当前在哪」无关，见 `layoutKnownMap`）。
+ */
+function CenterOnOrigin() {
+  const width = useViewportStore((state) => state.width);
+  const height = useViewportStore((state) => state.height);
+  const { setViewport } = useReactFlow();
+  const done = useRef(false);
+
+  useEffect(() => {
+    if (done.current || width === 0 || height === 0) {
+      return;
+    }
+    done.current = true;
+    void setViewport({ x: width / 2, y: height / 2, zoom: 1 });
+  }, [setViewport, width, height]);
+
+  return null;
 }
 
 type MapCanvasProps = {
@@ -74,120 +189,82 @@ type MapCanvasProps = {
 };
 
 /**
- * 已知地图的画布：当前舞台是地图上的一个小点，出口与走过的舞台也是小点。
+ * 已知地图的画布：一张 xyflow 的图，节点是地方、边是它们之间真实存在的通路。
  *
  * 地图只放「地方」与「地方之间的路」：点 + 名字 + 一条线。环境、锚点与其它细节
  * 都不在这里，点开舞台点之后才由浮窗处理。节点与通路都来自 `ActorView`，mock 与
  * 正式端走同一条路。
  *
- * 世界原点固定在画布中心（开局那一间就在那儿），拖动只改平移，换屋子不重排：
- * 去处按到访序号落位，只有「此刻能往哪儿走」的临时节点跟着当前舞台。
- * 它是画布右上角那颗键切出来的第二张画布：舞台 ⇄ 世界地图，同一个槽位。
+ * 坐标不由库算：`layoutKnownMap` 给（纯函数，换屋子不重排），库只管视口与交互
+ * （拖动、缩放、命中）。节点不可拖——位置稳定是这张图的需求。
  */
 export default function MapCanvas({ view, onOpenStage, onOpenExit }: MapCanvasProps) {
   const map = useMemo(() => knownMapOf(view), [view]);
   const positions = useMemo(() => layoutKnownMap(map), [map]);
-  const canvas = useCanvasPan();
 
-  const current = map.nodes.find((node) => node.kind === "current");
-  if (current === undefined) {
-    return null;
-  }
-  const leaves = map.nodes.filter((node) => node.kind !== "current");
-  const placeOf = (node: MapNode) => {
-    const position = positions.get(node.id) ?? { x: 0, y: 0 };
-    return { left: position.x, top: position.y };
-  };
+  const nodes = useMemo<PlaceNode[]>(
+    () =>
+      map.nodes.map((place) => ({
+        id: place.id,
+        type: "place" as const,
+        position: positions.get(place.id) ?? { x: 0, y: 0 },
+        data: { place },
+        draggable: false,
+        selectable: false,
+      })),
+    [map, positions],
+  );
+
+  const edges = useMemo<PassageEdge[]>(
+    () =>
+      map.edges.map((passage) => ({
+        id: `${passage.a}|${passage.b}`,
+        type: "passage" as const,
+        source: passage.a,
+        target: passage.b,
+        sourceHandle: "out",
+        targetHandle: "in",
+        data: { passage },
+        selectable: false,
+      })),
+    [map],
+  );
+
+  const openPlace = useCallback(
+    (place: MapNode) => {
+      if (place.kind === "current") {
+        onOpenStage();
+        return;
+      }
+      onOpenExit(place);
+    },
+    [onOpenExit, onOpenStage],
+  );
 
   return (
-    <section
-      className={canvas.dragging ? "map map--dragging" : "map"}
-      aria-label="已知地图"
-      onPointerDown={canvas.startDrag}
-      onPointerMove={canvas.moveDrag}
-      onPointerUp={canvas.endDrag}
-      onPointerCancel={canvas.endDrag}
-      onLostPointerCapture={canvas.endDrag}
-    >
-      <div
-        className="map__world"
-        style={{ transform: `translate(${canvas.pan.x}px, ${canvas.pan.y}px)` }}
-      >
-        <svg className="map__edges" width="1" height="1" aria-hidden="true">
-          {map.edges.map((edge) => {
-            const one = positions.get(edge.a);
-            const other = positions.get(edge.b);
-            if (one === undefined || other === undefined) {
-              return null;
-            }
-            const [from, to] = walkable(edge, one, other);
-            return (
-              <g key={`${edge.a}|${edge.b}`}>
-                <line
-                  x1={one.x}
-                  y1={one.y}
-                  x2={other.x}
-                  y2={other.y}
-                  className={edge.state === "sealed" ? "map-edge map-edge--sealed" : "map-edge"}
-                />
-                {edge.state === "sealed" ? (
-                  <line
-                    {...barAt(one, other)}
-                    className="map-edge map-edge--sealed map-edge--bar"
-                  />
-                ) : null}
-                {edge.state === "oneway" ? (
-                  <polygon points={arrowAt(from, to)} className="map-edge map-edge--arrow" />
-                ) : null}
-              </g>
-            );
-          })}
-        </svg>
-
-        <button
-          type="button"
-          className="map-marker map-marker--current"
-          style={placeOf(current)}
-          aria-label={`此刻 ${view.stage.name} · ${headcountOf(current)} 人`}
-          onClick={onOpenStage}
+    <section className="map" aria-label="已知地图">
+      <ReactFlowProvider>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          nodeOrigin={[0.5, 0.5]}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          nodesFocusable={false}
+          elementsSelectable={false}
+          minZoom={0.5}
+          maxZoom={1.6}
+          // 不传 `preventScrolling={false}`：那一档的语义是「滚轮留给页面」，库会顺手把滚轮缩放
+          // 也关掉（只留 ctrl + 滚轮）。这张图占满一屏，滚轮就该缩它。
+          forceColorMode="dark"
+          // 节点自己是个按钮：点它交给按钮，别让 xyflow 再挑一次停靠点。
+          onNodeClick={(_event, node) => openPlace(node.data.place)}
         >
-          <span className="map-marker__icon" aria-hidden="true" />
-          <span className="map-marker__name">{view.stage.name}</span>
-          <Headcount node={current} />
-        </button>
-
-        {leaves.map((node) => {
-          const content = (
-            <>
-              <span className="map-marker__icon" aria-hidden="true" />
-              <span className="map-marker__name">{labelOf(node)}</span>
-              {/* 没名字时编号就是标签本身，不再重复一遍。 */}
-              {node.ref === null || node.name === null ? null : (
-                <span className="map-marker__ref" aria-hidden="true">
-                  {node.ref}
-                </span>
-              )}
-              <Headcount node={node} />
-            </>
-          );
-          const className = `map-marker map-marker--${node.kind}`;
-          // 每一处都能点开看一眼：地名、编号，以及它与此刻之间那条路。
-          return (
-            <button
-              key={node.id}
-              type="button"
-              className={className}
-              style={placeOf(node)}
-              aria-label={`${node.link?.state === "sealed" ? "封着" : "通路"} ${labelOf(node)}${
-                node.headcount === null ? "" : ` · ${node.headcount} 人`
-              }`}
-              onClick={() => onOpenExit(node)}
-            >
-              {content}
-            </button>
-          );
-        })}
-      </div>
+          <CenterOnOrigin />
+        </ReactFlow>
+      </ReactFlowProvider>
     </section>
   );
 }

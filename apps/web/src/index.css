@@ -764,7 +764,7 @@ code {
 
 /* ---------------------------------------------------------------- 已知地图 */
 
-/* 可拖动的画布：世界以当前舞台为原点，拖动只改平移，不重算布局。 */
+/* 可拖动的画布：一张 xyflow 的图，世界原点固定在画布中心（开局那一间就在那儿）。 */
 .map {
   position: absolute;
   inset: 0 0 var(--dock) 0;
@@ -776,26 +776,36 @@ code {
     radial-gradient(900px 500px at 50% 45%, rgb(224 163 92 / 7%), transparent 65%),
     repeating-linear-gradient(45deg, transparent 0 22px, rgb(139 155 176 / 4%) 22px 23px),
     linear-gradient(180deg, var(--panel-soft), var(--bg));
-  cursor: grab;
   touch-action: none;
+  /* 图的底色由这张画布给，库自己的那层透明掉。 */
+  --xy-background-color: transparent;
 }
 
-.map--dragging {
+.map .react-flow__pane.draggable {
+  cursor: grab;
+}
+
+.map .react-flow__pane.dragging {
   cursor: grabbing;
 }
 
-.map__world {
-  position: absolute;
-  left: 50%;
-  top: 50%;
+/* 连线画在两个地方的中心之间：端口只是给库记账用的，不露出来。 */
+.map .react-flow__handle {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: transparent;
 }
 
-.map__edges {
-  position: absolute;
-  left: 0;
-  top: 0;
-  overflow: visible;
-  pointer-events: none;
+/* 库的署名留着（许可要求），压到只剩一个记号。 */
+.map .react-flow__attribution {
+  background: transparent;
+  font-size: 9px;
+  opacity: 0.35;
 }
 
 /* 通路：通着的是一条实心亮线（走得通），封着的是一条压暗的虚线加一道横杠
@@ -826,7 +836,6 @@ code {
 
 /* 节点：地图上只有「点 + 名字」，细节留给点开之后的浮窗。 */
 .map-marker {
-  position: absolute;
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -840,19 +849,16 @@ code {
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
-  transform: translate(-50%, -50%);
   cursor: pointer;
   box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
 }
 
-/* 悬浮即抬起：放大一点、边框点亮、投影加深，移开就落回去。
-   走过的舞台只是画出来的来路，不接这一下——它不是能选的东西。 */
-.map-marker:not(.map-marker--visited):hover,
-.map-marker:not(.map-marker--visited):focus-visible {
-  z-index: 2;
+/* 悬浮即抬起：放大一点、边框点亮、投影加深，移开就落回去。 */
+.map-marker:hover,
+.map-marker:focus-visible {
   border-color: var(--accent);
   color: var(--accent);
-  transform: translate(-50%, -50%) scale(var(--canvas-hover-scale));
+  transform: scale(var(--canvas-hover-scale));
   box-shadow: 0 12px 26px rgb(0 0 0 / 45%);
 }
 
