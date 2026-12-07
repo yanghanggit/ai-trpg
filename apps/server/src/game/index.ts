@@ -7,6 +7,7 @@ export * from "./agents/bypass";
 export * from "./agents/compact";
 export * from "./agents/conditions";
 export * from "./agents/death";
+export * from "./agents/effect-settlement";
 export * from "./agents/probe";
 export * from "./agents/stage-turn";
 export * from "./agents/story";

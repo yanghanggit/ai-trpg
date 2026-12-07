@@ -439,7 +439,7 @@ export const CROW_GRAVE: Script = {
           name: "尸毒",
           content: "旧疤边缘渗出发黑的水，骨头缝里像有细小的牙在咬。",
           duration: 3,
-          tick: { kind: "damage", amount: 2 },
+          ops: [{ kind: "damage", amount: 2 }],
         },
       ],
       isDefaultPlayer: true,

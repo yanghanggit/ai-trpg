@@ -6,7 +6,9 @@ import {
   effectIsVisible,
   PERMANENT_STATUS_EFFECT_DURATION,
   type StatusEffect,
+  type StatusEffectMode,
   statusEffectDuration,
+  statusEffectMode,
 } from "../kernel/status-effects";
 import {
   damageActor,
@@ -25,15 +27,16 @@ import { bumpGameVersion } from "../persistence/games";
 export type StatusEffectTick = {
   effectKey: string;
   effectName: string;
+  /** 规则文本：`agent` 效果到期的那一回合仍要交给推理端执行一次。 */
+  content: string;
+  mode: StatusEffectMode;
   durationBefore: number;
   durationAfter: number;
   applied: boolean;
   expired: boolean;
-  /** 静态效果会带出这次 tick 前后的生命值；只有时长维护的占位效果不带。 */
+  /** 静态效果会带出这次 tick 前后的生命值；只有时长维护的效果不带。 */
   hpBefore?: number;
   hpAfter?: number;
-  /** 当前的处理器类别；LLM 处理将来单独加入。 */
-  handler: "placeholder" | "static";
   /** 这条效果参与外观；`visibleEffectsChanged` 只认这一类。 */
   visible: boolean;
 };
@@ -56,9 +59,8 @@ export type StatusEffectTickOptions = {
 /**
  * actor 回合后的状态效果结算。
  *
- * 时长语义：`-1` 永久；`0` 在下一次 tick 直接清除；`>0` 先经过处理器，再递减，减到 0
- * 时从 actor 行移除。静态 `tick` 已支持固定伤害/治疗；没有 `tick` 的效果只占位，
- * LLM 处理后续在这里分派。
+ * 时长语义：`-1` 永久；`0` 在下一次 tick 直接清除；`>0` 先经过 ops，再递减，减到 0
+ * 时从 actor 行移除。没有 `ops` 的静态效果只维护时长；`agent` 效果另走结算回合。
  *
  * 读-改-写在一个事务里，并锁住 actor 行；同一 actor 的并发回合不会互相覆盖。
  * actor 在动作回合里死亡时不结算——尸体上的剩余时长没有后续意义。
@@ -95,17 +97,19 @@ export async function tickActorStatusEffects(
       const after = before === PERMANENT_STATUS_EFFECT_DURATION ? before : before - 1;
       const tick = tickOf(effect, before, after, true);
       // 静态 DOT/HOT 和时长维护在同一个事务里：扣血/回血与递减要么一起成功，要么一起失败。
-      if (alive && effect.tick !== undefined) {
-        const impact =
-          effect.tick.kind === "damage"
-            ? await damageActor(tx, actorId, effect.tick.amount, now)
-            : await healActor(tx, actorId, effect.tick.amount, now);
-        if (impact.status === "applied") {
-          tick.hpBefore = impact.row.hp;
-          tick.hpAfter = impact.remainingHp;
-          alive = impact.remainingHp > 0;
-        } else if (impact.status === "already-dead" || impact.status === "death-settled") {
-          alive = false;
+      if (alive) {
+        for (const op of effect.ops ?? []) {
+          const impact =
+            op.kind === "damage"
+              ? await damageActor(tx, actorId, op.amount, now)
+              : await healActor(tx, actorId, op.amount, now);
+          if (impact.status === "applied") {
+            tick.hpBefore ??= impact.row.hp;
+            tick.hpAfter = impact.remainingHp;
+            alive = impact.remainingHp > 0;
+          } else if (impact.status === "already-dead" || impact.status === "death-settled") {
+            alive = false;
+          }
         }
       }
       ticks.push(tick);
@@ -181,7 +185,8 @@ function tickOf(
     durationAfter,
     applied,
     expired: durationAfter === 0,
-    handler: effect.tick === undefined ? "placeholder" : "static",
+    content: effect.content,
+    mode: statusEffectMode(effect),
     visible: effectIsVisible(effect),
   };
 }

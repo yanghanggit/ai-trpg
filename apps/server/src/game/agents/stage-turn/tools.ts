@@ -194,6 +194,12 @@ export function buildApplyStatusEffectTool(input: {
             type: "string",
             description: "看得见的样子，一句；任务书没给就不填",
           },
+          effectMode: {
+            type: "string",
+            enum: ["static", "agent"],
+            description:
+              "谁来结算：static 是引擎按固定数值，agent 是每回合由推理端按规则文本判定；任务书没给就不填",
+          },
         },
         required: ["targetActorName", "effectKey", "effectName", "effectContent", "effectDuration"],
       },
@@ -209,6 +215,8 @@ export function parseApplyStatusEffect(args: Record<string, unknown>): StageActi
   const content = text(args.effectContent);
   const appearance = text(args.effectAppearance);
   const duration = typeof args.effectDuration === "number" ? args.effectDuration : Number.NaN;
+  const mode =
+    args.effectMode === "agent" ? "agent" : args.effectMode === "static" ? "static" : undefined;
   if (
     targetActorName.length === 0 ||
     key.length === 0 ||
@@ -230,6 +238,7 @@ export function parseApplyStatusEffect(args: Record<string, unknown>): StageActi
       content,
       duration,
       ...(appearance.length === 0 ? {} : { appearance }),
+      ...(mode === undefined ? {} : { mode }),
     },
   };
 }

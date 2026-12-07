@@ -65,6 +65,7 @@ describe.skipIf(!testDatabaseUrl)("status effects", () => {
         name: "饥饿",
         content: "力气被抽走。",
         duration: -1,
+        mode: "static",
         stats: { ...EMPTY_STATS, strength: -2 },
       },
     ]);

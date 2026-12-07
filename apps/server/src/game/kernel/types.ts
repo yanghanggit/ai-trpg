@@ -608,12 +608,12 @@ export type StageVariable = {
 };
 
 /**
- * 舞台施予的效果：定义随调用一起给，只有文本、时长与可见外观。
+ * 舞台施予的效果：定义随调用一起给——文本、时长、可见外观与结算模式。
  * 属性调整与每回合数值后果不在这里，一次工具调用改不了角色属性。
  */
 export type GrantedStatusEffect = Pick<
   StatusEffectInput,
-  "key" | "name" | "content" | "appearance"
+  "key" | "name" | "content" | "appearance" | "mode"
 > & { duration: number };
 
 export type StageState = {

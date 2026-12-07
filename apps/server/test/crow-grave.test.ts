@@ -34,7 +34,7 @@ describe("crow-grave seed world", () => {
         key: "grave-rot",
         name: "尸毒",
         duration: 3,
-        tick: { kind: "damage", amount: 2 },
+        ops: [{ kind: "damage", amount: 2 }],
       },
     ]);
   });

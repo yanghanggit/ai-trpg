@@ -122,7 +122,17 @@ describe("broken-bridge-inn seed world", () => {
   });
 
   it("keeps stages to environment work, with the rain yard applying 淋湿", () => {
-    expect(stage("hearth-room").actions).toEqual(["submit_environment", "notify_world"]);
+    // 炉厅施予「烘干」：湿的人进屋就会被烤干，与后院的「淋湿」对成一条链。
+    expect(stage("hearth-room").actions).toEqual([
+      "submit_environment",
+      "notify_world",
+      "apply_status_effect",
+    ]);
+    // 烘干只写在任务书里，时长交给施予那一刻按过程推，不照抄。
+    const hearthTask = stage("hearth-room").variables?.find((item) => item.key === "task")?.value;
+    expect(hearthTask).toContain("烘干");
+    expect(hearthTask).toContain("时长不照抄");
+    expect(hearthTask).not.toMatch(/时长：\d/);
     expect(stage("hearth-room").anchors?.map((anchor) => anchor.label)).toEqual([
       "炉膛",
       "柜台",

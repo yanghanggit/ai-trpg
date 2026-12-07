@@ -179,9 +179,9 @@ export type Actor = {
   /**
    * 开局带上的状态效果：建局时物化进 actor 行，之后以那一行为准。
    *
-   * 只有开局注入，没有施加新效果的入口；`duration` 省略即永久，非负整数按 actor 回合
-   * 递减。效果只调整有结算读点的源属性（力量 / 敏捷），写其它字段会被校验拒绝；
-   * `tick` 是每回合固定伤害/治疗，目前用于 DOT/HOT。
+   * 运行期新增有两条路：舞台的 `apply_status_effect`，与开发期 CLI。`duration` 省略即永久，
+   * 非负整数按 actor 回合递减。效果只调整有结算读点的源属性（力量 / 敏捷），写其它字段会
+   * 被校验拒绝；`mode` 与词缀同分法，`ops` 是每回合的固定伤害/治疗（DOT/HOT）。
    */
   statusEffects?: readonly StatusEffectInput[];
   /**

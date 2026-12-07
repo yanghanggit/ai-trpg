@@ -7,13 +7,14 @@ import { EMPTY_STATS, type Stats, toStats } from "./attributes";
  * 只改现值。两者因此不共用类型——共用的是属性块与那条加法规则。
  *
  * 状态效果带一份剩余时长：`-1` 是永久，非负整数按 actor 回合递减；到 `0` 的下一次
- * tick 清除。新增只在建局注入与舞台的 `apply_status_effect` 两处，其余时候只维护时长。
+ * 结算清除。新增只在建局注入、舞台的 `apply_status_effect` 与开发期 CLI 三处。
  *
  * 效果只做加法、只调有结算读点的源属性（`EFFECT_STAT_KEYS`）。终值属于道具，智慧与
  * 生命上限没有读点；写进来就是「写了却不生效」的静默错，内容校验直接拒绝。
  *
- * `tick` 是每回合的静态数值后果：目前只支持固定值的伤害/治疗，DOT/HOT 共用这一形状；
- * 不写 `tick` 的效果只有属性加成与时长维护。
+ * `mode` 与词缀同一分法：`static` 由引擎按 `ops` 纯计算，`agent` 由推理端按 `content`
+ * 判定，能做什么由工具集决定；省略等于 `static`。`ops` 目前只有固定值的伤害/治疗（DOT/HOT），
+ * 不写 `ops` 的静态效果只维护时长。
  *
  * `appearance` 是这一条效果「看见的样子」：非空即参与外观公式，空串按未声明处理。
  * 它是外观的一个分量，不是规则——不写数值、不写时长。
@@ -31,14 +32,19 @@ export type StatusEffect = {
   duration: number;
   /** 属性调整；已归一化为完整 `Stats`，只有 `EFFECT_STAT_KEYS` 会是非 0 值。 */
   stats: Stats;
-  /** 每回合的静态数值后果；省略表示只维护时长，不产生伤害/治疗。 */
-  tick?: StatusEffectTickSpec;
+  /** 省略等于 `static`。 */
+  mode?: StatusEffectMode;
+  /** 只有 static 允许；agent 效果的后果由工具决定。 */
+  ops?: readonly StatusEffectOp[];
   /** 参与外观的可见文本；省略表示这条效果看不见。 */
   appearance?: string;
 };
 
+/** 谁来结算这一条：引擎按 ops 算，或推理端按 content 判定。 */
+export type StatusEffectMode = "static" | "agent";
+
 /** 静态每回合效果：DOT 扣血、HOT 回血；`amount` 是固定正整数。 */
-export type StatusEffectTickSpec = {
+export type StatusEffectOp = {
   kind: "damage" | "heal";
   amount: number;
 };
@@ -63,6 +69,11 @@ export const STATUS_EFFECT_LABEL = "状态效果";
 /** v1 允许调整的属性：只放行有结算读点的源属性。 */
 export const EFFECT_STAT_KEYS = ["strength", "agility"] as const;
 
+/** 省略 `mode` 等于 static；物化时统一成显式值，避免等价判定被 `undefined` 干扰。 */
+export function statusEffectMode(effect: StatusEffect): StatusEffectMode {
+  return effect.mode ?? "static";
+}
+
 /** 归一化：缺字段补 0、多余字段丢弃，运行时总是完整 `StatusEffect`。 */
 export function toStatusEffect(input: StatusEffectInput): StatusEffect {
   return {
@@ -71,7 +82,8 @@ export function toStatusEffect(input: StatusEffectInput): StatusEffect {
     content: input.content,
     duration: input.duration ?? PERMANENT_STATUS_EFFECT_DURATION,
     stats: toStats(input.stats),
-    ...(input.tick === undefined ? {} : { tick: { ...input.tick } }),
+    mode: input.mode ?? "static",
+    ...(input.ops === undefined ? {} : { ops: input.ops.map((op) => ({ ...op })) }),
     ...visibleAppearanceOf(input.appearance),
   };
 }
@@ -82,7 +94,7 @@ function visibleAppearanceOf(appearance: string | undefined): { appearance?: str
   return text.length === 0 ? {} : { appearance: text };
 }
 
-/** 这条效果是否参与外观：只此一处判定，公式与 tick 都用它。 */
+/** 这条效果是否参与外观：只此一处判定。 */
 export function effectIsVisible(effect: StatusEffect): boolean {
   return (effect.appearance ?? "").trim().length > 0;
 }

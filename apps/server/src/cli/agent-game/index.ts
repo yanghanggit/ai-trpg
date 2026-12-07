@@ -10,6 +10,7 @@ import { Command, CommanderError } from "commander";
 import { CliFailure } from "../errors";
 import { emit } from "../io";
 import { registerActionOrderCommands } from "./commands/action-order";
+import { registerEffectCommands } from "./commands/effect";
 import { registerGameCommands } from "./commands/game";
 import { registerInspectCommands } from "./commands/inspect";
 import { registerPlayerCommands } from "./commands/player";
@@ -40,6 +41,7 @@ export function createProgram(): Command {
   const ctx = createContext();
   registerGameCommands(program, ctx);
   registerPlayerCommands(program, ctx);
+  registerEffectCommands(program, ctx);
   registerTickCommand(program, ctx);
   registerTurnCommands(program, ctx);
   registerActionOrderCommands(program, ctx);

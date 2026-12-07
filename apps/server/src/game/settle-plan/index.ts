@@ -1,5 +1,6 @@
 import type { Database } from "../../db/pool";
 import { traceEvent } from "../../debug/trace";
+import { runEffectSettlement } from "../agents/effect-settlement";
 import type { ActorPlan } from "../kernel/types";
 import { auditTurnNameLeaks, nameAuditEnabled, nameAuditSince } from "../name-audit";
 import { runStatusEffectPhase, visibleEffectsChanged } from "../status-effects";
@@ -69,6 +70,15 @@ export async function settleActorPlan(
     ...(options.trace ? { trace: options.trace } : {}),
     ...(options.logger ? { logger: options.logger } : {}),
   });
+  // 先算完，再补；失败只丢增量。
+  const effectSettlement =
+    status === undefined
+      ? undefined
+      : await runEffectSettlement(db, gameId, actorId, status, {
+          ...(options.inferenceService ? { service: options.inferenceService } : {}),
+          ...(options.trace ? { trace: options.trace } : {}),
+          ...(options.logger ? { logger: options.logger } : {}),
+        });
   const increment = await runIncrementPhases(
     db,
     gameId,
@@ -77,7 +87,8 @@ export async function settleActorPlan(
     {
       ...options,
       ...(status === undefined ? {} : { actorAlive: status.alive }),
-      ...(status !== undefined && visibleEffectsChanged(status)
+      ...((status !== undefined && visibleEffectsChanged(status)) ||
+      effectSettlement?.appearanceChanged === true
         ? { effectsChangedAppearance: true }
         : {}),
     },

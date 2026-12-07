@@ -84,17 +84,27 @@ const statusEffectSchema = z
     content: z.string().trim().min(1),
     duration: z.number().int().min(-1).optional(),
     stats: statsSchema.optional(),
-    tick: z
-      .object({
-        kind: z.enum(["damage", "heal"]),
-        amount: z.number().int().positive(),
-      })
-      .strict()
+    mode: z.enum(["static", "agent"]).optional(),
+    ops: z
+      .array(
+        z
+          .object({
+            kind: z.enum(["damage", "heal"]),
+            amount: z.number().int().positive(),
+          })
+          .strict(),
+      )
       .optional(),
     /** 看见的样子：一句可见文本，进外观公式；不写就是看不见的效果。 */
     appearance: z.string().trim().min(1).max(MAX_STATUS_EFFECT_APPEARANCE).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((effect, ctx) => {
+    // agent 效果由工具决定后果，带 ops 一定是写错了；static 允许没有 ops（只维护时长）。
+    if (effect.mode === "agent" && effect.ops !== undefined) {
+      ctx.addIssue({ code: "custom", message: "agent 效果不能声明 ops", path: ["ops"] });
+    }
+  });
 
 /** 舞台变量：一行「标签：值」；键 `task` 是任务书，效果定义也写在值里。 */
 const stageVariableSchema = z

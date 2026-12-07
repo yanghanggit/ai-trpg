@@ -37,6 +37,7 @@ import {
   refreshCorpseAppearance,
   releaseActorControl,
   runActorTurn,
+  runEffectSettlement,
   runStageTurn,
   runStatusEffectPhase,
   runWorldTurn,
@@ -45,6 +46,7 @@ import {
   settleDeathsForAction,
   takeActorControl,
   updateAppearance,
+  visibleEffectsChanged,
 } from "../game";
 import { visitedStagesForActor } from "../game/actor-state";
 import { describeError } from "../game/errors";
@@ -593,6 +595,15 @@ export async function passTurn(
     // 结算与可能要跑的外观重算共用一个回合轨迹。
     const trace = createTurnTrace({ game: state.game, turnKind: "actor" });
     const status = await runStatusEffectPhase(db, state.game.id, actor.id, { trace });
+    // 先算完，再补；失败只丢增量。
+    const effectSettlement =
+      status === undefined
+        ? undefined
+        : await runEffectSettlement(db, state.game.id, actor.id, status, {
+            ...(options.inferenceService ? { service: options.inferenceService } : {}),
+            ...(options.logger === undefined ? {} : { logger: options.logger }),
+            trace,
+          });
     // DOT 可能在这个空回合里打死人；动作回合由 settleActorPlan 的死亡阶段接手，
     // 空回合没有那一步，这里补一次宣布，并把尸体外观/掉落交给 death 作业。
     if (status?.alive === false) {
@@ -605,11 +616,17 @@ export async function passTurn(
     }
     // 效果可能在这个空回合里到期：看得见的东西少了，就要重算并广播。
     if (status !== undefined && options.inferenceService !== undefined) {
-      await refreshAppearanceForEffects(db, state.game.id, actor.name, status, {
-        service: options.inferenceService,
-        ...(options.logger === undefined ? {} : { logger: options.logger }),
-        trace,
-      });
+      await refreshAppearanceForEffects(
+        db,
+        state.game.id,
+        actor.name,
+        visibleEffectsChanged(status) || effectSettlement?.appearanceChanged === true,
+        {
+          service: options.inferenceService,
+          ...(options.logger === undefined ? {} : { logger: options.logger }),
+          trace,
+        },
+      );
     }
   }
   return { results };

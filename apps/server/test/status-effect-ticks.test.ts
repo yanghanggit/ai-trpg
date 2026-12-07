@@ -80,41 +80,45 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
       {
         effectKey: "permanent",
         effectName: "永久",
+        content: "一直在。",
+        mode: "static",
         durationBefore: -1,
         durationAfter: -1,
         applied: true,
         expired: false,
-        handler: "placeholder",
         visible: false,
       },
       {
         effectKey: "two",
         effectName: "两回合",
+        content: "还会持续两回合。",
+        mode: "static",
         durationBefore: 2,
         durationAfter: 1,
         applied: true,
         expired: false,
-        handler: "placeholder",
         visible: false,
       },
       {
         effectKey: "one",
         effectName: "一回合",
+        content: "只持续一回合。",
+        mode: "static",
         durationBefore: 1,
         durationAfter: 0,
         applied: true,
         expired: true,
-        handler: "placeholder",
         visible: false,
       },
       {
         effectKey: "zero",
         effectName: "已到期",
+        content: "已经过期。",
+        mode: "static",
         durationBefore: 0,
         durationAfter: 0,
         applied: false,
         expired: true,
-        handler: "placeholder",
         visible: false,
       },
     ]);
@@ -147,13 +151,13 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         name: "尸毒",
         content: "伤口在发黑。",
         duration: 2,
-        tick: { kind: "damage", amount: 2 },
+        ops: [{ kind: "damage", amount: 2 }],
       },
     ]);
 
     const first = await tickActorStatusEffects(handle.db, game.game.id, game.keeperId);
     expect(first.ticks[0]).toMatchObject({
-      handler: "static",
+      mode: "static",
       durationBefore: 2,
       durationAfter: 1,
       hpBefore: 12,
@@ -232,7 +236,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         name: "尸毒",
         content: "伤口在发黑。",
         duration: 1,
-        tick: { kind: "damage", amount: 2 },
+        ops: [{ kind: "damage", amount: 2 }],
       },
     ]);
     await handle.db.update(actors).set({ hp: 1 }).where(eq(actors.id, game.keeperId));
@@ -301,7 +305,7 @@ describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
         content: "伤口在发黑。",
         appearance: "手背上爬着一道发黑的痕。",
         duration: 3,
-        tick: { kind: "damage", amount: 99 },
+        ops: [{ kind: "damage", amount: 99 }],
       },
     ];
     const created = await createGame(handle.db, {
@@ -332,11 +336,12 @@ describe("visibleEffectsChanged", () => {
   const tick = (over: Partial<StatusEffectTick>) => ({
     effectKey: "wet",
     effectName: "淋湿",
+    content: "雨水",
+    mode: "static" as const,
     durationBefore: 1,
     durationAfter: 0,
     applied: true,
     expired: true,
-    handler: "placeholder" as const,
     visible: true,
     ...over,
   });

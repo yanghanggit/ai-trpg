@@ -38,6 +38,11 @@ export function effectChangeText(
  *
  * 外观本身在提交时已过世界面守卫，不含名字与系统引用；这里只换主语。
  */
+/** 效果离场时的自述：只说这条事实，不带被移除效果的规则文本。 */
+export function effectRemovalText(effectName: string): string {
+  return `# 状态变化\n你身上没了「${effectName}」。`;
+}
+
 export function appearanceChangeText(subject: string, appearance: string): string {
   return `# 舞台动态\n${subject}的可见外观变了：\n${appearance}`;
 }

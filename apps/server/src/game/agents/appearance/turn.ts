@@ -1,5 +1,4 @@
 import type { Database } from "../../../db/pool";
-import { type StatusEffectTickResult, visibleEffectsChanged } from "../../status-effects";
 import { runAppearanceTask } from "./compose";
 import type { AppearanceOptions, AppearanceOutcome } from "./types";
 
@@ -35,17 +34,16 @@ export async function rebuildAppearance(
 
 /**
  * 状态效果之后的外观：看得见的集合变了才重算，其余情况返回 null。
- *
- * 与换装同一条路径——都是「别人看见的样子变了」，所以要广播。
+ * 与换装同一条路径，要广播；要不要重算由调用方判定。
  */
 export async function refreshAppearanceForEffects(
   db: Database,
   gameRef: string,
   actorRef: string,
-  tick: StatusEffectTickResult,
+  changed: boolean,
   options: AppearanceOptions,
 ): Promise<AppearanceOutcome | null> {
-  if (!visibleEffectsChanged(tick)) {
+  if (!changed) {
     return null;
   }
   return updateAppearance(db, gameRef, actorRef, options);

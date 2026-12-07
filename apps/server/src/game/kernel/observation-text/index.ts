@@ -1,6 +1,7 @@
 export {
   appearanceChangeText,
   effectChangeText,
+  effectRemovalText,
   renderAction,
   renderAppearanceChange,
   renderEnvironmentChange,

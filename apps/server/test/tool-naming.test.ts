@@ -8,6 +8,7 @@ import { AFFIX_TOOL_NAMES } from "../src/game/agents/affixes/tool-names";
 import { APPEARANCE_TOOL_NAMES } from "../src/game/agents/appearance/tool-names";
 import { CONDITIONS_TOOL_NAMES } from "../src/game/agents/conditions/tool-names";
 import { DEATH_TOOL_NAMES } from "../src/game/agents/death/tool-names";
+import { EFFECT_SETTLEMENT_TOOL_NAMES } from "../src/game/agents/effect-settlement/tool-names";
 import { STAGE_TOOL_NAMES } from "../src/game/agents/stage-turn/tool-names";
 import { STORY_TOOL_NAMES } from "../src/game/agents/story/tool-names";
 import { WORLD_TOOL_NAMES } from "../src/game/agents/world-turn/tool-names";
@@ -20,6 +21,7 @@ const NAME_TABLES: Record<string, Record<string, string>> = {
   APPEARANCE_TOOL_NAMES,
   CONDITIONS_TOOL_NAMES,
   DEATH_TOOL_NAMES,
+  EFFECT_SETTLEMENT_TOOL_NAMES,
   STAGE_TOOL_NAMES,
   STORY_TOOL_NAMES,
   WORLD_TOOL_NAMES,
