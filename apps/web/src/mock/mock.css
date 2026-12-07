@@ -38,14 +38,15 @@
   color: var(--muted);
 }
 
-/* 局内这类页面会标出「现在演的是哪一局」：一行小字，不是第二个轴。 */
-.mock-page__pack {
+/* 局内这类页面标出「这一屏演的是哪一局」；入口页没有剧本，改说它自己的口径。 */
+.mock-page__script,
+.mock-page__note {
   margin: 8px 0 0;
   font-size: 12px;
   color: var(--muted);
 }
 
-.mock-page__pack code {
+.mock-page__script code {
   color: var(--text);
 }
 

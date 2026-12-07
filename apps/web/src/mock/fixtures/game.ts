@@ -432,9 +432,6 @@ export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
   },
 };
 
-/** mock 里有数据的剧本名：入口页拿它当内容包列表，避免选了没有数据的包。 */
-export const mockPackNames = Object.keys(gameVariants);
-
 /**
  * 事件流的一行：只写有变化的部分，其余按「发生在鸦葬岗、公开、无人称」补齐。
  *

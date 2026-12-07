@@ -489,6 +489,9 @@ export const innFixtures = {
   },
 } satisfies Record<string, GameView>;
 
+/** 断桥客栈在 mock 里的几种样子：状态名就是目录里的深链接。 */
+export type InnState = keyof typeof innFixtures;
+
 /**
  * 「记录」浮窗的 fixture：内容按引擎写公共事件流的写法抄——
  * `say` 是「甲对乙说：…」，`whisper` 是「甲对乙耳语：…」且只有目标收得到，

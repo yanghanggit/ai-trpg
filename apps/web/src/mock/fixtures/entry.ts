@@ -1,16 +1,21 @@
 import type { EntryPageData } from "../../pages/entry/types";
-import { mockPackNames } from "./game";
 
 /**
  * 入口页的可见状态。新增一个就必须补 fixture，类型会强制。
  *
- * 内容包列表不在这里手写：它读 `mockPackNames`（mock 里真有数据的剧本），
- * 所以入口的下拉与局内能演的东西不会各说一套。
+ * 内容包在这里只是下拉里的几个值：入口页不跳局内，所以不必与局内 mock 里真有数据的
+ * 那几个剧本对齐——想看某一局，从目录直接进那一屏。
  */
+const packs = [
+  "dark-fantasy:broken-bridge-inn",
+  "dark-fantasy:bell-monastery",
+  "dark-fantasy:crow-grave",
+];
+
 export const entryFixtures = {
   ready: {
     identity: { username: "demo", displayName: "演示用户" },
-    packs: mockPackNames,
+    packs,
   },
   noPacks: {
     identity: { username: "demo", displayName: "演示用户" },
@@ -26,7 +31,7 @@ export const entryFixtures = {
   /** 数据与 ready 相同，只是这个状态下的建局回调会失败。 */
   createError: {
     identity: { username: "demo", displayName: "演示用户" },
-    packs: mockPackNames,
+    packs,
   },
 } satisfies Record<string, EntryPageData>;
 

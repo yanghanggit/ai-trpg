@@ -2,9 +2,17 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { pages } from "../pages/registry";
-import { entryFixtures } from "./fixtures/entry";
-import { mockPackNames } from "./fixtures/game";
 import { mockPages } from "./mockPages";
+import { MockGame } from "./pages/game";
+
+/** 目录里演局内的那一屏：一个剧本一页，这里只有断桥客栈。 */
+const gamePage = () => {
+  const page = mockPages.find((entry) => entry.key === "game-inn");
+  if (page === undefined) {
+    throw new Error("目录里没有断桥客栈那一屏");
+  }
+  return page;
+};
 
 /** 按到轮到自己：一下推一步，按到右下角那颗键变成我的回合颜色就停。 */
 function reachMyTurn() {
@@ -28,22 +36,40 @@ function chooseFromMenu(name: string | RegExp) {
 }
 
 describe("mock 目录", () => {
-  it("与正式路由清单一一对应", () => {
-    const keys = (entries: { key: string }[]) => entries.map((entry) => entry.key).sort();
-    expect(keys(mockPages)).toEqual(keys(pages));
+  it("每一屏都挂在正式端真有的那一页上", () => {
+    for (const entry of mockPages) {
+      expect(pages.some((page) => page.key === entry.page)).toBe(true);
+    }
+    // 深链接键在这一层唯一：一屏一件事，剧本写在各屏自己身上。
+    expect(new Set(mockPages.map((entry) => entry.key)).size).toBe(mockPages.length);
+    expect(mockPages.map((entry) => entry.page)).toEqual(["entry", "game"]);
   });
 
-  it("每个页面的每个状态都能渲染", () => {
-    // 有剧本概念的页面每个剧本都要能演；没有的（入口）只要那唯一一组。
+  it("每一屏的每个状态都能渲染", () => {
     for (const page of mockPages) {
-      for (const pack of [...mockPackNames, ""]) {
-        for (const state of page.statesFor(pack)) {
-          const view = render(<MemoryRouter>{page.renderFixture({ pack, state })}</MemoryRouter>);
-          expect(view.container.textContent?.trim()).not.toBe("");
-          view.unmount();
-        }
+      for (const state of page.states) {
+        const view = render(<MemoryRouter>{page.renderFixture(state)}</MemoryRouter>);
+        expect(view.container.textContent?.trim()).not.toBe("");
+        view.unmount();
       }
     }
+  });
+
+  it("入口页只测入口：按「开始游戏」留在原地，不跳局内", async () => {
+    const entry = mockPages.find((page) => page.key === "entry");
+    if (entry === undefined) {
+      throw new Error("目录里没有入口那一屏");
+    }
+    render(<MemoryRouter>{entry.renderFixture("ready")}</MemoryRouter>);
+
+    fireEvent.click(screen.getByRole("button", { name: "开始游戏" }));
+
+    // 建局成功只是让按钮回到可用；这一屏还是入口，没有换到局内的画布。
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "开始游戏" })).toBeEnabled();
+    });
+    expect(screen.getByRole("heading", { name: "入口" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "当前舞台" })).toBeNull();
   });
 
   /** 交掉这一身：收起详情，再按右下那颗「更新外观」，一次一个回合。 */
@@ -59,12 +85,7 @@ describe("mock 目录", () => {
   }
 
   it("卸下是真落账：回合还在我手上，圆键变成「更新外观」", async () => {
-    const page = mockPages.find((entry) => entry.key === "game");
-    render(
-      <MemoryRouter>
-        {page?.renderFixture({ pack: "dark-fantasy:broken-bridge-inn", state: "active" })}
-      </MemoryRouter>,
-    );
+    render(<MemoryRouter>{gamePage().renderFixture("active")}</MemoryRouter>);
 
     const myTurn = () => document.querySelector(".play-fab--mine") !== null;
     // 开局轮不到我：右下角按钮不是「我的回合」那一档颜色。
@@ -89,12 +110,7 @@ describe("mock 目录", () => {
   });
 
   it("卸下之后：详情不关、记录多一条，外观泡泡先不弹", async () => {
-    const page = mockPages.find((entry) => entry.key === "game");
-    render(
-      <MemoryRouter>
-        {page?.renderFixture({ pack: "dark-fantasy:broken-bridge-inn", state: "active" })}
-      </MemoryRouter>,
-    );
+    render(<MemoryRouter>{gamePage().renderFixture("active")}</MemoryRouter>);
 
     // 先看一遍记录：进这一局时已有的 36 条不算未读。记录挂在屏幕右缘。
     fireEvent.click(screen.getByRole("button", { name: "记录" }));
@@ -133,12 +149,7 @@ describe("mock 目录", () => {
   });
 
   it("两件各是一次编辑，交出去只走一个回合、事实按件记两条", async () => {
-    const page = mockPages.find((entry) => entry.key === "game");
-    render(
-      <MemoryRouter>
-        {page?.renderFixture({ pack: "dark-fantasy:broken-bridge-inn", state: "active" })}
-      </MemoryRouter>,
-    );
+    render(<MemoryRouter>{gamePage().renderFixture("active")}</MemoryRouter>);
 
     reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
@@ -154,12 +165,7 @@ describe("mock 目录", () => {
   });
 
   it("卸下走画布上那张主角卡：卸下的那件回第一行，行不会被留在空行", async () => {
-    const page = mockPages.find((entry) => entry.key === "game");
-    render(
-      <MemoryRouter>
-        {page?.renderFixture({ pack: "dark-fantasy:broken-bridge-inn", state: "active" })}
-      </MemoryRouter>,
-    );
+    render(<MemoryRouter>{gamePage().renderFixture("active")}</MemoryRouter>);
 
     // 换装只在玩家自己的回合里做：先把回合推到主角头上，再把当前行拨到空的 II。
     reachMyTurn();
@@ -189,12 +195,7 @@ describe("mock 目录", () => {
   });
 
   it("卸下一件：槽位、手牌、属性与未读一次对齐，回合交给下一位", async () => {
-    const page = mockPages.find((entry) => entry.key === "game");
-    render(
-      <MemoryRouter>
-        {page?.renderFixture({ pack: "dark-fantasy:broken-bridge-inn", state: "active" })}
-      </MemoryRouter>,
-    );
+    render(<MemoryRouter>{gamePage().renderFixture("active")}</MemoryRouter>);
 
     reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
@@ -214,10 +215,10 @@ describe("mock 目录", () => {
   });
 
   it("卸下武器之后，动作清单里就没有挥击了", async () => {
-    const page = mockPages.find((entry) => entry.key === "game");
+    // 鸦葬岗还没登记成目录里的一屏；这份用例只压页面与 mock 的假服务器。
     render(
       <MemoryRouter>
-        {page?.renderFixture({ pack: "dark-fantasy:crow-grave", state: "active" })}
+        <MockGame pack="dark-fantasy:crow-grave" state="active" />
       </MemoryRouter>,
     );
 
@@ -245,21 +246,9 @@ describe("mock 目录", () => {
     expect(within(bare).getByText("留在原地")).toBeInTheDocument();
   });
 
-  it("指向了一个没写过数据的剧本时，退回本页第一组", () => {
-    // 存储里留着一个已经不存在的剧本名：页面照常能看，只是演的是默认那一组。
-    const page = mockPages.find((entry) => entry.key === "game");
-    const known = page?.statesFor("dark-fantasy:broken-bridge-inn") ?? [];
-
-    expect(page?.packFor("nope:gone")).toBe("dark-fantasy:broken-bridge-inn");
-    expect(page?.statesFor("nope:gone")).toEqual(known);
-  });
-
-  it("入口列出的剧本与局内能演的剧本是同一份", () => {
-    // 这一条就是两个页面之间的衔接：入口选了什么，局内就得有那个剧本的数据，
-    // 否则点「开始游戏」会落到一个说明页上。
-    expect([...entryFixtures.ready.packs].sort()).toEqual([...mockPackNames].sort());
-    for (const pack of entryFixtures.ready.packs) {
-      expect(mockPages.find((page) => page.key === "game")?.statesFor(pack)).toContain("active");
-    }
+  it("断桥客栈那一屏的状态就是它的 fixture 记录", () => {
+    // 状态名同时是深链接：加一个剧本里的样子，就多一个可以直接打开的链接。
+    expect(gamePage().states).toEqual(["active", "packed", "changed", "kitchen", "yard"]);
+    expect(gamePage().script).toBe("dark-fantasy:broken-bridge-inn");
   });
 });
