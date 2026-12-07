@@ -38,6 +38,8 @@ describe("鸦葬岗 fixture", () => {
     expect(tower.stage.name).toBe("守夜塔");
     expect(tower.stage.actors.map((actor) => actor.self)).toEqual([true]);
     expect(tower.stage.exits.map((exit) => exit.name)).toEqual(["鸦葬岗"]);
+    // 封着的路照实画：认得出方向，但过不去。
+    expect(tower.stage.sealedExits.map((exit) => exit.name)).toEqual(["河谷栈道"]);
     expect(tower.visitedStages.map((place) => place.name)).toEqual(["鸦葬岗", "守夜塔"]);
     expect(tower.stage.anchors.map((anchor) => anchor.label)).toEqual(["火盆", "火绳", "塔门内侧"]);
   });

@@ -162,8 +162,9 @@ export const gameViewFixtures = {
         },
       ],
       exits: [
-        { stageId: "st2", name: "守夜塔", ref: "#4" },
-        { stageId: "st3", name: "封尸窖", ref: "#5" },
+        // 守夜塔走过，所以有名字；封尸窖还没去过，只有编号。
+        { stageId: "st2", name: "守夜塔", ref: "#4", headcount: 0 },
+        { stageId: "st3", name: null, ref: "#5", headcount: null },
       ],
       sealedExits: [],
     },
@@ -184,8 +185,8 @@ export const gameViewFixtures = {
       },
     ],
     visitedStages: [
-      { stageId: "st1", name: "鸦葬岗" },
-      { stageId: "st2", name: "守夜塔" },
+      { stageId: "st1", name: "鸦葬岗", headcount: 0 },
+      { stageId: "st2", name: "守夜塔", headcount: 0 },
     ],
   },
 
@@ -213,11 +214,11 @@ export const gameViewFixtures = {
           alive: true,
         },
       ],
-      exits: [{ stageId: "st1", name: "鸦葬岗", ref: "#2" }],
+      exits: [{ stageId: "st1", name: "鸦葬岗", ref: "#2", headcount: 0 }],
       sealedExits: [],
     },
     names: [],
-    visitedStages: [{ stageId: "st9", name: "墓园" }],
+    visitedStages: [{ stageId: "st9", name: "墓园", headcount: 0 }],
   },
 
   /** 收束：出口封上、同伴已死、自己隐匿。 */
@@ -261,8 +262,8 @@ export const gameViewFixtures = {
     },
     names: [],
     visitedStages: [
-      { stageId: "st1", name: "鸦葬岗" },
-      { stageId: "st3", name: "封尸窖" },
+      { stageId: "st1", name: "鸦葬岗", headcount: 0 },
+      { stageId: "st3", name: "封尸窖", headcount: 0 },
     ],
   },
 } satisfies Record<string, GameView>;

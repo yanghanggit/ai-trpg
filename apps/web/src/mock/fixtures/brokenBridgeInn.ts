@@ -313,9 +313,10 @@ const hearthRoom = {
     },
   ],
   actors: [travelerOnStage, wennaOnStage, gottOnStage],
+  // 两扇门都还没走过：认得出方向，名字与人数都还不知道。
   exits: [
-    { stageId: "st2", name: "灶房", ref: "#5" },
-    { stageId: "st3", name: "后院", ref: "#6" },
+    { stageId: "st2", name: null, ref: "#5", headcount: null },
+    { stageId: "st3", name: null, ref: "#6", headcount: null },
   ],
   sealedExits: [],
 };
@@ -368,8 +369,8 @@ const kitchen = {
   ],
   actors: [selfActor(viewer.appearance)],
   exits: [
-    { stageId: "st1", name: "炉厅", ref: "#4" },
-    { stageId: "st3", name: "后院", ref: "#6" },
+    { stageId: "st1", name: "炉厅", ref: "#4", headcount: 2 },
+    { stageId: "st3", name: null, ref: "#6", headcount: null },
   ],
   sealedExits: [],
 };
@@ -417,8 +418,8 @@ const yard = {
   ],
   actors: [selfActor(wetAppearance)],
   exits: [
-    { stageId: "st1", name: "炉厅", ref: "#4" },
-    { stageId: "st2", name: "灶房", ref: "#5" },
+    { stageId: "st1", name: "炉厅", ref: "#4", headcount: 2 },
+    { stageId: "st2", name: "灶房", ref: "#5", headcount: 0 },
   ],
   sealedExits: [],
 };
@@ -434,7 +435,7 @@ export const innFixtures = {
     viewer,
     stage: hearthRoom,
     names: [],
-    visitedStages: [{ stageId: "st1", name: "炉厅" }],
+    visitedStages: [{ stageId: "st1", name: "炉厅", headcount: 3 }],
   },
 
   /**
@@ -448,7 +449,7 @@ export const innFixtures = {
     viewer: { ...viewer, items: packedItems },
     stage: hearthRoom,
     names: [],
-    visitedStages: [{ stageId: "st1", name: "炉厅" }],
+    visitedStages: [{ stageId: "st1", name: "炉厅", headcount: 3 }],
   },
 
   /**
@@ -472,7 +473,7 @@ export const innFixtures = {
     },
     stage: hearthRoom,
     names: [],
-    visitedStages: [{ stageId: "st1", name: "炉厅" }],
+    visitedStages: [{ stageId: "st1", name: "炉厅", headcount: 3 }],
   },
 
   /**
@@ -486,7 +487,7 @@ export const innFixtures = {
     viewer,
     stage: hearthRoomCalled(["掌柜的", "盐贩子"]),
     names: calledRows(["掌柜的", "盐贩子"]),
-    visitedStages: [{ stageId: "st1", name: "炉厅" }],
+    visitedStages: [{ stageId: "st1", name: "炉厅", headcount: 3 }],
   },
 
   /**
@@ -500,7 +501,7 @@ export const innFixtures = {
     viewer,
     stage: hearthRoomCalled(["客人", "客人"]),
     names: calledRows(["客人", "客人"]),
-    visitedStages: [{ stageId: "st1", name: "炉厅" }],
+    visitedStages: [{ stageId: "st1", name: "炉厅", headcount: 3 }],
   },
 
   /**
@@ -515,8 +516,8 @@ export const innFixtures = {
     stage: kitchen,
     names: [],
     visitedStages: [
-      { stageId: "st1", name: "炉厅" },
-      { stageId: "st2", name: "灶房" },
+      { stageId: "st1", name: "炉厅", headcount: 2 },
+      { stageId: "st2", name: "灶房", headcount: 0 },
     ],
   },
 
@@ -532,9 +533,9 @@ export const innFixtures = {
     stage: yard,
     names: [],
     visitedStages: [
-      { stageId: "st1", name: "炉厅" },
-      { stageId: "st2", name: "灶房" },
-      { stageId: "st3", name: "后院" },
+      { stageId: "st1", name: "炉厅", headcount: 2 },
+      { stageId: "st2", name: "灶房", headcount: 0 },
+      { stageId: "st3", name: "后院", headcount: 0 },
     ],
   },
 } satisfies Record<string, GameView>;

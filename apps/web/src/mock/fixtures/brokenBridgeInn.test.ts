@@ -10,7 +10,11 @@ describe("断桥客栈 fixture", () => {
 
   it("三个舞台连成环：炉厅开着两个出口，三人都在这", () => {
     expect(view.stage.name).toBe("炉厅");
-    expect(view.stage.exits.map((exit) => exit.name)).toEqual(["灶房", "后院"]);
+    // 两扇门都还没走过：只有编号，名字与人数都还不知道。
+    expect(view.stage.exits.map((exit) => [exit.name, exit.ref, exit.headcount])).toEqual([
+      [null, "#5", null],
+      [null, "#6", null],
+    ]);
     expect(view.stage.sealedExits).toEqual([]);
     expect(view.stage.actors).toHaveLength(3);
     expect(view.stage.anchors).toHaveLength(4);
@@ -21,7 +25,11 @@ describe("断桥客栈 fixture", () => {
     const kitchen = innFixtures.kitchen;
     expect(kitchen.stage.name).toBe("灶房");
     expect(kitchen.stage.actors.map((actor) => actor.self)).toEqual([true]);
-    expect(kitchen.stage.exits.map((exit) => exit.name)).toEqual(["炉厅", "后院"]);
+    // 来路认得（那两个人还留在炉厅），后院还没去过。
+    expect(kitchen.stage.exits.map((exit) => [exit.name, exit.headcount])).toEqual([
+      ["炉厅", 2],
+      [null, null],
+    ]);
     expect(kitchen.visitedStages.map((place) => place.name)).toEqual(["炉厅", "灶房"]);
 
     const yard = innFixtures.yard;

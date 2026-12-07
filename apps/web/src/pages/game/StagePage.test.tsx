@@ -305,17 +305,15 @@ describe("StagePage", () => {
     expect(screen.getByRole("button", { name: /旧骨哨/ })).not.toHaveClass("card--self");
   });
 
-  it("点画布上的舞台看出口，点地图上的出口看通行", () => {
+  it("点画布上的舞台看环境全文，出口在「世界」那张地图里", () => {
     renderGame();
 
-    // 舞台浮窗：环境全文 + 出口（画布上只有环境摘要）。
     fireEvent.click(screen.getByRole("button", { name: /舞台\s*鸦葬岗/ }));
     const stageSheet = screen.getByRole("dialog", { name: "鸦葬岗" });
-    // 画布只放摘要；全文在浮窗里。
+    // 画布只放摘要；全文在浮窗里。出口不在这里重复，画布切到「世界」就看得见。
     expect(stageSheet).toHaveTextContent("坡地上插满木杆");
-    expect(stageSheet.querySelectorAll(".slot")).toHaveLength(8);
-    expect(within(stageSheet).getByRole("button", { name: /守夜塔/ })).toHaveTextContent("通着");
-    expect(within(stageSheet).getByRole("button", { name: /封尸窖/ })).toHaveTextContent("通着");
+    expect(stageSheet.querySelectorAll(".slot")).toHaveLength(0);
+    expect(stageSheet).not.toHaveTextContent("通着");
     fireEvent.click(within(stageSheet).getByRole("button", { name: "关闭" }));
 
     // 地图上的出口节点只回答「认得出、通不通」，不假装能走过去。

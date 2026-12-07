@@ -99,8 +99,14 @@ export type ViewerStage = {
   /** 公共标签，不做观察者遮蔽。 */
   anchors: ViewerAnchor[];
   actors: ViewerAddress[];
-  /** 出口同时给真实舞台名与 #实体序号，客户端可自行决定遮蔽。 */
-  exits: { stageId: string; name: string; ref: string }[];
+  /**
+   * 出口：认得出是一扇通着的门，未必知道通向哪儿。
+   *
+   * `ref` 永远在（`#5`）；`name` 与 `headcount` 只在这个观察者去过那座舞台之后才有——
+   * 没去过就只是「那边有个方向」，名字和几个人他都还不知道，所以都是 `null`。
+   * 去过之后 `headcount` 是那边此刻看得见的人数（与在场名单同一条规则：隐匿的不算）。
+   */
+  exits: { stageId: string; name: string | null; ref: string; headcount: number | null }[];
   /** 去过、但现在封着的出口：认得出名字，但过不去。不是可移动目标。 */
   sealedExits: { stageId: string; name: string }[];
 };
@@ -190,8 +196,8 @@ export type ActorView = {
   stage: ViewerStage;
   /** 这个观察者认得的人：他给各签名的当前称呼。其它观察者的名字不出现。 */
   names: ViewerName[];
-  /** 去过的舞台（地图/记忆用）；不等于完整可传送列表。 */
-  visitedStages: { stageId: string; name: string }[];
+  /** 去过的舞台（地图/记忆用）；不等于完整可传送列表。`headcount` 同出口。 */
+  visitedStages: { stageId: string; name: string; headcount: number }[];
 };
 
 /**

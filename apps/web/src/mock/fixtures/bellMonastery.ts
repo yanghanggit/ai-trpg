@@ -103,11 +103,12 @@ export const bellMonasteryFixtures = {
         },
       ],
       // 只往上通墓园：坑壁陡，回不去。
-      exits: [{ stageId: "st-graveyard", name: "墓园", ref: "#1" }],
+      exits: [{ stageId: "st-graveyard", name: "墓园", ref: "#1", headcount: 0 }],
       sealedExits: [],
     },
     names: [],
-    visitedStages: [{ stageId: "st-coffin", name: "棺材" }],
+    // 棺材里只剩自己一个人。
+    visitedStages: [{ stageId: "st-coffin", name: "棺材", headcount: 1 }],
   },
 
   /** 爬到墓园：三个人都不认识，只有编号。 */
@@ -193,16 +194,16 @@ export const bellMonasteryFixtures = {
         },
       ],
       exits: [
-        { stageId: "st-cellar", name: "地窖", ref: "#3" },
-        { stageId: "st-crematorium", name: "焚尸房", ref: "#5" },
-        { stageId: "st-gate", name: "铁闸门", ref: "#6" },
+        { stageId: "st-cellar", name: "地窖", ref: "#3", headcount: 0 },
+        { stageId: "st-crematorium", name: "焚尸房", ref: "#5", headcount: 0 },
+        { stageId: "st-gate", name: "铁闸门", ref: "#6", headcount: 0 },
       ],
       sealedExits: [],
     },
     names: [],
     visitedStages: [
-      { stageId: "st-coffin", name: "棺材" },
-      { stageId: "st-graveyard", name: "墓园" },
+      { stageId: "st-coffin", name: "棺材", headcount: 0 },
+      { stageId: "st-graveyard", name: "墓园", headcount: 0 },
     ],
   },
 } satisfies Record<string, GameView>;

@@ -2,8 +2,10 @@ import type { Database } from "../../db/pool";
 import {
   allActors,
   findActorByName,
+  isPerceivedBy,
   perceivedActorsFor,
   sealedVisitedStagesForActor,
+  visitedStageIds,
   visitedStagesForActor,
 } from "../actor-state";
 import { getGameStateSlice } from "../game-state";
@@ -52,9 +54,17 @@ export async function getActorView(
     };
   });
 
+  /** 那边此刻看得见几个人：与在场名单同一条感知规则，隐匿的不数。 */
+  const headcountOf = (stageId: string): number =>
+    (state.world.stages.find((candidate) => candidate.id === stageId)?.actors ?? []).filter(
+      (candidate) => isPerceivedBy(actor.id, candidate),
+    ).length;
+
+  const visited = visitedStageIds(state, actor.id);
   const visitedStages = visitedStagesForActor(state, actor.id).map((candidate) => ({
     stageId: candidate.id,
     name: candidate.name,
+    headcount: headcountOf(candidate.id),
   }));
 
   /** 认得的人：身份锚在签名上，所以拿签名 id 反查当前编号与形态。 */
@@ -103,11 +113,16 @@ export async function getActorView(
       environment: stage.environment,
       anchors: viewerAnchors(stage),
       actors,
-      exits: adjacentStages(state, stage.id).map((exit) => ({
-        stageId: exit.id,
-        name: exit.name,
-        ref: handleOf(exit.seq),
-      })),
+      // 没去过的出口只有编号：名字与人数都是「去过之后才知道」的东西。
+      exits: adjacentStages(state, stage.id).map((exit) => {
+        const known = visited.has(exit.id);
+        return {
+          stageId: exit.id,
+          name: known ? exit.name : null,
+          ref: handleOf(exit.seq),
+          headcount: known ? headcountOf(exit.id) : null,
+        };
+      }),
       sealedExits: sealedVisitedStagesForActor(state, { actor, stage }).map((sealed) => ({
         stageId: sealed.id,
         name: sealed.name,

@@ -8,7 +8,7 @@ function visitedOnly() {
   return {
     ...base,
     stage: { ...base.stage, exits: [], sealedExits: [] },
-    visitedStages: [{ stageId: "st9", name: "旧塔" }],
+    visitedStages: [{ stageId: "st9", name: "旧塔", headcount: 0 }],
   };
 }
 
@@ -24,6 +24,8 @@ describe("knownMapOf", () => {
     ]);
     // 走过的 st1 是此刻，st2 已经在出口上：两张表只留一份。
     expect(map.nodes.filter((node) => node.id === "st2")).toHaveLength(1);
+    // 人数随节点一起给：走过的地方引擎按观察者的感知数好，没去过的就空着。
+    expect(map.nodes.map((node) => node.headcount)).toEqual([2, 0, null]);
     // 边只从当前舞台出发，不替走过的舞台之间猜路。
     expect(map.edges).toEqual([
       { from: "st1", to: "st2", passage: "open" },
@@ -42,8 +44,8 @@ describe("knownMapOf", () => {
     const map = knownMapOf(visitedOnly());
 
     expect(map.nodes).toEqual([
-      { id: "st1", name: "鸦葬岗", kind: "current", ref: null },
-      { id: "st9", name: "旧塔", kind: "visited", ref: null },
+      { id: "st1", name: "鸦葬岗", kind: "current", ref: null, headcount: 2 },
+      { id: "st9", name: "旧塔", kind: "visited", ref: null, headcount: 0 },
     ]);
     expect(map.edges).toEqual([]);
   });
@@ -54,10 +56,10 @@ describe("layoutKnownMap", () => {
     const map = {
       currentId: "st1",
       nodes: [
-        { id: "st1", name: "此刻", kind: "current" as const, ref: null },
-        { id: "st2", name: "东门", kind: "exit" as const, ref: "#2" },
-        { id: "st3", name: "封路", kind: "sealed" as const, ref: null },
-        { id: "st9", name: "旧塔", kind: "visited" as const, ref: null },
+        { id: "st1", name: "此刻", kind: "current" as const, ref: null, headcount: 2 },
+        { id: "st2", name: "东门", kind: "exit" as const, ref: "#2", headcount: 0 },
+        { id: "st3", name: "封路", kind: "sealed" as const, ref: null, headcount: null },
+        { id: "st9", name: "旧塔", kind: "visited" as const, ref: null, headcount: 1 },
       ],
       edges: [],
     };

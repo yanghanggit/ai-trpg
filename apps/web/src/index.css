@@ -798,14 +798,24 @@ code {
   pointer-events: none;
 }
 
+/* 通路：通着的是一条实心亮线（走得通），封着的是一条压暗的虚线加一道横杠
+   （认得出来，但过不去）——状态读在线本身上，不用点开浮窗才知道。 */
 .map-edge {
-  stroke: rgb(224 163 92 / 38%);
-  stroke-width: 1.4;
+  stroke: rgb(224 163 92 / 62%);
+  stroke-width: 2.2;
+  stroke-linecap: round;
 }
 
 .map-edge--sealed {
-  stroke: rgb(139 155 176 / 38%);
-  stroke-dasharray: 6 5;
+  stroke: rgb(139 155 176 / 45%);
+  stroke-width: 1.8;
+  stroke-dasharray: 5 7;
+}
+
+.map-edge--bar {
+  stroke: rgb(139 155 176 / 70%);
+  stroke-dasharray: none;
+  stroke-width: 2.4;
 }
 
 /* 节点：地图上只有「点 + 名字」，细节留给点开之后的浮窗。 */
@@ -813,15 +823,15 @@ code {
   position: absolute;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  max-width: 220px;
-  padding: 6px 10px;
+  gap: 9px;
+  max-width: 260px;
+  padding: 9px 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: rgb(18 25 34 / 92%);
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
   transform: translate(-50%, -50%);
@@ -847,8 +857,8 @@ code {
 
 .map-marker__icon {
   flex: none;
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
   border: 1px solid currentcolor;
   transform: rotate(45deg);
 }
@@ -858,23 +868,45 @@ code {
   text-overflow: ellipsis;
 }
 
-.map-marker__ref {
+.map-marker__ref,
+.map-marker__count {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 
+/* 当前舞台：地图上的「你在这里」，也是这局唯一知道在场人数的地方。 */
+.map-marker__count {
+  padding-left: 9px;
+  border-left: 1px solid var(--line);
+}
+
 .map-marker--current {
-  padding: 8px 12px;
-  border-color: #e0a35c8c;
+  padding: 12px 18px;
+  border-color: #e0a35c99;
   color: var(--accent);
-  font-size: 14px;
+  font-size: 17px;
+  background: linear-gradient(180deg, #1b2531, #121a24);
+  box-shadow:
+    0 0 0 1px rgb(224 163 92 / 12%),
+    0 14px 30px rgb(0 0 0 / 45%);
+}
+
+.map-marker--current .map-marker__icon {
+  width: 13px;
+  height: 13px;
 }
 
 .map-marker--sealed,
 .map-marker--visited {
   border-style: dashed;
   opacity: 0.72;
+}
+
+/* 没去过的出口：只有编号，压得比来路更低一档——那是「有扇门」，还不是「哪儿」。 */
+.map-marker--unnamed {
+  border-style: dashed;
+  opacity: 0.62;
 }
 
 /* 画布上可选的东西共用这一档「悬浮抬起」：卡片按手牌那一档放大（它们同尺寸），
@@ -926,15 +958,15 @@ code {
   position: absolute;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  max-width: 220px;
-  padding: 6px 10px;
+  gap: 9px;
+  max-width: 240px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: rgb(18 25 34 / 92%);
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -958,8 +990,8 @@ code {
 
 .stage-anchor__mark {
   flex: none;
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border: 1px solid currentcolor;
   border-radius: 50%;
 }
@@ -978,10 +1010,20 @@ code {
 /* 舞台本身也是画布上的一颗珠子：只有名字，菱形标记与锚点区分开。
    环境全文不铺在画布上——它是将来背板图的说明文本，折在点开的浮窗里。 */
 .stage-anchor--scene {
-  padding: 8px 12px;
-  border-color: #e0a35c8c;
+  gap: 9px;
+  padding: 11px 16px;
+  border-color: #e0a35c99;
   color: var(--accent);
-  font-size: 14px;
+  font-size: 17px;
+  background: linear-gradient(180deg, #1b2531, #121a24);
+  box-shadow:
+    0 0 0 1px rgb(224 163 92 / 12%),
+    0 14px 30px rgb(0 0 0 / 45%);
+}
+
+.stage-anchor--scene .stage-anchor__mark {
+  width: 11px;
+  height: 11px;
 }
 
 .stage-anchor--scene .stage-anchor__mark {

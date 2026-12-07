@@ -51,10 +51,10 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     const view = await getActorView(handle.db, created.game.slug, "小狗“煤渣”");
     expect(view.viewer.name).toBe("小狗“煤渣”");
     expect(view.stage?.name).toBe("墓园");
-    expect(view.stage?.exits.map((exit) => exit.name).sort()).toEqual(
-      ["地窖", "焚尸房", "铁闸门"].sort(),
-    );
+    // 三个出口都没去过：投影只给编号，名字与人数都还是空的。
+    expect(view.stage?.exits.map((exit) => exit.name)).toEqual([null, null, null]);
     expect(view.stage?.exits.every((exit) => /^#\d+$/.test(exit.ref))).toBe(true);
+    expect(view.stage?.exits.every((exit) => exit.headcount === null)).toBe(true);
     // 锚点是公共标签，不走观察者遮蔽。
     // 事件流走到第几条：客户端拿它减掉自己读到的位置，就是「记录」上的未读数。
     expect(view.messageCursor).toBeGreaterThan(0);
@@ -139,7 +139,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     await takeActorControl(handle.db, created.game.slug, "无名者");
 
     const before = await getActorView(handle.db, created.game.slug, "无名者");
-    const exit = before.stage?.exits.find((candidate) => candidate.name === "墓园");
+    const exit = before.stage?.exits[0];
     expect(exit?.stageId).toBeTruthy();
 
     const moved = await playerMove(handle.db, created.game.slug, "无名者", {
@@ -150,10 +150,14 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     const after = await getActorView(handle.db, created.game.slug, "无名者");
     expect(after.stage?.name).toBe("墓园");
 
-    // 名字就是名字：视图里显示的 `焚尸房` 可以直接当移动目标。
+    // 名字就是名字：`焚尸房` 可以直接当移动目标。
     expect(
       (await playerMove(handle.db, created.game.slug, "无名者", { targetStageRef: "焚尸房" })).ok,
     ).toBe(true);
+
+    // 去过的地方才有名字：焚尸房那扇通回墓园的门，现在写着「墓园」。
+    const inCrematorium = await getActorView(handle.db, created.game.slug, "无名者");
+    expect(inCrematorium.stage?.exits.some((exit) => exit.name === "墓园")).toBe(true);
     await expect(
       playerMove(handle.db, created.game.slug, "无名者", { targetStageRef: "不存在的地方" }),
     ).rejects.toThrow(/舞台不存在/);

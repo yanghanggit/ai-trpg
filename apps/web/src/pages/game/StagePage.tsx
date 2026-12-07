@@ -456,8 +456,8 @@ export default function StagePage({
         return <SettingsDialog onClose={close} />;
       case "stage":
         return (
-          <Dialog title={stage.name} onClose={close} variant="gridfill">
-            <StagePanel view={view} />
+          <Dialog title={stage.name} onClose={close}>
+            <StagePanel stage={view.stage} />
           </Dialog>
         );
       case "anchor":
@@ -468,7 +468,7 @@ export default function StagePage({
         );
       case "exit":
         return (
-          <Dialog title={opened.node.name} onClose={close}>
+          <Dialog title={opened.node.name ?? opened.node.ref ?? "出口"} onClose={close}>
             <ExitPanel node={opened.node} />
           </Dialog>
         );

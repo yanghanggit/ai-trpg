@@ -34,12 +34,12 @@ const STAGE_CARD_SCALE = 0.84;
 /** 两张卡之间留一条缝。 */
 const CARD_GAP = 14;
 /**
- * 列内相邻两个点的间距：锚点胶囊高 34、角色卡高 = 最大宽 × 比例 × 7:10，各留一条缝。
+ * 列内相邻两个点的间距：锚点胶囊高 38、角色卡高 = 最大宽 × 比例 × 7:10，各留一条缝。
  *
  * 间距按卡片的**最大**宽度算：窗口窄时卡变小，缝变宽一点，但两列永远不会叠在一起。
  * 取整只是为了让排布坐标读起来干净（半像素不影响什么）。
  */
-const ANCHOR_GAP = 96;
+const ANCHOR_GAP = 104;
 const ACTOR_GAP = Math.round(CARD_MAX_W * STAGE_CARD_SCALE * CARD_ASPECT + CARD_GAP);
 
 /** 一行里第几个：整体居中于原点。 */

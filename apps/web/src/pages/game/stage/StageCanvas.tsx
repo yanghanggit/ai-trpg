@@ -267,16 +267,19 @@ export default function StageCanvas({
         className="stage-canvas__world"
         style={{ transform: `translate(${canvas.pan.x}px, ${canvas.pan.y}px)` }}
       >
-        {/* 舞台本身：只有名字。环境全文与出口在点开的浮窗里。 */}
+        {/* 舞台本身：名字加在场人数。环境全文在点开的浮窗里，出口在「世界」那张图上。 */}
         <button
           type="button"
           className="stage-anchor stage-anchor--scene"
           style={placeOf(layout.scene)}
-          aria-label={`舞台 ${stage.name}`}
+          aria-label={`舞台 ${stage.name} · ${stage.actors.length} 人`}
           onClick={onOpenStage}
         >
           <span className="stage-anchor__mark" aria-hidden="true" />
           <span className="stage-anchor__label">{stage.name}</span>
+          <span className="stage-anchor__count" aria-hidden="true">
+            {stage.actors.length} 人
+          </span>
         </button>
 
         {stage.anchors.map((anchor) => (

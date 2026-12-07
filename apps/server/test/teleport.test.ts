@@ -78,7 +78,11 @@ describe.skipIf(!testDatabaseUrl)("teleport", () => {
     expect(visitedTeleportTargetsFor(state, keeper, gate)).toEqual([]);
 
     const view = await getActorView(handle.db, created.game.slug, "守烬人");
-    expect(view.visitedStages).toEqual([{ stageId: gate.id, name: "灰烬门廊" }]);
+    // 起点就在脚下：去过，所以名字与人数都知道（门廊里有两个活人）。
+    expect(view.visitedStages.map(({ name }) => name)).toEqual(["灰烬门廊"]);
+    expect(view.visitedStages[0]?.headcount).toBe(2);
+    // 没去过的出口只有编号：名字与人数要等走进去才知道。
+    expect(view.stage.exits.map((exit) => [exit.name, exit.headcount])).toEqual([[null, null]]);
   });
 
   it("teleports to any stage whose name resolves, even without a visit", async () => {

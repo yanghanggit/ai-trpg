@@ -153,7 +153,7 @@ export const crowGraveFixtures = {
       sealedExits: [],
     },
     names: [],
-    visitedStages: [{ stageId: "st-graveyard", name: "鸦葬岗" }],
+    visitedStages: [{ stageId: "st-graveyard", name: "鸦葬岗", headcount: 0 }],
   },
 
   /** 塔门开后。 */
@@ -187,13 +187,14 @@ export const crowGraveFixtures = {
         },
       ],
       actors: [self(viewer.appearance)],
-      exits: [{ stageId: "st-graveyard", name: "鸦葬岗", ref: "#4" }],
-      sealedExits: [],
+      exits: [{ stageId: "st-graveyard", name: "鸦葬岗", ref: "#4", headcount: 0 }],
+      // 河谷那条栈道塌了半截：塔上看得见，走过去不行。
+      sealedExits: [{ stageId: "st-river-ford", name: "河谷栈道" }],
     },
     names: [],
     visitedStages: [
-      { stageId: "st-graveyard", name: "鸦葬岗" },
-      { stageId: "st-watchtower", name: "守夜塔" },
+      { stageId: "st-graveyard", name: "鸦葬岗", headcount: 0 },
+      { stageId: "st-watchtower", name: "守夜塔", headcount: 0 },
     ],
   },
 
@@ -245,13 +246,13 @@ export const crowGraveFixtures = {
         self(viewer.appearance),
         corpseMan(false, "倒在石壁前，围裙上的黑蜡被血冲开了一半，锤柄还压在手里。"),
       ],
-      exits: [{ stageId: "st-graveyard", name: "鸦葬岗", ref: "#5" }],
+      exits: [{ stageId: "st-graveyard", name: "鸦葬岗", ref: "#5", headcount: 0 }],
       sealedExits: [],
     },
     names: [],
     visitedStages: [
-      { stageId: "st-graveyard", name: "鸦葬岗" },
-      { stageId: "st-plague-cellar", name: "封尸窖" },
+      { stageId: "st-graveyard", name: "鸦葬岗", headcount: 0 },
+      { stageId: "st-plague-cellar", name: "封尸窖", headcount: 0 },
     ],
   },
 } satisfies Record<string, GameView>;

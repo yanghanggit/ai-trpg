@@ -78,8 +78,9 @@ const viewerStageSchema = z.object({
   exits: z.array(
     z.object({
       stageId: z.string(),
-      name: z.string(),
+      name: z.string().nullable(),
       ref: z.string(),
+      headcount: z.number().nullable(),
     }),
   ),
   sealedExits: z.array(
@@ -145,6 +146,7 @@ export const actorViewSchema = z
       z.object({
         stageId: z.string(),
         name: z.string(),
+        headcount: z.number(),
       }),
     ),
   })

@@ -11,10 +11,13 @@ export type MapNodeKind = "current" | "exit" | "sealed" | "visited";
 
 export type MapNode = {
   id: string;
-  name: string;
+  /** 名字只有去过的地方才有；没去过的出口只是「那边有个方向」，名字是 `null`。 */
+  name: string | null;
   kind: MapNodeKind;
   /** 出口的引用（`#4`）；其它节点没有。 */
   ref: string | null;
+  /** 那边此刻看得见几个人；没去过、封着的路都是一无所知，所以是 `null`。 */
+  headcount: number | null;
 };
 
 export type MapEdge = {
@@ -32,23 +35,37 @@ export type KnownMap = {
 /** 一局在玩家眼里已知的那部分地图。 */
 export function knownMapOf(view: GameView): KnownMap {
   const currentId = view.stage.id;
-  const nodes: MapNode[] = [{ id: currentId, name: view.stage.name, kind: "current", ref: null }];
+  const nodes: MapNode[] = [
+    {
+      id: currentId,
+      name: view.stage.name,
+      kind: "current",
+      ref: null,
+      headcount: view.stage.actors.length,
+    },
+  ];
   const seen = new Set([currentId]);
   const edges: MapEdge[] = [];
 
-  const addExit = (id: string, name: string, ref: string | null, passage: "open" | "sealed") => {
+  const addExit = (
+    id: string,
+    name: string | null,
+    ref: string | null,
+    passage: "open" | "sealed",
+    headcount: number | null,
+  ) => {
     if (!seen.has(id)) {
       seen.add(id);
-      nodes.push({ id, name, kind: passage === "sealed" ? "sealed" : "exit", ref });
+      nodes.push({ id, name, kind: passage === "sealed" ? "sealed" : "exit", ref, headcount });
     }
     edges.push({ from: currentId, to: id, passage });
   };
 
   for (const exit of view.stage.exits) {
-    addExit(exit.stageId, exit.name, exit.ref, "open");
+    addExit(exit.stageId, exit.name, exit.ref, "open", exit.headcount);
   }
   for (const exit of view.stage.sealedExits) {
-    addExit(exit.stageId, exit.name, null, "sealed");
+    addExit(exit.stageId, exit.name, null, "sealed", null);
   }
   // 走过的舞台里，已经在出口上的那几座不重复画：出口节点已经代表了它。
   for (const place of view.visitedStages) {
@@ -56,7 +73,13 @@ export function knownMapOf(view: GameView): KnownMap {
       continue;
     }
     seen.add(place.stageId);
-    nodes.push({ id: place.stageId, name: place.name, kind: "visited", ref: null });
+    nodes.push({
+      id: place.stageId,
+      name: place.name,
+      kind: "visited",
+      ref: null,
+      headcount: place.headcount,
+    });
   }
 
   return { currentId, nodes, edges };
