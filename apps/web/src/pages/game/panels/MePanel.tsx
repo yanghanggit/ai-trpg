@@ -5,7 +5,7 @@ type Item = GameView["viewer"]["items"][number];
 type WornAction = { blockedReason: string | null; onPick: (item: Item) => void };
 
 /**
- * 角色明细：先列身上穿的三格，再是属性、引用、隐匿、外观。
+ * 角色明细：先列身上穿的三格，再是属性、引用、形态、隐匿、外观。
  *
  * 属性一行给源属性与结算期读数（伤害、格挡），全部照服务端给的画。
  *
@@ -81,6 +81,10 @@ export default function MePanel({
       <div>
         <dt>引用</dt>
         <dd>{self?.token ?? "—"}</dd>
+      </div>
+      <div>
+        <dt>形态</dt>
+        <dd>{self?.form ?? "—"}</dd>
       </div>
       <div>
         <dt>隐匿</dt>

@@ -6,11 +6,15 @@ import type { GameView } from "../../features/games/useGameView";
 /**
  * mock 的「服务器」：一份数据快照 + 几个纯函数。
  *
- * 形状照接口来——`equipItem` / `unequipItem` / `advanceTurn` 各换一份新快照
- * （一次提交就是一个回合）。不发请求；页面代码与正式端同一份。
+ * 形状照接口来——`equipItem` / `unequipItem` / `recognize` / `advanceTurn` 各换一份新快照。
+ * 不发请求；页面代码与正式端同一份。
  */
 
 type Item = GameView["viewer"]["items"][number];
+
+type StageActor = GameView["stage"]["actors"][number];
+
+type ViewerName = GameView["names"][number];
 
 type ViewerFinals = GameView["viewer"]["finals"];
 
@@ -236,4 +240,77 @@ export function unequipItem(data: MockGameData, itemName: string): MockGameData 
 /** 页面读的那份动作清单：按当前快照的穿戴切。 */
 export function mockActions(data: MockGameData, actions: MockActionLists): ViewerAction[] {
   return actionsOf(data.view.viewer.items, actions);
+}
+
+/**
+ * 把 `target`（地址）记成 `name`：写一条认知，再按地址规则重算卡面上的标题与引用。
+ *
+ * 与引擎同一套规则：称呼在本舞台唯一才是地址，撞了就退回编号（`docs/naming.md`）。
+ */
+export function recognize(data: MockGameData, target: string, name: string): MockGameData {
+  const { view } = data;
+  const { stage } = view;
+  const actor = stage.actors.find((entry) => entry.token === target);
+  if (actor === undefined || actor.self) {
+    return data;
+  }
+  const row: ViewerName = {
+    name,
+    token: handleOf(actor, view.names),
+    form: actor.form,
+    source: "self",
+    learnedAt: stage.name,
+  };
+  const names = upsertName(view.names, row);
+  return {
+    ...data,
+    view: { ...view, names, stage: { ...stage, actors: readdressed(stage.actors, names) } },
+  };
+}
+
+/** 签名编号：认过之后地址就是称呼了，编号只能从认知账里取回来。 */
+function handleOf(actor: StageActor, names: readonly ViewerName[]): string {
+  if (actor.token.startsWith("#")) {
+    return actor.token;
+  }
+  const row = names.find((entry) => entry.name === actor.token && entry.form === actor.form);
+  return row?.token ?? actor.token;
+}
+
+/** 同一个编号再记一次是覆盖，不添第二行。 */
+function upsertName(names: readonly ViewerName[], row: ViewerName): ViewerName[] {
+  return names.some((entry) => entry.token === row.token)
+    ? names.map((entry) => (entry.token === row.token ? row : entry))
+    : [...names, row];
+}
+
+/** 重算在场者的地址：称呼唯一才是地址，否则编号当地址、称呼只当标题。 */
+function readdressed(actors: readonly StageActor[], names: readonly ViewerName[]): StageActor[] {
+  const calls = new Map<string, string>();
+  for (const actor of actors) {
+    if (actor.self) {
+      continue;
+    }
+    const handle = handleOf(actor, names);
+    const row = names.find((entry) => entry.token === handle);
+    if (row !== undefined) {
+      calls.set(handle, row.name);
+    }
+  }
+  const taken = [...calls.values()];
+  const count = (name: string) => taken.filter((entry) => entry === name).length;
+
+  return actors.map((actor) => {
+    if (actor.self) {
+      return actor;
+    }
+    const handle = handleOf(actor, names);
+    const call = calls.get(handle);
+    if (call === undefined) {
+      return actor;
+    }
+    return count(call) === 1
+      ? { ...actor, token: call, name: call }
+      : { ...actor, token: handle, name: call };
+  });
 }

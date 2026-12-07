@@ -1,6 +1,8 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { describeApiError } from "../../../api/describeApiError";
 import type { GameMessage } from "../../../features/games/useGameMessages";
+import { useDebugDetails } from "../../../features/settings/useDebugDetails";
+import Dialog from "../Dialog";
 
 /** 事件流的状态与增量入口；取数在容器里，面板只认这份形状。 */
 export type HistoryState = {
@@ -16,6 +18,10 @@ export type HistoryState = {
 /** 全上下文事件流：按序号正序，越往下越新。 */
 export default function HistoryPanel({ history }: { history: HistoryState }) {
   const endRef = useRef<HTMLDivElement>(null);
+  /** 调试明细：开发期开关，默认开（见「系统设置」）。 */
+  const debugDetails = useDebugDetails();
+  /** 正在看数据源的那一条。 */
+  const [inspected, setInspected] = useState<GameMessage | null>(null);
   /** 第一次落下来是「打开就到最新」，之后是「又多了几条」，可以带一点滑动。 */
   const first = useRef(true);
   const count = history.items.length;
@@ -55,6 +61,16 @@ export default function HistoryPanel({ history }: { history: HistoryState }) {
           <li key={message.id}>
             <span className="entries__kind">
               #{message.sequence} · {message.kind}
+              {debugDetails ? (
+                <button
+                  type="button"
+                  className="entries__debug"
+                  aria-label={`第 ${message.sequence} 条的数据源`}
+                  onClick={() => setInspected(message)}
+                >
+                  调试
+                </button>
+              ) : null}
             </span>
             {message.content}
           </li>
@@ -75,6 +91,12 @@ export default function HistoryPanel({ history }: { history: HistoryState }) {
       ) : null}
       {/* 落点放在最后：滚到它，最新一条与「加载更多」一起进画面。 */}
       <div ref={endRef} aria-hidden="true" />
+
+      {inspected === null ? null : (
+        <Dialog title={`第 ${inspected.sequence} 条的数据源`} onClose={() => setInspected(null)}>
+          <pre className="entries__json">{JSON.stringify(inspected, null, 2)}</pre>
+        </Dialog>
+      )}
     </>
   );
 }

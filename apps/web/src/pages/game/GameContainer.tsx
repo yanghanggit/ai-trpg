@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { describeApiError, describeApiFailure } from "../../api/describeApiError";
 import { useEnsureActionOrder } from "../../features/action-order/useActionOrder";
 import { useAvailableActions } from "../../features/games/useAvailableActions";
@@ -39,11 +39,21 @@ export default function GameContainer({ slug }: { slug: string }) {
   const order = useEnsureActionOrder(slug, game.data?.game.status === "active");
   const viewer = game.data?.viewer;
   const stage = game.data?.stage;
-  const play = useTurnPlay(slug, {
-    actorId: viewer?.actorId ?? "",
-    actorName: viewer?.name ?? "",
-    stage: stage === undefined ? null : { id: stage.id, name: stage.name },
-  });
+  /** 这一回合攒下的称呼：改名只往这里写，交出去在「推动」那一下。 */
+  const [plannedNames, setPlannedNames] = useState<{ target: string; name: string }[]>([]);
+  const play = useTurnPlay(
+    slug,
+    {
+      actorId: viewer?.actorId ?? "",
+      actorName: viewer?.name ?? "",
+      stage: stage === undefined ? null : { id: stage.id, name: stage.name },
+    },
+    {
+      names: plannedNames,
+      // 这一回合交出去了：计划清零，下一次从空账开始。
+      onSubmitted: () => setPlannedNames([]),
+    },
+  );
   // 换装是编辑：落账但不烧回合；外观等「更新外观」那一次回合重算。
   const actor = game.data?.viewer.name ?? "";
   const wear = useSubmitAction(slug, actor);
@@ -130,6 +140,15 @@ export default function GameContainer({ slug }: { slug: string }) {
           onClose={onClose}
         />
       )}
+      recognition={{
+        names: plannedNames,
+        // 同一个人再记一次是覆盖，不是两行。
+        add: (target, name) =>
+          setPlannedNames((previous) => [
+            ...previous.filter((entry) => entry.target !== target),
+            { target, name },
+          ]),
+      }}
       notice={notice === null ? undefined : <p className="muted">{notice}</p>}
     />
   );

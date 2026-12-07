@@ -21,6 +21,7 @@ import {
   type MockAppearances,
   type MockGameData,
   mockActions,
+  recognize,
   unequipItem,
 } from "./mockGame";
 
@@ -35,6 +36,8 @@ function MockStage({
   appearances: MockAppearances;
 }) {
   const [session, setSession] = useState(data);
+  /** 这一回合攒下的称呼：与正式端一样，等「推动」那一下才跟着回合走出去。 */
+  const [planned, setPlanned] = useState<{ target: string; name: string }[]>([]);
 
   return (
     <StagePage
@@ -42,7 +45,24 @@ function MockStage({
       order={session.order}
       play={{
         pending: false,
-        onStep: () => setSession((previous) => advanceTurn(previous, appearances)),
+        onStep: () => {
+          // 只有轮到我时才把计划交出去；别人动手那一步不动我的账。
+          const mine =
+            session.order?.nextActors.some(
+              (next) => next.actorId === session.view.viewer.actorId,
+            ) ?? false;
+          setSession((previous) =>
+            advanceTurn(
+              mine
+                ? planned.reduce((acc, entry) => recognize(acc, entry.target, entry.name), previous)
+                : previous,
+              appearances,
+            ),
+          );
+          if (mine) {
+            setPlanned([]);
+          }
+        },
       }}
       equipment={{
         pending: false,
@@ -53,6 +73,14 @@ function MockStage({
         onDismissError: () => undefined,
         onEquip: (itemName) => setSession((previous) => equipItem(previous, itemName)),
         onUnequip: (itemName) => setSession((previous) => unequipItem(previous, itemName)),
+      }}
+      recognition={{
+        names: planned,
+        add: (target, name) =>
+          setPlanned((previous) => [
+            ...previous.filter((entry) => entry.target !== target),
+            { target, name },
+          ]),
       }}
       renderActions={({ onClose }) => (
         <ActionsDialog

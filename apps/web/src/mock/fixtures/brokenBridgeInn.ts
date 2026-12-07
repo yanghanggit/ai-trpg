@@ -20,7 +20,7 @@ const game = {
   slug: "mock-inn",
   status: "active" as const,
   version: 3,
-  contentVersion: "broken-bridge-inn.v4",
+  contentVersion: "broken-bridge-inn.v10",
 };
 
 type Item = GameView["viewer"]["items"][number];
@@ -208,9 +208,11 @@ const travelerOnStage = {
   actorId: "t1",
   signatureId: "s3",
   token: "无名旅人",
+  handle: "#1",
   name: "无名旅人",
   appearance:
     "旧斗篷一直盖到膝盖，兜帽压得很低，只露出下巴和一段发白的嘴唇；领口绕着一条湿透的灰羊毛围巾。",
+  form: "人类:中等身量，兜帽压得很低，只看得见下巴和一段发白的嘴唇。",
   self: true,
   alive: true,
 };
@@ -219,9 +221,11 @@ const wennaOnStage = {
   actorId: "w1",
   signatureId: "s1",
   token: "#2",
+  handle: "#2",
   name: "#2",
   appearance:
     "灰白的头发用一根木簪别在脑后，肩膀宽，左手少一截小指；粗布围裙上全是灶灰、油渍和洗不掉的旧血印。她站在柜台后面时，像一件用旧了但还没坏的家具。",
+  form: "人类:中年女人，肩膀宽，左手少一截小指；围裙上全是灶灰与油渍。",
   self: false,
   alive: true,
 };
@@ -230,9 +234,11 @@ const gottOnStage = {
   actorId: "g1",
   signatureId: "s2",
   token: "#3",
+  handle: "#3",
   name: "#3",
   appearance:
     "补过三次的毡帽压得很低，瘦小的身子裹在一件过长的旧外套里；腰间挂着一杆小秤和一只磨破的褡裢，手指被盐渍咬得发白。旧外套肩头洇着深色，毡帽边沿塌了一圈，鞋面上全是泥点。",
+  form: "人类:瘦小，戴一顶补过的毡帽，鼻子尖，笑起来露出缺牙。",
   self: false,
   alive: true,
 };
@@ -320,8 +326,10 @@ function selfActor(appearance: string) {
     actorId: "t1",
     signatureId: "s3",
     token: "无名旅人",
+    handle: "#1",
     name: "无名旅人",
     appearance,
+    form: "人类:中等身量，兜帽压得很低，只看得见下巴和一段发白的嘴唇。",
     self: true,
     alive: true,
   };

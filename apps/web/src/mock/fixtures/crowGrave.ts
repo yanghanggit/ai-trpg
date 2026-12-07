@@ -24,6 +24,7 @@ const viewer = {
   name: "拾骨人伊莱",
   appearance:
     "粗布外衣上结着骨粉与蜡，左肩挂着一只补过三次的骨袋，袋口露出半截麻绳；脖子后面有一块发黑的旧疤。手指关节粗大，指甲缝里嵌着洗不掉的骨粉。",
+  form: "人类:瘦高，指节粗大，指甲缝里嵌着洗不掉的骨粉。",
   concealed: false,
   appearanceStale: false,
   hp: 20,
@@ -74,8 +75,10 @@ function self(appearance: string) {
     actorId: "a1",
     signatureId: "s1",
     token: "拾骨人伊莱",
+    handle: "#1",
     name: "拾骨人伊莱",
     appearance,
+    form: "人类:瘦高，指节粗大，指甲缝里嵌着洗不掉的骨粉。",
     self: true,
     alive: true,
   };
@@ -86,8 +89,10 @@ function corpseMan(alive: boolean, appearance: string) {
     actorId: "a2",
     signatureId: "s2",
     token: "#2",
+    handle: "#2",
     name: "#2",
     appearance,
+    form: "人类:瘦小，左眼被一块黑蜡封住，右眼白得发亮。",
     self: false,
     alive,
   };

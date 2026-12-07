@@ -29,7 +29,10 @@ import PlayKey from "./PlayKey";
 import AnchorPanel from "./panels/AnchorPanel";
 import PeoplePanel from "./panels/PeoplePanel";
 import StagePanel from "./panels/StagePanel";
+import WorldPanel from "./panels/WorldPanel";
+import RenameDialog from "./RenameDialog";
 import SeatConsole from "./SeatConsole";
+import SettingsDialog from "./SettingsDialog";
 import { SELF_CARD_DROP_ID, STAGE_SURFACE_DROP_ID, selfCardUnder } from "./stage/dropIntent";
 import StageBubbles from "./stage/StageBubbles";
 import StageCanvas from "./stage/StageCanvas";
@@ -73,6 +76,16 @@ type StagePageProps = {
     onEquip: (itemName: string) => void | Promise<void>;
     onUnequip: (itemName: string) => void | Promise<void>;
   };
+  /**
+   * 改名：这一回合攒下的称呼。攒着不提交，等「推动」那一下跟着回合一起走出去——
+   * 与换装同一套计划：键上写着这一回合会发生什么，交出去由外层负责。
+   */
+  recognition?: {
+    /** 顺序即落笔顺序；同一个人再记一次是覆盖。 */
+    names: readonly { target: string; name: string }[];
+    /** `target` 是这个人的地址（`token`），不是名字。 */
+    add: (target: string, name: string) => void;
+  };
 };
 
 /**
@@ -89,8 +102,10 @@ export default function StagePage({
   order,
   play,
   equipment,
+  recognition,
 }: StagePageProps) {
-  const { sheets, topSheet, layerDetailOpen, open, close, replaceWith, openHandCard } = useSheets();
+  const { sheets, topSheet, layerDetailOpen, open, close, replaceWith, openLayer, openHandCard } =
+    useSheets();
   /** 画布槽位现在画哪一张：舞台或世界地图。 */
   const [canvasView, setCanvasView] = useState<"stage" | "map">("stage");
   /** 刚回到手牌的那件：它落在行尾，牌多时得把这一行滚过去才看得见。 */
@@ -158,9 +173,14 @@ export default function StagePage({
    * 能力门读服务端给的可用动作清单——没声明换装的角色不该拖得动；
    * 只按道具大类猜「能穿」，就会给出一个必然被拒的入口：大类在，授权不在。
    */
+  /**
+   * 不是自己的回合：这一屏的面板一律只读——换装、改名都是这一回合的计划，
+   * 轮不到我就没有可提交的东西。这不是错误，所以只写在提示上，不弹红字。
+   */
+  const offTurnNote = myTurn ? null : "还没轮到你：这一屏此刻只读";
   const wearBlocked =
     equipment === undefined ||
-    !myTurn ||
+    offTurnNote !== null ||
     equipment.pending ||
     equipment.allowed?.equip === false ||
     equipment.allowed?.unequip === false;
@@ -171,6 +191,8 @@ export default function StagePage({
     (equipment.allowed?.equip === false || equipment.allowed?.unequip === false)
       ? "这个角色不会换装：内容里没声明这个动作"
       : null;
+  /** 卸下那颗键悬停时说的理由：轮不到我优先，其次是内容没声明。 */
+  const wornReason = wearBlocked ? (offTurnNote ?? wearNote ?? "此刻不能换装") : null;
   const {
     dragCard,
     handPreview,
@@ -190,8 +212,17 @@ export default function StagePage({
   /** 下一位在本舞台叫什么；他在别处或隐匿时取不到。 */
   const nextName =
     nowActorId === null ? null : (stage.actors.find((a) => a.actorId === nowActorId)?.name ?? null);
-  /** 我这一下要做的事：欠外观是交出去，否则就是等一回合。 */
-  const myAction = wearSubmit ? "更新外观" : "等待";
+  /** 改名也是这一回合的行动：同样等轮到自己。 */
+  const renameBlocked = offTurnNote;
+
+  /** 这一回合攒下的称呼：键上要写出来，按下去才一起交。 */
+  const plannedNames = recognition?.names.length ?? 0;
+  /** 我这一下要做的事：欠外观是交出去，攒了称呼是记下来，否则就是等一回合。 */
+  const myAction = wearSubmit
+    ? "更新外观"
+    : plannedNames > 0
+      ? `记下 ${plannedNames} 个称呼`
+      : "等待";
   /**
    * 运行键的字：「谁 + 做什么」，一次按下就是一步。
    *
@@ -208,10 +239,21 @@ export default function StagePage({
   const playHint = myTurn
     ? wearSubmit
       ? "这一身换上并结束本回合"
-      : "这一回合留在原地，账照记"
+      : plannedNames > 0
+        ? "把攒下的称呼记进自己的账，结束本回合"
+        : "这一回合留在原地，账照记"
     : nowActorId === null
       ? "名单里没有人能动"
       : "按下去走他这一步";
+  /** 键下面那行小字：欠一次外观，或者还攒着几个称呼没交。 */
+  const playNote =
+    myTurn && wearSubmit
+      ? plannedNames > 0
+        ? "这一身还没交出去 · 还攒着称呼"
+        : "这一身还没交出去"
+      : plannedNames > 0 && !myTurn
+        ? `已攒下 ${plannedNames} 个称呼`
+        : null;
   /** 圆键的颜色：我的回合 / 推动下一位 / 顺位没跑起来。 */
   const playTone = nowActorId === null ? "idle" : myTurn ? "mine" : "next";
   /** 角色详情开着时它已经在面板里说了，提示条不再重复。 */
@@ -347,6 +389,7 @@ export default function StagePage({
             pending={wearsPending}
             blocked={wearBlocked}
             blockNote={wearNote}
+            wornReason={wornReason}
             error={equipmentFailure}
             onUnequip={unequipItem}
             onClose={close}
@@ -371,14 +414,46 @@ export default function StagePage({
       }
       case "actor": {
         const actor = stage.actors.find((entry) => entry.actorId === opened.actorId);
-        return actor === undefined ? null : <OtherActorDetail actor={actor} onClose={close} />;
+        return actor === undefined ? null : (
+          <OtherActorDetail
+            actor={actor}
+            renameBlocked={renameBlocked}
+            onRename={() => open({ kind: "rename", actorId: actor.actorId })}
+            onClose={close}
+          />
+        );
+      }
+      case "rename": {
+        const actor = stage.actors.find((entry) => entry.actorId === opened.actorId);
+        if (actor === undefined || recognition === undefined) {
+          return null;
+        }
+        const add = recognition.add;
+        return (
+          <RenameDialog
+            actor={actor}
+            onSubmit={(name) => {
+              add(actor.token, name);
+              close();
+            }}
+            onClose={close}
+          />
+        );
       }
       case "people":
         return (
-          <Dialog title="相识" onClose={close} variant="gridfill">
+          <Dialog title="相识" onClose={close}>
             <PeoplePanel view={view} />
           </Dialog>
         );
+      case "world":
+        return (
+          <Dialog title="基本世界信息" onClose={close}>
+            <WorldPanel game={view.game} />
+          </Dialog>
+        );
+      case "settings":
+        return <SettingsDialog onClose={close} />;
       case "stage":
         return (
           <Dialog title={stage.name} onClose={close} variant="gridfill">
@@ -479,14 +554,14 @@ export default function StagePage({
               worn={wornSlots}
               onOpenStage={() => open({ kind: "stage" })}
               onOpenAnchor={(anchor) => open({ kind: "anchor", anchor })}
-              onOpenSelf={() => open({ kind: "me" })}
-              onOpenActor={(actor) => open({ kind: "actor", actorId: actor.actorId })}
+              onOpenSelf={() => openLayer({ kind: "me" })}
+              onOpenActor={(actor) => openLayer({ kind: "actor", actorId: actor.actorId })}
             />
           )}
 
           {/*
            * 左上角那颗圆键：复位。看哪儿（平移量）与卡在哪儿（排布）一起拨回初始，
-           * 和重进这一页看到的一样。没得拨的时候它禁着——不给点了没反应的键。
+           * 和重进这一页看到的一样。没挪过也照按：回到初始本来就是它的全部含义。
            */}
           {canvasView === "map" ? null : (
             <button
@@ -494,7 +569,6 @@ export default function StagePage({
               className="canvas-reset"
               aria-label="复位"
               title="视图与角色卡的排布回到初始"
-              disabled={stagePan.centered && !stageLayout.custom}
               onClick={() => {
                 stagePan.recenter();
                 stageLayout.reset();
@@ -541,7 +615,7 @@ export default function StagePage({
                     tone={playTone}
                     label={playLabel}
                     title={playHint}
-                    note={wearSubmit ? "这一身还没交出去" : null}
+                    note={playNote}
                     pending={play.pending}
                     onPress={step}
                   />

@@ -61,8 +61,10 @@ const viewerAddressSchema = z.object({
   actorId: z.string(),
   signatureId: z.string(),
   token: z.string(),
+  handle: z.string(),
   name: z.string(),
   appearance: z.string(),
+  form: z.string(),
   self: z.boolean(),
   alive: z.boolean(),
 });

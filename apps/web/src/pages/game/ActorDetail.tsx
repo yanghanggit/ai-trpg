@@ -19,6 +19,7 @@ export default function ActorDetail({
   pending,
   blocked,
   blockNote,
+  wornReason,
   error,
   onUnequip,
   onClose,
@@ -30,8 +31,10 @@ export default function ActorDetail({
   pending: boolean;
   /** 此刻能不能动（回合 / 提交中 / 内容没声明）：理由由页面算好，这里只管挡。 */
   blocked: boolean;
-  /** 挡住的理由；只有内容没声明换装时才说，其余情况不念给玩家。 */
+  /** 挡住拖放的理由；只有内容没声明换装时才说，其余情况不念给玩家。 */
   blockNote: string | null;
+  /** 挡住「卸下」的理由：轮不到我、内容没声明、正在提交，各有一句话。 */
+  wornReason: string | null;
   error: ApiFailure | null;
   onUnequip: (item: Item) => void;
   onClose: () => void;
@@ -88,10 +91,7 @@ export default function ActorDetail({
         </>
       }
     >
-      <MePanel
-        view={view}
-        worn={{ blockedReason: blocked ? (blockNote ?? "此刻不能换装") : null, onPick: onUnequip }}
-      />
+      <MePanel view={view} worn={{ blockedReason: wornReason, onPick: onUnequip }} />
     </ActorSheet>
   );
 }

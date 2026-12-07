@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
+import { setDebugDetails } from "../../features/settings/useDebugDetails";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
 import { gameOrders } from "../../mock/fixtures/game";
 import { gameViewFixtures, gameViewHistory } from "../../test/gameViews";
@@ -42,6 +43,11 @@ function orderOnMe(): ActionOrder {
   return orderAt(gameOrders["dark-fantasy:broken-bridge-inn"]?.active, "t1");
 }
 
+/** 与 `gameViewFixtures` 同一套 id 的一条轮到我的顺位。 */
+function orderOnMeInView(): ActionOrder {
+  return orderAt(gameOrders["dark-fantasy:crow-grave"]?.graveyard, "a1");
+}
+
 /** 换装：一次点击一次真实提交；落账之后这一身还等着「更新外观」。 */
 function equipmentFor(overrides: { allowed?: { equip: boolean; unequip: boolean } } = {}) {
   return {
@@ -55,7 +61,12 @@ function equipmentFor(overrides: { allowed?: { equip: boolean; unequip: boolean 
   };
 }
 
-function renderGame(state: keyof typeof gameViewFixtures = "active") {
+type GameProps = Parameters<typeof StagePage>[0];
+
+function renderGame(
+  state: keyof typeof gameViewFixtures = "active",
+  { recognition, play, order }: Pick<GameProps, "recognition" | "play" | "order"> = {},
+) {
   // 不套 Router：这一页不该依赖路由（没有返回入口之类的导航）。
   return render(
     <StagePage
@@ -65,6 +76,9 @@ function renderGame(state: keyof typeof gameViewFixtures = "active") {
           提交这一回合
         </button>
       )}
+      recognition={recognition}
+      play={play}
+      order={order}
       renderHistory={({ onClose }) => (
         <HistoryDrawer
           onClose={onClose}
@@ -94,7 +108,12 @@ function openMenu() {
 
 function chooseFromMenu(name: string | RegExp) {
   const menu = openMenu();
-  fireEvent.click(within(menu).getByRole("button", { name }));
+  // 每项都带一句说明：按开头的标签匹配，注释不参与定位。
+  fireEvent.click(
+    within(menu).getByRole("button", {
+      name: typeof name === "string" ? new RegExp(`^${name}`) : name,
+    }),
+  );
 }
 
 /** 世界地图是画布右上角那颗键切出来的第二张画布。 */
@@ -107,6 +126,11 @@ function openMap() {
 function openRecord() {
   fireEvent.click(screen.getByRole("button", { name: /^记录/ }));
 }
+
+// 调试开关是浏览器本地偏好：一个用例关掉它，不该漏到下一个。
+afterEach(() => {
+  setDebugDetails(true);
+});
 
 describe("StagePage", () => {
   it("主页是一张已知地图：当前舞台 + 出口 + 在场手牌", () => {
@@ -125,7 +149,7 @@ describe("StagePage", () => {
     // 在场的人都画在画布上，卡面同一套读法：自己多一个「穿戴 n」。
     expect(canvas.querySelectorAll(".actor-card")).toHaveLength(2);
     expect(within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱/ })).toBeInTheDocument();
-    expect(within(canvas).getByRole("button", { name: /NPC\s*收尸人卡尔/ })).toBeInTheDocument();
+    expect(within(canvas).getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ })).toBeInTheDocument();
     // 「去哪儿」不在这张画布上：地图在菜单里。
     expect(
       within(canvas).queryByRole("button", { name: /出口|封着|去过/ }),
@@ -212,7 +236,7 @@ describe("StagePage", () => {
   it("旁人的卡点开是人物浮窗：卡面同一套，内容只到投影为止", () => {
     renderGame();
 
-    const card = screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ });
+    const card = screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ });
     // 卡面只写类别与名字——和主角卡同一种写法，只是没有「穿戴 n」。
     expect(card).toHaveClass("actor-card");
     expect(card).toHaveTextContent("NPC");
@@ -222,16 +246,50 @@ describe("StagePage", () => {
     fireEvent.click(card);
     const sheet = screen.getByRole("dialog", { name: "人物" });
     expect(sheet).toHaveTextContent("收尸人卡尔");
-    // 引用与外观观察是投影给的；槽位、属性、换装都是主角自己的读数，这里没有。
+    // 引用、形态与外观都是投影给的；槽位、属性、换装都是主角自己的读数，这里没有。
     expect(sheet).toHaveTextContent("#2");
-    expect(sheet).toHaveTextContent("浸过石灰的粗布围裙");
+    expect(within(sheet).getByText("形态").closest("div")).toHaveTextContent(
+      "人类:瘦小，左眼被一块黑蜡封住",
+    );
+    expect(within(sheet).getByText("外观").closest("div")).toHaveTextContent("浸过石灰的粗布围裙");
     expect(within(sheet).queryByText("武器")).not.toBeInTheDocument();
     expect(within(sheet).queryByText("卸下")).not.toBeInTheDocument();
+    // 认得谁只改自己的账：这一层只给一个入口。
+    expect(within(sheet).getByRole("button", { name: "改名" })).toBeInTheDocument();
 
     // 同层：手牌照样点得开，点它就换成道具详情。
     fireEvent.click(screen.getByRole("button", { name: /旧骨哨/ }));
     expect(screen.queryByRole("dialog", { name: "人物" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "旧骨哨" })).toBeInTheDocument();
+  });
+
+  it("改名：记下只进这一回合的计划，提交的是编号，这一层随即关掉", () => {
+    const add = vi.fn();
+    renderGame("active", { recognition: { names: [], add }, order: orderOnMeInView() });
+
+    fireEvent.click(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "人物" })).getByRole("button", { name: "改名" }),
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "改名" });
+    // 引用就是地址：记的是编号，不是卡面上的称呼。
+    expect(dialog).toHaveTextContent("#2");
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "卡尔" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "记下" }));
+
+    expect(add).toHaveBeenCalledWith("#2", "卡尔");
+    // 不在这里提交：弹窗关掉，等「推动」那一下跟着回合走。
+    expect(screen.queryByRole("dialog", { name: "改名" })).not.toBeInTheDocument();
+  });
+
+  it("攒着称呼时「推动」上写着这一回合还有几个没交", () => {
+    renderGame("active", {
+      recognition: { names: [{ target: "#2", name: "卡尔" }], add: vi.fn() },
+      play: { pending: false, onStep: vi.fn() },
+    });
+
+    expect(screen.getByText("已攒下 1 个称呼")).toBeInTheDocument();
   });
 
   it("「主角」卡保留独立语义：视觉与道具卡同一套", () => {
@@ -269,23 +327,27 @@ describe("StagePage", () => {
     fireEvent.click(within(exitSheet).getByRole("button", { name: "关闭" }));
   });
 
-  it("角色详情只留角色明细；局信息在菜单里", () => {
+  it("角色详情只留角色明细；局信息在菜单的「基本世界信息」里", () => {
     renderGame();
 
     fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
 
     const sheet = screen.getByRole("dialog", { name: "角色详情" });
-    // 引用与外观留在角色详情里；局名、slug 这些宏观信息已经搬到菜单。
+    // 引用、形态与外观留在角色详情里；局名、slug 这些宏观信息已经搬到菜单。
     expect(within(sheet).getByText("#1")).toBeInTheDocument();
+    expect(within(sheet).getByText("形态").closest("div")).toHaveTextContent(
+      "人类:瘦高，指节粗大，指甲缝里嵌着骨粉",
+    );
     expect(within(sheet).queryByText("鸦葬岗的夜")).not.toBeInTheDocument();
     expect(within(sheet).queryByText("crow-run-1")).not.toBeInTheDocument();
     fireEvent.click(within(sheet).getByRole("button", { name: "关闭" }));
 
-    const menu = openMenu();
-    expect(within(menu).getByText("鸦葬岗的夜")).toBeInTheDocument();
-    expect(within(menu).getByText("crow-run-1")).toBeInTheDocument();
-    expect(within(menu).getByText("active")).toBeInTheDocument();
-    expect(within(menu).getByText(/^v\d+/)).toBeInTheDocument();
+    chooseFromMenu("基本世界信息");
+    const world = screen.getByRole("dialog", { name: "基本世界信息" });
+    expect(within(world).getByText("鸦葬岗的夜")).toBeInTheDocument();
+    expect(within(world).getByText("crow-run-1")).toBeInTheDocument();
+    expect(within(world).getByText("active")).toBeInTheDocument();
+    expect(within(world).getByText(/^v\d+/)).toBeInTheDocument();
   });
 
   it("点详情页旁边的画布：详情先关掉，画布上的点击照常生效", () => {
@@ -373,7 +435,7 @@ describe("StagePage", () => {
     expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
   });
 
-  it("顶部让出来：菜单只占屏幕左缘一条窄键，入口与这一局的信息收在菜单里", () => {
+  it("顶部让出来：菜单只占屏幕左缘一条窄键，三个入口收在滑出的侧板里", () => {
     renderGame();
 
     // 顶部不再有导航条，也不再常驻读数。
@@ -386,13 +448,16 @@ describe("StagePage", () => {
 
     fireEvent.click(panel);
     const menu = screen.getByRole("dialog", { name: "菜单" });
-    // 菜单只管入口与这一局的宏观信息：身份与生命不在这张菜单里。
+    // 侧板只有入口：身份、生命与这一局的读数都不在这里。
+    expect(menu).toHaveClass("sheet--drawer-left");
     expect(within(menu).queryByText("拾骨人伊莱")).not.toBeInTheDocument();
     expect(within(menu).queryByText(/生命/)).not.toBeInTheDocument();
     expect(within(menu).queryByText("力量")).not.toBeInTheDocument();
-    expect(within(menu).getByText("鸦葬岗的夜")).toBeInTheDocument();
-    for (const label of ["动作", "相识"]) {
-      expect(within(menu).getByRole("button", { name: label })).toBeInTheDocument();
+    expect(within(menu).queryByText("鸦葬岗的夜")).not.toBeInTheDocument();
+    for (const label of ["当前可用动作", "相识", "基本世界信息", "系统设置"]) {
+      expect(
+        within(menu).getByRole("button", { name: new RegExp(`^${label}`) }),
+      ).toBeInTheDocument();
     }
 
     // 角色明细从手牌上的主角卡进；菜单关掉之后装备仍按槽位一行一行。
@@ -686,22 +751,21 @@ describe("StagePage", () => {
     expect(within(item).queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
   });
 
-  it("「相识」浮窗是卡片：编号、我叫他什么、形态", () => {
+  it("「相识」浮窗是一张账本：一行一个人，编号 + 我叫他什么 + 形态", () => {
     renderGame();
 
     chooseFromMenu("相识");
 
     const sheet = screen.getByRole("dialog", { name: "相识" });
     expect(within(sheet).queryByRole("table")).not.toBeInTheDocument();
-    // 2 个人 + 6 个空格：格数是最少两排、4 的倍数。
-    expect(sheet.querySelectorAll(".slot")).toHaveLength(8);
+    // 不铺卡片：竖直排列的行就是全部。
+    expect(sheet.querySelectorAll(".slot")).toHaveLength(0);
 
-    // 只数卡片：浮窗头里的「关闭」也是按钮。
-    const cards = sheet.querySelectorAll(".slot--action");
-    expect(cards).toHaveLength(2);
-    expect(cards[0]).toHaveTextContent("#2");
-    expect(cards[0]).toHaveTextContent("收尸人卡尔");
-    expect(cards[0]).toHaveTextContent("人类:瘦高，左眼被蜡封住");
+    const rows = sheet.querySelectorAll(".people__row");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("#2");
+    expect(rows[0]).toHaveTextContent("收尸人卡尔");
+    expect(rows[0]).toHaveTextContent("人类:瘦高，左眼被蜡封住");
     // 称呼来源不回显。
     expect(sheet).not.toHaveTextContent("内容预设");
     expect(sheet).not.toHaveTextContent("在鸦葬岗改的");
@@ -752,6 +816,41 @@ describe("StagePage", () => {
     // 换装的两行也在流里：穿脱一条、外观一条——客户端读的就是这几行。
     expect(within(sheet).getByText(/穿上了旧骨哨（饰品）/)).toBeInTheDocument();
     expect(within(sheet).getByText(/的可见外观变了/)).toBeInTheDocument();
+  });
+
+  it("记录的每一条都带调试入口：点开是这条消息的原始数据", () => {
+    renderGame();
+    openRecord();
+
+    const sheet = screen.getByRole("dialog", { name: "记录" });
+    // 默认开着：每条消息一颗「调试」。
+    expect(within(sheet).getAllByRole("button", { name: /条的数据源/ })).toHaveLength(17);
+
+    fireEvent.click(within(sheet).getByRole("button", { name: "第 2 条的数据源" }));
+
+    const json = screen.getByRole("dialog", { name: "第 2 条的数据源" });
+    // 原样打出来的那一条：序、类别、内容与 payload 都在。
+    expect(json).toHaveTextContent('"sequence": 2');
+    expect(json).toHaveTextContent('"kind": "environment_change"');
+    expect(json).toHaveTextContent('"payload"');
+  });
+
+  it("系统设置里关掉调试明细：记录里就不再挂那颗键", () => {
+    renderGame();
+    chooseFromMenu("系统设置");
+
+    const settings = screen.getByRole("dialog", { name: "系统设置" });
+    const toggle = within(settings).getByRole("checkbox", { name: /事件的调试明细/ });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(within(settings).getByRole("button", { name: "关闭" }));
+
+    openRecord();
+    const sheet = screen.getByRole("dialog", { name: "记录" });
+    expect(within(sheet).queryByRole("button", { name: /条的数据源/ })).not.toBeInTheDocument();
+    // 正文照旧：关掉的是明细入口，不是记录。
+    expect(within(sheet).getByText(/今晚别往窖里去/)).toBeInTheDocument();
   });
 
   it("空态：刚开局没有历史，也没有别处去过", () => {
@@ -973,11 +1072,11 @@ describe("StagePage：卡上的变化", () => {
 });
 
 describe("StagePage：动作入口", () => {
-  it("菜单里的「动作」打开注入的可用动作浮窗，内容由外层给", () => {
+  it("菜单里的「当前可用动作」打开注入的动作浮窗，内容由外层给", () => {
     renderGame();
 
     // 页面自己不取数：浮窗里出现什么完全由注入决定。
-    chooseFromMenu("动作");
+    chooseFromMenu("当前可用动作");
     expect(screen.getByRole("button", { name: "提交这一回合" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "提交这一回合" }));
@@ -1002,7 +1101,7 @@ describe("StagePage：角色卡的位置", () => {
   it("拖一下角色卡就换位置；松手那一下不再当成点击", () => {
     renderGame();
 
-    const card = screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ });
+    const card = screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ });
     // 初始排布：角色一列，按人数居中摊开。
     expect(spotOf(card)).toEqual(["340px", "98px"]);
 
@@ -1042,12 +1141,10 @@ describe("StagePage：角色卡的位置", () => {
     );
   });
 
-  it("「复位」把卡放回初始排布：没挪过时它是禁着的", () => {
+  it("「复位」把卡放回初始排布：没挪过也按得动", () => {
     renderGame();
 
-    expect(screen.getByRole("button", { name: "复位" })).toBeDisabled();
-
-    const card = screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ });
+    const card = screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ });
     drag(card, 60, 0);
     expect(spotOf(card)).toEqual(["400px", "98px"]);
 
@@ -1056,18 +1153,17 @@ describe("StagePage：角色卡的位置", () => {
     fireEvent.click(reset);
 
     expect(spotOf(card)).toEqual(["340px", "98px"]);
-    expect(screen.getByRole("button", { name: "复位" })).toBeDisabled();
   });
 
   it("切去看世界地图再回来，摆好的位置还在", () => {
     renderGame();
 
-    drag(screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ }), 40, 0);
+    drag(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }), 40, 0);
     openMap();
     fireEvent.click(screen.getByRole("button", { name: "回到舞台" }));
 
     // 位置活在页面这一层，不跟着画布卸载——不然看一眼地图回来就白摆了。
-    expect(spotOf(screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ }))).toEqual([
+    expect(spotOf(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }))).toEqual([
       "380px",
       "98px",
     ]);
@@ -1097,7 +1193,6 @@ describe("StagePage：视口", () => {
   it("平移活得比画布久；「复位」把视口与卡片一起拨回去", () => {
     renderGame();
     expect(viewport()).toBe("translate(0px, 0px)");
-    expect(screen.getByRole("button", { name: "复位" })).toBeDisabled();
 
     panCanvas(40, 20);
     expect(viewport()).toBe("translate(40px, 20px)");
@@ -1108,20 +1203,17 @@ describe("StagePage：视口", () => {
     expect(viewport()).toBe("translate(40px, 20px)");
 
     // 一颗键管两件事：视口回中央，角色卡回初始排布。
-    const card = screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ });
+    const card = screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ });
     fireEvent.pointerDown(card, { pointerId: 4, clientX: 100, clientY: 100, button: 0 });
     fireEvent.pointerMove(card, { pointerId: 4, clientX: 160, clientY: 100 });
     fireEvent.pointerUp(card, { pointerId: 4, clientX: 160, clientY: 100 });
     fireEvent.click(card);
     expect(card.style.left).toBe("400px");
 
-    const reset = screen.getByRole("button", { name: "复位" });
-    expect(reset).toBeEnabled();
-    fireEvent.click(reset);
+    fireEvent.click(screen.getByRole("button", { name: "复位" }));
 
     expect(viewport()).toBe("translate(0px, 0px)");
-    expect(screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ }).style.left).toBe("340px");
-    expect(screen.getByRole("button", { name: "复位" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }).style.left).toBe("340px");
   });
 
   it("换一间屋子：视口回到中央，上一间的没跟过来", () => {

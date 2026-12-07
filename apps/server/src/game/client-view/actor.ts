@@ -43,8 +43,10 @@ export async function getActorView(
       actorId: candidate.id,
       signatureId: candidate.signature.id,
       token: entry.token,
+      handle: handleOf(candidate.signature.seq),
       name: nameOf(entry),
       appearance: entry.appearance,
+      form: candidate.signature.form,
       self: candidate.id === actor.id,
       alive: candidate.hp > 0,
     };

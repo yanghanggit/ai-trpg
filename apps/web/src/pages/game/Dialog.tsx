@@ -9,12 +9,13 @@ type DialogProps = {
   /**
    * 尺寸变体：`grid` 只统一宽度（锚点这种带描述的浮窗用），
    * `gridfill` 再加一个固定高度（纯网格：背包、相识），
-   * `drawer` 改成贴右边、吃满屏幕高度的侧板（记录这种长列表用）；
+   * `drawer` 改成贴右边、吃满屏幕高度的侧板（记录这种长列表用），
+   * `drawer-left` 是同一套侧板贴左边（菜单的入口列表用）；
    * `deck` 是接近整页的管理面板（牌库三行用）；
    * `menu` 是与角色 / 道具详情同宽同高的菜单页（入口 + 这一局的宏观信息）；
    * `detail` 是牌库上层的大详情面板：外壳透明，标题与关闭由里面的面板自己画。
    */
-  variant?: "grid" | "gridfill" | "drawer" | "deck" | "menu" | "detail";
+  variant?: "grid" | "gridfill" | "drawer" | "drawer-left" | "deck" | "detail";
   /** 不画通用 header/body，children 自己是一整块面板（角色 / 道具的宽详情用）。 */
   bare?: boolean;
 };

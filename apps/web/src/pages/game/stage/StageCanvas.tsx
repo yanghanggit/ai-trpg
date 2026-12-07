@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import type { GameView } from "../../../features/games/useGameView";
+import { actorLabel } from "../actorLabel";
 import { SelfCardFace, type WornSlot, wornSummary } from "../deck/SelfCard";
 import { OTHER_ACTOR_KIND, type StageActor } from "../OtherActorDetail";
 import { type PanControl, useCanvasPan } from "../useCanvasPan";
@@ -324,13 +325,13 @@ export default function StageCanvas({
                 dragging ? " actor-card--dragging" : ""
               }`}
               style={cardStyle(actor.actorId)}
-              aria-label={`${OTHER_ACTOR_KIND} ${actor.name}`}
+              aria-label={`${OTHER_ACTOR_KIND} ${actorLabel(actor)}`}
               data-actor-id={actor.actorId}
               {...dragHandlers(actor.actorId)}
               onClick={() => openUnlessDragged(() => onOpenActor(actor))}
             >
               <span className="card__kind">{OTHER_ACTOR_KIND}</span>
-              <span className="card__title">{actor.name}</span>
+              <span className="card__title">{actorLabel(actor)}</span>
             </button>
           );
         })}

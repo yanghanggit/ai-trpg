@@ -29,11 +29,31 @@ function reachMyTurn() {
   }
 }
 
-/** 顶部不再常驻入口：动作等入口从左缘那条菜单窄键打开的菜单里选。 */
+/** 顶部不再常驻入口：动作等入口从左缘那条菜单窄键滑出的侧板里选。 */
 function chooseFromMenu(name: string | RegExp) {
   fireEvent.click(screen.getByRole("button", { name: "菜单" }));
   const menu = screen.getByRole("dialog", { name: "菜单" });
-  fireEvent.click(within(menu).getByRole("button", { name }));
+  fireEvent.click(
+    within(menu).getByRole("button", {
+      name: typeof name === "string" ? new RegExp(`^${name}`) : name,
+    }),
+  );
+}
+
+/** 一按「推动」走一步；按到我这一步，攒下的称呼才落账。 */
+async function pressUntil(name: RegExp, count = 1) {
+  for (let i = 0; i < 6; i += 1) {
+    if (screen.queryAllByRole("button", { name }).length >= count) {
+      return;
+    }
+    const key = document.querySelector(".play-fab");
+    if (!(key instanceof HTMLElement)) {
+      throw new Error("这一屏没有推动键");
+    }
+    fireEvent.click(key);
+    await waitFor(() => undefined);
+  }
+  expect(screen.getAllByRole("button", { name })).toHaveLength(count);
 }
 
 describe("mock 目录", () => {
@@ -231,7 +251,7 @@ describe("mock 目录", () => {
     render(<MemoryRouter>{gamePage("game-crow").renderFixture("graveyard")}</MemoryRouter>);
 
     const openActions = () => {
-      chooseFromMenu("动作");
+      chooseFromMenu("当前可用动作");
       return screen.getByRole("dialog", { name: "可用动作" });
     };
 
@@ -252,6 +272,50 @@ describe("mock 目录", () => {
     expect(within(bare).queryByText("武器 · 拾骨钩")).not.toBeInTheDocument();
     expect(within(bare).queryByText("用装备的武器攻击同舞台目标")).not.toBeInTheDocument();
     expect(within(bare).getByText("留在原地")).toBeInTheDocument();
+  });
+
+  it("改名走假服务器：卡面换成自己给的称呼，重名时引用退回编号", async () => {
+    render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
+    // 旅人是生客：两个人只有编号。
+    expect(screen.getByRole("button", { name: /NPC\s*#2/ })).toBeInTheDocument();
+
+    const rename = (card: RegExp, name: string) => {
+      fireEvent.click(screen.getByRole("button", { name: card }));
+      fireEvent.click(
+        within(screen.getByRole("dialog", { name: "人物" })).getByRole("button", { name: "改名" }),
+      );
+      fireEvent.change(within(screen.getByRole("dialog", { name: "改名" })).getByRole("textbox"), {
+        target: { value: name },
+      });
+      fireEvent.click(
+        within(screen.getByRole("dialog", { name: "改名" })).getByRole("button", { name: "记下" }),
+      );
+    };
+
+    // 轮不到我就写不了：先按到自己这一步。
+    await reachMyTurn();
+
+    // 记下只是攒进这一回合：卡面不动，按「推动」才交出去。
+    rename(/NPC\s*#2/, "掌柜的");
+    expect(screen.getByRole("button", { name: /NPC\s*#2/ })).toBeInTheDocument();
+    await pressUntil(/NPC\s*#2 掌柜的/);
+
+    // 同一个称呼再记给另一个人：两张卡都是「编号 + 同一个称呼」。
+    await reachMyTurn();
+    rename(/NPC\s*#3/, "掌柜的");
+    await pressUntil(/NPC\s*#3 掌柜的/);
+
+    chooseFromMenu("相识");
+    const people = screen.getByRole("dialog", { name: "相识" });
+    expect(
+      [...people.querySelectorAll(".people__row")].map((row) => [
+        row.querySelector(".people__token")?.textContent,
+        row.querySelector(".people__name")?.textContent,
+      ]),
+    ).toEqual([
+      ["#2", "掌柜的"],
+      ["#3", "掌柜的"],
+    ]);
   });
 
   it("每屏的状态就是那个剧本 fixture 的记录，剧本名写在屏上", () => {

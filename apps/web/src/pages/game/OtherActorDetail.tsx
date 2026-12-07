@@ -1,5 +1,6 @@
 import type { GameView } from "../../features/games/useGameView";
 import ActorSheet, { ActorPortrait } from "./ActorSheet";
+import { actorLabel } from "./actorLabel";
 
 /** 卡面上的类别：旁人与自己用同一张卡，只差这一个词与底下那三枚穿戴图标。 */
 export const OTHER_ACTOR_KIND = "NPC";
@@ -14,15 +15,21 @@ export type StageActor = GameView["stage"]["actors"][number];
  */
 export default function OtherActorDetail({
   actor,
+  renameBlocked,
+  onRename,
   onClose,
 }: {
   actor: StageActor;
+  /** 改不了名的理由；`null` 就是改得了。 */
+  renameBlocked: string | null;
+  /** 打开改名：认得的称呼是自己写的，入口就在这一层。 */
+  onRename: () => void;
   onClose: () => void;
 }) {
   return (
     <ActorSheet
       kind={OTHER_ACTOR_KIND}
-      name={actor.name}
+      name={actorLabel(actor)}
       note="人物"
       onClose={onClose}
       side={
@@ -37,6 +44,10 @@ export default function OtherActorDetail({
           <dd>{actor.token}</dd>
         </div>
         <div>
+          <dt>形态</dt>
+          <dd>{actor.form}</dd>
+        </div>
+        <div>
           <dt>外观</dt>
           <dd>{actor.appearance}</dd>
         </div>
@@ -48,6 +59,17 @@ export default function OtherActorDetail({
           </div>
         )}
       </dl>
+      <div className="detail-actions">
+        <button
+          type="button"
+          className="button button--ghost"
+          disabled={renameBlocked !== null}
+          title={renameBlocked ?? `把 ${actor.token} 记成你叫的名字`}
+          onClick={onRename}
+        >
+          改名
+        </button>
+      </div>
     </ActorSheet>
   );
 }

@@ -15,6 +15,8 @@ export type Sheet =
   | { kind: "act" }
   | { kind: "history" }
   | { kind: "stage" }
+  | { kind: "world" }
+  | { kind: "settings" }
   | { kind: "menu" }
   | { kind: "deck" }
   | { kind: "exit"; node: MapNode }
@@ -23,12 +25,16 @@ export type Sheet =
   // `from` 决定它是模态（牌库里点开）还是同层详情（手牌上点开）。
   | { kind: "item"; name: string; from?: "hand" | "deck" }
   // 旁人的人物浮窗：卡片点开，内容只到投影为止（没有换装）。
-  | { kind: "actor"; actorId: string };
+  | { kind: "actor"; actorId: string }
+  // 改名：从人物浮窗点进来，把这个人记成什么。
+  | { kind: "rename"; actorId: string };
 
 /** 菜单里的选择落到哪一叠浮窗。 */
 export const MENU_SHEETS: Record<MenuChoice, Sheet> = {
   act: { kind: "act" },
   people: { kind: "people" },
+  world: { kind: "world" },
+  settings: { kind: "settings" },
 };
 
 /**
@@ -44,23 +50,29 @@ export function useSheets() {
   /** 用一层替换当前这一层：菜单选项、地图上的节点都走这里。 */
   const replaceWith = (next: Sheet) => setSheets((previous) => [...previous.slice(0, -1), next]);
 
-  /** 点一张手牌：已经开着同层详情时替换栈顶，不叠一层。 */
-  function openHandCard(name: string) {
-    const next: Sheet = { kind: "item", name, from: "hand" };
+  /**
+   * 同层详情只有一张：自己、旁人、手牌上的道具共用一个层位。
+   *
+   * 点另一张就是切换，不在旁边再叠一张——否则两张详情会同时压着画布。
+   */
+  function openLayer(next: Sheet) {
     setSheets((previous) => {
       const top = previous.at(-1);
-      if (top?.kind === "item" && top.from === "hand" && top.name === name) {
-        return previous;
-      }
-      if (
+      const sameLayer =
         top?.kind === "me" ||
         top?.kind === "actor" ||
-        (top?.kind === "item" && top.from === "hand")
-      ) {
-        return [...previous.slice(0, -1), next];
-      }
-      return [...previous, next];
+        (top?.kind === "item" && top.from === "hand");
+      return sameLayer ? [...previous.slice(0, -1), next] : [...previous, next];
     });
+  }
+
+  /** 点一张手牌：已经开着这一张时什么都不做。 */
+  function openHandCard(name: string) {
+    const top = sheets.at(-1);
+    if (top?.kind === "item" && top.from === "hand" && top.name === name) {
+      return;
+    }
+    openLayer({ kind: "item", name, from: "hand" });
   }
 
   const topSheet = sheets.at(-1);
@@ -91,6 +103,7 @@ export function useSheets() {
     open,
     close,
     replaceWith,
+    openLayer,
     openHandCard,
   };
 }

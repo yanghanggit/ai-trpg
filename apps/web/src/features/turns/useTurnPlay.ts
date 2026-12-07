@@ -33,8 +33,17 @@ export type TurnSeat = {
  *
  * 玩家席位停手：自己那一席提交 `wait`；名单上出现别的玩家席位就报错，不替它勾格子。
  * 编排规则在 `@ai-trpg/api-client`，端上只注入读法与「怎么跑」。
+ *
+ * 攒下的认知（改名）跟着自己那一回合一起走：它不占动作名额，所以同一份计划能装两样；
+ * 换装编辑则相反，服务端不允许编辑与认知同车。
  */
-export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
+export type PlannedCognition = {
+  /** 这一回合要记下的称呼；顺序即落笔顺序。 */
+  names: readonly { target: string; name: string }[];
+  /** 已经跟着回合交出去了：外层把计划清掉。 */
+  onSubmitted?: () => void;
+};
+export function useTurnPlay(game: string, seat: TurnSeat, cognition?: PlannedCognition): TurnPlay {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -50,6 +59,8 @@ export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
     },
     [game],
   );
+  const planned = cognition?.names ?? [];
+  const onSubmitted = cognition?.onSubmitted;
   const seatActorId = seat.actorId;
   const stageId = seat.stage?.id;
   const stageName = seat.stage?.name;
@@ -78,9 +89,13 @@ export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
               .join("、")}`,
           );
         }
-        // 我的那一席：`wait` 是一个真动作，不是空记录。
+        // 我的那一席：`wait` 是一个真动作，不是空记录；攒下的认知跟着同一个回合走。
         if (waiting.length > 0 && stageId !== undefined && stageName !== undefined) {
-          const job = await submit({ action: { kind: "wait" } });
+          const job = await submit({
+            action: { kind: "wait" },
+            ...(planned.length === 0 ? {} : { identities: [...planned] }),
+          });
+          onSubmitted?.();
           const after = await advanceAfterPlayer(
             port,
             { id: stageId, name: stageName },
@@ -103,7 +118,17 @@ export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
         setPending(false);
       }
     })();
-  }, [game, queryClient, seatActorId, stageId, stageName, submit, closeIfDone]);
+  }, [
+    game,
+    queryClient,
+    seatActorId,
+    stageId,
+    stageName,
+    submit,
+    closeIfDone,
+    planned,
+    onSubmitted,
+  ]);
 
   return { pending, note, step };
 }
