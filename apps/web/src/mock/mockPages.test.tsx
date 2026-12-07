@@ -345,17 +345,25 @@ describe("mock 目录", () => {
     // 攒下了：门挂「待出发」，键上写这一趟；这一步还没提交。
     expect(screen.getByRole("button", { name: /联通点\s*棺盖.*待出发/ })).toBeInTheDocument();
     // 键上写的是目的地：墓园还没去过，所以只有编号；从哪扇门出去在悬停说明里。
-    expect(screen.getByRole("button", { name: /无名者 去 #1/ }).getAttribute("title")).toContain(
+    expect(screen.getByRole("button", { name: /无名者 · 去 #1/ }).getAttribute("title")).toContain(
       "从棺盖出去",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /无名者 去 #1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /无名者 · 去 #1/ }));
     await waitFor(() =>
       expect(screen.getByRole("button", { name: /舞台\s*墓园/ })).toBeInTheDocument(),
     );
     // 到了墓园那一屏：三个人都在，计划也清了。
     expect(screen.getByRole("button", { name: /NPC\s*#8/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /待出发/ })).not.toBeInTheDocument();
+  });
+
+  it("几个舞台同时推进：键上列几个人，别处那两位只有 ??", () => {
+    render(<MemoryRouter>{gamePage("game-inn").renderFixture("lanes")}</MemoryRouter>);
+
+    // 本舞台那位我叫得出名字；灶房与后院的人不在眼前，重名合并成 ?? ×2。
+    const key = screen.getByRole("button", { name: "温娜 · ?? ×2 · 行动" });
+    expect(key.getAttribute("title")).toBe("按下去走他们这几步");
   });
 
   it("每屏的状态就是那个剧本 fixture 的记录，剧本名写在屏上", () => {
@@ -367,7 +375,7 @@ describe("mock 目录", () => {
       [
         "game-inn",
         "dark-fantasy:broken-bridge-inn",
-        ["active", "packed", "changed", "named", "sameName", "kitchen", "yard"],
+        ["active", "packed", "changed", "named", "sameName", "kitchen", "lanes", "yard"],
       ],
       ["game-bell", "dark-fantasy:bell-monastery", ["coffin", "graveyard"]],
       ["game-crow", "dark-fantasy:crow-grave", ["graveyard", "watchtower", "cellar"]],

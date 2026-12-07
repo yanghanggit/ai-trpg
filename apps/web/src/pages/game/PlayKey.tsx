@@ -25,7 +25,8 @@ export default function PlayKey({
   onPress: () => void;
 }) {
   const [pressTick, setPressTick] = useState(0);
-  const label = parts.length <= 1 ? (parts[0] ?? "") : `${parts[0]} ${parts.slice(1).join(" · ")}`;
+  // 与视觉同一份写法：段间就是那枚分隔点。
+  const label = parts.join(" · ");
   // 字多的缩小，字少的放大：短标签（「等待」「#2 行动」）不该缩成一小撮。
   const size = label.replaceAll(" ", "").length > 12 ? "long" : label.length > 6 ? "mid" : "short";
 

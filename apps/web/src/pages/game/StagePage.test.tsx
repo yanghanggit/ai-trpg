@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
 import { setDebugDetails } from "../../features/settings/useDebugDetails";
+import { EMPTY_DRAFT } from "../../features/turns/turnDraft";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
 import { gameOrders } from "../../mock/fixtures/game";
 import { gameViewFixtures, gameViewHistory } from "../../test/gameViews";
@@ -32,6 +33,27 @@ function orderAt(order: ActionOrder | null | undefined, actorId: string): Action
               laneId: at.laneId,
             },
           ],
+  };
+}
+
+/** 一份多车道的名单：每条车道一个舞台的头一个人，`laneId` 就是舞台 id。 */
+function orderWithLanes(
+  order: ActionOrder | null | undefined,
+  heads: readonly { actorId: string; laneId: string }[],
+): ActionOrder {
+  if (order === null || order === undefined) {
+    throw new Error("fixture 里没有这条顺位");
+  }
+  return {
+    ...order,
+    strategy: "lanes",
+    nextActors: heads.map((head) => ({
+      actorId: head.actorId,
+      actorName: head.actorId,
+      control: "agent" as const,
+      alive: true,
+      laneId: head.laneId,
+    })),
   };
 }
 
@@ -305,6 +327,35 @@ describe("StagePage", () => {
     expect(screen.getByRole("button", { name: "收尸人卡尔 行动" })).toBeInTheDocument();
     // 主语是别人，我的账不挂在这颗键上（清单里才说得清是谁的）。
     expect(screen.queryByText(/已攒下/)).not.toBeInTheDocument();
+  });
+
+  it("不是一个角色在推：几个车道各写一个人，名字按我的视角给", () => {
+    renderGame("active", {
+      order: orderWithLanes(gameOrders["dark-fantasy:crow-grave"]?.graveyard, [
+        { actorId: "a2", laneId: "st1" },
+        { actorId: "x9", laneId: "st2" },
+        { actorId: "y8", laneId: "st3" },
+      ]),
+      play: { pending: false, onStep: vi.fn() },
+    });
+
+    // 本舞台这位我叫得出名字；另外两处的人不在眼前，重名合并成 ?? ×2。
+    const key = screen.getByRole("button", { name: "收尸人卡尔 · ?? ×2 · 行动" });
+    expect(key.getAttribute("title")).toBe("按下去走他们这几步");
+  });
+
+  it("我在名单里：键上只有我的这一回合，不带别人的车道", () => {
+    renderGame("active", {
+      order: orderWithLanes(gameOrders["dark-fantasy:crow-grave"]?.graveyard, [
+        { actorId: "a1", laneId: "st1" },
+        { actorId: "x9", laneId: "st2" },
+      ]),
+      draft: EMPTY_DRAFT,
+      play: { pending: false, onStep: vi.fn() },
+    });
+
+    expect(screen.getByRole("button", { name: "拾骨人伊莱 · 等待" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /行动/ })).not.toBeInTheDocument();
   });
 
   it("「主角」卡保留独立语义：视觉与道具卡同一套", () => {
@@ -649,7 +700,7 @@ describe("StagePage", () => {
     );
 
     // 键上只说这一回合会发生的事；那一趟交不出去由服务端封住。
-    expect(screen.getByRole("button", { name: "无名旅人 更新外观" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "无名旅人 · 更新外观" })).toBeInTheDocument();
     // 那一趟仍在门上挂着（待出发）：页面不替玩家撤掉草稿。
     expect(
       within(screen.getByRole("region", { name: "当前舞台" })).getByRole("button", {
@@ -722,7 +773,7 @@ describe("StagePage", () => {
     );
 
     // 一次按下就是一步：这一步是 wait，不是 equip。
-    fireEvent.click(screen.getByRole("button", { name: "无名旅人 等待" }));
+    fireEvent.click(screen.getByRole("button", { name: "无名旅人 · 等待" }));
     expect(onStep).toHaveBeenCalledTimes(1);
     expect(equipment.onEquip).not.toHaveBeenCalled();
   });
@@ -998,7 +1049,7 @@ describe("StagePage：回合与按键", () => {
       />,
     );
     // 轮到自己：主语是我，动词是等待；键换成暖金。
-    const mine = screen.getByRole("button", { name: "拾骨人伊莱 等待" });
+    const mine = screen.getByRole("button", { name: "拾骨人伊莱 · 等待" });
     expect(mine).toHaveClass("play-fab--mine");
     expect(mine).not.toHaveClass("play-fab--next");
 
@@ -1027,9 +1078,9 @@ describe("StagePage：回合与按键", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "无名旅人 等待" }));
+    fireEvent.click(screen.getByRole("button", { name: "无名旅人 · 等待" }));
     expect(onStep).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "无名旅人 等待" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "无名旅人 · 等待" })).toBeInTheDocument();
   });
 
   it("点播放键有按下反馈：每点一下冒一圈涟漪", () => {
@@ -1431,7 +1482,7 @@ describe("StagePage：拖自己的卡到门上", () => {
 
     // 目的地只有编号；从哪扇门出去在悬停说明里。
     expect(
-      screen.getByRole("button", { name: "拾骨人伊莱 去 #5" }).getAttribute("title"),
+      screen.getByRole("button", { name: "拾骨人伊莱 · 去 #5" }).getAttribute("title"),
     ).toContain("从石缝出去");
   });
 
@@ -1475,9 +1526,9 @@ describe("StagePage：拖自己的卡到门上", () => {
       within(canvas).getByRole("button", { name: /联通点\s*塔门.*待出发/ }),
     ).toBeInTheDocument();
     // 键上写的是目的地，不是那扇门；门退到键下那行小字。
-    expect(screen.getByRole("button", { name: /拾骨人伊莱 去 守夜塔/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /拾骨人伊莱 · 去 守夜塔/ })).toBeInTheDocument();
     // 两类都上主行；路线在悬停说明里。
-    const key = screen.getByRole("button", { name: "拾骨人伊莱 去 守夜塔 · 记下 1 个称呼" });
+    const key = screen.getByRole("button", { name: "拾骨人伊莱 · 去 守夜塔 · 记下 1 个称呼" });
     expect(key.getAttribute("title")).toContain("从塔门出去");
   });
 });

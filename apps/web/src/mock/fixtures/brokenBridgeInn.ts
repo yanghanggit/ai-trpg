@@ -557,6 +557,20 @@ export const innFixtures = {
   },
 
   /**
+   * 三个舞台同时推进：`lanes` 一车道一舞台，所以键上是三个人。
+   *
+   * 旅人认得温娜了，本舞台这位写称呼；灶房与后院那两个不在他眼前，只有 `??`。
+   */
+  lanes: {
+    game: { ...game, version: 10 },
+    messageCursor: 0,
+    viewer,
+    stage: hearthRoomCalled(["温娜", "盐贩子"]),
+    names: calledRows(["温娜", "盐贩子"]),
+    knownWorld: worldOf([{ stageId: "st1", headcount: 3 }]),
+  },
+
+  /**
    * 走进了后院：雨把这一身淋透，外观跟着换一段。
    *
    * 三个舞台都走过一遍，地图上那三条边因此都连着；画布上仍只有自己。
@@ -728,6 +742,8 @@ export const innHistory = {
       stageId: "st3",
     }),
   ],
+  // 多车道那一屏不改时间线：只验证键上的名单，记录留空。
+  lanes: [],
 } satisfies Record<keyof typeof innFixtures, GameMessage[]>;
 
 /** 事件流的一行：只写有变化的部分，其余按「发生在炉厅、公开、无人称」补齐。 */

@@ -112,6 +112,8 @@ export const gameActions: Record<string, Record<string, ViewerAction[]>> = {
     // 记名字不改能力，也不改地址：重名时目标仍是编号。
     named: withStrike(innHearth, "短刀", inHearth),
     sameName: withStrike(innHearth, "短刀", inHearth),
+    // 多车道只改顺位：人还在炉厅，能用的东西不变。
+    lanes: withStrike(innHearth, "短刀", inHearth),
     kitchen: withStrike(innKitchen, "短刀", []),
     yard: withStrike(innYard, "短刀", []),
   },
@@ -135,6 +137,7 @@ export const bareActions: Record<string, Record<string, ViewerAction[]>> = {
     packed: innHearth,
     named: innHearth,
     sameName: innHearth,
+    lanes: innHearth,
     kitchen: innKitchen,
     yard: innYard,
   },

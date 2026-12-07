@@ -99,6 +99,59 @@ function seatOrder(
   };
 }
 
+/**
+ * 一条 `lanes` 顺位：一车道一舞台，每条车道取第一个还没走过的人。
+ *
+ * 与 `seatOrder` 同一套折法，只是车道由 `stageId` 决定（`docs/action-order.md`）。
+ */
+function laneOrder(
+  id: string,
+  lanes: readonly {
+    stageId: string;
+    seats: readonly { actorId: string; actorName: string; acted?: boolean }[];
+  }[],
+): ActionOrder {
+  const slots = lanes.flatMap((lane) =>
+    lane.seats.map((seat) => ({
+      actorId: seat.actorId,
+      actorName: seat.actorName,
+      agility: 5,
+      laneId: lane.stageId,
+      control: "agent" as const,
+      alive: true,
+      acted: seat.acted ?? false,
+      empty: false,
+    })),
+  );
+  const nextActors = lanes.flatMap((lane) => {
+    const seat = lane.seats.find((candidate) => !(candidate.acted ?? false));
+    return seat === undefined
+      ? []
+      : [
+          {
+            actorId: seat.actorId,
+            actorName: seat.actorName,
+            control: "agent" as const,
+            alive: true,
+            laneId: lane.stageId,
+          },
+        ];
+  });
+  return {
+    strategy: "lanes",
+    id,
+    status: "active",
+    createdAt: "2026-01-02T10:00:00.000Z",
+    completedAt: null,
+    slots,
+    clock: 0,
+    gameVersion: 0,
+    nextActors,
+    worldPending: slots.length > 0 && slots.every((slot) => slot.acted),
+    stages: [],
+  };
+}
+
 export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
   "dark-fantasy:broken-bridge-inn": {
     // 玩家已经走过，所以轮到温娜。
@@ -139,6 +192,18 @@ export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
+    ]),
+    // 三个舞台各推一个人：本舞台那位是我叫得出名字的，另外两处只报 `??`。
+    lanes: laneOrder("o-inn-lanes", [
+      {
+        stageId: "st1",
+        seats: [
+          { actorId: "t1", actorName: "无名旅人", acted: true },
+          { actorId: "w1", actorName: "温娜" },
+        ],
+      },
+      { stageId: "st2", seats: [{ actorId: "k1", actorName: "烧火的伙计" }] },
+      { stageId: "st3", seats: [{ actorId: "y1", actorName: "看院子的" }] },
     ]),
   },
   "dark-fantasy:bell-monastery": {

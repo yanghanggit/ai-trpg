@@ -13,6 +13,7 @@ import type { ApiFailure } from "../../api/describeApiError";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameView } from "../../features/games/useGameView";
+import { describeStep } from "../../features/turns/stepWords";
 import {
   type DraftMove,
   EMPTY_DRAFT,
@@ -160,12 +161,8 @@ export default function StagePage({
     label: slot.label,
     equipped: viewer.items.some((item) => item.wornSlot?.key === slot.key),
   }));
-  /** 这一页该显示谁在动手：本舞台车道上的下一个，没有就退到名单上的第一个。 */
-  const nowActorId =
-    order?.nextActors.find((next) => stage.actors.some((actor) => actor.actorId === next.actorId))
-      ?.actorId ??
-    order?.nextActors[0]?.actorId ??
-    null;
+  /** 这一按会推谁：`lanes` 下可能好几个，名字按我的视角写在 `describeStep` 里。 */
+  const stepView = describeStep(order?.nextActors, stage.actors);
   /** 现在是不是我的回合：换装只在轮到自己时才落账（它不烧回合，但仍是这一轮的事）。 */
   const myTurn = order?.nextActors.some((next) => next.actorId === viewer.actorId) ?? false;
   /**
@@ -218,11 +215,6 @@ export default function StagePage({
   const dropReady =
     dragCard?.item !== undefined && dragCard.item.wearableSlot !== undefined && !wearBlocked;
 
-  /** 顺位在、但名单里没人活着：这和「看不见某个人」是两件事。 */
-  const noActorToAct = nowActorId === null && order !== null && order !== undefined;
-  /** 下一位在本舞台叫什么；他在别处或隐匿时取不到。 */
-  const nextName =
-    nowActorId === null ? null : (stage.actors.find((a) => a.actorId === nowActorId)?.name ?? null);
   /** 改名也是这一回合的行动：同样等轮到自己。 */
   const renameBlocked = offTurnNote;
 
@@ -234,25 +226,12 @@ export default function StagePage({
   /**
    * 运行键的字：「谁 + 做什么」，一次按下就是一步。
    *
-   * 名字只取自本舞台的感知名单（隐匿者不在其中），取不到写 `??`；
-   * 控制面那份 `nextActor.actorName` 永不渲染。
+   * 轮到我时写这一回合的草稿；否则写这一按会推的人（`lanes` 下可能好几个）。
    */
-  const playParts = myTurn
-    ? [viewer.name, ...plan.parts]
-    : [
-        nowActorId !== null
-          ? `${nextName ?? "??"} 行动`
-          : noActorToAct
-            ? "没人能行动"
-            : "顺位没跑起来",
-      ];
-  const playHint = myTurn
-    ? plan.hint
-    : nowActorId === null
-      ? "名单里没有人能动"
-      : "按下去走他这一步";
+  const playParts = myTurn ? [viewer.name, ...plan.parts] : stepView.parts;
+  const playHint = myTurn ? plan.hint : stepView.hint;
   /** 圆键的颜色：我的回合 / 推动下一位 / 顺位没跑起来。 */
-  const playTone = nowActorId === null ? "idle" : myTurn ? "mine" : "next";
+  const playTone = myTurn ? "mine" : stepView.idle ? "idle" : "next";
   /** 角色详情开着时它已经在面板里说了，提示条不再重复。 */
   const equipmentFailure = equipment?.error ?? null;
   const showEquipmentError = equipmentFailure !== null && topSheet?.kind !== "me";
