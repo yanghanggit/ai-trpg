@@ -177,10 +177,12 @@ describe("StagePage", () => {
   });
 
   it("地图只画已知的地方：没有出口就只剩当前舞台", () => {
-    // 炉厅没有出口：地图上只该有当前舞台这一个点。
-    render(
-      <StagePage view={innFixtures.active} renderActions={() => null} renderHistory={() => null} />,
-    );
+    // 一间没有出口的屋子（炉厅本身开着两个出口，这里把边去掉）：地图上只该剩当前舞台。
+    const onlyRoom = {
+      ...innFixtures.active,
+      stage: { ...innFixtures.active.stage, exits: [], sealedExits: [] },
+    };
+    render(<StagePage view={onlyRoom} renderActions={() => null} renderHistory={() => null} />);
 
     const map = openMap();
     expect(within(map).queryByRole("button", { name: /出口/ })).not.toBeInTheDocument();
@@ -1001,10 +1003,10 @@ describe("StagePage：角色卡的位置", () => {
 
     const card = screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ });
     // 初始排布：角色一列，按人数居中摊开。
-    expect(spotOf(card)).toEqual(["340px", "116px"]);
+    expect(spotOf(card)).toEqual(["340px", "98px"]);
 
     drag(card, 40, -20);
-    expect(spotOf(card)).toEqual(["380px", "96px"]);
+    expect(spotOf(card)).toEqual(["380px", "78px"]);
     // 拖完补的那一下 click 只落位置，不开人物浮窗。
     expect(screen.queryByRole("dialog", { name: "人物" })).not.toBeInTheDocument();
 
@@ -1012,7 +1014,7 @@ describe("StagePage：角色卡的位置", () => {
     fireEvent.pointerDown(card, { pointerId: 2, clientX: 100, clientY: 100, button: 0 });
     fireEvent.pointerUp(card, { pointerId: 2, clientX: 101, clientY: 100 });
     fireEvent.click(card);
-    expect(spotOf(card)).toEqual(["380px", "96px"]);
+    expect(spotOf(card)).toEqual(["380px", "78px"]);
     expect(screen.getByRole("dialog", { name: "人物" })).toBeInTheDocument();
   });
 
@@ -1046,13 +1048,13 @@ describe("StagePage：角色卡的位置", () => {
 
     const card = screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ });
     drag(card, 60, 0);
-    expect(spotOf(card)).toEqual(["400px", "116px"]);
+    expect(spotOf(card)).toEqual(["400px", "98px"]);
 
     const reset = screen.getByRole("button", { name: "复位" });
     expect(reset).toBeEnabled();
     fireEvent.click(reset);
 
-    expect(spotOf(card)).toEqual(["340px", "116px"]);
+    expect(spotOf(card)).toEqual(["340px", "98px"]);
     expect(screen.getByRole("button", { name: "复位" })).toBeDisabled();
   });
 
@@ -1066,7 +1068,7 @@ describe("StagePage：角色卡的位置", () => {
     // 位置活在页面这一层，不跟着画布卸载——不然看一眼地图回来就白摆了。
     expect(spotOf(screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ }))).toEqual([
       "380px",
-      "116px",
+      "98px",
     ]);
   });
 });

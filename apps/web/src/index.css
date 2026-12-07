@@ -712,9 +712,12 @@ code {
 .board {
   /* 手牌带的高度：跟着卡片一起收，交界线与牌顶的关系保持不变。 */
   --dock: clamp(112px, 16.5vh, 176px);
-  /* 手牌与画布角色卡的宽（两者同宽）：高按 7:10 反推；
-     同层详情面板的下缘、画布角色列的间距都由它算。 */
+  /* 手牌卡的宽：高按 7:10 反推，同层详情面板的下缘由它算。 */
   --hand-card-w: clamp(118px, 10vw, 152px);
+  /* 画布上的角色卡比手牌小一档：画布还要放别的东西，卡不该占满两列。
+     整张卡（尺寸与卡内的一切）按这一个数一起缩（见 `.card` 的 `--card-zoom`）；
+     列间距（`stageView.ts` 的 `ACTOR_GAP`）按这个比例与卡片最大宽推，改这里要一起改。 */
+  --stage-card-scale: 0.84;
   /* 卡片的「光晕」：悬浮抬起的距离、阴影半径、焦点轮廓。滚动容器必须留出这些像素，
      否则第一张/最后一张卡的阴影或轮廓会在容器边上被切掉。 */
   --card-lift: 8px;
@@ -976,8 +979,10 @@ code {
 
 /* 在场的卡：点哪张进哪个人物浮窗（自己那份是角色详情）。位置由世界坐标给，
    卡片自己的中心落在那个点上（`.card` 自带 position: relative，这里要压过它）。
-   位置本身是玩牌的人摆的：按下就拖，拖过阈值才算拖（阈值内仍是点击）。 */
+   位置本身是玩牌的人摆的：按下就拖，拖过阈值才算拖（阈值内仍是点击）。
+   尺寸比手牌小一档：只交出缩放因子，尺寸与内距仍由 `.card` 那套读。 */
 .stage-canvas .actor-card {
+  --card-zoom: var(--stage-card-scale);
   position: absolute;
   transform: translate(-50%, -50%);
   cursor: grab;
@@ -1254,15 +1259,19 @@ code {
 
 /* 竖卡片：定宽 + 固定比例。舞台、锚点、角色都是同一种卡，所以这个比例全局统一一处。 */
 .card {
+  /* 卡面的缩放：整张卡（自己的尺寸与卡内的一切）都乘这一个数，默认是原大。
+     只有画布上的角色卡把它换成小一号（见 `.stage-canvas .actor-card`）；
+     卡内的字号与图标都读它，所以换一处数值，比例不会走样。 */
+  --card-zoom: 1;
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  width: var(--hand-card-w, clamp(132px, 11vw, 168px));
+  gap: calc(7px * var(--card-zoom));
+  width: calc(var(--hand-card-w, clamp(132px, 11vw, 168px)) * var(--card-zoom));
   aspect-ratio: 7 / 10;
-  padding: 12px 14px 13px;
+  padding: calc(12px * var(--card-zoom)) calc(14px * var(--card-zoom)) calc(13px * var(--card-zoom));
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: calc(14px * var(--card-zoom));
   box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
   background: linear-gradient(180deg, var(--panel-soft), var(--panel));
   color: var(--text);
@@ -1327,7 +1336,7 @@ code {
 }
 
 .card__kind {
-  font-size: 11px;
+  font-size: calc(11px * var(--card-zoom));
   font-weight: 600;
   letter-spacing: 0.1em;
   color: var(--muted);
@@ -1335,7 +1344,7 @@ code {
 }
 
 .card__title {
-  font-size: 17px;
+  font-size: calc(17px * var(--card-zoom));
   font-weight: 600;
   line-height: 1.35;
 }
@@ -1369,14 +1378,14 @@ code {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  gap: 5px;
+  gap: calc(5px * var(--card-zoom));
   margin-top: auto;
   color: var(--muted);
 }
 
 .card__wear-mark {
-  width: 17px;
-  height: 17px;
+  width: calc(17px * var(--card-zoom));
+  height: calc(17px * var(--card-zoom));
   color: #8b9bb033;
   transition: color 120ms ease;
 }

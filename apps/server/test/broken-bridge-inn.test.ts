@@ -27,7 +27,7 @@ function variable(key: string) {
 describe("broken-bridge-inn seed world", () => {
   it("keeps three stages wired into a ring and three talking actors in the hearth room", () => {
     expect(world.worldName).toBe("断桥客栈的故事");
-    expect(world.contentVersion).toBe("broken-bridge-inn.v9");
+    expect(world.contentVersion).toBe("broken-bridge-inn.v10");
     expect(world.stages.map((entry) => entry.name)).toEqual(["炉厅", "灶房", "后院"]);
     expect(world.actors.map((entry) => entry.name)).toEqual(["温娜", "戈特", "无名旅人"]);
     expect(world.actors.every((entry) => entry.stageKey === "hearth-room")).toBe(true);
@@ -63,7 +63,7 @@ describe("broken-bridge-inn seed world", () => {
       );
       expect(entry.concealed).toBeUndefined();
     }
-    // 没有武器，就不该出现由武器借出的动作；肉搏是三个人共同的退路。
+    // 由武器借出的动作不进固有清单：挥击只在穿戴了那一件时才存在。
     for (const entry of world.actors) {
       expect(actorInnateActions(entry)).not.toContain("strike");
       expect(actorInnateActions(entry)).not.toContain("cleave");
@@ -102,6 +102,12 @@ describe("broken-bridge-inn seed world", () => {
         .map((item) => item.appearsInAppearance),
     );
     expect(appearances).toEqual(new Set([true, false]));
+
+    // 一柄武器：武器槽与「挥击由穿戴着的那件借出」的入口。开局不拿在手上。
+    const weapons = [...byName.values()].filter((item) => item.kind === "weapon");
+    expect(weapons.map((item) => item.name)).toEqual(["短刀"]);
+    expect(weapons[0]?.actions).toContain("strike");
+    expect(traveler.equipment?.weapon).toBeUndefined();
   });
 
   it("keeps the two regulars knowing each other and the player a stranger", () => {

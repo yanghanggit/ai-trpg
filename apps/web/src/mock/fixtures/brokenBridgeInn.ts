@@ -65,12 +65,22 @@ const items: Item[] = [
     description: "一截巴掌长的旧骨片，用皮绳系在腰上、贴着皮肉；上面刻着几道看不出意思的浅痕。",
     wearableSlot: { key: "accessory", label: "饰品" },
   },
+  {
+    name: "短刀",
+    kind: "weapon",
+    kindLabel: "武器",
+    reads: [{ label: "伤害", value: 2 }],
+    description:
+      "一柄裹在油布里的短刀，刀身窄，刃口有几处细小的豁口；刀柄缠着防滑的布条，抽出来时只有一声轻响。",
+    wearableSlot: { key: "weapon", label: "武器" },
+  },
 ];
 
 /**
- * 「行囊塞满」那一档：开局四件之外再塞一包杂物，专门用来演手牌横向滚动。
+ * 「行囊塞满」那一档：开局五件之外再塞一包杂物，专门用来演手牌横向滚动。
  *
- * 两件穿在身上、其余都在包里，所以手牌是「主角 + 十四件」，一屏放不下。
+ * 两件穿在身上、其余都在包里，所以手牌是「主角 + 十五件」，一屏放不下。
+ * 包里那把「折刀」与短刀同槽：武器也能同一槽换来换去。
  * 这里只加数据，不改流程：拖拽、点开详情、切行都还是同一套。
  */
 const packedItems: Item[] = [
@@ -163,13 +173,13 @@ const packedItems: Item[] = [
   },
 ];
 
-/** 换装之后：羊毛斗篷上身，另外两件都退回背包（四件一件不少）。 */
+/** 换装之后：羊毛斗篷上身，另外几件都退回背包（五件一件不少）。 */
 const dressedItems: Item[] = items.map((item) => {
   const { wornSlot: _dropped, ...rest } = item;
   return item.name === "羊毛斗篷" ? { ...rest, wornSlot: { key: "armor", label: "护甲" } } : rest;
 });
 
-/** 玩家是那个无名旅人：旧斗篷与围巾都在身上，行李里还有一件备用的与一枚骨符。 */
+/** 玩家是那个无名旅人：旧斗篷与围巾都在身上，行李里还有一件备用的、一枚骨符与一柄短刀。 */
 const viewer = {
   actorId: "t1",
   signatureId: "s3",
@@ -185,7 +195,7 @@ const viewer = {
     { key: "wisdom", label: "智慧", value: 6 },
     { key: "agility", label: "敏捷", value: 6 },
   ],
-  // 没有武器（伤害 = 力量），格挡来自旧斗篷那 1 点。
+  // 空手时伤害就是力量，格挡来自旧斗篷那 1 点；短刀穿着时再添 2 点伤害。
   finals: [
     { key: "damage", label: "伤害", value: 10 },
     { key: "block", label: "格挡", value: 1 },
@@ -195,17 +205,20 @@ const viewer = {
 };
 
 /**
- * 一间炉厅、三个人。
+ * 三个舞台连成一个环：炉厅 ↔ 灶房 ↔ 后院（照种子里那三条双向通道）。
  *
  * 称呼按观察者渲染：旅人只认「掌柜的」「盐贩子」，温娜与戈特彼此用的是对方的名字。
  * 所以卡面标题是称呼，不是真名——真名只能靠对话说出来。
+ * 走到别的舞台时，炉厅那两个人不跟来：投影只画当前舞台在场的人。
+ *
+ * 出口的 `ref` 是玩家的引用编号（`#4`～`#6`），与下面那两条称呼的 `#2` / `#3` 同一套。
  */
-const stage = {
+const hearthRoom = {
   id: "st1",
   name: "炉厅",
   environment:
-    "炉厅不大，梁上挂着熏黑的铁钩；炉膛里的火压得很低，湿柴偶尔爆出一声轻响。三张桌子拼在一起，桌面被酒渍和刀痕磨得发亮；靠墙的长凳有一条腿垫着碎砖。柜台后堆着几只封口的陶罐，墙上钉着一张发霉的皮纸。门板被雨点砸得直响，门缝里渗进冷风和泥水；窗子用木闩顶着，玻璃上蒙着一层水汽。楼梯通向楼上，梯口挂着一块褪色的布帘。",
-  // 三个锚点都不承载道具：这一局不验证拾取与偷窃。
+    "炉厅不大，梁上挂着熏黑的铁钩；炉膛里的火压得很低，湿柴偶尔爆出一声轻响。三张桌子拼在一起，桌面被酒渍和刀痕磨得发亮；靠墙的长凳有一条腿垫着碎砖。柜台后堆着几只封口的陶罐，墙上钉着一张发霉的皮纸。柜台侧面有一道钉着皮帘的矮门，帘子被烟熏得发硬，门后飘出灶灰与热汤的气味。门板被雨点砸得直响，门缝里渗进冷风和泥水；窗子用木闩顶着，玻璃上蒙着一层水汽。楼梯通向楼上，梯口挂着一块褪色的布帘。",
+  // 四个锚点都不承载道具：这一局不验证拾取与偷窃。
   anchors: [
     {
       key: "hearth",
@@ -223,6 +236,12 @@ const stage = {
       key: "door",
       label: "店门",
       description: "通往后院的木门，门板被雨点砸得直响，门缝里渗进泥水。",
+      items: [],
+    },
+    {
+      key: "kitchen-door",
+      label: "灶房门",
+      description: "柜台侧面一道钉着皮帘的矮门，门后飘出灶灰与热汤的气味。",
       items: [],
     },
   ],
@@ -253,13 +272,116 @@ const stage = {
       token: "盐贩子",
       name: "盐贩子",
       appearance:
-        "补过三次的毡帽压得很低，瘦小的身子裹在一件过长的旧外套里；腰间挂着一杆小秤和一只磨破的褡裢，手指被盐渍咬得发白。",
+        "补过三次的毡帽压得很低，瘦小的身子裹在一件过长的旧外套里；腰间挂着一杆小秤和一只磨破的褡裢，手指被盐渍咬得发白。旧外套肩头洇着深色，毡帽边沿塌了一圈，鞋面上全是泥点。",
       self: false,
       alive: true,
     },
   ],
-  // 单房间是设计：没有相邻舞台，也没有可走的边。
-  exits: [],
+  exits: [
+    { stageId: "st2", name: "灶房", ref: "#5" },
+    { stageId: "st3", name: "后院", ref: "#6" },
+  ],
+  sealedExits: [],
+};
+
+/** 舞台上只有自己时的那一条：两个 NPC 留在炉厅，不跟着投影出来。 */
+function selfActor(appearance: string) {
+  return {
+    actorId: "t1",
+    signatureId: "s3",
+    token: "无名旅人",
+    name: "无名旅人",
+    appearance,
+    self: true,
+    alive: true,
+  };
+}
+
+const kitchen = {
+  id: "st2",
+  name: "灶房",
+  environment:
+    "灶房比外面更暖，屋梁低得抬手就能碰到；石砌的灶台上坐着一口铁锅，水在小声地响，灶灰堆到台沿。墙角的大陶缸里浮着一层灰，缸沿搭着一只木瓢；靠墙的木架上挂着风干的菜和几串皮条。屋顶有一块补过的瓦，雨从那里漏下来，滴在水缸边的泥地上。侧面一道钉着皮帘的矮门通回屋里，帘子后面有说话声；后墙的木门闩着，门缝里灌进雨水，门口铺着一块湿透的麻袋。",
+  anchors: [
+    {
+      key: "stove",
+      label: "灶台",
+      description: "石砌的灶台，铁锅里坐着热水，灶灰堆到台沿；台边放着半块粗盐。",
+      items: [],
+    },
+    {
+      key: "water-vat",
+      label: "水缸",
+      description: "墙角的一口大陶缸，水面浮着一层灰，缸沿搭着一只木瓢。",
+      items: [],
+    },
+    {
+      key: "kitchen-door",
+      label: "皮帘矮门",
+      description: "灶房侧面一道钉着皮帘的矮门，帘子被烟熏得发硬，后面是外面的说话声。",
+      items: [],
+    },
+    {
+      key: "kitchen-back-door",
+      label: "后门",
+      description: "灶房后墙的木门，门缝里灌进雨水，门口铺着一块湿透的麻袋。",
+      items: [],
+    },
+  ],
+  actors: [selfActor(viewer.appearance)],
+  exits: [
+    { stageId: "st1", name: "炉厅", ref: "#4" },
+    { stageId: "st3", name: "后院", ref: "#6" },
+  ],
+  sealedExits: [],
+};
+
+/** 淋过雨之后的样子：投影里只有外观文本，状态效果本身不下发。 */
+const wetAppearance =
+  "斗篷的下摆吸饱了水，沉得贴在小腿上，走一步甩出一串水珠；兜帽压得更低，水顺着帽檐滴进领口，袖口和靴面全在滴水。";
+
+const yard = {
+  id: "st3",
+  name: "后院",
+  environment:
+    "院子不大，泥地被人踩得发软，脚踩下去要拔一下才抬得起来；柴棚的木架歪着，柴禾堆在棚下；院角是一堆发黑的灰和几块没烧尽的骨头。坡下能看见断桥的桥头，石墩还在，桥面缺了一段，水声从缺口底下翻上来，桥桩露出水面，断口齐得像被锯过。屋檐下并排两道门：一道关着，门板被水泡得发黑；另一道钉着皮帘，门缝里透出一点灶火的红。",
+  anchors: [
+    {
+      key: "yard-door",
+      label: "檐下的门",
+      description: "屋檐下通回屋里的木门，门板被水泡得发黑，门槛下积着一小片泥。",
+      items: [],
+    },
+    {
+      key: "yard-kitchen-door",
+      label: "皮帘门",
+      description: "屋檐下另一道钉着皮帘的窄门，门缝里透出灶火的红。",
+      items: [],
+    },
+    {
+      key: "wood-shed",
+      label: "柴棚",
+      description: "院角歪着的木架棚子，棚顶有破洞，柴禾堆在下面。",
+      items: [],
+    },
+    {
+      key: "ash-pile",
+      label: "灰堆",
+      description: "院角一堆发黑的灰，里面混着几块没烧尽的骨头。",
+      items: [],
+    },
+    {
+      key: "bridge-head",
+      label: "桥头",
+      description: "坡下断桥的桥头，石墩还在，桥面缺了一段；桥桩露出水面，断口齐得像被锯过。",
+      items: [],
+    },
+  ],
+  actors: [selfActor(wetAppearance)],
+  exits: [
+    { stageId: "st1", name: "炉厅", ref: "#4" },
+    { stageId: "st2", name: "灶房", ref: "#5" },
+  ],
   sealedExits: [],
 };
 
@@ -282,13 +404,13 @@ const names = [
 ];
 
 export const innFixtures = {
-  /** 开局：旧斗篷与围巾都在身上，三个人都在炉厅。 */
+  /** 开局：旧斗篷与围巾都在身上，三个人都在炉厅；两个出口都开着。 */
   active: {
     game,
     // 公共事件流走到第几条：与这一份的「记录」对得上（36 条）。
     messageCursor: 36,
     viewer,
-    stage,
+    stage: hearthRoom,
     names,
     visitedStages: [{ stageId: "st1", name: "炉厅" }],
   },
@@ -302,7 +424,7 @@ export const innFixtures = {
     game: { ...game, version: 4 },
     messageCursor: 0,
     viewer: { ...viewer, items: packedItems },
-    stage,
+    stage: hearthRoom,
     names,
     visitedStages: [{ stageId: "st1", name: "炉厅" }],
   },
@@ -326,9 +448,44 @@ export const innFixtures = {
       appearance:
         "干燥的羊毛斗篷披在肩上，领口的补丁朝外，下摆还带着旧行李的褶子；脖子上留着一道被湿围巾勒出的红痕；靴子上的泥干成了壳，走路时几乎没有声音。",
     },
-    stage,
+    stage: hearthRoom,
     names,
     visitedStages: [{ stageId: "st1", name: "炉厅" }],
+  },
+
+  /**
+   * 推开皮帘进了灶房：只有自己跟过来，地图上多了一个走过的舞台。
+   *
+   * 炉厅那两个人留在原处，所以画布上只剩一张卡：投影只画当前舞台在场的人。
+   */
+  kitchen: {
+    game: { ...game, version: 8 },
+    messageCursor: 3,
+    viewer,
+    stage: kitchen,
+    names,
+    visitedStages: [
+      { stageId: "st1", name: "炉厅" },
+      { stageId: "st2", name: "灶房" },
+    ],
+  },
+
+  /**
+   * 走进了后院：雨把这一身淋透，外观跟着换一段。
+   *
+   * 三个舞台都走过一遍，地图上那三条边因此都连着；画布上仍只有自己。
+   */
+  yard: {
+    game: { ...game, version: 9 },
+    messageCursor: 4,
+    viewer: { ...viewer, appearance: wetAppearance },
+    stage: yard,
+    names,
+    visitedStages: [
+      { stageId: "st1", name: "炉厅" },
+      { stageId: "st2", name: "灶房" },
+      { stageId: "st3", name: "后院" },
+    ],
   },
 } satisfies Record<string, GameView>;
 
@@ -448,6 +605,38 @@ export const innHistory = {
   ],
   // 这一档只演手牌滚动，不铺记录。
   packed: [],
+  // 走进灶房：位移落在到达地，所以这几行都记在 `st2` 上。
+  kitchen: [
+    message(1, "move", "无名旅人推开皮帘矮门，进了灶房。", {
+      sourceActorId: "t1",
+      stageId: "st2",
+    }),
+    message(2, "environment_change", "灶房里锅还坐着，水在小声地响；漏雨滴在水缸边的泥地上。", {
+      stageId: "st2",
+    }),
+    message(3, "say", "皮帘外传来温娜的声音：「别动那口锅。」", {
+      sourceActorId: "w1",
+      targetActorId: "t1",
+      stageId: "st2",
+    }),
+  ],
+  // 走进后院：淋湿不是玩家动作，是舞台施予之后重算外观那一条。
+  yard: [
+    message(1, "move", "无名旅人推开店门，走进了后院。", {
+      sourceActorId: "t1",
+      stageId: "st3",
+    }),
+    message(2, "environment_change", "雨点落在泥地上，院子里的水很快没过了鞋面。", {
+      stageId: "st3",
+    }),
+    message(3, "appearance", "无名旅人的可见外观变了：斗篷下摆吸饱了水，贴在腿上滴水。", {
+      sourceActorId: "t1",
+      stageId: "st3",
+    }),
+    message(4, "environment_change", "檐下的门被风推了一下，门槛下的泥水又涨了一层。", {
+      stageId: "st3",
+    }),
+  ],
 } satisfies Record<keyof typeof innFixtures, GameMessage[]>;
 
 /** 事件流的一行：只写有变化的部分，其余按「发生在炉厅、公开、无人称」补齐。 */

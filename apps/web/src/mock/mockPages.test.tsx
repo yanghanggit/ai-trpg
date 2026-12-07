@@ -178,9 +178,9 @@ describe("mock 目录", () => {
     fireEvent.click(within(detail).getByRole("button", { name: /旧斗篷/ }));
     await commitWear(detail);
 
-    // 卸下的那件落到第一行（2 → 3），当前行跟着拨回第一行。
+    // 卸下的那件落到第一行（3 → 4），当前行跟着拨回第一行。
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /第 I 行，3 张/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /第 I 行，4 张/ })).toBeInTheDocument();
     });
     expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).not.toHaveClass(
       "seat-key--active",

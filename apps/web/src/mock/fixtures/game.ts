@@ -399,6 +399,17 @@ export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
       { actorId: "w1", actorName: "掌柜的" },
       { actorId: "g1", actorName: "盐贩子" },
     ]),
+    // 灶房与后院那两档：走路用掉了旅人的一步，顺位接着往下走，下一位不在本舞台。
+    kitchen: seatOrder("o-inn-kitchen", [
+      { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
+      { actorId: "w1", actorName: "掌柜的" },
+      { actorId: "g1", actorName: "盐贩子" },
+    ]),
+    yard: seatOrder("o-inn-yard", [
+      { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
+      { actorId: "w1", actorName: "掌柜的" },
+      { actorId: "g1", actorName: "盐贩子" },
+    ]),
   },
   "dark-fantasy:bell-monastery": {
     // 只有自己一个人：轮到谁都是自己，播放一按就停。
