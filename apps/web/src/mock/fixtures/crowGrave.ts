@@ -69,7 +69,6 @@ const viewer = {
   equipmentSlots,
 };
 
-/** 自己：token 就是名字。 */
 function self(appearance: string) {
   return {
     actorId: "a1",
@@ -82,7 +81,6 @@ function self(appearance: string) {
   };
 }
 
-/** 收尸人：认不得，名字与编号同为 `#2`。 */
 function corpseMan(alive: boolean, appearance: string) {
   return {
     actorId: "a2",

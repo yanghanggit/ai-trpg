@@ -107,7 +107,7 @@ export const bellMonasteryFixtures = {
     visitedStages: [{ stageId: "st-coffin", name: "棺材" }],
   },
 
-  /** 爬到墓园：一个守门人和两条狗，他一个都不认识，所以只有编号。 */
+  /** 爬到墓园：三个人都不认识，只有编号。 */
   graveyard: {
     game: { ...game, version: 6 },
     messageCursor: 6,

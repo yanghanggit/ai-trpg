@@ -30,7 +30,6 @@ describe("枯钟修道院 fixture", () => {
       "焚尸房的门",
       "坑沿",
     ]);
-    // 走过的舞台记进地图：棺材与墓园。
     expect(graveyard.visitedStages.map((place) => place.name)).toEqual(["棺材", "墓园"]);
     expect(graveyard.game.version).toBeGreaterThan(coffin.game.version);
   });

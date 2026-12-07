@@ -36,7 +36,7 @@ export const gameBareAppearances: Record<string, string> = {
     "骨粉围裙、拾骨袋和腰间的钩子都收进了行李，只剩一件贴身的粗布衬衣；指甲缝里的骨粉还在，脖子后面那块发黑的旧疤露了出来。",
 };
 
-/** 「记录」浮窗的 fixture：与状态同名，按剧本分开——每一局说的事都不一样。 */
+/** 「记录」浮窗的 fixture：与状态同名，按剧本分开。 */
 export const gameHistories: Record<string, Record<string, GameMessage[]>> = {
   "dark-fantasy:broken-bridge-inn": innHistory,
   "dark-fantasy:bell-monastery": bellMonasteryHistory,

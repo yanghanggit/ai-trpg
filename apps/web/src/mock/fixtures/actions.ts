@@ -48,7 +48,7 @@ function actionsAt(stages: string[], targets: string[]): ViewerAction[] {
       maxTargets: 1,
       targets,
     },
-    // 穿脱是人的固有动作：只报「能做」，不列此刻有哪些道具能穿。
+    // 穿脱只报「能做」，不列此刻有哪些道具能穿。
     {
       kind: "equip",
       summary: "穿上背包里的一件道具，同槽那件被换下",
