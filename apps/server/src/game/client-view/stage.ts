@@ -4,6 +4,7 @@ import { isAlive } from "../lookup";
 import { getMemoryState } from "../memory";
 import { findStage, outgoingStages } from "../stage-state";
 import { stageLog } from "./log";
+import { passagesOfStage } from "./passages";
 import { gameOf, viewerAnchors } from "./project";
 import type { StageView } from "./types";
 
@@ -29,7 +30,16 @@ export async function getStageView(
       id: stage.id,
       name: stage.name,
       environment: stage.environment,
-      anchors: viewerAnchors(stage),
+      // 舞台自己的投影没有观察者：联通点上的名字照直写。
+      anchors: viewerAnchors(
+        stage,
+        passagesOfStage(
+          state,
+          stage.id,
+          (targetId) =>
+            state.world.stages.find((candidate) => candidate.id === targetId)?.name ?? null,
+        ),
+      ),
       actors: stage.actors.map((actor) => ({
         actorId: actor.id,
         name: actor.name,

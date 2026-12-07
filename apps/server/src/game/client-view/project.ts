@@ -10,7 +10,14 @@ import {
   type ItemState,
   type StageState,
 } from "../kernel/types";
-import type { ViewerAnchor, ViewerGame, ViewerItem, ViewerRead, ViewerSlot } from "./types";
+import type {
+  ViewerAnchor,
+  ViewerAnchorPassage,
+  ViewerGame,
+  ViewerItem,
+  ViewerRead,
+  ViewerSlot,
+} from "./types";
 
 /**
  * 两个视图共用的小投影：游戏头与锚点列表。
@@ -29,12 +36,17 @@ export function gameOf(state: GameStateSlice): ViewerGame {
   };
 }
 
-export function viewerAnchors(stage: Pick<StageState, "anchors">): ViewerAnchor[] {
+export function viewerAnchors(
+  stage: Pick<StageState, "anchors">,
+  /** 这个锚点通向哪；不给就是普通锚点。名字的渲染规则由调用方给（观察者视角各不同）。 */
+  passagesOf: (anchorKey: string) => ViewerAnchorPassage[] = () => [],
+): ViewerAnchor[] {
   return stage.anchors.map((anchor) => ({
     key: anchor.key,
     label: anchor.label,
     ...(anchor.description === undefined ? {} : { description: anchor.description }),
     items: anchor.items.map(viewerItemOf),
+    passages: passagesOf(anchor.key),
   }));
 }
 

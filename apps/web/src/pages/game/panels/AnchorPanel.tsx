@@ -1,4 +1,5 @@
 import type { GameView } from "../../../features/games/useGameView";
+import { passageState, passageTarget } from "../passageWords";
 import SlotGrid from "./SlotGrid";
 
 type Anchor = GameView["stage"]["anchors"][number];
@@ -14,6 +15,14 @@ export default function AnchorPanel({ anchor }: { anchor: Anchor }) {
   return (
     <>
       {anchor.description === undefined ? null : <p className="prose">{anchor.description}</p>}
+      {anchor.passages.map((passage) => (
+        <p
+          key={passage.stageId}
+          className={`anchor-passage${passage.passage === "open" ? "" : " anchor-passage--sealed"}`}
+        >
+          通往 {passageTarget(passage)} · {passageState(passage)}
+        </p>
+      ))}
       {anchor.items.length === 0 ? (
         <p className="muted">上面没东西。</p>
       ) : (

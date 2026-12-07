@@ -11,6 +11,7 @@ import type { GameView } from "../../../features/games/useGameView";
 import { actorLabel } from "../actorLabel";
 import { SelfCardFace, type WornSlot, wornSummary } from "../deck/SelfCard";
 import { OTHER_ACTOR_KIND, type StageActor } from "../OtherActorDetail";
+import { passageState, passageTarget } from "../passageWords";
 import { type PanControl, useCanvasPan } from "../useCanvasPan";
 import { SELF_CARD_DROP_ID, STAGE_SURFACE_DROP_ID } from "./dropIntent";
 import { layoutStage, type StagePoint } from "./stageView";
@@ -55,9 +56,11 @@ type DragSession = {
 /**
  * 当前舞台的画布：画的是这一间屋子，不是已知地图。
  *
- * 画布上只有此刻在场的东西：舞台本身（一颗珠子，点开是舞台浮窗：环境全文与出口）、
- * 舞台上可以摸的锚点、以及在场所有人的卡。卡只有一种写法——类别 + 名字；自己的那张
- * 底下多三个槽的图标（穿着就亮）。点自己的卡进角色详情（换装在里面），点旁人的卡进人物浮窗。
+ * 画布摆得像一张牌桌：桌心是舞台本身（一颗珠子，点开是舞台浮窗：环境全文），
+ * 左边一列是屋里可以摸的锚点，右边一列是在场所有人的卡，桌沿（上方）是通向别处的门。
+ * 卡只有一种写法——类别 + 名字；自己的那张底下多三个槽的图标（穿着就亮），
+ * 门的那张底下多一行「通往哪、通不通」。点自己的卡进角色详情（换装在里面），
+ * 点旁人的卡进人物浮窗，点门进锚点浮窗。
  *
  * 角色卡可以拖：位置是玩牌的人自己摆的（`useStageLayout`），只活在这次会话里。
  * 拖的是排布不是画布——卡上按下不会带动世界；想摆到画布外面，先把画布挪一下让出位置。
@@ -282,21 +285,47 @@ export default function StageCanvas({
           </span>
         </button>
 
-        {stage.anchors.map((anchor) => (
-          <button
-            key={anchor.key}
-            type="button"
-            className="stage-anchor"
-            style={placeOf(layout.anchors.get(anchor.key))}
-            onClick={() => onOpenAnchor(anchor)}
-          >
-            <span className="stage-anchor__mark" aria-hidden="true" />
-            <span className="stage-anchor__label">{anchor.label}</span>
-            {anchor.items.length === 0 ? null : (
-              <span className="stage-anchor__count">上面 {anchor.items.length} 件</span>
-            )}
-          </button>
-        ))}
+        {stage.anchors.map((anchor) =>
+          // 联通点是卡片：与角色卡同一个比例，一眼看出它不是屋里的钉子，是一扇门。
+          anchor.passages.length === 0 ? (
+            <button
+              key={anchor.key}
+              type="button"
+              className="stage-anchor"
+              style={placeOf(layout.anchors.get(anchor.key))}
+              onClick={() => onOpenAnchor(anchor)}
+            >
+              <span className="stage-anchor__mark" aria-hidden="true" />
+              <span className="stage-anchor__label">{anchor.label}</span>
+              {anchor.items.length === 0 ? null : (
+                <span className="stage-anchor__count">上面 {anchor.items.length} 件</span>
+              )}
+            </button>
+          ) : (
+            <button
+              key={anchor.key}
+              type="button"
+              className={`card passage-card${
+                anchor.passages.some((passage) => passage.passage === "sealed")
+                  ? " passage-card--sealed"
+                  : ""
+              }`}
+              style={placeOf(layout.anchors.get(anchor.key))}
+              aria-label={`联通点 ${anchor.label} · ${anchor.passages
+                .map((passage) => `通往 ${passageTarget(passage)} · ${passageState(passage)}`)
+                .join("，")}`}
+              onClick={() => onOpenAnchor(anchor)}
+            >
+              <span className="card__kind">联通点</span>
+              <span className="card__title">{anchor.label}</span>
+              {anchor.passages.map((passage) => (
+                <span key={passage.stageId} className="card__to">
+                  通往 {passageTarget(passage)} · {passageState(passage)}
+                </span>
+              ))}
+            </button>
+          ),
+        )}
 
         {stage.actors.map((actor) => {
           const dragging = live?.actorId === actor.actorId;

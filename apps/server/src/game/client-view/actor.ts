@@ -18,6 +18,7 @@ import { effectiveSourcesOf, equipmentFinalsOf } from "../numbers/effective";
 import { latestMessageSequence } from "../persistence/game-messages";
 import { adjacentStages } from "../stage-state";
 import { actorLog } from "./log";
+import { passagesOfStage } from "./passages";
 import { actorItemOf, gameOf, slotOf, viewerAnchors } from "./project";
 import type { ActorLogView, ActorView, ViewerAddress, ViewerName, ViewerStat } from "./types";
 
@@ -112,7 +113,15 @@ export async function getActorView(
       // 当前舞台照直给名字：人在里面就一定在 `visited` 里，落地与移动都记到访。
       name: stage.name,
       environment: stage.environment,
-      anchors: viewerAnchors(stage),
+      // 锚点带一条联通时，它就是通向别的舞台的门：那头叫什么按到访遮蔽。
+      anchors: viewerAnchors(
+        stage,
+        passagesOfStage(state, stage.id, (targetId) =>
+          visited.has(targetId)
+            ? (state.world.stages.find((s) => s.id === targetId)?.name ?? null)
+            : null,
+        ),
+      ),
       actors,
       // 没去过的出口只有编号：名字与人数都是「去过之后才知道」的东西。
       exits: adjacentStages(state, stage.id).map((exit) => {

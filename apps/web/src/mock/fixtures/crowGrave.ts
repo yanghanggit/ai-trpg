@@ -118,12 +118,18 @@ export const crowGraveFixtures = {
           label: "塔门",
           description: "鸦葬岗北侧锁着的木门，门板上钉着鸦形铁片，锁孔塞着黑蜡。",
           items: [],
+          passages: [
+            { stageId: "st-watchtower", ref: "#7", name: null, passage: "sealed" as const },
+          ],
         },
         {
           key: "lock-stone",
           label: "锁石",
           description: "西侧石壁前的半人高锁石，石面凿着一道凹槽；石后的墙面被灰泥抹过。",
           items: [],
+          passages: [
+            { stageId: "st-plague-cellar", ref: "#6", name: null, passage: "sealed" as const },
+          ],
         },
         {
           key: "corpse-cart",
@@ -139,12 +145,14 @@ export const crowGraveFixtures = {
                 "一根小臂长的铁钉，钉头铸成鸦形；尾端比锁石上的凹槽细半寸，钉身被石灰磨得发亮。",
             },
           ],
+          passages: [],
         },
         {
           key: "new-grave",
           label: "新坟",
           description: "坡上一座新培的土坟，坟前插着一块没写字的木牌。",
           items: [],
+          passages: [],
         },
       ],
       actors: [self(viewer.appearance), corpseMan(true, karlAppearance)],
@@ -172,18 +180,23 @@ export const crowGraveFixtures = {
           label: "火盆",
           description: "塔顶的铁火盆，盆底积着冷灰，旁边堆着几束干芦苇。",
           items: [],
+          passages: [],
         },
         {
           key: "fire-rope",
           label: "火绳",
           description: "梁下垂下来的粗绳，绳头结着黑蜡。",
           items: [],
+          passages: [],
         },
         {
           key: "tower-door-inside",
           label: "塔门内侧",
           description: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
           items: [],
+          passages: [
+            { stageId: "st-graveyard", ref: "#4", name: "鸦葬岗", passage: "open" as const },
+          ],
         },
       ],
       actors: [self(viewer.appearance)],
@@ -195,6 +208,8 @@ export const crowGraveFixtures = {
     visitedStages: [
       { stageId: "st-graveyard", name: "鸦葬岗", headcount: 0 },
       { stageId: "st-watchtower", name: "守夜塔", headcount: 0 },
+      // 塔上看过的那条栈道：认得，过不去。
+      { stageId: "st-river-ford", name: "河谷栈道", headcount: 0 },
     ],
   },
 
@@ -228,18 +243,21 @@ export const crowGraveFixtures = {
               description: "一只拇指大的木哨，哨口被黑蜡封住，哨身上刻着一个歪歪扭扭的“卡”字。",
             },
           ],
+          passages: [],
         },
         {
           key: "cellar-names",
           label: "石壁名字",
           description: "石壁上刻满名字，最下面一行被磨平，只剩一道浅痕。",
           items: [],
+          passages: [],
         },
         {
           key: "cellar-crack",
           label: "裂口",
           description: "头顶石壁上的一道裂口，透下灰白的光，边缘还挂着湿泥。",
           items: [],
+          passages: [],
         },
       ],
       actors: [

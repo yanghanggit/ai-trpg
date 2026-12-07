@@ -22,7 +22,9 @@ describe("枯钟修道院 fixture", () => {
       "#9",
       "#10",
     ]);
-    expect(graveyard.stage.exits.map((exit) => exit.name)).toEqual(["地窖", "焚尸房", "铁闸门"]);
+    // 三个方向都开着，但都还没走过：地图上只有编号。
+    expect(graveyard.stage.exits.map((exit) => exit.ref)).toEqual(["#3", "#5", "#6"]);
+    expect(graveyard.stage.exits.every((exit) => exit.name === null)).toBe(true);
     expect(graveyard.stage.sealedExits).toEqual([]);
     expect(graveyard.stage.anchors.map((anchor) => anchor.label)).toEqual([
       "锁孔",

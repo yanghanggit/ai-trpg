@@ -59,29 +59,21 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     expect(view.stage?.exits.map((exit) => exit.name)).toEqual([null, null, null]);
     expect(view.stage?.exits.every((exit) => /^#\d+$/.test(exit.ref))).toBe(true);
     expect(view.stage?.exits.every((exit) => exit.headcount === null)).toBe(true);
+    // 锚点身上的联通点也一样：是门写得出来，通向哪的名字要走过才有。
+    const stairs = view.stage?.anchors.find((anchor) => anchor.key === "cellar-stairs");
+    expect(stairs?.passages).toHaveLength(1);
+    expect(stairs?.passages[0]).toMatchObject({ ref: "#4", name: null, passage: "open" });
     // 锚点是公共标签，不走观察者遮蔽。
     // 事件流走到第几条：客户端拿它减掉自己读到的位置，就是「记录」上的未读数。
     expect(view.messageCursor).toBeGreaterThan(0);
-    expect(view.stage?.anchors).toEqual([
-      { key: "lock", label: "锁孔", description: "铁闸门上被干蜡塞住的锁孔。", items: [] },
-      {
-        key: "cellar-stairs",
-        label: "地窖石阶",
-        description: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
-        items: [],
-      },
-      {
-        key: "crematorium-door",
-        label: "焚尸房的门",
-        description: "东边小屋后的一扇木门，门板被烟熏黑，门缝里飘出焦糊味。",
-        items: [],
-      },
-      {
-        key: "pit-edge",
-        label: "坑沿",
-        description: "南坡坑沿，薄土上搁着一口没有钉死的棺材；土坡能爬上来，却下不去。",
-        items: [],
-      },
+    // 每个锚点带几条联通：坑沿只上不下，那个方向不存在，所以它身上一条也没有。
+    expect(
+      view.stage?.anchors.map((anchor) => [anchor.key, anchor.label, anchor.passages.length]),
+    ).toEqual([
+      ["lock", "锁孔", 1],
+      ["cellar-stairs", "地窖石阶", 1],
+      ["crematorium-door", "焚尸房的门", 1],
+      ["pit-edge", "坑沿", 0],
     ]);
 
     const self = view.stage?.actors.find((actor) => actor.self);

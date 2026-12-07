@@ -3,8 +3,9 @@ import type { GameView } from "../../../features/games/useGameView";
 /**
  * 舞台画布上的坐标：确定性纯函数，同一份投影永远摆出同一张画布。
  *
- * 世界原点就是画布中心：舞台（名字 + 环境）落在原点，锚点排成左边一列，
- * 在场角色排成右边一列。坐标不进契约、也不存状态——换一份投影才重排；
+ * 世界原点就是画布中心，像一张牌桌：舞台落在桌心，屋里的锚点排成左边一列，
+ * 在场角色排成右边一列，通到别处去的联通点摆在桌沿（上方一排）——门开在边上。
+ * 坐标不进契约、也不存状态——换一份投影才重排；
  * 拖动只改视口，不动这些点。人再多也只是这一列更长：画布本来就能拖，
  * 想换成别的排法（比如按站位散开）只改这里，画布不用跟着动。
  *
@@ -41,6 +42,15 @@ const CARD_GAP = 14;
  */
 const ANCHOR_GAP = 104;
 const ACTOR_GAP = Math.round(CARD_MAX_W * STAGE_CARD_SCALE * CARD_ASPECT + CARD_GAP);
+/**
+ * 联通点摆在桌沿：与角色卡同比例的卡，离桌心这么远。
+ *
+ * 它与屋里那列锚点分开站——「这是一扇门」和「这是屋里的东西」是两件事，
+ * 混在一列里，卡的大小差别反倒成了排版的噪音。
+ */
+const PASSAGE_Y = -270;
+/** 桌沿那一排最宽多少：门再多也只是挤紧一点，卡片本身不缩。 */
+const PASSAGE_BAND = 420;
 
 /** 一行里第几个：整体居中于原点。 */
 function spread(count: number, index: number, gap: number): number {
@@ -48,13 +58,7 @@ function spread(count: number, index: number, gap: number): number {
 }
 
 export function layoutStage(stage: GameView["stage"]): StageLayout {
-  const anchors = new Map<string, StagePoint>();
-  stage.anchors.forEach((anchor, index) => {
-    anchors.set(anchor.key, {
-      x: ANCHOR_X,
-      y: spread(stage.anchors.length, index, ANCHOR_GAP),
-    });
-  });
+  const anchors = placeAnchors(stage.anchors);
 
   const actors = new Map<string, StagePoint>();
   stage.actors.forEach((actor, index) => {
@@ -65,4 +69,27 @@ export function layoutStage(stage: GameView["stage"]): StageLayout {
   });
 
   return { scene: { x: 0, y: 0 }, anchors, actors };
+}
+
+/**
+ * 锚点分两处站：屋里的那列在左边，联通点卡片在桌沿上方。
+ *
+ * 按种类分开排，两处各自都是一个等距的列/排——不混排，就不必按高度算缝。
+ */
+function placeAnchors(anchors: GameView["stage"]["anchors"]): Map<string, StagePoint> {
+  const points = new Map<string, StagePoint>();
+  const room = anchors.filter((anchor) => anchor.passages.length === 0);
+  const doors = anchors.filter((anchor) => anchor.passages.length > 0);
+
+  room.forEach((anchor, index) => {
+    points.set(anchor.key, { x: ANCHOR_X, y: spread(room.length, index, ANCHOR_GAP) });
+  });
+
+  // 一排门：个数少时用角色卡那份间距，多了就挤紧，只在最宽那条带里铺开。
+  const step = doors.length > 1 ? Math.min(ACTOR_GAP, PASSAGE_BAND / (doors.length - 1)) : 0;
+  doors.forEach((anchor, index) => {
+    points.set(anchor.key, { x: spread(doors.length, index, step), y: PASSAGE_Y });
+  });
+
+  return points;
 }

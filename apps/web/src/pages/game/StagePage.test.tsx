@@ -150,10 +150,8 @@ describe("StagePage", () => {
     expect(canvas.querySelectorAll(".actor-card")).toHaveLength(2);
     expect(within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱/ })).toBeInTheDocument();
     expect(within(canvas).getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ })).toBeInTheDocument();
-    // 「去哪儿」不在这张画布上：地图在菜单里。
-    expect(
-      within(canvas).queryByRole("button", { name: /出口|封着|去过/ }),
-    ).not.toBeInTheDocument();
+    // 已知地图不在这张画布上：这张画的是这一间屋子，路在菜单里的「世界」。
+    expect(canvas.querySelectorAll(".map-marker, .map-edge")).toHaveLength(0);
 
     // 手牌只有我的道具：主角不在牌里，已装备的拾骨钩也不在。
     expect(screen.queryByRole("button", { name: /拾骨钩/ })).not.toBeInTheDocument();
@@ -789,6 +787,35 @@ describe("StagePage", () => {
     expect(log).toHaveBeenCalledWith("道具", "最高的木杆", "旧骨哨");
 
     log.mockRestore();
+  });
+
+  it("联通点画成卡片：通往哪、通不通；没去过那头就只写编号", () => {
+    renderGame();
+
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    const door = within(canvas).getByRole("button", { name: /联通点\s*塔门/ });
+    // 与角色卡同一个比例：它是卡，不是胶囊。
+    expect(door).toHaveClass("card");
+    expect(door).toHaveClass("passage-card");
+    expect(door).toHaveTextContent("通往 守夜塔 · 通着");
+
+    // 封着的那一档：虚线、压暗，名字仍按到访遮蔽——没去过就只剩编号。
+    const gap = within(canvas).getByRole("button", { name: /联通点\s*石缝/ });
+    expect(gap).toHaveClass("passage-card--sealed");
+    expect(gap).toHaveTextContent("通往 #5 · 封着");
+
+    // 其余锚点还是胶囊：联通点只是锚点里的一种画法。
+    expect(within(canvas).getByRole("button", { name: /新挖的坑/ })).not.toHaveClass("card");
+  });
+
+  it("锚点浮窗里也写清这扇门通向哪", () => {
+    const anchor = gameViewFixtures.active.stage.anchors.find((entry) => entry.key === "wall-gap");
+    if (anchor === undefined) {
+      throw new Error("fixture 里没有石缝");
+    }
+    render(<AnchorPanel anchor={anchor} />);
+
+    expect(screen.getByText("通往 #5 · 封着")).toBeInTheDocument();
   });
 
   it("封着的出口照画，但点开标成过不去", () => {

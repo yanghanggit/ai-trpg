@@ -50,11 +50,22 @@ const viewerStatSchema = z
   })
   .meta({ id: "ViewerStat" });
 
+/** 锚点身上的一条联通：通道口通向哪，此刻通不通。 */
+const viewerAnchorPassageSchema = z
+  .object({
+    stageId: z.string(),
+    ref: z.string(),
+    name: z.string().nullable(),
+    passage: z.enum(["open", "sealed"]),
+  })
+  .meta({ id: "ViewerAnchorPassage" });
+
 const viewerAnchorSchema = z.object({
   key: z.string(),
   label: z.string(),
   description: z.string().optional(),
   items: z.array(viewerItemSchema),
+  passages: z.array(viewerAnchorPassageSchema),
 }) satisfies z.ZodType<ViewerAnchor>;
 
 const viewerAddressSchema = z.object({

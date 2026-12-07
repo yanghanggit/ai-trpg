@@ -1007,6 +1007,42 @@ code {
   font-weight: 400;
 }
 
+/* 联通点：锚点里通向别的舞台的那几个。它是一扇门，不是一颗钉子——
+   与角色卡同一个比例、同一档缩放，底上多一行写通向哪、此刻通不通。
+   封着的那一档虚线压暗，与地图同一种写法。 */
+.stage-canvas .passage-card {
+  --card-zoom: var(--stage-card-scale);
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.passage-card--sealed {
+  border-style: dashed;
+  opacity: 0.78;
+}
+
+.card__to {
+  margin-top: auto;
+  color: var(--accent);
+  font-size: calc(12px * var(--card-zoom));
+  font-weight: 500;
+}
+
+.passage-card--sealed .card__to {
+  color: var(--muted);
+}
+
+/* 锚点浮窗里的一行联通：这东西是通到别处去的那一头。 */
+.anchor-passage {
+  margin: 12px 0 0;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.anchor-passage--sealed {
+  color: var(--muted);
+}
+
 /* 舞台本身也是画布上的一颗珠子：只有名字，菱形标记与锚点区分开。
    环境全文不铺在画布上——它是将来背板图的说明文本，折在点开的浮窗里。 */
 .stage-anchor--scene {

@@ -87,6 +87,9 @@ export const bellMonasteryFixtures = {
           label: "棺盖",
           description: "头顶没有被钉死的棺盖，只压着一层薄土；缝里漏下石灰和天光。",
           items: [],
+          passages: [
+            { stageId: "st-graveyard", ref: "#1", name: "墓园", passage: "open" as const },
+          ],
         },
       ],
       actors: [
@@ -127,24 +130,30 @@ export const bellMonasteryFixtures = {
           label: "锁孔",
           description: "铁闸门上被干蜡塞住的锁孔。",
           items: [],
+          passages: [{ stageId: "st-gate", ref: "#6", name: null, passage: "open" as const }],
         },
         {
           key: "cellar-stairs",
           label: "地窖石阶",
           description: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
           items: [],
+          passages: [{ stageId: "st-cellar", ref: "#3", name: null, passage: "open" as const }],
         },
         {
           key: "crematorium-door",
           label: "焚尸房的门",
           description: "东边小屋后的一扇木门，门板被烟熏黑，门缝里飘出焦糊味。",
           items: [],
+          passages: [
+            { stageId: "st-crematorium", ref: "#5", name: null, passage: "open" as const },
+          ],
         },
         {
           key: "pit-edge",
           label: "坑沿",
           description: "南坡坑沿，薄土上搁着一口没有钉死的棺材；土坡能爬上来，却下不去。",
           items: [],
+          passages: [],
         },
       ],
       actors: [
@@ -193,10 +202,11 @@ export const bellMonasteryFixtures = {
           alive: true,
         },
       ],
+      // 三个出口都还没走过：只有编号，名字与人数都还不知道。
       exits: [
-        { stageId: "st-cellar", name: "地窖", ref: "#3", headcount: 0 },
-        { stageId: "st-crematorium", name: "焚尸房", ref: "#5", headcount: 0 },
-        { stageId: "st-gate", name: "铁闸门", ref: "#6", headcount: 0 },
+        { stageId: "st-cellar", name: null, ref: "#3", headcount: null },
+        { stageId: "st-crematorium", name: null, ref: "#5", headcount: null },
+        { stageId: "st-gate", name: null, ref: "#6", headcount: null },
       ],
       sealedExits: [],
     },

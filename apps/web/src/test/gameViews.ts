@@ -134,8 +134,23 @@ export const gameViewFixtures = {
               description: "吹起来像鸟叫",
             },
           ],
+          passages: [],
         },
-        { key: "pit", label: "新挖的坑", items: [] },
+        { key: "pit", label: "新挖的坑", items: [], passages: [] },
+        {
+          key: "tower-door",
+          label: "塔门",
+          description: "北墙上锁着的木门，锁孔塞着黑蜡",
+          items: [],
+          passages: [{ stageId: "st2", ref: "#4", name: "守夜塔", passage: "open" as const }],
+        },
+        {
+          key: "wall-gap",
+          label: "石缝",
+          description: "石壁上一道被灰泥抹过的缝",
+          items: [],
+          passages: [{ stageId: "st3", ref: "#5", name: null, passage: "sealed" as const }],
+        },
       ],
       actors: [
         {
@@ -231,7 +246,13 @@ export const gameViewFixtures = {
       name: "封尸窖",
       environment: "石台上摞着封好的尸体，地面往下渗水。",
       anchors: [
-        { key: "slab", label: "石台", description: "台面刻着名字，最新那个还没刻完", items: [] },
+        {
+          key: "slab",
+          label: "石台",
+          description: "台面刻着名字，最新那个还没刻完",
+          items: [],
+          passages: [],
+        },
       ],
       actors: [
         {

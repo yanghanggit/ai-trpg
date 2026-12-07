@@ -85,11 +85,26 @@ export type ViewerItem = {
 export type ViewerStat = { key: string; label: string; value: number };
 
 /** 锚点连它承载的道具一起给；道具不再有独立的扁平列表。 */
+/**
+ * 锚点身上的一条联通：这个锚点通向哪、此刻通不通。
+ *
+ * 锚点看得见，所以它是不是一扇门不需要到访也写得出来；那头叫什么才需要——
+ * `ref` 永远在，`name` 只在这个观察者去过那头之后才有。
+ */
+export type ViewerAnchorPassage = {
+  stageId: string;
+  ref: string;
+  name: string | null;
+  passage: PassageState;
+};
+
 export type ViewerAnchor = {
   key: string;
   label: string;
   description?: string;
   items: ViewerItem[];
+  /** 与其他舞台的联通点；空数组就是普通锚点，看得见但走不到别处去。 */
+  passages: ViewerAnchorPassage[];
 };
 
 export type ViewerStage = {
