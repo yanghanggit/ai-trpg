@@ -51,6 +51,10 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     const view = await getActorView(handle.db, created.game.slug, "小狗“煤渣”");
     expect(view.viewer.name).toBe("小狗“煤渣”");
     expect(view.stage?.name).toBe("墓园");
+    // 人在里面 ⇒ 一定去过：当前舞台总在 `visitedStages` 里，人数就是在场名单的长度。
+    const here = view.visitedStages.find((place) => place.stageId === view.stage?.id);
+    expect(here?.name).toBe("墓园");
+    expect(here?.headcount).toBe(view.stage?.actors.length);
     // 三个出口都没去过：投影只给编号，名字与人数都还是空的。
     expect(view.stage?.exits.map((exit) => exit.name)).toEqual([null, null, null]);
     expect(view.stage?.exits.every((exit) => /^#\d+$/.test(exit.ref))).toBe(true);

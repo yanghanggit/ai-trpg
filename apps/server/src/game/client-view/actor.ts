@@ -109,6 +109,7 @@ export async function getActorView(
     messageCursor: await latestMessageSequence(db, state.game.id),
     stage: {
       id: stage.id,
+      // 当前舞台照直给名字：人在里面就一定在 `visited` 里，落地与移动都记到访。
       name: stage.name,
       environment: stage.environment,
       anchors: viewerAnchors(stage),
