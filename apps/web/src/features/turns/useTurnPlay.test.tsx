@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { draftWith, moveTo } from "../../test/turnDrafts";
 import { advanceAfterPlayer, advanceEach } from "./advance";
+import { EMPTY_DRAFT } from "./turnDraft";
 import { useTurnPlay } from "./useTurnPlay";
 
 const { submit } = vi.hoisted(() => ({ submit: vi.fn() }));
@@ -55,7 +57,7 @@ describe("useTurnPlay", () => {
     await waitFor(() => expect(result.current.pending).toBe(false));
 
     // 「更新外观」与「空过」都是这一条：一次动作回合，不是一个空记录。
-    expect(submit).toHaveBeenCalledWith({ action: { kind: "wait" } });
+    expect(submit).toHaveBeenCalledWith({ actions: [{ kind: "wait" }] });
     expect(advanceAfterPlayer).toHaveBeenCalledWith(
       expect.anything(),
       { id: "st1", name: "鸦葬岗" },
@@ -114,8 +116,11 @@ describe("useTurnPlay", () => {
     const onSubmitted = vi.fn();
 
     const { result } = harness(seat, {
-      names: [{ target: "#2", name: "卡尔" }],
-      move: { stageId: "st7" },
+      draft: draftWith({
+        move: moveTo({ stageId: "st7" }),
+        names: [{ target: "#2", name: "卡尔" }],
+      }),
+      mode: "free",
       onSubmitted,
     });
     act(() => result.current.step());
@@ -123,7 +128,7 @@ describe("useTurnPlay", () => {
 
     // 走动与改名同车：它不占动作名额。
     expect(submit).toHaveBeenCalledWith({
-      action: { kind: "move", to: "st7" },
+      actions: [{ kind: "move", to: "st7" }],
       identities: [{ target: "#2", name: "卡尔" }],
     });
     expect(onSubmitted).toHaveBeenCalled();
@@ -142,11 +147,36 @@ describe("useTurnPlay", () => {
     });
     submit.mockResolvedValue({ jobId: "j1", result: { needsStage: true } });
 
-    const { result } = harness(seat, { names: [], move: null });
+    const { result } = harness(seat, { draft: EMPTY_DRAFT, mode: "free" });
     act(() => result.current.step());
     await waitFor(() => expect(result.current.pending).toBe(false));
 
-    expect(submit).toHaveBeenCalledWith({ action: { kind: "wait" } });
+    expect(submit).toHaveBeenCalledWith({ actions: [{ kind: "wait" }] });
+  });
+
+  it("欠外观：攒下的那一趟这一回合带不走，只交 wait 与称呼", async () => {
+    vi.mocked(advanceEach).mockResolvedValue({
+      kind: "advanced",
+      steps: [],
+      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+    });
+    submit.mockResolvedValue({ jobId: "j1", result: { needsStage: true } });
+
+    const { result } = harness(seat, {
+      draft: draftWith({
+        move: moveTo({ stageId: "st7" }),
+        names: [{ target: "#2", name: "卡尔" }],
+      }),
+      mode: "wearOnly",
+    });
+    act(() => result.current.step());
+    await waitFor(() => expect(result.current.pending).toBe(false));
+
+    // 键上写的是「更新外观」，提交的就必须是 wait——这一趟留在草稿里，没被悄悄丢掉。
+    expect(submit).toHaveBeenCalledWith({
+      actions: [{ kind: "wait" }],
+      identities: [{ target: "#2", name: "卡尔" }],
+    });
   });
 
   it("名单上出现不由本端决定的玩家席位：报错，不替它勾格子", async () => {

@@ -74,16 +74,8 @@ export type DoorHit = {
   ref: string;
 };
 
-/** 攒下的那一趟：从哪扇门出去、走到哪儿。 */
-export type PlannedMove = {
-  /** 门自身的地址（锚点 key）：我那张卡压在它上面。 */
-  anchorKey: string;
-  stageId: string;
-  /** 门的标签（「店门」）：它是路径，不是目的地。 */
-  door: string;
-  name: string | null;
-  ref: string;
-};
+/** 攒下的那一趟：形状的出处是草稿的 `DraftMove`（画布只读它）。 */
+export type { DraftMove as PlannedMove } from "../../../features/turns/turnDraft";
 
 /**
  * 松手的落点盖住了哪扇门。

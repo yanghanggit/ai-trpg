@@ -1,0 +1,21 @@
+import type { DraftMove } from "./turnDraft";
+
+/**
+ * 攒下的那一趟怎么说：画布与浮窗说「通着 / 封着」（`pages/game/passageWords.ts`），
+ * 这里说「去哪儿」。
+ */
+
+/** 目的地，不是门；那头还没名字时就写编号。 */
+export function moveLabel(move: DraftMove): string {
+  return `去 ${move.name ?? move.ref}`;
+}
+
+/** 门退到第二行：从哪扇门出去，不进键上那句主语。 */
+export function moveRoute(move: DraftMove): string {
+  return `从${move.door}出去`;
+}
+
+/** 悬停说明：同一件事，加一句「这一下结束本回合」。 */
+export function moveHint(move: DraftMove): string {
+  return `${moveRoute(move)}，走到${move.name ?? move.ref}，结束本回合`;
+}

@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { plannedMoveOf } from "../../features/turns/turnDraft";
+import { useTurnDraft } from "../../features/turns/useTurnDraft";
 import ActionsDialog from "../../pages/game/ActionsDialog";
 import HistoryDrawer from "../../pages/game/HistoryDrawer";
 import StagePage from "../../pages/game/StagePage";
-import type { PlannedMove } from "../../pages/game/stage/stageView";
 import { defineMockPage } from "../defineMockPage";
 import { bareActions, gameActions } from "../fixtures/actions";
 import { type BellMonasteryState, bellMonasteryFixtures } from "../fixtures/bellMonastery";
@@ -41,10 +42,9 @@ function MockStage({
   moveTo: MockMoveResolver;
 }) {
   const [session, setSession] = useState(data);
-  /** 这一回合攒下的称呼：与正式端一样，等「推动」那一下才跟着回合走出去。 */
-  const [planned, setPlanned] = useState<{ target: string; name: string }[]>([]);
-  /** 这一回合打算推开的门：同样攒着，按「推动」才走。 */
-  const [plannedMove, setPlannedMove] = useState<PlannedMove | null>(null);
+  /** 这一回合攒下的整份草稿：与正式端同一个 hook、同一套读数。 */
+  const draftStore = useTurnDraft();
+  const plannedMove = plannedMoveOf(draftStore.draft);
 
   return (
     <StagePage
@@ -63,15 +63,17 @@ function MockStage({
             const arrived = mine && plannedMove !== null ? moveTo(plannedMove.stageId) : null;
             return advanceTurn(
               mine
-                ? planned.reduce((acc, entry) => recognize(acc, entry.target, entry.name), previous)
+                ? draftStore.draft.cognition.reduce(
+                    (acc, entry) => recognize(acc, entry.target, entry.name),
+                    previous,
+                  )
                 : previous,
               appearances,
               arrived,
             );
           });
           if (mine) {
-            setPlanned([]);
-            setPlannedMove(null);
+            draftStore.reset();
           }
         },
       }}
@@ -85,15 +87,9 @@ function MockStage({
         onEquip: (itemName) => setSession((previous) => equipItem(previous, itemName)),
         onUnequip: (itemName) => setSession((previous) => unequipItem(previous, itemName)),
       }}
-      move={{ planned: plannedMove, plan: setPlannedMove }}
-      recognition={{
-        names: planned,
-        add: (target, name) =>
-          setPlanned((previous) => [
-            ...previous.filter((entry) => entry.target !== target),
-            { target, name },
-          ]),
-      }}
+      draft={draftStore.draft}
+      planMove={draftStore.planMove}
+      addCognition={draftStore.addCognition}
       renderActions={({ onClose }) => (
         <ActionsDialog
           actions={mockActions(session, actions)}

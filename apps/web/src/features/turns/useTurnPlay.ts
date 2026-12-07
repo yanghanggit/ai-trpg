@@ -11,6 +11,8 @@ import {
   stageOfActor,
 } from "./advance";
 import { removeActionOrder } from "./api";
+import { EMPTY_DRAFT, type TurnDraft } from "./turnDraft";
+import { type TurnMode, toRequest } from "./turnPlan";
 import { useSubmitAction } from "./useSubmitAction";
 
 export type TurnPlay = {
@@ -32,21 +34,18 @@ export type TurnSeat = {
 /**
  * 播放键：一按一步——把名单上能推的都推了（`line` 一个，`lanes` 每车道一个）。
  *
- * 玩家席位停手：自己那一席提交攒下的那一趟（门）或 `wait`；名单上出现别的玩家席位就报错。
- * 编排规则在 `@ai-trpg/api-client`，端上只注入读法与「怎么跑」。
- *
- * 攒下的认知（改名）跟着自己那一回合一起走：它不占动作名额，所以同一份计划能装两样；
- * 换装编辑则相反，服务端不允许编辑与认知同车。
+ * 玩家席位停手：自己那一席提交攒下的整份草稿（`toRequest`），名单上出现别的
+ * 玩家席位就报错。编排规则在 `@ai-trpg/api-client`，端上只注入读法与「怎么跑」。
  */
 export type PlannedTurn = {
-  /** 这一回合要记下的称呼；顺序即落笔顺序。 */
-  names: readonly { target: string; name: string }[];
-  /** 这一回合要走的那扇门；没有就是空过。 */
-  move?: { stageId: string } | null;
-  /** 已经跟着回合交出去了：外层把计划清掉。 */
+  /** 这一回合攒下的东西：动作与认知。 */
+  draft: TurnDraft;
+  /** `wearOnly` 时动作这一回合带不走，只交 `wait` + 认知。 */
+  mode: TurnMode;
+  /** 已经跟着回合交出去了：外层把草稿清掉。 */
   onSubmitted?: () => void;
 };
-export function useTurnPlay(game: string, seat: TurnSeat, cognition?: PlannedTurn): TurnPlay {
+export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): TurnPlay {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -62,10 +61,9 @@ export function useTurnPlay(game: string, seat: TurnSeat, cognition?: PlannedTur
     },
     [game],
   );
-  const planned = cognition?.names ?? [];
-  /** 这一趟要推开的门：有它就是一步真实的移动，没有才是空过。 */
-  const moveTo = cognition?.move?.stageId ?? null;
-  const onSubmitted = cognition?.onSubmitted;
+  const draft = plan?.draft;
+  const mode = plan?.mode ?? "free";
+  const onSubmitted = plan?.onSubmitted;
   const seatActorId = seat.actorId;
   const stageId = seat.stage?.id;
   const stageName = seat.stage?.name;
@@ -94,13 +92,9 @@ export function useTurnPlay(game: string, seat: TurnSeat, cognition?: PlannedTur
               .join("、")}`,
           );
         }
-        // 我的那一席：攒了门就是一步真实的移动，没攒才是 `wait`（它也不是空记录）。
-        // 攒下的认知跟着同一个回合走：它不占动作名额，两样能同车。
+        // 我的那一席：交出去的是草稿的整份读数（动作按序、认知搭车）。
         if (waiting.length > 0 && stageId !== undefined && stageName !== undefined) {
-          const job = await submit({
-            action: moveTo === null ? { kind: "wait" } : { kind: "move", to: moveTo },
-            ...(planned.length === 0 ? {} : { identities: [...planned] }),
-          });
+          const job = await submit(toRequest(draft ?? EMPTY_DRAFT, mode));
           onSubmitted?.();
           // 走完人就换屋子了：接着要推的是**走到的那一间**，不是动手时那一间。
           const now = stageOfActor(await port.readStageMap(), seatActorId);
@@ -134,8 +128,8 @@ export function useTurnPlay(game: string, seat: TurnSeat, cognition?: PlannedTur
     stageName,
     submit,
     closeIfDone,
-    planned,
-    moveTo,
+    draft,
+    mode,
     onSubmitted,
   ]);
 

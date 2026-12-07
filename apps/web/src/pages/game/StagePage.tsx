@@ -13,6 +13,13 @@ import type { ApiFailure } from "../../api/describeApiError";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameView } from "../../features/games/useGameView";
+import {
+  type DraftMove,
+  EMPTY_DRAFT,
+  plannedMoveOf,
+  type TurnDraft,
+} from "../../features/turns/turnDraft";
+import { describePlan, type TurnMode } from "../../features/turns/turnPlan";
 import ActorDetail from "./ActorDetail";
 import Dialog from "./Dialog";
 import DeckDialog from "./deck/DeckDialog";
@@ -30,14 +37,13 @@ import AnchorPanel from "./panels/AnchorPanel";
 import PeoplePanel from "./panels/PeoplePanel";
 import StagePanel from "./panels/StagePanel";
 import WorldPanel from "./panels/WorldPanel";
-import { moveHint, moveLabel, moveRoute } from "./passageWords";
 import RenameDialog from "./RenameDialog";
 import SeatConsole from "./SeatConsole";
 import SettingsDialog from "./SettingsDialog";
 import { SELF_CARD_DROP_ID, STAGE_SURFACE_DROP_ID, selfCardUnder } from "./stage/dropIntent";
 import StageBubbles from "./stage/StageBubbles";
 import StageCanvas from "./stage/StageCanvas";
-import type { DoorHit, PlannedMove, StagePoint } from "./stage/stageView";
+import type { DoorHit, StagePoint } from "./stage/stageView";
 import { usePlacedBubbles } from "./stage/usePlacedBubbles";
 import { useStageLayout } from "./stage/useStageLayout";
 import { useAppearanceBubble } from "./useAppearanceBubble";
@@ -79,26 +85,14 @@ type StagePageProps = {
     onUnequip: (itemName: string) => void | Promise<void>;
   };
   /**
-   * 改名：这一回合攒下的称呼。攒着不提交，等「推动」那一下跟着回合一起走出去——
-   * 与换装同一套计划：键上写着这一回合会发生什么，交出去由外层负责。
+   * 这一回合攒下的整份草稿。页面只读它：键上的字与提交体都由 `describePlan` /
+   * `toRequest` 算，与 `useTurnPlay` 读同一份，不在这里各推一遍。
    */
-  recognition?: {
-    /** 顺序即落笔顺序；同一个人再记一次是覆盖。 */
-    names: readonly { target: string; name: string }[];
-    /** `target` 是这个人的地址（`token`），不是名字。 */
-    add: (target: string, name: string) => void;
-  };
-  /**
-   * 这一回合打算推开的门：把自己的卡拖到联通点上就攒一个「走这一趟」。
-   *
-   * 与改名一样攒着不提交，按「推动」那一下才跟着回合一起走出去。
-   */
-  move?: {
-    /** 已经攒下的那一趟：门是路径，`name` / `ref` 才是目的地。 */
-    planned: PlannedMove | null;
-    /** 写计划：拖到门上给一份，拖到空地给 `null`（收回打算）。 */
-    plan: (target: PlannedMove | null) => void;
-  };
+  draft?: TurnDraft;
+  /** 拖到门写一趟，拖到空地收回。 */
+  planMove?: (target: DraftMove | null) => void;
+  /** 记下或覆盖一个人的称呼；`target` 是地址，不是名字。 */
+  addCognition?: (target: string, name: string) => void;
 };
 
 /**
@@ -115,8 +109,9 @@ export default function StagePage({
   order,
   play,
   equipment,
-  recognition,
-  move,
+  draft = EMPTY_DRAFT,
+  planMove,
+  addCognition,
 }: StagePageProps) {
   const { sheets, topSheet, layerDetailOpen, open, close, replaceWith, openLayer, openHandCard } =
     useSheets();
@@ -181,24 +176,26 @@ export default function StagePage({
   const wearsPending = viewer.appearanceStale;
   /** 这一下圆键是不是「交出去」：只有轮到自己、且这一身还欠外观时才是。 */
   const wearSubmit = wearsPending && myTurn;
+  /** 这一回合打算走的那一趟：它与换装互斥，一次只做一件事。 */
+  const plannedMove = plannedMoveOf(draft);
   /**
-   * 换装的几道门：回合、有没有正在提交、内容里声明了没有。
+   * 换装的门：轮不到我、这一回合已定了要走、正在提交、内容没声明，都不许动穿戴。
+   * 不是自己的回合时这一屏一律只读，那也不是错误，所以只写在提示上，不弹红字。
    *
    * 能力门读服务端给的可用动作清单——没声明换装的角色不该拖得动；
    * 只按道具大类猜「能穿」，就会给出一个必然被拒的入口：大类在，授权不在。
-   */
-  /**
-   * 不是自己的回合：这一屏的面板一律只读——换装、改名都是这一回合的计划，
-   * 轮不到我就没有可提交的东西。这不是错误，所以只写在提示上，不弹红字。
+   * 走动门是客户端的取舍：服务端允许「攒着走」时改穿戴，但那一改就会把这一回合压成
+   * 更新外观（脏位一立，动作全被挡）。所以先定下走这一趟，就不许再动穿戴。
    */
   const offTurnNote = myTurn ? null : "还没轮到你：这一屏此刻只读";
   const wearBlocked =
     equipment === undefined ||
     offTurnNote !== null ||
+    plannedMove !== null ||
     equipment.pending ||
     equipment.allowed?.equip === false ||
     equipment.allowed?.unequip === false;
-  /** 只有「内容没声明」值得念给玩家：没轮到自己、正在提交都是常态，不是错。 */
+  /** 只有「内容没声明」值得念给玩家：没轮到自己、正在提交、这一回合已定了别的事都是常态。 */
   const wearNote =
     equipment !== undefined &&
     myTurn &&
@@ -229,60 +226,31 @@ export default function StagePage({
   /** 改名也是这一回合的行动：同样等轮到自己。 */
   const renameBlocked = offTurnNote;
 
-  /** 这一回合攒下的称呼：键上要写出来，按下去才一起交。 */
-  const plannedNames = recognition?.names.length ?? 0;
-  /**
-   * 打算走的那一趟：占这一回合的动作名额，所以与「更新外观」互斥
-   * （服务端在欠外观时只收 `wait` 与换装，收了也是 400）。
-   */
-  const plannedMove = move?.planned ?? null;
+  /** 欠外观时这一回合只能交 `wait`（服务端同一扇门）；模式读投影，不在这里猜。 */
+  const mode: TurnMode = wearsPending ? "wearOnly" : "free";
+  const plan = describePlan(draft, mode);
   const moveBlocked =
-    move === undefined || offTurnNote !== null || wearSubmit || (play?.pending ?? false);
-  /** 我这一下要做的事：欠外观是交出去，攒了门是走一趟，攒了称呼是记下来，否则等一回合。 */
-  const myAction = wearSubmit
-    ? "更新外观"
-    : plannedMove !== null
-      ? moveLabel(plannedMove)
-      : plannedNames > 0
-        ? `记下 ${plannedNames} 个称呼`
-        : "等待";
+    planMove === undefined || offTurnNote !== null || wearSubmit || (play?.pending ?? false);
   /**
    * 运行键的字：「谁 + 做什么」，一次按下就是一步。
    *
    * 名字只取自本舞台的感知名单（隐匿者不在其中），取不到写 `??`；
    * 控制面那份 `nextActor.actorName` 永不渲染。
    */
-  const playLabel = myTurn
-    ? `${viewer.name} ${myAction}`
-    : nowActorId !== null
-      ? `${nextName ?? "??"} 行动`
-      : noActorToAct
-        ? "没人能行动"
-        : "顺位没跑起来";
+  const playParts = myTurn
+    ? [viewer.name, ...plan.parts]
+    : [
+        nowActorId !== null
+          ? `${nextName ?? "??"} 行动`
+          : noActorToAct
+            ? "没人能行动"
+            : "顺位没跑起来",
+      ];
   const playHint = myTurn
-    ? wearSubmit
-      ? "这一身换上并结束本回合"
-      : plannedMove !== null
-        ? moveHint(plannedMove)
-        : plannedNames > 0
-          ? "把攒下的称呼记进自己的账，结束本回合"
-          : "这一回合留在原地，账照记"
+    ? plan.hint
     : nowActorId === null
       ? "名单里没有人能动"
       : "按下去走他这一步";
-  /** 键下面那行小字：欠一次外观、从哪扇门出去，或者还攒着几个称呼没交。 */
-  const playNote =
-    myTurn && wearSubmit
-      ? plannedNames > 0
-        ? "这一身还没交出去 · 还攒着称呼"
-        : "这一身还没交出去"
-      : plannedMove !== null && myTurn
-        ? plannedNames > 0
-          ? `${moveRoute(plannedMove)} · 顺带记下 ${plannedNames} 个称呼`
-          : moveRoute(plannedMove)
-        : plannedNames > 0 && !myTurn
-          ? `已攒下 ${plannedNames} 个称呼`
-          : null;
   /** 圆键的颜色：我的回合 / 推动下一位 / 顺位没跑起来。 */
   const playTone = nowActorId === null ? "idle" : myTurn ? "mine" : "next";
   /** 角色详情开着时它已经在面板里说了，提示条不再重复。 */
@@ -361,21 +329,21 @@ export default function StagePage({
    */
   function dropCard(actorId: string, point: StagePoint, door: DoorHit | null) {
     stageLayout.move(actorId, point);
-    if (move === undefined || actorId !== viewer.actorId) {
+    if (planMove === undefined || actorId !== viewer.actorId) {
       return;
     }
     if (door === null) {
-      if (move.planned !== null) {
-        move.plan(null);
+      if (plannedMove !== null) {
+        planMove(null);
       }
       return;
     }
     if (moveBlocked) {
       return;
     }
-    if (move.planned?.stageId !== door.stageId) {
+    if (plannedMove?.stageId !== door.stageId) {
       // 写的是这一趟的**目的地**：门只是从哪出去。
-      move.plan({
+      planMove({
         anchorKey: door.anchorKey,
         stageId: door.stageId,
         door: door.label,
@@ -486,15 +454,14 @@ export default function StagePage({
       }
       case "rename": {
         const actor = stage.actors.find((entry) => entry.actorId === opened.actorId);
-        if (actor === undefined || recognition === undefined) {
+        if (actor === undefined || addCognition === undefined) {
           return null;
         }
-        const add = recognition.add;
         return (
           <RenameDialog
             actor={actor}
             onSubmit={(name) => {
-              add(actor.token, name);
+              addCognition(actor.token, name);
               close();
             }}
             onClose={close}
@@ -676,9 +643,8 @@ export default function StagePage({
                 play === undefined ? null : (
                   <PlayKey
                     tone={playTone}
-                    label={playLabel}
+                    parts={playParts}
                     title={playHint}
-                    note={playNote}
                     pending={play.pending}
                     onPress={step}
                   />

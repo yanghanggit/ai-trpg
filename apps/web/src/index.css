@@ -1715,25 +1715,43 @@ code {
   line-height: 1;
 }
 
+/* 键上的字：一段一行，只在段间换行（「记下 1 个称呼」不被拆开）。 */
 .play-fab__label {
   position: relative;
   z-index: 1;
-  font-size: 17px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 2px;
+  max-width: 86%;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  text-align: center;
 }
 
-/* 提交键上的差异行：放不下就省略号。 */
-.play-fab__hint {
-  position: relative;
-  z-index: 1;
-  max-width: 78%;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.4;
-  text-overflow: ellipsis;
+/* 按字数分三档：短标签保持主操作键的分量，长了才让步。 */
+.play-fab__label--short {
+  font-size: clamp(15px, 1.4vw, 17px);
+}
+
+.play-fab__label--mid {
+  font-size: clamp(13px, 1.2vw, 14px);
+}
+
+.play-fab__label--long {
+  font-size: clamp(11px, 1.1vw, 12px);
+}
+
+.play-fab__part {
   white-space: nowrap;
+}
+
+/* 分隔点跟着后一段走：一行里永远「· 后半句」，不会只剩一个点。 */
+.play-fab__dot {
+  margin-right: 0.35em;
+  opacity: 0.6;
 }
 
 /* 按下的那一圈：key 每次点击都换，动画重新跑一遍，所以连点也看得见。 */

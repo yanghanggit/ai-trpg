@@ -344,9 +344,10 @@ describe("mock 目录", () => {
 
     // 攒下了：门挂「待出发」，键上写这一趟；这一步还没提交。
     expect(screen.getByRole("button", { name: /联通点\s*棺盖.*待出发/ })).toBeInTheDocument();
-    // 键上写的是目的地：墓园还没去过，所以只有编号。门在那行小字里。
-    expect(screen.getByRole("button", { name: /无名者 去 #1/ })).toBeInTheDocument();
-    expect(screen.getByText("从棺盖出去")).toBeInTheDocument();
+    // 键上写的是目的地：墓园还没去过，所以只有编号；从哪扇门出去在悬停说明里。
+    expect(screen.getByRole("button", { name: /无名者 去 #1/ }).getAttribute("title")).toContain(
+      "从棺盖出去",
+    );
 
     fireEvent.click(screen.getByRole("button", { name: /无名者 去 #1/ }));
     await waitFor(() =>

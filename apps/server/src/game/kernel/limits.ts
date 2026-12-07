@@ -6,31 +6,16 @@
  * 一次执行记几条后果，schema 与运行时共用同一个值）。
  *
  * 没有建局参数或环境变量能改它们；可被调用点覆盖的默认轮数在 `default-rounds.ts`。
+ *
+ * 玩家一回合的三个额度（非对话 / 对话 / 认知）唯一出处是 `@ai-trpg/shared`：
+ * 客户端的计划清单要按同一组数置灰入口。这里只转出。
  */
 
-/**
- * 一轮最多提交的**非对话**动作条数。
- *
- * 收紧为 1：一个回合只结算一个非对话动作，机制最简单也最难被绕过；对话动作不占这个名额，
- * 另有 `MAX_DIALOGUE_ACTIONS_PER_TURN`，所以「走过去 + 说一句」是一个回合。
- */
-export const MAX_NON_DIALOGUE_ACTIONS_PER_TURN = 1;
-
-/**
- * 一轮最多提交的对话动作条数：`say` / `whisper` / `announce` / `call` 合计。
- *
- * 放开是因为一次交谈本来就是好几句，拆成多个回合会让「说一句就走」变成两格时钟。
- * 上限同时是成本闸门：每一句都要按听者写事件与记忆，玩家入口还要审一次。
- */
-export const MAX_DIALOGUE_ACTIONS_PER_TURN = 4;
-
-/**
- * 一轮最多提交的认知条数：改名、路线与寻路失败合计。
- *
- * 认知不占行动名额，但每条都要解析一次签名或一段路，并各写一行记忆；
- * 世界多大都不能变成一次回合的输入规模。
- */
-export const MAX_COGNITION_PER_TURN = 8;
+export {
+  MAX_COGNITION_PER_TURN,
+  MAX_DIALOGUE_ACTIONS_PER_TURN,
+  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
+} from "@ai-trpg/shared";
 
 /** 一轮 stage 最多向 world 发出的通知条数。 */
 export const MAX_STAGE_NOTIFICATIONS_PER_TURN = 2;

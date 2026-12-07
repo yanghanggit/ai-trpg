@@ -1,16 +1,16 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { describeApiError, describeApiFailure } from "../../api/describeApiError";
 import { useEnsureActionOrder } from "../../features/action-order/useActionOrder";
 import { useAvailableActions } from "../../features/games/useAvailableActions";
 import { useGameView } from "../../features/games/useGameView";
 import { useSubmitAction } from "../../features/turns/useSubmitAction";
+import { useTurnDraft } from "../../features/turns/useTurnDraft";
 import { useActiveTurnJobs } from "../../features/turns/useTurnJob";
 import { useTurnPlay } from "../../features/turns/useTurnPlay";
 import ActionsDialog from "./ActionsDialog";
 import HistoryDialog from "./HistoryDialog";
 import StagePage from "./StagePage";
-import type { PlannedMove } from "./stage/stageView";
 
 /** 进度只有阶段与一句补充；页面只负责把它们串成人话。 */
 function describeProgress(job: {
@@ -40,10 +40,8 @@ export default function GameContainer({ slug }: { slug: string }) {
   const order = useEnsureActionOrder(slug, game.data?.game.status === "active");
   const viewer = game.data?.viewer;
   const stage = game.data?.stage;
-  /** 这一回合攒下的称呼：改名只往这里写，交出去在「推动」那一下。 */
-  const [plannedNames, setPlannedNames] = useState<{ target: string; name: string }[]>([]);
-  /** 这一回合打算推开的门：画布上拖自己的卡到联通点就攒这里，同样等「推动」。 */
-  const [plannedMove, setPlannedMove] = useState<PlannedMove | null>(null);
+  /** 这一回合攒下的整份草稿：移动、称呼都在同一份里，按一下圆键一次交出去。 */
+  const draftStore = useTurnDraft();
   const play = useTurnPlay(
     slug,
     {
@@ -52,13 +50,11 @@ export default function GameContainer({ slug }: { slug: string }) {
       stage: stage === undefined ? null : { id: stage.id, name: stage.name },
     },
     {
-      names: plannedNames,
-      move: plannedMove,
-      // 这一回合交出去了：计划清零，下一次从空账开始。
-      onSubmitted: () => {
-        setPlannedNames([]);
-        setPlannedMove(null);
-      },
+      draft: draftStore.draft,
+      // 这一身换装还欠一次外观：这一回合只能空过（与服务端同一扇门）。
+      mode: viewer?.appearanceStale === true ? "wearOnly" : "free",
+      // 这一回合交出去了：草稿清零，下一次从空账开始。
+      onSubmitted: draftStore.reset,
     },
   );
   // 换装是编辑：落账但不烧回合；外观等「更新外观」那一次回合重算。
@@ -147,16 +143,9 @@ export default function GameContainer({ slug }: { slug: string }) {
           onClose={onClose}
         />
       )}
-      recognition={{
-        names: plannedNames,
-        // 同一个人再记一次是覆盖，不是两行。
-        add: (target, name) =>
-          setPlannedNames((previous) => [
-            ...previous.filter((entry) => entry.target !== target),
-            { target, name },
-          ]),
-      }}
-      move={{ planned: plannedMove, plan: setPlannedMove }}
+      draft={draftStore.draft}
+      planMove={draftStore.planMove}
+      addCognition={draftStore.addCognition}
       notice={notice === null ? undefined : <p className="muted">{notice}</p>}
     />
   );
