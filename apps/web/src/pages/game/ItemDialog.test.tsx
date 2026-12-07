@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { GameView } from "../../features/games/useGameView";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
-import { crowGraveFixtures } from "../../mock/fixtures/game";
+import { gameViewFixtures } from "../../test/gameViews";
 import ItemDialog from "./ItemDialog";
 
 type Item = GameView["viewer"]["items"][number];
@@ -89,7 +89,7 @@ describe("道具详情", () => {
   });
 
   it("武器读出来的是伤害；长柄的还多一条「最多目标」", () => {
-    const hook = crowGraveFixtures.active.viewer.items.find((entry) => entry.name === "拾骨钩");
+    const hook = gameViewFixtures.active.viewer.items.find((entry) => entry.name === "拾骨钩");
     if (hook === undefined) {
       throw new Error("fixture 里没有拾骨钩");
     }

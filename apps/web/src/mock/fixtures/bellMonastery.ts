@@ -3,11 +3,10 @@ import type { GameView } from "../../features/games/useGameView";
 import { equipmentSlots } from "./slots";
 
 /**
- * 枯钟修道院（`dark-fantasy:bell-monastery`）的观看者投影。
+ * 枯钟修道院（`dark-fantasy:bell-monastery`）的观看者投影；内容层在
+ * `apps/server/seeds/dark-fantasy/bell-monastery.ts`。
  *
- * 内容层在 `apps/server/seeds/dark-fantasy/bell-monastery.ts`。玩家是那具从棺材里爬出来的
- * 「无名者」——他谁也不认识，所以墓园里三个人在卡面上只有编号：这是「不认识就显示 `#`」
- * 的真实样子，不是占位符。
+ * 无名者谁也不认识：墓园里三个人在卡面上只有编号（`#`），不是占位符。
  */
 
 const game = {
@@ -16,7 +15,7 @@ const game = {
   slug: "mock-bell-monastery",
   status: "active" as const,
   version: 2,
-  contentVersion: "bell-monastery.v18",
+  contentVersion: "bell-monastery.v20",
 };
 
 const viewer = {
@@ -72,7 +71,7 @@ const viewer = {
 
 export const bellMonasteryFixtures = {
   /** 开局：他还在棺材里，只有自己，只有一条往上爬的路。 */
-  active: {
+  coffin: {
     game,
     messageCursor: 6,
     viewer,
@@ -81,7 +80,14 @@ export const bellMonasteryFixtures = {
       name: "棺材",
       environment:
         "棺内很窄，肩背抵着两侧棺板；棺盖缝里漏下石灰和一线灰白的天光，空气里全是土腥与蜡味。内壁的符文在暗处泛出干涸的黑亮，钟形花纹中央被指甲抠出一道浅坑，坑里还剩着黑蜡的碎屑。棺底积着薄薄一层石灰、碎木屑和几粒发黑的种子；棺角被鼠牙啃出一个破洞。",
-      anchors: [],
+      anchors: [
+        {
+          key: "coffin-mouth",
+          label: "棺盖",
+          description: "头顶没有被钉死的棺盖，只压着一层薄土；缝里漏下石灰和天光。",
+          items: [],
+        },
+      ],
       actors: [
         {
           actorId: "n1",
@@ -116,6 +122,24 @@ export const bellMonasteryFixtures = {
           key: "lock",
           label: "锁孔",
           description: "铁闸门上被干蜡塞住的锁孔。",
+          items: [],
+        },
+        {
+          key: "cellar-stairs",
+          label: "地窖石阶",
+          description: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
+          items: [],
+        },
+        {
+          key: "crematorium-door",
+          label: "焚尸房的门",
+          description: "东边小屋后的一扇木门，门板被烟熏黑，门缝里飘出焦糊味。",
+          items: [],
+        },
+        {
+          key: "pit-edge",
+          label: "坑沿",
+          description: "南坡坑沿，薄土上搁着一口没有钉死的棺材；土坡能爬上来，却下不去。",
           items: [],
         },
       ],
@@ -172,12 +196,14 @@ export const bellMonasteryFixtures = {
   },
 } satisfies Record<string, GameView>;
 
+export type BellMonasteryState = keyof typeof bellMonasteryFixtures;
+
 /**
  * 「记录」浮窗：事件流是上帝视角、带真名的，所以这里能看见「奥德里克」——
  * 而卡面上还只有 `#8`。这个落差就是「认知」与「回顾」两条通道的分工。
  */
 export const bellMonasteryHistory = {
-  active: [
+  coffin: [
     message(1, "environment_change", "棺材里的石灰落了一层，棺盖缝里漏下一线灰白的天光。"),
     message(2, "move", "无名者把棺盖推开一道缝，土和石灰掉进领口。", { sourceActorId: "n1" }),
   ],

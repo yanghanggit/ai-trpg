@@ -1,0 +1,306 @@
+import type { GameMessage } from "../../features/games/useGameMessages";
+import type { GameView } from "../../features/games/useGameView";
+import { equipmentSlots } from "./slots";
+
+/**
+ * 鸦葬岗（`dark-fantasy:crow-grave`）的观看者投影；内容层在
+ * `apps/server/seeds/dark-fantasy/crow-grave.ts`。
+ *
+ * 按伊莱的认知给：不认识的人只有编号，隐匿者不在卡面上。
+ */
+
+const game = {
+  id: "6f1c4f43-0000-4000-8000-00000000c001",
+  name: "鸦葬岗的故事",
+  slug: "mock-crow-grave",
+  status: "active" as const,
+  version: 4,
+  contentVersion: "crow-grave.v7",
+};
+
+const viewer = {
+  actorId: "a1",
+  signatureId: "s1",
+  name: "拾骨人伊莱",
+  appearance:
+    "粗布外衣上结着骨粉与蜡，左肩挂着一只补过三次的骨袋，袋口露出半截麻绳；脖子后面有一块发黑的旧疤。手指关节粗大，指甲缝里嵌着洗不掉的骨粉。",
+  concealed: false,
+  appearanceStale: false,
+  hp: 20,
+  stats: [
+    { key: "maxHp", label: "最大生命", value: 20 },
+    { key: "strength", label: "力量", value: 10 },
+    { key: "wisdom", label: "智慧", value: 4 },
+    { key: "agility", label: "敏捷", value: 6 },
+  ],
+  finals: [
+    { key: "damage", label: "伤害", value: 15 },
+    { key: "block", label: "格挡", value: 3 },
+  ],
+  items: [
+    {
+      name: "拾骨钩",
+      kind: "weapon",
+      kindLabel: "武器",
+      reads: [{ label: "伤害", value: 5 }],
+      description: "一截弯成钩的旧铁，柄上缠着麻绳；钩尖磨得发亮，专用来从骨缝里把骨头勾出来。",
+      wearableSlot: { key: "weapon" as const, label: "武器" },
+      wornSlot: { key: "weapon" as const, label: "武器" },
+    },
+    {
+      name: "骨粉围裙",
+      kind: "armor",
+      kindLabel: "护甲",
+      reads: [{ label: "格挡", value: 3 }],
+      description: "粗布围裙上结着一层骨粉与蜡，前襟硬得像块板；挡不住刀，但能挡住溅起来的骨渣。",
+      wearableSlot: { key: "armor" as const, label: "护甲" },
+      wornSlot: { key: "armor" as const, label: "护甲" },
+    },
+    {
+      name: "拾骨袋",
+      kind: "accessory",
+      kindLabel: "饰品",
+      reads: [],
+      description: "一只补过三次的粗布袋，袋口用麻绳收着，里面积着骨粉和碎蜡。",
+      wearableSlot: { key: "accessory" as const, label: "饰品" },
+      wornSlot: { key: "accessory" as const, label: "饰品" },
+    },
+  ],
+  equipmentSlots,
+};
+
+/** 自己：token 就是名字。 */
+function self(appearance: string) {
+  return {
+    actorId: "a1",
+    signatureId: "s1",
+    token: "拾骨人伊莱",
+    name: "拾骨人伊莱",
+    appearance,
+    self: true,
+    alive: true,
+  };
+}
+
+/** 收尸人：认不得，名字与编号同为 `#2`。 */
+function corpseMan(alive: boolean, appearance: string) {
+  return {
+    actorId: "a2",
+    signatureId: "s2",
+    token: "#2",
+    name: "#2",
+    appearance,
+    self: false,
+    alive,
+  };
+}
+
+const karlAppearance =
+  "浸过石灰的粗布围裙上结着黑蜡与骨渣，肩带被汗浸得发黑；腰间挂着一串骨牌，走路时互相碰撞，发出干燥的响声。左眼被一块黑蜡封住，右眼白得发亮，看人时像在辨认一件旧工具。";
+
+export const crowGraveFixtures = {
+  /** 开局：两条边都封着。 */
+  graveyard: {
+    game,
+    messageCursor: 5,
+    viewer,
+    stage: {
+      id: "st-graveyard",
+      name: "鸦葬岗",
+      environment:
+        "鸦葬岗建在坡上，塌了半边的石墙围着一片高低不平的坟包；石灰在枯草上结出白斑，墓碑大多只剩半截。北侧嵌着一扇锁着的木门，门板上钉着鸦形铁片，锁孔里塞着黑蜡。西侧石壁前立着一块半人高的锁石，石面凿着一道凹槽；石后的墙面被灰泥抹过，缝里渗出湿气。中庭的土里陷着一辆塌了轮子的尸车，车斗里卡着一根铁钉。坡上有一座新培的土坟，坟前插着一块没写字的木牌。",
+      anchors: [
+        {
+          key: "tower-door",
+          label: "塔门",
+          description: "鸦葬岗北侧锁着的木门，门板上钉着鸦形铁片，锁孔塞着黑蜡。",
+          items: [],
+        },
+        {
+          key: "lock-stone",
+          label: "锁石",
+          description: "西侧石壁前的半人高锁石，石面凿着一道凹槽；石后的墙面被灰泥抹过。",
+          items: [],
+        },
+        {
+          key: "corpse-cart",
+          label: "尸车",
+          description: "中庭土里陷着的塌轮尸车，车斗里卡着一根铁钉。",
+          items: [
+            {
+              name: "窖钉",
+              kind: "valuable",
+              kindLabel: "贵重品",
+              reads: [],
+              description:
+                "一根小臂长的铁钉，钉头铸成鸦形；尾端比锁石上的凹槽细半寸，钉身被石灰磨得发亮。",
+            },
+          ],
+        },
+        {
+          key: "new-grave",
+          label: "新坟",
+          description: "坡上一座新培的土坟，坟前插着一块没写字的木牌。",
+          items: [],
+        },
+      ],
+      actors: [self(viewer.appearance), corpseMan(true, karlAppearance)],
+      // 两条边都封着，且伊莱不知道它们存在。
+      exits: [],
+      sealedExits: [],
+    },
+    names: [],
+    visitedStages: [{ stageId: "st-graveyard", name: "鸦葬岗" }],
+  },
+
+  /** 塔门开后。 */
+  watchtower: {
+    game: { ...game, version: 11 },
+    messageCursor: 8,
+    viewer,
+    stage: {
+      id: "st-watchtower",
+      name: "守夜塔",
+      environment:
+        "塔里全是灰，木梯在脚下发颤；梁上垂着一根火绳，绳头结着黑蜡。北墙上嵌着塔门的内侧，门板背面钉着同样的鸦形铁片，门闩上结着黑蜡。塔顶有一口铁火盆，盆底积着冷灰，旁边堆着几束干芦苇。楼板缝里能看见坡下的鸦葬岗，雾从河谷漫上来。",
+      anchors: [
+        {
+          key: "fire-basin",
+          label: "火盆",
+          description: "塔顶的铁火盆，盆底积着冷灰，旁边堆着几束干芦苇。",
+          items: [],
+        },
+        {
+          key: "fire-rope",
+          label: "火绳",
+          description: "梁下垂下来的粗绳，绳头结着黑蜡。",
+          items: [],
+        },
+        {
+          key: "tower-door-inside",
+          label: "塔门内侧",
+          description: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
+          items: [],
+        },
+      ],
+      actors: [self(viewer.appearance)],
+      exits: [{ stageId: "st-graveyard", name: "鸦葬岗", ref: "#4" }],
+      sealedExits: [],
+    },
+    names: [],
+    visitedStages: [
+      { stageId: "st-graveyard", name: "鸦葬岗" },
+      { stageId: "st-watchtower", name: "守夜塔" },
+    ],
+  },
+
+  /** 收束。 */
+  cellar: {
+    game: {
+      ...game,
+      name: "封尸窖的尽头",
+      slug: "mock-crow-cellar",
+      status: "closed",
+      version: 40,
+    },
+    messageCursor: 5,
+    viewer,
+    stage: {
+      id: "st-plague-cellar",
+      name: "封尸窖",
+      environment:
+        "窖底比外面冷，砖缝里渗着黑水；骨渣、黑蜡和烂裹尸布堆到脚踝，最上面是一口没有钉死的小棺。棺盖上放着一只木哨，哨口被蜡封住。石壁上刻满名字，最下面一行被磨得发亮。头顶的裂口透下一点灰白的光，照见空气里浮着的灰。",
+      anchors: [
+        {
+          key: "small-coffin",
+          label: "小棺",
+          description: "窖底最上面的一口小棺，没有钉死；棺盖上放着一只被蜡封住哨口的木哨。",
+          items: [
+            {
+              name: "木哨",
+              kind: "valuable",
+              kindLabel: "贵重品",
+              reads: [],
+              description: "一只拇指大的木哨，哨口被黑蜡封住，哨身上刻着一个歪歪扭扭的“卡”字。",
+            },
+          ],
+        },
+        {
+          key: "cellar-names",
+          label: "石壁名字",
+          description: "石壁上刻满名字，最下面一行被磨平，只剩一道浅痕。",
+          items: [],
+        },
+        {
+          key: "cellar-crack",
+          label: "裂口",
+          description: "头顶石壁上的一道裂口，透下灰白的光，边缘还挂着湿泥。",
+          items: [],
+        },
+      ],
+      actors: [
+        self(viewer.appearance),
+        corpseMan(false, "倒在石壁前，围裙上的黑蜡被血冲开了一半，锤柄还压在手里。"),
+      ],
+      exits: [{ stageId: "st-graveyard", name: "鸦葬岗", ref: "#5" }],
+      sealedExits: [],
+    },
+    names: [],
+    visitedStages: [
+      { stageId: "st-graveyard", name: "鸦葬岗" },
+      { stageId: "st-plague-cellar", name: "封尸窖" },
+    ],
+  },
+} satisfies Record<string, GameView>;
+
+export type CrowGraveState = keyof typeof crowGraveFixtures;
+
+/** 「记录」浮窗的 fixture：上帝视角，写得出卡面上没有的薇拉。 */
+export const crowGraveHistory: Record<CrowGraveState, GameMessage[]> = {
+  graveyard: [
+    message(1, "environment_change", "鸦葬岗的坡上起了风，石灰在枯草上打着旋。"),
+    message(2, "move", "拾骨人伊莱翻过塌了半边的石墙。", { sourceActorId: "a1" }),
+    message(3, "environment_change", "收尸人卡尔用锤柄在石壁上敲了三下，声音顺着坡滚下去。"),
+    message(4, "say", "收尸人卡尔对着坡下喊：「滚出我的坟地。」", { sourceActorId: "a2" }),
+    message(5, "hide", "鸦猎薇拉伏在坡上的坟包之间，一动不动。", { sourceActorId: "a3" }),
+  ],
+  watchtower: [
+    message(1, "environment_change", "鸦葬岗的坡上起了风，石灰在枯草上打着旋。"),
+    message(2, "move", "拾骨人伊莱翻过塌了半边的石墙。", { sourceActorId: "a1" }),
+    message(3, "environment_change", "收尸人卡尔用锤柄在石壁上敲了三下，声音顺着坡滚下去。"),
+    message(4, "say", "收尸人卡尔对着坡下喊：「滚出我的坟地。」", { sourceActorId: "a2" }),
+    message(5, "hide", "鸦猎薇拉伏在坡上的坟包之间，一动不动。", { sourceActorId: "a3" }),
+    message(6, "fit", "拾骨人伊莱把塔门钥匙插进塔门，锁孔里的黑蜡裂开。", { sourceActorId: "a1" }),
+    message(7, "move", "拾骨人伊莱走进守夜塔。", { sourceActorId: "a1" }),
+    message(8, "world_notification", "塔顶的火盆被点起来，烽火亮了。"),
+  ],
+  cellar: [
+    message(1, "fit", "拾骨人伊莱把窖钉插进锁石，石壁裂开一道缝。", { sourceActorId: "a1" }),
+    message(2, "move", "拾骨人伊莱挤进封尸窖。", { sourceActorId: "a1" }),
+    message(3, "brawl", "收尸人卡尔跟着挤进来，封尸锤砸在石壁上。", { sourceActorId: "a2" }),
+    message(4, "death", "收尸人卡尔倒在石壁前，不再动了。", { sourceActorId: "a2" }),
+    message(5, "environment_change", "灰白的光从裂口漏下来，落在小棺上。"),
+  ],
+};
+
+/** 事件流的一行：只写有变化的部分，其余字段按公开、无人称补齐。 */
+function message(
+  sequence: number,
+  kind: string,
+  content: string,
+  extra: Partial<GameMessage> = {},
+): GameMessage {
+  return {
+    id: `crow-m${sequence}`,
+    sequence,
+    clock: sequence,
+    kind,
+    stageId: "st-graveyard",
+    sourceActorId: null,
+    targetActorId: null,
+    payload: {},
+    content,
+    createdAt: `2026-03-02T21:${String(sequence).padStart(2, "0")}:00.000Z`,
+    ...extra,
+  };
+}

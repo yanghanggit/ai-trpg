@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { innFixtures } from "../../../mock/fixtures/brokenBridgeInn";
-import { crowGraveFixtures } from "../../../mock/fixtures/game";
+import { gameViewFixtures } from "../../../test/gameViews";
 import {
   ACTOR_PORTRAIT_DROP_ID,
   dropIntent,
@@ -10,8 +10,7 @@ import {
 } from "./dropIntent";
 
 const wearable = innFixtures.active.viewer.items.find((item) => item.wearableSlot !== undefined);
-// 那间屋子里全是能穿的；消耗品 / 贵重品 / 材料在另一份 fixture 里。
-const plain = crowGraveFixtures.active.viewer.items.find((item) => item.wearableSlot === undefined);
+const plain = gameViewFixtures.active.viewer.items.find((item) => item.wearableSlot === undefined);
 
 /** 一顶「没被门禁挡住」的默认；只测「这一下落在哪儿」时用它。 */
 const open = { blocked: false };

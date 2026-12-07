@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { bellMonasteryFixtures, bellMonasteryHistory } from "./bellMonastery";
+
+/** 钉住 fixture 与 `apps/server/seeds/dark-fantasy/bell-monastery.ts` 对得上的那些事实。 */
+describe("枯钟修道院 fixture", () => {
+  const coffin = bellMonasteryFixtures.coffin;
+  const graveyard = bellMonasteryFixtures.graveyard;
+
+  it("开局在棺材里：只有自己，一条往上爬的路，爬上去就回不来", () => {
+    expect(coffin.stage.name).toBe("棺材");
+    expect(coffin.stage.actors.map((actor) => actor.self)).toEqual([true]);
+    expect(coffin.stage.exits.map((exit) => exit.name)).toEqual(["墓园"]);
+    expect(coffin.stage.anchors.map((anchor) => anchor.label)).toEqual(["棺盖"]);
+    expect(coffin.stage.sealedExits).toEqual([]);
+  });
+
+  it("爬到墓园：三个人都不认识，卡面上只有编号；三个方向都开着", () => {
+    expect(graveyard.stage.name).toBe("墓园");
+    expect(graveyard.stage.actors.map((actor) => actor.name)).toEqual([
+      "无名者",
+      "#8",
+      "#9",
+      "#10",
+    ]);
+    expect(graveyard.stage.exits.map((exit) => exit.name)).toEqual(["地窖", "焚尸房", "铁闸门"]);
+    expect(graveyard.stage.sealedExits).toEqual([]);
+    expect(graveyard.stage.anchors.map((anchor) => anchor.label)).toEqual([
+      "锁孔",
+      "地窖石阶",
+      "焚尸房的门",
+      "坑沿",
+    ]);
+    // 走过的舞台记进地图：棺材与墓园。
+    expect(graveyard.visitedStages.map((place) => place.name)).toEqual(["棺材", "墓园"]);
+    expect(graveyard.game.version).toBeGreaterThan(coffin.game.version);
+  });
+
+  it("认得的名字一条都没有", () => {
+    expect(graveyard.names).toEqual([]);
+    expect(graveyard.stage.actors.find((actor) => actor.self)?.token).toBe("无名者");
+  });
+
+  it("记录写得出真名，卡面仍是编号", () => {
+    const said = bellMonasteryHistory.graveyard.find((entry) => entry.kind === "say");
+
+    expect(said?.content).toContain("奥德里克");
+    expect(graveyard.stage.actors.map((actor) => actor.name)).not.toContain("奥德里克");
+  });
+
+  it("棺钉在包里没上身：武器槽空着，挥击还借不出来", () => {
+    const weapons = graveyard.viewer.items.filter((item) => item.kind === "weapon");
+
+    expect(weapons.map((item) => item.name)).toEqual(["撬弯的棺钉"]);
+    expect(weapons[0]?.wornSlot).toBeUndefined();
+    expect(graveyard.viewer.items.map((item) => item.wornSlot?.key ?? "—")).toEqual([
+      "armor",
+      "accessory",
+      "—",
+    ]);
+    expect(graveyard.viewer.finals).toEqual([
+      { key: "damage", label: "伤害", value: 12 },
+      { key: "block", label: "格挡", value: 2 },
+    ]);
+  });
+});

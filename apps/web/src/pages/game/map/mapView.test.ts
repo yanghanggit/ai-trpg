@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { crowGraveFixtures } from "../../../mock/fixtures/game";
+import { gameViewFixtures } from "../../../test/gameViews";
 import { knownMapOf, layoutKnownMap } from "./mapView";
 
 /** 一个没有出口、只走过一座别处的投影：用来验「走过的舞台」那条读法。 */
 function visitedOnly() {
-  const base = crowGraveFixtures.active;
+  const base = gameViewFixtures.active;
   return {
     ...base,
     stage: { ...base.stage, exits: [], sealedExits: [] },
@@ -14,7 +14,7 @@ function visitedOnly() {
 
 describe("knownMapOf", () => {
   it("当前舞台 + 出口 + 走过的舞台；已经画在出口上的不重复", () => {
-    const map = knownMapOf(crowGraveFixtures.active);
+    const map = knownMapOf(gameViewFixtures.active);
 
     expect(map.currentId).toBe("st1");
     expect(map.nodes.map((node) => [node.id, node.kind])).toEqual([
@@ -32,7 +32,7 @@ describe("knownMapOf", () => {
   });
 
   it("封着的出口是「封着」，不是「出口」", () => {
-    const map = knownMapOf(crowGraveFixtures.sealed);
+    const map = knownMapOf(gameViewFixtures.sealed);
 
     expect(map.nodes.find((node) => node.id === "st1")?.kind).toBe("sealed");
     expect(map.edges).toEqual([{ from: "st3", to: "st1", passage: "sealed" }]);

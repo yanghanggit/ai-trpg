@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameView } from "../../features/games/useGameView";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
-import { crowGraveFixtures, crowGraveHistory, gameOrders } from "../../mock/fixtures/game";
+import { gameOrders } from "../../mock/fixtures/game";
+import { gameViewFixtures, gameViewHistory } from "../../test/gameViews";
 import HistoryDrawer from "./HistoryDrawer";
 import AnchorPanel from "./panels/AnchorPanel";
 import StagePage from "./StagePage";
@@ -54,11 +55,11 @@ function equipmentFor(overrides: { allowed?: { equip: boolean; unequip: boolean 
   };
 }
 
-function renderGame(state: keyof typeof crowGraveFixtures = "active") {
+function renderGame(state: keyof typeof gameViewFixtures = "active") {
   // 不套 Router：这一页不该依赖路由（没有返回入口之类的导航）。
   return render(
     <StagePage
-      view={crowGraveFixtures[state]}
+      view={gameViewFixtures[state]}
       renderActions={({ onClose }) => (
         <button type="button" onClick={onClose}>
           提交这一回合
@@ -68,8 +69,8 @@ function renderGame(state: keyof typeof crowGraveFixtures = "active") {
         <HistoryDrawer
           onClose={onClose}
           history={{
-            items: crowGraveHistory[state],
-            total: crowGraveHistory[state].length,
+            items: gameViewHistory[state],
+            total: gameViewHistory[state].length,
             hasMore: false,
             loadMore: () => undefined,
             loading: false,
@@ -152,7 +153,7 @@ describe("StagePage", () => {
     const onStep = vi.fn();
     const { rerender } = render(
       <StagePage
-        view={crowGraveFixtures.active}
+        view={gameViewFixtures.active}
         play={{ pending: false, onStep }}
         renderActions={() => null}
         renderHistory={() => null}
@@ -167,7 +168,7 @@ describe("StagePage", () => {
     // 一步没落地时这颗键禁着：连点不该把同一回合推两遍。
     rerender(
       <StagePage
-        view={crowGraveFixtures.active}
+        view={gameViewFixtures.active}
         play={{ pending: true, onStep }}
         renderActions={() => null}
         renderHistory={() => null}
@@ -710,7 +711,7 @@ describe("StagePage", () => {
 
   it("锚点面板把道具排成竖向列表，点一下只打日志", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    const anchor = crowGraveFixtures.active.stage.anchors.find((entry) => entry.key === "pole");
+    const anchor = gameViewFixtures.active.stage.anchors.find((entry) => entry.key === "pole");
     if (anchor === undefined) {
       throw new Error("fixture 里没有最高的木杆");
     }
@@ -774,10 +775,10 @@ describe("StagePage", () => {
 describe("StagePage：回合与按键", () => {
   it("运行键的字永远是「谁 + 做什么」：名字取自本舞台，取不到写 ??", () => {
     const play = { pending: false, onStep: vi.fn() };
-    const crow = gameOrders["dark-fantasy:crow-grave"]?.active;
+    const crow = gameOrders["dark-fantasy:crow-grave"]?.graveyard;
     const { rerender } = render(
       <StagePage
-        view={crowGraveFixtures.active}
+        view={gameViewFixtures.active}
         order={orderAt(crow, "a2")}
         play={play}
         renderActions={() => null}
@@ -790,7 +791,7 @@ describe("StagePage：回合与按键", () => {
 
     rerender(
       <StagePage
-        view={crowGraveFixtures.active}
+        view={gameViewFixtures.active}
         order={orderAt(crow, "a1")}
         play={play}
         renderActions={() => null}
@@ -804,7 +805,7 @@ describe("StagePage：回合与按键", () => {
 
     rerender(
       <StagePage
-        view={crowGraveFixtures.active}
+        view={gameViewFixtures.active}
         order={null}
         play={play}
         renderActions={() => null}
@@ -836,7 +837,7 @@ describe("StagePage：回合与按键", () => {
     const onStep = vi.fn();
     render(
       <StagePage
-        view={crowGraveFixtures.active}
+        view={gameViewFixtures.active}
         play={{ pending: false, onStep }}
         renderActions={() => null}
         renderHistory={() => null}
@@ -939,12 +940,12 @@ describe("StagePage：卡上的变化", () => {
 
   it("「记录」上的数字是没看过的条数：新事件进来才涨，打开就清零", () => {
     const { rerender } = render(
-      renderPulse(withPulse(crowGraveFixtures.active, { messageCursor: 17 })),
+      renderPulse(withPulse(gameViewFixtures.active, { messageCursor: 17 })),
     );
     // 进这一局时已有的那些不算新消息：右缘的记录键没有角标。
     expect(screen.getByRole("button", { name: "记录" })).toBeInTheDocument();
 
-    rerender(renderPulse(withPulse(crowGraveFixtures.active, { messageCursor: 19 })));
+    rerender(renderPulse(withPulse(gameViewFixtures.active, { messageCursor: 19 })));
     const badge = screen.getByRole("button", { name: "记录（2 条未读）" });
     expect(badge.querySelector(".action__badge")).toHaveTextContent("2");
 
@@ -956,12 +957,12 @@ describe("StagePage：卡上的变化", () => {
   });
 
   it("外观变了先不冒泡泡：机制留在 hook 里，页面不触发", () => {
-    const { rerender } = render(renderPulse(crowGraveFixtures.active));
+    const { rerender } = render(renderPulse(gameViewFixtures.active));
     expect(document.querySelector(".bubble")).toBeNull();
 
     rerender(
       renderPulse(
-        withPulse(crowGraveFixtures.active, { appearance: "斗篷换了新的，腰上多了把拾骨钩" }),
+        withPulse(gameViewFixtures.active, { appearance: "斗篷换了新的，腰上多了把拾骨钩" }),
       ),
     );
 
@@ -1126,7 +1127,7 @@ describe("StagePage：视口", () => {
   it("换一间屋子：视口回到中央，上一间的没跟过来", () => {
     const { rerender } = render(
       <StagePage
-        view={crowGraveFixtures.active}
+        view={gameViewFixtures.active}
         renderActions={() => null}
         renderHistory={() => null}
       />,
@@ -1137,7 +1138,7 @@ describe("StagePage：视口", () => {
     // 另一间屋子（stage id 不同）：上一间的视口没有意义。
     rerender(
       <StagePage
-        view={crowGraveFixtures.sealed}
+        view={gameViewFixtures.sealed}
         renderActions={() => null}
         renderHistory={() => null}
       />,
