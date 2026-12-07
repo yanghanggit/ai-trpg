@@ -40,11 +40,9 @@ describe("鸦葬岗 fixture", () => {
     expect(tower.stage.exits.map((exit) => exit.name)).toEqual(["鸦葬岗"]);
     // 封着的路照实画：认得出方向，但过不去——认得是因为从塔上看过那条栈道。
     expect(tower.stage.sealedExits.map((exit) => exit.name)).toEqual(["河谷栈道"]);
-    expect(tower.visitedStages.map((place) => place.name)).toEqual([
-      "鸦葬岗",
-      "守夜塔",
-      "河谷栈道",
-    ]);
+    expect(
+      tower.knownWorld.places.filter((place) => place.visited).map((place) => place.name),
+    ).toEqual(["鸦葬岗", "守夜塔", "河谷栈道"]);
     expect(tower.stage.anchors.map((anchor) => anchor.label)).toEqual(["火盆", "火绳", "塔门内侧"]);
   });
 

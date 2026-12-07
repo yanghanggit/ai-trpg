@@ -36,7 +36,11 @@ describe("枯钟修道院 fixture", () => {
       "焚尸房的门",
       "坑沿",
     ]);
-    expect(graveyard.visitedStages.map((place) => place.name)).toEqual(["棺材", "墓园"]);
+    expect(
+      graveyard.knownWorld.places.filter((place) => place.visited).map((place) => place.name),
+    ).toEqual(["棺材", "墓园"]);
+    // 站在墓园看出去的三扇门都还通着，门后头一次出现的只有编号。
+    expect(graveyard.knownWorld.passages).toHaveLength(4);
     expect(graveyard.game.version).toBeGreaterThan(coffin.game.version);
   });
 

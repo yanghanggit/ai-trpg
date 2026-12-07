@@ -68,6 +68,26 @@ const viewerAnchorSchema = z.object({
   passages: z.array(viewerAnchorPassageSchema),
 }) satisfies z.ZodType<ViewerAnchor>;
 
+/** 已知世界里的一个地方：去过的有名字，没去过的只有地址。 */
+const viewerPlaceSchema = z
+  .object({
+    stageId: z.string(),
+    name: z.string().nullable(),
+    ref: z.string(),
+    headcount: z.number().nullable(),
+    visited: z.boolean(),
+  })
+  .meta({ id: "ViewerPlace" });
+
+/** 一条已知的通路：按方向给，两头各自可以通、可以封。 */
+const viewerPassageSchema = z
+  .object({
+    from: z.string(),
+    to: z.string(),
+    passage: z.enum(["open", "sealed"]),
+  })
+  .meta({ id: "ViewerPassage" });
+
 const viewerAddressSchema = z.object({
   actorId: z.string(),
   signatureId: z.string(),
@@ -153,13 +173,10 @@ export const actorViewSchema = z
         learnedAt: z.string().nullable(),
       }),
     ),
-    visitedStages: z.array(
-      z.object({
-        stageId: z.string(),
-        name: z.string(),
-        headcount: z.number(),
-      }),
-    ),
+    knownWorld: z.object({
+      places: z.array(viewerPlaceSchema),
+      passages: z.array(viewerPassageSchema),
+    }),
   })
   .meta({ id: "ActorView" }) satisfies z.ZodType<ActorView>;
 

@@ -1,5 +1,6 @@
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
+import { knownWorldOf } from "../../test/worldFixture";
 import { equipmentSlots } from "./slots";
 
 /**
@@ -101,6 +102,27 @@ function corpseMan(alive: boolean, appearance: string) {
 const karlAppearance =
   "浸过石灰的粗布围裙上结着黑蜡与骨渣，肩带被汗浸得发黑；腰间挂着一串骨牌，走路时互相碰撞，发出干燥的响声。左眼被一块黑蜡封住，右眼白得发亮，看人时像在辨认一件旧工具。";
 
+/** 鸦葬岗这几座舞台的定数：名字与地址。 */
+const STAGES = {
+  "st-graveyard": { name: "鸦葬岗", ref: "#4" },
+  "st-plague-cellar": { name: "封尸窖", ref: "#6" },
+  "st-watchtower": { name: "守夜塔", ref: "#7" },
+  "st-river-ford": { name: "河谷栈道", ref: "#8" },
+} as const;
+
+/** 门表照种子的方向写：两扇门都只从封着的那一头看得见，回头那一趟是通的。 */
+const DOORS = [
+  ["st-graveyard", "st-watchtower", "sealed"],
+  ["st-watchtower", "st-graveyard", "open"],
+  ["st-graveyard", "st-plague-cellar", "sealed"],
+  ["st-plague-cellar", "st-graveyard", "open"],
+  ["st-watchtower", "st-river-ford", "sealed"],
+] as const;
+
+/** 一屏的已知世界：封着的门要那头也去过才摆上来。 */
+const worldOf = (visited: { stageId: string; headcount: number }[]) =>
+  knownWorldOf({ stages: STAGES, visited, doors: DOORS });
+
 export const crowGraveFixtures = {
   /** 开局：两条边都封着。 */
   graveyard: {
@@ -161,7 +183,7 @@ export const crowGraveFixtures = {
       sealedExits: [],
     },
     names: [],
-    visitedStages: [{ stageId: "st-graveyard", name: "鸦葬岗", headcount: 0 }],
+    knownWorld: worldOf([{ stageId: "st-graveyard", headcount: 0 }]),
   },
 
   /** 塔门开后。 */
@@ -205,12 +227,12 @@ export const crowGraveFixtures = {
       sealedExits: [{ stageId: "st-river-ford", name: "河谷栈道" }],
     },
     names: [],
-    visitedStages: [
-      { stageId: "st-graveyard", name: "鸦葬岗", headcount: 0 },
-      { stageId: "st-watchtower", name: "守夜塔", headcount: 0 },
+    knownWorld: worldOf([
+      { stageId: "st-graveyard", headcount: 0 },
+      { stageId: "st-watchtower", headcount: 0 },
       // 塔上看过的那条栈道：认得，过不去。
-      { stageId: "st-river-ford", name: "河谷栈道", headcount: 0 },
-    ],
+      { stageId: "st-river-ford", headcount: 0 },
+    ]),
   },
 
   /** 收束。 */
@@ -264,14 +286,14 @@ export const crowGraveFixtures = {
         self(viewer.appearance),
         corpseMan(false, "倒在石壁前，围裙上的黑蜡被血冲开了一半，锤柄还压在手里。"),
       ],
-      exits: [{ stageId: "st-graveyard", name: "鸦葬岗", ref: "#5", headcount: 0 }],
+      exits: [{ stageId: "st-graveyard", name: "鸦葬岗", ref: "#4", headcount: 0 }],
       sealedExits: [],
     },
     names: [],
-    visitedStages: [
-      { stageId: "st-graveyard", name: "鸦葬岗", headcount: 0 },
-      { stageId: "st-plague-cellar", name: "封尸窖", headcount: 0 },
-    ],
+    knownWorld: worldOf([
+      { stageId: "st-graveyard", headcount: 0 },
+      { stageId: "st-plague-cellar", headcount: 0 },
+    ]),
   },
 } satisfies Record<string, GameView>;
 

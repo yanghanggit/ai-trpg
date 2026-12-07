@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { GameView } from "../../../features/games/useGameView";
 import { useCanvasPan } from "../useCanvasPan";
-import { knownMapOf, layoutKnownMap, type MapNode } from "./mapView";
+import { knownMapOf, layoutKnownMap, type MapEdge, type MapNode } from "./mapView";
 
 const headcountOf = (node: MapNode): number => node.headcount ?? 0;
 
@@ -21,6 +21,27 @@ function Headcount({ node }: { node: MapNode }) {
 }
 
 /**
+ * 单向的通路在中间画一个小箭头：线是「有条路」，箭头是「只从那一头过来」。
+ * 两头都通的时候不画——没有方向要说。
+ */
+function arrowAt(from: { x: number; y: number }, to: { x: number; y: number }) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy) || 1;
+  const ux = dx / length;
+  const uy = dy / length;
+  const mx = (from.x + to.x) / 2;
+  const my = (from.y + to.y) / 2;
+  const size = 7;
+  const tip = `${mx + ux * size},${my + uy * size}`;
+  const baseX = mx - ux * size * 0.4;
+  const baseY = my - uy * size * 0.4;
+  const left = `${baseX - uy * size * 0.6},${baseY + ux * size * 0.6}`;
+  const right = `${baseX + uy * size * 0.6},${baseY - ux * size * 0.6}`;
+  return `${tip} ${left} ${right}`;
+}
+
+/**
  * 封着的通路在中间画一小段横杠：虚线说「不是路」，横杠说「过不去」。
  * 与那条线正交，长度固定 16，中点落在线上。
  */
@@ -36,6 +57,15 @@ function barAt(from: { x: number; y: number }, to: { x: number; y: number }) {
   return { x1: mx - px, y1: my - py, x2: mx + px, y2: my + py };
 }
 
+/** 一条边能走的方向：单向时箭头指向能走的那一头。 */
+function walkable(
+  edge: MapEdge,
+  one: { x: number; y: number },
+  other: { x: number; y: number },
+): [{ x: number; y: number }, { x: number; y: number }] {
+  return edge.passable === "b" ? [other, one] : [one, other];
+}
+
 type MapCanvasProps = {
   view: GameView;
   /** 点当前舞台那个点：回到舞台画布（它已经在看了）。 */
@@ -46,10 +76,12 @@ type MapCanvasProps = {
 /**
  * 已知地图的画布：当前舞台是地图上的一个小点，出口与走过的舞台也是小点。
  *
- * 地图只放「地方」：点 + 名字。环境、锚点与其它细节都不在这里，点开舞台点之后
- * 才由浮窗处理。节点全部来自 `ActorView`，mock 与正式端走同一条路。
+ * 地图只放「地方」与「地方之间的路」：点 + 名字 + 一条线。环境、锚点与其它细节
+ * 都不在这里，点开舞台点之后才由浮窗处理。节点与通路都来自 `ActorView`，mock 与
+ * 正式端走同一条路。
  *
- * 世界坐标系以当前舞台为原点，拖动只改平移；地图可以比屏幕大，容器裁掉外面的部分。
+ * 世界原点固定在画布中心（开局那一间就在那儿），拖动只改平移，换屋子不重排：
+ * 去处按到访序号落位，只有「此刻能往哪儿走」的临时节点跟着当前舞台。
  * 它是画布右上角那颗键切出来的第二张画布：舞台 ⇄ 世界地图，同一个槽位。
  */
 export default function MapCanvas({ view, onOpenStage, onOpenExit }: MapCanvasProps) {
@@ -83,23 +115,29 @@ export default function MapCanvas({ view, onOpenStage, onOpenExit }: MapCanvasPr
       >
         <svg className="map__edges" width="1" height="1" aria-hidden="true">
           {map.edges.map((edge) => {
-            const from = positions.get(edge.from);
-            const to = positions.get(edge.to);
-            if (from === undefined || to === undefined) {
+            const one = positions.get(edge.a);
+            const other = positions.get(edge.b);
+            if (one === undefined || other === undefined) {
               return null;
             }
-            const sealed = edge.passage === "sealed";
+            const [from, to] = walkable(edge, one, other);
             return (
-              <g key={`${edge.from}->${edge.to}`}>
+              <g key={`${edge.a}|${edge.b}`}>
                 <line
-                  x1={from.x}
-                  y1={from.y}
-                  x2={to.x}
-                  y2={to.y}
-                  className={sealed ? "map-edge map-edge--sealed" : "map-edge"}
+                  x1={one.x}
+                  y1={one.y}
+                  x2={other.x}
+                  y2={other.y}
+                  className={edge.state === "sealed" ? "map-edge map-edge--sealed" : "map-edge"}
                 />
-                {sealed ? (
-                  <line {...barAt(from, to)} className="map-edge map-edge--sealed map-edge--bar" />
+                {edge.state === "sealed" ? (
+                  <line
+                    {...barAt(one, other)}
+                    className="map-edge map-edge--sealed map-edge--bar"
+                  />
+                ) : null}
+                {edge.state === "oneway" ? (
+                  <polygon points={arrowAt(from, to)} className="map-edge map-edge--arrow" />
                 ) : null}
               </g>
             );
@@ -132,21 +170,15 @@ export default function MapCanvas({ view, onOpenStage, onOpenExit }: MapCanvasPr
               <Headcount node={node} />
             </>
           );
-          const className = `map-marker map-marker--${node.kind}${
-            node.name === null ? " map-marker--unnamed" : ""
-          }`;
-          // 走过的舞台只画出来：它是来路，不是可以再点进去的入口。
-          return node.kind === "visited" ? (
-            <span key={node.id} className={className} style={placeOf(node)}>
-              {content}
-            </span>
-          ) : (
+          const className = `map-marker map-marker--${node.kind}`;
+          // 每一处都能点开看一眼：地名、编号，以及它与此刻之间那条路。
+          return (
             <button
               key={node.id}
               type="button"
               className={className}
               style={placeOf(node)}
-              aria-label={`${node.kind === "sealed" ? "封着" : "出口"} ${labelOf(node)}${
+              aria-label={`${node.link?.state === "sealed" ? "封着" : "通路"} ${labelOf(node)}${
                 node.headcount === null ? "" : ` · ${node.headcount} 人`
               }`}
               onClick={() => onOpenExit(node)}

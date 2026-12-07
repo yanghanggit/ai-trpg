@@ -211,8 +211,40 @@ export type ActorView = {
   stage: ViewerStage;
   /** 这个观察者认得的人：他给各签名的当前称呼。其它观察者的名字不出现。 */
   names: ViewerName[];
-  /** 去过的舞台（地图/记忆用）；不等于完整可传送列表。`headcount` 同出口。 */
-  visitedStages: { stageId: string; name: string; headcount: number }[];
+  /** 他此刻知道的那部分世界：地图画的就是这一份。 */
+  knownWorld: ViewerKnownWorld;
+};
+
+/** 一个已知的地方：去过的有名字，没去过的只有地址。 */
+export type ViewerPlace = {
+  stageId: string;
+  /** 去过才有名字；没去过的名字是 `null`，界面上只写地址。 */
+  name: string | null;
+  /** 地址（`#4`），永远在。 */
+  ref: string;
+  /** 此刻那边看得见几个人；没去过的是一无所知，`null`。 */
+  headcount: number | null;
+  /** 去过：名字、人数都作数；没去过只留地址。 */
+  visited: boolean;
+};
+
+/**
+ * 一条已知的通路，按方向给。
+ *
+ * 同一条通道的两头各自独立：可以两头都通，也可以只从这一头过去。所以这里不合并成
+ * 「一对舞台一条边」——合并就把方向丢了，而方向正是走路时唯一要紧的东西。
+ */
+export type ViewerPassage = { from: string; to: string; passage: PassageState };
+
+/**
+ * 一个角色知道的那部分世界：去过的舞台，与站在那儿确实看见的通路。
+ *
+ * 认知边界与舞台投影同一条规则：到过才有名字、才知道那边有几个人；站在去过的地方
+ * 看见的门后只有地址。通路也只在他站过的那一头算数——没去过的地方，门后是什么不知道。
+ */
+export type ViewerKnownWorld = {
+  places: ViewerPlace[];
+  passages: ViewerPassage[];
 };
 
 /**

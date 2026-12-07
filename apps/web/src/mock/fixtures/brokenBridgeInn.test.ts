@@ -18,7 +18,17 @@ describe("断桥客栈 fixture", () => {
     expect(view.stage.sealedExits).toEqual([]);
     expect(view.stage.actors).toHaveLength(3);
     expect(view.stage.anchors).toHaveLength(4);
-    expect(view.visitedStages).toHaveLength(1);
+    // 已知世界：炉厅 + 两扇门后头（只有编号），两条门都通着。
+    expect(view.knownWorld.places.map((place) => [place.name, place.ref, place.visited])).toEqual([
+      ["炉厅", "#4", true],
+      [null, "#5", false],
+      [null, "#6", false],
+    ]);
+    // 只到过炉厅：看得见的是它那两扇门，不是整张世界的图。
+    expect(view.knownWorld.passages).toEqual([
+      { from: "st1", to: "st2", passage: "open" },
+      { from: "st1", to: "st3", passage: "open" },
+    ]);
   });
 
   it("走到别的舞台：只有自己跟过来，走过的舞台记进地图", () => {
@@ -30,13 +40,19 @@ describe("断桥客栈 fixture", () => {
       ["炉厅", 2],
       [null, null],
     ]);
-    expect(kitchen.visitedStages.map((place) => place.name)).toEqual(["炉厅", "灶房"]);
+    expect(
+      kitchen.knownWorld.places.filter((place) => place.visited).map((place) => place.name),
+    ).toEqual(["炉厅", "灶房"]);
 
     const yard = innFixtures.yard;
     expect(yard.stage.name).toBe("后院");
     expect(yard.stage.anchors).toHaveLength(5);
     expect(yard.stage.exits.map((exit) => exit.name)).toEqual(["炉厅", "灶房"]);
-    expect(yard.visitedStages.map((place) => place.name)).toEqual(["炉厅", "灶房", "后院"]);
+    // 三处都去过：三条边（六条有向通路）都在图上——这是「世界的连通」，与我站在哪儿无关。
+    expect(
+      yard.knownWorld.places.filter((place) => place.visited).map((place) => place.name),
+    ).toEqual(["炉厅", "灶房", "后院"]);
+    expect(yard.knownWorld.passages).toHaveLength(6);
     // 淋湿之后的那一段是投影给的外观，画布上的自己读同一段。
     expect(yard.viewer.appearance).not.toBe(view.viewer.appearance);
     expect(yard.stage.actors[0]?.appearance).toBe(yard.viewer.appearance);

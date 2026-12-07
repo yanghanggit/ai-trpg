@@ -51,9 +51,10 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     const view = await getActorView(handle.db, created.game.slug, "小狗“煤渣”");
     expect(view.viewer.name).toBe("小狗“煤渣”");
     expect(view.stage?.name).toBe("墓园");
-    // 人在里面 ⇒ 一定去过：当前舞台总在 `visitedStages` 里，人数就是在场名单的长度。
-    const here = view.visitedStages.find((place) => place.stageId === view.stage?.id);
+    // 人在里面 ⇒ 一定去过：当前舞台总在已知世界里，人数就是在场名单的长度。
+    const here = view.knownWorld.places.find((place) => place.stageId === view.stage?.id);
     expect(here?.name).toBe("墓园");
+    expect(here?.visited).toBe(true);
     expect(here?.headcount).toBe(view.stage?.actors.length);
     // 三个出口都没去过：投影只给编号，名字与人数都还是空的。
     expect(view.stage?.exits.map((exit) => exit.name)).toEqual([null, null, null]);
@@ -63,6 +64,20 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     const stairs = view.stage?.anchors.find((anchor) => anchor.key === "cellar-stairs");
     expect(stairs?.passages).toHaveLength(1);
     expect(stairs?.passages[0]).toMatchObject({ ref: "#4", name: null, passage: "open" });
+    // 已知世界是「站在去过的地方看出去」的那一块：墓园 + 三扇门后头。
+    // 门后头还没去过：只有地址，没有名字，也没有人数。
+    expect(
+      view.knownWorld.places.map((place) => [place.stageId === view.stage?.id, place.name]),
+    ).toEqual([
+      [true, "墓园"],
+      [false, null],
+      [false, null],
+      [false, null],
+    ]);
+    // 地址永远在：没去过的地方，界面上能写的就只有它。
+    expect(view.knownWorld.places.every((place) => /^#\d+$/.test(place.ref))).toBe(true);
+    // 通路按方向给，只在站在那一头时才看得见：这三条都是从墓园看出去的。
+    expect(view.knownWorld.passages.every((passage) => passage.from === view.stage?.id)).toBe(true);
     // 锚点是公共标签，不走观察者遮蔽。
     // 事件流走到第几条：客户端拿它减掉自己读到的位置，就是「记录」上的未读数。
     expect(view.messageCursor).toBeGreaterThan(0);

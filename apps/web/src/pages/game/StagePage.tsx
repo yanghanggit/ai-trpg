@@ -523,8 +523,8 @@ export default function StagePage({
         );
       case "exit":
         return (
-          <Dialog title={opened.node.name ?? opened.node.ref ?? "出口"} onClose={close}>
-            <ExitPanel node={opened.node} />
+          <Dialog title={opened.node.name ?? opened.node.ref} onClose={close}>
+            <ExitPanel node={opened.node} currentId={view.stage.id} />
           </Dialog>
         );
       case "act":

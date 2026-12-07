@@ -1,5 +1,6 @@
 import type { GameMessage } from "../features/games/useGameMessages";
 import type { GameView } from "../features/games/useGameView";
+import { knownWorldOf } from "./worldFixture";
 
 /** 三个装备槽：与引擎的 `EQUIPMENT_SLOTS` 同序（测试文件不许引 `src/mock`）。 */
 const equipmentSlots: GameView["viewer"]["equipmentSlots"] = [
@@ -110,6 +111,33 @@ const viewer = {
   equipmentSlots,
 };
 
+/** 测试用的一小块世界：名字与地址是定数，门表照夹具里已有的出口写。 */
+const WORLD_STAGES = {
+  st1: { name: "鸦葬岗", ref: "#2" },
+  st2: { name: "守夜塔", ref: "#4" },
+  st3: { name: "封尸窖", ref: "#5" },
+  st9: { name: "墓园", ref: "#1" },
+} as const;
+
+const WORLD_DOORS = [
+  ["st1", "st2", "open"],
+  ["st2", "st1", "open"],
+  ["st1", "st3", "open"],
+  ["st3", "st1", "open"],
+] as const;
+
+/** 收束那一屏：封尸窖这一头封上了，而鸦葬岗是去过的，所以那条路还摆在图上。 */
+const SEALED_DOORS = [
+  ["st1", "st2", "open"],
+  ["st2", "st1", "open"],
+  ["st3", "st1", "sealed"],
+] as const;
+
+const worldOf = (
+  visited: { stageId: string; headcount: number }[],
+  doors: readonly (readonly [string, string, "open" | "sealed"])[] = WORLD_DOORS,
+) => knownWorldOf({ stages: WORLD_STAGES, visited, doors });
+
 export const gameViewFixtures = {
   /** 局中：有锚点、有同伴、有日志、有两个出口。 */
   active: {
@@ -199,10 +227,10 @@ export const gameViewFixtures = {
         learnedAt: "鸦葬岗",
       },
     ],
-    visitedStages: [
-      { stageId: "st1", name: "鸦葬岗", headcount: 0 },
-      { stageId: "st2", name: "守夜塔", headcount: 0 },
-    ],
+    knownWorld: worldOf([
+      { stageId: "st1", headcount: 0 },
+      { stageId: "st2", headcount: 0 },
+    ]),
   },
 
   /** 刚开局：没有同伴、没有历史，渲染空态。 */
@@ -233,7 +261,7 @@ export const gameViewFixtures = {
       sealedExits: [],
     },
     names: [],
-    visitedStages: [{ stageId: "st9", name: "墓园", headcount: 0 }],
+    knownWorld: worldOf([{ stageId: "st9", headcount: 0 }]),
   },
 
   /** 收束：出口封上、同伴已死、自己隐匿。 */
@@ -282,10 +310,13 @@ export const gameViewFixtures = {
       sealedExits: [{ stageId: "st1", name: "鸦葬岗" }],
     },
     names: [],
-    visitedStages: [
-      { stageId: "st1", name: "鸦葬岗", headcount: 0 },
-      { stageId: "st3", name: "封尸窖", headcount: 0 },
-    ],
+    knownWorld: worldOf(
+      [
+        { stageId: "st1", headcount: 0 },
+        { stageId: "st3", headcount: 0 },
+      ],
+      SEALED_DOORS,
+    ),
   },
 } satisfies Record<string, GameView>;
 

@@ -1,5 +1,6 @@
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
+import { knownWorldOf } from "../../test/worldFixture";
 import { equipmentSlots } from "./slots";
 
 /**
@@ -70,6 +71,30 @@ const viewer = {
   equipmentSlots,
 };
 
+/** 枯钟修道院这几座舞台的定数：名字与地址。 */
+const STAGES = {
+  "st-graveyard": { name: "墓园", ref: "#1" },
+  "st-coffin": { name: "棺材", ref: "#2" },
+  "st-cellar": { name: "地窖", ref: "#3" },
+  "st-crematorium": { name: "焚尸房", ref: "#5" },
+  "st-gate": { name: "铁闸门", ref: "#6" },
+} as const;
+
+/** 门表照种子的方向写：棺盖只往上通，那是「回不去」的那一条。 */
+const DOORS = [
+  ["st-coffin", "st-graveyard", "open"],
+  ["st-graveyard", "st-cellar", "open"],
+  ["st-cellar", "st-graveyard", "open"],
+  ["st-graveyard", "st-crematorium", "open"],
+  ["st-crematorium", "st-graveyard", "open"],
+  ["st-graveyard", "st-gate", "open"],
+  ["st-gate", "st-graveyard", "open"],
+] as const;
+
+/** 一屏的已知世界：站在去过的舞台上看得见门的那些边。 */
+const worldOf = (visited: { stageId: string; headcount: number }[]) =>
+  knownWorldOf({ stages: STAGES, visited, doors: DOORS });
+
 export const bellMonasteryFixtures = {
   /** 开局：他还在棺材里，只有自己，只有一条往上爬的路。 */
   coffin: {
@@ -110,7 +135,7 @@ export const bellMonasteryFixtures = {
     },
     names: [],
     // 棺材里只剩自己一个人。
-    visitedStages: [{ stageId: "st-coffin", name: "棺材", headcount: 1 }],
+    knownWorld: worldOf([{ stageId: "st-coffin", headcount: 1 }]),
   },
 
   /** 爬到墓园：三个人都不认识，只有编号。 */
@@ -210,10 +235,10 @@ export const bellMonasteryFixtures = {
       sealedExits: [],
     },
     names: [],
-    visitedStages: [
-      { stageId: "st-coffin", name: "棺材", headcount: 0 },
-      { stageId: "st-graveyard", name: "墓园", headcount: 0 },
-    ],
+    knownWorld: worldOf([
+      { stageId: "st-coffin", headcount: 0 },
+      { stageId: "st-graveyard", headcount: 0 },
+    ]),
   },
 } satisfies Record<string, GameView>;
 

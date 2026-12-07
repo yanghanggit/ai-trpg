@@ -206,16 +206,20 @@ describe("StagePage", () => {
     expect(screen.getByRole("button", { name: "顺位没跑起来" })).toBeDisabled();
   });
 
-  it("地图只画已知的地方：没有出口就只剩当前舞台", () => {
-    // 一间没有出口的屋子（炉厅本身开着两个出口，这里把边去掉）：地图上只该剩当前舞台。
+  it("地图只画已知的地方：没走过、也没有路的地方不出现", () => {
+    // 只到过炉厅、一条路都不知道：地图上只该剩当前舞台。
     const onlyRoom = {
       ...innFixtures.active,
       stage: { ...innFixtures.active.stage, exits: [], sealedExits: [] },
+      knownWorld: {
+        places: innFixtures.active.knownWorld.places.slice(0, 1),
+        passages: [],
+      },
     };
     render(<StagePage view={onlyRoom} renderActions={() => null} renderHistory={() => null} />);
 
     const map = openMap();
-    expect(within(map).queryByRole("button", { name: /出口/ })).not.toBeInTheDocument();
+    expect(within(map).queryByRole("button", { name: /通路/ })).not.toBeInTheDocument();
     expect(within(map).queryByRole("button", { name: /封着/ })).not.toBeInTheDocument();
     expect(within(map).getAllByRole("button")).toHaveLength(1);
     expect(within(map).getByRole("button", { name: /此刻\s*炉厅/ })).toBeInTheDocument();
@@ -323,7 +327,7 @@ describe("StagePage", () => {
 
     // 地图上的出口节点只回答「认得出、通不通」，不假装能走过去。
     const map = openMap();
-    fireEvent.click(within(map).getByRole("button", { name: /出口\s*守夜塔/ }));
+    fireEvent.click(within(map).getByRole("button", { name: /通路\s*守夜塔/ }));
     const exitSheet = screen.getByRole("dialog", { name: "守夜塔" });
     expect(exitSheet).toHaveTextContent("通着");
     expect(exitSheet).toHaveTextContent("#4");

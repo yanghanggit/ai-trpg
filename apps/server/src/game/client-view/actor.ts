@@ -6,7 +6,6 @@ import {
   perceivedActorsFor,
   sealedVisitedStagesForActor,
   visitedStageIds,
-  visitedStagesForActor,
 } from "../actor-state";
 import { getGameStateSlice } from "../game-state";
 import { addressLookupFor, handleOf, nameOf } from "../kernel/addressing";
@@ -21,6 +20,7 @@ import { actorLog } from "./log";
 import { passagesOfStage } from "./passages";
 import { actorItemOf, gameOf, slotOf, viewerAnchors } from "./project";
 import type { ActorLogView, ActorView, ViewerAddress, ViewerName, ViewerStat } from "./types";
+import { knownWorldOfActor } from "./world";
 
 /**
  * 一个 actor 看到的世界面：他自己的舞台、名单、出口、记忆日志。
@@ -62,11 +62,6 @@ export async function getActorView(
     ).length;
 
   const visited = visitedStageIds(state, actor.id);
-  const visitedStages = visitedStagesForActor(state, actor.id).map((candidate) => ({
-    stageId: candidate.id,
-    name: candidate.name,
-    headcount: headcountOf(candidate.id),
-  }));
 
   /** 认得的人：身份锚在签名上，所以拿签名 id 反查当前编号与形态。 */
   const names: ViewerName[] = state.signatureNames
@@ -139,7 +134,7 @@ export async function getActorView(
       })),
     },
     names,
-    visitedStages,
+    knownWorld: knownWorldOfActor(state, actor.id, headcountOf),
   };
 }
 

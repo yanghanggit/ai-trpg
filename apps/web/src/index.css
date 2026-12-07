@@ -812,6 +812,12 @@ code {
   stroke-dasharray: 5 7;
 }
 
+/* 单向的路：线是「有条路」，箭头是「只从那一头过来」。 */
+.map-edge--arrow {
+  fill: rgb(224 163 92 / 62%);
+  stroke: none;
+}
+
 .map-edge--bar {
   stroke: rgb(139 155 176 / 70%);
   stroke-dasharray: none;
@@ -897,14 +903,8 @@ code {
   height: 13px;
 }
 
-.map-marker--sealed,
-.map-marker--visited {
-  border-style: dashed;
-  opacity: 0.72;
-}
-
-/* 没去过的出口：只有编号，压得比来路更低一档——那是「有扇门」，还不是「哪儿」。 */
-.map-marker--unnamed {
+/* 没去过的地方：只有编号，压得比来路更低一档——那是「有扇门」，还不是「哪儿」。 */
+.map-marker--unknown {
   border-style: dashed;
   opacity: 0.62;
 }
