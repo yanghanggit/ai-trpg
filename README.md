@@ -83,7 +83,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 
 **Agent CLI**：`agent:game` 直连 PostgreSQL、`agent:api` 一次调用发一次 HTTP 请求，两者子命令同名同参数；以 `--help` 为准，边界见 `docs/debug-workflow.md`。
 
-**图像生成**：`pnpm image` 是独立 CLI，不启动服务端或数据库。stdout 只放结果：默认人类可读摘要，加 `--json` 输出稳定结构供 agent 消费；失败时 stdout 为空，错误以 `{ ok: false, error }` 写到 stderr（与日志同级）。退出码 0 成功、1 失败。设计与边界见 `docs/image-generation.md`，子命令以 `--help` 为准。开发期 web dev server 把仓库根 `images/` 只读挂在 `/images/*`（含 `.meta`），方便页面直接看图；产物不含这段，生产存储另行规划。
+**图像生成**：`pnpm image` 是独立 CLI，不启动服务端或数据库。stdout 只放结果：默认人类可读摘要，加 `--json` 输出稳定结构供 agent 消费；失败时 stdout 为空，错误以 `{ ok: false, error }` 写到 stderr（与日志同级）。退出码 0 成功、1 失败。生成物默认进 `images/` 并写 meta；`--out` / `--no-meta` 只写图片字节、不写 meta，也不进 `list`，用于示意图这类不需要溯源的出图。设计与边界见 `docs/image-generation.md`，子命令与参数以 `--help` 为准。开发期 web dev server 把仓库根 `images/` 只读挂在 `/images/*`（含 `.meta`），方便页面直接看图；产物不含这段，生产存储另行规划。
 
 **后台作业**：`pnpm job` 查看队列，`pnpm job:worker` 消费作业；HTTP 接入前都是独立工具，设计与边界见 `docs/background-jobs.md`。
 

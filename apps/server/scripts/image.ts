@@ -8,8 +8,8 @@
  * 进程日志与用法错误一律走 stderr，且 `--json` 下错误也必须是 JSON。
  */
 
-import { readFile } from "node:fs/promises";
-import { relative } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { basename, dirname, extname, isAbsolute, relative, resolve } from "node:path";
 import { Command, CommanderError, Option } from "commander";
 import { config as loadEnvFile } from "dotenv";
 import { z } from "zod";
@@ -17,10 +17,12 @@ import { ROOT_ENV_FILE } from "../src/env";
 import {
   createImageService,
   DEFAULT_IMAGEGEN_CONFIG,
+  type GeneratedImageBytes,
   ImageGenError,
   type ImageGenerationRequest,
   type ImagegenConfig,
   type ImageMeta,
+  type ImageOutputFormat,
   imageGenerationRequestSchema,
   imageResolutionSchema,
   normalizeImageFormat,
@@ -90,9 +92,13 @@ const HELP_TIP = [
   '  pnpm image generate "黄昏的小酒馆" --aspect-ratio 16:9 --format png',
   '  pnpm image generate --model nano-banana-2 --resolution 2k "雨中霓虹街"',
   '  pnpm image edit --input a.png --prompt "换成水彩风格"',
+  '  pnpm image generate "解释三次握手的示意图" --out /tmp/handshake',
+  '  pnpm image generate "一张临时核对图" --no-meta',
   "  pnpm image batch --file specs.json --concurrency 2",
   "",
   "edit：--input 可重复，支持本地路径、HTTP(S) URL 或 data URL。",
+  "--out / --no-meta：只写图片字节，不写 meta，因此不进 list；",
+  "两者互斥，--out 省略扩展名时按产物格式补上。仅对 generate / edit 单张生效。",
   'batch：JSON 为请求数组，或 { "requests": [...] }；字段同 generate/edit。',
   "模型：默认值与偏好档位可用 IMAGE_DEFAULT_MODEL / IMAGE_DEFAULT_RESOLUTION 覆盖；",
   "同名模型可用 provider/id（如 vendor/model-id）消歧。",
@@ -248,7 +254,8 @@ function collect(value: string, previous: string[] = []): string[] {
 const requestOptions = z.object({
   model: optionalText("--model"),
   negative: optionalText("--negative"),
-  "aspect-ratio": optionalText("--aspect-ratio"),
+  /** commander 把长选项 camelCase：`--aspect-ratio` 到达时是 `aspectRatio`。 */
+  aspectRatio: optionalText("--aspect-ratio"),
   resolution: imageResolution.optional(),
   width: positiveInt("--width").optional(),
   height: positiveInt("--height").optional(),
@@ -303,7 +310,7 @@ function toRequest(
     prompt,
     ...compact({
       negativePrompt: options.negative,
-      aspectRatio: options["aspect-ratio"],
+      aspectRatio: options.aspectRatio,
       resolution: options.resolution,
       width: options.width,
       height: options.height,
@@ -331,7 +338,9 @@ function resolvePrompt(
 }
 
 function repoRelative(path: string): string {
-  return relative(findRepoRoot(), path) || path;
+  const relativePath = relative(findRepoRoot(), path);
+  // 仓库外的绝对路径（`--out /tmp/x.png`）保持原样，避免输出一串 `../..`。
+  return relativePath === "" || relativePath.startsWith("..") ? path : relativePath;
 }
 
 function imagePayload(image: {
@@ -357,6 +366,38 @@ function summarize(image: { meta: ImageMeta; path: string; metaPath: string }): 
   ];
 }
 
+/** 不落资产库时 filename 取实际落盘名，避免 JSON 里出现一个磁盘上不存在的名字。 */
+function bytesPayload(result: GeneratedImageBytes, path: string): Record<string, unknown> {
+  return { ...result.meta, filename: basename(path), path: repoRelative(path) };
+}
+
+function summarizeBytes(result: GeneratedImageBytes, path: string): string[] {
+  return [
+    "✅ 生成完成（未写 meta，不进 list）",
+    `   图片: ${repoRelative(path)}`,
+    `   格式: ${result.meta.format}  ${result.bytes.length} bytes`,
+    `   模型: ${result.meta.model} (${result.meta.modelRef})`,
+    `   档位: ${result.meta.resolution || "-"}  比例: ${result.meta.aspectRatio || "-"}`,
+    `   预测: ${result.meta.predictionId}`,
+  ];
+}
+
+/**
+ * `--out` 的目标路径：相对路径按仓库根解析。
+ * 扩展名必须与产物真实格式一致；完全省略扩展名时按产物格式补上，避免字节与扩展名不符。
+ */
+function resolveOutPath(raw: string, format: ImageOutputFormat): string {
+  const path = isAbsolute(raw) ? raw : resolve(findRepoRoot(), raw);
+  const extension = extname(path);
+  if (extension === "") {
+    return `${path}.${format}`;
+  }
+  if (normalizeImageFormat(extension) !== format) {
+    fail(`--out 扩展名与产物格式不一致：产物是 ${format}，请省略扩展名或改成 .${format}`);
+  }
+  return path;
+}
+
 const promptOption = () => new Option("-p, --prompt <text>", "提示词；位置参数优先于本选项");
 
 const inputOption = () =>
@@ -366,6 +407,13 @@ const inputOption = () =>
   ).argParser(collect);
 
 const jsonOption = () => new Option("--json", "输出 JSON（错误也输出 JSON 到 stderr）");
+
+/** `--out` 与 `--no-meta` 共同表达「生成物不属于资产库」：只写字节，不记账。 */
+const outOption = () =>
+  new Option("--out <path>", "写到指定路径；不写 meta、不进 list。相对路径按仓库根解析");
+
+/** commander 把 `--no-*` 解析成负向开关：选项名是 `meta`，传了即为 false。 */
+const noMetaOption = () => new Option("--no-meta", "只写图不写 meta（落 images/，不进 list）");
 
 /** 生成类命令共用的 flags；字段与 `requestOptions` 一一对应。 */
 function generationOptions(): Option[] {
@@ -387,14 +435,57 @@ function generationOptions(): Option[] {
     new Option("-o, --option <key=value>", "厂商专属参数，可重复；白名单由模型决定").argParser(
       collect,
     ),
+    outOption(),
+    noMetaOption(),
     jsonOption(),
   ];
 }
 
+/** `--out` / `--no-meta` 两个开关的输入形状。 */
+const saveOptions = {
+  out: optionalText("--out"),
+  meta: z.boolean().optional(),
+};
+
 const generateInput = requestOptions.extend({
   prompt: optionalText("--prompt"),
   input: z.array(z.string()).optional(),
+  ...saveOptions,
 });
+
+/**
+ * 三条落盘路径：资产库（默认）、`--out` 指定路径、`--no-meta` 落库目录不写 meta。
+ * 后两者走 `generateBytes`：不产生 raw+meta 对，因此 `list` 看不到它们。
+ */
+async function runGeneration(
+  input: { out?: string | undefined; meta?: boolean | undefined },
+  request: ImageGenerationRequest,
+  ctx: CliContext,
+): Promise<void> {
+  const noMeta = input.meta === false;
+  if (noMeta && input.out !== undefined) {
+    fail("--out 与 --no-meta 互斥：--out 本身就表示「只写文件、不写 meta」");
+  }
+  if (!noMeta && input.out === undefined) {
+    const image = await service.generate(request);
+    emit(ctx, { ok: true, image: imagePayload(image) }, summarize(image));
+    return;
+  }
+
+  // 已知 `--format` 时先校扩展名，避免为一张注定写不出去的图付费。
+  if (input.out !== undefined && request.outputFormat !== undefined) {
+    resolveOutPath(input.out, request.outputFormat);
+  }
+
+  const result = await service.generateBytes(request);
+  const path =
+    input.out === undefined
+      ? service.store.pathFor(result.meta.filename)
+      : resolveOutPath(input.out, result.meta.format);
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, result.bytes);
+  emit(ctx, { ok: true, image: bytesPayload(result, path) }, summarizeBytes(result, path));
+}
 
 async function commandGenerate(
   input: z.infer<typeof generateInput>,
@@ -405,13 +496,13 @@ async function commandGenerate(
     fail("generate 只做文生图；图生图请用 edit");
   }
   const prompt = resolvePrompt("generate", positional, input.prompt);
-  const image = await service.generateText(toRequest(input, prompt));
-  emit(ctx, { ok: true, image: imagePayload(image) }, summarize(image));
+  await runGeneration(input, toRequest(input, prompt), ctx);
 }
 
 const editInput = requestOptions.extend({
   prompt: optionalText("--prompt"),
   input: z.array(z.string().trim().min(1, "--input 需要非空路径")).optional(),
+  ...saveOptions,
 });
 
 async function commandEdit(
@@ -424,12 +515,7 @@ async function commandEdit(
     fail("edit 至少需要一个 --input（可重复）");
   }
   const prompt = resolvePrompt("edit", positional, input.prompt);
-  const request = toRequest(input, prompt, inputs);
-  const image = await service.edit({
-    ...request,
-    inputImages: inputs as [string, ...string[]],
-  });
-  emit(ctx, { ok: true, image: imagePayload(image) }, summarize(image));
+  await runGeneration(input, toRequest(input, prompt, inputs), ctx);
 }
 
 const batchEnvelopeSchema = z.union([

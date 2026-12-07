@@ -45,6 +45,12 @@ export type GeneratedImage = {
   metaPath: string;
 };
 
+/** 只生成、不落资产库：字节交给调用方，不产生 raw 文件也不产生 meta。 */
+export type GeneratedImageBytes = {
+  meta: ImageMeta;
+  bytes: Uint8Array;
+};
+
 export type TextToImageInput = Omit<ImageGenerationRequest, "inputImages">;
 
 export type EditImageInput = ImageGenerationRequest & {
@@ -236,6 +242,23 @@ export class ImageGenerationService {
 
   /** 通用入口：带 inputImages 即图生图。 */
   async generate(request: ImageGenerationRequest): Promise<GeneratedImage> {
+    const { meta, bytes } = await this.produce(request);
+    const saved = await this.store.save(meta, bytes);
+
+    this.logger.info(`图片资产已保存: ${saved.path} (${bytes.length} bytes, ${meta.format})`);
+    return { meta, path: saved.path, metaPath: saved.metaPath };
+  }
+
+  /**
+   * 只要字节：不写 raw、不写 meta，因此也不会出现在 `list` 里。
+   * 用于「生成物不属于资产库」的场景（示意图、临时核对图），落盘策略留给调用方。
+   */
+  generateBytes(request: ImageGenerationRequest): Promise<GeneratedImageBytes> {
+    return this.produce(request);
+  }
+
+  /** 预测 → 下载 → 组 meta；不做任何持久化。 */
+  private async produce(request: ImageGenerationRequest): Promise<GeneratedImageBytes> {
     const parsed = imageGenerationRequestSchema.safeParse(request);
     if (!parsed.success) {
       throw new ImageGenError("imagegen", "生成请求校验失败", {
@@ -288,12 +311,7 @@ export class ImageGenerationService {
       elapsedMs: generation.elapsedMs,
       createdAt: new Date().toISOString(),
     };
-    const saved = await this.store.save(meta, downloaded.bytes);
-
-    this.logger.info(
-      `图片资产已保存: ${saved.path} (${downloaded.bytes.length} bytes, ${downloaded.format})`,
-    );
-    return { meta, path: saved.path, metaPath: saved.metaPath };
+    return { meta, bytes: downloaded.bytes };
   }
 
   generateText(input: TextToImageInput): Promise<GeneratedImage> {

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -162,6 +162,19 @@ describe("ImageGenerationService", () => {
       params: { seed: 7 },
     });
     expect((await store.list())[0]?.filename).toBe(image.meta.filename);
+  });
+
+  it("returns bytes without touching the asset store", async () => {
+    const { service, store } = await makeService();
+    const result = await service.generateBytes({ model: "fake-model", prompt: "一张示意图" });
+
+    expect(result.bytes).toEqual(PNG_BYTES);
+    expect(result.meta.format).toBe("png");
+    // 文件名仍由服务生成：调用方（CLI 的 --no-meta）可以拿它落到库目录。
+    expect(result.meta.filename.endsWith(".png")).toBe(true);
+    // 不写 raw、不写 meta：目录保持为空，list 也看不到它。
+    expect(await readdir(store.dir)).toEqual([]);
+    expect(await store.list()).toEqual([]);
   });
 
   it("marks edit requests and stores input references", async () => {

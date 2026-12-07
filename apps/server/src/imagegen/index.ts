@@ -3,7 +3,8 @@
  *
  * 分层（由上到下）：
  *
- * 1. 语义化入口：`generateText` / `edit`（挂在默认服务上）；
+ * 1. 语义化入口：`generate` / `generateText` / `edit`（挂在默认服务上）；
+ *    需要「只要字节、不进资产库」时用 `generateBytes`（生成物不属于资产库）。
  * 2. 服务层：`ImageGenerationService`（模型路由 → 预测 → 下载 → raw + meta）；
  * 3. 配置：`config.ts`（默认模型 / 默认档位 / 批量并发，env 可覆盖）；
  * 4. 批量引擎：`batchGenerateImages`（并发上限、失败隔离、等长同序）；
@@ -56,6 +57,7 @@ export {
 export {
   type EditImageInput,
   type GeneratedImage,
+  type GeneratedImageBytes,
   ImageGenerationService,
   type ImageGenerationServiceOptions,
   type TextToImageInput,
