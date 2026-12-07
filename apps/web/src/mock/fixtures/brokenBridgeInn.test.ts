@@ -2,11 +2,8 @@ import { describe, expect, it } from "vitest";
 import { innFixtures, innHistory } from "./brokenBridgeInn";
 
 /**
- * 这套 fixture 是页面开发的常驻场景，所以把它的形状也钉住：
- * 三个舞台连成环、三人在炉厅、称呼按观察者渲染、换装只改外观。
- *
- * 内容层改动（`apps/server/seeds/dark-fantasy/broken-bridge-inn.ts`）后如果这里挂了，
- * 说明 mock 又落后于剧本了。
+ * 钉住 fixture 与 `apps/server/seeds/dark-fantasy/broken-bridge-inn.ts` 对得上的那些事实：
+ * 三个舞台连成环、三人在炉厅、旅人谁也不认识、换装只改外观。
  */
 describe("断桥客栈 fixture", () => {
   const view = innFixtures.active;
@@ -37,13 +34,42 @@ describe("断桥客栈 fixture", () => {
     expect(yard.stage.actors[0]?.appearance).toBe(yard.viewer.appearance);
   });
 
-  it("称呼按观察者渲染：旅人只认「掌柜的」「盐贩子」", () => {
-    const callNames = view.stage.actors.filter((actor) => !actor.self).map((actor) => actor.name);
+  it("旅人谁也不认识：另外两个人只有编号，认知账是空的", () => {
+    const others = view.stage.actors.filter((actor) => !actor.self);
 
-    expect(callNames).toEqual(["掌柜的", "盐贩子"]);
-    expect(view.names.map((name) => name.name)).toEqual(callNames);
-    // 自己的引用是真名，别人的是称呼：这正是「名字就是地址」在界面上的样子。
+    // 种子里没有一条以旅人为观察者的 `signatureNames`：名字与地址都退回编号。
+    expect(others.map((actor) => [actor.token, actor.name])).toEqual([
+      ["#2", "#2"],
+      ["#3", "#3"],
+    ]);
+    expect(view.names).toEqual([]);
+    // 自己的引用是真名：自己知道自己是谁。
     expect(view.stage.actors.find((actor) => actor.self)?.token).toBe("无名旅人");
+  });
+
+  it("记过称呼之后：卡面换成旅人的叫法，认知账上两条", () => {
+    const named = innFixtures.named;
+
+    expect(named.stage.actors.map((actor) => [actor.token, actor.name])).toEqual([
+      ["无名旅人", "无名旅人"],
+      ["掌柜的", "掌柜的"],
+      ["盐贩子", "盐贩子"],
+    ]);
+    expect(named.names.map((entry) => [entry.name, entry.token, entry.source])).toEqual([
+      ["掌柜的", "#2", "self"],
+      ["盐贩子", "#3", "self"],
+    ]);
+    expect(named.game.version).toBeGreaterThan(view.game.version);
+  });
+
+  it("两个人都被叫成同一个称呼：标题一样，地址退回编号", () => {
+    const same = innFixtures.sameName;
+
+    expect(same.stage.actors.slice(1).map((actor) => [actor.token, actor.name])).toEqual([
+      ["#2", "客人"],
+      ["#3", "客人"],
+    ]);
+    expect(same.names.map((entry) => entry.name)).toEqual(["客人", "客人"]);
   });
 
   it("换装改外观与穿戴读数，背包一件不少", () => {

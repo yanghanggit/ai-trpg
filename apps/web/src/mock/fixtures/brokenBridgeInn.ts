@@ -204,14 +204,75 @@ const viewer = {
   equipmentSlots,
 };
 
+const travelerOnStage = {
+  actorId: "t1",
+  signatureId: "s3",
+  token: "无名旅人",
+  name: "无名旅人",
+  appearance:
+    "旧斗篷一直盖到膝盖，兜帽压得很低，只露出下巴和一段发白的嘴唇；领口绕着一条湿透的灰羊毛围巾。",
+  self: true,
+  alive: true,
+};
+
+const wennaOnStage = {
+  actorId: "w1",
+  signatureId: "s1",
+  token: "#2",
+  name: "#2",
+  appearance:
+    "灰白的头发用一根木簪别在脑后，肩膀宽，左手少一截小指；粗布围裙上全是灶灰、油渍和洗不掉的旧血印。她站在柜台后面时，像一件用旧了但还没坏的家具。",
+  self: false,
+  alive: true,
+};
+
+const gottOnStage = {
+  actorId: "g1",
+  signatureId: "s2",
+  token: "#3",
+  name: "#3",
+  appearance:
+    "补过三次的毡帽压得很低，瘦小的身子裹在一件过长的旧外套里；腰间挂着一杆小秤和一只磨破的褡裢，手指被盐渍咬得发白。旧外套肩头洇着深色，毡帽边沿塌了一圈，鞋面上全是泥点。",
+  self: false,
+  alive: true,
+};
+
+const wennaForm = "人类:中年女人，肩膀宽，左手少一截小指；围裙上全是灶灰与油渍。";
+const gottForm = "人类:瘦小，戴一顶补过的毡帽，鼻子尖，笑起来露出缺牙。";
+
+/** 地址规则：称呼唯一才是地址，撞了就退回编号（`docs/naming.md`）。 */
+function addressOf(name: string, handle: string, taken: readonly string[]) {
+  return taken.filter((entry) => entry === name).length === 1
+    ? { token: name, name }
+    : { token: handle, name };
+}
+
+/** 起过称呼之后的炉厅：卡面标题换成旅人的叫法。 */
+function hearthRoomCalled(calls: readonly [string, string]) {
+  const taken = [viewer.name, ...calls];
+  return {
+    ...hearthRoom,
+    actors: [
+      travelerOnStage,
+      { ...wennaOnStage, ...addressOf(calls[0], "#2", taken) },
+      { ...gottOnStage, ...addressOf(calls[1], "#3", taken) },
+    ],
+  };
+}
+
+/** 「相识」账本：两条自起的称呼。 */
+function calledRows(calls: readonly [string, string]) {
+  return [
+    { name: calls[0], token: "#2", form: wennaForm, source: "self" as const, learnedAt: "炉厅" },
+    { name: calls[1], token: "#3", form: gottForm, source: "self" as const, learnedAt: "炉厅" },
+  ];
+}
+
 /**
  * 三个舞台连成一个环：炉厅 ↔ 灶房 ↔ 后院（照种子里那三条双向通道）。
  *
- * 称呼按观察者渲染：旅人只认「掌柜的」「盐贩子」，温娜与戈特彼此用的是对方的名字。
- * 所以卡面标题是称呼，不是真名——真名只能靠对话说出来。
- * 走到别的舞台时，炉厅那两个人不跟来：投影只画当前舞台在场的人。
- *
- * 出口的 `ref` 是玩家的引用编号（`#4`～`#6`），与下面那两条称呼的 `#2` / `#3` 同一套。
+ * 按旅人的认知给：种子里没有一条以他为观察者的 `signatureNames`，所以另外两个人
+ * 只有编号，卡面标题就是 `#2` / `#3`。
  */
 const hearthRoom = {
   id: "st1",
@@ -245,38 +306,7 @@ const hearthRoom = {
       items: [],
     },
   ],
-  actors: [
-    {
-      actorId: "t1",
-      signatureId: "s3",
-      token: "无名旅人",
-      name: "无名旅人",
-      appearance:
-        "旧斗篷一直盖到膝盖，兜帽压得很低，只露出下巴和一段发白的嘴唇；领口绕着一条湿透的灰羊毛围巾。",
-      self: true,
-      alive: true,
-    },
-    {
-      actorId: "w1",
-      signatureId: "s1",
-      token: "掌柜的",
-      name: "掌柜的",
-      appearance:
-        "灰白的头发用一根木簪别在脑后，肩膀宽，左手少一截小指；粗布围裙上全是灶灰、油渍和洗不掉的旧血印。她站在柜台后面时，像一件用旧了但还没坏的家具。",
-      self: false,
-      alive: true,
-    },
-    {
-      actorId: "g1",
-      signatureId: "s2",
-      token: "盐贩子",
-      name: "盐贩子",
-      appearance:
-        "补过三次的毡帽压得很低，瘦小的身子裹在一件过长的旧外套里；腰间挂着一杆小秤和一只磨破的褡裢，手指被盐渍咬得发白。旧外套肩头洇着深色，毡帽边沿塌了一圈，鞋面上全是泥点。",
-      self: false,
-      alive: true,
-    },
-  ],
+  actors: [travelerOnStage, wennaOnStage, gottOnStage],
   exits: [
     { stageId: "st2", name: "灶房", ref: "#5" },
     { stageId: "st3", name: "后院", ref: "#6" },
@@ -385,23 +415,7 @@ const yard = {
   sealedExits: [],
 };
 
-/** 认得的人：只有这两条，且都来自开局关系（`source: "content"`）。 */
-const names = [
-  {
-    name: "掌柜的",
-    token: "#2",
-    form: "人类:中年女人，肩膀宽，左手少一截小指；围裙上全是灶灰与油渍。",
-    source: "content" as const,
-    learnedAt: null,
-  },
-  {
-    name: "盐贩子",
-    token: "#3",
-    form: "人类:瘦小，戴一顶补过的毡帽，鼻子尖，笑起来露出缺牙。",
-    source: "content" as const,
-    learnedAt: null,
-  },
-];
+/** 认得的人：一条也没有——旅人是生客。 */
 
 export const innFixtures = {
   /** 开局：旧斗篷与围巾都在身上，三个人都在炉厅；两个出口都开着。 */
@@ -411,7 +425,7 @@ export const innFixtures = {
     messageCursor: 36,
     viewer,
     stage: hearthRoom,
-    names,
+    names: [],
     visitedStages: [{ stageId: "st1", name: "炉厅" }],
   },
 
@@ -425,7 +439,7 @@ export const innFixtures = {
     messageCursor: 0,
     viewer: { ...viewer, items: packedItems },
     stage: hearthRoom,
-    names,
+    names: [],
     visitedStages: [{ stageId: "st1", name: "炉厅" }],
   },
 
@@ -449,7 +463,35 @@ export const innFixtures = {
         "干燥的羊毛斗篷披在肩上，领口的补丁朝外，下摆还带着旧行李的褶子；脖子上留着一道被湿围巾勒出的红痕；靴子上的泥干成了壳，走路时几乎没有声音。",
     },
     stage: hearthRoom,
-    names,
+    names: [],
+    visitedStages: [{ stageId: "st1", name: "炉厅" }],
+  },
+
+  /**
+   * 记过称呼之后：卡面换成旅人自己的叫法，认知账上多两条。
+   *
+   * 认知也是一个回合：时刻往前走一格，顺位那格已经勾上。
+   */
+  named: {
+    game: { ...game, version: 5 },
+    messageCursor: 36,
+    viewer,
+    stage: hearthRoomCalled(["掌柜的", "盐贩子"]),
+    names: calledRows(["掌柜的", "盐贩子"]),
+    visitedStages: [{ stageId: "st1", name: "炉厅" }],
+  },
+
+  /**
+   * 两个人都被叫成同一个称呼：标题一样，地址退回编号。
+   *
+   * 重名是合法认知，引擎不逼人编后缀（`docs/naming.md`）。
+   */
+  sameName: {
+    game: { ...game, version: 6 },
+    messageCursor: 36,
+    viewer,
+    stage: hearthRoomCalled(["客人", "客人"]),
+    names: calledRows(["客人", "客人"]),
     visitedStages: [{ stageId: "st1", name: "炉厅" }],
   },
 
@@ -463,7 +505,7 @@ export const innFixtures = {
     messageCursor: 3,
     viewer,
     stage: kitchen,
-    names,
+    names: [],
     visitedStages: [
       { stageId: "st1", name: "炉厅" },
       { stageId: "st2", name: "灶房" },
@@ -480,7 +522,7 @@ export const innFixtures = {
     messageCursor: 4,
     viewer: { ...viewer, appearance: wetAppearance },
     stage: yard,
-    names,
+    names: [],
     visitedStages: [
       { stageId: "st1", name: "炉厅" },
       { stageId: "st2", name: "灶房" },
@@ -493,97 +535,96 @@ export const innFixtures = {
 export type InnState = keyof typeof innFixtures;
 
 /**
- * 「记录」浮窗的 fixture：内容按引擎写公共事件流的写法抄——
- * `say` 是「甲对乙说：…」，`whisper` 是「甲对乙耳语：…」且只有目标收得到，
- * `announce` 是「甲公开说：…」；都带真名，因为事件流是上帝视角。
+ * 炉厅那一刻的公共事件流（「记录」浮窗的内容）：写法照引擎，`say` 是「甲对乙说：…」，
+ * `whisper` 只有目标收得到，`equip` / `unequip` 各一行、外观重算一条；都带真名。
  *
- * 换装也在里面：`equip` / `unequip` 一行、外观重算一行（`appearance` 只在真的变了才写）。
- * 事件流是上帝视角；旁人记不记得住另说——旁人只有外观观察，所以 `changed` 的差别
- * 同时体现在外观与别人的问话里。
+ * 记名字不产生公共事件，所以开局与记过称呼之后都停在同一条。
  */
+const activeHistory: GameMessage[] = [
+  // kind 与真实事件流同一个词表：舞台变化是 `environment_change`，动作是动作名。
+  message(1, "environment_change", "雨把门板砸得直响，炉膛里的火压得很低。"),
+  message(2, "say", "温娜对无名旅人说：「门关上。风把火吹歪了。」", {
+    sourceActorId: "w1",
+    targetActorId: "t1",
+  }),
+  message(3, "announce", "温娜公开说：今夜谁都别上楼。", { sourceActorId: "w1" }),
+  message(4, "whisper", "温娜对无名旅人耳语：柜台下的罐子不给人碰。", {
+    sourceActorId: "w1",
+    targetActorId: "t1",
+  }),
+  message(5, "say", "戈特对无名旅人说：「老兄，南边来的？桥那头有人接吗。」", {
+    sourceActorId: "g1",
+    targetActorId: "t1",
+  }),
+  message(6, "environment_change", "湿柴在炉膛里爆了一声，火星溅到石沿上。"),
+  message(7, "wait", "无名旅人留在原地，继续观察四周。", { sourceActorId: "t1" }),
+  message(8, "environment_change", "门缝里渗进来的泥水在地上摊开一小片，慢慢向柜台那边爬。"),
+  message(9, "say", "无名旅人对温娜说：「桥那边塌了半边，我是蹚水过来的。」", {
+    sourceActorId: "t1",
+    targetActorId: "w1",
+  }),
+  message(10, "say", "温娜对无名旅人说：「塌了就别想着今晚回去。」", {
+    sourceActorId: "w1",
+    targetActorId: "t1",
+  }),
+  message(11, "wait", "戈特留在原地，继续观察四周。", { sourceActorId: "g1" }),
+  message(12, "environment_change", "楼上传来一声闷响，像是有东西从木板床上滚了下来。"),
+  message(13, "say", "戈特对温娜说：「楼上那位又醒了？」", {
+    sourceActorId: "g1",
+    targetActorId: "w1",
+  }),
+  message(14, "whisper", "温娜对戈特耳语：别去碰楼梯口那块布帘。", {
+    sourceActorId: "w1",
+    targetActorId: "g1",
+  }),
+  message(15, "wait", "无名旅人留在原地，继续观察四周。", { sourceActorId: "t1" }),
+  message(16, "environment_change", "炉膛里的火苗矮下去一截，铁钩上的水汽凝成水滴。"),
+  message(17, "move", "戈特从桌边挪到门边。", { sourceActorId: "g1" }),
+  message(18, "say", "戈特对无名旅人说：「门是我开的，你别站太近。」", {
+    sourceActorId: "g1",
+    targetActorId: "t1",
+  }),
+  message(19, "pickup", "无名旅人从柜台上拾取了半截蜡烛。", { sourceActorId: "t1" }),
+  message(20, "say", "温娜对无名旅人说：「拿了就点着，别把蜡油滴在桌上。」", {
+    sourceActorId: "w1",
+    targetActorId: "t1",
+  }),
+  message(21, "environment_change", "蜡烛点起来，火光把三个人的影子推到墙上。"),
+  message(22, "announce", "戈特公开说：雨小一点我就走，谁都别拦。", { sourceActorId: "g1" }),
+  message(23, "wait", "温娜留在原地，继续观察四周。", { sourceActorId: "w1" }),
+  message(24, "environment_change", "窗外一道闪，屋里所有铜器一起亮了一下。"),
+  message(25, "say", "无名旅人对戈特说：「桥头的绳子还挂着，明早能过去。」", {
+    sourceActorId: "t1",
+    targetActorId: "g1",
+  }),
+  message(26, "equip", "无名旅人穿上了贴身的骨符（饰品）。", { sourceActorId: "t1" }),
+  message(27, "appearance", "无名旅人的可见外观变了：旧斗篷外多了一枚贴在腰上的旧骨片。", {
+    sourceActorId: "t1",
+  }),
+  message(28, "whisper", "戈特对无名旅人耳语：那枚骨头别让旁人看见。", {
+    sourceActorId: "g1",
+    targetActorId: "t1",
+  }),
+  message(29, "world_notification", "夜往深里走了一层。"),
+  message(30, "environment_change", "炉膛里的炭塌了一角，火星顺着炉沿烧到了柴堆边缘。"),
+  message(31, "say", "温娜对戈特说：「踩灭它。」", {
+    sourceActorId: "w1",
+    targetActorId: "g1",
+  }),
+  message(32, "brawl", "戈特扑向炉膛边的柴堆。", { sourceActorId: "g1", targetActorId: null }),
+  message(33, "environment_change", "火被踩灭在石沿上，屋里只剩蜡烛那点光。"),
+  message(34, "unequip", "无名旅人卸下了灰羊毛围巾（饰品）。", { sourceActorId: "t1" }),
+  message(35, "appearance", "无名旅人的可见外观变了：领口空了出来，湿痕还留在颈上。", {
+    sourceActorId: "t1",
+  }),
+  message(36, "say", "戈特对无名旅人说：「你这身干得快啊，老兄。」", {
+    sourceActorId: "g1",
+    targetActorId: "t1",
+  }),
+];
+
 export const innHistory = {
-  active: [
-    // kind 与真实事件流同一个词表：舞台变化是 `environment_change`，动作是动作名。
-    message(1, "environment_change", "雨把门板砸得直响，炉膛里的火压得很低。"),
-    message(2, "say", "温娜对无名旅人说：「门关上。风把火吹歪了。」", {
-      sourceActorId: "w1",
-      targetActorId: "t1",
-    }),
-    message(3, "announce", "温娜公开说：今夜谁都别上楼。", { sourceActorId: "w1" }),
-    message(4, "whisper", "温娜对无名旅人耳语：柜台下的罐子不给人碰。", {
-      sourceActorId: "w1",
-      targetActorId: "t1",
-    }),
-    message(5, "say", "戈特对无名旅人说：「老兄，南边来的？桥那头有人接吗。」", {
-      sourceActorId: "g1",
-      targetActorId: "t1",
-    }),
-    message(6, "environment_change", "湿柴在炉膛里爆了一声，火星溅到石沿上。"),
-    message(7, "wait", "无名旅人留在原地，继续观察四周。", { sourceActorId: "t1" }),
-    message(8, "environment_change", "门缝里渗进来的泥水在地上摊开一小片，慢慢向柜台那边爬。"),
-    message(9, "say", "无名旅人对温娜说：「桥那边塌了半边，我是蹚水过来的。」", {
-      sourceActorId: "t1",
-      targetActorId: "w1",
-    }),
-    message(10, "say", "温娜对无名旅人说：「塌了就别想着今晚回去。」", {
-      sourceActorId: "w1",
-      targetActorId: "t1",
-    }),
-    message(11, "wait", "戈特留在原地，继续观察四周。", { sourceActorId: "g1" }),
-    message(12, "environment_change", "楼上传来一声闷响，像是有东西从木板床上滚了下来。"),
-    message(13, "say", "戈特对温娜说：「楼上那位又醒了？」", {
-      sourceActorId: "g1",
-      targetActorId: "w1",
-    }),
-    message(14, "whisper", "温娜对戈特耳语：别去碰楼梯口那块布帘。", {
-      sourceActorId: "w1",
-      targetActorId: "g1",
-    }),
-    message(15, "wait", "无名旅人留在原地，继续观察四周。", { sourceActorId: "t1" }),
-    message(16, "environment_change", "炉膛里的火苗矮下去一截，铁钩上的水汽凝成水滴。"),
-    message(17, "move", "戈特从桌边挪到门边。", { sourceActorId: "g1" }),
-    message(18, "say", "戈特对无名旅人说：「门是我开的，你别站太近。」", {
-      sourceActorId: "g1",
-      targetActorId: "t1",
-    }),
-    message(19, "pickup", "无名旅人从柜台上拾取了半截蜡烛。", { sourceActorId: "t1" }),
-    message(20, "say", "温娜对无名旅人说：「拿了就点着，别把蜡油滴在桌上。」", {
-      sourceActorId: "w1",
-      targetActorId: "t1",
-    }),
-    message(21, "environment_change", "蜡烛点起来，火光把三个人的影子推到墙上。"),
-    message(22, "announce", "戈特公开说：雨小一点我就走，谁都别拦。", { sourceActorId: "g1" }),
-    message(23, "wait", "温娜留在原地，继续观察四周。", { sourceActorId: "w1" }),
-    message(24, "environment_change", "窗外一道闪，屋里所有铜器一起亮了一下。"),
-    message(25, "say", "无名旅人对戈特说：「桥头的绳子还挂着，明早能过去。」", {
-      sourceActorId: "t1",
-      targetActorId: "g1",
-    }),
-    message(26, "equip", "无名旅人穿上了贴身的骨符（饰品）。", { sourceActorId: "t1" }),
-    message(27, "appearance", "无名旅人的可见外观变了：旧斗篷外多了一枚贴在腰上的旧骨片。", {
-      sourceActorId: "t1",
-    }),
-    message(28, "whisper", "戈特对无名旅人耳语：那枚骨头别让旁人看见。", {
-      sourceActorId: "g1",
-      targetActorId: "t1",
-    }),
-    message(29, "world_notification", "夜往深里走了一层。"),
-    message(30, "environment_change", "炉膛里的炭塌了一角，火星顺着炉沿烧到了柴堆边缘。"),
-    message(31, "say", "温娜对戈特说：「踩灭它。」", {
-      sourceActorId: "w1",
-      targetActorId: "g1",
-    }),
-    message(32, "brawl", "戈特扑向炉膛边的柴堆。", { sourceActorId: "g1", targetActorId: null }),
-    message(33, "environment_change", "火被踩灭在石沿上，屋里只剩蜡烛那点光。"),
-    message(34, "unequip", "无名旅人卸下了灰羊毛围巾（饰品）。", { sourceActorId: "t1" }),
-    message(35, "appearance", "无名旅人的可见外观变了：领口空了出来，湿痕还留在颈上。", {
-      sourceActorId: "t1",
-    }),
-    message(36, "say", "戈特对无名旅人说：「你这身干得快啊，老兄。」", {
-      sourceActorId: "g1",
-      targetActorId: "t1",
-    }),
-  ],
+  active: activeHistory,
   changed: [
     message(1, "environment_change", "雨把门板砸得直响，炉膛里的火压得很低。"),
     message(2, "say", "温娜对无名旅人说：「门关上。风把火吹歪了。」", {
@@ -608,6 +649,9 @@ export const innHistory = {
   ],
   // 这一档只演手牌滚动，不铺记录。
   packed: [],
+  // 记名字不产生公共事件：认得谁只是自己的账，事件流停在同一条。
+  named: activeHistory,
+  sameName: activeHistory,
   // 走进灶房：位移落在到达地，所以这几行都记在 `st2` 上。
   kitchen: [
     message(1, "move", "无名旅人推开皮帘矮门，进了灶房。", {

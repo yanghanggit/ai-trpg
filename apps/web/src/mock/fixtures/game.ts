@@ -101,33 +101,44 @@ function seatOrder(
 
 export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
   "dark-fantasy:broken-bridge-inn": {
-    // 玩家已经走过，所以轮到掌柜的。
+    // 玩家已经走过，所以轮到温娜。
     active: seatOrder("o-inn", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
-      { actorId: "w1", actorName: "掌柜的" },
-      { actorId: "g1", actorName: "盐贩子" },
+      { actorId: "w1", actorName: "温娜" },
+      { actorId: "g1", actorName: "戈特" },
     ]),
     changed: seatOrder("o-inn-changed", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
-      { actorId: "w1", actorName: "掌柜的", acted: true },
-      { actorId: "g1", actorName: "盐贩子" },
+      { actorId: "w1", actorName: "温娜", acted: true },
+      { actorId: "g1", actorName: "戈特" },
     ]),
     // 行囊塞满沿用同一条顺位：手牌多，回合与播放键不变。
     packed: seatOrder("o-inn-packed", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
-      { actorId: "w1", actorName: "掌柜的" },
-      { actorId: "g1", actorName: "盐贩子" },
+      { actorId: "w1", actorName: "温娜" },
+      { actorId: "g1", actorName: "戈特" },
+    ]),
+    // 记名字用掉旅人这一回合：顺位与「已经走过一步」那一档一样。
+    named: seatOrder("o-inn-named", [
+      { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
+      { actorId: "w1", actorName: "温娜" },
+      { actorId: "g1", actorName: "戈特" },
+    ]),
+    sameName: seatOrder("o-inn-same-name", [
+      { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
+      { actorId: "w1", actorName: "温娜" },
+      { actorId: "g1", actorName: "戈特" },
     ]),
     // 灶房与后院：走路用掉了旅人的一步，下一位不在本舞台。
     kitchen: seatOrder("o-inn-kitchen", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
-      { actorId: "w1", actorName: "掌柜的" },
-      { actorId: "g1", actorName: "盐贩子" },
+      { actorId: "w1", actorName: "温娜" },
+      { actorId: "g1", actorName: "戈特" },
     ]),
     yard: seatOrder("o-inn-yard", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
-      { actorId: "w1", actorName: "掌柜的" },
-      { actorId: "g1", actorName: "盐贩子" },
+      { actorId: "w1", actorName: "温娜" },
+      { actorId: "g1", actorName: "戈特" },
     ]),
   },
   "dark-fantasy:bell-monastery": {

@@ -263,7 +263,7 @@ describe("mock 目录", () => {
       [
         "game-inn",
         "dark-fantasy:broken-bridge-inn",
-        ["active", "packed", "changed", "kitchen", "yard"],
+        ["active", "packed", "changed", "named", "sameName", "kitchen", "yard"],
       ],
       ["game-bell", "dark-fantasy:bell-monastery", ["coffin", "graveyard"]],
       ["game-crow", "dark-fantasy:crow-grave", ["graveyard", "watchtower", "cellar"]],

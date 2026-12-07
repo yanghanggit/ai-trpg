@@ -79,7 +79,7 @@ function withStrike(actions: ViewerAction[], item: string, targets: string[]): V
     : [...actions.slice(0, brawl), strike, ...actions.slice(brawl)];
 }
 
-const inHearth = ["掌柜的", "盐贩子"];
+const inHearth = ["#2", "#3"];
 const innHearth = actionsAt(["灶房", "后院"], inHearth);
 const innKitchen = actionsAt(["炉厅", "后院"], []);
 const innYard = actionsAt(["炉厅", "灶房"], []);
@@ -109,6 +109,9 @@ export const gameActions: Record<string, Record<string, ViewerAction[]>> = {
     active: withStrike(innHearth, "短刀", inHearth),
     changed: withStrike(innHearth, "短刀", inHearth),
     packed: withStrike(innHearth, "短刀", inHearth),
+    // 记名字不改能力，也不改地址：重名时目标仍是编号。
+    named: withStrike(innHearth, "短刀", inHearth),
+    sameName: withStrike(innHearth, "短刀", inHearth),
     kitchen: withStrike(innKitchen, "短刀", []),
     yard: withStrike(innYard, "短刀", []),
   },
@@ -130,6 +133,8 @@ export const bareActions: Record<string, Record<string, ViewerAction[]>> = {
     active: innHearth,
     changed: innHearth,
     packed: innHearth,
+    named: innHearth,
+    sameName: innHearth,
     kitchen: innKitchen,
     yard: innYard,
   },

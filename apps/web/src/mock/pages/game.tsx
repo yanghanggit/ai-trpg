@@ -106,6 +106,7 @@ export const innMock = defineMockPage<InnState>({
   title: "局内 · 断桥客栈",
   page: "game",
   script: "dark-fantasy:broken-bridge-inn",
+  note: "旅人是生客：另外两个人只有编号",
   states: innFixtures,
   render: (state) => <MockGame pack="dark-fantasy:broken-bridge-inn" state={state} />,
 });
