@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gameViewFixtures } from "../../../test/gameViews";
-import { doorUnder, layoutStage, STAGE_CARD_SIZE, standAt } from "./stageView";
+import { doorUnder, layoutStage, STAGE_CARD_SIZE, stackAt } from "./stageView";
 
 /**
  * 画布排布与「松手盖住了哪扇门」：都是纯函数，所以能按坐标钉死。
@@ -44,18 +44,22 @@ describe("stageView", () => {
     expect(doorUnder({ x: door.x + 400, y: door.y }, stage.anchors, layout)).toBeNull();
   });
 
-  it("站在门口：卡落在门的正下方一张卡的距", () => {
+  it("压在门上：两张卡同宽同位，只错开上面那一条", () => {
     const door = layout.anchors.get("tower-door");
-    const stand = standAt(layout, "tower-door");
+    const stack = stackAt(layout, "tower-door");
     if (door === undefined) {
       throw new Error("fixture 里缺门");
     }
 
-    // 门靠着桌心：站的位置横向让开一格，别压住舞台那颗珠子（门在左边就往左让）。
-    expect(stand.x).toBeLessThan(door.x);
-    // 整张卡落到门下面：门上的字不被压住，人也没离开这扇门。
-    expect(stand.y - door.y).toBeGreaterThan(STAGE_CARD_SIZE.height);
-    // 站着的位置不再算「盖住门」——那是松手那一下的判据，站着不该一直挂着计划。
-    expect(doorUnder(stand, stage.anchors, layout)).toBeNull();
+    // 竖着错开一条：露出来的正是门卡自己写的那三行读数（哪扇门、通向哪、通不通）。
+    expect(stack.y - door.y).toBeGreaterThan(0);
+    expect(stack.y - door.y).toBeLessThan(STAGE_CARD_SIZE.height / 2);
+    // 横着再挪一点点：底下那张卡的左沿露一条边，才看得出是两张牌。
+    expect(stack.x - door.x).toBeGreaterThan(0);
+    expect(stack.x - door.x).toBeLessThan(20);
+    // 叠着的位置仍算盖住这扇门：抓着它稍微挪一下再松手，计划不该被抖掉。
+    expect(doorUnder(stack, stage.anchors, layout)).toMatchObject({ anchorKey: "tower-door" });
+    // 整叠仍在桌沿那一条带里，压不到桌心那颗珠子。
+    expect(-stack.y).toBeGreaterThan(STAGE_CARD_SIZE.height);
   });
 });

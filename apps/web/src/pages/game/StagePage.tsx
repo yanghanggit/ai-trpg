@@ -375,7 +375,13 @@ export default function StagePage({
     }
     if (move.planned?.stageId !== door.stageId) {
       // 写的是这一趟的**目的地**：门只是从哪出去。
-      move.plan({ stageId: door.stageId, door: door.label, name: door.name, ref: door.ref });
+      move.plan({
+        anchorKey: door.anchorKey,
+        stageId: door.stageId,
+        door: door.label,
+        name: door.name,
+        ref: door.ref,
+      });
     }
   }
 
@@ -612,7 +618,7 @@ export default function StagePage({
               onOpenSelf={() => openLayer({ kind: "me" })}
               onOpenActor={(actor) => openLayer({ kind: "actor", actorId: actor.actorId })}
               moveAllowed={!moveBlocked}
-              plannedStageId={plannedMove?.stageId ?? null}
+              planned={plannedMove}
             />
           )}
 

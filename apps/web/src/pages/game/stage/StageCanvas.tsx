@@ -14,7 +14,14 @@ import { OTHER_ACTOR_KIND, type StageActor } from "../OtherActorDetail";
 import { passageState, passageTarget } from "../passageWords";
 import { type PanControl, useCanvasPan } from "../useCanvasPan";
 import { SELF_CARD_DROP_ID, STAGE_SURFACE_DROP_ID } from "./dropIntent";
-import { type DoorHit, doorUnder, layoutStage, type StagePoint, standAt } from "./stageView";
+import {
+  type DoorHit,
+  doorUnder,
+  layoutStage,
+  type PlannedMove,
+  type StagePoint,
+  stackAt,
+} from "./stageView";
 import type { StageSlot } from "./useStageLayout";
 
 type Anchor = GameView["stage"]["anchors"][number];
@@ -27,6 +34,9 @@ const DRAGGING_Z = 999;
 
 /** 卡片离画布边留的一条缝：贴边站住，卡本身不被画布的 `overflow: hidden` 切掉。 */
 const EDGE_GAP = 8;
+
+/** 压在门卡上那张歪多少：歪一点点，两条边才对得出来是两张牌。 */
+const STACK_TILT = "-2.8deg";
 
 /**
  * 夹边用的一份量：画布框、卡片半宽高、以及按下那一刻的平移量。
@@ -58,6 +68,7 @@ type DragSession = {
  *
  * 画布摆得像一张牌桌：桌心是舞台本身（一颗珠子，点开是舞台浮窗：环境全文），
  * 左边一列是屋里可以摸的锚点，右边一列是在场所有人的卡，桌沿（上方）是通向别处的门。
+ * 攒下「走这一趟」之后，我那张卡压到门卡上（`stackAt`），门只露出上面那一条读数。
  * 卡只有一种写法——类别 + 名字；自己的那张底下多三个槽的图标（穿着就亮），
  * 门的那张底下多一行「通往哪、通不通」。点自己的卡进角色详情（换装在里面），
  * 点旁人的卡进人物浮窗，点门进锚点浮窗。
@@ -80,7 +91,7 @@ export default function StageCanvas({
   onMoveActor,
   worn,
   moveAllowed,
-  plannedStageId,
+  planned,
   onOpenStage,
   onOpenAnchor,
   onOpenSelf,
@@ -103,8 +114,8 @@ export default function StageCanvas({
   onOpenActor: (actor: StageActor) => void;
   /** 拖自己的卡到门上能不能攒计划：轮到自己、这一身没欠外观、也没在提交。 */
   moveAllowed: boolean;
-  /** 已经攒下的那扇门（`stageId`）：它挂「待出发」。 */
-  plannedStageId: string | null;
+  /** 已经攒下的那一趟：它那张卡压在门上，门只露出上面一条。 */
+  planned: PlannedMove | null;
 }) {
   const { stage, viewer } = view;
   const layout = useMemo(() => layoutStage(stage), [stage]);
@@ -194,10 +205,10 @@ export default function StageCanvas({
       setOverDoor(null);
       // 拖过才落位：没越过阈值的一次点击不动排布。
       if (done !== null) {
-        // 盖住门就站到门口：卡不压住门上的字，人也不离这扇门。
+        // 盖住门就压上去：卡像一张牌叠在门卡上，门露出上面那条读数。
         onMoveActor(
           done.actorId,
-          door === null ? done.point : standAt(layout, door.anchorKey),
+          door === null ? done.point : stackAt(layout, door.anchorKey),
           door,
         );
       }
@@ -217,12 +228,15 @@ export default function StageCanvas({
   function cardStyle(actorId: string): CSSProperties {
     const slot = slots.get(actorId);
     const point = live?.actorId === actorId ? live.point : slot;
+    // 攒下了这一趟：我那张卡歪着压在门卡上；拿起来那一刻就摆正，拖动不带着歪。
+    const stacked = planned !== null && actorId === viewer.actorId && live === null;
     return {
       ...placeOf(point),
       // 叠放按「谁最后动过」：拖起来的那张先抬到最高，松手后才落回它的层。
       // 这些 z 被 `__world` 的 isolation 关在画布内，不会压到工具条与播放键。
       zIndex: live?.actorId === actorId ? DRAGGING_Z : (slot?.z ?? 0),
-    };
+      "--stack-tilt": stacked ? STACK_TILT : "0deg",
+    } as CSSProperties;
   }
 
   /** 从卡片自己开始拖：量一次画布与卡片，之后只读差额。 */
@@ -314,11 +328,14 @@ export default function StageCanvas({
         </button>
 
         {stage.anchors.map((anchor) => {
-          // 这扇门上攒着一个「走这一趟」：挂角标，等「推动」那一下交出去。
-          const planned =
-            plannedStageId !== null &&
-            anchor.passages.some((passage) => passage.stageId === plannedStageId);
+          // 我的卡正压在这扇门上：门只露出上面一条，等「推动」那一下。
+          const stacked = planned?.anchorKey === anchor.key;
           const over = overDoor?.anchorKey === anchor.key;
+          // 压着的时候只留这一趟要走的那条：另一条通道是岔路，不是这一趟。
+          const ways =
+            stacked && planned !== null
+              ? anchor.passages.filter((passage) => passage.stageId === planned.stageId)
+              : anchor.passages;
           // 联通点是卡片：与角色卡同一个比例，一眼看出它不是屋里的钉子，是一扇门。
           return anchor.passages.length === 0 ? (
             <button
@@ -342,17 +359,17 @@ export default function StageCanvas({
                 anchor.passages.some((passage) => passage.passage === "sealed")
                   ? " passage-card--sealed"
                   : ""
-              }${planned ? " passage-card--planned" : ""}${over ? " passage-card--over" : ""}`}
+              }${stacked ? " passage-card--stacked" : ""}${over ? " passage-card--over" : ""}`}
               style={placeOf(layout.anchors.get(anchor.key))}
-              aria-label={`联通点 ${anchor.label} · ${anchor.passages
+              aria-label={`联通点 ${anchor.label} · ${ways
                 .map((passage) => `通往 ${passageTarget(passage)} · ${passageState(passage)}`)
-                .join("，")}${planned ? " · 待出发" : ""}`}
+                .join("，")}${stacked ? " · 待出发" : ""}`}
               onClick={() => onOpenAnchor(anchor)}
             >
-              {planned ? <span className="card__worn">待出发</span> : null}
+              {stacked ? <span className="card__worn">待出发</span> : null}
               <span className="card__kind">联通点</span>
               <span className="card__title">{anchor.label}</span>
-              {anchor.passages.map((passage) => (
+              {ways.map((passage) => (
                 <span key={passage.stageId} className="card__to">
                   通往 {passageTarget(passage)} · {passageState(passage)}
                 </span>

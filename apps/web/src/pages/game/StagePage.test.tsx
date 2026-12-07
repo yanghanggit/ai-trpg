@@ -9,7 +9,7 @@ import { gameViewFixtures, gameViewHistory } from "../../test/gameViews";
 import HistoryDrawer from "./HistoryDrawer";
 import AnchorPanel from "./panels/AnchorPanel";
 import StagePage from "./StagePage";
-import { layoutStage, standAt } from "./stage/stageView";
+import { layoutStage, stackAt } from "./stage/stageView";
 
 /** 把一条顺位拨到某个人手上。 */
 function orderAt(order: ActionOrder | null | undefined, actorId: string): ActionOrder {
@@ -1210,9 +1210,9 @@ describe("StagePage：拖自己的卡到门上", () => {
   const stage = gameViewFixtures.active.stage;
   const layout = layoutStage(stage);
 
-  /** 松手之后如果盖住了门，卡会被吸到门的正下方——这里就是那个落点。 */
-  function standStyle(key: string): [string, string] {
-    const point = standAt(layout, key);
+  /** 盖住门之后卡压在门卡上：这里就是那两行内联坐标。 */
+  function stackStyle(key: string): [string, string] {
+    const point = stackAt(layout, key);
     return [`${point.x}px`, `${point.y}px`];
   }
 
@@ -1226,7 +1226,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     fireEvent.pointerUp(card, { pointerId: 9, clientX: 200 + dx, clientY: 200 + dy });
   }
 
-  it("盖住通着的门：攒下这一趟，卡吸到门口，键上写「去 塔门」", () => {
+  it("盖住通着的门：攒下这一趟，卡压在门卡上，键上写「去 守夜塔」", () => {
     const plan = vi.fn();
     renderGame("active", {
       order: orderOnMeInView(),
@@ -1242,13 +1242,14 @@ describe("StagePage：拖自己的卡到门上", () => {
 
     // 计划写的是这一趟**去哪儿**：门只是路径，目的地有名字就写名字。
     expect(plan).toHaveBeenCalledWith({
+      anchorKey: "tower-door",
       stageId: "st2",
       door: "塔门",
       name: "守夜塔",
       ref: "#4",
     });
-    // 卡站在门下面：门上的字不被压住。
-    expect([self.style.left, self.style.top]).toEqual(standStyle("tower-door"));
+    // 卡压到门卡上：门只露出上面一条，两张牌叠在一起就是「这一趟绑在这扇门上」。
+    expect([self.style.left, self.style.top]).toEqual(stackStyle("tower-door"));
   });
 
   it("盖住封着的门：不算一趟，卡留在松手的地方", () => {
@@ -1270,7 +1271,16 @@ describe("StagePage：拖自己的卡到门上", () => {
     const plan = vi.fn();
     const { rerender } = renderGame("active", {
       order: orderOnMeInView(),
-      move: { planned: { stageId: "st2", door: "塔门", name: "守夜塔", ref: "#4" }, plan },
+      move: {
+        planned: {
+          anchorKey: "tower-door",
+          stageId: "st2",
+          door: "塔门",
+          name: "守夜塔",
+          ref: "#4",
+        },
+        plan,
+      },
     });
 
     const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
@@ -1321,11 +1331,45 @@ describe("StagePage：拖自己的卡到门上", () => {
     renderGame("active", {
       order: orderOnMeInView(),
       play: { pending: false, onStep: vi.fn() },
-      move: { planned: { stageId: "st3", door: "石缝", name: null, ref: "#5" }, plan: vi.fn() },
+      move: {
+        planned: { anchorKey: "wall-gap", stageId: "st3", door: "石缝", name: null, ref: "#5" },
+        plan: vi.fn(),
+      },
     });
 
     expect(screen.getByRole("button", { name: /拾骨人伊莱 去 #5/ })).toBeInTheDocument();
     expect(screen.getByText("从石缝出去")).toBeInTheDocument();
+  });
+
+  it("攒下之后两张牌叠在一起：门只露出读数那条，我的卡歪着压在它上面", () => {
+    renderGame("active", {
+      order: orderOnMeInView(),
+      move: {
+        planned: {
+          anchorKey: "tower-door",
+          stageId: "st2",
+          door: "塔门",
+          name: "守夜塔",
+          ref: "#4",
+        },
+        plan: vi.fn(),
+      },
+    });
+
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    const door = within(canvas).getByRole("button", { name: /联通点\s*塔门/ });
+    // 门卡被压着：位置仍在桌沿，只是换成「牌堆底」那一款（露出上面一条读数）。
+    expect(door).toHaveClass("passage-card--stacked");
+
+    const self = within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    // 我那张卡歪着压在它上面：歪一点，两张等宽的卡才分得开。
+    expect(self.style.getPropertyValue("--stack-tilt")).not.toBe("0deg");
+    // 旁人的卡不受影响：计划是「我压在这扇门上」，不关他们的事。
+    expect(
+      within(canvas)
+        .getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ })
+        .style.getPropertyValue("--stack-tilt"),
+    ).toBe("0deg");
   });
 
   it("攒下了门：门挂「待出发」，键上写这一趟与顺带的称呼", () => {
@@ -1333,7 +1377,13 @@ describe("StagePage：拖自己的卡到门上", () => {
       order: orderOnMeInView(),
       play: { pending: false, onStep: vi.fn() },
       move: {
-        planned: { stageId: "st2", door: "塔门", name: "守夜塔", ref: "#4" },
+        planned: {
+          anchorKey: "tower-door",
+          stageId: "st2",
+          door: "塔门",
+          name: "守夜塔",
+          ref: "#4",
+        },
         plan: vi.fn(),
       },
       recognition: { names: [{ target: "#2", name: "卡尔" }], add: vi.fn() },

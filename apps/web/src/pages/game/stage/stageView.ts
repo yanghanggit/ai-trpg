@@ -76,7 +76,10 @@ export type DoorHit = {
 
 /** 攒下的那一趟：从哪扇门出去、走到哪儿。 */
 export type PlannedMove = {
+  /** 门自身的地址（锚点 key）：我那张卡压在它上面。 */
+  anchorKey: string;
   stageId: string;
+  /** 门的标签（「店门」）：它是路径，不是目的地。 */
   door: string;
   name: string | null;
   ref: string;
@@ -116,26 +119,30 @@ export function doorUnder(
   return null;
 }
 
-/** 舞台珠子最宽的半宽（名字四字 + 人数）与它两侧留的缝。 */
-const SCENE_HALF_WIDTH = 84;
-const SCENE_GAP = 8;
+/**
+ * 门卡露出那一条多高：够写「联通点 / 店门 / 通往 #6 · 通着」三行。
+ *
+ * 按卡内的字号（都读 `--card-zoom`）量的，与卡片自身的宽高无关——
+ * 卡变宽变高时露出的仍是这三行。
+ */
+const STACK_PEEK = 82;
+
+/** 再往右错开这么一点：底下那张卡的左沿露一条边，才看得出是两张牌。 */
+const STACK_LEAN = 7;
 
 /**
- * 落在门口的那张卡站哪儿：门正下方一张卡的距 —— 门还在上面，人也看得见。
+ * 攒下这一趟之后，我那张卡压在哪：竖着错开一条、再往右让一点，像一张牌压在牌堆上。
  *
- * 门靠桌心时往旁边让一格：正下方就是舞台那颗珠子，站上去会压住这一间的名字。
- * 让的只是横向那一点，纵向仍在门口。
+ * 竖的那一条正是门卡要露的——哪扇门、通向哪里、通不通，三行都落在这一条缝里；
+ * 压住的下半张是空的，没有读数被挡住。横的那一点只为露出底下那张卡的左沿：
+ * 两张等宽的卡正着叠，看着只像一张。
  */
-export function standAt(layout: StageLayout, anchorKey: string): StagePoint {
+export function stackAt(layout: StageLayout, anchorKey: string): StagePoint {
   const door = layout.anchors.get(anchorKey);
   if (door === undefined) {
     return { x: 0, y: 0 };
   }
-  const away = SCENE_HALF_WIDTH + STAGE_CARD_SIZE.width / 2 + SCENE_GAP;
-  return {
-    x: Math.abs(door.x) < away ? (door.x < 0 ? -away : away) : door.x,
-    y: door.y + STAGE_CARD_SIZE.height + CARD_GAP,
-  };
+  return { x: door.x + STACK_LEAN, y: door.y + STACK_PEEK };
 }
 
 /** 一行里第几个：整体居中于原点。 */

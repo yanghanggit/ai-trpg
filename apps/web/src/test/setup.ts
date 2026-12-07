@@ -42,8 +42,12 @@ for (const side of ["offsetWidth", "offsetHeight"] as const) {
 // 只给一个「没缩放」的矩阵，节点尺寸的计算就能走下去。
 if (typeof globalThis.DOMMatrixReadOnly === "undefined") {
   class DOMMatrixReadOnlyStub {
+    // 库只读 `m22`（transform 里的缩放），其余字段一律不碰。
     m22 = 1;
-    constructor(_transform?: string) {}
+    constructor(_transform?: string) {
+      this.transform = _transform;
+    }
+    transform?: string;
   }
   globalThis.DOMMatrixReadOnly = DOMMatrixReadOnlyStub as unknown as typeof DOMMatrixReadOnly;
 }

@@ -1035,8 +1035,8 @@ code {
     0 16px 34px rgb(0 0 0 / 45%);
 }
 
-/* 已经攒下的那一扇：角标「待出发」。门本身不再点亮——它在等推动，不在等松手。 */
-.passage-card--planned {
+/* 攒下的那一扇：我那张卡压在它上面，它只露出最上面一条。 */
+.passage-card--stacked {
   border-color: #e0a35c99;
 }
 
@@ -1045,6 +1045,11 @@ code {
   color: var(--accent);
   font-size: calc(12px * var(--card-zoom));
   font-weight: 500;
+}
+
+/* 露出的那一条写的正是这一趟——哪扇门、通向哪、通不通——所以「通往」不再贴着卡底。 */
+.passage-card--stacked .card__to {
+  margin-top: 0;
 }
 
 .passage-card--sealed .card__to {
@@ -1092,8 +1097,10 @@ code {
    尺寸比手牌小一档：只交出缩放因子，尺寸与内距仍由 `.card` 那套读。 */
 .stage-canvas .actor-card {
   --card-zoom: var(--stage-card-scale);
+  /* 压在门卡上那张是歪的：两张等宽的卡正着叠，看着只像一张。见 `--stack-tilt`。 */
+  --stack-tilt: 0deg;
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) rotate(var(--stack-tilt));
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -1105,7 +1112,7 @@ code {
 .stage-canvas .actor-card:hover,
 .stage-canvas .actor-card:focus-visible {
   border-color: var(--accent);
-  transform: translate(-50%, -50%) scale(var(--card-scale));
+  transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
   box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
 }
 
@@ -1115,7 +1122,7 @@ code {
   cursor: grabbing;
   transition: none;
   border-color: var(--accent);
-  transform: translate(-50%, -50%) scale(var(--card-scale));
+  transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
   box-shadow: 0 24px 48px rgb(0 0 0 / 55%);
 }
 
@@ -1125,7 +1132,7 @@ code {
   box-shadow:
     0 0 0 2px var(--accent),
     0 24px 48px rgb(0 0 0 / 55%);
-  transform: translate(-50%, -50%) scale(var(--card-scale));
+  transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
 }
 
 /* 画布内固定位置的几颗键：舞台 ⇄ 世界地图在右上，复位在左上。
@@ -1272,9 +1279,9 @@ code {
   .stage-canvas .actor-card:focus-visible,
   .stage-anchor:hover,
   .stage-anchor:focus-visible,
-  .map-marker:not(.map-marker--visited):hover,
-  .map-marker:not(.map-marker--visited):focus-visible {
-    transform: translate(-50%, -50%);
+  .map-marker:hover,
+  .map-marker:focus-visible {
+    transform: none;
   }
 }
 
