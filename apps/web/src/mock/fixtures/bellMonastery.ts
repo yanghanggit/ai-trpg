@@ -87,9 +87,8 @@ export const bellMonasteryFixtures = {
           label: "棺盖",
           description: "头顶没有被钉死的棺盖，只压着一层薄土；缝里漏下石灰和天光。",
           items: [],
-          passages: [
-            { stageId: "st-graveyard", ref: "#1", name: "墓园", passage: "open" as const },
-          ],
+          // 墓园还没去过：门上只有编号，名字要等爬上去才有。
+          passages: [{ stageId: "st-graveyard", ref: "#1", name: null, passage: "open" as const }],
         },
       ],
       actors: [
@@ -105,8 +104,8 @@ export const bellMonasteryFixtures = {
           alive: true,
         },
       ],
-      // 只往上通墓园：坑壁陡，回不去。
-      exits: [{ stageId: "st-graveyard", name: "墓园", ref: "#1", headcount: 0 }],
+      // 只往上通墓园：坑壁陡，回不去。没爬上去过，所以只有编号。
+      exits: [{ stageId: "st-graveyard", name: null, ref: "#1", headcount: null }],
       sealedExits: [],
     },
     names: [],

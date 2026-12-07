@@ -30,13 +30,14 @@ import AnchorPanel from "./panels/AnchorPanel";
 import PeoplePanel from "./panels/PeoplePanel";
 import StagePanel from "./panels/StagePanel";
 import WorldPanel from "./panels/WorldPanel";
+import { moveHint, moveLabel, moveRoute } from "./passageWords";
 import RenameDialog from "./RenameDialog";
 import SeatConsole from "./SeatConsole";
 import SettingsDialog from "./SettingsDialog";
 import { SELF_CARD_DROP_ID, STAGE_SURFACE_DROP_ID, selfCardUnder } from "./stage/dropIntent";
 import StageBubbles from "./stage/StageBubbles";
 import StageCanvas from "./stage/StageCanvas";
-import type { DoorHit, StagePoint } from "./stage/stageView";
+import type { DoorHit, PlannedMove, StagePoint } from "./stage/stageView";
 import { usePlacedBubbles } from "./stage/usePlacedBubbles";
 import { useStageLayout } from "./stage/useStageLayout";
 import { useAppearanceBubble } from "./useAppearanceBubble";
@@ -93,10 +94,10 @@ type StagePageProps = {
    * 与改名一样攒着不提交，按「推动」那一下才跟着回合一起走出去。
    */
   move?: {
-    /** 已经攒下的那扇门；`label` 是锚点的标签（「店门」），不是地名。 */
-    planned: { stageId: string; label: string } | null;
+    /** 已经攒下的那一趟：门是路径，`name` / `ref` 才是目的地。 */
+    planned: PlannedMove | null;
     /** 写计划：拖到门上给一份，拖到空地给 `null`（收回打算）。 */
-    plan: (target: { stageId: string; label: string } | null) => void;
+    plan: (target: PlannedMove | null) => void;
   };
 };
 
@@ -241,7 +242,7 @@ export default function StagePage({
   const myAction = wearSubmit
     ? "更新外观"
     : plannedMove !== null
-      ? `去 ${plannedMove.label}`
+      ? moveLabel(plannedMove)
       : plannedNames > 0
         ? `记下 ${plannedNames} 个称呼`
         : "等待";
@@ -262,21 +263,23 @@ export default function StagePage({
     ? wearSubmit
       ? "这一身换上并结束本回合"
       : plannedMove !== null
-        ? `推开${plannedMove.label}走这一趟，结束本回合`
+        ? moveHint(plannedMove)
         : plannedNames > 0
           ? "把攒下的称呼记进自己的账，结束本回合"
           : "这一回合留在原地，账照记"
     : nowActorId === null
       ? "名单里没有人能动"
       : "按下去走他这一步";
-  /** 键下面那行小字：欠一次外观，或者还攒着几个称呼没交。 */
+  /** 键下面那行小字：欠一次外观、从哪扇门出去，或者还攒着几个称呼没交。 */
   const playNote =
     myTurn && wearSubmit
       ? plannedNames > 0
         ? "这一身还没交出去 · 还攒着称呼"
         : "这一身还没交出去"
-      : plannedMove !== null && myTurn && plannedNames > 0
-        ? `走这一趟，顺带记下 ${plannedNames} 个称呼`
+      : plannedMove !== null && myTurn
+        ? plannedNames > 0
+          ? `${moveRoute(plannedMove)} · 顺带记下 ${plannedNames} 个称呼`
+          : moveRoute(plannedMove)
         : plannedNames > 0 && !myTurn
           ? `已攒下 ${plannedNames} 个称呼`
           : null;
@@ -371,7 +374,8 @@ export default function StagePage({
       return;
     }
     if (move.planned?.stageId !== door.stageId) {
-      move.plan({ stageId: door.stageId, label: door.label });
+      // 写的是这一趟的**目的地**：门只是从哪出去。
+      move.plan({ stageId: door.stageId, door: door.label, name: door.name, ref: door.ref });
     }
   }
 

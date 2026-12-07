@@ -65,10 +65,21 @@ const DROP_SLOP = 24;
 /** 松手时盖住的那扇门：够攒一个「走」的计划。 */
 export type DoorHit = {
   anchorKey: string;
+  /** 门自己的标签（「店门」）：它是路径，不是目的地。 */
   label: string;
   stageId: string;
-  /** 去过那头才有名字，没去过就是 null（按编号写）。 */
+  /** 那头叫什么：去过才有名字，没去过就是 null。 */
   name: string | null;
+  /** 那头的编号（`#6`）：没有名字时，说的就是它。 */
+  ref: string;
+};
+
+/** 攒下的那一趟：从哪扇门出去、走到哪儿。 */
+export type PlannedMove = {
+  stageId: string;
+  door: string;
+  name: string | null;
+  ref: string;
 };
 
 /**
@@ -93,7 +104,13 @@ export function doorUnder(
       Math.abs(point.x - at.x) <= STAGE_CARD_SIZE.width / 2 + DROP_SLOP &&
       Math.abs(point.y - at.y) <= STAGE_CARD_SIZE.height / 2 + DROP_SLOP
     ) {
-      return { anchorKey: anchor.key, label: anchor.label, stageId: way.stageId, name: way.name };
+      return {
+        anchorKey: anchor.key,
+        label: anchor.label,
+        stageId: way.stageId,
+        name: way.name,
+        ref: way.ref,
+      };
     }
   }
   return null;

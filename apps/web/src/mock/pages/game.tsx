@@ -2,6 +2,7 @@ import { useState } from "react";
 import ActionsDialog from "../../pages/game/ActionsDialog";
 import HistoryDrawer from "../../pages/game/HistoryDrawer";
 import StagePage from "../../pages/game/StagePage";
+import type { PlannedMove } from "../../pages/game/stage/stageView";
 import { defineMockPage } from "../defineMockPage";
 import { bareActions, gameActions } from "../fixtures/actions";
 import { type BellMonasteryState, bellMonasteryFixtures } from "../fixtures/bellMonastery";
@@ -43,7 +44,7 @@ function MockStage({
   /** 这一回合攒下的称呼：与正式端一样，等「推动」那一下才跟着回合走出去。 */
   const [planned, setPlanned] = useState<{ target: string; name: string }[]>([]);
   /** 这一回合打算推开的门：同样攒着，按「推动」才走。 */
-  const [plannedMove, setPlannedMove] = useState<{ stageId: string; label: string } | null>(null);
+  const [plannedMove, setPlannedMove] = useState<PlannedMove | null>(null);
 
   return (
     <StagePage

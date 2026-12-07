@@ -1236,8 +1236,13 @@ describe("StagePage：拖自己的卡到门上", () => {
     const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
     dragTo(self, door);
 
-    // 计划只往这一处写：键上写的是锚点的标签，不是地名。
-    expect(plan).toHaveBeenCalledWith({ stageId: "st2", label: "塔门" });
+    // 计划写的是这一趟**去哪儿**：门只是路径，目的地有名字就写名字。
+    expect(plan).toHaveBeenCalledWith({
+      stageId: "st2",
+      door: "塔门",
+      name: "守夜塔",
+      ref: "#4",
+    });
     // 卡站在门下面：门上的字不被压住。
     expect([self.style.left, self.style.top]).toEqual(standStyle("tower-door"));
   });
@@ -1261,7 +1266,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     const plan = vi.fn();
     const { rerender } = renderGame("active", {
       order: orderOnMeInView(),
-      move: { planned: { stageId: "st2", label: "塔门" }, plan },
+      move: { planned: { stageId: "st2", door: "塔门", name: "守夜塔", ref: "#4" }, plan },
     });
 
     const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
@@ -1308,11 +1313,25 @@ describe("StagePage：拖自己的卡到门上", () => {
     expect([self.style.left, self.style.top]).toEqual([`${door.x}px`, `${door.y}px`]);
   });
 
+  it("那头还没名字：键上写「通过 门 去 #n」，不拿门当目的地", () => {
+    renderGame("active", {
+      order: orderOnMeInView(),
+      play: { pending: false, onStep: vi.fn() },
+      move: { planned: { stageId: "st3", door: "石缝", name: null, ref: "#5" }, plan: vi.fn() },
+    });
+
+    expect(screen.getByRole("button", { name: /拾骨人伊莱 去 #5/ })).toBeInTheDocument();
+    expect(screen.getByText("从石缝出去")).toBeInTheDocument();
+  });
+
   it("攒下了门：门挂「待出发」，键上写这一趟与顺带的称呼", () => {
     renderGame("active", {
       order: orderOnMeInView(),
       play: { pending: false, onStep: vi.fn() },
-      move: { planned: { stageId: "st2", label: "塔门" }, plan: vi.fn() },
+      move: {
+        planned: { stageId: "st2", door: "塔门", name: "守夜塔", ref: "#4" },
+        plan: vi.fn(),
+      },
       recognition: { names: [{ target: "#2", name: "卡尔" }], add: vi.fn() },
     });
 
@@ -1320,9 +1339,10 @@ describe("StagePage：拖自己的卡到门上", () => {
     expect(
       within(canvas).getByRole("button", { name: /联通点\s*塔门.*待出发/ }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /拾骨人伊莱 去 塔门/ })).toBeInTheDocument();
+    // 键上写的是目的地，不是那扇门；门退到键下那行小字。
+    expect(screen.getByRole("button", { name: /拾骨人伊莱 去 守夜塔/ })).toBeInTheDocument();
     // 走这一趟与改名同一条回合：键下那行小字说明两样一起带走。
-    expect(screen.getByText("走这一趟，顺带记下 1 个称呼")).toBeInTheDocument();
+    expect(screen.getByText("从塔门出去 · 顺带记下 1 个称呼")).toBeInTheDocument();
   });
 });
 

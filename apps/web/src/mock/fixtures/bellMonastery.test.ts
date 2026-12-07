@@ -9,7 +9,11 @@ describe("枯钟修道院 fixture", () => {
   it("开局在棺材里：只有自己，一条往上爬的路，爬上去就回不来", () => {
     expect(coffin.stage.name).toBe("棺材");
     expect(coffin.stage.actors.map((actor) => actor.self)).toEqual([true]);
-    expect(coffin.stage.exits.map((exit) => exit.name)).toEqual(["墓园"]);
+    // 没爬上去过：出口与门上都只有编号。
+    expect(coffin.stage.exits.map((exit) => [exit.name, exit.ref])).toEqual([[null, "#1"]]);
+    expect(coffin.stage.anchors[0]?.passages).toEqual([
+      { stageId: "st-graveyard", ref: "#1", name: null, passage: "open" },
+    ]);
     expect(coffin.stage.anchors.map((anchor) => anchor.label)).toEqual(["棺盖"]);
     expect(coffin.stage.sealedExits).toEqual([]);
   });

@@ -10,6 +10,7 @@ import { useTurnPlay } from "../../features/turns/useTurnPlay";
 import ActionsDialog from "./ActionsDialog";
 import HistoryDialog from "./HistoryDialog";
 import StagePage from "./StagePage";
+import type { PlannedMove } from "./stage/stageView";
 
 /** 进度只有阶段与一句补充；页面只负责把它们串成人话。 */
 function describeProgress(job: {
@@ -42,7 +43,7 @@ export default function GameContainer({ slug }: { slug: string }) {
   /** 这一回合攒下的称呼：改名只往这里写，交出去在「推动」那一下。 */
   const [plannedNames, setPlannedNames] = useState<{ target: string; name: string }[]>([]);
   /** 这一回合打算推开的门：画布上拖自己的卡到联通点就攒这里，同样等「推动」。 */
-  const [plannedMove, setPlannedMove] = useState<{ stageId: string; label: string } | null>(null);
+  const [plannedMove, setPlannedMove] = useState<PlannedMove | null>(null);
   const play = useTurnPlay(
     slug,
     {
