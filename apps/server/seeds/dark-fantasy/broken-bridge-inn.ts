@@ -21,7 +21,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 连通性因此可以原样读出来，不必先解开一道机关。
  */
 export const BROKEN_BRIDGE_INN: Script = {
-  contentVersion: "broken-bridge-inn.v8",
+  contentVersion: "broken-bridge-inn.v9",
   contentKey: "broken-bridge-inn",
   worldName: "断桥客栈的故事",
   functionPrompts: renderFunctionPrompts({
@@ -71,7 +71,7 @@ export const BROKEN_BRIDGE_INN: Script = {
 要落的这条效果，施予时照抄：
 key：warmed
 名字：烘干
-规则文本：炉火烘进衣料，湿气一层层退开；这条湿冷撑不到这一刻，就此散了。
+规则文本：炉火烘进衣料，身上那条湿冷被逼出来，到这一刻就不在身上了；这份余温还留着。
 结算：由推理端判定（agent）
 可见外观：衣料干爽，边角还带着炉火的余温。
 
@@ -132,7 +132,8 @@ key：warmed
 key：drenched
 名字：淋湿
 规则文本：雨水顺着领口往里灌，衣料贴在皮肤上，手指开始不太听使唤。
-时长：2
+结算：引擎按数值（static）
+时长：4
 可见外观：衣服湿透贴在身上，发梢和袖口都在滴水。`,
         },
       ],

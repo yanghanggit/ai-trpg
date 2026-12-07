@@ -7,6 +7,7 @@ export {
   type AdvanceStepKind,
   advanceAfterPlayer,
   advanceEach,
+  expressStageOf,
   needsStageOf,
   type PlayerAction,
   type PlayerTurn,
