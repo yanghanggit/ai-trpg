@@ -31,7 +31,7 @@ const ALL_GATE_WORLD = {
 
 const NEVER_CALLED_SERVICE: ChatCompletionService = {
   complete: async () => {
-    throw new Error("被玩家接管的 actor 不应该调用 LLM");
+    throw new Error("由玩家端提交的 actor 不应该调用 LLM");
   },
 };
 
@@ -52,7 +52,7 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
   it("lets a player control one actor and use all three communication actions", async () => {
     const game = await createGame(handle.db, {
       username: DEMO_USER.username,
-      name: "玩家接管测试局",
+      name: "调试接管测试局",
       world: ALL_GATE_WORLD,
     });
 
@@ -64,7 +64,7 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
       runActorTurn(handle.db, game.game.slug, "守烬人", {
         service: NEVER_CALLED_SERVICE,
       }),
-    ).rejects.toThrow("已被玩家接管");
+    ).rejects.toThrow("由玩家端提交");
 
     const said = await playerSay(
       handle.db,

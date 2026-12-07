@@ -370,7 +370,7 @@ describe("read-only descriptions", () => {
       hp: 12,
       concealed: false,
       stats: { maxHp: 12, strength: 3, wisdom: 2, agility: 4, damage: 0, block: 0 },
-      isDefaultPlayer: false,
+      isDefaultPlayerActor: false,
       equipment: { weapon: "裂齿短刃" },
       statusEffects: [],
       knowledgeAccess: [],

@@ -1,5 +1,5 @@
 {
-  "id": "f1f0ef39-c4fb-47c4-b065-d4411efff4d2",
+  "id": "8298dd54-96c5-4e57-86fd-5e16033f1eab",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -401,13 +401,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "controller_type": {
-          "name": "controller_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'player'"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -441,7 +434,6 @@
             }
           ],
           "isUnique": true,
-          "where": "\"actor_controls\".\"controller_type\" = 'player'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -821,8 +813,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "is_default_player": {
-          "name": "is_default_player",
+        "is_default_player_actor": {
+          "name": "is_default_player_actor",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

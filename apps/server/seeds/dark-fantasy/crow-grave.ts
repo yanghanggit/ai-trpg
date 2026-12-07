@@ -442,7 +442,7 @@ export const CROW_GRAVE: Script = {
           ops: [{ kind: "damage", amount: 2 }],
         },
       ],
-      isDefaultPlayer: true,
+      isDefaultPlayerActor: true,
       equipment: {
         weapon: "拾骨钩",
         armor: "骨粉围裙",

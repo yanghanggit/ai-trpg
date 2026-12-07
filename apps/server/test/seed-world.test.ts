@@ -27,7 +27,9 @@ describe("dark fantasy seed world", () => {
     ]);
     expect(BELL_MONASTERY_WORLD.worldName).toBe("枯钟修道院的故事");
     // 开局完全由棺材的 environment 与角色自己的记忆表达，没有单独的开场文本。
-    expect(BELL_MONASTERY_WORLD.actors.filter((actor) => actor.isDefaultPlayer)).toHaveLength(1);
+    expect(BELL_MONASTERY_WORLD.actors.filter((actor) => actor.isDefaultPlayerActor)).toHaveLength(
+      1,
+    );
     expect(BELL_MONASTERY_WORLD.actors.map((actor) => actor.name)).toEqual([
       "奥德里克",
       "小狗“煤渣”",
@@ -101,7 +103,7 @@ describe("dark fantasy seed world", () => {
     expect(keeper?.signature.form.startsWith("人类:")).toBe(true);
     expect(keeper?.hp).toBe(14);
     const defaultPlayers = BELL_MONASTERY_WORLD.actors
-      .filter((actor) => actor.isDefaultPlayer)
+      .filter((actor) => actor.isDefaultPlayerActor)
       .map((actor) => actor.name);
     expect(defaultPlayers).toEqual(["无名者"]);
     // 鼠王随身收着旧钟的钟舌：valuable + 对上词缀，不是身体材料。
@@ -139,7 +141,7 @@ describe("dark fantasy seed world", () => {
 
   it("encodes the plague backstory in the world text", () => {
     expect(stage("coffin").environment).toContain("石灰");
-    const player = BELL_MONASTERY_WORLD.actors.find((actor) => actor.isDefaultPlayer);
+    const player = BELL_MONASTERY_WORLD.actors.find((actor) => actor.isDefaultPlayerActor);
     expect(player?.signature.appearance).toContain("裹尸布");
     expect(stage("coffin").profile).toContain("黑疖病");
     expect(stage("crematorium").profile).toContain("黑疖病");

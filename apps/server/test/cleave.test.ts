@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   type ActorPlan,
-  createGame,
   getGameMemories,
   getGameState,
   runActorTurn,
@@ -12,6 +11,7 @@ import { formatForm } from "../src/game/agents/appearance/form";
 import type { World } from "../src/game/world-definition";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { createGameWithoutSeat } from "./engine-game";
 import { memoryBody } from "./memory-content";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
@@ -145,7 +145,11 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
   });
 
   const startGame = async (world: World, name: string) => {
-    const created = await createGame(handle.db, { username: DEMO_USER.username, name, world });
+    const created = await createGameWithoutSeat(handle.db, {
+      username: DEMO_USER.username,
+      name,
+      world,
+    });
     const keeper = created.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "守烬人");

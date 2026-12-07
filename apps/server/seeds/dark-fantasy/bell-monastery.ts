@@ -448,7 +448,7 @@ export const BELL_MONASTERY: Script = {
       },
       hp: 20,
       stats: { maxHp: 20, strength: 12, wisdom: 2, agility: 3, damage: 0, block: 0 },
-      isDefaultPlayer: true,
+      isDefaultPlayerActor: true,
       equipment: {
         armor: "发黄的裹尸布",
         accessory: "颈上的断链",

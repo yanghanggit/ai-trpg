@@ -81,7 +81,7 @@ export async function settlePlayerPlan(
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
   if (!(await isPlayerControlled(db, state.game.id, actor.id))) {
-    throw new GameError("invalid_action", `actor 未被玩家接管: ${actor.name}`);
+    throw new GameError("invalid_action", `actor 没有玩家端绑定: ${actor.name}`);
   }
   // 攒下的换装编辑还没交出去：这个回合只能更新外观（`wait`），或者接着改穿戴。
   const wearOrSubmit = plan.actions.every(

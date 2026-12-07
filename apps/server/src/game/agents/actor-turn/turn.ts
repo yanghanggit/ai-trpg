@@ -95,7 +95,7 @@ export async function runActorTurn(
     throw new GameError("invalid_action", `actor 已死亡: ${current.actor.name}`);
   }
   if (await isPlayerControlled(db, state.game.id, current.actor.id)) {
-    throw new GameError("invalid_action", `actor 已被玩家接管: ${current.actor.name}`);
+    throw new GameError("invalid_action", `actor 由玩家端提交: ${current.actor.name}`);
   }
 
   const memory = await loadAgentMemory(db, state.game.id, "actor", current.actor.id);

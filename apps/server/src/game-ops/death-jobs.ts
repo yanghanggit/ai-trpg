@@ -92,7 +92,6 @@ async function runDeathTask(
         id: task.actorId,
         name: task.actorName,
         stageId: task.stageId,
-        isDefaultPlayer: false,
       },
       {
         service: services.inferenceService,

@@ -580,8 +580,8 @@ export type ActorState = {
   hp: number;
   /** 是否对旁人隐匿：不进名单与被动观察，但仍能自己行动。 */
   concealed: boolean;
-  /** 是否为默认玩家角色；主角死亡时只通知 world，不改变生命周期。 */
-  isDefaultPlayer: boolean;
+  /** 内容指认的主角；主角死亡时只通知 world，不改变生命周期。 */
+  isDefaultPlayerActor: boolean;
   equipment: EquipmentSlots;
   /** 穿戴改过、外观还欠一次重算：玩家回合里「这身还没交出去」。 */
   appearanceStale: boolean;

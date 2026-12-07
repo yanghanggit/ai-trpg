@@ -1128,3 +1128,31 @@ describe("world content validation", () => {
     });
   });
 });
+
+describe("主角", () => {
+  it("要求恰好一个：零个与两个都拒绝", () => {
+    const none = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) => ({ ...actor, isDefaultPlayerActor: false })),
+    };
+    expect(() => parseWorldContent(none)).toThrow(/没有主角/);
+
+    const two = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) => ({ ...actor, isDefaultPlayerActor: true })),
+    };
+    expect(() => parseWorldContent(two)).toThrow(/多个主角/);
+  });
+
+  it("旧名 isDefaultPlayer 被形状校验剥掉，于是成为「没有主角」", () => {
+    const legacy = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) => ({
+        ...actor,
+        isDefaultPlayerActor: undefined,
+        isDefaultPlayer: true,
+      })),
+    };
+    expect(() => parseWorldContent(legacy)).toThrow(/旧名 `isDefaultPlayer` 已改名/);
+  });
+});

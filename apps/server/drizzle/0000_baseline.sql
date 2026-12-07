@@ -41,7 +41,6 @@ CREATE TABLE "actor_controls" (
 	"actor_id" uuid PRIMARY KEY NOT NULL,
 	"game_id" uuid NOT NULL,
 	"player_id" uuid NOT NULL,
-	"controller_type" text DEFAULT 'player' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -78,7 +77,7 @@ CREATE TABLE "actors" (
 	"stats" jsonb NOT NULL,
 	"hp" integer NOT NULL,
 	"death_settled_at" timestamp with time zone,
-	"is_default_player" boolean DEFAULT false NOT NULL,
+	"is_default_player_actor" boolean DEFAULT false NOT NULL,
 	"concealed" boolean DEFAULT false NOT NULL,
 	"equipment" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"appearance_stale" boolean DEFAULT false NOT NULL,
@@ -395,7 +394,7 @@ CREATE UNIQUE INDEX "action_orders_game_active_unique" ON "action_orders" USING 
 CREATE UNIQUE INDEX "actor_conditions_current_unique" ON "actor_conditions" USING btree ("actor_id") WHERE "actor_conditions"."superseded_at" is null;--> statement-breakpoint
 CREATE UNIQUE INDEX "actor_conditions_actor_key_unique" ON "actor_conditions" USING btree ("actor_id","key");--> statement-breakpoint
 CREATE INDEX "actor_conditions_game_created_idx" ON "actor_conditions" USING btree ("game_id","created_at");--> statement-breakpoint
-CREATE UNIQUE INDEX "actor_controls_player_unique" ON "actor_controls" USING btree ("game_id","player_id") WHERE "actor_controls"."controller_type" = 'player';--> statement-breakpoint
+CREATE UNIQUE INDEX "actor_controls_player_unique" ON "actor_controls" USING btree ("game_id","player_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "actor_signature_names_observer_signature_unique" ON "actor_signature_names" USING btree ("observer_actor_id","signature_id");--> statement-breakpoint
 CREATE INDEX "actor_signature_names_game_observer_idx" ON "actor_signature_names" USING btree ("game_id","observer_actor_id");--> statement-breakpoint
 CREATE INDEX "actor_signatures_actor_idx" ON "actor_signatures" USING btree ("actor_id");--> statement-breakpoint

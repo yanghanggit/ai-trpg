@@ -41,7 +41,7 @@ function actor(
     maxHp: 3,
     stats: {},
     concealed: false,
-    isDefaultPlayer: false,
+    isDefaultPlayerActor: false,
     appearance: {},
     signature: { id: `sig-${id}`, seq: 1, form: "人类" },
     equipment: {},

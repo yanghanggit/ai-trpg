@@ -36,13 +36,13 @@ export async function createActors(
 ): Promise<{
   actorRefs: Map<string, OpeningActorRef>;
   prompts: PromptDump[];
-  /** 内容里标了 `isDefaultPlayer` 的那一位：建局时就把座位绑给他。 */
-  playerActorId: string | undefined;
+  /** 内容指认的主角：建局时把玩家端唯一的绑定落到他身上。 */
+  playerActor: OpeningActorRef;
 }> {
   const actorRefs = new Map<string, OpeningActorRef>();
   const prompts: PromptDump[] = [];
   const { gameId, worldId, world, stageIds, now } = input;
-  let playerActorId: string | undefined;
+  let playerActor: OpeningActorRef | undefined;
 
   for (const actor of world.actors) {
     const actorStageId = stageIds.get(actor.stageKey);
@@ -97,8 +97,12 @@ export async function createActors(
       now,
     });
     actorRefs.set(actor.key, { actorId, signatureId, signatureSeq, name: actor.name });
-    if (actor.isDefaultPlayer === true) {
-      playerActorId = actorId;
+    if (actor.isDefaultPlayerActor === true) {
+      // 内容校验已保证恰好一个；这里防绕过校验的写入。
+      if (playerActor) {
+        throw new GameError("invalid_state", `主角不唯一: ${playerActor.name} / ${actor.name}`);
+      }
+      playerActor = { actorId, signatureId, signatureSeq, name: actor.name };
     }
 
     for (const item of actor.inventory) {
@@ -132,7 +136,10 @@ export async function createActors(
     // 开局即在起始舞台：起点算一次到访，起点名字从一开始就是 actor 的知识。
     await recordStageVisit(tx, gameId, actorId, actorStageId, now);
   }
-  return { actorRefs, prompts, playerActorId };
+  if (!playerActor) {
+    throw new GameError("invalid_state", "内容没有主角：需要一个 actor 标 isDefaultPlayerActor");
+  }
+  return { actorRefs, prompts, playerActor };
 }
 
 async function insertActor(
@@ -156,7 +163,7 @@ async function insertActor(
     // 内容只声明 hp：hp 为 0 就是尸体，没有单独的死亡状态可写。
     hp: actor.hp ?? stats.maxHp,
     statusEffects,
-    isDefaultPlayer: actor.isDefaultPlayer ?? false,
+    isDefaultPlayerActor: actor.isDefaultPlayerActor ?? false,
     concealed: actor.concealed ?? false,
     equipment: actor.equipment ?? {},
     knowledgeAccess: [...(actor.knowledgeAccess ?? [])],

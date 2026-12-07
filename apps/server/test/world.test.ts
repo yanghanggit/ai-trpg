@@ -6,7 +6,6 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
-  createGame,
   DEFAULT_STAGE_MAX_ROUNDS,
   DEFAULT_WORLD_MAX_ROUNDS,
   getGameMemories,
@@ -25,7 +24,8 @@ import {
 } from "../src/game/agents/world-turn/tools";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { declaredNames, settleAllDeaths } from "./death-settlement";
-import { TEST_WORLD } from "./test-world";
+import { createGameWithoutSeat } from "./engine-game";
+import { TEST_WORLD, worldWithProtagonist } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -96,7 +96,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
   });
 
   it("任务提示词里的工具名取自工具定义，没有 notify_stage 的世界不提下发", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "世界提示词测试局",
       world: TEST_WORLD,
@@ -121,7 +121,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
   });
 
   it("lets a stage notify the world without changing environment", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "世界通知测试局",
       world: TEST_WORLD,
@@ -146,7 +146,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
   });
 
   it("notifies stages without changing game lifecycle", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "世界裁决测试局",
       world: TEST_WORLD,
@@ -179,7 +179,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
   });
 
   it("treats an explicitly empty world plan as a no-op", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "世界空计划测试局",
       world: TEST_WORLD,
@@ -208,7 +208,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
   });
 
   it("lets a world directive name an actor", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "世界下推名字测试局",
       world: TEST_WORLD,
@@ -231,13 +231,11 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
   });
 
   it("主角死亡只通知 world，不改变生命周期", async () => {
-    const world = {
-      ...TEST_WORLD,
-      actors: TEST_WORLD.actors.map((actor) =>
-        actor.name === "提灯修士" ? { ...actor, isDefaultPlayer: true, hp: 0 } : actor,
-      ),
-    };
-    const created = await createGame(handle.db, {
+    const world = worldWithProtagonist(TEST_WORLD, "提灯修士", (actor) => ({
+      ...actor,
+      hp: 0,
+    }));
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "主角陨落测试局",
       world,
@@ -253,7 +251,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
   });
 
   it("end_game 不再是 world 工具：调用被拒，整局保持 active", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "世界无结束能力测试局",
       world: TEST_WORLD,
@@ -275,7 +273,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
   });
 
   it("fits multiple stage notifications in one turn", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "世界多通知测试局",
       world: TEST_WORLD,
@@ -294,7 +292,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
   });
 
   it("轮次用尽时仍落账已暂存的通知", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "世界轮次耗尽测试局",
       world: TEST_WORLD,

@@ -217,7 +217,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
   });
 
   it("is a plan-level recall the model can trigger without spending its action", async () => {
-    // NPC 回合要求 actor 未被接管：建局绑好的座位先放回去。
+    // NPC 回合要求 actor 没有玩家端绑定：建局绑好的那个先放开。
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "路线工具测试局",

@@ -182,7 +182,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       payload: {},
     });
     expect(control.statusCode).toBe(200);
-    expect(control.json()).toMatchObject({ result: { controllerType: "player" } });
+    expect(control.json()).toMatchObject({ result: { actorId: expect.any(String) } });
 
     // wait 不调模型：这条用例只验证「HTTP → 作业 → 服务层 → 事件流」这条链路。
     const queued = await app.inject({
@@ -228,8 +228,8 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect((messages.json() as { messages: unknown[] }).messages.length).toBeGreaterThan(0);
   });
 
-  it("建局即把座位绑给默认玩家：不调接管也能交动作", async () => {
-    // 玩家端没有「接管」这个动作——界面不给，能力留在控制面。座位是建局的事实。
+  it("建局即把主角的回合交给玩家端：不调调试接管也能交动作", async () => {
+    // 玩家端没有「接管」这个动作；绑定是建局的事实。
     const slug = `${SLUG}-seat`;
     const created = await app.inject({
       method: "POST",
@@ -258,7 +258,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
     expect(await worker.runOnce()).toBe(1);
 
-    // 结算这一关才校验控制权：没绑定会在这里报「actor 未被玩家接管」。
+    // 结算这一关才校验控制权：没绑定会在这里报「actor 没有玩家端绑定」。
     const finished = await app.inject({
       method: "GET",
       url: `/api/v1/games/${slug}/jobs/${jobId}`,

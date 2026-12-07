@@ -114,6 +114,8 @@ export const TEST_WORLD: World = {
         appearance: "斗篷边缘被烧焦，脸上覆着一层洗不净的灰。",
       },
       hp: 12,
+      // 主角：测试世界恰好一个，建局时玩家端的绑定落到他身上。
+      isDefaultPlayerActor: true,
       // 攻击力全部来自源属性：力量 6 = 旧的 strength 0 + damage 6，数值断言不变；
       // 力量如何进入挥击/横扫由专门的用例覆盖。敏捷按 4，用于行动顺位的排序。
       // 防御只能来自装备：旧的角色 block 2 落在那件斗篷上。
@@ -253,3 +255,21 @@ export const TEST_WORLD: World = {
   ],
   actions: ["notify_stage"],
 };
+
+/**
+ * 换主角：匹配的那一位标上，其余清掉（内容要求恰好一个）。
+ */
+export function worldWithProtagonist(
+  world: World,
+  name: string,
+  patch: (actor: World["actors"][number]) => World["actors"][number] = (actor) => actor,
+): World {
+  return {
+    ...world,
+    actors: world.actors.map((actor) =>
+      actor.name === name
+        ? { ...patch(actor), isDefaultPlayerActor: true }
+        : { ...actor, isDefaultPlayerActor: false },
+    ),
+  };
+}

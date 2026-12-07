@@ -356,7 +356,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
       id: scribe.id,
       name: scribe.name,
       stageId: stage.id,
-      isDefaultPlayer: false,
+      isDefaultPlayerActor: false,
     });
     expect(declared).toBe(true);
     const after = await getGameState(handle.db, slug);

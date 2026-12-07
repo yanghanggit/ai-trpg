@@ -90,7 +90,7 @@ export function registerGameCommands(program: Command, ctx: CommandContext): voi
     group: GROUP,
     summary: "用种子 / 内容包 / world JSON 建一局",
     options: [
-      optionalOption("--user <username>", "局主用户名，默认玩家身份"),
+      optionalOption("--user <username>", "局主用户名，默认用玩家身份"),
       optionalOption("--seed <name>", `内置内容包：${Object.keys(CONTENT_PACKS).join(" / ")}`),
       optionalOption("--content-file <path>", "内容包 JSON（含 world 与 knowledge）"),
       optionalOption("--world-file <path>", "只含 world 的 JSON 文件"),
@@ -158,7 +158,7 @@ export function registerGameCommands(program: Command, ctx: CommandContext): voi
   addCommand(program, ctx, {
     name: "view",
     group: GROUP,
-    summary: "读取一局的观看者投影（默认玩家操控的角色）",
+    summary: "读取一局的观看者投影（默认看主角）",
     options: [gameOption(), optionalOption("--actor <ref>", "换一个观看者，默认主角")],
     schema: z.object({ game: z.string(), actor: z.string().trim().min(1).optional() }),
     run: async (input, ctx) => ctx.db((db) => readActorView(db, input.game, input.actor)),
@@ -167,7 +167,7 @@ export function registerGameCommands(program: Command, ctx: CommandContext): voi
   addCommand(program, ctx, {
     name: "log",
     group: GROUP,
-    summary: "读取一局的感知日志（默认玩家操控的角色）",
+    summary: "读取一局的感知日志（默认看主角）",
     options: [gameOption(), optionalOption("--actor <ref>", "换一个观看者，默认主角")],
     schema: z.object({ game: z.string(), actor: z.string().trim().min(1).optional() }),
     run: async (input, ctx) => ctx.db((db) => readActorLog(db, input.game, input.actor)),

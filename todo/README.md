@@ -6,7 +6,7 @@
 
 ## 现在到哪一步
 
-服务器侧闭合：回合全部走作业（入队 → 执行 → 终态 → 可查/可撤/可订阅），有进度、有取消、有推送。web 侧接上了**单步回路**：接管 → 提交一个动作或推进一步（agent 席位）/ 空过（玩家席位） → 终态 → 重读投影与顺位 → 刷新后接上正在跑的回合。
+服务器侧闭合：回合全部走作业（入队 → 执行 → 终态 → 可查/可撤/可订阅），有进度、有取消、有推送。web 侧接上了**单步回路**：提交一个动作或推进一步（agent 席位）/ 空过（玩家席位） → 终态 → 重读投影与顺位 → 刷新后接上正在跑的回合；自己的席位建局即绑，web 不做接管。
 
 运维侧另有一个独立产物 `apps/admin`：身份 / 节点 / 局 / 轨迹 / 事件流 / 记忆 / 系统提示词 / 快照 / 故事各自成页，能推进回合与做危险操作。控制台顶部一张世界图谱（舞台图），点进去按舞台 → actor → 道具逐层看；推进面板只有一个「推一步」按钮，旁边选下一条顺位用哪种布局：它自己开顺位、推名单上的人与他的舞台、补 world 收尾、删除重开；面板上是按计划排的编排表，舞台跟着人走，走过没有来自回合账（`action_order_turns`）。顺位改成了「一个时刻的快照 + 一份不改的计划」：一遍走完即收尾，删除后重开，三条入口（web、admin、两条 CLI）都照这五步走。布局有两种：`line`（全体一条线）与 `lanes`（每个舞台一条线，线间无序）——web 开顺位用 `lanes`，admin 可在面板上选，CLI 用 `--strategy`；读出归一成「名单」，所以客户端只有一处循环，没有按布局分支的推进路径。它还缺的是「撤掉正在跑的作业」、作业总览与图谱的检索框。后台现在与 web、服务端一样监听 `0.0.0.0`，能走局域网；代价是那道「只听本机」的墙换成了共享口令 `ADMIN_TOKEN`（`x-admin-token`），它不是身份——同一台机器上的多个观看者仍是同一个 `admin`。
 
@@ -32,7 +32,7 @@ web 还没做的是「让回路在真界面里顺滑」：普通动作的提交�
 - `pnpm test`：server + web + admin 三套；`pnpm typecheck`；`pnpm lint`（biome + 端口 + mock 隔离 + 客户端范围 + markdown）
 - `pnpm gen:api`：重生成 `packages/api-client`（契约改动后必须跑，生成物已 gitignore）
 - `pnpm --filter @ai-trpg/server jobs:prune`：只报告孤儿作业；加 `--apply` 才真删
-- `pnpm agent:api --help`：开发期 HTTP 客户端，逐条对应业务端点（回合、作业、顺位、接管、玩家动作）
+- `pnpm agent:api --help`：开发期 HTTP 客户端，逐条对应业务端点（回合、作业、顺位、调试接管、玩家动作）
 
 ## 关键文件
 
@@ -48,4 +48,4 @@ web 还没做的是「让回路在真界面里顺滑」：普通动作的提交�
 
 ## 现在的验证位置
 
-`apps/server` 907 passed / 1 skipped，`apps/web` 150 passed，`apps/admin` 57 passed；`pnpm typecheck`、`pnpm lint` 全绿。数据库只有一份基线迁移（`apps/server/drizzle/0000_baseline.sql`），改 schema 的方式见 `docs/database.md` 与待办里的说明。
+`apps/server` 933 passed / 1 skipped，`apps/web` 193 passed，`apps/admin` 57 passed；`pnpm typecheck`、`pnpm lint` 全绿。数据库只有一份基线迁移（`apps/server/drizzle/0000_baseline.sql`），改 schema 的方式见 `docs/database.md` 与待办里的说明。

@@ -231,8 +231,8 @@ export const actors = pgTable("actors", {
   hp: integer("hp").notNull(),
   /** 死亡阶段已处理的时间；null 表示 `hp === 0` 但还没收尾。 */
   deathSettledAt: timestamp("death_settled_at", { withTimezone: true }),
-  /** 默认玩家角色；该角色死亡时整局结束。 */
-  isDefaultPlayer: boolean("is_default_player").notNull().default(false),
+  /** 内容指认的主角（建局时冻结）；主角死亡只向 world 发一条通知，不改变生命周期。 */
+  isDefaultPlayerActor: boolean("is_default_player_actor").notNull().default(false),
   /** 对旁人隐匿：不进入 actor 名单与被动观察；仍由自己行动。 */
   concealed: boolean("concealed").notNull().default(false),
   equipment: jsonb("equipment").$type<EquipmentSlots>().notNull().default({}),
@@ -569,15 +569,12 @@ export const actorControls = pgTable(
     playerId: uuid("player_id")
       .notNull()
       .references(() => gamePlayers.id, { onDelete: "cascade" }),
-    controllerType: text("controller_type").notNull().default("player"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    // 一个玩家在同一局里只有一个席位：接管新的就要放开旧的。
-    uniqueIndex("actor_controls_player_unique")
-      .on(table.gameId, table.playerId)
-      .where(sql`${table.controllerType} = 'player'`),
+    // 一个玩家在一局里只绑一位：绑新的就要放开旧的。没有行 = 引擎跑循环。
+    uniqueIndex("actor_controls_player_unique").on(table.gameId, table.playerId),
   ],
 );
 

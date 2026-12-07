@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { MAX_DIALOGUE_ACTIONS_PER_TURN } from "../src/game/kernel/limits";
 import { DEMO_USER } from "../src/identity";
-import { TEST_WORLD } from "./test-world";
+import { TEST_WORLD, worldWithProtagonist } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
@@ -16,15 +16,14 @@ import { snapshotGame } from "../src/debug/snapshot-game";
 import {
   type ActorAction,
   type ActorPlan,
-  createGame,
   getGameMemories,
   getGameState,
-  releaseActorControl,
   runActorTurn,
   settleActorPlan,
 } from "../src/game";
 import { formatForm } from "../src/game/agents/appearance/form";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { createGameWithoutSeat } from "./engine-game";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -111,7 +110,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("runs two NPCs from isolated memory, lets them speak and move", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "灰烬测试局",
       world: TEST_WORLD,
@@ -258,7 +257,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
           : actor,
       ),
     };
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "开局简报测试局",
       world,
@@ -279,7 +278,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("materializes skill actions into the actor at creation", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "技艺物化测试局",
       world: TEST_WORLD,
@@ -296,7 +295,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("only exposes actions the actor is allowed to use", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "能力过滤测试局",
       world: BELL_MONASTERY_WORLD,
@@ -326,8 +325,6 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(keeperService.tools).not.toContain("wear");
 
     // 世界知识检索对所有 actor 开放，不按角色开关；返回范围由知识标签决定。
-    // 建局即把座位绑给默认玩家；这里要看的是 agent 回合，先把座位放回去。
-    await releaseActorControl(handle.db, created.game.slug, "无名者");
     const corpseService = new ToolCaptureService();
     await runActorTurn(handle.db, created.game.slug, "无名者", { service: corpseService });
     expect(corpseService.tools).toContain("steal");
@@ -375,7 +372,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("rejects a plan with more actions than the per-turn cap", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "行动条数上限测试局",
       world: TEST_WORLD,
@@ -410,7 +407,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("对话动作不占非对话名额：一个回合可以连说几句", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "对话连说测试局",
       world: TEST_WORLD,
@@ -444,7 +441,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("一个回合里先走再说：每句话按它自己那一刻的舞台落账", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "多动作顺序测试局",
       world: TEST_WORLD,
@@ -484,7 +481,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("对话超过额度时整份拒绝，不落任何一句", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "对话条数上限测试局",
       world: TEST_WORLD,
@@ -516,7 +513,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("applies queued actions when the loop runs out of rounds without finish_turn", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "轮次用尽测试局",
       world: TEST_WORLD,
@@ -555,7 +552,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("emits a public event for wait", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "等待事件测试局",
       world: TEST_WORLD,
@@ -578,7 +575,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("applies strike using damage and block, and writes combat feedback", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "攻击测试局",
       world: TEST_WORLD,
@@ -619,7 +616,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("materializes stage items and places the player in the coffin", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "故事结构测试局",
       world: BELL_MONASTERY_WORLD,
@@ -644,7 +641,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
           : actor,
       ),
     };
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "死亡测试局",
       world,
@@ -668,29 +665,21 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     ).rejects.toThrow("已死亡");
   });
 
-  it("notifies the world when the default player actor dies", async () => {
-    const world = {
-      ...TEST_WORLD,
-      actors: TEST_WORLD.actors.map((actor) =>
-        actor.name === "提灯修士"
-          ? {
-              ...actor,
-              isDefaultPlayer: true,
-              hp: 1,
-              stats: { ...actor.stats, maxHp: 1, block: 0 },
-            }
-          : actor,
-      ),
-    };
-    const created = await createGame(handle.db, {
+  it("notifies the world when the protagonist dies", async () => {
+    const world = worldWithProtagonist(TEST_WORLD, "提灯修士", (actor) => ({
+      ...actor,
+      hp: 1,
+      stats: { ...actor.stats, maxHp: 1, block: 0 },
+    }));
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
-      name: "默认玩家死亡测试局",
+      name: "主角死亡测试局",
       world,
     });
     const defaultPlayer = created.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    expect(defaultPlayer?.isDefaultPlayer).toBe(true);
+    expect(defaultPlayer?.isDefaultPlayerActor).toBe(true);
 
     const service = new ScriptedNpcService([{ actions: [strikeAction("提灯修士")] }]);
     const result = await runActorTurn(handle.db, created.game.slug, "守烬人", { service });
@@ -701,7 +690,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("runs one action per turn, so move then talk takes two turns", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "单动作回合测试局",
       world: TEST_WORLD,
@@ -746,7 +735,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("drops the second action when a plan carries more than the cap", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "多余行动丢弃测试局",
       world: TEST_WORLD,
@@ -797,7 +786,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         { observer: "silent-scribe", subject: "bystander-b", name: "旁听者" },
       ],
     };
-    const game = await createGame(handle.db, {
+    const game = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "旁听测试局",
       world,

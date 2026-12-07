@@ -96,7 +96,7 @@ export type GameGraphActor = {
   maxHp: number;
   stats: GameGraphEntity;
   concealed: boolean;
-  isDefaultPlayer: boolean;
+  isDefaultPlayerActor: boolean;
   appearance: GameGraphEntity;
   signature: { id: string; seq: number; form: string };
   equipment: GameGraphEntity;
@@ -183,7 +183,7 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
         maxHp: actor.stats.maxHp,
         stats: actor.stats,
         concealed: actor.concealed,
-        isDefaultPlayer: actor.isDefaultPlayer,
+        isDefaultPlayerActor: actor.isDefaultPlayerActor,
         appearance: actor.appearance,
         signature: actor.signature,
         equipment: actor.equipment,

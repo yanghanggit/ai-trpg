@@ -1,5 +1,5 @@
 /**
- * 座位接管：一个玩家在同一局里只有一个席位。
+ * 玩家绑定：一个玩家在一局里只绑一位。
  *
  * 需要 TEST_DATABASE_URL；未配置时整组跳过。
  */
@@ -24,7 +24,7 @@ import { TEST_WORLD } from "./test-world";
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 const SLUG = `control-test-${Date.now()}`;
 
-describe.skipIf(!testDatabaseUrl)("座位接管", () => {
+describe.skipIf(!testDatabaseUrl)("玩家绑定", () => {
   let handle: DatabaseHandle;
 
   beforeAll(async () => {
@@ -35,7 +35,7 @@ describe.skipIf(!testDatabaseUrl)("座位接管", () => {
     await createGame(handle.db, {
       username: DEMO_USER.username,
       slug: SLUG,
-      name: "座位接管用例局",
+      name: "玩家绑定用例局",
       world: TEST_WORLD,
     });
   });
@@ -58,7 +58,7 @@ describe.skipIf(!testDatabaseUrl)("座位接管", () => {
     return actor.id;
   }
 
-  it("接管第二个 actor 就放开第一个：同一局只有一个席位", async () => {
+  it("绑第二个 actor 就放开第一个：同一局只有一条绑定", async () => {
     const meta = await getGameMeta(handle.db, SLUG);
     const [first, second] = [await actorIdOf("守烬人"), await actorIdOf("缄默抄经人")];
 
@@ -66,7 +66,7 @@ describe.skipIf(!testDatabaseUrl)("座位接管", () => {
     expect(await isPlayerControlled(handle.db, meta.id, first)).toBe(true);
 
     await takeActorControl(handle.db, SLUG, "缄默抄经人");
-    // 新的接管生效，旧的回到 agent 控制。
+    // 新绑定生效，旧的回到 agent 控制。
     expect(await isPlayerControlled(handle.db, meta.id, second)).toBe(true);
     expect(await isPlayerControlled(handle.db, meta.id, first)).toBe(false);
 
@@ -87,7 +87,6 @@ describe.skipIf(!testDatabaseUrl)("座位接管", () => {
         actorId: other,
         gameId: meta.id,
         playerId: meta.playerId,
-        controllerType: "player",
       }),
     ).rejects.toThrow();
   });

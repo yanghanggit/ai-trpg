@@ -87,7 +87,7 @@ export async function declareDeath(
   if (!declared) {
     return false;
   }
-  if (actor.isDefaultPlayer) {
+  if (actor.isDefaultPlayerActor) {
     await notifyWorldOfPlayerDeath(db, gameId, actor, trace, logger);
   }
   return true;

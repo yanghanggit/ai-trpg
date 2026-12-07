@@ -21,7 +21,8 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame, runActorTurn } from "../src/game";
+import { runActorTurn } from "../src/game";
+import { createGameWithoutSeat } from "./engine-game";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -235,7 +236,7 @@ describe.skipIf(!testDatabaseUrl)("unarmed attack options", () => {
   });
 
   const promptFor = async (world: typeof TEST_WORLD, actorRef: string, name: string) => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name,
       world,

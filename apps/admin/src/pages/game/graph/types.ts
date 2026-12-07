@@ -30,7 +30,7 @@ export type ActorNodeData = {
   control?: "agent" | "player";
   alive: boolean;
   concealed: boolean;
-  isDefaultPlayer: boolean;
+  isDefaultPlayerActor: boolean;
   isNext: boolean;
 };
 

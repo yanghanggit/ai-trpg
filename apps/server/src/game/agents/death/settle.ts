@@ -77,7 +77,7 @@ const PHASE_LABELS = {
 /** 子阶段失败：写日志与轨迹，并把原因交给调用方决定落进哪条记录。 */
 async function reportFailure(
   phase: keyof typeof PHASE_LABELS,
-  actor: PendingDeath,
+  actor: { name: string },
   reason: string,
   options: DeathSettlementOptions,
   cause?: unknown,
@@ -140,7 +140,7 @@ export async function declareDeathSafely(
 export async function settleDeathArtifacts(
   db: Database,
   gameId: string,
-  actor: PendingDeath,
+  actor: Pick<PendingDeath, "id" | "name" | "stageId">,
   options: DeathSettlementOptions = {},
 ): Promise<DeathArtifactResult> {
   const { service, trace } = options;

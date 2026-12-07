@@ -100,7 +100,7 @@ const gameGraphActorSchema = z
     maxHp: z.number(),
     stats: entitySchema,
     concealed: z.boolean(),
-    isDefaultPlayer: z.boolean(),
+    isDefaultPlayerActor: z.boolean(),
     appearance: entitySchema,
     signature: z.object({ id: z.string(), seq: z.number(), form: z.string() }),
     equipment: entitySchema,

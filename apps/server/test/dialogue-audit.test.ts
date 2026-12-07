@@ -330,7 +330,7 @@ describe.skipIf(!testDatabaseUrl)("dialogue audit", () => {
   it("does not call the judge for an actor that is not player-controlled", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
-      name: "未接管审核测试局",
+      name: "未绑定审核测试局",
       world: BELL_MONASTERY_WORLD,
     });
     let calls = 0;
@@ -347,7 +347,7 @@ describe.skipIf(!testDatabaseUrl)("dialogue audit", () => {
         { targetActorRef: "小狗“煤渣”", message: "测试。" },
         { judge },
       ),
-    ).rejects.toThrow(/未被玩家接管/);
+    ).rejects.toThrow(/没有玩家端绑定/);
     expect(calls).toBe(0);
     expect(await blocksFor(created.game.id)).toHaveLength(0);
   });

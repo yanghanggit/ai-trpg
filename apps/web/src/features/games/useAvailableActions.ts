@@ -8,7 +8,7 @@ export type ViewerAction = components["schemas"]["ViewerAction"];
 /**
  * 某个角色此刻能用的动作。
  *
- * 观看者自己是谁由容器给（投影里有），所以这里显式传 actor，不靠服务端猜默认玩家。
+ * 观看者自己是谁由容器给（投影里有），所以这里显式传 actor，不靠服务端猜主角。
  * 换装、捡起道具都会改变这份清单，所以它单列一个 query key，与观看者投影分开重读。
  */
 export function useAvailableActions(slug: string, actor: string) {

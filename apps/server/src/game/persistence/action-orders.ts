@@ -159,10 +159,7 @@ export async function listOrderParticipants(
       controlledBy: actorControls.actorId,
     })
     .from(actors)
-    .leftJoin(
-      actorControls,
-      and(eq(actorControls.actorId, actors.id), eq(actorControls.controllerType, "player")),
-    )
+    .leftJoin(actorControls, eq(actorControls.actorId, actors.id))
     .where(inArray(actors.id, [...actorIds]));
   return new Map(
     rows.map((row) => [

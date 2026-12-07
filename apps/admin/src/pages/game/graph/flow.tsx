@@ -223,7 +223,7 @@ export function stageFlow(
             }),
         alive: entry?.alive ?? actor.hp > 0,
         concealed: actor.concealed,
-        isDefaultPlayer: actor.isDefaultPlayer,
+        isDefaultPlayerActor: actor.isDefaultPlayerActor,
         isNext: entry?.isNext ?? false,
       },
       ...ACTOR_NODE,

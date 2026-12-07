@@ -1,5 +1,5 @@
 /**
- * 开发期业务 API：一局的状态、接管、玩家动作、回合推进与排查。
+ * 开发期业务 API：一局的状态、玩家动作、回合推进、调试接管与排查。
  *
  * 这一层只做三件事：解析参数、校验身份、把调用交给 `game-ops`。
  * 输出与 `agent-game` 的命令信封一致，`agent:api` 因此可以逐命令对照。
@@ -317,8 +317,8 @@ export async function requireGameAccess(
 /**
  * 以角色身份写入的门：只有局主能过，运维不能。
  *
- * 读与推进走 `requireGameAccess`；这条只挂在接管、释手与玩家动作上。接管的席位记在
- * 这一局的玩家行上，运维接管等于替玩家开一个席位。
+ * 读与推进走 `requireGameAccess`；这条只挂在玩家动作与调试接管上。
+ * 运维不接管任何角色，它只读、只推进没人玩的局。
  */
 export async function requireGameOwner(
   db: Database,
@@ -859,14 +859,16 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       },
     );
 
-    // ------------------------------------------------------------ 接管与玩家动作
+    // ------------------------------------------------- 玩家动作与调试接管
+
+    // 这两个端点是开发期调试入口（`agent:api take-control` / `release-control`），不是游戏机制。
 
     app.post(
       "/games/:game/actors/:actor/control",
       {
         schema: {
           tags: ["actions"],
-          summary: "把 actor 标记为玩家接管",
+          summary: "开发调试：把某一位的回合临时交给玩家端",
           params: actorParams,
           response: { 200: actorTurnResponse },
         },
@@ -883,7 +885,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["actions"],
-          summary: "解除玩家接管",
+          summary: "开发调试：解除上一条临时绑定",
           params: actorParams,
           response: { 200: actorTurnResponse },
         },
@@ -975,7 +977,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         schema: {
           tags: ["turns"],
           summary: "记空回合：账上留一笔，不产生动作",
-          description: "跳过失败的一轮、或玩家席位这一趟没动手。",
+          description: "跳过失败的一轮、或玩家端这一趟没动手。",
           params: gameParams,
           body: passTurnBody,
           response: { 200: z.object({ results: resultsSchema }) },

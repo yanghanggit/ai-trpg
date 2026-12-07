@@ -25,7 +25,7 @@ export default function ActorInspector({ actor, entry, onItemClick }: Props) {
         <p className="muted">
           <code>#{actor.seq}</code> · <code>{actor.key}</code>
           {actor.concealed ? " · 隐匿" : ""}
-          {actor.isDefaultPlayer ? " · 默认玩家" : ""}
+          {actor.isDefaultPlayerActor ? " · 主角" : ""}
         </p>
       </header>
 

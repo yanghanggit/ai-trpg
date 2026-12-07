@@ -25,19 +25,18 @@ export function allActors(state: GameStateSlice): ActorWithStage[] {
 }
 
 /**
- * 玩家操控的那个角色：内容里标记 `isDefaultPlayer` 的 actor。
+ * 主角：内容里指认的那个 actor（设计上的主角，也是叙事主角）。
  *
- * 标记在内容层是可选的，所以没有主角是合法状态（返回 `undefined`）；多个则算内容错误。
+ * 内容校验保证恰好一个；这里对运行时状态再断言一次。
  */
-export function defaultPlayerActor(state: GameStateSlice): ActorWithStage | undefined {
-  const matches = allActors(state).filter(({ actor }) => actor.isDefaultPlayer);
-  if (matches.length > 1) {
-    throw new GameError(
-      "invalid_state",
-      `默认玩家角色不唯一: ${matches.map(({ actor }) => actor.name).join(" / ")}`,
-    );
+export function defaultPlayerActor(state: GameStateSlice): ActorWithStage {
+  const matches = allActors(state).filter(({ actor }) => actor.isDefaultPlayerActor);
+  if (matches.length !== 1) {
+    throw new GameError("invalid_state", `世界必须恰好有一个主角，现在是 ${matches.length} 个`);
   }
-  return matches[0];
+  const [match] = matches;
+  assert(match, "主角定位结果为空");
+  return match;
 }
 
 /** 按真名定位；名字重复时直接拒绝，不退回 id 或编号。 */

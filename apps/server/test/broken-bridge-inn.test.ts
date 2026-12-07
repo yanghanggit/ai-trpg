@@ -31,9 +31,9 @@ describe("broken-bridge-inn seed world", () => {
     expect(world.stages.map((entry) => entry.name)).toEqual(["炉厅", "灶房", "后院"]);
     expect(world.actors.map((entry) => entry.name)).toEqual(["温娜", "戈特", "无名旅人"]);
     expect(world.actors.every((entry) => entry.stageKey === "hearth-room")).toBe(true);
-    expect(world.actors.filter((entry) => entry.isDefaultPlayer).map((entry) => entry.key)).toEqual(
-      ["traveler"],
-    );
+    expect(
+      world.actors.filter((entry) => entry.isDefaultPlayerActor).map((entry) => entry.key),
+    ).toEqual(["traveler"]);
 
     // 环：炉厅 ↔ 灶房 ↔ 后院 ↔ 炉厅。每对舞台一条通道，两个方向都通。
     const pairs = world.passages.map((passage) => [passage.from, passage.to].sort().join("|"));

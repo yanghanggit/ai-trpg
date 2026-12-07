@@ -4,7 +4,6 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
-  createGame,
   getGameMemories,
   getGameState,
   loadAgentMemory,
@@ -18,6 +17,7 @@ import {
 import type { World } from "../src/game/world-definition";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { createGameWithoutSeat } from "./engine-game";
 import { memoryBody } from "./memory-content";
 import { TEST_WORLD } from "./test-world";
 
@@ -122,7 +122,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
   };
 
   it("records the final stage, visible addresses and stage items after an action", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "记忆状态快照测试局",
       world: TEST_WORLD,
@@ -142,7 +142,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
   });
 
   it("lists stage items by public name in the snapshot", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "记忆状态快照道具局",
       world: ITEM_WORLD,
@@ -157,7 +157,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
   });
 
   it("attaches the same state snapshot to a rejected plan", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "记忆状态快照拒绝局",
       world: TEST_WORLD,
@@ -176,7 +176,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
   });
 
   it("keeps the stage snapshot out of cognition memories", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "认知不带现场局",
       world: TEST_WORLD,
@@ -199,7 +199,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
   });
 
   it("keeps the action result snapshot while cognition turns stay clean", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "认知与动作两回合局",
       world: TEST_WORLD,
@@ -227,7 +227,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
   });
 
   it("keeps cognition out of the state snapshot inside one plan", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "同计划混合局",
       world: TEST_WORLD,
@@ -268,7 +268,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
   });
 
   it("gives an autonomous NPC the same state snapshot", async () => {
-    const created = await createGame(handle.db, {
+    const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "自主 NPC 记忆状态快照局",
       world: TEST_WORLD,

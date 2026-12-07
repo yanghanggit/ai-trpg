@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEMO_USER } from "../src/identity";
-import { TEST_WORLD } from "./test-world";
+import { TEST_WORLD, worldWithProtagonist } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
@@ -442,16 +442,14 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     expect(state.messages.filter((message) => message.kind === "death")).toHaveLength(1);
   });
 
-  it("默认玩家死亡只通知 world，是否收尾留给 world 回合", async () => {
-    const world = {
-      ...TEST_WORLD,
-      actors: TEST_WORLD.actors.map((actor) =>
-        actor.name === "提灯修士" ? { ...actor, isDefaultPlayer: true, hp: 0 } : actor,
-      ),
-    };
+  it("主角死亡只通知 world，是否收尾留给 world 回合", async () => {
+    const world = worldWithProtagonist(TEST_WORLD, "提灯修士", (actor) => ({
+      ...actor,
+      hp: 0,
+    }));
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
-      name: "默认玩家离线死亡测试局",
+      name: "主角离线死亡测试局",
       world,
     });
 
@@ -468,12 +466,10 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
   });
 
   it("world 缺记忆时主角死亡照样宣布，通知失败不回滚认领", async () => {
-    const world = {
-      ...TEST_WORLD,
-      actors: TEST_WORLD.actors.map((actor) =>
-        actor.name === "提灯修士" ? { ...actor, isDefaultPlayer: true, hp: 0 } : actor,
-      ),
-    };
+    const world = worldWithProtagonist(TEST_WORLD, "提灯修士", (actor) => ({
+      ...actor,
+      hp: 0,
+    }));
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "主角死亡通知失败测试局",
@@ -498,22 +494,14 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
   });
 
   it("外观失败不阻塞主角死亡的通知，失败结果交给调用方", async () => {
-    const world = {
-      ...TEST_WORLD,
-      actors: TEST_WORLD.actors.map((actor) =>
-        actor.name === "提灯修士"
-          ? {
-              ...actor,
-              isDefaultPlayer: true,
-              hp: 1,
-              stats: { ...actor.stats, maxHp: 1, block: 0 },
-            }
-          : actor,
-      ),
-    };
+    const world = worldWithProtagonist(TEST_WORLD, "提灯修士", (actor) => ({
+      ...actor,
+      hp: 1,
+      stats: { ...actor.stats, maxHp: 1, block: 0 },
+    }));
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
-      name: "默认玩家死亡外观失败测试局",
+      name: "主角死亡外观失败测试局",
       world,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
@@ -974,7 +962,7 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
         targetActorRef: "守烬人",
         itemName: "铅封提灯",
       }),
-    ).rejects.toThrow("未被玩家接管");
+    ).rejects.toThrow("没有玩家端绑定");
 
     await takeActorControl(handle.db, created.game.slug, "提灯修士");
     await expect(playerWait(handle.db, created.game.slug, "提灯修士")).rejects.toThrow("已死亡");

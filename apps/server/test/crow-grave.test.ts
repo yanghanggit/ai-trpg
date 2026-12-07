@@ -21,14 +21,14 @@ function actor(key: string) {
 }
 
 describe("crow-grave seed world", () => {
-  it("keeps three actors in the graveyard and exactly one default player", () => {
+  it("keeps three actors in the graveyard and exactly one protagonist", () => {
     expect(world.worldName).toBe("鸦葬岗的故事");
     expect(world.stages.map((item) => item.name)).toEqual(["鸦葬岗", "守夜塔", "封尸窖"]);
     expect(world.actors.map((item) => item.name)).toEqual(["收尸人卡尔", "鸦猎薇拉", "拾骨人伊莱"]);
     expect(world.actors.every((item) => item.stageKey === "graveyard")).toBe(true);
-    expect(world.actors.filter((item) => item.isDefaultPlayer).map((item) => item.key)).toEqual([
-      "eli",
-    ]);
+    expect(
+      world.actors.filter((item) => item.isDefaultPlayerActor).map((item) => item.key),
+    ).toEqual(["eli"]);
     expect(actor("eli").statusEffects).toMatchObject([
       {
         key: "grave-rot",

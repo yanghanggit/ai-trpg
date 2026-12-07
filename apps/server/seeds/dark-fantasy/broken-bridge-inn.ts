@@ -278,7 +278,7 @@ key：drenched
       hp: 20,
       stats: { maxHp: 20, strength: 10, wisdom: 6, agility: 6, damage: 0, block: 0 },
       // 开局不带状态效果：他的「淋湿」由后院施予。
-      isDefaultPlayer: true,
+      isDefaultPlayerActor: true,
       // 开局穿戴与签名外观一致：旧斗篷在身上，围巾在脖子上。
       equipment: {
         armor: "旧斗篷",
