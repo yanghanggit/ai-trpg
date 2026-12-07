@@ -222,6 +222,8 @@ export type PlayerActionOutput = {
   state: ActorTurnResult["state"];
   /** 这次动作之后是否需要补一个舞台回合。 */
   needsStage: boolean;
+  /** 需要舞台回合时推哪一处；省略为出处。 */
+  stage?: { id: string; name: string };
   /** 回合结束时公共事件流里最大的序号；客户端从这里往后拉新事件。 */
   messageCursor: number;
   death?: DeathSettlement[];
@@ -236,6 +238,7 @@ export function playerActionOutput(result: ActorTurnResult): PlayerActionOutput 
     plan: result.plan,
     state: result.state,
     needsStage: result.needsStage,
+    ...(result.stage === undefined ? {} : { stage: result.stage }),
     messageCursor: result.messageCursor,
     ...(result.death === undefined ? {} : { death: result.death }),
     ...(result.deathTasks === undefined ? {} : { deathTasks: result.deathTasks }),
@@ -329,6 +332,8 @@ export type ActorTurnOutput = {
   loopSuccess: boolean;
   /** 这次落账后是否需要补一个舞台回合。 */
   needsStage: boolean;
+  /** 需要舞台回合时推哪一处；省略为出处。 */
+  stage?: { id: string; name: string };
   state: GameStateSlice;
   messageCursor: number;
   death?: DeathSettlement[];
@@ -350,6 +355,7 @@ function actorTurnOutput(result: ActorTurnResult): ActorTurnOutput {
     plan: result.plan,
     loopSuccess: result.loopSuccess,
     needsStage: result.needsStage,
+    ...(result.stage === undefined ? {} : { stage: result.stage }),
     state: result.state,
     messageCursor: result.messageCursor,
     ...(result.death === undefined ? {} : { death: result.death }),

@@ -22,6 +22,7 @@ const turnJobResultSchema = z
     messageCursor: z.number().optional(),
     actions: z.array(z.string()).optional(),
     needsStage: z.boolean().optional(),
+    stage: z.object({ id: z.string(), name: z.string() }).optional(),
     loopSuccess: z.boolean().optional(),
     dialogueBlocked: z
       .object({

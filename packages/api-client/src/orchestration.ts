@@ -3,7 +3,7 @@
  *
  * 次序归客户端（`docs/action-order.md`）；服务器只给计划与读数。两条约束：
  * 「该谁了」是名单——`line` 恒不超过一项，`lanes` 每条车道一项，推进只有一条路；
- * 舞台只在回合结果要求时推，且推的是他动手的那一处。
+ * 舞台只在回合结果要求时推：推结果指定的那一处，没指定就是动手的那一处。
  *
  * 一轮的格式固定成一次请求一件事，客户端在两发之间重读：GET 拿计划与折出来的读数，
  * POST 做一件事。所以这里不需要在本地记任何进度——进度就是那份读数。
@@ -96,6 +96,11 @@ export function needsStageOf(job: TurnJob): boolean {
   return job.result?.needsStage ?? true;
 }
 
+/** 结果指定的表达舞台：位移是到达地，其余是出处。 */
+export function expressStageOf(job: TurnJob): { id: string; name: string } | undefined {
+  return job.result?.stage;
+}
+
 /** 视图过期是我们自己簿记的错：重读一次就能继续，不是这一回合的失败。 */
 function isStaleView(error: unknown): boolean {
   return error instanceof TurnJobFailure && error.code === "stale_view";
@@ -132,8 +137,8 @@ async function pushOne(
     return { steps: ["pass"] };
   }
 
-  // 舞台要在回合之前读：move 会当场换舞台，事后再读就是到达地，而该推的是事发地。
-  const stage = stageOfActor(await port.readStageMap(), next.actorId);
+  // 出处要在回合之前读：move 当场换舞台，事后读到的就是到达地。
+  const before = stageOfActor(await port.readStageMap(), next.actorId);
 
   const npcJob = await port.runTurn({
     kind: "npc",
@@ -142,6 +147,7 @@ async function pushOne(
   });
   const steps: AdvanceStepKind[] = ["npc"];
 
+  const stage = expressStageOf(npcJob) ?? before;
   if (stage !== undefined && needsStageOf(npcJob)) {
     // 不带视图版本：上一回合已经改过世界。
     await port.runTurn({ kind: "stage", stage: stage.id, stageName: stage.name });
@@ -231,18 +237,18 @@ async function advanceAllLanes(port: AdvancePort): Promise<AdvanceResult> {
 /**
  * 玩家动作之后的编排：动作已经由玩家提交并落账，这里只补它欠的 stage 与 world。
  *
- * 舞台取**动作之前**所在的那一处：move 已把 actor 送到别处，事后再读就是到达地。
- * 这与 NPC 分支「推他动手时所在的舞台」同一口径。`needsStage` 来自玩家动作作业的结果；
- * 不需要舞台时仍然检查 world 是否该收尾。
+ * `stage` 是动作之前所在的那一处（move 已把人送走，事后再读就是到达地）；作业结果
+ * 指定了表达舞台时以结果为准。不需要舞台时仍然检查 world 是否该收尾。
  */
 export async function advanceAfterPlayer(
   port: AdvancePort,
   stage: { id: string; name: string },
-  options: { needsStage?: boolean } = {},
+  options: { needsStage?: boolean; expressStage?: { id: string; name: string } } = {},
 ): Promise<AdvanceResult> {
   const steps: AdvanceStepKind[] = [];
   if (options.needsStage ?? true) {
-    await port.runTurn({ kind: "stage", stage: stage.id, stageName: stage.name });
+    const express = options.expressStage ?? stage;
+    await port.runTurn({ kind: "stage", stage: express.id, stageName: express.name });
     steps.push("stage");
   }
   const closed = await runWorldIfPending(port, await port.readState());

@@ -944,6 +944,8 @@ export type ActorTurnResult = TurnDelivery & {
   loopSuccess: boolean;
   /** 这次落账后游戏编排是否需要补一个舞台回合；未落账时为 false。 */
   needsStage: boolean;
+  /** 需要舞台回合时表达的那一处；省略为动手时所在的舞台。 */
+  stage?: { id: string; name: string };
   /**
    * 这一回合的台词被审核挡下了：`plan` 里已经没有它们，其余动作照常落账。
    *

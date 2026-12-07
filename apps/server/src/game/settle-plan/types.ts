@@ -291,6 +291,8 @@ export type SettlePlanResult = {
    * 不落账时为 undefined；成功但全是本地/无舞台后果的动作时也明确给 false。
    */
   needsStage?: boolean;
+  /** 需要舞台回合时表达的那一处；省略为动手时所在的舞台。 */
+  stage?: { id: string; name: string } | null;
   /** 落账前这一位就立着：外观欠一次重算（玩家攒下的换装编辑）。 */
   appearanceStale?: boolean;
   /** 实际落账的动作事件（事务提交后才写轨迹）。 */

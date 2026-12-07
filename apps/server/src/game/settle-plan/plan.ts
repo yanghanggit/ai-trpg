@@ -259,6 +259,7 @@ export async function settlePlan(
     const pendingMemory: { content: string; metadata: Record<string, unknown> }[] = [];
     const killed = new Map<string, DeathTrigger>();
     let needsStage = false;
+    let expressStage: { id: string; name: string } | null = null;
 
     for (const [actionIndex, action] of resolved.actions.entries()) {
       const spec = actionSpec(action.kind);
@@ -293,6 +294,8 @@ export async function settlePlan(
         (typeof stagePolicy === "function" ? stagePolicy(result) : stagePolicy)
       ) {
         needsStage = true;
+        // 多个动作时取最后一个的声明。
+        expressStage = spec.expressStage?.(action) ?? null;
       }
       for (const outcome of result.outcomes ?? []) {
         if (outcome.targetDied) {
@@ -444,6 +447,7 @@ export async function settlePlan(
       affixRequests,
       applied,
       needsStage,
+      stage: expressStage,
       ...(staleAtStart ? { appearanceStale: true } : {}),
       ...(killed.size === 0 ? {} : { killed: [...killed.values()] }),
     };

@@ -19,6 +19,8 @@ export type TurnJobResult = {
   messageCursor?: number;
   actions?: string[];
   needsStage?: boolean;
+  /** 需要舞台回合时推哪一处；省略为出处。 */
+  stage?: { id: string; name: string };
 };
 
 export type TurnJob = {

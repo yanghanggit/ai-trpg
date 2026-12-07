@@ -142,10 +142,18 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
       const runTurn = async (
         path: string,
         body: Record<string, unknown>,
-      ): Promise<{ failure: string | null; needsStage: boolean }> => {
+      ): Promise<{
+        failure: string | null;
+        needsStage: boolean;
+        stage?: { id: string; name: string };
+      }> => {
         try {
           const job = await runTurnJob(client, input.game, path, body);
-          return { failure: null, needsStage: job.result?.needsStage ?? true };
+          return {
+            failure: null,
+            needsStage: job.result?.needsStage ?? true,
+            ...(job.result?.stage === undefined ? {} : { stage: job.result.stage }),
+          };
         } catch (error) {
           if (!isStaleView(error)) {
             return { failure: reason(error), needsStage: true };
@@ -159,7 +167,11 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
               ...body,
               expectedVersion: fresh.gameVersion,
             });
-            return { failure: null, needsStage: job.result?.needsStage ?? true };
+            return {
+              failure: null,
+              needsStage: job.result?.needsStage ?? true,
+              ...(job.result?.stage === undefined ? {} : { stage: job.result.stage }),
+            };
           } catch (retry) {
             return { failure: reason(retry), needsStage: true };
           }
@@ -203,9 +215,10 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
           });
           return { advanced: false, passed: true };
         }
-        // 舞台回合推的是他动手时所在的那一处，所以名单在回合之前读。
-        if (outcome.needsStage && stage !== undefined) {
-          const staged = await runTurn("/turns/stage", { stage: stage.id });
+        // 结果没指定表达舞台时推他动手时所在的那一处，所以名单在回合之前读。
+        const express = outcome.stage ?? stage;
+        if (outcome.needsStage && express !== undefined) {
+          const staged = await runTurn("/turns/stage", { stage: express.id });
           if (staged.failure !== null) {
             note(`  ${where}: stage 回合失败（${staged.failure}），继续`);
           }

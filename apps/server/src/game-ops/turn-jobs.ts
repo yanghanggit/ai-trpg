@@ -98,6 +98,8 @@ export type TurnJobResult = {
   actions?: string[];
   /** actor / player 回合之后是否还需要补一个舞台回合；其他作业层不填。 */
   needsStage?: boolean;
+  /** 需要舞台回合时推哪一处；省略为出处。 */
+  stage?: { id: string; name: string };
   /**
    * 推理 loop 是否走到了终结工具。
    * 没走到也照常落账，只是落的是最后一次写入——这一位留着让控制面能看见。
@@ -227,6 +229,7 @@ async function runNpcTurn(
     messageCursor: result.messageCursor,
     actions: result.plan?.actions.map((action) => action.kind) ?? [],
     needsStage: result.needsStage,
+    ...(result.stage === undefined ? {} : { stage: result.stage }),
     loopSuccess: result.loopSuccess,
   };
 }
@@ -269,6 +272,7 @@ async function runPlayerTurn(
     messageCursor: output.messageCursor,
     actions: output.plan?.actions.map((action) => action.kind) ?? [],
     needsStage: output.needsStage,
+    ...(output.stage === undefined ? {} : { stage: output.stage }),
     ...(output.dialogueBlocked === undefined
       ? {}
       : {

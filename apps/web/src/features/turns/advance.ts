@@ -12,6 +12,7 @@ export type { AdvancePort, AdvanceResult } from "@ai-trpg/api-client";
 export {
   advanceAfterPlayer,
   advanceEach,
+  expressStageOf,
   needsStageOf,
   stageOfActor,
 } from "@ai-trpg/api-client";

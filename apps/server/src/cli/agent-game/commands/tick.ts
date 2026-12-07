@@ -192,10 +192,16 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
             }
             advanced += 1;
             steps.push(`推进 ${next.actorName}`);
-            if (result.needsStage && stage !== undefined) {
-              const staged = await advanceStage(db, input.game, { stages: [stage.id] }, services());
+            const express = result.stage ?? stage;
+            if (result.needsStage && express !== undefined) {
+              const staged = await advanceStage(
+                db,
+                input.game,
+                { stages: [express.id] },
+                services(),
+              );
               const output = staged.results[0];
-              steps.push(`舞台 ${stage.name} ${output?.ok === true ? "推过" : "没落账"}`);
+              steps.push(`舞台 ${express.name} ${output?.ok === true ? "推过" : "没落账"}`);
             }
           }
 

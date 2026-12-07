@@ -2,7 +2,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { describeApiError } from "../../api/describeApiError";
 import type { AdvanceResult } from "./advance";
-import { advanceAfterPlayer, advanceEach, createAdvancePort, needsStageOf } from "./advance";
+import {
+  advanceAfterPlayer,
+  advanceEach,
+  createAdvancePort,
+  expressStageOf,
+  needsStageOf,
+} from "./advance";
 import { removeActionOrder } from "./api";
 import { useSubmitAction } from "./useSubmitAction";
 
@@ -78,7 +84,7 @@ export function useTurnPlay(game: string, seat: TurnSeat): TurnPlay {
           const after = await advanceAfterPlayer(
             port,
             { id: stageId, name: stageName },
-            { needsStage: needsStageOf(job) },
+            { needsStage: needsStageOf(job), expressStage: expressStageOf(job) },
           );
           await closeIfDone(after);
         }

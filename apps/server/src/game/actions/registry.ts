@@ -119,6 +119,8 @@ export type ActorActionSpec<K extends ActionKind = ActionKind> = {
    * 新增动作默认需要，避免漏掉舞台后果。
    */
   needsStage?: boolean | ((result: ActionResult) => boolean);
+  /** 需要舞台回合时由哪一处表达；省略为动手时所在的舞台。 */
+  expressStage?: (resolved: Extract<ResolvedAction, { kind: K }>) => { id: string; name: string };
 };
 
 /** 只回反馈文本的落账实现包一层，省得每一行都写一遍结果对象。 */
@@ -206,7 +208,8 @@ export const ACTOR_ACTIONS = {
     ),
   },
   move: {
-    needsStage: false,
+    needsStage: true,
+    expressStage: (resolved) => resolved.targetStage,
     buildTool: (context) => buildMoveTool(context.stageRefs),
     parse: parseMove,
     resolve: async (context, action) =>
@@ -223,7 +226,8 @@ export const ACTOR_ACTIONS = {
     ),
   },
   teleport: {
-    needsStage: false,
+    needsStage: true,
+    expressStage: (resolved) => resolved.targetStage,
     buildTool: () => buildTeleportTool(),
     parse: parseTeleport,
     resolve: async (context, action) =>

@@ -12,6 +12,7 @@ vi.mock("./advance", () => ({
   advanceAfterPlayer: vi.fn(),
   createAdvancePort: vi.fn(() => ({})),
   needsStageOf: (job: { result?: { needsStage?: boolean } }) => job.result?.needsStage ?? true,
+  expressStageOf: (job: { result?: { stage?: { id: string; name: string } } }) => job.result?.stage,
 }));
 vi.mock("./api", () => ({ removeActionOrder: vi.fn() }));
 vi.mock("./useSubmitAction", () => ({ useSubmitAction: () => ({ mutateAsync: submit }) }));
@@ -51,7 +52,7 @@ describe("useTurnPlay", () => {
     expect(advanceAfterPlayer).toHaveBeenCalledWith(
       expect.anything(),
       { id: "st1", name: "鸦葬岗" },
-      { needsStage: true },
+      { needsStage: true, expressStage: undefined },
     );
   });
 
@@ -69,6 +70,28 @@ describe("useTurnPlay", () => {
 
     expect(advanceAfterPlayer).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
       needsStage: false,
+      expressStage: undefined,
+    });
+  });
+
+  it("回合结果指定了到达地：按结果推，不用我的旧舞台", async () => {
+    vi.mocked(advanceEach).mockResolvedValue({
+      kind: "advanced",
+      steps: [],
+      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+    });
+    submit.mockResolvedValue({
+      jobId: "j1",
+      result: { needsStage: true, stage: { id: "st2", name: "断钟中殿" } },
+    });
+
+    const { result } = harness();
+    act(() => result.current.step());
+    await waitFor(() => expect(result.current.pending).toBe(false));
+
+    expect(advanceAfterPlayer).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+      needsStage: true,
+      expressStage: { id: "st2", name: "断钟中殿" },
     });
   });
 

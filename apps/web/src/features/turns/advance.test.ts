@@ -84,6 +84,8 @@ function makePort(script: {
   onTurn?: (request: TurnRequest) => ActionOrder | null;
   /** actor 回合的结果声明：缺省按「需要舞台」处理。 */
   needsStage?: boolean;
+  /** 结果指定的表达舞台：缺省由编排按出处推。 */
+  expressStage?: { id: string; name: string };
 }) {
   const requests: TurnRequest[] = [];
   const passes: string[][] = [];
@@ -104,6 +106,12 @@ function makePort(script: {
       }
       if (script.needsStage === false && request.kind === "npc") {
         return { jobId: "job-1", result: { ok: true, needsStage: false } } as TurnJob;
+      }
+      if (script.expressStage !== undefined && request.kind === "npc") {
+        return {
+          jobId: "job-1",
+          result: { ok: true, needsStage: true, stage: script.expressStage },
+        } as TurnJob;
       }
       return { jobId: "job-1" } as TurnJob;
     },
@@ -330,6 +338,20 @@ describe("advanceEach", () => {
     expect(port.requests.map((request) => request.kind)).toEqual(["npc"]);
   });
 
+  it("NPC 位移：结果指定到达地，就推到达地而不是他出手的地方", async () => {
+    const port = makePort({
+      states: [order([slot("无名旅人")])],
+      // 回合之前读到的出处是炉厅。
+      stages: [stage("炉厅", ["无名旅人"]), stage("后院", [])],
+      expressStage: { id: "stage-后院", name: "后院" },
+    });
+
+    await advanceEach(port);
+    expect(
+      port.requests.map((request) => (request.kind === "stage" ? request.stage : request.kind)),
+    ).toEqual(["npc", "stage-后院"]);
+  });
+
   it("不在任何舞台上的 actor 跳过舞台回合；这一遍没走完也不收 world", async () => {
     const port = makePort({
       states: [order([slot("戈特")])],
@@ -368,6 +390,20 @@ describe("advanceAfterPlayer", () => {
       await advanceAfterPlayer(port, { id: "stage-炉厅", name: "炉厅" }, { needsStage: false }),
     ).toEqual({ kind: "advanced", steps: ["world"], closedOrderId: "order-1" });
     expect(port.requests).toEqual([{ kind: "world", expectedVersion: 3 }]);
+  });
+
+  it("玩家位移：结果给了到达地就推到达地，不用动作之前的舞台", async () => {
+    const actor = slot("无名旅人", { control: "player", acted: true });
+    const port = makePort({ states: [order([actor])] });
+
+    await advanceAfterPlayer(
+      port,
+      { id: "stage-炉厅", name: "炉厅" },
+      {
+        expressStage: { id: "stage-后院", name: "后院" },
+      },
+    );
+    expect(port.requests[0]).toEqual({ kind: "stage", stage: "stage-后院", stageName: "后院" });
   });
 
   it("这一遍没走完就只补 stage，不提前收 world", async () => {

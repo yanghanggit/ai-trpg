@@ -174,6 +174,7 @@ export async function settlePlayerPlan(
     plan,
     loopSuccess: true,
     needsStage: result.needsStage ?? false,
+    ...(result.stage == null ? {} : { stage: result.stage }),
     countedTurn: options.countsAsTurn ?? true,
     ...(blocked === undefined
       ? {}

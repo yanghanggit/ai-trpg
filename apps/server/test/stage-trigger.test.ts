@@ -44,7 +44,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
     return findActorByName(await getGameState(handle.db, game), "守烬人").actor;
   }
 
-  it("本地动作、定点对话与移动不要求舞台回合", async () => {
+  it("本地动作与定点对话不要求舞台回合", async () => {
     const game = await freshGame("舞台触发本地局");
     const state = await getGameState(handle.db, game);
     const keeper = await keeperOf(game);
@@ -87,6 +87,12 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
       true,
     );
     expect(unequip).toMatchObject({ ok: true, needsStage: false });
+  });
+
+  it("位移的表达落在到达地：move 与 teleport 都指向新舞台", async () => {
+    const game = await freshGame("舞台触发位移局");
+    const state = await getGameState(handle.db, game);
+    const keeper = await keeperOf(game);
 
     const move = await settleActorPlan(
       handle.db,
@@ -97,7 +103,12 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
       },
       true,
     );
-    expect(move).toMatchObject({ ok: true, needsStage: false });
+    expect(move).toMatchObject({ ok: true, needsStage: true });
+    // 表达的那一处是到达地，不是出手地。
+    expect(move.stage?.name).toBe("断钟中殿");
+    expect(move.stage?.id).toBe(state.world.stages.find((stage) => stage.name === "断钟中殿")?.id);
+
+    expect(actionSpec("teleport").needsStage).toBe(true);
   });
 
   it("无目标喊话要求舞台回合；舞台动作即使不点名也要求", async () => {
