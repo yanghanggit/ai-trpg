@@ -36,6 +36,7 @@ import SettingsDialog from "./SettingsDialog";
 import { SELF_CARD_DROP_ID, STAGE_SURFACE_DROP_ID, selfCardUnder } from "./stage/dropIntent";
 import StageBubbles from "./stage/StageBubbles";
 import StageCanvas from "./stage/StageCanvas";
+import type { DoorHit, StagePoint } from "./stage/stageView";
 import { usePlacedBubbles } from "./stage/usePlacedBubbles";
 import { useStageLayout } from "./stage/useStageLayout";
 import { useAppearanceBubble } from "./useAppearanceBubble";
@@ -86,6 +87,17 @@ type StagePageProps = {
     /** `target` 是这个人的地址（`token`），不是名字。 */
     add: (target: string, name: string) => void;
   };
+  /**
+   * 这一回合打算推开的门：把自己的卡拖到联通点上就攒一个「走这一趟」。
+   *
+   * 与改名一样攒着不提交，按「推动」那一下才跟着回合一起走出去。
+   */
+  move?: {
+    /** 已经攒下的那扇门；`label` 是锚点的标签（「店门」），不是地名。 */
+    planned: { stageId: string; label: string } | null;
+    /** 写计划：拖到门上给一份，拖到空地给 `null`（收回打算）。 */
+    plan: (target: { stageId: string; label: string } | null) => void;
+  };
 };
 
 /**
@@ -103,6 +115,7 @@ export default function StagePage({
   play,
   equipment,
   recognition,
+  move,
 }: StagePageProps) {
   const { sheets, topSheet, layerDetailOpen, open, close, replaceWith, openLayer, openHandCard } =
     useSheets();
@@ -217,12 +230,21 @@ export default function StagePage({
 
   /** 这一回合攒下的称呼：键上要写出来，按下去才一起交。 */
   const plannedNames = recognition?.names.length ?? 0;
-  /** 我这一下要做的事：欠外观是交出去，攒了称呼是记下来，否则就是等一回合。 */
+  /**
+   * 打算走的那一趟：占这一回合的动作名额，所以与「更新外观」互斥
+   * （服务端在欠外观时只收 `wait` 与换装，收了也是 400）。
+   */
+  const plannedMove = move?.planned ?? null;
+  const moveBlocked =
+    move === undefined || offTurnNote !== null || wearSubmit || (play?.pending ?? false);
+  /** 我这一下要做的事：欠外观是交出去，攒了门是走一趟，攒了称呼是记下来，否则等一回合。 */
   const myAction = wearSubmit
     ? "更新外观"
-    : plannedNames > 0
-      ? `记下 ${plannedNames} 个称呼`
-      : "等待";
+    : plannedMove !== null
+      ? `去 ${plannedMove.label}`
+      : plannedNames > 0
+        ? `记下 ${plannedNames} 个称呼`
+        : "等待";
   /**
    * 运行键的字：「谁 + 做什么」，一次按下就是一步。
    *
@@ -239,9 +261,11 @@ export default function StagePage({
   const playHint = myTurn
     ? wearSubmit
       ? "这一身换上并结束本回合"
-      : plannedNames > 0
-        ? "把攒下的称呼记进自己的账，结束本回合"
-        : "这一回合留在原地，账照记"
+      : plannedMove !== null
+        ? `推开${plannedMove.label}走这一趟，结束本回合`
+        : plannedNames > 0
+          ? "把攒下的称呼记进自己的账，结束本回合"
+          : "这一回合留在原地，账照记"
     : nowActorId === null
       ? "名单里没有人能动"
       : "按下去走他这一步";
@@ -251,9 +275,11 @@ export default function StagePage({
       ? plannedNames > 0
         ? "这一身还没交出去 · 还攒着称呼"
         : "这一身还没交出去"
-      : plannedNames > 0 && !myTurn
-        ? `已攒下 ${plannedNames} 个称呼`
-        : null;
+      : plannedMove !== null && myTurn && plannedNames > 0
+        ? `走这一趟，顺带记下 ${plannedNames} 个称呼`
+        : plannedNames > 0 && !myTurn
+          ? `已攒下 ${plannedNames} 个称呼`
+          : null;
   /** 圆键的颜色：我的回合 / 推动下一位 / 顺位没跑起来。 */
   const playTone = nowActorId === null ? "idle" : myTurn ? "mine" : "next";
   /** 角色详情开着时它已经在面板里说了，提示条不再重复。 */
@@ -322,6 +348,31 @@ export default function StagePage({
     }
     deck.setActiveRow(0);
     setRevealCard(replaced.name);
+  }
+
+  /**
+   * 画布上松手：挪卡之外，只有「我自己的卡盖住一扇通着的门」才写计划。
+   *
+   * 拖到空地就把已有的打算收回——手挪开了，意思也撤了。旁人的卡、封着的门、
+   * 还没轮到我，都只是挪位置。
+   */
+  function dropCard(actorId: string, point: StagePoint, door: DoorHit | null) {
+    stageLayout.move(actorId, point);
+    if (move === undefined || actorId !== viewer.actorId) {
+      return;
+    }
+    if (door === null) {
+      if (move.planned !== null) {
+        move.plan(null);
+      }
+      return;
+    }
+    if (moveBlocked) {
+      return;
+    }
+    if (move.planned?.stageId !== door.stageId) {
+      move.plan({ stageId: door.stageId, label: door.label });
+    }
   }
 
   /** 脱下额外把这一件拨回第一行手牌：它回到了手牌里，牌多时要滚过去才看得见。 */
@@ -550,12 +601,14 @@ export default function StagePage({
               slots={stageLayout.slots}
               pan={stagePan}
               dropReady={dropReady}
-              onMoveActor={stageLayout.move}
+              onMoveActor={dropCard}
               worn={wornSlots}
               onOpenStage={() => open({ kind: "stage" })}
               onOpenAnchor={(anchor) => open({ kind: "anchor", anchor })}
               onOpenSelf={() => openLayer({ kind: "me" })}
               onOpenActor={(actor) => openLayer({ kind: "actor", actorId: actor.actorId })}
+              moveAllowed={!moveBlocked}
+              plannedStageId={plannedMove?.stageId ?? null}
             />
           )}
 

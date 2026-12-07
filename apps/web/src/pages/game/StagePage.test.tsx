@@ -9,6 +9,7 @@ import { gameViewFixtures, gameViewHistory } from "../../test/gameViews";
 import HistoryDrawer from "./HistoryDrawer";
 import AnchorPanel from "./panels/AnchorPanel";
 import StagePage from "./StagePage";
+import { layoutStage, standAt } from "./stage/stageView";
 
 /** 把一条顺位拨到某个人手上。 */
 function orderAt(order: ActionOrder | null | undefined, actorId: string): ActionOrder {
@@ -65,7 +66,12 @@ type GameProps = Parameters<typeof StagePage>[0];
 
 function renderGame(
   state: keyof typeof gameViewFixtures = "active",
-  { recognition, play, order }: Pick<GameProps, "recognition" | "play" | "order"> = {},
+  {
+    recognition,
+    play,
+    order,
+    move,
+  }: Pick<GameProps, "recognition" | "play" | "order" | "move"> = {},
 ) {
   // 不套 Router：这一页不该依赖路由（没有返回入口之类的导航）。
   return render(
@@ -77,6 +83,7 @@ function renderGame(
         </button>
       )}
       recognition={recognition}
+      move={move}
       play={play}
       order={order}
       renderHistory={({ onClose }) => (
@@ -1192,6 +1199,130 @@ describe("StagePage：角色卡的位置", () => {
       "380px",
       "98px",
     ]);
+  });
+});
+
+describe("StagePage：拖自己的卡到门上", () => {
+  const stage = gameViewFixtures.active.stage;
+  const layout = layoutStage(stage);
+
+  /** 松手之后如果盖住了门，卡会被吸到门的正下方——这里就是那个落点。 */
+  function standStyle(key: string): [string, string] {
+    const point = standAt(layout, key);
+    return [`${point.x}px`, `${point.y}px`];
+  }
+
+  /** 把一张卡拖到某个世界坐标上：按「它差多少」给像素位移。 */
+  function dragTo(card: HTMLElement, to: { x: number; y: number }) {
+    const from = { x: Number.parseFloat(card.style.left), y: Number.parseFloat(card.style.top) };
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    fireEvent.pointerDown(card, { pointerId: 9, clientX: 200, clientY: 200, button: 0 });
+    fireEvent.pointerMove(card, { pointerId: 9, clientX: 200 + dx, clientY: 200 + dy });
+    fireEvent.pointerUp(card, { pointerId: 9, clientX: 200 + dx, clientY: 200 + dy });
+  }
+
+  it("盖住通着的门：攒下这一趟，卡吸到门口，键上写「去 塔门」", () => {
+    const plan = vi.fn();
+    renderGame("active", {
+      order: orderOnMeInView(),
+      move: { planned: null, plan },
+    });
+
+    const door = layout.anchors.get("tower-door");
+    if (door === undefined) {
+      throw new Error("fixture 里没有塔门");
+    }
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    dragTo(self, door);
+
+    // 计划只往这一处写：键上写的是锚点的标签，不是地名。
+    expect(plan).toHaveBeenCalledWith({ stageId: "st2", label: "塔门" });
+    // 卡站在门下面：门上的字不被压住。
+    expect([self.style.left, self.style.top]).toEqual(standStyle("tower-door"));
+  });
+
+  it("盖住封着的门：不算一趟，卡留在松手的地方", () => {
+    const plan = vi.fn();
+    renderGame("active", { order: orderOnMeInView(), move: { planned: null, plan } });
+
+    const sealed = layout.anchors.get("wall-gap");
+    if (sealed === undefined) {
+      throw new Error("fixture 里没有石缝");
+    }
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    dragTo(self, sealed);
+
+    expect(plan).not.toHaveBeenCalled();
+    expect([self.style.left, self.style.top]).toEqual([`${sealed.x}px`, `${sealed.y}px`]);
+  });
+
+  it("攒过之后拖到空地：把打算收回", () => {
+    const plan = vi.fn();
+    const { rerender } = renderGame("active", {
+      order: orderOnMeInView(),
+      move: { planned: { stageId: "st2", label: "塔门" }, plan },
+    });
+
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    dragTo(self, { x: 0, y: 0 });
+
+    expect(plan).toHaveBeenCalledWith(null);
+    // 收回去之后门上不再挂角标：外边重画这一屏。
+    rerender(
+      <StagePage
+        view={gameViewFixtures.active}
+        order={orderOnMeInView()}
+        move={{ planned: null, plan }}
+        renderActions={() => null}
+        renderHistory={() => null}
+      />,
+    );
+  });
+
+  it("旁人的卡拖到门上：只挪位置，不替我攒计划", () => {
+    const plan = vi.fn();
+    renderGame("active", { order: orderOnMeInView(), move: { planned: null, plan } });
+
+    const door = layout.anchors.get("tower-door");
+    if (door === undefined) {
+      throw new Error("fixture 里没有塔门");
+    }
+    dragTo(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }), door);
+
+    expect(plan).not.toHaveBeenCalled();
+  });
+
+  it("还没轮到我：门不亮，也不攒计划", () => {
+    const plan = vi.fn();
+    renderGame("active", { move: { planned: null, plan } });
+
+    const door = layout.anchors.get("tower-door");
+    if (door === undefined) {
+      throw new Error("fixture 里没有塔门");
+    }
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    dragTo(self, door);
+
+    expect(plan).not.toHaveBeenCalled();
+    expect([self.style.left, self.style.top]).toEqual([`${door.x}px`, `${door.y}px`]);
+  });
+
+  it("攒下了门：门挂「待出发」，键上写这一趟与顺带的称呼", () => {
+    renderGame("active", {
+      order: orderOnMeInView(),
+      play: { pending: false, onStep: vi.fn() },
+      move: { planned: { stageId: "st2", label: "塔门" }, plan: vi.fn() },
+      recognition: { names: [{ target: "#2", name: "卡尔" }], add: vi.fn() },
+    });
+
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    expect(
+      within(canvas).getByRole("button", { name: /联通点\s*塔门.*待出发/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /拾骨人伊莱 去 塔门/ })).toBeInTheDocument();
+    // 走这一趟与改名同一条回合：键下那行小字说明两样一起带走。
+    expect(screen.getByText("走这一趟，顺带记下 1 个称呼")).toBeInTheDocument();
   });
 });
 

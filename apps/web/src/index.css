@@ -1021,6 +1021,19 @@ code {
   opacity: 0.78;
 }
 
+/* 拖着自己的卡压在这扇门上：门亮起来，意思是「松手就走这一趟」。 */
+.passage-card--over {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px rgb(224 163 92 / 45%),
+    0 16px 34px rgb(0 0 0 / 45%);
+}
+
+/* 已经攒下的那一扇：角标「待出发」。门本身不再点亮——它在等推动，不在等松手。 */
+.passage-card--planned {
+  border-color: #e0a35c99;
+}
+
 .card__to {
   margin-top: auto;
   color: var(--accent);
@@ -1382,6 +1395,13 @@ code {
   font-size: 9px;
   font-weight: 700;
   line-height: 1.6;
+}
+
+/* 门上的「待出发」跟着卡一起缩：它与卡内其它尺寸读同一个缩放因子。 */
+.passage-card .card__worn {
+  top: calc(8px * var(--card-zoom));
+  right: calc(8px * var(--card-zoom));
+  font-size: calc(9px * var(--card-zoom));
 }
 
 /* 牌库卡只由行高定大小：高度填满行，宽度按 7:10 反推，

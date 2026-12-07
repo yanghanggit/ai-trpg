@@ -20,6 +20,7 @@ import {
   type MockActionLists,
   type MockAppearances,
   type MockGameData,
+  type MockMoveResolver,
   mockActions,
   recognize,
   unequipItem,
@@ -30,14 +31,19 @@ function MockStage({
   data,
   actions,
   appearances,
+  moveTo,
 }: {
   data: MockGameData;
   actions: MockActionLists;
   appearances: MockAppearances;
+  /** 走一趟跳到哪一屏：mock 没有真正的世界，只能由页面给一条显式的边。 */
+  moveTo: MockMoveResolver;
 }) {
   const [session, setSession] = useState(data);
   /** 这一回合攒下的称呼：与正式端一样，等「推动」那一下才跟着回合走出去。 */
   const [planned, setPlanned] = useState<{ target: string; name: string }[]>([]);
+  /** 这一回合打算推开的门：同样攒着，按「推动」才走。 */
+  const [plannedMove, setPlannedMove] = useState<{ stageId: string; label: string } | null>(null);
 
   return (
     <StagePage
@@ -51,16 +57,20 @@ function MockStage({
             session.order?.nextActors.some(
               (next) => next.actorId === session.view.viewer.actorId,
             ) ?? false;
-          setSession((previous) =>
-            advanceTurn(
+          setSession((previous) => {
+            // 攒了门：换到走到的那一屏（mock 的「世界」就是 fixture 之间的一条边）。
+            const arrived = mine && plannedMove !== null ? moveTo(plannedMove.stageId) : null;
+            return advanceTurn(
               mine
                 ? planned.reduce((acc, entry) => recognize(acc, entry.target, entry.name), previous)
                 : previous,
               appearances,
-            ),
-          );
+              arrived,
+            );
+          });
           if (mine) {
             setPlanned([]);
+            setPlannedMove(null);
           }
         },
       }}
@@ -74,6 +84,7 @@ function MockStage({
         onEquip: (itemName) => setSession((previous) => equipItem(previous, itemName)),
         onUnequip: (itemName) => setSession((previous) => unequipItem(previous, itemName)),
       }}
+      move={{ planned: plannedMove, plan: setPlannedMove }}
       recognition={{
         names: planned,
         add: (target, name) =>
@@ -107,6 +118,29 @@ function MockStage({
   );
 }
 
+/**
+ * 走一趟之后跳到哪一屏：`剧本 → 从哪个状态 → 走到哪个舞台 → 哪一屏`。
+ *
+ * mock 只有「一屏 × 状态」，没有真正的世界，所以这一步是手写的一条边：只写
+ * fixture 里真的连着的两屏，缺了就是「走不过去」，按一下什么都换不了。
+ */
+const MOCK_MOVES: Record<string, Record<string, Record<string, string>>> = {
+  "dark-fantasy:broken-bridge-inn": {
+    // 炉厅这一屏我还没动手，所以只有从这里出发的两趟走得通。
+    active: { st2: "kitchen", st3: "yard" },
+    kitchen: { st1: "active" },
+    yard: { st1: "active" },
+  },
+  "dark-fantasy:bell-monastery": {
+    // 棺材里只有一条路：爬回墓园。
+    coffin: { "st-graveyard": "graveyard" },
+  },
+  "dark-fantasy:crow-grave": {
+    watchtower: { "st-graveyard": "graveyard" },
+    cellar: { "st-graveyard": "graveyard" },
+  },
+};
+
 /** 一局在 mock 里的整页：按「剧本 × 状态」取 fixture。 */
 export function MockGame({ pack, state }: { pack: string; state: string }) {
   const view = gameVariants[pack]?.[state];
@@ -115,10 +149,23 @@ export function MockGame({ pack, state }: { pack: string; state: string }) {
   }
   const history = gameHistories[pack]?.[state] ?? [];
   const actions = gameActions[pack]?.[state] ?? [];
+  const resolveMove: MockMoveResolver = (stageId) => {
+    const next = MOCK_MOVES[pack]?.[state]?.[stageId];
+    const nextView = next === undefined ? undefined : gameVariants[pack]?.[next];
+    if (next === undefined || nextView === undefined) {
+      return null;
+    }
+    return {
+      view: nextView,
+      order: gameOrders[pack]?.[next] ?? null,
+      history: gameHistories[pack]?.[next] ?? [],
+    };
+  };
 
   return (
     <MockStage
       data={{ view, order: gameOrders[pack]?.[state] ?? null, history }}
+      moveTo={resolveMove}
       actions={{ armed: actions, bare: bareActions[pack]?.[state] }}
       appearances={{
         dressed: gameDressedAppearances[pack] ?? view.viewer.appearance,

@@ -18,6 +18,9 @@ type ViewerName = GameView["names"][number];
 
 type ViewerFinals = GameView["viewer"]["finals"];
 
+/** 走一趟之后的落点：mock 只有「一屏 × 状态」，所以这一步要由页面显式给出。 */
+export type MockMoveResolver = (stageId: string) => MockGameData | null;
+
 /** 一局的全部数据：投影、顺位、事件流，换装与播放都只换这一份。 */
 export type MockGameData = {
   view: GameView;
@@ -132,7 +135,17 @@ function advance(order: ActionOrder, actorId: string): ActionOrder {
  *
  * 只有轮到我时才会把攒下的换装交出去（`wait` 那一次回合）；别人动手的那一步不动我的外观。
  */
-export function advanceTurn(data: MockGameData, appearances: MockAppearances): MockGameData {
+/**
+ * 走一步：攒下的计划先落进这一份快照，再把顺位往前推。
+ *
+ * `arrived` 是「这一趟走到的另一屏」——mock 没有真正的世界，移动只能在 fixture 之间
+ * 走一条显式的边；给了它就整份换过去（那个舞台上，这一步已经算走过）。
+ */
+export function advanceTurn(
+  data: MockGameData,
+  appearances: MockAppearances,
+  arrived: MockGameData | null = null,
+): MockGameData {
   const order = data.order;
   const next = order?.nextActors[0] ?? null;
   if (order === null || next === null) {
@@ -143,6 +156,9 @@ export function advanceTurn(data: MockGameData, appearances: MockAppearances): M
     mine && data.view.viewer.appearanceStale
       ? { ...data, view: settleWear(data.view, appearances) }
       : data;
+  if (arrived !== null) {
+    return arrived;
+  }
   return { ...settled, order: advance(order, next.actorId) };
 }
 

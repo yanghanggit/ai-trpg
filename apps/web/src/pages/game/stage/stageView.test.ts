@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { gameViewFixtures } from "../../../test/gameViews";
+import { doorUnder, layoutStage, STAGE_CARD_SIZE, standAt } from "./stageView";
+
+/**
+ * 画布排布与「松手盖住了哪扇门」：都是纯函数，所以能按坐标钉死。
+ *
+ * 门在桌沿、屋里的锚点在左边一列、人在右边一列——这一条被下面几条一起盯住。
+ */
+describe("stageView", () => {
+  const stage = gameViewFixtures.active.stage;
+  const layout = layoutStage(stage);
+
+  it("通到别处去的门排在桌沿上方，屋里的锚点仍在左边一列", () => {
+    const door = layout.anchors.get("tower-door");
+    const room = layout.anchors.get("pole");
+    if (door === undefined || room === undefined) {
+      throw new Error("fixture 里缺门或锚点");
+    }
+
+    // 门是一排，横着铺在桌沿；屋里的锚点是左边那一列，与门不同排。
+    expect(door.y).toBeLessThan(0);
+    expect(layout.anchors.get("wall-gap")?.y).toBe(door.y);
+    expect(room.x).toBe(-330);
+    expect(room.y).not.toBe(door.y);
+  });
+
+  it("落点盖住门才算：只认通着的门，封着的不算", () => {
+    const door = layout.anchors.get("tower-door");
+    const sealed = layout.anchors.get("wall-gap");
+    if (door === undefined || sealed === undefined) {
+      throw new Error("fixture 里缺门");
+    }
+
+    expect(doorUnder(door, stage.anchors, layout)).toMatchObject({
+      anchorKey: "tower-door",
+      label: "塔门",
+      stageId: "st2",
+      name: "守夜塔",
+    });
+    // 封着那扇：过不去，攒了也是白攒。
+    expect(doorUnder(sealed, stage.anchors, layout)).toBeNull();
+    // 空地上松手：哪扇门都没盖住。
+    expect(doorUnder({ x: door.x + 400, y: door.y }, stage.anchors, layout)).toBeNull();
+  });
+
+  it("站在门口：卡落在门的正下方一张卡的距", () => {
+    const door = layout.anchors.get("tower-door");
+    const stand = standAt(layout, "tower-door");
+    if (door === undefined) {
+      throw new Error("fixture 里缺门");
+    }
+
+    // 门靠着桌心：站的位置横向让开一格，别压住舞台那颗珠子（门在左边就往左让）。
+    expect(stand.x).toBeLessThan(door.x);
+    // 整张卡落到门下面：门上的字不被压住，人也没离开这扇门。
+    expect(stand.y - door.y).toBeGreaterThan(STAGE_CARD_SIZE.height);
+    // 站着的位置不再算「盖住门」——那是松手那一下的判据，站着不该一直挂着计划。
+    expect(doorUnder(stand, stage.anchors, layout)).toBeNull();
+  });
+});

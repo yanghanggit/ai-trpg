@@ -378,9 +378,11 @@ function clickExpression(label: string): string {
 }
 
 async function evaluate(cdp: CdpConnection, expression: string): Promise<unknown> {
+  // `awaitPromise`：`--eval` 里写 async 也能拿到结果（例如等一次 React 提交再量尺寸）。
   const { result } = await cdp.send<{ result: { value: unknown } }>("Runtime.evaluate", {
     expression,
     returnByValue: true,
+    awaitPromise: true,
   });
   return result.value;
 }

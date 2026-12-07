@@ -7,24 +7,28 @@ import { useTurnPlay } from "./useTurnPlay";
 
 const { submit } = vi.hoisted(() => ({ submit: vi.fn() }));
 
+const { readStageMap } = vi.hoisted(() => ({ readStageMap: vi.fn() }));
+
 vi.mock("./advance", () => ({
   advanceEach: vi.fn(),
   advanceAfterPlayer: vi.fn(),
-  createAdvancePort: vi.fn(() => ({})),
+  createAdvancePort: vi.fn(() => ({ readStageMap })),
   needsStageOf: (job: { result?: { needsStage?: boolean } }) => job.result?.needsStage ?? true,
   expressStageOf: (job: { result?: { stage?: { id: string; name: string } } }) => job.result?.stage,
+  stageOfActor: (stages: { id: string; actors: { id: string }[] }[], actorId: string) =>
+    stages.find((stage) => stage.actors.some((actor) => actor.id === actorId)),
 }));
 vi.mock("./api", () => ({ removeActionOrder: vi.fn() }));
 vi.mock("./useSubmitAction", () => ({ useSubmitAction: () => ({ mutateAsync: submit }) }));
 
 const seat = { actorId: "a1", actorName: "拾骨人伊莱", stage: { id: "st1", name: "鸦葬岗" } };
 
-function harness(target = seat) {
+function harness(target = seat, plan?: Parameters<typeof useTurnPlay>[2]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useTurnPlay("crow-run-1", target), { wrapper });
+  return renderHook(() => useTurnPlay("crow-run-1", target, plan), { wrapper });
 }
 
 describe("useTurnPlay", () => {
@@ -32,6 +36,9 @@ describe("useTurnPlay", () => {
     vi.mocked(advanceEach).mockReset();
     vi.mocked(advanceAfterPlayer).mockReset();
     submit.mockReset();
+    // 默认：提交之后我还在原地。
+    readStageMap.mockReset();
+    readStageMap.mockResolvedValue([{ id: "st1", name: "鸦葬岗", actors: [{ id: "a1" }] }]);
   });
 
   it("轮到我：提交 wait，再按回合结果补推我的舞台", async () => {
@@ -93,6 +100,53 @@ describe("useTurnPlay", () => {
       needsStage: true,
       expressStage: { id: "st2", name: "断钟中殿" },
     });
+  });
+
+  it("攒了门：提交 move；接着推的是走到的那一间，不是动手那一间", async () => {
+    vi.mocked(advanceEach).mockResolvedValue({
+      kind: "advanced",
+      steps: [],
+      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+    });
+    submit.mockResolvedValue({ jobId: "j1", result: { needsStage: true } });
+    // 走完之后人已经在墓碑后头那一间了。
+    readStageMap.mockResolvedValue([{ id: "st7", name: "封尸窖", actors: [{ id: "a1" }] }]);
+    const onSubmitted = vi.fn();
+
+    const { result } = harness(seat, {
+      names: [{ target: "#2", name: "卡尔" }],
+      move: { stageId: "st7" },
+      onSubmitted,
+    });
+    act(() => result.current.step());
+    await waitFor(() => expect(result.current.pending).toBe(false));
+
+    // 走动与改名同车：它不占动作名额。
+    expect(submit).toHaveBeenCalledWith({
+      action: { kind: "move", to: "st7" },
+      identities: [{ target: "#2", name: "卡尔" }],
+    });
+    expect(onSubmitted).toHaveBeenCalled();
+    expect(advanceAfterPlayer).toHaveBeenCalledWith(
+      expect.anything(),
+      { id: "st7", name: "封尸窖" },
+      { needsStage: true, expressStage: undefined },
+    );
+  });
+
+  it("没攒门：照旧是 wait", async () => {
+    vi.mocked(advanceEach).mockResolvedValue({
+      kind: "advanced",
+      steps: [],
+      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+    });
+    submit.mockResolvedValue({ jobId: "j1", result: { needsStage: true } });
+
+    const { result } = harness(seat, { names: [], move: null });
+    act(() => result.current.step());
+    await waitFor(() => expect(result.current.pending).toBe(false));
+
+    expect(submit).toHaveBeenCalledWith({ action: { kind: "wait" } });
   });
 
   it("名单上出现不由本端决定的玩家席位：报错，不替它勾格子", async () => {

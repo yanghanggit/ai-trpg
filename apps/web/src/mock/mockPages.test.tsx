@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
+import { layoutStage } from "../pages/game/stage/stageView";
 import { pages } from "../pages/registry";
 import { gameActions } from "./fixtures/actions";
+import { bellMonasteryFixtures } from "./fixtures/bellMonastery";
 import { gameVariants } from "./fixtures/game";
 import { mockPages } from "./mockPages";
 
@@ -38,6 +40,16 @@ function chooseFromMenu(name: string | RegExp) {
       name: typeof name === "string" ? new RegExp(`^${name}`) : name,
     }),
   );
+}
+
+/** 把一张卡拖到画布上的某个世界坐标：按「它还差多少」给像素位移。 */
+function dragTo(card: HTMLElement, to: { x: number; y: number }) {
+  const from = { x: Number.parseFloat(card.style.left), y: Number.parseFloat(card.style.top) };
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  fireEvent.pointerDown(card, { pointerId: 7, clientX: 200, clientY: 200, button: 0 });
+  fireEvent.pointerMove(card, { pointerId: 7, clientX: 200 + dx, clientY: 200 + dy });
+  fireEvent.pointerUp(card, { pointerId: 7, clientX: 200 + dx, clientY: 200 + dy });
 }
 
 /** 一按「推动」走一步；按到我这一步，攒下的称呼才落账。 */
@@ -316,6 +328,31 @@ describe("mock 目录", () => {
       ["#2", "掌柜的"],
       ["#3", "掌柜的"],
     ]);
+  });
+
+  it("拖自己的卡到门上、再按「推动」：走一趟，换到走到的那一屏", async () => {
+    const page = gamePage("game-bell");
+    render(<MemoryRouter>{page.renderFixture("coffin")}</MemoryRouter>);
+
+    // 棺材里只有一条路：拖着自己那张卡盖住那扇门。
+    const layout = layoutStage(bellMonasteryFixtures.coffin.stage);
+    const door = layout.anchors.get("coffin-mouth");
+    if (door === undefined) {
+      throw new Error("fixture 里没有棺盖");
+    }
+    dragTo(screen.getByRole("button", { name: /主角\s*无名者/ }), door);
+
+    // 攒下了：门挂「待出发」，键上写这一趟；这一步还没提交。
+    expect(screen.getByRole("button", { name: /联通点\s*棺盖.*待出发/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /无名者 去 棺盖/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /无名者 去 棺盖/ }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /舞台\s*墓园/ })).toBeInTheDocument(),
+    );
+    // 到了墓园那一屏：三个人都在，计划也清了。
+    expect(screen.getByRole("button", { name: /NPC\s*#8/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /待出发/ })).not.toBeInTheDocument();
   });
 
   it("每屏的状态就是那个剧本 fixture 的记录，剧本名写在屏上", () => {

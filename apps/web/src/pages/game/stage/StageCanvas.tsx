@@ -14,7 +14,7 @@ import { OTHER_ACTOR_KIND, type StageActor } from "../OtherActorDetail";
 import { passageState, passageTarget } from "../passageWords";
 import { type PanControl, useCanvasPan } from "../useCanvasPan";
 import { SELF_CARD_DROP_ID, STAGE_SURFACE_DROP_ID } from "./dropIntent";
-import { layoutStage, type StagePoint } from "./stageView";
+import { type DoorHit, doorUnder, layoutStage, type StagePoint, standAt } from "./stageView";
 import type { StageSlot } from "./useStageLayout";
 
 type Anchor = GameView["stage"]["anchors"][number];
@@ -79,6 +79,8 @@ export default function StageCanvas({
   dropReady,
   onMoveActor,
   worn,
+  moveAllowed,
+  plannedStageId,
   onOpenStage,
   onOpenAnchor,
   onOpenSelf,
@@ -91,13 +93,18 @@ export default function StageCanvas({
   pan: PanControl;
   /** 此刻拖着的这张手牌能不能落到自己身上。 */
   dropReady: boolean;
-  onMoveActor: (actorId: string, point: StagePoint) => void;
+  /** 松手落位：`door` 是这一次盖住的那扇门（没盖住就是 null），攒计划由页面决定。 */
+  onMoveActor: (actorId: string, point: StagePoint, door: DoorHit | null) => void;
   /** 自己身上那三格此刻穿着什么：主角卡的图标读它（含未提交的换装）。 */
   worn: readonly WornSlot[];
   onOpenStage: () => void;
   onOpenAnchor: (anchor: Anchor) => void;
   onOpenSelf: () => void;
   onOpenActor: (actor: StageActor) => void;
+  /** 拖自己的卡到门上能不能攒计划：轮到自己、这一身没欠外观、也没在提交。 */
+  moveAllowed: boolean;
+  /** 已经攒下的那扇门（`stageId`）：它挂「待出发」。 */
+  plannedStageId: string | null;
 }) {
   const { stage, viewer } = view;
   const layout = useMemo(() => layoutStage(stage), [stage]);
@@ -125,6 +132,13 @@ export default function StageCanvas({
    */
   const [live, setLive] = useState<{ actorId: string; point: StagePoint } | null>(null);
   const pending = useRef<{ actorId: string; point: StagePoint } | null>(null);
+  /**
+   * 拖到哪扇门上了：门亮起来，松手就攒成「走这一趟」。
+   *
+   * 只有自己的卡、且此刻能攒计划时才算——旁的卡拖到门上只是挪位置，不该亮。
+   */
+  const [overDoor, setOverDoor] = useState<DoorHit | null>(null);
+  const canPlan = useRef(false);
 
   /**
    * 按下之后，移动与松手都听整个窗口的。
@@ -133,6 +147,10 @@ export default function StageCanvas({
    * 释放（`lostpointercapture`），拖动就只走第一步；手快于卡片时也会断。
    * 用 `useLayoutEffect` 而不是 `useEffect`：监听要在下一次 pointermove 之前就挂上。
    */
+  /** 松手那一刻要读的门：`onEnd` 里读 state 只会读到旧闭包里的值。 */
+  const overDoorRef = useRef<DoorHit | null>(null);
+  overDoorRef.current = overDoor;
+
   useLayoutEffect(() => {
     if (pressed === null) {
       return;
@@ -159,6 +177,7 @@ export default function StageCanvas({
       };
       pending.current = next;
       setLive(next);
+      setOverDoor(canPlan.current ? doorUnder(next.point, stage.anchors, layout) : null);
     }
 
     function onEnd(event: PointerEvent) {
@@ -169,11 +188,18 @@ export default function StageCanvas({
       session.current = null;
       setPressed(null);
       const done = pending.current;
+      const door = overDoorRef.current;
       pending.current = null;
       setLive(null);
+      setOverDoor(null);
       // 拖过才落位：没越过阈值的一次点击不动排布。
       if (done !== null) {
-        onMoveActor(done.actorId, done.point);
+        // 盖住门就站到门口：卡不压住门上的字，人也不离这扇门。
+        onMoveActor(
+          done.actorId,
+          door === null ? done.point : standAt(layout, door.anchorKey),
+          door,
+        );
       }
     }
 
@@ -185,7 +211,7 @@ export default function StageCanvas({
       window.removeEventListener("pointerup", onEnd);
       window.removeEventListener("pointercancel", onEnd);
     };
-  }, [pressed, onMoveActor]);
+  }, [pressed, onMoveActor, layout, stage.anchors]);
 
   /** 每张卡此刻该摆在哪：拖着的那张读本地落点，其余读页面那份排布。 */
   function cardStyle(actorId: string): CSSProperties {
@@ -231,6 +257,8 @@ export default function StageCanvas({
               panY: canvas.pan.y,
             },
     };
+    // 只有自己的卡、且此刻能攒计划，拖到门上才亮。
+    canPlan.current = moveAllowed && actorId === viewer.actorId;
     // 每一次按下都从「还没拖」开始：拖到画布外松手那次不会有 click，不能把它带下去。
     dragged.current = false;
     pending.current = null;
@@ -285,9 +313,14 @@ export default function StageCanvas({
           </span>
         </button>
 
-        {stage.anchors.map((anchor) =>
+        {stage.anchors.map((anchor) => {
+          // 这扇门上攒着一个「走这一趟」：挂角标，等「推动」那一下交出去。
+          const planned =
+            plannedStageId !== null &&
+            anchor.passages.some((passage) => passage.stageId === plannedStageId);
+          const over = overDoor?.anchorKey === anchor.key;
           // 联通点是卡片：与角色卡同一个比例，一眼看出它不是屋里的钉子，是一扇门。
-          anchor.passages.length === 0 ? (
+          return anchor.passages.length === 0 ? (
             <button
               key={anchor.key}
               type="button"
@@ -309,13 +342,14 @@ export default function StageCanvas({
                 anchor.passages.some((passage) => passage.passage === "sealed")
                   ? " passage-card--sealed"
                   : ""
-              }`}
+              }${planned ? " passage-card--planned" : ""}${over ? " passage-card--over" : ""}`}
               style={placeOf(layout.anchors.get(anchor.key))}
               aria-label={`联通点 ${anchor.label} · ${anchor.passages
                 .map((passage) => `通往 ${passageTarget(passage)} · ${passageState(passage)}`)
-                .join("，")}`}
+                .join("，")}${planned ? " · 待出发" : ""}`}
               onClick={() => onOpenAnchor(anchor)}
             >
+              {planned ? <span className="card__worn">待出发</span> : null}
               <span className="card__kind">联通点</span>
               <span className="card__title">{anchor.label}</span>
               {anchor.passages.map((passage) => (
@@ -324,8 +358,8 @@ export default function StageCanvas({
                 </span>
               ))}
             </button>
-          ),
-        )}
+          );
+        })}
 
         {stage.actors.map((actor) => {
           const dragging = live?.actorId === actor.actorId;

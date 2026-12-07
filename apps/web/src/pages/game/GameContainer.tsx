@@ -41,6 +41,8 @@ export default function GameContainer({ slug }: { slug: string }) {
   const stage = game.data?.stage;
   /** 这一回合攒下的称呼：改名只往这里写，交出去在「推动」那一下。 */
   const [plannedNames, setPlannedNames] = useState<{ target: string; name: string }[]>([]);
+  /** 这一回合打算推开的门：画布上拖自己的卡到联通点就攒这里，同样等「推动」。 */
+  const [plannedMove, setPlannedMove] = useState<{ stageId: string; label: string } | null>(null);
   const play = useTurnPlay(
     slug,
     {
@@ -50,8 +52,12 @@ export default function GameContainer({ slug }: { slug: string }) {
     },
     {
       names: plannedNames,
+      move: plannedMove,
       // 这一回合交出去了：计划清零，下一次从空账开始。
-      onSubmitted: () => setPlannedNames([]),
+      onSubmitted: () => {
+        setPlannedNames([]);
+        setPlannedMove(null);
+      },
     },
   );
   // 换装是编辑：落账但不烧回合；外观等「更新外观」那一次回合重算。
@@ -149,6 +155,7 @@ export default function GameContainer({ slug }: { slug: string }) {
             { target, name },
           ]),
       }}
+      move={{ planned: plannedMove, plan: setPlannedMove }}
       notice={notice === null ? undefined : <p className="muted">{notice}</p>}
     />
   );

@@ -41,7 +41,14 @@ const CARD_GAP = 14;
  * 取整只是为了让排布坐标读起来干净（半像素不影响什么）。
  */
 const ANCHOR_GAP = 104;
-const ACTOR_GAP = Math.round(CARD_MAX_W * STAGE_CARD_SCALE * CARD_ASPECT + CARD_GAP);
+
+/** 画布上一张卡的世界尺寸：门与角色卡同比例同档缩放，命中判定也读这两个数。 */
+export const STAGE_CARD_SIZE = {
+  width: CARD_MAX_W * STAGE_CARD_SCALE,
+  height: CARD_MAX_W * STAGE_CARD_SCALE * CARD_ASPECT,
+} as const;
+
+const ACTOR_GAP = Math.round(STAGE_CARD_SIZE.height + CARD_GAP);
 /**
  * 联通点摆在桌沿：与角色卡同比例的卡，离桌心这么远。
  *
@@ -51,6 +58,68 @@ const ACTOR_GAP = Math.round(CARD_MAX_W * STAGE_CARD_SCALE * CARD_ASPECT + CARD_
 const PASSAGE_Y = -270;
 /** 桌沿那一排最宽多少：门再多也只是挤紧一点，卡片本身不缩。 */
 const PASSAGE_BAND = 420;
+
+/** 落点离门心多远还算是「放在门上」：卡的边界再放宽一点，手抖不至于落空。 */
+const DROP_SLOP = 24;
+
+/** 松手时盖住的那扇门：够攒一个「走」的计划。 */
+export type DoorHit = {
+  anchorKey: string;
+  label: string;
+  stageId: string;
+  /** 去过那头才有名字，没去过就是 null（按编号写）。 */
+  name: string | null;
+};
+
+/**
+ * 松手的落点盖住了哪扇门。
+ *
+ * 只认通着的门：封着的那扇过不去，攒了也是白攒。一个锚点挂两条通道时取第一条通着的
+ * ——种子里确实有这样一处（铁闸门上的锁孔：通回墓园 + 通往山道，后者封着），
+ * 所以这条规则眼下永远唯一；真出现两条都通，也按先写的算，别在这里弹选择。
+ */
+export function doorUnder(
+  point: StagePoint,
+  anchors: GameView["stage"]["anchors"],
+  layout: StageLayout,
+): DoorHit | null {
+  for (const anchor of anchors) {
+    const way = anchor.passages.find((passage) => passage.passage === "open");
+    const at = layout.anchors.get(anchor.key);
+    if (way === undefined || at === undefined) {
+      continue;
+    }
+    if (
+      Math.abs(point.x - at.x) <= STAGE_CARD_SIZE.width / 2 + DROP_SLOP &&
+      Math.abs(point.y - at.y) <= STAGE_CARD_SIZE.height / 2 + DROP_SLOP
+    ) {
+      return { anchorKey: anchor.key, label: anchor.label, stageId: way.stageId, name: way.name };
+    }
+  }
+  return null;
+}
+
+/** 舞台珠子最宽的半宽（名字四字 + 人数）与它两侧留的缝。 */
+const SCENE_HALF_WIDTH = 84;
+const SCENE_GAP = 8;
+
+/**
+ * 落在门口的那张卡站哪儿：门正下方一张卡的距 —— 门还在上面，人也看得见。
+ *
+ * 门靠桌心时往旁边让一格：正下方就是舞台那颗珠子，站上去会压住这一间的名字。
+ * 让的只是横向那一点，纵向仍在门口。
+ */
+export function standAt(layout: StageLayout, anchorKey: string): StagePoint {
+  const door = layout.anchors.get(anchorKey);
+  if (door === undefined) {
+    return { x: 0, y: 0 };
+  }
+  const away = SCENE_HALF_WIDTH + STAGE_CARD_SIZE.width / 2 + SCENE_GAP;
+  return {
+    x: Math.abs(door.x) < away ? (door.x < 0 ? -away : away) : door.x,
+    y: door.y + STAGE_CARD_SIZE.height + CARD_GAP,
+  };
+}
 
 /** 一行里第几个：整体居中于原点。 */
 function spread(count: number, index: number, gap: number): number {
