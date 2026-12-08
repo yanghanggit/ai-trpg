@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { gameViewFixtures } from "../../../test/gameViews";
 import {
-  anchorItemAt,
+  anchorGroupHeight,
+  anchorGroupWidth,
+  anchorTrayWidth,
   layoutStage,
   passageSlotAt,
   passageUnder,
@@ -11,52 +13,73 @@ import {
 /**
  * 画布排布与「松手盖住了哪扇门」：都是纯函数，所以能按坐标钉死。
  *
- * 门在桌沿、屋里的锚点在左边一列、人在右边一列——这一条被下面几条一起盯住。
+ * 门在桌沿、屋里的锚点在舞台左侧、人在右边一列——这一条被下面几条一起盯住。
  */
 describe("stageView", () => {
   const stage = gameViewFixtures.active.stage;
   const layout = layoutStage(stage);
 
-  it("通到别处去的门排在桌沿上方，屋里的交互点排在桌心下面一排", () => {
+  it("屋里的锚点在舞台左侧上下排成一列：卡 x 相同，组不重叠", () => {
     const slot = layout.anchors.get("tower-door");
-    const room = layout.anchors.get("pole");
-    if (slot === undefined || room === undefined) {
+    const pole = layout.anchors.get("pole");
+    const pit = layout.anchors.get("pit");
+    if (slot === undefined || pole === undefined || pit === undefined) {
       throw new Error("fixture 里缺门或锚点");
     }
 
-    // 门是一排，横着铺在桌沿上方；交互点是桌心左边另一排，与舞台同一条水平线。
+    // 门是一排，横着铺在桌沿上方；屋里的锚点是舞台左侧另一列。
     expect(slot.y).toBeLessThan(0);
     expect(layout.anchors.get("wall-gap")?.y).toBe(slot.y);
-    expect(room.y).toBe(0);
-    expect(room.x).toBeLessThan(-200);
-    // 同一排：y 一样，靠 x 分开、向右铺开。
-    const pit = layout.anchors.get("pit");
-    if (pit === undefined) {
-      throw new Error("fixture 里缺第二个交互点");
-    }
-    expect(pit.y).toBe(room.y);
-    expect(pit.x).toBeGreaterThan(room.x);
+    expect(pole.x).toBeLessThan(-200);
+    // 上下排列：x 一样，y 往下走；两组不叠。
+    expect(pit.x).toBe(pole.x);
+    expect(pit.y).toBeGreaterThan(pole.y);
+    expect(pit.y - pole.y).toBeGreaterThanOrEqual(
+      (anchorGroupHeight(1) + anchorGroupHeight(0)) / 2,
+    );
+    // 最宽那组的右沿停在卡槽列左侧，不压到卡槽。
+    const leftSlot = Math.min(
+      ...["tower-door", "wall-gap"].map(
+        (key) => (layout.anchors.get(key)?.x ?? 0) - STAGE_CARD_SIZE.width / 2,
+      ),
+    );
+    const groupRight = pole.x - STAGE_CARD_SIZE.width / 2 + anchorGroupWidth(1);
+    expect(groupRight).toBeLessThan(leftSlot);
+    expect(groupRight).toBeGreaterThan(leftSlot - 30);
   });
 
-  it("锚点上有东西时，写着它的那张牌压在交互点卡上：只往下错开一条", () => {
-    const card = layout.anchors.get("pole");
-    const item = anchorItemAt(layout, "pole");
-    if (card === undefined) {
+  it("道具单行排开：件数越多屉越宽，整列往左让", () => {
+    const one = anchorTrayWidth(1);
+    const two = anchorTrayWidth(2);
+    const three = anchorTrayWidth(3);
+
+    expect(two).toBeGreaterThan(one);
+    expect(three - two).toBeCloseTo(two - one, 5);
+    expect(anchorGroupWidth(2) - anchorGroupWidth(1)).toBeCloseTo(two - one, 5);
+
+    // 同一只锚点多一件：屉变宽，整列左移；卡 x 仍与同列其它锚点一致。
+    const pole = stage.anchors.find((anchor) => anchor.key === "pole");
+    if (pole === undefined || pole.items[0] === undefined) {
       throw new Error("fixture 里缺最高的木杆");
     }
-
-    // 露出的正是「交互点 / 最高的木杆」两行，所以错开的距离比卡槽那一档短。
-    const drop = item.y - card.y;
-    expect(drop).toBeGreaterThan(0);
-    expect(drop).toBeLessThan(STAGE_CARD_SIZE.height / 2);
-    // 横着让一点：底下那张卡的左沿露一条边，才看得出是两张牌。
-    expect(item.x - card.x).toBeGreaterThan(0);
-    // 横排的间距按卡宽留：压出来的牌只往下走，横向不会碰到隔壁那张。
-    const pit = layout.anchors.get("pit");
-    if (pit === undefined) {
-      throw new Error("fixture 里缺第二个交互点");
+    const wider = layoutStage({
+      ...stage,
+      anchors: stage.anchors.map((anchor) =>
+        anchor.key === "pole"
+          ? ({
+              ...anchor,
+              items: [...pole.items, { ...pole.items[0], name: "第二件" }],
+            } as (typeof stage.anchors)[number])
+          : anchor,
+      ),
+    });
+    const before = layout.anchors.get("pole");
+    const after = wider.anchors.get("pole");
+    if (before === undefined || after === undefined) {
+      throw new Error("fixture 里缺最高的木杆");
     }
-    expect(pit.x - card.x).toBeGreaterThan(STAGE_CARD_SIZE.width);
+    expect(after.x).toBeLessThan(before.x);
+    expect(wider.anchors.get("pit")?.x).toBe(after.x);
   });
 
   it("落点落在卡槽上才算：只认通着的槽，封着的不算", () => {

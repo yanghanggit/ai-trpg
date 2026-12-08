@@ -383,42 +383,30 @@ describe("mock 目录", () => {
     expect(within(dialog).getAllByText("??")).toHaveLength(2);
     expect(within(dialog).getAllByText("别处")).toHaveLength(2);
 
-    // 锚点上有道具：交互点卡上压着一张写着那件东西的牌，件数写在右上角。
+    // 锚点上有道具：每件一张卡，单行摊在卡右侧的屉里。
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    expect(canvas.querySelectorAll(".anchor-item")).toHaveLength(2);
-    expect(
-      within(canvas).getByRole("button", { name: "贵重品 火钳 · 放在炉膛上 · 上面共 2 件" }),
-    ).toHaveTextContent("2 件");
+    const hearth = within(canvas).getByRole("button", { name: "交互点 炉膛 · 上面 2 件" });
+    expect(hearth).toHaveClass("anchor-card");
+    expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(3);
+    expect(within(canvas).getByRole("button", { name: "贵重品 火钳 · 放在炉膛上" })).toHaveClass(
+      "anchor-tray__item",
+    );
+    const wood = within(canvas).getByRole("button", { name: "材料 半湿的柴 · 放在炉膛上" });
     expect(
       within(canvas).getByRole("button", { name: "贵重品 封口的陶罐 · 放在柜台上" }),
     ).toBeInTheDocument();
 
-    // 压着不止一张：这张牌是那一摞的总览（最上面那件 + 共几件）。
-    // 点开是这一摞的清单，不是整处交互点。
-    const stack = within(canvas).getByRole("button", {
-      name: "贵重品 火钳 · 放在炉膛上 · 上面共 2 件",
-    });
-    // 牌外错开两层边（意象），牌面写总览：类型是「堆叠」，标题是最上面那件 + 共几件。
-    // 排版与其它卡一致（左上、类型在上），不因为讲的是「一摞」就换一套版式。
-    expect(stack).toHaveClass("card-stack--layered");
-    expect(stack).toHaveTextContent("堆叠");
-    expect(stack).toHaveTextContent("火钳 等 2 件");
-    fireEvent.click(stack);
-    const list = screen.getByRole("dialog", { name: "炉膛" });
-    expect(list).toHaveTextContent("2 件");
-    // 底下那张也在这里：画布上只画得下最上面一张。
-    expect(within(list).getByRole("button", { name: /贵重品\s*火钳/ })).toBeInTheDocument();
-    // 同层面板，不是模态：不在原生 dialog 里，手牌照旧能动。
-    expect(list.tagName).toBe("SECTION");
-    expect(list.closest("dialog")).toBeNull();
-
-    // 点其中一张：道具详情压上来；关掉它退回这份清单。
-    const lower = within(list).getByRole("button", { name: /材料\s*半湿的柴/ });
-    fireEvent.click(lower);
+    // 点其中一件：直接开那件的详情，不经过清单。
+    fireEvent.click(wood);
     const detail = screen.getByRole("dialog", { name: "半湿的柴" });
     expect(screen.queryByRole("dialog", { name: "炉膛" })).not.toBeInTheDocument();
     fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
-    expect(screen.getByRole("dialog", { name: "炉膛" })).toBeInTheDocument();
+
+    // 点锚点卡：开这处交互点的详情；同层面板，不是模态。
+    fireEvent.click(hearth);
+    const sheet = screen.getByRole("dialog", { name: "炉膛" });
+    expect(sheet.tagName).toBe("SECTION");
+    expect(sheet.closest("dialog")).toBeNull();
   });
 
   it("每屏的状态就是那个剧本 fixture 的记录，剧本名写在屏上", () => {

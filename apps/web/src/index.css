@@ -991,6 +991,74 @@ code {
   box-shadow: 0 12px 26px rgb(0 0 0 / 45%);
 }
 
+/* 屋里的锚点：一张交互点卡；有道具时卡右侧挂一只屉。
+   整列由 `stageView` 定位，卡中心就是点位；屉绝对定位在卡右侧。 */
+.anchor-group {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.stage-canvas .anchor-card {
+  --card-zoom: var(--stage-card-scale);
+  position: relative;
+}
+
+/* 与角色卡同一套「抬起」：放大接在定位之后，否则会挪位。 */
+.stage-canvas .anchor-card:hover,
+.stage-canvas .anchor-card:focus {
+  border-color: var(--accent);
+  transform: scale(var(--card-scale));
+  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
+}
+
+.anchor-card__empty {
+  margin-top: auto;
+  color: var(--muted);
+  font-size: calc(12px * var(--card-zoom));
+}
+
+/* 正在拖这张锚点卡：屉挂在卡上，跟着一起走；只把卡面的投影再压深一点。 */
+.stage-canvas .anchor-card--dragging {
+  cursor: grabbing;
+  box-shadow: 0 24px 48px rgb(0 0 0 / 55%);
+}
+
+/* 屉：卡右侧的托盘，道具单行排开；宽随件数长，高固定为一张卡加内边距。 */
+.anchor-tray {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgb(224 163 92 / 7%), transparent 65%),
+    linear-gradient(180deg, rgb(9 13 18 / 88%), rgb(13 18 25 / 82%));
+  box-shadow:
+    inset 0 1px 0 rgb(230 237 243 / 6%),
+    inset 0 26px 50px rgb(0 0 0 / 50%),
+    0 18px 36px rgb(0 0 0 / 35%);
+  transform: translateY(-50%);
+}
+
+.stage-canvas .anchor-tray__item {
+  --card-zoom: var(--stage-card-scale);
+  flex: none;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.stage-canvas .anchor-tray__item:hover,
+.stage-canvas .anchor-tray__item:focus {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
+}
+
 .stage-anchor__mark {
   flex: none;
   width: 10px;
@@ -1017,47 +1085,6 @@ code {
   color: var(--muted);
   font-size: 11px;
   font-weight: 400;
-}
-
-/* 屋里的锚点：与角色卡同档缩放，底上写上面放着几件（空着就写空着）。
-   放在画布上、按点位对中，与角色卡同一套定位。 */
-.stage-canvas .anchor-card {
-  --card-zoom: var(--stage-card-scale);
-  position: absolute;
-  transform: translate(-50%, -50%);
-}
-
-/* 锚点上的道具卡：与交互点卡同档缩放，等宽同位，压在它上面。
-   倾角由页面经 `--stack-tilt` 给。 */
-.stage-canvas .anchor-item {
-  --card-zoom: var(--stage-card-scale);
-  --stack-tilt: 0deg;
-  position: absolute;
-  z-index: 1;
-  transform: translate(-50%, -50%) rotate(var(--stack-tilt));
-}
-
-/* 选中与角色卡、交互点卡同一个口径：只换边框、抬起一层，不填色。
-   牌背是阴影，不参与命中：指到的是最上面那张的盒子。 */
-.stage-canvas .anchor-item:hover,
-.stage-canvas .anchor-item:focus {
-  --card-shadow: 0 18px 34px rgb(0 0 0 / 45%);
-  border-color: var(--accent);
-  transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
-}
-
-/* 与角色卡同一套「抬起」：放大接在定位之后，否则会挪位。 */
-.stage-canvas .anchor-card:hover,
-.stage-canvas .anchor-card:focus {
-  border-color: var(--accent);
-  transform: translate(-50%, -50%) scale(var(--card-scale));
-  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
-}
-
-.anchor-card__empty {
-  margin-top: auto;
-  color: var(--muted);
-  font-size: calc(12px * var(--card-zoom));
 }
 
 /* ---------------------------------------------------------------- 卡槽 */
@@ -1450,6 +1477,8 @@ code {
   .card--worn,
   .stage-canvas .actor-card,
   .stage-anchor,
+  .stage-canvas .anchor-card,
+  .stage-canvas .anchor-tray__item,
   .passage-anchor,
   .passage-anchor__capsule,
   .passage-anchor__recess,
@@ -1468,6 +1497,13 @@ code {
   .map-marker:hover,
   .map-marker:focus {
     transform: translate(-50%, -50%);
+  }
+
+  .stage-canvas .anchor-card:hover,
+  .stage-canvas .anchor-card:focus,
+  .stage-canvas .anchor-tray__item:hover,
+  .stage-canvas .anchor-tray__item:focus {
+    transform: none;
   }
 }
 
@@ -2810,16 +2846,6 @@ code {
   color: var(--muted);
 }
 
-/* 锚点上的东西：一件一张卡，与背包里那套卡面同一个比例。 */
-.anchor-items {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, 132px);
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .slots {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2848,13 +2874,11 @@ code {
 
 /* 网格里的卡撑满自己那一格：li 先成为 flex 容器，卡才不会按内容高度反推宽度
    （不撑满时，两张牌一个 59 一个 82，看着就不像同一副牌）。 */
-.slots > li,
-.anchor-items > li {
+.slots > li {
   display: flex;
 }
 
-.slots .slot,
-.anchor-items .slot {
+.slots .slot {
   width: 100%;
 }
 

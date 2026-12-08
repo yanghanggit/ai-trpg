@@ -23,8 +23,6 @@ export type Sheet =
   | { kind: "stepActors" }
   | { kind: "exit"; node: MapNode }
   | { kind: "anchor"; anchor: GameView["stage"]["anchors"][number] }
-  // 压成一小摞的那几张：画布只画得下最上面那张，这里摊开。
-  | { kind: "anchorItems"; anchor: GameView["stage"]["anchors"][number] }
   // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
   // `from` 决定它是模态（牌库、画布上的锚点）还是同层详情（手牌、身上的一件）。
   // 身上那一件不带锚点：它在 `viewer.items` 里，脱下之后按名字仍然找得到。
@@ -44,10 +42,9 @@ export const MENU_SHEETS: Record<MenuChoice, Sheet> = {
 };
 
 /**
- * 同层详情：压在画布上、不遮手牌的那几种（舞台、玩家与 NPC、手牌与身上的一道道具、一摞的清单）。
+ * 同层详情：压在画布上、不遮手牌的那几种（舞台、玩家与 NPC、锚点、手牌与身上的一道道具）。
  *
- * 它们不是原生 dialog，所以由 `useSheets` 自己接 ESC；同层只画栈顶那一张，
- * 关掉它下面那张就露出来——清单里点开一件，退回来还是清单。
+ * 它们不是原生 dialog，所以由 `useSheets` 自己接 ESC；同层只画栈顶那一张。
  */
 export function isLayerSheet(sheet: Sheet | undefined): boolean {
   if (sheet === undefined) {
@@ -57,8 +54,7 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
     sheet.kind === "player" ||
     sheet.kind === "npc" ||
     sheet.kind === "stage" ||
-    sheet.kind === "anchor" ||
-    sheet.kind === "anchorItems"
+    sheet.kind === "anchor"
   ) {
     return true;
   }

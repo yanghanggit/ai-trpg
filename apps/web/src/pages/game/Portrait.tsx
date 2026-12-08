@@ -30,7 +30,7 @@ export function ActorPortrait({
  * 立绘预留卡：`.detail-art` 那一圈壳 + 卡面读法。
  *
  * 壳不能省——只摆几个 span 的话，它们会直接落在 `.detail-side` 的居中流里，
- * 看起来像块飘着的字，而不是一张立绘卡。舞台、交互点、一摞、道具都用它。
+ * 看起来像块飘着的字，而不是一张立绘卡。舞台、锚点、道具都用它。
  */
 export function ActorPortraitCard({ kind, name }: { kind: string; name: string }): ReactNode {
   return (

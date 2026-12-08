@@ -988,7 +988,7 @@ describe("StagePage", () => {
     expect(within(sheet).queryByText("守夜塔")).not.toBeInTheDocument();
   });
 
-  it("交互点的面板只说这地方本身：上面放着什么交给画布与清单", () => {
+  it("交互点的面板只说这地方本身：上面放着什么交给画布上的屉", () => {
     const anchor = gameViewFixtures.active.stage.anchors.find((entry) => entry.key === "pole");
     if (anchor === undefined) {
       throw new Error("fixture 里没有最高的木杆");
@@ -999,9 +999,8 @@ describe("StagePage", () => {
     expect(screen.getByText("杆上挂着褪色的布条")).toBeInTheDocument();
     // 与角色详情同一块面板：同尺寸，点哪个都不跳。
     expect(document.querySelector(".actor-detail")).not.toBeNull();
-    // 上面放着什么不在这里重复一遍——画布已经用一张卡画出来了。
+    // 上面放着什么不在这里重复一遍——画布已经摊在锚点卡旁的屉里了。
     expect(screen.queryByText("旧骨哨")).not.toBeInTheDocument();
-    expect(document.querySelectorAll(".anchor-items")).toHaveLength(0);
   });
 
   it("联通点是一只卡槽：胶囊写名字与去处，封着的槽里放一枚锁", () => {
@@ -1023,25 +1022,34 @@ describe("StagePage", () => {
     expect(gap.querySelector(".passage-anchor__lock")).not.toBeNull();
   });
 
-  it("屋里的锚点同样是卡：上面放着几件写在卡底，空着就写空着", () => {
+  it("有道具的锚点仍是卡，右侧展开道具屉；空着只有卡", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    const pole = within(canvas).getByRole("button", { name: /交互点\s*最高的木杆/ });
+    const pole = within(canvas).getByRole("button", {
+      name: "交互点 最高的木杆 · 上面 1 件",
+    });
     expect(pole).toHaveClass("card");
     expect(pole).toHaveClass("anchor-card");
     expect(pole).toHaveTextContent("交互点");
-    // 上面有一件：件数写在可读名上，卡面被压住的那一条不重复写。
-    expect(pole).toHaveAttribute("aria-label", "交互点 最高的木杆 · 上面 1 件");
-    const item = within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ });
-    // 压在上面的那张也是卡，与交互点卡同尺寸：只一路往下错开一条。
-    expect(item).toHaveClass("card");
-    expect(item).toHaveClass("anchor-item");
-    // 归属由叠卡本身表达：压在哪张交互点卡上就是哪处的，卡面不再写一行「放在…上」。
-    expect(item).not.toHaveTextContent("放在");
 
-    const pit = within(canvas).getByRole("button", { name: /交互点\s*新挖的坑/ });
-    expect(pit).toHaveTextContent("空着");
+    const item = within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ });
+    expect(item).toHaveClass("card");
+    expect(item).toHaveClass("anchor-tray__item");
+    // 归属由屉与锚点卡表达，卡面不再写一行「放在…上」。
+    expect(item).not.toHaveTextContent("放在");
+    expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(1);
+    expect(pole.closest(".anchor-group")?.querySelector(".anchor-tray")).not.toBeNull();
+
+    // 空锚点只有卡，不展开屉。
+    const pit = within(canvas).getByRole("button", { name: "交互点 新挖的坑 · 空着" });
+    expect(pit).toHaveClass("card");
+    expect(pit).toHaveClass("anchor-card");
+    expect(pit.closest(".anchor-group")?.querySelector(".anchor-tray")).toBeNull();
+
+    // 空锚点点开的仍是那处地方的浮窗。
+    fireEvent.click(pit);
+    expect(screen.getByRole("dialog", { name: "新挖的坑" })).toBeInTheDocument();
   });
 
   it("点锚点上那件东西：开的是这件东西的详情，不绕到整处交互点", () => {
@@ -1054,7 +1062,7 @@ describe("StagePage", () => {
     // 点的是牌，不是那根杆子：交互点的浮窗不该跟着开。
     expect(screen.queryByRole("dialog", { name: "最高的木杆" })).not.toBeInTheDocument();
 
-    // 点露出来的交互点卡本身，仍是那处地方的浮窗（东西都在里面）。
+    // 点锚点卡本身，仍是那处地方的浮窗（东西都在里面）。
     fireEvent.click(within(canvas).getByRole("button", { name: /交互点\s*最高的木杆/ }));
     const sheet = screen.getByRole("dialog", { name: "最高的木杆" });
     expect(sheet).toBeInTheDocument();
@@ -1374,8 +1382,8 @@ describe("StagePage：动作入口", () => {
   });
 });
 
-describe("StagePage：角色卡的位置", () => {
-  /** 一张角色卡此刻的位置（世界坐标，原点在画布中心）。 */
+describe("StagePage：卡的位置", () => {
+  /** 一张卡或一组卡此刻的位置（世界坐标，原点在画布中心）。 */
   function spotOf(card: HTMLElement): [string, string] {
     return [card.style.left, card.style.top];
   }
@@ -1406,6 +1414,30 @@ describe("StagePage：角色卡的位置", () => {
     fireEvent.click(card);
     expect(spotOf(card)).toEqual(["380px", "78px"]);
     expect(screen.getByRole("dialog", { name: "角色" })).toBeInTheDocument();
+  });
+
+  it("拖锚点卡：卡和右侧的屉一起走，拖完不打开锚点", () => {
+    renderGame();
+
+    const card = screen.getByRole("button", { name: /交互点\s*最高的木杆/ });
+    const group = card.closest(".anchor-group");
+    if (group === null) {
+      throw new Error("锚点卡不在 anchor-group 里");
+    }
+    const point = layoutStage(gameViewFixtures.active.stage).anchors.get("pole");
+    if (point === undefined) {
+      throw new Error("fixture 里没有最高的木杆");
+    }
+    expect(spotOf(group as HTMLElement)).toEqual([`${point.x}px`, `${point.y}px`]);
+
+    drag(card, 40, -20);
+    expect(spotOf(group as HTMLElement)).toEqual([`${point.x + 40}px`, `${point.y - 20}px`]);
+    // 拖完补的那一下 click 只落位置，不开锚点面板。
+    expect(screen.queryByRole("dialog", { name: "最高的木杆" })).not.toBeInTheDocument();
+
+    // 复位把锚点也拨回初始位置。
+    fireEvent.click(screen.getByRole("button", { name: /复位/ }));
+    expect(spotOf(group as HTMLElement)).toEqual([`${point.x}px`, `${point.y}px`]);
   });
 
   it("拖动不重排 DOM：叠放靠 z，谁最后动过谁在上面", () => {

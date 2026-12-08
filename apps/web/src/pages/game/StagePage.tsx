@@ -37,7 +37,6 @@ import MapCanvas from "./map/MapCanvas";
 import NpcActorDetail from "./NpcActorDetail";
 import PlayerActorDetail from "./PlayerActorDetail";
 import PlayKey from "./PlayKey";
-import AnchorItemsPanel from "./panels/AnchorItemsPanel";
 import AnchorPanel from "./panels/AnchorPanel";
 import PeoplePanel from "./panels/PeoplePanel";
 import StagePanel from "./panels/StagePanel";
@@ -274,7 +273,7 @@ export default function StagePage({
     setRevealCard(null);
   }, [revealCard, deck.rows]);
 
-  /** 角色卡的位置。放在这一层是因为画布会随「舞台 ⇄ 世界地图」卸载。 */
+  /** 角色卡与锚点的位置。放在这一层是因为画布会随「舞台 ⇄ 世界地图」卸载。 */
   const stageLayout = useStageLayout(stage);
   /** 视口平移量，同理由这一层持有；换一间屋子才回中央。 */
   const stagePan = useStagePan(stage.id);
@@ -432,11 +431,6 @@ export default function StagePage({
     openLayer({ kind: "item", name: item.name, from: "anchor", anchorKey: anchor.key });
   }
 
-  /** 清单里点开一件：叠在清单上，关掉退回来还是清单。 */
-  function openAnchorItemInList(anchor: Anchor, item: Anchor["items"][number]) {
-    open({ kind: "item", name: item.name, from: "anchor", anchorKey: anchor.key });
-  }
-
   function renderSheet(opened: Sheet) {
     switch (opened.kind) {
       case "player":
@@ -540,14 +534,6 @@ export default function StagePage({
         return <StagePanel stage={view.stage} onClose={close} />;
       case "anchor":
         return <AnchorPanel anchor={opened.anchor} onClose={close} />;
-      case "anchorItems":
-        return (
-          <AnchorItemsPanel
-            anchor={opened.anchor}
-            onOpenItem={openAnchorItemInList}
-            onClose={close}
-          />
-        );
       case "exit":
         return (
           <Dialog title={opened.node.name ?? opened.node.ref} onClose={close}>
@@ -640,14 +626,15 @@ export default function StagePage({
             <StageCanvas
               view={view}
               slots={stageLayout.slots}
+              anchorSlots={stageLayout.anchorSlots}
               pan={stagePan}
               dropReady={dropReady}
               onMoveActor={dropCard}
+              onMoveAnchor={stageLayout.moveAnchor}
               worn={wornSlots}
               onOpenStage={() => openLayer({ kind: "stage" })}
               onOpenAnchor={(anchor) => openLayer({ kind: "anchor", anchor })}
               onOpenItem={openAnchorItemOnCanvas}
-              onOpenItems={(anchor) => openLayer({ kind: "anchorItems", anchor })}
               onOpenPlayer={() => openLayer({ kind: "player" })}
               onOpenNpc={(actor) => openLayer({ kind: "npc", actorId: actor.actorId })}
               moveAllowed={!moveBlocked}
@@ -655,13 +642,13 @@ export default function StagePage({
             />
           )}
 
-          {/* 左上角复位：视口、角色卡排布与未提交的草稿一起回到初始。 */}
+          {/* 左上角复位：视口、角色卡与锚点的排布、未提交的草稿一起回到初始。 */}
           {canvasView === "map" ? null : (
             <button
               type="button"
               className="canvas-reset"
               aria-label="复位（放弃未提交的草稿）"
-              title="回到初始：视图、角色卡的排布与这一回合还没交出去的草稿"
+              title="回到初始：视图、角色卡与锚点的排布、这一回合还没交出去的草稿"
               onClick={() => {
                 stagePan.recenter();
                 stageLayout.reset();

@@ -10,7 +10,7 @@ type Anchor = GameView["stage"]["anchors"][number];
  * 与角色、道具详情同一块面板、同一套尺寸——换着点也不跳。它是同层详情，不是原生
  * dialog：压在画布上，手牌照旧点得动，点面板外面就收起来。
  *
- * 上面放着什么**不写在这里**：画布上已经用一张卡或一摞卡画出来了，点那一摞自有它的清单。
+ * 上面放着什么**不写在这里**：画布上已经摊在锚点卡旁的屉里，点其中一张就看那件。
  * 这里只剩两件事——这东西是什么样，门通向哪。
  */
 export default function AnchorPanel({ anchor, onClose }: { anchor: Anchor; onClose: () => void }) {
