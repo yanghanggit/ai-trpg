@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { GameView } from "../../../features/games/useGameView";
 import { actorLabel, type StageActor } from "../actorLabel";
+import CardStack from "../CardStack";
 import { PlayerCardFace, type WornSlot, wornSummary } from "../deck/PlayerCard";
 import { type PanControl, useCanvasPan } from "../useCanvasPan";
 import { PLAYER_CARD_DROP_ID, STAGE_SURFACE_DROP_ID } from "./dropIntent";
@@ -314,27 +315,18 @@ export default function StageCanvas({
                   {top === undefined ? <span className="anchor-card__empty">空着</span> : null}
                 </button>
                 {top === undefined ? null : (
-                  <button
-                    type="button"
-                    className={
-                      anchor.items.length > 1
-                        ? "card anchor-item anchor-item--pile"
-                        : "card anchor-item"
-                    }
-                    style={
-                      {
-                        ...placeOf(anchorItemAt(layout, anchor.key)),
-                        "--stack-tilt": STACK_TILT,
-                      } as CSSProperties
-                    }
-                    aria-label={`${top.kindLabel} ${top.name} · 放在${anchor.label}上${
+                  <CardStack
+                    count={anchor.items.length}
+                    tilt={STACK_TILT}
+                    className="anchor-item"
+                    style={placeOf(anchorItemAt(layout, anchor.key))}
+                    label={`${top.kindLabel} ${top.name} · 放在${anchor.label}上${
                       anchor.items.length > 1 ? ` · 上面共 ${anchor.items.length} 件` : ""
                     }`}
                     onClick={() =>
                       anchor.items.length > 1 ? onOpenItems(anchor) : onOpenItem(anchor, top)
                     }
                   >
-                    {/* 压着不止一张时，这张牌讲「这一摞」而不是某一件。 */}
                     <span className="card__kind">
                       {anchor.items.length > 1 ? "堆叠" : top.kindLabel}
                     </span>
@@ -343,7 +335,7 @@ export default function StageCanvas({
                         ? `${top.name} 等 ${anchor.items.length} 件`
                         : top.name}
                     </span>
-                  </button>
+                  </CardStack>
                 )}
               </Fragment>
             );

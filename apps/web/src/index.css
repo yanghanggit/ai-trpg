@@ -1037,39 +1037,13 @@ code {
   transform: translate(-50%, -50%) rotate(var(--stack-tilt));
 }
 
-/* 压着不止一张：底下错开两层牌底，像一副扣着的牌。
-   层数不跟件数走——两张和五张画面一样；这张牌本身就是那一摞的总览（标题写「等 N 件」）。
-   用外阴影而不是伪元素画这两层：外阴影只落在牌面盒外，不会盖住牌面自己的边框，
-   选中时那一圈亮边才是完整的一圈。 */
-.stage-canvas .anchor-item {
-  --pile-back: 0 0 transparent;
-}
-
-.stage-canvas .anchor-item--pile {
-  /* 每层三圈：一道亮边、一层牌面、一道暗缝。面盖住亮边的内侧，只留 1px 的边；
-     缝比面再大 1px，两层牌才分得开。
-     牌面用比底色亮的两档灰（#2b3a4b / #22303e）：太暗就糊成一块板，看不出是两张压着。 */
-  --pile-back:
-    -8px 10px 0 -2px #2b3a4b,
-    -8px 10px 0 0 rgb(230 237 243 / 22%),
-    -8px 10px 0 1px rgb(0 0 0 / 60%),
-    -16px 20px 0 -2px #22303e,
-    -16px 20px 0 0 rgb(230 237 243 / 16%),
-    -16px 20px 0 1px rgb(0 0 0 / 60%);
-  box-shadow:
-    var(--pile-back),
-    0 10px 22px rgb(0 0 0 / 55%);
-}
-
 /* 选中与角色卡、交互点卡同一个口径：只换边框、抬起一层，不填色。
-   悬停哪张亮哪张——压在上面的那张被指到时亮它，底牌露出的那一条被指到时亮底牌。 */
+   牌背是阴影，不参与命中：指到的是最上面那张的盒子。 */
 .stage-canvas .anchor-item:hover,
 .stage-canvas .anchor-item:focus {
+  --card-shadow: 0 18px 34px rgb(0 0 0 / 45%);
   border-color: var(--accent);
   transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
-  box-shadow:
-    var(--pile-back),
-    0 18px 34px rgb(0 0 0 / 45%);
 }
 
 /* 与角色卡同一套「抬起」：放大接在定位之后，否则会挪位。 */
@@ -1606,7 +1580,8 @@ code {
   padding: calc(12px * var(--card-zoom)) calc(14px * var(--card-zoom)) calc(13px * var(--card-zoom));
   border: 1px solid var(--line);
   border-radius: calc(14px * var(--card-zoom));
-  box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
+  --card-shadow: 0 12px 30px rgb(0 0 0 / 35%);
+  box-shadow: var(--card-shadow);
   background: linear-gradient(180deg, var(--panel-soft), var(--panel));
   color: var(--text);
   font: inherit;
@@ -1753,6 +1728,29 @@ code {
   width: 22px;
   height: 22px;
   color: #8b9bb033;
+}
+
+/* 一摞牌：牌背画在多层外阴影里，不生成 DOM，也不盖住最上面那张的边框。
+   层数固定两层，件数只决定画不画；定位与倾角由用它的地方接。 */
+.card-stack {
+  --stack-back: 0 0 transparent;
+  box-shadow: var(--stack-back), var(--card-shadow);
+}
+
+.card-stack--layered {
+  --card-shadow: 0 10px 22px rgb(0 0 0 / 55%);
+  --stack-step-x: -8px;
+  --stack-step-y: 10px;
+  --stack-face: #2b3a4b;
+  --stack-face-deep: #22303e;
+  /* 每层三圈：牌面、1px 亮边、1px 暗缝；第二层再错开一倍。 */
+  --stack-back:
+    var(--stack-step-x) var(--stack-step-y) 0 -2px var(--stack-face),
+    var(--stack-step-x) var(--stack-step-y) 0 0 rgb(230 237 243 / 22%),
+    var(--stack-step-x) var(--stack-step-y) 0 1px rgb(0 0 0 / 60%),
+    calc(var(--stack-step-x) * 2) calc(var(--stack-step-y) * 2) 0 -2px var(--stack-face-deep),
+    calc(var(--stack-step-x) * 2) calc(var(--stack-step-y) * 2) 0 0 rgb(230 237 243 / 16%),
+    calc(var(--stack-step-x) * 2) calc(var(--stack-step-y) * 2) 0 1px rgb(0 0 0 / 60%);
 }
 
 .worn-overlay {

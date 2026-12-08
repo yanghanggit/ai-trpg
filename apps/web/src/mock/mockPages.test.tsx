@@ -395,15 +395,15 @@ describe("mock 目录", () => {
 
     // 压着不止一张：这张牌是那一摞的总览（最上面那件 + 共几件）。
     // 点开是这一摞的清单，不是整处交互点。
-    const pile = within(canvas).getByRole("button", {
+    const stack = within(canvas).getByRole("button", {
       name: "贵重品 火钳 · 放在炉膛上 · 上面共 2 件",
     });
     // 牌外错开两层边（意象），牌面写总览：类型是「堆叠」，标题是最上面那件 + 共几件。
     // 排版与其它卡一致（左上、类型在上），不因为讲的是「一摞」就换一套版式。
-    expect(pile).toHaveClass("anchor-item--pile");
-    expect(pile).toHaveTextContent("堆叠");
-    expect(pile).toHaveTextContent("火钳 等 2 件");
-    fireEvent.click(pile);
+    expect(stack).toHaveClass("card-stack--layered");
+    expect(stack).toHaveTextContent("堆叠");
+    expect(stack).toHaveTextContent("火钳 等 2 件");
+    fireEvent.click(stack);
     const list = screen.getByRole("dialog", { name: "炉膛" });
     expect(list).toHaveTextContent("2 件");
     // 底下那张也在这里：画布上只画得下最上面一张。
