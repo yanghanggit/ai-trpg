@@ -1014,6 +1014,21 @@ describe("StagePage", () => {
     expect(pit).toHaveTextContent("空着");
   });
 
+  it("点锚点上那件东西：开的是这件东西的详情，不绕到整处陈设", () => {
+    renderGame();
+
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    fireEvent.click(within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ }));
+    const item = screen.getByRole("dialog", { name: "旧骨哨" });
+    expect(item).toHaveTextContent("吹起来像鸟叫");
+    // 点的是牌，不是那根杆子：陈设的浮窗不该跟着开。
+    expect(screen.queryByRole("dialog", { name: "最高的木杆" })).not.toBeInTheDocument();
+
+    // 点露出来的陈设卡本身，仍是那处地方的浮窗（东西都在里面）。
+    fireEvent.click(within(canvas).getByRole("button", { name: /陈设\s*最高的木杆/ }));
+    expect(screen.getByRole("dialog", { name: "最高的木杆" })).toBeInTheDocument();
+  });
+
   it("锚点浮窗里也写清这扇门通向哪", () => {
     const anchor = gameViewFixtures.active.stage.anchors.find((entry) => entry.key === "wall-gap");
     if (anchor === undefined) {

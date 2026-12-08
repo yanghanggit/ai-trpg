@@ -1030,19 +1030,21 @@ code {
   transform: translate(-50%, -50%);
 }
 
-/* 锚点上的道具卡：与陈设卡同档缩放，等宽同位，压在它上面。 */
+/* 锚点上的道具卡：与陈设卡同档缩放，等宽同位，压在它上面。
+   歪的角度由页面给（与「我的卡压在门卡上」同一个值）：歪一点，两条边才对得出来是两张牌。 */
 .stage-canvas .anchor-item {
   --card-zoom: var(--stage-card-scale);
+  --stack-tilt: 0deg;
   position: absolute;
   z-index: 1;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) rotate(var(--stack-tilt));
 }
 
 /* 与角色卡同一套「抬起」：放大接在定位之后，否则会挪位。 */
 .stage-canvas .anchor-item:hover,
 .stage-canvas .anchor-item:focus-visible {
   border-color: var(--accent);
-  transform: translate(-50%, -50%) scale(var(--card-scale));
+  transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
   box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
 }
 

@@ -407,18 +407,24 @@ export default function StagePage({
         );
       case "item": {
         // 穿脱之后这一件换了读数：浮窗按名字重读，手里不留旧快照。
-        const item = viewer.items.find((entry) => entry.name === opened.name);
+        // 锚点上的那件不在背包里，按 (锚点, 名字) 回舞台上重读——拾走之后这里自然就没有了。
+        const item =
+          opened.from === "anchor"
+            ? stage.anchors
+                .find((entry) => entry.key === opened.anchorKey)
+                ?.items.find((entry) => entry.name === opened.name)
+            : viewer.items.find((entry) => entry.name === opened.name);
         if (item === undefined) {
           return null;
         }
-        // 两处都是只读：手牌上是同层详情（拖动那条路还在），牌库那层是浏览。
+        // 三处都是只读：手牌上是同层详情（拖动那条路还在），牌库与锚点上是宽详情。
         // 换装只在舞台画布上自己那张卡里做，卸下也在那儿。
         return (
           <ItemDialog
             item={item}
             onClose={close}
             layer={opened.from === "hand"}
-            modal={opened.from === "deck"}
+            modal={opened.from !== "hand"}
           />
         );
       }
@@ -574,6 +580,9 @@ export default function StagePage({
               worn={wornSlots}
               onOpenStage={() => open({ kind: "stage" })}
               onOpenAnchor={(anchor) => open({ kind: "anchor", anchor })}
+              onOpenItem={(anchor, item) =>
+                open({ kind: "item", name: item.name, from: "anchor", anchorKey: anchor.key })
+              }
               onOpenSelf={() => openLayer({ kind: "me" })}
               onOpenActor={(actor) => openLayer({ kind: "actor", actorId: actor.actorId })}
               moveAllowed={!moveBlocked}

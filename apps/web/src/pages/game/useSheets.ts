@@ -24,8 +24,9 @@ export type Sheet =
   | { kind: "exit"; node: MapNode }
   | { kind: "anchor"; anchor: GameView["stage"]["anchors"][number] }
   // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
-  // `from` 决定它是模态（牌库里点开）还是同层详情（手牌上点开）。
-  | { kind: "item"; name: string; from?: "hand" | "deck" }
+  // `from` 决定它是模态（牌库、画布上的锚点）还是同层详情（手牌）。
+  // 锚点上的东西不在背包里，所以连锚点一起记，重读时按 (锚点, 名字) 找。
+  | { kind: "item"; name: string; from?: "hand" | "deck" | "anchor"; anchorKey?: string }
   // 旁人的人物浮窗：卡片点开，内容只到投影为止（没有换装）。
   | { kind: "actor"; actorId: string }
   // 改名：从人物浮窗点进来，把这个人记成什么。

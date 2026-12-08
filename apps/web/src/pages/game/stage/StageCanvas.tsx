@@ -96,6 +96,7 @@ export default function StageCanvas({
   planned,
   onOpenStage,
   onOpenAnchor,
+  onOpenItem,
   onOpenSelf,
   onOpenActor,
 }: {
@@ -112,6 +113,8 @@ export default function StageCanvas({
   worn: readonly WornSlot[];
   onOpenStage: () => void;
   onOpenAnchor: (anchor: Anchor) => void;
+  /** 锚点上那件东西本身：点的是牌，就开这件牌的详情，不绕到整处陈设。 */
+  onOpenItem: (anchor: Anchor, item: Anchor["items"][number]) => void;
   onOpenSelf: () => void;
   onOpenActor: (actor: StageActor) => void;
   /** 拖自己的卡到门上能不能攒计划：轮到自己、这一身没欠外观、也没在提交。 */
@@ -366,11 +369,17 @@ export default function StageCanvas({
                   <button
                     type="button"
                     className="card anchor-item"
-                    style={placeOf(anchorItemAt(layout, anchor.key))}
+                    // 歪的角度与「我的卡压在门卡上」同一个数：两处都是两张牌错开。
+                    style={
+                      {
+                        ...placeOf(anchorItemAt(layout, anchor.key)),
+                        "--stack-tilt": STACK_TILT,
+                      } as CSSProperties
+                    }
                     aria-label={`${top.kindLabel} ${top.name} · 放在${anchor.label}上${
                       anchor.items.length > 1 ? ` · 上面共 ${anchor.items.length} 件` : ""
                     }`}
-                    onClick={() => onOpenAnchor(anchor)}
+                    onClick={() => onOpenItem(anchor, top)}
                   >
                     {anchor.items.length > 1 ? (
                       <span className="card__worn">{anchor.items.length} 件</span>
