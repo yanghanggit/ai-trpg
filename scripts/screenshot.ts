@@ -51,6 +51,7 @@ const USAGE = `用真实浏览器给页面截图：导航 → 等待 → （可�
   --size <宽x高>     视口尺寸，默认 ${DEFAULT_SIZE}
   --click <文本>     截图前点一下这个按钮、链接或图谱节点（按 aria-label 或可见文字匹配）
                      用 | 分隔可连点多下，如：--click "立即重试|确定"
+                     其中一段写成 key:Escape 就改发一次按键，用来走「点开 → 关掉 → 再点」
                      重名时点最后一个（浮层后渲染，也就是看得见的那一层）
   --pointer          用真实鼠标事件点（会触发 pointerdown / hover）；默认是 DOM 的 click()
   --wait <ms>        导航后等待，默认 ${DEFAULT_WAIT_MS}（等 React 挂载与接口返回）
@@ -58,6 +59,7 @@ const USAGE = `用真实浏览器给页面截图：导航 → 等待 → （可�
   --hover <文本>     截图前把鼠标移到这个元素上（按 aria-label 或可见文字匹配）
                      用来截悬停才出现的东西：提示、下拉、菜单
   --hover-at <x,y>   按视口坐标移动鼠标（元素被别的元素压住时用这个，--hover 只能到中心）
+  --key <键>         截图前按一下这个键，如 --key Escape（复现「点开再关掉」这类键盘路径）
   --eval <js>        在这些点击之后求值并把结果打到 stdout（量布局用，如取 bounding box）
 
 环境变量：
@@ -75,6 +77,7 @@ interface Options {
   pointer: boolean;
   hover: string;
   hoverAt: string;
+  key: string;
   eval: string;
   wait: number;
   clickWait: number;
@@ -91,6 +94,7 @@ function parseArgs(argv: string[]): Options {
     pointer: false,
     hover: "",
     hoverAt: "",
+    key: "",
     eval: "",
     wait: DEFAULT_WAIT_MS,
     clickWait: DEFAULT_CLICK_WAIT_MS,
@@ -118,6 +122,9 @@ function parseArgs(argv: string[]): Options {
     },
     "--hover-at": (value) => {
       options.hoverAt = value;
+    },
+    "--key": (value) => {
+      options.key = value;
     },
     "--eval": (value) => {
       options.eval = value;
@@ -310,6 +317,30 @@ async function connectDevTools(webSocketUrl: string): Promise<CdpConnection> {
  * 悬停只能靠真实指针事件：`element.dispatchEvent(new MouseEvent("mouseover"))` 不会触发
  * CSS `:hover`，所以先量坐标，再用 `Input.dispatchMouseEvent` 把指针移过去。
  */
+/** `--key` 只认几个常用键：够复现 ESC / Tab / Enter 这几条路就行。 */
+const KEY_CODES: Record<string, number> = {
+  Escape: 27,
+  Enter: 13,
+  Tab: 9,
+};
+
+/** 发一次真实的按键：`--key` 与 `--click` 里的 `key:` 步骤都走它。 */
+async function pressKey(cdp: CdpConnection, code: string): Promise<void> {
+  const virtual = KEY_CODES[code] ?? 0;
+  await cdp.send("Input.dispatchKeyEvent", {
+    type: "keyDown",
+    key: code,
+    code,
+    windowsVirtualKeyCode: virtual,
+  });
+  await cdp.send("Input.dispatchKeyEvent", {
+    type: "keyUp",
+    key: code,
+    code,
+    windowsVirtualKeyCode: virtual,
+  });
+}
+
 /** `--hover-at` 的 `x,y`：直接给视口坐标，元素被压住时也能指到露出的那一条。 */
 function parsePoint(value: string): { x: number; y: number } {
   const [x, y] = value.split(",").map((part) => Number(part.trim()));
@@ -495,6 +526,11 @@ async function main(): Promise<void> {
         .split("|")
         .map((entry) => entry.trim())
         .filter(Boolean)) {
+        if (label.startsWith("key:")) {
+          await pressKey(cdp, label.slice("key:".length).trim());
+          await sleep(options.clickWait);
+          continue;
+        }
         if (options.pointer) {
           // 真实鼠标：鼠标移过去、按下、松开——pointerdown 与 hover 都会触发。
           const point = await evaluate(cdp, centerExpression(label));
@@ -526,6 +562,14 @@ async function main(): Promise<void> {
               `页面上没有按钮「${label}」。当前按钮：\n  ${String(clicked).split(" | ").join("\n  ")}`,
             );
           }
+        }
+        await sleep(options.clickWait);
+      }
+
+      if (options.key !== "") {
+        for (const key of options.key.split("|")) {
+          await pressKey(cdp, key.trim());
+          await sleep(200);
         }
         await sleep(options.clickWait);
       }

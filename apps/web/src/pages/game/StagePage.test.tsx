@@ -437,11 +437,17 @@ describe("StagePage", () => {
     renderGame();
 
     fireEvent.click(screen.getByRole("button", { name: /舞台\s*鸦葬岗/ }));
-    const stageSheet = screen.getByRole("dialog", { name: "鸦葬岗" });
+    const stageSheet = screen.getByRole("dialog", { name: "舞台详情" });
+    // 与角色、陈设同一块面板：同尺寸、同层，不是原生 dialog。
+    expect(stageSheet.tagName).toBe("SECTION");
+    expect(stageSheet).toHaveClass("actor-detail");
+    expect(stageSheet.closest("dialog")).toBeNull();
     // 画布只放摘要；全文在浮窗里。出口不在这里重复，画布切到「世界」就看得见。
     expect(stageSheet).toHaveTextContent("坡地上插满木杆");
     expect(stageSheet.querySelectorAll(".slot")).toHaveLength(0);
     expect(stageSheet).not.toHaveTextContent("通着");
+    // 侧板不是模态：底部手牌没被遮罩吃掉，照样点得开（同层详情）。
+    expect(document.querySelectorAll("[data-hand-card]").length).toBeGreaterThan(0);
     fireEvent.click(within(stageSheet).getByRole("button", { name: "关闭" }));
 
     // 地图上的出口节点只回答「认得出、通不通」，不假装能走过去。
@@ -488,7 +494,7 @@ describe("StagePage", () => {
     fireEvent.click(scene);
 
     expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
-    expect(screen.getByRole("dialog", { name: "鸦葬岗" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "舞台详情" })).toBeInTheDocument();
   });
 
   it("点道具详情旁边的画布：道具详情先关掉", () => {
@@ -502,7 +508,7 @@ describe("StagePage", () => {
     fireEvent.click(scene);
 
     expect(screen.queryByRole("dialog", { name: "旧骨哨" })).not.toBeInTheDocument();
-    expect(screen.getByRole("dialog", { name: "鸦葬岗" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "舞台详情" })).toBeInTheDocument();
   });
 
   it("角色详情是同层大面板：手牌不被压住，照样点得开", () => {

@@ -1,5 +1,5 @@
 import type { GameView } from "../../../features/games/useGameView";
-import { initialOf } from "../initialOf";
+import { ActorPortraitCard } from "../ActorSheet";
 import { passageState, passageTarget } from "../passageWords";
 
 type Anchor = GameView["stage"]["anchors"][number];
@@ -38,12 +38,7 @@ export default function AnchorPanel({ anchor, onClose }: { anchor: Anchor; onClo
           ))}
         </div>
         <div className="detail-side">
-          <div className="detail-art" role="img" aria-label="立绘预留">
-            <span className="detail-art__initial">{initialOf(anchor.label)}</span>
-            <span className="detail-art__kind">{door ? "联通点" : "陈设"}</span>
-            <span className="detail-art__name">{anchor.label}</span>
-            <span className="detail-art__note">立绘预留</span>
-          </div>
+          <ActorPortraitCard kind={door ? "联通点" : "陈设"} name={anchor.label} />
         </div>
       </div>
     </section>

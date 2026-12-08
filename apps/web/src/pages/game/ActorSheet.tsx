@@ -44,6 +44,20 @@ export default function ActorSheet({
   );
 }
 
+/**
+ * 立绘预留卡：`.detail-art` 那一圈壳 + 卡面读法。
+ *
+ * 壳不能省——只摆几个 span 的话，它们会直接落在 `.detail-side` 的居中流里，
+ * 看起来像块飘着的字，而不是一张立绘卡。舞台、陈设、一摞都用它。
+ */
+export function ActorPortraitCard({ kind, name }: { kind: string; name: string }): ReactNode {
+  return (
+    <div className="detail-art" role="img" aria-label="立绘预留">
+      <ActorPortrait kind={kind} name={name} />
+    </div>
+  );
+}
+
 /** 立绘预留区：和卡面同一套读法（类别 / 名字 / 一句说明）。 */
 export function ActorPortrait({
   kind,

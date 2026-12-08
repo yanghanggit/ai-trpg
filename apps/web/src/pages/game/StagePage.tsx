@@ -497,11 +497,7 @@ export default function StagePage({
       case "settings":
         return <SettingsDialog onClose={close} />;
       case "stage":
-        return (
-          <Dialog title={stage.name} onClose={close}>
-            <StagePanel stage={view.stage} />
-          </Dialog>
-        );
+        return <StagePanel stage={view.stage} onClose={close} />;
       case "anchor":
         return <AnchorPanel anchor={opened.anchor} onClose={close} />;
       case "anchorItems":

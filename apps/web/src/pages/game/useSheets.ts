@@ -43,7 +43,7 @@ export const MENU_SHEETS: Record<MenuChoice, Sheet> = {
 };
 
 /**
- * 同层详情：压在画布上、不遮手牌的那几种（人物、手牌与锚点上的道具、一摞的清单）。
+ * 同层详情：压在画布上、不遮手牌的那几种（舞台、人物、手牌与锚点上的道具、一摞的清单）。
  *
  * 它们不是原生 dialog，所以由 `useSheets` 自己接 ESC；同层只画栈顶那一张，
  * 关掉它下面那张就露出来——清单里点开一件，退回来还是清单。
@@ -55,6 +55,7 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
   if (
     sheet.kind === "me" ||
     sheet.kind === "actor" ||
+    sheet.kind === "stage" ||
     sheet.kind === "anchor" ||
     sheet.kind === "anchorItems"
   ) {

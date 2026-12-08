@@ -840,6 +840,7 @@ code {
   align-items: center;
   gap: 9px;
   max-width: 260px;
+  outline: none;
   padding: 9px 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -855,16 +856,11 @@ code {
 
 /* 悬浮即抬起：放大一点、边框点亮、投影加深，移开就落回去。 */
 .map-marker:hover,
-.map-marker:focus-visible {
+.map-marker:focus {
   border-color: var(--accent);
   color: var(--accent);
   transform: scale(var(--canvas-hover-scale));
   box-shadow: 0 12px 26px rgb(0 0 0 / 45%);
-}
-
-.map-marker:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .map-marker__icon {
@@ -976,22 +972,18 @@ code {
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+  outline: none;
   transform: translate(-50%, -50%);
   box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
 }
 
 .stage-anchor:hover,
-.stage-anchor:focus-visible {
+.stage-anchor:focus {
   z-index: 2;
   border-color: var(--accent);
   color: var(--accent);
   transform: translate(-50%, -50%) scale(var(--canvas-hover-scale));
   box-shadow: 0 12px 26px rgb(0 0 0 / 45%);
-}
-
-.stage-anchor:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .stage-anchor__mark {
@@ -1067,7 +1059,7 @@ code {
 /* 选中与角色卡、陈设卡同一个口径：只换边框、抬起一层，不填色。
    悬停哪张亮哪张——压在上面的那张被指到时亮它，底牌露出的那一条被指到时亮底牌。 */
 .stage-canvas .anchor-item:hover,
-.stage-canvas .anchor-item:focus-visible {
+.stage-canvas .anchor-item:focus {
   border-color: var(--accent);
   transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
   box-shadow:
@@ -1077,7 +1069,7 @@ code {
 
 /* 与角色卡同一套「抬起」：放大接在定位之后，否则会挪位。 */
 .stage-canvas .anchor-card:hover,
-.stage-canvas .anchor-card:focus-visible {
+.stage-canvas .anchor-card:focus {
   border-color: var(--accent);
   transform: translate(-50%, -50%) scale(var(--card-scale));
   box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
@@ -1105,7 +1097,7 @@ code {
 /* 与角色卡、陈设卡同一套「抬起」：放大接在定位之后，否则会挪位。
    被压住时也照样抬起——松手前先看清是哪一扇。 */
 .stage-canvas .passage-card:hover,
-.stage-canvas .passage-card:focus-visible {
+.stage-canvas .passage-card:focus {
   border-color: var(--accent);
   transform: translate(-50%, -50%) scale(var(--card-scale));
   box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
@@ -1178,11 +1170,20 @@ code {
   user-select: none;
 }
 
-/* 与手牌同一套「抬起」：放大、边框点亮、投影加深；移开或焦点走了就落回去。
-   画布上的元素都用 translate(-50%,-50%) 定位，放大必须接在它后面，否则会挪位。
-   叠放不在这里抢层：卡片的 z 是内联的（按「谁最后动过」），悬停不改变。 */
+/*
+ * 「被指到」只有一套画法：边框点亮 + 抬起一层。三种来路共用它，不各画各的：
+ *   - 鼠标悬停：临时预览，指针移开就落回去；
+ *   - 键盘焦点：Tab 走到哪张；
+ *   - 点过之后：面板开着、关掉之后都算——焦点还留在那张牌上。
+ *
+ * 用 `:focus` 而不是 `:focus-visible`。后者按「最近一次交互是不是键盘」翻牌：
+ * 鼠标点开面板、再按 ESC 关掉，同一张牌会先熄再亮，而且浏览器还要补一圈焦点环。
+ * 也不画 outline——边框已经把这个状态说完了，多一圈只会和它叠成双线。
+ *
+ * 平移定位的卡，放大必须接在 translate 后面，否则会挪位。
+ * 叠放不在这里抢层：卡片的 z 是内联的（按「谁最后动过」），被指到不改变。 */
 .stage-canvas .actor-card:hover,
-.stage-canvas .actor-card:focus-visible {
+.stage-canvas .actor-card:focus {
   border-color: var(--accent);
   transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
   box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
@@ -1328,6 +1329,7 @@ code {
 }
 
 .hand-card:hover,
+.hand-card:focus,
 .hand-card.hand-card--active {
   z-index: 1;
   transform: translateY(calc(-1 * var(--card-lift))) scale(var(--card-scale));
@@ -1348,11 +1350,11 @@ code {
 
   /* 抬起只留边框与投影：放大是动效，这一类用户看到的是「选中了」而不是「跳一下」。 */
   .stage-canvas .actor-card:hover,
-  .stage-canvas .actor-card:focus-visible,
+  .stage-canvas .actor-card:focus,
   .stage-anchor:hover,
-  .stage-anchor:focus-visible,
+  .stage-anchor:focus,
   .map-marker:hover,
-  .map-marker:focus-visible {
+  .map-marker:focus {
     transform: none;
   }
 }
@@ -1451,6 +1453,8 @@ code {
      只有画布上的角色卡把它换成小一号（见 `.stage-canvas .actor-card`）；
      卡内的字号与图标都读它，所以换一处数值，比例不会走样。 */
   --card-zoom: 1;
+  /* 焦点靠「点亮 + 抬起」表达，不画环：浏览器默认的 outline 会和边框叠成两条线。 */
+  outline: none;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1508,13 +1512,9 @@ code {
   font-size: 8px;
 }
 
-.card:hover {
+.card:hover,
+.card:focus {
   border-color: var(--accent);
-}
-
-.card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .card__kind {
@@ -2193,7 +2193,9 @@ code {
   overflow: hidden;
   border: 1px solid #e0a35c4d;
   border-radius: 16px;
-  background: linear-gradient(180deg, #141b24f7, #0e141bf7);
+  /* 不透明：留 3% 透光，画布上的卡面文字会在这里透成一层"幽灵字"，
+     右侧那片空立绘区尤其明显。 */
+  background: linear-gradient(180deg, #141b24, #0e141b);
   box-shadow: 0 26px 60px rgb(0 0 0 / 55%);
   transform: translateX(-50%);
 }
@@ -2280,7 +2282,7 @@ code {
   border-color: var(--accent);
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  background: linear-gradient(180deg, #1a1d1df7, #10151bf7);
+  background: linear-gradient(180deg, #1a1d1d, #10151b);
 }
 
 .detail-art__initial {
@@ -2646,6 +2648,8 @@ code {
 
 /* 道具卡：与舞台/角色卡同一个比例（见 .card），只是尺寸小一档。 */
 .slot {
+  /* 同 `.card`：焦点是点亮边框，不再单独画一圈。 */
+  outline: none;
   position: relative;
   display: flex;
   flex: 1;
@@ -2673,14 +2677,10 @@ code {
   cursor: pointer;
 }
 
-/* 悬停只点亮边框：名字是内容，不是状态，跟着变色会让人以为名字本身变了。 */
-.slot--action:hover {
+/* 被指到只点亮边框：名字是内容，不是状态，跟着变色会让人以为名字本身变了。 */
+.slot--action:hover,
+.slot--action:focus {
   border-color: var(--accent);
-}
-
-.slot--action:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .slot--empty {
