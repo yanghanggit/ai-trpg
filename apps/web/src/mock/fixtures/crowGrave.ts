@@ -110,8 +110,8 @@ const STAGES = {
   "st-river-ford": { name: "河谷栈道", ref: "#8" },
 } as const;
 
-/** 门表照种子的方向写：两扇门都只从封着的那一头看得见，回头那一趟是通的。 */
-const DOORS = [
+/** 通道表照种子的方向写：两条通道都只从封着的那一头看得见，回头那一趟是通的。 */
+const PASSAGES = [
   ["st-graveyard", "st-watchtower", "sealed"],
   ["st-watchtower", "st-graveyard", "open"],
   ["st-graveyard", "st-plague-cellar", "sealed"],
@@ -119,9 +119,9 @@ const DOORS = [
   ["st-watchtower", "st-river-ford", "sealed"],
 ] as const;
 
-/** 一屏的已知世界：封着的门要那头也去过才摆上来。 */
+/** 一屏的已知世界：封着的通道要那头也去过才摆上来。 */
 const worldOf = (visited: { stageId: string; headcount: number }[]) =>
-  knownWorldOf({ stages: STAGES, visited, doors: DOORS });
+  knownWorldOf({ stages: STAGES, visited, passages: PASSAGES });
 
 export const crowGraveFixtures = {
   /** 开局：两条边都封着。 */

@@ -12,26 +12,29 @@ import { describePlan, toRequest } from "./turnPlan";
 
 /** 草稿的读写：`describePlan` 说会发生什么，`toRequest` 就必须交什么。 */
 
-const towerDoor = moveTo({
+const towerMove = moveTo({
   anchorKey: "tower-door",
   stageId: "st2",
-  door: "塔门",
+  anchorLabel: "塔门",
   name: "守夜塔",
   ref: "#4",
 });
 
 describe("turnDraft", () => {
   it("攒一趟：同一份草稿里动作唯一，再攒是替换", () => {
-    const first = planMove(EMPTY_DRAFT, towerDoor);
+    const first = planMove(EMPTY_DRAFT, towerMove);
     expect(plannedMoveOf(first)?.stageId).toBe("st2");
 
-    const second = planMove(first, moveTo({ stageId: "st3", door: "石缝", name: null, ref: "#5" }));
+    const second = planMove(
+      first,
+      moveTo({ stageId: "st3", anchorLabel: "石缝", name: null, ref: "#5" }),
+    );
     expect(second.actions).toHaveLength(1);
     expect(plannedMoveOf(second)?.ref).toBe("#5");
   });
 
   it("收回这一趟：别的计划不动", () => {
-    const draft = addCognition(planMove(EMPTY_DRAFT, towerDoor), "#2", "卡尔");
+    const draft = addCognition(planMove(EMPTY_DRAFT, towerMove), "#2", "卡尔");
     const back = unplanMove(draft);
     expect(plannedMoveOf(back)).toBeNull();
     expect(back.cognition).toHaveLength(1);
@@ -45,7 +48,7 @@ describe("turnDraft", () => {
 
   it("撤销：动作与认知按同一套 key 找", () => {
     const draft = draftWith({
-      move: towerDoor,
+      move: towerMove,
       names: [{ target: "#2", name: "卡尔" }],
     });
     expect(removePlanned(draft, "move:st2").actions).toHaveLength(0);
@@ -63,7 +66,7 @@ describe("describePlan", () => {
   });
 
   it("攒下的一趟：键上写目的地", () => {
-    const plan = describePlan(draftWith({ move: towerDoor }), "free");
+    const plan = describePlan(draftWith({ move: towerMove }), "free");
     expect(plan.parts).toEqual(["去 守夜塔"]);
     expect(plan.hint).toContain("结束本回合");
     expect(plan.items).toEqual([
@@ -73,7 +76,7 @@ describe("describePlan", () => {
 
   it("攒下的东西都在键上，不只报一项", () => {
     const plan = describePlan(
-      draftWith({ move: towerDoor, names: [{ target: "#2", name: "卡尔" }] }),
+      draftWith({ move: towerMove, names: [{ target: "#2", name: "卡尔" }] }),
       "free",
     );
     expect(plan.parts).toEqual(["去 守夜塔", "记下 1 个称呼"]);
@@ -83,7 +86,7 @@ describe("describePlan", () => {
 
   it("欠外观：键上只有这一回合真正会发生的事，攒下的那一趟不提", () => {
     const plan = describePlan(
-      draftWith({ move: towerDoor, names: [{ target: "#2", name: "卡尔" }] }),
+      draftWith({ move: towerMove, names: [{ target: "#2", name: "卡尔" }] }),
       "wearOnly",
     );
     expect(plan.parts).toEqual(["更新外观", "记下 1 个称呼"]);
@@ -100,7 +103,7 @@ describe("toRequest", () => {
 
   it("攒下的一趟按目的地提交，称呼搭车", () => {
     const request = toRequest(
-      draftWith({ move: towerDoor, names: [{ target: "#2", name: "卡尔" }] }),
+      draftWith({ move: towerMove, names: [{ target: "#2", name: "卡尔" }] }),
       "free",
     );
     expect(request).toEqual({
@@ -110,7 +113,7 @@ describe("toRequest", () => {
   });
 
   it("欠外观：提交的只有 wait，认知搭车", () => {
-    const draft = draftWith({ move: towerDoor, names: [{ target: "#2", name: "卡尔" }] });
+    const draft = draftWith({ move: towerMove, names: [{ target: "#2", name: "卡尔" }] });
     const plan = describePlan(draft, "wearOnly");
     expect(plan.parts).toEqual(["更新外观", "记下 1 个称呼"]);
     // 同源：键上的字与请求体说的是同一件事。

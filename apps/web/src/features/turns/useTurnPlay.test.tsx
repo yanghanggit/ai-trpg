@@ -104,7 +104,7 @@ describe("useTurnPlay", () => {
     });
   });
 
-  it("攒了门：提交 move；接着推的是走到的那一间，不是动手那一间", async () => {
+  it("攒了一趟：提交 move；接着推的是走到的那一间，不是动手那一间", async () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],
@@ -139,7 +139,7 @@ describe("useTurnPlay", () => {
     );
   });
 
-  it("没攒门：照旧是 wait", async () => {
+  it("没攒下这一趟：照旧是 wait", async () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],

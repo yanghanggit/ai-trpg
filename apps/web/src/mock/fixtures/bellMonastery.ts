@@ -80,8 +80,8 @@ const STAGES = {
   "st-gate": { name: "铁闸门", ref: "#6" },
 } as const;
 
-/** 门表照种子的方向写：棺盖只往上通，那是「回不去」的那一条。 */
-const DOORS = [
+/** 通道表照种子的方向写：棺盖只往上通，那是「回不去」的那一条。 */
+const PASSAGES = [
   ["st-coffin", "st-graveyard", "open"],
   ["st-graveyard", "st-cellar", "open"],
   ["st-cellar", "st-graveyard", "open"],
@@ -93,7 +93,7 @@ const DOORS = [
 
 /** 一屏的已知世界：站在去过的舞台上看得见门的那些边。 */
 const worldOf = (visited: { stageId: string; headcount: number }[]) =>
-  knownWorldOf({ stages: STAGES, visited, doors: DOORS });
+  knownWorldOf({ stages: STAGES, visited, passages: PASSAGES });
 
 export const bellMonasteryFixtures = {
   /** 开局：他还在棺材里，只有自己，只有一条往上爬的路。 */

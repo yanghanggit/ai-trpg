@@ -21,7 +21,7 @@ export function draftWith(
 export function moveTo(overrides: Partial<DraftMove> & Pick<DraftMove, "stageId">): DraftMove {
   return {
     anchorKey: "tower-door",
-    door: "塔门",
+    anchorLabel: "塔门",
     name: null,
     ref: "#4",
     ...overrides,

@@ -11,17 +11,17 @@ import {
 import type { GameView } from "../../../features/games/useGameView";
 import { actorLabel, type StageActor } from "../actorLabel";
 import { PlayerCardFace, type WornSlot, wornSummary } from "../deck/PlayerCard";
-import { passageState, passageTarget } from "../passageWords";
 import { type PanControl, useCanvasPan } from "../useCanvasPan";
 import { PLAYER_CARD_DROP_ID, STAGE_SURFACE_DROP_ID } from "./dropIntent";
+import PassageAnchor from "./PassageAnchor";
 import {
   anchorItemAt,
-  type DoorHit,
-  doorUnder,
   layoutStage,
+  type PassageHit,
   type PlannedMove,
+  passageSlotAt,
+  passageUnder,
   type StagePoint,
-  stackAt,
 } from "./stageView";
 import type { StageSlot } from "./useStageLayout";
 
@@ -35,7 +35,7 @@ const DRAGGING_Z = 999;
 /** 卡与画布边之间留的缝：贴边站住时不被画布的 `overflow: hidden` 切掉。 */
 const EDGE_GAP = 8;
 
-/** 一张卡压在另一张上时的倾角：压在门卡上的我与压在交互点卡上的一摞共用它。 */
+/** 一张卡压在另一张上时的倾角：压在交互点卡上的那一摞用它。 */
 const STACK_TILT = "2.8deg";
 
 /** 夹边要用的量：按下的那一刻量一次就够，拖动期间画布不会跟着动。 */
@@ -50,8 +50,8 @@ type Limits = {
   panY: number;
 };
 
-/** 拖动中的样子：拖着谁、落在哪、压在什么门上。 */
-type LiveDrag = { actorId: string; point: StagePoint; door: DoorHit | null };
+/** 拖动中的样子：拖着谁、落在哪、嵌在哪只卡槽里。 */
+type LiveDrag = { actorId: string; point: StagePoint; passage: PassageHit | null };
 
 /** 一次拖动：哪个指针、拖谁、按下时指针与卡片各自在哪。 */
 type DragSession = {
@@ -91,8 +91,8 @@ export default function StageCanvas({
   pan: PanControl;
   /** 此刻拖着的这张手牌能不能落到自己身上。 */
   dropReady: boolean;
-  /** 松手落位：`door` 是这一次盖住的那扇门（没盖住就是 null），攒计划由页面决定。 */
-  onMoveActor: (actorId: string, point: StagePoint, door: DoorHit | null) => void;
+  /** 松手落位：`passage` 是这一次嵌进的卡槽（没嵌进去就是 null），攒计划由页面决定。 */
+  onMoveActor: (actorId: string, point: StagePoint, passage: PassageHit | null) => void;
   /** 自己身上那三格此刻穿着什么：主角卡的图标读它（含未提交的换装）。 */
   worn: readonly WornSlot[];
   onOpenStage: () => void;
@@ -105,9 +105,9 @@ export default function StageCanvas({
   onOpenPlayer: () => void;
   /** 点开 NPC 的卡：他自己那一份面板（只到投影为止）。 */
   onOpenNpc: (actor: StageActor) => void;
-  /** 拖自己的卡到门上能不能攒计划：轮到自己、这一身没欠外观、也没在提交。 */
+  /** 拖自己的卡进卡槽能不能攒计划：轮到自己、这一身没欠外观、也没在提交。 */
   moveAllowed: boolean;
-  /** 已经攒下的那一趟：它那张卡压在门上，门只露出上面一条。 */
+  /** 已经攒下的那一趟：我那张卡嵌在这只卡槽里，胶囊写目的地。 */
   planned: PlannedMove | null;
 }) {
   const { stage, viewer } = view;
@@ -156,14 +156,16 @@ export default function StageCanvas({
         return;
       }
       dragged.current = true;
-      const point = clampToCanvas(
+      const raw = clampToCanvas(
         { x: active.fromWorld.x + dx, y: active.fromWorld.y + dy },
         active.limits,
       );
+      const passage = canPlan.current ? passageUnder(raw, stage.anchors, layout) : null;
+      // 吸住后卡落在槽心；松手也读这份落点。
       const next: LiveDrag = {
         actorId: active.actorId,
-        point,
-        door: canPlan.current ? doorUnder(point, stage.anchors, layout) : null,
+        point: passage === null ? raw : passageSlotAt(layout, passage.anchorKey),
+        passage,
       };
       pending.current = next;
       setLive(next);
@@ -181,12 +183,8 @@ export default function StageCanvas({
       if (done === null) {
         return;
       }
-      // 盖住门就压上去：卡叠在门卡上，门只露出上面那一条读数。
-      moveActor.current(
-        done.actorId,
-        done.door === null ? done.point : stackAt(layout, done.door.anchorKey),
-        done.door,
-      );
+      // 吸住时用槽心，否则用松手处。
+      moveActor.current(done.actorId, done.point, done.passage);
     }
 
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -202,14 +200,12 @@ export default function StageCanvas({
   /** 拖着的那张读本地落点，其余读页面那份排布。 */
   function cardStyle(actorId: string): CSSProperties {
     const slot = slots.get(actorId);
-    const point = live?.actorId === actorId ? live.point : slot;
-    // 攒下这一趟之后我那张卡是歪的；它自己被拿起来时才摆正。
-    const stacked = planned !== null && actorId === viewer.actorId && live?.actorId !== actorId;
     return {
-      ...placeOf(point),
+      ...placeOf(live?.actorId === actorId ? live.point : slot),
       // z 归「谁最后动过」，被 `__world` 的 isolation 关在画布内。
       zIndex: live?.actorId === actorId ? DRAGGING_Z : (slot?.z ?? 0),
-      "--stack-tilt": stacked ? STACK_TILT : "0deg",
+      // 卡始终正放。
+      "--stack-tilt": "0deg",
     } as CSSProperties;
   }
 
@@ -292,14 +288,11 @@ export default function StageCanvas({
         </button>
 
         {stage.anchors.map((anchor) => {
-          // 我的卡正压在这扇门上：只露出上面一条，等「推动」那一下。
-          const stacked = planned?.anchorKey === anchor.key;
-          const over = live?.door?.anchorKey === anchor.key;
-          // 压着时只留这一趟要走的那条通道。
-          const ways =
-            stacked && planned !== null
-              ? anchor.passages.filter((passage) => passage.stageId === planned.stageId)
-              : anchor.passages;
+          // 这一趟已嵌在这只槽。
+          const armed = planned?.anchorKey === anchor.key ? planned : null;
+          const over = live?.passage?.anchorKey === anchor.key;
+          // 能攒计划时，开着的槽显示落点。
+          const showSlot = live !== null && live.actorId === viewer.actorId && moveAllowed;
           // 屋里的交互点也是卡；上面放着东西时再压一张写着那件的牌。
           if (anchor.passages.length === 0) {
             const top = anchor.items[0];
@@ -356,39 +349,31 @@ export default function StageCanvas({
             );
           }
           return (
-            <button
+            <PassageAnchor
               key={anchor.key}
-              type="button"
-              className={`card passage-card${
-                anchor.passages.some((passage) => passage.passage === "sealed")
-                  ? " passage-card--sealed"
-                  : ""
-              }${stacked ? " passage-card--stacked" : ""}${over ? " passage-card--over" : ""}`}
-              style={placeOf(layout.anchors.get(anchor.key))}
-              aria-label={`联通点 ${anchor.label} · ${ways
-                .map((passage) => `通往 ${passageTarget(passage)} · ${passageState(passage)}`)
-                .join("，")}${stacked ? " · 待出发" : ""}`}
-              onClick={() => onOpenAnchor(anchor)}
-            >
-              {stacked ? <span className="card__worn">待出发</span> : null}
-              <span className="card__kind">联通点</span>
-              <span className="card__title">{anchor.label}</span>
-              {ways.map((passage) => (
-                <span key={passage.stageId} className="card__to">
-                  通往 {passageTarget(passage)} · {passageState(passage)}
-                </span>
-              ))}
-            </button>
+              anchor={anchor}
+              point={layout.anchors.get(anchor.key)}
+              armed={armed}
+              over={over}
+              showSlot={showSlot}
+              onOpen={() => onOpenAnchor(anchor)}
+            />
           );
         })}
 
         {stage.actors.map((actor) => {
           const dragging = live?.actorId === actor.actorId;
+          // 吸进槽里时不放大。
+          const docked = dragging && live.passage !== null;
+          // 嵌在槽里时给卡面下沉阴影。
+          const embedded = planned !== null && actor.self && !dragging;
           const classes = [
             "card actor-card",
             actor.self ? "card--player actor-card--player" : "",
             actor.alive ? "" : "card--faded",
             dragging ? "actor-card--dragging" : "",
+            docked ? "actor-card--docked" : "",
+            embedded ? "actor-card--embedded" : "",
             actor.self && playerDrop.isOver && dropReady ? "actor-card--drop" : "",
           ]
             .filter(Boolean)

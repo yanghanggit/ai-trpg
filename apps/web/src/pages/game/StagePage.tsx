@@ -49,7 +49,7 @@ import StepActorsDialog from "./StepActorsDialog";
 import { PLAYER_CARD_DROP_ID, playerCardUnder, STAGE_SURFACE_DROP_ID } from "./stage/dropIntent";
 import StageBubbles from "./stage/StageBubbles";
 import StageCanvas from "./stage/StageCanvas";
-import type { DoorHit, StagePoint } from "./stage/stageView";
+import type { PassageHit, StagePoint } from "./stage/stageView";
 import { usePlacedBubbles } from "./stage/usePlacedBubbles";
 import { useStageLayout } from "./stage/useStageLayout";
 import { useAppearanceBubble } from "./useAppearanceBubble";
@@ -96,10 +96,12 @@ type StagePageProps = {
    * `toRequest` 算，与 `useTurnPlay` 读同一份，不在这里各推一遍。
    */
   draft?: TurnDraft;
-  /** 拖到门写一趟，拖到空地收回。 */
+  /** 拖进卡槽写一趟，拖到空地收回。 */
   planMove?: (target: DraftMove | null) => void;
   /** 记下或覆盖一个人的称呼；`target` 是地址，不是名字。 */
   addCognition?: (target: string, name: string) => void;
+  /** 清掉这一回合还没交出去的草稿（移动与称呼）。「复位」用它。 */
+  discardDraft?: () => void;
 };
 
 /**
@@ -119,6 +121,7 @@ export default function StagePage({
   draft = EMPTY_DRAFT,
   planMove,
   addCognition,
+  discardDraft,
 }: StagePageProps) {
   const { sheets, topSheet, layerDetailOpen, open, close, replaceWith, openLayer, openHandCard } =
     useSheets();
@@ -316,18 +319,13 @@ export default function StagePage({
     setRevealCard(replaced.name);
   }
 
-  /**
-   * 画布上松手：挪卡之外，只有「我自己的卡盖住一扇通着的门」才写计划。
-   *
-   * 拖到空地就把已有的打算收回——手挪开了，意思也撤了。旁人的卡、封着的门、
-   * 还没轮到我，都只是挪位置。
-   */
-  function dropCard(actorId: string, point: StagePoint, door: DoorHit | null) {
+  /** 画布上松手：先落位；自己的卡嵌进通着的卡槽才写计划，落到空地则收回。 */
+  function dropCard(actorId: string, point: StagePoint, passage: PassageHit | null) {
     stageLayout.move(actorId, point);
     if (planMove === undefined || actorId !== viewer.actorId) {
       return;
     }
-    if (door === null) {
+    if (passage === null) {
       if (plannedMove !== null) {
         planMove(null);
       }
@@ -336,14 +334,14 @@ export default function StagePage({
     if (moveBlocked) {
       return;
     }
-    if (plannedMove?.stageId !== door.stageId) {
-      // 写的是这一趟的**目的地**：门只是从哪出去。
+    if (plannedMove?.stageId !== passage.stageId) {
+      // 计划写的是目的地。
       planMove({
-        anchorKey: door.anchorKey,
-        stageId: door.stageId,
-        door: door.label,
-        name: door.name,
-        ref: door.ref,
+        anchorKey: passage.anchorKey,
+        stageId: passage.stageId,
+        anchorLabel: passage.label,
+        name: passage.name,
+        ref: passage.ref,
       });
     }
   }
@@ -657,19 +655,17 @@ export default function StagePage({
             />
           )}
 
-          {/*
-           * 左上角那颗圆键：复位。看哪儿（平移量）与卡在哪儿（排布）一起拨回初始，
-           * 和重进这一页看到的一样。没挪过也照按：回到初始本来就是它的全部含义。
-           */}
+          {/* 左上角复位：视口、角色卡排布与未提交的草稿一起回到初始。 */}
           {canvasView === "map" ? null : (
             <button
               type="button"
               className="canvas-reset"
-              aria-label="复位"
-              title="视图与角色卡的排布回到初始"
+              aria-label="复位（放弃未提交的草稿）"
+              title="回到初始：视图、角色卡的排布与这一回合还没交出去的草稿"
               onClick={() => {
                 stagePan.recenter();
                 stageLayout.reset();
+                discardDraft?.();
               }}
             >
               <RotateCcw className="canvas-reset__icon" aria-hidden="true" strokeWidth={1.75} />

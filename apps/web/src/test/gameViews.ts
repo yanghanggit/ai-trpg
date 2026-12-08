@@ -111,7 +111,7 @@ const viewer = {
   equipmentSlots,
 };
 
-/** 测试用的一小块世界：名字与地址是定数，门表照夹具里已有的出口写。 */
+/** 测试用的一小块世界：名字与地址是定数，通道表照夹具里已有的出口写。 */
 const WORLD_STAGES = {
   st1: { name: "鸦葬岗", ref: "#2" },
   st2: { name: "守夜塔", ref: "#4" },
@@ -119,7 +119,7 @@ const WORLD_STAGES = {
   st9: { name: "墓园", ref: "#1" },
 } as const;
 
-const WORLD_DOORS = [
+const WORLD_PASSAGES = [
   ["st1", "st2", "open"],
   ["st2", "st1", "open"],
   ["st1", "st3", "open"],
@@ -127,7 +127,7 @@ const WORLD_DOORS = [
 ] as const;
 
 /** 收束那一屏：封尸窖这一头封上了，而鸦葬岗是去过的，所以那条路还摆在图上。 */
-const SEALED_DOORS = [
+const SEALED_PASSAGES = [
   ["st1", "st2", "open"],
   ["st2", "st1", "open"],
   ["st3", "st1", "sealed"],
@@ -135,8 +135,8 @@ const SEALED_DOORS = [
 
 const worldOf = (
   visited: { stageId: string; headcount: number }[],
-  doors: readonly (readonly [string, string, "open" | "sealed"])[] = WORLD_DOORS,
-) => knownWorldOf({ stages: WORLD_STAGES, visited, doors });
+  passages: readonly (readonly [string, string, "open" | "sealed"])[] = WORLD_PASSAGES,
+) => knownWorldOf({ stages: WORLD_STAGES, visited, passages });
 
 export const gameViewFixtures = {
   /** 局中：有锚点、有同伴、有日志、有两个出口。 */
@@ -315,7 +315,7 @@ export const gameViewFixtures = {
         { stageId: "st1", headcount: 0 },
         { stageId: "st3", headcount: 0 },
       ],
-      SEALED_DOORS,
+      SEALED_PASSAGES,
     ),
   },
 } satisfies Record<string, GameView>;

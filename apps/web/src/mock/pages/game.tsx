@@ -59,7 +59,7 @@ function MockStage({
               (next) => next.actorId === session.view.viewer.actorId,
             ) ?? false;
           setSession((previous) => {
-            // 攒了门：换到走到的那一屏（mock 的「世界」就是 fixture 之间的一条边）。
+            // 攒下一趟就换到那一屏。
             const arrived = mine && plannedMove !== null ? moveTo(plannedMove.stageId) : null;
             return advanceTurn(
               mine
@@ -90,6 +90,7 @@ function MockStage({
       draft={draftStore.draft}
       planMove={draftStore.planMove}
       addCognition={draftStore.addCognition}
+      discardDraft={draftStore.reset}
       renderActions={({ onClose }) => (
         <ActionsDialog
           actions={mockActions(session, actions)}

@@ -4,7 +4,7 @@ import type { GameView } from "../../../features/games/useGameView";
  * 舞台画布上的坐标：确定性纯函数，同一份投影永远摆出同一张画布。
  *
  * 世界原点就是画布中心，像一张牌桌：舞台落在桌心，屋里的锚点排在桌心下方靠左一排，
- * 在场角色排成右边一列，通到别处去的联通点摆在桌沿（上方一排）——门开在边上。
+ * 在场角色排成右边一列，带通道的卡槽摆在桌沿（上方一排）。
  * 坐标不进契约、也不存状态——换一份投影才重排；
  * 拖动只改视口，不动这些点。人再多也只是这一列更长：画布本来就能拖，
  * 想换成别的排法（比如按站位散开）只改这里，画布不用跟着动。
@@ -40,7 +40,7 @@ const CARD_GAP = 14;
  * 取整只是为了让排布坐标读起来干净（半像素不影响什么）。
  */
 
-/** 画布上一张卡的世界尺寸：门与角色卡同比例同档缩放，命中判定也读这两个数。 */
+/** 画布上一张卡的世界尺寸：角色卡与交互点卡同比例同档缩放，命中判定也读这两个数。 */
 export const STAGE_CARD_SIZE = {
   width: CARD_MAX_W * STAGE_CARD_SCALE,
   height: CARD_MAX_W * STAGE_CARD_SCALE * CARD_ASPECT,
@@ -63,23 +63,18 @@ const ROOM_Y = 0;
  * 压在卡上的那一条是往右偏的，只留一条缝的话，看起来就像两张牌粘在一起。
  */
 const ROOM_GAP = Math.round(STAGE_CARD_SIZE.width + CARD_GAP * 4);
-/**
- * 联通点摆在桌沿：与角色卡同比例的卡，离桌心这么远。
- *
- * 它与屋里那列锚点分开站——「这是一扇门」和「这是屋里的东西」是两件事，
- * 混在一列里，卡的大小差别反倒成了排版的噪音。
- */
-const PASSAGE_Y = -270;
-/** 桌沿那一排最宽多少：门再多也只是挤紧一点，卡片本身不缩。 */
+/** 卡槽排在桌沿上方，槽口与角色卡同尺寸，不与屋里的交互点混排。 */
+const PASSAGE_Y = -220;
+/** 一排卡槽最宽多少；更多时挤紧，槽口不缩。 */
 const PASSAGE_BAND = 420;
 
-/** 落点离门心多远还算是「放在门上」：卡的边界再放宽一点，手抖不至于落空。 */
-const DROP_SLOP = 24;
+/** 落点离槽心多远算进槽。 */
+const DROP_SLOP = 14;
 
-/** 松手时盖住的那扇门：够攒一个「走」的计划。 */
-export type DoorHit = {
+/** 落点所在的那只卡槽：够攒一个「走」的计划（锚点本身与它第一条通着的那条通道）。 */
+export type PassageHit = {
   anchorKey: string;
-  /** 门自己的标签（「店门」）：它是路径，不是目的地。 */
+  /** 卡槽自己的标签（「店门」）：它是路径，不是目的地。 */
   label: string;
   stageId: string;
   /** 那头叫什么：去过才有名字，没去过就是 null。 */
@@ -92,27 +87,23 @@ export type DoorHit = {
 export type { DraftMove as PlannedMove } from "../../../features/turns/turnDraft";
 
 /**
- * 松手的落点盖住了哪扇门。
- *
- * 只认通着的门：封着的那扇过不去，攒了也是白攒。一个锚点挂两条通道时取第一条通着的
- * ——种子里确实有这样一处（铁闸门上的锁孔：通回墓园 + 通往山道，后者封着），
- * 所以这条规则眼下永远唯一；真出现两条都通，也按先写的算，别在这里弹选择。
+ * 落点所在的那只卡槽：锚点与它第一条通着的通道。
+ * 只认通着的通道；一个锚点挂多条时取第一条。
  */
-export function doorUnder(
+export function passageUnder(
   point: StagePoint,
   anchors: GameView["stage"]["anchors"],
   layout: StageLayout,
-): DoorHit | null {
+): PassageHit | null {
+  const halfWidth = STAGE_CARD_SIZE.width / 2 + DROP_SLOP;
+  const halfHeight = STAGE_CARD_SIZE.height / 2 + DROP_SLOP;
   for (const anchor of anchors) {
     const way = anchor.passages.find((passage) => passage.passage === "open");
     const at = layout.anchors.get(anchor.key);
     if (way === undefined || at === undefined) {
       continue;
     }
-    if (
-      Math.abs(point.x - at.x) <= STAGE_CARD_SIZE.width / 2 + DROP_SLOP &&
-      Math.abs(point.y - at.y) <= STAGE_CARD_SIZE.height / 2 + DROP_SLOP
-    ) {
+    if (Math.abs(point.x - at.x) <= halfWidth && Math.abs(point.y - at.y) <= halfHeight) {
       return {
         anchorKey: anchor.key,
         label: anchor.label,
@@ -125,44 +116,25 @@ export function doorUnder(
   return null;
 }
 
-/**
- * 门卡露出那一条多高：够写「联通点 / 店门 / 通往 #6 · 通着」三行。
- *
- * 按卡内的字号（都读 `--card-zoom`）量的，与卡片自身的宽高无关——
- * 卡变宽变高时露出的仍是这三行。
- */
-const STACK_PEEK = 82;
-
-/** 再往右错开这么一点：底下那张卡的左沿露一条边，才看得出是两张牌。 */
-const STACK_LEAN = 7;
-
-/**
- * 道具卡压在交互点卡上时往下错开多少：露出底下那张上面两条（「交互点」与它的名字）。
- *
- * 与门卡的 `STACK_PEEK` 不是同一个数——门卡露三条（种类、门名、通往哪），交互点卡只露两条。
- * 比两行字再松一点：上面那张是歪的，角会往上翘，留出这份余量才压不到字。
- */
-const ANCHOR_PEEK = 76;
-
-/**
- * 攒下这一趟之后，我那张卡压在哪：竖着错开一条、再往右让一点，像一张牌压在牌堆上。
- *
- * 竖的那一条正是门卡要露的——哪扇门、通向哪里、通不通，三行都落在这一条缝里；
- * 压住的下半张是空的，没有读数被挡住。横的那一点只为露出底下那张卡的左沿：
- * 两张等宽的卡正着叠，看着只像一张。
- */
-export function stackAt(layout: StageLayout, anchorKey: string): StagePoint {
-  const door = layout.anchors.get(anchorKey);
-  if (door === undefined) {
+/** 嵌入点就是槽心。 */
+export function passageSlotAt(layout: StageLayout, anchorKey: string): StagePoint {
+  const slot = layout.anchors.get(anchorKey);
+  if (slot === undefined) {
     return { x: 0, y: 0 };
   }
-  return { x: door.x + STACK_LEAN, y: door.y + STACK_PEEK };
+  return { x: slot.x, y: slot.y };
 }
+
+/** 道具卡压在交互点卡上时错开的距离：露出「交互点」与名字两行。 */
+const ANCHOR_PEEK = 76;
+
+/** 再往右错开这么一点：底下那张卡的左沿露一条边，才看得出是两张牌。 */
+const ANCHOR_LEAN = 7;
 
 /**
  * 锚点上有东西时，写着那件东西的牌压在哪。
  *
- * 与「我的卡压在门卡上」同一套语言：等宽同位，只往下错开一条、往右让一点——
+ * 等宽同位，只往下错开一条、往右让一点——
  * 底下那张露出的正是「交互点 / 炉膛」，压住的那张写「贵重品 / 火钳 等 2 件」这样的总览。
  */
 export function anchorItemAt(layout: StageLayout, anchorKey: string): StagePoint {
@@ -170,7 +142,7 @@ export function anchorItemAt(layout: StageLayout, anchorKey: string): StagePoint
   if (card === undefined) {
     return { x: 0, y: 0 };
   }
-  return { x: card.x + STACK_LEAN, y: card.y + ANCHOR_PEEK };
+  return { x: card.x + ANCHOR_LEAN, y: card.y + ANCHOR_PEEK };
 }
 
 /** 一行里第几个：整体居中于原点。 */
@@ -193,23 +165,27 @@ export function layoutStage(stage: GameView["stage"]): StageLayout {
 }
 
 /**
- * 锚点分两处站：屋里的那排在桌心下方靠左，联通点卡片在桌沿上方。
+ * 锚点分两处站：屋里的那排卡在桌心下方靠左，卡槽在桌沿上方。
  *
  * 按种类分开排，两处各自都是一个等距的排——不混排，就不必按高度算缝。
  */
 function placeAnchors(anchors: GameView["stage"]["anchors"]): Map<string, StagePoint> {
   const points = new Map<string, StagePoint>();
   const room = anchors.filter((anchor) => anchor.passages.length === 0);
-  const doors = anchors.filter((anchor) => anchor.passages.length > 0);
+  const passageAnchors = anchors.filter((anchor) => anchor.passages.length > 0);
 
   room.forEach((anchor, index) => {
     points.set(anchor.key, { x: ROOM_X + spread(room.length, index, ROOM_GAP), y: ROOM_Y });
   });
 
-  // 一排门：个数少时用角色卡那份间距，多了就挤紧，只在最宽那条带里铺开。
-  const step = doors.length > 1 ? Math.min(ACTOR_GAP, PASSAGE_BAND / (doors.length - 1)) : 0;
-  doors.forEach((anchor, index) => {
-    points.set(anchor.key, { x: spread(doors.length, index, step), y: PASSAGE_Y });
+  // 个数少时按角色卡间距，多了在 PASSAGE_BAND 内挤紧。
+  const step =
+    passageAnchors.length > 1 ? Math.min(ACTOR_GAP, PASSAGE_BAND / (passageAnchors.length - 1)) : 0;
+  passageAnchors.forEach((anchor, index) => {
+    points.set(anchor.key, {
+      x: spread(passageAnchors.length, index, step),
+      y: PASSAGE_Y,
+    });
   });
 
   return points;

@@ -14,11 +14,11 @@ type Anchor = GameView["stage"]["anchors"][number];
  * 这里只剩两件事——这东西是什么样，门通向哪。
  */
 export default function AnchorPanel({ anchor, onClose }: { anchor: Anchor; onClose: () => void }) {
-  const door = anchor.passages.length > 0;
+  const hasPassages = anchor.passages.length > 0;
   return (
     <section className="actor-detail" role="dialog" aria-label={anchor.label}>
       <header className="actor-detail__head">
-        <span className="actor-detail__kind">{door ? "联通点" : "交互点"}</span>
+        <span className="actor-detail__kind">{hasPassages ? "联通点" : "交互点"}</span>
         <h2 className="actor-detail__name">{anchor.label}</h2>
         <button type="button" className="sheet__close" onClick={onClose}>
           关闭
@@ -38,7 +38,7 @@ export default function AnchorPanel({ anchor, onClose }: { anchor: Anchor; onClo
           ))}
         </div>
         <div className="detail-side">
-          <ActorPortraitCard kind={door ? "联通点" : "交互点"} name={anchor.label} />
+          <ActorPortraitCard kind={hasPassages ? "联通点" : "交互点"} name={anchor.label} />
         </div>
       </div>
     </section>

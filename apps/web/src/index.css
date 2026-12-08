@@ -955,9 +955,9 @@ code {
   isolation: isolate;
 }
 
-/* 锚点：画布上可以摸的东西。只写标签与「上面有几件」，全文与明细在浮窗里。 */
-.stage-anchor {
-  position: absolute;
+/* 胶囊：舞台珠子与卡槽头顶共用。尺寸由各自的修饰类调。 */
+.stage-anchor,
+.passage-anchor__capsule {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -973,8 +973,13 @@ code {
   white-space: nowrap;
   cursor: pointer;
   outline: none;
-  transform: translate(-50%, -50%);
   box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
+}
+
+/* 舞台珠子：绝对定位在画布中心；悬停整颗抬起。 */
+.stage-anchor {
+  position: absolute;
+  transform: translate(-50%, -50%);
 }
 
 .stage-anchor:hover,
@@ -994,27 +999,27 @@ code {
   border-radius: 50%;
 }
 
-.stage-anchor__label {
+/* 卡槽记号：通着是箭头，封着是禁行记号。 */
+.passage-anchor__mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.stage-anchor__label,
+.passage-anchor__name {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.stage-anchor__count {
+.stage-anchor__count,
+.passage-anchor__meta {
   color: var(--muted);
   font-size: 11px;
   font-weight: 400;
 }
 
-/* 联通点：锚点里通向别的舞台的那几个。它是一扇门，不是一颗钉子——
-   与角色卡同一个比例、同一档缩放，底上多一行写通向哪、此刻通不通。
-   封着的那一档虚线压暗，与地图同一种写法。 */
-.stage-canvas .passage-card {
-  --card-zoom: var(--stage-card-scale);
-  position: absolute;
-  transform: translate(-50%, -50%);
-}
-
-/* 屋里的锚点：与门卡同档缩放，底上写上面放着几件（空着就写空着）。
+/* 屋里的锚点：与角色卡同档缩放，底上写上面放着几件（空着就写空着）。
    放在画布上、按点位对中，与角色卡同一套定位。 */
 .stage-canvas .anchor-card {
   --card-zoom: var(--stage-card-scale);
@@ -1023,7 +1028,7 @@ code {
 }
 
 /* 锚点上的道具卡：与交互点卡同档缩放，等宽同位，压在它上面。
-   歪的角度由页面给（与「我的卡压在门卡上」同一个值）：歪一点，两条边才对得出来是两张牌。 */
+   倾角由页面经 `--stack-tilt` 给。 */
 .stage-canvas .anchor-item {
   --card-zoom: var(--stage-card-scale);
   --stack-tilt: 0deg;
@@ -1081,43 +1086,151 @@ code {
   font-size: calc(12px * var(--card-zoom));
 }
 
-.passage-card--sealed {
+/* ---------------------------------------------------------------- 卡槽 */
+
+/* 卡槽：槽口与角色卡同尺寸，槽沿在卡外一圈。
+   空槽内凹；封着时槽沿虚线、槽里放锁，不做吸附。 */
+.stage-canvas .passage-anchor {
+  --recess-rim: 6px;
+  position: absolute;
+  width: calc(var(--hand-card-w) * var(--stage-card-scale) + var(--recess-rim) * 2);
+  /* 高度按卡的 7:10 反推；槽口是卡的尺寸。 */
+  height: calc(var(--hand-card-w) * var(--stage-card-scale) * 10 / 7 + var(--recess-rim) * 2);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: calc(16px * var(--stage-card-scale));
+  background: rgb(11 15 20 / 45%);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transform: translate(-50%, -50%);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+/* 卡槽头顶的信息键，比舞台珠子小一档。 */
+.passage-anchor__capsule {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  gap: 7px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  transform: translateX(-50%);
+  transition:
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+/* 槽口。 */
+.passage-anchor__recess {
+  position: absolute;
+  inset: var(--recess-rim);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: calc(12px * var(--stage-card-scale));
+  background: linear-gradient(180deg, rgb(0 0 0 / 46%), rgb(0 0 0 / 24%));
+  box-shadow:
+    inset 0 10px 20px rgb(0 0 0 / 45%),
+    inset 0 0 0 1px rgb(0 0 0 / 45%);
+  transition:
+    background 140ms ease,
+    box-shadow 140ms ease;
+}
+
+/* 封着的槽。 */
+.stage-canvas .passage-anchor--sealed {
+  border-style: dashed;
+}
+
+.passage-anchor--sealed .passage-anchor__recess {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 12px, rgb(139 155 176 / 7%) 12px 13px),
+    linear-gradient(180deg, rgb(0 0 0 / 46%), rgb(0 0 0 / 24%));
+}
+
+.passage-anchor__lock {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(18 25 34 / 92%);
+  color: var(--muted);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 45%);
+}
+
+.passage-anchor__lock svg {
+  width: 17px;
+  height: 17px;
+}
+
+.passage-anchor--sealed .passage-anchor__capsule {
   border-style: dashed;
   opacity: 0.78;
 }
 
-/* 拖着自己的卡压在这扇门上：门亮起来，意思是「松手就走这一趟」。 */
-.passage-card--over {
+/* 能攒计划时，开着的槽沿点亮。 */
+.stage-canvas .passage-anchor--slot {
+  border-style: dashed;
+  border-color: rgb(224 163 92 / 60%);
+}
+
+.passage-anchor--slot .passage-anchor__recess {
+  box-shadow:
+    inset 0 10px 20px rgb(0 0 0 / 45%),
+    inset 0 0 0 1px rgb(224 163 92 / 30%);
+}
+
+/* 悬在这只槽上。 */
+.stage-canvas .passage-anchor--over {
+  border-style: solid;
   border-color: var(--accent);
   box-shadow:
     0 0 0 1px rgb(224 163 92 / 45%),
-    0 16px 34px rgb(0 0 0 / 45%);
+    0 18px 34px rgb(0 0 0 / 40%),
+    0 0 24px rgb(224 163 92 / 12%);
 }
 
-/* 与角色卡、交互点卡同一套「抬起」：放大接在定位之后，否则会挪位。
-   被压住时也照样抬起——松手前先看清是哪一扇。 */
-.stage-canvas .passage-card:hover,
-.stage-canvas .passage-card:focus {
+.passage-anchor--over .passage-anchor__recess {
+  background: rgb(224 163 92 / 12%);
+  box-shadow:
+    inset 0 8px 18px rgb(0 0 0 / 40%),
+    inset 0 0 0 1px rgb(224 163 92 / 55%);
+}
+
+.passage-anchor--over .passage-anchor__capsule {
   border-color: var(--accent);
-  transform: translate(-50%, -50%) scale(var(--card-scale));
-  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
+  color: var(--accent);
 }
 
-/* 攒下的那一扇：我那张卡压在它上面，它只露出最上面一条。 */
-.passage-card--stacked {
+/* 攒下这一趟：槽沿点亮，胶囊写目的地。 */
+.stage-canvas .passage-anchor--armed {
   border-color: #e0a35c99;
 }
 
-/* 门卡上那一行：通向哪、通不通。恒定跟在标题下面，不贴卡底——
-   压没压住都在同一处，叠起来露出的正是「联通点 / 门名 / 通往哪」这三行。 */
-.card__to {
+.passage-anchor--armed .passage-anchor__capsule {
+  border-color: #e0a35c99;
   color: var(--accent);
-  font-size: calc(12px * var(--card-zoom));
-  font-weight: 500;
 }
 
-.stage-canvas .passage-card--sealed .card__to {
-  color: var(--muted);
+/* 悬停只点亮槽沿与胶囊，不放大。放在状态之后，封着/已攒下也要亮。 */
+.stage-canvas .passage-anchor:hover,
+.stage-canvas .passage-anchor:focus {
+  border-color: var(--accent);
+  box-shadow: 0 18px 34px rgb(0 0 0 / 40%);
+}
+
+.stage-canvas .passage-anchor:hover .passage-anchor__capsule,
+.stage-canvas .passage-anchor:focus .passage-anchor__capsule {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 /* 锚点浮窗里的一行联通：这东西是通到别处去的那一头。 */
@@ -1155,19 +1268,33 @@ code {
   transform: rotate(45deg);
 }
 
-/* 在场的卡：点哪张进哪个角色的面板（自己那份是角色详情）。位置由世界坐标给，
-   卡片自己的中心落在那个点上（`.card` 自带 position: relative，这里要压过它）。
-   位置本身是玩牌的人摆的：按下就拖，拖过阈值才算拖（阈值内仍是点击）。
-   尺寸比手牌小一档：只交出缩放因子，尺寸与内距仍由 `.card` 那套读。 */
+/* 在场的卡：位置由世界坐标给，中心落在那个点上；尺寸由 `--card-zoom` 缩一档。
+   按下就拖，拖过阈值才算拖（阈值内仍是点击）。 */
 .stage-canvas .actor-card {
   --card-zoom: var(--stage-card-scale);
-  /* 压在门卡上那张是歪的：两张等宽的卡正着叠，看着只像一张。见 `--stack-tilt`。 */
+  /* 倾角由页面经 `--stack-tilt` 给；默认 0。 */
   --stack-tilt: 0deg;
   position: absolute;
   transform: translate(-50%, -50%) rotate(var(--stack-tilt));
   cursor: grab;
   touch-action: none;
   user-select: none;
+}
+
+/* 嵌在卡槽里的卡：投影收小，加一道内阴影。 */
+.stage-canvas .actor-card.actor-card--embedded {
+  box-shadow:
+    inset 0 2px 8px rgb(0 0 0 / 22%),
+    0 2px 6px rgb(0 0 0 / 45%);
+}
+
+/* 嵌着时被指到不放大，否则会顶到槽沿。 */
+.stage-canvas .actor-card.actor-card--embedded:hover,
+.stage-canvas .actor-card.actor-card--embedded:focus {
+  transform: translate(-50%, -50%) rotate(var(--stack-tilt));
+  box-shadow:
+    inset 0 2px 8px rgb(0 0 0 / 22%),
+    0 2px 6px rgb(0 0 0 / 45%);
 }
 
 /*
@@ -1197,6 +1324,11 @@ code {
   border-color: var(--accent);
   transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
   box-shadow: 0 24px 48px rgb(0 0 0 / 55%);
+}
+
+/* 吸住时不放大，免得胀出槽沿。 */
+.stage-canvas .actor-card.actor-card--docked {
+  transform: translate(-50%, -50%) rotate(var(--stack-tilt));
 }
 
 /* 手牌拖到身上时的落点高亮。 */
@@ -1238,8 +1370,7 @@ code {
   outline-offset: 2px;
 }
 
-/* 复位：一颗圆键，把「看哪儿」和「卡在哪儿」一起拨回去。
-   它是浮在画布上的工具，所以禁用时只压暗图标，不把整颗键隐到背景里。 */
+/* 复位：视口、卡片排布与未提交的草稿。 */
 .canvas-reset {
   position: absolute;
   top: clamp(12px, 1.2vw, 18px);
@@ -1345,18 +1476,24 @@ code {
   .card--worn,
   .stage-canvas .actor-card,
   .stage-anchor,
+  .passage-anchor,
+  .passage-anchor__capsule,
+  .passage-anchor__recess,
   .map-marker {
     transition: none;
   }
 
-  /* 抬起只留边框与投影：放大是动效，这一类用户看到的是「选中了」而不是「跳一下」。 */
+  /* 去掉放大，但保留定位用的 translate。 */
   .stage-canvas .actor-card:hover,
-  .stage-canvas .actor-card:focus,
+  .stage-canvas .actor-card:focus {
+    transform: translate(-50%, -50%) rotate(var(--stack-tilt));
+  }
+
   .stage-anchor:hover,
   .stage-anchor:focus,
   .map-marker:hover,
   .map-marker:focus {
-    transform: none;
+    transform: translate(-50%, -50%);
   }
 }
 
@@ -1491,12 +1628,6 @@ code {
   line-height: 1.6;
 }
 
-/* 门上的「待出发」跟着卡一起缩：它与卡内其它尺寸读同一个缩放因子。 */
-.passage-card .card__worn {
-  top: calc(8px * var(--card-zoom));
-  right: calc(8px * var(--card-zoom));
-  font-size: calc(9px * var(--card-zoom));
-}
 /* 牌库卡只由行高定大小：高度填满行，宽度按 7:10 反推，
    所以不管窗口多宽多高，所有卡（包括「我」）都是同一个比例。 */
 .card--deck {

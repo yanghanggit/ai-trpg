@@ -343,7 +343,7 @@ const hearthRoom = {
     },
   ],
   actors: [travelerOnStage, wennaOnStage, gottOnStage],
-  // 两扇门都还没走过：认得出方向，名字与人数都还不知道。
+  // 两条通道都还没走过：认得出方向，名字与人数都还不知道。
   exits: [
     { stageId: "st2", name: null, ref: "#5", headcount: null },
     { stageId: "st3", name: null, ref: "#6", headcount: null },
@@ -472,8 +472,8 @@ const STAGES = {
   st3: { name: "后院", ref: "#6" },
 } as const;
 
-/** 三条门都两头通：炉厅 ⇄ 灶房、炉厅 ⇄ 后院、灶房 ⇄ 后院。 */
-const DOORS = [
+/** 三条通道都两头通：炉厅 ⇄ 灶房、炉厅 ⇄ 后院、灶房 ⇄ 后院。 */
+const PASSAGES = [
   ["st1", "st2", "open"],
   ["st2", "st1", "open"],
   ["st1", "st3", "open"],
@@ -482,9 +482,9 @@ const DOORS = [
   ["st3", "st2", "open"],
 ] as const;
 
-/** 一屏的已知世界：这三条门两头都通，所以只报去过哪几处。 */
+/** 一屏的已知世界：这三条通道两头都通，所以只报去过哪几处。 */
 const worldOf = (visited: { stageId: string; headcount: number }[]) =>
-  knownWorldOf({ stages: STAGES, visited, doors: DOORS });
+  knownWorldOf({ stages: STAGES, visited, passages: PASSAGES });
 
 export const innFixtures = {
   /** 开局：旧斗篷与围巾都在身上，三个人都在炉厅；两个出口都开着。 */

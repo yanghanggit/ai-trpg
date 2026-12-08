@@ -5,14 +5,14 @@ import type { DraftMove } from "./turnDraft";
  * 这里说「去哪儿」。
  */
 
-/** 目的地，不是门；那头还没名字时就写编号。 */
+/** 目的地，不是卡槽；那头还没名字时就写编号。 */
 export function moveLabel(move: DraftMove): string {
   return `去 ${move.name ?? move.ref}`;
 }
 
-/** 门退到第二行：从哪扇门出去，不进键上那句主语。 */
+/** 从哪扇门出去（键上的第二段）。 */
 export function moveRoute(move: DraftMove): string {
-  return `从${move.door}出去`;
+  return `从${move.anchorLabel}出去`;
 }
 
 /** 悬停说明：同一件事，加一句「这一下结束本回合」。 */

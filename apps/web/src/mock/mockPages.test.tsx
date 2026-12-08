@@ -339,19 +339,19 @@ describe("mock 目录", () => {
     ]);
   });
 
-  it("拖自己的卡到门上、再按「推动」：走一趟，换到走到的那一屏", async () => {
+  it("拖自己的卡进卡槽、再按「推动」：走一趟，换到走到的那一屏", async () => {
     const page = gamePage("game-bell");
     render(<MemoryRouter>{page.renderFixture("coffin")}</MemoryRouter>);
 
-    // 棺材里只有一条路：拖着自己那张卡盖住那扇门。
+    // 棺材里只有一条路。
     const layout = layoutStage(bellMonasteryFixtures.coffin.stage);
-    const door = layout.anchors.get("coffin-mouth");
-    if (door === undefined) {
+    const slot = layout.anchors.get("coffin-mouth");
+    if (slot === undefined) {
       throw new Error("fixture 里没有棺盖");
     }
-    dragTo(screen.getByRole("button", { name: /主角\s*无名者/ }), door);
+    dragTo(screen.getByRole("button", { name: /主角\s*无名者/ }), slot);
 
-    // 攒下了：门挂「待出发」，键上写这一趟；这一步还没提交。
+    // 攒下了，尚未提交。
     expect(screen.getByRole("button", { name: /联通点\s*棺盖.*待出发/ })).toBeInTheDocument();
     // 键上写的是目的地：墓园还没去过，所以只有编号；从哪扇门出去在悬停说明里。
     expect(screen.getByRole("button", { name: /无名者 · 去 #1/ }).getAttribute("title")).toContain(
