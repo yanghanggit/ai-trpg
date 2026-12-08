@@ -35,12 +35,11 @@ const STAGE_CARD_SCALE = 0.84;
 /** 两张卡之间留一条缝。 */
 const CARD_GAP = 14;
 /**
- * 列内相邻两个点的间距：锚点胶囊高 38、角色卡高 = 最大宽 × 比例 × 7:10，各留一条缝。
+ * 列内相邻两个点的间距：屋里的锚点与角色卡同尺寸，所以两列读同一个数。
  *
  * 间距按卡片的**最大**宽度算：窗口窄时卡变小，缝变宽一点，但两列永远不会叠在一起。
  * 取整只是为了让排布坐标读起来干净（半像素不影响什么）。
  */
-const ANCHOR_GAP = 104;
 
 /** 画布上一张卡的世界尺寸：门与角色卡同比例同档缩放，命中判定也读这两个数。 */
 export const STAGE_CARD_SIZE = {
@@ -167,7 +166,7 @@ function placeAnchors(anchors: GameView["stage"]["anchors"]): Map<string, StageP
   const doors = anchors.filter((anchor) => anchor.passages.length > 0);
 
   room.forEach((anchor, index) => {
-    points.set(anchor.key, { x: ANCHOR_X, y: spread(room.length, index, ANCHOR_GAP) });
+    points.set(anchor.key, { x: ANCHOR_X, y: spread(room.length, index, ACTOR_GAP) });
   });
 
   // 一排门：个数少时用角色卡那份间距，多了就挤紧，只在最宽那条带里铺开。

@@ -336,19 +336,27 @@ export default function StageCanvas({
             stacked && planned !== null
               ? anchor.passages.filter((passage) => passage.stageId === planned.stageId)
               : anchor.passages;
-          // 联通点是卡片：与角色卡同一个比例，一眼看出它不是屋里的钉子，是一扇门。
+          // 屋里的锚点也是卡：与门卡同一个比例，底上写上面放着几件——
+          // 那几件跟背包里的东西一样能点开看，所以它也该长得像一张能翻的卡。
           return anchor.passages.length === 0 ? (
             <button
               key={anchor.key}
               type="button"
-              className="stage-anchor"
+              className="card anchor-card"
               style={placeOf(layout.anchors.get(anchor.key))}
+              aria-label={
+                anchor.items.length === 0
+                  ? `陈设 ${anchor.label} · 空着`
+                  : `陈设 ${anchor.label} · 上面 ${anchor.items.length} 件`
+              }
               onClick={() => onOpenAnchor(anchor)}
             >
-              <span className="stage-anchor__mark" aria-hidden="true" />
-              <span className="stage-anchor__label">{anchor.label}</span>
-              {anchor.items.length === 0 ? null : (
-                <span className="stage-anchor__count">上面 {anchor.items.length} 件</span>
+              <span className="card__kind">陈设</span>
+              <span className="card__title">{anchor.label}</span>
+              {anchor.items.length === 0 ? (
+                <span className="anchor-card__empty">空着</span>
+              ) : (
+                <span className="card__to">上面 {anchor.items.length} 件</span>
               )}
             </button>
           ) : (

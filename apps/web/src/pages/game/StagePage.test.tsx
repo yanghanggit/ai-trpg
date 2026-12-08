@@ -966,7 +966,7 @@ describe("StagePage", () => {
     log.mockRestore();
   });
 
-  it("联通点画成卡片：通往哪、通不通；没去过那头就只写编号", () => {
+  it("联通点整张是卡：通往哪、通不通；没去过那头就只写编号", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
@@ -980,9 +980,20 @@ describe("StagePage", () => {
     const gap = within(canvas).getByRole("button", { name: /联通点\s*石缝/ });
     expect(gap).toHaveClass("passage-card--sealed");
     expect(gap).toHaveTextContent("通往 #5 · 封着");
+  });
 
-    // 其余锚点还是胶囊：联通点只是锚点里的一种画法。
-    expect(within(canvas).getByRole("button", { name: /新挖的坑/ })).not.toHaveClass("card");
+  it("屋里的锚点同样是卡：上面放着几件写在卡底，空着就写空着", () => {
+    renderGame();
+
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    const pole = within(canvas).getByRole("button", { name: /陈设\s*最高的木杆/ });
+    expect(pole).toHaveClass("card");
+    expect(pole).toHaveClass("anchor-card");
+    expect(pole).toHaveTextContent("陈设");
+    expect(pole).toHaveTextContent("上面 1 件");
+
+    const pit = within(canvas).getByRole("button", { name: /陈设\s*新挖的坑/ });
+    expect(pit).toHaveTextContent("空着");
   });
 
   it("锚点浮窗里也写清这扇门通向哪", () => {
