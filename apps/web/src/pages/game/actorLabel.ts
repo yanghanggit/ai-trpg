@@ -1,6 +1,7 @@
 import type { GameView } from "../../features/games/useGameView";
 
-type StageActor = GameView["stage"]["actors"][number];
+/** 投影里的一位在场者（含自己）：卡面、面板与画布都读它。 */
+export type StageActor = GameView["stage"]["actors"][number];
 
 /**
  * 卡面与面板上写的那个人：`#3 掌柜的`。

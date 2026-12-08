@@ -22,18 +22,20 @@ import {
   type TurnDraft,
 } from "../../features/turns/turnDraft";
 import { describePlan, type TurnMode } from "../../features/turns/turnPlan";
-import ActorDetail from "./ActorDetail";
 import Dialog from "./Dialog";
 import DeckDialog from "./deck/DeckDialog";
 import HandRow from "./deck/HandRow";
 import { ItemCardFace } from "./deck/ItemCard";
 import { useDeck } from "./deck/useDeck";
 import { useHandDrag } from "./deck/useHandDrag";
+import { useWornDrag } from "./deck/useWornDrag";
+import { WornCardFace } from "./deck/WornCard";
 import ItemDialog from "./ItemDialog";
 import MenuDialog, { type MenuChoice } from "./MenuDialog";
 import ExitPanel from "./map/ExitPanel";
 import MapCanvas from "./map/MapCanvas";
-import OtherActorDetail from "./OtherActorDetail";
+import NpcActorDetail from "./NpcActorDetail";
+import PlayerActorDetail from "./PlayerActorDetail";
 import PlayKey from "./PlayKey";
 import AnchorItemsPanel from "./panels/AnchorItemsPanel";
 import AnchorPanel from "./panels/AnchorPanel";
@@ -44,7 +46,7 @@ import RenameDialog from "./RenameDialog";
 import SeatConsole from "./SeatConsole";
 import SettingsDialog from "./SettingsDialog";
 import StepActorsDialog from "./StepActorsDialog";
-import { SELF_CARD_DROP_ID, STAGE_SURFACE_DROP_ID, selfCardUnder } from "./stage/dropIntent";
+import { PLAYER_CARD_DROP_ID, playerCardUnder, STAGE_SURFACE_DROP_ID } from "./stage/dropIntent";
 import StageBubbles from "./stage/StageBubbles";
 import StageCanvas from "./stage/StageCanvas";
 import type { DoorHit, StagePoint } from "./stage/stageView";
@@ -126,25 +128,25 @@ export default function StagePage({
   const [revealCard, setRevealCard] = useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   /**
-   * 落点优先级：主角卡 → 行键 / 手牌行 → 画布底面。
+   * 落点优先级：玩家那张卡 → 行键 / 手牌行 → 画布底面。
    *
-   * 主角卡排第一是语义要求，它的命中按真实矩形算（dnd-kit 忽略 transform，会偏半张卡）。
-   * 画布底面排最后：别处命中时它什么都不算。
+   * 那张卡排第一，命中按真实矩形算（dnd-kit 忽略 transform，会偏半张卡）；
+   * 画布底面排最后，别处命中时它什么都不算。
    */
   const collisionDetection = useMemo<CollisionDetection>(
     () => (args) => {
-      const container = selfCardUnder(args.droppableContainers, args.pointerCoordinates);
-      const self =
+      const container = playerCardUnder(args.droppableContainers, args.pointerCoordinates);
+      const card =
         container === null
           ? undefined
-          : { id: SELF_CARD_DROP_ID, data: { droppableContainer: container, value: 0 } };
+          : { id: PLAYER_CARD_DROP_ID, data: { droppableContainer: container, value: 0 } };
       const hits = pointerWithin(args);
       const surface = hits.find((hit) => hit.id === STAGE_SURFACE_DROP_ID);
       const rest = hits.filter(
-        (hit) => hit.id !== SELF_CARD_DROP_ID && hit.id !== STAGE_SURFACE_DROP_ID,
+        (hit) => hit.id !== PLAYER_CARD_DROP_ID && hit.id !== STAGE_SURFACE_DROP_ID,
       );
       return [
-        ...(self === undefined ? [] : [self]),
+        ...(card === undefined ? [] : [card]),
         ...rest,
         ...(surface === undefined ? [] : [surface]),
       ];
@@ -203,18 +205,28 @@ export default function StagePage({
     (equipment.allowed?.equip === false || equipment.allowed?.unequip === false)
       ? "这个角色不会换装：内容里没声明这个动作"
       : null;
-  /** 卸下那颗键悬停时说的理由：轮不到我优先，其次是内容没声明。 */
+  /** 卸下被挡住时的那一句：轮不到我优先，其次是内容没声明。已装备件的悬停提示与明细里的那颗键都读它。 */
   const wornReason = wearBlocked ? (offTurnNote ?? wearNote ?? "此刻不能换装") : null;
   const {
     dragCard,
     handPreview,
     dragSize,
-    onDragStart,
+    onDragStart: onHandDragStart,
     onDragOver,
     onDragMove,
-    onDragEnd,
-    onDragCancel,
+    onDragEnd: onHandDragEnd,
+    onDragCancel: onHandDragCancel,
   } = useHandDrag({ deck, blocked: wearBlocked, onEquip: (item) => void equipItem(item) });
+  /**
+   * 身上那一件的拖动：与手牌共用同一个 `DndContext`，但各记各的状态。
+   * 两条路在 `onDragStart` 里按数据分岔，互相提前退出。
+   */
+  const {
+    wornCard,
+    onDragStart: onWornDragStart,
+    onDragEnd: onWornDragEnd,
+    onDragCancel: onWornDragCancel,
+  } = useWornDrag({ blocked: wearBlocked, onUnequip: (item) => void unequipItem(item) });
   /** 此刻拖着的这张手牌能不能落到自己身上：能穿、且没被门禁挡住。 */
   const dropReady =
     dragCard?.item !== undefined && dragCard.item.wearableSlot !== undefined && !wearBlocked;
@@ -238,7 +250,7 @@ export default function StagePage({
   const playTone = myTurn ? "mine" : stepView.idle ? "idle" : "next";
   /** 角色详情开着时它已经在面板里说了，提示条不再重复。 */
   const equipmentFailure = equipment?.error ?? null;
-  const showEquipmentError = equipmentFailure !== null && topSheet?.kind !== "me";
+  const showEquipmentError = equipmentFailure !== null && topSheet?.kind !== "player";
   useEffect(() => {
     if (revealCard === null) {
       return;
@@ -266,8 +278,8 @@ export default function StagePage({
 
   const { unread, markRead } = useUnreadMessages(view.messageCursor);
   // 泡泡只跟「我」：旁人的变化走记录。
-  const selfActor = stage.actors.find((actor) => actor.self);
-  const { bubbles, clear } = useAppearanceBubble(selfActor === undefined ? [] : [selfActor], {
+  const playerActor = stage.actors.find((actor) => actor.self);
+  const { bubbles, clear } = useAppearanceBubble(playerActor === undefined ? [] : [playerActor], {
     enabled: APPEARANCE_BUBBLE_ENABLED,
   });
 
@@ -336,7 +348,10 @@ export default function StagePage({
     }
   }
 
-  /** 脱下额外把这一件拨回第一行手牌：它回到了手牌里，牌多时要滚过去才看得见。 */
+  /**
+   * 脱下：拖回手牌松手，或者明细里那颗「卸下」——两条路都走到这里。
+   * 把这一件拨回第一行手牌：它回到了手牌里，牌多时要滚过去才看得见。
+   */
   async function unequipItem(item: Item) {
     const done = await submit(() => equipment?.onUnequip(item.name));
     if (!done) {
@@ -354,6 +369,25 @@ export default function StagePage({
     } catch {
       return false;
     }
+  }
+
+  /** 拖起来的那张卡的浮层：手牌与身上的一件各有各的脸，跟着指针走。 */
+  function dragPreview(): ReactNode {
+    if (wornCard !== null) {
+      return (
+        <div className="card card--worn worn-overlay">
+          <WornCardFace item={wornCard} />
+        </div>
+      );
+    }
+    if (dragCard === null || dragCard.item === undefined) {
+      return null;
+    }
+    return (
+      <div className="card card--item hand-overlay" style={dragSize ?? undefined}>
+        <ItemCardFace item={dragCard.item} />
+      </div>
+    );
   }
 
   /**
@@ -407,17 +441,19 @@ export default function StagePage({
 
   function renderSheet(opened: Sheet) {
     switch (opened.kind) {
-      case "me":
+      case "player":
         return (
-          <ActorDetail
+          <PlayerActorDetail
             view={view}
             activeItem={dragCard?.item ?? null}
+            activeWorn={wornCard}
             pending={wearsPending}
             blocked={wearBlocked}
             blockNote={wearNote}
             wornReason={wornReason}
             error={equipmentFailure}
-            onUnequip={unequipItem}
+            // 身上的一件叠在角色详情上：关掉退回来还是这一层，不被顶掉。
+            onOpenItem={(item) => open({ kind: "item", name: item.name, from: "worn" })}
             onClose={close}
           />
         );
@@ -434,20 +470,26 @@ export default function StagePage({
           return null;
         }
         // 三处都是只读：手牌上是同层详情（拖动那条路还在），牌库与锚点上是宽详情。
-        // 换装只在舞台画布上自己那张卡里做，卸下也在那儿。
+        // 换装只在角色详情里做：手牌拖进立绘区是穿上，身上的卡拖回手牌是脱下。
+        // 身上的那件多一颗「卸下」：拖动是鼠标与触屏的路，键盘只剩这一颗。
         return (
           <ItemDialog
             item={item}
             onClose={close}
             layer={opened.from !== "deck"}
             modal={opened.from === "deck"}
+            unequip={
+              item.wornSlot === undefined || equipment === undefined
+                ? undefined
+                : { blockedReason: wornReason, onPick: () => void unequipItem(item) }
+            }
           />
         );
       }
-      case "actor": {
+      case "npc": {
         const actor = stage.actors.find((entry) => entry.actorId === opened.actorId);
         return actor === undefined ? null : (
-          <OtherActorDetail
+          <NpcActorDetail
             actor={actor}
             renameBlocked={renameBlocked}
             onRename={() => open({ kind: "rename", actorId: actor.actorId })}
@@ -573,11 +615,21 @@ export default function StagePage({
       <DndContext
         sensors={sensors}
         collisionDetection={collisionDetection}
-        onDragStart={onDragStart}
+        // 两条拖动共用一个上下文：手牌与身上的一件各接各的，不认识的提前退出。
+        onDragStart={(event) => {
+          onHandDragStart(event);
+          onWornDragStart(event);
+        }}
         onDragOver={onDragOver}
         onDragMove={onDragMove}
-        onDragEnd={onDragEnd}
-        onDragCancel={onDragCancel}
+        onDragEnd={(event) => {
+          onHandDragEnd(event);
+          onWornDragEnd(event);
+        }}
+        onDragCancel={() => {
+          onHandDragCancel();
+          onWornDragCancel();
+        }}
       >
         <section className="board" aria-label="牌桌" ref={board}>
           {canvasView === "map" ? (
@@ -598,8 +650,8 @@ export default function StagePage({
               onOpenAnchor={(anchor) => openLayer({ kind: "anchor", anchor })}
               onOpenItem={openAnchorItemOnCanvas}
               onOpenItems={(anchor) => openLayer({ kind: "anchorItems", anchor })}
-              onOpenSelf={() => openLayer({ kind: "me" })}
-              onOpenActor={(actor) => openLayer({ kind: "actor", actorId: actor.actorId })}
+              onOpenPlayer={() => openLayer({ kind: "player" })}
+              onOpenNpc={(actor) => openLayer({ kind: "npc", actorId: actor.actorId })}
               moveAllowed={!moveBlocked}
               planned={plannedMove}
             />
@@ -646,6 +698,7 @@ export default function StagePage({
               activeHandId={activeHandId}
               dragCard={dragCard}
               dragSize={dragSize}
+              receivingWorn={wornCard !== null}
               onOpenCard={openHandCard}
             />
 
@@ -689,13 +742,7 @@ export default function StagePage({
           ))}
         </section>
 
-        <DragOverlay dropAnimation={null}>
-          {dragCard === null || dragCard.item === undefined ? null : (
-            <div className="card card--item hand-overlay" style={dragSize ?? undefined}>
-              <ItemCardFace item={dragCard.item} />
-            </div>
-          )}
-        </DragOverlay>
+        <DragOverlay dropAnimation={null}>{dragPreview()}</DragOverlay>
       </DndContext>
 
       {/* 左右两条边缘键：菜单与记录都只占屏幕边上一条窄键，点开才是侧板。 */}

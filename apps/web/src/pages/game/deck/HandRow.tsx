@@ -18,6 +18,7 @@ export default function HandRow({
   activeHandId,
   dragCard,
   dragSize,
+  receivingWorn,
   onOpenCard,
 }: {
   rowRef: { current: HTMLUListElement | null };
@@ -26,6 +27,8 @@ export default function HandRow({
   activeHandId: string | null;
   dragCard: { cardId: string; item?: Item } | null;
   dragSize: { width: number; height: number } | null;
+  /** 身上的一件正被拖着：这一行就是它的去处，先把落点点亮。 */
+  receivingWorn: boolean;
   onOpenCard: (name: string) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: HAND_ROW_DROP_ID });
@@ -34,9 +37,16 @@ export default function HandRow({
     rowRef.current = node;
     setNodeRef(node);
   };
+  const classes = [
+    "board__row",
+    isOver ? "board__row--over" : "",
+    receivingWorn ? "board__row--drop-target" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <ul className={`board__row${isOver ? " board__row--over" : ""}`} ref={setRef}>
+    <ul className={classes} ref={setRef}>
       {cards.length === 0 ? (
         <li className="board__cell board__cell--empty">这一行还没有牌</li>
       ) : (

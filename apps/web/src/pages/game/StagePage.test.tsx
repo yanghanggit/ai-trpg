@@ -280,14 +280,22 @@ describe("StagePage", () => {
     expect(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ })).not.toHaveTextContent("#1");
     expect(handCard(/旧骨哨/)).not.toHaveTextContent("#");
     expect(screen.getByRole("button", { name: /锈铁扣/ })).not.toHaveTextContent(/格挡|伤害/);
-    // 已装备的拾骨钩不在手牌；点主角卡，角色详情的槽位里带着读数。
+    // 已装备的拾骨钩不在手牌；点主角卡，角色详情把它摆成一排小卡，读数就在卡面上。
     expect(screen.queryByRole("button", { name: /拾骨钩/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
-    expect(within(detail).getByText("伤害 5")).toBeInTheDocument();
-    expect(within(detail).getByRole("button", { name: /拾骨钩/ })).toHaveTextContent("卸下");
-    // 点槽位是卸下，不再另开一层道具浮窗。
-    expect(screen.queryByRole("dialog", { name: "拾骨钩" })).not.toBeInTheDocument();
+    const weapon = detail.querySelector('[data-worn-slot="weapon"]');
+    expect(weapon).toHaveTextContent("武器");
+    expect(weapon).toHaveTextContent("拾骨钩");
+    expect(weapon).toHaveTextContent("伤害 5");
+    // 空槽留一张虚线空卡：槽位有几个是引擎说的，不随穿戴数量缩。
+    expect(detail.querySelector('[data-worn-slot="armor"] .card--worn-empty')).not.toBeNull();
+    expect(detail.querySelector('[data-worn-slot="accessory"] .card--worn-empty')).not.toBeNull();
+    // 卡是入口：点开是道具明细，叠在角色详情上而不是把它顶掉。
+    fireEvent.click(within(detail).getByRole("button", { name: /拾骨钩/ }));
+    expect(screen.getByRole("dialog", { name: "拾骨钩" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
   });
 
   it("旁人的卡点开是角色面板：卡面同一套，内容只到投影为止", () => {
@@ -425,12 +433,12 @@ describe("StagePage", () => {
 
     // 三个槽各一枚图标：穿着的那枚亮着，空着的压暗；名字里也说得出穿了什么。
     const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
-    expect(self).toHaveClass("card--self");
+    expect(self).toHaveClass("card--player");
     expect(self).toHaveTextContent("主角");
     expect(self.getAttribute("aria-label")).toContain("穿戴 武器");
     expect(self.querySelectorAll(".card__wear-mark")).toHaveLength(3);
     expect(self.querySelectorAll(".card__wear-mark--on")).toHaveLength(1);
-    expect(handCard(/旧骨哨/)).not.toHaveClass("card--self");
+    expect(handCard(/旧骨哨/)).not.toHaveClass("card--player");
   });
 
   it("点画布上的舞台看环境全文，出口在「世界」那张地图里", () => {
@@ -592,13 +600,17 @@ describe("StagePage", () => {
       ).toBeInTheDocument();
     }
 
-    // 角色明细从手牌上的主角卡进；菜单关掉之后装备仍按槽位一行一行。
+    // 角色明细从手牌上的主角卡进；菜单关掉之后装备仍按三个槽一排小卡。
     fireEvent.click(within(menu).getByRole("button", { name: "关闭" }));
     fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
     const me = screen.getByRole("dialog", { name: "角色详情" });
-    expect(within(me).getByText("武器").closest("div")).toHaveTextContent("拾骨钩");
-    expect(within(me).getByText("护甲").closest("div")).toHaveTextContent("护甲—");
-    expect(within(me).getByText("饰品").closest("div")).toHaveTextContent("饰品—");
+    const weaponSlot = me.querySelector('[data-worn-slot="weapon"]');
+    expect(weaponSlot).toHaveTextContent("武器");
+    expect(weaponSlot).toHaveTextContent("拾骨钩");
+    // 空槽也要占着：槽位名在卡上方，虚线空卡就在它下面。
+    expect(me.querySelector('[data-worn-slot="armor"]')).toHaveTextContent("护甲");
+    expect(me.querySelector('[data-worn-slot="armor"] .card--worn-empty')).not.toBeNull();
+    expect(me.querySelector('[data-worn-slot="accessory"] .card--worn-empty')).not.toBeNull();
     // 属性读数照服务端给的画：源属性 + 结算期读数；生命写成「当前 / 上限」，不单列「最大生命」。
     const stats = within(me).getByText("属性").closest("div");
     expect(stats).toHaveTextContent("生命 9 / 12");
@@ -663,7 +675,7 @@ describe("StagePage", () => {
     expect(screen.getByRole("dialog", { name: "牌库" })).toBeInTheDocument();
   });
 
-  it("点已装备的道具就是脱下：一次真实提交，界面等真结果", async () => {
+  it("点已装备的道具是开明细；里面那颗「卸下」才是一次真实提交", async () => {
     const equipment = equipmentFor();
     render(
       <StagePage
@@ -679,15 +691,23 @@ describe("StagePage", () => {
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
-    expect(worn).toHaveTextContent("卸下");
+    // 卡是拖拽源：拖动是脱下的主路。
+    expect(worn).toHaveAttribute("data-worn-card", "旧斗篷");
 
+    // 原地松手还是点击：明细叠在角色详情上。
     fireEvent.click(worn);
-    // 一次点击就是一次提交：没有草稿，没提交前界面也不会自己先改一份。
-    expect(equipment.onUnequip).toHaveBeenCalledWith("旧斗篷");
+    expect(equipment.onUnequip).not.toHaveBeenCalled();
+    const item = screen.getByRole("dialog", { name: "旧斗篷" });
+
+    // 明细里那颗「卸下」走的是同一次提交：没有草稿，没提交前界面也不会自己先改一份。
+    fireEvent.click(within(item).getByRole("button", { name: "卸下" }));
+    await waitFor(() => {
+      expect(equipment.onUnequip).toHaveBeenCalledWith("旧斗篷");
+    });
     expect(equipment.onEquip).not.toHaveBeenCalled();
-    // 详情不关，也不开道具浮窗。
+    // 关掉明细退回角色详情：它没被顶掉。
+    fireEvent.click(within(item).getByRole("button", { name: "关闭" }));
     expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
-    expect(screen.queryByRole("dialog", { name: "旧斗篷" })).not.toBeInTheDocument();
   });
 
   it("换装攒下之后：圆键变成「更新外观」，别的入口都挡住", () => {
@@ -741,8 +761,11 @@ describe("StagePage", () => {
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
-    expect(worn).toBeDisabled();
+    // 拖不动（卡片不再是拖拽源），明细里那颗「卸下」也灰着——两条路都不给假入口。
+    expect(worn).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(worn);
+    const item = screen.getByRole("dialog", { name: "旧斗篷" });
+    expect(within(item).getByRole("button", { name: "卸下" })).toBeDisabled();
     expect(equipment.onUnequip).not.toHaveBeenCalled();
   });
 
@@ -917,7 +940,8 @@ describe("StagePage", () => {
     expect(screen.getByRole("dialog", { name: "羊毛斗篷" })).toHaveTextContent("护甲");
     expect(screen.queryByRole("button", { name: "装备" })).not.toBeInTheDocument();
 
-    // 投影重读了一遍：同一层详情上，那件已经穿在身上；穿脱不在详情里做。
+    // 投影重读了一遍：同一层详情上，那件已经穿在身上。身上那件的明细多一颗「卸下」
+    //（键盘走这条）；「穿上」仍然只在角色详情里拖。
     rerender(
       <StagePage
         view={innFixtures.changed}
@@ -938,7 +962,8 @@ describe("StagePage", () => {
 
     const item = screen.getByRole("dialog", { name: "羊毛斗篷" });
     expect(item).toHaveTextContent("护甲 · 穿着");
-    expect(within(item).queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
+    expect(within(item).getByRole("button", { name: "卸下" })).toBeEnabled();
+    expect(within(item).queryByRole("button", { name: "穿上" })).not.toBeInTheDocument();
   });
 
   it("「相识」浮窗是一张账本：一行一个人，编号 + 我叫他什么 + 形态", () => {
@@ -1222,9 +1247,11 @@ describe("StagePage：回合与按键", () => {
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
     // 不在自己的回合：装备操作全部冻结，但面板不解释「为什么」——没轮到自己不是错。
-    expect(worn).toBeDisabled();
+    expect(worn).toHaveAttribute("aria-disabled", "true");
     expect(document.querySelector(".actor-hint")).toBeNull();
     fireEvent.click(worn);
+    const item = screen.getByRole("dialog", { name: "旧斗篷" });
+    expect(within(item).getByRole("button", { name: "卸下" })).toBeDisabled();
     expect(equipment.onUnequip).not.toHaveBeenCalled();
   });
 
@@ -1246,9 +1273,14 @@ describe("StagePage：回合与按键", () => {
     // 轮到我了，只是这个角色不会换装：门禁读引擎那份动作清单，不按道具大类猜。
     expect(screen.getByText("这个角色不会换装：内容里没声明这个动作")).toBeInTheDocument();
     const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
-    expect(worn).toBeDisabled();
+    expect(worn).toHaveAttribute("aria-disabled", "true");
     expect(worn).toHaveAttribute("title", "这个角色不会换装：内容里没声明这个动作");
     fireEvent.click(worn);
+    // 明细里那颗键说的是同一句：能力不在，不是回合没到。
+    const item = screen.getByRole("dialog", { name: "旧斗篷" });
+    const button = within(item).getByRole("button", { name: "卸下" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", "这个角色不会换装：内容里没声明这个动作");
     expect(equipment.onUnequip).not.toHaveBeenCalled();
   });
 });

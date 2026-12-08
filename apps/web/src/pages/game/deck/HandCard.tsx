@@ -1,7 +1,7 @@
 import { useDraggable } from "@dnd-kit/core";
-import { useRef } from "react";
 import type { GameView } from "../../../features/games/useGameView";
 import { ItemCardFace } from "./ItemCard";
+import { useTapOrDrag } from "./useTapOrDrag";
 
 type Item = GameView["viewer"]["items"][number];
 
@@ -31,26 +31,7 @@ export default function HandCard({
     id: `hand:${cardId}`,
     data: { cardId, item },
   });
-  /** 这一次按下之后有没有真正拖起来：拖过就不再把松手当成点击。 */
-  const moved = useRef(false);
-  const start = useRef<{ x: number; y: number } | null>(null);
-
-  function handlePointerDown(event: React.PointerEvent<HTMLButtonElement>) {
-    moved.current = false;
-    start.current = { x: event.clientX, y: event.clientY };
-    listeners?.onPointerDown?.(event);
-  }
-
-  function handlePointerMove(event: React.PointerEvent<HTMLButtonElement>) {
-    if (start.current === null) {
-      return;
-    }
-    const dx = event.clientX - start.current.x;
-    const dy = event.clientY - start.current.y;
-    if (dx * dx + dy * dy > 36) {
-      moved.current = true;
-    }
-  }
+  const tap = useTapOrDrag();
 
   const classes = [
     "card",
@@ -70,14 +51,14 @@ export default function HandCard({
       aria-label={label}
       data-hand-card={cardId}
       onClick={() => {
-        if (!moved.current) {
+        if (tap.tapped()) {
           onOpen();
         }
       }}
       {...attributes}
       {...listeners}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
+      onPointerDown={(event) => tap.press(event, listeners)}
+      onPointerMove={tap.move}
     >
       <ItemCardFace item={item} />
     </button>

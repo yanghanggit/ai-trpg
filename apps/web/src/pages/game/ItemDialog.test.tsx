@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import type { GameView } from "../../features/games/useGameView";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
 import { gameViewFixtures } from "../../test/gameViews";
@@ -21,12 +21,30 @@ function renderDialog(item: Item, overrides: Partial<Parameters<typeof ItemDialo
 }
 
 describe("道具详情", () => {
-  it("穿着的那件：状态说穿在哪，详情里不摆卸下", () => {
+  it("穿着的那件：状态说穿在哪；不给卸下就不摆", () => {
     renderDialog(itemOf("旧斗篷"));
 
     expect(screen.getByRole("dialog", { name: "旧斗篷" })).toHaveTextContent("护甲 · 穿着");
-    // 换装只有角色详情一个入口：这里再摆一颗就是第二个入口、第二份禁用理由。
+    // 摆不摆由调用方决定：没有那两条（理由 + 动作）就只是一份只读详情。
     expect(screen.queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
+  });
+
+  it("身上那件的「卸下」：一次点击交出去，挡住时灰着并说同一句理由", () => {
+    const onPick = vi.fn();
+    renderDialog(itemOf("旧斗篷"), { unequip: { blockedReason: null, onPick } });
+
+    fireEvent.click(screen.getByRole("button", { name: "卸下" }));
+    expect(onPick).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    renderDialog(itemOf("旧斗篷"), {
+      unequip: { blockedReason: "还没轮到你：这一屏此刻只读", onPick },
+    });
+
+    // 拖动是主路，这一颗是键盘那条：两处读同一句理由。
+    const blocked = screen.getByRole("button", { name: "卸下" });
+    expect(blocked).toBeDisabled();
+    expect(blocked).toHaveAttribute("title", "还没轮到你：这一屏此刻只读");
   });
 
   it("没穿的那件：只读，详情里不再摆穿上按钮", () => {

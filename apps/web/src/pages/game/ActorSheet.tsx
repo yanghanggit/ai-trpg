@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 /**
  * 角色面板的外壳：标题（类别 / 名字 / 小字）+ 左明细右立绘。
  *
- * 自己与旁人共用这一层皮，差别只在里面放什么：自己的那份是属性与换装，
- * 旁人的那份只有投影里看得见的东西。同层大面板，不是原生 dialog——
+ * 玩家与 NPC 共用这一层皮，差别只在里面放什么：玩家那份是属性与换装，
+ * NPC 那份只有投影里看得见的东西。同层大面板，不是原生 dialog——
  * 它压在画布之上，手牌仍然点得动。
  */
 export default function ActorSheet({
@@ -15,7 +15,7 @@ export default function ActorSheet({
   children,
   side,
 }: {
-  /** 卡面上的类别：自己写「主角」，旁人写「NPC」。 */
+  /** 卡面上的类别：玩家那份写「主角」，NPC 那份写「NPC」。 */
   kind: string;
   name: string;
   /** 标题右边那一句小字；也是这一层的无障碍名字。 */

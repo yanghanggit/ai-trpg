@@ -352,7 +352,7 @@ const hearthRoom = {
 };
 
 /** 舞台上只有自己时的那一条：两个 NPC 留在炉厅，不跟着投影出来。 */
-function selfActor(appearance: string) {
+function playerActor(appearance: string) {
   return {
     actorId: "t1",
     signatureId: "s3",
@@ -401,7 +401,7 @@ const kitchen = {
       passages: [{ stageId: "st3", ref: "#6", name: null, passage: "open" as const }],
     },
   ],
-  actors: [selfActor(viewer.appearance)],
+  actors: [playerActor(viewer.appearance)],
   exits: [
     { stageId: "st1", name: "炉厅", ref: "#4", headcount: 2 },
     { stageId: "st3", name: null, ref: "#6", headcount: null },
@@ -455,7 +455,7 @@ const yard = {
       passages: [],
     },
   ],
-  actors: [selfActor(wetAppearance)],
+  actors: [playerActor(wetAppearance)],
   exits: [
     { stageId: "st1", name: "炉厅", ref: "#4", headcount: 2 },
     { stageId: "st2", name: "灶房", ref: "#5", headcount: 0 },

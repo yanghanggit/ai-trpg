@@ -135,6 +135,21 @@ describe("mock 目录", () => {
     });
   }
 
+  /**
+   * 卸下身上的一件：点开那张卡，在明细里按「卸下」，再关掉明细退回角色详情。
+   *
+   * 明细是叠在角色详情上的另一层，关掉之后角色详情是新挂的一份：返回它，
+   * 别继续用旧引用（旧节点已经从文档里拿掉了）。
+   */
+  function unequipWorn(name: string): HTMLElement {
+    const me = screen.getByRole("dialog", { name: "角色详情" });
+    fireEvent.click(within(me).getByRole("button", { name: new RegExp(name) }));
+    const item = screen.getByRole("dialog", { name });
+    fireEvent.click(within(item).getByRole("button", { name: "卸下" }));
+    fireEvent.click(within(item).getByRole("button", { name: "关闭" }));
+    return screen.getByRole("dialog", { name: "角色详情" });
+  }
+
   it("卸下是真落账：回合还在我手上，圆键变成「更新外观」", async () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
 
@@ -144,11 +159,10 @@ describe("mock 目录", () => {
     reachMyTurn();
     expect(myTurn()).toBe(true);
 
-    // 点已装备的一件就是脱下；这条编辑不烧回合。
+    // 点身上的一件先开明细；明细里那颗「卸下」才是那次编辑，它不烧回合。
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
-    const detail = screen.getByRole("dialog", { name: "角色详情" });
-    fireEvent.click(within(detail).getByRole("button", { name: /旧斗篷/ }));
-    expect(within(detail).getByText("护甲").closest("div")).toHaveTextContent("护甲—");
+    const detail = unequipWorn("旧斗篷");
+    expect(detail.querySelector('[data-worn-slot="armor"] .card--worn-empty')).not.toBeNull();
     expect(myTurn()).toBe(true);
     expect(screen.getByRole("button", { name: /更新外观/ })).toBeInTheDocument();
 
@@ -176,9 +190,8 @@ describe("mock 目录", () => {
     // 卸落账之后事件流多一条。
     reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
-    const detail = screen.getByRole("dialog", { name: "角色详情" });
-    fireEvent.click(within(detail).getByRole("button", { name: /旧斗篷/ }));
-    await commitWear(detail);
+    unequipWorn("旧斗篷");
+    await commitWear(screen.getByRole("dialog", { name: "角色详情" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "记录（1 条未读）" })).toBeInTheDocument();
     });
@@ -202,11 +215,10 @@ describe("mock 目录", () => {
 
     reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
-    const detail = screen.getByRole("dialog", { name: "角色详情" });
     // 两件各脱一次：每次都是一次真落账的编辑。
-    fireEvent.click(within(detail).getByRole("button", { name: /旧斗篷/ }));
-    fireEvent.click(within(detail).getByRole("button", { name: /灰羊毛围巾/ }));
-    await commitWear(detail);
+    unequipWorn("旧斗篷");
+    unequipWorn("灰羊毛围巾");
+    await commitWear(screen.getByRole("dialog", { name: "角色详情" }));
 
     expect(document.querySelector(".play-fab")).not.toBeNull();
     expect(screen.getByRole("button", { name: "记录（2 条未读）" })).toBeInTheDocument();
@@ -226,10 +238,9 @@ describe("mock 目录", () => {
     expect(within(deck).queryByRole("button", { name: /主角/ })).not.toBeInTheDocument();
     fireEvent.click(within(deck).getByRole("button", { name: "关闭" }));
 
-    // 主角卡在画布上：点开角色详情，点已装备件就是卸下。
+    // 主角卡在画布上：点开角色详情，点开身上那件，明细里按「卸下」。
     fireEvent.click(screen.getByRole("button", { name: /主角 无名旅人/ }));
-    const detail = screen.getByRole("dialog", { name: "角色详情" });
-    fireEvent.click(within(detail).getByRole("button", { name: /旧斗篷/ }));
+    const detail = unequipWorn("旧斗篷");
     await commitWear(detail);
 
     await waitFor(() => {
@@ -246,11 +257,10 @@ describe("mock 目录", () => {
 
     reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
-    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    const detail = unequipWorn("旧斗篷");
 
-    fireEvent.click(within(detail).getByRole("button", { name: /旧斗篷/ }));
     await waitFor(() => {
-      expect(within(detail).getByText("护甲").closest("div")).toHaveTextContent("护甲—");
+      expect(detail.querySelector('[data-worn-slot="armor"] .card--worn-empty')).not.toBeNull();
     });
     expect(within(detail).getByText("属性").closest("div")).toHaveTextContent("格挡 0");
     await commitWear(detail);
@@ -274,10 +284,9 @@ describe("mock 目录", () => {
 
     // 卸下来之后动作清单换一份：挥击消失，固有动作还在。
     reachMyTurn();
-    // 拾骨钩已装备，手牌里没有它：卸下从角色详情的槽位点。
+    // 拾骨钩已装备，手牌里没有它：在角色详情里点开它，明细里按「卸下」。
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
-    const me = screen.getByRole("dialog", { name: "角色详情" });
-    fireEvent.click(within(me).getByRole("button", { name: /拾骨钩/ }));
+    const me = unequipWorn("拾骨钩");
     await commitWear(me);
 
     const bare = openActions();

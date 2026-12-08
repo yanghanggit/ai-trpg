@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { innFixtures } from "../../../mock/fixtures/brokenBridgeInn";
 import { gameViewFixtures } from "../../../test/gameViews";
+import { HAND_ROW_DROP_ID, HAND_ROW_DROP_PREFIX } from "../deck/deck";
 import {
   ACTOR_PORTRAIT_DROP_ID,
   dropIntent,
-  SELF_CARD_DROP_ID,
+  PLAYER_CARD_DROP_ID,
+  playerCardUnder,
   STAGE_SURFACE_DROP_ID,
-  selfCardUnder,
+  wornDropIntent,
 } from "./dropIntent";
 
 const wearable = innFixtures.active.viewer.items.find((item) => item.wearableSlot !== undefined);
@@ -17,19 +19,19 @@ const open = { blocked: false };
 
 describe("dropIntent", () => {
   it("拖到自己身上：能穿就是穿上", () => {
-    // 画布上的主角卡与角色详情里的立绘是同一个意思。
-    expect(dropIntent({ overId: SELF_CARD_DROP_ID, item: wearable, ...open })).toBe("equip");
+    // 画布上玩家那张卡与角色详情里的立绘是同一个意思。
+    expect(dropIntent({ overId: PLAYER_CARD_DROP_ID, item: wearable, ...open })).toBe("equip");
     expect(dropIntent({ overId: ACTOR_PORTRAIT_DROP_ID, item: wearable, ...open })).toBe("equip");
   });
 
   it("不能穿的东西落到身上，和落到空白处一样：作废", () => {
     expect(plain).toBeDefined();
-    expect(dropIntent({ overId: SELF_CARD_DROP_ID, item: plain, ...open })).toBe("discard");
+    expect(dropIntent({ overId: PLAYER_CARD_DROP_ID, item: plain, ...open })).toBe("discard");
   });
 
   it("门禁挡住时不给假入口：照样作废", () => {
     // 不是自己的回合 / 正在提交 / 内容没声明换装，都由调用方算进 blocked。
-    expect(dropIntent({ overId: SELF_CARD_DROP_ID, item: wearable, blocked: true })).toBe(
+    expect(dropIntent({ overId: PLAYER_CARD_DROP_ID, item: wearable, blocked: true })).toBe(
       "discard",
     );
   });
@@ -46,23 +48,46 @@ describe("dropIntent", () => {
   });
 });
 
-describe("selfCardUnder", () => {
+describe("wornDropIntent", () => {
+  it("身上的一件落在手牌行：脱下", () => {
+    expect(wornDropIntent({ overId: HAND_ROW_DROP_ID, ...open })).toBe("unequip");
+  });
+
+  it("落在别处都作废：画布、立绘、行键都不是「回手牌」", () => {
+    for (const overId of [
+      null,
+      STAGE_SURFACE_DROP_ID,
+      PLAYER_CARD_DROP_ID,
+      ACTOR_PORTRAIT_DROP_ID,
+      // 行键是「切到哪一行」，与脱下无关：落到它上面不能顺手脱一件。
+      `${HAND_ROW_DROP_PREFIX}2`,
+    ]) {
+      expect(wornDropIntent({ overId, ...open })).toBe("cancel");
+    }
+  });
+
+  it("门禁挡住时不给假入口：落到手牌行也不脱", () => {
+    expect(wornDropIntent({ overId: HAND_ROW_DROP_ID, blocked: true })).toBe("cancel");
+  });
+});
+
+describe("playerCardUnder", () => {
   /** 一张量好了的卡：矩形由测试给死，不依赖布局引擎。 */
   function containerOf(rect: Partial<DOMRect>) {
     const node = document.createElement("button");
     node.getBoundingClientRect = () =>
       ({ left: 0, right: 0, top: 0, bottom: 0, ...rect }) as DOMRect;
-    return { id: SELF_CARD_DROP_ID, node: { current: node } };
+    return { id: PLAYER_CARD_DROP_ID, node: { current: node } };
   }
 
   it("按玩家看见的那块矩形判：指针在里面才算落到卡上", () => {
     const card = containerOf({ left: 988, right: 1132, top: 12, bottom: 218 });
 
-    expect(selfCardUnder([card], { x: 1060, y: 115 })).toBe(card);
-    expect(selfCardUnder([card], { x: 900, y: 115 })).toBeNull();
-    expect(selfCardUnder([card], { x: 1060, y: 400 })).toBeNull();
+    expect(playerCardUnder([card], { x: 1060, y: 115 })).toBe(card);
+    expect(playerCardUnder([card], { x: 900, y: 115 })).toBeNull();
+    expect(playerCardUnder([card], { x: 1060, y: 400 })).toBeNull();
     // 指针坐标由 dnd-kit 给；没有指针（键盘拖动）就不算落在卡上。
-    expect(selfCardUnder([card], null)).toBeNull();
+    expect(playerCardUnder([card], null)).toBeNull();
   });
 
   it("画布上还有别的落点：只认主角卡那一个", () => {
@@ -70,6 +95,6 @@ describe("selfCardUnder", () => {
     other.id = "stage-surface";
     const card = containerOf({ left: 988, right: 1132, top: 12, bottom: 218 });
 
-    expect(selfCardUnder([other, card], { x: 1060, y: 115 })).toBe(card);
+    expect(playerCardUnder([other, card], { x: 1060, y: 115 })).toBe(card);
   });
 });

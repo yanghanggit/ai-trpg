@@ -9,8 +9,8 @@ import type { MapNode } from "./map/mapView";
  * 浮窗是栈：牌库里点一件东西，道具浮窗压在牌库上，关掉这一层退回去。
  */
 export type Sheet =
-  // 角色详情：从舞台画布上自己那张卡打开，没有第二层入口，所以不带来源。
-  | { kind: "me" }
+  // 玩家这一份角色详情：从画布上自己那张卡打开，没有第二层入口，所以不带来源。
+  | { kind: "player" }
   | { kind: "people" }
   | { kind: "act" }
   | { kind: "history" }
@@ -26,11 +26,12 @@ export type Sheet =
   // 压成一小摞的那几张：画布只画得下最上面那张，这里摊开。
   | { kind: "anchorItems"; anchor: GameView["stage"]["anchors"][number] }
   // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
-  // `from` 决定它是模态（牌库、画布上的锚点）还是同层详情（手牌）。
+  // `from` 决定它是模态（牌库、画布上的锚点）还是同层详情（手牌、身上的一件）。
+  // 身上那一件不带锚点：它在 `viewer.items` 里，脱下之后按名字仍然找得到。
   // 锚点上的东西不在背包里，所以连锚点一起记，重读时按 (锚点, 名字) 找。
-  | { kind: "item"; name: string; from?: "hand" | "deck" | "anchor"; anchorKey?: string }
-  // 旁人的角色面板：卡片点开，内容只到投影为止（没有换装）。
-  | { kind: "actor"; actorId: string }
+  | { kind: "item"; name: string; from?: "hand" | "deck" | "anchor" | "worn"; anchorKey?: string }
+  // NPC 那一份角色面板：卡片点开，内容只到投影为止（没有换装）。
+  | { kind: "npc"; actorId: string }
   // 改名：从角色面板点进来，把这个人记成什么。
   | { kind: "rename"; actorId: string };
 
@@ -43,7 +44,7 @@ export const MENU_SHEETS: Record<MenuChoice, Sheet> = {
 };
 
 /**
- * 同层详情：压在画布上、不遮手牌的那几种（舞台、角色、手牌与锚点上的道具、一摞的清单）。
+ * 同层详情：压在画布上、不遮手牌的那几种（舞台、玩家与 NPC、手牌与身上的一道道具、一摞的清单）。
  *
  * 它们不是原生 dialog，所以由 `useSheets` 自己接 ESC；同层只画栈顶那一张，
  * 关掉它下面那张就露出来——清单里点开一件，退回来还是清单。
@@ -53,8 +54,8 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
     return false;
   }
   if (
-    sheet.kind === "me" ||
-    sheet.kind === "actor" ||
+    sheet.kind === "player" ||
+    sheet.kind === "npc" ||
     sheet.kind === "stage" ||
     sheet.kind === "anchor" ||
     sheet.kind === "anchorItems"
@@ -67,7 +68,7 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
 /**
  * 浮窗栈的读写。
  *
- * 同层详情（角色、手牌道具）不是原生 dialog，ESC 由这里接，一次只关栈顶这一层。
+ * 同层详情（玩家与 NPC、手牌与身上的一道道具）不是原生 dialog，ESC 由这里接，一次只关栈顶这一层。
  */
 export function useSheets() {
   const [sheets, setSheets] = useState<Sheet[]>([]);
@@ -78,7 +79,7 @@ export function useSheets() {
   const replaceWith = (next: Sheet) => setSheets((previous) => [...previous.slice(0, -1), next]);
 
   /**
-   * 同层详情只有一张：自己、旁人、手牌上的道具共用一个层位。
+   * 同层详情只有一张：玩家那份、NPC 那份、手牌上的道具共用一个层位。
    *
    * 点另一张就是切换，不在旁边再叠一张——否则两张详情会同时压着画布。
    */

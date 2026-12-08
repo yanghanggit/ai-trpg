@@ -62,6 +62,7 @@ export function useHandDrag({
     const data = event.active.data.current as { cardId?: string; item?: Item } | undefined;
     const cardId = data?.cardId;
     if (cardId === undefined) {
+      // 身上的一件由 `useWornDrag` 接：这一套只认带 `cardId` 的手牌。
       return;
     }
     const fromRow = deck.rows.findIndex((row) => row.includes(cardId));
@@ -93,7 +94,8 @@ export function useHandDrag({
 
   /** 拖动中：行内按被拖卡中心落位；拖到行键上手牌立刻切到那一行，占位追加到行末。 */
   function updatePreview(over: DragOverEvent["over"], delta: DragOverEvent["delta"]) {
-    if (over === null) {
+    // 拖的不是手牌（比如身上的一件）：这一套什么都不管，连当前行也不切。
+    if (dragId.current === null || over === null) {
       return;
     }
     const overId = String(over.id);

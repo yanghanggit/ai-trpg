@@ -1342,6 +1342,7 @@ code {
 
 @media (prefers-reduced-motion: reduce) {
   .hand-card,
+  .card--worn,
   .stage-canvas .actor-card,
   .stage-anchor,
   .map-marker {
@@ -1541,6 +1542,113 @@ code {
 
 .card--deck .card__title {
   font-size: 13px;
+}
+
+/* 已装备件的卡：手牌同一套骨架，小一档。尺寸写死在这里（不走 `--card-zoom`）——
+   跟着手牌一起缩到 0.66 的话，卡面上的类别只剩 7px，读不出来。 */
+.card--worn {
+  width: clamp(92px, 7.5vw, 108px);
+  gap: 4px;
+  padding: 9px 10px 10px;
+  border-radius: 10px;
+  box-shadow: none;
+  touch-action: none;
+  user-select: none;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease;
+}
+
+.card--worn:hover,
+.card--worn:focus {
+  transform: translateY(-2px);
+}
+
+.card--worn .card__kind {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.card--worn .card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* 卡上的读数：这一身此刻给的东西，跟着名字留在卡面上，不必点开才看得见。 */
+.card--worn .card__reads {
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 「拖回手牌」：拖动是脱下的主路，悬停/聚焦时才说这一句。 */
+.card--worn .card__action {
+  margin-top: auto;
+  color: var(--accent);
+  font-size: 10px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.card--worn:hover .card__action,
+.card--worn:focus .card__action {
+  opacity: 1;
+}
+
+/* 被拖起来的那张卡：原处留一个淡掉的底，浮层跟着指针。 */
+.card--worn.card--worn-dragging,
+.card--worn.card--worn-dragging:hover,
+.card--worn.card--worn-dragging:focus {
+  opacity: 0.3;
+  transform: none;
+  cursor: grabbing;
+}
+
+/* 空槽：虚线空卡，槽位有几个是引擎说的，版面不随穿戴数量跳。 */
+.card--worn-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+}
+
+.card--worn-empty .card__mark {
+  width: 22px;
+  height: 22px;
+  color: #8b9bb033;
+}
+
+.worn-overlay {
+  z-index: 40;
+  cursor: grabbing;
+  pointer-events: none;
+  box-shadow: 0 24px 48px rgb(0 0 0 / 60%);
+}
+
+/* 身上的一件在拖：手牌行就是它的落点，先把整行框出来。
+   框画在光晕留白的内侧：就是卡片实际占的那块地方，不是滚动容器外面那一圈。 */
+.board__row--drop-target {
+  position: relative;
+}
+
+.board__row--drop-target::before {
+  position: absolute;
+  inset: calc(var(--card-halo) + var(--card-lift)) var(--card-halo) var(--hand-bottom);
+  border: 1px dashed rgb(224 163 92 / 45%);
+  border-radius: 14px;
+  content: "";
+  pointer-events: none;
+}
+
+.board__row--drop-target.board__row--over::before {
+  border: 1px solid var(--accent);
+  background: rgb(224 163 92 / 8%);
 }
 
 /* 卡面上的计数：这是要一眼看见的东西，比提示文字更亮一档。 */
@@ -2083,61 +2191,32 @@ code {
   line-height: 1.6;
 }
 
-/* 角色详情里的已装备件：名字就是入口，点开还是同一条道具浮窗。 */
+/* 角色详情里的已装备件：三个槽一排小卡，按槽位名对齐。 */
+.equip {
+  display: flex;
+  gap: 12px;
+  margin: 2px 0 6px;
+}
+
+.equip__slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.equip__label {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
 /* 属性一行：源属性与结算期读数并排，增减标记只在试穿时出现。 */
 .me-stats {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
   font-variant-numeric: tabular-nums;
-}
-
-.me-worn {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-}
-
-.me-worn__item {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.me-worn__item:hover:not(:disabled) {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.me-worn__item:disabled {
-  color: var(--muted);
-  cursor: default;
-}
-
-.me-worn__item--static {
-  color: var(--text);
-  cursor: default;
-}
-
-.me-worn__action {
-  margin-left: 6px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.me-worn__item:hover:not(:disabled) .me-worn__action {
-  color: var(--accent);
-}
-
-.me-worn__reads {
-  color: var(--muted);
-  font-size: 12px;
 }
 
 /* 名字表：认得的人按签名一行一条。 */

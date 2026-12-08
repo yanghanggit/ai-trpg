@@ -9,13 +9,21 @@ const SLOT_ICONS: Record<string, LucideIcon> = {
 
 export type WornSlot = { key: string; label: string; equipped: boolean };
 
+/** 一个槽的形状：卡面上的小图标与角色详情里的空槽读同一份，槽位不认识就不画。 */
+export function SlotIcon({ slot, className }: { slot: string; className?: string }) {
+  const Icon = SLOT_ICONS[slot];
+  if (Icon === undefined) {
+    return null;
+  }
+  return <Icon className={className} aria-hidden="true" strokeWidth={1.75} />;
+}
+
 /**
- * 「我」的卡面：和道具卡同一套骨架，类别写「主角」。
+ * 玩家那张卡的卡面：和道具卡同一套骨架，类别写「主角」。
  *
- * 身上那三格各压一个图标：穿着就亮，空着就暗。图标只是读数的形状，
- * 说给读屏听的是按钮自己的名字（见 `StageCanvas`），所以它们对辅助技术是背景。
+ * 三个槽各压一个图标，穿着就亮：图标只是读数的形状，名字由按钮自己说（见 `StageCanvas`）。
  */
-export function SelfCardFace({ name, worn }: { name: string; worn: readonly WornSlot[] }) {
+export function PlayerCardFace({ name, worn }: { name: string; worn: readonly WornSlot[] }) {
   return (
     <>
       <span className="card__kind">主角</span>

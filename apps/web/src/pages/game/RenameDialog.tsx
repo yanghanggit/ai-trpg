@@ -1,8 +1,6 @@
 import { useState } from "react";
-import type { GameView } from "../../features/games/useGameView";
+import type { StageActor } from "./actorLabel";
 import Dialog from "./Dialog";
-
-type StageActor = GameView["stage"]["actors"][number];
 
 /**
  * 改名：把这个人记成什么——认知只写给自己，对方的编号不变。

@@ -1,20 +1,14 @@
-import type { GameView } from "../../features/games/useGameView";
 import ActorSheet from "./ActorSheet";
-import { actorLabel } from "./actorLabel";
+import { actorLabel, type StageActor } from "./actorLabel";
 import { ActorPortrait } from "./Portrait";
 
-/** 卡面上的类别：旁人与自己用同一张卡，只差这一个词与底下那三枚穿戴图标。 */
-export const OTHER_ACTOR_KIND = "NPC";
-
-export type StageActor = GameView["stage"]["actors"][number];
-
 /**
- * 旁人的角色面板：和角色详情同一块面板、同一套读法，只是内容只到投影为止。
+ * NPC 那一份角色面板（没被玩家接管的那位）：和玩家那份同一块面板、同一套读法。
  *
- * 看得见的只有投影里那几样——称呼、引用与外观观察；属性、背包、槽位都是主角
- * 自己的读数，旁人没有，也不该在这里假装有。所以这一层没有换装、没有拖放。
+ * 看得见的只有投影里那几样——称呼、引用与外观观察；属性、背包、槽位是玩家自己的
+ * 读数，NPC 没有，也不该在这里假装有。所以这一层没有换装、没有拖放。
  */
-export default function OtherActorDetail({
+export default function NpcActorDetail({
   actor,
   renameBlocked,
   onRename,
@@ -29,13 +23,13 @@ export default function OtherActorDetail({
 }) {
   return (
     <ActorSheet
-      kind={OTHER_ACTOR_KIND}
+      kind="NPC"
       name={actorLabel(actor)}
       note="角色"
       onClose={onClose}
       side={
         <div className="detail-art" role="img" aria-label="立绘预留">
-          <ActorPortrait kind={OTHER_ACTOR_KIND} name={actor.name} />
+          <ActorPortrait kind="NPC" name={actor.name} />
         </div>
       }
     >
