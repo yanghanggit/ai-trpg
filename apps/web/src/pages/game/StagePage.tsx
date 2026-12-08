@@ -95,7 +95,7 @@ type StagePageProps = {
    * `toRequest` 算，与 `useTurnPlay` 读同一份，不在这里各推一遍。
    */
   draft?: TurnDraft;
-  /** 拖进卡槽写一趟，拖到空地收回。 */
+  /** 松手落进卡槽写一趟，落到空地收回。 */
   planMove?: (target: DraftMove | null) => void;
   /** 记下或覆盖一个人的称呼；`target` 是地址，不是名字。 */
   addCognition?: (target: string, name: string) => void;

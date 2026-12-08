@@ -46,7 +46,7 @@ type Limits = {
   panY: number;
 };
 
-/** 拖动中的样子：拖着人、或拖着锚点，落在哪。 */
+/** 拖动中的样子：拖着人、或拖着锚点，落在哪；`passage` 只表示指针此刻悬在哪只槽上。 */
 type LiveDrag =
   | { kind: "actor"; actorId: string; point: StagePoint; passage: PassageHit | null }
   | { kind: "anchor"; anchorKey: string; point: StagePoint };
@@ -201,11 +201,11 @@ export default function StageCanvas({
         return;
       }
       const passage = canPlan.current ? passageUnder(raw, stage.anchors, layout) : null;
-      // 吸住后卡落在槽心；松手也读这份落点。
+      // 拖动中卡跟手；槽只亮落点，松手才吸进槽心。
       const next: LiveDrag = {
         kind: "actor",
         actorId: active.actorId,
-        point: passage === null ? raw : passageSlotAt(layout, passage.anchorKey),
+        point: raw,
         passage,
       };
       pending.current = next;
@@ -231,8 +231,12 @@ export default function StageCanvas({
           y: done.point.y,
         });
       } else {
-        // 吸住时用槽心，否则用松手处。
-        moveActor.current(done.actorId, done.point, done.passage);
+        // 落在槽上才吸槽心，否则用松手处。
+        moveActor.current(
+          done.actorId,
+          done.passage === null ? done.point : passageSlotAt(layout, done.passage.anchorKey),
+          done.passage,
+        );
       }
     }
 
@@ -423,8 +427,6 @@ export default function StageCanvas({
         {stage.actors.map((actor) => {
           const active = live?.kind === "actor" && live.actorId === actor.actorId ? live : null;
           const dragging = active !== null;
-          // 吸进槽里时不放大。
-          const docked = active?.passage != null;
           // 嵌在槽里时给卡面下沉阴影。
           const embedded = planned !== null && actor.self && !dragging;
           const classes = [
@@ -432,7 +434,6 @@ export default function StageCanvas({
             actor.self ? "card--player actor-card--player" : "",
             actor.alive ? "" : "card--faded",
             dragging ? "actor-card--dragging" : "",
-            docked ? "actor-card--docked" : "",
             embedded ? "actor-card--embedded" : "",
             actor.self && playerDrop.isOver && dropReady ? "actor-card--drop" : "",
           ]

@@ -1327,11 +1327,6 @@ code {
   box-shadow: 0 24px 48px rgb(0 0 0 / 55%);
 }
 
-/* 吸住时不放大，免得胀出槽沿。 */
-.stage-canvas .actor-card.actor-card--docked {
-  transform: translate(-50%, -50%) rotate(var(--stack-tilt));
-}
-
 /* 手牌拖到身上时的落点高亮。 */
 .stage-canvas .actor-card.actor-card--drop {
   border-color: var(--accent);

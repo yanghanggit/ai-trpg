@@ -1559,6 +1559,46 @@ describe("StagePage：拖自己的卡到门上", () => {
     fireEvent.pointerUp(card, { pointerId: 9, clientX: 200 + dx, clientY: 200 + dy });
   }
 
+  it("拖动中卡跟手，槽只亮落点；松手才吸进槽心", () => {
+    const plan = vi.fn();
+    renderGame("active", {
+      order: orderOnMeInView(),
+      draft: draftWith(),
+      planMove: plan,
+    });
+
+    const slot = layout.anchors.get("tower-door");
+    if (slot === undefined) {
+      throw new Error("fixture 里没有塔门");
+    }
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    const from = { x: Number.parseFloat(self.style.left), y: Number.parseFloat(self.style.top) };
+    // 槽口内、但不在槽心：还够得着吸附范围，卡面应该停在指针处。
+    const target = { x: slot.x + 10, y: slot.y - 10 };
+    const dx = target.x - from.x;
+    const dy = target.y - from.y;
+
+    fireEvent.pointerDown(self, { pointerId: 9, clientX: 200, clientY: 200, button: 0 });
+    fireEvent.pointerMove(self, { pointerId: 9, clientX: 200 + dx, clientY: 200 + dy });
+
+    expect(
+      screen.getByRole("region", { name: "当前舞台" }).querySelector(".passage-anchor--over"),
+    ).not.toBeNull();
+    expect([self.style.left, self.style.top]).toEqual([`${target.x}px`, `${target.y}px`]);
+    expect(plan).not.toHaveBeenCalled();
+
+    fireEvent.pointerUp(self, { pointerId: 9, clientX: 200 + dx, clientY: 200 + dy });
+
+    expect([self.style.left, self.style.top]).toEqual(dockStyle("tower-door"));
+    expect(plan).toHaveBeenCalledWith({
+      anchorKey: "tower-door",
+      stageId: "st2",
+      anchorLabel: "塔门",
+      name: "守夜塔",
+      ref: "#4",
+    });
+  });
+
   it("落进通着的卡槽：攒下这一趟，卡嵌进槽心，键上写「去 守夜塔」", () => {
     const plan = vi.fn();
     renderGame("active", {
