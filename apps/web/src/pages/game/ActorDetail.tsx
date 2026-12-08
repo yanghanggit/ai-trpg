@@ -1,7 +1,8 @@
 import { useDroppable } from "@dnd-kit/core";
 import type { ApiFailure } from "../../api/describeApiError";
 import type { GameView } from "../../features/games/useGameView";
-import ActorSheet, { ActorPortrait } from "./ActorSheet";
+import ActorSheet from "./ActorSheet";
+import { ActorPortrait } from "./Portrait";
 import MePanel from "./panels/MePanel";
 import { ACTOR_PORTRAIT_DROP_ID } from "./stage/dropIntent";
 

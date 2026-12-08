@@ -294,7 +294,7 @@ describe("mock 目录", () => {
     const rename = (card: RegExp, name: string) => {
       fireEvent.click(screen.getByRole("button", { name: card }));
       fireEvent.click(
-        within(screen.getByRole("dialog", { name: "人物" })).getByRole("button", { name: "改名" }),
+        within(screen.getByRole("dialog", { name: "角色" })).getByRole("button", { name: "改名" }),
       );
       fireEvent.change(within(screen.getByRole("dialog", { name: "改名" })).getByRole("textbox"), {
         target: { value: name },
@@ -374,7 +374,7 @@ describe("mock 目录", () => {
     expect(within(dialog).getAllByText("??")).toHaveLength(2);
     expect(within(dialog).getAllByText("别处")).toHaveLength(2);
 
-    // 锚点上有道具：陈设卡上压着一张写着那件东西的牌，件数写在右上角。
+    // 锚点上有道具：交互点卡上压着一张写着那件东西的牌，件数写在右上角。
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     expect(canvas.querySelectorAll(".anchor-item")).toHaveLength(2);
     expect(
@@ -385,7 +385,7 @@ describe("mock 目录", () => {
     ).toBeInTheDocument();
 
     // 压着不止一张：这张牌是那一摞的总览（最上面那件 + 共几件）。
-    // 点开是这一摞的清单，不是整处陈设。
+    // 点开是这一摞的清单，不是整处交互点。
     const pile = within(canvas).getByRole("button", {
       name: "贵重品 火钳 · 放在炉膛上 · 上面共 2 件",
     });

@@ -29,9 +29,9 @@ export type Sheet =
   // `from` 决定它是模态（牌库、画布上的锚点）还是同层详情（手牌）。
   // 锚点上的东西不在背包里，所以连锚点一起记，重读时按 (锚点, 名字) 找。
   | { kind: "item"; name: string; from?: "hand" | "deck" | "anchor"; anchorKey?: string }
-  // 旁人的人物浮窗：卡片点开，内容只到投影为止（没有换装）。
+  // 旁人的角色面板：卡片点开，内容只到投影为止（没有换装）。
   | { kind: "actor"; actorId: string }
-  // 改名：从人物浮窗点进来，把这个人记成什么。
+  // 改名：从角色面板点进来，把这个人记成什么。
   | { kind: "rename"; actorId: string };
 
 /** 菜单里的选择落到哪一叠浮窗。 */
@@ -43,7 +43,7 @@ export const MENU_SHEETS: Record<MenuChoice, Sheet> = {
 };
 
 /**
- * 同层详情：压在画布上、不遮手牌的那几种（舞台、人物、手牌与锚点上的道具、一摞的清单）。
+ * 同层详情：压在画布上、不遮手牌的那几种（舞台、角色、手牌与锚点上的道具、一摞的清单）。
  *
  * 它们不是原生 dialog，所以由 `useSheets` 自己接 ESC；同层只画栈顶那一张，
  * 关掉它下面那张就露出来——清单里点开一件，退回来还是清单。
@@ -67,7 +67,7 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
 /**
  * 浮窗栈的读写。
  *
- * 同层详情（人物、手牌道具）不是原生 dialog，ESC 由这里接，一次只关栈顶这一层。
+ * 同层详情（角色、手牌道具）不是原生 dialog，ESC 由这里接，一次只关栈顶这一层。
  */
 export function useSheets() {
   const [sheets, setSheets] = useState<Sheet[]>([]);

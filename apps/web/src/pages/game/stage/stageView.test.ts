@@ -11,14 +11,14 @@ describe("stageView", () => {
   const stage = gameViewFixtures.active.stage;
   const layout = layoutStage(stage);
 
-  it("通到别处去的门排在桌沿上方，屋里的陈设排在桌心下面一排", () => {
+  it("通到别处去的门排在桌沿上方，屋里的交互点排在桌心下面一排", () => {
     const door = layout.anchors.get("tower-door");
     const room = layout.anchors.get("pole");
     if (door === undefined || room === undefined) {
       throw new Error("fixture 里缺门或锚点");
     }
 
-    // 门是一排，横着铺在桌沿上方；陈设是桌心左边另一排，与舞台同一条水平线。
+    // 门是一排，横着铺在桌沿上方；交互点是桌心左边另一排，与舞台同一条水平线。
     expect(door.y).toBeLessThan(0);
     expect(layout.anchors.get("wall-gap")?.y).toBe(door.y);
     expect(room.y).toBe(0);
@@ -26,20 +26,20 @@ describe("stageView", () => {
     // 同一排：y 一样，靠 x 分开、向右铺开。
     const pit = layout.anchors.get("pit");
     if (pit === undefined) {
-      throw new Error("fixture 里缺第二个陈设");
+      throw new Error("fixture 里缺第二个交互点");
     }
     expect(pit.y).toBe(room.y);
     expect(pit.x).toBeGreaterThan(room.x);
   });
 
-  it("锚点上有东西时，写着它的那张牌压在陈设卡上：只往下错开一条", () => {
+  it("锚点上有东西时，写着它的那张牌压在交互点卡上：只往下错开一条", () => {
     const card = layout.anchors.get("pole");
     const item = anchorItemAt(layout, "pole");
     if (card === undefined) {
       throw new Error("fixture 里缺最高的木杆");
     }
 
-    // 露出的正是「陈设 / 最高的木杆」两行，所以错开的距离比门卡那一条短。
+    // 露出的正是「交互点 / 最高的木杆」两行，所以错开的距离比门卡那一条短。
     const drop = item.y - card.y;
     expect(drop).toBeGreaterThan(0);
     expect(drop).toBeLessThan(STAGE_CARD_SIZE.height / 2);
@@ -48,7 +48,7 @@ describe("stageView", () => {
     // 横排的间距按卡宽留：压出来的牌只往下走，横向不会碰到隔壁那张。
     const pit = layout.anchors.get("pit");
     if (pit === undefined) {
-      throw new Error("fixture 里缺第二个陈设");
+      throw new Error("fixture 里缺第二个交互点");
     }
     expect(pit.x - card.x).toBeGreaterThan(STAGE_CARD_SIZE.width);
   });

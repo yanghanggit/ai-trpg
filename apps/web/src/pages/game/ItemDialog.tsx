@@ -1,6 +1,6 @@
 import type { GameView } from "../../features/games/useGameView";
 import Dialog from "./Dialog";
-import { initialOf } from "./initialOf";
+import { ActorPortraitCard } from "./Portrait";
 
 type Item = GameView["viewer"]["items"][number];
 
@@ -68,12 +68,7 @@ export default function ItemDialog({
       <div className="detail-body">
         <div className="detail-info">{content}</div>
         <div className="detail-side">
-          <div className="detail-art" role="img" aria-label="立绘预留">
-            <span className="detail-art__initial">{initialOf(item.name)}</span>
-            <span className="detail-art__kind">{item.kindLabel}</span>
-            <span className="detail-art__name">{item.name}</span>
-            <span className="detail-art__note">立绘预留</span>
-          </div>
+          <ActorPortraitCard kind={item.kindLabel} name={item.name} />
         </div>
       </div>
     </section>

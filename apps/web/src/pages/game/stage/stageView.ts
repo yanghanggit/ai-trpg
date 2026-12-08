@@ -49,7 +49,7 @@ export const STAGE_CARD_SIZE = {
 const ACTOR_GAP = Math.round(STAGE_CARD_SIZE.height + CARD_GAP);
 
 /**
- * 屋里的陈设：桌心往左一排，与舞台同一条水平线，以 -330 为中心向两边铺。
+ * 屋里的交互点：桌心往左一排，与舞台同一条水平线，以 -330 为中心向两边铺。
  *
  * 横着排而不是竖成一列——竖排时两张卡之间要留出一整张卡加一条缝的空当，
  * 一屏只放得下三四件就拖不动了；牌桌本来就能拖，横向铺开更省纵向。
@@ -137,9 +137,9 @@ const STACK_PEEK = 82;
 const STACK_LEAN = 7;
 
 /**
- * 道具卡压在陈设卡上时往下错开多少：露出底下那张上面两条（「陈设」与它的名字）。
+ * 道具卡压在交互点卡上时往下错开多少：露出底下那张上面两条（「交互点」与它的名字）。
  *
- * 与门卡的 `STACK_PEEK` 不是同一个数——门卡露三条（种类、门名、通往哪），陈设卡只露两条。
+ * 与门卡的 `STACK_PEEK` 不是同一个数——门卡露三条（种类、门名、通往哪），交互点卡只露两条。
  * 比两行字再松一点：上面那张是歪的，角会往上翘，留出这份余量才压不到字。
  */
 const ANCHOR_PEEK = 76;
@@ -163,7 +163,7 @@ export function stackAt(layout: StageLayout, anchorKey: string): StagePoint {
  * 锚点上有东西时，写着那件东西的牌压在哪。
  *
  * 与「我的卡压在门卡上」同一套语言：等宽同位，只往下错开一条、往右让一点——
- * 底下那张露出的正是「陈设 / 炉膛」，压住的那张写「贵重品 / 火钳 等 2 件」这样的总览。
+ * 底下那张露出的正是「交互点 / 炉膛」，压住的那张写「贵重品 / 火钳 等 2 件」这样的总览。
  */
 export function anchorItemAt(layout: StageLayout, anchorKey: string): StagePoint {
   const card = layout.anchors.get(anchorKey);

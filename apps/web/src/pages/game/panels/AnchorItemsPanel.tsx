@@ -1,5 +1,5 @@
 import type { GameView } from "../../../features/games/useGameView";
-import { ActorPortraitCard } from "../ActorSheet";
+import { ActorPortraitCard } from "../Portrait";
 import AnchorItems from "./AnchorItems";
 
 type Anchor = GameView["stage"]["anchors"][number];
@@ -7,7 +7,7 @@ type Anchor = GameView["stage"]["anchors"][number];
 /**
  * 压在锚点上的那一摞：画布只画得下最上面那张，这里把底下的也摊开。
  *
- * 与人物、锚点、道具详情同一块面板、同一套尺寸——点哪个都不跳。同层详情，不是原生
+ * 与角色、锚点、道具详情同一块面板、同一套尺寸——点哪个都不跳。同层详情，不是原生
  * dialog：压着画布，手牌照旧能动，点面板外面就收起来。点其中一张再叠一层道具详情，
  * 关掉它退回来还是这份清单。
  */
@@ -22,9 +22,9 @@ export default function AnchorItemsPanel({
 }) {
   return (
     <section className="actor-detail" role="dialog" aria-label={anchor.label}>
-      {/* 这里只可能是陈设：通道口不承载道具，内容校验会拒绝，画布也就不会给它画一摞。 */}
+      {/* 这里只可能是交互点：通道口不承载道具，内容校验会拒绝，画布也就不会给它画一摞。 */}
       <header className="actor-detail__head">
-        <span className="actor-detail__kind">陈设</span>
+        <span className="actor-detail__kind">交互点</span>
         <h2 className="actor-detail__name">{anchor.label}</h2>
         <span className="actor-detail__label">{anchor.items.length} 件</span>
         <button type="button" className="sheet__close" onClick={onClose}>
@@ -37,7 +37,7 @@ export default function AnchorItemsPanel({
           <AnchorItems anchor={anchor} onOpenItem={onOpenItem} />
         </div>
         <div className="detail-side">
-          <ActorPortraitCard kind="陈设" name={anchor.label} />
+          <ActorPortraitCard kind="交互点" name={anchor.label} />
         </div>
       </div>
     </section>

@@ -40,7 +40,7 @@ const EDGE_GAP = 8;
 /**
  * 一张卡压在另一张上时歪多少：歪一点点，两条边才对得出来是两张牌。
  *
- * 两处共用：我的卡压在门卡上、一摞道具压在陈设卡上。两处都往右倾，
+ * 两处共用：我的卡压在门卡上、一摞道具压在交互点卡上。两处都往右倾，
  * 于是露出来的是底下那张的左上角——正是它的类别与名字所在。
  */
 const STACK_TILT = "2.8deg";
@@ -78,7 +78,7 @@ type DragSession = {
  * 攒下「走这一趟」之后，我那张卡压到门卡上（`stackAt`），门只露出上面那一条读数。
  * 卡只有一种写法——类别 + 名字；自己的那张底下多三个槽的图标（穿着就亮），
  * 门的那张底下多一行「通往哪、通不通」。点自己的卡进角色详情（换装在里面），
- * 点旁人的卡进人物浮窗，点门进锚点浮窗。
+ * 点旁人的卡进角色的面板，点门进锚点的面板。
  *
  * 角色卡可以拖：位置是玩牌的人自己摆的（`useStageLayout`），只活在这次会话里。
  * 拖的是排布不是画布——卡上按下不会带动世界；想摆到画布外面，先把画布挪一下让出位置。
@@ -119,7 +119,7 @@ export default function StageCanvas({
   worn: readonly WornSlot[];
   onOpenStage: () => void;
   onOpenAnchor: (anchor: Anchor) => void;
-  /** 锚点上那件东西本身：点的是牌，就开这件牌的详情，不绕到整处陈设。 */
+  /** 锚点上那件东西本身：点的是牌，就开这件牌的详情，不绕到整处交互点。 */
   onOpenItem: (anchor: Anchor, item: Anchor["items"][number]) => void;
   /** 压着不止一张时：把这一摞摊开，底下那几张才看得见。 */
   onOpenItems: (anchor: Anchor) => void;
@@ -362,12 +362,12 @@ export default function StageCanvas({
                   style={placeOf(layout.anchors.get(anchor.key))}
                   aria-label={
                     top === undefined
-                      ? `陈设 ${anchor.label} · 空着`
-                      : `陈设 ${anchor.label} · 上面 ${anchor.items.length} 件`
+                      ? `交互点 ${anchor.label} · 空着`
+                      : `交互点 ${anchor.label} · 上面 ${anchor.items.length} 件`
                   }
                   onClick={() => onOpenAnchor(anchor)}
                 >
-                  <span className="card__kind">陈设</span>
+                  <span className="card__kind">交互点</span>
                   <span className="card__title">{anchor.label}</span>
                   {top === undefined ? <span className="anchor-card__empty">空着</span> : null}
                 </button>

@@ -1,5 +1,5 @@
 import type { GameView } from "../../../features/games/useGameView";
-import { ActorPortraitCard } from "../ActorSheet";
+import { ActorPortraitCard } from "../Portrait";
 import { passageState, passageTarget } from "../passageWords";
 
 type Anchor = GameView["stage"]["anchors"][number];
@@ -7,7 +7,7 @@ type Anchor = GameView["stage"]["anchors"][number];
 /**
  * 「锚点」浮窗：这东西是什么。
  *
- * 与人物、道具详情同一块面板、同一套尺寸——换着点也不跳。它是同层详情，不是原生
+ * 与角色、道具详情同一块面板、同一套尺寸——换着点也不跳。它是同层详情，不是原生
  * dialog：压在画布上，手牌照旧点得动，点面板外面就收起来。
  *
  * 上面放着什么**不写在这里**：画布上已经用一张卡或一摞卡画出来了，点那一摞自有它的清单。
@@ -18,7 +18,7 @@ export default function AnchorPanel({ anchor, onClose }: { anchor: Anchor; onClo
   return (
     <section className="actor-detail" role="dialog" aria-label={anchor.label}>
       <header className="actor-detail__head">
-        <span className="actor-detail__kind">{door ? "联通点" : "陈设"}</span>
+        <span className="actor-detail__kind">{door ? "联通点" : "交互点"}</span>
         <h2 className="actor-detail__name">{anchor.label}</h2>
         <button type="button" className="sheet__close" onClick={onClose}>
           关闭
@@ -38,7 +38,7 @@ export default function AnchorPanel({ anchor, onClose }: { anchor: Anchor; onClo
           ))}
         </div>
         <div className="detail-side">
-          <ActorPortraitCard kind={door ? "联通点" : "陈设"} name={anchor.label} />
+          <ActorPortraitCard kind={door ? "联通点" : "交互点"} name={anchor.label} />
         </div>
       </div>
     </section>

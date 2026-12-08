@@ -198,8 +198,8 @@ describe("StagePage", () => {
     );
     expect(canvas).not.toHaveTextContent("坡地上插满木杆");
     // 锚点也在画布上：种类、名字与「上面有几件」，明细在浮窗里。
-    expect(within(canvas).getByRole("button", { name: /陈设\s*最高的木杆/ })).toBeInTheDocument();
-    expect(within(canvas).getByRole("button", { name: /陈设\s*新挖的坑/ })).toBeInTheDocument();
+    expect(within(canvas).getByRole("button", { name: /交互点\s*最高的木杆/ })).toBeInTheDocument();
+    expect(within(canvas).getByRole("button", { name: /交互点\s*新挖的坑/ })).toBeInTheDocument();
 
     // 在场的人都画在画布上，卡面同一套读法：自己多一个「穿戴 n」。
     expect(canvas.querySelectorAll(".actor-card")).toHaveLength(2);
@@ -290,7 +290,7 @@ describe("StagePage", () => {
     expect(screen.queryByRole("dialog", { name: "拾骨钩" })).not.toBeInTheDocument();
   });
 
-  it("旁人的卡点开是人物浮窗：卡面同一套，内容只到投影为止", () => {
+  it("旁人的卡点开是角色面板：卡面同一套，内容只到投影为止", () => {
     renderGame();
 
     const card = screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ });
@@ -301,7 +301,7 @@ describe("StagePage", () => {
     expect(card.querySelector(".card__wear")).toBeNull();
 
     fireEvent.click(card);
-    const sheet = screen.getByRole("dialog", { name: "人物" });
+    const sheet = screen.getByRole("dialog", { name: "角色" });
     expect(sheet).toHaveTextContent("收尸人卡尔");
     // 引用、形态与外观都是投影给的；槽位、属性、换装都是主角自己的读数，这里没有。
     expect(sheet).toHaveTextContent("#2");
@@ -316,7 +316,7 @@ describe("StagePage", () => {
 
     // 同层：手牌照样点得开，点它就换成道具详情。
     fireEvent.click(handCard(/旧骨哨/));
-    expect(screen.queryByRole("dialog", { name: "人物" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "角色" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "旧骨哨" })).toBeInTheDocument();
   });
 
@@ -326,7 +326,7 @@ describe("StagePage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }));
     fireEvent.click(
-      within(screen.getByRole("dialog", { name: "人物" })).getByRole("button", { name: "改名" }),
+      within(screen.getByRole("dialog", { name: "角色" })).getByRole("button", { name: "改名" }),
     );
 
     const dialog = screen.getByRole("dialog", { name: "改名" });
@@ -438,7 +438,7 @@ describe("StagePage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /舞台\s*鸦葬岗/ }));
     const stageSheet = screen.getByRole("dialog", { name: "舞台详情" });
-    // 与角色、陈设同一块面板：同尺寸、同层，不是原生 dialog。
+    // 与角色、交互点同一块面板：同尺寸、同层，不是原生 dialog。
     expect(stageSheet.tagName).toBe("SECTION");
     expect(stageSheet).toHaveClass("actor-detail");
     expect(stageSheet.closest("dialog")).toBeNull();
@@ -963,7 +963,7 @@ describe("StagePage", () => {
     expect(within(sheet).queryByText("守夜塔")).not.toBeInTheDocument();
   });
 
-  it("陈设的面板只说这地方本身：上面放着什么交给画布与清单", () => {
+  it("交互点的面板只说这地方本身：上面放着什么交给画布与清单", () => {
     const anchor = gameViewFixtures.active.stage.anchors.find((entry) => entry.key === "pole");
     if (anchor === undefined) {
       throw new Error("fixture 里没有最高的木杆");
@@ -972,7 +972,7 @@ describe("StagePage", () => {
 
     // 地图钉只留标签；描写全文在面板里。
     expect(screen.getByText("杆上挂着褪色的布条")).toBeInTheDocument();
-    // 与人物详情同一块面板：同尺寸，点哪个都不跳。
+    // 与角色详情同一块面板：同尺寸，点哪个都不跳。
     expect(document.querySelector(".actor-detail")).not.toBeNull();
     // 上面放着什么不在这里重复一遍——画布已经用一张卡画出来了。
     expect(screen.queryByText("旧骨哨")).not.toBeInTheDocument();
@@ -999,35 +999,35 @@ describe("StagePage", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    const pole = within(canvas).getByRole("button", { name: /陈设\s*最高的木杆/ });
+    const pole = within(canvas).getByRole("button", { name: /交互点\s*最高的木杆/ });
     expect(pole).toHaveClass("card");
     expect(pole).toHaveClass("anchor-card");
-    expect(pole).toHaveTextContent("陈设");
+    expect(pole).toHaveTextContent("交互点");
     // 上面有一件：件数写在可读名上，卡面被压住的那一条不重复写。
-    expect(pole).toHaveAttribute("aria-label", "陈设 最高的木杆 · 上面 1 件");
+    expect(pole).toHaveAttribute("aria-label", "交互点 最高的木杆 · 上面 1 件");
     const item = within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ });
-    // 压在上面的那张也是卡，与陈设卡同尺寸：只一路往下错开一条。
+    // 压在上面的那张也是卡，与交互点卡同尺寸：只一路往下错开一条。
     expect(item).toHaveClass("card");
     expect(item).toHaveClass("anchor-item");
-    // 归属由叠卡本身表达：压在哪张陈设卡上就是哪处的，卡面不再写一行「放在…上」。
+    // 归属由叠卡本身表达：压在哪张交互点卡上就是哪处的，卡面不再写一行「放在…上」。
     expect(item).not.toHaveTextContent("放在");
 
-    const pit = within(canvas).getByRole("button", { name: /陈设\s*新挖的坑/ });
+    const pit = within(canvas).getByRole("button", { name: /交互点\s*新挖的坑/ });
     expect(pit).toHaveTextContent("空着");
   });
 
-  it("点锚点上那件东西：开的是这件东西的详情，不绕到整处陈设", () => {
+  it("点锚点上那件东西：开的是这件东西的详情，不绕到整处交互点", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     fireEvent.click(within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ }));
     const item = screen.getByRole("dialog", { name: "旧骨哨" });
     expect(item).toHaveTextContent("吹起来像鸟叫");
-    // 点的是牌，不是那根杆子：陈设的浮窗不该跟着开。
+    // 点的是牌，不是那根杆子：交互点的浮窗不该跟着开。
     expect(screen.queryByRole("dialog", { name: "最高的木杆" })).not.toBeInTheDocument();
 
-    // 点露出来的陈设卡本身，仍是那处地方的浮窗（东西都在里面）。
-    fireEvent.click(within(canvas).getByRole("button", { name: /陈设\s*最高的木杆/ }));
+    // 点露出来的交互点卡本身，仍是那处地方的浮窗（东西都在里面）。
+    fireEvent.click(within(canvas).getByRole("button", { name: /交互点\s*最高的木杆/ }));
     const sheet = screen.getByRole("dialog", { name: "最高的木杆" });
     expect(sheet).toBeInTheDocument();
 
@@ -1044,7 +1044,7 @@ describe("StagePage", () => {
     render(<AnchorPanel anchor={anchor} onClose={vi.fn()} />);
 
     expect(screen.getByText("通往 #5 · 封着")).toBeInTheDocument();
-    // 门不承载道具：浮窗里不说「上面没东西」，那句话只属于空着的陈设。
+    // 门不承载道具：浮窗里不说「上面没东西」，那句话只属于空着的交互点。
     expect(screen.queryByText("上面没东西。")).not.toBeInTheDocument();
   });
 
@@ -1362,15 +1362,15 @@ describe("StagePage：角色卡的位置", () => {
 
     drag(card, 40, -20);
     expect(spotOf(card)).toEqual(["380px", "78px"]);
-    // 拖完补的那一下 click 只落位置，不开人物浮窗。
-    expect(screen.queryByRole("dialog", { name: "人物" })).not.toBeInTheDocument();
+    // 拖完补的那一下 click 只落位置，不开角色的面板。
+    expect(screen.queryByRole("dialog", { name: "角色" })).not.toBeInTheDocument();
 
     // 阈值之内（差一个像素）仍然是一次点击：位置不动，浮窗照开。
     fireEvent.pointerDown(card, { pointerId: 2, clientX: 100, clientY: 100, button: 0 });
     fireEvent.pointerUp(card, { pointerId: 2, clientX: 101, clientY: 100 });
     fireEvent.click(card);
     expect(spotOf(card)).toEqual(["380px", "78px"]);
-    expect(screen.getByRole("dialog", { name: "人物" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "角色" })).toBeInTheDocument();
   });
 
   it("拖动不重排 DOM：叠放靠 z，谁最后动过谁在上面", () => {

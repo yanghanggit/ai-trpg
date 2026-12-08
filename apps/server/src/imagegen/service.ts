@@ -251,7 +251,7 @@ export class ImageGenerationService {
 
   /**
    * 只要字节：不写 raw、不写 meta，因此也不会出现在 `list` 里。
-   * 用于「生成物不属于资产库」的场景（示意图、临时核对图），落盘策略留给调用方。
+   * 用于「生成物不属于资产库」的场合（示意图、临时核对图），落盘策略留给调用方。
    */
   generateBytes(request: ImageGenerationRequest): Promise<GeneratedImageBytes> {
     return this.produce(request);

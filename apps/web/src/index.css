@@ -1022,7 +1022,7 @@ code {
   transform: translate(-50%, -50%);
 }
 
-/* 锚点上的道具卡：与陈设卡同档缩放，等宽同位，压在它上面。
+/* 锚点上的道具卡：与交互点卡同档缩放，等宽同位，压在它上面。
    歪的角度由页面给（与「我的卡压在门卡上」同一个值）：歪一点，两条边才对得出来是两张牌。 */
 .stage-canvas .anchor-item {
   --card-zoom: var(--stage-card-scale);
@@ -1056,7 +1056,7 @@ code {
     0 10px 22px rgb(0 0 0 / 55%);
 }
 
-/* 选中与角色卡、陈设卡同一个口径：只换边框、抬起一层，不填色。
+/* 选中与角色卡、交互点卡同一个口径：只换边框、抬起一层，不填色。
    悬停哪张亮哪张——压在上面的那张被指到时亮它，底牌露出的那一条被指到时亮底牌。 */
 .stage-canvas .anchor-item:hover,
 .stage-canvas .anchor-item:focus {
@@ -1094,7 +1094,7 @@ code {
     0 16px 34px rgb(0 0 0 / 45%);
 }
 
-/* 与角色卡、陈设卡同一套「抬起」：放大接在定位之后，否则会挪位。
+/* 与角色卡、交互点卡同一套「抬起」：放大接在定位之后，否则会挪位。
    被压住时也照样抬起——松手前先看清是哪一扇。 */
 .stage-canvas .passage-card:hover,
 .stage-canvas .passage-card:focus {
@@ -1155,7 +1155,7 @@ code {
   transform: rotate(45deg);
 }
 
-/* 在场的卡：点哪张进哪个人物浮窗（自己那份是角色详情）。位置由世界坐标给，
+/* 在场的卡：点哪张进哪个角色的面板（自己那份是角色详情）。位置由世界坐标给，
    卡片自己的中心落在那个点上（`.card` 自带 position: relative，这里要压过它）。
    位置本身是玩牌的人摆的：按下就拖，拖过阈值才算拖（阈值内仍是点击）。
    尺寸比手牌小一档：只交出缩放因子，尺寸与内距仍由 `.card` 那套读。 */
@@ -1447,7 +1447,11 @@ code {
   -webkit-line-clamp: 6;
 }
 
-/* 竖卡片：定宽 + 固定比例。舞台、锚点、角色都是同一种卡，所以这个比例全局统一一处。 */
+/* 画布上的东西分三层：牌（这一条）、珠（`.stage-anchor` / `.map-marker`，只有字的胶囊）、
+   面板（点开之后那一层，见 `.actor-detail`）。
+   牌只有一个形状：宽 = `--hand-card-w × --card-zoom`，高按 7:10 反推，内距、字号、圆角
+   都乘同一个因子。换场景只换这个因子——手牌是 1，画布上小一档。
+   网格里的卡（`.slot`）与牌库卡（`.card--deck`）由格子/行高定尺寸、自带字号，不走它。 */
 .card {
   /* 卡面的缩放：整张卡（自己的尺寸与卡内的一切）都乘这一个数，默认是原大。
      只有画布上的角色卡把它换成小一号（见 `.stage-canvas .actor-card`）；
@@ -2176,9 +2180,11 @@ code {
   box-shadow: 0 40px 80px rgb(0 0 0 / 60%);
 }
 
-/* 角色详情：点主角卡展开的同层大面板，左侧明细 + 右侧立绘预留。
-   不是原生 dialog，没有遮罩；下缘停在手牌卡顶之上，手牌始终看得见、点得动。 */
-.actor-detail {
+/* 同层详情：舞台、角色、交互点、一摞、道具共用这一块壳——同一个下缘（停在手牌卡顶
+   之上，手牌始终看得见、点得动）、同一组尺寸、同一套边框与底色，点哪个都不跳。
+   不是原生 dialog，没有遮罩。 */
+.actor-detail,
+.item-detail {
   position: absolute;
   bottom: calc(var(--hand-card-w) * 1.4286 + var(--hand-bottom) + var(--hand-gap));
   left: 50%;
@@ -2352,27 +2358,6 @@ code {
 .actor-hint--hot {
   color: var(--accent);
   font-weight: 600;
-}
-
-/* 手牌道具的同层详情：和角色详情一样停在手牌卡顶之上，没有遮罩，手牌可点可拖。 */
-.item-detail {
-  position: absolute;
-  bottom: calc(var(--hand-card-w) * 1.4286 + var(--hand-bottom) + var(--hand-gap));
-  left: 50%;
-  z-index: 4;
-  display: flex;
-  flex-direction: column;
-  width: min(1040px, calc(100% - 48px));
-  height: min(
-    560px,
-    calc(100% - var(--hand-card-w) * 1.4286 - var(--hand-bottom) - var(--hand-gap) - 20px)
-  );
-  overflow: hidden;
-  border: 1px solid #e0a35c4d;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #141b24f7, #0e141bf7);
-  box-shadow: 0 26px 60px rgb(0 0 0 / 55%);
-  transform: translateX(-50%);
 }
 
 /* 牌库上层的大详情：外壳只负责原生 dialog 的居中与遮罩，面板仍用同一套
@@ -2627,12 +2612,6 @@ code {
   list-style: none;
 }
 
-/* 格子定宽，卡面就按这一格撑满：不撑满的话，宽度会按内容高度反推出来，
-   两张牌一个 59 一个 82，看着就不像同一副牌了。 */
-.anchor-items > li {
-  display: flex;
-}
-
 .slots {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2640,10 +2619,6 @@ code {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.slots > li {
-  display: flex;
 }
 
 /* 道具卡：与舞台/角色卡同一个比例（见 .card），只是尺寸小一档。 */
@@ -2663,13 +2638,19 @@ code {
   background: linear-gradient(180deg, var(--panel-soft), var(--panel));
 }
 
-/* 卡面撑满格子：不撑满的话，宽度会按内容高度反推，两张牌一大一小。 */
+/* 网格里的卡撑满自己那一格：li 先成为 flex 容器，卡才不会按内容高度反推宽度
+   （不撑满时，两张牌一个 59 一个 82，看着就不像同一副牌）。 */
+.slots > li,
+.anchor-items > li {
+  display: flex;
+}
+
+.slots .slot,
 .anchor-items .slot {
   width: 100%;
 }
 
-/* 四列网格；空格子与道具同尺寸，所以行数与面积不会随道具数量跳。 */
-
+/* 空格子与道具同尺寸，所以行数与面积不会随道具数量跳。 */
 .slot--action {
   color: var(--text);
   font: inherit;

@@ -1,5 +1,6 @@
 import type { GameView } from "../../../features/games/useGameView";
-import ActorSheet, { ActorPortraitCard } from "../ActorSheet";
+import ActorSheet from "../ActorSheet";
+import { ActorPortraitCard } from "../Portrait";
 
 type Stage = GameView["stage"];
 
@@ -9,7 +10,7 @@ type Stage = GameView["stage"];
  * 地图节点只放摘要（多出几行就裁掉），全文放回这里。出口不在这里重复：
  * 画布切到「世界」时那张已知地图已经把能去哪、通不通、编号多少都说完了。
  *
- * 与角色、陈设、一摞用同一块面板、同一套尺寸——点哪个都不跳。同层详情，
+ * 与角色、交互点、一摞用同一块面板、同一套尺寸——点哪个都不跳。同层详情，
  * 不是原生 dialog：压在画布上，手牌照旧点得动。
  */
 export default function StagePanel({ stage, onClose }: { stage: Stage; onClose: () => void }) {
