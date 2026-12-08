@@ -51,6 +51,8 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
       "move",
       "wait",
       "brawl",
+      // 拾取是旅人一个人的能力：柜台上那只陶罐。
+      "pickup",
       "equip",
       "unequip",
     ]);

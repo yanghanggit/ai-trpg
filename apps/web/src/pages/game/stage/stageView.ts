@@ -122,6 +122,13 @@ const STACK_PEEK = 82;
 const STACK_LEAN = 7;
 
 /**
+ * 道具卡压在陈设卡上时往下错开多少：露出底下那张上面两条（「陈设」与它的名字）。
+ *
+ * 与门卡的 `STACK_PEEK` 不是同一个数——门卡露三条（种类、门名、通往哪），陈设卡只露两条。
+ */
+const ANCHOR_PEEK = 64;
+
+/**
  * 攒下这一趟之后，我那张卡压在哪：竖着错开一条、再往右让一点，像一张牌压在牌堆上。
  *
  * 竖的那一条正是门卡要露的——哪扇门、通向哪里、通不通，三行都落在这一条缝里；
@@ -134,6 +141,20 @@ export function stackAt(layout: StageLayout, anchorKey: string): StagePoint {
     return { x: 0, y: 0 };
   }
   return { x: door.x + STACK_LEAN, y: door.y + STACK_PEEK };
+}
+
+/**
+ * 锚点上有东西时，写着那件东西的牌压在哪。
+ *
+ * 与「我的卡压在门卡上」同一套语言：等宽同位，只往下错开一条、往右让一点——
+ * 底下那张露出的正是「陈设 / 炉膛」，压住的那张写「贵重品 / 封口的陶罐 / 放在柜台上」。
+ */
+export function anchorItemAt(layout: StageLayout, anchorKey: string): StagePoint {
+  const card = layout.anchors.get(anchorKey);
+  if (card === undefined) {
+    return { x: 0, y: 0 };
+  }
+  return { x: card.x + STACK_LEAN, y: card.y + ANCHOR_PEEK };
 }
 
 /** 一行里第几个：整体居中于原点。 */
@@ -165,8 +186,10 @@ function placeAnchors(anchors: GameView["stage"]["anchors"]): Map<string, StageP
   const room = anchors.filter((anchor) => anchor.passages.length === 0);
   const doors = anchors.filter((anchor) => anchor.passages.length > 0);
 
+  // 屋里的卡也可能压着第二张，列距因此比角色列多让出一条：压出来的牌不碰下一张。
+  const roomStep = ACTOR_GAP + ANCHOR_PEEK;
   room.forEach((anchor, index) => {
-    points.set(anchor.key, { x: ANCHOR_X, y: spread(room.length, index, ACTOR_GAP) });
+    points.set(anchor.key, { x: ANCHOR_X, y: spread(room.length, index, roomStep) });
   });
 
   // 一排门：个数少时用角色卡那份间距，多了就挤紧，只在最宽那条带里铺开。

@@ -373,6 +373,16 @@ describe("mock 目录", () => {
     expect(within(dialog).getByText("炉厅")).toBeInTheDocument();
     expect(within(dialog).getAllByText("??")).toHaveLength(2);
     expect(within(dialog).getAllByText("别处")).toHaveLength(2);
+
+    // 锚点上有道具：陈设卡上压着一张写着那件东西的牌，件数写在右上角。
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    expect(canvas.querySelectorAll(".anchor-item")).toHaveLength(2);
+    expect(
+      within(canvas).getByRole("button", { name: "贵重品 火钳 · 放在炉膛上 · 上面共 2 件" }),
+    ).toHaveTextContent("2 件");
+    expect(
+      within(canvas).getByRole("button", { name: "贵重品 封口的陶罐 · 放在柜台上" }),
+    ).toBeInTheDocument();
   });
 
   it("每屏的状态就是那个剧本 fixture 的记录，剧本名写在屏上", () => {

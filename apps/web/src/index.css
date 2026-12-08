@@ -1030,6 +1030,22 @@ code {
   transform: translate(-50%, -50%);
 }
 
+/* 锚点上的道具卡：与陈设卡同档缩放，等宽同位，压在它上面。 */
+.stage-canvas .anchor-item {
+  --card-zoom: var(--stage-card-scale);
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+}
+
+/* 与角色卡同一套「抬起」：放大接在定位之后，否则会挪位。 */
+.stage-canvas .anchor-item:hover,
+.stage-canvas .anchor-item:focus-visible {
+  border-color: var(--accent);
+  transform: translate(-50%, -50%) scale(var(--card-scale));
+  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
+}
+
 /* 与角色卡同一套「抬起」：放大接在定位之后，否则会挪位。 */
 .stage-canvas .anchor-card:hover,
 .stage-canvas .anchor-card:focus-visible {
@@ -1437,6 +1453,13 @@ code {
   top: calc(8px * var(--card-zoom));
   right: calc(8px * var(--card-zoom));
   font-size: calc(9px * var(--card-zoom));
+}
+/* 压着的那张把件数写在右上角：与门上的「待出发」同一个位置，字号大一档才读得清。 */
+.anchor-item .card__worn {
+  top: calc(7px * var(--card-zoom));
+  right: calc(7px * var(--card-zoom));
+  padding: 0 calc(5px * var(--card-zoom));
+  font-size: calc(11px * var(--card-zoom));
 }
 
 /* 牌库卡只由行高定大小：高度填满行，宽度按 7:10 反推，

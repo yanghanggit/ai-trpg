@@ -10,6 +10,64 @@ describe("world content validation", () => {
     expect("extra" in world).toBe(false);
   });
 
+  it("通道口不承载道具：门只负责通向哪、通不通", () => {
+    const withItemOnDoor = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? {
+              ...stage,
+              anchors: stage.anchors?.map((anchor) =>
+                anchor.key === "latch"
+                  ? {
+                      ...anchor,
+                      items: [
+                        {
+                          key: "brass-key",
+                          name: "铜钥匙",
+                          description: "一把黄铜钥匙，齿口磨圆了。",
+                          kind: "valuable" as const,
+                        },
+                      ],
+                    }
+                  : anchor,
+              ),
+            }
+          : stage,
+      ),
+    };
+    expect(() => parseWorldContent(withItemOnDoor)).toThrow(/通道口不能放道具/);
+
+    // 同一件挂在屋里的陈设上就是合法的：限制在通道口，不在「锚点」。
+    const withItemOnFurniture = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "nave"
+          ? {
+              ...stage,
+              anchors: [
+                // 拱门仍是通道口，读经台只是屋里的陈设。
+                ...(stage.anchors ?? []),
+                {
+                  key: "lectern",
+                  label: "读经台",
+                  items: [
+                    {
+                      key: "brass-key",
+                      name: "铜钥匙",
+                      description: "一把黄铜钥匙，齿口磨圆了。",
+                      kind: "valuable" as const,
+                    },
+                  ],
+                },
+              ],
+            }
+          : stage,
+      ),
+    };
+    expect(() => parseWorldContent(withItemOnFurniture)).not.toThrow();
+  });
+
   it("rejects end_game: world no longer owns game lifecycle", () => {
     expect(() =>
       parseWorldContent({

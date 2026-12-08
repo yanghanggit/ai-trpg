@@ -27,7 +27,7 @@ function variable(key: string) {
 describe("broken-bridge-inn seed world", () => {
   it("keeps three stages wired into a ring and three talking actors in the hearth room", () => {
     expect(world.worldName).toBe("断桥客栈的故事");
-    expect(world.contentVersion).toBe("broken-bridge-inn.v10");
+    expect(world.contentVersion).toBe("broken-bridge-inn.v11");
     expect(world.stages.map((entry) => entry.name)).toEqual(["炉厅", "灶房", "后院"]);
     expect(world.actors.map((entry) => entry.name)).toEqual(["温娜", "戈特", "无名旅人"]);
     expect(world.actors.every((entry) => entry.stageKey === "hearth-room")).toBe(true);
@@ -71,6 +71,9 @@ describe("broken-bridge-inn seed world", () => {
     }
     // 会走路的只有玩家：两个 NPC 留在炉厅，认知与对话的对照不随 LLM 搬家。
     expect(actorInnateActions(actor("traveler"))).toContain("move");
+    // 拾取是玩家一个人的能力：柜台上的陶罐只有他拿得走。
+    expect(actorInnateActions(actor("traveler"))).toContain("pickup");
+    expect(actorInnateActions(actor("wenna"))).not.toContain("pickup");
     expect(actorInnateActions(actor("wenna"))).not.toContain("move");
     expect(actorInnateActions(actor("gott"))).not.toContain("move");
   });

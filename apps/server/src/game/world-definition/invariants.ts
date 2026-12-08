@@ -244,6 +244,21 @@ function checkPassages(world: World, ctx: z.RefinementCtx): void {
         path: [...path, "toAnchor"],
       });
     }
+    // 通道口是「门」的代表：它只为观察与显示特化——通向哪、通不通——没有台面。
+    // 往门上摆一件道具会让同一个锚点同时当门和当陈设，客户端也就无从判断该画哪种卡。
+    for (const [side, stage, anchorKey] of [
+      ["fromAnchor", from, passage.fromAnchor],
+      ["toAnchor", to, passage.toAnchor],
+    ] as const) {
+      const anchor = stage?.anchors?.find((candidate) => candidate.key === anchorKey);
+      if (anchor !== undefined && (anchor.items ?? []).length > 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: `通道口不能放道具: ${anchor.label}；门只承载通行，道具挂在屋里的陈设上`,
+          path: [...path, side],
+        });
+      }
+    }
     const forward = passage.forward ?? "open";
     const backward = passage.backward ?? "open";
     if (forward === "none" && backward === "none") {

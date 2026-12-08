@@ -176,6 +176,17 @@ afterEach(() => {
   setDebugDetails(true);
 });
 
+/**
+ * 手牌上的那张：画布上的锚点也可能放着同名的一件，所以只在手牌带里找。
+ */
+function handCard(name: RegExp): HTMLElement {
+  const hand = document.querySelector(".board__seats");
+  if (hand === null) {
+    throw new Error("找不到手牌带");
+  }
+  return within(hand as HTMLElement).getByRole("button", { name });
+}
+
 describe("StagePage", () => {
   it("主页是一张已知地图：当前舞台 + 出口 + 在场手牌", () => {
     renderGame();
@@ -186,9 +197,9 @@ describe("StagePage", () => {
       "鸦葬岗",
     );
     expect(canvas).not.toHaveTextContent("坡地上插满木杆");
-    // 锚点也在画布上：只写标签与「上面有几件」，明细在浮窗里。
-    expect(within(canvas).getByRole("button", { name: /最高的木杆/ })).toBeInTheDocument();
-    expect(within(canvas).getByRole("button", { name: /新挖的坑/ })).toBeInTheDocument();
+    // 锚点也在画布上：种类、名字与「上面有几件」，明细在浮窗里。
+    expect(within(canvas).getByRole("button", { name: /陈设\s*最高的木杆/ })).toBeInTheDocument();
+    expect(within(canvas).getByRole("button", { name: /陈设\s*新挖的坑/ })).toBeInTheDocument();
 
     // 在场的人都画在画布上，卡面同一套读法：自己多一个「穿戴 n」。
     expect(canvas.querySelectorAll(".actor-card")).toHaveLength(2);
@@ -199,7 +210,7 @@ describe("StagePage", () => {
 
     // 手牌只有我的道具：主角不在牌里，已装备的拾骨钩也不在。
     expect(screen.queryByRole("button", { name: /拾骨钩/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /旧骨哨/ })).toBeInTheDocument();
+    expect(handCard(/旧骨哨/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /半截蜡烛/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /锈铁扣/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /塔门钥匙/ })).toBeInTheDocument();
@@ -267,7 +278,7 @@ describe("StagePage", () => {
 
     // 手牌不摆引用与读数：卡面只留类别、名字（主角再多一个穿戴胶囊）。
     expect(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ })).not.toHaveTextContent("#1");
-    expect(screen.getByRole("button", { name: /旧骨哨/ })).not.toHaveTextContent("#");
+    expect(handCard(/旧骨哨/)).not.toHaveTextContent("#");
     expect(screen.getByRole("button", { name: /锈铁扣/ })).not.toHaveTextContent(/格挡|伤害/);
     // 已装备的拾骨钩不在手牌；点主角卡，角色详情的槽位里带着读数。
     expect(screen.queryByRole("button", { name: /拾骨钩/ })).not.toBeInTheDocument();
@@ -304,7 +315,7 @@ describe("StagePage", () => {
     expect(within(sheet).getByRole("button", { name: "改名" })).toBeInTheDocument();
 
     // 同层：手牌照样点得开，点它就换成道具详情。
-    fireEvent.click(screen.getByRole("button", { name: /旧骨哨/ }));
+    fireEvent.click(handCard(/旧骨哨/));
     expect(screen.queryByRole("dialog", { name: "人物" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "旧骨哨" })).toBeInTheDocument();
   });
@@ -419,7 +430,7 @@ describe("StagePage", () => {
     expect(self.getAttribute("aria-label")).toContain("穿戴 武器");
     expect(self.querySelectorAll(".card__wear-mark")).toHaveLength(3);
     expect(self.querySelectorAll(".card__wear-mark--on")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /旧骨哨/ })).not.toHaveClass("card--self");
+    expect(handCard(/旧骨哨/)).not.toHaveClass("card--self");
   });
 
   it("点画布上的舞台看环境全文，出口在「世界」那张地图里", () => {
@@ -483,7 +494,7 @@ describe("StagePage", () => {
   it("点道具详情旁边的画布：道具详情先关掉", () => {
     renderGame();
 
-    fireEvent.click(screen.getByRole("button", { name: /旧骨哨/ }));
+    fireEvent.click(handCard(/旧骨哨/));
     expect(screen.getByRole("dialog", { name: "旧骨哨" })).toBeInTheDocument();
 
     const scene = screen.getByRole("button", { name: /舞台\s*鸦葬岗/ });
@@ -521,7 +532,7 @@ describe("StagePage", () => {
     expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
 
     // 点手牌上的另一张，详情换成它，角色详情退掉。
-    const whistle = screen.getByRole("button", { name: /旧骨哨/ });
+    const whistle = handCard(/旧骨哨/);
     fireEvent.click(whistle);
     expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "旧骨哨" })).toBeInTheDocument();
@@ -990,7 +1001,13 @@ describe("StagePage", () => {
     expect(pole).toHaveClass("card");
     expect(pole).toHaveClass("anchor-card");
     expect(pole).toHaveTextContent("陈设");
-    expect(pole).toHaveTextContent("上面 1 件");
+    // 上面有一件：件数写在可读名上，卡面被压住的那一条不重复写。
+    expect(pole).toHaveAttribute("aria-label", "陈设 最高的木杆 · 上面 1 件");
+    const item = within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ });
+    // 压在上面的那张也是卡，与陈设卡同尺寸：只一路往下错开一条。
+    expect(item).toHaveClass("card");
+    expect(item).toHaveClass("anchor-item");
+    expect(item).toHaveTextContent("放在最高的木杆上");
 
     const pit = within(canvas).getByRole("button", { name: /陈设\s*新挖的坑/ });
     expect(pit).toHaveTextContent("空着");
@@ -1004,6 +1021,8 @@ describe("StagePage", () => {
     render(<AnchorPanel anchor={anchor} />);
 
     expect(screen.getByText("通往 #5 · 封着")).toBeInTheDocument();
+    // 门不承载道具：浮窗里不说「上面没东西」，那句话只属于空着的陈设。
+    expect(screen.queryByText("上面没东西。")).not.toBeInTheDocument();
   });
 
   it("封着的出口照画，但点开标成过不去", () => {

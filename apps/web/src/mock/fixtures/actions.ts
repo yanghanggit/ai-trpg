@@ -79,10 +79,42 @@ function withStrike(actions: ViewerAction[], item: string, targets: string[]): V
     : [...actions.slice(0, brawl), strike, ...actions.slice(brawl)];
 }
 
+/**
+ * 能拾取的那一份：与种子对齐——柜台上放着陶罐，炉膛边立着火钳与半湿的柴。
+ *
+ * 锚点列全部立着的（能不能拿是另一回事），道具只列此刻真在舞台上的那几件。
+ */
+function withPickup(actions: ViewerAction[], anchors: string[], items: string[]): ViewerAction[] {
+  return [
+    ...actions,
+    {
+      kind: "pickup",
+      summary: "拾起舞台道具",
+      source: { kind: "innate" },
+      maxTargets: 1,
+      anchors,
+      stageItems: items,
+    },
+  ];
+}
+
 const inHearth = ["#2", "#3"];
-const innHearth = actionsAt(["灶房", "后院"], inHearth);
-const innKitchen = actionsAt(["炉厅", "后院"], []);
-const innYard = actionsAt(["炉厅", "灶房"], []);
+const innHearth = withPickup(
+  actionsAt(["灶房", "后院"], inHearth),
+  ["炉膛", "柜台"],
+  ["火钳", "半湿的柴", "封口的陶罐"],
+);
+// 这两处没有放得下的道具：动作还在，`stageItems` 就是空的。
+const innKitchen = withPickup(
+  actionsAt(["炉厅", "后院"], []),
+  ["灶台", "水缸", "皮帘矮门", "后门"],
+  [],
+);
+const innYard = withPickup(
+  actionsAt(["炉厅", "灶房"], []),
+  ["檐下的门", "皮帘门", "柴棚", "灰堆", "桥头"],
+  [],
+);
 
 /** 棺材：只有自己。 */
 const bellCoffinBare = actionsAt(["墓园"], []);

@@ -30,6 +30,8 @@ function torch(key: string) {
 /** 同一个舞台的两个锚点各放一件同名道具：道具地址是 (锚点, 名字)。 */
 const TWO_ANCHOR_WORLD = {
   ...TEST_WORLD,
+  // 这一组只验道具流转：没有通道，门闩就不是通道口，道具挂在它上面才是合法的。
+  passages: [],
   stages: TEST_WORLD.stages.map((stage) =>
     stage.key === "gate"
       ? {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gameViewFixtures } from "../../../test/gameViews";
-import { doorUnder, layoutStage, STAGE_CARD_SIZE, stackAt } from "./stageView";
+import { anchorItemAt, doorUnder, layoutStage, STAGE_CARD_SIZE, stackAt } from "./stageView";
 
 /**
  * 画布排布与「松手盖住了哪扇门」：都是纯函数，所以能按坐标钉死。
@@ -23,6 +23,24 @@ describe("stageView", () => {
     expect(layout.anchors.get("wall-gap")?.y).toBe(door.y);
     expect(room.x).toBe(-330);
     expect(room.y).not.toBe(door.y);
+  });
+
+  it("锚点上有东西时，写着它的那张牌压在陈设卡上：只往下错开一条", () => {
+    const card = layout.anchors.get("pole");
+    const item = anchorItemAt(layout, "pole");
+    if (card === undefined) {
+      throw new Error("fixture 里缺最高的木杆");
+    }
+
+    // 露出的正是「陈设 / 最高的木杆」两行，所以错开的距离比门卡那一条短。
+    const drop = item.y - card.y;
+    expect(drop).toBeGreaterThan(0);
+    expect(drop).toBeLessThan(STAGE_CARD_SIZE.height / 2);
+    // 横着让一点：底下那张卡的左沿露一条边，才看得出是两张牌。
+    expect(item.x - card.x).toBeGreaterThan(0);
+    // 列距已经把这一条算进去：压出来的牌不碰下一张。
+    const pit = layout.anchors.get("pit");
+    expect(pit === undefined ? 0 : pit.y - card.y).toBeGreaterThan(STAGE_CARD_SIZE.height + drop);
   });
 
   it("落点盖住门才算：只认通着的门，封着的不算", () => {

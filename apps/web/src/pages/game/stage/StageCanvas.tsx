@@ -1,6 +1,7 @@
 import { useDroppable } from "@dnd-kit/core";
 import {
   type CSSProperties,
+  Fragment,
   type PointerEvent as ReactPointerEvent,
   useLayoutEffect,
   useMemo,
@@ -15,6 +16,7 @@ import { passageState, passageTarget } from "../passageWords";
 import { type PanControl, useCanvasPan } from "../useCanvasPan";
 import { SELF_CARD_DROP_ID, STAGE_SURFACE_DROP_ID } from "./dropIntent";
 import {
+  anchorItemAt,
   type DoorHit,
   doorUnder,
   layoutStage,
@@ -336,30 +338,51 @@ export default function StageCanvas({
             stacked && planned !== null
               ? anchor.passages.filter((passage) => passage.stageId === planned.stageId)
               : anchor.passages;
-          // 屋里的锚点也是卡：与门卡同一个比例，底上写上面放着几件——
-          // 那几件跟背包里的东西一样能点开看，所以它也该长得像一张能翻的卡。
-          return anchor.passages.length === 0 ? (
-            <button
-              key={anchor.key}
-              type="button"
-              className="card anchor-card"
-              style={placeOf(layout.anchors.get(anchor.key))}
-              aria-label={
-                anchor.items.length === 0
-                  ? `陈设 ${anchor.label} · 空着`
-                  : `陈设 ${anchor.label} · 上面 ${anchor.items.length} 件`
-              }
-              onClick={() => onOpenAnchor(anchor)}
-            >
-              <span className="card__kind">陈设</span>
-              <span className="card__title">{anchor.label}</span>
-              {anchor.items.length === 0 ? (
-                <span className="anchor-card__empty">空着</span>
-              ) : (
-                <span className="card__to">上面 {anchor.items.length} 件</span>
-              )}
-            </button>
-          ) : (
+          // 屋里的锚点也是卡，与门卡同一个比例。上面放着东西时再压一张写着那件东西的牌：
+          // 「这台面上有一件能拿的东西」是画布上的一个事实，不该只写在点开之后。
+          if (anchor.passages.length === 0) {
+            const top = anchor.items[0];
+            return (
+              <Fragment key={anchor.key}>
+                <button
+                  type="button"
+                  className={
+                    top === undefined ? "card anchor-card" : "card anchor-card anchor-card--covered"
+                  }
+                  style={placeOf(layout.anchors.get(anchor.key))}
+                  aria-label={
+                    top === undefined
+                      ? `陈设 ${anchor.label} · 空着`
+                      : `陈设 ${anchor.label} · 上面 ${anchor.items.length} 件`
+                  }
+                  onClick={() => onOpenAnchor(anchor)}
+                >
+                  <span className="card__kind">陈设</span>
+                  <span className="card__title">{anchor.label}</span>
+                  {top === undefined ? <span className="anchor-card__empty">空着</span> : null}
+                </button>
+                {top === undefined ? null : (
+                  <button
+                    type="button"
+                    className="card anchor-item"
+                    style={placeOf(anchorItemAt(layout, anchor.key))}
+                    aria-label={`${top.kindLabel} ${top.name} · 放在${anchor.label}上${
+                      anchor.items.length > 1 ? ` · 上面共 ${anchor.items.length} 件` : ""
+                    }`}
+                    onClick={() => onOpenAnchor(anchor)}
+                  >
+                    {anchor.items.length > 1 ? (
+                      <span className="card__worn">{anchor.items.length} 件</span>
+                    ) : null}
+                    <span className="card__kind">{top.kindLabel}</span>
+                    <span className="card__title">{top.name}</span>
+                    <span className="card__to">放在{anchor.label}上</span>
+                  </button>
+                )}
+              </Fragment>
+            );
+          }
+          return (
             <button
               key={anchor.key}
               type="button"

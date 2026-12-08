@@ -12,6 +12,8 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 const PICKUP_WORLD = {
   ...TEST_WORLD,
+  // 这一组只验道具流转：没有通道，门闩就不是通道口，道具挂在它上面才是合法的。
+  passages: [],
   stages: TEST_WORLD.stages.map((stage) =>
     stage.key === "gate"
       ? {

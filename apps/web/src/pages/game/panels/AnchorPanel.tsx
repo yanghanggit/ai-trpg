@@ -23,8 +23,11 @@ export default function AnchorPanel({ anchor }: { anchor: Anchor }) {
           通往 {passageTarget(passage)} · {passageState(passage)}
         </p>
       ))}
+      {/* 门不承载道具（内容校验保证），所以对通道口连这句话都不说；空着的陈设才说。 */}
       {anchor.items.length === 0 ? (
-        <p className="muted">上面没东西。</p>
+        anchor.passages.length === 0 ? (
+          <p className="muted">上面没东西。</p>
+        ) : null
       ) : (
         <SlotGrid>
           {anchor.items.map((item) => (

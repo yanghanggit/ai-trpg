@@ -21,7 +21,7 @@ const game = {
   slug: "mock-inn",
   status: "active" as const,
   version: 3,
-  contentVersion: "broken-bridge-inn.v10",
+  contentVersion: "broken-bridge-inn.v11",
 };
 
 type Item = GameView["viewer"]["items"][number];
@@ -286,20 +286,45 @@ const hearthRoom = {
   name: "炉厅",
   environment:
     "炉厅不大，梁上挂着熏黑的铁钩；炉膛里的火压得很低，湿柴偶尔爆出一声轻响。三张桌子拼在一起，桌面被酒渍和刀痕磨得发亮；靠墙的长凳有一条腿垫着碎砖。柜台后堆着几只封口的陶罐，墙上钉着一张发霉的皮纸。柜台侧面有一道钉着皮帘的矮门，帘子被烟熏得发硬，门后飘出灶灰与热汤的气味。门板被雨点砸得直响，门缝里渗进冷风和泥水；窗子用木闩顶着，玻璃上蒙着一层水汽。楼梯通向楼上，梯口挂着一块褪色的布帘。",
-  // 四个锚点都不承载道具：这一局不验证拾取与偷窃。
+  // 两处放着道具：锚点上有东西时，画布上要多压一张写着那件东西的牌。
+  // 炉膛放两件是为了看到「共 2 件」那一档；柜台只放一件，与它当对照。
   anchors: [
     {
       key: "hearth",
       label: "炉膛",
       description: "石砌的炉膛，火压得很低，旁边堆着几根半湿的柴。",
-      items: [],
+      items: [
+        {
+          name: "火钳",
+          kind: "valuable",
+          kindLabel: "贵重品",
+          reads: [],
+          description: "炉膛边立着的一把铁火钳，钳口被烧得发蓝，柄上缠着防烫的麻布。",
+        },
+        {
+          name: "半湿的柴",
+          kind: "material",
+          kindLabel: "材料",
+          reads: [{ label: "数量", value: 3 }],
+          description: "炉膛边靠着的一小捆柴，外层被雨水洇透了，只有靠近火的一头还是干的。",
+        },
+      ],
       passages: [],
     },
     {
       key: "counter",
       label: "柜台",
       description: "靠墙的旧木柜台，台面被手肘磨得发亮；柜台下塞着几只封口的陶罐。",
-      items: [],
+      items: [
+        {
+          name: "封口的陶罐",
+          kind: "valuable",
+          kindLabel: "贵重品",
+          reads: [],
+          description:
+            "柜台下摸出来的一只粗陶罐，罐口用蜡和布封死；摇一摇，里面有细碎的沙响，听着不像盐。",
+        },
+      ],
       passages: [],
     },
     {

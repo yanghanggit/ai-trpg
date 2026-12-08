@@ -202,6 +202,8 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 const ITEM_WORLD = {
   ...TEST_WORLD,
+  // 这一组只验道具流转：没有通道，门闩就不是通道口，道具挂在它上面才是合法的。
+  passages: [],
   // 窃取用例针对背包里那盏提灯：先把它从穿戴槽里取下来，穿戴中的东西本来就不该能被偷。
   actors: TEST_WORLD.actors.map((actor) =>
     actor.name === "提灯修士" ? { ...actor, equipment: {} } : actor,

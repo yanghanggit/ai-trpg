@@ -16,13 +16,13 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 角色认知的验证。
  *
  * 三个能开口的人、一场把路封死的雨、三处连成环的舞台：炉厅与灶房在屋里，后院在雨里。
- * 没有可拾取的战利品、没有机关：这些不是这一局要测的东西。唯一例外是玩家随身的
- * 衣物、饰品与一柄防身短刀——换装是外观通知链路的入口，武器槽与「挥击由穿戴着的那件
- * 借出」也靠它。三条通道开局就开着，也不必先开锁，连通性因此可以原样读出来，
- * 不必先解开一道机关。
+ * 炉厅的柜台上放着一只封口的陶罐：拾取要验的是「道具在锚点上」这个状态——罐子离开柜台
+ * 之前，画布上就压着一张写着它的牌；拾走之后锚点还在，牌没了。没有机关：三条通道开局
+ * 就开着，连通性因此可以原样读出来。玩家随身的衣物、饰品与一柄防身短刀是另一条线：
+ * 换装是外观通知链路的入口，武器槽与「挥击由穿戴着的那件借出」也靠它。
  */
 export const BROKEN_BRIDGE_INN: Script = {
-  contentVersion: "broken-bridge-inn.v10",
+  contentVersion: "broken-bridge-inn.v11",
   contentKey: "broken-bridge-inn",
   worldName: "断桥客栈的故事",
   functionPrompts: renderFunctionPrompts({
@@ -49,6 +49,17 @@ export const BROKEN_BRIDGE_INN: Script = {
           key: "counter",
           label: "柜台",
           description: "靠墙的旧木柜台，台面被手肘磨得发亮；柜台下塞着几只封口的陶罐。",
+          // 台上这一只拿得走：拾取的验证从「锚点上有道具」这一步开始。
+          items: [
+            {
+              key: "sealed-jar",
+              name: "封口的陶罐",
+              description:
+                "柜台下摸出来的一只粗陶罐，罐口用蜡和布封死；摇一摇，里面有细碎的沙响，听着不像盐。",
+              kind: "valuable" as const,
+              count: 1,
+            },
+          ],
         },
         {
           key: "door",
@@ -343,8 +354,19 @@ key：drenched
         },
       ],
       // 旅人身上有可换的衣物，所以只有他需要穿脱；另外两人没有可换的东西。
+      // 柜台上的陶罐也只有他拿得走：拾取是他一个人的能力，两个 NPC 只当见证。
       // 会走路的也只有他：两个 NPC 留在炉厅，认知与对话的对照才稳定，不靠 LLM 的心情换房间。
-      actions: ["say", "whisper", "announce", "move", "wait", "brawl", "equip", "unequip"],
+      actions: [
+        "say",
+        "whisper",
+        "announce",
+        "move",
+        "wait",
+        "brawl",
+        "equip",
+        "unequip",
+        "pickup",
+      ],
     },
   ],
   // 温娜与戈特认识彼此，各有对方的一套称呼；旅人是生客，两个人只凭眼前的穿戴叫他。
