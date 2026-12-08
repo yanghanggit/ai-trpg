@@ -1007,7 +1007,8 @@ describe("StagePage", () => {
     // 压在上面的那张也是卡，与陈设卡同尺寸：只一路往下错开一条。
     expect(item).toHaveClass("card");
     expect(item).toHaveClass("anchor-item");
-    expect(item).toHaveTextContent("放在最高的木杆上");
+    // 归属由叠卡本身表达：压在哪张陈设卡上就是哪处的，卡面不再写一行「放在…上」。
+    expect(item).not.toHaveTextContent("放在");
 
     const pit = within(canvas).getByRole("button", { name: /陈设\s*新挖的坑/ });
     expect(pit).toHaveTextContent("空着");
@@ -1589,6 +1590,34 @@ describe("StagePage：拖自己的卡到门上", () => {
         .getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ })
         .style.getPropertyValue("--stack-tilt"),
     ).toBe("0deg");
+  });
+
+  it("歪着的只有我这一张：拖旁人的卡不会把它扶正，拿起自己才扶正", () => {
+    renderGame("active", {
+      order: orderOnMeInView(),
+      draft: draftWith({
+        move: { anchorKey: "tower-door", stageId: "st2", door: "塔门", name: "守夜塔", ref: "#4" },
+      }),
+    });
+
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    const self = within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    const tilt = self.style.getPropertyValue("--stack-tilt");
+    expect(tilt).not.toBe("0deg");
+
+    // 拖旁人：只抬旁人那一张，我这张仍压在门上。
+    const other = within(canvas).getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ });
+    fireEvent.pointerDown(other, { pointerId: 6, clientX: 100, clientY: 100, button: 0 });
+    fireEvent.pointerMove(other, { pointerId: 6, clientX: 140, clientY: 100 });
+    expect(self.style.getPropertyValue("--stack-tilt")).toBe(tilt);
+    fireEvent.pointerUp(other, { pointerId: 6, clientX: 140, clientY: 100 });
+
+    // 拿起自己：手上那张不该歪着跟手，松手后回到压在门上的样子。
+    fireEvent.pointerDown(self, { pointerId: 7, clientX: 100, clientY: 100, button: 0 });
+    fireEvent.pointerMove(self, { pointerId: 7, clientX: 110, clientY: 100 });
+    expect(self.style.getPropertyValue("--stack-tilt")).toBe("0deg");
+    fireEvent.pointerUp(self, { pointerId: 7, clientX: 110, clientY: 100 });
+    expect(self.style.getPropertyValue("--stack-tilt")).toBe(tilt);
   });
 
   it("攒下了门：门挂「待出发」，键上写这一趟与顺带的称呼", () => {

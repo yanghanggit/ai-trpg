@@ -230,8 +230,9 @@ export default function StageCanvas({
   function cardStyle(actorId: string): CSSProperties {
     const slot = slots.get(actorId);
     const point = live?.actorId === actorId ? live.point : slot;
-    // 攒下了这一趟：我那张卡歪着压在门卡上；拿起来那一刻就摆正，拖动不带着歪。
-    const stacked = planned !== null && actorId === viewer.actorId && live === null;
+    // 攒下了这一趟：我那张卡歪着压在门卡上；我把它拿起来那一刻才摆正。
+    // 判据是「这一张」在不在手上——别人被拖动不该把这张也扶正。
+    const stacked = planned !== null && actorId === viewer.actorId && live?.actorId !== actorId;
     return {
       ...placeOf(point),
       // 叠放按「谁最后动过」：拖起来的那张先抬到最高，松手后才落回它的层。
@@ -376,7 +377,6 @@ export default function StageCanvas({
                     ) : null}
                     <span className="card__kind">{top.kindLabel}</span>
                     <span className="card__title">{top.name}</span>
-                    <span className="card__to">放在{anchor.label}上</span>
                   </button>
                 )}
               </Fragment>

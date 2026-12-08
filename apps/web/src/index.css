@@ -1078,19 +1078,15 @@ code {
   border-color: #e0a35c99;
 }
 
+/* 门卡上那一行：通向哪、通不通。恒定跟在标题下面，不贴卡底——
+   压没压住都在同一处，叠起来露出的正是「联通点 / 门名 / 通往哪」这三行。 */
 .card__to {
-  margin-top: auto;
   color: var(--accent);
   font-size: calc(12px * var(--card-zoom));
   font-weight: 500;
 }
 
-/* 露出的那一条写的正是这一趟——哪扇门、通向哪、通不通——所以「通往」不再贴着卡底。 */
-.passage-card--stacked .card__to {
-  margin-top: 0;
-}
-
-.passage-card--sealed .card__to {
+.stage-canvas .passage-card--sealed .card__to {
   color: var(--muted);
 }
 
