@@ -383,6 +383,33 @@ describe("mock 目录", () => {
     expect(
       within(canvas).getByRole("button", { name: "贵重品 封口的陶罐 · 放在柜台上" }),
     ).toBeInTheDocument();
+
+    // 压着不止一张：这张牌是那一摞的总览（最上面那件 + 共几件）。
+    // 点开是这一摞的清单，不是整处陈设。
+    const pile = within(canvas).getByRole("button", {
+      name: "贵重品 火钳 · 放在炉膛上 · 上面共 2 件",
+    });
+    // 牌外错开两层边（意象），牌面写总览：类型是「堆叠」，标题是最上面那件 + 共几件。
+    // 排版与其它卡一致（左上、类型在上），不因为讲的是「一摞」就换一套版式。
+    expect(pile).toHaveClass("anchor-item--pile");
+    expect(pile).toHaveTextContent("堆叠");
+    expect(pile).toHaveTextContent("火钳 等 2 件");
+    fireEvent.click(pile);
+    const list = screen.getByRole("dialog", { name: "炉膛" });
+    expect(list).toHaveTextContent("2 件");
+    // 底下那张也在这里：画布上只画得下最上面一张。
+    expect(within(list).getByRole("button", { name: /贵重品\s*火钳/ })).toBeInTheDocument();
+    // 同层面板，不是模态：不在原生 dialog 里，手牌照旧能动。
+    expect(list.tagName).toBe("SECTION");
+    expect(list.closest("dialog")).toBeNull();
+
+    // 点其中一张：道具详情压上来；关掉它退回这份清单。
+    const lower = within(list).getByRole("button", { name: /材料\s*半湿的柴/ });
+    fireEvent.click(lower);
+    const detail = screen.getByRole("dialog", { name: "半湿的柴" });
+    expect(screen.queryByRole("dialog", { name: "炉膛" })).not.toBeInTheDocument();
+    fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
+    expect(screen.getByRole("dialog", { name: "炉膛" })).toBeInTheDocument();
   });
 
   it("每屏的状态就是那个剧本 fixture 的记录，剧本名写在屏上", () => {

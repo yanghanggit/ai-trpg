@@ -11,18 +11,25 @@ describe("stageView", () => {
   const stage = gameViewFixtures.active.stage;
   const layout = layoutStage(stage);
 
-  it("通到别处去的门排在桌沿上方，屋里的锚点仍在左边一列", () => {
+  it("通到别处去的门排在桌沿上方，屋里的陈设排在桌心下面一排", () => {
     const door = layout.anchors.get("tower-door");
     const room = layout.anchors.get("pole");
     if (door === undefined || room === undefined) {
       throw new Error("fixture 里缺门或锚点");
     }
 
-    // 门是一排，横着铺在桌沿；屋里的锚点是左边那一列，与门不同排。
+    // 门是一排，横着铺在桌沿上方；陈设是桌心左边另一排，与舞台同一条水平线。
     expect(door.y).toBeLessThan(0);
     expect(layout.anchors.get("wall-gap")?.y).toBe(door.y);
-    expect(room.x).toBe(-330);
-    expect(room.y).not.toBe(door.y);
+    expect(room.y).toBe(0);
+    expect(room.x).toBeLessThan(-200);
+    // 同一排：y 一样，靠 x 分开、向右铺开。
+    const pit = layout.anchors.get("pit");
+    if (pit === undefined) {
+      throw new Error("fixture 里缺第二个陈设");
+    }
+    expect(pit.y).toBe(room.y);
+    expect(pit.x).toBeGreaterThan(room.x);
   });
 
   it("锚点上有东西时，写着它的那张牌压在陈设卡上：只往下错开一条", () => {
@@ -38,9 +45,12 @@ describe("stageView", () => {
     expect(drop).toBeLessThan(STAGE_CARD_SIZE.height / 2);
     // 横着让一点：底下那张卡的左沿露一条边，才看得出是两张牌。
     expect(item.x - card.x).toBeGreaterThan(0);
-    // 列距已经把这一条算进去：压出来的牌不碰下一张。
+    // 横排的间距按卡宽留：压出来的牌只往下走，横向不会碰到隔壁那张。
     const pit = layout.anchors.get("pit");
-    expect(pit === undefined ? 0 : pit.y - card.y).toBeGreaterThan(STAGE_CARD_SIZE.height + drop);
+    if (pit === undefined) {
+      throw new Error("fixture 里缺第二个陈设");
+    }
+    expect(pit.x - card.x).toBeGreaterThan(STAGE_CARD_SIZE.width);
   });
 
   it("落点盖住门才算：只认通着的门，封着的不算", () => {

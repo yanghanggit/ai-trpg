@@ -37,8 +37,13 @@ const DRAGGING_Z = 999;
 /** 卡片离画布边留的一条缝：贴边站住，卡本身不被画布的 `overflow: hidden` 切掉。 */
 const EDGE_GAP = 8;
 
-/** 压在门卡上那张歪多少：歪一点点，两条边才对得出来是两张牌。 */
-const STACK_TILT = "-2.8deg";
+/**
+ * 一张卡压在另一张上时歪多少：歪一点点，两条边才对得出来是两张牌。
+ *
+ * 两处共用：我的卡压在门卡上、一摞道具压在陈设卡上。两处都往右倾，
+ * 于是露出来的是底下那张的左上角——正是它的类别与名字所在。
+ */
+const STACK_TILT = "2.8deg";
 
 /**
  * 夹边用的一份量：画布框、卡片半宽高、以及按下那一刻的平移量。
@@ -97,6 +102,7 @@ export default function StageCanvas({
   onOpenStage,
   onOpenAnchor,
   onOpenItem,
+  onOpenItems,
   onOpenSelf,
   onOpenActor,
 }: {
@@ -115,6 +121,8 @@ export default function StageCanvas({
   onOpenAnchor: (anchor: Anchor) => void;
   /** 锚点上那件东西本身：点的是牌，就开这件牌的详情，不绕到整处陈设。 */
   onOpenItem: (anchor: Anchor, item: Anchor["items"][number]) => void;
+  /** 压着不止一张时：把这一摞摊开，底下那几张才看得见。 */
+  onOpenItems: (anchor: Anchor) => void;
   onOpenSelf: () => void;
   onOpenActor: (actor: StageActor) => void;
   /** 拖自己的卡到门上能不能攒计划：轮到自己、这一身没欠外观、也没在提交。 */
@@ -350,9 +358,7 @@ export default function StageCanvas({
               <Fragment key={anchor.key}>
                 <button
                   type="button"
-                  className={
-                    top === undefined ? "card anchor-card" : "card anchor-card anchor-card--covered"
-                  }
+                  className={"card anchor-card"}
                   style={placeOf(layout.anchors.get(anchor.key))}
                   aria-label={
                     top === undefined
@@ -368,7 +374,11 @@ export default function StageCanvas({
                 {top === undefined ? null : (
                   <button
                     type="button"
-                    className="card anchor-item"
+                    className={
+                      anchor.items.length > 1
+                        ? "card anchor-item anchor-item--pile"
+                        : "card anchor-item"
+                    }
                     // 歪的角度与「我的卡压在门卡上」同一个数：两处都是两张牌错开。
                     style={
                       {
@@ -379,13 +389,20 @@ export default function StageCanvas({
                     aria-label={`${top.kindLabel} ${top.name} · 放在${anchor.label}上${
                       anchor.items.length > 1 ? ` · 上面共 ${anchor.items.length} 件` : ""
                     }`}
-                    onClick={() => onOpenItem(anchor, top)}
+                    onClick={() =>
+                      anchor.items.length > 1 ? onOpenItems(anchor) : onOpenItem(anchor, top)
+                    }
                   >
-                    {anchor.items.length > 1 ? (
-                      <span className="card__worn">{anchor.items.length} 件</span>
-                    ) : null}
-                    <span className="card__kind">{top.kindLabel}</span>
-                    <span className="card__title">{top.name}</span>
+                    {/* 压着不止一张时，这张牌讲的是「这一摞」而不是某一件：
+                        类型写「堆叠」，标题写最上面那件 + 共几件。 */}
+                    <span className="card__kind">
+                      {anchor.items.length > 1 ? "堆叠" : top.kindLabel}
+                    </span>
+                    <span className="card__title">
+                      {anchor.items.length > 1
+                        ? `${top.name} 等 ${anchor.items.length} 件`
+                        : top.name}
+                    </span>
                   </button>
                 )}
               </Fragment>

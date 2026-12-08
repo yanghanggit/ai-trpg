@@ -3,7 +3,7 @@ import type { GameView } from "../../../features/games/useGameView";
 /**
  * 舞台画布上的坐标：确定性纯函数，同一份投影永远摆出同一张画布。
  *
- * 世界原点就是画布中心，像一张牌桌：舞台落在桌心，屋里的锚点排成左边一列，
+ * 世界原点就是画布中心，像一张牌桌：舞台落在桌心，屋里的锚点排在桌心下方靠左一排，
  * 在场角色排成右边一列，通到别处去的联通点摆在桌沿（上方一排）——门开在边上。
  * 坐标不进契约、也不存状态——换一份投影才重排；
  * 拖动只改视口，不动这些点。人再多也只是这一列更长：画布本来就能拖，
@@ -20,8 +20,7 @@ export type StageLayout = {
   actors: Map<string, StagePoint>;
 };
 
-/** 两列离原点的横向距离：舞台块宽 460，两侧各留出一条缝。 */
-const ANCHOR_X = -330;
+/** 角色那一列离原点多远：舞台块宽 460，右侧留出一条缝。 */
 const ACTOR_X = 340;
 /** 手牌卡的最大宽（`--hand-card-w` 的上限）与 7:10 的卡片比例：画布角色卡按它们推高。 */
 const CARD_MAX_W = 152;
@@ -48,6 +47,22 @@ export const STAGE_CARD_SIZE = {
 } as const;
 
 const ACTOR_GAP = Math.round(STAGE_CARD_SIZE.height + CARD_GAP);
+
+/**
+ * 屋里的陈设：桌心往左一排，与舞台同一条水平线，以 -330 为中心向两边铺。
+ *
+ * 横着排而不是竖成一列——竖排时两张卡之间要留出一整张卡加一条缝的空当，
+ * 一屏只放得下三四件就拖不动了；牌桌本来就能拖，横向铺开更省纵向。
+ * 与舞台同排也不打架：这一排的右端（三件以内）还够不着舞台那一块。
+ * 往下一格就贴到手牌那条带了——压出来的那一条在窄屏上会被手牌盖住。
+ */
+const ROOM_X = -330;
+const ROOM_Y = 0;
+/**
+ * 横排的间距按卡**宽**算（竖列那两条按高算），再让开两倍缝：
+ * 压在卡上的那一条是往右偏的，只留一条缝的话，看起来就像两张牌粘在一起。
+ */
+const ROOM_GAP = Math.round(STAGE_CARD_SIZE.width + CARD_GAP * 4);
 /**
  * 联通点摆在桌沿：与角色卡同比例的卡，离桌心这么远。
  *
@@ -125,8 +140,9 @@ const STACK_LEAN = 7;
  * 道具卡压在陈设卡上时往下错开多少：露出底下那张上面两条（「陈设」与它的名字）。
  *
  * 与门卡的 `STACK_PEEK` 不是同一个数——门卡露三条（种类、门名、通往哪），陈设卡只露两条。
+ * 比两行字再松一点：上面那张是歪的，角会往上翘，留出这份余量才压不到字。
  */
-const ANCHOR_PEEK = 64;
+const ANCHOR_PEEK = 76;
 
 /**
  * 攒下这一趟之后，我那张卡压在哪：竖着错开一条、再往右让一点，像一张牌压在牌堆上。
@@ -147,7 +163,7 @@ export function stackAt(layout: StageLayout, anchorKey: string): StagePoint {
  * 锚点上有东西时，写着那件东西的牌压在哪。
  *
  * 与「我的卡压在门卡上」同一套语言：等宽同位，只往下错开一条、往右让一点——
- * 底下那张露出的正是「陈设 / 炉膛」，压住的那张写「贵重品 / 封口的陶罐 / 放在柜台上」。
+ * 底下那张露出的正是「陈设 / 炉膛」，压住的那张写「贵重品 / 火钳 等 2 件」这样的总览。
  */
 export function anchorItemAt(layout: StageLayout, anchorKey: string): StagePoint {
   const card = layout.anchors.get(anchorKey);
@@ -177,19 +193,17 @@ export function layoutStage(stage: GameView["stage"]): StageLayout {
 }
 
 /**
- * 锚点分两处站：屋里的那列在左边，联通点卡片在桌沿上方。
+ * 锚点分两处站：屋里的那排在桌心下方靠左，联通点卡片在桌沿上方。
  *
- * 按种类分开排，两处各自都是一个等距的列/排——不混排，就不必按高度算缝。
+ * 按种类分开排，两处各自都是一个等距的排——不混排，就不必按高度算缝。
  */
 function placeAnchors(anchors: GameView["stage"]["anchors"]): Map<string, StagePoint> {
   const points = new Map<string, StagePoint>();
   const room = anchors.filter((anchor) => anchor.passages.length === 0);
   const doors = anchors.filter((anchor) => anchor.passages.length > 0);
 
-  // 屋里的卡也可能压着第二张，列距因此比角色列多让出一条：压出来的牌不碰下一张。
-  const roomStep = ACTOR_GAP + ANCHOR_PEEK;
   room.forEach((anchor, index) => {
-    points.set(anchor.key, { x: ANCHOR_X, y: spread(room.length, index, roomStep) });
+    points.set(anchor.key, { x: ROOM_X + spread(room.length, index, ROOM_GAP), y: ROOM_Y });
   });
 
   // 一排门：个数少时用角色卡那份间距，多了就挤紧，只在最宽那条带里铺开。

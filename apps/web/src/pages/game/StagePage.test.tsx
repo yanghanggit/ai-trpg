@@ -957,24 +957,20 @@ describe("StagePage", () => {
     expect(within(sheet).queryByText("守夜塔")).not.toBeInTheDocument();
   });
 
-  it("锚点面板把道具排成竖向列表，点一下只打日志", () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+  it("陈设的面板只说这地方本身：上面放着什么交给画布与清单", () => {
     const anchor = gameViewFixtures.active.stage.anchors.find((entry) => entry.key === "pole");
     if (anchor === undefined) {
       throw new Error("fixture 里没有最高的木杆");
     }
-    render(<AnchorPanel anchor={anchor} />);
+    render(<AnchorPanel anchor={anchor} onClose={vi.fn()} />);
 
     // 地图钉只留标签；描写全文在面板里。
     expect(screen.getByText("杆上挂着褪色的布条")).toBeInTheDocument();
-    // 卡片网格：1 件真道具 + 7 个空格（最少两排、4 的倍数）。
-    expect(document.querySelectorAll(".slot")).toHaveLength(8);
-    expect(document.querySelectorAll(".slot--action")).toHaveLength(1);
-
-    fireEvent.click(screen.getByRole("button", { name: /旧骨哨/ }));
-    expect(log).toHaveBeenCalledWith("道具", "最高的木杆", "旧骨哨");
-
-    log.mockRestore();
+    // 与人物详情同一块面板：同尺寸，点哪个都不跳。
+    expect(document.querySelector(".actor-detail")).not.toBeNull();
+    // 上面放着什么不在这里重复一遍——画布已经用一张卡画出来了。
+    expect(screen.queryByText("旧骨哨")).not.toBeInTheDocument();
+    expect(document.querySelectorAll(".anchor-items")).toHaveLength(0);
   });
 
   it("联通点整张是卡：通往哪、通不通；没去过那头就只写编号", () => {
@@ -1026,7 +1022,12 @@ describe("StagePage", () => {
 
     // 点露出来的陈设卡本身，仍是那处地方的浮窗（东西都在里面）。
     fireEvent.click(within(canvas).getByRole("button", { name: /陈设\s*最高的木杆/ }));
-    expect(screen.getByRole("dialog", { name: "最高的木杆" })).toBeInTheDocument();
+    const sheet = screen.getByRole("dialog", { name: "最高的木杆" });
+    expect(sheet).toBeInTheDocument();
+
+    // 画布上点什么都只换不叠：关掉这一张就回到画布，不会退回刚才那件道具。
+    fireEvent.click(within(sheet).getByRole("button", { name: "关闭" }));
+    expect(screen.queryByRole("dialog", { name: "旧骨哨" })).not.toBeInTheDocument();
   });
 
   it("锚点浮窗里也写清这扇门通向哪", () => {
@@ -1034,7 +1035,7 @@ describe("StagePage", () => {
     if (anchor === undefined) {
       throw new Error("fixture 里没有石缝");
     }
-    render(<AnchorPanel anchor={anchor} />);
+    render(<AnchorPanel anchor={anchor} onClose={vi.fn()} />);
 
     expect(screen.getByText("通往 #5 · 封着")).toBeInTheDocument();
     // 门不承载道具：浮窗里不说「上面没东西」，那句话只属于空着的陈设。

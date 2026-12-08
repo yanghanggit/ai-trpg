@@ -23,6 +23,8 @@ export type Sheet =
   | { kind: "stepActors" }
   | { kind: "exit"; node: MapNode }
   | { kind: "anchor"; anchor: GameView["stage"]["anchors"][number] }
+  // 压成一小摞的那几张：画布只画得下最上面那张，这里摊开。
+  | { kind: "anchorItems"; anchor: GameView["stage"]["anchors"][number] }
   // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
   // `from` 决定它是模态（牌库、画布上的锚点）还是同层详情（手牌）。
   // 锚点上的东西不在背包里，所以连锚点一起记，重读时按 (锚点, 名字) 找。
@@ -39,6 +41,27 @@ export const MENU_SHEETS: Record<MenuChoice, Sheet> = {
   world: { kind: "world" },
   settings: { kind: "settings" },
 };
+
+/**
+ * 同层详情：压在画布上、不遮手牌的那几种（人物、手牌与锚点上的道具、一摞的清单）。
+ *
+ * 它们不是原生 dialog，所以由 `useSheets` 自己接 ESC；同层只画栈顶那一张，
+ * 关掉它下面那张就露出来——清单里点开一件，退回来还是清单。
+ */
+export function isLayerSheet(sheet: Sheet | undefined): boolean {
+  if (sheet === undefined) {
+    return false;
+  }
+  if (
+    sheet.kind === "me" ||
+    sheet.kind === "actor" ||
+    sheet.kind === "anchor" ||
+    sheet.kind === "anchorItems"
+  ) {
+    return true;
+  }
+  return sheet.kind === "item" && sheet.from !== "deck";
+}
 
 /**
  * 浮窗栈的读写。
@@ -60,11 +83,7 @@ export function useSheets() {
    */
   function openLayer(next: Sheet) {
     setSheets((previous) => {
-      const top = previous.at(-1);
-      const sameLayer =
-        top?.kind === "me" ||
-        top?.kind === "actor" ||
-        (top?.kind === "item" && top.from === "hand");
+      const sameLayer = isLayerSheet(previous.at(-1));
       return sameLayer ? [...previous.slice(0, -1), next] : [...previous, next];
     });
   }
@@ -79,10 +98,7 @@ export function useSheets() {
   }
 
   const topSheet = sheets.at(-1);
-  const layerDetailOpen =
-    topSheet?.kind === "me" ||
-    topSheet?.kind === "actor" ||
-    (topSheet?.kind === "item" && topSheet.from === "hand");
+  const layerDetailOpen = isLayerSheet(topSheet);
 
   useEffect(() => {
     if (!layerDetailOpen) {

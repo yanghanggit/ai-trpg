@@ -57,6 +57,7 @@ const USAGE = `用真实浏览器给页面截图：导航 → 等待 → （可�
   --click-wait <ms>  每次点击后等待，默认 ${DEFAULT_CLICK_WAIT_MS}
   --hover <文本>     截图前把鼠标移到这个元素上（按 aria-label 或可见文字匹配）
                      用来截悬停才出现的东西：提示、下拉、菜单
+  --hover-at <x,y>   按视口坐标移动鼠标（元素被别的元素压住时用这个，--hover 只能到中心）
   --eval <js>        在这些点击之后求值并把结果打到 stdout（量布局用，如取 bounding box）
 
 环境变量：
@@ -73,6 +74,7 @@ interface Options {
   click: string;
   pointer: boolean;
   hover: string;
+  hoverAt: string;
   eval: string;
   wait: number;
   clickWait: number;
@@ -88,6 +90,7 @@ function parseArgs(argv: string[]): Options {
     click: "",
     pointer: false,
     hover: "",
+    hoverAt: "",
     eval: "",
     wait: DEFAULT_WAIT_MS,
     clickWait: DEFAULT_CLICK_WAIT_MS,
@@ -112,6 +115,9 @@ function parseArgs(argv: string[]): Options {
     },
     "--hover": (value) => {
       options.hover = value;
+    },
+    "--hover-at": (value) => {
+      options.hoverAt = value;
     },
     "--eval": (value) => {
       options.eval = value;
@@ -304,6 +310,15 @@ async function connectDevTools(webSocketUrl: string): Promise<CdpConnection> {
  * 悬停只能靠真实指针事件：`element.dispatchEvent(new MouseEvent("mouseover"))` 不会触发
  * CSS `:hover`，所以先量坐标，再用 `Input.dispatchMouseEvent` 把指针移过去。
  */
+/** `--hover-at` 的 `x,y`：直接给视口坐标，元素被压住时也能指到露出的那一条。 */
+function parsePoint(value: string): { x: number; y: number } {
+  const [x, y] = value.split(",").map((part) => Number(part.trim()));
+  if (x === undefined || y === undefined || !Number.isFinite(x) || !Number.isFinite(y)) {
+    throw new Error(`--hover-at 要写成 x,y：${value}`);
+  }
+  return { x, y };
+}
+
 function centerExpression(label: string): string {
   return `(() => {
     const wanted = ${JSON.stringify(label)};
@@ -515,8 +530,11 @@ async function main(): Promise<void> {
         await sleep(options.clickWait);
       }
 
-      if (options.hover !== "") {
-        const point = await evaluate(cdp, centerExpression(options.hover));
+      if (options.hover !== "" || options.hoverAt !== "") {
+        const point =
+          options.hoverAt === ""
+            ? await evaluate(cdp, centerExpression(options.hover))
+            : parsePoint(options.hoverAt);
         if (point === null || typeof point !== "object") {
           throw new Error(`页面上找不到可悬停的元素「${options.hover}」`);
         }

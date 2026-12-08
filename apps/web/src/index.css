@@ -1040,12 +1040,39 @@ code {
   transform: translate(-50%, -50%) rotate(var(--stack-tilt));
 }
 
-/* 与角色卡同一套「抬起」：放大接在定位之后，否则会挪位。 */
+/* 压着不止一张：底下错开两层牌底，像一副扣着的牌。
+   层数不跟件数走——两张和五张画面一样；这张牌本身就是那一摞的总览（标题写「等 N 件」）。
+   用外阴影而不是伪元素画这两层：外阴影只落在牌面盒外，不会盖住牌面自己的边框，
+   选中时那一圈亮边才是完整的一圈。 */
+.stage-canvas .anchor-item {
+  --pile-back: 0 0 transparent;
+}
+
+.stage-canvas .anchor-item--pile {
+  /* 每层三圈：一道亮边、一层牌面、一道暗缝。面盖住亮边的内侧，只留 1px 的边；
+     缝比面再大 1px，两层牌才分得开。
+     牌面用比底色亮的两档灰（#2b3a4b / #22303e）：太暗就糊成一块板，看不出是两张压着。 */
+  --pile-back:
+    -8px 10px 0 -2px #2b3a4b,
+    -8px 10px 0 0 rgb(230 237 243 / 22%),
+    -8px 10px 0 1px rgb(0 0 0 / 60%),
+    -16px 20px 0 -2px #22303e,
+    -16px 20px 0 0 rgb(230 237 243 / 16%),
+    -16px 20px 0 1px rgb(0 0 0 / 60%);
+  box-shadow:
+    var(--pile-back),
+    0 10px 22px rgb(0 0 0 / 55%);
+}
+
+/* 选中与角色卡、陈设卡同一个口径：只换边框、抬起一层，不填色。
+   悬停哪张亮哪张——压在上面的那张被指到时亮它，底牌露出的那一条被指到时亮底牌。 */
 .stage-canvas .anchor-item:hover,
 .stage-canvas .anchor-item:focus-visible {
   border-color: var(--accent);
   transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
-  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
+  box-shadow:
+    var(--pile-back),
+    0 18px 34px rgb(0 0 0 / 45%);
 }
 
 /* 与角色卡同一套「抬起」：放大接在定位之后，否则会挪位。 */
@@ -1073,6 +1100,15 @@ code {
   box-shadow:
     0 0 0 1px rgb(224 163 92 / 45%),
     0 16px 34px rgb(0 0 0 / 45%);
+}
+
+/* 与角色卡、陈设卡同一套「抬起」：放大接在定位之后，否则会挪位。
+   被压住时也照样抬起——松手前先看清是哪一扇。 */
+.stage-canvas .passage-card:hover,
+.stage-canvas .passage-card:focus-visible {
+  border-color: var(--accent);
+  transform: translate(-50%, -50%) scale(var(--card-scale));
+  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
 }
 
 /* 攒下的那一扇：我那张卡压在它上面，它只露出最上面一条。 */
@@ -1452,14 +1488,6 @@ code {
   right: calc(8px * var(--card-zoom));
   font-size: calc(9px * var(--card-zoom));
 }
-/* 压着的那张把件数写在右上角：与门上的「待出发」同一个位置，字号大一档才读得清。 */
-.anchor-item .card__worn {
-  top: calc(7px * var(--card-zoom));
-  right: calc(7px * var(--card-zoom));
-  padding: 0 calc(5px * var(--card-zoom));
-  font-size: calc(11px * var(--card-zoom));
-}
-
 /* 牌库卡只由行高定大小：高度填满行，宽度按 7:10 反推，
    所以不管窗口多宽多高，所有卡（包括「我」）都是同一个比例。 */
 .card--deck {
@@ -2587,7 +2615,22 @@ code {
   color: var(--muted);
 }
 
-/* 四列网格；空格子与道具同尺寸，所以行数与面积不会随道具数量跳。 */
+/* 锚点上的东西：一件一张卡，与背包里那套卡面同一个比例。 */
+.anchor-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 132px);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 格子定宽，卡面就按这一格撑满：不撑满的话，宽度会按内容高度反推出来，
+   两张牌一个 59 一个 82，看着就不像同一副牌了。 */
+.anchor-items > li {
+  display: flex;
+}
+
 .slots {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2616,6 +2659,13 @@ code {
   background: linear-gradient(180deg, var(--panel-soft), var(--panel));
 }
 
+/* 卡面撑满格子：不撑满的话，宽度会按内容高度反推，两张牌一大一小。 */
+.anchor-items .slot {
+  width: 100%;
+}
+
+/* 四列网格；空格子与道具同尺寸，所以行数与面积不会随道具数量跳。 */
+
 .slot--action {
   color: var(--text);
   font: inherit;
@@ -2623,9 +2673,9 @@ code {
   cursor: pointer;
 }
 
+/* 悬停只点亮边框：名字是内容，不是状态，跟着变色会让人以为名字本身变了。 */
 .slot--action:hover {
   border-color: var(--accent);
-  color: var(--accent);
 }
 
 .slot--action:focus-visible {
@@ -2672,10 +2722,6 @@ code {
   font-size: 11px;
   line-height: 1.5;
   color: var(--muted);
-}
-
-.slot--action:hover .slot__note {
-  color: inherit;
 }
 
 /* 封着的出口：与 .card--faded 同一套处理，名字降级但不消失。 */

@@ -35,6 +35,7 @@ import ExitPanel from "./map/ExitPanel";
 import MapCanvas from "./map/MapCanvas";
 import OtherActorDetail from "./OtherActorDetail";
 import PlayKey from "./PlayKey";
+import AnchorItemsPanel from "./panels/AnchorItemsPanel";
 import AnchorPanel from "./panels/AnchorPanel";
 import PeoplePanel from "./panels/PeoplePanel";
 import StagePanel from "./panels/StagePanel";
@@ -51,10 +52,11 @@ import { usePlacedBubbles } from "./stage/usePlacedBubbles";
 import { useStageLayout } from "./stage/useStageLayout";
 import { useAppearanceBubble } from "./useAppearanceBubble";
 import { useStagePan } from "./useCanvasPan";
-import { MENU_SHEETS, type Sheet, useSheets } from "./useSheets";
+import { isLayerSheet, MENU_SHEETS, type Sheet, useSheets } from "./useSheets";
 import { useUnreadMessages } from "./useUnreadMessages";
 
 type Item = GameView["viewer"]["items"][number];
+type Anchor = GameView["stage"]["anchors"][number];
 
 /**
  * 换装后自动弹泡泡：目前关着，机制在（`useAppearanceBubble` + `StageBubbles`）。
@@ -389,6 +391,20 @@ export default function StagePage({
     close();
   }
 
+  /**
+   * 画布上的牌：换掉正在看的那一块，不往上叠。
+   *
+   * 画布上点什么都只该看这一个——关掉它就回到画布，而不是退回上一个浮窗。
+   */
+  function openAnchorItemOnCanvas(anchor: Anchor, item: Anchor["items"][number]) {
+    openLayer({ kind: "item", name: item.name, from: "anchor", anchorKey: anchor.key });
+  }
+
+  /** 清单里点开一件：叠在清单上，关掉退回来还是清单。 */
+  function openAnchorItemInList(anchor: Anchor, item: Anchor["items"][number]) {
+    open({ kind: "item", name: item.name, from: "anchor", anchorKey: anchor.key });
+  }
+
   function renderSheet(opened: Sheet) {
     switch (opened.kind) {
       case "me":
@@ -423,8 +439,8 @@ export default function StagePage({
           <ItemDialog
             item={item}
             onClose={close}
-            layer={opened.from === "hand"}
-            modal={opened.from !== "hand"}
+            layer={opened.from !== "deck"}
+            modal={opened.from === "deck"}
           />
         );
       }
@@ -487,10 +503,14 @@ export default function StagePage({
           </Dialog>
         );
       case "anchor":
+        return <AnchorPanel anchor={opened.anchor} onClose={close} />;
+      case "anchorItems":
         return (
-          <Dialog title={opened.anchor.label} onClose={close} variant="gridfill">
-            <AnchorPanel anchor={opened.anchor} />
-          </Dialog>
+          <AnchorItemsPanel
+            anchor={opened.anchor}
+            onOpenItem={openAnchorItemInList}
+            onClose={close}
+          />
         );
       case "exit":
         return (
@@ -578,11 +598,10 @@ export default function StagePage({
               dropReady={dropReady}
               onMoveActor={dropCard}
               worn={wornSlots}
-              onOpenStage={() => open({ kind: "stage" })}
-              onOpenAnchor={(anchor) => open({ kind: "anchor", anchor })}
-              onOpenItem={(anchor, item) =>
-                open({ kind: "item", name: item.name, from: "anchor", anchorKey: anchor.key })
-              }
+              onOpenStage={() => openLayer({ kind: "stage" })}
+              onOpenAnchor={(anchor) => openLayer({ kind: "anchor", anchor })}
+              onOpenItem={openAnchorItemOnCanvas}
+              onOpenItems={(anchor) => openLayer({ kind: "anchorItems", anchor })}
               onOpenSelf={() => openLayer({ kind: "me" })}
               onOpenActor={(actor) => openLayer({ kind: "actor", actorId: actor.actorId })}
               moveAllowed={!moveBlocked}
@@ -668,7 +687,9 @@ export default function StagePage({
 
           {sheets.map((sheet, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: 栈只在栈尾进出，层数就是稳定的身份
-            <Fragment key={`${index}-${sheet.kind}`}>{renderSheet(sheet)}</Fragment>
+            <Fragment key={`${index}-${sheet.kind}`}>
+              {isLayerSheet(sheet) && index < sheets.length - 1 ? null : renderSheet(sheet)}
+            </Fragment>
           ))}
         </section>
 
