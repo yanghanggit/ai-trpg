@@ -186,7 +186,7 @@ export async function runActorTurn(
     ],
     handlers: {
       [lookStageTool.function.name]: () => describeStageForActor(state, current),
-      [getSelfTool.function.name]: () => describeSelf(current.actor),
+      [getSelfTool.function.name]: () => describeSelf(current.actor, state.world.gameplayRules),
       [getVisitedStagesTool.function.name]: () =>
         describeVisitedStages(state, current.actor.id, current.stage.id),
       [queryTool.function.name]: async (args: Record<string, unknown>) => {

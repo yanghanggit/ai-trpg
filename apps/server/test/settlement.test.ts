@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { GameError } from "../src/game/errors";
 import type { Stats } from "../src/game/kernel/attributes";
 import {
   type ActorSnapshot,
@@ -177,9 +178,20 @@ describe("resolveRules", () => {
   it("默认关闭吸血，覆盖只影响本次快照", () => {
     expect(resolveRules().params.lifestealRate).toBe(0);
     expect(resolveRules({ params: { lifestealRate: 0.5 } }).params.lifestealRate).toBe(0.5);
-    expect(resolveRules({ switches: { strengthAddsToAttack: false } }).switches).toMatchObject({
-      strengthAddsToAttack: false,
-      actionOrderByAgility: true,
+    expect(
+      resolveRules({
+        switches: {
+          strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: false } },
+        },
+      }).switches,
+    ).toMatchObject({
+      strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: false } },
+      actionOrder: { plugin: "agility-order", version: 1, params: { enabled: true } },
     });
+    expect(() =>
+      resolveRules({
+        switches: { strengthDamage: { plugin: "missing", version: 1, params: {} } },
+      }),
+    ).toThrow(GameError);
   });
 });

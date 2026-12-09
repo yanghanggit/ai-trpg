@@ -86,7 +86,7 @@ async function writeDamage(input: {
   const remainingHp = hit.remainingHp;
   const dealtDamage = hit.row.hp - remainingHp;
   const targetDied = remainingHp <= 0;
-  const maxHp = hit.row.stats.maxHp;
+  const maxHp = target.stats.maxHp;
   // 公共事件是上帝视角：句首与结局都用名字，不混入观察者相对的引用。
   const outcome =
     remainingHp <= 0
@@ -147,7 +147,13 @@ async function writeHeal(input: {
   trace?: TraceContext;
 }): Promise<string> {
   const { source, healed, amount, action } = input;
-  const result = await healActor(input.executor, healed.actorId, amount, input.now);
+  const result = await healActor(
+    input.executor,
+    healed.actorId,
+    amount,
+    input.now,
+    healed.stats.maxHp,
+  );
   if (result.status === "missing") {
     throw new Error(`目标不存在: ${healed.name}`);
   }
@@ -157,7 +163,7 @@ async function writeHeal(input: {
   }
 
   const healedHp = result.healedHp;
-  const maxHp = result.row.stats.maxHp;
+  const maxHp = healed.stats.maxHp;
   const remainingHp = result.remainingHp;
   const content = `${source.name}恢复了${healedHp}点生命；剩余 HP ${remainingHp}/${maxHp}。`;
   await appendPublicMessage(input.executor, input.gameId, source.actorId, {

@@ -2,6 +2,8 @@ import { GameError } from "../errors";
 import { staticAffixes, triggerAlwaysHits } from "../kernel/affixes";
 import type { AffixStatRef, AffixTrigger, DamageAmount } from "../kernel/types";
 import { mitigatedDamage } from "../numbers/combat";
+import { itemDamageOf } from "../numbers/item-damage";
+import type { GameplayRules } from "../numbers/rules";
 import type {
   ActorSnapshot,
   HpEffect,
@@ -25,26 +27,26 @@ type StaticContext = {
   ambush: boolean;
 };
 
-function statValue(context: StaticContext, ref: AffixStatRef): number {
-  return ref === "attack" ? context.attack : context.item.stats.damage;
+function statValue(context: StaticContext, ref: AffixStatRef, rules: GameplayRules): number {
+  return ref === "attack" ? context.attack : itemDamageOf(context.item.stats, rules.itemDamage);
 }
 
-function resolveAmount(context: StaticContext, amount: DamageAmount): number {
+function resolveAmount(context: StaticContext, amount: DamageAmount, rules: GameplayRules): number {
   if (typeof amount === "number") {
     return amount;
   }
-  return Math.round(statValue(context, amount.ref) * (amount.factor ?? 1));
+  return Math.round(statValue(context, amount.ref, rules) * (amount.factor ?? 1));
 }
 
 /** `{{attack}}` / `{{item.damage}}` / `{{item.name}}`；未知引用属于内容错误。 */
-function renderContent(context: StaticContext, content: string): string {
+function renderContent(context: StaticContext, content: string, rules: GameplayRules): string {
   return content.replace(/\{\{([^}]+)\}\}/g, (_match, token: string) => {
     const key = token.trim();
     if (key === "item.name") {
       return context.item.name;
     }
     if (key === "attack" || key === "item.damage") {
-      return String(statValue(context, key as AffixStatRef));
+      return String(statValue(context, key as AffixStatRef, rules));
     }
     throw new GameError("invalid_state", `词缀文本引用了未知属性: ${key}`);
   });
@@ -68,7 +70,9 @@ function finish(input: {
   }
   const affectedWasDead = affected !== undefined && affected.hp <= 0;
   const mitigated =
-    input.hit && affected ? mitigatedDamage(input.intended, affected.stats.block) : 0;
+    input.hit && affected
+      ? mitigatedDamage(input.intended, affected.stats.block, input.rules.switches)
+      : 0;
   const actual = input.hit && affected && !affectedWasDead ? Math.min(mitigated, affected.hp) : 0;
 
   const effects: HpEffect[] = [];
@@ -106,7 +110,7 @@ function finish(input: {
 }
 
 export function settle(input: SettlementInput): SettlementOutcome {
-  const { action, initiator, item, ambush } = input;
+  const { action, initiator, item, ambush, rules } = input;
   // `brawl` 不是词缀触发：它没有道具，但仍然走同一条结算，`intended` 取快照攻击力。
   const trigger: AffixTrigger | undefined = action === "brawl" ? undefined : action;
   const context: StaticContext | undefined = item
@@ -121,7 +125,7 @@ export function settle(input: SettlementInput): SettlementOutcome {
 
   for (const affix of item && trigger ? staticAffixes(item, trigger) : []) {
     const contextForAffix = context as StaticContext;
-    const line = `[${affix.name}]${renderContent(contextForAffix, affix.content)}`;
+    const line = `[${affix.name}]${renderContent(contextForAffix, affix.content, rules.switches)}`;
     let active = false;
     let hasDamage = false;
     for (const op of affix.ops ?? []) {
@@ -130,7 +134,7 @@ export function settle(input: SettlementInput): SettlementOutcome {
         if (op.when === "ambush" && !contextForAffix.ambush) {
           continue;
         }
-        affixDamage += resolveAmount(contextForAffix, op.amount);
+        affixDamage += resolveAmount(contextForAffix, op.amount, rules.switches);
         hasDamageOps = true;
         hasDamage = true;
         active = true;

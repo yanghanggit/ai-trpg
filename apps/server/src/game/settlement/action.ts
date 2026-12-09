@@ -3,10 +3,9 @@ import type { AddressLookup } from "../kernel/addressing";
 import type { AffixTrigger } from "../kernel/types";
 import type { ActorRow, ActorWithStageRow, Executor, StageRow } from "../persistence/rows";
 import { applySettlement } from "./apply";
-import { resolveRules } from "./resolved-rules";
 import { settle } from "./settle";
 import { buildActorSnapshot } from "./snapshot";
-import type { ItemSnapshot, SettlementHitResult, SettlementOutcome } from "./types";
+import type { ItemSnapshot, ResolvedRules, SettlementHitResult, SettlementOutcome } from "./types";
 
 /**
  * 道具动作的结算入口：生成快照 → `settle` → `applySettlement`。
@@ -26,6 +25,7 @@ export type ApplyItemActionInput = {
   targetAnchor?: string;
   now: Date;
   address: AddressLookup;
+  rules: ResolvedRules;
   ambush?: boolean;
   /** 动作发生前的隐匿状态；省略时退回 `ambush`。 */
   concealed?: boolean;
@@ -46,6 +46,7 @@ export async function applyItemAction(input: ApplyItemActionInput): Promise<Appl
     role: "initiator",
     mode: "armed",
     concealed: input.concealed ?? ambush,
+    rules: input.rules,
     instrument: input.item,
   });
   const affected = input.target
@@ -55,6 +56,7 @@ export async function applyItemAction(input: ApplyItemActionInput): Promise<Appl
         role: "affected",
         mode: "armed",
         concealed: false,
+        rules: input.rules,
       })
     : undefined;
 
@@ -63,7 +65,7 @@ export async function applyItemAction(input: ApplyItemActionInput): Promise<Appl
     initiator,
     ...(affected ? { affected } : {}),
     item: input.item,
-    rules: resolveRules(),
+    rules: input.rules,
     ambush,
   });
   const applied = await applySettlement({
@@ -97,6 +99,7 @@ export async function applyUnarmedAction(input: {
   target: ActorRow;
   now: Date;
   address: AddressLookup;
+  rules: ResolvedRules;
   ambush?: boolean;
   trace?: TraceContext;
 }): Promise<{ feedback: string; settlement: SettlementOutcome; hit?: SettlementHitResult }> {
@@ -107,6 +110,7 @@ export async function applyUnarmedAction(input: {
     role: "initiator",
     mode: "unarmed",
     concealed: ambush,
+    rules: input.rules,
   });
   const affected = await buildActorSnapshot({
     executor: input.executor,
@@ -114,12 +118,13 @@ export async function applyUnarmedAction(input: {
     role: "affected",
     mode: "armed",
     concealed: false,
+    rules: input.rules,
   });
   const outcome = settle({
     action: "brawl",
     initiator,
     affected,
-    rules: resolveRules(),
+    rules: input.rules,
     ambush,
   });
   const applied = await applySettlement({

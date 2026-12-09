@@ -8,7 +8,7 @@ import type { Logger } from "../../../logging";
 import { getGameStateSlice } from "../../game-state";
 import { effectRemovalText } from "../../kernel/observation-text";
 import { effectIsVisible } from "../../kernel/status-effects";
-import { effectiveSourcesOf, equipmentFinalsOf } from "../../numbers";
+import { combatReadoutOf } from "../../numbers/readout";
 import { appendSelfObservation } from "../../observations";
 import { loadActorForUpdate, setActorStatusEffects } from "../../persistence/actors";
 import { appendPublicMessage } from "../../persistence/game-messages";
@@ -74,7 +74,7 @@ export async function settleAgentStatusEffects(
   if (agentTicks.length === 0 || !tick.alive) {
     return undefined;
   }
-  const { actor, stage } = await locate(db, gameId, actorId);
+  const { actor, stage, rules } = await locate(db, gameId, actorId);
   const fail = (reason: string): EffectSettlementOutcome => ({
     actorName: actor.name,
     evaluation: "failed",
@@ -86,6 +86,7 @@ export async function settleAgentStatusEffects(
     return fail("未配置 LLM service");
   }
 
+  const readout = combatReadoutOf(actor, rules);
   const effectKeys = actor.statusEffects.map((effect) => effect.key);
   const removeStatusEffectTool = buildRemoveStatusEffectTool(effectKeys);
   const finishStatusSettlementTool = buildFinishStatusSettlementTool();
@@ -101,9 +102,9 @@ export async function settleAgentStatusEffects(
       effects: actor.statusEffects,
       host: {
         hp: actor.hp,
-        maxHp: actor.stats.maxHp,
-        strengths: effectiveSourcesOf(actor),
-        finals: equipmentFinalsOf(actor),
+        maxHp: readout.maxHp,
+        strengths: readout.sources,
+        finals: { damage: readout.damage, block: readout.block },
       },
       terminalToolName: finishStatusSettlementTool.function.name,
     }),
@@ -172,7 +173,7 @@ async function locate(db: Database, gameId: string, actorId: string) {
   for (const stage of state.world.stages) {
     const actor = stage.actors.find((candidate) => candidate.id === actorId);
     if (actor) {
-      return { actor, stage };
+      return { actor, stage, rules: state.world.gameplayRules };
     }
   }
   throw new GameError("not_found", `actor 不存在: ${actorId}`);

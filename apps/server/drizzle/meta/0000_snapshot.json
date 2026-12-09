@@ -1,5 +1,5 @@
 {
-  "id": "8298dd54-96c5-4e57-86fd-5e16033f1eab",
+  "id": "538f5e45-db53-4bf0-9542-1ae8e29c6121",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -940,6 +940,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "opening_kinds": {
+          "name": "opening_kinds",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
         },
         "created_at": {
           "name": "created_at",
@@ -3408,6 +3415,12 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "gameplay_rules": {
+          "name": "gameplay_rules",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "actions": {
           "name": "actions",

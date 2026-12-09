@@ -106,6 +106,30 @@ const statusEffectSchema = z
     }
   });
 
+/** 规则插件引用：实现与版本在代码里，内容只选名字与参数。 */
+const pluginRefSchema = z
+  .object({
+    plugin: z.string().trim().min(1),
+    version: z.number().int().positive(),
+    params: z.unknown(),
+  })
+  .strict();
+
+/** 玩法规则只开放已知字段；插件参数在 `parseWorldContent` 之后由建局解析器校验。 */
+const gameplayRulesSchema = z
+  .object({
+    strengthDamage: pluginRefSchema.optional(),
+    actionOrder: pluginRefSchema.optional(),
+    attackPower: pluginRefSchema.optional(),
+    block: pluginRefSchema.optional(),
+    hpCap: pluginRefSchema.optional(),
+    mitigation: pluginRefSchema.optional(),
+    effectStats: pluginRefSchema.optional(),
+    itemDamage: pluginRefSchema.optional(),
+    sourcePool: pluginRefSchema.optional(),
+  })
+  .strict();
+
 /** 舞台变量：一行「标签：值」；键 `task` 是任务书，效果定义也写在值里。 */
 const stageVariableSchema = z
   .object({
@@ -192,6 +216,7 @@ export const worldSchema = z.object({
       FUNCTION_PROMPT_VARIANTS.map((key) => [key, z.string().min(1).optional()]),
     ) as { [K in (typeof FUNCTION_PROMPT_VARIANTS)[number]]: z.ZodOptional<z.ZodString> }),
   }),
+  gameplayRules: gameplayRulesSchema.optional(),
   stages: z.array(stageSchema).min(1),
   passages: z.array(
     z.object({

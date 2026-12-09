@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { GameError } from "../src/game/errors";
 import { EMPTY_STATS, type Stats } from "../src/game/kernel/attributes";
 import { toStatusEffect } from "../src/game/kernel/status-effects";
 import {
@@ -11,7 +12,6 @@ import {
   guardPower,
   mitigatedDamage,
   orderActors,
-  strengthToDamage,
   unarmedAttackPower,
 } from "../src/game/numbers";
 
@@ -21,8 +21,12 @@ const withRules = (rules: Partial<GameplayRules>): GameplayRules => ({
   ...rules,
 });
 
-const STRENGTH_OFF = withRules({ strengthAddsToAttack: false });
-const ORDER_OFF = withRules({ actionOrderByAgility: false });
+const STRENGTH_OFF = withRules({
+  strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: false } },
+});
+const ORDER_OFF = withRules({
+  actionOrder: { plugin: "agility-order", version: 1, params: { enabled: false } },
+});
 
 const item = (name: string, stats: Partial<Stats>) => ({
   name,
@@ -42,18 +46,53 @@ const wearer = {
 };
 
 describe("numbers rules", () => {
-  it("默认两条玩法规则都开着", () => {
+  it("默认玩法规则都开着", () => {
     expect(GAMEPLAY_RULES).toEqual({
-      strengthAddsToAttack: true,
-      actionOrderByAgility: true,
+      strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: true } },
+      actionOrder: { plugin: "agility-order", version: 1, params: { enabled: true } },
+      attackPower: { plugin: "attack-power", version: 1, params: {} },
+      block: { plugin: "equipment-block", version: 1, params: {} },
+      hpCap: { plugin: "hp-cap", version: 1, params: { source: "effective" } },
+      mitigation: { plugin: "subtract-block", version: 1, params: {} },
+      effectStats: {
+        plugin: "effect-stats",
+        version: 1,
+        params: { keys: ["strength", "agility"] },
+      },
+      itemDamage: { plugin: "item-damage", version: 1, params: {} },
+      sourcePool: {
+        plugin: "source-pool",
+        version: 1,
+        params: {
+          actorSources: true,
+          wornSources: true,
+          effectSources: true,
+          wornFinals: true,
+          instrumentFinals: true,
+        },
+      },
     });
   });
 });
 
 describe("combat conversions", () => {
   it("力量 1:1 换算成角色顺时的 damage，可整条关掉", () => {
-    expect(strengthToDamage(7)).toBe(7);
-    expect(strengthToDamage(7, STRENGTH_OFF)).toBe(0);
+    expect(actorDamage({ ...EMPTY_STATS, strength: 7 })).toBe(7);
+    expect(actorDamage({ ...EMPTY_STATS, strength: 7 }, STRENGTH_OFF)).toBe(0);
+    expect(() =>
+      actorDamage(
+        { ...EMPTY_STATS, strength: 7 },
+        withRules({ strengthDamage: { plugin: "missing", version: 1, params: {} } }),
+      ),
+    ).toThrow(GameError);
+    expect(() =>
+      actorDamage(
+        { ...EMPTY_STATS, strength: 7 },
+        withRules({
+          strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: "yes" } },
+        }),
+      ),
+    ).toThrow(GameError);
     expect(actorDamage({ ...EMPTY_STATS, strength: 3 }, GAMEPLAY_RULES)).toBe(3);
     expect(actorDamage({ ...EMPTY_STATS, strength: 3 }, STRENGTH_OFF)).toBe(0);
     expect(actorDamage({ ...EMPTY_STATS, damage: 9 }, GAMEPLAY_RULES)).toBe(0);
@@ -68,8 +107,8 @@ describe("combat conversions", () => {
   });
 
   it("格挡只来自装备终值，角色自身的 block 不算数", () => {
-    expect(guardPower({ ...EMPTY_STATS, block: 5 })).toBe(5);
-    expect(guardPower({ ...EMPTY_STATS })).toBe(0);
+    expect(guardPower(EMPTY_STATS, { ...EMPTY_STATS, block: 5 })).toBe(5);
+    expect(guardPower(EMPTY_STATS, EMPTY_STATS)).toBe(0);
   });
 
   it("肉搏只吃源属性，不吃装备终值", () => {
@@ -118,6 +157,29 @@ describe("source and final collection", () => {
     };
     expect(effectiveSourcesOf(dangling)).toEqual({ ...EMPTY_STATS, strength: 1 });
     expect(equipmentFinalsOf(dangling)).toEqual(EMPTY_STATS);
+  });
+
+  it("来源归属由 source-pool 插件决定", () => {
+    const noWorn = withRules({
+      sourcePool: {
+        plugin: "source-pool",
+        version: 1,
+        params: {
+          actorSources: true,
+          wornSources: false,
+          effectSources: true,
+          wornFinals: false,
+          instrumentFinals: false,
+        },
+      },
+    });
+    expect(effectiveSourcesOf(wearer, undefined, noWorn.sourcePool)).toEqual({
+      ...EMPTY_STATS,
+      maxHp: 12,
+      strength: 3,
+      agility: 4,
+    });
+    expect(equipmentFinalsOf(wearer, undefined, noWorn.sourcePool)).toEqual(EMPTY_STATS);
   });
 
   it("状态效果是第四类来源：只并允许的源属性，终值不从这里流出", () => {

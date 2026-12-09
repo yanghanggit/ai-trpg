@@ -9,7 +9,7 @@ import { appendItemObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedFit } from "../settle-plan/types";
-import { applyItemAction } from "../settlement";
+import { applyItemAction, type ResolvedRules } from "../settlement";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildFitTool(
@@ -116,6 +116,7 @@ export async function applyFit(
   now: Date,
   address: AddressLookup,
   ambush = false,
+  rules: ResolvedRules,
   trace?: TraceContext,
 ) {
   const baseFeedback = await recordFitEvent(executor, gameId, actorRow, resolved, trace);
@@ -129,6 +130,7 @@ export async function applyFit(
     targetAnchor: resolved.anchorLabel,
     now,
     address,
+    rules,
     ...(ambush ? { ambush: true } : {}),
     ...(trace ? { trace } : {}),
   });

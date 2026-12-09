@@ -10,7 +10,7 @@ import type { ResolvedCleave } from "../settle-plan/types";
 import {
   applySettlement,
   buildActorSnapshot,
-  resolveRules,
+  type ResolvedRules,
   type SettlementHitResult,
   type SettlementOutcome,
   settle,
@@ -151,15 +151,16 @@ export async function applyCleave(
   now: Date,
   address: AddressLookup,
   ambush = false,
+  rules: ResolvedRules,
   trace?: TraceContext,
 ): Promise<CleaveResult> {
-  const rules = resolveRules();
   const initiator = await buildActorSnapshot({
     executor,
     actor: actorRow.actor,
     role: "initiator",
     mode: "armed",
     concealed: ambush,
+    rules,
     instrument: resolved.item,
   });
   const lines: string[] = [];
@@ -172,6 +173,7 @@ export async function applyCleave(
       role: "affected",
       mode: "armed",
       concealed: false,
+      rules,
     });
     const outcome = settle({
       action: "cleave",

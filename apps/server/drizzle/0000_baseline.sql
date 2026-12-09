@@ -95,6 +95,7 @@ CREATE TABLE "agent_memories" (
 	"owner_id" uuid NOT NULL,
 	"name" text NOT NULL,
 	"context_usage_ratio" real DEFAULT 0 NOT NULL,
+	"opening_kinds" text[] DEFAULT '{}'::text[] NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -341,6 +342,7 @@ CREATE TABLE "worlds" (
 	"campaign_setting" text NOT NULL,
 	"global_rules" text NOT NULL,
 	"function_prompts" jsonb NOT NULL,
+	"gameplay_rules" jsonb,
 	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL

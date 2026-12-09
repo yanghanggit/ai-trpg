@@ -15,7 +15,7 @@ import type {
   WorldRow,
 } from "../persistence/rows";
 import type { ResolvedAction } from "../settle-plan/types";
-import type { SettlementHitResult, SettlementOutcome } from "../settlement";
+import type { ResolvedRules, SettlementHitResult, SettlementOutcome } from "../settlement";
 import { stageItemNames } from "../stage-state/describe";
 
 import { applyAnnounce, buildAnnounceTool, parseAnnounce } from "./announce";
@@ -65,6 +65,8 @@ export type ApplyContext = {
   address: AddressLookup;
   /** 本次动作是否由隐匿中的自动现身触发；静态词缀的伏击条件读它。 */
   ambush?: boolean;
+  /** 本局冻结的规则快照；动作不自己读全局常量。 */
+  rules: ResolvedRules;
   trace?: TraceContext;
 };
 
@@ -301,6 +303,7 @@ export const ACTOR_ACTIONS = {
         context.now,
         context.address,
         context.ambush ?? false,
+        context.rules,
         context.trace,
       ),
     affixRequest: (resolved, input) =>
@@ -330,6 +333,7 @@ export const ACTOR_ACTIONS = {
         context.now,
         context.address,
         context.ambush ?? false,
+        context.rules,
         context.trace,
       ),
     // 目标是名单：单体的 strike 传一项，横扫把每个被扫到的人都交出去。
@@ -363,6 +367,7 @@ export const ACTOR_ACTIONS = {
             context.now,
             context.address,
             context.ambush ?? false,
+            context.rules,
             context.trace,
           )
         ).feedback,
@@ -503,6 +508,7 @@ export const ACTOR_ACTIONS = {
         context.now,
         context.address,
         context.ambush ?? false,
+        context.rules,
         context.trace,
       ),
     // 授权来自道具而非角色天赋：玩家入口绕过工具列表，不可用时要说明原因。
@@ -538,6 +544,7 @@ export const ACTOR_ACTIONS = {
         context.now,
         context.address,
         context.ambush ?? false,
+        context.rules,
         context.trace,
       ),
     affixRequest: (resolved, input) =>

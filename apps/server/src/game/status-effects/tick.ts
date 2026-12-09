@@ -10,6 +10,8 @@ import {
   statusEffectDuration,
   statusEffectMode,
 } from "../kernel/status-effects";
+import { wearerView } from "../lookup";
+import { combatReadoutOf } from "../numbers/readout";
 import {
   damageActor,
   healActor,
@@ -17,6 +19,7 @@ import {
   setActorStatusEffects,
 } from "../persistence/actors";
 import { bumpGameVersion } from "../persistence/games";
+import { loadWorldByGame } from "../persistence/worlds";
 
 /**
  * 一条状态效果的 tick 结果。
@@ -81,6 +84,9 @@ export async function tickActorStatusEffects(
       return { actorId, actorName: actor.name, alive: false, ticks: [] };
     }
 
+    const world = await loadWorldByGame(tx, gameId);
+    const wearer = await wearerView(tx, actor);
+    const maxHp = combatReadoutOf(wearer, world?.gameplayRules ?? undefined).maxHp;
     const ticks: StatusEffectTick[] = [];
     const remaining: StatusEffect[] = [];
     let changed = false;
@@ -102,7 +108,7 @@ export async function tickActorStatusEffects(
           const impact =
             op.kind === "damage"
               ? await damageActor(tx, actorId, op.amount, now)
-              : await healActor(tx, actorId, op.amount, now);
+              : await healActor(tx, actorId, op.amount, now, maxHp);
           if (impact.status === "applied") {
             tick.hpBefore ??= impact.row.hp;
             tick.hpAfter = impact.remainingHp;

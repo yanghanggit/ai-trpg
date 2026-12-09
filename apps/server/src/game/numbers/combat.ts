@@ -1,5 +1,9 @@
 import type { Stats } from "../kernel/attributes";
+import { attackPowerOf } from "./attack-power";
+import { blockPowerOf } from "./equipment-block";
+import { mitigateDamage } from "./mitigation";
 import { GAMEPLAY_RULES, type GameplayRules } from "./rules";
+import { strengthToDamage as evaluateStrengthDamage } from "./strength-damage";
 
 /**
  * 属性到结算值的纯函数换算；只在结算期调用，结果不写回角色。
@@ -7,14 +11,9 @@ import { GAMEPLAY_RULES, type GameplayRules } from "./rules";
  * 读库与快照归 `../settlement`。
  */
 
-/** 受 `strengthAddsToAttack` 开关控制。 */
-export function strengthToDamage(strength: number, rules: GameplayRules = GAMEPLAY_RULES): number {
-  return rules.strengthAddsToAttack ? strength : 0;
-}
-
-/** 不读 `sources.damage`：角色自身不存终值。 */
+/** 角色源属性伤害；由 `strength-damage` 插件求值，不读 `sources.damage`。 */
 export function actorDamage(sources: Stats, rules: GameplayRules = GAMEPLAY_RULES): number {
-  return strengthToDamage(sources.strength, rules);
+  return evaluateStrengthDamage(sources.strength, rules.strengthDamage);
 }
 
 /** 词缀的 `{{attack}}` 引用这个值；肉搏用 `unarmedAttackPower`。 */
@@ -23,20 +22,33 @@ export function attackPower(
   equipmentFinals: Stats,
   rules: GameplayRules = GAMEPLAY_RULES,
 ): number {
-  return actorDamage(sources, rules) + equipmentFinals.damage;
+  return attackPowerOf(
+    "armed",
+    actorDamage(sources, rules),
+    equipmentFinals.damage,
+    rules.attackPower,
+  );
 }
 
-/** 角色自身的 `block` 不参与。 */
-export function guardPower(equipmentFinals: Stats): number {
-  return equipmentFinals.block;
+/** 由 `equipment-block` 插件求值。 */
+export function guardPower(
+  sources: Stats,
+  equipmentFinals: Stats,
+  rules: GameplayRules = GAMEPLAY_RULES,
+): number {
+  return blockPowerOf(sources, equipmentFinals, rules.block);
 }
 
-/** 不吃装备终值。 */
+/** 肉搏只吃源属性，不吃装备终值。 */
 export function unarmedAttackPower(sources: Stats, rules: GameplayRules = GAMEPLAY_RULES): number {
-  return actorDamage(sources, rules);
+  return attackPowerOf("unarmed", actorDamage(sources, rules), 0, rules.attackPower);
 }
 
-/** 唯一的减伤实现；每个动作调用一次，多个词缀的伤害先求和。 */
-export function mitigatedDamage(attack: number, block: number): number {
-  return Math.max(0, attack - block);
+/** 由 `subtract-block` 插件求值；每个动作调用一次，多个词缀的伤害先求和。 */
+export function mitigatedDamage(
+  attack: number,
+  block: number,
+  rules: GameplayRules = GAMEPLAY_RULES,
+): number {
+  return mitigateDamage(attack, block, rules.mitigation);
 }

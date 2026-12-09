@@ -1,4 +1,4 @@
-import { EMPTY_STATS, type Stats, toStats } from "./attributes";
+import { EMPTY_STATS, type StatKey, type Stats, toStats } from "./attributes";
 
 /**
  * 状态效果：挂在角色身上的静态属性调整。
@@ -9,8 +9,8 @@ import { EMPTY_STATS, type Stats, toStats } from "./attributes";
  * 状态效果带一份剩余时长：`-1` 是永久，非负整数按 actor 回合递减；到 `0` 的下一次
  * 结算清除。新增只在建局注入、舞台的 `apply_status_effect` 与开发期 CLI 三处。
  *
- * 效果只做加法、只调有结算读点的源属性（`EFFECT_STAT_KEYS`）。终值属于道具，智慧与
- * 生命上限没有读点；写进来就是「写了却不生效」的静默错，内容校验直接拒绝。
+ * 效果只做加法、只调白名单里的源属性（`EFFECT_STAT_KEYS` 是默认白名单）。终值属于道具，
+ * 写进来就是「写了却不生效」的静默错，内容校验直接拒绝。
  *
  * `mode` 与词缀同一分法：`static` 由引擎按 `ops` 纯计算，`agent` 由推理端按 `content`
  * 判定，能做什么由工具集决定；省略等于 `static`。`ops` 目前只有固定值的伤害/治疗（DOT/HOT），
@@ -30,7 +30,7 @@ export type StatusEffect = {
    * 内容省略时按 `-1` 处理，兼容开局注入的静态效果。
    */
   duration: number;
-  /** 属性调整；已归一化为完整 `Stats`，只有 `EFFECT_STAT_KEYS` 会是非 0 值。 */
+  /** 属性调整；已归一化为完整 `Stats`，只有白名单键会是非 0 值。 */
   stats: Stats;
   /** 省略等于 `static`。 */
   mode?: StatusEffectMode;
@@ -66,7 +66,7 @@ export type StatusEffectInput = Omit<StatusEffect, "stats" | "duration"> & {
 /** 效果的中文名；面板与提示词共用这一份。 */
 export const STATUS_EFFECT_LABEL = "状态效果";
 
-/** v1 允许调整的属性：只放行有结算读点的源属性。 */
+/** 默认允许调整的属性；运行时可被 `effect-stats` 插件覆盖。 */
 export const EFFECT_STAT_KEYS = ["strength", "agility"] as const;
 
 /** 省略 `mode` 等于 static；物化时统一成显式值，避免等价判定被 `undefined` 干扰。 */
@@ -113,11 +113,14 @@ export function statusEffectDuration(effect: StatusEffect): number {
  * 白名单而不是 `addStats` 的整块相加，是最后一道兜底：即使内容校验被绕过、终值或
  * 智慧混进了 `stats`，也不会从效果这里流出——角色不存终值这条口径不靠调用方自觉。
  */
-export function statusEffectSources(effects: readonly StatusEffect[]): Stats {
+export function statusEffectSources(
+  effects: readonly StatusEffect[],
+  allowed: readonly StatKey[] = EFFECT_STAT_KEYS,
+): Stats {
   const total: Stats = { ...EMPTY_STATS };
   for (const effect of effects) {
     const stats = toStats(effect.stats);
-    for (const key of EFFECT_STAT_KEYS) {
+    for (const key of allowed) {
       total[key] += stats[key];
     }
   }

@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { actors, items } from "../../db/schema";
 import { resolveAppearance } from "../agents/appearance/form";
 import { GameError } from "../errors";
 import { toStats } from "../kernel/attributes";
 import { toStatusEffect } from "../kernel/status-effects";
 import { buildActorSystemPrompt, createActorMemory } from "../memory";
+import { combatReadoutOf } from "../numbers/readout";
+import { resolveGameplayRules } from "../numbers/rules";
 import { recordAppearance } from "../persistence/appearances";
 import { ALIVE_CONDITION_KEY, recordConditions } from "../persistence/conditions";
 import { allocateEntitySeq } from "../persistence/entity-seq";
@@ -42,6 +45,7 @@ export async function createActors(
   const actorRefs = new Map<string, OpeningActorRef>();
   const prompts: PromptDump[] = [];
   const { gameId, worldId, world, stageIds, now } = input;
+  const rules = resolveGameplayRules(world.gameplayRules);
   let playerActor: OpeningActorRef | undefined;
 
   for (const actor of world.actors) {
@@ -109,6 +113,23 @@ export async function createActors(
       await tx
         .insert(items)
         .values({ ...itemValues(item, await allocateEntitySeq(tx, gameId)), actorId });
+    }
+
+    // 初始生命也读本局上限：省略 hp 时满血，显式 hp 不超过上限。
+    const stats = toStats(actor.stats);
+    const statusEffects = (actor.statusEffects ?? []).map(toStatusEffect);
+    const readout = combatReadoutOf(
+      {
+        stats,
+        equipment: actor.equipment ?? {},
+        items: actor.inventory.map((item) => ({ name: item.name, stats: toStats(item.stats) })),
+        statusEffects,
+      },
+      rules,
+    );
+    const initialHp = Math.min(actor.hp ?? readout.maxHp, readout.maxHp);
+    if (initialHp !== (actor.hp ?? stats.maxHp)) {
+      await tx.update(actors).set({ hp: initialHp }).where(eq(actors.id, actorId));
     }
 
     const prompt = buildActorSystemPrompt(

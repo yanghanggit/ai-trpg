@@ -1,11 +1,12 @@
-import { addStats, finalsOf, type Stats, sourcesOf } from "../kernel/attributes";
-import { type StatusEffect, statusEffectSources } from "../kernel/status-effects";
+import type { StatKey, Stats } from "../kernel/attributes";
+import { EFFECT_STAT_KEYS, type StatusEffect, statusEffectSources } from "../kernel/status-effects";
 import type { EquipmentSlots } from "../kernel/types";
+import type { PluginRef } from "../rule-plugins";
+import { GAMEPLAY_RULES } from "./rules";
+import { resolveSourcePool, type SourcePool } from "./source-pool";
 
 /**
- * 角色现值与装备终值的收集；纯函数，不读库。
- *
- * 源属性归角色，终值只来自道具；换算归 `combat.ts`。
+ * 把角色、穿戴与状态效果整理成 `source-pool` 的输入；纯函数，不读库。
  */
 
 /** 穿戴或本次动用的道具；数据库行与运行时状态都满足。 */
@@ -19,20 +20,39 @@ export type Wearer = {
   readonly statusEffects: readonly StatusEffect[];
 };
 
-export function effectiveSourcesOf(wearer: Wearer): Stats {
-  return addStats(
-    sourcesOf(wearer.stats),
-    ...wornItemsOf(wearer).map((item) => sourcesOf(item.stats)),
-    statusEffectSources(wearer.statusEffects),
+export function sourcePoolOf(
+  wearer: Wearer,
+  effectStats: readonly StatKey[] = EFFECT_STAT_KEYS,
+  instrument?: Wearable,
+  rule: PluginRef = GAMEPLAY_RULES.sourcePool,
+): SourcePool {
+  const extra = instrument === undefined || isWorn(wearer, instrument) ? undefined : instrument;
+  return resolveSourcePool(
+    {
+      actor: wearer.stats,
+      worn: wornItemsOf(wearer).map((item) => item.stats),
+      effects: statusEffectSources(wearer.statusEffects, effectStats),
+      ...(extra === undefined ? {} : { instrument: extra.stats }),
+    },
+    rule,
   );
 }
 
+export function effectiveSourcesOf(
+  wearer: Wearer,
+  effectStats: readonly StatKey[] = EFFECT_STAT_KEYS,
+  rule: PluginRef = GAMEPLAY_RULES.sourcePool,
+): Stats {
+  return sourcePoolOf(wearer, effectStats, undefined, rule).sources;
+}
+
 /** `instrument` 不在穿戴槽时补入一次；在穿道具不分类别。 */
-export function equipmentFinalsOf(wearer: Wearer, instrument?: Wearable): Stats {
-  const worn = wornItemsOf(wearer);
-  const extras =
-    instrument === undefined || isWorn(wearer, instrument) ? [] : [finalsOf(instrument.stats)];
-  return addStats(...worn.map((item) => finalsOf(item.stats)), ...extras);
+export function equipmentFinalsOf(
+  wearer: Wearer,
+  instrument?: Wearable,
+  rule: PluginRef = GAMEPLAY_RULES.sourcePool,
+): Stats {
+  return sourcePoolOf(wearer, EFFECT_STAT_KEYS, instrument, rule).finals;
 }
 
 function wornItemsOf(wearer: Wearer): readonly Wearable[] {

@@ -1,3 +1,4 @@
+import type { GameplayRules } from "../numbers/rules";
 import type { Stats } from "./attributes";
 import type { MessagePayload } from "./message-payload";
 import type { StatusEffect, StatusEffectInput } from "./status-effects";
@@ -695,6 +696,8 @@ export type WorldState = {
   globalRules: string;
   /** 开局时定档的世界职能宪法：每个职能一份完整 system prompt，运行时直接用。 */
   functionPrompts: FunctionPrompts;
+  /** 本局冻结的玩法规则快照。 */
+  gameplayRules: GameplayRules;
   actions: WorldActionKind[];
   stages: StageState[];
   /** 物理通道。 */

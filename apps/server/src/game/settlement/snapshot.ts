@@ -1,9 +1,8 @@
 import type { Stats } from "../kernel/attributes";
 import { wearerView } from "../lookup";
-import { attackPower, guardPower, unarmedAttackPower } from "../numbers/combat";
-import { effectiveSourcesOf, equipmentFinalsOf } from "../numbers/effective";
+import { combatReadoutOf } from "../numbers/readout";
 import type { ActorRow, Executor } from "../persistence/rows";
-import type { ActorSnapshot, ItemSnapshot, SettlementRole } from "./types";
+import type { ActorSnapshot, ItemSnapshot, ResolvedRules, SettlementRole } from "./types";
 
 /**
  * 全仓唯一同时读 `wearerView` 与 `actor.hp` 的地方。
@@ -21,25 +20,23 @@ export type BuildActorSnapshotInput = {
   mode: SnapshotMode;
   /** 动作发生前的隐匿状态；必须在现身之前取值。 */
   concealed: boolean;
+  /** 本次结算冻结的规则；生成攻击力时不能回退全局常量。 */
+  rules: ResolvedRules;
   /** 本次拿来动手的道具；`armed` 且未在槽里时才补它的终值。 */
   instrument?: ItemSnapshot;
 };
 
 export async function buildActorSnapshot(input: BuildActorSnapshotInput): Promise<ActorSnapshot> {
   const wearer = await wearerView(input.executor, input.actor);
-  const sources = effectiveSourcesOf(wearer);
-  const instrument =
-    input.mode === "armed" && input.instrument
-      ? { name: input.instrument.name, stats: input.instrument.stats }
-      : undefined;
-  const finals = equipmentFinalsOf(wearer, instrument);
-
+  const readout = combatReadoutOf(wearer, input.rules.switches, {
+    mode: input.mode,
+    ...(input.mode === "armed" && input.instrument ? { instrument: input.instrument } : {}),
+  });
   const stats: Stats = {
-    ...sources,
-    // 装备的 maxHp 加成没有读取点：上限恒取角色行原值。
-    maxHp: input.actor.stats.maxHp,
-    damage: input.mode === "unarmed" ? unarmedAttackPower(sources) : attackPower(sources, finals),
-    block: guardPower(finals),
+    ...readout.sources,
+    maxHp: readout.maxHp,
+    damage: readout.damage,
+    block: readout.block,
   };
 
   return {

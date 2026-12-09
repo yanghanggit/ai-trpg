@@ -18,6 +18,7 @@ import type {
   TraversalState,
   WorldActionKind,
 } from "../kernel/types";
+import type { GameplayRules } from "../numbers/rules";
 
 export type World = {
   contentVersion: string;
@@ -34,6 +35,11 @@ export type World = {
    * 与 `globalRules` 一样属于开局快照：改代码或内容不影响已存在的局。
    */
   functionPrompts: FunctionPrompts;
+  /**
+   * 开局定档的玩法规则覆盖；省略的字段走默认，建局时归一化成完整快照。
+   * 插件只引用名字与参数，实现留在代码里。
+   */
+  gameplayRules?: Partial<GameplayRules>;
   stages: readonly Stage[];
   passages: readonly Passage[];
   actors: readonly Actor[];

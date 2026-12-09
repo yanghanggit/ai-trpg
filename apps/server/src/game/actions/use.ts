@@ -9,7 +9,7 @@ import { appendItemObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedUse } from "../settle-plan/types";
-import { applyItemAction } from "../settlement";
+import { applyItemAction, type ResolvedRules } from "../settlement";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildUseTool(
@@ -217,6 +217,7 @@ export async function applyUse(
   now: Date,
   address: AddressLookup,
   ambush = false,
+  rules: ResolvedRules,
   trace?: TraceContext,
 ) {
   const targetAnchor = resolved.targetStage ? resolved.targetAnchor : undefined;
@@ -232,6 +233,7 @@ export async function applyUse(
     ...(targetAnchor ? { targetAnchor } : {}),
     now,
     address,
+    rules,
     ...(ambush ? { ambush: true } : {}),
     ...(trace ? { trace } : {}),
   });

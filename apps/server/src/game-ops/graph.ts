@@ -20,6 +20,7 @@ import {
   readActionOrder,
 } from "../game";
 import type { GameStatus, TraversalState } from "../game/kernel/types";
+import { combatReadoutOf } from "../game/numbers/readout";
 
 /** 通道的通行状态；`sealed` 表示剧情相连但此刻过不去。 */
 export type GameGraphPassageStatus = "open" | "sealed";
@@ -180,7 +181,7 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
         name: actor.name,
         stageId: stage.id,
         hp: actor.hp,
-        maxHp: actor.stats.maxHp,
+        maxHp: combatReadoutOf(actor, state.world.gameplayRules).maxHp,
         stats: actor.stats,
         concealed: actor.concealed,
         isDefaultPlayerActor: actor.isDefaultPlayerActor,

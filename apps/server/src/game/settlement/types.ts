@@ -14,7 +14,7 @@ export type ActorSnapshot = Readonly<{
   role: SettlementRole;
   actorId: string;
   name: string;
-  /** `damage` 是生成规则算好的攻击力，`block` 是格挡，`maxHp` 取角色行原值。 */
+  /** `damage` 是生成规则算好的攻击力，`block` 是格挡，`maxHp` 是本局规则算出的上限。 */
   stats: Stats;
   /** 当前生命；伤害截断、吸血与「血量差」类规则都读它。 */
   hp: number;

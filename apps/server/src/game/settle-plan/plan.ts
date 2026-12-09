@@ -23,6 +23,8 @@ import { advanceGameClock, bumpGameVersion } from "../persistence/games";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import { upsertSignatureName } from "../persistence/signature-names";
 import { describeRoute, describeRouteFailure, loadRouteWorld } from "../route";
+import { resolveRules } from "../settlement/resolved-rules";
+import type { ResolvedRules } from "../settlement/types";
 import { resolvePlan } from "./resolve";
 import { describeMemoryState } from "./state-snapshot";
 import type { DeathTrigger, ResolvedAction, SettlePlanResult } from "./types";
@@ -65,6 +67,7 @@ async function applyResolvedAction(
   now: Date,
   address: AddressLookup,
   ambush: boolean,
+  rules: ResolvedRules,
   trace?: TraceContext,
 ): Promise<ActionResult> {
   const context: ApplyContext = {
@@ -74,6 +77,7 @@ async function applyResolvedAction(
     now,
     address,
     ...(ambush ? { ambush: true } : {}),
+    rules,
     ...(trace ? { trace } : {}),
   };
   return actionSpec(resolved.kind).apply(context, resolved);
@@ -132,6 +136,7 @@ export async function settlePlan(
     if (!world) {
       throw new GameError("invalid_state", `游戏缺少 world: ${gameId}`);
     }
+    const rules = resolveRules({ switches: world.gameplayRules ?? undefined });
     const [actorRow] = await tx
       .select({ actor: actors, stage: stages })
       .from(actors)
@@ -286,6 +291,7 @@ export async function settlePlan(
         now,
         address,
         revealed,
+        rules,
         trace,
       );
       const stagePolicy = spec.needsStage;

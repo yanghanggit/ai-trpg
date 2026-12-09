@@ -6,7 +6,7 @@ import type { BrawlAction } from "../kernel/types";
 import { assertNotSelf } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedBrawl } from "../settle-plan/types";
-import { applyUnarmedAction } from "../settlement";
+import { applyUnarmedAction, type ResolvedRules } from "../settlement";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -66,6 +66,7 @@ export async function applyBrawl(
   now: Date,
   address: AddressLookup,
   ambush = false,
+  rules: ResolvedRules,
   trace?: TraceContext,
 ) {
   return applyUnarmedAction({
@@ -76,6 +77,7 @@ export async function applyBrawl(
     target: resolved.target,
     now,
     address,
+    rules,
     ...(ambush ? { ambush: true } : {}),
     ...(trace ? { trace } : {}),
   });

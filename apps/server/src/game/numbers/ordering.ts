@@ -1,5 +1,6 @@
-import type { Wearer } from "./effective";
-import { effectiveSourcesOf } from "./effective";
+import { orderActorsWith } from "./agility-order";
+import { effectStatKeysOf } from "./effect-stats";
+import { sourcePoolOf, type Wearer } from "./effective";
 import { GAMEPLAY_RULES, type GameplayRules } from "./rules";
 
 /**
@@ -24,16 +25,14 @@ export function orderActors(
   actors: readonly ActionOrderCandidate[],
   rules: GameplayRules = GAMEPLAY_RULES,
 ): OrderedActor[] {
-  return actors
-    .filter((actor) => actor.hp > 0)
-    .map((actor) => ({
-      actorId: actor.id,
+  return orderActorsWith(
+    actors.map((actor) => ({
+      id: actor.id,
       seq: actor.seq,
-      agility: effectiveSourcesOf(actor).agility,
-    }))
-    .sort(
-      (left, right) =>
-        (rules.actionOrderByAgility ? right.agility - left.agility : 0) || left.seq - right.seq,
-    )
-    .map(({ actorId, agility }) => ({ actorId, agility }));
+      hp: actor.hp,
+      agility: sourcePoolOf(actor, effectStatKeysOf(rules.effectStats), undefined, rules.sourcePool)
+        .sources.agility,
+    })),
+    rules.actionOrder,
+  ).map(({ actorId, agility }) => ({ actorId, agility }));
 }

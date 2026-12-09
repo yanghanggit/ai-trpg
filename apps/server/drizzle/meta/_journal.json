@@ -5,15 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1796648539834,
+      "when": 1796824504573,
       "tag": "0000_baseline",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1796789088558,
-      "tag": "0001_quick_adam_warlock",
       "breakpoints": true
     }
   ]

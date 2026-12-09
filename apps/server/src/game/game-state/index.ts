@@ -28,6 +28,7 @@ import type {
   StageState,
   StageVisitState,
 } from "../kernel/types";
+import { resolveGameplayRules } from "../numbers/rules";
 import { listCurrentConditions } from "../persistence/conditions";
 import { latestMessageSequence, listGameMessages } from "../persistence/game-messages";
 import { findGame } from "../persistence/games";
@@ -331,6 +332,7 @@ function assembleState(rows: StateRows): GameStateSlice {
       campaignSetting: rows.world.campaignSetting,
       globalRules: rows.world.globalRules,
       functionPrompts: rows.world.functionPrompts,
+      gameplayRules: resolveGameplayRules(rows.world.gameplayRules ?? undefined),
       actions: rows.world.actions,
       stages,
       passages,

@@ -36,6 +36,7 @@ import type {
   WorldActionKind,
   WorldFunction,
 } from "../game/kernel/types";
+import type { GameplayRules } from "../game/numbers/rules";
 import type { AppearanceInput } from "../game/persistence/appearances";
 import type { ConditionInput } from "../game/persistence/conditions";
 import type { DialogueActionKind, DialogueCategory } from "../game/persistence/dialogue-blocks";
@@ -137,6 +138,8 @@ export const worlds = pgTable(
     globalRules: text("global_rules").notNull(),
     /** 开局定档的世界职能宪法：职能 → 完整 system prompt；与 global_rules 一样是快照。 */
     functionPrompts: jsonb("function_prompts").$type<Record<WorldFunction, string>>().notNull(),
+    /** 建局时归一化的玩法规则快照；旧局为空，读取时回退默认。 */
+    gameplayRules: jsonb("gameplay_rules").$type<GameplayRules>(),
     actions: jsonb("actions").$type<WorldActionKind[]>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

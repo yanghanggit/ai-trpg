@@ -6,7 +6,8 @@
 import type { Command } from "commander";
 import { z } from "zod";
 import { DEEPSEEK_SERVICE } from "../../../deepseek";
-import { EFFECT_STAT_KEYS, type StatusEffectInput } from "../../../game/kernel/status-effects";
+import { SOURCE_STAT_KEYS } from "../../../game/kernel/attributes";
+import type { StatusEffectInput } from "../../../game/kernel/status-effects";
 import { grantStatusEffect } from "../../../game-ops";
 import {
   actorOption,
@@ -50,7 +51,7 @@ function parseOps(raw: readonly string[] | undefined): StatusEffectInput["ops"] 
   });
 }
 
-/** `--stat strength=1`：只收有结算读点的源属性，写别的直接拒绝。 */
+/** `--stat strength=1`：先收源属性；是否在本局白名单里由 `grantStatusEffect` 校验。 */
 function parseStats(raw: readonly string[] | undefined): StatusEffectInput["stats"] {
   if (raw === undefined) {
     return undefined;
@@ -61,11 +62,11 @@ function parseStats(raw: readonly string[] | undefined): StatusEffectInput["stat
     const amount = Number(value);
     if (
       key === undefined ||
-      !(EFFECT_STAT_KEYS as readonly string[]).includes(key) ||
+      !(SOURCE_STAT_KEYS as readonly string[]).includes(key) ||
       !Number.isFinite(amount)
     ) {
       throw new UsageError(
-        `--stat 需要 <属性>=<数值>，属性限 ${EFFECT_STAT_KEYS.join("/")}；收到 ${item}`,
+        `--stat 需要 <源属性>=<数值>，属性限 ${SOURCE_STAT_KEYS.join("/")}；收到 ${item}`,
       );
     }
     stats[key] = amount;

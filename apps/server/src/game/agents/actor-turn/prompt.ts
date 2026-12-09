@@ -13,7 +13,7 @@ import {
 import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import type { ActionKind, CommunicationKind } from "../../kernel/types";
 import { isAlive } from "../../lookup";
-import { effectiveSourcesOf } from "../../numbers";
+import { combatReadoutOf } from "../../numbers/readout";
 import { describeStageAnchors } from "../../stage-state/describe";
 import type { ActorTurnContext } from "./context";
 import { renderStageEnvironmentForActor, sealedVisitedStageRefsForActor } from "./observed-stage";
@@ -36,7 +36,7 @@ export function renderActorTurnInput(
 function renderEnvironment(context: ActorTurnContext): string {
   const { state, current } = context;
   const { actor, stage } = current;
-  const shown = effectiveSourcesOf(actor);
+  const shown = combatReadoutOf(actor, state.world.gameplayRules);
   // 只列名字：数值已并入力量 / 敏捷，写第二遍会让模型重复计算。
   const effectNote =
     actor.statusEffects.length === 0
@@ -65,7 +65,7 @@ ${stage.name}
 ${renderStageEnvironmentForActor(state, current)}
 
 ## 你的状态
-${actor.name}（你的引用：${context.selfHandle}）| HP ${actor.hp}/${actor.stats.maxHp} | ${STAT_LABELS.strength} ${shown.strength} | ${STAT_LABELS.agility} ${shown.agility}${effectNote}
+${actor.name}（你的引用：${context.selfHandle}）| HP ${actor.hp}/${shown.maxHp} | ${STAT_LABELS.strength} ${shown.sources.strength} | ${STAT_LABELS.agility} ${shown.sources.agility}${effectNote}
 
 ## 同舞台角色（只列你看得见的角色与穿戴）
 ${renderActorList(context)}

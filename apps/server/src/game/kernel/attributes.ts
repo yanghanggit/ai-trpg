@@ -18,7 +18,7 @@ import { z } from "zod";
  * `wisdom`（智慧）目前没有任何读取点——写进内容也不会影响游戏。
  *
  * 这些读点与换算属玩法数值层（`numbers/`），不是属性本身的性质：哪个字段影响什么
- * 由 `numbers/rules.ts` 的开关决定，数据块只保证一份形状。
+ * 由 `numbers/rules.ts` 的规则表（含插件引用）决定，数据块只保证一份形状。
  *
  * 字段按所有者分两层：`maxHp` / `strength` / `wisdom` / `agility` 是角色拥有的源属性
  * （装备写它们是对穿戴者的加成），`damage` / `block` 是道具固有的终值——角色身上那

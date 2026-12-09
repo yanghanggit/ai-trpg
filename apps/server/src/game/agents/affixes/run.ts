@@ -12,7 +12,7 @@ import { MAX_AFFIX_WITNESSES } from "../../kernel/limits";
 import { isAlive, stageAddressLookup } from "../../lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
-import { effectiveSourcesOf, equipmentFinalsOf, guardPower } from "../../numbers";
+import { combatReadoutOf } from "../../numbers/readout";
 import { loadActorByNameInStage, loadActorWithStage } from "../../persistence/actors";
 import { bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { loadActorItem } from "../../persistence/items";
@@ -112,6 +112,7 @@ async function evaluateAffix(
     affixes.map((affix) => affix.name),
     stage.anchors.map((anchor) => anchor.label),
   );
+  const actorReadout = combatReadoutOf(actor, state.world.gameplayRules);
   const operations: AffixOperation[] = [];
   let submitted = false;
   const loop = await agentLoop({
@@ -119,7 +120,7 @@ async function evaluateAffix(
     inputMessage: buildAffixPrompt({
       actorName: actor.name,
       // 面板给源属性；终值不在角色身上，攻击力由静态结算现算。
-      actorStats: effectiveSourcesOf(actor),
+      actorStats: actorReadout.sources,
       itemName: item.name,
       itemDescription: item.description,
       itemStats: item.stats,
@@ -130,14 +131,17 @@ async function evaluateAffix(
       ...(request.outcomes ? { outcomes: request.outcomes } : {}),
       terminalToolName: tools.submitAffix.function.name,
       stageName: stage.name,
-      targets: targets.map((target) => ({
-        name: target.name,
-        form: target.signature.form,
-        appearance: target.appearance.text,
-        block: guardPower(equipmentFinalsOf(target)),
-        hp: `${target.hp}/${target.stats.maxHp}`,
-        ...(request.outcomes ? findOutcome(request.outcomes, target.id) : {}),
-      })),
+      targets: targets.map((target) => {
+        const readout = combatReadoutOf(target, state.world.gameplayRules);
+        return {
+          name: target.name,
+          form: target.signature.form,
+          appearance: target.appearance.text,
+          block: readout.block,
+          hp: `${target.hp}/${readout.maxHp}`,
+          ...(request.outcomes ? findOutcome(request.outcomes, target.id) : {}),
+        };
+      }),
     }),
     messages: [{ type: "system", content: buildAffixSystemPrompt(state.world) }],
     tools: [tools.damageTarget, tools.recordWitness, tools.submitAffix],
@@ -329,13 +333,14 @@ async function settleAffix(
     }
     const now = new Date();
     const address = await stageAddressLookup(tx, gameId, request.actorId, actorRow.stage.id);
-    const rules = resolveRules();
+    const rules = resolveRules({ switches: world.gameplayRules ?? undefined });
     const initiator = await buildActorSnapshot({
       executor: tx as Executor,
       actor: actorRow.actor,
       role: "initiator",
       mode: "armed",
       concealed: false,
+      rules,
       instrument: itemRow,
     });
     const feedbacks: string[] = [];
@@ -412,6 +417,7 @@ async function settleAffix(
         role: "affected",
         mode: "armed",
         concealed: false,
+        rules,
       });
       const outcome = settleAdditionalDamage({
         initiator,

@@ -14,6 +14,7 @@ import {
   type StatusEffectInput,
   toStatusEffect,
 } from "../game/kernel/status-effects";
+import { effectStatKeysOf } from "../game/numbers/effect-stats";
 import { loadActorForUpdate, setActorStatusEffects } from "../game/persistence/actors";
 import { appendPublicMessage } from "../game/persistence/game-messages";
 import { bumpGameVersion } from "../game/persistence/games";
@@ -43,6 +44,12 @@ export async function grantStatusEffect(
     throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
   }
   const { actor, stage } = findActorByName(state, actorRef);
+  const allowed = new Set<string>(effectStatKeysOf(state.world.gameplayRules.effectStats));
+  for (const [key, value] of Object.entries(input.stats ?? {})) {
+    if (value !== 0 && !allowed.has(key)) {
+      throw new GameError("invalid_state", `状态效果不能调整 ${key}：不在本局白名单里`);
+    }
+  }
   const effect = toStatusEffect(input);
 
   const statusEffects = await db.transaction(async (tx) => {

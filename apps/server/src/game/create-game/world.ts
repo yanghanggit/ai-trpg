@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { gamePlayers, games, worlds } from "../../db/schema";
 import { buildWorldSystemPrompt, createWorldMemory } from "../memory";
+import { resolveGameplayRules } from "../numbers/rules";
 import { allocateEntitySeq } from "../persistence/entity-seq";
 import type { Executor } from "../persistence/rows";
 import type { World } from "../world-definition";
@@ -38,6 +39,7 @@ export async function createGameWorld(
     campaignSetting: world.campaignSetting,
     globalRules: world.globalRules,
     functionPrompts: world.functionPrompts,
+    gameplayRules: resolveGameplayRules(world.gameplayRules),
     actions: [...world.actions],
   });
 

@@ -7,7 +7,7 @@ import type { StrikeAction } from "../kernel/types";
 import { assertNotSelf, resolveEquippedItems } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedStrike } from "../settle-plan/types";
-import { applyItemAction } from "../settlement";
+import { applyItemAction, type ResolvedRules } from "../settlement";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -87,6 +87,7 @@ export async function applyStrike(
   now: Date,
   address: AddressLookup,
   ambush = false,
+  rules: ResolvedRules,
   trace?: TraceContext,
 ) {
   const applied = await applyItemAction({
@@ -99,6 +100,7 @@ export async function applyStrike(
     target: resolved.target,
     now,
     address,
+    rules,
     ...(ambush ? { ambush: true } : {}),
     ...(trace ? { trace } : {}),
   });

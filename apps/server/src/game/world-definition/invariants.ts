@@ -1,7 +1,9 @@
 import type { z } from "zod";
 import { findStageNameLeaks, findTextLeaks, NAME_MARKER_PATTERN } from "../kernel/addressing";
 import { FINAL_STAT_KEYS, STAT_KEYS } from "../kernel/attributes";
-import { EFFECT_STAT_KEYS, type StatusEffectInput } from "../kernel/status-effects";
+import type { StatusEffectInput } from "../kernel/status-effects";
+import { effectStatKeysOf } from "../numbers/effect-stats";
+import { GAMEPLAY_RULES } from "../numbers/rules";
 import type { Actor, World } from "../world-definition";
 
 /**
@@ -25,6 +27,9 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
   checkPassages(world, ctx);
   const actorNames = world.actors.map((actor) => actor.name);
   const stageNames = world.stages.map((stage) => stage.name);
+  const effectStatKeys = effectStatKeysOf(
+    world.gameplayRules?.effectStats ?? GAMEPLAY_RULES.effectStats,
+  );
   // 环境文本只能点名「从本舞台走得到的舞台」；未通的通道对面叫什么，要靠发现与对话浮出来。
   const visibleStageNames = (stageKey: string): Set<string> => {
     const visible = new Set<string>();
@@ -145,7 +150,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
     checkStatusEffects(
       actor.statusEffects,
       ["actors", index, "statusEffects"],
-      { actorNames, stageNames },
+      { actorNames, stageNames, effectStatKeys },
       ctx,
     );
     checkActorStageNames(actor, index, visitedStageKeys(world), visibleStageNames, stageNames, ctx);
@@ -324,10 +329,14 @@ function visitedStageKeys(world: World): Map<string, Set<string>> {
 function checkStatusEffects(
   effects: readonly StatusEffectInput[] | undefined,
   path: readonly (string | number)[],
-  names: { actorNames: readonly string[]; stageNames: readonly string[] },
+  names: {
+    actorNames: readonly string[];
+    stageNames: readonly string[];
+    effectStatKeys: readonly string[];
+  },
   ctx: z.RefinementCtx,
 ): void {
-  const allowed = new Set<string>(EFFECT_STAT_KEYS);
+  const allowed = new Set<string>(names.effectStatKeys);
   const seenKeys = new Set<string>();
   effects?.forEach((effect, index) => {
     const effectPath = [...path, index];
@@ -371,7 +380,7 @@ function checkStatusEffects(
       }
       ctx.addIssue({
         code: "custom",
-        message: `状态效果不能调整 ${key}：v1 只调整有读点的源属性（${EFFECT_STAT_KEYS.join("/")}）`,
+        message: `状态效果不能调整 ${key}：本局白名单是（${names.effectStatKeys.join("/")}）`,
         path: [...effectPath, "stats", key],
       });
     }
