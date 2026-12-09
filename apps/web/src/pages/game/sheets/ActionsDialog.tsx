@@ -6,7 +6,9 @@ import Dialog from "./Dialog";
  * 可用动作清单：一行一个，只回答「此刻能做什么」，也是完整清单
  * （四个不做牌的动作也在）。
  *
- * 与手牌同一个说法：短名在前，说明在其下。不选目标、不提交、不摆候选。
+ * 与手牌同一个说法：短名在前，标识与说明随后。不选目标、不提交、不摆候选。
+ *
+ * 这份清单是兜底读数，标识只写在这里（手牌与详情都不写）：将来整块藏掉也不影响别的面。
  */
 export default function ActionsDialog({
   actions,
@@ -36,6 +38,7 @@ export default function ActionsDialog({
             <li key={action.kind} className="actions__row">
               <div className="actions__head">
                 <span className="actions__name">{action.name}</span>
+                <code className="actions__kind">{action.kind}</code>
                 <span className="actions__source">{actionSourceLabel(action.source)}</span>
               </div>
               <p className="actions__summary">{action.summary}</p>

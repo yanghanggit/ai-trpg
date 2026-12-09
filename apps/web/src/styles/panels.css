@@ -36,6 +36,14 @@
   font-weight: 600;
 }
 
+/* 标识紧贴短名：同一件东西的另一种写法（界面上说「说话」，代码里叫 `say`）。 */
+.actions__kind {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
 /* 说明排在短名下面一行：它是一句解释，不是第二行标题。 */
 .actions__summary {
   margin: 3px 0 0;

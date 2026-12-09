@@ -51,14 +51,17 @@ function renderDialog(overrides: Partial<Parameters<typeof ActionsDialog>[0]> = 
 }
 
 describe("可用动作清单", () => {
-  it("一行一个动作：短名、说明、来源，仅此三样", () => {
+  it("一行一个动作：短名、标识、说明、来源，仅此四样", () => {
     renderDialog();
 
     // 与手牌同一个说法：短名在前，说明在其下。
     expect(screen.getByText("说话")).toBeInTheDocument();
     expect(screen.getByText("对目标公开说话，舞台内所有角色都会听见")).toBeInTheDocument();
-    // 标识符只活在代码里，不上界面。
-    expect(screen.queryByText("say")).not.toBeInTheDocument();
+    // 标识紧贴短名：界面说「说话」，代码里叫 `say`，两个都写上。
+    expect(screen.getByText("say")).toBeInTheDocument();
+    for (const kind of ["strike", "cleave", "use"]) {
+      expect(screen.getByText(kind)).toBeInTheDocument();
+    }
     // 来源分三种，各写各的。
     expect(screen.getByText("武器 · 拾骨钩")).toBeInTheDocument();
     expect(screen.getByText("随身 · 旧骨哨")).toBeInTheDocument();
