@@ -5,8 +5,11 @@ import {
   EMPTY_DRAFT,
   planMove,
   plannedMoveOf,
+  plannedPickupOf,
+  planPickup,
   removePlanned,
   unplanMove,
+  unplanPickup,
 } from "./turnDraft";
 import { describePlan, toRequest } from "./turnPlan";
 
@@ -19,6 +22,9 @@ const towerMove = moveTo({
   name: "守夜塔",
   ref: "#4",
 });
+
+/** 柜台上的那只罐子：服务端按锚点标签与道具名寻址。 */
+const jarPickup = { anchor: "柜台", item: "封口的陶罐" };
 
 describe("turnDraft", () => {
   it("攒一趟：同一份草稿里动作唯一，再攒是替换", () => {
@@ -56,22 +62,39 @@ describe("turnDraft", () => {
     // 找不到的 key 不改变草稿。
     expect(removePlanned(draft, "move:st9")).toBe(draft);
   });
+
+  it("拾取占的是同一格：再拾一件是替换，撤回只撤这一项", () => {
+    const once = planPickup(EMPTY_DRAFT, jarPickup);
+    expect(plannedPickupOf(once)).toEqual(jarPickup);
+    const twice = planPickup(once, { anchor: "炉膛", item: "火钳" });
+    expect(twice.actions).toHaveLength(1);
+    expect(plannedPickupOf(twice)?.item).toBe("火钳");
+
+    const withName = addCognition(twice, "#2", "卡尔");
+    const back = unplanPickup(withName);
+    expect(plannedPickupOf(back)).toBeNull();
+    expect(back.cognition).toHaveLength(1);
+  });
+
+  it("先占的赢：已经定了走，拾取就写不进来（反过来也一样）", () => {
+    const moving = planMove(EMPTY_DRAFT, towerMove);
+    expect(planPickup(moving, jarPickup)).toBe(moving);
+
+    const picking = planPickup(EMPTY_DRAFT, jarPickup);
+    expect(planMove(picking, towerMove)).toBe(picking);
+    expect(plannedMoveOf(picking)).toBeNull();
+  });
 });
 
 describe("describePlan", () => {
   it("空草稿：等待", () => {
-    const plan = describePlan(EMPTY_DRAFT, "free");
-    expect(plan.parts).toEqual(["等待"]);
-    expect(plan.items).toHaveLength(0);
+    expect(describePlan(EMPTY_DRAFT, "free").parts).toEqual(["等待"]);
   });
 
   it("攒下的一趟：键上写目的地", () => {
     const plan = describePlan(draftWith({ move: towerMove }), "free");
     expect(plan.parts).toEqual(["去 守夜塔"]);
     expect(plan.hint).toContain("结束本回合");
-    expect(plan.items).toEqual([
-      { key: "move:st2", kind: "move", text: "去 守夜塔", detail: "从塔门出去" },
-    ]);
   });
 
   it("攒下的东西都在键上，不只报一项", () => {
@@ -80,25 +103,34 @@ describe("describePlan", () => {
       "free",
     );
     expect(plan.parts).toEqual(["去 守夜塔", "记下 1 个称呼"]);
-    expect(plan.items.map((item) => item.text)).toEqual(["去 守夜塔", "记下 卡尔"]);
-    expect(plan.quota.used).toEqual({ nonDialogue: 1, dialogue: 0, cognition: 1 });
+  });
+
+  it("攒下的一次拾取：键上写拾哪一件", () => {
+    const plan = describePlan(planPickup(EMPTY_DRAFT, jarPickup), "free");
+    expect(plan.parts).toEqual(["拾起 封口的陶罐"]);
+    expect(plan.hint).toContain("从柜台上拾起封口的陶罐");
   });
 
   it("欠外观：键上只有这一回合真正会发生的事，攒下的那一趟不提", () => {
-    const plan = describePlan(
-      draftWith({ move: towerMove, names: [{ target: "#2", name: "卡尔" }] }),
-      "wearOnly",
-    );
+    const draft = draftWith({ move: towerMove, names: [{ target: "#2", name: "卡尔" }] });
+    const plan = describePlan(draft, "wearOnly");
     expect(plan.parts).toEqual(["更新外观", "记下 1 个称呼"]);
     expect(plan.hint).toBe("这一身换上并结束本回合");
-    // 草稿本身没被销毁：清单里那一趟还在。
-    expect(plan.items.map((item) => item.key)).toEqual(["move:st2", "cognition:#2"]);
+    // 草稿本身没被销毁：那一趟与那条认知都还在。
+    expect(draft.actions.map((action) => action.key)).toEqual(["move:st2"]);
+    expect(draft.cognition).toHaveLength(1);
   });
 });
 
 describe("toRequest", () => {
   it("空草稿是一次真实的回合：wait，不是空记录", () => {
     expect(toRequest(EMPTY_DRAFT, "free")).toEqual({ actions: [{ kind: "wait" }] });
+  });
+
+  it("拾取按锚点标签与道具名提交", () => {
+    expect(toRequest(planPickup(EMPTY_DRAFT, jarPickup), "free")).toEqual({
+      actions: [{ kind: "pickup", anchor: "柜台", item: "封口的陶罐" }],
+    });
   });
 
   it("攒下的一趟按目的地提交，称呼搭车", () => {

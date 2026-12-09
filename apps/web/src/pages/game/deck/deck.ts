@@ -88,6 +88,28 @@ export function reconcile(rows: DeckRows, cards: readonly DeckCard[]): DeckRows 
 }
 
 /**
+ * 钉在第一行的牌：整理规则不知道牌种，钉哪些由调用方按 id 给出。
+ *
+ * 本来就在第一行的保持原位；跑到别行的收回来，按原来的先后接在第一行末尾。
+ */
+export function pinFirstRow(rows: DeckRows, pinned: ReadonlySet<string>): DeckRows {
+  if (pinned.size === 0) {
+    return rows;
+  }
+  const stray = rows.flatMap((row, index) =>
+    index === 0 ? [] : row.filter((id) => pinned.has(id)),
+  );
+  if (stray.length === 0) {
+    return rows;
+  }
+  const next = rows.map((row, index) =>
+    index === 0 ? [...row] : row.filter((id) => !pinned.has(id)),
+  );
+  next[0] = [...(next[0] ?? []), ...stray];
+  return next;
+}
+
+/**
  * 把一张卡移到某一行某个位置。
  *
  * `toIndex` 是**移动前**目标行里的插入位置（落在一张卡左边就是那张卡的下标，

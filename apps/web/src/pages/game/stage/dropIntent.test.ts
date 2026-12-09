@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { innFixtures } from "../../../mock/fixtures/brokenBridgeInn";
 import { gameViewFixtures } from "../../../test/gameViews";
-import { itemCard } from "../deck/card";
+import { actionCard, itemCard } from "../deck/card";
 import { HAND_ROW_DROP_ID, HAND_ROW_DROP_PREFIX } from "../deck/deck";
 import {
   ACTOR_PORTRAIT_DROP_ID,
+  coverDropIntent,
   dropIntent,
   PLAYER_CARD_DROP_ID,
   playerCardUnder,
@@ -25,8 +26,19 @@ if (wearableItem === undefined || plainItem === undefined) {
 const wearable = itemCard(wearableItem);
 const plain = itemCard(plainItem);
 
+/** 一张落在哪儿都不算拾取的牌：它只测落点，不管意图。 */
+const pickup = actionCard({
+  kind: "pickup",
+  name: "拾取",
+  summary: "拾起舞台道具",
+  source: { kind: "innate" },
+  maxTargets: 1,
+});
+/** 指针底下的那一件：锚点标签与道具名就是服务端要的两个字。 */
+const anchorItem = { anchor: "柜台", item: "短刀" };
+
 /** 一顶「没被门禁挡住」的默认；只测「这一下落在哪儿」时用它。 */
-const open = { blocked: false };
+const open = { blocked: false, overAnchorItem: null, planBlocked: false };
 
 describe("dropIntent", () => {
   it("拖到自己身上：能穿就是穿上", () => {
@@ -41,9 +53,9 @@ describe("dropIntent", () => {
 
   it("门禁挡住时不给假入口：照样作废", () => {
     // 不是自己的回合 / 正在提交 / 内容没声明换装，都由调用方算进 blocked。
-    expect(dropIntent({ overId: PLAYER_CARD_DROP_ID, card: wearable, blocked: true })).toBe(
-      "discard",
-    );
+    expect(
+      dropIntent({ overId: PLAYER_CARD_DROP_ID, card: wearable, ...open, blocked: true }),
+    ).toBe("discard");
   });
 
   it("拖进画布但没落到卡上：放弃，不当成重排", () => {
@@ -55,6 +67,46 @@ describe("dropIntent", () => {
   it("落在手牌行的落点上：交给重排那套", () => {
     expect(dropIntent({ overId: "hand-row", card: wearable, ...open })).toBe("hand");
     expect(dropIntent({ overId: "hand-row-2", card: plain, ...open })).toBe("hand");
+  });
+
+  it("拾取牌落到锚点的那一件上：写一条计划", () => {
+    expect(
+      dropIntent({
+        overId: "anchor-item:counter:knife",
+        card: pickup,
+        ...open,
+        overAnchorItem: anchorItem,
+      }),
+    ).toBe("plan-pickup");
+  });
+
+  it("非对话动作位已被占用时，拾取落不下来", () => {
+    expect(
+      dropIntent({
+        overId: "anchor-item:counter:knife",
+        card: pickup,
+        ...open,
+        overAnchorItem: anchorItem,
+        planBlocked: true,
+      }),
+    ).toBe("discard");
+  });
+
+  it("别的牌落到锚点道具上不写计划", () => {
+    // 道具拖到那一件上不是拾取；它也不该被当成重排（那边不认这个落点）。
+    expect(dropIntent({ overId: "anchor-item:counter:knife", card: plain, ...open })).not.toBe(
+      "plan-pickup",
+    );
+  });
+});
+
+describe("coverDropIntent", () => {
+  it("盖牌拖到另一件道具上：改拾那一件", () => {
+    expect(coverDropIntent({ overAnchorItem: anchorItem })).toBe("replan");
+  });
+
+  it("拖到没有接收点的地方：撤回（那一张本来就在手牌里）", () => {
+    expect(coverDropIntent({ overAnchorItem: null })).toBe("unplan");
   });
 });
 

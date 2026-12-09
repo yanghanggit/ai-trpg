@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultRows, insertionIndex, moveCard, reconcile, resolveDrop } from "./deck";
+import { defaultRows, insertionIndex, moveCard, pinFirstRow, reconcile, resolveDrop } from "./deck";
 
 const cards = [{ id: "拾骨钩" }, { id: "旧斗篷" }, { id: "半截蜡烛" }, { id: "塔门钥匙" }];
 
@@ -31,6 +31,26 @@ describe("reconcile", () => {
 
   it("行数不足时补到三行", () => {
     expect(reconcile([["拾骨钩"]], [{ id: "拾骨钩" }])).toEqual([["拾骨钩"], [], []]);
+  });
+});
+
+describe("pinFirstRow", () => {
+  it("动作牌被拖到别的行：收回来接在第一行末尾", () => {
+    expect(pinFirstRow([["刀"], ["action:say"], []], new Set(["action:say"]))).toEqual([
+      ["刀", "action:say"],
+      [],
+      [],
+    ]);
+  });
+
+  it("本来就在第一行：原地不动，顺序照玩家排的", () => {
+    const rows = [["action:say", "刀"], [], []];
+    expect(pinFirstRow(rows, new Set(["action:say"]))).toBe(rows);
+  });
+
+  it("没有钉住的牌：原样返回", () => {
+    const rows = [["刀"], [], []];
+    expect(pinFirstRow(rows, new Set())).toBe(rows);
   });
 });
 

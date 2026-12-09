@@ -19,6 +19,7 @@ import {
   runStageTurn,
   takeActorControl,
 } from "../src/game";
+import { MEMORY_KINDS } from "../src/game/memory";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { allowAllDialogue } from "./test-dialogue-judge";
 import { TEST_WORLD } from "./test-world";
@@ -73,6 +74,17 @@ class ScriptedStageService implements ChatCompletionService {
       aiMessage: { type: "ai", content: "", toolCalls },
       finishReason: "tool_calls",
       toolCalls,
+    });
+  }
+}
+
+class SpeechOnlyStageService implements ChatCompletionService {
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    // 只说话、不调任何工具：既没写动作，也没收尾。
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "……" },
+      finishReason: "stop",
     });
   }
 }
@@ -432,6 +444,30 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
       { kind: "notify_world", notification: "守烬人在门廊里找到了通往中殿的线索。" },
     ]);
     expect(result.state.game.version).toBe(1);
+  });
+
+  it("推理没落地时，驳回文案说清「什么都没落账」与下一步", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "推理没落地测试局",
+      world: TEST_WORLD,
+    });
+    const result = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
+      service: new SpeechOnlyStageService(),
+      maxRounds: 1,
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.plan).toBeNull();
+    // 被拒的回合不推时钟、不留半截状态。
+    expect(result.state.game.clock).toBe(0);
+
+    const stageMemory = (await getGameMemories(handle.db, created.game.id)).find(
+      (memory) => memory.name === "灰烬门廊",
+    );
+    const last = stageMemory?.messages.at(-1);
+    expect(last?.content).toContain("什么都没落账");
+    expect(last?.metadata).toMatchObject({ kind: MEMORY_KINDS.planFailed });
   });
 
   it("rejects an environment that names an actor in the stage", async () => {

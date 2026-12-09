@@ -3,7 +3,7 @@ import { RotateCcw } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import type { GameView } from "../../features/games/useGameView";
 import { describeStep } from "../../features/turns/stepWords";
-import { EMPTY_DRAFT, plannedMoveOf } from "../../features/turns/turnDraft";
+import { EMPTY_DRAFT, plannedMoveOf, plannedPickupOf } from "../../features/turns/turnDraft";
 import { describePlan, type TurnMode } from "../../features/turns/turnPlan";
 import { cardsOf } from "./deck/card";
 import HandRow from "./deck/HandRow";
@@ -53,6 +53,7 @@ export default function StagePage({
   actions,
   draft = EMPTY_DRAFT,
   planMove,
+  planPickup,
   addCognition,
   discardDraft,
 }: StagePageProps) {
@@ -63,7 +64,9 @@ export default function StagePage({
   const { stage } = view;
   const viewer = view.viewer;
   const cards = useMemo(() => cardsOf(viewer.items, actions), [viewer.items, actions]);
-  const deck = useDeck(cards.list);
+  // 动作牌也进整理，但只能待在第一行：钉住的 id 交给 `useDeck`。
+  const deck = useDeck(cards.all, cards.pinned);
+  const pinnedIds = useMemo(() => new Set(cards.pinned), [cards]);
   const { seatRow, reveal } = useRevealCard(deck.rows);
   /** 主角卡上的三个槽图标：穿着就亮。 */
   const wornSlots = viewer.equipmentSlots.map((slot) => ({
@@ -83,8 +86,12 @@ export default function StagePage({
   const wearsPending = viewer.appearanceStale;
   /** 这一下圆键是不是「交出去」：只有轮到自己、且这一身还欠外观时才是。 */
   const wearSubmit = wearsPending && myTurn;
-  /** 这一回合打算走的那一趟：它与换装互斥，一次只做一件事。 */
+  /** 这一回合打算走的那一趟：它与拾取、换装互斥，非对话动作只有一格。 */
   const plannedMove = plannedMoveOf(draft);
+  /** 这一回合打算拾起的那一件：同一格，与走互斥。 */
+  const plannedPickup = plannedPickupOf(draft);
+  /** 清单里没有 pickup 时不摆这张牌，也就写不出这条计划。 */
+  const pickupCard = cards.actions.find((card) => card.action.kind === "pickup") ?? null;
   /**
    * 换装的门：轮不到我、这一回合已定了要走、正在提交、内容没声明，都不许动穿戴。
    * 不是自己的回合时这一屏一律只读，那也不是错误，所以只写在提示上，不弹红字。
@@ -99,6 +106,7 @@ export default function StagePage({
     equipment === undefined ||
     offTurnNote !== null ||
     plannedMove !== null ||
+    plannedPickup !== null ||
     equipment.pending ||
     equipment.allowed?.equip === false ||
     equipment.allowed?.unequip === false;
@@ -114,6 +122,21 @@ export default function StagePage({
   const seat = useSeatDrag({
     deck,
     blocked: wearBlocked,
+    pinned: pinnedIds,
+    pickup: {
+      blocked:
+        planPickup === undefined ||
+        pickupCard === null ||
+        offTurnNote !== null ||
+        plannedMove !== null ||
+        wearSubmit ||
+        (play?.pending ?? false),
+      onPlan: (target) => planPickup?.(target),
+    },
+    onCover: {
+      onUnplan: () => planPickup?.(null),
+      onReplan: (target) => planPickup?.(target),
+    },
     onEquip: (item) => void equipItem(item),
     onUnequip: (item) => void unequipItem(item),
   });
@@ -125,7 +148,11 @@ export default function StagePage({
   const mode: TurnMode = wearsPending ? "wearOnly" : "free";
   const plan = describePlan(draft, mode);
   const moveBlocked =
-    planMove === undefined || offTurnNote !== null || wearSubmit || (play?.pending ?? false);
+    planMove === undefined ||
+    offTurnNote !== null ||
+    wearSubmit ||
+    plannedPickup !== null ||
+    (play?.pending ?? false);
   /**
    * 运行键的字：「谁 + 做什么」，一次按下就是一步。
    *
@@ -149,10 +176,8 @@ export default function StagePage({
   });
 
   const displayRows = seat.handPreview ?? deck.rows;
-  /** 第一行 = 道具 + 动作牌；二、三行只有玩家自己挪过去的道具。 */
-  const rowIds = displayRows[deck.activeRow] ?? [];
-  const handIds =
-    deck.activeRow === 0 ? [...rowIds, ...cards.actions.map((card) => card.id)] : rowIds;
+  /** 当前这一行的牌：道具与动作牌同一份行序，动作牌只会出现在第一行。 */
+  const handIds = displayRows[deck.activeRow] ?? [];
   const activeHandId = openedHandCardId(topSheet);
 
   const board = useRef<HTMLElement>(null);
@@ -313,6 +338,15 @@ export default function StagePage({
               onOpenNpc={(actor) => openLayer({ kind: "npc", actorId: actor.actorId })}
               moveAllowed={!moveBlocked}
               planned={plannedMove}
+              pickup={{
+                planned: plannedPickup,
+                card: pickupCard,
+                onOpen: () => {
+                  if (pickupCard !== null) {
+                    openHandCard(pickupCard);
+                  }
+                },
+              }}
             />
           )}
 
@@ -412,6 +446,10 @@ export default function StagePage({
             onClose={close}
             onChooseMenu={chooseFromMenu}
             onUnequip={(item) => void unequipItem(item)}
+            pickup={{
+              planned: plannedPickup,
+              onUnplan: planPickup === undefined ? undefined : () => planPickup(null),
+            }}
             renderActions={renderActions}
             renderHistory={renderHistory}
             addCognition={addCognition}

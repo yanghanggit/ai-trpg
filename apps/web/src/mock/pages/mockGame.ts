@@ -176,6 +176,30 @@ function settleWear(view: GameView, appearances: MockAppearances): GameView {
   };
 }
 
+/**
+ * mock 自己造的事实：没有服务端，这一回合的刻就是手上那条顺位的刻（`advance` 已经推过了）。
+ *
+ * 事件流往前走几条，未读数就跟着长几条。
+ */
+function localMessages(
+  data: MockGameData,
+  events: readonly { kind: string; content: string }[],
+): GameMessage[] {
+  const first = (data.history.at(-1)?.sequence ?? 0) + 1;
+  return events.map((event, index) => ({
+    id: `local-${first + index}`,
+    sequence: first + index,
+    clock: data.order?.clock ?? 0,
+    kind: event.kind,
+    stageId: data.view.stage.id,
+    sourceActorId: data.view.viewer.actorId,
+    targetActorId: null,
+    payload: {},
+    content: event.content,
+    createdAt: new Date().toISOString(),
+  }));
+}
+
 /** 换装在世界里留下的那一条事实：事件流按件记，顺位只走一个回合。 */
 type WearEvent = { kind: "equip" | "unequip"; content: string };
 
@@ -189,21 +213,8 @@ function applyWear(
   items: readonly Item[],
   events: readonly WearEvent[],
 ): MockGameData {
-  const { viewer, stage } = data.view;
-  const first = (data.history.at(-1)?.sequence ?? 0) + 1;
-  const added: GameMessage[] = events.map((event, index) => ({
-    id: `local-${first + index}`,
-    sequence: first + index,
-    // mock 没有服务端：这一回合的刻就是手上那条顺位的刻（`advance` 已经推过了）。
-    clock: data.order?.clock ?? 0,
-    kind: event.kind,
-    stageId: stage.id,
-    sourceActorId: viewer.actorId,
-    targetActorId: null,
-    payload: {},
-    content: event.content,
-    createdAt: new Date().toISOString(),
-  }));
+  const { viewer } = data.view;
+  const added = localMessages(data, events);
 
   return {
     order: data.order,
@@ -251,6 +262,44 @@ export function unequipItem(data: MockGameData, itemName: string): MockGameData 
   return applyWear(data, withoutWorn(items, itemName), [
     { kind: "unequip", content: `${name}卸下了${item.name}（${item.wornSlot.label}）。` },
   ]);
+}
+
+/**
+ * 拾起：锚点上少一件，背包里多一件，事件流记一条。
+ *
+ * 与引擎同一步（服务端 `actions/pickup.ts`）：不烧回合、不动外观——回合由播放键推。
+ */
+export function pickupItem(
+  data: MockGameData,
+  anchorLabel: string,
+  itemName: string,
+): MockGameData {
+  const { view } = data;
+  const anchor = view.stage.anchors.find((entry) => entry.label === anchorLabel);
+  const item = anchor?.items.find((entry) => entry.name === itemName);
+  if (anchor === undefined || item === undefined) {
+    return data;
+  }
+  const added = localMessages(data, [
+    { kind: "pickup", content: `${view.viewer.name}从${anchor.label}上拾取了${item.name}。` },
+  ]);
+  return {
+    ...data,
+    history: [...data.history, ...added],
+    view: {
+      ...view,
+      messageCursor: view.messageCursor + added.length,
+      viewer: { ...view.viewer, items: [...view.viewer.items, item] },
+      stage: {
+        ...view.stage,
+        anchors: view.stage.anchors.map((entry) =>
+          entry.key === anchor.key
+            ? { ...entry, items: entry.items.filter((other) => other.name !== itemName) }
+            : entry,
+        ),
+      },
+    },
+  };
 }
 
 /** 页面读的那份动作清单：按当前快照的穿戴切。 */

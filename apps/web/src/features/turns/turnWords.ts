@@ -1,4 +1,4 @@
-import type { DraftMove } from "./turnDraft";
+import type { DraftMove, DraftPickup } from "./turnDraft";
 
 /**
  * 攒下的那一趟怎么说：画布与浮窗说「通着 / 封着」（`pages/game/stage/passageWords.ts`），
@@ -18,4 +18,14 @@ export function moveRoute(move: DraftMove): string {
 /** 悬停说明：同一件事，加一句「这一下结束本回合」。 */
 export function moveHint(move: DraftMove): string {
   return `${moveRoute(move)}，走到${move.name ?? move.ref}，结束本回合`;
+}
+
+/** 拾起哪一件：键上的那一段。 */
+export function pickupLabel(pickup: DraftPickup): string {
+  return `拾起 ${pickup.item}`;
+}
+
+/** 从哪张交互点上拾起。 */
+export function pickupHint(pickup: DraftPickup): string {
+  return `从${pickup.anchor}上拾起${pickup.item}，放进背包，结束本回合`;
 }

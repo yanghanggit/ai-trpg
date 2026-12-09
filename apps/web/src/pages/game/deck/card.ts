@@ -40,22 +40,32 @@ const UX_ACTION_KINDS: ReadonlySet<ViewerAction["kind"]> = new Set([
 ]);
 
 export type Cards = {
-  /** 进牌库、进行的：只有未穿着的道具。 */
-  list: readonly DeckCard[];
-  /** 不进整理，接在第一行末尾；顺序就是清单的顺序。 */
+  /** 未穿着的道具牌。 */
+  items: readonly DeckCard[];
+  /** 动作牌：同样进整理，但只能待在第一行。 */
   actions: readonly ActionCard[];
+  /** 进整理的全部牌：道具在前，动作牌在后（新牌追加到第一行末尾的就是这个顺序）。 */
+  all: readonly DeckCard[];
+  /** 只能待在第一行的牌 id：交给 `useDeck` 的 `pinned`。 */
+  pinned: readonly string[];
   byId: ReadonlyMap<string, Card>;
 };
 
 /** 未穿着的道具才进牌：身上那几件的明细在角色详情里。 */
 export function cardsOf(items: readonly Item[], actions: readonly ViewerAction[] = []): Cards {
-  const list = items.filter((item) => item.wornSlot === undefined).map(itemCard);
+  const itemCards = items.filter((item) => item.wornSlot === undefined).map(itemCard);
   const actionCards = actions.filter((action) => !UX_ACTION_KINDS.has(action.kind)).map(actionCard);
-  const byId = new Map<string, Card>(list.map((card) => [card.id, card]));
+  const byId = new Map<string, Card>(itemCards.map((card) => [card.id, card]));
   for (const card of actionCards) {
     byId.set(card.id, card);
   }
-  return { list, actions: actionCards, byId };
+  return {
+    items: itemCards,
+    actions: actionCards,
+    all: [...itemCards, ...actionCards],
+    pinned: actionCards.map((card) => card.id),
+    byId,
+  };
 }
 
 /** 卡面的无障碍名字，与画面上那几行同一个说法：测试照它查牌。 */

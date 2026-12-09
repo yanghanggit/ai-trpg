@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { plannedMoveOf } from "../../features/turns/turnDraft";
+import { plannedMoveOf, plannedPickupOf } from "../../features/turns/turnDraft";
 import { useTurnDraft } from "../../features/turns/useTurnDraft";
 import HistoryDrawer from "../../pages/game/history/HistoryDrawer";
 import StagePage from "../../pages/game/StagePage";
@@ -24,6 +24,7 @@ import {
   type MockGameData,
   type MockMoveResolver,
   mockActions,
+  pickupItem,
   recognize,
   unequipItem,
 } from "./mockGame";
@@ -45,6 +46,7 @@ function MockStage({
   /** 这一回合攒下的整份草稿：与正式端同一个 hook、同一套读数。 */
   const draftStore = useTurnDraft();
   const plannedMove = plannedMoveOf(draftStore.draft);
+  const plannedPickup = plannedPickupOf(draftStore.draft);
   // 每次渲染新建数组会让牌库对齐白跑一轮。
   const actionList = useMemo(() => mockActions(session, actions), [session, actions]);
 
@@ -62,15 +64,20 @@ function MockStage({
               (next) => next.actorId === session.view.viewer.actorId,
             ) ?? false;
           setSession((previous) => {
+            // 攒下的拾取先落账：锚点上少一件，背包里多一件。
+            const picked =
+              mine && plannedPickup !== null
+                ? pickupItem(previous, plannedPickup.anchor, plannedPickup.item)
+                : previous;
             // 攒下一趟就换到那一屏。
             const arrived = mine && plannedMove !== null ? moveTo(plannedMove.stageId) : null;
             return advanceTurn(
               mine
                 ? draftStore.draft.cognition.reduce(
                     (acc, entry) => recognize(acc, entry.target, entry.name),
-                    previous,
+                    picked,
                   )
-                : previous,
+                : picked,
               appearances,
               arrived,
             );
@@ -92,6 +99,7 @@ function MockStage({
       }}
       draft={draftStore.draft}
       planMove={draftStore.planMove}
+      planPickup={draftStore.planPickup}
       addCognition={draftStore.addCognition}
       discardDraft={draftStore.reset}
       renderActions={({ onClose }) => (

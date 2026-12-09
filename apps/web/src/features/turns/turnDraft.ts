@@ -15,12 +15,13 @@ export type DraftMove = {
   ref: string;
 };
 
+/** 拾起哪一件：服务端只认锚点标签与道具名，所以存的也是这两个字。 */
+export type DraftPickup = { anchor: string; item: string };
+
 /** 一条动作：`key` 是清单上的身份（撤销按它找），也是列表的 React key。 */
-export type DraftAction = {
-  key: string;
-  kind: "move";
-  move: DraftMove;
-};
+export type DraftAction =
+  | { key: string; kind: "move"; move: DraftMove }
+  | { key: string; kind: "pickup"; pickup: DraftPickup };
 
 /** 一条认知：`target` 是那个人的地址（`token`），不是名字。 */
 export type DraftCognition = {
@@ -40,8 +41,24 @@ export function plannedMoveOf(draft: TurnDraft): DraftMove | null {
   return action === undefined ? null : action.move;
 }
 
-/** 非对话动作只有一格：新的替换旧的。 */
+export function plannedPickupOf(draft: TurnDraft): DraftPickup | null {
+  const action = draft.actions.find((entry) => entry.kind === "pickup");
+  return action === undefined ? null : action.pickup;
+}
+
+export function pickupKey(pickup: DraftPickup): string {
+  return `pickup:${pickup.anchor}:${pickup.item}`;
+}
+
+/**
+ * 非对话动作只有一格：先占的赢，后到的写不进来（已在的那一条原样保留）。
+ *
+ * 同一格再写一次是替换：动作的键带目标，所以键会跟着换。
+ */
 export function planMove(draft: TurnDraft, move: DraftMove): TurnDraft {
+  if (plannedPickupOf(draft) !== null) {
+    return draft;
+  }
   const rest = draft.actions.filter((entry) => entry.kind !== "move");
   return {
     ...draft,
@@ -52,6 +69,24 @@ export function planMove(draft: TurnDraft, move: DraftMove): TurnDraft {
 /** 拖到空地就是它。 */
 export function unplanMove(draft: TurnDraft): TurnDraft {
   const actions = draft.actions.filter((entry) => entry.kind !== "move");
+  return actions.length === draft.actions.length ? draft : { ...draft, actions };
+}
+
+/** 与 `planMove` 同一格：已经定了走，这一件就写不进来。 */
+export function planPickup(draft: TurnDraft, pickup: DraftPickup): TurnDraft {
+  if (plannedMoveOf(draft) !== null) {
+    return draft;
+  }
+  const rest = draft.actions.filter((entry) => entry.kind !== "pickup");
+  return {
+    ...draft,
+    actions: [...rest, { key: pickupKey(pickup), kind: "pickup", pickup }],
+  };
+}
+
+/** 撤掉拾取这一项；没写进去就原样交回。 */
+export function unplanPickup(draft: TurnDraft): TurnDraft {
+  const actions = draft.actions.filter((entry) => entry.kind !== "pickup");
   return actions.length === draft.actions.length ? draft : { ...draft, actions };
 }
 
@@ -77,7 +112,3 @@ export function removePlanned(draft: TurnDraft, key: string): TurnDraft {
 }
 
 export const COGNITION_KEY_PREFIX = "cognition:";
-
-export function cognitionKey(target: string): string {
-  return `${COGNITION_KEY_PREFIX}${target}`;
-}

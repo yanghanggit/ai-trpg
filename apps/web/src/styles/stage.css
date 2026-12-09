@@ -100,14 +100,21 @@
   box-shadow: 0 24px 48px rgb(0 0 0 / 55%);
 }
 
-/* 屉：卡右侧的托盘，道具单行排开；宽随件数长，高固定为一张卡加内边距。 */
+/* 屉：卡右侧的托盘，道具单行排开；宽随件数长，高是一张卡加内边距。
+   内距按「这里会盖一张牌」留足（下面三个变量）：盖牌错开并转出去的那一块天生就在
+   托盘里，拾取叠上来时托盘不跳、牌也不出边框。 */
 .anchor-tray {
+  --tray-card-w: calc(var(--hand-card-w) * var(--stage-card-scale));
+  --cover-dx: calc(var(--tray-card-w) * 0.2);
+  --cover-dy: calc(var(--tray-card-w) * 0.5);
+  --cover-slack: calc(var(--tray-card-w) * 0.1);
   position: absolute;
   left: calc(100% + 12px);
   top: 50%;
   display: flex;
   gap: 12px;
-  padding: 12px;
+  padding: 12px calc(12px + var(--cover-dx) + var(--cover-slack))
+    calc(12px + var(--cover-dy) + var(--cover-slack)) 12px;
   border: 1px solid var(--line);
   border-radius: 20px;
   background:
@@ -129,11 +136,56 @@
     box-shadow 140ms ease;
 }
 
+/* 屉里的一件：它同时是 pickup 牌的落点，所以定位与叠放放在这一层。 */
+.anchor-tray__slot {
+  position: relative;
+  flex: none;
+}
+
+/* 拖着一张牌悬在它上面：这一件就是落点。 */
+.stage-canvas .anchor-tray__item--over {
+  border-color: var(--accent);
+  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
+}
+
+/* 盖牌：与底牌同一尺寸，向右下错开、微微转一点——一张牌搭在另一张上。
+   底牌上半那两行（类型与名字）照旧露在外面：字号、位置都不动。 */
+.stage-canvas .anchor-tray__cover {
+  --card-zoom: var(--stage-card-scale);
+  position: absolute;
+  top: var(--cover-dy);
+  left: var(--cover-dx);
+  z-index: 1;
+  transform: rotate(7deg);
+  box-shadow: 0 20px 38px rgb(0 0 0 / 55%);
+}
+
+/* 悬上去抬一点：transform 已经用来转了，这里接着写。 */
+.stage-canvas .anchor-tray__cover:hover,
+.stage-canvas .anchor-tray__cover:focus {
+  transform: rotate(7deg) translateY(-3px);
+}
+
+/* 拖起来的那一张交给浮层：原位只留一个虚影，免得看起来有两张。 */
+.stage-canvas .anchor-tray__cover--dragging,
+.stage-canvas .anchor-tray__cover--dragging:hover {
+  opacity: 0.3;
+  transform: rotate(7deg);
+  box-shadow: none;
+}
+
 .stage-canvas .anchor-tray__item:hover,
 .stage-canvas .anchor-tray__item:focus {
   border-color: var(--accent);
   transform: translateY(-2px);
   box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
+}
+
+/* 盖着的时候底牌不再上浮：两张牌之间的相对位置由这套样式定。 */
+.stage-canvas .anchor-tray__slot--covered .anchor-tray__item:hover,
+.stage-canvas .anchor-tray__slot--covered .anchor-tray__item:focus {
+  transform: none;
+  box-shadow: var(--card-shadow);
 }
 
 .stage-anchor__mark {

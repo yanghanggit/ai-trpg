@@ -74,6 +74,18 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         });
       }
       variableKeys.add(variable.key);
+      // 任务书是舞台面的全知文本，但施予时它的效果定义会被抄进「写给当事人」的规则文本
+      // 与旁人看得见的外观，那两处不许出现角色名——在这里拦，作者不必等运行时被拒。
+      const leaks = findTextLeaks(variable.value, actorNames);
+      if (leaks.length > 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: `舞台变量不能包含角色名或编号引用（会被抄进给角色看的文本）: ${leaks
+            .map((leak) => leak.token)
+            .join("、")}`,
+          path: ["stages", index, "variables", variableIndex, "value"],
+        });
+      }
     });
     if (!stage.actions.includes("submit_environment")) {
       ctx.addIssue({

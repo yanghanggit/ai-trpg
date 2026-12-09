@@ -243,10 +243,11 @@ describe("mock 目录", () => {
     const detail = unequipWorn("旧斗篷");
     await commitWear(detail);
 
+    // 回第一行：那一行里有它，且当前行被拨回 I。
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /第 I 行，4 张/ })).toBeInTheDocument();
+      expect(document.querySelector('[data-hand-card="旧斗篷"]')).not.toBeNull();
     });
-    expect(document.querySelector('[data-hand-card="旧斗篷"]')).not.toBeNull();
+    expect(screen.getByRole("button", { name: /第 I 行/ })).toHaveClass("seat-key--active");
     expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).not.toHaveClass(
       "seat-key--active",
     );

@@ -4,7 +4,13 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame, getGameMemories, getGameState, runStageTurn } from "../src/game";
+import {
+  compactMemory,
+  createGame,
+  getGameMemories,
+  getGameState,
+  runStageTurn,
+} from "../src/game";
 import type { StageActionKind } from "../src/game/kernel/types";
 import { MEMORY_KINDS } from "../src/game/memory";
 import { parseWorldContent, type World } from "../src/game/world-definition";
@@ -34,6 +40,17 @@ const WEATHER_WORLD: World = {
       : stage,
   ),
 };
+
+/** 压缩只要一段非空摘要：这一段测试盯的是开场标记，不是摘要质量。 */
+class SummaryService implements ChatCompletionService {
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "压缩摘要：门廊仍在漏雨，雨还没有停。" },
+      finishReason: "stop",
+    });
+  }
+}
 
 function call(name: string): ToolCall {
   return {
@@ -134,6 +151,40 @@ describe.skipIf(!testDatabaseUrl)("舞台变量与任务", () => {
     ).toHaveLength(1);
   });
 
+  it("压缩之后不重演开场：变量与基线都只写一次", async () => {
+    const slug = await newGame(WEATHER_WORLD, "变量·压缩后不重灌");
+    await runStageTurn(handle.db, slug, "灰烬门廊", {
+      service: new ScriptedService([call("finish_stage_turn")]),
+    });
+
+    const gameId = (await getGameState(handle.db, slug)).game.id;
+    await compactMemory(
+      handle.db,
+      slug,
+      { ownerType: "stage", ref: "灰烬门廊" },
+      { service: new SummaryService() },
+    );
+
+    // 压缩把开场吃掉了：消息里没有它们，只剩摘要。
+    const gate = (await getGameMemories(handle.db, gameId)).find(
+      (item) => item.name === "灰烬门廊",
+    );
+    expect(countKind(gate, MEMORY_KINDS.stageOpeningBriefing)).toBe(0);
+    expect(countKind(gate, MEMORY_KINDS.stageOpeningSnapshot)).toBe(0);
+    expect(countKind(gate, MEMORY_KINDS.compactedMemory)).toBe(1);
+
+    // 再推一次：不能因为「消息里找不到」就把开场重演一遍。
+    await runStageTurn(handle.db, slug, "灰烬门廊", {
+      service: new ScriptedService([call("finish_stage_turn")]),
+    });
+
+    const gateAgain = (await getGameMemories(handle.db, gameId)).find(
+      (item) => item.name === "灰烬门廊",
+    );
+    expect(countKind(gateAgain, MEMORY_KINDS.stageOpeningBriefing)).toBe(0);
+    expect(countKind(gateAgain, MEMORY_KINDS.stageOpeningSnapshot)).toBe(0);
+  });
+
   it("没有变量的舞台不写简报", async () => {
     const slug = await newGame(TEST_WORLD, "变量·没有");
     await runStageTurn(handle.db, slug, "灰烬门廊", {
@@ -169,7 +220,30 @@ describe.skipIf(!testDatabaseUrl)("舞台变量与任务", () => {
     };
     expect(() => parseWorldOrThrow(broken)).toThrow(/舞台变量的 key 重复/);
   });
+
+  it("任务书里的角色名由内容校验拒绝：它会被抄进给角色看的文本", () => {
+    const broken: World = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? {
+              ...stage,
+              variables: [{ key: "task", label: "这一轮要做的", value: "给守烬人施予「淋湿」" }],
+            }
+          : stage,
+      ),
+    };
+    expect(() => parseWorldOrThrow(broken)).toThrow(/舞台变量不能包含角色名或编号引用/);
+  });
 });
+
+/** 某个记忆里某类消息的条数。 */
+function countKind(
+  memory: { messages: { metadata?: unknown }[] } | undefined,
+  kind: string,
+): number {
+  return (memory?.messages ?? []).filter((message) => memoryKind(message.metadata) === kind).length;
+}
 
 /** metadata 是 `unknown`：按存储形状取 `kind`。 */
 function memoryKind(metadata: unknown): string | undefined {

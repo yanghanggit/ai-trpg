@@ -105,7 +105,13 @@ export async function applyStagePlan(
     };
 
     if (!plan) {
-      return reject("本轮没有产生有效计划，状态未改变。", MEMORY_KINDS.planFailed);
+      // 走到这里只有一个来由：既没写下任何动作，也没调收尾（推理没落地）。
+      // 提示词已经说过该怎么做，所以这里只补上「它什么都没落账」与下一步，
+      // 让下一轮改写法，而不是重猜一遍做错了什么。
+      return reject(
+        "本轮既没写下动作、也没收尾，什么都没落账：下一轮先把要落的动作写下来，再收尾。",
+        MEMORY_KINDS.planFailed,
+      );
     }
 
     const environments = plan.actions.flatMap((action) =>

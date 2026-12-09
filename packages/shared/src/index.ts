@@ -10,8 +10,11 @@
  */
 
 /**
- * 玩家一个回合的额度：服务端的三处校验与客户端的计划清单要按同一组数来，
- * 所以唯一出处是这里，`apps/server/src/game/kernel/limits.ts` 只转出。
+ * 玩家一个回合的额度：服务端的三处校验按同一组数来，所以唯一出处是这里，
+ * `apps/server/src/game/kernel/limits.ts` 只转出。
+ *
+ * 客户端不再读它们：非对话动作只有一格，界面直接用一格草稿表达（`turnDraft.planMove` /
+ * `planPickup` 互斥），不跟着这几个数算。
  */
 export const MAX_NON_DIALOGUE_ACTIONS_PER_TURN = 1;
 

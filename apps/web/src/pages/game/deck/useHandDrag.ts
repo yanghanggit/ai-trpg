@@ -1,7 +1,7 @@
 import type { DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent } from "@dnd-kit/core";
 import { useRef, useState } from "react";
 import type { GameView } from "../../../features/games/useGameView";
-import { ACTOR_PORTRAIT_DROP_ID, dropIntent } from "../stage/dropIntent";
+import { ACTOR_PORTRAIT_DROP_ID, type AnchorItemTarget, dropIntent } from "../stage/dropIntent";
 import type { Card } from "./card";
 import {
   type DeckRows,
@@ -27,16 +27,23 @@ export type HandDeck = {
  * 手牌的拖拽：拖动中的预览、松手后的落点。
  *
  * 正式牌库只在松手时动一次；拖动期间改的是 `handPreview`。
- * 落在自己身上（画布上的卡 / 详情里的立绘）交给 `onEquip`，落在别处要么放弃、要么重排。
+ * 落在自己身上（画布上的卡 / 详情里的立绘）交给 `onEquip`，落在锚点道具上写一条 pickup，
+ * 落在别处要么放弃、要么重排。
  */
 export function useHandDrag({
   deck,
   blocked,
+  pinned,
+  pickup,
   onEquip,
 }: {
   deck: HandDeck;
   /** 换装被门禁挡住：落到身上也不穿。 */
   blocked: boolean;
+  /** 只能待在第一行的牌（动作牌）：拖到别的行落不下来。 */
+  pinned: ReadonlySet<string>;
+  /** 落进锚点道具就是写一条 pickup；`blocked` 时不写。 */
+  pickup: { blocked: boolean; onPlan: (target: AnchorItemTarget) => void };
   onEquip: (item: Item) => void;
 }) {
   const [dragCard, setDragCard] = useState<Card | null>(null);
@@ -96,6 +103,8 @@ export function useHandDrag({
     if (dragId.current === null || over === null) {
       return;
     }
+    // 动作牌只能待在第一行：拖到二、三行上连预览都不跟过去。
+    const pinnedCard = pinned.has(dragId.current);
     const overId = String(over.id);
     if (overId === DRAG_PLACEHOLDER_ID || overId === ACTOR_PORTRAIT_DROP_ID) {
       return;
@@ -113,6 +122,9 @@ export function useHandDrag({
       targetRow = row;
       append = true;
     } else {
+      return;
+    }
+    if (pinnedCard && targetRow !== 0) {
       return;
     }
     if (targetRow !== deck.activeRow) {
@@ -164,8 +176,16 @@ export function useHandDrag({
       return;
     }
     const overId = event.over === null ? null : String(event.over.id);
-    // 穿上与放弃都不是重排：先把行复位，再按意图走。
-    const intent = dropIntent({ overId, card, blocked });
+    const overAnchorItem = (event.over?.data.current as { pickup?: AnchorItemTarget } | undefined)
+      ?.pickup;
+    // 穿上、写 pickup 与放弃都不是重排：先把行复位，再按意图走。
+    const intent = dropIntent({
+      overId,
+      overAnchorItem: overAnchorItem ?? null,
+      card,
+      blocked,
+      planBlocked: pickup.blocked,
+    });
     if (intent !== "hand") {
       if (fromRow !== null) {
         deck.setActiveRow(fromRow);
@@ -173,6 +193,9 @@ export function useHandDrag({
       // `dropIntent` 只在能穿的牌上给 `equip`，这里只是把那一件交给页面去落账。
       if (intent === "equip" && card.type === "item") {
         onEquip(card.item);
+      }
+      if (intent === "plan-pickup" && overAnchorItem !== undefined) {
+        pickup.onPlan(overAnchorItem);
       }
       return;
     }

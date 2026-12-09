@@ -1,18 +1,35 @@
+import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import type { GameView } from "../../../features/games/useGameView";
+import type { ActionCard } from "../deck/card";
+import { useTapOrDrag } from "../deck/useTapOrDrag";
 
 type Anchor = GameView["stage"]["anchors"][number];
+type AnchorItem = Anchor["items"][number];
+
+/** 叠放态：草稿里正拾起的那一件，以及盖在它上面的 pickup 牌。 */
+export type PickupPlan = {
+  /** 计划里的那一项：`anchor` 是锚点标签（服务端按它寻址）。 */
+  planned: { anchor: string; item: string } | null;
+  /** 盖牌长什么样：pickup 那张动作牌（清单重读之后可能一时读不到）。 */
+  card: ActionCard | null;
+  /** 点盖牌：开这个动作的详情（撤回在里面）。 */
+  onOpen: () => void;
+};
 
 /**
  * 屋里的锚点：一张交互点卡；有道具时卡右侧挂一只屉，道具单行排开。
  *
  * 点卡开锚点详情；每张道具卡各自开那件的详情。空锚点只有卡。
  * 位置由 `layoutStage` 给的是卡中心；屉由 CSS 贴在卡右侧、纵向居中。
+ *
+ * 屉里的每一件同时是 pickup 牌的落点：落上去就在草稿里写一条，并把 pickup 牌盖在那件上。
  */
 export default function AnchorCard({
   anchor,
   style,
   dragging,
+  pickup,
   onPointerDown,
   onOpenAnchor,
   onOpenItem,
@@ -21,9 +38,10 @@ export default function AnchorCard({
   style: CSSProperties;
   /** 正在拖这张卡：屉跟着走，卡面留一个拿起来的投影。 */
   dragging: boolean;
+  pickup: PickupPlan;
   onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
   onOpenAnchor: (anchor: Anchor) => void;
-  onOpenItem: (anchor: Anchor, item: Anchor["items"][number]) => void;
+  onOpenItem: (anchor: Anchor, item: AnchorItem) => void;
 }) {
   const items = anchor.items;
 
@@ -48,19 +66,116 @@ export default function AnchorCard({
       {items.length === 0 ? null : (
         <div className="anchor-tray">
           {items.map((item) => (
-            <button
+            <TrayItem
               key={item.name}
-              type="button"
-              className="card anchor-tray__item"
-              aria-label={`${item.kindLabel} ${item.name} · 放在${anchor.label}上`}
-              onClick={() => onOpenItem(anchor, item)}
-            >
-              <span className="card__kind">{item.kindLabel}</span>
-              <span className="card__title">{item.name}</span>
-            </button>
+              anchor={anchor}
+              item={item}
+              pickup={pickup}
+              onOpenItem={onOpenItem}
+            />
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * 盖在道具上的那一张拾取牌。
+ *
+ * 它既是「这一回合拾起这件」的读数，也是这张计划的把手：拖下来就撤回，
+ * 拖到别的道具上就改拾那一件（落点由屉里那几件自己声明）。
+ */
+function CoverCard({
+  anchor,
+  item,
+  card,
+  onOpen,
+}: {
+  anchor: Anchor;
+  item: AnchorItem;
+  card: ActionCard | null;
+  onOpen: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: "cover:pickup",
+    data: { cover: { anchor: anchor.label, item: item.name }, face: card ?? undefined },
+  });
+  const tap = useTapOrDrag();
+  const classes = ["card", "anchor-tray__cover", isDragging ? "anchor-tray__cover--dragging" : ""]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <button
+      ref={setNodeRef}
+      type="button"
+      className={classes}
+      aria-label={`动作 ${card?.action.name ?? "拾取"} · 盖着${item.name}`}
+      onClick={() => {
+        if (tap.tapped()) {
+          onOpen();
+        }
+      }}
+      {...attributes}
+      {...listeners}
+      onPointerDown={(event) => tap.press(event, listeners)}
+      onPointerMove={tap.move}
+    >
+      <span className="card__kind">动作</span>
+      <span className="card__title">{card?.action.name ?? "拾取"}</span>
+    </button>
+  );
+}
+
+/**
+ * 屉里的一件：既是落点，也可能被盖着。
+ *
+ * 盖着时底牌什么都不动：两行标签留在原处，盖牌错开在右下，露出来的正是它。
+ * 点盖牌开动作详情（拖开就是撤回），点底牌开这件道具。
+ */
+function TrayItem({
+  anchor,
+  item,
+  pickup,
+  onOpenItem,
+}: {
+  anchor: Anchor;
+  item: AnchorItem;
+  pickup: PickupPlan;
+  onOpenItem: (anchor: Anchor, item: AnchorItem) => void;
+}) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `anchor-item:${anchor.key}:${item.name}`,
+    data: { pickup: { anchor: anchor.label, item: item.name } },
+  });
+  const covered =
+    pickup.planned !== null &&
+    pickup.planned.anchor === anchor.label &&
+    pickup.planned.item === item.name;
+  // 盖着的那一格只是标记：托盘的内距本来就是按盖牌留的，这里不再撑大。
+  const slotClasses = ["anchor-tray__slot", covered ? "anchor-tray__slot--covered" : ""]
+    .filter(Boolean)
+    .join(" ");
+  const classes = ["card", "anchor-tray__item", isOver ? "anchor-tray__item--over" : ""]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div className={slotClasses} ref={setNodeRef}>
+      <button
+        type="button"
+        className={classes}
+        aria-label={`${item.kindLabel} ${item.name} · 放在${anchor.label}上`}
+        onClick={() => onOpenItem(anchor, item)}
+      >
+        <span className="card__kind">{item.kindLabel}</span>
+        <span className="card__title">{item.name}</span>
+      </button>
+
+      {covered ? (
+        <CoverCard anchor={anchor} item={item} card={pickup.card} onOpen={pickup.onOpen} />
+      ) : null}
     </div>
   );
 }

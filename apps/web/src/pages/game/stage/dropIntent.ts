@@ -12,8 +12,11 @@ export const PLAYER_CARD_DROP_ID = "stage-player-card";
 /** 画布底面：拖进画布但没落到卡上 = 放弃。手牌行的落区伸进画布一截，需要这一层兜住。 */
 export const STAGE_SURFACE_DROP_ID = "stage-surface";
 
-/** `equip` 真的提交；`discard` 这次拖动作废；`hand` 交给手牌行那套重排。 */
-export type DropIntent = "equip" | "discard" | "hand";
+/** `equip` 真的提交；`plan-pickup` 写一条草稿；`discard` 这次拖动作废；`hand` 交给手牌行那套重排。 */
+export type DropIntent = "equip" | "discard" | "hand" | "plan-pickup";
+
+/** 锚点上的一件道具：服务端按锚点标签与道具名寻址，所以这里存的就是这两个字。 */
+export type AnchorItemTarget = { anchor: string; item: string };
 
 /** 已装备件拖起来的两种结局：放手回手牌，或者哪儿都不去。 */
 export type WornDropIntent = "unequip" | "cancel";
@@ -21,18 +24,25 @@ export type WornDropIntent = "unequip" | "cancel";
 /**
  * 一张牌落到某处想干什么。
  *
- * 牌种在这里分派：能不能穿只看 `wearableSlotOf`（不按大类猜，也不认牌怎么画）。
- * 动作牌加进来时，这是第一个要给出新意图的地方。
+ * 牌种在这里分派：能不能穿只看 `wearableSlotOf`（不按大类猜，也不认牌怎么画）；
+ * 能不能写 pickup 只看它是不是这个动作。
  */
 export function dropIntent(args: {
   overId: string | null;
+  /** 指针底下那张锚点道具：pickup 牌唯一的去向。 */
+  overAnchorItem: AnchorItemTarget | null;
   card: Card | undefined;
   /** 换装此刻被挡住（不是自己的回合 / 正在提交 / 内容没声明这个动作）。 */
   blocked: boolean;
+  /** 写 pickup 此刻被挡住（非对话动作位已被占用 / 外观待更新 / 正在提交 / 不是自己的回合）。 */
+  planBlocked: boolean;
 }): DropIntent {
-  const { overId, card, blocked } = args;
+  const { overId, overAnchorItem, card, blocked, planBlocked } = args;
   if (overId === null) {
     return "discard";
+  }
+  if (overAnchorItem !== null && card?.type === "action" && card.action.kind === "pickup") {
+    return planBlocked ? "discard" : "plan-pickup";
   }
   if (overId === PLAYER_CARD_DROP_ID || overId === ACTOR_PORTRAIT_DROP_ID) {
     return !blocked && wearableSlotOf(card) !== undefined ? "equip" : "discard";
@@ -41,6 +51,18 @@ export function dropIntent(args: {
     return "discard";
   }
   return "hand";
+}
+
+/**
+ * 盖在道具上的那张拾取牌被拖下来：落到另一件道具上就是改拾那一件，
+ * 落到别处就是撤回（那一张本来就还在手牌里）。
+ */
+export type CoverDropIntent = "replan" | "unplan";
+
+export function coverDropIntent(args: {
+  overAnchorItem: AnchorItemTarget | null;
+}): CoverDropIntent {
+  return args.overAnchorItem === null ? "unplan" : "replan";
 }
 
 /**

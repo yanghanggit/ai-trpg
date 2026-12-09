@@ -46,6 +46,8 @@ export type StageSheetsProps = {
   };
   dragCard: Card | null;
   wornCard: Item | null;
+  /** 草稿里正压着的那一项拾取，以及撤回来的路。 */
+  pickup: { planned: { anchor: string; item: string } | null; onUnplan?: () => void };
   onOpen: (sheet: Sheet) => void;
   onClose: () => void;
   onChooseMenu: (choice: MenuChoice) => void;
@@ -66,6 +68,7 @@ export default function StageSheets({
   wear,
   dragCard,
   wornCard,
+  pickup,
   onOpen,
   onClose,
   onChooseMenu,
@@ -126,7 +129,21 @@ export default function StageSheets({
       }
       case "action": {
         const action = actions?.find((entry) => entry.kind === opened.actionKind);
-        return action === undefined ? null : <ActionDialog action={action} onClose={onClose} />;
+        if (action === undefined) {
+          return null;
+        }
+        // 拾取这一格只有一条：写着就多一颗撤回的键，标签写清撤的是哪一件。
+        const unplan =
+          action.kind === "pickup" && pickup.planned !== null && pickup.onUnplan !== undefined
+            ? {
+                label: `撤回：拾起 ${pickup.planned.item}`,
+                onPick: () => {
+                  pickup.onUnplan?.();
+                  onClose();
+                },
+              }
+            : undefined;
+        return <ActionDialog action={action} onClose={onClose} unplan={unplan} />;
       }
       case "npc": {
         const actor = stage.actors.find((entry) => entry.actorId === opened.actorId);

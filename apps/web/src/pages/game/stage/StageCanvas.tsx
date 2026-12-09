@@ -10,7 +10,7 @@ import {
 import type { GameView } from "../../../features/games/useGameView";
 import { actorLabel, type StageActor } from "../actors/actorLabel";
 import { PlayerCardFace, type WornSlot, wornSummary } from "../deck/PlayerCard";
-import AnchorCard from "./AnchorCard";
+import AnchorCard, { type PickupPlan } from "./AnchorCard";
 import { PLAYER_CARD_DROP_ID, STAGE_SURFACE_DROP_ID } from "./dropIntent";
 import PassageAnchor from "./PassageAnchor";
 import {
@@ -87,6 +87,7 @@ export default function StageCanvas({
   worn,
   moveAllowed,
   planned,
+  pickup,
   onOpenStage,
   onOpenAnchor,
   onOpenItem,
@@ -120,6 +121,8 @@ export default function StageCanvas({
   moveAllowed: boolean;
   /** 已经攒下的那一趟：我那张卡嵌在这只卡槽里，胶囊写目的地。 */
   planned: PlannedMove | null;
+  /** 草稿里的拾取：盖在哪一件上、盖牌长什么样。 */
+  pickup: PickupPlan;
 }) {
   const { stage, viewer } = view;
   const layout = useMemo(() => layoutStage(stage), [stage]);
@@ -405,6 +408,7 @@ export default function StageCanvas({
                 anchor={anchor}
                 style={anchorStyle(anchor.key)}
                 dragging={dragging}
+                pickup={pickup}
                 onPointerDown={(event) => beginAnchorDrag(event, anchor.key)}
                 onOpenAnchor={() => openUnlessDragged(() => onOpenAnchor(anchor))}
                 onOpenItem={onOpenItem}

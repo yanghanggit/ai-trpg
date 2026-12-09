@@ -13,7 +13,7 @@ if (plain === undefined || wearable === undefined || worn === undefined) {
 
 describe("cardsOf", () => {
   it("只有未穿着的道具：穿着中的那件由角色详情摆，不在这里占位置", () => {
-    const ids = cardsOf(items).list.map((card) => card.id);
+    const ids = cardsOf(items).items.map((card) => card.id);
     expect(ids).not.toContain(worn.name);
     expect(ids).toHaveLength(items.filter((item) => item.wornSlot === undefined).length);
   });
@@ -24,7 +24,7 @@ describe("cardsOf", () => {
 
   it("按 id 索引：行里的 id 取回的是同一张牌", () => {
     const cards = cardsOf(items);
-    for (const card of cards.list) {
+    for (const card of cards.items) {
       expect(cards.byId.get(card.id)).toBe(card);
     }
   });
@@ -62,7 +62,7 @@ describe("动作牌", () => {
 
   it("动作不进整理，顺序照清单来", () => {
     const cards = cardsOf(items, actions);
-    expect(cards.list.every((card) => !card.id.startsWith("action:"))).toBe(true);
+    expect(cards.items.every((card) => !card.id.startsWith("action:"))).toBe(true);
     expect(cards.actions.map((card) => card.action.kind)).toEqual([
       "say",
       "whisper",
@@ -71,7 +71,7 @@ describe("动作牌", () => {
       "brawl",
       "pickup",
     ]);
-    for (const card of [...cards.list, ...cards.actions]) {
+    for (const card of [...cards.items, ...cards.actions]) {
       expect(cards.byId.get(card.id)).toBeDefined();
     }
   });

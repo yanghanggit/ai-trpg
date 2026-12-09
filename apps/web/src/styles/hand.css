@@ -90,7 +90,7 @@
   }
 }
 
-/* 动作卡不拖，光标是可点。 */
+/* 动作牌也能拖（只在第一行里换位），光标是可点。 */
 .hand-card.card--action {
   cursor: pointer;
 }

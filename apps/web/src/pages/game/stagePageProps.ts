@@ -3,7 +3,7 @@ import type { ApiFailure } from "../../api/describeApiError";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameView } from "../../features/games/useGameView";
-import type { DraftMove, TurnDraft } from "../../features/turns/turnDraft";
+import type { DraftMove, DraftPickup, TurnDraft } from "../../features/turns/turnDraft";
 
 /** 舞台页的对外接口：页面只吃投影与回调，取数与编排在外面。 */
 export type StagePageProps = {
@@ -27,9 +27,11 @@ export type StagePageProps = {
   draft?: TurnDraft;
   /** 松手落进卡槽写一趟，落到空地收回。 */
   planMove?: (target: DraftMove | null) => void;
+  /** 拾取牌落到锚点道具上写一条，`null` 是撤回。 */
+  planPickup?: (target: DraftPickup | null) => void;
   /** 记下或覆盖一个人的称呼；`target` 是地址，不是名字。 */
   addCognition?: (target: string, name: string) => void;
-  /** 清掉这一回合还没交出去的草稿（移动与称呼）。「复位」用它。 */
+  /** 清掉这一回合还没交出去的草稿（移动、拾取与称呼）。「复位」用它。 */
   discardDraft?: () => void;
 };
 

@@ -2,10 +2,13 @@ import { useCallback, useState } from "react";
 import {
   addCognition as addCognitionTo,
   type DraftMove,
+  type DraftPickup,
   EMPTY_DRAFT,
   planMove as planMoveIn,
+  planPickup as planPickupIn,
   type TurnDraft,
   unplanMove,
+  unplanPickup,
 } from "./turnDraft";
 
 /** 容器手里那一份草稿：攒、收回、清空。成功提交才清空，被拒则原样留着。 */
@@ -13,6 +16,8 @@ export type TurnDraftStore = {
   draft: TurnDraft;
   /** 拖进卡槽写一趟，拖到空地收回。 */
   planMove: (move: DraftMove | null) => void;
+  /** 拾起拖到锚点道具上写一条，`null` 是撤回。 */
+  planPickup: (pickup: DraftPickup | null) => void;
   /** 记下或覆盖一个人的称呼。 */
   addCognition: (target: string, name: string) => void;
   /** 清空这一份草稿：提交成功，或按「复位」放弃，都走它。 */
@@ -25,6 +30,11 @@ export function useTurnDraft(): TurnDraftStore {
   const planMove = useCallback((move: DraftMove | null) => {
     setDraft((previous) => (move === null ? unplanMove(previous) : planMoveIn(previous, move)));
   }, []);
+  const planPickup = useCallback((pickup: DraftPickup | null) => {
+    setDraft((previous) =>
+      pickup === null ? unplanPickup(previous) : planPickupIn(previous, pickup),
+    );
+  }, []);
   const addCognition = useCallback((target: string, name: string) => {
     setDraft((previous) => addCognitionTo(previous, target, name));
   }, []);
@@ -32,5 +42,5 @@ export function useTurnDraft(): TurnDraftStore {
     setDraft(EMPTY_DRAFT);
   }, []);
 
-  return { draft, planMove, addCognition, reset };
+  return { draft, planMove, planPickup, addCognition, reset };
 }

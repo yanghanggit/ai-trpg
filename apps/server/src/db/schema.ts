@@ -733,6 +733,13 @@ export const agentMemories = pgTable(
     ownerId: uuid("owner_id").notNull(),
     name: text("name").notNull(),
     contextUsageRatio: real("context_usage_ratio").notNull().default(0),
+    /**
+     * 已经写过的开场注入类别（`MEMORY_KINDS` 里的 `*Opening*`）。
+     *
+     * 开场注入的消息和普通消息一样会被压缩吃掉；「开场发生过」却是记忆主体的事实，
+     * 不能跟着消息消失——否则压缩之后会再开场一次。它存在行上，所以吃不掉。
+     */
+    openingKinds: text("opening_kinds").array().notNull().default(sql`'{}'::text[]`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

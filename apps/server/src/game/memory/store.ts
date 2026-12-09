@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { agentMemories, agentMemoryMessages, games } from "../../db/schema";
 import type { ChatMessage } from "../../llm/types";
-import { MEMORY_KINDS } from "../memory/kinds";
+import { MEMORY_KINDS, type MemoryKind } from "../memory/kinds";
 import type { Actor, Stage, World } from "../world-definition";
 import { buildActorOpeningBriefing } from "./prompts";
 import { type MessageRow, toChatMessage, toMemoryMessageState, toRow } from "./rows";
@@ -198,6 +198,46 @@ function stampTime(message: ChatMessage, at: number): ChatMessage {
     content: `第 ${at} 刻\n\n${message.content}`,
     metadata: { ...message.metadata, at },
   };
+}
+
+/**
+ * 开场注入是否已经写过。
+ *
+ * 只读行上的标记，不读消息：消息会被压缩吃掉，标记不会。这是「开场只发生一次」的
+ * 唯一判据，压缩之后仍为真。
+ */
+export function hasOpeningKind(memory: LoadedMemory, kind: MemoryKind): boolean {
+  return memory.row.openingKinds.includes(kind);
+}
+
+/**
+ * 抢占一次开场注入：原子地把类别写进 memory 行，抢到的那一个才写消息。
+ *
+ * 先读后写不能用作守卫：写入入口不止一个（回合落账、观察直写），压缩又会把旁证
+ * 抹掉。`array_append` + `NOT (kind = ANY(...))` 让「只写一次」落在一条 UPDATE 上，
+ * 并发与重入都只算一次。
+ */
+export async function claimOpeningKind(
+  executor: MemoryExecutor,
+  memory: LoadedMemory,
+  kind: MemoryKind,
+): Promise<boolean> {
+  const [row] = await executor
+    .update(agentMemories)
+    .set({ openingKinds: sql`array_append(${agentMemories.openingKinds}, ${kind}::text)` })
+    .where(
+      and(
+        eq(agentMemories.id, memory.row.id),
+        sql`NOT (${kind}::text = ANY(${agentMemories.openingKinds}))`,
+      ),
+    )
+    .returning({ openingKinds: agentMemories.openingKinds });
+  if (!row) {
+    return false;
+  }
+  // 同一事务里后续的 hasOpeningKind 读的是这份刚抢到的行，不必重查。
+  memory.row.openingKinds = row.openingKinds;
+  return true;
 }
 
 /**

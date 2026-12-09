@@ -6,7 +6,8 @@ import { useTapOrDrag } from "./useTapOrDrag";
 /**
  * 手牌上的一张牌：既能点开，也能拖。
  *
- * 拖拽不看回合——整理牌不是行动，只有拖到立绘区那一下才看；动作卡不进整理，所以不拖。
+ * 拖拽不看回合——整理牌不是行动，只有落点才看（立绘区 = 穿上，锚点道具 = 拾取）。
+ * 动作牌同样能拖：它只能在第一行里换位，这一点由行那边管。
  */
 export default function HandCard({
   card,
@@ -17,11 +18,9 @@ export default function HandCard({
   active: boolean;
   onOpen: () => void;
 }) {
-  const draggable = card.type === "item";
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `hand:${card.id}`,
     data: { card },
-    disabled: !draggable,
   });
   const tap = useTapOrDrag();
 
@@ -50,8 +49,7 @@ export default function HandCard({
       {...attributes}
       {...listeners}
       onPointerDown={(event) => tap.press(event, listeners)}
-      // 不记位移的牌不会把点击当成拖动吞掉。
-      onPointerMove={draggable ? tap.move : undefined}
+      onPointerMove={tap.move}
     >
       <CardFace card={card} />
     </button>

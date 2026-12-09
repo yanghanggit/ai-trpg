@@ -2,18 +2,19 @@ import type { StageVariable } from "../kernel/types";
 import { listStageItems } from "../persistence/items";
 import { MEMORY_KINDS } from "./kinds";
 import { buildStageOpeningBriefing, buildStageOpeningSnapshot } from "./prompts";
-import { appendMemoryMessages } from "./store";
+import { appendMemoryMessages, claimOpeningKind, hasOpeningKind } from "./store";
 import type { LoadedMemory, MemoryExecutor } from "./types";
 
 /**
  * 舞台的开场记忆，幂等补写两次：**状态快照**是那一刻的环境、锚点与道具（从库里算）；
  * **情势简报**是内容给的变量与任务（讲这一场要它做什么）。
+ *
+ * 两次都是「开场」：只发生一次，与消息能不能活下来无关。判据是 memory 行上的
+ * `opening_kinds`，不是消息列表——消息会被压缩吃掉，压缩之后绝不能重演开场。
  */
 
 export function hasStageOpeningSnapshot(memory: LoadedMemory): boolean {
-  return memory.messages.some(
-    (message) => message.metadata?.kind === MEMORY_KINDS.stageOpeningSnapshot,
-  );
+  return hasOpeningKind(memory, MEMORY_KINDS.stageOpeningSnapshot);
 }
 
 /**
@@ -30,7 +31,7 @@ export async function ensureStageOpeningSnapshot(
     anchors: readonly { key: string; label: string; description?: string }[];
   },
 ): Promise<boolean> {
-  if (hasStageOpeningSnapshot(memory)) {
+  if (!(await claimOpeningKind(executor, memory, MEMORY_KINDS.stageOpeningSnapshot))) {
     return false;
   }
   const itemsByAnchor = new Map<string, string[]>();
@@ -60,13 +61,11 @@ export async function ensureStageOpeningSnapshot(
 }
 
 export function hasStageOpeningBriefing(memory: LoadedMemory): boolean {
-  return memory.messages.some(
-    (message) => message.metadata?.kind === MEMORY_KINDS.stageOpeningBriefing,
-  );
+  return hasOpeningKind(memory, MEMORY_KINDS.stageOpeningBriefing);
 }
 
 /**
- * 幂等补写：第一次推动舞台时把变量与任务写进记忆。
+ * 幂等补写：第一次推动舞台时把变量与任务写进记忆，此后不再写。
  * 返回是否真的写了，调用方据此重读记忆。
  */
 export async function ensureStageOpeningBriefing(
@@ -74,7 +73,10 @@ export async function ensureStageOpeningBriefing(
   memory: LoadedMemory,
   variables: readonly StageVariable[],
 ): Promise<boolean> {
-  if (variables.length === 0 || hasStageOpeningBriefing(memory)) {
+  if (variables.length === 0) {
+    return false;
+  }
+  if (!(await claimOpeningKind(executor, memory, MEMORY_KINDS.stageOpeningBriefing))) {
     return false;
   }
   await appendMemoryMessages(executor, memory.row.id, [
