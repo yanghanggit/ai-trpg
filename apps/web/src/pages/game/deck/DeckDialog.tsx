@@ -239,7 +239,7 @@ export default function DeckDialog({
           <DragOverlay dropAnimation={null}>
             {activeCard === undefined ? null : (
               <div
-                className="deck-overlay card card--item card--deck"
+                className={`deck-overlay card card--${activeCard.type} card--deck`}
                 style={activeSize ?? undefined}
               >
                 <CardFace card={activeCard} />
@@ -302,7 +302,11 @@ function DeckRow({
 function GhostCard({ card }: { card: Card | undefined }) {
   const { setNodeRef } = useDroppable({ id: DRAG_PLACEHOLDER_ID });
   return (
-    <div ref={setNodeRef} className="deck-ghost card card--item card--deck" aria-hidden="true">
+    <div
+      ref={setNodeRef}
+      className={`deck-ghost card card--${card?.type ?? "item"} card--deck`}
+      aria-hidden="true"
+    >
       {card === undefined ? null : <CardFace card={card} />}
     </div>
   );
@@ -323,7 +327,7 @@ function DeckCard({
     <button
       type="button"
       ref={setNodeRef}
-      className="deck-card card card--item card--deck"
+      className={`deck-card card card--${card?.type ?? "item"} card--deck`}
       aria-label={card === undefined ? undefined : cardLabel(card)}
       data-deck-card={id}
       {...attributes}

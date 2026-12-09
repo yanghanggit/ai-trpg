@@ -57,7 +57,7 @@ export default function HandRow({
             return (
               <li key={id} className="board__cell">
                 <div
-                  className="card card--item hand-card hand-ghost"
+                  className={`card card--${ghost?.type ?? "item"} hand-card hand-ghost`}
                   aria-hidden="true"
                   style={dragSize ?? undefined}
                 >

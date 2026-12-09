@@ -75,7 +75,7 @@ export default function GameContainer({ slug }: { slug: string }) {
   const activeJobs = useActiveTurnJobs(slug);
   const running = activeJobs.data?.[0] ?? null;
 
-  // 回合在别处跑完（别人发起的、刷新前发起的）：投影要跟着重读，别让人对着旧的一屏。
+  // 回合在别处跑完：整片重读，可用动作的候选也跟着变。
   const queryClient = useQueryClient();
   const wasRunning = useRef(false);
   useEffect(() => {
@@ -85,7 +85,7 @@ export default function GameContainer({ slug }: { slug: string }) {
     }
     if (wasRunning.current) {
       wasRunning.current = false;
-      void queryClient.invalidateQueries({ queryKey: ["games", slug, "view"] });
+      void queryClient.invalidateQueries({ queryKey: ["games", slug] });
     }
   }, [running, queryClient, slug]);
 
@@ -135,6 +135,7 @@ export default function GameContainer({ slug }: { slug: string }) {
           await wear.mutateAsync({ action: { kind: "unequip", item: itemName } });
         },
       }}
+      actions={actions.data}
       renderActions={({ onClose }) => (
         <ActionsDialog
           actions={actions.data}

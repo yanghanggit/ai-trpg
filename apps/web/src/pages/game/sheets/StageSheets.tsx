@@ -14,6 +14,7 @@ import PeoplePanel from "../panels/PeoplePanel";
 import StagePanel from "../panels/StagePanel";
 import WorldPanel from "../panels/WorldPanel";
 import type { StageEquipment } from "../stagePageProps";
+import ActionDialog from "./ActionDialog";
 import Dialog from "./Dialog";
 import ItemDialog from "./ItemDialog";
 import MenuDialog, { type MenuChoice } from "./MenuDialog";
@@ -33,6 +34,8 @@ export type StageSheetsProps = {
   deck: ReturnType<typeof useDeck>;
   /** 牌按 id 索引：手牌与牌库行里只存 id。 */
   cards: ReadonlyMap<string, Card>;
+  /** 此刻能用的动作：动作牌与动作详情的来源。 */
+  actions?: ViewerAction[];
   /** 换装与改名的门禁：这几句提示由页面算，浮窗只负责说。 */
   wear: {
     pending: boolean;
@@ -47,7 +50,7 @@ export type StageSheetsProps = {
   onClose: () => void;
   onChooseMenu: (choice: MenuChoice) => void;
   onUnequip: (item: Item) => void;
-  renderActions: (args: { onClose: () => void; actions?: ViewerAction[] }) => ReactNode;
+  renderActions: (args: { onClose: () => void }) => ReactNode;
   renderHistory: (args: { slug: string; onClose: () => void }) => ReactNode;
   addCognition?: (target: string, name: string) => void;
 };
@@ -59,6 +62,7 @@ export default function StageSheets({
   equipment,
   deck,
   cards,
+  actions,
   wear,
   dragCard,
   wornCard,
@@ -119,6 +123,10 @@ export default function StageSheets({
             }
           />
         );
+      }
+      case "action": {
+        const action = actions?.find((entry) => entry.kind === opened.actionKind);
+        return action === undefined ? null : <ActionDialog action={action} onClose={onClose} />;
       }
       case "npc": {
         const actor = stage.actors.find((entry) => entry.actorId === opened.actorId);

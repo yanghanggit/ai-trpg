@@ -12,11 +12,12 @@
   box-shadow: 0 40px 80px rgb(0 0 0 / 60%);
 }
 
-/* 同层详情：舞台、角色、交互点、一摞、道具共用这一块壳——同一个下缘（停在手牌卡顶
-   之上，手牌始终看得见、点得动）、同一组尺寸、同一套边框与底色，点哪个都不跳。
+/* 同层详情：舞台、角色、交互点、一摞、道具、动作共用这一块壳——同一个下缘（停在手牌
+   卡顶之上，手牌始终看得见、点得动）、同一组尺寸、同一套边框与底色，点哪个都不跳。
    不是原生 dialog，没有遮罩。 */
 .actor-detail,
-.item-detail {
+.item-detail,
+.action-detail {
   position: absolute;
   bottom: calc(var(--hand-card-w) * 1.4286 + var(--hand-bottom) + var(--hand-gap));
   left: 50%;
@@ -202,6 +203,11 @@
   background: transparent;
   box-shadow: none;
   overflow: visible;
+}
+
+/* 动作没有立绘：只留左边那一栏。 */
+.action-detail .detail-body {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .item-detail--modal {

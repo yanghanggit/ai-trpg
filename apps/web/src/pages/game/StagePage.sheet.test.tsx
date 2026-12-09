@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
+import { requireActions } from "../../mock/fixtures/actions";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
 import {
   chooseFromMenu,
@@ -244,5 +245,34 @@ describe("StagePage：浮窗与详情", () => {
 
     fireEvent.click(within(item).getByRole("button", { name: "关闭" }));
     expect(screen.getByRole("dialog", { name: "牌库" })).toBeInTheDocument();
+  });
+});
+
+describe("StagePage：动作做成手牌", () => {
+  it("除四个已有表达的动作外，动作都是牌；点开是同层详情", () => {
+    renderGame("active", { actions: requireActions("dark-fantasy:broken-bridge-inn", "active") });
+
+    const say = handCard(/^动作 对目标公开说话/);
+    expect(say).toHaveAttribute("data-hand-card", "action:say");
+    expect(say).toHaveTextContent("固有");
+    // 四个已有别的表达的动作不做牌。
+    for (const kind of ["move", "wait", "equip", "unequip"]) {
+      expect(document.querySelector(`[data-hand-card="action:${kind}"]`)).toBeNull();
+    }
+    expect(handCard(/^动作 用装备的武器攻击/)).toHaveTextContent("武器 · 短刀");
+
+    fireEvent.click(say);
+    const detail = screen.getByRole("dialog", { name: "对目标公开说话" });
+    expect(detail).toHaveClass("action-detail");
+    expect(detail.closest("dialog")).toBeNull();
+    expect(detail).toHaveTextContent("对目标公开说话");
+    expect(detail).toHaveTextContent("固有");
+    // 候选只在详情里摆。
+    expect(detail).toHaveTextContent("#2");
+    expect(document.querySelectorAll("[data-hand-card]").length).toBeGreaterThan(0);
+
+    fireEvent.click(handCard(/^动作 拾起舞台道具/));
+    expect(screen.queryByRole("dialog", { name: "对目标公开说话" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "拾起舞台道具" })).toHaveTextContent("炉膛");
   });
 });

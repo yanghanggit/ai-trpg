@@ -183,3 +183,12 @@ export const bareActions: Record<string, Record<string, ViewerAction[]>> = {
     cellar: withoutStrike(crowCellar),
   },
 };
+
+/** 取一份动作清单：键写错就直接失败，不让用例拿着 `undefined` 静默通过。 */
+export function requireActions(game: string, state: string): ViewerAction[] {
+  const list = gameActions[game]?.[state];
+  if (list === undefined) {
+    throw new Error(`fixture 里没有 ${game} / ${state} 的可用动作`);
+  }
+  return list;
+}

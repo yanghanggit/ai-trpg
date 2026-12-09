@@ -102,7 +102,8 @@ export function renderGame(
     addCognition,
     play,
     order,
-  }: Pick<GameProps, "draft" | "planMove" | "addCognition" | "play" | "order"> = {},
+    actions,
+  }: Pick<GameProps, "draft" | "planMove" | "addCognition" | "play" | "order" | "actions"> = {},
 ) {
   // 不套 Router：这一页不该依赖路由（没有返回入口之类的导航）。
   return render(
@@ -118,6 +119,7 @@ export function renderGame(
       addCognition={addCognition}
       play={play}
       order={order}
+      actions={actions}
       renderHistory={({ onClose }) => (
         <HistoryDrawer
           onClose={onClose}

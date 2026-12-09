@@ -124,7 +124,7 @@ export function useSeatDrag({
       return null;
     }
     return (
-      <div className="card card--item hand-overlay" style={dragSize ?? undefined}>
+      <div className={`card card--${dragCard.type} hand-overlay`} style={dragSize ?? undefined}>
         <CardFace card={dragCard} />
       </div>
     );

@@ -32,7 +32,7 @@
   scroll-snap-align: start;
 }
 
-/* 手牌卡：悬浮或详情锁定在上时才抬起一点。整张卡也是拖拽源。 */
+/* 手牌卡：悬浮或详情锁定在上时才抬起一点。道具卡整张也是拖拽源。 */
 .hand-card {
   cursor: grab;
   touch-action: none;
@@ -88,6 +88,11 @@
   .stage-canvas .anchor-tray__item:focus {
     transform: none;
   }
+}
+
+/* 动作卡不拖，光标是可点。 */
+.hand-card.card--action {
+  cursor: pointer;
 }
 
 /* 手牌里的卡同时是拖拽源：拖起来时原卡留在行里当底，浮层跟着指针。 */
@@ -263,6 +268,21 @@
 
 .card--deck .card__kind {
   font-size: 9px;
+}
+
+/* 动作卡的标题是一句说明（不是名字）：裁到三行，全文在详情里。 */
+.card--action .card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: calc(15px * var(--card-zoom));
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.card__source {
+  margin-top: auto;
+  color: var(--muted);
+  font-size: calc(10px * var(--card-zoom));
 }
 
 .card--deck .card__title {

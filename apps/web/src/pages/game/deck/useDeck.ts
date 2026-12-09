@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { type DeckCard, type DeckRows, defaultRows, reconcile } from "./deck";
+import { type DeckCard, type DeckRows, defaultRows, reconcile, sameRows } from "./deck";
 
 /**
  * 牌库的运行时状态：只存在页面里，刷新就回默认。
@@ -12,7 +12,11 @@ export function useDeck(cards: readonly DeckCard[]) {
   const [activeRow, setActiveRow] = useState(0);
 
   useEffect(() => {
-    setRows((previous) => reconcile(previous, cards));
+    setRows((previous) => {
+      const next = reconcile(previous, cards);
+      // 没变就交回原来那一份：否则换一次 `cards` 引用就多渲染一轮。
+      return sameRows(previous, next) ? previous : next;
+    });
   }, [cards]);
 
   const replace = useCallback((next: DeckRows) => {

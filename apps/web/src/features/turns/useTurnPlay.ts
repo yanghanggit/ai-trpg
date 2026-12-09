@@ -110,9 +110,8 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
         } else if (result.kind === "no-order") {
           setNote("这一局还没有顺位");
         }
-        // 这一步改过世界：投影与顺位都要重读，卡片上的顺序与「轮到」才跟得上。
-        await queryClient.invalidateQueries({ queryKey: ["games", game, "view"] });
-        await queryClient.invalidateQueries({ queryKey: ["games", game, "action-order"] });
+        // 这一步改过世界：别人的动作会改我的候选，所以整片重读。
+        await queryClient.invalidateQueries({ queryKey: ["games", game] });
       } catch (error) {
         setNote(describeApiError(error));
       } finally {

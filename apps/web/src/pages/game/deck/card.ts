@@ -1,66 +1,89 @@
+/**
+ * 手牌与牌库的牌：牌种 + 它自己那份数据。行（`deck.rows`）里只有 `id`。
+ *
+ * 显示在 `CardFace`，点开在 `useSheets.sheetOfCard`：两处都按牌种分派，
+ * 漏一处就编译不过（见 `unhandledCard`）。
+ */
+import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
+import type { DeckCard } from "./deck";
 
 type Item = GameView["viewer"]["items"][number];
 
 type Slot = NonNullable<Item["wearableSlot"]>;
 
-/**
- * 手牌与牌库里的「牌」：牌种 + 它自己那一份数据。
- *
- * 行（`deck.rows`）只存 `id`，「这张牌是什么、能干什么」全在这一层定：
- * 显示走 `CardFace`，操作走本文件与 `useSheets.sheetOfCard`（点开哪一层、
- * 能不能穿、拖起来带什么）。加一个牌种就是给 `Card` 多一个成员，
- * 然后让 tsc 把那几处分派补齐——它们各自带 `unhandledCardType`，漏一处就编译不过。
- *
- * 道具的 `id` 就是名字：同一作用域里同名并入一件（见 `docs/items.md`），
- * 名字因此在行里唯一。别的牌种没有名字，所以 id 与名字在这里就分开。
- */
+/** `id` 就是名字：同一作用域里同名并入一件（见 `docs/items.md`）。 */
 export type ItemCard = { type: "item"; id: string; item: Item };
 
-/** 牌种目前只有道具；这里是将来加动作牌的唯一入口。 */
-export type Card = ItemCard;
+/** `id` 带前缀，与道具名分开：同一个动作在一份清单里只有一条。 */
+export type ActionCard = { type: "action"; id: string; action: ViewerAction };
 
-/** 投影里的一件道具 → 一张牌。 */
+export type Card = ItemCard | ActionCard;
+
 export function itemCard(item: Item): ItemCard {
   return { type: "item", id: item.name, item };
 }
 
-/** 这一批牌：顺序表 + 按 id 的索引。行里存 id，画的时候按 id 取回整张牌。 */
+export function actionCard(action: ViewerAction): ActionCard {
+  return { type: "action", id: `action:${action.kind}`, action };
+}
+
+/** 已有别的交互表达，不做成牌。 */
+const UX_ACTION_KINDS: ReadonlySet<ViewerAction["kind"]> = new Set([
+  // 移动是拖画布上的自己进卡槽。
+  "move",
+  // 空过是右下那颗圆键。
+  "wait",
+  // 穿脱是手牌拖到立绘区、身上的卡拖回手牌。
+  "equip",
+  "unequip",
+]);
+
 export type Cards = {
-  list: readonly Card[];
+  /** 进牌库、进行的：只有未穿着的道具。 */
+  list: readonly DeckCard[];
+  /** 不进整理，接在第一行末尾；顺序就是清单的顺序。 */
+  actions: readonly ActionCard[];
   byId: ReadonlyMap<string, Card>;
 };
 
-/**
- * 投影 → 这一批牌。
- *
- * 只有未穿着的道具：身上那几件的明细在角色详情里，不在这儿重复占一个位置。
- */
-export function cardsOf(items: readonly Item[]): Cards {
+/** 未穿着的道具才进牌：身上那几件的明细在角色详情里。 */
+export function cardsOf(items: readonly Item[], actions: readonly ViewerAction[] = []): Cards {
   const list = items.filter((item) => item.wornSlot === undefined).map(itemCard);
-  return { list, byId: new Map(list.map((card) => [card.id, card])) };
+  const actionCards = actions.filter((action) => !UX_ACTION_KINDS.has(action.kind)).map(actionCard);
+  const byId = new Map<string, Card>(list.map((card) => [card.id, card]));
+  for (const card of actionCards) {
+    byId.set(card.id, card);
+  }
+  return { list, actions: actionCards, byId };
 }
 
-/**
- * 卡面上的无障碍名字：类别 + 名字，与画出来的那两行同一个说法。
- *
- * 名字也是「一个牌种一段」的地方：加牌种时除了 `CardFace` 还有这里。
- * 测试照它查牌，所以卡面上写什么这里就得一样。
- */
+/** 卡面的无障碍名字，与画面上那几行同一个说法：测试照它查牌。 */
 export function cardLabel(card: Card): string {
   switch (card.type) {
     case "item":
       return `${card.item.kindLabel} ${card.item.name}`;
+    case "action":
+      return `动作 ${card.action.summary}`;
     default:
-      return unhandledCardType(card.type);
+      return unhandledCard(card);
   }
 }
 
-/**
- * 这张牌能不能穿、该去哪个槽；穿不上（或不是能穿的东西）就是 `undefined`。
- *
- * 换装的判据只有这一个：投影里给了槽就是能穿，客户端不按大类猜。
- */
+/** 动作的来源，卡面、详情与「当前可用动作」共用一句。 */
+export function actionSourceLabel(source: ViewerAction["source"]): string {
+  switch (source.kind) {
+    case "innate":
+      return "固有";
+    case "slot":
+      // 槽位自己的名字：武器借出的动作就写「武器 · …」，不拿上位词「装备」代替。
+      return `${source.slotLabel} · ${source.item}`;
+    case "held":
+      return `随身 · ${source.item}`;
+  }
+}
+
+/** 能穿才有槽：换装的唯一判据，不按大类猜。 */
 export function wearableSlotOf(card: Card | null | undefined): Slot | undefined {
   if (card === null || card === undefined) {
     return undefined;
@@ -68,16 +91,14 @@ export function wearableSlotOf(card: Card | null | undefined): Slot | undefined 
   switch (card.type) {
     case "item":
       return card.item.wearableSlot;
+    case "action":
+      return undefined;
     default:
-      return unhandledCardType(card.type);
+      return unhandledCard(card);
   }
 }
 
-/**
- * 加牌种却没补上分派：`tsc` 会在调用处报错——判别的那个字段在 `default` 里只剩 `never`。
- *
- * 运行到这儿只可能是数据坏了，直接说出来，不默默画一张空卡。
- */
-export function unhandledCardType(type: never): never {
-  throw new Error(`没实现的牌种：${String(type)}`);
+/** 漏了牌种分派时的编译期检查；运行到这儿只可能是数据坏了。 */
+export function unhandledCard(card: never): never {
+  throw new Error(`没实现的牌种：${(card as { type?: string }).type ?? "?"}`);
 }

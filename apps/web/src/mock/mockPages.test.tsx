@@ -246,10 +246,10 @@ describe("mock 目录", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /第 I 行，4 张/ })).toBeInTheDocument();
     });
+    expect(document.querySelector('[data-hand-card="旧斗篷"]')).not.toBeNull();
     expect(screen.getByRole("button", { name: /第 II 行，0 张/ })).not.toHaveClass(
       "seat-key--active",
     );
-    expect(document.querySelector('[data-hand-card="旧斗篷"]')).not.toBeNull();
   });
 
   it("卸下一件：槽位、手牌、属性与未读一次对齐，回合交给下一位", async () => {

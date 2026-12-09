@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
-import { type Card, unhandledCardType } from "../deck/card";
+import { type Card, unhandledCard } from "../deck/card";
 import type { MapNode } from "../map/mapView";
 import type { MenuChoice } from "./MenuDialog";
 
@@ -38,6 +39,8 @@ export type Sheet =
     }
   // NPC 那一份角色面板：卡片点开，内容只到投影为止（没有换装）。
   | { kind: "npc"; actorId: string }
+  // 一个动作：按 `kind` 重读，不留快照。动作牌只在手牌上，所以只有同层详情。
+  | { kind: "action"; actionKind: ViewerAction["kind"]; cardId?: string }
   // 改名：从角色面板点进来，把这个人记成什么。
   | { kind: "rename"; actorId: string };
 
@@ -49,19 +52,24 @@ export const MENU_SHEETS: Record<MenuChoice, Sheet> = {
   settings: { kind: "settings" },
 };
 
-/**
- * 一张牌点开是哪一层。
- *
- * 「点开」这个操作只在这里分派：牌是 id + 牌种，浮窗是那一层的形状。
- * 道具按名字寻址（穿脱之后投影会换一份），`cardId` 只用来回来点亮同一张。
- */
+/** 一张牌点开是哪一层；`cardId` 只用来回来点亮同一张，不参与寻址。 */
 export function sheetOfCard(card: Card, from: "hand" | "deck"): Sheet {
   switch (card.type) {
     case "item":
       return { kind: "item", name: card.item.name, from, cardId: card.id };
+    case "action":
+      return { kind: "action", actionKind: card.action.kind, cardId: card.id };
     default:
-      return unhandledCardType(card.type);
+      return unhandledCard(card);
   }
+}
+
+/** 手牌上该点亮哪一张：只有从手牌点开的才亮。 */
+export function openedHandCardId(sheet: Sheet | undefined): string | null {
+  if (sheet?.kind === "action") {
+    return sheet.cardId ?? null;
+  }
+  return sheet?.kind === "item" && sheet.from === "hand" ? (sheet.cardId ?? null) : null;
 }
 
 /**
@@ -79,6 +87,9 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
     sheet.kind === "stage" ||
     sheet.kind === "anchor"
   ) {
+    return true;
+  }
+  if (sheet.kind === "action") {
     return true;
   }
   return sheet.kind === "item" && sheet.from !== "deck";
@@ -111,8 +122,7 @@ export function useSheets() {
 
   /** 点一张手牌：已经开着这一张时什么都不做。 */
   function openHandCard(card: Card) {
-    const top = sheets.at(-1);
-    if (top?.kind === "item" && top.from === "hand" && top.cardId === card.id) {
+    if (openedHandCardId(sheets.at(-1)) === card.id) {
       return;
     }
     openLayer(sheetOfCard(card, "hand"));

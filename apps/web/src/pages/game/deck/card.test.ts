@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { requireActions } from "../../../mock/fixtures/actions";
 import { gameViewFixtures } from "../../../test/gameViews";
-import { cardLabel, cardsOf, itemCard, wearableSlotOf } from "./card";
+import { actionSourceLabel, cardLabel, cardsOf, itemCard, wearableSlotOf } from "./card";
 
 const items = gameViewFixtures.active.viewer.items;
 const plain = items.find((item) => item.wearableSlot === undefined);
@@ -41,5 +42,55 @@ describe("wearableSlotOf", () => {
     expect(wearableSlotOf(itemCard(plain))).toBeUndefined();
     expect(wearableSlotOf(null)).toBeUndefined();
     expect(wearableSlotOf(undefined)).toBeUndefined();
+  });
+});
+
+describe("动作牌", () => {
+  // 炉厅那一份最全：固有、武器借出的挥击、拾取都在。
+  const actions = requireActions("dark-fantasy:broken-bridge-inn", "active");
+
+  it("除了四个已有别的表达的动作，其余都做成牌", () => {
+    const ids = cardsOf([], actions).actions.map((card) => card.id);
+    // 移动是拖角色卡、空过是圆键、穿脱是拖手牌：这四个不占一个牌位。
+    for (const kind of ["move", "wait", "equip", "unequip"]) {
+      expect(ids).not.toContain(`action:${kind}`);
+    }
+    expect(ids).toContain("action:say");
+    expect(ids).toContain("action:pickup");
+    expect(ids).toHaveLength(actions.length - 4);
+  });
+
+  it("动作不进整理，顺序照清单来", () => {
+    const cards = cardsOf(items, actions);
+    expect(cards.list.every((card) => !card.id.startsWith("action:"))).toBe(true);
+    expect(cards.actions.map((card) => card.action.kind)).toEqual([
+      "say",
+      "whisper",
+      "announce",
+      "strike",
+      "brawl",
+      "pickup",
+    ]);
+    for (const card of [...cards.list, ...cards.actions]) {
+      expect(cards.byId.get(card.id)).toBeDefined();
+    }
+  });
+
+  it("动作穿不上：落到身上一律作废", () => {
+    const say = cardsOf([], actions).byId.get("action:say");
+    if (say === undefined) {
+      throw new Error("清单里没有 say");
+    }
+    expect(wearableSlotOf(say)).toBeUndefined();
+  });
+
+  it("卡面与详情读同一句来源", () => {
+    const strike = actions.find((action) => action.kind === "strike");
+    if (strike === undefined) {
+      throw new Error("fixture 里没有挥击");
+    }
+    expect(actionSourceLabel(strike.source)).toBe("武器 · 短刀");
+    expect(actionSourceLabel({ kind: "innate" })).toBe("固有");
+    expect(actionSourceLabel({ kind: "held", item: "旧骨哨" })).toBe("随身 · 旧骨哨");
   });
 });

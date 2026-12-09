@@ -11,7 +11,9 @@ export type StagePageProps = {
   /** 「记录」的内容由外层注入；关闭动作由页面自己管，所以要带回 `onClose`。 */
   renderHistory: (args: { slug: string; onClose: () => void }) => ReactNode;
   /** 「可用动作」的内容由外层注入：页面只负责开与关，不在这里接提交。 */
-  renderActions: (args: { onClose: () => void; actions?: ViewerAction[] }) => ReactNode;
+  renderActions: (args: { onClose: () => void }) => ReactNode;
+  /** 此刻能用的动作：动作牌的来源。没读到就没有动作牌。 */
+  actions?: ViewerAction[];
   /** 顶上的一条提示；内容由外层决定，页面只留位置。 */
   notice?: ReactNode;
   /** 当前顺位：播放键的字与穿脱的锁定读它。 */

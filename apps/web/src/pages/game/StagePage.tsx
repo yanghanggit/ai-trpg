@@ -16,7 +16,7 @@ import SeatConsole from "./SeatConsole";
 import { StageEdgeTabs, StageNotice } from "./StageChrome";
 import type { MenuChoice } from "./sheets/MenuDialog";
 import StageSheets from "./sheets/StageSheets";
-import { MENU_SHEETS, useSheets } from "./sheets/useSheets";
+import { MENU_SHEETS, openedHandCardId, useSheets } from "./sheets/useSheets";
 import StageBubbles from "./stage/StageBubbles";
 import StageCanvas from "./stage/StageCanvas";
 import type { PassageHit, StagePoint } from "./stage/stageView";
@@ -50,6 +50,7 @@ export default function StagePage({
   order,
   play,
   equipment,
+  actions,
   draft = EMPTY_DRAFT,
   planMove,
   addCognition,
@@ -61,8 +62,7 @@ export default function StagePage({
   const [canvasView, setCanvasView] = useState<"stage" | "map">("stage");
   const { stage } = view;
   const viewer = view.viewer;
-  /** 手牌与牌库的全部牌（未穿着的道具）；已装备件的明细在主角卡的「角色详情」里。 */
-  const cards = useMemo(() => cardsOf(viewer.items), [viewer.items]);
+  const cards = useMemo(() => cardsOf(viewer.items, actions), [viewer.items, actions]);
   const deck = useDeck(cards.list);
   const { seatRow, reveal } = useRevealCard(deck.rows);
   /** 主角卡上的三个槽图标：穿着就亮。 */
@@ -149,10 +149,11 @@ export default function StagePage({
   });
 
   const displayRows = seat.handPreview ?? deck.rows;
-  const handIds = displayRows[deck.activeRow] ?? [];
-  /** 详情开着的那张手牌：它保持上移，直到换一张或关掉。 */
-  const activeHandId =
-    topSheet?.kind === "item" && topSheet.from === "hand" ? (topSheet.cardId ?? null) : null;
+  /** 第一行 = 道具 + 动作牌；二、三行只有玩家自己挪过去的道具。 */
+  const rowIds = displayRows[deck.activeRow] ?? [];
+  const handIds =
+    deck.activeRow === 0 ? [...rowIds, ...cards.actions.map((card) => card.id)] : rowIds;
+  const activeHandId = openedHandCardId(topSheet);
 
   const board = useRef<HTMLElement>(null);
   const placed = usePlacedBubbles(board, bubbles);
@@ -256,7 +257,7 @@ export default function StagePage({
     if (!(target instanceof Element)) {
       return;
     }
-    if (target.closest(".actor-detail, .item-detail, [data-hand-card]")) {
+    if (target.closest(".actor-detail, .item-detail, .action-detail, [data-hand-card]")) {
       return;
     }
     close();
@@ -397,6 +398,7 @@ export default function StagePage({
             equipment={equipment}
             deck={deck}
             cards={cards.byId}
+            actions={actions}
             wear={{
               pending: wearsPending,
               blocked: wearBlocked,

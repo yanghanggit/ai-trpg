@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { plannedMoveOf } from "../../features/turns/turnDraft";
 import { useTurnDraft } from "../../features/turns/useTurnDraft";
 import HistoryDrawer from "../../pages/game/history/HistoryDrawer";
@@ -45,11 +45,14 @@ function MockStage({
   /** 这一回合攒下的整份草稿：与正式端同一个 hook、同一套读数。 */
   const draftStore = useTurnDraft();
   const plannedMove = plannedMoveOf(draftStore.draft);
+  // 每次渲染新建数组会让牌库对齐白跑一轮。
+  const actionList = useMemo(() => mockActions(session, actions), [session, actions]);
 
   return (
     <StagePage
       view={session.view}
       order={session.order}
+      actions={actionList}
       play={{
         pending: false,
         onStep: () => {
@@ -92,12 +95,7 @@ function MockStage({
       addCognition={draftStore.addCognition}
       discardDraft={draftStore.reset}
       renderActions={({ onClose }) => (
-        <ActionsDialog
-          actions={mockActions(session, actions)}
-          loading={false}
-          error={null}
-          onClose={onClose}
-        />
+        <ActionsDialog actions={actionList} loading={false} error={null} onClose={onClose} />
       )}
       renderHistory={({ onClose }) => (
         <HistoryDrawer
