@@ -15,29 +15,53 @@ type DragState = { pointerId: number; x: number; y: number; panX: number; panY: 
  */
 export type PanControl = {
   pan: PanPoint;
+  /** 玩家拖出来的平移量。 */
   setPan: (next: PanPoint) => void;
+  /** 「装下这一刻」摆出来的平移量：不算玩家动过。 */
+  fitTo: (next: PanPoint) => void;
+  /** 玩家自己动过视口没有。 */
+  touched: boolean;
+  /** 变一次，画布就按当下的内容重摆一次视口。 */
+  fitToken: number;
 };
 
 /**
- * 舞台画布的平移量：活在页面里，换一间屋子才回到中央。
- *
- * 和卡片位置同一个待遇（见 `useStageLayout`）：纯界面读数，不落盘、不进投影，
- * 重进这一页就回到中央。`stageId` 变了不追一次 effect，只是把旧的那份当没写过。
+ * 舞台画布的平移量：活在页面里，和卡片位置同一个待遇（见 `useStageLayout`）——
+ * 纯界面读数，不落盘、不进投影，重进这一页就按当下的内容重摆一次。
+ * `stageId` 变了不追 effect，只是把旧的那份当没写过。
  */
 export function useStagePan(stageId: string): PanControl & {
-  /** 已经回到中央：那颗键就没东西可按。 */
-  centered: boolean;
+  /** 复位：视口按当下的内容重摆一次。 */
   recenter: () => void;
 } {
-  const [state, setState] = useState<{ stageId: string; pan: PanPoint }>({
+  const [state, setState] = useState<{ stageId: string; pan: PanPoint; touched: boolean }>({
     stageId,
     pan: CENTER,
+    touched: false,
   });
-  const pan = state.stageId === stageId ? state.pan : CENTER;
-  const setPan = useCallback((next: PanPoint) => setState({ stageId, pan: next }), [stageId]);
-  const recenter = useCallback(() => setState({ stageId, pan: CENTER }), [stageId]);
+  const [fitToken, setFitToken] = useState(0);
+  const mine = state.stageId === stageId ? state : null;
+  const setPan = useCallback(
+    (next: PanPoint) => setState({ stageId, pan: next, touched: true }),
+    [stageId],
+  );
+  const fitTo = useCallback(
+    (next: PanPoint) => setState({ stageId, pan: next, touched: false }),
+    [stageId],
+  );
+  const recenter = useCallback(() => {
+    setState({ stageId, pan: CENTER, touched: false });
+    setFitToken((token) => token + 1);
+  }, [stageId]);
 
-  return { pan, setPan, centered: pan.x === 0 && pan.y === 0, recenter };
+  return {
+    pan: mine?.pan ?? CENTER,
+    touched: mine?.touched ?? false,
+    setPan,
+    fitTo,
+    fitToken,
+    recenter,
+  };
 }
 
 /**

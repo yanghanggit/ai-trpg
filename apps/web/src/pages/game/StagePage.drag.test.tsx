@@ -25,10 +25,10 @@ describe("StagePage：卡的位置", () => {
 
     const card = screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ });
     // 初始排布：角色一列，按人数居中摊开。
-    expect(spotOf(card)).toEqual(["340px", "98px"]);
+    expect(spotOf(card)).toEqual(["304px", "98px"]);
 
     drag(card, 40, -20);
-    expect(spotOf(card)).toEqual(["380px", "78px"]);
+    expect(spotOf(card)).toEqual(["344px", "78px"]);
     // 拖完补的那一下 click 只落位置，不开角色的面板。
     expect(screen.queryByRole("dialog", { name: "角色" })).not.toBeInTheDocument();
 
@@ -36,7 +36,7 @@ describe("StagePage：卡的位置", () => {
     fireEvent.pointerDown(card, { pointerId: 2, clientX: 100, clientY: 100, button: 0 });
     fireEvent.pointerUp(card, { pointerId: 2, clientX: 101, clientY: 100 });
     fireEvent.click(card);
-    expect(spotOf(card)).toEqual(["380px", "78px"]);
+    expect(spotOf(card)).toEqual(["344px", "78px"]);
     expect(screen.getByRole("dialog", { name: "角色" })).toBeInTheDocument();
   });
 
@@ -92,13 +92,13 @@ describe("StagePage：卡的位置", () => {
 
     const card = screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ });
     drag(card, 60, 0);
-    expect(spotOf(card)).toEqual(["400px", "98px"]);
+    expect(spotOf(card)).toEqual(["364px", "98px"]);
 
     const reset = screen.getByRole("button", { name: /复位/ });
     expect(reset).toBeEnabled();
     fireEvent.click(reset);
 
-    expect(spotOf(card)).toEqual(["340px", "98px"]);
+    expect(spotOf(card)).toEqual(["304px", "98px"]);
   });
 
   it("「复位」把还没交出去的草稿一起清掉：槽回常态、卡回初始", () => {
@@ -157,7 +157,7 @@ describe("StagePage：卡的位置", () => {
 
     // 位置活在页面这一层，不跟着画布卸载——不然看一眼地图回来就白摆了。
     expect(spotOf(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }))).toEqual([
-      "380px",
+      "344px",
       "98px",
     ]);
   });

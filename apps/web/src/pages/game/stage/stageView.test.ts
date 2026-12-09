@@ -4,6 +4,9 @@ import {
   anchorGroupHeight,
   anchorGroupWidth,
   anchorTrayWidth,
+  CAPSULE_RADIUS,
+  CAPSULE_SIZE,
+  fitPan,
   layoutStage,
   passageSlotAt,
   passageUnder,
@@ -15,6 +18,40 @@ import {
  *
  * 门在桌沿、屋里的锚点在舞台左侧、人在右边一列——这一条被下面几条一起盯住。
  */
+describe("fitPan", () => {
+  const viewport = { width: 1000, height: 600 };
+
+  it("量不到视口（首帧、测试环境）就不挪", () => {
+    expect(fitPan({ x: -300, y: 0, width: 1200, height: 400 }, { width: 0, height: 0 })).toEqual({
+      x: 0,
+      y: 0,
+    });
+  });
+
+  it("装得下就不挪：舞台胶囊还留在画布中心", () => {
+    expect(fitPan({ x: 0, y: 0, width: 600, height: 400 }, viewport)).toEqual({ x: 0, y: 0 });
+  });
+
+  it("顶出去才推，推到贴住那条边为止", () => {
+    // 中心 -200、宽 700：左沿 -550，画布半宽 500，还要留 24 的缝。
+    const pan = fitPan({ x: -200, y: 0, width: 700, height: 400 }, viewport);
+    expect(pan.x).toBe(74);
+    expect(-550 + pan.x).toBe(-476);
+  });
+
+  it("比画布还大就整体居中：两头各裁一点", () => {
+    expect(fitPan({ x: -300, y: 0, width: 1600, height: 400 }, viewport)).toEqual({
+      x: 300,
+      y: 0,
+    });
+  });
+
+  it("纵向同理：上下也各留一条缝", () => {
+    // 中心 -100、高 400：上沿 -300，画布半高 300，留 24 的缝。
+    expect(fitPan({ x: 0, y: -100, width: 600, height: 400 }, viewport).y).toBe(24);
+  });
+});
+
 describe("stageView", () => {
   const stage = gameViewFixtures.active.stage;
   const layout = layoutStage(stage);
@@ -45,7 +82,8 @@ describe("stageView", () => {
     );
     const groupRight = pole.x - STAGE_CARD_SIZE.width / 2 + anchorGroupWidth(1);
     expect(groupRight).toBeLessThan(leftSlot);
-    expect(groupRight).toBeGreaterThan(leftSlot - 30);
+    // 停在桌心那一圈空地之外。
+    expect(groupRight).toBeLessThanOrEqual(-(CAPSULE_SIZE.width / 2 + CAPSULE_RADIUS));
   });
 
   it("道具单行排开：件数越多屉越宽，整列往左让", () => {
@@ -80,6 +118,118 @@ describe("stageView", () => {
     }
     expect(after.x).toBeLessThan(before.x);
     expect(wider.anchors.get("pit")?.x).toBe(after.x);
+  });
+
+  /** 画布上所有盒子的中心与尺寸：胶囊、卡槽、屋里的一组、角色卡。 */
+  function boxesOf(
+    target: typeof stage,
+    at: ReturnType<typeof layoutStage>,
+  ): { name: string; x: number; y: number; width: number; height: number }[] {
+    const list: { name: string; x: number; y: number; width: number; height: number }[] = [
+      { name: "舞台胶囊", x: 0, y: 0, width: CAPSULE_SIZE.width, height: CAPSULE_SIZE.height },
+    ];
+    for (const anchor of target.anchors) {
+      const point = at.anchors.get(anchor.key);
+      if (point === undefined) {
+        continue;
+      }
+      // 卡槽的盒子是槽口加外圈那 6px（CSS 的 `--recess-rim`）。
+      const door = anchor.passages.length > 0;
+      list.push({
+        name: anchor.label,
+        x: point.x,
+        y: point.y,
+        width: door ? STAGE_CARD_SIZE.width + 12 : anchorGroupWidth(anchor.items.length),
+        height: door ? STAGE_CARD_SIZE.height + 12 : anchorGroupHeight(anchor.items.length),
+      });
+    }
+    for (const actor of target.actors) {
+      const point = at.actors.get(actor.actorId);
+      if (point === undefined) {
+        continue;
+      }
+      list.push({
+        name: `角色 ${actor.actorId}`,
+        x: point.x,
+        y: point.y,
+        ...STAGE_CARD_SIZE,
+      });
+    }
+    return list;
+  }
+
+  /** 两个盒子相交：各自按中心与半宽半高算。 */
+  function overlaps(
+    one: { x: number; y: number; width: number; height: number },
+    other: { x: number; y: number; width: number; height: number },
+  ): boolean {
+    return (
+      Math.abs(one.x - other.x) < (one.width + other.width) / 2 &&
+      Math.abs(one.y - other.y) < (one.height + other.height) / 2
+    );
+  }
+
+  it("别的都在桌心那一圈空地之外", () => {
+    const boxes = boxesOf(stage, layout);
+    for (const box of boxes) {
+      if (box.name === "舞台胶囊") {
+        continue;
+      }
+      // 横向、纵向各算一次「离胶囊的框还有多远」，至少有一头已经出了这一圈。
+      const outX = Math.abs(box.x) - box.width / 2 - CAPSULE_SIZE.width / 2;
+      const outY = Math.abs(box.y) - box.height / 2 - CAPSULE_SIZE.height / 2;
+      expect(Math.max(outX, outY)).toBeGreaterThanOrEqual(CAPSULE_RADIUS - 0.5);
+    }
+  });
+
+  it("画布上任意两个盒子都不相交", () => {
+    const boxes = boxesOf(stage, layout);
+    const collisions: string[] = [];
+    for (let i = 0; i < boxes.length; i += 1) {
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const one = boxes[i];
+        const other = boxes[j];
+        if (one !== undefined && other !== undefined && overlaps(one, other)) {
+          collisions.push(`${one.name} × ${other.name}`);
+        }
+      }
+    }
+    expect(collisions).toEqual([]);
+  });
+
+  it("屉再宽也只是把那一列往外推，仍然不压着别人", () => {
+    const pole = stage.anchors.find((anchor) => anchor.key === "pole");
+    if (pole === undefined || pole.items[0] === undefined) {
+      throw new Error("fixture 里缺最高的木杆");
+    }
+    const crowded = {
+      ...stage,
+      anchors: stage.anchors.map((anchor) =>
+        anchor.key === "pole"
+          ? {
+              ...anchor,
+              items: [
+                ...pole.items,
+                { ...pole.items[0], name: "第二件" },
+                { ...pole.items[0], name: "第三件" },
+                { ...pole.items[0], name: "第四件" },
+              ],
+            }
+          : anchor,
+      ),
+    } as typeof stage;
+
+    const wide = layoutStage(crowded);
+    const boxes = boxesOf(crowded, wide);
+    for (let i = 0; i < boxes.length; i += 1) {
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const one = boxes[i];
+        const other = boxes[j];
+        if (one !== undefined && other !== undefined) {
+          expect(overlaps(one, other)).toBe(false);
+        }
+      }
+    }
   });
 
   it("落点落在卡槽上才算：只认通着的槽，封着的不算", () => {

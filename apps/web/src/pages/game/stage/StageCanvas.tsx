@@ -2,6 +2,7 @@ import { useDroppable } from "@dnd-kit/core";
 import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -14,11 +15,13 @@ import AnchorCard, { type PickupPlan } from "./AnchorCard";
 import { PLAYER_CARD_DROP_ID, STAGE_SURFACE_DROP_ID } from "./dropIntent";
 import PassageAnchor from "./PassageAnchor";
 import {
+  fitPan,
   layoutStage,
   type PassageHit,
   type PlannedMove,
   passageSlotAt,
   passageUnder,
+  type StageBounds,
   type StagePoint,
 } from "./stageView";
 import { type PanControl, useCanvasPan } from "./useCanvasPan";
@@ -128,6 +131,8 @@ export default function StageCanvas({
   const layout = useMemo(() => layoutStage(stage), [stage]);
   const canvas = useCanvasPan(pan);
   const surface = useRef<HTMLElement>(null);
+  /** 世界层：量内容占多大时从这儿往下数。 */
+  const world = useRef<HTMLDivElement>(null);
   /** 画布底面：手牌落在这里 = 放弃。 */
   const surfaceDrop = useDroppable({ id: STAGE_SURFACE_DROP_ID });
   /** 玩家那张卡：手牌落到这里 = 穿上。 */
@@ -137,6 +142,107 @@ export default function StageCanvas({
     surface.current = node;
     surfaceDrop.setNodeRef(node);
   };
+  /**
+   * 「装下这一刻」：换屋子、按复位、画布尺寸变了时按当下的内容摆一次视口。
+   * 玩家自己拖过就不再抢；投影更新（有人来去、道具变动）不重摆。
+   */
+  const fitted = useRef<{ stageId: string; token: number; width: number; height: number } | null>(
+    null,
+  );
+  const fitViewport = () => {
+    const element = surface.current;
+    if (element === null) {
+      return;
+    }
+    const done = fitted.current;
+    const sameRoom = done !== null && done.stageId === stage.id && done.token === pan.fitToken;
+    if (sameRoom && pan.touched) {
+      return;
+    }
+    const width = element.clientWidth;
+    const height = element.clientHeight;
+    if (width <= 0 || height <= 0) {
+      return;
+    }
+    if (sameRoom && done.width === width && done.height === height) {
+      return;
+    }
+    const bounds = measureContent();
+    if (bounds === null) {
+      return;
+    }
+    fitted.current = { stageId: stage.id, token: pan.fitToken, width, height };
+    pan.fitTo(fitPan(bounds, { width, height }));
+  };
+
+  /**
+   * 内容此刻占了多大（世界坐标）：量画面上画出来的盒子。
+   * 不能按 `stageView` 的预留尺寸算——那里按卡片最大宽预留，窄窗口下比实际宽。
+   */
+  const measureContent = (): StageBounds | null => {
+    const layer = world.current;
+    const element = surface.current;
+    if (layer === null || element === null) {
+      return null;
+    }
+    const frame = element.getBoundingClientRect();
+    // 世界原点此刻落在屏幕的哪一点：画布中心 + 视口平移量。
+    const originX = frame.left + frame.width / 2 + canvas.pan.x;
+    const originY = frame.top + frame.height / 2 + canvas.pan.y;
+    let left = Number.POSITIVE_INFINITY;
+    let right = Number.NEGATIVE_INFINITY;
+    let top = Number.POSITIVE_INFINITY;
+    let bottom = Number.NEGATIVE_INFINITY;
+    for (const node of layer.querySelectorAll("*")) {
+      const rect = node.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        continue;
+      }
+      left = Math.min(left, rect.left - originX);
+      right = Math.max(right, rect.right - originX);
+      top = Math.min(top, rect.top - originY);
+      bottom = Math.max(bottom, rect.bottom - originY);
+    }
+    if (!Number.isFinite(left) || !Number.isFinite(right)) {
+      return null;
+    }
+    return {
+      x: (left + right) / 2,
+      y: (top + bottom) / 2,
+      width: right - left,
+      height: bottom - top,
+    };
+  };
+  /** 观察回调读到的是最新一次渲染的那份读数。 */
+  const fitRef = useRef(fitViewport);
+  fitRef.current = fitViewport;
+  /** 正盯着哪一个画布节点：重挂之后要换成盯新节点。 */
+  const watching = useRef<{ node: HTMLElement; observer: ResizeObserver } | null>(null);
+
+  // 尺寸变化不一定带来渲染，所以除了每次渲染都试一遍，还盯着画布自己的尺寸。
+  useLayoutEffect(() => {
+    fitViewport();
+    const node = surface.current;
+    if (node === null || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    if (watching.current?.node === node) {
+      return;
+    }
+    watching.current?.observer.disconnect();
+    const observer = new ResizeObserver(() => fitRef.current());
+    observer.observe(node);
+    watching.current = { node, observer };
+  });
+
+  useEffect(
+    () => () => {
+      watching.current?.observer.disconnect();
+      watching.current = null;
+    },
+    [],
+  );
+
   /** 宽屏才有地方把锚点列再往左让；窄屏保持不裁切。 */
   const [anchorShift, setAnchorShift] = useState(0);
   const anchorShiftRef = useRef(0);
@@ -375,6 +481,7 @@ export default function StageCanvas({
       onLostPointerCapture={canvas.endDrag}
     >
       <div
+        ref={world}
         className="stage-canvas__world"
         style={{ transform: `translate(${canvas.pan.x}px, ${canvas.pan.y}px)` }}
       >

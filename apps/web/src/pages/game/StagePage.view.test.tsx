@@ -42,12 +42,12 @@ describe("StagePage：视口", () => {
     fireEvent.pointerMove(card, { pointerId: 4, clientX: 160, clientY: 100 });
     fireEvent.pointerUp(card, { pointerId: 4, clientX: 160, clientY: 100 });
     fireEvent.click(card);
-    expect(card.style.left).toBe("400px");
+    expect(card.style.left).toBe("364px");
 
     fireEvent.click(screen.getByRole("button", { name: /复位/ }));
 
     expect(viewport()).toBe("translate(0px, 0px)");
-    expect(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }).style.left).toBe("340px");
+    expect(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }).style.left).toBe("304px");
   });
 
   it("换一间屋子：视口回到中央，上一间的没跟过来", () => {
