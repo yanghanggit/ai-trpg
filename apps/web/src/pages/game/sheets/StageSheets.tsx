@@ -5,9 +5,9 @@ import type { GameView } from "../../../features/games/useGameView";
 import { describeStepActors } from "../../../features/turns/stepActors";
 import NpcActorDetail from "../actors/NpcActorDetail";
 import PlayerActorDetail from "../actors/PlayerActorDetail";
+import type { Card } from "../deck/card";
 import DeckDialog from "../deck/DeckDialog";
 import type { useDeck } from "../deck/useDeck";
-import type { HandDragCard } from "../deck/useHandDrag";
 import ExitPanel from "../map/ExitPanel";
 import AnchorPanel from "../panels/AnchorPanel";
 import PeoplePanel from "../panels/PeoplePanel";
@@ -20,7 +20,7 @@ import MenuDialog, { type MenuChoice } from "./MenuDialog";
 import RenameDialog from "./RenameDialog";
 import SettingsDialog from "./SettingsDialog";
 import StepActorsDialog from "./StepActorsDialog";
-import { isLayerSheet, type Sheet } from "./useSheets";
+import { isLayerSheet, type Sheet, sheetOfCard } from "./useSheets";
 
 type Item = GameView["viewer"]["items"][number];
 
@@ -31,6 +31,8 @@ export type StageSheetsProps = {
   order?: ActionOrder | null;
   equipment?: StageEquipment;
   deck: ReturnType<typeof useDeck>;
+  /** 牌按 id 索引：手牌与牌库行里只存 id。 */
+  cards: ReadonlyMap<string, Card>;
   /** 换装与改名的门禁：这几句提示由页面算，浮窗只负责说。 */
   wear: {
     pending: boolean;
@@ -39,7 +41,7 @@ export type StageSheetsProps = {
     wornReason: string | null;
     renameBlocked: string | null;
   };
-  dragCard: HandDragCard | null;
+  dragCard: Card | null;
   wornCard: Item | null;
   onOpen: (sheet: Sheet) => void;
   onClose: () => void;
@@ -56,6 +58,7 @@ export default function StageSheets({
   order,
   equipment,
   deck,
+  cards,
   wear,
   dragCard,
   wornCard,
@@ -76,7 +79,7 @@ export default function StageSheets({
         return (
           <PlayerActorDetail
             view={view}
-            activeItem={dragCard?.item ?? null}
+            activeItem={dragCard?.type === "item" ? dragCard.item : null}
             activeWorn={wornCard}
             pending={wear.pending}
             blocked={wear.blocked}
@@ -187,12 +190,12 @@ export default function StageSheets({
       case "deck":
         return (
           <DeckDialog
-            view={view}
+            cards={cards}
             rows={deck.rows}
             activeRow={deck.activeRow}
             onSelectRow={deck.setActiveRow}
             onReplace={deck.replace}
-            onOpenItem={(name) => onOpen({ kind: "item", name, from: "deck" })}
+            onOpenCard={(card) => onOpen(sheetOfCard(card, "deck"))}
             onClose={onClose}
           />
         );

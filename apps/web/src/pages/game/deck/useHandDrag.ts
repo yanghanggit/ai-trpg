@@ -2,6 +2,7 @@ import type { DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent } from 
 import { useRef, useState } from "react";
 import type { GameView } from "../../../features/games/useGameView";
 import { ACTOR_PORTRAIT_DROP_ID, dropIntent } from "../stage/dropIntent";
+import type { Card } from "./card";
 import {
   type DeckRows,
   DRAG_PLACEHOLDER_ID,
@@ -13,9 +14,6 @@ import {
 } from "./deck";
 
 type Item = GameView["viewer"]["items"][number];
-
-/** 拖起来的那张手牌。 */
-export type HandDragCard = { cardId: string; item?: Item };
 
 /** 手牌的行序读写（来自 `useDeck`）。 */
 export type HandDeck = {
@@ -41,7 +39,7 @@ export function useHandDrag({
   blocked: boolean;
   onEquip: (item: Item) => void;
 }) {
-  const [dragCard, setDragCard] = useState<HandDragCard | null>(null);
+  const [dragCard, setDragCard] = useState<Card | null>(null);
   const [handPreview, setHandPreview] = useState<DeckRows | null>(null);
   const [dragSize, setDragSize] = useState<{ width: number; height: number } | null>(null);
   const dragRect = useRef<{ left: number; width: number } | null>(null);
@@ -59,21 +57,21 @@ export function useHandDrag({
   }
 
   function onDragStart(event: DragStartEvent) {
-    const data = event.active.data.current as { cardId?: string; item?: Item } | undefined;
-    const cardId = data?.cardId;
-    if (cardId === undefined) {
-      // 身上的一件由 `useWornDrag` 接：这一套只认带 `cardId` 的手牌。
+    const data = event.active.data.current as { card?: Card } | undefined;
+    const card = data?.card;
+    if (card === undefined) {
+      // 身上的一件由 `useWornDrag` 接：这一套只认带 `card` 的手牌。
       return;
     }
-    const fromRow = deck.rows.findIndex((row) => row.includes(cardId));
+    const fromRow = deck.rows.findIndex((row) => row.includes(card.id));
     if (fromRow === -1) {
       return;
     }
-    dragId.current = cardId;
+    dragId.current = card.id;
     dragFromRow.current = fromRow;
     // 源卡还在 DOM 里，直接量它；`active.rect` 在部分传感器下要到拖动开始后才填。
     const source = [...document.querySelectorAll<HTMLElement>("[data-hand-card]")].find(
-      (element) => element.dataset.handCard === cardId,
+      (element) => element.dataset.handCard === card.id,
     );
     const rect = source?.getBoundingClientRect() ?? event.active.rect.current.initial;
     // 源卡可能正被悬浮放大：浮层与占位要布局尺寸，否则占位比别的卡大一圈。
@@ -84,8 +82,8 @@ export function useHandDrag({
         ? null
         : { left: rect.left + (rect.width - layoutWidth) / 2, width: layoutWidth };
     setDragSize(rect === null ? null : { width: layoutWidth, height: layoutHeight });
-    setDragCard({ cardId, item: data?.item });
-    const fromIndex = deck.rows[fromRow]?.indexOf(cardId) ?? 0;
+    setDragCard(card);
+    const fromIndex = deck.rows[fromRow]?.indexOf(card.id) ?? 0;
     // 手一按下，原位置就变成虚化占位；之后的移动只挪这个占位。
     const preview = deck.rows.map((row) => [...row]);
     preview[fromRow]?.splice(fromIndex, 1, DRAG_PLACEHOLDER_ID);
@@ -167,12 +165,13 @@ export function useHandDrag({
     }
     const overId = event.over === null ? null : String(event.over.id);
     // 穿上与放弃都不是重排：先把行复位，再按意图走。
-    const intent = dropIntent({ overId, item: card.item, blocked });
+    const intent = dropIntent({ overId, card, blocked });
     if (intent !== "hand") {
       if (fromRow !== null) {
         deck.setActiveRow(fromRow);
       }
-      if (intent === "equip" && card.item !== undefined) {
+      // `dropIntent` 只在能穿的牌上给 `equip`，这里只是把那一件交给页面去落账。
+      if (intent === "equip" && card.type === "item") {
         onEquip(card.item);
       }
       return;
@@ -183,7 +182,7 @@ export function useHandDrag({
       }
       return;
     }
-    const row = preview.findIndex((names) => names.includes(DRAG_PLACEHOLDER_ID));
+    const row = preview.findIndex((ids) => ids.includes(DRAG_PLACEHOLDER_ID));
     const at = row === -1 ? -1 : (preview[row]?.indexOf(DRAG_PLACEHOLDER_ID) ?? -1);
     if (row === -1 || at === -1) {
       if (fromRow !== null) {
@@ -191,8 +190,8 @@ export function useHandDrag({
       }
       return;
     }
-    const next = preview.map((names) => [...names]);
-    next[row]?.splice(at, 1, card.cardId);
+    const next = preview.map((ids) => [...ids]);
+    next[row]?.splice(at, 1, card.id);
     // 占位已经在最终位置：一次提交，手牌跟着落到那一行。
     deck.replace(next);
     deck.setActiveRow(row);

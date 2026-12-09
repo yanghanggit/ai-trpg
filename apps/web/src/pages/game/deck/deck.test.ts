@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { defaultRows, flattenRows, insertionIndex, moveCard, reconcile, resolveDrop } from "./deck";
+import { defaultRows, insertionIndex, moveCard, reconcile, resolveDrop } from "./deck";
 
-const items = [{ name: "拾骨钩" }, { name: "旧斗篷" }, { name: "半截蜡烛" }, { name: "塔门钥匙" }];
+const cards = [{ id: "拾骨钩" }, { id: "旧斗篷" }, { id: "半截蜡烛" }, { id: "塔门钥匙" }];
 
 describe("defaultRows", () => {
   it("不分类：全部放进第一行", () => {
-    expect(defaultRows(items)).toEqual([["拾骨钩", "旧斗篷", "半截蜡烛", "塔门钥匙"], [], []]);
+    expect(defaultRows(cards)).toEqual([["拾骨钩", "旧斗篷", "半截蜡烛", "塔门钥匙"], [], []]);
   });
 
   it("空牌库也有三行", () => {
@@ -17,17 +17,12 @@ describe("reconcile", () => {
   it("保留玩家的行与顺序，移除消失的，新卡追加到第一行", () => {
     const rows = [["拾骨钩", "旧斗篷"], ["半截蜡烛"], ["塔门钥匙"]];
     expect(
-      reconcile(rows, [
-        { name: "拾骨钩" },
-        { name: "旧斗篷" },
-        { name: "新的护甲" },
-        { name: "塔门钥匙" },
-      ]),
+      reconcile(rows, [{ id: "拾骨钩" }, { id: "旧斗篷" }, { id: "新的护甲" }, { id: "塔门钥匙" }]),
     ).toEqual([["拾骨钩", "旧斗篷", "新的护甲"], [], ["塔门钥匙"]]);
   });
 
   it("同一张卡只留第一次出现的位置", () => {
-    expect(reconcile([["拾骨钩"], ["拾骨钩"], []], [{ name: "拾骨钩" }])).toEqual([
+    expect(reconcile([["拾骨钩"], ["拾骨钩"], []], [{ id: "拾骨钩" }])).toEqual([
       ["拾骨钩"],
       [],
       [],
@@ -35,7 +30,7 @@ describe("reconcile", () => {
   });
 
   it("行数不足时补到三行", () => {
-    expect(reconcile([["拾骨钩"]], [{ name: "拾骨钩" }])).toEqual([["拾骨钩"], [], []]);
+    expect(reconcile([["拾骨钩"]], [{ id: "拾骨钩" }])).toEqual([["拾骨钩"], [], []]);
   });
 });
 
@@ -60,12 +55,6 @@ describe("moveCard", () => {
 
   it("找不到这张卡时原样返回", () => {
     expect(moveCard(rows, "不存在", 0, 0)).toBe(rows);
-  });
-});
-
-describe("flattenRows", () => {
-  it("按行序拼成整副牌", () => {
-    expect(flattenRows([["a"], ["b", "c"], ["d"]])).toEqual(["a", "b", "c", "d"]);
   });
 });
 

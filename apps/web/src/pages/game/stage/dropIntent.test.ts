@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { innFixtures } from "../../../mock/fixtures/brokenBridgeInn";
 import { gameViewFixtures } from "../../../test/gameViews";
+import { itemCard } from "../deck/card";
 import { HAND_ROW_DROP_ID, HAND_ROW_DROP_PREFIX } from "../deck/deck";
 import {
   ACTOR_PORTRAIT_DROP_ID,
@@ -11,8 +12,18 @@ import {
   wornDropIntent,
 } from "./dropIntent";
 
-const wearable = innFixtures.active.viewer.items.find((item) => item.wearableSlot !== undefined);
-const plain = gameViewFixtures.active.viewer.items.find((item) => item.wearableSlot === undefined);
+const wearableItem = innFixtures.active.viewer.items.find(
+  (item) => item.wearableSlot !== undefined,
+);
+const plainItem = gameViewFixtures.active.viewer.items.find(
+  (item) => item.wearableSlot === undefined,
+);
+if (wearableItem === undefined || plainItem === undefined) {
+  throw new Error("fixture 里缺一件能穿的和一件不能穿的道具");
+}
+/** 两张牌：一件能穿、一件不能穿。 */
+const wearable = itemCard(wearableItem);
+const plain = itemCard(plainItem);
 
 /** 一顶「没被门禁挡住」的默认；只测「这一下落在哪儿」时用它。 */
 const open = { blocked: false };
@@ -20,31 +31,30 @@ const open = { blocked: false };
 describe("dropIntent", () => {
   it("拖到自己身上：能穿就是穿上", () => {
     // 画布上玩家那张卡与角色详情里的立绘是同一个意思。
-    expect(dropIntent({ overId: PLAYER_CARD_DROP_ID, item: wearable, ...open })).toBe("equip");
-    expect(dropIntent({ overId: ACTOR_PORTRAIT_DROP_ID, item: wearable, ...open })).toBe("equip");
+    expect(dropIntent({ overId: PLAYER_CARD_DROP_ID, card: wearable, ...open })).toBe("equip");
+    expect(dropIntent({ overId: ACTOR_PORTRAIT_DROP_ID, card: wearable, ...open })).toBe("equip");
   });
 
   it("不能穿的东西落到身上，和落到空白处一样：作废", () => {
-    expect(plain).toBeDefined();
-    expect(dropIntent({ overId: PLAYER_CARD_DROP_ID, item: plain, ...open })).toBe("discard");
+    expect(dropIntent({ overId: PLAYER_CARD_DROP_ID, card: plain, ...open })).toBe("discard");
   });
 
   it("门禁挡住时不给假入口：照样作废", () => {
     // 不是自己的回合 / 正在提交 / 内容没声明换装，都由调用方算进 blocked。
-    expect(dropIntent({ overId: PLAYER_CARD_DROP_ID, item: wearable, blocked: true })).toBe(
+    expect(dropIntent({ overId: PLAYER_CARD_DROP_ID, card: wearable, blocked: true })).toBe(
       "discard",
     );
   });
 
   it("拖进画布但没落到卡上：放弃，不当成重排", () => {
-    expect(dropIntent({ overId: STAGE_SURFACE_DROP_ID, item: wearable, ...open })).toBe("discard");
+    expect(dropIntent({ overId: STAGE_SURFACE_DROP_ID, card: wearable, ...open })).toBe("discard");
     // 松在没有任何落点的地方同理。
-    expect(dropIntent({ overId: null, item: wearable, ...open })).toBe("discard");
+    expect(dropIntent({ overId: null, card: wearable, ...open })).toBe("discard");
   });
 
   it("落在手牌行的落点上：交给重排那套", () => {
-    expect(dropIntent({ overId: "hand-row", item: wearable, ...open })).toBe("hand");
-    expect(dropIntent({ overId: "hand-row-2", item: plain, ...open })).toBe("hand");
+    expect(dropIntent({ overId: "hand-row", card: wearable, ...open })).toBe("hand");
+    expect(dropIntent({ overId: "hand-row-2", card: plain, ...open })).toBe("hand");
   });
 });
 

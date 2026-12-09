@@ -1,14 +1,15 @@
 /**
- * 牌库的整理规则：四个自由容器、按卡片 id 对齐。
+ * 牌库的整理规则：三个自由容器、按卡片 id 对齐。
  *
  * 这里只有纯函数：牌库是客户端的视图状态，不改引擎、不落盘。三行没有分类语义，
- * 卡片可以放到任意一行。牌库里只有道具——「我」不在牌里，它是舞台画布上的一张卡。
+ * 卡片可以放到任意一行。牌里不装「我」——主角是舞台画布上的一张卡。
  */
 
-export const DECK_ROW_COUNT = 3;
-
-/** 行号；行本身没有名字，也不绑定任何类别。 */
+/** 行号；行本身没有名字，也不绑定任何类别。行数就是这个数组的长度。 */
 export const DECK_ROW_MARKS = ["I", "II", "III"] as const;
+
+/** 牌库的行数：只是能把牌摊开的三处地方，没有分类语义。 */
+const DECK_ROW_COUNT = DECK_ROW_MARKS.length;
 
 /** 拖动时行里的临时占位 id；只活在预览里，不落到 `useDeck` 的正式牌库。 */
 export const DRAG_PLACEHOLDER_ID = "__drag_placeholder__";
@@ -19,8 +20,12 @@ export const HAND_ROW_DROP_ID = "hand-row";
 /** 手牌拖到左下角某一行按钮时的 droppable id 前缀。 */
 export const HAND_ROW_DROP_PREFIX = "hand-row-";
 
-/** 牌库只关心名字。 */
-export type DeckItem = { name: string };
+/**
+ * 牌库只认 id：这张牌怎么画、能干什么由 `Card` 决定（见 `card.ts`）。
+ *
+ * 行里存的、拖拽 id、占位之后要填回去的都只是它，所以加牌种不用动整理规则。
+ */
+export type DeckCard = { id: string };
 
 /** 三行卡片 id；行内顺序就是玩家整理出来的顺序。 */
 export type DeckRows = string[][];
@@ -41,19 +46,19 @@ export function sameRows(a: DeckRows, b: DeckRows): boolean {
 }
 
 /** 初始牌库：不分类，全部放进第一行。 */
-export function defaultRows(items: readonly DeckItem[]): DeckRows {
+export function defaultRows(cards: readonly DeckCard[]): DeckRows {
   const rows = emptyRows();
-  rows[0] = items.map((item) => item.name);
+  rows[0] = cards.map((card) => card.id);
   return rows;
 }
 
 /**
  * 投影重读之后的重新对齐。
  *
- * 保留玩家已经排好的行与顺序；消失的道具移除；新道具追加到第一行。
+ * 保留玩家已经排好的行与顺序；消失的牌移除；新牌追加到第一行。
  */
-export function reconcile(rows: DeckRows, items: readonly DeckItem[]): DeckRows {
-  const known = new Set(items.map((item) => item.name));
+export function reconcile(rows: DeckRows, cards: readonly DeckCard[]): DeckRows {
+  const known = new Set(cards.map((card) => card.id));
   const seen = new Set<string>();
   const next: DeckRows = Array.from({ length: DECK_ROW_COUNT }, (_, index) =>
     (rows[index] ?? []).filter((id) => {
@@ -72,19 +77,14 @@ export function reconcile(rows: DeckRows, items: readonly DeckItem[]): DeckRows 
   if (first === undefined) {
     return next;
   }
-  for (const item of items) {
-    if (seen.has(item.name)) {
+  for (const card of cards) {
+    if (seen.has(card.id)) {
       continue;
     }
-    seen.add(item.name);
-    first.push(item.name);
+    seen.add(card.id);
+    first.push(card.id);
   }
   return next;
-}
-
-/** 按行序展开；手牌只取其中一行，这个函数留给需要整副牌的地方。 */
-export function flattenRows(rows: DeckRows): string[] {
-  return rows.flat();
 }
 
 /**
@@ -94,12 +94,12 @@ export function flattenRows(rows: DeckRows): string[] {
  * 右边就是下标 + 1）；同一行里往后挪时，先移除再插入会让下标左移一位，这里
  * 统一扣掉，调用方不用自己算。
  */
-export function moveCard(rows: DeckRows, name: string, toRow: number, toIndex: number): DeckRows {
-  const fromRow = rows.findIndex((row) => row.includes(name));
+export function moveCard(rows: DeckRows, id: string, toRow: number, toIndex: number): DeckRows {
+  const fromRow = rows.findIndex((row) => row.includes(id));
   if (fromRow === -1) {
     return rows;
   }
-  const fromIndex = rows[fromRow]?.indexOf(name) ?? -1;
+  const fromIndex = rows[fromRow]?.indexOf(id) ?? -1;
   if (fromIndex === -1) {
     return rows;
   }
@@ -112,13 +112,13 @@ export function moveCard(rows: DeckRows, name: string, toRow: number, toIndex: n
     index -= 1;
   }
   const target = next[targetRow] ?? [];
-  next[targetRow] = insertAt(target, name, index);
+  next[targetRow] = insertAt(target, id, index);
   return next;
 }
 
-function insertAt(row: string[], name: string, index: number): string[] {
+function insertAt(row: string[], id: string, index: number): string[] {
   const at = clamp(index, 0, row.length);
-  return [...row.slice(0, at), name, ...row.slice(at)];
+  return [...row.slice(0, at), id, ...row.slice(at)];
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -173,7 +173,7 @@ export function resolveDrop(rows: DeckRows, overId: string): DeckDrop | null {
     }
     return { row, index: rows[row]?.length ?? 0 };
   }
-  const row = rows.findIndex((names) => names.includes(overId));
+  const row = rows.findIndex((ids) => ids.includes(overId));
   if (row === -1) {
     return null;
   }

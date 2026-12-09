@@ -1,4 +1,4 @@
-import type { GameView } from "../../../features/games/useGameView";
+import { type Card, wearableSlotOf } from "../deck/card";
 import { HAND_ROW_DROP_ID } from "../deck/deck";
 
 /** 手牌落点的 id 与判定：落到自己身上是穿上，落到画布底面是放弃，其余交给手牌行。 */
@@ -18,21 +18,24 @@ export type DropIntent = "equip" | "discard" | "hand";
 /** 已装备件拖起来的两种结局：放手回手牌，或者哪儿都不去。 */
 export type WornDropIntent = "unequip" | "cancel";
 
-type Item = GameView["viewer"]["items"][number];
-
-/** 一次落点想干什么。落在自己身上时，只有「能穿」且没被门禁挡住才真的穿上。 */
+/**
+ * 一张牌落到某处想干什么。
+ *
+ * 牌种在这里分派：能不能穿只看 `wearableSlotOf`（不按大类猜，也不认牌怎么画）。
+ * 动作牌加进来时，这是第一个要给出新意图的地方。
+ */
 export function dropIntent(args: {
   overId: string | null;
-  item: Item | undefined;
+  card: Card | undefined;
   /** 换装此刻被挡住（不是自己的回合 / 正在提交 / 内容没声明这个动作）。 */
   blocked: boolean;
 }): DropIntent {
-  const { overId, item, blocked } = args;
+  const { overId, card, blocked } = args;
   if (overId === null) {
     return "discard";
   }
   if (overId === PLAYER_CARD_DROP_ID || overId === ACTOR_PORTRAIT_DROP_ID) {
-    return !blocked && item?.wearableSlot !== undefined ? "equip" : "discard";
+    return !blocked && wearableSlotOf(card) !== undefined ? "equip" : "discard";
   }
   if (overId === STAGE_SURFACE_DROP_ID) {
     return "discard";

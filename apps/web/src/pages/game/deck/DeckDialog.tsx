@@ -20,8 +20,9 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { useRef, useState } from "react";
-import type { GameView } from "../../../features/games/useGameView";
 import Dialog from "../sheets/Dialog";
+import { CardFace } from "./CardFace";
+import { type Card, cardLabel } from "./card";
 import {
   DECK_ROW_DROP_PREFIX,
   DECK_ROW_MARKS,
@@ -32,10 +33,8 @@ import {
   resolveDrop,
   sameRows,
 } from "./deck";
-import { ItemCardFace } from "./ItemCard";
 
-type Item = GameView["viewer"]["items"][number];
-type ItemMap = Map<string, Item>;
+type CardMap = ReadonlyMap<string, Card>;
 
 /**
  * 指针落在卡片上时按卡片排序；落在行头或空行里时按整行接收。
@@ -53,7 +52,7 @@ const deckCollisionDetection: CollisionDetection = (args) => {
 };
 
 /**
- * 牌库：四个自由容器，卡片可以跨行拖动。
+ * 牌库：三个自由容器，卡片可以跨行拖动。
  *
  * 牌里只有道具：主角是舞台画布上的一张卡，不跟着牌一起整理。
  *
@@ -63,20 +62,21 @@ const deckCollisionDetection: CollisionDetection = (args) => {
  * 占位是 `DRAG_PLACEHOLDER_ID`，只存在于这一层预览里；取消就丢弃预览。
  */
 export default function DeckDialog({
-  view,
+  cards,
   rows,
   activeRow,
   onSelectRow,
   onReplace,
-  onOpenItem,
+  onOpenCard,
   onClose,
 }: {
-  view: GameView;
+  /** 牌按 id 索引：行里只有 id，画的时候按它取回整张牌。 */
+  cards: CardMap;
   rows: DeckRows;
   activeRow: number;
   onSelectRow: (row: number) => void;
   onReplace: (rows: DeckRows) => void;
-  onOpenItem: (name: string) => void;
+  onOpenCard: (card: Card) => void;
   onClose: () => void;
 }) {
   const [activeName, setActiveName] = useState<string | null>(null);
@@ -88,8 +88,7 @@ export default function DeckDialog({
   const activeRect = useRef<{ left: number; width: number } | null>(null);
   /** 同步记下被拖卡 id：第一帧预览还没渲染时，要靠它把源卡从中心比较里剔掉。 */
   const activeId = useRef<string | null>(null);
-  const items: ItemMap = new Map(view.viewer.items.map((item) => [item.name, item]));
-  const activeItem = activeName === null ? undefined : items.get(activeName);
+  const activeCard = activeName === null ? undefined : cards.get(activeName);
   const displayRows = previewRows ?? rows;
 
   const sensors = useSensors(
@@ -108,13 +107,13 @@ export default function DeckDialog({
     activeRect.current = rect === null ? null : { left: rect.left, width: rect.width };
     setActiveSize(rect === null ? null : { width: rect.width, height: rect.height });
     setActiveName(active);
-    const fromRow = rows.findIndex((names) => names.includes(active));
+    const fromRow = rows.findIndex((ids) => ids.includes(active));
     if (fromRow === -1) {
       return;
     }
     const fromIndex = rows[fromRow]?.indexOf(active) ?? 0;
     // 手一按下，原位置就变成虚化占位；之后的移动只挪这个占位。
-    const preview = rows.map((names) => [...names]);
+    const preview = rows.map((ids) => [...ids]);
     preview[fromRow]?.splice(fromIndex, 1, DRAG_PLACEHOLDER_ID);
     setPreviewRows(preview);
   }
@@ -224,26 +223,26 @@ export default function DeckDialog({
           onDragCancel={handleDragCancel}
         >
           <div className="deck__rows">
-            {displayRows.map((names, index) => (
+            {displayRows.map((ids, index) => (
               <DeckRow
                 key={DECK_ROW_MARKS[index] ?? index}
                 index={index}
-                names={names}
-                items={items}
+                ids={ids}
+                cards={cards}
                 active={index === activeRow}
-                ghostItem={activeItem}
+                ghostCard={activeCard}
                 onSelect={() => onSelectRow(index)}
-                onOpenItem={onOpenItem}
+                onOpenCard={onOpenCard}
               />
             ))}
           </div>
           <DragOverlay dropAnimation={null}>
-            {activeItem === undefined ? null : (
+            {activeCard === undefined ? null : (
               <div
                 className="deck-overlay card card--item card--deck"
                 style={activeSize ?? undefined}
               >
-                <ItemCardFace item={activeItem} />
+                <CardFace card={activeCard} />
               </div>
             )}
           </DragOverlay>
@@ -255,20 +254,20 @@ export default function DeckDialog({
 
 function DeckRow({
   index,
-  names,
-  items,
+  ids,
+  cards,
   active,
-  ghostItem,
+  ghostCard,
   onSelect,
-  onOpenItem,
+  onOpenCard,
 }: {
   index: number;
-  names: readonly string[];
-  items: ItemMap;
+  ids: readonly string[];
+  cards: CardMap;
   active: boolean;
-  ghostItem: Item | undefined;
+  ghostCard: Card | undefined;
   onSelect: () => void;
-  onOpenItem: (name: string) => void;
+  onOpenCard: (card: Card) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `${DECK_ROW_DROP_PREFIX}${index}` });
   const mark = DECK_ROW_MARKS[index] ?? String(index + 1);
@@ -281,42 +280,42 @@ function DeckRow({
     >
       <button type="button" className="deck-row__head" onClick={onSelect}>
         <span className="deck-row__mark">{mark}</span>
-        <span className="deck-row__count">{names.length}</span>
+        <span className="deck-row__count">{ids.length}</span>
       </button>
       <div className="deck-row__cards">
-        <SortableContext items={[...names]} strategy={horizontalListSortingStrategy}>
-          {names.map((id) =>
+        <SortableContext items={[...ids]} strategy={horizontalListSortingStrategy}>
+          {ids.map((id) =>
             id === DRAG_PLACEHOLDER_ID ? (
-              <GhostCard key={id} item={ghostItem} />
+              <GhostCard key={id} card={ghostCard} />
             ) : (
-              <DeckCard key={id} id={id} item={items.get(id)} onOpenItem={onOpenItem} />
+              <DeckCard key={id} id={id} card={cards.get(id)} onOpenCard={onOpenCard} />
             ),
           )}
         </SortableContext>
-        {names.length === 0 ? <p className="deck-row__empty">拖动卡片到这里</p> : null}
+        {ids.length === 0 ? <p className="deck-row__empty">拖动卡片到这里</p> : null}
       </div>
     </section>
   );
 }
 
 /** 被拖卡片的占位：长着同一张脸，但虚化、虚线、不能点；同时作为落点，避免指针停在占位上时来回跳。 */
-function GhostCard({ item }: { item: Item | undefined }) {
+function GhostCard({ card }: { card: Card | undefined }) {
   const { setNodeRef } = useDroppable({ id: DRAG_PLACEHOLDER_ID });
   return (
     <div ref={setNodeRef} className="deck-ghost card card--item card--deck" aria-hidden="true">
-      {item === undefined ? null : <ItemCardFace item={item} />}
+      {card === undefined ? null : <CardFace card={card} />}
     </div>
   );
 }
 
 function DeckCard({
   id,
-  item,
-  onOpenItem,
+  card,
+  onOpenCard,
 }: {
   id: string;
-  item: Item | undefined;
-  onOpenItem: (name: string) => void;
+  card: Card | undefined;
+  onOpenCard: (card: Card) => void;
 }) {
   const { attributes, listeners, setNodeRef } = useSortable({ id });
 
@@ -325,13 +324,13 @@ function DeckCard({
       type="button"
       ref={setNodeRef}
       className="deck-card card card--item card--deck"
-      aria-label={item === undefined ? undefined : `${item.kindLabel} ${item.name}`}
+      aria-label={card === undefined ? undefined : cardLabel(card)}
       data-deck-card={id}
       {...attributes}
       {...listeners}
-      onClick={item === undefined ? undefined : () => onOpenItem(item.name)}
+      onClick={card === undefined ? undefined : () => onOpenCard(card)}
     >
-      {item === undefined ? null : <ItemCardFace item={item} />}
+      {card === undefined ? null : <CardFace card={card} />}
     </button>
   );
 }

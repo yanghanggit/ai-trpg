@@ -5,6 +5,7 @@ import type { GameView } from "../../features/games/useGameView";
 import { describeStep } from "../../features/turns/stepWords";
 import { EMPTY_DRAFT, plannedMoveOf } from "../../features/turns/turnDraft";
 import { describePlan, type TurnMode } from "../../features/turns/turnPlan";
+import { cardsOf } from "./deck/card";
 import HandRow from "./deck/HandRow";
 import { useDeck } from "./deck/useDeck";
 import { useRevealCard } from "./deck/useRevealCard";
@@ -60,12 +61,9 @@ export default function StagePage({
   const [canvasView, setCanvasView] = useState<"stage" | "map">("stage");
   const { stage } = view;
   const viewer = view.viewer;
-  // 已装备的道具不进牌库/手牌：它们的明细在主角卡的「角色详情」里点开。
-  const deckItems = useMemo(
-    () => viewer.items.filter((item) => item.wornSlot === undefined),
-    [viewer.items],
-  );
-  const deck = useDeck(deckItems);
+  /** 手牌与牌库的全部牌（未穿着的道具）；已装备件的明细在主角卡的「角色详情」里。 */
+  const cards = useMemo(() => cardsOf(viewer.items), [viewer.items]);
+  const deck = useDeck(cards.list);
   const { seatRow, reveal } = useRevealCard(deck.rows);
   /** 主角卡上的三个槽图标：穿着就亮。 */
   const wornSlots = viewer.equipmentSlots.map((slot) => ({
@@ -150,14 +148,11 @@ export default function StagePage({
     enabled: APPEARANCE_BUBBLE_ENABLED,
   });
 
-  const itemsByName = new Map(viewer.items.map((item) => [item.name, item]));
   const displayRows = seat.handPreview ?? deck.rows;
-  const handCards = displayRows[deck.activeRow] ?? [];
+  const handIds = displayRows[deck.activeRow] ?? [];
   /** 详情开着的那张手牌：它保持上移，直到换一张或关掉。 */
   const activeHandId =
-    topSheet?.kind === "item" && topSheet.from === "hand" && handCards.includes(topSheet.name)
-      ? topSheet.name
-      : null;
+    topSheet?.kind === "item" && topSheet.from === "hand" ? (topSheet.cardId ?? null) : null;
 
   const board = useRef<HTMLElement>(null);
   const placed = usePlacedBubbles(board, bubbles);
@@ -354,10 +349,10 @@ export default function StagePage({
           <div className="board__seats">
             <HandRow
               rowRef={seatRow}
-              cards={handCards}
-              itemsByName={itemsByName}
-              activeHandId={activeHandId}
-              dragCard={seat.dragCard}
+              ids={handIds}
+              cardsById={cards.byId}
+              ghost={seat.dragCard}
+              activeId={activeHandId}
               dragSize={seat.dragSize}
               receivingWorn={seat.wornCard !== null}
               onOpenCard={openHandCard}
@@ -401,6 +396,7 @@ export default function StagePage({
             order={order}
             equipment={equipment}
             deck={deck}
+            cards={cards.byId}
             wear={{
               pending: wearsPending,
               blocked: wearBlocked,

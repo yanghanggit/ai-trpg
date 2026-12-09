@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { GameView } from "../../../features/games/useGameView";
+import { type Card, unhandledCardType } from "../deck/card";
 import type { MapNode } from "../map/mapView";
 import type { MenuChoice } from "./MenuDialog";
 
@@ -27,7 +28,14 @@ export type Sheet =
   // `from` 决定它是模态（牌库、画布上的锚点）还是同层详情（手牌、身上的一件）。
   // 身上那一件不带锚点：它在 `viewer.items` 里，脱下之后按名字仍然找得到。
   // 锚点上的东西不在背包里，所以连锚点一起记，重读时按 (锚点, 名字) 找。
-  | { kind: "item"; name: string; from?: "hand" | "deck" | "anchor" | "worn"; anchorKey?: string }
+  // `cardId` 只是「刚才点开的是哪张牌」：回来点亮同一张，不参与寻址。
+  | {
+      kind: "item";
+      name: string;
+      from?: "hand" | "deck" | "anchor" | "worn";
+      anchorKey?: string;
+      cardId?: string;
+    }
   // NPC 那一份角色面板：卡片点开，内容只到投影为止（没有换装）。
   | { kind: "npc"; actorId: string }
   // 改名：从角色面板点进来，把这个人记成什么。
@@ -40,6 +48,21 @@ export const MENU_SHEETS: Record<MenuChoice, Sheet> = {
   world: { kind: "world" },
   settings: { kind: "settings" },
 };
+
+/**
+ * 一张牌点开是哪一层。
+ *
+ * 「点开」这个操作只在这里分派：牌是 id + 牌种，浮窗是那一层的形状。
+ * 道具按名字寻址（穿脱之后投影会换一份），`cardId` 只用来回来点亮同一张。
+ */
+export function sheetOfCard(card: Card, from: "hand" | "deck"): Sheet {
+  switch (card.type) {
+    case "item":
+      return { kind: "item", name: card.item.name, from, cardId: card.id };
+    default:
+      return unhandledCardType(card.type);
+  }
+}
 
 /**
  * 同层详情：压在画布上、不遮手牌的那几种（舞台、玩家与 NPC、锚点、手牌与身上的一道道具）。
@@ -87,12 +110,12 @@ export function useSheets() {
   }
 
   /** 点一张手牌：已经开着这一张时什么都不做。 */
-  function openHandCard(name: string) {
+  function openHandCard(card: Card) {
     const top = sheets.at(-1);
-    if (top?.kind === "item" && top.from === "hand" && top.name === name) {
+    if (top?.kind === "item" && top.from === "hand" && top.cardId === card.id) {
       return;
     }
-    openLayer({ kind: "item", name, from: "hand" });
+    openLayer(sheetOfCard(card, "hand"));
   }
 
   const topSheet = sheets.at(-1);

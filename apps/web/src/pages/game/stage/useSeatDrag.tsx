@@ -11,9 +11,10 @@ import {
 } from "@dnd-kit/core";
 import { type ReactNode, useMemo } from "react";
 import type { GameView } from "../../../features/games/useGameView";
+import { CardFace } from "../deck/CardFace";
+import { type Card, wearableSlotOf } from "../deck/card";
 import type { DeckRows } from "../deck/deck";
-import { ItemCardFace } from "../deck/ItemCard";
-import { type HandDeck, type HandDragCard, useHandDrag } from "../deck/useHandDrag";
+import { type HandDeck, useHandDrag } from "../deck/useHandDrag";
 import { useWornDrag } from "../deck/useWornDrag";
 import { WornCardFace } from "../deck/WornCard";
 import { PLAYER_CARD_DROP_ID, playerCardUnder, STAGE_SURFACE_DROP_ID } from "./dropIntent";
@@ -34,7 +35,7 @@ export type SeatDrag = {
   collisionDetection: CollisionDetection;
   handlers: SeatDragHandlers;
   /** 此刻拖着的那张手牌 / 那一件。 */
-  dragCard: HandDragCard | null;
+  dragCard: Card | null;
   wornCard: Item | null;
   handPreview: DeckRows | null;
   dragSize: { width: number; height: number } | null;
@@ -108,8 +109,7 @@ export function useSeatDrag({
   } = useWornDrag({ blocked, onUnequip });
 
   /** 此刻拖着的这张手牌能不能落到自己身上：能穿、且没被门禁挡住。 */
-  const dropReady =
-    dragCard?.item !== undefined && dragCard.item.wearableSlot !== undefined && !blocked;
+  const dropReady = !blocked && wearableSlotOf(dragCard) !== undefined;
 
   /** 拖起来的那张卡的浮层：手牌与身上的一件各有各的脸，跟着指针走。 */
   function preview(): ReactNode {
@@ -120,12 +120,12 @@ export function useSeatDrag({
         </div>
       );
     }
-    if (dragCard === null || dragCard.item === undefined) {
+    if (dragCard === null) {
       return null;
     }
     return (
       <div className="card card--item hand-overlay" style={dragSize ?? undefined}>
-        <ItemCardFace item={dragCard.item} />
+        <CardFace card={dragCard} />
       </div>
     );
   }

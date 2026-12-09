@@ -2,7 +2,12 @@ import type { GameView } from "../../../features/games/useGameView";
 
 type Item = GameView["viewer"]["items"][number];
 
-/** 卡片正面：手牌、牌库、拖拽浮层共用这一份，避免三处各写一遍。 */
+/**
+ * 道具的正面。
+ *
+ * 只有这一个牌种这么画；手牌、牌库、占位与浮层都经 `CardFace` 走到这里，
+ * 所以卡面上加一行只需改这一处。
+ */
 export function ItemCardFace({ item }: { item: Item }) {
   return (
     <>
