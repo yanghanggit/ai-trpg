@@ -1,7 +1,7 @@
 /**
  * 草稿怎么读：键上的字、悬停说明，以及真正提交什么。
  *
- * 两种模式：`free` 全部交出去；`wearOnly` 欠外观，只交 `wait` + 认知
+ * 两种模式：`free` 全部交出去；`wearOnly` 欠外观，只交 `wait` + 称呼
  * （服务端在 `appearanceStale` 时只收 `wait` 与换装）。
  */
 
@@ -27,15 +27,15 @@ export type PlanView = {
 export function describePlan(draft: TurnDraft, mode: TurnMode): PlanView {
   const move = plannedMoveOf(draft);
   const pickup = plannedPickupOf(draft);
-  const names = draft.cognition.length;
+  const names = draft.identities.length;
 
   if (mode === "wearOnly") {
-    // 这一按是「更新外观」；认知跟着走。攒下的动作这一回合交不出去，由服务端封住。
+    // 这一按是「更新外观」；称呼跟着走。攒下的动作这一回合交不出去，由服务端封住。
     const parts = ["更新外观", ...(names === 0 ? [] : [`记下 ${names} 个称呼`])];
     return { parts, hint: "这一身换上并结束本回合" };
   }
 
-  // 攒下的都上主行：一格动作（走或拾起），认知用数量概括。
+  // 攒下的都上主行：一格动作（走或拾起），称呼用数量概括。
   const action = move === null ? (pickup === null ? null : pickupLabel(pickup)) : moveLabel(move);
   const parts =
     action === null && names === 0
@@ -65,7 +65,7 @@ function requestAction(action: DraftAction): PlayerAction {
   }
 }
 
-/** 一次提交的请求体：动作按落账顺序，认知不占名额。 */
+/** 一次提交的请求体：动作按落账顺序，称呼不占名额（`identities` 与观看者投影的 `names` 同源）。 */
 export type DraftRequest = {
   actions: PlayerAction[];
   identities?: { target: string; name: string }[];
@@ -77,13 +77,6 @@ export function toRequest(draft: TurnDraft, mode: TurnMode): DraftRequest {
     mode === "wearOnly" ? [{ kind: "wait" } as PlayerAction] : draft.actions.map(requestAction);
   return {
     actions: actions.length === 0 ? [{ kind: "wait" }] : actions,
-    ...(draft.cognition.length === 0
-      ? {}
-      : {
-          identities: draft.cognition.map((entry) => ({
-            target: entry.target,
-            name: entry.name,
-          })),
-        }),
+    ...(draft.identities.length === 0 ? {} : { identities: draft.identities }),
   };
 }

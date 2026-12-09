@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import {
-  addCognition as addCognitionTo,
+  addIdentity as addIdentityTo,
   type DraftMove,
   type DraftPickup,
   EMPTY_DRAFT,
@@ -18,8 +18,8 @@ export type TurnDraftStore = {
   planMove: (move: DraftMove | null) => void;
   /** 拾起拖到锚点道具上写一条，`null` 是撤回。 */
   planPickup: (pickup: DraftPickup | null) => void;
-  /** 记下或覆盖一个人的称呼。 */
-  addCognition: (target: string, name: string) => void;
+  /** 记下或覆盖一个人的称呼：请求体里它就是一条 `identities`。 */
+  addIdentity: (target: string, name: string) => void;
   /** 清空这一份草稿：提交成功，或按「复位」放弃，都走它。 */
   reset: () => void;
 };
@@ -35,12 +35,12 @@ export function useTurnDraft(): TurnDraftStore {
       pickup === null ? unplanPickup(previous) : planPickupIn(previous, pickup),
     );
   }, []);
-  const addCognition = useCallback((target: string, name: string) => {
-    setDraft((previous) => addCognitionTo(previous, target, name));
+  const addIdentity = useCallback((target: string, name: string) => {
+    setDraft((previous) => addIdentityTo(previous, target, name));
   }, []);
   const reset = useCallback(() => {
     setDraft(EMPTY_DRAFT);
   }, []);
 
-  return { draft, planMove, planPickup, addCognition, reset };
+  return { draft, planMove, planPickup, addIdentity, reset };
 }

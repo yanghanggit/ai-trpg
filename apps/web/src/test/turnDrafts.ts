@@ -1,5 +1,5 @@
 import {
-  addCognition,
+  addIdentity,
   type DraftMove,
   EMPTY_DRAFT,
   planMove,
@@ -8,11 +8,11 @@ import {
 
 /** 用例里的草稿：只写攒下的内容，key 由 `turnDraft` 的纯函数生成。 */
 export function draftWith(
-  plan: { move?: DraftMove | null; names?: readonly { target: string; name: string }[] } = {},
+  plan: { move?: DraftMove | null; identities?: readonly { target: string; name: string }[] } = {},
 ): TurnDraft {
   const withMove = plan.move == null ? EMPTY_DRAFT : planMove(EMPTY_DRAFT, plan.move);
-  return (plan.names ?? []).reduce(
-    (draft, entry) => addCognition(draft, entry.target, entry.name),
+  return (plan.identities ?? []).reduce(
+    (draft, entry) => addIdentity(draft, entry.target, entry.name),
     withMove,
   );
 }

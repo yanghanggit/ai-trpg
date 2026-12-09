@@ -118,7 +118,7 @@ describe("useTurnPlay", () => {
     const { result } = harness(seat, {
       draft: draftWith({
         move: moveTo({ stageId: "st7" }),
-        names: [{ target: "#2", name: "卡尔" }],
+        identities: [{ target: "#2", name: "卡尔" }],
       }),
       mode: "free",
       onSubmitted,
@@ -165,7 +165,7 @@ describe("useTurnPlay", () => {
     const { result } = harness(seat, {
       draft: draftWith({
         move: moveTo({ stageId: "st7" }),
-        names: [{ target: "#2", name: "卡尔" }],
+        identities: [{ target: "#2", name: "卡尔" }],
       }),
       mode: "wearOnly",
     });

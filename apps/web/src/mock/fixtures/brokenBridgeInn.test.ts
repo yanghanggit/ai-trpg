@@ -58,7 +58,7 @@ describe("断桥客栈 fixture", () => {
     expect(yard.stage.actors[0]?.appearance).toBe(yard.viewer.appearance);
   });
 
-  it("旅人谁也不认识：另外两个人只有编号，认知账是空的", () => {
+  it("旅人谁也不认识：另外两个人只有编号，称呼账是空的", () => {
     const others = view.stage.actors.filter((actor) => !actor.self);
 
     // 种子里没有一条以旅人为观察者的 `signatureNames`：名字与地址都退回编号。
@@ -71,7 +71,7 @@ describe("断桥客栈 fixture", () => {
     expect(view.stage.actors.find((actor) => actor.self)?.token).toBe("无名旅人");
   });
 
-  it("记过称呼之后：卡面换成旅人的叫法，认知账上两条", () => {
+  it("记过称呼之后：卡面换成旅人的叫法，称呼账上两条", () => {
     const named = innFixtures.named;
 
     expect(named.stage.actors.map((actor) => [actor.token, actor.name])).toEqual([

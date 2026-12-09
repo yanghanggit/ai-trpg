@@ -160,7 +160,7 @@ describe("StagePage", () => {
 
   it("改名：记下只进这一回合的计划，提交的是编号，这一层随即关掉", () => {
     const add = vi.fn();
-    renderGame("active", { addCognition: add, order: orderOnMeInView() });
+    renderGame("active", { addIdentity: add, order: orderOnMeInView() });
 
     fireEvent.click(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }));
     fireEvent.click(
@@ -180,7 +180,7 @@ describe("StagePage", () => {
 
   it("不是我的回合：键只讲下一位，我攒下的称呼不搭在这句话上", () => {
     renderGame("active", {
-      draft: draftWith({ names: [{ target: "#2", name: "卡尔" }] }),
+      draft: draftWith({ identities: [{ target: "#2", name: "卡尔" }] }),
       order: orderAt(gameOrders["dark-fantasy:crow-grave"]?.graveyard, "a2"),
       play: { pending: false, onStep: vi.fn() },
     });

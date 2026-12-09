@@ -60,8 +60,8 @@ describe("StagePage：记录与空态", () => {
     expect(screen.getByText("还没有任何事件。")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "关闭" }));
 
-    chooseFromMenu("相识");
-    expect(screen.getByText("还没认得任何人。")).toBeInTheDocument();
+    chooseFromMenu("称呼");
+    expect(screen.getByText("还没有任何称呼。")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "关闭" }));
 
     // 世界地图上只有此刻这一座舞台加它看得见的那扇门：没有走过的别处。

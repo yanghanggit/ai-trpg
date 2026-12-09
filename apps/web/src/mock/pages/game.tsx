@@ -73,7 +73,7 @@ function MockStage({
             const arrived = mine && plannedMove !== null ? moveTo(plannedMove.stageId) : null;
             return advanceTurn(
               mine
-                ? draftStore.draft.cognition.reduce(
+                ? draftStore.draft.identities.reduce(
                     (acc, entry) => recognize(acc, entry.target, entry.name),
                     picked,
                   )
@@ -100,7 +100,7 @@ function MockStage({
       draft={draftStore.draft}
       planMove={draftStore.planMove}
       planPickup={draftStore.planPickup}
-      addCognition={draftStore.addCognition}
+      addIdentity={draftStore.addIdentity}
       discardDraft={draftStore.reset}
       renderActions={({ onClose }) => (
         <ActionsDialog actions={actionList} loading={false} error={null} onClose={onClose} />

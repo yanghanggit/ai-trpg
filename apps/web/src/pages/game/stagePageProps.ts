@@ -30,7 +30,7 @@ export type StagePageProps = {
   /** 拾取牌落到锚点道具上写一条，`null` 是撤回。 */
   planPickup?: (target: DraftPickup | null) => void;
   /** 记下或覆盖一个人的称呼；`target` 是地址，不是名字。 */
-  addCognition?: (target: string, name: string) => void;
+  addIdentity?: (target: string, name: string) => void;
   /** 清掉这一回合还没交出去的草稿（移动、拾取与称呼）。「复位」用它。 */
   discardDraft?: () => void;
 };

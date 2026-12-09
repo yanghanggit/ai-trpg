@@ -147,7 +147,7 @@ export default function GameContainer({ slug }: { slug: string }) {
       draft={draftStore.draft}
       planMove={draftStore.planMove}
       planPickup={draftStore.planPickup}
-      addCognition={draftStore.addCognition}
+      addIdentity={draftStore.addIdentity}
       discardDraft={draftStore.reset}
       notice={notice === null ? undefined : <p className="muted">{notice}</p>}
     />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { draftWith, moveTo } from "../../test/turnDrafts";
 import {
-  addCognition,
+  addIdentity,
   EMPTY_DRAFT,
   planMove,
   plannedMoveOf,
@@ -40,25 +40,25 @@ describe("turnDraft", () => {
   });
 
   it("收回这一趟：别的计划不动", () => {
-    const draft = addCognition(planMove(EMPTY_DRAFT, towerMove), "#2", "卡尔");
+    const draft = addIdentity(planMove(EMPTY_DRAFT, towerMove), "#2", "卡尔");
     const back = unplanMove(draft);
     expect(plannedMoveOf(back)).toBeNull();
-    expect(back.cognition).toHaveLength(1);
+    expect(back.identities).toHaveLength(1);
   });
 
   it("同一个人的称呼再记一次是覆盖，不是两行", () => {
-    const once = addCognition(EMPTY_DRAFT, "#2", "卡尔");
-    const twice = addCognition(once, "#2", "收尸人");
-    expect(twice.cognition).toEqual([{ target: "#2", name: "收尸人" }]);
+    const once = addIdentity(EMPTY_DRAFT, "#2", "卡尔");
+    const twice = addIdentity(once, "#2", "收尸人");
+    expect(twice.identities).toEqual([{ target: "#2", name: "收尸人" }]);
   });
 
-  it("撤销：动作与认知按同一套 key 找", () => {
+  it("撤销：动作与称呼按同一套 key 找", () => {
     const draft = draftWith({
       move: towerMove,
-      names: [{ target: "#2", name: "卡尔" }],
+      identities: [{ target: "#2", name: "卡尔" }],
     });
     expect(removePlanned(draft, "move:st2").actions).toHaveLength(0);
-    expect(removePlanned(draft, "cognition:#2").cognition).toHaveLength(0);
+    expect(removePlanned(draft, "identity:#2").identities).toHaveLength(0);
     // 找不到的 key 不改变草稿。
     expect(removePlanned(draft, "move:st9")).toBe(draft);
   });
@@ -70,10 +70,10 @@ describe("turnDraft", () => {
     expect(twice.actions).toHaveLength(1);
     expect(plannedPickupOf(twice)?.item).toBe("火钳");
 
-    const withName = addCognition(twice, "#2", "卡尔");
+    const withName = addIdentity(twice, "#2", "卡尔");
     const back = unplanPickup(withName);
     expect(plannedPickupOf(back)).toBeNull();
-    expect(back.cognition).toHaveLength(1);
+    expect(back.identities).toHaveLength(1);
   });
 
   it("先占的赢：已经定了走，拾取就写不进来（反过来也一样）", () => {
@@ -99,7 +99,7 @@ describe("describePlan", () => {
 
   it("攒下的东西都在键上，不只报一项", () => {
     const plan = describePlan(
-      draftWith({ move: towerMove, names: [{ target: "#2", name: "卡尔" }] }),
+      draftWith({ move: towerMove, identities: [{ target: "#2", name: "卡尔" }] }),
       "free",
     );
     expect(plan.parts).toEqual(["去 守夜塔", "记下 1 个称呼"]);
@@ -112,13 +112,13 @@ describe("describePlan", () => {
   });
 
   it("欠外观：键上只有这一回合真正会发生的事，攒下的那一趟不提", () => {
-    const draft = draftWith({ move: towerMove, names: [{ target: "#2", name: "卡尔" }] });
+    const draft = draftWith({ move: towerMove, identities: [{ target: "#2", name: "卡尔" }] });
     const plan = describePlan(draft, "wearOnly");
     expect(plan.parts).toEqual(["更新外观", "记下 1 个称呼"]);
     expect(plan.hint).toBe("这一身换上并结束本回合");
-    // 草稿本身没被销毁：那一趟与那条认知都还在。
+    // 草稿本身没被销毁：那一趟与那条称呼都还在。
     expect(draft.actions.map((action) => action.key)).toEqual(["move:st2"]);
-    expect(draft.cognition).toHaveLength(1);
+    expect(draft.identities).toHaveLength(1);
   });
 });
 
@@ -135,7 +135,7 @@ describe("toRequest", () => {
 
   it("攒下的一趟按目的地提交，称呼搭车", () => {
     const request = toRequest(
-      draftWith({ move: towerMove, names: [{ target: "#2", name: "卡尔" }] }),
+      draftWith({ move: towerMove, identities: [{ target: "#2", name: "卡尔" }] }),
       "free",
     );
     expect(request).toEqual({
@@ -144,8 +144,8 @@ describe("toRequest", () => {
     });
   });
 
-  it("欠外观：提交的只有 wait，认知搭车", () => {
-    const draft = draftWith({ move: towerMove, names: [{ target: "#2", name: "卡尔" }] });
+  it("欠外观：提交的只有 wait，称呼搭车", () => {
+    const draft = draftWith({ move: towerMove, identities: [{ target: "#2", name: "卡尔" }] });
     const plan = describePlan(draft, "wearOnly");
     expect(plan.parts).toEqual(["更新外观", "记下 1 个称呼"]);
     // 同源：键上的字与请求体说的是同一件事。

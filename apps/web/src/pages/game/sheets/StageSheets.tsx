@@ -10,7 +10,7 @@ import DeckDialog from "../deck/DeckDialog";
 import type { useDeck } from "../deck/useDeck";
 import ExitPanel from "../map/ExitPanel";
 import AnchorPanel from "../panels/AnchorPanel";
-import PeoplePanel from "../panels/PeoplePanel";
+import NamesPanel from "../panels/NamesPanel";
 import StagePanel from "../panels/StagePanel";
 import WorldPanel from "../panels/WorldPanel";
 import type { StageEquipment } from "../stagePageProps";
@@ -54,7 +54,7 @@ export type StageSheetsProps = {
   onUnequip: (item: Item) => void;
   renderActions: (args: { onClose: () => void }) => ReactNode;
   renderHistory: (args: { slug: string; onClose: () => void }) => ReactNode;
-  addCognition?: (target: string, name: string) => void;
+  addIdentity?: (target: string, name: string) => void;
 };
 
 export default function StageSheets({
@@ -75,7 +75,7 @@ export default function StageSheets({
   onUnequip,
   renderActions,
   renderHistory,
-  addCognition,
+  addIdentity,
 }: StageSheetsProps) {
   const { stage, viewer } = view;
   const equipmentFailure = equipment?.error ?? null;
@@ -158,24 +158,24 @@ export default function StageSheets({
       }
       case "rename": {
         const actor = stage.actors.find((entry) => entry.actorId === opened.actorId);
-        if (actor === undefined || addCognition === undefined) {
+        if (actor === undefined || addIdentity === undefined) {
           return null;
         }
         return (
           <RenameDialog
             actor={actor}
             onSubmit={(name) => {
-              addCognition(actor.token, name);
+              addIdentity(actor.token, name);
               onClose();
             }}
             onClose={onClose}
           />
         );
       }
-      case "people":
+      case "names":
         return (
-          <Dialog title="相识" onClose={onClose}>
-            <PeoplePanel view={view} />
+          <Dialog title="称呼" onClose={onClose}>
+            <NamesPanel view={view} />
           </Dialog>
         );
       case "stepActors":

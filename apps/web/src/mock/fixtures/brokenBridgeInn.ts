@@ -267,7 +267,7 @@ function hearthRoomCalled(calls: readonly [string, string]) {
   };
 }
 
-/** 「相识」账本：两条自起的称呼。 */
+/** 「称呼」账本：两条自起的称呼。 */
 function calledRows(calls: readonly [string, string]) {
   return [
     { name: calls[0], token: "#2", form: wennaForm, source: "self" as const, learnedAt: "炉厅" },
@@ -537,7 +537,7 @@ export const innFixtures = {
   },
 
   /**
-   * 记过称呼之后：卡面换成旅人自己的叫法，认知账上多两条。
+   * 记过称呼之后：卡面换成旅人自己的叫法，称呼账上多两条。
    *
    * 认知也是一个回合：时刻往前走一格，顺位那格已经勾上。
    */

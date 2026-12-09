@@ -308,7 +308,7 @@ export function mockActions(data: MockGameData, actions: MockActionLists): Viewe
 }
 
 /**
- * 把 `target`（地址）记成 `name`：写一条认知，再按地址规则重算卡面上的标题与引用。
+ * 把 `target`（地址）记成 `name`：写一条称呼，再按地址规则重算卡面上的标题与引用。
  *
  * 与引擎同一套规则：称呼在本舞台唯一才是地址，撞了就退回编号（`docs/naming.md`）。
  */
@@ -333,7 +333,7 @@ export function recognize(data: MockGameData, target: string, name: string): Moc
   };
 }
 
-/** 签名编号：认过之后地址就是称呼了，编号只能从认知账里取回来。 */
+/** 签名编号：认过之后地址就是称呼了，编号只能从称呼账里取回来。 */
 function handleOf(actor: StageActor, names: readonly ViewerName[]): string {
   if (actor.token.startsWith("#")) {
     return actor.token;

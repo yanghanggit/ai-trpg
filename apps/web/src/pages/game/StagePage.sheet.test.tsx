@@ -166,7 +166,7 @@ describe("StagePage：浮窗与详情", () => {
     expect(within(menu).queryByText(/生命/)).not.toBeInTheDocument();
     expect(within(menu).queryByText("力量")).not.toBeInTheDocument();
     expect(within(menu).queryByText("鸦葬岗的夜")).not.toBeInTheDocument();
-    for (const label of ["当前可用动作", "相识", "基本世界信息", "系统设置"]) {
+    for (const label of ["当前可用动作", "称呼", "基本世界信息", "系统设置"]) {
       expect(
         within(menu).getByRole("button", { name: new RegExp(`^${label}`) }),
       ).toBeInTheDocument();

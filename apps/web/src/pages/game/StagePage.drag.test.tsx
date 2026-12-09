@@ -457,9 +457,9 @@ describe("StagePage：拖自己的卡到门上", () => {
           name: "守夜塔",
           ref: "#4",
         },
-        names: [{ target: "#2", name: "卡尔" }],
+        identities: [{ target: "#2", name: "卡尔" }],
       }),
-      addCognition: vi.fn(),
+      addIdentity: vi.fn(),
     });
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });

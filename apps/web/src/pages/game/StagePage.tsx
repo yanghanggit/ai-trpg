@@ -54,7 +54,7 @@ export default function StagePage({
   draft = EMPTY_DRAFT,
   planMove,
   planPickup,
-  addCognition,
+  addIdentity,
   discardDraft,
 }: StagePageProps) {
   const { sheets, topSheet, layerDetailOpen, open, close, replaceWith, openLayer, openHandCard } =
@@ -452,7 +452,7 @@ export default function StagePage({
             }}
             renderActions={renderActions}
             renderHistory={renderHistory}
-            addCognition={addCognition}
+            addIdentity={addIdentity}
           />
         </section>
 

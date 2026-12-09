@@ -327,12 +327,12 @@ describe("mock 目录", () => {
     rename(/NPC\s*#3/, "掌柜的");
     await pressUntil(/NPC\s*#3 掌柜的/);
 
-    chooseFromMenu("相识");
-    const people = screen.getByRole("dialog", { name: "相识" });
+    chooseFromMenu("称呼");
+    const names = screen.getByRole("dialog", { name: "称呼" });
     expect(
-      [...people.querySelectorAll(".people__row")].map((row) => [
-        row.querySelector(".people__token")?.textContent,
-        row.querySelector(".people__name")?.textContent,
+      [...names.querySelectorAll(".names__row")].map((row) => [
+        row.querySelector(".names__token")?.textContent,
+        row.querySelector(".names__name")?.textContent,
       ]),
     ).toEqual([
       ["#2", "掌柜的"],

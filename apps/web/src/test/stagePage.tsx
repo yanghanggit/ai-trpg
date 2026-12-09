@@ -99,11 +99,11 @@ export function renderGame(
   {
     draft,
     planMove,
-    addCognition,
+    addIdentity,
     play,
     order,
     actions,
-  }: Pick<GameProps, "draft" | "planMove" | "addCognition" | "play" | "order" | "actions"> = {},
+  }: Pick<GameProps, "draft" | "planMove" | "addIdentity" | "play" | "order" | "actions"> = {},
 ) {
   // 不套 Router：这一页不该依赖路由（没有返回入口之类的导航）。
   return render(
@@ -116,7 +116,7 @@ export function renderGame(
       )}
       draft={draft}
       planMove={planMove}
-      addCognition={addCognition}
+      addIdentity={addIdentity}
       play={play}
       order={order}
       actions={actions}

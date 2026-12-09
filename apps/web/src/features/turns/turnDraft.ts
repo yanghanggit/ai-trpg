@@ -1,5 +1,6 @@
 /**
- * 这一回合攒下的计划：与服务端请求体同构（`actions[]` 按落账顺序，认知不占动作名额）。
+ * 这一回合攒下的计划：与服务端请求体同构（`actions[]` 按落账顺序，`identities[]` 是称呼，
+ * 不占动作名额）。
  * 加动作时在 `DraftAction` 加一个成员，再补 `turnPlan.ts` 的两个 switch。
  */
 
@@ -23,18 +24,22 @@ export type DraftAction =
   | { key: string; kind: "move"; move: DraftMove }
   | { key: string; kind: "pickup"; pickup: DraftPickup };
 
-/** 一条认知：`target` 是那个人的地址（`token`），不是名字。 */
-export type DraftCognition = {
+/**
+ * 一条称呼：与请求体里的 `identities` 同形。
+ *
+ * `target` 是那个人的地址（`token`），不是名字——称呼随时会被改掉，地址不变。
+ */
+export type DraftIdentity = {
   target: string;
   name: string;
 };
 
 export type TurnDraft = {
   actions: DraftAction[];
-  cognition: DraftCognition[];
+  identities: DraftIdentity[];
 };
 
-export const EMPTY_DRAFT: TurnDraft = { actions: [], cognition: [] };
+export const EMPTY_DRAFT: TurnDraft = { actions: [], identities: [] };
 
 export function plannedMoveOf(draft: TurnDraft): DraftMove | null {
   const action = draft.actions.find((entry) => entry.kind === "move");
@@ -90,25 +95,23 @@ export function unplanPickup(draft: TurnDraft): TurnDraft {
   return actions.length === draft.actions.length ? draft : { ...draft, actions };
 }
 
-/** 同一个人再记一次是覆盖，不是两行。 */
-export function addCognition(draft: TurnDraft, target: string, name: string): TurnDraft {
+/** 同一个人再记一次是覆盖，不是两行（与服务端 `addIdentity` 同一规矩）。 */
+export function addIdentity(draft: TurnDraft, target: string, name: string): TurnDraft {
   return {
     ...draft,
-    cognition: [...draft.cognition.filter((entry) => entry.target !== target), { target, name }],
+    identities: [...draft.identities.filter((entry) => entry.target !== target), { target, name }],
   };
 }
 
-/** 按 `key` 撤一项：动作与认知共用一套。 */
+/** 按 `key` 撤一项：动作与称呼共用一套。 */
 export function removePlanned(draft: TurnDraft, key: string): TurnDraft {
   if (draft.actions.some((entry) => entry.key === key)) {
     return { ...draft, actions: draft.actions.filter((entry) => entry.key !== key) };
   }
-  const target = key.startsWith(COGNITION_KEY_PREFIX)
-    ? key.slice(COGNITION_KEY_PREFIX.length)
-    : null;
+  const target = key.startsWith(IDENTITY_KEY_PREFIX) ? key.slice(IDENTITY_KEY_PREFIX.length) : null;
   return target === null
     ? draft
-    : { ...draft, cognition: draft.cognition.filter((entry) => entry.target !== target) };
+    : { ...draft, identities: draft.identities.filter((entry) => entry.target !== target) };
 }
 
-export const COGNITION_KEY_PREFIX = "cognition:";
+export const IDENTITY_KEY_PREFIX = "identity:";

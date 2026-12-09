@@ -1,14 +1,14 @@
-/* 相识账本：一行一个人。 */
+/* 称呼账本：一行一个签名。 */
 
-/* 「相识」是一张账本：一行一个人，编号在左、名字在中间、形态在右。 */
-.people {
+/* 「称呼」是一张账本：一行一个签名，编号在左、我叫他什么在中间、形态在右。 */
+.names {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.people__row {
+.names__row {
   display: grid;
   grid-template-columns: 56px minmax(96px, 0.5fr) minmax(0, 1.4fr);
   gap: 14px;
@@ -17,24 +17,24 @@
   border-bottom: 1px solid var(--line);
 }
 
-.people__row:last-child {
+.names__row:last-child {
   border-bottom: none;
 }
 
 /* 编号当标签用，不加底色：这一行里它只是身份，不是代码块。 */
-.people__token {
+.names__token {
   padding: 0;
   background: none;
   color: var(--muted);
   font-size: 12px;
 }
 
-.people__name {
+.names__name {
   font-size: 15px;
   font-weight: 600;
 }
 
-.people__form {
+.names__form {
   font-size: 12px;
   line-height: 1.6;
   color: var(--muted);

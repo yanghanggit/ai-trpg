@@ -5,17 +5,17 @@ import { chooseFromMenu, openMap, renderGame } from "../../test/stagePage";
 import AnchorPanel from "./panels/AnchorPanel";
 
 describe("StagePage：交互点与出口", () => {
-  it("「相识」浮窗是一张账本：一行一个人，编号 + 我叫他什么 + 形态", () => {
+  it("「称呼」浮窗是一张账本：一行一个签名，编号 + 我叫他什么 + 形态", () => {
     renderGame();
 
-    chooseFromMenu("相识");
+    chooseFromMenu("称呼");
 
-    const sheet = screen.getByRole("dialog", { name: "相识" });
+    const sheet = screen.getByRole("dialog", { name: "称呼" });
     expect(within(sheet).queryByRole("table")).not.toBeInTheDocument();
     // 不铺卡片：竖直排列的行就是全部。
     expect(sheet.querySelectorAll(".slot")).toHaveLength(0);
 
-    const rows = sheet.querySelectorAll(".people__row");
+    const rows = sheet.querySelectorAll(".names__row");
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent("#2");
     expect(rows[0]).toHaveTextContent("收尸人卡尔");
