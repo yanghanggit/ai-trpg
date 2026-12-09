@@ -187,6 +187,16 @@ export const innMock = defineMockPage<InnState>({
   script: "dark-fantasy:broken-bridge-inn",
   note: "旅人是生客：另外两个人只有编号",
   states: innFixtures,
+  notes: {
+    active: "开局：两个人在炉厅，两个出口都开着",
+    packed: "行囊塞满：用来看手牌滚动，记录是空的",
+    changed: "换装之后：羊毛斗篷上身，旧斗篷退回背包",
+    named: "记过称呼：卡面换成旅人自己的叫法",
+    sameName: "两个人都被叫成同一个称呼：标题退回编号",
+    kitchen: "进了灶房：只有自己跟过来，画布上只剩一张卡",
+    lanes: "三个舞台同时推进：键上列着三个人",
+    yard: "走进后院：雨把这一身淋透，外观跟着换一段",
+  },
   render: (state) => <MockGame pack="dark-fantasy:broken-bridge-inn" state={state} />,
 });
 
@@ -197,6 +207,10 @@ export const bellMock = defineMockPage<BellMonasteryState>({
   script: "dark-fantasy:bell-monastery",
   note: "墓园里那三个人只有编号：无名者谁也不认识",
   states: bellMonasteryFixtures,
+  notes: {
+    coffin: "开局：他还在棺材里，只有一条往上爬的路",
+    graveyard: "爬到墓园：三个人都不认识，只有编号",
+  },
   render: (state) => <MockGame pack="dark-fantasy:bell-monastery" state={state} />,
 });
 
@@ -207,5 +221,10 @@ export const crowMock = defineMockPage<CrowGraveState>({
   script: "dark-fantasy:crow-grave",
   note: "薇拉开局隐匿，所以卡面上只有两个人",
   states: crowGraveFixtures,
+  notes: {
+    graveyard: "开局：两条边都封着",
+    watchtower: "塔门开后：塔上看得到河谷栈道，但塌了过不去",
+    cellar: "收束：局已关，停在封尸窖的尽头",
+  },
   render: (state) => <MockGame pack="dark-fantasy:crow-grave" state={state} />,
 });

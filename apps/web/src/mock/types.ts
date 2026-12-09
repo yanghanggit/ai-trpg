@@ -1,6 +1,17 @@
 import type { ReactElement } from "react";
 
 /**
+ * 目录里的一条链接：状态名（也是深链接的取值）+ 一句写给这一屏的解释。
+ *
+ * 解释只进目录，不进页面：点进去看到的那一屏与正式端逐像素相同。
+ */
+export type MockState = {
+  name: string;
+  /** 一句话说清这一屏演的是什么；缺了目录就只是几个生词。 */
+  note: string;
+};
+
+/**
  * 一个 mock 页面：正式端的一页 × 一种数据来源。
  *
  * 只有一条渲染路径：fixture。真数据由正式客户端自己展示——mock 不是调试面板，
@@ -22,6 +33,6 @@ export type MockPage = {
   /** 目录里补一句这一屏的口径（例如入口页不跳转）。 */
   note?: string;
   /** 有哪些状态；第一个是默认。 */
-  states: readonly string[];
+  states: readonly MockState[];
   renderFixture: (state: string) => ReactElement;
 };

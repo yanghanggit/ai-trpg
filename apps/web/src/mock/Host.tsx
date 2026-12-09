@@ -18,9 +18,13 @@ export default function Host() {
     return <Problem text={`没有这个页面：${key || "(空)"}`} />;
   }
 
-  const state = search.get("state") ?? page.states[0] ?? "";
-  if (!page.states.includes(state)) {
-    return <Problem text={`${page.key} 没有状态「${state}」，可选：${page.states.join(" / ")}`} />;
+  const state = search.get("state") ?? page.states[0]?.name ?? "";
+  if (!page.states.some((entry) => entry.name === state)) {
+    return (
+      <Problem
+        text={`${page.key} 没有状态「${state}」，可选：${page.states.map((entry) => entry.name).join(" / ")}`}
+      />
+    );
   }
 
   return page.renderFixture(state);

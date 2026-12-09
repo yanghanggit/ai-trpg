@@ -33,5 +33,12 @@ export const entryMock = defineMockPage<EntryMockState>({
   page: "entry",
   note: "只测入口：按「开始游戏」不会跳进局内",
   states: entryFixtures,
+  notes: {
+    ready: "身份与内容包都在：下拉有得选，建局键可用",
+    noPacks: "内容包为空：下拉里一项也没有",
+    packsError: "拉内容包失败：错误提示压在表单上",
+    unknownIdentity: "还没拿到身份：只剩内容包那一栏",
+    createError: "建局失败：按下去抛错，页面留在原处",
+  },
   render: (state) => <FixtureEntry state={state} />,
 });

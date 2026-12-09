@@ -32,19 +32,6 @@
   letter-spacing: -0.02em;
 }
 
-.launch__lead {
-  margin: 14px 0 0;
-  max-width: 54ch;
-  color: var(--muted);
-  line-height: 1.7;
-}
-
-.launch__footer {
-  margin-top: 22px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
 .connection-card {
   padding: 22px;
   border: 1px solid var(--line);

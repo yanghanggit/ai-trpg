@@ -1,75 +1,114 @@
 /* 只被 mock 入口引用：正式产物里不会出现这些样式。 */
 
-/* 目录是一张清单，不是页面：从顶上往下读，宽度也用满一档。 */
+/* 目录是一张清单，不是页面：从顶上往下读，宽度收在一档。 */
 .mock-index {
   place-items: start center;
   padding-top: 64px;
+  /* 块往后只会更多：留出末尾的空，滚到底时最后一块不贴着窗口边。 */
+  padding-bottom: 72px;
 }
 
 .mock-index .launch__inner {
-  width: min(1100px, 100%);
+  width: min(880px, 100%);
 }
 
-/* 页面多了就自然分栏，不靠手调断点。 */
-.mock-page-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 18px;
-  margin-top: 24px;
+/* 块竖着排：一块一屏，块与块之间只隔一条发丝线，各套一张卡反而看不完。 */
+.mock-blocks {
+  display: flex;
+  flex-direction: column;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* 间距由网格统一给，别和 `.panel` 的上边距叠加。 */
-.mock-page-list .panel {
-  margin-top: 0;
+.mock-block {
+  padding-top: 26px;
+  border-top: 1px solid var(--line);
 }
 
-.mock-page h2 {
+/* 第一块接着页头，不再画线。 */
+.mock-block:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.mock-block__title {
   display: flex;
   align-items: baseline;
   gap: 10px;
   margin: 0;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 600;
 }
 
-.mock-page__path {
+.mock-block__path {
   font-size: 13px;
   font-weight: 400;
   color: var(--muted);
 }
 
 /* 局内这类页面标出「这一屏演的是哪一局」；入口页没有剧本，改说它自己的口径。 */
-.mock-page__script,
-.mock-page__note {
+.mock-block__meta {
   margin: 8px 0 0;
   font-size: 12px;
   color: var(--muted);
 }
 
-.mock-page__script code {
+.mock-block__meta code {
   color: var(--text);
 }
 
-/* 状态做成胶囊：一行扫过去就知道这一页有哪几种样子。 */
-.mock-page__states {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0;
+/*
+ * 一行一条：左边是状态名，右边那句解释，两列各自对齐，扫一眼就对得上。
+ * 窄屏时把解释换到名字下面，别让一列长文只剩几个字宽。
+ */
+.mock-block__states {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 20px;
+  align-items: baseline;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.mock-page__states a {
-  display: inline-block;
-  padding: 6px 16px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 15px;
-  text-decoration: none;
+/* `li` 不自己开盒：两列要跨行对齐，一条 `li` 就是两格。 */
+.mock-state {
+  display: contents;
 }
 
-.mock-page__states a:hover {
-  border-color: var(--accent);
+.mock-state__link {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.mock-state__link:hover {
+  border-bottom-color: var(--accent);
   color: var(--accent);
+}
+
+.mock-state__note {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+@media (width <= 560px) {
+  .mock-block__states {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  /* 一列时别让下划线横到整行：它得像是那条链接的一部分。 */
+  .mock-state__link {
+    justify-self: start;
+  }
+
+  /* 名字与解释各自成行：解释与上一个名字之间多留一点，才分得清属于谁。 */
+  .mock-state__note {
+    margin-bottom: 12px;
+  }
 }

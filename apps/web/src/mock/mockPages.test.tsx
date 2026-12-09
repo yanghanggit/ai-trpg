@@ -86,7 +86,7 @@ describe("mock 目录", () => {
   it("每一屏的每个状态都能渲染", () => {
     for (const page of mockPages) {
       for (const state of page.states) {
-        const view = render(<MemoryRouter>{page.renderFixture(state)}</MemoryRouter>);
+        const view = render(<MemoryRouter>{page.renderFixture(state.name)}</MemoryRouter>);
         expect(view.container.textContent?.trim()).not.toBe("");
         view.unmount();
       }
@@ -100,8 +100,8 @@ describe("mock 目录", () => {
         continue;
       }
       for (const state of page.states) {
-        expect(gameVariants[page.script]?.[state]).toBeDefined();
-        expect(gameActions[page.script]?.[state]).toBeDefined();
+        expect(gameVariants[page.script]?.[state.name]).toBeDefined();
+        expect(gameActions[page.script]?.[state.name]).toBeDefined();
       }
     }
   });
@@ -414,7 +414,7 @@ describe("mock 目录", () => {
     expect(
       mockPages
         .filter((entry) => entry.page === "game")
-        .map((entry) => [entry.key, entry.script, entry.states]),
+        .map((entry) => [entry.key, entry.script, entry.states.map((state) => state.name)]),
     ).toEqual([
       [
         "game-inn",
