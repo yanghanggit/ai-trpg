@@ -1,4 +1,4 @@
-import type { StepActorsView } from "../../features/turns/stepActors";
+import type { StepActorsView } from "../../../features/turns/stepActors";
 import Dialog from "./Dialog";
 
 /**

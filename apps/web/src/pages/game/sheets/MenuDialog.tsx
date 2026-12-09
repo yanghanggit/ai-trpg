@@ -1,4 +1,4 @@
-import type { GameView } from "../../features/games/useGameView";
+import type { GameView } from "../../../features/games/useGameView";
 import Dialog from "./Dialog";
 
 /** 菜单里的入口；每个都对应一叠已有的浮窗。 */

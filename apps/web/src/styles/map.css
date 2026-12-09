@@ -1,0 +1,167 @@
+/* 已知地图：节点、边、走过的地方。 */
+
+/* ---------------------------------------------------------------- 已知地图 */
+
+/* 可拖动的画布：一张 xyflow 的图，世界原点固定在画布中心（开局那一间就在那儿）。 */
+.map {
+  position: absolute;
+  inset: 0 0 var(--dock) 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background:
+    radial-gradient(900px 500px at 50% 45%, rgb(224 163 92 / 7%), transparent 65%),
+    repeating-linear-gradient(45deg, transparent 0 22px, rgb(139 155 176 / 4%) 22px 23px),
+    linear-gradient(180deg, var(--panel-soft), var(--bg));
+  touch-action: none;
+  /* 图的底色由这张画布给，库自己的那层透明掉。 */
+  --xy-background-color: transparent;
+}
+
+.map .react-flow__pane.draggable {
+  cursor: grab;
+}
+
+.map .react-flow__pane.dragging {
+  cursor: grabbing;
+}
+
+/* 连线画在两个地方的中心之间：端口只是给库记账用的，不露出来。 */
+.map .react-flow__handle {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: transparent;
+}
+
+/* 库的署名留着（许可要求），压到只剩一个记号。 */
+.map .react-flow__attribution {
+  background: transparent;
+  font-size: 9px;
+  opacity: 0.35;
+}
+
+/* 通路：通着的是一条实心亮线（走得通），封着的是一条压暗的虚线加一道横杠
+   （认得出来，但过不去）——状态读在线本身上，不用点开浮窗才知道。 */
+.map-edge {
+  stroke: rgb(224 163 92 / 62%);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.map-edge--sealed {
+  stroke: rgb(139 155 176 / 45%);
+  stroke-width: 1.8;
+  stroke-dasharray: 5 7;
+}
+
+/* 单向的路：线是「有条路」，箭头是「只从那一头过来」。 */
+.map-edge--arrow {
+  fill: rgb(224 163 92 / 62%);
+  stroke: none;
+}
+
+.map-edge--bar {
+  stroke: rgb(139 155 176 / 70%);
+  stroke-dasharray: none;
+  stroke-width: 2.4;
+}
+
+/* 节点：地图上只有「点 + 名字」，细节留给点开之后的浮窗。 */
+.map-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 260px;
+  outline: none;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(18 25 34 / 92%);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
+}
+
+/* 悬浮即抬起：放大一点、边框点亮、投影加深，移开就落回去。 */
+.map-marker:hover,
+.map-marker:focus {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: scale(var(--canvas-hover-scale));
+  box-shadow: 0 12px 26px rgb(0 0 0 / 45%);
+}
+
+.map-marker__icon {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border: 1px solid currentcolor;
+  transform: rotate(45deg);
+}
+
+.map-marker__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-marker__ref,
+.map-marker__count {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* 当前舞台：地图上的「你在这里」，也是这局唯一知道在场人数的地方。 */
+.map-marker__count {
+  padding-left: 9px;
+  border-left: 1px solid var(--line);
+}
+
+.map-marker--current {
+  padding: 12px 18px;
+  border-color: #e0a35c99;
+  color: var(--accent);
+  font-size: 17px;
+  background: linear-gradient(180deg, #1b2531, #121a24);
+  box-shadow:
+    0 0 0 1px rgb(224 163 92 / 12%),
+    0 14px 30px rgb(0 0 0 / 45%);
+}
+
+.map-marker--current .map-marker__icon {
+  width: 13px;
+  height: 13px;
+}
+
+/* 没去过的地方：只有编号，压得比来路更低一档——那是「有扇门」，还不是「哪儿」。 */
+.map-marker--unknown {
+  border-style: dashed;
+  opacity: 0.62;
+}
+
+/* 画布上可选的东西共用这一档「悬浮抬起」：卡片按手牌那一档放大（它们同尺寸），
+   只有字的小珠子放大得多一点才看得出来。 */
+.stage-canvas .actor-card,
+.stage-anchor,
+.map-marker {
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    color 140ms ease;
+}
+
+/* 地图上走过的舞台只是画出来的来路，不是按钮。 */
+.map-marker--visited {
+  cursor: default;
+}

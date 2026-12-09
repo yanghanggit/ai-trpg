@@ -4,6 +4,9 @@
  *
  * 判据是 import 图而不是运行时开关：`index.html` 只加载 `src/main.tsx`，
  * 只要 `src/` 下（除 `src/mock/` 与测试文件）没人 import `mock/`，产物里就不会有它。
+ *
+ * `src/test/` 是用例的共用件，同样不进产物，可以拿 mock 的剧本当 fixture；
+ * 代价是正式代码不许引用它，那一跳单独守。
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -14,11 +17,16 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const webDir = path.join(root, "apps/web");
 const srcDir = path.join(webDir, "src");
 const mockDir = path.join(srcDir, "mock");
+const testDir = path.join(srcDir, "test");
 
 const violations = [];
 
 function isInsideMock(absolutePath) {
   return absolutePath === mockDir || absolutePath.startsWith(`${mockDir}${path.sep}`);
+}
+
+function isInsideTest(absolutePath) {
+  return absolutePath === testDir || absolutePath.startsWith(`${testDir}${path.sep}`);
 }
 
 function listFiles(directory) {
@@ -43,6 +51,10 @@ for (const file of listFiles(srcDir)) {
   if (/\.test\.(?:ts|tsx)$/.test(file)) {
     continue;
   }
+  // 测试共用件同理：它只被用例与 mock 剧本引用。
+  if (isInsideTest(file)) {
+    continue;
+  }
   if (!/\.(?:ts|tsx)$/.test(file)) {
     continue;
   }
@@ -55,6 +67,12 @@ for (const file of listFiles(srcDir)) {
     const resolved = path.resolve(path.dirname(file), specifier);
     if (isInsideMock(resolved) || specifier.includes("mock/")) {
       violations.push(`${path.relative(root, file)} → ${specifier}`);
+    }
+    // 正式代码不许引用测试共用件：那里可能有 mock 剧本，mock 会顺着这一跳进产物。
+    if (isInsideTest(resolved)) {
+      violations.push(
+        `${path.relative(root, file)} → ${specifier}（正式代码引用了 src/test/ 的共用件）`,
+      );
     }
   }
 }

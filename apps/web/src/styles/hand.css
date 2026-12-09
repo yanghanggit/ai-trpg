@@ -1,0 +1,469 @@
+/* 手牌与卡面：手牌行、卡、一摞牌、身上的一件、泡泡。 */
+
+.board__row {
+  display: flex;
+  /* 高度由卡片自己定（见 .card 的比例），排不拉伸：卡片不被放大，多出来的空间留在下方。 */
+  flex: 0 0 auto;
+  gap: clamp(12px, 1.2vw, 18px);
+  /* 三层留白：上 = 光晕 + 抬起，左右/下 = 光晕。负 margin 把外框收回，
+     卡片本身的位置和高度不变，只是滚动容器多了一圈可以画阴影的空间。 */
+  padding: calc(var(--card-halo) + var(--card-lift)) var(--card-halo) var(--hand-bottom);
+  margin: calc(-1 * (var(--card-halo) + var(--card-lift))) calc(-1 * var(--card-halo))
+    calc(-1 * var(--hand-bottom));
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-inline: var(--card-halo);
+  scroll-snap-type: x proximity;
+  /* 留白只用来画光晕，不接鼠标：地图上的点仍然点得到；卡片自己恢复 pointer-events。 */
+  pointer-events: none;
+  /* 卡片少时整排居中；撑满一格时退回左对齐，否则左边那几张会滑不出去。 */
+  justify-content: safe center;
+}
+
+.board__row > li {
+  pointer-events: auto;
+}
+
+.board__row > li {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+/* 手牌卡：悬浮或详情锁定在上时才抬起一点。整张卡也是拖拽源。 */
+.hand-card {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.hand-card:hover,
+.hand-card:focus,
+.hand-card.hand-card--active {
+  z-index: 1;
+  transform: translateY(calc(-1 * var(--card-lift))) scale(var(--card-scale));
+  border-color: var(--accent);
+}
+
+.hand-card.hand-card--active {
+  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand-card,
+  .card--worn,
+  .stage-canvas .actor-card,
+  .stage-anchor,
+  .stage-canvas .anchor-card,
+  .stage-canvas .anchor-tray__item,
+  .passage-anchor,
+  .passage-anchor__capsule,
+  .passage-anchor__recess,
+  .map-marker {
+    transition: none;
+  }
+
+  /* 去掉放大，但保留定位用的 translate。 */
+  .stage-canvas .actor-card:hover,
+  .stage-canvas .actor-card:focus {
+    transform: translate(-50%, -50%) rotate(var(--stack-tilt));
+  }
+
+  .stage-anchor:hover,
+  .stage-anchor:focus,
+  .map-marker:hover,
+  .map-marker:focus {
+    transform: translate(-50%, -50%);
+  }
+
+  .stage-canvas .anchor-card:hover,
+  .stage-canvas .anchor-card:focus,
+  .stage-canvas .anchor-tray__item:hover,
+  .stage-canvas .anchor-tray__item:focus {
+    transform: none;
+  }
+}
+
+/* 手牌里的卡同时是拖拽源：拖起来时原卡留在行里当底，浮层跟着指针。 */
+.hand-card--dragging {
+  opacity: 0.3;
+  transform: none;
+  cursor: grabbing;
+}
+
+/* 被拖卡的占位：和实卡同尺寸，虚化、虚线；不参与指针命中。 */
+.hand-ghost {
+  opacity: 0.3;
+  border-style: dashed;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.hand-overlay {
+  z-index: 40;
+  cursor: grabbing;
+  pointer-events: none;
+  box-shadow: 0 24px 48px rgb(0 0 0 / 60%);
+}
+
+.board__cell--empty {
+  align-items: center;
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/*
+ * 泡泡这一层：牌桌上面另开的一层，不参与排版。
+ *
+ * 卡片是排版（谁在第几位、多宽），泡泡是浮在上面的读数——所以它按卡片量出的位置摆，
+ * 可以比卡片宽、可以压在上一排的卡上，而牌桌的格子一格都不挪。
+ */
+.board__bubbles {
+  position: absolute;
+  /* 盖住整片牌桌，并且自己吃下点击：泡泡在的时候，下面那些卡与播放键都点不动。 */
+  inset: 0;
+  z-index: 20;
+  pointer-events: auto;
+  cursor: default;
+}
+
+.bubble {
+  position: absolute;
+  max-height: 246px;
+  padding: 14px 16px;
+  border: 1px solid rgb(219 231 242 / 38%);
+  border-radius: 12px;
+  background: #101318f5;
+  box-shadow: 0 16px 34px rgb(0 0 0 / 55%);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.65;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* 小尾巴朝下：这句话说的是它下面那张卡。 */
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: var(--bubble-tail, 28px);
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  border-right: 1px solid rgb(219 231 242 / 38%);
+  border-bottom: 1px solid rgb(219 231 242 / 38%);
+  background: #101318;
+  transform: rotate(45deg);
+}
+
+/* 行首那句类型：说清这一段是什么读数，正文照样跟着裁行。 */
+.bubble__kind {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.bubble__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+
+/* 画布上的东西分三层：牌（这一条）、珠（`.stage-anchor` / `.map-marker`，只有字的胶囊）、
+   面板（点开之后那一层，见 `.actor-detail`）。
+   牌只有一个形状：宽 = `--hand-card-w × --card-zoom`，高按 7:10 反推，内距、字号、圆角
+   都乘同一个因子。换场景只换这个因子——手牌是 1，画布上小一档。
+   牌库卡（`.card--deck`）由行高定尺寸、自带字号，不走它。 */
+.card {
+  /* 卡面的缩放：整张卡（自己的尺寸与卡内的一切）都乘这一个数，默认是原大。
+     只有画布上的角色卡把它换成小一号（见 `.stage-canvas .actor-card`）；
+     卡内的字号与图标都读它，所以换一处数值，比例不会走样。 */
+  --card-zoom: 1;
+  /* 焦点靠「点亮 + 抬起」表达，不画环：浏览器默认的 outline 会和边框叠成两条线。 */
+  outline: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(7px * var(--card-zoom));
+  width: calc(var(--hand-card-w, clamp(132px, 11vw, 168px)) * var(--card-zoom));
+  aspect-ratio: 7 / 10;
+  padding: calc(12px * var(--card-zoom)) calc(14px * var(--card-zoom)) calc(13px * var(--card-zoom));
+  border: 1px solid var(--line);
+  border-radius: calc(14px * var(--card-zoom));
+  --card-shadow: 0 12px 30px rgb(0 0 0 / 35%);
+  box-shadow: var(--card-shadow);
+  background: linear-gradient(180deg, var(--panel-soft), var(--panel));
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 道具卡：手牌用大卡，牌库用紧凑卡；穿着标记压在右上角。 */
+.card__worn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #17181a;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+/* 牌库卡只由行高定大小：高度填满行，宽度按 7:10 反推，
+   所以不管窗口多宽多高，所有卡（包括「我」）都是同一个比例。 */
+.card--deck {
+  width: auto;
+  min-width: 0;
+  height: 100%;
+  gap: 4px;
+  padding: 8px 9px 9px;
+  border-radius: 10px;
+  box-shadow: none;
+  aspect-ratio: 7 / 10;
+}
+
+.card--deck .card__worn {
+  top: 5px;
+  right: 5px;
+  padding: 0 4px;
+  font-size: 8px;
+}
+
+.card:hover,
+.card:focus {
+  border-color: var(--accent);
+}
+
+.card__kind {
+  font-size: calc(11px * var(--card-zoom));
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.card__title {
+  font-size: calc(17px * var(--card-zoom));
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.card--deck .card__kind {
+  font-size: 9px;
+}
+
+.card--deck .card__title {
+  font-size: 13px;
+}
+
+/* 已装备件的卡：手牌同一套骨架，小一档。尺寸写死在这里（不走 `--card-zoom`）——
+   跟着手牌一起缩到 0.66 的话，卡面上的类别只剩 7px，读不出来。 */
+.card--worn {
+  width: clamp(92px, 7.5vw, 108px);
+  gap: 4px;
+  padding: 9px 10px 10px;
+  border-radius: 10px;
+  box-shadow: none;
+  touch-action: none;
+  user-select: none;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease;
+}
+
+.card--worn:hover,
+.card--worn:focus {
+  transform: translateY(-2px);
+}
+
+.card--worn .card__kind {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.card--worn .card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* 卡上的读数：这一身此刻给的东西，跟着名字留在卡面上，不必点开才看得见。 */
+.card--worn .card__reads {
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 「拖回手牌」：拖动是脱下的主路，悬停/聚焦时才说这一句。 */
+.card--worn .card__action {
+  margin-top: auto;
+  color: var(--accent);
+  font-size: 10px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.card--worn:hover .card__action,
+.card--worn:focus .card__action {
+  opacity: 1;
+}
+
+/* 被拖起来的那张卡：原处留一个淡掉的底，浮层跟着指针。 */
+.card--worn.card--worn-dragging,
+.card--worn.card--worn-dragging:hover,
+.card--worn.card--worn-dragging:focus {
+  opacity: 0.3;
+  transform: none;
+  cursor: grabbing;
+}
+
+/* 空槽：虚线空卡，槽位有几个是引擎说的，版面不随穿戴数量跳。 */
+.card--worn-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+}
+
+.card--worn-empty .card__mark {
+  width: 22px;
+  height: 22px;
+  color: #8b9bb033;
+}
+
+/* 一摞牌：牌背画在多层外阴影里，不生成 DOM，也不盖住最上面那张的边框。
+   层数固定两层，件数只决定画不画；定位与倾角由用它的地方接。 */
+.card-stack {
+  --stack-back: 0 0 transparent;
+  box-shadow: var(--stack-back), var(--card-shadow);
+}
+
+.card-stack--layered {
+  --card-shadow: 0 10px 22px rgb(0 0 0 / 55%);
+  --stack-step-x: -8px;
+  --stack-step-y: 10px;
+  --stack-face: #2b3a4b;
+  --stack-face-deep: #22303e;
+  /* 每层三圈：牌面、1px 亮边、1px 暗缝；第二层再错开一倍。 */
+  --stack-back:
+    var(--stack-step-x) var(--stack-step-y) 0 -2px var(--stack-face),
+    var(--stack-step-x) var(--stack-step-y) 0 0 rgb(230 237 243 / 22%),
+    var(--stack-step-x) var(--stack-step-y) 0 1px rgb(0 0 0 / 60%),
+    calc(var(--stack-step-x) * 2) calc(var(--stack-step-y) * 2) 0 -2px var(--stack-face-deep),
+    calc(var(--stack-step-x) * 2) calc(var(--stack-step-y) * 2) 0 0 rgb(230 237 243 / 16%),
+    calc(var(--stack-step-x) * 2) calc(var(--stack-step-y) * 2) 0 1px rgb(0 0 0 / 60%);
+}
+
+.worn-overlay {
+  z-index: 40;
+  cursor: grabbing;
+  pointer-events: none;
+  box-shadow: 0 24px 48px rgb(0 0 0 / 60%);
+}
+
+/* 身上的一件在拖：手牌行就是它的落点，先把整行框出来。
+   框画在光晕留白的内侧：就是卡片实际占的那块地方，不是滚动容器外面那一圈。 */
+.board__row--drop-target {
+  position: relative;
+}
+
+.board__row--drop-target::before {
+  position: absolute;
+  inset: calc(var(--card-halo) + var(--card-lift)) var(--card-halo) var(--hand-bottom);
+  border: 1px dashed rgb(224 163 92 / 45%);
+  border-radius: 14px;
+  content: "";
+  pointer-events: none;
+}
+
+.board__row--drop-target.board__row--over::before {
+  border: 1px solid var(--accent);
+  background: rgb(224 163 92 / 8%);
+}
+
+/* 卡面上的计数：这是要一眼看见的东西，比提示文字更亮一档。 */
+.card__count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* 卡面上的摘要：多出几行就裁掉，全文在浮窗里。 */
+.card__line--clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+/* 「我」不再有专属配色：身份写在卡面的「主角」上；三个槽各一枚图标。
+   穿着的那枚点亮，空着的压暗——和道具卡右上角的「穿着」一样，是状态而不是身份。 */
+.card__wear {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: calc(5px * var(--card-zoom));
+  margin-top: auto;
+  color: var(--muted);
+}
+
+.card__wear-mark {
+  width: calc(17px * var(--card-zoom));
+  height: calc(17px * var(--card-zoom));
+  color: #8b9bb033;
+  transition: color 120ms ease;
+}
+
+.card__wear-mark--on {
+  color: var(--accent);
+}
+
+.card--faded .card__title {
+  color: var(--muted);
+}
+
+/* 手牌层：压在地图下缘的另一层，不占地图的排版高度。
+   渐变让它从地图上浮出来；空白处不吃指针，地图仍然可以在缝里拖。 */
+.board__seats {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* 右边让出整块控制区，左边只留一条边距：这排就在「剩下的空地」里居中，
+     而不是在整张画布上居中——控制区越宽，多出来的那一块都还给牌。 */
+  padding: 0 calc(var(--seat-inset) + var(--seat-size) + var(--seat-gap)) var(--hand-bottom)
+    calc(var(--seat-inset) + var(--seat-gap));
+  pointer-events: none;
+}
+
+.board__seats .board__row {
+  /* 行本身仍要能滚动；光晕留白不接鼠标见上。
+     宽度必须收在座位带的内容框里，否则 15 张牌会把整行撑到屏幕外，
+     居中之后左边几张直接滑不回来——溢出的滚动得发生在行自己身上。 */
+  flex: 0 1 auto;
+  width: 100%;
+  min-width: 0;
+  pointer-events: none;
+}

@@ -2,7 +2,7 @@ import { useNavigate } from "react-router";
 import { describeApiError } from "../../api/describeApiError";
 import { useContentPacks } from "../../features/games/useContentPacks";
 import { useCreateGame } from "../../features/games/useCreateGame";
-import { useMe } from "../../features/identity/useMe";
+import { useMe } from "../../features/viewer/useMe";
 import EntryPage from "./EntryPage";
 import type { CreateGameRequest, EntryPageData } from "./types";
 

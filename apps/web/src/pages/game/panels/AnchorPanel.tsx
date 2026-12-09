@@ -1,6 +1,6 @@
 import type { GameView } from "../../../features/games/useGameView";
-import { ActorPortraitCard } from "../Portrait";
-import { passageState, passageTarget } from "../passageWords";
+import { ActorPortraitCard } from "../actors/Portrait";
+import { passageState, passageTarget } from "../stage/passageWords";
 
 type Anchor = GameView["stage"]["anchors"][number];
 

@@ -1,60 +1,30 @@
-import {
-  type CollisionDetection,
-  DndContext,
-  DragOverlay,
-  PointerSensor,
-  pointerWithin,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
+import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { RotateCcw } from "lucide-react";
-import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import type { ApiFailure } from "../../api/describeApiError";
-import type { ActionOrder } from "../../features/action-order/useActionOrder";
-import type { ViewerAction } from "../../features/games/useAvailableActions";
+import { useMemo, useRef, useState } from "react";
 import type { GameView } from "../../features/games/useGameView";
-import { describeStepActors } from "../../features/turns/stepActors";
 import { describeStep } from "../../features/turns/stepWords";
-import {
-  type DraftMove,
-  EMPTY_DRAFT,
-  plannedMoveOf,
-  type TurnDraft,
-} from "../../features/turns/turnDraft";
+import { EMPTY_DRAFT, plannedMoveOf } from "../../features/turns/turnDraft";
 import { describePlan, type TurnMode } from "../../features/turns/turnPlan";
-import Dialog from "./Dialog";
-import DeckDialog from "./deck/DeckDialog";
 import HandRow from "./deck/HandRow";
-import { ItemCardFace } from "./deck/ItemCard";
 import { useDeck } from "./deck/useDeck";
-import { useHandDrag } from "./deck/useHandDrag";
-import { useWornDrag } from "./deck/useWornDrag";
-import { WornCardFace } from "./deck/WornCard";
-import ItemDialog from "./ItemDialog";
-import MenuDialog, { type MenuChoice } from "./MenuDialog";
-import ExitPanel from "./map/ExitPanel";
+import { useRevealCard } from "./deck/useRevealCard";
+import { useUnreadMessages } from "./history/useUnreadMessages";
 import MapCanvas from "./map/MapCanvas";
-import NpcActorDetail from "./NpcActorDetail";
-import PlayerActorDetail from "./PlayerActorDetail";
 import PlayKey from "./PlayKey";
-import AnchorPanel from "./panels/AnchorPanel";
-import PeoplePanel from "./panels/PeoplePanel";
-import StagePanel from "./panels/StagePanel";
-import WorldPanel from "./panels/WorldPanel";
-import RenameDialog from "./RenameDialog";
 import SeatConsole from "./SeatConsole";
-import SettingsDialog from "./SettingsDialog";
-import StepActorsDialog from "./StepActorsDialog";
-import { PLAYER_CARD_DROP_ID, playerCardUnder, STAGE_SURFACE_DROP_ID } from "./stage/dropIntent";
+import { StageEdgeTabs, StageNotice } from "./StageChrome";
+import type { MenuChoice } from "./sheets/MenuDialog";
+import StageSheets from "./sheets/StageSheets";
+import { MENU_SHEETS, useSheets } from "./sheets/useSheets";
 import StageBubbles from "./stage/StageBubbles";
 import StageCanvas from "./stage/StageCanvas";
 import type { PassageHit, StagePoint } from "./stage/stageView";
+import { useAppearanceBubble } from "./stage/useAppearanceBubble";
+import { useStagePan } from "./stage/useCanvasPan";
 import { usePlacedBubbles } from "./stage/usePlacedBubbles";
+import { useSeatDrag } from "./stage/useSeatDrag";
 import { useStageLayout } from "./stage/useStageLayout";
-import { useAppearanceBubble } from "./useAppearanceBubble";
-import { useStagePan } from "./useCanvasPan";
-import { isLayerSheet, MENU_SHEETS, type Sheet, useSheets } from "./useSheets";
-import { useUnreadMessages } from "./useUnreadMessages";
+import type { StagePageProps } from "./stagePageProps";
 
 type Item = GameView["viewer"]["items"][number];
 type Anchor = GameView["stage"]["anchors"][number];
@@ -64,44 +34,6 @@ type Anchor = GameView["stage"]["anchors"][number];
  * 要恢复就改成 true，别删那两处。
  */
 const APPEARANCE_BUBBLE_ENABLED = false;
-
-type StagePageProps = {
-  view: GameView;
-  /** 「记录」的内容由外层注入；关闭动作由页面自己管，所以要带回 `onClose`。 */
-  renderHistory: (args: { slug: string; onClose: () => void }) => ReactNode;
-  /** 「可用动作」的内容由外层注入：页面只负责开与关，不在这里接提交。 */
-  renderActions: (args: { onClose: () => void; actions?: ViewerAction[] }) => ReactNode;
-  /** 顶上的一条提示；内容由外层决定，页面只留位置。 */
-  notice?: ReactNode;
-  /** 当前顺位：播放键的字与穿脱的锁定读它。 */
-  order?: ActionOrder | null;
-  /** 播放键：按一下走一个人；编排在容器里跑。 */
-  play?: { pending: boolean; onStep: () => void };
-  /** 换装：一次提交即落账，不烧回合；外观等「更新外观」那一次回合才重算。 */
-  equipment?: {
-    pending: boolean;
-    /** 上一次提交失败的句子与类别：`rejected` 可点掉，`unavailable` 留到下次提交。 */
-    error: ApiFailure | null;
-    /** 收掉失败提示：错误挂在 mutation 上，页面只能请外层清。 */
-    onDismissError: () => void;
-    /** 能不能换装（读引擎的动作清单）；`undefined` = 清单还没到，不设门。 */
-    allowed: { equip: boolean; unequip: boolean } | undefined;
-    /** 穿上 / 脱下各是一次真实提交；失败要抛，理由落在面板里。 */
-    onEquip: (itemName: string) => void | Promise<void>;
-    onUnequip: (itemName: string) => void | Promise<void>;
-  };
-  /**
-   * 这一回合攒下的整份草稿。页面只读它：键上的字与提交体都由 `describePlan` /
-   * `toRequest` 算，与 `useTurnPlay` 读同一份，不在这里各推一遍。
-   */
-  draft?: TurnDraft;
-  /** 松手落进卡槽写一趟，落到空地收回。 */
-  planMove?: (target: DraftMove | null) => void;
-  /** 记下或覆盖一个人的称呼；`target` 是地址，不是名字。 */
-  addCognition?: (target: string, name: string) => void;
-  /** 清掉这一回合还没交出去的草稿（移动与称呼）。「复位」用它。 */
-  discardDraft?: () => void;
-};
 
 /**
  * 舞台页：一位观看者此刻所见的这一个舞台（契约里的 `ActorView.stage`），只吃投影。
@@ -126,35 +58,6 @@ export default function StagePage({
     useSheets();
   /** 画布槽位现在画哪一张：舞台或世界地图。 */
   const [canvasView, setCanvasView] = useState<"stage" | "map">("stage");
-  /** 刚回到手牌的那件：它落在行尾，牌多时得把这一行滚过去才看得见。 */
-  const [revealCard, setRevealCard] = useState<string | null>(null);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
-  /**
-   * 落点优先级：玩家那张卡 → 行键 / 手牌行 → 画布底面。
-   *
-   * 那张卡排第一，命中按真实矩形算（dnd-kit 忽略 transform，会偏半张卡）；
-   * 画布底面排最后，别处命中时它什么都不算。
-   */
-  const collisionDetection = useMemo<CollisionDetection>(
-    () => (args) => {
-      const container = playerCardUnder(args.droppableContainers, args.pointerCoordinates);
-      const card =
-        container === null
-          ? undefined
-          : { id: PLAYER_CARD_DROP_ID, data: { droppableContainer: container, value: 0 } };
-      const hits = pointerWithin(args);
-      const surface = hits.find((hit) => hit.id === STAGE_SURFACE_DROP_ID);
-      const rest = hits.filter(
-        (hit) => hit.id !== PLAYER_CARD_DROP_ID && hit.id !== STAGE_SURFACE_DROP_ID,
-      );
-      return [
-        ...(card === undefined ? [] : [card]),
-        ...rest,
-        ...(surface === undefined ? [] : [surface]),
-      ];
-    },
-    [],
-  );
   const { stage } = view;
   const viewer = view.viewer;
   // 已装备的道具不进牌库/手牌：它们的明细在主角卡的「角色详情」里点开。
@@ -163,6 +66,7 @@ export default function StagePage({
     [viewer.items],
   );
   const deck = useDeck(deckItems);
+  const { seatRow, reveal } = useRevealCard(deck.rows);
   /** 主角卡上的三个槽图标：穿着就亮。 */
   const wornSlots = viewer.equipmentSlots.map((slot) => ({
     key: slot.key,
@@ -209,29 +113,12 @@ export default function StagePage({
       : null;
   /** 卸下被挡住时的那一句：轮不到我优先，其次是内容没声明。已装备件的悬停提示与明细里的那颗键都读它。 */
   const wornReason = wearBlocked ? (offTurnNote ?? wearNote ?? "此刻不能换装") : null;
-  const {
-    dragCard,
-    handPreview,
-    dragSize,
-    onDragStart: onHandDragStart,
-    onDragOver,
-    onDragMove,
-    onDragEnd: onHandDragEnd,
-    onDragCancel: onHandDragCancel,
-  } = useHandDrag({ deck, blocked: wearBlocked, onEquip: (item) => void equipItem(item) });
-  /**
-   * 身上那一件的拖动：与手牌共用同一个 `DndContext`，但各记各的状态。
-   * 两条路在 `onDragStart` 里按数据分岔，互相提前退出。
-   */
-  const {
-    wornCard,
-    onDragStart: onWornDragStart,
-    onDragEnd: onWornDragEnd,
-    onDragCancel: onWornDragCancel,
-  } = useWornDrag({ blocked: wearBlocked, onUnequip: (item) => void unequipItem(item) });
-  /** 此刻拖着的这张手牌能不能落到自己身上：能穿、且没被门禁挡住。 */
-  const dropReady =
-    dragCard?.item !== undefined && dragCard.item.wearableSlot !== undefined && !wearBlocked;
+  const seat = useSeatDrag({
+    deck,
+    blocked: wearBlocked,
+    onEquip: (item) => void equipItem(item),
+    onUnequip: (item) => void unequipItem(item),
+  });
 
   /** 改名也是这一回合的行动：同样等轮到自己。 */
   const renameBlocked = offTurnNote;
@@ -250,28 +137,6 @@ export default function StagePage({
   const playHint = myTurn ? plan.hint : stepView.hint;
   /** 圆键的颜色：我的回合 / 推动下一位 / 顺位没跑起来。 */
   const playTone = myTurn ? "mine" : stepView.idle ? "idle" : "next";
-  /** 角色详情开着时它已经在面板里说了，提示条不再重复。 */
-  const equipmentFailure = equipment?.error ?? null;
-  const showEquipmentError = equipmentFailure !== null && topSheet?.kind !== "player";
-  useEffect(() => {
-    if (revealCard === null) {
-      return;
-    }
-    // 牌先落进行里（reconcile 在下一轮渲染）才滚得到；没落进去就等下一次。
-    if (!deck.rows.some((row) => row.includes(revealCard))) {
-      return;
-    }
-    const card = seatRow.current?.querySelector<HTMLElement>(
-      `[data-hand-card="${CSS.escape(revealCard)}"]`,
-    );
-    if (card === null || card === undefined) {
-      return;
-    }
-    if (typeof card.scrollIntoView === "function") {
-      card.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-    }
-    setRevealCard(null);
-  }, [revealCard, deck.rows]);
 
   /** 角色卡与锚点的位置。放在这一层是因为画布会随「舞台 ⇄ 世界地图」卸载。 */
   const stageLayout = useStageLayout(stage);
@@ -286,7 +151,7 @@ export default function StagePage({
   });
 
   const itemsByName = new Map(viewer.items.map((item) => [item.name, item]));
-  const displayRows = handPreview ?? deck.rows;
+  const displayRows = seat.handPreview ?? deck.rows;
   const handCards = displayRows[deck.activeRow] ?? [];
   /** 详情开着的那张手牌：它保持上移，直到换一张或关掉。 */
   const activeHandId =
@@ -295,7 +160,6 @@ export default function StagePage({
       : null;
 
   const board = useRef<HTMLElement>(null);
-  const seatRow = useRef<HTMLUListElement>(null);
   const placed = usePlacedBubbles(board, bubbles);
 
   /**
@@ -315,7 +179,7 @@ export default function StagePage({
       return;
     }
     deck.setActiveRow(0);
-    setRevealCard(replaced.name);
+    reveal(replaced.name);
   }
 
   /** 画布上松手：先落位；自己的卡嵌进通着的卡槽才写计划，落到空地则收回。 */
@@ -355,7 +219,7 @@ export default function StagePage({
       return;
     }
     deck.setActiveRow(0);
-    setRevealCard(item.name);
+    reveal(item.name);
   }
 
   /** 一次提交；失败不在这里说话，外层把服务端那一句放进 `equipment.error`。 */
@@ -366,25 +230,6 @@ export default function StagePage({
     } catch {
       return false;
     }
-  }
-
-  /** 拖起来的那张卡的浮层：手牌与身上的一件各有各的脸，跟着指针走。 */
-  function dragPreview(): ReactNode {
-    if (wornCard !== null) {
-      return (
-        <div className="card card--worn worn-overlay">
-          <WornCardFace item={wornCard} />
-        </div>
-      );
-    }
-    if (dragCard === null || dragCard.item === undefined) {
-      return null;
-    }
-    return (
-      <div className="card card--item hand-overlay" style={dragSize ?? undefined}>
-        <ItemCardFace item={dragCard.item} />
-      </div>
-    );
   }
 
   /**
@@ -431,189 +276,22 @@ export default function StagePage({
     openLayer({ kind: "item", name: item.name, from: "anchor", anchorKey: anchor.key });
   }
 
-  function renderSheet(opened: Sheet) {
-    switch (opened.kind) {
-      case "player":
-        return (
-          <PlayerActorDetail
-            view={view}
-            activeItem={dragCard?.item ?? null}
-            activeWorn={wornCard}
-            pending={wearsPending}
-            blocked={wearBlocked}
-            blockNote={wearNote}
-            wornReason={wornReason}
-            error={equipmentFailure}
-            // 身上的一件叠在角色详情上：关掉退回来还是这一层，不被顶掉。
-            onOpenItem={(item) => open({ kind: "item", name: item.name, from: "worn" })}
-            onClose={close}
-          />
-        );
-      case "item": {
-        // 穿脱之后这一件换了读数：浮窗按名字重读，手里不留旧快照。
-        // 锚点上的那件不在背包里，按 (锚点, 名字) 回舞台上重读——拾走之后这里自然就没有了。
-        const item =
-          opened.from === "anchor"
-            ? stage.anchors
-                .find((entry) => entry.key === opened.anchorKey)
-                ?.items.find((entry) => entry.name === opened.name)
-            : viewer.items.find((entry) => entry.name === opened.name);
-        if (item === undefined) {
-          return null;
-        }
-        // 三处都是只读：手牌上是同层详情（拖动那条路还在），牌库与锚点上是宽详情。
-        // 换装只在角色详情里做：手牌拖进立绘区是穿上，身上的卡拖回手牌是脱下。
-        // 身上的那件多一颗「卸下」：拖动是鼠标与触屏的路，键盘只剩这一颗。
-        return (
-          <ItemDialog
-            item={item}
-            onClose={close}
-            layer={opened.from !== "deck"}
-            modal={opened.from === "deck"}
-            unequip={
-              item.wornSlot === undefined || equipment === undefined
-                ? undefined
-                : { blockedReason: wornReason, onPick: () => void unequipItem(item) }
-            }
-          />
-        );
-      }
-      case "npc": {
-        const actor = stage.actors.find((entry) => entry.actorId === opened.actorId);
-        return actor === undefined ? null : (
-          <NpcActorDetail
-            actor={actor}
-            renameBlocked={renameBlocked}
-            onRename={() => open({ kind: "rename", actorId: actor.actorId })}
-            onClose={close}
-          />
-        );
-      }
-      case "rename": {
-        const actor = stage.actors.find((entry) => entry.actorId === opened.actorId);
-        if (actor === undefined || addCognition === undefined) {
-          return null;
-        }
-        return (
-          <RenameDialog
-            actor={actor}
-            onSubmit={(name) => {
-              addCognition(actor.token, name);
-              close();
-            }}
-            onClose={close}
-          />
-        );
-      }
-      case "people":
-        return (
-          <Dialog title="相识" onClose={close}>
-            <PeoplePanel view={view} />
-          </Dialog>
-        );
-      case "stepActors":
-        return (
-          <StepActorsDialog
-            actors={describeStepActors(order?.nextActors, stage.actors, {
-              actorId: viewer.actorId,
-              stageId: stage.id,
-              stageName: stage.name,
-            })}
-            onClose={close}
-          />
-        );
-      case "world":
-        return (
-          <Dialog title="基本世界信息" onClose={close}>
-            <WorldPanel game={view.game} />
-          </Dialog>
-        );
-      case "settings":
-        return <SettingsDialog onClose={close} />;
-      case "stage":
-        return <StagePanel stage={view.stage} onClose={close} />;
-      case "anchor":
-        return <AnchorPanel anchor={opened.anchor} onClose={close} />;
-      case "exit":
-        return (
-          <Dialog title={opened.node.name ?? opened.node.ref} onClose={close}>
-            <ExitPanel node={opened.node} currentId={view.stage.id} />
-          </Dialog>
-        );
-      case "act":
-        // 可用动作读的是服务端那份清单：换装提交之后它自己会跟着重读。
-        return renderActions({ onClose: close });
-      case "menu":
-        return <MenuDialog view={view} onClose={close} onChoose={chooseFromMenu} />;
-      case "deck":
-        return (
-          <DeckDialog
-            view={view}
-            rows={deck.rows}
-            activeRow={deck.activeRow}
-            onSelectRow={deck.setActiveRow}
-            onReplace={deck.replace}
-            onOpenItem={(name) => open({ kind: "item", name, from: "deck" })}
-            onClose={close}
-          />
-        );
-      case "history":
-        return renderHistory({ slug: view.game.slug, onClose: close });
-    }
-  }
-
   return (
     <main className="game" onPointerDownCapture={closeHandDetailOutside}>
       {/* 顶部的空栏：位置留给之后的阶段 / 读数（画布的工具在画布自己的角落里）。 */}
       <header className="game__top" />
 
       {/* 右下这一块：提交失败的那一句，或者外层给的事实提示。 */}
-      {notice === undefined && !showEquipmentError ? null : (
-        <div className="game__notice">
-          {showEquipmentError && equipmentFailure !== null ? (
-            <p
-              className={`game__notice-error${
-                equipmentFailure.kind === "rejected" ? " game__notice-error--note" : ""
-              }`}
-              role="alert"
-            >
-              {equipmentFailure.message}
-              {/* 规则拒绝可以收掉；设施故障不给收，重试才是出路。 */}
-              {equipmentFailure.kind === "rejected" && equipment !== undefined ? (
-                <button
-                  type="button"
-                  className="game__notice-dismiss"
-                  aria-label="收掉这条提示"
-                  title="收掉"
-                  onClick={equipment.onDismissError}
-                >
-                  ×
-                </button>
-              ) : null}
-            </p>
-          ) : null}
-          {notice}
-        </div>
-      )}
+      <StageNotice
+        notice={notice}
+        equipment={equipment}
+        playerSheetOpen={topSheet?.kind === "player"}
+      />
 
       <DndContext
-        sensors={sensors}
-        collisionDetection={collisionDetection}
-        // 两条拖动共用一个上下文：手牌与身上的一件各接各的，不认识的提前退出。
-        onDragStart={(event) => {
-          onHandDragStart(event);
-          onWornDragStart(event);
-        }}
-        onDragOver={onDragOver}
-        onDragMove={onDragMove}
-        onDragEnd={(event) => {
-          onHandDragEnd(event);
-          onWornDragEnd(event);
-        }}
-        onDragCancel={() => {
-          onHandDragCancel();
-          onWornDragCancel();
-        }}
+        sensors={seat.sensors}
+        collisionDetection={seat.collisionDetection}
+        {...seat.handlers}
       >
         <section className="board" aria-label="牌桌" ref={board}>
           {canvasView === "map" ? (
@@ -628,7 +306,7 @@ export default function StagePage({
               slots={stageLayout.slots}
               anchorSlots={stageLayout.anchorSlots}
               pan={stagePan}
-              dropReady={dropReady}
+              dropReady={seat.dropReady}
               onMoveActor={dropCard}
               onMoveAnchor={stageLayout.moveAnchor}
               worn={wornSlots}
@@ -679,9 +357,9 @@ export default function StagePage({
               cards={handCards}
               itemsByName={itemsByName}
               activeHandId={activeHandId}
-              dragCard={dragCard}
-              dragSize={dragSize}
-              receivingWorn={wornCard !== null}
+              dragCard={seat.dragCard}
+              dragSize={seat.dragSize}
+              receivingWorn={seat.wornCard !== null}
               onOpenCard={openHandCard}
             />
 
@@ -717,53 +395,42 @@ export default function StagePage({
 
           <StageBubbles placed={placed} onClear={clear} />
 
-          {sheets.map((sheet, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: 栈只在栈尾进出，层数就是稳定的身份
-            <Fragment key={`${index}-${sheet.kind}`}>
-              {isLayerSheet(sheet) && index < sheets.length - 1 ? null : renderSheet(sheet)}
-            </Fragment>
-          ))}
+          <StageSheets
+            sheets={sheets}
+            view={view}
+            order={order}
+            equipment={equipment}
+            deck={deck}
+            wear={{
+              pending: wearsPending,
+              blocked: wearBlocked,
+              blockNote: wearNote,
+              wornReason,
+              renameBlocked,
+            }}
+            dragCard={seat.dragCard}
+            wornCard={seat.wornCard}
+            onOpen={open}
+            onClose={close}
+            onChooseMenu={chooseFromMenu}
+            onUnequip={(item) => void unequipItem(item)}
+            renderActions={renderActions}
+            renderHistory={renderHistory}
+            addCognition={addCognition}
+          />
         </section>
 
-        <DragOverlay dropAnimation={null}>{dragPreview()}</DragOverlay>
+        <DragOverlay dropAnimation={null}>{seat.preview()}</DragOverlay>
       </DndContext>
 
-      {/* 左右两条边缘键：菜单与记录都只占屏幕边上一条窄键，点开才是侧板。 */}
-      <button
-        type="button"
-        className="edge-tab edge-tab--left"
-        aria-label="菜单"
-        onClick={() => open({ kind: "menu" })}
-      >
-        <span className="edge-tab__mark" aria-hidden="true">
-          ☰
-        </span>
-        <span className="edge-tab__label" aria-hidden="true">
-          菜单
-        </span>
-      </button>
-
-      <button
-        type="button"
-        className="edge-tab edge-tab--right"
-        aria-label={unread === 0 ? "记录" : `记录（${unread} 条未读）`}
-        onClick={() => {
+      <StageEdgeTabs
+        unread={unread}
+        onOpenMenu={() => open({ kind: "menu" })}
+        onOpenHistory={() => {
           markRead();
           open({ kind: "history" });
         }}
-      >
-        <span className="edge-tab__mark" aria-hidden="true">
-          «
-        </span>
-        <span className="edge-tab__label" aria-hidden="true">
-          记录
-        </span>
-        {unread === 0 ? null : (
-          <span className="action__badge" aria-hidden="true">
-            {unread > 99 ? "99+" : unread}
-          </span>
-        )}
-      </button>
+      />
     </main>
   );
 }

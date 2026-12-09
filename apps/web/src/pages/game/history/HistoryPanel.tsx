@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { describeApiError } from "../../../api/describeApiError";
 import type { GameMessage } from "../../../features/games/useGameMessages";
-import { useDebugDetails } from "../../../features/settings/useDebugDetails";
-import Dialog from "../Dialog";
+import { useDebugDetails } from "../../../features/viewer/useDebugDetails";
+import Dialog from "../sheets/Dialog";
 
 /** 事件流的状态与增量入口；取数在容器里，面板只认这份形状。 */
 export type HistoryState = {

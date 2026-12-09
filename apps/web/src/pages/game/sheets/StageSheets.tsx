@@ -1,0 +1,214 @@
+import { Fragment, type ReactNode } from "react";
+import type { ActionOrder } from "../../../features/action-order/useActionOrder";
+import type { ViewerAction } from "../../../features/games/useAvailableActions";
+import type { GameView } from "../../../features/games/useGameView";
+import { describeStepActors } from "../../../features/turns/stepActors";
+import NpcActorDetail from "../actors/NpcActorDetail";
+import PlayerActorDetail from "../actors/PlayerActorDetail";
+import DeckDialog from "../deck/DeckDialog";
+import type { useDeck } from "../deck/useDeck";
+import type { HandDragCard } from "../deck/useHandDrag";
+import ExitPanel from "../map/ExitPanel";
+import AnchorPanel from "../panels/AnchorPanel";
+import PeoplePanel from "../panels/PeoplePanel";
+import StagePanel from "../panels/StagePanel";
+import WorldPanel from "../panels/WorldPanel";
+import type { StageEquipment } from "../stagePageProps";
+import Dialog from "./Dialog";
+import ItemDialog from "./ItemDialog";
+import MenuDialog, { type MenuChoice } from "./MenuDialog";
+import RenameDialog from "./RenameDialog";
+import SettingsDialog from "./SettingsDialog";
+import StepActorsDialog from "./StepActorsDialog";
+import { isLayerSheet, type Sheet } from "./useSheets";
+
+type Item = GameView["viewer"]["items"][number];
+
+/** 浮窗栈：`kind` 决定画哪一张；页面只把栈交进来。 */
+export type StageSheetsProps = {
+  sheets: Sheet[];
+  view: GameView;
+  order?: ActionOrder | null;
+  equipment?: StageEquipment;
+  deck: ReturnType<typeof useDeck>;
+  /** 换装与改名的门禁：这几句提示由页面算，浮窗只负责说。 */
+  wear: {
+    pending: boolean;
+    blocked: boolean;
+    blockNote: string | null;
+    wornReason: string | null;
+    renameBlocked: string | null;
+  };
+  dragCard: HandDragCard | null;
+  wornCard: Item | null;
+  onOpen: (sheet: Sheet) => void;
+  onClose: () => void;
+  onChooseMenu: (choice: MenuChoice) => void;
+  onUnequip: (item: Item) => void;
+  renderActions: (args: { onClose: () => void; actions?: ViewerAction[] }) => ReactNode;
+  renderHistory: (args: { slug: string; onClose: () => void }) => ReactNode;
+  addCognition?: (target: string, name: string) => void;
+};
+
+export default function StageSheets({
+  sheets,
+  view,
+  order,
+  equipment,
+  deck,
+  wear,
+  dragCard,
+  wornCard,
+  onOpen,
+  onClose,
+  onChooseMenu,
+  onUnequip,
+  renderActions,
+  renderHistory,
+  addCognition,
+}: StageSheetsProps) {
+  const { stage, viewer } = view;
+  const equipmentFailure = equipment?.error ?? null;
+
+  function sheetOf(opened: Sheet): ReactNode {
+    switch (opened.kind) {
+      case "player":
+        return (
+          <PlayerActorDetail
+            view={view}
+            activeItem={dragCard?.item ?? null}
+            activeWorn={wornCard}
+            pending={wear.pending}
+            blocked={wear.blocked}
+            blockNote={wear.blockNote}
+            wornReason={wear.wornReason}
+            error={equipmentFailure}
+            // 身上的一件叠在角色详情上：关掉退回来还是这一层，不被顶掉。
+            onOpenItem={(item) => onOpen({ kind: "item", name: item.name, from: "worn" })}
+            onClose={onClose}
+          />
+        );
+      case "item": {
+        // 穿脱之后这一件换了读数：浮窗按名字重读，手里不留旧快照。
+        // 锚点上的那件不在背包里，按 (锚点, 名字) 回舞台上重读——拾走之后这里自然就没有了。
+        const item =
+          opened.from === "anchor"
+            ? stage.anchors
+                .find((entry) => entry.key === opened.anchorKey)
+                ?.items.find((entry) => entry.name === opened.name)
+            : viewer.items.find((entry) => entry.name === opened.name);
+        if (item === undefined) {
+          return null;
+        }
+        // 三处都是只读：手牌上是同层详情（拖动那条路还在），牌库与锚点上是宽详情。
+        // 换装只在角色详情里做：手牌拖进立绘区是穿上，身上的卡拖回手牌是脱下。
+        // 身上的那件多一颗「卸下」：拖动是鼠标与触屏的路，键盘只剩这一颗。
+        return (
+          <ItemDialog
+            item={item}
+            onClose={onClose}
+            layer={opened.from !== "deck"}
+            modal={opened.from === "deck"}
+            unequip={
+              item.wornSlot === undefined || equipment === undefined
+                ? undefined
+                : { blockedReason: wear.wornReason, onPick: () => void onUnequip(item) }
+            }
+          />
+        );
+      }
+      case "npc": {
+        const actor = stage.actors.find((entry) => entry.actorId === opened.actorId);
+        return actor === undefined ? null : (
+          <NpcActorDetail
+            actor={actor}
+            renameBlocked={wear.renameBlocked}
+            onRename={() => onOpen({ kind: "rename", actorId: actor.actorId })}
+            onClose={onClose}
+          />
+        );
+      }
+      case "rename": {
+        const actor = stage.actors.find((entry) => entry.actorId === opened.actorId);
+        if (actor === undefined || addCognition === undefined) {
+          return null;
+        }
+        return (
+          <RenameDialog
+            actor={actor}
+            onSubmit={(name) => {
+              addCognition(actor.token, name);
+              onClose();
+            }}
+            onClose={onClose}
+          />
+        );
+      }
+      case "people":
+        return (
+          <Dialog title="相识" onClose={onClose}>
+            <PeoplePanel view={view} />
+          </Dialog>
+        );
+      case "stepActors":
+        return (
+          <StepActorsDialog
+            actors={describeStepActors(order?.nextActors, stage.actors, {
+              actorId: viewer.actorId,
+              stageId: stage.id,
+              stageName: stage.name,
+            })}
+            onClose={onClose}
+          />
+        );
+      case "world":
+        return (
+          <Dialog title="基本世界信息" onClose={onClose}>
+            <WorldPanel game={view.game} />
+          </Dialog>
+        );
+      case "settings":
+        return <SettingsDialog onClose={onClose} />;
+      case "stage":
+        return <StagePanel stage={view.stage} onClose={onClose} />;
+      case "anchor":
+        return <AnchorPanel anchor={opened.anchor} onClose={onClose} />;
+      case "exit":
+        return (
+          <Dialog title={opened.node.name ?? opened.node.ref} onClose={onClose}>
+            <ExitPanel node={opened.node} currentId={view.stage.id} />
+          </Dialog>
+        );
+      case "act":
+        // 可用动作读的是服务端那份清单：换装提交之后它自己会跟着重读。
+        return renderActions({ onClose });
+      case "menu":
+        return <MenuDialog view={view} onClose={onClose} onChoose={onChooseMenu} />;
+      case "deck":
+        return (
+          <DeckDialog
+            view={view}
+            rows={deck.rows}
+            activeRow={deck.activeRow}
+            onSelectRow={deck.setActiveRow}
+            onReplace={deck.replace}
+            onOpenItem={(name) => onOpen({ kind: "item", name, from: "deck" })}
+            onClose={onClose}
+          />
+        );
+      case "history":
+        return renderHistory({ slug: view.game.slug, onClose });
+    }
+  }
+
+  return (
+    <>
+      {sheets.map((sheet, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 栈只在栈尾进出，层数就是稳定的身份
+        <Fragment key={`${index}-${sheet.kind}`}>
+          {isLayerSheet(sheet) && index < sheets.length - 1 ? null : sheetOf(sheet)}
+        </Fragment>
+      ))}
+    </>
+  );
+}

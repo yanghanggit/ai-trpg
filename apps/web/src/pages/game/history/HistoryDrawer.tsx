@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import Dialog from "./Dialog";
-import HistoryPanel, { type HistoryState } from "./panels/HistoryPanel";
+import Dialog from "../sheets/Dialog";
+import HistoryPanel, { type HistoryState } from "./HistoryPanel";
 
 /**
  * 「记录」的壳：右侧板 + 事件流。纯 props，不取数——取数由 `HistoryDialog`（真）或 mock 的 fixture 提供。

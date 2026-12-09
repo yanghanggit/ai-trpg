@@ -8,9 +8,8 @@ import {
   useState,
 } from "react";
 import type { GameView } from "../../../features/games/useGameView";
-import { actorLabel, type StageActor } from "../actorLabel";
+import { actorLabel, type StageActor } from "../actors/actorLabel";
 import { PlayerCardFace, type WornSlot, wornSummary } from "../deck/PlayerCard";
-import { type PanControl, useCanvasPan } from "../useCanvasPan";
 import AnchorCard from "./AnchorCard";
 import { PLAYER_CARD_DROP_ID, STAGE_SURFACE_DROP_ID } from "./dropIntent";
 import PassageAnchor from "./PassageAnchor";
@@ -22,6 +21,7 @@ import {
   passageUnder,
   type StagePoint,
 } from "./stageView";
+import { type PanControl, useCanvasPan } from "./useCanvasPan";
 import type { StageSlot } from "./useStageLayout";
 
 type Anchor = GameView["stage"]["anchors"][number];

@@ -1,4 +1,4 @@
-import { useGameMessages } from "../../features/games/useGameMessages";
+import { useGameMessages } from "../../../features/games/useGameMessages";
 import HistoryDrawer from "./HistoryDrawer";
 
 /**

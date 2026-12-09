@@ -1,6 +1,6 @@
 import { ArrowUpRight, Ban, Lock } from "lucide-react";
 import type { GameView } from "../../../features/games/useGameView";
-import { passageState, passageTarget } from "../passageWords";
+import { passageState, passageTarget } from "./passageWords";
 import type { PlannedMove, StagePoint } from "./stageView";
 
 type Anchor = GameView["stage"]["anchors"][number];

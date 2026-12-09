@@ -39,7 +39,7 @@ web 还没做的是「让回路在真界面里顺滑」：普通动作的提交�
 - 回合与作业：`apps/server/src/game-ops/turn-jobs.ts`（四个入口、串行键、进度、取消）、`apps/server/src/jobs/`（队列、worker、进度、取消、`LISTEN/NOTIFY` 广播）
 - 作业的 HTTP 面：`apps/server/src/routes/games.ts`（列表 / 读取 / 取消）、`apps/server/src/routes/job-stream.ts`（SSE）
 - 编排规则（一份、两端共用）：`packages/api-client/src/orchestration.ts`（一次推进走哪几步、舞台推哪一处、`stale_view` 重试）；端口在 `apps/web/src/features/turns/advance.ts` 与 `apps/admin/src/features/games/advance.ts`
-- web 的回路：`apps/web/src/features/turns/`（入队、轮询、订阅、编排）、`apps/web/src/pages/game/GameContainer.tsx`（容器）、`pages/game/StagePage.tsx` 与 `panels/`（纯展示）
+- web 的回路：`apps/web/src/features/turns/`（入队、轮询、订阅、编排）、`apps/web/src/pages/game/GameContainer.tsx`（容器）、`pages/game/StagePage.tsx` 与 `sheets/`、`panels/`、`actors/`、`stage/`（纯展示）
 - web 的地图：`apps/web/src/pages/game/map/mapView.ts`（已知地图，纯函数）、`map/MapCanvas.tsx`（可拖动轻画布）、`map/ExitPanel.tsx`
 - 运维台：`apps/admin/src/components/PageHeader.tsx`（页头与导航）、`pages/game/`（一局的七个页）、`pages/game/graph/`（世界图谱：布局纯函数 + xyflow 画布）、`pages/overview/`（身份与节点）
 - 图谱的读：`apps/server/src/game-ops/graph.ts`（活状态的另一个切面）、`apps/server/src/routes/schemas/graph.ts`（线上契约）
@@ -48,4 +48,4 @@ web 还没做的是「让回路在真界面里顺滑」：普通动作的提交�
 
 ## 现在的验证位置
 
-`apps/server` 934 passed / 1 skipped，`apps/web` 208 passed，`apps/admin` 57 passed；`pnpm typecheck`、`pnpm lint` 全绿。数据库只有一份基线迁移（`apps/server/drizzle/0000_baseline.sql`），改 schema 的方式见 `docs/database.md` 与待办里的说明。
+`apps/server`（`test/` 下的集成与边界守卫）、`apps/web`（用例与被测模块同级）、`apps/admin` 三套；`pnpm typecheck`、`pnpm lint` 全绿。数据库只有一份基线迁移（`apps/server/drizzle/0000_baseline.sql`），改 schema 的方式见 `docs/database.md` 与[服务器遗留](server-debt.md)。

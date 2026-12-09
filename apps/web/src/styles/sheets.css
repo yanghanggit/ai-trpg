@@ -1,0 +1,395 @@
+/* 浮窗本身：原生 dialog 外壳、角色/道具详情、左右侧板、牌库上层。 */
+
+/* 浮窗：原生 dialog，样式只管尺寸与配色。 */
+.sheet {
+  width: min(720px, calc(100vw - 32px));
+  max-height: min(80vh, 880px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--panel-soft), var(--panel));
+  color: var(--text);
+  box-shadow: 0 40px 80px rgb(0 0 0 / 60%);
+}
+
+/* 同层详情：舞台、角色、交互点、一摞、道具共用这一块壳——同一个下缘（停在手牌卡顶
+   之上，手牌始终看得见、点得动）、同一组尺寸、同一套边框与底色，点哪个都不跳。
+   不是原生 dialog，没有遮罩。 */
+.actor-detail,
+.item-detail {
+  position: absolute;
+  bottom: calc(var(--hand-card-w) * 1.4286 + var(--hand-bottom) + var(--hand-gap));
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  width: min(1040px, calc(100% - 48px));
+  height: min(
+    560px,
+    calc(100% - var(--hand-card-w) * 1.4286 - var(--hand-bottom) - var(--hand-gap) - 20px)
+  );
+  overflow: hidden;
+  border: 1px solid #e0a35c4d;
+  border-radius: 16px;
+  /* 不透明：留 3% 透光，画布上的卡面文字会在这里透成一层"幽灵字"，
+     右侧那片空立绘区尤其明显。 */
+  background: linear-gradient(180deg, #141b24, #0e141b);
+  box-shadow: 0 26px 60px rgb(0 0 0 / 55%);
+  transform: translateX(-50%);
+}
+
+.actor-detail__head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-soft);
+}
+
+.actor-detail__kind {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.actor-detail__name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.actor-detail__label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.detail-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.9fr) minmax(220px, 0.85fr);
+  gap: clamp(16px, 2vw, 28px);
+  min-height: 0;
+  padding: clamp(14px, 2vh, 22px) clamp(16px, 2vw, 26px);
+}
+
+.detail-info {
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 8px;
+}
+
+/* 明细底下那一行动作：改名这类只改自己认知的入口。 */
+.detail-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.detail-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.detail-art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: auto;
+  max-width: 100%;
+  height: min(390px, 100%);
+  aspect-ratio: 7 / 10;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--panel-soft), var(--panel));
+  box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
+}
+
+.detail-art--over {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  background: linear-gradient(180deg, #1a1d1d, #10151b);
+}
+
+.detail-art__initial {
+  position: absolute;
+  inset: 8% 0 auto;
+  color: rgb(219 231 242 / 10%);
+  font-size: clamp(80px, 10vw, 150px);
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.detail-art__kind {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.detail-art__name {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.detail-art__note {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* 立绘带着还没交出去的换装：右上角一颗圆角标，只提示，不接点击。 */
+.detail-art__pending {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--accent);
+  color: #1a1206;
+  font: inherit;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+  animation: pending-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pending-pulse {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+.actor-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.actor-hint--hot {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* 牌库上层的大详情：外壳只负责原生 dialog 的居中与遮罩，面板仍用同一套
+   item-detail。这样打开时牌库不会被替换掉，关掉才回到牌库。 */
+.sheet--detail {
+  width: min(1040px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.item-detail--modal {
+  position: static;
+  width: 100%;
+  height: min(560px, calc(100vh - 96px));
+  transform: none;
+}
+
+.sheet::backdrop {
+  background: rgb(4 6 9 / 70%);
+  backdrop-filter: blur(2px);
+}
+
+/*
+ * 宽详情总是压在牌库上，牌库自己已经压暗了牌桌：这一层只轻轻再压一点，
+ * 不然叠到第三层（牌库 → 角色快照 → 道具）就黑成一片，看不出是「压在上面」。
+ */
+.sheet--detail::backdrop {
+  background: rgb(4 6 9 / 28%);
+  backdrop-filter: none;
+}
+
+.sheet__header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  /* 标题、读数、关闭：读数贴着标题，关闭推到最右。 */
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-soft);
+}
+
+.sheet__header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sheet__aside {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sheet__close {
+  margin-left: auto;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sheet__close:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sheet__body {
+  padding: 18px 20px 22px;
+  overflow-y: auto;
+  /* 滚到头之后别再把手势交给后面那一页：弹窗里的滚动只属于弹窗。 */
+  overscroll-behavior: contain;
+  max-height: calc(80vh - 62px);
+}
+
+.sheet__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.sheet__footer .muted {
+  margin: 0;
+}
+
+/* 侧板：贴右边滑出，高度吃满屏幕。长列表在板内滚，页脚钉在底部。 */
+.sheet--drawer {
+  inset: 0 0 0 auto;
+  width: min(460px, calc(100vw - 24px));
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px 0 0 16px;
+  animation: drawer-in 200ms ease-out;
+}
+
+.sheet--drawer .sheet__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-height: none;
+  overflow-y: auto;
+  padding-bottom: 16px;
+}
+
+/* 条目少时页脚落到底部，不吊在半空。 */
+.sheet--drawer .sheet__footer {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+/* 左缘菜单：与记录同一套侧板，只是贴左边、反方向滑出来。 */
+.sheet--drawer-left {
+  inset: 0 auto 0 0;
+  width: min(360px, calc(100vw - 24px));
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0 16px 16px 0;
+  animation: drawer-in-left 200ms ease-out;
+}
+
+.sheet--drawer-left .sheet__body {
+  flex: 1;
+  max-height: none;
+  overflow-y: auto;
+}
+
+@keyframes drawer-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet--drawer,
+  .sheet--drawer-left {
+    animation: none;
+  }
+}
+
+/* 网格浮窗统一宽度，卡片尺寸才在各浮窗之间一致；锚点与舞台带描述，所以高度随内容。 */
+.sheet--grid,
+.sheet--gridfill {
+  width: min(640px, calc(100vw - 32px));
+}
+
+/* 纯网格：固定面积。条目少时靠空格子撑住，多了才竖向滚动。 */
+.sheet--gridfill {
+  height: min(560px, calc(100vh - 96px));
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet--gridfill .sheet__body {
+  flex: 1;
+  max-height: none;
+  overflow-y: auto;
+}
+
+/* 牌库页：接近整页的管理面板，三行横向滚动。 */
+.sheet--deck {
+  width: min(1180px, calc(100vw - 40px));
+  height: min(920px, calc(100vh - 24px));
+  max-height: calc(100vh - 24px);
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet--deck .sheet__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  max-height: none;
+  overflow: hidden;
+}

@@ -1,0 +1,51 @@
+/* 基线：调色板、重置、body 与 code。 */
+
+:root {
+  color-scheme: dark;
+  --bg: #0b0f14;
+  --panel: #121922;
+  --panel-soft: #16202b;
+  --line: #24313f;
+  --text: #e6edf3;
+  --muted: #8b9bb0;
+  --accent: #e0a35c;
+  --ok: #4ade80;
+  --error: #f87171;
+  --pending: #fbbf24;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+/* 有模态浮窗时，后面那一页不再滚动：遮罩上的滚动手势不该把背景挪走。
+   `:has` 让这条规则跟着「有没有开着的 dialog」自动进出，不用 JS 加锁与解锁。 */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  font-family:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(1000px 600px at 15% -10%, rgb(224 163 92 / 12%), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgb(74 222 128 / 8%), transparent 55%), var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 8%);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}

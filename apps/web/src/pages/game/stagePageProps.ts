@@ -1,0 +1,49 @@
+import type { ReactNode } from "react";
+import type { ApiFailure } from "../../api/describeApiError";
+import type { ActionOrder } from "../../features/action-order/useActionOrder";
+import type { ViewerAction } from "../../features/games/useAvailableActions";
+import type { GameView } from "../../features/games/useGameView";
+import type { DraftMove, TurnDraft } from "../../features/turns/turnDraft";
+
+/** 舞台页的对外接口：页面只吃投影与回调，取数与编排在外面。 */
+export type StagePageProps = {
+  view: GameView;
+  /** 「记录」的内容由外层注入；关闭动作由页面自己管，所以要带回 `onClose`。 */
+  renderHistory: (args: { slug: string; onClose: () => void }) => ReactNode;
+  /** 「可用动作」的内容由外层注入：页面只负责开与关，不在这里接提交。 */
+  renderActions: (args: { onClose: () => void; actions?: ViewerAction[] }) => ReactNode;
+  /** 顶上的一条提示；内容由外层决定，页面只留位置。 */
+  notice?: ReactNode;
+  /** 当前顺位：播放键的字与穿脱的锁定读它。 */
+  order?: ActionOrder | null;
+  play?: StagePlay;
+  equipment?: StageEquipment;
+  /**
+   * 这一回合攒下的整份草稿。页面只读它：键上的字与提交体都由 `describePlan` /
+   * `toRequest` 算，与 `useTurnPlay` 读同一份，不在这里各推一遍。
+   */
+  draft?: TurnDraft;
+  /** 松手落进卡槽写一趟，落到空地收回。 */
+  planMove?: (target: DraftMove | null) => void;
+  /** 记下或覆盖一个人的称呼；`target` 是地址，不是名字。 */
+  addCognition?: (target: string, name: string) => void;
+  /** 清掉这一回合还没交出去的草稿（移动与称呼）。「复位」用它。 */
+  discardDraft?: () => void;
+};
+
+/** 播放键：按一下走一个人；编排在容器里跑。 */
+export type StagePlay = { pending: boolean; onStep: () => void };
+
+/** 换装：一次提交即落账，不烧回合；外观等「更新外观」那一次回合才重算。 */
+export type StageEquipment = {
+  pending: boolean;
+  /** 上一次提交失败的句子与类别：`rejected` 可点掉，`unavailable` 留到下次提交。 */
+  error: ApiFailure | null;
+  /** 收掉失败提示：错误挂在 mutation 上，页面只能请外层清。 */
+  onDismissError: () => void;
+  /** 能不能换装（读引擎的动作清单）；`undefined` = 清单还没到，不设门。 */
+  allowed: { equip: boolean; unequip: boolean } | undefined;
+  /** 穿上 / 脱下各是一次真实提交；失败要抛，理由落在面板里。 */
+  onEquip: (itemName: string) => void | Promise<void>;
+  onUnequip: (itemName: string) => void | Promise<void>;
+};

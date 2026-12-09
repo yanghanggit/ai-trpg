@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import type { GameView } from "../../features/games/useGameView";
+import type { GameView } from "../../../features/games/useGameView";
+import type { MapNode } from "../map/mapView";
 import type { MenuChoice } from "./MenuDialog";
-import type { MapNode } from "./map/mapView";
 
 /**
  * 打开的是哪一张浮窗。卡片、地图节点与左右两条边缘键共用这一个状态。

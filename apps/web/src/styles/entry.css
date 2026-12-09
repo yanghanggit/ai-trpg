@@ -1,0 +1,437 @@
+/* 入口页：连接卡、事实表、表单、按钮、调试明细与设置开关。 */
+
+.launch {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 48px 20px;
+}
+
+.launch__inner {
+  width: min(720px, 100%);
+  /* grid 项默认 min-width:auto，会被里面最长的行（如原始 state 的 JSON）撑破页面。 */
+  min-width: 0;
+}
+
+.launch__header {
+  margin-bottom: 28px;
+}
+
+.launch__eyebrow {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: var(--accent);
+}
+
+.launch h1 {
+  margin: 0;
+  font-size: clamp(28px, 5vw, 40px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.launch__lead {
+  margin: 14px 0 0;
+  max-width: 54ch;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.launch__footer {
+  margin-top: 22px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.connection-card {
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--panel-soft), var(--panel));
+  box-shadow: 0 18px 40px rgb(0 0 0 / 35%);
+}
+
+.connection-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.connection-card__header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.connection-card__endpoint {
+  margin: 6px 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.badge {
+  flex: none;
+  padding: 5px 12px;
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge--ok {
+  color: var(--ok);
+  background: rgb(74 222 128 / 10%);
+}
+
+.badge--error {
+  color: var(--error);
+  background: rgb(248 113 113 / 10%);
+}
+
+.badge--pending {
+  color: var(--pending);
+  background: rgb(251 191 36 / 10%);
+}
+
+.connection-card__hint {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.connection-card__error {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid rgb(248 113 113 / 35%);
+  border-radius: 10px;
+  background: rgb(248 113 113 / 8%);
+}
+
+.connection-card__error p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.connection-card__facts,
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1px;
+  margin: 20px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--line);
+}
+
+.connection-card__facts > div,
+.facts > div {
+  padding: 12px 14px;
+  background: var(--panel);
+}
+
+.connection-card__facts dt,
+.facts dt {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.connection-card__facts dd,
+.facts dd {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.connection-card__footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.connection-card__footer button {
+  padding: 8px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.connection-card__footer button:hover:not(:disabled) {
+  background: var(--accent);
+  color: #1a1206;
+}
+
+.connection-card__footer button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.panel {
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--panel-soft), var(--panel));
+  box-shadow: 0 18px 40px rgb(0 0 0 / 35%);
+}
+
+.entry-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.field input,
+.field select {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.field input:focus,
+.field select:focus {
+  outline: 2px solid rgb(224 163 92 / 45%);
+  outline-offset: 1px;
+}
+
+.button {
+  justify-self: start;
+  padding: 9px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: #1a1206;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.form-error {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid rgb(248 113 113 / 35%);
+  border-radius: 10px;
+  background: rgb(248 113 113 / 8%);
+  color: var(--error);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* 「这一步不行」：不是故障，换琥珀色。 */
+.form-error--note {
+  border-color: rgb(251 191 36 / 35%);
+  background: rgb(251 191 36 / 8%);
+  color: var(--pending);
+}
+
+.details {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgb(18 25 34 / 60%);
+}
+
+.details summary {
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.details[open] summary {
+  margin-bottom: 12px;
+}
+
+.json {
+  margin: 0;
+  max-height: 420px;
+  padding: 14px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  /* JSON 里有几千字符的长行，换成换行 + 任意断词，避免横向撑出几百屏。 */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.launch__eyebrow a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.launch__eyebrow a:hover {
+  text-decoration: underline;
+}
+
+.muted {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.panel h3 {
+  margin: 22px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.panel > .muted:first-of-type {
+  margin-top: 8px;
+}
+
+.entries {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.entries > li {
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
+
+.entries__kind {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.entries__note {
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* 调试明细：开发期才开，所以做得低调——挂在类别行尾，不抢正文。 */
+.entries__debug {
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.entries__debug:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 数据源：一条消息原样打出来，长行折行、不横向滚。 */
+.entries__json {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 系统设置：一行一个开关。 */
+.settings {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings__label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.settings__label input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+.settings__note {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.button--ghost {
+  justify-self: auto;
+  padding: 6px 14px;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.button--ghost:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}

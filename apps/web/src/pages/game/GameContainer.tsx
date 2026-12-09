@@ -8,9 +8,9 @@ import { useSubmitAction } from "../../features/turns/useSubmitAction";
 import { useTurnDraft } from "../../features/turns/useTurnDraft";
 import { useActiveTurnJobs } from "../../features/turns/useTurnJob";
 import { useTurnPlay } from "../../features/turns/useTurnPlay";
-import ActionsDialog from "./ActionsDialog";
-import HistoryDialog from "./HistoryDialog";
+import HistoryDialog from "./history/HistoryDialog";
 import StagePage from "./StagePage";
+import ActionsDialog from "./sheets/ActionsDialog";
 
 /** 进度只有阶段与一句补充；页面只负责把它们串成人话。 */
 function describeProgress(job: {

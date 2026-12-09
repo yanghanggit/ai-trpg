@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { GameView } from "../../features/games/useGameView";
-import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
-import { gameViewFixtures } from "../../test/gameViews";
+import type { GameView } from "../../../features/games/useGameView";
+import { innFixtures } from "../../../mock/fixtures/brokenBridgeInn";
+import { gameViewFixtures } from "../../../test/gameViews";
 import ItemDialog from "./ItemDialog";
 
 type Item = GameView["viewer"]["items"][number];

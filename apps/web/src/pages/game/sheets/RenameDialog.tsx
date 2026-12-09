@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { StageActor } from "./actorLabel";
+import type { StageActor } from "../actors/actorLabel";
 import Dialog from "./Dialog";
 
 /**

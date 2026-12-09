@@ -1,4 +1,4 @@
-import { setDebugDetails, useDebugDetails } from "../../features/settings/useDebugDetails";
+import { setDebugDetails, useDebugDetails } from "../../../features/viewer/useDebugDetails";
 import Dialog from "./Dialog";
 
 /**

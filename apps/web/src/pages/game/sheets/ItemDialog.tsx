@@ -1,6 +1,6 @@
-import type { GameView } from "../../features/games/useGameView";
+import type { GameView } from "../../../features/games/useGameView";
+import { ActorPortraitCard } from "../actors/Portrait";
 import Dialog from "./Dialog";
-import { ActorPortraitCard } from "./Portrait";
 
 type Item = GameView["viewer"]["items"][number];
 

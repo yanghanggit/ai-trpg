@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { plannedMoveOf } from "../../features/turns/turnDraft";
 import { useTurnDraft } from "../../features/turns/useTurnDraft";
-import ActionsDialog from "../../pages/game/ActionsDialog";
-import HistoryDrawer from "../../pages/game/HistoryDrawer";
+import HistoryDrawer from "../../pages/game/history/HistoryDrawer";
 import StagePage from "../../pages/game/StagePage";
+import ActionsDialog from "../../pages/game/sheets/ActionsDialog";
 import { defineMockPage } from "../defineMockPage";
 import { bareActions, gameActions } from "../fixtures/actions";
 import { type BellMonasteryState, bellMonasteryFixtures } from "../fixtures/bellMonastery";

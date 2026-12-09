@@ -1,0 +1,485 @@
+/* 舞台画布：舞台珠子、交互点与它的屉、卡槽、画布上那两颗键。 */
+
+/* ---------------------------------------------------------------- 舞台画布 */
+
+/* 当前舞台：这一间屋子。占的是地图原来的位置，画的是此刻在场的东西，不是已知地图。
+   世界层包在中心，拖动只动这一层；坐标来自 `layoutStage`（纯函数，不进状态）。 */
+.stage-canvas {
+  position: absolute;
+  inset: 0 0 var(--dock) 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background:
+    radial-gradient(900px 500px at 50% 45%, rgb(224 163 92 / 7%), transparent 65%),
+    repeating-linear-gradient(45deg, transparent 0 22px, rgb(139 155 176 / 4%) 22px 23px),
+    linear-gradient(180deg, var(--panel-soft), var(--bg));
+  cursor: grab;
+  touch-action: none;
+}
+
+.stage-canvas--dragging {
+  cursor: grabbing;
+}
+
+.stage-canvas__world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* 自己的层叠上下文：卡片的 z 只在画布内比高低（按谁最后动过叠），
+     不会穿过这一层压到右上角的工具条、右下的控制区或左缘的菜单键上。 */
+  isolation: isolate;
+}
+
+/* 胶囊：舞台珠子与卡槽头顶共用。尺寸由各自的修饰类调。 */
+.stage-anchor,
+.passage-anchor__capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 240px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(18 25 34 / 92%);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
+}
+
+/* 舞台珠子：绝对定位在画布中心；悬停整颗抬起。 */
+.stage-anchor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.stage-anchor:hover,
+.stage-anchor:focus {
+  z-index: 2;
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translate(-50%, -50%) scale(var(--canvas-hover-scale));
+  box-shadow: 0 12px 26px rgb(0 0 0 / 45%);
+}
+
+/* 屋里的锚点：一张交互点卡；有道具时卡右侧挂一只屉。
+   整列由 `stageView` 定位，卡中心就是点位；屉绝对定位在卡右侧。 */
+.anchor-group {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.stage-canvas .anchor-card {
+  --card-zoom: var(--stage-card-scale);
+  position: relative;
+}
+
+/* 与角色卡同一套「抬起」：放大接在定位之后，否则会挪位。 */
+.stage-canvas .anchor-card:hover,
+.stage-canvas .anchor-card:focus {
+  border-color: var(--accent);
+  transform: scale(var(--card-scale));
+  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
+}
+
+.anchor-card__empty {
+  margin-top: auto;
+  color: var(--muted);
+  font-size: calc(12px * var(--card-zoom));
+}
+
+/* 正在拖这张锚点卡：屉挂在卡上，跟着一起走；只把卡面的投影再压深一点。 */
+.stage-canvas .anchor-card--dragging {
+  cursor: grabbing;
+  box-shadow: 0 24px 48px rgb(0 0 0 / 55%);
+}
+
+/* 屉：卡右侧的托盘，道具单行排开；宽随件数长，高固定为一张卡加内边距。 */
+.anchor-tray {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgb(224 163 92 / 7%), transparent 65%),
+    linear-gradient(180deg, rgb(9 13 18 / 88%), rgb(13 18 25 / 82%));
+  box-shadow:
+    inset 0 1px 0 rgb(230 237 243 / 6%),
+    inset 0 26px 50px rgb(0 0 0 / 50%),
+    0 18px 36px rgb(0 0 0 / 35%);
+  transform: translateY(-50%);
+}
+
+.stage-canvas .anchor-tray__item {
+  --card-zoom: var(--stage-card-scale);
+  flex: none;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.stage-canvas .anchor-tray__item:hover,
+.stage-canvas .anchor-tray__item:focus {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
+}
+
+.stage-anchor__mark {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+}
+
+/* 卡槽记号：通着是箭头，封着是禁行记号。 */
+.passage-anchor__mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.stage-anchor__label,
+.passage-anchor__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-anchor__count,
+.passage-anchor__meta {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* ---------------------------------------------------------------- 卡槽 */
+
+/* 卡槽：槽口与角色卡同尺寸，槽沿在卡外一圈。
+   空槽内凹；封着时槽沿虚线、槽里放锁，不做吸附。 */
+.stage-canvas .passage-anchor {
+  --recess-rim: 6px;
+  position: absolute;
+  width: calc(var(--hand-card-w) * var(--stage-card-scale) + var(--recess-rim) * 2);
+  /* 高度按卡的 7:10 反推；槽口是卡的尺寸。 */
+  height: calc(var(--hand-card-w) * var(--stage-card-scale) * 10 / 7 + var(--recess-rim) * 2);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: calc(16px * var(--stage-card-scale));
+  background: rgb(11 15 20 / 45%);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transform: translate(-50%, -50%);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+/* 卡槽头顶的信息键，比舞台珠子小一档。 */
+.passage-anchor__capsule {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  gap: 7px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  transform: translateX(-50%);
+  transition:
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+/* 槽口。 */
+.passage-anchor__recess {
+  position: absolute;
+  inset: var(--recess-rim);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: calc(12px * var(--stage-card-scale));
+  background: linear-gradient(180deg, rgb(0 0 0 / 46%), rgb(0 0 0 / 24%));
+  box-shadow:
+    inset 0 10px 20px rgb(0 0 0 / 45%),
+    inset 0 0 0 1px rgb(0 0 0 / 45%);
+  transition:
+    background 140ms ease,
+    box-shadow 140ms ease;
+}
+
+/* 封着的槽。 */
+.stage-canvas .passage-anchor--sealed {
+  border-style: dashed;
+}
+
+.passage-anchor--sealed .passage-anchor__recess {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 12px, rgb(139 155 176 / 7%) 12px 13px),
+    linear-gradient(180deg, rgb(0 0 0 / 46%), rgb(0 0 0 / 24%));
+}
+
+.passage-anchor__lock {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(18 25 34 / 92%);
+  color: var(--muted);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 45%);
+}
+
+.passage-anchor__lock svg {
+  width: 17px;
+  height: 17px;
+}
+
+.passage-anchor--sealed .passage-anchor__capsule {
+  border-style: dashed;
+  opacity: 0.78;
+}
+
+/* 能攒计划时，开着的槽沿点亮。 */
+.stage-canvas .passage-anchor--slot {
+  border-style: dashed;
+  border-color: rgb(224 163 92 / 60%);
+}
+
+.passage-anchor--slot .passage-anchor__recess {
+  box-shadow:
+    inset 0 10px 20px rgb(0 0 0 / 45%),
+    inset 0 0 0 1px rgb(224 163 92 / 30%);
+}
+
+/* 悬在这只槽上。 */
+.stage-canvas .passage-anchor--over {
+  border-style: solid;
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px rgb(224 163 92 / 45%),
+    0 18px 34px rgb(0 0 0 / 40%),
+    0 0 24px rgb(224 163 92 / 12%);
+}
+
+.passage-anchor--over .passage-anchor__recess {
+  background: rgb(224 163 92 / 12%);
+  box-shadow:
+    inset 0 8px 18px rgb(0 0 0 / 40%),
+    inset 0 0 0 1px rgb(224 163 92 / 55%);
+}
+
+.passage-anchor--over .passage-anchor__capsule {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 攒下这一趟：槽沿点亮，胶囊写目的地。 */
+.stage-canvas .passage-anchor--armed {
+  border-color: #e0a35c99;
+}
+
+.passage-anchor--armed .passage-anchor__capsule {
+  border-color: #e0a35c99;
+  color: var(--accent);
+}
+
+/* 悬停只点亮槽沿与胶囊，不放大。放在状态之后，封着/已攒下也要亮。 */
+.stage-canvas .passage-anchor:hover,
+.stage-canvas .passage-anchor:focus {
+  border-color: var(--accent);
+  box-shadow: 0 18px 34px rgb(0 0 0 / 40%);
+}
+
+.stage-canvas .passage-anchor:hover .passage-anchor__capsule,
+.stage-canvas .passage-anchor:focus .passage-anchor__capsule {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 锚点浮窗里的一行联通：这东西是通到别处去的那一头。 */
+.anchor-passage {
+  margin: 12px 0 0;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.anchor-passage--sealed {
+  color: var(--muted);
+}
+
+/* 舞台本身也是画布上的一颗珠子：只有名字，菱形标记与锚点区分开。
+   环境全文不铺在画布上——它是将来背板图的说明文本，折在点开的浮窗里。 */
+.stage-anchor--scene {
+  gap: 9px;
+  padding: 11px 16px;
+  border-color: #e0a35c99;
+  color: var(--accent);
+  font-size: 17px;
+  background: linear-gradient(180deg, #1b2531, #121a24);
+  box-shadow:
+    0 0 0 1px rgb(224 163 92 / 12%),
+    0 14px 30px rgb(0 0 0 / 45%);
+}
+
+.stage-anchor--scene .stage-anchor__mark {
+  width: 11px;
+  height: 11px;
+}
+
+.stage-anchor--scene .stage-anchor__mark {
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+
+/* 在场的卡：位置由世界坐标给，中心落在那个点上；尺寸由 `--card-zoom` 缩一档。
+   按下就拖，拖过阈值才算拖（阈值内仍是点击）。 */
+.stage-canvas .actor-card {
+  --card-zoom: var(--stage-card-scale);
+  /* 倾角由页面经 `--stack-tilt` 给；默认 0。 */
+  --stack-tilt: 0deg;
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(var(--stack-tilt));
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+/* 嵌在卡槽里的卡：投影收小，加一道内阴影。 */
+.stage-canvas .actor-card.actor-card--embedded {
+  box-shadow:
+    inset 0 2px 8px rgb(0 0 0 / 22%),
+    0 2px 6px rgb(0 0 0 / 45%);
+}
+
+/* 嵌着时被指到不放大，否则会顶到槽沿。 */
+.stage-canvas .actor-card.actor-card--embedded:hover,
+.stage-canvas .actor-card.actor-card--embedded:focus {
+  transform: translate(-50%, -50%) rotate(var(--stack-tilt));
+  box-shadow:
+    inset 0 2px 8px rgb(0 0 0 / 22%),
+    0 2px 6px rgb(0 0 0 / 45%);
+}
+
+/*
+ * 「被指到」只有一套画法：边框点亮 + 抬起一层。三种来路共用它，不各画各的：
+ *   - 鼠标悬停：临时预览，指针移开就落回去；
+ *   - 键盘焦点：Tab 走到哪张；
+ *   - 点过之后：面板开着、关掉之后都算——焦点还留在那张牌上。
+ *
+ * 用 `:focus` 而不是 `:focus-visible`。后者按「最近一次交互是不是键盘」翻牌：
+ * 鼠标点开面板、再按 ESC 关掉，同一张牌会先熄再亮，而且浏览器还要补一圈焦点环。
+ * 也不画 outline——边框已经把这个状态说完了，多一圈只会和它叠成双线。
+ *
+ * 平移定位的卡，放大必须接在 translate 后面，否则会挪位。
+ * 叠放不在这里抢层：卡片的 z 是内联的（按「谁最后动过」），被指到不改变。 */
+.stage-canvas .actor-card:hover,
+.stage-canvas .actor-card:focus {
+  border-color: var(--accent);
+  transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
+  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
+}
+
+/* 手上拖着的那张：放大留着（免得放下时一跳），但不再跟手重排过渡；
+   投影加深，读起来是「这张正被我拿着」。 */
+.stage-canvas .actor-card.actor-card--dragging {
+  cursor: grabbing;
+  transition: none;
+  border-color: var(--accent);
+  transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
+  box-shadow: 0 24px 48px rgb(0 0 0 / 55%);
+}
+
+/* 手牌拖到身上时的落点高亮。 */
+.stage-canvas .actor-card.actor-card--drop {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 24px 48px rgb(0 0 0 / 55%);
+  transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
+}
+
+/* 画布内固定位置的几颗键：舞台 ⇄ 世界地图在右上，复位在左上。
+   左上那团角落永远是空的（锚点列在左中、角色列在右），底下不会压到东西。 */
+.canvas-switch {
+  position: absolute;
+  top: clamp(12px, 1.2vw, 18px);
+  right: clamp(12px, 1.2vw, 18px);
+  z-index: 3;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(18 25 34 / 92%);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
+}
+
+.canvas-switch:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.canvas-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 复位：视口、卡片排布与未提交的草稿。 */
+.canvas-reset {
+  position: absolute;
+  top: clamp(12px, 1.2vw, 18px);
+  left: clamp(12px, 1.2vw, 18px);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgb(18 25 34 / 92%);
+  color: var(--muted);
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 35%);
+}
+
+.canvas-reset__icon {
+  width: 17px;
+  height: 17px;
+}
+
+.canvas-reset:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.canvas-reset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.canvas-reset:disabled {
+  cursor: default;
+  border-color: var(--line);
+  color: #4c5561;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 25%);
+}

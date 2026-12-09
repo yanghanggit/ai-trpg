@@ -1,4 +1,4 @@
-import type { GameView } from "../../features/games/useGameView";
+import type { GameView } from "../../../features/games/useGameView";
 
 type Passage = GameView["stage"]["anchors"][number]["passages"][number];
 

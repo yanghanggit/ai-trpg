@@ -1,5 +1,5 @@
 import { type RefObject, useLayoutEffect, useState } from "react";
-import type { StageBubble } from "../useAppearanceBubble";
+import type { StageBubble } from "./useAppearanceBubble";
 
 /** 泡泡与卡顶之间的那条缝。 */
 const GAP = 14;

@@ -1,0 +1,119 @@
+/* 牌库：三行横向滚动与紧凑卡。 */
+
+/* ---------------------------------------------------------------- 牌库 */
+
+.deck {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.deck__rows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.deck-row {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 190px;
+  overflow: hidden;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.deck-row--active {
+  border-top-color: #e0a35c66;
+}
+
+.deck-row__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.deck-row__head:hover,
+.deck-row--active .deck-row__head {
+  color: var(--accent);
+}
+
+.deck-row__mark {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.deck-row__count {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-row__cards {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  gap: 10px;
+  min-height: 0;
+  /* 牌库卡没有投影，只需要给焦点轮廓留出四周的空间。 */
+  padding: 10px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-inline: 12px;
+  scroll-snap-type: x proximity;
+}
+
+.deck-row--over {
+  border-radius: 12px;
+  background: rgb(224 163 92 / 6%);
+  box-shadow: inset 0 0 0 1px rgb(224 163 92 / 35%);
+}
+
+.deck-row__empty {
+  align-self: center;
+  margin: 0 auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.deck-card {
+  flex: 0 0 auto;
+  min-width: 0;
+  height: 100%;
+  scroll-snap-align: start;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.deck-card:active {
+  cursor: grabbing;
+}
+
+/* 被拖卡片的占位：和实卡同尺寸，虚化、虚线，让位给跟着指针的浮层。 */
+.deck-ghost {
+  opacity: 0.3;
+  border-style: dashed;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.deck-overlay {
+  width: auto;
+  aspect-ratio: 7 / 10;
+  box-shadow: 0 20px 40px rgb(0 0 0 / 55%);
+}

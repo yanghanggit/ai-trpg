@@ -1,10 +1,10 @@
 import { useDroppable } from "@dnd-kit/core";
-import type { ApiFailure } from "../../api/describeApiError";
-import type { GameView } from "../../features/games/useGameView";
+import type { ApiFailure } from "../../../api/describeApiError";
+import type { GameView } from "../../../features/games/useGameView";
+import { ACTOR_PORTRAIT_DROP_ID } from "../stage/dropIntent";
 import ActorSheet from "./ActorSheet";
+import PlayerPanel from "./PlayerPanel";
 import { ActorPortrait } from "./Portrait";
-import PlayerPanel from "./panels/PlayerPanel";
-import { ACTOR_PORTRAIT_DROP_ID } from "./stage/dropIntent";
 
 type Item = GameView["viewer"]["items"][number];
 

@@ -1,0 +1,279 @@
+/* 局内页壳：整页网格、边缘键、提示条与牌桌底板。 */
+
+/* 局内页：桌面横屏优先。整页吃满宽度，内容按栏分，不再挤在居中的窄列里。 */
+.game {
+  /* 右下的控制区宽度（一排键与运行键同宽）；座位带右侧按它让位，手牌在剩下的空地里居中。 */
+  --seat-size: clamp(150px, 15vw, 200px);
+  --seat-inset: clamp(16px, 2vw, 30px);
+  --seat-gap: clamp(18px, 1.8vw, 28px);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1680px;
+  min-height: 100vh;
+  margin: 0 auto;
+  /* 底部不留白：手牌下缘由 `--hand-bottom` 定，左右两块座位也按同一个值离底，
+     三样东西才站在同一条线上（多出来的 6px 会让手牌浮起来一点）。 */
+  padding: 0 clamp(16px, 2vw, 34px);
+}
+
+/* 顶部这一条只是留白：位置留给之后的阶段 / 读数。
+   画布的工具不放在这里——它们在画布自己的角落里（见 `.canvas-reset` / `.canvas-switch`）。 */
+.game__top {
+  flex: 0 0 auto;
+  height: clamp(14px, 1.8vh, 22px);
+}
+
+/* 左缘菜单：一列入口，每行一句说明。滑出来的侧板本身不装内容。 */
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-list__item {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 2%);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-list__item:hover {
+  border-color: var(--accent);
+}
+
+.menu-list__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 改名：引用与形态在前，输入在下，代价写在按钮旁边。 */
+.rename {
+  display: grid;
+  gap: 16px;
+}
+
+.rename__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 顶部按钮：两个字、定宽，长宽比 2.8:1（缩放时一起缩）。 */
+.action {
+  position: relative;
+  min-width: 96px;
+  padding: 9px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--panel-soft), var(--panel));
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.action:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 按不动的那一下：冻结成灰的，位置与字都不动。 */
+.action:disabled {
+  border-color: var(--line);
+  background: var(--panel-soft);
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* 顶栏按钮上的计数：这一颗后面有多少条没看过。 */
+.action__badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #17181a;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.menu__item .action__badge {
+  position: static;
+}
+
+/* 右侧边缘的记录入口：常驻一条窄键，点开就是现有的记录侧板。 */
+/* 屏幕左右边缘各一条窄键：菜单与记录都收在这一条里，点开才是侧板。
+   它占的宽度只有一条边——版面留给画布与手牌。 */
+.edge-tab {
+  position: fixed;
+  top: 50%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 34px;
+  padding: 16px 0;
+  border: 1px solid var(--line);
+  background: rgb(18 25 34 / 92%);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.edge-tab--left {
+  left: 0;
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+  box-shadow: 8px 0 24px rgb(0 0 0 / 35%);
+}
+
+.edge-tab--right {
+  right: 0;
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  box-shadow: -8px 0 24px rgb(0 0 0 / 35%);
+}
+
+.edge-tab:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.edge-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.edge-tab__mark {
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* 竖排两个字：窄键里横着的字会挤出边。 */
+.edge-tab__label {
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  writing-mode: vertical-rl;
+}
+
+/* 未读角标朝屏幕里探出去：窄键里放不下，也会压住上面那个符号。 */
+.edge-tab--right .action__badge {
+  top: 4px;
+  right: auto;
+  left: -9px;
+}
+
+/* 页面上的事实提示（例如「有回合在跑」）：浮在播放键上方，不占版面。 */
+.game__notice {
+  position: fixed;
+  right: var(--seat-inset);
+  /* 浮在整块控制区（一排键 + 运行键）之上，不压住它们。 */
+  bottom: calc(var(--seat-inset) + var(--seat-size) + var(--seat-size) / 4 + 28px);
+  z-index: 5;
+  max-width: min(420px, calc(100vw - 32px));
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-soft);
+  box-shadow: 0 14px 30px rgb(0 0 0 / 45%);
+}
+
+/* 提交失败的那一句。「这一步不行」用琥珀色，「服务不可用」用红色。 */
+.game__notice-error {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  color: var(--error);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.game__notice-error--note {
+  color: var(--pending);
+}
+
+.game__notice-dismiss {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.65;
+}
+
+.game__notice-dismiss:hover {
+  opacity: 1;
+}
+
+.game__notice-dismiss:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 卡片区：横向两排——舞台与锚点、在场角色。排内横向滚动。 */
+.board {
+  /* 手牌带的高度：跟着卡片一起收，交界线与牌顶的关系保持不变。 */
+  --dock: clamp(112px, 16.5vh, 176px);
+  /* 手牌卡的宽：高按 7:10 反推，同层详情面板的下缘由它算。 */
+  --hand-card-w: clamp(118px, 10vw, 152px);
+  /* 画布上的角色卡比手牌小一档：画布还要放别的东西，卡不该占满两列。
+     整张卡（尺寸与卡内的一切）按这一个数一起缩（见 `.card` 的 `--card-zoom`）；
+     列间距（`stageView.ts` 的 `ACTOR_GAP`）按这个比例与卡片最大宽推，改这里要一起改。 */
+  --stage-card-scale: 0.84;
+  /* 卡片的「光晕」：悬浮抬起的距离、阴影半径、焦点轮廓。滚动容器必须留出这些像素，
+     否则第一张/最后一张卡的阴影或轮廓会在容器边上被切掉。 */
+  --card-lift: 8px;
+  --card-halo: 56px;
+  /* 悬浮/激活时轻微放大；放大后的边也在光晕里面。 */
+  --card-scale: 1.03;
+  /* 画布上只有字的小珠子（锚点、地图节点）放大得比卡片多一档才看得出来。 */
+  --canvas-hover-scale: 1.08;
+  /* 手牌下缘离牌桌底：与左右两块座位同一底边，三样东西站在同一条线上。 */
+  --hand-bottom: var(--seat-inset);
+  /* 手牌卡顶到同层详情面板的下缘：要容下抬起、放大和激活投影，面板不能压住卡的上边。 */
+  --hand-gap: 48px;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* 地图底部的操作带：地图到此为止，手牌跨在这条交界上。 */
+.board__dock {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  height: var(--dock);
+  border-top: 1px solid var(--line);
+  background: linear-gradient(180deg, rgb(11 15 20 / 96%), var(--bg));
+  pointer-events: none;
+}

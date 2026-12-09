@@ -1,7 +1,7 @@
 import type { DraftMove } from "./turnDraft";
 
 /**
- * 攒下的那一趟怎么说：画布与浮窗说「通着 / 封着」（`pages/game/passageWords.ts`），
+ * 攒下的那一趟怎么说：画布与浮窗说「通着 / 封着」（`pages/game/stage/passageWords.ts`），
  * 这里说「去哪儿」。
  */
 

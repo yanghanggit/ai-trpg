@@ -1,0 +1,51 @@
+/* 相识账本：一行一个人。 */
+
+/* 「相识」是一张账本：一行一个人，编号在左、名字在中间、形态在右。 */
+.people {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people__row {
+  display: grid;
+  grid-template-columns: 56px minmax(96px, 0.5fr) minmax(0, 1.4fr);
+  gap: 14px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.people__row:last-child {
+  border-bottom: none;
+}
+
+/* 编号当标签用，不加底色：这一行里它只是身份，不是代码块。 */
+.people__token {
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.people__name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.people__form {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* 一行读数：属性这种「标签 + 多个数字」的东西不摊成一张表。 */
+.readout {
+  color: var(--muted);
+}
+
+.readout b,
+.readout strong {
+  color: var(--text);
+}

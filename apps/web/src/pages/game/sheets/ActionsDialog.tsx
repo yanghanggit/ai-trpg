@@ -1,4 +1,4 @@
-import type { ViewerAction } from "../../features/games/useAvailableActions";
+import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import Dialog from "./Dialog";
 
 /** 动作来源的一句话：固有、哪件武器、哪件随身道具。 */

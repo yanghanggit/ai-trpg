@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { ViewerAction } from "../../features/games/useAvailableActions";
+import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import ActionsDialog from "./ActionsDialog";
 
 const actions: ViewerAction[] = [

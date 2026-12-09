@@ -1,0 +1,148 @@
+/* 浮窗里的读数：动作清单、行表、属性、名字表。 */
+
+.prose {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+/* 可用动作清单：一行一个动作，只写「能做什么、从哪来」。
+   这一版只读——不选目标、不提交，所以整行不做得像按钮。 */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actions__row {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 2%);
+}
+
+.actions__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.actions__summary {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.actions__kind {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.actions__source {
+  font-size: 11px;
+  color: var(--accent);
+}
+
+/* 简单列表：一行一项，标签在左、值在右；不加边框、不铺卡片。 */
+.rows {
+  display: grid;
+  margin: 4px 0 0;
+}
+
+.rows > div {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 18px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rows > div:last-child {
+  border-bottom: none;
+}
+
+/* 菜单里的宏观信息：放在 .rows 之后，避免高 Specificity 的 dl > div 出现在更低的选择器之前。 */
+.menu__meta dl > div {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.menu__meta dl > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.rows dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.rows dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* 角色详情里的已装备件：三个槽一排小卡，按槽位名对齐。 */
+.equip {
+  display: flex;
+  gap: 12px;
+  margin: 2px 0 6px;
+}
+
+.equip__slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.equip__label {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+/* 属性一行：源属性与结算期读数并排，增减标记只在试穿时出现。 */
+.me-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 名字表：认得的人按签名一行一条。 */
+.table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.table td code {
+  color: var(--accent);
+}

@@ -21,7 +21,7 @@ import {
 } from "@dnd-kit/sortable";
 import { useRef, useState } from "react";
 import type { GameView } from "../../../features/games/useGameView";
-import Dialog from "../Dialog";
+import Dialog from "../sheets/Dialog";
 import {
   DECK_ROW_DROP_PREFIX,
   DECK_ROW_MARKS,

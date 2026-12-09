@@ -1,6 +1,6 @@
 import type { GameView } from "../../../features/games/useGameView";
-import ActorSheet from "../ActorSheet";
-import { ActorPortraitCard } from "../Portrait";
+import ActorSheet from "../actors/ActorSheet";
+import { ActorPortraitCard } from "../actors/Portrait";
 
 type Stage = GameView["stage"];
 
