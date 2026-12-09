@@ -63,6 +63,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     const equip = actions.find((action) => action.kind === "equip");
     expect(equip).toEqual({
       kind: "equip",
+      name: "穿上",
       summary: "穿上背包里的一件道具，同槽那件被换下",
       source: { kind: "innate" },
       maxTargets: 1,
@@ -70,6 +71,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     const unequip = actions.find((action) => action.kind === "unequip");
     expect(unequip).toEqual({
       kind: "unequip",
+      name: "脱下",
       summary: "脱下身上穿着的一件道具",
       source: { kind: "innate" },
       maxTargets: 1,

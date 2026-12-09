@@ -84,6 +84,14 @@ describe("动作牌", () => {
     expect(wearableSlotOf(say)).toBeUndefined();
   });
 
+  it("卡面读短名，说明留给详情", () => {
+    const say = cardsOf([], actions).byId.get("action:say");
+    if (say === undefined) {
+      throw new Error("清单里没有 say");
+    }
+    expect(cardLabel(say)).toBe("动作 说话");
+  });
+
   it("卡面与详情读同一句来源", () => {
     const strike = actions.find((action) => action.kind === "strike");
     if (strike === undefined) {

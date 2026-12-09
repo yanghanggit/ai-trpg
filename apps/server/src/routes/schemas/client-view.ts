@@ -220,6 +220,7 @@ export const gameMessageSchema = z
 export const viewerActionSchema = z
   .object({
     kind: z.enum(ACTION_KINDS),
+    name: z.string(),
     summary: z.string(),
     source: z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("innate") }),

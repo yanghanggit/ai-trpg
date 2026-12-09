@@ -13,7 +13,7 @@ import type { DamageObservation, ObservationView, StageRef } from "./types";
 
 /**
  * 伤害行动的动作短语。句式由动作锁定，观察者、落点与视角都不改变它：
- * `strike` 的主体是「挥击」，`cleave` 是「顺劈」，武器只是括注；`brawl` 是「肉搏」；
+ * `strike` 的主体是「挥击」，`cleave` 是「横扫」，武器只是括注；`brawl` 是「肉搏」；
  * `use` 的主体是「使用道具」。
  */
 export function damageActionText(action: HitAction, itemName?: string): string {
@@ -22,7 +22,7 @@ export function damageActionText(action: HitAction, itemName?: string): string {
     return `挥击${name ? `（使用${name}）` : ""}`;
   }
   if (action === "cleave") {
-    return `顺劈${name ? `（使用${name}）` : ""}`;
+    return `横扫${name ? `（使用${name}）` : ""}`;
   }
   if (action === "brawl") {
     return "肉搏";
@@ -50,7 +50,7 @@ export function renderDamage(
   const attackerRef = mentionOf(attackerAddress);
   const targetRef = mentionOf(targetAddress);
   const damageText = via === "affix" ? `词缀追加${damage}点伤害` : `造成${damage}点伤害`;
-  // 挥击、顺劈与肉搏都是战斗；使用道具是另一件事。
+  // 挥击、横扫与肉搏都是战斗；使用道具是另一件事。
   const heading =
     action === "use"
       ? { target: "# 你被使用道具", bystander: "# 舞台动态" }

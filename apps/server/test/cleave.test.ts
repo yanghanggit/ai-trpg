@@ -235,10 +235,10 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
     expect(result.ok).toBe(true);
 
     const state = await stateOf(created.game.slug);
-    // 一个动作、两个目标：各自一条公共事件；kind 跟着动作走，文案是「顺劈」。
+    // 一个动作、两个目标：各自一条公共事件；kind 跟着动作走，文案是「横扫」。
     const events = state.messages.filter((message) => message.kind === "cleave");
     expect(events).toHaveLength(2);
-    expect(events.every((message) => message.content.includes("顺劈"))).toBe(true);
+    expect(events.every((message) => message.content.includes("横扫"))).toBe(true);
     expect(new Set(events.map((message) => message.targetActorId)).size).toBe(2);
     // 每个目标各自减一次 block，不是把总伤害摊在一个目标上。
     expect(hpOf(state, "提灯修士")).toBeLessThan(hpOf(before, "提灯修士") ?? 0);
@@ -254,7 +254,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
         ?.messages.map((message) => message.content)
         .find((content) => memoryBody(content).startsWith("# 行动结果")) ?? "";
     expect(feedback.match(/# 行动结果/g)).toHaveLength(1);
-    expect(feedback.split("\n").filter((line) => line.includes("顺劈"))).toHaveLength(2);
+    expect(feedback.split("\n").filter((line) => line.includes("横扫"))).toHaveLength(2);
   });
 
   it("adds strength to every target's own hit, 1v1 each", async () => {

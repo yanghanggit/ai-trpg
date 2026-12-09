@@ -1,4 +1,4 @@
-import { ACTION_SUMMARIES } from "../actions";
+import { ACTION_NAMES, ACTION_SUMMARIES } from "../actions";
 import { stageOfActor } from "../actor-state";
 import { actorTurnContext } from "../agents/actor-turn/context";
 import {
@@ -35,6 +35,9 @@ export type ViewerActionSource =
 
 export type ViewerAction = {
   kind: ActionKind;
+  /** 短名：牌面与标题用它。 */
+  name: string;
+  /** 一句说明：详情里读它。 */
   summary: string;
   source: ViewerActionSource;
   /** 一次最多指向几个目标；多目标动作（横扫）才读得出大于 1 的值。 */
@@ -135,6 +138,7 @@ export function viewerActionsFor(state: GameStateSlice, actor: ActorState): View
 
   return context.allowed.map((kind) => ({
     kind,
+    name: ACTION_NAMES[kind],
     summary: ACTION_SUMMARIES[kind],
     source: sourceOf(kind, actor, slots, held),
     maxTargets: actionMaxTargets(actor, kind),

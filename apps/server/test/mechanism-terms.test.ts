@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTION_SUMMARIES } from "../src/game/actions";
+import { ACTION_NAMES, ACTION_SUMMARIES } from "../src/game/actions";
 import { STAT_LABELS } from "../src/game/kernel/attributes";
 import { MECHANISM_TERMS, renderMechanismTerms } from "../src/game/mechanism-terms";
 
@@ -12,6 +12,12 @@ describe("mechanism terms", () => {
     for (const [kind, label] of Object.entries(ACTION_SUMMARIES)) {
       expect(MECHANISM_TERMS).toContain(kind);
       expect(MECHANISM_TERMS).toContain(label);
+    }
+  });
+
+  it("covers every action short name", () => {
+    for (const name of Object.values(ACTION_NAMES)) {
+      expect(MECHANISM_TERMS).toContain(name);
     }
   });
 
@@ -32,9 +38,10 @@ describe("mechanism terms", () => {
   it("renders grouped lists with no empty entries", () => {
     const rendered = renderMechanismTerms();
 
-    expect(rendered.split("\n")).toHaveLength(4);
+    expect(rendered.split("\n")).toHaveLength(5);
     expect(rendered).toContain("动作名（工具标识符）：");
     expect(rendered).toContain("动作的中文标签：");
+    expect(rendered).toContain("动作的短名：");
     expect(rendered).toContain("属性名：");
     expect(rendered).toContain("机制术语：");
     expect(rendered).not.toMatch(/[：/]\s*[、/]/);

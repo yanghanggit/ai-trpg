@@ -51,8 +51,28 @@ try {
   process.exit(1);
 }
 
+/**
+ * 进程心跳：只证明事件循环还活着、这行日志还能按时打出来。
+ *
+ * 占位用途——`unref` 让它不拖住退出。以后要接活体探针或指标，从这一处往外长。
+ */
+const HEARTBEAT_INTERVAL_MS = 60_000;
+const heartbeat = setInterval(() => {
+  const memory = process.memoryUsage();
+  app.log.info(
+    {
+      uptimeSeconds: Math.round(process.uptime()),
+      rssMb: Math.round(memory.rss / 1024 / 1024),
+      heapUsedMb: Math.round(memory.heapUsed / 1024 / 1024),
+    },
+    "进程心跳",
+  );
+}, HEARTBEAT_INTERVAL_MS);
+heartbeat.unref();
+
 async function shutdown(signal: NodeJS.Signals): Promise<void> {
   app.log.info({ signal }, "收到退出信号，正在关闭服务");
+  clearInterval(heartbeat);
   // 先停领取与订阅，再关连接池：正在跑的回合要能把自己的心跳与结果写完。
   await worker.stop();
   await broker.stop();

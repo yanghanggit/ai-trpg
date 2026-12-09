@@ -252,27 +252,33 @@ describe("StagePage：动作做成手牌", () => {
   it("除四个已有表达的动作外，动作都是牌；点开是同层详情", () => {
     renderGame("active", { actions: requireActions("dark-fantasy:broken-bridge-inn", "active") });
 
-    const say = handCard(/^动作 对目标公开说话/);
+    const say = handCard(/^动作 说话/);
     expect(say).toHaveAttribute("data-hand-card", "action:say");
-    expect(say).toHaveTextContent("固有");
+    // 牌面只有名字：说明与来源都不占牌位。
+    expect(say).not.toHaveTextContent("对目标公开说话，舞台内所有角色都会听见");
+    expect(say).not.toHaveTextContent("固有");
     // 四个已有别的表达的动作不做牌。
     for (const kind of ["move", "wait", "equip", "unequip"]) {
       expect(document.querySelector(`[data-hand-card="action:${kind}"]`)).toBeNull();
     }
-    expect(handCard(/^动作 用装备的武器攻击/)).toHaveTextContent("武器 · 短刀");
+    expect(handCard(/^动作 挥击/)).not.toHaveTextContent("武器 · 短刀");
 
     fireEvent.click(say);
-    const detail = screen.getByRole("dialog", { name: "对目标公开说话" });
+    const detail = screen.getByRole("dialog", { name: "说话" });
     expect(detail).toHaveClass("action-detail");
     expect(detail.closest("dialog")).toBeNull();
-    expect(detail).toHaveTextContent("对目标公开说话");
+    // 说明与来源都挪到详情里；立绘位留着。
+    expect(detail).toHaveTextContent("对目标公开说话，舞台内所有角色都会听见");
     expect(detail).toHaveTextContent("固有");
-    // 候选只在详情里摆。
-    expect(detail).toHaveTextContent("#2");
+    expect(detail.querySelector(".detail-art")).not.toBeNull();
+    // 候选一律不摆。
+    for (const label of ["可指向", "锚点", "舞台道具"]) {
+      expect(detail).not.toHaveTextContent(label);
+    }
     expect(document.querySelectorAll("[data-hand-card]").length).toBeGreaterThan(0);
 
-    fireEvent.click(handCard(/^动作 拾起舞台道具/));
-    expect(screen.queryByRole("dialog", { name: "对目标公开说话" })).not.toBeInTheDocument();
-    expect(screen.getByRole("dialog", { name: "拾起舞台道具" })).toHaveTextContent("炉膛");
+    fireEvent.click(handCard(/^动作 拾取/));
+    expect(screen.queryByRole("dialog", { name: "说话" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "拾取" })).toHaveTextContent("拾起舞台道具");
   });
 });

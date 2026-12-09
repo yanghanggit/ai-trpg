@@ -64,7 +64,7 @@ export function cardLabel(card: Card): string {
     case "item":
       return `${card.item.kindLabel} ${card.item.name}`;
     case "action":
-      return `动作 ${card.action.summary}`;
+      return `动作 ${card.action.name}`;
     default:
       return unhandledCard(card);
   }

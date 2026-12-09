@@ -9,13 +9,15 @@ function actionsAt(stages: string[], targets: string[]): ViewerAction[] {
   return [
     {
       kind: "say",
-      summary: "对目标公开说话",
+      name: "说话",
+      summary: "对目标公开说话，舞台内所有角色都会听见",
       source: { kind: "innate" },
       maxTargets: 1,
       targets,
     },
     {
       kind: "whisper",
+      name: "耳语",
       summary: "对目标耳语，只有对方听见",
       source: { kind: "innate" },
       maxTargets: 1,
@@ -23,13 +25,15 @@ function actionsAt(stages: string[], targets: string[]): ViewerAction[] {
     },
     {
       kind: "announce",
-      summary: "向当前舞台公开说话",
+      name: "宣告",
+      summary: "不指定目标地公开说话，舞台内所有角色都会听见",
       source: { kind: "innate" },
       maxTargets: 1,
     },
     // 没有开着的出口时 `stages` 为空：动作还在，只是此刻无处可去。
     {
       kind: "move",
+      name: "移动",
       summary: "移动到相邻舞台",
       source: { kind: "innate" },
       maxTargets: 1,
@@ -37,13 +41,15 @@ function actionsAt(stages: string[], targets: string[]): ViewerAction[] {
     },
     {
       kind: "wait",
+      name: "空过",
       summary: "留在原地",
       source: { kind: "innate" },
       maxTargets: 1,
     },
     {
       kind: "brawl",
-      summary: "用身体与同舞台目标肉搏",
+      name: "肉搏",
+      summary: "用身体攻击同舞台目标，不使用武器",
       source: { kind: "innate" },
       maxTargets: 1,
       targets,
@@ -51,12 +57,14 @@ function actionsAt(stages: string[], targets: string[]): ViewerAction[] {
     // 穿脱只报「能做」，不列此刻有哪些道具能穿。
     {
       kind: "equip",
+      name: "穿上",
       summary: "穿上背包里的一件道具，同槽那件被换下",
       source: { kind: "innate" },
       maxTargets: 1,
     },
     {
       kind: "unequip",
+      name: "脱下",
       summary: "脱下身上穿着的一件道具",
       source: { kind: "innate" },
       maxTargets: 1,
@@ -68,6 +76,7 @@ function actionsAt(stages: string[], targets: string[]): ViewerAction[] {
 function withStrike(actions: ViewerAction[], item: string, targets: string[]): ViewerAction[] {
   const strike: ViewerAction = {
     kind: "strike",
+    name: "挥击",
     summary: "用装备的武器攻击同舞台目标",
     source: { kind: "slot", slot: "weapon", slotLabel: "武器", item },
     maxTargets: 1,
@@ -89,6 +98,7 @@ function withPickup(actions: ViewerAction[], anchors: string[], items: string[])
     ...actions,
     {
       kind: "pickup",
+      name: "拾取",
       summary: "拾起舞台道具",
       source: { kind: "innate" },
       maxTargets: 1,

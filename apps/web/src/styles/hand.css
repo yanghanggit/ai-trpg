@@ -270,21 +270,6 @@
   font-size: 9px;
 }
 
-/* 动作卡的标题是一句说明（不是名字）：裁到三行，全文在详情里。 */
-.card--action .card__title {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: calc(15px * var(--card-zoom));
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.card__source {
-  margin-top: auto;
-  color: var(--muted);
-  font-size: calc(10px * var(--card-zoom));
-}
-
 .card--deck .card__title {
   font-size: 13px;
 }

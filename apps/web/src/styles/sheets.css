@@ -205,11 +205,6 @@
   overflow: visible;
 }
 
-/* 动作没有立绘：只留左边那一栏。 */
-.action-detail .detail-body {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 .item-detail--modal {
   position: static;
   width: 100%;

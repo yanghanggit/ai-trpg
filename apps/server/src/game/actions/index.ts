@@ -130,10 +130,10 @@ export function isSlotActionKind(kind: CarriedActionKind): kind is SlotActionKin
 export { ACTION_TOOL_NAMES } from "./tool-names";
 
 export const ACTION_SUMMARIES: Record<ActionKind, string> = {
-  say: "对目标公开说话",
+  say: "对目标公开说话，舞台内所有角色都会听见",
   whisper: "对目标耳语，只有对方听见",
-  announce: "向当前舞台公开说话",
-  call: "用真名向另一个有传音能力的角色传话",
+  announce: "不指定目标地公开说话，舞台内所有角色都会听见",
+  call: "用真名向另一个有传音能力的角色传话，只有对方听见",
   move: "移动到相邻舞台",
   teleport: "传送到真名对应的舞台",
   wait: "留在原地",
@@ -141,9 +141,9 @@ export const ACTION_SUMMARIES: Record<ActionKind, string> = {
   reveal: "从暗处现身，让同舞台旁人看见你",
   strike: "用装备的武器攻击同舞台目标",
   cleave: "用装备的武器同时攻击同舞台的多个目标",
-  brawl: "用身体与同舞台目标肉搏",
-  steal: "从活着的目标身上取物",
-  inspect: "查看同舞台目标随身携带的全部道具",
+  brawl: "用身体攻击同舞台目标，不使用武器",
+  steal: "从活着的目标身上取物，旁人不察觉",
+  inspect: "查看同舞台目标随身携带的全部道具，目标与在场者会察觉",
   loot: "从同舞台的尸体上搜走道具（默认全部）",
   give: "把自己的道具交给目标",
   pickup: "拾起舞台道具",
@@ -151,6 +151,31 @@ export const ACTION_SUMMARIES: Record<ActionKind, string> = {
   fit: "把自己的一件道具对上舞台锚点",
   equip: "穿上背包里的一件道具，同槽那件被换下",
   unequip: "脱下身上穿着的一件道具",
+};
+
+/** 动作的短名：牌面与标题用它，`ACTION_SUMMARIES` 才是那句说明。 */
+export const ACTION_NAMES: Record<ActionKind, string> = {
+  say: "说话",
+  whisper: "耳语",
+  announce: "宣告",
+  call: "传音",
+  move: "移动",
+  teleport: "传送",
+  wait: "空过",
+  hide: "藏身",
+  reveal: "现身",
+  strike: "挥击",
+  cleave: "横扫",
+  brawl: "肉搏",
+  steal: "窃取",
+  inspect: "查看",
+  loot: "搜刮",
+  give: "递交",
+  pickup: "拾取",
+  use: "使用",
+  fit: "对上",
+  equip: "穿上",
+  unequip: "脱下",
 };
 
 /**

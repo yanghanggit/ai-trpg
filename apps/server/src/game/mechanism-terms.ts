@@ -1,4 +1,4 @@
-import { ACTION_SUMMARIES } from "./actions";
+import { ACTION_NAMES, ACTION_SUMMARIES } from "./actions";
 import { STAT_LABELS } from "./kernel/attributes";
 
 /**
@@ -40,6 +40,7 @@ const MECHANISM_ONLY_TERMS = [
 export const MECHANISM_TERMS: readonly string[] = [
   ...Object.keys(ACTION_SUMMARIES),
   ...Object.values(ACTION_SUMMARIES),
+  ...Object.values(ACTION_NAMES),
   ...Object.keys(STAT_LABELS),
   ...Object.values(STAT_LABELS),
   ...MECHANISM_ONLY_TERMS,
@@ -50,6 +51,7 @@ export function renderMechanismTerms(): string {
   return [
     `动作名（工具标识符）：${Object.keys(ACTION_SUMMARIES).join(" / ")}`,
     `动作的中文标签：${Object.values(ACTION_SUMMARIES).join(" / ")}`,
+    `动作的短名：${Object.values(ACTION_NAMES).join(" / ")}`,
     `属性名：${Object.keys(STAT_LABELS).join(" / ")}（${Object.values(STAT_LABELS).join(" / ")}）`,
     `机制术语：${MECHANISM_ONLY_TERMS.join(" / ")}`,
   ].join("\n");

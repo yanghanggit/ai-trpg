@@ -31,16 +31,17 @@
   gap: 10px;
 }
 
-.actions__summary {
+.actions__name {
   font-size: 14px;
   font-weight: 600;
 }
 
-.actions__kind {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  letter-spacing: 0.06em;
+/* 说明排在短名下面一行：它是一句解释，不是第二行标题。 */
+.actions__summary {
+  margin: 3px 0 0;
   color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .actions__source {
