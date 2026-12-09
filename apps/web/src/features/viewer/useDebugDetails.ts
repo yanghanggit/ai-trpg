@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * 「事件的调试明细」开关：浏览器本地偏好，默认开。
+ * 「事件的调试明细」开关：浏览器本地偏好，默认关。
  *
  * 用模块级订阅而不是 context，是因为读它的两个地方（系统设置、记录侧板）
  * 之间没有共同的父：记录的内容由容器注入，mock 又直接渲染侧板。
@@ -12,10 +12,10 @@ const listeners = new Set<() => void>();
 
 function read(): boolean {
   try {
-    return globalThis.localStorage?.getItem(STORAGE_KEY) !== "off";
+    return globalThis.localStorage?.getItem(STORAGE_KEY) === "on";
   } catch {
-    // 隐私模式下读不到：按默认开算。
-    return true;
+    // 隐私模式下读不到：按默认关算。
+    return false;
   }
 }
 
@@ -33,7 +33,7 @@ export function setDebugDetails(next: boolean): void {
   }
 }
 
-/** 打开/关掉调试明细；默认是开。 */
+/** 打开/关掉调试明细；默认关。 */
 export function useDebugDetails(): boolean {
   return useSyncExternalStore(
     (listener) => {

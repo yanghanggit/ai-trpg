@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 import type { ActionOrder } from "../features/action-order/useActionOrder";
 import { setDebugDetails } from "../features/viewer/useDebugDetails";
+import { setRevealNames } from "../features/viewer/useRevealNames";
 import { gameOrders } from "../mock/fixtures/game";
 import HistoryDrawer from "../pages/game/history/HistoryDrawer";
 import StagePage from "../pages/game/StagePage";
@@ -103,7 +104,12 @@ export function renderGame(
     play,
     order,
     actions,
-  }: Pick<GameProps, "draft" | "planMove" | "addIdentity" | "play" | "order" | "actions"> = {},
+    roster,
+    revealNames,
+  }: Pick<
+    GameProps,
+    "draft" | "planMove" | "addIdentity" | "play" | "order" | "actions" | "roster" | "revealNames"
+  > = {},
 ) {
   // 不套 Router：这一页不该依赖路由（没有返回入口之类的导航）。
   return render(
@@ -120,6 +126,8 @@ export function renderGame(
       play={play}
       order={order}
       actions={actions}
+      roster={roster}
+      revealNames={revealNames}
       renderHistory={({ onClose }) => (
         <HistoryDrawer
           onClose={onClose}
@@ -168,9 +176,10 @@ export function openRecord() {
   fireEvent.click(screen.getByRole("button", { name: /^记录/ }));
 }
 
-// 调试开关是浏览器本地偏好：一个用例关掉它，不该漏到下一个。
+// 调试开关是浏览器本地偏好：一个用例打开它，不该漏到下一个。
 afterEach(() => {
-  setDebugDetails(true);
+  setDebugDetails(false);
+  setRevealNames(false);
 });
 
 /**

@@ -1,12 +1,9 @@
 #!/usr/bin/env node
 /**
- * 客户端范围守卫：玩家端只读观看者投影，不碰控制面。
+ * 客户端范围守卫：web 读观看者投影与 `stage-map`（世界状态），不读控制面。
  *
- * 判据是请求路径而不是 import：`/state`、`/memory`、`/traces` 这些端点是全知视图，
- * 它们的读者是管理后台与开发期 CLI。一旦 web 里出现这些路径，遮蔽与全知就会在同一个
- * 产物里并存——两个 app 的分界也就没有意义了。
- *
- * 这条规则说的是「谁能读什么」，与目下有几个 app 无关：后台被删掉它同样成立。
+ * 判据是请求路径：`/state`、`/memory`、`/traces` 带着 prompt、记忆与全量内部结构，
+ * 它们的读者是管理后台与开发期 CLI。
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -67,4 +64,4 @@ if (violations.length > 0) {
   process.exit(1);
 }
 
-console.log("✅ 客户端范围检查通过（web 只读观看者投影）");
+console.log("✅ 客户端范围检查通过（web 不读控制面的写入口与内部结构）");

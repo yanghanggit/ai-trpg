@@ -34,6 +34,7 @@ export function describeStepActors(
   nextActors: readonly NextActor[] | null | undefined,
   roster: readonly { actorId: string; name: string }[],
   me: Me,
+  trueNameOf: ((actorId: string) => string | null) | null = null,
 ): StepActorsView {
   if (nextActors === null || nextActors === undefined) {
     return { actors: [], missing: true };
@@ -41,7 +42,7 @@ export function describeStepActors(
   return {
     actors: nextActors.map((next) => ({
       actorId: next.actorId,
-      name: nameIn(roster, next.actorId),
+      name: nameIn(roster, next.actorId, trueNameOf),
       dead: !next.alive,
       mine: next.actorId === me.actorId,
       where: next.laneId === null ? null : next.laneId === me.stageId ? me.stageName : "别处",

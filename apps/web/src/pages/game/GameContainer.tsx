@@ -4,10 +4,12 @@ import { describeApiError, describeApiFailure } from "../../api/describeApiError
 import { useEnsureActionOrder } from "../../features/action-order/useActionOrder";
 import { useAvailableActions } from "../../features/games/useAvailableActions";
 import { useGameView } from "../../features/games/useGameView";
+import { useStageRoster } from "../../features/games/useStageRoster";
 import { useSubmitAction } from "../../features/turns/useSubmitAction";
 import { useTurnDraft } from "../../features/turns/useTurnDraft";
 import { useActiveTurnJobs } from "../../features/turns/useTurnJob";
 import { useTurnPlay } from "../../features/turns/useTurnPlay";
+import { useRevealNames } from "../../features/viewer/useRevealNames";
 import HistoryDialog from "./history/HistoryDialog";
 import StagePage from "./StagePage";
 import ActionsDialog from "./sheets/ActionsDialog";
@@ -38,6 +40,8 @@ export default function GameContainer({ slug }: { slug: string }) {
   const game = useGameView(slug);
   // 顺位由客户端要：没有就开一条，卡片上的「顺序」与「轮到」都读它。
   const order = useEnsureActionOrder(slug, game.data?.game.status === "active");
+  const roster = useStageRoster(slug);
+  const revealNames = useRevealNames();
   const viewer = game.data?.viewer;
   const stage = game.data?.stage;
   /** 这一回合攒下的整份草稿：移动、称呼都在同一份里，按一下圆键一次交出去。 */
@@ -148,6 +152,8 @@ export default function GameContainer({ slug }: { slug: string }) {
       planMove={draftStore.planMove}
       planPickup={draftStore.planPickup}
       addIdentity={draftStore.addIdentity}
+      roster={roster.data}
+      revealNames={revealNames}
       discardDraft={draftStore.reset}
       notice={notice === null ? undefined : <p className="muted">{notice}</p>}
     />

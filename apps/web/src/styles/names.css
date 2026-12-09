@@ -32,6 +32,15 @@
   font-weight: 600;
 }
 
+/* 真名：小一号，压在称呼下面。 */
+.names__true {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
 .names__form {
   font-size: 12px;
   line-height: 1.6;

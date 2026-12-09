@@ -2,6 +2,7 @@ import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { RotateCcw } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import type { GameView } from "../../features/games/useGameView";
+import { trueNamesIn } from "../../features/games/useStageRoster";
 import { describeStep } from "../../features/turns/stepWords";
 import { EMPTY_DRAFT, plannedMoveOf, plannedPickupOf } from "../../features/turns/turnDraft";
 import { describePlan, type TurnMode } from "../../features/turns/turnPlan";
@@ -56,7 +57,13 @@ export default function StagePage({
   planPickup,
   addIdentity,
   discardDraft,
+  roster,
+  revealNames = false,
 }: StagePageProps) {
+  const trueNames = useMemo(
+    () => (revealNames ? trueNamesIn(roster, view.stage.id) : null),
+    [revealNames, roster, view.stage.id],
+  );
   const { sheets, topSheet, layerDetailOpen, open, close, replaceWith, openLayer, openHandCard } =
     useSheets();
   /** 画布槽位现在画哪一张：舞台或世界地图。 */
@@ -75,7 +82,7 @@ export default function StagePage({
     equipped: viewer.items.some((item) => item.wornSlot?.key === slot.key),
   }));
   /** 这一按会推谁：`lanes` 下可能好几个，名字按我的视角写在 `describeStep` 里。 */
-  const stepView = describeStep(order?.nextActors, stage.actors);
+  const stepView = describeStep(order?.nextActors, stage.actors, trueNames?.ofAnyActor ?? null);
   /** 现在是不是我的回合：换装只在轮到自己时才落账（它不烧回合，但仍是这一回合的事）。 */
   const myTurn = order?.nextActors.some((next) => next.actorId === viewer.actorId) ?? false;
   /**
@@ -324,6 +331,7 @@ export default function StagePage({
           ) : (
             <StageCanvas
               view={view}
+              trueNames={trueNames}
               slots={stageLayout.slots}
               anchorSlots={stageLayout.anchorSlots}
               pan={stagePan}
@@ -453,6 +461,7 @@ export default function StagePage({
             renderActions={renderActions}
             renderHistory={renderHistory}
             addIdentity={addIdentity}
+            trueNames={trueNames}
           />
         </section>
 

@@ -51,6 +51,7 @@ import {
 import { visitedStagesForActor } from "../game/actor-state";
 import { describeError } from "../game/errors";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
+import { handleOf } from "../game/kernel/addressing";
 import type {
   ActionOrderState,
   ActorPlan,
@@ -155,18 +156,22 @@ export async function readGameMessages(
   return { messages, messageCursor };
 }
 
-/** 一个舞台的在场名单：定位用 id，名字只给人看。 */
+/**
+ * 一个舞台的在场名单：世界状态，不是观看者投影。
+ *
+ * 定位用 id，名字是真名，隐匿者也在名单里——遮蔽由读的一方做。
+ */
 export type StageRoster = {
   id: string;
   name: string;
-  actors: { id: string; name: string }[];
+  actors: { id: string; name: string; handle: string; concealed: boolean }[];
 };
 
 /** 按舞台列出此刻在场的人。 */
 export type GameStageMap = { stages: StageRoster[] };
 
 /**
- * 按舞台列此刻在场的人：只读投影，不装配事件流。
+ * 按舞台列此刻在场的人：只读，不装配事件流。
  *
  * 带 id 而不只是名字：编排要拿它决定「推哪个舞台」，按名字找会在同名角色上翻错舞台。
  */
@@ -176,7 +181,12 @@ export async function readStageMap(db: Database, gameRef: string): Promise<GameS
     stages: state.world.stages.map((stage) => ({
       id: stage.id,
       name: stage.name,
-      actors: stage.actors.map((actor) => ({ id: actor.id, name: actor.name })),
+      actors: stage.actors.map((actor) => ({
+        id: actor.id,
+        name: actor.name,
+        handle: handleOf(actor.signature.seq),
+        concealed: actor.concealed,
+      })),
     })),
   };
 }

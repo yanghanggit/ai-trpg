@@ -1,10 +1,9 @@
 /**
  * 非我回合时键上写谁：这一按会推的人。
  *
- * `lanes` 下一车道一个舞台，所以可能同时推好几个人，全列出来。名字只读本舞台的感知名单
- * ——那正是服务端按我的视角投影好的：我起过称呼就写称呼，没起过退回 `#序号`；名单里
- * 没有的（在别的舞台，或隐匿）写 `??`。控制面那份 `actorName` 是真名，不拿来渲染；
- * 也不拿 `laneId`（即舞台 id）反推他在哪——那是控制面信息，也绕开了隐匿规则。
+ * `lanes` 下一车道一个舞台，所以可能同时推好几个人，全列出来。名字默认读投影：
+ * 我起过称呼就写称呼，没起过退回 `#序号`；名单里没有的（在别的舞台，或隐匿）写 `??`。
+ * `trueNameOf` 由调试开关给：有真名就写真名，连 `??` 也一并换掉。
  */
 
 /** 键上最多列几个人：车道数就是舞台数，全列会把圆键撑成一段名单。 */
@@ -28,12 +27,13 @@ function merge(names: readonly string[]): string[] {
   return [...counts].map(([name, count]) => (count === 1 ? name : `${name} ×${count}`));
 }
 
-/** 一个人在我眼里叫什么；感知名单里没有就是 `??`。 */
+/** 一个人在我眼里叫什么：真名优先，其次投影里的称呼，都没有就是 `??`。 */
 export function nameIn(
   roster: readonly { actorId: string; name: string }[],
   actorId: string,
+  trueNameOf: ((actorId: string) => string | null) | null = null,
 ): string {
-  return roster.find((actor) => actor.actorId === actorId)?.name ?? "??";
+  return trueNameOf?.(actorId) ?? roster.find((actor) => actor.actorId === actorId)?.name ?? "??";
 }
 
 /**
@@ -46,11 +46,12 @@ export function nameIn(
 export function describeStep(
   nextActors: readonly { actorId: string }[] | null | undefined,
   roster: readonly { actorId: string; name: string }[],
+  trueNameOf: ((actorId: string) => string | null) | null = null,
 ): StepView {
   if (nextActors === null || nextActors === undefined) {
     return { parts: ["顺位没跑起来"], hint: "名单里没有人能动", idle: true };
   }
-  const names = nextActors.map((next) => nameIn(roster, next.actorId));
+  const names = nextActors.map((next) => nameIn(roster, next.actorId, trueNameOf));
   if (names.length === 0) {
     return { parts: ["没人能行动"], hint: "名单里没有人能动", idle: true };
   }

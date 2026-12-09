@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import type { ActionOrder } from "../../../features/action-order/useActionOrder";
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
+import type { TrueNames } from "../../../features/games/useStageRoster";
 import { describeStepActors } from "../../../features/turns/stepActors";
 import NpcActorDetail from "../actors/NpcActorDetail";
 import PlayerActorDetail from "../actors/PlayerActorDetail";
@@ -55,6 +56,8 @@ export type StageSheetsProps = {
   renderActions: (args: { onClose: () => void }) => ReactNode;
   renderHistory: (args: { slug: string; onClose: () => void }) => ReactNode;
   addIdentity?: (target: string, name: string) => void;
+  /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
+  trueNames?: TrueNames | null;
 };
 
 export default function StageSheets({
@@ -76,6 +79,7 @@ export default function StageSheets({
   renderActions,
   renderHistory,
   addIdentity,
+  trueNames = null,
 }: StageSheetsProps) {
   const { stage, viewer } = view;
   const equipmentFailure = equipment?.error ?? null;
@@ -150,6 +154,7 @@ export default function StageSheets({
         return actor === undefined ? null : (
           <NpcActorDetail
             actor={actor}
+            trueName={trueNames?.ofActor(actor.actorId) ?? null}
             renameBlocked={wear.renameBlocked}
             onRename={() => onOpen({ kind: "rename", actorId: actor.actorId })}
             onClose={onClose}
@@ -175,17 +180,18 @@ export default function StageSheets({
       case "names":
         return (
           <Dialog title="称呼" onClose={onClose}>
-            <NamesPanel view={view} />
+            <NamesPanel view={view} trueNameOf={trueNames?.ofHandle ?? null} />
           </Dialog>
         );
       case "stepActors":
         return (
           <StepActorsDialog
-            actors={describeStepActors(order?.nextActors, stage.actors, {
-              actorId: viewer.actorId,
-              stageId: stage.id,
-              stageName: stage.name,
-            })}
+            actors={describeStepActors(
+              order?.nextActors,
+              stage.actors,
+              { actorId: viewer.actorId, stageId: stage.id, stageName: stage.name },
+              trueNames?.ofAnyActor ?? null,
+            )}
             onClose={onClose}
           />
         );

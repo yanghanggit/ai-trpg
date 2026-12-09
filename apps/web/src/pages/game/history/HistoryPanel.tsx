@@ -18,7 +18,7 @@ export type HistoryState = {
 /** 全上下文事件流：按序号正序，越往下越新。 */
 export default function HistoryPanel({ history }: { history: HistoryState }) {
   const endRef = useRef<HTMLDivElement>(null);
-  /** 调试明细：开发期开关，默认开（见「系统设置」）。 */
+  /** 调试明细：开发期开关，默认关（见「系统设置」）。 */
   const debugDetails = useDebugDetails();
   /** 正在看数据源的那一条。 */
   const [inspected, setInspected] = useState<GameMessage | null>(null);

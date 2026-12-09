@@ -137,6 +137,15 @@ describe("StagePage：浮窗与详情", () => {
     expect(candle).not.toHaveClass("hand-card--active");
   });
 
+  it("系统设置里两条开关都默认关", () => {
+    renderGame();
+    chooseFromMenu("系统设置");
+
+    const settings = screen.getByRole("dialog", { name: "系统设置" });
+    expect(within(settings).getByRole("checkbox", { name: /事件的调试明细/ })).not.toBeChecked();
+    expect(within(settings).getByRole("checkbox", { name: /显示 NPC 真名/ })).not.toBeChecked();
+  });
+
   it("角色详情按 ESC 关闭", () => {
     renderGame();
 

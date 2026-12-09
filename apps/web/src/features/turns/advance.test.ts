@@ -32,7 +32,12 @@ function stage(name: string, actors: string[]) {
   return {
     id: `stage-${name}`,
     name,
-    actors: actors.map((actor) => ({ id: `id-${actor}`, name: actor })),
+    actors: actors.map((actor, at) => ({
+      id: `id-${actor}`,
+      name: actor,
+      handle: `#${at + 1}`,
+      concealed: false,
+    })),
   };
 }
 
@@ -131,8 +136,16 @@ describe("stageOfActor", () => {
 
   it("同名角色分处两个舞台：按 id 各归各家，不取第一个", () => {
     const stages = [
-      { id: "s1", name: "炉厅", actors: [{ id: "a-2", name: "戈特" }] },
-      { id: "s2", name: "后院", actors: [{ id: "a-1", name: "戈特" }] },
+      {
+        id: "s1",
+        name: "炉厅",
+        actors: [{ id: "a-2", name: "戈特", handle: "#2", concealed: false }],
+      },
+      {
+        id: "s2",
+        name: "后院",
+        actors: [{ id: "a-1", name: "戈特", handle: "#1", concealed: false }],
+      },
     ];
     expect(stageOfActor(stages, "a-1")?.id).toBe("s2");
     expect(stageOfActor(stages, "a-2")?.id).toBe("s1");

@@ -10,11 +10,14 @@ import { ActorPortrait } from "./Portrait";
  */
 export default function NpcActorDetail({
   actor,
+  trueName,
   renameBlocked,
   onRename,
   onClose,
 }: {
   actor: StageActor;
+  /** 调试开关打开时的真名。 */
+  trueName: string | null;
   /** 改不了名的理由；`null` 就是改得了。 */
   renameBlocked: string | null;
   /** 打开改名：认得的称呼是自己写的，入口就在这一层。 */
@@ -24,16 +27,22 @@ export default function NpcActorDetail({
   return (
     <ActorSheet
       kind="NPC"
-      name={actorLabel(actor)}
+      name={actorLabel(actor, trueName)}
       note="角色"
       onClose={onClose}
       side={
         <div className="detail-art" role="img" aria-label="立绘预留">
-          <ActorPortrait kind="NPC" name={actor.name} />
+          <ActorPortrait kind="NPC" name={trueName ?? actor.name} />
         </div>
       }
     >
       <dl className="rows">
+        {trueName === null ? null : (
+          <div>
+            <dt>真名</dt>
+            <dd>{trueName}</dd>
+          </div>
+        )}
         <div>
           <dt>引用</dt>
           <dd>{actor.token}</dd>

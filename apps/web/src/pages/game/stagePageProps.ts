@@ -3,6 +3,7 @@ import type { ApiFailure } from "../../api/describeApiError";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameView } from "../../features/games/useGameView";
+import type { StageRoster } from "../../features/games/useStageRoster";
 import type { DraftMove, DraftPickup, TurnDraft } from "../../features/turns/turnDraft";
 
 /** 舞台页的对外接口：页面只吃投影与回调，取数与编排在外面。 */
@@ -33,6 +34,10 @@ export type StagePageProps = {
   addIdentity?: (target: string, name: string) => void;
   /** 清掉这一回合还没交出去的草稿（移动、拾取与称呼）。「复位」用它。 */
   discardDraft?: () => void;
+  /** 全舞台名单（`stage-map`）；不传就只显示称呼。 */
+  roster?: readonly StageRoster[];
+  /** 用名单里的真名替换称呼。 */
+  revealNames?: boolean;
 };
 
 /** 播放键：按一下走一个人；编排在容器里跑。 */

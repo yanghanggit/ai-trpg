@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { plannedMoveOf, plannedPickupOf } from "../../features/turns/turnDraft";
 import { useTurnDraft } from "../../features/turns/useTurnDraft";
+import { useRevealNames } from "../../features/viewer/useRevealNames";
 import HistoryDrawer from "../../pages/game/history/HistoryDrawer";
 import StagePage from "../../pages/game/StagePage";
 import ActionsDialog from "../../pages/game/sheets/ActionsDialog";
@@ -16,6 +17,7 @@ import {
   gameOrders,
   gameVariants,
 } from "../fixtures/game";
+import { stageRosterOf } from "../fixtures/stageRosters";
 import {
   advanceTurn,
   equipItem,
@@ -34,11 +36,14 @@ function MockStage({
   data,
   actions,
   appearances,
+  roster,
   moveTo,
 }: {
   data: MockGameData;
   actions: MockActionLists;
   appearances: MockAppearances;
+  /** 这一屏所在舞台的名单：调试开关读它写真名。 */
+  roster: ReturnType<typeof stageRosterOf>;
   /** 走一趟跳到哪一屏：mock 没有真正的世界，只能由页面给一条显式的边。 */
   moveTo: MockMoveResolver;
 }) {
@@ -49,6 +54,7 @@ function MockStage({
   const plannedPickup = plannedPickupOf(draftStore.draft);
   // 每次渲染新建数组会让牌库对齐白跑一轮。
   const actionList = useMemo(() => mockActions(session, actions), [session, actions]);
+  const revealNames = useRevealNames();
 
   return (
     <StagePage
@@ -101,6 +107,8 @@ function MockStage({
       planMove={draftStore.planMove}
       planPickup={draftStore.planPickup}
       addIdentity={draftStore.addIdentity}
+      roster={roster}
+      revealNames={revealNames}
       discardDraft={draftStore.reset}
       renderActions={({ onClose }) => (
         <ActionsDialog actions={actionList} loading={false} error={null} onClose={onClose} />
@@ -169,6 +177,7 @@ export function MockGame({ pack, state }: { pack: string; state: string }) {
   return (
     <MockStage
       data={{ view, order: gameOrders[pack]?.[state] ?? null, history }}
+      roster={stageRosterOf(pack, state)}
       moveTo={resolveMove}
       actions={{ armed: actions, bare: bareActions[pack]?.[state] }}
       appearances={{

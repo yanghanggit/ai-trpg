@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
+import { setDebugDetails } from "../../features/viewer/useDebugDetails";
 import { chooseFromMenu, openMap, openRecord, renderGame } from "../../test/stagePage";
 
 describe("StagePage：记录与空态", () => {
@@ -19,11 +20,11 @@ describe("StagePage：记录与空态", () => {
   });
 
   it("记录的每一条都带调试入口：点开是这条消息的原始数据", () => {
+    setDebugDetails(true);
     renderGame();
     openRecord();
 
     const sheet = screen.getByRole("dialog", { name: "记录" });
-    // 默认开着：每条消息一颗「调试」。
     expect(within(sheet).getAllByRole("button", { name: /条的数据源/ })).toHaveLength(17);
 
     fireEvent.click(within(sheet).getByRole("button", { name: "第 2 条的数据源" }));
@@ -35,21 +36,21 @@ describe("StagePage：记录与空态", () => {
     expect(json).toHaveTextContent('"payload"');
   });
 
-  it("系统设置里关掉调试明细：记录里就不再挂那颗键", () => {
+  it("调试明细默认关，打开之后记录才挂那颗键", () => {
     renderGame();
     chooseFromMenu("系统设置");
 
     const settings = screen.getByRole("dialog", { name: "系统设置" });
     const toggle = within(settings).getByRole("checkbox", { name: /事件的调试明细/ });
-    expect(toggle).toBeChecked();
-    fireEvent.click(toggle);
     expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    expect(toggle).toBeChecked();
     fireEvent.click(within(settings).getByRole("button", { name: "关闭" }));
 
     openRecord();
     const sheet = screen.getByRole("dialog", { name: "记录" });
-    expect(within(sheet).queryByRole("button", { name: /条的数据源/ })).not.toBeInTheDocument();
-    // 正文照旧：关掉的是明细入口，不是记录。
+    expect(within(sheet).getAllByRole("button", { name: /条的数据源/ })).toHaveLength(17);
+    // 正文照旧：开关管的是明细入口，不是记录。
     expect(within(sheet).getByText(/今晚别往窖里去/)).toBeInTheDocument();
   });
 

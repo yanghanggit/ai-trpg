@@ -1,12 +1,18 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setRevealNames } from "../features/viewer/useRevealNames";
 import { layoutStage } from "../pages/game/stage/stageView";
 import { pages } from "../pages/registry";
 import { gameActions } from "./fixtures/actions";
 import { bellMonasteryFixtures } from "./fixtures/bellMonastery";
 import { gameVariants } from "./fixtures/game";
 import { mockPages } from "./mockPages";
+
+// 真名开关是浏览器本地偏好：一个用例打开它，不该漏到下一个。
+afterEach(() => {
+  setRevealNames(false);
+});
 
 /** 目录里演局内的一屏：一个剧本一页。 */
 const gamePage = (key: string) => {
@@ -425,5 +431,42 @@ describe("mock 目录", () => {
       ["game-crow", "dark-fantasy:crow-grave", ["graveyard", "watchtower", "cellar"]],
     ]);
     expect(mockPages.find((entry) => entry.key === "entry")?.script).toBeUndefined();
+  });
+
+  it("真名开关：卡面改写真名，NPC 面板多一行「真名」", () => {
+    setRevealNames(true);
+    render(<MemoryRouter>{gamePage("game-inn").renderFixture("named")}</MemoryRouter>);
+
+    // 旅人叫他俩「掌柜的」「盐贩子」，名单给的是真名。
+    expect(screen.getByRole("button", { name: /NPC\s*#2 温娜/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /NPC\s*#2 温娜/ }));
+
+    const detail = screen.getByRole("dialog", { name: "角色" });
+    expect(within(detail).getByText("真名")).toBeInTheDocument();
+    expect(within(detail).getAllByText("温娜").length).toBeGreaterThan(0);
+  });
+
+  it("真名开关：称呼账在称呼下面补真名，播放键也写得出别处的人", () => {
+    setRevealNames(true);
+    render(<MemoryRouter>{gamePage("game-inn").renderFixture("named")}</MemoryRouter>);
+
+    chooseFromMenu("称呼");
+    const sheet = screen.getByRole("dialog", { name: "称呼" });
+    expect(within(sheet).getByText("真名 温娜")).toBeInTheDocument();
+    expect(within(sheet).getByText("真名 戈特")).toBeInTheDocument();
+    fireEvent.click(within(sheet).getByRole("button", { name: "关闭" }));
+
+    // 灶房与后院那两个没起过称呼：名单里有真名，键上就不写 `??`。
+    expect(document.querySelector(".play-fab")?.textContent).toContain("温娜 行动");
+  });
+
+  it("真名开关：播放键写别处那两个人，不再合并成 ?? ×2", () => {
+    setRevealNames(true);
+    render(<MemoryRouter>{gamePage("game-inn").renderFixture("lanes")}</MemoryRouter>);
+
+    const fab = document.querySelector(".play-fab");
+    expect(fab?.textContent).toContain("烧火的伙计");
+    expect(fab?.textContent).toContain("看院子的");
+    expect(fab?.textContent).not.toContain("??");
   });
 });

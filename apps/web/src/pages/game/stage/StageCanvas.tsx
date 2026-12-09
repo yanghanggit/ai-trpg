@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import type { GameView } from "../../../features/games/useGameView";
+import type { TrueNames } from "../../../features/games/useStageRoster";
 import { actorLabel, type StageActor } from "../actors/actorLabel";
 import { NpcCardFace } from "../deck/NpcCard";
 import { PlayerCardFace, type WornSlot, wornSummary } from "../deck/PlayerCard";
@@ -97,6 +98,7 @@ export default function StageCanvas({
   onOpenItem,
   onOpenPlayer,
   onOpenNpc,
+  trueNames,
 }: {
   view: GameView;
   /** 每张角色卡此刻摆在哪（初始排布，或玩家挪过之后的排布）。 */
@@ -127,6 +129,8 @@ export default function StageCanvas({
   planned: PlannedMove | null;
   /** 草稿里的拾取：盖在哪一件上、盖牌长什么样。 */
   pickup: PickupPlan;
+  /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
+  trueNames: TrueNames | null;
 }) {
   const { stage, viewer } = view;
   const layout = useMemo(() => layoutStage(stage), [stage]);
@@ -539,7 +543,7 @@ export default function StageCanvas({
         {stage.actors.map((actor) => {
           const active = live?.kind === "actor" && live.actorId === actor.actorId ? live : null;
           const dragging = active !== null;
-          const label = actorLabel(actor);
+          const label = actorLabel(actor, trueNames?.ofActor(actor.actorId));
           // 嵌在槽里时给卡面下沉阴影。
           const embedded = planned !== null && actor.self && !dragging;
           const classes = [
