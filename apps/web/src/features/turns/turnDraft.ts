@@ -1,6 +1,6 @@
 /**
- * 这一回合攒下的计划：与服务端请求体同构（`actions[]` 按落账顺序，`identities[]` 是称呼，
- * 不占动作名额）。
+ * 这一回合攒下的计划：与服务端请求体同构（动作按落账顺序，`identities[]` 是称呼，不占名额）。
+ *
  * 加动作时在 `DraftAction` 加一个成员，再补 `turnPlan.ts` 的两个 switch。
  */
 
@@ -24,11 +24,7 @@ export type DraftAction =
   | { key: string; kind: "move"; move: DraftMove }
   | { key: string; kind: "pickup"; pickup: DraftPickup };
 
-/**
- * 一条称呼：与请求体里的 `identities` 同形。
- *
- * `target` 是那个人的地址（`token`），不是名字——称呼随时会被改掉，地址不变。
- */
+/** 一条称呼：`target` 是那个人的地址（`token`），不是名字。 */
 export type DraftIdentity = {
   target: string;
   name: string;
@@ -95,7 +91,7 @@ export function unplanPickup(draft: TurnDraft): TurnDraft {
   return actions.length === draft.actions.length ? draft : { ...draft, actions };
 }
 
-/** 同一个人再记一次是覆盖，不是两行（与服务端 `addIdentity` 同一规矩）。 */
+/** 同一个人再记一次是覆盖，不是两行。 */
 export function addIdentity(draft: TurnDraft, target: string, name: string): TurnDraft {
   return {
     ...draft,

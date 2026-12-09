@@ -399,7 +399,8 @@
 }
 
 /* 在场的卡：位置由世界坐标给，中心落在那个点上；尺寸由 `--card-zoom` 缩一档。
-   按下就拖，拖过阈值才算拖（阈值内仍是点击）。 */
+   按下就拖，拖过阈值才算拖（阈值内仍是点击）。卡面文字在 `deck/PlayerCard.tsx`
+   与 `deck/NpcCard.tsx`，骨架在 `styles/hand.css`。 */
 .stage-canvas .actor-card {
   --card-zoom: var(--stage-card-scale);
   /* 倾角由页面经 `--stack-tilt` 给；默认 0。 */

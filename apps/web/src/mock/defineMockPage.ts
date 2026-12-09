@@ -15,11 +15,7 @@ type Spec<S extends string> = {
    * 状态名会变成目录与深链接，所以漏写一个状态编译不过；`render` 只按状态名取数。
    */
   states: Record<S, unknown>;
-  /**
-   * 状态名 → 目录里那句解释。
-   *
-   * 与 `states` 同一个键集：加一个状态就得顺手写一句话，否则目录里只剩一个生词。
-   */
+  /** 状态名 → 目录里那句解释；与 `states` 同键集，缺一个编译不过。 */
   notes: Record<S, string>;
   render: (state: S) => ReactElement;
 };

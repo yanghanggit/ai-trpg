@@ -30,12 +30,11 @@ export function describePlan(draft: TurnDraft, mode: TurnMode): PlanView {
   const names = draft.identities.length;
 
   if (mode === "wearOnly") {
-    // 这一按是「更新外观」；称呼跟着走。攒下的动作这一回合交不出去，由服务端封住。
+    // 动作这一回合交不出去（服务端封住），称呼跟着这一按走。
     const parts = ["更新外观", ...(names === 0 ? [] : [`记下 ${names} 个称呼`])];
     return { parts, hint: "这一身换上并结束本回合" };
   }
 
-  // 攒下的都上主行：一格动作（走或拾起），称呼用数量概括。
   const action = move === null ? (pickup === null ? null : pickupLabel(pickup)) : moveLabel(move);
   const parts =
     action === null && names === 0
@@ -65,7 +64,7 @@ function requestAction(action: DraftAction): PlayerAction {
   }
 }
 
-/** 一次提交的请求体：动作按落账顺序，称呼不占名额（`identities` 与观看者投影的 `names` 同源）。 */
+/** 一次提交的请求体：动作按落账顺序，称呼不占名额。 */
 export type DraftRequest = {
   actions: PlayerAction[];
   identities?: { target: string; name: string }[];

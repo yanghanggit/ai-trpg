@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { GameView } from "../../../features/games/useGameView";
 import { actorLabel, type StageActor } from "../actors/actorLabel";
+import { NpcCardFace } from "../deck/NpcCard";
 import { PlayerCardFace, type WornSlot, wornSummary } from "../deck/PlayerCard";
 import AnchorCard, { type PickupPlan } from "./AnchorCard";
 import { PLAYER_CARD_DROP_ID, STAGE_SURFACE_DROP_ID } from "./dropIntent";
@@ -538,6 +539,7 @@ export default function StageCanvas({
         {stage.actors.map((actor) => {
           const active = live?.kind === "actor" && live.actorId === actor.actorId ? live : null;
           const dragging = active !== null;
+          const label = actorLabel(actor);
           // 嵌在槽里时给卡面下沉阴影。
           const embedded = planned !== null && actor.self && !dragging;
           const classes = [
@@ -558,9 +560,7 @@ export default function StageCanvas({
               style={cardStyle(actor.actorId)}
               ref={actor.self ? playerDrop.setNodeRef : undefined}
               aria-label={
-                actor.self
-                  ? `主角 ${viewer.name}（${wornSummary(worn)}）`
-                  : `NPC ${actorLabel(actor)}`
+                actor.self ? `主角 ${viewer.name}（${wornSummary(worn)}）` : `NPC ${label}`
               }
               data-actor-id={actor.actorId}
               onPointerDown={(event) => beginDrag(event, actor.actorId)}
@@ -572,10 +572,7 @@ export default function StageCanvas({
               {actor.self ? (
                 <PlayerCardFace name={viewer.name} worn={worn} />
               ) : (
-                <>
-                  <span className="card__kind">NPC</span>
-                  <span className="card__title">{actorLabel(actor)}</span>
-                </>
+                <NpcCardFace name={label} />
               )}
             </button>
           );

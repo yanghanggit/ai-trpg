@@ -18,7 +18,7 @@ export type TurnDraftStore = {
   planMove: (move: DraftMove | null) => void;
   /** 拾起拖到锚点道具上写一条，`null` 是撤回。 */
   planPickup: (pickup: DraftPickup | null) => void;
-  /** 记下或覆盖一个人的称呼：请求体里它就是一条 `identities`。 */
+  /** 记下或覆盖一个人的称呼。 */
   addIdentity: (target: string, name: string) => void;
   /** 清空这一份草稿：提交成功，或按「复位」放弃，都走它。 */
   reset: () => void;
