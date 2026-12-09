@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { gameViewFixtures } from "../../test/gameViews";
-import { chooseFromMenu, openMap, renderGame } from "../../test/stagePage";
+import { chooseFromMenu, openMap, openTray, renderGame } from "../../test/stagePage";
 import AnchorPanel from "./panels/AnchorPanel";
 
 describe("StagePage：交互点与出口", () => {
@@ -71,7 +71,14 @@ describe("StagePage：交互点与出口", () => {
     expect(pole).toHaveClass("card");
     expect(pole).toHaveClass("anchor-card");
     expect(pole).toHaveTextContent("交互点");
+    // 屉默认收起：卡上只有一枚件数。
+    expect(canvas.querySelector(".anchor-tray")).toBeNull();
+    expect(within(canvas).getByRole("button", { name: "最高的木杆 · 道具 1 件" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
 
+    openTray(canvas, "最高的木杆");
     const item = within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ });
     expect(item).toHaveClass("card");
     expect(item).toHaveClass("anchor-tray__item");
@@ -91,10 +98,28 @@ describe("StagePage：交互点与出口", () => {
     expect(screen.getByRole("dialog", { name: "新挖的坑" })).toBeInTheDocument();
   });
 
+  it("把儿开合屉：再点一下就收回；空锚点没有把儿", () => {
+    renderGame();
+
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    const badge = within(canvas).getByRole("button", { name: "最高的木杆 · 道具 1 件" });
+
+    fireEvent.click(badge);
+    expect(badge).toHaveAttribute("aria-expanded", "true");
+    expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(1);
+
+    fireEvent.click(badge);
+    expect(badge).toHaveAttribute("aria-expanded", "false");
+    expect(canvas.querySelector(".anchor-tray")).toBeNull();
+
+    expect(within(canvas).queryByRole("button", { name: /新挖的坑 · 道具/ })).toBeNull();
+  });
+
   it("点锚点上那件东西：开的是这件东西的详情，不绕到整处交互点", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
+    openTray(canvas, "最高的木杆");
     fireEvent.click(within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ }));
     const item = screen.getByRole("dialog", { name: "旧骨哨" });
     expect(item).toHaveTextContent("吹起来像鸟叫");

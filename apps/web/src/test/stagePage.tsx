@@ -9,6 +9,13 @@ import HistoryDrawer from "../pages/game/history/HistoryDrawer";
 import StagePage from "../pages/game/StagePage";
 import { gameViewFixtures, gameViewHistory } from "../test/gameViews";
 
+/** 展开某只锚点的屉：点卡角上那枚件数。 */
+export function openTray(canvas: HTMLElement, anchorLabel: string): void {
+  fireEvent.click(
+    within(canvas).getByRole("button", { name: new RegExp(`^${anchorLabel} · 道具`) }),
+  );
+}
+
 /** 把一条顺位拨到某个人手上。 */
 export function orderAt(order: ActionOrder | null | undefined, actorId: string): ActionOrder {
   if (order === null || order === undefined) {

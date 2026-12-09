@@ -1,5 +1,5 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, useState } from "react";
 import type { GameView } from "../../../features/games/useGameView";
 import type { ActionCard } from "../deck/card";
 import { useTapOrDrag } from "../deck/useTapOrDrag";
@@ -18,10 +18,11 @@ export type PickupPlan = {
 };
 
 /**
- * 屋里的锚点：一张交互点卡；有道具时卡右侧挂一只屉，道具单行排开。
+ * 屋里的锚点：一张交互点卡；有道具时卡右缘挂一只把儿，点开卡右侧的屉。
  *
  * 点卡开锚点详情；每张道具卡各自开那件的详情。空锚点只有卡。
- * 位置由 `layoutStage` 给的是卡中心；屉由 CSS 贴在卡右侧、纵向居中。
+ * 屉默认收起，与卡上沿对齐，开合都靠把儿；草稿里写着这一处时必定展开——那件盖牌得看得见。
+ * 位置由 `layoutStage` 给的是卡中心。
  *
  * 屉里的每一件同时是 pickup 牌的落点：落上去就在草稿里写一条，并把 pickup 牌盖在那件上。
  */
@@ -44,6 +45,9 @@ export default function AnchorCard({
   onOpenItem: (anchor: Anchor, item: AnchorItem) => void;
 }) {
   const items = anchor.items;
+  const [open, setOpen] = useState(false);
+  const plannedHere = pickup.planned?.anchor === anchor.label;
+  const shown = items.length > 0 && (open || plannedHere);
 
   return (
     <div className="anchor-group" style={style}>
@@ -64,7 +68,22 @@ export default function AnchorCard({
       </button>
 
       {items.length === 0 ? null : (
-        <div className="anchor-tray">
+        <button
+          type="button"
+          className={shown ? "anchor-pull anchor-pull--open" : "anchor-pull"}
+          aria-label={`${anchor.label} · 道具 ${items.length} 件`}
+          aria-expanded={shown}
+          onClick={() => setOpen((next) => !next)}
+        >
+          <span className="anchor-pull__arrow" aria-hidden="true">
+            ›
+          </span>
+          <span className="anchor-pull__count">{items.length}</span>
+        </button>
+      )}
+
+      {shown ? (
+        <div className={plannedHere ? "anchor-tray anchor-tray--planned" : "anchor-tray"}>
           {items.map((item) => (
             <TrayItem
               key={item.name}
@@ -75,7 +94,7 @@ export default function AnchorCard({
             />
           ))}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -66,8 +66,8 @@ const SIDE_GAP = 40;
 const PASSAGE_RIM = 6;
 /** 上下两组之间。 */
 const ROOM_GAP = 24;
-/** 卡与屉之间。 */
-const CARD_TRAY_GAP = 12;
+/** 卡与屉之间：还要站一只把儿（`styles/stage.css` 的 `.anchor-pull`）。 */
+const CARD_TRAY_GAP = 56;
 /** 屉的内边距与道具卡之间的缝。 */
 const TRAY_PAD = 12;
 const TRAY_GAP = 12;
@@ -274,7 +274,8 @@ function placeAnchors(
     ROOM_GAP * Math.max(0, groups.length - 1);
   let top = ROOM_Y - total / 2;
   for (const group of groups) {
-    points.set(group.anchor.key, { x: cardX, y: top + group.height / 2 });
+    // 组的上沿就是卡的上沿（屉挂在卡的这一头），所以点位是上沿往下半张卡。
+    points.set(group.anchor.key, { x: cardX, y: top + STAGE_CARD_SIZE.height / 2 });
     top += group.height + ROOM_GAP;
   }
 

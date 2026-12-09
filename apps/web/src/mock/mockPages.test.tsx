@@ -38,6 +38,13 @@ function reachMyTurn() {
 }
 
 /** 顶部不再常驻入口：动作等入口从左缘那条菜单窄键滑出的侧板里选。 */
+/** 展开某只锚点的屉：点卡角上那枚件数。 */
+function openTray(canvas: HTMLElement, anchorLabel: string) {
+  fireEvent.click(
+    within(canvas).getByRole("button", { name: new RegExp(`^${anchorLabel} · 道具`) }),
+  );
+}
+
 function chooseFromMenu(name: string | RegExp) {
   fireEvent.click(screen.getByRole("button", { name: "菜单" }));
   const menu = screen.getByRole("dialog", { name: "菜单" });
@@ -394,7 +401,14 @@ describe("mock 目录", () => {
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     const hearth = within(canvas).getByRole("button", { name: "交互点 炉膛 · 上面 2 件" });
     expect(hearth).toHaveClass("anchor-card");
+    // 屉收起时不占地方：点开卡右缘的把儿才摊出道具，柜台那只也得单独点。
+    expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(0);
+    openTray(canvas, "炉膛");
+    openTray(canvas, "柜台");
     expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(3);
+    // 把儿在卡右缘，上面写件数；一件也写。
+    expect(within(canvas).getByRole("button", { name: "炉膛 · 道具 2 件" })).toHaveTextContent("2");
+    expect(within(canvas).getByRole("button", { name: "柜台 · 道具 1 件" })).toHaveTextContent("1");
     expect(within(canvas).getByRole("button", { name: "贵重品 火钳 · 放在炉膛上" })).toHaveClass(
       "anchor-tray__item",
     );

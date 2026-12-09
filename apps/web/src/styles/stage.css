@@ -68,8 +68,8 @@
   box-shadow: 0 12px 26px rgb(0 0 0 / 45%);
 }
 
-/* 屋里的锚点：一张交互点卡；有道具时卡右侧挂一只屉。
-   整列由 `stageView` 定位，卡中心就是点位；屉绝对定位在卡右侧。 */
+/* 屋里的锚点：一张交互点卡；有道具时卡角上有件数，点开卡右侧的屉。
+   整列由 `stageView` 定位，卡中心就是点位；屉绝对定位在卡右侧、与卡上沿对齐。 */
 .anchor-group {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -88,6 +88,46 @@
   box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
 }
 
+/* 把儿：贴卡的右缘、纵向居中，点一下开合屉；上面写件数。
+   它不在卡里——卡是按钮，按钮不能套按钮。 */
+.anchor-pull {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5px * var(--stage-card-scale));
+  height: calc(30px * var(--stage-card-scale));
+  padding: 0 calc(10px * var(--stage-card-scale));
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(20 26 34 / 96%), rgb(11 15 21 / 96%));
+  color: var(--muted);
+  font: inherit;
+  font-size: calc(13px * var(--stage-card-scale));
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 45%);
+}
+
+.anchor-pull:hover,
+.anchor-pull:focus,
+.anchor-pull--open {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.anchor-pull__arrow {
+  font-size: calc(17px * var(--stage-card-scale));
+  transition: transform 140ms ease;
+}
+
+.anchor-pull--open .anchor-pull__arrow {
+  transform: rotate(180deg);
+}
+
 .anchor-card__empty {
   margin-top: auto;
   color: var(--muted);
@@ -100,21 +140,23 @@
   box-shadow: 0 24px 48px rgb(0 0 0 / 55%);
 }
 
-/* 屉：卡右侧的托盘，道具单行排开；宽随件数长，高是一张卡加内边距。
-   内距按「这里会盖一张牌」留足（下面三个变量）：盖牌错开并转出去的那一块天生就在
-   托盘里，拾取叠上来时托盘不跳、牌也不出边框。 */
+/* 屉：卡右侧的托盘；道具单行排开，宽随件数长，高是一张卡加内边距。
+   `left` 让出把儿占的那一段（`stageView.ts` 的 `CARD_TRAY_GAP`）。
+   与卡对齐的是屉里的道具，不是托盘外框：托盘往上让出一个内距，卡的上沿就是道具的上沿。
+   盖着牌时把内距按盖牌错开的那一块让出来（`--planned`）：牌不上进托盘边框，
+   没有盖牌时托盘就贴着道具卡，不留空档。 */
 .anchor-tray {
+  --tray-pad: 12px;
   --tray-card-w: calc(var(--hand-card-w) * var(--stage-card-scale));
   --cover-dx: calc(var(--tray-card-w) * 0.2);
   --cover-dy: calc(var(--tray-card-w) * 0.5);
   --cover-slack: calc(var(--tray-card-w) * 0.1);
   position: absolute;
-  left: calc(100% + 12px);
-  top: 50%;
+  left: calc(100% + 56px);
+  top: calc(-1 * var(--tray-pad));
   display: flex;
   gap: 12px;
-  padding: 12px calc(12px + var(--cover-dx) + var(--cover-slack))
-    calc(12px + var(--cover-dy) + var(--cover-slack)) 12px;
+  padding: var(--tray-pad);
   border: 1px solid var(--line);
   border-radius: 20px;
   background:
@@ -124,7 +166,11 @@
     inset 0 1px 0 rgb(230 237 243 / 6%),
     inset 0 26px 50px rgb(0 0 0 / 50%),
     0 18px 36px rgb(0 0 0 / 35%);
-  transform: translateY(-50%);
+}
+
+.anchor-tray--planned {
+  padding-right: calc(var(--tray-pad) + var(--cover-dx) + var(--cover-slack));
+  padding-bottom: calc(var(--tray-pad) + var(--cover-dy) + var(--cover-slack));
 }
 
 .stage-canvas .anchor-tray__item {
