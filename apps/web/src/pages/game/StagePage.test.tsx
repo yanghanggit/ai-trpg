@@ -216,46 +216,8 @@ describe("StagePage", () => {
     });
 
     expect(screen.getByRole("button", { name: "拾骨人伊莱 · 等待" })).toBeInTheDocument();
-    // 别的车道不挤进这颗键；完整名单在「即将行动」里看。
+    // 别的车道不挤进这颗键。
     expect(screen.queryByText("??")).not.toBeInTheDocument();
-  });
-
-  it("小键说清这一按推谁：键上装不下的名字都在这里", () => {
-    renderGame("active", {
-      order: orderWithLanes(gameOrders["dark-fantasy:crow-grave"]?.graveyard, [
-        { actorId: "a2", laneId: "st1" },
-        { actorId: "x9", laneId: "st2" },
-      ]),
-      play: { pending: false, onStep: vi.fn() },
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "即将行动" }));
-    const dialog = screen.getByRole("dialog", { name: "即将行动" });
-    expect(dialog).toHaveTextContent("2 人");
-    expect(within(dialog).getByText("收尸人卡尔")).toBeInTheDocument();
-    // 本舞台写舞台名，别处只写「别处」。
-    expect(within(dialog).getByText("鸦葬岗")).toBeInTheDocument();
-    expect(within(dialog).getByText("别处")).toBeInTheDocument();
-    expect(within(dialog).getByText("??")).toBeInTheDocument();
-  });
-
-  it("轮到我时：键上只有我的计划，小键里仍看得到别人在等", () => {
-    renderGame("active", {
-      order: orderWithLanes(gameOrders["dark-fantasy:crow-grave"]?.graveyard, [
-        { actorId: "a1", laneId: "st1" },
-        { actorId: "x9", laneId: "st2" },
-      ]),
-      draft: EMPTY_DRAFT,
-      play: { pending: false, onStep: vi.fn() },
-    });
-
-    expect(screen.getByRole("button", { name: "拾骨人伊莱 · 等待" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "即将行动" }));
-    const dialog = screen.getByRole("dialog", { name: "即将行动" });
-    // 我那一行标「你」，另一条车道的人也在。
-    expect(within(dialog).getByText("拾骨人伊莱")).toBeInTheDocument();
-    expect(within(dialog).getByText("你")).toBeInTheDocument();
-    expect(within(dialog).getByText("??")).toBeInTheDocument();
   });
 
   it("「主角」卡保留独立语义：视觉与道具卡同一套", () => {

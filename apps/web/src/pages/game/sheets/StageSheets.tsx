@@ -3,7 +3,6 @@ import type { ActionOrder } from "../../../features/action-order/useActionOrder"
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
 import type { TrueNames } from "../../../features/games/useStageRoster";
-import { describeStepActors } from "../../../features/turns/stepActors";
 import NpcActorDetail from "../actors/NpcActorDetail";
 import PlayerActorDetail from "../actors/PlayerActorDetail";
 import type { Card } from "../deck/card";
@@ -22,7 +21,6 @@ import MenuDialog, { type MenuChoice } from "./MenuDialog";
 import OrderProjectionDialog from "./OrderProjectionDialog";
 import RenameDialog from "./RenameDialog";
 import SettingsDialog from "./SettingsDialog";
-import StepActorsDialog from "./StepActorsDialog";
 import { isLayerSheet, type Sheet, sheetOfCard } from "./useSheets";
 
 type Item = GameView["viewer"]["items"][number];
@@ -183,18 +181,6 @@ export default function StageSheets({
           <Dialog title="称呼" onClose={onClose}>
             <NamesPanel view={view} trueNameOf={trueNames?.ofHandle ?? null} />
           </Dialog>
-        );
-      case "stepActors":
-        return (
-          <StepActorsDialog
-            actors={describeStepActors(
-              order?.nextActors,
-              stage.actors,
-              { actorId: viewer.actorId, stageId: stage.id, stageName: stage.name },
-              trueNames?.ofAnyActor ?? null,
-            )}
-            onClose={onClose}
-          />
         );
       case "orderProjection":
         return (

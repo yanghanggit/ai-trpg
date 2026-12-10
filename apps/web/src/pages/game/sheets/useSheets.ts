@@ -21,8 +21,6 @@ export type Sheet =
   | { kind: "settings" }
   | { kind: "menu" }
   | { kind: "deck" }
-  // 这一按会推谁：运行键旁边那颗小键打开，不受「键上只写得下三个」的限制。
-  | { kind: "stepActors" }
   // 顺位投影：打开时的画布决定 `surface`。
   | { kind: "orderProjection"; surface: "stage" | "world" }
   | { kind: "exit"; node: MapNode }

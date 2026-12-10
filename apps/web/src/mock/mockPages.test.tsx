@@ -388,15 +388,6 @@ describe("mock 目录", () => {
     const key = screen.getByRole("button", { name: "温娜 · ?? ×2 · 行动" });
     expect(key.getAttribute("title")).toBe("按下去走他们这几步");
 
-    // 键上装不下全名，小键里一个个列出来。
-    fireEvent.click(screen.getByRole("button", { name: "即将行动" }));
-    const dialog = screen.getByRole("dialog", { name: "即将行动" });
-    expect(dialog).toHaveTextContent("3 人");
-    expect(within(dialog).getByText("温娜")).toBeInTheDocument();
-    expect(within(dialog).getByText("炉厅")).toBeInTheDocument();
-    expect(within(dialog).getAllByText("??")).toHaveLength(2);
-    expect(within(dialog).getAllByText("别处")).toHaveLength(2);
-
     // 锚点上有道具：每件一张卡，单行摊在卡右侧的屉里。
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     const hearth = within(canvas).getByRole("button", { name: "交互点 炉膛 · 上面 2 件" });

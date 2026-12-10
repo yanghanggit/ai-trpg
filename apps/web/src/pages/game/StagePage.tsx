@@ -426,23 +426,13 @@ export default function StagePage({
               onSelectRow={deck.setActiveRow}
               play={
                 play === undefined ? null : (
-                  <div className="seat-console__play">
-                    <button
-                      type="button"
-                      className="seat-console__who"
-                      aria-label="即将行动"
-                      onClick={() => open({ kind: "stepActors" })}
-                    >
-                      <span aria-hidden="true">⚑</span>
-                    </button>
-                    <PlayKey
-                      tone={playTone}
-                      parts={playParts}
-                      title={playHint}
-                      pending={play.pending}
-                      onPress={step}
-                    />
-                  </div>
+                  <PlayKey
+                    tone={playTone}
+                    parts={playParts}
+                    title={playHint}
+                    pending={play.pending}
+                    onPress={step}
+                  />
                 )
               }
             />
