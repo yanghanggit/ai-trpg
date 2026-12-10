@@ -700,6 +700,28 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       });
       expect(escaped.statusCode).toBe(404);
 
+      // 分叉：源局不动，新局归源局的局主（运维代跑也一样）。
+      const forked = await app.inject({
+        method: "POST",
+        url: `/api/v1/games/${SLUG}/snapshots/${snapshotId}/restore`,
+        headers: adminAuth,
+        payload: { slug: `api-fork-${Date.now()}` },
+      });
+      expect(forked.statusCode).toBe(200);
+      const forkedBody = forked.json() as {
+        from: { snapshotId: string; game: string };
+        game: { id: string; slug: string };
+      };
+      expect(forkedBody.from).toMatchObject({ snapshotId, game: SLUG });
+      expect(forkedBody.game.id).not.toBe("");
+
+      const forkedView = await app.inject({
+        method: "GET",
+        url: `/api/v1/games/${forkedBody.game.slug}`,
+        headers: auth,
+      });
+      expect(forkedView.statusCode).toBe(200);
+
       const missing = await app.inject({
         method: "GET",
         url: `/api/v1/games/${SLUG}/snapshots/nope`,

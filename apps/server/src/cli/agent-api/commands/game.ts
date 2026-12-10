@@ -8,7 +8,7 @@
 import { readFile } from "node:fs/promises";
 import type { Command } from "commander";
 import { z } from "zod";
-import { gameOption, optionalOption, positiveIntArg } from "../../args";
+import { gameOption, optionalOption, positiveIntArg, requiredOption } from "../../args";
 import { UsageError } from "../../errors";
 import { addApiCommand } from "../command";
 
@@ -214,6 +214,39 @@ export function registerGameCommands(program: Command): void {
         method: "POST",
         path: `/games/${encodeURIComponent(input.game)}/snapshot`,
         body: input.root === undefined ? {} : { root: input.root },
+      })) as Record<string, unknown>,
+  });
+
+  addApiCommand(program, {
+    name: "snapshot-restore",
+    group: GROUP,
+    summary: "从一份快照分叉出一局新游戏（源局不动）",
+    options: [
+      gameOption(),
+      requiredOption(
+        "--snapshot <snapshotId>",
+        "快照 id，即 snapshot 命令返回的 manifest.snapshotId",
+      ),
+      optionalOption("--name <gameName>", "新局名，默认用快照里的局名"),
+      optionalOption("--slug <slug>", "新局 slug，默认由局名与 gameId 派生"),
+      optionalOption("--root <dir>", "快照根目录，默认服务端仓库 var 下"),
+    ],
+    schema: z.object({
+      game: z.string(),
+      snapshot: z.string().trim().min(1, "需要 --snapshot <snapshotId>"),
+      name: z.string().trim().min(1).optional(),
+      slug: z.string().trim().min(1).optional(),
+      root: z.string().trim().min(1).optional(),
+    }),
+    run: async (input, client) =>
+      (await client.call({
+        method: "POST",
+        path: `/games/${encodeURIComponent(input.game)}/snapshots/${encodeURIComponent(input.snapshot)}/restore`,
+        body: {
+          ...(input.name === undefined ? {} : { name: input.name }),
+          ...(input.slug === undefined ? {} : { slug: input.slug }),
+          ...(input.root === undefined ? {} : { root: input.root }),
+        },
       })) as Record<string, unknown>,
   });
 

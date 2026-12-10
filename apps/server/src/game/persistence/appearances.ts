@@ -57,6 +57,13 @@ export type AppearanceInput =
       inputMessage: string;
       /** 这次是命中已有快照（没调模型）还是新生成。 */
       reused: boolean;
+    }
+  | {
+      /** 从快照分叉时原样搬回的文本，不重算：重算会改掉快照那一刻的样子。 */
+      source: "restore";
+      snapshotId: string;
+      sourceGameId: string;
+      contentVersion: string;
     };
 
 export type AppearanceWrite = {

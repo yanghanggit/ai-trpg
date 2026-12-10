@@ -31,6 +31,7 @@ const actorMemory: AgentMemoryState = {
   ownerId: "actor-1",
   name: "奥德里克",
   contextUsageRatio: 0.42,
+  openingKinds: ["actor_opening_observation"],
   messages: [
     {
       sequence: 1,

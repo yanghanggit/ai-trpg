@@ -62,7 +62,7 @@ export async function storyOp(
 }
 
 /** 产物落在哪个目录：由「建局者用户名 + 局 slug」决定，和写入口径一致。 */
-async function artifactScope(
+export async function artifactScope(
   db: Database,
   gameRef: string,
 ): Promise<{ slug: string; username: string }> {

@@ -29,6 +29,7 @@ export function assertActorSummaryKnown(
     ownerId: owner.ownerId,
     name: owner.name,
     contextUsageRatio: 0,
+    openingKinds: [],
     messages: [
       {
         sequence: 1,

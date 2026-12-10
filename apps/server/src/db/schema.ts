@@ -329,7 +329,7 @@ export const appearances = pgTable(
       .references(() => actorSignatures.id, { onDelete: "cascade" }),
     /** 最终渲染值；原 appearance 字符串。 */
     text: text("text").notNull(),
-    /** 来源：seed（预编译）/ runtime（运行时 LLM）。 */
+    /** 来源：seed（预编译）/ runtime（运行时 LLM）/ restore（从快照分叉时原样搬回）。 */
     source: text("source").notNull(),
     /**
      * 锁定公式的输入哈希：`f(stylePack, form, worn[], conditions)`。
@@ -382,7 +382,7 @@ export const actorConditions = pgTable(
     surface: text("surface"),
     /** 结构：身体轮廓与支撑关系上的变化。 */
     structure: text("structure"),
-    /** 来源：seed（开局空条件）/ runtime（推理）。 */
+    /** 来源：seed（开局空条件）/ runtime（推理）/ restore（从快照分叉时原样搬回）。 */
     source: text("source").notNull(),
     /** 生成那一刻的输入快照；结构见 `ConditionInput`。 */
     input: jsonb("input").$type<ConditionInput>().notNull(),

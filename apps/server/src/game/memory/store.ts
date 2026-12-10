@@ -293,6 +293,7 @@ function toMemoryState(memory: MemoryRow, rows: readonly MessageRow[]): AgentMem
     ownerId: memory.ownerId,
     name: memory.name,
     contextUsageRatio: memory.contextUsageRatio,
+    openingKinds: memory.openingKinds,
     messages: rows.map(toMemoryMessageState),
   };
 }

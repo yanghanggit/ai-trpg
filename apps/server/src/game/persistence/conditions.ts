@@ -57,7 +57,7 @@ export type ConditionWrite = {
   posture: string | null;
   surface: string | null;
   structure: string | null;
-  source: "seed" | "runtime";
+  source: "seed" | "runtime" | "restore";
   input: ConditionInput;
   now: Date;
 };

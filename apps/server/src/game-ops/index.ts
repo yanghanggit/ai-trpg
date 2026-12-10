@@ -18,6 +18,7 @@ export * from "./graph";
 export * from "./inspect";
 export * from "./play";
 export * from "./prompts";
+export * from "./restore";
 export * from "./services";
 export * from "./trace";
 export * from "./turn-jobs";

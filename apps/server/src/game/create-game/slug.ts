@@ -1,5 +1,4 @@
 import { GameError } from "../errors";
-import type { CreateGameInput } from "./types";
 
 /**
  * 建局时的 slug 规则。
@@ -18,7 +17,7 @@ function slugify(value: string): string {
 }
 
 /** 显式 slug 只做规范化，隐式 slug 追加 gameId 前缀避免跨局重名。 */
-export function resolveSlug(input: CreateGameInput, gameId: string, gameName: string): string {
+export function resolveSlug(input: { slug?: string }, gameId: string, gameName: string): string {
   const requested = input.slug?.trim();
   const base = slugify(requested ?? gameName);
   if (requested !== undefined && base.length === 0) {

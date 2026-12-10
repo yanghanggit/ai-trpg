@@ -55,6 +55,7 @@ function memory(
     ownerId: actorId,
     name,
     contextUsageRatio: 0,
+    openingKinds: [],
     messages,
   };
 }

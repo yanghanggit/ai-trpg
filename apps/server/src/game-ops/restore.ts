@@ -1,0 +1,725 @@
+/**
+ * 从快照分叉：源局不动，另建一局可继续推进的游戏。
+ *
+ * 只还原投影里有的东西：世界状态、事件流与记忆。快照之后才有的行（顺位、回合账、
+ * 作业、接管关系）不还原；玩家端按建局口径绑回主角。
+ */
+
+import { randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import type { Database } from "../db/pool";
+import {
+  actors,
+  agentMemories,
+  agentMemoryMessages,
+  gameMessages,
+  gamePlayers,
+  games,
+  items,
+  stageItems,
+  stagePassages,
+  stages,
+  stageVisits,
+  users,
+  worlds,
+} from "../db/schema";
+import { type JsonValue, listSnapshots, loadSnapshot, type Snapshot } from "../debug/snapshot";
+import { resolveSlug } from "../game/create-game/slug";
+import { GameError } from "../game/errors";
+import { getGameState } from "../game/game-state";
+import { normalizeAffixTriggers } from "../game/kernel/affixes";
+import { toStats } from "../game/kernel/attributes";
+import type { MessagePayload } from "../game/kernel/message-payload";
+import type { StatusEffect } from "../game/kernel/status-effects";
+import type {
+  AffixTriggers,
+  CarriedActionKind,
+  EquipmentSlots,
+  FunctionPrompts,
+  GameStatus,
+  InnateActionKind,
+  ItemKind,
+  StageActionKind,
+  StageVariable,
+  WorldActionKind,
+} from "../game/kernel/types";
+import type { AgentMemoryState } from "../game/memory";
+import type { GameplayRules } from "../game/numbers/rules";
+import { bindActorControl } from "../game/persistence/actor-controls";
+import { recordAppearance } from "../game/persistence/appearances";
+import { recordConditions } from "../game/persistence/conditions";
+import { upsertSignatureName } from "../game/persistence/signature-names";
+import { insertSignature } from "../game/persistence/signatures";
+import { artifactScope } from "./artifacts";
+
+/**
+ * 快照的读取口径：id、归属与判别字段逐项校验；行内的 JSON 叶子（属性、词缀、
+ * 效果、规则、参数）按列类型原样搬回，不再二次校验。
+ */
+const uuid = z.uuid();
+const moment = z.iso.datetime();
+const statsSchema = z.record(z.string(), z.number());
+const jsonObject = z.record(z.string(), z.unknown());
+
+const itemSchema = z.object({
+  id: uuid,
+  seq: z.number().int().nonnegative(),
+  key: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string(),
+  kind: z.enum(["weapon", "armor", "accessory", "consumable", "valuable", "material"]),
+  source: z.string().nullable().optional(),
+  count: z.number().int(),
+  stats: statsSchema,
+  maxTargets: z.number().int().positive(),
+  affixes: jsonObject,
+  actions: z.array(z.string()),
+  appearsInAppearance: z.boolean(),
+});
+
+const anchorSchema = z.object({
+  key: z.string().min(1),
+  label: z.string().min(1),
+  description: z.string().optional(),
+  items: z.array(itemSchema),
+});
+
+const actorSchema = z.object({
+  id: uuid,
+  seq: z.number().int().nonnegative(),
+  key: z.string().min(1),
+  name: z.string().min(1),
+  profile: z.string(),
+  appearance: z.object({ id: uuid, text: z.string() }),
+  conditions: z.object({
+    id: uuid,
+    key: z.string().min(1),
+    life: z.enum(["alive", "dead"]),
+    cause: z.string().nullable(),
+    posture: z.string().nullable(),
+    surface: z.string().nullable(),
+    structure: z.string().nullable(),
+  }),
+  signature: z.object({
+    id: uuid,
+    seq: z.number().int().nonnegative(),
+    form: z.string().min(1),
+  }),
+  stats: statsSchema,
+  hp: z.number().int(),
+  concealed: z.boolean(),
+  isDefaultPlayerActor: z.boolean(),
+  equipment: z.record(z.string(), z.string()),
+  appearanceStale: z.boolean(),
+  statusEffects: z.array(jsonObject),
+  knowledgeAccess: z.array(z.string()),
+  items: z.array(itemSchema),
+  actions: z.array(z.string()),
+});
+
+const stageSchema = z.object({
+  id: uuid,
+  seq: z.number().int().nonnegative(),
+  key: z.string().min(1),
+  name: z.string().min(1),
+  profile: z.string(),
+  environment: z.string(),
+  anchors: z.array(anchorSchema),
+  variables: z.array(jsonObject),
+  ordinal: z.number().int(),
+  teleportBlocked: z.boolean(),
+  actors: z.array(actorSchema),
+  actions: z.array(z.string()),
+});
+
+const passageSchema = z.object({
+  id: uuid,
+  fromStageId: uuid,
+  toStageId: uuid,
+  fromAnchorKey: z.string().min(1),
+  toAnchorKey: z.string().min(1),
+  forward: z.enum(["open", "sealed", "none"]),
+  backward: z.enum(["open", "sealed", "none"]),
+});
+
+const messageSchema = z.object({
+  id: uuid,
+  sequence: z.number().int().nonnegative(),
+  clock: z.number().int().nonnegative(),
+  kind: z.string().min(1),
+  stageId: uuid.nullable(),
+  sourceActorId: uuid.nullable(),
+  targetActorId: uuid.nullable(),
+  payload: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])),
+  content: z.string(),
+  createdAt: moment,
+});
+
+const stateSchema = z.object({
+  game: z.object({
+    id: uuid,
+    name: z.string().min(1),
+    slug: z.string().min(1),
+    status: z.enum(["active", "closed"]),
+    contentVersion: z.string().min(1),
+    version: z.number().int().nonnegative(),
+    clock: z.number().int().nonnegative(),
+    createdAt: moment,
+    updatedAt: moment,
+  }),
+  player: z.object({
+    id: uuid,
+    userId: uuid,
+    username: z.string().min(1),
+    displayName: z.string(),
+    role: z.string().min(1),
+  }),
+  world: z.object({
+    id: uuid,
+    seq: z.number().int().nonnegative(),
+    name: z.string().min(1),
+    contentKey: z.string().min(1),
+    profile: z.string(),
+    campaignSetting: z.string(),
+    globalRules: z.string(),
+    functionPrompts: z.record(z.string(), z.string()),
+    gameplayRules: jsonObject,
+    actions: z.array(z.string()),
+    stages: z.array(stageSchema),
+    passages: z.array(passageSchema),
+  }),
+  signatureNames: z.array(
+    z.object({
+      observerActorId: uuid,
+      signatureId: uuid,
+      name: z.string().min(1),
+      source: z.enum(["content", "self"]),
+      learnedStageId: uuid.nullable(),
+    }),
+  ),
+  visits: z.array(
+    z.object({
+      actorId: uuid,
+      stageId: uuid,
+      firstVisitedAt: moment,
+      lastVisitedAt: moment,
+    }),
+  ),
+  messages: z.array(messageSchema),
+});
+
+type SnapshotState = z.infer<typeof stateSchema>;
+type SnapshotItem = z.infer<typeof itemSchema>;
+
+const memorySchema = z.object({
+  id: z.string().min(1),
+  ownerType: z.enum(["actor", "stage", "world"]),
+  ownerId: uuid,
+  name: z.string().min(1),
+  contextUsageRatio: z.number(),
+  /** 旧快照没有这一项：缺省按「开场还没写过」处理，与压缩前的行为一致。 */
+  openingKinds: z.array(z.string()).optional(),
+  messages: z.array(
+    z.object({
+      sequence: z.number().int().nonnegative(),
+      type: z.enum(["system", "human", "ai", "tool"]),
+      content: z.string(),
+      toolCallId: z.string().nullish(),
+      toolCalls: z.unknown().optional(),
+      metadata: z.unknown().optional(),
+      createdAt: moment,
+    }),
+  ),
+});
+
+export type RestoreSnapshotInput = {
+  /** 新局的局主用户名；缺省沿用快照里的局主。 */
+  username?: string;
+  /** 新局名；缺省沿用快照里的局名。 */
+  name?: string;
+  /** 新局 slug；缺省由局名与 gameId 派生。 */
+  slug?: string;
+};
+
+export type RestoreSnapshotOptions = {
+  /** 快照根目录；缺省与 `snapshot` 命令同一口径。 */
+  root?: string;
+  now?: Date;
+};
+
+export type RestoreSnapshotResult = {
+  from: {
+    /** 源局 slug。 */
+    game: string;
+    snapshotId: string;
+    /** 源局 id；手工建的快照可能没有。 */
+    gameId: string | null;
+    contentVersion: string | null;
+    createdAt: string;
+  };
+  path: string;
+  game: {
+    id: string;
+    slug: string;
+    name: string;
+    status: GameStatus;
+    contentVersion: string;
+    clock: number;
+    createdAt: string;
+    updatedAt: string;
+  };
+};
+
+/** 分叉后的两局各自可写；事件流里的实体引用跟着换。 */
+export async function restoreSnapshotOp(
+  db: Database,
+  gameRef: string,
+  snapshotId: string,
+  input: RestoreSnapshotInput = {},
+  options: RestoreSnapshotOptions = {},
+): Promise<RestoreSnapshotResult> {
+  const scope = await artifactScope(db, gameRef);
+  const listed = await listSnapshots({
+    user: scope.username,
+    game: scope.slug,
+    ...(options.root === undefined ? {} : { root: options.root }),
+  });
+  const found = listed.find((row) => row.manifest.snapshotId === snapshotId);
+  if (found === undefined) {
+    throw new GameError("not_found", `快照不存在: ${snapshotId}`);
+  }
+
+  const snapshot = await loadSnapshot(found.path);
+  const state = parseState(snapshot);
+  const memories = parseMemories(snapshot);
+  const now = options.now ?? new Date();
+
+  const username = input.username ?? state.player.username;
+  const [owner] = await db.select().from(users).where(eq(users.username, username)).limit(1);
+  if (owner === undefined) {
+    throw new GameError("not_found", `用户不存在: ${username}`);
+  }
+
+  const gameId = randomUUID();
+  const gameName = input.name?.trim() || state.game.name;
+  const slug = resolveSlug(
+    { ...(input.slug === undefined ? {} : { slug: input.slug }) },
+    gameId,
+    gameName,
+  );
+  const [clash] = await db
+    .select({ id: games.id })
+    .from(games)
+    .where(and(eq(games.ownerId, owner.id), eq(games.slug, slug)))
+    .limit(1);
+  if (clash !== undefined) {
+    throw new GameError("invalid_action", `slug 已被占用: ${slug}`);
+  }
+
+  // 先配齐新旧 id 映射再写行：事件流重写只能查表，不能顺手造 id。
+  const ids = new Map<string, string>();
+  registerIds(state, ids);
+  const remap = (old: string): string => {
+    const mapped = ids.get(old);
+    if (mapped === undefined) {
+      throw new GameError("invalid_state", `快照引用了不在快照里的实体: ${old}`);
+    }
+    return mapped;
+  };
+
+  await db.transaction(async (tx) => {
+    const playerId = randomUUID();
+    await tx.insert(games).values({
+      id: gameId,
+      ownerId: owner.id,
+      slug,
+      name: gameName,
+      status: "active",
+      contentVersion: state.game.contentVersion,
+      version: 0,
+      clock: state.game.clock,
+      entitySeq: highestEntitySeq(state),
+      createdAt: now,
+      updatedAt: now,
+    });
+    await tx.insert(gamePlayers).values({
+      id: playerId,
+      gameId,
+      userId: owner.id,
+      role: state.player.role,
+    });
+
+    const worldId = remap(state.world.id);
+    await tx.insert(worlds).values({
+      id: worldId,
+      seq: state.world.seq,
+      gameId,
+      name: state.world.name,
+      contentKey: state.world.contentKey,
+      profile: state.world.profile,
+      campaignSetting: state.world.campaignSetting,
+      globalRules: state.world.globalRules,
+      functionPrompts: state.world.functionPrompts as unknown as FunctionPrompts,
+      gameplayRules: state.world.gameplayRules as unknown as GameplayRules,
+      actions: state.world.actions as unknown as WorldActionKind[],
+    });
+
+    for (const stage of state.world.stages) {
+      await tx.insert(stages).values({
+        id: remap(stage.id),
+        seq: stage.seq,
+        worldId,
+        key: stage.key,
+        name: stage.name,
+        profile: stage.profile,
+        environment: stage.environment,
+        anchors: stage.anchors.map(({ key, label, description }) => ({
+          key,
+          label,
+          ...(description === undefined ? {} : { description }),
+        })),
+        actions: stage.actions as unknown as StageActionKind[],
+        variables: stage.variables as unknown as StageVariable[],
+        teleportBlocked: stage.teleportBlocked,
+        ordinal: stage.ordinal,
+      });
+    }
+
+    for (const passage of state.world.passages) {
+      await tx.insert(stagePassages).values({
+        id: randomUUID(),
+        worldId,
+        fromStageId: remap(passage.fromStageId),
+        toStageId: remap(passage.toStageId),
+        fromAnchorKey: passage.fromAnchorKey,
+        toAnchorKey: passage.toAnchorKey,
+        forward: passage.forward,
+        backward: passage.backward,
+      });
+    }
+
+    for (const stage of state.world.stages) {
+      for (const actor of stage.actors) {
+        const actorId = remap(actor.id);
+        await tx.insert(actors).values({
+          id: actorId,
+          seq: actor.seq,
+          stageId: remap(stage.id),
+          key: actor.key,
+          name: actor.name,
+          profile: actor.profile,
+          stats: toStats(actor.stats),
+          hp: actor.hp,
+          // 尸体在快照里已收过尾：不标这一位，分叉局会再演一遍。
+          deathSettledAt: actor.conditions.life === "dead" ? now : null,
+          isDefaultPlayerActor: actor.isDefaultPlayerActor,
+          concealed: actor.concealed,
+          equipment: actor.equipment as EquipmentSlots,
+          appearanceStale: actor.appearanceStale,
+          statusEffects: actor.statusEffects as unknown as StatusEffect[],
+          knowledgeAccess: actor.knowledgeAccess,
+          actions: actor.actions as unknown as InnateActionKind[],
+          createdAt: now,
+          updatedAt: now,
+        });
+
+        await insertSignature(tx, {
+          id: remap(actor.signature.id),
+          seq: actor.signature.seq,
+          actorId,
+          form: actor.signature.form,
+        });
+        // 外观原样搬回，不重算：重算会改掉快照那一刻的样子。
+        await recordAppearance(tx, {
+          gameId,
+          actorId,
+          text: actor.appearance.text,
+          input: {
+            source: "restore",
+            snapshotId: found.manifest.snapshotId,
+            sourceGameId: state.game.id,
+            contentVersion: state.game.contentVersion,
+          },
+          now,
+        });
+        await recordConditions(tx, {
+          gameId,
+          actorId,
+          key: actor.conditions.key,
+          life: actor.conditions.life,
+          cause: actor.conditions.cause,
+          posture: actor.conditions.posture,
+          surface: actor.conditions.surface,
+          structure: actor.conditions.structure,
+          source: "restore",
+          input: {
+            task: "restore",
+            form: actor.signature.form,
+            cause: actor.conditions.cause,
+            memoryCursor: "-",
+            contentVersion: state.game.contentVersion,
+            model: null,
+          },
+          now,
+        });
+
+        for (const item of actor.items) {
+          await tx.insert(items).values({ ...itemValues(item), id: remap(item.id), actorId });
+        }
+      }
+    }
+
+    for (const stage of state.world.stages) {
+      for (const anchor of stage.anchors) {
+        for (const item of anchor.items) {
+          await tx.insert(stageItems).values({
+            ...itemValues(item),
+            id: remap(item.id),
+            stageId: remap(stage.id),
+            anchorKey: anchor.key,
+          });
+        }
+      }
+    }
+
+    for (const entry of state.signatureNames) {
+      await upsertSignatureName(
+        tx,
+        {
+          gameId,
+          observerActorId: remap(entry.observerActorId),
+          signatureId: remap(entry.signatureId),
+          name: entry.name,
+          source: entry.source,
+          learnedStageId: entry.learnedStageId === null ? null : remap(entry.learnedStageId),
+        },
+        now,
+      );
+    }
+
+    for (const visit of state.visits) {
+      await tx.insert(stageVisits).values({
+        id: randomUUID(),
+        gameId,
+        actorId: remap(visit.actorId),
+        stageId: remap(visit.stageId),
+        // 到访顺序由时间戳决定，原样搬回。
+        firstVisitedAt: new Date(visit.firstVisitedAt),
+        lastVisitedAt: new Date(visit.lastVisitedAt),
+      });
+    }
+
+    const messageRows = state.messages.map((message) => ({
+      id: randomUUID(),
+      gameId,
+      sequence: message.sequence,
+      clock: message.clock,
+      kind: message.kind,
+      stageId: message.stageId === null ? null : remap(message.stageId),
+      sourceActorId: message.sourceActorId === null ? null : remap(message.sourceActorId),
+      targetActorId: message.targetActorId === null ? null : remap(message.targetActorId),
+      payload: remapPayload(message.payload, ids),
+      content: message.content,
+      createdAt: new Date(message.createdAt),
+    }));
+    for (const chunk of chunked(messageRows, 200)) {
+      await tx.insert(gameMessages).values(chunk);
+    }
+
+    for (const memory of memories) {
+      const memoryId = randomUUID();
+      await tx.insert(agentMemories).values({
+        id: memoryId,
+        gameId,
+        ownerType: memory.ownerType,
+        ownerId: remap(memory.ownerId),
+        name: memory.name,
+        contextUsageRatio: memory.contextUsageRatio,
+        openingKinds: memory.openingKinds ?? [],
+        createdAt: now,
+        updatedAt: now,
+      });
+      const rows = memory.messages.map((message) => ({
+        id: randomUUID(),
+        memoryId,
+        sequence: message.sequence,
+        type: message.type,
+        content: message.content,
+        toolCallId: message.toolCallId ?? null,
+        toolCalls: (message.toolCalls ?? null) as JsonValue | null,
+        metadata: (message.metadata ?? null) as JsonValue | null,
+        createdAt: new Date(message.createdAt),
+      }));
+      for (const chunk of chunked(rows, 200)) {
+        await tx.insert(agentMemoryMessages).values(chunk);
+      }
+    }
+
+    // 接管关系不进快照：按建局口径把玩家端绑回主角。
+    const protagonist = allActors(state).find((actor) => actor.isDefaultPlayerActor);
+    if (protagonist !== undefined) {
+      await bindActorControl(tx, {
+        gameId,
+        playerId,
+        actorId: remap(protagonist.id),
+        name: protagonist.name,
+      });
+    }
+  });
+
+  const restored = await getGameState(db, gameId);
+  return {
+    from: {
+      game: scope.slug,
+      snapshotId: found.manifest.snapshotId,
+      gameId: found.manifest.gameId ?? null,
+      contentVersion: found.manifest.contentVersion ?? null,
+      createdAt: found.manifest.createdAt,
+    },
+    path: found.path,
+    game: restored.game,
+  };
+}
+
+function parseState(snapshot: Snapshot): SnapshotState {
+  const parsed = stateSchema.safeParse(snapshot.world);
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    const where =
+      first === undefined ? "" : `（${first.path.join(".") || "根"}：${first.message}）`;
+    throw new GameError("invalid_state", `快照状态不合法，无法分叉${where}`);
+  }
+  if (parsed.data.world.stages.length === 0) {
+    throw new GameError("invalid_state", "快照里没有舞台，无法分叉");
+  }
+  return parsed.data;
+}
+
+/**
+ * 记忆是分叉的必要条件：缺了它重建的局跑不了回合（agent 没有 system prompt），
+ * 所以直接拒绝，而不是造一局第一回合就崩的游戏。
+ */
+function parseMemories(snapshot: Snapshot): AgentMemoryState[] {
+  const entries = Object.entries(snapshot.parts).filter(
+    ([path]) =>
+      path.startsWith("memories/") && path.endsWith(".json") && !path.endsWith(".meta.json"),
+  );
+  if (entries.length === 0) {
+    throw new GameError(
+      "invalid_state",
+      "快照不含记忆（memories/），无法分叉；请用 snapshot 命令生成的数据库快照",
+    );
+  }
+  return entries.map(([path, value]) => {
+    const parsed = memorySchema.safeParse(value);
+    if (!parsed.success) {
+      throw new GameError("invalid_state", `快照里的记忆不合法: ${path}`);
+    }
+    return {
+      ...parsed.data,
+      openingKinds: parsed.data.openingKinds ?? [],
+      messages: parsed.data.messages.map((message) => ({
+        ...message,
+        toolCallId: message.toolCallId ?? undefined,
+      })),
+    };
+  });
+}
+
+/** 分叉不沿用任何 id：两局的实体引用不能混。 */
+function registerIds(state: SnapshotState, ids: Map<string, string>): void {
+  const register = (old: string): void => {
+    if (!ids.has(old)) {
+      ids.set(old, randomUUID());
+    }
+  };
+  register(state.game.id);
+  register(state.world.id);
+  for (const stage of state.world.stages) {
+    register(stage.id);
+    for (const anchor of stage.anchors) {
+      for (const item of anchor.items) {
+        register(item.id);
+      }
+    }
+    for (const actor of stage.actors) {
+      register(actor.id);
+      register(actor.signature.id);
+      for (const item of actor.items) {
+        register(item.id);
+      }
+    }
+  }
+}
+
+/** 投影里没有 entitySeq；取现有序号的最大值继续发号。 */
+function highestEntitySeq(state: SnapshotState): number {
+  let highest = state.world.seq;
+  for (const stage of state.world.stages) {
+    highest = Math.max(highest, stage.seq);
+    for (const anchor of stage.anchors) {
+      for (const item of anchor.items) {
+        highest = Math.max(highest, item.seq);
+      }
+    }
+    for (const actor of stage.actors) {
+      highest = Math.max(highest, actor.seq, actor.signature.seq);
+      for (const item of actor.items) {
+        highest = Math.max(highest, item.seq);
+      }
+    }
+  }
+  return highest;
+}
+
+function allActors(state: SnapshotState): z.infer<typeof actorSchema>[] {
+  return state.world.stages.flatMap((stage) => stage.actors);
+}
+
+/** 道具行的公共列；`items` 与 `stage_items` 只差归属列。 */
+function itemValues(item: SnapshotItem) {
+  return {
+    seq: item.seq,
+    key: item.key,
+    name: item.name,
+    description: item.description,
+    kind: item.kind as ItemKind,
+    // 只有材料会写来源；其余大类保持 null。
+    source: item.kind === "material" ? (item.source ?? null) : null,
+    count: item.count,
+    stats: toStats(item.stats),
+    maxTargets: item.maxTargets,
+    affixes: normalizeAffixTriggers(item.affixes as unknown as AffixTriggers),
+    actions: item.actions as unknown as CarriedActionKind[],
+    appearsInAppearance: item.appearsInAppearance,
+  };
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * 事件流参数里的实体 id 跟着换；认不出的 id 丢掉——那指向快照之前就已消失的实体。
+ */
+function remapPayload(payload: MessagePayload, ids: Map<string, string>): MessagePayload {
+  const remapped: MessagePayload = {};
+  for (const [key, value] of Object.entries(payload)) {
+    if (typeof value !== "string" || !UUID_PATTERN.test(value)) {
+      remapped[key] = value;
+      continue;
+    }
+    const mapped = ids.get(value);
+    if (mapped !== undefined) {
+      remapped[key] = mapped;
+    }
+  }
+  return remapped;
+}
+
+function chunked<T>(rows: readonly T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let index = 0; index < rows.length; index += size) {
+    chunks.push(rows.slice(index, index + size));
+  }
+  return chunks;
+}

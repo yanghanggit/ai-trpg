@@ -1,8 +1,10 @@
 /**
- * 建局、读状态与生命周期：`create` / `status` / `stage-map` / `snapshot` / `story` /
- * `close` / `delete`。
+ * 建局、读状态与生命周期：`create` / `snapshot-restore` / `status` / `stage-map` /
+ * `snapshot` / `story` / `close` / `delete`。
  *
  * 读命令不调用 LLM、不改状态；`create` 必须显式给出内容来源，不做隐式默认。
+ * `snapshot-restore` 从快照分叉出新局，源局不动；快照不带的东西（顺位、作业、
+ * 接管关系）不还原。
  * `close` 与 `delete` 是开发/运维手段：关闭保留档案，删除清场重建。
  */
 
@@ -24,6 +26,7 @@ import {
   readGameMessages,
   readGameState,
   readStageMap,
+  restoreSnapshotOp,
   snapshotOp,
   storyOp,
 } from "../../../game-ops";
@@ -214,6 +217,45 @@ export function registerGameCommands(program: Command, ctx: CommandContext): voi
     run: async (input, ctx) =>
       ctx.db((db) =>
         snapshotOp(db, input.game, input.root === undefined ? {} : { root: input.root }),
+      ),
+  });
+
+  addCommand(program, ctx, {
+    name: "snapshot-restore",
+    group: GROUP,
+    summary: "从一份快照分叉出一局新游戏（源局不动）",
+    options: [
+      gameOption(),
+      requiredOption(
+        "--snapshot <snapshotId>",
+        "快照 id，即 snapshot 命令返回的 manifest.snapshotId",
+      ),
+      optionalOption("--name <gameName>", "新局名，默认用快照里的局名"),
+      optionalOption("--slug <slug>", "新局 slug，默认由局名与 gameId 派生"),
+      optionalOption("--user <username>", "新局局主，默认用快照里的局主"),
+      optionalOption("--root <dir>", "快照根目录，默认仓库 var 下"),
+    ],
+    schema: z.object({
+      game: z.string(),
+      snapshot: z.string().trim().min(1, "需要 --snapshot <snapshotId>"),
+      name: z.string().trim().min(1).optional(),
+      slug: z.string().trim().min(1).optional(),
+      user: z.string().trim().min(1).optional(),
+      root: z.string().trim().min(1).optional(),
+    }),
+    run: async (input, ctx) =>
+      ctx.db((db) =>
+        restoreSnapshotOp(
+          db,
+          input.game,
+          input.snapshot,
+          {
+            ...(input.name === undefined ? {} : { name: input.name }),
+            ...(input.slug === undefined ? {} : { slug: input.slug }),
+            ...(input.user === undefined ? {} : { username: input.user }),
+          },
+          input.root === undefined ? {} : { root: input.root },
+        ),
       ),
   });
 

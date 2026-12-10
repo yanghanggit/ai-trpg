@@ -58,6 +58,7 @@ import {
   releaseControlOp,
   removeActionOrderOp,
   requireTurnContent,
+  restoreSnapshotOp,
   settleDeaths,
   snapshotOp,
   storyOp,
@@ -220,6 +221,13 @@ const compactBody = z.object({
 });
 
 const snapshotBody = z.object({ root: z.string().trim().min(1).optional() });
+
+/** 分叉的输入：归属不由参数决定，新局跟着源局的局主走。 */
+const snapshotRestoreBody = z.object({
+  name: z.string().trim().min(1).optional(),
+  slug: z.string().trim().min(1).optional(),
+  root: z.string().trim().min(1).optional(),
+});
 
 const snapshotEntrySchema = z
   .object({
@@ -733,6 +741,48 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           request.params.game,
           request.params.snapshot,
           request.query.part,
+        );
+      },
+    );
+
+    app.post(
+      "/games/:game/snapshots/:snapshot/restore",
+      {
+        schema: {
+          tags: ["games"],
+          summary: "从一份快照分叉出一局新游戏",
+          description:
+            "源局不动；新局只继承快照那一刻的世界与记忆，实体 id 全部换新。" +
+            "新局的局主跟着源局走——归属不由请求参数决定。",
+          params: snapshotParams,
+          body: snapshotRestoreBody,
+          response: {
+            200: z.object({
+              from: z.object({
+                game: z.string(),
+                snapshotId: z.string(),
+                gameId: z.string().nullable(),
+                contentVersion: z.string().nullable(),
+                createdAt: z.string(),
+              }),
+              path: z.string(),
+              game: z.record(z.string(), z.unknown()),
+            }),
+          },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameAccess(db(), request.params.game, user);
+        return restoreSnapshotOp(
+          db(),
+          request.params.game,
+          request.params.snapshot,
+          {
+            ...(request.body.name === undefined ? {} : { name: request.body.name }),
+            ...(request.body.slug === undefined ? {} : { slug: request.body.slug }),
+          },
+          request.body.root === undefined ? {} : { root: request.body.root },
         );
       },
     );

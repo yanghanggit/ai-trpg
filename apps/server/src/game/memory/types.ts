@@ -13,13 +13,18 @@ export type AgentMemoryMessageState = {
   createdAt: string;
 };
 
-/** 一个 owner（actor / stage / world）的记忆快照；`contextUsageRatio` 是压缩前的使用率。 */
+/**
+ * 一个 owner（actor / stage / world）的记忆快照；`contextUsageRatio` 是压缩前的使用率。
+ *
+ * `openingKinds` 必须进快照：缺了它，重建的局会把开场重新注入一遍。
+ */
 export type AgentMemoryState = {
   id: string;
   ownerType: string;
   ownerId: string;
   name: string;
   contextUsageRatio: number;
+  openingKinds: string[];
   messages: AgentMemoryMessageState[];
 };
 
