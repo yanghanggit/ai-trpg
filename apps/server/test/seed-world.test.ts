@@ -64,7 +64,7 @@ describe("dark fantasy seed world", () => {
       affixes: {
         strike: [
           {
-            name: "打击",
+            name: "火头砸击",
             content: "火头砸下去，造成 {{attack}} 点伤害",
             ops: [{ kind: "damage", amount: { ref: "attack" } }],
           },

@@ -36,6 +36,7 @@
     "verify": "pnpm install && pnpm gen:api && pnpm typecheck && pnpm lint && pnpm test:run && pnpm build",
     "pipeline": "pnpm verify && pnpm dev",
     "check:ports": "node scripts/check-ports.mjs",
+    "check:names": "pnpm --filter @ai-trpg/server check:names",
     "db:generate": "pnpm --filter @ai-trpg/server db:generate",
     "db:migrate": "pnpm --filter @ai-trpg/server db:migrate",
     "db:check": "pnpm --filter @ai-trpg/server db:check",

@@ -4,6 +4,7 @@ import { effectChangeText, type StageEventMetadata } from "../../kernel/observat
 import { effectIsVisible, type StatusEffect } from "../../kernel/status-effects";
 import type { StageAction, StageEffectOutcome } from "../../kernel/types";
 import { appendWorldNotification } from "../../memory/world-channel";
+import { claimGlobalName } from "../../name-integrity";
 import { appendSelfObservation, appendStageMemory } from "../../observations";
 import { setActorStatusEffects } from "../../persistence/actors";
 import { openPassage } from "../../persistence/edges";
@@ -72,6 +73,14 @@ async function applyStatusEffectChange(
 ): Promise<StageEffectOutcome> {
   const { gameId, stage, change, effectState, trace } = input;
   const { actor, effect } = change;
+  // 状态效果按 key 判定义；同名不同 key 在这里拒绝。
+  await claimGlobalName(tx, {
+    gameId,
+    kind: "statusEffect",
+    name: effect.name,
+    definitionKey: `status:${effect.key}`,
+    errorCode: "invalid_action",
+  });
   const current = effectState.get(actor.id) ?? [...actor.statusEffects];
   const carried = current.find((item) => item.key === effect.key);
   const refresh = carried !== undefined;

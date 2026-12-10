@@ -7,6 +7,7 @@ import type { Logger } from "../../logging";
 import { GameError } from "../errors";
 import { getGameState } from "../game-state";
 import type { GameState } from "../kernel/types";
+import { assertGameNamesUnique } from "../name-integrity";
 import { bindActorControl } from "../persistence/actor-controls";
 import { parseWorldContent } from "../world-definition";
 import { bindSignatureNames, bindVisitedStages, createActors } from "./actors";
@@ -80,6 +81,8 @@ export async function createGame(
       world,
       actorRefs: actors.actorRefs,
     });
+    // 建局全量判重并写入注册表；冲突时事务回滚。
+    await assertGameNamesUnique(tx, gameId);
     // 玩家端的绑定在建局时落到主角身上；移动它只属于开发调试（`agent:api take-control`）。
     await bindActorControl(tx, {
       gameId,

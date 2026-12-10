@@ -27,6 +27,7 @@ export * from "./kernel/types";
 export * from "./lookup";
 export * from "./memory";
 export * from "./name-audit";
+export * from "./name-integrity";
 export * from "./persistence/actor-controls";
 export * from "./persistence/actors";
 export * from "./persistence/conditions";

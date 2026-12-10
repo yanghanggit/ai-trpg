@@ -7,6 +7,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   real,
   text,
   timestamp,
@@ -36,6 +37,7 @@ import type {
   WorldActionKind,
   WorldFunction,
 } from "../game/kernel/types";
+import type { GlobalNameKind } from "../game/name-integrity/types";
 import type { GameplayRules } from "../game/numbers/rules";
 import type { AppearanceInput } from "../game/persistence/appearances";
 import type { ConditionInput } from "../game/persistence/conditions";
@@ -119,6 +121,25 @@ export const gamePlayers = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("game_players_game_unique").on(table.gameId)],
+);
+
+/** 一局一个全局名字注册表；道具不入表，按作用域由唯一索引约束。 */
+export const globalNames = pgTable(
+  "global_names",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    normalizedName: text("normalized_name").notNull(),
+    kind: text("kind").$type<GlobalNameKind>().notNull(),
+    definitionKey: text("definition_key").notNull(),
+    entityId: uuid("entity_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.normalizedName] }),
+    uniqueIndex("global_names_definition_unique").on(table.gameId, table.kind, table.definitionKey),
+  ],
 );
 
 export const worlds = pgTable(

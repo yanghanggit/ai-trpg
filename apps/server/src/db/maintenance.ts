@@ -28,6 +28,7 @@ export const DOMAIN_TABLES = [
   "actors",
   "stage_passages",
   "stages",
+  "global_names",
   "worlds",
   "game_players",
   "games",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT_PACKS } from "../seeds";
 import { INNATE_ACTION_KINDS, SLOT_ACTION_KINDS } from "../src/game/actions";
+import { auditEntityNames, collectWorldNameEntries } from "../src/game/name-integrity";
 import { parseWorldContent } from "../src/game/world-definition";
 import { knowledgeFacts } from "../src/rag";
 
@@ -32,6 +33,11 @@ describe.each(packs)("content pack %s", (name, pack) => {
     const prefix = `${world.contentKey}.v`;
     expect(world.contentVersion.startsWith(prefix)).toBe(true);
     expect(world.contentVersion.slice(prefix.length)).toMatch(/^\d+$/);
+  });
+
+  it("keeps names collision-free across entities", () => {
+    const audit = auditEntityNames(collectWorldNameEntries(world));
+    expect(audit.collisions).toEqual([]);
   });
 
   it("keeps every knowledge access tag reachable", () => {

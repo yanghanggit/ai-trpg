@@ -5,6 +5,7 @@ import { items, stageItems } from "../../db/schema";
 import { GameError } from "../errors";
 import { normalizeAffixTriggers } from "../kernel/affixes";
 import { toStats } from "../kernel/attributes";
+import { findGlobalNameConflict } from "../name-integrity";
 import { allocateEntitySeq } from "./entity-seq";
 import { isSameItem } from "./item-identity";
 import type { Executor, ItemRow, StageItemRow } from "./rows";
@@ -209,6 +210,11 @@ export async function addActorMaterials(
       continue;
     }
     if (existing) {
+      skipped.push(material.name);
+      continue;
+    }
+    // 材料名不能遮蔽全局名；冲突时跳过。
+    if (await findGlobalNameConflict(executor, gameId, material.name)) {
       skipped.push(material.name);
       continue;
     }

@@ -2,6 +2,12 @@ import type { z } from "zod";
 import { findStageNameLeaks, findTextLeaks, NAME_MARKER_PATTERN } from "../kernel/addressing";
 import { FINAL_STAT_KEYS, STAT_KEYS } from "../kernel/attributes";
 import type { StatusEffectInput } from "../kernel/status-effects";
+import {
+  auditEntityNames,
+  collectWorldNameEntries,
+  formatNameCollision,
+  normalizeEntityName,
+} from "../name-integrity";
 import { effectStatKeysOf } from "../numbers/effect-stats";
 import { GAMEPLAY_RULES } from "../numbers/rules";
 import type { Actor, World } from "../world-definition";
@@ -15,8 +21,8 @@ import type { Actor, World } from "../world-definition";
 export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
   // 职能宪法由内容层定档，但框架要确认它真的带上了这一局的设定与规则。
   checkFunctionPrompts(world, ctx);
-  // 名字就是名字：角色与舞台在 world 内全局唯一，且不能带系统标记字符。
-  checkEntityNamesUnique(world, ctx);
+  // 全局名字与道具作用域各自按定义判重；道具名不能遮蔽全局名。
+  checkNamesUnique(world, ctx);
   // 设定里写了别人的真名，就必须同时把这条认知写成称呼：真名不是自动知识。
   checkActorCognitionNames(world, ctx);
   // key 是内容引用实体的唯一方式：重复会静默指向另一样东西，宁可解析失败也不猜。
@@ -476,11 +482,7 @@ function checkEntityName(raw: string, path: (string | number)[], ctx: z.Refineme
   }
 }
 
-/**
- * 一个作用域（一个背包、一个锚点）里道具名唯一。
- *
- * 道具名就是地址，同名即无法指认；等价的多件是同一件东西的几份，用 `count` 表达。
- */
+/** 一个背包或锚点里，规范化后的道具名唯一；等价的多件用 `count`。 */
 function checkItemNamesUnique(
   items: readonly { name: string }[],
   path: (string | number)[],
@@ -489,14 +491,15 @@ function checkItemNamesUnique(
   const seen = new Set<string>();
   items.forEach((item, index) => {
     checkEntityName(item.name, [...path, index, "name"], ctx);
-    if (seen.has(item.name)) {
+    const normalized = normalizeEntityName(item.name);
+    if (seen.has(normalized)) {
       ctx.addIssue({
         code: "custom",
         message: `同一个作用域里的道具名重复: ${item.name}（等价的多件请用 count）`,
         path: [...path, index, "name"],
       });
     }
-    seen.add(item.name);
+    seen.add(normalized);
   });
 }
 
@@ -635,33 +638,20 @@ function checkActorCognitionNames(world: World, ctx: z.RefinementCtx): void {
   });
 }
 
-/**
- * 角色名与舞台名在 world 内全局唯一；撞名会让名字地址产生歧义。
- *
- * 道具按持有者 / 舞台作用域唯一，不参与这条检查。
- */
-function checkEntityNamesUnique(
-  value: Pick<World, "stages" | "actors">,
-  ctx: z.RefinementCtx,
-): void {
-  const seen = new Map<string, string[]>();
-  const add = (name: string, kind: string) => {
-    seen.set(name, [...(seen.get(name) ?? []), kind]);
-  };
-  for (const stage of value.stages) {
-    add(stage.name, "舞台");
-  }
-  for (const actor of value.actors) {
-    add(actor.name, "角色");
-  }
-  for (const [name, kinds] of seen) {
-    if (kinds.length > 1) {
-      ctx.addIssue({
-        code: "custom",
-        message: `名字重复: ${name}（${kinds.join(" / ")}）`,
-        path: ["actors"],
-      });
+/** 全局命名空间按定义唯一；道具作用域内的重名由 `checkItemNamesUnique` 负责。 */
+function checkNamesUnique(world: World, ctx: z.RefinementCtx): void {
+  const audit = auditEntityNames(collectWorldNameEntries(world));
+  for (const collision of audit.collisions) {
+    // 同作用域道具重名已由 checkItemNamesUnique 负责。
+    if (collision.reason === "item-scope") {
+      continue;
     }
+    const first = collision.entries[0];
+    ctx.addIssue({
+      code: "custom",
+      message: formatNameCollision(collision),
+      path: first?.path ?? ["actors"],
+    });
   }
 }
 

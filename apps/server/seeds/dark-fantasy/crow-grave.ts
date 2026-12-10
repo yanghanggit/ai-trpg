@@ -20,7 +20,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 本世界；黑疖病是战役层共享的瘟疫，不随剧本改变。
  */
 export const CROW_GRAVE: Script = {
-  contentVersion: "crow-grave.v8",
+  contentVersion: "crow-grave.v9",
   contentKey: "crow-grave",
   worldName: "鸦葬岗的故事",
   functionPrompts: renderFunctionPrompts({
@@ -258,7 +258,7 @@ export const CROW_GRAVE: Script = {
           affixes: {
             strike: [
               {
-                name: "打击",
+                name: "锤头砸击",
                 content: "锤头砸下去，造成 {{attack}} 点伤害",
                 ops: [{ kind: "damage", amount: { ref: "attack" } }],
               },
@@ -329,7 +329,7 @@ export const CROW_GRAVE: Script = {
           affixes: {
             strike: [
               {
-                name: "打击",
+                name: "钩刃划开",
                 content: "钩刃顺着骨缝划开，造成 {{attack}} 点伤害",
                 ops: [{ kind: "damage", amount: { ref: "attack" } }],
               },
@@ -463,7 +463,7 @@ export const CROW_GRAVE: Script = {
           affixes: {
             strike: [
               {
-                name: "打击",
+                name: "钩尖勾骨",
                 content: "钩尖勾住骨缝，造成 {{attack}} 点伤害",
                 ops: [{ kind: "damage", amount: { ref: "attack" } }],
               },

@@ -575,6 +575,64 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).toThrow(/名字重复: 灰烬门廊/);
   });
 
+  it("rejects duplicate affix names across items", () => {
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.key === "lantern-monk"
+          ? {
+              ...actor,
+              inventory: [
+                ...actor.inventory,
+                {
+                  key: "second-blade",
+                  name: "另一把短刃",
+                  description: "另一把测试短刃。",
+                  kind: "weapon" as const,
+                  count: 1,
+                  actions: ["strike" as const],
+                  affixes: {
+                    strike: [
+                      {
+                        name: "裂齿",
+                        content: "同名词缀，造成 {{attack}} 点伤害",
+                        ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
+                      },
+                    ],
+                  },
+                },
+              ],
+            }
+          : actor,
+      ),
+    };
+    expect(() => parseWorldContent(world)).toThrow(/名字重复: 裂齿/);
+  });
+
+  it("rejects an item name that shadows a global name", () => {
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.key === "lantern-monk"
+          ? {
+              ...actor,
+              inventory: [
+                ...actor.inventory,
+                {
+                  key: "shadow-name",
+                  name: "守烬人",
+                  description: "用角色名命名的道具。",
+                  kind: "valuable" as const,
+                  count: 1,
+                },
+              ],
+            }
+          : actor,
+      ),
+    };
+    expect(() => parseWorldContent(world)).toThrow(/道具名不能与角色/);
+  });
+
   it("rejects duplicate actor keys", () => {
     const [first, second, ...rest] = TEST_WORLD.actors;
     if (!first || !second) {

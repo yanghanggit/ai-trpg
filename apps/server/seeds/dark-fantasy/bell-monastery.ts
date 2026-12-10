@@ -13,7 +13,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
 
 /** 剧本「枯钟修道院」：黑暗奇幻战役下的第一个故事切片。 */
 export const BELL_MONASTERY: Script = {
-  contentVersion: "bell-monastery.v20",
+  contentVersion: "bell-monastery.v21",
   contentKey: "bell-monastery",
   worldName: "枯钟修道院的故事",
   functionPrompts: renderFunctionPrompts({
@@ -170,7 +170,7 @@ export const BELL_MONASTERY: Script = {
               affixes: {
                 strike: [
                   {
-                    name: "打击",
+                    name: "火头砸击",
                     content: "火头砸下去，造成 {{attack}} 点伤害",
                     ops: [{ kind: "damage", amount: { ref: "attack" } }],
                   },
@@ -347,7 +347,7 @@ export const BELL_MONASTERY: Script = {
           affixes: {
             strike: [
               {
-                name: "打击",
+                name: "锹刃劈砍",
                 content: "锹刃劈下去，造成 {{attack}} 点伤害",
                 ops: [{ kind: "damage", amount: { ref: "attack" } }],
               },
@@ -481,7 +481,7 @@ export const BELL_MONASTERY: Script = {
           affixes: {
             strike: [
               {
-                name: "打击",
+                name: "钉尖撬刺",
                 content: "钉尖顺着骨缝撬进去，造成 {{attack}} 点伤害",
                 ops: [{ kind: "damage", amount: { ref: "attack" } }],
               },
