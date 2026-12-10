@@ -84,6 +84,11 @@ export type ResolvedMove = {
   action: MoveAction;
   stage: StageRow;
   targetStage: StageRow;
+  passageId: string;
+  fromAnchorKey: string;
+  fromAnchorLabel: string;
+  toAnchorKey: string;
+  toAnchorLabel: string;
 };
 
 export type ResolvedTeleport = {

@@ -310,7 +310,9 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     // 公共事件流仍是上帝视角：移动本身有记录，只是不进旁人记忆。
     expect(
       state.messages.some((message) =>
-        message.content.includes("缄默抄经人从断钟中殿走向灰烬门廊"),
+        message.content.includes(
+          "缄默抄经人从断钟中殿的「拱门」离开，从灰烬门廊的「门闩」进入灰烬门廊",
+        ),
       ),
     ).toBe(true);
     const memories = await getGameMemories(handle.db, state.game.id);

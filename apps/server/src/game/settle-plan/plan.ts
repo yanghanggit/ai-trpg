@@ -391,10 +391,11 @@ export async function settlePlan(
           })
         : undefined;
 
-    // 换装编辑立脏位；回合制动作（含「交出去」那一次空过）把它清掉。
+    // 只有影响可见外观的换装才立脏位；回合制动作把它清掉。
     // 外观重算在事务外尽力而为：它失败不该把玩家锁在「只能更新外观」里。
-    const wears = resolved.actions.some((action) =>
-      (WEAR_ACTION_KINDS as readonly string[]).includes(action.kind),
+    const wears = applied.some(
+      ({ actionKind, affectsAppearance }) =>
+        (WEAR_ACTION_KINDS as readonly string[]).includes(actionKind) && affectsAppearance === true,
     );
     if (!countsAsTurn && wears) {
       await setActorAppearanceStale(tx, actorRow.actor.id, true, now);

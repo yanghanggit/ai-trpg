@@ -48,7 +48,10 @@ describe("action tools", () => {
     expect(buildWhisperTool(targets).function.name).toBe("whisper");
     expect(buildAnnounceTool().function.parameters.required).toEqual(["message"]);
     expect(buildCallTool().function.parameters.required).toEqual(["targetActorName", "message"]);
-    expect(buildMoveTool(stages).function.parameters.required).toEqual(["targetStageName"]);
+    expect(buildMoveTool([], stages).function.parameters.required).toEqual([
+      "fromAnchor",
+      "targetStageName",
+    ]);
     expect(buildTeleportTool().function.parameters.required).toEqual(["targetStageName"]);
     expect(buildTeleportTool().function.parameters.properties).not.toMatchObject({
       targetStageName: { enum: expect.anything() },
@@ -206,6 +209,12 @@ describe("action parsers", () => {
         message: "钟声还在吗？",
       }),
     ).toThrow(/必须使用真名/);
+    expect(parseMove({ fromAnchor: "门闩", targetStageName: "断钟中殿" })).toEqual({
+      kind: "move",
+      targetStageName: "断钟中殿",
+      fromAnchor: "门闩",
+    });
+    // 模型工具要求出口；解析器仍接受内部计划省略，由解析期按唯一通道补。
     expect(parseMove({ targetStageName: "断钟中殿" })).toEqual({
       kind: "move",
       targetStageName: "断钟中殿",

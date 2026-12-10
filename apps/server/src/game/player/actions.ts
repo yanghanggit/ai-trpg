@@ -75,7 +75,11 @@ function actionOf(request: PlayerActionRequest): ActorAction {
     case "announce":
       return { kind: "announce", message: request.message };
     case "move":
-      return { kind: "move", targetStageName: request.to };
+      return {
+        kind: "move",
+        targetStageName: request.to,
+        fromAnchor: request.fromAnchor,
+      };
     case "teleport":
       return parseTeleport({ targetStageName: request.to });
     case "wait":
@@ -255,7 +259,13 @@ export async function playerMove(
     db,
     gameRef,
     actorRef,
-    { action: { kind: "move", to: input.targetStageRef } },
+    {
+      action: {
+        kind: "move",
+        to: input.targetStageRef,
+        ...(input.fromAnchor === undefined ? {} : { fromAnchor: input.fromAnchor }),
+      },
+    },
     options,
   );
 }

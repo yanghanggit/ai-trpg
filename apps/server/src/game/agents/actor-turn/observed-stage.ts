@@ -49,6 +49,40 @@ export function adjacentStageRefsForActor(
   );
 }
 
+export type ActorMoveExit = { anchorLabel: string; targetRef: string };
+
+/** 当前开放出口；目标名按到访遮蔽。 */
+export function moveExitsForActor(state: GameStateSlice, current: ActorWithStage): ActorMoveExit[] {
+  const visited = visitedStageIds(state, current.actor.id);
+  const seen = new Set<string>();
+  const exits: ActorMoveExit[] = [];
+  for (const passage of state.world.passages) {
+    const fromHere =
+      passage.fromStageId === current.stage.id && passage.forward === "open"
+        ? { targetId: passage.toStageId, anchorKey: passage.fromAnchorKey }
+        : passage.toStageId === current.stage.id && passage.backward === "open"
+          ? { targetId: passage.fromStageId, anchorKey: passage.toAnchorKey }
+          : undefined;
+    if (fromHere === undefined) {
+      continue;
+    }
+    const target = state.world.stages.find((stage) => stage.id === fromHere.targetId);
+    if (target === undefined) {
+      continue;
+    }
+    const anchor = current.stage.anchors.find((candidate) => candidate.key === fromHere.anchorKey);
+    const anchorLabel = anchor?.label ?? fromHere.anchorKey;
+    const targetRef = visited.has(target.id) ? target.name : handleOf(target.seq);
+    const key = `${anchorLabel}\u0000${targetRef}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    exits.push({ anchorLabel, targetRef });
+  }
+  return exits;
+}
+
 /** 记得封着的出口：只列名字，走不通这件事由调用方写在提示词里。 */
 export function sealedVisitedStageRefsForActor(
   state: GameStateSlice,

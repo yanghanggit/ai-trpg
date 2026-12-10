@@ -34,7 +34,7 @@ import { GAMEPLAY_RULES, type GameplayRules } from "../../numbers/rules";
 import type { RouteQuestion } from "../../route";
 import { describeStageAnchorsSection } from "../../stage-state/describe";
 import {
-  adjacentStageRefsForActor,
+  moveExitsForActor,
   renderStageEnvironmentForActor,
   sealedVisitedStageRefsForActor,
 } from "./observed-stage";
@@ -271,7 +271,8 @@ ${describeItems(actor)}`;
 export function describeStageForActor(state: GameStateSlice, current: ActorWithStage): string {
   const stage = current.stage;
   const address = addressLookupFor(state, current.actor, stage);
-  const moves = adjacentStageRefsForActor(state, current);
+  const exits = moveExitsForActor(state, current);
+  const moves = exits.map((exit) => `${exit.anchorLabel} → ${exit.targetRef}`);
   const remembered = sealedVisitedStageRefsForActor(state, current);
   const canTeleport = current.actor.actions.includes("teleport");
   const teleportLines = visitedTeleportTargetsFor(state, current.actor, stage)

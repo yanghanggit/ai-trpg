@@ -27,6 +27,8 @@ export type PlayerCallInput = {
 export type PlayerMoveInput = {
   /** 舞台 id、名字或 `#编号`。 */
   targetStageRef: string;
+  /** 本端通道口；省略时按唯一通道推导。 */
+  fromAnchor?: string;
 };
 
 export type PlayerTeleportInput = {

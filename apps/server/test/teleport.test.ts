@@ -7,6 +7,7 @@ import {
   createGame,
   getActorView,
   getGameState,
+  loadAgentMemory,
   playerMove,
   playerTeleport,
   takeActorControl,
@@ -103,7 +104,29 @@ describe.skipIf(!testDatabaseUrl)("teleport", () => {
     }
     expect(nave.actors.some((actor) => actor.id === keeper.id)).toBe(true);
     expect(state.visits.filter((visit) => visit.actorId === keeper.id)).toHaveLength(2);
-    expect(state.messages.at(-1)?.kind).toBe("teleport");
+    const message = state.messages.at(-1);
+    expect(message?.kind).toBe("teleport");
+    expect(message?.content).toBe("守烬人从灰烬门廊传送到断钟中殿。");
+    // 传送没有门：payload 只有起止舞台，文案里没有通道口标签。
+    expect(message?.payload).toEqual({
+      fromStageId: state.world.stages.find((stage) => stage.key === "gate")?.id,
+      toStageId: nave.id,
+    });
+    expect(message?.content).not.toContain("「");
+
+    const gate = state.world.stages.find((stage) => stage.key === "gate");
+    if (!gate) {
+      throw new Error("缺少门廊");
+    }
+    const gateMemory = await loadAgentMemory(handle.db, created.game.id, "stage", gate.id);
+    const naveMemory = await loadAgentMemory(handle.db, created.game.id, "stage", nave.id);
+    const teleportLines = (memory: typeof gateMemory) =>
+      memory?.messages
+        .filter((entry) => entry.content.includes("守烬人传送"))
+        .map((entry) => entry.content)
+        .join("\n") ?? "";
+    expect(teleportLines(gateMemory)).toContain("# 舞台事件\n守烬人传送离开了灰烬门廊。");
+    expect(teleportLines(naveMemory)).toContain("# 舞台事件\n守烬人传送抵达了断钟中殿。");
   });
 
   it("only accepts a stage name: #编号 is not a name", async () => {

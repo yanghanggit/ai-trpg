@@ -19,7 +19,7 @@ export function buildTeleportTool(): ToolDefinition {
     function: {
       name: ACTION_TOOL_NAMES.teleport,
       description:
-        "传送到一个舞台；写它的真名（不能用 #编号）。一次跳跃，不沿路径移动，也不产生中间舞台的观察。",
+        "传送到一个舞台；写它的真名（不能用 #编号）。一次跳跃，不查通道也没有门，不沿路径移动，也不产生中间舞台的观察。",
       parameters: {
         type: "object",
         properties: {
@@ -123,7 +123,7 @@ export async function applyTeleport(
     actorRow.actor.id,
     (_observerId, address) =>
       renderEnvironmentChange(
-        withAppearances(`# 环境变化\n${mentionOf(address(actorRow.actor.id))}出现在这里。`, [
+        withAppearances(`# 环境变化\n${mentionOf(address(actorRow.actor.id))}凭空出现在这里。`, [
           address(actorRow.actor.id),
         ]),
         target.id,
@@ -146,5 +146,5 @@ export async function applyTeleport(
     { eventKind: "teleport_enter", targetStageId: resolved.stage.id },
     trace,
   );
-  return `你从${sourceName}传送到了${targetName}。`;
+  return `你从${sourceName}传送到了${targetName}；没有经过任何门。`;
 }

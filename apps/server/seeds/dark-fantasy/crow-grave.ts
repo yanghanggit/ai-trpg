@@ -20,7 +20,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 本世界；黑疖病是战役层共享的瘟疫，不随剧本改变。
  */
 export const CROW_GRAVE: Script = {
-  contentVersion: "crow-grave.v7",
+  contentVersion: "crow-grave.v8",
   contentKey: "crow-grave",
   worldName: "鸦葬岗的故事",
   functionPrompts: renderFunctionPrompts({
@@ -209,7 +209,7 @@ export const CROW_GRAVE: Script = {
       signature: {
         form: formatForm(
           "人类",
-          "高大，肩背厚实，手上全是烫疤与石灰；左眼被一块黑蜡封住，另一只眼白得发亮。",
+          "高大，肩背厚实，手上全是烫疤与石灰；腰间挂着一串骨牌，左眼被一块黑蜡封住，另一只眼白得发亮。",
         ),
         appearance:
           "浸过石灰的粗布围裙上结着黑蜡与骨渣，肩带被汗浸得发黑；腰间挂着一串骨牌，走路时互相碰撞，发出干燥的响声。左眼被一块黑蜡封住，右眼白得发亮，看人时像在辨认一件旧工具。",
@@ -308,7 +308,7 @@ export const CROW_GRAVE: Script = {
       signature: {
         form: formatForm("人类", "瘦高，动作轻；右手戴着一只铁爪套，左耳挂着一枚磨亮的骨片。"),
         appearance:
-          "黑羽与旧皮缝成的短斗篷下是磨得发亮的皮甲，右手戴着一只铁爪套，左耳挂着一枚磨亮的骨片；走路时几乎听不见脚步，只有铁爪偶尔碰到斗篷上的铁片。",
+          "黑羽与旧皮缝成的短斗篷一直盖到腰，右手戴着一只铁爪套，左耳挂着一枚磨亮的骨片；走路时几乎听不见脚步，只有铁爪偶尔碰到斗篷上的铁片。",
       },
       hp: 32,
       concealed: true,
@@ -426,9 +426,12 @@ export const CROW_GRAVE: Script = {
 **秘密**: 你脖子后面有一块黑疖病留下的疤，它没要你的命；你因此觉得墓园里的骨头不传染，也因此在别人都躲着的地方敢往里走。`,
       openingBriefing: `你翻过塌墙，进了鸦葬岗，想从旧坟里捡些骨头卖给骨炭窑。墓园里有一个拖着尸车的男人；你不认识他。先别惊动他，看清这里发生了什么，再决定要不要留下。`,
       signature: {
-        form: formatForm("人类", "中等身材，手指关节粗大，指甲缝里嵌着骨粉；背有点驼。"),
+        form: formatForm(
+          "人类",
+          "中等身材，手指关节粗大，指甲缝里嵌着骨粉；背有点驼，脖子后面有一块发黑的旧疤。",
+        ),
         appearance:
-          "粗布外衣上结着骨粉与蜡，左肩挂着一只补过三次的骨袋，袋口露出半截麻绳；脖子后面有一块发黑的旧疤。手指关节粗大，指甲缝里嵌着洗不掉的骨粉。",
+          "粗布围裙上结着骨粉与蜡，左肩挂着一只补过三次的骨袋，袋口露出半截麻绳；脖子后面有一块发黑的旧疤。手指关节粗大，指甲缝里嵌着洗不掉的骨粉。",
       },
       hp: 20,
       stats: { maxHp: 20, strength: 10, wisdom: 4, agility: 6, damage: 0, block: 0 },

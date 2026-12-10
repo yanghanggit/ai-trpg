@@ -65,6 +65,13 @@ const moveInput = z.object({
   ...gameAndActor,
   ...cognitionFields,
   to: nonEmptyText("--to <stageId|stageName>"),
+  fromAnchor: nonEmptyText("--from-anchor <label>"),
+});
+
+const teleportInput = z.object({
+  ...gameAndActor,
+  ...cognitionFields,
+  to: nonEmptyText("--to <stageId|stageName>"),
 });
 
 const targetInput = z.object({
@@ -262,6 +269,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       actorOption(),
       ...cognitionOptions(),
       requiredOption("--to <ref>", "stageId 或 stageName"),
+      requiredOption("--from-anchor <label>", "当前舞台的通道口标签，例如 店门"),
     ],
     schema: moveInput,
     run: (input, ctx) =>
@@ -270,7 +278,11 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, { kind: "move", to: input.to }),
+          turnOf(input, {
+            kind: "move",
+            to: input.to,
+            fromAnchor: input.fromAnchor,
+          }),
           services,
         ),
       ),
@@ -286,7 +298,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       ...cognitionOptions(),
       requiredOption("--to <ref>", "stageId 或 stageName"),
     ],
-    schema: moveInput,
+    schema: teleportInput,
     run: (input, ctx) =>
       ctx.db((db) =>
         submitPlayerAction(

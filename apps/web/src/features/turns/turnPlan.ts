@@ -58,7 +58,11 @@ export function describePlan(draft: TurnDraft, mode: TurnMode): PlanView {
 function requestAction(action: DraftAction): PlayerAction {
   switch (action.kind) {
     case "move":
-      return { kind: "move", to: action.move.stageId };
+      return {
+        kind: "move",
+        to: action.move.stageId,
+        fromAnchor: action.move.anchorLabel,
+      };
     case "pickup":
       return { kind: "pickup", anchor: action.pickup.anchor, item: action.pickup.item };
   }

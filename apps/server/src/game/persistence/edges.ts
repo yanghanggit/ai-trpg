@@ -1,4 +1,4 @@
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, asc, eq, inArray, or } from "drizzle-orm";
 import { stagePassages, stages } from "../../db/schema";
 import { connectionsFromPassages } from "../kernel/passages";
 import type { StagePassageState, TraversalState } from "../kernel/types";
@@ -18,14 +18,29 @@ function toState(row: PassageRow): StagePassageState {
   };
 }
 
-/** 按两端查通道，顺序不限。 */
-async function findPassage(
+export type DirectedPassage = {
+  id: string;
+  fromStageId: string;
+  toStageId: string;
+  fromAnchorKey: string;
+  toAnchorKey: string;
+  state: Exclude<TraversalState, "none">;
+};
+
+/** 定向解析的结果：区分「没有」「唯一」与「需要指定出口」。 */
+export type DirectedPassageResolution =
+  | { readonly kind: "found"; readonly passage: DirectedPassage }
+  | { readonly kind: "ambiguous"; readonly passages: readonly DirectedPassage[] }
+  | { readonly kind: "none" };
+
+/** 两端之间的全部通道行。 */
+async function listPassagesBetween(
   executor: Executor,
   worldId: string,
   fromStageId: string,
   toStageId: string,
-): Promise<PassageRow | undefined> {
-  const [row] = await executor
+): Promise<PassageRow[]> {
+  return executor
     .select()
     .from(stagePassages)
     .where(
@@ -37,18 +52,67 @@ async function findPassage(
         ),
       ),
     )
-    .limit(1);
-  return row;
+    .orderBy(asc(stagePassages.createdAt));
 }
 
-function directionOf(passage: PassageRow, fromStageId: string): TraversalState | undefined {
-  if (passage.fromStageId === fromStageId) {
-    return passage.forward;
+/** 把一条通道行折成「从 fromStageId 出发」的视角；方向不存在时返回 undefined。 */
+function directedFrom(row: PassageRow, fromStageId: string): DirectedPassage | undefined {
+  const forward = row.fromStageId === fromStageId;
+  if (!forward && row.toStageId !== fromStageId) {
+    return undefined;
   }
-  if (passage.toStageId === fromStageId) {
-    return passage.backward;
+  const state = forward ? row.forward : row.backward;
+  if (state === "none") {
+    return undefined;
   }
-  return undefined;
+  return {
+    id: row.id,
+    fromStageId,
+    toStageId: forward ? row.toStageId : row.fromStageId,
+    fromAnchorKey: forward ? row.fromAnchorKey : row.toAnchorKey,
+    toAnchorKey: forward ? row.toAnchorKey : row.fromAnchorKey,
+    state,
+  };
+}
+
+/** 从 fromStageId 到 toStageId 的全部可表达方向；`none` 不出现。 */
+export async function listDirectedPassages(
+  executor: Executor,
+  worldId: string,
+  fromStageId: string,
+  toStageId: string,
+): Promise<DirectedPassage[]> {
+  const rows = await listPassagesBetween(executor, worldId, fromStageId, toStageId);
+  return rows.flatMap((row) => {
+    const directed = directedFrom(row, fromStageId);
+    return directed === undefined ? [] : [directed];
+  });
+}
+
+/** 按出口 key 解析；未给 key 时只接受唯一一条，多条返回 ambiguous。 */
+export async function resolveDirectedPassage(
+  executor: Executor,
+  worldId: string,
+  fromStageId: string,
+  toStageId: string,
+  fromAnchorKey?: string,
+): Promise<DirectedPassageResolution> {
+  const passages = await listDirectedPassages(executor, worldId, fromStageId, toStageId);
+  const matches =
+    fromAnchorKey === undefined
+      ? passages
+      : passages.filter((passage) => passage.fromAnchorKey === fromAnchorKey);
+  if (matches.length === 0) {
+    return { kind: "none" };
+  }
+  if (matches.length > 1) {
+    return { kind: "ambiguous", passages: matches };
+  }
+  const [passage] = matches;
+  if (!passage) {
+    return { kind: "none" };
+  }
+  return { kind: "found", passage };
 }
 
 /** 打开 fromStageId → toStageId 方向；只改这一侧，返回本侧通道口。 */
@@ -57,43 +121,54 @@ export async function openPassage(
   worldId: string,
   fromStageId: string,
   toStageId: string,
+  fromAnchorKey?: string,
 ): Promise<{ anchorKey: string } | undefined> {
-  const passage = await findPassage(executor, worldId, fromStageId, toStageId);
-  if (!passage) {
+  const resolved = await resolveDirectedPassage(
+    executor,
+    worldId,
+    fromStageId,
+    toStageId,
+    fromAnchorKey,
+  );
+  if (resolved.kind !== "found" || resolved.passage.state !== "sealed") {
     return undefined;
   }
-  const forward = passage.fromStageId === fromStageId;
-  const state = forward ? passage.forward : passage.backward;
-  if (state !== "sealed") {
+  const [row] = await executor
+    .select()
+    .from(stagePassages)
+    .where(eq(stagePassages.id, resolved.passage.id))
+    .limit(1);
+  if (!row) {
     return undefined;
   }
+  const forward = row.fromStageId === fromStageId;
   await executor
     .update(stagePassages)
     .set(forward ? { forward: "open" } : { backward: "open" })
-    .where(eq(stagePassages.id, passage.id));
-  return { anchorKey: forward ? passage.fromAnchorKey : passage.toAnchorKey };
+    .where(eq(stagePassages.id, row.id));
+  return { anchorKey: resolved.passage.fromAnchorKey };
 }
 
-/** 判断一个方向是否仍处于封闭状态；通道或方向不存在时返回 false。 */
+/** 判断是否所有可表达方向都封着；没有方向时返回 false。 */
 export async function isPassageSealed(
   executor: Executor,
   worldId: string,
   fromStageId: string,
   toStageId: string,
 ): Promise<boolean> {
-  const passage = await findPassage(executor, worldId, fromStageId, toStageId);
-  return passage !== undefined && directionOf(passage, fromStageId) === "sealed";
+  const passages = await listDirectedPassages(executor, worldId, fromStageId, toStageId);
+  return passages.length > 0 && passages.every((passage) => passage.state === "sealed");
 }
 
-/** 判断一个方向是否可通行；通道或方向不存在时返回 false。 */
+/** 判断是否至少有一个方向可通行；通道或方向不存在时返回 false。 */
 export async function isPassageOpen(
   executor: Executor,
   worldId: string,
   fromStageId: string,
   toStageId: string,
 ): Promise<boolean> {
-  const passage = await findPassage(executor, worldId, fromStageId, toStageId);
-  return passage !== undefined && directionOf(passage, fromStageId) === "open";
+  const passages = await listDirectedPassages(executor, worldId, fromStageId, toStageId);
+  return passages.some((passage) => passage.state === "open");
 }
 
 /** 从舞台可见的相邻舞台名：通道任一方向开放即可见；可见不等于可走。 */

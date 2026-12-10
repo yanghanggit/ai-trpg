@@ -191,14 +191,15 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
       { key: "accessory", label: "饰品" },
     ]);
 
-    // 身上两件：斗篷在护甲、围巾在饰品。穿着的道具不离开背包，所以它们仍在清单里。
+    // 开局只穿旧斗篷：斗篷在护甲，饰品槽空着。穿着的道具不离开背包，所以它仍在清单里。
     expect(byName.get("旧斗篷")?.wornSlot).toEqual({ key: "armor", label: "护甲" });
-    expect(byName.get("灰羊毛围巾")?.wornSlot).toEqual({ key: "accessory", label: "饰品" });
-    // 备用的两件没穿：只给「该去的槽」，界面据此出「装备」按钮。
+    expect(byName.get("灰羊毛围巾")?.wornSlot).toBeUndefined();
+    // 备用的三件没穿：只给「该去的槽」，界面据此出「装备」按钮。
     expect(byName.get("羊毛斗篷")).toMatchObject({
       wearableSlot: { key: "armor", label: "护甲" },
     });
     expect(byName.get("羊毛斗篷")?.wornSlot).toBeUndefined();
+    expect(byName.get("灰羊毛围巾")?.wearableSlot).toEqual({ key: "accessory", label: "饰品" });
     expect(byName.get("贴身的骨符")?.wearableSlot).toEqual({ key: "accessory", label: "饰品" });
 
     // 读数按值发言：护甲读出格挡，饰品什么都没有，所以同一种写法就够。

@@ -134,7 +134,7 @@ export const ACTION_SUMMARIES: Record<ActionKind, string> = {
   whisper: "对目标耳语，只有对方听见",
   announce: "不指定目标地公开说话，舞台内所有角色都会听见",
   call: "用真名向另一个有传音能力的角色传话，只有对方听见",
-  move: "移动到相邻舞台",
+  move: "从当前舞台的一扇通道口移动到相邻舞台",
   teleport: "传送到真名对应的舞台",
   wait: "留在原地",
   hide: "隐入暗处，旁人不再被动看见你",

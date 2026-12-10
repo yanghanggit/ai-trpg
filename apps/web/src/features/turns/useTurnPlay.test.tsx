@@ -128,7 +128,7 @@ describe("useTurnPlay", () => {
 
     // 走动与改名同车：它不占动作名额。
     expect(submit).toHaveBeenCalledWith({
-      actions: [{ kind: "move", to: "st7" }],
+      actions: [{ kind: "move", to: "st7", fromAnchor: "塔门" }],
       identities: [{ target: "#2", name: "卡尔" }],
     });
     expect(onSubmitted).toHaveBeenCalled();

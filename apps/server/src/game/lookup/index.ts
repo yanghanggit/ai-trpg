@@ -380,11 +380,10 @@ export async function resolveStageItem(
   return item;
 }
 
-/** 读取与当前舞台相邻的目标舞台；必须存在**已通行**的连接。 */
-export async function resolveAdjacentStage(
+/** 按舞台引用（id、名字或 #编号）定位本世界内的舞台；不管通道。 */
+export async function findStageByRef(
   executor: Executor,
   world: WorldRow,
-  stage: StageRow,
   targetStageRef: string,
 ): Promise<StageRow> {
   const ref = targetStageRef.trim();
@@ -396,10 +395,24 @@ export async function resolveAdjacentStage(
   if (!target) {
     throw new GameError("invalid_action", `目标舞台不存在（需要 id、名字或 #编号）: ${ref}`);
   }
+  return target;
+}
+
+/** 读取与当前舞台相邻的目标舞台；必须存在**已通行**的连接。 */
+export async function resolveAdjacentStage(
+  executor: Executor,
+  world: WorldRow,
+  stage: StageRow,
+  targetStageRef: string,
+): Promise<StageRow> {
+  const target = await findStageByRef(executor, world, targetStageRef);
   const open = await isPassageOpen(executor, world.id, stage.id, target.id);
   if (!open) {
     // 回显调用方给的引用，不回显解析出的真名：`#7` 不该被翻译成那个地方的名字。
-    throw new GameError("invalid_action", `没有从 ${stage.name} 到 ${ref} 的通道`);
+    throw new GameError(
+      "invalid_action",
+      `没有从 ${stage.name} 到 ${targetStageRef.trim()} 的通道`,
+    );
   }
   return target;
 }

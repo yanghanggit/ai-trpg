@@ -139,7 +139,7 @@ describe("toRequest", () => {
       "free",
     );
     expect(request).toEqual({
-      actions: [{ kind: "move", to: "st2" }],
+      actions: [{ kind: "move", to: "st2", fromAnchor: "塔门" }],
       identities: [{ target: "#2", name: "卡尔" }],
     });
   });

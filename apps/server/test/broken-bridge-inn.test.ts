@@ -27,7 +27,7 @@ function variable(key: string) {
 describe("broken-bridge-inn seed world", () => {
   it("keeps three stages wired into a ring and three talking actors in the hearth room", () => {
     expect(world.worldName).toBe("断桥客栈的故事");
-    expect(world.contentVersion).toBe("broken-bridge-inn.v11");
+    expect(world.contentVersion).toBe("broken-bridge-inn.v12");
     expect(world.stages.map((entry) => entry.name)).toEqual(["炉厅", "灶房", "后院"]);
     expect(world.actors.map((entry) => entry.name)).toEqual(["温娜", "戈特", "无名旅人"]);
     expect(world.actors.every((entry) => entry.stageKey === "hearth-room")).toBe(true);
@@ -93,6 +93,8 @@ describe("broken-bridge-inn seed world", () => {
     expect(actorInnateActions(traveler)).toEqual(expect.arrayContaining(["equip", "unequip"]));
 
     const byName = new Map(traveler.inventory.map((item) => [item.name, item]));
+    // 开局只穿旧斗篷：饰品槽空着，骨符的第一次穿脱才是真正的无声换装。
+    expect(traveler.equipment).toEqual({ armor: "旧斗篷" });
     // 穿戴索引里的名字必须真在背包里，否则外观推理拿不到那件道具。
     expect(Object.values(traveler.equipment ?? {}).every((name) => byName.has(name))).toBe(true);
     // 同槽至少两件才能换：护甲与饰品各一槽。

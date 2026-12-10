@@ -17,7 +17,7 @@ import {
   type AffixTrigger,
   type GameStateSlice,
 } from "../../kernel/types";
-import { adjacentStageRefsForActor } from "./observed-stage";
+import { adjacentStageRefsForActor, moveExitsForActor } from "./observed-stage";
 
 /**
  * 一轮 actor 回合里「看得到什么、能做什么」的全部派生结果。
@@ -32,6 +32,8 @@ export type ActorTurnContext = {
   current: ActorWithStage;
   /** 可移动到的相邻舞台：去过的写名字，没走过的只给编号。 */
   stageRefs: string[];
+  /** 可走的出口：通道口标签 + 目标引用。 */
+  moveExits: ReturnType<typeof moveExitsForActor>;
   /** 同舞台的其他角色，尸体也在内。 */
   others: ActorState[];
   /** 本 actor 视角的地址解析。 */
@@ -70,6 +72,7 @@ export function actorTurnContext(state: GameStateSlice, current: ActorWithStage)
     state,
     current,
     stageRefs: adjacentStageRefsForActor(state, current),
+    moveExits: moveExitsForActor(state, current),
     others,
     address,
     selfHandle: address(current.actor.id).token,

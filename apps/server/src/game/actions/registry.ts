@@ -212,7 +212,7 @@ export const ACTOR_ACTIONS = {
   move: {
     needsStage: true,
     expressStage: (resolved) => resolved.targetStage,
-    buildTool: (context) => buildMoveTool(context.stageRefs),
+    buildTool: (context) => buildMoveTool(context.moveExits, context.stageRefs),
     parse: parseMove,
     resolve: async (context, action) =>
       resolveMove(context.executor, context.world, context.stage, action),

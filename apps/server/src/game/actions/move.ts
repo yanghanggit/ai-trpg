@@ -4,31 +4,46 @@ import { GameError } from "../errors";
 import { mentionOf } from "../kernel/addressing";
 import { renderAction, renderEnvironmentChange, withAppearances } from "../kernel/observation-text";
 import type { MoveAction } from "../kernel/types";
-import { resolveAdjacentStage } from "../lookup";
+import { findStageByRef } from "../lookup";
 import { appendCustomStageObservation, appendStageMemory } from "../observations";
 import { moveActorToStage } from "../persistence/actors";
+import { resolveDirectedPassage } from "../persistence/edges";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor, WorldRow } from "../persistence/rows";
 import { recordStageVisit } from "../persistence/visits";
 import type { ResolvedMove } from "../settle-plan/types";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
-export function buildMoveTool(stageNames: readonly string[]): ToolDefinition {
+export type MoveExitOption = { anchorLabel: string; targetRef: string };
+
+export function buildMoveTool(
+  exits: readonly MoveExitOption[],
+  stageRefs: readonly string[],
+): ToolDefinition {
+  const anchorLabels = [...new Set(exits.map((exit) => exit.anchorLabel))];
+  const targetRefs = [...new Set([...stageRefs, ...exits.map((exit) => exit.targetRef)])];
   return {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.move,
-      description: "把一次移动加入计划：沿舞台连接前往一个相邻舞台。",
+      description:
+        "把一次移动加入计划：从当前舞台的一扇通道口前往一个相邻舞台。" +
+        "必须同时给出出口与目的地，两者要对应同一条通道。",
       parameters: {
         type: "object",
         properties: {
+          fromAnchor: {
+            type: "string",
+            description: "当前舞台上的通道口标签（哪扇门）",
+            ...(anchorLabels.length > 0 ? { enum: anchorLabels } : {}),
+          },
           targetStageName: {
             type: "string",
             description: "要前往的相邻舞台：舞台名 或 #编号",
-            ...(stageNames.length > 0 ? { enum: [...stageNames] } : {}),
+            ...(targetRefs.length > 0 ? { enum: targetRefs } : {}),
           },
         },
-        required: ["targetStageName"],
+        required: ["fromAnchor", "targetStageName"],
       },
     },
   };
@@ -40,7 +55,16 @@ export function parseMove(args: Record<string, unknown>): MoveAction {
   if (targetStageName.length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.move} 需要非空 targetStageName`);
   }
-  return { kind: "move", targetStageName };
+  const fromAnchor = typeof args.fromAnchor === "string" ? args.fromAnchor.trim() : "";
+  return {
+    kind: "move",
+    targetStageName,
+    ...(fromAnchor.length === 0 ? {} : { fromAnchor }),
+  };
+}
+
+function anchorLabelOf(stage: Pick<ResolvedMove["stage"], "anchors">, anchorKey: string): string {
+  return stage.anchors.find((anchor) => anchor.key === anchorKey)?.label ?? anchorKey;
 }
 
 export async function resolveMove(
@@ -49,8 +73,55 @@ export async function resolveMove(
   stage: ResolvedMove["stage"],
   action: MoveAction,
 ): Promise<ResolvedMove> {
-  const targetStage = await resolveAdjacentStage(executor, world, stage, action.targetStageName);
-  return { kind: "move", action, stage, targetStage };
+  const targetStage = await findStageByRef(executor, world, action.targetStageName);
+  let fromAnchorKey: string | undefined;
+  if (action.fromAnchor !== undefined) {
+    const anchor = stage.anchors.find((candidate) => candidate.label === action.fromAnchor);
+    if (!anchor) {
+      throw new GameError("invalid_action", `当前舞台没有这个出口: ${action.fromAnchor}`);
+    }
+    fromAnchorKey = anchor.key;
+  }
+
+  const passage = await resolveDirectedPassage(
+    executor,
+    world.id,
+    stage.id,
+    targetStage.id,
+    fromAnchorKey,
+  );
+  if (passage.kind === "ambiguous") {
+    throw new GameError(
+      "invalid_action",
+      `从 ${stage.name} 到 ${targetStage.name} 有多条通道，请指定出口`,
+    );
+  }
+  if (passage.kind === "none") {
+    throw new GameError(
+      "invalid_action",
+      action.fromAnchor === undefined
+        ? `没有从 ${stage.name} 到 ${targetStage.name} 的通道`
+        : `「${action.fromAnchor}」不是从 ${stage.name} 通往 ${targetStage.name} 的出口`,
+    );
+  }
+  if (passage.passage.state !== "open") {
+    throw new GameError(
+      "invalid_action",
+      `从 ${stage.name} 的「${anchorLabelOf(stage, passage.passage.fromAnchorKey)}」通往 ${targetStage.name} 的通道还封着`,
+    );
+  }
+
+  return {
+    kind: "move",
+    action,
+    stage,
+    targetStage,
+    passageId: passage.passage.id,
+    fromAnchorKey: passage.passage.fromAnchorKey,
+    fromAnchorLabel: anchorLabelOf(stage, passage.passage.fromAnchorKey),
+    toAnchorKey: passage.passage.toAnchorKey,
+    toAnchorLabel: anchorLabelOf(targetStage, passage.passage.toAnchorKey),
+  };
 }
 
 export async function applyMove(
@@ -62,6 +133,7 @@ export async function applyMove(
   trace?: TraceContext,
 ): Promise<string> {
   const target = resolved.targetStage;
+  const actorName = actorRow.actor.name;
   // 离开观察要在移动前写：此时移动者仍在本舞台，观察者才能拿到他的引用。
   await appendCustomStageObservation(
     executor,
@@ -71,7 +143,7 @@ export async function applyMove(
     (_observerId, address) =>
       renderAction(
         withAppearances(
-          `# 舞台动态\n${mentionOf(address(actorRow.actor.id))}离开了${resolved.stage.name}。`,
+          `# 舞台动态\n${mentionOf(address(actorRow.actor.id))}从「${resolved.fromAnchorLabel}」离开了${resolved.stage.name}。`,
           [address(actorRow.actor.id)],
         ),
         resolved.stage.id,
@@ -83,13 +155,20 @@ export async function applyMove(
   await appendPublicMessage(executor, gameId, actorRow.actor.id, {
     kind: "move",
     stageId: target.id,
-    content: `${actorRow.actor.name}从${resolved.stage.name}走向${target.name}。`,
-    // 行上的 `stageId` 只记目的地；起点只有这里记。
-    payload: { fromStageId: resolved.stage.id, toStageId: target.id },
+    content: `${actorName}从${resolved.stage.name}的「${resolved.fromAnchorLabel}」离开，从${target.name}的「${resolved.toAnchorLabel}」进入${target.name}。`,
+    // 行上的 `stageId` 只记目的地；起点与两端的通道口都在这里。
+    payload: {
+      fromStageId: resolved.stage.id,
+      toStageId: target.id,
+      fromAnchorKey: resolved.fromAnchorKey,
+      fromAnchorLabel: resolved.fromAnchorLabel,
+      toAnchorKey: resolved.toAnchorKey,
+      toAnchorLabel: resolved.toAnchorLabel,
+    },
   });
-  // 信息不对称：旧舞台只知道「他走了」，新舞台只知道「他来了」，完整路线只有移动者知道。
-  const leaveText = `${actorRow.actor.name}离开了${resolved.stage.name}。`;
-  const enterText = `${actorRow.actor.name}进入了${target.name}。`;
+  // 起点只记本端出口，终点只记本端入口。
+  const leaveText = `${actorName}从「${resolved.fromAnchorLabel}」离开了${resolved.stage.name}。`;
+  const enterText = `${actorName}从「${resolved.toAnchorLabel}」进入了${target.name}。`;
 
   // 此时移动者已在目标舞台，所以不会被自己收到。
   await appendCustomStageObservation(
@@ -100,7 +179,7 @@ export async function applyMove(
     (_observerId, address) =>
       renderEnvironmentChange(
         withAppearances(
-          `# 环境变化\n${mentionOf(address(actorRow.actor.id))}进入了${target.name}。`,
+          `# 环境变化\n${mentionOf(address(actorRow.actor.id))}从「${resolved.toAnchorLabel}」进入了${target.name}。`,
           [address(actorRow.actor.id)],
         ),
         target.id,
@@ -114,6 +193,8 @@ export async function applyMove(
     `# 舞台事件\n${leaveText}`,
     {
       eventKind: "move_leave",
+      fromAnchorKey: resolved.fromAnchorKey,
+      fromAnchorLabel: resolved.fromAnchorLabel,
     },
     trace,
   );
@@ -124,8 +205,10 @@ export async function applyMove(
     `# 舞台事件\n${enterText}`,
     {
       eventKind: "move_enter",
+      toAnchorKey: resolved.toAnchorKey,
+      toAnchorLabel: resolved.toAnchorLabel,
     },
     trace,
   );
-  return `你从${resolved.stage.name}抵达了${target.name}。`;
+  return `你从${resolved.stage.name}的「${resolved.fromAnchorLabel}」离开，经${target.name}的「${resolved.toAnchorLabel}」进入${target.name}。`;
 }

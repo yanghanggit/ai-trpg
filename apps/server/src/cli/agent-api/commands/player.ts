@@ -50,7 +50,12 @@ const announceInput = z.object({
 const controlInput = z.object({ ...gameAndActor });
 const targetInput = z.object({ ...gameAndActor, target: actorRef });
 const targetItemInput = z.object({ ...gameAndActor, target: actorRef, item: itemName });
-const moveInput = z.object({ ...gameAndActor, to: nonEmptyText("--to <stageId|stageName>") });
+const moveInput = z.object({
+  ...gameAndActor,
+  to: nonEmptyText("--to <stageId|stageName>"),
+  fromAnchor: nonEmptyText("--from-anchor <label>"),
+});
+const teleportInput = z.object({ ...gameAndActor, to: nonEmptyText("--to <stageId|stageName>") });
 const pickupInput = z.object({
   ...gameAndActor,
   anchor: nonEmptyText("--anchor <label>"),
@@ -216,10 +221,15 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-move",
     kind: "move",
-    summary: "移动到相邻舞台",
-    options: [gameOption(), actorOption(), requiredOption("--to <ref>", "stageId 或 stageName")],
+    summary: "从当前舞台的一个通道口移动到相邻舞台",
+    options: [
+      gameOption(),
+      actorOption(),
+      requiredOption("--to <ref>", "stageId 或 stageName"),
+      requiredOption("--from-anchor <label>", "当前舞台的通道口标签，例如 店门"),
+    ],
     schema: moveInput,
-    body: (input) => ({ to: input.to }),
+    body: (input) => ({ to: input.to, fromAnchor: input.fromAnchor }),
   });
 
   actionCommand(program, {
@@ -227,7 +237,7 @@ export function registerPlayerCommands(program: Command): void {
     kind: "teleport",
     summary: "瞬移到任意舞台（不校验相邻）",
     options: [gameOption(), actorOption(), requiredOption("--to <ref>", "stageId 或 stageName")],
-    schema: moveInput,
+    schema: teleportInput,
     body: (input) => ({ to: input.to }),
   });
 

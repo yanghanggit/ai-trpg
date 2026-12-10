@@ -457,7 +457,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
         ?.messages.map((message) => message.content)
         .join("\n") ?? "";
     expect(seen).not.toContain("卸下了颈上的断链");
-    // 编辑不写自己的记忆：它不是一次行动；但这一身确实改了，脏位立着等交接。
+    // 编辑不写自己的记忆：它不是一次行动；隐形饰品也不欠外观，脏位不立。
     const own =
       memories
         .find((memory) => memory.name === "无名者")
@@ -467,7 +467,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const after = state.world.stages
       .flatMap((candidate) => candidate.actors)
       .find((actor) => actor.name === "无名者");
-    expect(after?.appearanceStale).toBe(true);
+    expect(after?.appearanceStale).toBe(false);
   });
 
   it("换装编辑不推外观；交出去（空过）才在事务外补一次外观推理", async () => {

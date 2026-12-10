@@ -77,7 +77,9 @@ ${describeStageAnchors(stage.anchors)}
 ${listOrNone(context.targets)}
 
 ## 可移动至
-${listOrNone(context.stageRefs)}${sealedSection}${teleportSection}`;
+${listOrNone(
+  context.moveExits.map((exit) => `${exit.anchorLabel} → ${exit.targetRef}`),
+)}${sealedSection}${teleportSection}`;
 }
 
 /** 引用 + 死亡标记 + 穿戴摘要。 */

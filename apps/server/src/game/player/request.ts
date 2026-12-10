@@ -36,7 +36,11 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
   talk("whisper"),
   talk("call"),
   z.object({ kind: z.literal("announce"), message: text("message") }),
-  z.object({ kind: z.literal("move"), to: text("to") }),
+  z.object({
+    kind: z.literal("move"),
+    to: text("to"),
+    fromAnchor: text("fromAnchor").optional(),
+  }),
   z.object({ kind: z.literal("teleport"), to: text("to") }),
   z.object({ kind: z.literal("wait") }),
   z.object({ kind: z.literal("hide") }),

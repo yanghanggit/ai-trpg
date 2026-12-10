@@ -31,7 +31,7 @@ async function newGame(handle: DatabaseHandle, name: string): Promise<string> {
   await takeActorControl(handle.db, created.game.slug, "无名者");
   // 认知的目标得在同一个舞台：先把无名者挪到墓园。
   await playerTurn(handle.db, created.game.slug, "无名者", {
-    action: { kind: "move", to: "墓园" },
+    action: { kind: "move", to: "墓园", fromAnchor: "棺盖" },
   });
   return created.game.slug;
 }
@@ -174,7 +174,7 @@ describe.skipIf(!testDatabaseUrl)("player turn", () => {
     const before = await clockOf(handle, slug);
 
     const turn = await playerTurn(handle.db, slug, "无名者", {
-      action: { kind: "move", to: "地窖" },
+      action: { kind: "move", to: "地窖", fromAnchor: "地窖石阶" },
       identities: [{ target: "奥德里克", name: "掘墓人" }],
       routes: [{ to: "焚尸房" }],
     });

@@ -219,6 +219,8 @@ export type CallAction = {
 export type MoveAction = {
   kind: "move";
   targetStageName: string;
+  /** 本端通道口；外部入口必填，进程内便捷入口可省略。 */
+  fromAnchor?: string;
 };
 
 /** 传送到一个真名能解析到、且未被 teleport_blocked 的舞台；一次一跳，不沿路径移动。 */

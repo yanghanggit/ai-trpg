@@ -215,7 +215,9 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     // 过程轨迹不进长期记忆：loop 的 tool 调用与任务提示词只留在轨迹里。
     expect(keeper?.messages.some((message) => message.type === "tool")).toBe(false);
     expect(
-      keeper?.messages.some((message) => message.content.includes("提灯修士进入了断钟中殿")),
+      keeper?.messages.some((message) =>
+        message.content.includes("提灯修士从「拱门」进入了断钟中殿"),
+      ),
     ).toBe(true);
 
     const result = await snapshotGame(handle.db, created.game.slug, {
