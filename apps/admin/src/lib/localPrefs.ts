@@ -1,5 +1,5 @@
 /**
- * 这个浏览器里的读数偏好：「看到第几条」「事件流怎么排」。
+ * 这个浏览器里的读数偏好：「事件流怎么排」。
  *
  * 它们不回答「这一局发生了什么」，只回答「我习惯怎么看」，所以放本地、不发请求。
  * 隐私模式下 localStorage 会抛异常——读不到就当没设过，不能让偏好把整页搞挂。
@@ -28,18 +28,4 @@ export function readPref(key: string): string | undefined {
 
 export function writePref(key: string, value: string): void {
   write(key, value);
-}
-
-/** 数字偏好：解析不出数字就当没设过。 */
-export function readNumberPref(key: string): number | undefined {
-  const raw = read(key);
-  if (raw === undefined) {
-    return undefined;
-  }
-  const value = Number.parseInt(raw, 10);
-  return Number.isFinite(value) ? value : undefined;
-}
-
-export function writeNumberPref(key: string, value: number): void {
-  write(key, String(value));
 }

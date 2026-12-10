@@ -717,11 +717,6 @@ a {
   width: min(820px, calc(100% - 32px));
 }
 
-/* 新事件：一张表，和事件流页同一个读法；给它比探针宽一点的行。 */
-.dialog--feed {
-  width: min(980px, calc(100% - 32px));
-}
-
 .dialog--probe .inline-form .field {
   flex: 1;
 }
@@ -886,7 +881,7 @@ a {
   margin: 0;
 }
 
-/* 图谱在左、推进在右：左栏吃满剩余宽度，右栏定宽。 */
+/* 图谱在左、顺位在右：左栏吃满剩余宽度，右栏定宽。 */
 .console-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 420px;
@@ -899,7 +894,7 @@ a {
 }
 
 /* 右栏跟着滚：图谱再高，按钮也一直在视野里。 */
-.panel--advance {
+.panel--order {
   position: sticky;
   top: 16px;
 }
@@ -909,7 +904,7 @@ a {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .panel--advance {
+  .panel--order {
     position: static;
   }
 
@@ -918,7 +913,7 @@ a {
   }
 }
 
-/* 一排并排的按钮：推进的五个入口同一行，宽度按内容。 */
+/* 一排并排的读数与按钮：一行走不下就换行，宽度按内容。 */
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -993,7 +988,7 @@ a {
 }
 
 /* 编排表在窄栏里：数字列与徽章收紧，名字占大头。 */
-.panel--advance .orchestration {
+.panel--order .orchestration {
   font-size: 12.5px;
 }
 
@@ -1002,19 +997,19 @@ a {
   white-space: normal;
 }
 
-.panel--advance .orchestration th,
-.panel--advance .orchestration td {
+.panel--order .orchestration th,
+.panel--order .orchestration td {
   padding: 5px 6px;
 }
 
 /* 本轮这一列只放徽章，别让它被名字挤成两行。 */
-.panel--advance .orchestration td:last-child {
+.panel--order .orchestration td:last-child {
   white-space: nowrap;
   text-align: right;
 }
 
 /* 死亡排在被触发者后面；它是收尾，不是顺位上的一回合。 */
-.panel--advance .orchestration__death td {
+.panel--order .orchestration__death td {
   color: var(--muted);
   font-size: 11.5px;
 }
@@ -1024,45 +1019,13 @@ a {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .panel--advance {
+  .panel--order {
     position: static;
   }
 
   .graph-canvas--card {
     height: 320px;
   }
-}
-
-/* 推进的步骤日志：一步一行，作业 id 只露前 8 位。 */
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.steps__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 0;
-  border-bottom: 1px solid rgb(36 49 63 / 60%);
-  font-size: 12.5px;
-}
-
-.steps__label {
-  min-width: 148px;
-}
-
-.steps__id {
-  color: var(--muted);
-}
-
-.steps__detail {
-  font-size: 11.5px;
 }
 
 /* 读数直接当页面的第一块：不套面板，也不顶一格空白。 */

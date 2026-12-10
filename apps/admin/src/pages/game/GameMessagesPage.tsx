@@ -17,7 +17,7 @@ type Props = {
 /**
  * 事件流：这一页只做一件事——把公共事件流按时间读一遍。
  *
- * 它是一屏长表，放在控制台里会把「推进」挤到折叠线以下，所以单独一页。
+ * 它是一屏长表，放在控制台里会把「顺位」挤到折叠线以下，所以单独一页。
  */
 export default function GameMessagesPage({ data, onRefresh, onToggleOrder }: Props) {
   const messages = data.messages ?? [];

@@ -112,31 +112,15 @@ export type GameStoryData = {
 };
 
 /**
- * 一次推进里的一步：链由几个回合串成，每一步各自一个作业。
+ * 局控制台的展示数据；动作与数据都由容器给，页面不碰网络。
  *
- * 后台要看的就是这一列——哪一步成了、哪一步败在哪，而不是「跑完了」一行。
+ * 这一页只读：没有推进入口，也就没有「跑了几步」这类过程态——
+ * 顺位与回合账都在图谱投影里，编排表由它折出来。
  */
-export type AdvanceStep = {
-  label: string;
-  jobId: string;
-  status: string;
-  detail?: string;
-  /** 落账成功但模型没走终结工具：读的是最后一次暂存，不是它决定要交的那一份。 */
-  warning?: string;
-};
-
-/** 局控制台的展示数据；动作与数据都由容器给，页面不碰网络。 */
 export type GamePageData = {
   slug: string;
   busy?: string;
   actionError?: string;
-
-  /** 最近一次推进的步骤（链或单步）：只留过程，不留结论。 */
-  advanceSteps: AdvanceStep[];
-  /** 推进回到界面时的一句话：停在哪、为什么停。 */
-  advanceNote?: string;
-  /** 下一条顺位用哪种布局：只影响「开一条」。 */
-  orderStrategy: "line" | "lanes";
 
   /** 世界图谱：舞台、actor 与当前顺位的上帝视角。 */
   graph?: GameGraph;
@@ -146,27 +130,11 @@ export type GamePageData = {
   leaksError?: string;
   /** 扫描结果进弹窗：按钮在顶部，报告不占主页面版面。 */
   leaksOpen: boolean;
-
-  /** 这一局事件流的最大序号：新事件弹窗第一次打开时拿它当起点。 */
-  latestCursor?: number;
-  /** 上次看过之后新增的条数：推进刚产出的东西，就该在推进旁边数出来。 */
-  unseen: number;
-  feedOpen: boolean;
 };
 
 export type GamePageActions = {
   refresh: () => Promise<void>;
-  /**
-   * 推一步：开顺位 / 推名单上的每个人（每个车道一个）与他的舞台 / world 收尾 / 删除重开。
-   *
-   * 不许指定推谁，也不许指定只推哪一层——次序由名单给，多个车道就各推一个。
-   */
-  next: () => Promise<void>;
-  /** 换下一条顺位的布局：只在下一条生效。 */
-  setOrderStrategy: (strategy: "line" | "lanes") => void;
   closeGame: (input: { reason: string }) => Promise<void>;
-  openFeed: () => void;
-  closeFeed: () => void;
   openLeaks: () => void;
   closeLeaks: () => void;
   rescanLeaks: () => void;
