@@ -30,6 +30,7 @@ import { GameError } from "../game/errors";
 import { getGameState } from "../game/game-state";
 import { normalizeAffixTriggers } from "../game/kernel/affixes";
 import { toStats } from "../game/kernel/attributes";
+import type { GameplayRules } from "../game/kernel/gameplay-rules";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { StatusEffect } from "../game/kernel/status-effects";
 import type {
@@ -45,7 +46,6 @@ import type {
   WorldActionKind,
 } from "../game/kernel/types";
 import type { AgentMemoryState } from "../game/memory";
-import type { GameplayRules } from "../game/numbers/rules";
 import { bindActorControl } from "../game/persistence/actor-controls";
 import { recordAppearance } from "../game/persistence/appearances";
 import { recordConditions } from "../game/persistence/conditions";

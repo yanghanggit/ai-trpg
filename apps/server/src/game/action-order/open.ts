@@ -9,8 +9,8 @@ import type {
   ActionOrderStrategy,
   GameStateSlice,
 } from "../kernel/types";
-import { orderActors } from "../numbers/ordering";
 import { findActiveActionOrder, insertActionOrder } from "../persistence/action-orders";
+import { orderActors } from "../values/ordering";
 import { readActionOrder } from "./read";
 
 /**
@@ -52,7 +52,7 @@ function isUniqueViolation(error: unknown): boolean {
 /**
  * 开一条顺位：先后由服务端算，调用方只回答「现在开一条、用哪种布局」。
  *
- * 先后归 `numbers/ordering.ts`，本文件不认识敏捷；布局决定这些先后排成一条线，
+ * 先后归 `values/ordering.ts`，本文件不认识敏捷；布局决定这些先后排成一条线，
  * 还是每个舞台各一条。计划写下之后永不再改，所以这里没有事务。
  */
 export async function openActionOrder(

@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { GameError } from "../src/game/errors";
 import { EMPTY_STATS, type Stats } from "../src/game/kernel/attributes";
+import type { GameplayRules } from "../src/game/kernel/gameplay-rules";
 import { toStatusEffect } from "../src/game/kernel/status-effects";
+import { GAMEPLAY_RULES } from "../src/game/rules";
 import {
   actorDamage,
   attackPower,
   effectiveSourcesOf,
   equipmentFinalsOf,
-  GAMEPLAY_RULES,
-  type GameplayRules,
   guardPower,
-  mitigatedDamage,
   orderActors,
   unarmedAttackPower,
-} from "../src/game/numbers";
+} from "../src/game/values";
 
 /** 只改一条开关，其余沿用默认；用来断言「关掉后会变成什么」。 */
 const withRules = (rules: Partial<GameplayRules>): GameplayRules => ({
@@ -44,36 +43,6 @@ const wearer = {
     item("背包里的火把", { damage: 8 }),
   ],
 };
-
-describe("numbers rules", () => {
-  it("默认玩法规则都开着", () => {
-    expect(GAMEPLAY_RULES).toEqual({
-      strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: true } },
-      actionOrder: { plugin: "agility-order", version: 1, params: { enabled: true } },
-      attackPower: { plugin: "attack-power", version: 1, params: {} },
-      block: { plugin: "equipment-block", version: 1, params: {} },
-      hpCap: { plugin: "hp-cap", version: 1, params: { source: "effective" } },
-      mitigation: { plugin: "subtract-block", version: 1, params: {} },
-      effectStats: {
-        plugin: "effect-stats",
-        version: 1,
-        params: { keys: ["strength", "agility"] },
-      },
-      itemDamage: { plugin: "item-damage", version: 1, params: {} },
-      sourcePool: {
-        plugin: "source-pool",
-        version: 1,
-        params: {
-          actorSources: true,
-          wornSources: true,
-          effectSources: true,
-          wornFinals: true,
-          instrumentFinals: true,
-        },
-      },
-    });
-  });
-});
 
 describe("combat conversions", () => {
   it("力量 1:1 换算成角色顺时的 damage，可整条关掉", () => {
@@ -114,11 +83,6 @@ describe("combat conversions", () => {
   it("肉搏只吃源属性，不吃装备终值", () => {
     expect(unarmedAttackPower({ ...EMPTY_STATS, strength: 2 }, GAMEPLAY_RULES)).toBe(2);
     expect(unarmedAttackPower({ ...EMPTY_STATS, damage: 9 }, GAMEPLAY_RULES)).toBe(0);
-  });
-
-  it("减伤只在 0 处截断", () => {
-    expect(mitigatedDamage(10, 5)).toBe(5);
-    expect(mitigatedDamage(3, 5)).toBe(0);
   });
 });
 

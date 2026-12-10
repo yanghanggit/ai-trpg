@@ -28,12 +28,12 @@ import type {
   StageState,
   StageVisitState,
 } from "../kernel/types";
-import { resolveGameplayRules } from "../numbers/rules";
 import { listCurrentConditions } from "../persistence/conditions";
 import { latestMessageSequence, listGameMessages } from "../persistence/game-messages";
 import { findGame } from "../persistence/games";
 import { listSignatureNames } from "../persistence/signature-names";
 import { listCurrentSignatureViews } from "../persistence/signatures";
+import { resolveGameplayRules } from "../rules";
 
 type GameRow = typeof games.$inferSelect;
 type PlayerRow = {

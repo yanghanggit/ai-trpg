@@ -8,7 +8,7 @@ import {
   effectiveSourcesOf,
   equipmentFinalsOf,
   guardPower,
-} from "../src/game/numbers";
+} from "../src/game/values";
 
 const ROW = {
   id: "item-1",

@@ -1,9 +1,9 @@
 import { GameError } from "../errors";
 import { staticAffixes, triggerAlwaysHits } from "../kernel/affixes";
+import type { GameplayRules } from "../kernel/gameplay-rules";
 import type { AffixStatRef, AffixTrigger, DamageAmount } from "../kernel/types";
-import { mitigatedDamage } from "../numbers/combat";
-import { itemDamageOf } from "../numbers/item-damage";
-import type { GameplayRules } from "../numbers/rules";
+import { itemDamageOf } from "../rules/item-damage";
+import { mitigateDamage } from "../rules/mitigation";
 import type {
   ActorSnapshot,
   HpEffect,
@@ -17,7 +17,7 @@ import type {
 /**
  * 结算：纯函数，不读库、不调模型、不读全局规则开关。
  *
- * 减伤只在 `combat.ts` 的 `mitigatedDamage` 实现一次，这里的每条伤害路径都调用它；
+ * 减伤只在 `rules/mitigation.ts` 的 `subtract-block` 插件实现一次，这里的每条伤害路径都调用它；
  * 输出是有序效果列表，逐条落账、不求和。
  */
 
@@ -71,7 +71,7 @@ function finish(input: {
   const affectedWasDead = affected !== undefined && affected.hp <= 0;
   const mitigated =
     input.hit && affected
-      ? mitigatedDamage(input.intended, affected.stats.block, input.rules.switches)
+      ? mitigateDamage(input.intended, affected.stats.block, input.rules.switches.mitigation)
       : 0;
   const actual = input.hit && affected && !affectedWasDead ? Math.min(mitigated, affected.hp) : 0;
 

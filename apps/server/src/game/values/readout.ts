@@ -1,11 +1,13 @@
 import type { Stats } from "../kernel/attributes";
+import type { GameplayRules } from "../kernel/gameplay-rules";
+import { GAMEPLAY_RULES } from "../rules";
+import type { AttackMode } from "../rules/attack-power";
+import { effectStatKeysOf } from "../rules/effect-stats";
+import { maxHpOf } from "../rules/hp-cap";
 import { attackPower, guardPower, unarmedAttackPower } from "./combat";
-import { effectStatKeysOf } from "./effect-stats";
 import { sourcePoolOf, type Wearable, type Wearer } from "./effective";
-import { maxHpOf } from "./hp-cap";
-import { GAMEPLAY_RULES, type GameplayRules } from "./rules";
 
-export type AttackMode = "armed" | "unarmed";
+export type { AttackMode };
 
 export type CombatReadout = Readonly<{
   sources: Stats;

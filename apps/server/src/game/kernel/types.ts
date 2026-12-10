@@ -1,5 +1,5 @@
-import type { GameplayRules } from "../numbers/rules";
 import type { Stats } from "./attributes";
+import type { GameplayRules } from "./gameplay-rules";
 import type { MessagePayload } from "./message-payload";
 import type { StatusEffect, StatusEffectInput } from "./status-effects";
 

@@ -16,6 +16,7 @@ import {
   vector,
 } from "drizzle-orm/pg-core";
 import type { Stats } from "../game/kernel/attributes";
+import type { GameplayRules } from "../game/kernel/gameplay-rules";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { StatusEffect } from "../game/kernel/status-effects";
 import type {
@@ -38,7 +39,6 @@ import type {
   WorldFunction,
 } from "../game/kernel/types";
 import type { GlobalNameKind } from "../game/name-integrity/types";
-import type { GameplayRules } from "../game/numbers/rules";
 import type { AppearanceInput } from "../game/persistence/appearances";
 import type { ConditionInput } from "../game/persistence/conditions";
 import type { DialogueActionKind, DialogueCategory } from "../game/persistence/dialogue-blocks";

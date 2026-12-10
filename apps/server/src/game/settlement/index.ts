@@ -2,7 +2,7 @@
  * 一次命中动作的结算：快照 → 判定 → 落账 → 见证。
  *
  * 出数在 `settle`（逐条效果），写库与写观察在 `apply` 与 `witness`，数值口径来自
- * `../numbers`。一次 actor 计划的解析与事务边界不在这里，归 `../settle-plan`；
+ * `../values` 与 `../rules`。一次 actor 计划的解析与事务边界不在这里，归 `../settle-plan`；
  * 分工见 `docs/numbers.md`。
  */
 export {

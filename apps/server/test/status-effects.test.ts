@@ -6,7 +6,7 @@ import { runMigrations } from "../src/db/migrate";
 import { createGame } from "../src/game";
 import { describeStats } from "../src/game/agents/actor-turn";
 import { EMPTY_STATS } from "../src/game/kernel/attributes";
-import { effectiveSourcesOf } from "../src/game/numbers";
+import { effectiveSourcesOf } from "../src/game/values";
 import { DEMO_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 

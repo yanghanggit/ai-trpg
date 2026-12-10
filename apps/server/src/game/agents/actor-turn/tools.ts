@@ -26,13 +26,14 @@ import {
 } from "../../item-state/describe";
 import { addressLookupFor, parseHandle, parseSignatureName, refOf } from "../../kernel/addressing";
 import { STAT_LABELS } from "../../kernel/attributes";
+import type { GameplayRules } from "../../kernel/gameplay-rules";
 import { describeStatusEffect, STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import type { ActorState, GameStateSlice } from "../../kernel/types";
 import { isAlive } from "../../lookup";
-import { combatReadoutOf } from "../../numbers/readout";
-import { GAMEPLAY_RULES, type GameplayRules } from "../../numbers/rules";
 import type { RouteQuestion } from "../../route";
+import { GAMEPLAY_RULES } from "../../rules";
 import { describeStageAnchorsSection } from "../../stage-state/describe";
+import { combatReadoutOf } from "../../values/readout";
 import {
   moveExitsForActor,
   renderStageEnvironmentForActor,

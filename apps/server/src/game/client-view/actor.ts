@@ -10,12 +10,13 @@ import {
 import { getGameStateSlice } from "../game-state";
 import { addressLookupFor, handleOf, nameOf } from "../kernel/addressing";
 import { SOURCE_STAT_KEYS, STAT_LABELS } from "../kernel/attributes";
+import type { GameplayRules } from "../kernel/gameplay-rules";
 import { type ActorState, EQUIPMENT_SLOTS, type GameStateSlice } from "../kernel/types";
 import { getMemoryState } from "../memory";
-import { combatReadoutOf } from "../numbers/readout";
-import { GAMEPLAY_RULES, type GameplayRules } from "../numbers/rules";
 import { latestMessageSequence } from "../persistence/game-messages";
+import { GAMEPLAY_RULES } from "../rules";
 import { adjacentStages } from "../stage-state";
+import { combatReadoutOf } from "../values/readout";
 import { actorLog } from "./log";
 import { passagesOfStage } from "./passages";
 import { actorItemOf, gameOf, slotOf, viewerAnchors } from "./project";
@@ -169,7 +170,7 @@ export function statPanelOf(
 }
 
 /**
- * 结算期读数：伤害与格挡，与结算那条公式同一份（`numbers/combat.ts`）。
+ * 结算期读数：伤害与格挡，与结算那条公式同一份（`values/combat.ts`）。
  *
  * 它们是顺时值，不写回角色；面板上展示的是「此刻动手会是这个数」。
  */

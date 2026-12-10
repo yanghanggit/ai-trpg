@@ -21,7 +21,6 @@ import {
 import { hasAffixes } from "../kernel/affixes";
 import type { HeldActionKind, SlotActionKind } from "../kernel/types";
 import { EQUIPMENT_SLOTS } from "../kernel/types";
-import type { Wearer } from "../numbers";
 import { isPassageOpen } from "../persistence/edges";
 import type {
   ActorRow,
@@ -32,6 +31,7 @@ import type {
   WorldRow,
 } from "../persistence/rows";
 import { signatureNamesFor } from "../persistence/signature-names";
+import type { Wearer } from "../values";
 
 /**
  * 玩法侧带策略的只读查询：解析动作与守卫要回答「谁看得见、身上有什么、能不能到哪里」。
@@ -314,7 +314,7 @@ export async function resolveActionSources(
 /**
  * 现值计算的输入：本体属性、穿戴槽与在穿的道具行。
  *
- * 怎么分「源属性」与「终值」归玩法层（`numbers/effective.ts`）；这里只负责把行取齐，
+ * 怎么分「源属性」与「终值」归玩法层（`values/effective.ts`）；这里只负责把行取齐，
  * 面板与结算因此永远读同一份来源。
  */
 export async function wearerView(executor: Executor, actor: ActorRow): Promise<Wearer> {

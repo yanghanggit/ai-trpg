@@ -1,5 +1,5 @@
+import type { GameplayRules } from "../kernel/gameplay-rules";
 import { EFFECT_STAT_KEYS } from "../kernel/status-effects";
-import type { PluginRef } from "../rule-plugins";
 import { validateAgilityOrderRule } from "./agility-order";
 import { validateAttackPowerRule } from "./attack-power";
 import { validateEffectStatsRule } from "./effect-stats";
@@ -10,9 +10,7 @@ import { validateMitigationRule } from "./mitigation";
 import { validateSourcePoolRule } from "./source-pool";
 import { validateStrengthDamageRule } from "./strength-damage";
 
-/**
- * 玩法规则表：插件引用、默认值与进入时的校验都从这里出。
- */
+/** 玩法规则表：槽的默认值与进入时的校验；槽清单是形状，归 `../kernel/gameplay-rules`。 */
 export const GAMEPLAY_RULES = {
   strengthDamage: {
     plugin: "strength-damage",
@@ -66,19 +64,6 @@ export const GAMEPLAY_RULES = {
     },
   },
 } as const satisfies GameplayRules;
-
-/** 可覆盖的规则表；测试按需覆盖单条。 */
-export type GameplayRules = Readonly<{
-  strengthDamage: PluginRef;
-  actionOrder: PluginRef;
-  attackPower: PluginRef;
-  block: PluginRef;
-  hpCap: PluginRef;
-  mitigation: PluginRef;
-  effectStats: PluginRef;
-  itemDamage: PluginRef;
-  sourcePool: PluginRef;
-}>;
 
 /** 合并默认值并校验插件；建局与结算共用同一入口。 */
 export function resolveGameplayRules(overrides?: Partial<GameplayRules>): GameplayRules {

@@ -11,7 +11,6 @@ import {
   statusEffectMode,
 } from "../kernel/status-effects";
 import { wearerView } from "../lookup";
-import { combatReadoutOf } from "../numbers/readout";
 import {
   damageActor,
   healActor,
@@ -20,6 +19,7 @@ import {
 } from "../persistence/actors";
 import { bumpGameVersion } from "../persistence/games";
 import { loadWorldByGame } from "../persistence/worlds";
+import { combatReadoutOf } from "../values/readout";
 
 /**
  * 一条状态效果的 tick 结果。

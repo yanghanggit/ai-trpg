@@ -1,7 +1,7 @@
 import type { Stats } from "../kernel/attributes";
 import { wearerView } from "../lookup";
-import { combatReadoutOf } from "../numbers/readout";
 import type { ActorRow, Executor } from "../persistence/rows";
+import { combatReadoutOf } from "../values/readout";
 import type { ActorSnapshot, ItemSnapshot, ResolvedRules, SettlementRole } from "./types";
 
 /**

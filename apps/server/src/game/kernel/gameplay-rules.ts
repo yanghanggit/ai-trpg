@@ -1,0 +1,14 @@
+import type { PluginRef } from "./plugin-ref";
+
+/** 玩法规则的槽清单，被持久化契约与运行时状态共用；默认值与校验归 `../rules`。 */
+export type GameplayRules = Readonly<{
+  strengthDamage: PluginRef;
+  actionOrder: PluginRef;
+  attackPower: PluginRef;
+  block: PluginRef;
+  hpCap: PluginRef;
+  mitigation: PluginRef;
+  effectStats: PluginRef;
+  itemDamage: PluginRef;
+  sourcePool: PluginRef;
+}>;

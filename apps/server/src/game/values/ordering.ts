@@ -1,7 +1,8 @@
-import { orderActorsWith } from "./agility-order";
-import { effectStatKeysOf } from "./effect-stats";
+import type { GameplayRules } from "../kernel/gameplay-rules";
+import { GAMEPLAY_RULES } from "../rules";
+import { orderActorsWith } from "../rules/agility-order";
+import { effectStatKeysOf } from "../rules/effect-stats";
 import { sourcePoolOf, type Wearer } from "./effective";
-import { GAMEPLAY_RULES, type GameplayRules } from "./rules";
 
 /**
  * 行动顺位排序：只算次序，不落库；快照与推进归 `../action-order`。

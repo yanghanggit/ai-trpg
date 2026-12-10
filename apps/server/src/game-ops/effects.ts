@@ -14,10 +14,10 @@ import {
   type StatusEffectInput,
   toStatusEffect,
 } from "../game/kernel/status-effects";
-import { effectStatKeysOf } from "../game/numbers/effect-stats";
 import { loadActorForUpdate, setActorStatusEffects } from "../game/persistence/actors";
 import { appendPublicMessage } from "../game/persistence/game-messages";
 import { bumpGameVersion } from "../game/persistence/games";
+import { effectStatKeysOf } from "../game/rules/effect-stats";
 import type { ChatCompletionService } from "../llm/protocol";
 
 export type GrantStatusEffectOptions = {

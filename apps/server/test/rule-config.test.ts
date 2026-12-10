@@ -13,7 +13,7 @@ import {
   takeActorControl,
 } from "../src/game";
 import { GameError } from "../src/game/errors";
-import { GAMEPLAY_RULES } from "../src/game/numbers/rules";
+import { GAMEPLAY_RULES } from "../src/game/rules";
 import type { World } from "../src/game/world-definition";
 import { grantStatusEffect } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";

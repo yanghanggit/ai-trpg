@@ -1,9 +1,9 @@
 import type { Stats } from "../kernel/attributes";
-import { attackPowerOf } from "./attack-power";
-import { blockPowerOf } from "./equipment-block";
-import { mitigateDamage } from "./mitigation";
-import { GAMEPLAY_RULES, type GameplayRules } from "./rules";
-import { strengthToDamage as evaluateStrengthDamage } from "./strength-damage";
+import type { GameplayRules } from "../kernel/gameplay-rules";
+import { GAMEPLAY_RULES } from "../rules";
+import { attackPowerOf } from "../rules/attack-power";
+import { blockPowerOf } from "../rules/equipment-block";
+import { strengthToDamage as evaluateStrengthDamage } from "../rules/strength-damage";
 
 /**
  * 属性到结算值的纯函数换算；只在结算期调用，结果不写回角色。
@@ -42,13 +42,4 @@ export function guardPower(
 /** 肉搏只吃源属性，不吃装备终值。 */
 export function unarmedAttackPower(sources: Stats, rules: GameplayRules = GAMEPLAY_RULES): number {
   return attackPowerOf("unarmed", actorDamage(sources, rules), 0, rules.attackPower);
-}
-
-/** 由 `subtract-block` 插件求值；每个动作调用一次，多个词缀的伤害先求和。 */
-export function mitigatedDamage(
-  attack: number,
-  block: number,
-  rules: GameplayRules = GAMEPLAY_RULES,
-): number {
-  return mitigateDamage(attack, block, rules.mitigation);
 }

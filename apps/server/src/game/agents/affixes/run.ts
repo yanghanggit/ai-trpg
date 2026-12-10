@@ -12,7 +12,6 @@ import { MAX_AFFIX_WITNESSES } from "../../kernel/limits";
 import { isAlive, stageAddressLookup } from "../../lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
-import { combatReadoutOf } from "../../numbers/readout";
 import { loadActorByNameInStage, loadActorWithStage } from "../../persistence/actors";
 import { bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { loadActorItem } from "../../persistence/items";
@@ -27,6 +26,7 @@ import {
   settleAdditionalDamage,
   type WitnessTarget,
 } from "../../settlement";
+import { combatReadoutOf } from "../../values/readout";
 import { hasOnlyKnownPlaceholders } from "../../world-definition/item-schema";
 import { buildAffixPrompt, buildAffixSystemPrompt } from "./prompt";
 import { AFFIX_TOOL_NAMES } from "./tool-names";

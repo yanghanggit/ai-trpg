@@ -13,8 +13,8 @@ import {
 import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import type { ActionKind, CommunicationKind } from "../../kernel/types";
 import { isAlive } from "../../lookup";
-import { combatReadoutOf } from "../../numbers/readout";
 import { describeStageAnchors } from "../../stage-state/describe";
+import { combatReadoutOf } from "../../values/readout";
 import type { ActorTurnContext } from "./context";
 import { renderStageEnvironmentForActor, sealedVisitedStageRefsForActor } from "./observed-stage";
 import { renderHints } from "./prompt-hints";

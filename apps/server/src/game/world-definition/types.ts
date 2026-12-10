@@ -6,6 +6,7 @@
  */
 
 import type { Stats } from "../kernel/attributes";
+import type { GameplayRules } from "../kernel/gameplay-rules";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import type {
   AffixTriggers,
@@ -18,7 +19,6 @@ import type {
   TraversalState,
   WorldActionKind,
 } from "../kernel/types";
-import type { GameplayRules } from "../numbers/rules";
 
 export type World = {
   contentVersion: string;

@@ -8,8 +8,8 @@ import {
   formatNameCollision,
   normalizeEntityName,
 } from "../name-integrity";
-import { effectStatKeysOf } from "../numbers/effect-stats";
-import { GAMEPLAY_RULES } from "../numbers/rules";
+import { GAMEPLAY_RULES } from "../rules";
+import { effectStatKeysOf } from "../rules/effect-stats";
 import type { Actor, World } from "../world-definition";
 
 /**
