@@ -139,10 +139,10 @@ describe("broken-bridge-inn seed world", () => {
       "notify_world",
       "apply_status_effect",
     ]);
-    // 烘干只写在任务书里，时长交给施予那一刻按过程推，不照抄。
+    // 烘干只写在任务书里；时长按湿透程度推，不写死。
     const hearthTask = stage("hearth-room").variables?.find((item) => item.key === "task")?.value;
     expect(hearthTask).toContain("烘干");
-    expect(hearthTask).toContain("时长不照抄");
+    expect(hearthTask).toContain("时长按湿透程度推");
     expect(hearthTask).not.toMatch(/时长：\d/);
     expect(stage("hearth-room").anchors?.map((anchor) => anchor.label)).toEqual([
       "炉膛",

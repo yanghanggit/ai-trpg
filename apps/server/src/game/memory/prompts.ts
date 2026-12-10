@@ -55,7 +55,7 @@ ${input.others.length === 0 ? "无" : input.others.join("\n")}
 }
 
 /**
- * 舞台的情势简报：变量与交给它的任务，键 `task` 那一行是任务书。
+ * 舞台的情势简报：变量与持续要求，键 `task` 那一行是任务书。
  * environment 只写看得见的样子，会变的事实走这里。
  */
 export function buildStageOpeningBriefing(
