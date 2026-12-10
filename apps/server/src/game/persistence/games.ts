@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "../../db/pool";
 import { gamePlayers, games, users, worlds } from "../../db/schema";
@@ -87,7 +87,7 @@ export async function listGames(
     options.status === undefined ? undefined : eq(games.status, options.status),
   ].filter((condition) => condition !== undefined);
 
-  return db
+  const query = db
     .select({
       id: games.id,
       slug: games.slug,
@@ -109,8 +109,28 @@ export async function listGames(
     .innerJoin(users, eq(users.id, games.ownerId))
     .leftJoin(worlds, eq(worlds.gameId, games.id))
     .where(conditions.length === 0 ? undefined : and(...conditions))
-    .orderBy(desc(games.updatedAt))
-    .limit(options.limit ?? 50);
+    .orderBy(desc(games.updatedAt));
+
+  // 不传 limit 时取全部：截断交给上层（可见性过滤之后才轮到条数）。
+  return options.limit === undefined ? query : query.limit(options.limit);
+}
+
+/**
+ * 按 id 批量取局的短引用：作业总览要把 `gameId` 换成能读的 slug 与名字。
+ *
+ * 只取三个字段：这张表只用来给别的行当标签，不拿它做判断。
+ */
+export async function listGameRefsByIds(
+  db: Reader,
+  ids: readonly string[],
+): Promise<{ id: string; slug: string; name: string }[]> {
+  if (ids.length === 0) {
+    return [];
+  }
+  return db
+    .select({ id: games.id, slug: games.slug, name: games.name })
+    .from(games)
+    .where(inArray(games.id, [...ids]));
 }
 
 export type GameMeta = {

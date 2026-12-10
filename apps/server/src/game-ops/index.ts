@@ -20,6 +20,7 @@ export * from "./play";
 export * from "./prompts";
 export * from "./restore";
 export * from "./services";
+export * from "./story-jobs";
 export * from "./trace";
 export * from "./turn-jobs";
 export * from "./view";

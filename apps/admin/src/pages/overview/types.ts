@@ -11,9 +11,12 @@ export type OverviewData = {
   healthError?: string;
   /** 连的服务端地址：这是配置，不是读数。 */
   apiBaseUrl: string;
+  /** 此刻在跑的作业条数（排队中 + 执行中）；读不到时为空。 */
+  activeJobs?: number;
 };
 
 export type OverviewHandlers = {
   onOpenGames: () => void;
+  onOpenJobs: () => void;
   onOpenTraces: () => void;
 };

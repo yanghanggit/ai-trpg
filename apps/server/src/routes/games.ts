@@ -13,13 +13,14 @@ import { z } from "zod";
 import { CONTENT_PACKS, getContentPack } from "../../seeds";
 import type { Database } from "../db/pool";
 import { DEEPSEEK_SERVICE } from "../deepseek";
-import { findGame } from "../game/persistence/games";
+import { findGame, getGameMeta } from "../game/persistence/games";
 import { parseWorldContent } from "../game/world-definition";
 import {
   advanceAppearance,
   assertOperatorMayAdvance,
   buildDataOp,
   cancelTurnJob,
+  canReadGame,
   closeGameOp,
   compactOp,
   completeActionOrderOp,
@@ -30,7 +31,9 @@ import {
   enqueueAppearanceTasks,
   enqueuePlayerTurn,
   enqueueStageTurn,
+  enqueueStoryJob,
   enqueueWorldTurn,
+  listActiveJobsOp,
   listDeathTasksOp,
   listGamesOp,
   listPromptBundlesOp,
@@ -61,7 +64,6 @@ import {
   restoreSnapshotOp,
   settleDeaths,
   snapshotOp,
-  storyOp,
   takeControlOp,
   toJobView,
 } from "../game-ops";
@@ -77,7 +79,7 @@ import {
 } from "./schemas/client-view";
 import { deathTaskListSchema } from "./schemas/death-tasks";
 import { gameGraphSchema } from "./schemas/graph";
-import { turnJobSchema } from "./schemas/jobs";
+import { jobsOverviewSchema, turnJobSchema } from "./schemas/jobs";
 import { gameMemorySchema, gameProbeSchema } from "./schemas/memory";
 import { gameStageMapSchema } from "./schemas/stage-map";
 
@@ -313,11 +315,8 @@ export async function requireGameAccess(
   if (!game) {
     throw new HttpError(404, "not_found", `游戏不存在: ${gameRef}`);
   }
-  // 运维名单越过 owner 检查：它不拥有局，却能读任意一局。判定只在这一处。
-  if (isAdmin(user.username)) {
-    return;
-  }
-  if (game.ownerId !== user.id) {
+  // 可见性判据只写一遍（`canReadGame`）：列表与路由同一个函数。
+  if (!canReadGame(game, user)) {
     throw new HttpError(403, "forbidden", "无权访问该局");
   }
 }
@@ -816,15 +815,23 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["games"],
-          summary: "跑一次故事总结并落盘",
+          summary: "入队一次故事总结（异步跑，落盘到 var/stories）",
+          description:
+            "多轮 LLM 与落盘都在作业里完成：请求只回作业 id，结果里带文件路径与读数。" +
+            "作业不等于回合——不写 clock、不动 version、不落回合账。同一局同一时刻只跑一份。",
           params: gameParams,
-          response: { 200: actorTurnResponse },
+          response: { 202: z.object({ job: turnJobSchema }) },
         },
       },
-      async (request) => {
+      async (request, reply) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
-        return storyOp(db(), request.params.game, services());
+        const game = await getGameMeta(db(), request.params.game);
+        const job = await enqueueStoryJob(db(), game.id);
+        if (job === null) {
+          throw new HttpError(409, "invalid_state", "这一局的故事总结正在跑，等它结束再试");
+        }
+        return reply.code(202).send({ job: toJobView(job) });
       },
     );
 
@@ -1235,6 +1242,26 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
     );
 
     // ------------------------------------------------------------ 作业
+
+    app.get(
+      "/jobs",
+      {
+        schema: {
+          tags: ["jobs"],
+          summary: "跨局列活跃作业（运维的作业总览）",
+          description:
+            "只看排队的与执行中的：这是「现在有什么在跑」。局 id 从作业 payload 里取，" +
+            "所以局被删之后那些行会以 `game: null` 出现（孤儿作业，用 jobs:prune 清）。" +
+            "终态历史仍按局看 `GET /games/{game}/jobs?status=all`。",
+          querystring: z.object({ limit: z.coerce.number().int().min(1).max(500).optional() }),
+          response: { 200: jobsOverviewSchema },
+        },
+      },
+      async (request) => {
+        await requireAdmin(db(), request);
+        return listActiveJobsOp(db(), request.query);
+      },
+    );
 
     app.get(
       "/games/:game/jobs",

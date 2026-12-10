@@ -39,24 +39,36 @@ export type ListGamesOptions = {
   limit?: number;
 };
 
+/** 看得见一局的身份：运维看全库，其他人只看自己名下。 */
+export type ReadableViewer = { id: string; username: string };
+
 /**
- * 列局：运维看全库，其他人只看自己名下的。
+ * 「这个人能不能看这一局」的唯一判据。
  *
- * 「能看什么」只由身份决定，不由查询参数决定——所以这里没有 `owner` 参数，少一个可越权的入口。
+ * 路由的 `requireGameAccess` 与列表的 `listGamesOp` 都调它：多一处自己写就多一处会
+ * 与它对不上的地方（漏判会把运维挡在外面，多判会把别人的局露给玩家）。
+ */
+export function canReadGame(game: { ownerId: string }, viewer: ReadableViewer): boolean {
+  return isAdmin(viewer.username) || game.ownerId === viewer.id;
+}
+
+/**
+ * 列局：可见性由 `canReadGame` 一处决定，`limit` 在过滤之后才截。
+ *
+ * 不在 SQL 里按 owner 过滤，是因为判据要只有一份；代价是全表扫一遍再筛，
+ * 局的数量级（开发期）远没到需要索引驱动的程度。
  */
 export async function listGamesOp(
   db: Database,
-  viewer: { id: string; username: string },
+  viewer: ReadableViewer,
   options: ListGamesOptions = {},
 ): Promise<{ games: GameSummaryView[] }> {
   const admin = isAdmin(viewer.username);
-  const rows = await listGames(db, {
-    ...(admin ? {} : { ownerId: viewer.id }),
-    ...options,
-  });
+  const rows = await listGames(db, options.status === undefined ? {} : { status: options.status });
+  const visible = rows.filter((row) => canReadGame(row, viewer)).slice(0, options.limit ?? 50);
 
   return {
-    games: rows.map((row) => ({
+    games: visible.map((row) => ({
       id: row.id,
       slug: row.slug,
       ownerId: row.ownerId,

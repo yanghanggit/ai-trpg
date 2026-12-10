@@ -17,6 +17,7 @@ import { listSnapshots, snapshotsRoot } from "../debug/snapshot";
 import { snapshotGame } from "../debug/snapshot-game";
 import { dumpStory, storiesRoot } from "../debug/story-dump";
 import { runStory } from "../game";
+import type { StoryResult } from "../game/agents/story/types";
 import { GameError } from "../game/errors";
 import { findGame } from "../game/persistence/games";
 import type { LlmServices } from "./services";
@@ -45,7 +46,7 @@ export async function storyOp(
   db: Database,
   gameRef: string,
   services: LlmServices,
-): Promise<Record<string, unknown> & { path: string }> {
+): Promise<StoryResult & { path: string }> {
   const result = await runStory(db, gameRef, { service: services.service });
   const path = await dumpStory({
     gameName: result.gameName,

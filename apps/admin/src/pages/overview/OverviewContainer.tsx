@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router";
 import { apiBaseUrl } from "../../api/client";
 import { describeApiError } from "../../api/describeApiError";
+import { useActiveJobs } from "../../features/games/jobs";
 import { formatUptime } from "../../features/health/formatUptime";
 import { useServerHealth } from "../../features/health/useServerHealth";
 import { useMe } from "../../features/identity/useMe";
@@ -14,6 +15,7 @@ export default function OverviewContainer() {
   const health = useServerHealth();
   const me = useMe();
   const node = useNodeStatus();
+  const jobs = useActiveJobs();
 
   const data: OverviewData = {
     identity:
@@ -31,6 +33,7 @@ export default function OverviewContainer() {
     health: health.data === undefined ? undefined : { latencyMs: health.data.latencyMs },
     healthError: health.isError ? describeApiError(health.error) : undefined,
     apiBaseUrl,
+    ...(jobs.data === undefined ? {} : { activeJobs: jobs.data.length }),
   };
 
   return (
@@ -40,6 +43,7 @@ export default function OverviewContainer() {
         node.data === undefined ? undefined : formatUptime(node.data.process.uptimeSeconds)
       }
       onOpenGames={() => navigate("/games")}
+      onOpenJobs={() => navigate("/jobs")}
       onOpenTraces={() => navigate("/traces")}
     />
   );

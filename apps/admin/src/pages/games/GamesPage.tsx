@@ -24,7 +24,7 @@ export default function GamesPage({ data, onOpenGame, onOpenBuild, onDelete, onR
       <PageHeader
         crumbs={[{ label: "总览", to: "/" }, { label: "局" }]}
         title="局"
-        hint="运维看全库（「局主」列标明归属），玩家只看自己名下的局；按更新时间倒序。这一局此刻在跑什么作业，进控制台看。"
+        hint="运维看全库（「局主」列标明归属），玩家只看自己名下的局；按更新时间倒序。这一局此刻在跑什么作业，看「作业」页（跨局的活跃作业总览）。"
         onRefresh={onRefresh}
       />
 

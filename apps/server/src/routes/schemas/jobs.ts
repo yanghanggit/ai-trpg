@@ -32,6 +32,11 @@ const turnJobResultSchema = z
         auditId: z.string().optional(),
       })
       .optional(),
+    /** 故事总结落盘的位置与读数；其它作业不填。 */
+    path: z.string().optional(),
+    rounds: z.number().optional(),
+    memoriesRead: z.number().optional(),
+    eventsRead: z.boolean().optional(),
   })
   .meta({ id: "TurnJobResult" }) satisfies z.ZodType<TurnJobResult>;
 
@@ -58,3 +63,15 @@ export const turnJobSchema = z
     result: turnJobResultSchema.nullable(),
   })
   .meta({ id: "TurnJob" }) satisfies z.ZodType<TurnJobView>;
+
+/** 作业总览的一行：作业本身 + 它属于哪一局（局被删了就是 null）。 */
+export const jobOverviewEntrySchema = z
+  .object({
+    game: z.object({ id: z.string(), slug: z.string(), name: z.string() }).nullable(),
+    job: turnJobSchema,
+  })
+  .meta({ id: "JobOverviewEntry" });
+
+export const jobsOverviewSchema = z
+  .object({ jobs: z.array(jobOverviewEntrySchema) })
+  .meta({ id: "JobsOverview" });

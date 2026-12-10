@@ -11,6 +11,7 @@ import { z } from "zod";
 import { gameOption, optionalOption, positiveIntArg, requiredOption } from "../../args";
 import { UsageError } from "../../errors";
 import { addApiCommand } from "../command";
+import { runTurnJob } from "../jobs";
 
 const GROUP = "建局与读取";
 
@@ -253,15 +254,13 @@ export function registerGameCommands(program: Command): void {
   addApiCommand(program, {
     name: "story",
     group: GROUP,
-    summary: "跑一次故事总结并落盘",
+    summary: "入队一次故事总结并等到落盘（结果里有文件路径）",
     options: [gameOption()],
     schema: z.object({ game: z.string() }),
-    run: async (input, client) =>
-      (await client.call({
-        method: "POST",
-        path: `/games/${encodeURIComponent(input.game)}/story`,
-        body: {},
-      })) as Record<string, unknown>,
+    run: async (input, client) => {
+      const job = await runTurnJob(client, input.game, "/story", {});
+      return job as unknown as Record<string, unknown>;
+    },
   });
 
   addApiCommand(program, {

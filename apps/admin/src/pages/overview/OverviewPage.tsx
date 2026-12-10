@@ -15,7 +15,13 @@ type Props = {
  * 内容不在这里：库名点进「局」，轨迹目录点进「轨迹」。两条入口都挂在节点上，因为
  * 局是那台机器库里的行、轨迹是那台机器的磁盘——它们属于宿主，不属于这一屏。
  */
-export default function OverviewPage({ data, nodeUptime, onOpenGames, onOpenTraces }: Props) {
+export default function OverviewPage({
+  data,
+  nodeUptime,
+  onOpenGames,
+  onOpenJobs,
+  onOpenTraces,
+}: Props) {
   return (
     <main className="admin">
       <PageHeader crumbs={[]} title="总览" />
@@ -186,6 +192,29 @@ export default function OverviewPage({ data, nodeUptime, onOpenGames, onOpenTrac
           <div>
             <dt>局目录</dt>
             <dd>{data.node === undefined ? "…" : formatNumber(data.node.trace.gameDirs)}</dd>
+          </div>
+        </dl>
+        <h3>
+          作业
+          <Hint text="排队的与执行中的回合、死亡收尾、外观重推与故事总结：后台不推进，这一处是「现在有什么在跑」的窗口。卡住的可以就地撤掉。" />
+        </h3>
+        <dl className="facts">
+          <div>
+            <dt>在跑</dt>
+            <dd>
+              {data.activeJobs === undefined ? (
+                "…"
+              ) : (
+                <button
+                  type="button"
+                  className="link-button"
+                  aria-label="打开作业总览"
+                  onClick={onOpenJobs}
+                >
+                  <code>{formatNumber(data.activeJobs)}</code> 条
+                </button>
+              )}
+            </dd>
           </div>
         </dl>
         {data.nodeError === undefined ? null : <p className="form-error">{data.nodeError}</p>}

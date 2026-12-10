@@ -1,5 +1,6 @@
 import { type components, unwrap } from "@ai-trpg/api-client";
 import { api } from "../../api/client";
+import { waitForJob } from "./jobs";
 import type { MemoryOwner } from "./useGameData";
 import { useRefreshGame } from "./useRefreshGame";
 
@@ -63,10 +64,19 @@ export function useGameActions(slug: string) {
     );
   }
 
-  async function story(): Promise<unknown> {
-    return unwrap(
+  /**
+   * 跑一次故事总结：入队、等到终态，回作业结果（含落盘路径）。
+   *
+   * 多轮 LLM 在作业里跑，所以这里等的是库里那一行，不是请求的回执。
+   */
+  async function story(): Promise<{ path?: string }> {
+    const { job } = unwrap(
       await api.POST("/api/v1/games/{game}/story", { params: { path: { game: slug } } }),
     );
+    const done = await waitForJob(slug, job.jobId);
+    return done.result === null
+      ? {}
+      : { ...(done.result.path === undefined ? {} : { path: done.result.path }) };
   }
 
   return {

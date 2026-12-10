@@ -10,6 +10,7 @@ import GameSnapshotsRoute from "./game/GameSnapshotsRoute";
 import GameStoriesRoute from "./game/GameStoriesRoute";
 import GameStoryRoute from "./game/GameStoryRoute";
 import GamesContainer from "./games/GamesContainer";
+import JobsContainer from "./jobs/JobsContainer";
 import OverviewContainer from "./overview/OverviewContainer";
 import TraceEventsContainer from "./traces/TraceEventsContainer";
 import TracesContainer from "./traces/TracesContainer";
@@ -31,6 +32,7 @@ export type PageEntry = {
 export const pages: PageEntry[] = [
   { key: "overview", path: "/", title: "总览", Route: OverviewContainer },
   { key: "games", path: "/games", title: "局", Route: GamesContainer },
+  { key: "jobs", path: "/jobs", title: "作业", Route: JobsContainer },
   { key: "traces", path: "/traces", title: "轨迹", Route: TracesContainer },
   { key: "trace-turns", path: "/traces/:game", title: "轨迹 · 回合", Route: TraceTurnsContainer },
   {

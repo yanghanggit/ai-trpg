@@ -1155,6 +1155,78 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(response.json()).toEqual({ deaths: [] });
   });
 
+  it("跨局作业总览只有运维能读，作业行折回它属于哪一局", async () => {
+    const queued = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/actions`,
+      headers: auth,
+      payload: { action: { kind: "wait" } },
+    });
+    expect(queued.statusCode).toBe(202);
+    const jobId = (queued.json() as { job: { jobId: string } }).job.jobId;
+
+    // 跨局读数属于「这台机器」，玩家看不到别人局里在跑什么。
+    const denied = await app.inject({ method: "GET", url: "/api/v1/jobs", headers: auth });
+    expect(denied.statusCode).toBe(403);
+
+    const overview = await app.inject({
+      method: "GET",
+      url: "/api/v1/jobs",
+      headers: adminAuth,
+    });
+    expect(overview.statusCode).toBe(200);
+    expect((overview.json() as { jobs: unknown[] }).jobs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          game: expect.objectContaining({ slug: SLUG }),
+          job: expect.objectContaining({ jobId, status: "pending" }),
+        }),
+      ]),
+    );
+
+    // 收尾：排队中的当场撤（不跑 worker，别的用例留着的那条别被我顺手消费掉）。
+    const canceled = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/jobs/${jobId}/cancel`,
+      headers: adminAuth,
+    });
+    expect(canceled.statusCode).toBe(200);
+
+    // 终态不在总览里：它是「现在有什么在跑」。
+    const after = await app.inject({ method: "GET", url: "/api/v1/jobs", headers: adminAuth });
+    const afterJobs = (after.json() as { jobs: { job: { jobId: string } }[] }).jobs;
+    expect(afterJobs.map((entry) => entry.job.jobId)).not.toContain(jobId);
+  });
+
+  it("故事总结入队一次；同一局还在跑时再入队回 409", async () => {
+    const first = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/story`,
+      headers: adminAuth,
+      payload: {},
+    });
+    expect(first.statusCode).toBe(202);
+    expect(first.json()).toMatchObject({ job: { kind: "game.story", status: "pending" } });
+    const jobId = (first.json() as { job: { jobId: string } }).job.jobId;
+
+    const second = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/story`,
+      headers: adminAuth,
+      payload: {},
+    });
+    expect(second.statusCode).toBe(409);
+
+    // 收尾：排队中的作业当场撤，链释放；后面的用例不该看见它。
+    const canceled = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/jobs/${jobId}/cancel`,
+      headers: adminAuth,
+    });
+    expect(canceled.statusCode).toBe(200);
+    expect(canceled.json()).toMatchObject({ outcome: "canceled", job: { status: "canceled" } });
+  });
+
   it("OpenAPI 收录动作、顺位与轨迹端点", async () => {
     const response = await app.inject({ method: "GET", url: "/openapi.json" });
     const paths = response.json().paths as Record<string, unknown>;
@@ -1167,5 +1239,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders/{order}/complete");
     expect(Object.keys(paths)).toContain("/api/v1/traces");
+    expect(Object.keys(paths)).toContain("/api/v1/jobs");
+    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/story");
   });
 });

@@ -15,6 +15,7 @@ import { z } from "zod";
 import type { Database } from "../db/pool";
 import type { TurnStepReporter } from "../game";
 import { findActorByName, findStage, GameError, getGameMeta, getGameStateSlice } from "../game";
+import { listGameRefsByIds } from "../game/persistence/games";
 import {
   type PlayerTurnRequest,
   playerTurnFields,
@@ -55,6 +56,7 @@ import {
   submitPlayerAction,
 } from "./play";
 import type { LlmServices, TurnServices } from "./services";
+import { STORY_QUEUE, storyJobDefinition, storySerializationKeyPrefix } from "./story-jobs";
 
 /** 作业 kind：稳定标识，注册表按它分派，查询与轨迹按它筛。 */
 export const TURN_JOB = {
@@ -116,6 +118,14 @@ export type TurnJobResult = {
     failureKind?: string;
     auditId?: string;
   };
+  /** 故事总结落在哪个文件（相对仓库根）；只有 `game.story` 填。 */
+  path?: string;
+  /** 故事总结跑了几轮推理；只有 `game.story` 填。 */
+  rounds?: number;
+  /** 故事总结读了几份记忆；只有 `game.story` 填。 */
+  memoriesRead?: number;
+  /** 故事总结读过事件流没有；只有 `game.story` 填。 */
+  eventsRead?: boolean;
 };
 
 export type TurnJobDeps = {
@@ -133,7 +143,8 @@ export function createTurnJobRegistry(deps: TurnJobDeps): JobRegistry {
     .register(stage)
     .register(world)
     .register(deathJobDefinition(deps))
-    .register(appearanceJobDefinition(deps));
+    .register(appearanceJobDefinition(deps))
+    .register(storyJobDefinition(deps));
 }
 
 /**
@@ -544,7 +555,7 @@ export async function listTurnJobs(
 ): Promise<TurnJobView[]> {
   const game = await getGameMeta(db, gameRef);
   // 一次查询取全（含 result）：列表不该按 id 逐条补一遍。
-  // 回合作业按 turn:<game>: 聚合；死亡与外观作业各按自己的前缀查，三类再合并。
+  // 回合作业按 turn:<game>: 聚合；死亡、外观与故事作业各按自己的前缀查，四类再合并。
   const store = new JobStore(db);
   const common = {
     ...(options.updatedSince === undefined && options.activeOnly !== false
@@ -553,7 +564,7 @@ export async function listTurnJobs(
     ...(options.updatedSince === undefined ? {} : { updatedSince: options.updatedSince }),
     ...(options.limit === undefined ? {} : { limit: options.limit }),
   } as const;
-  const [turnRecords, deathRecords, appearanceRecords] = await Promise.all([
+  const [turnRecords, deathRecords, appearanceRecords, storyRecords] = await Promise.all([
     store.listRecords({ ...common, serializationKeyPrefix: turnSerializationKeyPrefix(game.id) }),
     store.listRecords({
       ...common,
@@ -565,14 +576,59 @@ export async function listTurnJobs(
       queue: APPEARANCE_QUEUE,
       serializationKeyPrefix: appearanceSerializationKeyPrefix(game.id),
     }),
+    store.listRecords({
+      ...common,
+      queue: STORY_QUEUE,
+      serializationKeyPrefix: storySerializationKeyPrefix(game.id),
+    }),
   ]);
-  return [...turnRecords, ...deathRecords, ...appearanceRecords]
+  return [...turnRecords, ...deathRecords, ...appearanceRecords, ...storyRecords]
     .filter((record) => isPayloadOf(record.payload, game.id))
     .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime())
     .map((record) => ({
       ...toJobView(record),
       result: (record.result as TurnJobResult | null) ?? null,
     }));
+}
+
+/**
+ * 跨局看眼下有哪些作业在跑：运维的「作业总览」。
+ *
+ * 没有 `game_id` 列，所以从 payload 里取游戏 id：作业行本来就把 `gameId` 写在 payload 里，
+ * 多扫一遍读它，比为一个运维页面改表便宜。要落列时再看 `serializationKey` 的形态是否要一起变。
+ */
+export type JobOverviewEntry = {
+  /** 这一局；行还在但局已删时为 null（孤儿作业）。 */
+  game: { id: string; slug: string; name: string } | null;
+  job: TurnJobView;
+};
+
+export async function listActiveJobsOp(
+  db: Database,
+  options: { limit?: number } = {},
+): Promise<{ jobs: JobOverviewEntry[] }> {
+  const records = await new JobStore(db).listRecords({
+    statuses: ACTIVE_JOB_STATUSES,
+    limit: options.limit ?? 100,
+  });
+  const gameIds = [
+    ...new Set(
+      records
+        .map((record) => gameIdOf(record.payload))
+        .filter((gameId): gameId is string => gameId !== undefined),
+    ),
+  ];
+  const refs = await listGameRefsByIds(db, gameIds);
+  const byId = new Map(refs.map((ref) => [ref.id, ref]));
+  return {
+    jobs: records.map((record) => {
+      const gameId = gameIdOf(record.payload);
+      return {
+        game: gameId === undefined ? null : (byId.get(gameId) ?? null),
+        job: { ...toJobView(record), result: (record.result as TurnJobResult | null) ?? null },
+      };
+    }),
+  };
 }
 
 export type CancelTurnJobOutcome =
@@ -631,6 +687,15 @@ function isPayloadOf(payload: unknown, gameId: string): boolean {
     payload !== null &&
     (payload as { gameId?: unknown }).gameId === gameId
   );
+}
+
+/** 作业行指向哪一局：payload 里的 `gameId`；不是对象或没这个字段就当孤儿。 */
+function gameIdOf(payload: unknown): string | undefined {
+  if (typeof payload !== "object" || payload === null) {
+    return undefined;
+  }
+  const value = (payload as { gameId?: unknown }).gameId;
+  return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
 async function requireActiveGame(db: Database, gameRef: string) {
