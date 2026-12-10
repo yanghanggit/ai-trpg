@@ -60,7 +60,7 @@ export type StageEffectChange = {
 /** 本轮已经落上的效果：一个人可能被施予多次，后一次必须看得见前一次。 */
 export type StageEffectState = Map<string, StatusEffect[]>;
 
-/** 落账一条施予；返回值交给调用方决定要不要补外观重算。 */
+/** 落账一条施予：刷新只改时长、不认新名字；返回值决定是否补外观重算。 */
 async function applyStatusEffectChange(
   tx: Executor,
   input: {
@@ -72,66 +72,105 @@ async function applyStatusEffectChange(
   },
 ): Promise<StageEffectOutcome> {
   const { gameId, stage, change, effectState, trace } = input;
-  const { actor, effect } = change;
-  // 状态效果按 key 判定义；同名不同 key 在这里拒绝。
+  const { actor, effect: incoming } = change;
+  const current = effectState.get(actor.id) ?? [...actor.statusEffects];
+  const carried = current.find((item) => item.key === incoming.key);
+
+  // 刷新只改时长，其余字段以已挂着的那条为准。
+  if (carried !== undefined) {
+    const outcome = (state: StageEffectOutcome["change"]): StageEffectOutcome => ({
+      actorId: actor.id,
+      actorName: actor.name,
+      effectName: carried.name,
+      change: state,
+      appearanceChanged: false,
+    });
+    // 时长相同：不写库、不写事件、不写观察。
+    if (carried.duration === incoming.duration) {
+      await traceEvent(trace, {
+        event: "applied",
+        actionKind: change.action.kind,
+        feedback: `${carried.name} 已在 ${actor.name} 身上，时长未变`,
+      });
+      return outcome("unchanged");
+    }
+    // 补登记已挂着的那条：开发期直挂的效果没经过这里占名。
+    await claimGlobalName(tx, {
+      gameId,
+      kind: "statusEffect",
+      name: carried.name,
+      definitionKey: `status:${carried.key}`,
+      errorCode: "invalid_action",
+    });
+    const next = current.map((item) =>
+      item.key === carried.key ? { ...item, duration: incoming.duration } : item,
+    );
+    effectState.set(actor.id, next);
+    await setActorStatusEffects(tx, actor.id, next, new Date());
+    await recordStageEvent(tx, {
+      gameId,
+      stageId: stage.id,
+      content: `${stage.name}：${actor.name}身上的「${carried.name}」还没有消退。`,
+      meta: {
+        eventKind: "effect_change",
+        targetActorId: actor.id,
+        effectName: carried.name,
+        effectChange: "refreshed",
+      },
+      actionKind: change.action.kind,
+      trace,
+    });
+    await appendSelfObservation(
+      tx,
+      gameId,
+      stage.id,
+      actor.id,
+      effectChangeText(carried.name, carried.content, "refreshed"),
+      { effectName: carried.name, effectChange: "refreshed" },
+      trace,
+    );
+    return outcome("refreshed");
+  }
+
   await claimGlobalName(tx, {
     gameId,
     kind: "statusEffect",
-    name: effect.name,
-    definitionKey: `status:${effect.key}`,
+    name: incoming.name,
+    definitionKey: `status:${incoming.key}`,
     errorCode: "invalid_action",
   });
-  const current = effectState.get(actor.id) ?? [...actor.statusEffects];
-  const carried = current.find((item) => item.key === effect.key);
-  const refresh = carried !== undefined;
-  const outcome = (state: StageEffectOutcome["change"]): StageEffectOutcome => ({
-    actorId: actor.id,
-    actorName: actor.name,
-    effectName: effect.name,
-    change: state,
-    appearanceChanged: state === "added" && effectIsVisible(effect),
-  });
-  // 时长也还是满的：不写库、不写事件、不写观察。
-  if (carried?.duration === effect.duration) {
-    await traceEvent(trace, {
-      event: "applied",
-      actionKind: change.action.kind,
-      feedback: `${effect.name} 已在 ${actor.name} 身上，时长未变`,
-    });
-    return outcome("unchanged");
-  }
-  const next = refresh
-    ? current.map((item) =>
-        item.key === effect.key ? { ...item, duration: effect.duration } : item,
-      )
-    : [...current, effect];
+  const next = [...current, incoming];
   effectState.set(actor.id, next);
   await setActorStatusEffects(tx, actor.id, next, new Date());
-  const moved = refresh ? "还没有消退" : "多了一条";
   await recordStageEvent(tx, {
     gameId,
     stageId: stage.id,
-    content: `${stage.name}：${actor.name}身上的「${effect.name}」${moved}。`,
+    content: `${stage.name}：${actor.name}身上的「${incoming.name}」多了一条。`,
     meta: {
       eventKind: "effect_change",
       targetActorId: actor.id,
-      effectName: effect.name,
-      effectChange: refresh ? "refreshed" : "added",
+      effectName: incoming.name,
+      effectChange: "added",
     },
     actionKind: change.action.kind,
     trace,
   });
-  // 只写给当事人：旁人看不见一条效果落到谁身上，能看见的是外观。
   await appendSelfObservation(
     tx,
     gameId,
     stage.id,
     actor.id,
-    effectChangeText(effect.name, effect.content, refresh ? "refreshed" : "added"),
-    { effectName: effect.name, effectChange: refresh ? "refreshed" : "added" },
+    effectChangeText(incoming.name, incoming.content, "added"),
+    { effectName: incoming.name, effectChange: "added" },
     trace,
   );
-  return outcome(refresh ? "refreshed" : "added");
+  return {
+    actorId: actor.id,
+    actorName: actor.name,
+    effectName: incoming.name,
+    change: "added",
+    appearanceChanged: effectIsVisible(incoming),
+  };
 }
 
 /** 落账一条仲裁动作；上游已经校验过能力、上限与目标存在性。 */

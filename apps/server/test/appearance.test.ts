@@ -18,6 +18,7 @@ import {
   getGameState,
   listGameMessages,
   parseAppearance,
+  playerAnnounce,
   playerEquip,
   playerGive,
   playerUnequip,
@@ -30,6 +31,7 @@ import { type StatusEffectInput, toStatusEffect } from "../src/game/kernel/statu
 import { setActorConcealed, setActorStatusEffects } from "../src/game/persistence/actors";
 import { advanceAppearance, passTurn } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { allowAllDialogue } from "./test-dialogue-judge";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -900,5 +902,29 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     expect(service.calls).toBe(2);
     const after = await listGameMessages(handle.db, created.game.id);
     expect(after.filter((message) => message.kind === "appearance")).toHaveLength(1);
+  });
+
+  it("无推理动作的回合里效果到期：也要重算外观", async () => {
+    const created = await withEffects("说话回合到期测试局", [wet(1)]);
+    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    const service = new EffectAwareAppearanceService();
+
+    // announce 不需要计划推理；回合末的到期重算不能因此被跳过。
+    const result = await playerAnnounce(
+      handle.db,
+      created.game.slug,
+      "奥德里克",
+      { message: "火还在烧。" },
+      { inferenceService: service, judge: allowAllDialogue },
+    );
+    expect(result.ok).toBe(true);
+    expect(service.calls).toBe(1);
+    expect(service.observation).not.toContain("淋湿");
+
+    const keeper = await keeperOf(created.game.slug);
+    expect(keeper.statusEffects).toEqual([]);
+    expect(keeper.appearance.text).toBe("披着旧衬衣，靴口是干的。");
+    const messages = await listGameMessages(handle.db, created.game.id);
+    expect(messages.filter((message) => message.kind === "appearance")).toHaveLength(1);
   });
 });

@@ -306,35 +306,29 @@ export async function submitPlayerAction(
 }
 
 /**
- * 哪些动作要付模型调用：计划阶段用 `service`，结算后的增量用 `inferenceService`。
- *
- * 换装也算：外观重算挂在增量阶段。`wait` 是「交出去」的那一下，攒下的换装编辑等它。
+ * 玩家侧按动作种类决定的推断只有词缀：`strike` / `use` / `fit`。
+ * `cleave` 也有词缀，但不在 `playerActionSchema` 里，由 NPC 循环处理。
+ * 回合末的其余推断（外观、状态效果、死亡）与动作类型无关，统一用 `inferenceService`。
  */
-const ACTION_SERVICES: Partial<Record<PlayerActionRequest["kind"], PlayerActionServices>> = {
-  wait: { inferenceService: true },
-  strike: { service: true, inferenceService: true },
-  brawl: { inferenceService: true },
-  give: { inferenceService: true },
-  use: { service: true, inferenceService: true },
-  fit: { service: true, inferenceService: true },
-  equip: { inferenceService: true },
-  unequip: { inferenceService: true },
-};
-
-type PlayerActionServices = { service?: true; inferenceService?: true };
+const AFFIX_SERVICE_KINDS: ReadonlySet<PlayerActionRequest["kind"]> = new Set([
+  "strike",
+  "use",
+  "fit",
+]);
 
 function serviceOptions(
   turn: PlayerTurnRequest,
   services: TurnServices,
 ): Pick<PlayerActionOptions, "service" | "inferenceService" | "judge"> {
-  // 一个回合可以带多个动作：任何一个要推理，就把它那一份服务带上。
-  const kinds = turnActions(turn).map((action) => action.kind);
-  const needed = kinds.map((kind) => ACTION_SERVICES[kind] ?? {});
+  const needsAffixService = turnActions(turn).some((action) =>
+    AFFIX_SERVICE_KINDS.has(action.kind),
+  );
   return {
-    ...(needed.some((item) => item.service === true) ? { service: services.service } : {}),
-    ...(needed.some((item) => item.inferenceService === true)
-      ? { inferenceService: services.inferenceService }
-      : {}),
+    ...(needsAffixService && services.service !== undefined ? { service: services.service } : {}),
+    // 回合末推断不随动作变化；没有对应工作下游会跳过。
+    ...(services.inferenceService === undefined
+      ? {}
+      : { inferenceService: services.inferenceService }),
     ...(services.judge === undefined ? {} : { judge: services.judge }),
   };
 }

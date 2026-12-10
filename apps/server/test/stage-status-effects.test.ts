@@ -247,6 +247,50 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     expect(selfNotes.at(-1)?.content).toContain(`你身上的「${ASH_COVER.name}」又续上了`);
   });
 
+  it("刷新时以已挂着的那条为准：模型改写的名字与文本不生效", async () => {
+    const slug = await newGame(ENABLED_WORLD, "施予·刷新不改定义");
+    const { state } = await gateOf(slug);
+    await applyGate(state, APPLY_ASH("提灯修士"));
+
+    // 走一个 actor 回合，让时长真的减一。
+    const { actor, state: beforeTick } = await actorOf(slug, "提灯修士");
+    await runStatusEffectPhase(handle.db, beforeTick.game.id, actor.id);
+
+    // 同一个 key，但名字、规则文本与外观都换掉：只有时长该生效。
+    const rewritten = await applyGate(
+      (await actorOf(slug, "提灯修士")).state,
+      apply("提灯修士", {
+        key: ASH_COVER.key,
+        name: "灰烬覆体",
+        content: "换了一段不该写进去的文本。",
+        duration: ASH_COVER.duration,
+        appearance: "不该重算的样子。",
+      }),
+    );
+    expect(rewritten.ok).toBe(true);
+    expect(rewritten.effects).toMatchObject([
+      { effectName: ASH_COVER.name, change: "refreshed", appearanceChanged: false },
+    ]);
+
+    const after = await actorOf(slug, "提灯修士");
+    expect(after.actor.statusEffects).toMatchObject([
+      {
+        key: ASH_COVER.key,
+        name: ASH_COVER.name,
+        content: ASH_COVER.content,
+        duration: ASH_COVER.duration,
+        appearance: ASH_COVER.appearance,
+      },
+    ]);
+    const memories = await getGameMemories(handle.db, after.state.game.id);
+    const selfNotes = (memories.find((item) => item.name === "提灯修士")?.messages ?? []).filter(
+      (message) => message.content.includes("# 状态变化"),
+    );
+    expect(selfNotes.at(-1)?.content).toContain(`你身上的「${ASH_COVER.name}」又续上了`);
+    expect(selfNotes.at(-1)?.content).toContain(ASH_COVER.content);
+    expect(selfNotes.at(-1)?.content).not.toContain("不该写进去");
+  });
+
   it("施予只写给当事人：旁人既没有广播，也拿不到这条事实", async () => {
     const slug = await newGame(ENABLED_WORLD, "施予·只有当事人知道");
     const { state } = await gateOf(slug);
