@@ -126,7 +126,7 @@ function project(state: GameState) {
       environment: stage.environment,
       ordinal: stage.ordinal,
       teleportBlocked: stage.teleportBlocked,
-      variables: stage.variables,
+      openingBriefing: stage.openingBriefing,
       actions: stage.actions,
       anchors: stage.anchors.map((anchor) => ({
         key: anchor.key,

@@ -1,5 +1,5 @@
 {
-  "id": "31559090-9b33-4b89-b365-98e15291eeec",
+  "id": "3f3d0fec-e30e-4412-8f3c-a0b3c7e576f7",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -3141,8 +3141,8 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
-        "variables": {
-          "name": "variables",
+        "opening_briefing": {
+          "name": "opening_briefing",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,

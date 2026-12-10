@@ -42,8 +42,8 @@ export async function runStageTurn(
   if (!memory) {
     throw new GameError("invalid_state", `stage 缺少 memory: ${stage.name}`);
   }
-  // 变量与任务在第一次推动时才进记忆；写完重读一遍，这一回合就要看得见。
-  if (await ensureStageOpeningBriefing(db, memory, stage.variables)) {
+  // 开场简报在第一次推动时才进记忆；写完重读一遍，这一回合就要看得见。
+  if (await ensureStageOpeningBriefing(db, memory, stage.openingBriefing)) {
     memory = (await loadAgentMemory(db, state.game.id, "stage", stage.id)) ?? memory;
   }
 

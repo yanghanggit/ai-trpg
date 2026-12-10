@@ -74,7 +74,7 @@ export const BROKEN_BRIDGE_INN: Script = {
       ],
       // 环境、报告与施予：烘干是这一局验证动态结算的入口。
       actions: ["submit_environment", "notify_world", "apply_status_effect"],
-      variables: [
+      openingBriefing: [
         {
           key: "task",
           label: "当前状态与持续要求",
@@ -125,8 +125,8 @@ export const BROKEN_BRIDGE_INN: Script = {
 **职能**: 你按记忆里交给你的任务处理这座院子：任务说什么，你就用手头的能力照办；任务没说的，你只维护眼前看得见的样子。天时、雨雪这类会变的东西不在陈设里。`,
       environment:
         "院子不大，泥地被人踩得发软，脚踩下去要拔一下才抬得起来；柴棚的木架歪着，柴禾堆在棚下；院角是一堆发黑的灰和几块没烧尽的骨头。坡下能看见断桥的桥头，石墩还在，桥面缺了一段，水声从缺口底下翻上来，桥桩露出水面，断口齐得像被锯过。屋檐下并排两道门：一道关着，门板被水泡得发黑；另一道钉着皮帘，门缝里透出一点灶火的红。",
-      // 天气与任务不写进环境：环境只写现象，变量在第一次回合合成进去。
-      variables: [
+      // 天气与持续要求不写进环境：环境只写现象，开场简报在第一次回合合成进去。
+      openingBriefing: [
         { key: "weather", label: "天气", value: "一直在下雨，院子里没有一处遮挡" },
         {
           key: "task",

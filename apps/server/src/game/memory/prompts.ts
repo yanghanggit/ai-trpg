@@ -62,20 +62,20 @@ ${input.others.length === 0 ? "无" : input.others.join("\n")}${effects}
 }
 
 /**
- * 舞台的情势简报：变量与持续要求，键 `task` 那一行是任务书。
+ * 舞台的开场简报：内容给舞台的开场输入。
  * environment 只写看得见的样子，会变的事实走这里。
  */
 export function buildStageOpeningBriefing(
-  variables: readonly { label: string; value: string }[],
+  openingBriefing: readonly { label: string; value: string }[],
 ): string {
-  const lines = variables.map((variable) => `- ${variable.label}：${variable.value}`);
-  return `# 当前情势
+  const lines = openingBriefing.map((entry) => `- ${entry.label}：${entry.value}`);
+  return `# 开场简报
 
-这一场此刻的外部条件与交给你的任务：
+这一场开场时交给你的内容：
 
 ${lines.join("\n")}
 
-environment 只写看得见的样子。它若还没有写进这些条件，就先把它补成此刻的样子；条件不在了，也不要照旧执行。`;
+environment 只写看得见的样子。若这段内容里有此刻看得见的环境条件，就先把 environment 补成那个样子；条件不在了，也不要照旧执行。`;
 }
 
 /**

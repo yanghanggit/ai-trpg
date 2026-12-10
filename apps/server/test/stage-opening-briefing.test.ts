@@ -20,7 +20,7 @@ import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
-/** 门廊的基线环境里不写天气，天气与任务放在变量里。 */
+/** 门廊的基线环境里不写天气，天气与持续要求放在开场简报里。 */
 const WEATHER_WORLD: World = {
   ...TEST_WORLD,
   stages: TEST_WORLD.stages.map((stage) =>
@@ -28,7 +28,7 @@ const WEATHER_WORLD: World = {
       ? {
           ...stage,
           actions: [...stage.actions, "apply_status_effect"] as StageActionKind[],
-          variables: [
+          openingBriefing: [
             { key: "weather", label: "天气", value: "暴雨，门廊顶上漏得站不住人" },
             {
               key: "task",
@@ -82,7 +82,7 @@ class ScriptedService implements ChatCompletionService {
   }
 }
 
-describe.skipIf(!testDatabaseUrl)("舞台变量与任务", () => {
+describe.skipIf(!testDatabaseUrl)("舞台开场简报", () => {
   let handle: DatabaseHandle;
 
   beforeAll(async () => {
@@ -101,16 +101,16 @@ describe.skipIf(!testDatabaseUrl)("舞台变量与任务", () => {
     return created.game.slug;
   };
 
-  it("把变量从内容层物化到舞台行上", async () => {
-    const slug = await newGame(WEATHER_WORLD, "变量·物化");
+  it("把开场简报从内容层物化到舞台行上", async () => {
+    const slug = await newGame(WEATHER_WORLD, "简报·物化");
     const state = await getGameState(handle.db, slug);
     const gate = state.world.stages.find((stage) => stage.name === "灰烬门廊");
-    expect(gate?.variables.map((variable) => variable.key)).toEqual(["weather", "task"]);
+    expect(gate?.openingBriefing.map((entry) => entry.key)).toEqual(["weather", "task"]);
     expect(gate?.environment).not.toContain("暴雨");
   });
 
-  it("第一次推动舞台时把变量与任务写进记忆，当回合就看得见", async () => {
-    const slug = await newGame(WEATHER_WORLD, "变量·首次注入");
+  it("第一次推动舞台时把开场简报写进记忆，当回合就看得见", async () => {
+    const slug = await newGame(WEATHER_WORLD, "简报·首次注入");
     const service = new ScriptedService([call("finish_stage_turn")]);
     await runStageTurn(handle.db, slug, "灰烬门廊", { service });
 
@@ -123,15 +123,15 @@ describe.skipIf(!testDatabaseUrl)("舞台变量与任务", () => {
       (message) => memoryKind(message.metadata) === MEMORY_KINDS.stageOpeningBriefing,
     );
     expect(briefs).toHaveLength(1);
-    expect(briefs[0]?.content).toContain("# 当前情势");
+    expect(briefs[0]?.content).toContain("# 开场简报");
     expect(briefs[0]?.content).toContain("天气：暴雨，门廊顶上漏得站不住人");
     expect(briefs[0]?.content).toContain("这一轮要做的：把漏进来的雨写进 environment");
     // 当回合就看得见：这一轮喂给模型的历史里已经有它。
-    expect(service.history.some((content) => content.includes("# 当前情势"))).toBe(true);
+    expect(service.history.some((content) => content.includes("# 开场简报"))).toBe(true);
   });
 
   it("只注入一次：第二回合不再重复写", async () => {
-    const slug = await newGame(WEATHER_WORLD, "变量·幂等");
+    const slug = await newGame(WEATHER_WORLD, "简报·幂等");
     await runStageTurn(handle.db, slug, "灰烬门廊", {
       service: new ScriptedService([call("finish_stage_turn")]),
     });
@@ -151,8 +151,8 @@ describe.skipIf(!testDatabaseUrl)("舞台变量与任务", () => {
     ).toHaveLength(1);
   });
 
-  it("压缩之后不重演开场：变量与基线都只写一次", async () => {
-    const slug = await newGame(WEATHER_WORLD, "变量·压缩后不重灌");
+  it("压缩之后不重演开场：简报与基线都只写一次", async () => {
+    const slug = await newGame(WEATHER_WORLD, "简报·压缩后不重灌");
     await runStageTurn(handle.db, slug, "灰烬门廊", {
       service: new ScriptedService([call("finish_stage_turn")]),
     });
@@ -185,8 +185,8 @@ describe.skipIf(!testDatabaseUrl)("舞台变量与任务", () => {
     expect(countKind(gateAgain, MEMORY_KINDS.stageOpeningSnapshot)).toBe(0);
   });
 
-  it("没有变量的舞台不写简报", async () => {
-    const slug = await newGame(TEST_WORLD, "变量·没有");
+  it("没有开场简报的舞台不写记忆", async () => {
+    const slug = await newGame(TEST_WORLD, "简报·没有");
     await runStageTurn(handle.db, slug, "灰烬门廊", {
       service: new ScriptedService([call("finish_stage_turn")]),
     });
@@ -203,14 +203,14 @@ describe.skipIf(!testDatabaseUrl)("舞台变量与任务", () => {
     ).toBe(false);
   });
 
-  it("变量 key 重复由内容校验拒绝", () => {
+  it("开场简报 key 重复由内容校验拒绝", () => {
     const broken: World = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage) =>
         stage.key === "gate"
           ? {
               ...stage,
-              variables: [
+              openingBriefing: [
                 { key: "weather", label: "天气", value: "下雨" },
                 { key: "weather", label: "天时", value: "入夜" },
               ],
@@ -218,22 +218,24 @@ describe.skipIf(!testDatabaseUrl)("舞台变量与任务", () => {
           : stage,
       ),
     };
-    expect(() => parseWorldOrThrow(broken)).toThrow(/舞台变量的 key 重复/);
+    expect(() => parseWorldOrThrow(broken)).toThrow(/舞台开场简报的 key 重复/);
   });
 
-  it("任务书里的角色名由内容校验拒绝：它会被抄进给角色看的文本", () => {
+  it("开场简报里的角色名由内容校验拒绝：它会被抄进给角色看的文本", () => {
     const broken: World = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage) =>
         stage.key === "gate"
           ? {
               ...stage,
-              variables: [{ key: "task", label: "这一轮要做的", value: "给守烬人施予「淋湿」" }],
+              openingBriefing: [
+                { key: "task", label: "这一轮要做的", value: "给守烬人施予「淋湿」" },
+              ],
             }
           : stage,
       ),
     };
-    expect(() => parseWorldOrThrow(broken)).toThrow(/舞台变量不能包含角色名或编号引用/);
+    expect(() => parseWorldOrThrow(broken)).toThrow(/舞台开场简报不能包含角色名或编号引用/);
   });
 });
 

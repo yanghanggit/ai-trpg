@@ -274,7 +274,7 @@ function assembleState(rows: StateRows): GameStateSlice {
       ...(anchor.description === undefined ? {} : { description: anchor.description }),
       items: itemsByAnchor.get(`${stage.id}:${anchor.key}`) ?? [],
     })),
-    variables: stage.variables,
+    openingBriefing: stage.openingBriefing,
     ordinal: stage.ordinal,
     teleportBlocked: stage.teleportBlocked,
     actors: actorsByStage.get(stage.id) ?? [],

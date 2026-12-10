@@ -601,10 +601,9 @@ export type ActorState = {
 };
 
 /**
- * 舞台的变量：一行「标签：值」，例如天气与这一刻的任务；键 `task` 就是任务书。
- * 要施予的效果定义也写在值里。
+ * 舞台的开场简报：一行「标签：值」；写什么由内容决定，引擎不解释。
  */
-export type StageVariable = {
+export type StageOpeningBriefingEntry = {
   key: string;
   label: string;
   value: string;
@@ -629,8 +628,8 @@ export type StageState = {
   profile: string;
   environment: string;
   anchors: StageAnchorState[];
-  /** 这一场的变量与任务；非空时在第一次回合把它写进记忆。 */
-  variables: readonly StageVariable[];
+  /** 这一场的开场简报；非空时在第一次回合把它写进记忆。 */
+  openingBriefing: readonly StageOpeningBriefingEntry[];
   ordinal: number;
   teleportBlocked: boolean;
   actors: ActorState[];

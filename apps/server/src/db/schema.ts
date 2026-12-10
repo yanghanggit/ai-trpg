@@ -33,7 +33,7 @@ import type {
   ItemKind,
   StageActionKind,
   StageAnchorState,
-  StageVariable,
+  StageOpeningBriefingEntry,
   TraversalState,
   WorldActionKind,
   WorldFunction,
@@ -188,8 +188,11 @@ export const stages = pgTable(
       .notNull()
       .default([]),
     actions: jsonb("actions").$type<StageActionKind[]>().notNull().default([]),
-    /** 这一场的变量与任务书；`environment` 里不写它们。 */
-    variables: jsonb("variables").$type<StageVariable[]>().notNull().default([]),
+    /** 这一场的开场简报；`environment` 里不写它们。 */
+    openingBriefing: jsonb("opening_briefing")
+      .$type<StageOpeningBriefingEntry[]>()
+      .notNull()
+      .default([]),
     /** 禁止 teleport 进出；普通 move 不受影响。 */
     teleportBlocked: boolean("teleport_blocked").notNull().default(false),
     ordinal: integer("ordinal").notNull().default(0),

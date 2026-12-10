@@ -89,9 +89,9 @@ export type StageAnchorDefinition = {
 };
 
 /**
- * 内容层的舞台变量：一行「标签：值」，要施予的效果定义也写在值里。
+ * 内容层的舞台开场简报：一行「标签：值」；写什么由内容决定，引擎不解释。
  */
-export type StageVariableInput = {
+export type StageOpeningBriefingEntryInput = {
   key: string;
   label: string;
   value: string;
@@ -108,9 +108,9 @@ export type Stage = {
   /** 舞台自身的能力清单；必须显式列出。 */
   actions: readonly StageActionKind[];
   /**
-   * 环境之外会变的事实（天气等）与任务书（键 `task`）；第一次回合合成进环境并进入记忆。
+   * 开场时交给舞台的内容输入；写什么由内容决定，第一次回合合成进环境并进入记忆。
    */
-  variables?: readonly StageVariableInput[];
+  openingBriefing?: readonly StageOpeningBriefingEntryInput[];
   /** 是否禁止 teleport 进出；普通 move 不受影响。 */
   teleportBlocked?: boolean;
 };

@@ -130,8 +130,8 @@ const gameplayRulesSchema = z
   })
   .strict();
 
-/** 舞台变量：一行「标签：值」；键 `task` 是任务书，效果定义也写在值里。 */
-const stageVariableSchema = z
+/** 舞台开场简报：一行「标签：值」；效果定义也写在值里。 */
+const stageOpeningBriefingEntrySchema = z
   .object({
     key: z.string().trim().min(1),
     label: z.string().trim().min(1),
@@ -147,8 +147,8 @@ const stageSchema = z
     environment: z.string(),
     anchors: z.array(stageAnchorSchema).max(MAX_STAGE_ANCHORS).optional(),
     actions: z.array(stageActionSchema),
-    /** 这一场的变量与任务书；`environment` 只写现象。 */
-    variables: z.array(stageVariableSchema).optional(),
+    /** 这一场的开场简报；`environment` 只写现象。 */
+    openingBriefing: z.array(stageOpeningBriefingEntrySchema).optional(),
     teleportBlocked: z.boolean().optional(),
   })
   .strict();

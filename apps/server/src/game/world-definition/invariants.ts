@@ -75,26 +75,26 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         path: ["stages", index, "environment"],
       });
     }
-    const variableKeys = new Set<string>();
-    (stage.variables ?? []).forEach((variable, variableIndex) => {
-      if (variableKeys.has(variable.key)) {
+    const entryKeys = new Set<string>();
+    (stage.openingBriefing ?? []).forEach((entry, entryIndex) => {
+      if (entryKeys.has(entry.key)) {
         ctx.addIssue({
           code: "custom",
-          message: `舞台变量的 key 重复: ${variable.key}`,
-          path: ["stages", index, "variables", variableIndex, "key"],
+          message: `舞台开场简报的 key 重复: ${entry.key}`,
+          path: ["stages", index, "openingBriefing", entryIndex, "key"],
         });
       }
-      variableKeys.add(variable.key);
-      // 任务书是舞台面的全知文本，但施予时它的效果定义会被抄进「写给当事人」的规则文本
-      // 与旁人看得见的外观，那两处不许出现角色名——在这里拦，作者不必等运行时被拒。
-      const leaks = findTextLeaks(variable.value, actorNames);
+      entryKeys.add(entry.key);
+      // 开场简报是舞台面的全知文本；若里面写了要施予的效果定义，它会被抄进
+      // 「写给当事人」的规则文本与旁人看得见的外观，那两处不许出现角色名。
+      const leaks = findTextLeaks(entry.value, actorNames);
       if (leaks.length > 0) {
         ctx.addIssue({
           code: "custom",
-          message: `舞台变量不能包含角色名或编号引用（会被抄进给角色看的文本）: ${leaks
+          message: `舞台开场简报不能包含角色名或编号引用（会被抄进给角色看的文本）: ${leaks
             .map((leak) => leak.token)
             .join("、")}`,
-          path: ["stages", index, "variables", variableIndex, "value"],
+          path: ["stages", index, "openingBriefing", entryIndex, "value"],
         });
       }
     });

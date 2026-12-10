@@ -164,7 +164,7 @@ export function parseUpdateAnchor(args: Record<string, unknown>): StageAction {
 }
 
 /**
- * 施予状态效果：目标限同舞台角色，效果定义照记忆里的任务书抄。
+ * 施予状态效果：目标限同舞台角色，效果定义照记忆里的开场简报抄。
  */
 export function buildApplyStatusEffectTool(input: {
   targetNames: readonly string[];
@@ -174,7 +174,7 @@ export function buildApplyStatusEffectTool(input: {
     function: {
       name: STAGE_TOOL_NAMES.applyStatusEffect,
       description:
-        "给本舞台的一个角色施予一条状态效果，算本轮的一条写库动作。效果的定义必须照记忆里任务书给出的抄，不要自己编；目标身上已经有同 key 的效果时，这一步只刷新它的剩余时长。",
+        "给本舞台的一个角色施予一条状态效果，算本轮的一条写库动作。效果的定义必须照记忆里开场简报给出的抄，不要自己编；目标身上已经有同 key 的效果时，这一步只刷新它的剩余时长。",
       parameters: {
         type: "object",
         properties: {
@@ -183,22 +183,22 @@ export function buildApplyStatusEffectTool(input: {
             description: "要施予的目标：同舞台角色里的一个",
             ...(input.targetNames.length > 0 ? { enum: [...input.targetNames] } : {}),
           },
-          effectKey: { type: "string", description: "效果的稳定 key，照任务书抄" },
-          effectName: { type: "string", description: "效果的名字，照任务书抄" },
-          effectContent: { type: "string", description: "写给当事人的规则文本，照任务书抄" },
+          effectKey: { type: "string", description: "效果的稳定 key，照开场简报抄" },
+          effectName: { type: "string", description: "效果的名字，照开场简报抄" },
+          effectContent: { type: "string", description: "写给当事人的规则文本，照开场简报抄" },
           effectDuration: {
             type: "integer",
-            description: "剩余 actor 回合数：照任务书抄，-1 表示不会自己消退",
+            description: "剩余 actor 回合数：照开场简报抄，-1 表示不会自己消退",
           },
           effectAppearance: {
             type: "string",
-            description: "看得见的样子，一句；任务书没给就不填",
+            description: "看得见的样子，一句；开场简报没给就不填",
           },
           effectMode: {
             type: "string",
             enum: ["static", "agent"],
             description:
-              "谁来结算：static 是引擎按固定数值，agent 是每回合由推理端按规则文本判定；任务书没给就不填",
+              "谁来结算：static 是引擎按固定数值，agent 是每回合由推理端按规则文本判定；开场简报没给就不填",
           },
         },
         required: ["targetActorName", "effectKey", "effectName", "effectContent", "effectDuration"],

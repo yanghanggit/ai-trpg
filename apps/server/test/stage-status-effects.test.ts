@@ -55,8 +55,8 @@ const ENABLED_WORLD: World = {
       ? {
           ...stage,
           actions: [...stage.actions, "apply_status_effect"] satisfies StageActionKind[],
-          // 效果定义随任务书进记忆：舞台没有单独的效果目录。
-          variables: [
+          // 效果定义随开场简报进记忆：舞台没有单独的效果目录。
+          openingBriefing: [
             {
               key: "task",
               label: "这一轮要做的",
@@ -169,14 +169,14 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     return applyStagePlan(handle.db, state.game.id, stage.id, { actions: [action] }, true);
   };
 
-  it("有能力、台上有人就露出工具；效果定义靠任务书，不靠目录", async () => {
+  it("有能力、台上有人就露出工具；效果定义靠开场简报，不靠目录", async () => {
     const slug = await newGame(ENABLED_WORLD, "施予·工具");
     const enabled = new ScriptedService([call("finish_stage_turn")]);
     await runStageTurn(handle.db, slug, "灰烬门廊", { service: enabled });
     expect(enabled.tools).toContain("apply_status_effect");
-    // 提示词里不再有目录：定义只从记忆里的任务书来。
+    // 提示词里不再有目录：定义只从记忆里的开场简报来。
     expect(enabled.input).not.toContain("## 可施予的状态效果");
-    expect(enabled.input).toContain("照记忆里任务书给出的抄");
+    expect(enabled.input).toContain("照记忆里开场简报给出的抄");
 
     const bare = await newGame(NO_CATALOG_WORLD, "施予·没有能力");
     const disabled = new ScriptedService([call("finish_stage_turn")]);

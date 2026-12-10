@@ -42,7 +42,7 @@ import type {
   InnateActionKind,
   ItemKind,
   StageActionKind,
-  StageVariable,
+  StageOpeningBriefingEntry,
   WorldActionKind,
 } from "../game/kernel/types";
 import type { AgentMemoryState } from "../game/memory";
@@ -126,7 +126,7 @@ const stageSchema = z.object({
   profile: z.string(),
   environment: z.string(),
   anchors: z.array(anchorSchema),
-  variables: z.array(jsonObject),
+  openingBriefing: z.array(jsonObject),
   ordinal: z.number().int(),
   teleportBlocked: z.boolean(),
   actors: z.array(actorSchema),
@@ -380,7 +380,7 @@ export async function restoreSnapshotOp(
           ...(description === undefined ? {} : { description }),
         })),
         actions: stage.actions as unknown as StageActionKind[],
-        variables: stage.variables as unknown as StageVariable[],
+        openingBriefing: stage.openingBriefing as unknown as StageOpeningBriefingEntry[],
         teleportBlocked: stage.teleportBlocked,
         ordinal: stage.ordinal,
       });

@@ -80,8 +80,8 @@ async function insertStage(
       ...(anchor.description === undefined ? {} : { description: anchor.description }),
     })),
     actions: [...stage.actions],
-    // 变量与锚点初值同一条口径：建局时拷进行，运行时不再回查内容包。
-    variables: (stage.variables ?? []).map((variable) => ({ ...variable })),
+    // 开场简报与锚点初值同一条口径：建局时拷进行，运行时不再回查内容包。
+    openingBriefing: (stage.openingBriefing ?? []).map((entry) => ({ ...entry })),
     teleportBlocked: stage.teleportBlocked ?? false,
     ordinal,
   });

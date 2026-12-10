@@ -20,8 +20,8 @@ function stage(key: string) {
   return found;
 }
 
-function variable(key: string) {
-  return (stage("yard").variables ?? []).find((entry) => entry.key === key);
+function briefingEntry(key: string) {
+  return (stage("yard").openingBriefing ?? []).find((entry) => entry.key === key);
 }
 
 describe("broken-bridge-inn seed world", () => {
@@ -139,8 +139,10 @@ describe("broken-bridge-inn seed world", () => {
       "notify_world",
       "apply_status_effect",
     ]);
-    // 烘干只写在任务书里；时长按湿透程度推，不写死。
-    const hearthTask = stage("hearth-room").variables?.find((item) => item.key === "task")?.value;
+    // 烘干只写在开场简报里；时长按湿透程度推，不写死。
+    const hearthTask = stage("hearth-room").openingBriefing?.find(
+      (item) => item.key === "task",
+    )?.value;
     expect(hearthTask).toContain("烘干");
     expect(hearthTask).toContain("时长按湿透程度推");
     expect(hearthTask).not.toMatch(/时长：\d/);
@@ -154,8 +156,8 @@ describe("broken-bridge-inn seed world", () => {
     expect(stage("kitchen").actions).toEqual(["submit_environment"]);
     // 后院是自己施予「淋湿」的那座舞台；它不向世界报告——这一局不测 world。
     expect(stage("yard").actions).toEqual(["submit_environment", "apply_status_effect"]);
-    // 能施予什么只写在任务书里：舞台没有单独的效果目录。
-    expect(variable("task")?.value).toContain("淋湿");
+    // 能施予什么只写在开场简报里：舞台没有单独的效果目录。
+    expect(briefingEntry("task")?.value).toContain("淋湿");
     expect("statusEffects" in stage("yard")).toBe(false);
     expect(stage("yard").anchors?.map((anchor) => anchor.label)).toContain("桥头");
     expect(world.actions).toEqual(["notify_stage"]);
@@ -176,12 +178,12 @@ describe("broken-bridge-inn seed world", () => {
     expect(actor("gott").statusEffects?.map((effect) => effect.key)).toEqual(["drenched"]);
     expect(actor("traveler").statusEffects ?? []).toEqual([]);
     expect(actor("wenna").statusEffects ?? []).toEqual([]);
-    // 任务书里的 key 与戈特那条一致：再施予只刷新时长。
-    expect(variable("task")?.value).toContain("key：drenched");
-    // 环境里没有天时：雨写在变量里。
+    // 开场简报里的 key 与戈特那条一致：再施予只刷新时长。
+    expect(briefingEntry("task")?.value).toContain("key：drenched");
+    // 环境里没有天时：雨写在开场简报里。
     expect(stage("yard").environment).not.toContain("雨");
-    expect(variable("weather")?.value).toContain("雨");
-    expect(variable("task")?.value).toContain("淋湿");
+    expect(briefingEntry("weather")?.value).toContain("雨");
+    expect(briefingEntry("task")?.value).toContain("淋湿");
   });
 
   it("passes content validation", () => {
