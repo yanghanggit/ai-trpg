@@ -8,7 +8,9 @@ import { actors, deathTasks } from "../src/db/schema";
 import type { StatusEffectTick } from "../src/game";
 import {
   createGame,
+  getGameMemories,
   getGameState,
+  listGameMessages,
   playerRecognizeIdentity,
   playerWait,
   takeActorControl,
@@ -142,6 +144,54 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     expect(keeper?.statusEffects.map((effect) => [effect.key, effect.duration])).toEqual([
       ["permanent", -1],
     ]);
+  });
+
+  it("到期离场：公共事件与当事人自述各一条", async () => {
+    const game = await freshGame("状态效果到期事件测试局", [
+      {
+        key: "wet",
+        name: "淋湿",
+        content: "雨还没干。",
+        appearance: "靴口一圈深色。",
+        duration: 1,
+      },
+      { key: "echo", name: "耳中余响", content: "声音退远了。", duration: 1 },
+    ]);
+
+    await tickActorStatusEffects(handle.db, game.game.id, game.keeperId);
+
+    const messages = await listGameMessages(handle.db, game.game.id);
+    expect(
+      messages
+        .filter((message) => message.kind === "effect_change")
+        .map((message) => message.content),
+    ).toEqual([`${KEEPER}身上的「淋湿」消退了。`, `${KEEPER}身上的「耳中余响」消退了。`]);
+
+    const memories = await getGameMemories(handle.db, game.game.id);
+    const keeper = memories.find((item) => item.name === KEEPER);
+    const selfNotes = (keeper?.messages ?? []).filter((message) =>
+      message.content.includes("你身上没了"),
+    );
+    expect(selfNotes).toHaveLength(2);
+    expect(selfNotes[0]?.content).toContain("你身上没了「淋湿」。");
+    expect(selfNotes[1]?.content).toContain("你身上没了「耳中余响」。");
+  });
+
+  it("开局观察带出自带效果的规则文本", async () => {
+    const game = await freshGame("状态效果开局观察测试局", [
+      {
+        key: "wet",
+        name: "淋湿",
+        content: "从桥头到门口那几步路，雨灌满了衣领。",
+        duration: 3,
+      },
+    ]);
+
+    const memories = await getGameMemories(handle.db, game.game.id);
+    const keeper = memories.find((item) => item.name === KEEPER);
+    const opening = keeper?.messages.find((message) => message.content.includes("# 本局开局处境"));
+    expect(opening?.content).toContain("## 你身上的状态");
+    expect(opening?.content).toContain("- 淋湿：从桥头到门口那几步路，雨灌满了衣领。");
   });
 
   it("静态 DOT 在同一事务里扣血并递减，到期移除", async () => {

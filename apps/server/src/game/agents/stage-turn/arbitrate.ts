@@ -249,9 +249,10 @@ export async function applyStagePlan(
       }
     }
 
-    // 目标必须在本舞台且活着；效果文本过舞台面守卫。隐匿者不额外排除。
+    // 目标必须在本舞台且活着；新效果定义过舞台面守卫。隐匿者不额外排除。
     const effectTargets = await listStageActorViews(tx, stage.id);
     const effectChanges: StageEffectChange[] = [];
+    const seenEffectKeys = new Set<string>();
     for (const action of effectWrites) {
       const target = effectTargets.find((view) => view.actor.name === action.targetActorName);
       if (!target) {
@@ -267,17 +268,25 @@ export async function applyStagePlan(
         );
       }
       const effect = toStatusEffect(action.effect);
-      try {
-        guardStageFacing(effect.content, "状态效果的规则文本");
-        if (effect.appearance !== undefined) {
-          guardStageFacing(effect.appearance, "状态效果的可见文本");
+      // 刷新不读 incoming 的文本；只校验真正会落库的新定义。
+      const seenKey = `${target.actor.id}:${effect.key}`;
+      const refresh =
+        seenEffectKeys.has(seenKey) ||
+        target.actor.statusEffects.some((item) => item.key === effect.key);
+      if (!refresh) {
+        try {
+          guardStageFacing(effect.content, "状态效果的规则文本");
+          if (effect.appearance !== undefined) {
+            guardStageFacing(effect.appearance, "状态效果的可见文本");
+          }
+        } catch (error) {
+          if (!(error instanceof GameError)) {
+            throw error;
+          }
+          return reject(`施予被拒绝：${error.message}`, MEMORY_KINDS.actionRejected);
         }
-      } catch (error) {
-        if (!(error instanceof GameError)) {
-          throw error;
-        }
-        return reject(`施予被拒绝：${error.message}`, MEMORY_KINDS.actionRejected);
       }
+      seenEffectKeys.add(seenKey);
       effectChanges.push({ action, actor: target.actor, effect });
     }
 

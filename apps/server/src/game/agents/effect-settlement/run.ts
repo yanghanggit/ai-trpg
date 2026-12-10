@@ -6,13 +6,10 @@ import { agentLoop } from "../../../llm/agent-loop";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { getGameStateSlice } from "../../game-state";
-import { effectRemovalText } from "../../kernel/observation-text";
 import { effectIsVisible } from "../../kernel/status-effects";
-import { appendSelfObservation } from "../../observations";
 import { loadActorForUpdate, setActorStatusEffects } from "../../persistence/actors";
-import { appendPublicMessage } from "../../persistence/game-messages";
 import { bumpGameVersion } from "../../persistence/games";
-import type { StatusEffectTickResult } from "../../status-effects";
+import { recordStatusEffectRemoval, type StatusEffectTickResult } from "../../status-effects";
 import { combatReadoutOf } from "../../values/readout";
 import { buildEffectSettlementPrompt, EFFECT_SETTLEMENT_SYSTEM_PROMPT } from "./prompt";
 import { EFFECT_SETTLEMENT_TOOL_NAMES } from "./tool-names";
@@ -83,6 +80,13 @@ export async function settleAgentStatusEffects(
     appearanceChanged: false,
   });
   if (!options.service) {
+    await traceEvent(options.trace, {
+      event: "phase",
+      name: "effect-settlement",
+      status: "skipped",
+      actorName: actor.name,
+      detail: { reason: "未配置 LLM service" },
+    });
     return fail("未配置 LLM service");
   }
 
@@ -209,22 +213,13 @@ async function applyRemovals(
     );
     await bumpGameVersion(tx, gameId, now);
     for (const effect of removed) {
-      await appendPublicMessage(tx, gameId, null, {
-        kind: "effect_change",
-        stageId,
-        targetActorId: actorId,
-        content: `${actor.name}身上的「${effect.name}」消退了。`,
-        payload: { effectKey: effect.key, effectChange: "removed" },
-      });
-      await appendSelfObservation(
-        tx,
+      await recordStatusEffectRemoval(tx, {
         gameId,
         stageId,
-        actorId,
-        effectRemovalText(effect.name),
-        { effectName: effect.name, effectChange: "removed" },
-        options.trace,
-      );
+        actor: { id: actorId, name: actor.name },
+        effect,
+        ...(options.trace ? { trace: options.trace } : {}),
+      });
     }
     return {
       removed: removed.map((effect) => ({ key: effect.key, name: effect.name })),

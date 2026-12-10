@@ -34,24 +34,31 @@ ${briefing}`;
 }
 
 /**
- * actor 的开局观察：第 0 刻它在哪个舞台、同舞台有谁。
+ * actor 的开局观察：第 0 刻它在哪个舞台、同舞台有谁、身上带着什么。
  *
  * 名单按观察者渲染：有称呼写称呼，没有写 `#编号` 加外观，与回合输入同一套地址。
- * 它是一张开局快照，不是现状：结尾把当下的所在与在场交给每回合的「当前环境」，
+ * 它是一张开局快照，不是现状：结尾把当下的所在、在场、穿戴与状态交给每回合的「当前环境」，
  * 不让人把旧名单当成现在还在场。
  */
 export function buildActorOpeningObservation(input: {
   stageName: string;
   others: readonly string[];
+  effects?: readonly { name: string; content: string }[];
 }): string {
+  const effects =
+    input.effects === undefined || input.effects.length === 0
+      ? ""
+      : `\n\n## 你身上的状态\n${input.effects
+          .map((effect) => `- ${effect.name}：${effect.content.replace(/\s*\n+\s*/g, " ")}`)
+          .join("\n")}`;
   return `# 本局开局处境
 
 你所在：${input.stageName}
 
 ## 同舞台角色（只列你此刻看得见的角色）
-${input.others.length === 0 ? "无" : input.others.join("\n")}
+${input.others.length === 0 ? "无" : input.others.join("\n")}${effects}
 
-这是你进入此局那一刻的场面，记在第 0 刻。此后的所在、在场与穿戴以每回合的「当前环境」为准。`;
+这是你进入此局那一刻的场面，记在第 0 刻。此后的所在、在场、穿戴与状态以每回合的「当前环境」为准。`;
 }
 
 /**

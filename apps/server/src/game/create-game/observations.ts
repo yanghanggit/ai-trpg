@@ -83,7 +83,11 @@ export async function bindOpeningObservations(
       [
         {
           type: "human",
-          content: buildActorOpeningObservation({ stageName: stage.name, others: roster }),
+          content: buildActorOpeningObservation({
+            stageName: stage.name,
+            others: roster,
+            effects: actor.statusEffects ?? [],
+          }),
           metadata: { kind: MEMORY_KINDS.actorOpeningObservation },
         },
       ],

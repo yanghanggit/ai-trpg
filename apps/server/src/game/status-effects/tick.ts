@@ -20,6 +20,7 @@ import {
 import { bumpGameVersion } from "../persistence/games";
 import { loadWorldByGame } from "../persistence/worlds";
 import { combatReadoutOf } from "../values/readout";
+import { recordStatusEffectRemoval } from "./removal";
 
 /**
  * 一条状态效果的 tick 结果。
@@ -97,6 +98,15 @@ export async function tickActorStatusEffects(
       if (before === 0) {
         ticks.push(tickOf(effect, before, 0, false));
         changed = true;
+        if (alive) {
+          await recordStatusEffectRemoval(tx, {
+            gameId,
+            stageId: actor.stageId,
+            actor: { id: actor.id, name: actor.name },
+            effect,
+            ...(options.trace ? { trace: options.trace } : {}),
+          });
+        }
         continue;
       }
 
@@ -121,6 +131,15 @@ export async function tickActorStatusEffects(
       ticks.push(tick);
       if (after === 0) {
         changed = true;
+        if (alive) {
+          await recordStatusEffectRemoval(tx, {
+            gameId,
+            stageId: actor.stageId,
+            actor: { id: actor.id, name: actor.name },
+            effect,
+            ...(options.trace ? { trace: options.trace } : {}),
+          });
+        }
         continue;
       }
       remaining.push(after === effect.duration ? effect : { ...effect, duration: after });

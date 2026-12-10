@@ -1,3 +1,4 @@
+export { recordStatusEffectRemoval } from "./removal";
 export {
   runStatusEffectPhase,
   type StatusEffectTick,

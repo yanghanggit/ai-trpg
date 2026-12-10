@@ -291,6 +291,30 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     expect(selfNotes.at(-1)?.content).not.toContain("不该写进去");
   });
 
+  it("刷新不校验不会被使用的新文本", async () => {
+    const slug = await newGame(ENABLED_WORLD, "施予·刷新跳过文本守卫");
+    const { state } = await gateOf(slug);
+    await applyGate(state, APPLY_ASH("提灯修士"));
+
+    const { actor, state: beforeTick } = await actorOf(slug, "提灯修士");
+    await runStatusEffectPhase(handle.db, beforeTick.game.id, actor.id);
+
+    // 刷新只改时长；这段点名角色的文本不会落库，也不该拒绝整回合。
+    const refreshed = await applyGate(
+      (await actorOf(slug, "提灯修士")).state,
+      apply("提灯修士", {
+        key: ASH_COVER.key,
+        name: ASH_COVER.name,
+        content: "灰落在提灯修士肩上。",
+        duration: ASH_COVER.duration,
+      }),
+    );
+    expect(refreshed.ok).toBe(true);
+    expect((await actorOf(slug, "提灯修士")).actor.statusEffects[0]?.content).toBe(
+      ASH_COVER.content,
+    );
+  });
+
   it("施予只写给当事人：旁人既没有广播，也拿不到这条事实", async () => {
     const slug = await newGame(ENABLED_WORLD, "施予·只有当事人知道");
     const { state } = await gateOf(slug);
@@ -337,6 +361,24 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
       ASH_COVER.key,
       SILENT_ECHO.key,
     ]);
+  });
+
+  it("同一轮给不同角色同一条效果，第二个仍校验新文本", async () => {
+    const slug = await newGame(ENABLED_WORLD, "施予·多人同 key");
+    const { state, stage } = await gateOf(slug);
+    const result = await applyStagePlan(
+      handle.db,
+      state.game.id,
+      stage.id,
+      {
+        actions: [
+          apply("提灯修士", ASH_COVER),
+          apply("缄默抄经人", { ...ASH_COVER, content: "灰落在提灯修士肩上。" }),
+        ],
+      },
+      true,
+    );
+    expect(result.ok).toBe(false);
   });
 
   it("同一轮重复施予同一条，只落一条，也不重复写事件", async () => {
