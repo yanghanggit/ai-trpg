@@ -38,6 +38,8 @@ export type StagePageProps = {
   roster?: readonly StageRoster[];
   /** 用名单里的真名替换称呼。 */
   revealNames?: boolean;
+  /** 世界地图是否也显示「行动顺位」；舞台上的入口始终在。 */
+  showOrderProjectionOnMap?: boolean;
 };
 
 /** 播放键：按一下走一个人；编排在容器里跑。 */

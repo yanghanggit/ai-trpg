@@ -1,0 +1,423 @@
+/* 行动顺位投影 dialog 与 line/lanes 图示。 */
+
+.sheet--order {
+  width: min(920px, calc(100vw - 40px));
+  max-height: min(88vh, 920px);
+}
+
+.sheet--order .sheet__body {
+  max-height: calc(88vh - 62px);
+  padding: 22px 26px 24px;
+}
+
+.order-strategy {
+  display: inline-block;
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.order-strategy--line {
+  border-color: rgb(224 163 92 / 40%);
+  color: var(--accent);
+}
+
+.order-strategy--lanes {
+  border-color: rgb(74 222 128 / 35%);
+  color: var(--ok);
+}
+
+.order-projection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.order-projection__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.order-projection__context {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.order-projection__surface {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.order-projection__count {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.order-projection__note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.order-projection__diagram {
+  min-height: 180px;
+  padding: 18px 20px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgb(8 12 17 / 45%);
+}
+
+.order-projection__diagram--solo {
+  min-height: 0;
+}
+
+.order-projection__empty {
+  margin: 0;
+  padding: 48px 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.order-line {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.order-line__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+}
+
+.order-line__row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 49px;
+  border-left: 1px solid var(--line);
+}
+
+.order-line__row:first-child::before {
+  top: 50%;
+}
+
+.order-line__row:last-child::before {
+  bottom: 50%;
+}
+
+.order-line__rank {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.order-line__dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.order-line__row--here .order-line__dot {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.order-line__row--next .order-line__dot {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #1a1206;
+}
+
+.order-line__row--ghost .order-line__dot {
+  border-style: dashed;
+  background: transparent;
+}
+
+.order-line__name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-line__row--ghost .order-line__name {
+  color: var(--muted);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.order-badge {
+  justify-self: end;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.order-badge--acted {
+  border-color: rgb(74 222 128 / 35%);
+  color: var(--ok);
+}
+
+.order-badge--next {
+  border-color: rgb(224 163 92 / 55%);
+  background: rgb(224 163 92 / 10%);
+  color: var(--accent);
+}
+
+.order-badge--empty {
+  color: var(--muted);
+}
+
+.order-badge--dead {
+  border-color: rgb(248 113 113 / 35%);
+  color: var(--error);
+}
+
+.order-badge--waiting {
+  color: var(--muted);
+}
+
+/* lanes 树；舞台视图只有一条枝。 */
+.order-tree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  min-width: 100%;
+}
+
+.order-tree__root {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-soft);
+  white-space: nowrap;
+}
+
+.order-tree__root-kind {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.order-tree__root strong {
+  font-size: 13px;
+}
+
+.order-tree__root::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  height: 12px;
+  border-left: 1px solid rgb(139 155 176 / 35%);
+}
+
+.order-tree__branches {
+  position: relative;
+  display: grid;
+  grid-auto-columns: 260px;
+  grid-auto-flow: column;
+  gap: 18px;
+  justify-content: center;
+  width: max-content;
+  margin: 10px auto 0;
+  padding-top: 26px;
+}
+
+.order-tree__branches::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  border-top: 1px solid rgb(139 155 176 / 35%);
+}
+
+/* 舞台视图的单条车道。 */
+.order-lane {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.order-branch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgb(18 25 34 / 70%);
+}
+
+.order-lane .order-branch {
+  width: 100%;
+}
+
+.order-branch::before {
+  content: "";
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  height: 26px;
+  border-left: 1px solid rgb(139 155 176 / 35%);
+}
+
+.order-branch--current {
+  border-color: rgb(224 163 92 / 45%);
+}
+
+.order-branch__head {
+  display: flex;
+  border-radius: 11px 11px 0 0;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-soft);
+}
+
+.order-branch__head h3 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-branch__tag {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.order-branch__list {
+  display: grid;
+  border-radius: 0 0 11px 11px;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px 12px;
+  list-style: none;
+}
+
+.order-branch__row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.order-branch__rank {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.order-branch__name {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-branch__row--next .order-branch__name {
+  color: var(--accent);
+}
+
+.order-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+  list-style: none;
+}
+
+.order-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.order-legend__mark {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+.order-legend__mark--acted {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.order-legend__mark--next {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.order-legend__mark--empty {
+  border-color: var(--muted);
+}
+
+.order-legend__mark--dead {
+  border-color: var(--error);
+  background: var(--error);
+}
+
+.order-legend__mark--ghost {
+  border-style: dashed;
+}
+
+@media (max-width: 720px) {
+  .sheet--order .sheet__body {
+    padding: 16px;
+  }
+
+  .order-projection__diagram {
+    padding: 14px;
+  }
+}

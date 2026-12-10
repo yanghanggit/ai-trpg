@@ -5,7 +5,7 @@ import { api } from "../../api/client";
 /** 一个舞台的在场名单（`GameStageMap.stages`）：id、真名、编号与隐匿，是世界状态。 */
 export type StageRoster = components["schemas"]["GameStageMap"]["stages"][number];
 
-/** 真名的三种查法：本舞台、全名单、按编号。 */
+/** 真名的几种查法：本舞台、全名单、按编号、按舞台 id。 */
 export type TrueNames = {
   /** 本舞台的 actorId。 */
   ofActor: (actorId: string) => string | null;
@@ -13,6 +13,8 @@ export type TrueNames = {
   ofAnyActor: (actorId: string) => string | null;
   /** 全名单的签名编号。 */
   ofHandle: (handle: string) => string | null;
+  /** 全名单的舞台名。 */
+  ofStage: (stageId: string) => string | null;
 };
 
 /**
@@ -46,9 +48,11 @@ export function trueNamesIn(
       entry.actors.map((actor) => [actor.handle, actor.name] as const),
     ),
   );
+  const stages = new Map((roster ?? []).map((entry) => [entry.id, entry.name]));
   return {
     ofActor: (actorId) => actors.get(actorId) ?? null,
     ofAnyActor: (actorId) => anywhere.get(actorId) ?? null,
     ofHandle: (handle) => handles.get(handle) ?? null,
+    ofStage: (stageId) => stages.get(stageId) ?? null,
   };
 }

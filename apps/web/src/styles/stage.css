@@ -512,13 +512,19 @@
   transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
 }
 
-/* 画布内固定位置的几颗键：舞台 ⇄ 世界地图在右上，复位在左上。
+/* 画布内固定位置的几颗键：顺位投影 + 舞台 ⇄ 世界地图在右上，复位在左上。
    左上那团角落永远是空的（锚点列在左中、角色列在右），底下不会压到东西。 */
-.canvas-switch {
+.canvas-tools {
   position: absolute;
   top: clamp(12px, 1.2vw, 18px);
   right: clamp(12px, 1.2vw, 18px);
   z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.canvas-switch {
   padding: 7px 14px;
   border: 1px solid var(--line);
   border-radius: 999px;

@@ -1,0 +1,162 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import type { ActionOrder } from "../../features/action-order/useActionOrder";
+import { setOrderProjectionOnMap } from "../../features/viewer/useOrderProjectionOnMap";
+import { gameOrders } from "../../mock/fixtures/game";
+import { MockGame } from "../../mock/pages/game";
+import { gameViewFixtures } from "../../test/gameViews";
+import { chooseFromMenu, orderWithLanes, renderGame } from "../../test/stagePage";
+import StagePage from "./StagePage";
+
+const baseOrder = (): ActionOrder => {
+  const order = gameOrders["dark-fantasy:crow-grave"]?.graveyard;
+  if (order === undefined || order === null) {
+    throw new Error("fixture 里没有鸦葬岗的顺位");
+  }
+  return order;
+};
+
+/** 一条直线：我、同伴，再加一个不在本舞台的人。 */
+function lineWithElsewhere(): ActionOrder {
+  const order = baseOrder();
+  const last = order.slots[1];
+  if (last === undefined) {
+    throw new Error("fixture 里的槽位不够");
+  }
+  return {
+    ...order,
+    slots: [
+      ...order.slots,
+      { ...last, actorId: "x9", actorName: "守夜人", acted: false, empty: false },
+    ],
+  };
+}
+
+afterEach(() => {
+  setOrderProjectionOnMap(false);
+});
+
+const roster = [
+  {
+    id: "st1",
+    name: "鸦葬岗",
+    actors: [
+      { id: "a1", name: "拾骨人伊莱", handle: "#1", concealed: false },
+      { id: "a2", name: "收尸人卡尔", handle: "#2", concealed: false },
+    ],
+  },
+  {
+    id: "st2",
+    name: "守夜塔",
+    actors: [{ id: "x9", name: "守夜人", handle: "#9", concealed: false }],
+  },
+];
+
+describe("StagePage：顺位投影", () => {
+  it("舞台的 line 用占位补齐；世界地图的 line 全显示", () => {
+    renderGame("active", { order: lineWithElsewhere(), showOrderProjectionOnMap: true });
+
+    fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
+    const stageDialog = screen.getByRole("dialog", { name: "本舞台顺位" });
+    expect(within(stageDialog).getByText("拾骨人伊莱")).toBeInTheDocument();
+    expect(within(stageDialog).getByText("收尸人卡尔")).toBeInTheDocument();
+    expect(
+      within(stageDialog).getByText("别处", { selector: ".order-line__name" }),
+    ).toBeInTheDocument();
+    // 别处的人不露名字，也不写成 ??
+    expect(within(stageDialog).queryByText("守夜人")).not.toBeInTheDocument();
+    expect(within(stageDialog).queryByText("??")).not.toBeInTheDocument();
+    fireEvent.click(within(stageDialog).getByRole("button", { name: "关闭" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
+    fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
+    const worldDialog = screen.getByRole("dialog", { name: "世界顺位" });
+    expect(within(worldDialog).queryByText("守夜人")).not.toBeInTheDocument();
+    expect(within(worldDialog).getByText("??")).toBeInTheDocument();
+  });
+
+  it("调试真名只在世界视图顶掉别处的 ??；舞台占位仍不露名", () => {
+    renderGame("active", {
+      order: lineWithElsewhere(),
+      roster,
+      revealNames: true,
+      showOrderProjectionOnMap: true,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
+    const stageDialog = screen.getByRole("dialog", { name: "本舞台顺位" });
+    expect(within(stageDialog).queryByText("守夜人")).not.toBeInTheDocument();
+    fireEvent.click(within(stageDialog).getByRole("button", { name: "关闭" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
+    fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
+    const worldDialog = screen.getByRole("dialog", { name: "世界顺位" });
+    expect(within(worldDialog).getByText("守夜人")).toBeInTheDocument();
+  });
+
+  it("舞台的 lanes 只画本车道；世界地图的 lanes 是整棵树", () => {
+    const order = orderWithLanes(baseOrder(), [
+      { actorId: "a1", laneId: "st1" },
+      { actorId: "a2", laneId: "st1" },
+      { actorId: "x9", laneId: "st2" },
+    ]);
+    renderGame("active", { order, showOrderProjectionOnMap: true });
+
+    fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
+    const stageDialog = screen.getByRole("dialog", { name: "本舞台顺位" });
+    expect(within(stageDialog).getByRole("region", { name: "车道 鸦葬岗" })).toBeInTheDocument();
+    expect(within(stageDialog).queryByRole("region", { name: "车道 守夜塔" })).toBeNull();
+    fireEvent.click(within(stageDialog).getByRole("button", { name: "关闭" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
+    fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
+    const worldDialog = screen.getByRole("dialog", { name: "世界顺位" });
+    expect(within(worldDialog).getByRole("region", { name: "车道 鸦葬岗" })).toBeInTheDocument();
+    expect(within(worldDialog).getByRole("region", { name: "车道 守夜塔" })).toBeInTheDocument();
+    expect(within(worldDialog).getByText("??")).toBeInTheDocument();
+  });
+
+  it("舞台入口一直有；世界地图入口默认关，开关打开才出现", () => {
+    const { rerender } = render(
+      <StagePage
+        view={gameViewFixtures.active}
+        showOrderProjectionOnMap={false}
+        renderActions={() => null}
+        renderHistory={() => null}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "行动顺位" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
+    expect(screen.queryByRole("button", { name: "行动顺位" })).not.toBeInTheDocument();
+
+    rerender(
+      <StagePage
+        view={gameViewFixtures.active}
+        showOrderProjectionOnMap
+        renderActions={() => null}
+        renderHistory={() => null}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "行动顺位" })).toBeInTheDocument();
+  });
+
+  it("系统设置打开后，世界地图才出现行动顺位入口", () => {
+    render(<MockGame pack="dark-fantasy:broken-bridge-inn" state="lanes" />);
+    expect(screen.getByRole("button", { name: "行动顺位" })).toBeInTheDocument();
+
+    chooseFromMenu("系统设置");
+    const settings = screen.getByRole("dialog", { name: "系统设置" });
+    const toggle = within(settings).getByRole("checkbox", {
+      name: /在世界地图显示行动顺位/,
+    });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    fireEvent.click(within(settings).getByRole("button", { name: "关闭" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
+    expect(screen.getByRole("button", { name: "行动顺位" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
+    expect(screen.getByRole("dialog", { name: "世界顺位" })).toBeInTheDocument();
+  });
+});

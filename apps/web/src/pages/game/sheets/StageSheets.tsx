@@ -19,6 +19,7 @@ import ActionDialog from "./ActionDialog";
 import Dialog from "./Dialog";
 import ItemDialog from "./ItemDialog";
 import MenuDialog, { type MenuChoice } from "./MenuDialog";
+import OrderProjectionDialog from "./OrderProjectionDialog";
 import RenameDialog from "./RenameDialog";
 import SettingsDialog from "./SettingsDialog";
 import StepActorsDialog from "./StepActorsDialog";
@@ -192,6 +193,16 @@ export default function StageSheets({
               { actorId: viewer.actorId, stageId: stage.id, stageName: stage.name },
               trueNames?.ofAnyActor ?? null,
             )}
+            onClose={onClose}
+          />
+        );
+      case "orderProjection":
+        return (
+          <OrderProjectionDialog
+            order={order ?? null}
+            view={view}
+            surface={opened.surface}
+            trueNames={trueNames}
             onClose={onClose}
           />
         );

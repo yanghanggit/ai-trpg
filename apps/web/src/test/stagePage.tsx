@@ -113,9 +113,18 @@ export function renderGame(
     actions,
     roster,
     revealNames,
+    showOrderProjectionOnMap,
   }: Pick<
     GameProps,
-    "draft" | "planMove" | "addIdentity" | "play" | "order" | "actions" | "roster" | "revealNames"
+    | "draft"
+    | "planMove"
+    | "addIdentity"
+    | "play"
+    | "order"
+    | "actions"
+    | "roster"
+    | "revealNames"
+    | "showOrderProjectionOnMap"
   > = {},
 ) {
   // 不套 Router：这一页不该依赖路由（没有返回入口之类的导航）。
@@ -135,6 +144,7 @@ export function renderGame(
       actions={actions}
       roster={roster}
       revealNames={revealNames}
+      showOrderProjectionOnMap={showOrderProjectionOnMap}
       renderHistory={({ onClose }) => (
         <HistoryDrawer
           onClose={onClose}

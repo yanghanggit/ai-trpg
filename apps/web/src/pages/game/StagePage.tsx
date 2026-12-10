@@ -59,6 +59,7 @@ export default function StagePage({
   discardDraft,
   roster,
   revealNames = false,
+  showOrderProjectionOnMap = false,
 }: StagePageProps) {
   const trueNames = useMemo(
     () => (revealNames ? trueNamesIn(roster, view.stage.id) : null),
@@ -375,15 +376,31 @@ export default function StagePage({
             </button>
           )}
 
-          {/* 右上角：舞台 ⇄ 世界地图。钉在画布上，不随世界平移。 */}
-          <button
-            type="button"
-            className="canvas-switch"
-            aria-pressed={canvasView === "map"}
-            onClick={() => setCanvasView(canvasView === "map" ? "stage" : "map")}
-          >
-            {canvasView === "map" ? "回到舞台" : "世界地图"}
-          </button>
+          {/* 右上角：顺位投影 + 舞台 ⇄ 世界地图。钉在画布上，不随世界平移。 */}
+          <div className="canvas-tools">
+            {canvasView === "stage" || showOrderProjectionOnMap ? (
+              <button
+                type="button"
+                className="canvas-switch"
+                onClick={() =>
+                  open({
+                    kind: "orderProjection",
+                    surface: canvasView === "map" ? "world" : "stage",
+                  })
+                }
+              >
+                行动顺位
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="canvas-switch"
+              aria-pressed={canvasView === "map"}
+              onClick={() => setCanvasView(canvasView === "map" ? "stage" : "map")}
+            >
+              {canvasView === "map" ? "回到舞台" : "世界地图"}
+            </button>
+          </div>
 
           {/* 画布到此为止：下面这条操作带是另一层，手牌跨在交界上。 */}
           <div className="board__dock" />

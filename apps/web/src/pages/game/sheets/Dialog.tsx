@@ -13,9 +13,10 @@ type DialogProps = {
    * `drawer-left` 是同一套侧板贴左边（菜单的入口列表用）；
    * `deck` 是接近整页的管理面板（牌库三行用）；
    * `menu` 是与角色 / 道具详情同宽同高的菜单页（入口 + 这一局的宏观信息）；
+   * `order` 是顺位投影：版心更宽，图示区自己滚动；
    * `detail` 是牌库上层的大详情面板：外壳透明，标题与关闭由里面的面板自己画。
    */
-  variant?: "grid" | "gridfill" | "drawer" | "drawer-left" | "deck" | "detail";
+  variant?: "grid" | "gridfill" | "drawer" | "drawer-left" | "deck" | "order" | "detail";
   /** 不画通用 header/body，children 自己是一整块面板（角色 / 道具的宽详情用）。 */
   bare?: boolean;
 };

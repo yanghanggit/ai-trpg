@@ -9,6 +9,7 @@ import { useSubmitAction } from "../../features/turns/useSubmitAction";
 import { useTurnDraft } from "../../features/turns/useTurnDraft";
 import { useActiveTurnJobs } from "../../features/turns/useTurnJob";
 import { useTurnPlay } from "../../features/turns/useTurnPlay";
+import { useOrderProjectionOnMap } from "../../features/viewer/useOrderProjectionOnMap";
 import { useRevealNames } from "../../features/viewer/useRevealNames";
 import HistoryDialog from "./history/HistoryDialog";
 import StagePage from "./StagePage";
@@ -42,6 +43,7 @@ export default function GameContainer({ slug }: { slug: string }) {
   const order = useEnsureActionOrder(slug, game.data?.game.status === "active");
   const roster = useStageRoster(slug);
   const revealNames = useRevealNames();
+  const orderProjectionOnMap = useOrderProjectionOnMap();
   const viewer = game.data?.viewer;
   const stage = game.data?.stage;
   /** 这一回合攒下的整份草稿：移动、称呼都在同一份里，按一下圆键一次交出去。 */
@@ -154,6 +156,7 @@ export default function GameContainer({ slug }: { slug: string }) {
       addIdentity={draftStore.addIdentity}
       roster={roster.data}
       revealNames={revealNames}
+      showOrderProjectionOnMap={orderProjectionOnMap}
       discardDraft={draftStore.reset}
       notice={notice === null ? undefined : <p className="muted">{notice}</p>}
     />

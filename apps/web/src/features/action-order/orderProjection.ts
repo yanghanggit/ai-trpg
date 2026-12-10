@@ -1,0 +1,169 @@
+import type { GameView } from "../games/useGameView";
+import type { TrueNames } from "../games/useStageRoster";
+import { nameIn } from "../turns/stepWords";
+import type { ActionOrder } from "./useActionOrder";
+
+/**
+ * 把顺位投影到当前观看面：舞台展开本舞台，世界展开整条线或整棵树。
+ * `line` 在舞台视图给别处节点保留占位；名字走 `nameIn`，调试真名由 `trueNames` 给。
+ */
+
+export type OrderSurface = "stage" | "world";
+
+export type OrderEntryState = "acted" | "empty" | "next" | "waiting" | "dead";
+
+export const ORDER_STATE_LABELS: Record<OrderEntryState, string> = {
+  acted: "已走",
+  empty: "空过",
+  next: "轮到",
+  waiting: "待走",
+  dead: "已死",
+};
+
+/** 直线或车道上的一个节点；`placeholder` 为真时没有名字。 */
+export type OrderEntry = {
+  actorId: string;
+  /** `line` 是全场名次；`lanes` 是这条车道里的次序。 */
+  position: number;
+  name: string | null;
+  state: OrderEntryState;
+  /** 在 `nextActors` 里。 */
+  next: boolean;
+  /** 此刻在本舞台。 */
+  here: boolean;
+  /** 舞台视图的 `line` 只给别处留位置。 */
+  placeholder: boolean;
+};
+
+export type OrderLineProjection = {
+  strategy: "line";
+  surface: OrderSurface;
+  total: number;
+  hereCount: number;
+  entries: OrderEntry[];
+};
+
+export type OrderLaneBranch = {
+  laneId: string;
+  name: string;
+  current: boolean;
+  entries: OrderEntry[];
+};
+
+export type OrderLanesProjection = {
+  strategy: "lanes";
+  surface: OrderSurface;
+  branches: OrderLaneBranch[];
+};
+
+export type OrderProjection = OrderLineProjection | OrderLanesProjection;
+
+type Slot = ActionOrder["slots"][number];
+
+function stateOf(slot: Slot, nextIds: ReadonlySet<string>): Pick<OrderEntry, "state" | "next"> {
+  const next = nextIds.has(slot.actorId);
+  if (!slot.alive) {
+    return { state: "dead", next };
+  }
+  if (slot.empty) {
+    return { state: "empty", next };
+  }
+  if (slot.acted) {
+    return { state: "acted", next };
+  }
+  return { state: next ? "next" : "waiting", next };
+}
+
+function nameOf(view: GameView, actorId: string, trueNames: TrueNames | null): string {
+  return nameIn(view.stage.actors, actorId, trueNames?.ofAnyActor ?? null);
+}
+
+function entriesOf(
+  slots: readonly Slot[],
+  view: GameView,
+  nextIds: ReadonlySet<string>,
+  trueNames: TrueNames | null,
+  /** 舞台视图的直线不露别处名字。 */
+  hideElsewhere: boolean,
+): OrderEntry[] {
+  const hereIds = new Set(view.stage.actors.map((actor) => actor.actorId));
+  return slots.map((slot, index) => {
+    const here = hereIds.has(slot.actorId);
+    const placeholder = hideElsewhere && !here;
+    return {
+      actorId: slot.actorId,
+      position: index + 1,
+      name: placeholder ? null : nameOf(view, slot.actorId, trueNames),
+      here,
+      placeholder,
+      ...stateOf(slot, nextIds),
+    };
+  });
+}
+
+function stageLabelOf(laneId: string, view: GameView, trueNames: TrueNames | null): string {
+  if (laneId === view.stage.id) {
+    return view.stage.name;
+  }
+  // `stage-map` 是全世界的名单，打开调试真名时舞台名也取它。
+  const trueName = trueNames?.ofStage(laneId) ?? null;
+  if (trueName !== null) {
+    return trueName;
+  }
+  const place = view.knownWorld.places.find((entry) => entry.stageId === laneId);
+  if (place?.name !== null && place?.name !== undefined) {
+    return place.name;
+  }
+  return place?.ref ?? "别处";
+}
+
+function lanesOf(order: ActionOrder): { laneId: string; slots: Slot[] }[] {
+  const lanes = new Map<string, Slot[]>();
+  for (const slot of order.slots) {
+    // 缺失的 laneId 归到 `?`，不丢节点。
+    const laneId = slot.laneId ?? "?";
+    const lane = lanes.get(laneId);
+    if (lane === undefined) {
+      lanes.set(laneId, [slot]);
+    } else {
+      lane.push(slot);
+    }
+  }
+  return [...lanes].map(([laneId, slots]) => ({ laneId, slots }));
+}
+
+export function projectOrder(
+  order: ActionOrder,
+  view: GameView,
+  surface: OrderSurface,
+  trueNames: TrueNames | null = null,
+): OrderProjection {
+  const nextIds = new Set(order.nextActors.map((next) => next.actorId));
+
+  if (order.strategy === "line") {
+    const entries = entriesOf(order.slots, view, nextIds, trueNames, surface === "stage");
+    return {
+      strategy: "line",
+      surface,
+      total: order.slots.length,
+      hereCount: entries.filter((entry) => entry.here).length,
+      entries,
+    };
+  }
+
+  const lanes =
+    surface === "stage"
+      ? lanesOf(order).filter((lane) => lane.laneId === view.stage.id)
+      : lanesOf(order);
+
+  return {
+    strategy: "lanes",
+    surface,
+    branches: lanes.map((lane) => ({
+      laneId: lane.laneId,
+      name: stageLabelOf(lane.laneId, view, trueNames),
+      current: lane.laneId === view.stage.id,
+      entries: entriesOf(lane.slots, view, nextIds, trueNames, false),
+    })),
+  };
+}

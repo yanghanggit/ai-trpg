@@ -1,13 +1,18 @@
 import { setDebugDetails, useDebugDetails } from "../../../features/viewer/useDebugDetails";
+import {
+  setOrderProjectionOnMap,
+  useOrderProjectionOnMap,
+} from "../../../features/viewer/useOrderProjectionOnMap";
 import { setRevealNames, useRevealNames } from "../../../features/viewer/useRevealNames";
 import Dialog from "./Dialog";
 
 /**
- * 系统设置：两条开发期开关，都存浏览器本地偏好，默认关。
+ * 系统设置：三条开发期开关，都存浏览器本地偏好，默认关。
  */
 export default function SettingsDialog({ onClose }: { onClose: () => void }) {
   const debugDetails = useDebugDetails();
   const revealNames = useRevealNames();
+  const orderProjectionOnMap = useOrderProjectionOnMap();
 
   return (
     <Dialog title="系统设置" onClose={onClose}>
@@ -23,6 +28,12 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
           onChange={setRevealNames}
           label="显示 NPC 真名"
           note="卡面与 NPC 面板改用世界里的真名；没有真名的照旧写称呼。"
+        />
+        <Toggle
+          checked={orderProjectionOnMap}
+          onChange={setOrderProjectionOnMap}
+          label="在世界地图显示行动顺位"
+          note="世界地图画布右上角多一颗「行动顺位」：line 看全场一条线，lanes 看整棵树。"
         />
       </ul>
     </Dialog>
