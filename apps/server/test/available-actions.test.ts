@@ -11,10 +11,10 @@ import { DEMO_USER } from "../src/identity";
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 /**
- * 可用动作清单：三处来源合并后的样子。
+ * 可用动作清单：四处来源合并后的样子。
  *
  * 这份清单同时喂着提示词、工具表与结算授权，所以用例盯的是**来源边界**：
- * 固有声明的、穿戴借出的、持有借出的，各自进得来、且只在该来的时候进来。
+ * 引擎授予的、固有声明的、穿戴借出的、持有借出的，各自进得来、且只在该来的时候进来。
  */
 describe.skipIf(!testDatabaseUrl)("可用动作", () => {
   let handle: DatabaseHandle;

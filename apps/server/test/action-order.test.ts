@@ -7,11 +7,13 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { actionOrderTurns, actors } from "../src/db/schema";
+import { actionOrderTurns, actors, worlds } from "../src/db/schema";
 import {
+  allActors,
   foldTurns,
   getGameMeta,
   getGameState,
+  getGameStateSlice,
   lanesOf,
   listGameMessages,
   nextSlotsOf,
@@ -20,6 +22,7 @@ import {
 } from "../src/game";
 import { EMPTY_STATS } from "../src/game/kernel/attributes";
 import type { ActionOrderState } from "../src/game/kernel/types";
+import { GAMEPLAY_RULES } from "../src/game/rules";
 import {
   advanceNpc,
   assertOperatorMayAdvance,
@@ -37,6 +40,12 @@ import { createGameWithoutSeat } from "./engine-game";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+
+/** 本局规则快照里关掉敏捷口径：先后只剩实体序号兜底。 */
+const ORDER_OFF = {
+  ...GAMEPLAY_RULES,
+  actionOrder: { plugin: "agility-order", version: 1, params: { enabled: false } },
+};
 
 /** 只提交一次 wait：回合能落账，但什么都不改，方便只看账。 */
 class WaitService implements ChatCompletionService {
@@ -111,7 +120,7 @@ function firstSlot(order: ActionOrderState) {
   return slotAt(order, 1);
 }
 
-describe("计划与账", () => {
+describe("快照与账", () => {
   const slot = (index: number) => ({
     actorId: `actor-${index}`,
     actorName: `甲${index}`,
@@ -120,12 +129,12 @@ describe("计划与账", () => {
 
   const oneLane = (slots: ReturnType<typeof slot>[]) => lanesOf({ strategy: "line", slots });
 
-  it("下一个是计划里第一个还没走过账的槽位", () => {
+  it("下一个是快照里第一个还没走过账的槽位", () => {
     const slots = [slot(1), slot(2), slot(3)];
     const nextId = (acted: string[]) =>
       nextSlotsOf(oneLane(slots), { acted: new Set(acted) })[0]?.slot.actorId;
     expect(nextId([])).toBe("actor-1");
-    // 次序是计划给的，不是补落后的那个——直线没有公平算法。
+    // 次序是快照给的，不是补落后的那个——直线没有公平算法。
     expect(nextId(["actor-1", "actor-3"])).toBe("actor-2");
     // 死者也轮到：不看 alive，客户端读到 alive=false 就记一个空回合。
     expect(nextId(["actor-1"])).toBe("actor-2");
@@ -174,7 +183,7 @@ describe("计划与账", () => {
       { kind: "pass", subjectId: "actor-2", subjectName: "甲2", stageId: null },
     ]);
     expect(worldPendingOf({ status: "active", slots, facts: done })).toBe(true);
-    // 收过尾就不再欠；计划为空时也不收（那是收工，由调用方决定）。
+    // 收过尾就不再欠；快照为空时也不收（那是收工，由调用方决定）。
     expect(
       worldPendingOf({
         status: "active",
@@ -260,6 +269,29 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     expect((await readActionOrderOp(handle.db, game, order.id)).order).toEqual(order);
   });
 
+  it("排序读本局规则快照：关掉敏捷口径后按实体序号，而不是模块默认", async () => {
+    const game = await freshGame("行动顺位规则快照局");
+    const meta = await getGameMeta(handle.db, game);
+    const roster = allActors(await getGameStateSlice(handle.db, game)).map(({ actor }) => actor);
+    // 让敏捷最高的那个不是序号最小的：两种口径给出不同的第一名，断言才有判别力。
+    const last = roster.reduce((left, right) => (left.seq > right.seq ? left : right));
+    await handle.db
+      .update(actors)
+      .set({ stats: { ...last.stats, agility: 99 } })
+      .where(eq(actors.id, last.id));
+    await handle.db
+      .update(worlds)
+      .set({ gameplayRules: ORDER_OFF })
+      .where(eq(worlds.gameId, meta.id));
+
+    const { order } = await createActionOrderOp(handle.db, game);
+    // 关掉敏捷口径之后，先后只由实体序号兜底；快照仍记真实敏捷。
+    expect(order.slots.map((slot) => slot.actorId)).toEqual(
+      [...roster].sort((left, right) => left.seq - right.seq).map((actor) => actor.id),
+    );
+    expect(order.slots.find((slot) => slot.actorId === last.id)?.agility).toBe(99);
+  });
+
   it("分车道：每个舞台一条线，名单每条车道各一个，走完的不挡没走完的", async () => {
     const game = await freshGame("行动顺位车道局");
     const { order } = await createActionOrderOp(handle.db, game, "lanes");
@@ -343,7 +375,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
 
     await takeControlOp(handle.db, game, lead.actorName);
     const taken = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
-    // 接管不把人从计划里摘出去——只是这一回合改由客户端直接提交动作。
+    // 接管不把人从快照里摘出去——只是这一回合改由客户端直接提交动作。
     expect(slotAt(taken, 1).control).toBe("player");
     expect(taken.nextActors[0]).toEqual({
       actorId: lead.actorId,
@@ -410,7 +442,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     const gameId = (await getGameState(handle.db, game)).game.id;
     expect(await recordActorTurn(handle.db, gameId, firstSlot(order).actorId)).toBe(false);
 
-    // 上一条已收尾，可以开下一条：计划重排，账从零开始。
+    // 上一条已收尾，可以开下一条：快照重排，账从零开始。
     const next = await createActionOrderOp(handle.db, game);
     expect(next.order.id).not.toBe(order.id);
     expect(next.order.status).toBe("active");

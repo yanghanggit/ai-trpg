@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { actionOrders, actionOrderTurns, actorControls, actors, stages } from "../../db/schema";
 import type {
   ActionOrderControl,
-  ActionOrderPlan,
+  ActionOrderSnapshot,
   ActionOrderStatus,
   ActionOrderTurnKind,
 } from "../kernel/types";
@@ -12,7 +12,7 @@ import type { Executor } from "./rows";
 /**
  * 行动顺位的读写。
  *
- * 计划落库后不再更新，所以这里只有「插一条」与「读一条」；走得怎么样从回合账折。
+ * 快照落库后不再更新，所以这里只有「插一条」与「读一条」；走得怎么样从回合账折。
  * 一局最多一条 `active`（部分唯一索引兜住），所以当前顺位是单行读取。
  */
 
@@ -60,19 +60,19 @@ export async function findActionOrder(
   return rows[0];
 }
 
-/** 开顺位：一行落库。计划之后不会再被写，所以不需要事务。 */
+/** 开顺位：一行落库。快照之后不会再被写，所以不需要事务。 */
 export async function insertActionOrder(
   executor: Executor,
-  input: { gameId: string; plan: ActionOrderPlan },
+  input: { gameId: string; snapshot: ActionOrderSnapshot },
   now: Date = new Date(),
 ): Promise<string> {
   const orderId = randomUUID();
   await executor.insert(actionOrders).values({
     id: orderId,
     gameId: input.gameId,
-    strategy: input.plan.strategy,
+    strategy: input.snapshot.strategy,
     status: "active",
-    plan: input.plan,
+    snapshot: input.snapshot,
     createdAt: now,
   });
   return orderId;

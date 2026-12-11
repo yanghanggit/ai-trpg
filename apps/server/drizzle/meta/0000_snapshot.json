@@ -137,8 +137,8 @@
           "notNull": true,
           "default": "'active'"
         },
-        "plan": {
-          "name": "plan",
+        "snapshot": {
+          "name": "snapshot",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true

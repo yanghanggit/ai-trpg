@@ -9,13 +9,13 @@ import {
   listOrderParticipants,
 } from "../persistence/action-orders";
 import { readGameClock, readGameVersion } from "../persistence/games";
-import { foldTurns, lanesOf, nextSlotsOf, slotsOf, worldPendingOf } from "./plan";
+import { foldTurns, lanesOf, nextSlotsOf, slotsOf, worldPendingOf } from "./snapshot";
 
 /**
- * 读投影：计划 + 从账上折出来的读数。
+ * 读投影：快照 + 从账上折出来的读数。
  *
  * 不给 id 就读当前进行中的那条；没有则返回 `null`，不用抛错区分「没开」与「已移除」。
- * 计划原样给出（下标即名次），生死、执行方与「走过没有」都是读出时补的当下事实。
+ * 快照原样给出（下标即名次），生死、执行方与「走过没有」都是读出时补的当下事实。
  */
 export async function readActionOrder(
   db: Database,
@@ -49,13 +49,13 @@ export async function projectActionOrder(
   db: Database,
   row: ActionOrderRow,
 ): Promise<ActionOrderState> {
-  const plan = row.plan;
-  const lanes = lanesOf(plan);
+  const snapshot = row.snapshot;
+  const lanes = lanesOf(snapshot);
   const [turns, participants] = await Promise.all([
     listActionOrderTurns(db, row.id),
     listOrderParticipants(
       db,
-      slotsOf(plan).map((slot) => slot.actorId),
+      slotsOf(snapshot).map((slot) => slot.actorId),
     ),
   ]);
   const facts = foldTurns(turns);
@@ -92,7 +92,7 @@ export async function projectActionOrder(
       alive: participants.get(slot.actorId)?.alive ?? false,
       laneId,
     })),
-    worldPending: worldPendingOf({ status: row.status, slots: slotsOf(plan), facts }),
+    worldPending: worldPendingOf({ status: row.status, slots: slotsOf(snapshot), facts }),
     stages: [...facts.stages],
   };
 }

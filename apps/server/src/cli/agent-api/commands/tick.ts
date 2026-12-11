@@ -1,7 +1,7 @@
 /**
  * `tick`：客户端自己编排的推进。服务器没有 tick 这个概念——手点同样的顺序也能走完。
  *
- * 一轮就是五步循环的一遍：开一条 → 顺着计划逐个槽位推（死者记空回合、玩家席位记待机）
+ * 一轮就是五步循环的一遍：开一条 → 顺着快照逐个槽位推（死者记空回合、玩家席位记待机）
  * → world 收尾 → 删掉 → 下一遍重新开。每一步之间都重读顺位，拿旧视图会被服务端拒。
  */
 
@@ -88,7 +88,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
   addApiCommand(program, {
     name: "tick",
     group: "编排",
-    summary: "客户端自己编排：开一条顺位、顺着计划逐个槽位推、world 收尾、删除，一遍一遍走",
+    summary: "客户端自己编排：开一条顺位、顺着快照逐个槽位推、world 收尾、删除，一遍一遍走",
     options: [
       gameOption(),
       optionalOption("--ticks <n>", "跑几遍，默认 1"),
@@ -178,7 +178,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         }
       };
 
-      /** 一个槽位：死者与玩家席位记空回合，其余跑 agent 循环。 */
+      /** 一个槽位：死者与玩家席位记空回合，其余跑 agent 循环。回合失败后补空回合是开发期兜底。 */
       const stepOne = async (order: Order): Promise<{ advanced: boolean; passed: boolean }> => {
         // 名单顺序推，推完一个重读：下一个人可能是同车道的下一个。
         const next = order.nextActors[0];
@@ -262,16 +262,16 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
           `[tick ${index}] v${order?.gameVersion ?? state.version} 顺位 ${order?.id.slice(0, 8) ?? "（dry-run）"}`,
         );
         if (dryRun) {
-          // 没有进行中的顺位时计划还不存在：名次由服务端按敏捷排，dry-run 不替你开。
+          // 没有进行中的顺位时快照还不存在：名次由服务端按敏捷排，dry-run 不替你开。
           note(
             order === null
               ? "  会先开一条新顺位（名次由服务端按敏捷排）"
-              : `  计划上 ${order.slots.length} 个槽位：${tally(order)}`,
+              : `  快照上 ${order.slots.length} 个槽位：${tally(order)}`,
           );
           continue;
         }
 
-        // 顺着计划走完这一遍：每个槽位一次，最后 world 收尾。
+        // 顺着快照走完这一遍：每个槽位一次，最后 world 收尾。
         /** 收尾之后这一条就完成了：五步循环的最后一步是把它删掉。 */
         let closedId: string | null = null;
         for (;;) {
@@ -291,7 +291,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
             break;
           }
           if (current.nextActors.length === 0) {
-            note("  计划上已经没人了，收工");
+            note("  名单上已经没人了，收工");
             skipped += 1;
             break;
           }
@@ -301,7 +301,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         }
 
         if (closedId !== null) {
-          // 收尾之后删掉：下一遍重新开一条，计划与账都从零开始。
+          // 收尾之后删掉：下一遍重新开一条，快照与账都从零开始。
           await removeOrder(closedId);
           note(`[tick ${index}] 这一遍已收尾，删掉顺位`);
         } else {

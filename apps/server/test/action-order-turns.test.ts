@@ -181,8 +181,8 @@ describe.skipIf(!testDatabaseUrl)("action order turns", () => {
     expect(row?.stageId).toBe(from.id);
   });
 
-  it("不在计划上的人不记账：账上每一行都应能对上计划里的一个槽位", async () => {
-    const { gameId, order, state } = await freshOrder("计划外角色测试局");
+  it("不在快照上的人不记账：账上每一行都应能对上快照里的一个槽位", async () => {
+    const { gameId, order, state } = await freshOrder("快照外角色测试局");
     // 开顺位之后才加入世界的人：这一行没人接，记了反而污染「谁还没走过」。
     expect(await recordActorTurn(handle.db, gameId, "00000000-0000-0000-0000-000000000000")).toBe(
       false,

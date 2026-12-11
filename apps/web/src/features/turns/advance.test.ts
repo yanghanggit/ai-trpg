@@ -41,7 +41,7 @@ function stage(name: string, actors: string[]) {
   };
 }
 
-/** 按计划折出来的读数：名单 = 每条车道第一个没走过账的槽位；不给车道就是一条线。 */
+/** 按快照折出来的读数：名单 = 每条车道第一个没走过账的槽位；不给车道就是一条线。 */
 function order(
   slots: ReturnType<typeof slot>[],
   options: { status?: "active" | "completed"; worldPending?: boolean; gameVersion?: number } = {},

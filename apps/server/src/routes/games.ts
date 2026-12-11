@@ -1034,7 +1034,8 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         schema: {
           tags: ["turns"],
           summary: "记空回合：账上留一笔，不产生动作",
-          description: "跳过失败的一轮、或玩家端这一趟没动手。",
+          description:
+            "客户端替这一格收账：轮到过、但没有动作落账（死者、待机玩家）。不产生动作与事件，只推进时刻并记一笔；不是运维的推进入口。",
           params: gameParams,
           body: passTurnBody,
           response: { 200: z.object({ results: resultsSchema }) },
@@ -1159,7 +1160,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["action-orders"],
-          summary: "开一条行动顺位（此刻的快照 + 按敏捷排好的计划）",
+          summary: "开一条行动顺位：写下此刻按敏捷排好的快照",
           params: gameParams,
           // 布局在开的时候选：`line` 一条线，`lanes` 每个舞台一条。不传就是 `line`。
           body: z.object({ strategy: z.enum(["line", "lanes"]).nullish() }).nullish(),
@@ -1178,7 +1179,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["action-orders"],
-          summary: "读当前进行中的行动顺位（计划 + 折出来的读数）",
+          summary: "读当前进行中的行动顺位（快照 + 折出来的读数）",
           params: gameParams,
           response: { 200: z.object({ order: actionOrderSchema.nullable() }) },
         },

@@ -7,12 +7,12 @@ import {
 } from "../persistence/action-orders";
 import { advanceGameClock, readGameClock } from "../persistence/games";
 import type { Executor } from "../persistence/rows";
-import { slotsOf } from "./plan";
+import { slotsOf } from "./snapshot";
 
 /**
  * 账的唯一写口：顺位不存进度，每落账一个回合就往账上追一行。
  *
- * 全部静默：没有进行中的顺位、或这人不在计划上（开顺位之后才加入世界），都只是
+ * 全部静默：没有进行中的顺位、或这人不在快照上（开顺位之后才加入世界），都只是
  * 「没记上」，不能反过来影响回合本身。账是记录，不是回合的前置条件。
  */
 
@@ -22,7 +22,7 @@ import { slotsOf } from "./plan";
  * **有行动的回合在落账的同一次提交里调它**（`settleActorPlan`），所以「世界变了」与
  * 「这一格勾掉了」不会只成立一半；空回合则由 `recordPassTurn` 自己开一次提交。
  *
- * 计划是快照，所以不在计划上的人不记——账上每一条角色行都应当能对上计划里的一个槽位，
+ * 快照不可变，所以不在快照上的人不记——账上每一条角色行都应当能对上快照里的一个槽位，
  * 否则「谁还没走过」的折法会被一条永远对不上的行污染。
  */
 export async function recordActorTurn(
@@ -42,7 +42,7 @@ export async function recordActorTurn(
   if (!order) {
     return false;
   }
-  if (!slotsOf(order.plan).some((slot) => slot.actorId === actorId)) {
+  if (!slotsOf(order.snapshot).some((slot) => slot.actorId === actorId)) {
     return false;
   }
   const actor = await readActorForLedger(executor, actorId);

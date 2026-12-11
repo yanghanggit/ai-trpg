@@ -15,7 +15,7 @@ CREATE TABLE "action_orders" (
 	"game_id" uuid NOT NULL,
 	"strategy" text NOT NULL,
 	"status" text DEFAULT 'active' NOT NULL,
-	"plan" jsonb NOT NULL,
+	"snapshot" jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"completed_at" timestamp with time zone
 );

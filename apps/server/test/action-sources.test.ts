@@ -53,9 +53,9 @@ describe("action sources", () => {
     // 内容校验负责唯一性；物化只做并集，不替内容去重。
     expect(actorInnateActions(actor)).toEqual(["say", "wait", "inspect", "steal", "give", "loot"]);
     expect(actorInnateActions({ actions: ["say"] })).toEqual(["say"]);
-    // 没有任何隐藏的默认动作：actions 空就是空，工具授权也空。
+    // 固有动作没有隐藏默认值；`wait` 由引擎无条件授予，与声明无关。
     expect(actorInnateActions({ actions: [] })).toEqual([]);
-    expect(allowedActionKinds([])).toEqual([]);
+    expect(allowedActionKinds([])).toEqual(["wait"]);
   });
 
   it("reports where each carried action comes from", () => {
@@ -172,7 +172,7 @@ describe("action sources", () => {
     });
   });
 
-  it("merges innate, slot and held actions in a fixed order", () => {
+  it("merges engine, innate, slot and held actions in a fixed order", () => {
     const actor = { equipment: { weapon: "裂齿短刃" }, items: [blade()] };
     const allowed = allowedActionKinds(
       ["say", "move", "wait", "brawl"],
@@ -180,7 +180,7 @@ describe("action sources", () => {
     );
     // 顺序由 ACTION_KINDS 决定：strike / cleave 排在 wait 与 brawl 之间。
     expect(allowed).toEqual(["say", "move", "wait", "strike", "cleave", "brawl"]);
-    expect(allowedActionKinds(["say", "brawl"])).toEqual(["say", "brawl"]);
+    expect(allowedActionKinds(["say", "brawl"])).toEqual(["say", "wait", "brawl"]);
 
     // 持有携带独立成一路：use 的位置由 ACTION_KINDS 决定。
     const gateKey = toItemState({
@@ -196,7 +196,7 @@ describe("action sources", () => {
     const armed = { equipment: { weapon: "裂齿短刃" }, items: [blade(), gateKey] };
     expect(
       allowedActionKinds(["say", "brawl"], equippedItemActions(armed), heldItemActions(armed)),
-    ).toEqual(["say", "strike", "cleave", "brawl", "use"]);
+    ).toEqual(["say", "wait", "strike", "cleave", "brawl", "use"]);
   });
 });
 

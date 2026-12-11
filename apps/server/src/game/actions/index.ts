@@ -18,7 +18,7 @@ export const HELD_ACTION_KINDS = ["use"] as const;
 /** 两类都不写进角色 `actions`。 */
 export const CARRIED_ACTION_KINDS = [...SLOT_ACTION_KINDS, ...HELD_ACTION_KINDS] as const;
 
-/** 角色固有动作：内容层逐角色显式声明，与携带者是否存在无关。 */
+/** 角色固有动作：内容层逐角色显式声明。`wait` 也在这里，实际由 `ENGINE_ACTION_KINDS` 授予。 */
 export const INNATE_ACTION_KINDS = [
   "say",
   "whisper",
@@ -129,6 +129,9 @@ export function isSlotActionKind(kind: CarriedActionKind): kind is SlotActionKin
 
 export { ACTION_TOOL_NAMES } from "./tool-names";
 
+/** 引擎授予的动作：不看内容声明，凡是活人都能用。`wait` 是「什么都不做」的唯一合法表达。 */
+export const ENGINE_ACTION_KINDS = ["wait"] as const satisfies readonly InnateActionKind[];
+
 export const ACTION_SUMMARIES: Record<ActionKind, string> = {
   say: "对目标公开说话，舞台内所有角色都会听见",
   whisper: "对目标耳语，只有对方听见",
@@ -189,6 +192,7 @@ export function allowedActionKinds(
   heldActions: readonly HeldActionKind[] = [],
 ): ActionKind[] {
   const available: readonly ActionKind[] = [
+    ...ENGINE_ACTION_KINDS,
     ...innateActions,
     ...slotCarriedActions,
     ...heldActions,

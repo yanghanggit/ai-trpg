@@ -1,10 +1,10 @@
 import type { GameGraph } from "../../features/games/useGameGraph";
 
-/** 编排表的一行：计划上的一个槽位，与它这一遍的状态。 */
+/** 编排表的一行：快照上的一个槽位，与它这一遍的状态。 */
 export type OrderRow = {
   actorId: string;
   actorName: string;
-  /** 名次：槽位在计划里的下标 + 1。 */
+  /** 名次：槽位在快照里的下标 + 1。 */
   position: number;
   control: "agent" | "player";
   alive: boolean;
@@ -46,7 +46,7 @@ export type OrderReadings = {
 /**
  * 从图谱与顺位读出「这一遍走到哪」。
  *
- * 两件事各有出处：`rows` 来自计划（次序是权威的），`stageName` 来自 actor 的摊位，
+ * 两件事各有出处：`rows` 来自快照（次序是权威的），`stageName` 来自 actor 的摊位，
  * `acted` / `empty` / `worldPushed` 来自账——它们已经在投影里折好了。
  *
  * `state` 读的是「此刻站在哪里」，不是「下一次点击会做什么」：这一页不推进。
@@ -113,7 +113,7 @@ export function orderReadings(graph: GameGraph | undefined): OrderReadings {
     : allActed
       ? `每个车道的槽位都走过了，world 收尾还没记（${graph?.world.name ?? "世界"}）`
       : heads.length === 0
-        ? "计划上已经没人了：这一遍可以收工"
+        ? "名单上已经没人了：这一遍可以收工"
         : [...planned, ...dead, ...players.map((head) => `等 ${head.actorName} 自己动手`)].join(
             "；",
           );

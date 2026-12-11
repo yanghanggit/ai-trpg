@@ -71,7 +71,7 @@ describe("orderReadings", () => {
     expect(readings.strategy).toBeUndefined();
   });
 
-  it("编排表按计划排，舞台跟着人走", () => {
+  it("编排表按快照排，舞台跟着人走", () => {
     const base = graph();
     const order = base.order as NonNullable<GameGraph["order"]>;
     const readings = orderReadings(
@@ -146,7 +146,7 @@ describe("orderReadings", () => {
     expect(readings.state).toContain("等 小狗 自己动手");
   });
 
-  it("计划上没人了：这一遍只剩收工", () => {
+  it("名单上没人了：这一遍只剩收工", () => {
     const base = graph();
     const order = base.order as NonNullable<GameGraph["order"]>;
     const readings = orderReadings(graph({ order: { ...order, nextActors: [] } }));

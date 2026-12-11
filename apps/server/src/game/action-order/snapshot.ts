@@ -1,13 +1,13 @@
 import type {
-  ActionOrderPlan,
-  ActionOrderSlotPlan,
+  ActionOrderSlot,
+  ActionOrderSnapshot,
   ActionOrderState,
   ActionOrderStatus,
   ActionOrderTurnKind,
 } from "../kernel/types";
 
 /**
- * 计划与事实：顺位不存进度，只存「一个时刻的计划」；走得怎么样全部从账上折。
+ * 快照与事实：顺位不存进度，只存开顺位那一刻的快照；走得怎么样全部从账上折。
  *
  * 本文件是唯一做这件事的地方——读出、推进、对账都问这里的纯函数，不各写一遍。
  */
@@ -60,20 +60,20 @@ export function foldTurns(turns: readonly TurnFactsInput[]): OrderFacts {
 /** 布局归一之后的形状：`line` 是一条没有舞台的车道（`laneId` 为 null）。 */
 export type OrderLane = {
   laneId: string | null;
-  slots: readonly ActionOrderSlotPlan[];
+  slots: readonly ActionOrderSlot[];
 };
 
-/** 把布局摊平成车道：`line` 一条，`lanes` 按计划里的车道顺序。 */
-export function lanesOf(plan: ActionOrderPlan): OrderLane[] {
-  if (plan.strategy === "line") {
-    return [{ laneId: null, slots: plan.slots }];
+/** 把布局摊平成车道：`line` 一条，`lanes` 按快照里的车道顺序。 */
+export function lanesOf(snapshot: ActionOrderSnapshot): OrderLane[] {
+  if (snapshot.strategy === "line") {
+    return [{ laneId: null, slots: snapshot.slots }];
   }
-  return plan.lanes.map((lane) => ({ laneId: lane.stageId, slots: lane.slots }));
+  return snapshot.lanes.map((lane) => ({ laneId: lane.stageId, slots: lane.slots }));
 }
 
-/** 计划上所有人，按布局展开。 */
-export function slotsOf(plan: ActionOrderPlan): ActionOrderSlotPlan[] {
-  return lanesOf(plan).flatMap((lane) => [...lane.slots]);
+/** 快照上所有人，按布局展开。 */
+export function slotsOf(snapshot: ActionOrderSnapshot): ActionOrderSlot[] {
+  return lanesOf(snapshot).flatMap((lane) => [...lane.slots]);
 }
 
 /**
@@ -85,8 +85,8 @@ export function slotsOf(plan: ActionOrderPlan): ActionOrderSlotPlan[] {
 export function nextSlotsOf(
   lanes: readonly OrderLane[],
   facts: Pick<OrderFacts, "acted">,
-): { laneId: string | null; slot: ActionOrderSlotPlan }[] {
-  const next: { laneId: string | null; slot: ActionOrderSlotPlan }[] = [];
+): { laneId: string | null; slot: ActionOrderSlot }[] {
+  const next: { laneId: string | null; slot: ActionOrderSlot }[] = [];
   for (const lane of lanes) {
     const slot = lane.slots.find((candidate) => !facts.acted.has(candidate.actorId));
     if (slot !== undefined) {
@@ -99,11 +99,11 @@ export function nextSlotsOf(
 /**
  * 是不是该收尾了：每个槽位都走过、world 还没收。
  *
- * 传摊平之后的槽位，所以与布局无关。死者计入（记成空回合）；计划为空时不收——那是收工。
+ * 传摊平之后的槽位，所以与布局无关。死者计入（记成空回合）；快照为空时不收——那是收工。
  */
 export function worldPendingOf(input: {
   status: ActionOrderStatus;
-  slots: readonly ActionOrderSlotPlan[];
+  slots: readonly ActionOrderSlot[];
   facts: OrderFacts;
 }): boolean {
   if (input.status !== "active" || input.facts.world || input.slots.length === 0) {
@@ -112,7 +112,7 @@ export function worldPendingOf(input: {
   return input.slots.every((slot) => input.facts.acted.has(slot.actorId));
 }
 
-/** 一次推进的对账三元组：计划期望的人、实际推的人、是否一致；不在计划上就是空。 */
+/** 一次推进的对账三元组：快照期望的人、实际推的人、是否一致；不在快照上就是空。 */
 export type TurnDispatchFacts = {
   expectedPosition: number | null;
   actualPosition: number | null;

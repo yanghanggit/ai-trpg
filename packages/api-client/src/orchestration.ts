@@ -1,15 +1,15 @@
 /**
  * 编排：一次推进要走哪几步。
  *
- * 次序归客户端（`docs/action-order.md`）；服务器只给计划与读数。两条约束：
+ * 次序归客户端（`docs/action-order.md`）；服务器只给快照与读数。两条约束：
  * 「该谁了」是名单——`line` 恒不超过一项，`lanes` 每条车道一项，推进只有一条路；
  * 舞台只在回合结果要求时推：推结果指定的那一处，没指定就是动手的那一处。
  *
- * 一轮的格式固定成一次请求一件事，客户端在两发之间重读：GET 拿计划与折出来的读数，
+ * 一轮的格式固定成一次请求一件事，客户端在两发之间重读：GET 拿快照与折出来的读数，
  * POST 做一件事。所以这里不需要在本地记任何进度——进度就是那份读数。
  *
  * 本模块不认识网络：读顺位、读舞台名单、跑一个回合由调用方以 `AdvancePort` 注入，
- * 三个客户端（web、admin、CLI）各给自己的实现，规则只有这一份。
+ * 玩家端与开发期 CLI 各给自己的实现，规则只有这一份。
  */
 
 import type { components, paths } from "./schema";
@@ -202,7 +202,7 @@ async function advanceAllLanes(port: AdvancePort): Promise<AdvanceResult> {
     return { kind: "idle", reason: "这一遍已收尾，开一条新的顺位" };
   }
   if (order.nextActors.length === 0) {
-    return { kind: "idle", reason: "计划上已经没人了" };
+    return { kind: "idle", reason: "名单上已经没人了" };
   }
 
   const steps: AdvanceStepKind[] = [];

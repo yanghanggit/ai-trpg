@@ -86,7 +86,7 @@ export async function fetchActiveTurnJobs(game: string): Promise<TurnJob[]> {
 /**
  * 空回合：这一回合过去了，但没有动作落账，计数照加。
  *
- * 玩家席位待机时用它跳过自己的回合——否则那个人会一直卡在队首。它不跑模型，
+ * 死者与待机的玩家席位用它收掉这一格——否则那个人会一直卡在队首。它不跑模型，
  * 所以是同步调用，不产生作业。
  */
 export async function passTurn(game: string, actors: readonly string[]): Promise<void> {

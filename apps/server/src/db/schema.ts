@@ -20,7 +20,7 @@ import type { GameplayRules } from "../game/kernel/gameplay-rules";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { StatusEffect } from "../game/kernel/status-effects";
 import type {
-  ActionOrderPlan,
+  ActionOrderSnapshot,
   ActionOrderStatus,
   ActionOrderStrategy,
   ActionOrderTurnKind,
@@ -623,7 +623,7 @@ export const actionOrders = pgTable(
     strategy: text("strategy").$type<ActionOrderStrategy>().notNull(),
     status: text("status").$type<ActionOrderStatus>().notNull().default("active"),
     /** 布局就是策略：直线是 `{ strategy, slots }`，分车道是 `{ strategy, lanes }`。 */
-    plan: jsonb("plan").$type<ActionOrderPlan>().notNull(),
+    snapshot: jsonb("snapshot").$type<ActionOrderSnapshot>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     completedAt: timestamp("completed_at", { withTimezone: true }),
   },

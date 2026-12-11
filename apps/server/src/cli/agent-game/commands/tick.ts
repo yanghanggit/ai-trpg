@@ -1,7 +1,7 @@
 /**
  * `tick`：直连数据库自己编排的五步循环，与 `agent-api tick` 同一套规则、不同传输。
  *
- * 一遍就是一条顺位：没有进行中的就开一条；顺着计划逐个槽位推（死者与玩家席位记空回合）；
+ * 一遍就是一条顺位：没有进行中的就开一条；顺着快照逐个槽位推（死者与玩家席位记空回合）；
  * 每个槽位都走过就推 world 收尾；收尾之后删掉，下一遍重新开。每一步之间重读顺位，
  * 拿旧视图会被 `expectedVersion` 拒。
  *
@@ -66,7 +66,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
   addCommand(program, ctx, {
     name: "tick",
     group: GROUP,
-    summary: "自己编排：开一条顺位、顺着计划逐个槽位推、world 收尾、删除，一遍一遍走",
+    summary: "自己编排：开一条顺位、顺着快照逐个槽位推、world 收尾、删除，一遍一遍走",
     options: [
       gameOption(),
       optionalOption("--ticks <n>", "跑几遍，默认 1"),
@@ -117,7 +117,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
             steps.push(
               order === null
                 ? "会先开一条新顺位（名次由服务端按敏捷排）"
-                : `计划上 ${order.slots.length} 个槽位：${tally(order)}`,
+                : `快照上 ${order.slots.length} 个槽位：${tally(order)}`,
             );
             continue;
           }
@@ -144,7 +144,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
             // 名单顺序推，推完一个重读：下一个人可能是同车道的下一个。
             const next = current.nextActors[0];
             if (next === undefined) {
-              steps.push("计划上已经没人了，收工");
+              steps.push("名单上已经没人了，收工");
               skipped += 1;
               break;
             }

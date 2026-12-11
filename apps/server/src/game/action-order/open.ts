@@ -3,9 +3,9 @@ import { allActors } from "../actor-state";
 import { GameError } from "../errors";
 import type { Stats } from "../kernel/attributes";
 import type {
-  ActionOrderLanePlan,
-  ActionOrderPlan,
-  ActionOrderSlotPlan,
+  ActionOrderLane,
+  ActionOrderSlot,
+  ActionOrderSnapshot,
   ActionOrderState,
   ActionOrderStrategy,
   GameStateSlice,
@@ -15,20 +15,22 @@ import { orderActors } from "../values/ordering";
 import { readActionOrder } from "./read";
 
 /**
- * 分车道的计划：每个舞台一条线，线内按敏捷。
+ * 分车道的快照：每个舞台一条线，线内按敏捷。
  *
  * 车道只按非空舞台开（没人或全死了就没有线）；车道之间的次序只为读出可复现。
  */
-function lanePlansOf(
+function lanesForStages(
   state: GameStateSlice,
   actors: ReturnType<typeof allActors>,
-  slotOf: (actorId: string, stats: Stats) => ActionOrderSlotPlan,
-): ActionOrderLanePlan[] {
+  slotOf: (actorId: string, stats: Stats) => ActionOrderSlot,
+): ActionOrderLane[] {
+  const rules = state.world.gameplayRules;
   return [...state.world.stages]
     .sort((left, right) => left.seq - right.seq)
     .map((stage) => {
       const ordered = orderActors(
         actors.filter((entry) => entry.stage.id === stage.id).map(({ actor }) => actor),
+        rules,
       );
       return {
         stageId: stage.id,
@@ -53,8 +55,8 @@ function isUniqueViolation(error: unknown): boolean {
 /**
  * 开一条顺位：先后由服务端算，调用方只回答「现在开一条、用哪种布局」。
  *
- * 先后归 `values/ordering.ts`，本文件不认识敏捷；布局决定这些先后排成一条线，
- * 还是每个舞台各一条。计划写下之后永不再改，所以这里没有事务。
+ * 先后归 `values/ordering.ts` 与本局的 `gameplayRules`，本文件不认识敏捷。
+ * 快照写下之后不再改，所以这里没有事务。
  */
 export async function openActionOrder(
   db: Database,
@@ -70,16 +72,19 @@ export async function openActionOrder(
 
   const actors = allActors(state);
   const names = new Map(actors.map(({ actor }) => [actor.id, actor.name]));
-  const slotOf = (actorId: string, stats: Stats): ActionOrderSlotPlan => ({
+  const slotOf = (actorId: string, stats: Stats): ActionOrderSlot => ({
     actorId,
     actorName: names.get(actorId) ?? actorId,
     stats,
   });
-  const ordered = orderActors(actors.map(({ actor }) => actor));
+  const ordered = orderActors(
+    actors.map(({ actor }) => actor),
+    state.world.gameplayRules,
+  );
   if (ordered.length === 0) {
     throw new GameError("invalid_state", "没有可进入顺位的 actor");
   }
-  const plan: ActionOrderPlan =
+  const snapshot: ActionOrderSnapshot =
     strategy === "line"
       ? {
           strategy: "line",
@@ -87,12 +92,12 @@ export async function openActionOrder(
         }
       : {
           strategy: "lanes",
-          lanes: lanePlansOf(state, actors, slotOf),
+          lanes: lanesForStages(state, actors, slotOf),
         };
 
   // 先查再插只是为了让失败带上人话；真正的兜底是 `action_orders_game_active_unique`。
   // 两个客户端同时开（都在跑五步循环）时，后来那条撞索引，仍然当成「已有进行中的顺位」。
-  const orderId = await insertActionOrder(db, { gameId: state.game.id, plan }).catch(
+  const orderId = await insertActionOrder(db, { gameId: state.game.id, snapshot }).catch(
     (error: unknown) => {
       if (isUniqueViolation(error)) {
         throw new GameError("invalid_state", "已有进行中的行动顺位，先收工或移除它");
