@@ -48,6 +48,7 @@ const viewer = {
   appearance: "裹着旧斗篷的人，手上全是骨粉",
   form: "人类:瘦高，指节粗大，指甲缝里嵌着骨粉。",
   concealed: false,
+  statusEffects: [],
   appearanceStale: false,
   hp: 9,
   stats: [
@@ -208,6 +209,27 @@ export const gameViewFixtures = {
                 description: "浸过石灰的粗布围裙，结着黑蜡与骨渣。",
                 wearableSlot: { key: "armor", label: "护甲" },
                 wornSlot: { key: "armor", label: "护甲" },
+              },
+            ],
+            // 一条看得见、一条看不见：面板只画看得见的那条。
+            statusEffects: [
+              {
+                key: "chalk-dust",
+                name: "石灰粉",
+                content: "袖口一抖就落下一层白灰，落在皮肤上像细小的虫在爬。",
+                duration: 2,
+                appearsInAppearance: true,
+                stats: [{ label: "敏捷", value: -1 }],
+                turnReads: [],
+              },
+              {
+                key: "old-wound",
+                name: "暗伤",
+                content: "肋下的旧伤在发热，只有他自己按得到。",
+                duration: -1,
+                appearsInAppearance: false,
+                stats: [],
+                turnReads: [],
               },
             ],
           }),

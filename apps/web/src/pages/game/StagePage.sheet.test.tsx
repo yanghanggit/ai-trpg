@@ -50,6 +50,8 @@ describe("StagePage：浮窗与详情", () => {
     expect(within(sheet).getByText("形态").closest("div")).toHaveTextContent(
       "人类:瘦高，指节粗大，指甲缝里嵌着骨粉",
     );
+    // 身上没有效果：状态这一行写「无」，不占版面。
+    expect(within(sheet).getByText("状态").closest("div")).toHaveTextContent("无");
     expect(within(sheet).queryByText("鸦葬岗的夜")).not.toBeInTheDocument();
     expect(within(sheet).queryByText("crow-run-1")).not.toBeInTheDocument();
     fireEvent.click(within(sheet).getByRole("button", { name: "关闭" }));
@@ -163,6 +165,12 @@ describe("StagePage：浮窗与详情", () => {
     expect(within(sheet).getByText("生命 20 / 20")).toBeInTheDocument();
     expect(within(sheet).getByText("力量 8")).toBeInTheDocument();
     expect(within(sheet).getAllByText(/格挡/).length).toBeGreaterThan(0);
+    // 状态：看得见的那条连时长与改了什么一起画，看不见的那条不给别人看。
+    expect(within(sheet).getByText("石灰粉")).toBeInTheDocument();
+    expect(within(sheet).getByText("还剩 2 回合")).toBeInTheDocument();
+    expect(within(sheet).getByText("敏捷 -1")).toBeInTheDocument();
+    expect(within(sheet).getByText("袖口一抖就落下一层白灰", { exact: false })).toBeInTheDocument();
+    expect(within(sheet).queryByText("暗伤")).not.toBeInTheDocument();
     // 别人的东西只读：这一栏没有换装，也没有拖拽。
     expect(within(sheet).queryByText("卸下")).not.toBeInTheDocument();
     expect(within(sheet).queryByText("拖回手牌")).not.toBeInTheDocument();

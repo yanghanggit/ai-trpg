@@ -4,6 +4,7 @@ import WornCard, { WornCardReadonly } from "../deck/WornCard";
 
 type Item = GameView["viewer"]["items"][number];
 type Sheet = GameView["stage"]["actors"][number]["sheet"];
+type Effect = Sheet["statusEffects"][number];
 
 /** 已装备件那一栏的两个动作：点开明细；自己那一栏还能拖回手牌。 */
 export type WornActions = {
@@ -21,12 +22,15 @@ export type WornActions = {
  */
 export default function ActorBody({
   sheet,
+  effects,
   token,
   form,
   appearance,
   worn,
 }: {
   sheet: Sheet;
+  /** 要画出来的状态效果；别人的那一栏只传参与外观的那几条。 */
+  effects: Effect[];
   /** 引用：称呼或编号；认不出就写「—」。 */
   token: string | null;
   form: string | null;
@@ -81,6 +85,36 @@ export default function ActorBody({
           </dd>
         </div>
         <div>
+          <dt>状态</dt>
+          <dd>
+            {effects.length === 0 ? (
+              "无"
+            ) : (
+              <ul className="status">
+                {effects.map((effect) => (
+                  <li key={effect.key} className="status__item">
+                    <span className="status__head">
+                      <span className="status__name">{effect.name}</span>
+                      <span className="status__time">{effectTime(effect.duration)}</span>
+                      {effect.stats.map((read) => (
+                        <span key={read.label} className="status__read">
+                          {read.label} {signed(read.value)}
+                        </span>
+                      ))}
+                      {effect.turnReads.map((read) => (
+                        <span key={read.label} className="status__read">
+                          {read.label} {read.value}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="status__text">{effect.content}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </dd>
+        </div>
+        <div>
           <dt>引用</dt>
           <dd>{token ?? "—"}</dd>
         </div>
@@ -99,6 +133,19 @@ export default function ActorBody({
       </dl>
     </>
   );
+}
+
+/** 属性调整带正负：正数也写「+」，才看得出这是在往上加。 */
+function signed(value: number): string {
+  return value > 0 ? `+${value}` : `${value}`;
+}
+
+/** 还剩几个自己的回合；`-1` 是永久，`0` 是这一回合过完就散。 */
+function effectTime(duration: number): string {
+  if (duration < 0) {
+    return "永久";
+  }
+  return duration === 0 ? "即将消散" : `还剩 ${duration} 回合`;
 }
 
 /** 按 `equipmentSlots` 的槽位与顺序出格子；没穿上的是 null。 */

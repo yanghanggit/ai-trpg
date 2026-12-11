@@ -47,15 +47,12 @@ export default function OrderProjectionDialog({
         <p className="order-projection__empty">这一局还没有进行中的顺位。</p>
       ) : (
         <div className="order-projection">
-          <header className="order-projection__intro">
-            <div className="order-projection__context">
-              <span className="order-projection__surface">
-                {surface === "stage" ? `本舞台 · ${view.stage.name}` : `世界 · ${view.game.name}`}
-              </span>
-              <span className="order-projection__count">{countOf(projection)}</span>
-            </div>
-            <p className="order-projection__note">{noteOf(projection.strategy, surface)}</p>
-          </header>
+          {/* 车道自己带标题，直线没有：这一句只补直线缺的那个名字。 */}
+          {projection.strategy === "line" ? (
+            <span className="order-projection__surface">
+              {surface === "stage" ? view.stage.name : view.game.name}
+            </span>
+          ) : null}
 
           <div
             className={
@@ -78,26 +75,9 @@ export default function OrderProjectionDialog({
   );
 }
 
+/** 图示自己就说清了形状，标签只补一句名字。 */
 function strategyLabel(strategy: "line" | "lanes"): string {
-  return strategy === "line" ? "line · 一条线" : "lanes · 分车道";
-}
-
-function noteOf(strategy: "line" | "lanes", surface: OrderSurface): string {
-  if (strategy === "line") {
-    return surface === "stage"
-      ? "全场一条线；本舞台以外只留占位，名次仍是全场名次。"
-      : "全场一条线；所有节点都在这里，名次是全场名次。";
-  }
-  return surface === "stage"
-    ? "每个舞台一条车道；这里只画当前车道，车道内按开顺位时的次序。"
-    : "每个舞台一条车道；车道之间没有先后，这边是整棵树。";
-}
-
-function countOf(projection: OrderLineProjection | OrderLanesProjection): string {
-  if (projection.strategy === "line") {
-    return `本舞台 ${projection.hereCount} / 全场 ${projection.total}`;
-  }
-  return projection.surface === "stage" ? "当前车道" : `${projection.branches.length} 条车道`;
+  return strategy === "line" ? "一条线" : "分车道";
 }
 
 function LineView({ projection }: { projection: OrderLineProjection }) {
@@ -167,8 +147,7 @@ function TreeView({ projection, view }: { projection: OrderLanesProjection; view
     <BranchView
       key={branch.laneId}
       branch={branch}
-      showHead={projection.surface === "world"}
-      showTag={projection.surface === "world"}
+      showTag={projection.surface === "world" && branch.current}
     />
   ));
 
@@ -189,11 +168,10 @@ function TreeView({ projection, view }: { projection: OrderLanesProjection; view
 
 function BranchView({
   branch,
-  showHead,
   showTag,
 }: {
   branch: OrderLanesProjection["branches"][number];
-  showHead: boolean;
+  /** 世界视图才标出哪条是本舞台：舞台视图里只有这一条。 */
   showTag: boolean;
 }) {
   return (
@@ -201,12 +179,10 @@ function BranchView({
       className={branch.current ? "order-branch order-branch--current" : "order-branch"}
       aria-label={`车道 ${branch.name}`}
     >
-      {showHead ? (
-        <header className="order-branch__head">
-          <h3>{branch.name}</h3>
-          {showTag && branch.current ? <span className="order-branch__tag">本舞台</span> : null}
-        </header>
-      ) : null}
+      <header className="order-branch__head">
+        <h3>{branch.name}</h3>
+        {showTag ? <span className="order-branch__tag">本舞台</span> : null}
+      </header>
       <ol className="order-branch__list">
         {branch.entries.map((entry) => (
           <li

@@ -28,6 +28,7 @@ export function sheetFixture(overrides: Partial<Sheet> = {}): Sheet {
     ],
     items: [],
     equipmentSlots,
+    statusEffects: [],
     concealed: false,
     appearanceStale: false,
     ...overrides,
@@ -36,6 +37,24 @@ export function sheetFixture(overrides: Partial<Sheet> = {}): Sheet {
 
 /** 主角在名单里的那一份：与 `viewer` 同一组读数。 */
 export function selfSheet(viewer: GameView["viewer"]): Sheet {
-  const { hp, stats, finals, items, equipmentSlots: slots, concealed, appearanceStale } = viewer;
-  return { hp, stats, finals, items, equipmentSlots: slots, concealed, appearanceStale };
+  const {
+    hp,
+    stats,
+    finals,
+    items,
+    equipmentSlots: slots,
+    statusEffects,
+    concealed,
+    appearanceStale,
+  } = viewer;
+  return {
+    hp,
+    stats,
+    finals,
+    items,
+    equipmentSlots: slots,
+    statusEffects,
+    concealed,
+    appearanceStale,
+  };
 }

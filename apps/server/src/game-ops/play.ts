@@ -9,6 +9,7 @@ import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import {
   type AppearanceOutcome,
+  appearanceNeedsUpdate,
   applyWorldPlan,
   closeGame,
   createGame,
@@ -46,7 +47,6 @@ import {
   settleDeathsForAction,
   takeActorControl,
   updateAppearance,
-  visibleEffectsChanged,
 } from "../game";
 import { visitedStagesForActor } from "../game/actor-state";
 import { describeError } from "../game/errors";
@@ -627,7 +627,7 @@ export async function passTurn(
         db,
         state.game.id,
         actor.name,
-        visibleEffectsChanged(status) || effectSettlement?.appearanceChanged === true,
+        appearanceNeedsUpdate(status) || effectSettlement?.appearanceChanged === true,
         {
           service: options.inferenceService,
           ...(options.logger === undefined ? {} : { logger: options.logger }),

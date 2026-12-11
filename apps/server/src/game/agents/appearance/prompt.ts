@@ -3,7 +3,7 @@ import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
 import { equippedItems, participatesInAppearance } from "../../item-state";
 import { assertWorldFaceText } from "../../kernel/addressing";
-import { effectIsVisible } from "../../kernel/status-effects";
+import { effectAppearsInAppearance } from "../../kernel/status-effects";
 import {
   type ActorState,
   type AppearanceVisibleEffect,
@@ -113,7 +113,7 @@ export function renderConditions(conditions: ConditionState): string {
  */
 export function effectsForAppearance(actor: ActorState): AppearanceVisibleEffect[] {
   return actor.statusEffects
-    .filter(effectIsVisible)
+    .filter(effectAppearsInAppearance)
     .map((effect) => ({
       key: effect.key,
       name: effect.name,

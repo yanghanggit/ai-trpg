@@ -3,7 +3,7 @@ import { type TraceContext, traceEvent } from "../../debug/trace";
 import type { Logger } from "../../logging";
 import { describeError, GameError } from "../errors";
 import {
-  effectIsVisible,
+  effectAppearsInAppearance,
   PERMANENT_STATUS_EFFECT_DURATION,
   type StatusEffect,
   type StatusEffectMode,
@@ -41,8 +41,8 @@ export type StatusEffectTick = {
   /** 静态效果会带出这次 tick 前后的生命值；只有时长维护的效果不带。 */
   hpBefore?: number;
   hpAfter?: number;
-  /** 这条效果参与外观；`visibleEffectsChanged` 只认这一类。 */
-  visible: boolean;
+  /** 这条效果参不参与外观；`appearanceNeedsUpdate` 只认这一类。 */
+  inAppearance: boolean;
 };
 
 export type StatusEffectTickResult = {
@@ -212,19 +212,20 @@ function tickOf(
     expired: durationAfter === 0,
     content: effect.content,
     mode: statusEffectMode(effect),
-    visible: effectIsVisible(effect),
+    inAppearance: effectAppearsInAppearance(effect),
   };
 }
 
 /**
- * 这次结算有没有改到「看得见的集合」：可见效果被清掉才算。
+ * 这次结算之后要不要重算外观：参与外观的那条被清掉才算。
  *
- * 纯数值变化与时长递减都不算——可见文本里没有时长，key 不会变，重算只会白花一次调用。
+ * 只回答「要不要重算」，不回答是哪一格输入变的——将来外观的分量多了，这个判断照样成立。
+ * 纯数值变化与时长递减都不算：可见文本里没有时长，key 不会变，重算只会白花一次调用。
  * 人已经死了也不算：尸体外观归死亡管线，不能按活人公式再渲染一遍。
  */
-export function visibleEffectsChanged(result: StatusEffectTickResult): boolean {
+export function appearanceNeedsUpdate(result: StatusEffectTickResult): boolean {
   if (!result.alive) {
     return false;
   }
-  return result.ticks.some((tick) => tick.visible && (!tick.applied || tick.expired));
+  return result.ticks.some((tick) => tick.inAppearance && (!tick.applied || tick.expired));
 }

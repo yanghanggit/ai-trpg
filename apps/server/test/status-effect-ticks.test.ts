@@ -7,6 +7,7 @@ import { runMigrations } from "../src/db/migrate";
 import { actors, deathTasks } from "../src/db/schema";
 import type { StatusEffectTick } from "../src/game";
 import {
+  appearanceNeedsUpdate,
   createGame,
   getGameMemories,
   getGameState,
@@ -15,7 +16,6 @@ import {
   playerWait,
   takeActorControl,
   tickActorStatusEffects,
-  visibleEffectsChanged,
 } from "../src/game";
 import type { StatusEffectInput } from "../src/game/kernel/status-effects";
 import { passTurn } from "../src/game-ops";
@@ -88,7 +88,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         durationAfter: -1,
         applied: true,
         expired: false,
-        visible: false,
+        inAppearance: false,
       },
       {
         effectKey: "two",
@@ -99,7 +99,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         durationAfter: 1,
         applied: true,
         expired: false,
-        visible: false,
+        inAppearance: false,
       },
       {
         effectKey: "one",
@@ -110,7 +110,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         durationAfter: 0,
         applied: true,
         expired: true,
-        visible: false,
+        inAppearance: false,
       },
       {
         effectKey: "zero",
@@ -121,7 +121,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         durationAfter: 0,
         applied: false,
         expired: true,
-        visible: false,
+        inAppearance: false,
       },
     ]);
     expect(logger.debug).toHaveBeenCalledTimes(4);
@@ -382,7 +382,7 @@ describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
   });
 });
 
-describe("visibleEffectsChanged", () => {
+describe("appearanceNeedsUpdate", () => {
   const tick = (over: Partial<StatusEffectTick>) => ({
     effectKey: "wet",
     effectName: "淋湿",
@@ -392,7 +392,7 @@ describe("visibleEffectsChanged", () => {
     durationAfter: 0,
     applied: true,
     expired: true,
-    visible: true,
+    inAppearance: true,
     ...over,
   });
   const result = (ticks: StatusEffectTick[], alive = true) => ({
@@ -402,18 +402,18 @@ describe("visibleEffectsChanged", () => {
     ticks,
   });
 
-  it("可见效果离开集合才算变化", () => {
-    expect(visibleEffectsChanged(result([tick({})]))).toBe(true);
-    expect(visibleEffectsChanged(result([tick({ applied: false })]))).toBe(true);
+  it("站进外观的那条离开集合才算变化", () => {
+    expect(appearanceNeedsUpdate(result([tick({})]))).toBe(true);
+    expect(appearanceNeedsUpdate(result([tick({ applied: false })]))).toBe(true);
   });
 
-  it("时长递减与纯数值变化都不算", () => {
-    expect(visibleEffectsChanged(result([tick({ expired: false, durationAfter: 2 })]))).toBe(false);
-    expect(visibleEffectsChanged(result([tick({ visible: false })]))).toBe(false);
-    expect(visibleEffectsChanged(result([]))).toBe(false);
+  it("时长递减、纯数值变化与不进外观的那条都不算", () => {
+    expect(appearanceNeedsUpdate(result([tick({ expired: false, durationAfter: 2 })]))).toBe(false);
+    expect(appearanceNeedsUpdate(result([tick({ inAppearance: false })]))).toBe(false);
+    expect(appearanceNeedsUpdate(result([]))).toBe(false);
   });
 
   it("人已经死了不算：尸体外观归死亡管线", () => {
-    expect(visibleEffectsChanged(result([tick({})], false))).toBe(false);
+    expect(appearanceNeedsUpdate(result([tick({})], false))).toBe(false);
   });
 });

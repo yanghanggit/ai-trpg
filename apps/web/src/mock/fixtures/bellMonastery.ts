@@ -27,6 +27,7 @@ const viewer = {
     "身上裹着半幅发黄的裹尸布，布角拖过石灰；皮肤灰白，指甲缝里塞着干涸的黑蜡与棺木屑，锁骨上留着被锁链磨出的暗红旧痕；颈上挂着半截被鼠牙啃过的断链，断口发亮；走路时关节会发出干涩的响声。",
   form: "人类:高瘦，指节发白，袖口沾着棺木的灰。",
   concealed: false,
+  statusEffects: [],
   appearanceStale: false,
   hp: 20,
   stats: [

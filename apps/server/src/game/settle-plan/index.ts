@@ -3,7 +3,7 @@ import { traceEvent } from "../../debug/trace";
 import { runEffectSettlement } from "../agents/effect-settlement";
 import type { ActorPlan } from "../kernel/types";
 import { auditTurnNameLeaks, nameAuditEnabled, nameAuditSince } from "../name-audit";
-import { runStatusEffectPhase, visibleEffectsChanged } from "../status-effects";
+import { appearanceNeedsUpdate, runStatusEffectPhase } from "../status-effects";
 import { runIncrementPhases } from "./increment";
 import { settlePlan } from "./plan";
 import type { SettleActorPlanOptions, SettlePlanResult } from "./types";
@@ -87,7 +87,7 @@ export async function settleActorPlan(
     {
       ...options,
       ...(status === undefined ? {} : { actorAlive: status.alive }),
-      ...((status !== undefined && visibleEffectsChanged(status)) ||
+      ...((status !== undefined && appearanceNeedsUpdate(status)) ||
       effectSettlement?.appearanceChanged === true
         ? { effectsChangedAppearance: true }
         : {}),

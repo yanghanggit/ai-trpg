@@ -1,7 +1,7 @@
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { GameError } from "../../errors";
 import { effectChangeText, type StageEventMetadata } from "../../kernel/observation-text";
-import { effectIsVisible, type StatusEffect } from "../../kernel/status-effects";
+import { effectAppearsInAppearance, type StatusEffect } from "../../kernel/status-effects";
 import type { StageAction, StageEffectOutcome } from "../../kernel/types";
 import { appendWorldNotification } from "../../memory/world-channel";
 import { claimGlobalName } from "../../name-integrity";
@@ -169,7 +169,7 @@ async function applyStatusEffectChange(
     actorName: actor.name,
     effectName: incoming.name,
     change: "added",
-    appearanceChanged: effectIsVisible(incoming),
+    appearanceChanged: effectAppearsInAppearance(incoming),
   };
 }
 

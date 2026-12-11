@@ -53,8 +53,32 @@ export type ViewerSheet = {
   finals: ViewerStat[];
   items: ViewerItem[];
   equipmentSlots: ViewerSlot[];
+  /**
+   * 挂在身上的状态效果。
+   *
+   * 与外观的分工：声明了可见文本的那几条已经折进 `appearance`（`docs/appearance.md`），
+   * 这里读的是名字、还能撑多久、以及它改了什么。
+   */
+  statusEffects: ViewerEffect[];
   concealed: boolean;
   appearanceStale: boolean;
+};
+
+/** 一条状态效果的面板读数。 */
+export type ViewerEffect = {
+  /** 角色内唯一 key；同一条效果刷新时长时不变。 */
+  key: string;
+  name: string;
+  /** 给模型读的表现与规则文本；面板照抄，不解析。 */
+  content: string;
+  /** 还能撑几个自己的回合；`-1` 是永久。 */
+  duration: number;
+  /** 这条效果参不参与外观：只看它有没有声明可见文本。 */
+  appearsInAppearance: boolean;
+  /** 属性调整，带正负；只有本局白名单里的键会进来。 */
+  stats: ViewerRead[];
+  /** 逐回合的伤害与治疗；静态 DOT/HOT 才有。 */
+  turnReads: ViewerRead[];
 };
 
 /** 一个装备槽的读数：枚举值给提交用，展示名给界面用。 */
@@ -215,6 +239,8 @@ export type ActorView = {
      * 空槽因此不需要额外字段：表里有这一格，道具里没有一件穿着它。
      */
     equipmentSlots: ViewerSlot[];
+    /** 身上的状态效果；与在场名单里那份同一形状。 */
+    statusEffects: ViewerEffect[];
   };
   /**
    * 公共事件流的最新序号；一条没有就是 0。

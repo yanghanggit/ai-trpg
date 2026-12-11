@@ -188,6 +188,7 @@ const viewer = {
   appearance:
     "被雨泡透的旧斗篷一直盖到膝盖，兜帽压得很低，只露出下巴和一段发白的嘴唇；领口绕着一条湿透的灰羊毛围巾，末端贴在胸口；靴子上全是泥，走路时几乎没有声音。",
   concealed: false,
+  statusEffects: [],
   appearanceStale: false,
   hp: 20,
   stats: [
@@ -288,6 +289,8 @@ const gottOnStage = {
       { key: "damage", label: "伤害", value: 6 },
       { key: "block", label: "格挡", value: 1 },
     ],
+    // 从桥头到门口那几步路淋的：进屋时还挂着，四个回合内会干。
+    statusEffects: [drenched("从桥头到门口那几步路，雨灌满了衣领；现在肩膀还在往下洇水。", 3)],
     items: [
       {
         name: "补过的旧外套",
@@ -419,8 +422,24 @@ const hearthRoom = {
   sealedExits: [],
 };
 
+/** 一条挂在谁身上的效果；mock 里用不到时长之外的东西，读数与可见性照本写。 */
+type Effect = GameView["viewer"]["statusEffects"][number];
+
+/** 后院的雨每轮都往人身上施予一次，时长 4：站在雨里就一直是湿的。 */
+function drenched(content: string, duration: number): Effect {
+  return {
+    key: "drenched",
+    name: "淋湿",
+    content,
+    duration,
+    appearsInAppearance: true,
+    stats: [],
+    turnReads: [],
+  };
+}
+
 /** 舞台上只有自己时的那一条：两个 NPC 留在炉厅，不跟着投影出来。 */
-function playerActor(appearance: string) {
+function playerActor(appearance: string, statusEffects: Effect[] = []) {
   return {
     actorId: "t1",
     signatureId: "s3",
@@ -431,7 +450,7 @@ function playerActor(appearance: string) {
     form: "人类:中等身量，兜帽压得很低，只看得见下巴和一段发白的嘴唇。",
     self: true,
     alive: true,
-    sheet: selfSheet(viewer),
+    sheet: { ...selfSheet(viewer), statusEffects },
   };
 }
 
@@ -478,7 +497,9 @@ const kitchen = {
   sealedExits: [],
 };
 
-/** 淋过雨之后的样子：投影里只有外观文本，状态效果本身不下发。 */
+/** 淋过雨之后的样子：外观跟着换一段，身上那条「淋湿」也在面板里。 */
+const drenchedInYard = "雨水顺着领口往里灌，衣料贴在皮肤上，手指开始不太听使唤。";
+
 const wetAppearance =
   "斗篷的下摆吸饱了水，沉得贴在小腿上，走一步甩出一串水珠；兜帽压得更低，水顺着帽檐滴进领口，袖口和靴面全在滴水。";
 
@@ -524,7 +545,7 @@ const yard = {
       passages: [],
     },
   ],
-  actors: [playerActor(wetAppearance)],
+  actors: [playerActor(wetAppearance, [drenched(drenchedInYard, 4)])],
   exits: [
     { stageId: "st1", name: "炉厅", ref: "#4", headcount: 2 },
     { stageId: "st2", name: "灶房", ref: "#5", headcount: 0 },
@@ -672,7 +693,11 @@ export const innFixtures = {
   yard: {
     game: { ...game, version: 9 },
     messageCursor: 4,
-    viewer: { ...viewer, appearance: wetAppearance },
+    viewer: {
+      ...viewer,
+      appearance: wetAppearance,
+      statusEffects: [drenched(drenchedInYard, 4)],
+    },
     stage: yard,
     names: [],
     knownWorld: worldOf([

@@ -9,12 +9,19 @@ import {
 } from "../actor-state";
 import { getGameStateSlice } from "../game-state";
 import { addressLookupFor, handleOf, nameOf } from "../kernel/addressing";
-import { SOURCE_STAT_KEYS, STAT_LABELS } from "../kernel/attributes";
+import { SOURCE_STAT_KEYS, STAT_LABELS, type StatKey, toStats } from "../kernel/attributes";
 import type { GameplayRules } from "../kernel/gameplay-rules";
+import {
+  effectAppearsInAppearance,
+  STATUS_EFFECT_OP_LABELS,
+  type StatusEffect,
+  statusEffectDuration,
+} from "../kernel/status-effects";
 import { type ActorState, EQUIPMENT_SLOTS, type GameStateSlice } from "../kernel/types";
 import { getMemoryState } from "../memory";
 import { latestMessageSequence } from "../persistence/game-messages";
 import { GAMEPLAY_RULES } from "../rules";
+import { effectStatKeysOf } from "../rules/effect-stats";
 import { adjacentStages } from "../stage-state";
 import { combatReadoutOf } from "../values/readout";
 import { actorLog } from "./log";
@@ -24,7 +31,9 @@ import type {
   ActorLogView,
   ActorView,
   ViewerAddress,
+  ViewerEffect,
   ViewerName,
+  ViewerRead,
   ViewerSheet,
   ViewerStat,
 } from "./types";
@@ -171,9 +180,34 @@ export function actorSheetOf(
     finals: finalsPanelOf(actor, rules),
     items: actor.items.map((item) => actorItemOf(item, actor.equipment)),
     equipmentSlots: EQUIPMENT_SLOTS.map(slotOf),
+    statusEffects: actor.statusEffects.map((effect) => effectOf(effect, rules)),
     concealed: actor.concealed,
     appearanceStale: actor.appearanceStale,
   };
+}
+
+/** 一条状态效果的面板读数：时长、参不参与外观，以及它改了什么。 */
+function effectOf(effect: StatusEffect, rules: GameplayRules): ViewerEffect {
+  return {
+    key: effect.key,
+    name: effect.name,
+    content: effect.content,
+    duration: statusEffectDuration(effect),
+    appearsInAppearance: effectAppearsInAppearance(effect),
+    stats: statReadsOf(effect, effectStatKeysOf(rules.effectStats)),
+    turnReads: (effect.ops ?? []).map((op) => ({
+      label: STATUS_EFFECT_OP_LABELS[op.kind],
+      value: op.amount,
+    })),
+  };
+}
+
+/** 属性调整只读本局白名单里的键：效果改不动的字段不出现在面板上。 */
+function statReadsOf(effect: StatusEffect, keys: readonly StatKey[]): ViewerRead[] {
+  const stats = toStats(effect.stats);
+  return keys
+    .filter((key) => stats[key] !== 0)
+    .map((key) => ({ label: STAT_LABELS[key], value: stats[key] }));
 }
 
 /** 面板读数：只取源属性，生命上限走同一份规则读数。 */

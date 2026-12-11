@@ -16,6 +16,7 @@ import type {
   ActorView,
   ViewerAction,
   ViewerAnchor,
+  ViewerEffect,
   ViewerItem,
   ViewerLogEntry,
   ViewerSlot,
@@ -41,6 +42,21 @@ const viewerItemSchema = z.object({
   wearableSlot: viewerSlotSchema.optional(),
   wornSlot: viewerSlotSchema.optional(),
 }) satisfies z.ZodType<ViewerItem>;
+
+/** 一条状态效果：名字、规则文本、剩余时长、看不看得见、改了哪些数。 */
+const viewerEffectSchema = z
+  .object({
+    key: z.string(),
+    name: z.string(),
+    content: z.string(),
+    // 还能撑几个自己的回合；-1 是永久。
+    duration: z.number(),
+    appearsInAppearance: z.boolean(),
+    // 属性调整带正负，逐回合效果是正的量；两边分开给，客户端不按标签猜。
+    stats: z.array(viewerReadSchema),
+    turnReads: z.array(viewerReadSchema),
+  })
+  .meta({ id: "ViewerEffect" }) satisfies z.ZodType<ViewerEffect>;
 
 const viewerStatSchema = z
   .object({
@@ -97,6 +113,7 @@ const viewerSheetSchema = z
     items: z.array(viewerItemSchema),
     // 固定的三个槽：只给槽位与展示名，穿着状态在道具上。
     equipmentSlots: z.array(viewerSlotSchema),
+    statusEffects: z.array(viewerEffectSchema),
     concealed: z.boolean(),
     appearanceStale: z.boolean(),
   })

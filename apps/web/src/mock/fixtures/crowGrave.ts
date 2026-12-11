@@ -27,6 +27,7 @@ const viewer = {
     "粗布外衣上结着骨粉与蜡，左肩挂着一只补过三次的骨袋，袋口露出半截麻绳；脖子后面有一块发黑的旧疤。手指关节粗大，指甲缝里嵌着洗不掉的骨粉。",
   form: "人类:瘦高，指节粗大，指甲缝里嵌着洗不掉的骨粉。",
   concealed: false,
+  statusEffects: [],
   appearanceStale: false,
   hp: 20,
   stats: [

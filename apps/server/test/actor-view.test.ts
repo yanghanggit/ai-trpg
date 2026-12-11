@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
-import { BELL_MONASTERY_WORLD, BROKEN_BRIDGE_INN_WORLD } from "../seeds/dark-fantasy";
+import {
+  BELL_MONASTERY_WORLD,
+  BROKEN_BRIDGE_INN_WORLD,
+  CROW_GRAVE_WORLD,
+} from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
@@ -108,6 +112,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
       finals: view.viewer.finals,
       items: view.viewer.items,
       equipmentSlots: view.viewer.equipmentSlots,
+      statusEffects: view.viewer.statusEffects,
       concealed: view.viewer.concealed,
       appearanceStale: view.viewer.appearanceStale,
     });
@@ -228,6 +233,50 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     // 舞台与锚点上的道具没有穿戴这回事：同一件放在地上时不带槽位读数。
     const stageItems = view.stage?.anchors.flatMap((anchor) => anchor.items) ?? [];
     expect(stageItems.every((item) => item.wornSlot === undefined)).toBe(true);
+  });
+
+  it("状态效果带时长与它改了什么：看不看得见只看有没有可见文本", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "状态效果投影测试局",
+      world: BROKEN_BRIDGE_INN_WORLD,
+    });
+
+    const view = await getActorView(handle.db, created.game.slug, "无名旅人");
+    // 旅人开局不带效果；淋着雨进屋的戈特带着一条，时长照角色行原样给。
+    expect(view.viewer.statusEffects).toEqual([]);
+    const gott = view.stage?.actors.find((actor) => actor.form.includes("毡帽"));
+    expect(gott?.sheet.statusEffects).toEqual([
+      {
+        key: "drenched",
+        name: "淋湿",
+        content: "从桥头到门口那几步路，雨灌满了衣领；现在肩膀还在往下洇水。",
+        duration: 3,
+        // 声明了可见文本：这条效果本来就写在别人的外观里。
+        appearsInAppearance: true,
+        stats: [],
+        turnReads: [],
+      },
+    ]);
+
+    // 尸毒：没有可见文本，别人看不出来；改的是每回合的伤害，不是属性。
+    const plagued = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "状态效果投影测试局·尸毒",
+      world: CROW_GRAVE_WORLD,
+    });
+    const eli = await getActorView(handle.db, plagued.game.slug, "拾骨人伊莱");
+    expect(eli.viewer.statusEffects).toEqual([
+      {
+        key: "grave-rot",
+        name: "尸毒",
+        content: "旧疤边缘渗出发黑的水，骨头缝里像有细小的牙在咬。",
+        duration: 3,
+        appearsInAppearance: false,
+        stats: [],
+        turnReads: [{ label: "每回合伤害", value: 2 }],
+      },
+    ]);
   });
 
   it("keeps stage items free of type prefixes", async () => {

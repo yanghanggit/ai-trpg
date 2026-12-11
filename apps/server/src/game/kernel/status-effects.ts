@@ -66,6 +66,12 @@ export type StatusEffectInput = Omit<StatusEffect, "stats" | "duration"> & {
 /** 效果的中文名；面板与提示词共用这一份。 */
 export const STATUS_EFFECT_LABEL = "状态效果";
 
+/** 逐回合效果的读数名：面板读的是「每回合改了什么」。 */
+export const STATUS_EFFECT_OP_LABELS: Record<StatusEffectOp["kind"], string> = {
+  damage: "每回合伤害",
+  heal: "每回合治疗",
+};
+
 /** 默认允许调整的属性；运行时可被 `effect-stats` 插件覆盖。 */
 export const EFFECT_STAT_KEYS = ["strength", "agility"] as const;
 
@@ -88,14 +94,14 @@ export function toStatusEffect(input: StatusEffectInput): StatusEffect {
   };
 }
 
-/** 空串与纯空白等于没声明：外观只认真的写了这一句的效果。 */
+/** 空串与纯空白等于没声明：外观只收真写了这一句的效果。 */
 function visibleAppearanceOf(appearance: string | undefined): { appearance?: string } {
   const text = appearance?.trim() ?? "";
   return text.length === 0 ? {} : { appearance: text };
 }
 
-/** 这条效果是否参与外观：只此一处判定。 */
-export function effectIsVisible(effect: StatusEffect): boolean {
+/** 这条效果参不参与外观：只此一处判定。 */
+export function effectAppearsInAppearance(effect: StatusEffect): boolean {
   return (effect.appearance ?? "").trim().length > 0;
 }
 

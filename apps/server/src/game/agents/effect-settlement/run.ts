@@ -6,7 +6,7 @@ import { agentLoop } from "../../../llm/agent-loop";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { getGameStateSlice } from "../../game-state";
-import { effectIsVisible } from "../../kernel/status-effects";
+import { effectAppearsInAppearance } from "../../kernel/status-effects";
 import { loadActorForUpdate, setActorStatusEffects } from "../../persistence/actors";
 import { bumpGameVersion } from "../../persistence/games";
 import { recordStatusEffectRemoval, type StatusEffectTickResult } from "../../status-effects";
@@ -223,7 +223,7 @@ async function applyRemovals(
     }
     return {
       removed: removed.map((effect) => ({ key: effect.key, name: effect.name })),
-      appearanceChanged: removed.some(effectIsVisible),
+      appearanceChanged: removed.some(effectAppearsInAppearance),
     };
   });
 }
