@@ -71,14 +71,13 @@ describe("StagePage：交互点与出口", () => {
     expect(pole).toHaveClass("card");
     expect(pole).toHaveClass("anchor-card");
     expect(pole).toHaveTextContent("交互点");
-    // 屉默认收起：卡上只有一枚件数。
-    expect(canvas.querySelector(".anchor-tray")).toBeNull();
+    // 屉默认摊开：道具就摆在卡右侧，把儿上是件数。
+    expect(canvas.querySelector(".anchor-tray")).not.toBeNull();
     expect(within(canvas).getByRole("button", { name: "最高的木杆 · 道具 1 件" })).toHaveAttribute(
       "aria-expanded",
-      "false",
+      "true",
     );
 
-    openTray(canvas, "最高的木杆");
     const item = within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ });
     expect(item).toHaveClass("card");
     expect(item).toHaveClass("anchor-tray__item");
@@ -98,19 +97,22 @@ describe("StagePage：交互点与出口", () => {
     expect(screen.getByRole("dialog", { name: "新挖的坑" })).toBeInTheDocument();
   });
 
-  it("把儿开合屉：再点一下就收回；空锚点没有把儿", () => {
+  it("把儿收起又摊开：默认摊开，点一下就收回；空锚点没有把儿", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     const badge = within(canvas).getByRole("button", { name: "最高的木杆 · 道具 1 件" });
 
-    fireEvent.click(badge);
     expect(badge).toHaveAttribute("aria-expanded", "true");
     expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(1);
 
     fireEvent.click(badge);
     expect(badge).toHaveAttribute("aria-expanded", "false");
     expect(canvas.querySelector(".anchor-tray")).toBeNull();
+
+    fireEvent.click(badge);
+    expect(badge).toHaveAttribute("aria-expanded", "true");
+    expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(1);
 
     expect(within(canvas).queryByRole("button", { name: /新挖的坑 · 道具/ })).toBeNull();
   });

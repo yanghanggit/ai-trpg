@@ -10,11 +10,12 @@ import HistoryDrawer from "../pages/game/history/HistoryDrawer";
 import StagePage from "../pages/game/StagePage";
 import { gameViewFixtures, gameViewHistory } from "../test/gameViews";
 
-/** 展开某只锚点的屉：点卡角上那枚件数。 */
+/** 摊开某只锚点的屉：点卡右缘那枚件数。默认就开着，所以这里只在收着时补一下。 */
 export function openTray(canvas: HTMLElement, anchorLabel: string): void {
-  fireEvent.click(
-    within(canvas).getByRole("button", { name: new RegExp(`^${anchorLabel} · 道具`) }),
-  );
+  const pull = within(canvas).getByRole("button", { name: new RegExp(`^${anchorLabel} · 道具`) });
+  if (pull.getAttribute("aria-expanded") !== "true") {
+    fireEvent.click(pull);
+  }
 }
 
 /** 把一条顺位拨到某个人手上。 */

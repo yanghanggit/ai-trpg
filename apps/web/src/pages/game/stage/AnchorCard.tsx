@@ -21,7 +21,9 @@ export type PickupPlan = {
  * 屋里的锚点：一张交互点卡；有道具时卡右缘挂一只把儿，点开卡右侧的屉。
  *
  * 点卡开锚点详情；每张道具卡各自开那件的详情。空锚点只有卡。
- * 屉默认收起，与卡上沿对齐，开合都靠把儿；草稿里写着这一处时必定展开——那件盖牌得看得见。
+ * 屉默认摊开——道具就摆在卡右侧看得见的地方，点把儿才收回；
+ * 摆位由 `layoutStage` 按屉的宽度留好了，开合只换屉本身，不挪谁。
+ * 草稿里写着这一处时必定展开——那件盖牌得看得见。
  * 位置由 `layoutStage` 给的是卡中心。
  *
  * 屉里的每一件同时是 pickup 牌的落点：落上去就在草稿里写一条，并把 pickup 牌盖在那件上。
@@ -45,7 +47,8 @@ export default function AnchorCard({
   onOpenItem: (anchor: Anchor, item: AnchorItem) => void;
 }) {
   const items = anchor.items;
-  const [open, setOpen] = useState(false);
+  // 默认摊开：有道具就先让人看见，收起是玩家自己按的。
+  const [open, setOpen] = useState(true);
   const plannedHere = pickup.planned?.anchor === anchor.label;
   const shown = items.length > 0 && (open || plannedHere);
 

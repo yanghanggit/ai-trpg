@@ -38,11 +38,14 @@ function reachMyTurn() {
 }
 
 /** 顶部不再常驻入口：动作等入口从左缘那条菜单窄键滑出的侧板里选。 */
-/** 展开某只锚点的屉：点卡角上那枚件数。 */
+/** 摊开某只锚点的屉：点卡右缘那枚件数。默认就开着，所以这里只在收着时补一下。 */
 function openTray(canvas: HTMLElement, anchorLabel: string) {
-  fireEvent.click(
-    within(canvas).getByRole("button", { name: new RegExp(`^${anchorLabel} · 道具`) }),
-  );
+  const pull = within(canvas).getByRole("button", {
+    name: new RegExp(`^${anchorLabel} · 道具`),
+  });
+  if (pull.getAttribute("aria-expanded") !== "true") {
+    fireEvent.click(pull);
+  }
 }
 
 function chooseFromMenu(name: string | RegExp) {
@@ -399,8 +402,8 @@ describe("mock 目录", () => {
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     const hearth = within(canvas).getByRole("button", { name: "交互点 炉膛 · 上面 2 件" });
     expect(hearth).toHaveClass("anchor-card");
-    // 屉收起时不占地方：点开卡右缘的把儿才摊出道具，柜台那只也得单独点。
-    expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(0);
+    // 屉默认摊开：道具一件一张卡，单行排在各只锚点卡右侧的屉里。
+    expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(3);
     openTray(canvas, "炉膛");
     openTray(canvas, "柜台");
     expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(3);
