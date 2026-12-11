@@ -1,19 +1,28 @@
 /* 手牌与卡面：手牌行、卡、一摞牌、身上的一件、泡泡。 */
 
 .board__row {
+  /* 卡片到左右边线的距离。滚动裁切就发生在这条线上，拖回手牌的框也画在这条线上。 */
+  --row-gutter: 12px;
+  /* 框上沿到卡片的距离：够抬起（`--card-lift` + 放大）就行，多留就是一块空。 */
+  --row-pad-top: 16px;
   display: flex;
   /* 高度由卡片自己定（见 .card 的比例），排不拉伸：卡片不被放大，多出来的空间留在下方。 */
   flex: 0 0 auto;
   gap: clamp(12px, 1.2vw, 18px);
-  /* 三层留白：上 = 光晕 + 抬起，左右/下 = 光晕。负 margin 把外框收回，
-     卡片本身的位置和高度不变，只是滚动容器多了一圈可以画阴影的空间。 */
-  padding: calc(var(--card-halo) + var(--card-lift)) var(--card-halo) var(--hand-bottom);
-  margin: calc(-1 * (var(--card-halo) + var(--card-lift))) calc(-1 * var(--card-halo))
-    calc(-1 * var(--hand-bottom));
+  /* 常驻的透明边框：接得住这一拖时只换颜色与虚实，行不会因为多出 2px 跳一下。 */
+  border: 1px solid transparent;
+  border-radius: 14px;
+  /* 左右只留 `--row-gutter` 一圈——卡片就在这条线上被裁掉，框（行自己的 border）压的
+     也正是这条线；上沿只留抬起来的那点余量，下沿到屏幕边。负 margin 把外框收回，
+     卡片位置与高度都不变。 */
+  padding: var(--row-pad-top) var(--row-gutter) var(--hand-bottom);
+  margin: calc(-1 * var(--row-pad-top)) calc(-1 * var(--row-gutter)) calc(-1 * var(--hand-bottom));
+  /* 行比座位带的内容框两侧各宽出一个 gutter，负 margin 再收回：卡片那一条正好落在座位带里。 */
+  width: calc(100% + 2 * var(--row-gutter));
   list-style: none;
   overflow-x: auto;
   overflow-y: hidden;
-  scroll-padding-inline: var(--card-halo);
+  scroll-padding-inline: var(--row-gutter);
   scroll-snap-type: x proximity;
   /* 留白只用来画光晕，不接鼠标：地图上的点仍然点得到；卡片自己恢复 pointer-events。 */
   pointer-events: none;
@@ -23,6 +32,12 @@
 
 .board__row > li {
   pointer-events: auto;
+}
+
+/* 滚动范围吃掉尾端那一圈 gutter：滑到头时最后一张牌贴着框线，
+   框里不会剩一条空。前面的 gutter 仍然在，第一张牌不会顶在框上。 */
+.board__row > li:last-child {
+  margin-right: calc(-1 * var(--row-gutter));
 }
 
 .board__row > li {
@@ -326,25 +341,17 @@
     calc(var(--stack-step-x) * 2) calc(var(--stack-step-y) * 2) 0 1px rgb(0 0 0 / 60%);
 }
 
-/* 有牌要拖回来：手牌行就是它的落点，先把整行框出来。
-   框比卡片大一圈（`--frame-gap`）：抬起来、放大一点也不出框。 */
+/* 有牌要拖回来：手牌行就是它的落点，整行框起来。
+   框就是行自己的边框——边框属于元素、不属于滚动内容，牌怎么滑它都不动；
+   而滚动裁切发生在 padding box，正好贴着这条线的内沿，牌不会露到框外。 */
 .board__row--drop-target {
-  --frame-gap: 12px;
-  position: relative;
+  border-color: rgb(224 163 92 / 45%);
+  border-style: dashed;
 }
 
-.board__row--drop-target::before {
-  position: absolute;
-  inset: calc(var(--card-halo) + var(--card-lift) - var(--frame-gap))
-    calc(var(--card-halo) - var(--frame-gap)) calc(var(--hand-bottom) - var(--frame-gap));
-  border: 1px dashed rgb(224 163 92 / 45%);
-  border-radius: 14px;
-  content: "";
-  pointer-events: none;
-}
-
-.board__row--drop-target.board__row--over::before {
-  border: 1px solid var(--accent);
+.board__row--drop-target.board__row--over {
+  border-color: var(--accent);
+  border-style: solid;
   background: rgb(224 163 92 / 8%);
 }
 
@@ -437,11 +444,10 @@
 }
 
 .board__seats .board__row {
-  /* 行本身仍要能滚动；光晕留白不接鼠标见上。
+  /* 框那层是这一排的唯一 flex 子项；行本身仍要能滚动，光晕留白不接鼠标见上。
      宽度必须收在座位带的内容框里，否则 15 张牌会把整行撑到屏幕外，
      居中之后左边几张直接滑不回来——溢出的滚动得发生在行自己身上。 */
   flex: 0 1 auto;
   width: 100%;
   min-width: 0;
-  pointer-events: none;
 }

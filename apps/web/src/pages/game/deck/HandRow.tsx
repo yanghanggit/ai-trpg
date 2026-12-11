@@ -9,6 +9,8 @@ import HandCard from "./HandCard";
  *
  * 落点得在 `DndContext` 子树里注册，所以它单独成组件。行里存的是 id（与牌库同一份），
  * 画的时候按 id 取回整张牌；一张牌长什么样由 `HandCard` 里的 `CardFace` 决定。
+ *
+ * 「接得住这一拖」的框是行自己的 `border`：边框属于元素、不属于滚动内容，牌怎么滑它都不动。
  */
 export default function HandRow({
   rowRef,
