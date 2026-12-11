@@ -3,6 +3,7 @@ import type { ActionOrder } from "../../../features/action-order/useActionOrder"
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
 import type { TrueNames } from "../../../features/games/useStageRoster";
+import { actorLabel } from "../actors/actorLabel";
 import NpcActorDetail from "../actors/NpcActorDetail";
 import PlayerActorDetail from "../actors/PlayerActorDetail";
 import type { Card } from "../deck/card";
@@ -15,6 +16,7 @@ import StagePanel from "../panels/StagePanel";
 import WorldPanel from "../panels/WorldPanel";
 import type { StageEquipment } from "../stagePageProps";
 import ActionDialog from "./ActionDialog";
+import AnnounceDialog from "./AnnounceDialog";
 import Dialog from "./Dialog";
 import ItemDialog from "./ItemDialog";
 import MenuDialog, { type MenuChoice } from "./MenuDialog";
@@ -48,6 +50,12 @@ export type StageSheetsProps = {
   wornCard: Item | null;
   /** 草稿里正压着的那一项拾取，以及撤回来的路。 */
   pickup: { planned: { anchor: string; item: string } | null; onUnplan?: () => void };
+  /** 桌上那一句宣告：已写的、写不写得动，「确定」往哪儿写。 */
+  announce: {
+    message: string;
+    blockedReason: string | null;
+    onConfirm: (message: string) => void;
+  };
   onOpen: (sheet: Sheet) => void;
   onClose: () => void;
   onChooseMenu: (choice: MenuChoice) => void;
@@ -73,6 +81,7 @@ export default function StageSheets({
   dragCard,
   wornCard,
   pickup,
+  announce,
   onOpen,
   onClose,
   onChooseMenu,
@@ -154,6 +163,24 @@ export default function StageSheets({
               }
             : undefined;
         return <ActionDialog action={action} onClose={onClose} unplan={unplan} />;
+      }
+      case "announce": {
+        return (
+          <AnnounceDialog
+            message={announce.message}
+            stageName={stage.name}
+            // 公开说话：这一舞台上除自己以外的人，称呼照我认得的写。
+            audience={stage.actors
+              .filter((actor) => !actor.self)
+              .map((actor) => actorLabel(actor, trueNames?.ofActor(actor.actorId)))}
+            blockedReason={announce.blockedReason}
+            onConfirm={(message) => {
+              announce.onConfirm(message);
+              onClose();
+            }}
+            onClose={onClose}
+          />
+        );
       }
       case "npc": {
         const actor = stage.actors.find((entry) => entry.actorId === opened.actorId);

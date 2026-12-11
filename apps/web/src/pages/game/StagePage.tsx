@@ -4,9 +4,14 @@ import { useMemo, useRef, useState } from "react";
 import type { GameView } from "../../features/games/useGameView";
 import { trueNamesIn } from "../../features/games/useStageRoster";
 import { describeStep } from "../../features/turns/stepWords";
-import { EMPTY_DRAFT, plannedMoveOf, plannedPickupOf } from "../../features/turns/turnDraft";
+import {
+  EMPTY_DRAFT,
+  plannedAnnounceOf,
+  plannedMoveOf,
+  plannedPickupOf,
+} from "../../features/turns/turnDraft";
 import { describePlan, type TurnMode } from "../../features/turns/turnPlan";
-import { cardsOf } from "./deck/card";
+import { type ActionCard, cardsOf } from "./deck/card";
 import HandRow from "./deck/HandRow";
 import { useDeck } from "./deck/useDeck";
 import { useRevealCard } from "./deck/useRevealCard";
@@ -20,7 +25,7 @@ import StageSheets from "./sheets/StageSheets";
 import { MENU_SHEETS, openedHandCardId, useSheets } from "./sheets/useSheets";
 import StageBubbles from "./stage/StageBubbles";
 import StageCanvas from "./stage/StageCanvas";
-import type { PassageHit, StagePoint } from "./stage/stageView";
+import { type PassageHit, type StagePoint, worldPointAt } from "./stage/stageView";
 import { useAppearanceBubble } from "./stage/useAppearanceBubble";
 import { useStagePan } from "./stage/useCanvasPan";
 import { usePlacedBubbles } from "./stage/usePlacedBubbles";
@@ -55,6 +60,7 @@ export default function StagePage({
   draft = EMPTY_DRAFT,
   planMove,
   planPickup,
+  planAnnounce,
   addIdentity,
   discardDraft,
   roster,
@@ -99,8 +105,21 @@ export default function StagePage({
   const plannedMove = plannedMoveOf(draft);
   /** 这一回合打算拾起的那一件：同一格，与走互斥。 */
   const plannedPickup = plannedPickupOf(draft);
+  /** 这一回合要公开说的那一句：放下还没写就是空串。 */
+  const announced = plannedAnnounceOf(draft);
+  /** 卡与牌的定位：放在这一层是因为画布会随「舞台 ⇄ 世界地图」卸载。 */
+  const stageLayout = useStageLayout(stage);
+  /** 视口平移量，同理由这一层持有；换一间屋子才回中央。 */
+  const stagePan = useStagePan(stage.id);
+  /** 画布那块：拖出来的牌按它把屏幕坐标换成世界坐标。 */
+  const surface = useRef<HTMLElement | null>(null);
+  /** 桌上那张牌落在哪：有这一句、也摆过，才有位置。 */
+  const announceAt = announced === null ? null : stageLayout.announce;
   /** 清单里没有 pickup 时不摆这张牌，也就写不出这条计划。 */
   const pickupCard = cards.actions.find((card) => card.action.kind === "pickup") ?? null;
+  /** 清单里那张「宣告」：桌上那张牌的面与拖动时的浮层都读它。 */
+  const announceCard: ActionCard | null =
+    cards.actions.find((card) => card.action.kind === "announce") ?? null;
   /**
    * 换装的门：轮不到我、这一回合已定了要走、正在提交、内容没声明，都不许动穿戴。
    * 不是自己的回合时这一屏一律只读，那也不是错误，所以只写在提示上，不弹红字。
@@ -128,6 +147,21 @@ export default function StagePage({
       : null;
   /** 卸下被挡住时的那一句：轮不到我优先，其次是内容没声明。已装备件的悬停提示与明细里的那颗键都读它。 */
   const wornReason = wearBlocked ? (offTurnNote ?? wearNote ?? "此刻不能换装") : null;
+  /**
+   * 放下宣告的门：与换装同一套（不是自己的回合、正在提交、这一身还欠外观）。
+   * 不与走、拾取互斥——它占的是对话额度，两者可以同车。
+   */
+  const announceBlocked =
+    planAnnounce === undefined || offTurnNote !== null || wearSubmit || (play?.pending ?? false);
+  const announceNote = !announceBlocked
+    ? null
+    : (offTurnNote ??
+      (wearSubmit
+        ? "这一身还没交出去：这一回合只能更新外观"
+        : play?.pending === true
+          ? "正在提交这一回合"
+          : "此刻不能写"));
+
   const seat = useSeatDrag({
     deck,
     blocked: wearBlocked,
@@ -145,6 +179,14 @@ export default function StagePage({
     onCover: {
       onUnplan: () => planPickup?.(null),
       onReplan: (target) => planPickup?.(target),
+    },
+    announce: {
+      blocked: announceBlocked,
+      placed: announceAt !== null,
+      card: announceCard,
+      onPlace: placeAnnounce,
+      onMove: moveAnnounce,
+      onWithdraw: withdrawAnnounce,
     },
     onEquip: (item) => void equipItem(item),
     onUnequip: (item) => void unequipItem(item),
@@ -171,11 +213,6 @@ export default function StagePage({
   const playHint = myTurn ? plan.hint : stepView.hint;
   /** 圆键的颜色：我的回合 / 推动下一位 / 顺位没跑起来。 */
   const playTone = myTurn ? "mine" : stepView.idle ? "idle" : "next";
-
-  /** 角色卡与锚点的位置。放在这一层是因为画布会随「舞台 ⇄ 世界地图」卸载。 */
-  const stageLayout = useStageLayout(stage);
-  /** 视口平移量，同理由这一层持有；换一间屋子才回中央。 */
-  const stagePan = useStagePan(stage.id);
 
   const { unread, markRead } = useUnreadMessages(view.messageCursor);
   // 泡泡只跟「我」：旁人的变化走记录。
@@ -210,6 +247,39 @@ export default function StagePage({
     }
     deck.setActiveRow(0);
     reveal(replaced.name);
+  }
+
+  /** 屏幕点换成画布坐标；画布还没挂上就是 `null`。 */
+  function canvasPointAt(point: StagePoint): StagePoint | null {
+    const frame = surface.current?.getBoundingClientRect();
+    return frame === null || frame === undefined ? null : worldPointAt(frame, stagePan.pan, point);
+  }
+
+  /** 放下宣告：牌落在松手那一点（不吸附、不找空位），面板跟着打开。 */
+  function placeAnnounce(point: StagePoint) {
+    const at = canvasPointAt(point);
+    if (at === null || announceBlocked) {
+      return;
+    }
+    if (announced === null) {
+      planAnnounce?.("");
+    }
+    stageLayout.placeAnnounce(at);
+    openLayer({ kind: "announce" });
+  }
+
+  /** 桌上那张被拖到别处：只换位置。 */
+  function moveAnnounce(point: StagePoint) {
+    const at = canvasPointAt(point);
+    if (at !== null) {
+      stageLayout.placeAnnounce(at);
+    }
+  }
+
+  /** 拖回手牌：草稿与位置一起收走。 */
+  function withdrawAnnounce() {
+    planAnnounce?.(null);
+    stageLayout.unplaceAnnounce();
   }
 
   /** 画布上松手：先落位；自己的卡嵌进通着的卡槽才写计划，落到空地则收回。 */
@@ -337,6 +407,7 @@ export default function StagePage({
               slots={stageLayout.slots}
               anchorSlots={stageLayout.anchorSlots}
               pan={stagePan}
+              surfaceRef={surface}
               dropReady={seat.dropReady}
               onMoveActor={dropCard}
               onMoveAnchor={stageLayout.moveAnchor}
@@ -357,6 +428,12 @@ export default function StagePage({
                   }
                 },
               }}
+              announce={
+                announceAt === null
+                  ? null
+                  : { at: announceAt, message: announced?.message ?? "", card: announceCard }
+              }
+              onOpenAnnounce={() => openLayer({ kind: "announce" })}
             />
           )}
 
@@ -465,6 +542,11 @@ export default function StagePage({
             pickup={{
               planned: plannedPickup,
               onUnplan: planPickup === undefined ? undefined : () => planPickup(null),
+            }}
+            announce={{
+              message: announced?.message ?? "",
+              blockedReason: announceNote,
+              onConfirm: (message) => planAnnounce?.(message),
             }}
             renderActions={renderActions}
             renderHistory={renderHistory}

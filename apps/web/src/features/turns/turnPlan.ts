@@ -6,8 +6,15 @@
  */
 
 import type { PlayerAction } from "./api";
-import { type DraftAction, plannedMoveOf, plannedPickupOf, type TurnDraft } from "./turnDraft";
-import { moveHint, moveLabel, pickupHint, pickupLabel } from "./turnWords";
+import type { DraftAction, TurnDraft } from "./turnDraft";
+import {
+  announceHint,
+  announceLabel,
+  moveHint,
+  moveLabel,
+  pickupHint,
+  pickupLabel,
+} from "./turnWords";
 
 export type TurnMode = "free" | "wearOnly";
 
@@ -20,37 +27,64 @@ export type PlanView = {
 };
 
 /**
+ * 一条动作这一回合交不交：放下还没写的宣告交不出去（服务端要非空 message），
+ * 其余照交。键上写什么、请求体发什么，都问这一处。
+ */
+function submitted(entry: DraftAction): boolean {
+  return entry.kind !== "announce" || entry.announce.message.trim() !== "";
+}
+
+/** 键上那一段：顺序就是草稿里的顺序，不在读的时候重排。 */
+function partOf(entry: DraftAction): string {
+  switch (entry.kind) {
+    case "move":
+      return moveLabel(entry.move);
+    case "pickup":
+      return pickupLabel(entry.pickup);
+    case "announce":
+      return announceLabel();
+  }
+}
+
+function hintOf(entry: DraftAction): string {
+  switch (entry.kind) {
+    case "move":
+      return moveHint(entry.move);
+    case "pickup":
+      return pickupHint(entry.pickup);
+    case "announce":
+      return announceHint();
+  }
+}
+
+/**
  * 把草稿读成人话。
  *
  * `wearOnly` 不在这里改写草稿：那几项只是这一回合带不走，撤不撤由玩家决定。
  */
 export function describePlan(draft: TurnDraft, mode: TurnMode): PlanView {
-  const move = plannedMoveOf(draft);
-  const pickup = plannedPickupOf(draft);
   const names = draft.identities.length;
+  const namePart = names === 0 ? null : `记下 ${names} 个称呼`;
 
   if (mode === "wearOnly") {
     // 动作这一回合交不出去（服务端封住），称呼跟着这一按走。
-    const parts = ["更新外观", ...(names === 0 ? [] : [`记下 ${names} 个称呼`])];
-    return { parts, hint: "这一身换上并结束本回合" };
+    return {
+      parts: ["更新外观", ...(namePart === null ? [] : [namePart])],
+      hint: "这一身换上并结束本回合",
+    };
   }
 
-  const action = move === null ? (pickup === null ? null : pickupLabel(pickup)) : moveLabel(move);
-  const parts =
-    action === null && names === 0
-      ? ["等待"]
-      : [action, names === 0 ? null : `记下 ${names} 个称呼`].filter((part) => part !== null);
-
-  const actionHint = move === null ? (pickup === null ? null : pickupHint(pickup)) : moveHint(move);
+  const actions = draft.actions.filter(submitted);
+  const parts = [...actions.map(partOf), namePart].filter((part) => part !== null);
+  if (parts.length === 0) {
+    return { parts: ["等待"], hint: "这一回合留在原地，账照记" };
+  }
+  const doing = actions.map(hintOf).join("；");
+  // 只有称呼时不必说「在做什么」；有动作就串成一句，收本回合的那一句统一加在末尾。
   const hint =
-    actionHint === null
-      ? names === 0
-        ? "这一回合留在原地，账照记"
-        : "把攒下的称呼记进自己的账，结束本回合"
-      : names === 0
-        ? actionHint
-        : `${actionHint}；称呼一起记下`;
-
+    doing === ""
+      ? "把攒下的称呼记进自己的账，结束本回合"
+      : `${doing}${namePart === null ? "" : "；称呼一起记下"}，结束本回合`;
   return { parts, hint };
 }
 
@@ -65,6 +99,8 @@ function requestAction(action: DraftAction): PlayerAction {
       };
     case "pickup":
       return { kind: "pickup", anchor: action.pickup.anchor, item: action.pickup.item };
+    case "announce":
+      return { kind: "announce", message: action.announce.message.trim() };
   }
 }
 
@@ -77,7 +113,9 @@ export type DraftRequest = {
 /** 草稿 → 请求体。空草稿是 `wait`：它也是一次真实的回合，不是空记录。 */
 export function toRequest(draft: TurnDraft, mode: TurnMode): DraftRequest {
   const actions =
-    mode === "wearOnly" ? [{ kind: "wait" } as PlayerAction] : draft.actions.map(requestAction);
+    mode === "wearOnly"
+      ? [{ kind: "wait" } as PlayerAction]
+      : draft.actions.filter(submitted).map(requestAction);
   return {
     actions: actions.length === 0 ? [{ kind: "wait" }] : actions,
     ...(draft.identities.length === 0 ? {} : { identities: draft.identities }),

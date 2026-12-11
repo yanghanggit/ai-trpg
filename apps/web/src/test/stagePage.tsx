@@ -108,6 +108,8 @@ export function renderGame(
   {
     draft,
     planMove,
+    planPickup,
+    planAnnounce,
     addIdentity,
     play,
     order,
@@ -120,6 +122,8 @@ export function renderGame(
     GameProps,
     | "draft"
     | "planMove"
+    | "planPickup"
+    | "planAnnounce"
     | "addIdentity"
     | "play"
     | "order"
@@ -141,6 +145,8 @@ export function renderGame(
       )}
       draft={draft}
       planMove={planMove}
+      planPickup={planPickup}
+      planAnnounce={planAnnounce}
       addIdentity={addIdentity}
       play={play}
       order={order}

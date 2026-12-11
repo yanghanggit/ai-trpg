@@ -30,9 +30,11 @@ export type StagePageProps = {
   planMove?: (target: DraftMove | null) => void;
   /** 拾取牌落到锚点道具上写一条，`null` 是撤回。 */
   planPickup?: (target: DraftPickup | null) => void;
+  /** 桌上那句宣告：放下写一条空的，写进去才是一句对话，`null` 是撤回。 */
+  planAnnounce?: (message: string | null) => void;
   /** 记下或覆盖一个人的称呼；`target` 是地址，不是名字。 */
   addIdentity?: (target: string, name: string) => void;
-  /** 清掉这一回合还没交出去的草稿（移动、拾取与称呼）。「复位」用它。 */
+  /** 清掉这一回合还没交出去的草稿（移动、拾取、宣告与称呼）。「复位」用它。 */
   discardDraft?: () => void;
   /** 全舞台名单（`stage-map`）；不传就只显示称呼。 */
   roster?: readonly StageRoster[];

@@ -5,6 +5,7 @@ import { actionCard, itemCard } from "../deck/card";
 import { HAND_ROW_DROP_ID, HAND_ROW_DROP_PREFIX } from "../deck/deck";
 import {
   ACTOR_PORTRAIT_DROP_ID,
+  announceDropIntent,
   coverDropIntent,
   dropIntent,
   PLAYER_CARD_DROP_ID,
@@ -34,11 +35,19 @@ const pickup = actionCard({
   source: { kind: "innate" },
   maxTargets: 1,
 });
+/** 宣告牌：唯一的落点是画布底面。 */
+const announce = actionCard({
+  kind: "announce",
+  name: "宣告",
+  summary: "不指定目标地公开说话",
+  source: { kind: "innate" },
+  maxTargets: 1,
+});
 /** 指针底下的那一件：锚点标签与道具名就是服务端要的两个字。 */
 const anchorItem = { anchor: "柜台", item: "短刀" };
 
 /** 一顶「没被门禁挡住」的默认；只测「这一下落在哪儿」时用它。 */
-const open = { blocked: false, overAnchorItem: null, planBlocked: false };
+const open = { blocked: false, overAnchorItem: null, planBlocked: false, announceBlocked: false };
 
 describe("dropIntent", () => {
   it("拖到自己身上：能穿就是穿上", () => {
@@ -92,11 +101,62 @@ describe("dropIntent", () => {
     ).toBe("discard");
   });
 
+  it("宣告牌落到画布上：放下那一句", () => {
+    expect(dropIntent({ overId: STAGE_SURFACE_DROP_ID, card: announce, ...open })).toBe(
+      "plan-announce",
+    );
+  });
+
+  it("宣告牌落不到别处：抽屉、行键、立绘都不算放下", () => {
+    for (const overId of [
+      "anchor-item:counter:knife",
+      "hand-row",
+      PLAYER_CARD_DROP_ID,
+      ACTOR_PORTRAIT_DROP_ID,
+      null,
+    ]) {
+      expect(dropIntent({ overId, card: announce, ...open })).toBe("discard");
+    }
+  });
+
+  it("门禁挡住时放下不作数：画布上也一样", () => {
+    expect(
+      dropIntent({ overId: STAGE_SURFACE_DROP_ID, card: announce, ...open, announceBlocked: true }),
+    ).toBe("discard");
+  });
+
   it("别的牌落到锚点道具上不写计划", () => {
     // 道具拖到那一件上不是拾取；它也不该被当成重排（那边不认这个落点）。
     expect(dropIntent({ overId: "anchor-item:counter:knife", card: plain, ...open })).not.toBe(
       "plan-pickup",
     );
+  });
+});
+
+describe("announceDropIntent", () => {
+  /** 桌上那张牌被拖起来：默认此刻动得了。 */
+  const droppable = { blocked: false };
+
+  it("拖回手牌：撤回这一句", () => {
+    expect(announceDropIntent({ overId: HAND_ROW_DROP_ID, ...droppable })).toBe("withdraw");
+    expect(announceDropIntent({ overId: `${HAND_ROW_DROP_PREFIX}2`, ...droppable })).toBe(
+      "withdraw",
+    );
+  });
+
+  it("落在画布上：换个位置", () => {
+    expect(announceDropIntent({ overId: STAGE_SURFACE_DROP_ID, ...droppable })).toBe("move");
+  });
+
+  it("落在别处都作废：牌留在原处", () => {
+    for (const overId of [null, PLAYER_CARD_DROP_ID, ACTOR_PORTRAIT_DROP_ID, "anchor-item:a:b"]) {
+      expect(announceDropIntent({ overId, ...droppable })).toBe("cancel");
+    }
+  });
+
+  it("此刻动不了（正在提交 / 欠外观）：哪儿都不去", () => {
+    expect(announceDropIntent({ overId: HAND_ROW_DROP_ID, blocked: true })).toBe("cancel");
+    expect(announceDropIntent({ overId: STAGE_SURFACE_DROP_ID, blocked: true })).toBe("cancel");
   });
 });
 

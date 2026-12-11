@@ -1,7 +1,9 @@
 import type { DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent } from "@dnd-kit/core";
 import { useRef, useState } from "react";
 import type { GameView } from "../../../features/games/useGameView";
+import { centerOf, dropCenterOf } from "../stage/dragPoint";
 import { ACTOR_PORTRAIT_DROP_ID, type AnchorItemTarget, dropIntent } from "../stage/dropIntent";
+import type { StagePoint } from "../stage/stageView";
 import type { Card } from "./card";
 import {
   type DeckRows,
@@ -28,13 +30,14 @@ export type HandDeck = {
  *
  * 正式牌库只在松手时动一次；拖动期间改的是 `handPreview`。
  * 落在自己身上（画布上的卡 / 详情里的立绘）交给 `onEquip`，落在锚点道具上写一条 pickup，
- * 落在别处要么放弃、要么重排。
+ * 宣告牌落在画布上是放下那一句，其余要么放弃、要么重排。
  */
 export function useHandDrag({
   deck,
   blocked,
   pinned,
   pickup,
+  announce,
   onEquip,
 }: {
   deck: HandDeck;
@@ -44,12 +47,16 @@ export function useHandDrag({
   pinned: ReadonlySet<string>;
   /** 落进锚点道具就是写一条 pickup；`blocked` 时不写。 */
   pickup: { blocked: boolean; onPlan: (target: AnchorItemTarget) => void };
+  /** 宣告牌落到画布上就是放下那一句：牌落在松手处，写草稿、开面板。 */
+  announce: { blocked: boolean; onPlace: (point: StagePoint) => void };
   onEquip: (item: Item) => void;
 }) {
   const [dragCard, setDragCard] = useState<Card | null>(null);
   const [handPreview, setHandPreview] = useState<DeckRows | null>(null);
   const [dragSize, setDragSize] = useState<{ width: number; height: number } | null>(null);
   const dragRect = useRef<{ left: number; width: number } | null>(null);
+  /** 按下那一刻这张牌的中心：松手落位从它加上位移算（拖动中源卡会被占位替下）。 */
+  const dragCenter = useRef<StagePoint | null>(null);
   const dragId = useRef<string | null>(null);
   const dragFromRow = useRef<number | null>(null);
 
@@ -59,6 +66,7 @@ export function useHandDrag({
     setHandPreview(null);
     setDragSize(null);
     dragRect.current = null;
+    dragCenter.current = null;
     dragId.current = null;
     dragFromRow.current = null;
   }
@@ -89,6 +97,7 @@ export function useHandDrag({
         ? null
         : { left: rect.left + (rect.width - layoutWidth) / 2, width: layoutWidth };
     setDragSize(rect === null ? null : { width: layoutWidth, height: layoutHeight });
+    dragCenter.current = centerOf(source ?? null);
     setDragCard(card);
     const fromIndex = deck.rows[fromRow]?.indexOf(card.id) ?? 0;
     // 手一按下，原位置就变成虚化占位；之后的移动只挪这个占位。
@@ -171,6 +180,7 @@ export function useHandDrag({
     const card = dragCard;
     const preview = handPreview;
     const fromRow = dragFromRow.current;
+    const center = dragCenter.current;
     reset();
     if (card === null) {
       return;
@@ -185,6 +195,7 @@ export function useHandDrag({
       card,
       blocked,
       planBlocked: pickup.blocked,
+      announceBlocked: announce.blocked,
     });
     if (intent !== "hand") {
       if (fromRow !== null) {
@@ -196,6 +207,12 @@ export function useHandDrag({
       }
       if (intent === "plan-pickup" && overAnchorItem !== undefined) {
         pickup.onPlan(overAnchorItem);
+      }
+      if (intent === "plan-announce") {
+        const point = dropCenterOf(center, event);
+        if (point !== null) {
+          announce.onPlace(point);
+        }
       }
       return;
     }

@@ -9,6 +9,9 @@ import { layoutStage, type StagePoint } from "./stageView";
  */
 export type StageSlot = StagePoint & { z: number };
 
+/** 玩家挪过的宣告牌：它不在投影里，位置也就只有这一份。 */
+type Placed = { stageId: string; slot: StageSlot };
+
 /** 玩家挪过之后的这一份排布；`stageId` 一变就整份作废（换了屋子，位置不该继承）。 */
 type Custom = {
   stageId: string;
@@ -26,7 +29,8 @@ function snapshot(points: Map<string, StagePoint>): Map<string, StageSlot> {
 }
 
 /**
- * 舞台画布上角色卡与锚点的位置：初始排布来自 `layoutStage`，玩家拖过之后按玩家摆的来。
+ * 舞台画布上那些卡的位置：初始排布来自 `layoutStage`，玩家拖过之后按玩家摆的来。
+ * 角色卡与锚点在投影里，宣告牌只在草稿里——位置都归这一处：换屋子一起作废，复位一起回初始。
  *
  * 这是一次纯 UI 的排布，不进投影、不提交、也不落盘：刷新或重进就回到初始排布，
  * 和手牌的行序同一个待遇（见 `useDeck`）。状态放在页面这一层，是因为画布会随
@@ -36,11 +40,13 @@ function snapshot(points: Map<string, StagePoint>): Map<string, StageSlot> {
  * 场上人数变了（有人走、有人来）不会让没动过的卡跟着重排、跳到别人身上。
  * 之后才到场的人没有抄进那份里，就先落在自己的初始位置上。
  *
- * 角色与锚点共用同一个 `top`：谁最后动过谁在上面，两类卡互相也按这个排。
+ * 角色与锚点共用同一个 `top`：谁最后动过谁在上面，两类卡互相也按这个排；
+ * 宣告牌另记一层——它只跟别的东西抢上下，不参与这两类的排序。
  */
 export function useStageLayout(stage: GameView["stage"]) {
   const initial = useMemo(() => layoutStage(stage), [stage]);
   const [custom, setCustom] = useState<Custom | null>(null);
+  const [placed, setPlaced] = useState<Placed | null>(null);
   // 换过屋子之后，旧的这一份不再读，也不急着清——下一次拖动会把它替换掉。
   const mine = custom !== null && custom.stageId === stage.id ? custom : null;
 
@@ -90,7 +96,39 @@ export function useStageLayout(stage: GameView["stage"]) {
     [initial, stage.id],
   );
 
-  const reset = useCallback(() => setCustom(null), []);
+  /** 宣告牌摆在哪儿：松手落在哪就是哪；`null` 就是桌上没有这张牌。 */
+  const announce: StageSlot | null =
+    placed !== null && placed.stageId === stage.id ? placed.slot : null;
 
-  return { slots, anchorSlots, move, moveAnchor, reset, custom: mine !== null };
+  /** 放下或挪动那一张：位置就是松手的地方。 */
+  const placeAnnounce = useCallback(
+    (point: StagePoint) => {
+      setPlaced((previous) => {
+        const base = previous !== null && previous.stageId === stage.id ? previous : null;
+        // 每挪一次抬一层，与角色卡同理；两套各记各的层，谁后动谁在上面。
+        return { stageId: stage.id, slot: { x: point.x, y: point.y, z: (base?.slot.z ?? 0) + 1 } };
+      });
+    },
+    [stage.id],
+  );
+
+  /** 拖回手牌：桌上不再有它。 */
+  const unplaceAnnounce = useCallback(() => setPlaced(null), []);
+
+  const reset = useCallback(() => {
+    setCustom(null);
+    setPlaced(null);
+  }, []);
+
+  return {
+    slots,
+    anchorSlots,
+    announce,
+    move,
+    moveAnchor,
+    placeAnnounce,
+    unplaceAnnounce,
+    reset,
+    custom: mine !== null,
+  };
 }

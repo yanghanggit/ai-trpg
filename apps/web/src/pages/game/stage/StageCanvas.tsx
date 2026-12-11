@@ -2,6 +2,7 @@ import { useDroppable } from "@dnd-kit/core";
 import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  type RefObject,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -11,9 +12,11 @@ import {
 import type { GameView } from "../../../features/games/useGameView";
 import type { TrueNames } from "../../../features/games/useStageRoster";
 import { actorLabel, type StageActor } from "../actors/actorLabel";
+import type { ActionCard } from "../deck/card";
 import { NpcCardFace } from "../deck/NpcCard";
 import { PlayerCardFace, type WornSlot, wornSummary } from "../deck/PlayerCard";
 import AnchorCard, { type PickupPlan } from "./AnchorCard";
+import AnnounceCard from "./AnnounceCard";
 import { PLAYER_CARD_DROP_ID, STAGE_SURFACE_DROP_ID } from "./dropIntent";
 import PassageAnchor from "./PassageAnchor";
 import {
@@ -86,6 +89,7 @@ export default function StageCanvas({
   slots,
   anchorSlots,
   pan,
+  surfaceRef,
   dropReady,
   onMoveActor,
   onMoveAnchor,
@@ -93,11 +97,13 @@ export default function StageCanvas({
   moveAllowed,
   planned,
   pickup,
+  announce,
   onOpenStage,
   onOpenAnchor,
   onOpenItem,
   onOpenPlayer,
   onOpenNpc,
+  onOpenAnnounce,
   trueNames,
 }: {
   view: GameView;
@@ -107,6 +113,8 @@ export default function StageCanvas({
   anchorSlots: ReadonlyMap<string, StageSlot>;
   /** 视口的平移量：由页面拿着，看完世界地图回来还停在原处。 */
   pan: PanControl;
+  /** 画布那块：页面拿它把松手处换算成世界坐标（拖出来的牌落在指针处）。 */
+  surfaceRef?: RefObject<HTMLElement | null>;
   /** 此刻拖着的这张手牌能不能落到自己身上。 */
   dropReady: boolean;
   /** 松手落位：`passage` 是这一次嵌进的卡槽（没嵌进去就是 null），攒计划由页面决定。 */
@@ -123,12 +131,16 @@ export default function StageCanvas({
   onOpenPlayer: () => void;
   /** 点开 NPC 的卡：他自己那一份面板（只到投影为止）。 */
   onOpenNpc: (actor: StageActor) => void;
+  /** 点开桌上那张宣告牌：写或改那一句。 */
+  onOpenAnnounce: () => void;
   /** 拖自己的卡进卡槽能不能攒计划：轮到自己、这一身没欠外观、也没在提交。 */
   moveAllowed: boolean;
   /** 已经攒下的那一趟：我那张卡嵌在这只卡槽里，胶囊写目的地。 */
   planned: PlannedMove | null;
   /** 草稿里的拾取：盖在哪一件上、盖牌长什么样。 */
   pickup: PickupPlan;
+  /** 草稿里的那一句：牌摆在哪儿、写了什么（空串 = 放下还没写）；`null` = 桌上没这张牌。 */
+  announce: { at: StageSlot; message: string; card: ActionCard | null } | null;
   /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
   trueNames: TrueNames | null;
 }) {
@@ -145,6 +157,9 @@ export default function StageCanvas({
   /** 同一个 `<section>` 既给夹边量尺寸，也是落点。 */
   const attachSurface = (node: HTMLElement | null) => {
     surface.current = node;
+    if (surfaceRef !== undefined) {
+      surfaceRef.current = node;
+    }
     surfaceDrop.setNodeRef(node);
   };
   /**
@@ -504,6 +519,19 @@ export default function StageCanvas({
             {stage.actors.length} 人
           </span>
         </button>
+
+        {/* 桌上那张宣告牌：草稿里的一条。点开是写它的那一层；拖回手牌就是撤回。 */}
+        {announce === null ? null : (
+          <AnnounceCard
+            style={{
+              ...placeOf(announce.at),
+              zIndex: announce.at.z,
+            }}
+            message={announce.message}
+            face={announce.card}
+            onOpen={onOpenAnnounce}
+          />
+        )}
 
         {stage.anchors.map((anchor) => {
           // 这一趟已嵌在这只槽。

@@ -512,6 +512,40 @@
   transform: translate(-50%, -50%) rotate(var(--stack-tilt)) scale(var(--card-scale));
 }
 
+/* 桌上那张宣告牌：草稿里的一条，所以边框用强调色。位置就是松手那一点。 */
+.stage-canvas .announce-card {
+  --card-zoom: var(--stage-card-scale);
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-color: rgb(224 163 92 / 55%);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+/* 卡面只放前三行，全文在面板里。 */
+.announce-card__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: calc(15px * var(--card-zoom));
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* 放下还没写：同一格换成一句灰字。 */
+.announce-card__text--blank {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* 正被拖走：源位留个淡影。 */
+.announce-card--dragging {
+  opacity: 0.35;
+}
+
 /* 画布内固定位置的几颗键：顺位投影 + 舞台 ⇄ 世界地图在右上，复位在左上。
    左上那团角落永远是空的（锚点列在左中、角色列在右），底下不会压到东西。 */
 .canvas-tools {

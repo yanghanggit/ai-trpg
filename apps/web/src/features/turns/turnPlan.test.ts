@@ -3,11 +3,14 @@ import { draftWith, moveTo } from "../../test/turnDrafts";
 import {
   addIdentity,
   EMPTY_DRAFT,
+  planAnnounce,
   planMove,
+  plannedAnnounceOf,
   plannedMoveOf,
   plannedPickupOf,
   planPickup,
   removePlanned,
+  unplanAnnounce,
   unplanMove,
   unplanPickup,
 } from "./turnDraft";
@@ -76,6 +79,33 @@ describe("turnDraft", () => {
     expect(back.identities).toHaveLength(1);
   });
 
+  it("宣告只有一格：写第二次是改写，不是两行；顺序跟在已有的动作后面", () => {
+    const said = planAnnounce(EMPTY_DRAFT, "今夜谁都别上楼");
+    expect(plannedAnnounceOf(said)?.message).toBe("今夜谁都别上楼");
+
+    const again = planAnnounce(said, "雨停之前谁都别出去");
+    expect(again.actions).toHaveLength(1);
+    expect(plannedAnnounceOf(again)?.message).toBe("雨停之前谁都别出去");
+
+    // 与非对话动作各自占一格：两样能同车，顺序就是攒下的顺序。
+    const both = planAnnounce(planMove(EMPTY_DRAFT, towerMove), "别上楼");
+    expect(both.actions.map((action) => action.kind)).toEqual(["move", "announce"]);
+  });
+
+  it("撤回宣告：别的计划不动", () => {
+    const draft = addIdentity(
+      planAnnounce(planMove(EMPTY_DRAFT, towerMove), "别上楼"),
+      "#2",
+      "卡尔",
+    );
+    const back = unplanAnnounce(draft);
+    expect(plannedAnnounceOf(back)).toBeNull();
+    expect(plannedMoveOf(back)?.stageId).toBe("st2");
+    expect(back.identities).toHaveLength(1);
+    // 按 key 撤也认同一格。
+    expect(removePlanned(draft, "announce").actions.map((action) => action.kind)).toEqual(["move"]);
+  });
+
   it("先占的赢：已经定了走，拾取就写不进来（反过来也一样）", () => {
     const moving = planMove(EMPTY_DRAFT, towerMove);
     expect(planPickup(moving, jarPickup)).toBe(moving);
@@ -111,6 +141,21 @@ describe("describePlan", () => {
     expect(plan.hint).toContain("从柜台上拾起封口的陶罐");
   });
 
+  it("写好的那一句在键上，与非对话动作按攒下的顺序串成一句", () => {
+    const plan = describePlan(
+      planAnnounce(planMove(EMPTY_DRAFT, towerMove), "今夜谁都别上楼"),
+      "free",
+    );
+    expect(plan.parts).toEqual(["去 守夜塔", "宣告"]);
+    expect(plan.hint).toBe("从塔门出去，走到守夜塔；向这一舞台上的人公开说一句，结束本回合");
+  });
+
+  it("放下还没写：牌在桌上，但键上不说要说什么", () => {
+    const plan = describePlan(planAnnounce(EMPTY_DRAFT, "  "), "free");
+    expect(plan.parts).toEqual(["等待"]);
+    expect(plan.hint).toBe("这一回合留在原地，账照记");
+  });
+
   it("欠外观：键上只有这一回合真正会发生的事，攒下的那一趟不提", () => {
     const draft = draftWith({ move: towerMove, identities: [{ target: "#2", name: "卡尔" }] });
     const plan = describePlan(draft, "wearOnly");
@@ -141,6 +186,22 @@ describe("toRequest", () => {
     expect(request).toEqual({
       actions: [{ kind: "move", to: "st2", fromAnchor: "塔门" }],
       identities: [{ target: "#2", name: "卡尔" }],
+    });
+  });
+
+  it("宣告与非对话动作同车：按草稿顺序交出去", () => {
+    const draft = planAnnounce(planMove(EMPTY_DRAFT, towerMove), "  今夜谁都别上楼  ");
+    expect(toRequest(draft, "free")).toEqual({
+      actions: [
+        { kind: "move", to: "st2", fromAnchor: "塔门" },
+        { kind: "announce", message: "今夜谁都别上楼" },
+      ],
+    });
+  });
+
+  it("放下还没写就不交：空宣告不是一句对话", () => {
+    expect(toRequest(planAnnounce(EMPTY_DRAFT, "   "), "free")).toEqual({
+      actions: [{ kind: "wait" }],
     });
   });
 

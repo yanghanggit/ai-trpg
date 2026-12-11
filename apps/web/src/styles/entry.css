@@ -193,7 +193,8 @@
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
   padding: 9px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -204,9 +205,17 @@
 }
 
 .field input:focus,
-.field select:focus {
+.field select:focus,
+.field textarea:focus {
   outline: 2px solid rgb(224 163 92 / 45%);
   outline-offset: 1px;
+}
+
+/* 多行的写句：比输入框高，行距按读一段话排。 */
+.field textarea {
+  min-height: 96px;
+  line-height: 1.55;
+  resize: vertical;
 }
 
 .button {

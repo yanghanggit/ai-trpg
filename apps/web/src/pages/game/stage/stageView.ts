@@ -130,6 +130,18 @@ export function passageUnder(
   return null;
 }
 
+/** 屏幕点 → 世界坐标：世界原点在画布中心，再减平移量。画布框由调用方量。 */
+export function worldPointAt(
+  frame: { left: number; top: number; width: number; height: number },
+  pan: StagePoint,
+  point: StagePoint,
+): StagePoint {
+  return {
+    x: point.x - (frame.left + frame.width / 2) - pan.x,
+    y: point.y - (frame.top + frame.height / 2) - pan.y,
+  };
+}
+
 /** 嵌入点就是槽心。 */
 export function passageSlotAt(layout: StageLayout, anchorKey: string): StagePoint {
   const slot = layout.anchors.get(anchorKey);

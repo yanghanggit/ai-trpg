@@ -19,10 +19,21 @@ export type DraftMove = {
 /** 拾起哪一件：服务端只认锚点标签与道具名，所以存的也是这两个字。 */
 export type DraftPickup = { anchor: string; item: string };
 
+/**
+ * 桌上那张宣告牌写了什么。
+ *
+ * 空串是「牌放下了、还没写」：这一回合不说，也不进请求体（服务端要非空 message）。
+ */
+export type DraftAnnounce = { message: string };
+
 /** 一条动作：`key` 是清单上的身份（撤销按它找），也是列表的 React key。 */
 export type DraftAction =
   | { key: string; kind: "move"; move: DraftMove }
-  | { key: string; kind: "pickup"; pickup: DraftPickup };
+  | { key: string; kind: "pickup"; pickup: DraftPickup }
+  | { key: string; kind: "announce"; announce: DraftAnnounce };
+
+/** 宣告只有一格：键固定，改写是替换而不是追加。 */
+const ANNOUNCE_KEY = "announce";
 
 /** 一条称呼：`target` 是那个人的地址（`token`），不是名字。 */
 export type DraftIdentity = {
@@ -45,6 +56,11 @@ export function plannedMoveOf(draft: TurnDraft): DraftMove | null {
 export function plannedPickupOf(draft: TurnDraft): DraftPickup | null {
   const action = draft.actions.find((entry) => entry.kind === "pickup");
   return action === undefined ? null : action.pickup;
+}
+
+export function plannedAnnounceOf(draft: TurnDraft): DraftAnnounce | null {
+  const action = draft.actions.find((entry) => entry.kind === "announce");
+  return action === undefined ? null : action.announce;
 }
 
 export function pickupKey(pickup: DraftPickup): string {
@@ -88,6 +104,27 @@ export function planPickup(draft: TurnDraft, pickup: DraftPickup): TurnDraft {
 /** 撤掉拾取这一项；没写进去就原样交回。 */
 export function unplanPickup(draft: TurnDraft): TurnDraft {
   const actions = draft.actions.filter((entry) => entry.kind !== "pickup");
+  return actions.length === draft.actions.length ? draft : { ...draft, actions };
+}
+
+/**
+ * 放下或改写那一句：有牌就原地改，没牌就追加到末位（顺序就是落账顺序）。
+ * 与 `planMove` / `planPickup` 不同格：对话与非对话各有额度，可以同车。
+ */
+export function planAnnounce(draft: TurnDraft, message: string): TurnDraft {
+  const at = draft.actions.findIndex((entry) => entry.kind === "announce");
+  const announce: DraftAction = { key: ANNOUNCE_KEY, kind: "announce", announce: { message } };
+  if (at === -1) {
+    return { ...draft, actions: [...draft.actions, announce] };
+  }
+  const actions = [...draft.actions];
+  actions[at] = announce;
+  return { ...draft, actions };
+}
+
+/** 撤回那一句：牌也一并取走。 */
+export function unplanAnnounce(draft: TurnDraft): TurnDraft {
+  const actions = draft.actions.filter((entry) => entry.kind !== "announce");
   return actions.length === draft.actions.length ? draft : { ...draft, actions };
 }
 

@@ -43,6 +43,8 @@ export type Sheet =
   | { kind: "npc"; actorId: string }
   // 一个动作：按 `kind` 重读，不留快照。动作牌只在手牌上，所以只有同层详情。
   | { kind: "action"; actionKind: ViewerAction["kind"]; cardId?: string }
+  // 写桌上那一句：只有桌上那张牌开这一层（手牌上那张是只读详情）。
+  | { kind: "announce" }
   // 改名：从角色面板点进来，把这个人记成什么。
   | { kind: "rename"; actorId: string };
 
@@ -91,7 +93,7 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
   ) {
     return true;
   }
-  if (sheet.kind === "action") {
+  if (sheet.kind === "action" || sheet.kind === "announce") {
     return true;
   }
   return sheet.kind === "item" && sheet.from !== "deck";

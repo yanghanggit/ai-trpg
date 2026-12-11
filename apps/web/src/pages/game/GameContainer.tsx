@@ -155,6 +155,7 @@ export default function GameContainer({ slug }: { slug: string }) {
       draft={draftStore.draft}
       planMove={draftStore.planMove}
       planPickup={draftStore.planPickup}
+      planAnnounce={draftStore.planAnnounce}
       addIdentity={draftStore.addIdentity}
       roster={roster.data}
       revealNames={revealNames}

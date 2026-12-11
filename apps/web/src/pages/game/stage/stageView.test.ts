@@ -11,6 +11,7 @@ import {
   passageSlotAt,
   passageUnder,
   STAGE_CARD_SIZE,
+  worldPointAt,
 } from "./stageView";
 
 /**
@@ -55,6 +56,15 @@ describe("fitPan", () => {
 describe("stageView", () => {
   const stage = gameViewFixtures.active.stage;
   const layout = layoutStage(stage);
+
+  it("屏幕上的落点换成世界坐标：世界原点在画布中心，再减平移", () => {
+    const frame = { left: 100, top: 40, width: 800, height: 600 };
+    // 画布中心是 (500, 340)：落在这儿就是原点。
+    expect(worldPointAt(frame, { x: 0, y: 0 }, { x: 500, y: 340 })).toEqual({ x: 0, y: 0 });
+    // 视口平移算在内：内容整体右移 60，落点也跟着回到同一处世界坐标。
+    expect(worldPointAt(frame, { x: -60, y: 20 }, { x: 500, y: 340 })).toEqual({ x: 60, y: -20 });
+    expect(worldPointAt(frame, { x: 0, y: 0 }, { x: 540, y: 300 })).toEqual({ x: 40, y: -40 });
+  });
 
   it("屋里的锚点在舞台左侧上下排成一列：卡 x 相同，组不重叠", () => {
     const slot = layout.anchors.get("tower-door");

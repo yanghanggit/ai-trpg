@@ -110,6 +110,7 @@ function MockStage({
       draft={draftStore.draft}
       planMove={draftStore.planMove}
       planPickup={draftStore.planPickup}
+      planAnnounce={draftStore.planAnnounce}
       addIdentity={draftStore.addIdentity}
       roster={roster}
       revealNames={revealNames}

@@ -141,6 +141,32 @@
   margin-top: 14px;
 }
 
+/* 只有一栏的详情（写那一句这种）：版心铺满。 */
+.detail-body--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 写那一句：输入占满上方，「确定」落在底部。 */
+.announce-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.announce-detail__field {
+  flex: 1;
+  min-height: 0;
+}
+
+.announce-detail__field textarea {
+  height: 100%;
+  resize: none;
+}
+
+.announce-detail .detail-actions {
+  margin-top: auto;
+}
+
 .detail-side {
   display: flex;
   flex-direction: column;
