@@ -48,6 +48,25 @@ type Item = GameView["viewer"]["items"][number];
 const GRABBED =
   "[data-hand-card], [data-worn-card], [data-cover-card], [data-announce-card], [data-dialogue-pile], [data-dialogue-card]";
 
+/** 转过角度的源卡，dnd-kit 量到的是旋转后的外接框（它只反解 translate 与 scale）：
+ *  浮层要补回外接框多出来的那一半，牌心才对得上指针。 */
+function tiltOffsetOf(element: HTMLElement): { x: number; y: number } {
+  const none = { x: 0, y: 0 };
+  const { transform } = getComputedStyle(element);
+  if (transform === "none") {
+    return none;
+  }
+  const matrix = new DOMMatrixReadOnly(transform);
+  if (matrix.b === 0 && matrix.c === 0) {
+    return none;
+  }
+  const rect = element.getBoundingClientRect();
+  return {
+    x: (rect.width - element.offsetWidth) / 2,
+    y: (rect.height - element.offsetHeight) / 2,
+  };
+}
+
 /** 落到人身上时，牌心可以离那张卡多远仍算「压到了」：压到边再让一点。 */
 const SNAP_PAD = 24;
 
@@ -282,6 +301,8 @@ export function useSeatDrag({
    * 悬停放大不算在内。
    */
   const [dragSize, setDragSize] = useState<{ width: number; height: number } | null>(null);
+  /** 歪着的源卡要补的那一半（见 `tiltOffsetOf`）；正着的是 0。 */
+  const [dragShift, setDragShift] = useState<{ x: number; y: number } | null>(null);
   /** 这一把抓的是画布上的牌而不是手牌：浮层因此要小一档。 */
   const onCanvas = dragCard === null;
 
@@ -291,11 +312,12 @@ export function useSeatDrag({
   /**
    * 拖起来的那张卡的浮层：跟着指针走，尺寸与字号都取源卡的。
    *
-   * 尺寸用抓起来那一刻量的内联宽高；字号靠画布那一档（`card--stage` / `card--worn`）。
-   * 浮层不跟着源卡歪——歪着画的是「已经部署」的样子，拿在手里就是正的。
+   * 尺寸用抓起来那一刻量的内联宽高；字号靠源卡那一档。浮层始终正着——歪是部署之后的样子。
    */
   function preview(): ReactNode {
-    const style = dragSize ?? undefined;
+    const shift = dragShift ?? { x: 0, y: 0 };
+    const style =
+      dragSize === null ? undefined : { ...dragSize, marginLeft: shift.x, marginTop: shift.y };
     if (wornCard !== null) {
       return (
         <div className="card card--worn drag-overlay" style={style}>
@@ -342,6 +364,7 @@ export function useSeatDrag({
         setDragSize(
           grabbed === null ? null : { width: grabbed.offsetWidth, height: grabbed.offsetHeight },
         );
+        setDragShift(grabbed === null ? null : tiltOffsetOf(grabbed));
         grab.current = grabOffsetOf(event.activatorEvent, GRABBED);
         carrying.current = carryingOf(event.active.data.current);
         onHandDragStart(event);
@@ -354,6 +377,7 @@ export function useSeatDrag({
       onDragMove,
       onDragEnd: (event) => {
         setDragSize(null);
+        setDragShift(null);
         onHandDragEnd(event);
         onWornDragEnd(event);
         onCoverDragEnd(event);
@@ -362,6 +386,7 @@ export function useSeatDrag({
       },
       onDragCancel: () => {
         setDragSize(null);
+        setDragShift(null);
         onHandDragCancel();
         onWornDragCancel();
         onCoverDragCancel();

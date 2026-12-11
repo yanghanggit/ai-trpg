@@ -84,10 +84,10 @@
     transition: none;
   }
 
-  /* 去掉放大，但保留定位用的 translate。 */
+  /* 去掉放大，只剩倾角。 */
   .stage-canvas .actor-card:hover,
   .stage-canvas .actor-card:focus {
-    transform: translate(-50%, -50%) rotate(var(--stack-tilt));
+    transform: rotate(var(--stack-tilt));
   }
 
   .stage-anchor:hover,
