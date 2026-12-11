@@ -11,21 +11,26 @@ import {
 } from "react";
 import type { GameView } from "../../../features/games/useGameView";
 import type { TrueNames } from "../../../features/games/useStageRoster";
+import type { DraftDialogue } from "../../../features/turns/turnDraft";
 import { actorLabel, type StageActor } from "../actors/actorLabel";
 import type { ActionCard } from "../deck/card";
-import { NpcCardFace } from "../deck/NpcCard";
-import { PlayerCardFace, type WornSlot, wornSummary } from "../deck/PlayerCard";
+import type { WornSlot } from "../deck/PlayerCard";
+import ActorCard from "./ActorCard";
 import AnchorCard, { type PickupPlan } from "./AnchorCard";
 import AnnounceCard from "./AnnounceCard";
-import { PLAYER_CARD_DROP_ID, STAGE_SURFACE_DROP_ID } from "./dropIntent";
+import DialoguePile from "./DialoguePile";
+import { STAGE_SURFACE_DROP_ID } from "./dropIntent";
 import PassageAnchor from "./PassageAnchor";
 import {
+  COVER_DX,
+  COVER_DY,
   fitPan,
   layoutStage,
   type PassageHit,
   type PlannedMove,
   passageSlotAt,
   passageUnder,
+  STAGE_CARD_SIZE,
   type StageBounds,
   type StagePoint,
 } from "./stageView";
@@ -41,6 +46,10 @@ const DRAGGING_Z = 999;
 
 /** 卡与画布边之间留的缝：贴边站住时不被画布的 `overflow: hidden` 切掉。 */
 const EDGE_GAP = 8;
+
+/** 草稿牌压在目标卡上的偏移：与屉里那张盖牌同一组数。 */
+const PILE_DX = STAGE_CARD_SIZE.width * COVER_DX;
+const PILE_DY = STAGE_CARD_SIZE.width * COVER_DY;
 
 /** 夹边要用的量：按下的那一刻量一次就够，拖动期间画布不会跟着动。 */
 type Limits = {
@@ -98,12 +107,14 @@ export default function StageCanvas({
   planned,
   pickup,
   announce,
+  dialogues,
   onOpenStage,
   onOpenAnchor,
   onOpenItem,
   onOpenPlayer,
   onOpenNpc,
   onOpenAnnounce,
+  onOpenDialogues,
   trueNames,
 }: {
   view: GameView;
@@ -133,6 +144,8 @@ export default function StageCanvas({
   onOpenNpc: (actor: StageActor) => void;
   /** 点开桌上那张宣告牌：写或改那一句。 */
   onOpenAnnounce: () => void;
+  /** 点开某个人身上的对话草稿：一条就直接写，多了是名单。 */
+  onOpenDialogues: (actor: StageActor) => void;
   /** 拖自己的卡进卡槽能不能攒计划：轮到自己、这一身没欠外观、也没在提交。 */
   moveAllowed: boolean;
   /** 已经攒下的那一趟：我那张卡嵌在这只卡槽里，胶囊写目的地。 */
@@ -141,6 +154,8 @@ export default function StageCanvas({
   pickup: PickupPlan;
   /** 草稿里的那一句：牌摆在哪儿、写了什么（空串 = 放下还没写）；`null` = 桌上没这张牌。 */
   announce: { at: StageSlot; message: string; card: ActionCard | null } | null;
+  /** 草稿里的对话：各自挂在谁身上（`target` 是那个人的地址）。 */
+  dialogues: readonly DraftDialogue[];
   /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
   trueNames: TrueNames | null;
 }) {
@@ -152,8 +167,6 @@ export default function StageCanvas({
   const world = useRef<HTMLDivElement>(null);
   /** 画布底面：手牌落在这里 = 放弃。 */
   const surfaceDrop = useDroppable({ id: STAGE_SURFACE_DROP_ID });
-  /** 玩家那张卡：手牌落到这里 = 穿上。 */
-  const playerDrop = useDroppable({ id: PLAYER_CARD_DROP_ID });
   /** 同一个 `<section>` 既给夹边量尺寸，也是落点。 */
   const attachSurface = (node: HTMLElement | null) => {
     surface.current = node;
@@ -379,17 +392,27 @@ export default function StageCanvas({
     };
   }, [layout, stage.anchors]);
 
+  /** 草稿牌盖在卡上的位置：与盖牌同一组偏移。 */
+  function pileStyle(actorId: string): CSSProperties {
+    const point = cardPoint(actorId);
+    return {
+      left: point.x + PILE_DX,
+      top: point.y + PILE_DY,
+      zIndex: point.z,
+    };
+  }
+
   /** 拖着的那张读本地落点，其余读页面那份排布。 */
-  function cardStyle(actorId: string): CSSProperties {
+  function cardPoint(actorId: string): StageSlot {
     const slot = slots.get(actorId);
     const dragging = live?.kind === "actor" && live.actorId === actorId;
+    const at = dragging ? live.point : slot;
     return {
-      ...placeOf(dragging ? live.point : slot),
+      x: at?.x ?? 0,
+      y: at?.y ?? 0,
       // z 归「谁最后动过」，被 `__world` 的 isolation 关在画布内。
-      zIndex: dragging ? DRAGGING_Z : (slot?.z ?? 0),
-      // 卡始终正放。
-      "--stack-tilt": "0deg",
-    } as CSSProperties;
+      z: dragging ? DRAGGING_Z : (slot?.z ?? 0),
+    };
   }
 
   /** 锚点的锚点卡跟着指针走，右侧的屉由 CSS 挂在卡上，一起走。 */
@@ -571,42 +594,38 @@ export default function StageCanvas({
         {stage.actors.map((actor) => {
           const active = live?.kind === "actor" && live.actorId === actor.actorId ? live : null;
           const dragging = active !== null;
-          const label = actorLabel(actor, trueNames?.ofActor(actor.actorId));
-          // 嵌在槽里时给卡面下沉阴影。
-          const embedded = planned !== null && actor.self && !dragging;
-          const classes = [
-            "card actor-card",
-            actor.self ? "card--player actor-card--player" : "",
-            actor.alive ? "" : "card--faded",
-            dragging ? "actor-card--dragging" : "",
-            embedded ? "actor-card--embedded" : "",
-            actor.self && playerDrop.isOver && dropReady ? "actor-card--drop" : "",
-          ]
-            .filter(Boolean)
-            .join(" ");
           return (
-            <button
+            <ActorCard
               key={actor.actorId}
-              type="button"
-              className={classes}
-              style={cardStyle(actor.actorId)}
-              ref={actor.self ? playerDrop.setNodeRef : undefined}
-              aria-label={
-                actor.self ? `主角 ${viewer.name}（${wornSummary(worn)}）` : `NPC ${label}`
-              }
-              data-actor-id={actor.actorId}
+              actor={actor}
+              label={actorLabel(actor, trueNames?.ofActor(actor.actorId))}
+              point={cardPoint(actor.actorId)}
+              dragging={dragging}
+              // 嵌在槽里时给卡面下沉阴影。
+              embedded={planned !== null && actor.self && !dragging}
+              viewerName={viewer.name}
+              worn={worn}
+              dropReady={dropReady}
               onPointerDown={(event) => beginDrag(event, actor.actorId)}
-              onClick={() =>
+              onOpen={() =>
                 openUnlessDragged(() => (actor.self ? onOpenPlayer() : onOpenNpc(actor)))
               }
-            >
-              {/* 玩家与 NPC 同一张卡，只多底下那三个槽的图标。 */}
-              {actor.self ? (
-                <PlayerCardFace name={viewer.name} worn={worn} />
-              ) : (
-                <NpcCardFace name={label} />
-              )}
-            </button>
+            />
+          );
+        })}
+
+        {/* 草稿牌排在所有卡之后：它压在卡上，排在前面就会被卡盖住。 */}
+        {stage.actors.map((actor) => {
+          const mine = dialogues.filter((entry) => entry.target === actor.token);
+          return mine.length === 0 ? null : (
+            <DialoguePile
+              key={actor.token}
+              target={actor.token}
+              targetLabel={actorLabel(actor, trueNames?.ofActor(actor.actorId))}
+              dialogues={mine}
+              style={pileStyle(actor.actorId)}
+              onOpen={() => openUnlessDragged(() => onOpenDialogues(actor))}
+            />
           );
         })}
       </div>

@@ -146,25 +146,75 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* 写那一句：输入占满上方，「确定」落在底部。 */
-.announce-detail {
+/* 写那一句（宣告与对话共用这一块）：输入占满上方，「确定」落在底部。 */
+.write-detail {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.announce-detail__field {
+.write-detail__field {
   flex: 1;
   min-height: 0;
 }
 
-.announce-detail__field textarea {
+.write-detail__field textarea {
   height: 100%;
   resize: none;
 }
 
-.announce-detail .detail-actions {
+.write-detail .detail-actions {
   margin-top: auto;
+}
+
+/* 一个人身上的对话草稿：卡片与画布上那些卡一样大，一行最多四张，多了往下排
+   （`.detail-info` 会滚）。 */
+.dialogue-drafts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(10px, 1.2vw, 16px);
+  align-content: start;
+}
+
+/* 与画布上的角色卡同一档缩放：卡骨、字号、比例都跟着它走。 */
+.dialogue-drafts .dialogue-draft {
+  --card-zoom: var(--stage-card-scale);
+  flex: none;
+  width: calc(var(--hand-card-w) * var(--stage-card-scale));
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.dialogue-draft__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+  font-size: calc(15px * var(--card-zoom));
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* 正被拖走的那一张：源位留个淡影，跟手的是浮层。 */
+.dialogue-draft--dragging {
+  opacity: 0.35;
+}
+
+/* 名单只有几张卡：版心按卡算（最多四张一行），不占满画布——右边那些在场卡
+   要一直看得见，拖一张过去换目标才瞄得准。高度也跟着内容走。 */
+.dialogue-list {
+  width: fit-content;
+  max-width: min(
+    calc(4 * var(--hand-card-w) * var(--stage-card-scale) + 3 * 16px + 2 * 26px + 8px),
+    calc(100% - 48px)
+  );
+  height: auto;
+  max-height: min(
+    600px,
+    calc(100% - var(--hand-card-w) * 1.4286 - var(--hand-bottom) - var(--hand-gap) - 20px)
+  );
 }
 
 .detail-side {

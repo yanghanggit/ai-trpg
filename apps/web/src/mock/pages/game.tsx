@@ -111,6 +111,12 @@ function MockStage({
       planMove={draftStore.planMove}
       planPickup={draftStore.planPickup}
       planAnnounce={draftStore.planAnnounce}
+      dialogues={{
+        plan: draftStore.planDialogue,
+        unplan: draftStore.unplanDialogue,
+        retarget: draftStore.retargetDialogues,
+        unplanAt: draftStore.unplanDialoguesAt,
+      }}
       addIdentity={draftStore.addIdentity}
       roster={roster}
       revealNames={revealNames}

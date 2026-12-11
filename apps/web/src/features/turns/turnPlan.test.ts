@@ -4,13 +4,18 @@ import {
   addIdentity,
   EMPTY_DRAFT,
   planAnnounce,
+  planDialogue,
   planMove,
   plannedAnnounceOf,
+  plannedDialoguesOf,
   plannedMoveOf,
   plannedPickupOf,
   planPickup,
   removePlanned,
+  retargetDialogues,
   unplanAnnounce,
+  unplanDialogue,
+  unplanDialoguesAt,
   unplanMove,
   unplanPickup,
 } from "./turnDraft";
@@ -106,6 +111,60 @@ describe("turnDraft", () => {
     expect(removePlanned(draft, "announce").actions.map((action) => action.kind)).toEqual(["move"]);
   });
 
+  it("说话与耳语各一格：对同一个人可以各放一条，换目标不丢已经写好的那句", () => {
+    const said = planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "别上楼" });
+    const both = planDialogue(said, { kind: "whisper", target: "#2", message: "在后门等我" });
+    expect(plannedDialoguesOf(both)).toEqual([
+      { kind: "say", target: "#2", message: "别上楼" },
+      { kind: "whisper", target: "#2", message: "在后门等我" },
+    ]);
+    // 同一种再放一次是整条替换，不是两行。
+    const again = planDialogue(both, { kind: "say", target: "#3", message: "别上楼" });
+    expect(plannedDialoguesOf(again)).toEqual([
+      { kind: "say", target: "#3", message: "别上楼" },
+      { kind: "whisper", target: "#2", message: "在后门等我" },
+    ]);
+  });
+
+  it("整摞换目标：挂在原来那个人身上的都跟着走，写好的都留着", () => {
+    const draft = planDialogue(
+      planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "别上楼" }),
+      { kind: "whisper", target: "#2", message: "在后门等我" },
+    );
+    expect(plannedDialoguesOf(retargetDialogues(draft, "#2", "#3"))).toEqual([
+      { kind: "say", target: "#3", message: "别上楼" },
+      { kind: "whisper", target: "#3", message: "在后门等我" },
+    ]);
+  });
+
+  it("撤一条只动那一条，整摞撤回只动那个人；别的计划原样留着", () => {
+    const draft = addIdentity(
+      planDialogue(
+        planDialogue(planMove(EMPTY_DRAFT, towerMove), {
+          kind: "say",
+          target: "#2",
+          message: "甲",
+        }),
+        { kind: "whisper", target: "#3", message: "乙" },
+      ),
+      "#2",
+      "卡尔",
+    );
+    const one = unplanDialogue(draft, "say");
+    expect(plannedDialoguesOf(one).map((entry) => entry.kind)).toEqual(["whisper"]);
+    expect(plannedMoveOf(one)?.stageId).toBe("st2");
+
+    expect(plannedDialoguesOf(unplanDialoguesAt(draft, "#2")).map((entry) => entry.kind)).toEqual([
+      "whisper",
+    ]);
+    expect(unplanDialoguesAt(draft, "#2").identities).toHaveLength(1);
+    // 按 key 撤也认同一格。
+    expect(removePlanned(draft, "dialogue:say").actions.map((action) => action.kind)).toEqual([
+      "move",
+      "dialogue",
+    ]);
+  });
+
   it("先占的赢：已经定了走，拾取就写不进来（反过来也一样）", () => {
     const moving = planMove(EMPTY_DRAFT, towerMove);
     expect(planPickup(moving, jarPickup)).toBe(moving);
@@ -156,6 +215,29 @@ describe("describePlan", () => {
     expect(plan.hint).toBe("这一回合留在原地，账照记");
   });
 
+  it("对话与非对话动作同车：键上按草稿顺序串成一句", () => {
+    const plan = describePlan(
+      planDialogue(planMove(EMPTY_DRAFT, towerMove), {
+        kind: "say",
+        target: "#2",
+        message: "别上楼",
+      }),
+      "free",
+    );
+    expect(plan.parts).toEqual(["去 守夜塔", "说话"]);
+    expect(plan.hint).toBe(
+      "从塔门出去，走到守夜塔；对这个人说一句，这一舞台上的人都听得见，结束本回合",
+    );
+  });
+
+  it("放下还没写：牌在人身上，但键上不说要说什么", () => {
+    const plan = describePlan(
+      planDialogue(EMPTY_DRAFT, { kind: "whisper", target: "#2", message: "  " }),
+      "free",
+    );
+    expect(plan.parts).toEqual(["等待"]);
+  });
+
   it("欠外观：键上只有这一回合真正会发生的事，攒下的那一趟不提", () => {
     const draft = draftWith({ move: towerMove, identities: [{ target: "#2", name: "卡尔" }] });
     const plan = describePlan(draft, "wearOnly");
@@ -203,6 +285,25 @@ describe("toRequest", () => {
     expect(toRequest(planAnnounce(EMPTY_DRAFT, "   "), "free")).toEqual({
       actions: [{ kind: "wait" }],
     });
+  });
+
+  it("对话按草稿顺序交出去，台词去掉两头的空白", () => {
+    const draft = planDialogue(
+      planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "  别上楼  " }),
+      { kind: "whisper", target: "#3", message: "在后门等我" },
+    );
+    expect(toRequest(draft, "free")).toEqual({
+      actions: [
+        { kind: "say", target: "#2", message: "别上楼" },
+        { kind: "whisper", target: "#3", message: "在后门等我" },
+      ],
+    });
+  });
+
+  it("放下还没写的那一句不交：空台词不是一句话", () => {
+    expect(
+      toRequest(planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "  " }), "free"),
+    ).toEqual({ actions: [{ kind: "wait" }] });
   });
 
   it("欠外观：提交的只有 wait，称呼搭车", () => {

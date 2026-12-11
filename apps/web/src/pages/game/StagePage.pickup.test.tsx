@@ -100,7 +100,7 @@ describe("StagePage：拾取做成叠放", () => {
   });
 
   it("动作牌也在手牌里：能点开，也在牌库总览里摊着", () => {
-    renderPickup();
+    renderPickup({ planned: null });
 
     const pickup = handCard(/^动作 拾取/);
     expect(pickup).toHaveAttribute("data-hand-card", "action:pickup");
@@ -108,5 +108,15 @@ describe("StagePage：拾取做成叠放", () => {
     fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
     const deck = screen.getByRole("dialog", { name: "牌库" });
     expect(within(deck).getByRole("button", { name: /^动作 拾取/ })).toBeInTheDocument();
+  });
+
+  it("已经落到那件道具上：手牌里就没有它了", () => {
+    renderPickup();
+
+    const hand = document.querySelector(".board__seats");
+    if (hand === null) {
+      throw new Error("找不到手牌带");
+    }
+    expect(within(hand as HTMLElement).queryByRole("button", { name: /^动作 拾取/ })).toBeNull();
   });
 });

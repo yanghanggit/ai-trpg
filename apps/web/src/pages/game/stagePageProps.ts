@@ -4,7 +4,13 @@ import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameView } from "../../features/games/useGameView";
 import type { StageRoster } from "../../features/games/useStageRoster";
-import type { DraftMove, DraftPickup, TurnDraft } from "../../features/turns/turnDraft";
+import type {
+  DialogueKind,
+  DraftDialogue,
+  DraftMove,
+  DraftPickup,
+  TurnDraft,
+} from "../../features/turns/turnDraft";
 
 /** 舞台页的对外接口：页面只吃投影与回调，取数与编排在外面。 */
 export type StagePageProps = {
@@ -32,6 +38,8 @@ export type StagePageProps = {
   planPickup?: (target: DraftPickup | null) => void;
   /** 桌上那句宣告：放下写一条空的，写进去才是一句对话，`null` 是撤回。 */
   planAnnounce?: (message: string | null) => void;
+  /** 对话草稿的四条路：落一条、撤一条、整摞换目标、整摞撤回。 */
+  dialogues?: StageDialogues;
   /** 记下或覆盖一个人的称呼；`target` 是地址，不是名字。 */
   addIdentity?: (target: string, name: string) => void;
   /** 清掉这一回合还没交出去的草稿（移动、拾取、宣告与称呼）。「复位」用它。 */
@@ -48,6 +56,18 @@ export type StagePageProps = {
 
 /** 播放键：按一下走一个人；编排在容器里跑。 */
 export type StagePlay = { pending: boolean; onStep: () => void };
+
+/**
+ * 说话与耳语各一格：落到人身上写一条，写什么在面板里。
+ *
+ * `target` 一律是那个人的地址（`token`）；整摞按「挂在谁身上」动手。
+ */
+export type StageDialogues = {
+  plan: (dialogue: DraftDialogue) => void;
+  unplan: (kind: DialogueKind) => void;
+  retarget: (from: string, to: string) => void;
+  unplanAt: (target: string) => void;
+};
 
 /** 换装：一次提交即落账，不烧回合；外观等「更新外观」那一次回合才重算。 */
 export type StageEquipment = {

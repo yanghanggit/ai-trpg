@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
+import type { DialogueKind } from "../../../features/turns/turnDraft";
 import { type Card, unhandledCard } from "../deck/card";
 import type { MapNode } from "../map/mapView";
 import type { MenuChoice } from "./MenuDialog";
@@ -45,6 +46,10 @@ export type Sheet =
   | { kind: "action"; actionKind: ViewerAction["kind"]; cardId?: string }
   // 写桌上那一句：只有桌上那张牌开这一层（手牌上那张是只读详情）。
   | { kind: "announce" }
+  // 某个人身上的对话草稿：一条就直接写，多了先看名单（名单再往上叠一层）。
+  | { kind: "dialogues"; target: string }
+  // 写其中一句：按 `kind` 重读，不留快照。
+  | { kind: "dialogue"; dialogueKind: DialogueKind }
   // 改名：从角色面板点进来，把这个人记成什么。
   | { kind: "rename"; actorId: string };
 
@@ -93,7 +98,12 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
   ) {
     return true;
   }
-  if (sheet.kind === "action" || sheet.kind === "announce") {
+  if (
+    sheet.kind === "action" ||
+    sheet.kind === "announce" ||
+    sheet.kind === "dialogue" ||
+    sheet.kind === "dialogues"
+  ) {
     return true;
   }
   return sheet.kind === "item" && sheet.from !== "deck";

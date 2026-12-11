@@ -26,11 +26,26 @@ export type DraftPickup = { anchor: string; item: string };
  */
 export type DraftAnnounce = { message: string };
 
+/** 这一句谁听得见：说话是这一舞台的人，耳语只有他。 */
+export type DialogueKind = "say" | "whisper";
+
+export function isDialogueKind(kind: string): kind is DialogueKind {
+  return kind === "say" || kind === "whisper";
+}
+
+/**
+ * 一条对话：`target` 是那个人的地址（`token`），空 message 是「牌放下了、还没写」。
+ *
+ * 说话与耳语各一格，都占对话额度，与非对话动作可以同车。
+ */
+export type DraftDialogue = { kind: DialogueKind; target: string; message: string };
+
 /** 一条动作：`key` 是清单上的身份（撤销按它找），也是列表的 React key。 */
 export type DraftAction =
   | { key: string; kind: "move"; move: DraftMove }
   | { key: string; kind: "pickup"; pickup: DraftPickup }
-  | { key: string; kind: "announce"; announce: DraftAnnounce };
+  | { key: string; kind: "announce"; announce: DraftAnnounce }
+  | { key: string; kind: "dialogue"; dialogue: DraftDialogue };
 
 /** 宣告只有一格：键固定，改写是替换而不是追加。 */
 const ANNOUNCE_KEY = "announce";
@@ -65,6 +80,15 @@ export function plannedAnnounceOf(draft: TurnDraft): DraftAnnounce | null {
 
 export function pickupKey(pickup: DraftPickup): string {
   return `pickup:${pickup.anchor}:${pickup.item}`;
+}
+
+export function dialogueKey(kind: DialogueKind): string {
+  return `dialogue:${kind}`;
+}
+
+/** 攒下的对话，按草稿顺序。 */
+export function plannedDialoguesOf(draft: TurnDraft): DraftDialogue[] {
+  return draft.actions.flatMap((entry) => (entry.kind === "dialogue" ? [entry.dialogue] : []));
 }
 
 /**
@@ -125,6 +149,51 @@ export function planAnnounce(draft: TurnDraft, message: string): TurnDraft {
 /** 撤回那一句：牌也一并取走。 */
 export function unplanAnnounce(draft: TurnDraft): TurnDraft {
   const actions = draft.actions.filter((entry) => entry.kind !== "announce");
+  return actions.length === draft.actions.length ? draft : { ...draft, actions };
+}
+
+/** 同一种只有一格：再放一次整条替换（换了目标也走它）。 */
+export function planDialogue(draft: TurnDraft, dialogue: DraftDialogue): TurnDraft {
+  const at = draft.actions.findIndex(
+    (entry) => entry.kind === "dialogue" && entry.dialogue.kind === dialogue.kind,
+  );
+  const action: DraftAction = { key: dialogueKey(dialogue.kind), kind: "dialogue", dialogue };
+  if (at === -1) {
+    return { ...draft, actions: [...draft.actions, action] };
+  }
+  const actions = [...draft.actions];
+  actions[at] = action;
+  return { ...draft, actions };
+}
+
+/** 撤一条：另一种不动。 */
+export function unplanDialogue(draft: TurnDraft, kind: DialogueKind): TurnDraft {
+  const actions = draft.actions.filter(
+    (entry) => !(entry.kind === "dialogue" && entry.dialogue.kind === kind),
+  );
+  return actions.length === draft.actions.length ? draft : { ...draft, actions };
+}
+
+/** 那一摞整组换目标：写好的那几句都留着。 */
+export function retargetDialogues(draft: TurnDraft, from: string, to: string): TurnDraft {
+  if (!draft.actions.some((entry) => entry.kind === "dialogue" && entry.dialogue.target === from)) {
+    return draft;
+  }
+  return {
+    ...draft,
+    actions: draft.actions.map((entry) =>
+      entry.kind === "dialogue" && entry.dialogue.target === from
+        ? { ...entry, dialogue: { ...entry.dialogue, target: to } }
+        : entry,
+    ),
+  };
+}
+
+/** 那一摞整组撤回。 */
+export function unplanDialoguesAt(draft: TurnDraft, target: string): TurnDraft {
+  const actions = draft.actions.filter(
+    (entry) => !(entry.kind === "dialogue" && entry.dialogue.target === target),
+  );
   return actions.length === draft.actions.length ? draft : { ...draft, actions };
 }
 

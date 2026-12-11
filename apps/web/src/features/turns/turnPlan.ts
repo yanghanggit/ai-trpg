@@ -10,6 +10,8 @@ import type { DraftAction, TurnDraft } from "./turnDraft";
 import {
   announceHint,
   announceLabel,
+  dialogueHint,
+  dialogueLabel,
   moveHint,
   moveLabel,
   pickupHint,
@@ -27,11 +29,18 @@ export type PlanView = {
 };
 
 /**
- * 一条动作这一回合交不交：放下还没写的宣告交不出去（服务端要非空 message），
+ * 一条动作这一回合交不交：放下还没写的宣告与对话交不出去（服务端要非空 message），
  * 其余照交。键上写什么、请求体发什么，都问这一处。
  */
 function submitted(entry: DraftAction): boolean {
-  return entry.kind !== "announce" || entry.announce.message.trim() !== "";
+  switch (entry.kind) {
+    case "announce":
+      return entry.announce.message.trim() !== "";
+    case "dialogue":
+      return entry.dialogue.message.trim() !== "";
+    default:
+      return true;
+  }
 }
 
 /** 键上那一段：顺序就是草稿里的顺序，不在读的时候重排。 */
@@ -43,6 +52,8 @@ function partOf(entry: DraftAction): string {
       return pickupLabel(entry.pickup);
     case "announce":
       return announceLabel();
+    case "dialogue":
+      return dialogueLabel(entry.dialogue);
   }
 }
 
@@ -54,6 +65,8 @@ function hintOf(entry: DraftAction): string {
       return pickupHint(entry.pickup);
     case "announce":
       return announceHint();
+    case "dialogue":
+      return dialogueHint(entry.dialogue);
   }
 }
 
@@ -101,6 +114,12 @@ function requestAction(action: DraftAction): PlayerAction {
       return { kind: "pickup", anchor: action.pickup.anchor, item: action.pickup.item };
     case "announce":
       return { kind: "announce", message: action.announce.message.trim() };
+    case "dialogue":
+      return {
+        kind: action.dialogue.kind,
+        target: action.dialogue.target,
+        message: action.dialogue.message.trim(),
+      };
   }
 }
 

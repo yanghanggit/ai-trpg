@@ -3,6 +3,7 @@ import type { ActionOrder } from "../../../features/action-order/useActionOrder"
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
 import type { TrueNames } from "../../../features/games/useStageRoster";
+import type { DraftDialogue } from "../../../features/turns/turnDraft";
 import { actorLabel } from "../actors/actorLabel";
 import NpcActorDetail from "../actors/NpcActorDetail";
 import PlayerActorDetail from "../actors/PlayerActorDetail";
@@ -18,6 +19,8 @@ import type { StageEquipment } from "../stagePageProps";
 import ActionDialog from "./ActionDialog";
 import AnnounceDialog from "./AnnounceDialog";
 import Dialog from "./Dialog";
+import DialogueDialog from "./DialogueDialog";
+import DialogueListDialog from "./DialogueListDialog";
 import ItemDialog from "./ItemDialog";
 import MenuDialog, { type MenuChoice } from "./MenuDialog";
 import OrderProjectionDialog from "./OrderProjectionDialog";
@@ -56,6 +59,12 @@ export type StageSheetsProps = {
     blockedReason: string | null;
     onConfirm: (message: string) => void;
   };
+  /** 对话草稿：各自挂在谁身上、写不写得动，以及「确定」往哪儿写。 */
+  dialogues: {
+    planned: readonly DraftDialogue[];
+    blockedReason: string | null;
+    onConfirm: (dialogue: DraftDialogue) => void;
+  };
   onOpen: (sheet: Sheet) => void;
   onClose: () => void;
   onChooseMenu: (choice: MenuChoice) => void;
@@ -82,6 +91,7 @@ export default function StageSheets({
   wornCard,
   pickup,
   announce,
+  dialogues,
   onOpen,
   onClose,
   onChooseMenu,
@@ -176,6 +186,45 @@ export default function StageSheets({
             blockedReason={announce.blockedReason}
             onConfirm={(message) => {
               announce.onConfirm(message);
+              onClose();
+            }}
+            onClose={onClose}
+          />
+        );
+      }
+      case "dialogues": {
+        const actor = stage.actors.find((entry) => entry.token === opened.target);
+        if (actor === undefined) {
+          return null;
+        }
+        return (
+          <DialogueListDialog
+            targetLabel={actorLabel(actor, trueNames?.ofActor(actor.actorId))}
+            dialogues={dialogues.planned.filter((entry) => entry.target === opened.target)}
+            blockedReason={dialogues.blockedReason}
+            onOpenOne={(kind) => onOpen({ kind: "dialogue", dialogueKind: kind })}
+            onClose={onClose}
+          />
+        );
+      }
+      case "dialogue": {
+        // 按 `kind` 重读：写完之后这一条才是新的那一句。
+        const dialogue = dialogues.planned.find((entry) => entry.kind === opened.dialogueKind);
+        const actor =
+          dialogue === undefined
+            ? undefined
+            : stage.actors.find((entry) => entry.token === dialogue.target);
+        if (dialogue === undefined || actor === undefined) {
+          return null;
+        }
+        return (
+          <DialogueDialog
+            kind={dialogue.kind}
+            message={dialogue.message}
+            targetLabel={actorLabel(actor, trueNames?.ofActor(actor.actorId))}
+            blockedReason={dialogues.blockedReason}
+            onConfirm={(message) => {
+              dialogues.onConfirm({ ...dialogue, message });
               onClose();
             }}
             onClose={onClose}

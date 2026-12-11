@@ -47,9 +47,7 @@ export default function AnnounceCard({
       onPointerMove={tap.move}
     >
       <span className="card__kind">宣告</span>
-      <span
-        className={blank ? "announce-card__text announce-card__text--blank" : "announce-card__text"}
-      >
+      <span className={blank ? "draft-card__text draft-card__text--blank" : "draft-card__text"}>
         {blank ? "还没写" : message}
       </span>
     </button>

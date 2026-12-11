@@ -1,4 +1,5 @@
 import {
+  type Collision,
   type CollisionDetection,
   type DragEndEvent,
   type DragMoveEvent,
@@ -9,18 +10,27 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo, useRef } from "react";
 import type { GameView } from "../../../features/games/useGameView";
+import { type DialogueKind, isDialogueKind } from "../../../features/turns/turnDraft";
 import { CardFace } from "../deck/CardFace";
 import { type ActionCard, type Card, wearableSlotOf } from "../deck/card";
-import { type DeckRows, HAND_ROW_DROP_ID, HAND_ROW_DROP_PREFIX } from "../deck/deck";
+import type { DeckRows } from "../deck/deck";
 import { useAnnounceDrag } from "../deck/useAnnounceDrag";
 import { useCoverDrag } from "../deck/useCoverDrag";
+import { type DialogueFace, useDialogueDrag } from "../deck/useDialogueDrag";
 import { type HandDeck, useHandDrag } from "../deck/useHandDrag";
 import { useWornDrag } from "../deck/useWornDrag";
 import { WornCardFace } from "../deck/WornCard";
+import { grabOffsetOf } from "./dragPoint";
 import {
+  ACTOR_TARGET_PREFIX,
   type AnchorItemTarget,
+  type DialogueDrag,
+  type DropFrame,
+  framesUnder,
+  isGeneralDrop,
+  isHandRow,
   PLAYER_CARD_DROP_ID,
   playerCardUnder,
   STAGE_SURFACE_DROP_ID,
@@ -29,7 +39,33 @@ import type { StagePoint } from "./stageView";
 
 type Item = GameView["viewer"]["items"][number];
 
-/** 两条拖动合成一份事件表：`DndContext` 只接一次，各自不认识的提前退出。 */
+/** 能被抓起来的东西：按下那一刻按它量牌心。 */
+const GRABBED =
+  "[data-hand-card], [data-announce-card], [data-dialogue-pile], [data-dialogue-card]";
+
+/** 落到人身上时，牌心可以离那张卡多远仍算「压到了」：压到边再让一点。 */
+const SNAP_PAD = 24;
+
+/** 这一下拖的是什么：前两种按「牌心」换一套落点，其余走老路。 */
+type Carrying = "dialogue" | "announce" | "other";
+
+function carryingOf(
+  data: { card?: Card; announce?: boolean; dialogue?: unknown } | undefined,
+): Carrying {
+  const card = data?.card;
+  if (
+    data?.dialogue !== undefined ||
+    (card?.type === "action" && isDialogueKind(card.action.kind))
+  ) {
+    return "dialogue";
+  }
+  if (data?.announce === true || (card?.type === "action" && card.action.kind === "announce")) {
+    return "announce";
+  }
+  return "other";
+}
+
+/** 五条拖动合成一份事件表：`DndContext` 只接一次，各自不认识的提前退出。 */
 export type SeatDragHandlers = {
   onDragStart: (event: DragStartEvent) => void;
   onDragOver: (event: DragOverEvent) => void;
@@ -42,11 +78,12 @@ export type SeatDrag = {
   sensors: ReturnType<typeof useSensors>;
   collisionDetection: CollisionDetection;
   handlers: SeatDragHandlers;
-  /** 此刻拖着的那张手牌 / 那一件 / 那张盖牌 / 桌上那张宣告。 */
+  /** 此刻拖着的那张手牌 / 那一件 / 那张盖牌 / 桌上那张宣告 / 那一摞对话。 */
   dragCard: Card | null;
   wornCard: Item | null;
   coverCard: Card | null;
   announceCard: ActionCard | null;
+  dialogueCard: DialogueFace | null;
   handPreview: DeckRows | null;
   dragSize: { width: number; height: number } | null;
   /** 这张手牌此刻能不能落到自己身上。 */
@@ -56,10 +93,10 @@ export type SeatDrag = {
 };
 
 /**
- * 牌桌上的四条拖动：手牌、身上的一件、锚点上的盖牌、桌上那张宣告。
+ * 牌桌上的五条拖动：手牌、身上的一件、锚点上的盖牌、桌上那张宣告、对话草稿。
  *
- * 落点优先级：玩家那张卡 → 行键 / 手牌行 → 画布底面。那张卡按真实矩形命中
- * （dnd-kit 忽略 transform，会偏半张卡）；画布底面排最后，别处命中时它什么都不算。
+ * 落点优先级：玩家那张卡 → 行键 / 手牌行 → 画布底面。那张卡按真实矩形命中；
+ * 画布底面排最后，别处命中时它什么都不算。
  */
 export function useSeatDrag({
   deck,
@@ -67,6 +104,7 @@ export function useSeatDrag({
   pinned,
   pickup,
   announce,
+  dialogue,
   onCover,
   onEquip,
   onUnequip,
@@ -90,6 +128,13 @@ export function useSeatDrag({
     onMove: (point: StagePoint) => void;
     onWithdraw: () => void;
   };
+  /** 说话与耳语：手牌上那张落到人身上写一条；草稿拖起来换目标 / 撤回。 */
+  dialogue: {
+    blocked: boolean;
+    onPlan: (kind: DialogueKind, token: string) => void;
+    onRetarget: (drag: DialogueDrag, to: string) => void;
+    onWithdraw: (drag: DialogueDrag) => void;
+  };
   /** 盖牌拖下来：落在别的道具上改拾，落在别处撤回。 */
   onCover: { onUnplan: () => void; onReplan: (target: AnchorItemTarget) => void };
   onEquip: (item: Item) => void;
@@ -97,22 +142,70 @@ export function useSeatDrag({
 }): SeatDrag {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
-  const collisionDetection = useMemo<CollisionDetection>(
-    () => (args) => {
-      // 桌上的宣告牌：只认画布底面与手牌行（换位置 / 拖回去撤回），别处都落不下。
-      const own = (args.active.data.current as { announce?: boolean } | undefined)?.announce;
-      if (own === true) {
-        return pointerWithin(args).filter(
-          (hit) =>
-            hit.id === STAGE_SURFACE_DROP_ID ||
-            hit.id === HAND_ROW_DROP_ID ||
-            String(hit.id).startsWith(HAND_ROW_DROP_PREFIX),
-        );
+  /** 按下那一刻牌心与指针的差：整场拖动都加它，落点一律按牌心算。 */
+  const grab = useRef<StagePoint | null>(null);
+  /** 碰撞回调里拿不到 `active.data`（只有 `onDragStart` 那一份有），种类在这里记一次。 */
+  const carrying = useRef<Carrying>("other");
+
+  const collisionDetection = useMemo<CollisionDetection>(() => {
+    /** 牌心此刻在屏幕的哪一点；指针不在了（键盘拖动）就是 `null`。 */
+    function centerAt(pointer: StagePoint | null): StagePoint | null {
+      if (pointer === null) {
+        return null;
       }
-      // 手牌里那张宣告：只有一个落点——画布底面，压在别的卡上也算落在画布上。
-      const active = (args.active.data.current as { card?: Card } | undefined)?.card;
-      if (active?.type === "action" && active.action.kind === "announce") {
-        return pointerWithin(args).filter((hit) => hit.id === STAGE_SURFACE_DROP_ID);
+      const offset = grab.current;
+      return offset === null ? pointer : { x: pointer.x + offset.x, y: pointer.y + offset.y };
+    }
+
+    /**
+     * 牌心压在哪些落点上，按 dnd-kit 认的那种命中交回（`over` 与高亮都从它来）。
+     *
+     * 框按元素此刻的真实矩形量：dnd-kit 那份反解掉了 transform，`translate(-50%, -50%)`
+     * 摆的卡会偏半张卡。
+     */
+    function hitsAt(
+      args: Parameters<CollisionDetection>[0],
+      center: StagePoint | null,
+      kinds: { actors?: boolean; hand?: boolean; surface?: boolean },
+    ): Collision[] {
+      if (center === null) {
+        return pointerWithin(args);
+      }
+      const pad = kinds.actors === true ? SNAP_PAD : 0;
+      const frames: DropFrame[] = [];
+      for (const container of args.droppableContainers) {
+        const id = String(container.id);
+        const picked =
+          (kinds.actors === true && id.startsWith(ACTOR_TARGET_PREFIX)) ||
+          (kinds.hand === true && isHandRow(id)) ||
+          (kinds.surface === true && id === STAGE_SURFACE_DROP_ID);
+        const node = container.node.current;
+        if (!picked || node === null) {
+          continue;
+        }
+        const rect = node.getBoundingClientRect();
+        frames.push({
+          id,
+          rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+        });
+      }
+      return framesUnder(frames, center, pad).flatMap((frame) => {
+        const container = args.droppableContainers.find((entry) => String(entry.id) === frame.id);
+        return container === undefined
+          ? []
+          : [{ id: frame.id, data: { droppableContainer: container, value: 0 } }];
+      });
+    }
+
+    return (args) => {
+      const center = centerAt(args.pointerCoordinates);
+      // 对话（手牌里那张 / 桌上那摞 / 面板里的一行）：只认人与手牌行。
+      if (carrying.current === "dialogue") {
+        return hitsAt(args, center, { actors: true, hand: true });
+      }
+      // 宣告：桌上那张换位置、手牌里那张放下，都只认画布底面；手牌行里照常排。
+      if (carrying.current === "announce") {
+        return hitsAt(args, center, { surface: true, hand: true });
       }
       const container = playerCardUnder(args.droppableContainers, args.pointerCoordinates);
       const card =
@@ -121,17 +214,14 @@ export function useSeatDrag({
           : { id: PLAYER_CARD_DROP_ID, data: { droppableContainer: container, value: 0 } };
       const hits = pointerWithin(args);
       const surface = hits.find((hit) => hit.id === STAGE_SURFACE_DROP_ID);
-      const rest = hits.filter(
-        (hit) => hit.id !== PLAYER_CARD_DROP_ID && hit.id !== STAGE_SURFACE_DROP_ID,
-      );
+      const rest = hits.filter((hit) => isGeneralDrop(String(hit.id)));
       return [
         ...(card === undefined ? [] : [card]),
         ...rest,
         ...(surface === undefined ? [] : [surface]),
       ];
-    },
-    [],
-  );
+    };
+  }, []);
 
   const {
     dragCard,
@@ -142,7 +232,7 @@ export function useSeatDrag({
     onDragMove,
     onDragEnd: onHandDragEnd,
     onDragCancel: onHandDragCancel,
-  } = useHandDrag({ deck, blocked, pinned, pickup, announce, onEquip });
+  } = useHandDrag({ deck, blocked, pinned, pickup, announce, dialogue, onEquip });
 
   /**
    * 身上那一件的拖动：与手牌共用同一个 `DndContext`，但各记各的状态。
@@ -171,6 +261,14 @@ export function useSeatDrag({
     onDragCancel: onAnnounceDragCancel,
   } = useAnnounceDrag(announce);
 
+  /** 对话草稿：整摞与单行两种粒度，落点判定同一条。 */
+  const {
+    dialogueCard,
+    onDragStart: onDialogueDragStart,
+    onDragEnd: onDialogueDragEnd,
+    onDragCancel: onDialogueDragCancel,
+  } = useDialogueDrag(dialogue);
+
   /** 此刻拖着的这张手牌能不能落到自己身上：能穿、且没被门禁挡住。 */
   const dropReady = !blocked && wearableSlotOf(dragCard) !== undefined;
 
@@ -193,6 +291,14 @@ export function useSeatDrag({
         </div>
       );
     }
+    if (dialogueCard !== null) {
+      return (
+        <div className="card card--action hand-overlay" style={dragSize ?? undefined}>
+          <span className="card__kind">{dialogueCard.kind}</span>
+          <span className="draft-card__text">{dialogueCard.text}</span>
+        </div>
+      );
+    }
     const card = dragCard ?? coverCard;
     if (card === null) {
       return null;
@@ -209,10 +315,13 @@ export function useSeatDrag({
     collisionDetection,
     handlers: {
       onDragStart: (event) => {
+        grab.current = grabOffsetOf(event.activatorEvent, GRABBED);
+        carrying.current = carryingOf(event.active.data.current);
         onHandDragStart(event);
         onWornDragStart(event);
         onCoverDragStart(event);
         onAnnounceDragStart(event);
+        onDialogueDragStart(event);
       },
       onDragOver,
       onDragMove,
@@ -221,18 +330,21 @@ export function useSeatDrag({
         onWornDragEnd(event);
         onCoverDragEnd(event);
         onAnnounceDragEnd(event);
+        onDialogueDragEnd(event);
       },
       onDragCancel: () => {
         onHandDragCancel();
         onWornDragCancel();
         onCoverDragCancel();
         onAnnounceDragCancel();
+        onDialogueDragCancel();
       },
     },
     dragCard,
     wornCard,
     coverCard,
     announceCard,
+    dialogueCard,
     handPreview,
     dragSize,
     dropReady,

@@ -1,8 +1,14 @@
 import type { DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent } from "@dnd-kit/core";
 import { useRef, useState } from "react";
 import type { GameView } from "../../../features/games/useGameView";
+import { type DialogueKind, isDialogueKind } from "../../../features/turns/turnDraft";
 import { centerOf, dropCenterOf } from "../stage/dragPoint";
-import { ACTOR_PORTRAIT_DROP_ID, type AnchorItemTarget, dropIntent } from "../stage/dropIntent";
+import {
+  ACTOR_PORTRAIT_DROP_ID,
+  type AnchorItemTarget,
+  type DialogueTarget,
+  dropIntent,
+} from "../stage/dropIntent";
 import type { StagePoint } from "../stage/stageView";
 import type { Card } from "./card";
 import {
@@ -30,7 +36,7 @@ export type HandDeck = {
  *
  * 正式牌库只在松手时动一次；拖动期间改的是 `handPreview`。
  * 落在自己身上（画布上的卡 / 详情里的立绘）交给 `onEquip`，落在锚点道具上写一条 pickup，
- * 宣告牌落在画布上是放下那一句，其余要么放弃、要么重排。
+ * 宣告牌落在画布上是放下那一句，说话与耳语落在那个人身上，其余要么放弃、要么重排。
  */
 export function useHandDrag({
   deck,
@@ -38,6 +44,7 @@ export function useHandDrag({
   pinned,
   pickup,
   announce,
+  dialogue,
   onEquip,
 }: {
   deck: HandDeck;
@@ -49,6 +56,8 @@ export function useHandDrag({
   pickup: { blocked: boolean; onPlan: (target: AnchorItemTarget) => void };
   /** 宣告牌落到画布上就是放下那一句：牌落在松手处，写草稿、开面板。 */
   announce: { blocked: boolean; onPlace: (point: StagePoint) => void };
+  /** 说话与耳语落在在场卡上：草稿记一条，写什么在面板里。 */
+  dialogue: { blocked: boolean; onPlan: (kind: DialogueKind, token: string) => void };
   onEquip: (item: Item) => void;
 }) {
   const [dragCard, setDragCard] = useState<Card | null>(null);
@@ -186,9 +195,12 @@ export function useHandDrag({
       return;
     }
     const overId = event.over === null ? null : String(event.over.id);
-    const overAnchorItem = (event.over?.data.current as { pickup?: AnchorItemTarget } | undefined)
-      ?.pickup;
-    // 穿上、写 pickup 与放弃都不是重排：先把行复位，再按意图走。
+    const overData = event.over?.data.current as
+      | { pickup?: AnchorItemTarget; dialogue?: DialogueTarget }
+      | undefined;
+    const overAnchorItem = overData?.pickup;
+    const overDialogue = overData?.dialogue;
+    // 穿上、写 pickup、放下与放弃都不是重排：先把行复位，再按意图走。
     const intent = dropIntent({
       overId,
       overAnchorItem: overAnchorItem ?? null,
@@ -196,6 +208,8 @@ export function useHandDrag({
       blocked,
       planBlocked: pickup.blocked,
       announceBlocked: announce.blocked,
+      overDialogue: overDialogue ?? null,
+      dialogueBlocked: dialogue.blocked,
     });
     if (intent !== "hand") {
       if (fromRow !== null) {
@@ -207,6 +221,11 @@ export function useHandDrag({
       }
       if (intent === "plan-pickup" && overAnchorItem !== undefined) {
         pickup.onPlan(overAnchorItem);
+      }
+      if (intent === "plan-dialogue" && overDialogue !== undefined) {
+        if (card.type === "action" && isDialogueKind(card.action.kind)) {
+          dialogue.onPlan(card.action.kind, overDialogue.token);
+        }
       }
       if (intent === "plan-announce") {
         const point = dropCenterOf(center, event);

@@ -34,8 +34,8 @@ export default function AnnounceDialog({
         </button>
       </header>
       <div className="detail-body detail-body--single">
-        <div className="detail-info announce-detail">
-          <div className="field announce-detail__field">
+        <div className="detail-info write-detail">
+          <div className="field write-detail__field">
             <textarea
               aria-label="要说的内容"
               rows={5}

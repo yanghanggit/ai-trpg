@@ -523,8 +523,8 @@
   user-select: none;
 }
 
-/* 卡面只放前三行，全文在面板里。 */
-.announce-card__text {
+/* 草稿牌的卡面只放前三行，全文在面板里。 */
+.draft-card__text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -536,7 +536,7 @@
 }
 
 /* 放下还没写：同一格换成一句灰字。 */
-.announce-card__text--blank {
+.draft-card__text--blank {
   color: var(--muted);
   font-weight: 400;
 }
@@ -544,6 +544,34 @@
 /* 正被拖走：源位留个淡影。 */
 .announce-card--dragging {
   opacity: 0.35;
+}
+
+/* 压在目标身上那一摞对话草稿：几何与屉里那张盖牌同一套（见 `.card-stack`）；
+   位置由 `StageCanvas` 给，跟着卡走。 */
+.stage-canvas .dialogue-pile {
+  --card-zoom: var(--stage-card-scale);
+  /* 只换投影那一层：牌背是 `--stack-back`，压在它下面一起画（见 `.card-stack`）。 */
+  --card-shadow: 0 20px 38px rgb(0 0 0 / 55%);
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(7deg);
+  border-color: rgb(224 163 92 / 55%);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+/* 悬上去抬一点：transform 已经用来转了，这里接着写。 */
+.stage-canvas .dialogue-pile:hover,
+.stage-canvas .dialogue-pile:focus {
+  transform: translate(-50%, -50%) rotate(7deg) translateY(-3px);
+}
+
+/* 正被拖走：源位留个淡影，跟手的是浮层。 */
+.stage-canvas .dialogue-pile--dragging,
+.stage-canvas .dialogue-pile--dragging:hover {
+  opacity: 0.3;
+  transform: translate(-50%, -50%) rotate(7deg);
+  box-shadow: none;
 }
 
 /* 画布内固定位置的几颗键：顺位投影 + 舞台 ⇄ 世界地图在右上，复位在左上。

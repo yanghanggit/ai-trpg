@@ -28,3 +28,22 @@ export function dropCenterOf(start: StagePoint | null, event: DragEndEvent): Sta
   }
   return { x: start.x + event.delta.x, y: start.y + event.delta.y };
 }
+
+/** 指针在屏幕上的哪一点；不是指针事件（键盘拖动等）就是 `null`。 */
+export function pointerOf(event: Event | null | undefined): StagePoint | null {
+  return event instanceof MouseEvent ? { x: event.clientX, y: event.clientY } : null;
+}
+
+/**
+ * 按下那一刻牌心与指针的差：整场拖动都加它，落点按牌心算。
+ *
+ * 牌比指头大：抓边按下时指针在卡外，按牌心算才和看到的一致。
+ */
+export function grabOffsetOf(event: Event, selector: string): StagePoint | null {
+  const center = centerOf(cardNodeOf(event, selector));
+  const pointer = pointerOf(event);
+  if (center === null || pointer === null) {
+    return null;
+  }
+  return { x: center.x - pointer.x, y: center.y - pointer.y };
+}

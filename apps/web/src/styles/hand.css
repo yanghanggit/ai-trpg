@@ -370,15 +370,17 @@
   box-shadow: 0 24px 48px rgb(0 0 0 / 60%);
 }
 
-/* 身上的一件在拖：手牌行就是它的落点，先把整行框出来。
-   框画在光晕留白的内侧：就是卡片实际占的那块地方，不是滚动容器外面那一圈。 */
+/* 有牌要拖回来：手牌行就是它的落点，先把整行框出来。
+   框比卡片大一圈（`--frame-gap`）：抬起来、放大一点也不出框。 */
 .board__row--drop-target {
+  --frame-gap: 12px;
   position: relative;
 }
 
 .board__row--drop-target::before {
   position: absolute;
-  inset: calc(var(--card-halo) + var(--card-lift)) var(--card-halo) var(--hand-bottom);
+  inset: calc(var(--card-halo) + var(--card-lift) - var(--frame-gap))
+    calc(var(--card-halo) - var(--frame-gap)) calc(var(--hand-bottom) - var(--frame-gap));
   border: 1px dashed rgb(224 163 92 / 45%);
   border-radius: 14px;
   content: "";

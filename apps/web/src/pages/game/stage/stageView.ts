@@ -71,9 +71,12 @@ const CARD_TRAY_GAP = 56;
 /** 屉的内边距与道具卡之间的缝。 */
 const TRAY_PAD = 12;
 const TRAY_GAP = 12;
-/** 盖牌预留：与 CSS 的 `--cover-dx` / `--cover-dy` / `--cover-slack` 同一组数，屉的盒子要含它。 */
-const COVER_DX = 0.2;
-const COVER_DY = 0.5;
+/**
+ * 盖牌预留：与 CSS 的 `--cover-dx` / `--cover-dy` / `--cover-slack` 同一组数，屉的盒子要含它。
+ * 对话草稿压在卡上的偏移用同一组（见 `StageCanvas` 的 `pileStyle`）。
+ */
+export const COVER_DX = 0.2;
+export const COVER_DY = 0.5;
 const COVER_SLACK = 0.1;
 const COVER_RIGHT = (COVER_DX + COVER_SLACK) * STAGE_CARD_SIZE.width;
 const COVER_BOTTOM = (COVER_DY + COVER_SLACK) * STAGE_CARD_SIZE.width;

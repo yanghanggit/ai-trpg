@@ -1,4 +1,4 @@
-import type { DraftMove, DraftPickup } from "./turnDraft";
+import type { DraftDialogue, DraftMove, DraftPickup } from "./turnDraft";
 
 /**
  * 攒下的那一趟怎么说：画布与浮窗说「通着 / 封着」（`pages/game/stage/passageWords.ts`），
@@ -38,4 +38,21 @@ export function announceLabel(): string {
 /** 说给谁听：这一舞台上的人，不指名。 */
 export function announceHint(): string {
   return "向这一舞台上的人公开说一句";
+}
+
+/** 对话那一句：键上的那一段。 */
+export function dialogueLabel(dialogue: DraftDialogue): string {
+  return dialogue.kind === "say" ? "说话" : "耳语";
+}
+
+/** 这一句写了什么：放下还没写就说「还没写」。 */
+export function dialogueText(dialogue: DraftDialogue): string {
+  return dialogue.message.trim() === "" ? "还没写" : dialogue.message.trim();
+}
+
+/** 说给谁听：公开的，还是只有那一个人。 */
+export function dialogueHint(dialogue: DraftDialogue): string {
+  return dialogue.kind === "say"
+    ? "对这个人说一句，这一舞台上的人都听得见"
+    : "对这个人说一句，只有他听得见";
 }

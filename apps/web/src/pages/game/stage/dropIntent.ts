@@ -1,7 +1,12 @@
+import { type DialogueKind, isDialogueKind } from "../../../features/turns/turnDraft";
 import { type Card, wearableSlotOf } from "../deck/card";
 import { HAND_ROW_DROP_ID, HAND_ROW_DROP_PREFIX } from "../deck/deck";
+import type { StagePoint } from "./stageView";
 
-/** 手牌落点的 id 与判定：落到自己身上是穿上，落到画布底面是放弃，其余交给手牌行。 */
+/**
+ * 落点的 id 与判定：落到自己身上是穿上、落到人身上是说话、落到锚点道具上是拾取、
+ * 落到画布底面是放弃，其余交给手牌行。
+ */
 
 /** 角色详情里的立绘：落到这儿也是穿上。 */
 export const ACTOR_PORTRAIT_DROP_ID = "actor-portrait";
@@ -13,16 +18,51 @@ export const ANNOUNCE_DRAG_ID = "stage-announce";
 export const PLAYER_CARD_DROP_ID = "stage-player-card";
 
 /**
+ * 画布上的在场卡（自己的那张除外）：落到它上面就是给这个人说话。
+ *
+ * 自己不接对话：`say` / `whisper` 的目标名单里本就没有自己。
+ */
+export const ACTOR_TARGET_PREFIX = "stage-actor:";
+
+export function actorTargetDropId(actorId: string): string {
+  return `${ACTOR_TARGET_PREFIX}${actorId}`;
+}
+
+/** 落点上那张卡说的是哪一个人：`token` 是可提交的地址。 */
+export type DialogueTarget = { token: string };
+
+/** 桌上那摞对话草稿：整组拖走（换目标 / 撤回）。 */
+export function dialoguePileDragId(token: string): string {
+  return `dialogue-pile:${token}`;
+}
+
+/** 列表面板里的一张：只拖那一张。 */
+const DIALOGUE_CARD_PREFIX = "dialogue-card:";
+
+export function dialogueCardDragId(kind: DialogueKind): string {
+  return `${DIALOGUE_CARD_PREFIX}${kind}`;
+}
+
+/** 被拖起来的是哪一份对话草稿：整摞没有 `kind`，列表里的一张有。 */
+export type DialogueDrag = { from: string; kind?: DialogueKind };
+
+/**
  * 画布底面：别的牌没落到卡上 = 放弃；宣告牌只有这一个落点（放上去就是放下那一句）。
  * 手牌行的落区伸进画布一截，需要这一层兜住。
  */
 export const STAGE_SURFACE_DROP_ID = "stage-surface";
 
 /**
- * `equip` 真的提交；`plan-pickup` / `plan-announce` 写一条草稿；
+ * `equip` 真的提交；`plan-pickup` / `plan-announce` / `plan-dialogue` 写一条草稿；
  * `discard` 这次拖动作废；`hand` 交给手牌行那套重排。
  */
-export type DropIntent = "equip" | "discard" | "hand" | "plan-pickup" | "plan-announce";
+export type DropIntent =
+  | "equip"
+  | "discard"
+  | "hand"
+  | "plan-pickup"
+  | "plan-announce"
+  | "plan-dialogue";
 
 /** 锚点上的一件道具：服务端按锚点标签与道具名寻址，所以这里存的就是这两个字。 */
 export type AnchorItemTarget = { anchor: string; item: string };
@@ -40,6 +80,8 @@ export function dropIntent(args: {
   overId: string | null;
   /** 指针底下那张锚点道具：pickup 牌唯一的去向。 */
   overAnchorItem: AnchorItemTarget | null;
+  /** 指针底下那张在场卡：说话与耳语牌唯一的去向。 */
+  overDialogue: DialogueTarget | null;
   card: Card | undefined;
   /** 换装此刻被挡住（不是自己的回合 / 正在提交 / 内容没声明这个动作）。 */
   blocked: boolean;
@@ -47,14 +89,33 @@ export function dropIntent(args: {
   planBlocked: boolean;
   /** 放下宣告此刻被挡住（不是自己的回合 / 外观待更新 / 正在提交）。 */
   announceBlocked: boolean;
+  /** 放下对话此刻被挡住（不是自己的回合 / 外观待更新 / 正在提交）。 */
+  dialogueBlocked: boolean;
 }): DropIntent {
-  const { overId, overAnchorItem, card, blocked, planBlocked, announceBlocked } = args;
+  const {
+    overId,
+    overAnchorItem,
+    overDialogue,
+    card,
+    blocked,
+    planBlocked,
+    announceBlocked,
+    dialogueBlocked,
+  } = args;
   if (overId === null) {
     return "discard";
+  }
+  // 落回手牌行永远是「放回手牌」：哪一张都排得动，能不能进第二行由 `pinned` 管。
+  if (isHandRow(overId)) {
+    return "hand";
   }
   // 宣告牌只有画布底面一个落点：压在别的卡上也算落在画布上。
   if (card?.type === "action" && card.action.kind === "announce") {
     return overId === STAGE_SURFACE_DROP_ID && !announceBlocked ? "plan-announce" : "discard";
+  }
+  // 说话与耳语只认人：落到画布别处就是什么也没发生，牌回手牌。
+  if (card?.type === "action" && isDialogueKind(card.action.kind)) {
+    return overDialogue !== null && !dialogueBlocked ? "plan-dialogue" : "discard";
   }
   if (overAnchorItem !== null && card?.type === "action" && card.action.kind === "pickup") {
     return planBlocked ? "discard" : "plan-pickup";
@@ -66,6 +127,60 @@ export function dropIntent(args: {
     return "discard";
   }
   return "hand";
+}
+
+/** 落点此刻占的框：屏幕坐标，四条边。 */
+export type DropRect = { left: number; top: number; right: number; bottom: number };
+
+/** 一个落点与它此刻的框。 */
+export type DropFrame = { id: string; rect: DropRect };
+
+/**
+ * 牌心压在哪些落点上：框放宽 `pad`（压到边就算），几个都中时按中心距离从近到远。
+ *
+ * 按牌心而不按指针：牌比指头大，玩家看的是这张牌压没压到那个人。
+ */
+export function framesUnder(
+  frames: readonly DropFrame[],
+  center: StagePoint,
+  pad: number,
+): DropFrame[] {
+  return frames
+    .map((frame) => ({ frame, distance: centerDistance(frame.rect, center) }))
+    .filter(({ frame }) => inside(frame.rect, center, pad))
+    .sort((left, right) => left.distance - right.distance)
+    .map(({ frame }) => frame);
+}
+
+function inside(rect: DropRect, point: StagePoint, pad: number): boolean {
+  return (
+    point.x >= rect.left - pad &&
+    point.x <= rect.right + pad &&
+    point.y >= rect.top - pad &&
+    point.y <= rect.bottom + pad
+  );
+}
+
+function centerDistance(rect: DropRect, point: StagePoint): number {
+  return Math.hypot(point.x - (rect.left + rect.right) / 2, point.y - (rect.top + rect.bottom) / 2);
+}
+
+/**
+ * 一般的拖动（道具、盖牌、身上的一件）能不能落在它上面。
+ *
+ * 在场卡只接对话；画布底面与玩家那张卡各有各的处理，都不在这一档里。
+ */
+export function isGeneralDrop(id: string): boolean {
+  return (
+    id !== PLAYER_CARD_DROP_ID &&
+    id !== STAGE_SURFACE_DROP_ID &&
+    !id.startsWith(ACTOR_TARGET_PREFIX)
+  );
+}
+
+/** 指针底下是不是手牌行（行本身或某一条行键）：几条拖动共用这一条判断。 */
+export function isHandRow(overId: string | null): boolean {
+  return overId === HAND_ROW_DROP_ID || (overId?.startsWith(HAND_ROW_DROP_PREFIX) ?? false);
 }
 
 /**
@@ -82,11 +197,33 @@ export function announceDropIntent(args: {
   if (args.blocked || args.overId === null) {
     return "cancel";
   }
-  const over = args.overId;
-  if (over === HAND_ROW_DROP_ID || over.startsWith(HAND_ROW_DROP_PREFIX)) {
+  if (isHandRow(args.overId)) {
     return "withdraw";
   }
-  return over === STAGE_SURFACE_DROP_ID ? "move" : "cancel";
+  return args.overId === STAGE_SURFACE_DROP_ID ? "move" : "cancel";
+}
+
+/**
+ * 对话草稿被拖起来（桌上那摞整组，或列表面板里的一张）：
+ * 拖回手牌是撤回，落到别人身上是换目标，别处什么也不做。
+ */
+export type DialogueDropIntent = "retarget" | "withdraw" | "cancel";
+
+export function dialogueDropIntent(args: {
+  overId: string | null;
+  overDialogue: DialogueTarget | null;
+  /** 这一拖原来挂在谁身上：落回他自己身上等于没动。 */
+  from: string;
+  /** 此刻能不能动它（正在提交 / 这一身还欠外观）：不能动就原样留着。 */
+  blocked: boolean;
+}): DialogueDropIntent {
+  if (args.blocked) {
+    return "cancel";
+  }
+  if (args.overDialogue !== null) {
+    return args.overDialogue.token === args.from ? "cancel" : "retarget";
+  }
+  return isHandRow(args.overId) ? "withdraw" : "cancel";
 }
 
 /**

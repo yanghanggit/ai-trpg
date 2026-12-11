@@ -1,17 +1,22 @@
 import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { RotateCcw } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameView } from "../../features/games/useGameView";
 import { trueNamesIn } from "../../features/games/useStageRoster";
+import type { PlayerAction } from "../../features/turns/api";
 import { describeStep } from "../../features/turns/stepWords";
 import {
+  type DialogueKind,
   EMPTY_DRAFT,
   plannedAnnounceOf,
+  plannedDialoguesOf,
   plannedMoveOf,
   plannedPickupOf,
 } from "../../features/turns/turnDraft";
 import { describePlan, type TurnMode } from "../../features/turns/turnPlan";
-import { type ActionCard, cardsOf } from "./deck/card";
+import type { StageActor } from "./actors/actorLabel";
+import { actionCard, cardsOf } from "./deck/card";
 import HandRow from "./deck/HandRow";
 import { useDeck } from "./deck/useDeck";
 import { useRevealCard } from "./deck/useRevealCard";
@@ -23,6 +28,7 @@ import { StageEdgeTabs, StageNotice } from "./StageChrome";
 import type { MenuChoice } from "./sheets/MenuDialog";
 import StageSheets from "./sheets/StageSheets";
 import { MENU_SHEETS, openedHandCardId, useSheets } from "./sheets/useSheets";
+import type { DialogueDrag } from "./stage/dropIntent";
 import StageBubbles from "./stage/StageBubbles";
 import StageCanvas from "./stage/StageCanvas";
 import { type PassageHit, type StagePoint, worldPointAt } from "./stage/stageView";
@@ -35,6 +41,12 @@ import type { StagePageProps } from "./stagePageProps";
 
 type Item = GameView["viewer"]["items"][number];
 type Anchor = GameView["stage"]["anchors"][number];
+
+/** 清单里那一张动作牌的面：这张牌已经在桌上，所以不从手牌里找。 */
+function actionCardOf(actions: readonly ViewerAction[] | undefined, kind: PlayerAction["kind"]) {
+  const action = actions?.find((entry) => entry.kind === kind);
+  return action === undefined ? null : actionCard(action);
+}
 
 /**
  * 换装后自动弹泡泡：目前关着，机制在（`useAppearanceBubble` + `StageBubbles`）。
@@ -61,6 +73,7 @@ export default function StagePage({
   planMove,
   planPickup,
   planAnnounce,
+  dialogues,
   addIdentity,
   discardDraft,
   roster,
@@ -78,7 +91,39 @@ export default function StagePage({
   const [canvasView, setCanvasView] = useState<"stage" | "map">("stage");
   const { stage } = view;
   const viewer = view.viewer;
-  const cards = useMemo(() => cardsOf(viewer.items, actions), [viewer.items, actions]);
+  /** 这一回合打算走的那一趟：它与拾取、换装互斥，非对话动作只有一格。 */
+  const plannedMove = plannedMoveOf(draft);
+  /** 这一回合打算拾起的那一件：同一格，与走互斥。 */
+  const plannedPickup = plannedPickupOf(draft);
+  /** 这一回合要公开说的那一句：放下还没写就是空串。 */
+  const announced = plannedAnnounceOf(draft);
+  /** 这一回合要说的那几句：按草稿顺序，各自挂在谁身上由 `target` 说。 */
+  const plannedDialogues = useMemo(() => plannedDialoguesOf(draft), [draft]);
+  /**
+   * 已经放到桌上的那几张牌：牌在桌上，手牌里就没有——拾取、宣告、说话与耳语同理。
+   * 拖回手牌时它们才回来。
+   */
+  const placedKinds = useMemo(() => {
+    const kinds = new Set<string>();
+    if (plannedPickup !== null) {
+      kinds.add("pickup");
+    }
+    if (announced !== null) {
+      kinds.add("announce");
+    }
+    for (const entry of plannedDialogues) {
+      kinds.add(entry.kind);
+    }
+    return kinds;
+  }, [plannedPickup, announced, plannedDialogues]);
+  const cards = useMemo(
+    () =>
+      cardsOf(
+        viewer.items,
+        actions?.filter((action) => !placedKinds.has(action.kind)),
+      ),
+    [viewer.items, actions, placedKinds],
+  );
   // 动作牌也进整理，但只能待在第一行：钉住的 id 交给 `useDeck`。
   const deck = useDeck(cards.all, cards.pinned);
   const pinnedIds = useMemo(() => new Set(cards.pinned), [cards]);
@@ -101,12 +146,6 @@ export default function StagePage({
   const wearsPending = viewer.appearanceStale;
   /** 这一下圆键是不是「交出去」：只有轮到自己、且这一身还欠外观时才是。 */
   const wearSubmit = wearsPending && myTurn;
-  /** 这一回合打算走的那一趟：它与拾取、换装互斥，非对话动作只有一格。 */
-  const plannedMove = plannedMoveOf(draft);
-  /** 这一回合打算拾起的那一件：同一格，与走互斥。 */
-  const plannedPickup = plannedPickupOf(draft);
-  /** 这一回合要公开说的那一句：放下还没写就是空串。 */
-  const announced = plannedAnnounceOf(draft);
   /** 卡与牌的定位：放在这一层是因为画布会随「舞台 ⇄ 世界地图」卸载。 */
   const stageLayout = useStageLayout(stage);
   /** 视口平移量，同理由这一层持有；换一间屋子才回中央。 */
@@ -115,11 +154,10 @@ export default function StagePage({
   const surface = useRef<HTMLElement | null>(null);
   /** 桌上那张牌落在哪：有这一句、也摆过，才有位置。 */
   const announceAt = announced === null ? null : stageLayout.announce;
-  /** 清单里没有 pickup 时不摆这张牌，也就写不出这条计划。 */
-  const pickupCard = cards.actions.find((card) => card.action.kind === "pickup") ?? null;
+  /** 清单里没有 pickup 时不摆这张牌，也就写不出这条计划。它在桌上，所以从清单取面。 */
+  const pickupCard = actionCardOf(actions, "pickup");
   /** 清单里那张「宣告」：桌上那张牌的面与拖动时的浮层都读它。 */
-  const announceCard: ActionCard | null =
-    cards.actions.find((card) => card.action.kind === "announce") ?? null;
+  const announceCard = actionCardOf(actions, "announce");
   /**
    * 换装的门：轮不到我、这一回合已定了要走、正在提交、内容没声明，都不许动穿戴。
    * 不是自己的回合时这一屏一律只读，那也不是错误，所以只写在提示上，不弹红字。
@@ -148,12 +186,11 @@ export default function StagePage({
   /** 卸下被挡住时的那一句：轮不到我优先，其次是内容没声明。已装备件的悬停提示与明细里的那颗键都读它。 */
   const wornReason = wearBlocked ? (offTurnNote ?? wearNote ?? "此刻不能换装") : null;
   /**
-   * 放下宣告的门：与换装同一套（不是自己的回合、正在提交、这一身还欠外观）。
-   * 不与走、拾取互斥——它占的是对话额度，两者可以同车。
+   * 写一句对话的门：不是自己的回合、正在提交、这一身还欠外观，都不许写。
+   * 宣告、说话、耳语都占对话额度，所以三者读同一份，也都不与走、拾取互斥。
    */
-  const announceBlocked =
-    planAnnounce === undefined || offTurnNote !== null || wearSubmit || (play?.pending ?? false);
-  const announceNote = !announceBlocked
+  const writeBlocked = offTurnNote !== null || wearSubmit || (play?.pending ?? false);
+  const writeNote = !writeBlocked
     ? null
     : (offTurnNote ??
       (wearSubmit
@@ -161,6 +198,10 @@ export default function StagePage({
         : play?.pending === true
           ? "正在提交这一回合"
           : "此刻不能写"));
+  const announceBlocked = planAnnounce === undefined || writeBlocked;
+  const announceNote = announceBlocked ? (writeNote ?? "此刻不能写") : null;
+  const dialogueBlocked = dialogues === undefined || writeBlocked;
+  const dialogueNote = dialogueBlocked ? (writeNote ?? "此刻不能写") : null;
 
   const seat = useSeatDrag({
     deck,
@@ -188,9 +229,22 @@ export default function StagePage({
       onMove: moveAnnounce,
       onWithdraw: withdrawAnnounce,
     },
+    dialogue: {
+      blocked: dialogueBlocked,
+      onPlan: planDialogueAt,
+      onRetarget: retargetDialogue,
+      onWithdraw: withdrawDialogue,
+    },
     onEquip: (item) => void equipItem(item),
     onUnequip: (item) => void unequipItem(item),
   });
+
+  /**
+   * 这一行此刻接得住这一拖：身上的一件、桌上那张宣告、那一摞对话都拖得回来。
+   * 得在松手之前说，所以按「拖着什么」点亮，不按 `over`。
+   */
+  const receivingHand =
+    seat.wornCard !== null || seat.announceCard !== null || seat.dialogueCard !== null;
 
   /** 改名也是这一回合的行动：同样等轮到自己。 */
   const renameBlocked = offTurnNote;
@@ -280,6 +334,60 @@ export default function StagePage({
   function withdrawAnnounce() {
     planAnnounce?.(null);
     stageLayout.unplaceAnnounce();
+  }
+
+  /** 落到某个人身上：写这一条并接着写那一句；已经写过的留着，只换目标。 */
+  function planDialogueAt(kind: DialogueKind, target: string) {
+    const written = plannedDialogues.find((entry) => entry.kind === kind)?.message ?? "";
+    dialogues?.plan({ kind, target, message: written });
+    openLayer({ kind: "dialogue", dialogueKind: kind });
+  }
+
+  /**
+   * 名单与那一摞是同一件东西：那个人身上的草稿没了（撤走 / 全换到别人身上），
+   * 名单也就没有内容，跟着关掉。
+   */
+  useEffect(() => {
+    if (topSheet?.kind !== "dialogues") {
+      return;
+    }
+    if (plannedDialogues.some((entry) => entry.target === topSheet.target)) {
+      return;
+    }
+    close();
+  }, [topSheet, plannedDialogues, close]);
+
+  /** 点开一个人身上的草稿：一条就直接是那一句，两条先看名单。 */
+  function openDialoguesOf(actor: StageActor) {
+    const mine = plannedDialogues.filter((entry) => entry.target === actor.token);
+    const only = mine[0];
+    if (only === undefined) {
+      return;
+    }
+    if (mine.length === 1) {
+      openLayer({ kind: "dialogue", dialogueKind: only.kind });
+      return;
+    }
+    openLayer({ kind: "dialogues", target: actor.token });
+  }
+
+  /** 草稿被拖到别人身上：整摞一起换，单条只换那一条。 */
+  function retargetDialogue(drag: DialogueDrag, to: string) {
+    if (drag.kind === undefined) {
+      dialogues?.retarget(drag.from, to);
+      return;
+    }
+    const written = plannedDialogues.find((entry) => entry.kind === drag.kind)?.message ?? "";
+    dialogues?.plan({ kind: drag.kind, target: to, message: written });
+  }
+
+  /** 拖回手牌：整摞一起撤，单条只撤那一条。 */
+  function withdrawDialogue(drag: DialogueDrag) {
+    if (drag.kind === undefined) {
+      dialogues?.unplanAt(drag.from);
+      return;
+    }
+    dialogues?.unplan(drag.kind);
   }
 
   /** 画布上松手：先落位；自己的卡嵌进通着的卡槽才写计划，落到空地则收回。 */
@@ -434,6 +542,8 @@ export default function StagePage({
                   : { at: announceAt, message: announced?.message ?? "", card: announceCard }
               }
               onOpenAnnounce={() => openLayer({ kind: "announce" })}
+              dialogues={plannedDialogues}
+              onOpenDialogues={openDialoguesOf}
             />
           )}
 
@@ -492,7 +602,7 @@ export default function StagePage({
               ghost={seat.dragCard}
               activeId={activeHandId}
               dragSize={seat.dragSize}
-              receivingWorn={seat.wornCard !== null}
+              receiving={receivingHand}
               onOpenCard={openHandCard}
             />
 
@@ -542,6 +652,11 @@ export default function StagePage({
             pickup={{
               planned: plannedPickup,
               onUnplan: planPickup === undefined ? undefined : () => planPickup(null),
+            }}
+            dialogues={{
+              planned: plannedDialogues,
+              blockedReason: dialogueNote,
+              onConfirm: (dialogue) => dialogues?.plan(dialogue),
             }}
             announce={{
               message: announced?.message ?? "",

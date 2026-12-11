@@ -5,9 +5,14 @@ import { actionCard, itemCard } from "../deck/card";
 import { HAND_ROW_DROP_ID, HAND_ROW_DROP_PREFIX } from "../deck/deck";
 import {
   ACTOR_PORTRAIT_DROP_ID,
+  actorTargetDropId,
   announceDropIntent,
   coverDropIntent,
+  type DropFrame,
+  dialogueDropIntent,
   dropIntent,
+  framesUnder,
+  isGeneralDrop,
   PLAYER_CARD_DROP_ID,
   playerCardUnder,
   STAGE_SURFACE_DROP_ID,
@@ -43,11 +48,29 @@ const announce = actionCard({
   source: { kind: "innate" },
   maxTargets: 1,
 });
+/** 说话牌：唯一的落点是一张在场卡。 */
+const say = actionCard({
+  kind: "say",
+  name: "说话",
+  summary: "对目标公开说话",
+  source: { kind: "innate" },
+  maxTargets: 1,
+});
+/** 指针底下那张在场卡：`token` 是可提交的地址。 */
+const told = { token: "#2" };
+
 /** 指针底下的那一件：锚点标签与道具名就是服务端要的两个字。 */
 const anchorItem = { anchor: "柜台", item: "短刀" };
 
 /** 一顶「没被门禁挡住」的默认；只测「这一下落在哪儿」时用它。 */
-const open = { blocked: false, overAnchorItem: null, planBlocked: false, announceBlocked: false };
+const open = {
+  blocked: false,
+  overAnchorItem: null,
+  overDialogue: null,
+  planBlocked: false,
+  announceBlocked: false,
+  dialogueBlocked: false,
+};
 
 describe("dropIntent", () => {
   it("拖到自己身上：能穿就是穿上", () => {
@@ -110,12 +133,18 @@ describe("dropIntent", () => {
   it("宣告牌落不到别处：抽屉、行键、立绘都不算放下", () => {
     for (const overId of [
       "anchor-item:counter:knife",
-      "hand-row",
       PLAYER_CARD_DROP_ID,
       ACTOR_PORTRAIT_DROP_ID,
       null,
     ]) {
       expect(dropIntent({ overId, card: announce, ...open })).toBe("discard");
+    }
+  });
+
+  it("在手牌行里排得动：哪一张都一样，动作牌只排第一行由 `pinned` 管", () => {
+    for (const card of [announce, say, pickup]) {
+      expect(dropIntent({ overId: HAND_ROW_DROP_ID, card, ...open })).toBe("hand");
+      expect(dropIntent({ overId: `${HAND_ROW_DROP_PREFIX}1`, card, ...open })).toBe("hand");
     }
   });
 
@@ -130,6 +159,89 @@ describe("dropIntent", () => {
     expect(dropIntent({ overId: "anchor-item:counter:knife", card: plain, ...open })).not.toBe(
       "plan-pickup",
     );
+  });
+});
+
+describe("dropIntent：对话", () => {
+  it("说话牌落到在场卡上：写一条对话", () => {
+    expect(
+      dropIntent({
+        overId: actorTargetDropId("a2"),
+        card: say,
+        ...open,
+        overDialogue: told,
+      }),
+    ).toBe("plan-dialogue");
+  });
+
+  it("落到自己那张卡上不接：目标名单里没有自己，牌回手牌", () => {
+    // 自己的卡是换装的落点，不声明对话落点，所以 `overDialogue` 是空的。
+    expect(dropIntent({ overId: PLAYER_CARD_DROP_ID, card: say, ...open })).toBe("discard");
+  });
+
+  it("落在画布别处：牌回手牌", () => {
+    for (const overId of [STAGE_SURFACE_DROP_ID, ACTOR_PORTRAIT_DROP_ID, null]) {
+      expect(dropIntent({ overId, card: say, ...open })).toBe("discard");
+    }
+  });
+
+  it("门禁挡住时不写：手还是回到手牌", () => {
+    expect(
+      dropIntent({
+        overId: actorTargetDropId("a2"),
+        card: say,
+        ...open,
+        overDialogue: told,
+        dialogueBlocked: true,
+      }),
+    ).toBe("discard");
+  });
+});
+
+describe("dialogueDropIntent", () => {
+  /** 拖的是挂在 #2 身上的那一份，此刻动得了。 */
+  const dragging = { from: "#2", blocked: false };
+
+  it("落到别人身上：换目标", () => {
+    expect(
+      dialogueDropIntent({
+        overId: actorTargetDropId("a3"),
+        overDialogue: { token: "#3" },
+        ...dragging,
+      }),
+    ).toBe("retarget");
+  });
+
+  it("落回他自己身上：等于没动", () => {
+    expect(
+      dialogueDropIntent({ overId: actorTargetDropId("a2"), overDialogue: told, ...dragging }),
+    ).toBe("cancel");
+  });
+
+  it("拖回手牌：撤回", () => {
+    expect(dialogueDropIntent({ overId: HAND_ROW_DROP_ID, overDialogue: null, ...dragging })).toBe(
+      "withdraw",
+    );
+    expect(
+      dialogueDropIntent({ overId: `${HAND_ROW_DROP_PREFIX}1`, overDialogue: null, ...dragging }),
+    ).toBe("withdraw");
+  });
+
+  it("落在别处都作废：牌留在原处", () => {
+    for (const overId of [null, STAGE_SURFACE_DROP_ID, PLAYER_CARD_DROP_ID]) {
+      expect(dialogueDropIntent({ overId, overDialogue: null, ...dragging })).toBe("cancel");
+    }
+  });
+
+  it("此刻动不了（正在提交 / 欠外观）：哪儿都不去", () => {
+    expect(
+      dialogueDropIntent({
+        overId: actorTargetDropId("a3"),
+        overDialogue: { token: "#3" },
+        from: "#2",
+        blocked: true,
+      }),
+    ).toBe("cancel");
   });
 });
 
@@ -190,6 +302,55 @@ describe("wornDropIntent", () => {
 
   it("门禁挡住时不给假入口：落到手牌行也不脱", () => {
     expect(wornDropIntent({ overId: HAND_ROW_DROP_ID, blocked: true })).toBe("cancel");
+  });
+});
+
+describe("isGeneralDrop", () => {
+  it("在场卡只接对话：拾取、盖牌、身上的一件都不能让它亮", () => {
+    expect(isGeneralDrop(actorTargetDropId("a2"))).toBe(false);
+  });
+
+  it("画布底面与玩家那张卡另有处理，也不在这一档", () => {
+    expect(isGeneralDrop(STAGE_SURFACE_DROP_ID)).toBe(false);
+    expect(isGeneralDrop(PLAYER_CARD_DROP_ID)).toBe(false);
+  });
+
+  it("锚点道具、行键这些照旧能落", () => {
+    expect(isGeneralDrop("anchor-item:counter:knife")).toBe(true);
+    expect(isGeneralDrop(HAND_ROW_DROP_ID)).toBe(true);
+    expect(isGeneralDrop(`${HAND_ROW_DROP_PREFIX}1`)).toBe(true);
+    expect(isGeneralDrop(ACTOR_PORTRAIT_DROP_ID)).toBe(true);
+  });
+});
+
+describe("framesUnder", () => {
+  /** 一张 100×100 的落点。 */
+  const frame = (id: string, left: number, top: number): DropFrame => ({
+    id,
+    rect: { left, top, right: left + 100, bottom: top + 100 },
+  });
+
+  it("牌心落在框里就是它；落在框外就不是", () => {
+    expect(framesUnder([frame("a", 0, 0)], { x: 50, y: 50 }, 0).map((hit) => hit.id)).toEqual([
+      "a",
+    ]);
+    expect(framesUnder([frame("a", 0, 0)], { x: 150, y: 50 }, 0)).toEqual([]);
+  });
+
+  it("放宽这一段：压到边再让一点也算", () => {
+    // 牌心在框外 10px：不放宽什么都不算，放宽 24 就算压到了。
+    expect(framesUnder([frame("a", 0, 0)], { x: 110, y: 50 }, 0)).toEqual([]);
+    expect(framesUnder([frame("a", 0, 0)], { x: 110, y: 50 }, 24).map((hit) => hit.id)).toEqual([
+      "a",
+    ]);
+  });
+
+  it("两个都中：近的那个先", () => {
+    const frames = [frame("far", 0, 0), frame("near", 80, 0)];
+    expect(framesUnder(frames, { x: 100, y: 50 }, 24).map((hit) => hit.id)).toEqual([
+      "near",
+      "far",
+    ]);
   });
 });
 
