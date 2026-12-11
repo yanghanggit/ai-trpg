@@ -736,13 +736,13 @@ export type ActionOrderStrategy = "line" | "lanes";
 /**
  * 计划里的一个槽位：它在数组里的下标就是执行次序，不再另存名次。
  *
- * `agility` 是开顺位那一刻的敏捷现值（含穿戴与状态效果），只用于排序与留证；
+ * `stats` 是开顺位那一刻的源属性现值（含穿戴与状态效果），只用于排序与留证；
  * 之后的属性变化不回写——计划落库之后没有任何路径会写它。
  */
 export type ActionOrderSlotPlan = {
   actorId: string;
   actorName: string;
-  agility: number;
+  stats: Stats;
 };
 
 /** 策略 1 · 直线：全员按敏捷拉成的一条直线，客户端顺着数组推。 */
@@ -773,7 +773,9 @@ export type ActionOrderPlan = LineActionOrderPlan | LanesActionOrderPlan;
 export type ActionOrderTurnKind = "actor" | "pass" | "stage" | "world";
 
 /** 槽位 + 读出时补的当下事实 + **这一遍**的事实。 */
-export type ActionOrderSlotState = ActionOrderSlotPlan & {
+export type ActionOrderSlotState = Omit<ActionOrderSlotPlan, "stats"> & {
+  /** `stats.agility` 的读出投影：客户端只展示这一个数。 */
+  agility: number;
   /** 哪条车道；`line` 没有车道，为 null。读出时从布局算，不落库。 */
   laneId: string | null;
   /** 起顺位之后死掉的人留在计划里，但不再被选中。读出时补。 */

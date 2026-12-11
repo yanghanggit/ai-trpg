@@ -181,7 +181,7 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
         name: actor.name,
         stageId: stage.id,
         hp: actor.hp,
-        maxHp: combatReadoutOf(actor, state.world.gameplayRules).maxHp,
+        maxHp: combatReadoutOf(actor, state.world.gameplayRules).stats.maxHp,
         stats: actor.stats,
         concealed: actor.concealed,
         isDefaultPlayerActor: actor.isDefaultPlayerActor,

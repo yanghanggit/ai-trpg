@@ -127,7 +127,7 @@ export async function createActors(
       },
       rules,
     );
-    const initialHp = Math.min(actor.hp ?? readout.maxHp, readout.maxHp);
+    const initialHp = Math.min(actor.hp ?? readout.stats.maxHp, readout.stats.maxHp);
     if (initialHp !== (actor.hp ?? stats.maxHp)) {
       await tx.update(actors).set({ hp: initialHp }).where(eq(actors.id, actorId));
     }

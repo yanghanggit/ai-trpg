@@ -1,5 +1,6 @@
 import { GameError } from "../errors";
 import { staticAffixes, triggerAlwaysHits } from "../kernel/affixes";
+import type { Stats } from "../kernel/attributes";
 import type { GameplayRules } from "../kernel/gameplay-rules";
 import type { AffixStatRef, AffixTrigger, DamageAmount } from "../kernel/types";
 import { itemDamageOf } from "../rules/item-damage";
@@ -22,13 +23,16 @@ import type {
  */
 
 type StaticContext = {
-  attack: number;
+  /** 出手者的快照属性；`{{attack}}` 读其中的 `damage`。 */
+  stats: Stats;
   item: ItemSnapshot;
   ambush: boolean;
 };
 
 function statValue(context: StaticContext, ref: AffixStatRef, rules: GameplayRules): number {
-  return ref === "attack" ? context.attack : itemDamageOf(context.item.stats, rules.itemDamage);
+  return ref === "attack"
+    ? context.stats.damage
+    : itemDamageOf(context.item.stats, rules.itemDamage);
 }
 
 function resolveAmount(context: StaticContext, amount: DamageAmount, rules: GameplayRules): number {
@@ -71,7 +75,7 @@ function finish(input: {
   const affectedWasDead = affected !== undefined && affected.hp <= 0;
   const mitigated =
     input.hit && affected
-      ? mitigateDamage(input.intended, affected.stats.block, input.rules.switches.mitigation)
+      ? mitigateDamage(input.intended, affected.stats, input.rules.switches.mitigation)
       : 0;
   const actual = input.hit && affected && !affectedWasDead ? Math.min(mitigated, affected.hp) : 0;
 
@@ -114,7 +118,7 @@ export function settle(input: SettlementInput): SettlementOutcome {
   // `brawl` 不是词缀触发：它没有道具，但仍然走同一条结算，`intended` 取快照攻击力。
   const trigger: AffixTrigger | undefined = action === "brawl" ? undefined : action;
   const context: StaticContext | undefined = item
-    ? { attack: initiator.stats.damage, item, ambush }
+    ? { stats: initiator.stats, item, ambush }
     : undefined;
 
   let affixDamage = 0;

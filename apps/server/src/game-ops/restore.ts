@@ -29,7 +29,7 @@ import { resolveSlug } from "../game/create-game/slug";
 import { GameError } from "../game/errors";
 import { getGameState } from "../game/game-state";
 import { normalizeAffixTriggers } from "../game/kernel/affixes";
-import { toStats } from "../game/kernel/attributes";
+import { statsSchema, toStats } from "../game/kernel/attributes";
 import type { GameplayRules } from "../game/kernel/gameplay-rules";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { StatusEffect } from "../game/kernel/status-effects";
@@ -59,7 +59,6 @@ import { artifactScope } from "./artifacts";
  */
 const uuid = z.uuid();
 const moment = z.iso.datetime();
-const statsSchema = z.record(z.string(), z.number());
 const jsonObject = z.record(z.string(), z.unknown());
 
 const itemSchema = z.object({

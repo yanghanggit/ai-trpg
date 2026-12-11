@@ -1,4 +1,4 @@
-import type { Stats } from "../kernel/attributes";
+import { EMPTY_STATS, type Stats } from "../kernel/attributes";
 import type { GameplayRules } from "../kernel/gameplay-rules";
 import { GAMEPLAY_RULES } from "../rules";
 import { attackPowerOf } from "../rules/attack-power";
@@ -13,7 +13,7 @@ import { strengthToDamage as evaluateStrengthDamage } from "../rules/strength-da
 
 /** 角色源属性伤害；由 `strength-damage` 插件求值，不读 `sources.damage`。 */
 export function actorDamage(sources: Stats, rules: GameplayRules = GAMEPLAY_RULES): number {
-  return evaluateStrengthDamage(sources.strength, rules.strengthDamage);
+  return evaluateStrengthDamage(sources, rules.strengthDamage);
 }
 
 /** 词缀的 `{{attack}}` 引用这个值；肉搏用 `unarmedAttackPower`。 */
@@ -22,12 +22,7 @@ export function attackPower(
   equipmentFinals: Stats,
   rules: GameplayRules = GAMEPLAY_RULES,
 ): number {
-  return attackPowerOf(
-    "armed",
-    actorDamage(sources, rules),
-    equipmentFinals.damage,
-    rules.attackPower,
-  );
+  return attackPowerOf("armed", actorDamage(sources, rules), equipmentFinals, rules.attackPower);
 }
 
 /** 由 `equipment-block` 插件求值。 */
@@ -41,5 +36,5 @@ export function guardPower(
 
 /** 肉搏只吃源属性，不吃装备终值。 */
 export function unarmedAttackPower(sources: Stats, rules: GameplayRules = GAMEPLAY_RULES): number {
-  return attackPowerOf("unarmed", actorDamage(sources, rules), 0, rules.attackPower);
+  return attackPowerOf("unarmed", actorDamage(sources, rules), EMPTY_STATS, rules.attackPower);
 }

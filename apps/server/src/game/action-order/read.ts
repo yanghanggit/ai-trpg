@@ -64,7 +64,9 @@ export async function projectActionOrder(
     lane.slots.map((slot) => {
       const participant = participants.get(slot.actorId);
       return {
-        ...slot,
+        actorId: slot.actorId,
+        actorName: slot.actorName,
+        agility: slot.stats.agility,
         laneId: lane.laneId,
         alive: participant?.alive ?? false,
         control: participant?.control ?? "agent",

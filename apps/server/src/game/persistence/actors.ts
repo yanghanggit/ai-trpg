@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { actors, stages } from "../../db/schema";
 import { GameError } from "../errors";
+import type { Stats } from "../kernel/attributes";
 import type { ActorRow, ActorWithStageRow, Executor } from "./rows";
 
 /**
@@ -176,7 +177,7 @@ export type HealOutcome =
   | { status: "missing" };
 
 /**
- * 加血：与扣血对称，同一把行锁里读-改-写；`maxHp` 由调用方按本局规则算好传入。
+ * 加血：与扣血对称，同一把行锁里读-改-写；`stats.maxHp` 由调用方按本局规则算好传入。
  *
  * 「能不能治」只认死亡收尾标记，不认 `hp`：`hp === 0` 且 `death_settled_at` 仍为
  * null 时是死亡阶段的待收尾窗口，治疗可以把人拉回来（`claimDeath` 的 CAS 带
@@ -188,7 +189,7 @@ export async function healActor(
   actorId: string,
   amount: number,
   now: Date,
-  maxHp: number,
+  stats: Stats,
 ): Promise<HealOutcome> {
   const [row] = await executor
     .select()
@@ -202,7 +203,7 @@ export async function healActor(
   if (row.deathSettledAt !== null) {
     return { status: "death-settled", row };
   }
-  const remainingHp = Math.min(maxHp, row.hp + Math.max(0, amount));
+  const remainingHp = Math.min(stats.maxHp, row.hp + Math.max(0, amount));
   await executor
     .update(actors)
     .set({ hp: remainingHp, updatedAt: now })

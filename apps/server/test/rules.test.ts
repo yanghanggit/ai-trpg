@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EMPTY_STATS } from "../src/game/kernel/attributes";
 import { GAMEPLAY_RULES } from "../src/game/rules";
 import { mitigateDamage } from "../src/game/rules/mitigation";
 
@@ -34,7 +35,7 @@ describe("玩法规则表", () => {
 
 describe("减伤插件", () => {
   it("只在 0 处截断", () => {
-    expect(mitigateDamage(10, 5, GAMEPLAY_RULES.mitigation)).toBe(5);
-    expect(mitigateDamage(3, 5, GAMEPLAY_RULES.mitigation)).toBe(0);
+    expect(mitigateDamage(10, { ...EMPTY_STATS, block: 5 }, GAMEPLAY_RULES.mitigation)).toBe(5);
+    expect(mitigateDamage(3, { ...EMPTY_STATS, block: 5 }, GAMEPLAY_RULES.mitigation)).toBe(0);
   });
 });

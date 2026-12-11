@@ -165,7 +165,7 @@ export function statPanelOf(
   return SOURCE_STAT_KEYS.map((key) => ({
     key,
     label: STAT_LABELS[key],
-    value: key === "maxHp" ? readout.maxHp : readout.sources[key],
+    value: key === "maxHp" ? readout.stats.maxHp : readout.sources[key],
   }));
 }
 
@@ -180,7 +180,7 @@ export function finalsPanelOf(
 ): ViewerStat[] {
   const readout = combatReadoutOf(actor, rules);
   return [
-    { key: "damage", label: STAT_LABELS.damage, value: readout.damage },
-    { key: "block", label: STAT_LABELS.block, value: readout.block },
+    { key: "damage", label: STAT_LABELS.damage, value: readout.stats.damage },
+    { key: "block", label: STAT_LABELS.block, value: readout.stats.block },
   ];
 }

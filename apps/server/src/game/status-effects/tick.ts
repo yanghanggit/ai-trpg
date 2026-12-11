@@ -87,7 +87,7 @@ export async function tickActorStatusEffects(
 
     const world = await loadWorldByGame(tx, gameId);
     const wearer = await wearerView(tx, actor);
-    const maxHp = combatReadoutOf(wearer, world?.gameplayRules ?? undefined).maxHp;
+    const stats = combatReadoutOf(wearer, world?.gameplayRules ?? undefined).stats;
     const ticks: StatusEffectTick[] = [];
     const remaining: StatusEffect[] = [];
     let changed = false;
@@ -118,7 +118,7 @@ export async function tickActorStatusEffects(
           const impact =
             op.kind === "damage"
               ? await damageActor(tx, actorId, op.amount, now)
-              : await healActor(tx, actorId, op.amount, now, maxHp);
+              : await healActor(tx, actorId, op.amount, now, stats);
           if (impact.status === "applied") {
             tick.hpBefore ??= impact.row.hp;
             tick.hpAfter = impact.remainingHp;

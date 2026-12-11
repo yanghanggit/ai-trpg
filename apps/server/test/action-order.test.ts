@@ -18,6 +18,7 @@ import {
   recordActorTurn,
   worldPendingOf,
 } from "../src/game";
+import { EMPTY_STATS } from "../src/game/kernel/attributes";
 import type { ActionOrderState } from "../src/game/kernel/types";
 import {
   advanceNpc,
@@ -114,7 +115,7 @@ describe("计划与账", () => {
   const slot = (index: number) => ({
     actorId: `actor-${index}`,
     actorName: `甲${index}`,
-    agility: 1,
+    stats: { ...EMPTY_STATS, agility: 1 },
   });
 
   const oneLane = (slots: ReturnType<typeof slot>[]) => lanesOf({ strategy: "line", slots });

@@ -106,9 +106,9 @@ export async function settleAgentStatusEffects(
       effects: actor.statusEffects,
       host: {
         hp: actor.hp,
-        maxHp: readout.maxHp,
+        maxHp: readout.stats.maxHp,
         strengths: readout.sources,
-        finals: { damage: readout.damage, block: readout.block },
+        finals: { damage: readout.stats.damage, block: readout.stats.block },
       },
       terminalToolName: finishStatusSettlementTool.function.name,
     }),

@@ -1,6 +1,7 @@
 import type { Database } from "../../db/pool";
 import { allActors } from "../actor-state";
 import { GameError } from "../errors";
+import type { Stats } from "../kernel/attributes";
 import type {
   ActionOrderLanePlan,
   ActionOrderPlan,
@@ -21,7 +22,7 @@ import { readActionOrder } from "./read";
 function lanePlansOf(
   state: GameStateSlice,
   actors: ReturnType<typeof allActors>,
-  slotOf: (actorId: string, agility: number) => ActionOrderSlotPlan,
+  slotOf: (actorId: string, stats: Stats) => ActionOrderSlotPlan,
 ): ActionOrderLanePlan[] {
   return [...state.world.stages]
     .sort((left, right) => left.seq - right.seq)
@@ -32,7 +33,7 @@ function lanePlansOf(
       return {
         stageId: stage.id,
         stageName: stage.name,
-        slots: ordered.map(({ actorId, agility }) => slotOf(actorId, agility)),
+        slots: ordered.map(({ actorId, stats }) => slotOf(actorId, stats)),
       };
     })
     .filter((lane) => lane.slots.length > 0);
@@ -69,10 +70,10 @@ export async function openActionOrder(
 
   const actors = allActors(state);
   const names = new Map(actors.map(({ actor }) => [actor.id, actor.name]));
-  const slotOf = (actorId: string, agility: number): ActionOrderSlotPlan => ({
+  const slotOf = (actorId: string, stats: Stats): ActionOrderSlotPlan => ({
     actorId,
     actorName: names.get(actorId) ?? actorId,
-    agility,
+    stats,
   });
   const ordered = orderActors(actors.map(({ actor }) => actor));
   if (ordered.length === 0) {
@@ -82,7 +83,7 @@ export async function openActionOrder(
     strategy === "line"
       ? {
           strategy: "line",
-          slots: ordered.map(({ actorId, agility }) => slotOf(actorId, agility)),
+          slots: ordered.map(({ actorId, stats }) => slotOf(actorId, stats)),
         }
       : {
           strategy: "lanes",

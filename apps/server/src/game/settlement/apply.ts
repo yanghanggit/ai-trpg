@@ -147,13 +147,7 @@ async function writeHeal(input: {
   trace?: TraceContext;
 }): Promise<string> {
   const { source, healed, amount, action } = input;
-  const result = await healActor(
-    input.executor,
-    healed.actorId,
-    amount,
-    input.now,
-    healed.stats.maxHp,
-  );
+  const result = await healActor(input.executor, healed.actorId, amount, input.now, healed.stats);
   if (result.status === "missing") {
     throw new Error(`目标不存在: ${healed.name}`);
   }

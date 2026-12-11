@@ -65,7 +65,7 @@ ${stage.name}
 ${renderStageEnvironmentForActor(state, current)}
 
 ## 你的状态
-${actor.name}（你的引用：${context.selfHandle}）| HP ${actor.hp}/${shown.maxHp} | ${STAT_LABELS.strength} ${shown.sources.strength} | ${STAT_LABELS.agility} ${shown.sources.agility}${effectNote}
+${actor.name}（你的引用：${context.selfHandle}）| HP ${actor.hp}/${shown.stats.maxHp} | ${STAT_LABELS.strength} ${shown.sources.strength} | ${STAT_LABELS.agility} ${shown.sources.agility}${effectNote}
 
 ## 同舞台角色（只列你看得见的角色与穿戴）
 ${renderActorList(context)}

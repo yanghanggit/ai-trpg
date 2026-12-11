@@ -188,9 +188,15 @@ describe("action order", () => {
     items: [],
   });
 
+  /** 排序结果带整块属性：断言只读其中用到的敏捷。 */
+  const orderedAgility = (ordered: ReturnType<typeof orderActors>) =>
+    ordered.map(({ actorId, stats }) => ({ actorId, agility: stats.agility }));
+
   it("按敏捷现值降序，同值按实体序号升序", () => {
     expect(
-      orderActors([candidate("c", 3, 1, 5), candidate("a", 1, 1, 9), candidate("b", 2, 1, 5)]),
+      orderedAgility(
+        orderActors([candidate("c", 3, 1, 5), candidate("a", 1, 1, 9), candidate("b", 2, 1, 5)]),
+      ),
     ).toEqual([
       { actorId: "a", agility: 9 },
       { actorId: "b", agility: 5 },
@@ -206,21 +212,23 @@ describe("action order", () => {
     };
     const plain = candidate("plain", 2, 1, 6);
     // 本体 4 + 甲 3 = 7，压过本体的 6。
-    expect(orderActors([plain, armored])).toEqual([
+    expect(orderedAgility(orderActors([plain, armored]))).toEqual([
       { actorId: "armored", agility: 7 },
       { actorId: "plain", agility: 6 },
     ]);
   });
 
   it("死者不参与排序", () => {
-    expect(orderActors([candidate("alive", 1, 2, 1), candidate("corpse", 2, 0, 9)])).toEqual([
-      { actorId: "alive", agility: 1 },
-    ]);
+    expect(
+      orderedAgility(orderActors([candidate("alive", 1, 2, 1), candidate("corpse", 2, 0, 9)])),
+    ).toEqual([{ actorId: "alive", agility: 1 }]);
   });
 
   it("关掉规则后只按实体序号，敏捷仍照实返回", () => {
     expect(
-      orderActors([candidate("slow", 2, 1, 1), candidate("fast", 1, 1, 9)], ORDER_OFF),
+      orderedAgility(
+        orderActors([candidate("slow", 2, 1, 1), candidate("fast", 1, 1, 9)], ORDER_OFF),
+      ),
     ).toEqual([
       { actorId: "fast", agility: 9 },
       { actorId: "slow", agility: 1 },

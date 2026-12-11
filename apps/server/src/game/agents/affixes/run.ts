@@ -137,8 +137,8 @@ async function evaluateAffix(
           name: target.name,
           form: target.signature.form,
           appearance: target.appearance.text,
-          block: readout.block,
-          hp: `${target.hp}/${readout.maxHp}`,
+          block: readout.stats.block,
+          hp: `${target.hp}/${readout.stats.maxHp}`,
           ...(request.outcomes ? findOutcome(request.outcomes, target.id) : {}),
         };
       }),

@@ -253,11 +253,11 @@ export function describeStats(actor: ActorState, rules: GameplayRules = GAMEPLAY
       ? ""
       : `\n${STATUS_EFFECT_LABEL}：${actor.statusEffects.map(describeStatusEffect).join("；")}`;
   return `角色：${actor.name}
-HP：${actor.hp}/${readout.maxHp}
+HP：${actor.hp}/${readout.stats.maxHp}
 ${STAT_LABELS.strength}：${readout.sources.strength}
 ${STAT_LABELS.agility}：${readout.sources.agility}
-${STAT_LABELS.damage}：${readout.damage}
-${STAT_LABELS.block}：${readout.block}${effects}
+${STAT_LABELS.damage}：${readout.stats.damage}
+${STAT_LABELS.block}：${readout.stats.block}${effects}
 状态：${isAlive(actor) ? "存活" : "已死亡"}${actor.concealed ? "（隐匿）" : ""}`;
 }
 

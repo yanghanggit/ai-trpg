@@ -1,3 +1,4 @@
+import type { Stats } from "../kernel/attributes";
 import type { GameplayRules } from "../kernel/gameplay-rules";
 import { GAMEPLAY_RULES } from "../rules";
 import { orderActorsWith } from "../rules/agility-order";
@@ -18,8 +19,8 @@ export type ActionOrderCandidate = Wearer & {
 
 export type OrderedActor = {
   readonly actorId: string;
-  /** 排序时读到的敏捷现值；开关关掉也照实返回。 */
-  readonly agility: number;
+  /** 排序时读到的源属性现值；开关关掉也照实返回。 */
+  readonly stats: Stats;
 };
 
 export function orderActors(
@@ -31,9 +32,9 @@ export function orderActors(
       id: actor.id,
       seq: actor.seq,
       hp: actor.hp,
-      agility: sourcePoolOf(actor, effectStatKeysOf(rules.effectStats), undefined, rules.sourcePool)
-        .sources.agility,
+      stats: sourcePoolOf(actor, effectStatKeysOf(rules.effectStats), undefined, rules.sourcePool)
+        .sources,
     })),
     rules.actionOrder,
-  ).map(({ actorId, agility }) => ({ actorId, agility }));
+  ).map(({ actorId, stats }) => ({ actorId, stats }));
 }

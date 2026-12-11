@@ -17,7 +17,7 @@ const actionOrderSlotSchema = z
   .object({
     actorId: z.string(),
     actorName: z.string(),
-    /** 开顺位那一刻的敏捷现值：排序依据与留证，之后不回写。 */
+    /** `stats.agility` 的读出投影：排序依据与留证，之后不回写。 */
     agility: z.number(),
     /** 哪条车道；`line` 没有车道。 */
     laneId: z.string().nullable(),

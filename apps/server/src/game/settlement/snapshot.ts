@@ -1,4 +1,3 @@
-import type { Stats } from "../kernel/attributes";
 import { wearerView } from "../lookup";
 import type { ActorRow, Executor } from "../persistence/rows";
 import { combatReadoutOf } from "../values/readout";
@@ -32,18 +31,12 @@ export async function buildActorSnapshot(input: BuildActorSnapshotInput): Promis
     mode: input.mode,
     ...(input.mode === "armed" && input.instrument ? { instrument: input.instrument } : {}),
   });
-  const stats: Stats = {
-    ...readout.sources,
-    maxHp: readout.maxHp,
-    damage: readout.damage,
-    block: readout.block,
-  };
 
   return {
     role: input.role,
     actorId: input.actor.id,
     name: input.actor.name,
-    stats,
+    stats: readout.stats,
     hp: input.actor.hp,
     concealed: input.concealed,
     deathFinalized: input.actor.deathSettledAt !== null,
