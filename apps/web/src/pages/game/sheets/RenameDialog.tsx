@@ -44,15 +44,15 @@ export default function RenameDialog({
           </div>
         </dl>
 
-        <label className="field">
-          <span>你叫他什么</span>
+        <div className="field">
           <input
             autoFocus
+            aria-label="你叫他什么"
             value={name}
             maxLength={24}
             onChange={(event) => setName(event.target.value)}
           />
-        </label>
+        </div>
 
         <div className="rename__actions">
           <button type="submit" className="button" disabled={trimmed.length === 0}>

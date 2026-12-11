@@ -316,9 +316,10 @@ describe("mock 目录", () => {
 
     const rename = (card: RegExp, name: string) => {
       fireEvent.click(screen.getByRole("button", { name: card }));
-      fireEvent.click(
-        within(screen.getByRole("dialog", { name: "角色" })).getByRole("button", { name: "改名" }),
-      );
+      const sheet = screen.getByRole("dialog", { name: "角色" });
+      // 还没起名字：称呼就是编号，标题上直接写「可改名」。
+      expect(within(sheet).getByText("可改名")).toBeInTheDocument();
+      fireEvent.click(within(sheet).getByRole("button", { name: /^改名：/ }));
       fireEvent.change(within(screen.getByRole("dialog", { name: "改名" })).getByRole("textbox"), {
         target: { value: name },
       });
@@ -334,6 +335,12 @@ describe("mock 目录", () => {
     rename(/NPC\s*#2/, "掌柜的");
     expect(screen.getByRole("button", { name: /NPC\s*#2/ })).toBeInTheDocument();
     await pressUntil(/NPC\s*#2 掌柜的/);
+
+    // 起过名字之后，标题上那句「可改名」就该退场。
+    fireEvent.click(screen.getByRole("button", { name: /NPC\s*#2 掌柜的/ }));
+    const renamed = screen.getByRole("dialog", { name: "角色" });
+    expect(within(renamed).queryByText("可改名")).toBeNull();
+    fireEvent.click(within(renamed).getByRole("button", { name: "关闭" }));
 
     // 同一个称呼再记给另一个人：两张卡都是「编号 + 同一个称呼」。
     await reachMyTurn();

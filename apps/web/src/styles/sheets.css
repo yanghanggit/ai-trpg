@@ -62,6 +62,57 @@
   font-weight: 600;
 }
 
+/* 标题即入口：名字本身是「改名」，悬停或聚焦时给一条下划线，平时与纯标题无异。 */
+.actor-detail__rename {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.actor-detail__rename:hover .actor-detail__rename-name,
+.actor-detail__rename:focus-visible .actor-detail__rename-name {
+  /* 1px 的下划线在 18px 粗体下面几乎看不见，与卡片悬停一样用主题色。 */
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.actor-detail__rename:focus-visible {
+  outline: none;
+}
+
+/* 「可改名」：还没起名字时挂给玩家的一条提示——一颗描边的小牌，与「轮到」同一套颜色。
+   改不了的回合（按钮禁用）就退回冷静的灰，不催人去点。 */
+.actor-detail__rename-mark {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid rgb(224 163 92 / 45%);
+  border-radius: 999px;
+  background: rgb(224 163 92 / 10%);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+
+.actor-detail__rename:disabled .actor-detail__rename-mark {
+  border-color: var(--line);
+  background: none;
+  color: var(--muted);
+}
+
+.actor-detail__rename:disabled {
+  cursor: default;
+  text-decoration: none;
+}
+
 .actor-detail__label {
   color: var(--muted);
   font-size: 12px;

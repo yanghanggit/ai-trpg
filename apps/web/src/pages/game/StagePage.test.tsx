@@ -149,8 +149,8 @@ describe("StagePage", () => {
     expect(within(sheet).getByText("外观").closest("div")).toHaveTextContent("浸过石灰的粗布围裙");
     expect(within(sheet).queryByText("武器")).not.toBeInTheDocument();
     expect(within(sheet).queryByText("卸下")).not.toBeInTheDocument();
-    // 认得谁只改自己的账：这一层只给一个入口。
-    expect(within(sheet).getByRole("button", { name: "改名" })).toBeInTheDocument();
+    // 认得谁只改自己的账：入口就是标题上那个名字，不再另占一颗按钮。
+    expect(within(sheet).getByRole("button", { name: /^改名：/ })).toBeInTheDocument();
 
     // 同层：手牌照样点得开，点它就换成道具详情。
     fireEvent.click(handCard(/旧骨哨/));
@@ -164,7 +164,7 @@ describe("StagePage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }));
     fireEvent.click(
-      within(screen.getByRole("dialog", { name: "角色" })).getByRole("button", { name: "改名" }),
+      within(screen.getByRole("dialog", { name: "角色" })).getByRole("button", { name: /^改名：/ }),
     );
 
     const dialog = screen.getByRole("dialog", { name: "改名" });

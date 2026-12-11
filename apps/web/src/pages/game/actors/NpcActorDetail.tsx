@@ -23,17 +23,25 @@ export default function NpcActorDetail({
   trueName: string | null;
   /** 改不了名的理由；`null` 就是改得了。 */
   renameBlocked: string | null;
-  /** 打开改名：认得的称呼是自己写的，入口就在这一层。 */
+  /** 打开改名：认得的称呼是自己写的，入口是标题上那个名字。 */
   onRename: () => void;
   /** 点开这位身上的一件。 */
   onOpenItem: (item: StageActor["sheet"]["items"][number]) => void;
   onClose: () => void;
 }) {
+  const label = actorLabel(actor, trueName);
+
   return (
     <ActorSheet
       kind="NPC"
-      name={actorLabel(actor, trueName)}
+      name={label}
       note="角色"
+      rename={{
+        onOpen: onRename,
+        blockedReason: renameBlocked,
+        // 称呼退回编号，就是「我还没给他起名字」：面板上直说这一句。
+        unnamed: label === actor.token,
+      }}
       onClose={onClose}
       side={
         <div className="detail-art" role="img" aria-label="立绘预留">
@@ -80,17 +88,6 @@ export default function NpcActorDetail({
           )}
         </dl>
       )}
-      <div className="detail-actions">
-        <button
-          type="button"
-          className="button button--ghost"
-          disabled={renameBlocked !== null}
-          title={renameBlocked ?? undefined}
-          onClick={onRename}
-        >
-          改名
-        </button>
-      </div>
     </ActorSheet>
   );
 }

@@ -11,6 +11,7 @@ export default function ActorSheet({
   kind,
   name,
   note,
+  rename,
   onClose,
   children,
   side,
@@ -20,6 +21,17 @@ export default function ActorSheet({
   name: string;
   /** 标题右边那一句小字；也是这一层的无障碍名字。 */
   note: string;
+  /**
+   * 名字自己就是入口：给了这一项，标题点得开（NPC 的称呼是自己起的）。
+   *
+   * 主角的名字由内容定，不给这一项，标题就只是标题。
+   */
+  rename?: {
+    onOpen: () => void;
+    blockedReason: string | null;
+    /** 称呼还是编号本身：我还没给他起过名字，名字后面就写一句「可改名」。 */
+    unnamed?: boolean;
+  };
   onClose: () => void;
   children: ReactNode;
   side: ReactNode;
@@ -28,7 +40,25 @@ export default function ActorSheet({
     <section className="actor-detail" role="dialog" aria-label={note}>
       <header className="actor-detail__head">
         <span className="actor-detail__kind">{kind}</span>
-        <h2 className="actor-detail__name">{name}</h2>
+        <h2 className="actor-detail__name">
+          {rename === undefined ? (
+            name
+          ) : (
+            <button
+              type="button"
+              className="actor-detail__rename"
+              aria-label={`改名：${name}`}
+              title={rename.blockedReason ?? undefined}
+              disabled={rename.blockedReason !== null}
+              onClick={rename.onOpen}
+            >
+              <span className="actor-detail__rename-name">{name}</span>
+              {rename.unnamed === true ? (
+                <span className="actor-detail__rename-mark">可改名</span>
+              ) : null}
+            </button>
+          )}
+        </h2>
         <span className="actor-detail__label">{note}</span>
         <button type="button" className="sheet__close" onClick={onClose}>
           关闭
