@@ -256,13 +256,6 @@
   text-align: center;
 }
 
-.detail-art__kind {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-}
-
 .detail-art__name {
   font-size: 20px;
   font-weight: 600;
@@ -300,19 +293,6 @@
   50% {
     transform: scale(1.12);
   }
-}
-
-.actor-hint {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 0.02em;
-  text-align: center;
-}
-
-.actor-hint--hot {
-  color: var(--accent);
-  font-weight: 600;
 }
 
 /* 牌库上层的大详情：外壳只负责原生 dialog 的居中与遮罩，面板仍用同一套

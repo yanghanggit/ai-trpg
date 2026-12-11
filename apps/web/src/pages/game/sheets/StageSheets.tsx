@@ -45,12 +45,10 @@ export type StageSheetsProps = {
   wear: {
     pending: boolean;
     blocked: boolean;
-    blockNote: string | null;
     wornReason: string | null;
     renameBlocked: string | null;
   };
   dragCard: Card | null;
-  wornCard: Item | null;
   /** 草稿里正压着的那一项拾取，以及撤回来的路。 */
   pickup: { planned: { anchor: string; item: string } | null; onUnplan?: () => void };
   /** 桌上那一句宣告：已写的、写不写得动，「确定」往哪儿写。 */
@@ -88,7 +86,6 @@ export default function StageSheets({
   actions,
   wear,
   dragCard,
-  wornCard,
   pickup,
   announce,
   dialogues,
@@ -112,10 +109,8 @@ export default function StageSheets({
           <PlayerActorDetail
             view={view}
             activeItem={dragCard?.type === "item" ? dragCard.item : null}
-            activeWorn={wornCard}
             pending={wear.pending}
             blocked={wear.blocked}
-            blockNote={wear.blockNote}
             wornReason={wear.wornReason}
             error={equipmentFailure}
             // 身上的一件叠在角色详情上：关掉退回来还是这一层，不被顶掉。

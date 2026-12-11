@@ -637,12 +637,10 @@ export default function StagePage({
             wear={{
               pending: wearsPending,
               blocked: wearBlocked,
-              blockNote: wearNote,
               wornReason,
               renameBlocked,
             }}
             dragCard={seat.dragCard}
-            wornCard={seat.wornCard}
             onOpen={open}
             onClose={close}
             onChooseMenu={chooseFromMenu}

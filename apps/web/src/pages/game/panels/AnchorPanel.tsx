@@ -38,7 +38,7 @@ export default function AnchorPanel({ anchor, onClose }: { anchor: Anchor; onClo
           ))}
         </div>
         <div className="detail-side">
-          <ActorPortraitCard kind={hasPassages ? "联通点" : "交互点"} name={anchor.label} />
+          <ActorPortraitCard name={anchor.label} />
         </div>
       </div>
     </section>

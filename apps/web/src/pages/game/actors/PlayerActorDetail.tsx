@@ -17,10 +17,8 @@ type Item = GameView["viewer"]["items"][number];
 export default function PlayerActorDetail({
   view,
   activeItem,
-  activeWorn,
   pending,
   blocked,
-  blockNote,
   wornReason,
   error,
   onOpenItem,
@@ -29,14 +27,10 @@ export default function PlayerActorDetail({
   view: GameView;
   /** 正在拖的那张手牌；没有拖拽时为 null。 */
   activeItem: Item | null;
-  /** 正在拖的那件已装备件；没有拖拽时为 null。 */
-  activeWorn: Item | null;
   /** 这一身改过、还等着交出去；交出去在右下那颗键上。 */
   pending: boolean;
-  /** 此刻能不能动（回合 / 提交中 / 内容没声明）：理由由页面算好，这里只管挡。 */
+  /** 此刻能不能动（回合 / 提交中 / 内容没声明）：不动时立绘不亮。 */
   blocked: boolean;
-  /** 挡住拖放的理由；只有内容没声明换装时才念给玩家。 */
-  blockNote: string | null;
   /** 挡住「卸下」的理由；`null` 就是能动。 */
   wornReason: string | null;
   error: ApiFailure | null;
@@ -46,10 +40,8 @@ export default function PlayerActorDetail({
 }) {
   const self = view.stage.actors.find((actor) => actor.self);
   const { setNodeRef, isOver } = useDroppable({ id: ACTOR_PORTRAIT_DROP_ID });
-  const slot = activeItem?.wearableSlot;
-  const wearable = slot !== undefined;
-  const hot = isOver && !blocked && wearable;
-  const hint = hintOf({ activeWorn, activeItem, blocked, blockNote, pending, hot, slot });
+  // 拖着能穿的牌停在立绘上：描边亮起来，松手就是穿上。
+  const hot = isOver && !blocked && activeItem?.wearableSlot !== undefined;
 
   return (
     <ActorSheet
@@ -65,7 +57,7 @@ export default function PlayerActorDetail({
             role="img"
             aria-label="立绘预留"
           >
-            <ActorPortrait kind="主角" name={view.viewer.name} />
+            <ActorPortrait name={view.viewer.name} />
             {/* 只是标记，不是按钮。 */}
             {pending ? (
               <span className="detail-art__pending" aria-hidden="true">
@@ -73,9 +65,6 @@ export default function PlayerActorDetail({
               </span>
             ) : null}
           </div>
-          {hint === null ? null : (
-            <p className={`actor-hint${hot ? " actor-hint--hot" : ""}`}>{hint}</p>
-          )}
           {error === null ? null : (
             <p
               className={`form-error${error.kind === "rejected" ? " form-error--note" : ""}`}
@@ -98,40 +87,4 @@ export default function PlayerActorDetail({
       />
     </ActorSheet>
   );
-}
-
-/** 立绘下面那一句：拖拽中的落点反馈，或者拖不动的理由；什么都没发生就空着。 */
-function hintOf({
-  activeWorn,
-  activeItem,
-  blocked,
-  blockNote,
-  pending,
-  hot,
-  slot,
-}: {
-  activeWorn: Item | null;
-  activeItem: Item | null;
-  blocked: boolean;
-  blockNote: string | null;
-  pending: boolean;
-  hot: boolean;
-  slot: Item["wearableSlot"];
-}): string | null {
-  if (activeWorn !== null) {
-    return "松手落到手牌上，就把它放回手牌";
-  }
-  if (blocked) {
-    return blockNote;
-  }
-  if (pending) {
-    return "这一身还没交出去";
-  }
-  if (activeItem === null) {
-    return null;
-  }
-  if (slot === undefined) {
-    return "这件穿不上";
-  }
-  return hot ? "松手，换上" : `拖到这里换上 · ${slot.label}`;
 }

@@ -45,7 +45,7 @@ export default function NpcActorDetail({
       onClose={onClose}
       side={
         <div className="detail-art" role="img" aria-label="立绘预留">
-          <ActorPortrait kind="NPC" name={trueName ?? actor.name} />
+          <ActorPortrait name={trueName ?? actor.name} />
         </div>
       }
     >

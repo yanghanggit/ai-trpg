@@ -92,7 +92,7 @@ export default function ItemDialog({
       <div className="detail-body">
         <div className="detail-info">{content}</div>
         <div className="detail-side">
-          <ActorPortraitCard kind={item.kindLabel} name={item.name} />
+          <ActorPortraitCard name={item.name} />
         </div>
       </div>
     </section>

@@ -20,7 +20,7 @@ export default function StagePanel({ stage, onClose }: { stage: Stage; onClose: 
       name={stage.name}
       note="舞台详情"
       onClose={onClose}
-      side={<ActorPortraitCard kind="舞台" name={stage.name} />}
+      side={<ActorPortraitCard name={stage.name} />}
     >
       <p className="prose">{stage.environment}</p>
     </ActorSheet>

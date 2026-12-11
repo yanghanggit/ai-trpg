@@ -53,7 +53,7 @@ export default function ActionDialog({
           )}
         </div>
         <div className="detail-side">
-          <ActorPortraitCard kind="动作" name={action.name} />
+          <ActorPortraitCard name={action.name} />
         </div>
       </div>
     </section>

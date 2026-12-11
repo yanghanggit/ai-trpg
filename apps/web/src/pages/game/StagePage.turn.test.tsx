@@ -103,7 +103,6 @@ describe("StagePage：回合与按键", () => {
     const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
     // 不在自己的回合：装备操作全部冻结，但面板不解释「为什么」——没轮到自己不是错。
     expect(worn).toHaveAttribute("aria-disabled", "true");
-    expect(document.querySelector(".actor-hint")).toBeNull();
     fireEvent.click(worn);
     const item = screen.getByRole("dialog", { name: "旧斗篷" });
     expect(within(item).getByRole("button", { name: "卸下" })).toBeDisabled();
@@ -126,7 +125,7 @@ describe("StagePage：回合与按键", () => {
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     // 轮到我了，只是这个角色不会换装：门禁读引擎那份动作清单，不按道具大类猜。
-    expect(screen.getByText("这个角色不会换装：内容里没声明这个动作")).toBeInTheDocument();
+    // 理由只在悬停提示与明细里念，立绘下面不再占一行。
     const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
     expect(worn).toHaveAttribute("aria-disabled", "true");
     expect(worn).toHaveAttribute("title", "这个角色不会换装：内容里没声明这个动作");
