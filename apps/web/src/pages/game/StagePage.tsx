@@ -16,6 +16,7 @@ import {
 } from "../../features/turns/turnDraft";
 import { describePlan, type TurnMode } from "../../features/turns/turnPlan";
 import type { StageActor } from "./actors/actorLabel";
+import { wornSlotsOf } from "./deck/CardFoot";
 import { actionCard, cardsOf } from "./deck/card";
 import HandRow from "./deck/HandRow";
 import { useDeck } from "./deck/useDeck";
@@ -129,11 +130,7 @@ export default function StagePage({
   const pinnedIds = useMemo(() => new Set(cards.pinned), [cards]);
   const { seatRow, reveal } = useRevealCard(deck.rows);
   /** 主角卡上的三个槽图标：穿着就亮。 */
-  const wornSlots = viewer.equipmentSlots.map((slot) => ({
-    key: slot.key,
-    label: slot.label,
-    equipped: viewer.items.some((item) => item.wornSlot?.key === slot.key),
-  }));
+  const wornSlots = wornSlotsOf(viewer);
   /** 这一按会推谁：`lanes` 下可能好几个，名字按我的视角写在 `describeStep` 里。 */
   const stepView = describeStep(order?.nextActors, stage.actors, trueNames?.ofAnyActor ?? null);
   /** 现在是不是我的回合：换装只在轮到自己时才落账（它不烧回合，但仍是这一回合的事）。 */
@@ -520,6 +517,7 @@ export default function StagePage({
               onMoveActor={dropCard}
               onMoveAnchor={stageLayout.moveAnchor}
               worn={wornSlots}
+              fullInfo={npcFullInfo}
               onOpenStage={() => openLayer({ kind: "stage" })}
               onOpenAnchor={(anchor) => openLayer({ kind: "anchor", anchor })}
               onOpenItem={openAnchorItemOnCanvas}

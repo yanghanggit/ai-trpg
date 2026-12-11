@@ -1,14 +1,26 @@
+import { CardFoot, type WornSlot } from "./CardFoot";
+
 /**
- * NPC 卡面：类别与称呼两行。
+ * NPC 卡面：类别与称呼。
  *
- * 不带样式：骨架与字号在 `styles/hand.css` 的 `.card*`，画布上的定位与形变在
- * `styles/stage.css` 的 `.stage-canvas .actor-card`。别的读数点开面板才给。
+ * 底下那一条只在「NPC 角色详情显示完整信息」打开时画，与主角同一套、只读：开关管的是
+ * 「能不能看全」，不是「看得见哪几条」。
  */
-export function NpcCardFace({ name }: { name: string }) {
+export function NpcCardFace({
+  name,
+  worn,
+  effects,
+}: {
+  name: string;
+  worn: readonly WornSlot[];
+  /** 身上的状态效果个数。 */
+  effects: number;
+}) {
   return (
     <>
       <span className="card__kind">NPC</span>
       <span className="card__title">{name}</span>
+      <CardFoot worn={worn} effects={effects} />
     </>
   );
 }

@@ -137,6 +137,8 @@ describe("StagePage", () => {
     expect(card).toHaveTextContent("NPC");
     expect(card).toHaveTextContent("收尸人卡尔");
     expect(card.querySelector(".card__wear")).toBeNull();
+    // 完整信息关着：连个数都不写——卡面与面板同开同关。
+    expect(card.querySelector(".card__status")).toBeNull();
 
     fireEvent.click(card);
     const sheet = screen.getByRole("dialog", { name: "角色" });
@@ -218,6 +220,22 @@ describe("StagePage", () => {
     expect(screen.getByRole("button", { name: "拾骨人伊莱 · 等待" })).toBeInTheDocument();
     // 别的车道不挤进这颗键。
     expect(screen.queryByText("??")).not.toBeInTheDocument();
+  });
+
+  it("完整信息打开：别人的卡面也画三个槽，两张卡底下那一条对得上", () => {
+    renderGame("active", { npcFullInfo: true });
+
+    const npc = screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ });
+    // 槽位与主角同一套：三个槽，穿着的亮着。
+    expect(npc.querySelectorAll(".card__wear-mark")).toHaveLength(3);
+    expect(npc.querySelectorAll(".card__wear-mark--on")).toHaveLength(1);
+    expect(npc.getAttribute("aria-label")).toContain("穿戴 护甲");
+    expect(npc.getAttribute("aria-label")).toContain("2 个状态效果");
+
+    // 自己没有状态效果：右边那一格不画，左边的槽照旧。
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    expect(self.querySelector(".card__status")).toBeNull();
+    expect(self.querySelectorAll(".card__wear-mark")).toHaveLength(3);
   });
 
   it("「主角」卡保留独立语义：视觉与道具卡同一套", () => {

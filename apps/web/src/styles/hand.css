@@ -363,14 +363,20 @@
   overflow: hidden;
 }
 
+/* 卡面底下那一条：左边三个槽，右边状态效果的个数。两种角色卡都画它，位置才对得上。 */
+.card__foot {
+  display: flex;
+  align-items: center;
+  gap: calc(9px * var(--card-zoom));
+  margin-top: auto;
+}
+
 /* 「我」不再有专属配色：身份写在卡面的「主角」上；三个槽各一枚图标。
    穿着的那枚点亮，空着的压暗——和道具卡右上角的「穿着」一样，是状态而不是身份。 */
 .card__wear {
   display: inline-flex;
   align-items: center;
-  align-self: flex-start;
   gap: calc(5px * var(--card-zoom));
-  margin-top: auto;
   color: var(--muted);
 }
 
@@ -383,6 +389,29 @@
 
 .card__wear-mark--on {
   color: var(--accent);
+}
+
+/* 状态效果的个数：一枚图标带一个数。数字给两位的宽，1 位与 2 位不会让卡面跳一下。 */
+.card__status {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(3px * var(--card-zoom));
+  margin-left: auto;
+  color: var(--accent);
+  font-size: calc(12px * var(--card-zoom));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.card__status-mark {
+  width: calc(15px * var(--card-zoom));
+  height: calc(15px * var(--card-zoom));
+}
+
+.card__status-count {
+  min-width: 2ch;
+  text-align: center;
 }
 
 .card--faded .card__title {

@@ -13,8 +13,8 @@ import type { GameView } from "../../../features/games/useGameView";
 import type { TrueNames } from "../../../features/games/useStageRoster";
 import type { DraftDialogue } from "../../../features/turns/turnDraft";
 import { actorLabel, type StageActor } from "../actors/actorLabel";
+import type { WornSlot } from "../deck/CardFoot";
 import type { ActionCard } from "../deck/card";
-import type { WornSlot } from "../deck/PlayerCard";
 import ActorCard from "./ActorCard";
 import AnchorCard, { type PickupPlan } from "./AnchorCard";
 import AnnounceCard from "./AnnounceCard";
@@ -103,6 +103,7 @@ export default function StageCanvas({
   onMoveActor,
   onMoveAnchor,
   worn,
+  fullInfo,
   moveAllowed,
   planned,
   pickup,
@@ -134,6 +135,8 @@ export default function StageCanvas({
   onMoveAnchor: (anchorKey: string, point: StagePoint) => void;
   /** 自己身上那三格此刻穿着什么：主角卡的图标读它（含未提交的换装）。 */
   worn: readonly WornSlot[];
+  /** 「NPC 角色详情显示完整信息」：别人的卡也画那条读数。 */
+  fullInfo: boolean;
   onOpenStage: () => void;
   onOpenAnchor: (anchor: Anchor) => void;
   /** 锚点上那件东西本身：点的是牌，就开这件牌的详情，不绕到整处交互点。 */
@@ -604,7 +607,8 @@ export default function StageCanvas({
               // 嵌在槽里时给卡面下沉阴影。
               embedded={planned !== null && actor.self && !dragging}
               viewerName={viewer.name}
-              worn={worn}
+              selfWorn={worn}
+              fullInfo={fullInfo}
               dropReady={dropReady}
               onPointerDown={(event) => beginDrag(event, actor.actorId)}
               onOpen={() =>

@@ -41,7 +41,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
           checked={npcFullInfo}
           onChange={setNpcFullInfo}
           label="NPC 角色详情显示完整信息"
-          note="按主角的粒度画装备、生命与属性，只读；关着只写名字、形态与外观。"
+          note="按主角的粒度画装备、生命、属性与状态效果，卡面上也画穿戴与状态数；关着只写名字、形态与外观。"
         />
       </ul>
     </Dialog>

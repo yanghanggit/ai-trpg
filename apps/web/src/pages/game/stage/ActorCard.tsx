@@ -1,8 +1,9 @@
 import { useDroppable } from "@dnd-kit/core";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import type { StageActor } from "../actors/actorLabel";
+import { effectSummary, type WornSlot, wornSlotsOf, wornSummary } from "../deck/CardFoot";
 import { NpcCardFace } from "../deck/NpcCard";
-import { PlayerCardFace, type WornSlot, wornSummary } from "../deck/PlayerCard";
+import { PlayerCardFace } from "../deck/PlayerCard";
 import { actorTargetDropId, PLAYER_CARD_DROP_ID } from "./dropIntent";
 import type { StageSlot } from "./useStageLayout";
 
@@ -17,7 +18,8 @@ export default function ActorCard({
   dragging,
   embedded,
   viewerName,
-  worn,
+  selfWorn,
+  fullInfo,
   dropReady,
   onPointerDown,
   onOpen,
@@ -33,8 +35,10 @@ export default function ActorCard({
   embedded: boolean;
   /** 自己那张卡上的名字：投影里给的就是我认得的那个。 */
   viewerName: string;
-  /** 三个槽的读数，只有自己那张卡画。 */
-  worn: readonly WornSlot[];
+  /** 自己那张卡：三个槽的读数，含还没交出去的换装。 */
+  selfWorn: readonly WornSlot[];
+  /** 「NPC 角色详情显示完整信息」：别人的卡也画那条读数，与主角同一套。 */
+  fullInfo: boolean;
   /** 手牌里那张能穿：落到自己身上就穿。 */
   dropReady: boolean;
   onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
@@ -64,6 +68,18 @@ export default function ActorCard({
     .filter(Boolean)
     .join(" ");
 
+  // 别人的卡面与面板同开同关：完整信息关着时，一条读数都不画。
+  const worn = actor.self ? selfWorn : fullInfo ? wornSlotsOf(actor.sheet) : [];
+  const effects = actor.self || fullInfo ? actor.sheet.statusEffects.length : 0;
+  const who = actor.self ? `主角 ${viewerName}` : `NPC ${label}`;
+  // 图标读不出来：穿戴与效果个数都得进名字里，否则只剩一段没有出处的图形。
+  const reads = [
+    worn.length === 0 ? null : wornSummary(worn),
+    effects === 0 ? null : effectSummary(effects),
+  ]
+    .filter((read) => read !== null)
+    .join("；");
+
   return (
     <button
       ref={attach}
@@ -73,13 +89,17 @@ export default function ActorCard({
       style={
         { left: point.x, top: point.y, zIndex: point.z, "--stack-tilt": "0deg" } as CSSProperties
       }
-      aria-label={actor.self ? `主角 ${viewerName}（${wornSummary(worn)}）` : `NPC ${label}`}
+      aria-label={reads === "" ? who : `${who}（${reads}）`}
       data-actor-id={actor.actorId}
       onPointerDown={onPointerDown}
       onClick={onOpen}
     >
-      {/* 玩家与 NPC 同一张卡，只多底下那三个槽的图标。 */}
-      {actor.self ? <PlayerCardFace name={viewerName} worn={worn} /> : <NpcCardFace name={label} />}
+      {/* 玩家与 NPC 同一张卡，只差类别那一行与底下那条读数画不画穿戴。 */}
+      {actor.self ? (
+        <PlayerCardFace name={viewerName} worn={worn} effects={effects} />
+      ) : (
+        <NpcCardFace name={label} worn={worn} effects={effects} />
+      )}
     </button>
   );
 }

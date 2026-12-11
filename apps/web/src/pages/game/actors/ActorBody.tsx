@@ -1,5 +1,5 @@
 import type { GameView } from "../../../features/games/useGameView";
-import { SlotIcon } from "../deck/PlayerCard";
+import { SlotIcon } from "../deck/CardFoot";
 import WornCard, { WornCardReadonly } from "../deck/WornCard";
 
 type Item = GameView["viewer"]["items"][number];

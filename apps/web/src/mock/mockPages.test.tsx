@@ -269,6 +269,14 @@ describe("mock 目录", () => {
     );
   });
 
+  it("卡面上的状态数：自己的照写，别人的要打开完整信息才写", () => {
+    render(<MemoryRouter>{gamePage("game-inn").renderFixture("yard")}</MemoryRouter>);
+
+    // 后院那场雨在身上挂着：自己的卡一直写得出。别人的卡面读同一个开关（见 StagePage 用例）。
+    const self = screen.getByRole("button", { name: /主角 无名旅人/ });
+    expect(self.querySelector(".card__status-count")).toHaveTextContent("1");
+  });
+
   it("卸下一件：槽位、手牌、属性与未读一次对齐，回合交给下一位", async () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
 
