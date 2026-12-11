@@ -76,7 +76,7 @@
 }
 
 .stage-canvas .anchor-card {
-  --card-zoom: var(--stage-card-scale);
+  --card-zoom: var(--card-zoom-stage);
   position: relative;
 }
 
@@ -97,15 +97,15 @@
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: calc(6px * var(--stage-card-scale));
-  height: calc(34px * var(--stage-card-scale));
-  padding: 0 calc(11px * var(--stage-card-scale));
+  gap: calc(6px * var(--card-zoom-stage));
+  height: calc(34px * var(--card-zoom-stage));
+  padding: 0 calc(11px * var(--card-zoom-stage));
   border: 1px solid var(--line);
   border-radius: 999px;
   background: linear-gradient(180deg, rgb(20 26 34 / 96%), rgb(11 15 21 / 96%));
   color: var(--muted);
   font: inherit;
-  font-size: calc(14px * var(--stage-card-scale));
+  font-size: calc(14px * var(--card-zoom-stage));
   line-height: 1;
   cursor: pointer;
   transform: translateY(-50%);
@@ -120,7 +120,7 @@
 }
 
 .anchor-pull__arrow {
-  font-size: calc(19px * var(--stage-card-scale));
+  font-size: calc(19px * var(--card-zoom-stage));
   transition: transform 140ms ease;
 }
 
@@ -147,7 +147,7 @@
    没有盖牌时托盘就贴着道具卡，不留空档。 */
 .anchor-tray {
   --tray-pad: 12px;
-  --tray-card-w: calc(var(--hand-card-w) * var(--stage-card-scale));
+  --tray-card-w: calc(var(--card-w) * var(--card-zoom-stage));
   --cover-dx: calc(var(--tray-card-w) * 0.2);
   --cover-dy: calc(var(--tray-card-w) * 0.5);
   --cover-slack: calc(var(--tray-card-w) * 0.1);
@@ -174,7 +174,7 @@
 }
 
 .stage-canvas .anchor-tray__item {
-  --card-zoom: var(--stage-card-scale);
+  --card-zoom: var(--card-zoom-stage);
   flex: none;
   transition:
     transform 140ms ease,
@@ -197,7 +197,7 @@
 /* 盖牌：与底牌同一尺寸，向右下错开、微微转一点——一张牌搭在另一张上。
    底牌上半那两行（类型与名字）照旧露在外面：字号、位置都不动。 */
 .stage-canvas .anchor-tray__cover {
-  --card-zoom: var(--stage-card-scale);
+  --card-zoom: var(--card-zoom-stage);
   position: absolute;
   top: var(--cover-dy);
   left: var(--cover-dx);
@@ -265,16 +265,17 @@
 /* ---------------------------------------------------------------- 卡槽 */
 
 /* 卡槽：槽口与角色卡同尺寸，槽沿在卡外一圈。
-   空槽内凹；封着时槽沿虚线、槽里放锁，不做吸附。 */
+   空槽内凹；封着时槽沿虚线、槽里放锁，不做吸附。
+   槽口写成一张牌：`content-box` + `padding: var(--recess-rim)`，边框在卡外。 */
 .stage-canvas .passage-anchor {
   --recess-rim: 6px;
   position: absolute;
-  width: calc(var(--hand-card-w) * var(--stage-card-scale) + var(--recess-rim) * 2);
-  /* 高度按卡的 7:10 反推；槽口是卡的尺寸。 */
-  height: calc(var(--hand-card-w) * var(--stage-card-scale) * 10 / 7 + var(--recess-rim) * 2);
-  padding: 0;
+  box-sizing: content-box;
+  width: calc(var(--card-w) * var(--card-zoom-stage));
+  aspect-ratio: var(--card-aspect);
+  padding: var(--recess-rim);
   border: 1px solid var(--line);
-  border-radius: calc(16px * var(--stage-card-scale));
+  border-radius: calc(16px * var(--card-zoom-stage));
   background: rgb(11 15 20 / 45%);
   color: var(--text);
   font: inherit;
@@ -309,7 +310,7 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: calc(12px * var(--stage-card-scale));
+  border-radius: calc(12px * var(--card-zoom-stage));
   background: linear-gradient(180deg, rgb(0 0 0 / 46%), rgb(0 0 0 / 24%));
   box-shadow:
     inset 0 10px 20px rgb(0 0 0 / 45%),
@@ -448,7 +449,7 @@
    按下就拖，拖过阈值才算拖（阈值内仍是点击）。卡面文字在 `deck/PlayerCard.tsx`
    与 `deck/NpcCard.tsx`，骨架在 `styles/hand.css`。 */
 .stage-canvas .actor-card {
-  --card-zoom: var(--stage-card-scale);
+  --card-zoom: var(--card-zoom-stage);
   /* 倾角由页面经 `--stack-tilt` 给；默认 0。 */
   --stack-tilt: 0deg;
   position: absolute;
@@ -514,7 +515,7 @@
 
 /* 桌上那张宣告牌：草稿里的一条，所以边框用强调色。位置就是松手那一点。 */
 .stage-canvas .announce-card {
-  --card-zoom: var(--stage-card-scale);
+  --card-zoom: var(--card-zoom-stage);
   position: absolute;
   transform: translate(-50%, -50%);
   border-color: rgb(224 163 92 / 55%);
@@ -549,7 +550,7 @@
 /* 压在目标身上那一摞对话草稿：几何与屉里那张盖牌同一套（见 `.card-stack`）；
    位置由 `StageCanvas` 给，跟着卡走。 */
 .stage-canvas .dialogue-pile {
-  --card-zoom: var(--stage-card-scale);
+  --card-zoom: var(--card-zoom-stage);
   /* 只换投影那一层：牌背是 `--stack-back`，压在它下面一起画（见 `.card-stack`）。 */
   --card-shadow: 0 20px 38px rgb(0 0 0 / 55%);
   position: absolute;

@@ -271,23 +271,6 @@
   }
 }
 
-/* 小一号的卡面装不下基础字号：同一套读法整体降一档，摘要再让出两行。 */
-.card--anchor .card__kind {
-  font-size: 11px;
-}
-
-.card--anchor .card__title {
-  font-size: 15px;
-}
-
-.card--anchor .card__count {
-  font-size: 12px;
-}
-
-.card--anchor .card__line--clamp {
-  -webkit-line-clamp: 2;
-}
-
 /* 横向滚动条压细一点，别把卡片挤扁。 */
 .board__row::-webkit-scrollbar {
   height: 8px;

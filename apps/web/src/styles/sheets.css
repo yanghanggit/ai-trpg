@@ -19,16 +19,13 @@
 .item-detail,
 .action-detail {
   position: absolute;
-  bottom: calc(var(--hand-card-w) * 1.4286 + var(--hand-bottom) + var(--hand-gap));
+  bottom: calc(var(--card-h) + var(--hand-bottom) + var(--hand-gap));
   left: 50%;
   z-index: 4;
   display: flex;
   flex-direction: column;
   width: min(1040px, calc(100% - 48px));
-  height: min(
-    600px,
-    calc(100% - var(--hand-card-w) * 1.4286 - var(--hand-bottom) - var(--hand-gap) - 20px)
-  );
+  height: min(600px, calc(100% - var(--card-h) - var(--hand-bottom) - var(--hand-gap) - 20px));
   overflow: hidden;
   border: 1px solid #e0a35c4d;
   border-radius: 16px;
@@ -176,11 +173,10 @@
   align-content: start;
 }
 
-/* 与画布上的角色卡同一档缩放：卡骨、字号、比例都跟着它走。 */
+/* 与画布上的角色卡同一档缩放：卡骨、字号、比例都跟着它走，尺寸由 `.card` 自己算。 */
 .dialogue-drafts .dialogue-draft {
-  --card-zoom: var(--stage-card-scale);
+  --card-zoom: var(--card-zoom-stage);
   flex: none;
-  width: calc(var(--hand-card-w) * var(--stage-card-scale));
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -207,14 +203,11 @@
 .dialogue-list {
   width: fit-content;
   max-width: min(
-    calc(4 * var(--hand-card-w) * var(--stage-card-scale) + 3 * 16px + 2 * 26px + 8px),
+    calc(4 * var(--card-w) * var(--card-zoom-stage) + 3 * 16px + 2 * 26px + 8px),
     calc(100% - 48px)
   );
   height: auto;
-  max-height: min(
-    600px,
-    calc(100% - var(--hand-card-w) * 1.4286 - var(--hand-bottom) - var(--hand-gap) - 20px)
-  );
+  max-height: min(600px, calc(100% - var(--card-h) - var(--hand-bottom) - var(--hand-gap) - 20px));
 }
 
 .detail-side {
@@ -227,15 +220,17 @@
   min-height: 0;
 }
 
+/* 立绘：放大两档的牌，尺寸跟阶梯走；字号与内距是海报，不乘 zoom。
+   宽按牌宽算、一列放不下就按列宽让，`max-height` 兜住矮面板。 */
 .detail-art {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  width: auto;
-  max-width: 100%;
-  height: min(390px, 100%);
-  aspect-ratio: 7 / 10;
+  width: min(calc(var(--card-w) * var(--card-zoom-art)), 100%);
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: var(--card-aspect);
   padding: 16px;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -505,11 +500,12 @@
   overflow-y: auto;
 }
 
-/* 牌库页：接近整页的管理面板，三行横向滚动。 */
+/* 牌库页：接近整页的管理面板，三行横向滚动；高度跟着三行牌走，到一屏为止。 */
 .sheet--deck {
   width: min(1180px, calc(100vw - 40px));
-  height: min(920px, calc(100vh - 24px));
-  max-height: calc(100vh - 24px);
+  /* 不能写 `auto`：对话框上下都钉着 0，auto 会撑满一屏。 */
+  height: fit-content;
+  max-height: min(920px, calc(100vh - 24px));
   display: flex;
   flex-direction: column;
 }

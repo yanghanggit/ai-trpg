@@ -239,7 +239,7 @@ export default function DeckDialog({
           <DragOverlay dropAnimation={null}>
             {activeCard === undefined ? null : (
               <div
-                className={`deck-overlay card card--${activeCard.type} card--deck`}
+                className={`deck-overlay card card--${activeCard.type}`}
                 style={activeSize ?? undefined}
               >
                 <CardFace card={activeCard} />
@@ -303,7 +303,7 @@ function GhostCard({ card }: { card: Card | undefined }) {
   return (
     <div
       ref={setNodeRef}
-      className={`deck-ghost card card--${card?.type ?? "item"} card--deck`}
+      className={`deck-ghost card card--${card?.type ?? "item"}`}
       aria-hidden="true"
     >
       {card === undefined ? null : <CardFace card={card} />}
@@ -326,7 +326,7 @@ function DeckCard({
     <button
       type="button"
       ref={setNodeRef}
-      className={`deck-card card card--${card?.type ?? "item"} card--deck`}
+      className={`deck-card card card--${card?.type ?? "item"}`}
       aria-label={card === undefined ? undefined : cardLabel(card)}
       data-deck-card={id}
       {...attributes}

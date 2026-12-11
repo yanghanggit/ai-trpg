@@ -19,11 +19,12 @@
   overflow-y: auto;
 }
 
+/* 行高由牌高定（一行够放一张牌）；空行同样给一张牌的高度——它也是拖拽落点。 */
 .deck-row {
   display: flex;
-  flex: 1;
+  flex: 0 0 auto;
   flex-direction: column;
-  min-height: 190px;
+  min-height: calc(var(--card-h) + 48px);
   overflow: hidden;
   padding-top: 6px;
   border-top: 1px solid var(--line);
@@ -65,8 +66,8 @@
 
 .deck-row__cards {
   display: flex;
-  flex: 1;
-  align-items: stretch;
+  flex: 1 1 auto;
+  align-items: flex-start;
   gap: 10px;
   min-height: 0;
   /* 牌库卡没有投影，只需要给焦点轮廓留出四周的空间。 */
@@ -86,7 +87,6 @@
 .deck-card {
   flex: 0 0 auto;
   min-width: 0;
-  height: 100%;
   scroll-snap-align: start;
   cursor: grab;
   touch-action: none;
@@ -105,8 +105,7 @@
   pointer-events: none;
 }
 
+/* 跟着指针的那张：尺寸由 dnd 量出来的宽高内联写在元素上，这里只管拿起来的投影。 */
 .deck-overlay {
-  width: auto;
-  aspect-ratio: 7 / 10;
   box-shadow: 0 20px 40px rgb(0 0 0 / 55%);
 }

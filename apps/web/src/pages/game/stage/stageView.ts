@@ -18,14 +18,10 @@ export type StageLayout = {
   actors: Map<string, StagePoint>;
 };
 
-/** 手牌卡的最大宽（`--hand-card-w` 的上限）与 7:10 的卡片比例：画布角色卡按它们推高。 */
+/** 牌面的宽基准（`--card-w` 的上限）与高宽比（`--card-ratio`）：画布角色卡按它们推高。 */
 const CARD_MAX_W = 152;
-const CARD_ASPECT = 10 / 7;
-/**
- * 画布上的角色卡相对手牌缩一档，与 CSS 的 `--stage-card-scale` 同一个数。
- *
- * 卡内的一切由 CSS 按这个比例缩；这里只用它算列间距，别在别处再抄一遍卡片尺寸。
- */
+const CARD_RATIO = 10 / 7;
+/** 画布那一档的缩放，与 CSS 的 `--card-zoom-stage` 同一个数；这里只用它算列间距。 */
 const STAGE_CARD_SCALE = 0.84;
 /** 两张卡之间留一条缝。 */
 const CARD_GAP = 14;
@@ -39,7 +35,7 @@ const CARD_GAP = 14;
 /** 画布上一张卡的世界尺寸：角色卡、卡槽与屉里的道具卡同比例同档缩放，命中判定也读这两个数。 */
 export const STAGE_CARD_SIZE = {
   width: CARD_MAX_W * STAGE_CARD_SCALE,
-  height: CARD_MAX_W * STAGE_CARD_SCALE * CARD_ASPECT,
+  height: CARD_MAX_W * STAGE_CARD_SCALE * CARD_RATIO,
 } as const;
 
 const ACTOR_GAP = Math.round(STAGE_CARD_SIZE.height + CARD_GAP);

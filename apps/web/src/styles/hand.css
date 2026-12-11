@@ -184,23 +184,19 @@
 }
 
 /* 画布上的东西分三层：牌（这一条）、珠（`.stage-anchor` / `.map-marker`，只有字的胶囊）、
-   面板（点开之后那一层，见 `.actor-detail`）。
-   牌只有一个形状：宽 = `--hand-card-w × --card-zoom`，高按 7:10 反推，内距、字号、圆角
-   都乘同一个因子。换场景只换这个因子——手牌是 1，画布上小一档。
-   牌库卡（`.card--deck`）由行高定尺寸、自带字号，不走它。 */
+   面板（点开之后那一层，见 `.actor-detail`）。牌的形状、宽基准与三个档位见
+   `styles/base.css` 的牌面尺寸。 */
 .card {
-  /* 卡面的缩放：整张卡（自己的尺寸与卡内的一切）都乘这一个数，默认是原大。
-     只有画布上的角色卡把它换成小一号（见 `.stage-canvas .actor-card`）；
-     卡内的字号与图标都读它，所以换一处数值，比例不会走样。 */
-  --card-zoom: 1;
+  /* 卡面的缩放：整张卡与卡内的一切都乘它。换档只改这个数。 */
+  --card-zoom: var(--card-zoom-hand);
   /* 焦点靠「点亮 + 抬起」表达，不画环：浏览器默认的 outline 会和边框叠成两条线。 */
   outline: none;
   position: relative;
   display: flex;
   flex-direction: column;
   gap: calc(7px * var(--card-zoom));
-  width: calc(var(--hand-card-w, clamp(132px, 11vw, 168px)) * var(--card-zoom));
-  aspect-ratio: 7 / 10;
+  width: calc(var(--card-w) * var(--card-zoom));
+  aspect-ratio: var(--card-aspect);
   padding: calc(12px * var(--card-zoom)) calc(14px * var(--card-zoom)) calc(13px * var(--card-zoom));
   border: 1px solid var(--line);
   border-radius: calc(14px * var(--card-zoom));
@@ -213,7 +209,7 @@
   cursor: pointer;
 }
 
-/* 道具卡：手牌用大卡，牌库用紧凑卡；穿着标记压在右上角。 */
+/* 道具卡上的「穿着」标记，压在右上角。 */
 .card__worn {
   position: absolute;
   top: 8px;
@@ -222,29 +218,9 @@
   border-radius: 999px;
   background: var(--accent);
   color: #17181a;
-  font-size: 9px;
+  font-size: calc(10px * var(--card-zoom));
   font-weight: 700;
   line-height: 1.6;
-}
-
-/* 牌库卡只由行高定大小：高度填满行，宽度按 7:10 反推，
-   所以不管窗口多宽多高，所有卡（包括「我」）都是同一个比例。 */
-.card--deck {
-  width: auto;
-  min-width: 0;
-  height: 100%;
-  gap: 4px;
-  padding: 8px 9px 9px;
-  border-radius: 10px;
-  box-shadow: none;
-  aspect-ratio: 7 / 10;
-}
-
-.card--deck .card__worn {
-  top: 5px;
-  right: 5px;
-  padding: 0 4px;
-  font-size: 8px;
 }
 
 .card:hover,
@@ -253,7 +229,7 @@
 }
 
 .card__kind {
-  font-size: calc(11px * var(--card-zoom));
+  font-size: calc(12px * var(--card-zoom));
   font-weight: 600;
   letter-spacing: 0.1em;
   color: var(--muted);
@@ -266,22 +242,9 @@
   line-height: 1.35;
 }
 
-.card--deck .card__kind {
-  font-size: 9px;
-}
-
-.card--deck .card__title {
-  font-size: 13px;
-}
-
-/* 已装备件的卡：手牌同一套骨架，小一档。尺寸写死在这里（不走 `--card-zoom`）——
-   跟着手牌一起缩到 0.66 的话，卡面上的类别只剩 7px，读不出来。 */
+/* 已装备件的卡：与画布上屉里的道具卡同一档；这里只剩拖拽的样子与标题三行裁切。 */
 .card--worn {
-  width: clamp(92px, 7.5vw, 108px);
-  gap: 4px;
-  padding: 9px 10px 10px;
-  border-radius: 10px;
-  box-shadow: none;
+  --card-zoom: var(--card-zoom-stage);
   touch-action: none;
   user-select: none;
   transition:
@@ -294,16 +257,9 @@
   transform: translateY(-2px);
 }
 
-.card--worn .card__kind {
-  font-size: 10px;
-  letter-spacing: 0.08em;
-}
-
 .card--worn .card__title {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 13px;
-  line-height: 1.3;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
@@ -311,7 +267,7 @@
 /* 卡上的读数：这一身此刻给的东西，跟着名字留在卡面上，不必点开才看得见。 */
 .card--worn .card__reads {
   color: var(--muted);
-  font-size: 10px;
+  font-size: calc(12px * var(--card-zoom));
   font-variant-numeric: tabular-nums;
 }
 
