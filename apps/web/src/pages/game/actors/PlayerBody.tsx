@@ -4,7 +4,7 @@ import WornCard from "../deck/WornCard";
 
 type Item = GameView["viewer"]["items"][number];
 
-/** 已装备件的两条出口：拖回手牌是主路，点开明细是第二条（键盘也走它）。 */
+/** 已装备件的两条出口：拖回手牌，或点开明细（键盘只走后一条）。 */
 export type WornActions = {
   /** 拖不动、也放不回手牌的理由；`null` 就是能动。 */
   blockedReason: string | null;
@@ -13,14 +13,11 @@ export type WornActions = {
 };
 
 /**
- * 玩家那张角色卡里的明细：先是一排已装备的三个槽，再是属性、引用、形态、隐匿、外观。
+ * `ActorSheet` 的正文栏：立绘、拖放与关闭都在 `PlayerActorDetail` 上。
  *
- * 属性一行给源属性与结算期读数（伤害、格挡），全部照服务端给的画。
- *
- * 三个槽照投影画成三张小卡：换装编辑已经落账，客户端不需要在这里叠一份草稿。
- * 空槽留一张虚线空卡——槽位有几个是引擎说的，版面不能随穿戴数量跳。
+ * 空槽也要占一格：槽位个数由 `equipmentSlots` 定，不随穿戴数量变。
  */
-export default function PlayerPanel({ view, worn }: { view: GameView; worn: WornActions }) {
+export default function PlayerBody({ view, worn }: { view: GameView; worn: WornActions }) {
   const { viewer, stage } = view;
   const playerActor = stage.actors.find((actor) => actor.self);
   const reads = [...viewer.stats, ...viewer.finals];
@@ -54,7 +51,7 @@ export default function PlayerPanel({ view, worn }: { view: GameView; worn: Worn
           <dt>属性</dt>
           <dd className="me-stats">
             {reads.map((read) => {
-              // 生命是「当前 / 上限」一格：当前值在 `viewer.hp`，服务端给的 `maxHp` 只是上限。
+              // `maxHp` 只是上限，当前值在 `viewer.hp`。
               const text =
                 read.key === "maxHp"
                   ? `生命 ${viewer.hp} / ${read.value}`
@@ -88,7 +85,7 @@ export default function PlayerPanel({ view, worn }: { view: GameView; worn: Worn
   );
 }
 
-/** 一个槽一格：顺序与槽位名都听引擎的（`equipmentSlots`），空槽给 null。 */
+/** 按 `equipmentSlots` 的槽位与顺序出格子；没穿上的是 null。 */
 function wornSlots(
   viewer: GameView["viewer"],
 ): { slot: string; label: string; item: Item | null }[] {

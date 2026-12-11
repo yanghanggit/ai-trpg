@@ -20,7 +20,14 @@ import { combatReadoutOf } from "../values/readout";
 import { actorLog } from "./log";
 import { passagesOfStage } from "./passages";
 import { actorItemOf, gameOf, slotOf, viewerAnchors } from "./project";
-import type { ActorLogView, ActorView, ViewerAddress, ViewerName, ViewerStat } from "./types";
+import type {
+  ActorLogView,
+  ActorView,
+  ViewerAddress,
+  ViewerName,
+  ViewerSheet,
+  ViewerStat,
+} from "./types";
 import { knownWorldOfActor } from "./world";
 
 /**
@@ -53,6 +60,7 @@ export async function getActorView(
       form: candidate.signature.form,
       self: candidate.id === actor.id,
       alive: candidate.hp > 0,
+      sheet: actorSheetOf(candidate, state.world.gameplayRules),
     };
   });
 
@@ -94,13 +102,7 @@ export async function getActorView(
       signatureId: actor.signature.id,
       name: actor.name,
       appearance: actor.appearance.text,
-      concealed: actor.concealed,
-      appearanceStale: actor.appearanceStale,
-      hp: actor.hp,
-      stats: statPanelOf(actor, state.world.gameplayRules),
-      finals: finalsPanelOf(actor, state.world.gameplayRules),
-      items: actor.items.map((item) => actorItemOf(item, actor.equipment)),
-      equipmentSlots: EQUIPMENT_SLOTS.map(slotOf),
+      ...actorSheetOf(actor, state.world.gameplayRules),
     },
     // 未读数由客户端算：这里只报事件流走到第几条。
     messageCursor: await latestMessageSequence(db, state.game.id),
@@ -153,6 +155,24 @@ export async function getActorLog(
   return {
     owner: { actorId: actor.id, name: actor.name },
     entries: actorLog(memory?.messages ?? []),
+  };
+}
+
+/**
+ * 一个角色的面板读数：`viewer` 与在场名单的 `sheet` 都由这里出。
+ */
+export function actorSheetOf(
+  actor: ActorState,
+  rules: GameplayRules = GAMEPLAY_RULES,
+): ViewerSheet {
+  return {
+    hp: actor.hp,
+    stats: statPanelOf(actor, rules),
+    finals: finalsPanelOf(actor, rules),
+    items: actor.items.map((item) => actorItemOf(item, actor.equipment)),
+    equipmentSlots: EQUIPMENT_SLOTS.map(slotOf),
+    concealed: actor.concealed,
+    appearanceStale: actor.appearanceStale,
   };
 }
 

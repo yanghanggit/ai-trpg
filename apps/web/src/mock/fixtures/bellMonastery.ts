@@ -1,7 +1,7 @@
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
+import { equipmentSlots, selfSheet, sheetFixture } from "../../test/sheetFixtures";
 import { knownWorldOf } from "../../test/worldFixture";
-import { equipmentSlots } from "./slots";
 
 /**
  * 枯钟修道院（`dark-fantasy:bell-monastery`）的观看者投影；内容层在
@@ -127,6 +127,7 @@ export const bellMonasteryFixtures = {
           form: "人类:高瘦，指节发白，袖口沾着棺木的灰。",
           self: true,
           alive: true,
+          sheet: selfSheet(viewer),
         },
       ],
       // 只往上通墓园：坑壁陡，回不去。没爬上去过，所以只有编号。
@@ -191,6 +192,7 @@ export const bellMonasteryFixtures = {
           form: "人类:高瘦，指节发白，袖口沾着棺木的灰。",
           self: true,
           alive: true,
+          sheet: selfSheet(viewer),
         },
         {
           actorId: "o1",
@@ -202,6 +204,7 @@ export const bellMonasteryFixtures = {
           form: "人类:驼背的老人，兜帽压得很低，手背全是裂口。",
           self: false,
           alive: true,
+          sheet: sheetFixture(),
         },
         {
           actorId: "c1",
@@ -213,6 +216,7 @@ export const bellMonasteryFixtures = {
           form: "野兽:黑狗，肋骨顶着一层湿亮的皮，左耳缺了一角。",
           self: false,
           alive: true,
+          sheet: sheetFixture(),
         },
         {
           actorId: "b1",
@@ -224,6 +228,7 @@ export const bellMonasteryFixtures = {
           form: "野兽:灰鼠，左后腿有点瘸，尾巴尖被咬断过。",
           self: false,
           alive: true,
+          sheet: sheetFixture(),
         },
       ],
       // 三个出口都还没走过：只有编号，名字与人数都还不知道。

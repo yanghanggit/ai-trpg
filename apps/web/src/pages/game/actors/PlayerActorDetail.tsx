@@ -3,18 +3,16 @@ import type { ApiFailure } from "../../../api/describeApiError";
 import type { GameView } from "../../../features/games/useGameView";
 import { ACTOR_PORTRAIT_DROP_ID } from "../stage/dropIntent";
 import ActorSheet from "./ActorSheet";
-import PlayerPanel from "./PlayerPanel";
+import PlayerBody from "./PlayerBody";
 import { ActorPortrait } from "./Portrait";
 
 type Item = GameView["viewer"]["items"][number];
 
 /**
  * 玩家这一份角色详情（投影里的 `self`）：同层大面板，不是模态。
- * 拖手牌进立绘区是穿上；把身上的卡拖回手牌是脱下。
  *
- * 两个动作都直接落账：客户端不留草稿、不模拟穿戴，属性与手牌都读服务端的真实结果。
- * 落账之后这一身就「等着交出去」——由右下的「更新外观」结束这个回合。
- * 已装备件自己会点开明细（明细里那颗「卸下」是键盘与触摸的那条路），这里只管立绘区的落点。
+ * 立绘区是换装的落点：手牌拖进来是穿上，身上的件拖回手牌是脱下。两种都直接落账，
+ * 这里不留草稿，属性与手牌都读服务端的结果。
  */
 export default function PlayerActorDetail({
   view,
@@ -31,18 +29,18 @@ export default function PlayerActorDetail({
   view: GameView;
   /** 正在拖的那张手牌；没有拖拽时为 null。 */
   activeItem: Item | null;
-  /** 正在拖的那件已装备件：这一下是往手牌行去，立绘区不再让位。 */
+  /** 正在拖的那件已装备件；没有拖拽时为 null。 */
   activeWorn: Item | null;
-  /** 这一身改过、还等着交出去：立绘角上点一颗「!」，最终裁决在右下那颗键。 */
+  /** 这一身改过、还等着交出去；交出去在右下那颗键上。 */
   pending: boolean;
   /** 此刻能不能动（回合 / 提交中 / 内容没声明）：理由由页面算好，这里只管挡。 */
   blocked: boolean;
-  /** 挡住拖放的理由；只有内容没声明换装时才说，其余情况不念给玩家。 */
+  /** 挡住拖放的理由；只有内容没声明换装时才念给玩家。 */
   blockNote: string | null;
-  /** 挡住「卸下」的理由：轮不到我、内容没声明、正在提交，各有一句话。 */
+  /** 挡住「卸下」的理由；`null` 就是能动。 */
   wornReason: string | null;
   error: ApiFailure | null;
-  /** 点开身上的一件：明细叠在这一层上，关掉退回来还是角色详情。 */
+  /** 点开身上的一件；关掉退回来还是这一层。 */
   onOpenItem: (item: Item) => void;
   onClose: () => void;
 }) {
@@ -67,7 +65,7 @@ export default function PlayerActorDetail({
             aria-label="立绘预留"
           >
             <ActorPortrait kind="主角" name={view.viewer.name} />
-            {/* 只是提示，不是按钮：交出去那一下在右下那颗键上，这里不再开第二个入口。 */}
+            {/* 只是标记，不是按钮。 */}
             {pending ? (
               <span className="detail-art__pending" aria-hidden="true">
                 !
@@ -88,12 +86,12 @@ export default function PlayerActorDetail({
         </>
       }
     >
-      <PlayerPanel view={view} worn={{ blockedReason: wornReason, onOpen: onOpenItem }} />
+      <PlayerBody view={view} worn={{ blockedReason: wornReason, onOpen: onOpenItem }} />
     </ActorSheet>
   );
 }
 
-/** 立绘下面那一句：说清此刻该把什么拖到哪儿，或者为什么拖不动。 */
+/** 立绘下面那一句：此刻该把什么拖到哪儿，或者为什么拖不动。 */
 function hintOf({
   activeWorn,
   activeItem,
@@ -111,7 +109,6 @@ function hintOf({
   hot: boolean;
   slot: Item["wearableSlot"];
 }): string | null {
-  // 拖着身上的一件：这一下只有手牌一个去处，立绘区不再插话。
   if (activeWorn !== null) {
     return "松手落到手牌上，就把它放回手牌";
   }

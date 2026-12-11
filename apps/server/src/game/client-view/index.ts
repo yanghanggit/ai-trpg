@@ -6,6 +6,6 @@
  */
 
 export { type ViewerAction, type ViewerActionSource, viewerActionsFor } from "./actions";
-export { finalsPanelOf, getActorLog, getActorView, statPanelOf } from "./actor";
+export { actorSheetOf, finalsPanelOf, getActorLog, getActorView, statPanelOf } from "./actor";
 export { getStageView } from "./stage";
 export * from "./types";

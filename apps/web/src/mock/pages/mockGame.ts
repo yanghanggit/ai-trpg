@@ -171,7 +171,11 @@ function settleWear(view: GameView, appearances: MockAppearances): GameView {
     viewer: { ...view.viewer, appearance, appearanceStale: false },
     stage: {
       ...view.stage,
-      actors: view.stage.actors.map((actor) => (actor.self ? { ...actor, appearance } : actor)),
+      actors: view.stage.actors.map((actor) =>
+        actor.self
+          ? { ...actor, appearance, sheet: { ...actor.sheet, appearanceStale: false } }
+          : actor,
+      ),
     },
   };
 }
@@ -215,6 +219,7 @@ function applyWear(
 ): MockGameData {
   const { viewer } = data.view;
   const added = localMessages(data, events);
+  const finals = finalsOf(items, viewer.stats);
 
   return {
     order: data.order,
@@ -226,9 +231,21 @@ function applyWear(
       viewer: {
         ...viewer,
         items: [...items],
-        finals: finalsOf(items, viewer.stats),
+        finals,
         // 这一身改了，外观还欠一次重算：右下的圆键因此变成「更新外观」。
         appearanceStale: true,
+      },
+      // 自己那一格也跟着换装走。
+      stage: {
+        ...data.view.stage,
+        actors: data.view.stage.actors.map((actor) =>
+          actor.self
+            ? {
+                ...actor,
+                sheet: { ...actor.sheet, items: [...items], finals, appearanceStale: true },
+              }
+            : actor,
+        ),
       },
     },
   };
@@ -292,6 +309,11 @@ export function pickupItem(
       viewer: { ...view.viewer, items: [...view.viewer.items, item] },
       stage: {
         ...view.stage,
+        actors: view.stage.actors.map((actor) =>
+          actor.self
+            ? { ...actor, sheet: { ...actor.sheet, items: [...actor.sheet.items, item] } }
+            : actor,
+        ),
         anchors: view.stage.anchors.map((entry) =>
           entry.key === anchor.key
             ? { ...entry, items: entry.items.filter((other) => other.name !== itemName) }

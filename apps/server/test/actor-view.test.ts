@@ -101,6 +101,23 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     expect(odric?.name).toBe("奥德里克");
     expect(odric?.appearance.length).toBeGreaterThan(0);
 
+    // 名单里每一位都带面板读数：自己那一格与 `viewer` 一致，旁人同粒度。
+    expect(self?.sheet).toEqual({
+      hp: view.viewer.hp,
+      stats: view.viewer.stats,
+      finals: view.viewer.finals,
+      items: view.viewer.items,
+      equipmentSlots: view.viewer.equipmentSlots,
+      concealed: view.viewer.concealed,
+      appearanceStale: view.viewer.appearanceStale,
+    });
+    expect(odric?.sheet.stats.map((stat) => stat.key)).toEqual(
+      view.viewer.stats.map((stat) => stat.key),
+    );
+    expect(odric?.sheet.finals.map((read) => read.key)).toEqual(["damage", "block"]);
+    expect(odric?.sheet.equipmentSlots).toEqual(view.viewer.equipmentSlots);
+    expect(odric?.sheet.items.length).toBeGreaterThan(0);
+
     // 自己的面板：生命、源属性现值、身上的道具，一次给全。
     expect(view.viewer.hp).toBeGreaterThan(0);
     expect(view.viewer.stats.map((stat) => stat.key)).toEqual([

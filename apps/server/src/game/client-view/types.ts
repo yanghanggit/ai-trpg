@@ -39,6 +39,22 @@ export type ViewerAddress = {
   form: string;
   self: boolean;
   alive: boolean;
+  /** 这位此刻的面板读数。 */
+  sheet: ViewerSheet;
+};
+
+/** 一位在场者此刻的面板读数；主角的 `viewer` 就是这一份再加上身份。 */
+export type ViewerSheet = {
+  /** 当前生命；`hp === 0` 即死亡。 */
+  hp: number;
+  /** 源属性：本体 + 穿戴 + 状态效果。 */
+  stats: ViewerStat[];
+  /** 结算期读数：伤害与格挡，动手那条公式的顺时输出。 */
+  finals: ViewerStat[];
+  items: ViewerItem[];
+  equipmentSlots: ViewerSlot[];
+  concealed: boolean;
+  appearanceStale: boolean;
 };
 
 /** 一个装备槽的读数：枚举值给提交用，展示名给界面用。 */

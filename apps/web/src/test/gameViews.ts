@@ -1,13 +1,7 @@
 import type { GameMessage } from "../features/games/useGameMessages";
 import type { GameView } from "../features/games/useGameView";
+import { equipmentSlots, selfSheet, sheetFixture } from "./sheetFixtures";
 import { knownWorldOf } from "./worldFixture";
-
-/** 三个装备槽：与引擎的 `EQUIPMENT_SLOTS` 同序（测试文件不许引 `src/mock`）。 */
-const equipmentSlots: GameView["viewer"]["equipmentSlots"] = [
-  { key: "weapon", label: "武器" },
-  { key: "armor", label: "护甲" },
-  { key: "accessory", label: "饰品" },
-];
 
 /**
  * 页面取景用的投影：与任何剧本无关。
@@ -191,6 +185,7 @@ export const gameViewFixtures = {
           form: "人类:瘦高，指节粗大，指甲缝里嵌着骨粉。",
           self: true,
           alive: true,
+          sheet: selfSheet(viewer),
         },
         {
           actorId: "a2",
@@ -202,6 +197,7 @@ export const gameViewFixtures = {
           form: "人类:瘦小，左眼被一块黑蜡封住。",
           self: false,
           alive: true,
+          sheet: sheetFixture(),
         },
       ],
       exits: [
@@ -255,6 +251,7 @@ export const gameViewFixtures = {
           form: "人类:瘦高，指节粗大，指甲缝里嵌着骨粉。",
           self: true,
           alive: true,
+          sheet: selfSheet(viewer),
         },
       ],
       exits: [{ stageId: "st1", name: "鸦葬岗", ref: "#2", headcount: 0 }],
@@ -293,6 +290,7 @@ export const gameViewFixtures = {
           form: "人类:瘦高，指节粗大，指甲缝里嵌着骨粉。",
           self: true,
           alive: true,
+          sheet: selfSheet({ ...viewer, concealed: true }),
         },
         {
           actorId: "a2",
@@ -304,6 +302,7 @@ export const gameViewFixtures = {
           form: "人类:瘦小，左眼被一块黑蜡封住。",
           self: false,
           alive: false,
+          sheet: sheetFixture({ hp: 0 }),
         },
       ],
       exits: [],

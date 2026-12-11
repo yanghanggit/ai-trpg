@@ -1,7 +1,7 @@
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
+import { equipmentSlots, selfSheet, sheetFixture } from "../../test/sheetFixtures";
 import { knownWorldOf } from "../../test/worldFixture";
-import { equipmentSlots } from "./slots";
 
 /**
  * 断桥客栈（`dark-fantasy:broken-bridge-inn`）的观看者投影。
@@ -216,6 +216,7 @@ const travelerOnStage = {
   form: "人类:中等身量，兜帽压得很低，只看得见下巴和一段发白的嘴唇。",
   self: true,
   alive: true,
+  sheet: selfSheet(viewer),
 };
 
 const wennaOnStage = {
@@ -229,6 +230,7 @@ const wennaOnStage = {
   form: "人类:中年女人，肩膀宽，左手少一截小指；围裙上全是灶灰与油渍。",
   self: false,
   alive: true,
+  sheet: sheetFixture(),
 };
 
 const gottOnStage = {
@@ -242,6 +244,7 @@ const gottOnStage = {
   form: "人类:瘦小，戴一顶补过的毡帽，鼻子尖，笑起来露出缺牙。",
   self: false,
   alive: true,
+  sheet: sheetFixture(),
 };
 
 const wennaForm = "人类:中年女人，肩膀宽，左手少一截小指；围裙上全是灶灰与油渍。";
@@ -363,6 +366,7 @@ function playerActor(appearance: string) {
     form: "人类:中等身量，兜帽压得很低，只看得见下巴和一段发白的嘴唇。",
     self: true,
     alive: true,
+    sheet: selfSheet(viewer),
   };
 }
 

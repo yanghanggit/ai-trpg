@@ -1,7 +1,7 @@
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
+import { equipmentSlots, selfSheet, sheetFixture } from "../../test/sheetFixtures";
 import { knownWorldOf } from "../../test/worldFixture";
-import { equipmentSlots } from "./slots";
 
 /**
  * 鸦葬岗（`dark-fantasy:crow-grave`）的观看者投影；内容层在
@@ -82,6 +82,7 @@ function self(appearance: string) {
     form: "人类:瘦高，指节粗大，指甲缝里嵌着洗不掉的骨粉。",
     self: true,
     alive: true,
+    sheet: selfSheet(viewer),
   };
 }
 
@@ -96,6 +97,7 @@ function corpseMan(alive: boolean, appearance: string) {
     form: "人类:瘦小，左眼被一块黑蜡封住，右眼白得发亮。",
     self: false,
     alive,
+    sheet: sheetFixture({ hp: alive ? 14 : 0 }),
   };
 }
 

@@ -88,6 +88,20 @@ const viewerPassageSchema = z
   })
   .meta({ id: "ViewerPassage" });
 
+const viewerSheetSchema = z
+  .object({
+    hp: z.number(),
+    stats: z.array(viewerStatSchema),
+    // 结算期读数：伤害与格挡，与动手那条公式同源。
+    finals: z.array(viewerStatSchema),
+    items: z.array(viewerItemSchema),
+    // 固定的三个槽：只给槽位与展示名，穿着状态在道具上。
+    equipmentSlots: z.array(viewerSlotSchema),
+    concealed: z.boolean(),
+    appearanceStale: z.boolean(),
+  })
+  .meta({ id: "ViewerSheet" });
+
 const viewerAddressSchema = z.object({
   actorId: z.string(),
   signatureId: z.string(),
@@ -98,6 +112,7 @@ const viewerAddressSchema = z.object({
   form: z.string(),
   self: z.boolean(),
   alive: z.boolean(),
+  sheet: viewerSheetSchema,
 });
 
 const viewerStageSchema = z.object({
@@ -151,15 +166,7 @@ export const actorViewSchema = z
       signatureId: z.string(),
       name: z.string(),
       appearance: z.string(),
-      concealed: z.boolean(),
-      appearanceStale: z.boolean(),
-      hp: z.number(),
-      stats: z.array(viewerStatSchema),
-      // 结算期读数：伤害与格挡，与动手那条公式同源。
-      finals: z.array(viewerStatSchema),
-      items: z.array(viewerItemSchema),
-      // 固定的三个槽：只给槽位与展示名，穿着状态在道具上。
-      equipmentSlots: z.array(viewerSlotSchema),
+      ...viewerSheetSchema.shape,
     }),
     // 公共事件流的最新序号；客户端用自己的读数去减，得到未读条数。
     messageCursor: z.number().int(),
