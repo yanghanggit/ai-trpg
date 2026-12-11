@@ -21,7 +21,7 @@ export function wornItemOf(data: Record<string, unknown> | undefined): Item | un
  * 类别与名字照手牌那样写，读数（伤害、格挡）跟名字一起留在卡上——它们是这一身
  * 此刻的读数，不该只在明细里才看得见。
  */
-export function WornCardFace({ item, action }: { item: Item; action?: string }) {
+export function WornCardFace({ item }: { item: Item }) {
   return (
     <>
       <span className="card__kind">{item.kindLabel}</span>
@@ -29,12 +29,6 @@ export function WornCardFace({ item, action }: { item: Item; action?: string }) 
       {item.reads.length === 0 ? null : (
         <span className="card__reads">
           {item.reads.map((read) => `${read.label} ${read.value}`).join(" · ")}
-        </span>
-      )}
-      {/* 拖动是脱下的主路：悬停/聚焦时在卡底说一句，平时不占注意力。 */}
-      {action === undefined ? null : (
-        <span className="card__action" aria-hidden="true">
-          {action}
         </span>
       )}
     </>
@@ -96,13 +90,9 @@ export default function WornCard({
       ref={setNodeRef}
       type="button"
       className={classes}
-      aria-label={
-        blockedReason === null
-          ? `${item.kindLabel} ${item.name}：点开明细，拖回手牌脱下`
-          : `${item.kindLabel} ${item.name}：点开明细`
-      }
+      aria-label={`${item.kindLabel} ${item.name}：点开明细`}
       data-worn-card={item.name}
-      title={blockedReason ?? `把 ${item.name} 拖回手牌脱下`}
+      title={blockedReason ?? undefined}
       {...attributes}
       {...listeners}
       onPointerDown={(event) => tap.press(event, listeners)}
@@ -113,7 +103,7 @@ export default function WornCard({
         }
       }}
     >
-      <WornCardFace item={item} action={blockedReason === null ? "拖回手牌" : undefined} />
+      <WornCardFace item={item} />
     </button>
   );
 }

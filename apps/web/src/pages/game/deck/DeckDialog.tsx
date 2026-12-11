@@ -292,7 +292,6 @@ function DeckRow({
             ),
           )}
         </SortableContext>
-        {ids.length === 0 ? <p className="deck-row__empty">拖动卡片到这里</p> : null}
       </div>
     </section>
   );

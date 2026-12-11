@@ -315,20 +315,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 「拖回手牌」：拖动是脱下的主路，悬停/聚焦时才说这一句。 */
-.card--worn .card__action {
-  margin-top: auto;
-  color: var(--accent);
-  font-size: 10px;
-  opacity: 0;
-  transition: opacity 120ms ease;
-}
-
-.card--worn:hover .card__action,
-.card--worn:focus .card__action {
-  opacity: 1;
-}
-
 /* 被拖起来的那张卡：原处留一个淡掉的底，浮层跟着指针。 */
 .card--worn.card--worn-dragging,
 .card--worn.card--worn-dragging:hover,

@@ -65,7 +65,7 @@ export default function ItemDialog({
             type="button"
             className="button button--ghost"
             disabled={unequip.blockedReason !== null}
-            title={unequip.blockedReason ?? `把 ${item.name} 放回手牌`}
+            title={unequip.blockedReason ?? undefined}
             onClick={unequip.onPick}
           >
             卸下

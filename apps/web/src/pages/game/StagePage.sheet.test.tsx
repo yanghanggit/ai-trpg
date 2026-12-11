@@ -263,7 +263,9 @@ describe("StagePage：浮窗与详情", () => {
     // 已装备的拾骨钩不进牌库，也不带「穿着」标记。
     expect(within(deck).queryByRole("button", { name: /武器 拾骨钩/ })).not.toBeInTheDocument();
     expect(within(deck).queryByText("穿着")).not.toBeInTheDocument();
-    expect(within(deck).getAllByText("拖动卡片到这里")).toHaveLength(2);
+    // 空行仍在：落点还在，只是不再写操作说明。
+    expect(deck.querySelectorAll(".deck-row__cards")).toHaveLength(3);
+    expect(deck.querySelectorAll(".deck-row__head")).toHaveLength(3);
   });
 
   it("牌里只有道具：主角不跟着牌一起整理，点开仍在画布上", () => {

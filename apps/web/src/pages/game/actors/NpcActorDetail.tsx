@@ -85,7 +85,7 @@ export default function NpcActorDetail({
           type="button"
           className="button button--ghost"
           disabled={renameBlocked !== null}
-          title={renameBlocked ?? `把 ${actor.token} 记成你叫的名字`}
+          title={renameBlocked ?? undefined}
           onClick={onRename}
         >
           改名

@@ -100,7 +100,7 @@ export default function PlayerActorDetail({
   );
 }
 
-/** 立绘下面那一句：此刻该把什么拖到哪儿，或者为什么拖不动。 */
+/** 立绘下面那一句：拖拽中的落点反馈，或者拖不动的理由；什么都没发生就空着。 */
 function hintOf({
   activeWorn,
   activeItem,
@@ -128,7 +128,7 @@ function hintOf({
     return "这一身还没交出去";
   }
   if (activeItem === null) {
-    return "把手牌拖到立绘区换上；把身上的卡拖回手牌脱下";
+    return null;
   }
   if (slot === undefined) {
     return "这件穿不上";
