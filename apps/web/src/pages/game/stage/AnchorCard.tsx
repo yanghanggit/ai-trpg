@@ -133,6 +133,7 @@ function CoverCard({
       ref={setNodeRef}
       type="button"
       className={classes}
+      data-cover-card=""
       aria-label={`动作 ${card?.action.name ?? "拾取"} · 盖着${item.name}`}
       onClick={() => {
         if (tap.tapped()) {

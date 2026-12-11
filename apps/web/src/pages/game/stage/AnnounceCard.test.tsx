@@ -13,12 +13,7 @@ describe("AnnounceCard", () => {
   } = {}) {
     render(
       <DndContext>
-        <AnnounceCard
-          style={{ left: 0, top: 0, zIndex: 0 }}
-          message={message}
-          face={null}
-          onOpen={onOpen}
-        />
+        <AnnounceCard style={{ left: 0, top: 0, zIndex: 0 }} message={message} onOpen={onOpen} />
       </DndContext>,
     );
     return onOpen;

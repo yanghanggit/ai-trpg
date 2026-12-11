@@ -110,7 +110,9 @@
   pointer-events: none;
 }
 
-.hand-overlay {
+/* 跟着指针的那张牌：手牌、画布上的牌、牌库都画这一条——抬起的投影，不接指针。
+   尺寸由抓起时量到的宽高内联写，这里只管「拿在手里」的样子。 */
+.drag-overlay {
   z-index: 40;
   cursor: grabbing;
   pointer-events: none;
@@ -209,6 +211,12 @@
   cursor: pointer;
 }
 
+/* 画布那一档的牌：身上的一件与拖起来的浮层都挂在这一档上，字号跟着一起缩。 */
+.card--stage,
+.card--worn {
+  --card-zoom: var(--card-zoom-stage);
+}
+
 /* 道具卡上的「穿着」标记，压在右上角。 */
 .card__worn {
   position: absolute;
@@ -242,9 +250,8 @@
   line-height: 1.35;
 }
 
-/* 已装备件的卡：与画布上屉里的道具卡同一档；这里只剩拖拽的样子与标题三行裁切。 */
+/* 已装备件的卡：这一档在 `.card--stage` 那条里定；这里只剩拖拽的样子与标题三行裁切。 */
 .card--worn {
-  --card-zoom: var(--card-zoom-stage);
   touch-action: none;
   user-select: none;
   transition:
@@ -317,13 +324,6 @@
     calc(var(--stack-step-x) * 2) calc(var(--stack-step-y) * 2) 0 -2px var(--stack-face-deep),
     calc(var(--stack-step-x) * 2) calc(var(--stack-step-y) * 2) 0 0 rgb(230 237 243 / 16%),
     calc(var(--stack-step-x) * 2) calc(var(--stack-step-y) * 2) 0 1px rgb(0 0 0 / 60%);
-}
-
-.worn-overlay {
-  z-index: 40;
-  cursor: grabbing;
-  pointer-events: none;
-  box-shadow: 0 24px 48px rgb(0 0 0 / 60%);
 }
 
 /* 有牌要拖回来：手牌行就是它的落点，先把整行框出来。

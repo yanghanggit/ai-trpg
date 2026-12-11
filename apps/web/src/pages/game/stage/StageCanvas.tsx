@@ -14,7 +14,6 @@ import type { TrueNames } from "../../../features/games/useStageRoster";
 import type { DraftDialogue } from "../../../features/turns/turnDraft";
 import { actorLabel, type StageActor } from "../actors/actorLabel";
 import type { WornSlot } from "../deck/CardFoot";
-import type { ActionCard } from "../deck/card";
 import ActorCard from "./ActorCard";
 import AnchorCard, { type PickupPlan } from "./AnchorCard";
 import AnnounceCard from "./AnnounceCard";
@@ -156,7 +155,7 @@ export default function StageCanvas({
   /** 草稿里的拾取：盖在哪一件上、盖牌长什么样。 */
   pickup: PickupPlan;
   /** 草稿里的那一句：牌摆在哪儿、写了什么（空串 = 放下还没写）；`null` = 桌上没这张牌。 */
-  announce: { at: StageSlot; message: string; card: ActionCard | null } | null;
+  announce: { at: StageSlot; message: string } | null;
   /** 草稿里的对话：各自挂在谁身上（`target` 是那个人的地址）。 */
   dialogues: readonly DraftDialogue[];
   /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
@@ -554,7 +553,6 @@ export default function StageCanvas({
               zIndex: announce.at.z,
             }}
             message={announce.message}
-            face={announce.card}
             onOpen={onOpenAnnounce}
           />
         )}

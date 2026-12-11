@@ -153,8 +153,6 @@ export default function StagePage({
   const announceAt = announced === null ? null : stageLayout.announce;
   /** 清单里没有 pickup 时不摆这张牌，也就写不出这条计划。它在桌上，所以从清单取面。 */
   const pickupCard = actionCardOf(actions, "pickup");
-  /** 清单里那张「宣告」：桌上那张牌的面与拖动时的浮层都读它。 */
-  const announceCard = actionCardOf(actions, "announce");
   /**
    * 换装的门：轮不到我、这一回合已定了要走、正在提交、内容没声明，都不许动穿戴。
    * 不是自己的回合时这一屏一律只读，那也不是错误，所以只写在提示上，不弹红字。
@@ -221,7 +219,7 @@ export default function StagePage({
     announce: {
       blocked: announceBlocked,
       placed: announceAt !== null,
-      card: announceCard,
+      message: announced?.message ?? "",
       onPlace: placeAnnounce,
       onMove: moveAnnounce,
       onWithdraw: withdrawAnnounce,
@@ -241,7 +239,7 @@ export default function StagePage({
    * 得在松手之前说，所以按「拖着什么」点亮，不按 `over`。
    */
   const receivingHand =
-    seat.wornCard !== null || seat.announceCard !== null || seat.dialogueCard !== null;
+    seat.wornCard !== null || seat.announceMessage !== null || seat.dialogueCard !== null;
 
   /** 改名也是这一回合的行动：同样等轮到自己。 */
   const renameBlocked = offTurnNote;
@@ -535,9 +533,7 @@ export default function StagePage({
                 },
               }}
               announce={
-                announceAt === null
-                  ? null
-                  : { at: announceAt, message: announced?.message ?? "", card: announceCard }
+                announceAt === null ? null : { at: announceAt, message: announced?.message ?? "" }
               }
               onOpenAnnounce={() => openLayer({ kind: "announce" })}
               dialogues={plannedDialogues}

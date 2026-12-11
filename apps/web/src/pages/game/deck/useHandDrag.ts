@@ -62,7 +62,6 @@ export function useHandDrag({
 }) {
   const [dragCard, setDragCard] = useState<Card | null>(null);
   const [handPreview, setHandPreview] = useState<DeckRows | null>(null);
-  const [dragSize, setDragSize] = useState<{ width: number; height: number } | null>(null);
   const dragRect = useRef<{ left: number; width: number } | null>(null);
   /** 按下那一刻这张牌的中心：松手落位从它加上位移算（拖动中源卡会被占位替下）。 */
   const dragCenter = useRef<StagePoint | null>(null);
@@ -73,7 +72,6 @@ export function useHandDrag({
   function reset() {
     setDragCard(null);
     setHandPreview(null);
-    setDragSize(null);
     dragRect.current = null;
     dragCenter.current = null;
     dragId.current = null;
@@ -98,14 +96,12 @@ export function useHandDrag({
       (element) => element.dataset.handCard === card.id,
     );
     const rect = source?.getBoundingClientRect() ?? event.active.rect.current.initial;
-    // 源卡可能正被悬浮放大：浮层与占位要布局尺寸，否则占位比别的卡大一圈。
+    // 源卡可能正被悬浮放大：占位要布局尺寸，否则比别的卡大一圈。
     const layoutWidth = source?.offsetWidth ?? rect?.width ?? 0;
-    const layoutHeight = source?.offsetHeight ?? rect?.height ?? 0;
     dragRect.current =
       rect === null
         ? null
         : { left: rect.left + (rect.width - layoutWidth) / 2, width: layoutWidth };
-    setDragSize(rect === null ? null : { width: layoutWidth, height: layoutHeight });
     dragCenter.current = centerOf(source ?? null);
     setDragCard(card);
     const fromIndex = deck.rows[fromRow]?.indexOf(card.id) ?? 0;
@@ -267,7 +263,6 @@ export function useHandDrag({
   return {
     dragCard,
     handPreview,
-    dragSize,
     onDragStart,
     onDragOver,
     onDragMove,

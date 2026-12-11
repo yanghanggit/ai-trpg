@@ -239,7 +239,7 @@ export default function DeckDialog({
           <DragOverlay dropAnimation={null}>
             {activeCard === undefined ? null : (
               <div
-                className={`deck-overlay card card--${activeCard.type}`}
+                className={`drag-overlay card card--${activeCard.type}`}
                 style={activeSize ?? undefined}
               >
                 <CardFace card={activeCard} />

@@ -10,11 +10,11 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { type ReactNode, useMemo, useRef } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import type { GameView } from "../../../features/games/useGameView";
 import { type DialogueKind, isDialogueKind } from "../../../features/turns/turnDraft";
 import { CardFace } from "../deck/CardFace";
-import { type ActionCard, type Card, wearableSlotOf } from "../deck/card";
+import { type Card, wearableSlotOf } from "../deck/card";
 import type { DeckRows } from "../deck/deck";
 import { useAnnounceDrag } from "../deck/useAnnounceDrag";
 import { useCoverDrag } from "../deck/useCoverDrag";
@@ -22,7 +22,8 @@ import { type DialogueFace, useDialogueDrag } from "../deck/useDialogueDrag";
 import { type HandDeck, useHandDrag } from "../deck/useHandDrag";
 import { useWornDrag } from "../deck/useWornDrag";
 import { WornCardFace } from "../deck/WornCard";
-import { grabOffsetOf } from "./dragPoint";
+import { AnnounceFace } from "./AnnounceCard";
+import { cardNodeOf, grabOffsetOf } from "./dragPoint";
 import {
   ACTOR_TARGET_PREFIX,
   type AnchorItemTarget,
@@ -39,9 +40,13 @@ import type { StagePoint } from "./stageView";
 
 type Item = GameView["viewer"]["items"][number];
 
-/** 能被抓起来的东西：按下那一刻按它量牌心。 */
+/**
+ * 能被抓起来的东西：按下那一刻按它量牌心，也按它量浮层该多大。
+ *
+ * 身上的那件与屉里那张盖牌也算在内——它们同样是牌，只是各带一个自己的标记。
+ */
 const GRABBED =
-  "[data-hand-card], [data-announce-card], [data-dialogue-pile], [data-dialogue-card]";
+  "[data-hand-card], [data-worn-card], [data-cover-card], [data-announce-card], [data-dialogue-pile], [data-dialogue-card]";
 
 /** 落到人身上时，牌心可以离那张卡多远仍算「压到了」：压到边再让一点。 */
 const SNAP_PAD = 24;
@@ -82,9 +87,10 @@ export type SeatDrag = {
   dragCard: Card | null;
   wornCard: Item | null;
   coverCard: Card | null;
-  announceCard: ActionCard | null;
+  announceMessage: string | null;
   dialogueCard: DialogueFace | null;
   handPreview: DeckRows | null;
+  /** 抓起来那一张的布局尺寸：浮层与行里的占位都画这么大。 */
   dragSize: { width: number; height: number } | null;
   /** 这张手牌此刻能不能落到自己身上。 */
   dropReady: boolean;
@@ -123,7 +129,8 @@ export function useSeatDrag({
   announce: {
     blocked: boolean;
     placed: boolean;
-    card: ActionCard | null;
+    /** 草稿里那一句：桌上那张与浮层画同一份。 */
+    message: string;
     onPlace: (point: StagePoint) => void;
     onMove: (point: StagePoint) => void;
     onWithdraw: () => void;
@@ -226,7 +233,6 @@ export function useSeatDrag({
   const {
     dragCard,
     handPreview,
-    dragSize,
     onDragStart: onHandDragStart,
     onDragOver,
     onDragMove,
@@ -255,7 +261,7 @@ export function useSeatDrag({
 
   /** 桌上的宣告牌：拖回手牌是撤回，落在画布上是换位置。 */
   const {
-    announceCard,
+    announceMessage,
     onDragStart: onAnnounceDragStart,
     onDragEnd: onAnnounceDragEnd,
     onDragCancel: onAnnounceDragCancel,
@@ -269,31 +275,44 @@ export function useSeatDrag({
     onDragCancel: onDialogueDragCancel,
   } = useDialogueDrag(dialogue);
 
+  /**
+   * 抓起来那一张的布局尺寸，五条拖动共用。
+   *
+   * 只量源卡的 `offsetWidth/Height`：浮层与行里的占位都要「和拿起来的同一张一样大」，
+   * 悬停放大不算在内。
+   */
+  const [dragSize, setDragSize] = useState<{ width: number; height: number } | null>(null);
+  /** 这一把抓的是画布上的牌而不是手牌：浮层因此要小一档。 */
+  const onCanvas = dragCard === null;
+
   /** 此刻拖着的这张手牌能不能落到自己身上：能穿、且没被门禁挡住。 */
   const dropReady = !blocked && wearableSlotOf(dragCard) !== undefined;
 
-  /** 拖起来的那张卡的浮层：手牌、身上的一件、盖牌各有各的脸，跟着指针走。 */
+  /**
+   * 拖起来的那张卡的浮层：跟着指针走，尺寸与字号都取源卡的。
+   *
+   * 尺寸用抓起来那一刻量的内联宽高；字号靠画布那一档（`card--stage` / `card--worn`）。
+   * 浮层不跟着源卡歪——歪着画的是「已经部署」的样子，拿在手里就是正的。
+   */
   function preview(): ReactNode {
+    const style = dragSize ?? undefined;
     if (wornCard !== null) {
       return (
-        <div className="card card--worn worn-overlay">
+        <div className="card card--worn drag-overlay" style={style}>
           <WornCardFace item={wornCard} />
         </div>
       );
     }
-    if (announceCard !== null) {
+    if (announceMessage !== null) {
       return (
-        <div
-          className={`card card--${announceCard.type} hand-overlay`}
-          style={dragSize ?? undefined}
-        >
-          <CardFace card={announceCard} />
+        <div className="card card--stage drag-overlay" style={style}>
+          <AnnounceFace message={announceMessage} />
         </div>
       );
     }
     if (dialogueCard !== null) {
       return (
-        <div className="card card--action hand-overlay" style={dragSize ?? undefined}>
+        <div className="card card--stage drag-overlay" style={style}>
           <span className="card__kind">{dialogueCard.kind}</span>
           <span className="draft-card__text">{dialogueCard.text}</span>
         </div>
@@ -303,8 +322,12 @@ export function useSeatDrag({
     if (card === null) {
       return null;
     }
+    // 手牌是最大那一档；盖牌来自画布，跟画布上的牌同一档。
     return (
-      <div className={`card card--${card.type} hand-overlay`} style={dragSize ?? undefined}>
+      <div
+        className={`card card--${card.type}${onCanvas ? " card--stage" : ""} drag-overlay`}
+        style={style}
+      >
         <CardFace card={card} />
       </div>
     );
@@ -315,6 +338,10 @@ export function useSeatDrag({
     collisionDetection,
     handlers: {
       onDragStart: (event) => {
+        const grabbed = cardNodeOf(event.activatorEvent, GRABBED);
+        setDragSize(
+          grabbed === null ? null : { width: grabbed.offsetWidth, height: grabbed.offsetHeight },
+        );
         grab.current = grabOffsetOf(event.activatorEvent, GRABBED);
         carrying.current = carryingOf(event.active.data.current);
         onHandDragStart(event);
@@ -326,6 +353,7 @@ export function useSeatDrag({
       onDragOver,
       onDragMove,
       onDragEnd: (event) => {
+        setDragSize(null);
         onHandDragEnd(event);
         onWornDragEnd(event);
         onCoverDragEnd(event);
@@ -333,6 +361,7 @@ export function useSeatDrag({
         onDialogueDragEnd(event);
       },
       onDragCancel: () => {
+        setDragSize(null);
         onHandDragCancel();
         onWornDragCancel();
         onCoverDragCancel();
@@ -343,7 +372,7 @@ export function useSeatDrag({
     dragCard,
     wornCard,
     coverCard,
-    announceCard,
+    announceMessage,
     dialogueCard,
     handPreview,
     dragSize,
