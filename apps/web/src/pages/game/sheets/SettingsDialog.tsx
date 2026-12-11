@@ -1,4 +1,5 @@
 import { setDebugDetails, useDebugDetails } from "../../../features/viewer/useDebugDetails";
+import { setNpcFullInfo, useNpcFullInfo } from "../../../features/viewer/useNpcFullInfo";
 import {
   setOrderProjectionOnMap,
   useOrderProjectionOnMap,
@@ -7,12 +8,13 @@ import { setRevealNames, useRevealNames } from "../../../features/viewer/useReve
 import Dialog from "./Dialog";
 
 /**
- * 系统设置：三条开发期开关，都存浏览器本地偏好，默认关。
+ * 系统设置：四条本地开关，都存浏览器本地偏好，默认关。
  */
 export default function SettingsDialog({ onClose }: { onClose: () => void }) {
   const debugDetails = useDebugDetails();
   const revealNames = useRevealNames();
   const orderProjectionOnMap = useOrderProjectionOnMap();
+  const npcFullInfo = useNpcFullInfo();
 
   return (
     <Dialog title="系统设置" onClose={onClose}>
@@ -34,6 +36,12 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
           onChange={setOrderProjectionOnMap}
           label="在世界地图显示行动顺位"
           note="世界地图画布右上角多一颗「行动顺位」：line 看全场一条线，lanes 看整棵树。"
+        />
+        <Toggle
+          checked={npcFullInfo}
+          onChange={setNpcFullInfo}
+          label="NPC 角色详情显示完整信息"
+          note="按主角的粒度画装备、生命与属性，只读；关着只写名字、形态与外观。"
         />
       </ul>
     </Dialog>

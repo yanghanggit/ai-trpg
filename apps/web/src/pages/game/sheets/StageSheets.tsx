@@ -57,6 +57,8 @@ export type StageSheetsProps = {
   addIdentity?: (target: string, name: string) => void;
   /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
   trueNames?: TrueNames | null;
+  /** NPC 的角色详情按主角的粒度画读数。 */
+  npcFullInfo?: boolean;
 };
 
 export default function StageSheets({
@@ -79,6 +81,7 @@ export default function StageSheets({
   renderHistory,
   addIdentity,
   trueNames = null,
+  npcFullInfo = false,
 }: StageSheetsProps) {
   const { stage, viewer } = view;
   const equipmentFailure = equipment?.error ?? null;
@@ -109,13 +112,17 @@ export default function StageSheets({
             ? stage.anchors
                 .find((entry) => entry.key === opened.anchorKey)
                 ?.items.find((entry) => entry.name === opened.name)
-            : viewer.items.find((entry) => entry.name === opened.name);
+            : opened.from === "npc"
+              ? stage.actors
+                  .find((entry) => entry.actorId === opened.actorId)
+                  ?.sheet.items.find((entry) => entry.name === opened.name)
+              : viewer.items.find((entry) => entry.name === opened.name);
         if (item === undefined) {
           return null;
         }
-        // 三处都是只读：手牌上是同层详情（拖动那条路还在），牌库与锚点上是宽详情。
+        // 只有牌库那一层是模态，其余都压在当前这一层之上。
         // 换装只在角色详情里做：手牌拖进立绘区是穿上，身上的卡拖回手牌是脱下。
-        // 身上的那件多一颗「卸下」：拖动是鼠标与触屏的路，键盘只剩这一颗。
+        // 自己身上那件多一颗「卸下」：拖动是鼠标与触屏的路，键盘只剩这一颗。
         return (
           <ItemDialog
             item={item}
@@ -123,7 +130,7 @@ export default function StageSheets({
             layer={opened.from !== "deck"}
             modal={opened.from === "deck"}
             unequip={
-              item.wornSlot === undefined || equipment === undefined
+              opened.from === "npc" || item.wornSlot === undefined || equipment === undefined
                 ? undefined
                 : { blockedReason: wear.wornReason, onPick: () => void onUnequip(item) }
             }
@@ -153,9 +160,13 @@ export default function StageSheets({
         return actor === undefined ? null : (
           <NpcActorDetail
             actor={actor}
+            fullInfo={npcFullInfo}
             trueName={trueNames?.ofActor(actor.actorId) ?? null}
             renameBlocked={wear.renameBlocked}
             onRename={() => onOpen({ kind: "rename", actorId: actor.actorId })}
+            onOpenItem={(item) =>
+              onOpen({ kind: "item", name: item.name, from: "npc", actorId: actor.actorId })
+            }
             onClose={onClose}
           />
         );

@@ -1,31 +1,45 @@
 import type { GameView } from "../../../features/games/useGameView";
 import { SlotIcon } from "../deck/PlayerCard";
-import WornCard from "../deck/WornCard";
+import WornCard, { WornCardReadonly } from "../deck/WornCard";
 
 type Item = GameView["viewer"]["items"][number];
+type Sheet = GameView["stage"]["actors"][number]["sheet"];
 
-/** 已装备件的两条出口：拖回手牌，或点开明细（键盘只走后一条）。 */
+/** 已装备件那一栏的两个动作：点开明细；自己那一栏还能拖回手牌。 */
 export type WornActions = {
-  /** 拖不动、也放不回手牌的理由；`null` 就是能动。 */
-  blockedReason: string | null;
   /** 点开这一件的明细。 */
   onOpen: (item: Item) => void;
+  /** 拖回手牌能不能做；不传就是这一栏不拖。 */
+  drag?: { blockedReason: string | null };
 };
 
 /**
- * `ActorSheet` 的正文栏：立绘、拖放与关闭都在 `PlayerActorDetail` 上。
+ * `ActorSheet` 的正文栏：装备槽与读数组。
  *
+ * `worn.drag` 不传时这一栏只读：卡点得开，但不拖、不换。
  * 空槽也要占一格：槽位个数由 `equipmentSlots` 定，不随穿戴数量变。
  */
-export default function PlayerBody({ view, worn }: { view: GameView; worn: WornActions }) {
-  const { viewer, stage } = view;
-  const playerActor = stage.actors.find((actor) => actor.self);
-  const reads = [...viewer.stats, ...viewer.finals];
+export default function ActorBody({
+  sheet,
+  token,
+  form,
+  appearance,
+  worn,
+}: {
+  sheet: Sheet;
+  /** 引用：称呼或编号；认不出就写「—」。 */
+  token: string | null;
+  form: string | null;
+  appearance: string;
+  /** 这一栏的出口；没有 `drag` 就只读。 */
+  worn: WornActions;
+}) {
+  const reads = [...sheet.stats, ...sheet.finals];
 
   return (
     <>
       <section className="equip" aria-label="已装备">
-        {wornSlots(viewer).map((slot) => {
+        {wornSlots(sheet).map((slot) => {
           const item = slot.item;
           return (
             <div key={slot.slot} className="equip__slot" data-worn-slot={slot.slot}>
@@ -34,10 +48,12 @@ export default function PlayerBody({ view, worn }: { view: GameView; worn: WornA
                 <span className="card card--worn card--worn-empty" aria-hidden="true">
                   <SlotIcon slot={slot.slot} className="card__mark" />
                 </span>
+              ) : worn.drag === undefined ? (
+                <WornCardReadonly item={item} onOpen={() => worn.onOpen(item)} />
               ) : (
                 <WornCard
                   item={item}
-                  blockedReason={worn.blockedReason}
+                  blockedReason={worn.drag.blockedReason}
                   onOpen={() => worn.onOpen(item)}
                 />
               )}
@@ -51,10 +67,10 @@ export default function PlayerBody({ view, worn }: { view: GameView; worn: WornA
           <dt>属性</dt>
           <dd className="me-stats">
             {reads.map((read) => {
-              // `maxHp` 只是上限，当前值在 `viewer.hp`。
+              // `maxHp` 只是上限，当前值在 `sheet.hp`。
               const text =
                 read.key === "maxHp"
-                  ? `生命 ${viewer.hp} / ${read.value}`
+                  ? `生命 ${sheet.hp} / ${read.value}`
                   : `${read.label} ${read.value}`;
               return (
                 <span key={read.key} className="me-stat">
@@ -66,19 +82,19 @@ export default function PlayerBody({ view, worn }: { view: GameView; worn: WornA
         </div>
         <div>
           <dt>引用</dt>
-          <dd>{playerActor?.token ?? "—"}</dd>
+          <dd>{token ?? "—"}</dd>
         </div>
         <div>
           <dt>形态</dt>
-          <dd>{playerActor?.form ?? "—"}</dd>
+          <dd>{form ?? "—"}</dd>
         </div>
         <div>
           <dt>隐匿</dt>
-          <dd>{viewer.concealed ? "对旁人不可见" : "未隐匿"}</dd>
+          <dd>{sheet.concealed ? "对旁人不可见" : "未隐匿"}</dd>
         </div>
         <div>
           <dt>外观</dt>
-          <dd>{viewer.appearance}</dd>
+          <dd>{appearance}</dd>
         </div>
       </dl>
     </>
@@ -86,15 +102,13 @@ export default function PlayerBody({ view, worn }: { view: GameView; worn: WornA
 }
 
 /** 按 `equipmentSlots` 的槽位与顺序出格子；没穿上的是 null。 */
-function wornSlots(
-  viewer: GameView["viewer"],
-): { slot: string; label: string; item: Item | null }[] {
+function wornSlots(sheet: Sheet): { slot: string; label: string; item: Item | null }[] {
   const worn = new Map(
-    viewer.items.flatMap((item) =>
+    sheet.items.flatMap((item) =>
       item.wornSlot === undefined ? [] : [[item.wornSlot.key, item] as const],
     ),
   );
-  return viewer.equipmentSlots.map((slot) => ({
+  return sheet.equipmentSlots.map((slot) => ({
     slot: slot.key,
     label: slot.label,
     item: worn.get(slot.key) ?? null,

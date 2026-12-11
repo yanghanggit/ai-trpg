@@ -2,8 +2,8 @@ import { useDroppable } from "@dnd-kit/core";
 import type { ApiFailure } from "../../../api/describeApiError";
 import type { GameView } from "../../../features/games/useGameView";
 import { ACTOR_PORTRAIT_DROP_ID } from "../stage/dropIntent";
+import ActorBody from "./ActorBody";
 import ActorSheet from "./ActorSheet";
-import PlayerBody from "./PlayerBody";
 import { ActorPortrait } from "./Portrait";
 
 type Item = GameView["viewer"]["items"][number];
@@ -44,6 +44,7 @@ export default function PlayerActorDetail({
   onOpenItem: (item: Item) => void;
   onClose: () => void;
 }) {
+  const self = view.stage.actors.find((actor) => actor.self);
   const { setNodeRef, isOver } = useDroppable({ id: ACTOR_PORTRAIT_DROP_ID });
   const slot = activeItem?.wearableSlot;
   const wearable = slot !== undefined;
@@ -86,7 +87,13 @@ export default function PlayerActorDetail({
         </>
       }
     >
-      <PlayerBody view={view} worn={{ blockedReason: wornReason, onOpen: onOpenItem }} />
+      <ActorBody
+        sheet={view.viewer}
+        token={self?.token ?? null}
+        form={self?.form ?? null}
+        appearance={view.viewer.appearance}
+        worn={{ onOpen: onOpenItem, drag: { blockedReason: wornReason } }}
+      />
     </ActorSheet>
   );
 }

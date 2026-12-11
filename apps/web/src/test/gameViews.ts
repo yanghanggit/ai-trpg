@@ -197,7 +197,20 @@ export const gameViewFixtures = {
           form: "人类:瘦小，左眼被一块黑蜡封住。",
           self: false,
           alive: true,
-          sheet: sheetFixture(),
+          // 穿着一件：调试面板要能画出槽里的卡。
+          sheet: sheetFixture({
+            items: [
+              {
+                name: "石灰围裙",
+                kind: "armor",
+                kindLabel: "护甲",
+                reads: [{ label: "格挡", value: 1 }],
+                description: "浸过石灰的粗布围裙，结着黑蜡与骨渣。",
+                wearableSlot: { key: "armor", label: "护甲" },
+                wornSlot: { key: "armor", label: "护甲" },
+              },
+            ],
+          }),
         },
       ],
       exits: [

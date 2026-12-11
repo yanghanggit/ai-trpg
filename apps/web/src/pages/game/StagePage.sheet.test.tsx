@@ -137,7 +137,7 @@ describe("StagePage：浮窗与详情", () => {
     expect(candle).not.toHaveClass("hand-card--active");
   });
 
-  it("系统设置里三条开关都默认关", () => {
+  it("系统设置里四条开关都默认关", () => {
     renderGame();
     chooseFromMenu("系统设置");
 
@@ -147,6 +147,37 @@ describe("StagePage：浮窗与详情", () => {
     expect(
       within(settings).getByRole("checkbox", { name: /在世界地图显示行动顺位/ }),
     ).not.toBeChecked();
+    expect(
+      within(settings).getByRole("checkbox", { name: /NPC 角色详情显示完整信息/ }),
+    ).not.toBeChecked();
+  });
+
+  it("完整信息打开：NPC 那一层按主角的粒度画读数，身上的件能点开明细", () => {
+    renderGame("active", { npcFullInfo: true });
+
+    fireEvent.click(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }));
+    const sheet = screen.getByRole("dialog", { name: "角色" });
+
+    // 与主角同一栏：三个槽、源属性与结算期读数。
+    expect(sheet.querySelectorAll("[data-worn-slot]")).toHaveLength(3);
+    expect(within(sheet).getByText("生命 20 / 20")).toBeInTheDocument();
+    expect(within(sheet).getByText("力量 8")).toBeInTheDocument();
+    expect(within(sheet).getAllByText(/格挡/).length).toBeGreaterThan(0);
+    // 别人的东西只读：这一栏没有换装，也没有拖拽。
+    expect(within(sheet).queryByText("卸下")).not.toBeInTheDocument();
+    expect(within(sheet).queryByText("拖回手牌")).not.toBeInTheDocument();
+
+    // 点开身上那件：明细压在角色详情之上，仍然只读。
+    fireEvent.click(within(sheet).getByRole("button", { name: /石灰围裙/ }));
+    const item = screen.getByRole("dialog", { name: "石灰围裙" });
+    expect(item).toHaveTextContent("浸过石灰的粗布围裙");
+    expect(item).toHaveTextContent("护甲 · 穿着");
+    expect(within(item).queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
+
+    // 关掉明细退回来还是角色详情。
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("dialog", { name: "角色" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "石灰围裙" })).not.toBeInTheDocument();
   });
 
   it("角色详情按 ESC 关闭", () => {

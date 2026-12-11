@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 import type { ActionOrder } from "../features/action-order/useActionOrder";
 import { setDebugDetails } from "../features/viewer/useDebugDetails";
+import { setNpcFullInfo } from "../features/viewer/useNpcFullInfo";
 import { setRevealNames } from "../features/viewer/useRevealNames";
 import { gameOrders } from "../mock/fixtures/game";
 import HistoryDrawer from "../pages/game/history/HistoryDrawer";
@@ -113,6 +114,7 @@ export function renderGame(
     actions,
     roster,
     revealNames,
+    npcFullInfo,
     showOrderProjectionOnMap,
   }: Pick<
     GameProps,
@@ -124,6 +126,7 @@ export function renderGame(
     | "actions"
     | "roster"
     | "revealNames"
+    | "npcFullInfo"
     | "showOrderProjectionOnMap"
   > = {},
 ) {
@@ -144,6 +147,7 @@ export function renderGame(
       actions={actions}
       roster={roster}
       revealNames={revealNames}
+      npcFullInfo={npcFullInfo}
       showOrderProjectionOnMap={showOrderProjectionOnMap}
       renderHistory={({ onClose }) => (
         <HistoryDrawer
@@ -197,6 +201,7 @@ export function openRecord() {
 afterEach(() => {
   setDebugDetails(false);
   setRevealNames(false);
+  setNpcFullInfo(false);
 });
 
 /**

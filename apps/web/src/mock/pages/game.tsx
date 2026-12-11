@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { plannedMoveOf, plannedPickupOf } from "../../features/turns/turnDraft";
 import { useTurnDraft } from "../../features/turns/useTurnDraft";
+import { useNpcFullInfo } from "../../features/viewer/useNpcFullInfo";
 import { useOrderProjectionOnMap } from "../../features/viewer/useOrderProjectionOnMap";
 import { useRevealNames } from "../../features/viewer/useRevealNames";
 import HistoryDrawer from "../../pages/game/history/HistoryDrawer";
@@ -56,6 +57,7 @@ function MockStage({
   // 每次渲染新建数组会让牌库对齐白跑一轮。
   const actionList = useMemo(() => mockActions(session, actions), [session, actions]);
   const revealNames = useRevealNames();
+  const npcFullInfo = useNpcFullInfo();
   const orderProjectionOnMap = useOrderProjectionOnMap();
 
   return (
@@ -111,6 +113,7 @@ function MockStage({
       addIdentity={draftStore.addIdentity}
       roster={roster}
       revealNames={revealNames}
+      npcFullInfo={npcFullInfo}
       showOrderProjectionOnMap={orderProjectionOnMap}
       discardDraft={draftStore.reset}
       renderActions={({ onClose }) => (

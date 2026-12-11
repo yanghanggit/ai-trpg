@@ -230,7 +230,39 @@ const wennaOnStage = {
   form: "人类:中年女人，肩膀宽，左手少一截小指；围裙上全是灶灰与油渍。",
   self: false,
   alive: true,
-  sheet: sheetFixture(),
+  sheet: sheetFixture({
+    hp: 18,
+    stats: [
+      { key: "maxHp", label: "最大生命", value: 18 },
+      { key: "strength", label: "力量", value: 9 },
+      { key: "wisdom", label: "智慧", value: 7 },
+      { key: "agility", label: "敏捷", value: 5 },
+    ],
+    finals: [
+      { key: "damage", label: "伤害", value: 12 },
+      { key: "block", label: "格挡", value: 2 },
+    ],
+    items: [
+      {
+        name: "剔骨刀",
+        kind: "weapon",
+        kindLabel: "武器",
+        reads: [{ label: "伤害", value: 3 }],
+        description: "刀身窄得能塞进骨缝，刀背磨得发亮；柄上缠的布条被手汗浸成了深褐色。",
+        wearableSlot: { key: "weapon", label: "武器" },
+        wornSlot: { key: "weapon", label: "武器" },
+      },
+      {
+        name: "油布围裙",
+        kind: "armor",
+        kindLabel: "护甲",
+        reads: [{ label: "格挡", value: 2 }],
+        description: "厚油布缝的围裙，前襟结着一层洗不掉的旧血印，边角被灶火燎得发硬。",
+        wearableSlot: { key: "armor", label: "护甲" },
+        wornSlot: { key: "armor", label: "护甲" },
+      },
+    ],
+  }),
 };
 
 const gottOnStage = {
@@ -244,7 +276,40 @@ const gottOnStage = {
   form: "人类:瘦小，戴一顶补过的毡帽，鼻子尖，笑起来露出缺牙。",
   self: false,
   alive: true,
-  sheet: sheetFixture(),
+  sheet: sheetFixture({
+    hp: 14,
+    stats: [
+      { key: "maxHp", label: "最大生命", value: 14 },
+      { key: "strength", label: "力量", value: 6 },
+      { key: "wisdom", label: "智慧", value: 8 },
+      { key: "agility", label: "敏捷", value: 8 },
+    ],
+    finals: [
+      { key: "damage", label: "伤害", value: 6 },
+      { key: "block", label: "格挡", value: 1 },
+    ],
+    items: [
+      {
+        name: "补过的旧外套",
+        kind: "armor",
+        kindLabel: "护甲",
+        reads: [{ label: "格挡", value: 1 }],
+        description: "肩膀补过一块颜色对不上的布，袖口磨出了毛边；下摆长到膝盖，走路时扫着地。",
+        wearableSlot: { key: "armor", label: "护甲" },
+        wornSlot: { key: "armor", label: "护甲" },
+      },
+      {
+        name: "小秤",
+        kind: "accessory",
+        kindLabel: "饰品",
+        reads: [],
+        description:
+          "一杆巴掌长的黄铜小秤，秤盘缺了一角，秤星被手摸得发亮；盐贩子的招牌也是他的家伙。",
+        wearableSlot: { key: "accessory", label: "饰品" },
+        wornSlot: { key: "accessory", label: "饰品" },
+      },
+    ],
+  }),
 };
 
 const wennaForm = "人类:中年女人，肩膀宽，左手少一截小指；围裙上全是灶灰与油渍。";

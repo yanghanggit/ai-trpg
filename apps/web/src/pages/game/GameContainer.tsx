@@ -9,6 +9,7 @@ import { useSubmitAction } from "../../features/turns/useSubmitAction";
 import { useTurnDraft } from "../../features/turns/useTurnDraft";
 import { useActiveTurnJobs } from "../../features/turns/useTurnJob";
 import { useTurnPlay } from "../../features/turns/useTurnPlay";
+import { useNpcFullInfo } from "../../features/viewer/useNpcFullInfo";
 import { useOrderProjectionOnMap } from "../../features/viewer/useOrderProjectionOnMap";
 import { useRevealNames } from "../../features/viewer/useRevealNames";
 import HistoryDialog from "./history/HistoryDialog";
@@ -43,6 +44,7 @@ export default function GameContainer({ slug }: { slug: string }) {
   const order = useEnsureActionOrder(slug, game.data?.game.status === "active");
   const roster = useStageRoster(slug);
   const revealNames = useRevealNames();
+  const npcFullInfo = useNpcFullInfo();
   const orderProjectionOnMap = useOrderProjectionOnMap();
   const viewer = game.data?.viewer;
   const stage = game.data?.stage;
@@ -156,6 +158,7 @@ export default function GameContainer({ slug }: { slug: string }) {
       addIdentity={draftStore.addIdentity}
       roster={roster.data}
       revealNames={revealNames}
+      npcFullInfo={npcFullInfo}
       showOrderProjectionOnMap={orderProjectionOnMap}
       discardDraft={draftStore.reset}
       notice={notice === null ? undefined : <p className="muted">{notice}</p>}

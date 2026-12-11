@@ -59,6 +59,7 @@ export default function StagePage({
   discardDraft,
   roster,
   revealNames = false,
+  npcFullInfo = false,
   showOrderProjectionOnMap = false,
 }: StagePageProps) {
   const trueNames = useMemo(
@@ -469,6 +470,7 @@ export default function StagePage({
             renderHistory={renderHistory}
             addIdentity={addIdentity}
             trueNames={trueNames}
+            npcFullInfo={npcFullInfo}
           />
         </section>
 

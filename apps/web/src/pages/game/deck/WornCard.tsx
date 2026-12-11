@@ -42,6 +42,25 @@ export function WornCardFace({ item, action }: { item: Item; action?: string }) 
 }
 
 /**
+ * 别人身上的一件：能点开明细，不能拖、不能换。
+ *
+ * 卡面与 `WornCard` 同一套，只是不注册拖拽——拖动只属于自己的那一栏。
+ */
+export function WornCardReadonly({ item, onOpen }: { item: Item; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className="card card--worn"
+      data-worn-card={item.name}
+      aria-label={`${item.kindLabel} ${item.name}：点开明细`}
+      onClick={onOpen}
+    >
+      <WornCardFace item={item} />
+    </button>
+  );
+}
+
+/**
  * 角色详情里的一张已装备件。
  *
  * 点开是这件东西的明细；拖回手牌行松手就是卸下——两个动作都不在这里落账：
