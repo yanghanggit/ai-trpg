@@ -25,6 +25,7 @@ import {
   recordConditions,
 } from "../src/game";
 import { closeGameOp, createGameOp, restoreSnapshotOp } from "../src/game-ops";
+import { expectSignatureInvariants } from "./signature-invariants";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -258,6 +259,11 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
 
     const forked = await getGameState(handle.db, restored.game.id);
     expect(project(forked)).toEqual(project(source));
+    // 分叉是手写「签名 + 外观」两条写入的地方：不变式跟着快照一起搬过来。
+    await expectSignatureInvariants(
+      handle.db,
+      forked.world.stages.flatMap((stage) => stage.actors).map((actor) => actor.id),
+    );
 
     // 分叉之后互不影响：在分叉局里落一个回合。
     await playerWait(handle.db, restored.game.slug, PROTAGONIST);

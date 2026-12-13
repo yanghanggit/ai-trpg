@@ -12,6 +12,7 @@ import { recordAppearance } from "../src/game/persistence/appearances";
 import { allocateEntitySeq } from "../src/game/persistence/entity-seq";
 import { insertSignature, switchCurrentSignature } from "../src/game/persistence/signatures";
 import { DEMO_USER } from "../src/identity";
+import { expectSignatureInvariants } from "./signature-invariants";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -72,6 +73,10 @@ describe.skipIf(!testDatabaseUrl)("actor signatures", () => {
       expect(input.form).toBe(source.signature.form);
       expect(input.fallback).toBe(!source.signature.appearance?.trim());
     }
+    await expectSignatureInvariants(
+      handle.db,
+      actors.map((actor) => actor.id),
+    );
   });
 
   it("appends appearance rows and keeps only one current row per signature", async () => {
@@ -123,6 +128,10 @@ describe.skipIf(!testDatabaseUrl)("actor signatures", () => {
     expect(reloaded?.appearance.text).toBe("被雨淋透的旧斗篷。");
     expect(reloaded?.appearance.id).not.toBe(actor.appearance.id);
     expect(reloaded?.signature.id).toBe(actor.signature.id);
+    await expectSignatureInvariants(
+      handle.db,
+      updated.world.stages.flatMap((stage) => stage.actors).map((entry) => entry.id),
+    );
 
     const rows = await handle.db
       .select()

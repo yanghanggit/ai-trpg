@@ -6,7 +6,7 @@ import type { Executor } from "./rows";
  * 签名的持久化原语。
  *
  * `actors` 只持有身份，签名只持有稳定形态。当前外观是 `appearances` 里
- * `superseded_at is null` 的那一行；伪装 / 变身会开一条新签名并把旧的封上（`endedAt`）。
+ * `superseded_at is null` 的那一行；换签名就是把一条封上（`endedAt`）、另一条启用。
  */
 
 export type SignatureWrite = {
@@ -15,7 +15,7 @@ export type SignatureWrite = {
   actorId: string;
   /** 稳定形态，`种族:描述`。 */
   form: string;
-  /** 新签名先以「已退场」插入，再由 `switchCurrentSignature` 启用，避免撞唯一索引。 */
+  /** 当前性由这一列表示：`null` 即当前。生产入口（建局、快照分叉）写的都是当前签名。 */
   endedAt?: Date | null;
 };
 

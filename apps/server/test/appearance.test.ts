@@ -31,6 +31,7 @@ import { type StatusEffectInput, toStatusEffect } from "../src/game/kernel/statu
 import { setActorConcealed, setActorStatusEffects } from "../src/game/persistence/actors";
 import { advanceAppearance, passTurn } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { expectSignatureInvariants } from "./signature-invariants";
 import { allowAllDialogue } from "./test-dialogue-judge";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -250,6 +251,11 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const systemPrompt = keeperMemory?.messages.find((message) => message.type === "system");
     expect(systemPrompt?.content).toContain("人类:");
     expect(systemPrompt?.content).not.toContain("只穿旧衬衣");
+
+    await expectSignatureInvariants(
+      handle.db,
+      state.world.stages.flatMap((stage) => stage.actors).map((actor) => actor.id),
+    );
   });
 
   it("keeps one armor slot and one accessory slot", async () => {
