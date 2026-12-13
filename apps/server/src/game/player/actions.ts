@@ -201,7 +201,7 @@ export async function playerSay(
     db,
     gameRef,
     actorRef,
-    { action: { kind: "say", target: input.targetActorRef, message: input.message } },
+    { actions: [{ kind: "say", target: input.targetActorRef, message: input.message }] },
     options,
   );
 }
@@ -217,7 +217,7 @@ export async function playerWhisper(
     db,
     gameRef,
     actorRef,
-    { action: { kind: "whisper", target: input.targetActorRef, message: input.message } },
+    { actions: [{ kind: "whisper", target: input.targetActorRef, message: input.message }] },
     options,
   );
 }
@@ -229,7 +229,7 @@ export async function playerAnnounce(
   input: PlayerAnnounceInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(db, gameRef, actorRef, { action: { kind: "announce", ...input } }, options);
+  return playerTurn(db, gameRef, actorRef, { actions: [{ kind: "announce", ...input }] }, options);
 }
 
 export async function playerCall(
@@ -243,7 +243,7 @@ export async function playerCall(
     db,
     gameRef,
     actorRef,
-    { action: { kind: "call", target: input.targetActorName, message: input.message } },
+    { actions: [{ kind: "call", target: input.targetActorName, message: input.message }] },
     options,
   );
 }
@@ -260,11 +260,13 @@ export async function playerMove(
     gameRef,
     actorRef,
     {
-      action: {
-        kind: "move",
-        to: input.targetStageRef,
-        ...(input.fromAnchor === undefined ? {} : { fromAnchor: input.fromAnchor }),
-      },
+      actions: [
+        {
+          kind: "move",
+          to: input.targetStageRef,
+          ...(input.fromAnchor === undefined ? {} : { fromAnchor: input.fromAnchor }),
+        },
+      ],
     },
     options,
   );
@@ -281,7 +283,7 @@ export async function playerTeleport(
     db,
     gameRef,
     actorRef,
-    { action: { kind: "teleport", to: input.targetStageRef } },
+    { actions: [{ kind: "teleport", to: input.targetStageRef }] },
     options,
   );
 }
@@ -292,7 +294,7 @@ export async function playerWait(
   actorRef: string,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(db, gameRef, actorRef, { action: { kind: "wait" } }, options);
+  return playerTurn(db, gameRef, actorRef, { actions: [{ kind: "wait" }] }, options);
 }
 
 /** 隐入暗处：不占旁人感知；移动、等待、换装、查看与远端传话不会暴露。 */
@@ -302,7 +304,7 @@ export async function playerHide(
   actorRef: string,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(db, gameRef, actorRef, { action: { kind: "hide" } }, options);
+  return playerTurn(db, gameRef, actorRef, { actions: [{ kind: "hide" }] }, options);
 }
 
 /** 主动现身：解除隐匿并让同舞台旁人看见。 */
@@ -312,7 +314,7 @@ export async function playerReveal(
   actorRef: string,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(db, gameRef, actorRef, { action: { kind: "reveal" } }, options);
+  return playerTurn(db, gameRef, actorRef, { actions: [{ kind: "reveal" }] }, options);
 }
 
 export async function playerStrike(
@@ -326,7 +328,7 @@ export async function playerStrike(
     db,
     gameRef,
     actorRef,
-    { action: { kind: "strike", target: input.targetActorRef } },
+    { actions: [{ kind: "strike", target: input.targetActorRef }] },
     options,
   );
 }
@@ -342,7 +344,7 @@ export async function playerBrawl(
     db,
     gameRef,
     actorRef,
-    { action: { kind: "brawl", target: input.targetActorRef } },
+    { actions: [{ kind: "brawl", target: input.targetActorRef }] },
     options,
   );
 }
@@ -358,7 +360,7 @@ export async function playerSteal(
     db,
     gameRef,
     actorRef,
-    { action: { kind: "steal", target: input.targetActorRef, item: input.itemName } },
+    { actions: [{ kind: "steal", target: input.targetActorRef, item: input.itemName }] },
     options,
   );
 }
@@ -374,7 +376,7 @@ export async function playerInspect(
     db,
     gameRef,
     actorRef,
-    { action: { kind: "inspect", target: input.targetActorRef } },
+    { actions: [{ kind: "inspect", target: input.targetActorRef }] },
     options,
   );
 }
@@ -391,11 +393,13 @@ export async function playerLoot(
     gameRef,
     actorRef,
     {
-      action: {
-        kind: "loot",
-        target: input.targetActorRef,
-        ...(input.itemNames === undefined ? {} : { items: input.itemNames }),
-      },
+      actions: [
+        {
+          kind: "loot",
+          target: input.targetActorRef,
+          ...(input.itemNames === undefined ? {} : { items: input.itemNames }),
+        },
+      ],
     },
     options,
   );
@@ -412,7 +416,7 @@ export async function playerGive(
     db,
     gameRef,
     actorRef,
-    { action: { kind: "give", target: input.targetActorRef, item: input.itemName } },
+    { actions: [{ kind: "give", target: input.targetActorRef, item: input.itemName }] },
     options,
   );
 }
@@ -428,7 +432,7 @@ export async function playerPickup(
     db,
     gameRef,
     actorRef,
-    { action: { kind: "pickup", anchor: input.targetAnchor, item: input.itemName } },
+    { actions: [{ kind: "pickup", anchor: input.targetAnchor, item: input.itemName }] },
     options,
   );
 }
@@ -445,7 +449,7 @@ export async function playerEquip(
     db,
     gameRef,
     actorRef,
-    { action: { kind: "equip", item: input.itemNames } },
+    { actions: [{ kind: "equip", item: input.itemNames }] },
     options,
   );
 }
@@ -462,11 +466,13 @@ export async function playerUnequip(
     gameRef,
     actorRef,
     {
-      action: {
-        kind: "unequip",
-        ...(input.itemNames === undefined ? {} : { item: input.itemNames }),
-        ...(input.slots === undefined ? {} : { slot: input.slots }),
-      },
+      actions: [
+        {
+          kind: "unequip",
+          ...(input.itemNames === undefined ? {} : { item: input.itemNames }),
+          ...(input.slots === undefined ? {} : { slot: input.slots }),
+        },
+      ],
     },
     options,
   );
@@ -484,13 +490,15 @@ export async function playerUse(
     gameRef,
     actorRef,
     {
-      action: {
-        kind: "use",
-        item: input.itemName,
-        ...(input.targetActorRef === undefined ? {} : { target: input.targetActorRef }),
-        ...(input.targetStageName === undefined ? {} : { stage: input.targetStageName }),
-        ...(input.targetAnchor === undefined ? {} : { anchor: input.targetAnchor }),
-      },
+      actions: [
+        {
+          kind: "use",
+          item: input.itemName,
+          ...(input.targetActorRef === undefined ? {} : { target: input.targetActorRef }),
+          ...(input.targetStageName === undefined ? {} : { stage: input.targetStageName }),
+          ...(input.targetAnchor === undefined ? {} : { anchor: input.targetAnchor }),
+        },
+      ],
     },
     options,
   );
@@ -508,7 +516,7 @@ export async function playerFit(
     db,
     gameRef,
     actorRef,
-    { action: { kind: "fit", item: input.itemName, anchor: input.targetAnchor } },
+    { actions: [{ kind: "fit", item: input.itemName, anchor: input.targetAnchor }] },
     options,
   );
 }

@@ -743,6 +743,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       await recordAppearance(tx, {
         gameId: created.game.id,
         actorId: odric.id,
+        signatureId: maskedId,
         text: "一个蒙面人，斗篷把身形盖得严严实实。",
         input: {
           source: "seed",

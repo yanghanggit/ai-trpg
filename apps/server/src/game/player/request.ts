@@ -104,8 +104,6 @@ export const MAX_TURN_ACTIONS = MAX_NON_DIALOGUE_ACTIONS_PER_TURN + MAX_DIALOGUE
 export const playerTurnFields = {
   /** 有序动作列表：顺序即落账顺序，所以「走过去再说」与「说完再走」是两件事。 */
   actions: z.array(playerActionBodySchema).min(1).max(MAX_TURN_ACTIONS).optional(),
-  /** 单条写法：等价于 `actions: [action]`，与 `actions` 不能同时给。单条动作的包装函数用它。 */
-  action: playerActionBodySchema.optional(),
   identities: z
     .array(z.object({ target: text("target"), name: text("name") }))
     .min(1)
@@ -119,12 +117,9 @@ export const playerTurnFields = {
 /** 换装编辑带认知的拒绝文案：契约层与落账前各校验一次，措辞只有这一份。 */
 export const WEAR_WITH_COGNITION = "换装编辑不能带认知：编辑不是回合";
 
-/** 请求里的动作列表：`actions` 优先，单条写法补齐。读请求一律走这里，不直接看 `action`。 */
-export function turnActions<T>(turn: { action?: T; actions?: readonly T[] }): readonly T[] {
-  if (turn.actions !== undefined) {
-    return turn.actions;
-  }
-  return turn.action === undefined ? [] : [turn.action];
+/** 请求里的动作列表；读请求一律走这里。 */
+export function turnActions<T>(turn: { actions?: readonly T[] }): readonly T[] {
+  return turn.actions ?? [];
 }
 
 /**
@@ -135,7 +130,6 @@ export function turnActions<T>(turn: { action?: T; actions?: readonly T[] }): re
  */
 export function requireTurnContent(
   turn: {
-    action?: { kind: ActionKind };
     actions?: readonly { kind: ActionKind }[];
     identities?: unknown[] | undefined;
     routes?: unknown[] | undefined;
@@ -146,9 +140,6 @@ export function requireTurnContent(
   if (actions.length === 0 && turn.identities === undefined && turn.routes === undefined) {
     ctx.addIssue({ code: "custom", message: "需要一条动作或一批认知" });
     return;
-  }
-  if (turn.action !== undefined && turn.actions !== undefined) {
-    ctx.addIssue({ code: "custom", path: ["actions"], message: "action 与 actions 只能给一个" });
   }
   const { dialogues, others } = countTurnActions(actions);
   if (dialogues > MAX_DIALOGUE_ACTIONS_PER_TURN) {

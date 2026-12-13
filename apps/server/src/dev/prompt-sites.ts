@@ -4,6 +4,8 @@
  * 单位是「一次请求从哪发起」，所以片段（`renderTask`、`renderHints`）不单独登记。
  * 层见 `docs/agents.md` 的「Prompt 分层」。`Record` 只保证这张表自己穷尽，
  * 与代码的双向包含由 `test/prompt-sites.test.ts` 守。
+ *
+ * 这张表也是 `audit:prompts` 的取文范围：只审会进模型上下文的文本。
  */
 
 export const PROMPT_SITE_KEYS = [
@@ -268,3 +270,57 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
     note: "观察末尾另起一行的外观，认知隔离靠它",
   },
 ];
+
+/**
+ * 动作工具的说明与拒因：不在 `agents/<站点>/tools.ts` 里，与玩家入口共用 `actions/*`
+ * 的 `build*Tool`。按目录登记，新增动作不必回来改表。
+ */
+export const PROMPT_TOOL_MODULE_DIRS = ["src/game/actions/"] as const;
+
+/** 登记表一条路径的文件部分：`file:symbol` 取前者。 */
+function fileOf(entry: string): string {
+  const at = entry.indexOf(":");
+  return at < 0 ? entry : entry.slice(0, at);
+}
+
+let cachedPromptTextFiles: ReadonlySet<string> | undefined;
+
+/** 登记表里列出的全部文件，相对服务端根（`src/…`）。 */
+export function promptTextFiles(): ReadonlySet<string> {
+  if (cachedPromptTextFiles !== undefined) {
+    return cachedPromptTextFiles;
+  }
+  const files = new Set<string>();
+  const add = (entry: string | undefined): void => {
+    if (entry !== undefined) {
+      files.add(fileOf(entry));
+    }
+  };
+  for (const site of Object.values(PROMPT_SITES)) {
+    add(site.task);
+    add(site.system);
+    add(site.tools);
+    add(site.consumer);
+    for (const consumer of site.consumers ?? []) {
+      add(consumer);
+    }
+    for (const task of site.tasks ?? []) {
+      add(task.task);
+      add(task.builtAt);
+      add(task.tools);
+    }
+  }
+  for (const injection of PROMPT_INJECTIONS) {
+    add(injection.entry);
+  }
+  cachedPromptTextFiles = files;
+  return files;
+}
+
+/** 这个文件里的字面文本会不会进模型上下文；路径相对服务端根（`src/…`）。 */
+export function isRegisteredPromptFile(serverPath: string): boolean {
+  return (
+    PROMPT_TOOL_MODULE_DIRS.some((dir) => serverPath.startsWith(dir)) ||
+    promptTextFiles().has(serverPath)
+  );
+}

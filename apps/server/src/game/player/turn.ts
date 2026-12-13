@@ -24,11 +24,10 @@ import { auditPlannedDialogues } from "./audit";
 import type { PlayerActionOptions } from "./inputs";
 
 /**
- * 玩家入口的回合：至多一条动作，加一批认知。
+ * 玩家入口的回合：一批动作，加一批认知。
  *
- * 「一个回合一个动作」是形状上的约束，不是调用约定：这里没有能装下一串动作的入口。
- * 形状本身仍是 `ActorPlan`——落账与记忆只有一份，玩家入口只是跳过计划与工具，
- * 把已经决定好的那一条喂给同一个结算层（见 `docs/actor-actions-memory.md`）。
+ * 形状直接是 `ActorPlan`——落账与记忆只有一份，玩家入口只是跳过计划与工具，
+ * 把已经决定好的那几条喂给同一个结算层（见 `docs/actor-actions-memory.md`）。
  */
 
 /**

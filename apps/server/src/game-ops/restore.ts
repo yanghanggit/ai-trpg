@@ -434,6 +434,7 @@ export async function restoreSnapshotOp(
         await recordAppearance(tx, {
           gameId,
           actorId,
+          signatureId: remap(actor.signature.id),
           text: actor.appearance.text,
           input: {
             source: "restore",

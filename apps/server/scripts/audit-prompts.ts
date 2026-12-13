@@ -1,9 +1,12 @@
 /**
  * 框架层提示词与工具描述的语义审查（开发期工具，会真实调用 LLM）。
  *
+ * 取文范围是 `dev/prompt-sites.ts` 的登记表：只审会进模型上下文的文本（`--all` 可退回全量）。
+ *
  * 用法：
- *   pnpm --filter @ai-trpg/server audit:prompts                 # 审查 framework 目录
+ *   pnpm --filter @ai-trpg/server audit:prompts                 # 审查登记过的提示词文本
  *   pnpm --filter @ai-trpg/server audit:prompts --since origin/main
+ *   pnpm --filter @ai-trpg/server audit:prompts --all           # 连未登记文件一起审
  *   pnpm --filter @ai-trpg/server audit:prompts --dry-run       # 只列出片段，不调用模型
  *   pnpm --filter @ai-trpg/server audit:prompts --json
  *
@@ -11,7 +14,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { config as loadEnvFile } from "dotenv";
 import { DEEPSEEK_MODEL_FLASH, DEEPSEEK_SERVICE } from "../src/deepseek";
 import {
@@ -26,6 +29,7 @@ import {
   readAuditCache,
   writeAuditCache,
 } from "../src/dev/prompt-audit";
+import { isRegisteredPromptFile } from "../src/dev/prompt-sites";
 import { ROOT_ENV_FILE } from "../src/env";
 
 const SERVER_ROOT = join(import.meta.dirname, "..");
@@ -40,6 +44,8 @@ type Options = {
   dryRun: boolean;
   strict: boolean;
   noCache: boolean;
+  /** 连未登记的文件一起审；默认只审登记表里的文本。 */
+  all: boolean;
 };
 
 function option(name: string): string | undefined {
@@ -58,6 +64,7 @@ function parseOptions(): Options {
     dryRun: process.argv.includes("--dry-run"),
     strict: process.argv.includes("--strict"),
     noCache: process.argv.includes("--no-cache"),
+    all: process.argv.includes("--all"),
   };
 }
 
@@ -66,6 +73,7 @@ function printHelp(): void {
 
   --dir <path>     要审查的源码目录（默认 src/game）
   --since <ref>    只审查相对该 git 引用改动过的文件
+  --all            连未登记的文件一起审（默认只审登记过的提示词文本）
   --model <name>   审查模型（默认 ${DEEPSEEK_MODEL_FLASH}）
   --batch <n>      每次请求包含的片段数（默认 ${DEFAULT_AUDIT_BATCH_SIZE}）
   --json           以 JSON 输出
@@ -108,6 +116,11 @@ function flatten(
   );
 }
 
+/** 片段路径是仓库相对，登记表用服务端相对。 */
+function serverPathOf(file: string): string {
+  return relative(SERVER_ROOT, join(REPO_ROOT, file)).split(sep).join("/");
+}
+
 async function main(): Promise<void> {
   const options = parseOptions();
   if (process.argv.includes("--help") || process.argv.includes("-h")) {
@@ -115,20 +128,26 @@ async function main(): Promise<void> {
     return;
   }
 
-  const all = collectPromptSnippets({ dir: options.dir, repoRoot: REPO_ROOT });
+  const collected = collectPromptSnippets({ dir: options.dir, repoRoot: REPO_ROOT });
   const changed = options.since === undefined ? undefined : changedFiles(options.since);
-  const snippets =
+  const scoped =
     changed === undefined
-      ? all
-      : all.filter((snippet) => changed.has(join(REPO_ROOT, snippet.file)));
+      ? collected
+      : collected.filter((snippet) => changed.has(join(REPO_ROOT, snippet.file)));
+  // 未登记的文件里是引擎内部文案，不进模型上下文。
+  const snippets = options.all
+    ? scoped
+    : scoped.filter((snippet) => isRegisteredPromptFile(serverPathOf(snippet.file)));
+  const skipped = scoped.length - snippets.length;
+  const skippedNote = skipped === 0 ? "" : `（跳过 ${skipped} 个未登记片段）`;
 
   if (snippets.length === 0) {
-    console.log("没有需要审查的片段");
+    console.log(`没有需要审查的片段${skippedNote}`);
     return;
   }
 
   if (options.dryRun) {
-    console.log(`将审查 ${snippets.length} 个片段（--dry-run，不调用模型）：`);
+    console.log(`将审查 ${snippets.length} 个片段${skippedNote}（--dry-run，不调用模型）：`);
     for (const snippet of snippets) {
       console.log(`${snippet.file}:${snippet.line}  ${snippet.text.slice(0, 100)}`);
     }
@@ -180,13 +199,13 @@ async function main(): Promise<void> {
 
   const findings = flatten(snippets, verdicts);
   if (options.json) {
-    console.log(JSON.stringify({ snippets: snippets.length, findings }, null, 2));
+    console.log(JSON.stringify({ snippets: snippets.length, skipped, findings }, null, 2));
   } else if (findings.length === 0) {
     console.log(
-      `没有发现题材泄漏：审查 ${snippets.length} 个片段（缓存 ${snippets.length - pending.length}）`,
+      `没有发现题材泄漏：审查 ${snippets.length} 个片段${skippedNote}（缓存 ${snippets.length - pending.length}）`,
     );
   } else {
-    console.log(`发现 ${findings.length} 处可疑文本：审查 ${snippets.length} 个片段`);
+    console.log(`发现 ${findings.length} 处可疑文本：审查 ${snippets.length} 个片段${skippedNote}`);
     for (const finding of findings) {
       console.log(`\n${finding.file}:${finding.line}  [${finding.category}/${finding.severity}]`);
       console.log(`  ${finding.quote}`);

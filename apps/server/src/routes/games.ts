@@ -186,8 +186,7 @@ const stageTurnBody = z.object({
   ...turnVersionBody,
 });
 
-/** 玩家动作的入队形状：动作本身仍是那份 discriminated union，只是外面多一层。 */
-/** 玩家回合：至多一条动作，可带认知，至少一样；空回合走 `/turns/pass`。 */
+/** 玩家回合的入队形状：一批有序动作，可带认知，至少一样；空回合走 `/turns/pass`。 */
 const playerTurnBody = z
   .object({
     ...playerTurnFields,
@@ -983,12 +982,12 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["actions"],
-          summary: "入队一个玩家回合：至多一条动作，可带一批认知",
+          summary: "入队一个玩家回合：一批动作，可带一批认知",
           description:
             "一次提交就是一个回合：入队后立刻返回作业，落账与记账在作业里完成。" +
-            "`action` 对应 `agent-game` 的一个 `player-*` 子命令；`identities` / `routes` " +
-            "是认知，不占行动名额，可以和动作同车。换装编辑（`equip` / `unequip`）除外：" +
-            "编辑不写记忆，带认知直接 400。",
+            "`actions` 有序，顺序即落账顺序，每一支对应 `agent-game` 的一个 `player-*` 子命令；" +
+            "`identities` / `routes` 是认知，不占行动名额，可以和动作同车。" +
+            "换装编辑（`equip` / `unequip`）除外：编辑不写记忆，带认知直接 400。",
           params: actorParams,
           body: playerTurnBody,
           response: { 202: z.object({ job: turnJobSchema }) },

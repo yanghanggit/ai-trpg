@@ -403,14 +403,16 @@ export class JobStore {
     return updated.length > 0;
   }
 
-  /** worker 的取消检查点：按主键只读一列。 */
-  async cancelRequested(jobId: string): Promise<boolean> {
-    const [row] = await this.db
-      .select({ cancelRequested: jobs.cancelRequested })
+  /** worker 的取消检查点：一批问完手上所有作业，返回要求取消的那些 id。 */
+  async cancelRequestedMany(jobIds: readonly string[]): Promise<ReadonlySet<string>> {
+    if (jobIds.length === 0) {
+      return new Set();
+    }
+    const rows = await this.db
+      .select({ id: jobs.id })
       .from(jobs)
-      .where(eq(jobs.id, jobId))
-      .limit(1);
-    return row?.cancelRequested ?? false;
+      .where(and(inArray(jobs.id, [...jobIds]), eq(jobs.cancelRequested, true)));
+    return new Set(rows.map((row) => row.id));
   }
 
   /**

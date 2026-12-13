@@ -196,7 +196,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       method: "POST",
       url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/actions`,
       headers: auth,
-      payload: { action: { kind: "wait" } },
+      payload: { actions: [{ kind: "wait" }] },
     });
     expect(queued.statusCode).toBe(202);
     expect(queued.json()).toMatchObject({
@@ -267,7 +267,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       method: "POST",
       url: `/api/v1/games/${slug}/actors/无名旅人/actions`,
       headers: auth,
-      payload: { action: { kind: "wait" } },
+      payload: { actions: [{ kind: "wait" }] },
     });
     expect(queued.statusCode).toBe(202);
     const jobId = (queued.json() as { job: { jobId: string } }).job.jobId;
@@ -357,7 +357,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       {
         method: "POST" as const,
         url: `/api/v1/games/${slug}/actors/无名旅人/actions`,
-        payload: { action: { kind: "wait" } },
+        payload: { actions: [{ kind: "wait" }] },
       },
     ];
     for (const request of requests) {
@@ -487,7 +487,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       method: "POST",
       url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/actions`,
       headers: auth,
-      payload: { action: { kind: "use", item: "拾骨钩" } },
+      payload: { actions: [{ kind: "use", item: "拾骨钩" }] },
     });
     expect(response.statusCode).toBe(400);
     expect(response.json()).toMatchObject({ error: "invalid_request" });
@@ -504,7 +504,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/actions`,
       headers: auth,
       payload: {
-        action: { kind: "equip", item: "拾骨钩" },
+        actions: [{ kind: "equip", item: "拾骨钩" }],
         identities: [{ target: "奥德里克", name: "掘墓人" }],
       },
     });
@@ -1177,7 +1177,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       method: "POST",
       url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/actions`,
       headers: auth,
-      payload: { action: { kind: "wait" } },
+      payload: { actions: [{ kind: "wait" }] },
     });
     expect(queued.statusCode).toBe(202);
     const jobId = (queued.json() as { job: { jobId: string } }).job.jobId;

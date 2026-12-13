@@ -77,6 +77,7 @@ export async function writeAppearanceSnapshot(
     await recordAppearance(tx, {
       gameId: state.game.id,
       actorId: actor.id,
+      signatureId: actor.signature.id,
       text,
       key,
       input,

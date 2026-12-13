@@ -31,7 +31,7 @@ async function newGame(handle: DatabaseHandle, name: string): Promise<string> {
   await takeActorControl(handle.db, created.game.slug, "无名者");
   // 认知的目标得在同一个舞台：先把无名者挪到墓园。
   await playerTurn(handle.db, created.game.slug, "无名者", {
-    action: { kind: "move", to: "墓园", fromAnchor: "棺盖" },
+    actions: [{ kind: "move", to: "墓园", fromAnchor: "棺盖" }],
   });
   return created.game.slug;
 }
@@ -65,7 +65,7 @@ describe("player turn request", () => {
     expect(playerTurnSchema.safeParse({}).success).toBe(false);
     expect(
       playerTurnSchema.safeParse({
-        action: { kind: "say", target: "奥德里克", message: "是我" },
+        actions: [{ kind: "say", target: "奥德里克", message: "是我" }],
         identities: [{ target: "奥德里克", name: "掘墓人" }],
         routes: [{ to: "地窖" }],
       }).success,
@@ -75,7 +75,7 @@ describe("player turn request", () => {
     ).toBe(true);
   });
 
-  it("动作列表：两类额度各自成立，action 与 actions 不能同时给", () => {
+  it("动作列表：两类额度各自成立，动作只有列表一种写法", () => {
     const announce = (message: string) => ({ kind: "announce" as const, message });
 
     // 1 个非对话动作 + 4 句对话同车：一个回合。
@@ -104,11 +104,10 @@ describe("player turn request", () => {
       `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作`,
     );
 
-    // 两种写法只能给一个，避免「到底用哪一份」的猜谜。
+    // 动作只有列表一种写法：裸动作是空回合。
     expect(
       playerTurnSchema.safeParse({
-        action: { kind: "wait" },
-        actions: [{ kind: "wait" }],
+        kind: "wait",
       }).success,
     ).toBe(false);
 
@@ -132,7 +131,7 @@ describe("player turn request", () => {
     const identities = [{ target: "奥德里克", name: "掘墓人" }];
 
     const withCognition = playerTurnSchema.safeParse({
-      action: wear,
+      actions: [wear],
       identities,
     });
     expect(withCognition.success).toBe(false);
@@ -140,14 +139,14 @@ describe("player turn request", () => {
       path: ["identities"],
       message: "换装编辑不能带认知：编辑不是回合",
     });
-    expect(playerTurnSchema.safeParse({ action: wear, routes: [{ to: "地窖" }] }).success).toBe(
+    expect(playerTurnSchema.safeParse({ actions: [wear], routes: [{ to: "地窖" }] }).success).toBe(
       false,
     );
     // 同一条动作不带认知就是合法的编辑；带认知的普通动作也照旧。
-    expect(playerTurnSchema.safeParse({ action: wear }).success).toBe(true);
+    expect(playerTurnSchema.safeParse({ actions: [wear] }).success).toBe(true);
     expect(
       playerTurnSchema.safeParse({
-        action: { kind: "say", target: "奥德里克", message: "是我" },
+        actions: [{ kind: "say", target: "奥德里克", message: "是我" }],
         identities,
       }).success,
     ).toBe(true);
@@ -174,7 +173,7 @@ describe.skipIf(!testDatabaseUrl)("player turn", () => {
     const before = await clockOf(handle, slug);
 
     const turn = await playerTurn(handle.db, slug, "无名者", {
-      action: { kind: "move", to: "地窖", fromAnchor: "地窖石阶" },
+      actions: [{ kind: "move", to: "地窖", fromAnchor: "地窖石阶" }],
       identities: [{ target: "奥德里克", name: "掘墓人" }],
       routes: [{ to: "焚尸房" }],
     });
@@ -217,7 +216,7 @@ describe.skipIf(!testDatabaseUrl)("player turn", () => {
     const slug = await newGame(handle, "搭车寻路失败测试局");
 
     const turn = await playerTurn(handle.db, slug, "无名者", {
-      action: { kind: "wait" },
+      actions: [{ kind: "wait" }],
       routes: [{ to: "根本没有这个地方" }],
     });
 
@@ -260,7 +259,7 @@ describe.skipIf(!testDatabaseUrl)("player turn", () => {
 
     await expect(
       playerTurn(handle.db, slug, "无名者", {
-        action: { kind: "equip", item: "撬弯的棺钉" },
+        actions: [{ kind: "equip", item: "撬弯的棺钉" }],
         identities: [{ target: "奥德里克", name: "掘墓人" }],
       }),
     ).rejects.toThrow("换装编辑不能带认知");

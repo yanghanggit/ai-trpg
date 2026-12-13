@@ -390,7 +390,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
       handle.db,
       game,
       lead.actorName,
-      { action: { kind: "wait" } },
+      { actions: [{ kind: "wait" }] },
       { service: new WaitService(), inferenceService: new WaitService() },
     );
 
@@ -506,7 +506,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
         handle.db,
         game,
         lead.actorName,
-        { action: { kind: "unequip", slot: "armor" } },
+        { actions: [{ kind: "unequip", slot: "armor" }] },
         services,
       ),
     ).resolves.toBeDefined();
@@ -516,13 +516,19 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
       handle.db,
       game,
       lead.actorName,
-      { action: { kind: "wait" } },
+      { actions: [{ kind: "wait" }] },
       services,
     );
     await slow.entered;
 
     await expect(
-      submitPlayerAction(handle.db, game, lead.actorName, { action: { kind: "wait" } }, services),
+      submitPlayerAction(
+        handle.db,
+        game,
+        lead.actorName,
+        { actions: [{ kind: "wait" }] },
+        services,
+      ),
     ).rejects.toThrow("正在推进中");
 
     slow.release();
@@ -539,7 +545,13 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
 
     // 位置放开了，下一发照常；同一个人再走一次，账上再添一行。
     await expect(
-      submitPlayerAction(handle.db, game, lead.actorName, { action: { kind: "wait" } }, services),
+      submitPlayerAction(
+        handle.db,
+        game,
+        lead.actorName,
+        { actions: [{ kind: "wait" }] },
+        services,
+      ),
     ).resolves.toBeDefined();
     expect(
       await handle.db.select().from(actionOrderTurns).where(eq(actionOrderTurns.orderId, order.id)),
@@ -591,7 +603,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
       handle.db,
       game,
       lead.actorName,
-      { action: { kind: "wait" } },
+      { actions: [{ kind: "wait" }] },
       { service: new WaitService(), inferenceService: new WaitService() },
     );
     await expect(assertOperatorMayAdvance(handle.db, game)).rejects.toThrow(/这一遍已有玩家推进/);
@@ -618,7 +630,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
         handle.db,
         game,
         lead.actorName,
-        { action: { kind: "wait" } },
+        { actions: [{ kind: "wait" }] },
         { service: new WaitService(), inferenceService: new WaitService() },
       );
 

@@ -67,6 +67,7 @@ export async function createActors(
     await recordAppearance(tx, {
       gameId,
       actorId,
+      signatureId,
       text: resolveAppearance(actor.signature),
       input: {
         source: "seed",

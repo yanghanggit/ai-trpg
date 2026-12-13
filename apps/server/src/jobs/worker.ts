@@ -84,6 +84,9 @@ export class JobWorker {
   private readonly stopController = new AbortController();
   private readonly controllers = new Set<AbortController>();
   private readonly runningJobs = new Set<Promise<void>>();
+  /** 执行中的作业 → 它的中断器。 */
+  private readonly cancelTargets = new Map<string, AbortController>();
+  private cancelTimer: NodeJS.Timeout | undefined;
   private stopping = false;
   private started = false;
 
@@ -191,6 +194,7 @@ export class JobWorker {
       controller.abort(new Error("worker stopping"));
     }
     await Promise.allSettled([...this.runningJobs]);
+    this.stopCancelWatch();
   }
 
   private track(job: Promise<void>): void {
@@ -217,8 +221,9 @@ export class JobWorker {
   private async process(job: JobRecord): Promise<void> {
     const controller = new AbortController();
     this.controllers.add(controller);
+    this.cancelTargets.set(job.jobId, controller);
+    this.startCancelWatch();
     const heartbeat = this.startHeartbeat(job.jobId);
-    const cancelWatch = this.startCancelWatch(job.jobId, controller);
     let timeout: NodeJS.Timeout | undefined;
 
     try {
@@ -298,10 +303,11 @@ export class JobWorker {
       if (heartbeat !== undefined) {
         clearInterval(heartbeat);
       }
-      if (cancelWatch !== undefined) {
-        clearInterval(cancelWatch);
-      }
       this.controllers.delete(controller);
+      this.cancelTargets.delete(job.jobId);
+      if (this.cancelTargets.size === 0) {
+        this.stopCancelWatch();
+      }
     }
   }
 
@@ -349,28 +355,42 @@ export class JobWorker {
     }
   }
 
-  /** 把库里的取消请求翻成一次 abort；停在哪由 handler 的检查点决定。 */
-  private startCancelWatch(jobId: string, controller: AbortController): NodeJS.Timeout | undefined {
-    if (this.cancelPollIntervalMs <= 0) {
-      return undefined;
+  /** 从第一个作业起常驻到最后一个作业结束；`runOnce()` 也走这里。 */
+  private startCancelWatch(): void {
+    if (this.cancelPollIntervalMs <= 0 || this.cancelTimer !== undefined) {
+      return;
     }
     const interval = setInterval(() => {
-      if (controller.signal.aborted) {
-        return;
-      }
-      void this.store
-        .cancelRequested(jobId)
-        .then((requested) => {
-          if (requested && !controller.signal.aborted) {
-            controller.abort(new JobCanceledError("作业在执行中被取消"));
-          }
-        })
-        .catch((error: unknown) => {
-          this.logger.warn(`查取消请求失败: jobId=${jobId}`, error);
-        });
+      void this.pollCancelRequests();
     }, this.cancelPollIntervalMs);
     interval.unref();
-    return interval;
+    this.cancelTimer = interval;
+  }
+
+  private stopCancelWatch(): void {
+    if (this.cancelTimer === undefined) {
+      return;
+    }
+    clearInterval(this.cancelTimer);
+    this.cancelTimer = undefined;
+  }
+
+  /** 把库里的取消请求翻成 abort；停在哪由 handler 的检查点决定。 */
+  private async pollCancelRequests(): Promise<void> {
+    const targets = [...this.cancelTargets].filter(([, controller]) => !controller.signal.aborted);
+    if (targets.length === 0) {
+      return;
+    }
+    try {
+      const requested = await this.store.cancelRequestedMany(targets.map(([jobId]) => jobId));
+      for (const [jobId, controller] of targets) {
+        if (requested.has(jobId) && !controller.signal.aborted) {
+          controller.abort(new JobCanceledError("作业在执行中被取消"));
+        }
+      }
+    } catch (error) {
+      this.logger.warn(`查取消请求失败（${targets.length} 个作业）`, error);
+    }
   }
 
   private startHeartbeat(jobId: string): NodeJS.Timeout | undefined {

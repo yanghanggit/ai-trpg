@@ -365,7 +365,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
     const job = await enqueuePlayerTurn(handle.db, game, {
       actor: "守烬人",
-      turn: { action: { kind: "wait" } },
+      turn: { actions: [{ kind: "wait" }] },
     });
     expect(await drain()).toBe(1);
 
@@ -374,7 +374,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     expect(view).toMatchObject({ status: "succeeded", progress: { step: "applying" } });
   });
 
-  it("一个回合的多句对话要原样穿过作业：拍平 payload 时不能只剩单条写法", async () => {
+  it("一个回合的多句对话要原样穿过作业：拍平 payload 不能漏掉列表", async () => {
     const game = await freshGame("回合作业多句局");
     await takeControlOp(handle.db, game, "守烬人");
 
@@ -395,7 +395,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     });
     expect(await drain(new WaitService(), allowAll)).toBe(1);
 
-    // 作业 payload 是拍平的：`actions` 也要回到回合请求里，否则只剩单条 `action` 那条路。
+    // 作业 payload 是拍平的：`actions` 也要回到回合请求里，逐字段抄会漏掉它。
     const view = await readTurnJob(handle.db, game, job.jobId);
     expect(view).toMatchObject({
       status: "succeeded",
@@ -435,7 +435,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
     const job = await enqueuePlayerTurn(handle.db, game, {
       actor: lead.actorName,
-      turn: { action: { kind: "wait" } },
+      turn: { actions: [{ kind: "wait" }] },
     });
     expect(await drain()).toBe(1);
 

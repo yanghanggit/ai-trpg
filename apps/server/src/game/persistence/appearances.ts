@@ -69,6 +69,8 @@ export type AppearanceInput =
 export type AppearanceWrite = {
   gameId: string;
   actorId: string;
+  /** 必须仍是当前签名；不一致即报错，由调用方重读重算。 */
+  signatureId: string;
   text: string;
   /** 锁定公式的输入哈希；seed 行没有。 */
   key?: string | null;
@@ -84,10 +86,19 @@ export async function recordAppearance(
   const [signature] = await executor
     .select({ id: actorSignatures.id })
     .from(actorSignatures)
-    .where(and(eq(actorSignatures.actorId, write.actorId), isNull(actorSignatures.endedAt)))
+    .where(
+      and(
+        eq(actorSignatures.id, write.signatureId),
+        eq(actorSignatures.actorId, write.actorId),
+        isNull(actorSignatures.endedAt),
+      ),
+    )
     .limit(1);
   if (!signature) {
-    throw new GameError("invalid_state", `actor 缺少当前签名: ${write.actorId}`);
+    throw new GameError(
+      "invalid_state",
+      `外观写入的签名已不是当前签名: ${write.actorId} / ${write.signatureId}`,
+    );
   }
 
   await executor

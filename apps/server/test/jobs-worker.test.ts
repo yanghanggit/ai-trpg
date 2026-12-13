@@ -8,6 +8,7 @@ import { jobs } from "../src/db/schema";
 import {
   defineJob,
   enqueueJob,
+  JobCanceledError,
   type JobContext,
   JobFailedError,
   JobNotFoundError,
@@ -230,6 +231,56 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     await expect(waitForJob(store, "missing", { timeoutMs: 30 })).rejects.toBeInstanceOf(
       JobNotFoundError,
     );
+  });
+
+  it("并发执行时两个作业都能被取消", async () => {
+    const started: string[] = [];
+    const registry = new JobRegistry().register(
+      defineJob({
+        name: "test.block",
+        payload: z.object({}),
+        run: async (_payload, context) => {
+          started.push(context.jobId);
+          try {
+            // abort 会让等待立即抛。
+            await delay(10_000, undefined, { signal: context.signal });
+          } catch {
+            throw new JobCanceledError("作业在执行中被取消");
+          }
+          return {};
+        },
+      }),
+    );
+    const worker = new JobWorker({
+      store,
+      registry,
+      concurrency: 2,
+      pollIntervalMs: 20,
+      cancelPollIntervalMs: 10,
+      staleAfterMs: 0,
+      logger: silentLogger,
+    });
+    const running = worker.start();
+    const first = await store.enqueue({ kind: "test.block", payload: {} });
+    const second = await store.enqueue({ kind: "test.block", payload: {} });
+
+    // 两个都被领走再撤。
+    for (let attempt = 0; attempt < 200 && started.length < 2; attempt += 1) {
+      await delay(10);
+    }
+    expect(started.sort()).toEqual([first.jobId, second.jobId].sort());
+
+    await store.requestCancel(first.jobId);
+    await store.requestCancel(second.jobId);
+    const [firstDone, secondDone] = await Promise.all([
+      waitForJob(store, first.jobId, { timeoutMs: 5_000, pollIntervalMs: 10 }),
+      waitForJob(store, second.jobId, { timeoutMs: 5_000, pollIntervalMs: 10 }),
+    ]);
+    expect(firstDone).toMatchObject({ status: "canceled", errorCode: "job_canceled" });
+    expect(secondDone).toMatchObject({ status: "canceled", errorCode: "job_canceled" });
+
+    await worker.stop();
+    await running;
   });
 
   it("starts, executes, and stops cleanly", async () => {

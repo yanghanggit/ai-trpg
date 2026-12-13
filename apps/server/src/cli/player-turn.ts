@@ -45,7 +45,7 @@ export function turnOf(
   const identities = [...(extra.identities ?? []), ...(input.remember ?? []).map(rememberPair)];
   const routes = [...(extra.routes ?? []), ...(input.askRoute ?? []).map((to) => ({ to }))];
   return {
-    ...(action === undefined ? {} : { action }),
+    ...(action === undefined ? {} : { actions: [action] }),
     ...(identities.length === 0 ? {} : { identities }),
     ...(routes.length === 0 ? {} : { routes }),
   };

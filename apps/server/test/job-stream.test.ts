@@ -146,7 +146,7 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
     // 入队一条作业：订阅方应当立刻收到 pending。
     const job = await store.enqueue({
       kind: TURN_JOB.actorPlayer,
-      payload: { gameId, actorName: "无名旅人", action: { kind: "wait" } },
+      payload: { gameId, actorName: "无名旅人", actions: [{ kind: "wait" }] },
       queue: TURN_QUEUE,
       serializationKey: stageTurnSerializationKey(gameId, "test-stage"),
     });

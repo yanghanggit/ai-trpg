@@ -2,7 +2,7 @@
  * 玩家接管与回合提交：与 `agent-game` 的 `player-*` 一一对应。
  *
  * 服务端只有一个回合入口（`POST /games/:game/actors/:actor/actions`），
- * `action` 是那条动作、`identities` / `routes` 是搭车的认知；命令行的参数形状保持不变，
+ * `actions` 是这一回合的动作列表、`identities` / `routes` 是搭车的认知；命令行的参数形状保持不变，
  * 方便两条工作流互换。
  */
 

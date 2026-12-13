@@ -28,8 +28,8 @@ export type PlayerTurn = paths["/api/v1/games/{game}/actors/{actor}/actions"]["p
   ? Omit<Body, "expectedVersion">
   : never;
 
-/** 回合里那一条动作；不带动词时是 `never`。 */
-export type PlayerAction = NonNullable<PlayerTurn["action"]>;
+/** 回合里的一条动作；不带动词时是 `never`。 */
+export type PlayerAction = NonNullable<PlayerTurn["actions"]>[number];
 
 /** 一个回合的请求：调用方只负责把它们排成一次请求。 */
 export type TurnRequest =

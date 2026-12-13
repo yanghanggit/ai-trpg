@@ -97,7 +97,19 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
       outcome: "requested",
       job: { status: "running", cancelRequested: true },
     });
-    expect(await store.cancelRequested(second.jobId)).toBe(true);
+    expect(await store.cancelRequestedMany([second.jobId, first.jobId])).toEqual(
+      new Set([second.jobId, first.jobId]),
+    );
+    // 没请求过取消的行不出现。
+    const untouched = await store.enqueue({
+      kind: "test.echo",
+      payload: {},
+      queue: "serial",
+      serializationKey: "turn:2",
+    });
+    expect(await store.cancelRequestedMany([first.jobId, second.jobId, untouched.jobId])).toEqual(
+      new Set([first.jobId, second.jobId]),
+    );
     expect(await store.markCanceled(second.jobId, "worker-1", "执行中被取消")).toBe(true);
     expect((await store.get(second.jobId))?.status).toBe("canceled");
 

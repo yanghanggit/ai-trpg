@@ -1,11 +1,14 @@
+import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   AUDIT_SYSTEM_PROMPT,
   auditCacheKey,
   buildAuditRequest,
+  collectPromptSnippets,
   extractPromptSnippets,
   parseAuditResponse,
 } from "../src/dev/prompt-audit";
+import { isRegisteredPromptFile } from "../src/dev/prompt-sites";
 
 const SLOT = "$" + "{name}";
 const SOURCE = [
@@ -75,5 +78,31 @@ describe("prompt audit", () => {
     expect(request.temperature).toBe(0);
     expect(request.messages[0]?.content).toContain("框架层文本审查器");
     expect(request.messages[1]?.content).toContain("需要审查的示例文本。");
+  });
+});
+
+describe("审查取文范围", () => {
+  /** 登记表用服务端相对路径（`src/…`），片段路径是仓库相对。 */
+  const serverRoot = join(import.meta.dirname, "..");
+  const repoRoot = join(serverRoot, "../..");
+  const serverPathOf = (file: string): string =>
+    relative(serverRoot, join(repoRoot, file)).split(sep).join("/");
+
+  it("动作工具的说明与拒因在范围内，引擎内部文案不在", () => {
+    expect(isRegisteredPromptFile("src/game/actions/say.ts")).toBe(true);
+    expect(isRegisteredPromptFile("src/game/memory/prompts.ts")).toBe(true);
+    expect(isRegisteredPromptFile("src/game/persistence/appearances.ts")).toBe(false);
+    expect(isRegisteredPromptFile("src/game/settle-plan/index.ts")).toBe(false);
+  });
+
+  it("真实源码里两类文件都被分开：工具描述进来、落账内部文案出去", () => {
+    const kept = collectPromptSnippets({ dir: join(serverRoot, "src/game"), repoRoot })
+      .filter((snippet) => isRegisteredPromptFile(serverPathOf(snippet.file)))
+      .map((snippet) => snippet.file);
+
+    expect(kept).toContain("apps/server/src/game/actions/say.ts");
+    expect(kept).toContain("apps/server/src/game/agents/actor-turn/tools.ts");
+    expect(kept).not.toContain("apps/server/src/game/persistence/appearances.ts");
+    expect(kept).not.toContain("apps/server/src/game/settle-plan/index.ts");
   });
 });

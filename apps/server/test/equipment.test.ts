@@ -141,7 +141,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       handle.db,
       created.game.slug,
       "奥德里克",
-      { action: { kind: "unequip", item: "掘墓人的铁锹" } },
+      { actions: [{ kind: "unequip", item: "掘墓人的铁锹" }] },
       services,
     );
     const afterUnequip = await getGameState(handle.db, created.game.slug);
@@ -158,7 +158,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       handle.db,
       created.game.slug,
       "奥德里克",
-      { action: { kind: "equip", item: "掘墓人的铁锹" } },
+      { actions: [{ kind: "equip", item: "掘墓人的铁锹" }] },
       services,
     );
     const afterEquip = await getGameState(handle.db, created.game.slug);

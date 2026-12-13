@@ -48,7 +48,7 @@ describe("作业终态", () => {
   });
 
   it("动作类型来自契约，不是客户端抄的联合", () => {
-    const turn: PlayerTurn = { action: { kind: "wait" } };
-    expect(turn.action?.kind).toBe("wait");
+    const turn: PlayerTurn = { actions: [{ kind: "wait" }] };
+    expect(turn.actions?.[0]?.kind).toBe("wait");
   });
 });

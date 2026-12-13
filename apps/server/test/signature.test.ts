@@ -93,6 +93,7 @@ describe.skipIf(!testDatabaseUrl)("actor signatures", () => {
       await recordAppearance(tx, {
         gameId: created.game.id,
         actorId: actor.id,
+        signatureId: actor.signature.id,
         text: "被雨淋透的旧斗篷。",
         key: "test-key",
         input: {
