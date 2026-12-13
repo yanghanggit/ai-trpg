@@ -9,7 +9,7 @@ import type { Executor } from "./rows";
  * 的处理标记。这些谓词属于领域规则，集中在这里，死亡阶段只负责编排。
  */
 
-/** 本局所有舞台 id：死亡扫描与收尾标记清理都只在局内生效。 */
+/** 本局所有舞台 id：待宣布名单与复活标记清理都只在局内生效。 */
 export async function listStageIdsOfGame(executor: Executor, gameId: string): Promise<string[]> {
   const worldRows = await executor
     .select({ id: worlds.id })
@@ -46,7 +46,7 @@ export async function resetRevivedDeathMarkers(
     );
 }
 
-/** 一个待收尾的死者：宣布与它之后的子阶段只需要这几个字段。 */
+/** 一份待宣布的死亡（hp 归零且还没有宣布过的 actor）：宣布与它之后的子阶段只需要这几个字段。 */
 export type PendingDeath = {
   id: string;
   name: string;

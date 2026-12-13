@@ -51,13 +51,12 @@ export type DeathArtifactResult = {
 };
 
 /**
- * 取这一局当前待收尾的死者。
+ * 清理复活标记后返回本局 hp 归零且未宣布的 actor。
  *
- * 包含一次维护性清理：hp 被抬回正数（复活或外部写入）时清掉旧标记，等下次死亡重新
- * 宣布。这个清理没有 per-actor 的归宿——框架里 hp 只降不升，复活目前不存在于框架，
- * 只来自脚本或旧数据——所以它跟着扫描走，而不是跟着某一个人的收尾走。
+ * 清理指 hp 被抬回正数（复活或外部写入）时清掉旧标记，等下次死亡重新宣布。
+ * 循环留给调用方：这里只准备名单，不推进任何收尾。
  */
-export async function scanDeathsToSettle(db: Database, gameId: string): Promise<PendingDeath[]> {
+export async function prepareDeathsToSettle(db: Database, gameId: string): Promise<PendingDeath[]> {
   const stageIds = await listStageIdsOfGame(db, gameId);
   if (stageIds.length === 0) {
     return [];

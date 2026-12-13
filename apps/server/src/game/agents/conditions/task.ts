@@ -17,7 +17,7 @@ import type { ConditionsOptions, ConditionsOutcome, ConditionsTask } from "./typ
 /**
  * 情景条件任务的骨架：按输入哈希判命中 → 生成 → 落账。
  *
- * 它是唯一还借记忆的推理：记忆只在这里进来一次，产出一段短事实；
+ * 外观链路里只有它借记忆：记忆只在这里进来一次，产出一段短事实；
  * 外观只消费这段事实，不再碰记忆。见 `docs/appearance.md`。
  *
  * 失败必须留一条兜底条件（死了、没有细节），否则后两段（外观、掉落）会读到

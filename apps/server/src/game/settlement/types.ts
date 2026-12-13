@@ -4,7 +4,7 @@ import type { AffixTriggers, HitAction } from "../kernel/types";
 
 /**
  * 结算快照：一次动作里「瞬时脱离角色行」的只读值，生成后不回库、不写回。
- * `stats` 是属性块；生命、隐匿与死亡收尾标记也是规则会读的事实，一并进来。
+ * `stats` 是属性块；生命、隐匿与死亡宣布标记也是规则会读的事实，一并进来。
  */
 
 /** 角色在结算里的位置；不叫 attack/defense，治疗与反伤同样是这两个位置。 */
@@ -20,7 +20,7 @@ export type ActorSnapshot = Readonly<{
   hp: number;
   /** 动作发生前的隐匿状态：快照必须在现身之前生成。 */
   concealed: boolean;
-  /** 死亡是否已收尾；治疗只认这个标记，不认 `hp`。 */
+  /** 死亡是否已宣布；治疗只认这个标记，不认 `hp`。 */
   deathFinalized: boolean;
 }>;
 

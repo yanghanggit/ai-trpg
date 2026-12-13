@@ -14,7 +14,7 @@ import {
 /**
  * `death` 的情景条件：把「死了」翻译成姿态、表面与结构三句事实。
  *
- * 这是唯一还借记忆的一步：死因、当时的场面都要靠它。产出一段短事实之后，
+ * 外观链路里只有这一步借记忆：死因、当时的场面都要靠它。产出一段短事实之后，
  * 外观只按公式渲染，不再碰记忆。
  */
 export function buildDeathConditionInput(actor: ActorState, cause: string | null): string {

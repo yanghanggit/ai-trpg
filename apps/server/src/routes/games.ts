@@ -1167,7 +1167,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["turns"],
-          summary: "同步补跑：对每个未收尾的死者跑一次完整死亡收尾",
+          summary: "同步补跑：对每个未宣布的死者跑一次完整死亡收尾",
           params: gameParams,
           response: { 200: z.object({ deaths: z.array(z.unknown()) }) },
         },

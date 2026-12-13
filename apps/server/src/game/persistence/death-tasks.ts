@@ -163,7 +163,7 @@ export async function markDeathTaskStarted(
  * 收尾完成或失败：done 与 failed 都不再占用「未完成唯一」。
  *
  * `error` 为 null 是 done；非 null 是 failed。外观/掉落失败按设计不重试，
- * 因此 failed 也是终态，重跑要走开发期 `/turns/deaths` 维护入口。
+ * 因此 failed 也是终态，没有入口会重跑它。
  */
 export async function markDeathTaskFinished(
   executor: Executor,

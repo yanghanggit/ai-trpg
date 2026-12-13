@@ -30,6 +30,7 @@ import {
   markDeathTaskFinished,
   messageAudienceOf,
   type PlayerActionOptions,
+  prepareDeathsToSettle,
   readActionOrder,
   readAdvanceRight,
   readLatestActionOrder,
@@ -43,7 +44,6 @@ import {
   runStageTurn,
   runStatusEffectPhase,
   runWorldTurn,
-  scanDeathsToSettle,
   settleDeath,
   settleDeathsForAction,
   submitPlayerTurn,
@@ -806,7 +806,7 @@ export async function settleDeaths(
 ): Promise<{ deaths: DeathSettlement[] }> {
   const game = await getGameMeta(db, gameRef);
   const deaths: DeathSettlement[] = [];
-  for (const actor of await scanDeathsToSettle(db, game.id)) {
+  for (const actor of await prepareDeathsToSettle(db, game.id)) {
     const task = await ensureDeathTask(db, {
       gameId: game.id,
       actorId: actor.id,

@@ -14,7 +14,7 @@ import {
   type DeathSettlementOptions,
   deathTaskError,
   declareDeathSafely,
-  scanDeathsToSettle,
+  prepareDeathsToSettle,
   settleDeathArtifacts,
 } from "./settle";
 
@@ -61,10 +61,10 @@ export async function settleDeathsForAction(
 
   let pending: PendingDeath[];
   try {
-    pending = await scanDeathsToSettle(db, gameId);
+    pending = await prepareDeathsToSettle(db, gameId);
   } catch (error) {
     deathError = error instanceof Error ? error.message : String(error);
-    options.logger?.warn("死亡收尾扫描失败，下次调用会重试", error);
+    options.logger?.warn("死亡收尾准备失败，下次调用会重试", error);
     return { death: [], deathTasks: [], deathError };
   }
   if (pending.length === 0) {

@@ -16,7 +16,7 @@ export {
   type DeathSettlementOptions,
   deathTaskError,
   declareDeathSafely,
-  scanDeathsToSettle,
+  prepareDeathsToSettle,
   settleDeath,
   settleDeathArtifacts,
 } from "./settle";

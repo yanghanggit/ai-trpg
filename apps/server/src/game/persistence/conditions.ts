@@ -31,7 +31,7 @@ export const ALIVE_CONDITION_KEY = "alive";
 /**
  * 生成条件那一刻的输入快照。
  *
- * `memoryCursor` 只用于诊断：条件推理是唯一还借记忆的一步，压缩会重置游标，
+ * `memoryCursor` 只用于诊断：条件推理借记忆，压缩会重置游标，
  * 因此同一具尸体不会在压缩后被误判成「输入没变」。
  */
 export type ConditionInput = {
