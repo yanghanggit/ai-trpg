@@ -153,7 +153,7 @@ export async function getGameStateSlice(db: Database, ref: string): Promise<Game
       : db.select().from(items).where(inArray(items.actorId, actorIds)).orderBy(asc(items.seq)),
     // 每个 actor 当前只有一条签名；外观由该签名的当前渲染行提供。
     listCurrentSignatureViews(db, actorIds),
-    // 情景条件按 actor 存；当前行与签名、外观无关，活着时是空条件。
+    // 情景条件按 actor 存；只写着死者那一段，活着的人没有行。
     listCurrentConditions(db, actorIds),
     stageIds.length === 0
       ? []
@@ -234,9 +234,6 @@ function assembleState(rows: StateRows): GameStateSlice {
       );
     }
     const condition = conditionsByActor.get(actor.id);
-    if (!condition) {
-      throw new GameError("invalid_state", `actor 缺少情景条件: ${actor.name}`);
-    }
     const list = actorsByStage.get(actor.stageId) ?? [];
     list.push({
       id: actor.id,
@@ -245,15 +242,7 @@ function assembleState(rows: StateRows): GameStateSlice {
       name: actor.name,
       profile: actor.profile,
       appearance: { id: view.appearance.id, text: view.appearance.text },
-      conditions: {
-        id: condition.id,
-        key: condition.key,
-        life: condition.life === "dead" ? "dead" : "alive",
-        cause: condition.cause,
-        posture: condition.posture,
-        surface: condition.surface,
-        structure: condition.structure,
-      },
+      conditions: condition ? { id: condition.id, text: condition.text } : null,
       signature: {
         id: view.signature.id,
         seq: view.signature.seq,

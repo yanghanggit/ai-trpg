@@ -30,6 +30,6 @@ export async function loadAppearanceSubject(
   const { actor, stage } = findActorByName(state, actorRef);
   const stylePack = buildAppearanceStylePrompt(state.world);
   const styleHash = styleHashOf(stylePack);
-  const formula = buildAppearanceFormula(actor, actor.conditions);
+  const formula = buildAppearanceFormula(actor);
   return { state, actor, stage, input: { stylePack, styleHash, ...formula } };
 }

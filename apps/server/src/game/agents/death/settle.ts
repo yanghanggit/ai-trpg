@@ -128,7 +128,7 @@ export type CorpseOptions = {
  * 只由已经宣布成功的调用方使用；宣布阶段已经写过公共事件与记忆，
  * 这里只更新尸体本身，失败不回滚死亡事实。
  *
- * 条件失败会留下只含 `dead` 的兜底行，外观照跑——它读的是那行兜底条件。
+ * 条件失败就是没写下这一行，外观照跑——尸体由 `hp` 认，不靠条件。
  */
 export async function settleCorpse(
   db: Database,
@@ -151,9 +151,7 @@ export async function settleCorpse(
       name: "conditions",
       status: conditions.ok ? "ok" : "failed",
       actorName,
-      ...(conditions.ok
-        ? {}
-        : { detail: { reason: conditions.reason ?? "未生成情景条件", fallback: true } }),
+      ...(conditions.ok ? {} : { detail: { reason: conditions.reason ?? "未生成情景条件" } }),
     });
     if (!conditions.ok) {
       result.conditionsFailure = conditions.reason ?? "未生成情景条件";

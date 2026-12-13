@@ -12,6 +12,7 @@ import {
   EQUIPMENT_SLOT_LABELS,
   ITEM_KIND_LABELS,
 } from "../../kernel/types";
+import { isAlive } from "../../lookup";
 import { APPEARANCE_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -95,16 +96,6 @@ export function renderWorn(worn: readonly AppearanceWornItem[]): string {
     .join("\n");
 }
 
-/** 情景条件的三句事实；活着时为空，整节不出现。 */
-export function renderConditions(conditions: ConditionState): string {
-  const lines = [
-    ["姿态", conditions.posture],
-    ["表面", conditions.surface],
-    ["结构", conditions.structure],
-  ].flatMap(([label, value]) => (value === null ? [] : [`- ${label}：${value}`]));
-  return lines.length === 0 ? "" : lines.join("\n");
-}
-
 /**
  * 参与外观的效果：非空可见文本才进公式。
  *
@@ -142,41 +133,36 @@ export type AppearanceFormula = {
   form: string;
   worn: AppearanceWornItem[];
   effects: AppearanceVisibleEffect[];
-  conditions: ConditionState;
+  conditions: ConditionState | null;
   task: string;
 };
 
 /**
- * 动态那一节：死者是条件三句，活人是效果一句，两者互斥。
- *
- * 同一格只放一种，因为它们是同一件事的两种来源——「此刻压在上面的可见状态」。
- * 都为空时整节省略。
+ * 动态那一节：死者是那段条件，活人是效果，两者互斥；都为空时整节省略。
  */
 function renderDynamic(
   dead: boolean,
   effects: readonly AppearanceVisibleEffect[],
-  conditions: ConditionState,
+  conditions: ConditionState | null,
 ): string {
-  return dead ? renderConditions(conditions) || "无记录" : renderEffects(effects);
+  return dead ? conditions?.text.trim() || "无记录" : renderEffects(effects);
 }
 
 /**
  * 锁定公式的模板端：只产出与 actor 有关的部分，样式包由调用方装配。
- * 活人与尸体共用同一份模板，差别只在动态那一节的来源。
+ * 活人与尸体共用同一份模板，差别只在动态那一节的来源；死亡由 `hp` 判定，条件只补细节。
  */
-export function buildAppearanceFormula(
-  actor: ActorState,
-  conditions: ConditionState,
-): AppearanceFormula {
+export function buildAppearanceFormula(actor: ActorState): AppearanceFormula {
+  const conditions = actor.conditions;
   const worn = wornForAppearance(actor);
   const effects = effectsForAppearance(actor);
-  const dead = conditions.life === "dead";
+  const dead = !isAlive(actor);
   const dynamicSection = renderDynamic(dead, effects, conditions);
   const dynamicBlock = dynamicSection === "" ? "" : `\n\n## 当前状态\n\n${dynamicSection}`;
   const taskLine = dead
-    ? `你已经死亡。写出尸体此刻的样子：以形态与穿戴为底，把情景条件里的姿态、表面与结构写成看得见的样子。
+    ? `你已经死亡。写出尸体此刻的样子：以形态与穿戴为底，把当前状态里的姿态、表面与结构写成看得见的样子。
 
-- 只动姿态、表面与结构；条件里没有的事不要补。
+- 只动姿态、表面与结构；当前状态里没有的事不要补。
 - 不加原本没有的东西；形态与穿戴不变。`
     : effects.length === 0
       ? "写出此刻的可见外观：形态与穿戴合成一段第三人称快照。"

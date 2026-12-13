@@ -48,7 +48,7 @@ export async function dropCorpseMaterials(
   const rendered = await renderWithMemory<MaterialDrop[]>(
     target,
     {
-      inputMessage: buildDropInput(actor, actor.conditions, target.stage),
+      inputMessage: buildDropInput(actor, target.stage),
       maxRounds: options.maxRounds ?? DEFAULT_DROP_MAX_ROUNDS,
       tool: buildDropMaterialsTool(),
       parse: (args) => parseDrops(args, target.actorNames),

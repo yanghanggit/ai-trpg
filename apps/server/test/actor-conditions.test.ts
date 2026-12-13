@@ -6,19 +6,15 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actorConditions } from "../src/db/schema";
 import { createGame, getGameState } from "../src/game";
-import {
-  ALIVE_CONDITION_KEY,
-  type ConditionInput,
-  recordConditions,
-} from "../src/game/persistence/conditions";
+import { recordConditions } from "../src/game/persistence/conditions";
 import { DEMO_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 /**
- * 情景条件是外观锁定公式的第四个输入：活着是空条件，死亡记姿态 / 表面 / 结构。
- * 它 append-only，每个 actor 同时只有一条当前行；同 key 不重复写。
+ * 情景条件是外观锁定公式的第四个输入：只有一段文字，只由死亡收尾写下，
+ * 活着的人一条都没有。它 append-only，每个 actor 同时只有一条当前行。
  */
 describe.skipIf(!testDatabaseUrl)("actor conditions", () => {
   let handle: DatabaseHandle;
@@ -34,19 +30,21 @@ describe.skipIf(!testDatabaseUrl)("actor conditions", () => {
     await handle.pool.end();
   });
 
-  function conditionInput(overrides: Partial<ConditionInput> = {}): ConditionInput {
-    return {
-      task: "death",
-      form: "人类:瘦削，手腕有旧绳痕。",
-      cause: "strike",
-      memoryCursor: "12:34",
-      contentVersion: "test",
-      model: null,
-      ...overrides,
-    };
+  async function firstActorOf(name: string) {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name,
+      world: TEST_WORLD,
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const actor = state.world.stages.flatMap((stage) => stage.actors)[0];
+    if (!actor) {
+      throw new Error("缺少 actor");
+    }
+    return { created, actor };
   }
 
-  it("seeds exactly one empty, alive condition per actor", async () => {
+  it("starts every actor without a condition row", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "条件开局测试局",
@@ -57,84 +55,26 @@ describe.skipIf(!testDatabaseUrl)("actor conditions", () => {
 
     expect(actors).toHaveLength(TEST_WORLD.actors.length);
     for (const actor of actors) {
-      expect(actor.conditions.life).toBe("alive");
-      expect(actor.conditions.cause).toBeNull();
-      expect(actor.conditions.posture).toBeNull();
-      expect(actor.conditions.surface).toBeNull();
-      expect(actor.conditions.structure).toBeNull();
-
+      // 活着的人没有条件行，不是空行。
+      expect(actor.conditions).toBeNull();
       const rows = await handle.db
         .select()
         .from(actorConditions)
         .where(eq(actorConditions.actorId, actor.id));
-      expect(rows).toHaveLength(1);
-      expect(rows[0]?.id).toBe(actor.conditions.id);
-      expect(rows[0]?.key).toBe(ALIVE_CONDITION_KEY);
-      expect(rows[0]?.source).toBe("seed");
+      expect(rows).toHaveLength(0);
     }
   });
 
-  it("does not append a row when the same key is still current", async () => {
-    const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
-      name: "条件去重测试局",
-      world: TEST_WORLD,
-    });
-    const state = await getGameState(handle.db, created.game.slug);
-    const actor = state.world.stages.flatMap((stage) => stage.actors)[0];
-    if (!actor) {
-      throw new Error("缺少 actor");
-    }
-
-    const id = await handle.db.transaction(async (tx) =>
-      recordConditions(tx, {
-        gameId: created.game.id,
-        actorId: actor.id,
-        key: ALIVE_CONDITION_KEY,
-        life: "alive",
-        cause: null,
-        posture: null,
-        surface: null,
-        structure: null,
-        source: "seed",
-        input: conditionInput({ task: "seed" }),
-        now: new Date(),
-      }),
-    );
-
-    expect(id).toBe(actor.conditions.id);
-    const rows = await handle.db
-      .select()
-      .from(actorConditions)
-      .where(eq(actorConditions.actorId, actor.id));
-    expect(rows).toHaveLength(1);
-  });
-
-  it("appends a dead condition and keeps only one current row", async () => {
-    const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
-      name: "条件死亡测试局",
-      world: TEST_WORLD,
-    });
-    const before = await getGameState(handle.db, created.game.slug);
-    const actor = before.world.stages.flatMap((stage) => stage.actors)[0];
-    if (!actor) {
-      throw new Error("缺少 actor");
-    }
+  it("appends a new current row and supersedes the old one", async () => {
+    const { created, actor } = await firstActorOf("条件死亡测试局");
 
     const now = new Date();
     await handle.db.transaction(async (tx) => {
       await recordConditions(tx, {
         gameId: created.game.id,
         actorId: actor.id,
-        key: "dead:strike:12:34",
-        life: "dead",
-        cause: "strike",
-        posture: "侧卧，一只手压在身下。",
-        surface: "皮肤失去血色。",
-        structure: "胸口塌陷。",
+        text: "侧卧，一只手压在身下，皮肤失去血色。",
         source: "runtime",
-        input: conditionInput(),
         now,
       });
     });
@@ -143,74 +83,65 @@ describe.skipIf(!testDatabaseUrl)("actor conditions", () => {
     const reloaded = after.world.stages
       .flatMap((stage) => stage.actors)
       .find((candidate) => candidate.id === actor.id);
-    expect(reloaded?.conditions.life).toBe("dead");
-    expect(reloaded?.conditions.cause).toBe("strike");
-    expect(reloaded?.conditions.posture).toBe("侧卧，一只手压在身下。");
-    expect(reloaded?.conditions.surface).toBe("皮肤失去血色。");
-    expect(reloaded?.conditions.structure).toBe("胸口塌陷。");
-    expect(reloaded?.conditions.id).not.toBe(actor.conditions.id);
+    expect(reloaded?.conditions?.text).toBe("侧卧，一只手压在身下，皮肤失去血色。");
 
     const rows = await handle.db
       .select()
       .from(actorConditions)
       .where(eq(actorConditions.actorId, actor.id));
-    expect(rows).toHaveLength(2);
-    expect(rows.filter((row) => row.supersededAt === null)).toHaveLength(1);
-  });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.supersededAt).toBeNull();
+    expect(rows[0]?.source).toBe("runtime");
 
-  it("reactivates an existing key instead of appending a duplicate", async () => {
-    const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
-      name: "条件回游测试局",
-      world: TEST_WORLD,
-    });
-    const state = await getGameState(handle.db, created.game.slug);
-    const actor = state.world.stages.flatMap((stage) => stage.actors)[0];
-    if (!actor) {
-      throw new Error("缺少 actor");
-    }
-    const aliveId = actor.conditions.id;
-
-    const now = new Date();
+    // 第二段与之不同的文字：追加一行，旧行只写 `superseded_at`。
     await handle.db.transaction(async (tx) => {
       await recordConditions(tx, {
         gameId: created.game.id,
         actorId: actor.id,
-        key: "dead:strike:1:2",
-        life: "dead",
-        cause: "strike",
-        posture: "侧卧。",
-        surface: null,
-        structure: null,
+        text: "仰面倒在石阶上，肋侧的轮廓塌下去一块。",
         source: "runtime",
-        input: conditionInput(),
-        now,
+        now: new Date(now.getTime() + 1000),
       });
     });
-    const revivedId = await handle.db.transaction(async (tx) =>
+
+    const history = await handle.db
+      .select()
+      .from(actorConditions)
+      .where(eq(actorConditions.actorId, actor.id));
+    expect(history).toHaveLength(2);
+    const current = history.filter((row) => row.supersededAt === null);
+    expect(current).toHaveLength(1);
+    expect(current[0]?.text).toBe("仰面倒在石阶上，肋侧的轮廓塌下去一块。");
+  });
+
+  it("does not append a row when the text is still current", async () => {
+    const { created, actor } = await firstActorOf("条件去重测试局");
+    const text = "仰面倒在石阶上，斗篷边缘烧焦。";
+
+    const first = await handle.db.transaction(async (tx) =>
       recordConditions(tx, {
         gameId: created.game.id,
         actorId: actor.id,
-        key: ALIVE_CONDITION_KEY,
-        life: "alive",
-        cause: null,
-        posture: null,
-        surface: null,
-        structure: null,
-        source: "seed",
-        input: conditionInput({ task: "seed", cause: null }),
-        now,
+        text,
+        source: "runtime",
+        now: new Date(),
+      }),
+    );
+    const again = await handle.db.transaction(async (tx) =>
+      recordConditions(tx, {
+        gameId: created.game.id,
+        actorId: actor.id,
+        text,
+        source: "runtime",
+        now: new Date(),
       }),
     );
 
-    expect(revivedId).toBe(aliveId);
+    expect(again).toBe(first);
     const rows = await handle.db
       .select()
       .from(actorConditions)
       .where(eq(actorConditions.actorId, actor.id));
-    expect(rows).toHaveLength(2);
-    const current = rows.filter((row) => row.supersededAt === null);
-    expect(current).toHaveLength(1);
-    expect(current[0]?.id).toBe(aliveId);
+    expect(rows).toHaveLength(1);
   });
 });

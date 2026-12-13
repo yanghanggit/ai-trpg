@@ -12,7 +12,7 @@ import {
 } from "../conditions";
 
 /**
- * `death` 的情景条件：把「死了」翻译成姿态、表面与结构三句事实。
+ * `death` 的情景条件：把「死了」写成一段可见状态。
  *
  * 外观链路里只有这一步借记忆：死因、当时的场面都要靠它。产出一段短事实之后，
  * 外观只按公式渲染，不再碰记忆。
@@ -20,7 +20,7 @@ import {
 export function buildDeathConditionInput(actor: ActorState, cause: string | null): string {
   return `# 情景条件
 
-你已经死亡。把死亡造成的可见状态写成三条短事实。
+你已经死亡。把死亡造成的可见状态写成一段短事实。
 
 ## 形态
 
@@ -32,13 +32,13 @@ ${describeCause(cause)}
 
 # 本轮任务
 
-按三个维度各写一句第三人称的短事实：
+写一句到两句第三人称的短事实，同时交代三件事：
 
 - 姿态：身体此刻的摆放与朝向。
 - 表面：身体与随身穿戴的外表上能被看见的痕迹。
 - 结构：身体轮廓与支撑关系上的变化。
 
-维度只给方向，具体样子由形态与记忆决定；不要补写没有发生的事。
+三者写进同一段话，不分点。具体样子由形态与记忆决定；不要补写没有发生的事。
 
 ${CONDITION_RULES}`;
 }
@@ -55,10 +55,9 @@ function describeCause(cause: string | null): string {
 }
 
 /**
- * 刷新死者的情景条件；写不出有效事实时留下一行兜底条件。
+ * 写下死者的情景条件。
  *
- * 兜底不是「失败就算了」：后两段读的是条件，缺一行就会读到活人的空条件，
- * 把「她已经死了」这件事读丢。所以失败也要落一行 `dead / 无细节`。
+ * 没有兜底行：写不出来就没有这一行，尸体外观照样按形态与穿戴渲染；「她死了」归 `hp`。
  */
 export async function refreshDeathConditions(
   db: Database,
@@ -71,15 +70,5 @@ export async function refreshDeathConditions(
   if (isAlive(target.actor)) {
     throw new GameError("invalid_state", `actor 未死亡: ${target.actor.name}`);
   }
-  return runConditions(
-    db,
-    target,
-    {
-      inputMessage: buildDeathConditionInput(target.actor, cause),
-      life: "dead",
-      cause,
-      label: "death",
-    },
-    options,
-  );
+  return runConditions(db, target, buildDeathConditionInput(target.actor, cause), options);
 }

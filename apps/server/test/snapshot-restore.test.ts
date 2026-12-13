@@ -150,14 +150,7 @@ function project(state: GameState) {
         knowledgeAccess: actor.knowledgeAccess,
         actions: actor.actions,
         appearance: actor.appearance.text,
-        conditions: {
-          key: actor.conditions.key,
-          life: actor.conditions.life,
-          cause: actor.conditions.cause,
-          posture: actor.conditions.posture,
-          surface: actor.conditions.surface,
-          structure: actor.conditions.structure,
-        },
+        conditions: actor.conditions,
         signature: { seq: actor.signature.seq, form: actor.signature.form },
         items: actor.items.map(itemView),
       })),
@@ -338,21 +331,8 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     await recordConditions(handle.db, {
       gameId: source.game.id,
       actorId: victim.id,
-      key: "death:test",
-      life: "dead",
-      cause: "strike",
-      posture: "仰倒在石阶上",
-      surface: "血顺着台阶往下淌",
-      structure: "胸口塌了一块",
+      text: "仰倒在石阶上，血顺着台阶往下淌，胸口塌了一块。",
       source: "runtime",
-      input: {
-        task: "death",
-        form: victim.signature.form,
-        cause: "strike",
-        memoryCursor: "-",
-        contentVersion: source.game.contentVersion,
-        model: null,
-      },
       now,
     });
 
@@ -368,10 +348,8 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     const corpse = forked.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    expect(corpse).toMatchObject({
-      hp: 0,
-      conditions: { key: "death:test", life: "dead", cause: "strike" },
-    });
+    expect(corpse?.hp).toBe(0);
+    expect(corpse?.conditions?.text).toBe("仰倒在石阶上，血顺着台阶往下淌，胸口塌了一块。");
 
     // 收尾时间不在投影里：分叉按「尸体已收过尾」推出来，否则会再死一次。
     const [row] = await handle.db

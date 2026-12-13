@@ -1,123 +1,55 @@
 import type { Database } from "../../../db/pool";
 import { DEFAULT_CONDITIONS_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
-import {
-  type ConditionInput,
-  type ConditionLife,
-  listCurrentConditions,
-  recordConditions,
-} from "../../persistence/conditions";
+import { recordConditions } from "../../persistence/conditions";
 import { bumpGameVersion, lockGameRow } from "../../persistence/games";
-import type { MemoryTarget } from "../bypass";
-import { renderWithMemory } from "../bypass";
-import { conditionKey, fallbackConditionKey, memoryCursorOf } from "./key";
-import { buildSubmitConditionsTool, type ConditionFacts, parseConditions } from "./tool";
-import type { ConditionsCall, ConditionsOptions, ConditionsOutcome } from "./types";
+import { type MemoryTarget, renderWithMemory } from "../bypass";
+import { buildSubmitConditionsTool, parseCondition } from "./tool";
+import type { ConditionsOptions, ConditionsOutcome } from "./types";
 
 /**
- * 情景条件任务的骨架：按输入哈希判命中 → 生成 → 落账。
+ * 情景条件任务的骨架：借记忆推理 → 落一段事实。
  *
  * 外观链路里只有它借记忆：记忆只在这里进来一次，产出一段短事实；
  * 外观只消费这段事实，不再碰记忆。见 `docs/appearance.md`。
  *
- * 失败必须留一条兜底条件（死了、没有细节），否则后两段（外观、掉落）会读到
- * 活人的条件，把「这具尸体为什么长这样」变成一条假事实。
+ * 失败就是没写：死亡由 `hp` 判定，缺这段文字的尸体照样渲染，只是没有细节。
  */
 export async function runConditions(
   db: Database,
   target: MemoryTarget,
-  call: ConditionsCall,
+  inputMessage: string,
   options: ConditionsOptions,
 ): Promise<ConditionsOutcome> {
-  const { actor, state } = target;
   const maxRounds = options.maxRounds ?? DEFAULT_CONDITIONS_MAX_ROUNDS;
-  const key = conditionKey({
-    form: actor.signature.form,
-    cause: call.cause,
-    contentVersion: state.game.contentVersion,
-    memoryCursor: memoryCursorOf(target.memory),
-  });
-
-  // 输入没变就是同一行：append-only 记的是条件变过几次，不是调用过几次。
-  const [current] = await listCurrentConditions(db, [actor.id]);
-  if (current?.key === key) {
-    return { ok: true, conditionId: current.id, reused: true };
-  }
-
-  const rendered = await renderWithMemory<ConditionFacts>(
+  const rendered = await renderWithMemory<string>(
     target,
     {
-      inputMessage: call.inputMessage,
+      inputMessage,
       maxRounds,
       tool: buildSubmitConditionsTool(),
-      parse: (args) => parseConditions(args, target.actorNames),
+      parse: (args) => parseCondition(args, target.actorNames),
       label: "情景条件",
     },
     options,
   );
 
   if (rendered.value === null) {
-    const conditionId = await writeCondition(db, target, {
-      key: fallbackConditionKey({
-        life: call.life,
-        form: actor.signature.form,
-        cause: call.cause,
-      }),
-      life: call.life,
-      cause: call.cause,
-      facts: null,
-      task: "fallback",
-      maxRounds,
-      inputMessage: call.inputMessage,
-    });
     return {
       ok: false,
-      conditionId,
-      reused: false,
+      conditionId: null,
       reason: rendered.reason ?? "未生成情景条件",
     };
   }
 
-  const conditionId = await writeCondition(db, target, {
-    key,
-    life: call.life,
-    cause: call.cause,
-    facts: rendered.value,
-    task: call.label,
-    maxRounds,
-    inputMessage: call.inputMessage,
-  });
-  return { ok: true, conditionId, reused: false };
+  const conditionId = await writeCondition(db, target, rendered.value);
+  return { ok: true, conditionId };
 }
 
-type ConditionWriteCall = {
-  key: string;
-  life: ConditionLife;
-  cause: string | null;
-  facts: ConditionFacts | null;
-  /** 审计快照里的任务标签。 */
-  task: string;
-  maxRounds: number;
-  inputMessage: string;
-};
-
 /** 落账：锁局、确认还在跑、写当前条件。与外观落账同一种事务形状。 */
-async function writeCondition(
-  db: Database,
-  target: MemoryTarget,
-  write: ConditionWriteCall,
-): Promise<string> {
-  const { state, actor, memory } = target;
+async function writeCondition(db: Database, target: MemoryTarget, text: string): Promise<string> {
+  const { state, actor } = target;
   const now = new Date();
-  const input: ConditionInput = {
-    task: write.task,
-    form: actor.signature.form,
-    cause: write.cause,
-    memoryCursor: memoryCursorOf(memory),
-    contentVersion: state.game.contentVersion,
-    // provider 契约尚未暴露模型名；先留空，不为审计改 LLM 基建。
-    model: null,
-  };
 
   return db.transaction(async (tx) => {
     const game = await lockGameRow(tx, state.game.id);
@@ -130,14 +62,8 @@ async function writeCondition(
     const id = await recordConditions(tx, {
       gameId: state.game.id,
       actorId: actor.id,
-      key: write.key,
-      life: write.life,
-      cause: write.cause,
-      posture: write.facts?.posture ?? null,
-      surface: write.facts?.surface ?? null,
-      structure: write.facts?.structure ?? null,
+      text,
       source: "runtime",
-      input,
       now,
     });
     await bumpGameVersion(tx, state.game.id, now);

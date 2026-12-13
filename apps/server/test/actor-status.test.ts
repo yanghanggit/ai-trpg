@@ -148,9 +148,7 @@ describe.skipIf(!testDatabaseUrl)("actor status", () => {
 });
 
 const CONDITION_FACTS = {
-  posture: "仰面倒在石阶上，一条腿蜷着。",
-  surface: "斗篷边缘烧焦，脸上覆着灰。",
-  structure: "肋侧的轮廓塌下去一块。",
+  condition: "仰面倒在石阶上，一条腿蜷着，斗篷边缘烧焦，脸上覆着灰，肋侧的轮廓塌下去一块。",
 };
 
 /** 按本轮可用工具分别提交情景条件、尸体外观或空的掉落；`calls` 只数外观推理。 */
@@ -294,11 +292,11 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     if (deathInput?.source !== "runtime") {
       throw new Error("缺少死亡外观输入快照");
     }
-    // 输入是锁定公式的四个分量：条件 key 进快照，文本按同一套模板渲染。
-    expect(deathInput.conditionsKey).toBe(monkAfter.conditions.key);
+    // 输入是锁定公式的四个分量：条件原样进快照，文本按同一套模板渲染。
+    expect(deathInput.conditions).toEqual(monkAfter.conditions);
     expect(deathInput.reused).toBe(false);
-    expect(deathInput.inputMessage).toContain("情景条件");
-    expect(deathInput.inputMessage).toContain(CONDITION_FACTS.posture);
+    expect(deathInput.inputMessage).toContain("当前状态");
+    expect(deathInput.inputMessage).toContain(CONDITION_FACTS.condition);
 
     // 收尾只跑一次：第二次扫描不再重复调用。
     const again = (await settleDeaths(handle.db, created.game.slug, { service })).deaths;
@@ -337,8 +335,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
 
     // 外观只推理一次；输入由形态 + 穿戴 + 条件构成，没有任何记忆或旧外观。
     expect(service.calls).toBe(1);
-    expect(service.input).toContain(CONDITION_FACTS.surface);
-    expect(service.input).toContain(CONDITION_FACTS.structure);
+    expect(service.input).toContain(CONDITION_FACTS.condition);
     expect(service.input).toContain("已经死亡");
     expect(service.input).not.toContain(preDeath);
 

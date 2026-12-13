@@ -92,15 +92,8 @@ const actorSchema = z.object({
   name: z.string().min(1),
   profile: z.string(),
   appearance: z.object({ id: uuid, text: z.string() }),
-  conditions: z.object({
-    id: uuid,
-    key: z.string().min(1),
-    life: z.enum(["alive", "dead"]),
-    cause: z.string().nullable(),
-    posture: z.string().nullable(),
-    surface: z.string().nullable(),
-    structure: z.string().nullable(),
-  }),
+  /** 活着的人没有这一行。 */
+  conditions: z.object({ id: uuid, text: z.string().min(1) }).nullable(),
   signature: z.object({
     id: uuid,
     seq: z.number().int().nonnegative(),
@@ -412,7 +405,7 @@ export async function restoreSnapshotOp(
           stats: toStats(actor.stats),
           hp: actor.hp,
           // 尸体在快照里已收过尾：不标这一位，分叉局会再演一遍。
-          deathDeclaredAt: actor.conditions.life === "dead" ? now : null,
+          deathDeclaredAt: actor.hp > 0 ? null : now,
           isDefaultPlayerActor: actor.isDefaultPlayerActor,
           concealed: actor.concealed,
           equipment: actor.equipment as EquipmentSlots,
@@ -444,26 +437,16 @@ export async function restoreSnapshotOp(
           },
           now,
         });
-        await recordConditions(tx, {
-          gameId,
-          actorId,
-          key: actor.conditions.key,
-          life: actor.conditions.life,
-          cause: actor.conditions.cause,
-          posture: actor.conditions.posture,
-          surface: actor.conditions.surface,
-          structure: actor.conditions.structure,
-          source: "restore",
-          input: {
-            task: "restore",
-            form: actor.signature.form,
-            cause: actor.conditions.cause,
-            memoryCursor: "-",
-            contentVersion: state.game.contentVersion,
-            model: null,
-          },
-          now,
-        });
+        // 条件原样搬回；活着的人没有这一行。
+        if (actor.conditions !== null) {
+          await recordConditions(tx, {
+            gameId,
+            actorId,
+            text: actor.conditions.text,
+            source: "restore",
+            now,
+          });
+        }
 
         for (const item of actor.items) {
           await tx.insert(items).values({ ...itemValues(item), id: remap(item.id), actorId });

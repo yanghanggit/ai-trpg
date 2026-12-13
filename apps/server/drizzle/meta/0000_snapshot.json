@@ -1,5 +1,5 @@
 {
-  "id": "b31d9974-590b-4aff-a242-b6033fbf9bc8",
+  "id": "c47f5864-76fb-454a-ae19-1b3fd0e81e68",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -218,51 +218,15 @@
           "primaryKey": false,
           "notNull": true
         },
-        "key": {
-          "name": "key",
+        "text": {
+          "name": "text",
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "life": {
-          "name": "life",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cause": {
-          "name": "cause",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "posture": {
-          "name": "posture",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "surface": {
-          "name": "surface",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "structure": {
-          "name": "structure",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "source": {
           "name": "source",
           "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "input": {
-          "name": "input",
-          "type": "jsonb",
           "primaryKey": false,
           "notNull": true
         },
@@ -293,27 +257,6 @@
           ],
           "isUnique": true,
           "where": "\"actor_conditions\".\"superseded_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "actor_conditions_actor_key_unique": {
-          "name": "actor_conditions_actor_key_unique",
-          "columns": [
-            {
-              "expression": "actor_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -371,12 +314,7 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "actor_conditions_life_valid": {
-          "name": "actor_conditions_life_valid",
-          "value": "\"actor_conditions\".\"life\" in ('alive', 'dead')"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.actor_controls": {

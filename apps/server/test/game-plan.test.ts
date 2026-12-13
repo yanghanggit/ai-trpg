@@ -362,15 +362,7 @@ describe("read-only descriptions", () => {
       profile: "拾荒者",
       appearance: { id: "appearance-1", text: "披着旧斗篷。" },
       appearanceStale: false,
-      conditions: {
-        id: "condition-1",
-        key: "alive",
-        life: "alive" as const,
-        cause: null,
-        posture: null,
-        surface: null,
-        structure: null,
-      },
+      conditions: null,
       signature: {
         id: "signature-1",
         seq: 2,

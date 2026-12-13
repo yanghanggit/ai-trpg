@@ -48,9 +48,7 @@ class DeathAppearanceService implements ChatCompletionService {
           function: {
             name: "submit_conditions",
             arguments: JSON.stringify({
-              posture: "仰面倒在石阶上。",
-              surface: "斗篷边缘烧焦。",
-              structure: "没有明显变形。",
+              condition: "仰面倒在石阶上。斗篷边缘烧焦。没有明显变形。",
             }),
           },
         },

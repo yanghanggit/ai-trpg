@@ -6,7 +6,6 @@ export {
   buildAppearanceFormula,
   buildSubmitAppearanceTool,
   parseAppearance,
-  renderConditions,
   renderWorn,
   SUBMIT_APPEARANCE_TOOL_FINGERPRINT,
   VISIBILITY_RULES,

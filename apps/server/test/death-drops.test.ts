@@ -48,9 +48,7 @@ class MaterialDropService implements ChatCompletionService {
           function: {
             name: "submit_conditions",
             arguments: JSON.stringify({
-              posture: "仰面倒在石阶上。",
-              surface: "灰袍翻起一角。",
-              structure: "指缝里嵌着冷灰。",
+              condition: "仰面倒在石阶上。灰袍翻起一角。指缝里嵌着冷灰。",
             }),
           },
         },

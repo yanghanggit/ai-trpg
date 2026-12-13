@@ -52,12 +52,7 @@ export async function writeAppearanceSnapshot(
     form,
     worn,
     effects,
-    conditionsKey: conditions.key,
-    conditions: {
-      posture: conditions.posture,
-      surface: conditions.surface,
-      structure: conditions.structure,
-    },
+    conditions,
     inputMessage,
     reused,
   };

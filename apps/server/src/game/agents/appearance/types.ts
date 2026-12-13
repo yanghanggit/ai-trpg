@@ -16,8 +16,8 @@ export type AppearanceRenderInput = {
   worn: readonly AppearanceWornItem[];
   /** 参与外观的状态效果；已按 key 排序，空集合等于没有这一节。 */
   effects: readonly AppearanceVisibleEffect[];
-  /** 情景条件；活着是空条件行，模板不会把空节渲染进去。 */
-  conditions: ConditionState;
+  /** 情景条件；活着为 null，模板不会把空节渲染进去。 */
+  conditions: ConditionState | null;
   /** 按模板渲染出的任务文本；文本渲染器直接用它。 */
   task: string;
 };

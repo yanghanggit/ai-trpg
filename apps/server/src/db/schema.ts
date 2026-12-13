@@ -40,7 +40,6 @@ import type {
 } from "../game/kernel/types";
 import type { GlobalNameKind } from "../game/name-integrity/types";
 import type { AppearanceInput } from "../game/persistence/appearances";
-import type { ConditionInput } from "../game/persistence/conditions";
 import type { DialogueActionKind, DialogueCategory } from "../game/persistence/dialogue-blocks";
 import type { JobStatus } from "../jobs/types";
 import { EMBEDDING_DIMENSIONS } from "../rag/constants";
@@ -378,10 +377,9 @@ export const appearances = pgTable(
 );
 
 /**
- * 情景条件记录：一个 actor 非穿戴的可见状态。
+ * 情景条件记录：一个 actor 非穿戴的可见状态，只有一段文字。
  *
- * 活着时是空条件，死亡时记姿态、表面与结构三句短事实；`cause` 是引擎给的致死方式。
- * 它不存 hp 与状态效果的数值——同一事实只能有一个所有者，否则缓存会跟着数值抖动。
+ * 只由死亡收尾写下，外观与掉落都读它；活着的人没有这一行。它不存 hp 与状态效果的数值。
  * 与 `appearances` 同构：append-only，每个 actor 同时只有一条 `superseded_at is null`。
  */
 export const actorConditions = pgTable(
@@ -394,22 +392,10 @@ export const actorConditions = pgTable(
     actorId: uuid("actor_id")
       .notNull()
       .references(() => actors.id, { onDelete: "cascade" }),
-    /** 输入哈希；同一 actor 内同 key 只留一行。 */
-    key: text("key").notNull(),
-    /** 生命状态：`alive` / `dead`。 */
-    life: text("life").notNull(),
-    /** 致死方式枚举；活着为 null。 */
-    cause: text("cause"),
-    /** 姿态：身体的摆放与朝向。 */
-    posture: text("posture"),
-    /** 表面：身体与随身穿戴的外表上能被看见的痕迹。 */
-    surface: text("surface"),
-    /** 结构：身体轮廓与支撑关系上的变化。 */
-    structure: text("structure"),
-    /** 来源：seed（开局空条件）/ runtime（推理）/ restore（从快照分叉时原样搬回）。 */
+    /** 那一段可见状态。 */
+    text: text("text").notNull(),
+    /** 来源：runtime（推理）/ restore（从快照分叉时原样搬回）。 */
     source: text("source").notNull(),
-    /** 生成那一刻的输入快照；结构见 `ConditionInput`。 */
-    input: jsonb("input").$type<ConditionInput>().notNull(),
     /** 被后续条件取代的时间；null 表示当前。 */
     supersededAt: timestamp("superseded_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -418,9 +404,7 @@ export const actorConditions = pgTable(
     uniqueIndex("actor_conditions_current_unique")
       .on(table.actorId)
       .where(sql`${table.supersededAt} is null`),
-    uniqueIndex("actor_conditions_actor_key_unique").on(table.actorId, table.key),
     index("actor_conditions_game_created_idx").on(table.gameId, table.createdAt),
-    check("actor_conditions_life_valid", sql`${table.life} in ('alive', 'dead')`),
   ],
 );
 
