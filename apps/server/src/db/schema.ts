@@ -840,6 +840,8 @@ export const jobs = pgTable(
   (table) => [
     index("jobs_claim_idx").on(table.queue, table.status, table.runAt, table.createdAt),
     index("jobs_status_created_idx").on(table.status, table.createdAt),
+    /** 按终态时长清理（`jobs:prune`）：终态行都带 `finished_at`。 */
+    index("jobs_status_finished_idx").on(table.status, table.finishedAt),
     index("jobs_kind_idx").on(table.kind),
     /** 按「同一组作业」（回合作业的组键是局）+ 更新时间查：列表、恢复与流式补发都走它。 */
     index("jobs_serialization_updated_idx").on(table.serializationKey, table.updatedAt),

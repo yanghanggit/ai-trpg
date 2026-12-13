@@ -67,11 +67,7 @@ import type {
   StageTurnResult,
   WorldTurnResult,
 } from "../game/kernel/types";
-import {
-  type PlayerActionRequest,
-  type PlayerTurnRequest,
-  turnActions,
-} from "../game/player/request";
+import type { PlayerActionRequest, PlayerTurnRequest } from "../game/player/request";
 import type { World } from "../game/world-definition";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
@@ -336,7 +332,7 @@ function serviceOptions(
   turn: PlayerTurnRequest,
   services: TurnServices,
 ): Pick<PlayerActionOptions, "service" | "inferenceService" | "judge"> {
-  const needsAffixService = turnActions(turn).some((action) =>
+  const needsAffixService = (turn.actions ?? []).some((action) =>
     AFFIX_SERVICE_KINDS.has(action.kind),
   );
   return {

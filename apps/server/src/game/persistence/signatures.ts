@@ -24,9 +24,9 @@ export async function insertSignature(executor: Executor, write: SignatureWrite)
 }
 
 /**
- * 本局内给定 actor 的当前签名及其当前外观。
+ * 本局内给定 actor 的当前签名及其当前外观；调用方先算 actorIds 再一次读回。
  *
- * 调用方先算出 actorIds，再一次性读回，避免按 actor 逐个查询。
+ * `appearance` 可能为空：新签名还没写外观行，由装配处按不变式校验。
  */
 export async function listCurrentSignatureViews(executor: Executor, actorIds: readonly string[]) {
   if (actorIds.length === 0) {
@@ -35,7 +35,7 @@ export async function listCurrentSignatureViews(executor: Executor, actorIds: re
   return executor
     .select({ signature: actorSignatures, appearance: appearances })
     .from(actorSignatures)
-    .innerJoin(
+    .leftJoin(
       appearances,
       and(eq(appearances.signatureId, actorSignatures.id), isNull(appearances.supersededAt)),
     )

@@ -261,12 +261,16 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
     });
   });
 
-  it("heartbeat renews the lease for the owning worker", async () => {
+  it("heartbeat renews the lease only for the owning worker", async () => {
     const snapshot = await store.enqueue({ kind: "test.echo", payload: {}, queue: "heartbeat" });
     await store.claimNext({ queues: ["heartbeat"], workerId: "w1" });
+    const pending = await store.enqueue({ kind: "test.echo", payload: {}, queue: "heartbeat-2" });
 
-    expect(await store.heartbeat(snapshot.jobId, "w2")).toBe(false);
-    expect(await store.heartbeat(snapshot.jobId, "w1")).toBe(true);
+    // 一次续一批：不属于自己的、还没领到的都不在返回里。
+    expect(await store.heartbeatMany([snapshot.jobId, pending.jobId], "w2")).toEqual(new Set());
+    expect(await store.heartbeatMany([snapshot.jobId, pending.jobId], "w1")).toEqual(
+      new Set([snapshot.jobId]),
+    );
   });
 
   it("surfaces serialization conflicts as a typed error", async () => {

@@ -42,7 +42,6 @@ import {
   asList,
   type PlayerActionRequest,
   type PlayerTurnRequest,
-  turnActions,
   WEAR_WITH_COGNITION,
 } from "./request";
 import { settlePlayerPlan } from "./turn";
@@ -162,14 +161,14 @@ function planOf(state: GameStateSlice, actor: ActorState, request: PlayerTurnReq
     }
   }
   return {
-    actions: turnActions(request).map((action) => actionOf(action)),
+    actions: (request.actions ?? []).map((action) => actionOf(action)),
     ...(identities.length === 0 ? {} : { identities }),
     ...(routes.length === 0 ? {} : { routes }),
     ...(routeFailures.length === 0 ? {} : { routeFailures }),
   };
 }
 
-/** 一个玩家回合：至多 1 个非对话动作 + 4 句对话，加一批认知，一次落账。 */
+/** 一个玩家回合：一批动作，加一批认知，一次落账。 */
 export async function playerTurn(
   db: Database,
   gameRef: string,

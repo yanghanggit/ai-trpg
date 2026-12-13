@@ -1,5 +1,5 @@
 {
-  "id": "3f3d0fec-e30e-4412-8f3c-a0b3c7e576f7",
+  "id": "63697100-d767-42c7-b8d4-a608fe79bc8c",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -2561,6 +2561,27 @@
             },
             {
               "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "jobs_status_finished_idx": {
+          "name": "jobs_status_finished_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "finished_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

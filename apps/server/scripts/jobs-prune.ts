@@ -140,17 +140,17 @@ async function main(): Promise<void> {
         `SELECT status, count(*)::text AS count
            FROM jobs
           WHERE status = ANY($1)
-            AND coalesce(finished_at, updated_at) < now() - $2::interval
+            AND finished_at < now() - $2::interval
           GROUP BY status
           ORDER BY status`,
         [statuses, options.olderThan.interval],
       );
       oldRows = selected.rows;
       const oldest = await pool.query<JobRow>(
-        `SELECT id, kind, queue, status, coalesce(finished_at, updated_at) AS at
+        `SELECT id, kind, queue, status, finished_at AS at
            FROM jobs
           WHERE status = ANY($1)
-            AND coalesce(finished_at, updated_at) < now() - $2::interval
+            AND finished_at < now() - $2::interval
           ORDER BY at
           LIMIT 5`,
         [statuses, options.olderThan.interval],
@@ -176,7 +176,7 @@ async function main(): Promise<void> {
       const result = await pool.query(
         `DELETE FROM jobs
           WHERE status = ANY($1)
-            AND coalesce(finished_at, updated_at) < now() - $2::interval
+            AND finished_at < now() - $2::interval
           RETURNING id`,
         [statuses, options.olderThan.interval],
       );
@@ -188,7 +188,7 @@ async function main(): Promise<void> {
       `SELECT count(*)::text AS count
          FROM jobs
         WHERE status = ANY($1)
-          AND coalesce(finished_at, updated_at) < now() - $2::interval`,
+          AND finished_at < now() - $2::interval`,
       [statuses, options.warnAge.interval],
     );
     const warnCount = Number(warnRows.rows[0]?.count ?? 0);

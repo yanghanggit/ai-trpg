@@ -416,19 +416,24 @@ export class JobStore {
   }
 
   /**
-   * 续租；worker 定期调用，避免长作业被其它 worker 误回收。
+   * 续租；worker 定期调一次，批量续上它手上的所有作业。
    *
+   * 返回租约仍归这个 worker 的 id；少了的说明已被收回。
    * 只动 `locked_at`：续租不是状态变更，不该推进 `updated_at`——那个时间同时是
    * 客户端的补发游标，被心跳推着走会让「变过什么」失去意义。
    */
-  async heartbeat(jobId: string, workerId: string): Promise<boolean> {
-    const now = new Date();
+  async heartbeatMany(jobIds: readonly string[], workerId: string): Promise<ReadonlySet<string>> {
+    if (jobIds.length === 0) {
+      return new Set();
+    }
     const updated = await this.db
       .update(jobs)
-      .set({ lockedAt: now })
-      .where(and(eq(jobs.id, jobId), eq(jobs.status, "running"), eq(jobs.lockedBy, workerId)))
+      .set({ lockedAt: new Date() })
+      .where(
+        and(inArray(jobs.id, [...jobIds]), eq(jobs.status, "running"), eq(jobs.lockedBy, workerId)),
+      )
       .returning({ id: jobs.id });
-    return updated.length > 0;
+    return new Set(updated.map((row) => row.id));
   }
 
   /**

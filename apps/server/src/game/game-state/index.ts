@@ -226,6 +226,13 @@ function assembleState(rows: StateRows): GameStateSlice {
     if (!view) {
       throw new GameError("invalid_state", `actor 缺少签名: ${actor.name}`);
     }
+    // 每个签名恒有一条当前外观行；缺行说明新签名没写外观。
+    if (view.appearance === null) {
+      throw new GameError(
+        "invalid_state",
+        `签名缺少当前外观行: ${actor.name} / ${view.signature.form}`,
+      );
+    }
     const condition = conditionsByActor.get(actor.id);
     if (!condition) {
       throw new GameError("invalid_state", `actor 缺少情景条件: ${actor.name}`);

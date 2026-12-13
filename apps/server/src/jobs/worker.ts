@@ -85,8 +85,10 @@ export class JobWorker {
   private readonly controllers = new Set<AbortController>();
   private readonly runningJobs = new Set<Promise<void>>();
   /** 执行中的作业 → 它的中断器。 */
-  private readonly cancelTargets = new Map<string, AbortController>();
+  private readonly activeJobs = new Map<string, AbortController>();
   private cancelTimer: NodeJS.Timeout | undefined;
+  private heartbeatTimer: NodeJS.Timeout | undefined;
+  private readonly heartbeatIntervalMs: number;
   private stopping = false;
   private started = false;
 
@@ -103,6 +105,7 @@ export class JobWorker {
     this.workerId = options.workerId ?? `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
     this.logger = options.logger ?? silentLogger;
     this.reclaimIntervalMs = Math.max(MIN_RECLAIM_INTERVAL_MS, this.staleAfterMs / 2);
+    this.heartbeatIntervalMs = Math.max(1_000, Math.floor(this.staleAfterMs / 3));
 
     if (!Number.isInteger(this.concurrency) || this.concurrency < 1) {
       throw new RangeError("concurrency 必须为 >= 1 的整数");
@@ -195,6 +198,7 @@ export class JobWorker {
     }
     await Promise.allSettled([...this.runningJobs]);
     this.stopCancelWatch();
+    this.stopHeartbeat();
   }
 
   private track(job: Promise<void>): void {
@@ -221,9 +225,9 @@ export class JobWorker {
   private async process(job: JobRecord): Promise<void> {
     const controller = new AbortController();
     this.controllers.add(controller);
-    this.cancelTargets.set(job.jobId, controller);
+    this.activeJobs.set(job.jobId, controller);
     this.startCancelWatch();
-    const heartbeat = this.startHeartbeat(job.jobId);
+    this.startHeartbeat();
     let timeout: NodeJS.Timeout | undefined;
 
     try {
@@ -300,13 +304,11 @@ export class JobWorker {
       if (timeout !== undefined) {
         clearTimeout(timeout);
       }
-      if (heartbeat !== undefined) {
-        clearInterval(heartbeat);
-      }
       this.controllers.delete(controller);
-      this.cancelTargets.delete(job.jobId);
-      if (this.cancelTargets.size === 0) {
+      this.activeJobs.delete(job.jobId);
+      if (this.activeJobs.size === 0) {
         this.stopCancelWatch();
+        this.stopHeartbeat();
       }
     }
   }
@@ -377,7 +379,7 @@ export class JobWorker {
 
   /** 把库里的取消请求翻成 abort；停在哪由 handler 的检查点决定。 */
   private async pollCancelRequests(): Promise<void> {
-    const targets = [...this.cancelTargets].filter(([, controller]) => !controller.signal.aborted);
+    const targets = [...this.activeJobs].filter(([, controller]) => !controller.signal.aborted);
     if (targets.length === 0) {
       return;
     }
@@ -393,25 +395,41 @@ export class JobWorker {
     }
   }
 
-  private startHeartbeat(jobId: string): NodeJS.Timeout | undefined {
-    if (this.staleAfterMs <= 0) {
-      return undefined;
+  /** 续租：一次续上手上所有作业。 */
+  private startHeartbeat(): void {
+    if (this.staleAfterMs <= 0 || this.heartbeatTimer !== undefined) {
+      return;
     }
-    const intervalMs = Math.max(1_000, Math.floor(this.staleAfterMs / 3));
     const interval = setInterval(() => {
-      void this.store
-        .heartbeat(jobId, this.workerId)
-        .then((ok) => {
-          if (!ok) {
-            this.logger.warn(`作业心跳失败，租约可能已失效: jobId=${jobId}`);
-          }
-        })
-        .catch((error: unknown) => {
-          this.logger.warn(`作业心跳异常: jobId=${jobId}`, error);
-        });
-    }, intervalMs);
+      void this.renewLeases();
+    }, this.heartbeatIntervalMs);
     interval.unref();
-    return interval;
+    this.heartbeatTimer = interval;
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatTimer === undefined) {
+      return;
+    }
+    clearInterval(this.heartbeatTimer);
+    this.heartbeatTimer = undefined;
+  }
+
+  private async renewLeases(): Promise<void> {
+    const jobIds = [...this.activeJobs.keys()];
+    if (jobIds.length === 0) {
+      return;
+    }
+    try {
+      const renewed = await this.store.heartbeatMany(jobIds, this.workerId);
+      for (const jobId of jobIds) {
+        if (!renewed.has(jobId)) {
+          this.logger.warn(`作业心跳失败，租约可能已失效: jobId=${jobId}`);
+        }
+      }
+    } catch (error) {
+      this.logger.warn(`作业心跳异常（${jobIds.length} 个作业）`, error);
+    }
   }
 
   private normalizeResult(result: unknown, job: JobRecord) {

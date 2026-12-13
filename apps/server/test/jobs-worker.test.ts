@@ -283,6 +283,45 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     await running;
   });
 
+  it("执行期间的续租是批量的心跳，租约不被误回收", async () => {
+    const registry = new JobRegistry().register(
+      defineJob({
+        name: "test.slow",
+        payload: z.object({}),
+        run: async () => {
+          await delay(1_400);
+          return {};
+        },
+      }),
+    );
+    const worker = new JobWorker({
+      store,
+      registry,
+      pollIntervalMs: 20,
+      cancelPollIntervalMs: 0,
+      // 续租间隔取 max(1s, staleAfterMs / 3)，所以这里 1 秒一次。
+      staleAfterMs: 3_000,
+      logger: silentLogger,
+    });
+    const job = await store.enqueue({ kind: "test.slow", payload: {} });
+    const running = worker.start();
+
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      if ((await store.get(job.jobId))?.status === "running") {
+        break;
+      }
+      await delay(10);
+    }
+    const before = (await store.getRecord(job.jobId))?.lockedAt;
+    await delay(1_200);
+    const after = (await store.getRecord(job.jobId))?.lockedAt;
+    expect(before).toBeInstanceOf(Date);
+    expect(after?.getTime() ?? 0).toBeGreaterThan(before?.getTime() ?? 0);
+
+    await worker.stop();
+    await running;
+  });
+
   it("starts, executes, and stops cleanly", async () => {
     const registry = new JobRegistry();
     const echo = defineJob({

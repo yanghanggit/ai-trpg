@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { eq } from "drizzle-orm";
@@ -6,8 +7,10 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { appearances } from "../src/db/schema";
 import { createGame, getGameState } from "../src/game";
-import { resolveAppearance } from "../src/game/agents/appearance/form";
+import { formatForm, resolveAppearance } from "../src/game/agents/appearance/form";
 import { recordAppearance } from "../src/game/persistence/appearances";
+import { allocateEntitySeq } from "../src/game/persistence/entity-seq";
+import { insertSignature, switchCurrentSignature } from "../src/game/persistence/signatures";
 import { DEMO_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
@@ -127,6 +130,33 @@ describe.skipIf(!testDatabaseUrl)("actor signatures", () => {
       .where(eq(appearances.signatureId, actor.signature.id));
     expect(rows).toHaveLength(2);
     expect(rows.filter((row) => row.supersededAt === null)).toHaveLength(1);
+  });
+
+  it("当前签名没有外观行时说清楚缺的是哪一步", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "签名缺外观行测试局",
+      world: TEST_WORLD,
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const actor = state.world.stages.flatMap((stage) => stage.actors)[0];
+    if (!actor) {
+      throw new Error("缺少 actor");
+    }
+
+    await handle.db.transaction(async (tx) => {
+      const id = randomUUID();
+      await insertSignature(tx, {
+        id,
+        seq: await allocateEntitySeq(tx, created.game.id),
+        actorId: actor.id,
+        form: formatForm("人类", "只切换了签名，没有写外观"),
+        endedAt: new Date(),
+      });
+      await switchCurrentSignature(tx, actor.id, id, new Date());
+    });
+
+    await expect(getGameState(handle.db, created.game.slug)).rejects.toThrow("签名缺少当前外观行");
   });
 
   it("rejects content without an actor key", async () => {

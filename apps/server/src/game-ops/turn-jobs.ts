@@ -20,7 +20,6 @@ import {
   type PlayerTurnRequest,
   playerTurnFields,
   requireTurnContent,
-  turnActions,
 } from "../game/player/request";
 import {
   ACTIVE_JOB_STATUSES,
@@ -247,12 +246,9 @@ async function runNpcTurn(
 
 /**
  * 作业 payload 是拍平的；`turn` 只取那几个字段。
- *
- * 动作一律还原成列表写法：逐个字段抄会把新增的 `actions` 漏在外面（漏过一次，
- * 表现是「本轮没有产生有效行动计划」），而校验与落账都只认列表。
  */
 function turnOf(payload: z.infer<typeof playerPayload>): PlayerTurnRequest {
-  const actions = turnActions(payload);
+  const actions = payload.actions ?? [];
   return {
     ...(actions.length === 0 ? {} : { actions: [...actions] }),
     ...(payload.identities === undefined ? {} : { identities: payload.identities }),
