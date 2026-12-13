@@ -1,10 +1,5 @@
 export type { PendingDeath } from "../../persistence/deaths";
-export {
-  buildDeathConditionInput,
-  refreshDeathConditions,
-} from "./death-conditions";
-export { buildDropInput, type DropOptions, type DropOutcome, dropCorpseMaterials } from "./drop";
-export { buildDropMaterialsTool, parseDrops } from "./drop-materials";
+export { buildDeathConditionInput, refreshDeathConditions } from "./death-conditions";
 export {
   type DeathActionTrigger,
   type DeathBatchOptions,

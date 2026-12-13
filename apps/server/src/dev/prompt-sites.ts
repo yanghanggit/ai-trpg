@@ -110,13 +110,13 @@ export const PROMPT_SITES: Record<PromptSiteKey, PromptSite> = {
   bypass: {
     consumers: [
       `${AGENT}/conditions/task.ts:runConditionsTask`,
-      `${AGENT}/death/drop.ts:dropCorpseMaterials`,
+      `${AGENT}/drop/run.ts:dropCorpseMaterials`,
     ],
     tasks: [
       {
-        task: `${AGENT}/death/drop.ts:buildDropInput`,
-        builtAt: `${AGENT}/death/drop.ts:dropCorpseMaterials`,
-        tools: `${AGENT}/death/drop-materials.ts`,
+        task: `${AGENT}/drop/input.ts:buildDropInput`,
+        builtAt: `${AGENT}/drop/run.ts:dropCorpseMaterials`,
+        tools: `${AGENT}/drop/tool.ts`,
       },
       {
         task: `${AGENT}/death/death-conditions.ts:buildDeathConditionInput`,

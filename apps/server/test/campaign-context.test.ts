@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildAffixPrompt } from "../src/game/agents/affixes";
 import { buildCompactionInput } from "../src/game/agents/compact";
-import { buildDropInput } from "../src/game/agents/death";
+import { buildDropInput } from "../src/game/agents/drop";
 import { buildStoryInput } from "../src/game/agents/story";
 import {
   type ActorState,

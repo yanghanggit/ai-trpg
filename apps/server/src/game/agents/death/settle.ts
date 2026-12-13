@@ -12,9 +12,9 @@ import {
   resetRevivedDeathMarkers,
 } from "../../persistence/deaths";
 import { refreshCorpseAppearance } from "../appearance";
+import { dropCorpseMaterials } from "../drop";
 import { refreshDeathConditions } from "./death-conditions";
 import { declareDeath } from "./declare";
-import { dropCorpseMaterials } from "./drop";
 
 /**
  * 死亡收尾分成两段：

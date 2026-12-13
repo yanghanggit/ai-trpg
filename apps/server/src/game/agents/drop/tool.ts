@@ -2,19 +2,22 @@ import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
 import { assertWorldFaceText, NAME_MARKER_PATTERN } from "../../kernel/addressing";
 import type { MaterialDrop } from "../../persistence/items";
-import { DEATH_TOOL_NAMES } from "./tool-names";
+
+/** 掉落推理的工具名：只有一个终止工具。 */
+export const DROP_TOOL_NAMES = {
+  dropMaterials: "drop_materials",
+} as const;
 
 /**
- * 掉落材料的工具契约与校验：提交什么形状、什么算合法。
+ * 掉落材料的工具契约与校验。
  *
- * 两个上限只属于掉落阶段，不是全局配额，所以留在本文件里，与工具描述同址——
- * 描述里写的数字必须和校验用的数字是同一个。
+ * 两个上限只属于掉落，不是全局配额；与工具描述同址，描述里的数字必须与校验一致。
  */
 
-/** 一具尸体一轮最多掉落的材料条数；属于掉落阶段，不是全局上限。 */
+/** 一具尸体一轮最多掉落的材料条数。 */
 const MAX_DROP_MATERIALS = 2;
 
-/** 单条掉落材料的数量上限；属于掉落阶段，不是全局上限。 */
+/** 单条掉落材料的数量上限。 */
 const MAX_MATERIAL_COUNT = 10;
 
 /** 掉落推理只有这一个终止工具。 */
@@ -22,7 +25,7 @@ export function buildDropMaterialsTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: DEATH_TOOL_NAMES.dropMaterials,
+      name: DROP_TOOL_NAMES.dropMaterials,
       description: `提交尸体留下的材料；材料留在尸体上，名称与描述不得含角色名或系统引用。`,
       parameters: {
         type: "object",
@@ -69,7 +72,7 @@ export function parseDrops(
 ): MaterialDrop[] {
   const items = args.items;
   if (!Array.isArray(items)) {
-    throw new GameError("invalid_action", `${DEATH_TOOL_NAMES.dropMaterials} 需要 items 数组`);
+    throw new GameError("invalid_action", `${DROP_TOOL_NAMES.dropMaterials} 需要 items 数组`);
   }
   if (items.length > MAX_DROP_MATERIALS) {
     throw new GameError("invalid_action", `一次最多掉落 ${MAX_DROP_MATERIALS} 条材料`);
