@@ -16,8 +16,9 @@ import {
   takeActorControl,
 } from "../src/game";
 import { loadAgentMemory } from "../src/game/memory";
+import { settleDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
-import { declaredNames, failureReasons, settleAllDeaths } from "./death-settlement";
+import { declaredNames, failureReasons } from "./death-settlement";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -296,7 +297,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       name: "离线死亡测试局",
       world: { ...TEST_WORLD, actors: TEST_WORLD.actors.map((actor) => ({ ...actor, hp: 0 })) },
     });
-    const settlements = await settleAllDeaths(handle.db, created.game.id);
+    const settlements = (await settleDeaths(handle.db, created.game.slug)).deaths;
     expect(declaredNames(settlements).length).toBeGreaterThan(0);
     expect(settlements.flatMap(({ dropped }) => dropped)).toEqual([]);
     expect(failureReasons(settlements, "drop")).toEqual([]);

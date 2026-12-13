@@ -22,8 +22,9 @@ import {
   buildNotifyStageTool,
   buildWorldLookStageTool,
 } from "../src/game/agents/world-turn/tools";
+import { settleDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
-import { declaredNames, settleAllDeaths } from "./death-settlement";
+import { declaredNames } from "./death-settlement";
 import { createGameWithoutSeat } from "./engine-game";
 import { TEST_WORLD, worldWithProtagonist } from "./test-world";
 
@@ -241,7 +242,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
       world,
     });
 
-    const settlements = await settleAllDeaths(handle.db, created.game.id);
+    const settlements = (await settleDeaths(handle.db, created.game.slug)).deaths;
     expect(declaredNames(settlements)).toEqual(["提灯修士"]);
 
     const afterDeath = await getGameState(handle.db, created.game.slug);

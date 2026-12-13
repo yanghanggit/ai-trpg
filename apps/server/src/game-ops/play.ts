@@ -51,6 +51,7 @@ import {
   updateAppearance,
 } from "../game";
 import { visitedStagesForActor } from "../game/actor-state";
+import type { DeathSettlementOptions } from "../game/agents/death";
 import { describeError } from "../game/errors";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
 import { handleOf } from "../game/kernel/addressing";
@@ -792,11 +793,16 @@ export async function advanceAppearance(
   return { results };
 }
 
-/** 对每个 hp 归零且未收尾的 actor 跑一次死亡阶段。 */
+/**
+ * 维护入口：同步逐人收尾本局所有 hp 归零且未宣布的 actor
+ * （宣布 → 情景条件 → 尸体外观 → 掉落）。
+ *
+ * 走作业的编排路径是 `settleDeathsForAction`。`service` 不给时只宣布，后三段跳过。
+ */
 export async function settleDeaths(
   db: Database,
   gameRef: string,
-  services: LlmServices,
+  options: DeathSettlementOptions = {},
 ): Promise<{ deaths: DeathSettlement[] }> {
   const game = await getGameMeta(db, gameRef);
   const deaths: DeathSettlement[] = [];
@@ -807,10 +813,7 @@ export async function settleDeaths(
       actorName: actor.name,
       stageId: actor.stageId,
     });
-    const settlement = await settleDeath(db, game.id, actor, {
-      service: services.service,
-      ...(services.logger === undefined ? {} : { logger: services.logger }),
-    });
+    const settlement = await settleDeath(db, game.id, actor, options);
     if (settlement.declared) {
       await markDeathTaskDeclared(db, task.id);
       await markDeathTaskFinished(db, task.id, { error: deathTaskError(settlement) });

@@ -22,9 +22,9 @@ import { describeStats } from "../src/game/agents/actor-turn";
 import { formatForm } from "../src/game/agents/appearance/form";
 import { loadAgentMemory } from "../src/game/memory";
 import { claimDeath } from "../src/game/persistence/deaths";
-import { advanceAppearance } from "../src/game-ops";
+import { advanceAppearance, settleDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
-import { declaredNames, failureReasons, settleAllDeaths } from "./death-settlement";
+import { declaredNames, failureReasons } from "./death-settlement";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -301,7 +301,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     expect(deathInput.inputMessage).toContain(CONDITION_FACTS.posture);
 
     // 收尾只跑一次：第二次扫描不再重复调用。
-    const again = await settleAllDeaths(handle.db, created.game.id, { service });
+    const again = (await settleDeaths(handle.db, created.game.slug, { service })).deaths;
     expect(declaredNames(again)).toEqual([]);
     expect(service.calls).toBe(1);
   });
@@ -372,12 +372,12 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
 
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
     const service = new DeathAppearanceService();
-    const first = await settleAllDeaths(handle.db, created.game.id, { service });
+    const first = (await settleDeaths(handle.db, created.game.slug, { service })).deaths;
     expect(declaredNames(first)).toEqual(["提灯修士"]);
 
     // 模拟复活：hp 回到正数。
     await handle.db.update(actors).set({ hp: 5 }).where(eq(actors.id, monk.id));
-    const cleared = await settleAllDeaths(handle.db, created.game.id, { service });
+    const cleared = (await settleDeaths(handle.db, created.game.slug, { service })).deaths;
     expect(declaredNames(cleared)).toEqual([]);
     const revived = await getGameState(handle.db, created.game.slug);
     expect(
@@ -388,7 +388,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
 
     // 再次死亡 → 重新收尾。
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
-    const second = await settleAllDeaths(handle.db, created.game.id, { service });
+    const second = (await settleDeaths(handle.db, created.game.slug, { service })).deaths;
     expect(declaredNames(second)).toEqual(["提灯修士"]);
     // 外观输入只含渲染后的条件文本：条件行换了 key，但文本没变，所以外观命中旧快照。
     expect(service.calls).toBe(1);
@@ -432,11 +432,11 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
 
     const [first, second] = await Promise.all([
-      settleAllDeaths(handle.db, created.game.id),
-      settleAllDeaths(handle.db, created.game.id),
+      settleDeaths(handle.db, created.game.slug),
+      settleDeaths(handle.db, created.game.slug),
     ]);
     // 认领是数据库上的 compare-and-set：两个调用合起来只有一个能宣布。
-    expect([...declaredNames(first), ...declaredNames(second)]).toEqual(["提灯修士"]);
+    expect(declaredNames([...first.deaths, ...second.deaths])).toEqual(["提灯修士"]);
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.messages.filter((message) => message.kind === "death")).toHaveLength(1);
@@ -454,7 +454,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     });
 
     // 没有攻击、没有外观服务：只有 hp 归零这个事实。
-    const settlements = await settleAllDeaths(handle.db, created.game.id);
+    const settlements = (await settleDeaths(handle.db, created.game.slug)).deaths;
     expect(declaredNames(settlements)).toEqual(["提灯修士"]);
     expect(failureReasons(settlements, "announce")).toEqual([]);
 
@@ -480,14 +480,14 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
       .delete(agentMemories)
       .where(and(eq(agentMemories.gameId, created.game.id), eq(agentMemories.ownerType, "world")));
 
-    const settlements = await settleAllDeaths(handle.db, created.game.id);
+    const settlements = (await settleDeaths(handle.db, created.game.slug)).deaths;
     expect(declaredNames(settlements)).toEqual(["提灯修士"]);
     expect(failureReasons(settlements, "announce")).toEqual([]);
 
     // 宣布与广播不依赖 world：认领已落账，下一次扫描不会把它当成待收尾的死者。
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.messages.filter((message) => message.kind === "death")).toHaveLength(1);
-    expect(declaredNames(await settleAllDeaths(handle.db, created.game.id))).toEqual([]);
+    expect(declaredNames((await settleDeaths(handle.db, created.game.slug)).deaths)).toEqual([]);
     expect(
       await loadAgentMemory(handle.db, created.game.id, "world", created.world.id),
     ).toBeUndefined();
@@ -555,9 +555,9 @@ describe.skipIf(!testDatabaseUrl)("appearance maintenance", () => {
     // 先把修士打死并完成收尾。
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
     const service = new DeathAppearanceService();
-    expect(declaredNames(await settleAllDeaths(handle.db, created.game.id, { service }))).toEqual([
-      "提灯修士",
-    ]);
+    expect(
+      declaredNames((await settleDeaths(handle.db, created.game.slug, { service })).deaths),
+    ).toEqual(["提灯修士"]);
     expect(service.calls).toBe(1);
     const corpseAppearance = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
@@ -594,7 +594,7 @@ describe.skipIf(!testDatabaseUrl)("appearance maintenance", () => {
     expect(service.calls).toBe(3);
 
     // 重推尸体不补宣布：已收尾的死人不会被 `deaths` 再扫描到。
-    const settled = await settleAllDeaths(handle.db, created.game.id, { service });
+    const settled = (await settleDeaths(handle.db, created.game.slug, { service })).deaths;
     expect(declaredNames(settled)).toEqual([]);
     expect(service.calls).toBe(3);
 
@@ -670,9 +670,9 @@ describe.skipIf(!testDatabaseUrl)("death phase does not block death", () => {
     expect(deathMessage?.content).toBe("提灯修士倒下了，不再有任何生命迹象。");
 
     // 死亡已经宣布过：标记已写，再来一次不会重复广播，也不会重试外观。
-    const again = await settleAllDeaths(handle.db, created.game.id, {
-      service: new DeathAppearanceService(),
-    });
+    const again = (
+      await settleDeaths(handle.db, created.game.slug, { service: new DeathAppearanceService() })
+    ).deaths;
     expect(declaredNames(again)).toEqual([]);
     expect(failureReasons(again, "appearance")).toEqual([]);
     const after2 = await getGameState(handle.db, created.game.slug);
@@ -694,7 +694,7 @@ describe.skipIf(!testDatabaseUrl)("death phase does not block death", () => {
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
 
     // 完全不传 service：死亡判定与广播必须照常发生，只有外观快照被跳过。
-    const settlements = await settleAllDeaths(handle.db, created.game.id);
+    const settlements = (await settleDeaths(handle.db, created.game.slug)).deaths;
     expect(declaredNames(settlements)).toEqual(["提灯修士"]);
     expect(failureReasons(settlements, "appearance")).toEqual([]);
 
