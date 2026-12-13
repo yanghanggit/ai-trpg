@@ -89,7 +89,7 @@ function finish(input: {
     });
   }
   const lifesteal = Math.floor(actual * rules.params.lifestealRate);
-  if (lifesteal > 0 && !initiator.deathFinalized) {
+  if (lifesteal > 0 && !initiator.deathDeclared) {
     effects.push({
       kind: "heal",
       role: "initiator",

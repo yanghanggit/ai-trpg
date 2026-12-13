@@ -24,7 +24,7 @@ export type TurnServices = {
   onStep?: TurnStepReporter;
   /** 死亡收尾调度：直接入口默认 inline，回合作业显式传 job。 */
   deathDispatch?: "inline" | "job";
-  /** 掉落实现，只作用于 `turn.death` 作业；不给用 `dropCorpseMaterials`，`null` 关掉。 */
+  /** 掉落实现；不给用 `dropCorpseMaterials`，`null` 关掉。 */
   drop?: DropBehavior | null;
   /** 玩家台词审核器；不传就用真实审核器，测试与离线环境可以注入。 */
   judge?: DialogueJudge;

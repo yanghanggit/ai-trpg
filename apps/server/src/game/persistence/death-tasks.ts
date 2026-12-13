@@ -7,7 +7,7 @@ import type { Executor } from "./rows";
 /**
  * 死亡任务的读写。
  *
- * 一条任务只服务一次死亡：宣布（`death_settled_at`）是权威事实，
+ * 一条任务只服务一次死亡：宣布（`death_declared_at`）是权威事实，
  * 本表记录触发者与收尾进度。未完成的两态（pending / declared）按 actor 唯一。
  */
 

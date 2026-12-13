@@ -173,13 +173,13 @@ export type DamageOutcome =
  */
 export type HealOutcome =
   | { status: "applied"; row: ActorRow; healedHp: number; remainingHp: number }
-  | { status: "death-settled"; row: ActorRow }
+  | { status: "death-declared"; row: ActorRow }
   | { status: "missing" };
 
 /**
  * 加血：与扣血对称，同一把行锁里读-改-写；`stats.maxHp` 由调用方按本局规则算好传入。
  *
- * 「能不能治」只认死亡宣布标记，不认 `hp`：`hp === 0` 且 `death_settled_at` 仍为
+ * 「能不能治」只认死亡宣布标记，不认 `hp`：`hp === 0` 且 `death_declared_at` 仍为
  * null 时还没宣布，治疗可以把人拉回来（`claimDeath` 的 CAS 带
  * `hp <= 0`，复活的角色不会被误宣布）。已宣布的死者拒绝治疗——复活是独立动作，
  * 不该被吸血之类的顺带效果带出来。
@@ -200,8 +200,8 @@ export async function healActor(
   if (!row) {
     return { status: "missing" };
   }
-  if (row.deathSettledAt !== null) {
-    return { status: "death-settled", row };
+  if (row.deathDeclaredAt !== null) {
+    return { status: "death-declared", row };
   }
   const remainingHp = Math.min(stats.maxHp, row.hp + Math.max(0, amount));
   await executor

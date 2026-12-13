@@ -4,20 +4,22 @@ export {
   applyDeathWork,
   type DeathWorkOptions,
   type DeathWorkResult,
+  type DeclaredDeath,
   deathFailureText,
   finishCorpse,
+  finishDeclaredDeaths,
+  type SettleDeclaredOptions,
   settleDeclaredDeath,
 } from "./finish";
 export {
   type DeathActionTrigger,
-  type DeathBatchOptions,
-  type DeathBatchResult,
-  settleDeathsForAction,
+  type DeathDeclareResult,
+  declareDeathsForAction,
 } from "./register";
 export {
   type CorpseOptions,
   type CorpseSettlement,
-  type DeathSettlementOptions,
+  type DeathDeclareOptions,
   declareDeathSafely,
   prepareDeathsToSettle,
   settleCorpse,

@@ -57,20 +57,13 @@ export async function settleDeathTask(
   if (task === undefined || task.status !== "declared") {
     return { ok: true, skipped: true, error: null };
   }
-  const work = await settleDeclaredDeath(
-    db,
-    game.id,
-    task,
-    options.service === undefined
-      ? null
-      : {
-          service: options.service,
-          cause: task.cause,
-          ...(options.logger ? { logger: options.logger } : {}),
-          ...(options.trace ? { trace: options.trace } : {}),
-          ...(options.drop === undefined ? {} : { drop: options.drop }),
-        },
-  );
+  const work = await settleDeclaredDeath(db, game.id, task, {
+    cause: task.cause,
+    ...(options.service === undefined ? {} : { service: options.service }),
+    ...(options.logger ? { logger: options.logger } : {}),
+    ...(options.trace ? { trace: options.trace } : {}),
+    ...(options.drop === undefined ? {} : { drop: options.drop }),
+  });
   const error = work === undefined ? null : deathFailureText(work);
   return {
     ok: error === null,

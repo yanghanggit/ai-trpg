@@ -1,5 +1,5 @@
 import type { Database } from "../../../db/pool";
-import type { DeathSettlement, DeathTaskState } from "../../kernel/types";
+import type { DeathReport, DeathTaskState } from "../../kernel/types";
 import {
   type DeathTaskDraft,
   deathTaskState,
@@ -8,7 +8,7 @@ import {
   markDeathTaskDeclared,
 } from "../../persistence/death-tasks";
 import type { PendingDeath } from "../../persistence/deaths";
-import { type DeathSettlementOptions, declareDeathSafely } from "./settle";
+import { type DeathDeclareOptions, declareDeathSafely } from "./settle";
 
 /**
  * 登记一具尸体并宣布：`death_tasks` 落一行，认领成功后置为 `declared`。
@@ -20,8 +20,8 @@ export async function declareIntoTask(
   gameId: string,
   actor: PendingDeath,
   draft: DeathTaskDraft,
-  options: DeathSettlementOptions = {},
-): Promise<{ task: DeathTaskState; settlement: DeathSettlement }> {
+  options: DeathDeclareOptions = {},
+): Promise<{ task: DeathTaskState; report: DeathReport }> {
   let task = await ensureDeathTask(db, draft);
   const declared = await declareDeathSafely(db, gameId, actor, options);
   if (declared.declared) {
@@ -30,13 +30,5 @@ export async function declareIntoTask(
     task = (await findActiveDeathTask(db, gameId, actor.id)) ?? task;
   }
 
-  const settlement: DeathSettlement = {
-    actorName: actor.name,
-    declared: declared.declared,
-    dropped: [],
-  };
-  if (declared.failure !== undefined) {
-    settlement.failure = declared.failure;
-  }
-  return { task: deathTaskState(task), settlement };
+  return { task: deathTaskState(task), report: { actorName: actor.name, declaration: declared } };
 }

@@ -1,20 +1,14 @@
 import type { Database } from "../../../db/pool";
 import { readActionOrder } from "../../action-order";
-import type { DeathSettlement, DeathTaskState } from "../../kernel/types";
 import type { DeathTaskDraft } from "../../persistence/death-tasks";
 import type { PendingDeath } from "../../persistence/deaths";
-import { applyDeathWork, settleDeclaredDeath } from "./finish";
-import { type DeathSettlementOptions, prepareDeathsToSettle } from "./settle";
+import type { DeclaredDeath } from "./finish";
+import { type DeathDeclareOptions, prepareDeathsToSettle } from "./settle";
 import { declareIntoTask } from "./task";
 
 /**
- * 一次行动之后的死亡登记与调度。
- *
- * 顺序固定：
- * 1. 扫描 hp 归零且未宣布的死者；
- * 2. 在 `death_tasks` 里登记触发者、触发轮与动作顺序；
- * 3. 同步宣布（无 LLM）；
- * 4. inline 模式直接跑尸体收尾与掉落；job 模式留给上层入队。
+ * 一次行动之后的死亡登记：扫描 hp 归零且未宣布的死者，在 `death_tasks` 里记下触发者与动作顺序，
+ * 再同步宣布（无 LLM）。收尾不在这里——调用方决定同步跑（`finishDeclaredDeaths`）还是交给作业。
  *
  * 死亡任务不是 actor 回合：不写 `turnsTaken`，不改变 `roundComplete`。
  */
@@ -26,25 +20,18 @@ export type DeathActionTrigger = {
   killed: readonly { actorId: string; stageId: string; actionIndex: number; kind: string }[];
 };
 
-export type DeathBatchOptions = DeathSettlementOptions & {
-  trigger: DeathActionTrigger;
-  dispatch: "inline" | "job";
-};
-
-export type DeathBatchResult = {
-  death: DeathSettlement[];
-  deathTasks: DeathTaskState[];
+export type DeathDeclareResult = {
+  deaths: DeclaredDeath[];
   deathError?: string;
 };
 
-export async function settleDeathsForAction(
+export async function declareDeathsForAction(
   db: Database,
   gameId: string,
-  options: DeathBatchOptions,
-): Promise<DeathBatchResult> {
-  const { trigger, dispatch } = options;
-  const settlements: DeathSettlement[] = [];
-  const tasks: DeathTaskState[] = [];
+  options: DeathDeclareOptions & { trigger: DeathActionTrigger },
+): Promise<DeathDeclareResult> {
+  const { trigger } = options;
+  const deaths: DeclaredDeath[] = [];
   let deathError: string | undefined;
 
   let pending: PendingDeath[];
@@ -53,10 +40,10 @@ export async function settleDeathsForAction(
   } catch (error) {
     deathError = error instanceof Error ? error.message : String(error);
     options.logger?.warn("死亡收尾准备失败，下次调用会重试", error);
-    return { death: [], deathTasks: [], deathError };
+    return { deaths: [], deathError };
   }
   if (pending.length === 0) {
-    return { death: [], deathTasks: [] };
+    return { deaths: [] };
   }
 
   // 触发它的那条顺位在宣布之前读：之后世界版本/时刻可能变化，但任务属于当时那一条。
@@ -77,27 +64,8 @@ export async function settleDeathsForAction(
       cause: causeByActor.get(actor.id) ?? null,
     };
     const opened = await declareIntoTask(db, gameId, actor, draft, options);
-    if (dispatch === "inline" && opened.settlement.declared) {
-      const work = await settleDeclaredDeath(
-        db,
-        gameId,
-        opened.task,
-        options.service === undefined
-          ? null
-          : {
-              service: options.service,
-              cause: draft.cause ?? null,
-              ...(options.logger ? { logger: options.logger } : {}),
-              ...(options.trace ? { trace: options.trace } : {}),
-            },
-      );
-      if (work !== undefined) {
-        applyDeathWork(opened.settlement, work);
-      }
-    }
-    settlements.push(opened.settlement);
-    tasks.push(opened.task);
+    deaths.push({ report: opened.report, task: opened.task, cause: draft.cause ?? null });
   }
 
-  return { death: settlements, deathTasks: tasks, ...(deathError ? { deathError } : {}) };
+  return { deaths, ...(deathError ? { deathError } : {}) };
 }

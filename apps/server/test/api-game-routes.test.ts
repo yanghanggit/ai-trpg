@@ -1172,6 +1172,17 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(response.json()).toEqual({ deaths: [] });
   });
 
+  it("死亡收尾的入队端点：没有已宣布的死者就返回空作业表", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/turns/deaths/jobs`,
+      headers: auth,
+      payload: {},
+    });
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual({ jobs: [] });
+  });
+
   it("跨局作业总览只有运维能读，作业行折回它属于哪一局", async () => {
     const queued = await app.inject({
       method: "POST",
@@ -1252,6 +1263,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(Object.keys(paths)).not.toContain("/api/v1/games/{game}/end");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/world");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/appearance/jobs");
+    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/deaths/jobs");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/deaths");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders/{order}/complete");

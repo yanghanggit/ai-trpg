@@ -123,7 +123,7 @@ export async function tickActorStatusEffects(
             tick.hpBefore ??= impact.row.hp;
             tick.hpAfter = impact.remainingHp;
             alive = impact.remainingHp > 0;
-          } else if (impact.status === "already-dead" || impact.status === "death-settled") {
+          } else if (impact.status === "already-dead" || impact.status === "death-declared") {
             alive = false;
           }
         }

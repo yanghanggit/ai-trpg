@@ -3,6 +3,7 @@ import { type TraceContext, traceEvent } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { describeError } from "../../errors";
+import type { DeathDeclaration } from "../../kernel/types";
 import {
   listDeathsToSettle,
   listStageIdsOfGame,
@@ -24,9 +25,8 @@ import { declareDeath } from "./declare";
  * 认领语义见 `claimDeath`，取舍见 docs/database.md。
  */
 
-/** 宣布与登记的依赖；不传 `service` 就只宣布。 */
-export type DeathSettlementOptions = {
-  service?: ChatCompletionService;
+/** 宣布的依赖：宣布不调模型，只往日志与回合轨迹里记结果。 */
+export type DeathDeclareOptions = {
   logger?: Logger;
   /** 所属回合的轨迹；子阶段结果写进该回合。 */
   trace?: TraceContext;
@@ -65,7 +65,7 @@ async function reportFailure(
   phase: keyof typeof PHASE_LABELS,
   actorName: string,
   reason: string,
-  options: DeathSettlementOptions,
+  options: DeathDeclareOptions,
   cause?: unknown,
 ): Promise<void> {
   const retry = phase === "death" ? "，下次调用会重试" : "";
@@ -88,8 +88,8 @@ export async function declareDeathSafely(
   db: Database,
   gameId: string,
   actor: PendingDeath,
-  options: DeathSettlementOptions = {},
-): Promise<{ declared: boolean; failure?: string }> {
+  options: DeathDeclareOptions = {},
+): Promise<DeathDeclaration> {
   try {
     // 输了认领：别人已经宣布，或死者刚复活。
     const declared = await declareDeath(db, gameId, actor, {

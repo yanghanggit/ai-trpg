@@ -3,13 +3,14 @@ import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
 import type { WearOutcome } from "../actions/wear";
 import type { AffixRequest } from "../agents/affixes";
+import type { DropBehavior } from "../agents/drop";
 import type {
   ActionKind,
   AnnounceAction,
   BrawlAction,
   CallAction,
   CleaveAction,
-  DeathSettlement,
+  DeathReport,
   DeathTaskState,
   EquipAction,
   FitAction,
@@ -263,6 +264,8 @@ export type IncrementOptions = {
   trace?: TraceContext;
   /** 死亡收尾调度；默认 inline，作业路径显式传 job。 */
   deathDispatch?: DeathDispatch;
+  /** 掉落实现；不给用 `dropCorpseMaterials`，`null` 关掉。 */
+  drop?: DropBehavior | null;
   /** 这次回合的状态效果结算改动了看得见的集合；换装之外的第二条重算理由。 */
   effectsChangedAppearance?: boolean;
   /** 回合结束后 actor 是否还活着；状态效果打死时为 false，外观交给死亡管线。 */
@@ -310,8 +313,8 @@ export type SettlePlanResult = {
     /** 这次动作是否先解除了隐匿；自动现身不额外占行动名额。 */
     revealed?: boolean;
   }[];
-  /** 这次行动之后逐个收尾的死者；失败不回滚这次行动。 */
-  death?: DeathSettlement[];
+  /** 这次行动之后的逐个死者报告；业务失败不撤销这次行动。 */
+  death?: DeathReport[];
   /** 本次行动触发的死亡任务；job 模式由上层入队，inline 模式已跑完。 */
   deathTasks?: DeathTaskState[];
   /** 取死者名单这一步没能跑起来的原因（例如数据库错误）；行动本身仍然成功。 */

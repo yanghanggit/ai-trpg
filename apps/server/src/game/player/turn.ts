@@ -293,6 +293,7 @@ export async function submitPlayerTurn(
     ...(options.auditNameLeaks === undefined ? {} : { auditNameLeaks: options.auditNameLeaks }),
     ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
     ...(options.deathDispatch === undefined ? {} : { deathDispatch: options.deathDispatch }),
+    ...(options.drop === undefined ? {} : { drop: options.drop }),
     ...(trace ? { trace } : {}),
   });
   await traceEvent(trace, { event: "turn_end", ok: result.ok });

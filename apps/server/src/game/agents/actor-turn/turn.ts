@@ -30,6 +30,7 @@ import {
   routeWorldFromState,
 } from "../../route";
 import { settleActorPlan } from "../../settle-plan";
+import type { DropBehavior } from "../drop";
 import { roundProgress } from "../step-progress";
 import { actorTurnContext } from "./context";
 import { describeNameCollision } from "./identity";
@@ -66,6 +67,8 @@ export type AgentTurnOptions = {
   onStep?: TurnStepReporter;
   /** 死亡收尾调度：CLI 直接跑完，HTTP/作业路径只宣布后入队。 */
   deathDispatch?: "inline" | "job";
+  /** 掉落实现；不给用 `dropCorpseMaterials`，`null` 关掉。 */
+  drop?: DropBehavior | null;
   /**
    * 上层预先开好的回合轨迹；不给就自己开一条。
    *
@@ -126,6 +129,7 @@ export async function runAgentTurn(
     ...(trace ? { trace } : {}),
     ...(options.auditNameLeaks === undefined ? {} : { auditNameLeaks: options.auditNameLeaks }),
     ...(options.deathDispatch === undefined ? {} : { deathDispatch: options.deathDispatch }),
+    ...(options.drop === undefined ? {} : { drop: options.drop }),
   };
 
   // 世界知识检索是所有 actor 都能用的只读工具，不按角色开关；返回范围由知识标签决定。

@@ -1,5 +1,5 @@
 {
-  "id": "036ecb81-a303-4688-9411-0469d98ee7d5",
+  "id": "b31d9974-590b-4aff-a242-b6033fbf9bc8",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -807,8 +807,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "death_settled_at": {
-          "name": "death_settled_at",
+        "death_declared_at": {
+          "name": "death_declared_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

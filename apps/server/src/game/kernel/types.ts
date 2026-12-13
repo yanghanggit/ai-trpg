@@ -833,7 +833,7 @@ export type DeathTaskStatus = "pending" | "declared" | "done" | "failed";
 /**
  * 一次死亡任务：谁死了、由哪次行动触发、做到哪一步。
  *
- * 死亡本身仍由 `hp <= 0` 表达；`death_settled_at` 表示已宣布。
+ * 死亡本身仍由 `hp <= 0` 表达；`death_declared_at` 表示已宣布。
  * 这张投影不参与「谁该行动」。
  */
 export type DeathTaskState = {
@@ -913,18 +913,15 @@ export type SignatureNameState = {
 /** 称呼的来源：内容预设与角色自己改写。 */
 export type SignatureNameSource = "content" | "self";
 
-/**
- * 一个死者的收尾记录：宣布、尸体外观、掉落三段的结果并排。
- *
- * 收尾逐人推进——调用方先取名单再逐个调用，所以这里不聚合多人，也不表达「这一局
- * 死了几个」。业务失败只落在这份记录里，不改变 hp，也不撤销已宣布的死亡。
- */
-export type DeathSettlement = {
-  actorName: string;
-  /** 认领赢了并宣布成功；false 表示别人已宣布，或死者刚复活。 */
+/** 宣布那一段：认领赢了才算宣布成功。 */
+export type DeathDeclaration = {
   declared: boolean;
   /** 宣布失败、需要重试的原因；这类失败不写标记，下次扫描会再来。 */
   failure?: string;
+};
+
+/** 收尾那一段：情景条件、尸体外观与掉落各自的缺口。业务失败只落在这里。 */
+export type DeathSettlement = {
   /** 情景条件没生成成，写了兜底条件的原因；后续两段照跑。 */
   conditionsFailure?: string;
   /** 死亡已宣布、但尸体外观快照没推成的原因；按设计放着不管。 */
@@ -933,6 +930,18 @@ export type DeathSettlement = {
   dropped: string[];
   /** 宣布成功但掉落没跑成、或返回物不合法的原因；按设计放着不管。 */
   dropFailure?: string;
+};
+
+/**
+ * 一个死者的交付记录：宣布与收尾各占一段。
+ *
+ * 收尾逐人推进——调用方先取名单再逐个调用，所以这里不聚合多人，也不表达「这一局
+ * 死了几个」。没宣布成功就没有 `settlement`；没跑收尾（交给作业）时也没有。
+ */
+export type DeathReport = {
+  actorName: string;
+  declaration: DeathDeclaration;
+  settlement?: DeathSettlement;
 };
 
 /**
@@ -973,8 +982,8 @@ export type ActorTurnResult = TurnDelivery & {
    * 玩家入口的换装编辑是 `false`：它落了账，但回合还在玩家手上——所以不记顺位。
    */
   countedTurn: boolean;
-  /** 本次行动之后逐个收尾的死者；失败不回滚这次行动，但要让上层看得见。 */
-  death?: DeathSettlement[];
+  /** 本次行动之后的逐个死者报告；业务失败不撤销这次行动，但要让上层看得见。 */
+  death?: DeathReport[];
   /** 本次行动触发的死亡任务；job 模式留给上层入队，inline 模式已跑完。 */
   deathTasks?: DeathTaskState[];
   /** 结算后的外观重算没做成的原因；行动已落账，缺的只是这一段增量。 */

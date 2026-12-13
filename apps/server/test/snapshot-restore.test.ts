@@ -333,7 +333,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     const now = new Date();
     await handle.db
       .update(actors)
-      .set({ hp: 0, deathSettledAt: now })
+      .set({ hp: 0, deathDeclaredAt: now })
       .where(eq(actors.id, victim.id));
     await recordConditions(handle.db, {
       gameId: source.game.id,
@@ -378,7 +378,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       .select()
       .from(actors)
       .where(eq(actors.id, corpse?.id ?? ""));
-    expect(row?.deathSettledAt).not.toBeNull();
+    expect(row?.deathDeclaredAt).not.toBeNull();
   });
 
   it("关闭的源局分叉出来仍是进行中的一局", async () => {

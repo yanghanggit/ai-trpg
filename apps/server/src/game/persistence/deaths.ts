@@ -5,7 +5,7 @@ import type { Executor } from "./rows";
 /**
  * 死亡相关的读写。
  *
- * 死亡不是状态字段，而是 `hp === 0`；`death_settled_at` 只是「这次死亡已经宣布过了吗」
+ * 死亡不是状态字段，而是 `hp === 0`；`death_declared_at` 只是「这次死亡已经宣布过了吗」
  * 的处理标记。这些谓词属于领域规则，集中在这里，死亡阶段只负责编排。
  */
 
@@ -40,9 +40,9 @@ export async function resetRevivedDeathMarkers(
   }
   await executor
     .update(actors)
-    .set({ deathSettledAt: null })
+    .set({ deathDeclaredAt: null })
     .where(
-      and(inArray(actors.stageId, stageIds), gt(actors.hp, 0), not(isNull(actors.deathSettledAt))),
+      and(inArray(actors.stageId, stageIds), gt(actors.hp, 0), not(isNull(actors.deathDeclaredAt))),
     );
 }
 
@@ -69,7 +69,7 @@ export async function listDeathsToSettle(
     .from(actors)
     .innerJoin(stages, eq(actors.stageId, stages.id))
     .innerJoin(worlds, eq(stages.worldId, worlds.id))
-    .where(and(eq(worlds.gameId, gameId), lte(actors.hp, 0), isNull(actors.deathSettledAt)));
+    .where(and(eq(worlds.gameId, gameId), lte(actors.hp, 0), isNull(actors.deathDeclaredAt)));
 }
 
 /**
@@ -81,8 +81,8 @@ export async function listDeathsToSettle(
 export async function claimDeath(executor: Executor, actorId: string, now: Date): Promise<boolean> {
   const claimed = await executor
     .update(actors)
-    .set({ deathSettledAt: now, updatedAt: now })
-    .where(and(eq(actors.id, actorId), lte(actors.hp, 0), isNull(actors.deathSettledAt)))
+    .set({ deathDeclaredAt: now, updatedAt: now })
+    .where(and(eq(actors.id, actorId), lte(actors.hp, 0), isNull(actors.deathDeclaredAt)))
     .returning({ id: actors.id });
   return claimed.length > 0;
 }

@@ -14,6 +14,7 @@ import {
   applyWorldPlan,
   closeGame,
   createGame,
+  declareDeathsForAction,
   declareIntoTask,
   deleteGameRow,
   dispatchFacts,
@@ -24,7 +25,6 @@ import {
   getGameMeta,
   isAlive,
   latestMessageSequence,
-  listDeathTasks,
   listGameMessages,
   messageAudienceOf,
   type PlayerActionOptions,
@@ -42,13 +42,11 @@ import {
   runStageTurn,
   runStatusEffectPhase,
   runWorldTurn,
-  settleDeathsForAction,
   submitPlayerTurn,
   takeActorControl,
   updateAppearance,
 } from "../game";
 import { visitedStagesForActor } from "../game/actor-state";
-import type { DeathSettlementOptions } from "../game/agents/death";
 import { describeError } from "../game/errors";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
 import { handleOf } from "../game/kernel/addressing";
@@ -56,7 +54,7 @@ import type {
   ActionOrderState,
   ActorPlan,
   ActorTurnResult,
-  DeathSettlement,
+  DeathReport,
   DeathTaskState,
   GameState,
   GameStateSlice,
@@ -67,11 +65,10 @@ import type {
 } from "../game/kernel/types";
 import type { PlayerActionRequest, PlayerTurnRequest } from "../game/player/request";
 import type { World } from "../game/world-definition";
-import { JobStore } from "../jobs";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
-import { DEATH_JOB, deathSerializationKey, enqueueDeathJob } from "./death-jobs";
-import { settleDeathTask } from "./deaths";
+import { enqueueDeathTasks } from "./death-jobs";
+import { type SettleDeathTaskOptions, settleDeathTask } from "./deaths";
 import type { LlmServices, TurnServices } from "./services";
 
 // ---------------------------------------------------------------- 建局与读取
@@ -271,6 +268,7 @@ export async function submitPlayerAction(
       ...serviceOptions(turn, services),
       ...(trace === undefined ? {} : { trace }),
       ...(services.deathDispatch === undefined ? {} : { deathDispatch: services.deathDispatch }),
+      ...(services.drop === undefined ? {} : { drop: services.drop }),
     });
     dispatched = result.countedTurn;
     // 顺位那一格由落账层在同一次提交里勾掉（`settleActorPlan`），这里只补后续作业。
@@ -330,7 +328,7 @@ export type ActorTurnOutput = {
   stage?: { id: string; name: string };
   state: GameStateSlice;
   messageCursor: number;
-  death?: DeathSettlement[];
+  death?: DeathReport[];
   deathTasks?: DeathTaskState[];
   /** 台词被审核挡下的那部分：`plan` 里已经没有它们。只有玩家提交的回合会填。 */
   dialogueBlocked?: ActorTurnResult["dialogueBlocked"];
@@ -452,10 +450,10 @@ function releaseAdvances(keys: readonly string[]): void {
 }
 
 /**
- * 把已宣布、还没入过队的死亡交给独立作业。
+ * 把已宣布、还没入队的死亡交给独立作业；入队失败不影响已经落账的回合。
  *
- * 不只本次 result：上次进程在「宣布成功、作业入队之前」断掉时，任务会留在 declared，
- * 这里按「这一局有没有这个死者的死亡作业」补推，不重跑已入队或已失败的收尾。
+ * 扫的是任务表而不是本次 result：上次进程在「宣布成功、入队之前」断掉时，
+ * 任务会留在 declared，这里补推。
  */
 async function dispatchDeathTasks(
   db: Database,
@@ -466,20 +464,13 @@ async function dispatchDeathTasks(
   if (dispatch !== "job") {
     return;
   }
-  const enqueued = new Set(
-    (await new JobStore(db).listRecords({ gameId, kinds: [DEATH_JOB] })).map(
-      (record) => record.serializationKey,
-    ),
-  );
-  for (const task of await listDeathTasks(db, gameId, { includeFinished: false })) {
-    if (task.status !== "declared" || enqueued.has(deathSerializationKey(gameId, task.actorId))) {
-      continue;
+  try {
+    const jobs = await enqueueDeathTasks(db, gameId);
+    if (jobs.length > 0) {
+      logger?.info("死亡收尾已入队", { gameId, count: jobs.length });
     }
-    try {
-      await enqueueDeathJob(db, task.gameId, task.actorId);
-    } catch (error) {
-      logger?.warn(`死亡收尾入队失败: ${task.actorName}`, error);
-    }
+  } catch (error) {
+    logger?.warn("死亡收尾入队失败", error);
   }
 }
 
@@ -534,6 +525,7 @@ export async function advanceAgentTurns(
     ...(services.logger === undefined ? {} : { logger: services.logger }),
     ...(services.onStep === undefined ? {} : { onStep: services.onStep }),
     ...(services.deathDispatch === undefined ? {} : { deathDispatch: services.deathDispatch }),
+    ...(services.drop === undefined ? {} : { drop: services.drop }),
   };
   const game = await getGameMeta(db, gameRef);
   await assertExpectedVersion(db, gameRef, input.expectedVersion);
@@ -612,9 +604,8 @@ export async function passTurn(
     // DOT 可能在这个空回合里打死人；动作回合由 settleActorPlan 的死亡阶段接手，
     // 空回合没有那一步，这里补一次宣布，并把尸体外观/掉落交给 death 作业。
     if (status?.alive === false) {
-      await settleDeathsForAction(db, state.game.id, {
+      await declareDeathsForAction(db, state.game.id, {
         trigger: { actorId: actor.id, actorName: actor.name, killed: [] },
-        dispatch: "job",
       });
       await dispatchDeathTasks(db, state.game.id, undefined, "job");
       continue;
@@ -802,15 +793,15 @@ export async function advanceAppearance(
  * 维护入口：同步逐人收尾本局所有 hp 归零且未宣布的 actor
  * （宣布 → 情景条件 → 尸体外观 → 掉落）。
  *
- * 走作业的编排路径是 `settleDeathsForAction`；`service` 不给时只宣布，后三段跳过。
+ * 走作业的编排路径是 `declareDeathsForAction` + `dispatchDeathTasks`；`service` 不给时只宣布。
  */
 export async function settleDeaths(
   db: Database,
   gameRef: string,
-  options: DeathSettlementOptions = {},
-): Promise<{ deaths: DeathSettlement[] }> {
+  options: SettleDeathTaskOptions = {},
+): Promise<{ deaths: DeathReport[] }> {
   const game = await getGameMeta(db, gameRef);
-  const deaths: DeathSettlement[] = [];
+  const deaths: DeathReport[] = [];
   for (const actor of await prepareDeathsToSettle(db, game.id)) {
     const opened = await declareIntoTask(
       db,
@@ -819,17 +810,17 @@ export async function settleDeaths(
       { gameId: game.id, actorId: actor.id, actorName: actor.name, stageId: actor.stageId },
       options,
     );
-    if (opened.settlement.declared) {
+    if (opened.report.declaration.declared) {
       const settled = await settleDeathTask(db, game.id, actor.id, {
         ...(options.service === undefined ? {} : { service: options.service }),
         ...(options.logger ? { logger: options.logger } : {}),
         ...(options.trace ? { trace: options.trace } : {}),
       });
       if (settled.work !== undefined) {
-        applyDeathWork(opened.settlement, settled.work);
+        applyDeathWork(opened.report, settled.work);
       }
     }
-    deaths.push(opened.settlement);
+    deaths.push(opened.report);
   }
   return { deaths };
 }

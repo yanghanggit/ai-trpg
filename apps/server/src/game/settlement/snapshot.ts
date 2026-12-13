@@ -39,6 +39,6 @@ export async function buildActorSnapshot(input: BuildActorSnapshotInput): Promis
     stats: readout.stats,
     hp: input.actor.hp,
     concealed: input.concealed,
-    deathFinalized: input.actor.deathSettledAt !== null,
+    deathDeclared: input.actor.deathDeclaredAt !== null,
   };
 }

@@ -21,7 +21,7 @@ export type ActorSnapshot = Readonly<{
   /** 动作发生前的隐匿状态：快照必须在现身之前生成。 */
   concealed: boolean;
   /** 死亡是否已宣布；治疗只认这个标记，不认 `hp`。 */
-  deathFinalized: boolean;
+  deathDeclared: boolean;
 }>;
 
 export type ItemSnapshot = Readonly<{

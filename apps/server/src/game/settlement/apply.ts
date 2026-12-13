@@ -151,8 +151,8 @@ async function writeHeal(input: {
   if (result.status === "missing") {
     throw new Error(`目标不存在: ${healed.name}`);
   }
-  // 已收尾的死者拒绝治疗；满血时 healedHp 为 0，不值得写一条「恢复了 0 点」。
-  if (result.status === "death-settled" || result.healedHp === 0) {
+  // 已宣布死亡的死者拒绝治疗；满血时 healedHp 为 0，不值得写一条「恢复了 0 点」。
+  if (result.status === "death-declared" || result.healedHp === 0) {
     return "";
   }
 

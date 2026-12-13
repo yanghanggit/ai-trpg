@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import type { Database } from "../db/pool";
+import { getGameMeta, listDeathTasks } from "../game";
 import {
   defineJob,
   type JobContext,
@@ -104,4 +105,37 @@ export async function enqueueDeathJob(
     }
     throw error;
   }
+}
+
+/**
+ * 入队已宣布的死亡收尾：一个死者一个作业，`actors` 空表示这一局所有人。
+ *
+ * 入过队的不再推——收尾至多一次，作业失败也不重跑。返回真正新入队的那些。
+ */
+export async function enqueueDeathTasks(
+  db: Database,
+  gameRef: string,
+  actors: readonly string[] = [],
+): Promise<JobSnapshot[]> {
+  const game = await getGameMeta(db, gameRef);
+  const wanted = new Set(actors);
+  const queued = new Set(
+    (await new JobStore(db).listRecords({ gameId: game.id, kinds: [DEATH_JOB] })).map(
+      (record) => record.serializationKey,
+    ),
+  );
+  const jobs: JobSnapshot[] = [];
+  for (const task of await listDeathTasks(db, game.id, { includeFinished: false })) {
+    if (task.status !== "declared" || (wanted.size > 0 && !wanted.has(task.actorName))) {
+      continue;
+    }
+    if (queued.has(deathSerializationKey(game.id, task.actorId))) {
+      continue;
+    }
+    const job = await enqueueDeathJob(db, game.id, task.actorId);
+    if (job !== null) {
+      jobs.push(job);
+    }
+  }
+  return jobs;
 }

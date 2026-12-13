@@ -29,6 +29,7 @@ import {
   deleteGameOp,
   enqueueActorTurn,
   enqueueAppearanceJobs,
+  enqueueDeathTasks,
   enqueuePlayerTurn,
   enqueueStageTurn,
   enqueueStoryJob,
@@ -78,7 +79,7 @@ import {
   gameMessageSchema,
   viewerActionSchema,
 } from "./schemas/client-view";
-import { deathTaskListSchema } from "./schemas/death-tasks";
+import { deathReportSchema, deathTaskListSchema } from "./schemas/death-tasks";
 import { gameGraphSchema } from "./schemas/graph";
 import { jobsOverviewSchema, turnJobSchema } from "./schemas/jobs";
 import { gameMemorySchema, gameProbeSchema } from "./schemas/memory";
@@ -1169,13 +1170,38 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           tags: ["turns"],
           summary: "同步补跑：对每个未宣布的死者跑一次完整死亡收尾",
           params: gameParams,
-          response: { 200: z.object({ deaths: z.array(z.unknown()) }) },
+          response: { 200: z.object({ deaths: z.array(deathReportSchema) }) },
         },
       },
       async (request) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         return settleDeaths(db(), request.params.game, { ...services(), logger: request.log });
+      },
+    );
+
+    app.post(
+      "/games/:game/turns/deaths/jobs",
+      {
+        schema: {
+          tags: ["turns"],
+          summary: "入队死亡收尾：一具尸体一个作业，立刻返回",
+          description:
+            "只对已宣布的死亡入队；宣布本身仍在触发它的行动回合内完成。不给 `actors` 就是这一局所有已宣布的死者。",
+          params: gameParams,
+          body: z.object({ actors: z.array(z.string().trim().min(1)).min(1).nullish() }).nullish(),
+          response: { 202: z.object({ jobs: z.array(turnJobSchema) }) },
+        },
+      },
+      async (request, reply) => {
+        const user = await requireUser(db(), request);
+        await requireGameAccess(db(), request.params.game, user);
+        const jobs = await enqueueDeathTasks(
+          db(),
+          request.params.game,
+          request.body?.actors ?? undefined,
+        );
+        return reply.code(202).send({ jobs: jobs.map((job) => toJobView(job)) });
       },
     );
 

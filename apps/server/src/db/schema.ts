@@ -256,8 +256,8 @@ export const actors = pgTable("actors", {
   stats: jsonb("stats").$type<Stats>().notNull(),
   /** 当前生命；与 stats 分开存，扣血只写这一列。`hp === 0` 即死亡，没有单独的死亡状态。 */
   hp: integer("hp").notNull(),
-  /** 死亡阶段已处理的时间；null 表示 `hp === 0` 但还没收尾。 */
-  deathSettledAt: timestamp("death_settled_at", { withTimezone: true }),
+  /** 认领并宣布的时刻；null 表示 `hp === 0` 但还没宣布。 */
+  deathDeclaredAt: timestamp("death_declared_at", { withTimezone: true }),
   /** 内容指认的主角（建局时冻结）；主角死亡只向 world 发一条通知，不改变生命周期。 */
   isDefaultPlayerActor: boolean("is_default_player_actor").notNull().default(false),
   /** 对旁人隐匿：不进入 actor 名单与被动观察；仍由自己行动。 */
@@ -664,7 +664,7 @@ export const actionOrderTurns = pgTable(
 /**
  * 死亡任务：一次死亡一条，记录触发它的动作与收尾进度。
  *
- * 死亡本身仍是 `actors.hp <= 0`；`actors.death_settled_at` 表示已宣布。
+ * 死亡本身仍是 `actors.hp <= 0`；`actors.death_declared_at` 表示已宣布。
  * `status` 只表达业务进度（待宣布 / 已宣布 / 终态），执行状态归 `jobs`。
  */
 export const deathTasks = pgTable(

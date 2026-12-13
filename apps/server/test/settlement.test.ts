@@ -13,7 +13,7 @@ const BASE: Stats = { maxHp: 10, strength: 0, wisdom: 0, agility: 0, damage: 0, 
 
 function snapshot(
   role: "initiator" | "affected",
-  facts: { damage?: number; block?: number; hp?: number; deathFinalized?: boolean },
+  facts: { damage?: number; block?: number; hp?: number; deathDeclared?: boolean },
 ): ActorSnapshot {
   return {
     role,
@@ -22,7 +22,7 @@ function snapshot(
     stats: { ...BASE, damage: facts.damage ?? 0, block: facts.block ?? 0 },
     hp: facts.hp ?? 10,
     concealed: false,
-    deathFinalized: facts.deathFinalized ?? false,
+    deathDeclared: facts.deathDeclared ?? false,
   };
 }
 
@@ -121,7 +121,7 @@ describe("settle", () => {
 
     const finalized = settle({
       action: "brawl",
-      initiator: snapshot("initiator", { damage: 10, deathFinalized: true }),
+      initiator: snapshot("initiator", { damage: 10, deathDeclared: true }),
       affected: snapshot("affected", { block: 0 }),
       rules,
       ambush: false,

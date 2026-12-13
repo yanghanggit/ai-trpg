@@ -159,7 +159,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       { inferenceService: service },
     );
     expect(declaredNames(hit.death ?? [])).toEqual(["提灯修士"]);
-    expect(hit.death?.[0]?.dropped).toEqual(["浸血的灰袍碎片"]);
+    expect(hit.death?.[0]?.settlement?.dropped).toEqual(["浸血的灰袍碎片"]);
     expect(failureReasons(hit.death ?? [], "drop")).toEqual([]);
     // 掉落是旁路：宪法就是死者自己的，不再另有一份职能文本；任务提示词只放本轮事实。
     expect(
@@ -280,7 +280,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       { inferenceService: service },
     );
     expect(declaredNames(hit.death ?? [])).toEqual(["提灯修士"]);
-    expect(hit.death?.[0]?.dropped).toEqual([]);
+    expect(hit.death?.[0]?.settlement?.dropped).toEqual([]);
     expect(failureReasons(hit.death ?? [], "drop")).toEqual([
       { actorName: "提灯修士", reason: expect.any(String) },
     ]);
@@ -299,7 +299,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     });
     const settlements = (await settleDeaths(handle.db, created.game.slug)).deaths;
     expect(declaredNames(settlements).length).toBeGreaterThan(0);
-    expect(settlements.flatMap(({ dropped }) => dropped)).toEqual([]);
+    expect(settlements.flatMap(({ settlement }) => settlement?.dropped ?? [])).toEqual([]);
     expect(failureReasons(settlements, "drop")).toEqual([]);
   });
 });

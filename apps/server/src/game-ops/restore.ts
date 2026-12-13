@@ -412,7 +412,7 @@ export async function restoreSnapshotOp(
           stats: toStats(actor.stats),
           hp: actor.hp,
           // 尸体在快照里已收过尾：不标这一位，分叉局会再演一遍。
-          deathSettledAt: actor.conditions.life === "dead" ? now : null,
+          deathDeclaredAt: actor.conditions.life === "dead" ? now : null,
           isDefaultPlayerActor: actor.isDefaultPlayerActor,
           concealed: actor.concealed,
           equipment: actor.equipment as EquipmentSlots,
