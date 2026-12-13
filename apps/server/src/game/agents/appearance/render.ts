@@ -21,6 +21,7 @@ export function llmAppearanceRenderer(deps: {
       const submitAppearanceTool = buildSubmitAppearanceTool();
 
       const loop = await agentLoop({
+        site: "appearance",
         name: context.actorName,
         inputMessage: input.task,
         messages: [{ type: "system", content: input.stylePack }],

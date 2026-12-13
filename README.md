@@ -69,6 +69,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 | `pnpm db:reset --yes` | 清空登记过的开发表                                            |
 | `pnpm db:demo`        | 迁移 + 重置 + 示例 demo 数据                                  |
 | `pnpm check:names`    | 检查内置内容包或某一局的名字冲突（`--game <id\|slug>`）       |
+| `pnpm prompts:list`   | 列出进模型上下文的提示词站点；`--check` 核对登记表与源码      |
 | `pnpm build`          | 生产构建（服务端 + Web）                                      |
 | `pnpm screenshot`     | 截图前端页面（需先启动 dev，依赖本机 Chrome）                 |
 | `pnpm clean:dev`      | 清理开发期临时目录，默认只预览，加 `--yes` 才删               |

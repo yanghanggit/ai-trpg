@@ -7,6 +7,7 @@ import { ChatCompletionRequest, ChatCompletionResult } from "../src/llm/types";
 function request(label: string): ChatCompletionRequest {
   return new ChatCompletionRequest({
     label,
+    site: "test",
     inputMessage: "ping",
     messages: [{ type: "system", content: "sys" }],
   });

@@ -61,6 +61,7 @@ export async function runWorldTurn(
 
   const maxRounds = options.maxRounds ?? DEFAULT_WORLD_MAX_ROUNDS;
   const loop = await agentLoop({
+    site: "world-turn",
     name: state.world.name,
     inputMessage: buildWorldTurnInput(state, maxRounds),
     messages: memory.messages,

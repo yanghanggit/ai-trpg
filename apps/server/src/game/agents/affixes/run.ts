@@ -116,6 +116,7 @@ async function evaluateAffix(
   const operations: AffixOperation[] = [];
   let submitted = false;
   const loop = await agentLoop({
+    site: "affixes",
     name: `${item.name}词缀`,
     inputMessage: buildAffixPrompt({
       actorName: actor.name,

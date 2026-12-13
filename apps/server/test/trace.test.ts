@@ -139,6 +139,7 @@ describe("trace", () => {
       event: "llm_call",
       round: 1,
       label: "守烬人",
+      site: "actor-turn",
       settings: {
         model: "test",
         thinking: false,

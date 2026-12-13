@@ -93,6 +93,11 @@ export function isToolMessage(message: ChatMessage): message is ToolMessage {
 
 export type ChatCompletionRequestInit = {
   label: string;
+  /**
+   * 站点名：这次请求用的是哪段提示词。闭集在 `dev/prompt-sites.ts`，
+   * 与 `label`（认人的名字）分工，所以同一个角色能被多个站点驱动。
+   */
+  site: string;
   inputMessage: string;
   messages: readonly ChatMessage[];
   model?: string;
@@ -111,6 +116,7 @@ export type ChatCompletionRequestInit = {
 /** 不可变值对象；构造时显式校验，失败抛 TypeError / RangeError。 */
 export class ChatCompletionRequest {
   readonly label: string;
+  readonly site: string;
   readonly inputMessage: string;
   readonly messages: readonly ChatMessage[];
   readonly model: string | undefined;
@@ -126,6 +132,9 @@ export class ChatCompletionRequest {
   constructor(init: ChatCompletionRequestInit) {
     if (init.label.length === 0) {
       throw new TypeError("label 不能为空");
+    }
+    if (init.site.length === 0) {
+      throw new TypeError("site 不能为空");
     }
     const tools = init.tools ?? [];
     if (init.inputMessage.length === 0 && tools.length === 0) {
@@ -148,6 +157,7 @@ export class ChatCompletionRequest {
     }
 
     this.label = init.label;
+    this.site = init.site;
     this.inputMessage = init.inputMessage;
     this.messages = init.messages;
     this.model = init.model;

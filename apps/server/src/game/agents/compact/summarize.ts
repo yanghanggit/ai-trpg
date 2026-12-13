@@ -22,6 +22,7 @@ export async function summarizeMemory(
   }
   const result = await service.complete(
     new ChatCompletionRequest({
+      site: "compact",
       label: `compact:${owner.ownerType}:${owner.name}`,
       inputMessage: buildCompactionInput(owner, transcript),
       messages: [{ type: "system", content: buildCompactSystemPrompt(world, owner.ownerType) }],

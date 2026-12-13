@@ -76,6 +76,7 @@ export async function runStageTurn(
   );
 
   const loop = await agentLoop({
+    site: "stage-turn",
     name: stage.name,
     inputMessage: renderStageTurnInput(context),
     messages: memory.messages,

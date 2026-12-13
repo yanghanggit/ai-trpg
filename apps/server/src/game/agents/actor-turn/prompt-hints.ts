@@ -66,6 +66,14 @@ const inspectHint: Hint = (context) => {
 /** 顺序即提示词的顺序；空提示自然消失。 */
 const HINTS: readonly Hint[] = [knowledgeHint, identityHint, unarmedHint, inspectHint];
 
+/** 最后一轮的临时提示：拼在本次 inputMessage 上，不进记忆。 */
+export function buildFinalRoundHint(finishTurn: string): string {
+  return [
+    "# 最后一轮",
+    `这是本回合最后一次推理机会，本次回复之后本轮结束。已决定做什么，就在这次回复里同时调用动作工具与 ${finishTurn}；仍需信息就在这次回复里一并调完只读工具并立即收尾，不要再留到下一轮。`,
+  ].join("\n");
+}
+
 /** 把本轮适用的提示按固定顺序各占一行；没有一条适用时返回空串。 */
 export function renderHints(context: ActorTurnContext): string {
   return HINTS.map((hint) => hint(context))

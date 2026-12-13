@@ -43,6 +43,7 @@ function makeClient(
 function makeRequest(overrides: Partial<ChatCompletionRequestInit> = {}): ChatCompletionRequest {
   return new ChatCompletionRequest({
     label: "test",
+    site: "test",
     inputMessage: "ping",
     messages: [{ type: "system", content: "sys" }],
     ...overrides,

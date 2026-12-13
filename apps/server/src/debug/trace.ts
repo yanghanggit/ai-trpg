@@ -92,6 +92,8 @@ export type TraceEvent =
       attempt?: number;
       loopId?: string;
       label: string;
+      /** 站点名，指哪段提示词。 */
+      site: string;
       /** 这次请求实际使用的生成参数；model 为空表示由 provider 取默认值。 */
       settings: {
         model: string | null;
@@ -732,7 +734,7 @@ export function renderTurnText(events: readonly TraceLine[]): string {
         const attempt = line.attempt === undefined ? "" : `（第 ${line.attempt} 次尝试）`;
         out.push(
           "",
-          `## 第 ${line.round} 轮 LLM 请求${attempt}`,
+          `## 第 ${line.round} 轮 LLM 请求 · ${line.site}${attempt}`,
           "",
           settingsText(line.settings),
           "",

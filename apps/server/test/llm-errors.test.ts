@@ -13,6 +13,7 @@ function makeRequest(
 ) {
   return new ChatCompletionRequest({
     label: "t",
+    site: "test",
     inputMessage: "ping",
     messages: [{ type: "system", content: "sys" }],
     ...overrides,

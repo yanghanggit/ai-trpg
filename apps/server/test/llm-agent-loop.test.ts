@@ -92,6 +92,7 @@ describe("agentLoop", () => {
     );
 
     await agentLoop({
+      site: "test",
       name: "weather",
       inputMessage: "北京天气怎么样？",
       messages: [systemMessage()],
@@ -125,6 +126,7 @@ describe("agentLoop", () => {
     const messages: ChatMessage[] = [systemMessage()];
 
     const result = await agentLoop({
+      site: "test",
       name: "weather",
       inputMessage: "北京天气怎么样？",
       messages,
@@ -177,6 +179,7 @@ describe("agentLoop", () => {
     );
 
     const result = await agentLoop({
+      site: "test",
       name: "terminal",
       inputMessage: "提交结果",
       messages: [systemMessage()],
@@ -201,6 +204,7 @@ describe("agentLoop", () => {
     );
 
     const result = await agentLoop({
+      site: "test",
       name: "terminal-fail",
       inputMessage: "提交结果",
       messages: [systemMessage()],
@@ -224,6 +228,7 @@ describe("agentLoop", () => {
     );
 
     const result = await agentLoop({
+      site: "test",
       name: "max-rounds",
       inputMessage: "查天气",
       messages: [systemMessage()],
@@ -248,6 +253,7 @@ describe("agentLoop", () => {
     const messages: ChatMessage[] = [systemMessage()];
 
     const result = await agentLoop({
+      site: "test",
       name: "final-round-hint",
       inputMessage: "查天气",
       messages,
@@ -281,6 +287,7 @@ describe("agentLoop", () => {
     const messages: ChatMessage[] = [systemMessage()];
 
     const result = await agentLoop({
+      site: "test",
       name: "tool-errors",
       inputMessage: "试试工具",
       messages,
@@ -305,6 +312,7 @@ describe("agentLoop", () => {
     const { service } = scriptedService((request) => completion(request, { content: "hi" }));
 
     const result = await agentLoop({
+      site: "test",
       name: "copy",
       inputMessage: "hello",
       messages: original,
@@ -331,6 +339,7 @@ describe("agentLoop", () => {
     );
 
     const result = await agentLoop({
+      site: "test",
       name: "retry",
       inputMessage: "ping",
       messages: [systemMessage()],
@@ -357,6 +366,7 @@ describe("agentLoop", () => {
     const messages: ChatMessage[] = [systemMessage()];
 
     const result = await agentLoop({
+      site: "test",
       name: "in-place-retry",
       inputMessage: "ping",
       messages,
@@ -383,6 +393,7 @@ describe("agentLoop", () => {
     );
 
     const result = await agentLoop({
+      site: "test",
       name: "non-retryable",
       inputMessage: "ping",
       messages: [systemMessage()],
@@ -408,6 +419,7 @@ describe("agentLoop", () => {
     );
 
     const result = await agentLoop({
+      site: "test",
       name: "retry-exhausted",
       inputMessage: "ping",
       messages: [systemMessage()],
@@ -429,6 +441,7 @@ describe("agentLoop", () => {
     const { calls, service } = scriptedService((request) => completion(request, { content: "ok" }));
 
     await agentLoop({
+      site: "test",
       name: "timeout",
       inputMessage: "ping",
       messages: [systemMessage()],

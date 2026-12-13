@@ -36,6 +36,7 @@ export async function runProbe(
 
   const result = await options.service.complete(
     new ChatCompletionRequest({
+      site: "probe",
       label: `probe:${owner.ownerType}:${owner.name}`,
       inputMessage: buildProbeInput(question),
       messages: [...memory.messages],

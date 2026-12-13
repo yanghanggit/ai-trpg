@@ -87,6 +87,7 @@ function request(
   extra: Partial<ConstructorParameters<typeof ChatCompletionRequest>[0]> = {},
 ): ChatCompletionRequest {
   return new ChatCompletionRequest({
+    site: "smoke:deepseek",
     label,
     inputMessage,
     messages: [SYSTEM],
@@ -210,6 +211,7 @@ async function testToolFullRound(client: DeepSeekClient): Promise<void> {
 
   const second = await client.complete(
     new ChatCompletionRequest({
+      site: "smoke:deepseek",
       label: "tool_round2",
       inputMessage: "",
       messages: history,
@@ -228,6 +230,7 @@ async function testAgentLoop(client: DeepSeekClient): Promise<void> {
   const messages: ChatMessage[] = [SYSTEM];
   const result = await agentLoop({
     name: "tool_think",
+    site: "smoke:deepseek",
     inputMessage: "广州今天天气怎么样？适合出门吗？",
     messages,
     tools: [WEATHER_TOOL],

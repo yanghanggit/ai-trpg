@@ -98,6 +98,7 @@ export async function settleAgentStatusEffects(
   let submitted = false;
 
   const loop = await agentLoop({
+    site: "effect-settlement",
     name: `${actor.name}状态效果`,
     inputMessage: buildEffectSettlementPrompt({
       actorName: actor.name,

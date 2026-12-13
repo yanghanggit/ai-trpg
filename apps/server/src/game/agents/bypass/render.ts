@@ -20,6 +20,7 @@ export async function renderWithMemory<T>(
   let submitted: T | null = null;
 
   const loop = await agentLoop({
+    site: "bypass",
     name: target.actor.name,
     inputMessage: task.inputMessage,
     messages: target.memory.messages,

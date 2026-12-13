@@ -51,6 +51,7 @@ export async function runStory(
   const submitStoryTool = buildSubmitStoryTool();
 
   const loop = await agentLoop({
+    site: "story",
     name: "story",
     inputMessage: buildStoryInput(state, memories),
     messages: [{ type: "system", content: buildStorySystemPrompt(state.world) }],

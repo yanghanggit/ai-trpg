@@ -33,6 +33,7 @@
     "agent:game": "pnpm -C apps/server exec tsx scripts/agent-game.ts",
     "agent:api": "pnpm -C apps/server exec tsx scripts/agent-api.ts",
     "audit:prompts": "pnpm --filter @ai-trpg/server audit:prompts",
+    "prompts:list": "pnpm -C apps/server exec tsx scripts/prompt-sites.ts",
     "verify": "pnpm install && pnpm gen:api && pnpm typecheck && pnpm lint && pnpm test:run && pnpm build",
     "pipeline": "pnpm verify && pnpm dev",
     "check:ports": "node scripts/check-ports.mjs",

@@ -1,0 +1,270 @@
+/**
+ * 提示词站点登记：哪些文本会进模型上下文。
+ *
+ * 单位是「一次请求从哪发起」，所以片段（`renderTask`、`renderHints`）不单独登记。
+ * 层见 `docs/agents.md` 的「Prompt 分层」。`Record` 只保证这张表自己穷尽，
+ * 与代码的双向包含由 `test/prompt-sites.test.ts` 守。
+ */
+
+export const PROMPT_SITE_KEYS = [
+  "actor-turn",
+  "stage-turn",
+  "world-turn",
+  "story",
+  "affixes",
+  "appearance",
+  "effect-settlement",
+  "bypass",
+  "probe",
+  "compact",
+  "dialogue-audit",
+  "prompt-audit",
+] as const;
+
+export type PromptSiteKey = (typeof PROMPT_SITE_KEYS)[number];
+
+/** 注入文本进谁的上下文。 */
+export type PromptTarget = "actor" | "stage" | "world" | "framework";
+
+/** 通用回路的一种任务：任务文本由调用方给。 */
+export type PromptTaskSource = {
+  /** 任务提示词的构建符号。 */
+  task: string;
+  /** 任务文本装配的位置。 */
+  builtAt: string;
+  tools?: string;
+};
+
+export type PromptSite = {
+  /** 本轮任务提示词的构建符号；与 `tasks` 二选一。 */
+  task?: string;
+  /** 任务文本在 `messages` 里，`inputMessage` 只是标签。 */
+  taskInMessages?: boolean;
+  /** 宪法 / 风格包的构建符号。 */
+  system?: string;
+  /** 工具定义所在模块；逐 builder 的覆盖归 `test/tool-naming.test.ts`。 */
+  tools?: string;
+  /** 发起这次请求的位置。 */
+  consumer: string;
+  /** 通用回路的调用方；有它时 `consumer` 是回路本身。 */
+  consumers?: readonly string[];
+  /** 通用回路的任务来源；有它时 `task` 为空。 */
+  tasks?: readonly PromptTaskSource[];
+  /** 不需要自带 `task` / `system` 的原因。 */
+  note?: string;
+};
+
+const AGENT = "src/game/agents";
+
+export const PROMPT_SITES: Record<PromptSiteKey, PromptSite> = {
+  "actor-turn": {
+    task: `${AGENT}/actor-turn/prompt.ts:renderActorTurnInput`,
+    system: "src/game/memory/prompts.ts:buildActorSystemPrompt",
+    tools: `${AGENT}/actor-turn/tools.ts`,
+    consumer: `${AGENT}/actor-turn/turn.ts:runActorTurn`,
+  },
+  "stage-turn": {
+    task: `${AGENT}/stage-turn/prompt.ts:renderStageTurnInput`,
+    system: "src/game/memory/prompts.ts:buildStageSystemPrompt",
+    tools: `${AGENT}/stage-turn/toolkit.ts`,
+    consumer: `${AGENT}/stage-turn/turn.ts:runStageTurn`,
+  },
+  "world-turn": {
+    task: `${AGENT}/world-turn/prompt.ts:buildWorldTurnInput`,
+    system: "src/game/memory/prompts.ts:buildWorldSystemPrompt",
+    tools: `${AGENT}/world-turn/tools.ts`,
+    consumer: `${AGENT}/world-turn/turn.ts:runWorldTurn`,
+  },
+  story: {
+    task: `${AGENT}/story/prompt.ts:buildStoryInput`,
+    system: `${AGENT}/story/prompt.ts:buildStorySystemPrompt`,
+    tools: `${AGENT}/story/tools.ts`,
+    consumer: `${AGENT}/story/turn.ts:runStory`,
+  },
+  affixes: {
+    task: `${AGENT}/affixes/prompt.ts:buildAffixPrompt`,
+    system: `${AGENT}/affixes/prompt.ts:buildAffixSystemPrompt`,
+    tools: `${AGENT}/affixes/tools.ts`,
+    consumer: `${AGENT}/affixes/run.ts:evaluateAffix`,
+  },
+  appearance: {
+    tasks: [
+      {
+        task: `${AGENT}/appearance/prompt.ts:buildAppearanceFormula`,
+        builtAt: `${AGENT}/appearance/subject.ts:loadAppearanceSubject`,
+        tools: `${AGENT}/appearance/prompt.ts`,
+      },
+    ],
+    system: `${AGENT}/appearance/style.ts:buildAppearanceStylePrompt`,
+    consumer: `${AGENT}/appearance/render.ts:llmAppearanceRenderer`,
+    note: "渲染器只收样式包与公式，输入由 subject 装配后传入",
+  },
+  "effect-settlement": {
+    task: `${AGENT}/effect-settlement/prompt.ts:buildEffectSettlementPrompt`,
+    system: `${AGENT}/effect-settlement/prompt.ts:EFFECT_SETTLEMENT_SYSTEM_PROMPT`,
+    tools: `${AGENT}/effect-settlement/tools.ts`,
+    consumer: `${AGENT}/effect-settlement/run.ts:settleAgentStatusEffects`,
+  },
+  bypass: {
+    consumers: [
+      `${AGENT}/conditions/task.ts:runConditionsTask`,
+      `${AGENT}/death/drop.ts:dropCorpseMaterials`,
+    ],
+    tasks: [
+      {
+        task: `${AGENT}/death/drop.ts:buildDropInput`,
+        builtAt: `${AGENT}/death/drop.ts:dropCorpseMaterials`,
+        tools: `${AGENT}/death/drop-materials.ts`,
+      },
+      {
+        task: `${AGENT}/death/death-conditions.ts:buildDeathConditionInput`,
+        builtAt: `${AGENT}/death/death-conditions.ts:refreshDeathConditions`,
+        tools: `${AGENT}/conditions/tool.ts`,
+      },
+    ],
+    consumer: `${AGENT}/bypass/render.ts:renderWithMemory`,
+    note: "旁路共用回路：任务文本由调用方给，system 沿用当事人记忆里的宪法",
+  },
+  probe: {
+    task: `${AGENT}/probe/prompt.ts:buildProbeInput`,
+    consumer: `${AGENT}/probe/turn.ts:runProbe`,
+    note: "探针不新建宪法：system 沿用被问的那个实体的记忆",
+  },
+  compact: {
+    task: `${AGENT}/compact/prompt.ts:buildCompactionInput`,
+    system: `${AGENT}/compact/prompt.ts:buildCompactSystemPrompt`,
+    consumer: `${AGENT}/compact/summarize.ts:summarizeMemory`,
+  },
+  "dialogue-audit": {
+    task: `${AGENT}/dialogue-audit/prompt.ts:buildAuditMessage`,
+    taskInMessages: true,
+    system: `${AGENT}/dialogue-audit/prompt.ts:buildDialogueAuditSystemPrompt`,
+    tools: `${AGENT}/dialogue-audit/prompt.ts`,
+    consumer: `${AGENT}/dialogue-audit/judge.ts:createDeepSeekDialogueJudge`,
+    note: "inputMessage 只是请求标签，待审台词在 human 消息里",
+  },
+  "prompt-audit": {
+    task: "src/dev/prompt-audit.ts:renderAuditInput",
+    system: "src/dev/prompt-audit.ts:AUDIT_SYSTEM_PROMPT",
+    consumer: "src/dev/prompt-audit.ts:buildAuditRequest",
+  },
+};
+
+export type PromptInjection = {
+  /** `file:export`：注入文本的构建符号，或生成它的唯一通道。 */
+  entry: string;
+  targets: readonly PromptTarget[];
+  note: string;
+};
+
+/**
+ * 运行时注入的文本：写进记忆或拼在回合尾，不在某次请求的构造点上。
+ * 它和 `task` / `system` 一样会进模型上下文，所以也要登记；差别只在时机。
+ */
+export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
+  {
+    entry: "src/game/memory/prompts.ts:buildActorOpeningBriefing",
+    targets: ["actor"],
+    note: "开局简报，写进 actor memory 的第一条",
+  },
+  {
+    entry: "src/game/memory/prompts.ts:buildActorOpeningObservation",
+    targets: ["actor"],
+    note: "开局处境快照，写进 actor memory 的第一条",
+  },
+  {
+    entry: "src/game/memory/prompts.ts:buildStageOpeningBriefing",
+    targets: ["stage"],
+    note: "开场简报，写进 stage memory 的第一条",
+  },
+  {
+    entry: "src/game/memory/prompts.ts:buildStageOpeningSnapshot",
+    targets: ["stage"],
+    note: "开局舞台基线，写进 stage memory 的第一条",
+  },
+  {
+    entry: "src/game/memory/world-channel.ts:appendWorldNotification",
+    targets: ["world"],
+    note: "舞台上报，带「来自舞台的通知」标题写进 world memory",
+  },
+  {
+    entry: "src/game/memory/world-channel.ts:appendStageDirective",
+    targets: ["stage"],
+    note: "世界裁决，带「世界裁决」标题写进 stage memory",
+  },
+  {
+    entry: "src/game/agents/actor-turn/prompt-hints.ts:buildFinalRoundHint",
+    targets: ["actor"],
+    note: "最后一轮的临时提示，拼在本次 inputMessage 上、不进记忆",
+  },
+  {
+    entry: "src/llm/agent-loop.ts:buildTerminalNudge",
+    targets: ["actor", "stage", "world", "framework"],
+    note: "模型没调用终止工具时的纠偏，所有 agent loop 共用",
+  },
+  {
+    entry: "src/game/kernel/observation-text/action.ts:renderEnvironmentChange",
+    targets: ["actor"],
+    note: "舞台环境变化的观察",
+  },
+  {
+    entry: "src/game/kernel/observation-text/action.ts:renderAction",
+    targets: ["actor"],
+    note: "动作与其反馈的观察",
+  },
+  {
+    entry: "src/game/kernel/observation-text/action.ts:effectChangeText",
+    targets: ["actor"],
+    note: "状态效果挂上时的句子",
+  },
+  {
+    entry: "src/game/kernel/observation-text/action.ts:effectRemovalText",
+    targets: ["actor"],
+    note: "状态效果消失时的句子",
+  },
+  {
+    entry: "src/game/kernel/observation-text/action.ts:appearanceChangeText",
+    targets: ["actor"],
+    note: "外观变化时的句子",
+  },
+  {
+    entry: "src/game/kernel/observation-text/action.ts:renderAppearanceChange",
+    targets: ["actor"],
+    note: "外观变化的观察",
+  },
+  {
+    entry: "src/game/kernel/observation-text/communication.ts:renderCall",
+    targets: ["actor"],
+    note: "传话的观察",
+  },
+  {
+    entry: "src/game/kernel/observation-text/communication.ts:renderCommunication",
+    targets: ["actor"],
+    note: "对话与喊话的观察",
+  },
+  {
+    entry: "src/game/kernel/observation-text/damage.ts:damageActionText",
+    targets: ["actor"],
+    note: "伤害动作的短语，由攻击方式锁定",
+  },
+  {
+    entry: "src/game/kernel/observation-text/damage.ts:renderDamage",
+    targets: ["actor"],
+    note: "受伤的观察，按观察者视角分流",
+  },
+  {
+    entry: "src/game/kernel/observation-text/items.ts:renderInspect",
+    targets: ["actor"],
+    note: "查看的观察，目标与旁观者各一份",
+  },
+  {
+    entry: "src/game/kernel/observation-text/items.ts:renderItemEvent",
+    targets: ["actor"],
+    note: "道具交接、使用与被窃取的观察",
+  },
+  {
+    entry: "src/game/kernel/observation-text/text.ts:withAppearances",
+    targets: ["actor"],
+    note: "观察末尾另起一行的外观，认知隔离靠它",
+  },
+];

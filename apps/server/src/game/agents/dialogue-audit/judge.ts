@@ -34,6 +34,7 @@ export function createDeepSeekDialogueJudge(
 ): DialogueJudge {
   return async (input) => {
     const request = new ChatCompletionRequest({
+      site: "dialogue-audit",
       label: "dialogue-audit",
       inputMessage: `dialogue-audit:${input.lines.map((line) => line.actionKind).join("+")}`,
       messages: [

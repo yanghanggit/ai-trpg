@@ -39,6 +39,8 @@ export type ToolHandler = (args: Record<string, unknown>) => unknown | Promise<u
 
 export type AgentLoopOptions = {
   name: string;
+  /** 站点名，随请求进轨迹。 */
+  site: string;
   inputMessage: string;
   /** 有状态的消息历史；默认原地追加。 */
   messages: ChatMessage[];
@@ -177,7 +179,7 @@ class LoopSpanTracker {
   }
 }
 
-function buildTerminalNudge(terminalTools: readonly ToolDefinition[]): string {
+export function buildTerminalNudge(terminalTools: readonly ToolDefinition[]): string {
   const names = terminalTools.map((tool) => tool.function.name).join("、");
   return `你尚未调用要求的终止工具（${names}）就结束了回复。请勿以普通文本直接作答，必须通过工具调用提交最终结果；如仍需读取或写入数据，请先完成相应工具调用，最后再调用终止工具提交。`;
 }
@@ -210,6 +212,7 @@ function sleep(ms: number): Promise<void> {
 export async function agentLoop(options: AgentLoopOptions): Promise<AgentLoopResult> {
   const {
     name,
+    site,
     inputMessage,
     messages,
     tools,
@@ -263,6 +266,7 @@ export async function agentLoop(options: AgentLoopOptions): Promise<AgentLoopRes
 
       const request = new ChatCompletionRequest({
         label: name,
+        site,
         inputMessage: currentPrompt,
         messages: history,
         tools,
@@ -281,6 +285,7 @@ export async function agentLoop(options: AgentLoopOptions): Promise<AgentLoopRes
           ...attemptMark,
           ...(loopId === undefined ? {} : { loopId }),
           label: name,
+          site,
           settings: {
             model: request.model ?? null,
             thinking: request.thinking,
