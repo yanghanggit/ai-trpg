@@ -103,6 +103,36 @@ const hasExport = (node: ts.Node): boolean =>
   (ts.getModifiers(node)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ??
     false);
 
+/** 工具定义：`type: "function"` 且 `function.description` 写在同一处。 */
+function isToolDefinition(node: ts.ObjectLiteralExpression): boolean {
+  const type = propertyOf(node, "type")?.initializer;
+  const fn = propertyOf(node, "function")?.initializer;
+  return (
+    type !== undefined &&
+    ts.isStringLiteral(type) &&
+    type.text === "function" &&
+    fn !== undefined &&
+    ts.isObjectLiteralExpression(fn) &&
+    propertyOf(fn, "description") !== undefined
+  );
+}
+
+function hasToolDefinition(source: ts.SourceFile): boolean {
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    if (found) {
+      return;
+    }
+    if (ts.isObjectLiteralExpression(node) && isToolDefinition(node)) {
+      found = true;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return found;
+}
+
 /** 核对登记表与源码是否一一对应；`root` 传服务端根目录（`apps/server`）。 */
 export function checkPromptSites(
   root: string,
@@ -119,6 +149,10 @@ export function checkPromptSites(
     path: relative(path),
     source: ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true),
   }));
+  // 工具定义在哪：装配模块只引类型，靠这条与契约模块分开。
+  const toolFiles = new Set(
+    sources.filter(({ source }) => hasToolDefinition(source)).map(({ path }) => path),
+  );
 
   // 文件内 `const x = …` 的初值：`inputMessage: userContent` 要能追回 `renderAuditInput(…)`。
   const constants = new Map<string, string>();
@@ -277,6 +311,9 @@ export function checkPromptSites(
     }
     if (!allowed.test(file)) {
       problems.push(`${key}: ${layer} 不许放在 ${file}`);
+    }
+    if (layer.includes("tools") && !toolFiles.has(file)) {
+      problems.push(`${key}: ${layer} 指向的文件里没有工具定义（${file}）`);
     }
   };
   for (const [key, entry] of registered) {

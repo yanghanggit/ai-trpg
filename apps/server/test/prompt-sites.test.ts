@@ -44,11 +44,22 @@ describe("核对自己抓得住违规", () => {
     "",
   ].join("\n");
 
+  const TOOLS = [
+    "export function buildXTool(): ToolDefinition {",
+    "  return {",
+    '    type: "function",',
+    '    function: { name: "x", description: "做一件事。", parameters: { type: "object" } },',
+    "  };",
+    "}",
+    "",
+  ].join("\n");
+
   const REGISTRY: PromptSitesRegistry = {
     keys: ["x"],
     sites: {
       x: {
         task: "src/game/agents/x/prompt.ts:buildXInput",
+        tools: "src/game/agents/x/tools.ts",
         consumer: "src/game/agents/x/turn.ts:runX",
       },
     },
@@ -58,6 +69,7 @@ describe("核对自己抓得住违规", () => {
   function fixture(overrides: Record<string, string> = {}): string {
     const files: Record<string, string> = {
       "src/game/agents/x/prompt.ts": TASK,
+      "src/game/agents/x/tools.ts": TOOLS,
       "src/game/agents/x/turn.ts": TURN,
       ...overrides,
     };
@@ -120,6 +132,17 @@ describe("核对自己抓得住违规", () => {
       REGISTRY,
     ).problems;
     expect(problems).toContainEqual(expect.stringContaining("没有导出"));
+  });
+
+  it("tools 指向装配模块而不是定义", () => {
+    const problems = checkPromptSites(
+      fixture({
+        "src/game/agents/x/tools.ts":
+          'import type { ToolDefinition } from "../../../llm/types";\nexport type X = ToolDefinition;\n',
+      }),
+      REGISTRY,
+    ).problems;
+    expect(problems).toContainEqual(expect.stringContaining("没有工具定义"));
   });
 
   it("新增注入文本没登记", () => {

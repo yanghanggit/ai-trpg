@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -8,7 +9,11 @@ import {
   extractPromptSnippets,
   parseAuditResponse,
 } from "../src/dev/prompt-audit";
-import { isRegisteredPromptFile } from "../src/dev/prompt-sites";
+import {
+  isRegisteredPromptFile,
+  PROMPT_PROJECTION_MODULES,
+  PROMPT_TOOL_MODULE_DIRS,
+} from "../src/dev/prompt-sites";
 
 const SLOT = "$" + "{name}";
 const SOURCE = [
@@ -88,11 +93,18 @@ describe("审查取文范围", () => {
   const serverPathOf = (file: string): string =>
     relative(serverRoot, join(repoRoot, file)).split(sep).join("/");
 
-  it("动作工具的说明与拒因在范围内，引擎内部文案不在", () => {
+  it("动作工具的说明与拒因、状态文本投影在范围内，引擎内部文案不在", () => {
     expect(isRegisteredPromptFile("src/game/actions/say.ts")).toBe(true);
     expect(isRegisteredPromptFile("src/game/memory/prompts.ts")).toBe(true);
+    expect(isRegisteredPromptFile("src/game/route/describe.ts")).toBe(true);
     expect(isRegisteredPromptFile("src/game/persistence/appearances.ts")).toBe(false);
     expect(isRegisteredPromptFile("src/game/settle-plan/index.ts")).toBe(false);
+  });
+
+  it("补登记的目录与文件都真实存在", () => {
+    for (const path of [...PROMPT_TOOL_MODULE_DIRS, ...PROMPT_PROJECTION_MODULES]) {
+      expect(existsSync(join(serverRoot, path)), path).toBe(true);
+    }
   });
 
   it("真实源码里两类文件都被分开：工具描述进来、落账内部文案出去", () => {
@@ -101,6 +113,7 @@ describe("审查取文范围", () => {
       .map((snippet) => snippet.file);
 
     expect(kept).toContain("apps/server/src/game/actions/say.ts");
+    expect(kept).toContain("apps/server/src/game/route/describe.ts");
     expect(kept).toContain("apps/server/src/game/agents/actor-turn/tools.ts");
     expect(kept).not.toContain("apps/server/src/game/persistence/appearances.ts");
     expect(kept).not.toContain("apps/server/src/game/settle-plan/index.ts");

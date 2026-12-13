@@ -44,7 +44,7 @@ export type PromptSite = {
   taskInMessages?: boolean;
   /** 宪法 / 风格包的构建符号。 */
   system?: string;
-  /** 工具定义所在模块；逐 builder 的覆盖归 `test/tool-naming.test.ts`。 */
+  /** 工具定义所在模块（装配层不算，核对时会验文件里确有定义）；逐 builder 的命名归 `test/tool-naming.test.ts`。 */
   tools?: string;
   /** 发起这次请求的位置。 */
   consumer: string;
@@ -277,6 +277,18 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
  */
 export const PROMPT_TOOL_MODULE_DIRS = ["src/game/actions/"] as const;
 
+/**
+ * 同一份状态的文本投影：既能拼进任务提示，也作为工具回执或观察回给模型。
+ * 它没有自己的请求构造点，所以按文件登记；新增这类模块时同步加进来。
+ */
+export const PROMPT_PROJECTION_MODULES = [
+  "src/game/item-state/describe.ts",
+  "src/game/stage-state/describe.ts",
+  "src/game/kernel/status-effects.ts",
+  "src/game/route/describe.ts",
+  "src/game/agents/actor-turn/observed-stage.ts",
+] as const;
+
 /** 登记表一条路径的文件部分：`file:symbol` 取前者。 */
 function fileOf(entry: string): string {
   const at = entry.indexOf(":");
@@ -321,6 +333,7 @@ export function promptTextFiles(): ReadonlySet<string> {
 export function isRegisteredPromptFile(serverPath: string): boolean {
   return (
     PROMPT_TOOL_MODULE_DIRS.some((dir) => serverPath.startsWith(dir)) ||
+    (PROMPT_PROJECTION_MODULES as readonly string[]).includes(serverPath) ||
     promptTextFiles().has(serverPath)
   );
 }
