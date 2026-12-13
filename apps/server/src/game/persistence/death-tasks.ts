@@ -40,6 +40,7 @@ export function deathTaskState(row: DeathTaskRow): DeathTaskState {
     triggerActorName: row.triggerActorName,
     triggerOrderId: row.triggerOrderId,
     triggerActionIndex: row.triggerActionIndex,
+    cause: row.cause,
     status: row.status,
     declaredAt: row.declaredAt === null ? null : row.declaredAt.toISOString(),
     startedAt: row.startedAt === null ? null : row.startedAt.toISOString(),

@@ -10,13 +10,8 @@ import {
   markDeathTaskFinished,
 } from "../../persistence/death-tasks";
 import type { PendingDeath } from "../../persistence/deaths";
-import {
-  type DeathSettlementOptions,
-  deathTaskError,
-  declareDeathSafely,
-  prepareDeathsToSettle,
-  settleDeathArtifacts,
-} from "./settle";
+import { type DeathSettlementOptions, declareDeathSafely, prepareDeathsToSettle } from "./settle";
+import { applyDeathWork, deathFailureText, finishCorpse } from "./work";
 
 /**
  * 一次行动之后的死亡登记与调度。
@@ -25,7 +20,7 @@ import {
  * 1. 扫描 hp 归零且未宣布的死者；
  * 2. 在 `death_tasks` 里登记触发者、触发轮与动作顺序；
  * 3. 同步宣布（无 LLM）；
- * 4. inline 模式直接跑尸体外观/掉落；job 模式留给上层入队。
+ * 4. inline 模式直接跑尸体收尾与掉落；job 模式留给上层入队。
  *
  * 死亡任务不是 actor 回合：不写 `turnsTaken`，不改变 `roundComplete`。
  * 它只让编排/控制台能把死亡事件挂到触发它的 actor 后面。
@@ -107,22 +102,22 @@ export async function settleDeathsForAction(
     }
 
     if (dispatch === "inline" && declared.declared) {
-      const artifacts = await settleDeathArtifacts(db, gameId, actor, {
-        ...options,
-        cause: causeByActor.get(actor.id) ?? null,
-      });
-      settlement.dropped = artifacts.dropped;
-      if (artifacts.conditionsFailure !== undefined) {
-        settlement.conditionsFailure = artifacts.conditionsFailure;
+      const work =
+        options.service === undefined
+          ? undefined
+          : await finishCorpse(db, gameId, actor.name, {
+              service: options.service,
+              cause: causeByActor.get(actor.id) ?? null,
+              ...(options.logger ? { logger: options.logger } : {}),
+              ...(options.trace ? { trace: options.trace } : {}),
+            });
+      if (work !== undefined) {
+        applyDeathWork(settlement, work);
       }
-      if (artifacts.appearanceFailure !== undefined) {
-        settlement.appearanceFailure = artifacts.appearanceFailure;
-      }
-      if (artifacts.dropFailure !== undefined) {
-        settlement.dropFailure = artifacts.dropFailure;
-      }
-      const error = deathTaskError(settlement);
-      task = (await markDeathTaskFinished(db, task.id, { error })) ?? task;
+      task =
+        (await markDeathTaskFinished(db, task.id, {
+          error: work === undefined ? null : deathFailureText(work),
+        })) ?? task;
     }
 
     settlements.push(settlement);

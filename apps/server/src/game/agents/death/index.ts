@@ -7,11 +7,17 @@ export {
   settleDeathsForAction,
 } from "./register";
 export {
-  type DeathArtifactResult,
+  type CorpseOptions,
+  type CorpseSettlement,
   type DeathSettlementOptions,
-  deathTaskError,
   declareDeathSafely,
   prepareDeathsToSettle,
-  settleDeath,
-  settleDeathArtifacts,
+  settleCorpse,
 } from "./settle";
+export {
+  applyDeathWork,
+  type DeathWorkOptions,
+  type DeathWorkResult,
+  deathFailureText,
+  finishCorpse,
+} from "./work";

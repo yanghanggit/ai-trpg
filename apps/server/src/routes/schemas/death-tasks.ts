@@ -13,6 +13,7 @@ export const deathTaskSchema = z
     triggerActorName: z.string().nullable(),
     triggerOrderId: z.string().nullable(),
     triggerActionIndex: z.number().nullable(),
+    cause: z.string().nullable(),
     status: z.enum(["pending", "declared", "running", "done", "failed"]),
     declaredAt: z.string().nullable(),
     startedAt: z.string().nullable(),

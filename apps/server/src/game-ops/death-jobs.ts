@@ -9,10 +9,11 @@ import { z } from "zod";
 import type { Database } from "../db/pool";
 import {
   attachDeathTaskJob,
+  deathFailureText,
   findActiveDeathTask,
+  finishCorpse,
   markDeathTaskFinished,
   markDeathTaskStarted,
-  settleDeathArtifacts,
 } from "../game";
 import {
   defineJob,
@@ -80,31 +81,18 @@ async function runDeathTask(
   await context.reportProgress("finalizing");
   const services = deps.services();
   try {
-    const artifacts = await settleDeathArtifacts(
-      db,
-      payload.gameId,
-      {
-        id: task.actorId,
-        name: task.actorName,
-        stageId: task.stageId,
-      },
-      {
-        service: services.inferenceService,
-        ...(services.logger === undefined ? {} : { logger: services.logger }),
-        cause: task.cause,
-      },
-    );
-    const reasons = [
-      artifacts.conditionsFailure,
-      artifacts.appearanceFailure,
-      artifacts.dropFailure,
-    ].filter((reason): reason is string => reason !== undefined);
-    const error = reasons.length === 0 ? null : reasons.join("；");
+    const work = await finishCorpse(db, payload.gameId, task.actorName, {
+      service: services.inferenceService,
+      cause: task.cause,
+      ...(services.logger === undefined ? {} : { logger: services.logger }),
+      drop: services.drop,
+    });
+    const error = deathFailureText(work);
     await markDeathTaskFinished(db, task.id, { error });
     services.logger?.info("死亡收尾完成", {
       gameId: payload.gameId,
       actorId: payload.actorId,
-      dropped: artifacts.dropped,
+      dropped: work.dropped,
       ...(error === null ? {} : { error }),
     });
     return { ok: error === null };

@@ -10,15 +10,18 @@ import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import {
   type AppearanceOutcome,
   appearanceNeedsUpdate,
+  applyDeathWork,
   applyWorldPlan,
   closeGame,
   createGame,
-  deathTaskError,
+  deathFailureText,
+  declareDeathSafely,
   deleteGameRow,
   dispatchFacts,
   ensureDeathTask,
   findActorByName,
   findActorByRef,
+  finishCorpse,
   GameError,
   getGameMessage,
   getGameMeta,
@@ -44,7 +47,6 @@ import {
   runStageTurn,
   runStatusEffectPhase,
   runWorldTurn,
-  settleDeath,
   settleDeathsForAction,
   submitPlayerTurn,
   takeActorControl,
@@ -797,7 +799,7 @@ export async function advanceAppearance(
  * 维护入口：同步逐人收尾本局所有 hp 归零且未宣布的 actor
  * （宣布 → 情景条件 → 尸体外观 → 掉落）。
  *
- * 走作业的编排路径是 `settleDeathsForAction`。`service` 不给时只宣布，后三段跳过。
+ * 走作业的编排路径是 `settleDeathsForAction`；`service` 不给时只宣布，后三段跳过。
  */
 export async function settleDeaths(
   db: Database,
@@ -813,10 +815,26 @@ export async function settleDeaths(
       actorName: actor.name,
       stageId: actor.stageId,
     });
-    const settlement = await settleDeath(db, game.id, actor, options);
-    if (settlement.declared) {
+    const settlement: DeathSettlement = { actorName: actor.name, declared: false, dropped: [] };
+    const declared = await declareDeathSafely(db, game.id, actor, options);
+    if (declared.failure !== undefined) {
+      settlement.failure = declared.failure;
+    }
+    if (declared.declared) {
+      settlement.declared = true;
       await markDeathTaskDeclared(db, task.id);
-      await markDeathTaskFinished(db, task.id, { error: deathTaskError(settlement) });
+      if (options.service === undefined) {
+        await markDeathTaskFinished(db, task.id, { error: null });
+      } else {
+        const work = await finishCorpse(db, game.id, actor.name, {
+          service: options.service,
+          cause: task.cause,
+          ...(options.logger ? { logger: options.logger } : {}),
+          ...(options.trace ? { trace: options.trace } : {}),
+        });
+        applyDeathWork(settlement, work);
+        await markDeathTaskFinished(db, task.id, { error: deathFailureText(work) });
+      }
     }
     deaths.push(settlement);
   }

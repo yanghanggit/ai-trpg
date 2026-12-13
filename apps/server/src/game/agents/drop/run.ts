@@ -10,6 +10,14 @@ import { buildDropMaterialsTool, parseDrops } from "./tool";
 /** 掉落的依赖：旁路依赖，另加轮数预算。 */
 export type DropOptions = MemoryRenderOptions & { maxRounds?: number };
 
+/** 掉落的实现签名：可替换、可置空。 */
+export type DropBehavior = (
+  db: Database,
+  gameRef: string,
+  actorRef: string,
+  options: DropOptions,
+) => Promise<DropOutcome>;
+
 export type DropOutcome = {
   ok: boolean;
   /** 真正留在尸体上的材料名；模型返回空数组时也是 `ok`。 */

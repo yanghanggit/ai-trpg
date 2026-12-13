@@ -847,6 +847,8 @@ export type DeathTaskState = {
   triggerActorName: string | null;
   triggerOrderId: string | null;
   triggerActionIndex: number | null;
+  /** 致死动作种类：收尾按它还原死因；没有直接杀人动作时为 null。 */
+  cause: string | null;
   status: DeathTaskStatus;
   declaredAt: string | null;
   startedAt: string | null;
