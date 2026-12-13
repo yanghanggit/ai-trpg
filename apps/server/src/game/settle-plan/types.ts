@@ -316,6 +316,8 @@ export type SettlePlanResult = {
   deathTasks?: DeathTaskState[];
   /** 取死者名单这一步没能跑起来的原因（例如数据库错误）；行动本身仍然成功。 */
   deathError?: string;
+  /** 结算后的外观重算没做成的原因；行动与落账都已生效，缺的只是这一段增量。 */
+  appearanceError?: string;
   /** 本次结算里被击杀的目标，只在引擎内部用来登记死亡任务。 */
   killed?: DeathTrigger[];
 };

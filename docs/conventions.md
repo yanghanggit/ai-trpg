@@ -63,6 +63,6 @@ Markdown 检查只覆盖手写文档：`var/` 下的导出保留模型看到的�
 
 ## 数据库
 
-表与列 snake_case，API 与 TypeScript 内部字段 camelCase，只在数据库边界转换。迁移是唯一建表路径：schema 在服务端代码里，SQL 由 Drizzle Kit 生成并入库，不手改。开发期不做旧数据搬运，改形状后直接重置重刷，只保留一份 baseline。
+表与列 snake_case，API 与 TypeScript 内部字段 camelCase，只在数据库边界转换。迁移是唯一建表路径：schema 在服务端代码里，SQL 由 Drizzle Kit 生成并入库，不手改。开发期不做旧数据搬运——形状变化怎么处置见[数据库](database.md)的 §开发期形状。
 
 → 参见：[数据库](database.md)

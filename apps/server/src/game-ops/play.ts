@@ -257,6 +257,9 @@ export type PlayerActionOutput = {
   deathTasks?: DeathTaskState[];
   /** 台词被审核挡下的那部分：`plan` 里已经没有它们。 */
   dialogueBlocked?: ActorTurnResult["dialogueBlocked"];
+  /** 结算后的增量缺口：落账已成，缺的是哪一段。 */
+  appearanceError?: string;
+  deathError?: string;
 };
 
 /** 玩家回合的统一输出：计划、结算后的活状态，死亡阶段有结果时一并带出。 */
@@ -270,6 +273,8 @@ export function playerActionOutput(result: ActorTurnResult): PlayerActionOutput 
     ...(result.death === undefined ? {} : { death: result.death }),
     ...(result.deathTasks === undefined ? {} : { deathTasks: result.deathTasks }),
     ...(result.dialogueBlocked === undefined ? {} : { dialogueBlocked: result.dialogueBlocked }),
+    ...(result.appearanceError === undefined ? {} : { appearanceError: result.appearanceError }),
+    ...(result.deathError === undefined ? {} : { deathError: result.deathError }),
   };
 }
 
@@ -359,6 +364,9 @@ export type ActorTurnOutput = {
   messageCursor: number;
   death?: DeathSettlement[];
   deathTasks?: DeathTaskState[];
+  /** 结算后的增量缺口：落账已成，缺的是哪一段。 */
+  appearanceError?: string;
+  deathError?: string;
 };
 
 export type StageTurnOutput = {
@@ -382,6 +390,8 @@ function actorTurnOutput(result: ActorTurnResult): ActorTurnOutput {
     ...(result.death === undefined ? {} : { death: result.death }),
     ...(result.deathTasks === undefined ? {} : { deathTasks: result.deathTasks }),
     ...(result.dialogueBlocked === undefined ? {} : { dialogueBlocked: result.dialogueBlocked }),
+    ...(result.appearanceError === undefined ? {} : { appearanceError: result.appearanceError }),
+    ...(result.deathError === undefined ? {} : { deathError: result.deathError }),
   };
 }
 

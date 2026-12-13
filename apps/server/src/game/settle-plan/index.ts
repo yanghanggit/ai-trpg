@@ -39,7 +39,7 @@ export async function settleActorPlan(
   };
 
   // 关窗点：进了写事务这一回合就必须跑完，取消不再生效。
-  options.onStep?.("applying");
+  await options.onStep?.("applying");
   const settlement = await settlePlan(db, gameId, actorId, plan, loopSuccess, options.trace, {
     countsAsTurn: options.countsAsTurn ?? true,
   });
@@ -64,7 +64,7 @@ export async function settleActorPlan(
     return settlement.result;
   }
 
-  options.onStep?.("finalizing");
+  await options.onStep?.("finalizing");
   // 回合后的时长维护先于死亡收尾：将来 DOT/HOT 造成死亡时，仍走同一条死亡阶段。
   const status = await runStatusEffectPhase(db, gameId, actorId, {
     ...(options.trace ? { trace: options.trace } : {}),
@@ -97,6 +97,9 @@ export async function settleActorPlan(
   settlement.result.deathTasks = increment.deathTasks;
   if (increment.deathError) {
     settlement.result.deathError = increment.deathError;
+  }
+  if (increment.appearanceError) {
+    settlement.result.appearanceError = increment.appearanceError;
   }
 
   await auditNames();

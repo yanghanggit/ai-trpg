@@ -107,6 +107,18 @@ export type TurnJobResult = {
     failureKind?: string;
     auditId?: string;
   };
+  /**
+   * 落账成功，但结算后的增量没做完：缺的是哪一段、为什么。
+   *
+   * 这些段不回滚、不重试，也不写公共事件流——补账走维护入口。带上它是为了让客户端
+   * 与运维知道「这一回合成了，但世界还缺一角」，而不是只留一行日志。
+   */
+  incomplete?: {
+    /** 外观重算没做成的原因。 */
+    appearance?: string;
+    /** 死亡收尾没跑起来的原因（登记这一步）。 */
+    death?: string;
+  };
   /** 故事总结落在哪个文件（相对仓库根）；只有 `game.story` 填。 */
   path?: string;
   /** 故事总结跑了几轮推理；只有 `game.story` 填。 */
@@ -251,6 +263,7 @@ async function runNpcTurn(
     needsStage: result.needsStage,
     ...(result.stage === undefined ? {} : { stage: result.stage }),
     loopSuccess: result.loopSuccess,
+    ...incompleteOf(result),
   };
 }
 
@@ -298,7 +311,19 @@ async function runPlayerTurn(
             categories: [...output.dialogueBlocked.categories],
           },
         }),
+    ...incompleteOf(output),
   };
+}
+
+/** 结算后增量的缺口：有才带，没有时结果里不出现这一格。 */
+function incompleteOf(output: { appearanceError?: string; deathError?: string }): {
+  incomplete?: NonNullable<TurnJobResult["incomplete"]>;
+} {
+  const incomplete = {
+    ...(output.appearanceError === undefined ? {} : { appearance: output.appearanceError }),
+    ...(output.deathError === undefined ? {} : { death: output.deathError }),
+  };
+  return Object.keys(incomplete).length === 0 ? {} : { incomplete };
 }
 
 async function runStageTurn(
@@ -352,7 +377,8 @@ async function runWorldRound(
 /**
  * 取消守卫：可撤窗口到落账开始为止（`onStep("applying")` 关窗）。
  *
- * 窗口内每次模型调用前查信号，调用本身也带着信号，所以在等的那一发会被真正掐断。
+ * 窗口内每次模型调用前查信号，调用本身也带着信号，所以在等的那一发会被真正掐断；
+ * 关窗那一刻直接问一次库，免得轮询间隔把最后一秒的取消吞掉。
  * 关窗后不再中断调用——增量推理在写事务之后，那里抛错会让已落账的回合看起来像失败。
  */
 type CancelGuard = {
@@ -383,8 +409,10 @@ function cancelGuard(context: JobContext): CancelGuard {
     },
   });
 
-  const onStep: TurnStepReporter = (step, detail) => {
+  const onStep: TurnStepReporter = async (step, detail) => {
     if (step === "applying") {
+      // 关窗点：问一次库再关，否则「落账前刚点下的取消」会被轮询间隔吃掉。
+      await context.checkCancel();
       throwIfCanceled();
       cancelable = false;
     }

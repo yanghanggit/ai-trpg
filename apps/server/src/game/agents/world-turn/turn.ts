@@ -96,10 +96,10 @@ export async function runWorldTurn(
     ...(trace ? { trace } : {}),
   });
 
-  options.onStep?.("applying");
+  await options.onStep?.("applying");
   const ok = await applyWorldPlan(db, state.game.id, session.plan, loop.success, trace);
   await traceEvent(trace, { event: "turn_end", ok, loopSuccess: loop.success });
-  options.onStep?.("finalizing");
+  await options.onStep?.("finalizing");
 
   return {
     ...(await readTurnDelivery(db, state.game.id)),

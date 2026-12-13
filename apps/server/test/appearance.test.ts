@@ -258,6 +258,36 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     );
   });
 
+  it("落账成功但外观没做成时，结果里带着这段缺口", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "外观缺口测试局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    // 渲染器交回一段带真名的外观：引擎复核会拒，这一段增量就做不成。
+    const service = new AppearanceService("奥德里克站在门口。");
+
+    expect(
+      (await playerUnequip(handle.db, created.game.slug, "奥德里克", { slots: ["armor"] })).ok,
+    ).toBe(true);
+    const result = await playerWait(handle.db, created.game.slug, "奥德里克", {
+      inferenceService: service,
+    });
+
+    // 回合本身落了账，缺的只是外观这一段。
+    expect(result.ok).toBe(true);
+    expect(service.calls).toBeGreaterThan(0);
+    // 缺口带一句原因（渲染器被拒时里面是「推理未完成」），不必匹配具体文案。
+    expect(result.appearanceError).toBeTruthy();
+    // 旧外观原样留着：没做成不等于把已知的样子抹掉。
+    const state = await getGameState(handle.db, created.game.slug);
+    expect(
+      state.world.stages.flatMap((stage) => stage.actors).find((a) => a.name === "奥德里克")
+        ?.appearance.text,
+    ).toContain("斗篷");
+  });
+
   it("keeps one armor slot and one accessory slot", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,

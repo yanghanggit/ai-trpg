@@ -21,6 +21,8 @@ export type IncrementResult = {
   deathTasks: DeathTaskState[];
   /** 取死者名单没能跑起来的原因；行动本身仍然成功。 */
   deathError?: string;
+  /** 结算后的外观重算没做成的原因；落账已生效，缺的只是这一段增量。 */
+  appearanceError?: string;
 };
 
 export async function runIncrementPhases(
@@ -43,6 +45,7 @@ export async function runIncrementPhases(
   //
   // `actorAlive === false` 时跳过：状态效果可能在这个回合里把人打死，hp 已归零但尚未宣布，
   // 这具尸体由死亡管线按条件渲染，不能在这里套活人公式。
+  let appearanceError: string | undefined;
   const appearanceAffected =
     (result.applied ?? []).some(({ affectsAppearance }) => affectsAppearance === true) ||
     result.appearanceStale === true ||
@@ -71,6 +74,7 @@ export async function runIncrementPhases(
       status: failureReason ? "failed" : "ok",
       ...(failureReason ? { detail: { reason: failureReason } } : {}),
     });
+    appearanceError = failureReason;
   }
 
   // 死亡在事务外登记与收尾：宣布要贴着这次行动，尸体推理则可以被调度到独立作业。
@@ -90,5 +94,6 @@ export async function runIncrementPhases(
     death: death.death,
     deathTasks: death.deathTasks,
     ...(death.deathError === undefined ? {} : { deathError: death.deathError }),
+    ...(appearanceError === undefined ? {} : { appearanceError }),
   };
 }

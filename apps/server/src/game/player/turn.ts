@@ -187,5 +187,7 @@ export async function settlePlayerPlan(
         }),
     ...(result.death ? { death: result.death } : {}),
     ...(result.deathTasks ? { deathTasks: result.deathTasks } : {}),
+    ...(result.appearanceError === undefined ? {} : { appearanceError: result.appearanceError }),
+    ...(result.deathError === undefined ? {} : { deathError: result.deathError }),
   };
 }

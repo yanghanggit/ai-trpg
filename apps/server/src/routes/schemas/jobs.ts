@@ -32,6 +32,13 @@ const turnJobResultSchema = z
         auditId: z.string().optional(),
       })
       .optional(),
+    /** 落账成功但后续增量没做完：缺的是哪一段、为什么。 */
+    incomplete: z
+      .object({
+        appearance: z.string().optional(),
+        death: z.string().optional(),
+      })
+      .optional(),
     /** 故事总结落盘的位置与读数；其它作业不填。 */
     path: z.string().optional(),
     rounds: z.number().optional(),

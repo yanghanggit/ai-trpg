@@ -283,6 +283,54 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     await running;
   });
 
+  it("检查点直接问库：关掉轮询也能停在落账前", async () => {
+    let releaseStarted: () => void = () => {};
+    const started = new Promise<void>((resolve) => {
+      releaseStarted = resolve;
+    });
+    let goReleased: () => void = () => {};
+    const go = new Promise<void>((resolve) => {
+      goReleased = resolve;
+    });
+
+    const registry = new JobRegistry().register(
+      defineJob({
+        name: "test.checkpoint",
+        payload: z.object({}),
+        run: async (_payload, context) => {
+          releaseStarted();
+          await go;
+          // 与回合作业同一步：关窗前自己问一次，不靠每秒轮询。
+          await context.checkCancel();
+          if (context.signal.aborted) {
+            throw context.signal.reason;
+          }
+          return {};
+        },
+      }),
+    );
+    // 轮询关掉：只有检查点自己查库才可能停住。
+    const worker = new JobWorker({
+      store,
+      registry,
+      pollIntervalMs: 20,
+      cancelPollIntervalMs: 0,
+      staleAfterMs: 0,
+      logger: silentLogger,
+    });
+    const running = worker.start();
+    const job = await store.enqueue({ kind: "test.checkpoint", payload: {} });
+    await started;
+    await store.requestCancel(job.jobId);
+    goReleased();
+
+    const done = await waitForJob(store, job.jobId, { timeoutMs: 5_000, pollIntervalMs: 10 });
+    expect(done).toMatchObject({ status: "canceled", errorCode: "job_canceled" });
+
+    await worker.stop();
+    await running;
+  });
+
   it("执行期间的续租是批量的心跳，租约不被误回收", async () => {
     const registry = new JobRegistry().register(
       defineJob({

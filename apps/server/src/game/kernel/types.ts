@@ -975,6 +975,10 @@ export type ActorTurnResult = TurnDelivery & {
   death?: DeathSettlement[];
   /** 本次行动触发的死亡任务；job 模式留给上层入队，inline 模式已跑完。 */
   deathTasks?: DeathTaskState[];
+  /** 结算后的外观重算没做成的原因；行动已落账，缺的只是这一段增量。 */
+  appearanceError?: string;
+  /** 死亡收尾没跑起来的原因（名单这一步）；行动已落账。 */
+  deathError?: string;
 };
 
 /** 一次施予的落账结果；`appearanceChanged` 的那些还要由推理端重算外观。 */
@@ -1006,4 +1010,4 @@ export type WorldTurnResult = TurnDelivery & {
 export type TurnStep = "planning" | "applying" | "finalizing";
 
 /** 阶段回调：`detail` 只放一句人能读的补充（例如「第 2/4 轮」）。 */
-export type TurnStepReporter = (step: TurnStep, detail?: string) => void;
+export type TurnStepReporter = (step: TurnStep, detail?: string) => void | Promise<void>;

@@ -264,5 +264,7 @@ export async function runActorTurn(
     countedTurn: true,
     ...(applied.death ? { death: applied.death } : {}),
     ...(applied.deathTasks ? { deathTasks: applied.deathTasks } : {}),
+    ...(applied.appearanceError === undefined ? {} : { appearanceError: applied.appearanceError }),
+    ...(applied.deathError === undefined ? {} : { deathError: applied.deathError }),
   };
 }

@@ -281,6 +281,19 @@ export class JobWorker {
             this.logger.warn(`作业进度上报失败: jobId=${job.jobId} step=${step}`, error);
           }
         },
+        checkCancel: async () => {
+          if (controller.signal.aborted) {
+            return;
+          }
+          try {
+            const requested = await this.store.cancelRequestedMany([job.jobId]);
+            if (requested.has(job.jobId) && !controller.signal.aborted) {
+              controller.abort(new JobCanceledError("作业在执行中被取消"));
+            }
+          } catch (error) {
+            this.logger.warn(`查取消请求失败: jobId=${job.jobId}`, error);
+          }
+        },
       };
 
       try {

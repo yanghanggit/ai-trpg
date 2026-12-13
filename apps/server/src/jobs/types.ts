@@ -81,6 +81,13 @@ export type JobContext = {
    * 所以它会吞掉错误、只记一行 warn。
    */
   reportProgress: (step: string, detail?: string) => Promise<void>;
+  /**
+   * 现在就去库里问一次有没有取消请求，有就把 `signal` abort 掉。
+   *
+   * 轮询有间隔，所以检查点上的取消可能是「刚到的」——要停得准就必须自己问一次。
+   * 查不到当没取消：取消是尽力而为，不该因为一次查询失败判掉一个回合。
+   */
+  checkCancel: () => Promise<void>;
 };
 
 export type JobDefinition<Payload, Result = unknown> = {

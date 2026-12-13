@@ -101,7 +101,7 @@ export async function runStageTurn(
     ...(trace ? { trace } : {}),
   });
 
-  options.onStep?.("applying");
+  await options.onStep?.("applying");
   const applied = await applyStagePlan(
     db,
     state.game.id,
@@ -111,7 +111,7 @@ export async function runStageTurn(
     trace,
   );
   await traceEvent(trace, { event: "turn_end", ok: applied.ok, loopSuccess: loop.success });
-  options.onStep?.("finalizing");
+  await options.onStep?.("finalizing");
 
   return {
     ...(await readTurnDelivery(db, state.game.id)),
