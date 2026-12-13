@@ -170,6 +170,19 @@ export function registerGameCommands(program: Command): void {
   });
 
   addApiCommand(program, {
+    name: "message",
+    group: GROUP,
+    summary: "按序号读一条公共事件（带受众）",
+    options: [gameOption(), requiredOption("--sequence <n>", "事件序号，从 1 开始")],
+    schema: z.object({ game: z.string(), sequence: positiveIntArg("--sequence") }),
+    run: async (input, client) =>
+      (await client.call({
+        method: "GET",
+        path: `/games/${encodeURIComponent(input.game)}/messages/${input.sequence}`,
+      })) as Record<string, unknown>,
+  });
+
+  addApiCommand(program, {
     name: "messages",
     group: GROUP,
     summary: "按序号增量读公共事件流",

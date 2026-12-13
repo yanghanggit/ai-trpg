@@ -232,7 +232,24 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
     expect(messages.statusCode).toBe(200);
     expect(messages.json()).toMatchObject({ messageCursor: expect.any(Number) });
-    expect((messages.json() as { messages: unknown[] }).messages.length).toBeGreaterThan(0);
+    const rows = (messages.json() as { messages: Record<string, unknown>[] }).messages;
+    expect(rows.length).toBeGreaterThan(0);
+
+    const last = rows.at(-1);
+    const one = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${SLUG}/messages/${last?.sequence}`,
+      headers: auth,
+    });
+    expect(one.statusCode).toBe(200);
+    expect(one.json()).toEqual({ message: last, audience: "stage" });
+
+    const absent = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${SLUG}/messages/9999`,
+      headers: auth,
+    });
+    expect(absent.statusCode).toBe(404);
   });
 
   it("建局即把主角的回合交给玩家端：不调调试接管也能交动作", async () => {

@@ -50,6 +50,7 @@ import {
   readActorLog,
   readActorView,
   readGameGraph,
+  readGameMessage,
   readGameMessages,
   readGameState,
   readPromptBundleOp,
@@ -85,6 +86,7 @@ import { gameStageMapSchema } from "./schemas/stage-map";
 
 const gameParams = z.object({ game: z.string().trim().min(1) });
 const actorParams = gameParams.extend({ actor: z.string().trim().min(1) });
+const messageParams = gameParams.extend({ sequence: z.coerce.number().int().min(1) });
 const actionOrderParams = gameParams.extend({ order: z.string().trim().min(1) });
 const jobParams = gameParams.extend({ job: z.string().trim().min(1) });
 const snapshotParams = gameParams.extend({ snapshot: z.string().trim().min(1) });
@@ -671,6 +673,28 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         return readGameMessages(db(), request.params.game, request.query);
+      },
+    );
+
+    app.get(
+      "/games/:game/messages/:sequence",
+      {
+        schema: {
+          tags: ["games"],
+          summary: "按序号读一条公共事件（带受众）",
+          params: messageParams,
+          response: {
+            200: z.object({
+              message: gameMessageSchema,
+              audience: z.enum(["stage", "private"]),
+            }),
+          },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameAccess(db(), request.params.game, user);
+        return readGameMessage(db(), request.params.game, request.params.sequence);
       },
     );
 

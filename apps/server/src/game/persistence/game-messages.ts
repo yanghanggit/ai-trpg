@@ -77,6 +77,21 @@ export async function appendPublicMessage<K extends string>(
   });
 }
 
+function toMessageState(row: typeof gameMessages.$inferSelect): MessageState {
+  return {
+    id: row.id,
+    sequence: row.sequence,
+    clock: row.clock,
+    kind: row.kind,
+    stageId: row.stageId,
+    sourceActorId: row.sourceActorId,
+    targetActorId: row.targetActorId,
+    payload: row.payload,
+    content: row.content,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
 /** 公共事件流；按 `sequence` 升序，可选择增量与条数上限。 */
 export async function listGameMessages(
   db: Database,
@@ -93,18 +108,20 @@ export async function listGameMessages(
     .where(and(...conditions))
     .orderBy(asc(gameMessages.sequence));
   const rows = query.limit === undefined ? await select : await select.limit(query.limit);
-  return rows.map((message) => ({
-    id: message.id,
-    sequence: message.sequence,
-    clock: message.clock,
-    kind: message.kind,
-    stageId: message.stageId,
-    sourceActorId: message.sourceActorId,
-    targetActorId: message.targetActorId,
-    payload: message.payload,
-    content: message.content,
-    createdAt: message.createdAt.toISOString(),
-  }));
+  return rows.map(toMessageState);
+}
+
+export async function getGameMessage(
+  db: Database,
+  gameId: string,
+  sequence: number,
+): Promise<MessageState | null> {
+  const [row] = await db
+    .select()
+    .from(gameMessages)
+    .where(and(eq(gameMessages.gameId, gameId), eq(gameMessages.sequence, sequence)))
+    .limit(1);
+  return row === undefined ? null : toMessageState(row);
 }
 
 /** 公共事件流当前的最大 `sequence`；空事件流为 0（不是错误，只是还没有任何公共事件）。 */

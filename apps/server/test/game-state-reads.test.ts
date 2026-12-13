@@ -6,6 +6,7 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   createGame,
+  getGameMessage,
   getGameMeta,
   getGameState,
   getGameStateSlice,
@@ -93,6 +94,9 @@ describe.skipIf(!testDatabaseUrl)("game state reads", () => {
 
     const tail = await listGameMessages(handle.db, gameId, { afterSequence: first });
     expect(tail.map((message) => message.sequence)).toEqual(sequences.slice(1));
+
+    expect((await getGameMessage(handle.db, gameId, first))?.sequence).toBe(first);
+    expect(await getGameMessage(handle.db, gameId, 9999)).toBeNull();
   });
 
   it("delivers a turn as a slice plus a message cursor", async () => {

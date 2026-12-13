@@ -20,6 +20,7 @@ import {
   findActorByName,
   findActorByRef,
   GameError,
+  getGameMessage,
   getGameMeta,
   isAlive,
   latestMessageSequence,
@@ -27,6 +28,7 @@ import {
   listGameMessages,
   markDeathTaskDeclared,
   markDeathTaskFinished,
+  messageAudienceOf,
   type PlayerActionOptions,
   playerTurn,
   readActionOrder,
@@ -61,6 +63,7 @@ import type {
   GameState,
   GameStateSlice,
   MessageState,
+  MessageVisibility,
   StageTurnResult,
   WorldTurnResult,
 } from "../game/kernel/types";
@@ -154,6 +157,19 @@ export async function readGameMessages(
     latestMessageSequence(db, game.id),
   ]);
   return { messages, messageCursor };
+}
+
+export async function readGameMessage(
+  db: Database,
+  gameRef: string,
+  sequence: number,
+): Promise<{ message: MessageState; audience: MessageVisibility }> {
+  const game = await getGameMeta(db, gameRef);
+  const message = await getGameMessage(db, game.id, sequence);
+  if (message === null) {
+    throw new GameError("not_found", `没有这条公共事件: #${sequence}`);
+  }
+  return { message, audience: messageAudienceOf(message.kind) };
 }
 
 /**

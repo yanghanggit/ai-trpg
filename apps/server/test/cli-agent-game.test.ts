@@ -122,6 +122,17 @@ describe("agent-game CLI", () => {
     expect(jsonOf(create).error).toContain("只能四选一");
   });
 
+  it("message 只吃 --sequence", async () => {
+    const help = await run(["message", "--help"]);
+    expect(help.code).toBe(0);
+    expect(help.stdout).toContain("--sequence <n>");
+    expect(help.stdout).not.toContain("--after");
+
+    const missing = await run(["message", "--game", "g"]);
+    expect(missing.code).toBe(2);
+    expect(jsonOf(missing).action).toBe("message");
+  });
+
   it("memory 的三选一与 --owner 的 --name 约束", async () => {
     const both = await run(["memory", "--game", "g", "--actor", "a", "--stage", "s"]);
     expect(both.code).toBe(2);

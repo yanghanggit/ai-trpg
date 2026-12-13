@@ -23,6 +23,7 @@ import {
   deleteGameOp,
   readActorLog,
   readActorView,
+  readGameMessage,
   readGameMessages,
   readGameState,
   readStageMap,
@@ -174,6 +175,15 @@ export function registerGameCommands(program: Command, ctx: CommandContext): voi
     options: [gameOption(), optionalOption("--actor <ref>", "换一个观看者，默认主角")],
     schema: z.object({ game: z.string(), actor: z.string().trim().min(1).optional() }),
     run: async (input, ctx) => ctx.db((db) => readActorLog(db, input.game, input.actor)),
+  });
+
+  addCommand(program, ctx, {
+    name: "message",
+    group: GROUP,
+    summary: "按序号读一条公共事件（带受众）",
+    options: [gameOption(), requiredOption("--sequence <n>", "事件序号，从 1 开始")],
+    schema: z.object({ game: z.string(), sequence: z.coerce.number().int().min(1) }),
+    run: async (input, ctx) => ctx.db((db) => readGameMessage(db, input.game, input.sequence)),
   });
 
   addCommand(program, ctx, {
