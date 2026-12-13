@@ -3,7 +3,7 @@ import { DEFAULT_ERROR_RETRIES, loopErrorReason } from "../../../llm";
 import { agentLoop } from "../../../llm/agent-loop";
 import { GameError } from "../../errors";
 import type { MemoryTarget } from "./target";
-import type { MemoryRenderOptions, MemoryRenderResult, MemoryRenderTask } from "./types";
+import type { MemoryRenderCall, MemoryRenderOptions, MemoryRenderResult } from "./types";
 
 /**
  * 一次旁路推理：借当事人的记忆跑一轮，只认一个终止工具。
@@ -14,7 +14,7 @@ import type { MemoryRenderOptions, MemoryRenderResult, MemoryRenderTask } from "
  */
 export async function renderWithMemory<T>(
   target: MemoryTarget,
-  task: MemoryRenderTask<T>,
+  call: MemoryRenderCall<T>,
   options: MemoryRenderOptions,
 ): Promise<MemoryRenderResult<T>> {
   let submitted: T | null = null;
@@ -22,22 +22,22 @@ export async function renderWithMemory<T>(
   const loop = await agentLoop({
     site: "bypass",
     name: target.actor.name,
-    inputMessage: task.inputMessage,
+    inputMessage: call.inputMessage,
     messages: target.memory.messages,
     mutateMessages: false,
-    tools: [task.tool],
+    tools: [call.tool],
     handlers: {
-      [task.tool.function.name]: (args) => {
+      [call.tool.function.name]: (args) => {
         if (submitted !== null) {
-          throw new GameError("invalid_action", `${task.label}已提交`);
+          throw new GameError("invalid_action", `${call.label}已提交`);
         }
-        submitted = task.parse(args);
-        return `${task.label}已提交`;
+        submitted = call.parse(args);
+        return `${call.label}已提交`;
       },
     },
-    terminalTools: [task.tool],
+    terminalTools: [call.tool],
     service: options.service,
-    maxRounds: task.maxRounds,
+    maxRounds: call.maxRounds,
     errorRetries: DEFAULT_ERROR_RETRIES,
     loopId: randomUUID(),
     ...(options.logger ? { logger: options.logger } : {}),
@@ -48,6 +48,6 @@ export async function renderWithMemory<T>(
     return { value: null, reason: loopErrorReason(loop) ?? "推理未完成" };
   }
   return submitted === null
-    ? { value: null, reason: `模型未调用 ${task.tool.function.name} 提交${task.label}` }
+    ? { value: null, reason: `模型未调用 ${call.tool.function.name} 提交${call.label}` }
     : { value: submitted };
 }

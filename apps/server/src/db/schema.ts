@@ -662,13 +662,10 @@ export const actionOrderTurns = pgTable(
 );
 
 /**
- * 死亡收尾任务：一次死亡一条，记录触发它的动作与尸体外观/掉落的进度。
+ * 死亡任务：一次死亡一条，记录触发它的动作与收尾进度。
  *
  * 死亡本身仍是 `actors.hp <= 0`；`actors.death_settled_at` 表示已宣布。
- * 本表不参与「谁该行动」，只让编排层把死亡事件挂到触发它的 actor 后面，
- * 并让外观/掉落作业可以与后续 actor 并发。
- *
- * `status` 只做任务进度；`declared_at` 之后即使外观/掉落失败，死亡事实仍然成立。
+ * `status` 只表达业务进度（待宣布 / 已宣布 / 终态），执行状态归 `jobs`。
  */
 export const deathTasks = pgTable(
   "death_tasks",
@@ -697,9 +694,7 @@ export const deathTasks = pgTable(
     cause: text("cause"),
     status: text("status").$type<DeathTaskStatus>().notNull().default("pending"),
     declaredAt: timestamp("declared_at", { withTimezone: true }),
-    startedAt: timestamp("started_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
-    jobId: uuid("job_id"),
     error: text("error"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -709,7 +704,7 @@ export const deathTasks = pgTable(
     /** 同一 actor 同时只有一条未完成的死亡任务；done / failed 留给历史。 */
     uniqueIndex("death_tasks_active_actor_unique")
       .on(table.gameId, table.actorId)
-      .where(sql`${table.status} in ('pending', 'declared', 'running')`),
+      .where(sql`${table.status} in ('pending', 'declared')`),
   ],
 );
 

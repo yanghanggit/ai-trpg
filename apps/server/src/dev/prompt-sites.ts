@@ -109,7 +109,7 @@ export const PROMPT_SITES: Record<PromptSiteKey, PromptSite> = {
   },
   bypass: {
     consumers: [
-      `${AGENT}/conditions/task.ts:runConditionsTask`,
+      `${AGENT}/conditions/run.ts:runConditions`,
       `${AGENT}/drop/run.ts:dropCorpseMaterials`,
     ],
     tasks: [

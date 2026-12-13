@@ -827,14 +827,14 @@ export type ActionOrderState = {
   stages: { stageId: string; name: string; turns: number }[];
 };
 
-/** 死亡收尾任务的状态：宣布与外观/掉落分开推进。 */
-export type DeathTaskStatus = "pending" | "declared" | "running" | "done" | "failed";
+/** 死亡任务的状态：宣布与收尾分开推进。 */
+export type DeathTaskStatus = "pending" | "declared" | "done" | "failed";
 
 /**
- * 一次死亡收尾任务：谁死了、由哪次行动触发、收尾做到哪一步。
+ * 一次死亡任务：谁死了、由哪次行动触发、做到哪一步。
  *
  * 死亡本身仍由 `hp <= 0` 表达；`death_settled_at` 表示已宣布。
- * 这张投影只给控制台看任务状态，不参与「谁该行动」。
+ * 这张投影不参与「谁该行动」。
  */
 export type DeathTaskState = {
   id: string;
@@ -851,7 +851,6 @@ export type DeathTaskState = {
   cause: string | null;
   status: DeathTaskStatus;
   declaredAt: string | null;
-  startedAt: string | null;
   finishedAt: string | null;
   error: string | null;
   createdAt: string;

@@ -12,7 +12,7 @@ import type { MemoryTarget } from "../bypass";
 import { renderWithMemory } from "../bypass";
 import { conditionKey, fallbackConditionKey, memoryCursorOf } from "./key";
 import { buildSubmitConditionsTool, type ConditionFacts, parseConditions } from "./tool";
-import type { ConditionsOptions, ConditionsOutcome, ConditionsTask } from "./types";
+import type { ConditionsCall, ConditionsOptions, ConditionsOutcome } from "./types";
 
 /**
  * 情景条件任务的骨架：按输入哈希判命中 → 生成 → 落账。
@@ -23,17 +23,17 @@ import type { ConditionsOptions, ConditionsOutcome, ConditionsTask } from "./typ
  * 失败必须留一条兜底条件（死了、没有细节），否则后两段（外观、掉落）会读到
  * 活人的条件，把「这具尸体为什么长这样」变成一条假事实。
  */
-export async function runConditionsTask(
+export async function runConditions(
   db: Database,
   target: MemoryTarget,
-  task: ConditionsTask,
+  call: ConditionsCall,
   options: ConditionsOptions,
 ): Promise<ConditionsOutcome> {
   const { actor, state } = target;
   const maxRounds = options.maxRounds ?? DEFAULT_CONDITIONS_MAX_ROUNDS;
   const key = conditionKey({
     form: actor.signature.form,
-    cause: task.cause,
+    cause: call.cause,
     contentVersion: state.game.contentVersion,
     memoryCursor: memoryCursorOf(target.memory),
   });
@@ -47,7 +47,7 @@ export async function runConditionsTask(
   const rendered = await renderWithMemory<ConditionFacts>(
     target,
     {
-      inputMessage: task.inputMessage,
+      inputMessage: call.inputMessage,
       maxRounds,
       tool: buildSubmitConditionsTool(),
       parse: (args) => parseConditions(args, target.actorNames),
@@ -59,16 +59,16 @@ export async function runConditionsTask(
   if (rendered.value === null) {
     const conditionId = await writeCondition(db, target, {
       key: fallbackConditionKey({
-        life: task.life,
+        life: call.life,
         form: actor.signature.form,
-        cause: task.cause,
+        cause: call.cause,
       }),
-      life: task.life,
-      cause: task.cause,
+      life: call.life,
+      cause: call.cause,
       facts: null,
       task: "fallback",
       maxRounds,
-      inputMessage: task.inputMessage,
+      inputMessage: call.inputMessage,
     });
     return {
       ok: false,
@@ -80,17 +80,17 @@ export async function runConditionsTask(
 
   const conditionId = await writeCondition(db, target, {
     key,
-    life: task.life,
-    cause: task.cause,
+    life: call.life,
+    cause: call.cause,
     facts: rendered.value,
-    task: task.label,
+    task: call.label,
     maxRounds,
-    inputMessage: task.inputMessage,
+    inputMessage: call.inputMessage,
   });
   return { ok: true, conditionId, reused: false };
 }
 
-type ConditionWriteTask = {
+type ConditionWriteCall = {
   key: string;
   life: ConditionLife;
   cause: string | null;
@@ -105,7 +105,7 @@ type ConditionWriteTask = {
 async function writeCondition(
   db: Database,
   target: MemoryTarget,
-  write: ConditionWriteTask,
+  write: ConditionWriteCall,
 ): Promise<string> {
   const { state, actor, memory } = target;
   const now = new Date();

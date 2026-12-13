@@ -1,5 +1,5 @@
 {
-  "id": "450905eb-0982-46ae-a0ba-958a3e710a9a",
+  "id": "036ecb81-a303-4688-9411-0469d98ee7d5",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1401,21 +1401,9 @@
           "primaryKey": false,
           "notNull": false
         },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "finished_at": {
           "name": "finished_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "job_id": {
-          "name": "job_id",
-          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -1479,7 +1467,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"death_tasks\".\"status\" in ('pending', 'declared', 'running')",
+          "where": "\"death_tasks\".\"status\" in ('pending', 'declared')",
           "concurrently": false,
           "method": "btree",
           "with": {}

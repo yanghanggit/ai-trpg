@@ -1,10 +1,10 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { actors, deathTasks } from "../src/db/schema";
+import { actors, deathTasks, jobs } from "../src/db/schema";
 import type { StatusEffectTick } from "../src/game";
 import {
   appearanceNeedsUpdate,
@@ -18,7 +18,7 @@ import {
   tickActorStatusEffects,
 } from "../src/game";
 import type { StatusEffectInput } from "../src/game/kernel/status-effects";
-import { passTurn } from "../src/game-ops";
+import { DEATH_JOB, passTurn } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
@@ -303,7 +303,12 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
       .from(deathTasks)
       .where(eq(deathTasks.actorId, game.keeperId));
     expect(task?.status).toBe("declared");
-    expect(task?.jobId).not.toBeNull();
+    // 执行状态归作业行：这一具确实入过队。
+    const [job] = await handle.db
+      .select()
+      .from(jobs)
+      .where(and(eq(jobs.gameId, game.game.id), eq(jobs.kind, DEATH_JOB)));
+    expect(job).toBeDefined();
   });
 
   it("死亡 actor 不结算", async () => {

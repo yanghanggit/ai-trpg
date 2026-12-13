@@ -8,7 +8,7 @@ import {
   CONDITION_RULES,
   type ConditionsOptions,
   type ConditionsOutcome,
-  runConditionsTask,
+  runConditions,
 } from "../conditions";
 
 /**
@@ -71,7 +71,7 @@ export async function refreshDeathConditions(
   if (isAlive(target.actor)) {
     throw new GameError("invalid_state", `actor 未死亡: ${target.actor.name}`);
   }
-  return runConditionsTask(
+  return runConditions(
     db,
     target,
     {

@@ -143,9 +143,7 @@ CREATE TABLE "death_tasks" (
 	"cause" text,
 	"status" text DEFAULT 'pending' NOT NULL,
 	"declared_at" timestamp with time zone,
-	"started_at" timestamp with time zone,
 	"finished_at" timestamp with time zone,
-	"job_id" uuid,
 	"error" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
@@ -420,7 +418,7 @@ CREATE INDEX "appearances_game_created_idx" ON "appearances" USING btree ("game_
 CREATE INDEX "appearances_signature_created_idx" ON "appearances" USING btree ("signature_id","created_at");--> statement-breakpoint
 CREATE INDEX "appearances_signature_key_idx" ON "appearances" USING btree ("signature_id","key");--> statement-breakpoint
 CREATE INDEX "death_tasks_game_status_idx" ON "death_tasks" USING btree ("game_id","status");--> statement-breakpoint
-CREATE UNIQUE INDEX "death_tasks_active_actor_unique" ON "death_tasks" USING btree ("game_id","actor_id") WHERE "death_tasks"."status" in ('pending', 'declared', 'running');--> statement-breakpoint
+CREATE UNIQUE INDEX "death_tasks_active_actor_unique" ON "death_tasks" USING btree ("game_id","actor_id") WHERE "death_tasks"."status" in ('pending', 'declared');--> statement-breakpoint
 CREATE INDEX "dialogue_blocks_game_created_idx" ON "dialogue_blocks" USING btree ("game_id","created_at");--> statement-breakpoint
 CREATE INDEX "dialogue_blocks_game_hash_idx" ON "dialogue_blocks" USING btree ("game_id","content_hash");--> statement-breakpoint
 CREATE UNIQUE INDEX "game_messages_game_sequence_unique" ON "game_messages" USING btree ("game_id","sequence");--> statement-breakpoint

@@ -1,5 +1,5 @@
 import type { Database } from "../../../db/pool";
-import { runAppearanceTask } from "./compose";
+import { runAppearance } from "./compose";
 import type { AppearanceOptions, AppearanceOutcome } from "./types";
 
 /**
@@ -14,7 +14,7 @@ export async function updateAppearance(
   actorRef: string,
   options: AppearanceOptions,
 ): Promise<AppearanceOutcome> {
-  return runAppearanceTask(db, gameRef, actorRef, { notify: true, label: "外观" }, options);
+  return runAppearance(db, gameRef, actorRef, { notify: true, label: "外观" }, options);
 }
 
 /**
@@ -29,7 +29,7 @@ export async function rebuildAppearance(
   actorRef: string,
   options: AppearanceOptions,
 ): Promise<AppearanceOutcome> {
-  return runAppearanceTask(db, gameRef, actorRef, { notify: false, label: "外观重推" }, options);
+  return runAppearance(db, gameRef, actorRef, { notify: false, label: "外观重推" }, options);
 }
 
 /**
@@ -61,5 +61,5 @@ export async function refreshCorpseAppearance(
   actorRef: string,
   options: AppearanceOptions,
 ): Promise<AppearanceOutcome> {
-  return runAppearanceTask(db, gameRef, actorRef, { notify: false, label: "尸体外观" }, options);
+  return runAppearance(db, gameRef, actorRef, { notify: false, label: "尸体外观" }, options);
 }

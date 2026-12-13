@@ -55,11 +55,11 @@ export function appearanceJobDefinition(
   return defineJob({
     name: APPEARANCE_JOB,
     payload: appearancePayload,
-    run: (payload, context) => runAppearanceTask(deps, payload, context),
+    run: (payload, context) => runAppearanceJob(deps, payload, context),
   });
 }
 
-async function runAppearanceTask(
+async function runAppearanceJob(
   deps: AppearanceJobDeps,
   payload: AppearanceJobPayload,
   context: JobContext,
@@ -96,7 +96,7 @@ async function runAppearanceTask(
  * 入队时把名字解析成实体，串行键用 id，避免同名影响锁；
  * 作业执行仍按解析后的名字重读当前状态。
  */
-export async function enqueueAppearanceTask(
+export async function enqueueAppearanceJob(
   db: Database,
   gameRef: string,
   actorRef: string,
@@ -130,7 +130,7 @@ export async function enqueueAppearanceTask(
 }
 
 /** 批量入口：去重后逐 actor 入队；重复名字只留一个。 */
-export async function enqueueAppearanceTasks(
+export async function enqueueAppearanceJobs(
   db: Database,
   gameRef: string,
   actors: readonly string[],
@@ -142,7 +142,7 @@ export async function enqueueAppearanceTasks(
       continue;
     }
     seen.add(actorRef);
-    jobs.push(await enqueueAppearanceTask(db, gameRef, actorRef));
+    jobs.push(await enqueueAppearanceJob(db, gameRef, actorRef));
   }
   return jobs;
 }

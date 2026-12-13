@@ -14,23 +14,18 @@ import {
   applyWorldPlan,
   closeGame,
   createGame,
-  deathFailureText,
-  declareDeathSafely,
+  declareIntoTask,
   deleteGameRow,
   dispatchFacts,
-  ensureDeathTask,
   findActorByName,
   findActorByRef,
-  finishCorpse,
   GameError,
   getGameMessage,
   getGameMeta,
   isAlive,
   latestMessageSequence,
-  listDeathTasksAwaitingJob,
+  listDeathTasks,
   listGameMessages,
-  markDeathTaskDeclared,
-  markDeathTaskFinished,
   messageAudienceOf,
   type PlayerActionOptions,
   prepareDeathsToSettle,
@@ -72,9 +67,11 @@ import type {
 } from "../game/kernel/types";
 import type { PlayerActionRequest, PlayerTurnRequest } from "../game/player/request";
 import type { World } from "../game/world-definition";
+import { JobStore } from "../jobs";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
-import { enqueueDeathTask } from "./death-jobs";
+import { DEATH_JOB, deathSerializationKey, enqueueDeathJob } from "./death-jobs";
+import { settleDeathTask } from "./deaths";
 import type { LlmServices, TurnServices } from "./services";
 
 // ---------------------------------------------------------------- 建局与读取
@@ -455,10 +452,10 @@ function releaseAdvances(keys: readonly string[]): void {
 }
 
 /**
- * 宣布已经完成、死亡任务仍是 declared 时，把尸体收尾交给独立作业。
+ * 把已宣布、还没入过队的死亡交给独立作业。
  *
- * 这一步失败只告警：死亡已经宣布，任务行还在，下一次 job 模式推进可以补推。
- * inline 模式的任务已经是 done/failed，不会入队。
+ * 不只本次 result：上次进程在「宣布成功、作业入队之前」断掉时，任务会留在 declared，
+ * 这里按「这一局有没有这个死者的死亡作业」补推，不重跑已入队或已失败的收尾。
  */
 async function dispatchDeathTasks(
   db: Database,
@@ -469,11 +466,17 @@ async function dispatchDeathTasks(
   if (dispatch !== "job") {
     return;
   }
-  // 不只本次 result：上次进程在「宣布成功、作业入队之前」断掉时，
-  // 任务会停在 declared 且没有 jobId；这里只补这一种，不重跑已入队的收尾。
-  for (const task of await listDeathTasksAwaitingJob(db, gameId)) {
+  const enqueued = new Set(
+    (await new JobStore(db).listRecords({ gameId, kinds: [DEATH_JOB] })).map(
+      (record) => record.serializationKey,
+    ),
+  );
+  for (const task of await listDeathTasks(db, gameId, { includeFinished: false })) {
+    if (task.status !== "declared" || enqueued.has(deathSerializationKey(gameId, task.actorId))) {
+      continue;
+    }
     try {
-      await enqueueDeathTask(db, task.gameId, task.actorId, task.id);
+      await enqueueDeathJob(db, task.gameId, task.actorId);
     } catch (error) {
       logger?.warn(`死亡收尾入队失败: ${task.actorName}`, error);
     }
@@ -809,34 +812,24 @@ export async function settleDeaths(
   const game = await getGameMeta(db, gameRef);
   const deaths: DeathSettlement[] = [];
   for (const actor of await prepareDeathsToSettle(db, game.id)) {
-    const task = await ensureDeathTask(db, {
-      gameId: game.id,
-      actorId: actor.id,
-      actorName: actor.name,
-      stageId: actor.stageId,
-    });
-    const settlement: DeathSettlement = { actorName: actor.name, declared: false, dropped: [] };
-    const declared = await declareDeathSafely(db, game.id, actor, options);
-    if (declared.failure !== undefined) {
-      settlement.failure = declared.failure;
-    }
-    if (declared.declared) {
-      settlement.declared = true;
-      await markDeathTaskDeclared(db, task.id);
-      if (options.service === undefined) {
-        await markDeathTaskFinished(db, task.id, { error: null });
-      } else {
-        const work = await finishCorpse(db, game.id, actor.name, {
-          service: options.service,
-          cause: task.cause,
-          ...(options.logger ? { logger: options.logger } : {}),
-          ...(options.trace ? { trace: options.trace } : {}),
-        });
-        applyDeathWork(settlement, work);
-        await markDeathTaskFinished(db, task.id, { error: deathFailureText(work) });
+    const opened = await declareIntoTask(
+      db,
+      game.id,
+      actor,
+      { gameId: game.id, actorId: actor.id, actorName: actor.name, stageId: actor.stageId },
+      options,
+    );
+    if (opened.settlement.declared) {
+      const settled = await settleDeathTask(db, game.id, actor.id, {
+        ...(options.service === undefined ? {} : { service: options.service }),
+        ...(options.logger ? { logger: options.logger } : {}),
+        ...(options.trace ? { trace: options.trace } : {}),
+      });
+      if (settled.work !== undefined) {
+        applyDeathWork(opened.settlement, settled.work);
       }
     }
-    deaths.push(settlement);
+    deaths.push(opened.settlement);
   }
   return { deaths };
 }

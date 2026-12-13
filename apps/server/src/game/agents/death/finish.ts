@@ -4,14 +4,14 @@ import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { describeError } from "../../errors";
 import type { DeathSettlement } from "../../kernel/types";
+import { markDeathTaskFinished } from "../../persistence/death-tasks";
 import { type DropBehavior, type DropOptions, dropCorpseMaterials } from "../drop";
 import { settleCorpse } from "./settle";
 
 /**
- * 一具尸体的后续两件事：`settleCorpse`（情景条件 + 尸体外观）与掉落。
+ * 一具尸体收尾之后的后续：`settleCorpse`（条件 + 外观）与掉落。
  *
- * 掉落是独立行为（`agents/drop`），与收尾平级：只读收尾写下的条件，不接它的返回值。
- * 换实现或关掉只换 `drop` 依赖，不动死亡。收尾失败也照跑掉落——它只读条件。
+ * 掉落是独立行为（`agents/drop`），只读收尾写下的条件；换实现或关掉只换 `drop` 依赖。
  */
 
 export type DeathWorkOptions = {
@@ -69,6 +69,25 @@ export async function finishCorpse(
     await reportDropFailure(actorName, result.dropFailure, options, error);
   }
   return result;
+}
+
+/**
+ * 推完一具已宣布的尸体的收尾，并把结果写进任务行终态。
+ *
+ * `options` 为 `null` 时只结束任务行，不跑推理。
+ */
+export async function settleDeclaredDeath(
+  db: Database,
+  gameId: string,
+  task: { id: string; actorName: string },
+  options: DeathWorkOptions | null,
+): Promise<DeathWorkResult | undefined> {
+  const work =
+    options === null ? undefined : await finishCorpse(db, gameId, task.actorName, options);
+  await markDeathTaskFinished(db, task.id, {
+    error: work === undefined ? null : deathFailureText(work),
+  });
+  return work;
 }
 
 /** 把一次收尾的产物并进结算报告：材料与三段失败。 */

@@ -1,17 +1,11 @@
 import type { Database } from "../../../db/pool";
 import { readActionOrder } from "../../action-order";
 import type { DeathSettlement, DeathTaskState } from "../../kernel/types";
-import {
-  type DeathTaskDraft,
-  deathTaskState,
-  ensureDeathTask,
-  findActiveDeathTask,
-  markDeathTaskDeclared,
-  markDeathTaskFinished,
-} from "../../persistence/death-tasks";
+import type { DeathTaskDraft } from "../../persistence/death-tasks";
 import type { PendingDeath } from "../../persistence/deaths";
-import { type DeathSettlementOptions, declareDeathSafely, prepareDeathsToSettle } from "./settle";
-import { applyDeathWork, deathFailureText, finishCorpse } from "./work";
+import { applyDeathWork, settleDeclaredDeath } from "./finish";
+import { type DeathSettlementOptions, prepareDeathsToSettle } from "./settle";
+import { declareIntoTask } from "./task";
 
 /**
  * 一次行动之后的死亡登记与调度。
@@ -23,7 +17,6 @@ import { applyDeathWork, deathFailureText, finishCorpse } from "./work";
  * 4. inline 模式直接跑尸体收尾与掉落；job 模式留给上层入队。
  *
  * 死亡任务不是 actor 回合：不写 `turnsTaken`，不改变 `roundComplete`。
- * 它只让编排/控制台能把死亡事件挂到触发它的 actor 后面。
  */
 
 export type DeathActionTrigger = {
@@ -83,45 +76,27 @@ export async function settleDeathsForAction(
       triggerActionIndex: actionIndex.get(actor.id) ?? null,
       cause: causeByActor.get(actor.id) ?? null,
     };
-    let task = await ensureDeathTask(db, draft);
-    const declared = await declareDeathSafely(db, gameId, actor, options);
-    if (declared.declared) {
-      task = (await markDeathTaskDeclared(db, task.id)) ?? task;
-    } else {
-      // 认领输给了另一条路径：回读它现在的状态，别拿插入前的 pending 当结论。
-      task = (await findActiveDeathTask(db, gameId, actor.id)) ?? task;
-    }
-
-    const settlement: DeathSettlement = {
-      actorName: actor.name,
-      declared: declared.declared,
-      dropped: [],
-    };
-    if (declared.failure !== undefined) {
-      settlement.failure = declared.failure;
-    }
-
-    if (dispatch === "inline" && declared.declared) {
-      const work =
+    const opened = await declareIntoTask(db, gameId, actor, draft, options);
+    if (dispatch === "inline" && opened.settlement.declared) {
+      const work = await settleDeclaredDeath(
+        db,
+        gameId,
+        opened.task,
         options.service === undefined
-          ? undefined
-          : await finishCorpse(db, gameId, actor.name, {
+          ? null
+          : {
               service: options.service,
-              cause: causeByActor.get(actor.id) ?? null,
+              cause: draft.cause ?? null,
               ...(options.logger ? { logger: options.logger } : {}),
               ...(options.trace ? { trace: options.trace } : {}),
-            });
+            },
+      );
       if (work !== undefined) {
-        applyDeathWork(settlement, work);
+        applyDeathWork(opened.settlement, work);
       }
-      task =
-        (await markDeathTaskFinished(db, task.id, {
-          error: work === undefined ? null : deathFailureText(work),
-        })) ?? task;
     }
-
-    settlements.push(settlement);
-    tasks.push(deathTaskState(task));
+    settlements.push(opened.settlement);
+    tasks.push(opened.task);
   }
 
   return { death: settlements, deathTasks: tasks, ...(deathError ? { deathError } : {}) };

@@ -1,4 +1,4 @@
-export { runAppearanceTask } from "./compose";
+export { runAppearance } from "./compose";
 export { formatForm, isValidForm, resolveAppearance } from "./form";
 export { appearanceKey, styleHashOf } from "./key";
 export {
@@ -23,11 +23,11 @@ export {
   updateAppearance,
 } from "./turn";
 export type {
+  AppearanceCall,
   AppearanceOptions,
   AppearanceOutcome,
   AppearanceRenderContext,
   AppearanceRenderer,
   AppearanceRenderInput,
   AppearanceRenderResult,
-  AppearanceTask,
 } from "./types";

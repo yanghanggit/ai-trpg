@@ -28,7 +28,7 @@ import {
   createGameOp,
   deleteGameOp,
   enqueueActorTurn,
-  enqueueAppearanceTasks,
+  enqueueAppearanceJobs,
   enqueuePlayerTurn,
   enqueueStageTurn,
   enqueueStoryJob,
@@ -1157,7 +1157,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       async (request, reply) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
-        const jobs = await enqueueAppearanceTasks(db(), request.params.game, request.body.actors);
+        const jobs = await enqueueAppearanceJobs(db(), request.params.game, request.body.actors);
         return reply.code(202).send({ jobs: jobs.map((job) => toJobView(job)) });
       },
     );

@@ -60,11 +60,11 @@ export function storyJobDefinition(
     name: STORY_JOB,
     payload: storyPayload,
     maxAttempts: 1,
-    run: (payload, context) => runStoryTask(deps, payload, context),
+    run: (payload, context) => runStoryJob(deps, payload, context),
   });
 }
 
-async function runStoryTask(
+async function runStoryJob(
   deps: StoryJobDeps,
   payload: StoryJobPayload,
   context: JobContext,

@@ -10,7 +10,7 @@ export type ConditionsOptions = MemoryRenderOptions & { maxRounds?: number };
  * 任务文本由业务给（死亡在 `agents/death/`），`cause` 同时进输入哈希与审计快照，
  * `label` 只用于审计里的任务名。
  */
-export type ConditionsTask = {
+export type ConditionsCall = {
   inputMessage: string;
   /** 这次条件属于哪种生命状态；外观 key 按它区分，兜底行也按它去重。 */
   life: ConditionLife;

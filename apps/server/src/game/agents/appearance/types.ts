@@ -62,7 +62,7 @@ export type AppearanceOptions = {
 };
 
 /** 一次外观任务的输入：广播策略与任务名；渲染输入由公式装配。 */
-export type AppearanceTask = {
+export type AppearanceCall = {
   /** 生成后是否把可见变化写成观察；广播策略归调用方。 */
   notify: boolean;
   /** 中文名，用于失败原因与轨迹。 */

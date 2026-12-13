@@ -1,5 +1,5 @@
 export { conditionKey, fallbackConditionKey, memoryCursorOf } from "./key";
-export { runConditionsTask } from "./task";
+export { runConditions } from "./run";
 export {
   buildSubmitConditionsTool,
   CONDITION_FIELDS,
@@ -7,4 +7,4 @@ export {
   type ConditionFacts,
   parseConditions,
 } from "./tool";
-export type { ConditionsOptions, ConditionsOutcome, ConditionsTask } from "./types";
+export type { ConditionsCall, ConditionsOptions, ConditionsOutcome } from "./types";

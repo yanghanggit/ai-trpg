@@ -278,7 +278,7 @@ export function checkPromptSites(
       problems.push(`${key}: 既没有 task 也没有 tasks`);
       continue;
     }
-    if (!/(?:input|task)\.(?:inputMessage|task)/.test(found.args)) {
+    if (!/(?:input|task|call)\.(?:inputMessage|task)/.test(found.args)) {
       problems.push(`${key}: 任务由调用方给，任务文本应是参数（${found.input || "空"}）`);
     }
     if (entry.note === undefined) {

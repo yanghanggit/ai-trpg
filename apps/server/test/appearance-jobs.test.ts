@@ -14,7 +14,7 @@ import { createGame, getGameState } from "../src/game";
 import {
   APPEARANCE_QUEUE,
   createTurnJobRegistry,
-  enqueueAppearanceTasks,
+  enqueueAppearanceJobs,
   listTurnJobs,
 } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
@@ -69,7 +69,7 @@ describe.skipIf(!testDatabaseUrl)("appearance jobs", () => {
       name: "外观作业测试局",
       world: TEST_WORLD,
     });
-    const jobs = await enqueueAppearanceTasks(handle.db, created.game.slug, [
+    const jobs = await enqueueAppearanceJobs(handle.db, created.game.slug, [
       "守烬人",
       "缄默抄经人",
     ]);

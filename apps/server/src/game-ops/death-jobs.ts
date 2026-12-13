@@ -1,20 +1,12 @@
 /**
- * 死亡收尾作业：宣布之后，把尸体外观与掉落从 action 回合里拆出来。
+ * 死亡收尾作业：宣布之后，把收尾与掉落从行动回合里拆出来。
  *
- * 它不占舞台车道的串行键：同一具尸体的收尾按 actor 串行，多个死者可以并发，
- * 也可以和后续 actor 回合同时跑。死亡事实已经由行动回合同步宣布，本作业只补状态。
+ * 按死者串行（`death:<game>:<actor>`），不占舞台车道：多个死者可以并发，
+ * 也能与后续 actor 回合同时跑。
  */
 
 import { z } from "zod";
 import type { Database } from "../db/pool";
-import {
-  attachDeathTaskJob,
-  deathFailureText,
-  findActiveDeathTask,
-  finishCorpse,
-  markDeathTaskFinished,
-  markDeathTaskStarted,
-} from "../game";
 import {
   defineJob,
   type JobContext,
@@ -24,6 +16,7 @@ import {
   JobStore,
   toJsonValue,
 } from "../jobs";
+import { settleDeathTask } from "./deaths";
 import type { TurnServices } from "./services";
 
 /** 队列名：死亡收尾在本队列里单独排队。 */
@@ -59,60 +52,41 @@ export function deathJobDefinition(
   return defineJob({
     name: DEATH_JOB,
     payload: deathPayload,
-    run: (payload, context) => runDeathTask(deps, payload, context),
+    run: (payload, context) => runDeathJob(deps, payload, context),
   });
 }
 
-async function runDeathTask(
+async function runDeathJob(
   deps: DeathJobDeps,
   payload: DeathJobPayload,
   context: JobContext,
 ): Promise<DeathJobResult> {
   const db = deps.db();
-  const task = await findActiveDeathTask(db, payload.gameId, payload.actorId);
-  if (!task) {
+  await context.reportProgress("finalizing");
+  const services = deps.services();
+  const result = await settleDeathTask(db, payload.gameId, payload.actorId, {
+    service: services.inferenceService,
+    ...(services.logger === undefined ? {} : { logger: services.logger }),
+    drop: services.drop,
+  });
+  if (result.skipped) {
     // 已被别的路径收尾，或任务已结束：这不是作业失败。
     return { ok: true };
   }
-  const started = await markDeathTaskStarted(db, task.id, context.jobId);
-  if (!started) {
-    return { ok: true };
-  }
-  await context.reportProgress("finalizing");
-  const services = deps.services();
-  try {
-    const work = await finishCorpse(db, payload.gameId, task.actorName, {
-      service: services.inferenceService,
-      cause: task.cause,
-      ...(services.logger === undefined ? {} : { logger: services.logger }),
-      drop: services.drop,
-    });
-    const error = deathFailureText(work);
-    await markDeathTaskFinished(db, task.id, { error });
-    services.logger?.info("死亡收尾完成", {
-      gameId: payload.gameId,
-      actorId: payload.actorId,
-      dropped: work.dropped,
-      ...(error === null ? {} : { error }),
-    });
-    return { ok: error === null };
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    await markDeathTaskFinished(db, task.id, { error: reason });
-    throw error;
-  }
+  services.logger?.info("死亡收尾完成", {
+    gameId: payload.gameId,
+    actorId: payload.actorId,
+    dropped: result.work?.dropped ?? [],
+    ...(result.error === null ? {} : { error: result.error }),
+  });
+  return { ok: result.ok };
 }
 
-/**
- * 入队一次死亡收尾；同 actor 已有活跃作业时返回 null（那不是错误）。
- *
- * 任务行上的 `jobId` 只是方便排查；真正的执行状态仍在作业行与任务状态两处各自更新。
- */
-export async function enqueueDeathTask(
+/** 入队一次死亡收尾；同 actor 已有活跃作业时返回 null（那不是错误）。 */
+export async function enqueueDeathJob(
   db: Database,
   gameId: string,
   actorId: string,
-  taskId?: string,
 ): Promise<JobSnapshot | null> {
   try {
     const job = await new JobStore(db).enqueue({
@@ -123,9 +97,6 @@ export async function enqueueDeathTask(
       serializationKey: deathSerializationKey(gameId, actorId),
       maxAttempts: 1,
     });
-    if (taskId !== undefined) {
-      await attachDeathTaskJob(db, taskId, job.jobId);
-    }
     return job;
   } catch (error) {
     if (error instanceof JobSerializationConflictError) {

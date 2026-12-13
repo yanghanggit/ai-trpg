@@ -20,7 +20,7 @@ import { declareDeath } from "./declare";
  * - `settleCorpse`：情景条件 → 尸体外观，只由宣布成功的调用方使用，至多一次。
  *
  * 宣布是至少一次（认领失败或回滚不留标记）；收尾是至多一次，失败不补账。
- * 掉落是另一件事，不在这里：见 `agents/drop`，由 `work.ts` 在收尾之后单独调用。
+ * 掉落是另一件事，不在这里：见 `agents/drop`，由 `finish.ts` 在收尾之后单独调用。
  * 认领语义见 `claimDeath`，取舍见 docs/database.md。
  */
 

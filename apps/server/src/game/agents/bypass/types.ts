@@ -20,7 +20,7 @@ export type MemoryRenderOptions = {
  *
  * 协议文本（重复提交、没提交）按 `label` 统一拼，调用方只给中文名。
  */
-export type MemoryRenderTask<T> = {
+export type MemoryRenderCall<T> = {
   inputMessage: string;
   maxRounds: number;
   /** 这一轮唯一的终止工具。 */

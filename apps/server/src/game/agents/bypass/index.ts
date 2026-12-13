@@ -9,4 +9,4 @@
  */
 export { renderWithMemory } from "./render";
 export { loadMemoryTarget, type MemoryTarget } from "./target";
-export type { MemoryRenderOptions, MemoryRenderResult, MemoryRenderTask } from "./types";
+export type { MemoryRenderCall, MemoryRenderOptions, MemoryRenderResult } from "./types";

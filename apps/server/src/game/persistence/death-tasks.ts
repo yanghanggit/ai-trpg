@@ -1,15 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { deathTasks } from "../../db/schema";
 import type { DeathTaskState, DeathTaskStatus } from "../kernel/types";
 import type { Executor } from "./rows";
 
 /**
- * 死亡收尾任务的读写。
+ * 死亡任务的读写。
  *
- * 一条任务只服务一次死亡：宣布（`death_settled_at`）照旧是权威事实，
- * 本表记录「这次死亡由谁触发」以及尸体外观/掉落的作业进度。
- * 未完成的三态（pending / declared / running）按 actor 唯一，避免同一具尸体被并发认领两次。
+ * 一条任务只服务一次死亡：宣布（`death_settled_at`）是权威事实，
+ * 本表记录触发者与收尾进度。未完成的两态（pending / declared）按 actor 唯一。
  */
 
 type DeathTaskRow = typeof deathTasks.$inferSelect;
@@ -27,7 +26,7 @@ export type DeathTaskDraft = {
   cause?: string | null;
 };
 
-const ACTIVE_STATUSES: readonly DeathTaskStatus[] = ["pending", "declared", "running"];
+const ACTIVE_STATUSES: readonly DeathTaskStatus[] = ["pending", "declared"];
 
 export function deathTaskState(row: DeathTaskRow): DeathTaskState {
   return {
@@ -43,7 +42,6 @@ export function deathTaskState(row: DeathTaskRow): DeathTaskState {
     cause: row.cause,
     status: row.status,
     declaredAt: row.declaredAt === null ? null : row.declaredAt.toISOString(),
-    startedAt: row.startedAt === null ? null : row.startedAt.toISOString(),
     finishedAt: row.finishedAt === null ? null : row.finishedAt.toISOString(),
     error: row.error,
     createdAt: row.createdAt.toISOString(),
@@ -136,30 +134,6 @@ export async function markDeathTaskDeclared(
   return existing;
 }
 
-export async function markDeathTaskStarted(
-  executor: Executor,
-  taskId: string,
-  jobId?: string,
-  now: Date = new Date(),
-): Promise<DeathTaskRow | undefined> {
-  const [row] = await executor
-    .update(deathTasks)
-    .set({
-      status: "running",
-      startedAt: now,
-      updatedAt: now,
-      ...(jobId === undefined ? {} : { jobId }),
-    })
-    .where(
-      and(
-        eq(deathTasks.id, taskId),
-        inArray(deathTasks.status, ["pending", "declared", "running"]),
-      ),
-    )
-    .returning();
-  return row;
-}
-
 /**
  * 收尾完成或失败：done 与 failed 都不再占用「未完成唯一」。
  *
@@ -184,15 +158,6 @@ export async function markDeathTaskFinished(
     .where(eq(deathTasks.id, taskId))
     .returning();
   return row;
-}
-
-export async function attachDeathTaskJob(
-  executor: Executor,
-  taskId: string,
-  jobId: string,
-  now: Date = new Date(),
-): Promise<void> {
-  await executor.update(deathTasks).set({ jobId, updatedAt: now }).where(eq(deathTasks.id, taskId));
 }
 
 export type ListDeathTasksOptions = {
@@ -223,28 +188,6 @@ export async function listDeathTasks(
     .orderBy(asc(deathTasks.triggerActionIndex), asc(deathTasks.createdAt))
     .limit(options.limit ?? 100);
   return rows.map(deathTaskState);
-}
-
-/** 已宣布但还没有作业的任务：只补「宣布后、入队前」断掉的窗口，不重跑已入队的收尾。 */
-export async function listDeathTasksAwaitingJob(
-  executor: Executor,
-  gameId: string,
-): Promise<{ id: string; gameId: string; actorId: string; actorName: string }[]> {
-  return executor
-    .select({
-      id: deathTasks.id,
-      gameId: deathTasks.gameId,
-      actorId: deathTasks.actorId,
-      actorName: deathTasks.actorName,
-    })
-    .from(deathTasks)
-    .where(
-      and(
-        eq(deathTasks.gameId, gameId),
-        eq(deathTasks.status, "declared"),
-        isNull(deathTasks.jobId),
-      ),
-    );
 }
 
 /** 作业列表用：这一局所有未完成的死亡任务，按触发动作顺序。 */
