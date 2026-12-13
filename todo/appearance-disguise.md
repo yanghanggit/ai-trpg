@@ -1,13 +1,9 @@
 # 伪装与变身
 
-特性预留，不是当前基建缺口：切换原语 `switchCurrentSignature` 有类型与存储、无业务调用方，今天每局每个 actor 只有开局那一条签名。
+- 开新签名：切换事务内一并写它的当前外观行，先有行再切成当前。
+- 切回旧签名后重推一次外观（`updateAppearance` 按 key 幂等，没漂移就不花调用）。
+- 给身份变化登记一种公共事件 `kind`（`MessagePayloadByKind`）。
+- 切签名时清 `appearance_stale`：这个标记是 actor 级，只在「一局一张脸」时成立。
+- 内容侧（面具、法术、诅咒）写成道具与设定，引擎不加「本相 / 变体」语义。
 
-落地时要按这个顺序定：
-
-1. **事务边界**：新签名在切成当前之前就得有当前外观行，否则读局直接报「签名缺少当前外观行」。两条路二选一——松 `recordAppearance` 的「必须是当前签名」校验（`appearance.md` 那条规则同时改），或切换事务内写一条占位行。
-2. **切回旧签名后重推一次外观**：封存签名的当前行停在最后一次渲染，其间换装、效果、受伤都只写在另一张签名下。`updateAppearance` 按 key 幂等，输入没漂移时不花调用。
-3. **身份变化的事件形状**：`MessagePayloadByKind` 里没有对应 kind，客户端拿不到可刷新的身份变化事件；要不要广播、原子性归哪一侧，随这个 kind 一起定。
-4. **`actors.appearance_stale` 归谁**：现在是 actor 级布尔，交接对象是「当前外观」，切签名时它属于哪张脸没定义。
-5. **内容边界**：面具、法术、诅咒由内容写成道具与设定，引擎不加「本相 / 变体」语义。
-
-入口写完补一条测试即可复用现成的 `test/signature-invariants.ts`：它断言每个 actor 恰好一条当前签名、且这条签名恰好一条当前外观行。
+入口写完后补一条 `expectSignatureInvariants` 断言（`apps/server/test/signature-invariants.ts`）。
