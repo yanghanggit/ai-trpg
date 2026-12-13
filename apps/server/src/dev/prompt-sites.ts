@@ -68,7 +68,7 @@ export const PROMPT_SITES: Record<PromptSiteKey, PromptSite> = {
   "stage-turn": {
     task: `${AGENT}/stage-turn/prompt.ts:renderStageTurnInput`,
     system: "src/game/memory/prompts.ts:buildStageSystemPrompt",
-    tools: `${AGENT}/stage-turn/toolkit.ts`,
+    tools: `${AGENT}/stage-turn/tools.ts`,
     consumer: `${AGENT}/stage-turn/turn.ts:runStageTurn`,
   },
   "world-turn": {
