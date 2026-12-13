@@ -20,11 +20,13 @@ import {
   enqueueActorTurn,
   enqueuePlayerTurn,
   enqueueStageTurn,
+  enqueueStoryJob,
   enqueueWorldTurn,
   listTurnJobs,
   passTurn,
   readActionOrderOp,
   readTurnJob,
+  STORY_JOB,
   stageTurnSerializationKey,
   TURN_QUEUE,
   takeControlOp,
@@ -252,6 +254,63 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     for (const job of jobs) {
       expect(await readTurnJob(handle.db, game, job.jobId)).toMatchObject({ status: "succeeded" });
     }
+  });
+
+  it("入队落下的 game_id 与 payload 是同一份归属", async () => {
+    const game = await freshGame("回合作业归属列局");
+    const meta = await getGameMeta(handle.db, game);
+    const { order } = await createActionOrderOp(handle.db, game);
+    const lead = order.slots[0];
+    if (!lead) {
+      throw new Error("顺位没有条目");
+    }
+
+    // 两条入队路径：回合走 put，故事直接调 store。
+    await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
+    await enqueueStoryJob(handle.db, meta.id);
+
+    const records = await new JobStore(handle.db).listRecords({ gameId: meta.id });
+    expect(records).toHaveLength(2);
+    for (const record of records) {
+      expect((record.payload as { gameId?: string }).gameId).toBe(record.gameId);
+    }
+
+    const story = records.find((record) => record.kind === STORY_JOB);
+    if (story) {
+      await new JobStore(handle.db).requestCancel(story.jobId);
+    }
+    await drain();
+  });
+
+  it("列表按更新时间倒序、limit 如实截断：不同 kind 不再各取一份", async () => {
+    const game = await freshGame("回合作业列表上限局");
+    const meta = await getGameMeta(handle.db, game);
+    const { order } = await createActionOrderOp(handle.db, game);
+    const lead = order.slots[0];
+    if (!lead) {
+      throw new Error("顺位没有条目");
+    }
+
+    const turn = await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
+    // 错开一毫秒，更新时间倒序才可判——两行落在同一毫秒时顺序本来就说不清。
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const story = await enqueueStoryJob(handle.db, meta.id);
+    expect(story).not.toBeNull();
+    if (story === null) {
+      return;
+    }
+
+    // 四类作业共用一条列表查询：limit 是整张表的上限，不是每类各一份。
+    const limited = await listTurnJobs(handle.db, game, { limit: 1 });
+    expect(limited).toHaveLength(1);
+    expect(limited[0]).toMatchObject({ kind: STORY_JOB });
+
+    const all = await listTurnJobs(handle.db, game);
+    expect(all.map((job) => job.jobId).sort()).toEqual([turn.jobId, story.jobId].sort());
+
+    // 故事作业不在这个 worker 的队列里：撤掉它，别留给后面的用例。
+    await new JobStore(handle.db).requestCancel(story.jobId);
+    await drain();
   });
 
   it("同一舞台已有回合在跑时，第二个入队被拒；跑完释放", async () => {

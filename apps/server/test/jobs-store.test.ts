@@ -50,6 +50,21 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
     expect(await store.countByStatus()).toMatchObject({ pending: 1, running: 0 });
   });
 
+  it("按局筛作业：gameId 落列，kind 可多选", async () => {
+    const gameId = "11111111-1111-4111-8111-111111111111";
+    const otherGame = "22222222-2222-4222-8222-222222222222";
+    await store.enqueue({ kind: "test.turn", payload: {}, gameId, queue: "lane" });
+    await store.enqueue({ kind: "test.stage", payload: {}, gameId, queue: "lane" });
+    await store.enqueue({ kind: "test.story", payload: {}, gameId: otherGame, queue: "lane" });
+    await store.enqueue({ kind: "test.housekeeping", payload: {}, queue: "lane" });
+
+    const mine = await store.listRecords({ gameId });
+    expect(mine.map((job) => job.kind).sort()).toEqual(["test.stage", "test.turn"]);
+    expect(await store.listRecords({ gameId, kinds: ["test.stage"] })).toHaveLength(1);
+    // 非局内作业不算任何一局的。
+    expect(await store.listRecords({ gameId: "33333333-3333-4333-8333-333333333333" })).toEqual([]);
+  });
+
   it("publishes progress as an update, not a second state", async () => {
     const queued = await store.enqueue({ kind: "test.echo", payload: {}, queue: "progress" });
     expect(queued.progress).toBeNull();

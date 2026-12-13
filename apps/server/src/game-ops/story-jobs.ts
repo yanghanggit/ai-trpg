@@ -53,11 +53,6 @@ export function storySerializationKey(gameId: string): string {
   return `story:${gameId}`;
 }
 
-/** 列表/SSE 按局筛故事作业时用的前缀。 */
-export function storySerializationKeyPrefix(gameId: string): string {
-  return `story:${gameId}`;
-}
-
 export function storyJobDefinition(
   deps: StoryJobDeps,
 ): JobDefinition<StoryJobPayload, StoryJobResult> {
@@ -116,6 +111,7 @@ export async function enqueueStoryJob(db: Database, gameId: string): Promise<Job
       kind: STORY_JOB,
       payload: toJsonValue({ gameId }, `${STORY_JOB}.payload`),
       queue: STORY_QUEUE,
+      gameId,
       serializationKey: storySerializationKey(gameId),
       maxAttempts: 1,
     });

@@ -1,5 +1,5 @@
 {
-  "id": "63697100-d767-42c7-b8d4-a608fe79bc8c",
+  "id": "450905eb-0982-46ae-a0ba-958a3e710a9a",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -2406,6 +2406,12 @@
           "notNull": true,
           "default": "'default'"
         },
+        "game_id": {
+          "name": "game_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "payload": {
           "name": "payload",
           "type": "jsonb",
@@ -2607,11 +2613,11 @@
           "method": "btree",
           "with": {}
         },
-        "jobs_serialization_updated_idx": {
-          "name": "jobs_serialization_updated_idx",
+        "jobs_game_updated_idx": {
+          "name": "jobs_game_updated_idx",
           "columns": [
             {
-              "expression": "serialization_key",
+              "expression": "game_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

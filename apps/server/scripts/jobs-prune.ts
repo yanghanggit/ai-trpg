@@ -122,14 +122,12 @@ async function main(): Promise<void> {
     );
 
     const orphanRows = await pool.query<StatusCount>(
-      `SELECT status, count(*)::text AS count
+      `SELECT j.status, count(*)::text AS count
          FROM jobs j
-        WHERE j.payload ? 'gameId'
-          AND NOT EXISTS (
-            SELECT 1 FROM games g WHERE g.id::text = j.payload ->> 'gameId'
-          )
-        GROUP BY status
-        ORDER BY status`,
+        WHERE j.game_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM games g WHERE g.id = j.game_id)
+        GROUP BY j.status
+        ORDER BY j.status`,
     );
     const orphanCount = sum(orphanRows.rows);
 
@@ -164,10 +162,8 @@ async function main(): Promise<void> {
     if (options.apply && orphanCount > 0) {
       const result = await pool.query(
         `DELETE FROM jobs j
-          WHERE j.payload ? 'gameId'
-            AND NOT EXISTS (
-              SELECT 1 FROM games g WHERE g.id::text = j.payload ->> 'gameId'
-            )
+          WHERE j.game_id IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM games g WHERE g.id = j.game_id)
           RETURNING j.id`,
       );
       deletedOrphans = result.rowCount ?? 0;

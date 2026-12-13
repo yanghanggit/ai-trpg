@@ -38,6 +38,8 @@ export type JobSnapshot = {
   jobId: string;
   kind: string;
   queue: string;
+  /** 作业属于哪一局；非局内作业为 null。 */
+  gameId: string | null;
   status: JobStatus;
   serializationKey: string | null;
   attempts: number;
@@ -95,6 +97,8 @@ export type JobDefinition<Payload, Result = unknown> = {
 export type EnqueueJobOptions = {
   /** 默认 `default`。 */
   queue?: string;
+  /** 作业属于哪一局；维护、冒烟这类非局内作业不填。 */
+  gameId?: string;
   /**
    * 同一 queue + key 同时只允许一个 pending / running 作业；
    * 用于复刻旧系统的「同一房间同时只有一个 pipeline」。
@@ -107,17 +111,18 @@ export type EnqueueJobOptions = {
 export type JobListFilter = {
   statuses?: readonly JobStatus[];
   kind?: string;
+  kinds?: readonly string[];
   queue?: string;
-  /** 同一组作业的组键（回合作业用局前缀下的舞台 / world 车道）。 */
+  /** 按局筛：列表、流式补发与孤儿判定都走这一列。 */
+  gameId?: string;
+  /** 同一把锁的组键（同 queue + key 只能有一条活跃作业）。 */
   serializationKey?: string;
-  /** 一次取多组的组键：跨局列表用，避免按局逐个查。 */
-  serializationKeys?: readonly string[];
-  /** 前缀匹配组键：死亡任务按 `death:<game>:` 聚合。 */
-  serializationKeyPrefix?: string;
   /** 只取更新时间晚于它的行；流式补发与「断开后重查」用它。 */
   updatedSince?: Date;
   /** 默认 50，最大 500。 */
   limit?: number;
+  /** 默认按创建时间倒序；补发游标按 `updatedAt` 走。 */
+  orderBy?: "createdAt" | "updatedAt";
 };
 
 export type ClaimJobOptions = {

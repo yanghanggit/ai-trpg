@@ -239,6 +239,7 @@ CREATE TABLE "jobs" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"kind" text NOT NULL,
 	"queue" text DEFAULT 'default' NOT NULL,
+	"game_id" uuid,
 	"payload" jsonb NOT NULL,
 	"status" text DEFAULT 'pending' NOT NULL,
 	"serialization_key" text,
@@ -431,7 +432,7 @@ CREATE INDEX "jobs_claim_idx" ON "jobs" USING btree ("queue","status","run_at","
 CREATE INDEX "jobs_status_created_idx" ON "jobs" USING btree ("status","created_at");--> statement-breakpoint
 CREATE INDEX "jobs_status_finished_idx" ON "jobs" USING btree ("status","finished_at");--> statement-breakpoint
 CREATE INDEX "jobs_kind_idx" ON "jobs" USING btree ("kind");--> statement-breakpoint
-CREATE INDEX "jobs_serialization_updated_idx" ON "jobs" USING btree ("serialization_key","updated_at");--> statement-breakpoint
+CREATE INDEX "jobs_game_updated_idx" ON "jobs" USING btree ("game_id","updated_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "jobs_active_serialization_unique" ON "jobs" USING btree ("queue","serialization_key") WHERE "jobs"."serialization_key" is not null and "jobs"."status" in ('pending', 'running');--> statement-breakpoint
 CREATE UNIQUE INDEX "stage_items_stage_anchor_name_unique" ON "stage_items" USING btree ("stage_id","anchor_key","name");--> statement-breakpoint
 CREATE UNIQUE INDEX "stage_passages_world_pair_unique" ON "stage_passages" USING btree ("world_id","from_stage_id","to_stage_id");--> statement-breakpoint

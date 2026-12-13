@@ -148,6 +148,7 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
       kind: TURN_JOB.actorPlayer,
       payload: { gameId, actorName: "无名旅人", actions: [{ kind: "wait" }] },
       queue: TURN_QUEUE,
+      gameId,
       serializationKey: stageTurnSerializationKey(gameId, "test-stage"),
     });
 
@@ -238,7 +239,7 @@ describe("作业通知载荷", () => {
           jobId: "job-1",
           queue: "turns",
           kind: TURN_JOB.stage,
-          serializationKey: "turn:g",
+          gameId: "g",
           status: "running",
         }),
       ),
@@ -246,7 +247,7 @@ describe("作业通知载荷", () => {
       jobId: "job-1",
       queue: "turns",
       kind: TURN_JOB.stage,
-      serializationKey: "turn:g",
+      gameId: "g",
       status: "running",
     });
   });

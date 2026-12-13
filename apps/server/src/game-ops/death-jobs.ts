@@ -52,11 +52,6 @@ export function deathSerializationKey(gameId: string, actorId: string): string {
   return `death:${gameId}:${actorId}`;
 }
 
-/** 列表/SSE 按局筛死亡作业时用的前缀。 */
-export function deathSerializationKeyPrefix(gameId: string): string {
-  return `death:${gameId}:`;
-}
-
 export function deathJobDefinition(
   deps: DeathJobDeps,
 ): JobDefinition<DeathJobPayload, DeathJobResult> {
@@ -136,6 +131,7 @@ export async function enqueueDeathTask(
       kind: DEATH_JOB,
       payload: toJsonValue({ gameId, actorId }, `${DEATH_JOB}.payload`),
       queue: DEATH_QUEUE,
+      gameId,
       serializationKey: deathSerializationKey(gameId, actorId),
       maxAttempts: 1,
     });

@@ -17,6 +17,7 @@ function snapshot(input: EnqueueJobInput): JobSnapshot {
     jobId: "job-1",
     kind: input.kind,
     queue: input.queue ?? "default",
+    gameId: null,
     status: "pending",
     serializationKey: input.serializationKey ?? null,
     attempts: 0,

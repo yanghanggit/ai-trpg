@@ -49,11 +49,6 @@ export function appearanceSerializationKey(gameId: string, actorId: string): str
   return `appearance:${gameId}:${actorId}`;
 }
 
-/** 列表/SSE 按局筛外观作业时用的前缀。 */
-export function appearanceSerializationKeyPrefix(gameId: string): string {
-  return `appearance:${gameId}:`;
-}
-
 export function appearanceJobDefinition(
   deps: AppearanceJobDeps,
 ): JobDefinition<AppearanceJobPayload, AppearanceJobResult> {
@@ -122,6 +117,7 @@ export async function enqueueAppearanceTask(
       kind: APPEARANCE_JOB,
       payload: toJsonValue(payload, `${APPEARANCE_JOB}.payload`),
       queue: APPEARANCE_QUEUE,
+      gameId: game.id,
       serializationKey: appearanceSerializationKey(game.id, actor.id),
       maxAttempts: 1,
     });

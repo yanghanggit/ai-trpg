@@ -12,7 +12,7 @@ import { sql } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import type { JobSnapshot, JobStatus } from "./types";
 
-/** 全局一条通道，接收方按 `serializationKey` 过滤；通道名是稳定契约，改它等于改协议。 */
+/** 全局一条通道，接收方按 `gameId` 过滤；通道名是稳定契约，改它等于改协议。 */
 export const JOBS_CHANNEL = "ai_trpg_jobs";
 
 /** 一次状态变更的最小描述；不含结果与错误文本。 */
@@ -20,18 +20,19 @@ export type JobChange = {
   jobId: string;
   queue: string;
   kind: string;
-  serializationKey: string | null;
+  /** 作业属于哪一局；订阅方按它筛出自己关心的变更。 */
+  gameId: string | null;
   status: JobStatus;
 };
 
 export function jobChangeOf(
-  job: Pick<JobSnapshot, "jobId" | "queue" | "kind" | "serializationKey" | "status">,
+  job: Pick<JobSnapshot, "jobId" | "queue" | "kind" | "gameId" | "status">,
 ): JobChange {
   return {
     jobId: job.jobId,
     queue: job.queue,
     kind: job.kind,
-    serializationKey: job.serializationKey,
+    gameId: job.gameId,
     status: job.status,
   };
 }
@@ -64,7 +65,7 @@ export function parseJobChange(raw: string): JobChange | null {
     jobId: value.jobId,
     queue: typeof value.queue === "string" ? value.queue : "default",
     kind: typeof value.kind === "string" ? value.kind : "",
-    serializationKey: typeof value.serializationKey === "string" ? value.serializationKey : null,
+    gameId: typeof value.gameId === "string" ? value.gameId : null,
     status: value.status as JobStatus,
   };
 }

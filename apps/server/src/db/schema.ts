@@ -812,6 +812,8 @@ export const jobs = pgTable(
     id: uuid("id").primaryKey(),
     kind: text("kind").notNull(),
     queue: text("queue").notNull().default("default"),
+    /** 作业属于哪一局：按局查、流式筛选与孤儿判定都走它；非局内作业为空。 */
+    gameId: uuid("game_id"),
     payload: jsonb("payload").$type<JsonValue>().notNull(),
     status: text("status").$type<JobStatus>().notNull().default("pending"),
     serializationKey: text("serialization_key"),
@@ -843,8 +845,7 @@ export const jobs = pgTable(
     /** 按终态时长清理（`jobs:prune`）：终态行都带 `finished_at`。 */
     index("jobs_status_finished_idx").on(table.status, table.finishedAt),
     index("jobs_kind_idx").on(table.kind),
-    /** 按「同一组作业」（回合作业的组键是局）+ 更新时间查：列表、恢复与流式补发都走它。 */
-    index("jobs_serialization_updated_idx").on(table.serializationKey, table.updatedAt),
+    index("jobs_game_updated_idx").on(table.gameId, table.updatedAt),
     uniqueIndex("jobs_active_serialization_unique")
       .on(table.queue, table.serializationKey)
       .where(

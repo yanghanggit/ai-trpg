@@ -7,7 +7,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, gt, inArray, isNotNull, like, lt, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, lt, lte, sql } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import { type JsonValue, jobs } from "../db/schema";
 import { JobSerializationConflictError } from "./errors";
@@ -33,6 +33,7 @@ export type EnqueueJobInput = {
   kind: string;
   payload: JsonValue;
   queue?: string;
+  gameId?: string | null;
   serializationKey?: string | null;
   maxAttempts?: number;
   runAt?: Date;
@@ -43,6 +44,7 @@ function toSnapshot(row: JobRow): JobSnapshot {
     jobId: row.id,
     kind: row.kind,
     queue: row.queue,
+    gameId: row.gameId,
     status: row.status,
     serializationKey: row.serializationKey,
     attempts: row.attempts,
@@ -122,6 +124,7 @@ export class JobStore {
     }
     const now = new Date();
     const serializationKey = input.serializationKey?.trim() || null;
+    const gameId = input.gameId?.trim() || null;
 
     try {
       const [row] = await this.db
@@ -130,6 +133,7 @@ export class JobStore {
           id: randomUUID(),
           kind: input.kind,
           queue,
+          gameId,
           payload: input.payload,
           serializationKey,
           maxAttempts,
@@ -178,7 +182,7 @@ export class JobStore {
       .select()
       .from(jobs)
       .where(this.listWhere(filter))
-      .orderBy(desc(jobs.createdAt))
+      .orderBy(this.listOrder(filter))
       .limit(listLimit(filter));
     return rows.map(toRecord);
   }
@@ -188,27 +192,29 @@ export class JobStore {
       .select()
       .from(jobs)
       .where(this.listWhere(filter))
-      .orderBy(desc(jobs.createdAt))
+      .orderBy(this.listOrder(filter))
       .limit(listLimit(filter));
     return rows.map(toSnapshot);
+  }
+
+  private listOrder(filter: JobListFilter) {
+    return desc(filter.orderBy === "updatedAt" ? jobs.updatedAt : jobs.createdAt);
   }
 
   private listWhere(filter: JobListFilter) {
     const conditions = [
       filter.kind ? eq(jobs.kind, filter.kind) : undefined,
+      filter.kinds !== undefined && filter.kinds.length > 0
+        ? inArray(jobs.kind, [...filter.kinds])
+        : undefined,
       filter.queue ? eq(jobs.queue, filter.queue) : undefined,
+      filter.gameId ? eq(jobs.gameId, filter.gameId) : undefined,
       filter.statuses && filter.statuses.length > 0
         ? inArray(jobs.status, [...filter.statuses])
         : undefined,
       filter.serializationKey !== undefined
         ? eq(jobs.serializationKey, filter.serializationKey)
         : undefined,
-      filter.serializationKeys !== undefined && filter.serializationKeys.length > 0
-        ? inArray(jobs.serializationKey, [...filter.serializationKeys])
-        : undefined,
-      filter.serializationKeyPrefix === undefined
-        ? undefined
-        : like(jobs.serializationKey, `${filter.serializationKeyPrefix}%`),
       filter.updatedSince ? gt(jobs.updatedAt, filter.updatedSince) : undefined,
     ].filter((condition) => condition !== undefined);
     return conditions.length > 0 ? and(...conditions) : undefined;
