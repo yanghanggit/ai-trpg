@@ -3,10 +3,10 @@ import { runAppearance } from "./compose";
 import type { AppearanceOptions, AppearanceOutcome } from "./types";
 
 /**
- * 活人的外观：按锁定公式重渲染，覆盖当前记录，并广播这次可见变化。
+ * 默认入口：按状态效果的可见文本重渲染，覆盖当前记录，并广播这次可见变化。
  *
  * 输入没变（key 相同）就什么都不做：不写库、不广播、不调模型。
- * 外观不再读写记忆，也不再改 system prompt；签名上的 `form` 才是稳定身份。
+ * 外观不读写记忆，也不改 system prompt；签名上的 `form` 才是稳定身份。
  */
 export async function updateAppearance(
   db: Database,
@@ -14,7 +14,13 @@ export async function updateAppearance(
   actorRef: string,
   options: AppearanceOptions,
 ): Promise<AppearanceOutcome> {
-  return runAppearance(db, gameRef, actorRef, { notify: true, label: "外观" }, options);
+  return runAppearance(
+    db,
+    gameRef,
+    actorRef,
+    { visibleState: { kind: "effects" }, notify: true, label: "外观" },
+    options,
+  );
 }
 
 /**
@@ -29,7 +35,13 @@ export async function rebuildAppearance(
   actorRef: string,
   options: AppearanceOptions,
 ): Promise<AppearanceOutcome> {
-  return runAppearance(db, gameRef, actorRef, { notify: false, label: "外观重推" }, options);
+  return runAppearance(
+    db,
+    gameRef,
+    actorRef,
+    { visibleState: { kind: "effects" }, notify: false, label: "外观重推" },
+    options,
+  );
 }
 
 /**
@@ -47,19 +59,4 @@ export async function refreshAppearanceForEffects(
     return null;
   }
   return updateAppearance(db, gameRef, actorRef, options);
-}
-
-/**
- * 尸体外观：条件已经由死亡收尾写下，这里只做公式的渲染端。
- *
- * 与活人共用同一条路径，差别只在条件（`life === "dead"` 时模板会要求写成尸体）。
- * 失败保留生前那条记录，不补账、不重试；也不写变化事件——宣布阶段已经说过了。
- */
-export async function refreshCorpseAppearance(
-  db: Database,
-  gameRef: string,
-  actorRef: string,
-  options: AppearanceOptions,
-): Promise<AppearanceOutcome> {
-  return runAppearance(db, gameRef, actorRef, { notify: false, label: "尸体外观" }, options);
 }

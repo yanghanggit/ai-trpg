@@ -1,0 +1,156 @@
+import type { Database } from "../../db/pool";
+import { type TraceContext, traceEvent } from "../../debug/trace";
+import {
+  clearRevivedDeaths,
+  type DeathDeclaration,
+  type DeathReport,
+  type DeathTaskDraft,
+  type DeathTaskState,
+  type DeathTrigger,
+  deathTaskState,
+  declareDeath,
+  ensureDeathTask,
+  failPendingDeathTasks,
+  type PendingDeath,
+  pendingDeaths,
+  readActionOrder,
+} from "../../game";
+import type { Logger } from "../../logging";
+import type { DeclaredDeath } from "./report";
+
+/**
+ * 死亡登记与宣布：扫出 hp 归零且未宣布的死者，在 `death_tasks` 里记下触发者与动作顺序，
+ * 再同步宣布（无 LLM）。死亡任务不是 actor 回合：不写 `turnsTaken`，不改变 `roundComplete`。
+ */
+
+export type DeathDeclareTrigger = {
+  actorId: string;
+  actorName: string;
+  /** 本回合被击杀的目标，带动作顺序与致死动作种类；没有直接击杀目标的死亡也可以为空。 */
+  killed: readonly DeathTrigger[];
+};
+
+export type DeathDeclareOptions = {
+  logger?: Logger;
+  /** 所属回合的轨迹；子阶段结果写进该回合。 */
+  trace?: TraceContext;
+};
+
+export type DeathDeclareResult = {
+  deaths: DeclaredDeath[];
+  /** 取死者名单这一步没能跑起来的原因（例如数据库错误）；行动本身仍然成功。 */
+  deathError?: string;
+};
+
+/**
+ * 一次行动之后的死亡登记：带着触发者与被击杀的目标，用它们还原死因与动作顺序。
+ * 维护补跑没有触发动作，`trigger` 传 null，这几项都记 null。
+ */
+export async function declareDeathsAfterAction(
+  db: Database,
+  gameId: string,
+  trigger: DeathDeclareTrigger | null,
+  options: DeathDeclareOptions = {},
+): Promise<DeathDeclareResult> {
+  let pending: PendingDeath[];
+  try {
+    const revived = await clearRevivedDeaths(db, gameId);
+    await failPendingDeathTasks(db, gameId, revived);
+    pending = await pendingDeaths(db, gameId);
+  } catch (error) {
+    const deathError = error instanceof Error ? error.message : String(error);
+    options.logger?.warn("死亡名单读取失败，下次调用会重试", error);
+    return { deaths: [], deathError };
+  }
+  if (pending.length === 0) {
+    return { deaths: [] };
+  }
+
+  // 触发它的那条顺位在宣布之前读：之后世界版本/时刻可能变化，但任务属于当时那一条。
+  const order = trigger === null ? null : await readActionOrder(db, gameId);
+  const killed = trigger?.killed ?? [];
+  const actionIndex = new Map(killed.map((item) => [item.actorId, item.actionIndex]));
+  const causeByActor = new Map(killed.map((item) => [item.actorId, item.kind]));
+
+  const deaths: DeclaredDeath[] = [];
+  for (const actor of pending) {
+    const cause = causeByActor.get(actor.id) ?? null;
+    const draft: DeathTaskDraft = {
+      gameId,
+      actorId: actor.id,
+      actorName: actor.name,
+      stageId: actor.stageId,
+      triggerActorId: trigger?.actorId ?? null,
+      triggerActorName: trigger?.actorName ?? null,
+      triggerOrderId: order?.id ?? null,
+      triggerActionIndex: actionIndex.get(actor.id) ?? null,
+      cause,
+    };
+    const opened = await declareIntoTask(db, gameId, actor, draft, options);
+    deaths.push({ report: opened.report, task: opened.task, cause });
+  }
+
+  return { deaths };
+}
+
+/**
+ * 登记一具尸体并宣布：`death_tasks` 落一行（待收尾），再宣布。
+ * 行在宣布前落：宣布失败就留在 pending，下次扫描重新认领并复用它。
+ */
+async function declareIntoTask(
+  db: Database,
+  gameId: string,
+  actor: PendingDeath,
+  draft: DeathTaskDraft,
+  options: DeathDeclareOptions,
+): Promise<{ task: DeathTaskState; report: DeathReport }> {
+  const task = await ensureDeathTask(db, draft);
+  const declaration = await declareSafely(db, gameId, actor, options);
+  return { task: deathTaskState(task), report: { actorName: actor.name, declaration } };
+}
+
+async function declareSafely(
+  db: Database,
+  gameId: string,
+  actor: PendingDeath,
+  options: DeathDeclareOptions,
+): Promise<DeathDeclaration> {
+  try {
+    // 输了认领：别人已经宣布，或死者刚复活。
+    const outcome = await declareDeath(db, gameId, actor, {
+      ...(options.trace ? { trace: options.trace } : {}),
+    });
+    if (outcome.worldNoticeFailure !== undefined) {
+      options.logger?.warn(`主角死亡未能通知 world: ${actor.name}`);
+      await traceEvent(options.trace, {
+        event: "phase",
+        name: "world-notice",
+        status: "failed",
+        actorName: actor.name,
+        detail: { reason: outcome.worldNoticeFailure },
+      });
+    }
+    if (!outcome.declared) {
+      return { declared: false };
+    }
+    await traceEvent(options.trace, {
+      event: "phase",
+      name: "death",
+      status: "ok",
+      actorName: actor.name,
+    });
+    return { declared: true };
+  } catch (error) {
+    // 事务回滚会连认领一起回滚，所以失败仍然可以重试。
+    const reason = error instanceof Error ? error.message : String(error);
+    options.logger?.warn(`死亡宣布失败: ${actor.name}（${reason}），下次调用会重试`, error);
+    await traceEvent(options.trace, {
+      event: "phase",
+      name: "death",
+      status: "failed",
+      actorName: actor.name,
+      detail: { reason },
+    });
+    return { declared: false, failure: reason };
+  }
+}

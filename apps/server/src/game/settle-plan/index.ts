@@ -11,7 +11,7 @@ import type { SettleActorPlanOptions, SettlePlanResult } from "./types";
 export type { SettleActorPlanOptions, SettlePlanResult } from "./types";
 
 /**
- * 一次 actor 计划的落账：计算端（一个事务）提交，推理端（词缀 → 外观 → 死亡收尾）追加。
+ * 一次 actor 计划的落账：计算端（一个事务）提交，推理端（词缀 → 外观）追加。
  *
  * 这里不决定一次动作扣多少血——那是 `../settlement` 的事；本模块只负责把计划的各项
  * 后果写进账本，并在同一个事务边界内决定哪些阶段先提交。
@@ -65,7 +65,7 @@ export async function settleActorPlan(
   }
 
   await options.onStep?.("finalizing");
-  // 回合后的时长维护先于死亡收尾：将来 DOT/HOT 造成死亡时，仍走同一条死亡阶段。
+  // 回合后的时长维护先于死亡编排：DOT/HOT 造成死亡时，由编排层接手宣布与收尾。
   const status = await runStatusEffectPhase(db, gameId, actorId, {
     ...(options.trace ? { trace: options.trace } : {}),
     ...(options.logger ? { logger: options.logger } : {}),
@@ -93,11 +93,6 @@ export async function settleActorPlan(
         : {}),
     },
   );
-  settlement.result.death = increment.death;
-  settlement.result.deathTasks = increment.deathTasks;
-  if (increment.deathError) {
-    settlement.result.deathError = increment.deathError;
-  }
   if (increment.appearanceError) {
     settlement.result.appearanceError = increment.appearanceError;
   }

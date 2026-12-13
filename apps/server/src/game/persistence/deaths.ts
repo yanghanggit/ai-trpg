@@ -10,7 +10,7 @@ import type { Executor } from "./rows";
  */
 
 /** 本局所有舞台 id：待宣布名单与复活标记清理都只在局内生效。 */
-export async function listStageIdsOfGame(executor: Executor, gameId: string): Promise<string[]> {
+async function listStageIdsOfGame(executor: Executor, gameId: string): Promise<string[]> {
   const worldRows = await executor
     .select({ id: worlds.id })
     .from(worlds)
@@ -30,20 +30,24 @@ export async function listStageIdsOfGame(executor: Executor, gameId: string): Pr
   return rows.map((row) => row.id);
 }
 
-/** hp 被抬回正数（复活或外部写入）时清掉旧标记，等下次死亡重新宣布。 */
-export async function resetRevivedDeathMarkers(
-  executor: Executor,
-  stageIds: readonly string[],
-): Promise<void> {
+/**
+ * hp 被抬回正数（复活或外部写入）时清掉旧标记，等下次死亡重新宣布。
+ *
+ * 返回被清掉的 actor：它们的待收尾任务也要一并作废（尸体已经不在了）。
+ */
+export async function clearRevivedDeaths(executor: Executor, gameId: string): Promise<string[]> {
+  const stageIds = await listStageIdsOfGame(executor, gameId);
   if (stageIds.length === 0) {
-    return;
+    return [];
   }
-  await executor
+  const rows = await executor
     .update(actors)
     .set({ deathDeclaredAt: null })
     .where(
       and(inArray(actors.stageId, stageIds), gt(actors.hp, 0), not(isNull(actors.deathDeclaredAt))),
-    );
+    )
+    .returning({ id: actors.id });
+  return rows.map((row) => row.id);
 }
 
 /** 一份待宣布的死亡（hp 归零且还没有宣布过的 actor）：宣布与它之后的子阶段只需要这几个字段。 */
@@ -73,7 +77,7 @@ export async function listDeathsToSettle(
 }
 
 /**
- * 认领一次死亡收尾：把标记从未置位改成已置位的调用者才有资格宣布。
+ * 认领一次死亡：把标记从未置位改成已置位的调用者才有资格宣布。
  *
  * 条件带 `hp <= 0`，所以这是针对整个死亡谓词的 compare-and-set：并发只有一个赢家，
  * 刚被复活的死者也不会被误宣布。

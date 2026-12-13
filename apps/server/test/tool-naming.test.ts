@@ -6,7 +6,7 @@ import { ACTION_TOOL_NAMES } from "../src/game/actions/tool-names";
 import { ACTOR_TOOL_NAMES } from "../src/game/agents/actor-turn/tool-names";
 import { AFFIX_TOOL_NAMES } from "../src/game/agents/affixes/tool-names";
 import { APPEARANCE_TOOL_NAMES } from "../src/game/agents/appearance/tool-names";
-import { CONDITIONS_TOOL_NAMES } from "../src/game/agents/conditions/tool-names";
+import { CORPSE_TOOL_NAMES } from "../src/game/agents/corpse/tool-names";
 import { DROP_TOOL_NAMES } from "../src/game/agents/drop/tool";
 import { EFFECT_SETTLEMENT_TOOL_NAMES } from "../src/game/agents/effect-settlement/tool-names";
 import { STAGE_TOOL_NAMES } from "../src/game/agents/stage-turn/tool-names";
@@ -19,7 +19,7 @@ const NAME_TABLES: Record<string, Record<string, string>> = {
   ACTOR_TOOL_NAMES,
   AFFIX_TOOL_NAMES,
   APPEARANCE_TOOL_NAMES,
-  CONDITIONS_TOOL_NAMES,
+  CORPSE_TOOL_NAMES,
   DROP_TOOL_NAMES,
   EFFECT_SETTLEMENT_TOOL_NAMES,
   STAGE_TOOL_NAMES,

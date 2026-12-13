@@ -12,7 +12,7 @@ export function buildAppearanceStylePrompt(
 ): string {
   return `# ${world.name} / 外观渲染
 
-你在为这个世界的角色写可见外观：只按给定的形态、穿戴与情景条件合成一段第三人称描写。
+你在为这个世界的角色写可见外观：只按给定的形态、穿戴与当前状态合成一段第三人称描写。
 
 ## 战役设定
 

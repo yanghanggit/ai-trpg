@@ -1,13 +1,13 @@
 /**
- * 死亡收尾作业：宣布之后，把收尾与掉落从行动回合里拆出来。
+ * 收尾作业：宣布之后，把尸体收尾与掉落从行动回合里拆出来。
  *
  * 按死者串行（`death:<game>:<actor>`），不占舞台车道：多个死者可以并发，
  * 也能与后续 actor 回合同时跑。
  */
 
 import { z } from "zod";
-import type { Database } from "../db/pool";
-import { getGameMeta, listDeathTasks } from "../game";
+import type { Database } from "../../db/pool";
+import { findAnnouncedDeathTask, getGameMeta, listDeathTasks } from "../../game";
 import {
   defineJob,
   type JobContext,
@@ -16,11 +16,11 @@ import {
   type JobSnapshot,
   JobStore,
   toJsonValue,
-} from "../jobs";
-import { settleDeathTask } from "./deaths";
-import type { TurnServices } from "./services";
+} from "../../jobs";
+import type { TurnServices } from "../services";
+import { settleCorpseTask } from "./task";
 
-/** 队列名：死亡收尾在本队列里单独排队。 */
+/** 队列名：收尾作业在本队列里单独排队。 */
 export const DEATH_QUEUE = "deaths";
 
 /** 死亡作业的稳定 kind。 */
@@ -65,32 +65,38 @@ async function runDeathJob(
   const db = deps.db();
   await context.reportProgress("finalizing");
   const services = deps.services();
-  const result = await settleDeathTask(db, payload.gameId, payload.actorId, {
-    service: services.inferenceService,
-    ...(services.logger === undefined ? {} : { logger: services.logger }),
-    drop: services.drop,
-  });
-  if (result.skipped) {
+  const task = await findAnnouncedDeathTask(db, payload.gameId, payload.actorId);
+  if (task === undefined) {
     // 已被别的路径收尾，或任务已结束：这不是作业失败。
     return { ok: true };
   }
-  services.logger?.info("死亡收尾完成", {
+  const settled = await settleCorpseTask(
+    db,
+    payload.gameId,
+    { id: task.id, actorName: task.actorName, cause: task.cause },
+    {
+      service: services.inferenceService,
+      ...(services.logger === undefined ? {} : { logger: services.logger }),
+      drop: services.drop,
+    },
+  );
+  services.logger?.info("收尾作业完成", {
     gameId: payload.gameId,
     actorId: payload.actorId,
-    dropped: result.work?.dropped ?? [],
-    ...(result.error === null ? {} : { error: result.error }),
+    dropped: settled.work?.dropped ?? [],
+    ...(settled.error === null ? {} : { error: settled.error }),
   });
-  return { ok: result.ok };
+  return { ok: settled.error === null };
 }
 
-/** 入队一次死亡收尾；同 actor 已有活跃作业时返回 null（那不是错误）。 */
+/** 入队一次收尾作业；同 actor 已有活跃作业时返回 null（那不是错误）。 */
 export async function enqueueDeathJob(
   db: Database,
   gameId: string,
   actorId: string,
 ): Promise<JobSnapshot | null> {
   try {
-    const job = await new JobStore(db).enqueue({
+    return await new JobStore(db).enqueue({
       kind: DEATH_JOB,
       payload: toJsonValue({ gameId, actorId }, `${DEATH_JOB}.payload`),
       queue: DEATH_QUEUE,
@@ -98,7 +104,6 @@ export async function enqueueDeathJob(
       serializationKey: deathSerializationKey(gameId, actorId),
       maxAttempts: 1,
     });
-    return job;
   } catch (error) {
     if (error instanceof JobSerializationConflictError) {
       return null;
@@ -108,7 +113,7 @@ export async function enqueueDeathJob(
 }
 
 /**
- * 入队已宣布的死亡收尾：一个死者一个作业，`actors` 空表示这一局所有人。
+ * 入队已宣布的收尾：一个死者一个作业，`actors` 空表示这一局所有人。
  *
  * 入过队的不再推——收尾至多一次，作业失败也不重跑。返回真正新入队的那些。
  */
@@ -125,8 +130,9 @@ export async function enqueueDeathTasks(
     ),
   );
   const jobs: JobSnapshot[] = [];
-  for (const task of await listDeathTasks(db, game.id, { includeFinished: false })) {
-    if (task.status !== "declared" || (wanted.size > 0 && !wanted.has(task.actorName))) {
+  const tasks = await listDeathTasks(db, game.id, { includeFinished: false, announcedOnly: true });
+  for (const task of tasks) {
+    if (wanted.size > 0 && !wanted.has(task.actorName)) {
       continue;
     }
     if (queued.has(deathSerializationKey(game.id, task.actorId))) {

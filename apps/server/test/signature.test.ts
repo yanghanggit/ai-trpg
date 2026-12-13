@@ -114,7 +114,7 @@ describe.skipIf(!testDatabaseUrl)("actor signatures", () => {
           form: actor.signature.form,
           worn: [],
           effects: [],
-          conditions: actor.conditions,
+          visibleState: { kind: "effects" },
           inputMessage: "test",
           reused: false,
         },

@@ -6,7 +6,10 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actorConditions, actors } from "../src/db/schema";
-import { createGame, getGameState, parseCondition, refreshDeathConditions } from "../src/game";
+import { createGame } from "../src/game";
+import { writeCondition } from "../src/game/agents/corpse";
+import { parseCondition } from "../src/game/agents/corpse/tool";
+import { getGameState } from "../src/game/game-state";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { TEST_WORLD } from "./test-world";
@@ -34,10 +37,7 @@ class ConditionService implements ChatCompletionService {
       {
         id: randomUUID(),
         type: "function",
-        function: {
-          name: "submit_conditions",
-          arguments: JSON.stringify({ condition: CONDITION }),
-        },
+        function: { name: "submit_condition", arguments: JSON.stringify({ condition: CONDITION }) },
       },
     ];
     return new ChatCompletionResult({
@@ -69,7 +69,7 @@ describe("condition parser", () => {
   });
 });
 
-describe.skipIf(!testDatabaseUrl)("death conditions", () => {
+describe.skipIf(!testDatabaseUrl)("corpse condition", () => {
   let handle: DatabaseHandle;
 
   beforeAll(async () => {
@@ -101,29 +101,30 @@ describe.skipIf(!testDatabaseUrl)("death conditions", () => {
     return { created, monk };
   }
 
-  async function corpseOf(slug: string, actorId: string) {
+  async function conditionTextOf(slug: string, actorId: string) {
     const state = await getGameState(handle.db, slug);
-    return state.world.stages.flatMap((stage) => stage.actors).find((a) => a.id === actorId);
+    return state.world.stages.flatMap((stage) => stage.actors).find((a) => a.id === actorId)
+      ?.conditions?.text;
   }
 
   it("writes one row for one piece of text and keeps it while the text is unchanged", async () => {
-    const { created, monk } = await deadMonk("死亡条件测试局");
+    const { created, monk } = await deadMonk("情景条件测试局");
     const service = new ConditionService();
 
-    const first = await refreshDeathConditions(handle.db, created.game.slug, monk.name, "strike", {
+    const first = await writeCondition(handle.db, created.game.slug, monk.name, "strike", {
       service,
     });
     expect(first.ok).toBe(true);
-    expect(first.conditionId).toBeTruthy();
+    expect(first.text).toBe(CONDITION);
     expect(service.calls).toBe(1);
-    expect((await corpseOf(created.game.slug, monk.id))?.conditions?.text).toBe(CONDITION);
+    expect(await conditionTextOf(created.game.slug, monk.id)).toBe(CONDITION);
 
     // 再跑一次是再推理一次，但文本没变就是同一行：不追加历史。
-    const second = await refreshDeathConditions(handle.db, created.game.slug, monk.name, "strike", {
+    const second = await writeCondition(handle.db, created.game.slug, monk.name, "strike", {
       service,
     });
     expect(second.ok).toBe(true);
-    expect(second.conditionId).toBe(first.conditionId);
+    expect(second.text).toBe(CONDITION);
     expect(service.calls).toBe(2);
 
     const rows = await handle.db
@@ -135,28 +136,23 @@ describe.skipIf(!testDatabaseUrl)("death conditions", () => {
   });
 
   it("leaves no row when the model refuses, and a later pass can still write one", async () => {
-    const { created, monk } = await deadMonk("死亡条件无兜底测试局");
+    const { created, monk } = await deadMonk("情景条件无兜底测试局");
 
-    const failed = await refreshDeathConditions(handle.db, created.game.slug, monk.name, "cleave", {
+    const failed = await writeCondition(handle.db, created.game.slug, monk.name, "cleave", {
       service: new ConditionService(false),
     });
     expect(failed.ok).toBe(false);
+    expect(failed.text).toBeNull();
     expect(failed.reason).toBeTruthy();
-    expect(failed.conditionId).toBeNull();
 
     // 没写就是没写：不留「只有 dead」的兜底行，死亡由 hp 表达。
-    expect((await corpseOf(created.game.slug, monk.id))?.conditions).toBeNull();
+    expect(await conditionTextOf(created.game.slug, monk.id)).toBeUndefined();
 
-    const recovered = await refreshDeathConditions(
-      handle.db,
-      created.game.slug,
-      monk.name,
-      "cleave",
-      { service: new ConditionService() },
-    );
+    const recovered = await writeCondition(handle.db, created.game.slug, monk.name, "cleave", {
+      service: new ConditionService(),
+    });
     expect(recovered.ok).toBe(true);
-    expect(recovered.conditionId).toBeTruthy();
-    expect((await corpseOf(created.game.slug, monk.id))?.conditions?.text).toBe(CONDITION);
+    expect(await conditionTextOf(created.game.slug, monk.id)).toBe(CONDITION);
 
     const rows = await handle.db
       .select()

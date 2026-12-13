@@ -2,7 +2,12 @@ import type { Database } from "../../../db/pool";
 import { findActorByName } from "../../actor-state";
 import { GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
-import type { ActorState, GameStateSlice, StageState } from "../../kernel/types";
+import type {
+  ActorState,
+  AppearanceVisibleState,
+  GameStateSlice,
+  StageState,
+} from "../../kernel/types";
 import { styleHashOf } from "./key";
 import { buildAppearanceFormula } from "./prompt";
 import { buildAppearanceStylePrompt } from "./style";
@@ -17,11 +22,12 @@ export type AppearanceSubject = {
   input: AppearanceRenderInput;
 };
 
-/** 从状态装配锁定公式的输入；调用方只给「谁」。 */
+/** 从状态装配锁定公式的输入；调用方给「谁」与动态那一格从哪来。 */
 export async function loadAppearanceSubject(
   db: Database,
   gameRef: string,
   actorRef: string,
+  visibleState: AppearanceVisibleState,
 ): Promise<AppearanceSubject> {
   const state = await getGameStateSlice(db, gameRef);
   if (state.game.status !== "active") {
@@ -30,6 +36,6 @@ export async function loadAppearanceSubject(
   const { actor, stage } = findActorByName(state, actorRef);
   const stylePack = buildAppearanceStylePrompt(state.world);
   const styleHash = styleHashOf(stylePack);
-  const formula = buildAppearanceFormula(actor);
+  const formula = buildAppearanceFormula(actor, visibleState);
   return { state, actor, stage, input: { stylePack, styleHash, ...formula } };
 }

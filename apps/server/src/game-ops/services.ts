@@ -10,6 +10,7 @@ import type { DialogueJudge } from "../game/agents/dialogue-audit";
 import type { DropBehavior } from "../game/agents/drop";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
+import type { DeathDispatch } from "./deaths";
 
 /** 会跑推理阶段的动作需要两份：计划用 `service`，结算后的增量用 `inferenceService`。 */
 export type TurnServices = {
@@ -22,8 +23,8 @@ export type TurnServices = {
    * 引擎不关心谁在听（作业层用它写进度、测试用它断言顺序），也不允许在这里塞状态。
    */
   onStep?: TurnStepReporter;
-  /** 死亡收尾调度：直接入口默认 inline，回合作业显式传 job。 */
-  deathDispatch?: "inline" | "job";
+  /** 收尾调度：直接入口默认 inline，回合作业显式传 job。 */
+  deathDispatch?: DeathDispatch;
   /** 掉落实现；不给用 `dropCorpseMaterials`，`null` 关掉。 */
   drop?: DropBehavior | null;
   /** 玩家台词审核器；不传就用真实审核器，测试与离线环境可以注入。 */

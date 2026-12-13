@@ -6,7 +6,7 @@ import type { Executor } from "./rows";
 /**
  * 情景条件（`actor_conditions`）的持久化原语。
  *
- * 条件是非穿戴的可见状态：一段文字，只由死亡收尾写下，外观与掉落都读它。见 `docs/appearance.md`。
+ * 条件是非穿戴的可见状态：一段文字，只由尸体收尾写下，外观与掉落都读它。见 `docs/appearance.md`。
  * 写法与 `appearances` 同构：append-only，旧行只写 `superseded_at`；
  * 每个 actor 同时只有一条当前行，活着的人一条都没有。
  */

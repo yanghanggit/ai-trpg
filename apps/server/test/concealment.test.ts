@@ -360,7 +360,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
       stageId: stage.id,
       isDefaultPlayerActor: false,
     });
-    expect(declared).toBe(true);
+    expect(declared.declared).toBe(true);
     const after = await getGameState(handle.db, slug);
     expect(actorIn(after, "缄默抄经人").concealed).toBe(false);
     const memories = await getGameMemories(handle.db, state.game.id);

@@ -18,7 +18,7 @@ import {
 import { loadAgentMemory } from "../src/game/memory";
 import { settleDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
-import { declaredNames, failureReasons } from "./death-settlement";
+import { declaredNames, failureReasons, strike } from "./death-settlement";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -40,13 +40,13 @@ class MaterialDropService implements ChatCompletionService {
     this.inputs.push(request.inputMessage);
     this.systemPrompts.push(request.messages[0]?.content ?? "");
     const toolNames = (request.tools ?? []).map((tool) => tool.function.name);
-    if (toolNames.includes("submit_conditions")) {
+    if (toolNames.includes("submit_condition")) {
       const toolCalls = [
         {
           id: "conditions-1",
           type: "function" as const,
           function: {
-            name: "submit_conditions",
+            name: "submit_condition",
             arguments: JSON.stringify({
               condition: "仰面倒在石阶上。灰袍翻起一角。指缝里嵌着冷灰。",
             }),
@@ -147,15 +147,9 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     const service = new MaterialDropService([
       { name: "浸血的灰袍碎片", description: "边角焦黑，布料里混着石粉。", count: 2 },
     ]);
-    // 修士 HP 10、一刀 3：第一刀不死，第二刀才触发死亡阶段。
+    // 修士 HP 10、一刀 3：第一刀不死，第二刀才触发宣布与收尾。
     await playerStrike(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" });
-    const hit = await playerStrike(
-      handle.db,
-      created.game.slug,
-      "守烬人",
-      { targetActorRef: "提灯修士" },
-      { inferenceService: service },
-    );
+    const hit = await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
     expect(declaredNames(hit.death ?? [])).toEqual(["提灯修士"]);
     expect(hit.death?.[0]?.settlement?.dropped).toEqual(["浸血的灰袍碎片"]);
     expect(failureReasons(hit.death ?? [], "drop")).toEqual([]);
@@ -268,15 +262,9 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       { name: "骨片", description: "碎得只剩边角。" },
       { name: "骨片", description: "重复。" },
     ]);
-    // 修士 HP 10、一刀 3：第一刀不死，第二刀才触发死亡阶段。
+    // 修士 HP 10、一刀 3：第一刀不死，第二刀才触发宣布与收尾。
     await playerStrike(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" });
-    const hit = await playerStrike(
-      handle.db,
-      created.game.slug,
-      "守烬人",
-      { targetActorRef: "提灯修士" },
-      { inferenceService: service },
-    );
+    const hit = await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
     expect(declaredNames(hit.death ?? [])).toEqual(["提灯修士"]);
     expect(hit.death?.[0]?.settlement?.dropped).toEqual([]);
     expect(failureReasons(hit.death ?? [], "drop")).toEqual([

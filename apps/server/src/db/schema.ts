@@ -379,7 +379,7 @@ export const appearances = pgTable(
 /**
  * 情景条件记录：一个 actor 非穿戴的可见状态，只有一段文字。
  *
- * 只由死亡收尾写下，外观与掉落都读它；活着的人没有这一行。它不存 hp 与状态效果的数值。
+ * 只由尸体收尾写下，外观与掉落都读它；活着的人没有这一行。它不存 hp 与状态效果的数值。
  * 与 `appearances` 同构：append-only，每个 actor 同时只有一条 `superseded_at is null`。
  */
 export const actorConditions = pgTable(
@@ -649,7 +649,7 @@ export const actionOrderTurns = pgTable(
  * 死亡任务：一次死亡一条，记录触发它的动作与收尾进度。
  *
  * 死亡本身仍是 `actors.hp <= 0`；`actors.death_declared_at` 表示已宣布。
- * `status` 只表达业务进度（待宣布 / 已宣布 / 终态），执行状态归 `jobs`。
+ * `status` 只表达收尾进度（待收尾 / 终态），执行状态归 `jobs`。
  */
 export const deathTasks = pgTable(
   "death_tasks",
@@ -677,7 +677,6 @@ export const deathTasks = pgTable(
     /** 致死动作种类；情景条件按它还原死因，作业路径也读它。 */
     cause: text("cause"),
     status: text("status").$type<DeathTaskStatus>().notNull().default("pending"),
-    declaredAt: timestamp("declared_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     error: text("error"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -685,10 +684,10 @@ export const deathTasks = pgTable(
   },
   (table) => [
     index("death_tasks_game_status_idx").on(table.gameId, table.status),
-    /** 同一 actor 同时只有一条未完成的死亡任务；done / failed 留给历史。 */
+    /** 同一 actor 同时只有一条待收尾的任务；done / failed 留给历史。 */
     uniqueIndex("death_tasks_active_actor_unique")
       .on(table.gameId, table.actorId)
-      .where(sql`${table.status} in ('pending', 'declared')`),
+      .where(sql`${table.status} = 'pending'`),
   ],
 );
 

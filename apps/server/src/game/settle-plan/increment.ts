@@ -2,25 +2,17 @@ import type { Database } from "../../db/pool";
 import { traceEvent } from "../../debug/trace";
 import { runAffixPhase } from "../agents/affixes";
 import { updateAppearance } from "../agents/appearance";
-import { declareDeathsForAction, finishDeclaredDeaths } from "../agents/death";
 import { describeError, GameError } from "../errors";
-import type { DeathReport, DeathTaskState } from "../kernel/types";
 import type { IncrementOptions, SettlePlanResult } from "./types";
 
 /**
  * 结算的推理端：默认效果提交之后才跑，纯增量。
  *
  * 失败只等于「这次没有增量」——不回滚计算端结果，也不阻断后面其它阶段；不做跨回合补账，
- * 但失败要进过程轨迹。顺序固定：词缀 → 外观 → 死亡登记与宣布 → 收尾（inline 模式）。
+ * 但失败要进过程轨迹。这里只做词缀与外观；死亡登记与收尾归编排层（`game-ops`）。
  */
 
 export type IncrementResult = {
-  /** 这次行动之后逐个死者的报告；没有死者时是空数组。 */
-  death: DeathReport[];
-  /** 这次行动触发的死亡任务；job 模式由上层入队，inline 模式已跑完。 */
-  deathTasks: DeathTaskState[];
-  /** 取死者名单没能跑起来的原因；行动本身仍然成功。 */
-  deathError?: string;
   /** 结算后的外观重算没做成的原因；落账已生效，缺的只是这一段增量。 */
   appearanceError?: string;
 };
@@ -77,29 +69,5 @@ export async function runIncrementPhases(
     appearanceError = failureReason;
   }
 
-  // 死亡在事务外登记与收尾：宣布要贴着这次行动，尸体推理则可以交给独立作业。
-  // 一次行动可能打死多个目标，登记时带上触发动作的顺序。
-  const declared = await declareDeathsForAction(db, gameId, {
-    trigger: {
-      actorId: actor.id,
-      actorName: actor.name ?? actor.id,
-      killed: result.killed ?? [],
-    },
-    ...(options.logger ? { logger: options.logger } : {}),
-    ...(options.trace ? { trace: options.trace } : {}),
-  });
-  if ((options.deathDispatch ?? "inline") === "inline") {
-    await finishDeclaredDeaths(db, gameId, declared.deaths, {
-      ...(options.inferenceService ? { service: options.inferenceService } : {}),
-      ...(options.logger ? { logger: options.logger } : {}),
-      ...(options.trace ? { trace: options.trace } : {}),
-      ...(options.drop === undefined ? {} : { drop: options.drop }),
-    });
-  }
-  return {
-    death: declared.deaths.map((entry) => entry.report),
-    deathTasks: declared.deaths.map((entry) => entry.task),
-    ...(declared.deathError === undefined ? {} : { deathError: declared.deathError }),
-    ...(appearanceError === undefined ? {} : { appearanceError }),
-  };
+  return appearanceError === undefined ? {} : { appearanceError };
 }

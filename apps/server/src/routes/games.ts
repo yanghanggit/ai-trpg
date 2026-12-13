@@ -612,7 +612,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["games"],
-          summary: "列出死亡收尾任务",
+          summary: "列出死亡任务",
           description:
             "宣布与尸体外观/掉落的控制面投影；不参与行动顺位，也不表示谁该行动。" +
             "同一条任务记录触发它的 actor、顺位与收尾状态。",
@@ -1168,7 +1168,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["turns"],
-          summary: "同步补跑：对每个未宣布的死者跑一次完整死亡收尾",
+          summary: "同步补跑：对每个未宣布的死者跑一次完整收尾（宣布、尸体收尾、掉落）",
           params: gameParams,
           response: { 200: z.object({ deaths: z.array(deathReportSchema) }) },
         },
@@ -1185,7 +1185,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["turns"],
-          summary: "入队死亡收尾：一具尸体一个作业，立刻返回",
+          summary: "入队收尾：一具尸体一个作业，立刻返回",
           description:
             "只对已宣布的死亡入队；宣布本身仍在触发它的行动回合内完成。不给 `actors` 就是这一局所有已宣布的死者。",
           params: gameParams,

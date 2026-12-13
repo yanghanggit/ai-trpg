@@ -235,13 +235,13 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       throw new Error("缺少运行时外观输入快照");
     }
     expect(input.form).toContain("人类:");
-    // 快照是锁定公式的四个分量：被卸下的穿戴不在其中，条件与当前条件一致。
+    // 快照是锁定公式的四个分量：被卸下的穿戴不在其中，动态那一格来自状态效果。
     expect(input.worn).toEqual(
       expect.not.arrayContaining([expect.objectContaining({ name: "补丁斗篷" })]),
     );
     expect(input.inputMessage).toContain("## 当前穿戴");
     expect(input.inputMessage).not.toContain("补丁斗篷");
-    expect(input.conditions).toEqual(updated.conditions);
+    expect(input.visibleState).toEqual({ kind: "effects" });
     expect(input.reused).toBe(false);
     expect(input.key).toBe(equipmentRow?.key);
     expect(input.model).toBeNull();
@@ -375,7 +375,9 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     }
     // 穿戴索引照常维护：它只是不进外观。
     expect(actor.equipment.accessory).toBe("胸口的铁泵");
-    expect(buildAppearanceFormula(actor).worn.map(({ name }) => name)).not.toContain("胸口的铁泵");
+    expect(
+      buildAppearanceFormula(actor, { kind: "effects" }).worn.map(({ name }) => name),
+    ).not.toContain("胸口的铁泵");
 
     // 卸下也一样：从头到尾没有外观推理。
     expect(
@@ -726,7 +728,7 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
     }
     expect(input.form.length).toBeGreaterThan(0);
     expect(input.stylePack).toContain("外观渲染");
-    expect(input.conditions).toBeNull();
+    expect(input.visibleState).toEqual({ kind: "effects" });
     expect(input.task).toContain("## 当前穿戴");
 
     const state = await getGameState(handle.db, created.game.slug);
@@ -738,7 +740,7 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
     }
     // 输入里的穿戴与引擎公式完全一致：插件拿到的就是引擎要渲染的那份数据。
     expect(input.worn.map((item) => item.name)).toEqual(
-      buildAppearanceFormula(actor).worn.map((item) => item.name),
+      buildAppearanceFormula(actor, { kind: "effects" }).worn.map((item) => item.name),
     );
     const rows = await handle.db
       .select()
@@ -747,7 +749,9 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
     const runtime = rows.filter((row) => row.input.source === "runtime");
     expect(runtime).toHaveLength(1);
     expect(runtime[0]?.input.source === "runtime" && runtime[0].input.renderer).toBe("test:fixed");
-    expect(runtime[0]?.input.source === "runtime" && runtime[0].input.conditions).toBeNull();
+    expect(runtime[0]?.input.source === "runtime" && runtime[0].input.visibleState).toEqual({
+      kind: "effects",
+    });
     expect(runtime[0]?.key).toBe(
       appearanceKey({
         rendererId: "test:fixed",

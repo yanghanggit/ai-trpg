@@ -25,6 +25,7 @@ import {
   settleActorPlan,
   takeActorControl,
 } from "../src/game";
+import { submitPlayerAction } from "../src/game-ops";
 import {
   ChatCompletionResult,
   type ChatCompletionService,
@@ -1010,15 +1011,13 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     const deathService = new CapturingDeathService();
-    const attacked = await playerStrike(
+    // 击杀走服务层：死亡登记与收尾挂在回合之后，词缀仍用攻击方自己的服务。
+    const attacked = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
-      { targetActorRef: "提灯修士" },
-      {
-        service: new AffixDamageService(),
-        inferenceService: deathService,
-      },
+      { actions: [{ kind: "strike", target: "提灯修士" }] },
+      { service: new AffixDamageService(), inferenceService: deathService },
     );
     expect(attacked.ok).toBe(true);
 

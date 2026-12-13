@@ -1,23 +1,23 @@
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
 import { assertWorldFaceText, NAME_MARKER_PATTERN } from "../../kernel/addressing";
-import { CONDITIONS_TOOL_NAMES } from "./tool-names";
+import { CORPSE_TOOL_NAMES } from "./tool-names";
 
 /**
- * 情景条件的提交契约与校验：只有一段文字，写目标此刻的可见事实。
+ * 情景条件的提交契约与校验：只有一段文字，写尸体此刻的可见事实。
  *
- * 它是外观的输入，不是外观本身：只写看得见的事实，观感留给外观那一步。
+ * 它是尸体外观的输入，不是外观本身：只写看得见的事实，观感留给外观那一步。
  */
 
 /** 单条条件的长度上限。它不是全局配额，只属于条件推理。 */
 const MAX_CONDITION_LENGTH = 240;
 
 /** 条件推理只有这一个终止工具。 */
-export function buildSubmitConditionsTool(): ToolDefinition {
+export function buildSubmitConditionTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: CONDITIONS_TOOL_NAMES.submit,
+      name: CORPSE_TOOL_NAMES.submit,
       description: "提交目标此刻的可见状态：一段第三人称的短事实。",
       parameters: {
         type: "object",
@@ -59,4 +59,4 @@ export function parseCondition(
 /** 条件推理共用的写作约束。 */
 export const CONDITION_RULES = `只写看得见的事实，不写观感、比喻与心理，也不解释过程。
 
-不写名字与引用：条件会进外观推理与调试面，不能带角色名或 # 编号。完成后调用 ${CONDITIONS_TOOL_NAMES.submit} 提交。`;
+不写名字与引用：条件会进外观推理与调试面，不能带角色名或 # 编号。完成后调用 ${CORPSE_TOOL_NAMES.submit} 提交。`;

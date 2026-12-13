@@ -109,15 +109,11 @@ const STRATEGY_LABEL = {
   lanes: "分车道",
 } as const;
 
-/** 死亡任务状态在编排表里的短标签。 */
-function deathStatusLabel(status: "pending" | "declared" | "running" | "done" | "failed"): string {
+/** 收尾待办在编排表里的短标签。 */
+function deathStatusLabel(status: "pending" | "done" | "failed"): string {
   switch (status) {
     case "pending":
-      return "待宣布";
-    case "declared":
-      return "已宣布";
-    case "running":
-      return "收尾中";
+      return "待收尾";
     case "done":
       return "✓";
     case "failed":
@@ -125,7 +121,7 @@ function deathStatusLabel(status: "pending" | "declared" | "running" | "done" | 
   }
 }
 
-function deathBadgeClass(status: "pending" | "declared" | "running" | "done" | "failed"): string {
+function deathBadgeClass(status: "pending" | "done" | "failed"): string {
   if (status === "failed") {
     return "badge badge--error";
   }
@@ -222,7 +218,7 @@ function OrderSection({ graph, onOpenActor }: OrderSectionProps) {
                     <tr key={death.id} className="orchestration__death">
                       <td className="orchestration__pos">↳</td>
                       <td colSpan={2}>
-                        <span className="muted">死亡收尾 · </span>
+                        <span className="muted">尸体收尾 · </span>
                         {death.actorName}
                       </td>
                       <td>

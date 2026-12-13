@@ -139,7 +139,7 @@ export function registerTurnCommands(program: Command, ctx: CommandContext): voi
   addCommand(program, ctx, {
     name: "deaths",
     group: GROUP,
-    summary: "同步补跑：对每个 hp 归零且未宣布的 actor 跑完整死亡收尾",
+    summary: "同步补跑：对每个 hp 归零且未宣布的 actor 跑完整收尾（宣布、尸体收尾、掉落）",
     options: [gameOption()],
     schema: z.object({ game: gameRef }),
     run: async (input, ctx) => ctx.db((db) => settleDeaths(db, input.game, services(ctx))),

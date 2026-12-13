@@ -24,7 +24,7 @@ import { loadAgentMemory } from "../src/game/memory";
 import { claimDeath } from "../src/game/persistence/deaths";
 import { advanceAppearance, settleDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
-import { declaredNames, failureReasons } from "./death-settlement";
+import { declaredNames, failureReasons, strike } from "./death-settlement";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -158,13 +158,13 @@ class DeathAppearanceService implements ChatCompletionService {
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     const toolName = (request.tools ?? [])[0]?.function.name;
-    if (toolName === "submit_conditions") {
+    if (toolName === "submit_condition") {
       const conditionCalls = [
         {
           id: "conditions-1",
           type: "function" as const,
           function: {
-            name: "submit_conditions",
+            name: "submit_condition",
             arguments: JSON.stringify(CONDITION_FACTS),
           },
         },
@@ -231,10 +231,10 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     await handle.pool.end();
   });
 
-  it("hp 归零后由死者自己跑一次死亡阶段，攻击方不判定死亡", async () => {
+  it("hp 归零后由回合入口宣布并收尾，攻击方不判定死亡", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
-      name: "死亡阶段测试局",
+      name: "死亡宣布测试局",
       world: TEST_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
@@ -248,7 +248,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
       { inferenceService: service },
     );
     expect(attacked.ok).toBe(true);
-    // 修士没有死（还剩下 HP），所以不该有死亡阶段。
+    // 修士没有死（还剩下 HP），所以不该宣布也不该收尾。
     expect(service.calls).toBe(0);
 
     const before = await getGameState(handle.db, created.game.slug);
@@ -257,17 +257,11 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
       .find((actor) => actor.name === "提灯修士");
     expect(monkBefore?.hp).toBe(4);
 
-    // 再打一次把 HP 打到 0：这次由死者自己触发一次外观收尾。
-    const killed = await playerStrike(
-      handle.db,
-      created.game.slug,
-      "守烬人",
-      { targetActorRef: "提灯修士" },
-      { inferenceService: service },
-    );
+    // 再打一次把 HP 打到 0：这次收尾会跑一次尸体外观。
+    const killed = await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
     expect(killed.ok).toBe(true);
     expect(service.calls).toBe(1);
-    expect(service.input).toContain("你已经死亡");
+    expect(service.input).toContain("## 当前状态");
     expect(service.input).toContain("第三人称");
 
     const after = await getGameState(handle.db, created.game.slug);
@@ -293,7 +287,10 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
       throw new Error("缺少死亡外观输入快照");
     }
     // 输入是锁定公式的四个分量：条件原样进快照，文本按同一套模板渲染。
-    expect(deathInput.conditions).toEqual(monkAfter.conditions);
+    expect(deathInput.visibleState).toEqual({
+      kind: "given",
+      text: CONDITION_FACTS.condition,
+    });
     expect(deathInput.reused).toBe(false);
     expect(deathInput.inputMessage).toContain("当前状态");
     expect(deathInput.inputMessage).toContain(CONDITION_FACTS.condition);
@@ -318,25 +315,13 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     const service = new DeathAppearanceService();
-    await playerStrike(
-      handle.db,
-      created.game.slug,
-      "守烬人",
-      { targetActorRef: "提灯修士" },
-      { inferenceService: service },
-    );
-    await playerStrike(
-      handle.db,
-      created.game.slug,
-      "守烬人",
-      { targetActorRef: "提灯修士" },
-      { inferenceService: service },
-    );
+    await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
+    await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
 
     // 外观只推理一次；输入由形态 + 穿戴 + 条件构成，没有任何记忆或旧外观。
     expect(service.calls).toBe(1);
     expect(service.input).toContain(CONDITION_FACTS.condition);
-    expect(service.input).toContain("已经死亡");
+    expect(service.input).toContain("## 当前状态");
     expect(service.input).not.toContain(preDeath);
 
     const state = await getGameState(handle.db, created.game.slug);
@@ -387,7 +372,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
     const second = (await settleDeaths(handle.db, created.game.slug, { service })).deaths;
     expect(declaredNames(second)).toEqual(["提灯修士"]);
-    // 外观输入只含渲染后的条件文本：条件行换了 key，但文本没变，所以外观命中旧快照。
+    // 条件行换了 id，但文本没变，所以外观命中旧快照。
     expect(service.calls).toBe(1);
   });
 
@@ -414,10 +399,10 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     expect(await claimDeath(handle.db, monk.id, now)).toBe(false);
   });
 
-  it("同一局并发调用死亡阶段只宣布一次", async () => {
+  it("同一局并发宣布死亡只赢一次", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
-      name: "并发死亡阶段测试局",
+      name: "并发宣布死亡测试局",
       world: TEST_WORLD,
     });
     const monk = created.world.stages
@@ -503,12 +488,12 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const result = await playerStrike(
+    const result = await strike(
       handle.db,
       created.game.slug,
       "守烬人",
-      { targetActorRef: "提灯修士" },
-      { inferenceService: new FailingAppearanceService() },
+      "提灯修士",
+      new FailingAppearanceService(),
     );
     expect(result.ok).toBe(true);
     expect(declaredNames(result.death ?? [])).toEqual(["提灯修士"]);
@@ -571,7 +556,7 @@ describe.skipIf(!testDatabaseUrl)("appearance maintenance", () => {
       ["守烬人", true],
       ["缄默抄经人", true],
     ]);
-    // 1（死亡收尾）+ 2（活人）= 3，没有第三次给尸体。
+    // 1（尸体收尾）+ 2（活人）= 3，没有第三次给尸体。
     expect(service.calls).toBe(3);
     const untouched = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
@@ -640,14 +625,7 @@ describe.skipIf(!testDatabaseUrl)("death phase does not block death", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     const failing = new FailingAppearanceService();
-    const kill = () =>
-      playerStrike(
-        handle.db,
-        created.game.slug,
-        "守烬人",
-        { targetActorRef: "提灯修士" },
-        { inferenceService: failing },
-      );
+    const kill = () => strike(handle.db, created.game.slug, "守烬人", "提灯修士", failing);
     await kill();
     const killing = await kill();
     // 外观失败不影响行动本身：攻击照样成功，hp 照样归零。
@@ -711,16 +689,8 @@ describe.skipIf(!testDatabaseUrl)("death phase does not block death", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     const service = new DeathAppearanceService();
-    const strike = () =>
-      playerStrike(
-        handle.db,
-        created.game.slug,
-        "守烬人",
-        { targetActorRef: "提灯修士" },
-        { inferenceService: service },
-      );
-    await strike();
-    await strike();
+    await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
+    await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
 
     const state = await getGameState(handle.db, created.game.slug);
     const monk = state.world.stages
@@ -799,16 +769,9 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
       world: TEST_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    const strike = () =>
-      playerStrike(
-        handle.db,
-        created.game.slug,
-        "守烬人",
-        { targetActorRef: "提灯修士" },
-        service ? { inferenceService: service } : {},
-      );
-    await strike();
-    await strike();
+    const actor = service ?? new DeathAppearanceService();
+    await strike(handle.db, created.game.slug, "守烬人", "提灯修士", actor);
+    await strike(handle.db, created.game.slug, "守烬人", "提灯修士", actor);
     return created;
   };
 

@@ -7,18 +7,17 @@ import { effectAppearsInAppearance } from "../../kernel/status-effects";
 import {
   type ActorState,
   type AppearanceVisibleEffect,
+  type AppearanceVisibleState,
   type AppearanceWornItem,
-  type ConditionState,
   EQUIPMENT_SLOT_LABELS,
   ITEM_KIND_LABELS,
 } from "../../kernel/types";
-import { isAlive } from "../../lookup";
 import { APPEARANCE_TOOL_NAMES } from "./tool-names";
 
 /**
  * 外观渲染的提交契约与共享片段。
  *
- * 外观是无状态渲染：输入只有形态、穿戴与情景条件，没有记忆、没有旧外观。
+ * 外观是无状态渲染：输入只有形态、穿戴与可见状态来源，没有记忆、没有旧外观。
  * 因此同一组输入永远对应同一段文本，key 相同就不该重算——见 `record.ts`。
  */
 
@@ -34,7 +33,7 @@ export function buildSubmitAppearanceTool(): ToolDefinition {
         properties: {
           appearance: {
             type: "string",
-            description: "融合形态、当前穿戴与情景条件后的第三人称外观快照",
+            description: "融合形态、当前穿戴与当前状态后的第三人称外观快照",
           },
         },
         required: ["appearance"],
@@ -128,45 +127,46 @@ export const VISIBILITY_RULES = `穿戴只由上面列出的道具构成：除�
 /** 有可见效果时才追加的一句：效果压在当前样子上，不新增穿戴。 */
 const EFFECT_RULES = `状态写的是此刻压在身上、看得见的痕迹：只改可见的表面，不新增穿戴、不改形态，也不替人宣布新的事实。与穿戴或形态冲突时，以状态为准。`;
 
-/** 公式里与 actor 有关的那部分：形态、穿戴、效果、条件与任务文本。 */
+/** 公式里与 actor 有关的那部分：形态、穿戴、效果、可见状态来源与任务文本。 */
 export type AppearanceFormula = {
   form: string;
   worn: AppearanceWornItem[];
   effects: AppearanceVisibleEffect[];
-  conditions: ConditionState | null;
+  visibleState: AppearanceVisibleState;
   task: string;
 };
 
-/**
- * 动态那一节：死者是那段条件，活人是效果，两者互斥；都为空时整节省略。
- */
+/** 动态那一节：合成效果，或用调用方给的那段；空的时候整节省略。 */
 function renderDynamic(
-  dead: boolean,
+  visibleState: AppearanceVisibleState,
   effects: readonly AppearanceVisibleEffect[],
-  conditions: ConditionState | null,
 ): string {
-  return dead ? conditions?.text.trim() || "无记录" : renderEffects(effects);
+  return visibleState.kind === "given"
+    ? visibleState.text.trim() || "无记录"
+    : renderEffects(effects);
 }
 
 /**
  * 锁定公式的模板端：只产出与 actor 有关的部分，样式包由调用方装配。
- * 活人与尸体共用同一份模板，差别只在动态那一节的来源；死亡由 `hp` 判定，条件只补细节。
+ * 两种来源共用同一份模板，差别只在动态那一节怎么填。
  */
-export function buildAppearanceFormula(actor: ActorState): AppearanceFormula {
-  const conditions = actor.conditions;
+export function buildAppearanceFormula(
+  actor: ActorState,
+  visibleState: AppearanceVisibleState,
+): AppearanceFormula {
   const worn = wornForAppearance(actor);
   const effects = effectsForAppearance(actor);
-  const dead = !isAlive(actor);
-  const dynamicSection = renderDynamic(dead, effects, conditions);
+  const dynamicSection = renderDynamic(visibleState, effects);
   const dynamicBlock = dynamicSection === "" ? "" : `\n\n## 当前状态\n\n${dynamicSection}`;
-  const taskLine = dead
-    ? `你已经死亡。写出尸体此刻的样子：以形态与穿戴为底，把当前状态里的姿态、表面与结构写成看得见的样子。
+  const taskLine =
+    visibleState.kind === "given"
+      ? `写出此刻的样子：以形态与穿戴为底，把当前状态里那段可见状态写成看得见的样子。
 
-- 只动姿态、表面与结构；当前状态里没有的事不要补。
-- 不加原本没有的东西；形态与穿戴不变。`
-    : effects.length === 0
-      ? "写出此刻的可见外观：形态与穿戴合成一段第三人称快照。"
-      : `写出此刻的可见外观：形态、穿戴与状态合成一段第三人称快照。
+- 只写当前状态里写着的事；没有的事不要补。
+- 不新增穿戴与形态；原本没有的东西不要加。`
+      : effects.length === 0
+        ? "写出此刻的可见外观：形态与穿戴合成一段第三人称快照。"
+        : `写出此刻的可见外观：形态、穿戴与状态合成一段第三人称快照。
 
 ${EFFECT_RULES}`;
   const task = `# 外观
@@ -184,5 +184,5 @@ ${renderWorn(worn)}${dynamicBlock}
 ${taskLine}
 
 ${VISIBILITY_RULES}`;
-  return { form: actor.signature.form, worn, effects, conditions, task };
+  return { form: actor.signature.form, worn, effects, visibleState, task };
 }

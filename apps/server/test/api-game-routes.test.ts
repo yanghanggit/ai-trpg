@@ -1162,7 +1162,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(response.json()).toMatchObject({ error: "not_found" });
   });
 
-  it("死亡收尾列表是控制面投影，空局返回空数组", async () => {
+  it("尸体收尾列表是控制面投影，空局返回空数组", async () => {
     const response = await app.inject({
       method: "GET",
       url: `/api/v1/games/${SLUG}/deaths`,
@@ -1172,7 +1172,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(response.json()).toEqual({ deaths: [] });
   });
 
-  it("死亡收尾的入队端点：没有已宣布的死者就返回空作业表", async () => {
+  it("尸体收尾的入队端点：没有已宣布的死者就返回空作业表", async () => {
     const response = await app.inject({
       method: "POST",
       url: `/api/v1/games/${SLUG}/turns/deaths/jobs`,

@@ -1,7 +1,6 @@
 import type { Database } from "../../../db/pool";
-import { type TraceContext, traceEvent } from "../../../debug/trace";
-import type { Logger } from "../../../logging";
-import { describeError, GameError } from "../../errors";
+import type { TraceContext } from "../../../debug/trace";
+import { GameError } from "../../errors";
 import { mentionOf } from "../../kernel/addressing";
 import { renderAction, withAppearances } from "../../kernel/observation-text";
 import { appendWorldEvent } from "../../memory";
@@ -19,21 +18,29 @@ import { loadWorldByGame } from "../../persistence/worlds";
 /**
  * 死亡宣布：一个事务里认领死者、广播倒下、写舞台事件与死者自己的记忆。
  *
- * 文件叫 `declare` 而不是 `announce`：`announce` 是角色动作的名字（`actions/announce.ts`），
- * 而这里写的是引擎认定的事实，两者不该同名。认领（`claimDeath`）是并发下的唯一裁决点：
- * 输了就说明别人已经宣布，直接返回 false，不重复广播；死者刚复活也在这里被挡住。
- * 主角死亡对 world 的通知排在事务之后，走 `memory/world-channel.ts`——world 聚合
- * 不完整不能反过来否定已经宣布的事实。
+ * 认领（`claimDeath`）是并发下的唯一裁决点：输了就说明别人已经宣布或死者刚复活，
+ * 直接返回 false，不重复广播。
  */
 
-/** 宣布一个 actor 死亡；认领失败（别人已宣布，或死者刚复活）时返回 false。 */
+/** 宣布一个 actor 死亡的结果；认领失败（别人已宣布，或死者刚复活）时 `declared` 为 false。 */
+export type DeclareOutcome = {
+  declared: boolean;
+  /** 主角死亡没能通知 world 的原因；宣布本身仍然成立。 */
+  worldNoticeFailure?: string;
+};
+
+export type DeclareOptions = {
+  /** 所属回合的轨迹；宣布写进记忆的观察也记在它上面。 */
+  trace?: TraceContext;
+};
+
 export async function declareDeath(
   db: Database,
   gameId: string,
   actor: PendingDeath,
-  options: { trace?: TraceContext; logger?: Logger } = {},
-): Promise<boolean> {
-  const { trace, logger } = options;
+  options: DeclareOptions = {},
+): Promise<DeclareOutcome> {
+  const { trace } = options;
   const content = `${actor.name}倒下了，不再有任何生命迹象。`;
   const now = new Date();
   const declared = await db.transaction(async (tx) => {
@@ -85,27 +92,25 @@ export async function declareDeath(
     return true;
   });
   if (!declared) {
-    return false;
+    return { declared: false };
   }
-  if (actor.isDefaultPlayerActor) {
-    await notifyWorldOfPlayerDeath(db, gameId, actor, trace, logger);
+  if (!actor.isDefaultPlayerActor) {
+    return { declared: true };
   }
-  return true;
+  const failure = await notifyWorldOfPlayerDeath(db, gameId, actor, trace);
+  return { declared: true, ...(failure === undefined ? {} : { worldNoticeFailure: failure }) };
 }
 
 /**
  * 把「主角死亡」告诉 world：world 下一回合看到这条事实，自己决定怎么收尾。
- *
- * 框架不替它写结局，也不在这里结束整局。失败只告警：通知丢了不等于死亡没发生，
- * 所以这一步在认领事务之外，也不影响该死者的外观与掉落。
+ * 这一步在认领事务之外，失败只回原因——通知丢了不等于死亡没发生。
  */
 async function notifyWorldOfPlayerDeath(
   db: Database,
   gameId: string,
   actor: PendingDeath,
   trace?: TraceContext,
-  logger?: Logger,
-): Promise<void> {
+): Promise<string | undefined> {
   try {
     const world = await loadWorldByGame(db, gameId);
     if (!world) {
@@ -122,14 +127,8 @@ async function notifyWorldOfPlayerDeath(
       },
       trace,
     );
+    return undefined;
   } catch (error) {
-    logger?.warn(`主角死亡未能通知 world: ${actor.name}`, error);
-    await traceEvent(trace, {
-      event: "phase",
-      name: "world-notice",
-      status: "failed",
-      actorName: actor.name,
-      detail: { reason: describeError(error) },
-    });
+    return error instanceof Error ? error.message : String(error);
   }
 }

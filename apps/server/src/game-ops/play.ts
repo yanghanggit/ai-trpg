@@ -10,12 +10,9 @@ import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import {
   type AppearanceOutcome,
   appearanceNeedsUpdate,
-  applyDeathWork,
   applyWorldPlan,
   closeGame,
   createGame,
-  declareDeathsForAction,
-  declareIntoTask,
   deleteGameRow,
   dispatchFacts,
   findActorByName,
@@ -28,14 +25,12 @@ import {
   listGameMessages,
   messageAudienceOf,
   type PlayerActionOptions,
-  prepareDeathsToSettle,
   readActionOrder,
   readAdvanceRight,
   readLatestActionOrder,
   rebuildAppearance,
   recordPassTurn,
   refreshAppearanceForEffects,
-  refreshCorpseAppearance,
   releaseActorControl,
   runAgentTurn,
   runEffectSettlement,
@@ -47,6 +42,7 @@ import {
   updateAppearance,
 } from "../game";
 import { visitedStagesForActor } from "../game/actor-state";
+import { renderCorpseAppearance } from "../game/agents/corpse";
 import { describeError } from "../game/errors";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
 import { handleOf } from "../game/kernel/addressing";
@@ -67,8 +63,7 @@ import type { PlayerActionRequest, PlayerTurnRequest } from "../game/player/requ
 import type { World } from "../game/world-definition";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
-import { enqueueDeathTasks } from "./death-jobs";
-import { type SettleDeathTaskOptions, settleDeathTask } from "./deaths";
+import { type DeathTurnResult, settleDeathsAfterTurn } from "./deaths";
 import type { LlmServices, TurnServices } from "./services";
 
 // ---------------------------------------------------------------- 建局与读取
@@ -267,15 +262,13 @@ export async function submitPlayerAction(
     const result = await submitPlayerTurn(db, gameRef, actorRef, turn, {
       ...serviceOptions(turn, services),
       ...(trace === undefined ? {} : { trace }),
-      ...(services.deathDispatch === undefined ? {} : { deathDispatch: services.deathDispatch }),
-      ...(services.drop === undefined ? {} : { drop: services.drop }),
     });
     dispatched = result.countedTurn;
-    // 顺位那一格由落账层在同一次提交里勾掉（`settleActorPlan`），这里只补后续作业。
-    if (result.countedTurn) {
-      await dispatchDeathTasks(db, state.game.id, services.logger, services.deathDispatch);
-    }
-    return actorTurnOutput(result);
+    // 顺位那一格由落账层在同一次提交里勾掉（`settleActorPlan`），这里只补后续阶段。
+    return {
+      ...actorTurnOutput(result),
+      ...(await settleAfterTurn(db, state.game.id, actor, result, services, trace)),
+    };
   } finally {
     // 被拒也记：推了谁、该轮到谁，是客户端这一次决定的事实，不因为落账失败而消失。
     // 换装编辑不是「推了谁一步」，它只是把这一身改了——顺位那份事实留给交出去的那一次。
@@ -355,11 +348,8 @@ function actorTurnOutput(result: ActorTurnResult): ActorTurnOutput {
     ...(result.stage === undefined ? {} : { stage: result.stage }),
     state: result.state,
     messageCursor: result.messageCursor,
-    ...(result.death === undefined ? {} : { death: result.death }),
-    ...(result.deathTasks === undefined ? {} : { deathTasks: result.deathTasks }),
     ...(result.dialogueBlocked === undefined ? {} : { dialogueBlocked: result.dialogueBlocked }),
     ...(result.appearanceError === undefined ? {} : { appearanceError: result.appearanceError }),
-    ...(result.deathError === undefined ? {} : { deathError: result.deathError }),
   };
 }
 
@@ -450,28 +440,29 @@ function releaseAdvances(keys: readonly string[]): void {
 }
 
 /**
- * 把已宣布、还没入队的死亡交给独立作业；入队失败不影响已经落账的回合。
- *
- * 扫的是任务表而不是本次 result：上次进程在「宣布成功、入队之前」断掉时，
- * 任务会留在 declared，这里补推。
+ * 回合之后的死亡编排：登记宣布，再按调度方式当场收尾或入队。
+ * 宣布要贴着这次行动，所以调用点在回合入口，不在落账层。
  */
-async function dispatchDeathTasks(
+async function settleAfterTurn(
   db: Database,
   gameId: string,
-  logger: TurnServices["logger"],
-  dispatch: TurnServices["deathDispatch"],
-): Promise<void> {
-  if (dispatch !== "job") {
-    return;
-  }
-  try {
-    const jobs = await enqueueDeathTasks(db, gameId);
-    if (jobs.length > 0) {
-      logger?.info("死亡收尾已入队", { gameId, count: jobs.length });
-    }
-  } catch (error) {
-    logger?.warn("死亡收尾入队失败", error);
-  }
+  actor: { id: string; name: string },
+  result: Pick<ActorTurnResult, "killed">,
+  services: TurnServices,
+  trace: TraceContext | undefined,
+): Promise<DeathTurnResult> {
+  return settleDeathsAfterTurn(
+    db,
+    gameId,
+    { actorId: actor.id, actorName: actor.name, killed: result.killed ?? [] },
+    {
+      dispatch: services.deathDispatch ?? "inline",
+      service: services.inferenceService,
+      ...(services.logger === undefined ? {} : { logger: services.logger }),
+      ...(trace === undefined ? {} : { trace }),
+      ...(services.drop === undefined ? {} : { drop: services.drop }),
+    },
+  );
 }
 
 /** 记一条 `dispatch` 轨迹：顺位期望的名次、实际推的名次、是否一致。只记录，不判罚。 */
@@ -524,8 +515,6 @@ export async function advanceAgentTurns(
     inferenceService: services.inferenceService,
     ...(services.logger === undefined ? {} : { logger: services.logger }),
     ...(services.onStep === undefined ? {} : { onStep: services.onStep }),
-    ...(services.deathDispatch === undefined ? {} : { deathDispatch: services.deathDispatch }),
-    ...(services.drop === undefined ? {} : { drop: services.drop }),
   };
   const game = await getGameMeta(db, gameRef);
   await assertExpectedVersion(db, gameRef, input.expectedVersion);
@@ -546,9 +535,11 @@ export async function advanceAgentTurns(
         ...options,
         ...(trace === undefined ? {} : { trace }),
       });
-      results.push(actorTurnOutput(result));
-      await dispatchDeathTasks(db, game.id, services.logger, services.deathDispatch);
       const { actor } = findActorByName(result.state, name);
+      results.push({
+        ...actorTurnOutput(result),
+        ...(await settleAfterTurn(db, game.id, actor, result, services, trace)),
+      });
       if (order !== null) {
         await recordDispatch({ trace, order, actorId: actor.id, actorName: actor.name });
       }
@@ -601,13 +592,15 @@ export async function passTurn(
             ...(options.logger === undefined ? {} : { logger: options.logger }),
             trace,
           });
-    // DOT 可能在这个空回合里打死人；动作回合由 settleActorPlan 的死亡阶段接手，
-    // 空回合没有那一步，这里补一次宣布，并把尸体外观/掉落交给 death 作业。
+    // DOT 可能在这个空回合里打死人：空回合没有落账那一段，这里补一次宣布，
+    // 收尾照旧交给收尾作业（空回合不在这条路上等推理）。
     if (status?.alive === false) {
-      await declareDeathsForAction(db, state.game.id, {
-        trigger: { actorId: actor.id, actorName: actor.name, killed: [] },
-      });
-      await dispatchDeathTasks(db, state.game.id, undefined, "job");
+      await settleDeathsAfterTurn(
+        db,
+        state.game.id,
+        { actorId: actor.id, actorName: actor.name, killed: [] },
+        { dispatch: "job", ...(options.logger === undefined ? {} : { logger: options.logger }) },
+      );
       continue;
     }
     // 效果可能在这个空回合里到期：看得见的东西少了，就要重算并广播。
@@ -766,7 +759,7 @@ export type AppearanceResult = AppearanceOutcome & { actor: string };
  * 两条路都不写外观变化事件：维护性重推不广播，见 `docs/appearance.md`。
  *
  * 名单由调用方给，引擎不代选，也没有隐式的「跳过尸体」：点名一具尸体就真的会重推它。
- * 这里也不顺手做死亡收尾——hp 归零后的掉活与宣布属于 `deaths`，两个入口刻意分开，
+ * 这里也不顺手做收尾——hp 归零后的宣布与收尾属于 `deaths`，两个入口刻意分开，
  * 谁都不替对方多做一步。
  */
 export async function advanceAppearance(
@@ -783,44 +776,14 @@ export async function advanceAppearance(
     const target = findActorByName(state, actorRef).actor;
     const result = isAlive(target)
       ? await rebuildAppearance(db, gameRef, actorRef, options)
-      : await refreshCorpseAppearance(db, gameRef, actorRef, options);
+      : await renderCorpseAppearance(
+          db,
+          gameRef,
+          actorRef,
+          target.conditions?.text ?? null,
+          options,
+        );
     results.push({ actor: actorRef, ...result });
   }
   return { results };
-}
-
-/**
- * 维护入口：同步逐人收尾本局所有 hp 归零且未宣布的 actor
- * （宣布 → 情景条件 → 尸体外观 → 掉落）。
- *
- * 走作业的编排路径是 `declareDeathsForAction` + `dispatchDeathTasks`；`service` 不给时只宣布。
- */
-export async function settleDeaths(
-  db: Database,
-  gameRef: string,
-  options: SettleDeathTaskOptions = {},
-): Promise<{ deaths: DeathReport[] }> {
-  const game = await getGameMeta(db, gameRef);
-  const deaths: DeathReport[] = [];
-  for (const actor of await prepareDeathsToSettle(db, game.id)) {
-    const opened = await declareIntoTask(
-      db,
-      game.id,
-      actor,
-      { gameId: game.id, actorId: actor.id, actorName: actor.name, stageId: actor.stageId },
-      options,
-    );
-    if (opened.report.declaration.declared) {
-      const settled = await settleDeathTask(db, game.id, actor.id, {
-        ...(options.service === undefined ? {} : { service: options.service }),
-        ...(options.logger ? { logger: options.logger } : {}),
-        ...(options.trace ? { trace: options.trace } : {}),
-      });
-      if (settled.work !== undefined) {
-        applyDeathWork(opened.report, settled.work);
-      }
-    }
-    deaths.push(opened.report);
-  }
-  return { deaths };
 }

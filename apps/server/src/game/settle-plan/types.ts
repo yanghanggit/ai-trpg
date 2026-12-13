@@ -3,15 +3,12 @@ import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
 import type { WearOutcome } from "../actions/wear";
 import type { AffixRequest } from "../agents/affixes";
-import type { DropBehavior } from "../agents/drop";
 import type {
-  ActionKind,
   AnnounceAction,
   BrawlAction,
   CallAction,
   CleaveAction,
-  DeathReport,
-  DeathTaskState,
+  DeathTrigger,
   EquipAction,
   FitAction,
   GiveAction,
@@ -240,19 +237,7 @@ export type ResolvedAction =
   | ResolvedEquip
   | ResolvedUnequip;
 
-/** 一次行动里被击杀的目标：触发死亡任务时用它记触发动作的顺序与动作种类。 */
-export type DeathTrigger = {
-  actorId: string;
-  stageId: string;
-  actionIndex: number;
-  /** 致死动作种类；情景条件用它还原死因。 */
-  kind: ActionKind;
-};
-
-/** 死亡收尾的调度方式：CLI 直接跑完，HTTP/作业路径只宣布后入队。 */
-export type DeathDispatch = "inline" | "job";
-
-/** 结算的推理端依赖：词缀、外观、死亡收尾各自按需取用。 */
+/** 结算的推理端依赖：词缀与外观各自按需取用。 */
 export type IncrementOptions = {
   /** 词缀补充效果需要 LLM agent。 */
   service?: ChatCompletionService;
@@ -262,10 +247,6 @@ export type IncrementOptions = {
   logger?: Logger;
   /** 回合轨迹；有值时记录计划、拒绝、落账与子阶段结果。 */
   trace?: TraceContext;
-  /** 死亡收尾调度；默认 inline，作业路径显式传 job。 */
-  deathDispatch?: DeathDispatch;
-  /** 掉落实现；不给用 `dropCorpseMaterials`，`null` 关掉。 */
-  drop?: DropBehavior | null;
   /** 这次回合的状态效果结算改动了看得见的集合；换装之外的第二条重算理由。 */
   effectsChangedAppearance?: boolean;
   /** 回合结束后 actor 是否还活着；状态效果打死时为 false，外观交给死亡管线。 */
@@ -313,14 +294,8 @@ export type SettlePlanResult = {
     /** 这次动作是否先解除了隐匿；自动现身不额外占行动名额。 */
     revealed?: boolean;
   }[];
-  /** 这次行动之后的逐个死者报告；业务失败不撤销这次行动。 */
-  death?: DeathReport[];
-  /** 本次行动触发的死亡任务；job 模式由上层入队，inline 模式已跑完。 */
-  deathTasks?: DeathTaskState[];
-  /** 取死者名单这一步没能跑起来的原因（例如数据库错误）；行动本身仍然成功。 */
-  deathError?: string;
   /** 结算后的外观重算没做成的原因；行动与落账都已生效，缺的只是这一段增量。 */
   appearanceError?: string;
-  /** 本次结算里被击杀的目标，只在引擎内部用来登记死亡任务。 */
+  /** 本次结算里被击杀的目标；要不要登记与收尾由编排层决定。 */
   killed?: DeathTrigger[];
 };

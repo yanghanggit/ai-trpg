@@ -14,7 +14,7 @@ import {
   MAX_DIALOGUE_ACTIONS_PER_TURN,
   MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
 } from "../kernel/limits";
-import type { ActorPlan, CommunicationKind } from "../kernel/types";
+import type { ActorPlan, CommunicationKind, DeathTrigger } from "../kernel/types";
 import { isAlive, listStageActorRefs, stageAddressLookup } from "../lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../memory";
 import { MEMORY_KINDS } from "../memory/kinds";
@@ -27,12 +27,12 @@ import { resolveRules } from "../settlement/resolved-rules";
 import type { ResolvedRules } from "../settlement/types";
 import { resolvePlan } from "./resolve";
 import { describeMemoryState } from "./state-snapshot";
-import type { DeathTrigger, ResolvedAction, SettlePlanResult } from "./types";
+import type { ResolvedAction, SettlePlanResult } from "./types";
 
 /**
  * 结算的计算端：校验、解析、逐动作落账、写行动事实，全部在一个事务里。
  *
- * 事务外的事（词缀、外观、死亡收尾）在 `increment.ts`：那一端要调 LLM，失败不能回滚
+ * 事务外的事（词缀、外观）在 `increment.ts`：那一端要调 LLM，失败不能回滚
  * 这次行动，所以必须先提交再补。
  */
 

@@ -22,6 +22,7 @@ import {
   settleActorPlan,
 } from "../src/game";
 import { formatForm } from "../src/game/agents/appearance/form";
+import { advanceAgentTurns } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { createGameWithoutSeat } from "./engine-game";
 
@@ -561,8 +562,14 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     });
     const service = new ScriptedAgentService([{ actions: [{ kind: "wait" }] }]);
 
-    const result = await runAgentTurn(handle.db, created.game.slug, "守烬人", { service });
-    expect(result.ok).toBe(true);
+    // 击杀之后的登记与宣布归编排层，所以这里走服务层的回合入口。
+    const { results } = await advanceAgentTurns(
+      handle.db,
+      created.game.slug,
+      { actors: ["守烬人"] },
+      { service, inferenceService: service },
+    );
+    expect(results[0]?.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.version).toBe(1);
@@ -584,8 +591,14 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     });
     const service = new ScriptedAgentService([{ actions: [strikeAction("提灯修士")] }]);
 
-    const result = await runAgentTurn(handle.db, created.game.slug, "守烬人", { service });
-    expect(result.ok).toBe(true);
+    // 击杀之后的登记与宣布归编排层，所以这里走服务层的回合入口。
+    const { results } = await advanceAgentTurns(
+      handle.db,
+      created.game.slug,
+      { actors: ["守烬人"] },
+      { service, inferenceService: service },
+    );
+    expect(results[0]?.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.version).toBe(1);
@@ -650,8 +663,14 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     });
     const service = new ScriptedAgentService([{ actions: [strikeAction("提灯修士")] }]);
 
-    const result = await runAgentTurn(handle.db, created.game.slug, "守烬人", { service });
-    expect(result.ok).toBe(true);
+    // 击杀之后的登记与宣布归编排层，所以这里走服务层的回合入口。
+    const { results } = await advanceAgentTurns(
+      handle.db,
+      created.game.slug,
+      { actors: ["守烬人"] },
+      { service, inferenceService: service },
+    );
+    expect(results[0]?.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.messages[1]?.content).toContain("提灯修士倒下了");
@@ -684,8 +703,14 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(defaultPlayer?.isDefaultPlayerActor).toBe(true);
 
     const service = new ScriptedAgentService([{ actions: [strikeAction("提灯修士")] }]);
-    const result = await runAgentTurn(handle.db, created.game.slug, "守烬人", { service });
-    expect(result.ok).toBe(true);
+    // 击杀之后的登记与宣布归编排层，所以这里走服务层的回合入口。
+    const { results } = await advanceAgentTurns(
+      handle.db,
+      created.game.slug,
+      { actors: ["守烬人"] },
+      { service, inferenceService: service },
+    );
+    expect(results[0]?.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.status).toBe("active");
@@ -749,10 +774,15 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       },
     ]);
 
-    const result = await runAgentTurn(handle.db, created.game.slug, "守烬人", { service });
-    expect(result.ok).toBe(true);
+    const { results } = await advanceAgentTurns(
+      handle.db,
+      created.game.slug,
+      { actors: ["守烬人"] },
+      { service, inferenceService: service },
+    );
+    expect(results[0]?.ok).toBe(true);
     // 第二个动作在加入计划时就报错，计划里只留下第一个。
-    expect(result.plan?.actions.map((action) => action.kind)).toEqual(["move"]);
+    expect(results[0]?.plan?.actions.map((action) => action.kind)).toEqual(["move"]);
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.version).toBe(1);

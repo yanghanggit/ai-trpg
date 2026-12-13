@@ -322,7 +322,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     if (victim === undefined) {
       throw new Error("测试局缺少配角");
     }
-    // 引擎的死亡收尾也写这两处：hp 归零、一条 dead 当前条件。
+    // 引擎的尸体收尾也写这两处：hp 归零、一条 dead 当前条件。
     const now = new Date();
     await handle.db
       .update(actors)

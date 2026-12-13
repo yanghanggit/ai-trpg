@@ -22,7 +22,7 @@ export async function runAppearance(
   options: AppearanceOptions,
 ): Promise<AppearanceOutcome> {
   const renderer = appearanceRendererOf(options);
-  const subject = await loadAppearanceSubject(db, gameRef, actorRef);
+  const subject = await loadAppearanceSubject(db, gameRef, actorRef, call.visibleState);
   const key = appearanceKey({
     rendererId: renderer.id,
     styleHash: subject.input.styleHash,

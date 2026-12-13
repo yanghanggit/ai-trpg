@@ -10,7 +10,6 @@ export * from "./action-order";
 export * from "./appearance-jobs";
 export * from "./artifacts";
 export * from "./build";
-export * from "./death-jobs";
 export * from "./deaths";
 export * from "./effects";
 export * from "./games";

@@ -109,7 +109,7 @@ export const PROMPT_SITES: Record<PromptSiteKey, PromptSite> = {
   },
   bypass: {
     consumers: [
-      `${AGENT}/conditions/run.ts:runConditions`,
+      `${AGENT}/corpse/run.ts:inferCondition`,
       `${AGENT}/drop/run.ts:dropCorpseMaterials`,
     ],
     tasks: [
@@ -119,9 +119,9 @@ export const PROMPT_SITES: Record<PromptSiteKey, PromptSite> = {
         tools: `${AGENT}/drop/tool.ts`,
       },
       {
-        task: `${AGENT}/death/death-conditions.ts:buildDeathConditionInput`,
-        builtAt: `${AGENT}/death/death-conditions.ts:refreshDeathConditions`,
-        tools: `${AGENT}/conditions/tool.ts`,
+        task: `${AGENT}/corpse/condition.ts:buildConditionInput`,
+        builtAt: `${AGENT}/corpse/condition.ts:writeCondition`,
+        tools: `${AGENT}/corpse/tool.ts`,
       },
     ],
     consumer: `${AGENT}/bypass/render.ts:renderWithMemory`,

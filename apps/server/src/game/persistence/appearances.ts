@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { actorSignatures, appearances } from "../../db/schema";
 import { GameError } from "../errors";
-import type { AppearanceVisibleEffect, AppearanceWornItem, ConditionState } from "../kernel/types";
+import type {
+  AppearanceVisibleEffect,
+  AppearanceVisibleState,
+  AppearanceWornItem,
+} from "../kernel/types";
 import type { Executor } from "./rows";
 
 /**
@@ -45,8 +49,8 @@ export type AppearanceInput =
       worn: readonly AppearanceWornItem[];
       /** 这一轮进公式的可见效果；时长不在里面。 */
       effects: readonly AppearanceVisibleEffect[];
-      /** 这一轮消费的条件行：一段文字与它的 id；活着为 null。 */
-      conditions: ConditionState | null;
+      /** 这一轮动态那一格的来源：合成效果，或调用方给的那段。 */
+      visibleState: AppearanceVisibleState;
       /** 渲染用的任务文本；体积等于几个分量之和，保留它是为了可复盘。 */
       inputMessage: string;
       /** 这次是命中已有快照（没调模型）还是新生成。 */

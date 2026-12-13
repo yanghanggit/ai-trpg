@@ -5,7 +5,7 @@
  * actor 与 stage 共用一条 **舞台车道** 的串行键：同一舞台同一时刻只有一个回合在跑，
  * 不同舞台可以并行；world 占位单独一条键。冲突由 `jobs_active_serialization_unique` 兜住。
  * 作业不排队等前一个，冲突直接回 409——「这个车道有回合在跑」是客户端该看见的事实。
- * 死亡收尾另走 `deaths` 队列与按死者的串行键，不和行动回合互斥。
+ * 收尾作业另走 `deaths` 队列与按死者的串行键，不和行动回合互斥。
  * 维护性外观重推走 `appearances` 队列与按 actor 的串行键，同理。
  *
  * 记账与落账仍在原来的 ops 里：作业只是执行载体，入队成功不等于回合发生过。
@@ -36,7 +36,7 @@ import {
 } from "../jobs";
 import { ChatCompletionRequest, type ChatCompletionService } from "../llm";
 import { APPEARANCE_JOB, appearanceJobDefinition } from "./appearance-jobs";
-import { DEATH_JOB, deathJobDefinition } from "./death-jobs";
+import { DEATH_JOB, deathJobDefinition } from "./deaths";
 import {
   advanceAgentTurns,
   advanceStage,
@@ -116,7 +116,7 @@ export type TurnJobResult = {
   incomplete?: {
     /** 外观重算没做成的原因。 */
     appearance?: string;
-    /** 死亡收尾没跑起来的原因（登记这一步）。 */
+    /** 死亡登记没跑起来的原因（名单这一步）。 */
     death?: string;
   };
   /** 故事总结落在哪个文件（相对仓库根）；只有 `game.story` 填。 */
@@ -135,7 +135,7 @@ export type TurnJobDeps = {
   services: () => TurnServices;
 };
 
-/** 显式注册回合作业与死亡收尾作业；worker 不认识未注册的 kind，直接标记失败。 */
+/** 显式注册回合作业与收尾作业；worker 不认识未注册的 kind，直接标记失败。 */
 export function createTurnJobRegistry(deps: TurnJobDeps): JobRegistry {
   const [agent, player, stage, world] = turnJobDefinitions(deps);
   return new JobRegistry()

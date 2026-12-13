@@ -1,5 +1,5 @@
 {
-  "id": "c47f5864-76fb-454a-ae19-1b3fd0e81e68",
+  "id": "97aab6f1-ed95-4d06-993e-db3d3b6c0f8b",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1333,12 +1333,6 @@
           "notNull": true,
           "default": "'pending'"
         },
-        "declared_at": {
-          "name": "declared_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "finished_at": {
           "name": "finished_at",
           "type": "timestamp with time zone",
@@ -1405,7 +1399,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"death_tasks\".\"status\" in ('pending', 'declared')",
+          "where": "\"death_tasks\".\"status\" = 'pending'",
           "concurrently": false,
           "method": "btree",
           "with": {}

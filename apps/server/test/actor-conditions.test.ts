@@ -13,7 +13,7 @@ import { TEST_WORLD } from "./test-world";
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 /**
- * 情景条件是外观锁定公式的第四个输入：只有一段文字，只由死亡收尾写下，
+ * 情景条件是外观锁定公式的第四个输入：只有一段文字，只由尸体收尾写下，
  * 活着的人一条都没有。它 append-only，每个 actor 同时只有一条当前行。
  */
 describe.skipIf(!testDatabaseUrl)("actor conditions", () => {

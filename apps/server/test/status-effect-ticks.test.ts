@@ -302,7 +302,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
       .select()
       .from(deathTasks)
       .where(eq(deathTasks.actorId, game.keeperId));
-    expect(task?.status).toBe("declared");
+    expect(task?.status).toBe("pending");
     // 执行状态归作业行：这一具确实入过队。
     const [job] = await handle.db
       .select()

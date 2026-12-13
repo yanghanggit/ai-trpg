@@ -126,7 +126,7 @@ export function registerTurnCommands(program: Command): void {
   addApiCommand(program, {
     name: "deaths",
     group: GROUP,
-    summary: "同步补跑：对每个 hp 归零且未宣布的 actor 跑完整死亡收尾",
+    summary: "同步补跑：对每个 hp 归零且未宣布的 actor 跑完整收尾（宣布、尸体收尾、掉落）",
     options: [gameOption()],
     schema: gameOnly,
     run: async (input, client) =>

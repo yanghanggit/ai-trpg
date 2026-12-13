@@ -70,6 +70,9 @@ export type ConditionState = {
   text: string;
 };
 
+/** 外观动态那一格的来源：由状态效果的可见文本合成，或由调用方直接给一段。 */
+export type AppearanceVisibleState = { kind: "effects" } | { kind: "given"; text: string };
+
 export const EQUIPMENT_SLOT_LABELS: Record<EquipmentSlot, string> = {
   weapon: "武器",
   armor: "护甲",
@@ -820,14 +823,14 @@ export type ActionOrderState = {
   stages: { stageId: string; name: string; turns: number }[];
 };
 
-/** 死亡任务的状态：宣布与收尾分开推进。 */
-export type DeathTaskStatus = "pending" | "declared" | "done" | "failed";
+/** 收尾待办的状态：待收尾 / 已处理 / 失败。 */
+export type DeathTaskStatus = "pending" | "done" | "failed";
 
 /**
- * 一次死亡任务：谁死了、由哪次行动触发、做到哪一步。
+ * 一次死亡任务：谁死了、由哪次行动触发、收尾做到哪一步。
  *
- * 死亡本身仍由 `hp <= 0` 表达；`death_declared_at` 表示已宣布。
- * 这张投影不参与「谁该行动」。
+ * 死亡本身仍由 `hp <= 0` 表达，`death_declared_at` 表示已宣布；
+ * 状态只记收尾进度，不重复这两个事实。这张投影不参与「谁该行动」。
  */
 export type DeathTaskState = {
   id: string;
@@ -843,7 +846,6 @@ export type DeathTaskState = {
   /** 致死动作种类：收尾按它还原死因；没有直接杀人动作时为 null。 */
   cause: string | null;
   status: DeathTaskStatus;
-  declaredAt: string | null;
   finishedAt: string | null;
   error: string | null;
   createdAt: string;
@@ -915,10 +917,10 @@ export type DeathDeclaration = {
 
 /** 收尾那一段：情景条件、尸体外观与掉落各自的缺口。业务失败只落在这里。 */
 export type DeathSettlement = {
-  /** 情景条件没生成成，写了兜底条件的原因；后续两段照跑。 */
-  conditionsFailure?: string;
+  /** 情景条件没写下来的原因；后两段照跑。 */
+  conditionFailure?: string;
   /** 死亡已宣布、但尸体外观快照没推成的原因；按设计放着不管。 */
-  appearanceFailure?: string;
+  corpseAppearanceFailure?: string;
   /** 这次写进尸体的材料名；材料在尸体背包里，靠 `loot` 取走。 */
   dropped: string[];
   /** 宣布成功但掉落没跑成、或返回物不合法的原因；按设计放着不管。 */
@@ -975,14 +977,19 @@ export type ActorTurnResult = TurnDelivery & {
    * 玩家入口的换装编辑是 `false`：它落了账，但回合还在玩家手上——所以不记顺位。
    */
   countedTurn: boolean;
-  /** 本次行动之后的逐个死者报告；业务失败不撤销这次行动，但要让上层看得见。 */
-  death?: DeathReport[];
-  /** 本次行动触发的死亡任务；job 模式留给上层入队，inline 模式已跑完。 */
-  deathTasks?: DeathTaskState[];
+  /** 本次行动打死的目标；登记与收尾由编排层决定，这里只交事实。 */
+  killed?: readonly DeathTrigger[];
   /** 结算后的外观重算没做成的原因；行动已落账，缺的只是这一段增量。 */
   appearanceError?: string;
-  /** 死亡收尾没跑起来的原因（名单这一步）；行动已落账。 */
-  deathError?: string;
+};
+
+/** 本次回合打死的目标：登记死亡任务时用它还原触发动作与致死方式。 */
+export type DeathTrigger = {
+  actorId: string;
+  stageId: string;
+  actionIndex: number;
+  /** 致死动作种类；情景条件用它还原死因。 */
+  kind: ActionKind;
 };
 
 /** 一次施予的落账结果；`appearanceChanged` 的那些还要由推理端重算外观。 */

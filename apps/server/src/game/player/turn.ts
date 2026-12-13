@@ -292,8 +292,6 @@ export async function submitPlayerTurn(
     ...(options.logger ? { logger: options.logger } : {}),
     ...(options.auditNameLeaks === undefined ? {} : { auditNameLeaks: options.auditNameLeaks }),
     ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
-    ...(options.deathDispatch === undefined ? {} : { deathDispatch: options.deathDispatch }),
-    ...(options.drop === undefined ? {} : { drop: options.drop }),
     ...(trace ? { trace } : {}),
   });
   await traceEvent(trace, { event: "turn_end", ok: result.ok });
@@ -318,9 +316,7 @@ export async function submitPlayerTurn(
             ...(blocked.auditId ? { auditId: blocked.auditId } : {}),
           },
         }),
-    ...(result.death ? { death: result.death } : {}),
-    ...(result.deathTasks ? { deathTasks: result.deathTasks } : {}),
+    ...(result.killed === undefined ? {} : { killed: result.killed }),
     ...(result.appearanceError === undefined ? {} : { appearanceError: result.appearanceError }),
-    ...(result.deathError === undefined ? {} : { deathError: result.deathError }),
   };
 }

@@ -3,8 +3,8 @@ import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import type {
   AppearanceVisibleEffect,
+  AppearanceVisibleState,
   AppearanceWornItem,
-  ConditionState,
 } from "../../kernel/types";
 
 /** 锁定公式的输入：可序列化，渲染器只依赖它；`appearances.input` 是它的审计投影。 */
@@ -16,8 +16,8 @@ export type AppearanceRenderInput = {
   worn: readonly AppearanceWornItem[];
   /** 参与外观的状态效果；已按 key 排序，空集合等于没有这一节。 */
   effects: readonly AppearanceVisibleEffect[];
-  /** 情景条件；活着为 null，模板不会把空节渲染进去。 */
-  conditions: ConditionState | null;
+  /** 动态那一格的来源；模板按它选合成效果还是用调用方给的那段。 */
+  visibleState: AppearanceVisibleState;
   /** 按模板渲染出的任务文本；文本渲染器直接用它。 */
   task: string;
 };
@@ -61,8 +61,10 @@ export type AppearanceOptions = {
   maxRounds?: number;
 };
 
-/** 一次外观任务的输入：广播策略与任务名；渲染输入由公式装配。 */
+/** 一次外观任务的输入：动态那一格的来源、广播策略与任务名。 */
 export type AppearanceCall = {
+  /** 动态那一格的来源：`effects` 让外观自己合成，`given` 用调用方给的那段。 */
+  visibleState: AppearanceVisibleState;
   /** 生成后是否把可见变化写成观察；广播策略归调用方。 */
   notify: boolean;
   /** 中文名，用于失败原因与轨迹。 */

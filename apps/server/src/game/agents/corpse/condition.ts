@@ -4,20 +4,12 @@ import { GameError } from "../../errors";
 import type { ActorState } from "../../kernel/types";
 import { isAlive } from "../../lookup";
 import { loadMemoryTarget } from "../bypass";
-import {
-  CONDITION_RULES,
-  type ConditionsOptions,
-  type ConditionsOutcome,
-  runConditions,
-} from "../conditions";
+import { inferCondition } from "./run";
+import { CONDITION_RULES } from "./tool";
+import type { ConditionOptions, ConditionOutcome } from "./types";
 
-/**
- * `death` 的情景条件：把「死了」写成一段可见状态。
- *
- * 外观链路里只有这一步借记忆：死因、当时的场面都要靠它。产出一段短事实之后，
- * 外观只按公式渲染，不再碰记忆。
- */
-export function buildDeathConditionInput(actor: ActorState, cause: string | null): string {
+/** `death` 的情景条件：把死亡造成的可见状态写成一段事实。 */
+export function buildConditionInput(actor: ActorState, cause: string | null): string {
   return `# 情景条件
 
 你已经死亡。把死亡造成的可见状态写成一段短事实。
@@ -54,21 +46,17 @@ function describeCause(cause: string | null): string {
   return (ACTION_SUMMARIES as Record<string, string>)[cause] ?? cause;
 }
 
-/**
- * 写下死者的情景条件。
- *
- * 没有兜底行：写不出来就没有这一行，尸体外观照样按形态与穿戴渲染；「她死了」归 `hp`。
- */
-export async function refreshDeathConditions(
+/** 写下死者的情景条件；只对已经死亡的人调用。 */
+export async function writeCondition(
   db: Database,
   gameRef: string,
   actorRef: string,
   cause: string | null,
-  options: ConditionsOptions,
-): Promise<ConditionsOutcome> {
+  options: ConditionOptions,
+): Promise<ConditionOutcome> {
   const target = await loadMemoryTarget(db, gameRef, actorRef);
   if (isAlive(target.actor)) {
     throw new GameError("invalid_state", `actor 未死亡: ${target.actor.name}`);
   }
-  return runConditions(db, target, buildDeathConditionInput(target.actor, cause), options);
+  return inferCondition(db, target, buildConditionInput(target.actor, cause), options);
 }

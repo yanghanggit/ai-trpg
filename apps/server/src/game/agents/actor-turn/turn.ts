@@ -30,7 +30,6 @@ import {
   routeWorldFromState,
 } from "../../route";
 import { settleActorPlan } from "../../settle-plan";
-import type { DropBehavior } from "../drop";
 import { roundProgress } from "../step-progress";
 import { actorTurnContext } from "./context";
 import { describeNameCollision } from "./identity";
@@ -65,10 +64,6 @@ export type AgentTurnOptions = {
   auditNameLeaks?: boolean;
   /** 阶段回调：规划阶段按轮上报，落账与收尾由结算层上报。 */
   onStep?: TurnStepReporter;
-  /** 死亡收尾调度：CLI 直接跑完，HTTP/作业路径只宣布后入队。 */
-  deathDispatch?: "inline" | "job";
-  /** 掉落实现；不给用 `dropCorpseMaterials`，`null` 关掉。 */
-  drop?: DropBehavior | null;
   /**
    * 上层预先开好的回合轨迹；不给就自己开一条。
    *
@@ -128,8 +123,6 @@ export async function runAgentTurn(
     ...(options.logger ? { logger: options.logger } : {}),
     ...(trace ? { trace } : {}),
     ...(options.auditNameLeaks === undefined ? {} : { auditNameLeaks: options.auditNameLeaks }),
-    ...(options.deathDispatch === undefined ? {} : { deathDispatch: options.deathDispatch }),
-    ...(options.drop === undefined ? {} : { drop: options.drop }),
   };
 
   // 世界知识检索是所有 actor 都能用的只读工具，不按角色开关；返回范围由知识标签决定。
@@ -249,12 +242,7 @@ export async function runAgentTurn(
     ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
     ...optional,
   });
-  await traceEvent(trace, {
-    event: "turn_end",
-    ok: applied.ok,
-    loopSuccess: loop.success,
-    ...(applied.death ? { detail: applied.death } : {}),
-  });
+  await traceEvent(trace, { event: "turn_end", ok: applied.ok, loopSuccess: loop.success });
 
   return {
     ...(await readTurnDelivery(db, state.game.id)),
@@ -265,9 +253,7 @@ export async function runAgentTurn(
     ...(applied.stage == null ? {} : { stage: applied.stage }),
     // 模型的一次行动永远是一个回合。
     countedTurn: true,
-    ...(applied.death ? { death: applied.death } : {}),
-    ...(applied.deathTasks ? { deathTasks: applied.deathTasks } : {}),
+    ...(applied.killed === undefined ? {} : { killed: applied.killed }),
     ...(applied.appearanceError === undefined ? {} : { appearanceError: applied.appearanceError }),
-    ...(applied.deathError === undefined ? {} : { deathError: applied.deathError }),
   };
 }
