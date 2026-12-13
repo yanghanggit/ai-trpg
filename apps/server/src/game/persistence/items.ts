@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { toStats } from "@ai-trpg/engine/stats";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { items, stageItems } from "../../db/schema";
 import { GameError } from "../errors";
 import { normalizeAffixTriggers } from "../kernel/affixes";
-import { toStats } from "../kernel/attributes";
 import { findGlobalNameConflict } from "../name-integrity";
 import { allocateEntitySeq } from "./entity-seq";
 import { isSameItem } from "./item-identity";

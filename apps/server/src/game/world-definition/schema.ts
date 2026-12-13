@@ -1,9 +1,9 @@
+import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import { z } from "zod";
 import { INNATE_ACTION_KINDS } from "../actions";
 import { isValidForm } from "../agents/appearance/form";
 import { NAME_MARKER_PATTERN } from "../kernel/addressing";
 import { anchorTextError } from "../kernel/anchor-text";
-import { statsSchema } from "../kernel/attributes";
 import { MAX_STAGE_ANCHORS } from "../kernel/limits";
 import { MAX_STATUS_EFFECT_APPEARANCE } from "../kernel/status-effects";
 import type { StageActionKind, WorldActionKind, WorldFunction } from "../kernel/types";

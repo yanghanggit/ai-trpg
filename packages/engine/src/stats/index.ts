@@ -1,15 +1,12 @@
-import { z } from "zod";
-
 /**
  * 角色与道具共用的属性容器：只放恒定配置，不放运行时状态（当前生命是 `ActorState.hp`）。
  *
- * 计算与存储整块进出：只用一个字段时其余写 0 也带整块走，不另开单字段形状；只有渲染给
- * 模型的文本与界面投影才按字段展开。
+ * 计算与存储整块进出；只有渲染给模型的文本与界面投影才按字段展开。
  *
  * 增删字段：先归入 `SOURCE_STAT_KEYS` 或 `FINAL_STAT_KEYS`，再补 `STAT_LABELS`、
  * `statsSchema`、`EMPTY_STATS`、`toStats`；漏改会编译失败。
  *
- * 字段在结算期怎么读、怎么换算，归 `../rules/` 与 `docs/attributes.md`；`wisdom` 目前无读点。
+ * 字段怎么读归 `./rules/` 与 `docs/attributes.md`；`wisdom` 目前无读点。
  */
 
 /** 角色拥有、可由内容写进角色（或作为穿戴加成）的字段。 */
@@ -38,16 +35,6 @@ export const STAT_LABELS: Record<StatKey, string> = {
   block: "格挡",
 };
 
-/** 内容校验形状：字段须与 `STAT_KEYS` 一致，省略的补 0。 */
-export const statsSchema = z.object({
-  maxHp: z.number().default(0),
-  strength: z.number().default(0),
-  wisdom: z.number().default(0),
-  agility: z.number().default(0),
-  damage: z.number().default(0),
-  block: z.number().default(0),
-} satisfies Record<StatKey, z.ZodDefault<z.ZodNumber>>);
-
 /** 全 0 属性；`addStats` 与归一化的起点。 */
 export const EMPTY_STATS: Stats = {
   maxHp: 0,
@@ -58,7 +45,10 @@ export const EMPTY_STATS: Stats = {
   block: 0,
 };
 
-/** 归一化成完整 `Stats`：缺字段补 0，多余字段（如旧数据的 `hp`）丢弃。 */
+/** 默认允许状态效果调整的属性；运行时可被 `effect-stats` 插件覆盖。 */
+export const EFFECT_STAT_KEYS = ["strength", "agility"] as const;
+
+/** 归一化成完整 `Stats`：缺字段补 0，多余字段丢弃。 */
 export function toStats(stats: Partial<Stats> | undefined): Stats {
   return {
     maxHp: stats?.maxHp ?? 0,
@@ -72,18 +62,20 @@ export function toStats(stats: Partial<Stats> | undefined): Stats {
 
 /** 取一份属性里的源属性，终值清零。 */
 export function sourcesOf(stats: Stats): Stats {
-  return {
-    ...EMPTY_STATS,
-    maxHp: stats.maxHp,
-    strength: stats.strength,
-    wisdom: stats.wisdom,
-    agility: stats.agility,
-  };
+  const result = { ...EMPTY_STATS };
+  for (const key of SOURCE_STAT_KEYS) {
+    result[key] = stats[key];
+  }
+  return result;
 }
 
 /** 取一份属性里的终值，源属性清零。 */
 export function finalsOf(stats: Stats): Stats {
-  return { ...EMPTY_STATS, damage: stats.damage, block: stats.block };
+  const result = { ...EMPTY_STATS };
+  for (const key of FINAL_STAT_KEYS) {
+    result[key] = stats[key];
+  }
+  return result;
 }
 
 /**

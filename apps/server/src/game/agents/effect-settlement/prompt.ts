@@ -1,4 +1,4 @@
-import { STAT_LABELS } from "../../kernel/attributes";
+import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import type { StatusEffect } from "../../kernel/status-effects";
 import type { StatusEffectTick } from "../../status-effects";
 import { EFFECT_SETTLEMENT_TOOL_NAMES } from "./tool-names";

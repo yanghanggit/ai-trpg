@@ -1,4 +1,5 @@
 import { ACTOR_TOOL_NAMES } from "./tool-names";
+
 /**
  * actor 回合的工具契约：只读查看、称呼与收尾，以及它们各自的解析器与结果渲染。
  *
@@ -10,6 +11,9 @@ import { ACTOR_TOOL_NAMES } from "./tool-names";
  * 可见范围。判据与代价见 `docs/agents.md` 的「工具构造」。
  */
 
+import type { GameplayRules } from "@ai-trpg/engine/rules";
+import { GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
+import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import type { ToolDefinition } from "../../../llm/types";
 import type { RagSearchResult } from "../../../rag";
 import {
@@ -25,13 +29,10 @@ import {
   describeItems,
 } from "../../item-state/describe";
 import { addressLookupFor, parseHandle, parseSignatureName, refOf } from "../../kernel/addressing";
-import { STAT_LABELS } from "../../kernel/attributes";
-import type { GameplayRules } from "../../kernel/gameplay-rules";
 import { describeStatusEffect, STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import type { ActorState, GameStateSlice } from "../../kernel/types";
 import { isAlive } from "../../lookup";
 import type { RouteQuestion } from "../../route";
-import { GAMEPLAY_RULES } from "../../rules";
 import { describeStageAnchorsSection } from "../../stage-state/describe";
 import { combatReadoutOf } from "../../values/readout";
 import {

@@ -6,6 +6,9 @@
  */
 
 import { randomUUID } from "node:crypto";
+import type { GameplayRules } from "@ai-trpg/engine/rules";
+import { toStats } from "@ai-trpg/engine/stats";
+import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "../db/pool";
@@ -29,8 +32,6 @@ import { resolveSlug } from "../game/create-game/slug";
 import { GameError } from "../game/errors";
 import { getGameState } from "../game/game-state";
 import { normalizeAffixTriggers } from "../game/kernel/affixes";
-import { statsSchema, toStats } from "../game/kernel/attributes";
-import type { GameplayRules } from "../game/kernel/gameplay-rules";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { StatusEffect } from "../game/kernel/status-effects";
 import type {

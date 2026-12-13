@@ -36,6 +36,7 @@
     "jobs:prune": "tsx scripts/jobs-prune.ts"
   },
   "dependencies": {
+    "@ai-trpg/engine": "workspace:*",
     "@ai-trpg/shared": "workspace:*",
     "@fastify/cors": "^11.3.1",
     "@fastify/swagger": "^9.9.2",

@@ -1,7 +1,7 @@
+import type { Stats } from "@ai-trpg/engine/stats";
 import { and, eq } from "drizzle-orm";
 import { actors, stages } from "../../db/schema";
 import { GameError } from "../errors";
-import type { Stats } from "../kernel/attributes";
 import type { ActorRow, ActorWithStageRow, Executor } from "./rows";
 
 /**

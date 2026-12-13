@@ -1,9 +1,9 @@
+import { RulePluginError } from "@ai-trpg/engine/plugins";
+import type { GameplayRules } from "@ai-trpg/engine/rules";
+import { GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
+import { EMPTY_STATS, type Stats } from "@ai-trpg/engine/stats";
 import { describe, expect, it } from "vitest";
-import { GameError } from "../src/game/errors";
-import { EMPTY_STATS, type Stats } from "../src/game/kernel/attributes";
-import type { GameplayRules } from "../src/game/kernel/gameplay-rules";
 import { toStatusEffect } from "../src/game/kernel/status-effects";
-import { GAMEPLAY_RULES } from "../src/game/rules";
 import {
   actorDamage,
   attackPower,
@@ -53,7 +53,7 @@ describe("combat conversions", () => {
         { ...EMPTY_STATS, strength: 7 },
         withRules({ strengthDamage: { plugin: "missing", version: 1, params: {} } }),
       ),
-    ).toThrow(GameError);
+    ).toThrow(RulePluginError);
     expect(() =>
       actorDamage(
         { ...EMPTY_STATS, strength: 7 },
@@ -61,7 +61,7 @@ describe("combat conversions", () => {
           strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: "yes" } },
         }),
       ),
-    ).toThrow(GameError);
+    ).toThrow(RulePluginError);
     expect(actorDamage({ ...EMPTY_STATS, strength: 3 }, GAMEPLAY_RULES)).toBe(3);
     expect(actorDamage({ ...EMPTY_STATS, strength: 3 }, STRENGTH_OFF)).toBe(0);
     expect(actorDamage({ ...EMPTY_STATS, damage: 9 }, GAMEPLAY_RULES)).toBe(0);

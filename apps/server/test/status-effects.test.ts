@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
+import { EMPTY_STATS } from "@ai-trpg/engine/stats";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame } from "../src/game";
 import { describeStats } from "../src/game/agents/actor-turn";
-import { EMPTY_STATS } from "../src/game/kernel/attributes";
 import { effectiveSourcesOf } from "../src/game/values";
 import { DEMO_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { resolveGameplayRules } from "@ai-trpg/engine/rules";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import {
@@ -33,7 +34,6 @@ import { latestMessageSequence, listGameMessages } from "../persistence/game-mes
 import { findGame } from "../persistence/games";
 import { listSignatureNames } from "../persistence/signature-names";
 import { listCurrentSignatureViews } from "../persistence/signatures";
-import { resolveGameplayRules } from "../rules";
 
 type GameRow = typeof games.$inferSelect;
 type PlayerRow = {

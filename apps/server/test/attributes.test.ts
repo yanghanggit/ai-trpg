@@ -1,7 +1,18 @@
+import {
+  addStats,
+  EMPTY_STATS,
+  FINAL_STAT_KEYS,
+  finalsOf,
+  SOURCE_STAT_KEYS,
+  STAT_KEYS,
+  type Stats,
+  sourcesOf,
+  toStats,
+} from "@ai-trpg/engine/stats";
+import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import { describe, expect, it } from "vitest";
 import { formatForm, isValidForm, resolveAppearance } from "../src/game/agents/appearance/form";
 import { equippedSlotOf, toItemState } from "../src/game/item-state";
-import { addStats, EMPTY_STATS, toStats } from "../src/game/kernel/attributes";
 import {
   actorDamage,
   attackPower,
@@ -19,12 +30,26 @@ const ROW = {
 };
 
 describe("stats", () => {
-  it("归一化：缺失字段补 0，多余的旧字段被丢弃", () => {
+  it("归一化：缺失字段补 0，未知字段被丢弃", () => {
     expect(toStats(undefined)).toEqual(EMPTY_STATS);
     expect(toStats({ damage: 7 })).toEqual({ ...EMPTY_STATS, damage: 7 });
-    // 旧数据里可能有已移出 Stats 的 hp，归一化后不应保留。
-    const legacy = { maxHp: 10, hp: 3 } as unknown as Partial<typeof EMPTY_STATS>;
-    expect(toStats(legacy)).toEqual({ ...EMPTY_STATS, maxHp: 10 });
+    const withUnknown = { maxHp: 10, hp: 3 } as unknown as Partial<typeof EMPTY_STATS>;
+    expect(toStats(withUnknown)).toEqual({ ...EMPTY_STATS, maxHp: 10 });
+  });
+
+  it("内容校验拒绝未知字段，省略字段补 0", () => {
+    expect(statsSchema.parse({ strength: 3 })).toEqual({ ...EMPTY_STATS, strength: 3 });
+    expect(statsSchema.safeParse({ strength: 3, hp: 9 }).success).toBe(false);
+  });
+
+  it("源属性与终值按 key 表过滤，新增字段不会漏", () => {
+    const all = Object.fromEntries(STAT_KEYS.map((key) => [key, 1])) as Stats;
+    expect(sourcesOf(all)).toEqual(
+      addStats(Object.fromEntries(SOURCE_STAT_KEYS.map((key) => [key, 1]))),
+    );
+    expect(finalsOf(all)).toEqual(
+      addStats(Object.fromEntries(FINAL_STAT_KEYS.map((key) => [key, 1]))),
+    );
   });
 
   it("逐字段相加：装备加成与本体属性走同一条规则", () => {

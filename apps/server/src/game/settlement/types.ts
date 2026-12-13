@@ -1,5 +1,5 @@
-import type { Stats } from "../kernel/attributes";
-import type { GameplayRules } from "../kernel/gameplay-rules";
+import type { GameplayRules } from "@ai-trpg/engine/rules";
+import type { Stats } from "@ai-trpg/engine/stats";
 import type { AffixTriggers, HitAction } from "../kernel/types";
 
 /**

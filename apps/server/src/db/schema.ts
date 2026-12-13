@@ -1,3 +1,5 @@
+import type { GameplayRules } from "@ai-trpg/engine/rules";
+import type { Stats } from "@ai-trpg/engine/stats";
 import { sql } from "drizzle-orm";
 import {
   bigserial,
@@ -15,8 +17,6 @@ import {
   uuid,
   vector,
 } from "drizzle-orm/pg-core";
-import type { Stats } from "../game/kernel/attributes";
-import type { GameplayRules } from "../game/kernel/gameplay-rules";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { StatusEffect } from "../game/kernel/status-effects";
 import type {

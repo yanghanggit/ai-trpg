@@ -1,6 +1,6 @@
-import type { PluginRef } from "./plugin-ref";
+import type { PluginRef } from "../plugins";
 
-/** 玩法规则的槽清单，被持久化契约与运行时状态共用；默认值与校验归 `../rules`。 */
+/** 玩法规则的槽清单，被持久化契约与运行时状态共用；默认值与校验归 `./index`。 */
 export type GameplayRules = Readonly<{
   strengthDamage: PluginRef;
   actionOrder: PluginRef;

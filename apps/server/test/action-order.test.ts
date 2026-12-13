@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
+import { GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
+import { EMPTY_STATS } from "@ai-trpg/engine/stats";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
@@ -20,9 +22,7 @@ import {
   recordActorTurn,
   worldPendingOf,
 } from "../src/game";
-import { EMPTY_STATS } from "../src/game/kernel/attributes";
 import type { ActionOrderState } from "../src/game/kernel/types";
-import { GAMEPLAY_RULES } from "../src/game/rules";
 import {
   advanceNpc,
   assertOperatorMayAdvance,

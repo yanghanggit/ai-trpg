@@ -1,13 +1,13 @@
 import { z } from "zod";
-import { addStats, finalsOf, type Stats, sourcesOf } from "../kernel/attributes";
-import { createPluginRegistry, definePlugin, type PluginRef } from "../rule-plugins";
+import { definePlugin } from "../../plugins";
+import { addStats, finalsOf, type Stats, sourcesOf } from "../../stats";
 
 export type SourcePool = Readonly<{
   sources: Stats;
   finals: Stats;
 }>;
 
-type SourcePoolContext = Readonly<{
+export type SourcePoolContext = Readonly<{
   actor: Stats;
   worn: readonly Stats[];
   effects: Stats;
@@ -22,7 +22,7 @@ const paramsSchema = z.strictObject({
   instrumentFinals: z.boolean(),
 });
 
-const sourcePool = definePlugin({
+export const sourcePool = definePlugin({
   key: "source-pool",
   version: 1,
   params: paramsSchema,
@@ -40,13 +40,3 @@ const sourcePool = definePlugin({
     ),
   }),
 });
-
-const registry = createPluginRegistry<SourcePoolContext, SourcePool>([sourcePool]);
-
-export function resolveSourcePool(context: SourcePoolContext, rule: PluginRef): SourcePool {
-  return registry.evaluate(rule, context);
-}
-
-export function validateSourcePoolRule(rule: PluginRef): void {
-  registry.validate(rule);
-}

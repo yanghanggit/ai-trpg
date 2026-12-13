@@ -1,4 +1,4 @@
-import { STAT_KEYS, STAT_LABELS } from "../kernel/attributes";
+import { STAT_KEYS, STAT_LABELS } from "@ai-trpg/engine/stats";
 import {
   EQUIPMENT_SLOT_KINDS,
   EQUIPMENT_SLOT_LABELS,

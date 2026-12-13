@@ -1,9 +1,11 @@
-import { EMPTY_STATS, type Stats } from "../kernel/attributes";
-import type { GameplayRules } from "../kernel/gameplay-rules";
-import { GAMEPLAY_RULES } from "../rules";
-import { attackPowerOf } from "../rules/attack-power";
-import { blockPowerOf } from "../rules/equipment-block";
-import { strengthToDamage as evaluateStrengthDamage } from "../rules/strength-damage";
+import type { GameplayRules } from "@ai-trpg/engine/rules";
+import {
+  attackPowerOf,
+  blockPowerOf,
+  strengthToDamage as evaluateStrengthDamage,
+  GAMEPLAY_RULES,
+} from "@ai-trpg/engine/rules";
+import { EMPTY_STATS, type Stats } from "@ai-trpg/engine/stats";
 
 /**
  * 属性到结算值的纯函数换算；只在结算期调用，结果不写回角色。

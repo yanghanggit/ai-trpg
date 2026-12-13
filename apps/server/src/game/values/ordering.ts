@@ -1,8 +1,6 @@
-import type { Stats } from "../kernel/attributes";
-import type { GameplayRules } from "../kernel/gameplay-rules";
-import { GAMEPLAY_RULES } from "../rules";
-import { orderActorsWith } from "../rules/agility-order";
-import { effectStatKeysOf } from "../rules/effect-stats";
+import type { GameplayRules } from "@ai-trpg/engine/rules";
+import { effectStatKeysOf, GAMEPLAY_RULES, orderActorsWith } from "@ai-trpg/engine/rules";
+import type { Stats } from "@ai-trpg/engine/stats";
 import { sourcePoolOf, type Wearer } from "./effective";
 
 /**
@@ -28,13 +26,15 @@ export function orderActors(
   rules: GameplayRules = GAMEPLAY_RULES,
 ): OrderedActor[] {
   return orderActorsWith(
-    actors.map((actor) => ({
-      id: actor.id,
-      seq: actor.seq,
-      hp: actor.hp,
-      stats: sourcePoolOf(actor, effectStatKeysOf(rules.effectStats), undefined, rules.sourcePool)
-        .sources,
-    })),
+    {
+      candidates: actors.map((actor) => ({
+        id: actor.id,
+        seq: actor.seq,
+        hp: actor.hp,
+        stats: sourcePoolOf(actor, effectStatKeysOf(rules.effectStats), undefined, rules.sourcePool)
+          .sources,
+      })),
+    },
     rules.actionOrder,
   ).map(({ actorId, stats }) => ({ actorId, stats }));
 }

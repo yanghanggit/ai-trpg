@@ -1,0 +1,25 @@
+import { createRuleEngine } from "../plugins";
+import { agilityOrder } from "./plugins/agility-order";
+import { attackPower } from "./plugins/attack-power";
+import { effectStats } from "./plugins/effect-stats";
+import { equipmentBlock } from "./plugins/equipment-block";
+import { hpCap } from "./plugins/hp-cap";
+import { itemDamage } from "./plugins/item-damage";
+import { subtractBlock } from "./plugins/mitigation";
+import { sourcePool } from "./plugins/source-pool";
+import { strengthDamage } from "./plugins/strength-damage";
+
+/** 唯一插件表：键是槽位名，必须与插件 `key` 一致；同槽多版本时末尾为默认。 */
+export const RULE_PLUGINS = {
+  "strength-damage": [strengthDamage],
+  "agility-order": [agilityOrder],
+  "attack-power": [attackPower],
+  "equipment-block": [equipmentBlock],
+  "hp-cap": [hpCap],
+  "subtract-block": [subtractBlock],
+  "effect-stats": [effectStats],
+  "item-damage": [itemDamage],
+  "source-pool": [sourcePool],
+} as const;
+
+export const ruleEngine = createRuleEngine(RULE_PLUGINS);

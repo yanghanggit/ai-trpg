@@ -1,5 +1,5 @@
-import type { Stats } from "./attributes";
-import type { GameplayRules } from "./gameplay-rules";
+import type { GameplayRules } from "@ai-trpg/engine/rules";
+import type { Stats } from "@ai-trpg/engine/stats";
 import type { MessagePayload } from "./message-payload";
 import type { StatusEffect, StatusEffectInput } from "./status-effects";
 

@@ -1,7 +1,14 @@
+import { RulePluginError } from "@ai-trpg/engine/plugins";
+import {
+  GAMEPLAY_RULES,
+  type GameplayRules,
+  mitigateDamage,
+  RULE_PLUGINS,
+  RULE_SLOTS,
+  resolveGameplayRules,
+} from "@ai-trpg/engine/rules";
+import { EMPTY_STATS } from "@ai-trpg/engine/stats";
 import { describe, expect, it } from "vitest";
-import { EMPTY_STATS } from "../src/game/kernel/attributes";
-import { GAMEPLAY_RULES } from "../src/game/rules";
-import { mitigateDamage } from "../src/game/rules/mitigation";
 
 describe("玩法规则表", () => {
   it("默认玩法规则都开着", () => {
@@ -30,6 +37,28 @@ describe("玩法规则表", () => {
         },
       },
     });
+  });
+});
+
+describe("规则槽目录", () => {
+  it("每个槽都指向已注册插件，默认引用也用同一版本", () => {
+    for (const [slot, key] of Object.entries(RULE_SLOTS)) {
+      const plugin = RULE_PLUGINS[key][0];
+      const ref = GAMEPLAY_RULES[slot as keyof typeof GAMEPLAY_RULES];
+      expect(plugin.key).toBe(key);
+      expect(ref.plugin).toBe(key);
+      expect(ref.version).toBe(plugin.version);
+    }
+  });
+
+  it("每个槽位都会校验引用", () => {
+    for (const [slot, key] of Object.entries(RULE_SLOTS)) {
+      expect(() =>
+        resolveGameplayRules({
+          [slot]: { plugin: `missing-${key}`, version: 1, params: {} },
+        } as Partial<GameplayRules>),
+      ).toThrow(RulePluginError);
+    }
   });
 });
 

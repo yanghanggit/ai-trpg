@@ -1,5 +1,5 @@
+import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import { ACTION_NAMES, ACTION_SUMMARIES } from "./actions";
-import { STAT_LABELS } from "./kernel/attributes";
 
 /**
  * 框架的机制词汇：描述引擎自身机制的词，换一份内容包照样成立。

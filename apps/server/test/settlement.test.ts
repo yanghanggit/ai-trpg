@@ -1,6 +1,6 @@
+import { RulePluginError } from "@ai-trpg/engine/plugins";
+import type { Stats } from "@ai-trpg/engine/stats";
 import { describe, expect, it } from "vitest";
-import { GameError } from "../src/game/errors";
-import type { Stats } from "../src/game/kernel/attributes";
 import {
   type ActorSnapshot,
   type ItemSnapshot,
@@ -192,6 +192,6 @@ describe("resolveRules", () => {
       resolveRules({
         switches: { strengthDamage: { plugin: "missing", version: 1, params: {} } },
       }),
-    ).toThrow(GameError);
+    ).toThrow(RulePluginError);
   });
 });

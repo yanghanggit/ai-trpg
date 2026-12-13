@@ -5,8 +5,8 @@
  * 状态侧用 id。形状在 `schema.ts`，跨实体规则在 `invariants.ts`，入口在 `index.ts`。
  */
 
-import type { Stats } from "../kernel/attributes";
-import type { GameplayRules } from "../kernel/gameplay-rules";
+import type { GameplayRules } from "@ai-trpg/engine/rules";
+import type { Stats } from "@ai-trpg/engine/stats";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import type {
   AffixTriggers,

@@ -1,6 +1,6 @@
+import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import { describe, expect, it } from "vitest";
 import { ACTION_NAMES, ACTION_SUMMARIES } from "../src/game/actions";
-import { STAT_LABELS } from "../src/game/kernel/attributes";
 import { MECHANISM_TERMS, renderMechanismTerms } from "../src/game/mechanism-terms";
 
 /**

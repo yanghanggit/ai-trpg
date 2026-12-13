@@ -1,5 +1,5 @@
+import { STAT_KEYS, STAT_LABELS, type Stats } from "@ai-trpg/engine/stats";
 import type { AffixTrigger } from "../../kernel/affixes";
-import { STAT_KEYS, STAT_LABELS, type Stats } from "../../kernel/attributes";
 import type { Affix, WorldState } from "../../kernel/types";
 import type { SettlementHitResult, SettlementOutcome } from "../../settlement";
 import { worldFunctionPrompt } from "../../world-function";

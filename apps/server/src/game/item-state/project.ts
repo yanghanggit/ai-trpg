@@ -1,5 +1,5 @@
+import { type Stats, toStats } from "@ai-trpg/engine/stats";
 import { normalizeAffixTriggers } from "../kernel/affixes";
-import { type Stats, toStats } from "../kernel/attributes";
 import type {
   AffixTriggers,
   CarriedActionKind,

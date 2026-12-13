@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
+import { toStats } from "@ai-trpg/engine/stats";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { globalNames, items } from "../src/db/schema";
 import { createGame } from "../src/game";
-import { toStats } from "../src/game/kernel/attributes";
 import {
   assertGameNamesUnique,
   claimGlobalName,

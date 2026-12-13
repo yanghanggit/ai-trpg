@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
+import { RulePluginError } from "@ai-trpg/engine/plugins";
+import { GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
@@ -13,7 +15,6 @@ import {
   takeActorControl,
 } from "../src/game";
 import { GameError } from "../src/game/errors";
-import { GAMEPLAY_RULES } from "../src/game/rules";
 import type { World } from "../src/game/world-definition";
 import { grantStatusEffect } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
@@ -195,6 +196,6 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
         name: "非法规则快照局",
         world,
       }),
-    ).rejects.toBeInstanceOf(GameError);
+    ).rejects.toBeInstanceOf(RulePluginError);
   });
 });

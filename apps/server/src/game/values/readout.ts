@@ -1,9 +1,6 @@
-import type { Stats } from "../kernel/attributes";
-import type { GameplayRules } from "../kernel/gameplay-rules";
-import { GAMEPLAY_RULES } from "../rules";
-import type { AttackMode } from "../rules/attack-power";
-import { effectStatKeysOf } from "../rules/effect-stats";
-import { maxHpOf } from "../rules/hp-cap";
+import type { AttackMode, GameplayRules } from "@ai-trpg/engine/rules";
+import { effectStatKeysOf, GAMEPLAY_RULES, maxHpOf } from "@ai-trpg/engine/rules";
+import type { Stats } from "@ai-trpg/engine/stats";
 import { attackPower, guardPower, unarmedAttackPower } from "./combat";
 import { sourcePoolOf, type Wearable, type Wearer } from "./effective";
 

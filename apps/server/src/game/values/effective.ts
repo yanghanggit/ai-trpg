@@ -1,9 +1,8 @@
-import type { StatKey, Stats } from "../kernel/attributes";
-import { EFFECT_STAT_KEYS, type StatusEffect, statusEffectSources } from "../kernel/status-effects";
+import type { PluginRef } from "@ai-trpg/engine/plugins";
+import { GAMEPLAY_RULES, resolveSourcePool, type SourcePool } from "@ai-trpg/engine/rules";
+import { EFFECT_STAT_KEYS, type StatKey, type Stats } from "@ai-trpg/engine/stats";
+import { type StatusEffect, statusEffectSources } from "../kernel/status-effects";
 import type { EquipmentSlots } from "../kernel/types";
-import type { PluginRef } from "../rule-plugins";
-import { GAMEPLAY_RULES } from "../rules";
-import { resolveSourcePool, type SourcePool } from "../rules/source-pool";
 
 /**
  * 把角色、穿戴与状态效果整理成 `source-pool` 的输入；纯函数，不读库。

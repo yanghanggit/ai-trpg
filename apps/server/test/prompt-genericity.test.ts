@@ -10,7 +10,7 @@ import { MECHANISM_TERMS } from "../src/game/mechanism-terms";
  *
  * 这里用当前 seed 的专名做反向守卫；换剧本时自动跟随，不需要改测试。
  */
-const FRAMEWORK_ROOTS = ["src", "scripts"];
+const FRAMEWORK_ROOTS = ["src", "scripts", "../../packages/engine/src"];
 
 /**
  * 维度可以留在框架，具体样子属于内容：引擎的任务提示词只给“姿态 / 表面 / 结构”

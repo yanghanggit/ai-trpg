@@ -1,3 +1,4 @@
+import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import { z } from "zod";
 import {
   CARRIED_ACTION_KINDS,
@@ -9,7 +10,6 @@ import {
 } from "../actions";
 import { NAME_MARKER_PATTERN } from "../kernel/addressing";
 import { triggerTargetsActor } from "../kernel/affixes";
-import { statsSchema } from "../kernel/attributes";
 import {
   type ActionKind,
   AFFIX_CONDITIONS,

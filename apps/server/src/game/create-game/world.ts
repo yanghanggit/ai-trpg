@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { resolveGameplayRules } from "@ai-trpg/engine/rules";
 import { gamePlayers, games, worlds } from "../../db/schema";
 import { buildWorldSystemPrompt, createWorldMemory } from "../memory";
 import { allocateEntitySeq } from "../persistence/entity-seq";
 import type { Executor } from "../persistence/rows";
-import { resolveGameplayRules } from "../rules";
 import type { World } from "../world-definition";
 
 /**

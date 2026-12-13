@@ -1,5 +1,5 @@
-import type { GameplayRules } from "../kernel/gameplay-rules";
-import { resolveGameplayRules } from "../rules";
+import type { GameplayRules } from "@ai-trpg/engine/rules";
+import { resolveGameplayRules } from "@ai-trpg/engine/rules";
 import type { ResolvedRules } from "./types";
 
 /**

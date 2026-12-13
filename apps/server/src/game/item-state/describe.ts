@@ -5,7 +5,7 @@
  * 舞台锚点上），所以只留这一份渲染，免得三处对同一件道具说法不一致。
  */
 
-import { STAT_LABELS } from "../kernel/attributes";
+import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import {
   type ActorState,
   EQUIPMENT_SLOT_LABELS,

@@ -1,3 +1,6 @@
+import type { GameplayRules } from "@ai-trpg/engine/rules";
+import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
+import { SOURCE_STAT_KEYS, STAT_LABELS, type StatKey, toStats } from "@ai-trpg/engine/stats";
 import type { Database } from "../../db/pool";
 import {
   allActors,
@@ -9,8 +12,6 @@ import {
 } from "../actor-state";
 import { getGameStateSlice } from "../game-state";
 import { addressLookupFor, handleOf, nameOf } from "../kernel/addressing";
-import { SOURCE_STAT_KEYS, STAT_LABELS, type StatKey, toStats } from "../kernel/attributes";
-import type { GameplayRules } from "../kernel/gameplay-rules";
 import {
   effectAppearsInAppearance,
   STATUS_EFFECT_OP_LABELS,
@@ -20,8 +21,6 @@ import {
 import { type ActorState, EQUIPMENT_SLOTS, type GameStateSlice } from "../kernel/types";
 import { getMemoryState } from "../memory";
 import { latestMessageSequence } from "../persistence/game-messages";
-import { GAMEPLAY_RULES } from "../rules";
-import { effectStatKeysOf } from "../rules/effect-stats";
 import { adjacentStages } from "../stage-state";
 import { combatReadoutOf } from "../values/readout";
 import { actorLog } from "./log";

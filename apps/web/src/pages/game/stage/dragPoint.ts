@@ -11,9 +11,10 @@ export function centerOf(node: Element | null): StagePoint | null {
 }
 
 /** 按下那一刻抓在谁身上：指针事件的 target 可能是卡里的一个字。 */
-export function cardNodeOf(event: Event, selector: string): Element | null {
+export function cardNodeOf(event: Event, selector: string): HTMLElement | null {
   const target = event.target;
-  return target instanceof Element ? target.closest(selector) : null;
+  const node = target instanceof Element ? target.closest(selector) : null;
+  return node instanceof HTMLElement ? node : null;
 }
 
 /**

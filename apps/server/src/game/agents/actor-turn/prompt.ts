@@ -1,9 +1,9 @@
+import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import { ACTION_SUMMARIES, ACTION_TOOL_NAMES, isDialogueKind } from "../../actions";
 import { visitedTeleportTargetsFor } from "../../actor-state";
 import { DEFAULT_ACTOR_MAX_ROUNDS } from "../../default-rounds";
 import { describeEquipmentBrief } from "../../item-state/describe";
 import { refOf } from "../../kernel/addressing";
-import { STAT_LABELS } from "../../kernel/attributes";
 import { renderTurnClock } from "../../kernel/clock";
 import {
   MAX_COGNITION_PER_TURN,

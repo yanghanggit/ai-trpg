@@ -1,6 +1,7 @@
+import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
+import { FINAL_STAT_KEYS, STAT_KEYS } from "@ai-trpg/engine/stats";
 import type { z } from "zod";
 import { findStageNameLeaks, findTextLeaks, NAME_MARKER_PATTERN } from "../kernel/addressing";
-import { FINAL_STAT_KEYS, STAT_KEYS } from "../kernel/attributes";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import {
   auditEntityNames,
@@ -8,8 +9,6 @@ import {
   formatNameCollision,
   normalizeEntityName,
 } from "../name-integrity";
-import { GAMEPLAY_RULES } from "../rules";
-import { effectStatKeysOf } from "../rules/effect-stats";
 import type { Actor, World } from "../world-definition";
 
 /**

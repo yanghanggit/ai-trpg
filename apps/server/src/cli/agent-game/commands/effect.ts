@@ -3,10 +3,10 @@
  * 让结算流程能单独走查。正式施加仍是舞台的 `apply_status_effect`。
  */
 
+import { SOURCE_STAT_KEYS } from "@ai-trpg/engine/stats";
 import type { Command } from "commander";
 import { z } from "zod";
 import { DEEPSEEK_SERVICE } from "../../../deepseek";
-import { SOURCE_STAT_KEYS } from "../../../game/kernel/attributes";
 import type { StatusEffectInput } from "../../../game/kernel/status-effects";
 import { grantStatusEffect } from "../../../game-ops";
 import {

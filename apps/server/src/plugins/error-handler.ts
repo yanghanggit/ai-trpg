@@ -1,3 +1,4 @@
+import { RulePluginError } from "@ai-trpg/engine/plugins";
 import type { FastifyError, FastifyInstance } from "fastify";
 import {
   hasZodFastifySchemaValidationErrors,
@@ -44,6 +45,10 @@ export function registerErrorHandler(app: FastifyInstance): void {
         message: error.message,
         ...(error.details === undefined ? {} : { details: error.details }),
       });
+    }
+
+    if (error instanceof RulePluginError) {
+      return reply.code(409).send({ error: "invalid_state", message: error.message });
     }
 
     if (error instanceof GameError) {

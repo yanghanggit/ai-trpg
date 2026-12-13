@@ -1,4 +1,10 @@
-import { EMPTY_STATS, type StatKey, type Stats, toStats } from "./attributes";
+import {
+  EFFECT_STAT_KEYS,
+  EMPTY_STATS,
+  type StatKey,
+  type Stats,
+  toStats,
+} from "@ai-trpg/engine/stats";
 
 /**
  * 状态效果：挂在角色身上的静态属性调整。
@@ -71,9 +77,6 @@ export const STATUS_EFFECT_OP_LABELS: Record<StatusEffectOp["kind"], string> = {
   damage: "每回合伤害",
   heal: "每回合治疗",
 };
-
-/** 默认允许调整的属性；运行时可被 `effect-stats` 插件覆盖。 */
-export const EFFECT_STAT_KEYS = ["strength", "agility"] as const;
 
 /** 省略 `mode` 等于 static；物化时统一成显式值，避免等价判定被 `undefined` 干扰。 */
 export function statusEffectMode(effect: StatusEffect): StatusEffectMode {
