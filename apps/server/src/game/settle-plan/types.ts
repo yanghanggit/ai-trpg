@@ -201,7 +201,7 @@ export type ResolvedFit = {
   anchorLabel: string;
 };
 
-/** 三个换装动作同形：各自的参数 + 共用的落账输入（只有真会变的格子）。 */
+/** 两个换装动作同形：各自的参数 + 共用的落账输入（只有真会变的格子）。 */
 export type ResolvedEquip = {
   kind: "equip";
   action: EquipAction;

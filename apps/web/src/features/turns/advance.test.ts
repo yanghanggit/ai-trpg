@@ -109,10 +109,10 @@ function makePort(script: {
       if (script.onTurn !== undefined) {
         script.states.push(script.onTurn(request));
       }
-      if (script.needsStage === false && request.kind === "npc") {
+      if (script.needsStage === false && request.kind === "agent") {
         return { jobId: "job-1", result: { ok: true, needsStage: false } } as TurnJob;
       }
-      if (script.expressStage !== undefined && request.kind === "npc") {
+      if (script.expressStage !== undefined && request.kind === "agent") {
         return {
           jobId: "job-1",
           result: { ok: true, needsStage: true, stage: script.expressStage },
@@ -220,12 +220,12 @@ describe("advanceEach", () => {
 
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
-      steps: ["npc", "stage", "world"],
+      steps: ["agent", "stage", "world"],
       closedOrderId: "order-1",
     });
     expect(port.requests).toEqual([
       // 带视图版本：执行时比对，过期就拒。
-      { kind: "npc", actor: "戈特", expectedVersion: 3 },
+      { kind: "agent", actor: "戈特", expectedVersion: 3 },
       // 舞台回合不带版本：上一回合已经改过世界。定位用 id，名字只为显示。
       { kind: "stage", stage: "stage-炉厅", stageName: "炉厅" },
       // world 占位也只带当前视图版本；它不跑模型，只收尾。
@@ -244,10 +244,10 @@ describe("advanceEach", () => {
 
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
-      steps: ["npc", "world"],
+      steps: ["agent", "world"],
       closedOrderId: "order-1",
     });
-    expect(port.requests.map((request) => request.kind)).toEqual(["npc", "world"]);
+    expect(port.requests.map((request) => request.kind)).toEqual(["agent", "world"]);
   });
 
   it("move 过之后推的是他出手那一处（A），不是到达的那一处（B）", async () => {
@@ -266,7 +266,7 @@ describe("advanceEach", () => {
 
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
-      steps: ["npc", "stage", "world"],
+      steps: ["agent", "stage", "world"],
       closedOrderId: "order-1",
     });
     expect(port.requests).toContainEqual({ kind: "stage", stage: from.id, stageName: from.name });
@@ -296,11 +296,11 @@ describe("advanceEach", () => {
       runPass: async () => undefined,
     };
 
-    expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["npc"] });
+    expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["agent"] });
     // 第二次用的是重读后的版本。
     expect(requests).toEqual([
-      { kind: "npc", actor: "戈特", expectedVersion: 3 },
-      { kind: "npc", actor: "温娜", expectedVersion: 4 },
+      { kind: "agent", actor: "戈特", expectedVersion: 3 },
+      { kind: "agent", actor: "温娜", expectedVersion: 4 },
     ]);
   });
 
@@ -325,16 +325,16 @@ describe("advanceEach", () => {
       needsStage: false,
       // 推完一个勾掉一个：下一个人之前重读。
       onTurn: (request) =>
-        request.kind === "npc" && request.actor === "甲" ? order([walked, b1]) : order(both),
+        request.kind === "agent" && request.actor === "甲" ? order([walked, b1]) : order(both),
     });
 
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
-      steps: ["npc", "npc", "world"],
+      steps: ["agent", "agent", "world"],
       closedOrderId: "order-1",
     });
     expect(
-      port.requests.map((request) => (request.kind === "npc" ? request.actor : request.kind)),
+      port.requests.map((request) => (request.kind === "agent" ? request.actor : request.kind)),
     ).toEqual(["甲", "乙", "world"]);
   });
 
@@ -345,10 +345,10 @@ describe("advanceEach", () => {
 
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
-      steps: ["npc"],
+      steps: ["agent"],
       waiting: [{ actorId: "id-无名旅人", actorName: "无名旅人" }],
     });
-    expect(port.requests.map((request) => request.kind)).toEqual(["npc"]);
+    expect(port.requests.map((request) => request.kind)).toEqual(["agent"]);
   });
 
   it("NPC 位移：结果指定到达地，就推到达地而不是他出手的地方", async () => {
@@ -362,7 +362,7 @@ describe("advanceEach", () => {
     await advanceEach(port);
     expect(
       port.requests.map((request) => (request.kind === "stage" ? request.stage : request.kind)),
-    ).toEqual(["npc", "stage-后院"]);
+    ).toEqual(["agent", "stage-后院"]);
   });
 
   it("不在任何舞台上的 actor 跳过舞台回合；这一遍没走完也不收 world", async () => {
@@ -374,8 +374,8 @@ describe("advanceEach", () => {
       onTurn: () => order([slot("戈特", { acted: true }), slot("温娜")]),
     });
 
-    expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["npc"] });
-    expect(port.requests.map((request) => request.kind)).toEqual(["npc"]);
+    expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["agent"] });
+    expect(port.requests.map((request) => request.kind)).toEqual(["agent"]);
   });
 });
 

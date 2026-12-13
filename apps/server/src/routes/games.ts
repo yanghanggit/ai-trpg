@@ -171,10 +171,8 @@ const turnVersionBody = {
   expectedVersion: z.number().int().min(0).optional(),
 };
 
-const npcTurnBody = z.object({
-  actor: z.string().trim().min(1, "需要 actor 名"),
-  ...turnVersionBody,
-});
+/** agent 回合：body 只有版本，actor 在路径上。 */
+const agentTurnBody = z.object({ ...turnVersionBody });
 
 /** 空回合：在顺位上记一笔「轮到过他」，不产生动作。 */
 const passTurnBody = z.object({
@@ -1031,14 +1029,16 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
     // ------------------------------------------------------------ 回合推进
 
     app.post(
-      "/games/:game/turns/npc",
+      "/games/:game/actors/:actor/turns",
       {
         schema: {
           tags: ["turns"],
-          summary: "入队一个 NPC 回合：立刻返回作业，执行在请求之外",
-          description: "同一个 actor 一次一个回合；结果与记账以作业终态为准。",
-          params: gameParams,
-          body: npcTurnBody,
+          summary: "入队一个 agent 回合：这一位自己决定，立刻返回作业",
+          description:
+            "与 `POST /actors/:actor/actions` 同层的一对：那一支由玩家端提交决定好的回合。" +
+            "同一个 actor 一次一个回合；结果与记账以作业终态为准。",
+          params: actorParams,
+          body: agentTurnBody,
           response: { 202: z.object({ job: turnJobSchema }) },
         },
       },
@@ -1046,7 +1046,10 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         await guardAdvanceRight(db(), request.params.game, user);
-        const job = await enqueueActorTurn(db(), request.params.game, request.body);
+        const job = await enqueueActorTurn(db(), request.params.game, {
+          actor: request.params.actor,
+          ...request.body,
+        });
         return reply.code(202).send({ job: toJobView(job) });
       },
     );

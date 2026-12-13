@@ -33,6 +33,8 @@ export async function readAdvanceRight(db: Database, gameId: string): Promise<Ad
     db,
     slotsOf(order.snapshot).map((slot) => slot.actorId),
   );
-  const playerTurn = acted.find((turn) => participants.get(turn.subjectId)?.control === "player");
-  return { player: playerTurn?.subjectName ?? null };
+  const playerActorTurn = acted.find(
+    (turn) => participants.get(turn.subjectId)?.control === "player",
+  );
+  return { player: playerActorTurn?.subjectName ?? null };
 }

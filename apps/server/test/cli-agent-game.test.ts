@@ -143,17 +143,17 @@ describe("agent-game CLI", () => {
     expect(jsonOf(noName).error).toContain("--name");
   });
 
-  it("npc / stage / appearance 只吃显式名单，不再有 --all", async () => {
-    const none = await run(["npc", "--game", "g"]);
+  it("agent / stage / appearance 只吃显式名单，不再有 --all", async () => {
+    const none = await run(["agent", "--game", "g"]);
     expect(none.code).toBe(2);
     expect(jsonOf(none).error).toContain("--actor");
 
     // `--all` 不再是名单的替代品：单给 `--all` 仍算缺名单，连名字给上则直接被当成未知参数。
-    const allOnly = await run(["npc", "--game", "g", "--all"]);
+    const allOnly = await run(["agent", "--game", "g", "--all"]);
     expect(allOnly.code).toBe(2);
     expect(jsonOf(allOnly).error).toContain("--actor");
 
-    const allWithNames = await run(["npc", "--game", "g", "--actor", "a", "--all"]);
+    const allWithNames = await run(["agent", "--game", "g", "--actor", "a", "--all"]);
     expect(allWithNames.code).toBe(2);
     expect(jsonOf(allWithNames).error).toContain("unknown option '--all'");
 

@@ -24,7 +24,7 @@ embedding 在 Node 内通过 Transformers.js 跑本地模型（模型与精度�
 
 ## Actor 工具
 
-`query` 对所有 actor 开放：走 NPC tool loop 就能在 plan 中看到它，玩家入口不经过 loop，因此玩家角色不使用。它只读、非终止、可多次调用，不占动作额度，也不写进 `actions`。
+`query` 对所有 actor 开放：走 agent loop 就能在 plan 中看到它，玩家入口不经过 loop，因此玩家角色不使用。它只读、非终止、可多次调用，不占动作额度，也不写进 `actions`。
 
 它只返回当前 actor 有资格读到的世界知识，不返回 profile、私有 memory、stats、道具或实时舞台状态；访问标签从回合状态里的 actor 取，不接受模型参数。返回文本与 actor 的回合任务都强调「世界记载不等于亲眼所见」。参数是 `keywords` 而不是整句：当前 embedding 是句向量 mean pooling、没有 IDF，整句里的高频词会把查询拖向通用条目。返回按 `category` 加分类标签，不显示相似度——余弦值容易被模型读成置信度。世界一条知识都没有时返回「这个世界没有可检索的知识」；低权限 actor 查不到受限事实时，返回与「没有这条」相同的文本，不暴露门槛存在。
 

@@ -15,7 +15,7 @@ import {
   playerMove,
   playerWhisper,
   releaseActorControl,
-  runActorTurn,
+  runAgentTurn,
   runStageTurn,
   takeActorControl,
 } from "../src/game";
@@ -240,7 +240,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
     expect(gate?.messages.some((message) => message.type === "tool")).toBe(false);
 
     const capturing = new CapturingWaitService();
-    await runActorTurn(handle.db, slug, "提灯修士", { service: capturing });
+    await runAgentTurn(handle.db, slug, "提灯修士", { service: capturing });
     expect(capturing.inputMessage).toContain(environment);
   });
 

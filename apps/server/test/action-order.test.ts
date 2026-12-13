@@ -24,7 +24,7 @@ import {
 } from "../src/game";
 import type { ActionOrderState } from "../src/game/kernel/types";
 import {
-  advanceNpc,
+  advanceAgentTurns,
   assertOperatorMayAdvance,
   completeActionOrderOp,
   createActionOrderOp,
@@ -341,7 +341,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     const { order } = await createActionOrderOp(handle.db, game);
     const lead = firstSlot(order);
 
-    await advanceNpc(
+    await advanceAgentTurns(
       handle.db,
       game,
       { actors: [lead.actorName] },
@@ -455,7 +455,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     const meta = await getGameMeta(handle.db, game);
 
     await expect(
-      advanceNpc(
+      advanceAgentTurns(
         handle.db,
         game,
         { actors: [firstSlot(order).actorName], expectedVersion: meta.version + 1 },
@@ -464,7 +464,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     ).rejects.toThrow("视图已过期");
 
     // 对得上就照常推进，账也照常记。
-    await advanceNpc(
+    await advanceAgentTurns(
       handle.db,
       game,
       { actors: [firstSlot(order).actorName], expectedVersion: meta.version },
@@ -481,11 +481,11 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     const slow = new BlockingService();
     const services = { service: slow, inferenceService: slow };
 
-    const first = advanceNpc(handle.db, game, { actors: [target] }, services);
+    const first = advanceAgentTurns(handle.db, game, { actors: [target] }, services);
     await slow.entered;
-    await expect(advanceNpc(handle.db, game, { actors: [target] }, services)).rejects.toThrow(
-      "正在推进中",
-    );
+    await expect(
+      advanceAgentTurns(handle.db, game, { actors: [target] }, services),
+    ).rejects.toThrow("正在推进中");
 
     slow.release();
     await expect(first).resolves.toMatchObject({ results: [{ ok: true }] });
@@ -575,7 +575,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
 
   it("没有进行中的顺位时推进照旧，不报错也不记账", async () => {
     const game = await freshGame("行动顺位空账局");
-    const result = await advanceNpc(
+    const result = await advanceAgentTurns(
       handle.db,
       game,
       { actors: ["守烬人"] },

@@ -21,7 +21,7 @@ import {
   playerUnequip,
   playerUse,
   playerWait,
-  runActorTurn,
+  runAgentTurn,
   settleActorPlan,
   takeActorControl,
 } from "../src/game";
@@ -1467,7 +1467,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       world: TEST_WORLD,
     });
     const capture = new ToolCaptureService();
-    await runActorTurn(handle.db, created.game.slug, "守烬人", { service: capture });
+    await runAgentTurn(handle.db, created.game.slug, "守烬人", { service: capture });
     expect(capture.tools).toContain("strike");
 
     const unarmed = await createGameWithoutSeat(handle.db, {
@@ -1481,7 +1481,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       },
     });
     const bareCapture = new ToolCaptureService();
-    await runActorTurn(handle.db, unarmed.game.slug, "守烬人", { service: bareCapture });
+    await runAgentTurn(handle.db, unarmed.game.slug, "守烬人", { service: bareCapture });
     expect(bareCapture.tools).not.toContain("strike");
     // 固有动作不受影响，只有武器提供的动作消失。
     expect(bareCapture.tools).toContain("say");
@@ -1661,7 +1661,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     }
 
     // NPC plan 与玩家接管共用 resolveUse；模型写错也只能得到通用拒绝。
-    const npcResult = await settleActorPlan(
+    const agentResult = await settleActorPlan(
       handle.db,
       created.game.id,
       keeper.id,
@@ -1677,8 +1677,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       },
       true,
     );
-    expect(npcResult.ok).toBe(false);
-    expect(npcResult.rejection).toContain("当前舞台没有这个可交互锚点");
+    expect(agentResult.ok).toBe(false);
+    expect(agentResult.rejection).toContain("当前舞台没有这个可交互锚点");
 
     const memories = await getGameMemories(handle.db, created.game.id);
     const keeperMemory = memories.find((memory) => memory.name === "守烬人");

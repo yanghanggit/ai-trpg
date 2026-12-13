@@ -14,7 +14,7 @@ import { DEEPSEEK_SERVICE } from "../../../deepseek";
 import { getGameStateSlice } from "../../../game/game-state";
 import type { ActionOrderState } from "../../../game/kernel/types";
 import {
-  advanceNpc,
+  advanceAgentTurns,
   advanceStage,
   advanceWorldPlaceholder,
   createActionOrderOp,
@@ -167,7 +167,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
             // 舞台名单在这一回合**之前**读：move 会当场换舞台，事后再读就是到达地了。
             // 每人读一次，而不是沿用这一遍开始时的快照——前一个人可能已经改过世界。
             const stage = stageOfActor(await getGameStateSlice(db, input.game), next.actorId);
-            const { results } = await advanceNpc(
+            const { results } = await advanceAgentTurns(
               db,
               input.game,
               { actors: [next.actorName], expectedVersion: current.gameVersion },

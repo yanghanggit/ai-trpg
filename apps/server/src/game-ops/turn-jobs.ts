@@ -38,7 +38,7 @@ import { ChatCompletionRequest, type ChatCompletionService } from "../llm";
 import { APPEARANCE_JOB, appearanceJobDefinition } from "./appearance-jobs";
 import { DEATH_JOB, deathJobDefinition } from "./death-jobs";
 import {
-  advanceNpc,
+  advanceAgentTurns,
   advanceStage,
   advanceWorldPlaceholder,
   assertExpectedVersion,
@@ -50,7 +50,7 @@ import { storyJobDefinition } from "./story-jobs";
 /** 作业 kind：稳定标识，注册表按它分派，查询与轨迹按它筛。 */
 export const TURN_JOB = {
   /** 引擎跑循环的 actor 回合。 */
-  actorNpc: "turn.actor.npc",
+  actorAgent: "turn.actor.agent",
   /** 玩家接管的 actor 回合：客户端已经决定好了一个动作。 */
   actorPlayer: "turn.actor.player",
   stage: "turn.stage",
@@ -68,7 +68,7 @@ export const TURN_QUEUE = "turns";
 const gameId = z.string().trim().min(1);
 const expectedVersion = z.number().int().min(0).optional();
 
-const npcPayload = z.object({ gameId, actorName: z.string().trim().min(1), expectedVersion });
+const agentPayload = z.object({ gameId, actorName: z.string().trim().min(1), expectedVersion });
 const playerPayload = z
   .object({
     gameId,
@@ -137,9 +137,9 @@ export type TurnJobDeps = {
 
 /** 显式注册回合作业与死亡收尾作业；worker 不认识未注册的 kind，直接标记失败。 */
 export function createTurnJobRegistry(deps: TurnJobDeps): JobRegistry {
-  const [npc, player, stage, world] = turnJobDefinitions(deps);
+  const [agent, player, stage, world] = turnJobDefinitions(deps);
   return new JobRegistry()
-    .register(npc)
+    .register(agent)
     .register(player)
     .register(stage)
     .register(world)
@@ -179,7 +179,7 @@ export function worldTurnSerializationKey(gameId: string): string {
  * `satisfies` 让「新增 kind 却没选车道」在编译期就失败——车道归属只有这一份。
  */
 const JOB_LANES = {
-  [TURN_JOB.actorNpc]: "stage",
+  [TURN_JOB.actorAgent]: "stage",
   [TURN_JOB.actorPlayer]: "stage",
   [TURN_JOB.stage]: "stage",
   [TURN_JOB.world]: "world",
@@ -207,21 +207,21 @@ async function hasActiveStageTurns(db: Database, gameId: string): Promise<boolea
 function turnJobDefinitions(
   deps: TurnJobDeps,
 ): [
-  JobDefinition<z.infer<typeof npcPayload>, TurnJobResult>,
+  JobDefinition<z.infer<typeof agentPayload>, TurnJobResult>,
   JobDefinition<z.infer<typeof playerPayload>, TurnJobResult>,
   JobDefinition<z.infer<typeof stagePayload>, TurnJobResult>,
   JobDefinition<z.infer<typeof worldPayload>, TurnJobResult>,
 ] {
   return [
     defineJob({
-      name: TURN_JOB.actorNpc,
-      payload: npcPayload,
-      run: (payload, context) => runNpcTurn(deps, payload, context),
+      name: TURN_JOB.actorAgent,
+      payload: agentPayload,
+      run: (payload, context) => runAgentTurnJob(deps, payload, context),
     }),
     defineJob({
       name: TURN_JOB.actorPlayer,
       payload: playerPayload,
-      run: (payload, context) => runPlayerTurn(deps, payload, context),
+      run: (payload, context) => runPlayerTurnJob(deps, payload, context),
     }),
     defineJob({
       name: TURN_JOB.stage,
@@ -236,9 +236,9 @@ function turnJobDefinitions(
   ];
 }
 
-async function runNpcTurn(
+async function runAgentTurnJob(
   deps: TurnJobDeps,
-  payload: z.infer<typeof npcPayload>,
+  payload: z.infer<typeof agentPayload>,
   context: JobContext,
 ): Promise<TurnJobResult> {
   const db = deps.db();
@@ -246,7 +246,7 @@ async function runNpcTurn(
   const guard = cancelGuard(context);
   // 先开个头，逐轮进度由引擎覆盖。
   await context.reportProgress("planning");
-  const { results } = await advanceNpc(
+  const { results } = await advanceAgentTurns(
     db,
     payload.gameId,
     { actors: [payload.actorName] },
@@ -279,7 +279,7 @@ function turnOf(payload: z.infer<typeof playerPayload>): PlayerTurnRequest {
   };
 }
 
-async function runPlayerTurn(
+async function runPlayerTurnJob(
   deps: TurnJobDeps,
   payload: z.infer<typeof playerPayload>,
   context: JobContext,
@@ -458,12 +458,18 @@ export async function enqueueActorTurn(
   const game = await requireActiveGame(db, gameRef);
   const state = await getGameStateSlice(db, game.id);
   const { actor, stage } = findActorByName(state, input.actor);
-  const payload = npcPayload.parse({
+  const payload = agentPayload.parse({
     gameId: game.id,
     actorName: actor.name,
     ...versionOf(input.expectedVersion),
   });
-  return put(db, TURN_JOB.actorNpc, game.id, stageTurnSerializationKey(game.id, stage.id), payload);
+  return put(
+    db,
+    TURN_JOB.actorAgent,
+    game.id,
+    stageTurnSerializationKey(game.id, stage.id),
+    payload,
+  );
 }
 
 /** 入队一个玩家动作；它同样是一个回合，账由执行端写。 */

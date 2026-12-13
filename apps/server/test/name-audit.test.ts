@@ -18,9 +18,9 @@ import {
   nameAuditEnabled,
   playerMove,
   playerSay,
-  playerTurn,
   renderNameLeakReport,
-  runActorTurn,
+  runAgentTurn,
+  submitPlayerTurn,
   takeActorControl,
 } from "../src/game";
 import type { AgentMemoryMessageState, AgentMemoryState } from "../src/game/memory";
@@ -535,7 +535,7 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
     await takeActorControl(handle.db, created.game.slug, "小狗“煤渣”");
 
     // 起名只要求编号存在、不是自己：用对方的真名当称呼是合法的。
-    const named = await playerTurn(handle.db, created.game.slug, "小狗“煤渣”", {
+    const named = await submitPlayerTurn(handle.db, created.game.slug, "小狗“煤渣”", {
       identities: [{ target: "小鼠“坏运气”", name: "小鼠“坏运气”" }],
     });
     expect(named.ok).toBe(true);
@@ -560,7 +560,7 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
       warn,
       error: vi.fn(),
     };
-    const turn = await runActorTurn(handle.db, created.game.slug, "奥德里克", {
+    const turn = await runAgentTurn(handle.db, created.game.slug, "奥德里克", {
       service: new WaitService(),
       auditNameLeaks: true,
       logger,
@@ -582,7 +582,7 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
 
     const warn = vi.fn();
     const logger = { debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() };
-    const turn = await runActorTurn(handle.db, created.game.slug, "奥德里克", {
+    const turn = await runAgentTurn(handle.db, created.game.slug, "奥德里克", {
       service: new WaitService(),
       auditNameLeaks: false,
       logger,

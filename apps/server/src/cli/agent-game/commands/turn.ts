@@ -1,9 +1,9 @@
 /**
- * 回合推进：`npc` / `stage` / `world`，以及维护入口 `appearance` / `deaths`。
+ * 回合推进：`agent` / `stage` / `world`，以及维护入口 `appearance` / `deaths`。
  *
  * 参数与帮助在这里，推进编排在 `game-ops`：一次命令推进一层，不级联到下一层。
  *
- * `npc` / `stage` / `appearance` 只吃显式名单，没有 `--all`：引擎不代选目标，也不推荐
+ * `agent` / `stage` / `appearance` 只吃显式名单，没有 `--all`：引擎不代选目标，也不推荐
  * 「一把推完」。想推一群就把名字都列出来——调用方自己承担后果：列表越长跑得越久、
  * 每人一轮模型调用、中途撞上已死 / 已被接管 / 缺 memory 的实体会直接失败（已完成的
  * 那几轮已经落账）。
@@ -13,8 +13,8 @@ import type { Command } from "commander";
 import { z } from "zod";
 import { DEEPSEEK_SERVICE } from "../../../deepseek";
 import {
+  advanceAgentTurns,
   advanceAppearance,
-  advanceNpc,
   advanceStage,
   advanceWorld,
   passTurn,
@@ -26,7 +26,7 @@ import type { CommandContext } from "../context";
 
 const GROUP = "回合推进";
 
-const npcInput = z.object({
+const agentInput = z.object({
   game: gameRef,
   actor: z.array(z.string().trim().min(1)).min(1, "需要至少一个 --actor <actorName>"),
   expectedVersion: z.coerce.number().int().min(0).optional(),
@@ -58,9 +58,9 @@ function services(ctx: CommandContext) {
 
 export function registerTurnCommands(program: Command, ctx: CommandContext): void {
   addCommand(program, ctx, {
-    name: "npc",
+    name: "agent",
     group: GROUP,
-    summary: "按给定名单逐个推进 NPC 回合",
+    summary: "按给定名单逐个推进 agent 回合（引擎自己决定）",
     options: [
       gameOption(),
       requiredOption("--actor <names...>", "actor 名称，可重复用或一次给多个"),
@@ -69,10 +69,10 @@ export function registerTurnCommands(program: Command, ctx: CommandContext): voi
         "你读到的那份视图的版本；给了就要求一致，不一致即 409",
       ),
     ],
-    schema: npcInput,
+    schema: agentInput,
     run: async (input, ctx) =>
       ctx.db((db) =>
-        advanceNpc(
+        advanceAgentTurns(
           db,
           input.game,
           {

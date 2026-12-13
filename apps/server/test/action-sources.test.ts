@@ -21,7 +21,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { runActorTurn } from "../src/game";
+import { runAgentTurn } from "../src/game";
 import { createGameWithoutSeat } from "./engine-game";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -242,7 +242,7 @@ describe.skipIf(!testDatabaseUrl)("unarmed attack options", () => {
       world,
     });
     const service = new PromptCaptureService();
-    await runActorTurn(handle.db, created.game.slug, actorRef, { service });
+    await runAgentTurn(handle.db, created.game.slug, actorRef, { service });
     return service;
   };
 

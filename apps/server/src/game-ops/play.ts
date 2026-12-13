@@ -30,7 +30,6 @@ import {
   markDeathTaskFinished,
   messageAudienceOf,
   type PlayerActionOptions,
-  playerTurn,
   readActionOrder,
   readAdvanceRight,
   readLatestActionOrder,
@@ -39,7 +38,7 @@ import {
   refreshAppearanceForEffects,
   refreshCorpseAppearance,
   releaseActorControl,
-  runActorTurn,
+  runAgentTurn,
   runEffectSettlement,
   runStageTurn,
   runStatusEffectPhase,
@@ -47,6 +46,7 @@ import {
   scanDeathsToSettle,
   settleDeath,
   settleDeathsForAction,
+  submitPlayerTurn,
   takeActorControl,
   updateAppearance,
 } from "../game";
@@ -244,40 +244,6 @@ export async function releaseControlOp(
   return { result: { released: true } };
 }
 
-export type PlayerActionOutput = {
-  plan: ActorPlan | null;
-  state: ActorTurnResult["state"];
-  /** 这次动作之后是否需要补一个舞台回合。 */
-  needsStage: boolean;
-  /** 需要舞台回合时推哪一处；省略为出处。 */
-  stage?: { id: string; name: string };
-  /** 回合结束时公共事件流里最大的序号；客户端从这里往后拉新事件。 */
-  messageCursor: number;
-  death?: DeathSettlement[];
-  deathTasks?: DeathTaskState[];
-  /** 台词被审核挡下的那部分：`plan` 里已经没有它们。 */
-  dialogueBlocked?: ActorTurnResult["dialogueBlocked"];
-  /** 结算后的增量缺口：落账已成，缺的是哪一段。 */
-  appearanceError?: string;
-  deathError?: string;
-};
-
-/** 玩家回合的统一输出：计划、结算后的活状态，死亡阶段有结果时一并带出。 */
-export function playerActionOutput(result: ActorTurnResult): PlayerActionOutput {
-  return {
-    plan: result.plan,
-    state: result.state,
-    needsStage: result.needsStage,
-    ...(result.stage === undefined ? {} : { stage: result.stage }),
-    messageCursor: result.messageCursor,
-    ...(result.death === undefined ? {} : { death: result.death }),
-    ...(result.deathTasks === undefined ? {} : { deathTasks: result.deathTasks }),
-    ...(result.dialogueBlocked === undefined ? {} : { dialogueBlocked: result.dialogueBlocked }),
-    ...(result.appearanceError === undefined ? {} : { appearanceError: result.appearanceError }),
-    ...(result.deathError === undefined ? {} : { deathError: result.deathError }),
-  };
-}
-
 /**
  * 一次玩家提交就是一个回合：至多 1 个非对话动作 + 4 句对话，加一批认知。
  *
@@ -290,7 +256,7 @@ export async function submitPlayerAction(
   actorRef: string,
   turn: PlayerTurnRequest,
   services: TurnServices,
-): Promise<PlayerActionOutput> {
+): Promise<ActorTurnOutput> {
   // 与点名推进占同一个位置：玩家回合同样整回合跑在写事务之外，两发并发会跑两遍回合。
   const state = await getGameStateSlice(db, gameRef);
   const actor = findActorByRef(state, actorRef);
@@ -301,7 +267,7 @@ export async function submitPlayerAction(
   /** 这一发有没有真的走一步：编辑（换装）落了账，但顺位不动，也不算一次派发。 */
   let dispatched = true;
   try {
-    const result = await playerTurn(db, gameRef, actorRef, turn, {
+    const result = await submitPlayerTurn(db, gameRef, actorRef, turn, {
       ...serviceOptions(turn, services),
       ...(trace === undefined ? {} : { trace }),
       ...(services.deathDispatch === undefined ? {} : { deathDispatch: services.deathDispatch }),
@@ -311,7 +277,7 @@ export async function submitPlayerAction(
     if (result.countedTurn) {
       await dispatchDeathTasks(db, state.game.id, services.logger, services.deathDispatch);
     }
-    return playerActionOutput(result);
+    return actorTurnOutput(result);
   } finally {
     // 被拒也记：推了谁、该轮到谁，是客户端这一次决定的事实，不因为落账失败而消失。
     // 换装编辑不是「推了谁一步」，它只是把这一身改了——顺位那份事实留给交出去的那一次。
@@ -352,10 +318,12 @@ function serviceOptions(
 
 // ---------------------------------------------------------------- 回合推进
 
+/** 一个 actor 回合的输出，两条入口同形：只带活状态与游标，事件另拉。 */
 export type ActorTurnOutput = {
   ok: boolean;
   plan: ActorPlan | null;
-  loopSuccess: boolean;
+  /** 这一轮 agent loop 有没有按计划收尾；玩家提交的回合没有循环，省略。 */
+  loopSuccess?: boolean;
   /** 这次落账后是否需要补一个舞台回合。 */
   needsStage: boolean;
   /** 需要舞台回合时推哪一处；省略为出处。 */
@@ -364,6 +332,8 @@ export type ActorTurnOutput = {
   messageCursor: number;
   death?: DeathSettlement[];
   deathTasks?: DeathTaskState[];
+  /** 台词被审核挡下的那部分：`plan` 里已经没有它们。只有玩家提交的回合会填。 */
+  dialogueBlocked?: ActorTurnResult["dialogueBlocked"];
   /** 结算后的增量缺口：落账已成，缺的是哪一段。 */
   appearanceError?: string;
   deathError?: string;
@@ -377,12 +347,12 @@ export type StageTurnOutput = {
   messageCursor: number;
 };
 
-/** 回合输出不内联整份事件流：只给活状态与游标，需要事件时再拉 `messages`。 */
+/** 回合结果 → 交付形状。 */
 function actorTurnOutput(result: ActorTurnResult): ActorTurnOutput {
   return {
     ok: result.ok,
     plan: result.plan,
-    loopSuccess: result.loopSuccess,
+    ...(result.loopSuccess === undefined ? {} : { loopSuccess: result.loopSuccess }),
     needsStage: result.needsStage,
     ...(result.stage === undefined ? {} : { stage: result.stage }),
     state: result.state,
@@ -415,7 +385,7 @@ function worldTurnOutput(result: WorldTurnResult): StageTurnOutput {
   };
 }
 
-export type NpcAdvanceInput = {
+export type AgentAdvanceInput = {
   actors: readonly string[];
   /**
    * 客户端组出这次推进时读到世界版本；给了就比对，不一致直接拒。
@@ -546,10 +516,10 @@ export async function assertOperatorMayAdvance(db: Database, gameRef: string): P
  * 不代选目标也没有「全部」开关：顺序、每人一次模型调用、撞上已死或被接管的 actor
  * 直接失败，都由调用方承担；重名去重，其余不筛。顺位只是记录，不影响这一回合能不能跑。
  */
-export async function advanceNpc(
+export async function advanceAgentTurns(
   db: Database,
   gameRef: string,
-  input: NpcAdvanceInput,
+  input: AgentAdvanceInput,
   services: TurnServices,
 ): Promise<{ results: ActorTurnOutput[] }> {
   const options = {
@@ -574,7 +544,7 @@ export async function advanceNpc(
       const order = await readActionOrder(db, game.id);
       // 轨迹由这里开、交给回合：推进对账要挂在同一个回合上，而不是自成一条孤立记录。
       const trace = createTurnTrace({ game, turnKind: "actor" });
-      const result = await runActorTurn(db, gameRef, name, {
+      const result = await runAgentTurn(db, gameRef, name, {
         ...options,
         ...(trace === undefined ? {} : { trace }),
       });
@@ -666,7 +636,7 @@ export type StageAdvanceInput = { stages: readonly string[] };
 /**
  * 按给定名单逐个推进舞台回合。
  *
- * 与 `advanceNpc` 同一套取舍：舞台由名单决定，引擎不代选，也没有「全部」开关；
+ * 与 `advanceAgentTurns` 同一套取舍：舞台由名单决定，引擎不代选，也没有「全部」开关；
  * 重复名字去重，名单里每个舞台都真的跑一个回合。一次调用仍然只推这一层，不级联到 world。
  */
 export async function advanceStage(

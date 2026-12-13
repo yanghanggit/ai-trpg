@@ -1,23 +1,6 @@
 import type { Database } from "../../db/pool";
-import { WEAR_ACTION_KINDS } from "../actions";
-import { parseCall } from "../actions/call";
-import { parseEquip } from "../actions/equip";
-import { parseTeleport } from "../actions/teleport";
-import { parseUnequip } from "../actions/unequip";
-import { findActorByRef, stageOfActor } from "../actor-state";
-import { GameError } from "../errors";
-import { getGameStateSlice } from "../game-state";
-import { handleOf, parseSignatureName } from "../kernel/addressing";
-import type {
-  ActorAction,
-  ActorPlan,
-  ActorState,
-  ActorTurnResult,
-  GameStateSlice,
-  RouteFailure,
-  RouteQuery,
-} from "../kernel/types";
-import { type RouteQuestion, resolveRouteQuestion } from "../route";
+import type { ActorTurnResult } from "../kernel/types";
+import type { RouteQuestion } from "../route";
 import type {
   PlayerActionOptions,
   PlayerAnnounceInput,
@@ -38,156 +21,9 @@ import type {
   PlayerUnequipInput,
   PlayerUseInput,
 } from "./inputs";
-import {
-  asList,
-  type PlayerActionRequest,
-  type PlayerTurnRequest,
-  WEAR_WITH_COGNITION,
-} from "./request";
-import { settlePlayerPlan } from "./turn";
+import { submitPlayerTurn } from "./turn";
 
-/**
- * 玩家入口的动作表：服务层输入 → 请求形状 → 一条引擎动作，交给同一份计划落账。
- *
- * 玩家入口没有计划与工具，只有「一个已经决定好的回合」；参数校验仍复用模型工具的
- * 解析器（`parseCall` / `parseTeleport` / `parseEquip`），免得两个入口各写一份规则。
- * 认知不是动作：它可以和这一条动作同车，也可以单独成一个回合。
- */
-
-/** 请求里那一条动作 → 引擎动作。 */
-function actionOf(request: PlayerActionRequest): ActorAction {
-  switch (request.kind) {
-    case "say":
-      return {
-        kind: "say",
-        targetActorHandle: request.target,
-        message: request.message,
-      };
-    case "whisper":
-      return {
-        kind: "whisper",
-        targetActorHandle: request.target,
-        message: request.message,
-      };
-    case "call":
-      return parseCall({ targetActorName: request.target, message: request.message });
-    case "announce":
-      return { kind: "announce", message: request.message };
-    case "move":
-      return {
-        kind: "move",
-        targetStageName: request.to,
-        fromAnchor: request.fromAnchor,
-      };
-    case "teleport":
-      return parseTeleport({ targetStageName: request.to });
-    case "wait":
-      return { kind: "wait" };
-    case "hide":
-      return { kind: "hide" };
-    case "reveal":
-      return { kind: "reveal" };
-    case "strike":
-      return { kind: "strike", targetActorHandle: request.target };
-    case "brawl":
-      return { kind: "brawl", targetActorHandle: request.target };
-    case "steal":
-      return {
-        kind: "steal",
-        targetActorHandle: request.target,
-        itemName: request.item,
-      };
-    case "give":
-      return {
-        kind: "give",
-        targetActorHandle: request.target,
-        itemName: request.item,
-      };
-    case "inspect":
-      return { kind: "inspect", targetActorHandle: request.target };
-    case "loot":
-      return {
-        kind: "loot",
-        targetActorHandle: request.target,
-        ...(request.items === undefined ? {} : { itemNames: request.items }),
-      };
-    case "pickup":
-      return {
-        kind: "pickup",
-        targetAnchor: request.anchor,
-        itemName: request.item,
-      };
-    case "use":
-      return {
-        kind: "use",
-        itemName: request.item,
-        ...(request.target === undefined ? {} : { targetActorHandle: request.target }),
-        ...(request.stage === undefined ? {} : { targetStageName: request.stage }),
-        ...(request.anchor === undefined ? {} : { targetAnchor: request.anchor }),
-      };
-    case "fit":
-      return {
-        kind: "fit",
-        itemName: request.item,
-        targetAnchor: request.anchor,
-      };
-    case "equip":
-      // 批量规则只有一份：这里复用模型工具的解析器，参数错时的文案两边一致。
-      return parseEquip({ itemNames: asList(request.item) ?? [] });
-    case "unequip":
-      return parseUnequip({ itemNames: asList(request.item), slots: asList(request.slot) });
-  }
-}
-
-/** 认知按这条动作开始前的状态解析：与模型那边的计划同口径。 */
-function planOf(state: GameStateSlice, actor: ActorState, request: PlayerTurnRequest): ActorPlan {
-  const current = stageOfActor(state, actor.id);
-  const identities = (request.identities ?? []).map((item) => {
-    const target = findActorByRef(state, item.target);
-    return { handle: handleOf(target.signature.seq), name: parseSignatureName(item.name) };
-  });
-  const routes: RouteQuery[] = [];
-  const routeFailures: RouteFailure[] = [];
-  for (const question of request.routes ?? []) {
-    const resolution = resolveRouteQuestion(state, current, {
-      ...(question.from === undefined ? {} : { fromStageRef: question.from }),
-      toStageRef: question.to,
-    });
-    // 地名对不上也是一次回忆的结论：落成「无法寻路」的认知，而不是把整个回合判成失败。
-    if (resolution.ok) {
-      routes.push(resolution.query);
-    } else {
-      routeFailures.push(resolution.failure);
-    }
-  }
-  return {
-    actions: (request.actions ?? []).map((action) => actionOf(action)),
-    ...(identities.length === 0 ? {} : { identities }),
-    ...(routes.length === 0 ? {} : { routes }),
-    ...(routeFailures.length === 0 ? {} : { routeFailures }),
-  };
-}
-
-/** 一个玩家回合：一批动作，加一批认知，一次落账。 */
-export async function playerTurn(
-  db: Database,
-  gameRef: string,
-  actorRef: string,
-  request: PlayerTurnRequest,
-  options: PlayerActionOptions = {},
-): Promise<ActorTurnResult> {
-  const state = await getGameStateSlice(db, gameRef);
-  const actor = findActorByRef(state, actorRef);
-  const plan = planOf(state, actor, request);
-  // 换装编辑不写记忆；认知跟上去会只剩地址表变了、记忆没变。
-  const wear =
-    plan.actions.length > 0 &&
-    plan.actions.every((action) => (WEAR_ACTION_KINDS as readonly string[]).includes(action.kind));
-  if (wear && (plan.identities !== undefined || plan.routes !== undefined)) {
-    throw new GameError("invalid_action", WEAR_WITH_COGNITION);
-  }
-  return settlePlayerPlan(db, state, actor, plan, { ...options, countsAsTurn: !wear });
-}
+/** 玩家入口的动作表：每种动作一条糖，只把服务层输入拼成请求形状。 */
 
 export async function playerSay(
   db: Database,
@@ -196,7 +32,7 @@ export async function playerSay(
   input: PlayerTalkInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -212,7 +48,7 @@ export async function playerWhisper(
   input: PlayerTalkInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -228,7 +64,13 @@ export async function playerAnnounce(
   input: PlayerAnnounceInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(db, gameRef, actorRef, { actions: [{ kind: "announce", ...input }] }, options);
+  return submitPlayerTurn(
+    db,
+    gameRef,
+    actorRef,
+    { actions: [{ kind: "announce", ...input }] },
+    options,
+  );
 }
 
 export async function playerCall(
@@ -238,7 +80,7 @@ export async function playerCall(
   input: PlayerCallInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -254,7 +96,7 @@ export async function playerMove(
   input: PlayerMoveInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -278,7 +120,7 @@ export async function playerTeleport(
   input: PlayerTeleportInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -293,7 +135,7 @@ export async function playerWait(
   actorRef: string,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(db, gameRef, actorRef, { actions: [{ kind: "wait" }] }, options);
+  return submitPlayerTurn(db, gameRef, actorRef, { actions: [{ kind: "wait" }] }, options);
 }
 
 /** 隐入暗处：不占旁人感知；移动、等待、换装、查看与远端传话不会暴露。 */
@@ -303,7 +145,7 @@ export async function playerHide(
   actorRef: string,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(db, gameRef, actorRef, { actions: [{ kind: "hide" }] }, options);
+  return submitPlayerTurn(db, gameRef, actorRef, { actions: [{ kind: "hide" }] }, options);
 }
 
 /** 主动现身：解除隐匿并让同舞台旁人看见。 */
@@ -313,7 +155,7 @@ export async function playerReveal(
   actorRef: string,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(db, gameRef, actorRef, { actions: [{ kind: "reveal" }] }, options);
+  return submitPlayerTurn(db, gameRef, actorRef, { actions: [{ kind: "reveal" }] }, options);
 }
 
 export async function playerStrike(
@@ -323,7 +165,7 @@ export async function playerStrike(
   input: PlayerStrikeInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -339,7 +181,7 @@ export async function playerBrawl(
   input: PlayerBrawlInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -355,7 +197,7 @@ export async function playerSteal(
   input: PlayerStealInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -371,7 +213,7 @@ export async function playerInspect(
   input: PlayerInspectInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -387,7 +229,7 @@ export async function playerLoot(
   input: PlayerLootInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -411,7 +253,7 @@ export async function playerGive(
   input: PlayerGiveInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -427,7 +269,7 @@ export async function playerPickup(
   input: PlayerPickupInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -444,7 +286,7 @@ export async function playerEquip(
   input: PlayerEquipInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -460,7 +302,7 @@ export async function playerUnequip(
   input: PlayerUnequipInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -484,7 +326,7 @@ export async function playerUse(
   input: PlayerUseInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -511,7 +353,7 @@ export async function playerFit(
   input: PlayerFitInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -528,7 +370,7 @@ export async function playerRecognizeIdentity(
   input: PlayerRecognizeInput,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,
@@ -545,7 +387,7 @@ export async function playerRecallRoute(
   input: RouteQuestion,
   options: PlayerActionOptions = {},
 ): Promise<ActorTurnResult> {
-  return playerTurn(
+  return submitPlayerTurn(
     db,
     gameRef,
     actorRef,

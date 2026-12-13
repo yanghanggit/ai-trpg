@@ -8,7 +8,7 @@ import {
   createGame,
   getGameState,
   loadAgentMemory,
-  playerTurn,
+  submitPlayerTurn,
   takeActorControl,
 } from "../src/game";
 import {
@@ -30,7 +30,7 @@ async function newGame(handle: DatabaseHandle, name: string): Promise<string> {
   });
   await takeActorControl(handle.db, created.game.slug, "无名者");
   // 认知的目标得在同一个舞台：先把无名者挪到墓园。
-  await playerTurn(handle.db, created.game.slug, "无名者", {
+  await submitPlayerTurn(handle.db, created.game.slug, "无名者", {
     actions: [{ kind: "move", to: "墓园", fromAnchor: "棺盖" }],
   });
   return created.game.slug;
@@ -172,7 +172,7 @@ describe.skipIf(!testDatabaseUrl)("player turn", () => {
     const slug = await newGame(handle, "动作搭车认知测试局");
     const before = await clockOf(handle, slug);
 
-    const turn = await playerTurn(handle.db, slug, "无名者", {
+    const turn = await submitPlayerTurn(handle.db, slug, "无名者", {
       actions: [{ kind: "move", to: "地窖", fromAnchor: "地窖石阶" }],
       identities: [{ target: "奥德里克", name: "掘墓人" }],
       routes: [{ to: "焚尸房" }],
@@ -196,7 +196,7 @@ describe.skipIf(!testDatabaseUrl)("player turn", () => {
     const slug = await newGame(handle, "批量认知测试局");
     const before = await clockOf(handle, slug);
 
-    const turn = await playerTurn(handle.db, slug, "无名者", {
+    const turn = await submitPlayerTurn(handle.db, slug, "无名者", {
       identities: [
         { target: "奥德里克", name: "掘墓人" },
         { target: "小狗“煤渣”", name: "黑狗" },
@@ -215,7 +215,7 @@ describe.skipIf(!testDatabaseUrl)("player turn", () => {
   it("寻路失败也随回合记进认知，不是整份拒绝", async () => {
     const slug = await newGame(handle, "搭车寻路失败测试局");
 
-    const turn = await playerTurn(handle.db, slug, "无名者", {
+    const turn = await submitPlayerTurn(handle.db, slug, "无名者", {
       actions: [{ kind: "wait" }],
       routes: [{ to: "根本没有这个地方" }],
     });
@@ -230,7 +230,7 @@ describe.skipIf(!testDatabaseUrl)("player turn", () => {
     const slug = await newGame(handle, "编号不存在测试局");
 
     await expect(
-      playerTurn(handle.db, slug, "无名者", {
+      submitPlayerTurn(handle.db, slug, "无名者", {
         identities: [{ target: "#9999", name: "谁" }],
       }),
     ).rejects.toThrow("世界内没有这个编号: #9999");
@@ -243,12 +243,12 @@ describe.skipIf(!testDatabaseUrl)("player turn", () => {
       to: `没有这个地方${index}`,
     }));
 
-    const full = await playerTurn(handle.db, slug, "无名者", { routes: atLimit });
+    const full = await submitPlayerTurn(handle.db, slug, "无名者", { routes: atLimit });
     expect(full.ok).toBe(true);
     expect(full.plan?.routeFailures).toHaveLength(MAX_COGNITION_PER_TURN);
 
     await expect(
-      playerTurn(handle.db, slug, "无名者", {
+      submitPlayerTurn(handle.db, slug, "无名者", {
         routes: [...atLimit, { to: "多出来的一条" }],
       }),
     ).rejects.toThrow(`本轮最多 ${MAX_COGNITION_PER_TURN} 条认知`);
@@ -258,7 +258,7 @@ describe.skipIf(!testDatabaseUrl)("player turn", () => {
     const slug = await newGame(handle, "编辑搭车认知测试局");
 
     await expect(
-      playerTurn(handle.db, slug, "无名者", {
+      submitPlayerTurn(handle.db, slug, "无名者", {
         actions: [{ kind: "equip", item: "撬弯的棺钉" }],
         identities: [{ target: "奥德里克", name: "掘墓人" }],
       }),

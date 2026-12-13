@@ -17,7 +17,7 @@ import {
   playerMove,
   playerUnequip,
   playerWait,
-  runActorTurn,
+  runAgentTurn,
   takeActorControl,
 } from "../src/game";
 
@@ -520,7 +520,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     });
     const planner = new UnequipPlanService();
     const appearance = new AppearanceSubmitService("空着手，旧斗篷还披在肩上。");
-    const turn = await runActorTurn(handle.db, created.game.slug, "奥德里克", {
+    const turn = await runAgentTurn(handle.db, created.game.slug, "奥德里克", {
       service: planner,
       inferenceService: appearance,
     });
@@ -561,7 +561,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const keeperBefore = before.stage.actors.find((actor) => actor.name === "奥德里克");
     expect(keeperBefore?.appearance).not.toContain("补丁");
 
-    const turn = await runActorTurn(handle.db, created.game.slug, "奥德里克", {
+    const turn = await runAgentTurn(handle.db, created.game.slug, "奥德里克", {
       service: new UnequipPlanService(),
       inferenceService: new AppearanceSubmitService("铁锹靠在墙边，旧斗篷上的补丁叠着补丁。"),
     });

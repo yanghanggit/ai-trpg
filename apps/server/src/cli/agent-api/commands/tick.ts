@@ -202,8 +202,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         }
 
         note(`  ${where}: 推进 ${next.actorName}`);
-        const outcome = await runTurn("/turns/npc", {
-          actor: next.actorName,
+        const outcome = await runTurn(`/actors/${encodeURIComponent(next.actorName)}/turns`, {
           expectedVersion: order.gameVersion,
         });
         if (outcome.failure !== null) {

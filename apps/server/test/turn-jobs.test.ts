@@ -189,7 +189,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     const leadActor = findActorByName(state, lead.actorName);
     const job = await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
     expect(job).toMatchObject({
-      kind: "turn.actor.npc",
+      kind: "turn.actor.agent",
       status: "pending",
       attempts: 0,
       maxAttempts: 1,
@@ -203,7 +203,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       status: "succeeded",
       error: null,
       errorCode: null,
-      // NPC 回合跑完最后停在这一格：出计划 → 落账 → 收尾。
+      // agent 回合跑完最后停在这一格：出计划 → 落账 → 收尾。
       progress: { step: "finalizing" },
       result: { ok: true, actions: ["wait"], needsStage: false },
     });

@@ -14,8 +14,8 @@ import {
   getGameState,
   playerAnnounce,
   playerSay,
-  playerTurn,
   playerWhisper,
+  submitPlayerTurn,
   takeActorControl,
 } from "../src/game";
 import {
@@ -160,7 +160,7 @@ describe.skipIf(!testDatabaseUrl)("dialogue audit", () => {
       return { allowed: false, categories: ["out_of_world"], reason: "第二句时代错位。" };
     };
 
-    const turn = await playerTurn(
+    const turn = await submitPlayerTurn(
       handle.db,
       created.game.slug,
       "奥德里克",
@@ -202,7 +202,7 @@ describe.skipIf(!testDatabaseUrl)("dialogue audit", () => {
     });
 
     await expect(
-      playerTurn(
+      submitPlayerTurn(
         handle.db,
         created.game.slug,
         "奥德里克",

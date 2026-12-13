@@ -11,7 +11,7 @@ import {
   playerRecallRoute,
   playerRecognizeIdentity,
   playerWait,
-  runActorTurn,
+  runAgentTurn,
   takeActorControl,
 } from "../src/game";
 import type { World } from "../src/game/world-definition";
@@ -243,7 +243,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
     }
 
     // 一份计划里既有动作又有认知：状态块挂在行动结果上，认知各自干净。
-    const result = await runActorTurn(handle.db, created.game.slug, "守烬人", {
+    const result = await runAgentTurn(handle.db, created.game.slug, "守烬人", {
       service: new ScriptedTools([
         {
           name: "recognize_identity",
@@ -275,7 +275,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
       name: "自主 NPC 记忆状态快照局",
       world: TEST_WORLD,
     });
-    const result = await runActorTurn(handle.db, created.game.slug, "守烬人", {
+    const result = await runAgentTurn(handle.db, created.game.slug, "守烬人", {
       service: new WaitService(),
     });
     expect(result.ok).toBe(true);

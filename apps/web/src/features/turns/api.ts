@@ -20,11 +20,11 @@ function versionOf(expectedVersion: number | undefined): { expectedVersion?: num
  */
 export async function enqueueTurn(game: string, request: TurnRequest): Promise<TurnJob> {
   switch (request.kind) {
-    case "npc":
+    case "agent":
       return unwrap(
-        await api.POST("/api/v1/games/{game}/turns/npc", {
-          params: { path: { game } },
-          body: { actor: request.actor, ...versionOf(request.expectedVersion) },
+        await api.POST("/api/v1/games/{game}/actors/{actor}/turns", {
+          params: { path: { game, actor: request.actor } },
+          body: versionOf(request.expectedVersion),
         }),
       ).job;
     case "player":

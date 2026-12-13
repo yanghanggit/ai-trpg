@@ -10,7 +10,7 @@ import { runTurnJob, type TurnJob } from "../jobs";
 
 const GROUP = "回合推进";
 
-const npcInput = z.object({
+const agentInput = z.object({
   game: z.string(),
   actor: z.array(z.string().trim().min(1)).min(1, "需要至少一个 --actor <actorName>"),
   expectedVersion: z.coerce.number().int().min(0).optional(),
@@ -36,9 +36,9 @@ const gameOnly = z.object({ game: z.string() });
 
 export function registerTurnCommands(program: Command): void {
   addApiCommand(program, {
-    name: "npc",
+    name: "agent",
     group: GROUP,
-    summary: "逐个推进 NPC 回合：一个 actor 一个作业，等完再推下一个",
+    summary: "逐个推进 agent 回合：一个 actor 一个作业，等完再推下一个",
     options: [
       gameOption(),
       requiredOption("--actor <names...>", "actor 名称，可重复用或一次给多个"),
@@ -47,13 +47,12 @@ export function registerTurnCommands(program: Command): void {
         "你读到的那份视图的版本；执行开始时比对，不一致即失败",
       ),
     ],
-    schema: npcInput,
+    schema: agentInput,
     run: async (input, client) => {
       const jobs: TurnJob[] = [];
       for (const actor of input.actor) {
         jobs.push(
-          await runTurnJob(client, input.game, "/turns/npc", {
-            actor,
+          await runTurnJob(client, input.game, `/actors/${encodeURIComponent(actor)}/turns`, {
             ...(input.expectedVersion === undefined
               ? {}
               : { expectedVersion: input.expectedVersion }),

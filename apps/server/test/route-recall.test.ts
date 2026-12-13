@@ -12,7 +12,7 @@ import {
   playerMove,
   playerRecallRoute,
   releaseActorControl,
-  runActorTurn,
+  runAgentTurn,
   takeActorControl,
 } from "../src/game";
 import type { World } from "../src/game/world-definition";
@@ -226,7 +226,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
     const slug = created.game.slug;
     await releaseActorControl(handle.db, slug, "无名者");
 
-    const turn = await runActorTurn(handle.db, slug, "无名者", {
+    const turn = await runAgentTurn(handle.db, slug, "无名者", {
       service: new RecallRouteService("墓园"),
     });
     expect(turn.ok).toBe(true);
@@ -248,7 +248,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
     const slug = created.game.slug;
     await releaseActorControl(handle.db, slug, "无名者");
 
-    const turn = await runActorTurn(handle.db, slug, "无名者", {
+    const turn = await runAgentTurn(handle.db, slug, "无名者", {
       service: new RecallRouteService("根本没有这个地方"),
     });
     expect(turn.ok).toBe(true);

@@ -33,7 +33,7 @@ export type PlayerAction = NonNullable<PlayerTurn["actions"]>[number];
 
 /** 一个回合的请求：调用方只负责把它们排成一次请求。 */
 export type TurnRequest =
-  | { kind: "npc"; actor: string; expectedVersion?: number }
+  | { kind: "agent"; actor: string; expectedVersion?: number }
   | { kind: "player"; actor: string; turn: PlayerTurn; expectedVersion?: number }
   | {
       kind: "stage";
@@ -60,7 +60,7 @@ export type AdvancePort = {
   runPass: (actors: readonly string[]) => Promise<void>;
 };
 
-export type AdvanceStepKind = "pass" | "npc" | "stage" | "world";
+export type AdvanceStepKind = "pass" | "agent" | "stage" | "world";
 
 export type AdvanceResult =
   | { kind: "no-order" }
@@ -126,7 +126,7 @@ async function runWorldIfPending(
 /** 名单上的一个人：`control` 与生死都是读出时补的当下事实。 */
 type NextActor = ActionOrder["nextActors"][number];
 
-/** 推一个人：死者记空回合，其余跑 agent 循环，再按结果推他动手时所在的舞台。 */
+/** 推一个人：死者记空回合，其余交给 agent 决定，再按结果推他动手时所在的舞台。 */
 async function pushOne(
   port: AdvancePort,
   order: ActionOrder,
@@ -140,15 +140,15 @@ async function pushOne(
   // 出处要在回合之前读：move 当场换舞台，事后读到的就是到达地。
   const before = stageOfActor(await port.readStageMap(), next.actorId);
 
-  const npcJob = await port.runTurn({
-    kind: "npc",
+  const agentJob = await port.runTurn({
+    kind: "agent",
     actor: next.actorName,
     expectedVersion: order.gameVersion,
   });
-  const steps: AdvanceStepKind[] = ["npc"];
+  const steps: AdvanceStepKind[] = ["agent"];
 
-  const stage = expressStageOf(npcJob) ?? before;
-  if (stage !== undefined && needsStageOf(npcJob)) {
+  const stage = expressStageOf(agentJob) ?? before;
+  if (stage !== undefined && needsStageOf(agentJob)) {
     // 不带视图版本：上一回合已经改过世界。
     await port.runTurn({ kind: "stage", stage: stage.id, stageName: stage.name });
     steps.push("stage");

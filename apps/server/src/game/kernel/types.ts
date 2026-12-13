@@ -949,7 +949,8 @@ export type TurnDelivery = {
 export type ActorTurnResult = TurnDelivery & {
   ok: boolean;
   plan: ActorPlan | null;
-  loopSuccess: boolean;
+  /** agent loop 有没有按计划收尾；玩家提交的回合没有循环，省略。 */
+  loopSuccess?: boolean;
   /** 这次落账后游戏编排是否需要补一个舞台回合；未落账时为 false。 */
   needsStage: boolean;
   /** 需要舞台回合时表达的那一处；省略为动手时所在的舞台。 */

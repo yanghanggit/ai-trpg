@@ -909,9 +909,9 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     // 列表只说「跑到哪」：作业状态属于局控制台的 `GET /jobs`，不再混进这一行。
     const queued = await app.inject({
       method: "POST",
-      url: `/api/v1/games/${listSlug}/turns/npc`,
+      url: `/api/v1/games/${listSlug}/actors/${encodeURIComponent("收尸人卡尔")}/turns`,
       headers: auth,
-      payload: { actor: "收尸人卡尔" },
+      payload: {},
     });
     expect(queued.statusCode).toBe(202);
     const withQueued = await app.inject({

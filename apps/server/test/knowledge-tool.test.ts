@@ -6,7 +6,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame, getGameMemories, getGameStateSlice, runActorTurn } from "../src/game";
+import { createGame, getGameMemories, getGameStateSlice, runAgentTurn } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { EMBEDDING_DIMENSIONS } from "../src/rag/constants";
 import { DeterministicEmbeddingProvider } from "../src/rag/embeddings";
@@ -97,7 +97,7 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
     ]);
 
     const service = new KnowledgeService();
-    const result = await runActorTurn(handle.db, created.game.slug, "奥德里克", {
+    const result = await runAgentTurn(handle.db, created.game.slug, "奥德里克", {
       service,
       knowledgeProvider: provider,
     });

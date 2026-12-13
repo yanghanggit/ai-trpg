@@ -52,7 +52,7 @@ import {
   parseRecognizeIdentity,
 } from "./tools";
 
-export type ActorTurnOptions = {
+export type AgentTurnOptions = {
   service: ChatCompletionService;
   /** 落账后的推理阶段（换装外观、尸体外观、掉落）需要 LLM；不传则只跑确定性的部分。 */
   inferenceService?: ChatCompletionService;
@@ -76,16 +76,15 @@ export type ActorTurnOptions = {
 };
 
 /**
- * 一个 actor 的一轮：读状态、让模型读与写、收尾，最后落账。
+ * 一个 actor 的一轮，由引擎自己决定：读状态、跑 `agentLoop`、落账。
  *
- * 「actor」而不是「NPC」：引擎不区分谁在玩，只区分这一轮是不是由模型决策
- * （玩家接管的 actor 走玩家动作入口）。回合的这一侧与 stage / world 对称。
+ * 玩家接管的 actor 走 `submitPlayerTurn`，这里直接拒。
  */
-export async function runActorTurn(
+export async function runAgentTurn(
   db: Database,
   gameRef: string,
   actorRef: string,
-  options: ActorTurnOptions,
+  options: AgentTurnOptions,
 ): Promise<ActorTurnResult> {
   const state = await getGameStateSlice(db, gameRef);
   if (state.game.status !== "active") {
