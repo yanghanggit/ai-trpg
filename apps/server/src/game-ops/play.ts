@@ -176,7 +176,7 @@ export type GameStageMap = { stages: StageRoster[] };
  * 带 id 而不只是名字：编排要拿它决定「推哪个舞台」，按名字找会在同名角色上翻错舞台。
  */
 export async function readStageMap(db: Database, gameRef: string): Promise<GameStageMap> {
-  const state = await getGameState(db, gameRef);
+  const state = await getGameStateSlice(db, gameRef);
   return {
     stages: state.world.stages.map((stage) => ({
       id: stage.id,
@@ -787,7 +787,7 @@ export async function advanceAppearance(
   services: LlmServices,
 ): Promise<{ results: AppearanceResult[] }> {
   // 一次快照判生死：外观任务不改 hp，名单里每一条看的是同一份状态。
-  const state = await getGameState(db, gameRef);
+  const state = await getGameStateSlice(db, gameRef);
   const options = { service: services.service };
   const results: AppearanceResult[] = [];
   for (const actorRef of new Set(input.actors)) {
@@ -806,16 +806,16 @@ export async function settleDeaths(
   gameRef: string,
   services: LlmServices,
 ): Promise<{ deaths: DeathSettlement[] }> {
-  const state = await getGameState(db, gameRef);
+  const game = await getGameMeta(db, gameRef);
   const deaths: DeathSettlement[] = [];
-  for (const actor of await scanDeathsToSettle(db, state.game.id)) {
+  for (const actor of await scanDeathsToSettle(db, game.id)) {
     const task = await ensureDeathTask(db, {
-      gameId: state.game.id,
+      gameId: game.id,
       actorId: actor.id,
       actorName: actor.name,
       stageId: actor.stageId,
     });
-    const settlement = await settleDeath(db, state.game.id, actor, {
+    const settlement = await settleDeath(db, game.id, actor, {
       service: services.service,
       ...(services.logger === undefined ? {} : { logger: services.logger }),
     });

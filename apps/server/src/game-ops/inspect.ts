@@ -11,7 +11,7 @@ import {
   type CompactMemoryResult,
   compactAllMemories,
   compactMemory,
-  getGameState,
+  getGameStateSlice,
   getMemoryState,
   MEMORY_OWNER_TYPES,
   resolveMemoryOwner,
@@ -56,7 +56,7 @@ export async function memoryOp(
   gameRef: string,
   query: MemoryQuery,
 ): Promise<MemoryOpResult> {
-  const state = await getGameState(db, gameRef);
+  const state = await getGameStateSlice(db, gameRef);
   const owner = resolveMemoryOwner(
     state,
     query.owner,

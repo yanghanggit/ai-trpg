@@ -70,7 +70,12 @@ type StateRows = {
   signatureNames: SignatureNameRow[];
 };
 
-/** 读取一局游戏的完整状态（含公共事件流）；游戏不存在时抛出 GameError。 */
+/**
+ * 读取一局游戏的完整状态（含公共事件流）；游戏不存在时抛出 GameError。
+ *
+ * 事件流整条取，长局的读取代价随事件数增长：判定只读 `getGameStateSlice`，要事件的地方
+ * 自己分页取（快照走 `listGameMessages`）。
+ */
 export async function getGameState(db: Database, ref: string): Promise<GameState> {
   const slice = await getGameStateSlice(db, ref);
   return { ...slice, messages: await listGameMessages(db, slice.game.id) };

@@ -30,7 +30,7 @@ import {
 import { type JsonValue, listSnapshots, loadSnapshot, type Snapshot } from "../debug/snapshot";
 import { resolveSlug } from "../game/create-game/slug";
 import { GameError } from "../game/errors";
-import { getGameState } from "../game/game-state";
+import { getGameStateSlice } from "../game/game-state";
 import { normalizeAffixTriggers } from "../game/kernel/affixes";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { StatusEffect } from "../game/kernel/status-effects";
@@ -568,7 +568,7 @@ export async function restoreSnapshotOp(
     }
   });
 
-  const restored = await getGameState(db, gameId);
+  const restored = await getGameStateSlice(db, gameId);
   return {
     from: {
       game: scope.slug,
