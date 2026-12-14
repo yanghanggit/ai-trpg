@@ -148,10 +148,7 @@ export class JobWorker {
           }
 
           while (!this.stopping && this.runningJobs.size < this.concurrency) {
-            const job = await this.store.claimNext({
-              queues: this.queues,
-              workerId: this.workerId,
-            });
+            const job = await this.store.claimNext(this.queues, this.workerId);
             if (!job) {
               break;
             }
@@ -177,10 +174,7 @@ export class JobWorker {
   async runOnce(): Promise<number> {
     const jobs: JobRecord[] = [];
     while (jobs.length < this.concurrency) {
-      const job = await this.store.claimNext({
-        queues: this.queues,
-        workerId: this.workerId,
-      });
+      const job = await this.store.claimNext(this.queues, this.workerId);
       if (!job) {
         break;
       }

@@ -12,14 +12,7 @@ import type { Database } from "../db/pool";
 import { type JsonValue, jobs } from "../db/schema";
 import { JobSerializationConflictError } from "./errors";
 import { JOBS_CHANNEL, type JobChange, jobChangeOf, notifyJobChange } from "./notify";
-import type {
-  ClaimJobOptions,
-  JobListFilter,
-  JobProgress,
-  JobRecord,
-  JobSnapshot,
-  JobStatus,
-} from "./types";
+import type { JobListFilter, JobProgress, JobRecord, JobSnapshot, JobStatus } from "./types";
 
 type JobRow = typeof jobs.$inferSelect;
 
@@ -222,8 +215,12 @@ export class JobStore {
   }
 
   /** 领取一条到期作业；没有可领取作业时返回 null。 */
-  async claimNext(options: ClaimJobOptions): Promise<JobRecord | null> {
-    if (options.queues.length === 0) {
+  async claimNext(
+    queues: readonly string[],
+    workerId: string,
+    options: { now?: Date } = {},
+  ): Promise<JobRecord | null> {
+    if (queues.length === 0) {
       return null;
     }
     const now = options.now ?? new Date();
@@ -233,11 +230,7 @@ export class JobStore {
         .select()
         .from(jobs)
         .where(
-          and(
-            eq(jobs.status, "pending"),
-            lte(jobs.runAt, now),
-            inArray(jobs.queue, [...options.queues]),
-          ),
+          and(eq(jobs.status, "pending"), lte(jobs.runAt, now), inArray(jobs.queue, [...queues])),
         )
         .orderBy(asc(jobs.runAt), asc(jobs.createdAt))
         .limit(1)
@@ -251,7 +244,7 @@ export class JobStore {
         .set({
           status: "running",
           attempts: sql`${jobs.attempts} + 1`,
-          lockedBy: options.workerId,
+          lockedBy: workerId,
           lockedAt: now,
           startedAt: row.startedAt ?? now,
           updatedAt: now,

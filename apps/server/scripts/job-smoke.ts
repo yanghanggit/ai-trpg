@@ -226,7 +226,7 @@ async function main(): Promise<void> {
           error instanceof JobSerializationConflictError && error.existingJobId === first.jobId,
       );
 
-      const claimed = await store.claimNext({ queues: [queue], workerId: "smoke-serial" });
+      const claimed = await store.claimNext([queue], "smoke-serial");
       assert.equal(claimed?.jobId, first.jobId);
       await store.complete(first.jobId, "smoke-serial", { ok: true });
 
@@ -258,7 +258,7 @@ async function main(): Promise<void> {
     await scenario("失联 worker 的作业可被回收", async () => {
       const queue = queueFor("stale");
       const queued = await enqueueJob(store, echo, { value: "stale" }, { queue, maxAttempts: 2 });
-      await store.claimNext({ queues: [queue], workerId: "smoke-lost-worker" });
+      await store.claimNext([queue], "smoke-lost-worker");
 
       const reclaimed = await store.reclaimStale(new Date(Date.now() + 1_000));
       assert.deepEqual(reclaimed, [queued.jobId]);

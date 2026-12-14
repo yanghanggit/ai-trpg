@@ -175,7 +175,7 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
 
     // 领取 → 报进度 → 完成：每一步都是同一行的一次变更，各推一条。
     // 每步之间留一点间隔，模拟真实回合（推送读的是那一刻的行，同毫秒的多步会合并成最终态）。
-    const claimed = await store.claimNext({ queues: [TURN_QUEUE], workerId: "test-worker" });
+    const claimed = await store.claimNext([TURN_QUEUE], "test-worker");
     expect(claimed?.jobId).toBe(job.jobId);
     expect(await nextJob()).toMatchObject({ status: "running", progress: null });
 

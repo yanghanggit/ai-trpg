@@ -131,9 +131,3 @@ export type JobListFilter = {
   /** 默认按创建时间倒序；补发游标按 `updatedAt` 走。 */
   orderBy?: "createdAt" | "updatedAt";
 };
-
-export type ClaimJobOptions = {
-  queues: readonly string[];
-  workerId: string;
-  now?: Date;
-};

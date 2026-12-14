@@ -69,7 +69,7 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
     const queued = await store.enqueue({ kind: "test.echo", payload: {}, queue: "progress" });
     expect(queued.progress).toBeNull();
 
-    const claimed = await store.claimNext({ queues: ["progress"], workerId: "worker-1" });
+    const claimed = await store.claimNext(["progress"], "worker-1");
     expect(claimed?.jobId).toBe(queued.jobId);
 
     await store.setProgress(queued.jobId, "worker-1", { step: "planning" });
@@ -105,7 +105,7 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
     expect(second.jobId).not.toBe(first.jobId);
 
     // 已经在跑的不当场撤：置标记，等 worker 在检查点停下。
-    const claimed = await store.claimNext({ queues: ["serial"], workerId: "worker-1" });
+    const claimed = await store.claimNext(["serial"], "worker-1");
     expect(claimed?.jobId).toBe(second.jobId);
     const requested = await store.requestCancel(second.jobId);
     expect(requested).toMatchObject({
@@ -176,7 +176,7 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
       existingJobId: first.jobId,
     });
 
-    const claimed = await store.claimNext({ queues: ["serial"], workerId: "w1" });
+    const claimed = await store.claimNext(["serial"], "w1");
     expect(claimed?.jobId).toBe(first.jobId);
     await store.complete(first.jobId, "w1", { ok: true });
 
@@ -191,7 +191,7 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
 
   it("claims with FOR UPDATE SKIP LOCKED and guards the worker lease", async () => {
     const snapshot = await store.enqueue({ kind: "test.echo", payload: {}, queue: "claim" });
-    const claimed = await store.claimNext({ queues: ["claim"], workerId: "w1" });
+    const claimed = await store.claimNext(["claim"], "w1");
 
     expect(claimed).toMatchObject({
       jobId: snapshot.jobId,
@@ -200,7 +200,7 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
       lockedBy: "w1",
     });
     expect(claimed?.startedAt).toBeInstanceOf(Date);
-    expect(await store.claimNext({ queues: ["claim"], workerId: "w2" })).toBeNull();
+    expect(await store.claimNext(["claim"], "w2")).toBeNull();
 
     expect(await store.complete(snapshot.jobId, "w2", { wrong: true })).toBe(false);
     expect(await store.complete(snapshot.jobId, "w1", { ok: true })).toBe(true);
@@ -218,7 +218,7 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
       queue: "retry",
       maxAttempts: 2,
     });
-    await store.claimNext({ queues: ["retry"], workerId: "w1" });
+    await store.claimNext(["retry"], "w1");
 
     expect(await store.retry(snapshot.jobId, "w1", "boom", new Date(Date.now() + 60_000))).toBe(
       true,
@@ -228,11 +228,9 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
       attempts: 1,
       error: "boom",
     });
-    expect(await store.claimNext({ queues: ["retry"], workerId: "w1" })).toBeNull();
+    expect(await store.claimNext(["retry"], "w1")).toBeNull();
 
-    const second = await store.claimNext({
-      queues: ["retry"],
-      workerId: "w1",
+    const second = await store.claimNext(["retry"], "w1", {
       now: new Date(Date.now() + 120_000),
     });
     expect(second?.attempts).toBe(2);
@@ -251,7 +249,7 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
       queue: "stale",
       maxAttempts: 2,
     });
-    await store.claimNext({ queues: ["stale"], workerId: "lost-worker" });
+    await store.claimNext(["stale"], "lost-worker");
 
     const reclaimed = await store.reclaimStale(new Date(Date.now() + 1_000));
     expect(reclaimed).toEqual([retryable.jobId]);
@@ -267,7 +265,7 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
       queue: "stale-exhausted",
       maxAttempts: 1,
     });
-    await store.claimNext({ queues: ["stale-exhausted"], workerId: "lost-worker" });
+    await store.claimNext(["stale-exhausted"], "lost-worker");
     await store.reclaimStale(new Date(Date.now() + 1_000));
     expect(await store.get(exhausted.jobId)).toMatchObject({
       status: "failed",
@@ -278,7 +276,7 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
 
   it("heartbeat renews the lease only for the owning worker", async () => {
     const snapshot = await store.enqueue({ kind: "test.echo", payload: {}, queue: "heartbeat" });
-    await store.claimNext({ queues: ["heartbeat"], workerId: "w1" });
+    await store.claimNext(["heartbeat"], "w1");
     const pending = await store.enqueue({ kind: "test.echo", payload: {}, queue: "heartbeat-2" });
 
     // 一次续一批：不属于自己的、还没领到的都不在返回里。

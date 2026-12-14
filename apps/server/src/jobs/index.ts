@@ -33,7 +33,6 @@ export { defineJob, JobRegistry } from "./registry";
 export { type CancelOutcome, type EnqueueJobInput, JobStore } from "./store";
 export {
   ACTIVE_JOB_STATUSES,
-  type ClaimJobOptions,
   type EnqueueJobOptions,
   isTerminalJobStatus,
   JOB_STATUSES,
