@@ -82,11 +82,12 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     const beforeMemories = await getGameMemories(handle.db, created.game.id);
     const service = new CapturingProbeService();
 
-    const result = await runProbe(handle.db, slug, {
+    const result = await runProbe(
+      handle.db,
+      slug,
+      { owner: { owner: "actor", name: "守烬人" }, message: "你现在记得自己刚刚做了什么吗？" },
       service,
-      owner: { owner: "actor", name: "守烬人" },
-      message: "你现在记得自己刚刚做了什么吗？",
-    });
+    );
 
     expect(result.answer).toBe("探针回答");
     expect(result.targetName).toBe("守烬人");
@@ -125,11 +126,12 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     const beforeMemories = await getGameMemories(handle.db, created.game.id);
     const service = new CapturingProbeService();
 
-    const result = await runProbe(handle.db, slug, {
+    const result = await runProbe(
+      handle.db,
+      slug,
+      { owner: { owner: "stage", name: "灰烬门廊" }, message: "你记得这个舞台刚刚发生了什么吗？" },
       service,
-      owner: { owner: "stage", name: "灰烬门廊" },
-      message: "你记得这个舞台刚刚发生了什么吗？",
-    });
+    );
 
     expect(result.targetName).toBe("灰烬门廊");
     expect(service.request?.inputMessage).toContain("你记得这个舞台刚刚发生了什么吗？");
@@ -167,11 +169,12 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     const beforeMemories = await getGameMemories(handle.db, created.game.id);
     const service = new CapturingProbeService();
 
-    const result = await runProbe(handle.db, slug, {
+    const result = await runProbe(
+      handle.db,
+      slug,
+      { owner: { owner: "world" }, message: "这局现在有几处舞台？" },
       service,
-      owner: { owner: "world" },
-      message: "这局现在有几处舞台？",
-    });
+    );
 
     expect(result.targetType).toBe("world");
     // world 的记忆名是剧本名，不是局名。

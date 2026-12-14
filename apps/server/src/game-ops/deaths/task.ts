@@ -4,7 +4,6 @@ import {
   bumpGameVersion,
   type CorpseTaskState,
   type DropBehavior,
-  type DropOptions,
   describeError,
   GameError,
   inferCorpseDrops,
@@ -25,9 +24,7 @@ import {
   type DeclaredDeath,
 } from "./report";
 
-/** 收尾一具尸体的依赖：条件与尸体外观要推理，掉落可换实现或关掉。 */
 export type CorpseTaskOptions = {
-  service: ChatCompletionService;
   logger?: Logger;
   trace?: TraceContext;
   /** 掉落判定；不给用 `inferCorpseDrops`，`null` 关掉。 */
@@ -41,13 +38,14 @@ export async function settleDeclaredDeaths(
   db: Database,
   gameId: string,
   deaths: readonly DeclaredDeath[],
-  options: CorpseTaskOptions,
+  service: ChatCompletionService,
+  options: CorpseTaskOptions = {},
 ): Promise<void> {
   for (const { report, task } of deaths) {
     if (!report.declaration.declared || task === undefined) {
       continue;
     }
-    const settlement = await settleCorpsePhases(db, gameId, task, options);
+    const settlement = await settleCorpsePhases(db, gameId, task, service, options);
     await markCorpseTaskFinished(db, task.id, { error: corpseFailureText(settlement) });
     applyCorpseSettlement(report, settlement);
   }
@@ -58,22 +56,18 @@ export async function settleCorpsePhases(
   db: Database,
   gameId: string,
   task: CorpseTaskState,
-  options: CorpseTaskOptions,
+  service: ChatCompletionService,
+  options: CorpseTaskOptions = {},
 ): Promise<CorpseSettlement> {
   const actorName = task.actorName;
   const cause = task.cause;
   const settlement: CorpseSettlement = { dropped: [] };
   const checkCancel = options.checkCancel ?? (() => undefined);
-  const subPhase = {
-    service: options.service,
-    ...(options.logger ? { logger: options.logger } : {}),
-    ...(options.trace ? { trace: options.trace } : {}),
-  };
 
   checkCancel();
   let condition: string | null = null;
   try {
-    const written = await writeCondition(db, gameId, actorName, cause, subPhase);
+    const written = await writeCondition(db, gameId, actorName, cause, service, options);
     condition = written.text;
     if (!written.ok) {
       settlement.conditionFailure = written.reason ?? "未生成情景条件";
@@ -91,7 +85,11 @@ export async function settleCorpsePhases(
 
   checkCancel();
   try {
-    const appearance = await refreshCorpseAppearance(db, gameId, actorName, condition, subPhase);
+    const appearance = await refreshCorpseAppearance(db, gameId, actorName, condition, {
+      service,
+      ...(options.logger ? { logger: options.logger } : {}),
+      ...(options.trace ? { trace: options.trace } : {}),
+    });
     if (!appearance.ok) {
       settlement.corpseAppearanceFailure = appearance.reason ?? "未生成尸体外观";
     }
@@ -113,7 +111,7 @@ export async function settleCorpsePhases(
     return settlement;
   }
   try {
-    const outcome = await drop(db, gameId, actorName, dropOptionsOf(subPhase));
+    const outcome = await drop(db, gameId, actorName, service, options);
     checkCancel();
     if (!outcome.ok) {
       const failure = outcome.reason ?? "未生成掉落";
@@ -194,16 +192,4 @@ async function reportPhase(
     ...(failure === undefined ? {} : { detail: { reason: failure } }),
     ...(failure === undefined && detail !== undefined ? { detail } : {}),
   });
-}
-
-function dropOptionsOf(options: {
-  service: ChatCompletionService;
-  logger?: Logger;
-  trace?: TraceContext;
-}): DropOptions {
-  return {
-    service: options.service,
-    ...(options.logger ? { logger: options.logger } : {}),
-    ...(options.trace ? { trace: options.trace } : {}),
-  };
 }

@@ -1,4 +1,5 @@
 import type { Database } from "../../../db/pool";
+import type { ChatCompletionService } from "../../../llm";
 import { getGameStateSlice } from "../../game-state";
 import { listMemoryOwners, resolveMemoryOwner } from "../../memory";
 import { loadNameAuditInput } from "../../persistence/name-audit";
@@ -17,7 +18,8 @@ export async function compactMemory(
   db: Database,
   gameRef: string,
   target: CompactTarget,
-  options: CompactMemoryOptions,
+  service: ChatCompletionService,
+  options: CompactMemoryOptions = {},
 ): Promise<CompactMemoryResult> {
   const state = await getGameStateSlice(db, gameRef);
   const owner = resolveMemoryOwner(
@@ -27,21 +29,30 @@ export async function compactMemory(
   );
   const auditInput =
     owner.ownerType === "actor" ? await loadNameAuditInput(db, state.game.id) : undefined;
-  return compactResolvedMemory(db, state.game.id, state.world, owner, options, auditInput);
+  return compactResolvedMemory(db, state.game.id, state.world, owner, service, options, auditInput);
 }
 
 /** 全量压缩：按 world → 各舞台 → 各 actor 的固定顺序逐条跑。 */
 export async function compactAllMemories(
   db: Database,
   gameRef: string,
-  options: CompactMemoryOptions,
+  service: ChatCompletionService,
+  options: CompactMemoryOptions = {},
 ): Promise<CompactMemoryResult[]> {
   const state = await getGameStateSlice(db, gameRef);
   const auditInput = await loadNameAuditInput(db, state.game.id);
   const results: CompactMemoryResult[] = [];
   for (const owner of listMemoryOwners(state)) {
     results.push(
-      await compactResolvedMemory(db, state.game.id, state.world, owner, options, auditInput),
+      await compactResolvedMemory(
+        db,
+        state.game.id,
+        state.world,
+        owner,
+        service,
+        options,
+        auditInput,
+      ),
     );
   }
   return results;

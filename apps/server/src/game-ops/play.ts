@@ -65,7 +65,7 @@ import {
   refreshAppearanceForStageEffects,
   refreshTurnAppearance,
 } from "./appearance";
-import { type DeathTurnResult, settleDeathsAfterTurn } from "./deaths";
+import { type DeathTurnResult, declareDeathsAfterAction, settleDeathsAfterTurn } from "./deaths";
 import { deathDispatchOf, type LlmServices, type TurnServices } from "./services";
 
 // ---------------------------------------------------------------- 建局与读取
@@ -521,18 +521,20 @@ async function settleTurnDeaths(
   services: TurnServices,
   trace: TraceContext | undefined,
 ): Promise<DeathTurnResult> {
-  return settleDeathsAfterTurn(
-    db,
-    gameId,
-    { actorId: actor.id, actorName: actor.name, killed: result.killed ?? [] },
-    {
-      dispatch: deathDispatchOf(services),
-      service: services.inferenceService,
-      ...(services.logger === undefined ? {} : { logger: services.logger }),
-      ...(trace === undefined ? {} : { trace }),
-      ...(services.drop === undefined ? {} : { drop: services.drop }),
-    },
-  );
+  const trigger = { actorId: actor.id, actorName: actor.name, killed: result.killed ?? [] };
+  const base = {
+    ...(services.logger === undefined ? {} : { logger: services.logger }),
+    ...(trace === undefined ? {} : { trace }),
+  };
+  if (deathDispatchOf(services) === "job") {
+    return settleDeathsAfterTurn(db, gameId, trigger, { dispatch: "job", ...base });
+  }
+  return settleDeathsAfterTurn(db, gameId, trigger, {
+    dispatch: "inline",
+    service: services.inferenceService,
+    ...base,
+    ...(services.drop === undefined ? {} : { drop: services.drop }),
+  });
 }
 
 /** 记一条 `dispatch` 轨迹：顺位期望的名次、实际推的名次、是否一致。只记录，不判罚。 */
@@ -581,7 +583,6 @@ export async function advanceAgentTurns(
   services: TurnServices,
 ): Promise<{ results: ActorTurnOutput[] }> {
   const options = {
-    service: services.service,
     ...(services.logger === undefined ? {} : { logger: services.logger }),
     ...(services.onStep === undefined ? {} : { onStep: services.onStep }),
   };
@@ -602,7 +603,7 @@ export async function advanceAgentTurns(
       const trace = createTurnTrace({ game, turnKind: "actor" });
       const auditSince = nameAuditSince();
       try {
-        const result = await runAgentTurn(db, gameRef, name, {
+        const result = await runAgentTurn(db, gameRef, name, services.service, {
           ...options,
           ...(trace === undefined ? {} : { trace }),
         });
@@ -679,17 +680,23 @@ export async function passTurn(
     });
     // DOT 可能在这个空回合里打死人：空回合没有落账那一段，这里补一次宣布与收尾。
     if (settled.status?.alive === false) {
-      await settleDeathsAfterTurn(
-        db,
-        state.game.id,
-        { actorId: actor.id, actorName: actor.name, killed: [] },
-        {
-          dispatch: deathDispatchOf(options),
-          ...(options.inferenceService === undefined ? {} : { service: options.inferenceService }),
-          ...(options.logger === undefined ? {} : { logger: options.logger }),
-          trace,
-        },
-      );
+      const trigger = { actorId: actor.id, actorName: actor.name, killed: [] };
+      const base = {
+        ...(options.logger === undefined ? {} : { logger: options.logger }),
+        trace,
+      };
+      if (deathDispatchOf(options) === "job") {
+        await settleDeathsAfterTurn(db, state.game.id, trigger, { dispatch: "job", ...base });
+      } else if (options.inferenceService !== undefined) {
+        await settleDeathsAfterTurn(db, state.game.id, trigger, {
+          dispatch: "inline",
+          service: options.inferenceService,
+          ...base,
+        });
+      } else {
+        // 没有推理服务也不入队：只宣布，不开收尾任务行。
+        await declareDeathsAfterAction(db, state.game.id, trigger, { ...base, openTasks: false });
+      }
       continue;
     }
     // 效果可能在这个空回合里到期：看得见的东西少了，就要重算并广播。
@@ -725,13 +732,12 @@ export async function advanceStage(
   services: LlmServices,
 ): Promise<{ results: StageTurnOutput[] }> {
   const options = {
-    service: services.service,
     ...(services.logger === undefined ? {} : { logger: services.logger }),
     ...(services.onStep === undefined ? {} : { onStep: services.onStep }),
   };
   const results: StageTurnOutput[] = [];
   for (const stage of new Set(input.stages)) {
-    const result = await runStageTurn(db, gameRef, stage, options);
+    const result = await runStageTurn(db, gameRef, stage, services.service, options);
     results.push(stageTurnOutput(result));
     await refreshAppearanceForStageEffects(db, result, services);
   }
@@ -743,8 +749,7 @@ export async function advanceWorld(
   gameRef: string,
   services: LlmServices,
 ): Promise<StageTurnOutput> {
-  const result = await runWorldTurn(db, gameRef, {
-    service: services.service,
+  const result = await runWorldTurn(db, gameRef, services.service, {
     ...(services.logger === undefined ? {} : { logger: services.logger }),
     ...(services.onStep === undefined ? {} : { onStep: services.onStep }),
   });

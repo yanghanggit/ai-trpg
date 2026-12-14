@@ -1,4 +1,3 @@
-import type { ChatCompletionService } from "../../../llm";
 import type { MemoryOwnerQuery, MemoryOwnerType } from "../../memory";
 
 /**
@@ -7,8 +6,7 @@ import type { MemoryOwnerQuery, MemoryOwnerType } from "../../memory";
  * 三类目标的差别只在谁是它的 system prompt 与 memory——那是 memory 自己的事，
  * 这里不按类型分支。
  */
-export type ProbeOptions = {
-  service: ChatCompletionService;
+export type ProbeInput = {
   owner: MemoryOwnerQuery;
   message: string;
 };

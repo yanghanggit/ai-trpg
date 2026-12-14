@@ -143,7 +143,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       world: TEST_WORLD,
     });
     const withAbility = new ScriptedService([submitStagePlan()]);
-    await runStageTurn(handle.db, created.game.slug, "灰烬门廊", { service: withAbility });
+    await runStageTurn(handle.db, created.game.slug, "灰烬门廊", withAbility);
     expect(withAbility.tools).toEqual(
       expect.arrayContaining(["add_anchor", "remove_anchor", "update_anchor"]),
     );
@@ -154,7 +154,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       world: NO_MANAGE_WORLD,
     });
     const without = new ScriptedService([submitStagePlan()]);
-    await runStageTurn(handle.db, noAbilityGame.game.slug, "灰烬门廊", { service: without });
+    await runStageTurn(handle.db, noAbilityGame.game.slug, "灰烬门廊", without);
     expect(without.tools).not.toContain("add_anchor");
     expect(without.tools).not.toContain("remove_anchor");
     expect(without.input).toContain("可交互锚点由内容层固定");
@@ -165,7 +165,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       world: ADD_ONLY_WORLD,
     });
     const addOnly = new ScriptedService([submitStagePlan()]);
-    await runStageTurn(handle.db, addOnlyGame.game.slug, "灰烬门廊", { service: addOnly });
+    await runStageTurn(handle.db, addOnlyGame.game.slug, "灰烬门廊", addOnly);
     expect(addOnly.tools).toContain("add_anchor");
     expect(addOnly.tools).not.toContain("remove_anchor");
     expect(addOnly.tools).not.toContain("update_anchor");
@@ -177,12 +177,15 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       name: "新增锚点测试局",
       world: TEST_WORLD,
     });
-    const result = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-      service: new ScriptedService([
+    const result = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new ScriptedService([
         call("add_anchor", { label: "壁龛", description: "门边凹进去的浅龛。" }),
         submitStagePlan(),
       ]),
-    });
+    );
 
     expect(result.ok).toBe(true);
     expect(result.plan?.actions).toEqual([
@@ -204,12 +207,15 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       name: "改写锚点测试局",
       world: ANCHORED_ITEM_WORLD,
     });
-    const result = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-      service: new ScriptedService([
+    const result = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new ScriptedService([
         call("update_anchor", { targetAnchor: "门闩", label: "门栓", description: "换成木栓。" }),
         submitStagePlan(),
       ]),
-    });
+    );
 
     expect(result.ok).toBe(true);
     const gate = await gateOf(created.game.slug);
@@ -249,12 +255,12 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       name: "锚点守卫测试局",
       world: TEST_WORLD,
     });
-    const leak = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-      service: new ScriptedService([
-        call("add_anchor", { label: "守烬人的门闩" }),
-        submitStagePlan(),
-      ]),
-    });
+    const leak = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new ScriptedService([call("add_anchor", { label: "守烬人的门闩" }), submitStagePlan()]),
+    );
     expect(leak.ok).toBe(false);
     let memory = (await getGameMemories(handle.db, created.game.id)).find(
       (item) => item.name === "灰烬门廊",
@@ -288,12 +294,12 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       name: "移除带道具锚点测试局",
       world: ANCHORED_ITEM_WORLD,
     });
-    const result = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-      service: new ScriptedService([
-        call("remove_anchor", { targetAnchor: "门闩" }),
-        submitStagePlan(),
-      ]),
-    });
+    const result = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new ScriptedService([call("remove_anchor", { targetAnchor: "门闩" }), submitStagePlan()]),
+    );
 
     expect(result.ok).toBe(true);
     const gate = await gateOf(created.game.slug);
@@ -314,17 +320,20 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       // 这里只验证锚点自身；去掉通道，门闩就不是通道口，可以自由移除。
       world: { ...TEST_WORLD, passages: [] },
     });
-    const duplicate = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-      service: new ScriptedService([call("add_anchor", { label: "门闩" }), submitStagePlan()]),
-    });
+    const duplicate = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new ScriptedService([call("add_anchor", { label: "门闩" }), submitStagePlan()]),
+    );
     expect(duplicate.ok).toBe(false);
 
-    const removed = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-      service: new ScriptedService([
-        call("remove_anchor", { targetAnchor: "门闩" }),
-        submitStagePlan(),
-      ]),
-    });
+    const removed = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new ScriptedService([call("remove_anchor", { targetAnchor: "门闩" }), submitStagePlan()]),
+    );
     expect(removed.ok).toBe(true);
     expect((await gateOf(created.game.slug))?.anchors).toEqual([]);
   });

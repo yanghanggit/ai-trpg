@@ -88,7 +88,7 @@ describe.skipIf(!testDatabaseUrl)("game story", () => {
     expect(before.game.status).toBe("active");
 
     const service = new StoryService(storyScript());
-    const result = await runStory(handle.db, created.game.slug, { service });
+    const result = await runStory(handle.db, created.game.slug, service);
     expect(result.gameStatus).toBe("active");
     expect(result.story).toContain("灰烬门廊");
     expect(result.memoriesRead).toHaveLength(6);

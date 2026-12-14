@@ -18,6 +18,10 @@
 
 服务端与共享包用 kebab-case，客户端组件 PascalCase、hook 与工具函数 camelCase，测试跟随被测模块的大小写，位置见下文「测试」。同一角色只允许一种写法，例如服务端不得同时存在 `error-handler.ts` 与 `errorHandler.ts`；分区与例外归 `biome.json`。概念用词同样只有一种写法，正名与废弃说法归[引擎概念用词](terminology.md)。
 
+## 参数与 Options
+
+`*Options` 只装可省略的部分：字段全部可选、有默认值，调用方能整块不传。必填依赖与必填输入不叫 Options——单个的用位置参数；只有判别联合、跨层领域值或成组的 `*Deps` 才聚合成对象。约束用类型表达，不靠运行时抛错或静默跳过；业务侧由 `apps/server/test/options-boundary.test.ts` 守住。
+
 ## API 字段
 
 JSON 字段统一 camelCase，含嵌套对象、路径参数与查询参数；全栈 TypeScript，不做跨语言映射与全局转换。错误码是稳定枚举，保持 snake_case。

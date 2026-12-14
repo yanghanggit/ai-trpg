@@ -6,7 +6,7 @@ import { currentAppearance, findAppearanceByKey } from "../../persistence/appear
 import { appearanceKey } from "./key";
 import { appearanceRendererOf } from "./render";
 import { type AppearanceSubject, loadAppearanceSubject } from "./subject";
-import type { AppearanceCall, AppearanceOptions } from "./types";
+import type { AppearanceCall, AppearanceParams } from "./types";
 
 /** 一次渲染的产出；写不写、怎么广播归调用方。 */
 export type RenderedAppearance =
@@ -32,9 +32,9 @@ export async function renderAppearance(
   gameRef: string,
   actorRef: string,
   call: AppearanceCall,
-  options: AppearanceOptions,
+  params: AppearanceParams,
 ): Promise<RenderedAppearance> {
-  const renderer = appearanceRendererOf(options);
+  const renderer = appearanceRendererOf(params);
   const subject = await loadAppearanceSubject(db, gameRef, actorRef, call.visibleState);
   const key = appearanceKey({
     rendererId: renderer.id,
@@ -56,9 +56,9 @@ export async function renderAppearance(
       forbiddenNames,
       label: call.label,
       actorName: subject.actor.name,
-      maxRounds: options.maxRounds ?? DEFAULT_APPEARANCE_MAX_ROUNDS,
-      ...(options.logger ? { logger: options.logger } : {}),
-      ...(options.trace ? { trace: options.trace } : {}),
+      maxRounds: params.maxRounds ?? DEFAULT_APPEARANCE_MAX_ROUNDS,
+      ...(params.logger ? { logger: params.logger } : {}),
+      ...(params.trace ? { trace: params.trace } : {}),
     });
     if (drawn.text === null) {
       return {

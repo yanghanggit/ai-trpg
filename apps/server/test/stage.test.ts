@@ -211,9 +211,12 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
     });
     const slug = created.game.slug;
     const environment = "风停了，灰烬沉在石阶缝里，破窗外的天色比刚才更暗。";
-    const result = await runStageTurn(handle.db, slug, "灰烬门廊", {
-      service: new ScriptedStageService([environment]),
-    });
+    const result = await runStageTurn(
+      handle.db,
+      slug,
+      "灰烬门廊",
+      new ScriptedStageService([environment]),
+    );
 
     expect(result.ok).toBe(true);
     expect(result.plan?.actions).toEqual([{ kind: "submit_environment", environment }]);
@@ -236,7 +239,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
     expect(gate?.messages.some((message) => message.type === "tool")).toBe(false);
 
     const capturing = new CapturingWaitService();
-    await runAgentTurn(handle.db, slug, "提灯修士", { service: capturing });
+    await runAgentTurn(handle.db, slug, "提灯修士", capturing);
     expect(capturing.inputMessage).toContain(environment);
   });
 
@@ -277,9 +280,12 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
     });
     const slug = created.game.slug;
     const leaked = "门廊尽头的墙后还有一间封着的后室。";
-    const rejected = await runStageTurn(handle.db, slug, "灰烬门廊", {
-      service: new ScriptedStageService([leaked]),
-    });
+    const rejected = await runStageTurn(
+      handle.db,
+      slug,
+      "灰烬门廊",
+      new ScriptedStageService([leaked]),
+    );
     expect(rejected.ok).toBe(false);
     expect(
       rejected.state.world.stages.find((stage) => stage.name === "灰烬门廊")?.environment,
@@ -292,9 +298,12 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
     // 走得到的邻居照旧可以点名：那是角色抬头就能看见的地方。
     const allowed = "断钟中殿那边传来铜锈味，门廊里只剩冷灰。";
-    const accepted = await runStageTurn(handle.db, slug, "灰烬门廊", {
-      service: new ScriptedStageService([allowed]),
-    });
+    const accepted = await runStageTurn(
+      handle.db,
+      slug,
+      "灰烬门廊",
+      new ScriptedStageService([allowed]),
+    );
     expect(accepted.ok).toBe(true);
     expect(
       accepted.state.world.stages.find((stage) => stage.name === "灰烬门廊")?.environment,
@@ -357,9 +366,12 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
       world: TEST_WORLD,
     });
     const before = await getGameState(handle.db, created.game.slug);
-    const result = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-      service: new RoundsService([[submitStagePlan()]]),
-    });
+    const result = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new RoundsService([[submitStagePlan()]]),
+    );
 
     expect(result.loopSuccess).toBe(true);
     expect(result.ok).toBe(true);
@@ -378,9 +390,12 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
       world: TEST_WORLD,
     });
     const environment = "风停了，灰烬沉在石阶缝里。";
-    const result = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-      service: new RoundsService([[submitEnvironment(environment)]]),
-    });
+    const result = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new RoundsService([[submitEnvironment(environment)]]),
+    );
 
     expect(result.loopSuccess).toBe(false);
     expect(result.ok).toBe(true);
@@ -403,9 +418,12 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
     // 提交与开局完全相同的快照：不产生环境事件，但仍应留下基线。
     for (let index = 0; index < 2; index += 1) {
-      const result = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-        service: new ScriptedStageService([gate.environment]),
-      });
+      const result = await runStageTurn(
+        handle.db,
+        created.game.slug,
+        "灰烬门廊",
+        new ScriptedStageService([gate.environment]),
+      );
       expect(result.ok).toBe(true);
     }
 
@@ -430,9 +448,12 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
       name: "提交顺序测试局",
       world: TEST_WORLD,
     });
-    const result = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-      service: new SubmitThenNotifyService(),
-    });
+    const result = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new SubmitThenNotifyService(),
+    );
 
     expect(result.ok).toBe(true);
     expect(result.plan?.actions).toEqual([
@@ -448,10 +469,13 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
       name: "推理没落地测试局",
       world: TEST_WORLD,
     });
-    const result = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-      service: new SpeechOnlyStageService(),
-      maxRounds: 1,
-    });
+    const result = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new SpeechOnlyStageService(),
+      { maxRounds: 1 },
+    );
 
     expect(result.ok).toBe(false);
     expect(result.plan).toBeNull();
@@ -472,9 +496,12 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
       name: "舞台角色名测试局",
       world: TEST_WORLD,
     });
-    const result = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-      service: new ScriptedStageService(["守烬人站在灰烬里，斗篷被风吹动。"]),
-    });
+    const result = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new ScriptedStageService(["守烬人站在灰烬里，斗篷被风吹动。"]),
+    );
 
     expect(result.ok).toBe(false);
     expect(result.state.game.version).toBe(0);

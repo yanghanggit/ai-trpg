@@ -22,7 +22,6 @@ import {
 } from "./tools";
 
 export type WorldTurnOptions = {
-  service: ChatCompletionService;
   maxRounds?: number;
   logger?: Parameters<typeof agentLoop>[0]["logger"];
   /** 阶段回调：规划按轮上报，落账与收尾各报一次（作业层用它写进度）。 */
@@ -33,7 +32,8 @@ export type WorldTurnOptions = {
 export async function runWorldTurn(
   db: Database,
   gameRef: string,
-  options: WorldTurnOptions,
+  service: ChatCompletionService,
+  options: WorldTurnOptions = {},
 ): Promise<WorldTurnResult> {
   const state = await getGameStateSlice(db, gameRef);
   if (state.game.status !== "active") {
@@ -87,7 +87,7 @@ export async function runWorldTurn(
       },
     },
     terminalTools: [finishWorldTurnTool],
-    service: options.service,
+    service,
     maxRounds,
     ...roundProgress(options.onStep),
     errorRetries: DEFAULT_ERROR_RETRIES,

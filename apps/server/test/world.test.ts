@@ -128,12 +128,15 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
       world: TEST_WORLD,
     });
     const notification = "守烬人把钥匙插进了灰烬门廊的锁孔，锁芯有转动声。";
-    const result = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-      service: new ScriptedService([
+    const result = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new ScriptedService([
         call("notify_world", { content: notification }),
         call("finish_stage_turn", {}),
       ]),
-    });
+    );
 
     expect(result.ok).toBe(true);
     expect(result.plan).toEqual({ actions: [{ kind: "notify_world", notification }] });
@@ -153,20 +156,25 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
       world: TEST_WORLD,
     });
     const notification = "守烬人把钥匙插进了灰烬门廊的锁孔，锁芯有转动声。";
-    await runStageTurn(handle.db, created.game.slug, "灰烬门廊", {
-      service: new ScriptedService([
+    await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new ScriptedService([
         call("notify_world", { content: notification }),
         call("finish_stage_turn", {}),
       ]),
-    });
+    );
 
     const directive = "灰烬门廊的门已经打开，外面的风进入了门厅。";
-    const result = await runWorldTurn(handle.db, created.game.slug, {
-      service: new ScriptedService([
+    const result = await runWorldTurn(
+      handle.db,
+      created.game.slug,
+      new ScriptedService([
         call("notify_stage", { stageName: "灰烬门廊", content: directive }),
         call("finish_world_turn", {}),
       ]),
-    });
+    );
 
     expect(result.ok).toBe(true);
     expect(result.state.game.status).toBe("active");
@@ -188,9 +196,11 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     const before = await getGameState(handle.db, created.game.slug);
 
     // 明确提交空计划 = 本轮没有世界级变更；不写拒绝记忆，也不递增版本。
-    const result = await runWorldTurn(handle.db, created.game.slug, {
-      service: new ScriptedService([call("finish_world_turn", {})]),
-    });
+    const result = await runWorldTurn(
+      handle.db,
+      created.game.slug,
+      new ScriptedService([call("finish_world_turn", {})]),
+    );
 
     expect(result.ok).toBe(true);
     expect(result.loopSuccess).toBe(true);
@@ -215,12 +225,14 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
       world: TEST_WORLD,
     });
 
-    const result = await runWorldTurn(handle.db, created.game.slug, {
-      service: new ScriptedService([
+    const result = await runWorldTurn(
+      handle.db,
+      created.game.slug,
+      new ScriptedService([
         call("notify_stage", { stageName: "灰烬门廊", content: "守烬人把门打开了。" }),
         call("finish_world_turn", {}),
       ]),
-    });
+    );
     expect(result.ok).toBe(true);
 
     // stage 与 world 一样对名字全知：裁决里的角色名照原样写进 stage memory。
@@ -258,12 +270,14 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
       world: TEST_WORLD,
     });
 
-    const result = await runWorldTurn(handle.db, created.game.slug, {
-      service: new ScriptedService([
+    const result = await runWorldTurn(
+      handle.db,
+      created.game.slug,
+      new ScriptedService([
         call("end_game", { outcome: "escaped", message: "门在身后合上了。" }),
         call("finish_world_turn", {}),
       ]),
-    });
+    );
 
     expect(result.loopSuccess).toBe(true);
     expect(result.ok).toBe(true);
@@ -279,13 +293,15 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
       name: "世界多通知测试局",
       world: TEST_WORLD,
     });
-    const result = await runWorldTurn(handle.db, created.game.slug, {
-      service: new ScriptedService([
+    const result = await runWorldTurn(
+      handle.db,
+      created.game.slug,
+      new ScriptedService([
         call("notify_stage", { stageName: "灰烬门廊", content: "门廊的灯灭了。" }),
         call("notify_stage", { stageName: "断钟中殿", content: "中殿的钟裂开了。" }),
         call("finish_world_turn", {}),
       ]),
-    });
+    );
 
     expect(result.ok).toBe(true);
     expect(result.plan?.actions).toHaveLength(2);
@@ -301,14 +317,16 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     const directive = "门廊的灯灭了。";
 
     // 写一个通知后模型不再调终止工具：纠偏到上限后 loop 以失败结束。
-    const result = await runWorldTurn(handle.db, created.game.slug, {
-      service: new ScriptedRoundsService([
+    const result = await runWorldTurn(
+      handle.db,
+      created.game.slug,
+      new ScriptedRoundsService([
         [call("notify_stage", { stageName: "灰烬门廊", content: directive })],
         [],
         [],
         [],
       ]),
-    });
+    );
 
     expect(result.loopSuccess).toBe(false);
     expect(result.ok).toBe(true);

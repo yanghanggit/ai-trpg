@@ -242,7 +242,7 @@ describe.skipIf(!testDatabaseUrl)("unarmed attack options", () => {
       world,
     });
     const service = new PromptCaptureService();
-    await runAgentTurn(handle.db, created.game.slug, actorRef, { service });
+    await runAgentTurn(handle.db, created.game.slug, actorRef, service);
     return service;
   };
 

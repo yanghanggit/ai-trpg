@@ -2,6 +2,7 @@
 
 import type { Database } from "../../db/pool";
 import { getGameMeta, listCorpseTasks, markCorpseTaskFinished } from "../../game";
+import type { ChatCompletionService } from "../../llm/protocol";
 import { type CorpseSettlement, corpseFailureText } from "./report";
 import { type CorpseTaskOptions, settleCorpsePhases } from "./task";
 
@@ -18,7 +19,8 @@ export type SettledCorpse = {
 export async function settlePendingCorpses(
   db: Database,
   gameRef: string,
-  options: CorpseTaskOptions,
+  service: ChatCompletionService,
+  options: CorpseTaskOptions = {},
 ): Promise<SettledCorpse[]> {
   const game = await getGameMeta(db, gameRef);
   const tasks = await listCorpseTasks(db, game.id, {
@@ -27,7 +29,7 @@ export async function settlePendingCorpses(
   });
   const settled: SettledCorpse[] = [];
   for (const task of tasks) {
-    const settlement = await settleCorpsePhases(db, game.id, task, options);
+    const settlement = await settleCorpsePhases(db, game.id, task, service, options);
     const error = corpseFailureText(settlement);
     await markCorpseTaskFinished(db, task.id, { error });
     settled.push({ actorName: task.actorName, settlement, error });

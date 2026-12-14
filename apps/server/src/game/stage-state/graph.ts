@@ -69,15 +69,13 @@ export type GraphSearch = {
   previous: Map<string, string>;
 };
 
-export type SearchOptions = {
-  /** 哪些边能走：邻接只看 `open`，问路也一样。 */
-  passable: (edge: StageEdge) => boolean;
-  /** 同层的先后；调用方按舞台序号给出，保证结果稳定。 */
-  compare: (left: string, right: string) => number;
-};
-
-/** 按层推进的遍历；`compare` 决定同层顺序，所以同样的图总是给出同样的路径。 */
-export function search(index: EdgeIndex, start: string, options: SearchOptions): GraphSearch {
+/** 按层遍历；`compare` 决定同层顺序，所以同样的图总是给出同样的路径。 */
+export function search(
+  index: EdgeIndex,
+  start: string,
+  passable: (edge: StageEdge) => boolean,
+  compare: (left: string, right: string) => number,
+): GraphSearch {
   const distance = new Map([[start, 0]]);
   const previous = new Map<string, string>();
   const queue = [start];
@@ -88,10 +86,10 @@ export function search(index: EdgeIndex, start: string, options: SearchOptions):
     assert(steps !== undefined, `BFS 距离缺失: ${current}`);
     const next = index
       .outgoing(current)
-      .filter(options.passable)
+      .filter(passable)
       .map((edge) => edge.toStageId)
       .filter((id) => !distance.has(id))
-      .sort(options.compare);
+      .sort(compare);
     for (const id of next) {
       distance.set(id, steps + 1);
       previous.set(id, current);

@@ -112,7 +112,7 @@ describe.skipIf(!testDatabaseUrl)("舞台开场简报", () => {
   it("第一次推动舞台时把开场简报写进记忆，当回合就看得见", async () => {
     const slug = await newGame(WEATHER_WORLD, "简报·首次注入");
     const service = new ScriptedService([call("finish_stage_turn")]);
-    await runStageTurn(handle.db, slug, "灰烬门廊", { service });
+    await runStageTurn(handle.db, slug, "灰烬门廊", service);
 
     const memories = await getGameMemories(
       handle.db,
@@ -132,12 +132,18 @@ describe.skipIf(!testDatabaseUrl)("舞台开场简报", () => {
 
   it("只注入一次：第二回合不再重复写", async () => {
     const slug = await newGame(WEATHER_WORLD, "简报·幂等");
-    await runStageTurn(handle.db, slug, "灰烬门廊", {
-      service: new ScriptedService([call("finish_stage_turn")]),
-    });
-    await runStageTurn(handle.db, slug, "灰烬门廊", {
-      service: new ScriptedService([call("finish_stage_turn")]),
-    });
+    await runStageTurn(
+      handle.db,
+      slug,
+      "灰烬门廊",
+      new ScriptedService([call("finish_stage_turn")]),
+    );
+    await runStageTurn(
+      handle.db,
+      slug,
+      "灰烬门廊",
+      new ScriptedService([call("finish_stage_turn")]),
+    );
 
     const memories = await getGameMemories(
       handle.db,
@@ -153,16 +159,19 @@ describe.skipIf(!testDatabaseUrl)("舞台开场简报", () => {
 
   it("压缩之后不重演开场：简报与基线都只写一次", async () => {
     const slug = await newGame(WEATHER_WORLD, "简报·压缩后不重灌");
-    await runStageTurn(handle.db, slug, "灰烬门廊", {
-      service: new ScriptedService([call("finish_stage_turn")]),
-    });
+    await runStageTurn(
+      handle.db,
+      slug,
+      "灰烬门廊",
+      new ScriptedService([call("finish_stage_turn")]),
+    );
 
     const gameId = (await getGameState(handle.db, slug)).game.id;
     await compactMemory(
       handle.db,
       slug,
       { ownerType: "stage", ref: "灰烬门廊" },
-      { service: new SummaryService() },
+      new SummaryService(),
     );
 
     // 压缩把开场吃掉了：消息里没有它们，只剩摘要。
@@ -174,9 +183,12 @@ describe.skipIf(!testDatabaseUrl)("舞台开场简报", () => {
     expect(countKind(gate, MEMORY_KINDS.compactedMemory)).toBe(1);
 
     // 再推一次：不能因为「消息里找不到」就把开场重演一遍。
-    await runStageTurn(handle.db, slug, "灰烬门廊", {
-      service: new ScriptedService([call("finish_stage_turn")]),
-    });
+    await runStageTurn(
+      handle.db,
+      slug,
+      "灰烬门廊",
+      new ScriptedService([call("finish_stage_turn")]),
+    );
 
     const gateAgain = (await getGameMemories(handle.db, gameId)).find(
       (item) => item.name === "灰烬门廊",
@@ -187,9 +199,12 @@ describe.skipIf(!testDatabaseUrl)("舞台开场简报", () => {
 
   it("没有开场简报的舞台不写记忆", async () => {
     const slug = await newGame(TEST_WORLD, "简报·没有");
-    await runStageTurn(handle.db, slug, "灰烬门廊", {
-      service: new ScriptedService([call("finish_stage_turn")]),
-    });
+    await runStageTurn(
+      handle.db,
+      slug,
+      "灰烬门廊",
+      new ScriptedService([call("finish_stage_turn")]),
+    );
 
     const memories = await getGameMemories(
       handle.db,

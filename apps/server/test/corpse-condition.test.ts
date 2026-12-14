@@ -111,18 +111,14 @@ describe.skipIf(!testDatabaseUrl)("corpse condition", () => {
     const { created, monk } = await deadMonk("情景条件测试局");
     const service = new ConditionService();
 
-    const first = await writeCondition(handle.db, created.game.slug, monk.name, "strike", {
-      service,
-    });
+    const first = await writeCondition(handle.db, created.game.slug, monk.name, "strike", service);
     expect(first.ok).toBe(true);
     expect(first.text).toBe(CONDITION);
     expect(service.calls).toBe(1);
     expect(await conditionTextOf(created.game.slug, monk.id)).toBe(CONDITION);
 
     // 再跑一次是再推理一次，但文本没变就是同一行：不追加历史。
-    const second = await writeCondition(handle.db, created.game.slug, monk.name, "strike", {
-      service,
-    });
+    const second = await writeCondition(handle.db, created.game.slug, monk.name, "strike", service);
     expect(second.ok).toBe(true);
     expect(second.text).toBe(CONDITION);
     expect(service.calls).toBe(2);
@@ -138,9 +134,13 @@ describe.skipIf(!testDatabaseUrl)("corpse condition", () => {
   it("leaves no row when the model refuses, and a later pass can still write one", async () => {
     const { created, monk } = await deadMonk("情景条件无兜底测试局");
 
-    const failed = await writeCondition(handle.db, created.game.slug, monk.name, "cleave", {
-      service: new ConditionService(false),
-    });
+    const failed = await writeCondition(
+      handle.db,
+      created.game.slug,
+      monk.name,
+      "cleave",
+      new ConditionService(false),
+    );
     expect(failed.ok).toBe(false);
     expect(failed.text).toBeNull();
     expect(failed.reason).toBeTruthy();
@@ -148,9 +148,13 @@ describe.skipIf(!testDatabaseUrl)("corpse condition", () => {
     // 没写就是没写：不留「只有 dead」的兜底行，死亡由 hp 表达。
     expect(await conditionTextOf(created.game.slug, monk.id)).toBeUndefined();
 
-    const recovered = await writeCondition(handle.db, created.game.slug, monk.name, "cleave", {
-      service: new ConditionService(),
-    });
+    const recovered = await writeCondition(
+      handle.db,
+      created.game.slug,
+      monk.name,
+      "cleave",
+      new ConditionService(),
+    );
     expect(recovered.ok).toBe(true);
     expect(await conditionTextOf(created.game.slug, monk.id)).toBe(CONDITION);
 

@@ -47,7 +47,7 @@ export async function storyOp(
   gameRef: string,
   services: LlmServices,
 ): Promise<StoryResult & { path: string }> {
-  const result = await runStory(db, gameRef, { service: services.service });
+  const result = await runStory(db, gameRef, services.service);
   const path = await dumpStory({
     gameName: result.gameName,
     gameSlug: result.gameSlug,

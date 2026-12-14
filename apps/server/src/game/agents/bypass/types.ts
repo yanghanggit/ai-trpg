@@ -1,18 +1,13 @@
 import type { TraceContext } from "../../../debug/trace";
 import type { agentLoop } from "../../../llm/agent-loop";
-import type { ChatCompletionService } from "../../../llm/protocol";
 import type { ToolDefinition } from "../../../llm/types";
 
-/**
- * 旁路推理的依赖：服务、日志与所属回合的轨迹。
- *
- * 不含轮数预算：预算是各次任务自己的口径，由任务带。
- */
 export type MemoryRenderOptions = {
-  service: ChatCompletionService;
   logger?: Parameters<typeof agentLoop>[0]["logger"];
   /** 所属回合的轨迹；有值则把这次推理并入该回合。 */
   trace?: TraceContext;
+  /** 轮数预算；省略时由任务自己的默认值决定。 */
+  maxRounds?: number;
 };
 
 /**

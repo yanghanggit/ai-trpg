@@ -218,9 +218,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
     const slug = created.game.slug;
     await releaseActorControl(handle.db, slug, "无名者");
 
-    const turn = await runAgentTurn(handle.db, slug, "无名者", {
-      service: new RecallRouteService("墓园"),
-    });
+    const turn = await runAgentTurn(handle.db, slug, "无名者", new RecallRouteService("墓园"));
     expect(turn.ok).toBe(true);
     expect(turn.plan?.actions).toEqual([]);
     expect(turn.plan?.routes).toHaveLength(1);
@@ -240,9 +238,12 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
     const slug = created.game.slug;
     await releaseActorControl(handle.db, slug, "无名者");
 
-    const turn = await runAgentTurn(handle.db, slug, "无名者", {
-      service: new RecallRouteService("根本没有这个地方"),
-    });
+    const turn = await runAgentTurn(
+      handle.db,
+      slug,
+      "无名者",
+      new RecallRouteService("根本没有这个地方"),
+    );
     expect(turn.ok).toBe(true);
     expect(turn.plan?.actions).toEqual([]);
     expect(turn.plan?.routes).toBeUndefined();

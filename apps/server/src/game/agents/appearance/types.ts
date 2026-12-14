@@ -51,10 +51,11 @@ export type AppearanceRenderer = {
   ): Promise<AppearanceRenderResult>;
 };
 
-/** 渲染依赖：不传 `renderer` 时用 `service` 造默认 LLM 渲染器；两者至少给一个。 */
-export type AppearanceOptions = {
-  service?: ChatCompletionService;
-  renderer?: AppearanceRenderer;
+/** 渲染来源二选一：显式 `renderer`，或由 `service` 造默认 LLM 渲染器。 */
+export type AppearanceParams = (
+  | { renderer: AppearanceRenderer; service?: never }
+  | { service: ChatCompletionService; renderer?: never }
+) & {
   logger?: Logger;
   /** 所属回合的轨迹；有值则把这次推理并入该回合。 */
   trace?: TraceContext;

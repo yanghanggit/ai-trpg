@@ -1,10 +1,10 @@
 import type { Database } from "../../../db/pool";
-import { ChatCompletionRequest } from "../../../llm";
+import { ChatCompletionRequest, type ChatCompletionService } from "../../../llm";
 import { GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
 import { loadAgentMemory, resolveMemoryOwner } from "../../memory";
 import { buildProbeInput } from "./prompt";
-import type { ProbeOptions, ProbeResult } from "./types";
+import type { ProbeInput, ProbeResult } from "./types";
 
 /**
  * 只读探针：用目标 agent 自己的 system prompt 与 memory 回答一句话。
@@ -15,10 +15,11 @@ import type { ProbeOptions, ProbeResult } from "./types";
 export async function runProbe(
   db: Database,
   gameRef: string,
-  options: ProbeOptions,
+  input: ProbeInput,
+  service: ChatCompletionService,
 ): Promise<ProbeResult> {
   const state = await getGameStateSlice(db, gameRef);
-  const question = options.message.trim();
+  const question = input.message.trim();
   if (question.length === 0) {
     throw new GameError("invalid_action", "探针问题不能为空");
   }
@@ -26,15 +27,15 @@ export async function runProbe(
   // 定位复用记忆那一条：谁有记忆、名字怎么认，只有 owner.ts 说了算。
   const owner = resolveMemoryOwner(
     state,
-    options.owner.owner,
-    options.owner.owner === "world" ? undefined : options.owner.name,
+    input.owner.owner,
+    input.owner.owner === "world" ? undefined : input.owner.name,
   );
   const memory = await loadAgentMemory(db, state.game.id, owner.ownerType, owner.ownerId);
   if (!memory) {
     throw new GameError("invalid_state", `${owner.ownerType} 缺少 memory: ${owner.name}`);
   }
 
-  const result = await options.service.complete(
+  const result = await service.complete(
     new ChatCompletionRequest({
       site: "probe",
       label: `probe:${owner.ownerType}:${owner.name}`,

@@ -404,7 +404,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
   it("offers the cleave tool with the weapon's target cap, and only when armed with it", async () => {
     const armed = await startGame(CLEAVE_WORLD, "横扫工具装配测试局");
     const armedService = new ToolCaptureService();
-    await runAgentTurn(handle.db, armed.created.game.slug, "守烬人", { service: armedService });
+    await runAgentTurn(handle.db, armed.created.game.slug, "守烬人", armedService);
     const cleaveTool = armedService.tools.find((tool) => tool.function.name === "cleave");
     expect(cleaveTool).toBeDefined();
     if (!cleaveTool) {
@@ -417,7 +417,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
 
     const unarmed = await startGame(TEST_WORLD, "横扫工具缺失测试局");
     const unarmedService = new ToolCaptureService();
-    await runAgentTurn(handle.db, unarmed.created.game.slug, "守烬人", { service: unarmedService });
+    await runAgentTurn(handle.db, unarmed.created.game.slug, "守烬人", unarmedService);
     expect(unarmedService.tools.map((tool) => tool.function.name)).not.toContain("cleave");
     expect(unarmedService.tools.map((tool) => tool.function.name)).toContain("strike");
   });

@@ -57,9 +57,7 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
     expect(await isPlayerControlled(handle.db, game.game.id, control.actorId)).toBe(true);
 
     await expect(
-      runAgentTurn(handle.db, game.game.slug, "守烬人", {
-        service: NEVER_CALLED_SERVICE,
-      }),
+      runAgentTurn(handle.db, game.game.slug, "守烬人", NEVER_CALLED_SERVICE),
     ).rejects.toThrow("由玩家端提交");
 
     const said = await playerTurn(

@@ -33,11 +33,7 @@ export async function probeOp(
   input: { message: string; owner: MemoryOwnerQuery },
   services: LlmServices,
 ): Promise<ProbeResult> {
-  return runProbe(db, gameRef, {
-    service: services.service,
-    message: input.message,
-    owner: input.owner,
-  });
+  return runProbe(db, gameRef, { message: input.message, owner: input.owner }, services.service);
 }
 
 export type MemoryQuery = MemoryOwnerQuery;
@@ -105,20 +101,27 @@ export async function compactOp(
   query: CompactQuery,
   services: LlmServices,
 ): Promise<{ results: CompactMemoryResult[] }> {
-  const options = {
-    service: services.service,
-    ...(query.minRatio === undefined ? {} : { minRatio: query.minRatio }),
-  };
+  const options = query.minRatio === undefined ? {} : { minRatio: query.minRatio };
   if (query.owner === "all") {
-    return { results: await compactAllMemories(db, gameRef, options) };
+    return { results: await compactAllMemories(db, gameRef, services.service, options) };
   }
   if (query.owner === "world") {
-    return { results: [await compactMemory(db, gameRef, { ownerType: "world" }, options)] };
+    return {
+      results: [
+        await compactMemory(db, gameRef, { ownerType: "world" }, services.service, options),
+      ],
+    };
   }
   if (query.owner === "actor" || query.owner === "stage") {
     return {
       results: [
-        await compactMemory(db, gameRef, { ownerType: query.owner, ref: query.name }, options),
+        await compactMemory(
+          db,
+          gameRef,
+          { ownerType: query.owner, ref: query.name },
+          services.service,
+          options,
+        ),
       ],
     };
   }

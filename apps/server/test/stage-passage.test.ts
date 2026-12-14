@@ -206,12 +206,15 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
     await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
     await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: GATE });
 
-    const result = await runStageTurn(handle.db, created.game.slug, GATE, {
-      service: new ScriptedService([
+    const result = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      GATE,
+      new ScriptedService([
         call("open_passage", { targetStageName: PATH }),
         call("finish_stage_turn", {}),
       ]),
-    });
+    );
     expect(result.ok).toBe(true);
     expect(result.plan).toEqual({ actions: [{ kind: "open_passage", targetStageName: PATH }] });
 
@@ -249,17 +252,20 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
     await takeActorControl(handle.db, created.game.slug, "无名者");
     await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
     await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: GATE });
-    await runStageTurn(handle.db, created.game.slug, GATE, {
-      service: new ScriptedService([
+    await runStageTurn(
+      handle.db,
+      created.game.slug,
+      GATE,
+      new ScriptedService([
         call("open_passage", { targetStageName: PATH }),
         call("finish_stage_turn", {}),
       ]),
-    });
+    );
     await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: PATH });
 
     // 铁闸门已不再拥有 notify_world，工具清单里没有它。
     const gateTools = new ToolCaptureService();
-    await runStageTurn(handle.db, created.game.slug, GATE, { service: gateTools });
+    await runStageTurn(handle.db, created.game.slug, GATE, gateTools);
     expect(gateTools.tools).toContain("submit_environment");
     // 终结工具常驻：它不是舞台能力，不随 stages.actions 变化。
     expect(gateTools.tools).toContain("finish_stage_turn");
@@ -267,12 +273,15 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
     expect(gateTools.tools).not.toContain("open_passage"); // 边已打开，没有候选
 
     const notification = "一个裹着裹尸布的人从铁闸门后走出来，正沿山道往河谷去。";
-    const reported = await runStageTurn(handle.db, created.game.slug, PATH, {
-      service: new ScriptedService([
+    const reported = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      PATH,
+      new ScriptedService([
         call("notify_world", { content: notification }),
         call("finish_stage_turn", {}),
       ]),
-    });
+    );
     expect(reported.plan).toEqual({ actions: [{ kind: "notify_world", notification }] });
     expect(reported.ok).toBe(true);
 
@@ -288,12 +297,15 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
 
   it("refuses to remove an anchor that guards a passage", async () => {
     const created = await createBellGame("通道锚点移除测试局");
-    const result = await runStageTurn(handle.db, created.game.slug, GATE, {
-      service: new ScriptedService([
+    const result = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      GATE,
+      new ScriptedService([
         call("remove_anchor", { targetAnchor: "锁孔" }),
         call("finish_stage_turn", {}),
       ]),
-    });
+    );
     expect(result.ok).toBe(false);
 
     const state = await getGameState(handle.db, created.game.slug);

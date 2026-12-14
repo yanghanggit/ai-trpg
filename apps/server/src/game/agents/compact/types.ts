@@ -1,4 +1,3 @@
-import type { ChatCompletionService } from "../../../llm";
 import type { MemoryOwnerType } from "../../memory";
 
 /**
@@ -15,7 +14,6 @@ export type CompactTarget =
   | { ownerType: "world" };
 
 export type CompactMemoryOptions = {
-  service: ChatCompletionService;
   /** 只有当前 contextUsageRatio 达到该值才压缩；省略时总是压缩。 */
   minRatio?: number;
 };

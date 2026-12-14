@@ -102,12 +102,15 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     );
 
     // 鸦葬岗这座舞台看到窖钉归位，才把石壁后的通道打开。
-    const opened = await runStageTurn(handle.db, slug, "鸦葬岗", {
-      service: new ScriptedService([
+    const opened = await runStageTurn(
+      handle.db,
+      slug,
+      "鸦葬岗",
+      new ScriptedService([
         call("open_passage", { targetStageName: "封尸窖" }),
         call("finish_stage_turn", {}),
       ]),
-    });
+    );
     expect(opened.ok).toBe(true);
     expect(opened.plan?.actions).toEqual([{ kind: "open_passage", targetStageName: "封尸窖" }]);
 
@@ -127,12 +130,15 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     // 收束报告由封尸窖自己发出：窖底的东西只在这里见光。
     const notification =
       "锁石后的石壁裂开，封尸窖见了光；窖底的骨渣、烂裹尸布和一口没有钉死的小棺露了出来。";
-    const reported = await runStageTurn(handle.db, slug, "封尸窖", {
-      service: new ScriptedService([
+    const reported = await runStageTurn(
+      handle.db,
+      slug,
+      "封尸窖",
+      new ScriptedService([
         call("notify_world", { content: notification }),
         call("finish_stage_turn", {}),
       ]),
-    });
+    );
     expect(reported.ok).toBe(true);
     expect(reported.plan?.actions).toEqual([{ kind: "notify_world", notification }]);
 
@@ -166,12 +172,15 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     });
     expect(used.ok).toBe(true);
 
-    const opened = await runStageTurn(handle.db, slug, "鸦葬岗", {
-      service: new ScriptedService([
+    const opened = await runStageTurn(
+      handle.db,
+      slug,
+      "鸦葬岗",
+      new ScriptedService([
         call("open_passage", { targetStageName: "守夜塔" }),
         call("finish_stage_turn", {}),
       ]),
-    });
+    );
     expect(opened.ok).toBe(true);
     expect(opened.plan?.actions).toEqual([{ kind: "open_passage", targetStageName: "守夜塔" }]);
 
@@ -189,12 +198,15 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     expect(moved.ok).toBe(true);
 
     const notification = "塔门上的锁开了，有人走上了守夜塔；塔顶的火盆边堆着干芦苇。";
-    const reported = await runStageTurn(handle.db, slug, "守夜塔", {
-      service: new ScriptedService([
+    const reported = await runStageTurn(
+      handle.db,
+      slug,
+      "守夜塔",
+      new ScriptedService([
         call("notify_world", { content: notification }),
         call("finish_stage_turn", {}),
       ]),
-    });
+    );
     expect(reported.ok).toBe(true);
     expect(reported.plan?.actions).toEqual([{ kind: "notify_world", notification }]);
 

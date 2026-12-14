@@ -19,7 +19,6 @@ import { STAGE_ACTION_TOOLKITS } from "./toolkit";
 import { buildFinishStageTurnTool } from "./tools";
 
 export type StageTurnOptions = {
-  service: ChatCompletionService;
   maxRounds?: number;
   logger?: Parameters<typeof agentLoop>[0]["logger"];
   /** 阶段回调：规划按轮上报，落账与收尾各报一次（作业层用它写进度）。 */
@@ -31,7 +30,8 @@ export async function runStageTurn(
   db: Database,
   gameRef: string,
   stageRef: string,
-  options: StageTurnOptions,
+  service: ChatCompletionService,
+  options: StageTurnOptions = {},
 ): Promise<StageTurnResult> {
   const state = await getGameStateSlice(db, gameRef);
   if (state.game.status !== "active") {
@@ -92,7 +92,7 @@ export async function runStageTurn(
       },
     },
     terminalTools: [finishStageTurnTool],
-    service: options.service,
+    service,
     maxRounds: options.maxRounds ?? DEFAULT_STAGE_MAX_ROUNDS,
     ...roundProgress(options.onStep),
     errorRetries: DEFAULT_ERROR_RETRIES,

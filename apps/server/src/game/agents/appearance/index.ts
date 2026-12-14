@@ -17,8 +17,8 @@ export { buildAppearanceStylePrompt } from "./style";
 export { type AppearanceSubject, loadAppearanceSubject } from "./subject";
 export type {
   AppearanceCall,
-  AppearanceOptions,
   AppearanceOutcome,
+  AppearanceParams,
   AppearanceRenderContext,
   AppearanceRenderer,
   AppearanceRenderInput,

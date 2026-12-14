@@ -8,7 +8,7 @@ import {
   parseAppearance,
   SUBMIT_APPEARANCE_TOOL_FINGERPRINT,
 } from "./prompt";
-import type { AppearanceOptions, AppearanceRenderer } from "./types";
+import type { AppearanceParams, AppearanceRenderer } from "./types";
 
 /** 默认渲染器：一次推理，由模型用终结工具交出文本。 */
 export function llmAppearanceRenderer(deps: {
@@ -58,12 +58,9 @@ export function llmAppearanceRenderer(deps: {
 }
 
 /** 显式 `renderer` 优先；否则用 `service` 造默认 LLM 渲染器。 */
-export function appearanceRendererOf(options: AppearanceOptions): AppearanceRenderer {
-  if (options.renderer) {
-    return options.renderer;
+export function appearanceRendererOf(params: AppearanceParams): AppearanceRenderer {
+  if (params.renderer !== undefined) {
+    return params.renderer;
   }
-  if (!options.service) {
-    throw new GameError("invalid_state", "外观渲染需要 service 或 renderer");
-  }
-  return llmAppearanceRenderer({ service: options.service });
+  return llmAppearanceRenderer({ service: params.service });
 }

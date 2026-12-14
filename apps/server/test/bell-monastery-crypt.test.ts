@@ -104,12 +104,15 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     expect(cellarMemory?.messages.some((message) => message.content.includes("祭坛"))).toBe(true);
 
     // 地窖这座舞台看到钟舌归位，才把后墙的通道打开。
-    const opened = await runStageTurn(handle.db, slug, "地窖", {
-      service: new ScriptedService([
+    const opened = await runStageTurn(
+      handle.db,
+      slug,
+      "地窖",
+      new ScriptedService([
         call("open_passage", { targetStageName: "钟窖" }),
         call("finish_stage_turn", {}),
       ]),
-    });
+    );
     expect(opened.ok).toBe(true);
     expect(opened.plan?.actions).toEqual([{ kind: "open_passage", targetStageName: "钟窖" }]);
 
@@ -128,12 +131,15 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     // 收束报告由钟窖自己发出：源头压在它这里，别处报不了。
     const notification =
       "钟舌归位后地窖后墙裂开，钟窖露了出来；钟腹底下压着最早病死的人，黑疖病的源头就在这里。";
-    const reported = await runStageTurn(handle.db, slug, "钟窖", {
-      service: new ScriptedService([
+    const reported = await runStageTurn(
+      handle.db,
+      slug,
+      "钟窖",
+      new ScriptedService([
         call("notify_world", { content: notification }),
         call("finish_stage_turn", {}),
       ]),
-    });
+    );
     expect(reported.ok).toBe(true);
     expect(reported.plan?.actions).toEqual([{ kind: "notify_world", notification }]);
 

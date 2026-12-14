@@ -1,6 +1,6 @@
 export {
   type DeathDispatch,
-  type DeathSettleOptions,
+  type DeathSettleParams,
   type DeathTurnResult,
   settleDeathsAfterTurn,
 } from "./after-turn";

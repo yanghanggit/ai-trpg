@@ -1484,7 +1484,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       world: TEST_WORLD,
     });
     const capture = new ToolCaptureService();
-    await runAgentTurn(handle.db, created.game.slug, "守烬人", { service: capture });
+    await runAgentTurn(handle.db, created.game.slug, "守烬人", capture);
     expect(capture.tools).toContain("strike");
 
     const unarmed = await createGameWithoutSeat(handle.db, {
@@ -1498,7 +1498,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       },
     });
     const bareCapture = new ToolCaptureService();
-    await runAgentTurn(handle.db, unarmed.game.slug, "守烬人", { service: bareCapture });
+    await runAgentTurn(handle.db, unarmed.game.slug, "守烬人", bareCapture);
     expect(bareCapture.tools).not.toContain("strike");
     // 固有动作不受影响，只有武器提供的动作消失。
     expect(bareCapture.tools).toContain("say");

@@ -8,8 +8,8 @@ import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import {
   type AppearanceCall,
-  type AppearanceOptions,
   type AppearanceOutcome,
+  type AppearanceParams,
   findActorByName,
   getGameStateSlice,
   isAlive,
@@ -31,9 +31,9 @@ async function renderAndRecord(
   gameRef: string,
   actorRef: string,
   call: AppearanceCall,
-  options: AppearanceOptions,
+  params: AppearanceParams,
 ): Promise<AppearanceOutcome> {
-  const rendered = await renderAppearance(db, gameRef, actorRef, call, options);
+  const rendered = await renderAppearance(db, gameRef, actorRef, call, params);
   if (!rendered.ok) {
     return {
       ok: false,
@@ -49,7 +49,7 @@ async function renderAndRecord(
     text: rendered.text,
     notify: call.notify,
     reused: rendered.reused,
-    ...(options.trace === undefined ? {} : { trace: options.trace }),
+    ...(params.trace === undefined ? {} : { trace: params.trace }),
   });
   return { ok: true, appearance: written.text, reused: rendered.reused || !written.written };
 }
@@ -59,14 +59,14 @@ export async function updateAppearance(
   db: Database,
   gameRef: string,
   actorRef: string,
-  options: AppearanceOptions,
+  params: AppearanceParams,
 ): Promise<AppearanceOutcome> {
   return renderAndRecord(
     db,
     gameRef,
     actorRef,
     { visibleState: { kind: "effects" }, notify: true, label: "外观" },
-    options,
+    params,
   );
 }
 
@@ -75,14 +75,14 @@ export async function rebuildAppearance(
   db: Database,
   gameRef: string,
   actorRef: string,
-  options: AppearanceOptions,
+  params: AppearanceParams,
 ): Promise<AppearanceOutcome> {
   return renderAndRecord(
     db,
     gameRef,
     actorRef,
     { visibleState: { kind: "effects" }, notify: false, label: "外观重推" },
-    options,
+    params,
   );
 }
 
@@ -96,7 +96,7 @@ export async function refreshCorpseAppearance(
   gameRef: string,
   actorRef: string,
   condition: string | null,
-  options: AppearanceOptions,
+  params: AppearanceParams,
 ): Promise<AppearanceOutcome> {
   const visibleState = { kind: "given" as const, text: condition?.trim() || DEATH_SENTENCE };
   const outcome = await renderAndRecord(
@@ -104,7 +104,7 @@ export async function refreshCorpseAppearance(
     gameRef,
     actorRef,
     { visibleState, notify: false, label: "尸体外观" },
-    options,
+    params,
   );
   if (outcome.ok) {
     return outcome;
@@ -118,10 +118,10 @@ export async function refreshCorpseAppearance(
       text: visibleState.text,
       notify: false,
       reused: false,
-      ...(options.trace === undefined ? {} : { trace: options.trace }),
+      ...(params.trace === undefined ? {} : { trace: params.trace }),
     });
   } catch (error) {
-    options.logger?.warn(`尸体外观兜底写入失败: ${actorRef}`, error);
+    params.logger?.warn(`尸体外观兜底写入失败: ${actorRef}`, error);
   }
   return outcome;
 }
@@ -248,18 +248,18 @@ export async function advanceAppearance(
 ): Promise<{ results: AppearanceResult[] }> {
   // 一次快照判生死：外观任务不改 hp，名单里每一条看的是同一份状态。
   const state = await getGameStateSlice(db, gameRef);
-  const options = { service: services.service };
+  const params = { service: services.service };
   const results: AppearanceResult[] = [];
   for (const actorRef of new Set(input.actors)) {
     const target = findActorByName(state, actorRef).actor;
     const result = isAlive(target)
-      ? await rebuildAppearance(db, gameRef, actorRef, options)
+      ? await rebuildAppearance(db, gameRef, actorRef, params)
       : await refreshCorpseAppearance(
           db,
           gameRef,
           actorRef,
           target.conditions?.text ?? null,
-          options,
+          params,
         );
     results.push({ actor: actorRef, ...result });
   }

@@ -43,8 +43,7 @@ export async function settleAllDeaths(
   if (service === undefined) {
     return { ...declared, repaired: [], settlements: [] };
   }
-  const settlements = await settlePendingCorpses(db, gameRef, {
-    service,
+  const settlements = await settlePendingCorpses(db, gameRef, service, {
     ...(options.drop === undefined ? {} : { drop: options.drop }),
   });
   return {

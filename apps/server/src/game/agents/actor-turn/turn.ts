@@ -53,7 +53,6 @@ import {
 } from "./tools";
 
 export type AgentTurnOptions = {
-  service: ChatCompletionService;
   maxRounds?: number;
   logger?: Parameters<typeof agentLoop>[0]["logger"];
   /** 真实 RAG provider；所有 actor 都能用 query 检索，测试可注入假 provider。 */
@@ -79,7 +78,8 @@ export async function runAgentTurn(
   db: Database,
   gameRef: string,
   actorRef: string,
-  options: AgentTurnOptions,
+  service: ChatCompletionService,
+  options: AgentTurnOptions = {},
 ): Promise<ActorTurnResult> {
   const state = await getGameStateSlice(db, gameRef);
   if (state.game.status !== "active") {
@@ -221,7 +221,7 @@ export async function runAgentTurn(
       },
     },
     terminalTools: [finishTurnTool],
-    service: options.service,
+    service,
     maxRounds,
     ...roundProgress(options.onStep),
     finalRoundHint: buildFinalRoundHint(finishTurnTool.function.name),

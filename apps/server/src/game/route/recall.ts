@@ -52,17 +52,14 @@ export function findRoute(world: RouteWorld, query: RouteQuery): RoutePlan {
   const byOrdinal = (left: string, right: string) =>
     ordinalOf(nodes, left) - ordinalOf(nodes, right);
 
-  const forward = search(index, from.id, { passable: isOpen, compare: byOrdinal });
+  const forward = search(index, from.id, isOpen, byOrdinal);
   const direct = pathTo(forward, from.id, to.id);
   if (direct) {
     return { kind: "path", path: direct };
   }
 
   // 走不通：从终点反向再搜一次，两面之间封着的门就是断点。
-  const backward = search(reverseEdges(world.connections), to.id, {
-    passable: isOpen,
-    compare: byOrdinal,
-  });
+  const backward = search(reverseEdges(world.connections), to.id, isOpen, byOrdinal);
   const breaks = world.connections
     .filter((edge) => edge.passage === "sealed")
     .filter((edge) => forward.distance.has(edge.fromStageId))

@@ -1,7 +1,7 @@
 import { and, eq, gte } from "drizzle-orm";
 import type { Database } from "../../../db/pool";
 import { agentMemories, agentMemoryMessages, games } from "../../../db/schema";
-import type { ChatMessage } from "../../../llm";
+import type { ChatCompletionService, ChatMessage } from "../../../llm";
 import { GameError } from "../../errors";
 import type { WorldState } from "../../kernel/types";
 import type { MemoryOwnerRef } from "../../memory";
@@ -81,7 +81,8 @@ export async function compactResolvedMemory(
   gameId: string,
   world: WorldState,
   owner: MemoryOwnerRef,
-  options: CompactMemoryOptions,
+  service: ChatCompletionService,
+  options: CompactMemoryOptions = {},
   auditInput?: NameAuditInput,
 ): Promise<CompactMemoryResult> {
   validateMinRatio(options.minRatio);
@@ -115,7 +116,7 @@ export async function compactResolvedMemory(
   }
 
   const pinned = pinnedMessages(memory.messages.slice(1));
-  const summary = await summarizeMemory(owner, memory.messages, options.service, world);
+  const summary = await summarizeMemory(owner, memory.messages, service, world);
   if (owner.ownerType === "actor") {
     if (!auditInput) {
       throw new GameError("invalid_state", `缺少 actor 名字审计输入: ${owner.name}`);

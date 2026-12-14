@@ -141,9 +141,12 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
     const environment = "石灰被夜露打湿，枯草伏倒；北侧铁链上结了一层白霜。";
     expect(environment).not.toBe(before.stage.environment);
 
-    await runStageTurn(handle.db, created.game.slug, "墓园", {
-      service: new ScriptedStageService([environment]),
-    });
+    await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "墓园",
+      new ScriptedStageService([environment]),
+    );
 
     const after = await getStageView(handle.db, created.game.slug, "墓园");
     expect(after.log.map((entry) => entry.kind)).toEqual([

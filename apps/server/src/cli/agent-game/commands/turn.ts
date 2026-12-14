@@ -147,7 +147,7 @@ export function registerTurnCommands(program: Command, ctx: CommandContext): voi
       ctx.db(async (db) => {
         const { service, logger } = services(ctx);
         const declared = await declareDeaths(db, input.game, { logger });
-        const settled = await settlePendingCorpses(db, input.game, { service, logger });
+        const settled = await settlePendingCorpses(db, input.game, service, { logger });
         return { ...declared, repaired: settled.map((entry) => entry.actorName) };
       }),
   });

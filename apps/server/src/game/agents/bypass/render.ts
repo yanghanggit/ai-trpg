@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { DEFAULT_ERROR_RETRIES, loopErrorReason } from "../../../llm";
 import { agentLoop } from "../../../llm/agent-loop";
+import type { ChatCompletionService } from "../../../llm/protocol";
 import { GameError } from "../../errors";
 import type { MemoryTarget } from "./target";
 import type { MemoryRenderCall, MemoryRenderOptions, MemoryRenderResult } from "./types";
@@ -15,7 +16,8 @@ import type { MemoryRenderCall, MemoryRenderOptions, MemoryRenderResult } from "
 export async function renderWithMemory<T>(
   target: MemoryTarget,
   call: MemoryRenderCall<T>,
-  options: MemoryRenderOptions,
+  service: ChatCompletionService,
+  options: MemoryRenderOptions = {},
 ): Promise<MemoryRenderResult<T>> {
   let submitted: T | null = null;
 
@@ -36,7 +38,7 @@ export async function renderWithMemory<T>(
       },
     },
     terminalTools: [call.tool],
-    service: options.service,
+    service,
     maxRounds: call.maxRounds,
     errorRetries: DEFAULT_ERROR_RETRIES,
     loopId: randomUUID(),

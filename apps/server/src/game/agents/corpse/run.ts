@@ -1,18 +1,20 @@
 import type { Database } from "../../../db/pool";
+import type { ChatCompletionService } from "../../../llm/protocol";
 import { DEFAULT_CONDITION_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
 import { recordConditions } from "../../persistence/conditions";
 import { bumpGameVersion, lockGameRow } from "../../persistence/games";
-import { type MemoryTarget, renderWithMemory } from "../bypass";
+import { type MemoryRenderOptions, type MemoryTarget, renderWithMemory } from "../bypass";
 import { buildSubmitConditionTool, parseCondition } from "./tool";
-import type { ConditionOptions, ConditionOutcome } from "./types";
+import type { ConditionOutcome } from "./types";
 
 /** 情景条件的推理端：借记忆写一段事实，再落一条当前行。见 `docs/appearance.md`。 */
 export async function inferCondition(
   db: Database,
   target: MemoryTarget,
   inputMessage: string,
-  options: ConditionOptions,
+  service: ChatCompletionService,
+  options: MemoryRenderOptions = {},
 ): Promise<ConditionOutcome> {
   const rendered = await renderWithMemory<string>(
     target,
@@ -23,6 +25,7 @@ export async function inferCondition(
       parse: (args) => parseCondition(args, target.actorNames),
       label: "情景条件",
     },
+    service,
     options,
   );
 

@@ -85,12 +85,17 @@ async function runCorpseJob(
   await window.recheck();
   let settlement: CorpseSettlement;
   try {
-    settlement = await settleCorpsePhases(db, payload.gameId, task, {
-      service: window.wrap(services.inferenceService),
-      ...(services.logger === undefined ? {} : { logger: services.logger }),
-      drop: services.drop,
-      checkCancel: window.throwIfCanceled,
-    });
+    settlement = await settleCorpsePhases(
+      db,
+      payload.gameId,
+      task,
+      window.wrap(services.inferenceService),
+      {
+        ...(services.logger === undefined ? {} : { logger: services.logger }),
+        drop: services.drop,
+        checkCancel: window.throwIfCanceled,
+      },
+    );
   } catch (error) {
     if (error instanceof JobCanceledError) {
       // 取消就是放弃这次收尾：留终态，别留一行没人推的待收尾。

@@ -421,7 +421,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const { actor } = await actorByName(created.game.slug, handle, "无名者");
 
     const service = new RecognizeService(handleOf(actor.signature.seq), "裹尸布人");
-    const turn = await runAgentTurn(handle.db, created.game.slug, "奥德里克", { service });
+    const turn = await runAgentTurn(handle.db, created.game.slug, "奥德里克", service);
     expect(turn.ok).toBe(true);
     expect(turn.loopSuccess).toBe(true);
 

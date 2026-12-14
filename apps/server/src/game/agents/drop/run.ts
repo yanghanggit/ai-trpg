@@ -1,19 +1,18 @@
 import type { Database } from "../../../db/pool";
+import type { ChatCompletionService } from "../../../llm/protocol";
 import { DEFAULT_DROP_MAX_ROUNDS } from "../../default-rounds";
 import type { MaterialDrop } from "../../persistence/items";
 import { loadMemoryTarget, type MemoryRenderOptions, renderWithMemory } from "../bypass";
 import { buildDropInput } from "./input";
 import { buildDropMaterialsTool, parseDrops } from "./tool";
 
-/** 掉落的依赖：旁路依赖，另加轮数预算。 */
-export type DropOptions = MemoryRenderOptions & { maxRounds?: number };
-
 /** 掉落的实现签名：可替换、可置空。 */
 export type DropBehavior = (
   db: Database,
   gameRef: string,
   actorRef: string,
-  options: DropOptions,
+  service: ChatCompletionService,
+  options?: MemoryRenderOptions,
 ) => Promise<DropOutcome>;
 
 export type DropOutcome = {
@@ -34,7 +33,8 @@ export async function inferCorpseDrops(
   db: Database,
   gameRef: string,
   actorRef: string,
-  options: DropOptions,
+  service: ChatCompletionService,
+  options: MemoryRenderOptions = {},
 ): Promise<DropOutcome> {
   const target = await loadMemoryTarget(db, gameRef, actorRef);
   const { actor } = target;
@@ -48,6 +48,7 @@ export async function inferCorpseDrops(
       parse: (args) => parseDrops(args, target.actorNames),
       label: "掉落",
     },
+    service,
     options,
   );
   if (rendered.value === null) {

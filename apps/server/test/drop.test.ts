@@ -277,9 +277,12 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       name: "无掉落测试局",
       world: TEST_WORLD,
     });
-    const result = await inferCorpseDrops(handle.db, created.game.slug, "提灯修士", {
-      service: new MaterialDropService([]),
-    });
+    const result = await inferCorpseDrops(
+      handle.db,
+      created.game.slug,
+      "提灯修士",
+      new MaterialDropService([]),
+    );
     expect(result.ok).toBe(true);
     expect(result.items).toEqual([]);
     const monk = (await getGameState(handle.db, created.game.slug)).world.stages

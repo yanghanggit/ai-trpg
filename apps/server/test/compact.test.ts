@@ -76,7 +76,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
     expect(before.every((memory) => memory.contextUsageRatio === 0.5)).toBe(true);
 
     const service = new SummaryService();
-    const results = await compactAllMemories(handle.db, created.game.slug, { service });
+    const results = await compactAllMemories(handle.db, created.game.slug, service);
     expect(results).toHaveLength(6);
     expect(results.every((result) => result.skipped === false)).toBe(true);
     expect(service.calls).toBe(6);
@@ -126,7 +126,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
       handle.db,
       created.game.slug,
       { ownerType: "actor", ref: "守烬人" },
-      { service },
+      service,
     );
     expect(service.inputs[0]).toContain("### 当时");
     expect(service.inputs[0]).not.toMatch(/^# 当时/m);
@@ -170,7 +170,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
       handle.db,
       created.game.slug,
       { ownerType: "actor", ref: "守烬人" },
-      { service },
+      service,
     );
 
     expect(result.skipped).toBe(false);
@@ -233,7 +233,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
       handle.db,
       created.game.slug,
       { ownerType: "actor", ref: "守烬人" },
-      { service: new SummaryService() },
+      new SummaryService(),
     );
 
     expect(result.pinnedCount).toBe(8);
@@ -274,12 +274,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
     );
     const service = new SummaryService("压缩摘要：你记得提灯修士来过。");
     await expect(
-      compactMemory(
-        handle.db,
-        created.game.slug,
-        { ownerType: "actor", ref: "守烬人" },
-        { service },
-      ),
+      compactMemory(handle.db, created.game.slug, { ownerType: "actor", ref: "守烬人" }, service),
     ).rejects.toThrow(/未认知的真名/);
 
     const after = (await getGameMemories(handle.db, created.game.id)).find(
@@ -311,7 +306,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
       handle.db,
       created.game.slug,
       { ownerType: "actor", ref: "守烬人" },
-      { service },
+      service,
     );
     expect(first.skipped).toBe(false);
 
@@ -335,7 +330,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
       handle.db,
       created.game.slug,
       { ownerType: "actor", ref: "守烬人" },
-      { service },
+      service,
     );
     expect(second.skipped).toBe(false);
 
@@ -371,7 +366,8 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
       handle.db,
       created.game.slug,
       { ownerType: "actor", ref: "守烬人" },
-      { service, minRatio: 0.5 },
+      service,
+      { minRatio: 0.5 },
     );
     expect(result.skipped).toBe(true);
     expect(result.reason).toContain("低于阈值");

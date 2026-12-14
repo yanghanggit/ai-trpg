@@ -1,12 +1,13 @@
 import type { Database } from "../../../db/pool";
+import type { ChatCompletionService } from "../../../llm/protocol";
 import { ACTION_SUMMARIES } from "../../actions";
 import { GameError } from "../../errors";
 import type { ActorState } from "../../kernel/types";
 import { isAlive } from "../../lookup";
-import { loadMemoryTarget } from "../bypass";
+import { loadMemoryTarget, type MemoryRenderOptions } from "../bypass";
 import { inferCondition } from "./run";
 import { CONDITION_RULES } from "./tool";
-import type { ConditionOptions, ConditionOutcome } from "./types";
+import type { ConditionOutcome } from "./types";
 
 /** `death` 的情景条件：把死亡造成的可见状态写成一段事实。 */
 export function buildConditionInput(actor: ActorState, cause: string | null): string {
@@ -52,11 +53,12 @@ export async function writeCondition(
   gameRef: string,
   actorRef: string,
   cause: string | null,
-  options: ConditionOptions,
+  service: ChatCompletionService,
+  options: MemoryRenderOptions = {},
 ): Promise<ConditionOutcome> {
   const target = await loadMemoryTarget(db, gameRef, actorRef);
   if (isAlive(target.actor)) {
     throw new GameError("invalid_state", `actor 未死亡: ${target.actor.name}`);
   }
-  return inferCondition(db, target, buildConditionInput(target.actor, cause), options);
+  return inferCondition(db, target, buildConditionInput(target.actor, cause), service, options);
 }

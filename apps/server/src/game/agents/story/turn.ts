@@ -1,5 +1,6 @@
 import { createTurnTrace, traceEvent } from "../../../debug/trace";
 import { agentLoop, DEFAULT_ERROR_RETRIES } from "../../../llm";
+import type { ChatCompletionService } from "../../../llm/protocol";
 import { DEFAULT_STORY_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
 import { getGameState } from "../../game-state";
@@ -30,7 +31,8 @@ function memoryKey(ownerType: string, name: string): string {
 export async function runStory(
   db: Parameters<typeof getGameMemories>[0],
   gameRef: string,
-  options: StoryOptions,
+  service: ChatCompletionService,
+  options: StoryOptions = {},
 ): Promise<StoryResult> {
   const state = await getGameState(db, gameRef);
   const memories = await getGameMemories(db, state.game.id);
@@ -58,7 +60,7 @@ export async function runStory(
     tools: [listMemoriesTool, readMemoryTool, readEventsTool, submitStoryTool],
     terminalTools: [submitStoryTool],
     maxRounds: options.maxRounds ?? DEFAULT_STORY_MAX_ROUNDS,
-    service: options.service,
+    service,
     errorRetries: DEFAULT_ERROR_RETRIES,
     ...(options.logger ? { logger: options.logger } : {}),
     ...(trace ? { trace } : {}),

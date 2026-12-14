@@ -97,8 +97,7 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
     ]);
 
     const service = new KnowledgeService();
-    const result = await runAgentTurn(handle.db, created.game.slug, "奥德里克", {
-      service,
+    const result = await runAgentTurn(handle.db, created.game.slug, "奥德里克", service, {
       knowledgeProvider: provider,
     });
     expect(result.ok).toBe(true);
