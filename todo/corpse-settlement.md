@@ -1,9 +1,5 @@
 # 尸体收尾
 
-## 缺陷
-
-- 收尾仍不认领：`settleCorpseTask` 跑前不复查 `status`，`markCorpseTaskFinished` 也不带 `status='pending'` 条件，直驱补跑与作业同时收一具尸体时掉落仍会写两份。请求面已经不会同步收尾，这条只剩「混用驱动面」一种触发方式。
-
 ## 语义待定
 
 - `settleDeaths` 只回报本次宣布的；第二步扫出的「已宣布未收尾」补跑完不进报告、不打日志。没给 `service` 时那圈循环也是空转。
@@ -33,4 +29,3 @@
 - 术语表没有 `work`：`DeathWork` / `runCorpseWork` 指「一次收尾的产物」，与 `job` 同形不同物，要么登记，要么改成一个不与 job 混淆的名字。
 - 术语表写「`task` 只指 `corpse_tasks`」，但 `dev/prompt-sites.ts` 的 `task` 字段指 prompt 的任务段：改成限定说法，两边各自说清。
 - `src/jobs/types.ts` 开头解释旧系统 `task` 的那段，容易被读成现行概念：注明只是历史原因，或压掉。
-- 驱动面只写在文档里，代码不拦：定要不要检测「同一局同时被直驱与请求面推进」。
