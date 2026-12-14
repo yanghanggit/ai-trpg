@@ -13,13 +13,16 @@ import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameState } from "../src/game";
 import {
   APPEARANCE_QUEUE,
+  cancelTurnJob,
   createTurnJobRegistry,
   enqueueAppearanceJobs,
   listTurnJobs,
+  readTurnJob,
 } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { BlockingService } from "./blocking-service";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -97,5 +100,42 @@ describe.skipIf(!testDatabaseUrl)("appearance jobs", () => {
       .filter((actor) => actor.name === "守烬人" || actor.name === "缄默抄经人")
       .map((actor) => actor.appearance.text);
     expect(appearances).toEqual(["维护重推后的样子。", "维护重推后的样子。"]);
+  });
+
+  it("执行中取消：中断模型调用，外观保持原样", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "外观作业取消局",
+      world: TEST_WORLD,
+    });
+    const appearanceOf = async (): Promise<string | undefined> =>
+      (await getGameState(handle.db, created.game.slug)).world.stages
+        .flatMap((stage) => stage.actors)
+        .find((actor) => actor.name === "守烬人")?.appearance.text;
+    const before = await appearanceOf();
+
+    const [job] = await enqueueAppearanceJobs(handle.db, created.game.slug, ["守烬人"]);
+    if (job === undefined) {
+      throw new Error("没有入队的外观作业");
+    }
+    const service = new BlockingService();
+    const worker = new JobWorker({
+      store: new JobStore(handle.db),
+      registry: createTurnJobRegistry({
+        db: () => handle.db,
+        services: () => ({ service, inferenceService: service }),
+      }),
+      queues: [APPEARANCE_QUEUE],
+      cancelPollIntervalMs: 10,
+    });
+    const running = worker.runOnce();
+    await service.isStarted;
+
+    await cancelTurnJob(handle.db, created.game.slug, job.jobId);
+    expect(await running).toBe(1);
+
+    const view = await readTurnJob(handle.db, created.game.slug, job.jobId);
+    expect(view).toMatchObject({ status: "canceled", errorCode: "job_canceled" });
+    expect(await appearanceOf()).toEqual(before);
   });
 });

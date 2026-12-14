@@ -14,6 +14,7 @@ import {
   settleCorpse,
 } from "../../game";
 import { addActorMaterials, type MaterialDrop } from "../../game/persistence/items";
+import { JobCanceledError } from "../../jobs";
 import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
 import {
@@ -30,6 +31,8 @@ export type CorpseTaskOptions = {
   trace?: TraceContext;
   /** 掉落判定；不给用 `inferCorpseDrops`，`null` 关掉。 */
   drop?: DropBehavior | null;
+  /** 段与段之间的取消检查：被撤了就抛。推理层会把异常记成失败，所以取消只在这里生效。 */
+  checkCancel?: () => void;
 };
 
 /** 一次收尾的产物；`settlement` 不出现表示没有跑推理。 */
@@ -80,12 +83,14 @@ async function settleCorpsePhases(
   const actorName = task.actorName;
   const cause = task.cause;
   const settlement: CorpseSettlement = { dropped: [] };
+  const checkCancel = options.checkCancel ?? (() => undefined);
   const subPhase = {
     service: options.service,
     ...(options.logger ? { logger: options.logger } : {}),
     ...(options.trace ? { trace: options.trace } : {}),
   };
 
+  checkCancel();
   try {
     const corpse = await settleCorpse(db, gameId, actorName, { ...subPhase, cause });
     if (corpse.conditionFailure !== undefined) {
@@ -99,6 +104,9 @@ async function settleCorpsePhases(
     }
     await reportPhase(options.trace, "appearance", actorName, corpse.corpseAppearanceFailure);
   } catch (error) {
+    if (isCanceled(error)) {
+      throw error;
+    }
     settlement.corpseAppearanceFailure = describeError(error);
     options.logger?.warn(
       `尸体收尾失败: ${actorName}（${settlement.corpseAppearanceFailure}）`,
@@ -107,6 +115,7 @@ async function settleCorpsePhases(
     await reportPhase(options.trace, "appearance", actorName, settlement.corpseAppearanceFailure);
   }
 
+  checkCancel();
   const drop = options.drop === undefined ? inferCorpseDrops : options.drop;
   // `droppedAt` 已写：这一步做过了，补跑不再重写背包。
   if (drop === null || task.droppedAt !== null) {
@@ -114,6 +123,7 @@ async function settleCorpsePhases(
   }
   try {
     const outcome = await drop(db, gameId, actorName, dropOptionsOf(subPhase));
+    checkCancel();
     if (!outcome.ok) {
       const failure = outcome.reason ?? "未生成掉落";
       settlement.dropFailure = failure;
@@ -130,6 +140,9 @@ async function settleCorpsePhases(
     settlement.dropped = written;
     await reportPhase(options.trace, "drop", actorName, undefined, { items: written });
   } catch (error) {
+    if (isCanceled(error)) {
+      throw error;
+    }
     settlement.dropFailure = describeError(error);
     options.logger?.warn(`尸体掉落失败: ${actorName}（${settlement.dropFailure}）`, error);
     await reportPhase(options.trace, "drop", actorName, settlement.dropFailure);
@@ -138,9 +151,16 @@ async function settleCorpsePhases(
 }
 
 /**
- * 写掉落：材料、版本号与「掉落已写」的标记在同一个事务里。
+ * 取消不是阶段失败：抛给作业层落成 `canceled`。
+ */
+function isCanceled(error: unknown): boolean {
+  return error instanceof JobCanceledError;
+}
+
+/**
+ * 写掉落：材料、版本号与 `dropped_at` 在同一个事务里。
  *
- * 返回写进去的材料名；标记已被别人抢走时返回 null（不进任何东西）。
+ * 返回写进去的材料名；标记被抢走时返回 null，什么都不写。
  */
 async function writeDrops(
   db: Database,

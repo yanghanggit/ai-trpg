@@ -36,6 +36,7 @@ import {
 import { DEMO_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { BlockingService } from "./blocking-service";
 import { createGameWithoutSeat } from "./engine-game";
 import { TEST_WORLD } from "./test-world";
 
@@ -98,38 +99,6 @@ class EmptyPlanService implements ChatCompletionService {
       finishReason: "tool_calls",
       toolCalls,
     });
-  }
-}
-
-/**
- * 一直卡在模型调用上，直到信号被掐断：用来验证「执行中取消」真的中断了等待，
- * 而不是干等它自己返回。
- */
-class BlockingService implements ChatCompletionService {
-  started = false;
-  private notifyStarted: (() => void) | undefined;
-  readonly isStarted = new Promise<void>((resolve) => {
-    this.notifyStarted = resolve;
-  });
-
-  async complete(
-    request: Parameters<ChatCompletionService["complete"]>[0],
-  ): Promise<ChatCompletionResult> {
-    this.started = true;
-    this.notifyStarted?.();
-    const signal = request.signal;
-    if (signal === undefined) {
-      throw new Error("阻塞服务需要取消信号");
-    }
-    await new Promise<never>((_, reject) => {
-      if (signal.aborted) {
-        reject(signal.reason);
-        return;
-      }
-      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
-    });
-    // 上面永远 reject；这行只为满足返回类型。
-    throw new Error("不可达");
   }
 }
 

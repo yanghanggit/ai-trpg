@@ -7,9 +7,16 @@
 
 import { z } from "zod";
 import type { Database } from "../../db/pool";
-import { findAnnouncedCorpseTask, getGameMeta, listCorpseTasks } from "../../game";
 import {
+  findAnnouncedCorpseTask,
+  getGameMeta,
+  listCorpseTasks,
+  markCorpseTaskFinished,
+} from "../../game";
+import {
+  ACTIVE_JOB_STATUSES,
   defineJob,
+  JobCanceledError,
   type JobContext,
   type JobDefinition,
   JobSerializationConflictError,
@@ -17,6 +24,7 @@ import {
   JobStore,
   toJsonValue,
 } from "../../jobs";
+import { cancelWindow } from "../cancel";
 import type { TurnServices } from "../services";
 import { settleCorpseTask } from "./task";
 
@@ -70,11 +78,23 @@ async function runCorpseJob(
     // 已被别的路径收尾，或任务已结束：这不是作业失败。
     return { ok: true };
   }
-  const settled = await settleCorpseTask(db, payload.gameId, task, {
-    service: services.inferenceService,
-    ...(services.logger === undefined ? {} : { logger: services.logger }),
-    drop: services.drop,
-  });
+  const window = cancelWindow(context);
+  await window.recheck();
+  let settled: Awaited<ReturnType<typeof settleCorpseTask>>;
+  try {
+    settled = await settleCorpseTask(db, payload.gameId, task, {
+      service: window.wrap(services.inferenceService),
+      ...(services.logger === undefined ? {} : { logger: services.logger }),
+      drop: services.drop,
+      checkCancel: window.throwIfCanceled,
+    });
+  } catch (error) {
+    if (error instanceof JobCanceledError) {
+      // 取消就是放弃这次收尾：留终态，别留一行没人推的待收尾。
+      await markCorpseTaskFinished(db, task.id, { error: "已取消" });
+    }
+    throw error;
+  }
   services.logger?.info("收尾作业完成", {
     gameId: payload.gameId,
     actorId: payload.actorId,
@@ -110,7 +130,7 @@ export async function enqueueCorpseJob(
 /**
  * 入队已宣布的收尾：一个死者一个作业，`actors` 空表示这一局所有人。
  *
- * 入过队的不再推——收尾至多一次，作业失败也不重跑。返回真正新入队的那些。
+ * 已有活跃作业的跳过；撤销或失败的作业不挡补跑。返回真正新入队的那些。
  */
 export async function enqueueCorpseTasks(
   db: Database,
@@ -120,9 +140,13 @@ export async function enqueueCorpseTasks(
   const game = await getGameMeta(db, gameRef);
   const wanted = new Set(actors);
   const queued = new Set(
-    (await new JobStore(db).listRecords({ gameId: game.id, kinds: [CORPSE_JOB] })).map(
-      (record) => record.serializationKey,
-    ),
+    (
+      await new JobStore(db).listRecords({
+        gameId: game.id,
+        kinds: [CORPSE_JOB],
+        statuses: [...ACTIVE_JOB_STATUSES],
+      })
+    ).map((record) => record.serializationKey),
   );
   const jobs: JobSnapshot[] = [];
   const tasks = await listCorpseTasks(db, game.id, { includeFinished: false, announcedOnly: true });

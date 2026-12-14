@@ -17,6 +17,7 @@ import {
   JobStore,
   toJsonValue,
 } from "../jobs";
+import { cancelWindow } from "./cancel";
 import { advanceAppearance } from "./play";
 import type { TurnServices } from "./services";
 
@@ -74,15 +75,20 @@ async function runAppearanceJob(
     throw new GameError("not_found", `actor 不存在: ${payload.actorId}`);
   }
   const services = deps.services();
+  const window = cancelWindow(context);
+  await window.recheck();
   const { results } = await advanceAppearance(
     db,
     payload.gameId,
     { actors: [actor.name] },
     {
-      service: services.service,
+      service: window.wrap(services.service),
       ...(services.logger === undefined ? {} : { logger: services.logger }),
     },
   );
+  // 写完了：确认没被撤再关窗，晚到的取消不再改判。
+  window.throwIfCanceled();
+  window.close();
   const result = results[0];
   return {
     ok: result?.ok ?? false,

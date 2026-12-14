@@ -141,9 +141,7 @@ export async function ensureCorpseTask(
 }
 
 /**
- * 认领「掉落已经写过」：命中返回 true。
- *
- * 与材料同一次事务：补跑据此跳过掉落，不会重复写进背包。
+ * 认领掉落：命中返回 true。与材料同一次事务，补跑据此跳过。
  */
 export async function markCorpseTaskDropped(
   executor: Executor,

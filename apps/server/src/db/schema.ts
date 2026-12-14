@@ -677,7 +677,7 @@ export const corpseTasks = pgTable(
     /** 致死动作种类；情景条件按它还原死因，作业路径也读它。 */
     cause: text("cause"),
     status: text("status").$type<CorpseTaskStatus>().notNull().default("pending"),
-    /** 掉落这一步写进背包的时刻；与材料同一次事务，补跑据此不重写。 */
+    /** 掉落写进背包的时刻；与材料同一次事务。 */
     droppedAt: timestamp("dropped_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     error: text("error"),

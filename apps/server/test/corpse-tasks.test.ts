@@ -22,17 +22,21 @@ import {
 import { DEATH_SENTENCE } from "../src/game/kernel/observation-text";
 import {
   CORPSE_QUEUE,
+  cancelTurnJob,
   createActionOrderOp,
   createTurnJobRegistry,
   declareDeathsAfterAction,
+  enqueueCorpseTasks,
   listTurnJobs,
   readGameGraph,
+  readTurnJob,
   settleDeaths,
   submitPlayerAction,
 } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { BlockingService } from "./blocking-service";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -312,6 +316,87 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
     expect(corpse?.appearance.text).toContain("倒");
+  });
+
+  it("排队中撤销的收尾作业不挡住补跑入队", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "收尾作业撤销测试局",
+      world: TEST_WORLD,
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const monk = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
+    await declareDeathsAfterAction(handle.db, created.game.id, null);
+    const [job] = await enqueueCorpseTasks(handle.db, created.game.slug);
+    if (job === undefined) {
+      throw new Error("没有入队的收尾作业");
+    }
+
+    const canceled = await cancelTurnJob(handle.db, created.game.slug, job.jobId);
+    expect(canceled).toMatchObject({ ok: true, outcome: "canceled" });
+    // 撤销的是排队：任务行还在，补跑能把它捡回来重新入队。
+    expect(await listCorpseTasks(handle.db, created.game.id)).toMatchObject([
+      { actorName: "提灯修士", status: "pending" },
+    ]);
+    const requeued = await enqueueCorpseTasks(handle.db, created.game.slug);
+    expect(requeued).toHaveLength(1);
+    expect(requeued[0]?.jobId).not.toBe(job.jobId);
+
+    // 收尾队列是全局的：别把这条留给后面的用例。
+    const again = requeued[0];
+    if (again !== undefined) {
+      await cancelTurnJob(handle.db, created.game.slug, again.jobId);
+    }
+  });
+
+  it("收尾作业执行中被取消：模型调用中断，任务落终态", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "尸体收尾取消测试局",
+      world: TEST_WORLD,
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const monk = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
+    await declareDeathsAfterAction(handle.db, created.game.id, null);
+    const [job] = await enqueueCorpseTasks(handle.db, created.game.slug);
+    if (job === undefined) {
+      throw new Error("没有入队的收尾作业");
+    }
+
+    const service = new BlockingService();
+    const worker = new JobWorker({
+      store: new JobStore(handle.db),
+      registry: createTurnJobRegistry({
+        db: () => handle.db,
+        services: () => ({ service, inferenceService: service }),
+      }),
+      queues: [CORPSE_QUEUE],
+      cancelPollIntervalMs: 10,
+    });
+    const running = worker.runOnce();
+    await service.isStarted;
+
+    const requested = await cancelTurnJob(handle.db, created.game.slug, job.jobId);
+    expect(requested).toMatchObject({ ok: true, outcome: "requested" });
+    expect(await running).toBe(1);
+
+    const view = await readTurnJob(handle.db, created.game.slug, job.jobId);
+    expect(view).toMatchObject({ status: "canceled", errorCode: "job_canceled" });
+    // 取消就是放弃这次收尾：任务落终态，不留一行没人推的待收尾。
+    const [task] = await listCorpseTasks(handle.db, created.game.id);
+    expect(task).toMatchObject({ status: "failed", error: "已取消" });
   });
 
   it("掉落写过之后再补跑，不再写一份", async () => {

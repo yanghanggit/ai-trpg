@@ -24,7 +24,6 @@ import {
 import {
   ACTIVE_JOB_STATUSES,
   defineJob,
-  JobCanceledError,
   type JobContext,
   type JobDefinition,
   type JobProgress,
@@ -34,8 +33,8 @@ import {
   JobStore,
   toJsonValue,
 } from "../jobs";
-import { ChatCompletionRequest, type ChatCompletionService } from "../llm";
 import { APPEARANCE_JOB, appearanceJobDefinition } from "./appearance-jobs";
+import { cancelWindow } from "./cancel";
 import { CORPSE_JOB, corpseJobDefinition } from "./deaths";
 import {
   advanceAgentTurns,
@@ -404,13 +403,7 @@ async function runWorldRound(
   return { ok: result.ok, messageCursor: result.messageCursor };
 }
 
-/**
- * 取消守卫：可撤窗口到落账开始为止（`onStep("applying")` 关窗）。
- *
- * 窗口内每次模型调用前查信号，调用本身也带着信号，所以在等的那一发会被真正掐断；
- * 关窗那一刻直接问一次库，免得轮询间隔把最后一秒的取消吞掉。
- * 关窗后不再中断调用——增量推理在写事务之后，那里抛错会让已落账的回合看起来像失败。
- */
+/** 回合的取消窗口：`onStep("applying")` 关窗，关窗之后不再中断调用。 */
 type CancelGuard = {
   services: (services: TurnServices) => TurnServices;
   llm: (services: LlmServices) => LlmServices;
@@ -419,32 +412,13 @@ type CancelGuard = {
 };
 
 function cancelGuard(context: JobContext): CancelGuard {
-  let cancelable = true;
-
-  /** 窗口内的取消检查：被撤了就抛，原因就是信号的 `reason`。 */
-  const throwIfCanceled = (): void => {
-    if (!cancelable || !context.signal.aborted) {
-      return;
-    }
-    throw context.signal.reason instanceof Error ? context.signal.reason : new JobCanceledError();
-  };
-
-  const wrap = (service: ChatCompletionService): ChatCompletionService => ({
-    async complete(request) {
-      if (!cancelable) {
-        return service.complete(request);
-      }
-      throwIfCanceled();
-      return service.complete(new ChatCompletionRequest({ ...request, signal: context.signal }));
-    },
-  });
+  const window = cancelWindow(context);
 
   const onStep: TurnStepReporter = async (step, detail) => {
     if (step === "applying") {
-      // 关窗点：问一次库再关，否则「落账前刚点下的取消」会被轮询间隔吃掉。
-      await context.checkCancel();
-      throwIfCanceled();
-      cancelable = false;
+      await window.recheck();
+      window.throwIfCanceled();
+      window.close();
     }
     void context.reportProgress(step, detail);
   };
@@ -452,12 +426,12 @@ function cancelGuard(context: JobContext): CancelGuard {
   return {
     services: (services) => ({
       ...services,
-      service: wrap(services.service),
-      inferenceService: wrap(services.inferenceService),
+      service: window.wrap(services.service),
+      inferenceService: window.wrap(services.inferenceService),
       onStep,
     }),
-    llm: (services) => ({ ...services, service: wrap(services.service), onStep }),
-    throwIfCanceled,
+    llm: (services) => ({ ...services, service: window.wrap(services.service), onStep }),
+    throwIfCanceled: window.throwIfCanceled,
   };
 }
 
