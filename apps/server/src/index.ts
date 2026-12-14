@@ -19,10 +19,10 @@ const { db, pool, databaseUrl } = openDatabase();
  * 它只服务 SSE，不参与任何业务判断——推送丢了，客户端按游标重查就能补回来。
  * 在监听端口之前启动，客户端一连上来就能收到后续变更。
  */
-const broker = new JobChangeBroker({ databaseUrl, logger: jobLogger() });
+const broker = new JobChangeBroker(databaseUrl, { logger: jobLogger() });
 broker.start();
 
-const app = await buildApp({ env, db: () => db, broker });
+const app = await buildApp(env, () => db, { broker });
 
 /**
  * 局内作业在本进程里跑：入队与执行同一个部署单元，`dev` 一条命令就能推进回合。
@@ -30,14 +30,14 @@ const app = await buildApp({ env, db: () => db, broker });
  * 拆到独立进程（`pnpm job:worker`）是扩容选项，不是当前形态；无论哪种，串行键都在库里，
  * 同一局的回合不会并发。
  */
-const worker = new JobWorker({
-  store: new JobStore(db),
-  registry: createJobRegistry({
+const worker = new JobWorker(
+  new JobStore(db),
+  createJobRegistry({
     db: () => db,
     services: () => ({ service: DEEPSEEK_SERVICE, inferenceService: DEEPSEEK_SERVICE }),
   }),
-  logger: jobLogger(),
-});
+  { logger: jobLogger() },
+);
 
 void worker.start().catch((error: unknown) => {
   app.log.error(error, "局内作业 worker 退出");

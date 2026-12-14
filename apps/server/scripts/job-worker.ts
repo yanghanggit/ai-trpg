@@ -86,9 +86,7 @@ async function main(): Promise<void> {
     db: () => handle.db,
     services: () => ({ service: DEEPSEEK_SERVICE, inferenceService: DEEPSEEK_SERVICE }),
   });
-  const worker = new JobWorker({
-    store: new JobStore(handle.db),
-    registry,
+  const worker = new JobWorker(new JobStore(handle.db), registry, {
     ...(queues === undefined ? {} : { queues }),
     ...(concurrency !== undefined ? { concurrency } : {}),
     ...(pollIntervalMs !== undefined ? { pollIntervalMs } : {}),

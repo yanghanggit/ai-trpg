@@ -59,7 +59,7 @@ export async function batchComplete(
       const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
       return new ChatCompletionResult({
         request,
-        error: new ChatError(request.label, message, { kind: "api", cause: error }),
+        error: new ChatError(request.label, message, "api", { cause: error }),
       });
     } finally {
       release();

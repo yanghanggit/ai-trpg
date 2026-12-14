@@ -17,9 +17,10 @@ import type { ImageProvider } from "../types";
 import { createReplicateProvider } from "./replicate";
 
 /** 按当前代码支持情况构建全部 provider；新增供应商在这里追加一项。 */
-export function createImageProviders(): readonly ImageProvider[] {
+export function createImageProviders(): readonly [ImageProvider, ...ImageProvider[]] {
   return [createReplicateProvider()];
 }
 
 /** 全项目共用的默认 provider 集合：无状态，可并发复用。 */
-export const DEFAULT_IMAGE_PROVIDERS: readonly ImageProvider[] = createImageProviders();
+export const DEFAULT_IMAGE_PROVIDERS: readonly [ImageProvider, ...ImageProvider[]] =
+  createImageProviders();

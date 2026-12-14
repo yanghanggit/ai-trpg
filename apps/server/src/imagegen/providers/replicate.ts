@@ -257,9 +257,7 @@ function validateSpecs(): void {
       throw new ImageGenError(
         "provider",
         `模型目录配置错误: ${spec.id} 声明了档位但没有 resolutionKey`,
-        {
-          kind: "config",
-        },
+        "config",
       );
     }
     if (
@@ -269,14 +267,14 @@ function validateSpecs(): void {
       throw new ImageGenError(
         "provider",
         `模型目录配置错误: ${spec.id} 的默认档 ${spec.defaultResolution} 不在 resolutions 里`,
-        { kind: "config" },
+        "config",
       );
     }
     if (spec.maxInputImages !== undefined && !spec.imageInputsKey) {
       throw new ImageGenError(
         "provider",
         `模型目录配置错误: ${spec.id} 声明了输入图上限但不支持图生图`,
-        { kind: "config" },
+        "config",
       );
     }
   }
@@ -290,7 +288,7 @@ function getSpec(modelId: string): ModelSpec {
     throw new ImageGenError(
       "provider",
       `不支持的模型: ${modelId}（可用: ${MODELS.map((model) => model.id).join(", ")}）`,
-      { kind: "validation" },
+      "validation",
     );
   }
   return spec;
@@ -392,7 +390,7 @@ function resolveAspectRatio(
     throw new ImageGenError(
       "provider",
       `模型 ${spec.id} 不支持宽高比 ${ratio}（可用: ${allowed.join(", ")}）`,
-      { kind: "validation" },
+      "validation",
     );
   }
   return ratio;
@@ -415,16 +413,13 @@ async function inputReferenceToUrl(reference: string, upload: InputUploader): Pr
   const path = absoluteInputPath(reference);
   const mime = INPUT_MIME[extname(path).toLowerCase()];
   if (!mime) {
-    throw new ImageGenError("provider", `不支持的输入图片格式: ${reference}`, {
-      kind: "validation",
-    });
+    throw new ImageGenError("provider", `不支持的输入图片格式: ${reference}`, "validation");
   }
   let bytes: Buffer;
   try {
     bytes = await readFile(path);
   } catch (error) {
-    throw new ImageGenError("provider", `无法读取输入图片: ${path}`, {
-      kind: "validation",
+    throw new ImageGenError("provider", `无法读取输入图片: ${path}`, "validation", {
       cause: error,
     });
   }
@@ -432,7 +427,7 @@ async function inputReferenceToUrl(reference: string, upload: InputUploader): Pr
     throw new ImageGenError(
       "provider",
       `输入图片过大: ${path}（${bytes.length} 字节，上限 ${MAX_INPUT_FILE_BYTES}）`,
-      { kind: "validation" },
+      "validation",
     );
   }
   if (bytes.length > MAX_INLINE_INPUT_BYTES) {
@@ -464,7 +459,7 @@ function resolveResolution(
       allowed.length === 0
         ? `模型 ${spec.id} 不支持分辨档位`
         : `模型 ${spec.id} 不支持分辨档位 ${request.resolution}（可用: ${allowed.join(", ")}）`,
-      { kind: "validation" },
+      "validation",
     );
   }
   return request.resolution;
@@ -477,7 +472,7 @@ async function buildModelInput(
 ): Promise<BuiltInput> {
   const isEdit = (request.inputImages?.length ?? 0) > 0;
   if (isEdit && !spec.sources.includes("image_edit")) {
-    throw new ImageGenError("provider", `模型 ${spec.id} 不支持图生图`, { kind: "validation" });
+    throw new ImageGenError("provider", `模型 ${spec.id} 不支持图生图`, "validation");
   }
 
   const input: Record<string, unknown> = { prompt: request.prompt };
@@ -485,9 +480,7 @@ async function buildModelInput(
 
   if (request.negativePrompt !== undefined && request.negativePrompt !== "") {
     if (!spec.negativePromptKey) {
-      throw new ImageGenError("provider", `模型 ${spec.id} 不支持 negativePrompt`, {
-        kind: "validation",
-      });
+      throw new ImageGenError("provider", `模型 ${spec.id} 不支持 negativePrompt`, "validation");
     }
     input[spec.negativePromptKey] = request.negativePrompt;
     params.negativePrompt = request.negativePrompt;
@@ -495,9 +488,7 @@ async function buildModelInput(
 
   if (request.steps !== undefined) {
     if (!spec.stepsKey) {
-      throw new ImageGenError("provider", `模型 ${spec.id} 不支持 steps`, {
-        kind: "validation",
-      });
+      throw new ImageGenError("provider", `模型 ${spec.id} 不支持 steps`, "validation");
     }
     input[spec.stepsKey] = request.steps;
     params.steps = request.steps;
@@ -505,9 +496,7 @@ async function buildModelInput(
 
   if (request.guidance !== undefined) {
     if (!spec.guidanceKey) {
-      throw new ImageGenError("provider", `模型 ${spec.id} 不支持 guidance`, {
-        kind: "validation",
-      });
+      throw new ImageGenError("provider", `模型 ${spec.id} 不支持 guidance`, "validation");
     }
     input[spec.guidanceKey] = request.guidance;
     params.guidance = request.guidance;
@@ -515,9 +504,7 @@ async function buildModelInput(
 
   if (request.seed !== undefined) {
     if (!spec.seedKey) {
-      throw new ImageGenError("provider", `模型 ${spec.id} 不支持 seed`, {
-        kind: "validation",
-      });
+      throw new ImageGenError("provider", `模型 ${spec.id} 不支持 seed`, "validation");
     }
     input[spec.seedKey] = request.seed;
     params.seed = request.seed;
@@ -551,7 +538,7 @@ async function buildModelInput(
       throw new ImageGenError(
         "provider",
         `模型 ${spec.id} 不支持输出格式 ${request.outputFormat}`,
-        { kind: "validation" },
+        "validation",
       );
     }
     input[spec.outputFormatKey] = request.outputFormat;
@@ -565,14 +552,14 @@ async function buildModelInput(
   const providerOptions: Record<string, ImageParamValue> = {};
   for (const [key, value] of Object.entries(request.providerOptions ?? {})) {
     if (RESERVED_INPUT_KEYS.has(key)) {
-      throw new ImageGenError("provider", `providerOptions 不能覆盖保留字段: ${key}`, {
-        kind: "validation",
-      });
+      throw new ImageGenError("provider", `providerOptions 不能覆盖保留字段: ${key}`, "validation");
     }
     if (!extraInputs.has(key)) {
-      throw new ImageGenError("provider", `模型 ${spec.id} 不支持 providerOptions.${key}`, {
-        kind: "validation",
-      });
+      throw new ImageGenError(
+        "provider",
+        `模型 ${spec.id} 不支持 providerOptions.${key}`,
+        "validation",
+      );
     }
     input[key] = value;
     providerOptions[key] = value;
@@ -587,20 +574,18 @@ async function buildModelInput(
   const images = request.inputImages ?? [];
   if (images.length > 0) {
     if (!spec.imageInputsKey) {
-      throw new ImageGenError("provider", `模型 ${spec.id} 不支持图生图`, {
-        kind: "validation",
-      });
+      throw new ImageGenError("provider", `模型 ${spec.id} 不支持图生图`, "validation");
     }
     if (spec.imageInputsMode === "single" && images.length > 1) {
-      throw new ImageGenError("provider", `模型 ${spec.id} 只接受一张输入图片`, {
-        kind: "validation",
-      });
+      throw new ImageGenError("provider", `模型 ${spec.id} 只接受一张输入图片`, "validation");
     }
     const limit = maxInputImagesOf(spec);
     if (images.length > limit) {
-      throw new ImageGenError("provider", `模型 ${spec.id} 最多接受 ${limit} 张输入图片`, {
-        kind: "validation",
-      });
+      throw new ImageGenError(
+        "provider",
+        `模型 ${spec.id} 最多接受 ${limit} 张输入图片`,
+        "validation",
+      );
     }
     const urls = await Promise.all(
       images.map((reference) => inputReferenceToUrl(reference, upload)),
@@ -631,15 +616,12 @@ function asString(value: unknown): string | undefined {
 
 function parsePrediction(value: unknown): Prediction {
   if (!isRecord(value)) {
-    throw new ImageGenError("provider", "预测响应不是对象", { kind: "api" });
+    throw new ImageGenError("provider", "预测响应不是对象", "api");
   }
   const id = asString(value.id);
   const status = asString(value.status);
   if (!id || !status) {
-    throw new ImageGenError("provider", "预测响应缺少 id / status", {
-      kind: "api",
-      details: value,
-    });
+    throw new ImageGenError("provider", "预测响应缺少 id / status", "api", { details: value });
   }
   const urls = isRecord(value.urls) ? value.urls : {};
   return {
@@ -707,8 +689,8 @@ function predictionFailure(prediction: Prediction): ImageGenError {
   return new ImageGenError(
     "provider",
     `预测 ${prediction.id} 失败（${prediction.status}）${detail ? `: ${detail}` : ""}`,
+    "model",
     {
-      kind: "model",
       details: {
         predictionId: prediction.id,
         status: prediction.status,
@@ -781,7 +763,7 @@ export class ReplicateProvider implements ImageProvider {
   private getApiToken(): string {
     const token = this.apiToken ?? process.env[API_TOKEN_ENV];
     if (!token || token.trim().length === 0) {
-      throw new ImageGenError("provider", `${API_TOKEN_ENV} 未配置`, { kind: "config" });
+      throw new ImageGenError("provider", `${API_TOKEN_ENV} 未配置`, "config");
     }
     return token;
   }
@@ -809,17 +791,17 @@ export class ReplicateProvider implements ImageProvider {
       } catch {
         // 非 JSON 错误体保留原文。
       }
-      throw new ImageGenError(label, `HTTP ${response.status}${detail ? `: ${detail}` : ""}`, {
-        kind: "api",
-        statusCode: response.status,
-        details: text.slice(0, 2_000),
-      });
+      throw new ImageGenError(
+        label,
+        `HTTP ${response.status}${detail ? `: ${detail}` : ""}`,
+        "api",
+        { statusCode: response.status, details: text.slice(0, 2_000) },
+      );
     }
     try {
       return JSON.parse(text) as unknown;
     } catch (error) {
-      throw new ImageGenError(label, "响应不是合法 JSON", {
-        kind: "api",
+      throw new ImageGenError(label, "响应不是合法 JSON", "api", {
         statusCode: response.status,
         cause: error,
         details: text.slice(0, 2_000),
@@ -837,8 +819,7 @@ export class ReplicateProvider implements ImageProvider {
         signal: AbortSignal.timeout(15_000),
       });
     } catch (error) {
-      throw new ImageGenError("provider", `连接失败: ${String(error)}`, {
-        kind: "connection",
+      throw new ImageGenError("provider", `连接失败: ${String(error)}`, "connection", {
         cause: error,
       });
     }
@@ -856,8 +837,7 @@ export class ReplicateProvider implements ImageProvider {
   ): Promise<ProviderGeneration> {
     const parsed = imageGenerationRequestSchema.safeParse(request);
     if (!parsed.success) {
-      throw new ImageGenError("provider", "生成请求校验失败", {
-        kind: "validation",
+      throw new ImageGenError("provider", "生成请求校验失败", "validation", {
         details: parsed.error.issues,
       });
     }
@@ -873,8 +853,7 @@ export class ReplicateProvider implements ImageProvider {
     const completed = await this.waitForPrediction(prediction, options.signal);
     const urls = outputUrls(completed.output);
     if (urls.length === 0) {
-      throw new ImageGenError("provider", `预测 ${completed.id} 成功但没有图片输出`, {
-        kind: "model",
+      throw new ImageGenError("provider", `预测 ${completed.id} 成功但没有图片输出`, "model", {
         details: { predictionId: completed.id, status: completed.status },
       });
     }
@@ -917,8 +896,7 @@ export class ReplicateProvider implements ImageProvider {
     } catch (error) {
       const name = error instanceof Error ? error.name : "";
       const kind = name === "TimeoutError" || name === "AbortError" ? "timeout" : "connection";
-      throw new ImageGenError("provider", `上传输入图片失败: ${path}（${String(error)}）`, {
-        kind,
+      throw new ImageGenError("provider", `上传输入图片失败: ${path}（${String(error)}）`, kind, {
         cause: error,
       });
     }
@@ -926,8 +904,7 @@ export class ReplicateProvider implements ImageProvider {
     const body = await this.readJson(response, "provider");
     const url = isRecord(body) && isRecord(body.urls) ? asString(body.urls.get) : undefined;
     if (!url) {
-      throw new ImageGenError("provider", `上传输入图片失败: ${path}（响应缺少 urls.get）`, {
-        kind: "api",
+      throw new ImageGenError("provider", `上传输入图片失败: ${path}（响应缺少 urls.get）`, "api", {
         details: body,
       });
     }
@@ -943,7 +920,7 @@ export class ReplicateProvider implements ImageProvider {
     const [modelPath = "", version] = spec.ref.split(":");
     const segments = modelPath.split("/");
     if (segments.length !== 2 || segments.some((segment) => segment.length === 0)) {
-      throw new ImageGenError("provider", `模型引用非法: ${spec.ref}`, { kind: "config" });
+      throw new ImageGenError("provider", `模型引用非法: ${spec.ref}`, "config");
     }
 
     const endpoint =
@@ -973,10 +950,7 @@ export class ReplicateProvider implements ImageProvider {
     } catch (error) {
       const name = error instanceof Error ? error.name : "";
       const kind = name === "TimeoutError" || name === "AbortError" ? "timeout" : "connection";
-      throw new ImageGenError("provider", `提交预测失败: ${String(error)}`, {
-        kind,
-        cause: error,
-      });
+      throw new ImageGenError("provider", `提交预测失败: ${String(error)}`, kind, { cause: error });
     }
 
     return parsePrediction(await this.readJson(response, "provider"));
@@ -998,10 +972,12 @@ export class ReplicateProvider implements ImageProvider {
         return prediction;
       }
       if (performance.now() >= deadline) {
-        throw new ImageGenError("provider", `预测 ${prediction.id} 超时（${prediction.status}）`, {
-          kind: "timeout",
-          details: { predictionId: prediction.id, status: prediction.status },
-        });
+        throw new ImageGenError(
+          "provider",
+          `预测 ${prediction.id} 超时（${prediction.status}）`,
+          "timeout",
+          { details: { predictionId: prediction.id, status: prediction.status } },
+        );
       }
 
       const pollUrl =
@@ -1009,8 +985,7 @@ export class ReplicateProvider implements ImageProvider {
       try {
         await delay(this.pollIntervalMs, undefined, { signal });
       } catch (error) {
-        throw new ImageGenError("provider", `等待预测时被取消: ${String(error)}`, {
-          kind: "timeout",
+        throw new ImageGenError("provider", `等待预测时被取消: ${String(error)}`, "timeout", {
           cause: error,
         });
       }
@@ -1030,8 +1005,7 @@ export class ReplicateProvider implements ImageProvider {
       } catch (error) {
         const name = error instanceof Error ? error.name : "";
         const kind = name === "TimeoutError" || name === "AbortError" ? "timeout" : "connection";
-        throw new ImageGenError("provider", `轮询预测失败: ${String(error)}`, {
-          kind,
+        throw new ImageGenError("provider", `轮询预测失败: ${String(error)}`, kind, {
           cause: error,
         });
       }

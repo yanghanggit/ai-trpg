@@ -7,6 +7,7 @@ import {
   ImageGenError,
   type ImageGenerationRequest,
   ImageGenerationService,
+  type ImageGenerationServiceOptions,
   type ImageModelCapabilities,
   type ImageModelInfo,
   type ImageParamValue,
@@ -76,7 +77,7 @@ class FakeProvider implements ImageProvider {
   async generate(request: ImageGenerationRequest): Promise<ProviderGeneration> {
     this.requests.push(request);
     if (request.prompt.includes("bad")) {
-      throw new ImageGenError("fake", "预测失败", { kind: "model" });
+      throw new ImageGenError("fake", "预测失败", "model");
     }
     const params: Record<string, ImageParamValue> = {
       aspectRatio: request.aspectRatio ?? "1:1",
@@ -115,13 +116,12 @@ function imageResponse(): Response {
 
 async function makeService(
   options: {
-    providers?: readonly ImageProvider[];
-    config?: ConstructorParameters<typeof ImageGenerationService>[0]["config"];
+    providers?: readonly [ImageProvider, ...ImageProvider[]];
+    config?: ImageGenerationServiceOptions["config"];
   } = {},
 ): Promise<{ service: ImageGenerationService; store: ImageAssetStore }> {
   const store = new ImageAssetStore({ dir: await temporaryDir() });
-  const service = new ImageGenerationService({
-    providers: options.providers ?? [new FakeProvider()],
+  const service = new ImageGenerationService(options.providers ?? [new FakeProvider()], {
     store,
     fetch: async () => imageResponse(),
     ...(options.config ? { config: options.config } : {}),
@@ -274,10 +274,6 @@ describe("ImageGenerationService", () => {
       kind: "validation",
     });
     expect(provider.requests).toHaveLength(0);
-  });
-
-  it("requires at least one provider", () => {
-    expect(() => new ImageGenerationService({})).toThrow(/至少需要注册一个 provider/);
   });
 
   it("lists and reads stored assets", async () => {

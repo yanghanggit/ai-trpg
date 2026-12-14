@@ -22,6 +22,6 @@ function poolMax(): number {
 
 export function openDatabase(databaseUrlName = "DATABASE_URL"): DatabaseHandle {
   const databaseUrl = requireDatabaseUrl(databaseUrlName);
-  const pool = createDbPool({ connectionString: databaseUrl, max: poolMax() });
+  const pool = createDbPool(databaseUrl, { max: poolMax() });
   return { databaseUrl, pool, db: createDatabase(pool) };
 }

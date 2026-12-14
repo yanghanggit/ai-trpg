@@ -35,7 +35,7 @@ import { ROOT_ENV_FILE } from "../src/env";
 const SERVER_ROOT = join(import.meta.dirname, "..");
 const REPO_ROOT = join(SERVER_ROOT, "../..");
 
-type Options = {
+type Args = {
   since?: string;
   dir: string;
   model: string;
@@ -53,7 +53,7 @@ function option(name: string): string | undefined {
   return index < 0 ? undefined : process.argv[index + 1];
 }
 
-function parseOptions(): Options {
+function parseOptions(): Args {
   const batch = Number(option("--batch") ?? DEFAULT_AUDIT_BATCH_SIZE);
   return {
     since: option("--since"),

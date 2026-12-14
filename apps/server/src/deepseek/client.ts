@@ -388,7 +388,7 @@ export class DeepSeekClient {
   ): ChatCompletionResult {
     return new ChatCompletionResult({
       request,
-      error: new ChatError(request.label, message, { kind, statusCode, cause, details }),
+      error: new ChatError(request.label, message, kind, { statusCode, cause, details }),
       elapsedMs: performance.now() - startedAt,
     });
   }

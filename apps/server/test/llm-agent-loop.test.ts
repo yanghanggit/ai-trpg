@@ -367,7 +367,7 @@ describe("agentLoop", () => {
       index === 0
         ? new ChatCompletionResult({
             request,
-            error: new ChatError(request.label, "boom", { kind: "timeout" }),
+            error: new ChatError(request.label, "boom", "timeout"),
           })
         : completion(request, { content: "recovered" }),
     );
@@ -385,7 +385,7 @@ describe("agentLoop", () => {
       index < 2
         ? new ChatCompletionResult({
             request,
-            error: new ChatError(request.label, "timeout", { kind: "timeout" }),
+            error: new ChatError(request.label, "timeout", "timeout"),
           })
         : completion(request, { content: "recovered" }),
     );
@@ -406,7 +406,7 @@ describe("agentLoop", () => {
       (request) =>
         new ChatCompletionResult({
           request,
-          error: new ChatError(request.label, "unauthorized", { kind: "api", statusCode: 401 }),
+          error: new ChatError(request.label, "unauthorized", "api", { statusCode: 401 }),
         }),
     );
 
@@ -424,7 +424,7 @@ describe("agentLoop", () => {
       (request) =>
         new ChatCompletionResult({
           request,
-          error: new ChatError(request.label, "timeout", { kind: "timeout" }),
+          error: new ChatError(request.label, "timeout", "timeout"),
         }),
     );
 

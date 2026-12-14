@@ -22,8 +22,6 @@ const MIN_RECLAIM_INTERVAL_MS = 30_000;
 const MAX_ERROR_LENGTH = 16_000;
 
 export type JobWorkerOptions = {
-  store: JobStore;
-  registry: JobRegistry;
   /** 监听的队列；省略即注册表里出现过的全部队列。 */
   queues?: readonly string[];
   /** 同时执行的作业数，默认 2。 */
@@ -92,13 +90,13 @@ export class JobWorker {
   private stopping = false;
   private started = false;
 
-  constructor(options: JobWorkerOptions) {
-    this.store = options.store;
-    this.registry = options.registry;
+  constructor(store: JobStore, registry: JobRegistry, options: JobWorkerOptions = {}) {
+    this.store = store;
+    this.registry = registry;
     this.queues =
       options.queues && options.queues.length > 0
         ? [...new Set(options.queues)]
-        : options.registry.queues();
+        : registry.queues();
     this.concurrency = options.concurrency ?? DEFAULT_CONCURRENCY;
     this.pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
     this.staleAfterMs = options.staleAfterMs ?? DEFAULT_STALE_AFTER_MS;

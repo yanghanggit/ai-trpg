@@ -5,18 +5,15 @@ import * as schema from "./schema";
 export type Database = NodePgDatabase<typeof schema>;
 
 export type DbPoolOptions = {
-  connectionString: string;
   max?: number;
   statementTimeoutMs?: number;
   connectionTimeoutMs?: number;
 };
 
-export function createDbPool({
-  connectionString,
-  max = 10,
-  statementTimeoutMs = 10_000,
-  connectionTimeoutMs = 5_000,
-}: DbPoolOptions): Pool {
+export function createDbPool(
+  connectionString: string,
+  { max = 10, statementTimeoutMs = 10_000, connectionTimeoutMs = 5_000 }: DbPoolOptions = {},
+): Pool {
   return new Pool({
     connectionString,
     max,

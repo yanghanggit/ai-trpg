@@ -82,16 +82,11 @@ describe.skipIf(!testDatabaseUrl)("作业状态流的上限", () => {
     await resetDomainData(handle.db);
     await seedDemoData(handle.db);
 
-    broker = new JobChangeBroker({
-      databaseUrl: testDatabaseUrl as string,
-      reconnectDelayMs: () => 100,
-    });
+    broker = new JobChangeBroker(testDatabaseUrl as string, { reconnectDelayMs: () => 100 });
     broker.start();
     // 上限调到能一眼看出来的量级：1 条、200ms 寿命。
-    app = await buildApp({
-      env: testEnv,
+    app = await buildApp(testEnv, () => handle.db, {
       logger: false,
-      db: () => handle.db,
       broker,
       streamLimits: { maxPerUser: 1, lifetimeMs: 200 },
     });

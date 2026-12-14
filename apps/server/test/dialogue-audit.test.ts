@@ -438,7 +438,7 @@ describe("deepseek dialogue judge", () => {
       (request) =>
         new ChatCompletionResult({
           request,
-          error: new ChatError("dialogue-audit", "超时", { kind: "timeout" }),
+          error: new ChatError("dialogue-audit", "超时", "timeout"),
         }),
     );
 

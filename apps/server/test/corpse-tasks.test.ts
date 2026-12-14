@@ -295,14 +295,14 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     // 服务端在玩家动作结束后自动入队；不需要客户端再推死亡步骤。
     const jobs = await listJobs(handle.db, created.game.slug);
     expect(jobs.map((job) => job.kind)).toContain("turn.corpse");
-    const worker = new JobWorker({
-      store: new JobStore(handle.db),
-      registry: createJobRegistry({
+    const worker = new JobWorker(
+      new JobStore(handle.db),
+      createJobRegistry({
         db: () => handle.db,
         services: () => ({ service, inferenceService: service }),
       }),
-      queues: [CORPSE_QUEUE],
-    });
+      { queues: [CORPSE_QUEUE] },
+    );
     await worker.runOnce();
 
     const tasksAfter = await listCorpseTasks(handle.db, created.game.id);
@@ -374,15 +374,14 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     }
 
     const service = new BlockingService();
-    const worker = new JobWorker({
-      store: new JobStore(handle.db),
-      registry: createJobRegistry({
+    const worker = new JobWorker(
+      new JobStore(handle.db),
+      createJobRegistry({
         db: () => handle.db,
         services: () => ({ service, inferenceService: service }),
       }),
-      queues: [CORPSE_QUEUE],
-      cancelPollIntervalMs: 10,
-    });
+      { queues: [CORPSE_QUEUE], cancelPollIntervalMs: 10 },
+    );
     const running = worker.runOnce();
     await service.isStarted;
 

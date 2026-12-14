@@ -25,7 +25,7 @@ const DEFAULT_WARN_AGE = "30d";
 type StatusCount = { status: string; count: string };
 type JobRow = { id: string; kind: string; queue: string; status: string; at: Date };
 
-type Options = {
+type Args = {
   apply: boolean;
   /** null 表示这次不按年龄选。 */
   olderThan: { text: string; interval: string } | null;
@@ -74,7 +74,7 @@ function parseStatuses(raw: string | undefined): readonly Terminal[] {
   return wanted as readonly Terminal[];
 }
 
-function parseOptions(): Options {
+function parseOptions(): Args {
   const olderThan = option("--older-than");
   const warnAge = option("--warn-age");
   return {

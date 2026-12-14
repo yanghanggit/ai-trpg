@@ -16,7 +16,6 @@ export type ImageGenErrorKind =
 const RETRYABLE_STATUS_CODES = new Set([408, 429]);
 
 export type ImageGenErrorOptions = {
-  kind: ImageGenErrorKind;
   statusCode?: number;
   details?: unknown;
   cause?: unknown;
@@ -29,14 +28,19 @@ export class ImageGenError extends Error {
   readonly retryable: boolean;
   readonly details: unknown;
 
-  constructor(label: string, message: string, options: ImageGenErrorOptions) {
+  constructor(
+    label: string,
+    message: string,
+    kind: ImageGenErrorKind,
+    options: ImageGenErrorOptions = {},
+  ) {
     super(`[${label}] ${message}`, { cause: options.cause });
     this.name = "ImageGenError";
     this.label = label;
-    this.kind = options.kind;
+    this.kind = kind;
     this.statusCode = options.statusCode;
     this.details = options.details;
-    this.retryable = ImageGenError.isRetryable(options.kind, options.statusCode);
+    this.retryable = ImageGenError.isRetryable(kind, options.statusCode);
   }
 
   static isRetryable(kind: ImageGenErrorKind, statusCode: number | undefined): boolean {

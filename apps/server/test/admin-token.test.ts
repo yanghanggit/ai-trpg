@@ -39,7 +39,7 @@ describe.skipIf(!testDatabaseUrl)("后台口令", () => {
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
     await seedDemoData(handle.db);
-    app = await buildApp({ env: testEnv, logger: false, db: () => handle.db });
+    app = await buildApp(testEnv, () => handle.db, { logger: false });
   });
 
   afterAll(async () => {

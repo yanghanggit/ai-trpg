@@ -34,7 +34,7 @@ describe("ChatError", () => {
     ["api", 422, false],
     ["api", undefined, false],
   ])("kind=%s status=%s -> retryable=%s", (kind, statusCode, expected) => {
-    const error = new ChatError("无名", "boom", { kind, statusCode });
+    const error = new ChatError("无名", "boom", kind, { statusCode });
     expect(error.retryable).toBe(expected);
     expect(error.label).toBe("无名");
     expect(error.statusCode).toBe(statusCode);
@@ -44,8 +44,7 @@ describe("ChatError", () => {
 
   it("保留 details 与 cause", () => {
     const cause = new Error("root");
-    const error = new ChatError("t", "boom", {
-      kind: "api",
+    const error = new ChatError("t", "boom", "api", {
       statusCode: 500,
       details: { body: "x" },
       cause,
@@ -106,7 +105,7 @@ describe("ChatCompletionResult", () => {
     const request = makeRequest();
     const result = new ChatCompletionResult({
       request,
-      error: new ChatError("t", "boom", { kind: "timeout" }),
+      error: new ChatError("t", "boom", "timeout"),
     });
     expect(result.ok).toBe(false);
     expect(result.content).toBe("");

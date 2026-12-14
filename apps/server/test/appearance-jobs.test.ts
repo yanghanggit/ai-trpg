@@ -83,14 +83,14 @@ describe.skipIf(!testDatabaseUrl)("appearance jobs", () => {
     expect(listed.filter((job) => job.kind === "turn.appearance")).toHaveLength(2);
 
     const service = new AppearanceService();
-    const worker = new JobWorker({
-      store: new JobStore(handle.db),
-      registry: createJobRegistry({
+    const worker = new JobWorker(
+      new JobStore(handle.db),
+      createJobRegistry({
         db: () => handle.db,
         services: () => ({ service, inferenceService: service }),
       }),
-      queues: [APPEARANCE_QUEUE],
-    });
+      { queues: [APPEARANCE_QUEUE] },
+    );
     await worker.runOnce();
     expect(service.calls).toBe(2);
 
@@ -119,15 +119,14 @@ describe.skipIf(!testDatabaseUrl)("appearance jobs", () => {
       throw new Error("没有入队的外观作业");
     }
     const service = new BlockingService();
-    const worker = new JobWorker({
-      store: new JobStore(handle.db),
-      registry: createJobRegistry({
+    const worker = new JobWorker(
+      new JobStore(handle.db),
+      createJobRegistry({
         db: () => handle.db,
         services: () => ({ service, inferenceService: service }),
       }),
-      queues: [APPEARANCE_QUEUE],
-      cancelPollIntervalMs: 10,
-    });
+      { queues: [APPEARANCE_QUEUE], cancelPollIntervalMs: 10 },
+    );
     const running = worker.runOnce();
     await service.isStarted;
 

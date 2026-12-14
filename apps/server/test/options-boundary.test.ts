@@ -1,5 +1,5 @@
 /**
- * Options 写法守卫：业务侧的 `*Options` 只能装可选字段，`*Deps` 至少两个字段。
+ * Options 写法守卫：`*Options` 只能装可选字段，`*Deps` 至少两个字段。
  *
  * 规则见 `docs/conventions.md`「参数与 Options」。
  */
@@ -11,9 +11,10 @@ import { describe, expect, it } from "vitest";
 
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
 
-function listTsFiles(dir: string): string[] {
-  return readdirSync(join(SRC, dir), { withFileTypes: true }).flatMap((entry) => {
-    const relative = `${dir}/${entry.name}`;
+function listTsFiles(dir = ""): string[] {
+  const base = dir === "" ? SRC : join(SRC, dir);
+  return readdirSync(base, { withFileTypes: true }).flatMap((entry) => {
+    const relative = dir === "" ? entry.name : `${dir}/${entry.name}`;
     if (entry.isDirectory()) {
       return listTsFiles(relative);
     }
@@ -65,6 +66,8 @@ function propertiesOf(body: string): { all: string[]; required: string[] } {
   const all: string[] = [];
   const required: string[] = [];
   let depth = 0;
+  let parenDepth = 0;
+  let bracketDepth = 0;
   let inBlockComment = false;
   for (const rawLine of body.split("\n")) {
     let line = rawLine;
@@ -90,7 +93,7 @@ function propertiesOf(body: string): { all: string[]; required: string[] } {
         line = line.slice(0, blockStart) + line.slice(blockEnd + 2);
       }
     }
-    if (depth === 1) {
+    if (depth === 1 && parenDepth === 0 && bracketDepth === 0) {
       const property = /^\s*(?:readonly\s+)?([A-Za-z_$][\w$]*)(\?)?\s*:/.exec(line);
       if (property !== null) {
         all.push(property[1] ?? "");
@@ -104,6 +107,14 @@ function propertiesOf(body: string): { all: string[]; required: string[] } {
         depth += 1;
       } else if (char === "}") {
         depth -= 1;
+      } else if (char === "(") {
+        parenDepth += 1;
+      } else if (char === ")") {
+        parenDepth -= 1;
+      } else if (char === "[") {
+        bracketDepth += 1;
+      } else if (char === "]") {
+        bracketDepth -= 1;
       }
     }
   }
@@ -121,9 +132,9 @@ function declarationsOf(relative: string, suffix: string): { name: string; body:
 }
 
 describe("Options 写法", () => {
-  const files = [...listTsFiles("game"), ...listTsFiles("game-ops")];
+  const files = listTsFiles();
 
-  it("业务侧的 *Options 只含可选字段", () => {
+  it("*Options 只含可选字段", () => {
     const violations: string[] = [];
     for (const relative of files) {
       for (const { name, body } of declarationsOf(relative, "Options")) {
@@ -135,7 +146,7 @@ describe("Options 写法", () => {
     expect(violations).toEqual([]);
   });
 
-  it("业务侧的 *Deps 至少打包两个字段", () => {
+  it("*Deps 至少打包两个字段", () => {
     const checked: string[] = [];
     const violations: string[] = [];
     for (const relative of files) {

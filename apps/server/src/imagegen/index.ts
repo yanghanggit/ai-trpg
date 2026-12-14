@@ -93,8 +93,7 @@ import { ImageGenerationService, type ImageGenerationServiceOptions } from "./se
 export function createImageService(
   options: ImageGenerationServiceOptions = {},
 ): ImageGenerationService {
-  return new ImageGenerationService({
-    providers: options.providers ?? DEFAULT_IMAGE_PROVIDERS,
+  return new ImageGenerationService(DEFAULT_IMAGE_PROVIDERS, {
     ...options,
     config: options.config ?? readImagegenConfig(),
   });
@@ -104,6 +103,4 @@ export function createImageService(
  * 全项目共用的默认图像服务：无状态，可并发复用。
  * 不读 env（模块加载早于 `.env`），需要环境配置时用 `createImageService()`。
  */
-export const IMAGE_SERVICE = new ImageGenerationService({
-  providers: DEFAULT_IMAGE_PROVIDERS,
-});
+export const IMAGE_SERVICE = new ImageGenerationService(DEFAULT_IMAGE_PROVIDERS);

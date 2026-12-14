@@ -62,14 +62,14 @@ describe.skipIf(!testDatabaseUrl)("inspect jobs", () => {
   });
 
   function workerFor(service: ChatCompletionService, queues: string[]): JobWorker {
-    return new JobWorker({
-      store: new JobStore(handle.db),
-      registry: createJobRegistry({
+    return new JobWorker(
+      new JobStore(handle.db),
+      createJobRegistry({
         db: () => handle.db,
         services: () => ({ service, inferenceService: service }),
       }),
-      queues,
-    });
+      { queues },
+    );
   }
 
   it("探针入队后由 worker 跑：结果在作业行，世界不动", async () => {

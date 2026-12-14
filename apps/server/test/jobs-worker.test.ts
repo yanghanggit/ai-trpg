@@ -42,9 +42,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
   });
 
   function makeWorker(registry: JobRegistry, options: { retryDelayMs?: () => number } = {}) {
-    return new JobWorker({
-      store,
-      registry,
+    return new JobWorker(store, registry, {
       // 这个文件的作业都落在同一条队列里；不传就由注册表推，空注册表推不出东西。
       queues: ["jobs-worker-test"],
       staleAfterMs: 0,
@@ -69,9 +67,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
       reclaimStale: async () => [],
     } as unknown as JobStore;
 
-    const worker = new JobWorker({
-      store: flaky,
-      registry,
+    const worker = new JobWorker(flaky, registry, {
       staleAfterMs: 0,
       pollIntervalMs: 10,
       logger: silentLogger,
@@ -261,9 +257,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
         },
       }),
     );
-    const worker = new JobWorker({
-      store,
-      registry,
+    const worker = new JobWorker(store, registry, {
       concurrency: 2,
       pollIntervalMs: 20,
       cancelPollIntervalMs: 10,
@@ -329,9 +323,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
       }),
     );
     // 轮询关掉：只有检查点自己查库才可能停住。
-    const worker = new JobWorker({
-      store,
-      registry,
+    const worker = new JobWorker(store, registry, {
       pollIntervalMs: 20,
       cancelPollIntervalMs: 0,
       staleAfterMs: 0,
@@ -366,9 +358,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
         },
       }),
     );
-    const worker = new JobWorker({
-      store,
-      registry,
+    const worker = new JobWorker(store, registry, {
       pollIntervalMs: 20,
       cancelPollIntervalMs: 0,
       // 续租间隔取 max(1s, staleAfterMs / 3)，所以这里 1 秒一次。

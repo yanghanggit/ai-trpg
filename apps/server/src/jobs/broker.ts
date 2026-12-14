@@ -21,7 +21,6 @@ import { JOBS_CHANNEL, type JobChange, parseJobChange } from "./notify";
 export type JobStreamEvent = { type: "change"; change: JobChange } | { type: "resync" };
 
 export type JobChangeBrokerOptions = {
-  databaseUrl: string;
   logger?: Logger;
   /** 第 n 次重连前等多久；默认 500ms、1s、2s……最多 30s。 */
   reconnectDelayMs?: (attempt: number) => number;
@@ -41,8 +40,8 @@ export class JobChangeBroker {
   private reconnectTimer: NodeJS.Timeout | undefined;
   private connectedOnce = false;
 
-  constructor(options: JobChangeBrokerOptions) {
-    this.databaseUrl = options.databaseUrl;
+  constructor(databaseUrl: string, options: JobChangeBrokerOptions = {}) {
+    this.databaseUrl = databaseUrl;
     this.logger = options.logger ?? silentLogger;
     this.reconnectDelayMs = options.reconnectDelayMs ?? DEFAULT_RECONNECT_DELAY_MS;
   }

@@ -176,7 +176,7 @@ describe("runTurnLoop", () => {
       index < 2
         ? new ChatCompletionResult({
             request,
-            error: new ChatError(request.label, "timeout", { kind: "timeout" }),
+            error: new ChatError(request.label, "timeout", "timeout"),
           })
         : completion(request, {
             finishReason: "tool_calls",
@@ -196,7 +196,7 @@ describe("runTurnLoop", () => {
       (request) =>
         new ChatCompletionResult({
           request,
-          error: new ChatError(request.label, "timeout", { kind: "timeout" }),
+          error: new ChatError(request.label, "timeout", "timeout"),
         }),
     );
 

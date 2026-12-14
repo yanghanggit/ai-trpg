@@ -20,28 +20,24 @@ import { createRoutes } from "./routes";
 import type { StreamLimits } from "./routes/stream-limits";
 
 export type BuildAppOptions = {
-  env: Env;
   /** 测试与 OpenAPI 生成时关闭日志，避免污染输出。 */
   logger?: boolean;
-  /**
-   * 数据库访问器：装配阶段不建连接，只有真正处理请求时才取用。
-   * 连接池由进程入口持有（`src/index.ts`），离线导出 OpenAPI 传一个不会被调用的桩。
-   */
-  db: () => Database;
   /** 作业状态推送的订阅源；由进程入口持有并启动，测试可以不传。 */
   broker?: JobChangeBroker;
   /** SSE 的三条上限（每身份并发数 / 单流寿命 / 积压字节）；用例把它调小。 */
   streamLimits?: StreamLimits;
 };
 
-/** 组装一个可注入、可测试的 Fastify 实例；监听端口由调用方负责。 */
-export async function buildApp({
-  env,
-  logger = true,
-  db,
-  broker,
-  streamLimits,
-}: BuildAppOptions): Promise<FastifyInstance> {
+/**
+ * 组装一个可注入、可测试的 Fastify 实例；监听端口由调用方负责。
+ *
+ * `db` 只在处理请求时取用，装配阶段不建连接。
+ */
+export async function buildApp(
+  env: Env,
+  db: () => Database,
+  { logger = true, broker, streamLimits }: BuildAppOptions = {},
+): Promise<FastifyInstance> {
   const loggerConfig: FastifyServerOptions["logger"] = logger
     ? {
         level: env.LOG_LEVEL,

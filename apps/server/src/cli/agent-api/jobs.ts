@@ -188,8 +188,6 @@ export type WatchStreamEnd = "closed" | "eof";
 export type WatchJobsOptions = {
   /** 从哪个游标之后补发；不给就只补活跃作业。 */
   since?: string;
-  /** 收到一条事件就叫一次；返回 false 表示不再关心（用于提前退出）。 */
-  onJob: (job: Job) => void;
   /** 连接建好（收到头部）后叫一次。 */
   onOpen?: () => void;
 };
@@ -203,7 +201,8 @@ export type WatchJobsOptions = {
 export async function watchJobs(
   client: ApiClient,
   game: string,
-  options: WatchJobsOptions,
+  onJob: (job: Job) => void,
+  options: WatchJobsOptions = {},
 ): Promise<WatchStreamEnd> {
   // `client.base` 只是服务端根地址；流式入口与 `call()` 一样要自己补上 API 前缀。
   const url = new URL(
@@ -245,7 +244,7 @@ export async function watchJobs(
       }
       const job = parseServerSentEvent(raw);
       if (job !== undefined) {
-        options.onJob(job);
+        onJob(job);
       }
       boundary = buffer.indexOf("\n\n");
     }

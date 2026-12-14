@@ -130,16 +130,18 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
   }
 
   function makeWorker(service: ChatCompletionService, judge?: DialogueJudge): JobWorker {
-    return new JobWorker({
-      store: new JobStore(handle.db),
-      registry: createJobRegistry({
+    return new JobWorker(
+      new JobStore(handle.db),
+      createJobRegistry({
         db: () => handle.db,
         services: () => ({ service, inferenceService: service, ...(judge ? { judge } : {}) }),
       }),
-      queues: [TURN_QUEUE, CORPSE_QUEUE],
-      // 测试里等不了默认的 1 秒：取消检查点调紧。
-      cancelPollIntervalMs: 10,
-    });
+      {
+        queues: [TURN_QUEUE, CORPSE_QUEUE],
+        // 测试里等不了默认的 1 秒：取消检查点调紧。
+        cancelPollIntervalMs: 10,
+      },
+    );
   }
 
   /** 用给定服务跑一轮 worker；返回处理掉的作业数。 */
@@ -159,9 +161,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     expect(registry.queues()).toEqual(
       [TURN_QUEUE, CORPSE_QUEUE, APPEARANCE_QUEUE, STORY_QUEUE, PROBE_QUEUE, COMPACT_QUEUE].sort(),
     );
-    expect(new JobWorker({ store: new JobStore(handle.db), registry }).queues).toEqual(
-      registry.queues(),
-    );
+    expect(new JobWorker(new JobStore(handle.db), registry).queues).toEqual(registry.queues());
   });
 
   it("入队即返回，执行后落账并在账上留一行", async () => {

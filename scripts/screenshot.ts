@@ -68,7 +68,7 @@ const USAGE = `用真实浏览器给页面截图：导航 → 等待 → （可�
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-interface Options {
+interface Args {
   target: string;
   base: string;
   out: string;
@@ -84,8 +84,8 @@ interface Options {
   help: boolean;
 }
 
-function parseArgs(argv: string[]): Options {
-  const options: Options = {
+function parseArgs(argv: string[]): Args {
+  const options: Args = {
     target: "/",
     base: defaultBase,
     out: "",

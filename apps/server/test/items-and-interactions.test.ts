@@ -175,7 +175,7 @@ class ErrorCompletionService implements ChatCompletionService {
     this.calls += 1;
     return new ChatCompletionResult({
       request,
-      error: new ChatError(request.label, "模拟网络失败", { kind: "connection" }),
+      error: new ChatError(request.label, "模拟网络失败", "connection"),
     });
   }
 }

@@ -98,9 +98,7 @@ export function newImageFilename(
 ): string {
   const normalized = normalizeImageFormat(format);
   if (!normalized) {
-    throw new ImageGenError("image_filename", `不支持的图片格式: ${format}`, {
-      kind: "validation",
-    });
+    throw new ImageGenError("image_filename", `不支持的图片格式: ${format}`, "validation");
   }
   const timestamp = now
     .toISOString()
@@ -159,9 +157,7 @@ export function detectImageFormat(bytes: Uint8Array): ImageOutputFormat | undefi
 
 function assertSafeFilename(filename: string): void {
   if (!SAFE_FILENAME.test(filename) || filename.includes("..")) {
-    throw new ImageGenError("image_asset", `非法资产文件名: ${filename}`, {
-      kind: "validation",
-    });
+    throw new ImageGenError("image_asset", `非法资产文件名: ${filename}`, "validation");
   }
 }
 
@@ -200,12 +196,10 @@ export async function downloadImage(
   try {
     parsed = new URL(imageUrl);
   } catch {
-    throw new ImageGenError("download", `产物 URL 非法: ${imageUrl}`, { kind: "validation" });
+    throw new ImageGenError("download", `产物 URL 非法: ${imageUrl}`, "validation");
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new ImageGenError("download", `只支持 http(s) 产物 URL: ${imageUrl}`, {
-      kind: "validation",
-    });
+    throw new ImageGenError("download", `只支持 http(s) 产物 URL: ${imageUrl}`, "validation");
   }
 
   const fetchImpl = options.fetch ?? ((input, init) => fetch(input, init));
@@ -219,28 +213,31 @@ export async function downloadImage(
   } catch (error) {
     const name = error instanceof Error ? error.name : "";
     const kind = name === "TimeoutError" || name === "AbortError" ? "timeout" : "connection";
-    throw new ImageGenError("download", `下载失败: ${String(error)}`, { kind, cause: error });
+    throw new ImageGenError("download", `下载失败: ${String(error)}`, kind, { cause: error });
   }
 
   if (!response.ok) {
-    throw new ImageGenError("download", `下载失败: HTTP ${response.status}`, {
-      kind: "api",
+    throw new ImageGenError("download", `下载失败: HTTP ${response.status}`, "api", {
       statusCode: response.status,
     });
   }
 
   const declaredLength = Number(response.headers.get("content-length") ?? "0");
   if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
-    throw new ImageGenError("download", `产物过大: ${declaredLength} 字节，上限 ${maxBytes} 字节`, {
-      kind: "validation",
-    });
+    throw new ImageGenError(
+      "download",
+      `产物过大: ${declaredLength} 字节，上限 ${maxBytes} 字节`,
+      "validation",
+    );
   }
 
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length > maxBytes) {
-    throw new ImageGenError("download", `产物过大: ${bytes.length} 字节，上限 ${maxBytes} 字节`, {
-      kind: "validation",
-    });
+    throw new ImageGenError(
+      "download",
+      `产物过大: ${bytes.length} 字节，上限 ${maxBytes} 字节`,
+      "validation",
+    );
   }
 
   const contentType = response.headers.get("content-type") ?? "";
@@ -251,8 +248,7 @@ export async function downloadImage(
     options.fallbackFormat;
 
   if (!format) {
-    throw new ImageGenError("download", `无法识别产物格式: ${imageUrl}`, {
-      kind: "validation",
+    throw new ImageGenError("download", `无法识别产物格式: ${imageUrl}`, "validation", {
       details: { contentType },
     });
   }
@@ -293,7 +289,7 @@ export class ImageAssetStore {
       throw new ImageGenError(
         "image_asset",
         `文件名扩展名 ${extension ?? "?"} 与 meta.format ${parsed.format} 不一致`,
-        { kind: "validation" },
+        "validation",
       );
     }
     const record = { ...parsed, sizeBytes: bytes.length };
@@ -327,8 +323,7 @@ export class ImageAssetStore {
     try {
       text = await readFile(metaPath, "utf8");
     } catch (error) {
-      throw new ImageGenError("image_asset", `meta 不存在: ${metaPath}`, {
-        kind: "validation",
+      throw new ImageGenError("image_asset", `meta 不存在: ${metaPath}`, "validation", {
         cause: error,
       });
     }
@@ -337,8 +332,7 @@ export class ImageAssetStore {
     try {
       raw = JSON.parse(text) as unknown;
     } catch (error) {
-      throw new ImageGenError("image_asset", `meta 不是合法 JSON: ${metaPath}`, {
-        kind: "validation",
+      throw new ImageGenError("image_asset", `meta 不是合法 JSON: ${metaPath}`, "validation", {
         cause: error,
       });
     }
@@ -351,14 +345,13 @@ export class ImageAssetStore {
       throw new ImageGenError(
         "image_asset",
         `meta 版本 ${String(version)} 不受支持: ${metaPath}（当前 schema v${IMAGE_META_SCHEMA_VERSION}，旧资产需重新生成）`,
-        { kind: "validation" },
+        "validation",
       );
     }
 
     const parsed = imageMetaSchema.safeParse(raw);
     if (!parsed.success) {
-      throw new ImageGenError("image_asset", `meta 解析失败: ${metaPath}`, {
-        kind: "validation",
+      throw new ImageGenError("image_asset", `meta 解析失败: ${metaPath}`, "validation", {
         cause: parsed.error,
         details: parsed.error.issues,
       });

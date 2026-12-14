@@ -93,12 +93,9 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
     await seedDemoData(handle.db);
     store = new JobStore(handle.db);
 
-    broker = new JobChangeBroker({
-      databaseUrl: testDatabaseUrl as string,
-      reconnectDelayMs: () => 100,
-    });
+    broker = new JobChangeBroker(testDatabaseUrl as string, { reconnectDelayMs: () => 100 });
     broker.start();
-    app = await buildApp({ env: testEnv, logger: false, db: () => handle.db, broker });
+    app = await buildApp(testEnv, () => handle.db, { logger: false, broker });
     await app.listen({ host: "127.0.0.1", port: 0 });
     const address = app.server.address();
     if (address === null || typeof address === "string") {
@@ -209,7 +206,7 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
   }, 30_000);
 
   it("没有订阅源时回 503，别局与陌生令牌都不放行", async () => {
-    const appWithoutBroker = await buildApp({ env: testEnv, logger: false, db: () => handle.db });
+    const appWithoutBroker = await buildApp(testEnv, () => handle.db, { logger: false });
     try {
       const unauthorized = await appWithoutBroker.inject({
         method: "GET",

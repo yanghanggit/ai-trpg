@@ -75,14 +75,18 @@ export function registerJobCommands(program: Command): void {
       // 每条事件一行 JSON（JSONL），最后再给一份汇总信封。
       const seen = new Set<string>();
       note(`订阅第 ${input.game} 局：每条事件一行 JSON，Ctrl-C 结束`);
-      const ended = await watchJobs(client, input.game, {
-        ...(input.since === undefined ? {} : { since: input.since }),
-        onOpen: () => note("已连接"),
-        onJob: (job) => {
+      const ended = await watchJobs(
+        client,
+        input.game,
+        (job) => {
           seen.add(job.jobId);
           process.stdout.write(`${JSON.stringify({ ok: true, action: "job-watch", job })}\n`);
         },
-      });
+        {
+          ...(input.since === undefined ? {} : { since: input.since }),
+          onOpen: () => note("已连接"),
+        },
+      );
       if (ended === "closed") {
         note("推送到期：服务端给单条流设了寿命，已主动收尾；要接着看请重跑一次（带 --since）");
       }

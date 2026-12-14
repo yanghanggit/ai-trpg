@@ -28,7 +28,7 @@ class FakeService implements ChatCompletionService {
     if (this.failLabels.has(requestValue.label)) {
       return new ChatCompletionResult({
         request: requestValue,
-        error: new ChatError(requestValue.label, "boom", { kind: "api", statusCode: 500 }),
+        error: new ChatError(requestValue.label, "boom", "api", { statusCode: 500 }),
       });
     }
     return result(requestValue);

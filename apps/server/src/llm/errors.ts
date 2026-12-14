@@ -10,7 +10,6 @@ export type ErrorKind = "timeout" | "connection" | "api";
 const RETRYABLE_STATUS_CODES = new Set([408, 429]);
 
 export type ChatErrorOptions = {
-  kind: ErrorKind;
   statusCode?: number;
   details?: unknown;
   cause?: unknown;
@@ -23,14 +22,14 @@ export class ChatError extends Error {
   readonly retryable: boolean;
   readonly details: unknown;
 
-  constructor(label: string, message: string, options: ChatErrorOptions) {
+  constructor(label: string, message: string, kind: ErrorKind, options: ChatErrorOptions = {}) {
     super(`[${label}] ${message}`, { cause: options.cause });
     this.name = "ChatError";
     this.label = label;
-    this.kind = options.kind;
+    this.kind = kind;
     this.statusCode = options.statusCode;
     this.details = options.details;
-    this.retryable = ChatError.isRetryable(options.kind, options.statusCode);
+    this.retryable = ChatError.isRetryable(kind, options.statusCode);
   }
 
   /** 网络层错误一律可重试；HTTP 层仅 408/429/5xx 可重试。 */

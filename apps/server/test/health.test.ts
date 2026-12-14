@@ -15,13 +15,13 @@ describe("HTTP 骨架", () => {
   let app: Awaited<ReturnType<typeof buildApp>>;
 
   beforeAll(async () => {
-    app = await buildApp({
-      env: testEnv,
-      logger: false,
-      db: () => {
+    app = await buildApp(
+      testEnv,
+      () => {
         throw new Error("骨架测试不连接数据库");
       },
-    });
+      { logger: false },
+    );
   });
 
   afterAll(async () => {

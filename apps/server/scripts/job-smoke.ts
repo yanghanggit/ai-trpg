@@ -108,9 +108,7 @@ async function main(): Promise<void> {
   registry.register(nonRetryable);
 
   function makeWorker(queue: string): JobWorker {
-    return new JobWorker({
-      store,
-      registry,
+    return new JobWorker(store, registry, {
       queues: [queue],
       staleAfterMs: 0,
       pollIntervalMs: 20,

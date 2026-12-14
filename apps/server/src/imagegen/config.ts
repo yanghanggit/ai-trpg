@@ -57,7 +57,7 @@ export function readImagegenConfig(env: NodeJS.ProcessEnv = process.env): Imageg
     const detail = parsed.error.issues
       .map((issue) => `${issue.path.join(".") || "config"}: ${issue.message}`)
       .join("; ");
-    throw new ImageGenError("imagegen", `图像生成配置无效（${detail}）`, { kind: "config" });
+    throw new ImageGenError("imagegen", `图像生成配置无效（${detail}）`, "config");
   }
   return parsed.data;
 }

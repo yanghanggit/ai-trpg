@@ -58,10 +58,6 @@ export type EditImageInput = ImageGenerationRequest & {
 };
 
 export type ImageGenerationServiceOptions = {
-  /** 单 provider 快捷方式；与 `providers` 二选一。 */
-  provider?: ImageProvider;
-  /** 多个 provider：模型 id 全局唯一，`provider/id` 可消歧。 */
-  providers?: readonly ImageProvider[];
   /** 覆盖配置默认值；缺省读 `config.ts` 的代码默认值。 */
   config?: Partial<ImagegenConfig>;
   store?: ImageAssetStore;
@@ -98,13 +94,12 @@ export class ImageGenerationService {
   private readonly maxDownloadBytes: number | undefined;
   private readonly downloadTimeoutMs: number | undefined;
 
-  constructor(options: ImageGenerationServiceOptions) {
-    const providers = options.providers ?? (options.provider ? [options.provider] : []);
-    if (providers.length === 0) {
-      throw new ImageGenError("imagegen", "至少需要注册一个 provider", { kind: "config" });
-    }
+  constructor(
+    providers: readonly [ImageProvider, ...ImageProvider[]],
+    options: ImageGenerationServiceOptions = {},
+  ) {
     this.providers = providers;
-    this.provider = providers[0] as ImageProvider;
+    this.provider = providers[0];
 
     const config = { ...DEFAULT_IMAGEGEN_CONFIG, ...options.config };
     this.config = config;
@@ -154,7 +149,7 @@ export class ImageGenerationService {
         "imagegen",
         `模型 ${model} 在多个 provider 下同名，请用 provider/id 指定（可用: ` +
           `${candidates.map((route) => `${route.provider.id}/${route.info.id}`).join(", ")}）`,
-        { kind: "validation" },
+        "validation",
       );
     }
     throw new ImageGenError(
@@ -162,7 +157,7 @@ export class ImageGenerationService {
       `不支持的模型: ${model}（可用: ${this.listModels()
         .map((info) => info.id)
         .join(", ")}）`,
-      { kind: "validation" },
+      "validation",
     );
   }
 
@@ -233,7 +228,7 @@ export class ImageGenerationService {
         capabilities.maxInputImages === 0
           ? `模型 ${info.id} 不支持图生图`
           : `模型 ${info.id} 最多接受 ${capabilities.maxInputImages} 张输入图片（收到 ${imageCount} 张）`,
-        { kind: "validation" },
+        "validation",
       );
     }
 
@@ -261,8 +256,7 @@ export class ImageGenerationService {
   private async produce(request: ImageGenerationRequest): Promise<GeneratedImageBytes> {
     const parsed = imageGenerationRequestSchema.safeParse(request);
     if (!parsed.success) {
-      throw new ImageGenError("imagegen", "生成请求校验失败", {
-        kind: "validation",
+      throw new ImageGenError("imagegen", "生成请求校验失败", "validation", {
         details: parsed.error.issues,
       });
     }
@@ -278,7 +272,7 @@ export class ImageGenerationService {
     const generation = await provider.generate({ ...input, model: info.id }, {});
     const outputUrl = generation.outputUrls[0];
     if (!outputUrl) {
-      throw new ImageGenError("imagegen", "provider 没有返回图片 URL", { kind: "model" });
+      throw new ImageGenError("imagegen", "provider 没有返回图片 URL", "model");
     }
 
     const declaredFormat = normalizeImageFormat(stringParam(generation.params, "outputFormat"));
@@ -320,9 +314,7 @@ export class ImageGenerationService {
 
   async edit(input: EditImageInput): Promise<GeneratedImage> {
     if (input.inputImages.length === 0) {
-      throw new ImageGenError("imagegen", "图生图至少需要一张输入图片", {
-        kind: "validation",
-      });
+      throw new ImageGenError("imagegen", "图生图至少需要一张输入图片", "validation");
     }
     return this.generate(input);
   }

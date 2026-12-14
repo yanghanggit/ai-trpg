@@ -63,7 +63,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
     await seedDemoData(handle.db);
-    app = await buildApp({ env: testEnv, logger: false, db: () => handle.db });
+    app = await buildApp(testEnv, () => handle.db, { logger: false });
   });
 
   afterAll(async () => {
@@ -213,14 +213,14 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     const jobId = (queued.json() as { job: { jobId: string } }).job.jobId;
 
     // 测试里没有常驻 worker：用真实注册表 + 假服务把队列跑一轮。
-    const worker = new JobWorker({
-      store: new JobStore(handle.db),
-      registry: createJobRegistry({
+    const worker = new JobWorker(
+      new JobStore(handle.db),
+      createJobRegistry({
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
-      queues: [TURN_QUEUE, CORPSE_QUEUE],
-    });
+      { queues: [TURN_QUEUE, CORPSE_QUEUE] },
+    );
     expect(await worker.runOnce()).toBe(1);
 
     const finished = await app.inject({
@@ -280,14 +280,14 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(queued.statusCode).toBe(202);
     const jobId = (queued.json() as { job: { jobId: string } }).job.jobId;
 
-    const worker = new JobWorker({
-      store: new JobStore(handle.db),
-      registry: createJobRegistry({
+    const worker = new JobWorker(
+      new JobStore(handle.db),
+      createJobRegistry({
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
-      queues: [TURN_QUEUE, CORPSE_QUEUE],
-    });
+      { queues: [TURN_QUEUE, CORPSE_QUEUE] },
+    );
     expect(await worker.runOnce()).toBe(1);
 
     // 结算这一关才校验控制权：没绑定会在这里报「actor 没有玩家端绑定」。
@@ -328,14 +328,14 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(queued.statusCode).toBe(202);
     const jobId = (queued.json() as { job: { jobId: string } }).job.jobId;
 
-    const worker = new JobWorker({
-      store: new JobStore(handle.db),
-      registry: createJobRegistry({
+    const worker = new JobWorker(
+      new JobStore(handle.db),
+      createJobRegistry({
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
-      queues: [TURN_QUEUE, CORPSE_QUEUE],
-    });
+      { queues: [TURN_QUEUE, CORPSE_QUEUE] },
+    );
     expect(await worker.runOnce()).toBe(1);
 
     const finished = await app.inject({
@@ -402,14 +402,14 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(passedByAdmin.statusCode).toBe(202);
     const passJobs = (passedByAdmin.json() as { jobs: { jobId: string; kind: string }[] }).jobs;
     expect(passJobs.map((job) => job.kind)).toEqual(["turn.pass"]);
-    const worker = new JobWorker({
-      store: new JobStore(handle.db),
-      registry: createJobRegistry({
+    const worker = new JobWorker(
+      new JobStore(handle.db),
+      createJobRegistry({
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
-      queues: [TURN_QUEUE, CORPSE_QUEUE],
-    });
+      { queues: [TURN_QUEUE, CORPSE_QUEUE] },
+    );
     expect(await worker.runOnce()).toBe(1);
 
     // 玩家落账：这一遍归玩家端。
@@ -457,14 +457,14 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
     expect(passed.statusCode).toBe(202);
 
-    const worker = new JobWorker({
-      store: new JobStore(handle.db),
-      registry: createJobRegistry({
+    const worker = new JobWorker(
+      new JobStore(handle.db),
+      createJobRegistry({
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
-      queues: [TURN_QUEUE, CORPSE_QUEUE],
-    });
+      { queues: [TURN_QUEUE, CORPSE_QUEUE] },
+    );
     // 空回合占舞台车道：跑完之前世界收轮会被挡住。
     let pending = (passed.json() as { jobs: unknown[] }).jobs.length;
     while (pending > 0) {
