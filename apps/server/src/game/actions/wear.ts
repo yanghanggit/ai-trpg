@@ -35,6 +35,26 @@ export type WearItem = {
   appearsInAppearance?: boolean | null;
 };
 
+export type WearKind = "equip" | "unequip";
+
+/** 没有声明换装的 actor 被拒时的定向说明。 */
+export function wearBlockedReason(kind: WearKind, actorName: string): string {
+  return kind === "equip"
+    ? `${actorName}不会装备：equip 是固有动作，需要在角色内容里声明`
+    : `${actorName}不会卸装：unequip 是固有动作，需要在角色内容里声明`;
+}
+
+/** 玩家草稿与结算前的同一道换装门。 */
+export function assertWearAllowed(
+  kind: WearKind,
+  actorActions: readonly string[],
+  actorName: string,
+): void {
+  if (!actorActions.includes(kind)) {
+    throw new GameError("invalid_action", wearBlockedReason(kind, actorName));
+  }
+}
+
 export type ResolvedWearChange =
   | {
       kind: "equip";

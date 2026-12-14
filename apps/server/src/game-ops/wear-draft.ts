@@ -9,6 +9,7 @@ import {
   type ActorState,
   actorSheetOf,
   appearanceKey,
+  assertWearAllowed,
   buildAppearanceFormula,
   buildAppearanceStylePrompt,
   type EquipmentSlots,
@@ -193,13 +194,7 @@ function applyWearEdit(
 ): EquipmentSlots {
   const items = itemsOfActor(actor);
   const resolved = wearActionOf(action);
-  if (!(actor.actions as readonly string[]).includes(resolved.kind)) {
-    const reason =
-      resolved.kind === "equip"
-        ? `${actor.name}不会装备：equip 是固有动作，需要在角色内容里声明`
-        : `${actor.name}不会卸装：unequip 是固有动作，需要在角色内容里声明`;
-    throw new GameError("invalid_action", reason);
-  }
+  assertWearAllowed(resolved.kind, actor.actions, actor.name);
   if (resolved.kind === "equip") {
     return resolveEquipChangesFrom(draft.equipment, items, resolved.itemNames).equipment;
   }

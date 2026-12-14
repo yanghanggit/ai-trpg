@@ -415,7 +415,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     ).rejects.toThrow("槽没有装备");
   });
 
-  it("同槽再穿一件是替换：旧装备退回背包，外观不动", async () => {
+  it("同槽再穿一件是替换：旧装备退回背包，只改索引", async () => {
     const spare = {
       key: "spare-blade",
       name: "备用短刀",
@@ -464,7 +464,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(Object.values(keeper?.equipment ?? {}).filter((name) => name === "备用短刀")).toEqual(
       [],
     );
-    // 换装只改索引：外观快照保持原样，不触发任何推理。
+    // 结算层只标要不要重算外观；渲染由编排层在事务外补，这里直接落账所以快照未动。
     expect(keeper?.appearance.text).toBe(appearanceBefore);
     // 公共事件流按次记，不做「净变化」归并：两次换装就是两条。
     expect(state.messages.map((message) => message.kind)).toEqual(["equip", "equip"]);

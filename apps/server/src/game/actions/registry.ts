@@ -44,6 +44,7 @@ import { applyTeleport, buildTeleportTool, parseTeleport, resolveTeleport } from
 import { applyUnequip, buildUnequipTool, parseUnequip, resolveUnequip } from "./unequip";
 import { applyUse, buildUseTool, parseUse, resolveUse } from "./use";
 import { applyWait, buildWaitTool, parseWait, resolveWait } from "./wait";
+import { wearBlockedReason } from "./wear";
 import { applyWhisper, buildWhisperTool, parseWhisper, resolveWhisper } from "./whisper";
 
 /**
@@ -557,7 +558,7 @@ export const ACTOR_ACTIONS = {
     buildTool: (context) => buildEquipTool(context.wearableItemNames),
     parse: parseEquip,
     resolve: async (context, action) => resolveEquip(context.executor, context.actorRow, action),
-    blockedReason: (actorName) => `${actorName}不会装备：equip 是固有动作，需要在角色内容里声明`,
+    blockedReason: (actorName) => wearBlockedReason("equip", actorName),
     apply: (context, resolved) =>
       applyEquip(context.executor, context.gameId, context.actorRow, resolved, context.now),
   },
@@ -566,7 +567,7 @@ export const ACTOR_ACTIONS = {
     buildTool: (context) => buildUnequipTool(context.wornItemNames),
     parse: parseUnequip,
     resolve: async (context, action) => resolveUnequip(context.executor, context.actorRow, action),
-    blockedReason: (actorName) => `${actorName}不会卸装：unequip 是固有动作，需要在角色内容里声明`,
+    blockedReason: (actorName) => wearBlockedReason("unequip", actorName),
     apply: (context, resolved) =>
       applyUnequip(context.executor, context.gameId, context.actorRow, resolved, context.now),
   },

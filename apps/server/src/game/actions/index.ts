@@ -133,6 +133,7 @@ export function isSlotActionKind(kind: CarriedActionKind): kind is SlotActionKin
 }
 
 export { ACTION_TOOL_NAMES } from "./tool-names";
+export { assertWearAllowed, type WearKind, wearBlockedReason } from "./wear";
 
 /** 引擎授予的动作：不看内容声明，凡是活人都能用。`wait` 是「什么都不做」的唯一合法表达。 */
 export const ENGINE_ACTION_KINDS = ["wait"] as const satisfies readonly InnateActionKind[];
