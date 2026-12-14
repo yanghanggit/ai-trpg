@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agentLoop, LOOP_END_ATTR, LOOP_ID_ATTR } from "../src/llm/agent-loop";
+import { type AgentLoopInput, agentLoop, LOOP_END_ATTR, LOOP_ID_ATTR } from "../src/llm/agent-loop";
 import { ChatError } from "../src/llm/errors";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import {
@@ -79,6 +79,22 @@ function systemMessage(): ChatMessage {
   return { type: "system", content: "sys" };
 }
 
+function baseInput(
+  service: ChatCompletionService,
+  overrides: Partial<AgentLoopInput> = {},
+): AgentLoopInput {
+  return {
+    site: "test",
+    name: "loop",
+    inputMessage: "ping",
+    messages: [systemMessage()],
+    tools: [],
+    handlers: {},
+    service,
+    ...overrides,
+  };
+}
+
 describe("agentLoop", () => {
   it("每轮开始时上报一次（逐轮进度只靠这个钩子）", async () => {
     const rounds: [number, number][] = [];
@@ -91,21 +107,20 @@ describe("agentLoop", () => {
         : completion(request, { content: "北京晴" }),
     );
 
-    await agentLoop({
-      site: "test",
-      name: "weather",
-      inputMessage: "北京天气怎么样？",
-      messages: [systemMessage()],
-      tools: [weatherTool],
-      handlers: {
-        get_weather: () => "晴",
+    await agentLoop(
+      baseInput(service, {
+        name: "weather",
+        inputMessage: "北京天气怎么样？",
+        tools: [weatherTool],
+        handlers: { get_weather: () => "晴" },
+      }),
+      {
+        maxRounds: 3,
+        onRound: (round, total) => {
+          rounds.push([round, total]);
+        },
       },
-      service,
-      maxRounds: 3,
-      onRound: (round, total) => {
-        rounds.push([round, total]);
-      },
-    });
+    );
 
     expect(rounds).toEqual([
       [1, 3],
@@ -125,21 +140,21 @@ describe("agentLoop", () => {
     );
     const messages: ChatMessage[] = [systemMessage()];
 
-    const result = await agentLoop({
-      site: "test",
-      name: "weather",
-      inputMessage: "北京天气怎么样？",
-      messages,
-      tools: [weatherTool],
-      handlers: {
-        get_weather: (args) => {
-          receivedArgs = args;
-          return "25°C 晴";
+    const result = await agentLoop(
+      baseInput(service, {
+        name: "weather",
+        inputMessage: "北京天气怎么样？",
+        messages,
+        tools: [weatherTool],
+        handlers: {
+          get_weather: (args) => {
+            receivedArgs = args;
+            return "25°C 晴";
+          },
         },
-      },
-      service,
-      loopId: "loop-1",
-    });
+      }),
+      { loopId: "loop-1" },
+    );
 
     expect(result.ok).toBe(true);
     expect(receivedArgs).toEqual({ city: "北京" });
@@ -168,54 +183,78 @@ describe("agentLoop", () => {
     ]);
   });
 
-  it("声明 terminalTools 时，普通 stop 会注入纠偏提示并强制重试", async () => {
+  it("onStop 默认按 stop 正常结束", async () => {
+    const { calls, service } = scriptedService((request) => completion(request, { content: "ok" }));
+
+    const result = await agentLoop(baseInput(service));
+
+    expect(result.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("onStop 返回 retry 时注入 human 消息继续下一轮", async () => {
     const { calls, service } = scriptedService((request, index) =>
       index === 0
         ? completion(request, { content: "我直接回答" })
-        : completion(request, {
-            finishReason: "tool_calls",
-            toolCalls: [toolCall("submit_result", { result: "ok" })],
-          }),
+        : completion(request, { content: "这次收尾了" }),
     );
+    let stops = 0;
 
-    const result = await agentLoop({
-      site: "test",
-      name: "terminal",
-      inputMessage: "提交结果",
-      messages: [systemMessage()],
-      tools: [submitTool],
-      terminalTools: [submitTool],
-      handlers: { submit_result: () => "submitted" },
-      service,
-    });
+    const result = await agentLoop(
+      baseInput(service, {
+        messages: [systemMessage()],
+        tools: [weatherTool],
+        handlers: { get_weather: () => "晴" },
+      }),
+      {
+        onStop: () => {
+          stops += 1;
+          return stops === 1 ? { action: "retry", message: "请调用工具" } : { action: "done" };
+        },
+      },
+    );
 
     expect(result.ok).toBe(true);
     expect(calls).toHaveLength(2);
-    expect(calls[1]?.toolChoice).toBe("required");
-    const nudged = calls[1]?.messages.some(
-      (message) => message.type === "human" && message.content.includes("终止工具"),
+    const retried = calls[1]?.messages.some(
+      (message) => message.type === "human" && message.content === "请调用工具",
     );
-    expect(nudged).toBe(true);
+    expect(retried).toBe(true);
   });
 
-  it("未调用终止工具且超过 nudge 上限时失败", async () => {
-    const { calls, service } = scriptedService((request) =>
-      completion(request, { content: "still no tool" }),
-    );
+  it("onStop 返回 fail 时中止", async () => {
+    const { calls, service } = scriptedService((request) => completion(request, { content: "no" }));
 
-    const result = await agentLoop({
-      site: "test",
-      name: "terminal-fail",
-      inputMessage: "提交结果",
-      messages: [systemMessage()],
-      tools: [submitTool],
-      terminalTools: [submitTool],
-      handlers: { submit_result: () => "submitted" },
-      service,
-      maxTerminalNudges: 0,
+    const result = await agentLoop(baseInput(service), {
+      onStop: () => ({ action: "fail" }),
     });
 
     expect(result.ok).toBe(false);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("onToolResults 返回 done 时结束循环", async () => {
+    const { calls, service } = scriptedService((request) =>
+      completion(request, {
+        finishReason: "tool_calls",
+        toolCalls: [toolCall("submit_result", { result: "ok" })],
+      }),
+    );
+
+    const result = await agentLoop(
+      baseInput(service, {
+        tools: [submitTool],
+        handlers: { submit_result: () => "submitted" },
+      }),
+      {
+        onToolResults: ({ outcomes }) =>
+          outcomes.some((outcome) => outcome.succeeded && outcome.name === "submit_result")
+            ? "done"
+            : "continue",
+      },
+    );
+
+    expect(result.ok).toBe(true);
     expect(calls).toHaveLength(1);
   });
 
@@ -227,47 +266,49 @@ describe("agentLoop", () => {
       }),
     );
 
-    const result = await agentLoop({
-      site: "test",
-      name: "max-rounds",
-      inputMessage: "查天气",
-      messages: [systemMessage()],
-      tools: [weatherTool],
-      handlers: { get_weather: () => "25°C" },
-      service,
-      maxRounds: 2,
-    });
+    const result = await agentLoop(
+      baseInput(service, {
+        name: "max-rounds",
+        inputMessage: "查天气",
+        tools: [weatherTool],
+        handlers: { get_weather: () => "25°C" },
+      }),
+      { maxRounds: 2 },
+    );
 
     expect(result.ok).toBe(false);
     expect(calls).toHaveLength(2);
     expect(result.rounds).toHaveLength(2);
   });
 
-  it("finalRoundHint 只拼在最后一轮请求上，不进消息历史", async () => {
-    const { calls, service } = scriptedService((request) =>
-      completion(request, {
-        finishReason: "tool_calls",
-        toolCalls: [toolCall("get_weather", { city: "北京" })],
-      }),
+  it("beforeRound 可覆盖当轮 prompt 与 toolChoice", async () => {
+    const { calls, service } = scriptedService((request, index) =>
+      index === 0
+        ? completion(request, {
+            finishReason: "tool_calls",
+            toolCalls: [toolCall("get_weather", { city: "北京" })],
+          })
+        : completion(request, { content: "done" }),
     );
     const messages: ChatMessage[] = [systemMessage()];
 
-    const result = await agentLoop({
-      site: "test",
-      name: "final-round-hint",
-      inputMessage: "查天气",
-      messages,
-      tools: [weatherTool],
-      handlers: { get_weather: () => "25°C" },
-      service,
-      maxRounds: 2,
-      finalRoundHint: "最后一次机会",
-    });
+    await agentLoop(
+      baseInput(service, {
+        messages,
+        tools: [weatherTool],
+        handlers: { get_weather: () => "25°C" },
+      }),
+      {
+        maxRounds: 2,
+        beforeRound: ({ round, prompt }) =>
+          round === 2 ? { prompt: "最后一次机会", toolChoice: "required" } : { prompt },
+      },
+    );
 
-    expect(result.ok).toBe(false);
-    expect(calls[0]?.inputMessage).toBe("查天气");
+    expect(calls[0]?.inputMessage).toBe("ping");
     expect(calls[1]?.inputMessage).toBe("最后一次机会");
-    // 提示是临时输入：记忆里不该多出一条 human。
+    expect(calls[1]?.toolChoice).toBe("required");
+    // 最后一轮的临时 prompt 不进消息历史。
     expect(messages.some((message) => message.content === "最后一次机会")).toBe(false);
   });
 
@@ -286,19 +327,19 @@ describe("agentLoop", () => {
     });
     const messages: ChatMessage[] = [systemMessage()];
 
-    const result = await agentLoop({
-      site: "test",
-      name: "tool-errors",
-      inputMessage: "试试工具",
-      messages,
-      tools: [weatherTool],
-      handlers: {
-        get_weather: () => {
-          throw new Error("weather service down");
+    const result = await agentLoop(
+      baseInput(service, {
+        name: "tool-errors",
+        inputMessage: "试试工具",
+        messages,
+        tools: [weatherTool],
+        handlers: {
+          get_weather: () => {
+            throw new Error("weather service down");
+          },
         },
-      },
-      service,
-    });
+      }),
+    );
 
     expect(result.ok).toBe(true);
     const toolMessages = messages.filter((message) => message.type === "tool");
@@ -311,14 +352,7 @@ describe("agentLoop", () => {
     const original: ChatMessage[] = [systemMessage()];
     const { service } = scriptedService((request) => completion(request, { content: "hi" }));
 
-    const result = await agentLoop({
-      site: "test",
-      name: "copy",
-      inputMessage: "hello",
-      messages: original,
-      tools: [],
-      handlers: {},
-      service,
+    const result = await agentLoop(baseInput(service, { messages: original }), {
       mutateMessages: false,
     });
 
@@ -338,15 +372,7 @@ describe("agentLoop", () => {
         : completion(request, { content: "recovered" }),
     );
 
-    const result = await agentLoop({
-      site: "test",
-      name: "retry",
-      inputMessage: "ping",
-      messages: [systemMessage()],
-      tools: [],
-      handlers: {},
-      service,
-    });
+    const result = await agentLoop(baseInput(service, { name: "retry" }));
 
     expect(result.ok).toBe(true);
     expect(calls).toHaveLength(2);
@@ -354,7 +380,7 @@ describe("agentLoop", () => {
     expect(result.messages.at(-1)?.content).toBe("recovered");
   });
 
-  it("errorRetries 就地重发可重试失败，不占工具轮次", async () => {
+  it("retry 就地重发可重试失败，不占工具轮次", async () => {
     const { calls, service } = scriptedService((request, index) =>
       index < 2
         ? new ChatCompletionResult({
@@ -365,16 +391,8 @@ describe("agentLoop", () => {
     );
     const messages: ChatMessage[] = [systemMessage()];
 
-    const result = await agentLoop({
-      site: "test",
-      name: "in-place-retry",
-      inputMessage: "ping",
-      messages,
-      tools: [],
-      handlers: {},
-      service,
-      errorRetries: 2,
-      errorRetryDelayMs: 0,
+    const result = await agentLoop(baseInput(service, { messages }), {
+      retry: { attempts: 2, delayMs: 0 },
     });
 
     expect(result.ok).toBe(true);
@@ -383,7 +401,7 @@ describe("agentLoop", () => {
     expect(messages.map((message) => message.type)).toEqual(["system", "human", "ai"]);
   });
 
-  it("不可重试的通讯失败不使用 errorRetries", async () => {
+  it("不可重试的通讯失败不使用 retry", async () => {
     const { calls, service } = scriptedService(
       (request) =>
         new ChatCompletionResult({
@@ -392,17 +410,9 @@ describe("agentLoop", () => {
         }),
     );
 
-    const result = await agentLoop({
-      site: "test",
-      name: "non-retryable",
-      inputMessage: "ping",
-      messages: [systemMessage()],
-      tools: [],
-      handlers: {},
-      service,
+    const result = await agentLoop(baseInput(service, { name: "non-retryable" }), {
       maxRounds: 1,
-      errorRetries: 2,
-      errorRetryDelayMs: 0,
+      retry: { attempts: 2, delayMs: 0 },
     });
 
     expect(result.ok).toBe(false);
@@ -418,17 +428,9 @@ describe("agentLoop", () => {
         }),
     );
 
-    const result = await agentLoop({
-      site: "test",
-      name: "retry-exhausted",
-      inputMessage: "ping",
-      messages: [systemMessage()],
-      tools: [],
-      handlers: {},
-      service,
+    const result = await agentLoop(baseInput(service, { name: "retry-exhausted" }), {
       maxRounds: 1,
-      errorRetries: 1,
-      errorRetryDelayMs: 0,
+      retry: { attempts: 1, delayMs: 0 },
     });
 
     expect(result.ok).toBe(false);
@@ -440,16 +442,7 @@ describe("agentLoop", () => {
   it("timeoutMs 透传给每次请求", async () => {
     const { calls, service } = scriptedService((request) => completion(request, { content: "ok" }));
 
-    await agentLoop({
-      site: "test",
-      name: "timeout",
-      inputMessage: "ping",
-      messages: [systemMessage()],
-      tools: [],
-      handlers: {},
-      service,
-      timeoutMs: 1_234,
-    });
+    await agentLoop(baseInput(service, { name: "timeout" }), { timeoutMs: 1_234 });
 
     expect(calls[0]?.timeoutMs).toBe(1_234);
   });

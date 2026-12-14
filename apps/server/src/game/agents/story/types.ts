@@ -1,4 +1,4 @@
-import type { agentLoop } from "../../../llm";
+import type { Logger } from "../../../logging";
 
 /**
  * 故事整理的输入输出：跑一次，交一段正文。
@@ -9,7 +9,7 @@ import type { agentLoop } from "../../../llm";
 
 export type StoryOptions = {
   maxRounds?: number;
-  logger?: Parameters<typeof agentLoop>[0]["logger"];
+  logger?: Logger;
 };
 
 export type StoryResult = {

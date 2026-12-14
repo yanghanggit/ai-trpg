@@ -7,11 +7,15 @@
  */
 
 export {
+  type AgentLoopInput,
   type AgentLoopOptions,
   AgentLoopResult,
   type AgentLoopRound,
+  type AgentLoopRoundContext,
+  type AgentLoopRoundPlan,
+  type AgentLoopStopDecision,
+  type AgentLoopToolOutcome,
   agentLoop,
-  DEFAULT_ERROR_RETRIES,
   LOOP_END_ATTR,
   LOOP_ID_ATTR,
   loopErrorReason,

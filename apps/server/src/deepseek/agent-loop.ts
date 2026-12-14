@@ -6,6 +6,7 @@
  */
 
 import {
+  type AgentLoopInput,
   type AgentLoopOptions,
   AgentLoopResult,
   type AgentLoopRound,
@@ -14,13 +15,16 @@ import {
 import type { ChatCompletionService } from "../llm/protocol";
 import { DEEPSEEK_SERVICE } from "./client";
 
-export type DeepSeekAgentLoopOptions = Omit<AgentLoopOptions, "service"> & {
+export type DeepSeekAgentLoopInput = Omit<AgentLoopInput, "service"> & {
   service?: ChatCompletionService;
 };
 
 export { AgentLoopResult, type AgentLoopRound };
 
-export async function agentLoop(options: DeepSeekAgentLoopOptions): Promise<AgentLoopResult> {
-  const { service = DEEPSEEK_SERVICE, ...loopOptions } = options;
-  return runAgentLoop({ ...loopOptions, service });
+export async function agentLoop(
+  input: DeepSeekAgentLoopInput,
+  options: AgentLoopOptions = {},
+): Promise<AgentLoopResult> {
+  const { service = DEEPSEEK_SERVICE, ...loopInput } = input;
+  return runAgentLoop({ ...loopInput, service }, options);
 }

@@ -1,10 +1,10 @@
 import { createTurnTrace, traceEvent } from "../../../debug/trace";
-import { agentLoop, DEFAULT_ERROR_RETRIES } from "../../../llm";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import { DEFAULT_STORY_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
 import { getGameState } from "../../game-state";
 import { getGameMemories } from "../../memory";
+import { runTurnLoop } from "../turn-loop";
 import { buildStoryInput, buildStorySystemPrompt } from "./prompt";
 import { STORY_TOOL_NAMES } from "./tool-names";
 import {
@@ -52,50 +52,56 @@ export async function runStory(
   const readEventsTool = buildReadEventsTool();
   const submitStoryTool = buildSubmitStoryTool();
 
-  const loop = await agentLoop({
-    site: "story",
-    name: "story",
-    inputMessage: buildStoryInput(state, memories),
-    messages: [{ type: "system", content: buildStorySystemPrompt(state.world) }],
-    tools: [listMemoriesTool, readMemoryTool, readEventsTool, submitStoryTool],
-    terminalTools: [submitStoryTool],
-    maxRounds: options.maxRounds ?? DEFAULT_STORY_MAX_ROUNDS,
-    service,
-    errorRetries: DEFAULT_ERROR_RETRIES,
-    ...(options.logger ? { logger: options.logger } : {}),
-    ...(trace ? { trace } : {}),
-    handlers: {
-      [listMemoriesTool.function.name]: () => renderMemoryList(memories),
-      [readMemoryTool.function.name]: (args) => {
-        const ownerType = typeof args.ownerType === "string" ? args.ownerType : "";
-        const name = typeof args.name === "string" ? args.name : "";
-        const memory = resolveMemory(memories, ownerType, name);
-        readKeys.add(memoryKey(memory.ownerType, memory.name));
-        return renderMemoryRead(state, memory, args.includeArchived === true);
-      },
-      [readEventsTool.function.name]: () => {
-        eventsRead = true;
-        return renderEventStream(state);
-      },
-      [submitStoryTool.function.name]: (args) => {
-        const text = typeof args.story === "string" ? args.story.trim() : "";
-        if (text.length === 0) {
-          throw new GameError("invalid_action", `${STORY_TOOL_NAMES.submit} 需要非空 story`);
-        }
-        const missing = memories
-          .map((memory) => memoryKey(memory.ownerType, memory.name))
-          .filter((key) => !readKeys.has(key));
-        if (missing.length > 0) {
-          throw new GameError("invalid_action", `还有未读取的实体记忆: ${missing.join(", ")}`);
-        }
-        if (!eventsRead) {
-          throw new GameError("invalid_action", `提交前必须先调用 ${STORY_TOOL_NAMES.readEvents}`);
-        }
-        story = text;
-        return "story 已提交";
+  const loop = await runTurnLoop(
+    {
+      site: "story",
+      name: "story",
+      inputMessage: buildStoryInput(state, memories),
+      messages: [{ type: "system", content: buildStorySystemPrompt(state.world) }],
+      tools: [listMemoriesTool, readMemoryTool, readEventsTool, submitStoryTool],
+      service,
+      handlers: {
+        [listMemoriesTool.function.name]: () => renderMemoryList(memories),
+        [readMemoryTool.function.name]: (args) => {
+          const ownerType = typeof args.ownerType === "string" ? args.ownerType : "";
+          const name = typeof args.name === "string" ? args.name : "";
+          const memory = resolveMemory(memories, ownerType, name);
+          readKeys.add(memoryKey(memory.ownerType, memory.name));
+          return renderMemoryRead(state, memory, args.includeArchived === true);
+        },
+        [readEventsTool.function.name]: () => {
+          eventsRead = true;
+          return renderEventStream(state);
+        },
+        [submitStoryTool.function.name]: (args) => {
+          const text = typeof args.story === "string" ? args.story.trim() : "";
+          if (text.length === 0) {
+            throw new GameError("invalid_action", `${STORY_TOOL_NAMES.submit} 需要非空 story`);
+          }
+          const missing = memories
+            .map((memory) => memoryKey(memory.ownerType, memory.name))
+            .filter((key) => !readKeys.has(key));
+          if (missing.length > 0) {
+            throw new GameError("invalid_action", `还有未读取的实体记忆: ${missing.join(", ")}`);
+          }
+          if (!eventsRead) {
+            throw new GameError(
+              "invalid_action",
+              `提交前必须先调用 ${STORY_TOOL_NAMES.readEvents}`,
+            );
+          }
+          story = text;
+          return "story 已提交";
+        },
       },
     },
-  });
+    [submitStoryTool],
+    {
+      maxRounds: options.maxRounds ?? DEFAULT_STORY_MAX_ROUNDS,
+      ...(options.logger ? { logger: options.logger } : {}),
+      ...(trace ? { trace } : {}),
+    },
+  );
 
   if (!loop.success || !story) {
     throw new GameError("invalid_state", "story agent 未能提交故事");

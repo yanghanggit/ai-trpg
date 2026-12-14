@@ -1,9 +1,9 @@
 import type { TraceContext } from "../../../debug/trace";
-import type { agentLoop } from "../../../llm/agent-loop";
 import type { ToolDefinition } from "../../../llm/types";
+import type { Logger } from "../../../logging";
 
 export type MemoryRenderOptions = {
-  logger?: Parameters<typeof agentLoop>[0]["logger"];
+  logger?: Logger;
   /** 所属回合的轨迹；有值则把这次推理并入该回合。 */
   trace?: TraceContext;
   /** 轮数预算；省略时由任务自己的默认值决定。 */

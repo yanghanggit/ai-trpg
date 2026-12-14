@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../../../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../../../debug/trace";
-import { DEFAULT_ERROR_RETRIES } from "../../../llm";
-import { agentLoop } from "../../../llm/agent-loop";
 import type { ChatCompletionService } from "../../../llm/protocol";
+import type { Logger } from "../../../logging";
 import {
   countCollection,
   DEFAULT_RAG_TOP_K,
@@ -31,6 +30,7 @@ import {
 } from "../../route";
 import { settleActorPlan } from "../../settle-plan";
 import { roundProgress } from "../step-progress";
+import { runTurnLoop } from "../turn-loop";
 import { actorTurnContext } from "./context";
 import { describeNameCollision } from "./identity";
 import { createPlanSession } from "./plan-session";
@@ -54,7 +54,7 @@ import {
 
 export type AgentTurnOptions = {
   maxRounds?: number;
-  logger?: Parameters<typeof agentLoop>[0]["logger"];
+  logger?: Logger;
   /** 真实 RAG provider；所有 actor 都能用 query 检索，测试可注入假 provider。 */
   knowledgeProvider?: EmbeddingProvider;
   /** 阶段回调：规划阶段按轮上报，落账与落账之后的结算由编排层上报。 */
@@ -69,7 +69,7 @@ export type AgentTurnOptions = {
 };
 
 /**
- * 一个 actor 的一轮，由引擎自己决定：读状态、跑 `agentLoop`、落账。
+ * 一个 actor 的一轮，由引擎自己决定：读状态、跑 `runTurnLoop`、落账。
  *
  * 只到落账为止；词缀、效果结算、外观与死亡宣布归 `game-ops`（`advanceAgentTurns`）。
  * 玩家接管的 actor 走 `submitPlayerTurn`，这里直接拒。
@@ -163,70 +163,73 @@ export async function runAgentTurn(
       : `名字已加入计划${note}`;
   };
 
-  const loop = await agentLoop({
-    site: "actor-turn",
-    name: current.actor.name,
-    inputMessage: renderActorTurnInput(context, maxRounds),
-    messages: memory.messages,
-    tools: [
-      lookStageTool,
-      getSelfTool,
-      getVisitedStagesTool,
-      recallRouteTool,
-      queryTool,
-      recognizeIdentityTool,
-      ...context.allowed.map((kind) => ACTOR_ACTIONS[kind].buildTool(context)),
-      finishTurnTool,
-    ],
-    handlers: {
-      [lookStageTool.function.name]: () => describeStageForActor(state, current),
-      [getSelfTool.function.name]: () => describeSelf(current.actor, state.world.gameplayRules),
-      [getVisitedStagesTool.function.name]: () =>
-        describeVisitedStages(state, current.actor.id, current.stage.id),
-      [queryTool.function.name]: async (args: Record<string, unknown>) => {
-        const keywords = typeof args.keywords === "string" ? args.keywords.trim() : "";
-        if (keywords.length === 0) {
-          throw new GameError("invalid_action", "keywords 不能为空");
-        }
-        // collection 为空 = 这个世界没入库（或换了内容版本），与“查得到但没这条”区分开，
-        // 免得把空结果当成事实不存在。
-        const collection = worldCollection(state.world.contentKey, state.game.contentVersion);
-        const results = await searchDocuments(db, knowledgeProvider, collection, keywords, {
-          topK: DEFAULT_RAG_TOP_K,
-          access: current.actor.knowledgeAccess,
-        });
-        if (results.length === 0 && (await countCollection(db, collection)) === 0) {
-          return `# 世界知识检索\n检索词：${keywords}\n（这个世界没有可检索的知识）`;
-        }
-        return describeKnowledgeResults(keywords, results);
+  const loop = await runTurnLoop(
+    {
+      site: "actor-turn",
+      name: current.actor.name,
+      inputMessage: renderActorTurnInput(context, maxRounds),
+      messages: memory.messages,
+      tools: [
+        lookStageTool,
+        getSelfTool,
+        getVisitedStagesTool,
+        recallRouteTool,
+        queryTool,
+        recognizeIdentityTool,
+        ...context.allowed.map((kind) => ACTOR_ACTIONS[kind].buildTool(context)),
+        finishTurnTool,
+      ],
+      handlers: {
+        [lookStageTool.function.name]: () => describeStageForActor(state, current),
+        [getSelfTool.function.name]: () => describeSelf(current.actor, state.world.gameplayRules),
+        [getVisitedStagesTool.function.name]: () =>
+          describeVisitedStages(state, current.actor.id, current.stage.id),
+        [queryTool.function.name]: async (args: Record<string, unknown>) => {
+          const keywords = typeof args.keywords === "string" ? args.keywords.trim() : "";
+          if (keywords.length === 0) {
+            throw new GameError("invalid_action", "keywords 不能为空");
+          }
+          // collection 为空 = 这个世界没入库（或换了内容版本），与“查得到但没这条”区分开，
+          // 免得把空结果当成事实不存在。
+          const collection = worldCollection(state.world.contentKey, state.game.contentVersion);
+          const results = await searchDocuments(db, knowledgeProvider, collection, keywords, {
+            topK: DEFAULT_RAG_TOP_K,
+            access: current.actor.knowledgeAccess,
+          });
+          if (results.length === 0 && (await countCollection(db, collection)) === 0) {
+            return `# 世界知识检索\n检索词：${keywords}\n（这个世界没有可检索的知识）`;
+          }
+          return describeKnowledgeResults(keywords, results);
+        },
+        ...actionHandlers,
+        [recallRouteTool.function.name]: (args) => {
+          const resolution = resolveRouteQuestion(state, current, parseRecallRoute(args));
+          if (!resolution.ok) {
+            // 失败的回忆也要进认知：同一轮内同一句问题只记一次。
+            session.noteRouteFailure(resolution.failure);
+            return `# 路线\n${describeRouteFailure(routeWorldOnce(), resolution.failure)}`;
+          }
+          // 一轮里同一条问题只记一次：重复调用只回话，不重复写记忆。
+          session.noteRoute(resolution.query);
+          return `# 路线\n${describeRoute(routeWorldOnce(), resolution.query)}`;
+        },
+        [recognizeIdentityTool.function.name]: (args) => addIdentity(args),
+        [finishTurnTool.function.name]: () => {
+          session.finish();
+          return "计划已收尾";
+        },
       },
-      ...actionHandlers,
-      [recallRouteTool.function.name]: (args) => {
-        const resolution = resolveRouteQuestion(state, current, parseRecallRoute(args));
-        if (!resolution.ok) {
-          // 失败的回忆也要进认知：同一轮内同一句问题只记一次。
-          session.noteRouteFailure(resolution.failure);
-          return `# 路线\n${describeRouteFailure(routeWorldOnce(), resolution.failure)}`;
-        }
-        // 一轮里同一条问题只记一次：重复调用只回话，不重复写记忆。
-        session.noteRoute(resolution.query);
-        return `# 路线\n${describeRoute(routeWorldOnce(), resolution.query)}`;
-      },
-      [recognizeIdentityTool.function.name]: (args) => addIdentity(args),
-      [finishTurnTool.function.name]: () => {
-        session.finish();
-        return "计划已收尾";
-      },
+      service,
     },
-    terminalTools: [finishTurnTool],
-    service,
-    maxRounds,
-    ...roundProgress(options.onStep),
-    finalRoundHint: buildFinalRoundHint(finishTurnTool.function.name),
-    errorRetries: DEFAULT_ERROR_RETRIES,
-    loopId: randomUUID(),
-    ...optional,
-  });
+    [finishTurnTool],
+    {
+      maxRounds,
+      ...roundProgress(options.onStep),
+      finalRoundHint: buildFinalRoundHint(finishTurnTool.function.name),
+      loopId: randomUUID(),
+      ...optional,
+    },
+  );
 
   // 轮次用尽或模型忘记终结时，退回最后一次快照，让已暂存的动作照常落账。
   const plan = session.plan;

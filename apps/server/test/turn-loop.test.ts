@@ -1,0 +1,212 @@
+import { describe, expect, it } from "vitest";
+import { runTurnLoop } from "../src/game/agents/turn-loop";
+import type { AgentLoopInput } from "../src/llm/agent-loop";
+import { ChatError } from "../src/llm/errors";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import {
+  type ChatCompletionRequest,
+  ChatCompletionResult,
+  type ChatMessage,
+  type ToolCall,
+  type ToolDefinition,
+} from "../src/llm/types";
+
+const weatherTool: ToolDefinition = {
+  type: "function",
+  function: {
+    name: "get_weather",
+    description: "获取指定城市的天气",
+    parameters: {
+      type: "object",
+      properties: { city: { type: "string" } },
+      required: ["city"],
+    },
+  },
+};
+
+const submitTool: ToolDefinition = {
+  type: "function",
+  function: {
+    name: "submit_result",
+    description: "提交最终结果",
+    parameters: {
+      type: "object",
+      properties: { result: { type: "string" } },
+      required: ["result"],
+    },
+  },
+};
+
+function toolCall(name: string, args: Record<string, unknown>, id = "call-1"): ToolCall {
+  return {
+    id,
+    type: "function",
+    function: { name, arguments: JSON.stringify(args) },
+  };
+}
+
+function completion(
+  request: ChatCompletionRequest,
+  init: { content?: string; finishReason?: string; toolCalls?: ToolCall[] } = {},
+): ChatCompletionResult {
+  return new ChatCompletionResult({
+    request,
+    aiMessage: {
+      type: "ai",
+      content: init.content ?? "",
+      ...(init.toolCalls && init.toolCalls.length > 0 ? { toolCalls: init.toolCalls } : {}),
+    },
+    finishReason: init.finishReason ?? "stop",
+    toolCalls: init.toolCalls ?? [],
+  });
+}
+
+function scriptedService(
+  responder: (request: ChatCompletionRequest, callIndex: number) => ChatCompletionResult,
+): { calls: ChatCompletionRequest[]; service: ChatCompletionService } {
+  const calls: ChatCompletionRequest[] = [];
+  return {
+    calls,
+    service: {
+      async complete(request) {
+        calls.push(request);
+        return responder(request, calls.length - 1);
+      },
+    },
+  };
+}
+
+function systemMessage(): ChatMessage {
+  return { type: "system", content: "sys" };
+}
+
+function baseInput(
+  service: ChatCompletionService,
+  overrides: Partial<AgentLoopInput> = {},
+): AgentLoopInput {
+  return {
+    site: "test",
+    name: "turn",
+    inputMessage: "提交结果",
+    messages: [systemMessage()],
+    tools: [submitTool],
+    handlers: { submit_result: () => "submitted" },
+    service,
+    ...overrides,
+  };
+}
+
+describe("runTurnLoop", () => {
+  it("stop 未调用终止工具时注入纠偏提示并强制 toolChoice", async () => {
+    const { calls, service } = scriptedService((request, index) =>
+      index === 0
+        ? completion(request, { content: "我直接回答" })
+        : completion(request, {
+            finishReason: "tool_calls",
+            toolCalls: [toolCall("submit_result", { result: "ok" })],
+          }),
+    );
+
+    const result = await runTurnLoop(baseInput(service), [submitTool]);
+
+    expect(result.ok).toBe(true);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]?.toolChoice).toBe("required");
+    const nudged = calls[1]?.messages.some(
+      (message) => message.type === "human" && message.content.includes("终止工具"),
+    );
+    expect(nudged).toBe(true);
+  });
+
+  it("纠偏次数超过 maxTerminalNudges 即失败", async () => {
+    const { calls, service } = scriptedService((request) =>
+      completion(request, { content: "still no tool" }),
+    );
+
+    const result = await runTurnLoop(baseInput(service), [submitTool], { maxTerminalNudges: 0 });
+
+    expect(result.ok).toBe(false);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("终止工具成功调用即完成", async () => {
+    const { calls, service } = scriptedService((request) =>
+      completion(request, {
+        finishReason: "tool_calls",
+        toolCalls: [toolCall("submit_result", { result: "ok" })],
+      }),
+    );
+
+    const result = await runTurnLoop(baseInput(service), [submitTool]);
+
+    expect(result.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("finalRoundHint 只拼在最后一轮请求上，不进消息历史", async () => {
+    const { calls, service } = scriptedService((request) =>
+      completion(request, {
+        finishReason: "tool_calls",
+        toolCalls: [toolCall("get_weather", { city: "北京" })],
+      }),
+    );
+    const messages: ChatMessage[] = [systemMessage()];
+
+    const result = await runTurnLoop(
+      baseInput(service, {
+        name: "final-round-hint",
+        inputMessage: "查天气",
+        messages,
+        tools: [weatherTool, submitTool],
+        handlers: { get_weather: () => "25°C" },
+      }),
+      [submitTool],
+      { maxRounds: 2, finalRoundHint: "最后一次机会" },
+    );
+
+    expect(result.ok).toBe(false);
+    expect(calls[0]?.inputMessage).toBe("查天气");
+    expect(calls[1]?.inputMessage).toBe("最后一次机会");
+    // 提示是临时输入：记忆里不该多出一条 human。
+    expect(messages.some((message) => message.content === "最后一次机会")).toBe(false);
+  });
+
+  it("默认按 DEFAULT_ERROR_RETRIES 就地重试可重试失败", async () => {
+    const { calls, service } = scriptedService((request, index) =>
+      index < 2
+        ? new ChatCompletionResult({
+            request,
+            error: new ChatError(request.label, "timeout", { kind: "timeout" }),
+          })
+        : completion(request, {
+            finishReason: "tool_calls",
+            toolCalls: [toolCall("submit_result", { result: "ok" })],
+          }),
+    );
+
+    const result = await runTurnLoop(baseInput(service), [submitTool], { errorRetryDelayMs: 0 });
+
+    expect(result.ok).toBe(true);
+    expect(calls).toHaveLength(3);
+    expect(result.rounds).toHaveLength(1);
+  });
+
+  it("errorRetries 覆盖为 0 时不重试", async () => {
+    const { calls, service } = scriptedService(
+      (request) =>
+        new ChatCompletionResult({
+          request,
+          error: new ChatError(request.label, "timeout", { kind: "timeout" }),
+        }),
+    );
+
+    const result = await runTurnLoop(baseInput(service), [submitTool], {
+      maxRounds: 1,
+      errorRetries: 0,
+      errorRetryDelayMs: 0,
+    });
+
+    expect(result.ok).toBe(false);
+    expect(calls).toHaveLength(1);
+  });
+});

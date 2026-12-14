@@ -197,7 +197,7 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
     note: "最后一轮的临时提示，拼在本次 inputMessage 上、不进记忆",
   },
   {
-    entry: "src/llm/agent-loop.ts:buildTerminalNudge",
+    entry: "src/game/agents/turn-loop/turn.ts:buildTerminalNudge",
     targets: ["actor", "stage", "world", "framework"],
     note: "模型没调用终止工具时的纠偏，所有 agent loop 共用",
   },

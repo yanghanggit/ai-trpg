@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
-import { agentLoop } from "../../../llm/agent-loop";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { describeError, GameError } from "../../errors";
@@ -28,6 +27,7 @@ import {
 } from "../../settlement";
 import { combatReadoutOf } from "../../values/readout";
 import { hasOnlyKnownPlaceholders } from "../../world-definition/item-schema";
+import { runTurnLoop } from "../turn-loop";
 import { buildAffixPrompt, buildAffixSystemPrompt } from "./prompt";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 import { buildAffixTools } from "./tools";
@@ -115,141 +115,146 @@ async function evaluateAffix(
   const actorReadout = combatReadoutOf(actor, state.world.gameplayRules);
   const operations: AffixOperation[] = [];
   let submitted = false;
-  const loop = await agentLoop({
-    site: "affixes",
-    name: `${item.name}词缀`,
-    inputMessage: buildAffixPrompt({
-      actorName: actor.name,
-      // 面板给源属性；终值不在角色身上，攻击力由静态结算现算。
-      actorStats: actorReadout.sources,
-      itemName: item.name,
-      itemDescription: item.description,
-      itemStats: item.stats,
-      trigger: request.trigger,
-      affixes,
-      defaultFeedback: request.defaultFeedback,
-      ...(request.staticSummary ? { staticSummary: request.staticSummary } : {}),
-      terminalToolName: tools.submitAffix.function.name,
-      stageName: stage.name,
-      targets: targets.map((target) => {
-        const readout = combatReadoutOf(target, state.world.gameplayRules);
-        return {
-          name: target.name,
-          form: target.signature.form,
-          appearance: target.appearance.text,
-          block: readout.stats.block,
-          hp: `${target.hp}/${readout.stats.maxHp}`,
-          ...(request.targetOutcomes ? findOutcome(request.targetOutcomes, target.id) : {}),
-        };
+  const loop = await runTurnLoop(
+    {
+      site: "affixes",
+      name: `${item.name}词缀`,
+      inputMessage: buildAffixPrompt({
+        actorName: actor.name,
+        // 面板给源属性；终值不在角色身上，攻击力由静态结算现算。
+        actorStats: actorReadout.sources,
+        itemName: item.name,
+        itemDescription: item.description,
+        itemStats: item.stats,
+        trigger: request.trigger,
+        affixes,
+        defaultFeedback: request.defaultFeedback,
+        ...(request.staticSummary ? { staticSummary: request.staticSummary } : {}),
+        terminalToolName: tools.submitAffix.function.name,
+        stageName: stage.name,
+        targets: targets.map((target) => {
+          const readout = combatReadoutOf(target, state.world.gameplayRules);
+          return {
+            name: target.name,
+            form: target.signature.form,
+            appearance: target.appearance.text,
+            block: readout.stats.block,
+            hp: `${target.hp}/${readout.stats.maxHp}`,
+            ...(request.targetOutcomes ? findOutcome(request.targetOutcomes, target.id) : {}),
+          };
+        }),
       }),
-    }),
-    messages: [{ type: "system", content: buildAffixSystemPrompt(state.world) }],
-    tools: [tools.damageTarget, tools.recordWitness, tools.submitAffix],
-    handlers: {
-      [tools.damageTarget.function.name]: (args) => {
-        if (submitted) {
-          throw new GameError("invalid_action", "计划已提交");
-        }
-        const affixName = typeof args.affixName === "string" ? args.affixName.trim() : "";
-        const targetActorHandle =
-          typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
-        const amount = Number(args.amount);
-        if (
-          !affixes.some((affix) => affix.name === affixName) ||
-          !targetNames.includes(targetActorHandle) ||
-          !Number.isInteger(amount) ||
-          amount <= 0
-        ) {
-          throw new GameError("invalid_action", `${AFFIX_TOOL_NAMES.damageTarget} 参数无效`);
-        }
-        operations.push({
-          kind: "damage",
-          affixName,
-          targetActorHandle,
-          amount,
-          reason: typeof args.reason === "string" ? args.reason : "",
-        });
-        return `已记录对 ${targetActorHandle} 的 ${amount} 点补充伤害`;
+      messages: [{ type: "system", content: buildAffixSystemPrompt(state.world) }],
+      tools: [tools.damageTarget, tools.recordWitness, tools.submitAffix],
+      handlers: {
+        [tools.damageTarget.function.name]: (args) => {
+          if (submitted) {
+            throw new GameError("invalid_action", "计划已提交");
+          }
+          const affixName = typeof args.affixName === "string" ? args.affixName.trim() : "";
+          const targetActorHandle =
+            typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
+          const amount = Number(args.amount);
+          if (
+            !affixes.some((affix) => affix.name === affixName) ||
+            !targetNames.includes(targetActorHandle) ||
+            !Number.isInteger(amount) ||
+            amount <= 0
+          ) {
+            throw new GameError("invalid_action", `${AFFIX_TOOL_NAMES.damageTarget} 参数无效`);
+          }
+          operations.push({
+            kind: "damage",
+            affixName,
+            targetActorHandle,
+            amount,
+            reason: typeof args.reason === "string" ? args.reason : "",
+          });
+          return `已记录对 ${targetActorHandle} 的 ${amount} 点补充伤害`;
+        },
+        [tools.recordWitness.function.name]: (args) => {
+          if (submitted) {
+            throw new GameError("invalid_action", "计划已提交");
+          }
+          const affixName = typeof args.affixName === "string" ? args.affixName.trim() : "";
+          const targetActorHandle =
+            typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
+          const targetAnchor =
+            typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
+          const template = typeof args.template === "string" ? args.template.trim() : "";
+          const visibility = args.visibility === "target" ? "target" : "stage";
+          if (!affixes.some((affix) => affix.name === affixName)) {
+            throw new GameError(
+              "invalid_action",
+              `${AFFIX_TOOL_NAMES.recordWitness} 的 affixName 不在本次词缀里`,
+            );
+          }
+          if ((targetActorHandle.length === 0) === (targetAnchor.length === 0)) {
+            throw new GameError(
+              "invalid_action",
+              `${AFFIX_TOOL_NAMES.recordWitness} 需要角色或锚点二选一`,
+            );
+          }
+          if (targetActorHandle.length > 0 && !targetNames.includes(targetActorHandle)) {
+            throw new GameError(
+              "invalid_action",
+              `${AFFIX_TOOL_NAMES.recordWitness} 的目标不在当前舞台`,
+            );
+          }
+          if (targetAnchor.length > 0 && !stage.anchors.some((a) => a.label === targetAnchor)) {
+            throw new GameError("invalid_action", `${AFFIX_TOOL_NAMES.recordWitness} 的锚点不存在`);
+          }
+          if (!template || !hasOnlyKnownPlaceholders(template)) {
+            throw new GameError(
+              "invalid_action",
+              `${AFFIX_TOOL_NAMES.recordWitness} 的 template 含未知占位符`,
+            );
+          }
+          if (NAME_MARKER_PATTERN.test(template)) {
+            throw new GameError(
+              "invalid_action",
+              `${AFFIX_TOOL_NAMES.recordWitness} 的 template 不能包含 # 标记`,
+            );
+          }
+          const leaks = findTextLeaks(template, targetNames);
+          if (leaks.length > 0) {
+            throw new GameError(
+              "invalid_action",
+              `template 不能包含名字或编号: ${leaks.map((leak) => leak.token).join("、")}`,
+            );
+          }
+          if (
+            operations.filter((operation) => operation.kind === "witness").length >=
+            MAX_AFFIX_WITNESSES
+          ) {
+            throw new GameError("invalid_action", `最多记录 ${MAX_AFFIX_WITNESSES} 条词缀后果`);
+          }
+          operations.push({
+            kind: "witness",
+            affixName,
+            ...(targetActorHandle.length > 0 ? { targetActorHandle } : {}),
+            ...(targetAnchor.length > 0 ? { targetAnchor } : {}),
+            template,
+            visibility,
+          });
+          return "已记录可见后果";
+        },
+        [tools.submitAffix.function.name]: () => {
+          submitted = true;
+          return "词缀补充效果已提交";
+        },
       },
-      [tools.recordWitness.function.name]: (args) => {
-        if (submitted) {
-          throw new GameError("invalid_action", "计划已提交");
-        }
-        const affixName = typeof args.affixName === "string" ? args.affixName.trim() : "";
-        const targetActorHandle =
-          typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
-        const targetAnchor = typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
-        const template = typeof args.template === "string" ? args.template.trim() : "";
-        const visibility = args.visibility === "target" ? "target" : "stage";
-        if (!affixes.some((affix) => affix.name === affixName)) {
-          throw new GameError(
-            "invalid_action",
-            `${AFFIX_TOOL_NAMES.recordWitness} 的 affixName 不在本次词缀里`,
-          );
-        }
-        if ((targetActorHandle.length === 0) === (targetAnchor.length === 0)) {
-          throw new GameError(
-            "invalid_action",
-            `${AFFIX_TOOL_NAMES.recordWitness} 需要角色或锚点二选一`,
-          );
-        }
-        if (targetActorHandle.length > 0 && !targetNames.includes(targetActorHandle)) {
-          throw new GameError(
-            "invalid_action",
-            `${AFFIX_TOOL_NAMES.recordWitness} 的目标不在当前舞台`,
-          );
-        }
-        if (targetAnchor.length > 0 && !stage.anchors.some((a) => a.label === targetAnchor)) {
-          throw new GameError("invalid_action", `${AFFIX_TOOL_NAMES.recordWitness} 的锚点不存在`);
-        }
-        if (!template || !hasOnlyKnownPlaceholders(template)) {
-          throw new GameError(
-            "invalid_action",
-            `${AFFIX_TOOL_NAMES.recordWitness} 的 template 含未知占位符`,
-          );
-        }
-        if (NAME_MARKER_PATTERN.test(template)) {
-          throw new GameError(
-            "invalid_action",
-            `${AFFIX_TOOL_NAMES.recordWitness} 的 template 不能包含 # 标记`,
-          );
-        }
-        const leaks = findTextLeaks(template, targetNames);
-        if (leaks.length > 0) {
-          throw new GameError(
-            "invalid_action",
-            `template 不能包含名字或编号: ${leaks.map((leak) => leak.token).join("、")}`,
-          );
-        }
-        if (
-          operations.filter((operation) => operation.kind === "witness").length >=
-          MAX_AFFIX_WITNESSES
-        ) {
-          throw new GameError("invalid_action", `最多记录 ${MAX_AFFIX_WITNESSES} 条词缀后果`);
-        }
-        operations.push({
-          kind: "witness",
-          affixName,
-          ...(targetActorHandle.length > 0 ? { targetActorHandle } : {}),
-          ...(targetAnchor.length > 0 ? { targetAnchor } : {}),
-          template,
-          visibility,
-        });
-        return "已记录可见后果";
-      },
-      [tools.submitAffix.function.name]: () => {
-        submitted = true;
-        return "词缀补充效果已提交";
-      },
+      service,
     },
-    terminalTools: [tools.submitAffix],
-    service,
-    maxRounds: 3,
-    // 词缀是静态结算后的补充：失败只等于少一次追加，不为它额外等待重试。
-    errorRetries: 0,
-    loopId: randomUUID(),
-    ...(trace ? { trace } : {}),
-  });
+    [tools.submitAffix],
+    {
+      maxRounds: 3,
+      // 词缀是静态结算后的补充：失败只等于少一次追加，不为它额外等待重试。
+      errorRetries: 0,
+      loopId: randomUUID(),
+      ...(trace ? { trace } : {}),
+    },
+  );
 
   if (!loop.success) {
     const failure = loop.rounds

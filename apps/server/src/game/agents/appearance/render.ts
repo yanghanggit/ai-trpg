@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { DEFAULT_ERROR_RETRIES, loopErrorReason } from "../../../llm";
-import { agentLoop } from "../../../llm/agent-loop";
+import { loopErrorReason } from "../../../llm";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import { GameError } from "../../errors";
+import { runTurnLoop } from "../turn-loop";
 import {
   buildSubmitAppearanceTool,
   parseAppearance,
@@ -20,29 +20,32 @@ export function llmAppearanceRenderer(deps: {
       let submitted: string | null = null;
       const submitAppearanceTool = buildSubmitAppearanceTool();
 
-      const loop = await agentLoop({
-        site: "appearance",
-        name: context.actorName,
-        inputMessage: input.task,
-        messages: [{ type: "system", content: input.stylePack }],
-        tools: [submitAppearanceTool],
-        handlers: {
-          [submitAppearanceTool.function.name]: (args) => {
-            if (submitted !== null) {
-              throw new GameError("invalid_action", "外观已提交");
-            }
-            submitted = parseAppearance(args, context.forbiddenNames);
-            return "外观已提交";
+      const loop = await runTurnLoop(
+        {
+          site: "appearance",
+          name: context.actorName,
+          inputMessage: input.task,
+          messages: [{ type: "system", content: input.stylePack }],
+          tools: [submitAppearanceTool],
+          handlers: {
+            [submitAppearanceTool.function.name]: (args) => {
+              if (submitted !== null) {
+                throw new GameError("invalid_action", "外观已提交");
+              }
+              submitted = parseAppearance(args, context.forbiddenNames);
+              return "外观已提交";
+            },
           },
+          service: deps.service,
         },
-        terminalTools: [submitAppearanceTool],
-        service: deps.service,
-        maxRounds: context.maxRounds,
-        errorRetries: DEFAULT_ERROR_RETRIES,
-        loopId: randomUUID(),
-        ...(context.logger ? { logger: context.logger } : {}),
-        ...(context.trace ? { trace: context.trace } : {}),
-      });
+        [submitAppearanceTool],
+        {
+          maxRounds: context.maxRounds,
+          loopId: randomUUID(),
+          ...(context.logger ? { logger: context.logger } : {}),
+          ...(context.trace ? { trace: context.trace } : {}),
+        },
+      );
 
       if (!loop.success) {
         return { text: null, reason: loopErrorReason(loop) ?? "推理未完成" };

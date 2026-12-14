@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { DEFAULT_ERROR_RETRIES, loopErrorReason } from "../../../llm";
-import { agentLoop } from "../../../llm/agent-loop";
+import { loopErrorReason } from "../../../llm";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import { GameError } from "../../errors";
+import { runTurnLoop } from "../turn-loop";
 import type { MemoryTarget } from "./target";
 import type { MemoryRenderCall, MemoryRenderOptions, MemoryRenderResult } from "./types";
 
@@ -21,30 +21,33 @@ export async function renderWithMemory<T>(
 ): Promise<MemoryRenderResult<T>> {
   let submitted: T | null = null;
 
-  const loop = await agentLoop({
-    site: "bypass",
-    name: target.actor.name,
-    inputMessage: call.inputMessage,
-    messages: target.memory.messages,
-    mutateMessages: false,
-    tools: [call.tool],
-    handlers: {
-      [call.tool.function.name]: (args) => {
-        if (submitted !== null) {
-          throw new GameError("invalid_action", `${call.label}已提交`);
-        }
-        submitted = call.parse(args);
-        return `${call.label}已提交`;
+  const loop = await runTurnLoop(
+    {
+      site: "bypass",
+      name: target.actor.name,
+      inputMessage: call.inputMessage,
+      messages: target.memory.messages,
+      tools: [call.tool],
+      handlers: {
+        [call.tool.function.name]: (args) => {
+          if (submitted !== null) {
+            throw new GameError("invalid_action", `${call.label}已提交`);
+          }
+          submitted = call.parse(args);
+          return `${call.label}已提交`;
+        },
       },
+      service,
     },
-    terminalTools: [call.tool],
-    service,
-    maxRounds: call.maxRounds,
-    errorRetries: DEFAULT_ERROR_RETRIES,
-    loopId: randomUUID(),
-    ...(options.logger ? { logger: options.logger } : {}),
-    ...(options.trace ? { trace: options.trace } : {}),
-  });
+    [call.tool],
+    {
+      mutateMessages: false,
+      maxRounds: call.maxRounds,
+      loopId: randomUUID(),
+      ...(options.logger ? { logger: options.logger } : {}),
+      ...(options.trace ? { trace: options.trace } : {}),
+    },
+  );
 
   if (!loop.success) {
     return { value: null, reason: loopErrorReason(loop) ?? "推理未完成" };

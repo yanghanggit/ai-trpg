@@ -37,3 +37,6 @@ export const DEFAULT_DROP_MAX_ROUNDS = 3;
 
 /** 创作 loop（`story`）的默认轮数。 */
 export const DEFAULT_STORY_MAX_ROUNDS = 10;
+
+/** 回合推理的默认通讯重试次数：只作用于可重试的传输失败，就地重发同一请求、不占轮次。 */
+export const DEFAULT_ERROR_RETRIES = 2;

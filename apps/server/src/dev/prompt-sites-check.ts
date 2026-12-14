@@ -47,13 +47,14 @@ type RequestSite = {
 /** 返回类型里出现这些词，说明这个导出产出的是会进上下文的文本。 */
 const TEXT_RETURN = /string|ObservationView/;
 
-/** `agentLoop` 自己构造请求，站点由调用方给；这里不当站点抓。 */
-const LOOP_FILE = "src/llm/agent-loop.ts";
+/** 推理循环自己构造请求，站点由调用方给；这里不当站点抓。 */
+const LOOP_FILES = new Set(["src/llm/agent-loop.ts", "src/game/agents/turn-loop/turn.ts"]);
+const LOOP_CALLS = new Set(["agentLoop", "runTurnLoop"]);
 
 const TASK_FILE = /^src\/(game\/agents\/|dev\/prompt-audit\.ts)/;
 const SYSTEM_FILE = /^src\/(game\/agents\/|game\/memory\/prompts\.ts|dev\/prompt-audit\.ts)/;
 const INJECT_FILE =
-  /^src\/(game\/kernel\/observation-text\/|game\/memory\/|game\/agents\/actor-turn\/prompt-hints\.ts|llm\/agent-loop\.ts)/;
+  /^src\/(game\/kernel\/observation-text\/|game\/memory\/|game\/agents\/actor-turn\/prompt-hints\.ts|game\/agents\/turn-loop\/turn\.ts)/;
 const TEXT_SCOPE = /^src\/(game\/memory\/prompts\.ts|game\/kernel\/observation-text\/)/;
 
 /** `file:export` 拆成两半；只有 `file` 时视为模块。 */
@@ -186,16 +187,16 @@ export function checkPromptSites(
       const isLoop =
         ts.isCallExpression(node) &&
         ts.isIdentifier(node.expression) &&
-        node.expression.text === "agentLoop";
+        LOOP_CALLS.has(node.expression.text);
       const isRequest =
         ts.isNewExpression(node) &&
         ts.isIdentifier(node.expression) &&
         node.expression.text === "ChatCompletionRequest";
-      if (isLoop || isRequest) {
+      if ((isLoop || isRequest) && !LOOP_FILES.has(path)) {
         const argument = node.arguments?.[0];
         if (argument === undefined || !ts.isObjectLiteralExpression(argument)) {
           problems.push(`${path}: 请求参数必须是对象字面量，否则登记表无法核对`);
-        } else if (path !== LOOP_FILE) {
+        } else {
           const input = propertyOf(argument, "inputMessage");
           const copies = argument.properties.some(ts.isSpreadAssignment) && input === undefined;
           const owner = enclosingFunction(node);

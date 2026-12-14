@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { describeError, GameError } from "../../../game/errors";
-import { agentLoop } from "../../../llm/agent-loop";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { getGameStateSlice } from "../../game-state";
@@ -11,6 +10,7 @@ import { loadActorForUpdate, setActorStatusEffects } from "../../persistence/act
 import { bumpGameVersion } from "../../persistence/games";
 import { recordStatusEffectRemoval, type StatusEffectTickResult } from "../../status-effects";
 import { combatReadoutOf } from "../../values/readout";
+import { runTurnLoop } from "../turn-loop";
 import { buildEffectSettlementPrompt, EFFECT_SETTLEMENT_SYSTEM_PROMPT } from "./prompt";
 import { EFFECT_SETTLEMENT_TOOL_NAMES } from "./tool-names";
 import { buildFinishStatusSettlementTool, buildRemoveStatusEffectTool } from "./tools";
@@ -97,54 +97,58 @@ export async function settleAgentStatusEffects(
   const removals: string[] = [];
   let submitted = false;
 
-  const loop = await agentLoop({
-    site: "effect-settlement",
-    name: `${actor.name}状态效果`,
-    inputMessage: buildEffectSettlementPrompt({
-      actorName: actor.name,
-      stageName: stage.name,
-      ticks: agentTicks,
-      effects: actor.statusEffects,
-      host: {
-        hp: actor.hp,
-        maxHp: readout.stats.maxHp,
-        strengths: readout.sources,
-        finals: { damage: readout.stats.damage, block: readout.stats.block },
+  const loop = await runTurnLoop(
+    {
+      site: "effect-settlement",
+      name: `${actor.name}状态效果`,
+      inputMessage: buildEffectSettlementPrompt({
+        actorName: actor.name,
+        stageName: stage.name,
+        ticks: agentTicks,
+        effects: actor.statusEffects,
+        host: {
+          hp: actor.hp,
+          maxHp: readout.stats.maxHp,
+          strengths: readout.sources,
+          finals: { damage: readout.stats.damage, block: readout.stats.block },
+        },
+        terminalToolName: finishStatusSettlementTool.function.name,
+      }),
+      messages: [{ type: "system", content: EFFECT_SETTLEMENT_SYSTEM_PROMPT }],
+      tools: [removeStatusEffectTool, finishStatusSettlementTool],
+      handlers: {
+        [removeStatusEffectTool.function.name]: (args) => {
+          if (submitted) {
+            throw new GameError("invalid_action", "计划已提交");
+          }
+          const key = typeof args.effectKey === "string" ? args.effectKey.trim() : "";
+          if (!effectKeys.includes(key)) {
+            throw new GameError(
+              "invalid_action",
+              `${EFFECT_SETTLEMENT_TOOL_NAMES.remove} 的 key 不在当事人身上`,
+            );
+          }
+          if (!removals.includes(key)) {
+            removals.push(key);
+          }
+          return `已记录移除 ${key}`;
+        },
+        [finishStatusSettlementTool.function.name]: () => {
+          submitted = true;
+          return "结算已提交";
+        },
       },
-      terminalToolName: finishStatusSettlementTool.function.name,
-    }),
-    messages: [{ type: "system", content: EFFECT_SETTLEMENT_SYSTEM_PROMPT }],
-    tools: [removeStatusEffectTool, finishStatusSettlementTool],
-    handlers: {
-      [removeStatusEffectTool.function.name]: (args) => {
-        if (submitted) {
-          throw new GameError("invalid_action", "计划已提交");
-        }
-        const key = typeof args.effectKey === "string" ? args.effectKey.trim() : "";
-        if (!effectKeys.includes(key)) {
-          throw new GameError(
-            "invalid_action",
-            `${EFFECT_SETTLEMENT_TOOL_NAMES.remove} 的 key 不在当事人身上`,
-          );
-        }
-        if (!removals.includes(key)) {
-          removals.push(key);
-        }
-        return `已记录移除 ${key}`;
-      },
-      [finishStatusSettlementTool.function.name]: () => {
-        submitted = true;
-        return "结算已提交";
-      },
+      service: options.service,
     },
-    terminalTools: [finishStatusSettlementTool],
-    service: options.service,
-    maxRounds: 3,
-    // 结算的补充后果：失败只等于这一回合没有移除，不重试、不回滚已算完的部分。
-    errorRetries: 0,
-    loopId: randomUUID(),
-    ...(options.trace ? { trace: options.trace } : {}),
-  });
+    [finishStatusSettlementTool],
+    {
+      maxRounds: 3,
+      // 结算的补充后果：失败只等于这一回合没有移除，不重试、不回滚已算完的部分。
+      errorRetries: 0,
+      loopId: randomUUID(),
+      ...(options.trace ? { trace: options.trace } : {}),
+    },
+  );
 
   if (!loop.success) {
     const failure = loop.rounds

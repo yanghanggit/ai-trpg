@@ -228,16 +228,18 @@ async function testToolFullRound(client: DeepSeekClient): Promise<void> {
 async function testAgentLoop(client: DeepSeekClient): Promise<void> {
   section("agentLoop() + thinking");
   const messages: ChatMessage[] = [SYSTEM];
-  const result = await agentLoop({
-    name: "tool_think",
-    site: "smoke:deepseek",
-    inputMessage: "广州今天天气怎么样？适合出门吗？",
-    messages,
-    tools: [WEATHER_TOOL],
-    handlers: { get_current_weather: getCurrentWeather },
-    thinking: true,
-    service: client,
-  });
+  const result = await agentLoop(
+    {
+      name: "tool_think",
+      site: "smoke:deepseek",
+      inputMessage: "广州今天天气怎么样？适合出门吗？",
+      messages,
+      tools: [WEATHER_TOOL],
+      handlers: { get_current_weather: getCurrentWeather },
+      service: client,
+    },
+    { thinking: true },
+  );
 
   assert.ok(result.ok, "agentLoop 应成功完成");
   assert.ok(messages.length > 1, "agentLoop 应原地追加消息");

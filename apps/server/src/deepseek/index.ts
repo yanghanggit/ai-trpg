@@ -28,7 +28,7 @@ export {
   AgentLoopResult,
   type AgentLoopRound,
   agentLoop,
-  type DeepSeekAgentLoopOptions,
+  type DeepSeekAgentLoopInput,
 } from "./agent-loop";
 export { batchComplete, type DeepSeekBatchOptions } from "./batch";
 export {

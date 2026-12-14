@@ -39,7 +39,7 @@ describe("核对自己抓得住违规", () => {
   ].join("\n");
   const TURN = [
     "export async function runX(): Promise<void> {",
-    '  await agentLoop({ site: "x", name: "n", inputMessage: buildXInput(), messages: [], tools: [], handlers: {} });',
+    '  await runTurnLoop({ site: "x", name: "n", inputMessage: buildXInput(), messages: [], tools: [], handlers: {} }, []);',
     "}",
     "",
   ].join("\n");
@@ -97,7 +97,7 @@ describe("核对自己抓得住违规", () => {
   it("新增构造点没登记", () => {
     const extra = [
       "export async function runY(): Promise<void> {",
-      '  await agentLoop({ site: "x", name: "n", inputMessage: buildXInput(), messages: [], tools: [], handlers: {} });',
+      '  await runTurnLoop({ site: "x", name: "n", inputMessage: buildXInput(), messages: [], tools: [], handlers: {} }, []);',
       "}",
       "",
     ].join("\n");
@@ -111,8 +111,8 @@ describe("核对自己抓得住违规", () => {
   it("同一个函数里构造了两次", () => {
     const twice = [
       "export async function runX(): Promise<void> {",
-      '  await agentLoop({ site: "x", name: "n", inputMessage: buildXInput(), messages: [], tools: [], handlers: {} });',
-      '  await agentLoop({ site: "x", name: "n", inputMessage: buildXInput(), messages: [], tools: [], handlers: {} });',
+      '  await runTurnLoop({ site: "x", name: "n", inputMessage: buildXInput(), messages: [], tools: [], handlers: {} }, []);',
+      '  await runTurnLoop({ site: "x", name: "n", inputMessage: buildXInput(), messages: [], tools: [], handlers: {} }, []);',
       "}",
       "",
     ].join("\n");

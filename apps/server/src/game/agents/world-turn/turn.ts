@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../../../db/pool";
 import { createTurnTrace, traceEvent } from "../../../debug/trace";
-import { DEFAULT_ERROR_RETRIES } from "../../../llm";
-import { agentLoop } from "../../../llm/agent-loop";
 import type { ChatCompletionService } from "../../../llm/protocol";
+import type { Logger } from "../../../logging";
 import { DEFAULT_WORLD_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import type { TurnStepReporter, WorldAction, WorldTurnResult } from "../../kernel/types";
 import { loadAgentMemory } from "../../memory";
 import { roundProgress } from "../step-progress";
+import { runTurnLoop } from "../turn-loop";
 import { applyWorldPlan } from "./arbitrate";
 import { createWorldPlanSession } from "./plan-session";
 import { buildWorldTurnInput } from "./prompt";
@@ -23,7 +23,7 @@ import {
 
 export type WorldTurnOptions = {
   maxRounds?: number;
-  logger?: Parameters<typeof agentLoop>[0]["logger"];
+  logger?: Logger;
   /** 阶段回调：规划按轮上报，落账与收尾各报一次（作业层用它写进度）。 */
   onStep?: TurnStepReporter;
 };
@@ -60,41 +60,44 @@ export async function runWorldTurn(
   const canNotify = state.world.actions.includes("notify_stage");
 
   const maxRounds = options.maxRounds ?? DEFAULT_WORLD_MAX_ROUNDS;
-  const loop = await agentLoop({
-    site: "world-turn",
-    name: state.world.name,
-    inputMessage: buildWorldTurnInput(state, maxRounds),
-    messages: memory.messages,
-    tools: [lookStageTool, ...(canNotify ? [notifyStageTool] : []), finishWorldTurnTool],
-    handlers: {
-      [lookStageTool.function.name]: (args) => {
-        const stageName = typeof args.stageName === "string" ? args.stageName : "";
-        return describeStageForWorld(state, stageName);
+  const loop = await runTurnLoop(
+    {
+      site: "world-turn",
+      name: state.world.name,
+      inputMessage: buildWorldTurnInput(state, maxRounds),
+      messages: memory.messages,
+      tools: [lookStageTool, ...(canNotify ? [notifyStageTool] : []), finishWorldTurnTool],
+      handlers: {
+        [lookStageTool.function.name]: (args) => {
+          const stageName = typeof args.stageName === "string" ? args.stageName : "";
+          return describeStageForWorld(state, stageName);
+        },
+        ...(canNotify
+          ? {
+              [notifyStageTool.function.name]: (args: Record<string, unknown>) => {
+                const action: WorldAction = parseNotifyStage(args);
+                session.add(action);
+                return `${action.kind} 已加入计划`;
+              },
+            }
+          : {}),
+        [finishWorldTurnTool.function.name]: () => {
+          const empty = session.plan === null;
+          session.finish();
+          return empty ? "世界计划已收尾：本轮无世界级变更" : "世界计划已收尾";
+        },
       },
-      ...(canNotify
-        ? {
-            [notifyStageTool.function.name]: (args: Record<string, unknown>) => {
-              const action: WorldAction = parseNotifyStage(args);
-              session.add(action);
-              return `${action.kind} 已加入计划`;
-            },
-          }
-        : {}),
-      [finishWorldTurnTool.function.name]: () => {
-        const empty = session.plan === null;
-        session.finish();
-        return empty ? "世界计划已收尾：本轮无世界级变更" : "世界计划已收尾";
-      },
+      service,
     },
-    terminalTools: [finishWorldTurnTool],
-    service,
-    maxRounds,
-    ...roundProgress(options.onStep),
-    errorRetries: DEFAULT_ERROR_RETRIES,
-    loopId: randomUUID(),
-    ...(options.logger ? { logger: options.logger } : {}),
-    ...(trace ? { trace } : {}),
-  });
+    [finishWorldTurnTool],
+    {
+      maxRounds,
+      ...roundProgress(options.onStep),
+      loopId: randomUUID(),
+      ...(options.logger ? { logger: options.logger } : {}),
+      ...(trace ? { trace } : {}),
+    },
+  );
 
   await options.onStep?.("applying");
   const ok = await applyWorldPlan(db, state.game.id, session.plan, loop.success, trace);

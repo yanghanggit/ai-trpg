@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../../../db/pool";
 import { createTurnTrace, traceEvent } from "../../../debug/trace";
-import { DEFAULT_ERROR_RETRIES } from "../../../llm";
-import { agentLoop } from "../../../llm/agent-loop";
 import type { ChatCompletionService } from "../../../llm/protocol";
+import type { Logger } from "../../../logging";
 import { DEFAULT_STAGE_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
@@ -11,6 +10,7 @@ import type { StageTurnResult, TurnStepReporter } from "../../kernel/types";
 import { ensureStageOpeningBriefing, loadAgentMemory } from "../../memory";
 import { findStage } from "../../stage-state";
 import { roundProgress } from "../step-progress";
+import { runTurnLoop } from "../turn-loop";
 import { applyStagePlan } from "./arbitrate";
 import { STAGE_ACTION_KINDS, stageTurnContext } from "./context";
 import { createStagePlanSession } from "./plan-session";
@@ -20,7 +20,7 @@ import { buildFinishStageTurnTool } from "./tools";
 
 export type StageTurnOptions = {
   maxRounds?: number;
-  logger?: Parameters<typeof agentLoop>[0]["logger"];
+  logger?: Logger;
   /** 阶段回调：规划按轮上报，落账与收尾各报一次（作业层用它写进度）。 */
   onStep?: TurnStepReporter;
 };
@@ -75,31 +75,34 @@ export async function runStageTurn(
     ]),
   );
 
-  const loop = await agentLoop({
-    site: "stage-turn",
-    name: stage.name,
-    inputMessage: renderStageTurnInput(context),
-    messages: memory.messages,
-    tools: [
-      ...toolKinds.map((kind) => STAGE_ACTION_TOOLKITS[kind].build(context)),
-      finishStageTurnTool,
-    ],
-    handlers: {
-      ...actionHandlers,
-      [finishStageTurnTool.function.name]: () => {
-        session.finish();
-        return "计划已收尾";
+  const loop = await runTurnLoop(
+    {
+      site: "stage-turn",
+      name: stage.name,
+      inputMessage: renderStageTurnInput(context),
+      messages: memory.messages,
+      tools: [
+        ...toolKinds.map((kind) => STAGE_ACTION_TOOLKITS[kind].build(context)),
+        finishStageTurnTool,
+      ],
+      handlers: {
+        ...actionHandlers,
+        [finishStageTurnTool.function.name]: () => {
+          session.finish();
+          return "计划已收尾";
+        },
       },
+      service,
     },
-    terminalTools: [finishStageTurnTool],
-    service,
-    maxRounds: options.maxRounds ?? DEFAULT_STAGE_MAX_ROUNDS,
-    ...roundProgress(options.onStep),
-    errorRetries: DEFAULT_ERROR_RETRIES,
-    loopId: randomUUID(),
-    ...(options.logger ? { logger: options.logger } : {}),
-    ...(trace ? { trace } : {}),
-  });
+    [finishStageTurnTool],
+    {
+      maxRounds: options.maxRounds ?? DEFAULT_STAGE_MAX_ROUNDS,
+      ...roundProgress(options.onStep),
+      loopId: randomUUID(),
+      ...(options.logger ? { logger: options.logger } : {}),
+      ...(trace ? { trace } : {}),
+    },
+  );
 
   await options.onStep?.("applying");
   const applied = await applyStagePlan(
