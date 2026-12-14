@@ -14,13 +14,13 @@ import { eq } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import { gamePlayers, games, users } from "../db/schema";
 import { listSnapshots, snapshotsRoot } from "../debug/snapshot";
-import { snapshotGame } from "../debug/snapshot-game";
 import { dumpStory, storiesRoot } from "../debug/story-dump";
 import { runStory } from "../game";
 import type { StoryResult } from "../game/agents/story/types";
 import { GameError } from "../game/errors";
 import { findGame } from "../game/persistence/games";
 import type { LlmServices } from "./services";
+import { snapshotGame } from "./snapshot-game";
 
 export async function snapshotOp(
   db: Database,

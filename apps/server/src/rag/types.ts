@@ -43,8 +43,6 @@ export type KnowledgeFact = {
 };
 
 export type RagSearchOptions = {
-  collection: string;
-  query: string;
   topK?: number;
   /** 可选余弦相似度下限；默认不过滤。 */
   minSimilarity?: number;

@@ -12,7 +12,6 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { loadSnapshot } from "../src/debug/snapshot";
-import { snapshotGame } from "../src/debug/snapshot-game";
 import {
   type ActorAction,
   type ActorPlan,
@@ -23,6 +22,7 @@ import {
 } from "../src/game";
 import { formatForm } from "../src/game/agents/appearance/form";
 import { advanceAgentTurns } from "../src/game-ops";
+import { snapshotGame } from "../src/game-ops/snapshot-game";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { createGameWithoutSeat } from "./engine-game";
 

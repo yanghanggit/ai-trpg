@@ -317,9 +317,7 @@ async function main(): Promise<void> {
   const searchAccess = resolveSearchAccess(values, source);
   const { db, pool } = openDatabase();
   try {
-    const results = await searchDocuments(db, provider, {
-      collection,
-      query: values.query,
+    const results = await searchDocuments(db, provider, collection, values.query, {
       ...(topK !== undefined ? { topK } : {}),
       ...(minSimilarity !== undefined ? { minSimilarity } : {}),
       ...(typeof values["doc-type"] === "string" ? { docType: values["doc-type"] } : {}),

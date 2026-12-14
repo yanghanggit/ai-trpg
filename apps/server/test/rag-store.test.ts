@@ -66,9 +66,7 @@ describe.skipIf(!testDatabaseUrl)("pgvector rag store", () => {
       { content: "gamma", docType: "lore", metadata: { category: "测试" } },
     ]);
 
-    const results = await searchDocuments(handle.db, provider, {
-      collection: baseCollection,
-      query: "query",
+    const results = await searchDocuments(handle.db, provider, baseCollection, "query", {
       topK: 3,
     });
 
@@ -89,16 +87,12 @@ describe.skipIf(!testDatabaseUrl)("pgvector rag store", () => {
   it("isolates collections and filters by docType", async () => {
     await indexDocuments(handle.db, provider, otherCollection, [{ content: "beta" }]);
 
-    const isolated = await searchDocuments(handle.db, provider, {
-      collection: otherCollection,
-      query: "query",
+    const isolated = await searchDocuments(handle.db, provider, otherCollection, "query", {
       topK: 3,
     });
     expect(isolated.map((result) => result.content)).toEqual(["beta"]);
 
-    const filtered = await searchDocuments(handle.db, provider, {
-      collection: baseCollection,
-      query: "query",
+    const filtered = await searchDocuments(handle.db, provider, baseCollection, "query", {
       topK: 3,
       docType: "missing",
     });
@@ -107,16 +101,12 @@ describe.skipIf(!testDatabaseUrl)("pgvector rag store", () => {
 
   it("filters by embedding model and applies a similarity threshold", async () => {
     const otherModel = makeProvider("test-embedding-v2");
-    const wrongModel = await searchDocuments(handle.db, otherModel, {
-      collection: baseCollection,
-      query: "query",
+    const wrongModel = await searchDocuments(handle.db, otherModel, baseCollection, "query", {
       topK: 3,
     });
     expect(wrongModel).toEqual([]);
 
-    const thresholded = await searchDocuments(handle.db, provider, {
-      collection: baseCollection,
-      query: "query",
+    const thresholded = await searchDocuments(handle.db, provider, baseCollection, "query", {
       topK: 3,
       minSimilarity: 0.9,
     });
@@ -149,9 +139,7 @@ describe.skipIf(!testDatabaseUrl)("pgvector rag store", () => {
 
     expect(result.written).toBe(1);
     expect(result.removed).toBe(2);
-    const remaining = await searchDocuments(handle.db, provider, {
-      collection: syncCollection,
-      query: "query",
+    const remaining = await searchDocuments(handle.db, provider, syncCollection, "query", {
       topK: 5,
     });
     expect(remaining.map((entry) => entry.content)).toEqual(["alpha"]);
@@ -179,34 +167,26 @@ describe.skipIf(!testDatabaseUrl)("pgvector rag store", () => {
       { content: "gamma", access: ["学者"] },
     ]);
 
-    const common = await searchDocuments(handle.db, provider, {
-      collection: accessCollection,
-      query: "query",
+    const common = await searchDocuments(handle.db, provider, accessCollection, "query", {
       topK: 3,
       access: [],
     });
     expect(common.map((result) => result.content)).toEqual(["alpha"]);
 
-    const healer = await searchDocuments(handle.db, provider, {
-      collection: accessCollection,
-      query: "query",
+    const healer = await searchDocuments(handle.db, provider, accessCollection, "query", {
       topK: 3,
       access: ["医者"],
     });
     expect(healer.map((result) => result.content)).toEqual(["alpha", "beta"]);
 
-    const scholar = await searchDocuments(handle.db, provider, {
-      collection: accessCollection,
-      query: "query",
+    const scholar = await searchDocuments(handle.db, provider, accessCollection, "query", {
       topK: 3,
       access: ["学者"],
     });
     expect(scholar.map((result) => result.content)).toEqual(["alpha", "gamma"]);
 
     // 缺省访问 = 管理端全量。
-    const admin = await searchDocuments(handle.db, provider, {
-      collection: accessCollection,
-      query: "query",
+    const admin = await searchDocuments(handle.db, provider, accessCollection, "query", {
       topK: 3,
     });
     expect(admin.map((result) => result.content)).toEqual(["alpha", "gamma", "beta"]);
@@ -223,9 +203,7 @@ describe.skipIf(!testDatabaseUrl)("pgvector rag store", () => {
       ],
       { pruneMissing: true },
     );
-    const commonAfter = await searchDocuments(handle.db, provider, {
-      collection: accessCollection,
-      query: "query",
+    const commonAfter = await searchDocuments(handle.db, provider, accessCollection, "query", {
       topK: 3,
       access: [],
     });

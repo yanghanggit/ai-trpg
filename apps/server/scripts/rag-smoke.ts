@@ -29,11 +29,7 @@ async function main(): Promise<void> {
       source: "smoke",
       docType: "knowledge",
     });
-    const results = await searchDocuments(db, provider, {
-      collection,
-      query,
-      topK: 5,
-    });
+    const results = await searchDocuments(db, provider, collection, query, { topK: 5 });
     const relevant = results.slice(0, 3).some((result) => result.content === query);
     if (!relevant) {
       throw new Error(`top 3 未检索到目标知识：${JSON.stringify(results, null, 2)}`);

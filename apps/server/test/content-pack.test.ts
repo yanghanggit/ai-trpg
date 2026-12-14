@@ -129,11 +129,13 @@ describe.skipIf(!testDatabaseUrl)("content pack knowledge ingestion", () => {
       source: "test:pack",
       docType: "knowledge",
     });
-    const results = await searchDocuments(handle.db, provider, {
+    const results = await searchDocuments(
+      handle.db,
+      provider,
       collection,
-      query: "灰烬门廊位于中殿南侧。",
-      topK: 1,
-    });
+      "灰烬门廊位于中殿南侧。",
+      { topK: 1 },
+    );
     expect(results[0]?.content).toBe("灰烬门廊位于中殿南侧。");
     expect(results[0]?.metadata.category).toBe("地理");
   });

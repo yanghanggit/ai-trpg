@@ -618,8 +618,6 @@ export async function traceStats(query: TraceQuery = {}): Promise<TraceStats> {
 }
 
 export type TraceGcOptions = {
-  /** 早于该日期（YYYYMMDD）的文件进入归档；当天与前一天的保留策略由调用方决定。 */
-  before: string;
   gameSlug?: string;
   /** 直接删除而不是压缩归档。 */
   delete?: boolean;
@@ -638,8 +636,12 @@ export type TraceGcResult = {
  *
  * 压缩是默认动作，因为轨迹的用途就是事后复读与跨局分析——删掉就没了；
  * 读取侧透明支持 `.jsonl.gz`，所以归档后 `trace list/show/stats` 照常工作。
+ * `before` 为 YYYYMMDD：早于该日期的文件进入归档；当天与前一天的保留由调用方决定。
  */
-export async function gcTrace(options: TraceGcOptions): Promise<TraceGcResult> {
+export async function gcTrace(
+  before: string,
+  options: TraceGcOptions = {},
+): Promise<TraceGcResult> {
   const root = traceRoot();
   const result: TraceGcResult = { compressed: [], deleted: [], skipped: [] };
   const games = options.gameSlug
@@ -651,7 +653,7 @@ export async function gcTrace(options: TraceGcOptions): Promise<TraceGcResult> {
     const names = await listDir(dir);
     for (const name of names) {
       const day = traceDayOf(name);
-      if (day === undefined || day >= options.before) {
+      if (day === undefined || day >= before) {
         continue;
       }
       const file = join(dir, name);

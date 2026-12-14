@@ -142,9 +142,7 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
       { content: "墓园的土很浅。" },
     ]);
 
-    const asKarl = await searchDocuments(handle.db, provider, {
-      collection,
-      query: "骨牌 划一道",
+    const asKarl = await searchDocuments(handle.db, provider, collection, "骨牌 划一道", {
       topK: 5,
       access: karl?.knowledgeAccess ?? [],
     });
@@ -153,9 +151,7 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
       "墓园的土很浅。",
     ]);
 
-    const asEli = await searchDocuments(handle.db, provider, {
-      collection,
-      query: "骨牌 划一道",
+    const asEli = await searchDocuments(handle.db, provider, collection, "骨牌 划一道", {
       topK: 5,
       access: eli?.knowledgeAccess ?? [],
     });

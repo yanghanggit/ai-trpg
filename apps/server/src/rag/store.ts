@@ -193,11 +193,13 @@ export async function listCollectionDocuments(
 export async function searchDocuments(
   db: Database,
   provider: EmbeddingProvider,
-  options: RagSearchOptions,
+  collection: string,
+  query: string,
+  options: RagSearchOptions = {},
 ): Promise<RagSearchResult[]> {
-  const collection = assertCollection(options.collection);
-  const query = options.query.trim();
-  if (query.length === 0) {
+  const targetCollection = assertCollection(collection);
+  const text = query.trim();
+  if (text.length === 0) {
     throw new Error("检索 query 不能为空");
   }
 
@@ -213,11 +215,11 @@ export async function searchDocuments(
     throw new Error(`minSimilarity 必须在 [-1, 1] 内，当前为 ${minSimilarity}`);
   }
 
-  const queryEmbedding = await provider.embedQuery(query);
+  const queryEmbedding = await provider.embedQuery(text);
   const distance = cosineDistance(vectorDocuments.embedding, queryEmbedding);
   const similarity = sql<number>`1 - (${distance})`;
   const conditions = [
-    eq(vectorDocuments.collection, collection),
+    eq(vectorDocuments.collection, targetCollection),
     eq(vectorDocuments.embeddingModel, provider.model),
   ];
   if (options.docType) {

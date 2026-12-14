@@ -270,10 +270,10 @@ describe("trace", () => {
       })}\n`;
     await writeFile(join(gameDir, "20250101.jsonl"), line("old-turn"), "utf8");
 
-    const dryRun = await gcTrace({ before: "20260101", gameSlug: "trace-gc", dryRun: true });
+    const dryRun = await gcTrace("20260101", { gameSlug: "trace-gc", dryRun: true });
     expect(dryRun.compressed.map((file) => file.endsWith("20250101.jsonl"))).toEqual([true]);
 
-    const compressed = await gcTrace({ before: "20260101", gameSlug: "trace-gc" });
+    const compressed = await gcTrace("20260101", { gameSlug: "trace-gc" });
     expect(compressed.compressed).toHaveLength(1);
     // 归档后读取侧透明支持 .jsonl.gz。
     expect((await listTurns({ gameSlug: "trace-gc" })).map((turn) => turn.turnId)).toEqual([
@@ -287,7 +287,7 @@ describe("trace", () => {
       "new-turn",
     ]);
 
-    const deleted = await gcTrace({ before: "20260101", gameSlug: "trace-gc", delete: true });
+    const deleted = await gcTrace("20260101", { gameSlug: "trace-gc", delete: true });
     expect(deleted.deleted).toHaveLength(2);
     expect(await listTurns({ gameSlug: "trace-gc" })).toEqual([]);
   });

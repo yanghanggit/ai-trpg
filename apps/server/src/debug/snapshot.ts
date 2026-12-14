@@ -299,8 +299,10 @@ async function listDirectories(path: string): Promise<string[]> {
 }
 
 export async function findLatestSnapshot(
-  options: ListSnapshotsOptions & { user: string; game: string },
+  user: string,
+  game: string,
+  options: Pick<ListSnapshotsOptions, "root"> = {},
 ): Promise<SnapshotSummary | undefined> {
-  const snapshots = await listSnapshots(options);
+  const snapshots = await listSnapshots({ ...options, user, game });
   return snapshots.at(-1);
 }

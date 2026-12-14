@@ -10,7 +10,6 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors } from "../src/db/schema";
 import { saveSnapshot } from "../src/debug/snapshot";
-import { snapshotGame } from "../src/debug/snapshot-game";
 import {
   claimOpeningKind,
   type GameState,
@@ -23,6 +22,7 @@ import {
   recordConditions,
 } from "../src/game";
 import { closeGameOp, createGameOp, restoreSnapshotOp } from "../src/game-ops";
+import { snapshotGame } from "../src/game-ops/snapshot-game";
 import { playerTurn } from "./player-turn";
 import { expectSignatureInvariants } from "./signature-invariants";
 import { TEST_WORLD } from "./test-world";

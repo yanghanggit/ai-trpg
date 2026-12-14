@@ -132,8 +132,7 @@ export type TraceGcInput = {
 export async function gcTraceOp(
   input: TraceGcInput,
 ): Promise<{ before: string; dryRun: boolean } & Awaited<ReturnType<typeof gcTrace>>> {
-  const result = await gcTrace({
-    before: input.before,
+  const result = await gcTrace(input.before, {
     ...(input.game === undefined ? {} : { gameSlug: input.game }),
     ...(input.delete ? { delete: true } : {}),
     ...(input.dryRun ? { dryRun: true } : {}),

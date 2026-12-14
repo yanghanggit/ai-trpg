@@ -207,9 +207,7 @@ async function evaluateSet(input: {
     const misses: VariantReport["misses"] = [];
     for (const testCase of evalSet.positive) {
       const query = variantQuery(testCase, variant);
-      const results = await searchDocuments(db, provider, {
-        collection,
-        query,
+      const results = await searchDocuments(db, provider, collection, query, {
         topK,
         access: testCase.access ?? [],
       });
@@ -230,9 +228,7 @@ async function evaluateSet(input: {
     const negatives: VariantReport["negatives"] = [];
     for (const testCase of evalSet.negative) {
       const query = variantQuery(testCase, variant);
-      const results = await searchDocuments(db, provider, {
-        collection,
-        query,
+      const results = await searchDocuments(db, provider, collection, query, {
         topK,
         access: testCase.access ?? [],
       });

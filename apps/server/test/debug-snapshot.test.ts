@@ -103,7 +103,7 @@ describe("snapshot store", () => {
     expect(snapshots).toHaveLength(2);
     expect(snapshots.map((item) => item.manifest.action)).toEqual(["turn", "turn"]);
 
-    const latest = await findLatestSnapshot({ root, user: "alice", game: "Game1" });
+    const latest = await findLatestSnapshot("alice", "Game1", { root });
     expect(latest?.manifest.snapshotId).toBe(
       formatSnapshotId(new Date("2026-10-22T00:00:01.000Z")),
     );

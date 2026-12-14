@@ -1,9 +1,14 @@
 import type { Database } from "../db/pool";
+import {
+  formatSnapshotId,
+  type JsonValue,
+  type SessionEvent,
+  saveSnapshot,
+} from "../debug/snapshot";
 import { getGameStateSlice } from "../game/game-state";
 import { messageAudienceOf } from "../game/kernel/message-audience";
 import { getGameMemories } from "../game/memory";
 import { listGameMessages } from "../game/persistence/game-messages";
-import { formatSnapshotId, type JsonValue, type SessionEvent, saveSnapshot } from "./snapshot";
 
 /**
  * 把一局落成文件快照：`agent:game snapshot` 与 `POST /games/:game/snapshot` 共用。

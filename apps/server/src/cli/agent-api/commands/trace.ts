@@ -259,9 +259,8 @@ export function registerTraceCommands(program: Command): void {
     ],
     schema: gcInput,
     run: async (input) => {
-      const result = await gcTrace({
+      const result = await gcTrace(input.before, {
         ...(input.game === undefined ? {} : { gameSlug: input.game }),
-        before: input.before,
         delete: input.delete,
         dryRun: input.dryRun,
       });

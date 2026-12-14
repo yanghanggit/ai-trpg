@@ -191,9 +191,7 @@ export async function runAgentTurn(
         // collection 为空 = 这个世界没入库（或换了内容版本），与“查得到但没这条”区分开，
         // 免得把空结果当成事实不存在。
         const collection = worldCollection(state.world.contentKey, state.game.contentVersion);
-        const results = await searchDocuments(db, knowledgeProvider, {
-          collection,
-          query: keywords,
+        const results = await searchDocuments(db, knowledgeProvider, collection, keywords, {
           topK: DEFAULT_RAG_TOP_K,
           access: current.actor.knowledgeAccess,
         });
