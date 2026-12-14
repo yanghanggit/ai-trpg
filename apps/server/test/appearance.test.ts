@@ -18,18 +18,15 @@ import {
   getGameState,
   listGameMessages,
   parseAppearance,
-  playerAnnounce,
   playerEquip,
-  playerGive,
   playerUnequip,
-  playerWait,
   rebuildAppearance,
   takeActorControl,
   updateAppearance,
 } from "../src/game";
 import { type StatusEffectInput, toStatusEffect } from "../src/game/kernel/status-effects";
 import { setActorConcealed, setActorStatusEffects } from "../src/game/persistence/actors";
-import { advanceAppearance, passTurn } from "../src/game-ops";
+import { advanceAppearance, passTurn, submitPlayerAction } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { expectSignatureInvariants } from "./signature-invariants";
 import { allowAllDialogue } from "./test-dialogue-judge";
@@ -161,9 +158,15 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     await handle.pool.end();
   });
 
-  /** 玩家的换装是编辑：落账之后要「交出去」（空过）才会重算外观。 */
+  /** 玩家的换装是编辑：落账之后要「交出去」（空过）才会重算外观，这一下由编排层补。 */
   const submitWear = (slug: string, actor: string, service: ChatCompletionService) =>
-    playerWait(handle.db, slug, actor, { inferenceService: service });
+    submitPlayerAction(
+      handle.db,
+      slug,
+      actor,
+      { actions: [{ kind: "wait" }] },
+      { service, inferenceService: service },
+    );
 
   it("recomputes appearance from form, worn equipment and memory after changing equipment", async () => {
     const created = await createGame(handle.db, {
@@ -271,9 +274,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     expect(
       (await playerUnequip(handle.db, created.game.slug, "奥德里克", { slots: ["armor"] })).ok,
     ).toBe(true);
-    const result = await playerWait(handle.db, created.game.slug, "奥德里克", {
-      inferenceService: service,
-    });
+    const result = await submitWear(created.game.slug, "奥德里克", service);
 
     // 回合本身落了账，缺的只是外观这一段。
     expect(result.ok).toBe(true);
@@ -445,12 +446,12 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     await takeActorControl(handle.db, created.game.slug, "奥德里克");
     const service = new AppearanceService("只穿旧衬衣，手背沾着新土。");
     const give = (itemName: string) =>
-      playerGive(
+      submitPlayerAction(
         handle.db,
         created.game.slug,
         "奥德里克",
-        { targetActorRef: "小狗“煤渣”", itemName },
-        { inferenceService: service },
+        { actions: [{ kind: "give", target: "小狗“煤渣”", item: itemName }] },
+        { service, inferenceService: service },
       );
 
     // 交出的正是身上那件：穿戴索引变了，外观输入也跟着变。
@@ -944,12 +945,12 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     const service = new EffectAwareAppearanceService();
 
     // announce 不需要计划推理；回合末的到期重算不能因此被跳过。
-    const result = await playerAnnounce(
+    const result = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "奥德里克",
-      { message: "火还在烧。" },
-      { inferenceService: service, judge: allowAllDialogue },
+      { actions: [{ kind: "announce", message: "火还在烧。" }] },
+      { service, inferenceService: service, judge: allowAllDialogue },
     );
     expect(result.ok).toBe(true);
     expect(service.calls).toBe(1);

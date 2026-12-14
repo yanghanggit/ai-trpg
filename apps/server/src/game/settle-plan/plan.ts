@@ -32,8 +32,8 @@ import type { ResolvedAction, SettlePlanResult } from "./types";
 /**
  * 结算的计算端：校验、解析、逐动作落账、写行动事实，全部在一个事务里。
  *
- * 事务外的事（词缀、外观）在 `increment.ts`：那一端要调 LLM，失败不能回滚
- * 这次行动，所以必须先提交再补。
+ * 事务外的增量（词缀）与外观的渲染意图在 `index.ts`：那一端要调 LLM，
+ * 失败不能回滚这次行动，所以必须先提交再补。
  */
 
 /** 带台词的动作用集合表达，不再逐个 case。 */
@@ -100,7 +100,7 @@ function isCognition(metadata: Record<string, unknown>): boolean {
   return typeof kind === "string" && COGNITION_KINDS.includes(kind);
 }
 
-/** 一次计划落账的产出：结果，加上主体名（提交后的外观阶段要用）。 */
+/** 一次计划落账的产出。 */
 export type PlanSettlement = {
   result: SettlePlanResult;
   /** 事务里读到的 actor 名；计划被拒绝时没有。 */

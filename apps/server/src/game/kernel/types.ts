@@ -981,8 +981,8 @@ export type ActorTurnResult = TurnDelivery & {
   countedTurn: boolean;
   /** 本次行动打死的目标；登记与收尾由编排层决定，这里只交事实。 */
   killed?: readonly DeathTrigger[];
-  /** 结算后的外观重算没做成的原因；行动已落账，缺的只是这一段增量。 */
-  appearanceError?: string;
+  /** 这一回合之后该重算外观；渲染与失败处理归编排层。 */
+  appearanceDue?: boolean;
 };
 
 /** 本次回合打死的目标：登记尸体任务时用它还原触发动作与致死方式。 */

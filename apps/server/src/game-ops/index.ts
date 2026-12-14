@@ -7,6 +7,7 @@
 
 export * from "../game/player/request";
 export * from "./action-order";
+export * from "./appearance";
 export * from "./appearance-jobs";
 export * from "./artifacts";
 export * from "./build";

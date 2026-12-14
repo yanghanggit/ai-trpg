@@ -317,6 +317,6 @@ export async function submitPlayerTurn(
           },
         }),
     ...(result.killed === undefined ? {} : { killed: result.killed }),
-    ...(result.appearanceError === undefined ? {} : { appearanceError: result.appearanceError }),
+    ...(result.appearanceDue === undefined ? {} : { appearanceDue: result.appearanceDue }),
   };
 }

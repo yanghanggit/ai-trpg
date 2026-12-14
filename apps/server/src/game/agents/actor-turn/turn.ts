@@ -254,6 +254,6 @@ export async function runAgentTurn(
     // 模型的一次行动永远是一个回合。
     countedTurn: true,
     ...(applied.killed === undefined ? {} : { killed: applied.killed }),
-    ...(applied.appearanceError === undefined ? {} : { appearanceError: applied.appearanceError }),
+    ...(applied.appearanceDue === undefined ? {} : { appearanceDue: applied.appearanceDue }),
   };
 }

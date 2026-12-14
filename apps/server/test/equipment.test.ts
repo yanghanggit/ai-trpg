@@ -16,13 +16,11 @@ import {
   playerEquip,
   playerMove,
   playerUnequip,
-  playerWait,
-  runAgentTurn,
   takeActorControl,
 } from "../src/game";
 
 import { describeSelf, describeStageForActor } from "../src/game/agents/actor-turn";
-import { playerActionBodySchema, submitPlayerAction } from "../src/game-ops";
+import { advanceAgentTurns, playerActionBodySchema, submitPlayerAction } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { buildActorTurnInput } from "./actor-turn-input";
 
@@ -486,10 +484,14 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(service.calls).toBe(0);
 
     // 交出去：空过这一下用掉回合，顺手把外观重算一次。
-    const submitted = await playerWait(handle.db, created.game.slug, "奥德里克", {
-      inferenceService: service,
-    });
-    expect(submitted.countedTurn).toBe(true);
+    const submitted = await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "奥德里克",
+      { actions: [{ kind: "wait" }] },
+      { service, inferenceService: service },
+    );
+    expect(submitted.ok).toBe(true);
     // 玩家路径没有规划 loop，只有这一次外观 loop。
     expect(service.calls).toBe(1);
     expect(service.input).toContain("人类:");
@@ -520,11 +522,13 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     });
     const planner = new UnequipPlanService();
     const appearance = new AppearanceSubmitService("空着手，旧斗篷还披在肩上。");
-    const turn = await runAgentTurn(handle.db, created.game.slug, "奥德里克", {
-      service: planner,
-      inferenceService: appearance,
-    });
-    expect(turn.ok).toBe(true);
+    const { results } = await advanceAgentTurns(
+      handle.db,
+      created.game.slug,
+      { actors: ["奥德里克"] },
+      { service: planner, inferenceService: appearance },
+    );
+    expect(results[0]?.ok).toBe(true);
     expect(planner.calls).toBe(1);
     expect(appearance.calls).toBe(1);
 
@@ -561,11 +565,16 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const keeperBefore = before.stage.actors.find((actor) => actor.name === "奥德里克");
     expect(keeperBefore?.appearance).not.toContain("补丁");
 
-    const turn = await runAgentTurn(handle.db, created.game.slug, "奥德里克", {
-      service: new UnequipPlanService(),
-      inferenceService: new AppearanceSubmitService("铁锹靠在墙边，旧斗篷上的补丁叠着补丁。"),
-    });
-    expect(turn.ok).toBe(true);
+    const { results } = await advanceAgentTurns(
+      handle.db,
+      created.game.slug,
+      { actors: ["奥德里克"] },
+      {
+        service: new UnequipPlanService(),
+        inferenceService: new AppearanceSubmitService("铁锹靠在墙边，旧斗篷上的补丁叠着补丁。"),
+      },
+    );
+    expect(results[0]?.ok).toBe(true);
 
     // 客户端要的两样都在这一份投影里：新的外观（泡泡的判据）与往前走的游标（未读数）。
     const after = await getActorView(handle.db, created.game.slug, "小狗“煤渣”");

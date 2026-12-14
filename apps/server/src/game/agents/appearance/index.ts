@@ -15,7 +15,7 @@ export { type AppearanceSnapshot, writeAppearanceSnapshot } from "./record";
 export { appearanceRendererOf, llmAppearanceRenderer } from "./render";
 export { buildAppearanceStylePrompt } from "./style";
 export { type AppearanceSubject, loadAppearanceSubject } from "./subject";
-export { rebuildAppearance, refreshAppearanceForEffects, updateAppearance } from "./turn";
+export { rebuildAppearance, updateAppearance } from "./turn";
 export type {
   AppearanceCall,
   AppearanceOptions,

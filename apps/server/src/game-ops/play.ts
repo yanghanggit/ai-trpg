@@ -8,7 +8,6 @@
 import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import {
-  type AppearanceOutcome,
   appearanceNeedsUpdate,
   applyWorldPlan,
   closeGame,
@@ -28,9 +27,7 @@ import {
   readActionOrder,
   readAdvanceRight,
   readLatestActionOrder,
-  rebuildAppearance,
   recordPassTurn,
-  refreshAppearanceForEffects,
   releaseActorControl,
   runAgentTurn,
   runEffectSettlement,
@@ -39,11 +36,8 @@ import {
   runWorldTurn,
   submitPlayerTurn,
   takeActorControl,
-  updateAppearance,
 } from "../game";
 import { visitedStagesForActor } from "../game/actor-state";
-import { renderCorpseAppearance } from "../game/agents/corpse";
-import { describeError } from "../game/errors";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
 import { handleOf } from "../game/kernel/addressing";
 import type {
@@ -61,6 +55,11 @@ import type {
 import type { PlayerActionRequest, PlayerTurnRequest } from "../game/player/request";
 import type { World } from "../game/world-definition";
 import type { Logger } from "../logging";
+import {
+  refreshAppearanceAfterEffects,
+  refreshAppearanceForStageEffects,
+  refreshTurnAppearance,
+} from "./appearance";
 import { type DeathTurnResult, settleDeathsAfterTurn } from "./deaths";
 import { deathDispatchOf, type LlmServices, type TurnServices } from "./services";
 
@@ -265,6 +264,13 @@ export async function submitPlayerAction(
     // 顺位那一格由落账层在同一次提交里勾掉（`settleActorPlan`），这里只补后续阶段。
     return {
       ...actorTurnOutput(result),
+      ...(await applyTurnAppearance(
+        db,
+        result.state,
+        actor.name,
+        result.appearanceDue === true,
+        services,
+      )),
       ...(await settleAfterTurn(db, state.game.id, actor, result, services, trace)),
     };
   } finally {
@@ -346,8 +352,28 @@ function actorTurnOutput(result: ActorTurnResult): ActorTurnOutput {
     state: result.state,
     messageCursor: result.messageCursor,
     ...(result.dialogueBlocked === undefined ? {} : { dialogueBlocked: result.dialogueBlocked }),
-    ...(result.appearanceError === undefined ? {} : { appearanceError: result.appearanceError }),
   };
+}
+
+/** 回合之后的外观：结算层只交意图，生死门在编排层。 */
+async function applyTurnAppearance(
+  db: Database,
+  state: GameStateSlice,
+  actorName: string,
+  due: boolean,
+  services: TurnServices,
+): Promise<{ appearanceError?: string }> {
+  const { actor } = findActorByName(state, actorName);
+  return refreshTurnAppearance(
+    db,
+    state.game.slug,
+    actor.name,
+    { due, alive: isAlive(actor) },
+    {
+      service: services.inferenceService,
+      ...(services.logger === undefined ? {} : { logger: services.logger }),
+    },
+  );
 }
 
 function stageTurnOutput(result: StageTurnResult): StageTurnOutput {
@@ -535,6 +561,13 @@ export async function advanceAgentTurns(
       const { actor } = findActorByName(result.state, name);
       results.push({
         ...actorTurnOutput(result),
+        ...(await applyTurnAppearance(
+          db,
+          result.state,
+          actor.name,
+          result.appearanceDue === true,
+          services,
+        )),
         ...(await settleAfterTurn(db, game.id, actor, result, services, trace)),
       });
       if (order !== null) {
@@ -609,9 +642,9 @@ export async function passTurn(
     }
     // 效果可能在这个空回合里到期：看得见的东西少了，就要重算并广播。
     if (status !== undefined && options.inferenceService !== undefined) {
-      await refreshAppearanceForEffects(
+      await refreshAppearanceAfterEffects(
         db,
-        state.game.id,
+        state.game.slug,
         actor.name,
         appearanceNeedsUpdate(status) || effectSettlement?.appearanceChanged === true,
         {
@@ -648,41 +681,9 @@ export async function advanceStage(
   for (const stage of new Set(input.stages)) {
     const result = await runStageTurn(db, gameRef, stage, options);
     results.push(stageTurnOutput(result));
-    await refreshStageEffectAppearances(db, services, result);
+    await refreshAppearanceForStageEffects(db, result, services);
   }
   return { results };
-}
-
-/**
- * 舞台施予可见效果之后补一次外观重算；失败只记日志与轨迹，不回滚已落账的效果。
- */
-async function refreshStageEffectAppearances(
-  db: Database,
-  services: LlmServices,
-  result: StageTurnResult,
-): Promise<void> {
-  const targets = result.effects.filter((effect) => effect.appearanceChanged);
-  if (targets.length === 0) {
-    return;
-  }
-  const trace = createTurnTrace({ game: result.state.game, turnKind: "stage" });
-  for (const target of targets) {
-    try {
-      await updateAppearance(db, result.state.game.slug, target.actorName, {
-        service: services.service,
-        ...(services.logger === undefined ? {} : { logger: services.logger }),
-        ...(trace === undefined ? {} : { trace }),
-      });
-    } catch (error) {
-      await traceEvent(trace, {
-        event: "phase",
-        name: "appearance",
-        status: "failed",
-        detail: { reason: describeError(error) },
-      });
-      services.logger?.warn("施予状态效果后外观重算失败", error);
-    }
-  }
 }
 
 export async function advanceWorld(
@@ -751,43 +752,4 @@ export async function advanceWorldPlaceholder(
     detail: { placeholder: true },
   });
   return { ok, skipped: false, ...(await readTurnDelivery(db, state.game.id)) };
-}
-
-export type AppearanceInput = { actors: readonly string[] };
-
-export type AppearanceResult = AppearanceOutcome & { actor: string };
-
-/**
- * 按给定名单逐个重推外观：名字决定走哪条路径——活人重算，尸体刷新尸体外观。
- *
- * 两条路都不写外观变化事件：维护性重推不广播，见 `docs/appearance.md`。
- *
- * 名单由调用方给，引擎不代选，也没有隐式的「跳过尸体」：点名一具尸体就真的会重推它。
- * 这里也不顺手做收尾——hp 归零后的宣布与收尾属于 `deaths`，两个入口刻意分开，
- * 谁都不替对方多做一步。
- */
-export async function advanceAppearance(
-  db: Database,
-  gameRef: string,
-  input: AppearanceInput,
-  services: LlmServices,
-): Promise<{ results: AppearanceResult[] }> {
-  // 一次快照判生死：外观任务不改 hp，名单里每一条看的是同一份状态。
-  const state = await getGameStateSlice(db, gameRef);
-  const options = { service: services.service };
-  const results: AppearanceResult[] = [];
-  for (const actorRef of new Set(input.actors)) {
-    const target = findActorByName(state, actorRef).actor;
-    const result = isAlive(target)
-      ? await rebuildAppearance(db, gameRef, actorRef, options)
-      : await renderCorpseAppearance(
-          db,
-          gameRef,
-          actorRef,
-          target.conditions?.text ?? null,
-          options,
-        );
-    results.push({ actor: actorRef, ...result });
-  }
-  return { results };
 }

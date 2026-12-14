@@ -17,8 +17,8 @@ import {
   JobStore,
   toJsonValue,
 } from "../jobs";
+import { advanceAppearance } from "./appearance";
 import { cancelWindow } from "./cancel";
-import { advanceAppearance } from "./play";
 import type { TurnServices } from "./services";
 
 /** 队列名：外观重推单独排队，不和行动回合争舞台车道锁。 */

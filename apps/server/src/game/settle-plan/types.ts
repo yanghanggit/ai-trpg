@@ -237,23 +237,15 @@ export type ResolvedAction =
   | ResolvedEquip
   | ResolvedUnequip;
 
-/** 结算的推理端依赖：词缀与外观各自按需取用。 */
-export type IncrementOptions = {
+export type SettleActorPlanOptions = {
   /** 词缀补充效果需要 LLM agent。 */
   service?: ChatCompletionService;
-  /** 落账后的推理阶段（换装外观、尸体外观、掉落）需要 LLM；不传则只跑确定性的部分。 */
+  /** 落账后的效果结算需要 LLM；不传则只跑确定性的部分。 */
   inferenceService?: ChatCompletionService;
   /** 子阶段的失败只进日志与返回值，不抛给调用方。 */
   logger?: Logger;
   /** 回合轨迹；有值时记录计划、拒绝、落账与子阶段结果。 */
   trace?: TraceContext;
-  /** 这次回合的状态效果结算改动了看得见的集合；换装之外的第二条重算理由。 */
-  effectsChangedAppearance?: boolean;
-  /** 回合结束后 actor 是否还活着；状态效果打死时为 false，外观交给死亡管线。 */
-  actorAlive?: boolean;
-};
-
-export type SettleActorPlanOptions = IncrementOptions & {
   /**
    * 这一份计划算不算一个回合；默认 true。
    *
@@ -294,8 +286,8 @@ export type SettlePlanResult = {
     /** 这次动作是否先解除了隐匿；自动现身不额外占行动名额。 */
     revealed?: boolean;
   }[];
-  /** 结算后的外观重算没做成的原因；行动与落账都已生效，缺的只是这一段增量。 */
-  appearanceError?: string;
+  /** 这一回合之后该重算外观（换装 / 欠一次交接 / 可见集合变了）；渲染归编排层。 */
+  appearanceDue?: boolean;
   /** 本次结算里被击杀的目标；要不要登记与收尾由编排层决定。 */
   killed?: DeathTrigger[];
 };

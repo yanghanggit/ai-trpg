@@ -6,7 +6,6 @@
 import { effectStatKeysOf } from "@ai-trpg/engine/rules";
 import type { Database } from "../db/pool";
 import { findActorByName } from "../game/actor-state";
-import { updateAppearance } from "../game/agents/appearance";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
 import {
@@ -19,6 +18,7 @@ import { loadActorForUpdate, setActorStatusEffects } from "../game/persistence/a
 import { appendPublicMessage } from "../game/persistence/game-messages";
 import { bumpGameVersion } from "../game/persistence/games";
 import type { ChatCompletionService } from "../llm/protocol";
+import { refreshAppearanceForGrantedEffect } from "./appearance";
 
 export type GrantStatusEffectOptions = {
   /** 看得见的效果挂上要重算外观；不给就只写库，外观留到下一次重算。 */
@@ -74,7 +74,7 @@ export async function grantStatusEffect(
 
   // 效果写进去了，别人看见的样子还停在旧的：看得见的效果补一次重算与广播。
   if (effectAppearsInAppearance(effect) && options.inferenceService !== undefined) {
-    await updateAppearance(db, state.game.slug, actor.name, {
+    await refreshAppearanceForGrantedEffect(db, state.game.slug, actor.name, {
       service: options.inferenceService,
     });
   }
