@@ -215,6 +215,20 @@
   color: var(--pending);
 }
 
+.game__notice-fact {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.game__notice > * + * {
+  margin-top: 6px;
+}
+
 .game__notice-dismiss {
   padding: 0 2px;
   border: 0;

@@ -12,7 +12,14 @@
  * 玩家端与开发期 CLI 各给自己的实现，规则只有这一份。
  */
 
-import { isTerminalJob, type Job, JobFailure, outcomeOf } from "./job";
+import {
+  isTerminalJob,
+  type Job,
+  JobFailure,
+  type JobNotice,
+  jobNoticesOf,
+  outcomeOf,
+} from "./job";
 import type { components, paths } from "./schema";
 
 export type ActionOrder = components["schemas"]["ActionOrder"];
@@ -20,8 +27,7 @@ export type ActionOrder = components["schemas"]["ActionOrder"];
 /** 一个舞台的在场名单：定位用 id，名字只用来显示。 */
 export type StageRoster = components["schemas"]["GameStageMap"]["stages"][number];
 
-/** 玩家动作的请求体：契约里那份可判别联合，调用方不必再抄一遍。 */
-/** 一次玩家回合的请求体：动作可省，认知可省，至少一样。 */
+/** 一次玩家回合的请求体：至少一条动作；动作形状来自契约，不另抄一份。 */
 export type PlayerTurn = paths["/api/v1/games/{game}/actors/{actor}/actions"]["post"] extends {
   requestBody: { content: { "application/json": infer Body } };
 }
@@ -75,6 +81,8 @@ export type AdvanceResult =
       closedOrderId?: string;
       /** 名单上轮到、但由人拿主意的人：批量推进跳过他们，不算失败。 */
       waiting?: { actorId: string; actorName: string }[];
+      /** 推过的作业留下的落账后缺口。 */
+      notices?: JobNotice[];
     };
 
 /**
@@ -115,12 +123,12 @@ function isStaleView(error: unknown): boolean {
 async function runWorldIfPending(
   port: AdvancePort,
   order: ActionOrder | null,
-): Promise<string | null> {
+): Promise<{ closedOrderId: string; notices: JobNotice[] } | null> {
   if (order === null || order.status !== "active" || !order.worldPending) {
     return null;
   }
-  await port.runTurn({ kind: "world", expectedVersion: order.gameVersion });
-  return order.id;
+  const job = await port.runTurn({ kind: "world", expectedVersion: order.gameVersion });
+  return { closedOrderId: order.id, notices: jobNoticesOf(job) };
 }
 
 /** 名单上的一个人：`control` 与生死都是读出时补的当下事实。 */
@@ -131,10 +139,10 @@ async function pushOne(
   port: AdvancePort,
   order: ActionOrder,
   next: NextActor,
-): Promise<{ steps: AdvanceStepKind[] }> {
+): Promise<{ steps: AdvanceStepKind[]; notices: JobNotice[] }> {
   if (!next.alive) {
     await port.runPass([next.actorName], order.gameVersion);
-    return { steps: ["pass"] };
+    return { steps: ["pass"], notices: [] };
   }
 
   // 出处要在回合之前读：move 当场换舞台，事后读到的就是到达地。
@@ -146,26 +154,30 @@ async function pushOne(
     expectedVersion: order.gameVersion,
   });
   const steps: AdvanceStepKind[] = ["agent"];
+  const notices = jobNoticesOf(agentJob);
 
   const stage = expressStageOf(agentJob) ?? before;
   if (stage !== undefined && needsStageOf(agentJob)) {
     // 不带视图版本：上一回合已经改过世界。
-    await port.runTurn({ kind: "stage", stage: stage.id, stageName: stage.name });
+    const stageJob = await port.runTurn({ kind: "stage", stage: stage.id, stageName: stage.name });
+    notices.push(...jobNoticesOf(stageJob));
     steps.push("stage");
   }
-  return { steps };
+  return { steps, notices };
 }
 
 function settled(
   steps: AdvanceStepKind[],
   closed: string | null,
   waiting?: { actorId: string; actorName: string }[],
+  notices: readonly JobNotice[] = [],
 ): AdvanceResult {
   return {
     kind: "advanced",
     steps,
     ...(closed === null ? {} : { closedOrderId: closed }),
     ...(waiting === undefined || waiting.length === 0 ? {} : { waiting }),
+    ...(notices.length === 0 ? {} : { notices: [...notices] }),
   };
 }
 
@@ -196,7 +208,7 @@ async function advanceAllLanes(port: AdvancePort): Promise<AdvanceResult> {
   }
   const closedFirst = await runWorldIfPending(port, order);
   if (closedFirst !== null) {
-    return { kind: "advanced", steps: ["world"], closedOrderId: closedFirst };
+    return settled(["world"], closedFirst.closedOrderId, undefined, closedFirst.notices);
   }
   if (order.status === "completed") {
     return { kind: "idle", reason: "这一遍已收尾，开一条新的顺位" };
@@ -207,6 +219,7 @@ async function advanceAllLanes(port: AdvancePort): Promise<AdvanceResult> {
 
   const steps: AdvanceStepKind[] = [];
   const waiting: { actorId: string; actorName: string }[] = [];
+  const notices: JobNotice[] = [];
   // 每人之前重读：前面的人可能已经改过世界。这份名单只用来知道该问哪些车道。
   for (const head of order.nextActors) {
     const current = await port.readState();
@@ -225,13 +238,15 @@ async function advanceAllLanes(port: AdvancePort): Promise<AdvanceResult> {
     }
     const pushed = await pushOne(port, current, next);
     steps.push(...pushed.steps);
+    notices.push(...pushed.notices);
   }
 
   const closed = await runWorldIfPending(port, await port.readState());
   if (closed !== null) {
     steps.push("world");
+    notices.push(...closed.notices);
   }
-  return settled(steps, closed, waiting);
+  return settled(steps, closed?.closedOrderId ?? null, waiting, notices);
 }
 
 /**
@@ -246,16 +261,23 @@ export async function advanceAfterPlayer(
   options: { needsStage?: boolean; expressStage?: { id: string; name: string } } = {},
 ): Promise<AdvanceResult> {
   const steps: AdvanceStepKind[] = [];
+  const notices: JobNotice[] = [];
   if (options.needsStage ?? true) {
     const express = options.expressStage ?? stage;
-    await port.runTurn({ kind: "stage", stage: express.id, stageName: express.name });
+    const stageJob = await port.runTurn({
+      kind: "stage",
+      stage: express.id,
+      stageName: express.name,
+    });
+    notices.push(...jobNoticesOf(stageJob));
     steps.push("stage");
   }
   const closed = await runWorldIfPending(port, await port.readState());
   if (closed !== null) {
     steps.push("world");
+    notices.push(...closed.notices);
   }
-  return { kind: "advanced", steps, ...(closed === null ? {} : { closedOrderId: closed }) };
+  return settled(steps, closed?.closedOrderId ?? null, undefined, notices);
 }
 
 /**

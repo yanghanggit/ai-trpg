@@ -1,9 +1,9 @@
-import { ApiError, JobFailure } from "@ai-trpg/api-client";
+import { ApiError, JobFailure, jobFailureNotice } from "@ai-trpg/api-client";
 
 /** 一次请求 / 回合失败：玩家能读的一句话，加上它属于哪一类。 */
 export type ApiFailure = {
   message: string;
-  /** `rejected` = 4xx，这一步不合规；`unavailable` = 5xx / 连不上 / 作业失败 / 超时。 */
+  /** `rejected` = 这一步不合规（含内容审核拒绝）；`unavailable` = 设施故障 / 暂时性失败 / 超时。 */
   kind: "rejected" | "unavailable";
 };
 
@@ -27,7 +27,11 @@ export function describeApiFailure(error: unknown): ApiFailure {
   }
 
   if (error instanceof JobFailure) {
-    return { message: error.message, kind: "unavailable" };
+    const notice = jobFailureNotice(error.code, error.message);
+    return {
+      message: notice.message,
+      kind: notice.tone === "rejected" ? "rejected" : "unavailable",
+    };
   }
 
   if (error instanceof TypeError) {

@@ -14,6 +14,7 @@ const GAME_ERROR_STATUS: Record<string, number> = {
   invalid_state: 409,
   stale_view: 409,
   dialogue_blocked: 422,
+  dialogue_audit_unavailable: 503,
 };
 
 /** 统一错误响应形状：`{ error, message, details? }`，不让异常以 Fastify 默认格式漏出去。 */
@@ -29,7 +30,7 @@ export function registerErrorHandler(app: FastifyInstance): void {
 
     if (error instanceof DialogueBlockedError) {
       return reply.code(error.httpStatus).send({
-        error: "dialogue_blocked",
+        error: error.code,
         message: error.reason,
         details: {
           categories: error.categories,

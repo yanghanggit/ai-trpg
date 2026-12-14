@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
-import { describeApiError } from "../../api/describeApiError";
+import { describeApiFailure } from "../../api/describeApiError";
 import type { AdvanceResult } from "./advance";
 import {
   advanceAfterPlayer,
@@ -12,17 +12,41 @@ import {
 } from "./advance";
 import { removeActionOrder } from "./api";
 import { EMPTY_DRAFT, type TurnDraft } from "./turnDraft";
-import type { Job } from "./turnJob";
+import { type Job, JobFailure, type JobNotice, jobFailureNotice, jobNoticesOf } from "./turnJob";
 import { type DraftRequest, toRequest } from "./turnPlan";
 import { useSubmitAction } from "./useSubmitAction";
+
+export type TurnNotice =
+  | JobNotice
+  | {
+      tone: "info";
+      message: string;
+      retryable: false;
+    };
 
 export type TurnPlay = {
   /** 上一步还没落地：键先禁着，免得连点把同一回合推两遍。 */
   pending: boolean;
-  /** 只有走不下去时才说话（推不动、报错）。 */
-  note: string | null;
+  /** 顶部提示：失败、落账后缺口，或者推不动的说明。 */
+  notices: TurnNotice[];
+  /** 收掉一条提示；是否允许由页面按类别判。 */
+  dismissNotice: (index: number) => void;
   step: () => void;
 };
+
+function infoNotice(message: string): TurnNotice {
+  return { tone: "info", message, retryable: false };
+}
+
+function noticeOfError(error: unknown): TurnNotice {
+  if (error instanceof JobFailure) {
+    return jobFailureNotice(error.code, error.message);
+  }
+  const failure = describeApiFailure(error);
+  return failure.kind === "rejected"
+    ? { tone: "rejected", message: failure.message, retryable: false }
+    : { tone: "unavailable", message: failure.message, retryable: true };
+}
 
 /** 我在这一局里的席位：轮到自己的时候用它的名字提交，用它的舞台补推。 */
 export type TurnSeat = {
@@ -51,7 +75,7 @@ export type PlannedTurn = {
 export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): TurnPlay {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  const [notices, setNotices] = useState<TurnNotice[]>([]);
   // 连点守卫放在 ref 里：state 要等下一次渲染才看得见。
   const running = useRef(false);
   const { mutateAsync: submit } = useSubmitAction(game, seat.actorName);
@@ -72,18 +96,26 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
   const stageId = seat.stage?.id;
   const stageName = seat.stage?.name;
 
+  const dismissNotice = useCallback((index: number) => {
+    setNotices((previous) => previous.filter((_, at) => at !== index));
+  }, []);
+
   const step = useCallback(() => {
     if (running.current) {
       return;
     }
     running.current = true;
     setPending(true);
-    setNote(null);
+    setNotices([]);
 
     void (async () => {
+      const collected: TurnNotice[] = [];
       try {
         const port = createAdvancePort(game);
         const result = await advanceEach(port);
+        if (result.kind === "advanced" && result.notices !== undefined) {
+          collected.push(...result.notices);
+        }
         await closeIfDone(result);
         // 名单上停下的玩家席位只该有我的那一席。
         const waiting = result.kind === "advanced" ? (result.waiting ?? []) : [];
@@ -103,6 +135,7 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
             wearChanged && submitWear !== undefined
               ? await submitWear(request)
               : await submit(request);
+          collected.push(...jobNoticesOf(job));
           onSubmitted?.();
           // 走完人就换屋子了：接着要推的是**走到的那一间**，不是动手时那一间。
           const now = stageOfActor(await port.readStageMap(), seatActorId);
@@ -111,18 +144,22 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
             now === undefined ? { id: stageId, name: stageName } : { id: now.id, name: now.name },
             { needsStage: needsStageOf(job), expressStage: expressStageOf(job) },
           );
+          if (after.kind === "advanced" && after.notices !== undefined) {
+            collected.push(...after.notices);
+          }
           await closeIfDone(after);
         }
         if (result.kind === "idle") {
-          setNote(result.reason);
+          collected.push(infoNotice(result.reason));
         } else if (result.kind === "no-order") {
-          setNote("这一局还没有顺位");
+          collected.push(infoNotice("这一局还没有顺位"));
         }
         // 这一步改过世界：别人的动作会改我的候选，所以整片重读。
         await queryClient.invalidateQueries({ queryKey: ["games", game] });
       } catch (error) {
-        setNote(describeApiError(error));
+        collected.push(noticeOfError(error));
       } finally {
+        setNotices(collected);
         running.current = false;
         setPending(false);
       }
@@ -141,5 +178,5 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
     onSubmitted,
   ]);
 
-  return { pending, note, step };
+  return { pending, notices, dismissNotice, step };
 }

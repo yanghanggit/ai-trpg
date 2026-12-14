@@ -4,7 +4,11 @@ export {
   isTerminalJob,
   type Job,
   JobFailure,
+  type JobNotice,
+  type JobNoticeTone,
   type JobResult,
+  jobFailureNotice,
+  jobNoticesOf,
   outcomeOf,
   type TurnOutcome,
 } from "./job";

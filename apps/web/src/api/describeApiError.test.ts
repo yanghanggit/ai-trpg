@@ -16,10 +16,17 @@ describe("describeApiFailure", () => {
     });
   });
 
-  it("回合作业失败、连不上、超时都不算玩家这一步不合规", () => {
+  it("回合作业失败按失败码分类；连不上、超时算设施问题", () => {
     expect(describeApiFailure(new JobFailure("model_failed", "模型调用失败")).kind).toBe(
       "unavailable",
     );
+    expect(describeApiFailure(new JobFailure("dialogue_blocked", "这个世界没有手机。")).kind).toBe(
+      "rejected",
+    );
+    expect(
+      describeApiFailure(new JobFailure("dialogue_audit_unavailable", "审核暂不可用")).kind,
+    ).toBe("unavailable");
+    expect(describeApiFailure(new JobFailure("stale_view", "视图已过期")).kind).toBe("unavailable");
     expect(describeApiFailure(new TypeError("fetch failed")).kind).toBe("unavailable");
     expect(describeApiFailure(new Error("回合超时")).kind).toBe("unavailable");
   });

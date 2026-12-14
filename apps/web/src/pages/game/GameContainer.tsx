@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { describeApiError } from "../../api/describeApiError";
+import { type ApiFailure, describeApiError, describeApiFailure } from "../../api/describeApiError";
 import { useEnsureActionOrder } from "../../features/action-order/useActionOrder";
 import { submitIdentityCognition } from "../../features/cognition/api";
 import { useGameEventFeed } from "../../features/events/useGameEventFeed";
@@ -15,6 +15,7 @@ import { useOrderProjectionOnMap } from "../../features/viewer/useOrderProjectio
 import { useRevealNames } from "../../features/viewer/useRevealNames";
 import { useWearDraft } from "../../features/wear/useWearDraft";
 import HistoryDialog from "./history/HistoryDialog";
+import { StageNoticeLines } from "./StageChrome";
 import StagePage from "./StagePage";
 import ActionsDialog from "./sheets/ActionsDialog";
 
@@ -24,19 +25,6 @@ function describeProgress(job: {
   status: string;
 }): string {
   return job.progress?.detail ?? job.progress?.step ?? job.status;
-}
-
-/** 顶上那条提示：播放停在哪儿，或者有回合在别处跑。两者都不抢镜。 */
-function noticeOf(
-  playNote: string | null,
-  running: { progress: { step?: string; detail?: string } | null; status: string } | null,
-): string | null {
-  if (playNote !== null) {
-    return playNote;
-  }
-  return running === null
-    ? null
-    : `这一局有回合在跑（${describeProgress(running)}）；结束后重读这一页可以看到结果。`;
 }
 
 /** 取数；渲染交给 `StagePage`（mock 用的也是这个页面组件）。 */
@@ -83,7 +71,7 @@ export default function GameContainer({ slug }: { slug: string }) {
   // 回合在别处跑完：整片重读，可用动作的候选也跟着变。
   const queryClient = useQueryClient();
   const wasRunning = useRef(false);
-  const [cognitionNote, setCognitionNote] = useState<string | null>(null);
+  const [cognitionFailure, setCognitionFailure] = useState<ApiFailure | null>(null);
   useEffect(() => {
     if (running !== null) {
       wasRunning.current = true;
@@ -145,18 +133,38 @@ export default function GameContainer({ slug }: { slug: string }) {
           equip: actionList.some((action) => action.kind === "equip"),
           unequip: actionList.some((action) => action.kind === "unequip"),
         };
-  const notice = noticeOf(play.note ?? cognitionNote, running);
+  const runningNotice =
+    running === null
+      ? null
+      : `这一局有回合在跑（${describeProgress(running)}）；结束后重读这一页可以看到结果。`;
+  const showRunning =
+    runningNotice !== null && play.notices.length === 0 && cognitionFailure === null;
+  const notice =
+    play.notices.length === 0 && cognitionFailure === null && !showRunning ? undefined : (
+      <>
+        <StageNoticeLines items={play.notices} onDismiss={play.dismissNotice} />
+        {cognitionFailure === null ? null : (
+          <StageNoticeLines
+            items={[{ tone: cognitionFailure.kind, message: cognitionFailure.message }]}
+            onDismiss={() => setCognitionFailure(null)}
+          />
+        )}
+        {showRunning && runningNotice !== null ? (
+          <StageNoticeLines items={[{ tone: "info", message: runningNotice }]} />
+        ) : null}
+      </>
+    );
 
   async function addIdentity(target: string, name: string) {
     if (viewer === undefined) {
       return;
     }
-    setCognitionNote(null);
+    setCognitionFailure(null);
     try {
       await submitIdentityCognition(slug, viewer.name, target, name);
       await queryClient.invalidateQueries({ queryKey: ["games", slug] });
     } catch (error) {
-      setCognitionNote(describeApiError(error));
+      setCognitionFailure(describeApiFailure(error));
     }
   }
 
@@ -211,7 +219,7 @@ export default function GameContainer({ slug }: { slug: string }) {
         draftStore.reset();
         void wearDraft.abandon();
       }}
-      notice={notice === null ? undefined : <p className="muted">{notice}</p>}
+      notice={notice}
     />
   );
 }

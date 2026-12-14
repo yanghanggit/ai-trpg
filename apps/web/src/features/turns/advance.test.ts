@@ -371,6 +371,39 @@ describe("advanceEach", () => {
     ).toEqual(["agent", "stage-后院"]);
   });
 
+  it("推过的作业有落账后缺口：连同结果一起带回，不丢失", async () => {
+    const npc = slot("戈特");
+    const port = makePort({
+      states: [order([npc]), order([npc]), order([slot("戈特", { acted: true })])],
+      stages: [stage("炉厅", ["戈特"])],
+      needsStage: false,
+    });
+    port.runTurn = async (request) =>
+      ({
+        jobId: "job-1",
+        kind: request.kind,
+        queue: "turns",
+        status: "succeeded",
+        result:
+          request.kind === "agent"
+            ? { ok: true, needsStage: false, incomplete: { appearance: "渲染超时" } }
+            : { ok: true },
+      }) as Job;
+
+    expect(await advanceEach(port)).toEqual({
+      kind: "advanced",
+      steps: ["agent", "world"],
+      closedOrderId: "order-1",
+      notices: [
+        {
+          tone: "degraded",
+          message: "回合已落账，但外观未重算（渲染超时）",
+          retryable: false,
+        },
+      ],
+    });
+  });
+
   it("不在任何舞台上的 actor 跳过舞台回合；这一遍没走完也不收 world", async () => {
     const port = makePort({
       states: [order([slot("戈特")])],
@@ -435,5 +468,34 @@ describe("advanceAfterPlayer", () => {
       steps: ["stage"],
     });
     expect(port.requests).toEqual([{ kind: "stage", stage: "stage-炉厅", stageName: "炉厅" }]);
+  });
+
+  it("补推的舞台作业有缺口：一并带回", async () => {
+    const actor = slot("无名旅人", { control: "player", acted: true });
+    const port = makePort({ states: [order([actor])] });
+    port.runTurn = async (request) =>
+      ({
+        jobId: "job-1",
+        kind: request.kind,
+        queue: "turns",
+        status: "succeeded",
+        result:
+          request.kind === "stage"
+            ? { ok: true, incomplete: { deathScan: "模型超时" } }
+            : { ok: true },
+      }) as Job;
+
+    expect(await advanceAfterPlayer(port, { id: "stage-炉厅", name: "炉厅" })).toEqual({
+      kind: "advanced",
+      steps: ["stage", "world"],
+      closedOrderId: "order-1",
+      notices: [
+        {
+          tone: "degraded",
+          message: "回合已落账，但死亡名单未扫描（模型超时）",
+          retryable: false,
+        },
+      ],
+    });
   });
 });

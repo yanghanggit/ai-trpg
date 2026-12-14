@@ -123,6 +123,7 @@ describe.skipIf(!testDatabaseUrl)("dialogue audit", () => {
     expect(error).toBeInstanceOf(DialogueBlockedError);
     const blocked = error as DialogueBlockedError;
     expect(blocked.httpStatus).toBe(422);
+    expect(blocked.code).toBe("dialogue_blocked");
     expect(blocked.reason).toBe("这个世界没有手机。");
     expect(blocked.categories).toEqual(["out_of_world"]);
     expect(blocked.auditId).toBeTruthy();
@@ -236,6 +237,7 @@ describe.skipIf(!testDatabaseUrl)("dialogue audit", () => {
     expect(error).toBeInstanceOf(DialogueBlockedError);
     const blocked = error as DialogueBlockedError;
     expect(blocked.httpStatus).toBe(503);
+    expect(blocked.code).toBe("dialogue_audit_unavailable");
     expect(blocked.reason).toBe(DIALOGUE_AUDIT_UNAVAILABLE_REASON);
     expect(blocked.failureKind).toBe("timeout");
 
@@ -482,7 +484,7 @@ describe("dialogue audit http mapping", () => {
     const unavailable = await app.inject({ method: "GET", url: "/unavailable" });
     expect(unavailable.statusCode).toBe(503);
     expect(unavailable.json()).toMatchObject({
-      error: "dialogue_blocked",
+      error: "dialogue_audit_unavailable",
       message: DIALOGUE_AUDIT_UNAVAILABLE_REASON,
       details: { failureKind: "timeout", auditId: "audit-2" },
     });

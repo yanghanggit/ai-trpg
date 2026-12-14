@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { draftWith, moveTo } from "../../test/turnDrafts";
 import { advanceAfterPlayer, advanceEach } from "./advance";
 import { EMPTY_DRAFT } from "./turnDraft";
+import { JobFailure, type JobNotice } from "./turnJob";
 import { useTurnPlay } from "./useTurnPlay";
 
 const { submit } = vi.hoisted(() => ({ submit: vi.fn() }));
@@ -38,6 +39,7 @@ describe("useTurnPlay", () => {
     vi.mocked(advanceEach).mockReset();
     vi.mocked(advanceAfterPlayer).mockReset();
     submit.mockReset();
+    vi.mocked(advanceAfterPlayer).mockResolvedValue({ kind: "advanced", steps: [] });
     // 默认：提交之后我还在原地。
     readStageMap.mockReset();
     readStageMap.mockResolvedValue([{ id: "st1", name: "鸦葬岗", actors: [{ id: "a1" }] }]);
@@ -181,7 +183,7 @@ describe("useTurnPlay", () => {
     await waitFor(() => expect(result.current.pending).toBe(false));
 
     // 一局只有一个席位：第二个说明有人还在别处接管，这台客户端不该吞掉它的回合。
-    expect(result.current.note).toContain("收尸人卡尔");
+    expect(result.current.notices[0]?.message).toContain("收尸人卡尔");
     expect(submit).not.toHaveBeenCalled();
     expect(advanceAfterPlayer).not.toHaveBeenCalled();
   });
@@ -190,11 +192,88 @@ describe("useTurnPlay", () => {
     vi.mocked(advanceEach).mockResolvedValue({ kind: "no-order" });
     const first = harness();
     act(() => first.result.current.step());
-    await waitFor(() => expect(first.result.current.note).toBe("这一局还没有顺位"));
+    await waitFor(() => expect(first.result.current.notices[0]?.message).toBe("这一局还没有顺位"));
 
     vi.mocked(advanceEach).mockResolvedValue({ kind: "idle", reason: "顺位没有下一位" });
     const second = harness();
     act(() => second.result.current.step());
-    await waitFor(() => expect(second.result.current.note).toBe("顺位没有下一位"));
+    await waitFor(() => expect(second.result.current.notices[0]?.message).toBe("顺位没有下一位"));
+  });
+
+  it("作业成功但落账后有缺口：给一条可收掉的降级提示", async () => {
+    vi.mocked(advanceEach).mockResolvedValue({
+      kind: "advanced",
+      steps: [],
+      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+    });
+    submit.mockResolvedValue({
+      jobId: "j1",
+      status: "succeeded",
+      result: { ok: true, needsStage: false, incomplete: { appearance: "渲染超时" } },
+    });
+
+    const { result } = harness();
+    act(() => result.current.step());
+    await waitFor(() => expect(result.current.pending).toBe(false));
+
+    expect(result.current.notices).toEqual([
+      { tone: "degraded", message: "回合已落账，但外观未重算（渲染超时）", retryable: false },
+    ]);
+    act(() => result.current.dismissNotice(0));
+    expect(result.current.notices).toEqual([]);
+  });
+
+  it("编排推过的作业带缺口也一起显示", async () => {
+    const notice: JobNotice = {
+      tone: "degraded",
+      message: "回合已落账，但死亡名单未扫描：超时",
+      retryable: false,
+    };
+    vi.mocked(advanceEach).mockResolvedValue({
+      kind: "advanced",
+      steps: ["agent"],
+      notices: [notice],
+    });
+
+    const { result } = harness();
+    act(() => result.current.step());
+    await waitFor(() => expect(result.current.pending).toBe(false));
+
+    expect(result.current.notices).toEqual([notice]);
+  });
+
+  it("作业失败按失败码分类：内容拒绝可收掉，审核不可用与视图过期保留", async () => {
+    vi.mocked(advanceEach).mockResolvedValue({
+      kind: "advanced",
+      steps: [],
+      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+    });
+
+    submit.mockRejectedValueOnce(new JobFailure("dialogue_blocked", "这个世界没有手机。"));
+    const rejected = harness();
+    act(() => rejected.result.current.step());
+    await waitFor(() => expect(rejected.result.current.pending).toBe(false));
+    expect(rejected.result.current.notices[0]).toMatchObject({
+      tone: "rejected",
+      message: "这个世界没有手机。",
+    });
+
+    submit.mockRejectedValueOnce(new JobFailure("dialogue_audit_unavailable", "审核暂时不可用"));
+    const unavailable = harness();
+    act(() => unavailable.result.current.step());
+    await waitFor(() => expect(unavailable.result.current.pending).toBe(false));
+    expect(unavailable.result.current.notices[0]).toMatchObject({
+      tone: "unavailable",
+      message: "审核暂时不可用",
+    });
+
+    submit.mockRejectedValueOnce(new JobFailure("stale_view", "视图已过期，重读后再推进"));
+    const stale = harness();
+    act(() => stale.result.current.step());
+    await waitFor(() => expect(stale.result.current.pending).toBe(false));
+    expect(stale.result.current.notices[0]).toMatchObject({
+      tone: "stale",
+      message: "视图已过期，重读后再推进",
+    });
   });
 });

@@ -4,7 +4,8 @@ export type GameErrorCode =
   | "invalid_state"
   /** 客户端拿着旧视图做决定：重读之后就能继续，和「状态不允许」不是一回事。 */
   | "stale_view"
-  | "dialogue_blocked";
+  | "dialogue_blocked"
+  | "dialogue_audit_unavailable";
 
 export class GameError extends Error {
   readonly code: GameErrorCode;
@@ -32,7 +33,10 @@ export class DialogueBlockedError extends GameError {
     failureKind?: string;
     auditId: string;
   }) {
-    super("dialogue_blocked", input.reason);
+    super(
+      input.httpStatus === 503 ? "dialogue_audit_unavailable" : "dialogue_blocked",
+      input.reason,
+    );
     this.name = "DialogueBlockedError";
     this.httpStatus = input.httpStatus;
     this.reason = input.reason;

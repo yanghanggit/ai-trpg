@@ -7,6 +7,10 @@ export {
   isTerminalJob,
   type Job,
   JobFailure,
+  type JobNotice,
+  type JobNoticeTone,
+  jobFailureNotice,
+  jobNoticesOf,
   outcomeOf,
   type TurnOutcome,
 } from "@ai-trpg/api-client";

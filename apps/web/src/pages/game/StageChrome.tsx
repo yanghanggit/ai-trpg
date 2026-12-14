@@ -51,6 +51,73 @@ export function StageNotice({
   );
 }
 
+export type StageNoticeTone =
+  | "rejected"
+  | "unavailable"
+  | "stale"
+  | "canceled"
+  | "degraded"
+  | "info";
+
+export type StageNoticeItem = {
+  tone: StageNoticeTone;
+  message: string;
+};
+
+const DISMISSIBLE_TONES: ReadonlySet<StageNoticeTone> = new Set([
+  "rejected",
+  "degraded",
+  "canceled",
+]);
+
+/** 顶部多行提示；失败用 alert，降级与事实用 status。 */
+export function StageNoticeLines({
+  items,
+  onDismiss,
+}: {
+  items: readonly StageNoticeItem[];
+  onDismiss?: (index: number) => void;
+}) {
+  if (items.length === 0) {
+    return null;
+  }
+  return (
+    <>
+      {items.map((item, index) => {
+        const failure =
+          item.tone === "rejected" || item.tone === "unavailable" || item.tone === "stale";
+        const className =
+          item.tone === "unavailable"
+            ? "game__notice-error"
+            : item.tone === "rejected" || item.tone === "stale"
+              ? "game__notice-error game__notice-error--note"
+              : "game__notice-fact";
+        const dismissible = DISMISSIBLE_TONES.has(item.tone) && onDismiss !== undefined;
+        return (
+          <p
+            key={`${item.tone}:${item.message}`}
+            className={className}
+            role={failure ? "alert" : "status"}
+          >
+            {item.message}
+            {dismissible ? (
+              <button
+                type="button"
+                className="game__notice-dismiss"
+                aria-label="收掉这条提示"
+                title="收掉"
+                onClick={() => onDismiss?.(index)}
+              >
+                ×
+              </button>
+            ) : null}
+          </p>
+        );
+      })}
+    </>
+  );
+}
+
 /**
  * 左右两条边缘键：菜单与记录都只占屏幕边上一条窄键，点开才是侧板。
  */
