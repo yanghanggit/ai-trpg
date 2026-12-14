@@ -110,27 +110,6 @@ const STRATEGY_LABEL = {
 } as const;
 
 /** 收尾待办在编排表里的短标签。 */
-function deathStatusLabel(status: "pending" | "done" | "failed"): string {
-  switch (status) {
-    case "pending":
-      return "待收尾";
-    case "done":
-      return "✓";
-    case "failed":
-      return "失败";
-  }
-}
-
-function deathBadgeClass(status: "pending" | "done" | "failed"): string {
-  if (status === "failed") {
-    return "badge badge--error";
-  }
-  if (status === "done") {
-    return "badge badge--ok";
-  }
-  return "badge badge--pending";
-}
-
 /**
  * 顺位：只读的编排表。
  *
@@ -141,7 +120,6 @@ function deathBadgeClass(status: "pending" | "done" | "failed"): string {
 function OrderSection({ graph, onOpenActor }: OrderSectionProps) {
   const readings = orderReadings(graph);
   const { hasOrder, strategy, rows, worldPushed, allActed, blocked, state, worldName } = readings;
-  const corpseTasks = graph?.corpseTasks ?? [];
   const lanes = strategy === "lanes";
 
   return (
@@ -174,11 +152,6 @@ function OrderSection({ graph, onOpenActor }: OrderSectionProps) {
               // 分车道按车道分段读：一个舞台一条线，线上的人挨着排；直线只有一列。
               const newLane =
                 lanes && row.laneId !== null && rows[index - 1]?.laneId !== row.laneId;
-              const rowCorpseTasks = corpseTasks.filter(
-                (death) =>
-                  death.triggerActorId === row.actorId &&
-                  (death.triggerOrderId === graph?.order?.id || death.status !== "done"),
-              );
               return (
                 <Fragment key={row.actorId}>
                   {newLane ? (
@@ -214,20 +187,6 @@ function OrderSection({ graph, onOpenActor }: OrderSectionProps) {
                       )}
                     </td>
                   </tr>
-                  {rowCorpseTasks.map((death) => (
-                    <tr key={death.id} className="orchestration__death">
-                      <td className="orchestration__pos">↳</td>
-                      <td colSpan={2}>
-                        <span className="muted">尸体收尾 · </span>
-                        {death.actorName}
-                      </td>
-                      <td>
-                        <span className={deathBadgeClass(death.status)}>
-                          {deathStatusLabel(death.status)}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
                 </Fragment>
               );
             })}

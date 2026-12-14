@@ -28,7 +28,6 @@ import {
   declareDeathsAfterAction,
   enqueueCorpseTasks,
   listTurnJobs,
-  readGameGraph,
   readTurnJob,
   settleDeaths,
   submitPlayerAction,
@@ -291,8 +290,6 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
       // 宣布不写任务状态：它就是一行待收尾。
       status: "pending",
     });
-    const graph = await readGameGraph(handle.db, created.game.slug);
-    expect(graph.corpseTasks[0]).toMatchObject({ actorName: "提灯修士", status: "pending" });
 
     // 服务端在玩家动作结束后自动入队；不需要客户端再推死亡步骤。
     const jobs = await listTurnJobs(handle.db, created.game.slug);

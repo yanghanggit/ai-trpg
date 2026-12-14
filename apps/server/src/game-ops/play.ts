@@ -324,7 +324,7 @@ export type ActorTurnOutput = {
   dialogueBlocked?: ActorTurnResult["dialogueBlocked"];
   /** 结算后的增量缺口：落账已成，缺的是哪一段。 */
   appearanceError?: string;
-  deathError?: string;
+  deathScanError?: string;
 };
 
 export type StageTurnOutput = {

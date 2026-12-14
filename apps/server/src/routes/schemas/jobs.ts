@@ -36,7 +36,7 @@ const turnJobResultSchema = z
     incomplete: z
       .object({
         appearance: z.string().optional(),
-        death: z.string().optional(),
+        deathScan: z.string().optional(),
       })
       .optional(),
     /** 故事总结落盘的位置与读数；其它作业不填。 */

@@ -53,13 +53,13 @@ export async function declareDeathsAndEnqueue(
   db: Database,
   gameRef: string,
   options: DeathDeclareOptions = {},
-): Promise<{ deaths: DeathReport[]; jobs: JobSnapshot[]; deathError?: string }> {
+): Promise<{ deaths: DeathReport[]; jobs: JobSnapshot[]; deathScanError?: string }> {
   const game = await getGameMeta(db, gameRef);
   const declared = await declareDeathsAfterAction(db, game.id, null, options);
   const jobs = await enqueueCorpseTasks(db, gameRef);
   return {
     deaths: declared.deaths.map((entry) => entry.report),
     jobs,
-    ...(declared.deathError === undefined ? {} : { deathError: declared.deathError }),
+    ...(declared.deathScanError === undefined ? {} : { deathScanError: declared.deathScanError }),
   };
 }

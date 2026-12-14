@@ -40,8 +40,8 @@ export type DeathDeclareOptions = {
 
 export type DeathDeclareResult = {
   deaths: DeclaredDeath[];
-  /** 取死者名单这一步没能跑起来的原因（例如数据库错误）；行动本身仍然成功。 */
-  deathError?: string;
+  /** 扫死者名单这一步没能跑起来（例如数据库错误）；行动本身仍然成功。 */
+  deathScanError?: string;
 };
 
 /**
@@ -60,9 +60,9 @@ export async function declareDeathsAfterAction(
     await failPendingCorpseTasks(db, gameId, revived);
     pending = await listDeathsToSettle(db, gameId);
   } catch (error) {
-    const deathError = error instanceof Error ? error.message : String(error);
+    const deathScanError = error instanceof Error ? error.message : String(error);
     options.logger?.warn("死亡名单读取失败，下次调用会重试", error);
-    return { deaths: [], deathError };
+    return { deaths: [], deathScanError };
   }
   if (pending.length === 0) {
     return { deaths: [] };

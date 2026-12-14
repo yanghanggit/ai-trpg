@@ -183,9 +183,7 @@ export async function markCorpseTaskFinished(
 }
 
 export type ListCorpseTasksOptions = {
-  /** 只列这条行动顺位触发的任务；省略则列全 Game 的任务。 */
-  orderId?: string;
-  /** 是否包含已完成的 done / failed；控制台默认只看当前顺位，含历史。 */
+  /** 是否包含已完成的 done / failed；要收尾的入口传 false。 */
   includeFinished?: boolean;
   /** 只列已宣布、待收尾的那些；入队用它，宣布失败留下的行读不到。 */
   announcedOnly?: boolean;
@@ -193,16 +191,13 @@ export type ListCorpseTasksOptions = {
   limit?: number;
 };
 
-/** 控制台投影：按触发顺序列出尸体任务，最近的在前。 */
+/** 维护视图：按触发顺序列出这局的尸体任务，最近的在前。 */
 export async function listCorpseTasks(
   executor: Executor,
   gameId: string,
   options: ListCorpseTasksOptions = {},
 ): Promise<CorpseTaskState[]> {
   const conditions = [eq(corpseTasks.gameId, gameId)];
-  if (options.orderId !== undefined) {
-    conditions.push(eq(corpseTasks.triggerOrderId, options.orderId));
-  }
   if (options.includeFinished === false) {
     conditions.push(eq(corpseTasks.status, "pending"));
   }

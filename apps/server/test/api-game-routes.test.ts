@@ -591,7 +591,6 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       connections: { fromStageId: string; toStageId: string; passage: string }[];
       actors: { id: string; stageId: string; hp: number; maxHp: number }[];
       order: unknown;
-      corpseTasks: unknown[];
       messages?: unknown;
       visits?: unknown;
       player?: unknown;
@@ -600,7 +599,6 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(before.world.name.length).toBeGreaterThan(0);
     expect(before.stages.length).toBeGreaterThan(0);
     expect(before.actors.length).toBeGreaterThan(0);
-    expect(before.corpseTasks).toEqual([]);
 
     // 舞台与 actor 靠 stageId 相连；边是有向的，两端都得是已知舞台。
     const stageIds = new Set(before.stages.map((stage) => stage.id));

@@ -1008,12 +1008,6 @@ a {
   text-align: right;
 }
 
-/* 死亡排在被触发者后面；它是收尾，不是顺位上的一回合。 */
-.panel--order .orchestration__death td {
-  color: var(--muted);
-  font-size: 11.5px;
-}
-
 @media (max-width: 1200px) {
   .console-grid {
     grid-template-columns: minmax(0, 1fr);

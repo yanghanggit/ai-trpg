@@ -12,13 +12,7 @@
  */
 
 import type { Database } from "../db/pool";
-import {
-  type ActionOrderState,
-  type CorpseTaskState,
-  getGameStateSlice,
-  listCorpseTasks,
-  readActionOrder,
-} from "../game";
+import { type ActionOrderState, getGameStateSlice, readActionOrder } from "../game";
 import type { GameStatus, TraversalState } from "../game/kernel/types";
 import { combatReadoutOf } from "../game/values/readout";
 
@@ -117,8 +111,6 @@ export type GameGraphData = {
   actors: GameGraphActor[];
   /** 当前进行中的顺位；没有就是 `null`，不是错误。 */
   order: ActionOrderState | null;
-  /** 当前顺位触发的尸体任务；控制台据此把收尾挂到触发它的 actor 后面。 */
-  corpseTasks: CorpseTaskState[];
 };
 
 export async function readGameGraph(db: Database, gameRef: string): Promise<GameGraphData> {
@@ -195,9 +187,5 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
       })),
     ),
     order,
-    corpseTasks:
-      order === null
-        ? await listCorpseTasks(db, state.game.id, { includeFinished: false })
-        : await listCorpseTasks(db, state.game.id, { orderId: order.id }),
   };
 }

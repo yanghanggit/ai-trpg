@@ -13,8 +13,8 @@ export type DeathDispatch = "inline" | "job";
 
 export type DeathTurnResult = {
   death?: DeathReport[];
-  /** 死亡登记没跑起来的原因（名单这一步）；行动已落账。 */
-  deathError?: string;
+  /** 扫死者名单没跑起来的原因；行动已落账。 */
+  deathScanError?: string;
 };
 
 /**
@@ -45,7 +45,7 @@ export async function settleDeathsAfterTurn(
 
   return {
     death: declared.deaths.map((entry) => entry.report),
-    ...(declared.deathError === undefined ? {} : { deathError: declared.deathError }),
+    ...(declared.deathScanError === undefined ? {} : { deathScanError: declared.deathScanError }),
   };
 }
 

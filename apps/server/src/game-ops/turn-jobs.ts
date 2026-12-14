@@ -122,8 +122,8 @@ export type TurnJobResult = {
   incomplete?: {
     /** 外观重算没做成的原因。 */
     appearance?: string;
-    /** 死亡登记没跑起来的原因（名单这一步）。 */
-    death?: string;
+    /** 扫死者名单没跑起来的原因；这一步会重试，与收尾缺口不是一回事。 */
+    deathScan?: string;
   };
   /** 故事总结落在哪个文件（相对仓库根）；只有 `game.story` 填。 */
   path?: string;
@@ -330,12 +330,12 @@ async function runPlayerTurnJob(
 }
 
 /** 结算后增量的缺口：有才带，没有时结果里不出现这一格。 */
-function incompleteOf(output: { appearanceError?: string; deathError?: string }): {
+function incompleteOf(output: { appearanceError?: string; deathScanError?: string }): {
   incomplete?: NonNullable<TurnJobResult["incomplete"]>;
 } {
   const incomplete = {
     ...(output.appearanceError === undefined ? {} : { appearance: output.appearanceError }),
-    ...(output.deathError === undefined ? {} : { death: output.deathError }),
+    ...(output.deathScanError === undefined ? {} : { deathScan: output.deathScanError }),
   };
   return Object.keys(incomplete).length === 0 ? {} : { incomplete };
 }

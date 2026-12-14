@@ -7,4 +7,4 @@
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件、清标记 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
 | [作业覆盖面](job-coverage.md) | 探针与压缩仍在请求里跑模型 |
-| [死亡 → 尸体 → 掉落](death-flow.md) | 两个函数的拆分、字段改名、`pending` 语义 |
+| [死亡 → 尸体 → 掉落](death-flow.md) | 两个函数的拆分（收尾、补跑） |

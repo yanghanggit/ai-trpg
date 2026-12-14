@@ -1147,7 +1147,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
             202: z.object({
               deaths: z.array(deathReportSchema),
               jobs: z.array(turnJobSchema),
-              deathError: z.string().optional(),
+              deathScanError: z.string().optional(),
             }),
           },
         },
@@ -1161,7 +1161,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         return reply.code(202).send({
           deaths: result.deaths,
           jobs: result.jobs.map((job) => toJobView(job)),
-          ...(result.deathError === undefined ? {} : { deathError: result.deathError }),
+          ...(result.deathScanError === undefined ? {} : { deathScanError: result.deathScanError }),
         });
       },
     );
