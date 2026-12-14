@@ -78,7 +78,7 @@ async function runCorpseJob(
   services.logger?.info("收尾作业完成", {
     gameId: payload.gameId,
     actorId: payload.actorId,
-    dropped: settled.work?.dropped ?? [],
+    dropped: settled.settlement?.dropped ?? [],
     ...(settled.error === null ? {} : { error: settled.error }),
   });
   return { ok: settled.error === null };

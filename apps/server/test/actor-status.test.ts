@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { DEATH_SENTENCE } from "../src/game/kernel/observation-text";
 import { DEMO_USER } from "../src/identity";
 import { TEST_WORLD, worldWithProtagonist } from "./test-world";
 import "../src/db/env";
@@ -616,7 +617,7 @@ describe.skipIf(!testDatabaseUrl)("death phase does not block death", () => {
     await handle.pool.end();
   });
 
-  it("外观推理失败时，死亡照样宣布并广播，只是没有尸体快照", async () => {
+  it("外观推理失败时，死亡照样宣布并广播，尸体退回死亡陈述", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "收尾失败测试局",
@@ -636,8 +637,8 @@ describe.skipIf(!testDatabaseUrl)("death phase does not block death", () => {
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
     expect(monk?.hp).toBe(0);
-    // 外观没推成 → 保持死亡前的样子，但这不影响死亡本身的宣布。
-    expect(monk?.appearance.text).not.toContain("倒");
+    // 外观没推成 → 退回死亡陈述，不会停在生前的样子。
+    expect(monk?.appearance.text).toBe(DEATH_SENTENCE);
     expect(failing.calls).toBeGreaterThan(0);
 
     // 死亡广播是公共事件，不依赖 LLM。

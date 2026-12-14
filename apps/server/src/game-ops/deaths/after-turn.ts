@@ -1,5 +1,5 @@
 import type { Database } from "../../db/pool";
-import type { CorpseTaskState, DeathReport } from "../../game/kernel/types";
+import type { DeathReport } from "../../game/kernel/types";
 import {
   type DeathDeclareOptions,
   type DeathDeclareTrigger,
@@ -13,29 +13,38 @@ export type DeathDispatch = "inline" | "job";
 
 export type DeathTurnResult = {
   death?: DeathReport[];
-  corpseTasks?: CorpseTaskState[];
   /** 死亡登记没跑起来的原因（名单这一步）；行动已落账。 */
   deathError?: string;
 };
 
-/** 一次回合之后的死亡编排：登记并宣布，再按调度方式当场收尾或入队。 */
+/**
+ * 一次回合之后的死亡编排：登记并宣布，再按调度方式当场收尾或入队。
+ *
+ * 收尾要模型：既没有 `service` 又不入队时只宣布。
+ */
+export type DeathSettleOptions = Omit<DeathDeclareOptions, "openTasks"> &
+  Partial<CorpseTaskOptions> & { dispatch: DeathDispatch };
+
 export async function settleDeathsAfterTurn(
   db: Database,
   gameId: string,
   trigger: DeathDeclareTrigger,
-  options: DeathDeclareOptions & CorpseTaskOptions & { dispatch: DeathDispatch },
+  options: DeathSettleOptions,
 ): Promise<DeathTurnResult> {
-  const declared = await declareDeathsAfterAction(db, gameId, trigger, options);
+  const { service } = options;
+  const declared = await declareDeathsAfterAction(db, gameId, trigger, {
+    ...options,
+    openTasks: service !== undefined || options.dispatch === "job",
+  });
 
-  if (options.dispatch === "inline") {
-    await settleDeclaredDeaths(db, gameId, declared.deaths, options);
-  } else {
+  if (service !== undefined && options.dispatch === "inline") {
+    await settleDeclaredDeaths(db, gameId, declared.deaths, { ...options, service });
+  } else if (options.dispatch === "job") {
     await enqueueDeclaredDeaths(db, gameId, options);
   }
 
   return {
     death: declared.deaths.map((entry) => entry.report),
-    corpseTasks: declared.deaths.map((entry) => entry.task),
     ...(declared.deathError === undefined ? {} : { deathError: declared.deathError }),
   };
 }

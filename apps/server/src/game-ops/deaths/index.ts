@@ -1,4 +1,9 @@
-export { type DeathDispatch, type DeathTurnResult, settleDeathsAfterTurn } from "./after-turn";
+export {
+  type DeathDispatch,
+  type DeathSettleOptions,
+  type DeathTurnResult,
+  settleDeathsAfterTurn,
+} from "./after-turn";
 export {
   type DeathDeclareOptions,
   type DeathDeclareResult,
@@ -17,11 +22,15 @@ export {
   enqueueCorpseTasks,
 } from "./jobs";
 export { listCorpseTasksOp } from "./list";
-export { declareDeathsAndEnqueue, settleDeaths } from "./maintenance";
 export {
-  applyDeathWork,
-  type DeathWork,
+  declareDeathsAndEnqueue,
+  type SettleDeathsOptions,
+  settleDeaths,
+} from "./maintenance";
+export {
+  applyCorpseSettlement,
+  type CorpseSettlement,
+  corpseFailureText,
   type DeclaredDeath,
-  deathFailureText,
 } from "./report";
 export { type CorpseTaskOptions, settleCorpseTask, settleDeclaredDeaths } from "./task";

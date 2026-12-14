@@ -19,8 +19,8 @@ import type { Logger } from "../../logging";
 import type { DeclaredDeath } from "./report";
 
 /**
- * 死亡登记与宣布：扫出 hp 归零且未宣布的死者，在 `corpse_tasks` 里记下触发者与动作顺序，
- * 再同步宣布（无 LLM）。尸体任务不是 actor 回合：不写 `turnsTaken`，不改变 `roundComplete`。
+ * 死亡登记与宣布：扫出 hp 归零且未宣布的死者，记下触发者与动作顺序（`openTasks` 决定是否
+ * 开收尾任务行），再同步宣布（无 LLM）。它不是 actor 回合：不写 `turnsTaken`，不改 `roundComplete`。
  */
 
 export type DeathDeclareTrigger = {
@@ -34,6 +34,8 @@ export type DeathDeclareOptions = {
   logger?: Logger;
   /** 所属回合的轨迹；子阶段结果写进该回合。 */
   trace?: TraceContext;
+  /** 是否开收尾任务行（默认开）；没有收尾执行者时不建行。 */
+  openTasks?: boolean;
 };
 
 export type DeathDeclareResult = {
@@ -103,10 +105,13 @@ async function declareIntoTask(
   actor: PendingDeath,
   draft: CorpseTaskDraft,
   options: DeathDeclareOptions,
-): Promise<{ task: CorpseTaskState; report: DeathReport }> {
-  const task = await ensureCorpseTask(db, draft);
+): Promise<{ task?: CorpseTaskState; report: DeathReport }> {
+  const task = options.openTasks === false ? undefined : await ensureCorpseTask(db, draft);
   const declaration = await declareSafely(db, gameId, actor, options);
-  return { task: corpseTaskState(task), report: { actorName: actor.name, declaration } };
+  return {
+    ...(task === undefined ? {} : { task: corpseTaskState(task) }),
+    report: { actorName: actor.name, declaration },
+  };
 }
 
 async function declareSafely(

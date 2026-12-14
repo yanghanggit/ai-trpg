@@ -11,21 +11,25 @@ import {
 } from "../../game";
 import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
-import { applyDeathWork, type DeathWork, type DeclaredDeath, deathFailureText } from "./report";
+import {
+  applyCorpseSettlement,
+  type CorpseSettlement,
+  corpseFailureText,
+  type DeclaredDeath,
+} from "./report";
 
 /** 收尾一具尸体的依赖：条件与尸体外观要推理，掉落可换实现或关掉。 */
 export type CorpseTaskOptions = {
-  /** 收尾要推理；不给就只结束任务行。 */
-  service?: ChatCompletionService;
+  service: ChatCompletionService;
   logger?: Logger;
   trace?: TraceContext;
   /** 掉落实现；不给用 `dropCorpseMaterials`，`null` 关掉。 */
   drop?: DropBehavior | null;
 };
 
-/** 一次收尾的产物：材料与三段缺口；`work` 不出现表示没有跑推理。 */
+/** 一次收尾的产物；`settlement` 不出现表示没有跑推理。 */
 export type SettledCorpse = {
-  work?: DeathWork;
+  settlement?: CorpseSettlement;
   /** 任务行的终态原因；没有跑或没有失败时为 null。 */
   error: string | null;
 };
@@ -35,19 +39,12 @@ export async function settleCorpseTask(
   db: Database,
   gameId: string,
   task: CorpseTaskState,
-  options: CorpseTaskOptions = {},
+  options: CorpseTaskOptions,
 ): Promise<SettledCorpse> {
-  if (options.service === undefined) {
-    // 没配推理服务就做不了收尾：任务行留着，等下一次带服务再来。
-    return { error: null };
-  }
-  const work = await runCorpseWork(db, gameId, task.actorName, task.cause, {
-    ...options,
-    service: options.service,
-  });
-  const error = deathFailureText(work);
+  const settlement = await settleCorpsePhases(db, gameId, task.actorName, task.cause, options);
+  const error = corpseFailureText(settlement);
   await markCorpseTaskFinished(db, task.id, { error });
-  return { work, error };
+  return { settlement, error };
 }
 
 /** 同步跑完一批刚宣布的收尾，并把产物写进报告；没宣布成功的跳过。 */
@@ -55,28 +52,28 @@ export async function settleDeclaredDeaths(
   db: Database,
   gameId: string,
   deaths: readonly DeclaredDeath[],
-  options: CorpseTaskOptions = {},
+  options: CorpseTaskOptions,
 ): Promise<void> {
   for (const { report, task } of deaths) {
-    if (!report.declaration.declared) {
+    if (!report.declaration.declared || task === undefined) {
       continue;
     }
     const settled = await settleCorpseTask(db, gameId, task, options);
-    if (settled.work !== undefined) {
-      applyDeathWork(report, settled.work);
+    if (settled.settlement !== undefined) {
+      applyCorpseSettlement(report, settled.settlement);
     }
   }
 }
 
 /** 收尾三段：情景条件、尸体外观、掉落。失败只留原因，不抛也不回滚。 */
-async function runCorpseWork(
+async function settleCorpsePhases(
   db: Database,
   gameId: string,
   actorName: string,
   cause: string | null,
   options: CorpseTaskOptions & { service: ChatCompletionService },
-): Promise<DeathWork> {
-  const work: DeathWork = { dropped: [] };
+): Promise<CorpseSettlement> {
+  const settlement: CorpseSettlement = { dropped: [] };
   const subPhase = {
     service: options.service,
     ...(options.logger ? { logger: options.logger } : {}),
@@ -86,40 +83,43 @@ async function runCorpseWork(
   try {
     const corpse = await settleCorpse(db, gameId, actorName, { ...subPhase, cause });
     if (corpse.conditionFailure !== undefined) {
-      work.conditionFailure = corpse.conditionFailure;
+      settlement.conditionFailure = corpse.conditionFailure;
       options.logger?.warn(`情景条件失败: ${actorName}（${corpse.conditionFailure}）`);
     }
     await reportPhase(options.trace, "condition", actorName, corpse.conditionFailure);
     if (corpse.corpseAppearanceFailure !== undefined) {
-      work.corpseAppearanceFailure = corpse.corpseAppearanceFailure;
+      settlement.corpseAppearanceFailure = corpse.corpseAppearanceFailure;
       options.logger?.warn(`尸体外观失败: ${actorName}（${corpse.corpseAppearanceFailure}）`);
     }
     await reportPhase(options.trace, "appearance", actorName, corpse.corpseAppearanceFailure);
   } catch (error) {
-    work.corpseAppearanceFailure = describeError(error);
-    options.logger?.warn(`尸体收尾失败: ${actorName}（${work.corpseAppearanceFailure}）`, error);
-    await reportPhase(options.trace, "appearance", actorName, work.corpseAppearanceFailure);
+    settlement.corpseAppearanceFailure = describeError(error);
+    options.logger?.warn(
+      `尸体收尾失败: ${actorName}（${settlement.corpseAppearanceFailure}）`,
+      error,
+    );
+    await reportPhase(options.trace, "appearance", actorName, settlement.corpseAppearanceFailure);
   }
 
   const drop = options.drop === undefined ? dropCorpseMaterials : options.drop;
   if (drop === null) {
-    return work;
+    return settlement;
   }
   try {
     const outcome = await drop(db, gameId, actorName, dropOptionsOf(subPhase));
-    work.dropped = outcome.dropped;
+    settlement.dropped = outcome.dropped;
     const failure = outcome.ok ? undefined : (outcome.reason ?? "未生成掉落");
     if (failure !== undefined) {
-      work.dropFailure = failure;
+      settlement.dropFailure = failure;
       options.logger?.warn(`尸体掉落失败: ${actorName}（${failure}）`);
     }
     await reportPhase(options.trace, "drop", actorName, failure, { items: outcome.dropped });
   } catch (error) {
-    work.dropFailure = describeError(error);
-    options.logger?.warn(`尸体掉落失败: ${actorName}（${work.dropFailure}）`, error);
-    await reportPhase(options.trace, "drop", actorName, work.dropFailure);
+    settlement.dropFailure = describeError(error);
+    options.logger?.warn(`尸体掉落失败: ${actorName}（${settlement.dropFailure}）`, error);
+    await reportPhase(options.trace, "drop", actorName, settlement.dropFailure);
   }
-  return work;
+  return settlement;
 }
 
 /** 子阶段结果进轨迹：`ok` 只代表确实落了账。 */

@@ -1,7 +1,7 @@
 import type { CorpseTaskState, DeathReport } from "../../game";
 
-/** 一具已宣布的尸体的收尾产物：情景条件、尸体外观与掉落各自的缺口。 */
-export type DeathWork = {
+/** 一具尸体的收尾产物：掉落到的材料与三段的缺口。 */
+export type CorpseSettlement = {
   conditionFailure?: string;
   corpseAppearanceFailure?: string;
   /** 这次写进尸体的材料名。 */
@@ -9,26 +9,28 @@ export type DeathWork = {
   dropFailure?: string;
 };
 
-/** 一次宣布的结果：报告与任务行；收尾由调用方决定同步跑还是入队。 */
+/** 一次宣布的结果：报告与收尾任务行；没有收尾执行者时不开任务行。 */
 export type DeclaredDeath = {
   report: DeathReport;
-  task: CorpseTaskState;
+  task?: CorpseTaskState;
 };
 
 /** 把一次收尾的产物写进报告的收尾段：材料与三段失败。 */
-export function applyDeathWork(report: DeathReport, work: DeathWork): void {
+export function applyCorpseSettlement(report: DeathReport, settlement: CorpseSettlement): void {
   report.settlement = {
-    dropped: work.dropped,
-    ...(work.conditionFailure === undefined ? {} : { conditionFailure: work.conditionFailure }),
-    ...(work.corpseAppearanceFailure === undefined
+    dropped: settlement.dropped,
+    ...(settlement.conditionFailure === undefined
       ? {}
-      : { corpseAppearanceFailure: work.corpseAppearanceFailure }),
-    ...(work.dropFailure === undefined ? {} : { dropFailure: work.dropFailure }),
+      : { conditionFailure: settlement.conditionFailure }),
+    ...(settlement.corpseAppearanceFailure === undefined
+      ? {}
+      : { corpseAppearanceFailure: settlement.corpseAppearanceFailure }),
+    ...(settlement.dropFailure === undefined ? {} : { dropFailure: settlement.dropFailure }),
   };
 }
 
 /** 三段失败的统一写法；没有失败时返回 null。 */
-export function deathFailureText(failures: {
+export function corpseFailureText(failures: {
   conditionFailure?: string;
   corpseAppearanceFailure?: string;
   dropFailure?: string;
