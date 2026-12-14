@@ -12,15 +12,14 @@ import {
   getGameMemories,
   getGameState,
   listGameMessages,
-  playerRecognizeIdentity,
-  playerWait,
   takeActorControl,
   tickActorStatusEffects,
 } from "../src/game";
 import type { StatusEffectInput } from "../src/game/kernel/status-effects";
-import { CORPSE_JOB, passTurn } from "../src/game-ops";
+import { CORPSE_JOB, passTurn, submitPlayerAction } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { silentService } from "./silent-service";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -251,7 +250,13 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
       { key: "poison", name: "中毒", content: "毒还在。", duration: 1 },
     ]);
     await takeActorControl(handle.db, actionGame.slug, KEEPER);
-    await playerWait(handle.db, actionGame.slug, KEEPER);
+    await submitPlayerAction(
+      handle.db,
+      actionGame.slug,
+      KEEPER,
+      { actions: [{ kind: "wait" }] },
+      { service: silentService, inferenceService: silentService },
+    );
     let state = await getGameState(handle.db, actionGame.slug);
     let keeper = state.world.stages
       .flatMap((stage) => stage.actors)
@@ -269,10 +274,13 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     if (!target) {
       throw new Error("测试世界缺少认知目标");
     }
-    await playerRecognizeIdentity(handle.db, cognitionGame.slug, KEEPER, {
-      targetActorRef: `#${target.signature.seq}`,
-      name: "陌生人",
-    });
+    await submitPlayerAction(
+      handle.db,
+      cognitionGame.slug,
+      KEEPER,
+      { identities: [{ target: `#${target.signature.seq}`, name: "陌生人" }] },
+      { service: silentService, inferenceService: silentService },
+    );
     state = await getGameState(handle.db, cognitionGame.slug);
     keeper = state.world.stages
       .flatMap((stage) => stage.actors)

@@ -1,6 +1,4 @@
 import type { TraceContext } from "../../debug/trace";
-import type { ChatCompletionService } from "../../llm/protocol";
-import type { Logger } from "../../logging";
 import type { WearOutcome } from "../actions/wear";
 import type { AffixRequest } from "../agents/affixes";
 import type {
@@ -238,13 +236,7 @@ export type ResolvedAction =
   | ResolvedUnequip;
 
 export type SettleActorPlanOptions = {
-  /** 词缀补充效果需要 LLM agent。 */
-  service?: ChatCompletionService;
-  /** 落账后的效果结算需要 LLM；不传则只跑确定性的部分。 */
-  inferenceService?: ChatCompletionService;
-  /** 子阶段的失败只进日志与返回值，不抛给调用方。 */
-  logger?: Logger;
-  /** 回合轨迹；有值时记录计划、拒绝、落账与子阶段结果。 */
+  /** 回合轨迹；有值时记录计划、拒绝与落账。 */
   trace?: TraceContext;
   /**
    * 这一份计划算不算一个回合；默认 true。
@@ -253,9 +245,7 @@ export type SettleActorPlanOptions = {
    * 不重算外观——外观留到玩家「交出去」的那一次回合。
    */
   countsAsTurn?: boolean;
-  /** 回合结束后审计新增的 actor 记忆；默认读 TRPG_AUDIT_NAMES。 */
-  auditNameLeaks?: boolean;
-  /** 阶段回调：落账前 `applying`，增量推理 `finalizing`。放结算层，玩家入口才能共用。 */
+  /** 阶段回调：落账前 `applying`。 */
   onStep?: TurnStepReporter;
 };
 
@@ -286,7 +276,7 @@ export type SettlePlanResult = {
     /** 这次动作是否先解除了隐匿；自动现身不额外占行动名额。 */
     revealed?: boolean;
   }[];
-  /** 这一回合之后该重算外观（换装 / 欠一次交接 / 可见集合变了）；渲染归编排层。 */
+  /** 这一回合之后该重算外观（换装 / 欠一次交接）；渲染与状态效果那一条归编排层。 */
   appearanceDue?: boolean;
   /** 本次结算里被击杀的目标；要不要登记与收尾由编排层决定。 */
   killed?: DeathTrigger[];

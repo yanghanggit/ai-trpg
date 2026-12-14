@@ -54,15 +54,11 @@ import {
 
 export type AgentTurnOptions = {
   service: ChatCompletionService;
-  /** 落账后的推理阶段（换装外观、尸体外观、掉落）需要 LLM；不传则只跑确定性的部分。 */
-  inferenceService?: ChatCompletionService;
   maxRounds?: number;
   logger?: Parameters<typeof agentLoop>[0]["logger"];
   /** 真实 RAG provider；所有 actor 都能用 query 检索，测试可注入假 provider。 */
   knowledgeProvider?: EmbeddingProvider;
-  /** 覆盖 TRPG_AUDIT_NAMES；测试用来打开回合级名字审计。 */
-  auditNameLeaks?: boolean;
-  /** 阶段回调：规划阶段按轮上报，落账与收尾由结算层上报。 */
+  /** 阶段回调：规划阶段按轮上报，落账与增量由编排层上报。 */
   onStep?: TurnStepReporter;
   /**
    * 上层预先开好的回合轨迹；不给就自己开一条。
@@ -122,7 +118,6 @@ export async function runAgentTurn(
   const optional = {
     ...(options.logger ? { logger: options.logger } : {}),
     ...(trace ? { trace } : {}),
-    ...(options.auditNameLeaks === undefined ? {} : { auditNameLeaks: options.auditNameLeaks }),
   };
 
   // 世界知识检索是所有 actor 都能用的只读工具，不按角色开关；返回范围由知识标签决定。
@@ -237,10 +232,8 @@ export async function runAgentTurn(
   // 轮次用尽或模型忘记终结时，退回最后一次快照，让已暂存的动作照常落账。
   const plan = session.plan;
   const applied = await settleActorPlan(db, state.game.id, current.actor.id, plan, loop.success, {
-    service: options.service,
-    ...(options.inferenceService ? { inferenceService: options.inferenceService } : {}),
     ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
-    ...optional,
+    ...(trace ? { trace } : {}),
   });
   await traceEvent(trace, { event: "turn_end", ok: applied.ok, loopSuccess: loop.success });
 
@@ -255,5 +248,6 @@ export async function runAgentTurn(
     countedTurn: true,
     ...(applied.killed === undefined ? {} : { killed: applied.killed }),
     ...(applied.appearanceDue === undefined ? {} : { appearanceDue: applied.appearanceDue }),
+    ...(applied.affixRequests === undefined ? {} : { affixRequests: applied.affixRequests }),
   };
 }

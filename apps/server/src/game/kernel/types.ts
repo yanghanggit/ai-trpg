@@ -1,5 +1,6 @@
 import type { GameplayRules } from "@ai-trpg/engine/rules";
 import type { Stats } from "@ai-trpg/engine/stats";
+import type { AffixRequest } from "../agents/affixes";
 import type { MessagePayload } from "./message-payload";
 import type { StatusEffect, StatusEffectInput } from "./status-effects";
 
@@ -983,6 +984,8 @@ export type ActorTurnResult = TurnDelivery & {
   killed?: readonly DeathTrigger[];
   /** 这一回合之后该重算外观；渲染与失败处理归编排层。 */
   appearanceDue?: boolean;
+  /** 这一回合的词缀补充效果；跑哪一份、失败怎么记归编排层。 */
+  affixRequests?: readonly AffixRequest[];
 };
 
 /** 本次回合打死的目标：登记尸体任务时用它还原触发动作与致死方式。 */

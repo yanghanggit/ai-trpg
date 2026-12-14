@@ -283,14 +283,9 @@ export async function submitPlayerTurn(
     }
   }
 
-  // 只挑结算认得的字段：`judge` 是玩家入口的台词审核，结算不读它。
   const result = await settleActorPlan(db, state.game.id, actor.id, plan, true, {
     // 换装编辑（`countsAsTurn: false`）要一路传到结算：它决定推不推时钟、写不写记忆。
     countsAsTurn: !wear,
-    ...(options.service ? { service: options.service } : {}),
-    ...(options.inferenceService ? { inferenceService: options.inferenceService } : {}),
-    ...(options.logger ? { logger: options.logger } : {}),
-    ...(options.auditNameLeaks === undefined ? {} : { auditNameLeaks: options.auditNameLeaks }),
     ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
     ...(trace ? { trace } : {}),
   });
@@ -318,5 +313,6 @@ export async function submitPlayerTurn(
         }),
     ...(result.killed === undefined ? {} : { killed: result.killed }),
     ...(result.appearanceDue === undefined ? {} : { appearanceDue: result.appearanceDue }),
+    ...(result.affixRequests === undefined ? {} : { affixRequests: result.affixRequests }),
   };
 }

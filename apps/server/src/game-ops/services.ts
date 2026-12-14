@@ -29,6 +29,8 @@ export type TurnServices = {
   drop?: DropBehavior | null;
   /** 玩家台词审核器；不传就用真实审核器，测试与离线环境可以注入。 */
   judge?: DialogueJudge;
+  /** 回合结束后审计新增的 actor 记忆；省略读 `TRPG_AUDIT_NAMES`。 */
+  auditNameLeaks?: boolean;
 };
 
 /**

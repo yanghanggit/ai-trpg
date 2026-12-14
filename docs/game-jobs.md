@@ -34,7 +34,7 @@
 
 ## 进度
 
-阶段是 `planning`（模型出计划，每轮重报一次，附「第 2/4 轮」）→ `applying`（落账）→ `finalizing`（增量与送达）。台阶因层而异：agent 与舞台回合走完整三段；玩家回合的计划由客户端给，直接从 `applying` 开始；world 占位只报 `applying`；收尾作业只报 `finalizing`。一轮就是一次模型调用，再细的不该出现在作业行上——那是过程轨迹的事。
+阶段是 `planning`（模型出计划，每轮重报一次，附「第 2/4 轮」）→ `applying`（落账）→ `finalizing`（增量与送达）。台阶因层而异：agent 与舞台回合走完整三段；玩家回合的计划由客户端给，没有 `planning`，从 `applying` 走到 `finalizing`；world 占位只报 `applying`；收尾作业只报 `finalizing`。一轮就是一次模型调用，再细的不该出现在作业行上——那是过程轨迹的事。
 
 ## 查、撤、看
 

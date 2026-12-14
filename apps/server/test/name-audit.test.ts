@@ -19,13 +19,13 @@ import {
   playerMove,
   playerSay,
   renderNameLeakReport,
-  runAgentTurn,
   submitPlayerTurn,
   takeActorControl,
 } from "../src/game";
 import type { AgentMemoryMessageState, AgentMemoryState } from "../src/game/memory";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import type { NameAuditInput } from "../src/game/name-audit";
+import { advanceAgentTurns } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { allowAllDialogue } from "./test-dialogue-judge";
 
@@ -560,12 +560,14 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
       warn,
       error: vi.fn(),
     };
-    const turn = await runAgentTurn(handle.db, created.game.slug, "奥德里克", {
-      service: new WaitService(),
-      auditNameLeaks: true,
-      logger,
-    });
-    expect(turn.ok).toBe(true);
+    const service = new WaitService();
+    const { results } = await advanceAgentTurns(
+      handle.db,
+      created.game.slug,
+      { actors: ["奥德里克"] },
+      { service, inferenceService: service, auditNameLeaks: true, logger },
+    );
+    expect(results[0]?.ok).toBe(true);
 
     const leakCall = warn.mock.calls.find(([label]) => label === "名字泄漏");
     expect(leakCall?.[1]).toMatchObject({
@@ -582,12 +584,14 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
 
     const warn = vi.fn();
     const logger = { debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() };
-    const turn = await runAgentTurn(handle.db, created.game.slug, "奥德里克", {
-      service: new WaitService(),
-      auditNameLeaks: false,
-      logger,
-    });
-    expect(turn.ok).toBe(true);
+    const service = new WaitService();
+    const { results } = await advanceAgentTurns(
+      handle.db,
+      created.game.slug,
+      { actors: ["奥德里克"] },
+      { service, inferenceService: service, auditNameLeaks: false, logger },
+    );
+    expect(results[0]?.ok).toBe(true);
     expect(warn.mock.calls.some(([label]) => label === "名字泄漏")).toBe(false);
   });
 });

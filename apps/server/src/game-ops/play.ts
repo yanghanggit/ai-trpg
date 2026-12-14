@@ -10,6 +10,7 @@ import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import {
   appearanceNeedsUpdate,
   applyWorldPlan,
+  auditTurnNameLeaks,
   closeGame,
   createGame,
   deleteGameRow,
@@ -23,7 +24,8 @@ import {
   latestMessageSequence,
   listGameMessages,
   messageAudienceOf,
-  type PlayerActionOptions,
+  nameAuditEnabled,
+  nameAuditSince,
   readActionOrder,
   readAdvanceRight,
   readLatestActionOrder,
@@ -34,10 +36,12 @@ import {
   runStageTurn,
   runStatusEffectPhase,
   runWorldTurn,
+  type StatusEffectTickResult,
   submitPlayerTurn,
   takeActorControl,
 } from "../game";
 import { visitedStagesForActor } from "../game/actor-state";
+import { type AffixRequest, runAffixPhase } from "../game/agents/affixes";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
 import { handleOf } from "../game/kernel/addressing";
 import type {
@@ -50,10 +54,12 @@ import type {
   MessageState,
   MessageVisibility,
   StageTurnResult,
+  TurnStepReporter,
   WorldTurnResult,
 } from "../game/kernel/types";
-import type { PlayerActionRequest, PlayerTurnRequest } from "../game/player/request";
+import type { PlayerTurnRequest } from "../game/player/request";
 import type { World } from "../game/world-definition";
+import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
 import {
   refreshAppearanceAfterEffects,
@@ -253,22 +259,34 @@ export async function submitPlayerAction(
   const order = await readActionOrder(db, state.game.id);
   const claims = claimAdvances(state.game.id, [actor]);
   const trace = createTurnTrace({ game: state.game, turnKind: "player" });
+  const auditSince = nameAuditSince();
   /** 这一发有没有真的走一步：编辑（换装）落了账，但顺位不动，也不算一次派发。 */
   let dispatched = true;
   try {
     const result = await submitPlayerTurn(db, gameRef, actorRef, turn, {
-      ...serviceOptions(turn, services),
+      ...(services.judge === undefined ? {} : { judge: services.judge }),
+      ...(services.onStep === undefined ? {} : { onStep: services.onStep }),
       ...(trace === undefined ? {} : { trace }),
     });
     dispatched = result.countedTurn;
     // 顺位那一格由落账层在同一次提交里勾掉（`settleActorPlan`），这里只补后续阶段。
+    const after = result.countedTurn
+      ? await settleTurnIncrements(
+          db,
+          state.game.id,
+          actor.id,
+          result.affixRequests,
+          services,
+          trace,
+        )
+      : { effectsChangedAppearance: false };
     return {
       ...actorTurnOutput(result),
       ...(await applyTurnAppearance(
         db,
         result.state,
         actor.name,
-        result.appearanceDue === true,
+        result.appearanceDue === true || after.effectsChangedAppearance,
         services,
       )),
       ...(await settleAfterTurn(db, state.game.id, actor, result, services, trace)),
@@ -280,35 +298,8 @@ export async function submitPlayerAction(
       await recordDispatch({ trace, order, actorId: actor.id, actorName: actor.name });
     }
     releaseAdvances(claims);
+    await auditTurnNames(db, state.game.id, auditSince, services, trace);
   }
-}
-
-/**
- * 玩家侧按动作种类决定的推断只有词缀：`strike` / `use` / `fit`。
- * `cleave` 也有词缀，但不在 `playerActionSchema` 里，由 NPC 循环处理。
- * 回合末的其余推断（外观、状态效果、死亡）与动作类型无关，统一用 `inferenceService`。
- */
-const AFFIX_SERVICE_KINDS: ReadonlySet<PlayerActionRequest["kind"]> = new Set([
-  "strike",
-  "use",
-  "fit",
-]);
-
-function serviceOptions(
-  turn: PlayerTurnRequest,
-  services: TurnServices,
-): Pick<PlayerActionOptions, "service" | "inferenceService" | "judge"> {
-  const needsAffixService = (turn.actions ?? []).some((action) =>
-    AFFIX_SERVICE_KINDS.has(action.kind),
-  );
-  return {
-    ...(needsAffixService && services.service !== undefined ? { service: services.service } : {}),
-    // 回合末推断不随动作变化；没有对应工作下游会跳过。
-    ...(services.inferenceService === undefined
-      ? {}
-      : { inferenceService: services.inferenceService }),
-    ...(services.judge === undefined ? {} : { judge: services.judge }),
-  };
 }
 
 // ---------------------------------------------------------------- 回合推进
@@ -353,6 +344,69 @@ function actorTurnOutput(result: ActorTurnResult): ActorTurnOutput {
     messageCursor: result.messageCursor,
     ...(result.dialogueBlocked === undefined ? {} : { dialogueBlocked: result.dialogueBlocked }),
   };
+}
+
+/** 增量阶段的依赖：两条入口带的字段不一，可缺省。 */
+type AftermathServices = {
+  service?: ChatCompletionService;
+  inferenceService?: ChatCompletionService;
+  logger?: Logger;
+  onStep?: TurnStepReporter;
+};
+
+/**
+ * 回合之后的增量：状态效果 → 效果结算 → 词缀。
+ *
+ * 失败只丢增量，不回滚已落账的计划；顺序不能换——效果结算要吃状态效果的结果，
+ * DOT 也可能在这里打死人，死亡由编排层接着处理。
+ */
+export async function settleTurnIncrements(
+  db: Database,
+  gameId: string,
+  actorId: string,
+  affixRequests: readonly AffixRequest[] | undefined,
+  services: AftermathServices,
+  trace: TraceContext | undefined,
+): Promise<{ status?: StatusEffectTickResult; effectsChangedAppearance: boolean }> {
+  await services.onStep?.("finalizing");
+  const status = await runStatusEffectPhase(db, gameId, actorId, {
+    ...(trace === undefined ? {} : { trace }),
+    ...(services.logger === undefined ? {} : { logger: services.logger }),
+  });
+  const effectSettlement =
+    status === undefined
+      ? undefined
+      : await runEffectSettlement(db, gameId, actorId, status, {
+          service: services.inferenceService,
+          ...(trace === undefined ? {} : { trace }),
+          ...(services.logger === undefined ? {} : { logger: services.logger }),
+        });
+  for (const request of affixRequests ?? []) {
+    await runAffixPhase(db, gameId, request, services.service, trace, services.logger);
+  }
+  return {
+    ...(status === undefined ? {} : { status }),
+    effectsChangedAppearance:
+      (status !== undefined && appearanceNeedsUpdate(status)) ||
+      effectSettlement?.appearanceChanged === true,
+  };
+}
+
+/** 名字审计窗口：起手取时间，回合收完扫这一段新增的 actor 记忆。 */
+async function auditTurnNames(
+  db: Database,
+  gameId: string,
+  since: Date,
+  services: { auditNameLeaks?: boolean; logger?: Logger },
+  trace: TraceContext | undefined,
+): Promise<void> {
+  if (!(services.auditNameLeaks ?? nameAuditEnabled())) {
+    return;
+  }
+  await auditTurnNameLeaks(db, gameId, since, {
+    ...(services.logger === undefined ? {} : { logger: services.logger }),
+    ...(trace === undefined ? {} : { trace }),
+  });
 }
 
 /** 回合之后的外观：结算层只交意图，生死门在编排层。 */
@@ -535,7 +589,6 @@ export async function advanceAgentTurns(
 ): Promise<{ results: ActorTurnOutput[] }> {
   const options = {
     service: services.service,
-    inferenceService: services.inferenceService,
     ...(services.logger === undefined ? {} : { logger: services.logger }),
     ...(services.onStep === undefined ? {} : { onStep: services.onStep }),
   };
@@ -554,24 +607,37 @@ export async function advanceAgentTurns(
       const order = await readActionOrder(db, game.id);
       // 轨迹由这里开、交给回合：推进对账要挂在同一个回合上，而不是自成一条孤立记录。
       const trace = createTurnTrace({ game, turnKind: "actor" });
-      const result = await runAgentTurn(db, gameRef, name, {
-        ...options,
-        ...(trace === undefined ? {} : { trace }),
-      });
-      const { actor } = findActorByName(result.state, name);
-      results.push({
-        ...actorTurnOutput(result),
-        ...(await applyTurnAppearance(
+      const auditSince = nameAuditSince();
+      try {
+        const result = await runAgentTurn(db, gameRef, name, {
+          ...options,
+          ...(trace === undefined ? {} : { trace }),
+        });
+        const { actor } = findActorByName(result.state, name);
+        const after = await settleTurnIncrements(
           db,
-          result.state,
-          actor.name,
-          result.appearanceDue === true,
+          game.id,
+          actor.id,
+          result.affixRequests,
           services,
-        )),
-        ...(await settleAfterTurn(db, game.id, actor, result, services, trace)),
-      });
-      if (order !== null) {
-        await recordDispatch({ trace, order, actorId: actor.id, actorName: actor.name });
+          trace,
+        );
+        results.push({
+          ...actorTurnOutput(result),
+          ...(await applyTurnAppearance(
+            db,
+            result.state,
+            actor.name,
+            result.appearanceDue === true || after.effectsChangedAppearance,
+            services,
+          )),
+          ...(await settleAfterTurn(db, game.id, actor, result, services, trace)),
+        });
+        if (order !== null) {
+          await recordDispatch({ trace, order, actorId: actor.id, actorName: actor.name });
+        }
+      } finally {
+        await auditTurnNames(db, game.id, auditSince, services, trace);
       }
     }
     return { results };
@@ -615,18 +681,16 @@ export async function passTurn(
     // 空回合也过去了：状态效果按时长结算；死亡 actor 由 tick 自己跳过。
     // 结算与可能要跑的外观重算共用一个回合轨迹。
     const trace = createTurnTrace({ game: state.game, turnKind: "actor" });
-    const status = await runStatusEffectPhase(db, state.game.id, actor.id, { trace });
-    // 先算完，再补；失败只丢增量。
-    const effectSettlement =
-      status === undefined
-        ? undefined
-        : await runEffectSettlement(db, state.game.id, actor.id, status, {
-            ...(options.inferenceService ? { service: options.inferenceService } : {}),
-            ...(options.logger === undefined ? {} : { logger: options.logger }),
-            trace,
-          });
+    const after = await settleTurnIncrements(
+      db,
+      state.game.id,
+      actor.id,
+      undefined,
+      options,
+      trace,
+    );
     // DOT 可能在这个空回合里打死人：空回合没有落账那一段，这里补一次宣布与收尾。
-    if (status?.alive === false) {
+    if (after.status?.alive === false) {
       await settleDeathsAfterTurn(
         db,
         state.game.id,
@@ -641,12 +705,12 @@ export async function passTurn(
       continue;
     }
     // 效果可能在这个空回合里到期：看得见的东西少了，就要重算并广播。
-    if (status !== undefined && options.inferenceService !== undefined) {
+    if (after.status !== undefined && options.inferenceService !== undefined) {
       await refreshAppearanceAfterEffects(
         db,
         state.game.slug,
         actor.name,
-        appearanceNeedsUpdate(status) || effectSettlement?.appearanceChanged === true,
+        after.effectsChangedAppearance,
         {
           service: options.inferenceService,
           ...(options.logger === undefined ? {} : { logger: options.logger }),

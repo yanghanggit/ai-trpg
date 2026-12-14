@@ -241,13 +241,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     const service = new DeathAppearanceService();
-    const attacked = await playerStrike(
-      handle.db,
-      created.game.slug,
-      "守烬人",
-      { targetActorRef: "提灯修士" },
-      { inferenceService: service },
-    );
+    const attacked = await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
     expect(attacked.ok).toBe(true);
     // 修士没有死（还剩下 HP），所以不该宣布也不该收尾。
     expect(service.calls).toBe(0);

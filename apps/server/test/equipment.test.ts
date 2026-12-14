@@ -472,13 +472,9 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const created = await createKeeperGame("换装推外观测试局");
     const service = new AppearanceSubmitService("只穿旧衬衣，腰间别着铁锹。");
     // 编辑：真落账，但外观一个字都不动——省下的就是这一次推理。
-    const removed = await playerUnequip(
-      handle.db,
-      created.game.slug,
-      "奥德里克",
-      { slots: ["armor"] },
-      { inferenceService: service },
-    );
+    const removed = await playerUnequip(handle.db, created.game.slug, "奥德里克", {
+      slots: ["armor"],
+    });
     expect(removed.ok).toBe(true);
     expect(removed.countedTurn).toBe(false);
     expect(service.calls).toBe(0);

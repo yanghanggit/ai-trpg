@@ -9,6 +9,7 @@ import {
 } from "../src/game";
 import { formatForm } from "../src/game/agents/appearance/form";
 import type { World } from "../src/game/world-definition";
+import { settleTurnIncrements } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { createGameWithoutSeat } from "./engine-game";
@@ -199,9 +200,16 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
       keeperId,
       cleavePlan("提灯修士", "缄默抄经人"),
       true,
-      { service: new CleaveAffixService() },
     );
     expect(result.ok).toBe(true);
+    await settleTurnIncrements(
+      handle.db,
+      created.game.id,
+      keeperId,
+      result.affixRequests,
+      { service: new CleaveAffixService() },
+      undefined,
+    );
 
     const state = await stateOf(created.game.slug);
     // 名单里的每个人都带自己的静态实际结果，推理端按角色追加。
