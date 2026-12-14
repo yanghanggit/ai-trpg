@@ -17,7 +17,7 @@ import {
 } from "../src/game";
 import { loadAgentMemory } from "../src/game/memory";
 import { addActorMaterials } from "../src/game/persistence/items";
-import { settleDeaths } from "../src/game-ops";
+import { declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { declaredNames, failureReasons, strike } from "./death-report";
 
@@ -314,7 +314,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       name: "离线死亡测试局",
       world: { ...TEST_WORLD, actors: TEST_WORLD.actors.map((actor) => ({ ...actor, hp: 0 })) },
     });
-    const settlements = (await settleDeaths(handle.db, created.game.slug)).deaths;
+    const settlements = (await declareDeaths(handle.db, created.game.slug)).deaths;
     expect(declaredNames(settlements).length).toBeGreaterThan(0);
     expect(settlements.flatMap(({ settlement }) => settlement?.dropped ?? [])).toEqual([]);
     expect(failureReasons(settlements, "drop")).toEqual([]);

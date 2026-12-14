@@ -26,7 +26,8 @@ import {
 } from "../../jobs";
 import { cancelWindow } from "../cancel";
 import type { TurnServices } from "../services";
-import { settleCorpseTask } from "./task";
+import { type CorpseSettlement, corpseFailureText } from "./report";
+import { settleCorpsePhases } from "./task";
 
 /** 队列名：收尾作业在本队列里单独排队。 */
 export const CORPSE_QUEUE = "corpses";
@@ -80,9 +81,9 @@ async function runCorpseJob(
   }
   const window = cancelWindow(context);
   await window.recheck();
-  let settled: Awaited<ReturnType<typeof settleCorpseTask>>;
+  let settlement: CorpseSettlement;
   try {
-    settled = await settleCorpseTask(db, payload.gameId, task, {
+    settlement = await settleCorpsePhases(db, payload.gameId, task, {
       service: window.wrap(services.inferenceService),
       ...(services.logger === undefined ? {} : { logger: services.logger }),
       drop: services.drop,
@@ -95,13 +96,15 @@ async function runCorpseJob(
     }
     throw error;
   }
+  const error = corpseFailureText(settlement);
+  await markCorpseTaskFinished(db, task.id, { error });
   services.logger?.info("收尾作业完成", {
     gameId: payload.gameId,
     actorId: payload.actorId,
-    dropped: settled.settlement?.dropped ?? [],
-    ...(settled.error === null ? {} : { error: settled.error }),
+    dropped: settlement.dropped,
+    ...(error === null ? {} : { error }),
   });
-  return { ok: settled.error === null };
+  return { ok: error === null };
 }
 
 /** 入队一次收尾作业；同 actor 已有活跃作业时返回 null（那不是错误）。 */

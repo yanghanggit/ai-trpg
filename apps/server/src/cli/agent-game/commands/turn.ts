@@ -17,8 +17,9 @@ import {
   advanceAppearance,
   advanceStage,
   advanceWorld,
+  declareDeaths,
   passTurn,
-  settleDeaths,
+  settlePendingCorpses,
 } from "../../../game-ops";
 import { gameOption, gameRef, optionalOption, requiredOption } from "../../args";
 import { addCommand } from "../command";
@@ -142,6 +143,12 @@ export function registerTurnCommands(program: Command, ctx: CommandContext): voi
     summary: "同步补跑：宣布未宣布的死者，并收完已宣布但还挂着的尸体",
     options: [gameOption()],
     schema: z.object({ game: gameRef }),
-    run: async (input, ctx) => ctx.db((db) => settleDeaths(db, input.game, services(ctx))),
+    run: async (input, ctx) =>
+      ctx.db(async (db) => {
+        const { service, logger } = services(ctx);
+        const declared = await declareDeaths(db, input.game, { logger });
+        const settled = await settlePendingCorpses(db, input.game, { service, logger });
+        return { ...declared, repaired: settled.map((entry) => entry.actorName) };
+      }),
   });
 }

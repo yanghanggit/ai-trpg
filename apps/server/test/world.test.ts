@@ -22,7 +22,7 @@ import {
   buildNotifyStageTool,
   buildWorldLookStageTool,
 } from "../src/game/agents/world-turn/tools";
-import { settleDeaths } from "../src/game-ops";
+import { declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { declaredNames } from "./death-report";
 import { createGameWithoutSeat } from "./engine-game";
@@ -242,7 +242,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
       world,
     });
 
-    const settlements = (await settleDeaths(handle.db, created.game.slug)).deaths;
+    const settlements = (await declareDeaths(handle.db, created.game.slug)).deaths;
     expect(declaredNames(settlements)).toEqual(["提灯修士"]);
 
     const afterDeath = await getGameState(handle.db, created.game.slug);

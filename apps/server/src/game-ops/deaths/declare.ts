@@ -11,11 +11,14 @@ import {
   declareDeath,
   ensureCorpseTask,
   failPendingCorpseTasks,
+  getGameMeta,
   listDeathsToSettle,
   type PendingDeath,
   readActionOrder,
 } from "../../game";
+import type { JobSnapshot } from "../../jobs";
 import type { Logger } from "../../logging";
+import { enqueueCorpseTasks } from "./jobs";
 import type { DeclaredDeath } from "./report";
 
 /**
@@ -34,7 +37,7 @@ export type DeathDeclareOptions = {
   logger?: Logger;
   /** 所属回合的轨迹；子阶段结果写进该回合。 */
   trace?: TraceContext;
-  /** 是否开收尾任务行（默认开）；没有收尾执行者时不建行。 */
+  /** 是否开收尾任务行（默认开）：开行等于承诺有人来推。 */
   openTasks?: boolean;
 };
 
@@ -43,6 +46,41 @@ export type DeathDeclareResult = {
   /** 扫死者名单这一步没能跑起来（例如数据库错误）；行动本身仍然成功。 */
   deathScanError?: string;
 };
+
+/** 宣布的结果：只讲事实，收尾怎么推由调用方决定。 */
+export type DeclaredDeaths = {
+  deaths: DeathReport[];
+  deathScanError?: string;
+};
+
+/**
+ * 宣布这局所有该宣布的死者：扫名单、认领、广播。不跑收尾。
+ *
+ * `openTasks` 默认开（低层默认）；只宣布、后面没人收的调用方传 `false`。
+ */
+export async function declareDeaths(
+  db: Database,
+  gameRef: string,
+  options: DeathDeclareOptions = {},
+): Promise<DeclaredDeaths> {
+  const game = await getGameMeta(db, gameRef);
+  const declared = await declareDeathsAfterAction(db, game.id, null, options);
+  return {
+    deaths: declared.deaths.map((entry) => entry.report),
+    ...(declared.deathScanError === undefined ? {} : { deathScanError: declared.deathScanError }),
+  };
+}
+
+/** 请求面补跑：宣布未宣布的死者，把待收尾的入队——推理留给作业。 */
+export async function declareDeathsAndEnqueue(
+  db: Database,
+  gameRef: string,
+  options: DeathDeclareOptions = {},
+): Promise<{ deaths: DeathReport[]; jobs: JobSnapshot[]; deathScanError?: string }> {
+  const declared = await declareDeaths(db, gameRef, options);
+  const jobs = await enqueueCorpseTasks(db, gameRef);
+  return { ...declared, jobs };
+}
 
 /**
  * 一次行动之后的死亡登记：带着触发者与被击杀的目标，用它们还原死因与动作顺序。

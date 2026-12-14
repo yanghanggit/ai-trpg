@@ -35,26 +35,6 @@ export type CorpseTaskOptions = {
   checkCancel?: () => void;
 };
 
-/** 一次收尾的产物；`settlement` 不出现表示没有跑推理。 */
-export type SettledCorpse = {
-  settlement?: CorpseSettlement;
-  /** 任务行的终态原因；没有跑或没有失败时为 null。 */
-  error: string | null;
-};
-
-/** 推进一具待收尾的尸体的收尾：尸体（条件 + 外观）→ 掉落 → 结束任务行。 */
-export async function settleCorpseTask(
-  db: Database,
-  gameId: string,
-  task: CorpseTaskState,
-  options: CorpseTaskOptions,
-): Promise<SettledCorpse> {
-  const settlement = await settleCorpsePhases(db, gameId, task, options);
-  const error = corpseFailureText(settlement);
-  await markCorpseTaskFinished(db, task.id, { error });
-  return { settlement, error };
-}
-
 /** 同步跑完一批刚宣布的收尾，并把产物写进报告；没宣布成功的跳过。 */
 export async function settleDeclaredDeaths(
   db: Database,
@@ -66,15 +46,14 @@ export async function settleDeclaredDeaths(
     if (!report.declaration.declared || task === undefined) {
       continue;
     }
-    const settled = await settleCorpseTask(db, gameId, task, options);
-    if (settled.settlement !== undefined) {
-      applyCorpseSettlement(report, settled.settlement);
-    }
+    const settlement = await settleCorpsePhases(db, gameId, task, options);
+    await markCorpseTaskFinished(db, task.id, { error: corpseFailureText(settlement) });
+    applyCorpseSettlement(report, settlement);
   }
 }
 
-/** 收尾三段：情景条件、尸体外观、掉落。失败只留原因，不抛也不回滚。 */
-async function settleCorpsePhases(
+/** 收尾三段：情景条件、尸体外观、掉落。失败只留原因，不抛也不回滚，也不结束任务行。 */
+export async function settleCorpsePhases(
   db: Database,
   gameId: string,
   task: CorpseTaskState,

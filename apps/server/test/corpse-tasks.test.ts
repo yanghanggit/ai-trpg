@@ -25,17 +25,18 @@ import {
   cancelTurnJob,
   createActionOrderOp,
   createTurnJobRegistry,
+  declareDeaths,
   declareDeathsAfterAction,
   enqueueCorpseTasks,
   listTurnJobs,
   readTurnJob,
-  settleDeaths,
   submitPlayerAction,
 } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { BlockingService } from "./blocking-service";
+import { settleAllDeaths } from "./death-report";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -412,8 +413,8 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
 
     const service = new DroppingService();
-    const first = await settleDeaths(handle.db, created.game.slug, { service });
-    expect(first.deaths[0]?.settlement?.dropped).toEqual(["灰烬骨片"]);
+    const first = await settleAllDeaths(handle.db, created.game.slug, { service });
+    expect(first.settlements[0]?.settlement.dropped).toEqual(["灰烬骨片"]);
     const [task] = await listCorpseTasks(handle.db, created.game.id);
     expect(task?.droppedAt).toEqual(expect.any(String));
     expect(task?.status).toBe("done");
@@ -424,7 +425,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
       .set({ status: "pending", finishedAt: null, error: null })
       .where(eq(corpseTasks.id, task?.id as string));
 
-    const again = await settleDeaths(handle.db, created.game.slug, { service });
+    const again = await settleAllDeaths(handle.db, created.game.slug, { service });
     expect(again.repaired).toEqual(["提灯修士"]);
     // 掉落那一步跳过了：本次没有产物，背包里也只有第一份。
     const [settled] = await listCorpseTasks(handle.db, created.game.id);
@@ -454,11 +455,11 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
 
     const service = new FailingConditionService();
-    const settled = await settleDeaths(handle.db, created.game.slug, { service });
+    const settled = await settleAllDeaths(handle.db, created.game.slug, { service });
 
-    const report = settled.deaths[0];
-    expect(report?.settlement?.conditionFailure).toBeDefined();
-    expect(report?.settlement?.corpseAppearanceFailure).toBeUndefined();
+    const settlement = settled.settlements[0]?.settlement;
+    expect(settlement?.conditionFailure).toBeDefined();
+    expect(settlement?.corpseAppearanceFailure).toBeUndefined();
     // 兜底陈述进了外观输入，不再是空文本。
     expect(service.appearanceInputs).toHaveLength(1);
     expect(service.appearanceInputs[0]).toContain(DEATH_SENTENCE);
@@ -485,12 +486,12 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     }
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
 
-    const settled = await settleDeaths(handle.db, created.game.slug, {
+    const settled = await settleAllDeaths(handle.db, created.game.slug, {
       service: new FailingCorpseAppearanceService(),
     });
-    const report = settled.deaths[0];
-    expect(report?.settlement?.conditionFailure).toBeUndefined();
-    expect(report?.settlement?.corpseAppearanceFailure).toBeDefined();
+    const settlement = settled.settlements[0]?.settlement;
+    expect(settlement?.conditionFailure).toBeUndefined();
+    expect(settlement?.corpseAppearanceFailure).toBeDefined();
 
     const corpse = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
@@ -536,7 +537,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     );
   });
 
-  it("没有推理服务时只宣布：不留没人会推的收尾任务", async () => {
+  it("只宣布：不留没人会推的收尾任务", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "无服务只宣布测试局",
@@ -551,7 +552,8 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     }
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
 
-    const declaredOnly = (await settleDeaths(handle.db, created.game.slug)).deaths;
+    const declaredOnly = (await declareDeaths(handle.db, created.game.slug, { openTasks: false }))
+      .deaths;
     expect(declaredOnly.map((report) => report.actorName)).toEqual(["提灯修士"]);
     // 收尾没跑，不能记成做完；也不开任务行——没有执行者会来推它。
     expect(declaredOnly[0]?.settlement).toBeUndefined();
@@ -580,7 +582,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     expect(pending?.status).toBe("pending");
 
     const service = new DeathAppearanceService();
-    const repaired = await settleDeaths(handle.db, created.game.slug, { service });
+    const repaired = await settleAllDeaths(handle.db, created.game.slug, { service });
     expect(repaired.deaths).toEqual([]);
     expect(repaired.repaired).toEqual(["提灯修士"]);
     const tasks = await listCorpseTasks(handle.db, created.game.id);

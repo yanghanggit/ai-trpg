@@ -8,7 +8,10 @@ export {
   type DeathDeclareOptions,
   type DeathDeclareResult,
   type DeathDeclareTrigger,
+  type DeclaredDeaths,
+  declareDeaths,
   declareDeathsAfterAction,
+  declareDeathsAndEnqueue,
 } from "./declare";
 export {
   CORPSE_JOB,
@@ -22,15 +25,11 @@ export {
   enqueueCorpseTasks,
 } from "./jobs";
 export { listCorpseTasksOp } from "./list";
-export {
-  declareDeathsAndEnqueue,
-  type SettleDeathsOptions,
-  settleDeaths,
-} from "./maintenance";
+export { type SettledCorpse, settlePendingCorpses } from "./repair";
 export {
   applyCorpseSettlement,
   type CorpseSettlement,
   corpseFailureText,
   type DeclaredDeath,
 } from "./report";
-export { type CorpseTaskOptions, settleCorpseTask, settleDeclaredDeaths } from "./task";
+export { type CorpseTaskOptions, settleCorpsePhases, settleDeclaredDeaths } from "./task";
