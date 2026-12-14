@@ -209,6 +209,37 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     ).rejects.toThrow(/道具没有可用的使用词缀/);
   });
 
+  it("关掉掉落时收尾照跑：条件与外观写成，报告 dropped 为空，背包不多材料", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "关闭掉落测试局",
+      world: TEST_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+
+    const service = new MaterialDropService([
+      { name: "不该出现的骨片", description: "这具尸体不该留下它。" },
+    ]);
+    await playerStrike(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" });
+    const hit = await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service, {
+      drop: null,
+    });
+
+    expect(declaredNames(hit.death ?? [])).toEqual(["提灯修士"]);
+    // 收尾照跑：有收尾段，掉落为空不算失败。
+    expect(hit.death?.[0]?.settlement?.dropped).toEqual([]);
+    expect(failureReasons(hit.death ?? [], "drop")).toEqual([]);
+    expect(failureReasons(hit.death ?? [], "appearance")).toEqual([]);
+    // 掉落那一步没有调模型。
+    expect(service.inputs.some((input) => input.includes("尸体掉落"))).toBe(false);
+
+    const corpse = (await getGameState(handle.db, created.game.slug)).world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    expect(corpse?.appearance.text).toBe(CORPSE_APPEARANCE);
+    expect(corpse?.items.filter((item) => item.kind === "material")).toEqual([]);
+  });
+
   it("同名材料再掉一次只增加数量，不加新行", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,

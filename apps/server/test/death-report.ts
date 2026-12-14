@@ -1,4 +1,5 @@
 import type { Database } from "../src/db/pool";
+import type { DropBehavior } from "../src/game/agents/drop";
 import type { DeathReport } from "../src/game/kernel/types";
 import type { ActorTurnOutput } from "../src/game-ops";
 import { submitPlayerAction } from "../src/game-ops";
@@ -34,12 +35,17 @@ export async function strike(
   actorRef: string,
   targetActorRef: string,
   service: ChatCompletionService,
+  options: { drop?: DropBehavior | null } = {},
 ): Promise<ActorTurnOutput> {
   return submitPlayerAction(
     db,
     gameRef,
     actorRef,
     { actions: [{ kind: "strike", target: targetActorRef }] },
-    { service, inferenceService: service },
+    {
+      service,
+      inferenceService: service,
+      ...(options.drop === undefined ? {} : { drop: options.drop }),
+    },
   );
 }

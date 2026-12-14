@@ -2,7 +2,7 @@ import type { Database } from "../../db/pool";
 import type { TraceContext } from "../../debug/trace";
 import { GameError } from "../errors";
 import { mentionOf } from "../kernel/addressing";
-import { renderAction, withAppearances } from "../kernel/observation-text";
+import { DEATH_SENTENCE, renderAction, withAppearances } from "../kernel/observation-text";
 import { appendWorldEvent } from "../memory";
 import {
   appendCustomStageObservation,
@@ -41,7 +41,7 @@ export async function declareDeath(
   options: DeclareOptions = {},
 ): Promise<DeclareOutcome> {
   const { trace } = options;
-  const content = `${actor.name}倒下了，不再有任何生命迹象。`;
+  const content = `${actor.name}${DEATH_SENTENCE}`;
   const now = new Date();
   const declared = await db.transaction(async (tx) => {
     if (!(await claimDeath(tx, actor.id, now))) {
@@ -70,10 +70,9 @@ export async function declareDeath(
       actor.id,
       (_observerId, address) =>
         renderAction(
-          withAppearances(
-            `# 舞台动态\n${mentionOf(address(actor.id))}倒下了，不再有任何生命迹象。`,
-            [address(actor.id)],
-          ),
+          withAppearances(`# 舞台动态\n${mentionOf(address(actor.id))}${DEATH_SENTENCE}`, [
+            address(actor.id),
+          ]),
           actor.stageId,
         ),
       trace,

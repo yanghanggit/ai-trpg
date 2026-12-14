@@ -31,6 +31,14 @@ export type TurnServices = {
   judge?: DialogueJudge;
 };
 
+/**
+ * 这一回合的收尾交给谁：进程内直驱 `inline`，请求面 `job`；省略按直驱算。
+ * 驱动面见 docs/background-jobs.md。
+ */
+export function deathDispatchOf(services: { deathDispatch?: DeathDispatch }): DeathDispatch {
+  return services.deathDispatch ?? "inline";
+}
+
 /** 只跑一次推理的入口（探针、舞台 / 世界回合、压缩、死亡）。 */
 export type LlmServices = {
   service: ChatCompletionService;

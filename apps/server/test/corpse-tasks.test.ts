@@ -19,6 +19,7 @@ import {
   readActionOrder,
   takeActorControl,
 } from "../src/game";
+import { DEATH_SENTENCE } from "../src/game/kernel/observation-text";
 import {
   createActionOrderOp,
   createTurnJobRegistry,
@@ -96,6 +97,46 @@ class DeathAppearanceService implements ChatCompletionService {
       finishReason: "tool_calls",
       toolCalls,
     });
+  }
+}
+
+const CORPSE_RENDER = "他侧卧在灰里，斗篷盖住半张脸。";
+
+/** 情景条件一直写不出来（不调工具），外观与掉落各自正常提交。 */
+class FailingConditionService implements ChatCompletionService {
+  /** 外观那一次收到的输入。 */
+  appearanceInputs: string[] = [];
+
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    const toolName = (request.tools ?? [])[0]?.function.name;
+    if (toolName === "submit_condition") {
+      return new ChatCompletionResult({
+        request,
+        aiMessage: { type: "ai", content: "写不出来。", toolCalls: [] },
+        finishReason: "stop",
+        toolCalls: [],
+      });
+    }
+    const submit = (name: string, args: Record<string, unknown>) => {
+      const toolCalls = [
+        {
+          id: name,
+          type: "function" as const,
+          function: { name, arguments: JSON.stringify(args) },
+        },
+      ];
+      return new ChatCompletionResult({
+        request,
+        aiMessage: { type: "ai", content: "", toolCalls },
+        finishReason: "tool_calls",
+        toolCalls,
+      });
+    };
+    if (toolName === "drop_materials") {
+      return submit("drop_materials", { items: [] });
+    }
+    this.appearanceInputs.push(request.inputMessage);
+    return submit("submit_appearance", { appearance: CORPSE_RENDER });
   }
 }
 
@@ -195,6 +236,39 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
     expect(corpse?.appearance.text).toContain("倒");
+  });
+
+  it("条件没写成时，尸体外观用引擎的死亡陈述兜底", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "条件兜底测试局",
+      world: TEST_WORLD,
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const monk = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    // 直接把人打倒，只验收尾。
+    await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
+
+    const service = new FailingConditionService();
+    const settled = await settleDeaths(handle.db, created.game.slug, { service });
+
+    const report = settled.deaths[0];
+    expect(report?.settlement?.conditionFailure).toBeDefined();
+    expect(report?.settlement?.corpseAppearanceFailure).toBeUndefined();
+    // 兜底陈述进了外观输入，不再是空文本。
+    expect(service.appearanceInputs).toHaveLength(1);
+    expect(service.appearanceInputs[0]).toContain(DEATH_SENTENCE);
+    expect(service.appearanceInputs[0]).not.toContain("无记录");
+
+    const corpse = (await getGameState(handle.db, created.game.slug)).world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    expect(corpse?.appearance.text).toBe(CORPSE_RENDER);
   });
 
   it("没宣布的任务不收尾，复活之后的待收尾任务作废", async () => {

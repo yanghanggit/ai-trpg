@@ -61,10 +61,9 @@ import type {
 } from "../game/kernel/types";
 import type { PlayerActionRequest, PlayerTurnRequest } from "../game/player/request";
 import type { World } from "../game/world-definition";
-import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
-import { type DeathDispatch, type DeathTurnResult, settleDeathsAfterTurn } from "./deaths";
-import type { LlmServices, TurnServices } from "./services";
+import { type DeathTurnResult, settleDeathsAfterTurn } from "./deaths";
+import { deathDispatchOf, type LlmServices, type TurnServices } from "./services";
 
 // ---------------------------------------------------------------- 建局与读取
 
@@ -456,7 +455,7 @@ async function settleAfterTurn(
     gameId,
     { actorId: actor.id, actorName: actor.name, killed: result.killed ?? [] },
     {
-      dispatch: services.deathDispatch ?? "inline",
+      dispatch: deathDispatchOf(services),
       service: services.inferenceService,
       ...(services.logger === undefined ? {} : { logger: services.logger }),
       ...(trace === undefined ? {} : { trace }),
@@ -552,13 +551,14 @@ export async function advanceAgentTurns(
 
 export type PassTurnInput = { actors: readonly string[] };
 
-/** 空回合之后要重算外观就得有 LLM；不给只维护时长，外观留到下一次回合。 */
-export type PassTurnOptions = {
-  inferenceService?: ChatCompletionService;
-  logger?: Logger;
-  /** 收尾调度：直接入口默认 inline，HTTP 侧显式传 job。 */
-  deathDispatch?: DeathDispatch;
-};
+/**
+ * 空回合之后要重算外观就得有 LLM；不给只维护时长，外观留到下一次回合。
+ *
+ * 字段与 `TurnServices` 同名同义。
+ */
+export type PassTurnOptions = Partial<
+  Pick<TurnServices, "inferenceService" | "logger" | "deathDispatch">
+>;
 
 /**
  * 空回合：这一回合过去了，但没有动作落账，账上仍然留一笔。
@@ -601,7 +601,7 @@ export async function passTurn(
         state.game.id,
         { actorId: actor.id, actorName: actor.name, killed: [] },
         {
-          dispatch: options.deathDispatch ?? "inline",
+          dispatch: deathDispatchOf(options),
           ...(options.inferenceService === undefined ? {} : { service: options.inferenceService }),
           ...(options.logger === undefined ? {} : { logger: options.logger }),
           trace,
