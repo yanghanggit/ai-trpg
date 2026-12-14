@@ -5,7 +5,7 @@
  * actor 与 stage 共用一条 **舞台车道** 的串行键：同一舞台同一时刻只有一个回合在跑，
  * 不同舞台可以并行；world 占位单独一条键。冲突由 `jobs_active_serialization_unique` 兜住。
  * 作业不排队等前一个，冲突直接回 409——「这个车道有回合在跑」是客户端该看见的事实。
- * 收尾作业另走 `deaths` 队列与按死者的串行键，不和行动回合互斥。
+ * 收尾作业另走 `corpses` 队列与按尸体的串行键，不和行动回合互斥。
  * 维护性外观重推走 `appearances` 队列与按 actor 的串行键，同理。
  *
  * 记账与落账仍在原来的 ops 里：作业只是执行载体，入队成功不等于回合发生过。
@@ -36,7 +36,7 @@ import {
 } from "../jobs";
 import { ChatCompletionRequest, type ChatCompletionService } from "../llm";
 import { APPEARANCE_JOB, appearanceJobDefinition } from "./appearance-jobs";
-import { DEATH_JOB, deathJobDefinition } from "./deaths";
+import { CORPSE_JOB, corpseJobDefinition } from "./deaths";
 import {
   advanceAgentTurns,
   advanceStage,
@@ -60,7 +60,7 @@ export const TURN_JOB = {
   /** 游戏编排里的 world 占位回合：只收轮与记账，不跑模型。 */
   world: "turn.world",
   /** 死亡宣布之后，尸体外观/掉落的独立收尾作业。 */
-  death: DEATH_JOB,
+  corpse: CORPSE_JOB,
   /** 维护性批量重推：一个 actor 一个作业，不接管换装动作的即时外观。 */
   appearance: APPEARANCE_JOB,
 } as const;
@@ -151,7 +151,7 @@ export function createTurnJobRegistry(deps: TurnJobDeps): JobRegistry {
     .register(stage)
     .register(pass)
     .register(world)
-    .register(deathJobDefinition(deps))
+    .register(corpseJobDefinition(deps))
     .register(appearanceJobDefinition(deps))
     .register(storyJobDefinition(deps));
 }
@@ -192,7 +192,7 @@ const JOB_LANES = {
   [TURN_JOB.stage]: "stage",
   [TURN_JOB.pass]: "stage",
   [TURN_JOB.world]: "world",
-  [TURN_JOB.death]: null,
+  [TURN_JOB.corpse]: null,
   [TURN_JOB.appearance]: null,
 } as const satisfies Record<(typeof TURN_JOB)[keyof typeof TURN_JOB], "stage" | "world" | null>;
 

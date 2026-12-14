@@ -120,6 +120,6 @@ export const gameGraphSchema = z
     connections: z.array(gameGraphConnectionSchema),
     actors: z.array(gameGraphActorSchema),
     order: actionOrderSchema.nullable(),
-    deaths: z.array(corpseTaskSchema),
+    corpseTasks: z.array(corpseTaskSchema),
   })
   .meta({ id: "GameGraph" }) satisfies z.ZodType<GameGraphData>;

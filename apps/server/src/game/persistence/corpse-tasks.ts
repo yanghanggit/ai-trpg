@@ -172,6 +172,7 @@ export type ListCorpseTasksOptions = {
   includeFinished?: boolean;
   /** 只列已宣布、待收尾的那些；入队用它，宣布失败留下的行读不到。 */
   announcedOnly?: boolean;
+  /** 控制台分页用；省略就是全部——入队与补跑要扫全，截断会静默漏。 */
   limit?: number;
 };
 
@@ -191,13 +192,13 @@ export async function listCorpseTasks(
   if (options.announcedOnly === true) {
     conditions.push(isNotNull(actors.deathDeclaredAt));
   }
-  const rows = await executor
+  const query = executor
     .select({ task: corpseTasks })
     .from(corpseTasks)
     .innerJoin(actors, eq(corpseTasks.actorId, actors.id))
     .where(and(...conditions))
-    .orderBy(asc(corpseTasks.triggerActionIndex), asc(corpseTasks.createdAt))
-    .limit(options.limit ?? 100);
+    .orderBy(asc(corpseTasks.triggerActionIndex), asc(corpseTasks.createdAt));
+  const rows = await (options.limit === undefined ? query : query.limit(options.limit));
   return rows.map((row) => corpseTaskState(row.task));
 }
 

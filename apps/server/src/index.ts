@@ -5,8 +5,8 @@ import { DEEPSEEK_SERVICE } from "./deepseek";
 import { loadEnv, ROOT_ENV_FILE } from "./env";
 import {
   APPEARANCE_QUEUE,
+  CORPSE_QUEUE,
   createTurnJobRegistry,
-  DEATH_QUEUE,
   STORY_QUEUE,
   TURN_QUEUE,
 } from "./game-ops";
@@ -42,7 +42,7 @@ const worker = new JobWorker({
     db: () => db,
     services: () => ({ service: DEEPSEEK_SERVICE, inferenceService: DEEPSEEK_SERVICE }),
   }),
-  queues: [TURN_QUEUE, DEATH_QUEUE, APPEARANCE_QUEUE, STORY_QUEUE],
+  queues: [TURN_QUEUE, CORPSE_QUEUE, APPEARANCE_QUEUE, STORY_QUEUE],
   logger: jobLogger(),
 });
 

@@ -5,20 +5,10 @@
 - `settleDeaths` 只回报本次宣布的；第二步扫出的「已宣布未收尾」补跑完不进报告、不打日志。没给 `service` 时那圈循环也是空转。
 - inline 但没 `inferenceService`：只宣布、不入队，任务留在 `pending` 没人推。
 - `failed` 是终态且作业 `maxAttempts: 1`：一次模型抖动就永久失败，没有重跑入口。
-- `listCorpseTasks` 默认 `limit: 100`：补跑扫全剧时超过 100 具会静默漏。
-
-## 命名尾巴
-
-- 作业身份仍是 `turn.death` / `deaths` / `DEATH_QUEUE` / `DEATH_JOB` / 串行键 `death:<game>:<actor>`。
-- `graph.deaths` 与 admin 里 41 处 `deaths` 装的都是 `CorpseTaskState`。
-- 三个同名 `deaths`：`game/deaths`（宣布）、`game/persistence/deaths.ts`（读写）、`game-ops/deaths`（编排）。
 
 ## 契约与测试
 
-- 响应 schema 与类型的漂移只有 `DeathReport` 有往返测试（`test/death-report.test.ts`）；`CorpseTaskState`、列表包装、graph 投影同样能静默丢字段。
 - `ActorTurnOutput.corpseTasks` 只有测试读，HTTP 不暴露，CLI 靠打印整个对象顺带输出。
-- `GET /games/:game/deaths` 只有一条路由测试，没有客户端（admin 读的是 graph）。
-- `listCorpseTasksOp` 用 `getGameStateSlice` 只为取 `game.id`，`getGameMeta` 就够。
 
 ## 验证欠账
 

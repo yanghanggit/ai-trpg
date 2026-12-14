@@ -21,9 +21,9 @@ import {
 } from "../src/game";
 import { DEATH_SENTENCE } from "../src/game/kernel/observation-text";
 import {
+  CORPSE_QUEUE,
   createActionOrderOp,
   createTurnJobRegistry,
-  DEATH_QUEUE,
   declareDeathsAfterAction,
   listTurnJobs,
   readGameGraph,
@@ -212,18 +212,18 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     const tasksBefore = await listCorpseTasks(handle.db, created.game.id);
     expect(tasksBefore[0]?.status).toBe("pending");
     const graph = await readGameGraph(handle.db, created.game.slug);
-    expect(graph.deaths[0]).toMatchObject({ actorName: "提灯修士", status: "pending" });
+    expect(graph.corpseTasks[0]).toMatchObject({ actorName: "提灯修士", status: "pending" });
 
     // 服务端在玩家动作结束后自动入队；不需要客户端再推死亡步骤。
     const jobs = await listTurnJobs(handle.db, created.game.slug);
-    expect(jobs.map((job) => job.kind)).toContain("turn.death");
+    expect(jobs.map((job) => job.kind)).toContain("turn.corpse");
     const worker = new JobWorker({
       store: new JobStore(handle.db),
       registry: createTurnJobRegistry({
         db: () => handle.db,
         services: () => ({ service, inferenceService: service }),
       }),
-      queues: [DEATH_QUEUE],
+      queues: [CORPSE_QUEUE],
     });
     await worker.runOnce();
 

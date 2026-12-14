@@ -12,8 +12,8 @@ import { openDatabase } from "../src/db/connect";
 import { DEEPSEEK_SERVICE } from "../src/deepseek";
 import {
   APPEARANCE_QUEUE,
+  CORPSE_QUEUE,
   createTurnJobRegistry,
-  DEATH_QUEUE,
   STORY_QUEUE,
   TURN_QUEUE,
 } from "../src/game-ops";
@@ -80,7 +80,7 @@ async function main(): Promise<void> {
           .split(",")
           .map((queue) => queue.trim())
           .filter(Boolean)
-      : [TURN_QUEUE, DEATH_QUEUE, APPEARANCE_QUEUE, STORY_QUEUE];
+      : [TURN_QUEUE, CORPSE_QUEUE, APPEARANCE_QUEUE, STORY_QUEUE];
   const concurrency = integerValue(parsed.values.concurrency, "--concurrency");
   const pollIntervalMs = integerValue(parsed.values["poll-interval"], "--poll-interval");
   const staleAfterSeconds = integerValue(parsed.values["stale-after"], "--stale-after");

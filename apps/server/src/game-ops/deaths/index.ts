@@ -6,15 +6,15 @@ export {
   declareDeathsAfterAction,
 } from "./declare";
 export {
-  DEATH_JOB,
-  DEATH_QUEUE,
-  type DeathJobDeps,
-  type DeathJobPayload,
-  type DeathJobResult,
-  deathJobDefinition,
-  deathSerializationKey,
+  CORPSE_JOB,
+  CORPSE_QUEUE,
+  type CorpseJobDeps,
+  type CorpseJobPayload,
+  type CorpseJobResult,
+  corpseJobDefinition,
+  corpseSerializationKey,
+  enqueueCorpseJob,
   enqueueCorpseTasks,
-  enqueueDeathJob,
 } from "./jobs";
 export { listCorpseTasksOp } from "./list";
 export { declareDeathsAndEnqueue, settleDeaths } from "./maintenance";

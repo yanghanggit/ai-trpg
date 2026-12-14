@@ -108,7 +108,7 @@ function graph(overrides: Partial<GameGraph> = {}): GameGraph {
       worldPending: false,
       stages: [],
     },
-    deaths: [],
+    corpseTasks: [],
     ...overrides,
   };
 }

@@ -601,7 +601,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
 
     // 图谱（上帝视角、带名字）：控制台画「世界 → 舞台 → actor → 道具」的实体索引。
     app.get(
-      "/games/:game/deaths",
+      "/games/:game/corpse-tasks",
       {
         schema: {
           tags: ["games"],
@@ -1141,7 +1141,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           tags: ["turns"],
           summary: "补跑：宣布未宣布的死者，把收尾入队",
           description:
-            "请求里不做推理：宣布是纯写，尸体收尾与掉落交给 `turn.death` 作业。一具尸体一个作业。",
+            "请求里不做推理：宣布是纯写，尸体收尾与掉落交给 `turn.corpse` 作业。一具尸体一个作业。",
           params: gameParams,
           response: {
             202: z.object({

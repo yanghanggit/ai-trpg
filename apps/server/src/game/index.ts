@@ -33,7 +33,7 @@ export * from "./persistence/actor-controls";
 export * from "./persistence/actors";
 export * from "./persistence/conditions";
 export * from "./persistence/corpse-tasks";
-export * from "./persistence/deaths";
+export * from "./persistence/death-declarations";
 export * from "./persistence/game-messages";
 export * from "./persistence/games";
 export * from "./player";

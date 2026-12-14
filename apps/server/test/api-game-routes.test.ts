@@ -21,7 +21,7 @@ import { runMigrations } from "../src/db/migrate";
 import { actors, games, users } from "../src/db/schema";
 import type { Env } from "../src/env";
 import { getGameMeta, getGameState, recordActorTurn } from "../src/game";
-import { createTurnJobRegistry, DEATH_JOB, DEATH_QUEUE, TURN_QUEUE } from "../src/game-ops";
+import { CORPSE_JOB, CORPSE_QUEUE, createTurnJobRegistry, TURN_QUEUE } from "../src/game-ops";
 import { ADMIN_USER, DEMO_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import type { ChatCompletionResult, ChatCompletionService } from "../src/llm";
@@ -212,7 +212,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
-      queues: [TURN_QUEUE, DEATH_QUEUE],
+      queues: [TURN_QUEUE, CORPSE_QUEUE],
     });
     expect(await worker.runOnce()).toBe(1);
 
@@ -279,7 +279,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
-      queues: [TURN_QUEUE, DEATH_QUEUE],
+      queues: [TURN_QUEUE, CORPSE_QUEUE],
     });
     expect(await worker.runOnce()).toBe(1);
 
@@ -327,7 +327,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
-      queues: [TURN_QUEUE, DEATH_QUEUE],
+      queues: [TURN_QUEUE, CORPSE_QUEUE],
     });
     expect(await worker.runOnce()).toBe(1);
 
@@ -401,7 +401,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
-      queues: [TURN_QUEUE, DEATH_QUEUE],
+      queues: [TURN_QUEUE, CORPSE_QUEUE],
     });
     expect(await worker.runOnce()).toBe(1);
 
@@ -456,7 +456,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
-      queues: [TURN_QUEUE, DEATH_QUEUE],
+      queues: [TURN_QUEUE, CORPSE_QUEUE],
     });
     // 空回合占舞台车道：跑完之前世界收轮会被挡住。
     let pending = (passed.json() as { jobs: unknown[] }).jobs.length;
@@ -591,7 +591,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       connections: { fromStageId: string; toStageId: string; passage: string }[];
       actors: { id: string; stageId: string; hp: number; maxHp: number }[];
       order: unknown;
-      deaths: unknown[];
+      corpseTasks: unknown[];
       messages?: unknown;
       visits?: unknown;
       player?: unknown;
@@ -600,7 +600,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(before.world.name.length).toBeGreaterThan(0);
     expect(before.stages.length).toBeGreaterThan(0);
     expect(before.actors.length).toBeGreaterThan(0);
-    expect(before.deaths).toEqual([]);
+    expect(before.corpseTasks).toEqual([]);
 
     // 舞台与 actor 靠 stageId 相连；边是有向的，两端都得是已知舞台。
     const stageIds = new Set(before.stages.map((stage) => stage.id));
@@ -1184,7 +1184,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
   it("尸体收尾列表是控制面投影，空局返回空数组", async () => {
     const response = await app.inject({
       method: "GET",
-      url: `/api/v1/games/${SLUG}/deaths`,
+      url: `/api/v1/games/${SLUG}/corpse-tasks`,
       headers: auth,
     });
     expect(response.statusCode).toBe(200);
@@ -1235,7 +1235,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     // 请求里没跑收尾：报告没有 settlement，推理在作业里。
     expect(body.deaths[0]?.settlement).toBeUndefined();
     expect(body.jobs).toHaveLength(1);
-    expect(body.jobs[0]).toMatchObject({ kind: DEATH_JOB });
+    expect(body.jobs[0]).toMatchObject({ kind: CORPSE_JOB });
   });
 
   it("尸体收尾的入队端点：没有已宣布的死者就返回空作业表", async () => {
@@ -1330,7 +1330,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/world");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/appearance/jobs");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/deaths/jobs");
-    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/deaths");
+    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/corpse-tasks");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders/{order}/complete");
     expect(Object.keys(paths)).toContain("/api/v1/traces");

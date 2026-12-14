@@ -141,7 +141,7 @@ function deathBadgeClass(status: "pending" | "done" | "failed"): string {
 function OrderSection({ graph, onOpenActor }: OrderSectionProps) {
   const readings = orderReadings(graph);
   const { hasOrder, strategy, rows, worldPushed, allActed, blocked, state, worldName } = readings;
-  const deaths = graph?.deaths ?? [];
+  const corpseTasks = graph?.corpseTasks ?? [];
   const lanes = strategy === "lanes";
 
   return (
@@ -174,7 +174,7 @@ function OrderSection({ graph, onOpenActor }: OrderSectionProps) {
               // 分车道按车道分段读：一个舞台一条线，线上的人挨着排；直线只有一列。
               const newLane =
                 lanes && row.laneId !== null && rows[index - 1]?.laneId !== row.laneId;
-              const rowDeaths = deaths.filter(
+              const rowCorpseTasks = corpseTasks.filter(
                 (death) =>
                   death.triggerActorId === row.actorId &&
                   (death.triggerOrderId === graph?.order?.id || death.status !== "done"),
@@ -214,7 +214,7 @@ function OrderSection({ graph, onOpenActor }: OrderSectionProps) {
                       )}
                     </td>
                   </tr>
-                  {rowDeaths.map((death) => (
+                  {rowCorpseTasks.map((death) => (
                     <tr key={death.id} className="orchestration__death">
                       <td className="orchestration__pos">↳</td>
                       <td colSpan={2}>

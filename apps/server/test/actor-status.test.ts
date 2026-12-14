@@ -21,7 +21,7 @@ import {
 import { describeStats } from "../src/game/agents/actor-turn";
 import { formatForm } from "../src/game/agents/appearance/form";
 import { loadAgentMemory } from "../src/game/memory";
-import { claimDeath } from "../src/game/persistence/deaths";
+import { claimDeath } from "../src/game/persistence/death-declarations";
 import { advanceAppearance, settleDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { declaredNames, failureReasons, strike } from "./death-report";

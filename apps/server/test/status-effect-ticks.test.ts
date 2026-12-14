@@ -18,7 +18,7 @@ import {
   tickActorStatusEffects,
 } from "../src/game";
 import type { StatusEffectInput } from "../src/game/kernel/status-effects";
-import { DEATH_JOB, passTurn } from "../src/game-ops";
+import { CORPSE_JOB, passTurn } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { TEST_WORLD } from "./test-world";
@@ -309,7 +309,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     const [job] = await handle.db
       .select()
       .from(jobs)
-      .where(and(eq(jobs.gameId, game.game.id), eq(jobs.kind, DEATH_JOB)));
+      .where(and(eq(jobs.gameId, game.game.id), eq(jobs.kind, CORPSE_JOB)));
     expect(job).toBeDefined();
   });
 
@@ -341,7 +341,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     const [job] = await handle.db
       .select()
       .from(jobs)
-      .where(and(eq(jobs.gameId, game.game.id), eq(jobs.kind, DEATH_JOB)));
+      .where(and(eq(jobs.gameId, game.game.id), eq(jobs.kind, CORPSE_JOB)));
     expect(job).toBeUndefined();
 
     const state = await getGameState(handle.db, game.slug);

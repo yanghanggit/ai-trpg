@@ -10,7 +10,7 @@ import {
   appendStageMemory,
 } from "../observations";
 import { setActorConcealed } from "../persistence/actors";
-import { claimDeath, type PendingDeath } from "../persistence/deaths";
+import { claimDeath, type PendingDeath } from "../persistence/death-declarations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { bumpGameVersion } from "../persistence/games";
 import { loadWorldByGame } from "../persistence/worlds";

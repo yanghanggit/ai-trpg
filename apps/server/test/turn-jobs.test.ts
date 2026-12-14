@@ -13,10 +13,10 @@ import { runMigrations } from "../src/db/migrate";
 import { findActorByName, getGameMeta, getGameState } from "../src/game";
 import type { DialogueJudge } from "../src/game/agents/dialogue-audit";
 import {
+  CORPSE_QUEUE,
   cancelTurnJob,
   createActionOrderOp,
   createTurnJobRegistry,
-  DEATH_QUEUE,
   enqueueActorTurn,
   enqueuePassTurn,
   enqueuePlayerTurn,
@@ -163,7 +163,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
         db: () => handle.db,
         services: () => ({ service, inferenceService: service, ...(judge ? { judge } : {}) }),
       }),
-      queues: [TURN_QUEUE, DEATH_QUEUE],
+      queues: [TURN_QUEUE, CORPSE_QUEUE],
       // 测试里等不了默认的 1 秒：取消检查点调紧。
       cancelPollIntervalMs: 10,
     });
