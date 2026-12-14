@@ -189,7 +189,7 @@ describe("mock 目录", () => {
     });
   });
 
-  it("卸下之后：详情不关、记录多一条，外观泡泡先不弹", async () => {
+  it("卸下并确认之后：脱装与外观各记一条，外观泡泡先不弹", async () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
 
     // 进这一局时已有的 36 条不算未读。
@@ -203,13 +203,13 @@ describe("mock 目录", () => {
       }),
     );
 
-    // 卸落账之后事件流多一条。
+    // 确认落账：脱装一条，外观重算一条。
     reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     unequipWorn("旧斗篷");
     await commitWear(screen.getByRole("dialog", { name: "角色详情" }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "记录（1 条未读）" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "记录（2 条未读）" })).toBeInTheDocument();
     });
 
     // 外观泡泡的开关在 hook 里且暂时关着。
@@ -217,16 +217,15 @@ describe("mock 目录", () => {
 
     expect(screen.getByRole("button", { name: /旧斗篷/ })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "记录（1 条未读）" }));
+    fireEvent.click(screen.getByRole("button", { name: "记录（2 条未读）" }));
     const log = screen.getByRole("dialog", { name: "记录" });
-    expect(within(log).getByText("已载入 37 / 37 条")).toBeInTheDocument();
-    // 最后一行是那条脱装，后面没有外观行。
+    expect(within(log).getByText("已载入 38 / 38 条")).toBeInTheDocument();
     const rows = [...log.querySelectorAll(".entries > li")];
-    expect(rows.at(-1)).toHaveTextContent("卸下了旧斗篷（护甲）");
-    expect(rows.at(-1)).not.toHaveTextContent("可见外观变了");
+    expect(rows.at(-2)).toHaveTextContent("卸下了旧斗篷（护甲）");
+    expect(rows.at(-1)).toHaveTextContent("可见外观变了");
   });
 
-  it("两件各改一次草稿，确认只走一个回合、事实按件记两条", async () => {
+  it("两件各改一次草稿，确认只走一个回合、事实按槽各一条并重算外观", async () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
 
     reachMyTurn();
@@ -237,7 +236,7 @@ describe("mock 目录", () => {
     await commitWear(screen.getByRole("dialog", { name: "角色详情" }));
 
     expect(document.querySelector(".play-fab")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "记录（2 条未读）" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "记录（3 条未读）" })).toBeInTheDocument();
   });
 
   it("卸下走画布上那张主角卡：卸下的那件回第一行，行不会被留在空行", async () => {
@@ -290,7 +289,7 @@ describe("mock 目录", () => {
     expect(within(detail).getByText("属性").closest("div")).toHaveTextContent("格挡 0");
     await commitWear(detail);
     expect(screen.getByRole("button", { name: /旧斗篷/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "记录（1 条未读）" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "记录（2 条未读）" })).toBeInTheDocument();
     expect(document.querySelector(".play-fab")).not.toBeNull();
   });
 

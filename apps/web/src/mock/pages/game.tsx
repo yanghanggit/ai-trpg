@@ -90,8 +90,7 @@ function MockStage({
   function editDraft(action: { kind: "equip" | "unequip"; itemName: string }) {
     setDraftItems((previous) => {
       const base = previous ?? baseItems;
-      const { items, event } = editWearItems(base, action, session.view.viewer.name);
-      return event === null ? previous : items;
+      return editWearItems(base, action) ?? previous;
     });
   }
 

@@ -154,44 +154,23 @@ function localMessages(
   }));
 }
 
-/** 换装在世界里留下的那一条事实。 */
-type WearEvent = { kind: "equip" | "unequip"; content: string };
-
 /** 草稿上的一条换装命令；只改候选道具表。 */
 export type WearDraftAction = { kind: "equip" | "unequip"; itemName: string };
 
-/** 改不动时事件为空。 */
-export function editWearItems(
-  items: readonly Item[],
-  action: WearDraftAction,
-  actorName: string,
-): { items: Item[]; event: WearEvent | null } {
+/** 改不动时返回 null。 */
+export function editWearItems(items: readonly Item[], action: WearDraftAction): Item[] | null {
   const item = items.find((entry) => entry.name === action.itemName);
   if (action.kind === "equip") {
     const slot = item?.wearableSlot;
     if (item === undefined || slot === undefined || item.wornSlot?.key === slot.key) {
-      return { items: [...items], event: null };
+      return null;
     }
-    const replaced = items.find((entry) => entry.wornSlot?.key === slot.key);
-    const clause =
-      replaced === undefined
-        ? `穿上了${item.name}（${slot.label}）`
-        : `穿上了${item.name}（${slot.label}），换下了${replaced.name}`;
-    return {
-      items: wearInSlot(items, item),
-      event: { kind: "equip", content: `${actorName}${clause}。` },
-    };
+    return wearInSlot(items, item);
   }
   if (item?.wornSlot === undefined) {
-    return { items: [...items], event: null };
+    return null;
   }
-  return {
-    items: withoutWorn(items, action.itemName),
-    event: {
-      kind: "unequip",
-      content: `${actorName}卸下了${item.name}（${item.wornSlot.label}）。`,
-    },
-  };
+  return withoutWorn(items, action.itemName);
 }
 
 /** 按每个槽上是谁比较净变化。 */
@@ -218,7 +197,7 @@ export function advanceTurn(data: MockGameData, arrived: MockGameData | null = n
   return { ...data, order: advance(order, next.actorId) };
 }
 
-/** 确认换装：净差量事件、属性与新外观一次对齐。 */
+/** 确认换装：净差量的穿脱事件（先穿后脱）、属性与新外观一次对齐。 */
 export function commitWear(
   data: MockGameData,
   draftItems: readonly Item[],
@@ -226,33 +205,45 @@ export function commitWear(
 ): MockGameData {
   const { view } = data;
   const name = view.viewer.name;
-  const events: WearEvent[] = [];
-  for (const slot of ["weapon", "armor", "accessory"] as const) {
-    const before = view.viewer.items.find((item) => item.wornSlot?.key === slot);
-    const after = draftItems.find((item) => item.wornSlot?.key === slot);
-    if (before?.name === after?.name) {
-      continue;
+  const slots = ["weapon", "armor", "accessory"] as const;
+  const beforeOf = (slot: (typeof slots)[number]) =>
+    view.viewer.items.find((item) => item.wornSlot?.key === slot);
+  const afterOf = (slot: (typeof slots)[number]) =>
+    draftItems.find((item) => item.wornSlot?.key === slot);
+  const equipEvents = slots.flatMap((slot) => {
+    const before = beforeOf(slot);
+    const after = afterOf(slot);
+    if (after === undefined || before?.name === after.name) {
+      return [];
     }
-    if (after === undefined) {
-      if (before !== undefined) {
-        events.push({
-          kind: "unequip",
-          content: `${name}卸下了${before.name}（${before.wornSlot?.label ?? slot}）。`,
-        });
-      }
-      continue;
-    }
+    const label = after.wornSlot?.label ?? slot;
     const clause =
       before === undefined
-        ? `穿上了${after.name}（${after.wornSlot?.label ?? slot}）`
-        : `穿上了${after.name}（${after.wornSlot?.label ?? slot}），换下了${before.name}`;
-    events.push({ kind: "equip", content: `${name}${clause}。` });
-  }
-  const added = localMessages(data, events);
+        ? `穿上了${after.name}（${label}）`
+        : `穿上了${after.name}（${label}），换下了${before.name}`;
+    return [{ kind: "equip", content: `${name}${clause}。` }];
+  });
+  const unequipEvents = slots.flatMap((slot) => {
+    const before = beforeOf(slot);
+    if (before === undefined || afterOf(slot) !== undefined) {
+      return [];
+    }
+    return [
+      {
+        kind: "unequip",
+        content: `${name}卸下了${before.name}（${before.wornSlot?.label ?? slot}）。`,
+      },
+    ];
+  });
   const items = [...draftItems];
   const finals = finalsOf(items, view.viewer.stats);
   const formatted = items.some((item) => item.wornSlot !== undefined);
   const appearance = formatted ? appearances.dressed : appearances.bare;
+  const appearanceEvents =
+    appearance === view.viewer.appearance
+      ? []
+      : [{ kind: "appearance", content: `${name}的可见外观变了：${appearance}` }];
+  const added = localMessages(data, [...equipEvents, ...unequipEvents, ...appearanceEvents]);
   return {
     order: data.order,
     history: [...data.history, ...added],
