@@ -270,7 +270,12 @@ export async function submitPlayerAction(
     dispatched = result.countedTurn;
     // 顺位那一格由落账层在同一次提交里勾掉（`settleActorPlan`），这里只补后续阶段。
     const settled = result.countedTurn
-      ? await settleAfterCommit(db, state.game.id, actor.id, result.affixFollowUps, services, trace)
+      ? await settleAfterCommit(db, state.game.id, {
+          actorId: actor.id,
+          affixFollowUps: result.affixFollowUps,
+          services,
+          trace,
+        })
       : { effectsChangedAppearance: false };
     return {
       ...actorTurnOutput(result),
@@ -351,11 +356,14 @@ type AfterCommitServices = Partial<
 export async function settleAfterCommit(
   db: Database,
   gameId: string,
-  actorId: string,
-  affixFollowUps: readonly AffixFollowUp[] | undefined,
-  services: AfterCommitServices,
-  trace: TraceContext | undefined,
+  input: {
+    actorId: string;
+    affixFollowUps?: readonly AffixFollowUp[];
+    services: AfterCommitServices;
+    trace?: TraceContext;
+  },
 ): Promise<{ status?: StatusEffectTickResult; effectsChangedAppearance: boolean }> {
+  const { actorId, affixFollowUps, services, trace } = input;
   await services.onStep?.("finalizing");
   const status = await runStatusEffectPhase(db, gameId, actorId, {
     ...(trace === undefined ? {} : { trace }),
@@ -599,14 +607,12 @@ export async function advanceAgentTurns(
           ...(trace === undefined ? {} : { trace }),
         });
         const { actor } = findActorByName(result.state, name);
-        const settled = await settleAfterCommit(
-          db,
-          game.id,
-          actor.id,
-          result.affixFollowUps,
+        const settled = await settleAfterCommit(db, game.id, {
+          actorId: actor.id,
+          affixFollowUps: result.affixFollowUps,
           services,
           trace,
-        );
+        });
         results.push({
           ...actorTurnOutput(result),
           ...(await applyTurnAppearance(
@@ -666,7 +672,11 @@ export async function passTurn(
     // 空回合也过去了：状态效果按时长结算；死亡 actor 由 tick 自己跳过。
     // 结算与可能要跑的外观重算共用一个回合轨迹。
     const trace = createTurnTrace({ game: state.game, turnKind: "actor" });
-    const settled = await settleAfterCommit(db, state.game.id, actor.id, undefined, options, trace);
+    const settled = await settleAfterCommit(db, state.game.id, {
+      actorId: actor.id,
+      services: options,
+      trace,
+    });
     // DOT 可能在这个空回合里打死人：空回合没有落账那一段，这里补一次宣布与收尾。
     if (settled.status?.alive === false) {
       await settleDeathsAfterTurn(

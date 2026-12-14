@@ -202,14 +202,11 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
       true,
     );
     expect(result.ok).toBe(true);
-    await settleAfterCommit(
-      handle.db,
-      created.game.id,
-      keeperId,
-      result.affixFollowUps,
-      { service: new CleaveAffixService() },
-      undefined,
-    );
+    await settleAfterCommit(handle.db, created.game.id, {
+      actorId: keeperId,
+      affixFollowUps: result.affixFollowUps,
+      services: { service: new CleaveAffixService() },
+    });
 
     const state = await stateOf(created.game.slug);
     // 名单里的每个人都带自己的静态实际结果，推理端按角色追加。

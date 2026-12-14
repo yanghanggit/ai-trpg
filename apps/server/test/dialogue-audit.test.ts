@@ -9,15 +9,7 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { dialogueBlocks } from "../src/db/schema";
-import {
-  createGame,
-  getGameState,
-  playerAnnounce,
-  playerSay,
-  playerWhisper,
-  submitPlayerTurn,
-  takeActorControl,
-} from "../src/game";
+import { createGame, getGameState, submitPlayerTurn, takeActorControl } from "../src/game";
 import {
   createDeepSeekDialogueJudge,
   DIALOGUE_AUDIT_UNAVAILABLE_REASON,
@@ -34,6 +26,7 @@ import {
   type ToolCall,
 } from "../src/llm";
 import { registerErrorHandler } from "../src/plugins/error-handler";
+import { playerAnnounce, playerSay, playerWhisper } from "./player-actions";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 

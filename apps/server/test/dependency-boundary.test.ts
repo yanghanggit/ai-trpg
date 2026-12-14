@@ -114,6 +114,31 @@ describe("分层依赖", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("只有 game-ops 驱动回合入口", () => {
+    // 定义自身、桶导出与 dev 的提示词登记表不算调用。
+    const ALLOWED = [
+      "game-ops/",
+      "game/agents/actor-turn/",
+      "game/player/",
+      "game/index.ts",
+      "dev/",
+    ];
+    const offenders = readdirSync(SRC, { withFileTypes: true })
+      .flatMap((entry) =>
+        entry.isDirectory()
+          ? listTsFiles(entry.name)
+          : entry.name.endsWith(".ts")
+            ? [entry.name]
+            : [],
+      )
+      .filter((relative) => !ALLOWED.some((prefix) => `${relative}/`.startsWith(prefix)))
+      .filter((relative) =>
+        /\b(runAgentTurn|submitPlayerTurn)\b/.test(readFileSync(join(SRC, relative), "utf8")),
+      );
+
+    expect(offenders).toEqual([]);
+  });
+
   it("agent:game 不依赖 HTTP 客户端", () => {
     expect(forbiddenImports("cli/agent-game", ["cli/agent-api", "routes"])).toEqual([]);
   });

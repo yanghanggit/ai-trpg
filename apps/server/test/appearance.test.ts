@@ -18,8 +18,6 @@ import {
   getGameState,
   listGameMessages,
   parseAppearance,
-  playerEquip,
-  playerUnequip,
   takeActorControl,
 } from "../src/game";
 import { type StatusEffectInput, toStatusEffect } from "../src/game/kernel/status-effects";
@@ -32,6 +30,7 @@ import {
   updateAppearance,
 } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { playerEquip, playerUnequip } from "./player-actions";
 import { expectSignatureInvariants } from "./signature-invariants";
 import { allowAllDialogue } from "./test-dialogue-judge";
 

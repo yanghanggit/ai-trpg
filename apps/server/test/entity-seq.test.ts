@@ -3,9 +3,10 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame, getGameState, playerPickup, takeActorControl } from "../src/game";
+import { createGame, getGameState, takeActorControl } from "../src/game";
 import type { GameState } from "../src/game/kernel/types";
 import { DEMO_USER } from "../src/identity";
+import { playerPickup } from "./player-actions";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

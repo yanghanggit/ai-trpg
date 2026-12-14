@@ -4,13 +4,8 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  createGame,
-  getGameState,
-  loadAgentMemory,
-  playerMove,
-  takeActorControl,
-} from "../src/game";
+import { createGame, getGameState, loadAgentMemory, takeActorControl } from "../src/game";
+import { playerMove } from "./player-actions";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

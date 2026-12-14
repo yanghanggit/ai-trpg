@@ -1,6 +1,5 @@
-import type { Database } from "../../db/pool";
-import type { ActorTurnResult } from "../kernel/types";
-import type { RouteQuestion } from "../route";
+import type { Database } from "../src/db/pool";
+import type { ActorTurnResult } from "../src/game/kernel/types";
 import type {
   PlayerActionOptions,
   PlayerAnnounceInput,
@@ -20,14 +19,11 @@ import type {
   PlayerTeleportInput,
   PlayerUnequipInput,
   PlayerUseInput,
-} from "./inputs";
-import { submitPlayerTurn } from "./turn";
+} from "../src/game/player/inputs";
+import { submitPlayerTurn } from "../src/game/player/turn";
+import type { RouteQuestion } from "../src/game/route";
 
-/** 玩家入口的动作表：每种动作一条糖，只把服务层输入拼成请求形状。
- *
- * 它们只落账；词缀、效果结算、外观与死亡宣布归 `game-ops`（`submitPlayerAction`）。
- */
-
+/** 每个玩家动作一条测试糖：直接落账，不跑落账之后的结算。 */
 export async function playerSay(
   db: Database,
   gameRef: string,

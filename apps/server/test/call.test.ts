@@ -3,15 +3,10 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  createGame,
-  getGameMemories,
-  getGameState,
-  playerCall,
-  takeActorControl,
-} from "../src/game";
+import { createGame, getGameMemories, getGameState, takeActorControl } from "../src/game";
 import type { World } from "../src/game/world-definition";
 import { DEMO_USER } from "../src/identity";
+import { playerCall } from "./player-actions";
 import { allowAllDialogue } from "./test-dialogue-judge";
 import { TEST_WORLD } from "./test-world";
 

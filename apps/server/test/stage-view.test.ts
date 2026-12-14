@@ -8,13 +8,13 @@ import { runMigrations } from "../src/db/migrate";
 import {
   createGame,
   getStageView,
-  playerMove,
   releaseActorControl,
   runStageTurn,
   takeActorControl,
 } from "../src/game";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { playerMove } from "./player-actions";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 

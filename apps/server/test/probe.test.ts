@@ -4,15 +4,9 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  createGame,
-  getGameMemories,
-  getGameState,
-  playerPickup,
-  runProbe,
-  takeActorControl,
-} from "../src/game";
+import { createGame, getGameMemories, getGameState, runProbe, takeActorControl } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { playerPickup } from "./player-actions";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

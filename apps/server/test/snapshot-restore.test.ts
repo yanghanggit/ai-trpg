@@ -20,11 +20,10 @@ import {
   loadAgentMemory,
   MEMORY_KINDS,
   type MessagePayload,
-  playerMove,
-  playerWait,
   recordConditions,
 } from "../src/game";
 import { closeGameOp, createGameOp, restoreSnapshotOp } from "../src/game-ops";
+import { playerMove, playerWait } from "./player-actions";
 import { expectSignatureInvariants } from "./signature-invariants";
 import { TEST_WORLD } from "./test-world";
 

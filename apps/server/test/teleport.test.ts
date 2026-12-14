@@ -8,14 +8,13 @@ import {
   getActorView,
   getGameState,
   loadAgentMemory,
-  playerMove,
-  playerTeleport,
   takeActorControl,
 } from "../src/game";
 import { visitedTeleportTargetsFor } from "../src/game/actor-state";
 import type { World } from "../src/game/world-definition";
 import { DEMO_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
+import { playerMove, playerTeleport } from "./player-actions";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

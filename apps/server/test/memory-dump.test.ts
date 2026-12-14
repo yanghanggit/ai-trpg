@@ -18,11 +18,11 @@ import {
   createGame,
   getGameState,
   getMemoryState,
-  playerWait,
   resolveMemoryOwner,
   takeActorControl,
 } from "../src/game";
 import type { AgentMemoryState } from "../src/game/memory";
+import { playerWait } from "./player-actions";
 import { TEST_WORLD } from "./test-world";
 
 const actorMemory: AgentMemoryState = {

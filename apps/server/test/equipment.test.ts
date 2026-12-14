@@ -13,16 +13,13 @@ import {
   getActorView,
   getGameMemories,
   getGameState,
-  playerEquip,
-  playerMove,
-  playerUnequip,
   takeActorControl,
 } from "../src/game";
-
 import { describeSelf, describeStageForActor } from "../src/game/agents/actor-turn";
 import { advanceAgentTurns, playerActionBodySchema, submitPlayerAction } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { buildActorTurnInput } from "./actor-turn-input";
+import { playerEquip, playerMove, playerUnequip } from "./player-actions";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 

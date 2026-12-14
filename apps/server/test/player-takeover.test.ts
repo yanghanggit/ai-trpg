@@ -11,16 +11,18 @@ import {
   getGameMemories,
   getGameState,
   isPlayerControlled,
-  playerAnnounce,
-  playerMove,
-  playerSay,
-  playerStrike,
-  playerWhisper,
   releaseActorControl,
   runAgentTurn,
   takeActorControl,
 } from "../src/game";
 import type { ChatCompletionService } from "../src/llm";
+import {
+  playerAnnounce,
+  playerMove,
+  playerSay,
+  playerStrike,
+  playerWhisper,
+} from "./player-actions";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 

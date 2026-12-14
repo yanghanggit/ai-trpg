@@ -9,8 +9,6 @@ import {
   createGame,
   getGameState,
   loadAgentMemory,
-  playerMove,
-  playerRecallRoute,
   releaseActorControl,
   runAgentTurn,
   takeActorControl,
@@ -18,6 +16,7 @@ import {
 import type { World } from "../src/game/world-definition";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { playerMove, playerRecallRoute } from "./player-actions";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

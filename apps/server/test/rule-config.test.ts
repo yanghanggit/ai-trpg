@@ -7,17 +7,12 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { worlds } from "../src/db/schema";
-import {
-  createGame,
-  getActorView,
-  getGameState,
-  playerStrike,
-  takeActorControl,
-} from "../src/game";
+import { createGame, getActorView, getGameState, takeActorControl } from "../src/game";
 import { GameError } from "../src/game/errors";
 import type { World } from "../src/game/world-definition";
 import { grantStatusEffect } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
+import { playerStrike } from "./player-actions";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

@@ -14,11 +14,11 @@ import {
   getGameMemories,
   getGameState,
   passageNotesOf,
-  playerMove,
   runStageTurn,
   takeActorControl,
 } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { playerMove } from "./player-actions";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 

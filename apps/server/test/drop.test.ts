@@ -10,9 +10,6 @@ import {
   getGameState,
   inferCorpseDrops,
   parseDrops,
-  playerLoot,
-  playerStrike,
-  playerUse,
   takeActorControl,
 } from "../src/game";
 import { loadAgentMemory } from "../src/game/memory";
@@ -20,6 +17,7 @@ import { addActorMaterials } from "../src/game/persistence/items";
 import { declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { declaredNames, failureReasons, strike } from "./death-report";
+import { playerLoot, playerStrike, playerUse } from "./player-actions";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 

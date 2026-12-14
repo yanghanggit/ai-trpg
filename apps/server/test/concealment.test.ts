@@ -9,14 +9,6 @@ import {
   getActorView,
   getGameMemories,
   getGameState,
-  playerCall,
-  playerHide,
-  playerInspect,
-  playerMove,
-  playerReveal,
-  playerSay,
-  playerSteal,
-  playerWhisper,
   takeActorControl,
 } from "../src/game";
 import { describeSelf, describeStageForActor } from "../src/game/agents/actor-turn";
@@ -26,6 +18,16 @@ import { damageActor } from "../src/game/persistence/actors";
 import type { World } from "../src/game/world-definition";
 import { DEMO_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
+import {
+  playerCall,
+  playerHide,
+  playerInspect,
+  playerMove,
+  playerReveal,
+  playerSay,
+  playerSteal,
+  playerWhisper,
+} from "./player-actions";
 import { allowAllDialogue } from "./test-dialogue-judge";
 import { TEST_WORLD } from "./test-world";
 

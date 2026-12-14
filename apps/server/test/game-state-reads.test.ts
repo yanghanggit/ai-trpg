@@ -12,12 +12,12 @@ import {
   getGameStateSlice,
   isUuidShaped,
   listGameMessages,
-  playerMove,
   resolveActorByNameInWorld,
   takeActorControl,
 } from "../src/game";
 import { renderEventStream } from "../src/game/agents/story/view";
 import { DEMO_USER } from "../src/identity";
+import { playerMove } from "./player-actions";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

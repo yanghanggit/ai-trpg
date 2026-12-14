@@ -10,17 +10,6 @@ import { runMigrations } from "../src/db/migrate";
 import {
   getGameMemories,
   getGameState,
-  playerBrawl,
-  playerGive,
-  playerInspect,
-  playerLoot,
-  playerMove,
-  playerPickup,
-  playerSteal,
-  playerStrike,
-  playerUnequip,
-  playerUse,
-  playerWait,
   runAgentTurn,
   settleActorPlan,
   takeActorControl,
@@ -33,6 +22,19 @@ import {
   type ToolCall,
 } from "../src/llm";
 import { createGameWithoutSeat } from "./engine-game";
+import {
+  playerBrawl,
+  playerGive,
+  playerInspect,
+  playerLoot,
+  playerMove,
+  playerPickup,
+  playerSteal,
+  playerStrike,
+  playerUnequip,
+  playerUse,
+  playerWait,
+} from "./player-actions";
 import { silentService } from "./silent-service";
 
 class AffixDamageService implements ChatCompletionService {

@@ -11,10 +11,6 @@ import { actors, agentMemories, appearances } from "../src/db/schema";
 import {
   createGame,
   getGameState,
-  playerGive,
-  playerLoot,
-  playerStrike,
-  playerWait,
   releaseActorControl,
   runAgentTurn,
   takeActorControl,
@@ -26,6 +22,7 @@ import { claimDeath } from "../src/game/persistence/death-declarations";
 import { advanceAppearance, declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { declaredNames, failureReasons, settleAllDeaths, strike } from "./death-report";
+import { playerGive, playerLoot, playerStrike, playerWait } from "./player-actions";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 

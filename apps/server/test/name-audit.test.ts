@@ -16,8 +16,6 @@ import {
   getGameState,
   loadAgentMemory,
   nameAuditEnabled,
-  playerMove,
-  playerSay,
   renderNameLeakReport,
   submitPlayerTurn,
   takeActorControl,
@@ -27,6 +25,7 @@ import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import type { NameAuditInput } from "../src/game/name-audit";
 import { advanceAgentTurns } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { playerMove, playerSay } from "./player-actions";
 import { allowAllDialogue } from "./test-dialogue-judge";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

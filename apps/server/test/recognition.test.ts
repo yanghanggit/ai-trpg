@@ -12,9 +12,6 @@ import {
   createGame,
   getGameMemories,
   getGameState,
-  playerMove,
-  playerRecognizeIdentity,
-  playerSay,
   runAgentTurn,
   settleActorPlan,
   takeActorControl,
@@ -34,6 +31,7 @@ import { insertSignature, switchCurrentSignature } from "../src/game/persistence
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { buildActorTurnInput } from "./actor-turn-input";
+import { playerMove, playerRecognizeIdentity, playerSay } from "./player-actions";
 import { allowAllDialogue } from "./test-dialogue-judge";
 import { TEST_WORLD } from "./test-world";
 

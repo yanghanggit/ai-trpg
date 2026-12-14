@@ -10,14 +10,11 @@ import {
   createGame,
   getGameMemories,
   getGameState,
-  playerFit,
-  playerMove,
-  playerPickup,
-  playerSteal,
   runStageTurn,
   takeActorControl,
 } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { playerFit, playerMove, playerPickup, playerSteal } from "./player-actions";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 

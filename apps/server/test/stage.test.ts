@@ -12,8 +12,6 @@ import {
   getGameMemories,
   getGameState,
   listGameMessages,
-  playerMove,
-  playerWhisper,
   releaseActorControl,
   runAgentTurn,
   runStageTurn,
@@ -21,6 +19,7 @@ import {
 } from "../src/game";
 import { MEMORY_KINDS } from "../src/game/memory";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { playerMove, playerWhisper } from "./player-actions";
 import { allowAllDialogue } from "./test-dialogue-judge";
 import { TEST_WORLD } from "./test-world";
 

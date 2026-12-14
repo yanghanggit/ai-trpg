@@ -3,11 +3,10 @@ import type { EquipmentSlot } from "../kernel/types";
 import type { SettleActorPlanOptions } from "../settle-plan";
 
 /**
- * `player*` 便捷入口里的输入形状。
+ * 进程内直接驱动一个动作的输入形状（测试糖 `test/player-actions.ts` 与调试用）。
  *
  * 传输层不用它们：路由与两条 CLI 发的是 `PlayerTurnRequest`（`./request.ts`），
- * 那里是玩家视角的引用（真名、`#编号` 或 id），由引擎归一。这里的类型只服务
- * 进程内直接驱动一个动作的调用方（测试与调试）。
+ * 那里是玩家视角的引用（真名、`#编号` 或 id），由引擎归一。
  */
 export type PlayerTalkInput = {
   message: string;

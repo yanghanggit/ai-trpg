@@ -7,10 +7,6 @@ import {
   getGameMemories,
   getGameState,
   loadAgentMemory,
-  playerMove,
-  playerRecallRoute,
-  playerRecognizeIdentity,
-  playerWait,
   runAgentTurn,
   takeActorControl,
 } from "../src/game";
@@ -19,6 +15,12 @@ import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { createGameWithoutSeat } from "./engine-game";
 import { memoryBody } from "./memory-content";
+import {
+  playerMove,
+  playerRecallRoute,
+  playerRecognizeIdentity,
+  playerWait,
+} from "./player-actions";
 import { TEST_WORLD } from "./test-world";
 
 const ITEM_WORLD: World = {

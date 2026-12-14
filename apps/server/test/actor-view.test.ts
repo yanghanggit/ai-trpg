@@ -14,11 +14,11 @@ import {
   getActorLog,
   getActorView,
   getGameState,
-  playerMove,
   takeActorControl,
 } from "../src/game";
 import { DEMO_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
+import { playerMove } from "./player-actions";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
