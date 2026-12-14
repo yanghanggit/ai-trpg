@@ -70,16 +70,11 @@ async function runDeathJob(
     // 已被别的路径收尾，或任务已结束：这不是作业失败。
     return { ok: true };
   }
-  const settled = await settleCorpseTask(
-    db,
-    payload.gameId,
-    { id: task.id, actorName: task.actorName, cause: task.cause },
-    {
-      service: services.inferenceService,
-      ...(services.logger === undefined ? {} : { logger: services.logger }),
-      drop: services.drop,
-    },
-  );
+  const settled = await settleCorpseTask(db, payload.gameId, task, {
+    service: services.inferenceService,
+    ...(services.logger === undefined ? {} : { logger: services.logger }),
+    drop: services.drop,
+  });
   services.logger?.info("收尾作业完成", {
     gameId: payload.gameId,
     actorId: payload.actorId,

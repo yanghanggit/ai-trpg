@@ -9,11 +9,10 @@ export type DeathWork = {
   dropFailure?: string;
 };
 
-/** 一次宣布的结果：报告、任务行与致死方式；收尾由调用方决定同步跑还是入队。 */
+/** 一次宣布的结果：报告与任务行；收尾由调用方决定同步跑还是入队。 */
 export type DeclaredDeath = {
   report: DeathReport;
   task: CorpseTaskState;
-  cause: string | null;
 };
 
 /** 把一次收尾的产物写进报告的收尾段：材料与三段失败。 */

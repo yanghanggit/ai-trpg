@@ -1,19 +1,19 @@
-import type { Database } from "../../../db/pool";
-import type { TraceContext } from "../../../debug/trace";
-import { GameError } from "../../errors";
-import { mentionOf } from "../../kernel/addressing";
-import { renderAction, withAppearances } from "../../kernel/observation-text";
-import { appendWorldEvent } from "../../memory";
+import type { Database } from "../../db/pool";
+import type { TraceContext } from "../../debug/trace";
+import { GameError } from "../errors";
+import { mentionOf } from "../kernel/addressing";
+import { renderAction, withAppearances } from "../kernel/observation-text";
+import { appendWorldEvent } from "../memory";
 import {
   appendCustomStageObservation,
   appendSelfObservation,
   appendStageMemory,
-} from "../../observations";
-import { setActorConcealed } from "../../persistence/actors";
-import { claimDeath, type PendingDeath } from "../../persistence/deaths";
-import { appendPublicMessage } from "../../persistence/game-messages";
-import { bumpGameVersion } from "../../persistence/games";
-import { loadWorldByGame } from "../../persistence/worlds";
+} from "../observations";
+import { setActorConcealed } from "../persistence/actors";
+import { claimDeath, type PendingDeath } from "../persistence/deaths";
+import { appendPublicMessage } from "../persistence/game-messages";
+import { bumpGameVersion } from "../persistence/games";
+import { loadWorldByGame } from "../persistence/worlds";
 
 /**
  * 死亡宣布：一个事务里认领死者、广播倒下、写舞台事件与死者自己的记忆。
@@ -23,13 +23,13 @@ import { loadWorldByGame } from "../../persistence/worlds";
  */
 
 /** 宣布一个 actor 死亡的结果；认领失败（别人已宣布，或死者刚复活）时 `declared` 为 false。 */
-export type DeclareOutcome = {
+type DeclareOutcome = {
   declared: boolean;
   /** 主角死亡没能通知 world 的原因；宣布本身仍然成立。 */
   worldNoticeFailure?: string;
 };
 
-export type DeclareOptions = {
+type DeclareOptions = {
   /** 所属回合的轨迹；宣布写进记忆的观察也记在它上面。 */
   trace?: TraceContext;
 };

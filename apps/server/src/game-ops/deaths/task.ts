@@ -1,6 +1,7 @@
 import type { Database } from "../../db/pool";
 import { type TraceContext, traceEvent } from "../../debug/trace";
 import {
+  type CorpseTaskState,
   type DropBehavior,
   type DropOptions,
   describeError,
@@ -22,13 +23,6 @@ export type CorpseTaskOptions = {
   drop?: DropBehavior | null;
 };
 
-/** 一具待收尾的尸体：收尾只读任务行里的这三样。 */
-export type CorpseTask = {
-  id: string;
-  actorName: string;
-  cause: string | null;
-};
-
 /** 一次收尾的产物：材料与三段缺口；`work` 不出现表示没有跑推理。 */
 export type SettledCorpse = {
   work?: DeathWork;
@@ -40,7 +34,7 @@ export type SettledCorpse = {
 export async function settleCorpseTask(
   db: Database,
   gameId: string,
-  task: CorpseTask,
+  task: CorpseTaskState,
   options: CorpseTaskOptions = {},
 ): Promise<SettledCorpse> {
   if (options.service === undefined) {
@@ -63,16 +57,11 @@ export async function settleDeclaredDeaths(
   deaths: readonly DeclaredDeath[],
   options: CorpseTaskOptions = {},
 ): Promise<void> {
-  for (const { report, task, cause } of deaths) {
+  for (const { report, task } of deaths) {
     if (!report.declaration.declared) {
       continue;
     }
-    const settled = await settleCorpseTask(
-      db,
-      gameId,
-      { id: task.id, actorName: report.actorName, cause },
-      options,
-    );
+    const settled = await settleCorpseTask(db, gameId, task, options);
     if (settled.work !== undefined) {
       applyDeathWork(report, settled.work);
     }

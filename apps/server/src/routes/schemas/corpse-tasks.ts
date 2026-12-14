@@ -21,7 +21,7 @@ export const corpseTaskSchema = z
   })
   .meta({ id: "CorpseTask" }) satisfies z.ZodType<CorpseTaskState>;
 
-export const corpseTaskListSchema = z.object({ deaths: z.array(corpseTaskSchema) });
+export const corpseTaskListSchema = z.object({ corpseTasks: z.array(corpseTaskSchema) });
 
 /** 一次死亡的报告：宣布那段，加上收尾各段的缺口。没跑收尾就没有 `settlement`。 */
 export const deathReportSchema = z

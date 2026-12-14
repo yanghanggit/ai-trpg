@@ -11,8 +11,8 @@ import {
   declareDeath,
   ensureCorpseTask,
   failPendingCorpseTasks,
+  listDeathsToSettle,
   type PendingDeath,
-  pendingDeaths,
   readActionOrder,
 } from "../../game";
 import type { Logger } from "../../logging";
@@ -56,7 +56,7 @@ export async function declareDeathsAfterAction(
   try {
     const revived = await clearRevivedDeaths(db, gameId);
     await failPendingCorpseTasks(db, gameId, revived);
-    pending = await pendingDeaths(db, gameId);
+    pending = await listDeathsToSettle(db, gameId);
   } catch (error) {
     const deathError = error instanceof Error ? error.message : String(error);
     options.logger?.warn("死亡名单读取失败，下次调用会重试", error);
@@ -87,7 +87,7 @@ export async function declareDeathsAfterAction(
       cause,
     };
     const opened = await declareIntoTask(db, gameId, actor, draft, options);
-    deaths.push({ report: opened.report, task: opened.task, cause });
+    deaths.push({ report: opened.report, task: opened.task });
   }
 
   return { deaths };

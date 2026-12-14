@@ -20,8 +20,8 @@ import {
   takeActorControl,
 } from "../src/game";
 import { describeSelf, describeStageForActor } from "../src/game/agents/actor-turn";
-import { declareDeath } from "../src/game/agents/death/declare";
 import { buildStageTurnInput } from "../src/game/agents/stage-turn";
+import { declareDeath } from "../src/game/deaths";
 import { damageActor } from "../src/game/persistence/actors";
 import type { World } from "../src/game/world-definition";
 import { DEMO_USER } from "../src/identity";

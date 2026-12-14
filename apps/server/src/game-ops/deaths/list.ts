@@ -5,7 +5,7 @@ import { getGameStateSlice, listCorpseTasks } from "../../game";
 export async function listCorpseTasksOp(
   db: Database,
   gameRef: string,
-): Promise<{ deaths: Awaited<ReturnType<typeof listCorpseTasks>> }> {
+): Promise<{ corpseTasks: Awaited<ReturnType<typeof listCorpseTasks>> }> {
   const state = await getGameStateSlice(db, gameRef);
-  return { deaths: await listCorpseTasks(db, state.game.id) };
+  return { corpseTasks: await listCorpseTasks(db, state.game.id) };
 }

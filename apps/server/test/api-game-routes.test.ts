@@ -1169,7 +1169,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       headers: auth,
     });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ deaths: [] });
+    expect(response.json()).toEqual({ corpseTasks: [] });
   });
 
   it("尸体收尾的入队端点：没有已宣布的死者就返回空作业表", async () => {

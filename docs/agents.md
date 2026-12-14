@@ -39,21 +39,20 @@
 | 世界职能 | `agents/dialogue-audit` | 一句玩家台词能不能进入这个世界 |
 | 旁路 | `agents/corpse` | 借死者记忆写出非穿戴的可见状态（一段文字），再按它渲染尸体外观 |
 | 无状态渲染 | `agents/appearance` | 按公式渲染可见外观（活人 / 尸体同一条路径），写回实体；渲染器可替换，默认 LLM |
-| 框架流程 | `agents/death` | 认领死亡、广播倒下、写记忆；无 LLM，不写任务账 |
 | 旁路 | `agents/drop` | 借死者记忆生成尸体留下的材料，写进尸体背包 |
 | 旁路 | `agents/probe` | 借 actor / stage 记忆只读回答，只回调用方 |
 | 框架工具 | `name-audit` | 检查 actor 记忆里的真名泄漏，无 LLM |
 
-四个目录一个概念一块；先后由编排层决定，见[架构与契约](architecture.md)。
+尸体收尾用到的三个目录各管一件事（可见状态、材料、渲染），先后由编排层决定，见[架构与契约](architecture.md)。
 
 `game/` 分两层：世界面的各类都在 `game/agents/`（`bypass/` 是旁路共用的推理回路，跟着一起）；框架工具与其余模块平铺在 `game/` 根与 `game/kernel/`。
 
 - `game/kernel/`：零 I/O 的内容形状与文本渲染——`types.ts`、`limits.ts`、`addressing/`（谁能叫出谁）、`observation-text/`（观察文本）、`affixes.ts`（词缀形状归一）。属性块与玩法规则在 `@ai-trpg/engine`，由服务端与未来的客户端预览共用。除 `errors.ts` 与 `memory/kinds.ts` 两个零依赖常量外，它不 import 任何游戏模块；玩法与 agent 都可以依赖它，它不依赖回来。
-- `game/` 根：动作与回合落账（`actions` / `settle-plan`）、一次命中动作的结算（`settlement`，快照 → 判定 → 落账 → 见证）、数值口径（`engine/rules` 管规则槽，`values` 管现值聚合、属性换算与顺位口径）、状态投影（`actor-state` / `stage-state` / `item-state`）、观察（`observations`）、读侧与寻址（`lookup` / `client-view` / `route`）、持久化与装配（`persistence` / `memory` / `game-state` / `create-game`）、内容校验（`world-definition`）、玩家端入口与调试接管（`player`）、框架工具（`name-audit`）。
+- `game/` 根：动作与回合落账（`actions` / `settle-plan`）、一次命中动作的结算（`settlement`，快照 → 判定 → 落账 → 见证）、数值口径（`engine/rules` 管规则槽，`values` 管现值聚合、属性换算与顺位口径）、状态投影（`actor-state` / `stage-state` / `item-state`）、观察（`observations`）、死亡宣布（`deaths`）、读侧与寻址（`lookup` / `client-view` / `route`）、持久化与装配（`persistence` / `memory` / `game-state` / `create-game`）、内容校验（`world-definition`）、玩家端入口与调试接管（`player`）、框架工具（`name-audit`）。
 
 目录名回答「哪一类」，不回答「属于哪个主题」：`engine/rules` / `values` 全是纯函数、`settlement` 全是构造与落账，两者之间没有上下位关系，所以平级。
 
-`agents/` 只被外面驱动，反向调用只有四组：`settle-plan/` 调 `affixes` / `appearance` / `death`（推理端增量），`actions/` 调 `affixes`（静态词缀），`player/` 调 `dialogue-audit`（台词准入），`create-game/` 与 `world-definition/` 调 `appearance/form`（外观可用性校验）。新增反向边时改这一句——它登记的是「谁借了 agent 的一段纯逻辑」，不是允许 agent 反过来写状态。
+`agents/` 只被外面驱动，反向调用只有四组：`settle-plan/` 调 `affixes` / `appearance` / `effect-settlement`（推理端增量），`actions/` 与 `client-view/` 调 `actor-turn` / `affixes`（动作目录与静态词缀），`player/` 调 `dialogue-audit`（台词准入），`create-game/` 与 `world-definition/` 调 `appearance/form`（外观可用性校验）。新增反向边时改这一句——它登记的是「谁借了 agent 的一段纯逻辑」，不是允许 agent 反过来写状态。
 
 分类也不看目录位置——框架文本审查在 `dev/`，文生图按要不要题材风格暂归世界职能，所以 `name-audit` 留在 `game/` 根、`imagegen` 在 `src/imagegen/`。
 

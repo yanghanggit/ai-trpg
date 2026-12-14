@@ -24,12 +24,7 @@ export async function settleDeaths(
     announcedOnly: true,
   });
   for (const task of pending) {
-    await settleCorpseTask(
-      db,
-      game.id,
-      { id: task.id, actorName: task.actorName, cause: task.cause },
-      options,
-    );
+    await settleCorpseTask(db, game.id, task, options);
   }
   return { deaths: declared.deaths.map((entry) => entry.report) };
 }

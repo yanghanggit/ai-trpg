@@ -73,7 +73,7 @@ export async function findAnnouncedCorpseTask(
   executor: Executor,
   gameId: string,
   actorId: string,
-): Promise<CorpseTaskRow | undefined> {
+): Promise<CorpseTaskState | undefined> {
   const [row] = await executor
     .select({ task: corpseTasks })
     .from(corpseTasks)
@@ -87,13 +87,13 @@ export async function findAnnouncedCorpseTask(
       ),
     )
     .limit(1);
-  return row?.task;
+  return row === undefined ? undefined : corpseTaskState(row.task);
 }
 
 /**
  * 确保一次死亡有任务：已有未完成任务就复用，没有再插入。
  *
- * 并发插入由 `corpse_tasks_active_actor_unique` 兜住；冲突时回读赢家，
+ * 并发插入由 `corpse_tasks_pending_actor_unique` 兜住；冲突时回读赢家，
  * 调用方拿到的永远是这一局这个 actor 的唯一未完成任务。
  */
 export async function ensureCorpseTask(
