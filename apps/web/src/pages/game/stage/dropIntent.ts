@@ -214,7 +214,7 @@ export function dialogueDropIntent(args: {
   overDialogue: DialogueTarget | null;
   /** 这一拖原来挂在谁身上：落回他自己身上等于没动。 */
   from: string;
-  /** 此刻能不能动它（正在提交 / 这一身还欠外观）：不能动就原样留着。 */
+  /** 此刻能不能动它：不能动就原样留着。 */
   blocked: boolean;
 }): DialogueDropIntent {
   if (args.blocked) {

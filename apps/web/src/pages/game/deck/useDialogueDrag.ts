@@ -17,7 +17,7 @@ export function useDialogueDrag({
   onRetarget,
   onWithdraw,
 }: {
-  /** 此刻能不能动它们（正在提交 / 这一身还欠外观）。 */
+  /** 此刻能不能动它们。 */
   blocked: boolean;
   onRetarget: (drag: DialogueDrag, to: string) => void;
   onWithdraw: (drag: DialogueDrag) => void;

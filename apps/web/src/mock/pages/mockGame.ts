@@ -264,7 +264,7 @@ export function commitWear(
 /**
  * 拾起：锚点上少一件，背包里多一件，事件流记一条。
  *
- * 与引擎同一步（服务端 `actions/pickup.ts`）：不烧回合、不动外观——回合由播放键推。
+ * 与引擎同一步（服务端 `actions/pickup.ts`）：只落拾取，不推进顺位、不动外观——回合由播放键推。
  */
 export function pickupItem(
   data: MockGameData,

@@ -233,7 +233,7 @@ describe("dialogueDropIntent", () => {
     }
   });
 
-  it("此刻动不了（正在提交 / 欠外观）：哪儿都不去", () => {
+  it("此刻被挡住：哪儿都不去", () => {
     expect(
       dialogueDropIntent({
         overId: actorTargetDropId("a3"),
@@ -266,7 +266,7 @@ describe("announceDropIntent", () => {
     }
   });
 
-  it("此刻动不了（正在提交 / 欠外观）：哪儿都不去", () => {
+  it("此刻被挡住：哪儿都不去", () => {
     expect(announceDropIntent({ overId: HAND_ROW_DROP_ID, blocked: true })).toBe("cancel");
     expect(announceDropIntent({ overId: STAGE_SURFACE_DROP_ID, blocked: true })).toBe("cancel");
   });

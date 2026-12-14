@@ -133,7 +133,7 @@ export default function StagePage({
   const wornSlots = wornSlotsOf(viewer);
   /** 这一按会推谁：`lanes` 下可能好几个，名字按我的视角写在 `describeStep` 里。 */
   const stepView = describeStep(order?.nextActors, stage.actors, trueNames?.ofAnyActor ?? null);
-  /** 现在是不是我的回合：换装只在轮到自己时才落账（它不烧回合，但仍是这一回合的事）。 */
+  /** 现在是不是我的回合：换装草稿也只在轮到自己时才动。 */
   const myTurn = order?.nextActors.some((next) => next.actorId === viewer.actorId) ?? false;
   /** 换装草稿有净变化：占唯一的非对话名额，与走/拾取互斥。 */
   const wearChanged = equipment?.changed === true;
@@ -174,7 +174,7 @@ export default function StagePage({
   /** 卸下被挡住时的那一句：轮不到我优先，其次是内容没声明。已装备件的悬停提示与明细里的那颗键都读它。 */
   const wornReason = wearBlocked ? (offTurnNote ?? wearNote ?? "此刻不能换装") : null;
   /**
-   * 写一句对话的门：不是自己的回合、正在提交、这一身还欠外观，都不许写。
+   * 写一句对话的门：不在自己的回合或正在提交，都不许写。
    * 宣告、说话、耳语都占对话额度，所以三者读同一份，也都不与走、拾取互斥。
    */
   const writeBlocked = offTurnNote !== null || (play?.pending ?? false);

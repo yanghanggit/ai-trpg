@@ -22,7 +22,7 @@ export function useAnnounceDrag({
   message: string;
   /** 桌上有没有这张牌：没有就不该有拖动开始。 */
   placed: boolean;
-  /** 此刻能不能动它（正在提交 / 欠外观）。 */
+  /** 此刻能不能动它。 */
   blocked: boolean;
   /** 落在画布上：换到松手那一点（屏幕坐标，由页面换算）。 */
   onMove: (point: StagePoint) => void;

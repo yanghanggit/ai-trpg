@@ -148,7 +148,7 @@ export default function StageCanvas({
   onOpenAnnounce: () => void;
   /** 点开某个人身上的对话草稿：一条就直接写，多了是名单。 */
   onOpenDialogues: (actor: StageActor) => void;
-  /** 拖自己的卡进卡槽能不能攒计划：轮到自己、这一身没欠外观、也没在提交。 */
+  /** 拖自己的卡进卡槽能不能攒计划：轮到自己、这一回合没定换装、也没在提交。 */
   moveAllowed: boolean;
   /** 已经攒下的那一趟：我那张卡嵌在这只卡槽里，胶囊写目的地。 */
   planned: PlannedMove | null;
