@@ -10,8 +10,8 @@ import type { Executor } from "./rows";
 /**
  * 公共事件流（`game_messages`）的读写。
  *
- * 它是 server→web 的事件通道（上帝视角、带名字），不是任何 agent 的 memory。判定路径
- * 读整局状态，不读事件流；只有控制面（快照、事件回顾、按游标增量拉）才需要这里的读。
+ * 它是上帝视角的世界事实账（server→web 的事件通道），不等于舞台公开广播，也不是
+ * 任何 agent 的 memory；受众按 kind 派生。判定路径读整局状态，不读事件流。
  */
 
 /**

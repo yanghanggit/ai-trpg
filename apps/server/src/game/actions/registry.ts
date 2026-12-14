@@ -266,8 +266,8 @@ export const ACTOR_ACTIONS = {
     buildTool: () => buildHideTool(),
     parse: () => parseHide(),
     resolve: async (context, action) => resolveHide(context.stage, action),
-    apply: feedbackOnly<Extract<ResolvedAction, { kind: "hide" }>>(async (context) =>
-      applyHide(context.executor, context.actorRow, context.now),
+    apply: feedbackOnly<Extract<ResolvedAction, { kind: "hide" }>>(async (context, resolved) =>
+      applyHide(context.executor, context.gameId, context.actorRow, resolved.stage, context.now),
     ),
   },
   reveal: {

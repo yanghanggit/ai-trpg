@@ -1,6 +1,7 @@
 import type { ToolDefinition } from "../../llm/types";
 import type { HideAction } from "../kernel/types";
 import { setActorConcealed } from "../persistence/actors";
+import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedHide } from "../settle-plan/types";
 import { ACTION_TOOL_NAMES } from "./tool-names";
@@ -25,10 +26,12 @@ export function resolveHide(stage: ResolvedHide["stage"], action: HideAction): R
   return { kind: "hide", action, stage };
 }
 
-/** 隐入暗处是静默状态转移：不写公共事件、舞台记忆或旁人观察。 */
+/** 隐入暗处：记一条受众为当事人的公共事件；不写舞台/世界记忆或旁人观察。 */
 export async function applyHide(
   executor: Executor,
+  gameId: string,
   actorRow: ActorWithStageRow,
+  stage: ResolvedHide["stage"],
   now: Date,
 ): Promise<string> {
   if (actorRow.actor.concealed) {
@@ -36,5 +39,10 @@ export async function applyHide(
   }
   await setActorConcealed(executor, actorRow.actor.id, true, now);
   actorRow.actor.concealed = true;
+  await appendPublicMessage(executor, gameId, actorRow.actor.id, {
+    kind: "hide",
+    stageId: stage.id,
+    content: `${actorRow.actor.name}隐入暗处。`,
+  });
   return `你隐入暗处，旁人暂时看不见你。`;
 }

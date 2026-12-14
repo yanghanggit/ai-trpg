@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { messageAudienceOf } from "../src/game";
 
 describe("公共事件的受众", () => {
-  it("只有当事人知道的是说话行为本身：耳语、跨舞台传音、偷窃", () => {
-    for (const kind of ["whisper", "call", "steal"]) {
+  it("只有当事人知道的是私密动作与隐匿：耳语、跨舞台传音、偷窃、隐匿", () => {
+    for (const kind of ["whisper", "call", "steal", "hide"]) {
       expect(messageAudienceOf(kind)).toBe("private");
     }
   });

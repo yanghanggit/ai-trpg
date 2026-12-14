@@ -330,7 +330,38 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     await seat(slug, "缄默抄经人");
     const hidden = await playerTurn(handle.db, slug, "缄默抄经人", { kind: "hide" });
     expect(hidden.ok).toBe(true);
-    expect(actorIn(await getGameState(handle.db, slug), "缄默抄经人").concealed).toBe(true);
+    const hiddenState = await getGameState(handle.db, slug);
+    const hiddenScribe = actorIn(hiddenState, "缄默抄经人");
+    expect(hiddenScribe.concealed).toBe(true);
+    const hideMessage = hiddenState.messages.find(
+      (message) => message.kind === "hide" && message.sourceActorId === hiddenScribe.id,
+    );
+    expect(hideMessage?.content).toBe("缄默抄经人隐入暗处。");
+    const hiddenMemories = await getGameMemories(handle.db, hiddenState.game.id);
+    expect(memoriesOf(hiddenMemories, "缄默抄经人")).toContain("你隐入暗处");
+    expect(memoriesOf(hiddenMemories, "守烬人")).not.toContain("隐入暗处");
+    const hiddenStage = hiddenState.world.stages.find((stage) =>
+      stage.actors.some((actor) => actor.id === hiddenScribe.id),
+    );
+    const hiddenStageMemory = hiddenMemories.find(
+      (memory) => memory.ownerType === "stage" && memory.ownerId === hiddenStage?.id,
+    );
+    expect(
+      hiddenStageMemory?.messages.some((message) => message.content.includes("隐入暗处")),
+    ).toBe(false);
+    const worldMemory = hiddenMemories.find((memory) => memory.ownerType === "world");
+    expect(worldMemory?.messages.some((message) => message.content.includes("隐入暗处"))).toBe(
+      false,
+    );
+
+    const hideCount = hiddenState.messages.filter((message) => message.kind === "hide").length;
+    await seat(slug, "缄默抄经人");
+    const hiddenAgain = await playerTurn(handle.db, slug, "缄默抄经人", { kind: "hide" });
+    expect(hiddenAgain.ok).toBe(true);
+    expect(
+      (await getGameState(handle.db, slug)).messages.filter((message) => message.kind === "hide")
+        .length,
+    ).toBe(hideCount);
 
     await seat(slug, "缄默抄经人");
     const revealed = await playerTurn(handle.db, slug, "缄默抄经人", { kind: "reveal" });

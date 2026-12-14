@@ -2,7 +2,12 @@ import type { GameMessage } from "../games/useGameMessages";
 import type { EventContext, EventDisplayMode } from "./eventContext";
 
 /** 只有当事人知道的 kind；与服务器 `kernel/message-audience.ts` 同步。 */
-export const PRIVATE_EVENT_KINDS: ReadonlySet<string> = new Set(["whisper", "call", "steal"]);
+export const PRIVATE_EVENT_KINDS: ReadonlySet<string> = new Set([
+  "whisper",
+  "call",
+  "steal",
+  "hide",
+]);
 
 const RELOCATION_EVENT_KINDS: ReadonlySet<string> = new Set(["move", "teleport"]);
 

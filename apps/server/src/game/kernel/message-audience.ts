@@ -1,11 +1,11 @@
 import type { MessageVisibility } from "./types";
 
 /**
- * 只有当事人知道的 kind：耳语、跨舞台传音、偷窃。
+ * 只有当事人知道的 kind：耳语、跨舞台传音、偷窃与隐匿。
  *
- * 其余 kind 一律按舞台公开处理，所以新增一个私有动作时要登记在这里。
+ * 受众决定谁能看这条公共事件，与是否入账、是否写记忆无关；其余 kind 按舞台公开处理。
  */
-const PRIVATE_KINDS: ReadonlySet<string> = new Set(["whisper", "call", "steal"]);
+const PRIVATE_KINDS: ReadonlySet<string> = new Set(["whisper", "call", "steal", "hide"]);
 
 /** 一条公共事件的受众；`kind` 是唯一判据，行上不存这一列。 */
 export function messageAudienceOf(kind: string): MessageVisibility {

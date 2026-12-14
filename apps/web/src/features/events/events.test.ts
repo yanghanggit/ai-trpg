@@ -105,6 +105,21 @@ describe("事件呈现的上下文与策略", () => {
     }
   });
 
+  it("隐匿事件只有当事人与上帝视角看得到", () => {
+    const otherHide = message(1, "hide", {
+      sourceActorId: "w1",
+      content: "温娜隐入暗处。",
+    });
+    expect(isEventVisible(otherHide, innContext, "player")).toBe(false);
+    expect(isEventVisible(otherHide, innContext, "full")).toBe(true);
+    const selfHide = message(2, "hide", {
+      sourceActorId: "t1",
+      content: "无名旅人隐入暗处。",
+    });
+    expect(isEventVisible(selfHide, innContext, "player")).toBe(true);
+    expect(presentEvent(selfHide, innContext, "player").category).toBe("action");
+  });
+
   it("隐匿者的动作不向旁人揭穿", () => {
     const context = buildEventContext(
       crowGraveFixtures.graveyard,
