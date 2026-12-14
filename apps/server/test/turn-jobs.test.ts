@@ -13,6 +13,8 @@ import { runMigrations } from "../src/db/migrate";
 import { findActorByName, getGameMeta, getGameState } from "../src/game";
 import type { DialogueJudge } from "../src/game/agents/dialogue-audit";
 import {
+  APPEARANCE_QUEUE,
+  COMPACT_QUEUE,
   CORPSE_QUEUE,
   cancelTurnJob,
   createActionOrderOp,
@@ -23,11 +25,14 @@ import {
   enqueueStageTurn,
   enqueueStoryJob,
   enqueueWorldTurn,
+  JOB_QUEUES,
   listTurnJobs,
+  PROBE_QUEUE,
   passTurn,
   readActionOrderOp,
   readTurnJob,
   STORY_JOB,
+  STORY_QUEUE,
   stageTurnSerializationKey,
   TURN_QUEUE,
   takeControlOp,
@@ -145,6 +150,13 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
   ): Promise<number> {
     return makeWorker(service, judge).runOnce();
   }
+
+  it("默认监听的队列覆盖每个已登记的作业队列", async () => {
+    // 新增作业只加队列常量、忘了进 `JOB_QUEUES` 时，进程内 worker 会永远不认领它。
+    expect([...JOB_QUEUES].sort()).toEqual(
+      [TURN_QUEUE, CORPSE_QUEUE, APPEARANCE_QUEUE, STORY_QUEUE, PROBE_QUEUE, COMPACT_QUEUE].sort(),
+    );
+  });
 
   it("入队即返回，执行后落账并在账上留一行", async () => {
     const game = await freshGame("回合作业基本局");

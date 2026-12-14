@@ -34,10 +34,16 @@ import {
   JobStore,
   toJsonValue,
 } from "../jobs";
-import { APPEARANCE_JOB, appearanceJobDefinition } from "./appearance-jobs";
+import { APPEARANCE_JOB, APPEARANCE_QUEUE, appearanceJobDefinition } from "./appearance-jobs";
 import { cancelWindow } from "./cancel";
-import { CORPSE_JOB, corpseJobDefinition } from "./deaths";
-import { type CompactReadout, compactJobDefinition, probeJobDefinition } from "./inspect-jobs";
+import { CORPSE_JOB, CORPSE_QUEUE, corpseJobDefinition } from "./deaths";
+import {
+  COMPACT_QUEUE,
+  type CompactReadout,
+  compactJobDefinition,
+  PROBE_QUEUE,
+  probeJobDefinition,
+} from "./inspect-jobs";
 import {
   advanceAgentTurns,
   advanceStage,
@@ -47,7 +53,7 @@ import {
   submitPlayerAction,
 } from "./play";
 import type { LlmServices, TurnServices } from "./services";
-import { storyJobDefinition } from "./story-jobs";
+import { STORY_QUEUE, storyJobDefinition } from "./story-jobs";
 
 /** 作业 kind：稳定标识，注册表按它分派，查询与轨迹按它筛。 */
 export const TURN_JOB = {
@@ -146,6 +152,20 @@ export type TurnJobDeps = {
   /** 每个作业取一次：worker 常驻，服务实例由调用方持有。 */
   services: () => TurnServices;
 };
+
+/**
+ * 默认监听的队列：进程内 worker 与 `job:worker` 都读这一份。
+ *
+ * 新增作业要同时登记队列与 registry——worker 不认识未注册的 kind，会把作业直接标记失败。
+ */
+export const JOB_QUEUES = [
+  TURN_QUEUE,
+  CORPSE_QUEUE,
+  APPEARANCE_QUEUE,
+  STORY_QUEUE,
+  PROBE_QUEUE,
+  COMPACT_QUEUE,
+] as const;
 
 /** 显式注册回合作业与收尾作业；worker 不认识未注册的 kind，直接标记失败。 */
 export function createTurnJobRegistry(deps: TurnJobDeps): JobRegistry {
