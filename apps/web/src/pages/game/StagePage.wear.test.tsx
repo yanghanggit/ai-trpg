@@ -292,6 +292,94 @@ describe("StagePage：换装与提示", () => {
     expect(within(item).getByRole("button", { name: "卸下" })).toBeEnabled();
     expect(within(item).queryByRole("button", { name: "穿上" })).not.toBeInTheDocument();
   });
+  it("手牌装备拖进同槽的装备槽就穿上；别的槽不接", async () => {
+    const equipment = equipmentFor();
+    const rect = (left: number, top: number, width: number, height: number): DOMRect =>
+      ({
+        left,
+        top,
+        width,
+        height,
+        right: left + width,
+        bottom: top + height,
+        x: left,
+        y: top,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    // dnd-kit 挂载时量落点：矩形桩要在 render 前挂好。
+    const original = Element.prototype.getBoundingClientRect;
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.matches('[data-hand-card="羊毛斗篷"]')) {
+          return rect(100, 500, 70, 90);
+        }
+        if (this.matches('[data-worn-slot="armor"]')) {
+          return rect(300, 100, 80, 110);
+        }
+        if (this.matches('[data-worn-slot="weapon"]')) {
+          return rect(420, 100, 80, 110);
+        }
+        return original.call(this);
+      });
+
+    try {
+      render(
+        <StagePage
+          view={innFixtures.active}
+          renderActions={() => null}
+          renderHistory={() => null}
+          equipment={equipment}
+          order={orderOnMe()}
+          play={{ pending: false, onStep: vi.fn() }}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
+      const detail = screen.getByRole("dialog", { name: "角色详情" });
+
+      /** 拖到目标槽心松手；源卡拖动后会被替换，每轮重查。 */
+      function dragTo(selector: string) {
+        const card = document.querySelector('[data-hand-card="羊毛斗篷"]');
+        const target = detail.querySelector(selector);
+        if (!(card instanceof HTMLElement) || !(target instanceof HTMLElement)) {
+          throw new Error("找不到装备槽或手牌");
+        }
+        const from = card.getBoundingClientRect();
+        const to = target.getBoundingClientRect();
+        const startX = from.left + from.width / 2;
+        const startY = from.top + from.height / 2;
+        const endX = to.left + to.width / 2;
+        const endY = to.top + to.height / 2;
+        fireEvent.pointerDown(card, {
+          pointerId: 12,
+          clientX: startX,
+          clientY: startY,
+          button: 0,
+          isPrimary: true,
+        });
+        // 源卡拖动后会被占位替下；移动与松手发到 body。先越过 6px 启动阈值，再送到槽心。
+        fireEvent.pointerMove(document.body, {
+          pointerId: 12,
+          clientX: startX + 20,
+          clientY: startY,
+        });
+        fireEvent.pointerMove(document.body, { pointerId: 12, clientX: endX, clientY: endY });
+        fireEvent.pointerUp(document.body, { pointerId: 12, clientX: endX, clientY: endY });
+      }
+
+      dragTo('[data-worn-slot="weapon"]');
+      expect(equipment.onEquip).not.toHaveBeenCalled();
+      expect(document.querySelector('[data-hand-card="羊毛斗篷"]')).not.toBeNull();
+
+      dragTo('[data-worn-slot="armor"]');
+      expect(equipment.onEquip).toHaveBeenCalledWith("羊毛斗篷");
+    } finally {
+      rectSpy.mockRestore();
+    }
+    // 等 dnd-kit 摘掉松手后延迟移除的 click 捕获。
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  });
 });
 
 describe("StagePage：卡上的变化", () => {

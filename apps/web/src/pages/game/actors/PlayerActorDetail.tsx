@@ -11,8 +11,8 @@ type Item = GameView["viewer"]["items"][number];
 /**
  * 玩家这一份角色详情（投影里的 `self`）：同层大面板，不是模态。
  *
- * 立绘区是换装的落点：手牌拖进来是穿上，身上的件拖回手牌是脱下。属性与手牌读服务器
- * 草稿的预览结果。
+ * 立绘区与装备槽都是换装的落点：手牌拖进立绘或同槽的装备槽是穿上，身上的件拖回手牌
+ * 是脱下。属性与手牌读服务器草稿的预览结果。
  */
 export default function PlayerActorDetail({
   view,
@@ -42,6 +42,8 @@ export default function PlayerActorDetail({
   const { setNodeRef, isOver } = useDroppable({ id: ACTOR_PORTRAIT_DROP_ID });
   // 拖着能穿的牌停在立绘上：描边亮起来，松手就是穿上。
   const hot = isOver && !blocked && activeItem?.wearableSlot !== undefined;
+  // 当前拖动牌可落入的槽位。
+  const activeSlot = blocked ? null : (activeItem?.wearableSlot?.key ?? null);
 
   return (
     <ActorSheet
@@ -83,7 +85,11 @@ export default function PlayerActorDetail({
         token={self?.token ?? null}
         form={self?.form ?? null}
         appearance={view.viewer.appearance}
-        worn={{ onOpen: onOpenItem, drag: { blockedReason: wornReason } }}
+        worn={{
+          onOpen: onOpenItem,
+          drag: { blockedReason: wornReason },
+          drop: { activeSlot },
+        }}
       />
     </ActorSheet>
   );

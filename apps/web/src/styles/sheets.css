@@ -128,7 +128,10 @@
   min-width: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* 预留装备槽高亮（outline 2px + offset 2px）的 4px，负外边距保持左对齐。 */
+  margin-left: -6px;
   padding-right: 8px;
+  padding-left: 6px;
 }
 
 /* 明细底下那一行动作：改名这类只改自己认知的入口。 */

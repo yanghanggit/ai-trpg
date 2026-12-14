@@ -8,6 +8,8 @@ import {
   type AnchorItemTarget,
   type DialogueTarget,
   dropIntent,
+  type EquipSlotDropData,
+  isEquipSlotDrop,
 } from "../stage/dropIntent";
 import type { StagePoint } from "../stage/stageView";
 import type { Card } from "./card";
@@ -120,7 +122,11 @@ export function useHandDrag({
     // 动作牌只能待在第一行：拖到二、三行上连预览都不跟过去。
     const pinnedCard = pinned.has(dragId.current);
     const overId = String(over.id);
-    if (overId === DRAG_PLACEHOLDER_ID || overId === ACTOR_PORTRAIT_DROP_ID) {
+    if (
+      overId === DRAG_PLACEHOLDER_ID ||
+      overId === ACTOR_PORTRAIT_DROP_ID ||
+      isEquipSlotDrop(overId)
+    ) {
       return;
     }
     let targetRow: number;
@@ -192,10 +198,11 @@ export function useHandDrag({
     }
     const overId = event.over === null ? null : String(event.over.id);
     const overData = event.over?.data.current as
-      | { pickup?: AnchorItemTarget; dialogue?: DialogueTarget }
+      | ({ pickup?: AnchorItemTarget; dialogue?: DialogueTarget } & Partial<EquipSlotDropData>)
       | undefined;
     const overAnchorItem = overData?.pickup;
     const overDialogue = overData?.dialogue;
+    const overEquipSlot = overData?.equipSlot;
     // 穿上、写 pickup、放下与放弃都不是重排：先把行复位，再按意图走。
     const intent = dropIntent({
       overId,
@@ -205,6 +212,7 @@ export function useHandDrag({
       planBlocked: pickup.blocked,
       announceBlocked: announce.blocked,
       overDialogue: overDialogue ?? null,
+      overEquipSlot: overEquipSlot ?? null,
       dialogueBlocked: dialogue.blocked,
     });
     if (intent !== "hand") {

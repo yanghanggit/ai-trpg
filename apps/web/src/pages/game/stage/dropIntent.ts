@@ -11,6 +11,20 @@ import type { StagePoint } from "./stageView";
 /** 角色详情里的立绘：落到这儿也是穿上。 */
 export const ACTOR_PORTRAIT_DROP_ID = "actor-portrait";
 
+/** 角色详情里的一个装备槽：只有同槽的牌能落进来。 */
+export const ACTOR_EQUIP_SLOT_PREFIX = "actor-equip-slot:";
+
+export function actorEquipSlotDropId(slot: string): string {
+  return `${ACTOR_EQUIP_SLOT_PREFIX}${slot}`;
+}
+
+/** 指针底下那个装备槽的槽位 key。 */
+export type EquipSlotDropData = { equipSlot: string };
+
+export function isEquipSlotDrop(id: string): boolean {
+  return id.startsWith(ACTOR_EQUIP_SLOT_PREFIX);
+}
+
 /** 桌上那张宣告牌自己：拖回手牌就是撤回，落在画布上就是换个地方。 */
 export const ANNOUNCE_DRAG_ID = "stage-announce";
 
@@ -82,6 +96,8 @@ export function dropIntent(args: {
   overAnchorItem: AnchorItemTarget | null;
   /** 指针底下那张在场卡：说话与耳语牌唯一的去向。 */
   overDialogue: DialogueTarget | null;
+  /** 指针底下那个装备槽的槽位 key。 */
+  overEquipSlot: string | null;
   card: Card | undefined;
   /** 换装此刻被挡住（不是自己的回合 / 正在提交 / 内容没声明这个动作）。 */
   blocked: boolean;
@@ -96,6 +112,7 @@ export function dropIntent(args: {
     overId,
     overAnchorItem,
     overDialogue,
+    overEquipSlot,
     card,
     blocked,
     planBlocked,
@@ -119,6 +136,10 @@ export function dropIntent(args: {
   }
   if (overAnchorItem !== null && card?.type === "action" && card.action.kind === "pickup") {
     return planBlocked ? "discard" : "plan-pickup";
+  }
+  if (overEquipSlot !== null) {
+    // 槽位由道具大类定，拖错槽不接。
+    return !blocked && wearableSlotOf(card)?.key === overEquipSlot ? "equip" : "discard";
   }
   if (overId === PLAYER_CARD_DROP_ID || overId === ACTOR_PORTRAIT_DROP_ID) {
     return !blocked && wearableSlotOf(card) !== undefined ? "equip" : "discard";

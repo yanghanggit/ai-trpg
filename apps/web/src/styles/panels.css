@@ -110,7 +110,7 @@
 .equip__slot {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -118,6 +118,17 @@
   color: var(--muted);
   font-size: 12px;
   letter-spacing: 0.06em;
+}
+
+/* 装备槽接住同槽手牌时的高亮。 */
+.equip__slot--over .equip__label {
+  color: var(--accent);
+}
+
+.equip__slot--over .card {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* 属性一行：源属性与结算期读数并排，增减标记只在试穿时出现。 */

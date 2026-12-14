@@ -1,17 +1,21 @@
+import { useDroppable } from "@dnd-kit/core";
 import type { GameView } from "../../../features/games/useGameView";
 import { SlotIcon } from "../deck/CardFoot";
 import WornCard, { WornCardReadonly } from "../deck/WornCard";
+import { actorEquipSlotDropId, type EquipSlotDropData } from "../stage/dropIntent";
 
 type Item = GameView["viewer"]["items"][number];
 type Sheet = GameView["stage"]["actors"][number]["sheet"];
 type Effect = Sheet["statusEffects"][number];
 
-/** 已装备件那一栏的两个动作：点开明细；自己那一栏还能拖回手牌。 */
+/** 已装备件那一栏的动作：点开明细；自己那一栏还能拖回手牌、拖手牌进来换装。 */
 export type WornActions = {
   /** 点开这一件的明细。 */
   onOpen: (item: Item) => void;
   /** 拖回手牌能不能做；不传就是这一栏不拖。 */
   drag?: { blockedReason: string | null };
+  /** 手牌落进装备槽；`activeSlot` 是当前可接的槽位 key，不传则不接。 */
+  drop?: { activeSlot: string | null };
 };
 
 /**
@@ -43,27 +47,9 @@ export default function ActorBody({
   return (
     <>
       <section className="equip" aria-label="已装备">
-        {wornSlots(sheet).map((slot) => {
-          const item = slot.item;
-          return (
-            <div key={slot.slot} className="equip__slot" data-worn-slot={slot.slot}>
-              <span className="equip__label">{slot.label}</span>
-              {item === null ? (
-                <span className="card card--worn card--worn-empty" aria-hidden="true">
-                  <SlotIcon slot={slot.slot} className="card__mark" />
-                </span>
-              ) : worn.drag === undefined ? (
-                <WornCardReadonly item={item} onOpen={() => worn.onOpen(item)} />
-              ) : (
-                <WornCard
-                  item={item}
-                  blockedReason={worn.drag.blockedReason}
-                  onOpen={() => worn.onOpen(item)}
-                />
-              )}
-            </div>
-          );
-        })}
+        {wornSlots(sheet).map((slot) => (
+          <EquipSlotCell key={slot.slot} slot={slot} worn={worn} />
+        ))}
       </section>
 
       <dl className="rows">
@@ -132,6 +118,47 @@ export default function ActorBody({
         </div>
       </dl>
     </>
+  );
+}
+
+/** 一格装备槽；`drop` 缺省时不注册落点。 */
+function EquipSlotCell({
+  slot,
+  worn,
+}: {
+  slot: { slot: string; label: string; item: Item | null };
+  worn: WornActions;
+}) {
+  const drop = worn.drop;
+  const { setNodeRef, isOver } = useDroppable({
+    id: actorEquipSlotDropId(slot.slot),
+    data: { equipSlot: slot.slot } satisfies EquipSlotDropData,
+    disabled: drop === undefined,
+  });
+  const item = slot.item;
+  const hot = drop !== undefined && drop.activeSlot === slot.slot && isOver;
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`equip__slot${hot ? " equip__slot--over" : ""}`}
+      data-worn-slot={slot.slot}
+    >
+      <span className="equip__label">{slot.label}</span>
+      {item === null ? (
+        <span className="card card--worn card--worn-empty" aria-hidden="true">
+          <SlotIcon slot={slot.slot} className="card__mark" />
+        </span>
+      ) : worn.drag === undefined ? (
+        <WornCardReadonly item={item} onOpen={() => worn.onOpen(item)} />
+      ) : (
+        <WornCard
+          item={item}
+          blockedReason={worn.drag.blockedReason}
+          onOpen={() => worn.onOpen(item)}
+        />
+      )}
+    </div>
   );
 }
 

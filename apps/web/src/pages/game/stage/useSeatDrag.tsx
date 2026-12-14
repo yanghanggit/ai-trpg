@@ -30,6 +30,7 @@ import {
   type DialogueDrag,
   type DropFrame,
   framesUnder,
+  isEquipSlotDrop,
   isGeneralDrop,
   isHandRow,
   PLAYER_CARD_DROP_ID,
@@ -120,7 +121,7 @@ export type SeatDrag = {
 /**
  * 牌桌上的五条拖动：手牌、身上的一件、锚点上的盖牌、桌上那张宣告、对话草稿。
  *
- * 落点优先级：玩家那张卡 → 行键 / 手牌行 → 画布底面。那张卡按真实矩形命中；
+ * 落点优先级：装备槽 → 玩家那张卡 → 行键 / 手牌行 → 画布底面。那张卡按真实矩形命中；
  * 画布底面排最后，别处命中时它什么都不算。
  */
 export function useSeatDrag({
@@ -233,15 +234,23 @@ export function useSeatDrag({
       if (carrying.current === "announce") {
         return hitsAt(args, center, { surface: true, hand: true });
       }
-      const container = playerCardUnder(args.droppableContainers, args.pointerCoordinates);
+      const hits = pointerWithin(args);
+      // 命中装备槽时屏蔽背后的玩家卡。
+      const slots = hits.filter((hit) => isEquipSlotDrop(String(hit.id)));
+      const container =
+        slots.length > 0
+          ? null
+          : playerCardUnder(args.droppableContainers, args.pointerCoordinates);
       const card =
         container === null
           ? undefined
           : { id: PLAYER_CARD_DROP_ID, data: { droppableContainer: container, value: 0 } };
-      const hits = pointerWithin(args);
       const surface = hits.find((hit) => hit.id === STAGE_SURFACE_DROP_ID);
-      const rest = hits.filter((hit) => isGeneralDrop(String(hit.id)));
+      const rest = hits.filter(
+        (hit) => !isEquipSlotDrop(String(hit.id)) && isGeneralDrop(String(hit.id)),
+      );
       return [
+        ...slots,
         ...(card === undefined ? [] : [card]),
         ...rest,
         ...(surface === undefined ? [] : [surface]),

@@ -5,6 +5,7 @@ import { actionCard, itemCard } from "../deck/card";
 import { HAND_ROW_DROP_ID, HAND_ROW_DROP_PREFIX } from "../deck/deck";
 import {
   ACTOR_PORTRAIT_DROP_ID,
+  actorEquipSlotDropId,
   actorTargetDropId,
   announceDropIntent,
   coverDropIntent,
@@ -12,6 +13,7 @@ import {
   dialogueDropIntent,
   dropIntent,
   framesUnder,
+  isEquipSlotDrop,
   isGeneralDrop,
   PLAYER_CARD_DROP_ID,
   playerCardUnder,
@@ -67,6 +69,7 @@ const open = {
   blocked: false,
   overAnchorItem: null,
   overDialogue: null,
+  overEquipSlot: null,
   planBlocked: false,
   announceBlocked: false,
   dialogueBlocked: false,
@@ -81,6 +84,59 @@ describe("dropIntent", () => {
 
   it("不能穿的东西落到身上，和落到空白处一样：作废", () => {
     expect(dropIntent({ overId: PLAYER_CARD_DROP_ID, card: plain, ...open })).toBe("discard");
+  });
+
+  it("拖进匹配的装备槽：穿上；拖进别的槽：作废", () => {
+    const slot = wearableItem.wearableSlot?.key;
+    if (slot === undefined) {
+      throw new Error("能穿的那件没有槽位");
+    }
+    expect(
+      dropIntent({
+        overId: actorEquipSlotDropId(slot),
+        card: wearable,
+        ...open,
+        overEquipSlot: slot,
+      }),
+    ).toBe("equip");
+    expect(
+      dropIntent({
+        overId: actorEquipSlotDropId("other-slot"),
+        card: wearable,
+        ...open,
+        overEquipSlot: "other-slot",
+      }),
+    ).toBe("discard");
+    expect(
+      dropIntent({
+        overId: actorEquipSlotDropId(slot),
+        card: plain,
+        ...open,
+        overEquipSlot: slot,
+      }),
+    ).toBe("discard");
+  });
+
+  it("门禁挡住时装备槽同样作废", () => {
+    const slot = wearableItem.wearableSlot?.key;
+    if (slot === undefined) {
+      throw new Error("能穿的那件没有槽位");
+    }
+    expect(
+      dropIntent({
+        overId: actorEquipSlotDropId(slot),
+        card: wearable,
+        ...open,
+        overEquipSlot: slot,
+        blocked: true,
+      }),
+    ).toBe("discard");
+  });
+
+  it("装备槽是普通落点，但不是手牌行", () => {
+    const id = actorEquipSlotDropId("armor");
+    expect(isEquipSlotDrop(id)).toBe(true);
+    expect(isGeneralDrop(id)).toBe(true);
   });
 
   it("门禁挡住时不给假入口：照样作废", () => {
