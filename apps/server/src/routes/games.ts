@@ -12,7 +12,6 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { CONTENT_PACKS, getContentPack } from "../../seeds";
 import type { Database } from "../db/pool";
-import { DEEPSEEK_SERVICE } from "../deepseek";
 import { findGame, getGameMeta } from "../game/persistence/games";
 import { parseWorldContent } from "../game/world-definition";
 import {
@@ -21,7 +20,6 @@ import {
   cancelTurnJob,
   canReadGame,
   closeGameOp,
-  compactOp,
   completeActionOrderOp,
   createActionOrderOp,
   createGameOp,
@@ -29,9 +27,11 @@ import {
   deleteGameOp,
   enqueueActorTurn,
   enqueueAppearanceJobs,
+  enqueueCompactJob,
   enqueueCorpseTasks,
   enqueuePassTurn,
   enqueuePlayerTurn,
+  enqueueProbeJob,
   enqueueStageTurn,
   enqueueStoryJob,
   enqueueWorldTurn,
@@ -45,7 +45,6 @@ import {
   memoryOp,
   nameLeaksOp,
   playerTurnFields,
-  probeOp,
   readActionOrderOp,
   readActorActions,
   readActorLog,
@@ -81,7 +80,7 @@ import {
 import { corpseTaskListSchema, deathReportSchema } from "./schemas/corpse-tasks";
 import { gameGraphSchema } from "./schemas/graph";
 import { jobsOverviewSchema, turnJobSchema } from "./schemas/jobs";
-import { gameMemorySchema, gameProbeSchema } from "./schemas/memory";
+import { gameMemorySchema } from "./schemas/memory";
 import { gameStageMapSchema } from "./schemas/stage-map";
 
 const gameParams = z.object({ game: z.string().trim().min(1) });
@@ -1391,13 +1390,13 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["inspect"],
-          summary: "只读探针：让 agent 只凭 prompt 与 memory 回一句话",
+          summary: "入队只读探针：立刻返回作业，推理在请求之外",
           params: gameParams,
           body: probeBody,
-          response: { 200: gameProbeSchema },
+          response: { 202: z.object({ job: turnJobSchema }) },
         },
       },
-      async (request) => {
+      async (request, reply) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         const body = request.body;
@@ -1405,18 +1404,15 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         if (body.owner !== "world" && body.name === undefined) {
           throw new HttpError(400, "invalid_request", "actor / stage 还需要 name");
         }
-        return probeOp(
-          db(),
-          request.params.game,
-          {
-            message: body.message,
-            owner:
-              body.owner === "world"
-                ? { owner: "world" }
-                : { owner: body.owner, name: body.name as string },
-          },
-          { service: DEEPSEEK_SERVICE },
-        );
+        const game = await getGameMeta(db(), request.params.game);
+        const job = await enqueueProbeJob(db(), game.id, {
+          message: body.message,
+          owner:
+            body.owner === "world"
+              ? { owner: "world" }
+              : { owner: body.owner, name: body.name as string },
+        });
+        return reply.code(202).send({ job: toJobView(job) });
       },
     );
 
@@ -1479,22 +1475,26 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["inspect"],
-          summary: "压缩某个 / 全部 agent 的 memory",
+          summary: "入队记忆压缩：立刻返回作业，推理在请求之外",
           params: gameParams,
           body: compactBody,
-          response: { 200: z.object({ results: z.array(z.unknown()) }) },
+          response: { 202: z.object({ job: turnJobSchema }) },
         },
       },
-      async (request) => {
+      async (request, reply) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         const body = request.body;
         if ((body.owner === "actor" || body.owner === "stage") && body.name === undefined) {
           throw new HttpError(400, "invalid_request", "actor / stage 还需要 name");
         }
-        return compactOp(db(), request.params.game, body as Parameters<typeof compactOp>[2], {
-          service: DEEPSEEK_SERVICE,
-        });
+        const game = await getGameMeta(db(), request.params.game);
+        const job = await enqueueCompactJob(
+          db(),
+          game.id,
+          body as Parameters<typeof enqueueCompactJob>[2],
+        );
+        return reply.code(202).send({ job: toJobView(job) });
       },
     );
   };

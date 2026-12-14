@@ -23,8 +23,9 @@ export function useGameActions(slug: string) {
     await refresh();
   }
 
+  /** 压缩记忆：入队、等到终态，回逐条读数（摘要正文留在记忆里）。 */
   async function compact(input: { owner: MemoryOwner | "all"; name?: string }): Promise<unknown> {
-    const payload = unwrap(
+    const { job } = unwrap(
       await api.POST("/api/v1/games/{game}/compact", {
         params: { path: { game: slug } },
         body: {
@@ -33,17 +34,19 @@ export function useGameActions(slug: string) {
         },
       }),
     );
+    const done = await waitForJob(slug, job.jobId);
     await refresh();
-    return payload;
+    return { results: done.result?.compacted ?? [] };
   }
 
+  /** 探针：入队、等到终态，回它的回答。 */
   async function probe(input: {
     message: string;
     /** 与记忆读取同一套门牌：问谁就是读谁。 */
     owner: MemoryOwner;
     name?: string;
   }): Promise<components["schemas"]["GameProbe"]> {
-    return unwrap(
+    const { job } = unwrap(
       await api.POST("/api/v1/games/{game}/probe", {
         params: { path: { game: slug } },
         body: {
@@ -53,6 +56,12 @@ export function useGameActions(slug: string) {
         },
       }),
     );
+    const done = await waitForJob(slug, job.jobId);
+    const answer = done.result?.probe;
+    if (answer === undefined || answer === null) {
+      throw new Error("探针没有回答案");
+    }
+    return answer;
   }
 
   async function snapshot(): Promise<unknown> {

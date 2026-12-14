@@ -7,6 +7,16 @@
 
 import { z } from "zod";
 
+/** 探针的回答：只回目标、答复与结束原因，不返回可变状态。 */
+export const gameProbeSchema = z
+  .object({
+    targetType: z.enum(["actor", "stage", "world"]),
+    targetName: z.string(),
+    answer: z.string(),
+    finishReason: z.string(),
+  })
+  .meta({ id: "GameProbe" });
+
 export const memoryMessageSchema = z
   .object({
     sequence: z.number(),
@@ -38,12 +48,3 @@ export const gameMemorySchema = z
     messages: z.number(),
   })
   .meta({ id: "GameMemory" });
-
-export const gameProbeSchema = z
-  .object({
-    targetType: z.enum(["actor", "stage", "world"]),
-    targetName: z.string(),
-    answer: z.string(),
-    finishReason: z.string().nullable(),
-  })
-  .meta({ id: "GameProbe" });

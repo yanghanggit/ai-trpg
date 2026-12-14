@@ -24,6 +24,7 @@ import {
   JobStore,
   toJsonValue,
 } from "../../jobs";
+import type { Logger } from "../../logging";
 import { cancelWindow } from "../cancel";
 import type { TurnServices } from "../services";
 import { type CorpseSettlement, corpseFailureText } from "./report";
@@ -127,6 +128,28 @@ export async function enqueueCorpseJob(
       return null;
     }
     throw error;
+  }
+}
+
+/**
+ * 入队待收尾的尸体，失败只记一行 warn 并返回空表。
+ *
+ * 调用点通常在回合落账之后：入队失败不该把已经发生的回合作废。
+ */
+export async function tryEnqueueCorpseTasks(
+  db: Database,
+  gameId: string,
+  logger?: Logger,
+): Promise<JobSnapshot[]> {
+  try {
+    const jobs = await enqueueCorpseTasks(db, gameId);
+    if (jobs.length > 0) {
+      logger?.info("收尾作业已入队", { gameId, count: jobs.length });
+    }
+    return jobs;
+  } catch (error) {
+    logger?.warn("收尾作业入队失败", error);
+    return [];
   }
 }
 

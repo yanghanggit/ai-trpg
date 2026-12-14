@@ -15,6 +15,7 @@ export * from "./effects";
 export * from "./games";
 export * from "./graph";
 export * from "./inspect";
+export * from "./inspect-jobs";
 export * from "./play";
 export * from "./prompts";
 export * from "./restore";

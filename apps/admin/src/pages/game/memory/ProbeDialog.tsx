@@ -85,7 +85,7 @@ export default function ProbeDialog({ open, target, probe, error, busy, onAsk, o
             <div>
               <dt>结束原因</dt>
               <dd>
-                <code>{probe.answer.finishReason ?? "—"}</code>
+                <code>{probe.answer.finishReason}</code>
               </dd>
             </div>
             <div>

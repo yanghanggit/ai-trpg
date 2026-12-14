@@ -22,6 +22,7 @@ import {
 } from "../../args";
 import { UsageError } from "../../errors";
 import { addApiCommand } from "../command";
+import { waitForTurnJob } from "../jobs";
 
 const GROUP = "排查与维护";
 
@@ -94,8 +95,8 @@ export function registerInspectCommands(program: Command): void {
       requiredOption("--message <text>", "对它说的一句话"),
     ],
     schema: probeInput,
-    run: async (input, client) =>
-      (await client.call({
+    run: async (input, client) => {
+      const { job } = (await client.call({
         method: "POST",
         path: `/games/${encodeURIComponent(input.game)}/probe`,
         body: {
@@ -105,7 +106,11 @@ export function registerInspectCommands(program: Command): void {
           ...(input.stage === undefined ? {} : { name: input.stage }),
           message: input.message,
         },
-      })) as Record<string, unknown>,
+      })) as { job: { jobId: string } };
+      const settled = await waitForTurnJob(client, input.game, job);
+      return ((settled.result as { probe?: Record<string, unknown> } | null)?.probe ??
+        {}) as Record<string, unknown>;
+    },
   });
 
   addApiCommand(program, {
@@ -190,11 +195,15 @@ export function registerInspectCommands(program: Command): void {
       optionalOption("--min-ratio <ratio>", "触发压缩的上下文占用比（0..1）"),
     ],
     schema: compactInput,
-    run: async (input, client) =>
-      (await client.call({
+    run: async (input, client) => {
+      const { job } = (await client.call({
         method: "POST",
         path: `/games/${encodeURIComponent(input.game)}/compact`,
         body: { owner: input.owner, name: input.name, minRatio: input.minRatio },
-      })) as Record<string, unknown>,
+      })) as { job: { jobId: string } };
+      const settled = await waitForTurnJob(client, input.game, job);
+      // 与 `agent:game compact` 同一形状：作业行只回读数，摘要留在记忆里。
+      return { results: (settled.result as { compacted?: unknown[] } | null)?.compacted ?? [] };
+    },
   });
 }

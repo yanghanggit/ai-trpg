@@ -21,7 +21,14 @@ import { runMigrations } from "../src/db/migrate";
 import { actors, games, users } from "../src/db/schema";
 import type { Env } from "../src/env";
 import { getGameMeta, getGameState, recordActorTurn } from "../src/game";
-import { CORPSE_JOB, CORPSE_QUEUE, createTurnJobRegistry, TURN_QUEUE } from "../src/game-ops";
+import {
+  COMPACT_JOB,
+  CORPSE_JOB,
+  CORPSE_QUEUE,
+  createTurnJobRegistry,
+  PROBE_JOB,
+  TURN_QUEUE,
+} from "../src/game-ops";
 import { ADMIN_USER, DEMO_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import type { ChatCompletionResult, ChatCompletionService } from "../src/llm";
@@ -661,7 +668,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
   });
 
-  it("探针按 owner 门牌取目标：actor / stage 缺 name 直接 400", async () => {
+  it("探针按 owner 门牌取目标：缺 name / 未知 owner 直接 400", async () => {
     const missing = await app.inject({
       method: "POST",
       url: `/api/v1/games/${SLUG}/probe`,
@@ -677,6 +684,26 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       payload: { owner: "nobody", message: "你在哪？" },
     });
     expect(unknownOwner.statusCode).toBe(400);
+  });
+
+  it("探针与压缩都入队：请求里不跑模型", async () => {
+    const probe = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/probe`,
+      headers: auth,
+      payload: { owner: "world", message: "你在哪？" },
+    });
+    expect(probe.statusCode).toBe(202);
+    expect(probe.json()).toMatchObject({ job: { kind: PROBE_JOB, status: "pending" } });
+
+    const compact = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/compact`,
+      headers: auth,
+      payload: { owner: "world" },
+    });
+    expect(compact.statusCode).toBe(202);
+    expect(compact.json()).toMatchObject({ job: { kind: COMPACT_JOB, status: "pending" } });
   });
 
   it("快照写盘后可列出、可按份读原文，越界份名读不到", async () => {

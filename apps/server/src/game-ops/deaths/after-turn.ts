@@ -5,14 +5,14 @@ import {
   type DeathDeclareTrigger,
   declareDeathsAfterAction,
 } from "./declare";
-import { enqueueCorpseTasks } from "./jobs";
+import { tryEnqueueCorpseTasks } from "./jobs";
 import { type CorpseTaskOptions, settleDeclaredDeaths } from "./task";
 
 /** 收尾的调度方式：直接入口默认 inline，回合作业显式传 job。 */
 export type DeathDispatch = "inline" | "job";
 
 export type DeathTurnResult = {
-  death?: DeathReport[];
+  deaths?: DeathReport[];
   /** 扫死者名单没跑起来的原因；行动已落账。 */
   deathScanError?: string;
 };
@@ -40,32 +40,11 @@ export async function settleDeathsAfterTurn(
   if (service !== undefined && options.dispatch === "inline") {
     await settleDeclaredDeaths(db, gameId, declared.deaths, { ...options, service });
   } else if (options.dispatch === "job") {
-    await enqueueDeclaredDeaths(db, gameId, options);
+    await tryEnqueueCorpseTasks(db, gameId, options.logger);
   }
 
   return {
-    death: declared.deaths.map((entry) => entry.report),
+    deaths: declared.deaths.map((entry) => entry.report),
     ...(declared.deathScanError === undefined ? {} : { deathScanError: declared.deathScanError }),
   };
-}
-
-/**
- * 把已宣布、还没入队的收尾交给独立作业；入队失败不影响已经落账的回合。
- *
- * 扫的是任务表而不是本次结果：上次进程在「宣布成功、入队之前」断掉时，
- * 行还留着，这里补推。
- */
-async function enqueueDeclaredDeaths(
-  db: Database,
-  gameId: string,
-  options: Pick<DeathDeclareOptions, "logger">,
-): Promise<void> {
-  try {
-    const jobs = await enqueueCorpseTasks(db, gameId);
-    if (jobs.length > 0) {
-      options.logger?.info("收尾作业已入队", { gameId, count: jobs.length });
-    }
-  } catch (error) {
-    options.logger?.warn("收尾作业入队失败", error);
-  }
 }

@@ -151,9 +151,9 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     // 修士 HP 10、一刀 3：第一刀不死，第二刀才触发宣布与收尾。
     await playerStrike(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" });
     const hit = await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
-    expect(declaredNames(hit.death ?? [])).toEqual(["提灯修士"]);
-    expect(hit.death?.[0]?.settlement?.dropped).toEqual(["浸血的灰袍碎片"]);
-    expect(failureReasons(hit.death ?? [], "drop")).toEqual([]);
+    expect(declaredNames(hit.deaths ?? [])).toEqual(["提灯修士"]);
+    expect(hit.deaths?.[0]?.settlement?.dropped).toEqual(["浸血的灰袍碎片"]);
+    expect(failureReasons(hit.deaths ?? [], "drop")).toEqual([]);
     // 掉落是旁路：宪法就是死者自己的，不再另有一份职能文本；任务提示词只放本轮事实。
     expect(
       service.systemPrompts.some(
@@ -226,11 +226,11 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       drop: null,
     });
 
-    expect(declaredNames(hit.death ?? [])).toEqual(["提灯修士"]);
+    expect(declaredNames(hit.deaths ?? [])).toEqual(["提灯修士"]);
     // 收尾照跑：有收尾段，掉落为空不算失败。
-    expect(hit.death?.[0]?.settlement?.dropped).toEqual([]);
-    expect(failureReasons(hit.death ?? [], "drop")).toEqual([]);
-    expect(failureReasons(hit.death ?? [], "appearance")).toEqual([]);
+    expect(hit.deaths?.[0]?.settlement?.dropped).toEqual([]);
+    expect(failureReasons(hit.deaths ?? [], "drop")).toEqual([]);
+    expect(failureReasons(hit.deaths ?? [], "appearance")).toEqual([]);
     // 掉落那一步没有调模型。
     expect(service.inputs.some((input) => input.includes("尸体掉落"))).toBe(false);
 
@@ -296,9 +296,9 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     // 修士 HP 10、一刀 3：第一刀不死，第二刀才触发宣布与收尾。
     await playerStrike(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" });
     const hit = await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
-    expect(declaredNames(hit.death ?? [])).toEqual(["提灯修士"]);
-    expect(hit.death?.[0]?.settlement?.dropped).toEqual([]);
-    expect(failureReasons(hit.death ?? [], "drop")).toEqual([
+    expect(declaredNames(hit.deaths ?? [])).toEqual(["提灯修士"]);
+    expect(hit.deaths?.[0]?.settlement?.dropped).toEqual([]);
+    expect(failureReasons(hit.deaths ?? [], "drop")).toEqual([
       { actorName: "提灯修士", reason: expect.any(String) },
     ]);
 

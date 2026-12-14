@@ -15,6 +15,7 @@ import { z } from "zod";
 import type { Database } from "../db/pool";
 import type { TurnStepReporter } from "../game";
 import { findActorByName, findStage, GameError, getGameMeta, getGameStateSlice } from "../game";
+import type { ProbeResult } from "../game/agents/probe";
 import { listGameRefsByIds } from "../game/persistence/games";
 import {
   type PlayerTurnRequest,
@@ -36,6 +37,7 @@ import {
 import { APPEARANCE_JOB, appearanceJobDefinition } from "./appearance-jobs";
 import { cancelWindow } from "./cancel";
 import { CORPSE_JOB, corpseJobDefinition } from "./deaths";
+import { type CompactReadout, compactJobDefinition, probeJobDefinition } from "./inspect-jobs";
 import {
   advanceAgentTurns,
   advanceStage,
@@ -133,6 +135,10 @@ export type TurnJobResult = {
   memoriesRead?: number;
   /** 故事总结读过事件流没有；只有 `game.story` 填。 */
   eventsRead?: boolean;
+  /** 探针的回答；只有 `game.probe` 填。 */
+  probe?: ProbeResult;
+  /** 记忆压缩的逐条读数；只有 `game.compact` 填。摘要留在记忆里。 */
+  compacted?: CompactReadout[];
 };
 
 export type TurnJobDeps = {
@@ -152,7 +158,9 @@ export function createTurnJobRegistry(deps: TurnJobDeps): JobRegistry {
     .register(world)
     .register(corpseJobDefinition(deps))
     .register(appearanceJobDefinition(deps))
-    .register(storyJobDefinition(deps));
+    .register(storyJobDefinition(deps))
+    .register(probeJobDefinition(deps))
+    .register(compactJobDefinition(deps));
 }
 
 /**

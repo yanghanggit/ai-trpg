@@ -319,7 +319,7 @@ export type ActorTurnOutput = {
   stage?: { id: string; name: string };
   state: GameStateSlice;
   messageCursor: number;
-  death?: DeathReport[];
+  deaths?: DeathReport[];
   /** 台词被审核挡下的那部分：`plan` 里已经没有它们。只有玩家提交的回合会填。 */
   dialogueBlocked?: ActorTurnResult["dialogueBlocked"];
   /** 结算后的增量缺口：落账已成，缺的是哪一段。 */

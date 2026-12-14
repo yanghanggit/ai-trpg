@@ -497,9 +497,9 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
       new FailingAppearanceService(),
     );
     expect(result.ok).toBe(true);
-    expect(declaredNames(result.death ?? [])).toEqual(["提灯修士"]);
-    expect(failureReasons(result.death ?? [], "announce")).toEqual([]);
-    expect(failureReasons(result.death ?? [], "appearance")).toEqual([
+    expect(declaredNames(result.deaths ?? [])).toEqual(["提灯修士"]);
+    expect(failureReasons(result.deaths ?? [], "announce")).toEqual([]);
+    expect(failureReasons(result.deaths ?? [], "appearance")).toEqual([
       { actorName: "提灯修士", reason: expect.any(String) },
     ]);
 

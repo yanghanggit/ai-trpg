@@ -8,6 +8,7 @@
 import { z } from "zod";
 import type { TurnJobResult, TurnJobView } from "../../game-ops/turn-jobs";
 import { JOB_STATUSES, type JobProgress } from "../../jobs/types";
+import { gameProbeSchema } from "./memory";
 
 const jobProgressSchema = z
   .object({
@@ -38,6 +39,23 @@ const turnJobResultSchema = z
         appearance: z.string().optional(),
         deathScan: z.string().optional(),
       })
+      .optional(),
+    /** 探针的回答；只有 `game.probe` 填。 */
+    probe: gameProbeSchema.optional(),
+    /** 记忆压缩的逐条读数；只有 `game.compact` 填。 */
+    compacted: z
+      .array(
+        z.object({
+          ownerType: z.enum(["actor", "stage", "world"]),
+          ownerName: z.string(),
+          skipped: z.boolean(),
+          reason: z.string().optional(),
+          contextUsageRatio: z.number(),
+          beforeMessages: z.number(),
+          afterMessages: z.number(),
+          pinnedCount: z.number().optional(),
+        }),
+      )
       .optional(),
     /** 故事总结落盘的位置与读数；其它作业不填。 */
     path: z.string().optional(),
