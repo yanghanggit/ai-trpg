@@ -7,8 +7,8 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   createGame,
-  dropCorpseMaterials,
   getGameState,
+  inferCorpseDrops,
   parseDrops,
   playerLoot,
   playerStrike,
@@ -16,6 +16,7 @@ import {
   takeActorControl,
 } from "../src/game";
 import { loadAgentMemory } from "../src/game/memory";
+import { addActorMaterials } from "../src/game/persistence/items";
 import { settleDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { declaredNames, failureReasons, strike } from "./death-report";
@@ -240,27 +241,26 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(corpse?.items.filter((item) => item.kind === "material")).toEqual([]);
   });
 
-  it("同名材料再掉一次只增加数量，不加新行", async () => {
+  it("同名材料并进已有行，按数量堆叠", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "掉落合并测试局",
       world: TEST_WORLD,
     });
-    const dropped = [{ name: "灰烬骨片", description: "碎得只剩边角。", count: 1 }];
-    const first = await dropCorpseMaterials(handle.db, created.game.slug, "提灯修士", {
-      service: new MaterialDropService(dropped),
-    });
-    expect(first.dropped).toEqual(["灰烬骨片"]);
-
-    const second = await dropCorpseMaterials(handle.db, created.game.slug, "提灯修士", {
-      service: new MaterialDropService(dropped),
-    });
-    expect(second.dropped).toEqual(["灰烬骨片"]);
-
     const monk = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    const rows = monk?.items.filter((item) => item.name === "灰烬骨片") ?? [];
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    const dropped = [{ name: "灰烬骨片", description: "碎得只剩边角。", count: 1 }];
+    await addActorMaterials(handle.db, created.game.id, monk.id, monk.name, dropped);
+    await addActorMaterials(handle.db, created.game.id, monk.id, monk.name, dropped);
+
+    const after = (await getGameState(handle.db, created.game.slug)).world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    const rows = after?.items.filter((item) => item.name === "灰烬骨片") ?? [];
     expect(rows).toHaveLength(1);
     expect(rows[0]?.count).toBe(2);
   });
@@ -271,11 +271,11 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       name: "无掉落测试局",
       world: TEST_WORLD,
     });
-    const result = await dropCorpseMaterials(handle.db, created.game.slug, "提灯修士", {
+    const result = await inferCorpseDrops(handle.db, created.game.slug, "提灯修士", {
       service: new MaterialDropService([]),
     });
     expect(result.ok).toBe(true);
-    expect(result.dropped).toEqual([]);
+    expect(result.items).toEqual([]);
     const monk = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");

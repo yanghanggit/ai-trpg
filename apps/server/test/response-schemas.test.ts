@@ -22,6 +22,7 @@ describe("corpse settlement schemas", () => {
     triggerActionIndex: 3,
     cause: "strike",
     status: "failed",
+    droppedAt: "2026-01-01T00:00:00.000Z",
     finishedAt: "2026-01-01T00:00:00.000Z",
     error: "条件没写成",
     createdAt: "2026-01-01T00:00:00.000Z",
@@ -40,6 +41,7 @@ describe("corpse settlement schemas", () => {
       triggerOrderId: null,
       triggerActionIndex: null,
       cause: null,
+      droppedAt: null,
       finishedAt: null,
       error: null,
     };

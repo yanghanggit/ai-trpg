@@ -11,7 +11,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { actors } from "../src/db/schema";
+import { actors, corpseTasks } from "../src/db/schema";
 import {
   createGame,
   getGameState,
@@ -189,6 +189,34 @@ class FailingCorpseAppearanceService implements ChatCompletionService {
   }
 }
 
+const DROPPED = [{ name: "灰烬骨片", description: "碎得只剩边角。", count: 1 }];
+
+/** 条件、外观、掉落都正常提交；掉落固定交一件骨片。 */
+class DroppingService implements ChatCompletionService {
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    const toolName = (request.tools ?? [])[0]?.function.name;
+    const args =
+      toolName === "submit_condition"
+        ? { condition: "仰面倒在石阶上。" }
+        : toolName === "drop_materials"
+          ? { items: DROPPED }
+          : { appearance: "他倒在石阶上，斗篷翻到一侧。" };
+    const toolCalls = [
+      {
+        id: toolName ?? "call",
+        type: "function" as const,
+        function: { name: toolName ?? "submit_appearance", arguments: JSON.stringify(args) },
+      },
+    ];
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "", toolCalls },
+      finishReason: "tool_calls",
+      toolCalls,
+    });
+  }
+}
+
 describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
   let handle: DatabaseHandle;
 
@@ -284,6 +312,47 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
     expect(corpse?.appearance.text).toContain("倒");
+  });
+
+  it("掉落写过之后再补跑，不再写一份", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "掉落幂等测试局",
+      world: TEST_WORLD,
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const monk = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
+
+    const service = new DroppingService();
+    const first = await settleDeaths(handle.db, created.game.slug, { service });
+    expect(first.deaths[0]?.settlement?.dropped).toEqual(["灰烬骨片"]);
+    const [task] = await listCorpseTasks(handle.db, created.game.id);
+    expect(task?.droppedAt).toEqual(expect.any(String));
+    expect(task?.status).toBe("done");
+
+    // 模拟「材料已写、标终态前中断」：任务退回待收尾，掉落标记留着。
+    await handle.db
+      .update(corpseTasks)
+      .set({ status: "pending", finishedAt: null, error: null })
+      .where(eq(corpseTasks.id, task?.id as string));
+
+    const again = await settleDeaths(handle.db, created.game.slug, { service });
+    expect(again.repaired).toEqual(["提灯修士"]);
+    // 掉落那一步跳过了：本次没有产物，背包里也只有第一份。
+    const [settled] = await listCorpseTasks(handle.db, created.game.id);
+    expect(settled?.status).toBe("done");
+    const corpse = (await getGameState(handle.db, created.game.slug)).world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    const rows = corpse?.items.filter((item) => item.name === "灰烬骨片") ?? [];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.count).toBe(1);
   });
 
   it("条件没写成时，尸体外观用引擎的死亡陈述兜底", async () => {

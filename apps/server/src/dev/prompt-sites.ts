@@ -108,14 +108,11 @@ export const PROMPT_SITES: Record<PromptSiteKey, PromptSite> = {
     consumer: `${AGENT}/effect-settlement/run.ts:settleAgentStatusEffects`,
   },
   bypass: {
-    consumers: [
-      `${AGENT}/corpse/run.ts:inferCondition`,
-      `${AGENT}/drop/run.ts:dropCorpseMaterials`,
-    ],
+    consumers: [`${AGENT}/corpse/run.ts:inferCondition`, `${AGENT}/drop/run.ts:inferCorpseDrops`],
     tasks: [
       {
         task: `${AGENT}/drop/input.ts:buildDropInput`,
-        builtAt: `${AGENT}/drop/run.ts:dropCorpseMaterials`,
+        builtAt: `${AGENT}/drop/run.ts:inferCorpseDrops`,
         tools: `${AGENT}/drop/tool.ts`,
       },
       {

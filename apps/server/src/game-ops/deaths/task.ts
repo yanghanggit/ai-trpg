@@ -1,14 +1,19 @@
 import type { Database } from "../../db/pool";
 import { type TraceContext, traceEvent } from "../../debug/trace";
 import {
+  bumpGameVersion,
   type CorpseTaskState,
   type DropBehavior,
   type DropOptions,
   describeError,
-  dropCorpseMaterials,
+  GameError,
+  inferCorpseDrops,
+  lockGameRow,
+  markCorpseTaskDropped,
   markCorpseTaskFinished,
   settleCorpse,
 } from "../../game";
+import { addActorMaterials, type MaterialDrop } from "../../game/persistence/items";
 import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
 import {
@@ -23,7 +28,7 @@ export type CorpseTaskOptions = {
   service: ChatCompletionService;
   logger?: Logger;
   trace?: TraceContext;
-  /** 掉落实现；不给用 `dropCorpseMaterials`，`null` 关掉。 */
+  /** 掉落判定；不给用 `inferCorpseDrops`，`null` 关掉。 */
   drop?: DropBehavior | null;
 };
 
@@ -41,7 +46,7 @@ export async function settleCorpseTask(
   task: CorpseTaskState,
   options: CorpseTaskOptions,
 ): Promise<SettledCorpse> {
-  const settlement = await settleCorpsePhases(db, gameId, task.actorName, task.cause, options);
+  const settlement = await settleCorpsePhases(db, gameId, task, options);
   const error = corpseFailureText(settlement);
   await markCorpseTaskFinished(db, task.id, { error });
   return { settlement, error };
@@ -69,10 +74,11 @@ export async function settleDeclaredDeaths(
 async function settleCorpsePhases(
   db: Database,
   gameId: string,
-  actorName: string,
-  cause: string | null,
-  options: CorpseTaskOptions & { service: ChatCompletionService },
+  task: CorpseTaskState,
+  options: CorpseTaskOptions,
 ): Promise<CorpseSettlement> {
+  const actorName = task.actorName;
+  const cause = task.cause;
   const settlement: CorpseSettlement = { dropped: [] };
   const subPhase = {
     service: options.service,
@@ -101,25 +107,64 @@ async function settleCorpsePhases(
     await reportPhase(options.trace, "appearance", actorName, settlement.corpseAppearanceFailure);
   }
 
-  const drop = options.drop === undefined ? dropCorpseMaterials : options.drop;
-  if (drop === null) {
+  const drop = options.drop === undefined ? inferCorpseDrops : options.drop;
+  // `droppedAt` 已写：这一步做过了，补跑不再重写背包。
+  if (drop === null || task.droppedAt !== null) {
     return settlement;
   }
   try {
     const outcome = await drop(db, gameId, actorName, dropOptionsOf(subPhase));
-    settlement.dropped = outcome.dropped;
-    const failure = outcome.ok ? undefined : (outcome.reason ?? "未生成掉落");
-    if (failure !== undefined) {
+    if (!outcome.ok) {
+      const failure = outcome.reason ?? "未生成掉落";
       settlement.dropFailure = failure;
       options.logger?.warn(`尸体掉落失败: ${actorName}（${failure}）`);
+      await reportPhase(options.trace, "drop", actorName, failure);
+      return settlement;
     }
-    await reportPhase(options.trace, "drop", actorName, failure, { items: outcome.dropped });
+    const written = await writeDrops(db, gameId, task, outcome.items);
+    if (written === null) {
+      // 别人已经写过：这一次什么都不做，也不算失败。
+      await reportPhase(options.trace, "drop", actorName, undefined, { items: [] });
+      return settlement;
+    }
+    settlement.dropped = written;
+    await reportPhase(options.trace, "drop", actorName, undefined, { items: written });
   } catch (error) {
     settlement.dropFailure = describeError(error);
     options.logger?.warn(`尸体掉落失败: ${actorName}（${settlement.dropFailure}）`, error);
     await reportPhase(options.trace, "drop", actorName, settlement.dropFailure);
   }
   return settlement;
+}
+
+/**
+ * 写掉落：材料、版本号与「掉落已写」的标记在同一个事务里。
+ *
+ * 返回写进去的材料名；标记已被别人抢走时返回 null（不进任何东西）。
+ */
+async function writeDrops(
+  db: Database,
+  gameId: string,
+  task: CorpseTaskState,
+  items: readonly MaterialDrop[],
+): Promise<string[] | null> {
+  const now = new Date();
+  return db.transaction(async (tx) => {
+    // 推理期间游戏可能已经结束，落账前再确认一次。
+    const game = await lockGameRow(tx, gameId);
+    if (!game) {
+      throw new GameError("not_found", `游戏不存在: ${gameId}`);
+    }
+    if (game.status !== "active") {
+      throw new GameError("invalid_state", `游戏已结束，不能掉落材料: ${game.status}`);
+    }
+    if (!(await markCorpseTaskDropped(tx, task.id, now))) {
+      return null;
+    }
+    const { written } = await addActorMaterials(tx, gameId, task.actorId, task.actorName, items);
+    await bumpGameVersion(tx, gameId, now);
+    return written;
+  });
 }
 
 /** 子阶段结果进轨迹：`ok` 只代表确实落了账。 */

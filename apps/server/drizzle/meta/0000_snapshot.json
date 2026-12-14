@@ -1,5 +1,5 @@
 {
-  "id": "13a5e1f0-7229-477b-9a6c-09c420b2dbe5",
+  "id": "b21d0e35-d7b7-4784-a77a-f95c0503f3f3",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1332,6 +1332,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'pending'"
+        },
+        "dropped_at": {
+          "name": "dropped_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "finished_at": {
           "name": "finished_at",

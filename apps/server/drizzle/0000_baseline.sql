@@ -135,6 +135,7 @@ CREATE TABLE "corpse_tasks" (
 	"trigger_action_index" integer,
 	"cause" text,
 	"status" text DEFAULT 'pending' NOT NULL,
+	"dropped_at" timestamp with time zone,
 	"finished_at" timestamp with time zone,
 	"error" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,

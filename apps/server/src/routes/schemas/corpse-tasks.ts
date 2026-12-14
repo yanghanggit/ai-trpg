@@ -15,6 +15,8 @@ export const corpseTaskSchema = z
     triggerActionIndex: z.number().nullable(),
     cause: z.string().nullable(),
     status: z.enum(["pending", "done", "failed"]),
+    /** 掉落写进背包的时刻；补跑按它跳过掉落。 */
+    droppedAt: z.string().nullable(),
     finishedAt: z.string().nullable(),
     error: z.string().nullable(),
     createdAt: z.string(),

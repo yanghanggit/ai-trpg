@@ -39,7 +39,7 @@
 | 世界职能 | `agents/dialogue-audit` | 一句玩家台词能不能进入这个世界 |
 | 旁路 | `agents/corpse` | 借死者记忆写出非穿戴的可见状态（一段文字），再按它渲染尸体外观 |
 | 无状态渲染 | `agents/appearance` | 按公式渲染可见外观（活人 / 尸体同一条路径），写回实体；渲染器可替换，默认 LLM |
-| 旁路 | `agents/drop` | 借死者记忆生成尸体留下的材料，写进尸体背包 |
+| 旁路 | `agents/drop` | 借死者记忆判定尸体留下哪些材料，交给编排写入 |
 | 旁路 | `agents/probe` | 借 actor / stage 记忆只读回答，只回调用方 |
 | 框架工具 | `name-audit` | 检查 actor 记忆里的真名泄漏，无 LLM |
 

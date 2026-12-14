@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { actors, corpseTasks } from "../../db/schema";
 import type { CorpseTaskState } from "../kernel/types";
 import type { Executor } from "./rows";
@@ -39,6 +39,7 @@ export function corpseTaskState(row: CorpseTaskRow): CorpseTaskState {
     triggerActionIndex: row.triggerActionIndex,
     cause: row.cause,
     status: row.status,
+    droppedAt: row.droppedAt === null ? null : row.droppedAt.toISOString(),
     finishedAt: row.finishedAt === null ? null : row.finishedAt.toISOString(),
     error: row.error,
     createdAt: row.createdAt.toISOString(),
@@ -137,6 +138,24 @@ export async function ensureCorpseTask(
     }
     throw error;
   }
+}
+
+/**
+ * 认领「掉落已经写过」：命中返回 true。
+ *
+ * 与材料同一次事务：补跑据此跳过掉落，不会重复写进背包。
+ */
+export async function markCorpseTaskDropped(
+  executor: Executor,
+  taskId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const claimed = await executor
+    .update(corpseTasks)
+    .set({ droppedAt: now, updatedAt: now })
+    .where(and(eq(corpseTasks.id, taskId), isNull(corpseTasks.droppedAt)))
+    .returning({ id: corpseTasks.id });
+  return claimed.length > 0;
 }
 
 /**
