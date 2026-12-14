@@ -1,12 +1,12 @@
 /**
  * 作业的线上契约：`JobView` 的逐个字段。
  *
- * 形状的源在 `game-ops/turn-jobs` 与 `jobs/types`，这里只负责序列化与文档；
+ * 形状的源在 `game-ops/jobs` 与 `jobs/types`，这里只负责序列化与文档；
  * `satisfies` 让引擎加字段或改可空性时这里编译不过，而不是等客户端拿到一个它不认识的 JSON。
  */
 
 import { z } from "zod";
-import type { JobResult, JobView } from "../../game-ops/turn-jobs";
+import type { JobResult, JobView } from "../../game-ops/jobs";
 import { JOB_STATUSES, type JobProgress } from "../../jobs/types";
 import { gameProbeSchema } from "./memory";
 
