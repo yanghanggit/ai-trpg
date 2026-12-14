@@ -45,6 +45,8 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     return new JobWorker({
       store,
       registry,
+      // 这个文件的作业都落在同一条队列里；不传就由注册表推，空注册表推不出东西。
+      queues: ["jobs-worker-test"],
       staleAfterMs: 0,
       pollIntervalMs: 20,
       logger: silentLogger,
@@ -87,6 +89,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     const contexts: JobContext[] = [];
     const echo = defineJob({
       name: "test.echo",
+      queue: "jobs-worker-test",
       payload: z.object({ value: z.string() }),
       run: async ({ value }, context) => {
         contexts.push(context);
@@ -118,6 +121,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     const registry = new JobRegistry();
     const failing = defineJob({
       name: "test.fail",
+      queue: "jobs-worker-test",
       payload: z.object({}),
       run: () => {
         throw new Error("boom");
@@ -148,6 +152,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     const registry = new JobRegistry();
     const nonRetryable = defineJob({
       name: "test.non-retryable",
+      queue: "jobs-worker-test",
       payload: z.object({}),
       run: () => {
         throw new NonRetryableJobError("stop");
@@ -170,7 +175,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     const unknown = await store.enqueue({
       kind: "test.missing",
       payload: {},
-      queue: "default",
+      queue: "jobs-worker-test",
     });
     await makeWorker(registry).runOnce();
     expect(await store.getRecord(unknown.jobId)).toMatchObject({
@@ -181,6 +186,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
 
     const echo = defineJob({
       name: "test.echo",
+      queue: "jobs-worker-test",
       payload: z.object({ value: z.string() }),
       run: ({ value }) => value,
     });
@@ -188,6 +194,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     const invalid = await store.enqueue({
       kind: "test.echo",
       payload: { value: 1 },
+      queue: "jobs-worker-test",
       maxAttempts: 3,
     });
     await makeWorker(registry).runOnce();
@@ -202,11 +209,13 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     const registry = new JobRegistry();
     const echo = defineJob({
       name: "test.echo",
+      queue: "jobs-worker-test",
       payload: z.object({ value: z.string() }),
       run: ({ value }) => value,
     });
     const failing = defineJob({
       name: "test.fail",
+      queue: "jobs-worker-test",
       payload: z.object({}),
       run: () => {
         throw new Error("failed");
@@ -238,6 +247,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     const registry = new JobRegistry().register(
       defineJob({
         name: "test.block",
+        queue: "jobs-worker-test",
         payload: z.object({}),
         run: async (_payload, context) => {
           started.push(context.jobId);
@@ -261,8 +271,16 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
       logger: silentLogger,
     });
     const running = worker.start();
-    const first = await store.enqueue({ kind: "test.block", payload: {} });
-    const second = await store.enqueue({ kind: "test.block", payload: {} });
+    const first = await store.enqueue({
+      kind: "test.block",
+      payload: {},
+      queue: "jobs-worker-test",
+    });
+    const second = await store.enqueue({
+      kind: "test.block",
+      payload: {},
+      queue: "jobs-worker-test",
+    });
 
     // 两个都被领走再撤。
     for (let attempt = 0; attempt < 200 && started.length < 2; attempt += 1) {
@@ -296,6 +314,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     const registry = new JobRegistry().register(
       defineJob({
         name: "test.checkpoint",
+        queue: "jobs-worker-test",
         payload: z.object({}),
         run: async (_payload, context) => {
           releaseStarted();
@@ -319,7 +338,11 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
       logger: silentLogger,
     });
     const running = worker.start();
-    const job = await store.enqueue({ kind: "test.checkpoint", payload: {} });
+    const job = await store.enqueue({
+      kind: "test.checkpoint",
+      payload: {},
+      queue: "jobs-worker-test",
+    });
     await started;
     await store.requestCancel(job.jobId);
     goReleased();
@@ -335,6 +358,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     const registry = new JobRegistry().register(
       defineJob({
         name: "test.slow",
+        queue: "jobs-worker-test",
         payload: z.object({}),
         run: async () => {
           await delay(1_400);
@@ -351,7 +375,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
       staleAfterMs: 3_000,
       logger: silentLogger,
     });
-    const job = await store.enqueue({ kind: "test.slow", payload: {} });
+    const job = await store.enqueue({ kind: "test.slow", payload: {}, queue: "jobs-worker-test" });
     const running = worker.start();
 
     for (let attempt = 0; attempt < 100; attempt += 1) {
@@ -374,6 +398,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     const registry = new JobRegistry();
     const echo = defineJob({
       name: "test.echo",
+      queue: "jobs-worker-test",
       payload: z.object({ value: z.string() }),
       run: ({ value }) => value,
     });

@@ -64,11 +64,13 @@ async function main(): Promise<void> {
 
   const echo = defineJob({
     name: "smoke.echo",
+    queue: "smoke",
     payload: z.object({ value: z.string() }),
     run: ({ value }) => ({ echo: value }),
   });
   const failOnce = defineJob({
     name: "smoke.fail-once",
+    queue: "smoke",
     payload: z.object({}),
     run: (_payload, context) => {
       const attempt = (failOnceAttempts.get(context.jobId) ?? 0) + 1;
@@ -82,6 +84,7 @@ async function main(): Promise<void> {
   });
   const alwaysFail = defineJob({
     name: "smoke.always-fail",
+    queue: "smoke",
     payload: z.object({}),
     run: () => {
       throw new Error("always fail");
@@ -90,6 +93,7 @@ async function main(): Promise<void> {
   });
   const nonRetryable = defineJob({
     name: "smoke.non-retryable",
+    queue: "smoke",
     payload: z.object({}),
     run: () => {
       throw new NonRetryableJobError("do not retry");

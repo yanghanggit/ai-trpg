@@ -5,8 +5,8 @@
  */
 export {
   isTerminalJob,
+  type Job,
+  JobFailure,
   outcomeOf,
-  type TurnJob,
-  TurnJobFailure,
   type TurnOutcome,
 } from "@ai-trpg/api-client";

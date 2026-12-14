@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionOrder } from "../action-order/useActionOrder";
 import { type AdvancePort, advanceAfterPlayer, advanceEach, stageOfActor } from "./advance";
 import type { TurnRequest } from "./api";
-import { type TurnJob, TurnJobFailure } from "./turnJob";
+import { type Job, JobFailure } from "./turnJob";
 
 type SlotOptions = {
   control?: "agent" | "player";
@@ -110,15 +110,15 @@ function makePort(script: {
         script.states.push(script.onTurn(request));
       }
       if (script.needsStage === false && request.kind === "agent") {
-        return { jobId: "job-1", result: { ok: true, needsStage: false } } as TurnJob;
+        return { jobId: "job-1", result: { ok: true, needsStage: false } } as Job;
       }
       if (script.expressStage !== undefined && request.kind === "agent") {
         return {
           jobId: "job-1",
           result: { ok: true, needsStage: true, stage: script.expressStage },
-        } as TurnJob;
+        } as Job;
       }
-      return { jobId: "job-1" } as TurnJob;
+      return { jobId: "job-1" } as Job;
     },
     runPass: async (actors) => {
       passes.push([...actors]);
@@ -289,9 +289,9 @@ describe("advanceEach", () => {
         attempt += 1;
         if (attempt === 1) {
           // 服务端给的是独立错误码 stale_view，客户端按码分支。
-          throw new TurnJobFailure("stale_view", "视图已过期: 读到的是 version 3，当前 4");
+          throw new JobFailure("stale_view", "视图已过期: 读到的是 version 3，当前 4");
         }
-        return { jobId: "job-1" } as TurnJob;
+        return { jobId: "job-1" } as Job;
       },
       runPass: async () => undefined,
     };
@@ -309,7 +309,7 @@ describe("advanceEach", () => {
     const failing: AdvancePort = {
       ...port,
       runTurn: async () => {
-        throw new TurnJobFailure("invalid_state", "这一局已有回合在跑");
+        throw new JobFailure("invalid_state", "这一局已有回合在跑");
       },
     };
     await expect(advanceEach(failing)).rejects.toThrow("已有回合在跑");

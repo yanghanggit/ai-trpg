@@ -1,4 +1,4 @@
-import { ApiError, TurnJobFailure } from "@ai-trpg/api-client";
+import { ApiError, JobFailure } from "@ai-trpg/api-client";
 
 /** 一次请求 / 回合失败：玩家能读的一句话，加上它属于哪一类。 */
 export type ApiFailure = {
@@ -26,7 +26,7 @@ export function describeApiFailure(error: unknown): ApiFailure {
     return { message, kind: kindOfStatus(error.status) };
   }
 
-  if (error instanceof TurnJobFailure) {
+  if (error instanceof JobFailure) {
     return { message: error.message, kind: "unavailable" };
   }
 

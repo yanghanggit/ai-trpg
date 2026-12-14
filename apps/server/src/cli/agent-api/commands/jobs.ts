@@ -10,7 +10,7 @@ import { z } from "zod";
 import { gameOption, optionalOption, requiredOption } from "../../args";
 import { note } from "../../io";
 import { addApiCommand } from "../command";
-import { cancelTurnJob, listTurnJobs, watchTurnJobs } from "../jobs";
+import { cancelJob, listJobs, watchJobs } from "../jobs";
 
 const GROUP = "作业";
 
@@ -45,7 +45,7 @@ export function registerJobCommands(program: Command): void {
     schema: listInput,
     run: async (input, client) => ({
       game: input.game,
-      jobs: await listTurnJobs(client, input.game, {
+      jobs: await listJobs(client, input.game, {
         ...(input.status === undefined ? {} : { status: input.status }),
         ...(input.updatedSince === undefined ? {} : { updatedSince: input.updatedSince }),
         ...(input.limit === undefined ? {} : { limit: input.limit }),
@@ -59,7 +59,7 @@ export function registerJobCommands(program: Command): void {
     summary: "取消一个回合：排队中的当场撤，执行中的在下一个检查点停",
     options: [gameOption(), requiredOption("--job <jobId>", "作业 id")],
     schema: jobInput,
-    run: async (input, client) => await cancelTurnJob(client, input.game, input.job),
+    run: async (input, client) => await cancelJob(client, input.game, input.job),
   });
 
   addApiCommand(program, {
@@ -75,7 +75,7 @@ export function registerJobCommands(program: Command): void {
       // 每条事件一行 JSON（JSONL），最后再给一份汇总信封。
       const seen = new Set<string>();
       note(`订阅第 ${input.game} 局：每条事件一行 JSON，Ctrl-C 结束`);
-      const ended = await watchTurnJobs(client, input.game, {
+      const ended = await watchJobs(client, input.game, {
         ...(input.since === undefined ? {} : { since: input.since }),
         onOpen: () => note("已连接"),
         onJob: (job) => {

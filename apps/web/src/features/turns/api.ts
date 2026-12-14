@@ -1,7 +1,7 @@
 import type { TurnRequest } from "@ai-trpg/api-client";
-import { unwrap, waitForTurnJob } from "@ai-trpg/api-client";
+import { unwrap, waitForJob } from "@ai-trpg/api-client";
 import { api } from "../../api/client";
-import type { TurnJob } from "./turnJob";
+import type { Job } from "./turnJob";
 
 export type {
   PlayerAction,
@@ -18,7 +18,7 @@ function versionOf(expectedVersion: number | undefined): { expectedVersion?: num
  *
  * 入队成功不代表回合发生过——结果只认作业终态，所以这里只回作业，不回世界状态。
  */
-export async function enqueueTurn(game: string, request: TurnRequest): Promise<TurnJob> {
+export async function enqueueTurn(game: string, request: TurnRequest): Promise<Job> {
   switch (request.kind) {
     case "agent":
       return unwrap(
@@ -52,7 +52,7 @@ export async function enqueueTurn(game: string, request: TurnRequest): Promise<T
 }
 
 /** 读一条作业；轮询用的就是它。 */
-export async function fetchTurnJob(game: string, jobId: string): Promise<TurnJob> {
+export async function fetchTurnJob(game: string, jobId: string): Promise<Job> {
   return unwrap(
     await api.GET("/api/v1/games/{game}/jobs/{job}", {
       params: { path: { game, job: jobId } },
@@ -75,7 +75,7 @@ export async function removeActionOrder(game: string, orderId: string): Promise<
 }
 
 /** 这一局的活跃作业：重载后靠它接上「正在跑的那一个」。 */
-export async function fetchActiveTurnJobs(game: string): Promise<TurnJob[]> {
+export async function fetchActiveTurnJobs(game: string): Promise<Job[]> {
   return unwrap(
     await api.GET("/api/v1/games/{game}/jobs", {
       params: { path: { game }, query: { status: "active" } },
@@ -96,5 +96,5 @@ export async function passTurn(game: string, actors: readonly string[]): Promise
       body: { actors: [...actors] },
     }),
   );
-  await Promise.all(jobs.map((job) => waitForTurnJob(job, (jobId) => fetchTurnJob(game, jobId))));
+  await Promise.all(jobs.map((job) => waitForJob(job, (jobId) => fetchTurnJob(game, jobId))));
 }

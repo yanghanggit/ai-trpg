@@ -4,7 +4,7 @@ import { api } from "../../api/client";
 import { useAutoRefreshInterval } from "../autoRefresh";
 
 /** 线上契约里的作业行与总览行；这里只读生成类型，不另抄一份字段。 */
-export type JobView = components["schemas"]["TurnJob"];
+export type JobView = components["schemas"]["Job"];
 export type JobOverviewEntry = components["schemas"]["JobOverviewEntry"];
 
 /**

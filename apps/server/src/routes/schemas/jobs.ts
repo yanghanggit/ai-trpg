@@ -1,12 +1,12 @@
 /**
- * 回合作业的线上契约：`TurnJobView` 的逐个字段。
+ * 作业的线上契约：`JobView` 的逐个字段。
  *
  * 形状的源在 `game-ops/turn-jobs` 与 `jobs/types`，这里只负责序列化与文档；
  * `satisfies` 让引擎加字段或改可空性时这里编译不过，而不是等客户端拿到一个它不认识的 JSON。
  */
 
 import { z } from "zod";
-import type { TurnJobResult, TurnJobView } from "../../game-ops/turn-jobs";
+import type { JobResult, JobView } from "../../game-ops/turn-jobs";
 import { JOB_STATUSES, type JobProgress } from "../../jobs/types";
 import { gameProbeSchema } from "./memory";
 
@@ -17,7 +17,7 @@ const jobProgressSchema = z
   })
   .meta({ id: "JobProgress" }) satisfies z.ZodType<JobProgress>;
 
-const turnJobResultSchema = z
+const jobResultSchema = z
   .object({
     ok: z.boolean(),
     messageCursor: z.number().optional(),
@@ -63,10 +63,10 @@ const turnJobResultSchema = z
     memoriesRead: z.number().optional(),
     eventsRead: z.boolean().optional(),
   })
-  .meta({ id: "TurnJobResult" }) satisfies z.ZodType<TurnJobResult>;
+  .meta({ id: "JobResult" }) satisfies z.ZodType<JobResult>;
 
 /** 一条作业：状态、失败原因与结果摘要；payload 与租约字段不外露。 */
-export const turnJobSchema = z
+export const jobSchema = z
   .object({
     jobId: z.string(),
     kind: z.string(),
@@ -85,15 +85,15 @@ export const turnJobSchema = z
     finishedAt: z.string().nullable(),
     createdAt: z.string(),
     updatedAt: z.string(),
-    result: turnJobResultSchema.nullable(),
+    result: jobResultSchema.nullable(),
   })
-  .meta({ id: "TurnJob" }) satisfies z.ZodType<TurnJobView>;
+  .meta({ id: "Job" }) satisfies z.ZodType<JobView>;
 
 /** 作业总览的一行：作业本身 + 它属于哪一局（局被删了就是 null）。 */
 export const jobOverviewEntrySchema = z
   .object({
     game: z.object({ id: z.string(), slug: z.string(), name: z.string() }).nullable(),
-    job: turnJobSchema,
+    job: jobSchema,
   })
   .meta({ id: "JobOverviewEntry" });
 

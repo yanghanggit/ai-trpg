@@ -1,5 +1,6 @@
 /**
- * 回合作业：一条回合一个作业，入队即返回，执行在 HTTP 请求之外。
+ * 回合作业：一条回合一个作业，入队即返回，执行在 HTTP 请求之外。注册表也在这里——
+ * 它连旁路作业（收尾、外观重推、故事总结、探针、压缩）一起登记，worker 只认注册过的 kind。
  *
  * 三个回合层（actor / stage / world 占位）与玩家动作共用一套 payload 契约。
  * actor 与 stage 共用一条 **舞台车道** 的串行键：同一舞台同一时刻只有一个回合在跑，
@@ -34,16 +35,10 @@ import {
   JobStore,
   toJsonValue,
 } from "../jobs";
-import { APPEARANCE_JOB, APPEARANCE_QUEUE, appearanceJobDefinition } from "./appearance-jobs";
+import { APPEARANCE_JOB, appearanceJobDefinition } from "./appearance-jobs";
 import { cancelWindow } from "./cancel";
-import { CORPSE_JOB, CORPSE_QUEUE, corpseJobDefinition } from "./deaths";
-import {
-  COMPACT_QUEUE,
-  type CompactReadout,
-  compactJobDefinition,
-  PROBE_QUEUE,
-  probeJobDefinition,
-} from "./inspect-jobs";
+import { CORPSE_JOB, corpseJobDefinition } from "./deaths";
+import { type CompactReadout, compactJobDefinition, probeJobDefinition } from "./inspect-jobs";
 import {
   advanceAgentTurns,
   advanceStage,
@@ -53,7 +48,7 @@ import {
   submitPlayerAction,
 } from "./play";
 import type { LlmServices, TurnServices } from "./services";
-import { STORY_QUEUE, storyJobDefinition } from "./story-jobs";
+import { storyJobDefinition } from "./story-jobs";
 
 /** 作业 kind：稳定标识，注册表按它分派，查询与轨迹按它筛。 */
 export const TURN_JOB = {
@@ -72,7 +67,7 @@ export const TURN_JOB = {
   appearance: APPEARANCE_JOB,
 } as const;
 
-/** 队列名：回合作业在这里排，worker 按它分流。 */
+/** 队列名：回合在这里排，worker 按它分流。 */
 export const TURN_QUEUE = "turns";
 
 const gameId = z.string().trim().min(1);
@@ -95,7 +90,7 @@ const passPayload = z.object({
 const worldPayload = z.object({ gameId, expectedVersion });
 
 /** 作业结果只放摘要：活状态与事件流由客户端重读，不塞进作业行。 */
-export type TurnJobResult = {
+export type JobResult = {
   ok: boolean;
   /** 回合结束时公共事件流里最大的序号；没有事件时为 0。 */
   messageCursor?: number;
@@ -147,28 +142,14 @@ export type TurnJobResult = {
   compacted?: CompactReadout[];
 };
 
-export type TurnJobDeps = {
+export type GameJobDeps = {
   db: () => Database;
   /** 每个作业取一次：worker 常驻，服务实例由调用方持有。 */
   services: () => TurnServices;
 };
 
-/**
- * 默认监听的队列：进程内 worker 与 `job:worker` 都读这一份。
- *
- * 新增作业要同时登记队列与 registry——worker 不认识未注册的 kind，会把作业直接标记失败。
- */
-export const JOB_QUEUES = [
-  TURN_QUEUE,
-  CORPSE_QUEUE,
-  APPEARANCE_QUEUE,
-  STORY_QUEUE,
-  PROBE_QUEUE,
-  COMPACT_QUEUE,
-] as const;
-
-/** 显式注册回合作业与收尾作业；worker 不认识未注册的 kind，直接标记失败。 */
-export function createTurnJobRegistry(deps: TurnJobDeps): JobRegistry {
+/** 显式注册全部局内作业；worker 不认识未注册的 kind，直接标记失败。 */
+export function createJobRegistry(deps: GameJobDeps): JobRegistry {
   const [agent, player, stage, pass, world] = turnJobDefinitions(deps);
   return new JobRegistry()
     .register(agent)
@@ -241,37 +222,42 @@ async function hasActiveStageTurns(db: Database, gameId: string): Promise<boolea
 }
 
 function turnJobDefinitions(
-  deps: TurnJobDeps,
+  deps: GameJobDeps,
 ): [
-  JobDefinition<z.infer<typeof agentPayload>, TurnJobResult>,
-  JobDefinition<z.infer<typeof playerPayload>, TurnJobResult>,
-  JobDefinition<z.infer<typeof stagePayload>, TurnJobResult>,
-  JobDefinition<z.infer<typeof passPayload>, TurnJobResult>,
-  JobDefinition<z.infer<typeof worldPayload>, TurnJobResult>,
+  JobDefinition<z.infer<typeof agentPayload>, JobResult>,
+  JobDefinition<z.infer<typeof playerPayload>, JobResult>,
+  JobDefinition<z.infer<typeof stagePayload>, JobResult>,
+  JobDefinition<z.infer<typeof passPayload>, JobResult>,
+  JobDefinition<z.infer<typeof worldPayload>, JobResult>,
 ] {
   return [
     defineJob({
       name: TURN_JOB.actorAgent,
+      queue: TURN_QUEUE,
       payload: agentPayload,
       run: (payload, context) => runAgentTurnJob(deps, payload, context),
     }),
     defineJob({
       name: TURN_JOB.actorPlayer,
+      queue: TURN_QUEUE,
       payload: playerPayload,
       run: (payload, context) => runPlayerTurnJob(deps, payload, context),
     }),
     defineJob({
       name: TURN_JOB.stage,
+      queue: TURN_QUEUE,
       payload: stagePayload,
       run: (payload, context) => runStageTurn(deps, payload, context),
     }),
     defineJob({
       name: TURN_JOB.pass,
+      queue: TURN_QUEUE,
       payload: passPayload,
       run: (payload, context) => runPassTurnJob(deps, payload, context),
     }),
     defineJob({
       name: TURN_JOB.world,
+      queue: TURN_QUEUE,
       payload: worldPayload,
       run: (payload, context) => runWorldRound(deps, payload, context),
     }),
@@ -279,10 +265,10 @@ function turnJobDefinitions(
 }
 
 async function runAgentTurnJob(
-  deps: TurnJobDeps,
+  deps: GameJobDeps,
   payload: z.infer<typeof agentPayload>,
   context: JobContext,
-): Promise<TurnJobResult> {
+): Promise<JobResult> {
   const db = deps.db();
   await assertExpectedVersion(db, payload.gameId, payload.expectedVersion);
   const guard = cancelGuard(context);
@@ -322,10 +308,10 @@ function turnOf(payload: z.infer<typeof playerPayload>): PlayerTurnRequest {
 }
 
 async function runPlayerTurnJob(
-  deps: TurnJobDeps,
+  deps: GameJobDeps,
   payload: z.infer<typeof playerPayload>,
   context: JobContext,
-): Promise<TurnJobResult> {
+): Promise<JobResult> {
   const db = deps.db();
   await assertExpectedVersion(db, payload.gameId, payload.expectedVersion);
   const guard = cancelGuard(context);
@@ -359,7 +345,7 @@ async function runPlayerTurnJob(
 
 /** 结算后增量的缺口：有才带，没有时结果里不出现这一格。 */
 function incompleteOf(output: { appearanceError?: string; deathScanError?: string }): {
-  incomplete?: NonNullable<TurnJobResult["incomplete"]>;
+  incomplete?: NonNullable<JobResult["incomplete"]>;
 } {
   const incomplete = {
     ...(output.appearanceError === undefined ? {} : { appearance: output.appearanceError }),
@@ -369,10 +355,10 @@ function incompleteOf(output: { appearanceError?: string; deathScanError?: strin
 }
 
 async function runStageTurn(
-  deps: TurnJobDeps,
+  deps: GameJobDeps,
   payload: z.infer<typeof stagePayload>,
   context: JobContext,
-): Promise<TurnJobResult> {
+): Promise<JobResult> {
   const db = deps.db();
   await assertExpectedVersion(db, payload.gameId, payload.expectedVersion);
   const guard = cancelGuard(context);
@@ -391,10 +377,10 @@ async function runStageTurn(
 }
 
 async function runPassTurnJob(
-  deps: TurnJobDeps,
+  deps: GameJobDeps,
   payload: z.infer<typeof passPayload>,
   context: JobContext,
-): Promise<TurnJobResult> {
+): Promise<JobResult> {
   await context.reportProgress("finalizing");
   await passTurn(
     deps.db(),
@@ -412,10 +398,10 @@ async function runPassTurnJob(
  * “保留台阶”又被误当成世界会自己推进。
  */
 async function runWorldRound(
-  deps: TurnJobDeps,
+  deps: GameJobDeps,
   payload: z.infer<typeof worldPayload>,
   context: JobContext,
-): Promise<TurnJobResult> {
+): Promise<JobResult> {
   const db = deps.db();
   await assertExpectedVersion(db, payload.gameId, payload.expectedVersion);
   if (await hasActiveStageTurns(db, payload.gameId)) {
@@ -593,7 +579,7 @@ export async function enqueueWorldTurn(
  * 时间在这一层就转成 ISO 字符串，与其它投影（行动顺位、事件流）同一口径：
  * 客户端拿到的 JSON 不该出现只在服务端成立的 `Date`。
  */
-export type TurnJobView = {
+export type JobView = {
   jobId: string;
   kind: string;
   queue: string;
@@ -612,11 +598,11 @@ export type TurnJobView = {
   finishedAt: string | null;
   createdAt: string;
   updatedAt: string;
-  result: TurnJobResult | null;
+  result: JobResult | null;
 };
 
 /** 刚入队的作业还没有结果；形状统一成「带 result」的视图，客户端只认一种。 */
-export function toJobView(snapshot: JobSnapshot): TurnJobView {
+export function toJobView(snapshot: JobSnapshot): JobView {
   return {
     jobId: snapshot.jobId,
     kind: snapshot.kind,
@@ -645,7 +631,7 @@ export function toJobView(snapshot: JobSnapshot): TurnJobView {
  * 而不是翻历史。带 `updatedSince` 时改为「这一局自那个时刻之后变过的作业」，终态也在内——
  * 流式推送断线重连后就是靠它补上错过的终态。
  */
-export type TurnJobListOptions = {
+export type JobListOptions = {
   /** false 时连历史一起列；默认只列活跃的。 */
   activeOnly?: boolean;
   /** 只列更新时间晚于它的作业。 */
@@ -653,11 +639,11 @@ export type TurnJobListOptions = {
   limit?: number;
 };
 
-export async function listTurnJobs(
+export async function listJobs(
   db: Database,
   gameRef: string,
-  options: TurnJobListOptions = {},
-): Promise<TurnJobView[]> {
+  options: JobListOptions = {},
+): Promise<JobView[]> {
   const game = await getGameMeta(db, gameRef);
   // 一次查询取全（含 result）：列表不该按 id 逐条补一遍；跨 kind 的合并交给 SQL。
   const records = await new JobStore(db).listRecords({
@@ -671,7 +657,7 @@ export async function listTurnJobs(
   });
   return records.map((record) => ({
     ...toJobView(record),
-    result: (record.result as TurnJobResult | null) ?? null,
+    result: (record.result as JobResult | null) ?? null,
   }));
 }
 
@@ -683,7 +669,7 @@ export async function listTurnJobs(
 export type JobOverviewEntry = {
   /** 这一局；行还在但局已删时为 null（孤儿作业）。 */
   game: { id: string; slug: string; name: string } | null;
-  job: TurnJobView;
+  job: JobView;
 };
 
 export async function listActiveJobsOp(
@@ -704,24 +690,24 @@ export async function listActiveJobsOp(
   return {
     jobs: records.map((record) => ({
       game: record.gameId === null ? null : (byId.get(record.gameId) ?? null),
-      job: { ...toJobView(record), result: (record.result as TurnJobResult | null) ?? null },
+      job: { ...toJobView(record), result: (record.result as JobResult | null) ?? null },
     })),
   };
 }
 
-export type CancelTurnJobOutcome =
-  | { ok: true; outcome: "canceled" | "requested"; job: TurnJobView }
+export type CancelJobOutcome =
+  | { ok: true; outcome: "canceled" | "requested"; job: JobView }
   | { ok: false; reason: "not_found" | "finished" };
 
 /**
  * 取消一个回合：排队中的当场撤成 `canceled`；执行中的只置 `cancelRequested`，
  * 等 worker 在落账开始前停下。已经进写事务的会跑完，以 `succeeded` 收尾。
  */
-export async function cancelTurnJob(
+export async function cancelJob(
   db: Database,
   gameRef: string,
   jobId: string,
-): Promise<CancelTurnJobOutcome> {
+): Promise<CancelJobOutcome> {
   const game = await getGameMeta(db, gameRef);
   const store = new JobStore(db);
   const record = await store.getRecord(jobId);
@@ -740,11 +726,11 @@ export async function cancelTurnJob(
 }
 
 /** 按 id 读作业；只认属于这一局的那些，别局的 id 一律当不存在。 */
-export async function readTurnJob(
+export async function readJob(
   db: Database,
   gameRef: string,
   jobId: string,
-): Promise<TurnJobView | null> {
+): Promise<JobView | null> {
   const game = await getGameMeta(db, gameRef);
   const record = await new JobStore(db).getRecord(jobId);
   if (record === null || record.gameId !== game.id) {
@@ -752,7 +738,7 @@ export async function readTurnJob(
   }
   return {
     ...toJobView(record),
-    result: (record.result as TurnJobResult | null) ?? null,
+    result: (record.result as JobResult | null) ?? null,
   };
 }
 

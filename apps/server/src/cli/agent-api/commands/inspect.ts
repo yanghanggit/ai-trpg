@@ -22,7 +22,7 @@ import {
 } from "../../args";
 import { UsageError } from "../../errors";
 import { addApiCommand } from "../command";
-import { waitForTurnJob } from "../jobs";
+import { waitForJob } from "../jobs";
 
 const GROUP = "排查与维护";
 
@@ -107,7 +107,7 @@ export function registerInspectCommands(program: Command): void {
           message: input.message,
         },
       })) as { job: { jobId: string } };
-      const settled = await waitForTurnJob(client, input.game, job);
+      const settled = await waitForJob(client, input.game, job);
       return ((settled.result as { probe?: Record<string, unknown> } | null)?.probe ??
         {}) as Record<string, unknown>;
     },
@@ -201,7 +201,7 @@ export function registerInspectCommands(program: Command): void {
         path: `/games/${encodeURIComponent(input.game)}/compact`,
         body: { owner: input.owner, name: input.name, minRatio: input.minRatio },
       })) as { job: { jobId: string } };
-      const settled = await waitForTurnJob(client, input.game, job);
+      const settled = await waitForJob(client, input.game, job);
       // 与 `agent:game compact` 同一形状：作业行只回读数，摘要留在记忆里。
       return { results: (settled.result as { compacted?: unknown[] } | null)?.compacted ?? [] };
     },

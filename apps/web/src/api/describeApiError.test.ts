@@ -1,4 +1,4 @@
-import { ApiError, TurnJobFailure } from "@ai-trpg/api-client";
+import { ApiError, JobFailure } from "@ai-trpg/api-client";
 import { describe, expect, it } from "vitest";
 import { describeApiError, describeApiFailure } from "./describeApiError";
 
@@ -17,7 +17,7 @@ describe("describeApiFailure", () => {
   });
 
   it("回合作业失败、连不上、超时都不算玩家这一步不合规", () => {
-    expect(describeApiFailure(new TurnJobFailure("model_failed", "模型调用失败")).kind).toBe(
+    expect(describeApiFailure(new JobFailure("model_failed", "模型调用失败")).kind).toBe(
       "unavailable",
     );
     expect(describeApiFailure(new TypeError("fetch failed")).kind).toBe("unavailable");

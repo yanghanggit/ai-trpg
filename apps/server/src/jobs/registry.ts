@@ -38,6 +38,13 @@ export class JobRegistry {
     return [...this.definitions.keys()].sort();
   }
 
+  /** 注册过的作业落在哪些队列：worker 不传 `queues` 时监听这一份。 */
+  queues(): string[] {
+    return [
+      ...new Set([...this.definitions.values()].map((definition) => definition.queue)),
+    ].sort();
+  }
+
   get size(): number {
     return this.definitions.size;
   }
@@ -52,10 +59,14 @@ export function defineJob<Payload, Result = unknown>(
 
 function validateJobDefinition(definition: {
   name: string;
+  queue: string;
   run: unknown;
   maxAttempts?: number;
   timeoutMs?: number;
 }): void {
+  if (typeof definition.queue !== "string" || definition.queue.trim().length === 0) {
+    throw new JobDefinitionError(`作业缺少队列: ${definition.name}`);
+  }
   if (!JOB_KIND.test(definition.name)) {
     throw new JobDefinitionError(`作业名必须是小写、以字母开头的稳定标识: ${definition.name}`);
   }

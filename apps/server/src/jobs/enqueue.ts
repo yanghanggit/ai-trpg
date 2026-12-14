@@ -24,7 +24,7 @@ export async function enqueueJob<Payload, Result>(
   return store.enqueue({
     kind: definition.name,
     payload: toJsonValue(parsed.data, `${definition.name}.payload`),
-    queue: options.queue?.trim() || "default",
+    queue: options.queue?.trim() || definition.queue,
     gameId: options.gameId?.trim() || null,
     serializationKey: options.serializationKey?.trim() || null,
     maxAttempts,

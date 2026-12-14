@@ -1,5 +1,5 @@
 /**
- * 回合作业的客户端：入队、等终态、列作业、取消、订阅。
+ * 作业的客户端：入队、等终态、列作业、取消、订阅。
  *
  * 服务端只回作业 id，回合在请求之外跑；CLI 是「一次命令一件事」的工具，
  * 所以默认等到终态再打印。等待与流式都只认库里的那一行——不依赖服务端进程内状态，
@@ -9,12 +9,12 @@
 import { API_VERSION } from "@ai-trpg/shared";
 import { type ApiClient, ApiFailure } from "./client";
 
-export type TurnJobProgress = {
+export type JobProgress = {
   step: string;
   detail?: string;
 };
 
-export type TurnJobResult = {
+export type JobResult = {
   ok: boolean;
   messageCursor?: number;
   actions?: string[];
@@ -23,20 +23,20 @@ export type TurnJobResult = {
   stage?: { id: string; name: string };
 };
 
-export type TurnJob = {
+export type Job = {
   jobId: string;
   kind: string;
   status: "pending" | "running" | "succeeded" | "failed" | "canceled";
   error: string | null;
   errorCode: string | null;
-  progress: TurnJobProgress | null;
+  progress: JobProgress | null;
   /** 是否已请求取消：执行中的作业会在下一个检查点停下。 */
   cancelRequested: boolean;
   updatedAt: string;
-  result: TurnJobResult | null;
+  result: JobResult | null;
 };
 
-export type TurnJobRef = Pick<TurnJob, "jobId">;
+export type JobRef = Pick<Job, "jobId">;
 
 export type WaitOptions = {
   /** 两次查询之间停多久；默认 300ms。 */
@@ -44,7 +44,7 @@ export type WaitOptions = {
   /** 等多久还不终态就放弃；默认 10 分钟。 */
   timeoutMs?: number;
   /** 状态或阶段变了就叫一次；用来在命令行打出进度，不参与判断。 */
-  onProgress?: (job: TurnJob) => void;
+  onProgress?: (job: Job) => void;
 };
 
 const DEFAULT_INTERVAL_MS = 300;
@@ -55,12 +55,12 @@ function jobPath(game: string, jobId: string): string {
 }
 
 /** 作业终态之前一直读快照；失败按作业的错误码抛成一次 API 失败。 */
-export async function waitForTurnJob(
+export async function waitForJob(
   client: ApiClient,
   game: string,
-  job: TurnJobRef,
+  job: JobRef,
   options: WaitOptions = {},
-): Promise<TurnJob> {
+): Promise<Job> {
   const intervalMs = options.intervalMs ?? DEFAULT_INTERVAL_MS;
   const deadline = Date.now() + (options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   let lastSeen = "";
@@ -69,7 +69,7 @@ export async function waitForTurnJob(
     const { job: snapshot } = (await client.call({
       method: "GET",
       path: jobPath(game, job.jobId),
-    })) as { job: TurnJob };
+    })) as { job: Job };
 
     const signature = `${snapshot.status}:${snapshot.progress?.step ?? ""}`;
     if (signature !== lastSeen) {
@@ -102,30 +102,30 @@ export async function waitForTurnJob(
 }
 
 /** 入队一个回合并等到终态；返回作业快照（含结果摘要）。 */
-export async function runTurnJob(
+export async function runJob(
   client: ApiClient,
   game: string,
   path: string,
   body: Record<string, unknown>,
   options: WaitOptions = {},
-): Promise<TurnJob> {
+): Promise<Job> {
   const { job } = (await client.call({
     method: "POST",
     path: `/games/${encodeURIComponent(game)}${path}`,
     body,
-  })) as { job: TurnJob };
-  return waitForTurnJob(client, game, job, options);
+  })) as { job: Job };
+  return waitForJob(client, game, job, options);
 }
 
 /** 等一批作业各自终态；失败按作业留下的错误码抛出。 */
-export async function waitTurnJobs(
+export async function waitJobs(
   client: ApiClient,
   game: string,
-  jobs: readonly TurnJobRef[],
-): Promise<TurnJob[]> {
-  const settled: TurnJob[] = [];
+  jobs: readonly JobRef[],
+): Promise<Job[]> {
+  const settled: Job[] = [];
   for (const job of jobs) {
-    settled.push(await waitForTurnJob(client, game, job));
+    settled.push(await waitForJob(client, game, job));
   }
   return settled;
 }
@@ -135,16 +135,16 @@ export async function runPassTurn(
   client: ApiClient,
   game: string,
   actors: readonly string[],
-): Promise<TurnJob[]> {
+): Promise<Job[]> {
   const { jobs } = (await client.call({
     method: "POST",
     path: `/games/${encodeURIComponent(game)}/turns/pass`,
     body: { actors: [...actors] },
-  })) as { jobs: TurnJobRef[] };
-  return waitTurnJobs(client, game, jobs);
+  })) as { jobs: JobRef[] };
+  return waitJobs(client, game, jobs);
 }
 
-export type ListTurnJobsOptions = {
+export type ListJobsOptions = {
   /** 默认只列活跃作业；`all` 连历史一起列。 */
   status?: "active" | "all";
   /** 只要更新时间晚于这个时刻的作业。 */
@@ -153,11 +153,11 @@ export type ListTurnJobsOptions = {
 };
 
 /** 列这一局的作业：重载后重接、撞 409 时问「谁在跑」，都走这条。 */
-export async function listTurnJobs(
+export async function listJobs(
   client: ApiClient,
   game: string,
-  options: ListTurnJobsOptions = {},
-): Promise<TurnJob[]> {
+  options: ListJobsOptions = {},
+): Promise<Job[]> {
   const { jobs } = (await client.call({
     method: "GET",
     path: `/games/${encodeURIComponent(game)}/jobs`,
@@ -166,30 +166,30 @@ export async function listTurnJobs(
       updatedSince: options.updatedSince,
       limit: options.limit,
     },
-  })) as { jobs: TurnJob[] };
+  })) as { jobs: Job[] };
   return jobs;
 }
 
 /** 取消一个回合；`outcome` 说明是当场撤掉还是等它在检查点停下。 */
-export async function cancelTurnJob(
+export async function cancelJob(
   client: ApiClient,
   game: string,
   jobId: string,
-): Promise<{ outcome: "canceled" | "requested"; job: TurnJob }> {
+): Promise<{ outcome: "canceled" | "requested"; job: Job }> {
   return (await client.call({
     method: "POST",
     path: `${jobPath(game, jobId)}/cancel`,
-  })) as { outcome: "canceled" | "requested"; job: TurnJob };
+  })) as { outcome: "canceled" | "requested"; job: Job };
 }
 
 /** 流是怎么结束的：服务端到点关闭（`close`）还是连接自己断了（`eof`）。 */
 export type WatchStreamEnd = "closed" | "eof";
 
-export type WatchTurnJobsOptions = {
+export type WatchJobsOptions = {
   /** 从哪个游标之后补发；不给就只补活跃作业。 */
   since?: string;
   /** 收到一条事件就叫一次；返回 false 表示不再关心（用于提前退出）。 */
-  onJob: (job: TurnJob) => void;
+  onJob: (job: Job) => void;
   /** 连接建好（收到头部）后叫一次。 */
   onOpen?: () => void;
 };
@@ -200,10 +200,10 @@ export type WatchTurnJobsOptions = {
  * 这是 SSE 基建的验收探针：打印每条事件，直到调用方 abort。
  * 每条事件都是完整快照，所以打印与 `GET jobs/:job` 同源，不需要另做拼装。
  */
-export async function watchTurnJobs(
+export async function watchJobs(
   client: ApiClient,
   game: string,
-  options: WatchTurnJobsOptions,
+  options: WatchJobsOptions,
 ): Promise<WatchStreamEnd> {
   // `client.base` 只是服务端根地址；流式入口与 `call()` 一样要自己补上 API 前缀。
   const url = new URL(
@@ -257,7 +257,7 @@ export async function watchTurnJobs(
 }
 
 /** 只关心 `event: job`：其它（心跳注释、retry 提示）一律忽略。 */
-function parseServerSentEvent(raw: string): TurnJob | undefined {
+function parseServerSentEvent(raw: string): Job | undefined {
   let event = "message";
   const data: string[] = [];
   for (const line of raw.split("\n")) {
@@ -273,6 +273,6 @@ function parseServerSentEvent(raw: string): TurnJob | undefined {
   if (event !== "job" || data.length === 0) {
     return undefined;
   }
-  const parsed = JSON.parse(data.join("\n")) as { job?: TurnJob };
+  const parsed = JSON.parse(data.join("\n")) as { job?: Job };
   return parsed.job;
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PlayerTurn } from "./api";
-import { isTerminalJob, outcomeOf, type TurnJob } from "./turnJob";
+import { isTerminalJob, type Job, outcomeOf } from "./turnJob";
 
-function job(overrides: Partial<TurnJob> = {}): TurnJob {
+function job(overrides: Partial<Job> = {}): Job {
   const now = "2026-01-02T03:04:05.000Z";
   return {
     jobId: "job-1",

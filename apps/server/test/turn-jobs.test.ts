@@ -16,21 +16,20 @@ import {
   APPEARANCE_QUEUE,
   COMPACT_QUEUE,
   CORPSE_QUEUE,
-  cancelTurnJob,
+  cancelJob,
   createActionOrderOp,
-  createTurnJobRegistry,
+  createJobRegistry,
   enqueueActorTurn,
   enqueuePassTurn,
   enqueuePlayerTurn,
   enqueueStageTurn,
   enqueueStoryJob,
   enqueueWorldTurn,
-  JOB_QUEUES,
-  listTurnJobs,
+  listJobs,
   PROBE_QUEUE,
   passTurn,
   readActionOrderOp,
-  readTurnJob,
+  readJob,
   STORY_JOB,
   STORY_QUEUE,
   stageTurnSerializationKey,
@@ -133,7 +132,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
   function makeWorker(service: ChatCompletionService, judge?: DialogueJudge): JobWorker {
     return new JobWorker({
       store: new JobStore(handle.db),
-      registry: createTurnJobRegistry({
+      registry: createJobRegistry({
         db: () => handle.db,
         services: () => ({ service, inferenceService: service, ...(judge ? { judge } : {}) }),
       }),
@@ -151,10 +150,17 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     return makeWorker(service, judge).runOnce();
   }
 
-  it("默认监听的队列覆盖每个已登记的作业队列", async () => {
-    // 新增作业只加队列常量、忘了进 `JOB_QUEUES` 时，进程内 worker 会永远不认领它。
-    expect([...JOB_QUEUES].sort()).toEqual(
+  it("worker 默认监听注册表里出现过的队列：不用再手列清单", async () => {
+    const registry = createJobRegistry({
+      db: () => handle.db,
+      services: () => ({ service: new WaitService(), inferenceService: new WaitService() }),
+    });
+    // 漏登记一个队列，它的作业就永远没人认领——这份断言盯的就是这件事。
+    expect(registry.queues()).toEqual(
       [TURN_QUEUE, CORPSE_QUEUE, APPEARANCE_QUEUE, STORY_QUEUE, PROBE_QUEUE, COMPACT_QUEUE].sort(),
+    );
+    expect(new JobWorker({ store: new JobStore(handle.db), registry }).queues).toEqual(
+      registry.queues(),
     );
   });
 
@@ -180,7 +186,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
     expect(await drain()).toBe(1);
 
-    const view = await readTurnJob(handle.db, game, job.jobId);
+    const view = await readJob(handle.db, game, job.jobId);
     expect(view).toMatchObject({
       status: "succeeded",
       error: null,
@@ -204,7 +210,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     const job = await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
     expect(await drain(new NoFinishService())).toBe(1);
 
-    const view = await readTurnJob(handle.db, game, job.jobId);
+    const view = await readJob(handle.db, game, job.jobId);
     // 落账照做（wait 真的落了），只是记下这一轮不是模型决定要交的那一份。
     expect(view).toMatchObject({
       status: "succeeded",
@@ -230,11 +236,11 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       names.map((actor) => enqueueActorTurn(handle.db, game, { actor })),
     );
     expect(new Set(jobs.map((job) => job.serializationKey)).size).toBe(names.length);
-    expect(await listTurnJobs(handle.db, game)).toHaveLength(names.length);
+    expect(await listJobs(handle.db, game)).toHaveLength(names.length);
 
     expect(await drain()).toBe(names.length);
     for (const job of jobs) {
-      expect(await readTurnJob(handle.db, game, job.jobId)).toMatchObject({ status: "succeeded" });
+      expect(await readJob(handle.db, game, job.jobId)).toMatchObject({ status: "succeeded" });
     }
   });
 
@@ -283,11 +289,11 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     }
 
     // 四类作业共用一条列表查询：limit 是整张表的上限，不是每类各一份。
-    const limited = await listTurnJobs(handle.db, game, { limit: 1 });
+    const limited = await listJobs(handle.db, game, { limit: 1 });
     expect(limited).toHaveLength(1);
     expect(limited[0]).toMatchObject({ kind: STORY_JOB });
 
-    const all = await listTurnJobs(handle.db, game);
+    const all = await listJobs(handle.db, game);
     expect(all.map((job) => job.jobId).sort()).toEqual([turn.jobId, story.jobId].sort());
 
     // 故事作业不在这个 worker 的队列里：撤掉它，别留给后面的用例。
@@ -326,15 +332,15 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     }
 
     const queued = await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
-    const active = await listTurnJobs(handle.db, game);
+    const active = await listJobs(handle.db, game);
     expect(active.map((job) => job.jobId)).toEqual([queued.jobId]);
     // 别局看不到这条：作业只对本局可见。
-    expect(await listTurnJobs(handle.db, other)).toHaveLength(0);
+    expect(await listJobs(handle.db, other)).toHaveLength(0);
 
     await drain();
     // 默认只列活跃的；跑完就不在列表里了。
-    expect(await listTurnJobs(handle.db, game)).toHaveLength(0);
-    const history = await listTurnJobs(handle.db, game, { activeOnly: false });
+    expect(await listJobs(handle.db, game)).toHaveLength(0);
+    const history = await listJobs(handle.db, game, { activeOnly: false });
     expect(history).toHaveLength(1);
     expect(history[0]).toMatchObject({ status: "succeeded", result: { ok: true } });
   });
@@ -348,7 +354,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     }
 
     const job = await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
-    const canceled = await cancelTurnJob(handle.db, game, job.jobId);
+    const canceled = await cancelJob(handle.db, game, job.jobId);
     expect(canceled).toMatchObject({ ok: true, job: { status: "canceled" } });
 
     // 终态不再占串行键。
@@ -358,11 +364,11 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     expect(await drain()).toBe(1);
 
     // 已经到终态的没有可撤的。
-    expect(await cancelTurnJob(handle.db, game, job.jobId)).toEqual({
+    expect(await cancelJob(handle.db, game, job.jobId)).toEqual({
       ok: false,
       reason: "finished",
     });
-    expect(await cancelTurnJob(handle.db, game, "not-a-uuid")).toEqual({
+    expect(await cancelJob(handle.db, game, "not-a-uuid")).toEqual({
       ok: false,
       reason: "not_found",
     });
@@ -382,13 +388,13 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     await service.isStarted;
 
     // 请求取消：作业已在跑，所以是「请求」而不是「当场撤」。
-    const requested = await cancelTurnJob(handle.db, game, job.jobId);
+    const requested = await cancelJob(handle.db, game, job.jobId);
     expect(requested).toMatchObject({ ok: true, outcome: "requested" });
     expect(requested.ok && requested.job.cancelRequested).toBe(true);
 
     expect(await running).toBe(1);
 
-    const view = await readTurnJob(handle.db, game, job.jobId);
+    const view = await readJob(handle.db, game, job.jobId);
     expect(view).toMatchObject({
       status: "canceled",
       errorCode: "job_canceled",
@@ -411,7 +417,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     expect(await drain()).toBe(1);
 
     // 玩家回合的计划是客户端给的：只有落账这一步，没有 planning / finalizing。
-    const view = await readTurnJob(handle.db, game, job.jobId);
+    const view = await readJob(handle.db, game, job.jobId);
     expect(view).toMatchObject({ status: "succeeded", progress: { step: "applying" } });
   });
 
@@ -437,7 +443,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     expect(await drain(new WaitService(), allowAll)).toBe(1);
 
     // 作业 payload 是拍平的：`actions` 也要回到回合请求里，逐字段抄会漏掉它。
-    const view = await readTurnJob(handle.db, game, job.jobId);
+    const view = await readJob(handle.db, game, job.jobId);
     expect(view).toMatchObject({
       status: "succeeded",
       result: { ok: true, actions: ["wait", "announce", "announce"] },
@@ -454,7 +460,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     });
     expect(await drain()).toBe(1);
 
-    const view = await readTurnJob(handle.db, game, job.jobId);
+    const view = await readJob(handle.db, game, job.jobId);
     expect(view).toMatchObject({
       status: "failed",
       errorCode: "stale_view",
@@ -480,7 +486,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     });
     expect(await drain()).toBe(1);
 
-    expect(await readTurnJob(handle.db, game, job.jobId)).toMatchObject({
+    expect(await readJob(handle.db, game, job.jobId)).toMatchObject({
       status: "succeeded",
       result: { ok: true, actions: ["wait"], needsStage: false },
     });
@@ -497,7 +503,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
     const stageJob = await enqueueStageTurn(handle.db, game, { stage: stage.name });
     expect(await drain(new EmptyPlanService("finish_stage_turn"))).toBe(1);
-    expect(await readTurnJob(handle.db, game, stageJob.jobId)).toMatchObject({
+    expect(await readJob(handle.db, game, stageJob.jobId)).toMatchObject({
       status: "succeeded",
       result: { ok: true },
     });
@@ -519,7 +525,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       pending -= ran;
     }
     for (const job of jobs) {
-      expect(await readTurnJob(handle.db, game, job.jobId)).toMatchObject({
+      expect(await readJob(handle.db, game, job.jobId)).toMatchObject({
         status: "succeeded",
         result: { ok: true },
       });
@@ -543,7 +549,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     });
     expect(await drain()).toBe(1);
 
-    expect(await readTurnJob(handle.db, game, job.jobId)).toMatchObject({
+    expect(await readJob(handle.db, game, job.jobId)).toMatchObject({
       status: "succeeded",
       progress: { step: "applying" },
       result: { ok: true },
@@ -556,6 +562,6 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     const game = await freshGame("回合作业归属局");
     const other = await freshGame("回合作业别人的局");
     const job = await enqueueActorTurn(handle.db, game, { actor: "守烬人" });
-    expect(await readTurnJob(handle.db, other, job.jobId)).toBeNull();
+    expect(await readJob(handle.db, other, job.jobId)).toBeNull();
   });
 });

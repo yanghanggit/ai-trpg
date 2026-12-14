@@ -25,7 +25,7 @@ import {
   COMPACT_JOB,
   CORPSE_JOB,
   CORPSE_QUEUE,
-  createTurnJobRegistry,
+  createJobRegistry,
   PROBE_JOB,
   TURN_QUEUE,
 } from "../src/game-ops";
@@ -215,7 +215,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     // 测试里没有常驻 worker：用真实注册表 + 假服务把队列跑一轮。
     const worker = new JobWorker({
       store: new JobStore(handle.db),
-      registry: createTurnJobRegistry({
+      registry: createJobRegistry({
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
@@ -282,7 +282,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
 
     const worker = new JobWorker({
       store: new JobStore(handle.db),
-      registry: createTurnJobRegistry({
+      registry: createJobRegistry({
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
@@ -330,7 +330,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
 
     const worker = new JobWorker({
       store: new JobStore(handle.db),
-      registry: createTurnJobRegistry({
+      registry: createJobRegistry({
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
@@ -404,7 +404,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(passJobs.map((job) => job.kind)).toEqual(["turn.pass"]);
     const worker = new JobWorker({
       store: new JobStore(handle.db),
-      registry: createTurnJobRegistry({
+      registry: createJobRegistry({
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),
@@ -459,7 +459,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
 
     const worker = new JobWorker({
       store: new JobStore(handle.db),
-      registry: createTurnJobRegistry({
+      registry: createJobRegistry({
         db: () => handle.db,
         services: () => ({ service: unusedService, inferenceService: unusedService }),
       }),

@@ -1,6 +1,14 @@
 export { type ApiClient, createApiClient } from "./client";
 export { ApiError, unwrap } from "./errors";
 export {
+  isTerminalJob,
+  type Job,
+  JobFailure,
+  type JobResult,
+  outcomeOf,
+  type TurnOutcome,
+} from "./job";
+export {
   type ActionOrder,
   type AdvancePort,
   type AdvanceResult,
@@ -15,14 +23,6 @@ export {
   type StageRoster,
   stageOfActor,
   type TurnRequest,
-  waitForTurnJob,
+  waitForJob,
 } from "./orchestration";
 export type { components, operations, paths } from "./schema";
-export {
-  isTerminalJob,
-  outcomeOf,
-  type TurnJob,
-  TurnJobFailure,
-  type TurnJobResult,
-  type TurnOutcome,
-} from "./turn-job";

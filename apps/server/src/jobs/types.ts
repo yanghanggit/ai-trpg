@@ -90,6 +90,8 @@ export type JobContext = {
 
 export type JobDefinition<Payload, Result = unknown> = {
   name: string;
+  /** 默认监听的队列由它推出来：注册表里出现过的队列，worker 默认全会监听。 */
+  queue: string;
   description?: string;
   payload: z.ZodType<Payload>;
   run: (payload: Payload, context: JobContext) => Promise<Result> | Result;
@@ -100,7 +102,7 @@ export type JobDefinition<Payload, Result = unknown> = {
 };
 
 export type EnqueueJobOptions = {
-  /** 默认 `default`。 */
+  /** 覆盖作业定义里的队列；省略即用定义的那一个。 */
   queue?: string;
   /** 作业属于哪一局；维护、冒烟这类非局内作业不填。 */
   gameId?: string;

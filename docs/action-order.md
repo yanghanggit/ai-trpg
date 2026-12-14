@@ -58,4 +58,4 @@
 
 每一遍都从快照的第一格开始，走到最后一格，再收一次 world。收尾之后是删除与重开——这两步同样是客户端的决定，服务器只按叫到的动作做。
 
-→ 参见：[回合作业](turn-jobs.md)、[Actor 行动与记忆](actor-actions-memory.md)、[玩法数值](numbers.md)、[数据库](database.md)、[开发期 Agent 工作流](debug-workflow.md)
+→ 参见：[局内作业](game-jobs.md)、[Actor 行动与记忆](actor-actions-memory.md)、[玩法数值](numbers.md)、[数据库](database.md)、[开发期 Agent 工作流](debug-workflow.md)

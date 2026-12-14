@@ -13,13 +13,13 @@ import { createGame, getGameState } from "../src/game";
 import {
   COMPACT_JOB,
   COMPACT_QUEUE,
-  createTurnJobRegistry,
+  createJobRegistry,
   enqueueCompactJob,
   enqueueProbeJob,
-  listTurnJobs,
+  listJobs,
   PROBE_JOB,
   PROBE_QUEUE,
-  readTurnJob,
+  readJob,
 } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
@@ -64,7 +64,7 @@ describe.skipIf(!testDatabaseUrl)("inspect jobs", () => {
   function workerFor(service: ChatCompletionService, queues: string[]): JobWorker {
     return new JobWorker({
       store: new JobStore(handle.db),
-      registry: createTurnJobRegistry({
+      registry: createJobRegistry({
         db: () => handle.db,
         services: () => ({ service, inferenceService: service }),
       }),
@@ -90,7 +90,7 @@ describe.skipIf(!testDatabaseUrl)("inspect jobs", () => {
     expect(service.calls).toBe(0);
 
     expect(await workerFor(service, [PROBE_QUEUE]).runOnce()).toBe(1);
-    const view = await readTurnJob(handle.db, created.game.slug, job.jobId);
+    const view = await readJob(handle.db, created.game.slug, job.jobId);
     expect(view?.result).toMatchObject({
       ok: true,
       probe: { targetType: "actor", targetName: "守烬人", answer: "我在灰烬门廊。" },
@@ -117,7 +117,7 @@ describe.skipIf(!testDatabaseUrl)("inspect jobs", () => {
     expect(service.calls).toBe(0);
 
     expect(await workerFor(service, [COMPACT_QUEUE]).runOnce()).toBe(1);
-    const view = await readTurnJob(handle.db, created.game.slug, job.jobId);
+    const view = await readJob(handle.db, created.game.slug, job.jobId);
     const compacted = (view?.result as { compacted?: Record<string, unknown>[] } | null)?.compacted;
     expect(compacted).toHaveLength(1);
     expect(compacted?.[0]).toMatchObject({
@@ -140,7 +140,7 @@ describe.skipIf(!testDatabaseUrl)("inspect jobs", () => {
     await expect(enqueueCompactJob(handle.db, created.game.id, query)).rejects.toMatchObject({
       code: "invalid_state",
     });
-    const jobs = await listTurnJobs(handle.db, created.game.slug);
+    const jobs = await listJobs(handle.db, created.game.slug);
     expect(jobs.filter((job) => job.kind === COMPACT_JOB)).toHaveLength(1);
   });
 });

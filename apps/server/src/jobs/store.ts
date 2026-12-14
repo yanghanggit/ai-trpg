@@ -32,6 +32,7 @@ export type CancelOutcome = {
 export type EnqueueJobInput = {
   kind: string;
   payload: JsonValue;
+  /** 省略落 `default`：业务入队走 `enqueueJob`，队列由作业定义给。 */
   queue?: string;
   gameId?: string | null;
   serializationKey?: string | null;

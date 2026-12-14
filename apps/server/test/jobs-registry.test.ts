@@ -39,6 +39,7 @@ describe("JobRegistry", () => {
     const registry = new JobRegistry();
     const job = defineJob({
       name: "test.echo",
+      queue: "test",
       payload: z.object({ value: z.string() }),
       run: ({ value }) => value,
     });
@@ -53,6 +54,7 @@ describe("JobRegistry", () => {
     const registry = new JobRegistry();
     const job = defineJob({
       name: "test.echo",
+      queue: "test",
       payload: z.object({}),
       run: () => undefined,
     });
@@ -60,11 +62,12 @@ describe("JobRegistry", () => {
 
     expect(() => registry.register(job)).toThrow(JobDefinitionError);
     expect(() =>
-      defineJob({ name: "BadName", payload: z.object({}), run: () => undefined }),
+      defineJob({ name: "BadName", queue: "test", payload: z.object({}), run: () => undefined }),
     ).toThrow(JobDefinitionError);
     expect(() =>
       defineJob({
         name: "test.bad-max",
+        queue: "test",
         payload: z.object({}),
         run: () => undefined,
         maxAttempts: 0,
@@ -73,6 +76,7 @@ describe("JobRegistry", () => {
     expect(() =>
       defineJob({
         name: "test.bad-timeout",
+        queue: "test",
         payload: z.object({}),
         run: () => undefined,
         timeoutMs: 0,
@@ -93,6 +97,7 @@ describe("enqueueJob", () => {
     };
     const job = defineJob({
       name: "test.echo",
+      queue: "test",
       payload: z.object({ value: z.string() }),
       run: ({ value }) => value,
       maxAttempts: 3,
@@ -103,7 +108,7 @@ describe("enqueueJob", () => {
     expect(calls[0]).toMatchObject({
       kind: "test.echo",
       payload: { value: "hello" },
-      queue: "default",
+      queue: "test",
       serializationKey: null,
       maxAttempts: 3,
     });
@@ -119,6 +124,7 @@ describe("enqueueJob", () => {
     };
     const job = defineJob({
       name: "test.echo",
+      queue: "test",
       payload: z.object({ value: z.string().min(3) }),
       run: ({ value }) => value,
     });

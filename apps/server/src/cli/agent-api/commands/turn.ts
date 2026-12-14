@@ -6,7 +6,7 @@ import type { Command } from "commander";
 import { z } from "zod";
 import { gameOption, optionalOption, requiredOption } from "../../args";
 import { addApiCommand } from "../command";
-import { runPassTurn, runTurnJob, type TurnJob, waitTurnJobs } from "../jobs";
+import { type Job, runJob, runPassTurn, waitJobs } from "../jobs";
 
 const GROUP = "回合推进";
 
@@ -49,10 +49,10 @@ export function registerTurnCommands(program: Command): void {
     ],
     schema: agentInput,
     run: async (input, client) => {
-      const jobs: TurnJob[] = [];
+      const jobs: Job[] = [];
       for (const actor of input.actor) {
         jobs.push(
-          await runTurnJob(client, input.game, `/actors/${encodeURIComponent(actor)}/turns`, {
+          await runJob(client, input.game, `/actors/${encodeURIComponent(actor)}/turns`, {
             ...(input.expectedVersion === undefined
               ? {}
               : { expectedVersion: input.expectedVersion }),
@@ -86,10 +86,10 @@ export function registerTurnCommands(program: Command): void {
     ],
     schema: stageInput,
     run: async (input, client) => {
-      const jobs: TurnJob[] = [];
+      const jobs: Job[] = [];
       for (const stage of input.stage) {
         jobs.push(
-          await runTurnJob(client, input.game, "/turns/stage", {
+          await runJob(client, input.game, "/turns/stage", {
             stage,
             ...(input.expectedVersion === undefined
               ? {}
@@ -116,7 +116,7 @@ export function registerTurnCommands(program: Command): void {
         path: `/games/${encodeURIComponent(input.game)}/turns/appearance/jobs`,
         body: { actors: input.actor },
       })) as { jobs: { jobId: string }[] };
-      return { jobs: await waitTurnJobs(client, input.game, jobs) };
+      return { jobs: await waitJobs(client, input.game, jobs) };
     },
   });
 
@@ -132,7 +132,7 @@ export function registerTurnCommands(program: Command): void {
         path: `/games/${encodeURIComponent(input.game)}/turns/deaths`,
         body: {},
       })) as { deaths: unknown[]; jobs: { jobId: string }[] };
-      return { deaths, jobs: await waitTurnJobs(client, input.game, jobs) };
+      return { deaths, jobs: await waitJobs(client, input.game, jobs) };
     },
   });
 }

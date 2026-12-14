@@ -58,6 +58,7 @@ export function storyJobDefinition(
 ): JobDefinition<StoryJobPayload, StoryJobResult> {
   return defineJob({
     name: STORY_JOB,
+    queue: STORY_QUEUE,
     payload: storyPayload,
     maxAttempts: 1,
     run: (payload, context) => runStoryJob(deps, payload, context),

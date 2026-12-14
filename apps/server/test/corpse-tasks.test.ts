@@ -22,14 +22,14 @@ import {
 import { DEATH_SENTENCE } from "../src/game/kernel/observation-text";
 import {
   CORPSE_QUEUE,
-  cancelTurnJob,
+  cancelJob,
   createActionOrderOp,
-  createTurnJobRegistry,
+  createJobRegistry,
   declareDeaths,
   declareDeathsAfterAction,
   enqueueCorpseTasks,
-  listTurnJobs,
-  readTurnJob,
+  listJobs,
+  readJob,
   submitPlayerAction,
 } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
@@ -293,11 +293,11 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     });
 
     // 服务端在玩家动作结束后自动入队；不需要客户端再推死亡步骤。
-    const jobs = await listTurnJobs(handle.db, created.game.slug);
+    const jobs = await listJobs(handle.db, created.game.slug);
     expect(jobs.map((job) => job.kind)).toContain("turn.corpse");
     const worker = new JobWorker({
       store: new JobStore(handle.db),
-      registry: createTurnJobRegistry({
+      registry: createJobRegistry({
         db: () => handle.db,
         services: () => ({ service, inferenceService: service }),
       }),
@@ -336,7 +336,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
       throw new Error("没有入队的收尾作业");
     }
 
-    const canceled = await cancelTurnJob(handle.db, created.game.slug, job.jobId);
+    const canceled = await cancelJob(handle.db, created.game.slug, job.jobId);
     expect(canceled).toMatchObject({ ok: true, outcome: "canceled" });
     // 撤销的是排队：任务行还在，补跑能把它捡回来重新入队。
     expect(await listCorpseTasks(handle.db, created.game.id)).toMatchObject([
@@ -349,7 +349,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     // 收尾队列是全局的：别把这条留给后面的用例。
     const again = requeued[0];
     if (again !== undefined) {
-      await cancelTurnJob(handle.db, created.game.slug, again.jobId);
+      await cancelJob(handle.db, created.game.slug, again.jobId);
     }
   });
 
@@ -376,7 +376,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     const service = new BlockingService();
     const worker = new JobWorker({
       store: new JobStore(handle.db),
-      registry: createTurnJobRegistry({
+      registry: createJobRegistry({
         db: () => handle.db,
         services: () => ({ service, inferenceService: service }),
       }),
@@ -386,11 +386,11 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     const running = worker.runOnce();
     await service.isStarted;
 
-    const requested = await cancelTurnJob(handle.db, created.game.slug, job.jobId);
+    const requested = await cancelJob(handle.db, created.game.slug, job.jobId);
     expect(requested).toMatchObject({ ok: true, outcome: "requested" });
     expect(await running).toBe(1);
 
-    const view = await readTurnJob(handle.db, created.game.slug, job.jobId);
+    const view = await readJob(handle.db, created.game.slug, job.jobId);
     expect(view).toMatchObject({ status: "canceled", errorCode: "job_canceled" });
     // 取消就是放弃这次收尾：任务落终态，不留一行没人推的待收尾。
     const [task] = await listCorpseTasks(handle.db, created.game.id);

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { useAutoRefreshInterval } from "../autoRefresh";
 
-export type JobView = components["schemas"]["TurnJob"];
+export type JobView = components["schemas"]["Job"];
 export type MessageView = components["schemas"]["GameMessage"];
 
 /** 公共事件流：上帝视角、带真实名字；按全局自动刷新开关重读。 */

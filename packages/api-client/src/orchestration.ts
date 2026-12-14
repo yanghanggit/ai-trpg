@@ -12,8 +12,8 @@
  * 玩家端与开发期 CLI 各给自己的实现，规则只有这一份。
  */
 
+import { isTerminalJob, type Job, JobFailure, outcomeOf } from "./job";
 import type { components, paths } from "./schema";
-import { isTerminalJob, outcomeOf, type TurnJob, TurnJobFailure } from "./turn-job";
 
 export type ActionOrder = components["schemas"]["ActionOrder"];
 
@@ -51,7 +51,7 @@ export type Reader<T> = () => Promise<T>;
 export type AdvancePort = {
   readState: Reader<ActionOrder | null>;
   readStageMap: () => Promise<StageRoster[]>;
-  runTurn: (request: TurnRequest) => Promise<TurnJob>;
+  runTurn: (request: TurnRequest) => Promise<Job>;
   /**
    * 空回合：轮到过、不产生动作。死者的那一格也走这条。
    *
@@ -92,18 +92,18 @@ export function stageOfActor(stages: StageRoster[], actorId: string): StageRoste
  * 结果缺省按“需要”处理：旧作业、测试替身或未来新增的作业层没有给出结论时，
  * 宁可多推一次舞台，也不让环境停留在旧值。
  */
-export function needsStageOf(job: TurnJob): boolean {
+export function needsStageOf(job: Job): boolean {
   return job.result?.needsStage ?? true;
 }
 
 /** 结果指定的表达舞台：位移是到达地，其余是出处。 */
-export function expressStageOf(job: TurnJob): { id: string; name: string } | undefined {
+export function expressStageOf(job: Job): { id: string; name: string } | undefined {
   return job.result?.stage;
 }
 
 /** 视图过期是我们自己簿记的错：重读一次就能继续，不是这一回合的失败。 */
 function isStaleView(error: unknown): boolean {
-  return error instanceof TurnJobFailure && error.code === "stale_view";
+  return error instanceof JobFailure && error.code === "stale_view";
 }
 
 /**
@@ -264,11 +264,11 @@ export async function advanceAfterPlayer(
  * 与编排放在一起，是因为两处都要它，而它的口径只有一条：入队不等于回合发生过，
  * 结果只认终态。
  */
-export async function waitForTurnJob(
-  job: TurnJob,
-  read: (jobId: string) => Promise<TurnJob>,
+export async function waitForJob(
+  job: Job,
+  read: (jobId: string) => Promise<Job>,
   options: { timeoutMs?: number; intervalMs?: number } = {},
-): Promise<TurnJob> {
+): Promise<Job> {
   const deadline = Date.now() + (options.timeoutMs ?? 120_000);
   const intervalMs = options.intervalMs ?? 400;
   let current = job;
@@ -281,7 +281,7 @@ export async function waitForTurnJob(
   }
   const outcome = outcomeOf(current);
   if (!outcome.ok) {
-    throw new TurnJobFailure(outcome.code, outcome.message);
+    throw new JobFailure(outcome.code, outcome.message);
   }
   return current;
 }

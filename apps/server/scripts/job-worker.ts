@@ -10,7 +10,7 @@
 import { parseArgs } from "node:util";
 import { openDatabase } from "../src/db/connect";
 import { DEEPSEEK_SERVICE } from "../src/deepseek";
-import { createTurnJobRegistry, JOB_QUEUES } from "../src/game-ops";
+import { createJobRegistry } from "../src/game-ops";
 import { JobStore, JobWorker } from "../src/jobs";
 import { consoleLogger } from "../src/logging";
 
@@ -46,7 +46,7 @@ function usage(): void {
       "  pnpm job:worker [options]",
       "",
       "选项：",
-      "  -q, --queues <a,b>        监听队列，默认 turns",
+      "  -q, --queues <a,b>        监听队列，默认注册表里出现过的全部",
       "  -c, --concurrency <n>     并发数，默认 2",
       "      --poll-interval <ms>  空闲轮询间隔，默认 1000",
       "      --stale-after <s>     失联回收阈值，默认 900；0 关闭",
@@ -68,27 +68,28 @@ async function main(): Promise<void> {
   }
 
   const queuesValue = parsed.values.queues;
+  // 不给就交给 worker 从注册表推：不列清单，也就不会漏。
   const queues =
     typeof queuesValue === "string"
       ? queuesValue
           .split(",")
           .map((queue) => queue.trim())
           .filter(Boolean)
-      : [...JOB_QUEUES];
+      : undefined;
   const concurrency = integerValue(parsed.values.concurrency, "--concurrency");
   const pollIntervalMs = integerValue(parsed.values["poll-interval"], "--poll-interval");
   const staleAfterSeconds = integerValue(parsed.values["stale-after"], "--stale-after");
   const once = parsed.values.once === true;
 
   const handle = openDatabase();
-  const registry = createTurnJobRegistry({
+  const registry = createJobRegistry({
     db: () => handle.db,
     services: () => ({ service: DEEPSEEK_SERVICE, inferenceService: DEEPSEEK_SERVICE }),
   });
   const worker = new JobWorker({
     store: new JobStore(handle.db),
     registry,
-    queues,
+    ...(queues === undefined ? {} : { queues }),
     ...(concurrency !== undefined ? { concurrency } : {}),
     ...(pollIntervalMs !== undefined ? { pollIntervalMs } : {}),
     ...(staleAfterSeconds !== undefined ? { staleAfterMs: staleAfterSeconds * 1_000 } : {}),

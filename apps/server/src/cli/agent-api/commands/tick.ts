@@ -10,7 +10,7 @@ import { gameOption, optionalOption } from "../../args";
 import { note } from "../../io";
 import { ApiFailure } from "../client";
 import { addApiCommand } from "../command";
-import { runPassTurn, runTurnJob } from "../jobs";
+import { runJob, runPassTurn } from "../jobs";
 
 type Slot = {
   actorId: string;
@@ -148,7 +148,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         stage?: { id: string; name: string };
       }> => {
         try {
-          const job = await runTurnJob(client, input.game, path, body);
+          const job = await runJob(client, input.game, path, body);
           return {
             failure: null,
             needsStage: job.result?.needsStage ?? true,
@@ -163,7 +163,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
             return { failure: reason(error), needsStage: true };
           }
           try {
-            const job = await runTurnJob(client, input.game, path, {
+            const job = await runJob(client, input.game, path, {
               ...body,
               expectedVersion: fresh.gameVersion,
             });

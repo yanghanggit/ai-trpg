@@ -13,11 +13,11 @@ import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameState } from "../src/game";
 import {
   APPEARANCE_QUEUE,
-  cancelTurnJob,
-  createTurnJobRegistry,
+  cancelJob,
+  createJobRegistry,
   enqueueAppearanceJobs,
-  listTurnJobs,
-  readTurnJob,
+  listJobs,
+  readJob,
 } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
@@ -79,13 +79,13 @@ describe.skipIf(!testDatabaseUrl)("appearance jobs", () => {
     expect(jobs).toHaveLength(2);
     expect(jobs.every((job) => job.serializationKey?.startsWith("appearance:"))).toBe(true);
 
-    const listed = await listTurnJobs(handle.db, created.game.slug);
+    const listed = await listJobs(handle.db, created.game.slug);
     expect(listed.filter((job) => job.kind === "turn.appearance")).toHaveLength(2);
 
     const service = new AppearanceService();
     const worker = new JobWorker({
       store: new JobStore(handle.db),
-      registry: createTurnJobRegistry({
+      registry: createJobRegistry({
         db: () => handle.db,
         services: () => ({ service, inferenceService: service }),
       }),
@@ -121,7 +121,7 @@ describe.skipIf(!testDatabaseUrl)("appearance jobs", () => {
     const service = new BlockingService();
     const worker = new JobWorker({
       store: new JobStore(handle.db),
-      registry: createTurnJobRegistry({
+      registry: createJobRegistry({
         db: () => handle.db,
         services: () => ({ service, inferenceService: service }),
       }),
@@ -131,10 +131,10 @@ describe.skipIf(!testDatabaseUrl)("appearance jobs", () => {
     const running = worker.runOnce();
     await service.isStarted;
 
-    await cancelTurnJob(handle.db, created.game.slug, job.jobId);
+    await cancelJob(handle.db, created.game.slug, job.jobId);
     expect(await running).toBe(1);
 
-    const view = await readTurnJob(handle.db, created.game.slug, job.jobId);
+    const view = await readJob(handle.db, created.game.slug, job.jobId);
     expect(view).toMatchObject({ status: "canceled", errorCode: "job_canceled" });
     expect(await appearanceOf()).toEqual(before);
   });

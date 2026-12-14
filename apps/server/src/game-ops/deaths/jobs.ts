@@ -62,6 +62,7 @@ export function corpseJobDefinition(
 ): JobDefinition<CorpseJobPayload, CorpseJobResult> {
   return defineJob({
     name: CORPSE_JOB,
+    queue: CORPSE_QUEUE,
     payload: corpsePayload,
     run: (payload, context) => runCorpseJob(deps, payload, context),
   });

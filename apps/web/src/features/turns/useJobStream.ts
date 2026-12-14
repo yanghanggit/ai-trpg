@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { apiBaseUrl, playerUsername } from "../../api/client";
-import type { TurnJob } from "./turnJob";
+import type { Job } from "./turnJob";
 
 export type JobStreamState = {
   /** 按 jobId 收着的最近一份快照；后到的旧版本会被丢掉。 */
-  jobs: Record<string, TurnJob>;
+  jobs: Record<string, Job>;
   connected: boolean;
 };
 
@@ -16,7 +16,7 @@ export type JobStreamState = {
  */
 export function useJobStream(game: string, options: { enabled?: boolean } = {}): JobStreamState {
   const enabled = options.enabled ?? true;
-  const [jobs, setJobs] = useState<Record<string, TurnJob>>({});
+  const [jobs, setJobs] = useState<Record<string, Job>>({});
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export function useJobStream(game: string, options: { enabled?: boolean } = {}):
     };
     const onJob = (event: Event) => {
       const payload = event as MessageEvent<string>;
-      const job = (JSON.parse(payload.data) as { job: TurnJob }).job;
+      const job = (JSON.parse(payload.data) as { job: Job }).job;
       setJobs((previous) => {
         const known = previous[job.jobId];
         if (known !== undefined && known.updatedAt >= job.updatedAt) {

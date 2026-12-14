@@ -17,7 +17,7 @@ import { parseWorldContent } from "../game/world-definition";
 import {
   assertOperatorMayAdvance,
   buildDataOp,
-  cancelTurnJob,
+  cancelJob,
   canReadGame,
   closeGameOp,
   completeActionOrderOp,
@@ -38,10 +38,10 @@ import {
   listActiveJobsOp,
   listCorpseTasksOp,
   listGamesOp,
+  listJobs,
   listPromptBundlesOp,
   listSnapshotsOp,
   listStoriesOp,
-  listTurnJobs,
   memoryOp,
   nameLeaksOp,
   playerTurnFields,
@@ -53,11 +53,11 @@ import {
   readGameMessage,
   readGameMessages,
   readGameState,
+  readJob,
   readPromptBundleOp,
   readSnapshotOp,
   readStageMap,
   readStoryOp,
-  readTurnJob,
   readVisitedStages,
   releaseControlOp,
   removeActionOrderOp,
@@ -79,7 +79,7 @@ import {
 } from "./schemas/client-view";
 import { corpseTaskListSchema, deathReportSchema } from "./schemas/corpse-tasks";
 import { gameGraphSchema } from "./schemas/graph";
-import { jobsOverviewSchema, turnJobSchema } from "./schemas/jobs";
+import { jobSchema, jobsOverviewSchema } from "./schemas/jobs";
 import { gameMemorySchema } from "./schemas/memory";
 import { gameStageMapSchema } from "./schemas/stage-map";
 
@@ -834,7 +834,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
             "多轮 LLM 与落盘都在作业里完成：请求只回作业 id，结果里带文件路径与读数。" +
             "作业不等于回合——不写 clock、不动 version、不落回合账。同一局同一时刻只跑一份。",
           params: gameParams,
-          response: { 202: z.object({ job: turnJobSchema }) },
+          response: { 202: z.object({ job: jobSchema }) },
         },
       },
       async (request, reply) => {
@@ -981,7 +981,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
             "换装编辑（`equip` / `unequip`）除外：编辑不写记忆，带认知直接 400。",
           params: actorParams,
           body: playerTurnBody,
-          response: { 202: z.object({ job: turnJobSchema }) },
+          response: { 202: z.object({ job: jobSchema }) },
         },
       },
       async (request, reply) => {
@@ -1032,7 +1032,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
             "同一个 actor 一次一个回合；结果与记账以作业终态为准。",
           params: actorParams,
           body: agentTurnBody,
-          response: { 202: z.object({ job: turnJobSchema }) },
+          response: { 202: z.object({ job: jobSchema }) },
         },
       },
       async (request, reply) => {
@@ -1057,7 +1057,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
             "客户端替这一格收账：轮到过、但没有动作落账（死者、待机玩家）。不产生动作与事件，只推进时刻并记一笔；不是运维的推进入口。空回合也要模型（到期效果结算、外观重算），所以走作业。",
           params: gameParams,
           body: passTurnBody,
-          response: { 202: z.object({ jobs: z.array(turnJobSchema) }) },
+          response: { 202: z.object({ jobs: z.array(jobSchema) }) },
         },
       },
       async (request, reply) => {
@@ -1077,7 +1077,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           summary: "入队一个舞台回合：立刻返回作业，执行在请求之外",
           params: gameParams,
           body: stageTurnBody,
-          response: { 202: z.object({ job: turnJobSchema }) },
+          response: { 202: z.object({ job: jobSchema }) },
         },
       },
       async (request, reply) => {
@@ -1100,7 +1100,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
             "真实 world 仲裁仍走开发期 `agent-game turn world`。",
           params: gameParams,
           body: z.object(turnVersionBody),
-          response: { 202: z.object({ job: turnJobSchema }) },
+          response: { 202: z.object({ job: jobSchema }) },
         },
       },
       async (request, reply) => {
@@ -1122,7 +1122,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
             "维护性批量入口：按 actor 拆成独立作业并发收尾，不占用行动回合锁，也不改变换装动作的即时外观语义。",
           params: gameParams,
           body: appearanceTurnBody,
-          response: { 202: z.object({ jobs: z.array(turnJobSchema) }) },
+          response: { 202: z.object({ jobs: z.array(jobSchema) }) },
         },
       },
       async (request, reply) => {
@@ -1145,7 +1145,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           response: {
             202: z.object({
               deaths: z.array(deathReportSchema),
-              jobs: z.array(turnJobSchema),
+              jobs: z.array(jobSchema),
               deathScanError: z.string().optional(),
             }),
           },
@@ -1175,7 +1175,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
             "只对已宣布的死亡入队；宣布本身仍在触发它的行动回合内完成。不给 `actors` 就是这一局所有已宣布的死者。",
           params: gameParams,
           body: z.object({ actors: z.array(z.string().trim().min(1)).min(1).nullish() }).nullish(),
-          response: { 202: z.object({ jobs: z.array(turnJobSchema) }) },
+          response: { 202: z.object({ jobs: z.array(jobSchema) }) },
         },
       },
       async (request, reply) => {
@@ -1312,14 +1312,14 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
             "带 updatedSince 时改为列自那之后变过的作业，终态也在内，供断线重连补查。",
           params: gameParams,
           querystring: jobsQuery,
-          response: { 200: z.object({ jobs: z.array(turnJobSchema) }) },
+          response: { 200: z.object({ jobs: z.array(jobSchema) }) },
         },
       },
       async (request) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         const { status, updatedSince, limit } = request.query;
-        const jobs = await listTurnJobs(db(), request.params.game, {
+        const jobs = await listJobs(db(), request.params.game, {
           ...(status === "all" ? { activeOnly: false } : {}),
           ...(updatedSince === undefined ? {} : { updatedSince: new Date(updatedSince) }),
           ...(limit === undefined ? {} : { limit }),
@@ -1340,14 +1340,14 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
             "以 succeeded 结束。已到终态的作业回 409——那不是错误，只是没什么可撤的。",
           params: jobParams,
           response: {
-            200: z.object({ outcome: z.enum(["canceled", "requested"]), job: turnJobSchema }),
+            200: z.object({ outcome: z.enum(["canceled", "requested"]), job: jobSchema }),
           },
         },
       },
       async (request) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
-        const outcome = await cancelTurnJob(db(), request.params.game, request.params.job);
+        const outcome = await cancelJob(db(), request.params.game, request.params.job);
         if (!outcome.ok) {
           throw outcome.reason === "not_found"
             ? new HttpError(404, "not_found", `作业不存在: ${request.params.job}`)
@@ -1366,16 +1366,16 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["jobs"],
-          summary: "读一条回合作业的状态与结果",
+          summary: "读一条作业的状态与结果",
           description: "作业只对本局可见；别局的 id 一律当不存在。",
           params: jobParams,
-          response: { 200: z.object({ job: turnJobSchema }) },
+          response: { 200: z.object({ job: jobSchema }) },
         },
       },
       async (request) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
-        const job = await readTurnJob(db(), request.params.game, request.params.job);
+        const job = await readJob(db(), request.params.game, request.params.job);
         if (job === null) {
           throw new HttpError(404, "not_found", `作业不存在: ${request.params.job}`);
         }
@@ -1393,7 +1393,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           summary: "入队只读探针：立刻返回作业，推理在请求之外",
           params: gameParams,
           body: probeBody,
-          response: { 202: z.object({ job: turnJobSchema }) },
+          response: { 202: z.object({ job: jobSchema }) },
         },
       },
       async (request, reply) => {
@@ -1478,7 +1478,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           summary: "入队记忆压缩：立刻返回作业，推理在请求之外",
           params: gameParams,
           body: compactBody,
-          response: { 202: z.object({ job: turnJobSchema }) },
+          response: { 202: z.object({ job: jobSchema }) },
         },
       },
       async (request, reply) => {

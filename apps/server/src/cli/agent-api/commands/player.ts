@@ -22,7 +22,7 @@ import {
 } from "../../args";
 import { type CognitionFlags, cognitionFields, cognitionOptions, turnOf } from "../../player-turn";
 import { addApiCommand } from "../command";
-import { runTurnJob } from "../jobs";
+import { runJob } from "../jobs";
 
 const GROUP = "玩家动作";
 
@@ -138,7 +138,7 @@ function actionCommand<T extends z.ZodType>(program: Command, spec: PlayerSpec<T
           ? undefined
           : ({ kind: spec.kind, ...spec.body?.(input) } as PlayerActionRequest);
       return {
-        job: await runTurnJob(
+        job: await runJob(
           client,
           parsed.game,
           `/actors/${encodeURIComponent(parsed.actor)}/actions`,

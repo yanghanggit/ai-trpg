@@ -1,4 +1,4 @@
-import { type StageRoster, unwrap, waitForTurnJob } from "@ai-trpg/api-client";
+import { type StageRoster, unwrap, waitForJob } from "@ai-trpg/api-client";
 import { api } from "../../api/client";
 import { enqueueTurn, fetchTurnJob, passTurn, type TurnRequest } from "./api";
 
@@ -35,9 +35,9 @@ export async function runTurnAndWait(
   game: string,
   request: TurnRequest,
   options: { timeoutMs?: number; intervalMs?: number } = {},
-): Promise<Awaited<ReturnType<typeof waitForTurnJob>>> {
+): Promise<Awaited<ReturnType<typeof waitForJob>>> {
   const job = await enqueueTurn(game, request);
-  return waitForTurnJob(job, (jobId) => fetchTurnJob(game, jobId), options);
+  return waitForJob(job, (jobId) => fetchTurnJob(game, jobId), options);
 }
 
 /** 把 `game` 注进那几件事，得到一次编排真正用的端口。 */

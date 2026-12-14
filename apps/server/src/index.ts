@@ -3,7 +3,7 @@ import { buildApp } from "./app";
 import { openDatabase } from "./db/connect";
 import { DEEPSEEK_SERVICE } from "./deepseek";
 import { loadEnv, ROOT_ENV_FILE } from "./env";
-import { createTurnJobRegistry, JOB_QUEUES } from "./game-ops";
+import { createJobRegistry } from "./game-ops";
 import { JobChangeBroker, JobStore, JobWorker } from "./jobs";
 import type { Logger } from "./logging";
 
@@ -25,23 +25,22 @@ broker.start();
 const app = await buildApp({ env, db: () => db, broker });
 
 /**
- * 回合作业在本进程里跑：入队与执行同一个部署单元，`dev` 一条命令就能推进回合。
+ * 局内作业在本进程里跑：入队与执行同一个部署单元，`dev` 一条命令就能推进回合。
  *
  * 拆到独立进程（`pnpm job:worker`）是扩容选项，不是当前形态；无论哪种，串行键都在库里，
  * 同一局的回合不会并发。
  */
 const worker = new JobWorker({
   store: new JobStore(db),
-  registry: createTurnJobRegistry({
+  registry: createJobRegistry({
     db: () => db,
     services: () => ({ service: DEEPSEEK_SERVICE, inferenceService: DEEPSEEK_SERVICE }),
   }),
-  queues: [...JOB_QUEUES],
   logger: jobLogger(),
 });
 
 void worker.start().catch((error: unknown) => {
-  app.log.error(error, "回合作业 worker 退出");
+  app.log.error(error, "局内作业 worker 退出");
 });
 
 try {

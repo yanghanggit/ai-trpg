@@ -20,7 +20,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Database } from "../db/pool";
 import { findGame } from "../game/persistence/games";
-import { listTurnJobs, readTurnJob, type TurnJobView } from "../game-ops";
+import { type JobView, listJobs, readJob } from "../game-ops";
 import { HttpError } from "../http-error";
 import type { JobChangeBroker } from "../jobs";
 import { requireUser } from "../plugins/auth";
@@ -131,7 +131,7 @@ export function createJobStreamRoutes(
          */
         const overloaded = (): boolean => isOverloaded(raw.writableLength, maxBufferedBytes);
 
-        const writeView = (view: TurnJobView): void => {
+        const writeView = (view: JobView): void => {
           if (closed) {
             return;
           }
@@ -151,7 +151,7 @@ export function createJobStreamRoutes(
 
         /** 补发：一条 SQL 拿到这一局的全部变更，按时间升序写出去。 */
         const replay = async (cursor: Date | undefined): Promise<void> => {
-          const views = await listTurnJobs(
+          const views = await listJobs(
             db(),
             game.id,
             cursor === undefined ? {} : { updatedSince: cursor },
@@ -195,7 +195,7 @@ export function createJobStreamRoutes(
           }
           // 通知只带 jobId：内容回库里读，推出去的东西与 `GET jobs/:job` 永远同源。
           enqueue(async () => {
-            const view = await readTurnJob(db(), game.id, event.change.jobId);
+            const view = await readJob(db(), game.id, event.change.jobId);
             if (view !== null) {
               writeView(view);
             }

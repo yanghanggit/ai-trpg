@@ -1,9 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TurnJob } from "./turnJob";
+import type { Job } from "./turnJob";
 import { useJobStream } from "./useJobStream";
 
-function job(jobId: string, status: TurnJob["status"], updatedAt: string): TurnJob {
+function job(jobId: string, status: Job["status"], updatedAt: string): Job {
   return {
     jobId,
     kind: "turn.actor.player",

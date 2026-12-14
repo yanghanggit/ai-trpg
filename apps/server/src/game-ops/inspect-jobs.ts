@@ -76,6 +76,7 @@ export function probeJobDefinition(
 ): JobDefinition<ProbeJobPayload, ProbeJobResult> {
   return defineJob({
     name: PROBE_JOB,
+    queue: PROBE_QUEUE,
     payload: probePayload,
     maxAttempts: 1,
     run: async (payload, context) => {
@@ -97,6 +98,7 @@ export function compactJobDefinition(
 ): JobDefinition<CompactJobPayload, CompactJobResult> {
   return defineJob({
     name: COMPACT_JOB,
+    queue: COMPACT_QUEUE,
     payload: compactPayload,
     maxAttempts: 1,
     run: async (payload, context) => {

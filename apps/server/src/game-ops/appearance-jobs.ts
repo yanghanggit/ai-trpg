@@ -55,6 +55,7 @@ export function appearanceJobDefinition(
 ): JobDefinition<AppearanceJobPayload, AppearanceJobResult> {
   return defineJob({
     name: APPEARANCE_JOB,
+    queue: APPEARANCE_QUEUE,
     payload: appearancePayload,
     run: (payload, context) => runAppearanceJob(deps, payload, context),
   });
