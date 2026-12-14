@@ -1,6 +1,5 @@
 import type { GameMessage } from "../games/useGameMessages";
 import {
-  actorAppearanceOf,
   actorLabelOf,
   type EventContext,
   type EventDisplayMode,
@@ -155,7 +154,6 @@ export type PresentedEvent = {
   content: string;
   portraitActorId: string | null;
   portraitLabel: string | null;
-  portraitAppearance: string | null;
   otherActorId: string | null;
   otherLabel: string | null;
   stageLabel: string | null;
@@ -182,7 +180,6 @@ export function presentEvent(
     content: eventContentOf(event, context, mode),
     portraitActorId,
     portraitLabel: actorLabelOf(context, portraitActorId, mode),
-    portraitAppearance: actorAppearanceOf(context, portraitActorId),
     otherActorId,
     otherLabel: actorLabelOf(context, otherActorId, mode),
     stageLabel,

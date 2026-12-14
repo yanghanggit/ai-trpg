@@ -12,7 +12,6 @@ export type EventActorInfo = {
   trueName: string | null;
   /** 玩家视角的称呼；没认出来就是编号。 */
   label: string;
-  appearance: string | null;
   concealed: boolean;
   stageId: string | null;
   present: boolean;
@@ -44,7 +43,6 @@ export function buildEventContext(view: GameView, roster?: readonly StageRoster[
         handle: actor.handle,
         trueName: actor.name,
         label: actor.handle,
-        appearance: null,
         concealed: actor.concealed,
         stageId: stage.id,
         present: false,
@@ -65,7 +63,6 @@ export function buildEventContext(view: GameView, roster?: readonly StageRoster[
       handle: actor.handle,
       trueName: known?.trueName ?? (actor.self ? view.viewer.name : null),
       label: actor.name,
-      appearance: actor.appearance,
       concealed: known?.concealed ?? (actor.self ? view.viewer.concealed : false),
       stageId: view.stage.id,
       present: true,
@@ -78,7 +75,6 @@ export function buildEventContext(view: GameView, roster?: readonly StageRoster[
     handle: viewer?.handle ?? view.viewer.name,
     trueName: viewer?.trueName ?? view.viewer.name,
     label: view.viewer.name,
-    appearance: viewer?.appearance ?? view.viewer.appearance,
     concealed: viewer?.concealed ?? view.viewer.concealed,
     stageId: view.stage.id,
     present: true,
@@ -116,10 +112,6 @@ export function actorLabelOf(
     return actor.trueName ?? actor.label;
   }
   return actor.present ? actor.label : actor.handle;
-}
-
-export function actorAppearanceOf(context: EventContext, actorId: string | null): string | null {
-  return actorId === null ? null : (context.actors.get(actorId)?.appearance ?? null);
 }
 
 export function stageLabelOf(

@@ -40,7 +40,6 @@ describe("事件呈现的上下文与策略", () => {
     expect(player.content).toBe("#2对无名旅人说：「门关上。」");
     expect(player.portraitActorId).toBe("w1");
     expect(player.portraitLabel).toBe("#2");
-    expect(player.portraitAppearance).not.toBeNull();
     expect(player.category).toBe("dialogue");
 
     const full = presentEvent(say, innContext, "full");

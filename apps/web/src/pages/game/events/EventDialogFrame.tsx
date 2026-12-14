@@ -72,7 +72,7 @@ export default function EventDialogFrame({
   );
 }
 
-/** 立绘占位：称呼、首字与外观摘要。 */
+/** 立绘占位：与角色面板同比例，只有首字与称呼。 */
 function EventPortrait({ presented }: { presented: PresentedEvent }) {
   const label = presented.portraitLabel ?? "??";
   const initial = [...label][0] ?? "?";
@@ -83,13 +83,12 @@ function EventPortrait({ presented }: { presented: PresentedEvent }) {
       role="img"
       aria-label={`${label}的立绘位`}
     >
-      <div className="event-portrait__frame" aria-hidden="true">
-        <span className="event-portrait__initial">{initial}</span>
+      <div className="event-portrait__frame">
+        <span className="event-portrait__initial" aria-hidden="true">
+          {initial}
+        </span>
+        <strong className="event-portrait__name">{label}</strong>
       </div>
-      <strong className="event-portrait__name">{label}</strong>
-      {presented.portraitAppearance === null ? null : (
-        <p className="event-portrait__appearance">{presented.portraitAppearance}</p>
-      )}
     </div>
   );
 }
