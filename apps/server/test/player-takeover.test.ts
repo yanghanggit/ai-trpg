@@ -16,13 +16,7 @@ import {
   takeActorControl,
 } from "../src/game";
 import type { ChatCompletionService } from "../src/llm";
-import {
-  playerAnnounce,
-  playerMove,
-  playerSay,
-  playerStrike,
-  playerWhisper,
-} from "./player-actions";
+import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -68,14 +62,11 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
       }),
     ).rejects.toThrow("由玩家端提交");
 
-    const said = await playerSay(
+    const said = await playerTurn(
       handle.db,
       game.game.slug,
       "守烬人",
-      {
-        targetActorRef: "提灯修士",
-        message: "公开对你说。",
-      },
+      { kind: "say", target: "提灯修士", message: "公开对你说。" },
       { judge: allowAllDialogue },
     );
     expect(said.ok).toBe(true);
@@ -83,25 +74,20 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
       kind: "say",
     });
 
-    const whispered = await playerWhisper(
+    const whispered = await playerTurn(
       handle.db,
       game.game.slug,
       "守烬人",
-      {
-        targetActorRef: "提灯修士",
-        message: "这是一句秘密。",
-      },
+      { kind: "whisper", target: "提灯修士", message: "这是一句秘密。" },
       { judge: allowAllDialogue },
     );
     expect(whispered.ok).toBe(true);
 
-    const announced = await playerAnnounce(
+    const announced = await playerTurn(
       handle.db,
       game.game.slug,
       "守烬人",
-      {
-        message: "所有人都听着。",
-      },
+      { kind: "announce", message: "所有人都听着。" },
       { judge: allowAllDialogue },
     );
     expect(announced.ok).toBe(true);
@@ -148,8 +134,9 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
     });
     await takeActorControl(handle.db, game.game.slug, "守烬人");
 
-    const moved = await playerMove(handle.db, game.game.slug, "守烬人", {
-      targetStageRef: "断钟中殿",
+    const moved = await playerTurn(handle.db, game.game.slug, "守烬人", {
+      kind: "move",
+      to: "断钟中殿",
     });
     expect(moved.ok).toBe(true);
     expect(moved.plan?.actions[0]).toMatchObject({
@@ -173,8 +160,9 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
     });
     await takeActorControl(handle.db, game.game.slug, "守烬人");
 
-    const attacked = await playerStrike(handle.db, game.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    const attacked = await playerTurn(handle.db, game.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
     });
     expect(attacked.ok).toBe(true);
     expect(attacked.plan?.actions[0]).toMatchObject({

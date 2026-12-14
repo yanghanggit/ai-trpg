@@ -14,6 +14,7 @@ import {
   getGameState,
   runAgentTurn,
   settleActorPlan,
+  submitPlayerTurn,
   takeActorControl,
 } from "../src/game";
 import { parseAnnounce } from "../src/game/actions/announce";
@@ -31,7 +32,7 @@ import { insertSignature, switchCurrentSignature } from "../src/game/persistence
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { buildActorTurnInput } from "./actor-turn-input";
-import { playerMove, playerRecognizeIdentity, playerSay } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { allowAllDialogue } from "./test-dialogue-judge";
 import { TEST_WORLD } from "./test-world";
 
@@ -213,9 +214,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       world: BELL_MONASTERY_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerMove(handle.db, created.game.slug, "无名者", {
-      targetStageRef: "墓园",
-    });
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
 
     const { state, actor } = await actorByName(created.game.slug, handle, "奥德里克");
     const stage = state.world.stages.find((candidate) =>
@@ -249,9 +248,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       world: BELL_MONASTERY_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerMove(handle.db, created.game.slug, "无名者", {
-      targetStageRef: "墓园",
-    });
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
 
     const { state, actor } = await actorByName(created.game.slug, handle, "奥德里克");
     const stage = state.world.stages.find((candidate) =>
@@ -347,9 +344,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       world: BELL_MONASTERY_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerMove(handle.db, created.game.slug, "无名者", {
-      targetStageRef: "墓园",
-    });
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
 
     const { state, actor } = await actorByName(created.game.slug, handle, "奥德里克");
     const stage = state.world.stages.find((candidate) =>
@@ -384,9 +379,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       world: BELL_MONASTERY_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerMove(handle.db, created.game.slug, "无名者", {
-      targetStageRef: "墓园",
-    });
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
 
     const before = await getGameState(handle.db, created.game.slug);
     const stage = before.world.stages.find((candidate) => candidate.name === "墓园");
@@ -424,9 +417,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       world: BELL_MONASTERY_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerMove(handle.db, created.game.slug, "无名者", {
-      targetStageRef: "墓园",
-    });
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
     const { actor } = await actorByName(created.game.slug, handle, "无名者");
 
     const service = new RecognizeService(handleOf(actor.signature.seq), "裹尸布人");
@@ -602,19 +593,15 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       world: BELL_MONASTERY_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerMove(handle.db, created.game.slug, "无名者", {
-      targetStageRef: "墓园",
-    });
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
 
-    const first = await playerRecognizeIdentity(handle.db, created.game.slug, "无名者", {
-      targetActorRef: "奥德里克",
-      name: "守墓人",
+    const first = await submitPlayerTurn(handle.db, created.game.slug, "无名者", {
+      identities: [{ target: "奥德里克", name: "守墓人" }],
     });
     expect(first.ok).toBe(true);
 
-    const second = await playerRecognizeIdentity(handle.db, created.game.slug, "无名者", {
-      targetActorRef: "奥德里克",
-      name: "灰衣人",
+    const second = await submitPlayerTurn(handle.db, created.game.slug, "无名者", {
+      identities: [{ target: "奥德里克", name: "灰衣人" }],
     });
     expect(second.ok).toBe(true);
 
@@ -665,14 +652,11 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       world: BELL_MONASTERY_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerMove(handle.db, created.game.slug, "无名者", {
-      targetStageRef: "墓园",
-    });
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
 
     const before = await getGameState(handle.db, created.game.slug);
-    const turn = await playerRecognizeIdentity(handle.db, created.game.slug, "无名者", {
-      targetActorRef: "奥德里克",
-      name: "灰衣人",
+    const turn = await submitPlayerTurn(handle.db, created.game.slug, "无名者", {
+      identities: [{ target: "奥德里克", name: "灰衣人" }],
     });
     expect(turn.ok).toBe(true);
 
@@ -690,9 +674,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       world: BELL_MONASTERY_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerMove(handle.db, created.game.slug, "无名者", {
-      targetStageRef: "墓园",
-    });
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
 
     const { state, actor: nameless } = await actorByName(created.game.slug, handle, "无名者");
     const odric = state.world.stages
@@ -804,14 +786,11 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
     // 两种寻址方式成立：真名与签名引用；id 不再是 actor 检索入口。
     for (const ref of [monk.name, handleOf(monk.signature.seq)]) {
-      const said = await playerSay(
+      const said = await playerTurn(
         handle.db,
         created.game.slug,
         "守烬人",
-        {
-          targetActorRef: ref,
-          message: "测试寻址。",
-        },
+        { kind: "say", target: ref, message: "测试寻址。" },
         { judge: allowAllDialogue },
       );
       expect(said.ok).toBe(true);

@@ -17,7 +17,7 @@ import { addActorMaterials } from "../src/game/persistence/items";
 import { declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { declaredNames, failureReasons, strike } from "./death-report";
-import { playerLoot, playerStrike, playerUse } from "./player-actions";
+import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -147,7 +147,10 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       { name: "浸血的灰袍碎片", description: "边角焦黑，布料里混着石粉。", count: 2 },
     ]);
     // 修士 HP 10、一刀 3：第一刀不死，第二刀才触发宣布与收尾。
-    await playerStrike(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" });
+    await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
+    });
     const hit = await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
     expect(declaredNames(hit.deaths ?? [])).toEqual(["提灯修士"]);
     expect(hit.deaths?.[0]?.settlement?.dropped).toEqual(["浸血的灰袍碎片"]);
@@ -185,9 +188,10 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       true,
     );
 
-    const looted = await playerLoot(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
-      itemNames: ["浸血的灰袍碎片"],
+    const looted = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "loot",
+      target: "提灯修士",
+      items: ["浸血的灰袍碎片"],
     });
     expect(looted.ok).toBe(true);
     const afterLoot = await getGameState(handle.db, created.game.slug);
@@ -201,9 +205,10 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
 
     // 材料不声明使用词缀：`use` 的授权来自别的道具，但点名它会被逐件复核拦下。
     await expect(
-      playerUse(handle.db, created.game.slug, "守烬人", {
-        itemName: "浸血的灰袍碎片",
-        targetStageName: "灰烬门廊",
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "use",
+        item: "浸血的灰袍碎片",
+        stage: "灰烬门廊",
       }),
     ).rejects.toThrow(/道具没有可用的使用词缀/);
   });
@@ -219,7 +224,10 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     const service = new MaterialDropService([
       { name: "不该出现的骨片", description: "这具尸体不该留下它。" },
     ]);
-    await playerStrike(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" });
+    await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
+    });
     const hit = await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service, {
       drop: null,
     });
@@ -292,7 +300,10 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       { name: "骨片", description: "重复。" },
     ]);
     // 修士 HP 10、一刀 3：第一刀不死，第二刀才触发宣布与收尾。
-    await playerStrike(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" });
+    await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
+    });
     const hit = await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
     expect(declaredNames(hit.deaths ?? [])).toEqual(["提灯修士"]);
     expect(hit.deaths?.[0]?.settlement?.dropped).toEqual([]);

@@ -22,7 +22,7 @@ import { claimDeath } from "../src/game/persistence/death-declarations";
 import { advanceAppearance, declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { declaredNames, failureReasons, settleAllDeaths, strike } from "./death-report";
-import { playerGive, playerLoot, playerStrike, playerWait } from "./player-actions";
+import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -97,9 +97,10 @@ describe.skipIf(!testDatabaseUrl)("actor status", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const looted = await playerLoot(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
-      itemNames: ["铅封提灯"],
+    const looted = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "loot",
+      target: "提灯修士",
+      items: ["铅封提灯"],
     });
     expect(looted.ok).toBe(true);
 
@@ -129,8 +130,9 @@ describe.skipIf(!testDatabaseUrl)("actor status", () => {
 
     // 尸体仍可被攻击，只是伤害结算空转；行动主体才必须活着。
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    const swing = await playerStrike(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    const swing = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
     });
     expect(swing.ok).toBe(true);
 
@@ -779,8 +781,9 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
     const before = await findMonk(created.game.slug);
     expect(before?.hp).toBe(0);
 
-    const again = await playerStrike(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    const again = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
     });
     expect(again.ok).toBe(true);
 
@@ -795,9 +798,10 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
 
   it("道具可以交给尸体（为复活类玩法留口）", async () => {
     const created = await killMonk("给予尸体测试局");
-    const given = await playerGive(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
-      itemName: "裂齿短刃",
+    const given = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "give",
+      target: "提灯修士",
+      item: "裂齿短刃",
     });
     expect(given.ok).toBe(true);
 
@@ -866,8 +870,9 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
       world,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await playerStrike(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
     });
 
     const state = await getGameState(handle.db, created.game.slug);
@@ -910,13 +915,16 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
     const created = await killMonk("尸体不能行动测试局");
     // 玩家入口：没接管也不行，接管了也不行——行动入口统一拒绝。
     await expect(
-      playerGive(handle.db, created.game.slug, "提灯修士", {
-        targetActorRef: "守烬人",
-        itemName: "铅封提灯",
+      playerTurn(handle.db, created.game.slug, "提灯修士", {
+        kind: "give",
+        target: "守烬人",
+        item: "铅封提灯",
       }),
     ).rejects.toThrow("没有玩家端绑定");
 
     await takeActorControl(handle.db, created.game.slug, "提灯修士");
-    await expect(playerWait(handle.db, created.game.slug, "提灯修士")).rejects.toThrow("已死亡");
+    await expect(
+      playerTurn(handle.db, created.game.slug, "提灯修士", { kind: "wait" }),
+    ).rejects.toThrow("已死亡");
   });
 });

@@ -6,7 +6,7 @@ import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameMemories, getGameState, takeActorControl } from "../src/game";
 import type { World } from "../src/game/world-definition";
 import { DEMO_USER } from "../src/identity";
-import { playerCall } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { allowAllDialogue } from "./test-dialogue-judge";
 import { TEST_WORLD } from "./test-world";
 
@@ -57,11 +57,11 @@ describe.skipIf(!testDatabaseUrl)("cross-stage call", () => {
 
   it("requires a true name, delivers only to an actor in another stage, and records the call", async () => {
     const created = await createControlledGame("跨舞台传音测试局", callWorld());
-    const result = await playerCall(
+    const result = await playerTurn(
       handle.db,
       created.game.slug,
       "守烬人",
-      { targetActorName: "缄默抄经人", message: "钟声还在响吗？" },
+      { kind: "call", target: "缄默抄经人", message: "钟声还在响吗？" },
       { judge: allowAllDialogue },
     );
     expect(result.ok).toBe(true);
@@ -103,11 +103,11 @@ describe.skipIf(!testDatabaseUrl)("cross-stage call", () => {
 
   it("does not expose the initiator in target memory when the message does not name them", async () => {
     const created = await createControlledGame("跨舞台传音匿名来源测试局", callWorld(false));
-    await playerCall(
+    await playerTurn(
       handle.db,
       created.game.slug,
       "守烬人",
-      { targetActorName: "缄默抄经人", message: "听得见吗？" },
+      { kind: "call", target: "缄默抄经人", message: "听得见吗？" },
       { judge: allowAllDialogue },
     );
     const memories = await getGameMemories(handle.db, created.game.id);
@@ -132,11 +132,11 @@ describe.skipIf(!testDatabaseUrl)("cross-stage call", () => {
     };
     const created = await createControlledGame("跨舞台传音目标权限测试局", world);
     await expect(
-      playerCall(
+      playerTurn(
         handle.db,
         created.game.slug,
         "守烬人",
-        { targetActorName: "缄默抄经人", message: "你听得见吗？" },
+        { kind: "call", target: "缄默抄经人", message: "你听得见吗？" },
         { judge: allowAllDialogue },
       ),
     ).rejects.toThrow(/目标没有传音能力/);
@@ -144,11 +144,11 @@ describe.skipIf(!testDatabaseUrl)("cross-stage call", () => {
 
   it("keeps the spoken self-name in the source feedback instead of turning it into a reference", async () => {
     const created = await createControlledGame("跨舞台传音台词保留测试局", callWorld());
-    await playerCall(
+    await playerTurn(
       handle.db,
       created.game.slug,
       "守烬人",
-      { targetActorName: "缄默抄经人", message: "我是守烬人。听得到吗？" },
+      { kind: "call", target: "缄默抄经人", message: "我是守烬人。听得到吗？" },
       { judge: allowAllDialogue },
     );
     const memories = await getGameMemories(handle.db, created.game.id);
@@ -163,21 +163,21 @@ describe.skipIf(!testDatabaseUrl)("cross-stage call", () => {
   it("rejects handles and same-stage targets", async () => {
     const created = await createControlledGame("跨舞台传音拒绝测试局", callWorld());
     await expect(
-      playerCall(
+      playerTurn(
         handle.db,
         created.game.slug,
         "守烬人",
-        { targetActorName: "#12", message: "给我一个名字。" },
+        { kind: "call", target: "#12", message: "给我一个名字。" },
         { judge: allowAllDialogue },
       ),
     ).rejects.toThrow(/必须使用真名/);
 
     await expect(
-      playerCall(
+      playerTurn(
         handle.db,
         created.game.slug,
         "守烬人",
-        { targetActorName: "提灯修士", message: "就在眼前。" },
+        { kind: "call", target: "提灯修士", message: "就在眼前。" },
         { judge: allowAllDialogue },
       ),
     ).rejects.toThrow(/只能对不在当前舞台/);
@@ -190,11 +190,11 @@ describe.skipIf(!testDatabaseUrl)("cross-stage call", () => {
   it("requires the call action", async () => {
     const created = await createControlledGame("跨舞台传音权限测试局", TEST_WORLD);
     await expect(
-      playerCall(
+      playerTurn(
         handle.db,
         created.game.slug,
         "守烬人",
-        { targetActorName: "缄默抄经人", message: "不应到达。" },
+        { kind: "call", target: "缄默抄经人", message: "不应到达。" },
         { judge: allowAllDialogue },
       ),
     ).rejects.toThrow(/不能使用动作: call/);

@@ -10,6 +10,7 @@ import { parseUnequip } from "../actions/unequip";
 import { findActorByName, findActorByRef, stageOfActor } from "../actor-state";
 import {
   type DialogueAuditResult,
+  type DialogueJudge,
   dialogueContextFor,
   isDialogueAction,
 } from "../agents/dialogue-audit";
@@ -29,9 +30,8 @@ import type {
 import { MEMORY_KINDS } from "../memory/kinds";
 import { isPlayerControlled } from "../persistence/actor-controls";
 import { resolveRouteQuestion } from "../route";
-import { settleActorPlan } from "../settle-plan";
+import { type SettleActorPlanOptions, settleActorPlan } from "../settle-plan";
 import { auditPlannedDialogues } from "./audit";
-import type { PlayerActionOptions } from "./inputs";
 import {
   asList,
   type PlayerActionRequest,
@@ -193,6 +193,9 @@ function extraLabel(plan: ActorPlan): string {
   }
   return "empty_plan";
 }
+
+/** 玩家入口的依赖：结算的那份加上台词审核器。 */
+export type PlayerActionOptions = SettleActorPlanOptions & { judge?: DialogueJudge };
 
 export async function submitPlayerTurn(
   db: Database,

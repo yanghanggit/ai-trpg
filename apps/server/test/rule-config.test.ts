@@ -12,7 +12,7 @@ import { GameError } from "../src/game/errors";
 import type { World } from "../src/game/world-definition";
 import { grantStatusEffect } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
-import { playerStrike } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -82,8 +82,9 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
       world,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    const swing = await playerStrike(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    const swing = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
     });
     expect(swing.ok).toBe(true);
     const state = await getGameState(handle.db, created.game.slug);

@@ -14,7 +14,7 @@ import {
   takeActorControl,
 } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
-import { playerFit, playerMove, playerPickup, playerSteal } from "./player-actions";
+import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -79,16 +79,18 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     const slug = created.game.slug;
 
     // 窖钉卡在中庭的尸车里；拾取是普通的 anchor pickup。
-    const picked = await playerPickup(handle.db, slug, "拾骨人伊莱", {
-      targetAnchor: "尸车",
-      itemName: "窖钉",
+    const picked = await playerTurn(handle.db, slug, "拾骨人伊莱", {
+      kind: "pickup",
+      anchor: "尸车",
+      item: "窖钉",
     });
     expect(picked.ok).toBe(true);
 
     // 把窖钉对上锁石：这一步只写舞台事件，开门留给鸦葬岗的 stage 回合。
-    const used = await playerFit(handle.db, slug, "拾骨人伊莱", {
-      itemName: "窖钉",
-      targetAnchor: "锁石",
+    const used = await playerTurn(handle.db, slug, "拾骨人伊莱", {
+      kind: "fit",
+      item: "窖钉",
+      anchor: "锁石",
     });
     expect(used.ok).toBe(true);
     const afterUse = await getGameState(handle.db, slug);
@@ -119,7 +121,7 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
       )?.passage,
     ).toBe("open");
 
-    const moved = await playerMove(handle.db, slug, "拾骨人伊莱", { targetStageRef: "封尸窖" });
+    const moved = await playerTurn(handle.db, slug, "拾骨人伊莱", { kind: "move", to: "封尸窖" });
     expect(moved.ok).toBe(true);
 
     // 收束报告由封尸窖自己发出：窖底的东西只在这里见光。
@@ -150,15 +152,17 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     const slug = created.game.slug;
 
     // 钥匙在卡尔背包里、不在穿戴槽；活着也能偷。
-    const stolen = await playerSteal(handle.db, slug, "拾骨人伊莱", {
-      targetActorRef: "收尸人卡尔",
-      itemName: "塔门钥匙",
+    const stolen = await playerTurn(handle.db, slug, "拾骨人伊莱", {
+      kind: "steal",
+      target: "收尸人卡尔",
+      item: "塔门钥匙",
     });
     expect(stolen.ok).toBe(true);
 
-    const used = await playerFit(handle.db, slug, "拾骨人伊莱", {
-      itemName: "塔门钥匙",
-      targetAnchor: "塔门",
+    const used = await playerTurn(handle.db, slug, "拾骨人伊莱", {
+      kind: "fit",
+      item: "塔门钥匙",
+      anchor: "塔门",
     });
     expect(used.ok).toBe(true);
 
@@ -181,7 +185,7 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
       )?.passage,
     ).toBe("open");
 
-    const moved = await playerMove(handle.db, slug, "拾骨人伊莱", { targetStageRef: "守夜塔" });
+    const moved = await playerTurn(handle.db, slug, "拾骨人伊莱", { kind: "move", to: "守夜塔" });
     expect(moved.ok).toBe(true);
 
     const notification = "塔门上的锁开了，有人走上了守夜塔；塔顶的火盆边堆着干芦苇。";

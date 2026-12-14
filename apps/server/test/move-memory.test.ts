@@ -5,7 +5,7 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameState, loadAgentMemory, takeActorControl } from "../src/game";
-import { playerMove } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -34,14 +34,16 @@ describe.skipIf(!testDatabaseUrl)("move writes memory on both sides", () => {
 
     // 站在门廊却报对端的拱门：不是本端出口，整份计划被拒。
     await expect(
-      playerMove(handle.db, created.game.slug, "守烬人", {
-        targetStageRef: "断钟中殿",
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "move",
+        to: "断钟中殿",
         fromAnchor: "拱门",
       }),
     ).rejects.toThrow(/出口/);
 
-    const result = await playerMove(handle.db, created.game.slug, "守烬人", {
-      targetStageRef: "断钟中殿",
+    const result = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "move",
+      to: "断钟中殿",
       fromAnchor: "门闩",
     });
     expect(result.ok).toBe(true);

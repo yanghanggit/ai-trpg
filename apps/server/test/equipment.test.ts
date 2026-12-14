@@ -19,7 +19,7 @@ import { describeSelf, describeStageForActor } from "../src/game/agents/actor-tu
 import { advanceAgentTurns, playerActionBodySchema, submitPlayerAction } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { buildActorTurnInput } from "./actor-turn-input";
-import { playerEquip, playerMove, playerUnequip } from "./player-actions";
+import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -56,14 +56,16 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const appearanceBefore = keeperBefore?.appearance.text;
 
     // 先把斗篷卸下，再穿回去：两次都是编辑（落账，但不烧回合、不写记忆）。
-    const removed = await playerUnequip(handle.db, created.game.slug, "奥德里克", {
-      slots: ["armor"],
+    const removed = await playerTurn(handle.db, created.game.slug, "奥德里克", {
+      kind: "unequip",
+      slot: ["armor"],
     });
     expect(removed.ok).toBe(true);
     expect(removed.plan?.actions[0]).toEqual({ kind: "unequip", slots: ["armor"] });
 
-    const worn = await playerEquip(handle.db, created.game.slug, "奥德里克", {
-      itemNames: ["补丁斗篷"],
+    const worn = await playerTurn(handle.db, created.game.slug, "奥德里克", {
+      kind: "equip",
+      item: ["补丁斗篷"],
     });
     expect(worn.ok).toBe(true);
     expect(worn.plan?.actions[0]).toEqual({ kind: "equip", itemNames: ["补丁斗篷"] });
@@ -99,8 +101,9 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
   it("可以只给道具名脱下；道具仍在背包里，只是不再计入穿戴", async () => {
     const created = await createKeeperGame("卸下后仍在背包测试局");
     // 按道具名寻址：槽位由它此刻占着的那一格反查，不必让调用方知道槽位。
-    const removed = await playerUnequip(handle.db, created.game.slug, "奥德里克", {
-      itemNames: ["掘墓人的铁锹"],
+    const removed = await playerTurn(handle.db, created.game.slug, "奥德里克", {
+      kind: "unequip",
+      item: ["掘墓人的铁锹"],
     });
     expect(removed.ok).toBe(true);
     expect(removed.plan?.actions[0]).toEqual({ kind: "unequip", itemNames: ["掘墓人的铁锹"] });
@@ -196,19 +199,20 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const before = await getGameState(handle.db, created.game.slug);
 
     await expect(
-      playerUnequip(handle.db, created.game.slug, "奥德里克", { itemNames: ["闸门钥匙"] }),
+      playerTurn(handle.db, created.game.slug, "奥德里克", { kind: "unequip", item: ["闸门钥匙"] }),
     ).rejects.toThrow("你身上没有穿着这件道具");
     await expect(
-      playerEquip(handle.db, created.game.slug, "奥德里克", { itemNames: ["闸门钥匙"] }),
+      playerTurn(handle.db, created.game.slug, "奥德里克", { kind: "equip", item: ["闸门钥匙"] }),
     ).rejects.toThrow("这件道具不能穿戴");
     // 已经穿着的那件再穿一次什么都不会变：拒绝，而不是白烧一个回合。
     await expect(
-      playerEquip(handle.db, created.game.slug, "奥德里克", { itemNames: ["补丁斗篷"] }),
+      playerTurn(handle.db, created.game.slug, "奥德里克", { kind: "equip", item: ["补丁斗篷"] }),
     ).rejects.toThrow("已经穿着这件道具");
     // 一批里只要有一件不成立，整批不落账：前面那件也不穿上。
     await expect(
-      playerEquip(handle.db, created.game.slug, "奥德里克", {
-        itemNames: ["闸门钥匙", "补丁斗篷"],
+      playerTurn(handle.db, created.game.slug, "奥德里克", {
+        kind: "equip",
+        item: ["闸门钥匙", "补丁斗篷"],
       }),
     ).rejects.toThrow("这件道具不能穿戴");
 
@@ -226,10 +230,10 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     // 煤渣的动作表里没有穿脱：工具表里不会出现，控制面硬提交也要说清为什么不行。
     await takeActorControl(handle.db, created.game.slug, "小狗“煤渣”");
     await expect(
-      playerEquip(handle.db, created.game.slug, "小狗“煤渣”", { itemNames: ["补丁斗篷"] }),
+      playerTurn(handle.db, created.game.slug, "小狗“煤渣”", { kind: "equip", item: ["补丁斗篷"] }),
     ).rejects.toThrow("不会装备：equip 是固有动作");
     await expect(
-      playerUnequip(handle.db, created.game.slug, "小狗“煤渣”", { slots: ["armor"] }),
+      playerTurn(handle.db, created.game.slug, "小狗“煤渣”", { kind: "unequip", slot: ["armor"] }),
     ).rejects.toThrow("不会卸装：unequip 是固有动作");
   });
 
@@ -256,8 +260,9 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     // 背包里有两把武器：一个槽只放得下一件，先到先得会让结果取决于数组顺序。
     await expect(
-      playerEquip(handle.db, created.game.slug, "守烬人", {
-        itemNames: ["备用短刀", "裂齿短刃"],
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "equip",
+        item: ["备用短刀", "裂齿短刃"],
       }),
     ).rejects.toThrow("武器槽一次只能穿一件");
 
@@ -274,7 +279,10 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
   it("空槽位不能卸下", async () => {
     const created = await createKeeperGame("空槽位测试局");
     await expect(
-      playerUnequip(handle.db, created.game.slug, "奥德里克", { slots: ["accessory"] }),
+      playerTurn(handle.db, created.game.slug, "奥德里克", {
+        kind: "unequip",
+        slot: ["accessory"],
+      }),
     ).rejects.toThrow("槽没有装备");
   });
 
@@ -304,7 +312,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       .find((actor) => actor.name === "守烬人")?.appearance.text;
 
     // 背包里已有裂齿短刃，换成备用短刀。
-    await playerEquip(handle.db, created.game.slug, "守烬人", { itemNames: ["备用短刀"] });
+    await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "equip", item: ["备用短刀"] });
     let state = await getGameState(handle.db, created.game.slug);
     const afterFirst = state.world.stages
       .flatMap((stage) => stage.actors)
@@ -312,7 +320,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(afterFirst?.equipment.weapon).toBe("备用短刀");
 
     // 再穿回裂齿短刃：不报错、不需要先卸下，槽位直接替换。
-    await playerEquip(handle.db, created.game.slug, "守烬人", { itemNames: ["裂齿短刃"] });
+    await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "equip", item: ["裂齿短刃"] });
     state = await getGameState(handle.db, created.game.slug);
     const keeper = state.world.stages
       .flatMap((stage) => stage.actors)
@@ -369,8 +377,11 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       world: BELL_MONASTERY_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerMove(handle.db, created.game.slug, "无名者", { targetStageRef: "墓园" });
-    await playerEquip(handle.db, created.game.slug, "无名者", { itemNames: ["撬弯的棺钉"] });
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
+    await playerTurn(handle.db, created.game.slug, "无名者", {
+      kind: "equip",
+      item: ["撬弯的棺钉"],
+    });
 
     const state = await getGameState(handle.db, created.game.slug);
     const cinder = state.world.stages
@@ -412,7 +423,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       world,
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerMove(handle.db, created.game.slug, "无名者", { targetStageRef: "墓园" });
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
 
     let state = await getGameState(handle.db, created.game.slug);
     const cinder = state.world.stages
@@ -437,7 +448,10 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
 
     // 卸下：公共事件流照常记一条（上帝视角），但旁人没有对应的观察与记忆，
     // 也没有外观行——不参与外观的饰品，世界面上什么都不变。
-    await playerUnequip(handle.db, created.game.slug, "无名者", { slots: ["accessory"] });
+    await playerTurn(handle.db, created.game.slug, "无名者", {
+      kind: "unequip",
+      slot: ["accessory"],
+    });
     state = await getGameState(handle.db, created.game.slug);
     expect(
       state.messages.filter(
@@ -469,8 +483,9 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const created = await createKeeperGame("换装推外观测试局");
     const service = new AppearanceSubmitService("只穿旧衬衣，腰间别着铁锹。");
     // 编辑：真落账，但外观一个字都不动——省下的就是这一次推理。
-    const removed = await playerUnequip(handle.db, created.game.slug, "奥德里克", {
-      slots: ["armor"],
+    const removed = await playerTurn(handle.db, created.game.slug, "奥德里克", {
+      kind: "unequip",
+      slot: ["armor"],
     });
     expect(removed.ok).toBe(true);
     expect(removed.countedTurn).toBe(false);

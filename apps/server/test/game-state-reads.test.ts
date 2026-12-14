@@ -17,7 +17,7 @@ import {
 } from "../src/game";
 import { renderEventStream } from "../src/game/agents/story/view";
 import { DEMO_USER } from "../src/identity";
-import { playerMove } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -64,7 +64,7 @@ describe.skipIf(!testDatabaseUrl)("game state reads", () => {
 
   it("keeps the public event stream out of the slice", async () => {
     const slug = await createGameWith("读取分层测试局");
-    await playerMove(handle.db, slug, "守烬人", { targetStageRef: "断钟中殿" });
+    await playerTurn(handle.db, slug, "守烬人", { kind: "move", to: "断钟中殿" });
 
     const slice = await getGameStateSlice(handle.db, slug);
     const full = await getGameState(handle.db, slug);
@@ -78,8 +78,8 @@ describe.skipIf(!testDatabaseUrl)("game state reads", () => {
 
   it("pages the public event stream by sequence", async () => {
     const slug = await createGameWith("事件流分页测试局");
-    await playerMove(handle.db, slug, "守烬人", { targetStageRef: "断钟中殿" });
-    await playerMove(handle.db, slug, "守烬人", { targetStageRef: "灰烬门廊" });
+    await playerTurn(handle.db, slug, "守烬人", { kind: "move", to: "断钟中殿" });
+    await playerTurn(handle.db, slug, "守烬人", { kind: "move", to: "灰烬门廊" });
 
     const all = await getGameState(handle.db, slug);
     const gameId = all.game.id;
@@ -104,7 +104,7 @@ describe.skipIf(!testDatabaseUrl)("game state reads", () => {
     const before = await getGameState(handle.db, slug);
     const beforeCursor = before.messages.at(-1)?.sequence ?? 0;
 
-    const result = await playerMove(handle.db, slug, "守烬人", { targetStageRef: "断钟中殿" });
+    const result = await playerTurn(handle.db, slug, "守烬人", { kind: "move", to: "断钟中殿" });
     expect("messages" in result.state).toBe(false);
     expect(result.messageCursor).toBeGreaterThan(beforeCursor);
 
@@ -123,7 +123,7 @@ describe.skipIf(!testDatabaseUrl)("game state reads", () => {
     // 开局还没有任何回合落账。
     expect(before.messages).toEqual([]);
 
-    await playerMove(handle.db, slug, "守烬人", { targetStageRef: "断钟中殿" });
+    await playerTurn(handle.db, slug, "守烬人", { kind: "move", to: "断钟中殿" });
     const afterFirst = await getGameState(handle.db, slug);
     expect(afterFirst.game.clock).toBe(1);
     // 同一回合写下的每条事件都落同一刻，且就是局上的刻：与记忆的 `at` 同源。
@@ -135,7 +135,7 @@ describe.skipIf(!testDatabaseUrl)("game state reads", () => {
       "[1] move | clock=1 | audience=stage | stage=断钟中殿",
     );
 
-    await playerMove(handle.db, slug, "守烬人", { targetStageRef: "灰烬门廊" });
+    await playerTurn(handle.db, slug, "守烬人", { kind: "move", to: "灰烬门廊" });
     const afterSecond = await getGameState(handle.db, slug);
     expect(afterSecond.game.clock).toBe(2);
     const newest = afterSecond.messages.at(-1);
@@ -154,7 +154,7 @@ describe.skipIf(!testDatabaseUrl)("game state reads", () => {
       throw new Error("缺少测试数据：主角应当在某个舞台上");
     }
 
-    await playerMove(handle.db, slug, "守烬人", { targetStageRef: "断钟中殿" });
+    await playerTurn(handle.db, slug, "守烬人", { kind: "move", to: "断钟中殿" });
     const [move] = await listGameMessages(handle.db, before.game.id);
     if (move === undefined) {
       throw new Error("缺少测试数据：移动应当写一条公共事件");

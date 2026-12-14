@@ -19,7 +19,7 @@ import {
 } from "../src/game";
 import { MEMORY_KINDS } from "../src/game/memory";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
-import { playerMove, playerWhisper } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { allowAllDialogue } from "./test-dialogue-judge";
 import { TEST_WORLD } from "./test-world";
 
@@ -170,17 +170,14 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
     });
     const slug = created.game.slug;
     await takeActorControl(handle.db, slug, "守烬人");
-    await playerWhisper(
+    await playerTurn(
       handle.db,
       slug,
       "守烬人",
-      {
-        targetActorRef: "提灯修士",
-        message: "别回头。",
-      },
+      { kind: "whisper", target: "提灯修士", message: "别回头。" },
       { judge: allowAllDialogue },
     );
-    await playerMove(handle.db, slug, "守烬人", { targetStageRef: "断钟中殿" });
+    await playerTurn(handle.db, slug, "守烬人", { kind: "move", to: "断钟中殿" });
     await releaseActorControl(handle.db, slug, "守烬人");
 
     const memories = await getGameMemories(handle.db, created.game.id);

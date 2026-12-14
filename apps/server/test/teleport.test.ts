@@ -14,7 +14,7 @@ import { visitedTeleportTargetsFor } from "../src/game/actor-state";
 import type { World } from "../src/game/world-definition";
 import { DEMO_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
-import { playerMove, playerTeleport } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -88,8 +88,9 @@ describe.skipIf(!testDatabaseUrl)("teleport", () => {
 
   it("teleports to any stage whose name resolves, even without a visit", async () => {
     const created = await createGameWith("传送真名测试局", teleportWorld());
-    const result = await playerTeleport(handle.db, created.game.slug, "守烬人", {
-      targetStageRef: "断钟中殿",
+    const result = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "teleport",
+      to: "断钟中殿",
     });
     expect(result.ok).toBe(true);
 
@@ -136,22 +137,20 @@ describe.skipIf(!testDatabaseUrl)("teleport", () => {
       throw new Error("缺少测试数据");
     }
     await expect(
-      playerTeleport(handle.db, created.game.slug, "守烬人", {
-        targetStageRef: `#${nave.seq}`,
-      }),
+      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "teleport", to: `#${nave.seq}` }),
     ).rejects.toThrow(/真名/);
   });
 
   it("refuses a name that resolves to no stage", async () => {
     const created = await createGameWith("传送未知舞台测试局", teleportWorld());
     await expect(
-      playerTeleport(handle.db, created.game.slug, "守烬人", { targetStageRef: "没有这个地方" }),
+      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "teleport", to: "没有这个地方" }),
     ).rejects.toThrow(/目标舞台不存在/);
   });
 
   it("teleports to a visited, unblocked stage and records the arrival", async () => {
     const created = await createGameWith("传送成功测试局", teleportWorld());
-    await playerMove(handle.db, created.game.slug, "守烬人", { targetStageRef: "断钟中殿" });
+    await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "move", to: "断钟中殿" });
 
     const before = await getGameState(handle.db, created.game.slug);
     const keeper = before.world.stages
@@ -167,8 +166,9 @@ describe.skipIf(!testDatabaseUrl)("teleport", () => {
     expect(input).toContain("可传送（写对真名即可；下列是去过的、未禁传的）");
     expect(input).toContain("灰烬门廊");
 
-    const result = await playerTeleport(handle.db, created.game.slug, "守烬人", {
-      targetStageRef: "灰烬门廊",
+    const result = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "teleport",
+      to: "灰烬门廊",
     });
     expect(result.ok).toBe(true);
 
@@ -185,10 +185,10 @@ describe.skipIf(!testDatabaseUrl)("teleport", () => {
 
   it("blocks teleport out of a teleport_blocked stage", async () => {
     const created = await createGameWith("传送禁出测试局", teleportWorld(true));
-    await playerMove(handle.db, created.game.slug, "守烬人", { targetStageRef: "断钟中殿" });
+    await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "move", to: "断钟中殿" });
 
     await expect(
-      playerTeleport(handle.db, created.game.slug, "守烬人", { targetStageRef: "灰烬门廊" }),
+      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "teleport", to: "灰烬门廊" }),
     ).rejects.toThrow(/禁止传送/);
 
     const state = await getGameState(handle.db, created.game.slug);
@@ -199,7 +199,7 @@ describe.skipIf(!testDatabaseUrl)("teleport", () => {
     const created = await createGameWith("传送禁入测试局", teleportWorld(true));
 
     // 走进被禁传的中殿是允许的：teleport_blocked 只影响 teleport。
-    await playerMove(handle.db, created.game.slug, "守烬人", { targetStageRef: "断钟中殿" });
+    await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "move", to: "断钟中殿" });
     const afterMove = await getGameState(handle.db, created.game.slug);
     expect(
       afterMove.world.stages
@@ -207,16 +207,16 @@ describe.skipIf(!testDatabaseUrl)("teleport", () => {
         ?.actors.some((actor) => actor.name === "守烬人"),
     ).toBe(true);
 
-    await playerMove(handle.db, created.game.slug, "守烬人", { targetStageRef: "灰烬门廊" });
+    await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "move", to: "灰烬门廊" });
     await expect(
-      playerTeleport(handle.db, created.game.slug, "守烬人", { targetStageRef: "断钟中殿" }),
+      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "teleport", to: "断钟中殿" }),
     ).rejects.toThrow(/禁止传送/);
   });
 
   it("requires the actor to have the teleport action", async () => {
     const created = await createGameWith("传送能力测试局", TEST_WORLD);
     await expect(
-      playerTeleport(handle.db, created.game.slug, "守烬人", { targetStageRef: "断钟中殿" }),
+      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "teleport", to: "断钟中殿" }),
     ).rejects.toThrow(/不能使用动作: teleport/);
   });
 });

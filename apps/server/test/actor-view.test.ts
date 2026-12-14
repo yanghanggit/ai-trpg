@@ -18,7 +18,7 @@ import {
 } from "../src/game";
 import { DEMO_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
-import { playerMove } from "./player-actions";
+import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -47,9 +47,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
       world: BELL_MONASTERY_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerMove(handle.db, created.game.slug, "无名者", {
-      targetStageRef: "墓园",
-    });
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
 
     // 煤渣认识奥德里克，但没见过无名者的名字。
     const view = await getActorView(handle.db, created.game.slug, "小狗“煤渣”");
@@ -175,8 +173,9 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     const exit = before.stage?.exits[0];
     expect(exit?.stageId).toBeTruthy();
 
-    const moved = await playerMove(handle.db, created.game.slug, "无名者", {
-      targetStageRef: exit?.stageId as string,
+    const moved = await playerTurn(handle.db, created.game.slug, "无名者", {
+      kind: "move",
+      to: exit?.stageId as string,
     });
     expect(moved.ok).toBe(true);
 
@@ -185,14 +184,14 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
 
     // 名字就是名字：`焚尸房` 可以直接当移动目标。
     expect(
-      (await playerMove(handle.db, created.game.slug, "无名者", { targetStageRef: "焚尸房" })).ok,
+      (await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "焚尸房" })).ok,
     ).toBe(true);
 
     // 去过的地方才有名字：焚尸房那扇通回墓园的门，现在写着「墓园」。
     const inCrematorium = await getActorView(handle.db, created.game.slug, "无名者");
     expect(inCrematorium.stage?.exits.some((exit) => exit.name === "墓园")).toBe(true);
     await expect(
-      playerMove(handle.db, created.game.slug, "无名者", { targetStageRef: "不存在的地方" }),
+      playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "不存在的地方" }),
     ).rejects.toThrow(/舞台不存在/);
   });
 
@@ -286,12 +285,8 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
       world: BELL_MONASTERY_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerMove(handle.db, created.game.slug, "无名者", {
-      targetStageRef: "墓园",
-    });
-    await playerMove(handle.db, created.game.slug, "无名者", {
-      targetStageRef: "焚尸房",
-    });
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "焚尸房" });
 
     const view = await getActorView(handle.db, created.game.slug, "无名者");
     expect(view.stage?.name).toBe("焚尸房");
@@ -308,8 +303,8 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     });
     const slug = created.game.slug;
     await takeActorControl(handle.db, slug, "无名者");
-    await playerMove(handle.db, slug, "无名者", { targetStageRef: "墓园" });
-    await playerMove(handle.db, slug, "无名者", { targetStageRef: "地窖" });
+    await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
+    await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "地窖" });
 
     // 鼠王从钟窖里钻出来过：它记得那道门，所以看得到名字，但仍然过不去。
     const king = await getActorView(handle.db, slug, "鼠王");

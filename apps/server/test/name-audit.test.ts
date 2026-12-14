@@ -25,7 +25,7 @@ import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import type { NameAuditInput } from "../src/game/name-audit";
 import { advanceAgentTurns } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
-import { playerMove, playerSay } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { allowAllDialogue } from "./test-dialogue-judge";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -487,17 +487,12 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
   it("classifies a say leak from a player dialogue", async () => {
     const created = await createMonasteryGame("名字审计台词测试局");
     await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerMove(handle.db, created.game.slug, "无名者", {
-      targetStageRef: "墓园",
-    });
-    const said = await playerSay(
+    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
+    const said = await playerTurn(
       handle.db,
       created.game.slug,
       "无名者",
-      {
-        targetActorRef: "奥德里克",
-        message: "记住这个名字：无名者。",
-      },
+      { kind: "say", target: "奥德里克", message: "记住这个名字：无名者。" },
       { judge: allowAllDialogue },
     );
     expect(said.ok).toBe(true);

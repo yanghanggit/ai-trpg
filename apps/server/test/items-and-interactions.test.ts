@@ -22,19 +22,7 @@ import {
   type ToolCall,
 } from "../src/llm";
 import { createGameWithoutSeat } from "./engine-game";
-import {
-  playerBrawl,
-  playerGive,
-  playerInspect,
-  playerLoot,
-  playerMove,
-  playerPickup,
-  playerSteal,
-  playerStrike,
-  playerUnequip,
-  playerUse,
-  playerWait,
-} from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { silentService } from "./silent-service";
 
 class AffixDamageService implements ChatCompletionService {
@@ -451,9 +439,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const stolen = await playerSteal(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
-      itemName: "铅封提灯",
+    const stolen = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "steal",
+      target: "提灯修士",
+      item: "铅封提灯",
     });
     expect(stolen.ok).toBe(true);
 
@@ -491,9 +480,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       world: equalWorld,
     });
     await takeActorControl(handle.db, equalGame.game.slug, "守烬人");
-    const equal = await playerSteal(handle.db, equalGame.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
-      itemName: "铅封提灯",
+    const equal = await playerTurn(handle.db, equalGame.game.slug, "守烬人", {
+      kind: "steal",
+      target: "提灯修士",
+      item: "铅封提灯",
     });
     expect(equal.ok).toBe(true);
     const equalMemories = await getGameMemories(handle.db, equalGame.game.id);
@@ -516,9 +506,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       world: quickWorld,
     });
     await takeActorControl(handle.db, quickGame.game.slug, "守烬人");
-    const quick = await playerSteal(handle.db, quickGame.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
-      itemName: "铅封提灯",
+    const quick = await playerTurn(handle.db, quickGame.game.slug, "守烬人", {
+      kind: "steal",
+      target: "提灯修士",
+      item: "铅封提灯",
     });
     expect(quick.ok).toBe(true);
     const quickState = await getGameState(handle.db, quickGame.game.slug);
@@ -538,8 +529,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const inspected = await playerInspect(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    const inspected = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "inspect",
+      target: "提灯修士",
     });
     expect(inspected.ok).toBe(true);
     expect(inspected.plan?.actions[0]).toEqual({
@@ -584,8 +576,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       world: withAgility(ARMORED_MONK_WORLD, "提灯修士", 1),
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    const inspected = await playerInspect(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    const inspected = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "inspect",
+      target: "提灯修士",
     });
     expect(inspected.ok).toBe(true);
 
@@ -610,8 +603,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const inspected = await playerInspect(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    const inspected = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "inspect",
+      target: "提灯修士",
     });
     expect(inspected.ok).toBe(true);
 
@@ -633,13 +627,13 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     await expect(
-      playerInspect(handle.db, created.game.slug, "守烬人", { targetActorRef: "守烬人" }),
+      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "inspect", target: "守烬人" }),
     ).rejects.toThrow("目标不能是自己");
 
     // 查看是内容声明的能力：没声明的角色连工具都没有，硬提交也要被拒。
     await takeActorControl(handle.db, created.game.slug, "提灯修士");
     await expect(
-      playerInspect(handle.db, created.game.slug, "提灯修士", { targetActorRef: "守烬人" }),
+      playerTurn(handle.db, created.game.slug, "提灯修士", { kind: "inspect", target: "守烬人" }),
     ).rejects.toThrow("不能使用动作: inspect");
   });
 
@@ -652,9 +646,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     await expect(
-      playerSteal(handle.db, created.game.slug, "守烬人", {
-        targetActorRef: "提灯修士",
-        itemName: "铅封提灯",
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "steal",
+        target: "提灯修士",
+        item: "铅封提灯",
       }),
     ).rejects.toThrow("拿不走已装备的道具");
   });
@@ -669,15 +664,16 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     // 穿戴保护与活人一致：尸体也不能把身上那件脱给你。
     await expect(
-      playerLoot(handle.db, created.game.slug, "守烬人", {
-        targetActorRef: "提灯修士",
-        itemNames: ["铅封提灯"],
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "loot",
+        target: "提灯修士",
+        items: ["铅封提灯"],
       }),
     ).rejects.toThrow("身上还穿着这些道具，拿不走: 铅封提灯");
 
     // 默认搜刮只展开未穿着的那部分；这里唯一的一件正穿着，就是没得搜。
     await expect(
-      playerLoot(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" }),
+      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "loot", target: "提灯修士" }),
     ).rejects.toThrow("身上剩下的道具都还穿着，搜不走: 铅封提灯");
 
     const state = await getGameState(handle.db, created.game.slug);
@@ -702,8 +698,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const looted = await playerLoot(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    const looted = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "loot",
+      target: "提灯修士",
     });
     expect(looted.ok).toBe(true);
     // 不点名 = 搜刮全部：计划里不带 itemNames，由解析期展开成「未穿着的那部分」。
@@ -735,9 +732,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     await expect(
-      playerLoot(handle.db, created.game.slug, "守烬人", {
-        targetActorRef: "提灯修士",
-        itemNames: ["不存在的物件"],
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "loot",
+        target: "提灯修士",
+        items: ["不存在的物件"],
       }),
     ).rejects.toThrow("身上没有这些道具: 不存在的物件");
   });
@@ -750,9 +748,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, corpseGame.game.slug, "守烬人");
     await expect(
-      playerSteal(handle.db, corpseGame.game.slug, "守烬人", {
-        targetActorRef: "提灯修士",
-        itemName: "铅封提灯",
+      playerTurn(handle.db, corpseGame.game.slug, "守烬人", {
+        kind: "steal",
+        target: "提灯修士",
+        item: "铅封提灯",
       }),
     ).rejects.toThrow("已经死了，搜刮尸体用 loot");
 
@@ -763,9 +762,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, livingGame.game.slug, "守烬人");
     await expect(
-      playerLoot(handle.db, livingGame.game.slug, "守烬人", {
-        targetActorRef: "提灯修士",
-        itemNames: ["铅封提灯"],
+      playerTurn(handle.db, livingGame.game.slug, "守烬人", {
+        kind: "loot",
+        target: "提灯修士",
+        items: ["铅封提灯"],
       }),
     ).rejects.toThrow("还活着，搜刮只对尸体");
   });
@@ -779,9 +779,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "提灯修士");
 
     await expect(
-      playerSteal(handle.db, created.game.slug, "提灯修士", {
-        targetActorRef: "守烬人",
-        itemName: "裂齿短刃",
+      playerTurn(handle.db, created.game.slug, "提灯修士", {
+        kind: "steal",
+        target: "守烬人",
+        item: "裂齿短刃",
       }),
     ).rejects.toThrow("不能使用动作: steal");
   });
@@ -795,9 +796,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     // 穿着不影响 use：裂齿短刃在武器槽里，同时借出 strike 与 use。
-    const used = await playerUse(handle.db, created.game.slug, "守烬人", {
-      itemName: "裂齿短刃",
-      targetActorRef: "提灯修士",
+    const used = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "use",
+      item: "裂齿短刃",
+      target: "提灯修士",
     });
     expect(used.ok).toBe(true);
 
@@ -816,13 +818,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       world: WEAPON_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await playerUnequip(handle.db, created.game.slug, "守烬人", { slots: ["weapon"] });
+    await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "unequip", slot: ["weapon"] });
     // 换装是编辑：这一身交出去之后，这个角色才轮到下一件事。
-    await playerWait(handle.db, created.game.slug, "守烬人");
+    await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "wait" });
 
-    const used = await playerUse(handle.db, created.game.slug, "守烬人", {
-      itemName: "裂齿短刃",
-      targetActorRef: "提灯修士",
+    const used = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "use",
+      item: "裂齿短刃",
+      target: "提灯修士",
     });
     expect(used.ok).toBe(true);
 
@@ -1137,8 +1140,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     // 未配置推理端：跳过追加，而不是拒绝整个行动。
-    const attacked = await playerStrike(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    const attacked = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
     });
     expect(attacked.ok).toBe(true);
 
@@ -1157,8 +1161,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const attacked = await playerStrike(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    const attacked = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
     });
     expect(attacked.ok).toBe(true);
 
@@ -1186,8 +1191,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     // 没有装备武器也能肉搏：6（力量现算的伤害，不吃装备终值）- 3（修士装备格挡）= 3。
-    const brawled = await playerBrawl(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    const brawled = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "brawl",
+      target: "提灯修士",
     });
     expect(brawled.ok).toBe(true);
 
@@ -1217,7 +1223,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    await playerStrike(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" });
+    await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
+    });
 
     const state = await getGameState(handle.db, created.game.slug);
     // 力量 8（本体 6 + 这次加成 2）+ 武器终值 3 = 11，减目标的装备格挡 3 = 8。
@@ -1303,8 +1312,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const attacked = await playerStrike(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    const attacked = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
     });
     expect(attacked.ok).toBe(true);
 
@@ -1351,8 +1361,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const attacked = await playerStrike(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
+    const attacked = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
     });
     expect(attacked.ok).toBe(true);
 
@@ -1411,7 +1422,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     await expect(
-      playerBrawl(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" }),
+      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "brawl", target: "提灯修士" }),
     ).rejects.toThrow("不能使用动作: brawl");
   });
 
@@ -1431,7 +1442,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     // 没有空手分支：武器槽为空就是错误，背包里的裂齿短刃不会顶替。
     await expect(
-      playerStrike(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" }),
+      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "strike", target: "提灯修士" }),
     ).rejects.toThrow("不能使用动作: strike");
 
     const state = await getGameState(handle.db, created.game.slug);
@@ -1462,7 +1473,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     // 装备着武器，但武器没声明 strike：同样拒绝，不静默降级。
     await expect(
-      playerStrike(handle.db, created.game.slug, "守烬人", { targetActorRef: "提灯修士" }),
+      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "strike", target: "提灯修士" }),
     ).rejects.toThrow("不能使用动作: strike");
   });
 
@@ -1501,9 +1512,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const given = await playerGive(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
-      itemName: "裂齿短刃",
+    const given = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "give",
+      target: "提灯修士",
+      item: "裂齿短刃",
     });
     expect(given.ok).toBe(true);
 
@@ -1529,9 +1541,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const given = await playerGive(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "提灯修士",
-      itemName: "裂齿短刃",
+    const given = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "give",
+      target: "提灯修士",
+      item: "裂齿短刃",
     });
     expect(given.ok).toBe(true);
 
@@ -1554,9 +1567,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     await expect(
-      playerGive(handle.db, created.game.slug, "守烬人", {
-        targetActorRef: "提灯修士",
-        itemName: "裂齿短刃",
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "give",
+        target: "提灯修士",
+        item: "裂齿短刃",
       }),
     ).rejects.toThrow(/同名的另一件道具/);
   });
@@ -1569,9 +1583,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const picked = await playerPickup(handle.db, created.game.slug, "守烬人", {
-      targetAnchor: "门闩",
-      itemName: "测试火把",
+    const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "pickup",
+      anchor: "门闩",
+      item: "测试火把",
     });
     expect(picked.ok).toBe(true);
 
@@ -1594,14 +1609,16 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       world: SEALED_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await playerMove(handle.db, created.game.slug, "守烬人", {
-      targetStageRef: SEALED_STAGE_NAME,
+    await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "move",
+      to: SEALED_STAGE_NAME,
     });
 
-    const used = await playerUse(handle.db, created.game.slug, "守烬人", {
-      targetStageName: SEALED_STAGE_NAME,
-      itemName: SEALED_KEY_NAME,
-      targetAnchor: "锁孔",
+    const used = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "use",
+      item: SEALED_KEY_NAME,
+      stage: SEALED_STAGE_NAME,
+      anchor: "锁孔",
     });
     expect(used.ok).toBe(true);
 
@@ -1622,18 +1639,20 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       world: SEALED_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await playerMove(handle.db, created.game.slug, "守烬人", {
-      targetStageRef: SEALED_STAGE_NAME,
+    await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "move",
+      to: SEALED_STAGE_NAME,
     });
 
     // 玩家入口绕过 parseUse，resolveUse 必须按当前舞台的锚点集校验。
     // 另一个舞台的锚点、角色名字、系统引用都只是“不存在的锚点”。
     for (const label of ["门闩", "守烬人的锁孔", "#12 的锁孔", "提灯修士的锁孔"]) {
       await expect(
-        playerUse(handle.db, created.game.slug, "守烬人", {
-          targetStageName: SEALED_STAGE_NAME,
-          itemName: SEALED_KEY_NAME,
-          targetAnchor: label,
+        playerTurn(handle.db, created.game.slug, "守烬人", {
+          kind: "use",
+          item: SEALED_KEY_NAME,
+          stage: SEALED_STAGE_NAME,
+          anchor: label,
         }),
       ).rejects.toThrow("当前舞台没有这个可交互锚点");
     }
@@ -1654,8 +1673,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       world: SEALED_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await playerMove(handle.db, created.game.slug, "守烬人", {
-      targetStageRef: SEALED_STAGE_NAME,
+    await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "move",
+      to: SEALED_STAGE_NAME,
     });
 
     const state = await getGameState(handle.db, created.game.slug);

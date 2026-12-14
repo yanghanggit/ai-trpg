@@ -14,7 +14,7 @@ import {
 } from "../src/game";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
-import { playerMove } from "./player-actions";
+import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -175,7 +175,7 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
 
     // actor 移动会立刻写两侧 stage memory，早于任何一次 stage 仲裁。
     await takeActorControl(handle.db, created.game.slug, "奥德里克");
-    await playerMove(handle.db, created.game.slug, "奥德里克", { targetStageRef: "地窖" });
+    await playerTurn(handle.db, created.game.slug, "奥德里克", { kind: "move", to: "地窖" });
     await releaseActorControl(handle.db, created.game.slug, "奥德里克");
 
     const cellar = await getStageView(handle.db, created.game.slug, "地窖");

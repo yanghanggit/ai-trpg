@@ -16,7 +16,7 @@ import {
   takeActorControl,
 } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
-import { playerFit, playerLoot, playerMove } from "./player-actions";
+import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -68,8 +68,8 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     });
     const slug = created.game.slug;
     await takeActorControl(handle.db, slug, "无名者");
-    await playerMove(handle.db, slug, "无名者", { targetStageRef: "墓园" });
-    await playerMove(handle.db, slug, "无名者", { targetStageRef: "地窖" });
+    await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
+    await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "地窖" });
 
     // 钟舌是鼠王随身收着的 valuable，不是身体材料：打死它才会落到尸体背包里。
     // 注意：偷窃不再比敏捷，「活着的钟舌偷不到」不再是引擎拦下来的——这条主线
@@ -83,16 +83,18 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
       throw new Error("缺少鼠王");
     }
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, corpse.id));
-    const looted = await playerLoot(handle.db, slug, "无名者", {
-      targetActorRef: "鼠王",
-      itemNames: ["旧钟的钟舌"],
+    const looted = await playerTurn(handle.db, slug, "无名者", {
+      kind: "loot",
+      target: "鼠王",
+      items: ["旧钟的钟舌"],
     });
     expect(looted.ok).toBe(true);
 
     // 把钟舌对上祭坛：这一步只写舞台事件，开门的决定留给地窖的 stage 回合。
-    const used = await playerFit(handle.db, slug, "无名者", {
-      itemName: "旧钟的钟舌",
-      targetAnchor: "祭坛",
+    const used = await playerTurn(handle.db, slug, "无名者", {
+      kind: "fit",
+      item: "旧钟的钟舌",
+      anchor: "祭坛",
     });
     expect(used.ok).toBe(true);
     const afterUse = await getGameState(handle.db, slug);
@@ -120,7 +122,7 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
       )?.passage,
     ).toBe("open");
 
-    const moved = await playerMove(handle.db, slug, "无名者", { targetStageRef: "钟窖" });
+    const moved = await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "钟窖" });
     expect(moved.ok).toBe(true);
 
     // 收束报告由钟窖自己发出：源头压在它这里，别处报不了。
@@ -161,19 +163,19 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     // 奥德里克带着闸门钥匙，却没有这门手艺：钥匙在他手上只是一块铁。
     await takeActorControl(handle.db, slug, "奥德里克");
     await expect(
-      playerFit(handle.db, slug, "奥德里克", { itemName: "闸门钥匙", targetAnchor: "锁孔" }),
+      playerTurn(handle.db, slug, "奥德里克", { kind: "fit", item: "闸门钥匙", anchor: "锁孔" }),
     ).rejects.toThrow("不能使用动作: fit");
 
     // 锚点必须真的在本舞台：对上不接受凭空点一个地方。
     await takeActorControl(handle.db, slug, "无名者");
     await expect(
-      playerFit(handle.db, slug, "无名者", { itemName: "撬弯的棺钉", targetAnchor: "锁孔" }),
+      playerTurn(handle.db, slug, "无名者", { kind: "fit", item: "撬弯的棺钉", anchor: "锁孔" }),
     ).rejects.toThrow("当前舞台没有这个可交互锚点");
     // 会手艺的人拿错了东西也不行：撬弯的棺钉没有可以拿去对上的词缀。
-    const moved = await playerMove(handle.db, slug, "无名者", { targetStageRef: "墓园" });
+    const moved = await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
     expect(moved.ok).toBe(true);
     await expect(
-      playerFit(handle.db, slug, "无名者", { itemName: "撬弯的棺钉", targetAnchor: "锁孔" }),
+      playerTurn(handle.db, slug, "无名者", { kind: "fit", item: "撬弯的棺钉", anchor: "锁孔" }),
     ).rejects.toThrow("没有可以拿去对上的词缀");
   });
 });

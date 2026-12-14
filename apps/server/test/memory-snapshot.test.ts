@@ -8,6 +8,7 @@ import {
   getGameState,
   loadAgentMemory,
   runAgentTurn,
+  submitPlayerTurn,
   takeActorControl,
 } from "../src/game";
 import type { World } from "../src/game/world-definition";
@@ -15,12 +16,7 @@ import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { createGameWithoutSeat } from "./engine-game";
 import { memoryBody } from "./memory-content";
-import {
-  playerMove,
-  playerRecallRoute,
-  playerRecognizeIdentity,
-  playerWait,
-} from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
 const ITEM_WORLD: World = {
@@ -132,9 +128,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
       world: TEST_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await playerMove(handle.db, created.game.slug, "守烬人", {
-      targetStageRef: "断钟中殿",
-    });
+    await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "move", to: "断钟中殿" });
 
     const { actor } = await actorByName(created.game.slug, "守烬人");
     const content = await lastMemory(created.game.id, actor.id);
@@ -152,7 +146,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
       world: ITEM_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await playerWait(handle.db, created.game.slug, "守烬人");
+    await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "wait" });
 
     const { actor } = await actorByName(created.game.slug, "守烬人");
     const content = await lastMemory(created.game.id, actor.id);
@@ -168,7 +162,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     await expect(
-      playerMove(handle.db, created.game.slug, "守烬人", { targetStageRef: "不存在的地方" }),
+      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "move", to: "不存在的地方" }),
     ).rejects.toThrow();
 
     const { actor } = await actorByName(created.game.slug, "守烬人");
@@ -186,16 +180,17 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
       world: TEST_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await playerRecallRoute(handle.db, created.game.slug, "守烬人", { toStageRef: "断钟中殿" });
+    await submitPlayerTurn(handle.db, created.game.slug, "守烬人", {
+      routes: [{ to: "断钟中殿" }],
+    });
 
     const { actor } = await actorByName(created.game.slug, "守烬人");
     const routeMemory = await lastMemory(created.game.id, actor.id);
     expect(routeMemory).toContain("# 认知");
     expect(routeMemory).not.toContain("# 当时");
 
-    await playerRecognizeIdentity(handle.db, created.game.slug, "守烬人", {
-      targetActorRef: "缄默抄经人",
-      name: "提灯修士",
+    await submitPlayerTurn(handle.db, created.game.slug, "守烬人", {
+      identities: [{ target: "缄默抄经人", name: "提灯修士" }],
     });
     const identityMemory = await lastMemory(created.game.id, actor.id);
     expect(identityMemory).toContain("# 认知");
@@ -210,10 +205,9 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     // 一个回合一个动作：动作用一个回合，认知用另一个回合；状态块只挂在动作结果上。
-    await playerWait(handle.db, created.game.slug, "守烬人");
-    await playerRecallRoute(handle.db, created.game.slug, "守烬人", {
-      fromStageRef: "灰烬门廊",
-      toStageRef: "断钟中殿",
+    await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "wait" });
+    await submitPlayerTurn(handle.db, created.game.slug, "守烬人", {
+      routes: [{ from: "灰烬门廊", to: "断钟中殿" }],
     });
 
     const memories = await getGameMemories(handle.db, created.game.id);

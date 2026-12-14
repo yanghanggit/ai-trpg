@@ -9,7 +9,7 @@ import { recordStageVisit } from "../src/game/persistence/visits";
 import type { World } from "../src/game/world-definition";
 import { DEMO_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
-import { playerMove } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -51,8 +51,9 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
     expect(describeVisitedStages(before, keeper.id, gate.id)).not.toContain("断钟中殿");
     expect(buildGetVisitedStagesTool().function.name).toBe("get_visited_stages");
 
-    const moved = await playerMove(handle.db, created.game.slug, "守烬人", {
-      targetStageRef: `#${nave.seq}`,
+    const moved = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "move",
+      to: `#${nave.seq}`,
     });
     expect(moved.ok).toBe(true);
 

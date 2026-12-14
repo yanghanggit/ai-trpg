@@ -23,7 +23,7 @@ import {
   recordConditions,
 } from "../src/game";
 import { closeGameOp, createGameOp, restoreSnapshotOp } from "../src/game-ops";
-import { playerMove, playerWait } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { expectSignatureInvariants } from "./signature-invariants";
 import { TEST_WORLD } from "./test-world";
 
@@ -223,7 +223,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       world: TEST_WORLD,
     });
     // 走一步，留一条带舞台 id 的公共事件。
-    await playerMove(handle.db, created.state.game.slug, PROTAGONIST, { targetStageRef: NAVE });
+    await playerTurn(handle.db, created.state.game.slug, PROTAGONIST, { kind: "move", to: NAVE });
     return created.state.game.slug;
   }
 
@@ -258,7 +258,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     );
 
     // 分叉之后互不影响：在分叉局里落一个回合。
-    await playerWait(handle.db, restored.game.slug, PROTAGONIST);
+    await playerTurn(handle.db, restored.game.slug, PROTAGONIST, { kind: "wait" });
     const forkedAfter = await getGameState(handle.db, restored.game.id);
     const sourceAfter = await getGameState(handle.db, sourceSlug);
     expect(forkedAfter.game.clock).toBe(source.game.clock + 1);

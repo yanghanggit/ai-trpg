@@ -6,7 +6,7 @@ import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameMemories, getGameState, takeActorControl } from "../src/game";
 import { parseWorldContent } from "../src/game/world-definition";
 import { DEMO_USER } from "../src/identity";
-import { playerPickup } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -87,9 +87,10 @@ describe.skipIf(!testDatabaseUrl)("pickup anchors (db)", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     // 同名道具必须靠锚点区分：先拿门闩上的那件，壁龛上的不能被顺手带走。
-    const first = await playerPickup(handle.db, created.game.slug, "守烬人", {
-      targetAnchor: "门闩",
-      itemName: "测试火把",
+    const first = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "pickup",
+      anchor: "门闩",
+      item: "测试火把",
     });
     expect(first.ok).toBe(true);
     let state = await getGameState(handle.db, created.game.slug);
@@ -102,9 +103,10 @@ describe.skipIf(!testDatabaseUrl)("pickup anchors (db)", () => {
 
     // 锚点对不上：壁龛上没有这件东西。
     await expect(
-      playerPickup(handle.db, created.game.slug, "守烬人", {
-        targetAnchor: "壁龛",
-        itemName: "不存在的东西",
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "pickup",
+        anchor: "壁龛",
+        item: "不存在的东西",
       }),
     ).rejects.toThrow("「壁龛」上没有");
     const memories = await getGameMemories(handle.db, created.game.id);
@@ -112,9 +114,10 @@ describe.skipIf(!testDatabaseUrl)("pickup anchors (db)", () => {
     expect(keeperMemory?.messages.at(-1)?.content).toContain("「壁龛」上没有");
 
     // 壁龛上的另一件同名道具仍然可取，并与背包里的等价道具合并。
-    const second = await playerPickup(handle.db, created.game.slug, "守烬人", {
-      targetAnchor: "壁龛",
-      itemName: "测试火把",
+    const second = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "pickup",
+      anchor: "壁龛",
+      item: "测试火把",
     });
     expect(second.ok).toBe(true);
     state = await getGameState(handle.db, created.game.slug);

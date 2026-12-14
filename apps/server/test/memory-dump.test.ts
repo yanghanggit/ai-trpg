@@ -22,7 +22,7 @@ import {
   takeActorControl,
 } from "../src/game";
 import type { AgentMemoryState } from "../src/game/memory";
-import { playerWait } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
 const actorMemory: AgentMemoryState = {
@@ -211,7 +211,7 @@ describe.skipIf(!testDatabaseUrl)("memory dump from database", () => {
     });
     const slug = created.game.slug;
     await takeActorControl(handle.db, slug, "守烬人");
-    await playerWait(handle.db, slug, "守烬人");
+    await playerTurn(handle.db, slug, "守烬人", { kind: "wait" });
 
     const before = await getGameState(handle.db, slug);
     const owner = resolveMemoryOwner(before, "actor", "守烬人");

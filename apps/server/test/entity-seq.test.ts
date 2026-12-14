@@ -6,7 +6,7 @@ import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameState, takeActorControl } from "../src/game";
 import type { GameState } from "../src/game/kernel/types";
 import { DEMO_USER } from "../src/identity";
-import { playerPickup } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -121,9 +121,10 @@ describe.skipIf(!testDatabaseUrl)("entity seq", () => {
     const torchBefore = before.world.stages
       .flatMap((stage) => stage.anchors.flatMap((anchor) => anchor.items))
       .find((item) => item.name === "测试火把");
-    const picked = await playerPickup(handle.db, created.game.slug, "守烬人", {
-      targetAnchor: "门闩",
-      itemName: "测试火把",
+    const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "pickup",
+      anchor: "门闩",
+      item: "测试火把",
     });
     expect(picked.ok).toBe(true);
 

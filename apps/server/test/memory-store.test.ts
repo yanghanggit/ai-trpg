@@ -5,7 +5,7 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameMemories, getMemoryState, takeActorControl } from "../src/game";
 import { DEMO_USER } from "../src/identity";
-import { playerWait } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -35,8 +35,8 @@ describe.skipIf(!testDatabaseUrl)("memory store projections", () => {
       world: TEST_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await playerWait(handle.db, created.game.slug, "守烬人");
-    await playerWait(handle.db, created.game.slug, "守烬人");
+    await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "wait" });
+    await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "wait" });
 
     const all = await getGameMemories(handle.db, created.game.id);
     expect(all.length).toBeGreaterThan(1);

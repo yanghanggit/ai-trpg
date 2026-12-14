@@ -6,7 +6,7 @@ import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameMemories, getGameState, runProbe, takeActorControl } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
-import { playerPickup } from "./player-actions";
+import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -72,9 +72,10 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     });
     const slug = created.game.slug;
     await takeActorControl(handle.db, slug, "守烬人");
-    await playerPickup(handle.db, slug, "守烬人", {
-      targetAnchor: "门闩",
-      itemName: "测试提灯",
+    await playerTurn(handle.db, slug, "守烬人", {
+      kind: "pickup",
+      anchor: "门闩",
+      item: "测试提灯",
     });
 
     const beforeState = await getGameState(handle.db, slug);
@@ -114,9 +115,10 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     });
     const slug = created.game.slug;
     await takeActorControl(handle.db, slug, "守烬人");
-    await playerPickup(handle.db, slug, "守烬人", {
-      targetAnchor: "门闩",
-      itemName: "测试提灯",
+    await playerTurn(handle.db, slug, "守烬人", {
+      kind: "pickup",
+      anchor: "门闩",
+      item: "测试提灯",
     });
 
     const beforeState = await getGameState(handle.db, slug);
@@ -155,9 +157,10 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     });
     const slug = created.game.slug;
     await takeActorControl(handle.db, slug, "守烬人");
-    await playerPickup(handle.db, slug, "守烬人", {
-      targetAnchor: "门闩",
-      itemName: "测试提灯",
+    await playerTurn(handle.db, slug, "守烬人", {
+      kind: "pickup",
+      anchor: "门闩",
+      item: "测试提灯",
     });
 
     const beforeState = await getGameState(handle.db, slug);
