@@ -157,7 +157,7 @@ const routeInput = z.object({
   to: nonEmptyText("--to"),
 });
 
-/** 玩家动作共用同一组服务：计划用 `service`，结算后的增量用 `inferenceService`。 */
+/** 玩家动作共用同一组服务：词缀用 `service`，落账之后的结算用 `inferenceService`。 */
 const services = { service: DEEPSEEK_SERVICE, inferenceService: DEEPSEEK_SERVICE };
 
 export function registerPlayerCommands(program: Command, ctx: CommandContext): void {

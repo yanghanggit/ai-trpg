@@ -48,7 +48,7 @@ const appearanceInput = z.object({
   actor: z.array(z.string().trim().min(1)).min(1, "需要至少一个 --actor <actorName>"),
 });
 
-/** 回合类命令共用同一组依赖：计划与增量都走默认实例，日志走 stderr。 */
+/** 回合类命令共用同一组依赖：计划与落账之后的结算都走默认实例，日志走 stderr。 */
 function services(ctx: CommandContext) {
   return {
     service: DEEPSEEK_SERVICE,

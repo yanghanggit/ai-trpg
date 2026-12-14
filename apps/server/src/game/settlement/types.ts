@@ -69,7 +69,7 @@ export type SettlementWitness = Readonly<{
   visibility: "stage" | "target";
 }>;
 
-/** 一个目标的实际命中结果；供增量阶段按角色对齐。 */
+/** 一个目标的实际命中结果；供落账之后的结算按角色对齐。 */
 export type SettlementHitResult = Readonly<{
   actorId: string;
   dealtDamage: number;

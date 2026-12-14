@@ -33,7 +33,7 @@ const jobResultSchema = z
         auditId: z.string().optional(),
       })
       .optional(),
-    /** 落账成功但后续增量没做完：缺的是哪一段、为什么。 */
+    /** 落账成功但落账之后的结算没做完：缺的是哪一段、为什么。 */
     incomplete: z
       .object({
         appearance: z.string().optional(),

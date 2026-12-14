@@ -12,7 +12,7 @@ import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
 import type { DeathDispatch } from "./deaths";
 
-/** 会跑推理阶段的动作需要两份：计划用 `service`，结算后的增量用 `inferenceService`。 */
+/** 两份推理依赖：词缀用 `service`，落账之后的结算用 `inferenceService`。 */
 export type TurnServices = {
   service: ChatCompletionService;
   inferenceService: ChatCompletionService;

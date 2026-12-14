@@ -58,7 +58,7 @@ export type EffectSettlementOptions = {
 
 /**
  * 先算完，再补：进来的是这一回合的计算结果（含本回合到期的条目，到期那回合仍执行一次）。
- * 这里只做增量——移除当事人身上的效果，不改时长、不写数值；没有推理条目时一步都不跑。
+ * 这里只补推理那一段——移除当事人身上的效果，不改时长、不写数值；没有推理条目时一步都不跑。
  */
 export async function settleAgentStatusEffects(
   db: Database,

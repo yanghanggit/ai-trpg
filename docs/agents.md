@@ -52,7 +52,7 @@
 
 目录名回答「哪一类」，不回答「属于哪个主题」：`engine/rules` / `values` 全是纯函数、`settlement` 全是构造与落账，两者之间没有上下位关系，所以平级。
 
-`agents/` 只被外面驱动，反向调用只有四组：`game-ops/` 调 `affixes` / `appearance` / `effect-settlement`（回合增量），`actions/` 与 `client-view/` 调 `actor-turn` / `affixes`（动作目录与静态词缀），`player/` 调 `dialogue-audit`（台词准入），`create-game/` 与 `world-definition/` 调 `appearance/form`（外观可用性校验）。新增反向边时改这一句——它登记的是「谁借了 agent 的一段纯逻辑」，不是允许 agent 反过来写状态。
+`agents/` 只被外面驱动，反向调用只有四组：`game-ops/` 调 `affixes` / `appearance` / `effect-settlement`（落账之后的结算），`actions/` 与 `client-view/` 调 `actor-turn` / `affixes`（动作目录与静态词缀），`player/` 调 `dialogue-audit`（台词准入），`create-game/` 与 `world-definition/` 调 `appearance/form`（外观可用性校验）。新增反向边时改这一句——它登记的是「谁借了 agent 的一段纯逻辑」，不是允许 agent 反过来写状态。
 
 分类也不看目录位置——框架文本审查在 `dev/`，文生图按要不要题材风格暂归世界职能，所以 `name-audit` 留在 `game/` 根、`imagegen` 在 `src/imagegen/`。
 

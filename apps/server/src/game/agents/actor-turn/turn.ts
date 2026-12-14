@@ -58,7 +58,7 @@ export type AgentTurnOptions = {
   logger?: Parameters<typeof agentLoop>[0]["logger"];
   /** 真实 RAG provider；所有 actor 都能用 query 检索，测试可注入假 provider。 */
   knowledgeProvider?: EmbeddingProvider;
-  /** 阶段回调：规划阶段按轮上报，落账与增量由编排层上报。 */
+  /** 阶段回调：规划阶段按轮上报，落账与落账之后的结算由编排层上报。 */
   onStep?: TurnStepReporter;
   /**
    * 上层预先开好的回合轨迹；不给就自己开一条。

@@ -70,7 +70,7 @@ export type ApplyContext = {
   trace?: TraceContext;
 };
 
-/** 一次动作落账的结果；带词缀的动作额外交回静态结果，供增量阶段使用。 */
+/** 一次动作落账的结果；带词缀的动作额外交回静态结果，供落账之后的结算使用。 */
 export type ActionResult = {
   feedback: string;
   settlement?: SettlementOutcome;
@@ -78,7 +78,7 @@ export type ActionResult = {
   outcomes?: readonly SettlementHitResult[];
   /**
    * 这次落账是否可能改变角色可见外观。只有换装会设置它，且由道具是否参与外观决定——
-   * 增量阶段靠它决定要不要重算外观，而不是看动作名。
+   * 落账之后的结算靠它决定要不要重算外观，而不是看动作名。
    */
   affectsAppearance?: boolean;
 };

@@ -262,7 +262,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       world: BELL_MONASTERY_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "奥德里克");
-    // 渲染器交回一段带真名的外观：引擎复核会拒，这一段增量就做不成。
+    // 渲染器交回一段带真名的外观：引擎复核会拒，这一次外观就做不成。
     const service = new AppearanceService("奥德里克站在门口。");
 
     expect(

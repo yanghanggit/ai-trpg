@@ -265,7 +265,7 @@ async function runPlayerTurnJob(
   };
 }
 
-/** 结算后增量的缺口：有才带，没有时结果里不出现这一格。 */
+/** 落账之后的缺口：有才带，没有时结果里不出现这一格。 */
 function incompleteOf(output: { appearanceError?: string; deathScanError?: string }): {
   incomplete?: NonNullable<JobResult["incomplete"]>;
 } {
@@ -371,7 +371,7 @@ function cancelGuard(context: JobContext): CancelGuard {
   };
 }
 
-/** 舞台回合只要一份 service：它的计划与落账都不跑增量推理。 */
+/** 舞台回合只要一份 service：它不跑落账之后的结算。 */
 function llmServicesOf(services: TurnServices): LlmServices {
   return {
     service: services.service,

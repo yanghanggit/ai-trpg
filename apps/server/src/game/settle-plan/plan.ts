@@ -32,7 +32,7 @@ import type { ResolvedAction, SettlePlanResult } from "./types";
 /**
  * 结算的计算端：校验、解析、逐动作落账、写行动事实，全部在一个事务里。
  *
- * 事务外的增量（词缀）与外观的渲染意图在 `index.ts`：那一端要调 LLM，
+ * 事务外的结算与外观意图归编排层（`game-ops`）：那一端要调 LLM，
  * 失败不能回滚这次行动，所以必须先提交再补。
  */
 

@@ -292,7 +292,7 @@ async function settleAffix(
   operations: readonly AffixOperation[],
   trace?: TraceContext,
 ): Promise<{ damage: number; witnesses: number }> {
-  // 增量在自己的事务里落账，所以「这次追加落不了地」要留痕：丢增量是允许的
+  // 追加在自己的事务里落账，所以「这次追加落不了地」要留痕：丢追加是允许的
   // （见 `docs/affixes.md`），静默不是。reason 用稳定短标识，便于按原因聚合。
   const drop = async (reason: string) =>
     traceEvent(trace, {
@@ -446,7 +446,7 @@ async function settleAffix(
       damage += 1;
     }
     if (feedbacks.length > 0) {
-      // 版本由事务层统一推：这一批增量对它自己的可见性负责。
+      // 版本由事务层统一推：这一批追加对它自己的可见性负责。
       await bumpGameVersion(tx, gameId, now);
       const memory = await loadAgentMemory(tx, gameId, "actor", request.actorId);
       if (memory) {
@@ -455,7 +455,7 @@ async function settleAffix(
           memory.row.id,
           feedbacks.map((sentence) => ({
             type: "human" as const,
-            // 一条增量一条记忆：标题由这里补，与计划落账同形。
+            // 一条追加一条记忆：标题由这里补，与计划落账同形。
             content: `# 行动结果\n${sentence}`,
             metadata: { kind: MEMORY_KINDS.actionFeedback },
           })),

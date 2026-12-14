@@ -416,7 +416,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     });
     expect(await drain()).toBe(1);
 
-    // 玩家回合的计划是客户端给的：没有 planning，落账之后照常进增量阶段。
+    // 玩家回合的计划是客户端给的：没有 planning，落账之后照常进 finalizing。
     const view = await readJob(handle.db, game, job.jobId);
     expect(view).toMatchObject({ status: "succeeded", progress: { step: "finalizing" } });
   });

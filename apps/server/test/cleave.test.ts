@@ -9,7 +9,7 @@ import {
 } from "../src/game";
 import { formatForm } from "../src/game/agents/appearance/form";
 import type { World } from "../src/game/world-definition";
-import { settleTurnIncrements } from "../src/game-ops";
+import { settleAfterCommit } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { createGameWithoutSeat } from "./engine-game";
@@ -202,7 +202,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
       true,
     );
     expect(result.ok).toBe(true);
-    await settleTurnIncrements(
+    await settleAfterCommit(
       handle.db,
       created.game.id,
       keeperId,

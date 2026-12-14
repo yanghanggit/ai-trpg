@@ -876,10 +876,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       .filter((message) => message.kind === "strike")
       .map((message) => message.content);
     expect(contents.some((content) => content.includes("造成6点伤害"))).toBe(true);
-    // 增量单独成句，不冒充实算端的伤害。
+    // 追加单独成句，不冒充实算端的伤害。
     expect(contents.some((content) => content.includes("词缀追加42点伤害"))).toBe(true);
 
-    // 出手者的长期记忆里也要看得到这条增量。
+    // 出手者的长期记忆里也要看得到这条追加。
     const memories = await getGameMemories(handle.db, created.game.id);
     const keeper = state.world.stages
       .flatMap((stage) => stage.actors)
@@ -923,7 +923,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     );
     const contents = keeperMemory?.messages.map((message) => message.content) ?? [];
 
-    // 增量照常写进出手者记忆，但目标只能以它自己的引用出现。
+    // 追加照常写进出手者记忆，但目标只能以它自己的引用出现。
     expect(contents.some((content) => content.includes("词缀追加42点伤害"))).toBe(true);
     expect(contents.some((content) => content.includes(`#${monk?.signature.seq}`))).toBe(true);
     expect(contents.some((content) => content.includes("提灯修士"))).toBe(false);
@@ -1084,7 +1084,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       { service, inferenceService: silentService },
     );
     expect(attacked.ok).toBe(true);
-    // 到达 agent 轮数上限后放弃增量，不重试到回合外。
+    // 到达 agent 轮数上限后放弃追加，不重试到回合外。
     expect(service.calls).toBe(3);
 
     const state = await getGameState(handle.db, created.game.slug);
@@ -1134,7 +1134,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    // 未配置推理端：跳过增量，而不是拒绝整个行动。
+    // 未配置推理端：跳过追加，而不是拒绝整个行动。
     const attacked = await playerStrike(handle.db, created.game.slug, "守烬人", {
       targetActorRef: "提灯修士",
     });

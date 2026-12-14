@@ -54,12 +54,10 @@ import type {
   MessageState,
   MessageVisibility,
   StageTurnResult,
-  TurnStepReporter,
   WorldTurnResult,
 } from "../game/kernel/types";
 import type { PlayerTurnRequest } from "../game/player/request";
 import type { World } from "../game/world-definition";
-import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
 import {
   refreshAppearanceAfterEffects,
@@ -242,8 +240,8 @@ export async function releaseControlOp(
 /**
  * 一次玩家提交就是一个回合：至多 1 个非对话动作 + 4 句对话，加一批认知。
  *
- * 服务注入与 `agent-game` 保持一致：计划阶段用 `service`，结算后的增量阶段用
- * `inferenceService`；不需要推理的动作不传，免得白付一次模型调用。
+ * 服务注入与 `agent-game` 保持一致：词缀用 `service`，落账之后的结算用
+ * `inferenceService`；没有对应工作时下游跳过，不白付一次模型调用。
  */
 export async function submitPlayerAction(
   db: Database,
@@ -270,15 +268,8 @@ export async function submitPlayerAction(
     });
     dispatched = result.countedTurn;
     // 顺位那一格由落账层在同一次提交里勾掉（`settleActorPlan`），这里只补后续阶段。
-    const after = result.countedTurn
-      ? await settleTurnIncrements(
-          db,
-          state.game.id,
-          actor.id,
-          result.affixRequests,
-          services,
-          trace,
-        )
+    const settled = result.countedTurn
+      ? await settleAfterCommit(db, state.game.id, actor.id, result.affixRequests, services, trace)
       : { effectsChangedAppearance: false };
     return {
       ...actorTurnOutput(result),
@@ -286,10 +277,10 @@ export async function submitPlayerAction(
         db,
         result.state,
         actor.name,
-        result.appearanceDue === true || after.effectsChangedAppearance,
+        result.appearanceDue === true || settled.effectsChangedAppearance,
         services,
       )),
-      ...(await settleAfterTurn(db, state.game.id, actor, result, services, trace)),
+      ...(await settleTurnDeaths(db, state.game.id, actor, result, services, trace)),
     };
   } finally {
     // 被拒也记：推了谁、该轮到谁，是客户端这一次决定的事实，不因为落账失败而消失。
@@ -319,7 +310,7 @@ export type ActorTurnOutput = {
   deaths?: DeathReport[];
   /** 台词被审核挡下的那部分：`plan` 里已经没有它们。只有玩家提交的回合会填。 */
   dialogueBlocked?: ActorTurnResult["dialogueBlocked"];
-  /** 结算后的增量缺口：落账已成，缺的是哪一段。 */
+  /** 落账之后的缺口：缺的是哪一段、为什么。 */
   appearanceError?: string;
   deathScanError?: string;
 };
@@ -346,26 +337,22 @@ function actorTurnOutput(result: ActorTurnResult): ActorTurnOutput {
   };
 }
 
-/** 增量阶段的依赖：两条入口带的字段不一，可缺省。 */
-type AftermathServices = {
-  service?: ChatCompletionService;
-  inferenceService?: ChatCompletionService;
-  logger?: Logger;
-  onStep?: TurnStepReporter;
-};
+type AfterCommitServices = Partial<
+  Pick<TurnServices, "service" | "inferenceService" | "logger" | "onStep">
+>;
 
 /**
- * 回合之后的增量：状态效果 → 效果结算 → 词缀。
+ * 落账之后的结算：状态效果 → 效果结算 → 词缀。
  *
- * 失败只丢增量，不回滚已落账的计划；顺序不能换——效果结算要吃状态效果的结果，
+ * 失败只丢这一段，不回滚已落账的计划；顺序不能换——效果结算要吃状态效果的结果，
  * DOT 也可能在这里打死人，死亡由编排层接着处理。
  */
-export async function settleTurnIncrements(
+export async function settleAfterCommit(
   db: Database,
   gameId: string,
   actorId: string,
   affixRequests: readonly AffixRequest[] | undefined,
-  services: AftermathServices,
+  services: AfterCommitServices,
   trace: TraceContext | undefined,
 ): Promise<{ status?: StatusEffectTickResult; effectsChangedAppearance: boolean }> {
   await services.onStep?.("finalizing");
@@ -516,11 +503,8 @@ function releaseAdvances(keys: readonly string[]): void {
   }
 }
 
-/**
- * 回合之后的死亡编排：登记宣布，再按调度方式当场收尾或入队。
- * 宣布要贴着这次行动，所以调用点在回合入口，不在落账层。
- */
-async function settleAfterTurn(
+/** 这一回合的死亡编排：登记宣布，再按调度方式当场收尾或入队。 */
+async function settleTurnDeaths(
   db: Database,
   gameId: string,
   actor: { id: string; name: string },
@@ -614,7 +598,7 @@ export async function advanceAgentTurns(
           ...(trace === undefined ? {} : { trace }),
         });
         const { actor } = findActorByName(result.state, name);
-        const after = await settleTurnIncrements(
+        const settled = await settleAfterCommit(
           db,
           game.id,
           actor.id,
@@ -628,10 +612,10 @@ export async function advanceAgentTurns(
             db,
             result.state,
             actor.name,
-            result.appearanceDue === true || after.effectsChangedAppearance,
+            result.appearanceDue === true || settled.effectsChangedAppearance,
             services,
           )),
-          ...(await settleAfterTurn(db, game.id, actor, result, services, trace)),
+          ...(await settleTurnDeaths(db, game.id, actor, result, services, trace)),
         });
         if (order !== null) {
           await recordDispatch({ trace, order, actorId: actor.id, actorName: actor.name });
@@ -681,16 +665,9 @@ export async function passTurn(
     // 空回合也过去了：状态效果按时长结算；死亡 actor 由 tick 自己跳过。
     // 结算与可能要跑的外观重算共用一个回合轨迹。
     const trace = createTurnTrace({ game: state.game, turnKind: "actor" });
-    const after = await settleTurnIncrements(
-      db,
-      state.game.id,
-      actor.id,
-      undefined,
-      options,
-      trace,
-    );
+    const settled = await settleAfterCommit(db, state.game.id, actor.id, undefined, options, trace);
     // DOT 可能在这个空回合里打死人：空回合没有落账那一段，这里补一次宣布与收尾。
-    if (after.status?.alive === false) {
+    if (settled.status?.alive === false) {
       await settleDeathsAfterTurn(
         db,
         state.game.id,
@@ -705,12 +682,12 @@ export async function passTurn(
       continue;
     }
     // 效果可能在这个空回合里到期：看得见的东西少了，就要重算并广播。
-    if (after.status !== undefined && options.inferenceService !== undefined) {
+    if (settled.status !== undefined && options.inferenceService !== undefined) {
       await refreshAppearanceAfterEffects(
         db,
         state.game.slug,
         actor.name,
-        after.effectsChangedAppearance,
+        settled.effectsChangedAppearance,
         {
           service: options.inferenceService,
           ...(options.logger === undefined ? {} : { logger: options.logger }),
