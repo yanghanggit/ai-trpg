@@ -1,7 +1,10 @@
 import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { buildEventContext } from "../../features/events/eventContext";
+import { useEventQueue } from "../../features/events/useEventQueue";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
+import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
 import { trueNamesIn } from "../../features/games/useStageRoster";
 import type { PlayerAction } from "../../features/turns/api";
@@ -21,6 +24,7 @@ import { actionCard, cardsOf } from "./deck/card";
 import HandRow from "./deck/HandRow";
 import { useDeck } from "./deck/useDeck";
 import { useRevealCard } from "./deck/useRevealCard";
+import EventDialogHost from "./events/EventDialogHost";
 import { useUnreadMessages } from "./history/useUnreadMessages";
 import MapCanvas from "./map/MapCanvas";
 import PlayKey from "./PlayKey";
@@ -55,6 +59,8 @@ function actionCardOf(actions: readonly ViewerAction[] | undefined, kind: Player
  */
 const APPEARANCE_BUBBLE_ENABLED = false;
 
+const NO_EVENTS: readonly GameMessage[] = [];
+
 /**
  * 舞台页：一位观看者此刻所见的这一个舞台（契约里的 `ActorView.stage`），只吃投影。
  *
@@ -81,7 +87,15 @@ export default function StagePage({
   revealNames = false,
   npcFullInfo = false,
   showOrderProjectionOnMap = false,
+  events,
 }: StagePageProps) {
+  const eventContext = useMemo(() => buildEventContext(view, roster), [view, roster]);
+  const eventQueue = useEventQueue({
+    messages: events?.messages ?? NO_EVENTS,
+    baseline: events?.baseline ?? Number.MAX_SAFE_INTEGER,
+    context: eventContext,
+    mode: events?.mode ?? "player",
+  });
   const trueNames = useMemo(
     () => (revealNames ? trueNamesIn(roster, view.stage.id) : null),
     [revealNames, roster, view.stage.id],
@@ -643,6 +657,8 @@ export default function StagePage({
 
         <DragOverlay dropAnimation={null}>{seat.preview()}</DragOverlay>
       </DndContext>
+
+      <EventDialogHost queue={eventQueue} />
 
       <StageEdgeTabs
         unread={unread}

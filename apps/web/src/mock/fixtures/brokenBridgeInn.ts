@@ -587,6 +587,16 @@ export const innFixtures = {
     knownWorld: worldOf([{ stageId: "st1", headcount: 3 }]),
   },
 
+  /** 轮到旅人：投影同开局，下一格是他。 */
+  ready: {
+    game: { ...game, version: 4 },
+    messageCursor: 36,
+    viewer,
+    stage: hearthRoom,
+    names: [],
+    knownWorld: worldOf([{ stageId: "st1", headcount: 3 }]),
+  },
+
   /**
    * 行囊塞满：同一间炉厅、同一条时间线，只是包里多了一堆杂物。
    *
@@ -801,6 +811,7 @@ const activeHistory: GameMessage[] = [
 
 export const innHistory = {
   active: activeHistory,
+  ready: activeHistory,
   changed: [
     message(1, "environment_change", "雨把门板砸得直响，炉膛里的火压得很低。"),
     message(2, "say", "温娜对无名旅人说：「门关上。风把火吹歪了。」", {

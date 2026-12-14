@@ -160,6 +160,12 @@ export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
+    // 轮到旅人：开局同一条顺位，第一格还没勾。
+    ready: seatOrder("o-inn-ready", [
+      { actorId: "t1", actorName: "无名旅人", control: "player" },
+      { actorId: "w1", actorName: "温娜" },
+      { actorId: "g1", actorName: "戈特" },
+    ]),
     changed: seatOrder("o-inn-changed", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜", acted: true },

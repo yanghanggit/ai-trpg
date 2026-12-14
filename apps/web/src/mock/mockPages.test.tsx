@@ -23,17 +23,43 @@ const gamePage = (key: string) => {
   return page;
 };
 
-/** 按到轮到自己：一下推一步，按到右下角那颗键变成我的回合颜色就停。 */
-function reachMyTurn() {
+/** 关掉当前弹出来的事件弹窗：这些旧用例只关心棋局，不逐条读事件。 */
+async function dismissEvents() {
+  for (let i = 0; i < 20; i += 1) {
+    const dialog = screen.queryByRole("dialog", { name: /^事件：/ });
+    if (dialog === null) {
+      return;
+    }
+    const next = within(dialog).queryByRole("button", { name: /下一个|知道了/ });
+    if (next === null) {
+      return;
+    }
+    fireEvent.click(next);
+    await waitFor(() => undefined);
+  }
+}
+
+/** 按到轮到自己：一下推一步，每步等假服务器的作业终态，按到我的回合颜色就停。 */
+async function reachMyTurn() {
   for (let i = 0; i < 8; i += 1) {
+    await dismissEvents();
     if (document.querySelector(".play-fab--mine") !== null) {
       return;
     }
     const key = document.querySelector<HTMLButtonElement>(".play-fab");
-    if (key === null || key.disabled) {
+    if (key === null) {
       return;
     }
+    if (key.disabled) {
+      await waitFor(() => {
+        expect(document.querySelector(".play-fab")).not.toBeDisabled();
+      });
+      continue;
+    }
     fireEvent.click(key);
+    await waitFor(() => {
+      expect(document.querySelector(".play-fab")).not.toBeDisabled();
+    });
   }
 }
 
@@ -79,7 +105,10 @@ async function pressUntil(name: RegExp, count = 1) {
       throw new Error("这一屏没有推动键");
     }
     fireEvent.click(key);
-    await waitFor(() => undefined);
+    await waitFor(() => {
+      expect(document.querySelector(".play-fab")).not.toBeDisabled();
+    });
+    await dismissEvents();
   }
   expect(screen.getAllByRole("button", { name })).toHaveLength(count);
 }
@@ -149,6 +178,10 @@ describe("mock 目录", () => {
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: /换装/ })).not.toBeInTheDocument();
     });
+    await waitFor(() => {
+      expect(document.querySelector(".play-fab")).not.toBeDisabled();
+    });
+    await dismissEvents();
   }
 
   /**
@@ -172,7 +205,7 @@ describe("mock 目录", () => {
     const myTurn = () => document.querySelector(".play-fab--mine") !== null;
     // 开局轮不到我：右下角按钮不是「我的回合」那一档颜色。
     expect(myTurn()).toBe(false);
-    reachMyTurn();
+    await reachMyTurn();
     expect(myTurn()).toBe(true);
 
     // 点身上的一件先开明细；明细里那颗「卸下」只改草稿，不烧回合。
@@ -204,12 +237,13 @@ describe("mock 目录", () => {
     );
 
     // 确认落账：脱装一条，外观重算一条。
-    reachMyTurn();
+    await reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     unequipWorn("旧斗篷");
     await commitWear(screen.getByRole("dialog", { name: "角色详情" }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "记录（2 条未读）" })).toBeInTheDocument();
+      // 推到我的回合时温娜与戈特各留下一批事件（共 4 条），再加这次换装的 2 条。
+      expect(screen.getByRole("button", { name: "记录（6 条未读）" })).toBeInTheDocument();
     });
 
     // 外观泡泡的开关在 hook 里且暂时关着。
@@ -217,9 +251,9 @@ describe("mock 目录", () => {
 
     expect(screen.getByRole("button", { name: /旧斗篷/ })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "记录（2 条未读）" }));
+    fireEvent.click(screen.getByRole("button", { name: "记录（6 条未读）" }));
     const log = screen.getByRole("dialog", { name: "记录" });
-    expect(within(log).getByText("已载入 38 / 38 条")).toBeInTheDocument();
+    expect(within(log).getByText("已载入 42 / 42 条")).toBeInTheDocument();
     const rows = [...log.querySelectorAll(".entries > li")];
     expect(rows.at(-2)).toHaveTextContent("卸下了旧斗篷（护甲）");
     expect(rows.at(-1)).toHaveTextContent("可见外观变了");
@@ -228,7 +262,7 @@ describe("mock 目录", () => {
   it("两件各改一次草稿，确认只走一个回合、事实按槽各一条并重算外观", async () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
 
-    reachMyTurn();
+    await reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     // 两件各脱一次：每次都只改草稿。
     unequipWorn("旧斗篷");
@@ -236,14 +270,15 @@ describe("mock 目录", () => {
     await commitWear(screen.getByRole("dialog", { name: "角色详情" }));
 
     expect(document.querySelector(".play-fab")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "记录（3 条未读）" })).toBeInTheDocument();
+    // 推到我的回合那 4 条加上这次换装的 3 条。
+    expect(screen.getByRole("button", { name: "记录（7 条未读）" })).toBeInTheDocument();
   });
 
   it("卸下走画布上那张主角卡：卸下的那件回第一行，行不会被留在空行", async () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
 
     // 换装只在玩家自己的回合里做：先把回合推到主角头上，再把当前行拨到空的 II。
-    reachMyTurn();
+    await reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /第 II 行，0 张/ }));
     expect(screen.getByText("这一行还没有牌")).toBeInTheDocument();
 
@@ -279,7 +314,7 @@ describe("mock 目录", () => {
   it("卸下一件：槽位、手牌、属性与未读一次对齐，回合交给下一位", async () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
 
-    reachMyTurn();
+    await reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     const detail = unequipWorn("旧斗篷");
 
@@ -289,7 +324,7 @@ describe("mock 目录", () => {
     expect(within(detail).getByText("属性").closest("div")).toHaveTextContent("格挡 0");
     await commitWear(detail);
     expect(screen.getByRole("button", { name: /旧斗篷/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "记录（2 条未读）" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "记录（6 条未读）" })).toBeInTheDocument();
     expect(document.querySelector(".play-fab")).not.toBeNull();
   });
 
@@ -307,7 +342,7 @@ describe("mock 目录", () => {
     fireEvent.click(within(armed).getByRole("button", { name: "关闭" }));
 
     // 卸下来之后动作清单换一份：挥击消失，固有动作还在。
-    reachMyTurn();
+    await reachMyTurn();
     // 拾骨钩已装备，手牌里没有它：在角色详情里点开它，明细里按「卸下」。
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     const me = unequipWorn("拾骨钩");
@@ -447,7 +482,7 @@ describe("mock 目录", () => {
       [
         "game-inn",
         "dark-fantasy:broken-bridge-inn",
-        ["active", "packed", "changed", "named", "sameName", "kitchen", "lanes", "yard"],
+        ["active", "ready", "packed", "changed", "named", "sameName", "kitchen", "lanes", "yard"],
       ],
       ["game-bell", "dark-fantasy:bell-monastery", ["coffin", "graveyard"]],
       ["game-crow", "dark-fantasy:crow-grave", ["graveyard", "watchtower", "cellar"]],

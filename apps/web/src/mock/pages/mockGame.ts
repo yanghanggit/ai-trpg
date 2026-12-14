@@ -122,7 +122,7 @@ function advance(order: ActionOrder, actorId: string): ActionOrder {
           slots: marked.map((slot) => ({ ...slot, acted: false, empty: false })),
           clock: order.clock + 1,
         }
-      : { ...order, slots: marked };
+      : { ...order, slots: marked, clock: order.clock + 1 };
   return {
     ...rolled,
     nextActors: nextOf(rolled),
@@ -130,28 +130,70 @@ function advance(order: ActionOrder, actorId: string): ActionOrder {
   };
 }
 
-/**
- * mock 自己造的事实：没有服务端，这一回合的刻就是手上那条顺位的刻。
- *
- * 事件流往前走几条，未读数就跟着长几条。
- */
-function localMessages(
+export type MockEventInput = {
+  kind: string;
+  content: string;
+  sourceActorId?: string | null;
+  targetActorId?: string | null;
+  stageId?: string | null;
+  payload?: GameMessage["payload"];
+};
+
+export type MockEventOptions = {
+  /** 缺省为当前顺位的下一刻。 */
+  clock?: number;
+  sourceActorId?: string | null;
+  stageId?: string | null;
+};
+
+/** 造一批落在同一刻的事件；序号接在现有历史之后。 */
+export function localMessages(
   data: MockGameData,
-  events: readonly { kind: string; content: string }[],
+  events: readonly MockEventInput[],
+  options: MockEventOptions = {},
 ): GameMessage[] {
   const first = (data.history.at(-1)?.sequence ?? 0) + 1;
+  const clock = options.clock ?? (data.order?.clock ?? 0) + 1;
+  const defaultSource =
+    options.sourceActorId === undefined ? data.view.viewer.actorId : options.sourceActorId;
+  const defaultStage = options.stageId === undefined ? data.view.stage.id : options.stageId;
   return events.map((event, index) => ({
     id: `local-${first + index}`,
     sequence: first + index,
-    clock: data.order?.clock ?? 0,
+    clock,
     kind: event.kind,
-    stageId: data.view.stage.id,
-    sourceActorId: data.view.viewer.actorId,
-    targetActorId: null,
-    payload: {},
+    stageId: event.stageId === undefined ? defaultStage : event.stageId,
+    sourceActorId: event.sourceActorId === undefined ? defaultSource : event.sourceActorId,
+    targetActorId: event.targetActorId ?? null,
+    payload: event.payload ?? {},
     content: event.content,
     createdAt: new Date().toISOString(),
   }));
+}
+
+export function appendEvents(
+  data: MockGameData,
+  events: readonly MockEventInput[],
+  options: MockEventOptions = {},
+): MockGameData {
+  const added = localMessages(data, events, options);
+  if (added.length === 0) {
+    return data;
+  }
+  return {
+    ...data,
+    history: [...data.history, ...added],
+    view: { ...data.view, messageCursor: data.view.messageCursor + added.length },
+  };
+}
+
+/** 模拟作业等待：测试为 0，浏览器留可见延迟。 */
+export const MOCK_JOB_DELAY_MS = import.meta.env.MODE === "test" ? 0 : 220;
+
+export function waitMockJob(delayMs = MOCK_JOB_DELAY_MS): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, delayMs);
+  });
 }
 
 /** 草稿上的一条换装命令；只改候选道具表。 */
@@ -221,7 +263,17 @@ export function commitWear(
       before === undefined
         ? `穿上了${after.name}（${label}）`
         : `穿上了${after.name}（${label}），换下了${before.name}`;
-    return [{ kind: "equip", content: `${name}${clause}。` }];
+    return [
+      {
+        kind: "equip",
+        content: `${name}${clause}。`,
+        payload: {
+          slot,
+          itemName: after.name,
+          ...(before === undefined ? {} : { replacedItemName: before.name }),
+        },
+      },
+    ];
   });
   const unequipEvents = slots.flatMap((slot) => {
     const before = beforeOf(slot);
@@ -232,6 +284,7 @@ export function commitWear(
       {
         kind: "unequip",
         content: `${name}卸下了${before.name}（${before.wornSlot?.label ?? slot}）。`,
+        payload: { slot, itemName: before.name },
       },
     ];
   });
@@ -243,17 +296,15 @@ export function commitWear(
     appearance === view.viewer.appearance
       ? []
       : [{ kind: "appearance", content: `${name}的可见外观变了：${appearance}` }];
-  const added = localMessages(data, [...equipEvents, ...unequipEvents, ...appearanceEvents]);
+  const withEvents = appendEvents(data, [...equipEvents, ...unequipEvents, ...appearanceEvents]);
   return {
-    order: data.order,
-    history: [...data.history, ...added],
+    ...withEvents,
     view: {
-      ...view,
-      messageCursor: view.messageCursor + added.length,
+      ...withEvents.view,
       viewer: { ...view.viewer, items, finals, appearance },
       stage: {
-        ...view.stage,
-        actors: view.stage.actors.map((actor) =>
+        ...withEvents.view.stage,
+        actors: withEvents.view.stage.actors.map((actor) =>
           actor.self ? { ...actor, appearance, sheet: { ...actor.sheet, items, finals } } : actor,
         ),
       },
@@ -277,24 +328,22 @@ export function pickupItem(
   if (anchor === undefined || item === undefined) {
     return data;
   }
-  const added = localMessages(data, [
+  const withEvents = appendEvents(data, [
     { kind: "pickup", content: `${view.viewer.name}从${anchor.label}上拾取了${item.name}。` },
   ]);
   return {
-    ...data,
-    history: [...data.history, ...added],
+    ...withEvents,
     view: {
-      ...view,
-      messageCursor: view.messageCursor + added.length,
-      viewer: { ...view.viewer, items: [...view.viewer.items, item] },
+      ...withEvents.view,
+      viewer: { ...withEvents.view.viewer, items: [...view.viewer.items, item] },
       stage: {
-        ...view.stage,
-        actors: view.stage.actors.map((actor) =>
+        ...withEvents.view.stage,
+        actors: withEvents.view.stage.actors.map((actor) =>
           actor.self
             ? { ...actor, sheet: { ...actor.sheet, items: [...actor.sheet.items, item] } }
             : actor,
         ),
-        anchors: view.stage.anchors.map((entry) =>
+        anchors: withEvents.view.stage.anchors.map((entry) =>
           entry.key === anchor.key
             ? { ...entry, items: entry.items.filter((other) => other.name !== itemName) }
             : entry,

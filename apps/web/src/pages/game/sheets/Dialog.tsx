@@ -16,7 +16,7 @@ type DialogProps = {
    * `order` 是顺位投影：版心更宽，图示区自己滚动；
    * `detail` 是牌库上层的大详情面板：外壳透明，标题与关闭由里面的面板自己画。
    */
-  variant?: "grid" | "gridfill" | "drawer" | "drawer-left" | "deck" | "order" | "detail";
+  variant?: "grid" | "gridfill" | "drawer" | "drawer-left" | "deck" | "order" | "detail" | "event";
   /** 不画通用 header/body，children 自己是一整块面板（角色 / 道具的宽详情用）。 */
   bare?: boolean;
 };

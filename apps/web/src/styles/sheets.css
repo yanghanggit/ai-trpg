@@ -500,3 +500,227 @@
   max-height: none;
   overflow: hidden;
 }
+
+/* 事件弹窗：大版心，人物事件左边留给立绘、右边放事件信息；场景事件把媒体区压成一条。 */
+.sheet--event {
+  width: min(1040px, calc(100vw - 40px));
+  max-height: min(86vh, 780px);
+  padding: 0;
+  border-color: #e0a35c4d;
+  overflow: hidden;
+}
+
+.event-dialog {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.82fr) minmax(0, 1.6fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: min(560px, calc(100vh - 96px));
+  max-height: min(86vh, 780px);
+  background: linear-gradient(180deg, #141b24, #0e141b);
+}
+
+.event-dialog--scene {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: min(420px, calc(100vh - 120px));
+}
+
+.event-dialog__media {
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: radial-gradient(120% 80% at 50% 0%, rgb(224 163 92 / 12%), transparent 60%), #101720;
+}
+
+.event-dialog--scene .event-dialog__media {
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.event-portrait {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  padding: 22px;
+}
+
+.event-portrait__frame {
+  display: grid;
+  flex: 1;
+  min-height: 180px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px dashed rgb(224 163 92 / 35%);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 50% 38%, rgb(224 163 92 / 16%), transparent 55%),
+    rgb(255 255 255 / 2%);
+}
+
+.event-portrait__initial {
+  color: rgb(224 163 92 / 55%);
+  font-size: clamp(64px, 9vw, 110px);
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+.event-portrait__name {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.event-portrait__appearance {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.event-scene {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px;
+  color: var(--muted);
+}
+
+.event-scene__mark {
+  color: var(--accent);
+  font-size: 22px;
+}
+
+.event-scene__name {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.event-dialog__info {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(20px, 3vw, 34px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.event-dialog__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.event-dialog__eyebrow {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.event-dialog__meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.event-dialog__headline {
+  margin: 0;
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.event-dialog__content {
+  margin: 0;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+
+.event-dialog__facts {
+  display: grid;
+  gap: 8px;
+  margin: auto 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.event-dialog__fact {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+
+.event-dialog__fact dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.event-dialog__fact dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.event-dialog__footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--panel-soft);
+}
+
+.event-dialog__count {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (width <= 720px) {
+  .event-dialog,
+  .event-dialog--scene {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .event-dialog__media {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .event-portrait {
+    flex-direction: row;
+    align-items: center;
+    padding: 14px 18px;
+  }
+
+  .event-portrait__frame {
+    flex: 0 0 76px;
+    min-height: 76px;
+    border-radius: 12px;
+  }
+
+  .event-portrait__initial {
+    font-size: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet--event {
+    animation: none;
+  }
+}

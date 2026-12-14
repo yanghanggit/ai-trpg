@@ -1,5 +1,10 @@
 import { useMemo, useState } from "react";
-import { plannedMoveOf, plannedPickupOf } from "../../features/turns/turnDraft";
+import {
+  plannedAnnounceOf,
+  plannedDialoguesOf,
+  plannedMoveOf,
+  plannedPickupOf,
+} from "../../features/turns/turnDraft";
 import { useTurnDraft } from "../../features/turns/useTurnDraft";
 import { useNpcFullInfo } from "../../features/viewer/useNpcFullInfo";
 import { useOrderProjectionOnMap } from "../../features/viewer/useOrderProjectionOnMap";
@@ -20,18 +25,22 @@ import {
   gameVariants,
 } from "../fixtures/game";
 import { stageRosterOf } from "../fixtures/stageRosters";
+import { gameTurnEvents } from "../fixtures/turnEvents";
 import {
   actionsOf,
   advanceTurn,
+  appendEvents,
   commitWear,
   editWearItems,
   finalsOf,
   type MockActionLists,
   type MockAppearances,
+  type MockEventInput,
   type MockGameData,
   type MockMoveResolver,
   pickupItem,
   recognize,
+  waitMockJob,
   wearChanged,
 } from "./mockGame";
 
@@ -42,6 +51,7 @@ function MockStage({
   appearances,
   roster,
   moveTo,
+  turnEvents,
 }: {
   data: MockGameData;
   actions: MockActionLists;
@@ -50,16 +60,18 @@ function MockStage({
   roster: ReturnType<typeof stageRosterOf>;
   /** 走一趟跳到哪一屏：mock 没有真正的世界，只能由页面给一条显式的边。 */
   moveTo: MockMoveResolver;
+  turnEvents: Readonly<Record<string, readonly MockEventInput[]>>;
 }) {
   const [session, setSession] = useState(data);
+  const [eventBaseline, setEventBaseline] = useState(data.view.messageCursor);
+  const [pending, setPending] = useState(false);
+  const [jobNote, setJobNote] = useState<string | null>(null);
   /** 换装草稿；确认才落进快照。 */
   const [draftItems, setDraftItems] = useState<MockGameData["view"]["viewer"]["items"] | null>(
     null,
   );
   /** 这一回合攒下的整份草稿：与正式端同一个 hook、同一套读数。 */
   const draftStore = useTurnDraft();
-  const plannedMove = plannedMoveOf(draftStore.draft);
-  const plannedPickup = plannedPickupOf(draftStore.draft);
   const baseItems = session.view.viewer.items;
   const previewItems = draftItems ?? baseItems;
   const wearIsChanged = draftItems !== null && wearChanged(baseItems, draftItems);
@@ -94,49 +106,116 @@ function MockStage({
     });
   }
 
+  /** 推进：等待模拟作业终态后再更新会话与事件。 */
+  function step() {
+    if (pending) {
+      return;
+    }
+    const mine =
+      session.order?.nextActors.some((next) => next.actorId === session.view.viewer.actorId) ??
+      false;
+    const actor = session.order?.nextActors[0] ?? null;
+    setPending(true);
+    setJobNote(mine ? "正在提交你的回合…" : `正在执行 ${actor?.actorName ?? "下一位"} 的回合…`);
+    void (async () => {
+      try {
+        await waitMockJob();
+        setJobNote("正在整理舞台…");
+        await waitMockJob();
+        if (mine) {
+          const draft = draftStore.draft;
+          const plannedMoveNow = plannedMoveOf(draft);
+          const plannedPickupNow = plannedPickupOf(draft);
+          const announced = plannedAnnounceOf(draft);
+          const dialogues = plannedDialoguesOf(draft);
+          const wearChangedNow =
+            draftItems !== null && wearChanged(session.view.viewer.items, draftItems);
+          let nextData = session;
+          if (wearChangedNow && draftItems !== null) {
+            nextData = commitWear(nextData, draftItems, appearances);
+          }
+          if (plannedPickupNow !== null) {
+            nextData = pickupItem(nextData, plannedPickupNow.anchor, plannedPickupNow.item);
+          }
+          const events: MockEventInput[] = [];
+          for (const dialogue of dialogues) {
+            const message = dialogue.message.trim();
+            if (message.length === 0) {
+              continue;
+            }
+            const target = session.view.stage.actors.find(
+              (entry) => entry.token === dialogue.target,
+            );
+            const targetName = target?.name ?? dialogue.target;
+            events.push({
+              kind: dialogue.kind,
+              content:
+                dialogue.kind === "whisper"
+                  ? `${session.view.viewer.name}对${targetName}耳语：${message}`
+                  : `${session.view.viewer.name}对${targetName}说：「${message}」`,
+              sourceActorId: session.view.viewer.actorId,
+              targetActorId: target?.actorId ?? null,
+            });
+          }
+          const announceMessage = announced?.message.trim() ?? "";
+          if (announceMessage.length > 0) {
+            events.push({
+              kind: "announce",
+              content: `${session.view.viewer.name}公开说：${announceMessage}`,
+              sourceActorId: session.view.viewer.actorId,
+            });
+          }
+          const hasAction =
+            wearChangedNow ||
+            plannedPickupNow !== null ||
+            plannedMoveNow !== null ||
+            dialogues.some((entry) => entry.message.trim().length > 0) ||
+            announceMessage.length > 0;
+          if (!hasAction && draft.identities.length === 0) {
+            events.push({
+              kind: "wait",
+              content: `${session.view.viewer.name}留在原地，继续观察四周。`,
+              sourceActorId: session.view.viewer.actorId,
+            });
+          }
+          if (events.length > 0) {
+            nextData = appendEvents(nextData, events);
+          }
+          nextData = draft.identities.reduce(
+            (acc, entry) => recognize(acc, entry.target, entry.name),
+            nextData,
+          );
+          const arrived = plannedMoveNow !== null ? moveTo(plannedMoveNow.stageId) : null;
+          if (arrived !== null) {
+            setSession(arrived);
+            setEventBaseline(arrived.view.messageCursor);
+          } else {
+            setSession(advanceTurn(nextData));
+          }
+          setDraftItems(null);
+          draftStore.reset();
+        } else {
+          const events = actor === null ? [] : (turnEvents[actor.actorId] ?? []);
+          const nextData = appendEvents(session, events, {
+            sourceActorId: actor?.actorId ?? null,
+          });
+          setSession(advanceTurn(nextData));
+        }
+      } finally {
+        setPending(false);
+        setJobNote(null);
+      }
+    })();
+  }
+
   return (
     <StagePage
       view={previewView}
       order={session.order}
       actions={actionList}
-      play={{
-        pending: false,
-        onStep: () => {
-          // 只有轮到我时才把计划交出去；别人动手那一步不动我的账。
-          const mine =
-            session.order?.nextActors.some(
-              (next) => next.actorId === session.view.viewer.actorId,
-            ) ?? false;
-          setSession((previous) => {
-            if (!mine) {
-              return advanceTurn(previous);
-            }
-            // 确认换装：净差量的穿脱事件、属性与外观一次对齐。
-            const worn =
-              draftItems !== null && wearChanged(previous.view.viewer.items, draftItems)
-                ? commitWear(previous, draftItems, appearances)
-                : previous;
-            // 攒下的拾取先落账：锚点上少一件，背包里多一件。
-            const picked =
-              plannedPickup !== null
-                ? pickupItem(worn, plannedPickup.anchor, plannedPickup.item)
-                : worn;
-            // 攒下一趟就换到那一屏。
-            const arrived = plannedMove !== null ? moveTo(plannedMove.stageId) : null;
-            return advanceTurn(
-              draftStore.draft.identities.reduce(
-                (acc, entry) => recognize(acc, entry.target, entry.name),
-                picked,
-              ),
-              arrived,
-            );
-          });
-          if (mine) {
-            setDraftItems(null);
-            draftStore.reset();
-          }
-        },
-      }}
+      play={{ pending, onStep: step }}
+      events={{ messages: session.history, baseline: eventBaseline, mode: "player" }}
+      notice={pending && jobNote !== null ? <p className="muted">{jobNote}</p> : undefined}
       equipment={{
         pending: false,
         changed: wearIsChanged,
@@ -197,6 +276,7 @@ const MOCK_MOVES: Record<string, Record<string, Record<string, string>>> = {
   "dark-fantasy:broken-bridge-inn": {
     // 炉厅这一屏我还没动手，所以只有从这里出发的两趟走得通。
     active: { st2: "kitchen", st3: "yard" },
+    ready: { st2: "kitchen", st3: "yard" },
     kitchen: { st1: "active" },
     yard: { st1: "active" },
   },
@@ -236,6 +316,7 @@ export function MockGame({ pack, state }: { pack: string; state: string }) {
       data={{ view, order: gameOrders[pack]?.[state] ?? null, history }}
       roster={stageRosterOf(pack, state)}
       moveTo={resolveMove}
+      turnEvents={gameTurnEvents[pack]?.[state] ?? {}}
       actions={{ armed: actions, bare: bareActions[pack]?.[state] }}
       appearances={{
         dressed: gameDressedAppearances[pack] ?? view.viewer.appearance,
@@ -255,6 +336,7 @@ export const innMock = defineMockPage<InnState>({
   states: innFixtures,
   notes: {
     active: "开局：两个人在炉厅，两个出口都开着",
+    ready: "轮到旅人：先部署再推进，看玩家与 NPC 两段事件弹窗",
     packed: "行囊塞满：用来看手牌滚动，记录是空的",
     changed: "换装之后：羊毛斗篷上身，旧斗篷退回背包",
     named: "记过称呼：卡面换成旅人自己的叫法",

@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { describeApiError } from "../../api/describeApiError";
 import { useEnsureActionOrder } from "../../features/action-order/useActionOrder";
+import { useGameEventFeed } from "../../features/events/useGameEventFeed";
 import { useAvailableActions } from "../../features/games/useAvailableActions";
 import { useGameView } from "../../features/games/useGameView";
 import { useStageRoster } from "../../features/games/useStageRoster";
@@ -48,6 +49,8 @@ export default function GameContainer({ slug }: { slug: string }) {
   const orderProjectionOnMap = useOrderProjectionOnMap();
   const viewer = game.data?.viewer;
   const stage = game.data?.stage;
+  /** 推进后的新事件：按游标增量补拉，弹窗与记录共用同一份事件流。 */
+  const eventFeed = useGameEventFeed(slug, game.data?.messageCursor);
   /** 换装草稿：穿脱打服务器草稿拿预览，确认时与回合草稿一起交出去。 */
   const wearDraft = useWearDraft(slug, viewer?.name ?? "");
   /** 这一回合攒下的整份草稿：按一下圆键一次交出去。 */
@@ -188,6 +191,7 @@ export default function GameContainer({ slug }: { slug: string }) {
       revealNames={revealNames}
       npcFullInfo={npcFullInfo}
       showOrderProjectionOnMap={orderProjectionOnMap}
+      events={eventFeed}
       discardDraft={() => {
         draftStore.reset();
         void wearDraft.abandon();

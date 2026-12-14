@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import type { ApiFailure } from "../../api/describeApiError";
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
+import type { EventDisplayMode } from "../../features/events/eventContext";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
+import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
 import type { StageRoster } from "../../features/games/useStageRoster";
 import type {
@@ -52,6 +54,17 @@ export type StagePageProps = {
   npcFullInfo?: boolean;
   /** 世界地图是否也显示「行动顺位」；舞台上的入口始终在。 */
   showOrderProjectionOnMap?: boolean;
+  /** 事件弹窗的数据源：推进后新增的公共事件；不传就不弹。 */
+  events?: StageEvents;
+};
+
+/** 事件弹窗的输入：全量或增量消息、历史基线，以及玩家视角还是上帝视角。 */
+export type StageEvents = {
+  messages: readonly GameMessage[];
+  /** 序号不超过它的算历史，不重放；不传就以当前投影游标为基线。 */
+  baseline?: number;
+  /** 默认 `player`：按观看者收紧；`full` 是上帝视角全量。 */
+  mode?: EventDisplayMode;
 };
 
 /** 播放键：按一下走一个人；编排在容器里跑。 */

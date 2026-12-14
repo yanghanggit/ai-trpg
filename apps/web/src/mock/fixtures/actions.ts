@@ -149,6 +149,7 @@ function withoutStrike(actions: ViewerAction[]): ViewerAction[] {
 export const gameActions: Record<string, Record<string, ViewerAction[]>> = {
   "dark-fantasy:broken-bridge-inn": {
     active: withStrike(innHearth, "短刀", inHearth),
+    ready: withStrike(innHearth, "短刀", inHearth),
     changed: withStrike(innHearth, "短刀", inHearth),
     packed: withStrike(innHearth, "短刀", inHearth),
     // 记名字不改能力，也不改地址：重名时目标仍是编号。
@@ -175,6 +176,7 @@ export const gameActions: Record<string, Record<string, ViewerAction[]>> = {
 export const bareActions: Record<string, Record<string, ViewerAction[]>> = {
   "dark-fantasy:broken-bridge-inn": {
     active: innHearth,
+    ready: innHearth,
     changed: innHearth,
     packed: innHearth,
     named: innHearth,
