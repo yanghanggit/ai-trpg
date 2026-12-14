@@ -31,6 +31,8 @@ export async function resolvePlan(
   const sources = await resolveActionSources(executor, actorRow.actor);
   const allowed = allowedActionKinds(actorRow.actor.actions, sources.slot, sources.held);
 
+  // 同一计划可有多条换装动作：顺序模拟索引，避免后一条从旧索引算而覆盖前一条。
+  let simulatedEquipment = actorRow.actor.equipment;
   for (const action of plan.actions) {
     const spec = actionSpec(action.kind);
     assertActionAllowed(
@@ -39,9 +41,22 @@ export async function resolvePlan(
       actorRow.actor.name,
       spec.blockedReason?.(actorRow.actor.name),
     );
-    const context: ResolveContext = { executor, world, actorRow, stage, visible: visibleTarget };
+    const effectiveActorRow =
+      simulatedEquipment === actorRow.actor.equipment
+        ? actorRow
+        : { ...actorRow, actor: { ...actorRow.actor, equipment: simulatedEquipment } };
+    const context: ResolveContext = {
+      executor,
+      world,
+      actorRow: effectiveActorRow,
+      stage,
+      visible: visibleTarget,
+    };
     const resolvedAction = await spec.resolve(context, action);
     resolved.push(resolvedAction);
+    if (resolvedAction.kind === "equip" || resolvedAction.kind === "unequip") {
+      simulatedEquipment = resolvedAction.wear.equipment;
+    }
     // 带目标舞台的解析结果改写后续动作的当前舞台：位移动作就是这样生效的。
     const targetStage = (resolvedAction as { targetStage?: StageRow }).targetStage;
     if (targetStage) {

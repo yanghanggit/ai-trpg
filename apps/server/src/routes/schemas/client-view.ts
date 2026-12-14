@@ -24,14 +24,14 @@ import type {
 import type { MessageState } from "../../game/kernel/types";
 import { EQUIPMENT_SLOTS } from "../../game/kernel/types";
 
-const viewerSlotSchema = z.object({
+export const viewerSlotSchema = z.object({
   key: z.enum(EQUIPMENT_SLOTS),
   label: z.string(),
 }) satisfies z.ZodType<ViewerSlot>;
 
 const viewerReadSchema = z.object({ label: z.string(), value: z.number() });
 
-const viewerItemSchema = z.object({
+export const viewerItemSchema = z.object({
   name: z.string(),
   kind: z.string(),
   kindLabel: z.string(),
@@ -58,7 +58,7 @@ const viewerEffectSchema = z
   })
   .meta({ id: "ViewerEffect" }) satisfies z.ZodType<ViewerEffect>;
 
-const viewerStatSchema = z
+export const viewerStatSchema = z
   .object({
     key: z.string(),
     label: z.string(),
@@ -115,7 +115,6 @@ const viewerSheetSchema = z
     equipmentSlots: z.array(viewerSlotSchema),
     statusEffects: z.array(viewerEffectSchema),
     concealed: z.boolean(),
-    appearanceStale: z.boolean(),
   })
   .meta({ id: "ViewerSheet" });
 

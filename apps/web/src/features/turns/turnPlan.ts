@@ -1,9 +1,4 @@
-/**
- * 草稿怎么读：键上的字、悬停说明，以及真正提交什么。
- *
- * 两种模式：`free` 全部交出去；`wearOnly` 欠外观，只交 `wait` + 称呼
- * （服务端在 `appearanceStale` 时只收 `wait` 与换装）。
- */
+/** 草稿读数与请求体；换装净差量由服务器在确认时并入。 */
 
 import type { PlayerAction } from "./api";
 import type { DraftAction, TurnDraft } from "./turnDraft";
@@ -18,8 +13,6 @@ import {
   pickupLabel,
 } from "./turnWords";
 
-export type TurnMode = "free" | "wearOnly";
-
 /** 一份草稿的读数：页面只渲染这个。 */
 export type PlanView = {
   /** 键上的短语，按段给：每段自成一行，段间用 `·` 连（`去 守夜塔` / `记下 1 个称呼`）。 */
@@ -28,10 +21,7 @@ export type PlanView = {
   hint: string;
 };
 
-/**
- * 一条动作这一回合交不交：放下还没写的宣告与对话交不出去（服务端要非空 message），
- * 其余照交。键上写什么、请求体发什么，都问这一处。
- */
+/** 空宣告与空对话不进请求体；键与请求体共用这一判断。 */
 function submitted(entry: DraftAction): boolean {
   switch (entry.kind) {
     case "announce":
@@ -43,7 +33,6 @@ function submitted(entry: DraftAction): boolean {
   }
 }
 
-/** 键上那一段：顺序就是草稿里的顺序，不在读的时候重排。 */
 function partOf(entry: DraftAction): string {
   switch (entry.kind) {
     case "move":
@@ -70,35 +59,26 @@ function hintOf(entry: DraftAction): string {
   }
 }
 
-/**
- * 把草稿读成人话。
- *
- * `wearOnly` 不在这里改写草稿：那几项只是这一回合带不走，撤不撤由玩家决定。
- */
-export function describePlan(draft: TurnDraft, mode: TurnMode): PlanView {
+/** 键上的字与悬停说明；换装净变化时服务器把它放在动作最前面。 */
+export function describePlan(draft: TurnDraft, options: { wearChanged?: boolean } = {}): PlanView {
   const names = draft.identities.length;
   const namePart = names === 0 ? null : `记下 ${names} 个称呼`;
-
-  if (mode === "wearOnly") {
-    // 动作这一回合交不出去（服务端封住），称呼跟着这一按走。
-    return {
-      parts: ["更新外观", ...(namePart === null ? [] : [namePart])],
-      hint: "这一身换上并结束本回合",
-    };
-  }
-
+  const wear = options.wearChanged === true;
   const actions = draft.actions.filter(submitted);
-  const parts = [...actions.map(partOf), namePart].filter((part) => part !== null);
+  const parts = [
+    ...(wear ? ["换装"] : []),
+    ...actions.map(partOf),
+    ...(namePart === null ? [] : [namePart]),
+  ];
   if (parts.length === 0) {
     return { parts: ["等待"], hint: "这一回合留在原地，账照记" };
   }
-  const doing = actions.map(hintOf).join("；");
-  // 只有称呼时不必说「在做什么」；有动作就串成一句，收本回合的那一句统一加在末尾。
-  const hint =
-    doing === ""
-      ? "把攒下的称呼记进自己的账，结束本回合"
-      : `${doing}${namePart === null ? "" : "；称呼一起记下"}，结束本回合`;
-  return { parts, hint };
+  const doing = [
+    ...(wear ? ["换好这一身"] : []),
+    ...actions.map(hintOf),
+    ...(namePart === null ? [] : ["称呼一起记下"]),
+  ].join("；");
+  return { parts, hint: `${doing}，结束本回合` };
 }
 
 /** 加动作类型时在这里补一支。 */
@@ -129,14 +109,11 @@ export type DraftRequest = {
   identities?: { target: string; name: string }[];
 };
 
-/** 草稿 → 请求体。空草稿是 `wait`：它也是一次真实的回合，不是空记录。 */
-export function toRequest(draft: TurnDraft, mode: TurnMode): DraftRequest {
-  const actions =
-    mode === "wearOnly"
-      ? [{ kind: "wait" } as PlayerAction]
-      : draft.actions.filter(submitted).map(requestAction);
+/** 草稿 → 请求体；空草稿补 `wait`，但确认换装时不补（换装动作由服务器生成）。 */
+export function toRequest(draft: TurnDraft, options: { wearChanged?: boolean } = {}): DraftRequest {
+  const actions = draft.actions.filter(submitted).map(requestAction);
   return {
-    actions: actions.length === 0 ? [{ kind: "wait" }] : actions,
+    actions: actions.length === 0 && options.wearChanged !== true ? [{ kind: "wait" }] : actions,
     ...(draft.identities.length === 0 ? {} : { identities: draft.identities }),
   };
 }

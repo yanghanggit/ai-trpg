@@ -43,15 +43,11 @@ describe("StagePage：换装与提示", () => {
     expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
   });
 
-  it("换装攒下之后：圆键变成「更新外观」，别的入口都挡住", () => {
-    const equipment = equipmentFor();
-    const dirty = {
-      ...innFixtures.active,
-      viewer: { ...innFixtures.active.viewer, appearanceStale: true },
-    };
+  it("换装草稿攒下之后：圆键写「换装」，还能接着改", () => {
+    const equipment = { ...equipmentFor(), changed: true };
     render(
       <StagePage
-        view={dirty}
+        view={innFixtures.active}
         renderActions={() => null}
         renderHistory={() => null}
         equipment={equipment}
@@ -60,10 +56,10 @@ describe("StagePage：换装与提示", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: /更新外观/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "无名旅人 · 换装" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
-    // 还能接着拨：编辑不烧回合，只有交出去那一下用掉这个回合。
+    // 还能接着拨：改动只进草稿，按圆键确认才用掉这个回合。
     expect(within(detail).getByRole("button", { name: /旧斗篷/ })).toBeEnabled();
     // 立绘角上的「!」只是提示，不是第二个提交入口。
     expect(document.querySelector(".detail-art__pending")).not.toBeNull();
@@ -102,36 +98,22 @@ describe("StagePage：换装与提示", () => {
     expect(equipment.onUnequip).not.toHaveBeenCalled();
   });
 
-  it("换装与攒下的那一趟同时立着：键只说这一回合会发生的事", () => {
-    const dirty = {
-      ...innFixtures.active,
-      viewer: { ...innFixtures.active.viewer, appearanceStale: true },
-    };
-    const planMove = vi.fn();
+  it("换装草稿与对话同车：键上把两件事都写出来", () => {
     render(
       <StagePage
-        view={dirty}
+        view={innFixtures.active}
         renderActions={() => null}
         renderHistory={() => null}
-        equipment={equipmentFor()}
+        equipment={{ ...equipmentFor(), changed: true }}
         order={orderOnMe()}
         play={{ pending: false, onStep: vi.fn() }}
-        draft={draftWith({
-          move: { anchorKey: "door", stageId: "st3", anchorLabel: "店门", name: null, ref: "#6" },
-        })}
-        planMove={planMove}
+        draft={draftWith({ identities: [{ target: "#2", name: "掌柜" }] })}
       />,
     );
 
-    // 键上只说这一回合会发生的事；那一趟交不出去由服务端封住。
-    expect(screen.getByRole("button", { name: "无名旅人 · 更新外观" })).toBeInTheDocument();
-    // 那一趟仍在门上挂着（待出发）：页面不替玩家撤掉草稿。
     expect(
-      within(screen.getByRole("region", { name: "当前舞台" })).getByRole("button", {
-        name: /联通点\s*店门.*待出发/,
-      }),
+      screen.getByRole("button", { name: "无名旅人 · 换装 · 记下 1 个称呼" }),
     ).toBeInTheDocument();
-    expect(planMove).not.toHaveBeenCalled();
   });
 
   it("规则拒绝落在画布上，可收掉；开着详情时不重复", () => {
@@ -182,10 +164,10 @@ describe("StagePage：换装与提示", () => {
     expect(screen.queryByRole("button", { name: "收掉这条提示" })).toBeNull();
   });
 
-  it("按「更新外观」只走一个回合，不替玩家再推一步", async () => {
+  it("按圆键只走一个回合：没有换装草稿时是等待，有净变化时是确认换装", async () => {
     const equipment = equipmentFor();
     const onStep = vi.fn();
-    render(
+    const { rerender } = render(
       <StagePage
         view={innFixtures.active}
         renderActions={() => null}
@@ -196,10 +178,22 @@ describe("StagePage：换装与提示", () => {
       />,
     );
 
-    // 一次按下就是一步：这一步是 wait，不是 equip。
     fireEvent.click(screen.getByRole("button", { name: "无名旅人 · 等待" }));
     expect(onStep).toHaveBeenCalledTimes(1);
     expect(equipment.onEquip).not.toHaveBeenCalled();
+
+    rerender(
+      <StagePage
+        view={innFixtures.active}
+        renderActions={() => null}
+        renderHistory={() => null}
+        equipment={{ ...equipmentFor(), changed: true }}
+        order={orderOnMe()}
+        play={{ pending: false, onStep }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "无名旅人 · 换装" }));
+    expect(onStep).toHaveBeenCalledTimes(2);
   });
 
   it("干净时关闭：不弹确认，直接关", () => {

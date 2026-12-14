@@ -3,7 +3,7 @@ import type { Database } from "../../db/pool";
 import { actors, games, stages, worlds } from "../../db/schema";
 import { type TraceContext, traceEvent } from "../../debug/trace";
 import { recordActorTurn } from "../action-order";
-import { countTurnActions, WEAR_ACTION_KINDS } from "../actions";
+import { countTurnActions } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";
 import { GameError } from "../errors";
@@ -17,7 +17,7 @@ import type { ActorPlan, AffixFollowUp, CommunicationKind, DeathTrigger } from "
 import { isAlive, listStageActorRefs, stageAddressLookup } from "../lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../memory";
 import { MEMORY_KINDS } from "../memory/kinds";
-import { setActorAppearanceStale, setActorConcealed } from "../persistence/actors";
+import { setActorConcealed } from "../persistence/actors";
 import { advanceGameClock, bumpGameVersion } from "../persistence/games";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import { upsertSignatureName } from "../persistence/signature-names";
@@ -118,9 +118,7 @@ export async function settlePlan(
   plan: ActorPlan | null,
   loopSuccess: boolean,
   trace: TraceContext | undefined,
-  options: { countsAsTurn?: boolean } = {},
 ): Promise<PlanSettlement> {
-  const countsAsTurn = options.countsAsTurn ?? true;
   const affixFollowUps: AffixFollowUp[] = [];
   let actorName: string | undefined;
   const result: SettlePlanResult = await db.transaction(async (tx) => {
@@ -146,7 +144,6 @@ export async function settlePlan(
       throw new GameError("not_found", `actor 不存在: ${actorId}`);
     }
     actorName = actorRow.actor.name;
-    const staleAtStart = actorRow.actor.appearanceStale;
     if (!isAlive(actorRow.actor)) {
       throw new GameError("invalid_action", `actor 已死亡: ${actorRow.actor.name}`);
     }
@@ -242,16 +239,13 @@ export async function settlePlan(
 
     // 计划通过校验的那一刻推进时钟：此后这一回合写的记忆落在新的一刻，而上面被拒的
     // 记忆仍落在旧的一刻。被拒的回合没有落账，时间就不应该过去。
-    // 换装编辑（`countsAsTurn: false`）不是回合，时钟不动。
-    if (countsAsTurn) {
-      await advanceGameClock(tx, gameId);
-      // 顺位那一格与「世界真的变了」在同一次提交里勾掉：断了就都不算，不会出现
-      // 「世界变了、人还没走过」—— 那样客户端会让他再动一次。
-      // 舞台取 `actorRow` 里那份：它是回合开始时读的，move 还没发生，所以是出手地。
-      await recordActorTurn(tx, gameId, actorRow.actor.id, {
-        stage: { id: actorRow.stage.id, name: actorRow.stage.name },
-      });
-    }
+    await advanceGameClock(tx, gameId);
+    // 顺位那一格与「世界真的变了」在同一次提交里勾掉：断了就都不算，不会出现
+    // 「世界变了、人还没走过」—— 那样客户端会让他再动一次。
+    // 舞台取 `actorRow` 里那份：它是回合开始时读的，move 还没发生，所以是出手地。
+    await recordActorTurn(tx, gameId, actorRow.actor.id, {
+      stage: { id: actorRow.stage.id, name: actorRow.stage.name },
+    });
     const now = new Date();
     const applied: {
       event: "applied";
@@ -390,18 +384,6 @@ export async function settlePlan(
           })
         : undefined;
 
-    // 只有影响可见外观的换装才立脏位；回合制动作把它清掉。
-    // 外观重算在事务外尽力而为：它失败不该把玩家锁在「只能更新外观」里。
-    const wears = applied.some(
-      ({ actionKind, affectsAppearance }) =>
-        (WEAR_ACTION_KINDS as readonly string[]).includes(actionKind) && affectsAppearance === true,
-    );
-    if (!countsAsTurn && wears) {
-      await setActorAppearanceStale(tx, actorRow.actor.id, true, now);
-    } else if (countsAsTurn && staleAtStart) {
-      await setActorAppearanceStale(tx, actorRow.actor.id, false, now);
-    }
-
     // 一次写入事务只推一次版本：动过 GameState（动作落账，或只改名写
     // `signatureNames`）就推；纯记忆的路线与拒绝不进 GameState，不推。
     if (resolved.actions.length > 0 || resolved.identities.length > 0) {
@@ -440,7 +422,7 @@ export async function settlePlan(
     if (carrier && state) {
       carrier.content = `${carrier.content}\n\n${state}`;
     }
-    if (countsAsTurn && pendingMemory.length > 0) {
+    if (pendingMemory.length > 0) {
       await appendMemoryMessages(
         tx,
         memory.row.id,
@@ -454,7 +436,6 @@ export async function settlePlan(
       applied,
       needsStage,
       stage: expressStage,
-      ...(staleAtStart ? { appearanceStale: true } : {}),
       ...(killed.size === 0 ? {} : { killed: [...killed.values()] }),
     };
   });

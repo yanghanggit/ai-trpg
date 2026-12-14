@@ -77,7 +77,7 @@ export function orderWithLanes(
 /**
  * 一条轮到「我」的顺位。
  *
- * 穿脱是一次行动，只在自己的回合里能做——所以凡是点「装备 / 卸下」的用例，
+ * 换装草稿只在轮到自己的时候改——所以凡是点「装备 / 卸下」的用例，
  * 都得先有一份指着自己的顺位，否则按钮是灰的。
  */
 export function orderOnMe(): ActionOrder {
@@ -89,7 +89,7 @@ export function orderOnMeInView(): ActionOrder {
   return orderAt(gameOrders["dark-fantasy:crow-grave"]?.graveyard, "a1");
 }
 
-/** 换装：一次点击一次真实提交；落账之后这一身还等着「更新外观」。 */
+/** 换装：一次点击一条服务器草稿命令；预览回来才算改过。 */
 export function equipmentFor(overrides: { allowed?: { equip: boolean; unequip: boolean } } = {}) {
   return {
     pending: false,

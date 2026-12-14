@@ -139,15 +139,15 @@ describe("mock 目录", () => {
     expect(screen.queryByRole("region", { name: "当前舞台" })).toBeNull();
   });
 
-  /** 交掉这一身：收起详情，再按右下那颗「更新外观」，一次一个回合。 */
+  /** 确认换装：收起详情，再按右下那颗「换装」，一次一个回合。 */
   async function commitWear(detail: HTMLElement) {
     if (screen.queryByRole("dialog", { name: "角色详情" }) !== null) {
       fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
     }
     // 一次按下就是一步。
-    fireEvent.click(screen.getByRole("button", { name: /更新外观/ }));
+    fireEvent.click(screen.getByRole("button", { name: /换装/ }));
     await waitFor(() => {
-      expect(screen.queryByRole("button", { name: /更新外观/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /换装/ })).not.toBeInTheDocument();
     });
   }
 
@@ -166,7 +166,7 @@ describe("mock 目录", () => {
     return screen.getByRole("dialog", { name: "角色详情" });
   }
 
-  it("卸下是真落账：回合还在我手上，圆键变成「更新外观」", async () => {
+  it("卸下只改草稿：回合还在我手上，圆键变成「换装」", async () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
 
     const myTurn = () => document.querySelector(".play-fab--mine") !== null;
@@ -175,12 +175,12 @@ describe("mock 目录", () => {
     reachMyTurn();
     expect(myTurn()).toBe(true);
 
-    // 点身上的一件先开明细；明细里那颗「卸下」才是那次编辑，它不烧回合。
+    // 点身上的一件先开明细；明细里那颗「卸下」只改草稿，不烧回合。
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     const detail = unequipWorn("旧斗篷");
     expect(detail.querySelector('[data-worn-slot="armor"] .card--worn-empty')).not.toBeNull();
     expect(myTurn()).toBe(true);
-    expect(screen.getByRole("button", { name: /更新外观/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /换装/ })).toBeInTheDocument();
 
     // 交出去：回合交给下一位。
     await commitWear(detail);
@@ -226,12 +226,12 @@ describe("mock 目录", () => {
     expect(rows.at(-1)).not.toHaveTextContent("可见外观变了");
   });
 
-  it("两件各是一次编辑，交出去只走一个回合、事实按件记两条", async () => {
+  it("两件各改一次草稿，确认只走一个回合、事实按件记两条", async () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
 
     reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
-    // 两件各脱一次：每次都是一次真落账的编辑。
+    // 两件各脱一次：每次都只改草稿。
     unequipWorn("旧斗篷");
     unequipWorn("灰羊毛围巾");
     await commitWear(screen.getByRole("dialog", { name: "角色详情" }));

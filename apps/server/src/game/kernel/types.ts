@@ -611,8 +611,6 @@ export type ActorState = {
   /** 内容指认的主角；主角死亡时只通知 world，不改变生命周期。 */
   isDefaultPlayerActor: boolean;
   equipment: EquipmentSlots;
-  /** 穿戴改过、外观还欠一次重算：玩家回合里「这身还没交出去」。 */
-  appearanceStale: boolean;
   /**
    * 身上带着的状态效果：建局时注入，之后只能由舞台的 `apply_status_effect` 新增或刷新时长。
    * 效果是属性来源而不是属性本身，所以不进 `stats`。
@@ -1002,12 +1000,6 @@ export type ActorTurnResult = TurnDelivery & {
     failureKind?: string;
     auditId?: string;
   };
-  /**
-   * 这一发有没有用掉这个回合。
-   *
-   * 玩家入口的换装编辑是 `false`：它落了账，但回合还在玩家手上——所以不记顺位。
-   */
-  countedTurn: boolean;
   /** 本次行动打死的目标；登记与收尾由编排层决定，这里只交事实。 */
   killed?: readonly DeathTrigger[];
   /** 这一回合之后该重算外观；渲染与失败处理归编排层。 */

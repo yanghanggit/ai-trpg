@@ -6,10 +6,12 @@
  *
  * 认知不是动作：它不占行动名额，因此可以和动作同车走同一个回合。对话动作是单独一类额度，
  * 所以「说一句就走」是一个回合；额度与模型侧同源，都读 `kernel/limits`。
+ *
+ * 换装就是普通动作：与对话、认知同车，走的也是同一个回合落账。
  */
 
 import { z } from "zod";
-import { countTurnActions, WEAR_ACTION_KINDS } from "../actions";
+import { countTurnActions } from "../actions";
 import { MAX_DIALOGUE_ACTIONS_PER_TURN, MAX_NON_DIALOGUE_ACTIONS_PER_TURN } from "../kernel/limits";
 import { type ActionKind, EQUIPMENT_SLOTS } from "../kernel/types";
 
@@ -30,6 +32,27 @@ const slotOrSlots = z.union([z.enum(EQUIPMENT_SLOTS), z.array(z.enum(EQUIPMENT_S
 /** 一种写法 → 一个数组：批量能力在内部只有一种形状。 */
 export const asList = <T>(value: T | T[] | undefined): T[] | undefined =>
   value === undefined ? undefined : Array.isArray(value) ? value : [value];
+
+/** 穿上：按道具名，一件或多件；形状与 `playerActionSchema` 的那一支共用。 */
+const equipActionSchema = z.object({ kind: z.literal("equip"), item: nameOrNames });
+
+/** 脱下：道具名与槽位至少给一个，可以混着给。 */
+const unequipActionSchema = z.object({
+  kind: z.literal("unequip"),
+  item: nameOrNames.optional(),
+  slot: slotOrSlots.optional(),
+});
+
+/** 草稿命令只收换装动作。 */
+export const playerWearActionSchema = z
+  .discriminatedUnion("kind", [equipActionSchema, unequipActionSchema])
+  .superRefine((action, ctx) => {
+    if (action.kind === "unequip" && action.item === undefined && action.slot === undefined) {
+      ctx.addIssue({ code: "custom", message: "unequip 需要道具名或槽位" });
+    }
+  });
+
+export type PlayerWearActionRequest = z.infer<typeof playerWearActionSchema>;
 
 export const playerActionSchema = z.discriminatedUnion("kind", [
   talk("say"),
@@ -65,12 +88,8 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("fit"), item: text("item"), anchor: text("anchor") }),
   // 命令式：一次说清穿什么或脱什么。模型那边用的是同样这两条。
-  z.object({ kind: z.literal("equip"), item: nameOrNames }),
-  z.object({
-    kind: z.literal("unequip"),
-    item: nameOrNames.optional(),
-    slot: slotOrSlots.optional(),
-  }),
+  equipActionSchema,
+  unequipActionSchema,
 ]);
 
 export type PlayerActionRequest = z.infer<typeof playerActionSchema>;
@@ -114,14 +133,11 @@ export const playerTurnFields = {
     .optional(),
 };
 
-/** 换装编辑带认知的拒绝文案：契约层与落账前各校验一次，措辞只有这一份。 */
-export const WEAR_WITH_COGNITION = "换装编辑不能带认知：编辑不是回合";
-
 /**
- * 回合整体的组合规则：至少一样内容；两类动作额度各自成立；换装编辑不能带认知。
+ * 回合整体的组合规则：至少一样内容；两类动作额度各自成立。
  *
  * 空回合不是这里的事：`/turns/pass` 才是「没有动作也没有认知」的那一回合。
- * 这三条都看的是整个回合（动作与认知都在请求里），所以挂在回合层而不是单条动作层。
+ * 这两条都看的是整个回合（动作与认知都在请求里），所以挂在回合层而不是单条动作层。
  */
 export function requireTurnContent(
   turn: {
@@ -150,12 +166,6 @@ export function requireTurnContent(
       path: ["actions"],
       message: `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作，实际提交 ${others} 个`,
     });
-  }
-  const wear =
-    actions.length > 0 &&
-    actions.every((action) => (WEAR_ACTION_KINDS as readonly string[]).includes(action.kind));
-  if (wear && (turn.identities !== undefined || turn.routes !== undefined)) {
-    ctx.addIssue({ code: "custom", path: ["identities"], message: WEAR_WITH_COGNITION });
   }
 }
 

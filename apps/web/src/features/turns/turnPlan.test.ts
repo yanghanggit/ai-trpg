@@ -177,11 +177,11 @@ describe("turnDraft", () => {
 
 describe("describePlan", () => {
   it("空草稿：等待", () => {
-    expect(describePlan(EMPTY_DRAFT, "free").parts).toEqual(["等待"]);
+    expect(describePlan(EMPTY_DRAFT).parts).toEqual(["等待"]);
   });
 
   it("攒下的一趟：键上写目的地", () => {
-    const plan = describePlan(draftWith({ move: towerMove }), "free");
+    const plan = describePlan(draftWith({ move: towerMove }));
     expect(plan.parts).toEqual(["去 守夜塔"]);
     expect(plan.hint).toContain("结束本回合");
   });
@@ -189,28 +189,24 @@ describe("describePlan", () => {
   it("攒下的东西都在键上，不只报一项", () => {
     const plan = describePlan(
       draftWith({ move: towerMove, identities: [{ target: "#2", name: "卡尔" }] }),
-      "free",
     );
     expect(plan.parts).toEqual(["去 守夜塔", "记下 1 个称呼"]);
   });
 
   it("攒下的一次拾取：键上写拾哪一件", () => {
-    const plan = describePlan(planPickup(EMPTY_DRAFT, jarPickup), "free");
+    const plan = describePlan(planPickup(EMPTY_DRAFT, jarPickup));
     expect(plan.parts).toEqual(["拾起 封口的陶罐"]);
     expect(plan.hint).toContain("从柜台上拾起封口的陶罐");
   });
 
   it("写好的那一句在键上，与非对话动作按攒下的顺序串成一句", () => {
-    const plan = describePlan(
-      planAnnounce(planMove(EMPTY_DRAFT, towerMove), "今夜谁都别上楼"),
-      "free",
-    );
+    const plan = describePlan(planAnnounce(planMove(EMPTY_DRAFT, towerMove), "今夜谁都别上楼"));
     expect(plan.parts).toEqual(["去 守夜塔", "宣告"]);
     expect(plan.hint).toBe("从塔门出去，走到守夜塔；向这一舞台上的人公开说一句，结束本回合");
   });
 
   it("放下还没写：牌在桌上，但键上不说要说什么", () => {
-    const plan = describePlan(planAnnounce(EMPTY_DRAFT, "  "), "free");
+    const plan = describePlan(planAnnounce(EMPTY_DRAFT, "  "));
     expect(plan.parts).toEqual(["等待"]);
     expect(plan.hint).toBe("这一回合留在原地，账照记");
   });
@@ -222,7 +218,6 @@ describe("describePlan", () => {
         target: "#2",
         message: "别上楼",
       }),
-      "free",
     );
     expect(plan.parts).toEqual(["去 守夜塔", "说话"]);
     expect(plan.hint).toBe(
@@ -233,29 +228,25 @@ describe("describePlan", () => {
   it("放下还没写：牌在人身上，但键上不说要说什么", () => {
     const plan = describePlan(
       planDialogue(EMPTY_DRAFT, { kind: "whisper", target: "#2", message: "  " }),
-      "free",
     );
     expect(plan.parts).toEqual(["等待"]);
   });
 
-  it("欠外观：键上只有这一回合真正会发生的事，攒下的那一趟不提", () => {
-    const draft = draftWith({ move: towerMove, identities: [{ target: "#2", name: "卡尔" }] });
-    const plan = describePlan(draft, "wearOnly");
-    expect(plan.parts).toEqual(["更新外观", "记下 1 个称呼"]);
-    expect(plan.hint).toBe("这一身换上并结束本回合");
-    // 草稿本身没被销毁：那一趟与那条称呼都还在。
-    expect(draft.actions.map((action) => action.key)).toEqual(["move:st2"]);
-    expect(draft.identities).toHaveLength(1);
+  it("换装草稿有净变化：键上先写换装，对话与称呼跟着同一回合走", () => {
+    const draft = draftWith({ identities: [{ target: "#2", name: "卡尔" }] });
+    const plan = describePlan(draft, { wearChanged: true });
+    expect(plan.parts).toEqual(["换装", "记下 1 个称呼"]);
+    expect(plan.hint).toBe("换好这一身；称呼一起记下，结束本回合");
   });
 });
 
 describe("toRequest", () => {
   it("空草稿是一次真实的回合：wait，不是空记录", () => {
-    expect(toRequest(EMPTY_DRAFT, "free")).toEqual({ actions: [{ kind: "wait" }] });
+    expect(toRequest(EMPTY_DRAFT)).toEqual({ actions: [{ kind: "wait" }] });
   });
 
   it("拾取按锚点标签与道具名提交", () => {
-    expect(toRequest(planPickup(EMPTY_DRAFT, jarPickup), "free")).toEqual({
+    expect(toRequest(planPickup(EMPTY_DRAFT, jarPickup))).toEqual({
       actions: [{ kind: "pickup", anchor: "柜台", item: "封口的陶罐" }],
     });
   });
@@ -263,7 +254,6 @@ describe("toRequest", () => {
   it("攒下的一趟按目的地提交，称呼搭车", () => {
     const request = toRequest(
       draftWith({ move: towerMove, identities: [{ target: "#2", name: "卡尔" }] }),
-      "free",
     );
     expect(request).toEqual({
       actions: [{ kind: "move", to: "st2", fromAnchor: "塔门" }],
@@ -273,7 +263,7 @@ describe("toRequest", () => {
 
   it("宣告与非对话动作同车：按草稿顺序交出去", () => {
     const draft = planAnnounce(planMove(EMPTY_DRAFT, towerMove), "  今夜谁都别上楼  ");
-    expect(toRequest(draft, "free")).toEqual({
+    expect(toRequest(draft)).toEqual({
       actions: [
         { kind: "move", to: "st2", fromAnchor: "塔门" },
         { kind: "announce", message: "今夜谁都别上楼" },
@@ -282,7 +272,7 @@ describe("toRequest", () => {
   });
 
   it("放下还没写就不交：空宣告不是一句对话", () => {
-    expect(toRequest(planAnnounce(EMPTY_DRAFT, "   "), "free")).toEqual({
+    expect(toRequest(planAnnounce(EMPTY_DRAFT, "   "))).toEqual({
       actions: [{ kind: "wait" }],
     });
   });
@@ -292,7 +282,7 @@ describe("toRequest", () => {
       planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "  别上楼  " }),
       { kind: "whisper", target: "#3", message: "在后门等我" },
     );
-    expect(toRequest(draft, "free")).toEqual({
+    expect(toRequest(draft)).toEqual({
       actions: [
         { kind: "say", target: "#2", message: "别上楼" },
         { kind: "whisper", target: "#3", message: "在后门等我" },
@@ -302,17 +292,14 @@ describe("toRequest", () => {
 
   it("放下还没写的那一句不交：空台词不是一句话", () => {
     expect(
-      toRequest(planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "  " }), "free"),
+      toRequest(planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "  " })),
     ).toEqual({ actions: [{ kind: "wait" }] });
   });
 
-  it("欠外观：提交的只有 wait，称呼搭车", () => {
-    const draft = draftWith({ move: towerMove, identities: [{ target: "#2", name: "卡尔" }] });
-    const plan = describePlan(draft, "wearOnly");
-    expect(plan.parts).toEqual(["更新外观", "记下 1 个称呼"]);
-    // 同源：键上的字与请求体说的是同一件事。
-    expect(toRequest(draft, "wearOnly")).toEqual({
-      actions: [{ kind: "wait" }],
+  it("确认换装草稿：不补 wait（换装动作由服务器生成），称呼照常搭车", () => {
+    const draft = draftWith({ identities: [{ target: "#2", name: "卡尔" }] });
+    expect(toRequest(draft, { wearChanged: true })).toEqual({
+      actions: [],
       identities: [{ target: "#2", name: "卡尔" }],
     });
   });

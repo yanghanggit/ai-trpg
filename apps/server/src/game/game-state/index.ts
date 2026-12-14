@@ -253,7 +253,6 @@ function assembleState(rows: StateRows): GameStateSlice {
       concealed: actor.concealed,
       isDefaultPlayerActor: actor.isDefaultPlayerActor,
       equipment: actor.equipment,
-      appearanceStale: actor.appearanceStale,
       statusEffects: actor.statusEffects,
       knowledgeAccess: actor.knowledgeAccess,
       items: itemsByActor.get(actor.id) ?? [],

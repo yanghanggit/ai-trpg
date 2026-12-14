@@ -259,24 +259,19 @@ export async function submitPlayerAction(
   const claims = claimAdvances(state.game.id, [actor]);
   const trace = createTurnTrace({ game: state.game, turnKind: "player" });
   const auditSince = nameAuditSince();
-  /** 这一发有没有真的走一步：编辑（换装）落了账，但顺位不动，也不算一次派发。 */
-  let dispatched = true;
   try {
     const result = await submitPlayerTurn(db, gameRef, actorRef, turn, {
       ...(services.judge === undefined ? {} : { judge: services.judge }),
       ...(services.onStep === undefined ? {} : { onStep: services.onStep }),
       ...(trace === undefined ? {} : { trace }),
     });
-    dispatched = result.countedTurn;
     // 顺位那一格由落账层在同一次提交里勾掉（`settleActorPlan`），这里只补后续阶段。
-    const settled = result.countedTurn
-      ? await settleAfterCommit(db, state.game.id, {
-          actorId: actor.id,
-          affixFollowUps: result.affixFollowUps,
-          services,
-          trace,
-        })
-      : { effectsChangedAppearance: false };
+    const settled = await settleAfterCommit(db, state.game.id, {
+      actorId: actor.id,
+      affixFollowUps: result.affixFollowUps,
+      services,
+      trace,
+    });
     return {
       ...actorTurnOutput(result),
       ...(await applyTurnAppearance(
@@ -290,8 +285,7 @@ export async function submitPlayerAction(
     };
   } finally {
     // 被拒也记：推了谁、该轮到谁，是客户端这一次决定的事实，不因为落账失败而消失。
-    // 换装编辑不是「推了谁一步」，它只是把这一身改了——顺位那份事实留给交出去的那一次。
-    if (order !== null && dispatched) {
+    if (order !== null) {
       await recordDispatch({ trace, order, actorId: actor.id, actorName: actor.name });
     }
     releaseAdvances(claims);

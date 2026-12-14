@@ -73,7 +73,6 @@ CREATE TABLE "actors" (
 	"is_default_player_actor" boolean DEFAULT false NOT NULL,
 	"concealed" boolean DEFAULT false NOT NULL,
 	"equipment" jsonb DEFAULT '{}'::jsonb NOT NULL,
-	"appearance_stale" boolean DEFAULT false NOT NULL,
 	"status_effects" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"knowledge_access" text[] DEFAULT '{}'::text[] NOT NULL,
 	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,

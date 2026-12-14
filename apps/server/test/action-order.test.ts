@@ -500,23 +500,12 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
 
     const slow = new BlockingService();
     const services = { service: slow, inferenceService: slow };
-    // 先把护甲脱下来：这是编辑，落账但不烧回合（所以这一步不走外观推理）。
-    await expect(
-      submitPlayerAction(
-        handle.db,
-        game,
-        lead.actorName,
-        { actions: [{ kind: "unequip", slot: "armor" }] },
-        services,
-      ),
-    ).resolves.toBeDefined();
-
-    // 「更新外观」那一次回合会补一次外观推理：卡在服务里，这个 actor 就一直被占着。
+    // 脱下可见护甲会补一次外观推理：卡在服务里，这个 actor 就一直被占着。
     const first = submitPlayerAction(
       handle.db,
       game,
       lead.actorName,
-      { actions: [{ kind: "wait" }] },
+      { actions: [{ kind: "unequip", slot: "armor" }] },
       services,
     );
     await slow.entered;
@@ -533,7 +522,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
 
     slow.release();
     await expect(first).resolves.toMatchObject({
-      plan: { actions: [{ kind: "wait" }] },
+      plan: { actions: [{ kind: "unequip" }] },
     });
     // 被拒的那一发没落账：账上只有一行。
     const rows = await handle.db

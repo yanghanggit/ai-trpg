@@ -1,17 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { describeApiError, describeApiFailure } from "../../api/describeApiError";
+import { describeApiError } from "../../api/describeApiError";
 import { useEnsureActionOrder } from "../../features/action-order/useActionOrder";
 import { useAvailableActions } from "../../features/games/useAvailableActions";
 import { useGameView } from "../../features/games/useGameView";
 import { useStageRoster } from "../../features/games/useStageRoster";
-import { useSubmitAction } from "../../features/turns/useSubmitAction";
 import { useTurnDraft } from "../../features/turns/useTurnDraft";
 import { useActiveTurnJobs } from "../../features/turns/useTurnJob";
 import { useTurnPlay } from "../../features/turns/useTurnPlay";
 import { useNpcFullInfo } from "../../features/viewer/useNpcFullInfo";
 import { useOrderProjectionOnMap } from "../../features/viewer/useOrderProjectionOnMap";
 import { useRevealNames } from "../../features/viewer/useRevealNames";
+import { useWearDraft } from "../../features/wear/useWearDraft";
 import HistoryDialog from "./history/HistoryDialog";
 import StagePage from "./StagePage";
 import ActionsDialog from "./sheets/ActionsDialog";
@@ -48,7 +48,9 @@ export default function GameContainer({ slug }: { slug: string }) {
   const orderProjectionOnMap = useOrderProjectionOnMap();
   const viewer = game.data?.viewer;
   const stage = game.data?.stage;
-  /** 这一回合攒下的整份草稿：移动、称呼都在同一份里，按一下圆键一次交出去。 */
+  /** 换装草稿：穿脱打服务器草稿拿预览，确认时与回合草稿一起交出去。 */
+  const wearDraft = useWearDraft(slug, viewer?.name ?? "");
+  /** 这一回合攒下的整份草稿：按一下圆键一次交出去。 */
   const draftStore = useTurnDraft();
   const play = useTurnPlay(
     slug,
@@ -59,26 +61,17 @@ export default function GameContainer({ slug }: { slug: string }) {
     },
     {
       draft: draftStore.draft,
-      // 这一身换装还欠一次外观：这一回合只能空过（与服务端同一扇门）。
-      mode: viewer?.appearanceStale === true ? "wearOnly" : "free",
-      // 这一回合交出去了：草稿清零，下一次从空账开始。
-      onSubmitted: draftStore.reset,
+      wearChanged: wearDraft.changed,
+      submitWear: wearDraft.confirm,
+      // 这一回合交出去了：草稿清零，没确认的换装草稿也放掉，下一次从空账开始。
+      onSubmitted: () => {
+        draftStore.reset();
+        void wearDraft.abandon();
+      },
     },
   );
-  // 换装是编辑：落账但不烧回合；外观等「更新外观」那一次回合重算。
-  const actor = game.data?.viewer.name ?? "";
-  const wear = useSubmitAction(slug, actor);
   // 「动作」浮窗读的那份清单：随穿戴变化，单独一个 query。
   const actions = useAvailableActions(slug, game.data?.viewer.name ?? "");
-  // 换装的门禁读引擎那份清单：没声明换装的角色不该拖得动。
-  // 清单还没到（或读失败）时不设这道门——仍可提交，被拒时服务端那句落在原地。
-  const wearAllowed =
-    actions.data === undefined
-      ? undefined
-      : {
-          equip: actions.data.some((action) => action.kind === "equip"),
-          unequip: actions.data.some((action) => action.kind === "unequip"),
-        };
   // 有人（或刷新前的自己）正在推这一局：页面先给出事实，别让人对着旧投影干等。
   const activeJobs = useActiveTurnJobs(slug);
   const running = activeJobs.data?.[0] ?? null;
@@ -119,34 +112,62 @@ export default function GameContainer({ slug }: { slug: string }) {
     );
   }
 
+  // 草稿预览只替换自己的面板与可用动作。
+  const preview = wearDraft.preview;
+  const view =
+    preview === null
+      ? game.data
+      : {
+          ...game.data,
+          viewer: {
+            ...game.data.viewer,
+            items: preview.items,
+            equipmentSlots: preview.equipmentSlots,
+            stats: preview.stats,
+            finals: preview.finals,
+            // 命中历史外观快照时顺手预览那段文本；没命中仍显示真实外观。
+            ...(preview.appearance === null ? {} : { appearance: preview.appearance }),
+          },
+        };
+  // 动作清单随草稿穿戴变化（例如武器换上/脱下决定挥击在不在）。
+  const actionList = preview?.actions ?? actions.data;
+  // 换装的门禁读引擎那份清单：没声明换装的角色不该拖得动。
+  // 清单还没到（或读失败）时不设这道门——仍可提交，被拒时服务端那句落在原地。
+  const wearAllowed =
+    actionList === undefined
+      ? undefined
+      : {
+          equip: actionList.some((action) => action.kind === "equip"),
+          unequip: actionList.some((action) => action.kind === "unequip"),
+        };
   const notice = noticeOf(play.note, running);
 
   return (
     <StagePage
-      view={game.data}
+      view={view}
       order={order.data ?? null}
       play={{ pending: play.pending, onStep: play.step }}
       renderHistory={({ slug: gameSlug, onClose }) => (
         <HistoryDialog slug={gameSlug} onClose={onClose} />
       )}
       equipment={{
-        pending: wear.isPending,
-        error: wear.isError ? describeApiFailure(wear.error) : null,
-        // 收掉提示：错误挂在 mutation 上，页面只能请外层清。
-        onDismissError: () => wear.reset(),
+        pending: wearDraft.pending,
+        changed: wearDraft.changed,
+        error: wearDraft.error,
+        onDismissError: wearDraft.onDismissError,
         allowed: wearAllowed,
-        // 一次编辑一次提交：落账是真的，界面等真结果。
+        // 一次点击一条草稿命令：服务器算完预览再回来，界面等真结果。
         onEquip: async (itemName) => {
-          await wear.mutateAsync({ actions: [{ kind: "equip", item: itemName }] });
+          await wearDraft.equip(itemName);
         },
         onUnequip: async (itemName) => {
-          await wear.mutateAsync({ actions: [{ kind: "unequip", item: itemName }] });
+          await wearDraft.unequip(itemName);
         },
       }}
-      actions={actions.data}
+      actions={actionList}
       renderActions={({ onClose }) => (
         <ActionsDialog
-          actions={actions.data}
+          actions={actionList}
           loading={actions.isPending}
           error={actions.isError ? describeApiError(actions.error) : null}
           onClose={onClose}
@@ -167,7 +188,10 @@ export default function GameContainer({ slug }: { slug: string }) {
       revealNames={revealNames}
       npcFullInfo={npcFullInfo}
       showOrderProjectionOnMap={orderProjectionOnMap}
-      discardDraft={draftStore.reset}
+      discardDraft={() => {
+        draftStore.reset();
+        void wearDraft.abandon();
+      }}
       notice={notice === null ? undefined : <p className="muted">{notice}</p>}
     />
   );

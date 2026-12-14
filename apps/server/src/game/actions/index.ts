@@ -41,13 +41,6 @@ export const INNATE_ACTION_KINDS = [
 ] as const;
 
 /**
- * 换装的两个动作：改的是穿戴索引，玩家入口把它们当「编辑」——落账但不烧回合。
- *
- * 模型入口仍是普通动作（一个动作一个回合）；差别只在谁在驱动，见 `docs/items.md`。
- */
-export const WEAR_ACTION_KINDS = ["equip", "unequip"] as const satisfies readonly ActionKind[];
-
-/**
  * 对话动作：一个回合里可以连说几句，合计受 `MAX_DIALOGUE_ACTIONS_PER_TURN` 约束。
  *
  * 用 `Record<CommunicationKind, true>` 而不是数组：漏一个或写错一个 kind 都编译不过，
@@ -64,13 +57,25 @@ export function isDialogueKind(kind: ActionKind): kind is CommunicationKind {
   return kind in DIALOGUE_KINDS;
 }
 
-/** 一批动作按两类额度分开计数：暂存、落账与契约校验都问这一处，免得三份判断漂移。 */
+/** 换装的两个动作；同一计划里的穿与脱合占一个非对话名额。 */
+export const WEAR_ACTION_KINDS = ["equip", "unequip"] as const satisfies readonly ActionKind[];
+
+export function isWearKind(kind: ActionKind): boolean {
+  return (WEAR_ACTION_KINDS as readonly string[]).includes(kind);
+}
+
+/** 一批动作按两类额度分开计数；`equip` / `unequip` 合占一个非对话名额。 */
 export function countTurnActions(actions: readonly { kind: ActionKind }[]): {
   dialogues: number;
   others: number;
 } {
   const dialogues = actions.filter((action) => isDialogueKind(action.kind)).length;
-  return { dialogues, others: actions.length - dialogues };
+  const others = actions.length - dialogues;
+  const wear = actions.filter((action) => isWearKind(action.kind)).length;
+  if (wear === 0) {
+    return { dialogues, others };
+  }
+  return { dialogues, others: others - wear + 1 };
 }
 
 /** 全部动作 kind；顺序与提示词里的列举保持一致，供测试与文档引用。 */

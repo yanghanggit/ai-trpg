@@ -111,7 +111,7 @@ describe("player turn request", () => {
       }).success,
     ).toBe(false);
 
-    // 「编辑」指整份列表都是换装：夹了一句对话就不再是编辑，认知照旧可以同车。
+    // 换装是普通动作：与认知、对话同车合法；同一计划里的穿与脱合占一个非对话名额。
     expect(
       playerTurnSchema.safeParse({
         actions: [{ kind: "equip", item: "撬弯的棺钉" }, announce("一")],
@@ -123,26 +123,31 @@ describe("player turn request", () => {
         actions: [{ kind: "equip", item: "撬弯的棺钉" }],
         identities: [{ target: "奥德里克", name: "掘墓人" }],
       }).success,
+    ).toBe(true);
+    expect(
+      playerTurnSchema.safeParse({
+        actions: [
+          { kind: "equip", item: "裂齿短刃" },
+          { kind: "unequip", item: "旧羊毛斗篷" },
+        ],
+      }).success,
+    ).toBe(true);
+    // 换装组再夹一个别的非对话动作，仍然超额。
+    expect(
+      playerTurnSchema.safeParse({
+        actions: [{ kind: "equip", item: "撬弯的棺钉" }, { kind: "wait" }],
+      }).success,
     ).toBe(false);
   });
 
-  it("换装编辑带认知在契约层就被拒，换装本身照旧成立", () => {
+  it("换装与认知同车在契约层就成立，额度只按非对话动作组算", () => {
     const wear = { kind: "equip", item: "撬弯的棺钉" } as const;
     const identities = [{ target: "奥德里克", name: "掘墓人" }];
 
-    const withCognition = playerTurnSchema.safeParse({
-      actions: [wear],
-      identities,
-    });
-    expect(withCognition.success).toBe(false);
-    expect(withCognition.error?.issues[0]).toMatchObject({
-      path: ["identities"],
-      message: "换装编辑不能带认知：编辑不是回合",
-    });
+    expect(playerTurnSchema.safeParse({ actions: [wear], identities }).success).toBe(true);
     expect(playerTurnSchema.safeParse({ actions: [wear], routes: [{ to: "地窖" }] }).success).toBe(
-      false,
+      true,
     );
-    // 同一条动作不带认知就是合法的编辑；带认知的普通动作也照旧。
     expect(playerTurnSchema.safeParse({ actions: [wear] }).success).toBe(true);
     expect(
       playerTurnSchema.safeParse({
@@ -254,14 +259,15 @@ describe.skipIf(!testDatabaseUrl)("player turn", () => {
     ).rejects.toThrow(`本轮最多 ${MAX_COGNITION_PER_TURN} 条认知`);
   });
 
-  it("换装编辑不能带认知", async () => {
-    const slug = await newGame(handle, "编辑搭车认知测试局");
+  it("换装与认知同车：换装就是普通回合动作", async () => {
+    const slug = await newGame(handle, "换装搭车认知测试局");
 
-    await expect(
-      submitPlayerTurn(handle.db, slug, "无名者", {
-        actions: [{ kind: "equip", item: "撬弯的棺钉" }],
-        identities: [{ target: "奥德里克", name: "掘墓人" }],
-      }),
-    ).rejects.toThrow("换装编辑不能带认知");
+    const result = await submitPlayerTurn(handle.db, slug, "无名者", {
+      actions: [{ kind: "equip", item: "撬弯的棺钉" }],
+      identities: [{ target: "奥德里克", name: "掘墓人" }],
+    });
+    expect(result.ok).toBe(true);
+    expect(result.plan?.actions[0]).toMatchObject({ kind: "equip", itemNames: ["撬弯的棺钉"] });
+    expect(result.plan?.identities).toHaveLength(1);
   });
 });

@@ -238,13 +238,6 @@ export type ResolvedAction =
 export type SettleActorPlanOptions = {
   /** 回合轨迹；有值时记录计划、拒绝与落账。 */
   trace?: TraceContext;
-  /**
-   * 这一份计划算不算一个回合；默认 true。
-   *
-   * 玩家入口的换装编辑传 false：落账照做（索引、事件、版本），但不推时钟、不写记忆、
-   * 不重算外观——外观留到玩家「交出去」的那一次回合。
-   */
-  countsAsTurn?: boolean;
   /** 阶段回调：落账前 `applying`。 */
   onStep?: TurnStepReporter;
 };
@@ -264,8 +257,6 @@ export type SettlePlanResult = {
   needsStage?: boolean;
   /** 需要舞台回合时表达的那一处；省略为动手时所在的舞台。 */
   stage?: { id: string; name: string } | null;
-  /** 落账前这一位就立着：外观欠一次重算（玩家攒下的换装编辑）。 */
-  appearanceStale?: boolean;
   /** 实际落账的动作事件（事务提交后才写轨迹）。 */
   applied?: {
     event: "applied";
@@ -276,7 +267,7 @@ export type SettlePlanResult = {
     /** 这次动作是否先解除了隐匿；自动现身不额外占行动名额。 */
     revealed?: boolean;
   }[];
-  /** 这一回合之后该重算外观（换装 / 欠一次交接）；渲染与状态效果那一条归编排层。 */
+  /** 这一回合之后该重算外观（可见穿戴或效果变了）；渲染与状态效果那一条归编排层。 */
   appearanceDue?: boolean;
   /** 本次结算里被击杀的目标；要不要登记与收尾由编排层决定。 */
   killed?: DeathTrigger[];

@@ -21,16 +21,18 @@ import {
 } from "../fixtures/game";
 import { stageRosterOf } from "../fixtures/stageRosters";
 import {
+  actionsOf,
   advanceTurn,
-  equipItem,
+  commitWear,
+  editWearItems,
+  finalsOf,
   type MockActionLists,
   type MockAppearances,
   type MockGameData,
   type MockMoveResolver,
-  mockActions,
   pickupItem,
   recognize,
-  unequipItem,
+  wearChanged,
 } from "./mockGame";
 
 /** 局内页的 mock 版：数据由 fixture 给，换装与播放都只换一份快照（`./mockGame`）。 */
@@ -50,19 +52,52 @@ function MockStage({
   moveTo: MockMoveResolver;
 }) {
   const [session, setSession] = useState(data);
+  /** 换装草稿；确认才落进快照。 */
+  const [draftItems, setDraftItems] = useState<MockGameData["view"]["viewer"]["items"] | null>(
+    null,
+  );
   /** 这一回合攒下的整份草稿：与正式端同一个 hook、同一套读数。 */
   const draftStore = useTurnDraft();
   const plannedMove = plannedMoveOf(draftStore.draft);
   const plannedPickup = plannedPickupOf(draftStore.draft);
+  const baseItems = session.view.viewer.items;
+  const previewItems = draftItems ?? baseItems;
+  const wearIsChanged = draftItems !== null && wearChanged(baseItems, draftItems);
+  const previewView = useMemo(() => {
+    if (draftItems === null) {
+      return session.view;
+    }
+    const finals = finalsOf(draftItems, session.view.viewer.stats);
+    return {
+      ...session.view,
+      viewer: { ...session.view.viewer, items: [...draftItems], finals },
+      stage: {
+        ...session.view.stage,
+        actors: session.view.stage.actors.map((actor) =>
+          actor.self
+            ? { ...actor, sheet: { ...actor.sheet, items: [...draftItems], finals } }
+            : actor,
+        ),
+      },
+    };
+  }, [session.view, draftItems]);
   // 每次渲染新建数组会让牌库对齐白跑一轮。
-  const actionList = useMemo(() => mockActions(session, actions), [session, actions]);
+  const actionList = useMemo(() => actionsOf(previewItems, actions), [previewItems, actions]);
   const revealNames = useRevealNames();
   const npcFullInfo = useNpcFullInfo();
   const orderProjectionOnMap = useOrderProjectionOnMap();
 
+  function editDraft(action: { kind: "equip" | "unequip"; itemName: string }) {
+    setDraftItems((previous) => {
+      const base = previous ?? baseItems;
+      const { items, event } = editWearItems(base, action, session.view.viewer.name);
+      return event === null ? previous : items;
+    });
+  }
+
   return (
     <StagePage
-      view={session.view}
+      view={previewView}
       order={session.order}
       actions={actionList}
       play={{
@@ -74,38 +109,45 @@ function MockStage({
               (next) => next.actorId === session.view.viewer.actorId,
             ) ?? false;
           setSession((previous) => {
+            if (!mine) {
+              return advanceTurn(previous);
+            }
+            // 确认换装：净差量的穿脱事件、属性与外观一次对齐。
+            const worn =
+              draftItems !== null && wearChanged(previous.view.viewer.items, draftItems)
+                ? commitWear(previous, draftItems, appearances)
+                : previous;
             // 攒下的拾取先落账：锚点上少一件，背包里多一件。
             const picked =
-              mine && plannedPickup !== null
-                ? pickupItem(previous, plannedPickup.anchor, plannedPickup.item)
-                : previous;
+              plannedPickup !== null
+                ? pickupItem(worn, plannedPickup.anchor, plannedPickup.item)
+                : worn;
             // 攒下一趟就换到那一屏。
-            const arrived = mine && plannedMove !== null ? moveTo(plannedMove.stageId) : null;
+            const arrived = plannedMove !== null ? moveTo(plannedMove.stageId) : null;
             return advanceTurn(
-              mine
-                ? draftStore.draft.identities.reduce(
-                    (acc, entry) => recognize(acc, entry.target, entry.name),
-                    picked,
-                  )
-                : picked,
-              appearances,
+              draftStore.draft.identities.reduce(
+                (acc, entry) => recognize(acc, entry.target, entry.name),
+                picked,
+              ),
               arrived,
             );
           });
           if (mine) {
+            setDraftItems(null);
             draftStore.reset();
           }
         },
       }}
       equipment={{
         pending: false,
+        changed: wearIsChanged,
         error: null,
         // mock 不跑授权，门禁照旧开着。
         allowed: { equip: true, unequip: true },
         // mock 没有会失败的服务端：提示永远不出现。
         onDismissError: () => undefined,
-        onEquip: (itemName) => setSession((previous) => equipItem(previous, itemName)),
-        onUnequip: (itemName) => setSession((previous) => unequipItem(previous, itemName)),
+        onEquip: (itemName) => editDraft({ kind: "equip", itemName }),
+        onUnequip: (itemName) => editDraft({ kind: "unequip", itemName }),
       }}
       draft={draftStore.draft}
       planMove={draftStore.planMove}
@@ -122,7 +164,10 @@ function MockStage({
       revealNames={revealNames}
       npcFullInfo={npcFullInfo}
       showOrderProjectionOnMap={orderProjectionOnMap}
-      discardDraft={draftStore.reset}
+      discardDraft={() => {
+        draftStore.reset();
+        setDraftItems(null);
+      }}
       renderActions={({ onClose }) => (
         <ActionsDialog actions={actionList} loading={false} error={null} onClose={onClose} />
       )}

@@ -262,13 +262,6 @@ export const actors = pgTable("actors", {
   /** 对旁人隐匿：不进入 actor 名单与被动观察；仍由自己行动。 */
   concealed: boolean("concealed").notNull().default(false),
   equipment: jsonb("equipment").$type<EquipmentSlots>().notNull().default({}),
-  /**
-   * 穿戴改过、外观还没跟着重算。
-   *
-   * 换装编辑不烧回合（玩家在面板里挑），外观是模型渲染的一句话，只能等到「交出去」
-   * 那一下重算一次；这一位就是「还欠一次渲染」。
-   */
-  appearanceStale: boolean("appearance_stale").notNull().default(false),
   /** 状态效果：静态属性调整与剩余时长；建局注入，运行时可被舞台施予或刷新时长。 */
   statusEffects: jsonb("status_effects").$type<StatusEffect[]>().notNull().default([]),
   /** 角色可以读取的受限知识标签；空数组 = 只读无门槛知识。 */

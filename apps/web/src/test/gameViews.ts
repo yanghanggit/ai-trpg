@@ -49,7 +49,6 @@ const viewer = {
   form: "人类:瘦高，指节粗大，指甲缝里嵌着骨粉。",
   concealed: false,
   statusEffects: [],
-  appearanceStale: false,
   hp: 9,
   stats: [
     { key: "maxHp", label: "最大生命", value: 12 },

@@ -15,16 +15,20 @@ import type { Database } from "../db/pool";
 import { findGame, getGameMeta } from "../game/persistence/games";
 import { parseWorldContent } from "../game/world-definition";
 import {
+  abandonWearDraft,
   assertOperatorMayAdvance,
   buildDataOp,
   cancelJob,
   canReadGame,
   closeGameOp,
   completeActionOrderOp,
+  confirmWearDraft,
   createActionOrderOp,
   createGameOp,
+  createWearDraft,
   declareDeathsAndEnqueue,
   deleteGameOp,
+  editWearDraft,
   enqueueActorTurn,
   enqueueAppearanceJobs,
   enqueueCompactJob,
@@ -45,6 +49,7 @@ import {
   memoryOp,
   nameLeaksOp,
   playerTurnFields,
+  playerWearActionSchema,
   readActionOrderOp,
   readActorActions,
   readActorLog,
@@ -76,6 +81,9 @@ import {
   actorViewSchema,
   gameMessageSchema,
   viewerActionSchema,
+  viewerItemSchema,
+  viewerSlotSchema,
+  viewerStatSchema,
 } from "./schemas/client-view";
 import { corpseTaskListSchema, deathReportSchema } from "./schemas/corpse-tasks";
 import { gameGraphSchema } from "./schemas/graph";
@@ -189,6 +197,39 @@ const playerTurnBody = z
     ...turnVersionBody,
   })
   .superRefine(requireTurnContent);
+
+const wearDraftParams = actorParams.extend({
+  draft: z.string().trim().min(1, "需要草稿 id"),
+});
+
+/** 新建草稿可带第一条命令；改动时必填。 */
+const wearDraftCreateBody = z.object({ action: playerWearActionSchema.optional() });
+const wearDraftEditBody = z.object({ action: playerWearActionSchema });
+
+/** 确认草稿：只带同车的对话与认知，换装动作由服务器生成。 */
+const wearDraftConfirmBody = z.object({
+  ...playerTurnFields,
+  ...turnVersionBody,
+});
+
+const wearDraftPreviewSchema = z
+  .object({
+    changed: z.boolean(),
+    items: z.array(viewerItemSchema),
+    equipmentSlots: z.array(viewerSlotSchema),
+    stats: z.array(viewerStatSchema),
+    finals: z.array(viewerStatSchema),
+    actions: z.array(viewerActionSchema),
+    appearance: z.string().nullable(),
+  })
+  .meta({ id: "WearDraftPreview" });
+
+const wearDraftViewSchema = z
+  .object({
+    draftId: z.string(),
+    preview: wearDraftPreviewSchema,
+  })
+  .meta({ id: "WearDraft" });
 
 const appearanceTurnBody = z.object({
   actors: z.array(z.string().trim().min(1)).min(1, "需要至少一个 actor 名"),
@@ -978,7 +1019,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
             "一次提交就是一个回合：入队后立刻返回作业，落账与记账在作业里完成。" +
             "`actions` 有序，顺序即落账顺序，每一支对应 `agent-game` 的一个 `player-*` 子命令；" +
             "`identities` / `routes` 是认知，不占行动名额，可以和动作同车。" +
-            "换装编辑（`equip` / `unequip`）除外：编辑不写记忆，带认知直接 400。",
+            "换装也是普通动作：同一计划里的 `equip` / `unequip` 合占一个非对话名额，可与认知同车。",
           params: actorParams,
           body: playerTurnBody,
           response: { 202: z.object({ job: jobSchema }) },
@@ -993,6 +1034,112 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           turn,
           ...(expectedVersion === undefined ? {} : { expectedVersion }),
         });
+        return reply.code(202).send({ job: toJobView(job) });
+      },
+    );
+
+    // ------------------------------------------------ 换装草稿（进程内临时缓存）
+
+    app.post(
+      "/games/:game/actors/:actor/wear-drafts",
+      {
+        schema: {
+          tags: ["actions"],
+          summary: "新建换装草稿",
+          description:
+            "进程内临时缓存，不入库、不进快照，放弃或确认即清；body 可带第一条换装命令。",
+          params: actorParams,
+          body: wearDraftCreateBody,
+          response: { 200: wearDraftViewSchema },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameOwner(db(), request.params.game, user);
+        return createWearDraft(
+          db(),
+          request.params.game,
+          request.params.actor,
+          request.body.action,
+        );
+      },
+    );
+
+    app.post(
+      "/games/:game/actors/:actor/wear-drafts/:draft/edits",
+      {
+        schema: {
+          tags: ["actions"],
+          summary: "在换装草稿上执行一条命令",
+          description: "只改草稿并返回预览；失败不改变草稿。",
+          params: wearDraftParams,
+          body: wearDraftEditBody,
+          response: { 200: wearDraftViewSchema },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameOwner(db(), request.params.game, user);
+        return editWearDraft(
+          db(),
+          request.params.game,
+          request.params.actor,
+          request.params.draft,
+          request.body.action,
+        );
+      },
+    );
+
+    app.delete(
+      "/games/:game/actors/:actor/wear-drafts/:draft",
+      {
+        schema: {
+          tags: ["actions"],
+          summary: "放弃换装草稿",
+          description: "直接清掉草稿。",
+          params: wearDraftParams,
+          response: { 200: z.object({ ok: z.boolean() }) },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameOwner(db(), request.params.game, user);
+        await abandonWearDraft(
+          db(),
+          request.params.game,
+          request.params.actor,
+          request.params.draft,
+        );
+        return { ok: true };
+      },
+    );
+
+    app.post(
+      "/games/:game/actors/:actor/wear-drafts/:draft/confirm",
+      {
+        schema: {
+          tags: ["actions"],
+          summary: "确认换装草稿：生成普通玩家回合并入队",
+          description:
+            "按净差量并入普通玩家回合；同一计划里的穿与脱合占一个非对话名额，可与对话、认知同车。" +
+            "入队成功才清掉草稿。",
+          params: wearDraftParams,
+          body: wearDraftConfirmBody,
+          response: { 202: z.object({ job: jobSchema }) },
+        },
+      },
+      async (request, reply) => {
+        const user = await requireUser(db(), request);
+        await requireGameOwner(db(), request.params.game, user);
+        const { expectedVersion, ...turn } = request.body;
+        const job = await confirmWearDraft(
+          db(),
+          request.params.game,
+          request.params.actor,
+          request.params.draft,
+          turn,
+          expectedVersion,
+        );
         return reply.code(202).send({ job: toJobView(job) });
       },
     );

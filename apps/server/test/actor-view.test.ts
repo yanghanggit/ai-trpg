@@ -112,7 +112,6 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
       equipmentSlots: view.viewer.equipmentSlots,
       statusEffects: view.viewer.statusEffects,
       concealed: view.viewer.concealed,
-      appearanceStale: view.viewer.appearanceStale,
     });
     expect(odric?.sheet.stats.map((stat) => stat.key)).toEqual(
       view.viewer.stats.map((stat) => stat.key),

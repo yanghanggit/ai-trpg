@@ -112,7 +112,7 @@ type PlayerSpec<T extends z.ZodType> = {
   cognition?: (input: z.infer<T>) => Pick<PlayerTurnRequest, "identities" | "routes">;
 };
 
-/** 提交一个回合：所有 `player-*` 共用的执行体；一次提交就是一个回合作业（换装是编辑，不占回合）。 */
+/** 提交一个回合：所有 `player-*` 共用的执行体；一次提交就是一个回合作业。 */
 function actionCommand<T extends z.ZodType>(program: Command, spec: PlayerSpec<T>): void {
   addApiCommand(program, {
     name: spec.command,

@@ -181,7 +181,6 @@ export function actorSheetOf(
     equipmentSlots: EQUIPMENT_SLOTS.map(slotOf),
     statusEffects: actor.statusEffects.map((effect) => effectOf(effect, rules)),
     concealed: actor.concealed,
-    appearanceStale: actor.appearanceStale,
   };
 }
 

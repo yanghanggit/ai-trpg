@@ -69,16 +69,18 @@ export type StageDialogues = {
   unplanAt: (target: string) => void;
 };
 
-/** 换装：一次提交即落账，不烧回合；外观等「更新外观」那一次回合才重算。 */
+/** 换装草稿：每次点击只改服务器草稿并返回预览；确认时与普通回合一起交出去。 */
 export type StageEquipment = {
   pending: boolean;
+  /** 草稿相对真实穿戴有没有净变化；有净变化时这一回合走确认路径。 */
+  changed?: boolean;
   /** 上一次提交失败的句子与类别：`rejected` 可点掉，`unavailable` 留到下次提交。 */
   error: ApiFailure | null;
   /** 收掉失败提示：错误挂在 mutation 上，页面只能请外层清。 */
   onDismissError: () => void;
   /** 能不能换装（读引擎的动作清单）；`undefined` = 清单还没到，不设门。 */
   allowed: { equip: boolean; unequip: boolean } | undefined;
-  /** 穿上 / 脱下各是一次真实提交；失败要抛，理由落在面板里。 */
+  /** 穿上 / 脱下各是一次草稿命令；失败要抛，理由落在面板里。 */
   onEquip: (itemName: string) => void | Promise<void>;
   onUnequip: (itemName: string) => void | Promise<void>;
 };

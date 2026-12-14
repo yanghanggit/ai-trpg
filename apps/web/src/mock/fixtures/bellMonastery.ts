@@ -28,7 +28,6 @@ const viewer = {
   form: "人类:高瘦，指节发白，袖口沾着棺木的灰。",
   concealed: false,
   statusEffects: [],
-  appearanceStale: false,
   hp: 20,
   stats: [
     { key: "maxHp", label: "最大生命", value: 20 },

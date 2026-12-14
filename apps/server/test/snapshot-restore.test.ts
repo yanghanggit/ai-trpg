@@ -144,7 +144,6 @@ function project(state: GameState) {
         concealed: actor.concealed,
         isDefaultPlayerActor: actor.isDefaultPlayerActor,
         equipment: actor.equipment,
-        appearanceStale: actor.appearanceStale,
         statusEffects: actor.statusEffects,
         knowledgeAccess: actor.knowledgeAccess,
         actions: actor.actions,

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { gameViewFixtures } from "../../test/gameViews";
-import { openMap, orderOnMeInView, renderGame } from "../../test/stagePage";
+import { equipmentFor, openMap, orderOnMeInView, renderGame } from "../../test/stagePage";
 import { draftWith } from "../../test/turnDrafts";
 import StagePage from "./StagePage";
 import { layoutStage, passageSlotAt } from "./stage/stageView";
@@ -326,18 +326,15 @@ describe("StagePage：拖自己的卡到门上", () => {
     expect([self.style.left, self.style.top]).toEqual([`${slot.x}px`, `${slot.y}px`]);
   });
 
-  it("这一身欠外观：拖到门不吸附，也不攒计划", () => {
+  it("换装草稿有净变化：拖到门不吸附，也不攒计划", () => {
     const plan = vi.fn();
-    const dirty = {
-      ...gameViewFixtures.active,
-      viewer: { ...gameViewFixtures.active.viewer, appearanceStale: true },
-    };
     render(
       <StagePage
-        view={dirty}
+        view={gameViewFixtures.active}
         order={orderOnMeInView()}
         draft={draftWith()}
         planMove={plan}
+        equipment={{ ...equipmentFor(), changed: true }}
         play={{ pending: false, onStep: vi.fn() }}
         renderActions={() => null}
         renderHistory={() => null}

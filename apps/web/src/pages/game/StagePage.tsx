@@ -14,7 +14,7 @@ import {
   plannedMoveOf,
   plannedPickupOf,
 } from "../../features/turns/turnDraft";
-import { describePlan, type TurnMode } from "../../features/turns/turnPlan";
+import { describePlan } from "../../features/turns/turnPlan";
 import type { StageActor } from "./actors/actorLabel";
 import { wornSlotsOf } from "./deck/CardFoot";
 import { actionCard, cardsOf } from "./deck/card";
@@ -135,14 +135,8 @@ export default function StagePage({
   const stepView = describeStep(order?.nextActors, stage.actors, trueNames?.ofAnyActor ?? null);
   /** 现在是不是我的回合：换装只在轮到自己时才落账（它不烧回合，但仍是这一回合的事）。 */
   const myTurn = order?.nextActors.some((next) => next.actorId === viewer.actorId) ?? false;
-  /**
-   * 这一身改过、外观还欠一次重算：这个回合能做的只剩「更新外观」（空过）。
-   *
-   * 编辑本身不受影响——可以接着拨，反正外观只在交出去那一下重算；别的行动由服务端挡住。
-   */
-  const wearsPending = viewer.appearanceStale;
-  /** 这一下圆键是不是「交出去」：只有轮到自己、且这一身还欠外观时才是。 */
-  const wearSubmit = wearsPending && myTurn;
+  /** 换装草稿有净变化：占唯一的非对话名额，与走/拾取互斥。 */
+  const wearChanged = equipment?.changed === true;
   /** 卡与牌的定位：放在这一层是因为画布会随「舞台 ⇄ 世界地图」卸载。 */
   const stageLayout = useStageLayout(stage);
   /** 视口平移量，同理由这一层持有；换一间屋子才回中央。 */
@@ -159,8 +153,7 @@ export default function StagePage({
    *
    * 能力门读服务端给的可用动作清单——没声明换装的角色不该拖得动；
    * 只按道具大类猜「能穿」，就会给出一个必然被拒的入口：大类在，授权不在。
-   * 走动门是客户端的取舍：服务端允许「攒着走」时改穿戴，但那一改就会把这一回合压成
-   * 更新外观（脏位一立，动作全被挡）。所以先定下走这一趟，就不许再动穿戴。
+   * 走/拾取与换装草稿互斥：两者争唯一的非对话名额。
    */
   const offTurnNote = myTurn ? null : "还没轮到你：这一屏此刻只读";
   const wearBlocked =
@@ -184,15 +177,10 @@ export default function StagePage({
    * 写一句对话的门：不是自己的回合、正在提交、这一身还欠外观，都不许写。
    * 宣告、说话、耳语都占对话额度，所以三者读同一份，也都不与走、拾取互斥。
    */
-  const writeBlocked = offTurnNote !== null || wearSubmit || (play?.pending ?? false);
+  const writeBlocked = offTurnNote !== null || (play?.pending ?? false);
   const writeNote = !writeBlocked
     ? null
-    : (offTurnNote ??
-      (wearSubmit
-        ? "这一身还没交出去：这一回合只能更新外观"
-        : play?.pending === true
-          ? "正在提交这一回合"
-          : "此刻不能写"));
+    : (offTurnNote ?? (play?.pending === true ? "正在提交这一回合" : "此刻不能写"));
   const announceBlocked = planAnnounce === undefined || writeBlocked;
   const announceNote = announceBlocked ? (writeNote ?? "此刻不能写") : null;
   const dialogueBlocked = dialogues === undefined || writeBlocked;
@@ -208,7 +196,7 @@ export default function StagePage({
         pickupCard === null ||
         offTurnNote !== null ||
         plannedMove !== null ||
-        wearSubmit ||
+        wearChanged ||
         (play?.pending ?? false),
       onPlan: (target) => planPickup?.(target),
     },
@@ -244,13 +232,11 @@ export default function StagePage({
   /** 改名也是这一回合的行动：同样等轮到自己。 */
   const renameBlocked = offTurnNote;
 
-  /** 欠外观时这一回合只能交 `wait`（服务端同一扇门）；模式读投影，不在这里猜。 */
-  const mode: TurnMode = wearsPending ? "wearOnly" : "free";
-  const plan = describePlan(draft, mode);
+  const plan = describePlan(draft, { wearChanged });
   const moveBlocked =
     planMove === undefined ||
     offTurnNote !== null ||
-    wearSubmit ||
+    wearChanged ||
     plannedPickup !== null ||
     (play?.pending ?? false);
   /**
@@ -279,9 +265,8 @@ export default function StagePage({
   const placed = usePlacedBubbles(board, bubbles);
 
   /**
-   * 穿上 / 脱下：直接发出去，界面等真结果。
-   *
-   * 不在这里判回合与能力——`wearBlocked` 非空时按钮就禁着、拖拽也落不下来。
+   * 穿上 / 脱下：交给服务器草稿并等预览。
+   * 回合与能力门由 `wearBlocked` 挡在前面。
    */
   async function equipItem(item: Item) {
     if (item.wearableSlot === undefined) {
@@ -412,10 +397,7 @@ export default function StagePage({
     }
   }
 
-  /**
-   * 脱下：拖回手牌松手，或者明细里那颗「卸下」——两条路都走到这里。
-   * 把这一件拨回第一行手牌：它回到了手牌里，牌多时要滚过去才看得见。
-   */
+  /** 脱下：拖回手牌与明细里的「卸下」都走这里；拨回第一行并滚到它。 */
   async function unequipItem(item: Item) {
     const done = await submit(() => equipment?.onUnequip(item.name));
     if (!done) {
@@ -425,7 +407,7 @@ export default function StagePage({
     reveal(item.name);
   }
 
-  /** 一次提交；失败不在这里说话，外层把服务端那一句放进 `equipment.error`。 */
+  /** 一次草稿命令；失败由外层写进 `equipment.error`。 */
   async function submit(run: () => void | Promise<void>): Promise<boolean> {
     try {
       await run();
@@ -435,11 +417,7 @@ export default function StagePage({
     }
   }
 
-  /**
-   * 一按播放：有攒下的换装时，这一下就是「更新外观」——用掉这个回合，外观随之重算。
-   *
-   * 服务端按这条挡住别的行动（这一身还没交出去），所以这里只需要把玩家推下去。
-   */
+  /** 一按播放：把这一回合推下去；提交形状由 `useTurnPlay` 决定。 */
   function step() {
     clear();
     play?.onStep();
@@ -631,7 +609,7 @@ export default function StagePage({
             cards={cards.byId}
             actions={actions}
             wear={{
-              pending: wearsPending,
+              pending: wearChanged,
               blocked: wearBlocked,
               wornReason,
               renameBlocked,

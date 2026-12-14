@@ -56,7 +56,7 @@ describe("useTurnPlay", () => {
 
     await waitFor(() => expect(result.current.pending).toBe(false));
 
-    // 「更新外观」与「空过」都是这一条：一次动作回合，不是一个空记录。
+    // 空过就是这一条：一次真实回合，不是空记录。
     expect(submit).toHaveBeenCalledWith({ actions: [{ kind: "wait" }] });
     expect(advanceAfterPlayer).toHaveBeenCalledWith(
       expect.anything(),
@@ -120,7 +120,6 @@ describe("useTurnPlay", () => {
         move: moveTo({ stageId: "st7" }),
         identities: [{ target: "#2", name: "卡尔" }],
       }),
-      mode: "free",
       onSubmitted,
     });
     act(() => result.current.step());
@@ -147,36 +146,33 @@ describe("useTurnPlay", () => {
     });
     submit.mockResolvedValue({ jobId: "j1", result: { needsStage: true } });
 
-    const { result } = harness(seat, { draft: EMPTY_DRAFT, mode: "free" });
+    const { result } = harness(seat, { draft: EMPTY_DRAFT });
     act(() => result.current.step());
     await waitFor(() => expect(result.current.pending).toBe(false));
 
     expect(submit).toHaveBeenCalledWith({ actions: [{ kind: "wait" }] });
   });
 
-  it("欠外观：攒下的那一趟这一回合带不走，只交 wait 与称呼", async () => {
+  it("换装草稿有净变化：走确认路径，不补 wait，称呼与对话同车", async () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],
       waiting: [{ actorId: "a1", actorName: seat.actorName }],
     });
-    submit.mockResolvedValue({ jobId: "j1", result: { needsStage: true } });
-
+    const submitWear = vi.fn().mockResolvedValue({ jobId: "j1", result: { needsStage: false } });
     const { result } = harness(seat, {
-      draft: draftWith({
-        move: moveTo({ stageId: "st7" }),
-        identities: [{ target: "#2", name: "卡尔" }],
-      }),
-      mode: "wearOnly",
+      draft: draftWith({ identities: [{ target: "#2", name: "卡尔" }] }),
+      wearChanged: true,
+      submitWear,
     });
     act(() => result.current.step());
     await waitFor(() => expect(result.current.pending).toBe(false));
 
-    // 键上写的是「更新外观」，提交的就必须是 wait——这一趟留在草稿里，没被悄悄丢掉。
-    expect(submit).toHaveBeenCalledWith({
-      actions: [{ kind: "wait" }],
+    expect(submitWear).toHaveBeenCalledWith({
+      actions: [],
       identities: [{ target: "#2", name: "卡尔" }],
     });
+    expect(submit).not.toHaveBeenCalled();
   });
 
   it("名单上出现不由本端决定的玩家席位：报错，不替它勾格子", async () => {

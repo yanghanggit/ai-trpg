@@ -2,7 +2,6 @@
 
 import type { Database } from "../../db/pool";
 import { createTurnTrace, traceEvent } from "../../debug/trace";
-import { WEAR_ACTION_KINDS } from "../actions";
 import { parseCall } from "../actions/call";
 import { parseEquip } from "../actions/equip";
 import { parseTeleport } from "../actions/teleport";
@@ -22,10 +21,12 @@ import type {
   ActorPlan,
   ActorState,
   ActorTurnResult,
+  EquipAction,
   GameStateSlice,
   RouteFailure,
   RouteQuery,
   StageState,
+  UnequipAction,
 } from "../kernel/types";
 import { MEMORY_KINDS } from "../memory/kinds";
 import { isPlayerControlled } from "../persistence/actor-controls";
@@ -36,7 +37,7 @@ import {
   asList,
   type PlayerActionRequest,
   type PlayerTurnRequest,
-  WEAR_WITH_COGNITION,
+  type PlayerWearActionRequest,
 } from "./request";
 
 /** 请求里那一条动作 → 引擎动作。参数解析复用模型工具那一份。 */
@@ -117,11 +118,18 @@ function actionOf(request: PlayerActionRequest): ActorAction {
         targetAnchor: request.anchor,
       };
     case "equip":
-      // 批量规则只有一份：这里复用模型工具的解析器，参数错时的文案两边一致。
-      return parseEquip({ itemNames: asList(request.item) ?? [] });
     case "unequip":
-      return parseUnequip({ itemNames: asList(request.item), slots: asList(request.slot) });
+      return wearActionOf(request);
   }
+}
+
+/** 草稿命令 → 引擎动作；与玩家回合共用解析器与文案。 */
+export function wearActionOf(request: PlayerWearActionRequest): EquipAction | UnequipAction {
+  if (request.kind === "equip") {
+    // 批量规则只有一份：这里复用模型工具的解析器，参数错时的文案两边一致。
+    return parseEquip({ itemNames: asList(request.item) ?? [] });
+  }
+  return parseUnequip({ itemNames: asList(request.item), slots: asList(request.slot) });
 }
 
 /** 认知按这条动作开始前的状态解析：与模型那边的计划同口径。 */
@@ -207,24 +215,9 @@ export async function submitPlayerTurn(
   const state = await getGameStateSlice(db, gameRef);
   const actor = findActorByRef(state, actorRef);
   let plan = planOf(state, actor, request);
-  // 换装编辑不写记忆；认知跟上去会只剩地址表变了、记忆没变。
-  const wear =
-    plan.actions.length > 0 &&
-    plan.actions.every((action) => (WEAR_ACTION_KINDS as readonly string[]).includes(action.kind));
-  if (wear && (plan.identities !== undefined || plan.routes !== undefined)) {
-    throw new GameError("invalid_action", WEAR_WITH_COGNITION);
-  }
 
   if (!(await isPlayerControlled(db, state.game.id, actor.id))) {
     throw new GameError("invalid_action", `actor 没有玩家端绑定: ${actor.name}`);
-  }
-  // 攒下的换装编辑还没交出去：这个回合只能更新外观（`wait`），或者接着改穿戴。
-  const wearOrSubmit = plan.actions.every(
-    (action) =>
-      action.kind === "wait" || (WEAR_ACTION_KINDS as readonly string[]).includes(action.kind),
-  );
-  if (actor.appearanceStale && !wearOrSubmit) {
-    throw new GameError("invalid_action", "这一身换装还没交出去：先用更新外观结束这个回合");
   }
 
   const { stage } = stageOfActor(state, actor.id);
@@ -287,8 +280,6 @@ export async function submitPlayerTurn(
   }
 
   const result = await settleActorPlan(db, state.game.id, actor.id, plan, true, {
-    // 换装编辑（`countsAsTurn: false`）要一路传到结算：它决定推不推时钟、写不写记忆。
-    countsAsTurn: !wear,
     ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
     ...(trace ? { trace } : {}),
   });
@@ -303,7 +294,6 @@ export async function submitPlayerTurn(
     plan,
     needsStage: result.needsStage ?? false,
     ...(result.stage == null ? {} : { stage: result.stage }),
-    countedTurn: !wear,
     ...(blocked === undefined
       ? {}
       : {

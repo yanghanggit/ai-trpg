@@ -772,13 +772,6 @@
           "notNull": true,
           "default": "'{}'::jsonb"
         },
-        "appearance_stale": {
-          "name": "appearance_stale",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "status_effects": {
           "name": "status_effects",
           "type": "jsonb",

@@ -161,16 +161,6 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     await handle.pool.end();
   });
 
-  /** 玩家的换装是编辑：落账之后要「交出去」（空过）才会重算外观，这一下由编排层补。 */
-  const submitWear = (slug: string, actor: string, service: ChatCompletionService) =>
-    submitPlayerAction(
-      handle.db,
-      slug,
-      actor,
-      { actions: [{ kind: "wait" }] },
-      { service, inferenceService: service },
-    );
-
   it("recomputes appearance from form, worn equipment and memory after changing equipment", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
@@ -189,16 +179,16 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     await expect(
       playerTurn(handle.db, created.game.slug, "奥德里克", { kind: "equip", item: ["补丁斗篷"] }),
     ).rejects.toThrow("已经穿着这件道具");
-    // 换装走真实入口：编辑落账（不推外观），交出去（空过）时才补一次外观推理。
-    const result = await playerTurn(handle.db, created.game.slug, "奥德里克", {
-      kind: "unequip",
-      slot: ["armor"],
-    });
+    // 换装是普通回合：确认后当回合补一次外观推理。
+    const result = await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "奥德里克",
+      { actions: [{ kind: "unequip", slot: "armor" }] },
+      { service, inferenceService: service },
+    );
 
     expect(result.ok).toBe(true);
-    expect(result.countedTurn).toBe(false);
-    expect(service.calls).toBe(0);
-    expect((await submitWear(created.game.slug, "奥德里克", service)).ok).toBe(true);
     expect(service.calls).toBe(1);
     expect(service.observation).toContain("人类:");
     // 战役设定在 actor 的宪法里，任务输入不重复下发。
@@ -265,15 +255,13 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     // 渲染器交回一段带真名的外观：引擎复核会拒，这一次外观就做不成。
     const service = new AppearanceService("奥德里克站在门口。");
 
-    expect(
-      (
-        await playerTurn(handle.db, created.game.slug, "奥德里克", {
-          kind: "unequip",
-          slot: ["armor"],
-        })
-      ).ok,
-    ).toBe(true);
-    const result = await submitWear(created.game.slug, "奥德里克", service);
+    const result = await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "奥德里克",
+      { actions: [{ kind: "unequip", slot: "armor" }] },
+      { service, inferenceService: service },
+    );
 
     // 回合本身落了账，缺的只是外观这一段。
     expect(result.ok).toBe(true);
@@ -302,14 +290,22 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     // 已经穿着的那件再穿一次：拒绝，不白烧一个回合。
     await expect(wear(["颈上的断链"])).rejects.toThrow("已经穿着这件道具");
 
-    // 断链声明了参与外观：先脱、再按名字穿回去，交出去时补一次外观推理。
+    // 断链声明了参与外观：先脱、再按名字穿回去，当回合补一次外观推理。
     await playerTurn(handle.db, created.game.slug, "无名者", {
       kind: "unequip",
       item: ["颈上的断链"],
     });
-    expect((await wear(["颈上的断链"])).ok).toBe(true);
-    expect(service.calls).toBe(0);
-    await submitWear(created.game.slug, "无名者", service);
+    expect(
+      (
+        await submitPlayerAction(
+          handle.db,
+          created.game.slug,
+          "无名者",
+          { actions: [{ kind: "equip", item: "颈上的断链" }] },
+          { service, inferenceService: service },
+        )
+      ).ok,
+    ).toBe(true);
     expect(service.calls).toBe(1);
     expect(service.observation).toContain("饰品：颈上的断链");
 
@@ -351,10 +347,13 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
     expect(
       (
-        await playerTurn(handle.db, created.game.slug, "奥德里克", {
-          kind: "equip",
-          item: ["胸口的铁泵"],
-        })
+        await submitPlayerAction(
+          handle.db,
+          created.game.slug,
+          "奥德里克",
+          { actions: [{ kind: "equip", item: "胸口的铁泵" }] },
+          { service, inferenceService: service },
+        )
       ).ok,
     ).toBe(true);
     expect(service.calls).toBe(0);
@@ -376,10 +375,13 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     // 卸下也一样：从头到尾没有外观推理。
     expect(
       (
-        await playerTurn(handle.db, created.game.slug, "奥德里克", {
-          kind: "unequip",
-          slot: ["accessory"],
-        })
+        await submitPlayerAction(
+          handle.db,
+          created.game.slug,
+          "奥德里克",
+          { actions: [{ kind: "unequip", slot: "accessory" }] },
+          { service, inferenceService: service },
+        )
       ).ok,
     ).toBe(true);
     expect(service.calls).toBe(0);
@@ -411,13 +413,15 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
     expect(
       (
-        await playerTurn(handle.db, created.game.slug, "无名者", {
-          kind: "equip",
-          item: ["胸口的铁泵"],
-        })
+        await submitPlayerAction(
+          handle.db,
+          created.game.slug,
+          "无名者",
+          { actions: [{ kind: "equip", item: "胸口的铁泵" }] },
+          { service, inferenceService: service },
+        )
       ).ok,
     ).toBe(true);
-    await submitWear(created.game.slug, "无名者", service);
     expect(service.calls).toBe(1);
     // 新穿的那件不进输入，旧的那件也不再在槽里。
     expect(service.observation).not.toContain("颈上的断链");
@@ -531,13 +535,20 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "奥德里克");
     const service = new WornAwareAppearanceService();
-    const unequip = () =>
-      playerTurn(handle.db, created.game.slug, "奥德里克", { kind: "unequip", slot: ["armor"] });
-    const equip = () =>
-      playerTurn(handle.db, created.game.slug, "奥德里克", { kind: "equip", item: ["补丁斗篷"] });
+    const wearTurn = (
+      action: { kind: "equip"; item: string } | { kind: "unequip"; slot: "armor" },
+    ) =>
+      submitPlayerAction(
+        handle.db,
+        created.game.slug,
+        "奥德里克",
+        { actions: [action] },
+        { service, inferenceService: service },
+      );
+    const unequip = () => wearTurn({ kind: "unequip", slot: "armor" });
+    const equip = () => wearTurn({ kind: "equip", item: "补丁斗篷" });
 
     expect((await unequip()).ok).toBe(true);
-    await submitWear(created.game.slug, "奥德里克", service);
     expect(service.calls).toBe(1);
     const stateAfterFirst = await getGameState(handle.db, created.game.slug);
     const withoutArmor = stateAfterFirst.world.stages
@@ -547,12 +558,10 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
     // 穿回去：穿戴回到开局那一组，但开局记录没有 key，所以这里仍是一次新渲染。
     expect((await equip()).ok).toBe(true);
-    await submitWear(created.game.slug, "奥德里克", service);
     expect(service.calls).toBe(2);
 
     // 再脱一次：这组输入出现过，复用那一段文本，不再问模型。
     expect((await unequip()).ok).toBe(true);
-    await submitWear(created.game.slug, "奥德里克", service);
     expect(service.calls).toBe(2);
     const stateAfterThird = await getGameState(handle.db, created.game.slug);
     const backToWithout = stateAfterThird.world.stages
@@ -597,11 +606,13 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
     await takeActorControl(handle.db, created.game.slug, "奥德里克");
     const service = new AppearanceService("斗篷下摆结着新泥，手背全是湿土。");
-    await playerTurn(handle.db, created.game.slug, "奥德里克", {
-      kind: "unequip",
-      slot: ["armor"],
-    });
-    await submitWear(created.game.slug, "奥德里克", service);
+    await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "奥德里克",
+      { actions: [{ kind: "unequip", slot: "armor" }] },
+      { service, inferenceService: service },
+    );
 
     const memories = await getGameMemories(handle.db, created.game.id);
     const latest = memories.find((memory) => memory.name === "小狗“煤渣”")?.messages.at(-1);

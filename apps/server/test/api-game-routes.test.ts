@@ -519,12 +519,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(response.json()).toMatchObject({ error: "invalid_request" });
   });
 
-  it("换装编辑带认知：入队前就退回 400，不留一个注定失败的作业", async () => {
-    const before = await app.inject({
-      method: "GET",
-      url: `/api/v1/games/${SLUG}/jobs`,
-      headers: auth,
-    });
+  it("换装与认知同车：作为普通回合入队（与 NPC 同形）", async () => {
     const response = await app.inject({
       method: "POST",
       url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/actions`,
@@ -534,17 +529,59 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         identities: [{ target: "奥德里克", name: "掘墓人" }],
       },
     });
-    expect(response.statusCode).toBe(400);
-    expect(response.json()).toMatchObject({
-      error: "invalid_request",
-      details: [{ message: "换装编辑不能带认知：编辑不是回合" }],
+    expect(response.statusCode).toBe(202);
+    const jobId = (response.json() as { job: { jobId: string } }).job.jobId;
+    expect(response.json()).toMatchObject({ job: { kind: "turn.actor.player" } });
+    // 收尾：撤掉这条只验形状的作业，别占住舞台车道。
+    await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/jobs/${jobId}/cancel`,
+      headers: adminAuth,
     });
-    const after = await app.inject({
-      method: "GET",
-      url: `/api/v1/games/${SLUG}/jobs`,
+  });
+
+  it("换装草稿：新建、编辑返回预览，放弃即清，确认才成为回合", async () => {
+    const created = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/wear-drafts`,
       headers: auth,
+      payload: { action: { kind: "unequip", item: "骨粉围裙" } },
     });
-    expect(after.json()).toMatchObject({ jobs: (before.json() as { jobs: unknown[] }).jobs });
+    expect(created.statusCode).toBe(200);
+    const draft = created.json() as { draftId: string; preview: { changed: boolean } };
+    expect(draft.preview.changed).toBe(true);
+
+    const edited = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/wear-drafts/${draft.draftId}/edits`,
+      headers: auth,
+      payload: { action: { kind: "equip", item: "骨粉围裙" } },
+    });
+    expect(edited.statusCode).toBe(200);
+    expect((edited.json() as { preview: { changed: boolean } }).preview.changed).toBe(false);
+
+    const confirmed = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/wear-drafts/${draft.draftId}/confirm`,
+      headers: auth,
+      payload: { identities: [{ target: "奥德里克", name: "掘墓人" }] },
+    });
+    // 没有净变化也没有动作、只有认知：仍然是一份普通回合，照常入队。
+    expect(confirmed.statusCode).toBe(202);
+    const confirmedJob = (confirmed.json() as { job: { jobId: string } }).job.jobId;
+    await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/jobs/${confirmedJob}/cancel`,
+      headers: adminAuth,
+    });
+
+    const expired = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/wear-drafts/${draft.draftId}/edits`,
+      headers: auth,
+      payload: { action: { kind: "equip", item: "骨粉围裙" } },
+    });
+    expect(expired.statusCode).toBe(404);
   });
 
   it("建局数据只取建局物化的行，不含运行时集合", async () => {

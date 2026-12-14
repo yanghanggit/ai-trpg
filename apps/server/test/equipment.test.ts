@@ -1,22 +1,32 @@
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { DEMO_USER } from "../src/identity";
-import { memoryBody } from "./memory-content";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
+import { appearances } from "../src/db/schema";
 import {
   createGame,
   getActorView,
   getGameMemories,
   getGameState,
+  type PlayerActionRequest,
   takeActorControl,
 } from "../src/game";
 import { describeSelf, describeStageForActor } from "../src/game/agents/actor-turn";
-import { advanceAgentTurns, playerActionBodySchema, submitPlayerAction } from "../src/game-ops";
+import {
+  abandonWearDraft,
+  advanceAgentTurns,
+  createWearDraft,
+  editWearDraft,
+  playerActionBodySchema,
+  submitPlayerAction,
+  wearDraftTurn,
+} from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { playerTurn } from "./player-turn";
@@ -47,55 +57,174 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     return created;
   };
 
-  it("换装只改穿戴索引，不自动重写外观快照", async () => {
-    const created = await createKeeperGame("换装不推外观测试局");
+  it("草稿隔离：编辑只改预览，确认才成为普通回合", async () => {
+    const created = await createKeeperGame("换装草稿隔离测试局");
     const before = await getGameState(handle.db, created.game.slug);
     const keeperBefore = before.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "奥德里克");
     const appearanceBefore = keeperBefore?.appearance.text;
 
-    // 先把斗篷卸下，再穿回去：两次都是编辑（落账，但不烧回合、不写记忆）。
-    const removed = await playerTurn(handle.db, created.game.slug, "奥德里克", {
+    // 第一条编辑：脱下护甲。世界一个字节都不动。
+    const draft = await createWearDraft(handle.db, created.game.slug, "奥德里克", {
       kind: "unequip",
-      slot: ["armor"],
+      item: "补丁斗篷",
     });
-    expect(removed.ok).toBe(true);
-    expect(removed.plan?.actions[0]).toEqual({ kind: "unequip", slots: ["armor"] });
+    expect(draft.preview.changed).toBe(true);
+    expect(draft.preview.items.find((item) => item.name === "补丁斗篷")?.wornSlot).toBeUndefined();
+    expect(draft.preview.actions.some((action) => action.kind === "equip")).toBe(true);
 
-    const worn = await playerTurn(handle.db, created.game.slug, "奥德里克", {
+    const untouched = await getGameState(handle.db, created.game.slug);
+    const keeperUntouched = untouched.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克");
+    expect(keeperUntouched?.equipment.armor).toBe("补丁斗篷");
+    expect(untouched.messages).toHaveLength(before.messages.length);
+    expect(untouched.game.clock).toBe(before.game.clock);
+
+    // 再穿回去：净变化归零，草稿还在。
+    const back = await editWearDraft(handle.db, created.game.slug, "奥德里克", draft.draftId, {
       kind: "equip",
-      item: ["补丁斗篷"],
+      item: "补丁斗篷",
     });
-    expect(worn.ok).toBe(true);
-    expect(worn.plan?.actions[0]).toEqual({ kind: "equip", itemNames: ["补丁斗篷"] });
+    expect(back.preview.changed).toBe(false);
+
+    // 规则错误不改变草稿。
+    await expect(
+      editWearDraft(handle.db, created.game.slug, "奥德里克", draft.draftId, {
+        kind: "equip",
+        item: "闸门钥匙",
+      }),
+    ).rejects.toThrow("这件道具不能穿戴");
+    expect(
+      (
+        await editWearDraft(handle.db, created.game.slug, "奥德里克", draft.draftId, {
+          kind: "unequip",
+          item: "补丁斗篷",
+        })
+      ).preview.changed,
+    ).toBe(true);
+
+    // 放弃即清：旧 id 失效。
+    await abandonWearDraft(handle.db, created.game.slug, "奥德里克", draft.draftId);
+    await expect(
+      editWearDraft(handle.db, created.game.slug, "奥德里克", draft.draftId, {
+        kind: "unequip",
+        item: "补丁斗篷",
+      }),
+    ).rejects.toThrow("不存在或已过期");
+
+    // 新草稿确认：净差量变回普通回合，与 NPC 同路（时钟、记忆、事件、外观都在这一下）。
+    const confirmed = await createWearDraft(handle.db, created.game.slug, "奥德里克", {
+      kind: "unequip",
+      item: "补丁斗篷",
+    });
+    const turn = await wearDraftTurn(
+      handle.db,
+      created.game.slug,
+      "奥德里克",
+      confirmed.draftId,
+      {},
+    );
+    expect(turn.actions).toEqual([{ kind: "unequip", item: ["补丁斗篷"] }]);
+    const service = new AppearanceSubmitService("只穿旧衬衣，手背沾着新土。");
+    const result = await submitPlayerAction(handle.db, created.game.slug, "奥德里克", turn, {
+      service,
+      inferenceService: service,
+    });
+    expect(result.ok).toBe(true);
+    expect(service.calls).toBe(1);
 
     const state = await getGameState(handle.db, created.game.slug);
     const keeper = state.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "奥德里克");
-    expect(keeper?.equipment.armor).toBe("补丁斗篷");
-    // 没提供 inferenceService：动作不会顺手改外观，需要 agent:game appearance 单独推动。
-    expect(keeper?.appearance.text).toBe(appearanceBefore);
-    // 穿脱各落一条公共事件：公共事件流是上帝视角，穿什么、穿在哪个槽是一条世界事实。
-    // 旁人「知不知道」不靠这一行——那是各自的外观观察（见外观用例）。
-    expect(state.messages.map((message) => message.kind)).toEqual(["unequip", "equip"]);
-    expect(state.messages[0]?.content).toBe(
-      `奥德里克卸下了${keeperBefore?.equipment.armor}（护甲）。`,
-    );
-    expect(state.messages[1]?.content).toBe("奥德里克穿上了补丁斗篷（护甲）。");
-
-    // 编辑不写 actor 记忆：它不是一次行动，反馈只回给发起这次编辑的调用方。
+    expect(keeper?.equipment.armor).toBeUndefined();
+    expect(keeper?.appearance.text).toBe("只穿旧衬衣，手背沾着新土。");
+    expect(keeper?.appearance.text).not.toBe(appearanceBefore);
+    expect(state.game.clock).toBe(before.game.clock + 1);
+    // 公共事件：确认时按净差量一件一行；外观变化另起一条。
+    expect(state.messages.slice(-2).map((message) => message.kind)).toEqual([
+      "unequip",
+      "appearance",
+    ]);
+    expect(state.messages.at(-2)?.content).toBe("奥德里克卸下了补丁斗篷（护甲）。");
     const memories = await getGameMemories(handle.db, created.game.id);
-    const feedback =
+    const own =
       memories
         .find((memory) => memory.name === "奥德里克")
-        ?.messages.filter((message) => memoryBody(message.content).startsWith("# 行动结果"))
-        .map((message) => message.content)
+        ?.messages.map((message) => message.content)
         .join("\n") ?? "";
-    expect(feedback).not.toContain("你穿上了补丁斗篷");
-    // 但那一身还没交出去：客户端据此只留「更新外观」。
-    expect(keeper?.appearanceStale).toBe(true);
+    // 确认后是正常回合：自己的记忆里有这次行动反馈。
+    expect(own).toContain("你卸下了补丁斗篷（护甲）。");
+  });
+
+  it("草稿的净差量可以同时含穿与脱：同一回合里合并计一个非对话名额", async () => {
+    const spare = {
+      key: "spare-blade",
+      name: "备用短刀",
+      description: "刀背磨得发亮。",
+      kind: "weapon" as const,
+      count: 1,
+      stats: { damage: 2, block: 0 },
+    };
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人" ? { ...actor, inventory: [...actor.inventory, spare] } : actor,
+      ),
+    };
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "草稿混合差量测试局",
+      world,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+
+    const draft = await createWearDraft(handle.db, created.game.slug, "守烬人", {
+      kind: "unequip",
+      item: "旧羊毛斗篷",
+    });
+    const armed = await editWearDraft(handle.db, created.game.slug, "守烬人", draft.draftId, {
+      kind: "equip",
+      item: "备用短刀",
+    });
+    expect(armed.preview.changed).toBe(true);
+    // 预览的读数跟着草稿穿戴走：新武器已穿在武器槽，护甲槽空了，伤害按新武器算。
+    expect(armed.preview.items.find((item) => item.name === "备用短刀")?.wornSlot?.key).toBe(
+      "weapon",
+    );
+    expect(
+      armed.preview.items.find((item) => item.name === "旧羊毛斗篷")?.wornSlot,
+    ).toBeUndefined();
+    expect(armed.preview.finals.find((read) => read.key === "damage")?.value).toBe(8);
+
+    const turn = await wearDraftTurn(handle.db, created.game.slug, "守烬人", draft.draftId, {});
+    expect(turn.actions).toEqual([
+      { kind: "equip", item: ["备用短刀"] },
+      { kind: "unequip", item: ["旧羊毛斗篷"] },
+    ]);
+    const service = new AppearanceSubmitService("腰上挂着备用短刀，旧斗篷不在身上。");
+    const result = await submitPlayerAction(handle.db, created.game.slug, "守烬人", turn, {
+      service,
+      inferenceService: service,
+    });
+    expect(result.ok).toBe(true);
+    // 穿与脱合占一个非对话名额，当回合照常渲染一次外观。
+    expect(service.calls).toBe(1);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const keeper = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "守烬人");
+    expect(keeper?.equipment).toEqual({ weapon: "备用短刀" });
+    expect(state.messages.map((message) => message.kind)).toEqual([
+      "equip",
+      "unequip",
+      "appearance",
+    ]);
+    expect(state.messages[0]?.content).toBe("守烬人穿上了备用短刀（武器），换下了裂齿短刃。");
+    expect(state.messages[1]?.content).toBe("守烬人卸下了旧羊毛斗篷（护甲）。");
   });
 
   it("可以只给道具名脱下；道具仍在背包里，只是不再计入穿戴", async () => {
@@ -407,7 +536,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(seen).not.toContain("无名者");
   });
 
-  it("不参与外观的饰品不进名单，穿脱也不产生公共事件", async () => {
+  it("不参与外观的饰品不进名单，穿脱照记公共事件但不碰外观", async () => {
     const world = {
       ...BELL_MONASTERY_WORLD,
       actors: BELL_MONASTERY_WORLD.actors.map((actor) => ({
@@ -466,39 +595,31 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
         ?.messages.map((message) => message.content)
         .join("\n") ?? "";
     expect(seen).not.toContain("卸下了颈上的断链");
-    // 编辑不写自己的记忆：它不是一次行动；隐形饰品也不欠外观，脏位不立。
+    // 换装是普通回合：自己的记忆里有这次行动反馈；隐形饰品不改可见外观。
     const own =
       memories
         .find((memory) => memory.name === "无名者")
         ?.messages.map((message) => message.content)
         .join("\n") ?? "";
-    expect(own).not.toContain("你卸下了颈上的断链");
-    const after = state.world.stages
-      .flatMap((candidate) => candidate.actors)
-      .find((actor) => actor.name === "无名者");
-    expect(after?.appearanceStale).toBe(false);
+    expect(own).toContain("你卸下了颈上的断链（饰品）。");
   });
 
-  it("换装编辑不推外观；交出去（空过）才在事务外补一次外观推理", async () => {
+  it("草稿确认后当回合渲染一次外观", async () => {
     const created = await createKeeperGame("换装推外观测试局");
     const service = new AppearanceSubmitService("只穿旧衬衣，腰间别着铁锹。");
-    // 编辑：真落账，但外观一个字都不动——省下的就是这一次推理。
-    const removed = await playerTurn(handle.db, created.game.slug, "奥德里克", {
+    // 编辑：只改草稿，外观一个字都不动。
+    const draft = await createWearDraft(handle.db, created.game.slug, "奥德里克", {
       kind: "unequip",
-      slot: ["armor"],
+      item: "补丁斗篷",
     });
-    expect(removed.ok).toBe(true);
-    expect(removed.countedTurn).toBe(false);
     expect(service.calls).toBe(0);
 
-    // 交出去：空过这一下用掉回合，顺手把外观重算一次。
-    const submitted = await submitPlayerAction(
-      handle.db,
-      created.game.slug,
-      "奥德里克",
-      { actions: [{ kind: "wait" }] },
-      { service, inferenceService: service },
-    );
+    // 确认：变成普通回合，当回合在事务外补一次外观推理。
+    const turn = await wearDraftTurn(handle.db, created.game.slug, "奥德里克", draft.draftId, {});
+    const submitted = await submitPlayerAction(handle.db, created.game.slug, "奥德里克", turn, {
+      service,
+      inferenceService: service,
+    });
     expect(submitted.ok).toBe(true);
     // 玩家路径没有规划 loop，只有这一次外观 loop。
     expect(service.calls).toBe(1);
@@ -520,6 +641,50 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
         ?.messages.map((message) => message.content)
         .join("\n") ?? "";
     expect(seen).toContain("只穿旧衬衣，腰间别着铁锹。");
+  });
+
+  it("草稿预览命中历史外观快照：只读复用，不写记录不调模型", async () => {
+    const created = await createKeeperGame("草稿外观缓存测试局");
+    const render = async (appearance: string, action: PlayerActionRequest) => {
+      const service = new AppearanceSubmitService(appearance);
+      const result = await submitPlayerAction(
+        handle.db,
+        created.game.slug,
+        "奥德里克",
+        { actions: [action] },
+        { service, inferenceService: service },
+      );
+      expect(result.ok).toBe(true);
+      expect(service.calls).toBe(1);
+    };
+    // 先渲染两个穿戴状态：无甲与有甲。
+    await render("空着手，铁锹靠在肩上。", { kind: "unequip", slot: "armor" });
+    await render("旧斗篷披回肩上，铁锹靠在墙边。", { kind: "equip", item: "补丁斗篷" });
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const keeper = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克");
+    if (!keeper) {
+      throw new Error("缺少奥德里克");
+    }
+    const rowsBefore = await handle.db
+      .select()
+      .from(appearances)
+      .where(eq(appearances.signatureId, keeper.signature.id));
+
+    const draft = await createWearDraft(handle.db, created.game.slug, "奥德里克", {
+      kind: "unequip",
+      item: "补丁斗篷",
+    });
+    // 回到之前那一身：预览直接复用历史快照文本，不写新行。
+    expect(draft.preview.appearance).toBe("空着手，铁锹靠在肩上。");
+    const rowsAfter = await handle.db
+      .select()
+      .from(appearances)
+      .where(eq(appearances.signatureId, keeper.signature.id));
+    expect(rowsAfter).toHaveLength(rowsBefore.length);
+    await abandonWearDraft(handle.db, created.game.slug, "奥德里克", draft.draftId);
   });
 
   it("NPC 换装是规划与外观两个 loop", async () => {

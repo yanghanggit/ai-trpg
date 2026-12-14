@@ -11,8 +11,8 @@ type Item = GameView["viewer"]["items"][number];
 /**
  * 玩家这一份角色详情（投影里的 `self`）：同层大面板，不是模态。
  *
- * 立绘区是换装的落点：手牌拖进来是穿上，身上的件拖回手牌是脱下。两种都直接落账，
- * 这里不留草稿，属性与手牌都读服务端的结果。
+ * 立绘区是换装的落点：手牌拖进来是穿上，身上的件拖回手牌是脱下。属性与手牌读服务器
+ * 草稿的预览结果。
  */
 export default function PlayerActorDetail({
   view,
@@ -27,7 +27,7 @@ export default function PlayerActorDetail({
   view: GameView;
   /** 正在拖的那张手牌；没有拖拽时为 null。 */
   activeItem: Item | null;
-  /** 这一身改过、还等着交出去；交出去在右下那颗键上。 */
+  /** 草稿有净变化，待确认。 */
   pending: boolean;
   /** 此刻能不能动（回合 / 提交中 / 内容没声明）：不动时立绘不亮。 */
   blocked: boolean;

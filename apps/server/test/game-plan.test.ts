@@ -361,7 +361,6 @@ describe("read-only descriptions", () => {
       name: "守烬人",
       profile: "拾荒者",
       appearance: { id: "appearance-1", text: "披着旧斗篷。" },
-      appearanceStale: false,
       conditions: null,
       signature: {
         id: "signature-1",

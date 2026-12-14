@@ -12,7 +12,8 @@ import {
 } from "./advance";
 import { removeActionOrder } from "./api";
 import { EMPTY_DRAFT, type TurnDraft } from "./turnDraft";
-import { type TurnMode, toRequest } from "./turnPlan";
+import type { Job } from "./turnJob";
+import { type DraftRequest, toRequest } from "./turnPlan";
 import { useSubmitAction } from "./useSubmitAction";
 
 export type TurnPlay = {
@@ -40,8 +41,10 @@ export type TurnSeat = {
 export type PlannedTurn = {
   /** 这一回合攒下的东西：动作与称呼。 */
   draft: TurnDraft;
-  /** `wearOnly` 时动作这一回合带不走，只交 `wait` + 称呼。 */
-  mode: TurnMode;
+  /** 换装草稿有净变化时走确认路径。 */
+  wearChanged?: boolean;
+  /** 确认换装草稿并等终态。 */
+  submitWear?: (turn: DraftRequest) => Promise<Job>;
   /** 已经跟着回合交出去了：外层把草稿清掉。 */
   onSubmitted?: () => void;
 };
@@ -62,7 +65,8 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
     [game],
   );
   const draft = plan?.draft;
-  const mode = plan?.mode ?? "free";
+  const wearChanged = plan?.wearChanged === true;
+  const submitWear = plan?.submitWear;
   const onSubmitted = plan?.onSubmitted;
   const seatActorId = seat.actorId;
   const stageId = seat.stage?.id;
@@ -94,7 +98,11 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
         }
         // 我的那一席：交出去的是草稿的整份读数（动作按序、称呼搭车）。
         if (waiting.length > 0 && stageId !== undefined && stageName !== undefined) {
-          const job = await submit(toRequest(draft ?? EMPTY_DRAFT, mode));
+          const request = toRequest(draft ?? EMPTY_DRAFT, { wearChanged });
+          const job =
+            wearChanged && submitWear !== undefined
+              ? await submitWear(request)
+              : await submit(request);
           onSubmitted?.();
           // 走完人就换屋子了：接着要推的是**走到的那一间**，不是动手时那一间。
           const now = stageOfActor(await port.readStageMap(), seatActorId);
@@ -128,7 +136,8 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
     submit,
     closeIfDone,
     draft,
-    mode,
+    wearChanged,
+    submitWear,
     onSubmitted,
   ]);
 

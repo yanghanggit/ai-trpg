@@ -6,7 +6,7 @@ import type { GameView } from "../../features/games/useGameView";
 /**
  * mock 的「服务器」：一份数据快照 + 几个纯函数。
  *
- * 形状照接口来——`equipItem` / `unequipItem` / `recognize` / `advanceTurn` 各换一份新快照。
+ * 形状照接口来——`editWearItems` / `commitWear` / `recognize` / `advanceTurn` 各换一份新快照。
  * 不发请求；页面代码与正式端同一份。
  */
 
@@ -65,7 +65,7 @@ function withoutWorn(items: readonly Item[], itemName: string): Item[] {
 }
 
 /** mock 没有引擎：把在穿的伤害 / 格挡加到力量上。正式端由服务端算，客户端只渲染。 */
-function finalsOf(items: readonly Item[], stats: GameView["viewer"]["stats"]): ViewerFinals {
+export function finalsOf(items: readonly Item[], stats: GameView["viewer"]["stats"]): ViewerFinals {
   const worn = items.filter((item) => item.wornSlot !== undefined);
   const readOf = (label: string) =>
     worn.reduce(
@@ -131,57 +131,7 @@ function advance(order: ActionOrder, actorId: string): ActionOrder {
 }
 
 /**
- * 推进一步：轮到谁就记谁的一个回合。
- *
- * 只有轮到我时才会把攒下的换装交出去（`wait` 那一次回合）；别人动手的那一步不动我的外观。
- */
-/**
- * 走一步：攒下的计划先落进这一份快照，再把顺位往前推。
- *
- * `arrived` 是「这一趟走到的另一屏」——mock 没有真正的世界，移动只能在 fixture 之间
- * 走一条显式的边；给了它就整份换过去（那个舞台上，这一步已经算走过）。
- */
-export function advanceTurn(
-  data: MockGameData,
-  appearances: MockAppearances,
-  arrived: MockGameData | null = null,
-): MockGameData {
-  const order = data.order;
-  const next = order?.nextActors[0] ?? null;
-  if (order === null || next === null) {
-    return data;
-  }
-  const mine = next.actorId === data.view.viewer.actorId;
-  const settled: MockGameData =
-    mine && data.view.viewer.appearanceStale
-      ? { ...data, view: settleWear(data.view, appearances) }
-      : data;
-  if (arrived !== null) {
-    return arrived;
-  }
-  return { ...settled, order: advance(order, next.actorId) };
-}
-
-/** 交出去：外观按「现在穿着什么」换成对应那一套，脏位清掉。 */
-function settleWear(view: GameView, appearances: MockAppearances): GameView {
-  const worn = view.viewer.items.some((item) => item.wornSlot !== undefined);
-  const appearance = worn ? appearances.dressed : appearances.bare;
-  return {
-    ...view,
-    viewer: { ...view.viewer, appearance, appearanceStale: false },
-    stage: {
-      ...view.stage,
-      actors: view.stage.actors.map((actor) =>
-        actor.self
-          ? { ...actor, appearance, sheet: { ...actor.sheet, appearanceStale: false } }
-          : actor,
-      ),
-    },
-  };
-}
-
-/**
- * mock 自己造的事实：没有服务端，这一回合的刻就是手上那条顺位的刻（`advance` 已经推过了）。
+ * mock 自己造的事实：没有服务端，这一回合的刻就是手上那条顺位的刻。
  *
  * 事件流往前走几条，未读数就跟着长几条。
  */
@@ -204,81 +154,120 @@ function localMessages(
   }));
 }
 
-/** 换装在世界里留下的那一条事实：事件流按件记，顺位只走一个回合。 */
+/** 换装在世界里留下的那一条事实。 */
 type WearEvent = { kind: "equip" | "unequip"; content: string };
 
-/**
- * 一次换装编辑：换一份新快照——穿戴、事件流、脏位一次对齐。
- *
- * 与正式端同一个写法：编辑真落账，但不烧回合、不动外观（外观等「更新外观」那一下）。
- */
-function applyWear(
-  data: MockGameData,
-  items: readonly Item[],
-  events: readonly WearEvent[],
-): MockGameData {
-  const { viewer } = data.view;
-  const added = localMessages(data, events);
-  const finals = finalsOf(items, viewer.stats);
+/** 草稿上的一条换装命令；只改候选道具表。 */
+export type WearDraftAction = { kind: "equip" | "unequip"; itemName: string };
 
+/** 改不动时事件为空。 */
+export function editWearItems(
+  items: readonly Item[],
+  action: WearDraftAction,
+  actorName: string,
+): { items: Item[]; event: WearEvent | null } {
+  const item = items.find((entry) => entry.name === action.itemName);
+  if (action.kind === "equip") {
+    const slot = item?.wearableSlot;
+    if (item === undefined || slot === undefined || item.wornSlot?.key === slot.key) {
+      return { items: [...items], event: null };
+    }
+    const replaced = items.find((entry) => entry.wornSlot?.key === slot.key);
+    const clause =
+      replaced === undefined
+        ? `穿上了${item.name}（${slot.label}）`
+        : `穿上了${item.name}（${slot.label}），换下了${replaced.name}`;
+    return {
+      items: wearInSlot(items, item),
+      event: { kind: "equip", content: `${actorName}${clause}。` },
+    };
+  }
+  if (item?.wornSlot === undefined) {
+    return { items: [...items], event: null };
+  }
   return {
-    order: data.order,
-    history: [...data.history, ...added],
-    view: {
-      ...data.view,
-      // 事件流往前走几条，未读数就跟着长几条。
-      messageCursor: data.view.messageCursor + added.length,
-      viewer: {
-        ...viewer,
-        items: [...items],
-        finals,
-        // 这一身改了，外观还欠一次重算：右下的圆键因此变成「更新外观」。
-        appearanceStale: true,
-      },
-      // 自己那一格也跟着换装走。
-      stage: {
-        ...data.view.stage,
-        actors: data.view.stage.actors.map((actor) =>
-          actor.self
-            ? {
-                ...actor,
-                sheet: { ...actor.sheet, items: [...items], finals, appearanceStale: true },
-              }
-            : actor,
-        ),
-      },
+    items: withoutWorn(items, action.itemName),
+    event: {
+      kind: "unequip",
+      content: `${actorName}卸下了${item.name}（${item.wornSlot.label}）。`,
     },
   };
 }
 
-/** 穿上一件：同槽那件被换下（仍留在背包里）。 */
-export function equipItem(data: MockGameData, itemName: string): MockGameData {
-  const { name, items } = data.view.viewer;
-  const item = items.find((entry) => entry.name === itemName);
-  const slot = item?.wearableSlot;
-  if (item === undefined || slot === undefined || item.wornSlot?.key === slot.key) {
-    return data;
-  }
-  const replaced = items.find((entry) => entry.wornSlot?.key === slot.key);
-  const clause =
-    replaced === undefined
-      ? `穿上了${item.name}（${slot.label}）`
-      : `穿上了${item.name}（${slot.label}），换下了${replaced.name}`;
-  return applyWear(data, wearInSlot(items, item), [
-    { kind: "equip", content: `${name}${clause}。` },
-  ]);
+/** 按每个槽上是谁比较净变化。 */
+export function wearChanged(baseItems: readonly Item[], draftItems: readonly Item[]): boolean {
+  const wornOf = (items: readonly Item[]) =>
+    items
+      .map((item) => `${item.wornSlot?.key ?? ""}:${item.name}`)
+      .filter((entry) => !entry.startsWith(":"))
+      .sort()
+      .join("|");
+  return wornOf(baseItems) !== wornOf(draftItems);
 }
 
-/** 脱下一件：它留在背包里，只是不再计入穿戴。 */
-export function unequipItem(data: MockGameData, itemName: string): MockGameData {
-  const { name, items } = data.view.viewer;
-  const item = items.find((entry) => entry.name === itemName);
-  if (item?.wornSlot === undefined) {
+/** 走一步：落进攒下的计划并推进顺位。 */
+export function advanceTurn(data: MockGameData, arrived: MockGameData | null = null): MockGameData {
+  const order = data.order;
+  const next = order?.nextActors[0] ?? null;
+  if (order === null || next === null) {
     return data;
   }
-  return applyWear(data, withoutWorn(items, itemName), [
-    { kind: "unequip", content: `${name}卸下了${item.name}（${item.wornSlot.label}）。` },
-  ]);
+  if (arrived !== null) {
+    return arrived;
+  }
+  return { ...data, order: advance(order, next.actorId) };
+}
+
+/** 确认换装：净差量事件、属性与新外观一次对齐。 */
+export function commitWear(
+  data: MockGameData,
+  draftItems: readonly Item[],
+  appearances: MockAppearances,
+): MockGameData {
+  const { view } = data;
+  const name = view.viewer.name;
+  const events: WearEvent[] = [];
+  for (const slot of ["weapon", "armor", "accessory"] as const) {
+    const before = view.viewer.items.find((item) => item.wornSlot?.key === slot);
+    const after = draftItems.find((item) => item.wornSlot?.key === slot);
+    if (before?.name === after?.name) {
+      continue;
+    }
+    if (after === undefined) {
+      if (before !== undefined) {
+        events.push({
+          kind: "unequip",
+          content: `${name}卸下了${before.name}（${before.wornSlot?.label ?? slot}）。`,
+        });
+      }
+      continue;
+    }
+    const clause =
+      before === undefined
+        ? `穿上了${after.name}（${after.wornSlot?.label ?? slot}）`
+        : `穿上了${after.name}（${after.wornSlot?.label ?? slot}），换下了${before.name}`;
+    events.push({ kind: "equip", content: `${name}${clause}。` });
+  }
+  const added = localMessages(data, events);
+  const items = [...draftItems];
+  const finals = finalsOf(items, view.viewer.stats);
+  const formatted = items.some((item) => item.wornSlot !== undefined);
+  const appearance = formatted ? appearances.dressed : appearances.bare;
+  return {
+    order: data.order,
+    history: [...data.history, ...added],
+    view: {
+      ...view,
+      messageCursor: view.messageCursor + added.length,
+      viewer: { ...view.viewer, items, finals, appearance },
+      stage: {
+        ...view.stage,
+        actors: view.stage.actors.map((actor) =>
+          actor.self ? { ...actor, appearance, sheet: { ...actor.sheet, items, finals } } : actor,
+        ),
+      },
+    },
+  };
 }
 
 /**

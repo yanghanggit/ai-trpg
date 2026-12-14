@@ -246,8 +246,6 @@ export async function runAgentTurn(
     loopSuccess: loop.success,
     needsStage: applied.needsStage ?? false,
     ...(applied.stage == null ? {} : { stage: applied.stage }),
-    // 模型的一次行动永远是一个回合。
-    countedTurn: true,
     ...(applied.killed === undefined ? {} : { killed: applied.killed }),
     ...(applied.appearanceDue === undefined ? {} : { appearanceDue: applied.appearanceDue }),
     ...(applied.affixFollowUps === undefined ? {} : { affixFollowUps: applied.affixFollowUps }),

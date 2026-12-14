@@ -22,9 +22,7 @@ export async function settleActorPlan(
 ): Promise<SettlePlanResult> {
   // 关窗点：进了写事务这一回合就必须跑完，取消不再生效。
   await options.onStep?.("applying");
-  const settlement = await settlePlan(db, gameId, actorId, plan, loopSuccess, options.trace, {
-    countsAsTurn: options.countsAsTurn ?? true,
-  });
+  const settlement = await settlePlan(db, gameId, actorId, plan, loopSuccess, options.trace);
 
   await traceEvent(options.trace, { event: "plan", actions: plan?.actions ?? [] });
   if (!settlement.result.ok) {
@@ -39,15 +37,9 @@ export async function settleActorPlan(
     await traceEvent(options.trace, applied);
   }
 
-  // 换装编辑不是回合：外观欠着，等玩家交出去那一次再重算。
-  if (options.countsAsTurn === false) {
-    return settlement.result;
-  }
-
-  // 外观只交意图：换装与欠着的交接算，可见集合的变化归编排层。
+  // 外观只交意图：可见穿戴或可见集合变了才算，怎么渲染归编排层。
   if (
-    (settlement.result.applied ?? []).some(({ affectsAppearance }) => affectsAppearance === true) ||
-    settlement.result.appearanceStale === true
+    (settlement.result.applied ?? []).some(({ affectsAppearance }) => affectsAppearance === true)
   ) {
     settlement.result.appearanceDue = true;
   }

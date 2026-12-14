@@ -75,8 +75,9 @@ export function isWearable(item: ItemState): item is WearableItemState {
  * 可能是项链，也可能是看不见的植入物。换装后要不要重算外观也用它判定。
  * 见 `docs/appearance.md`。
  */
-export function participatesInAppearance(
-  item: Pick<ItemState, "kind" | "appearsInAppearance">,
-): boolean {
-  return item.kind !== "accessory" || item.appearsInAppearance;
+export function participatesInAppearance(item: {
+  kind: ItemKind;
+  appearsInAppearance?: boolean | null;
+}): boolean {
+  return item.kind !== "accessory" || item.appearsInAppearance === true;
 }
