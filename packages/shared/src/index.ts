@@ -10,7 +10,7 @@
  */
 
 /**
- * 玩家一个回合的额度：服务端的三处校验按同一组数来，所以唯一出处是这里，
+ * 玩家一个回合的动作额度与单次认知上限：服务端校验读同一组数，所以唯一出处是这里，
  * `apps/server/src/game/kernel/limits.ts` 只转出。
  *
  * 客户端不再读它们：非对话动作只有一格，界面直接用一格草稿表达（`turnDraft.planMove` /
@@ -24,7 +24,7 @@ export const MAX_NON_DIALOGUE_ACTIONS_PER_TURN = 1;
  */
 export const MAX_DIALOGUE_ACTIONS_PER_TURN = 4;
 
-/** 一轮最多提交的认知条数：改名、路线与寻路失败合计。 */
+/** 一轮（模型计划）或单次直写最多提交的认知条数：改名、路线与寻路失败合计。 */
 export const MAX_COGNITION_PER_TURN = 8;
 
 export const SERVICE_NAME = "ai-trpg-server";

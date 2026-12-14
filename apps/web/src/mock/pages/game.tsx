@@ -171,7 +171,7 @@ function MockStage({
             plannedMoveNow !== null ||
             dialogues.some((entry) => entry.message.trim().length > 0) ||
             announceMessage.length > 0;
-          if (!hasAction && draft.identities.length === 0) {
+          if (!hasAction) {
             events.push({
               kind: "wait",
               content: `${session.view.viewer.name}留在原地，继续观察四周。`,
@@ -181,10 +181,6 @@ function MockStage({
           if (events.length > 0) {
             nextData = appendEvents(nextData, events);
           }
-          nextData = draft.identities.reduce(
-            (acc, entry) => recognize(acc, entry.target, entry.name),
-            nextData,
-          );
           const arrived = plannedMoveNow !== null ? moveTo(plannedMoveNow.stageId) : null;
           if (arrived !== null) {
             setSession(arrived);
@@ -237,7 +233,7 @@ function MockStage({
         retarget: draftStore.retargetDialogues,
         unplanAt: draftStore.unplanDialoguesAt,
       }}
-      addIdentity={draftStore.addIdentity}
+      addIdentity={(target, name) => setSession((previous) => recognize(previous, target, name))}
       roster={roster}
       revealNames={revealNames}
       npcFullInfo={npcFullInfo}

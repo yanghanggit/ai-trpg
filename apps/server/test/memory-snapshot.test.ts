@@ -8,10 +8,10 @@ import {
   getGameState,
   loadAgentMemory,
   runAgentTurn,
-  submitPlayerTurn,
   takeActorControl,
 } from "../src/game";
 import type { World } from "../src/game/world-definition";
+import { submitIdentityCognition, submitRouteCognition } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { createGameWithoutSeat } from "./engine-game";
@@ -180,7 +180,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
       world: TEST_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await submitPlayerTurn(handle.db, created.game.slug, "守烬人", {
+    await submitRouteCognition(handle.db, created.game.slug, "守烬人", {
       routes: [{ to: "断钟中殿" }],
     });
 
@@ -189,7 +189,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
     expect(routeMemory).toContain("# 认知");
     expect(routeMemory).not.toContain("# 当时");
 
-    await submitPlayerTurn(handle.db, created.game.slug, "守烬人", {
+    await submitIdentityCognition(handle.db, created.game.slug, "守烬人", {
       identities: [{ target: "缄默抄经人", name: "提灯修士" }],
     });
     const identityMemory = await lastMemory(created.game.id, actor.id);
@@ -197,16 +197,16 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
     expect(identityMemory).not.toContain("# 当时");
   });
 
-  it("keeps the action result snapshot while cognition turns stay clean", async () => {
+  it("keeps the action result snapshot while direct cognition stays clean", async () => {
     const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "认知与动作两回合局",
       world: TEST_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    // 一个回合一个动作：动作用一个回合，认知用另一个回合；状态块只挂在动作结果上。
+    // 状态块只挂在动作结果上；认知直接写记忆，不带现场。
     await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "wait" });
-    await submitPlayerTurn(handle.db, created.game.slug, "守烬人", {
+    await submitRouteCognition(handle.db, created.game.slug, "守烬人", {
       routes: [{ from: "灰烬门廊", to: "断钟中殿" }],
     });
 

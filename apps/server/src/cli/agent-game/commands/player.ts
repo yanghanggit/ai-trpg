@@ -4,7 +4,7 @@
  * 参数与帮助在这里，回合 → 服务层调用的映射在 `game-ops` 的动作分派里，
  * 与 HTTP 的动作端点共用同一份；本文件不重复挑选依赖。
  *
- * 每条动作命令都能带 `--remember` / `--ask-route`：认知不是动作，和动作同一个回合。
+ * 动作命令提交回合；`player-recognize-identity` / `ask-route` 直接写自己的认知。
  */
 
 import type { Command } from "commander";
@@ -15,7 +15,9 @@ import type { PlayerActionRequest } from "../../../game-ops";
 import {
   readVisitedStages,
   releaseControlOp,
+  submitIdentityCognition,
   submitPlayerAction,
+  submitRouteCognition,
   takeControlOp,
 } from "../../../game-ops";
 import {
@@ -28,7 +30,7 @@ import {
   optionalOption,
   requiredOption,
 } from "../../args";
-import { cognitionFields, cognitionOptions, turnOf } from "../../player-turn";
+import { turnOf } from "../../player-turn";
 import { addCommand } from "../command";
 import type { CommandContext } from "../context";
 
@@ -51,45 +53,39 @@ const slotsOption = () =>
 
 const controlInput = z.object({ ...gameAndActor });
 
-/** 不带参数的动作（等待 / 藏 / 现身）也要能搭车认知。 */
-const actionOnlyInput = z.object({ ...gameAndActor, ...cognitionFields });
+/** 不带参数的动作（等待 / 藏 / 现身）。 */
+const actionOnlyInput = z.object({ ...gameAndActor });
 
 const talkInput = z.object({
   ...gameAndActor,
-  ...cognitionFields,
   target: actorRef,
   message: nonEmptyText("--message"),
 });
 
 const moveInput = z.object({
   ...gameAndActor,
-  ...cognitionFields,
   to: nonEmptyText("--to <stageId|stageName>"),
   fromAnchor: nonEmptyText("--from-anchor <label>"),
 });
 
 const teleportInput = z.object({
   ...gameAndActor,
-  ...cognitionFields,
   to: nonEmptyText("--to <stageId|stageName>"),
 });
 
 const targetInput = z.object({
   ...gameAndActor,
-  ...cognitionFields,
   target: actorRef,
 });
 
 const pickupInput = z.object({
   ...gameAndActor,
-  ...cognitionFields,
   anchor: z.string().trim().min(1, "需要 --anchor <label>"),
   item: itemName,
 });
 
 const targetItemInput = z.object({
   ...gameAndActor,
-  ...cognitionFields,
   target: actorRef,
   item: itemName,
 });
@@ -97,7 +93,6 @@ const targetItemInput = z.object({
 /** 搜刮不传 `--item` 就是搬空尸体：列表可重复给，也可一次给多个名字。 */
 const lootInput = z.object({
   ...gameAndActor,
-  ...cognitionFields,
   target: actorRef,
   item: z.array(z.string().trim().min(1)).optional(),
 });
@@ -105,7 +100,6 @@ const lootInput = z.object({
 const useInput = z
   .object({
     ...gameAndActor,
-    ...cognitionFields,
     item: itemName,
     target: z.string().trim().min(1).optional(),
     stage: z.string().trim().min(1).optional(),
@@ -120,14 +114,12 @@ const useInput = z
 
 const fitInput = z.object({
   ...gameAndActor,
-  ...cognitionFields,
   item: itemName,
   anchor: z.string().trim().min(1),
 });
 
 const equipInput = z.object({
   ...gameAndActor,
-  ...cognitionFields,
   item: z.array(itemName).min(1),
 });
 
@@ -135,7 +127,6 @@ const equipInput = z.object({
 const unequipInput = z
   .object({
     ...gameAndActor,
-    ...cognitionFields,
     item: z.array(itemName).min(1).optional(),
     slot: z.array(z.enum(EQUIPMENT_SLOTS)).min(1).optional(),
   })
@@ -145,14 +136,12 @@ const unequipInput = z
 
 const recognizeInput = z.object({
   ...gameAndActor,
-  ...cognitionFields,
   target: actorRef,
   as: nonEmptyText("--as <name>"),
 });
 
 const routeInput = z.object({
   ...gameAndActor,
-  ...cognitionFields,
   from: z.string().optional(),
   to: nonEmptyText("--to"),
 });
@@ -183,7 +172,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-say",
     group: GROUP,
     summary: "对同舞台目标说一句（对话，与别的对话可同回合）",
-    options: [gameOption(), actorOption(), ...cognitionOptions(), targetOption(), messageOption()],
+    options: [gameOption(), actorOption(), targetOption(), messageOption()],
     schema: talkInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -191,7 +180,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, actionOf(input, { kind: "say" })),
+          turnOf(actionOf(input, { kind: "say" })),
           services,
         ),
       ),
@@ -201,7 +190,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-whisper",
     group: GROUP,
     summary: "私语：只有目标听见",
-    options: [gameOption(), actorOption(), ...cognitionOptions(), targetOption(), messageOption()],
+    options: [gameOption(), actorOption(), targetOption(), messageOption()],
     schema: talkInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -209,7 +198,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, actionOf(input, { kind: "whisper" })),
+          turnOf(actionOf(input, { kind: "whisper" })),
           services,
         ),
       ),
@@ -219,7 +208,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-announce",
     group: GROUP,
     summary: "对全场宣告",
-    options: [gameOption(), actorOption(), ...cognitionOptions(), messageOption()],
+    options: [gameOption(), actorOption(), messageOption()],
     schema: talkInput.omit({ target: true }),
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -227,7 +216,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, {
+          turnOf({
             kind: "announce",
             message: input.message,
           }),
@@ -243,7 +232,6 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     options: [
       gameOption(),
       actorOption(),
-      ...cognitionOptions(),
       targetOption("--target <trueName>", "目标的真名"),
       messageOption(),
     ],
@@ -254,7 +242,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, actionOf(input, { kind: "call" })),
+          turnOf(actionOf(input, { kind: "call" })),
           services,
         ),
       ),
@@ -267,7 +255,6 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     options: [
       gameOption(),
       actorOption(),
-      ...cognitionOptions(),
       requiredOption("--to <ref>", "stageId 或 stageName"),
       requiredOption("--from-anchor <label>", "当前舞台的通道口标签，例如 店门"),
     ],
@@ -278,7 +265,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, {
+          turnOf({
             kind: "move",
             to: input.to,
             fromAnchor: input.fromAnchor,
@@ -292,12 +279,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-teleport",
     group: GROUP,
     summary: "瞬移到任意舞台（不校验相邻）",
-    options: [
-      gameOption(),
-      actorOption(),
-      ...cognitionOptions(),
-      requiredOption("--to <ref>", "stageId 或 stageName"),
-    ],
+    options: [gameOption(), actorOption(), requiredOption("--to <ref>", "stageId 或 stageName")],
     schema: teleportInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -305,7 +287,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, { kind: "teleport", to: input.to }),
+          turnOf({ kind: "teleport", to: input.to }),
           services,
         ),
       ),
@@ -315,11 +297,11 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-wait",
     group: GROUP,
     summary: "原地等待：不改变任何状态",
-    options: [gameOption(), actorOption(), ...cognitionOptions()],
+    options: [gameOption(), actorOption()],
     schema: actionOnlyInput,
     run: (input, ctx) =>
       ctx.db((db) =>
-        submitPlayerAction(db, input.game, input.actor, turnOf(input, { kind: "wait" }), services),
+        submitPlayerAction(db, input.game, input.actor, turnOf({ kind: "wait" }), services),
       ),
   });
 
@@ -327,11 +309,11 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-hide",
     group: GROUP,
     summary: "隐入暗处：旁人不再被动看见你",
-    options: [gameOption(), actorOption(), ...cognitionOptions()],
+    options: [gameOption(), actorOption()],
     schema: actionOnlyInput,
     run: (input, ctx) =>
       ctx.db((db) =>
-        submitPlayerAction(db, input.game, input.actor, turnOf(input, { kind: "hide" }), services),
+        submitPlayerAction(db, input.game, input.actor, turnOf({ kind: "hide" }), services),
       ),
   });
 
@@ -339,17 +321,11 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-reveal",
     group: GROUP,
     summary: "从暗处现身，让同舞台旁人看见",
-    options: [gameOption(), actorOption(), ...cognitionOptions()],
+    options: [gameOption(), actorOption()],
     schema: actionOnlyInput,
     run: (input, ctx) =>
       ctx.db((db) =>
-        submitPlayerAction(
-          db,
-          input.game,
-          input.actor,
-          turnOf(input, { kind: "reveal" }),
-          services,
-        ),
+        submitPlayerAction(db, input.game, input.actor, turnOf({ kind: "reveal" }), services),
       ),
   });
 
@@ -357,7 +333,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-strike",
     group: GROUP,
     summary: "用 weapon 槽的武器攻击目标",
-    options: [gameOption(), actorOption(), ...cognitionOptions(), targetOption()],
+    options: [gameOption(), actorOption(), targetOption()],
     schema: targetInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -365,7 +341,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, { kind: "strike", target: input.target }),
+          turnOf({ kind: "strike", target: input.target }),
           services,
         ),
       ),
@@ -375,7 +351,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-brawl",
     group: GROUP,
     summary: "空手攻击目标（不读道具）",
-    options: [gameOption(), actorOption(), ...cognitionOptions(), targetOption()],
+    options: [gameOption(), actorOption(), targetOption()],
     schema: targetInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -383,7 +359,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, { kind: "brawl", target: input.target }),
+          turnOf({ kind: "brawl", target: input.target }),
           services,
         ),
       ),
@@ -393,7 +369,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-steal",
     group: GROUP,
     summary: "从目标身上偷一件道具",
-    options: [gameOption(), actorOption(), ...cognitionOptions(), targetOption(), itemOption()],
+    options: [gameOption(), actorOption(), targetOption(), itemOption()],
     schema: targetItemInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -401,7 +377,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, { kind: "steal", target: input.target, item: input.item }),
+          turnOf({ kind: "steal", target: input.target, item: input.item }),
           services,
         ),
       ),
@@ -411,7 +387,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-inspect",
     group: GROUP,
     summary: "查看目标随身携带的全部道具（占一次行动；会惊动对方）",
-    options: [gameOption(), actorOption(), ...cognitionOptions(), targetOption()],
+    options: [gameOption(), actorOption(), targetOption()],
     schema: targetInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -419,7 +395,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, { kind: "inspect", target: input.target }),
+          turnOf({ kind: "inspect", target: input.target }),
           services,
         ),
       ),
@@ -432,7 +408,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     options: [
       gameOption(),
       actorOption(),
-      ...cognitionOptions(),
+
       targetOption(),
       optionalOption("--item <names...>", "要搜刮的道具名；省略表示搜刮全部"),
     ],
@@ -443,7 +419,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, {
+          turnOf({
             kind: "loot",
             target: input.target,
             ...(input.item === undefined ? {} : { items: input.item }),
@@ -457,7 +433,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-give",
     group: GROUP,
     summary: "把自己的道具给目标",
-    options: [gameOption(), actorOption(), ...cognitionOptions(), targetOption(), itemOption()],
+    options: [gameOption(), actorOption(), targetOption(), itemOption()],
     schema: targetItemInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -465,7 +441,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, { kind: "give", target: input.target, item: input.item }),
+          turnOf({ kind: "give", target: input.target, item: input.item }),
           services,
         ),
       ),
@@ -478,7 +454,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     options: [
       gameOption(),
       actorOption(),
-      ...cognitionOptions(),
+
       optionalOption("--anchor <label>", "道具所在的锚点标签"),
       itemOption(),
     ],
@@ -489,7 +465,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, { kind: "pickup", anchor: input.anchor, item: input.item }),
+          turnOf({ kind: "pickup", anchor: input.anchor, item: input.item }),
           services,
         ),
       ),
@@ -502,7 +478,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     options: [
       gameOption(),
       actorOption(),
-      ...cognitionOptions(),
+
       itemOption(),
       optionalOption("--target <actorName>", "作用目标 actor"),
       optionalOption("--stage <ref>", "作用目标舞台（stageId 或 stageName）"),
@@ -515,7 +491,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, {
+          turnOf({
             kind: "use",
             item: input.item,
             ...(input.target === undefined ? {} : { target: input.target }),
@@ -534,7 +510,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     options: [
       gameOption(),
       actorOption(),
-      ...cognitionOptions(),
+
       itemOption(),
       optionalOption("--anchor <label>", "要对上的锚点标签"),
     ],
@@ -545,7 +521,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, { kind: "fit", item: input.item, anchor: input.anchor }),
+          turnOf({ kind: "fit", item: input.item, anchor: input.anchor }),
           services,
         ),
       ),
@@ -555,7 +531,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-equip",
     group: GROUP,
     summary: "穿上一件或多件道具（同槽原有的会被换下）",
-    options: [gameOption(), actorOption(), ...cognitionOptions(), itemsOption()],
+    options: [gameOption(), actorOption(), itemsOption()],
     schema: equipInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -563,7 +539,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, { kind: "equip", item: input.item }),
+          turnOf({ kind: "equip", item: input.item }),
           services,
         ),
       ),
@@ -576,7 +552,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     options: [
       gameOption(),
       actorOption(),
-      ...cognitionOptions(),
+
       optionalOption("--item <names...>", "要脱下的道具名，可重复"),
       slotsOption(),
     ],
@@ -587,7 +563,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf(input, {
+          turnOf({
             kind: "unequip",
             ...(input.item === undefined ? {} : { item: input.item }),
             ...(input.slot === undefined ? {} : { slot: input.slot }),
@@ -604,20 +580,15 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     options: [
       gameOption(),
       actorOption(),
-      ...cognitionOptions(),
       targetOption(),
       requiredOption("--as <name>", "自己记下的名字"),
     ],
     schema: recognizeInput,
     run: (input, ctx) =>
       ctx.db((db) =>
-        submitPlayerAction(
-          db,
-          input.game,
-          input.actor,
-          turnOf(input, undefined, { identities: [{ target: input.target, name: input.as }] }),
-          services,
-        ),
+        submitIdentityCognition(db, input.game, input.actor, {
+          identities: [{ target: input.target, name: input.as }],
+        }),
       ),
   });
 
@@ -628,22 +599,15 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     options: [
       gameOption(),
       actorOption(),
-      ...cognitionOptions(),
       optionalOption("--from <name>", "起点舞台名，省略则用当前舞台"),
       requiredOption("--to <name>", "终点舞台名（不接受 #序号）"),
     ],
     schema: routeInput,
     run: (input, ctx) =>
       ctx.db((db) =>
-        submitPlayerAction(
-          db,
-          input.game,
-          input.actor,
-          turnOf(input, undefined, {
-            routes: [{ to: input.to, ...(input.from === undefined ? {} : { from: input.from }) }],
-          }),
-          services,
-        ),
+        submitRouteCognition(db, input.game, input.actor, {
+          routes: [{ to: input.to, ...(input.from === undefined ? {} : { from: input.from }) }],
+        }),
       ),
   });
 

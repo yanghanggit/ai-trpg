@@ -42,9 +42,9 @@ export type StagePageProps = {
   planAnnounce?: (message: string | null) => void;
   /** 对话草稿的四条路：落一条、撤一条、整摞换目标、整摞撤回。 */
   dialogues?: StageDialogues;
-  /** 记下或覆盖一个人的称呼；`target` 是地址，不是名字。 */
+  /** 直接记下或覆盖一个人的称呼；`target` 是地址，不是名字。 */
   addIdentity?: (target: string, name: string) => void;
-  /** 清掉这一回合还没交出去的草稿（移动、拾取、宣告与称呼）。「复位」用它。 */
+  /** 清掉这一回合还没交出去的草稿（移动、拾取、宣告与对话）。「复位」用它。 */
   discardDraft?: () => void;
   /** 全舞台名单（`stage-map`）；不传就只显示称呼。 */
   roster?: readonly StageRoster[];

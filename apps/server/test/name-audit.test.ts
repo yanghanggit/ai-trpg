@@ -17,13 +17,12 @@ import {
   loadAgentMemory,
   nameAuditEnabled,
   renderNameLeakReport,
-  submitPlayerTurn,
   takeActorControl,
 } from "../src/game";
 import type { AgentMemoryMessageState, AgentMemoryState } from "../src/game/memory";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import type { NameAuditInput } from "../src/game/name-audit";
-import { advanceAgentTurns } from "../src/game-ops";
+import { advanceAgentTurns, submitIdentityCognition } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { playerTurn } from "./player-turn";
 import { allowAllDialogue } from "./test-dialogue-judge";
@@ -529,10 +528,10 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
     await takeActorControl(handle.db, created.game.slug, "小狗“煤渣”");
 
     // 起名只要求编号存在、不是自己：用对方的真名当称呼是合法的。
-    const named = await submitPlayerTurn(handle.db, created.game.slug, "小狗“煤渣”", {
+    const named = await submitIdentityCognition(handle.db, created.game.slug, "小狗“煤渣”", {
       identities: [{ target: "小鼠“坏运气”", name: "小鼠“坏运气”" }],
     });
-    expect(named.ok).toBe(true);
+    expect(named.identities).toHaveLength(1);
 
     // 这条认知把真名写进了自己的记忆，所以「记忆里出现真名」本身已经成立。
     const memory = await loadAgentMemory(handle.db, created.game.id, "actor", cinder.id);

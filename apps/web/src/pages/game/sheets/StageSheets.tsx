@@ -69,7 +69,7 @@ export type StageSheetsProps = {
   onUnequip: (item: Item) => void;
   renderActions: (args: { onClose: () => void }) => ReactNode;
   renderHistory: (args: { slug: string; onClose: () => void }) => ReactNode;
-  addIdentity?: (target: string, name: string) => void;
+  addIdentity?: (target: string, name: string) => void | Promise<void>;
   /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
   trueNames?: TrueNames | null;
   /** NPC 的角色详情按主角的粒度画读数。 */

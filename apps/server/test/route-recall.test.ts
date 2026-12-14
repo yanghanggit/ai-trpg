@@ -11,10 +11,10 @@ import {
   loadAgentMemory,
   releaseActorControl,
   runAgentTurn,
-  submitPlayerTurn,
   takeActorControl,
 } from "../src/game";
 import type { World } from "../src/game/world-definition";
+import { submitRouteCognition } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { playerTurn } from "./player-turn";
@@ -129,20 +129,22 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
   it("routes through open edges between named stages", async () => {
     const slug = await newGame(handle, "回想路线测试局");
 
-    const turn = await submitPlayerTurn(handle.db, slug, "无名者", {
+    const result = await submitRouteCognition(handle.db, slug, "无名者", {
       routes: [{ from: "墓园", to: "地窖" }],
     });
-    expect(turn.ok).toBe(true);
-
-    expect(turn.plan?.routes).toEqual([
-      { fromStageId: expect.any(String), toStageId: expect.any(String) },
-    ]);
+    expect(result.routes[0]).toMatchObject({
+      ok: true,
+      fromStageId: expect.any(String),
+      toStageId: expect.any(String),
+    });
   });
 
   it("writes the route into the actor's own memory", async () => {
     const slug = await newGame(handle, "路线写记忆测试局");
 
-    await submitPlayerTurn(handle.db, slug, "无名者", { routes: [{ from: "棺材", to: "棺材" }] });
+    await submitRouteCognition(handle.db, slug, "无名者", {
+      routes: [{ from: "棺材", to: "棺材" }],
+    });
 
     const recall = await recallMemory(handle, slug, "无名者");
     expect(recall).toHaveLength(1);
@@ -154,7 +156,9 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
     await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
     const before = await getGameState(handle.db, slug);
 
-    await submitPlayerTurn(handle.db, slug, "无名者", { routes: [{ from: "墓园", to: "墓园" }] });
+    await submitRouteCognition(handle.db, slug, "无名者", {
+      routes: [{ from: "墓园", to: "墓园" }],
+    });
 
     // 路线只写自己的记忆：状态没有变，公共事件流也没有新消息。
     const after = await getGameState(handle.db, slug);
@@ -171,10 +175,10 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
     }
 
     // 编号永远不是名字：这次回忆的结论就是「无法寻路」，并写进自己的记忆。
-    const turn = await submitPlayerTurn(handle.db, slug, "无名者", {
+    const result = await submitRouteCognition(handle.db, slug, "无名者", {
       routes: [{ to: `#${crypt.seq}` }],
     });
-    expect(turn.ok).toBe(true);
+    expect(result.routes[0]?.ok).toBe(false);
 
     const recall = await recallMemory(handle, slug, "无名者");
     expect(recall.at(-1)).toContain("无法寻路");
@@ -184,10 +188,10 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
   it("records a failure memory when no stage has that name", async () => {
     const slug = await newGame(handle, "路线未知舞台测试局");
 
-    const turn = await submitPlayerTurn(handle.db, slug, "无名者", {
+    const result = await submitRouteCognition(handle.db, slug, "无名者", {
       routes: [{ to: "根本没有这个地方" }],
     });
-    expect(turn.ok).toBe(true);
+    expect(result.routes[0]?.ok).toBe(false);
 
     const recall = await recallMemory(handle, slug, "无名者");
     expect(recall.at(-1)).toContain("无法寻路：没有叫「根本没有这个地方」的舞台");
@@ -198,10 +202,10 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
     // 棺材 → 墓园 → 焚尸房 是通的；走过墓园之后，它才在链上有名字。
     await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
 
-    const turn = await submitPlayerTurn(handle.db, slug, "无名者", {
+    const result = await submitRouteCognition(handle.db, slug, "无名者", {
       routes: [{ from: "棺材", to: "焚尸房" }],
     });
-    expect(turn.ok).toBe(true);
+    expect(result.routes[0]?.ok).toBe(true);
 
     const recall = await recallMemory(handle, slug, "无名者");
     // 走过的中间站写名字；没到访的终点只有实体序号，真名只出现在标题里。
@@ -275,10 +279,10 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
       ),
     );
 
-    const turn = await submitPlayerTurn(handle.db, slug, "守烬人", {
+    const result = await submitRouteCognition(handle.db, slug, "守烬人", {
       routes: [{ from: "甲地", to: "乙地" }],
     });
-    expect(turn.ok).toBe(true);
+    expect(result.routes[0]?.ok).toBe(true);
 
     const recall = await recallMemory(handle, slug, "守烬人");
     expect(recall.at(-1)).toContain("从甲地到乙地：\n甲地 → 丙地 → 乙地（2 步）");
@@ -301,7 +305,9 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
       ),
     );
 
-    await submitPlayerTurn(handle.db, slug, "守烬人", { routes: [{ from: "甲地", to: "乙地" }] });
+    await submitRouteCognition(handle.db, slug, "守烬人", {
+      routes: [{ from: "甲地", to: "乙地" }],
+    });
 
     const recall = await recallMemory(handle, slug, "守烬人");
     const text = recall.at(-1) ?? "";
@@ -327,7 +333,9 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
       ),
     );
 
-    await submitPlayerTurn(handle.db, slug, "守烬人", { routes: [{ from: "甲地", to: "丙地" }] });
+    await submitRouteCognition(handle.db, slug, "守烬人", {
+      routes: [{ from: "甲地", to: "丙地" }],
+    });
 
     const recall = await recallMemory(handle, slug, "守烬人");
     const text = recall.at(-1) ?? "";
@@ -341,7 +349,9 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
       graphWorld("route-isolated.v1", ["甲地", "乙地", "丙地"], [{ from: 0, to: 1 }], 3),
     );
 
-    await submitPlayerTurn(handle.db, slug, "守烬人", { routes: [{ from: "甲地", to: "丙地" }] });
+    await submitRouteCognition(handle.db, slug, "守烬人", {
+      routes: [{ from: "甲地", to: "丙地" }],
+    });
 
     const recall = await recallMemory(handle, slug, "守烬人");
     expect(recall.at(-1)).toContain("从甲地到丙地：\n没有能走通的路");
@@ -362,7 +372,9 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
       ),
     );
 
-    await submitPlayerTurn(handle.db, slug, "守烬人", { routes: [{ from: "甲地", to: "乙地" }] });
+    await submitRouteCognition(handle.db, slug, "守烬人", {
+      routes: [{ from: "甲地", to: "乙地" }],
+    });
 
     const recall = await recallMemory(handle, slug, "守烬人");
     const text = recall.at(-1) ?? "";

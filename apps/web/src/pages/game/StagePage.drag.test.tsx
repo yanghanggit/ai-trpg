@@ -442,7 +442,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     expect(plan).toHaveBeenLastCalledWith(null);
   });
 
-  it("攒下了一趟：槽和胶囊挂着它，键上写这一趟与顺带的称呼", () => {
+  it("攒下了一趟：槽和胶囊挂着它，键上写这一趟", () => {
     renderGame("active", {
       order: orderOnMeInView(),
       play: { pending: false, onStep: vi.fn() },
@@ -454,17 +454,14 @@ describe("StagePage：拖自己的卡到门上", () => {
           name: "守夜塔",
           ref: "#4",
         },
-        identities: [{ target: "#2", name: "卡尔" }],
       }),
-      addIdentity: vi.fn(),
     });
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     expect(
       within(canvas).getByRole("button", { name: /联通点\s*塔门.*待出发/ }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /拾骨人伊莱 · 去 守夜塔/ })).toBeInTheDocument();
-    const key = screen.getByRole("button", { name: "拾骨人伊莱 · 去 守夜塔 · 记下 1 个称呼" });
+    const key = screen.getByRole("button", { name: "拾骨人伊莱 · 去 守夜塔" });
     expect(key.getAttribute("title")).toContain("从塔门出去");
   });
 });

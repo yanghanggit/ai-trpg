@@ -3,9 +3,7 @@ import type { StageActor } from "../actors/actorLabel";
 import Dialog from "./Dialog";
 
 /**
- * 改名：把这个人记成什么——认知只写给自己，对方的编号不变。
- *
- * 记下只是攒进这一回合的计划，不提交；交出去在右下那颗「推动」上。
+ * 改名：把这个人记成什么——认知只写给自己，对方的编号不变；记下即提交。
  */
 export default function RenameDialog({
   actor,

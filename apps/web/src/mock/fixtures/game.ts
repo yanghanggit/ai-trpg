@@ -177,7 +177,6 @@ export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
-    // 记名字用掉旅人这一回合：顺位与「已经走过一步」那一档一样。
     named: seatOrder("o-inn-named", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },

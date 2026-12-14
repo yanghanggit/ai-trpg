@@ -1,13 +1,8 @@
 /**
- * 玩家回合的请求形状：至多 1 个非对话动作 + 4 句对话，加上一批认知。
+ * 玩家回合的请求形状：至多 1 个非对话动作 + 4 句对话，不含认知。
  *
- * 与 `agent-game` 的子命令一一对应（`say` ↔ `player-say`，`identities` ↔ `player-recognize-identity`），
- * 所以路由 schema、HTTP 客户端与落账分派共用这一份定义，不各写一套。
- *
- * 认知不是动作：它不占行动名额，因此可以和动作同车走同一个回合。对话动作是单独一类额度，
- * 所以「说一句就走」是一个回合；额度与模型侧同源，都读 `kernel/limits`。
- *
- * 换装就是普通动作：与对话、认知同车，走的也是同一个回合落账。
+ * 与 `agent-game` 的子命令一一对应；换装就是普通动作，与对话同车走同一个回合落账。
+ * 认知（称呼与问路）走各自的直接写入口，不随回合提交。
  */
 
 import { z } from "zod";
@@ -119,37 +114,19 @@ export const playerActionBodySchema = playerActionSchema.superRefine((action, ct
 /** 一个回合最多提交的动作条数：两类额度相加。 */
 export const MAX_TURN_ACTIONS = MAX_NON_DIALOGUE_ACTIONS_PER_TURN + MAX_DIALOGUE_ACTIONS_PER_TURN;
 
-/** 认知：目标与舞台都按玩家视角写（真名、`#编号` 或 id），由引擎归一。 */
 export const playerTurnFields = {
   /** 有序动作列表：顺序即落账顺序，所以「走过去再说」与「说完再走」是两件事。 */
   actions: z.array(playerActionBodySchema).min(1).max(MAX_TURN_ACTIONS).optional(),
-  identities: z
-    .array(z.object({ target: text("target"), name: text("name") }))
-    .min(1)
-    .optional(),
-  routes: z
-    .array(z.object({ from: text("from").optional(), to: text("to") }))
-    .min(1)
-    .optional(),
 };
 
-/**
- * 回合整体的组合规则：至少一样内容；两类动作额度各自成立。
- *
- * 空回合不是这里的事：`/turns/pass` 才是「没有动作也没有认知」的那一回合。
- * 这两条都看的是整个回合（动作与认知都在请求里），所以挂在回合层而不是单条动作层。
- */
+/** 回合整体的组合规则：至少一条动作；两类动作额度各自成立。 */
 export function requireTurnContent(
-  turn: {
-    actions?: readonly { kind: ActionKind }[];
-    identities?: unknown[] | undefined;
-    routes?: unknown[] | undefined;
-  },
+  turn: { actions?: readonly { kind: ActionKind }[] },
   ctx: z.RefinementCtx,
 ): void {
   const actions = turn.actions ?? [];
-  if (actions.length === 0 && turn.identities === undefined && turn.routes === undefined) {
-    ctx.addIssue({ code: "custom", message: "需要一条动作或一批认知" });
+  if (actions.length === 0) {
+    ctx.addIssue({ code: "custom", message: "需要一条动作" });
     return;
   }
   const { dialogues, others } = countTurnActions(actions);
@@ -172,3 +149,17 @@ export function requireTurnContent(
 export const playerTurnSchema = z.object(playerTurnFields).superRefine(requireTurnContent);
 
 export type PlayerTurnRequest = z.infer<typeof playerTurnSchema>;
+
+/** 直接写称呼：目标按玩家视角写（真名、`#编号` 或 id），由引擎归一。 */
+export const playerIdentityCognitionSchema = z.object({
+  identities: z.array(z.object({ target: text("target"), name: text("name") })).min(1),
+});
+
+export type PlayerIdentityCognitionRequest = z.infer<typeof playerIdentityCognitionSchema>;
+
+/** 直接问路：起点与终点按玩家视角写舞台名，省略起点即调用时的当前舞台。 */
+export const playerRouteCognitionSchema = z.object({
+  routes: z.array(z.object({ from: text("from").optional(), to: text("to") })).min(1),
+});
+
+export type PlayerRouteCognitionRequest = z.infer<typeof playerRouteCognitionSchema>;

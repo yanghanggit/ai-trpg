@@ -11,6 +11,7 @@ export * from "./appearance";
 export * from "./appearance-jobs";
 export * from "./artifacts";
 export * from "./build";
+export * from "./cognition";
 export * from "./deaths";
 export * from "./effects";
 export * from "./games";

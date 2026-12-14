@@ -39,7 +39,7 @@ export type TurnSeat = {
  * 玩家席位就报错。编排规则在 `@ai-trpg/api-client`，端上只注入读法与「怎么跑」。
  */
 export type PlannedTurn = {
-  /** 这一回合攒下的东西：动作与称呼。 */
+  /** 这一回合攒下的动作。 */
   draft: TurnDraft;
   /** 换装草稿有净变化时走确认路径。 */
   wearChanged?: boolean;
@@ -96,7 +96,7 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
               .join("、")}`,
           );
         }
-        // 我的那一席：交出去的是草稿的整份读数（动作按序、称呼搭车）。
+        // 我的那一席：交出去的是草稿的动作。
         if (waiting.length > 0 && stageId !== undefined && stageName !== undefined) {
           const request = toRequest(draft ?? EMPTY_DRAFT, { wearChanged });
           const job =

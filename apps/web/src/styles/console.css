@@ -166,7 +166,7 @@
   line-height: 1;
 }
 
-/* 键上的字：一段一行，只在段间换行（「记下 1 个称呼」不被拆开）。 */
+/* 键上的字：一段一行，只在段间换行。 */
 .play-fab__label {
   position: relative;
   z-index: 1;

@@ -107,13 +107,19 @@ describe("StagePage：换装与提示", () => {
         equipment={{ ...equipmentFor(), changed: true }}
         order={orderOnMe()}
         play={{ pending: false, onStep: vi.fn() }}
-        draft={draftWith({ identities: [{ target: "#2", name: "掌柜" }] })}
+        draft={{
+          actions: [
+            {
+              key: "dialogue:say",
+              kind: "dialogue",
+              dialogue: { kind: "say", target: "#2", message: "别上楼" },
+            },
+          ],
+        }}
       />,
     );
 
-    expect(
-      screen.getByRole("button", { name: "无名旅人 · 换装 · 记下 1 个称呼" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "无名旅人 · 换装 · 说话" })).toBeInTheDocument();
   });
 
   it("规则拒绝落在画布上，可收掉；开着详情时不重复", () => {

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { draftWith, moveTo } from "../../test/turnDrafts";
 import {
-  addIdentity,
   EMPTY_DRAFT,
   planAnnounce,
   planDialogue,
@@ -48,25 +47,19 @@ describe("turnDraft", () => {
   });
 
   it("收回这一趟：别的计划不动", () => {
-    const draft = addIdentity(planMove(EMPTY_DRAFT, towerMove), "#2", "卡尔");
+    const draft = planDialogue(planMove(EMPTY_DRAFT, towerMove), {
+      kind: "say",
+      target: "#2",
+      message: "别上楼",
+    });
     const back = unplanMove(draft);
     expect(plannedMoveOf(back)).toBeNull();
-    expect(back.identities).toHaveLength(1);
+    expect(plannedDialoguesOf(back)).toHaveLength(1);
   });
 
-  it("同一个人的称呼再记一次是覆盖，不是两行", () => {
-    const once = addIdentity(EMPTY_DRAFT, "#2", "卡尔");
-    const twice = addIdentity(once, "#2", "收尸人");
-    expect(twice.identities).toEqual([{ target: "#2", name: "收尸人" }]);
-  });
-
-  it("撤销：动作与称呼按同一套 key 找", () => {
-    const draft = draftWith({
-      move: towerMove,
-      identities: [{ target: "#2", name: "卡尔" }],
-    });
+  it("撤销：动作按 key 找", () => {
+    const draft = draftWith({ move: towerMove });
     expect(removePlanned(draft, "move:st2").actions).toHaveLength(0);
-    expect(removePlanned(draft, "identity:#2").identities).toHaveLength(0);
     // 找不到的 key 不改变草稿。
     expect(removePlanned(draft, "move:st9")).toBe(draft);
   });
@@ -78,10 +71,10 @@ describe("turnDraft", () => {
     expect(twice.actions).toHaveLength(1);
     expect(plannedPickupOf(twice)?.item).toBe("火钳");
 
-    const withName = addIdentity(twice, "#2", "卡尔");
-    const back = unplanPickup(withName);
+    const withDialogue = planDialogue(twice, { kind: "say", target: "#2", message: "别动" });
+    const back = unplanPickup(withDialogue);
     expect(plannedPickupOf(back)).toBeNull();
-    expect(back.identities).toHaveLength(1);
+    expect(plannedDialoguesOf(back)).toHaveLength(1);
   });
 
   it("宣告只有一格：写第二次是改写，不是两行；顺序跟在已有的动作后面", () => {
@@ -98,15 +91,10 @@ describe("turnDraft", () => {
   });
 
   it("撤回宣告：别的计划不动", () => {
-    const draft = addIdentity(
-      planAnnounce(planMove(EMPTY_DRAFT, towerMove), "别上楼"),
-      "#2",
-      "卡尔",
-    );
+    const draft = planAnnounce(planMove(EMPTY_DRAFT, towerMove), "别上楼");
     const back = unplanAnnounce(draft);
     expect(plannedAnnounceOf(back)).toBeNull();
     expect(plannedMoveOf(back)?.stageId).toBe("st2");
-    expect(back.identities).toHaveLength(1);
     // 按 key 撤也认同一格。
     expect(removePlanned(draft, "announce").actions.map((action) => action.kind)).toEqual(["move"]);
   });
@@ -138,17 +126,13 @@ describe("turnDraft", () => {
   });
 
   it("撤一条只动那一条，整摞撤回只动那个人；别的计划原样留着", () => {
-    const draft = addIdentity(
-      planDialogue(
-        planDialogue(planMove(EMPTY_DRAFT, towerMove), {
-          kind: "say",
-          target: "#2",
-          message: "甲",
-        }),
-        { kind: "whisper", target: "#3", message: "乙" },
-      ),
-      "#2",
-      "卡尔",
+    const draft = planDialogue(
+      planDialogue(planMove(EMPTY_DRAFT, towerMove), {
+        kind: "say",
+        target: "#2",
+        message: "甲",
+      }),
+      { kind: "whisper", target: "#3", message: "乙" },
     );
     const one = unplanDialogue(draft, "say");
     expect(plannedDialoguesOf(one).map((entry) => entry.kind)).toEqual(["whisper"]);
@@ -157,7 +141,6 @@ describe("turnDraft", () => {
     expect(plannedDialoguesOf(unplanDialoguesAt(draft, "#2")).map((entry) => entry.kind)).toEqual([
       "whisper",
     ]);
-    expect(unplanDialoguesAt(draft, "#2").identities).toHaveLength(1);
     // 按 key 撤也认同一格。
     expect(removePlanned(draft, "dialogue:say").actions.map((action) => action.kind)).toEqual([
       "move",
@@ -184,13 +167,6 @@ describe("describePlan", () => {
     const plan = describePlan(draftWith({ move: towerMove }));
     expect(plan.parts).toEqual(["去 守夜塔"]);
     expect(plan.hint).toContain("结束本回合");
-  });
-
-  it("攒下的东西都在键上，不只报一项", () => {
-    const plan = describePlan(
-      draftWith({ move: towerMove, identities: [{ target: "#2", name: "卡尔" }] }),
-    );
-    expect(plan.parts).toEqual(["去 守夜塔", "记下 1 个称呼"]);
   });
 
   it("攒下的一次拾取：键上写拾哪一件", () => {
@@ -232,11 +208,11 @@ describe("describePlan", () => {
     expect(plan.parts).toEqual(["等待"]);
   });
 
-  it("换装草稿有净变化：键上先写换装，对话与称呼跟着同一回合走", () => {
-    const draft = draftWith({ identities: [{ target: "#2", name: "卡尔" }] });
+  it("换装草稿有净变化：键上先写换装，对话跟着同一回合走", () => {
+    const draft = planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "别上楼" });
     const plan = describePlan(draft, { wearChanged: true });
-    expect(plan.parts).toEqual(["换装", "记下 1 个称呼"]);
-    expect(plan.hint).toBe("换好这一身；称呼一起记下，结束本回合");
+    expect(plan.parts).toEqual(["换装", "说话"]);
+    expect(plan.hint).toBe("换好这一身；对这个人说一句，这一舞台上的人都听得见，结束本回合");
   });
 });
 
@@ -251,13 +227,10 @@ describe("toRequest", () => {
     });
   });
 
-  it("攒下的一趟按目的地提交，称呼搭车", () => {
-    const request = toRequest(
-      draftWith({ move: towerMove, identities: [{ target: "#2", name: "卡尔" }] }),
-    );
+  it("攒下的一趟按目的地提交", () => {
+    const request = toRequest(draftWith({ move: towerMove }));
     expect(request).toEqual({
       actions: [{ kind: "move", to: "st2", fromAnchor: "塔门" }],
-      identities: [{ target: "#2", name: "卡尔" }],
     });
   });
 
@@ -296,11 +269,7 @@ describe("toRequest", () => {
     ).toEqual({ actions: [{ kind: "wait" }] });
   });
 
-  it("确认换装草稿：不补 wait（换装动作由服务器生成），称呼照常搭车", () => {
-    const draft = draftWith({ identities: [{ target: "#2", name: "卡尔" }] });
-    expect(toRequest(draft, { wearChanged: true })).toEqual({
-      actions: [],
-      identities: [{ target: "#2", name: "卡尔" }],
-    });
+  it("确认换装草稿：不补 wait（换装动作由服务器生成）", () => {
+    expect(toRequest(EMPTY_DRAFT, { wearChanged: true })).toEqual({ actions: [] });
   });
 });

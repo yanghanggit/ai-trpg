@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import {
-  addIdentity as addIdentityTo,
   type DialogueKind,
   type DraftDialogue,
   type DraftMove,
@@ -36,8 +35,6 @@ export type TurnDraftStore = {
   retargetDialogues: (from: string, to: string) => void;
   /** 那个人身上那一摞整组撤回。 */
   unplanDialoguesAt: (target: string) => void;
-  /** 记下或覆盖一个人的称呼。 */
-  addIdentity: (target: string, name: string) => void;
   /** 清空这一份草稿：提交成功，或按「复位」放弃，都走它。 */
   reset: () => void;
 };
@@ -70,9 +67,6 @@ export function useTurnDraft(): TurnDraftStore {
   const unplanDialoguesAt = useCallback((target: string) => {
     setDraft((previous) => unplanDialoguesAtIn(previous, target));
   }, []);
-  const addIdentity = useCallback((target: string, name: string) => {
-    setDraft((previous) => addIdentityTo(previous, target, name));
-  }, []);
   const reset = useCallback(() => {
     setDraft(EMPTY_DRAFT);
   }, []);
@@ -86,7 +80,6 @@ export function useTurnDraft(): TurnDraftStore {
     unplanDialogue,
     retargetDialogues,
     unplanDialoguesAt,
-    addIdentity,
     reset,
   };
 }

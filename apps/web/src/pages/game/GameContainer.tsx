@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { describeApiError } from "../../api/describeApiError";
 import { useEnsureActionOrder } from "../../features/action-order/useActionOrder";
+import { submitIdentityCognition } from "../../features/cognition/api";
 import { useGameEventFeed } from "../../features/events/useGameEventFeed";
 import { useAvailableActions } from "../../features/games/useAvailableActions";
 import { useGameView } from "../../features/games/useGameView";
@@ -82,6 +83,7 @@ export default function GameContainer({ slug }: { slug: string }) {
   // 回合在别处跑完：整片重读，可用动作的候选也跟着变。
   const queryClient = useQueryClient();
   const wasRunning = useRef(false);
+  const [cognitionNote, setCognitionNote] = useState<string | null>(null);
   useEffect(() => {
     if (running !== null) {
       wasRunning.current = true;
@@ -143,7 +145,20 @@ export default function GameContainer({ slug }: { slug: string }) {
           equip: actionList.some((action) => action.kind === "equip"),
           unequip: actionList.some((action) => action.kind === "unequip"),
         };
-  const notice = noticeOf(play.note, running);
+  const notice = noticeOf(play.note ?? cognitionNote, running);
+
+  async function addIdentity(target: string, name: string) {
+    if (viewer === undefined) {
+      return;
+    }
+    setCognitionNote(null);
+    try {
+      await submitIdentityCognition(slug, viewer.name, target, name);
+      await queryClient.invalidateQueries({ queryKey: ["games", slug] });
+    } catch (error) {
+      setCognitionNote(describeApiError(error));
+    }
+  }
 
   return (
     <StagePage
@@ -186,7 +201,7 @@ export default function GameContainer({ slug }: { slug: string }) {
         retarget: draftStore.retargetDialogues,
         unplanAt: draftStore.unplanDialoguesAt,
       }}
-      addIdentity={draftStore.addIdentity}
+      addIdentity={(target, name) => void addIdentity(target, name)}
       roster={roster.data}
       revealNames={revealNames}
       npcFullInfo={npcFullInfo}

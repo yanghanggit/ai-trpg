@@ -15,7 +15,7 @@ import {
 
 /** 一份草稿的读数：页面只渲染这个。 */
 export type PlanView = {
-  /** 键上的短语，按段给：每段自成一行，段间用 `·` 连（`去 守夜塔` / `记下 1 个称呼`）。 */
+  /** 键上的短语，按段给：每段自成一行，段间用 `·` 连（`去 守夜塔` / `说话`）。 */
   parts: string[];
   /** 键上方悬停说明：按下去会发生什么。 */
   hint: string;
@@ -61,23 +61,13 @@ function hintOf(entry: DraftAction): string {
 
 /** 键上的字与悬停说明；换装净变化时服务器把它放在动作最前面。 */
 export function describePlan(draft: TurnDraft, options: { wearChanged?: boolean } = {}): PlanView {
-  const names = draft.identities.length;
-  const namePart = names === 0 ? null : `记下 ${names} 个称呼`;
   const wear = options.wearChanged === true;
   const actions = draft.actions.filter(submitted);
-  const parts = [
-    ...(wear ? ["换装"] : []),
-    ...actions.map(partOf),
-    ...(namePart === null ? [] : [namePart]),
-  ];
+  const parts = [...(wear ? ["换装"] : []), ...actions.map(partOf)];
   if (parts.length === 0) {
     return { parts: ["等待"], hint: "这一回合留在原地，账照记" };
   }
-  const doing = [
-    ...(wear ? ["换好这一身"] : []),
-    ...actions.map(hintOf),
-    ...(namePart === null ? [] : ["称呼一起记下"]),
-  ].join("；");
+  const doing = [...(wear ? ["换好这一身"] : []), ...actions.map(hintOf)].join("；");
   return { parts, hint: `${doing}，结束本回合` };
 }
 
@@ -103,10 +93,9 @@ function requestAction(action: DraftAction): PlayerAction {
   }
 }
 
-/** 一次提交的请求体：动作按落账顺序，称呼不占名额。 */
+/** 一次提交的请求体：动作按落账顺序。 */
 export type DraftRequest = {
   actions: PlayerAction[];
-  identities?: { target: string; name: string }[];
 };
 
 /** 草稿 → 请求体；空草稿补 `wait`，但确认换装时不补（换装动作由服务器生成）。 */
@@ -114,6 +103,5 @@ export function toRequest(draft: TurnDraft, options: { wearChanged?: boolean } =
   const actions = draft.actions.filter(submitted).map(requestAction);
   return {
     actions: actions.length === 0 && options.wearChanged !== true ? [{ kind: "wait" }] : actions,
-    ...(draft.identities.length === 0 ? {} : { identities: draft.identities }),
   };
 }

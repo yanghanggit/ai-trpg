@@ -1,15 +1,13 @@
 /**
  * 玩家接管与回合提交：与 `agent-game` 的 `player-*` 一一对应。
  *
- * 服务端只有一个回合入口（`POST /games/:game/actors/:actor/actions`），
- * `actions` 是这一回合的动作列表、`identities` / `routes` 是搭车的认知；命令行的参数形状保持不变，
- * 方便两条工作流互换。
+ * 动作命令提交一个回合作业；称呼与问路走各自的直接写入口，不随回合提交。
  */
 
 import type { Command, Option } from "commander";
 import { z } from "zod";
 import { EQUIPMENT_SLOTS } from "../../../game/kernel/types";
-import type { PlayerActionRequest, PlayerTurnRequest } from "../../../game/player/request";
+import type { PlayerActionRequest } from "../../../game/player/request";
 import {
   actorOption,
   actorRef,
@@ -20,7 +18,7 @@ import {
   optionalOption,
   requiredOption,
 } from "../../args";
-import { type CognitionFlags, cognitionFields, cognitionOptions, turnOf } from "../../player-turn";
+import { turnOf } from "../../player-turn";
 import { addApiCommand } from "../command";
 import { runJob } from "../jobs";
 
@@ -103,13 +101,11 @@ const recognizeInput = z.object({
 
 type PlayerSpec<T extends z.ZodType> = {
   command: string;
-  /** 动作种类；纯认知的命令没有动作。 */
-  kind?: PlayerActionRequest["kind"];
+  kind: PlayerActionRequest["kind"];
   summary: string;
   options: Option[];
   schema: T;
   body?: (input: z.infer<T>) => Record<string, unknown>;
-  cognition?: (input: z.infer<T>) => Pick<PlayerTurnRequest, "identities" | "routes">;
 };
 
 /** 提交一个回合：所有 `player-*` 共用的执行体；一次提交就是一个回合作业。 */
@@ -118,32 +114,25 @@ function actionCommand<T extends z.ZodType>(program: Command, spec: PlayerSpec<T
     name: spec.command,
     group: GROUP,
     summary: spec.summary,
-    options: [
-      ...spec.options,
-      ...cognitionOptions(),
-      optionalOption("--expected-version <n>", "执行开始时比对"),
-    ],
-    schema: spec.schema
-      .and(z.object(cognitionFields))
-      .and(z.object({ expectedVersion: z.coerce.number().int().min(0).optional() })),
+    options: [...spec.options, optionalOption("--expected-version <n>", "执行开始时比对")],
+    schema: spec.schema.and(
+      z.object({ expectedVersion: z.coerce.number().int().min(0).optional() }),
+    ),
     run: async (input, client) => {
       const parsed = input as z.infer<T> & {
         game: string;
         actor: string;
         expectedVersion?: number;
-      } & CognitionFlags;
+      };
       // 动作参数的合法形状由服务端的 zod 契约校验，CLI 只负责装包。
-      const action =
-        spec.kind === undefined
-          ? undefined
-          : ({ kind: spec.kind, ...spec.body?.(input) } as PlayerActionRequest);
+      const action = { kind: spec.kind, ...spec.body?.(input) } as PlayerActionRequest;
       return {
         job: await runJob(
           client,
           parsed.game,
           `/actors/${encodeURIComponent(parsed.actor)}/actions`,
           {
-            ...turnOf(parsed, action, spec.cognition?.(input)),
+            ...turnOf(action),
             ...(parsed.expectedVersion === undefined
               ? {}
               : { expectedVersion: parsed.expectedVersion }),
@@ -402,8 +391,9 @@ export function registerPlayerCommands(program: Command): void {
     }),
   });
 
-  actionCommand(program, {
-    command: "player-recognize-identity",
+  addApiCommand(program, {
+    name: "player-recognize-identity",
+    group: GROUP,
     summary: "把目标记成某个名字（只改自己的记忆，不占行动）",
     options: [
       gameOption(),
@@ -412,11 +402,17 @@ export function registerPlayerCommands(program: Command): void {
       requiredOption("--as <name>", "自己记下的名字"),
     ],
     schema: recognizeInput,
-    cognition: (input) => ({ identities: [{ target: input.target, name: input.as }] }),
+    run: async (input, client) =>
+      (await client.call({
+        method: "POST",
+        path: `/games/${encodeURIComponent(input.game)}/actors/${encodeURIComponent(input.actor)}/identities`,
+        body: { identities: [{ target: input.target, name: input.as }] },
+      })) as Record<string, unknown>,
   });
 
-  actionCommand(program, {
-    command: "ask-route",
+  addApiCommand(program, {
+    name: "ask-route",
+    group: GROUP,
     summary: "回忆从 A 到 B 怎么走（只写自己的认知，不占行动）",
     options: [
       gameOption(),
@@ -429,9 +425,14 @@ export function registerPlayerCommands(program: Command): void {
       from: z.string().trim().min(1).optional(),
       to: nonEmptyText("--to"),
     }),
-    cognition: (input) => ({
-      routes: [{ to: input.to, ...(input.from === undefined ? {} : { from: input.from }) }],
-    }),
+    run: async (input, client) =>
+      (await client.call({
+        method: "POST",
+        path: `/games/${encodeURIComponent(input.game)}/actors/${encodeURIComponent(input.actor)}/routes`,
+        body: {
+          routes: [{ to: input.to, ...(input.from === undefined ? {} : { from: input.from }) }],
+        },
+      })) as Record<string, unknown>,
   });
 
   addApiCommand(program, {

@@ -243,8 +243,8 @@ export default function StagePage({
   const receivingHand =
     seat.wornCard !== null || seat.announceMessage !== null || seat.dialogueCard !== null;
 
-  /** 改名也是这一回合的行动：同样等轮到自己。 */
-  const renameBlocked = offTurnNote;
+  /** 直接认知不占回合，什么时候都可以写。 */
+  const renameBlocked = null;
 
   const plan = describePlan(draft, { wearChanged });
   const moveBlocked =

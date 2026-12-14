@@ -1,5 +1,5 @@
 /**
- * 这一回合攒下的计划：与服务端请求体同构（动作按落账顺序，`identities[]` 是称呼，不占名额）。
+ * 这一回合攒下的计划：与服务端请求体同构（动作按落账顺序）。
  *
  * 加动作时在 `DraftAction` 加一个成员，再补 `turnPlan.ts` 的两个 switch。
  */
@@ -50,18 +50,11 @@ export type DraftAction =
 /** 宣告只有一格：键固定，改写是替换而不是追加。 */
 const ANNOUNCE_KEY = "announce";
 
-/** 一条称呼：`target` 是那个人的地址（`token`），不是名字。 */
-export type DraftIdentity = {
-  target: string;
-  name: string;
-};
-
 export type TurnDraft = {
   actions: DraftAction[];
-  identities: DraftIdentity[];
 };
 
-export const EMPTY_DRAFT: TurnDraft = { actions: [], identities: [] };
+export const EMPTY_DRAFT: TurnDraft = { actions: [] };
 
 export function plannedMoveOf(draft: TurnDraft): DraftMove | null {
   const action = draft.actions.find((entry) => entry.kind === "move");
@@ -197,23 +190,9 @@ export function unplanDialoguesAt(draft: TurnDraft, target: string): TurnDraft {
   return actions.length === draft.actions.length ? draft : { ...draft, actions };
 }
 
-/** 同一个人再记一次是覆盖，不是两行。 */
-export function addIdentity(draft: TurnDraft, target: string, name: string): TurnDraft {
-  return {
-    ...draft,
-    identities: [...draft.identities.filter((entry) => entry.target !== target), { target, name }],
-  };
-}
-
-/** 按 `key` 撤一项：动作与称呼共用一套。 */
+/** 按 `key` 撤一条动作。 */
 export function removePlanned(draft: TurnDraft, key: string): TurnDraft {
-  if (draft.actions.some((entry) => entry.key === key)) {
-    return { ...draft, actions: draft.actions.filter((entry) => entry.key !== key) };
-  }
-  const target = key.startsWith(IDENTITY_KEY_PREFIX) ? key.slice(IDENTITY_KEY_PREFIX.length) : null;
-  return target === null
-    ? draft
-    : { ...draft, identities: draft.identities.filter((entry) => entry.target !== target) };
+  return draft.actions.some((entry) => entry.key === key)
+    ? { ...draft, actions: draft.actions.filter((entry) => entry.key !== key) }
+    : draft;
 }
-
-export const IDENTITY_KEY_PREFIX = "identity:";

@@ -224,11 +224,7 @@ async function runAgentTurnJob(
  */
 function turnOf(payload: z.infer<typeof playerPayload>): PlayerTurnRequest {
   const actions = payload.actions ?? [];
-  return {
-    ...(actions.length === 0 ? {} : { actions: [...actions] }),
-    ...(payload.identities === undefined ? {} : { identities: payload.identities }),
-    ...(payload.routes === undefined ? {} : { routes: payload.routes }),
-  };
+  return actions.length === 0 ? {} : { actions: [...actions] };
 }
 
 async function runPlayerTurnJob(

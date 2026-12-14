@@ -301,7 +301,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
   });
 
-  it("玩家回合可以只带认知；空请求被拒", async () => {
+  it("认知走独立 POST：直接返回，不建作业、不推时钟", async () => {
     const slug = `${SLUG}-cognition`;
     const created = await app.inject({
       method: "POST",
@@ -319,33 +319,53 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
     expect(empty.statusCode).toBe(400);
 
-    const queued = await app.inject({
+    const before = await getGameState(handle.db, slug);
+    const named = await app.inject({
       method: "POST",
-      url: `/api/v1/games/${slug}/actors/无名旅人/actions`,
+      url: `/api/v1/games/${slug}/actors/无名旅人/identities`,
       headers: auth,
       payload: { identities: [{ target: "温娜", name: "老板娘" }] },
     });
-    expect(queued.statusCode).toBe(202);
-    const jobId = (queued.json() as { job: { jobId: string } }).job.jobId;
+    expect(named.statusCode).toBe(200);
+    expect(named.json()).toMatchObject({
+      identities: [
+        { handle: expect.stringMatching(/^#\d+$/), name: "老板娘", text: expect.any(String) },
+      ],
+      version: before.game.version + 1,
+    });
 
-    const worker = new JobWorker(
-      new JobStore(handle.db),
-      createJobRegistry({
-        db: () => handle.db,
-        services: () => ({ service: unusedService, inferenceService: unusedService }),
-      }),
-      { queues: [TURN_QUEUE, CORPSE_QUEUE] },
-    );
-    expect(await worker.runOnce()).toBe(1);
+    const recalled = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/actors/无名旅人/routes`,
+      headers: auth,
+      payload: { routes: [{ to: "灶房" }] },
+    });
+    expect(recalled.statusCode).toBe(200);
+    expect(recalled.json()).toMatchObject({
+      routes: [{ ok: true, text: expect.any(String), toStageId: expect.any(String) }],
+    });
 
-    const finished = await app.inject({
+    // 寻路失败也是认知结论：200 + ok:false。
+    const failed = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/actors/无名旅人/routes`,
+      headers: auth,
+      payload: { routes: [{ to: "根本没有这个地方" }] },
+    });
+    expect(failed.statusCode).toBe(200);
+    expect(failed.json()).toMatchObject({
+      routes: [{ ok: false, text: expect.stringContaining("无法寻路") }],
+    });
+
+    const after = await getGameState(handle.db, slug);
+    expect(after.game.clock).toBe(before.game.clock);
+    expect(after.messages.length).toBe(before.messages.length);
+    const jobs = await app.inject({
       method: "GET",
-      url: `/api/v1/games/${slug}/jobs/${jobId}`,
+      url: `/api/v1/games/${slug}/jobs?status=all`,
       headers: auth,
     });
-    expect(finished.json()).toMatchObject({
-      job: { status: "succeeded", result: { ok: true, actions: [] } },
-    });
+    expect((jobs.json() as { jobs: unknown[] }).jobs).toEqual([]);
   });
 
   it("运维不能以角色身份写入：接管与玩家动作都只属于局主", async () => {
@@ -366,6 +386,16 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         method: "POST" as const,
         url: `/api/v1/games/${slug}/actors/无名旅人/actions`,
         payload: { actions: [{ kind: "wait" }] },
+      },
+      {
+        method: "POST" as const,
+        url: `/api/v1/games/${slug}/actors/无名旅人/identities`,
+        payload: { identities: [{ target: "温娜", name: "老板娘" }] },
+      },
+      {
+        method: "POST" as const,
+        url: `/api/v1/games/${slug}/actors/无名旅人/routes`,
+        payload: { routes: [{ to: "灶房" }] },
       },
     ];
     for (const request of requests) {
@@ -530,14 +560,13 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(response.json()).toMatchObject({ error: "invalid_request" });
   });
 
-  it("换装与认知同车：作为普通回合入队（与 NPC 同形）", async () => {
+  it("换装作为普通回合动作入队（与 NPC 同形）", async () => {
     const response = await app.inject({
       method: "POST",
       url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/actions`,
       headers: auth,
       payload: {
         actions: [{ kind: "equip", item: "拾骨钩" }],
-        identities: [{ target: "奥德里克", name: "掘墓人" }],
       },
     });
     expect(response.statusCode).toBe(202);
@@ -575,9 +604,9 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       method: "POST",
       url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/wear-drafts/${draft.draftId}/confirm`,
       headers: auth,
-      payload: { identities: [{ target: "奥德里克", name: "掘墓人" }] },
+      payload: { actions: [{ kind: "wait" }] },
     });
-    // 没有净变化也没有动作、只有认知：仍然是一份普通回合，照常入队。
+    // 草稿没有净变化：带一条动作仍是一份普通回合，照常入队。
     expect(confirmed.statusCode).toBe(202);
     const confirmedJob = (confirmed.json() as { job: { jobId: string } }).job.jobId;
     await app.inject({

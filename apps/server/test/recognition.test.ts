@@ -14,7 +14,6 @@ import {
   getGameState,
   runAgentTurn,
   settleActorPlan,
-  submitPlayerTurn,
   takeActorControl,
 } from "../src/game";
 import { parseAnnounce } from "../src/game/actions/announce";
@@ -29,6 +28,7 @@ import { setActorConcealed } from "../src/game/persistence/actors";
 import { recordAppearance } from "../src/game/persistence/appearances";
 import { allocateEntitySeq } from "../src/game/persistence/entity-seq";
 import { insertSignature, switchCurrentSignature } from "../src/game/persistence/signatures";
+import { submitIdentityCognition } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { buildActorTurnInput } from "./actor-turn-input";
@@ -595,15 +595,15 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     await takeActorControl(handle.db, created.game.slug, "无名者");
     await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
 
-    const first = await submitPlayerTurn(handle.db, created.game.slug, "无名者", {
+    const first = await submitIdentityCognition(handle.db, created.game.slug, "无名者", {
       identities: [{ target: "奥德里克", name: "守墓人" }],
     });
-    expect(first.ok).toBe(true);
+    expect(first.identities).toHaveLength(1);
 
-    const second = await submitPlayerTurn(handle.db, created.game.slug, "无名者", {
+    const second = await submitIdentityCognition(handle.db, created.game.slug, "无名者", {
       identities: [{ target: "奥德里克", name: "灰衣人" }],
     });
-    expect(second.ok).toBe(true);
+    expect(second.identities).toHaveLength(1);
 
     const after = await getGameState(handle.db, created.game.slug);
     const nameless = after.world.stages
@@ -645,7 +645,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     ).rejects.toThrow(/找不到这个引用/);
   });
 
-  it("bumps the version for a name-only plan without adding a public message", async () => {
+  it("bumps the version for a direct name without adding a public message", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
       name: "认知版本测试局",
@@ -655,10 +655,10 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
 
     const before = await getGameState(handle.db, created.game.slug);
-    const turn = await submitPlayerTurn(handle.db, created.game.slug, "无名者", {
+    const turn = await submitIdentityCognition(handle.db, created.game.slug, "无名者", {
       identities: [{ target: "奥德里克", name: "灰衣人" }],
     });
-    expect(turn.ok).toBe(true);
+    expect(turn.version).toBe(before.game.version + 1);
 
     // 名字表在状态里，所以这是一次写：版本必须动，公共事件流不动。
     const after = await getGameState(handle.db, created.game.slug);

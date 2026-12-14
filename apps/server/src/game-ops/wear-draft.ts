@@ -93,8 +93,6 @@ export type WearDraftView = {
 /** 确认时同车的回合内容；换装动作由服务器按净差量生成。 */
 export type WearDraftConfirmTurn = {
   actions?: PlayerTurnRequest["actions"];
-  identities?: PlayerTurnRequest["identities"];
-  routes?: PlayerTurnRequest["routes"];
 };
 
 function withDraftEquipment(actor: ActorState, equipment: EquipmentSlots): ActorState {
@@ -283,21 +281,13 @@ function mergedWearTurn(
   turn: WearDraftConfirmTurn,
 ): PlayerTurnRequest {
   const wear = wearActionRequests(actor.equipment, draft.equipment, itemsOfActor(actor));
-  if (
-    wear.length === 0 &&
-    turn.actions === undefined &&
-    turn.identities === undefined &&
-    turn.routes === undefined
-  ) {
+  if (wear.length === 0 && turn.actions === undefined) {
     throw new GameError("invalid_action", "草稿没有改动，也没有别的行动");
   }
-  const merged = {
-    ...(wear.length === 0 && turn.actions === undefined
+  const merged =
+    wear.length === 0 && turn.actions === undefined
       ? {}
-      : { actions: [...wear, ...(turn.actions ?? [])] }),
-    ...(turn.identities === undefined ? {} : { identities: turn.identities }),
-    ...(turn.routes === undefined ? {} : { routes: turn.routes }),
-  };
+      : { actions: [...wear, ...(turn.actions ?? [])] };
   const parsed = playerTurnSchema.safeParse(merged);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];

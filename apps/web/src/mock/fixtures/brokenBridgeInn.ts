@@ -635,11 +635,7 @@ export const innFixtures = {
     knownWorld: worldOf([{ stageId: "st1", headcount: 3 }]),
   },
 
-  /**
-   * 记过称呼之后：卡面换成旅人自己的叫法，称呼账上多两条。
-   *
-   * 认知也是一个回合：时刻往前走一格，顺位那格已经勾上。
-   */
+  /** 记过称呼之后：卡面换成旅人自己的叫法，称呼账上多两条。 */
   named: {
     game: { ...game, version: 5 },
     messageCursor: 36,

@@ -54,10 +54,7 @@ export async function confirmWearDraftAndWait(
   const { job } = unwrap(
     await api.POST("/api/v1/games/{game}/actors/{actor}/wear-drafts/{draft}/confirm", {
       params: { path: { game, actor, draft } },
-      body: {
-        ...(turn.actions.length === 0 ? {} : { actions: turn.actions }),
-        ...(turn.identities === undefined ? {} : { identities: turn.identities }),
-      },
+      body: turn.actions.length === 0 ? {} : { actions: turn.actions },
     }),
   );
   return waitForJob(job, (jobId) => fetchTurnJob(game, jobId));

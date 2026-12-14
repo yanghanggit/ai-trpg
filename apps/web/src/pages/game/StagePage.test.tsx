@@ -160,7 +160,7 @@ describe("StagePage", () => {
     expect(screen.getByRole("dialog", { name: "旧骨哨" })).toBeInTheDocument();
   });
 
-  it("改名：记下只进这一回合的计划，提交的是编号，这一层随即关掉", () => {
+  it("改名：记下直接写自己的认知，提交的是编号，这一层随即关掉", () => {
     const add = vi.fn();
     renderGame("active", { addIdentity: add, order: orderOnMeInView() });
 
@@ -176,19 +176,27 @@ describe("StagePage", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "记下" }));
 
     expect(add).toHaveBeenCalledWith("#2", "卡尔");
-    // 不在这里提交：弹窗关掉，等「推动」那一下跟着回合走。
+    // 记下即直接提交，不占回合；弹窗关掉。
     expect(screen.queryByRole("dialog", { name: "改名" })).not.toBeInTheDocument();
   });
 
-  it("不是我的回合：键只讲下一位，我攒下的称呼不搭在这句话上", () => {
+  it("不是我的回合：键只讲下一位，我的草稿不搭在这句话上", () => {
     renderGame("active", {
-      draft: draftWith({ identities: [{ target: "#2", name: "卡尔" }] }),
+      draft: draftWith({
+        move: {
+          anchorKey: "tower-door",
+          stageId: "st2",
+          anchorLabel: "塔门",
+          name: "守夜塔",
+          ref: "#4",
+        },
+      }),
       order: orderAt(gameOrders["dark-fantasy:crow-grave"]?.graveyard, "a2"),
       play: { pending: false, onStep: vi.fn() },
     });
 
     expect(screen.getByRole("button", { name: "收尸人卡尔 行动" })).toBeInTheDocument();
-    // 主语是别人，我的账不挂在这颗键上（清单里才说得清是谁的）。
+    // 主语是别人，我的计划不挂在这颗键上（清单里才说得清是谁的）。
     expect(screen.queryByText(/已攒下/)).not.toBeInTheDocument();
   });
 

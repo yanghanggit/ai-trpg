@@ -1,4 +1,4 @@
-/** 玩家入口的回合：一批动作、一批认知，一次落账。不跑模型。 */
+/** 玩家入口的回合：一批动作，一次落账。不跑模型。 */
 
 import type { Database } from "../../db/pool";
 import { createTurnTrace, traceEvent } from "../../debug/trace";
@@ -15,7 +15,7 @@ import {
 } from "../agents/dialogue-audit";
 import { DialogueBlockedError, GameError } from "../errors";
 import { getGameStateSlice, readTurnDelivery } from "../game-state";
-import { addressLookupFor, handleOf, parseSignatureName } from "../kernel/addressing";
+import { addressLookupFor } from "../kernel/addressing";
 import type {
   ActorAction,
   ActorPlan,
@@ -23,14 +23,10 @@ import type {
   ActorTurnResult,
   EquipAction,
   GameStateSlice,
-  RouteFailure,
-  RouteQuery,
   StageState,
   UnequipAction,
 } from "../kernel/types";
-import { MEMORY_KINDS } from "../memory/kinds";
 import { isPlayerControlled } from "../persistence/actor-controls";
-import { resolveRouteQuestion } from "../route";
 import { type SettleActorPlanOptions, settleActorPlan } from "../settle-plan";
 import { auditPlannedDialogues } from "./audit";
 import {
@@ -132,33 +128,8 @@ export function wearActionOf(request: PlayerWearActionRequest): EquipAction | Un
   return parseUnequip({ itemNames: asList(request.item), slots: asList(request.slot) });
 }
 
-/** 认知按这条动作开始前的状态解析：与模型那边的计划同口径。 */
-function planOf(state: GameStateSlice, actor: ActorState, request: PlayerTurnRequest): ActorPlan {
-  const current = stageOfActor(state, actor.id);
-  const identities = (request.identities ?? []).map((item) => {
-    const target = findActorByRef(state, item.target);
-    return { handle: handleOf(target.signature.seq), name: parseSignatureName(item.name) };
-  });
-  const routes: RouteQuery[] = [];
-  const routeFailures: RouteFailure[] = [];
-  for (const question of request.routes ?? []) {
-    const resolution = resolveRouteQuestion(state, current, {
-      ...(question.from === undefined ? {} : { fromStageRef: question.from }),
-      toStageRef: question.to,
-    });
-    // 地名对不上也是一次回忆的结论：落成「无法寻路」的认知，而不是把整个回合判成失败。
-    if (resolution.ok) {
-      routes.push(resolution.query);
-    } else {
-      routeFailures.push(resolution.failure);
-    }
-  }
-  return {
-    actions: (request.actions ?? []).map((action) => actionOf(action)),
-    ...(identities.length === 0 ? {} : { identities }),
-    ...(routes.length === 0 ? {} : { routes }),
-    ...(routeFailures.length === 0 ? {} : { routeFailures }),
-  };
+function planOf(request: PlayerTurnRequest): ActorPlan {
+  return { actions: (request.actions ?? []).map((action) => actionOf(action)) };
 }
 
 /**
@@ -188,20 +159,6 @@ function normalizePlayerTargets(
   };
 }
 
-/** 没有动作的回合用认知类别做轨迹标签；顺序与落账顺序一致。 */
-function extraLabel(plan: ActorPlan): string {
-  if ((plan.identities?.length ?? 0) > 0) {
-    return MEMORY_KINDS.identityUpdate;
-  }
-  if ((plan.routes?.length ?? 0) > 0) {
-    return MEMORY_KINDS.routeRecall;
-  }
-  if ((plan.routeFailures?.length ?? 0) > 0) {
-    return MEMORY_KINDS.routeFailed;
-  }
-  return "empty_plan";
-}
-
 /** 玩家入口的依赖：结算的那份加上台词审核器。 */
 export type PlayerActionOptions = SettleActorPlanOptions & { judge?: DialogueJudge };
 
@@ -214,7 +171,7 @@ export async function submitPlayerTurn(
 ): Promise<ActorTurnResult> {
   const state = await getGameStateSlice(db, gameRef);
   const actor = findActorByRef(state, actorRef);
-  let plan = planOf(state, actor, request);
+  let plan = planOf(request);
 
   if (!(await isPlayerControlled(db, state.game.id, actor.id))) {
     throw new GameError("invalid_action", `actor 没有玩家端绑定: ${actor.name}`);
@@ -246,7 +203,7 @@ export async function submitPlayerTurn(
   const trace = options.trace ?? createTurnTrace({ game: state.game, turnKind: "player" });
   await traceEvent(trace, {
     event: "turn_start",
-    label: plan.actions[0]?.kind ?? extraLabel(plan),
+    label: plan.actions[0]?.kind ?? "empty_plan",
     actorId: actor.id,
     actorName: actor.name,
     stageId: stage.id,

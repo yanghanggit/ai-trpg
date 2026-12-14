@@ -48,6 +48,8 @@ import {
   listStoriesOp,
   memoryOp,
   nameLeaksOp,
+  playerIdentityCognitionSchema,
+  playerRouteCognitionSchema,
   playerTurnFields,
   playerWearActionSchema,
   readActionOrderOp,
@@ -69,6 +71,8 @@ import {
   requireTurnContent,
   restoreSnapshotOp,
   snapshotOp,
+  submitIdentityCognition,
+  submitRouteCognition,
   takeControlOp,
   toJobView,
 } from "../game-ops";
@@ -191,7 +195,7 @@ const stageTurnBody = z.object({
   ...turnVersionBody,
 });
 
-/** 玩家回合的入队形状：一批有序动作，可带认知，至少一样；空回合走 `/turns/pass`。 */
+/** 玩家回合的入队形状：一批有序动作；空回合走 `/turns/pass`。 */
 const playerTurnBody = z
   .object({
     ...playerTurnFields,
@@ -207,7 +211,7 @@ const wearDraftParams = actorParams.extend({
 const wearDraftCreateBody = z.object({ action: playerWearActionSchema.optional() });
 const wearDraftEditBody = z.object({ action: playerWearActionSchema });
 
-/** 确认草稿：只带同车的对话与认知，换装动作由服务器生成。 */
+/** 确认草稿：只带同车的对话，换装动作由服务器生成。 */
 const wearDraftConfirmBody = z.object({
   ...playerTurnFields,
   ...turnVersionBody,
@@ -231,6 +235,22 @@ const wearDraftViewSchema = z
     preview: wearDraftPreviewSchema,
   })
   .meta({ id: "WearDraft" });
+
+const identityCognitionResponse = z.object({
+  identities: z.array(z.object({ handle: z.string(), name: z.string(), text: z.string() })),
+  version: z.number(),
+});
+
+const routeCognitionResponse = z.object({
+  routes: z.array(
+    z.object({
+      ok: z.boolean(),
+      text: z.string(),
+      fromStageId: z.string().optional(),
+      toStageId: z.string().optional(),
+    }),
+  ),
+});
 
 const appearanceTurnBody = z.object({
   actors: z.array(z.string().trim().min(1)).min(1, "需要至少一个 actor 名"),
@@ -1015,12 +1035,12 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["actions"],
-          summary: "入队一个玩家回合：一批动作，可带一批认知",
+          summary: "入队一个玩家回合：一批动作",
           description:
             "一次提交就是一个回合：入队后立刻返回作业，落账与记账在作业里完成。" +
-            "`actions` 有序，顺序即落账顺序，每一支对应 `agent-game` 的一个 `player-*` 子命令；" +
-            "`identities` / `routes` 是认知，不占行动名额，可以和动作同车。" +
-            "换装也是普通动作：同一计划里的 `equip` / `unequip` 合占一个非对话名额，可与认知同车。",
+            "`actions` 有序，顺序即落账顺序，每一支对应 `agent-game` 的一个 `player-*` 子命令。" +
+            "换装也是普通动作：同一计划里的 `equip` / `unequip` 合占一个非对话名额。" +
+            "称呼与问路走各自的直接写入口，不随回合提交。",
           params: actorParams,
           body: playerTurnBody,
           response: { 202: z.object({ job: jobSchema }) },
@@ -1036,6 +1056,53 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           ...(expectedVersion === undefined ? {} : { expectedVersion }),
         });
         return reply.code(202).send({ job: toJobView(job) });
+      },
+    );
+
+    app.post(
+      "/games/:game/actors/:actor/identities",
+      {
+        schema: {
+          tags: ["actions"],
+          summary: "记下或覆盖称呼，直接返回",
+          description:
+            "只写自己的称呼认知，不占回合、不推进时刻、不写公共事件。" +
+            "目标按玩家视角写（真名、`#编号` 或 id）。",
+          params: actorParams,
+          body: playerIdentityCognitionSchema,
+          response: { 200: identityCognitionResponse },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameOwner(db(), request.params.game, user);
+        return submitIdentityCognition(
+          db(),
+          request.params.game,
+          request.params.actor,
+          request.body,
+        );
+      },
+    );
+
+    app.post(
+      "/games/:game/actors/:actor/routes",
+      {
+        schema: {
+          tags: ["actions"],
+          summary: "回忆路线，直接返回",
+          description:
+            "只写自己的路线认知，不占回合、不推进时刻、不写公共事件。" +
+            "地名对不上时仍返回 200，结论写进 `routes[].text` 并标 `ok: false`。",
+          params: actorParams,
+          body: playerRouteCognitionSchema,
+          response: { 200: routeCognitionResponse },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameOwner(db(), request.params.game, user);
+        return submitRouteCognition(db(), request.params.game, request.params.actor, request.body);
       },
     );
 
@@ -1122,7 +1189,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           tags: ["actions"],
           summary: "确认换装草稿：生成普通玩家回合并入队",
           description:
-            "按净差量并入普通玩家回合；同一计划里的穿与脱合占一个非对话名额，可与对话、认知同车。" +
+            "按净差量并入普通玩家回合；同一计划里的穿与脱合占一个非对话名额，可与对话同车。" +
             "入队成功才清掉草稿。",
           params: wearDraftParams,
           body: wearDraftConfirmBody,

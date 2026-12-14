@@ -18,7 +18,7 @@ const dialogueActions = [
 ];
 
 function draftWith(dialogues: TurnDraft["actions"]): TurnDraft {
-  return { actions: dialogues, identities: [] };
+  return { actions: dialogues };
 }
 
 function renderPage(draft?: TurnDraft) {

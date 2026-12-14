@@ -118,17 +118,14 @@ describe("useTurnPlay", () => {
     const { result } = harness(seat, {
       draft: draftWith({
         move: moveTo({ stageId: "st7" }),
-        identities: [{ target: "#2", name: "卡尔" }],
       }),
       onSubmitted,
     });
     act(() => result.current.step());
     await waitFor(() => expect(result.current.pending).toBe(false));
 
-    // 走动与改名同车：它不占动作名额。
     expect(submit).toHaveBeenCalledWith({
       actions: [{ kind: "move", to: "st7", fromAnchor: "塔门" }],
-      identities: [{ target: "#2", name: "卡尔" }],
     });
     expect(onSubmitted).toHaveBeenCalled();
     expect(advanceAfterPlayer).toHaveBeenCalledWith(
@@ -153,7 +150,7 @@ describe("useTurnPlay", () => {
     expect(submit).toHaveBeenCalledWith({ actions: [{ kind: "wait" }] });
   });
 
-  it("换装草稿有净变化：走确认路径，不补 wait，称呼与对话同车", async () => {
+  it("换装草稿有净变化：走确认路径，不补 wait", async () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],
@@ -161,17 +158,14 @@ describe("useTurnPlay", () => {
     });
     const submitWear = vi.fn().mockResolvedValue({ jobId: "j1", result: { needsStage: false } });
     const { result } = harness(seat, {
-      draft: draftWith({ identities: [{ target: "#2", name: "卡尔" }] }),
+      draft: EMPTY_DRAFT,
       wearChanged: true,
       submitWear,
     });
     act(() => result.current.step());
     await waitFor(() => expect(result.current.pending).toBe(false));
 
-    expect(submitWear).toHaveBeenCalledWith({
-      actions: [],
-      identities: [{ target: "#2", name: "卡尔" }],
-    });
+    expect(submitWear).toHaveBeenCalledWith({ actions: [] });
     expect(submit).not.toHaveBeenCalled();
   });
 

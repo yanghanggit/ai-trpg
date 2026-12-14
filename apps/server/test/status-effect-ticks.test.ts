@@ -16,7 +16,13 @@ import {
   tickActorStatusEffects,
 } from "../src/game";
 import type { StatusEffectInput } from "../src/game/kernel/status-effects";
-import { CORPSE_JOB, createActionOrderOp, passTurn, submitPlayerAction } from "../src/game-ops";
+import {
+  CORPSE_JOB,
+  createActionOrderOp,
+  passTurn,
+  submitIdentityCognition,
+  submitPlayerAction,
+} from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { silentService } from "./silent-service";
@@ -246,7 +252,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     expect(keeper?.statusEffects).toMatchObject([{ key: "poison", duration: 1 }]);
   });
 
-  it("玩家动作回合递减，玩家认知回合也递减", async () => {
+  it("玩家动作回合递减；直接认知不推进回合，不递减", async () => {
     const actionGame = await freshGame("状态效果玩家动作测试局", [
       { key: "poison", name: "中毒", content: "毒还在。", duration: 1 },
     ]);
@@ -264,7 +270,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
       .find((actor) => actor.id === actionGame.keeperId);
     expect(keeper?.statusEffects).toEqual([]);
 
-    const cognitionGame = await freshGame("状态效果认知回合测试局", [
+    const cognitionGame = await freshGame("状态效果直接认知测试局", [
       { key: "poison", name: "中毒", content: "毒还在。", duration: 1 },
     ]);
     await takeActorControl(handle.db, cognitionGame.slug, KEEPER);
@@ -275,18 +281,14 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     if (!target) {
       throw new Error("测试世界缺少认知目标");
     }
-    await submitPlayerAction(
-      handle.db,
-      cognitionGame.slug,
-      KEEPER,
-      { identities: [{ target: `#${target.signature.seq}`, name: "陌生人" }] },
-      { service: silentService, inferenceService: silentService },
-    );
+    await submitIdentityCognition(handle.db, cognitionGame.slug, KEEPER, {
+      identities: [{ target: `#${target.signature.seq}`, name: "陌生人" }],
+    });
     state = await getGameState(handle.db, cognitionGame.slug);
     keeper = state.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.id === cognitionGame.keeperId);
-    expect(keeper?.statusEffects).toEqual([]);
+    expect(keeper?.statusEffects).toHaveLength(1);
   });
 
   it("空回合的 DOT 打死 actor 时补死亡宣布并交给收尾作业", async () => {
