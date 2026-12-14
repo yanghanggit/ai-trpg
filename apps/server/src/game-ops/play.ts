@@ -41,13 +41,14 @@ import {
   takeActorControl,
 } from "../game";
 import { visitedStagesForActor } from "../game/actor-state";
-import { type AffixRequest, runAffixPhase } from "../game/agents/affixes";
+import { runAffixPhase } from "../game/agents/affixes";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
 import { handleOf } from "../game/kernel/addressing";
 import type {
   ActionOrderState,
   ActorPlan,
   ActorTurnResult,
+  AffixFollowUp,
   DeathReport,
   GameState,
   GameStateSlice,
@@ -269,7 +270,7 @@ export async function submitPlayerAction(
     dispatched = result.countedTurn;
     // 顺位那一格由落账层在同一次提交里勾掉（`settleActorPlan`），这里只补后续阶段。
     const settled = result.countedTurn
-      ? await settleAfterCommit(db, state.game.id, actor.id, result.affixRequests, services, trace)
+      ? await settleAfterCommit(db, state.game.id, actor.id, result.affixFollowUps, services, trace)
       : { effectsChangedAppearance: false };
     return {
       ...actorTurnOutput(result),
@@ -351,7 +352,7 @@ export async function settleAfterCommit(
   db: Database,
   gameId: string,
   actorId: string,
-  affixRequests: readonly AffixRequest[] | undefined,
+  affixFollowUps: readonly AffixFollowUp[] | undefined,
   services: AfterCommitServices,
   trace: TraceContext | undefined,
 ): Promise<{ status?: StatusEffectTickResult; effectsChangedAppearance: boolean }> {
@@ -368,7 +369,7 @@ export async function settleAfterCommit(
           ...(trace === undefined ? {} : { trace }),
           ...(services.logger === undefined ? {} : { logger: services.logger }),
         });
-  for (const request of affixRequests ?? []) {
+  for (const request of affixFollowUps ?? []) {
     await runAffixPhase(db, gameId, request, services.service, trace, services.logger);
   }
   return {
@@ -602,7 +603,7 @@ export async function advanceAgentTurns(
           db,
           game.id,
           actor.id,
-          result.affixRequests,
+          result.affixFollowUps,
           services,
           trace,
         );

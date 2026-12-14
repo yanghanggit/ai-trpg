@@ -92,6 +92,28 @@ describe("分层依赖", () => {
     expect(forbiddenImports("cli/agent-api", ["game-ops", "routes"])).toEqual([]);
   });
 
+  it("kernel 不 import 游戏模块（两个零依赖常量除外）", () => {
+    const ZERO_DEP = new Set(["game/errors", "game/memory/kinds"]);
+    const offenders = listTsFiles("game/kernel").flatMap((relative) =>
+      importsOf(relative).flatMap((specifier) => {
+        if (!specifier.startsWith(".")) {
+          return specifier.startsWith("@ai-trpg/") ? [] : [`${relative} → ${specifier}`];
+        }
+        const resolved = resolveImport(relative, specifier);
+        if (
+          resolved === undefined ||
+          pointsInto(resolved, "game/kernel") ||
+          ZERO_DEP.has(resolved)
+        ) {
+          return [];
+        }
+        return [`${relative} → ${specifier}`];
+      }),
+    );
+
+    expect(offenders).toEqual([]);
+  });
+
   it("agent:game 不依赖 HTTP 客户端", () => {
     expect(forbiddenImports("cli/agent-game", ["cli/agent-api", "routes"])).toEqual([]);
   });

@@ -9,6 +9,7 @@ import { getGameStateSlice } from "../../game-state";
 import { findTextLeaks, NAME_MARKER_PATTERN } from "../../kernel/addressing";
 import { agentAffixes } from "../../kernel/affixes";
 import { MAX_AFFIX_WITNESSES } from "../../kernel/limits";
+import type { AffixFollowUp, AffixTargetOutcome } from "../../kernel/types";
 import { isAlive, stageAddressLookup } from "../../lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
@@ -22,7 +23,6 @@ import {
   applySettlement,
   buildActorSnapshot,
   resolveRules,
-  type SettlementHitResult,
   settleAdditionalDamage,
   type WitnessTarget,
 } from "../../settlement";
@@ -31,7 +31,7 @@ import { hasOnlyKnownPlaceholders } from "../../world-definition/item-schema";
 import { buildAffixPrompt, buildAffixSystemPrompt } from "./prompt";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 import { buildAffixTools } from "./tools";
-import type { AffixOperation, AffixRequest } from "./types";
+import type { AffixOperation } from "./types";
 
 /** 一次词缀判定的结果；只有 `applied` 才需要落账。 */
 type AffixEvaluation =
@@ -41,9 +41,9 @@ type AffixEvaluation =
 
 /** 按角色对齐静态结果：多目标不靠顺序，只认 actorId。 */
 function findOutcome(
-  outcomes: readonly SettlementHitResult[],
+  outcomes: readonly AffixTargetOutcome[],
   actorId: string,
-): { outcome?: SettlementHitResult } {
+): { outcome?: AffixTargetOutcome } {
   const outcome = outcomes.find((candidate) => candidate.actorId === actorId);
   return outcome ? { outcome } : {};
 }
@@ -58,7 +58,7 @@ type EvaluatedAffix = {
 async function evaluateAffix(
   db: Database,
   gameId: string,
-  request: AffixRequest,
+  request: AffixFollowUp,
   service: ChatCompletionService | undefined,
   trace?: TraceContext,
 ): Promise<EvaluatedAffix> {
@@ -128,8 +128,7 @@ async function evaluateAffix(
       trigger: request.trigger,
       affixes,
       defaultFeedback: request.defaultFeedback,
-      ...(request.settlement ? { settlement: request.settlement } : {}),
-      ...(request.outcomes ? { outcomes: request.outcomes } : {}),
+      ...(request.staticSummary ? { staticSummary: request.staticSummary } : {}),
       terminalToolName: tools.submitAffix.function.name,
       stageName: stage.name,
       targets: targets.map((target) => {
@@ -140,7 +139,7 @@ async function evaluateAffix(
           appearance: target.appearance.text,
           block: readout.stats.block,
           hp: `${target.hp}/${readout.stats.maxHp}`,
-          ...(request.outcomes ? findOutcome(request.outcomes, target.id) : {}),
+          ...(request.targetOutcomes ? findOutcome(request.targetOutcomes, target.id) : {}),
         };
       }),
     }),
@@ -288,7 +287,7 @@ async function evaluateAffix(
 async function settleAffix(
   db: Database,
   gameId: string,
-  request: AffixRequest,
+  request: AffixFollowUp,
   operations: readonly AffixOperation[],
   trace?: TraceContext,
 ): Promise<{ damage: number; witnesses: number }> {
@@ -483,7 +482,7 @@ async function resolveWitnessActor(
 export async function runAffixPhase(
   db: Database,
   gameId: string,
-  request: AffixRequest,
+  request: AffixFollowUp,
   service: ChatCompletionService | undefined,
   trace?: TraceContext,
   logger?: Logger,

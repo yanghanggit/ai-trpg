@@ -23,7 +23,10 @@ import type {
 } from "./inputs";
 import { submitPlayerTurn } from "./turn";
 
-/** 玩家入口的动作表：每种动作一条糖，只把服务层输入拼成请求形状。 */
+/** 玩家入口的动作表：每种动作一条糖，只把服务层输入拼成请求形状。
+ *
+ * 它们只落账；词缀、效果结算、外观与死亡宣布归 `game-ops`（`submitPlayerAction`）。
+ */
 
 export async function playerSay(
   db: Database,

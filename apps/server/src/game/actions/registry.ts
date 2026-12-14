@@ -1,12 +1,18 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import type { ActorTurnContext } from "../agents/actor-turn/context";
-import type { AffixRequest } from "../agents/affixes";
 import { GameError } from "../errors";
 import type { AddressLookup } from "../kernel/addressing";
 import { assertNoSystemReference } from "../kernel/addressing";
 import { agentAffixes } from "../kernel/affixes";
-import type { ActionKind, ActorAction, AffixTrigger, AffixTriggers } from "../kernel/types";
+import type {
+  ActionKind,
+  ActorAction,
+  AffixFollowUp,
+  AffixStaticSummary,
+  AffixTrigger,
+  AffixTriggers,
+} from "../kernel/types";
 import type {
   ActorRow,
   ActorWithStageRow,
@@ -83,7 +89,7 @@ export type ActionResult = {
   affectsAppearance?: boolean;
 };
 
-export type AffixRequestInput = {
+export type AffixFollowUpInput = {
   actorId: string;
   defaultFeedback: string;
   settlement?: SettlementOutcome;
@@ -109,10 +115,10 @@ export type ActorActionSpec<K extends ActionKind = ActionKind> = {
   /** 自动现身时是否另补一条舞台可见的现身事件；动作自身写给舞台时省略。 */
   revealEvent?: boolean;
   /** 要不要把静态结果交给推理端补词缀；不实现就是不补。 */
-  affixRequest?: (
+  affixFollowUp?: (
     resolved: Extract<ResolvedAction, { kind: K }>,
-    input: AffixRequestInput,
-  ) => AffixRequest | null;
+    input: AffixFollowUpInput,
+  ) => AffixFollowUp | null;
   /**
    * 这次落账之后要不要跑一个舞台回合；省略为需要。
    *
@@ -306,8 +312,8 @@ export const ACTOR_ACTIONS = {
         context.rules,
         context.trace,
       ),
-    affixRequest: (resolved, input) =>
-      itemAffixRequest("strike", resolved.item, { targetActorIds: [resolved.target.id] }, input),
+    affixFollowUp: (resolved, input) =>
+      itemAffixFollowUp("strike", resolved.item, [resolved.target.id], input),
   },
   cleave: {
     // 只有真的造成伤害才需要舞台表达；未命中不留下环境后果。
@@ -337,11 +343,11 @@ export const ACTOR_ACTIONS = {
         context.trace,
       ),
     // 目标是名单：单体的 strike 传一项，横扫把每个被扫到的人都交出去。
-    affixRequest: (resolved, input) =>
-      itemAffixRequest(
+    affixFollowUp: (resolved, input) =>
+      itemAffixFollowUp(
         "cleave",
         resolved.item,
-        { targetActorIds: resolved.targets.map((target) => target.id) },
+        resolved.targets.map((target) => target.id),
         input,
       ),
   },
@@ -513,15 +519,11 @@ export const ACTOR_ACTIONS = {
       ),
     // 授权来自道具而非角色天赋：玩家入口绕过工具列表，不可用时要说明原因。
     blockedReason: (actorName) => `${actorName}没有可用的道具：use 需要一件声明了使用词缀的道具`,
-    affixRequest: (resolved, input) =>
-      itemAffixRequest(
+    affixFollowUp: (resolved, input) =>
+      itemAffixFollowUp(
         "use",
         resolved.transferItem,
-        {
-          ...(resolved.target ? { targetActorIds: [resolved.target.id] } : {}),
-          ...(resolved.targetStage ? { targetStageId: resolved.targetStage.id } : {}),
-          ...(resolved.targetAnchor !== undefined ? { targetAnchor: resolved.targetAnchor } : {}),
-        },
+        resolved.target ? [resolved.target.id] : undefined,
         input,
       ),
   },
@@ -547,8 +549,8 @@ export const ACTOR_ACTIONS = {
         context.rules,
         context.trace,
       ),
-    affixRequest: (resolved, input) =>
-      itemAffixRequest("fit", resolved.transferItem, { targetAnchor: resolved.anchorLabel }, input),
+    affixFollowUp: (resolved, input) =>
+      itemAffixFollowUp("fit", resolved.transferItem, undefined, input),
   },
   equip: {
     needsStage: false,
@@ -570,24 +572,17 @@ export const ACTOR_ACTIONS = {
   },
 } satisfies { [K in ActionKind]: ActorActionSpec<K> };
 
-/** 词缀请求的目标：角色、舞台或锚点，按动作各自给得出哪个填哪个。 */
-type AffixTargetRefs = {
-  targetActorIds?: readonly string[];
-  targetStageId?: string;
-  targetAnchor?: string;
-};
-
 /**
  * 道具触发的动作要不要交给推理端补词缀：有 agent 词缀才交。
  *
  * 每个带道具的触发共用这一份判断，目标由调用方给（单体一项，多目标一份名单）。
  */
-function itemAffixRequest(
+function itemAffixFollowUp(
   trigger: AffixTrigger,
   item: { id: string; affixes: AffixTriggers },
-  target: AffixTargetRefs,
-  input: AffixRequestInput,
-): AffixRequest | null {
+  targetActorIds: readonly string[] | undefined,
+  input: AffixFollowUpInput,
+): AffixFollowUp | null {
   if (agentAffixes(item, trigger).length === 0) {
     return null;
   }
@@ -595,10 +590,18 @@ function itemAffixRequest(
     actorId: input.actorId,
     itemId: item.id,
     trigger,
-    ...target,
+    ...(targetActorIds === undefined ? {} : { targetActorIds }),
     defaultFeedback: input.defaultFeedback,
-    ...(input.settlement ? { settlement: input.settlement } : {}),
-    ...(input.outcomes ? { outcomes: input.outcomes } : {}),
+    ...(input.settlement ? { staticSummary: staticSummaryOf(input.settlement) } : {}),
+    ...(input.outcomes ? { targetOutcomes: input.outcomes } : {}),
+  };
+}
+
+function staticSummaryOf(settlement: SettlementOutcome): AffixStaticSummary {
+  return {
+    lines: settlement.rendered,
+    hasDamage: settlement.hasDamageOps,
+    intendedDamage: settlement.intended,
   };
 }
 

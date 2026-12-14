@@ -47,7 +47,7 @@
 
 `game/` 分两层：世界面的各类都在 `game/agents/`（`bypass/` 是旁路共用的推理回路，跟着一起）；框架工具与其余模块平铺在 `game/` 根与 `game/kernel/`。
 
-- `game/kernel/`：零 I/O 的内容形状与文本渲染——`types.ts`、`limits.ts`、`addressing/`（谁能叫出谁）、`observation-text/`（观察文本）、`affixes.ts`（词缀形状归一）。属性块与玩法规则在 `@ai-trpg/engine`，由服务端与未来的客户端预览共用。除 `errors.ts` 与 `memory/kinds.ts` 两个零依赖常量外，它不 import 任何游戏模块，唯一例外是一处 `import type`（`ActorTurnResult` 带 `AffixRequest`），运行时仍零依赖；玩法与 agent 都可以依赖它。
+- `game/kernel/`：零 I/O 的内容形状与文本渲染——`types.ts`、`limits.ts`、`addressing/`（谁能叫出谁）、`observation-text/`（观察文本）、`affixes.ts`（词缀形状归一）。属性块与玩法规则在 `@ai-trpg/engine`，由服务端与未来的客户端预览共用。除 `errors.ts` 与 `memory/kinds.ts` 两个零依赖常量外，它不 import 任何游戏模块，`import type` 也一样——这条由测试守着；玩法与 agent 都可以依赖它。
 - `game/` 根：动作与回合落账（`actions` / `settle-plan`）、一次命中动作的结算（`settlement`，快照 → 判定 → 落账 → 见证）、数值口径（`engine/rules` 管规则槽，`values` 管现值聚合、属性换算与顺位口径）、状态投影（`actor-state` / `stage-state` / `item-state`）、观察（`observations`）、死亡宣布（`deaths`）、读侧与寻址（`lookup` / `client-view` / `route`）、持久化与装配（`persistence` / `memory` / `game-state` / `create-game`）、内容校验（`world-definition`）、玩家端入口与调试接管（`player`）、框架工具（`name-audit`）。
 
 目录名回答「哪一类」，不回答「属于哪个主题」：`engine/rules` / `values` 全是纯函数、`settlement` 全是构造与落账，两者之间没有上下位关系，所以平级。

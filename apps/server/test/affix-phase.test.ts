@@ -7,8 +7,8 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { readTurn, type TraceContext } from "../src/debug/trace";
-import { createGame } from "../src/game";
-import { type AffixRequest, runAffixPhase } from "../src/game/agents/affixes";
+import { type AffixFollowUp, createGame } from "../src/game";
+import { runAffixPhase } from "../src/game/agents/affixes";
 import { DEMO_USER } from "../src/identity";
 import type { ChatCompletionService } from "../src/llm";
 import { TEST_WORLD } from "./test-world";
@@ -23,7 +23,7 @@ const trace: TraceContext = {
 };
 
 /** 词缀阶段的输入只要形状正确；这条测试不落到任何道具上。 */
-const REQUEST: AffixRequest = {
+const FOLLOW_UP: AffixFollowUp = {
   actorId: "00000000-0000-4000-8000-000000000001",
   itemId: "00000000-0000-4000-8000-000000000002",
   trigger: "strike",
@@ -75,7 +75,7 @@ describe.skipIf(!testDatabaseUrl)("词缀阶段的兜底", () => {
       world: TEST_WORLD,
     });
 
-    await runAffixPhase(handle.db, created.game.slug, REQUEST, undefined, trace);
+    await runAffixPhase(handle.db, created.game.slug, FOLLOW_UP, undefined, trace);
 
     const phase = await lastPhase();
     expect(phase?.status).toBe("skipped");
@@ -90,7 +90,7 @@ describe.skipIf(!testDatabaseUrl)("词缀阶段的兜底", () => {
     });
 
     await expect(
-      runAffixPhase(handle.db, "不存在的局", REQUEST, UNREACHABLE_SERVICE, trace),
+      runAffixPhase(handle.db, "不存在的局", FOLLOW_UP, UNREACHABLE_SERVICE, trace),
     ).resolves.toBeUndefined();
 
     const failed = await lastPhase();
@@ -98,7 +98,7 @@ describe.skipIf(!testDatabaseUrl)("词缀阶段的兜底", () => {
     expect(failed?.detail).toMatchObject({ reason: expect.stringContaining("游戏不存在") });
 
     // 前一件失败不改变后一件的结果。
-    await runAffixPhase(handle.db, created.game.slug, REQUEST, undefined, trace);
+    await runAffixPhase(handle.db, created.game.slug, FOLLOW_UP, undefined, trace);
     expect((await lastPhase())?.status).toBe("skipped");
   });
 });

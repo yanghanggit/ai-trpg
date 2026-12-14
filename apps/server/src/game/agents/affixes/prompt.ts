@@ -1,7 +1,6 @@
 import { STAT_KEYS, STAT_LABELS, type Stats } from "@ai-trpg/engine/stats";
 import type { AffixTrigger } from "../../kernel/affixes";
-import type { Affix, WorldState } from "../../kernel/types";
-import type { SettlementHitResult, SettlementOutcome } from "../../settlement";
+import type { Affix, AffixStaticSummary, AffixTargetOutcome, WorldState } from "../../kernel/types";
 import { worldFunctionPrompt } from "../../world-function";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 
@@ -24,7 +23,7 @@ export type AffixTargetFacts = {
   appearance?: string;
   block?: number;
   hp?: string;
-  outcome?: SettlementHitResult;
+  outcome?: AffixTargetOutcome;
 };
 
 /** 名单里的一行：名字 + 这个角色自己的事实。 */
@@ -55,19 +54,19 @@ export function buildAffixPrompt(input: {
   trigger: AffixTrigger;
   affixes: readonly Affix[];
   defaultFeedback: string;
-  settlement?: SettlementOutcome;
+  staticSummary?: AffixStaticSummary;
   /** 这次动作作用到的角色；每一项带自己的静态实际结果。 */
   targets?: readonly AffixTargetFacts[];
   terminalToolName: string;
   stageName: string;
 }): string {
   const staticFacts =
-    input.settlement === undefined
+    input.staticSummary === undefined
       ? "无（本次没有静态词缀）"
       : [
-          ...input.settlement.rendered.map((line) => `- ${line}`),
-          input.settlement.hasDamageOps
-            ? `静态伤害合计：${input.settlement.intended}（每个目标各自减防，实际结果见目标行）`
+          ...input.staticSummary.lines.map((line) => `- ${line}`),
+          input.staticSummary.hasDamage
+            ? `静态伤害合计：${input.staticSummary.intendedDamage}（每个目标各自减防，实际结果见目标行）`
             : "静态词缀没有造成伤害",
         ].join("\n");
 

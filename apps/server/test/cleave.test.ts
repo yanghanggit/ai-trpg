@@ -206,7 +206,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
       handle.db,
       created.game.id,
       keeperId,
-      result.affixRequests,
+      result.affixFollowUps,
       { service: new CleaveAffixService() },
       undefined,
     );

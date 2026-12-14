@@ -313,6 +313,6 @@ export async function submitPlayerTurn(
         }),
     ...(result.killed === undefined ? {} : { killed: result.killed }),
     ...(result.appearanceDue === undefined ? {} : { appearanceDue: result.appearanceDue }),
-    ...(result.affixRequests === undefined ? {} : { affixRequests: result.affixRequests }),
+    ...(result.affixFollowUps === undefined ? {} : { affixFollowUps: result.affixFollowUps }),
   };
 }

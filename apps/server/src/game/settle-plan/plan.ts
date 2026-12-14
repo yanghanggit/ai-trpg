@@ -6,7 +6,6 @@ import { recordActorTurn } from "../action-order";
 import { countTurnActions, WEAR_ACTION_KINDS } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";
-import type { AffixRequest } from "../agents/affixes";
 import { GameError } from "../errors";
 import { type AddressLookup, sanitizeActorFacingText } from "../kernel/addressing";
 import {
@@ -14,7 +13,7 @@ import {
   MAX_DIALOGUE_ACTIONS_PER_TURN,
   MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
 } from "../kernel/limits";
-import type { ActorPlan, CommunicationKind, DeathTrigger } from "../kernel/types";
+import type { ActorPlan, AffixFollowUp, CommunicationKind, DeathTrigger } from "../kernel/types";
 import { isAlive, listStageActorRefs, stageAddressLookup } from "../lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../memory";
 import { MEMORY_KINDS } from "../memory/kinds";
@@ -122,7 +121,7 @@ export async function settlePlan(
   options: { countsAsTurn?: boolean } = {},
 ): Promise<PlanSettlement> {
   const countsAsTurn = options.countsAsTurn ?? true;
-  const affixRequests: AffixRequest[] = [];
+  const affixFollowUps: AffixFollowUp[] = [];
   let actorName: string | undefined;
   const result: SettlePlanResult = await db.transaction(async (tx) => {
     const [game] = await tx.select().from(games).where(eq(games.id, gameId)).limit(1).for("update");
@@ -334,15 +333,15 @@ export async function settlePlan(
           ? {}
           : { affectsAppearance: result.affectsAppearance }),
       });
-      const affixRequest = spec.affixRequest?.(action, {
+      const affixFollowUp = spec.affixFollowUp?.(action, {
         actorId: actorRow.actor.id,
         // 提示词自己排「动作结果」段，交进去的是句子，不带记忆标题。
         defaultFeedback: result.feedback,
         ...(result.settlement ? { settlement: result.settlement } : {}),
         ...(result.outcomes ? { outcomes: result.outcomes } : {}),
       });
-      if (affixRequest) {
-        affixRequests.push(affixRequest);
+      if (affixFollowUp) {
+        affixFollowUps.push(affixFollowUp);
       }
       const dialogue = dialogueFeedbackMetadata(action);
       pendingMemory.push({
@@ -451,7 +450,7 @@ export async function settlePlan(
 
     return {
       ok: true,
-      affixRequests,
+      affixFollowUps,
       applied,
       needsStage,
       stage: expressStage,

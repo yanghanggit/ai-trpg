@@ -1,6 +1,5 @@
 import type { GameplayRules } from "@ai-trpg/engine/rules";
 import type { Stats } from "@ai-trpg/engine/stats";
-import type { AffixRequest } from "../agents/affixes";
 import type { MessagePayload } from "./message-payload";
 import type { StatusEffect, StatusEffectInput } from "./status-effects";
 
@@ -186,6 +185,35 @@ export type HitAction = AffixTrigger | "brawl";
 
 /** 道具按触发舞台声明的词缀；空列表等于该触发不可用。 */
 export type AffixTriggers = Partial<Record<AffixTrigger, readonly Affix[]>>;
+
+/** 静态阶段交给词缀判定的结果：只有渲染后的文本与每个目标两个数。 */
+export type AffixStaticSummary = {
+  /** 静态词缀逐条渲染后的文本。 */
+  lines: readonly string[];
+  hasDamage: boolean;
+  /** 静态伤害合计（减防前）。 */
+  intendedDamage: number;
+};
+
+export type AffixTargetOutcome = {
+  actorId: string;
+  dealtDamage: number;
+  targetDied: boolean;
+};
+
+/** 落账之后该补一次词缀判定：哪个动作、什么触发、静态阶段已经造成了什么。 */
+export type AffixFollowUp = {
+  actorId: string;
+  itemId: string;
+  trigger: AffixTrigger;
+  /** 这次动作作用到的角色；单体动作一项，多目标一份名单。 */
+  targetActorIds?: readonly string[];
+  defaultFeedback: string;
+  /** 没有静态词缀时省略。 */
+  staticSummary?: AffixStaticSummary;
+  /** 每个目标的静态实际结果；没有命中时省略。 */
+  targetOutcomes?: readonly AffixTargetOutcome[];
+};
 
 export type SayAction = {
   kind: "say";
@@ -984,8 +1012,8 @@ export type ActorTurnResult = TurnDelivery & {
   killed?: readonly DeathTrigger[];
   /** 这一回合之后该重算外观；渲染与失败处理归编排层。 */
   appearanceDue?: boolean;
-  /** 这一回合的词缀补充效果；跑哪一份、失败怎么记归编排层。 */
-  affixRequests?: readonly AffixRequest[];
+  /** 这一回合要补的词缀判定；跑哪一份、失败怎么记归编排层。 */
+  affixFollowUps?: readonly AffixFollowUp[];
 };
 
 /** 本次回合打死的目标：登记尸体任务时用它还原触发动作与致死方式。 */

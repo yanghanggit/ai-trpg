@@ -1,7 +1,7 @@
 import type { TraceContext } from "../../debug/trace";
 import type { WearOutcome } from "../actions/wear";
-import type { AffixRequest } from "../agents/affixes";
 import type {
+  AffixFollowUp,
   AnnounceAction,
   BrawlAction,
   CallAction,
@@ -255,7 +255,7 @@ export type SettlePlanResult = {
   rejection?: string;
   /** 拒绝类别，与写入 memory 的 kind 一致；轨迹按它聚合。 */
   rejectionCode?: string;
-  affixRequests?: AffixRequest[];
+  affixFollowUps?: AffixFollowUp[];
   /**
    * 这次计划落账后是否需要舞台回合。
    *
