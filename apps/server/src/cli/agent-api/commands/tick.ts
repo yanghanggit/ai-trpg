@@ -10,7 +10,7 @@ import { gameOption, optionalOption } from "../../args";
 import { note } from "../../io";
 import { ApiFailure } from "../client";
 import { addApiCommand } from "../command";
-import { runTurnJob } from "../jobs";
+import { runPassTurn, runTurnJob } from "../jobs";
 
 type Slot = {
   actorId: string;
@@ -192,11 +192,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
           return { advanced: false, passed: false };
         }
         if (!next.alive || next.control === "player") {
-          await client.call({
-            method: "POST",
-            path: `${gamePath}/turns/pass`,
-            body: { actors: [next.actorName] },
-          });
+          await runPassTurn(client, input.game, [next.actorName]);
           note(`  ${where}: ${next.actorName} 空回合（${next.alive ? "玩家待机" : "已死"}）`);
           return { advanced: false, passed: true };
         }
@@ -207,11 +203,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         });
         if (outcome.failure !== null) {
           note(`  ${where}: 回合失败（${outcome.failure}），记为这一位空回合`);
-          await client.call({
-            method: "POST",
-            path: `${gamePath}/turns/pass`,
-            body: { actors: [next.actorName] },
-          });
+          await runPassTurn(client, input.game, [next.actorName]);
           return { advanced: false, passed: true };
         }
         // 结果没指定表达舞台时推他动手时所在的那一处，所以名单在回合之前读。

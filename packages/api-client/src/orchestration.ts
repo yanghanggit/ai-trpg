@@ -55,7 +55,7 @@ export type AdvancePort = {
   /**
    * 空回合：轮到过、不产生动作。死者的那一格也走这条。
    *
-   * 它不入作业队列（只记一笔、立刻返回），所以单独一个口，不混进 `runTurn`。
+   * 它有自己的作业，但不是一次 `runTurn`，所以单独一个口。
    */
   runPass: (actors: readonly string[]) => Promise<void>;
 };

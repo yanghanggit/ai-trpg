@@ -42,6 +42,7 @@ import {
   advanceStage,
   advanceWorldPlaceholder,
   assertExpectedVersion,
+  passTurn,
   submitPlayerAction,
 } from "./play";
 import type { LlmServices, TurnServices } from "./services";
@@ -54,6 +55,8 @@ export const TURN_JOB = {
   /** 玩家接管的 actor 回合：客户端已经决定好了一个动作。 */
   actorPlayer: "turn.actor.player",
   stage: "turn.stage",
+  /** 空回合：轮到过但没有动作落账；它仍然要模型。 */
+  pass: "turn.pass",
   /** 游戏编排里的 world 占位回合：只收轮与记账，不跑模型。 */
   world: "turn.world",
   /** 死亡宣布之后，尸体外观/掉落的独立收尾作业。 */
@@ -78,6 +81,10 @@ const playerPayload = z
   })
   .superRefine(requireTurnContent);
 const stagePayload = z.object({ gameId, stageRef: z.string().trim().min(1), expectedVersion });
+const passPayload = z.object({
+  gameId,
+  actorNames: z.array(z.string().trim().min(1)).min(1),
+});
 const worldPayload = z.object({ gameId, expectedVersion });
 
 /** 作业结果只放摘要：活状态与事件流由客户端重读，不塞进作业行。 */
@@ -137,11 +144,12 @@ export type TurnJobDeps = {
 
 /** 显式注册回合作业与收尾作业；worker 不认识未注册的 kind，直接标记失败。 */
 export function createTurnJobRegistry(deps: TurnJobDeps): JobRegistry {
-  const [agent, player, stage, world] = turnJobDefinitions(deps);
+  const [agent, player, stage, pass, world] = turnJobDefinitions(deps);
   return new JobRegistry()
     .register(agent)
     .register(player)
     .register(stage)
+    .register(pass)
     .register(world)
     .register(deathJobDefinition(deps))
     .register(appearanceJobDefinition(deps))
@@ -182,6 +190,7 @@ const JOB_LANES = {
   [TURN_JOB.actorAgent]: "stage",
   [TURN_JOB.actorPlayer]: "stage",
   [TURN_JOB.stage]: "stage",
+  [TURN_JOB.pass]: "stage",
   [TURN_JOB.world]: "world",
   [TURN_JOB.death]: null,
   [TURN_JOB.appearance]: null,
@@ -210,6 +219,7 @@ function turnJobDefinitions(
   JobDefinition<z.infer<typeof agentPayload>, TurnJobResult>,
   JobDefinition<z.infer<typeof playerPayload>, TurnJobResult>,
   JobDefinition<z.infer<typeof stagePayload>, TurnJobResult>,
+  JobDefinition<z.infer<typeof passPayload>, TurnJobResult>,
   JobDefinition<z.infer<typeof worldPayload>, TurnJobResult>,
 ] {
   return [
@@ -227,6 +237,11 @@ function turnJobDefinitions(
       name: TURN_JOB.stage,
       payload: stagePayload,
       run: (payload, context) => runStageTurn(deps, payload, context),
+    }),
+    defineJob({
+      name: TURN_JOB.pass,
+      payload: passPayload,
+      run: (payload, context) => runPassTurnJob(deps, payload, context),
     }),
     defineJob({
       name: TURN_JOB.world,
@@ -346,6 +361,21 @@ async function runStageTurn(
     throw new GameError("invalid_state", `舞台回合没有产出: ${payload.stageRef}`);
   }
   return { ok: result.ok, messageCursor: result.messageCursor, loopSuccess: result.loopSuccess };
+}
+
+async function runPassTurnJob(
+  deps: TurnJobDeps,
+  payload: z.infer<typeof passPayload>,
+  context: JobContext,
+): Promise<TurnJobResult> {
+  await context.reportProgress("finalizing");
+  await passTurn(
+    deps.db(),
+    payload.gameId,
+    { actors: payload.actorNames },
+    { ...deps.services(), deathDispatch: "job" },
+  );
+  return { ok: true, actions: [] };
 }
 
 /**
@@ -510,6 +540,33 @@ export async function enqueueStageTurn(
     ...versionOf(input.expectedVersion),
   });
   return put(db, TURN_JOB.stage, game.id, stageTurnSerializationKey(game.id, stage.id), payload);
+}
+
+/**
+ * 入队空回合：一个舞台一个作业。
+ *
+ * 返回的作业与入队顺序无关；调用方要等它们跑完再读状态。
+ */
+export async function enqueuePassTurn(
+  db: Database,
+  gameRef: string,
+  actors: readonly string[],
+): Promise<JobSnapshot[]> {
+  const game = await requireActiveGame(db, gameRef);
+  const state = await getGameStateSlice(db, game.id);
+  const byStage = new Map<string, string[]>();
+  for (const name of new Set(actors)) {
+    const { actor, stage } = findActorByName(state, name);
+    byStage.set(stage.id, [...(byStage.get(stage.id) ?? []), actor.name]);
+  }
+  const jobs: JobSnapshot[] = [];
+  for (const [stageId, actorNames] of byStage) {
+    const payload = passPayload.parse({ gameId: game.id, actorNames });
+    jobs.push(
+      await put(db, TURN_JOB.pass, game.id, stageTurnSerializationKey(game.id, stageId), payload),
+    );
+  }
+  return jobs;
 }
 
 export type WorldTurnInput = { expectedVersion?: number };

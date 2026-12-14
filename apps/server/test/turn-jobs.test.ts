@@ -18,6 +18,7 @@ import {
   createTurnJobRegistry,
   DEATH_QUEUE,
   enqueueActorTurn,
+  enqueuePassTurn,
   enqueuePlayerTurn,
   enqueueStageTurn,
   enqueueStoryJob,
@@ -519,6 +520,31 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       status: "succeeded",
       result: { ok: true },
     });
+  });
+
+  it("空回合也走作业：按舞台拆，跑完在账上留空回合", async () => {
+    const game = await freshGame("回合作业空回局");
+    const { order } = await createActionOrderOp(handle.db, game);
+    const names = order.slots.map((entry) => entry.actorName);
+    const jobs = await enqueuePassTurn(handle.db, game, names);
+
+    // 一个舞台一个作业，各占自己的舞台车道。
+    expect(jobs.every((job) => job.kind === "turn.pass")).toBe(true);
+    expect(new Set(jobs.map((job) => job.serializationKey)).size).toBe(jobs.length);
+    let pending = jobs.length;
+    while (pending > 0) {
+      const ran = await drain();
+      expect(ran).toBeGreaterThan(0);
+      pending -= ran;
+    }
+    for (const job of jobs) {
+      expect(await readTurnJob(handle.db, game, job.jobId)).toMatchObject({
+        status: "succeeded",
+        result: { ok: true },
+      });
+    }
+    const after = await readActionOrderOp(handle.db, game, order.id);
+    expect(after.order?.slots.every((slot) => slot.empty)).toBe(true);
   });
 
   it("world 占位作业：不调模型，只收尾与记账", async () => {

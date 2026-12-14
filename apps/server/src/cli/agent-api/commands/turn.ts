@@ -6,7 +6,7 @@ import type { Command } from "commander";
 import { z } from "zod";
 import { gameOption, optionalOption, requiredOption } from "../../args";
 import { addApiCommand } from "../command";
-import { runTurnJob, type TurnJob } from "../jobs";
+import { runPassTurn, runTurnJob, type TurnJob, waitTurnJobs } from "../jobs";
 
 const GROUP = "回合推进";
 
@@ -72,12 +72,7 @@ export function registerTurnCommands(program: Command): void {
       requiredOption("--actor <names...>", "actor 名称，可重复用或一次给多个"),
     ],
     schema: passInput,
-    run: async (input, client) =>
-      (await client.call({
-        method: "POST",
-        path: `/games/${encodeURIComponent(input.game)}/turns/pass`,
-        body: { actors: input.actor },
-      })) as Record<string, unknown>,
+    run: async (input, client) => ({ jobs: await runPassTurn(client, input.game, input.actor) }),
   });
 
   addApiCommand(program, {
@@ -109,31 +104,35 @@ export function registerTurnCommands(program: Command): void {
   addApiCommand(program, {
     name: "appearance",
     group: GROUP,
-    summary: "按给定名单逐个重推外观（活人重算 / 尸体刷死亡外观）",
+    summary: "按给定名单逐个重推外观：一个 actor 一个作业（活人重算 / 尸体刷死亡外观）",
     options: [
       gameOption(),
       requiredOption("--actor <names...>", "actor 名称，可重复用或一次给多个"),
     ],
     schema: appearanceInput,
-    run: async (input, client) =>
-      (await client.call({
+    run: async (input, client) => {
+      const { jobs } = (await client.call({
         method: "POST",
-        path: `/games/${encodeURIComponent(input.game)}/turns/appearance`,
+        path: `/games/${encodeURIComponent(input.game)}/turns/appearance/jobs`,
         body: { actors: input.actor },
-      })) as Record<string, unknown>,
+      })) as { jobs: { jobId: string }[] };
+      return { jobs: await waitTurnJobs(client, input.game, jobs) };
+    },
   });
 
   addApiCommand(program, {
     name: "deaths",
     group: GROUP,
-    summary: "同步补跑：对每个 hp 归零且未宣布的 actor 跑完整收尾（宣布、尸体收尾、掉落）",
+    summary: "补跑死亡：宣布未宣布的死者，等每具尸体的收尾作业跑完",
     options: [gameOption()],
     schema: gameOnly,
-    run: async (input, client) =>
-      (await client.call({
+    run: async (input, client) => {
+      const { deaths, jobs } = (await client.call({
         method: "POST",
         path: `/games/${encodeURIComponent(input.game)}/turns/deaths`,
         body: {},
-      })) as Record<string, unknown>,
+      })) as { deaths: unknown[]; jobs: { jobId: string }[] };
+      return { deaths, jobs: await waitTurnJobs(client, input.game, jobs) };
+    },
   });
 }

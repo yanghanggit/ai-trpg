@@ -18,10 +18,10 @@ import type { DatabaseHandle } from "../src/db/connect";
 import { openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { games, users } from "../src/db/schema";
+import { actors, games, users } from "../src/db/schema";
 import type { Env } from "../src/env";
 import { getGameMeta, getGameState, recordActorTurn } from "../src/game";
-import { createTurnJobRegistry, DEATH_QUEUE, TURN_QUEUE } from "../src/game-ops";
+import { createTurnJobRegistry, DEATH_JOB, DEATH_QUEUE, TURN_QUEUE } from "../src/game-ops";
 import { ADMIN_USER, DEMO_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import type { ChatCompletionResult, ChatCompletionService } from "../src/llm";
@@ -69,6 +69,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         `${SLUG}-world`,
         `${SLUG}-operator`,
         `${SLUG}-right`,
+        `${SLUG}-deaths`,
       ]) {
         await handle.db.delete(games).where(eq(games.slug, slug));
       }
@@ -384,14 +385,25 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     const order = (opened.json() as { order: { slots: { actorId: string; actorName: string }[] } })
       .order;
 
-    // 有席位但没人动手：运维能推。
+    // 有席位但没人动手：运维能推。空回合也要模型，所以先入队再跑作业。
     const passedByAdmin = await app.inject({
       method: "POST",
       url: `/api/v1/games/${slug}/turns/pass`,
       headers: adminAuth,
       payload: { actors: ["温娜"] },
     });
-    expect(passedByAdmin.statusCode).toBe(200);
+    expect(passedByAdmin.statusCode).toBe(202);
+    const passJobs = (passedByAdmin.json() as { jobs: { jobId: string; kind: string }[] }).jobs;
+    expect(passJobs.map((job) => job.kind)).toEqual(["turn.pass"]);
+    const worker = new JobWorker({
+      store: new JobStore(handle.db),
+      registry: createTurnJobRegistry({
+        db: () => handle.db,
+        services: () => ({ service: unusedService, inferenceService: unusedService }),
+      }),
+      queues: [TURN_QUEUE, DEATH_QUEUE],
+    });
+    expect(await worker.runOnce()).toBe(1);
 
     // 玩家落账：这一遍归玩家端。
     const meta = await getGameMeta(handle.db, slug);
@@ -436,16 +448,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       headers: auth,
       payload: { actors: names },
     });
-    expect(passed.statusCode).toBe(200);
-
-    const queued = await app.inject({
-      method: "POST",
-      url: `/api/v1/games/${slug}/turns/world`,
-      headers: auth,
-      payload: {},
-    });
-    expect(queued.statusCode).toBe(202);
-    const jobId = (queued.json() as { job: { jobId: string } }).job.jobId;
+    expect(passed.statusCode).toBe(202);
 
     const worker = new JobWorker({
       store: new JobStore(handle.db),
@@ -455,6 +458,22 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       }),
       queues: [TURN_QUEUE, DEATH_QUEUE],
     });
+    // 空回合占舞台车道：跑完之前世界收轮会被挡住。
+    let pending = (passed.json() as { jobs: unknown[] }).jobs.length;
+    while (pending > 0) {
+      const ran = await worker.runOnce();
+      expect(ran).toBeGreaterThan(0);
+      pending -= ran;
+    }
+
+    const queued = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/turns/world`,
+      headers: auth,
+      payload: {},
+    });
+    expect(queued.statusCode).toBe(202);
+    const jobId = (queued.json() as { job: { jobId: string } }).job.jobId;
     expect(await worker.runOnce()).toBe(1);
 
     const finished = await app.inject({
@@ -1170,6 +1189,53 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ corpseTasks: [] });
+  });
+
+  it("死亡补跑：没有死者就没有宣布、也没有作业", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${SLUG}/turns/deaths`,
+      headers: auth,
+      payload: {},
+    });
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual({ deaths: [], jobs: [] });
+  });
+
+  it("死亡补跑只宣布与入队：请求里没有收尾结果", async () => {
+    const slug = `${SLUG}-deaths`;
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/games",
+      headers: auth,
+      payload: { seed: "dark-fantasy:broken-bridge-inn", slug },
+    });
+    expect(created.statusCode).toBe(200);
+    const traveler = (await getGameState(handle.db, slug)).world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "无名旅人");
+    if (!traveler) {
+      throw new Error("缺少无名旅人");
+    }
+    // 直接把人打倒：这一条只验「宣布 + 入队」，不碰推理。
+    await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, traveler.id));
+
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/turns/deaths`,
+      headers: auth,
+      payload: {},
+    });
+    expect(response.statusCode).toBe(202);
+    const body = response.json() as {
+      deaths: { actorName: string; declaration: { declared: boolean }; settlement?: unknown }[];
+      jobs: { jobId: string; kind: string }[];
+    };
+    expect(body.deaths).toEqual([{ actorName: "无名旅人", declaration: { declared: true } }]);
+    // 请求里没跑收尾：报告没有 settlement，推理在作业里。
+    expect(body.deaths[0]?.settlement).toBeUndefined();
+    expect(body.jobs).toHaveLength(1);
+    expect(body.jobs[0]).toMatchObject({ kind: DEATH_JOB });
   });
 
   it("尸体收尾的入队端点：没有已宣布的死者就返回空作业表", async () => {

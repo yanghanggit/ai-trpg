@@ -1,5 +1,5 @@
 import type { TurnRequest } from "@ai-trpg/api-client";
-import { unwrap } from "@ai-trpg/api-client";
+import { unwrap, waitForTurnJob } from "@ai-trpg/api-client";
 import { api } from "../../api/client";
 import type { TurnJob } from "./turnJob";
 
@@ -86,14 +86,15 @@ export async function fetchActiveTurnJobs(game: string): Promise<TurnJob[]> {
 /**
  * 空回合：这一回合过去了，但没有动作落账，计数照加。
  *
- * 死者与待机的玩家席位用它收掉这一格——否则那个人会一直卡在队首。它不跑模型，
- * 所以是同步调用，不产生作业。
+ * 死者与待机的玩家席位用它收掉这一格——否则那个人会一直卡在队首。
+ * 空回合也要模型，服务端按舞台入队，这里等到作业跑完。
  */
 export async function passTurn(game: string, actors: readonly string[]): Promise<void> {
-  unwrap(
+  const { jobs } = unwrap(
     await api.POST("/api/v1/games/{game}/turns/pass", {
       params: { path: { game } },
       body: { actors: [...actors] },
     }),
   );
+  await Promise.all(jobs.map((job) => waitForTurnJob(job, (jobId) => fetchTurnJob(game, jobId))));
 }

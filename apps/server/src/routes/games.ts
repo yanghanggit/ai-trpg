@@ -16,7 +16,6 @@ import { DEEPSEEK_SERVICE } from "../deepseek";
 import { findGame, getGameMeta } from "../game/persistence/games";
 import { parseWorldContent } from "../game/world-definition";
 import {
-  advanceAppearance,
   assertOperatorMayAdvance,
   buildDataOp,
   cancelTurnJob,
@@ -26,10 +25,12 @@ import {
   completeActionOrderOp,
   createActionOrderOp,
   createGameOp,
+  declareDeathsAndEnqueue,
   deleteGameOp,
   enqueueActorTurn,
   enqueueAppearanceJobs,
   enqueueCorpseTasks,
+  enqueuePassTurn,
   enqueuePlayerTurn,
   enqueueStageTurn,
   enqueueStoryJob,
@@ -43,7 +44,6 @@ import {
   listTurnJobs,
   memoryOp,
   nameLeaksOp,
-  passTurn,
   playerTurnFields,
   probeOp,
   readActionOrderOp,
@@ -64,7 +64,6 @@ import {
   removeActionOrderOp,
   requireTurnContent,
   restoreSnapshotOp,
-  settleDeaths,
   snapshotOp,
   takeControlOp,
   toJobView,
@@ -103,7 +102,6 @@ const jobsQuery = z.object({
 
 /** 活状态是内部投影，暂不在这里收窄；契约稳定后再补字段级 schema。 */
 const stateSchema = z.unknown();
-const resultsSchema = z.array(z.record(z.string(), z.unknown()));
 
 const actorTurnResponse = z.record(z.string(), z.unknown());
 
@@ -291,11 +289,6 @@ const promptBundleSchema = z
     files: z.array(promptBundleFileSchema),
   })
   .meta({ id: "GamePromptBundleContent" });
-
-/** 开发期没有 AC；同一局的写入靠事务里的行锁串行化。 */
-function services() {
-  return { service: DEEPSEEK_SERVICE, inferenceService: DEEPSEEK_SERVICE };
-}
 
 /**
  * 定位一局并要求调用者能读它：局主，或越权的运维。
@@ -1060,22 +1053,20 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["turns"],
-          summary: "记空回合：账上留一笔，不产生动作",
+          summary: "入队空回合：按舞台拆成作业，立刻返回",
           description:
-            "客户端替这一格收账：轮到过、但没有动作落账（死者、待机玩家）。不产生动作与事件，只推进时刻并记一笔；不是运维的推进入口。",
+            "客户端替这一格收账：轮到过、但没有动作落账（死者、待机玩家）。不产生动作与事件，只推进时刻并记一笔；不是运维的推进入口。空回合也要模型（到期效果结算、外观重算），所以走作业。",
           params: gameParams,
           body: passTurnBody,
-          response: { 200: z.object({ results: resultsSchema }) },
+          response: { 202: z.object({ jobs: z.array(turnJobSchema) }) },
         },
       },
-      async (request) => {
+      async (request, reply) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         await guardAdvanceRight(db(), request.params.game, user);
-        return passTurn(db(), request.params.game, request.body, {
-          inferenceService: DEEPSEEK_SERVICE,
-          deathDispatch: "job",
-        });
+        const jobs = await enqueuePassTurn(db(), request.params.game, request.body.actors);
+        return reply.code(202).send({ jobs: jobs.map((job) => toJobView(job)) });
       },
     );
 
@@ -1123,27 +1114,6 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
     );
 
     app.post(
-      "/games/:game/turns/appearance",
-      {
-        schema: {
-          tags: ["turns"],
-          summary: "按给定名单逐个重推外观",
-          params: gameParams,
-          body: appearanceTurnBody,
-          response: { 200: z.object({ results: resultsSchema }) },
-        },
-      },
-      async (request) => {
-        const user = await requireUser(db(), request);
-        await requireGameAccess(db(), request.params.game, user);
-        return advanceAppearance(db(), request.params.game, request.body, {
-          ...services(),
-          logger: request.log,
-        });
-      },
-    );
-
-    app.post(
       "/games/:game/turns/appearance/jobs",
       {
         schema: {
@@ -1169,15 +1139,30 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["turns"],
-          summary: "同步补跑：对每个未宣布的死者跑一次完整收尾（宣布、尸体收尾、掉落）",
+          summary: "补跑：宣布未宣布的死者，把收尾入队",
+          description:
+            "请求里不做推理：宣布是纯写，尸体收尾与掉落交给 `turn.death` 作业。一具尸体一个作业。",
           params: gameParams,
-          response: { 200: z.object({ deaths: z.array(deathReportSchema) }) },
+          response: {
+            202: z.object({
+              deaths: z.array(deathReportSchema),
+              jobs: z.array(turnJobSchema),
+              deathError: z.string().optional(),
+            }),
+          },
         },
       },
-      async (request) => {
+      async (request, reply) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
-        return settleDeaths(db(), request.params.game, { ...services(), logger: request.log });
+        const result = await declareDeathsAndEnqueue(db(), request.params.game, {
+          logger: request.log,
+        });
+        return reply.code(202).send({
+          deaths: result.deaths,
+          jobs: result.jobs.map((job) => toJobView(job)),
+          ...(result.deathError === undefined ? {} : { deathError: result.deathError }),
+        });
       },
     );
 

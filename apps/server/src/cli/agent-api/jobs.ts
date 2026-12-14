@@ -117,6 +117,33 @@ export async function runTurnJob(
   return waitForTurnJob(client, game, job, options);
 }
 
+/** 等一批作业各自终态；失败按作业留下的错误码抛出。 */
+export async function waitTurnJobs(
+  client: ApiClient,
+  game: string,
+  jobs: readonly TurnJobRef[],
+): Promise<TurnJob[]> {
+  const settled: TurnJob[] = [];
+  for (const job of jobs) {
+    settled.push(await waitForTurnJob(client, game, job));
+  }
+  return settled;
+}
+
+/** 记空回合：服务端按舞台拆成作业，等到全部终态再返回。 */
+export async function runPassTurn(
+  client: ApiClient,
+  game: string,
+  actors: readonly string[],
+): Promise<TurnJob[]> {
+  const { jobs } = (await client.call({
+    method: "POST",
+    path: `/games/${encodeURIComponent(game)}/turns/pass`,
+    body: { actors: [...actors] },
+  })) as { jobs: TurnJobRef[] };
+  return waitTurnJobs(client, game, jobs);
+}
+
 export type ListTurnJobsOptions = {
   /** 默认只列活跃作业；`all` 连历史一起列。 */
   status?: "active" | "all";

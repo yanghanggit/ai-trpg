@@ -2,7 +2,7 @@
 
 ## 缺陷
 
-- 收尾没有认领：`POST /turns/deaths` 与 `turn.death` 作业能同时收同一具尸体（`settleCorpseTask` 不复查 `status`，`markCorpseTaskFinished` 无条件写，掉落会写两份）。先定「谁认领」：加认领列/租约，还是让同步端点只入队。
+- 收尾仍不认领：`settleCorpseTask` 跑前不复查 `status`，`markCorpseTaskFinished` 也不带 `status='pending'` 条件，直驱补跑与作业同时收一具尸体时掉落仍会写两份。请求面已经不会同步收尾，这条只剩「混用驱动面」一种触发方式。
 
 ## 语义待定
 

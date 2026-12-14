@@ -17,7 +17,7 @@ export {
   enqueueDeathJob,
 } from "./jobs";
 export { listCorpseTasksOp } from "./list";
-export { settleDeaths } from "./maintenance";
+export { declareDeathsAndEnqueue, settleDeaths } from "./maintenance";
 export {
   applyDeathWork,
   type DeathWork,
