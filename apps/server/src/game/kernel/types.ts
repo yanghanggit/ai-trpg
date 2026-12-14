@@ -824,15 +824,15 @@ export type ActionOrderState = {
 };
 
 /** 收尾待办的状态：待收尾 / 已处理 / 失败。 */
-export type DeathTaskStatus = "pending" | "done" | "failed";
+export type CorpseTaskStatus = "pending" | "done" | "failed";
 
 /**
- * 一次死亡任务：谁死了、由哪次行动触发、收尾做到哪一步。
+ * 一次尸体任务：谁死了、由哪次行动触发、收尾做到哪一步。
  *
  * 死亡本身仍由 `hp <= 0` 表达，`death_declared_at` 表示已宣布；
  * 状态只记收尾进度，不重复这两个事实。这张投影不参与「谁该行动」。
  */
-export type DeathTaskState = {
+export type CorpseTaskState = {
   id: string;
   gameId: string;
   actorId: string;
@@ -845,7 +845,7 @@ export type DeathTaskState = {
   triggerActionIndex: number | null;
   /** 致死动作种类：收尾按它还原死因；没有直接杀人动作时为 null。 */
   cause: string | null;
-  status: DeathTaskStatus;
+  status: CorpseTaskStatus;
   finishedAt: string | null;
   error: string | null;
   createdAt: string;
@@ -983,7 +983,7 @@ export type ActorTurnResult = TurnDelivery & {
   appearanceError?: string;
 };
 
-/** 本次回合打死的目标：登记死亡任务时用它还原触发动作与致死方式。 */
+/** 本次回合打死的目标：登记尸体任务时用它还原触发动作与致死方式。 */
 export type DeathTrigger = {
   actorId: string;
   stageId: string;

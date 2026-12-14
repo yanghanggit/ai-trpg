@@ -13,7 +13,7 @@ export const DOMAIN_TABLES = [
   "agent_memories",
   "action_order_turns",
   "action_orders",
-  "death_tasks",
+  "corpse_tasks",
   "game_messages",
   "vector_documents",
   "actor_controls",

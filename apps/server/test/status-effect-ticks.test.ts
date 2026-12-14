@@ -4,7 +4,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { actors, deathTasks, jobs } from "../src/db/schema";
+import { actors, corpseTasks, jobs } from "../src/db/schema";
 import type { StatusEffectTick } from "../src/game";
 import {
   appearanceNeedsUpdate,
@@ -20,6 +20,7 @@ import {
 import type { StatusEffectInput } from "../src/game/kernel/status-effects";
 import { DEATH_JOB, passTurn } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
+import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -279,7 +280,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     expect(keeper?.statusEffects).toEqual([]);
   });
 
-  it("空回合的 DOT 打死 actor 时补死亡宣布", async () => {
+  it("空回合的 DOT 打死 actor 时补死亡宣布并交给收尾作业", async () => {
     const game = await freshGame("状态效果 pass 致死测试局", [
       {
         key: "rot",
@@ -291,7 +292,8 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     ]);
     await handle.db.update(actors).set({ hp: 1 }).where(eq(actors.id, game.keeperId));
 
-    await passTurn(handle.db, game.slug, { actors: [KEEPER] });
+    // HTTP 侧的空回合不等收尾推理：显式交给作业。
+    await passTurn(handle.db, game.slug, { actors: [KEEPER] }, { deathDispatch: "job" });
 
     const state = await getGameState(handle.db, game.slug);
     const keeper = state.world.stages
@@ -300,8 +302,8 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     expect(keeper?.hp).toBe(0);
     const [task] = await handle.db
       .select()
-      .from(deathTasks)
-      .where(eq(deathTasks.actorId, game.keeperId));
+      .from(corpseTasks)
+      .where(eq(corpseTasks.actorId, game.keeperId));
     expect(task?.status).toBe("pending");
     // 执行状态归作业行：这一具确实入过队。
     const [job] = await handle.db
@@ -309,6 +311,44 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
       .from(jobs)
       .where(and(eq(jobs.gameId, game.game.id), eq(jobs.kind, DEATH_JOB)));
     expect(job).toBeDefined();
+  });
+
+  it("直接入口的空回合当场收尾：DOT 打死后尸体任务完成", async () => {
+    const game = await freshGame("状态效果 pass 即时收尾测试局", [
+      {
+        key: "rot",
+        name: "尸毒",
+        content: "伤口在发黑。",
+        duration: 1,
+        ops: [{ kind: "damage", amount: 2 }],
+      },
+    ]);
+    await handle.db.update(actors).set({ hp: 1 }).where(eq(actors.id, game.keeperId));
+
+    // 不给 deathDispatch：直接入口默认 inline，这一回合就把尸体处理完。
+    await passTurn(
+      handle.db,
+      game.slug,
+      { actors: [KEEPER] },
+      { inferenceService: new CorpseSettleService() },
+    );
+
+    const [task] = await handle.db
+      .select()
+      .from(corpseTasks)
+      .where(eq(corpseTasks.actorId, game.keeperId));
+    expect(task?.status).toBe("done");
+    const [job] = await handle.db
+      .select()
+      .from(jobs)
+      .where(and(eq(jobs.gameId, game.game.id), eq(jobs.kind, DEATH_JOB)));
+    expect(job).toBeUndefined();
+
+    const state = await getGameState(handle.db, game.slug);
+    const corpse = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.id === game.keeperId);
+    expect(corpse?.appearance.text).toContain("侧卧在灰里");
   });
 
   it("死亡 actor 不结算", async () => {
@@ -327,6 +367,38 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     expect(keeper?.statusEffects).toMatchObject([{ key: "poison", duration: 2 }]);
   });
 });
+
+/** 收尾一具尸体要的三次提交：情景条件、尸体外观、空掉落。 */
+class CorpseSettleService implements ChatCompletionService {
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    const toolName = (request.tools ?? [])[0]?.function.name;
+    const submit = (name: string, args: Record<string, unknown>) => {
+      const toolCalls = [
+        {
+          id: name,
+          type: "function" as const,
+          function: { name, arguments: JSON.stringify(args) },
+        },
+      ];
+      return new ChatCompletionResult({
+        request,
+        aiMessage: { type: "ai", content: "", toolCalls },
+        finishReason: "tool_calls",
+        toolCalls,
+      });
+    };
+    if (toolName === "submit_condition") {
+      return submit(toolName, { condition: "侧卧在灰里，衣衫塌下去一块。" });
+    }
+    if (toolName === "submit_appearance") {
+      return submit(toolName, { appearance: "他侧卧在灰里，衣衫塌下去一块。" });
+    }
+    if (toolName === "drop_materials") {
+      return submit(toolName, { items: [] });
+    }
+    throw new Error(`收尾假服务不认这个工具: ${toolName}`);
+  }
+}
 
 /** 只用来证明「没被调用」：真被调用就抛错，外观会记成失败，计数也会露馅。 */
 class ForbiddenAppearance {
@@ -374,7 +446,7 @@ describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
       handle.db,
       created.game.slug,
       { actors: [KEEPER] },
-      { inferenceService: forbidden },
+      { inferenceService: forbidden, deathDispatch: "job" },
     );
 
     const state = await getGameState(handle.db, created.game.slug);

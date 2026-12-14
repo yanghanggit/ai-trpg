@@ -29,13 +29,13 @@ import {
   deleteGameOp,
   enqueueActorTurn,
   enqueueAppearanceJobs,
-  enqueueDeathTasks,
+  enqueueCorpseTasks,
   enqueuePlayerTurn,
   enqueueStageTurn,
   enqueueStoryJob,
   enqueueWorldTurn,
   listActiveJobsOp,
-  listDeathTasksOp,
+  listCorpseTasksOp,
   listGamesOp,
   listPromptBundlesOp,
   listSnapshotsOp,
@@ -79,7 +79,7 @@ import {
   gameMessageSchema,
   viewerActionSchema,
 } from "./schemas/client-view";
-import { deathReportSchema, deathTaskListSchema } from "./schemas/death-tasks";
+import { corpseTaskListSchema, deathReportSchema } from "./schemas/corpse-tasks";
 import { gameGraphSchema } from "./schemas/graph";
 import { jobsOverviewSchema, turnJobSchema } from "./schemas/jobs";
 import { gameMemorySchema, gameProbeSchema } from "./schemas/memory";
@@ -612,18 +612,18 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["games"],
-          summary: "列出死亡任务",
+          summary: "列出尸体任务",
           description:
             "宣布与尸体外观/掉落的控制面投影；不参与行动顺位，也不表示谁该行动。" +
             "同一条任务记录触发它的 actor、顺位与收尾状态。",
           params: gameParams,
-          response: { 200: deathTaskListSchema },
+          response: { 200: corpseTaskListSchema },
         },
       },
       async (request) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
-        return listDeathTasksOp(db(), request.params.game);
+        return listCorpseTasksOp(db(), request.params.game);
       },
     );
 
@@ -1074,6 +1074,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         await guardAdvanceRight(db(), request.params.game, user);
         return passTurn(db(), request.params.game, request.body, {
           inferenceService: DEEPSEEK_SERVICE,
+          deathDispatch: "job",
         });
       },
     );
@@ -1196,7 +1197,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       async (request, reply) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
-        const jobs = await enqueueDeathTasks(
+        const jobs = await enqueueCorpseTasks(
           db(),
           request.params.game,
           request.body?.actors ?? undefined,

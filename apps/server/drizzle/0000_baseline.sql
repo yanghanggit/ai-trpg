@@ -123,7 +123,7 @@ CREATE TABLE "appearances" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "death_tasks" (
+CREATE TABLE "corpse_tasks" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"game_id" uuid NOT NULL,
 	"actor_id" uuid NOT NULL,
@@ -366,11 +366,11 @@ ALTER TABLE "agent_memories" ADD CONSTRAINT "agent_memories_game_id_games_id_fk"
 ALTER TABLE "agent_memory_messages" ADD CONSTRAINT "agent_memory_messages_memory_id_agent_memories_id_fk" FOREIGN KEY ("memory_id") REFERENCES "public"."agent_memories"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "appearances" ADD CONSTRAINT "appearances_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "appearances" ADD CONSTRAINT "appearances_signature_id_actor_signatures_id_fk" FOREIGN KEY ("signature_id") REFERENCES "public"."actor_signatures"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "death_tasks" ADD CONSTRAINT "death_tasks_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "death_tasks" ADD CONSTRAINT "death_tasks_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "death_tasks" ADD CONSTRAINT "death_tasks_stage_id_stages_id_fk" FOREIGN KEY ("stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "death_tasks" ADD CONSTRAINT "death_tasks_trigger_actor_id_actors_id_fk" FOREIGN KEY ("trigger_actor_id") REFERENCES "public"."actors"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "death_tasks" ADD CONSTRAINT "death_tasks_trigger_order_id_action_orders_id_fk" FOREIGN KEY ("trigger_order_id") REFERENCES "public"."action_orders"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_stage_id_stages_id_fk" FOREIGN KEY ("stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_trigger_actor_id_actors_id_fk" FOREIGN KEY ("trigger_actor_id") REFERENCES "public"."actors"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_trigger_order_id_action_orders_id_fk" FOREIGN KEY ("trigger_order_id") REFERENCES "public"."action_orders"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "dialogue_blocks" ADD CONSTRAINT "dialogue_blocks_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "dialogue_blocks" ADD CONSTRAINT "dialogue_blocks_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "dialogue_blocks" ADD CONSTRAINT "dialogue_blocks_player_id_game_players_id_fk" FOREIGN KEY ("player_id") REFERENCES "public"."game_players"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -408,8 +408,8 @@ CREATE UNIQUE INDEX "appearances_current_unique" ON "appearances" USING btree ("
 CREATE INDEX "appearances_game_created_idx" ON "appearances" USING btree ("game_id","created_at");--> statement-breakpoint
 CREATE INDEX "appearances_signature_created_idx" ON "appearances" USING btree ("signature_id","created_at");--> statement-breakpoint
 CREATE INDEX "appearances_signature_key_idx" ON "appearances" USING btree ("signature_id","key");--> statement-breakpoint
-CREATE INDEX "death_tasks_game_status_idx" ON "death_tasks" USING btree ("game_id","status");--> statement-breakpoint
-CREATE UNIQUE INDEX "death_tasks_active_actor_unique" ON "death_tasks" USING btree ("game_id","actor_id") WHERE "death_tasks"."status" = 'pending';--> statement-breakpoint
+CREATE INDEX "corpse_tasks_game_status_idx" ON "corpse_tasks" USING btree ("game_id","status");--> statement-breakpoint
+CREATE UNIQUE INDEX "corpse_tasks_pending_actor_unique" ON "corpse_tasks" USING btree ("game_id","actor_id") WHERE "corpse_tasks"."status" = 'pending';--> statement-breakpoint
 CREATE INDEX "dialogue_blocks_game_created_idx" ON "dialogue_blocks" USING btree ("game_id","created_at");--> statement-breakpoint
 CREATE INDEX "dialogue_blocks_game_hash_idx" ON "dialogue_blocks" USING btree ("game_id","content_hash");--> statement-breakpoint
 CREATE UNIQUE INDEX "game_messages_game_sequence_unique" ON "game_messages" USING btree ("game_id","sequence");--> statement-breakpoint

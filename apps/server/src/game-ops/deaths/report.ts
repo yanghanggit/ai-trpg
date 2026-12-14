@@ -1,4 +1,4 @@
-import type { DeathReport, DeathTaskState } from "../../game";
+import type { CorpseTaskState, DeathReport } from "../../game";
 
 /** 一具已宣布的尸体的收尾产物：情景条件、尸体外观与掉落各自的缺口。 */
 export type DeathWork = {
@@ -12,7 +12,7 @@ export type DeathWork = {
 /** 一次宣布的结果：报告、任务行与致死方式；收尾由调用方决定同步跑还是入队。 */
 export type DeclaredDeath = {
   report: DeathReport;
-  task: DeathTaskState;
+  task: CorpseTaskState;
   cause: string | null;
 };
 

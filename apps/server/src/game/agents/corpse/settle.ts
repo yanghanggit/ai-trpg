@@ -43,10 +43,10 @@ export async function settleCorpse(
       appearanceOptions,
     );
     if (!appearance.ok) {
-      result.appearanceFailure = appearance.reason ?? "未生成尸体外观";
+      result.corpseAppearanceFailure = appearance.reason ?? "未生成尸体外观";
     }
   } catch (error) {
-    result.appearanceFailure = describeError(error);
+    result.corpseAppearanceFailure = describeError(error);
   }
 
   return result;

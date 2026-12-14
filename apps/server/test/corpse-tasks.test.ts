@@ -1,5 +1,5 @@
 /**
- * 死亡任务：击杀后同步宣布、异步收尾、顺位快照不动。
+ * 尸体任务：击杀后同步宣布、异步收尾，顺位快照不动。
  *
  * 这里用真实数据库，但把尸体外观/掉落的推理换成假服务；
  * 行动本身走玩家入口，尸体收尾走独立 death 作业。
@@ -15,7 +15,7 @@ import { actors } from "../src/db/schema";
 import {
   createGame,
   getGameState,
-  listDeathTasks,
+  listCorpseTasks,
   readActionOrder,
   takeActorControl,
 } from "../src/game";
@@ -26,6 +26,7 @@ import {
   declareDeathsAfterAction,
   listTurnJobs,
   readGameGraph,
+  settleDeaths,
   submitPlayerAction,
 } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
@@ -98,7 +99,7 @@ class DeathAppearanceService implements ChatCompletionService {
   }
 }
 
-describe.skipIf(!testDatabaseUrl)("death tasks", () => {
+describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
   let handle: DatabaseHandle;
 
   beforeAll(async () => {
@@ -115,7 +116,7 @@ describe.skipIf(!testDatabaseUrl)("death tasks", () => {
   it("击杀后同步登记并宣布死亡，尸体外观由独立作业收尾", async () => {
     const created = await createGame(handle.db, {
       username: DEMO_USER.username,
-      name: "死亡任务测试局",
+      name: "尸体任务测试局",
       world: TEST_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
@@ -139,8 +140,8 @@ describe.skipIf(!testDatabaseUrl)("death tasks", () => {
       { service, inferenceService: service, deathDispatch: "job" },
     );
     expect(service.calls).toBe(0);
-    expect(result.deathTasks).toHaveLength(1);
-    expect(result.deathTasks?.[0]).toMatchObject({
+    expect(result.corpseTasks).toHaveLength(1);
+    expect(result.corpseTasks?.[0]).toMatchObject({
       actorId: monk.id,
       actorName: "提灯修士",
       triggerActorName: "守烬人",
@@ -167,7 +168,7 @@ describe.skipIf(!testDatabaseUrl)("death tasks", () => {
       beforeOrder?.slots.map((slot) => slot.actorId),
     );
 
-    const tasksBefore = await listDeathTasks(handle.db, created.game.id);
+    const tasksBefore = await listCorpseTasks(handle.db, created.game.id);
     expect(tasksBefore[0]?.status).toBe("pending");
     const graph = await readGameGraph(handle.db, created.game.slug);
     expect(graph.deaths[0]).toMatchObject({ actorName: "提灯修士", status: "pending" });
@@ -185,7 +186,7 @@ describe.skipIf(!testDatabaseUrl)("death tasks", () => {
     });
     await worker.runOnce();
 
-    const tasksAfter = await listDeathTasks(handle.db, created.game.id);
+    const tasksAfter = await listCorpseTasks(handle.db, created.game.id);
     expect(tasksAfter[0]?.status).toBe("done");
     expect(service.calls).toBe(1);
 
@@ -214,11 +215,11 @@ describe.skipIf(!testDatabaseUrl)("death tasks", () => {
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
     await declareDeathsAfterAction(handle.db, created.game.id, trigger);
     // 宣布之后只有一行待收尾；「已宣布」读的是 actor 上的标记。
-    expect((await listDeathTasks(handle.db, created.game.id)).map((t) => t.status)).toEqual([
+    expect((await listCorpseTasks(handle.db, created.game.id)).map((t) => t.status)).toEqual([
       "pending",
     ]);
     expect(
-      (await listDeathTasks(handle.db, created.game.id, { announcedOnly: true })).map(
+      (await listCorpseTasks(handle.db, created.game.id, { announcedOnly: true })).map(
         (t) => t.actorName,
       ),
     ).toEqual(["提灯修士"]);
@@ -226,11 +227,41 @@ describe.skipIf(!testDatabaseUrl)("death tasks", () => {
     // 复活：标记清掉，待收尾任务作废——尸体不在了，再收就是给活人写外观。
     await handle.db.update(actors).set({ hp: 5 }).where(eq(actors.id, monk.id));
     await declareDeathsAfterAction(handle.db, created.game.id, trigger);
-    const tasks = await listDeathTasks(handle.db, created.game.id);
+    const tasks = await listCorpseTasks(handle.db, created.game.id);
     expect(tasks).toHaveLength(1);
     expect(tasks[0]).toMatchObject({ status: "failed", error: "已复活" });
-    expect(await listDeathTasks(handle.db, created.game.id, { announcedOnly: true })).toHaveLength(
+    expect(await listCorpseTasks(handle.db, created.game.id, { announcedOnly: true })).toHaveLength(
       0,
     );
+  });
+
+  it("没配推理服务时只宣布：任务留待收尾，下一次带服务再跑", async () => {
+    const created = await createGame(handle.db, {
+      username: DEMO_USER.username,
+      name: "无服务待收尾测试局",
+      world: TEST_WORLD,
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const monk = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
+
+    const declaredOnly = (await settleDeaths(handle.db, created.game.slug)).deaths;
+    expect(declaredOnly.map((report) => report.actorName)).toEqual(["提灯修士"]);
+    // 收尾没跑，不能记成做完。
+    expect(declaredOnly[0]?.settlement).toBeUndefined();
+    const [pending] = await listCorpseTasks(handle.db, created.game.id);
+    expect(pending?.status).toBe("pending");
+
+    // 下面一次带上服务：同一行被收尾，不新开任务。
+    const service = new DeathAppearanceService();
+    await settleDeaths(handle.db, created.game.slug, { service });
+    const tasks = await listCorpseTasks(handle.db, created.game.id);
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0]?.status).toBe("done");
   });
 });

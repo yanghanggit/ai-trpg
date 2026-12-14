@@ -26,7 +26,7 @@ import type {
   ActionOrderTurnKind,
   AffixTriggers,
   CarriedActionKind,
-  DeathTaskStatus,
+  CorpseTaskStatus,
   EquipmentSlots,
   GameStatus,
   InnateActionKind,
@@ -646,13 +646,13 @@ export const actionOrderTurns = pgTable(
 );
 
 /**
- * 死亡任务：一次死亡一条，记录触发它的动作与收尾进度。
+ * 尸体任务：一次死亡一条，记录触发它的动作与收尾进度。
  *
  * 死亡本身仍是 `actors.hp <= 0`；`actors.death_declared_at` 表示已宣布。
  * `status` 只表达收尾进度（待收尾 / 终态），执行状态归 `jobs`。
  */
-export const deathTasks = pgTable(
-  "death_tasks",
+export const corpseTasks = pgTable(
+  "corpse_tasks",
   {
     id: uuid("id").primaryKey(),
     gameId: uuid("game_id")
@@ -676,16 +676,16 @@ export const deathTasks = pgTable(
     triggerActionIndex: integer("trigger_action_index"),
     /** 致死动作种类；情景条件按它还原死因，作业路径也读它。 */
     cause: text("cause"),
-    status: text("status").$type<DeathTaskStatus>().notNull().default("pending"),
+    status: text("status").$type<CorpseTaskStatus>().notNull().default("pending"),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     error: text("error"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("death_tasks_game_status_idx").on(table.gameId, table.status),
+    index("corpse_tasks_game_status_idx").on(table.gameId, table.status),
     /** 同一 actor 同时只有一条待收尾的任务；done / failed 留给历史。 */
-    uniqueIndex("death_tasks_active_actor_unique")
+    uniqueIndex("corpse_tasks_pending_actor_unique")
       .on(table.gameId, table.actorId)
       .where(sql`${table.status} = 'pending'`),
   ],
@@ -854,6 +854,6 @@ export const schema = {
   agentMemoryMessages,
   actionOrders,
   actionOrderTurns,
-  deathTasks,
+  corpseTasks,
   jobs,
 };

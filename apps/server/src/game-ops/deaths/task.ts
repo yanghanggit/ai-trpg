@@ -5,7 +5,7 @@ import {
   type DropOptions,
   describeError,
   dropCorpseMaterials,
-  markDeathTaskFinished,
+  markCorpseTaskFinished,
   settleCorpse,
 } from "../../game";
 import type { ChatCompletionService } from "../../llm/protocol";
@@ -32,7 +32,7 @@ export type CorpseTask = {
 /** 一次收尾的产物：材料与三段缺口；`work` 不出现表示没有跑推理。 */
 export type SettledCorpse = {
   work?: DeathWork;
-  /** 任务行的终态原因；没有失败时为 null。 */
+  /** 任务行的终态原因；没有跑或没有失败时为 null。 */
   error: string | null;
 };
 
@@ -43,16 +43,17 @@ export async function settleCorpseTask(
   task: CorpseTask,
   options: CorpseTaskOptions = {},
 ): Promise<SettledCorpse> {
-  const work =
-    options.service === undefined
-      ? undefined
-      : await runCorpseWork(db, gameId, task.actorName, task.cause, {
-          ...options,
-          service: options.service,
-        });
-  const error = work === undefined ? null : deathFailureText(work);
-  await markDeathTaskFinished(db, task.id, { error });
-  return { ...(work === undefined ? {} : { work }), error };
+  if (options.service === undefined) {
+    // 没配推理服务就做不了收尾：任务行留着，等下一次带服务再来。
+    return { error: null };
+  }
+  const work = await runCorpseWork(db, gameId, task.actorName, task.cause, {
+    ...options,
+    service: options.service,
+  });
+  const error = deathFailureText(work);
+  await markCorpseTaskFinished(db, task.id, { error });
+  return { work, error };
 }
 
 /** 同步跑完一批刚宣布的收尾，并把产物写进报告；没宣布成功的跳过。 */
@@ -100,11 +101,11 @@ async function runCorpseWork(
       options.logger?.warn(`情景条件失败: ${actorName}（${corpse.conditionFailure}）`);
     }
     await reportPhase(options.trace, "condition", actorName, corpse.conditionFailure);
-    if (corpse.appearanceFailure !== undefined) {
-      work.corpseAppearanceFailure = corpse.appearanceFailure;
-      options.logger?.warn(`尸体外观失败: ${actorName}（${corpse.appearanceFailure}）`);
+    if (corpse.corpseAppearanceFailure !== undefined) {
+      work.corpseAppearanceFailure = corpse.corpseAppearanceFailure;
+      options.logger?.warn(`尸体外观失败: ${actorName}（${corpse.corpseAppearanceFailure}）`);
     }
-    await reportPhase(options.trace, "appearance", actorName, corpse.appearanceFailure);
+    await reportPhase(options.trace, "appearance", actorName, corpse.corpseAppearanceFailure);
   } catch (error) {
     work.corpseAppearanceFailure = describeError(error);
     options.logger?.warn(`尸体收尾失败: ${actorName}（${work.corpseAppearanceFailure}）`, error);

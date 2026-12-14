@@ -20,7 +20,7 @@ import type {
   GameGraphWorld,
 } from "../../game-ops/graph";
 import { actionOrderSchema } from "./action-order";
-import { deathTaskSchema } from "./death-tasks";
+import { corpseTaskSchema } from "./corpse-tasks";
 
 const entitySchema = z.record(z.string(), z.unknown());
 
@@ -120,6 +120,6 @@ export const gameGraphSchema = z
     connections: z.array(gameGraphConnectionSchema),
     actors: z.array(gameGraphActorSchema),
     order: actionOrderSchema.nullable(),
-    deaths: z.array(deathTaskSchema),
+    deaths: z.array(corpseTaskSchema),
   })
   .meta({ id: "GameGraph" }) satisfies z.ZodType<GameGraphData>;

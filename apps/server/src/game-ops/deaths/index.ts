@@ -13,10 +13,10 @@ export {
   type DeathJobResult,
   deathJobDefinition,
   deathSerializationKey,
+  enqueueCorpseTasks,
   enqueueDeathJob,
-  enqueueDeathTasks,
 } from "./jobs";
-export { listDeathTasksOp } from "./list";
+export { listCorpseTasksOp } from "./list";
 export { settleDeaths } from "./maintenance";
 export {
   applyDeathWork,
@@ -24,10 +24,4 @@ export {
   type DeclaredDeath,
   deathFailureText,
 } from "./report";
-export {
-  type CorpseTask,
-  type CorpseTaskOptions,
-  type SettledCorpse,
-  settleCorpseTask,
-  settleDeclaredDeaths,
-} from "./task";
+export { type CorpseTaskOptions, settleCorpseTask, settleDeclaredDeaths } from "./task";

@@ -26,10 +26,10 @@ const STATE_WRITERS: readonly { name: string; allowed: readonly string[] }[] = [
   },
   // 死亡宣布的认领点：只有宣布写它，别的阶段想推进死亡先问这一处。
   { name: "claimDeath", allowed: ["agents/death/declare.ts"] },
-  // 死亡任务是收尾待办：游戏层（含 agents）不写，写入点在 `game-ops/deaths`。
-  { name: "ensureDeathTask", allowed: [] },
-  { name: "markDeathTaskFinished", allowed: [] },
-  { name: "failPendingDeathTasks", allowed: [] },
+  // 尸体任务是收尾待办：游戏层（含 agents）不写，写入点在 `game-ops/deaths`。
+  { name: "ensureCorpseTask", allowed: [] },
+  { name: "markCorpseTaskFinished", allowed: [] },
+  { name: "failPendingCorpseTasks", allowed: [] },
 ];
 
 /**

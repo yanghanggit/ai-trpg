@@ -1,8 +1,8 @@
 import { z } from "zod";
-import type { DeathReport, DeathTaskState } from "../../game/kernel/types";
+import type { CorpseTaskState, DeathReport } from "../../game/kernel/types";
 
-/** 死亡任务投影：控制台读它，不参与「谁该行动」。 */
-export const deathTaskSchema = z
+/** 尸体任务投影：控制台读它，不参与「谁该行动」。 */
+export const corpseTaskSchema = z
   .object({
     id: z.string(),
     gameId: z.string(),
@@ -19,9 +19,9 @@ export const deathTaskSchema = z
     error: z.string().nullable(),
     createdAt: z.string(),
   })
-  .meta({ id: "DeathTask" }) satisfies z.ZodType<DeathTaskState>;
+  .meta({ id: "CorpseTask" }) satisfies z.ZodType<CorpseTaskState>;
 
-export const deathTaskListSchema = z.object({ deaths: z.array(deathTaskSchema) });
+export const corpseTaskListSchema = z.object({ deaths: z.array(corpseTaskSchema) });
 
 /** 一次死亡的报告：宣布那段，加上收尾各段的缺口。没跑收尾就没有 `settlement`。 */
 export const deathReportSchema = z
@@ -33,8 +33,8 @@ export const deathReportSchema = z
     }),
     settlement: z
       .object({
-        conditionsFailure: z.string().optional(),
-        appearanceFailure: z.string().optional(),
+        conditionFailure: z.string().optional(),
+        corpseAppearanceFailure: z.string().optional(),
         dropped: z.array(z.string()),
         dropFailure: z.string().optional(),
       })

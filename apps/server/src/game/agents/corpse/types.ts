@@ -25,5 +25,5 @@ export type CorpseOutcome = {
   /** 条件没写下来的原因。 */
   conditionFailure?: string;
   /** 尸体外观没推成的原因。 */
-  appearanceFailure?: string;
+  corpseAppearanceFailure?: string;
 };

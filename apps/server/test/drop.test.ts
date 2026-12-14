@@ -18,7 +18,7 @@ import {
 import { loadAgentMemory } from "../src/game/memory";
 import { settleDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
-import { declaredNames, failureReasons, strike } from "./death-settlement";
+import { declaredNames, failureReasons, strike } from "./death-report";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 

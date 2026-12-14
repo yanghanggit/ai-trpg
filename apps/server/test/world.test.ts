@@ -24,7 +24,7 @@ import {
 } from "../src/game/agents/world-turn/tools";
 import { settleDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
-import { declaredNames } from "./death-settlement";
+import { declaredNames } from "./death-report";
 import { createGameWithoutSeat } from "./engine-game";
 import { TEST_WORLD, worldWithProtagonist } from "./test-world";
 

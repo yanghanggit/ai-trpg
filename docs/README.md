@@ -48,7 +48,7 @@
 | [架构与契约](architecture.md)            | 包职责、分层依赖、契约链与投影、拉取循环           |
 | [开发规范](conventions.md)               | 根目录与运行期产物、依赖、命名、字段、CLI 与测试   |
 | [LLM 基础组件](llm.md)                   | provider 分层、循环与批量、错误与重试              |
-| [Agent 与工具](agents.md)                | 四类 agent 的判据、当前归属与 prompt 分层          |
+| [Agent 与工具](agents.md)                | agent 分类判据、目录归属与 prompt 分层             |
 | [图像生成基建](image-generation.md)      | 模型目录、统一落帐、provider 分层与失败模型        |
 | [后台作业队列](background-jobs.md)       | 队列选型、worker 租约、串行键与接入边界            |
 | [名字与引用](naming.md)                  | 名字即地址、签名称呼、引用与作用域                 |

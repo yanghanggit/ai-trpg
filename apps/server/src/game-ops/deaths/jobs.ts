@@ -7,7 +7,7 @@
 
 import { z } from "zod";
 import type { Database } from "../../db/pool";
-import { findAnnouncedDeathTask, getGameMeta, listDeathTasks } from "../../game";
+import { findAnnouncedCorpseTask, getGameMeta, listCorpseTasks } from "../../game";
 import {
   defineJob,
   type JobContext,
@@ -65,7 +65,7 @@ async function runDeathJob(
   const db = deps.db();
   await context.reportProgress("finalizing");
   const services = deps.services();
-  const task = await findAnnouncedDeathTask(db, payload.gameId, payload.actorId);
+  const task = await findAnnouncedCorpseTask(db, payload.gameId, payload.actorId);
   if (task === undefined) {
     // 已被别的路径收尾，或任务已结束：这不是作业失败。
     return { ok: true };
@@ -117,7 +117,7 @@ export async function enqueueDeathJob(
  *
  * 入过队的不再推——收尾至多一次，作业失败也不重跑。返回真正新入队的那些。
  */
-export async function enqueueDeathTasks(
+export async function enqueueCorpseTasks(
   db: Database,
   gameRef: string,
   actors: readonly string[] = [],
@@ -130,7 +130,7 @@ export async function enqueueDeathTasks(
     ),
   );
   const jobs: JobSnapshot[] = [];
-  const tasks = await listDeathTasks(db, game.id, { includeFinished: false, announcedOnly: true });
+  const tasks = await listCorpseTasks(db, game.id, { includeFinished: false, announcedOnly: true });
   for (const task of tasks) {
     if (wanted.size > 0 && !wanted.has(task.actorName)) {
       continue;

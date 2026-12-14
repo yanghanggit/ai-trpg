@@ -50,8 +50,8 @@ import type {
   ActionOrderState,
   ActorPlan,
   ActorTurnResult,
+  CorpseTaskState,
   DeathReport,
-  DeathTaskState,
   GameState,
   GameStateSlice,
   MessageState,
@@ -63,7 +63,7 @@ import type { PlayerActionRequest, PlayerTurnRequest } from "../game/player/requ
 import type { World } from "../game/world-definition";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
-import { type DeathTurnResult, settleDeathsAfterTurn } from "./deaths";
+import { type DeathDispatch, type DeathTurnResult, settleDeathsAfterTurn } from "./deaths";
 import type { LlmServices, TurnServices } from "./services";
 
 // ---------------------------------------------------------------- 建局与读取
@@ -322,7 +322,7 @@ export type ActorTurnOutput = {
   state: GameStateSlice;
   messageCursor: number;
   death?: DeathReport[];
-  deathTasks?: DeathTaskState[];
+  corpseTasks?: CorpseTaskState[];
   /** 台词被审核挡下的那部分：`plan` 里已经没有它们。只有玩家提交的回合会填。 */
   dialogueBlocked?: ActorTurnResult["dialogueBlocked"];
   /** 结算后的增量缺口：落账已成，缺的是哪一段。 */
@@ -556,6 +556,8 @@ export type PassTurnInput = { actors: readonly string[] };
 export type PassTurnOptions = {
   inferenceService?: ChatCompletionService;
   logger?: Logger;
+  /** 收尾调度：直接入口默认 inline，HTTP 侧显式传 job。 */
+  deathDispatch?: DeathDispatch;
 };
 
 /**
@@ -592,14 +594,18 @@ export async function passTurn(
             ...(options.logger === undefined ? {} : { logger: options.logger }),
             trace,
           });
-    // DOT 可能在这个空回合里打死人：空回合没有落账那一段，这里补一次宣布，
-    // 收尾照旧交给收尾作业（空回合不在这条路上等推理）。
+    // DOT 可能在这个空回合里打死人：空回合没有落账那一段，这里补一次宣布与收尾。
     if (status?.alive === false) {
       await settleDeathsAfterTurn(
         db,
         state.game.id,
         { actorId: actor.id, actorName: actor.name, killed: [] },
-        { dispatch: "job", ...(options.logger === undefined ? {} : { logger: options.logger }) },
+        {
+          dispatch: options.deathDispatch ?? "inline",
+          ...(options.inferenceService === undefined ? {} : { service: options.inferenceService }),
+          ...(options.logger === undefined ? {} : { logger: options.logger }),
+          trace,
+        },
       );
       continue;
     }

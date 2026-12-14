@@ -1,16 +1,16 @@
 import type { Database } from "../../db/pool";
 import { type TraceContext, traceEvent } from "../../debug/trace";
 import {
+  type CorpseTaskDraft,
+  type CorpseTaskState,
   clearRevivedDeaths,
+  corpseTaskState,
   type DeathDeclaration,
   type DeathReport,
-  type DeathTaskDraft,
-  type DeathTaskState,
   type DeathTrigger,
-  deathTaskState,
   declareDeath,
-  ensureDeathTask,
-  failPendingDeathTasks,
+  ensureCorpseTask,
+  failPendingCorpseTasks,
   type PendingDeath,
   pendingDeaths,
   readActionOrder,
@@ -19,8 +19,8 @@ import type { Logger } from "../../logging";
 import type { DeclaredDeath } from "./report";
 
 /**
- * 死亡登记与宣布：扫出 hp 归零且未宣布的死者，在 `death_tasks` 里记下触发者与动作顺序，
- * 再同步宣布（无 LLM）。死亡任务不是 actor 回合：不写 `turnsTaken`，不改变 `roundComplete`。
+ * 死亡登记与宣布：扫出 hp 归零且未宣布的死者，在 `corpse_tasks` 里记下触发者与动作顺序，
+ * 再同步宣布（无 LLM）。尸体任务不是 actor 回合：不写 `turnsTaken`，不改变 `roundComplete`。
  */
 
 export type DeathDeclareTrigger = {
@@ -55,7 +55,7 @@ export async function declareDeathsAfterAction(
   let pending: PendingDeath[];
   try {
     const revived = await clearRevivedDeaths(db, gameId);
-    await failPendingDeathTasks(db, gameId, revived);
+    await failPendingCorpseTasks(db, gameId, revived);
     pending = await pendingDeaths(db, gameId);
   } catch (error) {
     const deathError = error instanceof Error ? error.message : String(error);
@@ -75,7 +75,7 @@ export async function declareDeathsAfterAction(
   const deaths: DeclaredDeath[] = [];
   for (const actor of pending) {
     const cause = causeByActor.get(actor.id) ?? null;
-    const draft: DeathTaskDraft = {
+    const draft: CorpseTaskDraft = {
       gameId,
       actorId: actor.id,
       actorName: actor.name,
@@ -94,19 +94,19 @@ export async function declareDeathsAfterAction(
 }
 
 /**
- * 登记一具尸体并宣布：`death_tasks` 落一行（待收尾），再宣布。
+ * 登记一具尸体并宣布：`corpse_tasks` 落一行（待收尾），再宣布。
  * 行在宣布前落：宣布失败就留在 pending，下次扫描重新认领并复用它。
  */
 async function declareIntoTask(
   db: Database,
   gameId: string,
   actor: PendingDeath,
-  draft: DeathTaskDraft,
+  draft: CorpseTaskDraft,
   options: DeathDeclareOptions,
-): Promise<{ task: DeathTaskState; report: DeathReport }> {
-  const task = await ensureDeathTask(db, draft);
+): Promise<{ task: CorpseTaskState; report: DeathReport }> {
+  const task = await ensureCorpseTask(db, draft);
   const declaration = await declareSafely(db, gameId, actor, options);
-  return { task: deathTaskState(task), report: { actorName: actor.name, declaration } };
+  return { task: corpseTaskState(task), report: { actorName: actor.name, declaration } };
 }
 
 async function declareSafely(

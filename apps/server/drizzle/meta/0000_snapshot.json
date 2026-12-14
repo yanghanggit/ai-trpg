@@ -1,5 +1,5 @@
 {
-  "id": "97aab6f1-ed95-4d06-993e-db3d3b6c0f8b",
+  "id": "13a5e1f0-7229-477b-9a6c-09c420b2dbe5",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1262,8 +1262,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.death_tasks": {
-      "name": "death_tasks",
+    "public.corpse_tasks": {
+      "name": "corpse_tasks",
       "schema": "",
       "columns": {
         "id": {
@@ -1361,8 +1361,8 @@
         }
       },
       "indexes": {
-        "death_tasks_game_status_idx": {
-          "name": "death_tasks_game_status_idx",
+        "corpse_tasks_game_status_idx": {
+          "name": "corpse_tasks_game_status_idx",
           "columns": [
             {
               "expression": "game_id",
@@ -1382,8 +1382,8 @@
           "method": "btree",
           "with": {}
         },
-        "death_tasks_active_actor_unique": {
-          "name": "death_tasks_active_actor_unique",
+        "corpse_tasks_pending_actor_unique": {
+          "name": "corpse_tasks_pending_actor_unique",
           "columns": [
             {
               "expression": "game_id",
@@ -1399,16 +1399,16 @@
             }
           ],
           "isUnique": true,
-          "where": "\"death_tasks\".\"status\" = 'pending'",
+          "where": "\"corpse_tasks\".\"status\" = 'pending'",
           "concurrently": false,
           "method": "btree",
           "with": {}
         }
       },
       "foreignKeys": {
-        "death_tasks_game_id_games_id_fk": {
-          "name": "death_tasks_game_id_games_id_fk",
-          "tableFrom": "death_tasks",
+        "corpse_tasks_game_id_games_id_fk": {
+          "name": "corpse_tasks_game_id_games_id_fk",
+          "tableFrom": "corpse_tasks",
           "tableTo": "games",
           "columnsFrom": [
             "game_id"
@@ -1419,9 +1419,9 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "death_tasks_actor_id_actors_id_fk": {
-          "name": "death_tasks_actor_id_actors_id_fk",
-          "tableFrom": "death_tasks",
+        "corpse_tasks_actor_id_actors_id_fk": {
+          "name": "corpse_tasks_actor_id_actors_id_fk",
+          "tableFrom": "corpse_tasks",
           "tableTo": "actors",
           "columnsFrom": [
             "actor_id"
@@ -1432,9 +1432,9 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "death_tasks_stage_id_stages_id_fk": {
-          "name": "death_tasks_stage_id_stages_id_fk",
-          "tableFrom": "death_tasks",
+        "corpse_tasks_stage_id_stages_id_fk": {
+          "name": "corpse_tasks_stage_id_stages_id_fk",
+          "tableFrom": "corpse_tasks",
           "tableTo": "stages",
           "columnsFrom": [
             "stage_id"
@@ -1445,9 +1445,9 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "death_tasks_trigger_actor_id_actors_id_fk": {
-          "name": "death_tasks_trigger_actor_id_actors_id_fk",
-          "tableFrom": "death_tasks",
+        "corpse_tasks_trigger_actor_id_actors_id_fk": {
+          "name": "corpse_tasks_trigger_actor_id_actors_id_fk",
+          "tableFrom": "corpse_tasks",
           "tableTo": "actors",
           "columnsFrom": [
             "trigger_actor_id"
@@ -1458,9 +1458,9 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "death_tasks_trigger_order_id_action_orders_id_fk": {
-          "name": "death_tasks_trigger_order_id_action_orders_id_fk",
-          "tableFrom": "death_tasks",
+        "corpse_tasks_trigger_order_id_action_orders_id_fk": {
+          "name": "corpse_tasks_trigger_order_id_action_orders_id_fk",
+          "tableFrom": "corpse_tasks",
           "tableTo": "action_orders",
           "columnsFrom": [
             "trigger_order_id"

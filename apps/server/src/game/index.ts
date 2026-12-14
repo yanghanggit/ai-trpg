@@ -32,7 +32,7 @@ export * from "./name-integrity";
 export * from "./persistence/actor-controls";
 export * from "./persistence/actors";
 export * from "./persistence/conditions";
-export * from "./persistence/death-tasks";
+export * from "./persistence/corpse-tasks";
 export * from "./persistence/deaths";
 export * from "./persistence/game-messages";
 export * from "./persistence/games";
