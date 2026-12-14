@@ -26,7 +26,7 @@ pnpm db:demo
 pnpm dev
 ```
 
-`pnpm dev` 会先离线生成 API 契约，再并行启动服务端与客户端。数据库连接串在根 `.env` 的 `DATABASE_URL`；测试库由数据库测试在运行时自行迁移。
+`pnpm dev` 会先离线生成 API 契约，再并行启动服务端与客户端。数据库连接串在根 `.env` 的 `DATABASE_URL`；测试不给开发库添乱：每个 worker 在 `TEST_DATABASE_URL` 指向的库旁边建一份临时库，自行迁移，跑完收回。
 
 启动后访问终端打印的地址：
 
@@ -50,36 +50,71 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 
 ## 常用命令
 
+按用途分组；完整参数见 `package.json` 与各命令的 `--help`。
+
+### 启动开发服务
+
+| 命令              | 说明                                                   |
+| ----------------- | ------------------------------------------------------ |
+| `pnpm dev`        | 生成契约后并行启动服务端、客户端与管理后台             |
+| `pnpm dev:server` | 只启动服务端                                           |
+| `pnpm dev:web`    | 只启动客户端                                           |
+| `pnpm dev:admin`  | 只启动管理后台（独立端口，只监听本机）                 |
+| `pnpm dev:mock`   | 只启动页面目录（mock，独立端口）；不需要服务端与数据库 |
+
+### 校验与构建
+
 | 命令                  | 说明                                                          |
 | --------------------- | ------------------------------------------------------------- |
-| `pnpm dev`            | 生成契约后并行启动服务端、客户端与管理后台                    |
-| `pnpm dev:server`     | 只启动服务端                                                  |
-| `pnpm dev:web`        | 只启动客户端                                                  |
-| `pnpm dev:mock`       | 只启动页面目录（mock，独立端口）；不需要服务端与数据库        |
-| `pnpm dev:admin`      | 只启动管理后台（独立端口，只监听本机）                        |
-| `pnpm verify`         | install → 契约 → typecheck → lint → 测试 → 构建（不启动服务） |
-| `pnpm pipeline`       | `verify` 通过后直接进入 `pnpm dev`                            |
-| `pnpm test:run`       | 单次运行全部测试                                              |
+| `pnpm typecheck`      | 生成契约后逐包 tsc                                            |
+| `pnpm typecheck:fast` | 跳过契约生成直接跑 tsc；只在改的是实现而不是契约时用          |
 | `pnpm lint`           | Biome + 端口 / mock / 客户端范围守卫 + Markdown 检查          |
 | `pnpm format`         | Biome + Markdown 格式化                                       |
-| `pnpm gen:api`        | 重新生成 OpenAPI 与客户端类型                                 |
-| `pnpm db:generate`    | 根据 schema 生成 SQL 迁移                                     |
-| `pnpm db:migrate`     | 应用数据库迁移                                                |
-| `pnpm db:check`       | 检查数据库连接与基础设施表                                    |
-| `pnpm db:reset --yes` | 清空登记过的开发表                                            |
-| `pnpm db:demo`        | 迁移 + 重置 + 示例 demo 数据                                  |
-| `pnpm check:names`    | 检查内置内容包或某一局的名字冲突（`--game <id\|slug>`）       |
-| `pnpm prompts:list`   | 列出进模型上下文的提示词站点；`--check` 核对登记表与源码      |
-| `pnpm build`          | 生产构建（服务端 + Web）                                      |
-| `pnpm screenshot`     | 截图前端页面（需先启动 dev，依赖本机 Chrome）                 |
-| `pnpm clean:dev`      | 清理开发期临时目录，默认只预览，加 `--yes` 才删               |
-| `pnpm smoke:deepseek` | 真实调用 DeepSeek 的冒烟测试（需要 key，可能产生费用）        |
-| `pnpm image`          | 图像生成 CLI；generate/edit/batch/list/show/models/check      |
-| `pnpm job`            | 后台作业队列 CLI；列表、快照与等待                            |
-| `pnpm job:worker`     | 消费持久作业队列；需先注册业务作业                            |
-| `pnpm smoke:jobs`     | 作业队列冒烟测试；使用 TEST_DATABASE_URL，不依赖 HTTP/业务    |
-| `pnpm agent:game`     | 数据库驱动的 agent CLI；建局、分叉、推进、探针、故事与快照    |
-| `pnpm agent:api`      | 与 agent-game 同名的 HTTP 版；驱动运行中的服务端              |
+| `pnpm build`          | 生产构建（服务端 + Web + 管理后台）                           |
+| `pnpm verify`         | install → 契约 → typecheck → lint → 测试 → 构建（不启动服务） |
+| `pnpm pipeline`       | `verify` 通过后直接进入 `pnpm dev`                            |
+
+### 测试
+
+| 命令                  | 说明                                                         |
+| --------------------- | ------------------------------------------------------------ |
+| `pnpm test:run`       | 单次运行全部测试（服务端 + Web + 管理后台）                  |
+| `pnpm test:unit`      | 只跑不碰数据库的用例；没有数据库也能跑完                     |
+| `pnpm test:db`        | 只跑依赖 `TEST_DATABASE_URL` 的用例                          |
+| `pnpm test:changed`   | 只跑被改动文件波及的用例                                     |
+| `pnpm smoke:deepseek` | 真实调用 DeepSeek 的冒烟测试（需要 key，可能产生费用）       |
+| `pnpm smoke:jobs`     | 作业队列冒烟测试；使用 `TEST_DATABASE_URL`，不依赖 HTTP/业务 |
+
+### 契约与数据库
+
+| 命令                  | 说明                                               |
+| --------------------- | -------------------------------------------------- |
+| `pnpm gen:api`        | 重新生成 OpenAPI 与客户端类型                      |
+| `pnpm db:generate`    | 根据 schema 生成 SQL 迁移                          |
+| `pnpm db:migrate`     | 应用数据库迁移                                     |
+| `pnpm db:check`       | 检查数据库连接与基础设施表                         |
+| `pnpm db:demo`        | 迁移 + 重置 + 示例 demo 数据                       |
+| `pnpm db:seed`        | 只补开发期两个身份（`demo` / `admin`），不动业务表 |
+| `pnpm db:reset --yes` | 清空登记过的开发表                                 |
+
+### 内容与提示词
+
+| 命令                | 说明                                                     |
+| ------------------- | -------------------------------------------------------- |
+| `pnpm check:names`  | 检查内置内容包或某一局的名字冲突（`--game <id\|slug>`）  |
+| `pnpm prompts:list` | 列出进模型上下文的提示词站点；`--check` 核对登记表与源码 |
+
+### 调试与开发工具
+
+| 命令              | 说明                                                       |
+| ----------------- | ---------------------------------------------------------- |
+| `pnpm agent:game` | 数据库驱动的 agent CLI；建局、分叉、推进、探针、故事与快照 |
+| `pnpm agent:api`  | 与 agent-game 同名的 HTTP 版；驱动运行中的服务端           |
+| `pnpm job`        | 后台作业队列 CLI；列表、快照与等待                         |
+| `pnpm job:worker` | 消费持久作业队列；需先注册业务作业                         |
+| `pnpm image`      | 图像生成 CLI；generate/edit/batch/list/show/models/check   |
+| `pnpm screenshot` | 截图前端页面（需先启动 dev，依赖本机 Chrome）              |
+| `pnpm clean:dev`  | 清理开发期临时目录，默认只预览，加 `--yes` 才删            |
 
 ## 工具
 
