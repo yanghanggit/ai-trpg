@@ -1,4 +1,3 @@
-export { runAppearance } from "./compose";
 export { formatForm, isValidForm, resolveAppearance } from "./form";
 export { appearanceKey, styleHashOf } from "./key";
 export {
@@ -13,9 +12,9 @@ export {
 } from "./prompt";
 export { type AppearanceSnapshot, writeAppearanceSnapshot } from "./record";
 export { appearanceRendererOf, llmAppearanceRenderer } from "./render";
+export { type RenderedAppearance, renderAppearance } from "./run";
 export { buildAppearanceStylePrompt } from "./style";
 export { type AppearanceSubject, loadAppearanceSubject } from "./subject";
-export { rebuildAppearance, updateAppearance } from "./turn";
 export type {
   AppearanceCall,
   AppearanceOptions,

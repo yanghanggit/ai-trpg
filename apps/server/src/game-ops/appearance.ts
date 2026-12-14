@@ -1,23 +1,130 @@
 /**
  * 外观的编排：什么时候重算、走哪一条、失败记在哪。
  *
- * 渲染与落账在 `game/agents/appearance`；这里只决定要不要跑、选哪条变体。
+ * 渲染在 `game/agents/appearance`（只产出文本），落账、广播与兜底都在这里。
  */
 
 import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import {
+  type AppearanceCall,
+  type AppearanceOptions,
   type AppearanceOutcome,
   findActorByName,
   getGameStateSlice,
   isAlive,
-  rebuildAppearance,
-  updateAppearance,
+  loadAppearanceSubject,
+  renderAppearance,
+  writeAppearanceSnapshot,
 } from "../game";
-import { renderCorpseAppearance } from "../game/agents/corpse";
 import { describeError } from "../game/errors";
+import { DEATH_SENTENCE } from "../game/kernel/observation-text";
 import type { StageTurnResult } from "../game/kernel/types";
 import type { LlmServices } from "./services";
+
+/** 兜底外观不带渲染输入哈希：维护重推仍会重新渲染，不当命中复用。 */
+const FALLBACK_KEY = "corpse-fallback";
+
+/** 渲染并落账：广播由 `call.notify` 决定，key 与文本都没变时不写。 */
+async function renderAndRecord(
+  db: Database,
+  gameRef: string,
+  actorRef: string,
+  call: AppearanceCall,
+  options: AppearanceOptions,
+): Promise<AppearanceOutcome> {
+  const rendered = await renderAppearance(db, gameRef, actorRef, call, options);
+  if (!rendered.ok) {
+    return {
+      ok: false,
+      appearance: null,
+      reused: false,
+      ...(rendered.reason === undefined ? {} : { reason: rendered.reason }),
+    };
+  }
+  const written = await writeAppearanceSnapshot(db, {
+    subject: rendered.subject,
+    key: rendered.key,
+    rendererId: rendered.rendererId,
+    text: rendered.text,
+    notify: call.notify,
+    reused: rendered.reused,
+    ...(options.trace === undefined ? {} : { trace: options.trace }),
+  });
+  return { ok: true, appearance: written.text, reused: rendered.reused || !written.written };
+}
+
+/** 按状态效果重算外观，并广播这次可见变化；输入没变就什么都不做。 */
+export async function updateAppearance(
+  db: Database,
+  gameRef: string,
+  actorRef: string,
+  options: AppearanceOptions,
+): Promise<AppearanceOutcome> {
+  return renderAndRecord(
+    db,
+    gameRef,
+    actorRef,
+    { visibleState: { kind: "effects" }, notify: true, label: "外观" },
+    options,
+  );
+}
+
+/** 维护性重推：同一条公式，不写变化事件。 */
+export async function rebuildAppearance(
+  db: Database,
+  gameRef: string,
+  actorRef: string,
+  options: AppearanceOptions,
+): Promise<AppearanceOutcome> {
+  return renderAndRecord(
+    db,
+    gameRef,
+    actorRef,
+    { visibleState: { kind: "effects" }, notify: false, label: "外观重推" },
+    options,
+  );
+}
+
+/**
+ * 尸体外观：把情景条件交给渲染，不写变化事件。
+ *
+ * 条件缺失时用死亡陈述；渲染失败也把这段文字直接落成外观，原因照旧交回调用方。
+ */
+export async function refreshCorpseAppearance(
+  db: Database,
+  gameRef: string,
+  actorRef: string,
+  condition: string | null,
+  options: AppearanceOptions,
+): Promise<AppearanceOutcome> {
+  const visibleState = { kind: "given" as const, text: condition?.trim() || DEATH_SENTENCE };
+  const outcome = await renderAndRecord(
+    db,
+    gameRef,
+    actorRef,
+    { visibleState, notify: false, label: "尸体外观" },
+    options,
+  );
+  if (outcome.ok) {
+    return outcome;
+  }
+  try {
+    const subject = await loadAppearanceSubject(db, gameRef, actorRef, visibleState);
+    await writeAppearanceSnapshot(db, {
+      subject,
+      key: FALLBACK_KEY,
+      rendererId: "fallback",
+      text: visibleState.text,
+      notify: false,
+      reused: false,
+      ...(options.trace === undefined ? {} : { trace: options.trace }),
+    });
+  } catch (error) {
+    options.logger?.warn(`尸体外观兜底写入失败: ${actorRef}`, error);
+  }
+  return outcome;
+}
 
 /**
  * 回合之后的外观：结算层只回意图，渲染与失败处理在这里。
@@ -147,7 +254,7 @@ export async function advanceAppearance(
     const target = findActorByName(state, actorRef).actor;
     const result = isAlive(target)
       ? await rebuildAppearance(db, gameRef, actorRef, options)
-      : await renderCorpseAppearance(
+      : await refreshCorpseAppearance(
           db,
           gameRef,
           actorRef,

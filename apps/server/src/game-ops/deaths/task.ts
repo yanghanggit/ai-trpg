@@ -11,12 +11,13 @@ import {
   lockGameRow,
   markCorpseTaskDropped,
   markCorpseTaskFinished,
-  settleCorpse,
+  writeCondition,
 } from "../../game";
 import { addActorMaterials, type MaterialDrop } from "../../game/persistence/items";
 import { JobCanceledError } from "../../jobs";
 import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
+import { refreshCorpseAppearance } from "../appearance";
 import {
   applyCorpseSettlement,
   type CorpseSettlement,
@@ -70,29 +71,40 @@ export async function settleCorpsePhases(
   };
 
   checkCancel();
+  let condition: string | null = null;
   try {
-    const corpse = await settleCorpse(db, gameId, actorName, { ...subPhase, cause });
-    if (corpse.conditionFailure !== undefined) {
-      settlement.conditionFailure = corpse.conditionFailure;
-      options.logger?.warn(`情景条件失败: ${actorName}（${corpse.conditionFailure}）`);
+    const written = await writeCondition(db, gameId, actorName, cause, subPhase);
+    condition = written.text;
+    if (!written.ok) {
+      settlement.conditionFailure = written.reason ?? "未生成情景条件";
     }
-    await reportPhase(options.trace, "condition", actorName, corpse.conditionFailure);
-    if (corpse.corpseAppearanceFailure !== undefined) {
-      settlement.corpseAppearanceFailure = corpse.corpseAppearanceFailure;
-      options.logger?.warn(`尸体外观失败: ${actorName}（${corpse.corpseAppearanceFailure}）`);
+  } catch (error) {
+    if (isCanceled(error)) {
+      throw error;
     }
-    await reportPhase(options.trace, "appearance", actorName, corpse.corpseAppearanceFailure);
+    settlement.conditionFailure = describeError(error);
+  }
+  if (settlement.conditionFailure !== undefined) {
+    options.logger?.warn(`情景条件失败: ${actorName}（${settlement.conditionFailure}）`);
+  }
+  await reportPhase(options.trace, "condition", actorName, settlement.conditionFailure);
+
+  checkCancel();
+  try {
+    const appearance = await refreshCorpseAppearance(db, gameId, actorName, condition, subPhase);
+    if (!appearance.ok) {
+      settlement.corpseAppearanceFailure = appearance.reason ?? "未生成尸体外观";
+    }
   } catch (error) {
     if (isCanceled(error)) {
       throw error;
     }
     settlement.corpseAppearanceFailure = describeError(error);
-    options.logger?.warn(
-      `尸体收尾失败: ${actorName}（${settlement.corpseAppearanceFailure}）`,
-      error,
-    );
-    await reportPhase(options.trace, "appearance", actorName, settlement.corpseAppearanceFailure);
   }
+  if (settlement.corpseAppearanceFailure !== undefined) {
+    options.logger?.warn(`尸体外观失败: ${actorName}（${settlement.corpseAppearanceFailure}）`);
+  }
+  await reportPhase(options.trace, "appearance", actorName, settlement.corpseAppearanceFailure);
 
   checkCancel();
   const drop = options.drop === undefined ? inferCorpseDrops : options.drop;

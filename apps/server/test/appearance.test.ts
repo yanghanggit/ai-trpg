@@ -20,13 +20,17 @@ import {
   parseAppearance,
   playerEquip,
   playerUnequip,
-  rebuildAppearance,
   takeActorControl,
-  updateAppearance,
 } from "../src/game";
 import { type StatusEffectInput, toStatusEffect } from "../src/game/kernel/status-effects";
 import { setActorConcealed, setActorStatusEffects } from "../src/game/persistence/actors";
-import { advanceAppearance, passTurn, submitPlayerAction } from "../src/game-ops";
+import {
+  advanceAppearance,
+  passTurn,
+  rebuildAppearance,
+  submitPlayerAction,
+  updateAppearance,
+} from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { expectSignatureInvariants } from "./signature-invariants";
 import { allowAllDialogue } from "./test-dialogue-judge";
