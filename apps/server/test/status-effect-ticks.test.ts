@@ -16,7 +16,7 @@ import {
   tickActorStatusEffects,
 } from "../src/game";
 import type { StatusEffectInput } from "../src/game/kernel/status-effects";
-import { CORPSE_JOB, passTurn, submitPlayerAction } from "../src/game-ops";
+import { CORPSE_JOB, createActionOrderOp, passTurn, submitPlayerAction } from "../src/game-ops";
 import { DEMO_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { silentService } from "./silent-service";
@@ -62,6 +62,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     if (!keeper) {
       throw new Error(`缺少 ${KEEPER}`);
     }
+    await createActionOrderOp(handle.db, created.game.slug);
     return { ...created, keeperId: keeper.id, slug: created.game.slug };
   }
 
@@ -449,6 +450,7 @@ describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
       world: worldWithEffects(effects),
     });
     const forbidden = new ForbiddenAppearance();
+    await createActionOrderOp(handle.db, created.game.slug);
 
     await passTurn(
       handle.db,

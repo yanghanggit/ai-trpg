@@ -183,6 +183,7 @@ const agentTurnBody = z.object({ ...turnVersionBody });
 /** 空回合：在顺位上记一笔「轮到过他」，不产生动作。 */
 const passTurnBody = z.object({
   actors: z.array(z.string().trim().min(1)).min(1, "需要至少一个 actor 名"),
+  ...turnVersionBody,
 });
 
 const stageTurnBody = z.object({
@@ -1201,7 +1202,9 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           tags: ["turns"],
           summary: "入队空回合：按舞台拆成作业，立刻返回",
           description:
-            "客户端替这一格收账：轮到过、但没有动作落账（死者、待机玩家）。不产生动作与事件，只推进时刻并记一笔；不是运维的推进入口。空回合也要模型（到期效果结算、外观重算），所以走作业。",
+            "替没有动作可落的格子收账（死者、回合被拒的兜底）；活人主动跳过走 `wait` 动作。" +
+            "只允许当前顺位里尚未走过的 actor；不在快照或已收尾顺位直接拒绝。" +
+            "不产生动作与事件，只推进时刻并记一笔；空回合也要模型（到期效果结算、外观重算），所以走作业。",
           params: gameParams,
           body: passTurnBody,
           response: { 202: z.object({ jobs: z.array(jobSchema) }) },
@@ -1211,7 +1214,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         await guardAdvanceRight(db(), request.params.game, user);
-        const jobs = await enqueuePassTurn(db(), request.params.game, request.body.actors);
+        const jobs = await enqueuePassTurn(db(), request.params.game, request.body);
         return reply.code(202).send({ jobs: jobs.map((job) => toJobView(job)) });
       },
     );

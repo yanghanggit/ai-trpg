@@ -24,6 +24,8 @@ import { type StatusEffectInput, toStatusEffect } from "../src/game/kernel/statu
 import { setActorConcealed, setActorStatusEffects } from "../src/game/persistence/actors";
 import {
   advanceAppearance,
+  completeActionOrderOp,
+  createActionOrderOp,
   passTurn,
   rebuildAppearance,
   submitPlayerAction,
@@ -892,6 +894,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     expect(service.observation).toContain("淋湿");
 
     // 空回合把最后一格走完，效果到期：集合变了，重算一次并广播。
+    const firstOrder = await createActionOrderOp(handle.db, created.game.slug);
     await passTurn(
       handle.db,
       created.game.slug,
@@ -907,7 +910,9 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     const messages = await listGameMessages(handle.db, created.game.id);
     expect(messages.filter((message) => message.kind === "appearance")).toHaveLength(1);
 
-    // 集合没再变：不重算、也不再广播。
+    // 集合没再变：新开一条顺位再记一次空回合，不重算、也不再广播。
+    await completeActionOrderOp(handle.db, created.game.slug, firstOrder.order.id);
+    await createActionOrderOp(handle.db, created.game.slug);
     await passTurn(
       handle.db,
       created.game.slug,

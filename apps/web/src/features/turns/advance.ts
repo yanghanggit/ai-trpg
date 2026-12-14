@@ -46,6 +46,7 @@ export function createAdvancePort(game: string) {
     readState: () => readState(game),
     readStageMap: () => readStageMap(game),
     runTurn: (request: TurnRequest) => runTurnAndWait(game, request),
-    runPass: (actors: readonly string[]) => passTurn(game, actors),
+    runPass: (actors: readonly string[], expectedVersion?: number) =>
+      passTurn(game, actors, expectedVersion),
   };
 }

@@ -1,9 +1,9 @@
 /**
  * `tick`：直连数据库自己编排的五步循环，与 `agent-api tick` 同一套规则、不同传输。
  *
- * 一遍就是一条顺位：没有进行中的就开一条；顺着快照逐个槽位推（死者与玩家席位记空回合）；
- * 每个槽位都走过就推 world 收尾；收尾之后删掉，下一遍重新开。每一步之间重读顺位，
- * 拿旧视图会被 `expectedVersion` 拒。
+ * 一遍就是一条顺位：没有进行中的就开一条；顺着快照逐个槽位推（死者记空回合，
+ * 玩家席位停下不代交）；每个槽位都走过就推 world 收尾；收尾之后删掉，下一遍重新开。
+ * 每一步之间重读顺位，拿旧视图会被 `expectedVersion` 拒。
  *
  * 服务器没有 tick 这个概念——手敲同样的命令也能走完，这里只是替你把那几下发出来。
  */
@@ -149,19 +149,23 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
               break;
             }
 
-            // 死者与玩家席位都不编动作：替它记一个空回合，时间照走一格。
-            if (!next.alive || next.control === "player") {
+            // 死者不编动作：替它记一个空回合，时间照走一格；玩家席位由人决定，不代交。
+            if (!next.alive) {
               await passTurn(
                 db,
                 input.game,
-                { actors: [next.actorName] },
+                { actors: [next.actorName], expectedVersion: current.gameVersion },
                 {
                   inferenceService: DEEPSEEK_SERVICE,
                 },
               );
-              steps.push(`${next.actorName} 空回合（${next.alive ? "玩家待机" : "已死"}）`);
+              steps.push(`${next.actorName} 空回合（已死）`);
               passed += 1;
               continue;
+            }
+            if (next.control === "player") {
+              steps.push(`${next.actorName} 是玩家席位，tick 不代交（活人跳过走 wait）`);
+              break;
             }
 
             // 舞台名单在这一回合**之前**读：move 会当场换舞台，事后再读就是到达地了。
@@ -176,10 +180,14 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
             const result = results[0];
             if (result === undefined || !result.ok) {
               // 计划被拒：这一回合没有落账，格子也不会勾——记一个空回合把它挪开。
+              const fresh = (await readActionOrderOp(db, input.game)).order;
               await passTurn(
                 db,
                 input.game,
-                { actors: [next.actorName] },
+                {
+                  actors: [next.actorName],
+                  ...(fresh === null ? {} : { expectedVersion: fresh.gameVersion }),
+                },
                 {
                   inferenceService: DEEPSEEK_SERVICE,
                 },

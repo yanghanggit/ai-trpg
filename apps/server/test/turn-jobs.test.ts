@@ -513,7 +513,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     const game = await freshGame("回合作业空回局");
     const { order } = await createActionOrderOp(handle.db, game);
     const names = order.slots.map((entry) => entry.actorName);
-    const jobs = await enqueuePassTurn(handle.db, game, names);
+    const jobs = await enqueuePassTurn(handle.db, game, { actors: names });
 
     // 一个舞台一个作业，各占自己的舞台车道。
     expect(jobs.every((job) => job.kind === "turn.pass")).toBe(true);
@@ -532,6 +532,38 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     }
     const after = await readActionOrderOp(handle.db, game, order.id);
     expect(after.order?.slots.every((slot) => slot.empty)).toBe(true);
+    await expect(enqueuePassTurn(handle.db, game, { actors: names })).rejects.toThrow(
+      "已经走过当前顺位",
+    );
+  });
+
+  it("空回合入队前校验顺位，执行时同样校验 expectedVersion", async () => {
+    const game = await freshGame("回合作业空回合守卫局");
+    await expect(enqueuePassTurn(handle.db, game, { actors: ["守烬人"] })).rejects.toThrow(
+      "没有进行中的行动顺位",
+    );
+
+    const { order } = await createActionOrderOp(handle.db, game);
+    const lead = order.slots[0];
+    if (!lead) {
+      throw new Error("顺位没有条目");
+    }
+    const meta = await getGameMeta(handle.db, game);
+    const [job] = await enqueuePassTurn(handle.db, game, {
+      actors: [lead.actorName],
+      expectedVersion: meta.version + 1,
+    });
+    if (job === undefined) {
+      throw new Error("没有入队空回合");
+    }
+    expect(await drain()).toBe(1);
+    expect(await readJob(handle.db, game, job.jobId)).toMatchObject({
+      status: "failed",
+      errorCode: "stale_view",
+      result: null,
+    });
+    const after = await readActionOrderOp(handle.db, game, order.id);
+    expect(after.order?.slots.every((slot) => !slot.acted)).toBe(true);
   });
 
   it("world 占位作业：不调模型，只收尾与记账", async () => {

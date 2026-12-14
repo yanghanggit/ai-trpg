@@ -53,11 +53,11 @@ export type AdvancePort = {
   readStageMap: () => Promise<StageRoster[]>;
   runTurn: (request: TurnRequest) => Promise<Job>;
   /**
-   * 空回合：轮到过、不产生动作。死者的那一格也走这条。
+   * 空回合：轮到过、不产生动作。死者的那一格走这条。
    *
    * 它有自己的作业，但不是一次 `runTurn`，所以单独一个口。
    */
-  runPass: (actors: readonly string[]) => Promise<void>;
+  runPass: (actors: readonly string[], expectedVersion?: number) => Promise<void>;
 };
 
 export type AdvanceStepKind = "pass" | "agent" | "stage" | "world";
@@ -133,7 +133,7 @@ async function pushOne(
   next: NextActor,
 ): Promise<{ steps: AdvanceStepKind[] }> {
   if (!next.alive) {
-    await port.runPass([next.actorName]);
+    await port.runPass([next.actorName], order.gameVersion);
     return { steps: ["pass"] };
   }
 

@@ -135,11 +135,15 @@ export async function runPassTurn(
   client: ApiClient,
   game: string,
   actors: readonly string[],
+  expectedVersion?: number,
 ): Promise<Job[]> {
   const { jobs } = (await client.call({
     method: "POST",
     path: `/games/${encodeURIComponent(game)}/turns/pass`,
-    body: { actors: [...actors] },
+    body: {
+      actors: [...actors],
+      ...(expectedVersion === undefined ? {} : { expectedVersion }),
+    },
   })) as { jobs: JobRef[] };
   return waitJobs(client, game, jobs);
 }

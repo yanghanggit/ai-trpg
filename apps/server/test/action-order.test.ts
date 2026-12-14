@@ -417,11 +417,18 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     const gameId = (await getGameMeta(handle.db, game)).id;
     expect(await listGameMessages(handle.db, gameId)).toEqual([]);
 
-    // 顺位不在进行中时照旧只是「没记上」。
+    // 同一格重复记空回合直接拒绝：不再推进时钟。
+    const beforeRepeat = (await getGameState(handle.db, game)).game.clock;
+    await expect(passTurn(handle.db, game, { actors: [lead.actorName] })).rejects.toThrow(
+      "已经走过当前顺位",
+    );
+    expect((await getGameState(handle.db, game)).game.clock).toBe(beforeRepeat);
+
+    // 顺位已收尾时一律拒绝。
     await completeActionOrderOp(handle.db, game, order.id);
-    expect(await passTurn(handle.db, game, { actors: [lead.actorName] })).toEqual({
-      results: [{ actorName: lead.actorName, counted: false }],
-    });
+    await expect(passTurn(handle.db, game, { actors: [lead.actorName] })).rejects.toThrow(
+      "没有进行中的行动顺位",
+    );
   });
 
   it("一局只能有一条进行中的顺位；收尾后才能再开一条", async () => {

@@ -1,26 +1,28 @@
 import type { Database } from "../../db/pool";
+import { GameError } from "../errors";
 import {
   appendActionOrderTurn,
   findActiveActionOrder,
+  listActionOrderTurns,
   markActionOrderCompleted,
   readActorForLedger,
 } from "../persistence/action-orders";
-import { advanceGameClock, readGameClock } from "../persistence/games";
+import { advanceGameClock, lockGameRow, readGameClock } from "../persistence/games";
 import type { Executor } from "../persistence/rows";
-import { slotsOf } from "./snapshot";
+import { foldTurns, slotsOf } from "./snapshot";
 
 /**
- * 账的唯一写口：顺位不存进度，每落账一个回合就往账上追一行。
+ * 账的写口：顺位不存进度，每落账一个回合就往账上追一行。
  *
- * 全部静默：没有进行中的顺位、或这人不在快照上（开顺位之后才加入世界），都只是
- * 「没记上」，不能反过来影响回合本身。账是记录，不是回合的前置条件。
+ * `recordActorTurn` 对没有顺位或不在快照的人静默（账是记录，不反过来影响回合）；
+ * 对外空回合 `recordPassTurnInOrder` 则先校验顺位与槽位。
  */
 
 /**
  * 记一个角色回合：这个人走过了（有行动落账，或调用方明示空回合）。
  *
  * **有行动的回合在落账的同一次提交里调它**（`settleActorPlan`），所以「世界变了」与
- * 「这一格勾掉了」不会只成立一半；空回合则由 `recordPassTurn` 自己开一次提交。
+ * 「这一格勾掉了」不会只成立一半；空回合则由 `recordPassTurnInOrder` 自己开一次提交。
  *
  * 快照不可变，所以不在快照上的人不记——账上每一条角色行都应当能对上快照里的一个槽位，
  * 否则「谁还没走过」的折法会被一条永远对不上的行污染。
@@ -60,9 +62,8 @@ export async function recordActorTurn(
 }
 
 /**
- * 空回合的唯一落账点：时间前进一格，再记一笔 `pass`。
- *
- * 两件事一起做，因为它们描述同一个事实「这一回合过去了」；没有进行中的顺位时只推进时间。
+ * 内部/测试用：没有进行中的顺位时也推进时间。
+ * 对外空回合走 `recordPassTurnInOrder`，先校验顺位与槽位。
  */
 export async function recordPassTurn(
   db: Database,
@@ -72,6 +73,35 @@ export async function recordPassTurn(
   return db.transaction(async (tx) => {
     await advanceGameClock(tx, gameId);
     return recordActorTurn(tx, gameId, actorId, { kind: "pass" });
+  });
+}
+
+/** 对外空回合的落账点：在同一事务里校验顺位与槽位、推进时钟、记一笔 `pass`；重复调用直接拒绝。 */
+export async function recordPassTurnInOrder(
+  db: Database,
+  gameId: string,
+  actor: { id: string; name: string },
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const game = await lockGameRow(tx, gameId);
+    if (!game) {
+      throw new GameError("not_found", `游戏不存在: ${gameId}`);
+    }
+    if (game.status !== "active") {
+      throw new GameError("invalid_state", `游戏已结束: ${game.status}`);
+    }
+    const order = await findActiveActionOrder(tx, gameId);
+    if (!order) {
+      throw new GameError("invalid_state", "没有进行中的行动顺位，不能记空回合");
+    }
+    if (!slotsOf(order.snapshot).some((slot) => slot.actorId === actor.id)) {
+      throw new GameError("invalid_action", `actor 不在当前行动顺位里: ${actor.name}`);
+    }
+    if (foldTurns(await listActionOrderTurns(tx, order.id)).acted.has(actor.id)) {
+      throw new GameError("invalid_state", `actor 已经走过当前顺位: ${actor.name}`);
+    }
+    await advanceGameClock(tx, gameId);
+    return recordActorTurn(tx, gameId, actor.id, { kind: "pass" });
   });
 }
 

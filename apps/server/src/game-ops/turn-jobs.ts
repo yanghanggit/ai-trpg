@@ -41,6 +41,7 @@ import {
   advanceStage,
   advanceWorldPlaceholder,
   assertExpectedVersion,
+  assertPassableTargets,
   passTurn,
   submitPlayerAction,
 } from "./play";
@@ -82,6 +83,7 @@ const stagePayload = z.object({ gameId, stageRef: z.string().trim().min(1), expe
 const passPayload = z.object({
   gameId,
   actorNames: z.array(z.string().trim().min(1)).min(1),
+  expectedVersion,
 });
 const worldPayload = z.object({ gameId, expectedVersion });
 
@@ -303,6 +305,7 @@ async function runPassTurnJob(
   payload: z.infer<typeof passPayload>,
   context: JobContext,
 ): Promise<JobResult> {
+  await assertExpectedVersion(deps.db(), payload.gameId, payload.expectedVersion);
   await context.reportProgress("finalizing");
   await passTurn(
     deps.db(),
@@ -452,26 +455,33 @@ export async function enqueueStageTurn(
   return put(db, TURN_JOB.stage, game.id, stageTurnSerializationKey(game.id, stage.id), payload);
 }
 
-/**
- * 入队空回合：一个舞台一个作业。
- *
- * 返回的作业与入队顺序无关；调用方要等它们跑完再读状态。
- */
+export type PassTurnJobInput = { actors: readonly string[]; expectedVersion?: number };
+
+/** 入队空回合：一个舞台一个作业，入队与执行各校验一次顺位；返回的作业与入队顺序无关。 */
 export async function enqueuePassTurn(
   db: Database,
   gameRef: string,
-  actors: readonly string[],
+  input: PassTurnJobInput,
 ): Promise<JobSnapshot[]> {
   const game = await requireActiveGame(db, gameRef);
   const state = await getGameStateSlice(db, game.id);
+  const resolved = [...new Set(input.actors)].map((name) => findActorByName(state, name));
+  await assertPassableTargets(
+    db,
+    game.id,
+    resolved.map(({ actor }) => actor),
+  );
   const byStage = new Map<string, string[]>();
-  for (const name of new Set(actors)) {
-    const { actor, stage } = findActorByName(state, name);
+  for (const { actor, stage } of resolved) {
     byStage.set(stage.id, [...(byStage.get(stage.id) ?? []), actor.name]);
   }
   const jobs: JobSnapshot[] = [];
   for (const [stageId, actorNames] of byStage) {
-    const payload = passPayload.parse({ gameId: game.id, actorNames });
+    const payload = passPayload.parse({
+      gameId: game.id,
+      actorNames,
+      ...versionOf(input.expectedVersion),
+    });
     jobs.push(
       await put(db, TURN_JOB.pass, game.id, stageTurnSerializationKey(game.id, stageId), payload),
     );

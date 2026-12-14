@@ -29,7 +29,7 @@ import {
   readActionOrder,
   readAdvanceRight,
   readLatestActionOrder,
-  recordPassTurn,
+  recordPassTurnInOrder,
   releaseActorControl,
   runAgentTurn,
   runEffectSettlement,
@@ -632,7 +632,7 @@ export async function advanceAgentTurns(
   }
 }
 
-export type PassTurnInput = { actors: readonly string[] };
+export type PassTurnInput = { actors: readonly string[]; expectedVersion?: number };
 
 /**
  * 空回合之后要重算外观就得有 LLM；不给只维护时长，外观留到下一次回合。
@@ -643,11 +643,32 @@ export type PassTurnOptions = Partial<
   Pick<TurnServices, "inferenceService" | "logger" | "deathDispatch">
 >;
 
+/** 空回合的顺位门：必须有进行中的顺位，actor 在快照里且尚未走过；给入队与执行共用。 */
+export async function assertPassableTargets(
+  db: Database,
+  gameId: string,
+  actors: readonly { id: string; name: string }[],
+): Promise<void> {
+  const order = await readActionOrder(db, gameId);
+  if (order === null) {
+    throw new GameError("invalid_state", "没有进行中的行动顺位，不能记空回合");
+  }
+  for (const actor of actors) {
+    const slot = order.slots.find((candidate) => candidate.actorId === actor.id);
+    if (slot === undefined) {
+      throw new GameError("invalid_action", `actor 不在当前行动顺位里: ${actor.name}`);
+    }
+    if (slot.acted) {
+      throw new GameError("invalid_state", `actor 已经走过当前顺位: ${actor.name}`);
+    }
+  }
+}
+
 /**
  * 空回合：这一回合过去了，但没有动作落账，账上仍然留一笔。
  *
- * 客户端用它收掉这一格（否则那个人会永远卡在队首）：死者、玩家端这一趟没动手，
- * 或回合失败要放过。记的是一条事实——「轮到过他，他没动」——不是替谁编动作。
+ * 只收没有动作可落的格子（死者、回合被拒的兜底）；活人主动跳过走 `wait`。
+ * 记的是一条事实——「轮到过他，他没动」——不是替谁编动作。
  */
 export async function passTurn(
   db: Database,
@@ -655,14 +676,16 @@ export async function passTurn(
   input: PassTurnInput,
   options: PassTurnOptions = {},
 ): Promise<{ results: { actorName: string; counted: boolean }[] }> {
+  await assertExpectedVersion(db, gameRef, input.expectedVersion);
   const state = await getGameStateSlice(db, gameRef);
   if (state.game.status !== "active") {
     throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
   }
+  const actors = [...new Set(input.actors)].map((name) => findActorByName(state, name).actor);
+  await assertPassableTargets(db, state.game.id, actors);
   const results: { actorName: string; counted: boolean }[] = [];
-  for (const name of new Set(input.actors)) {
-    const actor = findActorByName(state, name).actor;
-    const counted = await recordPassTurn(db, state.game.id, actor.id);
+  for (const actor of actors) {
+    const counted = await recordPassTurnInOrder(db, state.game.id, actor);
     results.push({ actorName: actor.name, counted });
     // 空回合也过去了：状态效果按时长结算；死亡 actor 由 tick 自己跳过。
     // 结算与可能要跑的外观重算共用一个回合轨迹。

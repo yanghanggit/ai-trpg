@@ -93,9 +93,12 @@ function makePort(script: {
   expressStage?: { id: string; name: string };
 }) {
   const requests: TurnRequest[] = [];
-  const passes: string[][] = [];
+  const passes: { actors: string[]; expectedVersion?: number }[] = [];
   let read = 0;
-  const port: AdvancePort & { requests: TurnRequest[]; passes: string[][] } = {
+  const port: AdvancePort & {
+    requests: TurnRequest[];
+    passes: { actors: string[]; expectedVersion?: number }[];
+  } = {
     requests,
     passes,
     readState: async () => {
@@ -120,8 +123,11 @@ function makePort(script: {
       }
       return { jobId: "job-1" } as Job;
     },
-    runPass: async (actors) => {
-      passes.push([...actors]);
+    runPass: async (actors, expectedVersion) => {
+      passes.push({
+        actors: [...actors],
+        ...(expectedVersion === undefined ? {} : { expectedVersion }),
+      });
     },
   };
   return port;
@@ -193,7 +199,7 @@ describe("advanceEach", () => {
     const dead = slot("戈特", { alive: false });
     const port = makePort({ states: [order([dead])] });
     expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["pass"] });
-    expect(port.passes).toEqual([["戈特"]]);
+    expect(port.passes).toEqual([{ actors: ["戈特"], expectedVersion: 3 }]);
     // 不跑模型、不推舞台：死者没有动作可编。
     expect(port.requests).toEqual([]);
   });

@@ -1,7 +1,7 @@
 /**
  * `tick`：客户端自己编排的推进。服务器没有 tick 这个概念——手点同样的顺序也能走完。
  *
- * 一轮就是五步循环的一遍：开一条 → 顺着快照逐个槽位推（死者记空回合、玩家席位记待机）
+ * 一轮就是五步循环的一遍：开一条 → 顺着快照逐个槽位推（死者记空回合，玩家席位停下不代交）
  * → world 收尾 → 删掉 → 下一遍重新开。每一步之间都重读顺位，拿旧视图会被服务端拒。
  */
 
@@ -178,8 +178,10 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         }
       };
 
-      /** 一个槽位：死者与玩家席位记空回合，其余跑 agent 循环。回合失败后补空回合是开发期兜底。 */
-      const stepOne = async (order: Order): Promise<{ advanced: boolean; passed: boolean }> => {
+      /** 一个槽位：死者记空回合，玩家席位停下不代交，其余跑 agent 循环；回合失败后补空回合是开发期兜底。 */
+      const stepOne = async (
+        order: Order,
+      ): Promise<{ advanced: boolean; passed: boolean; halted?: boolean }> => {
         // 名单顺序推，推完一个重读：下一个人可能是同车道的下一个。
         const next = order.nextActors[0];
         if (next === undefined) {
@@ -191,10 +193,14 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
           note(`  ${where}: 会轮到 ${next.actorName}${next.alive ? "" : "（已死，空回合）"}`);
           return { advanced: false, passed: false };
         }
-        if (!next.alive || next.control === "player") {
-          await runPassTurn(client, input.game, [next.actorName]);
-          note(`  ${where}: ${next.actorName} 空回合（${next.alive ? "玩家待机" : "已死"}）`);
+        if (!next.alive) {
+          await runPassTurn(client, input.game, [next.actorName], order.gameVersion);
+          note(`  ${where}: ${next.actorName} 空回合（已死）`);
           return { advanced: false, passed: true };
+        }
+        if (next.control === "player") {
+          note(`  ${where}: ${next.actorName} 是玩家席位，tick 不代交（活人跳过走 wait）`);
+          return { advanced: false, passed: false, halted: true };
         }
 
         note(`  ${where}: 推进 ${next.actorName}`);
@@ -203,7 +209,8 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         });
         if (outcome.failure !== null) {
           note(`  ${where}: 回合失败（${outcome.failure}），记为这一位空回合`);
-          await runPassTurn(client, input.game, [next.actorName]);
+          const fresh = await readOrder();
+          await runPassTurn(client, input.game, [next.actorName], fresh?.gameVersion);
           return { advanced: false, passed: true };
         }
         // 结果没指定表达舞台时推他动手时所在的那一处，所以名单在回合之前读。
@@ -289,6 +296,10 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
           const outcome = await stepOne(current);
           advanced += outcome.advanced ? 1 : 0;
           passed += outcome.passed ? 1 : 0;
+          if (outcome.halted === true) {
+            skipped += 1;
+            break;
+          }
         }
 
         if (closedId !== null) {

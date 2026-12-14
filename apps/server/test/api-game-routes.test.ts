@@ -412,6 +412,17 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     );
     expect(await worker.runOnce()).toBe(1);
 
+    // 同一格重复记空回合：HTTP 入口直接拒，不再生成作业。
+    const repeated = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/turns/pass`,
+      headers: auth,
+      payload: { actors: ["温娜"] },
+    });
+    expect(repeated.statusCode).toBe(409);
+    expect(repeated.json()).toMatchObject({ error: "invalid_state" });
+    expect((repeated.json() as { message: string }).message).toContain("已经走过当前顺位");
+
     // 玩家落账：这一遍归玩家端。
     const meta = await getGameMeta(handle.db, slug);
     const traveler = (await getGameState(handle.db, slug)).world.stages

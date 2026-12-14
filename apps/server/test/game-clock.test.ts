@@ -124,7 +124,7 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     expect(await clockOf(game)).toBe(2);
   });
 
-  it("空回合没有顺位也推进时间；顺位只回答计数", async () => {
+  it("内部记录口没有顺位也推进时间；对外 passTurn 必须有进行中的顺位", async () => {
     const game = await freshGame("时刻空回合局");
     const state = await getGameState(handle.db, game);
     const keeper = await actorOf(game, "守烬人");
@@ -132,9 +132,10 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     expect(await recordPassTurn(handle.db, state.game.id, keeper.id)).toBe(false);
     expect(await clockOf(game)).toBe(1);
 
-    const counted = await passTurn(handle.db, game, { actors: [keeper.name] });
-    expect(counted).toEqual({ results: [{ actorName: keeper.name, counted: false }] });
-    expect(await clockOf(game)).toBe(2);
+    await expect(passTurn(handle.db, game, { actors: [keeper.name] })).rejects.toThrow(
+      "没有进行中的行动顺位",
+    );
+    expect(await clockOf(game)).toBe(1);
   });
 
   it("提示词读到的「现在」是当前时刻，落账后进入下一刻", async () => {
