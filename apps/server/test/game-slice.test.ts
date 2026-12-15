@@ -435,7 +435,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(said).toContain("第二句。");
   });
 
-  it("一个回合里先走再说：每句话按它自己那一刻的舞台落账", async () => {
+  it("位移恒排最后：其余动作按出发舞台落账，落点指向目的地", async () => {
     const created = await createGameWithoutSeat(handle.db, {
       username: DEMO_USER.username,
       name: "多动作顺序测试局",
@@ -463,16 +463,44 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     );
     expect(result.rejection).toBeUndefined();
     expect(result.ok).toBe(true);
+    expect(result.stage?.id).toBe(hall?.id);
 
     const state = await getGameState(handle.db, created.game.slug);
-    // 同一回合、同一格时钟，但两句话分属两个舞台：引用按动作那一刻的地址表解析。
     expect(state.game.clock).toBe(1);
+    expect(state.messages.map((message) => message.kind)).toEqual(["say", "announce", "move"]);
     expect(
       state.messages.find((message) => message.content.includes("我去断钟那边"))?.stageId,
     ).toBe(gate?.id);
     expect(state.messages.find((message) => message.content.includes("这口钟空了"))?.stageId).toBe(
-      hall?.id,
+      gate?.id,
     );
+    expect(state.messages.find((message) => message.kind === "move")?.stageId).toBe(hall?.id);
+  });
+
+  it("位移后不能对目的地目标行动：规范化后按出发舞台解析", async () => {
+    const created = await createGameWithoutSeat(handle.db, {
+      username: DEMO_USER.username,
+      name: "位移后目标解析测试局",
+      world: TEST_WORLD,
+    });
+    const keeper = created.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "守烬人");
+
+    const result = await settleActorPlan(
+      handle.db,
+      created.game.id,
+      keeper?.id as string,
+      {
+        actions: [
+          { kind: "move", targetStageName: "断钟中殿" },
+          { kind: "say", targetActorHandle: "缄默抄经人", message: "你看见钟摆了吗？" },
+        ],
+      },
+      true,
+    );
+    expect(result.ok).toBe(false);
+    expect(result.rejection).toContain("当前舞台内找不到这个引用");
   });
 
   it("对话超过额度时整份拒绝，不落任何一句", async () => {

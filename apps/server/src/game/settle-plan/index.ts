@@ -1,9 +1,11 @@
 import type { Database } from "../../db/pool";
 import { traceEvent } from "../../debug/trace";
 import type { ActorPlan } from "../kernel/types";
+import { normalizeActorPlan } from "./normalize";
 import { settlePlan } from "./plan";
 import type { SettleActorPlanOptions, SettlePlanResult } from "./types";
 
+export { normalizeActorPlan } from "./normalize";
 export type { SettleActorPlanOptions, SettlePlanResult } from "./types";
 
 /**
@@ -22,26 +24,25 @@ export async function settleActorPlan(
 ): Promise<SettlePlanResult> {
   // 关窗点：进了写事务这一回合就必须跑完，取消不再生效。
   await options.onStep?.("applying");
-  const settlement = await settlePlan(db, gameId, actorId, plan, loopSuccess, options.trace);
+  const normalizedPlan = plan === null ? null : normalizeActorPlan(plan);
+  const result = await settlePlan(db, gameId, actorId, normalizedPlan, loopSuccess, options.trace);
 
-  await traceEvent(options.trace, { event: "plan", actions: plan?.actions ?? [] });
-  if (!settlement.result.ok) {
+  await traceEvent(options.trace, { event: "plan", actions: normalizedPlan?.actions ?? [] });
+  if (!result.ok) {
     await traceEvent(options.trace, {
       event: "rejected",
-      code: settlement.result.rejectionCode ?? "rejected",
-      reason: settlement.result.rejection ?? "未知原因",
+      code: result.rejectionCode ?? "rejected",
+      reason: result.rejection ?? "未知原因",
     });
-    return settlement.result;
+    return result;
   }
-  for (const applied of settlement.result.applied ?? []) {
+  for (const applied of result.applied ?? []) {
     await traceEvent(options.trace, applied);
   }
 
   // 外观只交意图：可见穿戴或可见集合变了才算，怎么渲染归编排层。
-  if (
-    (settlement.result.applied ?? []).some(({ affectsAppearance }) => affectsAppearance === true)
-  ) {
-    settlement.result.appearanceDue = true;
+  if ((result.applied ?? []).some(({ affectsAppearance }) => affectsAppearance === true)) {
+    result.appearanceDue = true;
   }
-  return settlement.result;
+  return result;
 }

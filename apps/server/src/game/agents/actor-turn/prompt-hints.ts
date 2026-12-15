@@ -53,6 +53,15 @@ const unarmedHint: Hint = (context) => {
     : `当前既没有能出手的武器，也没有 ${ACTION_TOOL_NAMES.brawl}：本轮无法发起攻击。`;
 };
 
+const movementHint: Hint = (context) => {
+  const movers = (["move", "teleport"] as const).filter((kind) => context.allowed.includes(kind));
+  if (movers.length === 0) {
+    return "";
+  }
+  const names = movers.map((kind) => ACTION_TOOL_NAMES[kind]).join("、");
+  return `${names} 恒排在本回合最后，其余动作都按出发舞台解析；要接触目的地的人或物，下个回合再行动。`;
+};
+
 // 取物前通常要先看清名字：查看与取物各占一次行动，所以分两回合走。
 // 查看与窃取都会留痕：这条提示只说先后，代价写在各自工具描述里。
 const inspectHint: Hint = (context) => {
@@ -64,7 +73,13 @@ const inspectHint: Hint = (context) => {
 };
 
 /** 顺序即提示词的顺序；空提示自然消失。 */
-const HINTS: readonly Hint[] = [knowledgeHint, identityHint, unarmedHint, inspectHint];
+const HINTS: readonly Hint[] = [
+  knowledgeHint,
+  identityHint,
+  unarmedHint,
+  inspectHint,
+  movementHint,
+];
 
 /** 最后一轮的临时提示：拼在本次 inputMessage 上，不进记忆。 */
 export function buildFinalRoundHint(finishTurn: string): string {

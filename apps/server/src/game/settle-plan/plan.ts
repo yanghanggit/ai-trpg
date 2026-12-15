@@ -24,6 +24,7 @@ import { upsertSignatureName } from "../persistence/signature-names";
 import { describeRoute, describeRouteFailure, loadRouteWorld } from "../route";
 import { resolveRules } from "../settlement/resolved-rules";
 import type { ResolvedRules } from "../settlement/types";
+import { isMovementAction, normalizeActorPlan } from "./normalize";
 import { resolvePlan } from "./resolve";
 import { createStageContextCache } from "./stage-context";
 import { describeMemoryState } from "./state-snapshot";
@@ -100,13 +101,6 @@ function isCognition(metadata: Record<string, unknown>): boolean {
   return typeof kind === "string" && COGNITION_KINDS.includes(kind);
 }
 
-/** 一次计划落账的产出。 */
-export type PlanSettlement = {
-  result: SettlePlanResult;
-  /** 事务里读到的 actor 名；计划被拒绝时没有。 */
-  actorName?: string;
-};
-
 /**
  * 落账一个 actor 计划：一个事务，失败或拒绝整份丢弃。
  *
@@ -119,10 +113,10 @@ export async function settlePlan(
   plan: ActorPlan | null,
   loopSuccess: boolean,
   trace: TraceContext | undefined,
-): Promise<PlanSettlement> {
+): Promise<SettlePlanResult> {
+  const normalizedPlan = plan === null ? null : normalizeActorPlan(plan);
   const affixFollowUps: AffixFollowUp[] = [];
-  let actorName: string | undefined;
-  const result: SettlePlanResult = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const [game] = await tx.select().from(games).where(eq(games.id, gameId)).limit(1).for("update");
     if (!game) {
       throw new GameError("not_found", `游戏不存在: ${gameId}`);
@@ -144,7 +138,6 @@ export async function settlePlan(
     if (!actorRow) {
       throw new GameError("not_found", `actor 不存在: ${actorId}`);
     }
-    actorName = actorRow.actor.name;
     if (!isAlive(actorRow.actor)) {
       throw new GameError("invalid_action", `actor 已死亡: ${actorRow.actor.name}`);
     }
@@ -179,10 +172,10 @@ export async function settlePlan(
     };
 
     const plannedExtras =
-      (plan?.identities?.length ?? 0) +
-      (plan?.routes?.length ?? 0) +
-      (plan?.routeFailures?.length ?? 0);
-    if (!plan || (plan.actions.length === 0 && plannedExtras === 0)) {
+      (normalizedPlan?.identities?.length ?? 0) +
+      (normalizedPlan?.routes?.length ?? 0) +
+      (normalizedPlan?.routeFailures?.length ?? 0);
+    if (!normalizedPlan || (normalizedPlan.actions.length === 0 && plannedExtras === 0)) {
       await appendMemoryResult("# 行动结果\n本轮没有产生有效行动计划，状态未改变。", {
         kind: MEMORY_KINDS.planFailed,
         loopSuccess,
@@ -195,7 +188,7 @@ export async function settlePlan(
     }
 
     // 两类额度分开算：对话可以连说几句，其余动作仍然一个回合一个。
-    const { dialogues, others } = countTurnActions(plan.actions);
+    const { dialogues, others } = countTurnActions(normalizedPlan.actions);
     const overLimit =
       others > MAX_NON_DIALOGUE_ACTIONS_PER_TURN
         ? `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作，实际提交 ${others} 个`
@@ -219,7 +212,7 @@ export async function settlePlan(
 
     let resolved: Awaited<ReturnType<typeof resolvePlan>>;
     try {
-      resolved = await resolvePlan(tx, world, actorRow, plan, stageContext.visible);
+      resolved = await resolvePlan(tx, world, actorRow, normalizedPlan, stageContext.visible);
     } catch (error) {
       if (!(error instanceof GameError)) {
         throw error;
@@ -300,7 +293,7 @@ export async function settlePlan(
         rules,
         trace,
       );
-      if (action.kind === "move" || action.kind === "teleport") {
+      if (isMovementAction(action)) {
         finalStage = action.targetStage;
       }
       const stagePolicy = spec.needsStage;
@@ -309,8 +302,11 @@ export async function settlePlan(
         (typeof stagePolicy === "function" ? stagePolicy(result) : stagePolicy)
       ) {
         needsStage = true;
-        // 多个动作时取最后一个的声明。
-        expressStage = spec.expressStage?.(action) ?? null;
+        // 只有显式声明落点的动作才覆盖。
+        const declared = spec.expressStage?.(action);
+        if (declared !== undefined) {
+          expressStage = declared;
+        }
       }
       for (const outcome of result.outcomes ?? []) {
         if (outcome.targetDied) {
@@ -457,6 +453,4 @@ export async function settlePlan(
       ...(killed.size === 0 ? {} : { killed: [...killed.values()] }),
     };
   });
-
-  return actorName === undefined ? { result } : { result, actorName };
 }

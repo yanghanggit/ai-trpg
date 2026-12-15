@@ -28,7 +28,7 @@ import {
   resolveRouteQuestion,
   routeWorldFromState,
 } from "../../route";
-import { settleActorPlan } from "../../settle-plan";
+import { normalizeActorPlan, settleActorPlan } from "../../settle-plan";
 import { roundProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop";
 import { actorTurnContext } from "./context";
@@ -232,7 +232,7 @@ export async function runAgentTurn(
   );
 
   // 轮次用尽或模型忘记终结时，退回最后一次快照，让已暂存的动作照常落账。
-  const plan = session.plan;
+  const plan = session.plan === null ? null : normalizeActorPlan(session.plan);
   const applied = await settleActorPlan(db, state.game.id, current.actor.id, plan, loop.success, {
     ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
     ...(trace ? { trace } : {}),

@@ -27,7 +27,7 @@ import type {
   UnequipAction,
 } from "../kernel/types";
 import { isPlayerControlled } from "../persistence/actor-controls";
-import { type SettleActorPlanOptions, settleActorPlan } from "../settle-plan";
+import { normalizeActorPlan, type SettleActorPlanOptions, settleActorPlan } from "../settle-plan";
 import { auditPlannedDialogues } from "./audit";
 import {
   asList,
@@ -171,7 +171,7 @@ export async function submitPlayerTurn(
 ): Promise<ActorTurnResult> {
   const state = await getGameStateSlice(db, gameRef);
   const actor = findActorByRef(state, actorRef);
-  let plan = planOf(request);
+  let plan = normalizeActorPlan(planOf(request));
 
   if (!(await isPlayerControlled(db, state.game.id, actor.id))) {
     throw new GameError("invalid_action", `actor 没有玩家端绑定: ${actor.name}`);

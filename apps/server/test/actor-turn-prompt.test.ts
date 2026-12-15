@@ -110,6 +110,13 @@ describe("actor 任务提示词", () => {
     expect(hints).not.toContain("无法发起攻击");
   });
 
+  it("位移动作可用时说明它恒排最后", () => {
+    const hints = renderHints(stubContext({ allowed: ["move", "say"] }));
+    expect(hints).toContain("move 恒排在本回合最后");
+    expect(hints).toContain("按出发舞台解析");
+    expect(renderHints(stubContext({ allowed: ["say"] }))).not.toContain("恒排在本回合最后");
+  });
+
   it("没有出手方式时说清不能攻击", () => {
     expect(renderHints(stubContext({ allowed: ["wait"] }))).toContain("无法发起攻击");
     expect(renderHints(stubContext({ allowed: ["brawl"] }))).toContain("近战只能用 brawl");

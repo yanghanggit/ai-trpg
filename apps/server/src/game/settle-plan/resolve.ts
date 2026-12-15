@@ -10,6 +10,7 @@ import type {
   StageRow,
   WorldRow,
 } from "../persistence/rows";
+import { isMovementAction } from "./normalize";
 import type { ResolvedAction, ResolvedIdentity, ResolvedPlan } from "./types";
 
 /**
@@ -67,7 +68,7 @@ export async function resolvePlan(
       simulatedEquipment = resolvedAction.wear.equipment;
     }
     // 位移动作改写后续动作的当前舞台；call 的 targetActorStage 是目标所在舞台，不是落点。
-    if (resolvedAction.kind === "move" || resolvedAction.kind === "teleport") {
+    if (isMovementAction(resolvedAction)) {
       stage = resolvedAction.targetStage;
     }
   }
