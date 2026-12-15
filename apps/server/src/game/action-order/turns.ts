@@ -38,6 +38,10 @@ export async function recordActorTurn(
      * 而这一行记的是「事发地」——舞台回合推的也是同一处，两者才对得上。
      */
     stage?: { id: string; name: string };
+    /** 已读到的 actor；省略则回库读。 */
+    actor?: { name: string; stageId: string | null };
+    /** 本回合时刻；省略则回库读时钟。 */
+    clock?: number;
   } = {},
 ): Promise<boolean> {
   const order = await findActiveActionOrder(executor, gameId);
@@ -47,7 +51,7 @@ export async function recordActorTurn(
   if (!slotsOf(order.snapshot).some((slot) => slot.actorId === actorId)) {
     return false;
   }
-  const actor = await readActorForLedger(executor, actorId);
+  const actor = options.actor ?? (await readActorForLedger(executor, actorId));
   if (actor === undefined) {
     return false;
   }
@@ -56,7 +60,7 @@ export async function recordActorTurn(
     subjectId: actorId,
     subjectName: actor.name,
     stageId: options.stage?.id ?? actor.stageId,
-    clock: await readGameClock(executor, gameId),
+    clock: options.clock ?? (await readGameClock(executor, gameId)),
   });
   return true;
 }

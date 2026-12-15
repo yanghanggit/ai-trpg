@@ -66,13 +66,14 @@ export type ResolvedAnnounce = {
   stage: StageRow;
 };
 
-/** 跨舞台传音：source stage 与 target stage 分开保存，目标必须不在 source stage。 */
+/** 跨舞台传音：发话舞台与目标 actor 所在舞台分开保存，目标必须不在发话舞台。 */
 export type ResolvedCall = {
   kind: "call";
   action: CallAction;
   stage: StageRow;
   target: ActorRow;
-  targetStage: StageRow;
+  /** 目标 actor 所在舞台；不是行动者落点。 */
+  targetActorStage: StageRow;
 };
 
 export type ResolvedMove = {
@@ -183,7 +184,8 @@ export type ResolvedUse = {
   stage: StageRow;
   transferItem: ItemRow;
   target?: ActorRow;
-  targetStage?: StageRow;
+  /** 指向当前舞台或其锚点，而非角色目标。 */
+  targetsStage?: true;
   /** 已按当前舞台锚点校验过的标签。 */
   targetAnchor?: string;
 };

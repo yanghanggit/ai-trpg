@@ -3,7 +3,14 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDemoData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame, getGameMemories, getGameState, takeActorControl } from "../src/game";
+import {
+  type ActorPlan,
+  createGame,
+  getGameMemories,
+  getGameState,
+  settleActorPlan,
+  takeActorControl,
+} from "../src/game";
 import type { World } from "../src/game/world-definition";
 import { DEMO_USER } from "../src/identity";
 import { playerTurn } from "./player-turn";
@@ -99,6 +106,31 @@ describe.skipIf(!testDatabaseUrl)("cross-stage call", () => {
     expect(feedback?.content).not.toBeUndefined();
     expect(feedback?.content).not.toContain("断钟中殿");
     expect(monk?.messages.some((message) => message.content.includes("隔空对你说话"))).toBe(false);
+  });
+
+  it("resolves later actions on the caller stage, not on the call target's stage", async () => {
+    const created = await createControlledGame("跨舞台传音后继续行动测试局", callWorld());
+    const keeperId = created.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "守烬人")?.id as string;
+    const plan: ActorPlan = {
+      actions: [
+        { kind: "call", targetActorName: "缄默抄经人", message: "钟声还在响吗？" },
+        { kind: "say", targetActorHandle: "提灯修士", message: "他听得见。" },
+      ],
+    };
+    const result = await settleActorPlan(handle.db, created.game.id, keeperId, plan, true);
+    expect(result.ok).toBe(true);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const gate = state.world.stages.find((stage) => stage.key === "gate");
+    const nave = state.world.stages.find((stage) => stage.key === "nave");
+    const callMessage = state.messages.find((message) => message.kind === "call");
+    const sayMessage = state.messages.find(
+      (message) => message.kind === "say" && message.content.includes("他听得见"),
+    );
+    expect(callMessage?.stageId).toBe(nave?.id);
+    expect(sayMessage?.stageId).toBe(gate?.id);
   });
 
   it("does not expose the initiator in target memory when the message does not name them", async () => {

@@ -3,7 +3,13 @@ import { actionSpec, type ResolveContext } from "../actions/registry";
 import { GameError } from "../errors";
 import type { ActorPlan } from "../kernel/types";
 import { findSignatureByHandleInWorld, resolveActionSources, resolveVisibleActor } from "../lookup";
-import type { ActorWithStageRow, Executor, StageRow, WorldRow } from "../persistence/rows";
+import type {
+  ActorRow,
+  ActorWithStageRow,
+  Executor,
+  StageRow,
+  WorldRow,
+} from "../persistence/rows";
 import type { ResolvedAction, ResolvedIdentity, ResolvedPlan } from "./types";
 
 /**
@@ -11,22 +17,25 @@ import type { ResolvedAction, ResolvedIdentity, ResolvedPlan } from "./types";
  *
  * 任何一条校验失败都会抛出 GameError，让整份计划不落地。
  */
+export type PlanVisibleLookup = (stageId: string, ref: string) => Promise<ActorRow>;
+
 export async function resolvePlan(
   executor: Executor,
   world: WorldRow,
   actorRow: ActorWithStageRow,
   plan: ActorPlan,
+  lookupVisible: PlanVisibleLookup = (stageId, ref) =>
+    resolveVisibleActor(executor, {
+      gameId: world.gameId,
+      observerId: actorRow.actor.id,
+      stageId,
+      ref,
+    }),
 ): Promise<ResolvedPlan> {
   let stage: StageRow = actorRow.stage;
   const resolved: ResolvedAction[] = [];
   // actor-facing 目标只走签名或观察者当前称呼；id 与未命名的名字都不命中。
-  const visibleTarget = (ref: string) =>
-    resolveVisibleActor(executor, {
-      gameId: world.gameId,
-      observerId: actorRow.actor.id,
-      stageId: stage.id,
-      ref,
-    });
+  const visibleTarget = (ref: string) => lookupVisible(stage.id, ref);
   // 归属与装备在本轮解析期不回灌：本回合的卸下/换上要到下一回合才影响可用动作。
   const sources = await resolveActionSources(executor, actorRow.actor);
   const allowed = allowedActionKinds(actorRow.actor.actions, sources.slot, sources.held);
@@ -57,10 +66,9 @@ export async function resolvePlan(
     if (resolvedAction.kind === "equip" || resolvedAction.kind === "unequip") {
       simulatedEquipment = resolvedAction.wear.equipment;
     }
-    // 带目标舞台的解析结果改写后续动作的当前舞台：位移动作就是这样生效的。
-    const targetStage = (resolvedAction as { targetStage?: StageRow }).targetStage;
-    if (targetStage) {
-      stage = targetStage;
+    // 位移动作改写后续动作的当前舞台；call 的 targetActorStage 是目标所在舞台，不是落点。
+    if (resolvedAction.kind === "move" || resolvedAction.kind === "teleport") {
+      stage = resolvedAction.targetStage;
     }
   }
 

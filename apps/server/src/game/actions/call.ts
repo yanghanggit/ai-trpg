@@ -97,7 +97,7 @@ export async function resolveCall(
     action,
     stage,
     target: target.actor,
-    targetStage: target.stage,
+    targetActorStage: target.stage,
   };
 }
 
@@ -108,19 +108,19 @@ export async function applyCall(
   trace?: TraceContext,
 ): Promise<string> {
   const target = resolved.target;
-  const targetStage = resolved.targetStage;
+  const targetActorStage = resolved.targetActorStage;
   await appendPublicMessage(executor, gameId, null, {
     kind: "call",
-    stageId: targetStage.id,
+    stageId: targetActorStage.id,
     targetActorId: target.id,
     content: `隔空传音给${target.name}：${resolved.action.message}`,
   });
   await appendDirectObservation(
     executor,
     gameId,
-    targetStage.id,
+    targetActorStage.id,
     target.id,
-    renderCall(targetStage, { target: { id: target.id }, message: resolved.action.message }),
+    renderCall(targetActorStage, { target: { id: target.id }, message: resolved.action.message }),
     trace,
   );
   return `你把话传到了对方那里：${resolved.action.message}`;

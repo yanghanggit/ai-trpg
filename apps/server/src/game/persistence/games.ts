@@ -295,11 +295,22 @@ export async function readGameClock(db: Reader, gameId: string): Promise<number>
  *
  * 只在回合真正落账的写事务里调用，且在写这一回合的记忆之前：同一事务内写下的记忆
  * 随后都落这一刻。被拒的回合不调用——没落账就没有过去一刻。
+ *
+ * 传 `bumpVersion` 时同一条 UPDATE 顺带推版本并写 `updatedAt`。
  */
-export async function advanceGameClock(executor: Executor, gameId: string): Promise<number> {
+export async function advanceGameClock(
+  executor: Executor,
+  gameId: string,
+  options: { bumpVersion?: boolean; now?: Date } = {},
+): Promise<number> {
   const [row] = await executor
     .update(games)
-    .set({ clock: sql<number>`${games.clock} + 1` })
+    .set({
+      clock: sql<number>`${games.clock} + 1`,
+      ...(options.bumpVersion === true
+        ? { version: sql<number>`${games.version} + 1`, updatedAt: options.now ?? new Date() }
+        : {}),
+    })
     .where(eq(games.id, gameId))
     .returning({ clock: games.clock });
   if (!row) {

@@ -14,17 +14,18 @@ import {
   MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
 } from "../kernel/limits";
 import type { ActorPlan, AffixFollowUp, CommunicationKind, DeathTrigger } from "../kernel/types";
-import { isAlive, listStageActorRefs, stageAddressLookup } from "../lookup";
-import { appendMemoryMessages, loadAgentMemory } from "../memory";
+import { isAlive } from "../lookup";
+import { appendMemoryMessages, loadAgentMemoryRow } from "../memory";
 import { MEMORY_KINDS } from "../memory/kinds";
 import { setActorConcealed } from "../persistence/actors";
-import { advanceGameClock, bumpGameVersion } from "../persistence/games";
+import { advanceGameClock } from "../persistence/games";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import { upsertSignatureName } from "../persistence/signature-names";
 import { describeRoute, describeRouteFailure, loadRouteWorld } from "../route";
 import { resolveRules } from "../settlement/resolved-rules";
 import type { ResolvedRules } from "../settlement/types";
 import { resolvePlan } from "./resolve";
+import { createStageContextCache } from "./stage-context";
 import { describeMemoryState } from "./state-snapshot";
 import type { ResolvedAction, SettlePlanResult } from "./types";
 
@@ -147,24 +148,34 @@ export async function settlePlan(
     if (!isAlive(actorRow.actor)) {
       throw new GameError("invalid_action", `actor 已死亡: ${actorRow.actor.name}`);
     }
-    const memory = await loadAgentMemory(tx, gameId, "actor", actorId);
+    const memory = await loadAgentMemoryRow(tx, gameId, "actor", actorId);
     if (!memory) {
       throw new GameError("invalid_state", `actor 缺少 memory: ${actorId}`);
     }
+    const stageContext = createStageContextCache(tx, gameId, actorRow.actor.id);
 
-    /** 计划失败与被拒绝也带当时状态；状态取事务内当前最终状态。 */
+    /** 拒绝不落账，状态仍取回合开始时的舞台。 */
     const appendMemoryResult = async (
       content: string,
       metadata: Record<string, unknown>,
     ): Promise<void> => {
-      const state = await describeMemoryState(tx, gameId, actorId, world.id);
-      await appendMemoryMessages(tx, memory.row.id, [
-        {
-          type: "human",
-          content: state ? `${content}\n\n${state}` : content,
-          metadata,
-        },
-      ]);
+      const visibility = await stageContext.visibility(actorRow.stage.id);
+      const state = await describeMemoryState(tx, gameId, actorId, world.id, {
+        stage: actorRow.stage,
+        visibility,
+      });
+      await appendMemoryMessages(
+        tx,
+        memory.id,
+        [
+          {
+            type: "human",
+            content: state ? `${content}\n\n${state}` : content,
+            metadata,
+          },
+        ],
+        { at: game.clock },
+      );
     };
 
     const plannedExtras =
@@ -208,21 +219,16 @@ export async function settlePlan(
 
     let resolved: Awaited<ReturnType<typeof resolvePlan>>;
     try {
-      resolved = await resolvePlan(tx, world, actorRow, plan);
+      resolved = await resolvePlan(tx, world, actorRow, plan, stageContext.visible);
     } catch (error) {
       if (!(error instanceof GameError)) {
         throw error;
       }
       // 写进记忆的那份要脱敏：CLI/trace 保留名字，actor 记忆只留引用。
-      const rejectionAddress = await stageAddressLookup(
-        tx,
-        gameId,
-        actorRow.actor.id,
-        actorRow.stage.id,
-      );
+      const rejectionAddress = (await stageContext.visibility(actorRow.stage.id)).address;
       const rejectionForMemory = sanitizeActorFacingText(
         error.message,
-        await listStageActorRefs(tx, actorRow.stage.id),
+        await stageContext.actorRefs(actorRow.stage.id),
         rejectionAddress,
         [],
         { resolveHandles: false },
@@ -239,14 +245,20 @@ export async function settlePlan(
 
     // 计划通过校验的那一刻推进时钟：此后这一回合写的记忆落在新的一刻，而上面被拒的
     // 记忆仍落在旧的一刻。被拒的回合没有落账，时间就不应该过去。
-    await advanceGameClock(tx, gameId);
+    // 动过 GameState（动作落账，或只改名写 `signatureNames`）才推版本，与时钟同一次写。
+    const now = new Date();
+    const clock = await advanceGameClock(tx, gameId, {
+      bumpVersion: resolved.actions.length > 0 || resolved.identities.length > 0,
+      now,
+    });
     // 顺位那一格与「世界真的变了」在同一次提交里勾掉：断了就都不算，不会出现
     // 「世界变了、人还没走过」—— 那样客户端会让他再动一次。
     // 舞台取 `actorRow` 里那份：它是回合开始时读的，move 还没发生，所以是出手地。
     await recordActorTurn(tx, gameId, actorRow.actor.id, {
       stage: { id: actorRow.stage.id, name: actorRow.stage.name },
+      actor: { name: actorRow.actor.name, stageId: actorRow.actor.stageId },
+      clock,
     });
-    const now = new Date();
     const applied: {
       event: "applied";
       actionKind: string;
@@ -258,13 +270,14 @@ export async function settlePlan(
     const killed = new Map<string, DeathTrigger>();
     let needsStage = false;
     let expressStage: { id: string; name: string } | null = null;
+    // 落点只随真正搬运 actor 的位移动作改变。
+    let finalStage = actorRow.stage;
 
     for (const [actionIndex, action] of resolved.actions.entries()) {
       const spec = actionSpec(action.kind);
       // 逐动作取当时的舞台地址：动作组合里先 move / teleport 再说话时，后一个动作的
       // 引用必须按它自己的舞台重算；上限放开后也不会拿旧舞台的地址表落账。
-      const address = await stageAddressLookup(tx, gameId, actorRow.actor.id, action.stage.id);
-      const stageActorRefs = await listStageActorRefs(tx, action.stage.id);
+      const { address } = await stageContext.visibility(action.stage.id);
       // 隐式前置：隐匿中执行会暴露的动作，先解除隐匿再落账；不占行动名额，也不插入
       // 一条真实的 reveal 动作。动作本身写给舞台时由它的观察承载，只写给目标时补一条
       // 舞台可见的「现身」事实。
@@ -287,6 +300,9 @@ export async function settlePlan(
         rules,
         trace,
       );
+      if (action.kind === "move" || action.kind === "teleport") {
+        finalStage = action.targetStage;
+      }
       const stagePolicy = spec.needsStage;
       if (
         stagePolicy === undefined ||
@@ -338,14 +354,19 @@ export async function settlePlan(
         affixFollowUps.push(affixFollowUp);
       }
       const dialogue = dialogueFeedbackMetadata(action);
+      // 台词原文保留原样；只有非台词的反馈才做名字脱敏。
+      const feedbackForMemory =
+        dialogue.dialogue === undefined
+          ? sanitizeActorFacingText(
+              feedback,
+              await stageContext.actorRefs(action.stage.id),
+              address,
+              [],
+              { resolveHandles: false },
+            )
+          : feedback;
       pendingMemory.push({
-        // 台词原文是角色说出口的内容，保留原样；只有非台词的反馈才做名字脱敏。
-        content:
-          dialogue.dialogue === undefined
-            ? sanitizeActorFacingText(feedback, stageActorRefs, address, [], {
-                resolveHandles: false,
-              })
-            : feedback,
+        content: feedbackForMemory,
         metadata: {
           kind: MEMORY_KINDS.actionFeedback,
           ...dialogue,
@@ -384,12 +405,6 @@ export async function settlePlan(
           })
         : undefined;
 
-    // 一次写入事务只推一次版本：动过 GameState（动作落账，或只改名写
-    // `signatureNames`）就推；纯记忆的路线与拒绝不进 GameState，不推。
-    if (resolved.actions.length > 0 || resolved.identities.length > 0) {
-      await bumpGameVersion(tx, gameId, now);
-    }
-
     // 路线回忆只写自己的记忆：与动作同事务，引擎重算，不采信模型或调用方转述的文本。
     // `routeTo` / `routeToRef` 是压缩回收时的去重键：同一目的地只留最新一条结论。
     if (knowledge) {
@@ -417,7 +432,9 @@ export async function settlePlan(
     }
 
     // 落账后的状态挂在最后一条行动记忆上；整轮只有认知时不挂。
-    const state = await describeMemoryState(tx, gameId, actorId, world.id);
+    const state = await describeMemoryState(tx, gameId, actorId, world.id, {
+      stage: finalStage,
+    });
     const carrier = [...pendingMemory].reverse().find((message) => !isCognition(message.metadata));
     if (carrier && state) {
       carrier.content = `${carrier.content}\n\n${state}`;
@@ -425,8 +442,9 @@ export async function settlePlan(
     if (pendingMemory.length > 0) {
       await appendMemoryMessages(
         tx,
-        memory.row.id,
+        memory.id,
         pendingMemory.map((message) => ({ type: "human" as const, ...message })),
+        { at: clock },
       );
     }
 

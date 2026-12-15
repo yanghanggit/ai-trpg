@@ -117,7 +117,7 @@ export async function loadAgentMemory(
   ownerType: MemoryOwnerType,
   ownerId: string,
 ): Promise<LoadedMemory | undefined> {
-  const row = await findMemoryRow(db, gameId, ownerType, ownerId);
+  const row = await loadAgentMemoryRow(db, gameId, ownerType, ownerId);
   if (!row) {
     return undefined;
   }
@@ -131,7 +131,8 @@ export async function loadAgentMemory(
   return { row, messages: rows.map(toChatMessage) };
 }
 
-async function findMemoryRow(
+/** 只读记忆行、不读消息历史；只认 owner 与 id 的写入侧用它。 */
+export async function loadAgentMemoryRow(
   db: Pick<Database, "select">,
   gameId: string,
   ownerType: MemoryOwnerType,
@@ -309,7 +310,7 @@ export async function getMemoryState(
   ownerType: MemoryOwnerType,
   ownerId: string,
 ): Promise<AgentMemoryState | undefined> {
-  const memory = await findMemoryRow(db, gameId, ownerType, ownerId);
+  const memory = await loadAgentMemoryRow(db, gameId, ownerType, ownerId);
   if (!memory) {
     return undefined;
   }

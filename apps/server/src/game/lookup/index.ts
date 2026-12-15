@@ -130,21 +130,18 @@ export async function resolveSignatureInStage(
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-/**
- * 某个观察者在当前舞台里的引用表。
- *
- * 自己固定解析为「你自己」：自己的名字属于自知，不查名字表。
- * actor-facing 的目标解析不直接用这张表查名字，而是走签名 / 名字两个入口，
- * 见 `resolveSignatureInStage` 与 `resolveVisibleActor`。
- */
-export async function stageAddressLookup(
-  executor: Executor,
-  gameId: string,
+/** 某舞台对观察者的视图、名字表与地址表。 */
+export type StageVisibility = {
+  views: ActorViewRow[];
+  names: Map<string, string>;
+  address: AddressLookup;
+};
+
+function buildAddressLookup(
+  views: readonly ActorViewRow[],
+  names: ReadonlyMap<string, string>,
   observerId: string,
-  stageId: string,
-): Promise<AddressLookup> {
-  const views = await listStageActorViews(executor, stageId);
-  const names = await signatureNamesFor(executor, gameId, observerId);
+): AddressLookup {
   const self = views.find((view) => view.actor.id === observerId);
   const perceived = views.filter((view) => view.actor.id === observerId || !view.actor.concealed);
   const base = makeAddressLookup(
@@ -170,6 +167,80 @@ export async function stageAddressLookup(
     : base;
 }
 
+/** 一次取齐某舞台的可见性数据；反复使用时由调用方缓存。 */
+export async function loadStageVisibility(
+  executor: Executor,
+  gameId: string,
+  observerId: string,
+  stageId: string,
+): Promise<StageVisibility> {
+  const views = await listStageActorViews(executor, stageId);
+  const names = await signatureNamesFor(executor, gameId, observerId);
+  return { views, names, address: buildAddressLookup(views, names, observerId) };
+}
+
+/**
+ * 某个观察者在当前舞台里的引用表。
+ *
+ * 自己固定解析为「你自己」：自己的名字属于自知，不查名字表。
+ * actor-facing 的目标解析不直接用这张表查名字，而是走签名 / 名字两个入口，
+ * 见 `resolveSignatureInStage` 与 `resolveVisibleActor`。
+ */
+export async function stageAddressLookup(
+  executor: Executor,
+  gameId: string,
+  observerId: string,
+  stageId: string,
+): Promise<AddressLookup> {
+  return (await loadStageVisibility(executor, gameId, observerId, stageId)).address;
+}
+
+/** 把一份已经取好的舞台数据按 actor-facing 规则解析成角色。 */
+export function resolveVisibleActorIn(
+  input: { observerId: string; stageId: string; ref: string },
+  visibility: Pick<StageVisibility, "views" | "names">,
+): ActorRow {
+  const value = input.ref.trim();
+
+  // 签名入口：#编号只按当前签名查，不需要先知道名字；隐匿者不算可见。
+  if (isHandleRef(value)) {
+    const seq = parseHandle(value);
+    const matches =
+      seq === null ? [] : visibility.views.filter((view) => view.signature.seq === seq);
+    const view = matches.length === 1 ? matches[0] : undefined;
+    if (!view || (view.actor.concealed && view.actor.id !== input.observerId)) {
+      throw new GameError("invalid_action", `当前舞台内找不到这个编号: ${value}`);
+    }
+    return view.actor;
+  }
+
+  const name = value;
+  if (name.length === 0) {
+    throw new GameError("invalid_action", `引用不能为空: ${value}`);
+  }
+  const perceived = visibility.views.filter(
+    (view) => view.actor.id === input.observerId || !view.actor.concealed,
+  );
+  const matches = perceived.filter((view) =>
+    view.actor.id === input.observerId
+      ? view.actor.name === name
+      : visibility.names.get(view.signature.id) === name,
+  );
+  const [match] = matches;
+  if (matches.length > 1) {
+    // 同一个称呼指向多个对象：地址退化为编号，这里必须说清楚可以改用哪几个。
+    const candidates = matches.map((view) => handleOf(view.signature.seq)).join("、");
+    throw new GameError(
+      "invalid_action",
+      `「${name}」在当前舞台里对应多个对象（${candidates}）；用编号指认其中一个: ${value}`,
+    );
+  }
+  if (!match) {
+    throw new GameError("invalid_action", `当前舞台内找不到这个引用: ${value}`);
+  }
+  return match.actor;
+}
+
 /**
  * actor-facing 的唯一目标入口，只允许两条路：
  *
@@ -189,44 +260,15 @@ export async function resolveVisibleActor(
 ): Promise<ActorRow> {
   const value = input.ref.trim();
 
-  // 签名入口：#编号只按当前签名查，不需要先知道名字；隐匿者不算可见。
+  // 编号入口不读名字表。
   if (isHandleRef(value)) {
-    const view = await resolveSignatureInStage(executor, input.stageId, value);
-    if (!view || (view.actor.concealed && view.actor.id !== input.observerId)) {
-      throw new GameError("invalid_action", `当前舞台内找不到这个编号: ${value}`);
-    }
-    return view.actor;
+    const views = await listStageActorViews(executor, input.stageId);
+    return resolveVisibleActorIn(input, { views, names: new Map() });
   }
 
-  const name = value;
-  if (name.length === 0) {
-    throw new GameError("invalid_action", `引用不能为空: ${value}`);
-  }
-  const [views, names] = await Promise.all([
-    listStageActorViews(executor, input.stageId),
-    signatureNamesFor(executor, input.gameId, input.observerId),
-  ]);
-  const perceived = views.filter(
-    (view) => view.actor.id === input.observerId || !view.actor.concealed,
-  );
-  const matches = perceived.filter((view) =>
-    view.actor.id === input.observerId
-      ? view.actor.name === name
-      : names.get(view.signature.id) === name,
-  );
-  const [match] = matches;
-  if (matches.length > 1) {
-    // 同一个称呼指向多个对象：地址退化为编号，这里必须说清楚可以改用哪几个。
-    const candidates = matches.map((view) => handleOf(view.signature.seq)).join("、");
-    throw new GameError(
-      "invalid_action",
-      `「${name}」在当前舞台里对应多个对象（${candidates}）；用编号指认其中一个: ${value}`,
-    );
-  }
-  if (!match) {
-    throw new GameError("invalid_action", `当前舞台内找不到这个引用: ${value}`);
-  }
-  return match.actor;
+  const views = await listStageActorViews(executor, input.stageId);
+  const names = await signatureNamesFor(executor, input.gameId, input.observerId);
+  return resolveVisibleActorIn(input, { views, names });
 }
 
 /** 本舞台角色的 id 与名字；文本脱敏只需要这两项。 */

@@ -112,7 +112,7 @@ export async function resolveUse(
   }
 
   let target: ResolvedUse["target"];
-  let targetStage: ResolvedUse["targetStage"];
+  let targetsStage = false;
 
   if (action.targetStageName !== undefined) {
     if (action.targetStageName !== stage.name) {
@@ -127,7 +127,7 @@ export async function resolveUse(
     if (hasDamageOp(transferItem)) {
       throw new GameError("invalid_action", "伤害词缀需要角色目标，不能作用于舞台或锚点");
     }
-    targetStage = stage;
+    targetsStage = true;
   } else {
     if (!targetActor) {
       throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.use} 缺少目标`);
@@ -142,7 +142,7 @@ export async function resolveUse(
     stage,
     transferItem,
     ...(target ? { target } : {}),
-    ...(targetStage ? { targetStage } : {}),
+    ...(targetsStage ? { targetsStage: true } : {}),
     ...(targetAnchor ? { targetAnchor } : {}),
   };
 }
@@ -161,14 +161,14 @@ async function recordUseEvent(
   address: AddressLookup,
   trace?: TraceContext,
 ): Promise<string> {
-  const { stage, transferItem, target, targetStage } = resolved;
-  const targetAnchor = targetStage ? resolved.targetAnchor : undefined;
+  const { stage, transferItem, target, targetsStage } = resolved;
+  const targetAnchor = targetsStage ? resolved.targetAnchor : undefined;
   const actor = { id: actorRow.actor.id, name: actorRow.actor.name };
   const targetRef = target ? actionRef(address(target.id)) : undefined;
-  const targetLabel = targetStage ? targetStage.name : (targetRef ?? target?.name ?? "目标");
+  const targetLabel = targetsStage ? stage.name : (targetRef ?? target?.name ?? "目标");
   const stageAnchorText = targetAnchor ? `的${targetAnchor}` : "";
-  const content = targetStage
-    ? `${actor.name}在${targetStage.name}${stageAnchorText}使用了${transferItem.name}。`
+  const content = targetsStage
+    ? `${actor.name}在${stage.name}${stageAnchorText}使用了${transferItem.name}。`
     : `${actor.name}对${targetLabel}使用了${transferItem.name}。`;
 
   await appendPublicMessage(executor, gameId, actor.id, {
@@ -186,7 +186,7 @@ async function recordUseEvent(
       itemName: transferItem.name,
       event: "use",
       ...(target ? { target: { id: target.id } } : {}),
-      ...(targetStage ? { targetStageName: targetStage.name } : {}),
+      ...(targetsStage ? { targetStageName: stage.name } : {}),
       ...(targetAnchor ? { targetAnchor } : {}),
     },
     trace,
@@ -199,12 +199,12 @@ async function recordUseEvent(
     {
       eventKind: "use",
       ...(target ? { targetActorId: target.id } : {}),
-      ...(targetStage ? { targetStageId: targetStage.id } : {}),
+      ...(targetsStage ? { targetStageId: stage.id } : {}),
     },
     trace,
   );
 
-  return targetStage
+  return targetsStage
     ? `你在${targetLabel}${stageAnchorText}使用了${transferItem.name}。`
     : `你对${targetLabel}使用了${transferItem.name}。`;
 }
@@ -220,7 +220,7 @@ export async function applyUse(
   rules: ResolvedRules,
   trace?: TraceContext,
 ) {
-  const targetAnchor = resolved.targetStage ? resolved.targetAnchor : undefined;
+  const targetAnchor = resolved.targetsStage ? resolved.targetAnchor : undefined;
   const baseFeedback = await recordUseEvent(executor, gameId, actorRow, resolved, address, trace);
   const applied = await applyItemAction({
     executor,

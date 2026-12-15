@@ -1,8 +1,8 @@
 import { mentionOf } from "../kernel/addressing";
-import { isAlive, listStageActorViews, stageAddressLookup } from "../lookup";
+import { isAlive, loadStageVisibility, type StageVisibility } from "../lookup";
 import { loadActorWithStage } from "../persistence/actors";
 import { listStageItems } from "../persistence/items";
-import type { Executor } from "../persistence/rows";
+import type { Executor, StageRow } from "../persistence/rows";
 
 /**
  * 行动落账后的“当时状态”，供 actor 长期 memory 使用。
@@ -15,15 +15,20 @@ export async function describeMemoryState(
   gameId: string,
   actorId: string,
   worldId: string,
+  preloaded: { stage?: StageRow; visibility?: StageVisibility } = {},
 ): Promise<string | undefined> {
-  const current = await loadActorWithStage(executor, actorId, worldId);
-  if (!current) {
-    return undefined;
+  let stage = preloaded.stage;
+  if (!stage) {
+    const current = await loadActorWithStage(executor, actorId, worldId);
+    if (!current) {
+      return undefined;
+    }
+    stage = current.stage;
   }
   // 同一个事务 executor 上不能并发查询；按顺序读，避免 pg 9 的并发告警。
-  const views = await listStageActorViews(executor, current.stage.id);
-  const address = await stageAddressLookup(executor, gameId, actorId, current.stage.id);
-  const items = await listStageItems(executor, current.stage.id);
+  const { views, address } =
+    preloaded.visibility ?? (await loadStageVisibility(executor, gameId, actorId, stage.id));
+  const items = await listStageItems(executor, stage.id);
   const actors =
     views.length === 0
       ? "无"
@@ -40,16 +45,16 @@ export async function describeMemoryState(
     itemsByAnchor.set(item.anchorKey, list);
   }
   const anchors =
-    current.stage.anchors.length === 0
+    stage.anchors.length === 0
       ? "无"
-      : current.stage.anchors
+      : stage.anchors
           .map((anchor) => {
             const names = itemsByAnchor.get(anchor.key) ?? [];
             return names.length === 0 ? anchor.label : `${anchor.label}（${names.join("、")}）`;
           })
           .join("、");
   return `# 当时
-舞台：${current.stage.name}
+舞台：${stage.name}
 在场：${actors}
 可交互：${anchors}`;
 }
