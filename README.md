@@ -6,6 +6,30 @@ TypeScript monorepo，Fastify 服务端 + React 客户端，共享 OpenAPI 契�
 
 技术栈：Node.js 22 / TypeScript / pnpm workspaces / Fastify / React + Vite。
 
+## 架构概览
+
+```text
+PostgreSQL（唯一状态真相）
+        ↑
+game/（玩法、结算、持久化原语）
+        ↑
+game-ops/（唯一业务编排层）
+   ↑                         ↑
+routes/（HTTP 传输）    cli/agent-game/（进程内直连）
+   ↑
+HTTP API 契约（OpenAPI + 会话 + 作业队列）
+   ↑                         ↑
+web（正式玩家客户端）    cli/agent-api/（开发期 HTTP 客户端/验收工具）
+```
+
+web、`agent:api`、`agent:game` 共享同一套 `game-ops` 编排与 `game` 业务层，差别在入口与用途：
+
+- **web**：正式玩家客户端，负责页面交互、浏览器编排与会话令牌。
+- **agent:api**：开发期 HTTP CLI，走与 web 相同的接口、鉴权和作业链路；只用它就能按客户端思路跑通完整玩家流程，是业务级验收工具。
+- **agent:game**：开发期进程内 CLI，直连 `game-ops` 与数据库，用于玩法内核、开发和运维调试，不经过 HTTP 与会话。
+
+仅用 `agent:api` 无法复现的玩家业务流程，通常意味着正式客户端的 API 或服务端链路也存在缺口；web 额外需要验证的只有页面交互本身。
+
 ## 环境要求
 
 - Node.js >= 22
@@ -118,7 +142,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 
 ## 工具
 
-**Agent CLI**：`agent:game` 直连 PostgreSQL、`agent:api` 一次调用发一次 HTTP 请求，两者子命令同名同参数；以 `--help` 为准，边界见 `docs/debug-workflow.md`。
+**Agent CLI**：`agent:game` / `agent:api` 的分工见[架构概览](#架构概览)，边界见 `docs/debug-workflow.md`；子命令以 `--help` 为准。
 
 **图像生成**：`pnpm image` 是独立 CLI，不启动服务端或数据库。stdout 只放结果：默认人类可读摘要，加 `--json` 输出稳定结构供 agent 消费；失败时 stdout 为空，错误以 `{ ok: false, error }` 写到 stderr（与日志同级）。退出码 0 成功、1 失败。生成物默认进 `images/` 并写 meta；`--out` / `--no-meta` 只写图片字节、不写 meta，也不进 `list`，用于示意图这类不需要溯源的出图。设计与边界见 `docs/image-generation.md`，子命令与参数以 `--help` 为准。开发期 web dev server 把仓库根 `images/` 只读挂在 `/images/*`（含 `.meta`），方便页面直接看图；产物不含这段，生产存储另行规划。
 
