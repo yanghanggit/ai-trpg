@@ -66,6 +66,8 @@ export type GameListRow = {
   closedAt: Date | null;
   closedBy: string | null;
   closeReason: string | null;
+  /** 局主放弃存档的时间；未放弃为空。 */
+  abandonedAt: Date | null;
   contentVersion: string;
   version: number;
   clock: number;
@@ -99,6 +101,7 @@ export async function listGames(
       closedAt: games.closedAt,
       closedBy: games.closedBy,
       closeReason: games.closeReason,
+      abandonedAt: games.abandonedAt,
       contentVersion: games.contentVersion,
       version: games.version,
       clock: games.clock,
@@ -137,6 +140,8 @@ export type GameMeta = {
   id: string;
   slug: string;
   status: GameStatus;
+  /** 局主放弃存档的时间；未放弃为空。 */
+  abandonedAt: Date | null;
   contentVersion: string;
   version: number;
   /** 逻辑时钟：已落账的回合数，0 是开局。 */
@@ -172,6 +177,7 @@ export async function getGameMeta(db: Database, ref: string): Promise<GameMeta> 
     id: game.id,
     slug: game.slug,
     status: game.status,
+    abandonedAt: game.abandonedAt,
     contentVersion: game.contentVersion,
     version: game.version,
     clock: game.clock,
@@ -226,6 +232,28 @@ export async function closeGameIfActive(
       updatedAt: now,
     })
     .where(eq(games.id, gameId));
+  return true;
+}
+
+/** 幂等标记局主放弃时间：已放弃不再改写。 */
+export async function abandonGameRow(
+  executor: Executor,
+  gameId: string,
+  now: Date,
+): Promise<boolean> {
+  const [game] = await executor
+    .select({ abandonedAt: games.abandonedAt })
+    .from(games)
+    .where(eq(games.id, gameId))
+    .limit(1)
+    .for("update");
+  if (!game) {
+    throw new GameError("not_found", `游戏不存在: ${gameId}`);
+  }
+  if (game.abandonedAt !== null) {
+    return false;
+  }
+  await executor.update(games).set({ abandonedAt: now }).where(eq(games.id, gameId));
   return true;
 }
 

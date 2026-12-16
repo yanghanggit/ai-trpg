@@ -8,9 +8,11 @@
 import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import {
+  abandonGameRow,
   appearanceNeedsUpdate,
   applyWorldPlan,
   auditTurnNameLeaks,
+  bumpGameVersion,
   closeGame,
   createGame,
   deleteGameRow,
@@ -59,6 +61,7 @@ import type {
 } from "../game/kernel/types";
 import type { PlayerTurnRequest } from "../game/player/request";
 import type { World } from "../game/world-definition";
+import { ACTIVE_JOB_STATUSES, JobStore } from "../jobs";
 import type { Logger } from "../logging";
 import {
   refreshAppearanceAfterEffects,
@@ -120,6 +123,39 @@ export async function closeGameOp(
   return closeGame(db, game.id, {
     reason: input.reason,
     closedBy: input.closedBy,
+  });
+}
+
+/** 局主放弃存档：保留数据，从玩家列表与入口隐藏；有活跃作业时拒绝。 */
+export async function abandonGameOp(
+  db: Database,
+  gameRef: string,
+): Promise<{ abandoned: boolean }> {
+  const game = await getGameMeta(db, gameRef);
+  if (game.abandonedAt !== null) {
+    return { abandoned: false };
+  }
+  const activeJob = (
+    await new JobStore(db).list({
+      gameId: game.id,
+      statuses: ACTIVE_JOB_STATUSES,
+      limit: 1,
+    })
+  )[0];
+  if (activeJob !== undefined) {
+    throw new GameError(
+      "invalid_state",
+      `这一局还有活跃作业在跑（${activeJob.kind}），等终态或用 job-cancel 收尾后再放弃`,
+    );
+  }
+  return db.transaction(async (tx) => {
+    const now = new Date();
+    const abandoned = await abandonGameRow(tx, game.id, now);
+    if (!abandoned) {
+      return { abandoned };
+    }
+    await bumpGameVersion(tx, game.id, now);
+    return { abandoned };
   });
 }
 

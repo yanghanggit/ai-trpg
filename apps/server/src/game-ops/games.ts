@@ -1,7 +1,7 @@
 /**
  * 控制面的局列表：某个 owner 名下有哪些局、每局跑到哪。
  *
- * 可见性口径与路由的 `requireGameAccess` 相同——只有 owner 名下的局会出现。跨 owner 排查
+ * 可见性口径与路由的 `requireGameAccess` 相同——非运维只看自己名下未放弃的局。跨 owner 排查
  * 需要白名单或角色，那是鉴权的事，不在这里放宽。
  *
  * 列表只回答「有哪些局、跑到哪」；「这一局此刻在跑什么」是局控制台的事（`GET /jobs`），
@@ -26,6 +26,8 @@ export type GameSummaryView = {
   closedAt: string | null;
   closedBy: string | null;
   closeReason: string | null;
+  /** 局主放弃存档的时间；仅 admin 可见。 */
+  abandonedAt: string | null;
   contentVersion: string;
   version: number;
   /** 逻辑时钟：已落账的回合数，0 是开局。 */
@@ -39,7 +41,7 @@ export type ListGamesOptions = {
   limit?: number;
 };
 
-/** 看得见一局的身份：运维看全库，其他人只看自己名下。 */
+/** 看得见一局的身份：运维看全库，其他人只看自己名下未放弃的局。 */
 export type ReadableViewer = { id: string; username: string };
 
 /**
@@ -48,8 +50,11 @@ export type ReadableViewer = { id: string; username: string };
  * 路由的 `requireGameAccess` 与列表的 `listGamesOp` 都调它：多一处自己写就多一处会
  * 与它对不上的地方（漏判会把运维挡在外面，多判会把别人的局露给玩家）。
  */
-export function canReadGame(game: { ownerId: string }, viewer: ReadableViewer): boolean {
-  return isAdmin(viewer.username) || game.ownerId === viewer.id;
+export function canReadGame(
+  game: { ownerId: string; abandonedAt: Date | null },
+  viewer: ReadableViewer,
+): boolean {
+  return isAdmin(viewer.username) || (game.ownerId === viewer.id && game.abandonedAt === null);
 }
 
 /**
@@ -80,6 +85,7 @@ export async function listGamesOp(
       closedAt: admin && row.closedAt !== null ? row.closedAt.toISOString() : null,
       closedBy: admin ? row.closedBy : null,
       closeReason: admin ? row.closeReason : null,
+      abandonedAt: admin && row.abandonedAt !== null ? row.abandonedAt.toISOString() : null,
       contentVersion: row.contentVersion,
       version: row.version,
       clock: row.clock,

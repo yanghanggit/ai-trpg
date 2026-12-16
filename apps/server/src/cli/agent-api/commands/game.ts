@@ -160,6 +160,19 @@ export function registerGameCommands(program: Command): void {
   });
 
   addApiCommand(program, {
+    name: "abandon",
+    group: GROUP,
+    summary: "局主放弃存档（数据保留；有活跃作业时拒绝）",
+    options: [gameOption()],
+    schema: z.object({ game: z.string() }),
+    run: async (input, client) =>
+      (await client.call({
+        method: "POST",
+        path: `/games/${encodeURIComponent(input.game)}/abandon`,
+      })) as Record<string, unknown>,
+  });
+
+  addApiCommand(program, {
     name: "close",
     group: GROUP,
     summary: "运维关闭一局（需 admin 身份；对玩家静默，可重试）",

@@ -42,6 +42,7 @@ describe("agent-api CLI", () => {
       "login",
       "logout",
       "games",
+      "abandon",
       "close",
       "delete",
       "snapshots",
@@ -59,14 +60,17 @@ describe("agent-api CLI", () => {
     }
   });
 
-  it("close 必须给原因，delete 必须给局", async () => {
+  it("close 必须给原因，delete 与 abandon 必须给局", async () => {
     const close = await run(["close", "--game", "g"]);
     expect(close.code).toBe(2);
     expect(jsonOf(close)).toMatchObject({ ok: false, action: "close" });
     expect(close.stderr).toContain("--reason");
 
-    const remove = await run(["delete"]);
-    expect(remove.code).toBe(2);
-    expect(remove.stderr).toContain("--game");
+    for (const command of ["delete", "abandon"]) {
+      const result = await run([command]);
+      expect(result.code).toBe(2);
+      expect(jsonOf(result)).toMatchObject({ ok: false, action: command });
+      expect(result.stderr).toContain("--game");
+    }
   });
 });

@@ -17,8 +17,9 @@ import {
   worlds,
 } from "../src/db/schema";
 import { allActors, closeGame, createGame, getGameStateSlice, listGameMessages } from "../src/game";
-import { closeGameOp, createActionOrderOp, deleteGameOp } from "../src/game-ops";
+import { abandonGameOp, closeGameOp, createActionOrderOp, deleteGameOp } from "../src/game-ops";
 import { ADMIN_USER, DEVELOPER_USER } from "../src/identity";
+import { JobStore } from "../src/jobs";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -109,6 +110,34 @@ describe.skipIf(!testDatabaseUrl)("game lifecycle", () => {
         closedBy: ADMIN_USER.username,
       }),
     ).rejects.toThrow("游戏不存在");
+  });
+
+  it("局主放弃存档：保留现场、只标记时间，重复放弃不覆盖", async () => {
+    const game = await freshGame("放弃存档用例局");
+    const beforeMessages = await listGameMessages(handle.db, game.id);
+
+    await expect(abandonGameOp(handle.db, game.slug)).resolves.toEqual({ abandoned: true });
+    const row = async () => (await handle.db.select().from(games).where(eq(games.id, game.id)))[0];
+    const first = await row();
+    expect(first).toMatchObject({ status: "active", abandonedAt: expect.any(Date) });
+    expect(first?.version).toBeGreaterThan(game.version);
+    expect(await listGameMessages(handle.db, game.id)).toEqual(beforeMessages);
+
+    await expect(abandonGameOp(handle.db, game.slug)).resolves.toEqual({ abandoned: false });
+    expect((await row())?.abandonedAt).toEqual(first?.abandonedAt);
+  });
+
+  it("有活跃作业时拒绝放弃，取消后可放弃", async () => {
+    const game = await freshGame("放弃作业阻塞用例局");
+    const store = new JobStore(handle.db);
+    const job = await store.enqueue({
+      kind: "turn.actor.player",
+      payload: { gameId: game.id },
+      gameId: game.id,
+    });
+    await expect(abandonGameOp(handle.db, game.slug)).rejects.toThrow("活跃作业");
+    await store.requestCancel(job.jobId);
+    await expect(abandonGameOp(handle.db, game.slug)).resolves.toEqual({ abandoned: true });
   });
 
   it("删局：一条级联清干净，读回就是不存在", async () => {

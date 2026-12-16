@@ -1,5 +1,5 @@
 {
-  "id": "73533432-ac63-41ff-b90a-1ed86e14afff",
+  "id": "b2bb8009-9de2-4c15-821d-b91280b12323",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -2021,6 +2021,12 @@
         "close_reason": {
           "name": "close_reason",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "abandoned_at": {
+          "name": "abandoned_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },

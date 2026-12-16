@@ -76,6 +76,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         `${SLUG}-list`,
         `${SLUG}-prompt`,
         `${SLUG}-close`,
+        `${SLUG}-abandon`,
         `${SLUG}-world`,
         `${SLUG}-operator`,
         `${SLUG}-right`,
@@ -1093,6 +1094,96 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     );
   });
 
+  it("放弃存档：有活跃作业时拒绝，放弃后玩家不可见、运维仍可见", async () => {
+    const slug = `${SLUG}-abandon`;
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/games",
+      headers: auth,
+      payload: { seed: "dark-fantasy:crow-grave", slug },
+    });
+    expect(created.statusCode).toBe(200);
+
+    const probe = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/probe`,
+      headers: auth,
+      payload: { owner: "world", message: "在吗？" },
+    });
+    expect(probe.statusCode).toBe(202);
+    const jobId = (probe.json() as { job: { jobId: string } }).job.jobId;
+
+    const blocked = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/abandon`,
+      headers: auth,
+    });
+    expect(blocked.statusCode).toBe(409);
+    expect(blocked.json()).toMatchObject({ error: "invalid_state" });
+
+    await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/jobs/${jobId}/cancel`,
+      headers: adminAuth,
+    });
+
+    const byAdmin = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/abandon`,
+      headers: adminAuth,
+    });
+    expect(byAdmin.statusCode).toBe(403);
+
+    const abandoned = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/abandon`,
+      headers: auth,
+    });
+    expect(abandoned.statusCode).toBe(200);
+    expect(abandoned.json()).toEqual({ abandoned: true });
+
+    const repeated = await app.inject({
+      method: "POST",
+      url: `/api/v1/games/${slug}/abandon`,
+      headers: auth,
+    });
+    expect(repeated.json()).toEqual({ abandoned: false });
+
+    const playerList = await app.inject({
+      method: "GET",
+      url: "/api/v1/games?limit=100",
+      headers: auth,
+    });
+    expect(
+      (playerList.json() as { games: { slug: string }[] }).games.map((game) => game.slug),
+    ).not.toContain(slug);
+
+    for (const url of [`/api/v1/games/${slug}`, `/api/v1/games/${slug}/state`]) {
+      const denied = await app.inject({ method: "GET", url, headers: auth });
+      expect(denied.statusCode).toBe(403);
+    }
+
+    const adminList = await app.inject({
+      method: "GET",
+      url: "/api/v1/games?limit=100",
+      headers: adminAuth,
+    });
+    const adminRow = (adminList.json() as { games: Record<string, unknown>[] }).games.find(
+      (game) => game.slug === slug,
+    );
+    expect(adminRow).toMatchObject({
+      status: "active",
+      abandonedAt: expect.any(String),
+    });
+
+    const adminView = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${slug}`,
+      headers: adminAuth,
+    });
+    expect(adminView.statusCode).toBe(200);
+  });
+
   it("关闭只对运维开放，且对玩家静默", async () => {
     const slug = `${SLUG}-close`;
     const created = await app.inject({
@@ -1464,6 +1555,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     const response = await app.inject({ method: "GET", url: "/openapi.json" });
     const paths = response.json().paths as Record<string, unknown>;
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/actors/{actor}/actions");
+    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/abandon");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/close");
     expect(Object.keys(paths)).not.toContain("/api/v1/games/{game}/end");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/world");

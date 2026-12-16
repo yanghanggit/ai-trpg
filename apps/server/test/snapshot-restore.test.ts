@@ -8,7 +8,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { actors } from "../src/db/schema";
+import { actors, games } from "../src/db/schema";
 import { saveSnapshot } from "../src/debug/snapshot";
 import {
   claimOpeningKind,
@@ -24,6 +24,7 @@ import {
 import type { ActionOrderState } from "../src/game/kernel/types";
 import { ensureCorpseTask, markCorpseTaskFinished } from "../src/game/persistence/corpse-tasks";
 import {
+  abandonGameOp,
   closeGameOp,
   createActionOrderOp,
   createGameOp,
@@ -510,6 +511,24 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       .from(actors)
       .where(eq(actors.id, corpse?.id ?? ""));
     expect(row?.deathDeclaredAt).not.toBeNull();
+  });
+
+  it("放弃的源局分叉出来是未放弃的进行中局", async () => {
+    const sourceSlug = await playedGame("灰烬放弃局");
+    await abandonGameOp(handle.db, sourceSlug);
+    const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
+    const restored = await restoreSnapshotOp(
+      handle.db,
+      sourceSlug,
+      snapshot.snapshot.manifest.snapshotId,
+      {},
+      { root: snapshotRoot },
+    );
+    const [row] = await handle.db
+      .select({ status: games.status, abandonedAt: games.abandonedAt })
+      .from(games)
+      .where(eq(games.id, restored.game.id));
+    expect(row).toMatchObject({ status: "active", abandonedAt: null });
   });
 
   it("关闭的源局分叉出来仍是进行中的一局", async () => {

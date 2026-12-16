@@ -15,6 +15,7 @@ import type { Database } from "../db/pool";
 import { findGame, getGameMeta } from "../game/persistence/games";
 import { parseWorldContent } from "../game/world-definition";
 import {
+  abandonGameOp,
   abandonWearDraft,
   assertOperatorMayAdvance,
   buildDataOp,
@@ -130,6 +131,8 @@ const gameSummarySchema = z
     closedAt: z.iso.datetime().nullable(),
     closedBy: z.string().nullable(),
     closeReason: z.string().nullable(),
+    /** 局主放弃存档的时间；仅 admin 可见。 */
+    abandonedAt: z.iso.datetime().nullable(),
     contentVersion: z.string(),
     version: z.number(),
     clock: z.number(),
@@ -352,7 +355,7 @@ const promptBundleSchema = z
   .meta({ id: "GamePromptBundleContent" });
 
 /**
- * 定位一局并要求调用者能读它：局主，或越权的运维。
+ * 定位一局并要求调用者能读它：未放弃局的局主，或运维。
  *
  * 读与推进走这一条，以角色身份写入走 `requireGameOwner`——两个门分开，是因为
  * 「能看这一局」与「能替这一局里的人做决定」不是同一种权限。
@@ -375,16 +378,12 @@ export async function requireGameAccess(
   }
 }
 
-/**
- * 以角色身份写入的门：只有局主能过，运维不能。
- *
- * 读与推进走 `requireGameAccess`；这条只挂在玩家动作与调试接管上。
- * 运维不接管任何角色，它只读、只推进没人玩的局。
- */
+/** 以角色身份写入的门：只有局主能过，运维不能；已放弃的存档只允许再次调用放弃。 */
 export async function requireGameOwner(
   db: Database,
   gameRef: string,
   user: AuthUser,
+  options: { allowAbandoned?: boolean } = {},
 ): Promise<void> {
   const game = await findGame(db, gameRef);
   if (!game) {
@@ -392,6 +391,9 @@ export async function requireGameOwner(
   }
   if (game.ownerId !== user.id) {
     throw new HttpError(403, "forbidden", "以角色身份行动只属于局主");
+  }
+  if (options.allowAbandoned !== true && game.abandonedAt !== null) {
+    throw new HttpError(403, "forbidden", "存档已放弃");
   }
 }
 
@@ -480,9 +482,9 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["games"],
-          summary: "列出局（运维看全库，其他人只看自己名下）",
+          summary: "列出局（运维看全库，其他人只看自己名下未放弃的局）",
           description:
-            "按更新时间倒序。运维身份看全库，其他人只看自己名下的局——可见性只由身份决定，" +
+            "按更新时间倒序。运维身份看全库（含玩家已放弃的局），其他人只看自己名下未放弃的局——" +
             "所以这里没有 owner 参数。这一局此刻在跑什么作业，看 `GET /games/{game}/jobs`。",
           querystring: listGamesQuery,
           response: { 200: z.object({ games: z.array(gameSummarySchema) }) },
@@ -506,6 +508,25 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       async (request) => {
         await requireUser(db(), request);
         return { packs: Object.keys(CONTENT_PACKS) };
+      },
+    );
+
+    app.post(
+      "/games/:game/abandon",
+      {
+        schema: {
+          tags: ["games"],
+          summary: "局主放弃存档（数据保留；有活跃作业时 409）",
+          description:
+            "把这一局从局主的列表与访问中隐藏，数据与生命周期状态不变；重复放弃返回 abandoned:false。",
+          params: gameParams,
+          response: { 200: z.object({ abandoned: z.boolean() }) },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameOwner(db(), request.params.game, user, { allowAbandoned: true });
+        return abandonGameOp(db(), request.params.game);
       },
     );
 

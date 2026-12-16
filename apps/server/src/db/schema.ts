@@ -89,6 +89,8 @@ export const games = pgTable(
     closedBy: text("closed_by"),
     /** 运维关闭的原因；active 局为空。 */
     closeReason: text("close_reason"),
+    /** 局主放弃存档的时间；玩家不再可见，运维保留访问。 */
+    abandonedAt: timestamp("abandoned_at", { withTimezone: true }),
     contentVersion: text("content_version").notNull(),
     version: integer("version").notNull().default(0),
     /**

@@ -197,6 +197,7 @@ CREATE TABLE "games" (
 	"closed_at" timestamp with time zone,
 	"closed_by" text,
 	"close_reason" text,
+	"abandoned_at" timestamp with time zone,
 	"content_version" text NOT NULL,
 	"version" integer DEFAULT 0 NOT NULL,
 	"clock" integer DEFAULT 0 NOT NULL,

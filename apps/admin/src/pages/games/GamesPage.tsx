@@ -78,6 +78,9 @@ export default function GamesPage({ data, onOpenGame, onOpenBuild, onDelete, onR
                   </td>
                   <td>
                     {game.status}
+                    {game.abandonedAt === null ? null : (
+                      <span className="muted"> · 玩家已放弃</span>
+                    )}
                     {game.closeReason === null ? null : (
                       <span className="muted"> · {game.closeReason}</span>
                     )}
