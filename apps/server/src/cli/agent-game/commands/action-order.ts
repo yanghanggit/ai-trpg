@@ -19,7 +19,10 @@ import type { CommandContext } from "../context";
 
 const GROUP = "行动顺位";
 
-const gameInput = z.object({ game: gameRef });
+const createInput = z.object({
+  game: gameRef,
+  strategy: z.enum(["line", "lanes"]).optional(),
+});
 
 const showInput = z.object({
   game: gameRef,
@@ -36,9 +39,12 @@ export function registerActionOrderCommands(program: Command, ctx: CommandContex
     name: "action-order-create",
     group: GROUP,
     summary: "开一条行动顺位：服务端按敏捷现值排序并落快照",
-    options: [gameOption()],
-    schema: gameInput,
-    run: async (input, ctx) => ctx.db((db) => createActionOrderOp(db, input.game)),
+    options: [
+      gameOption(),
+      optionalOption("--strategy <line|lanes>", "布局：line 单列 / lanes 按舞台分车道"),
+    ],
+    schema: createInput,
+    run: async (input, ctx) => ctx.db((db) => createActionOrderOp(db, input.game, input.strategy)),
   });
 
   addCommand(program, ctx, {
