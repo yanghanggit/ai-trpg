@@ -15,6 +15,7 @@ import { useOrderProjectionOnMap } from "../../features/viewer/useOrderProjectio
 import { useRevealNames } from "../../features/viewer/useRevealNames";
 import { useWearDraft } from "../../features/wear/useWearDraft";
 import HistoryDialog from "./history/HistoryDialog";
+import SavesContainer from "./SavesContainer";
 import { StageNoticeLines } from "./StageChrome";
 import StagePage from "./StagePage";
 import ActionsDialog from "./sheets/ActionsDialog";
@@ -175,6 +176,9 @@ export default function GameContainer({ slug }: { slug: string }) {
       play={{ pending: play.pending, onStep: play.step }}
       renderHistory={({ slug: gameSlug, onClose }) => (
         <HistoryDialog slug={gameSlug} onClose={onClose} />
+      )}
+      renderSaves={({ onClose }) => (
+        <SavesContainer slug={slug} gameName={view.game.name} onClose={onClose} />
       )}
       equipment={{
         pending: wearDraft.pending,

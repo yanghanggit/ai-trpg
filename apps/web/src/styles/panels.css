@@ -203,3 +203,57 @@
 .table td code {
   color: var(--accent);
 }
+
+/* 存档浮窗。 */
+.saves {
+  display: grid;
+  gap: 16px;
+}
+
+.saves__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.saves__done {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.saves__title {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.saves__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.saves__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.saves__name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.saves__time {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}

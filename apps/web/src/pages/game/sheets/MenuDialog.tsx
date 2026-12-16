@@ -2,13 +2,14 @@ import type { GameView } from "../../../features/games/useGameView";
 import Dialog from "./Dialog";
 
 /** 菜单里的入口；每个都对应一叠已有的浮窗。 */
-export type MenuChoice = "act" | "names" | "world" | "settings";
+export type MenuChoice = "act" | "names" | "saves" | "world" | "settings";
 
 /** 从上往下：越基本、越不常用越靠上；这一回合要动手的入口落在最下面。 */
 const CHOICES: { kind: MenuChoice; label: string }[] = [
   { kind: "world", label: "基本世界信息" },
   { kind: "settings", label: "系统设置" },
   { kind: "names", label: "称呼" },
+  { kind: "saves", label: "存档" },
   { kind: "act", label: "当前可用动作" },
 ];
 

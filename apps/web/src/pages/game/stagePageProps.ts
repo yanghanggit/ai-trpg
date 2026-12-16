@@ -21,6 +21,8 @@ export type StagePageProps = {
   renderHistory: (args: { slug: string; onClose: () => void }) => ReactNode;
   /** 「可用动作」的内容由外层注入：页面只负责开与关，不在这里接提交。 */
   renderActions: (args: { onClose: () => void }) => ReactNode;
+  /** 「存档」的内容由外层注入。 */
+  renderSaves?: (args: { onClose: () => void }) => ReactNode;
   /** 此刻能用的动作：动作牌的来源。没读到就没有动作牌。 */
   actions?: ViewerAction[];
   /** 顶上的一条提示；内容由外层决定，页面只留位置。 */

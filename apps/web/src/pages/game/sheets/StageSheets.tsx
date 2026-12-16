@@ -66,6 +66,7 @@ export type StageSheetsProps = {
   onOpen: (sheet: Sheet) => void;
   onClose: () => void;
   onChooseMenu: (choice: MenuChoice) => void;
+  renderSaves?: (args: { onClose: () => void }) => ReactNode;
   onUnequip: (item: Item) => void;
   renderActions: (args: { onClose: () => void }) => ReactNode;
   renderHistory: (args: { slug: string; onClose: () => void }) => ReactNode;
@@ -92,6 +93,7 @@ export default function StageSheets({
   onOpen,
   onClose,
   onChooseMenu,
+  renderSaves,
   onUnequip,
   renderActions,
   renderHistory,
@@ -297,6 +299,8 @@ export default function StageSheets({
         return renderActions({ onClose });
       case "menu":
         return <MenuDialog view={view} onClose={onClose} onChoose={onChooseMenu} />;
+      case "saves":
+        return renderSaves === undefined ? null : renderSaves({ onClose });
       case "deck":
         return (
           <DeckDialog

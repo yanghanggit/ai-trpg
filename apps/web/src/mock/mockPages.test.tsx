@@ -207,6 +207,26 @@ describe("mock 目录", () => {
     loadView.unmount();
   });
 
+  it("局内菜单的「存档」能存出新存档，列表只读没有读档入口", async () => {
+    render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
+
+    chooseFromMenu("存档");
+    const dialog = screen.getByRole("dialog", { name: "存档" });
+    expect(within(dialog).queryByText(/快照|到达客栈|v\d/)).toBeNull();
+    expect(within(dialog).getByText("已有存档")).toBeInTheDocument();
+    expect(dialog.querySelectorAll(".saves__row")).toHaveLength(2);
+    expect(dialog.querySelector(".saves__row")?.textContent).toContain("断桥客栈的故事");
+    expect(within(dialog).queryByRole("button", { name: /读取|读档/ })).toBeNull();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "存档" }));
+    await waitFor(() => {
+      expect(within(dialog).getByRole("button", { name: "存档" })).toBeEnabled();
+    });
+    expect(within(dialog).getByText("已存档")).toBeInTheDocument();
+    expect(dialog.querySelectorAll(".saves__row")).toHaveLength(3);
+    expect(dialog.querySelector(".saves__row")?.textContent).toContain("断桥客栈的故事");
+  });
+
   /** 确认换装：收起详情，再按右下那颗「换装」，一次一个回合。 */
   async function commitWear(detail: HTMLElement) {
     if (screen.queryByRole("dialog", { name: "角色详情" }) !== null) {

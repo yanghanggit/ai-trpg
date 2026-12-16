@@ -71,6 +71,7 @@ export default function StagePage({
   view,
   renderHistory,
   renderActions,
+  renderSaves,
   notice,
   order,
   play,
@@ -649,6 +650,7 @@ export default function StagePage({
             }}
             renderActions={renderActions}
             renderHistory={renderHistory}
+            renderSaves={renderSaves}
             addIdentity={addIdentity}
             trueNames={trueNames}
             npcFullInfo={npcFullInfo}

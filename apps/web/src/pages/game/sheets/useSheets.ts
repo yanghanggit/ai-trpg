@@ -15,6 +15,7 @@ export type Sheet =
   // 玩家这一份角色详情：从画布上自己那张卡打开，没有第二层入口，所以不带来源。
   | { kind: "player" }
   | { kind: "names" }
+  | { kind: "saves" }
   | { kind: "act" }
   | { kind: "history" }
   | { kind: "stage" }
@@ -57,6 +58,7 @@ export type Sheet =
 export const MENU_SHEETS: Record<MenuChoice, Sheet> = {
   act: { kind: "act" },
   names: { kind: "names" },
+  saves: { kind: "saves" },
   world: { kind: "world" },
   settings: { kind: "settings" },
 };

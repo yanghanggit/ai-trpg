@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { requireActions } from "../../mock/fixtures/actions";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
+import { gameViewFixtures } from "../../test/gameViews";
 import {
   chooseFromMenu,
   equipmentFor,
@@ -198,7 +199,7 @@ describe("StagePage：浮窗与详情", () => {
     expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
   });
 
-  it("顶部让出来：菜单只占屏幕左缘一条窄键，三个入口收在滑出的侧板里", () => {
+  it("顶部让出来：菜单只占屏幕左缘一条窄键，入口收在滑出的侧板里", () => {
     renderGame();
 
     // 顶部不再有导航条，也不再常驻读数。
@@ -217,7 +218,7 @@ describe("StagePage：浮窗与详情", () => {
     expect(within(menu).queryByText(/生命/)).not.toBeInTheDocument();
     expect(within(menu).queryByText("力量")).not.toBeInTheDocument();
     expect(within(menu).queryByText("鸦葬岗的夜")).not.toBeInTheDocument();
-    for (const label of ["当前可用动作", "称呼", "基本世界信息", "系统设置"]) {
+    for (const label of ["当前可用动作", "称呼", "存档", "基本世界信息", "系统设置"]) {
       expect(
         within(menu).getByRole("button", { name: new RegExp(`^${label}`) }),
       ).toBeInTheDocument();
@@ -242,6 +243,24 @@ describe("StagePage：浮窗与详情", () => {
     expect(stats).toHaveTextContent("敏捷 3");
     expect(stats).toHaveTextContent("伤害 9");
     expect(stats).toHaveTextContent("格挡 0");
+  });
+
+  it("菜单的「存档」只打开外层注入的存档浮窗", () => {
+    render(
+      <StagePage
+        view={gameViewFixtures.active}
+        renderActions={() => null}
+        renderHistory={() => null}
+        renderSaves={({ onClose }) => (
+          <button type="button" onClick={onClose}>
+            存档测试
+          </button>
+        )}
+      />,
+    );
+
+    chooseFromMenu("存档");
+    expect(screen.getByRole("button", { name: "存档测试" })).toBeInTheDocument();
   });
 
   it("右下一排键：牌库入口打开牌库，三行直接切手牌", () => {

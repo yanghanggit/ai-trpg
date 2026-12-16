@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { GameSnapshotSummary } from "../../features/games/useGameSnapshots";
 import {
   plannedAnnounceOf,
   plannedDialoguesOf,
@@ -12,6 +13,7 @@ import { useRevealNames } from "../../features/viewer/useRevealNames";
 import HistoryDrawer from "../../pages/game/history/HistoryDrawer";
 import StagePage from "../../pages/game/StagePage";
 import ActionsDialog from "../../pages/game/sheets/ActionsDialog";
+import SaveDialog from "../../pages/game/sheets/SaveDialog";
 import { defineMockPage } from "../defineMockPage";
 import { bareActions, gameActions } from "../fixtures/actions";
 import { type BellMonasteryState, bellMonasteryFixtures } from "../fixtures/bellMonastery";
@@ -44,6 +46,11 @@ import {
   wearChanged,
 } from "./mockGame";
 
+const INITIAL_SAVES: GameSnapshotSummary[] = [
+  { snapshotId: "20260412T093000Z", createdAt: "2026-04-12T09:30:00.000Z" },
+  { snapshotId: "20260412T081500Z", createdAt: "2026-04-12T08:15:00.000Z" },
+];
+
 /** 局内页的 mock 版：数据由 fixture 给，换装与播放都只换一份快照（`./mockGame`）。 */
 function MockStage({
   data,
@@ -66,6 +73,9 @@ function MockStage({
   const [eventBaseline, setEventBaseline] = useState(data.view.messageCursor);
   const [pending, setPending] = useState(false);
   const [jobNote, setJobNote] = useState<string | null>(null);
+  const [snapshots, setSnapshots] = useState<GameSnapshotSummary[]>(INITIAL_SAVES);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   /** 换装草稿；确认才落进快照。 */
   const [draftItems, setDraftItems] = useState<MockGameData["view"]["viewer"]["items"] | null>(
     null,
@@ -204,6 +214,27 @@ function MockStage({
     })();
   }
 
+  function saveSnapshot() {
+    if (saving) {
+      return;
+    }
+    setSaving(true);
+    setSaved(false);
+    void (async () => {
+      try {
+        await waitMockJob();
+        const entry: GameSnapshotSummary = {
+          snapshotId: `mock-${String(snapshots.length + 1).padStart(2, "0")}`,
+          createdAt: "2026-04-12T10:00:00.000Z",
+        };
+        setSnapshots((previous) => [entry, ...previous]);
+        setSaved(true);
+      } finally {
+        setSaving(false);
+      }
+    })();
+  }
+
   return (
     <StagePage
       view={previewView}
@@ -256,6 +287,19 @@ function MockStage({
             loading: false,
             loadingMore: false,
           }}
+        />
+      )}
+      renderSaves={({ onClose }) => (
+        <SaveDialog
+          gameName={session.view.game.name}
+          snapshots={snapshots}
+          loading={false}
+          listError={null}
+          saving={saving}
+          saveError={null}
+          saved={saved}
+          onSave={saveSnapshot}
+          onClose={onClose}
         />
       )}
     />
