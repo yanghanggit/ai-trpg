@@ -1,5 +1,5 @@
 import { openDatabase } from "../src/db/connect";
-import { assertLocalDatabase, resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { assertLocalDatabase, resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 
 async function main(): Promise<void> {
@@ -8,8 +8,8 @@ async function main(): Promise<void> {
     assertLocalDatabase(databaseUrl);
     await runMigrations(db);
     await resetDomainData(db);
-    await seedDemoData(db);
-    console.log(JSON.stringify({ ok: true, action: "db-demo", seed: "demo" }));
+    await seedDevData(db);
+    console.log(JSON.stringify({ ok: true, action: "db-demo", seed: "dev" }));
   } finally {
     await pool.end();
   }

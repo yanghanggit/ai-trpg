@@ -6,7 +6,7 @@ import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { renderFunctionPrompt } from "../seeds/dark-fantasy/agents";
 import { DIALOGUE_AUDIT_SPEC } from "../seeds/dark-fantasy/agents/dialogue-audit";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { dialogueBlocks } from "../src/db/schema";
 import { createGame, getGameState, submitPlayerTurn, takeActorControl } from "../src/game";
@@ -18,7 +18,7 @@ import {
 } from "../src/game/agents/dialogue-audit";
 import { DialogueBlockedError } from "../src/game/errors";
 import type { WorldState } from "../src/game/kernel/types";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import {
   ChatCompletionResult,
   type ChatCompletionService,
@@ -79,7 +79,7 @@ describe.skipIf(!testDatabaseUrl)("dialogue audit", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -91,7 +91,7 @@ describe.skipIf(!testDatabaseUrl)("dialogue audit", () => {
 
   const createControlledGame = async (name: string) => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name,
       world: BELL_MONASTERY_WORLD,
     });
@@ -324,7 +324,7 @@ describe.skipIf(!testDatabaseUrl)("dialogue audit", () => {
 
   it("does not call the judge for an actor that is not player-controlled", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "未绑定审核测试局",
       world: BELL_MONASTERY_WORLD,
     });

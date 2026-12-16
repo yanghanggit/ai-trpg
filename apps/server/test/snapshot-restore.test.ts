@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors } from "../src/db/schema";
 import { saveSnapshot } from "../src/debug/snapshot";
@@ -254,7 +254,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
     snapshotRoot = await mkdtemp(join(tmpdir(), "ai-trpg-restore-"));
   });
 
@@ -265,7 +265,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
 
   async function playedGame(name: string) {
     const created = await createGameOp(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name,
       world: TEST_WORLD,
     });
@@ -396,7 +396,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     );
     const legacy = await saveSnapshot({
       root: snapshotRoot,
-      user: DEMO_USER.username,
+      user: DEVELOPER_USER.username,
       game: sourceSlug,
       snapshotId: "legacy-no-runtime",
       world: snapshot.snapshot.world,
@@ -514,7 +514,10 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
 
   it("关闭的源局分叉出来仍是进行中的一局", async () => {
     const sourceSlug = await playedGame("灰烬关闭局");
-    await closeGameOp(handle.db, sourceSlug, { reason: "测试归档", closedBy: DEMO_USER.username });
+    await closeGameOp(handle.db, sourceSlug, {
+      reason: "测试归档",
+      closedBy: DEVELOPER_USER.username,
+    });
     const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
 
     const restored = await restoreSnapshotOp(
@@ -542,7 +545,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
     const stripped = await saveSnapshot({
       root: snapshotRoot,
-      user: DEMO_USER.username,
+      user: DEVELOPER_USER.username,
       game: sourceSlug,
       snapshotId: "stripped",
       world: snapshot.snapshot.world,

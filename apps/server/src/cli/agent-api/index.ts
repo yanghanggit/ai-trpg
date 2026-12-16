@@ -13,6 +13,7 @@ import { Command, CommanderError } from "commander";
 import { CliFailure } from "../errors";
 import { emit } from "../io";
 import { registerActionOrderCommands } from "./commands/action-order";
+import { registerAuthCommands } from "./commands/auth";
 import { registerGameCommands } from "./commands/game";
 import { registerInspectCommands } from "./commands/inspect";
 import { registerJobCommands } from "./commands/jobs";
@@ -37,13 +38,16 @@ export function createProgram(): Command {
     .showSuggestionAfterError()
     .exitOverride()
     .option("--base <url>", "服务端地址，默认 AGENT_API_BASE_URL 或本机默认端口")
-    .option("--token <username>", "开发期身份：默认 AGENT_API_TOKEN，再缺省为玩家身份")
+    .option("--token <token>", "会话令牌；默认 AGENT_API_TOKEN，缺省按用户名/口令自动登录")
+    .option("--username <username>", "自动登录用户名；默认 AGENT_API_USERNAME 或 developer")
+    .option("--password <password>", "自动登录口令；默认 AGENT_API_PASSWORD 或 123")
     .option(
       "--admin-token <token>",
       "运维口令：默认 ADMIN_TOKEN；服务端配了它时运维身份的每个请求都要带",
     )
     .option("--timeout <ms>", "单次请求超时，默认 120000");
 
+  registerAuthCommands(program);
   registerGameCommands(program);
   registerPlayerCommands(program);
   registerTurnCommands(program);

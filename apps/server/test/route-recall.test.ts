@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   createGame,
@@ -15,7 +15,7 @@ import {
 } from "../src/game";
 import type { World } from "../src/game/world-definition";
 import { submitRouteCognition } from "../src/game-ops";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
@@ -25,7 +25,7 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 /** 无名者开局在棺材：除了棺材，别的舞台名都要显式授予。 */
 async function newGame(handle: DatabaseHandle, name: string) {
   const created = await createGame(handle.db, {
-    username: DEMO_USER.username,
+    username: DEVELOPER_USER.username,
     name,
     world: BELL_MONASTERY_WORLD,
   });
@@ -104,7 +104,7 @@ function graphWorld(
 
 async function newGraphGame(handle: DatabaseHandle, world: World): Promise<string> {
   const created = await createGame(handle.db, {
-    username: DEMO_USER.username,
+    username: DEVELOPER_USER.username,
     name: world.contentVersion,
     world,
   });
@@ -119,7 +119,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -215,7 +215,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
   it("is a plan-level recall the model can trigger without spending its action", async () => {
     // NPC 回合要求 actor 没有玩家端绑定：建局绑好的那个先放开。
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "路线工具测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -235,7 +235,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
   it("records a failed recall when the model asks for a name that resolves to nothing", async () => {
     // NPC 记错地名：工具当轮返回「无法寻路」，这次回忆也进记忆。
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "路线工具失败测试局",
       world: BELL_MONASTERY_WORLD,
     });

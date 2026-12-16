@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   appendMemoryMessages,
@@ -47,7 +47,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -56,7 +56,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
 
   it("tracks contextUsageRatio from AI messages and compacts all memory owners", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "压缩测试局",
       world: TEST_WORLD,
     });
@@ -107,7 +107,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
 
   it("demotes headings inside the memory transcript under the task heading", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "压缩 Markdown 标题测试局",
       world: TEST_WORLD,
     });
@@ -134,7 +134,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
 
   it("keeps route cognition verbatim and dedupes by destination", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "路线认知回填局",
       world: TEST_WORLD,
     });
@@ -212,7 +212,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
 
   it("caps pinned routes so compaction still shortens memory", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "路线回填上限局",
       world: TEST_WORLD,
     });
@@ -255,7 +255,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
       ),
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "压缩真名泄漏测试局",
       world,
     });
@@ -286,7 +286,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
 
   it("archives old messages under the new human summary, preserving nested compact branches", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "压缩树测试局",
       world: TEST_WORLD,
     });
@@ -346,7 +346,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
 
   it("skips compaction when contextUsageRatio is below the threshold", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "压缩阈值测试局",
       world: TEST_WORLD,
     });

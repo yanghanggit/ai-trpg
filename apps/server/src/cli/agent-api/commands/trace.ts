@@ -79,8 +79,9 @@ export function registerTraceCommands(program: Command): void {
     .helpGroup(GROUP);
 
   trace.action(async (_options, cmd: Command) => {
+    let client: ReturnType<typeof createApiClient> | undefined;
     try {
-      const client = createApiClient(cmd.optsWithGlobals<GlobalFlags>());
+      client = createApiClient(cmd.optsWithGlobals<GlobalFlags>());
       const turns = (await client.call({ method: "GET", path: "/traces" })) as Record<
         string,
         unknown
@@ -88,6 +89,8 @@ export function registerTraceCommands(program: Command): void {
       emit({ ok: true, action: ACTION, sub: "list", ...turns });
     } catch (error) {
       throw describeFailure(error, ACTION);
+    } finally {
+      await client?.dispose();
     }
   });
 

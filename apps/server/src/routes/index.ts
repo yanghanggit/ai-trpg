@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Database } from "../db/pool";
 import type { JobChangeBroker } from "../jobs";
+import { createAuthRoutes } from "./auth";
 import { createGameRoutes } from "./games";
 import { healthRoutes } from "./health";
 import { createJobStreamRoutes } from "./job-stream";
@@ -58,6 +59,7 @@ export function createRoutes(
     await app.register(createJobStreamRoutes(db, options.broker, options.streamLimits ?? {}), {
       prefix: `/api/${API_VERSION}`,
     });
+    await app.register(createAuthRoutes(db), { prefix: `/api/${API_VERSION}` });
     await app.register(createGameRoutes(db), { prefix: `/api/${API_VERSION}` });
     await app.register(createTraceRoutes(db), { prefix: `/api/${API_VERSION}` });
   };

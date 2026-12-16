@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   createGame,
@@ -12,7 +12,7 @@ import {
   runStageTurn,
   takeActorControl,
 } from "../src/game";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { playerTurn } from "./player-turn";
 
@@ -60,7 +60,7 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -69,7 +69,7 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
 
   it("projects the stage with real names and sealed exits", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "舞台视图测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -133,7 +133,7 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
 
   it("logs the opening snapshot and only stage-owned memory kinds", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "舞台视图日志测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -165,7 +165,7 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
 
   it("writes the baseline before the first stage event, even without arbitration", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "舞台基线先于事件测试局",
       world: BELL_MONASTERY_WORLD,
     });

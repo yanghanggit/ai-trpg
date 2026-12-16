@@ -3,14 +3,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { eq } from "drizzle-orm";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actorConditions, actors } from "../src/db/schema";
 import { createGame } from "../src/game";
 import { writeCondition } from "../src/game/agents/corpse";
 import { parseCondition } from "../src/game/agents/corpse/tool";
 import { getGameState } from "../src/game/game-state";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { TEST_WORLD } from "./test-world";
 
@@ -76,7 +76,7 @@ describe.skipIf(!testDatabaseUrl)("corpse condition", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -86,7 +86,7 @@ describe.skipIf(!testDatabaseUrl)("corpse condition", () => {
   /** 建局并把修士按成尸体；外观链路不参与，条件单独验。 */
   async function deadMonk(name: string) {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name,
       world: TEST_WORLD,
     });

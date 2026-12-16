@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameState } from "../src/game";
 import {
@@ -19,7 +19,7 @@ import {
   listJobs,
   readJob,
 } from "../src/game-ops";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { BlockingService } from "./blocking-service";
@@ -59,7 +59,7 @@ describe.skipIf(!testDatabaseUrl)("appearance jobs", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -68,7 +68,7 @@ describe.skipIf(!testDatabaseUrl)("appearance jobs", () => {
 
   it("批量重推按 actor 拆作业，并发跑完并写回外观", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "外观作业测试局",
       world: TEST_WORLD,
     });
@@ -104,7 +104,7 @@ describe.skipIf(!testDatabaseUrl)("appearance jobs", () => {
 
   it("执行中取消：中断模型调用，外观保持原样", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "外观作业取消局",
       world: TEST_WORLD,
     });

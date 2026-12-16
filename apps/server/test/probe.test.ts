@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameMemories, getGameState, runProbe, takeActorControl } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
@@ -57,7 +57,7 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -66,7 +66,7 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
 
   it("answers from actor memory only, without injecting current observation", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "actor 探针测试局",
       world: worldWithPickup,
     });
@@ -110,7 +110,7 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
 
   it("answers from stage memory only, including the pickup event", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "stage 探针测试局",
       world: worldWithPickup,
     });
@@ -153,7 +153,7 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
 
   it("answers from world memory only, without injecting any stage", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "world 探针测试局",
       world: worldWithPickup,
     });

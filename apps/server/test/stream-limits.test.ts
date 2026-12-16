@@ -13,13 +13,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { buildApp } from "../src/app";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { games } from "../src/db/schema";
 import type { Env } from "../src/env";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { JobChangeBroker } from "../src/jobs";
 import { createStreamRegistry, isOverloaded } from "../src/routes/stream-limits";
+import { loginViaHttp, type TestSession } from "./auth";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 const SLUG = `stream-limit-${Date.now()}`;
@@ -35,11 +36,11 @@ const testEnv: Env = {
 describe("连接登记簿", () => {
   it("按身份算额度，到顶就拒，释放后能再拿", () => {
     const registry = createStreamRegistry({ maxPerUser: 2 });
-    const first = registry.open("demo");
-    const second = registry.open("demo");
+    const first = registry.open("developer");
+    const second = registry.open("developer");
     expect(first).toBeDefined();
     expect(second).toBeDefined();
-    expect(registry.open("demo")).toBeUndefined();
+    expect(registry.open("developer")).toBeUndefined();
     expect(registry.active()).toBe(2);
 
     // 别的身份不受影响：额度是按人算的，不是全局。
@@ -48,13 +49,13 @@ describe("连接登记簿", () => {
 
     first?.release();
     expect(registry.active()).toBe(2);
-    expect(registry.open("demo")).toBeDefined();
+    expect(registry.open("developer")).toBeDefined();
   });
 
   it("release 幂等：重复调用不会把别人的额度减掉", () => {
     const registry = createStreamRegistry({ maxPerUser: 5 });
-    const lease = registry.open("demo");
-    registry.open("demo");
+    const lease = registry.open("developer");
+    registry.open("developer");
     lease?.release();
     lease?.release();
     lease?.release();
@@ -75,12 +76,13 @@ describe.skipIf(!testDatabaseUrl)("作业状态流的上限", () => {
   let app: Awaited<ReturnType<typeof buildApp>>;
   let broker: JobChangeBroker;
   let base: string;
+  let session: TestSession;
 
   beforeAll(async () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
 
     broker = new JobChangeBroker(testDatabaseUrl as string, { reconnectDelayMs: () => 100 });
     broker.start();
@@ -96,11 +98,12 @@ describe.skipIf(!testDatabaseUrl)("作业状态流的上限", () => {
       throw new Error("服务端没有监听端口");
     }
     base = `http://127.0.0.1:${address.port}/api/v1`;
+    session = await loginViaHttp(base, DEVELOPER_USER.username);
 
     const created = await fetch(`${base}/games`, {
       method: "POST",
       headers: {
-        authorization: `Bearer ${DEMO_USER.username}`,
+        authorization: session.authorization,
         "content-type": "application/json",
       },
       body: JSON.stringify({ seed: "dark-fantasy:crow-grave", slug: SLUG }),
@@ -121,7 +124,7 @@ describe.skipIf(!testDatabaseUrl)("作业状态流的上限", () => {
     }
   });
 
-  const streamUrl = () => `${base}/games/${SLUG}/jobs/stream?token=${DEMO_USER.username}`;
+  const streamUrl = () => `${base}/games/${SLUG}/jobs/stream?token=${session.token}`;
 
   it("同一身份挂着一条时，第二条回 429；收掉之后又能连上", async () => {
     const first = await fetch(streamUrl(), { headers: { accept: "text/event-stream" } });

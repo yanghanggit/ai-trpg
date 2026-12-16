@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameState, takeActorControl } from "../src/game";
 import { buildGetVisitedStagesTool, describeVisitedStages } from "../src/game/agents/actor-turn";
 import { recordStageVisit } from "../src/game/persistence/visits";
 import type { World } from "../src/game/world-definition";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
@@ -21,7 +21,7 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -30,7 +30,7 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
 
   it("hides unvisited exit names behind entity numbers and reveals them after arrival", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "访问列表测试局",
       world: TEST_WORLD,
     });
@@ -100,7 +100,7 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
       ],
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "访问顺序测试局",
       world,
     });

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { stages } from "../src/db/schema";
 import {
@@ -29,7 +29,7 @@ import { recordAppearance } from "../src/game/persistence/appearances";
 import { allocateEntitySeq } from "../src/game/persistence/entity-seq";
 import { insertSignature, switchCurrentSignature } from "../src/game/persistence/signatures";
 import { submitIdentityCognition } from "../src/game-ops";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { playerTurn } from "./player-turn";
@@ -85,7 +85,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -94,7 +94,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("loads seed signature names per observer", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "开局识别测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -122,7 +122,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("writes the opening observation with the observer's own addresses", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "开局观察测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -167,7 +167,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       signatureNames: [{ observer: "ember-keeper", subject: "lantern-monk", name: "提灯人" }],
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "种子称呼测试局",
       world,
     });
@@ -209,7 +209,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("keeps every emitted reference resolvable in both directions", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "双向寻址测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -243,7 +243,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("only lets actor-facing lookup use a signature or the observer's current name", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "签名与真名入口测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -299,7 +299,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       ],
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "同名认知测试局",
       world,
     });
@@ -339,7 +339,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("keeps unknown names out of observations, tool enums and prompts", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "名字隔离测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -374,7 +374,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("renders the turn input environment through the observer's address", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "回合输入环境渲染测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -412,7 +412,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("lets an actor record a name in its plan without any action", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "记名字测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -456,7 +456,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("names a signature in another stage", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "场外起名测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -489,7 +489,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("moves and names someone in the destination stage in one plan", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "移动中起名测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -522,7 +522,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("names a concealed signature", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "隐匿者起名测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -557,7 +557,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("only accepts a signature that exists and is not the observer", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "起名边界测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -588,7 +588,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("accepts any current name from the player and overwrites it on update", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "玩家命名测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -647,7 +647,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("bumps the version for a direct name without adding a public message", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "认知版本测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -669,7 +669,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("counts one version bump when a plan carries both an action and a name", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "认知与动作同轮测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -703,7 +703,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("stops using a name after a signature change, and restores on switch back", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "签名切换识别测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -771,7 +771,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("lets god-view callers target by canonical name or handle", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "上帝视角寻址测试局",
       world: TEST_WORLD,
     });
@@ -816,7 +816,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("records as many signature names as the plan carries, and keeps the last one per handle", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "多名认知测试局",
       world: BELL_MONASTERY_WORLD,
     });

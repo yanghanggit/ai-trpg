@@ -17,20 +17,29 @@ function renderCard() {
 function stubHealthResponse() {
   vi.stubGlobal(
     "fetch",
-    vi.fn(
-      async () =>
-        new Response(
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.endsWith("/auth/login")) {
+        return new Response(
           JSON.stringify({
-            status: "ok",
-            service: "ai-trpg-server",
-            version: "0.1.0",
-            apiVersion: "v1",
-            uptimeSeconds: 65,
-            serverTime: new Date().toISOString(),
+            token: "session-token",
+            user: { id: "u1", username: "developer", displayName: "开发者" },
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
-        ),
-    ),
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          status: "ok",
+          service: "ai-trpg-server",
+          version: "0.1.0",
+          apiVersion: "v1",
+          uptimeSeconds: 65,
+          serverTime: new Date().toISOString(),
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }),
   );
 }
 

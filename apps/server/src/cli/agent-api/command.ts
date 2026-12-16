@@ -36,9 +36,10 @@ export function addApiCommand<T extends z.ZodType>(
     command.addOption(option);
   }
   command.action(async (options: Record<string, unknown>, cmd: Command) => {
+    let client: ApiClient | undefined;
     try {
       const input = def.schema.parse(options) as z.infer<T>;
-      const client = createApiClient(cmd.optsWithGlobals<GlobalFlags>());
+      client = createApiClient(cmd.optsWithGlobals<GlobalFlags>());
       const output = await def.run(input, client);
       if (def.render !== undefined) {
         emitText(def.render(output));
@@ -54,6 +55,8 @@ export function addApiCommand<T extends z.ZodType>(
         });
       }
       throw describeFailure(error, action);
+    } finally {
+      await client?.dispose();
     }
   });
   return command;

@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameState } from "../src/game";
 import {
@@ -21,7 +21,7 @@ import {
   PROBE_QUEUE,
   readJob,
 } from "../src/game-ops";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { TEST_WORLD } from "./test-world";
@@ -54,7 +54,7 @@ describe.skipIf(!testDatabaseUrl)("inspect jobs", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -74,7 +74,7 @@ describe.skipIf(!testDatabaseUrl)("inspect jobs", () => {
 
   it("探针入队后由 worker 跑：结果在作业行，世界不动", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "探针作业测试局",
       world: TEST_WORLD,
     });
@@ -103,7 +103,7 @@ describe.skipIf(!testDatabaseUrl)("inspect jobs", () => {
 
   it("压缩入队后由 worker 跑：只回读数，摘要不进作业行", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "压缩作业测试局",
       world: TEST_WORLD,
     });
@@ -131,7 +131,7 @@ describe.skipIf(!testDatabaseUrl)("inspect jobs", () => {
 
   it("同一局的压缩已经在跑时不再入队", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "压缩串行测试局",
       world: TEST_WORLD,
     });

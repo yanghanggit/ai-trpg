@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiBaseUrl, playerUsername } from "../../api/client";
+import { apiBaseUrl, getSessionToken } from "../../api/client";
 import type { Job } from "./turnJob";
 
 export type JobStreamState = {
@@ -23,10 +23,8 @@ export function useJobStream(game: string, options: { enabled?: boolean } = {}):
     if (!enabled) {
       return;
     }
-    // 浏览器的 EventSource 不能自带请求头：这条流认查询串里的开发期身份。
-    const url = new URL(`${apiBaseUrl}/api/v1/games/${encodeURIComponent(game)}/jobs/stream`);
-    url.searchParams.set("token", playerUsername);
-    const source = new EventSource(url);
+    let cancelled = false;
+    let source: EventSource | null = null;
 
     const onOpen = () => {
       setConnected(true);
@@ -47,14 +45,33 @@ export function useJobStream(game: string, options: { enabled?: boolean } = {}):
       });
     };
 
-    source.addEventListener("open", onOpen);
-    source.addEventListener("error", onError);
-    source.addEventListener("job", onJob);
+    void getSessionToken()
+      .then((token) => {
+        if (cancelled) {
+          return;
+        }
+        // 浏览器的 EventSource 不能自带请求头：这条流认查询串里的会话令牌。
+        const url = new URL(`${apiBaseUrl}/api/v1/games/${encodeURIComponent(game)}/jobs/stream`);
+        url.searchParams.set("token", token);
+        source = new EventSource(url);
+        source.addEventListener("open", onOpen);
+        source.addEventListener("error", onError);
+        source.addEventListener("job", onJob);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setConnected(false);
+        }
+      });
+
     return () => {
-      source.removeEventListener("open", onOpen);
-      source.removeEventListener("error", onError);
-      source.removeEventListener("job", onJob);
-      source.close();
+      cancelled = true;
+      if (source !== null) {
+        source.removeEventListener("open", onOpen);
+        source.removeEventListener("error", onError);
+        source.removeEventListener("job", onJob);
+        source.close();
+      }
       setConnected(false);
     };
   }, [game, enabled]);

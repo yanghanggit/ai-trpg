@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors, corpseTasks, jobs } from "../src/db/schema";
 import type { StatusEffectTick } from "../src/game";
@@ -23,7 +23,7 @@ import {
   submitIdentityCognition,
   submitPlayerAction,
 } from "../src/game-ops";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { silentService } from "./silent-service";
 import { TEST_WORLD } from "./test-world";
@@ -48,7 +48,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -57,7 +57,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
 
   async function freshGame(name: string, effects: readonly StatusEffectInput[]) {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name,
       world: worldWithEffects(effects),
     });
@@ -428,7 +428,7 @@ describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -447,7 +447,7 @@ describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
       },
     ];
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "DOT 打死人测试局",
       world: worldWithEffects(effects),
     });

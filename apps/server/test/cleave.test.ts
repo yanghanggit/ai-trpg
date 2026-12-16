@@ -10,14 +10,14 @@ import {
 import { formatForm } from "../src/game/agents/appearance/form";
 import type { World } from "../src/game/world-definition";
 import { settleAfterCommit } from "../src/game-ops";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { createGameWithoutSeat } from "./engine-game";
 import { memoryBody } from "./memory-content";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -134,7 +134,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -147,7 +147,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
 
   const startGame = async (world: World, name: string) => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name,
       world,
     });

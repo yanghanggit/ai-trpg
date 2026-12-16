@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { stagePassages } from "../src/db/schema";
 import { createGame, getGameState } from "../src/game";
@@ -14,7 +14,7 @@ import {
   openPassage,
   resolveDirectedPassage,
 } from "../src/game/persistence/edges";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -26,7 +26,7 @@ describe.skipIf(!testDatabaseUrl)("directed passages", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -35,7 +35,7 @@ describe.skipIf(!testDatabaseUrl)("directed passages", () => {
 
   async function freshGame(name: string) {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name,
       world: TEST_WORLD,
     });

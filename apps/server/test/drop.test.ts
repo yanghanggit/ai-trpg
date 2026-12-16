@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   createGame,
@@ -128,7 +128,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -137,7 +137,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
 
   it("掉落材料留在尸体上，靠 loot 取走，不能被使用", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "掉落测试局",
       world: TEST_WORLD,
     });
@@ -215,7 +215,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
 
   it("关掉掉落时收尾照跑：条件与外观写成，报告 dropped 为空，背包不多材料", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "关闭掉落测试局",
       world: TEST_WORLD,
     });
@@ -249,7 +249,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
 
   it("同名材料并进已有行，按数量堆叠", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "掉落合并测试局",
       world: TEST_WORLD,
     });
@@ -273,7 +273,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
 
   it("模型返回空数组时算成功，不写任何舞台道具", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "无掉落测试局",
       world: TEST_WORLD,
     });
@@ -293,7 +293,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
 
   it("掉落物不合法时整批拒绝，死亡宣布不受影响", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "非法掉落测试局",
       world: TEST_WORLD,
     });
@@ -322,7 +322,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
 
   it("没有外观服务时不跑掉落：只有宣布这一步", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "离线死亡测试局",
       world: { ...TEST_WORLD, actors: TEST_WORLD.actors.map((actor) => ({ ...actor, hp: 0 })) },
     });

@@ -5,8 +5,10 @@ interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string;
   /** 管理后台 dev server 端口；缺省时用 @ai-trpg/shared 的默认值。 */
   readonly VITE_ADMIN_PORT?: string;
-  /** 后台身份名；缺省时用 @ai-trpg/shared 的 DEFAULT_ADMIN_USERNAME。 */
+  /** 后台登录用户名；缺省 admin。 */
   readonly VITE_ADMIN_USERNAME?: string;
+  /** 后台登录口令；缺省用 @ai-trpg/shared 的开发期口令。 */
+  readonly VITE_ADMIN_PASSWORD?: string;
 }
 
 interface ImportMeta {

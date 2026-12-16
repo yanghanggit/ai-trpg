@@ -4,7 +4,7 @@ import EntryPage from "./EntryPage";
 import type { CreateGameRequest, EntryPageData } from "./types";
 
 const data: EntryPageData = {
-  identity: { username: "demo", displayName: "演示用户" },
+  identity: { username: "developer", displayName: "开发者" },
   packs: ["dark-fantasy:crow-grave"],
 };
 
@@ -12,7 +12,7 @@ describe("EntryPage", () => {
   it("显示身份与内容包", () => {
     render(<EntryPage data={data} onCreate={async () => undefined} />);
 
-    expect(screen.getByText("demo（演示用户）")).toBeInTheDocument();
+    expect(screen.getByText("developer（开发者）")).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "dark-fantasy:crow-grave" })).toBeInTheDocument();
   });
 

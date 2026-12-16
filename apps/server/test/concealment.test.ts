@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import type { DatabaseHandle } from "../src/db/connect";
 import { openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   createGame,
@@ -16,7 +16,7 @@ import { buildStageTurnInput } from "../src/game/agents/stage-turn";
 import { declareDeath } from "../src/game/deaths";
 import { damageActor } from "../src/game/persistence/actors";
 import type { World } from "../src/game/world-definition";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { playerTurn } from "./player-turn";
 import { allowAllDialogue } from "./test-dialogue-judge";
@@ -108,7 +108,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -117,7 +117,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
 
   async function create() {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: `隐匿测试局-${Math.random().toString(36).slice(2, 8)}`,
       world: worldWith(),
     });

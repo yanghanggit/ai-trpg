@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { EMPTY_STATS } from "@ai-trpg/engine/stats";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame } from "../src/game";
 import { describeStats } from "../src/game/agents/actor-turn";
 import { effectiveSourcesOf } from "../src/game/values";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -38,7 +38,7 @@ describe.skipIf(!testDatabaseUrl)("status effects", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -47,7 +47,7 @@ describe.skipIf(!testDatabaseUrl)("status effects", () => {
 
   it("建局时注入 actor 行，面板与现值读同一条加法", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "状态效果测试局",
       world: EFFECT_WORLD,
     });

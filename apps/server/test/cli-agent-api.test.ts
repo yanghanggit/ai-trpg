@@ -38,7 +38,15 @@ describe("agent-api CLI", () => {
     const result = await run(["--help"]);
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("Usage: agent-api");
-    for (const command of ["games", "close", "delete", "snapshots", "snapshot-read"]) {
+    for (const command of [
+      "login",
+      "logout",
+      "games",
+      "close",
+      "delete",
+      "snapshots",
+      "snapshot-read",
+    ]) {
       expect(result.stdout).toContain(command);
     }
   });

@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { SEED_USERS } from "../identity";
 import type { Database } from "./pool";
 import { appMeta, users } from "./schema";
@@ -54,22 +54,23 @@ export async function resetDomainData(db: Database): Promise<void> {
   await db.execute(sql.raw(`TRUNCATE TABLE ${tables} RESTART IDENTITY CASCADE`));
 }
 
-/** 开发期的两个身份：玩家（`demo`）与运维（`admin`）。 */
-export async function seedDemoData(db: Database): Promise<void> {
+/** 开发期的三个身份：开发者（`developer`）、运维（`admin`）与玩家（`player`）。 */
+export async function seedDevData(db: Database): Promise<void> {
   for (const user of SEED_USERS) {
     await db
       .insert(users)
       .values({ id: user.id, username: user.username, displayName: user.displayName })
       .onConflictDoUpdate({
-        target: users.username,
-        set: { displayName: user.displayName, updatedAt: new Date() },
+        target: users.id,
+        set: { username: user.username, displayName: user.displayName, updatedAt: new Date() },
       });
   }
 
+  await db.delete(appMeta).where(eq(appMeta.key, "demo"));
   await db
     .insert(appMeta)
     .values({
-      key: "demo",
+      key: "seed-users",
       value: { version: 1, fixture: "seed-users" },
     })
     .onConflictDoUpdate({

@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   DEFAULT_STAGE_MAX_ROUNDS,
@@ -89,7 +89,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -98,7 +98,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
 
   it("任务提示词里的工具名取自工具定义，没有 notify_stage 的世界不提下发", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "世界提示词测试局",
       world: TEST_WORLD,
     });
@@ -123,7 +123,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
 
   it("lets a stage notify the world without changing environment", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "世界通知测试局",
       world: TEST_WORLD,
     });
@@ -151,7 +151,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
 
   it("notifies stages without changing game lifecycle", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "世界裁决测试局",
       world: TEST_WORLD,
     });
@@ -189,7 +189,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
 
   it("treats an explicitly empty world plan as a no-op", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "世界空计划测试局",
       world: TEST_WORLD,
     });
@@ -220,7 +220,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
 
   it("lets a world directive name an actor", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "世界下推名字测试局",
       world: TEST_WORLD,
     });
@@ -249,7 +249,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
       hp: 0,
     }));
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "主角陨落测试局",
       world,
     });
@@ -265,7 +265,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
 
   it("end_game 不再是 world 工具：调用被拒，整局保持 active", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "世界无结束能力测试局",
       world: TEST_WORLD,
     });
@@ -289,7 +289,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
 
   it("fits multiple stage notifications in one turn", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "世界多通知测试局",
       world: TEST_WORLD,
     });
@@ -310,7 +310,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
 
   it("轮次用尽时仍落账已暂存的通知", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "世界轮次耗尽测试局",
       world: TEST_WORLD,
     });

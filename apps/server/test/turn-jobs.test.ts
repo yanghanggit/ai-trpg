@@ -8,7 +8,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { findActorByName, getGameMeta, getGameState } from "../src/game";
 import type { DialogueJudge } from "../src/game/agents/dialogue-audit";
@@ -37,7 +37,7 @@ import {
   takeControlOp,
   worldTurnSerializationKey,
 } from "../src/game-ops";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { BlockingService } from "./blocking-service";
@@ -113,7 +113,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -122,7 +122,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
   async function freshGame(name: string) {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name,
       world: TEST_WORLD,
     });

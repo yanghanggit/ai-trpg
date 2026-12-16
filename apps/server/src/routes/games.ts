@@ -4,7 +4,7 @@
  * 这一层只做三件事：解析参数、校验身份、把调用交给 `game-ops`。
  * 输出与 `agent-game` 的命令信封一致，`agent:api` 因此可以逐命令对照。
  *
- * 开发期身份用 `Authorization: Bearer <username>`（见 `plugins/auth.ts`）；
+ * 开发期身份用会话令牌 `Authorization: Bearer <token>`（见 `plugins/auth.ts`）；
  * 路由不缓存世界状态，每次写入都基于数据库当前状态。
  */
 
@@ -416,32 +416,6 @@ function parseSplitNames(raw: string | undefined): string[] {
 /** 路由只拿一个数据库访问器：连接池由进程入口持有，测试与环境工具可以换成桩。 */
 export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
   return async (app) => {
-    app.get(
-      "/me",
-      {
-        schema: {
-          tags: ["account"],
-          summary: "当前身份",
-          description: "开发期的「我是谁」：只有两行用户与一张写死的运维名单，没有角色字段。",
-          response: {
-            200: z.object({
-              user: z.object({
-                id: z.string(),
-                username: z.string(),
-                displayName: z.string(),
-                /** 是否在运维名单里：决定能看全库还是只看自己名下的局。 */
-                isAdmin: z.boolean(),
-              }),
-            }),
-          },
-        },
-      },
-      async (request) => {
-        const user = await requireUser(db(), request);
-        return { user: { ...user, isAdmin: isAdmin(user.username) } };
-      },
-    );
-
     // ------------------------------------------------------------ 建局与读取
 
     app.post(

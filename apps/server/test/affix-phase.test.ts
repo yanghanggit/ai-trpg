@@ -4,12 +4,12 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { readTurn, type TraceContext } from "../src/debug/trace";
 import { type AffixFollowUp, createGame } from "../src/game";
 import { runAffixPhase } from "../src/game/agents/affixes";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import type { ChatCompletionService } from "../src/llm";
 import { TEST_WORLD } from "./test-world";
 
@@ -55,7 +55,7 @@ describe.skipIf(!testDatabaseUrl)("词缀阶段的兜底", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -70,7 +70,7 @@ describe.skipIf(!testDatabaseUrl)("词缀阶段的兜底", () => {
 
   it("没有 service 时记为 skipped，而不是失败", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "词缀兜底测试局",
       world: TEST_WORLD,
     });
@@ -84,7 +84,7 @@ describe.skipIf(!testDatabaseUrl)("词缀阶段的兜底", () => {
 
   it("抛错只落一条 failed，不外抛；下一件道具照常结算", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "词缀独立测试局",
       world: TEST_WORLD,
     });

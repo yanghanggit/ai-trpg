@@ -11,13 +11,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { buildApp } from "../src/app";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { games } from "../src/db/schema";
 import type { Env } from "../src/env";
 import { stageTurnSerializationKey, TURN_JOB, TURN_QUEUE } from "../src/game-ops";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { JobChangeBroker, JobStore, parseJobChange } from "../src/jobs";
+import { loginViaHttp, type TestSession } from "./auth";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 const SLUG = `job-stream-${Date.now()}`;
@@ -85,12 +86,13 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
   let base: string;
   let gameId = "";
   let store: JobStore;
+  let session: TestSession;
 
   beforeAll(async () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
     store = new JobStore(handle.db);
 
     broker = new JobChangeBroker(testDatabaseUrl as string, { reconnectDelayMs: () => 100 });
@@ -102,6 +104,7 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
       throw new Error("服务端没有监听端口");
     }
     base = `http://127.0.0.1:${address.port}/api/v1`;
+    session = await loginViaHttp(base, DEVELOPER_USER.username);
   });
 
   afterAll(async () => {
@@ -121,7 +124,7 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
     const created = await fetch(`${base}/games`, {
       method: "POST",
       headers: {
-        authorization: `Bearer ${DEMO_USER.username}`,
+        authorization: session.authorization,
         "content-type": "application/json",
       },
       body: JSON.stringify({ seed: "dark-fantasy:crow-grave", slug: SLUG }),
@@ -131,7 +134,7 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
     gameId = createdBody.view.game.id;
 
     // 浏览器拿不到自定义头：这条流允许把开发期身份放进查询串。
-    const response = await fetch(`${base}/games/${SLUG}/jobs/stream?token=${DEMO_USER.username}`, {
+    const response = await fetch(`${base}/games/${SLUG}/jobs/stream?token=${session.token}`, {
       headers: { accept: "text/event-stream" },
     });
     expect(response.status).toBe(200);
@@ -194,7 +197,7 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
     const since = new Date((existing?.updatedAt.getTime() ?? 0) - 60_000).toISOString();
 
     const response = await fetch(
-      `${base}/games/${SLUG}/jobs/stream?token=${DEMO_USER.username}&since=${encodeURIComponent(since)}`,
+      `${base}/games/${SLUG}/jobs/stream?token=${session.token}&since=${encodeURIComponent(since)}`,
       { headers: { accept: "text/event-stream" } },
     );
     expect(response.status).toBe(200);
@@ -217,7 +220,7 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
       const noBroker = await appWithoutBroker.inject({
         method: "GET",
         url: `/api/v1/games/${SLUG}/jobs/stream`,
-        headers: { authorization: `Bearer ${DEMO_USER.username}` },
+        headers: { authorization: session.authorization },
       });
       expect(noBroker.statusCode).toBe(503);
     } finally {

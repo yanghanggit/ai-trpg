@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   createGame,
@@ -19,13 +19,13 @@ import {
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { playerTurnSchema } from "../src/game/player/request";
 import { submitIdentityCognition, submitRouteCognition } from "../src/game-ops";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 async function newGame(handle: DatabaseHandle, name: string): Promise<string> {
   const created = await createGame(handle.db, {
-    username: DEMO_USER.username,
+    username: DEVELOPER_USER.username,
     name,
     world: BELL_MONASTERY_WORLD,
   });
@@ -146,7 +146,7 @@ describe.skipIf(!testDatabaseUrl)("player cognition", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {

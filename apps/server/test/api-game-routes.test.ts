@@ -16,7 +16,7 @@ import "../src/db/env";
 import { buildApp } from "../src/app";
 import type { DatabaseHandle } from "../src/db/connect";
 import { openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors, games, users } from "../src/db/schema";
 import type { Env } from "../src/env";
@@ -29,9 +29,10 @@ import {
   PROBE_JOB,
   TURN_QUEUE,
 } from "../src/game-ops";
-import { ADMIN_USER, DEMO_USER } from "../src/identity";
+import { ADMIN_USER, DEVELOPER_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import type { ChatCompletionResult, ChatCompletionService } from "../src/llm";
+import { loginAs } from "./auth";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 const SLUG = `api-test-${Date.now()}`;
@@ -55,15 +56,17 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
   let handle: DatabaseHandle;
   let app: Awaited<ReturnType<typeof buildApp>>;
 
-  const auth = { authorization: `Bearer ${DEMO_USER.username}` };
-  const adminAuth = { authorization: `Bearer ${ADMIN_USER.username}` };
+  let auth: { authorization: string };
+  let adminAuth: { authorization: string };
 
   beforeAll(async () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
     app = await buildApp(testEnv, () => handle.db, { logger: false });
+    auth = { authorization: (await loginAs(app, DEVELOPER_USER.username)).authorization };
+    adminAuth = { authorization: (await loginAs(app, ADMIN_USER.username)).authorization };
   });
 
   afterAll(async () => {
@@ -93,7 +96,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(response.json()).toMatchObject({ error: "unauthorized" });
   });
 
-  it("未知用户返回 401", async () => {
+  it("无效令牌返回 401", async () => {
     const response = await app.inject({
       method: "GET",
       url: "/api/v1/me",
@@ -106,7 +109,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     const response = await app.inject({ method: "GET", url: "/api/v1/me", headers: auth });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({
-      user: { username: DEMO_USER.username, isAdmin: false },
+      user: { username: DEVELOPER_USER.username, isAdmin: false },
     });
   });
 

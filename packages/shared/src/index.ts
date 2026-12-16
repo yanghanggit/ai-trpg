@@ -44,13 +44,15 @@ export const DEFAULT_MOCK_PORT = 5374;
 export const DEFAULT_ADMIN_PORT = 5375;
 
 /**
- * 开发期的两个身份名。
+ * 开发期账号名与默认口令。
  *
- * `admin` 在服务端名单里：能碰任意一局，也能读机器级读数；`demo` 是玩家身份，数据归它。
- * 名字必须两端一致，所以写在这里；`.env` 的 VITE_ADMIN_USERNAME / VITE_PLAYER_USERNAME 可覆盖。
+ * `admin` 是运维；`developer` 是 web / CLI 的默认开发身份；`player` 是额外普通玩家账号。
+ * 三个种子用户共用默认口令；名字必须两端一致，`.env` 可覆盖。
  */
 export const DEFAULT_ADMIN_USERNAME = "admin";
-export const DEFAULT_PLAYER_USERNAME = "demo";
+export const DEFAULT_DEVELOPER_USERNAME = "developer";
+export const DEFAULT_PLAYER_USERNAME = "player";
+export const DEFAULT_DEV_PASSWORD = "123";
 
 export function serverBaseUrl(port: number = DEFAULT_SERVER_PORT, host = "localhost"): string {
   return `http://${host}:${port}`;

@@ -60,7 +60,7 @@ export async function snapshotGame(
   if (pendingCorpse !== undefined) {
     throw new GameError(
       "invalid_state",
-      `这一局还有待收尾的尸体任务（${pendingCorpse.actorName}），先补跑死亡收尾后再存档`,
+      `这一局还有待收尾的尸体任务（${pendingCorpse.actorName}），先补跑尸体收尾后再存档`,
     );
   }
   const messages = await listGameMessages(db, slice.game.id);

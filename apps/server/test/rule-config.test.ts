@@ -4,14 +4,14 @@ import "../src/db/env";
 import { RulePluginError } from "@ai-trpg/engine/plugins";
 import { GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { worlds } from "../src/db/schema";
 import { createGame, getActorView, getGameState, takeActorControl } from "../src/game";
 import { GameError } from "../src/game/errors";
 import type { World } from "../src/game/world-definition";
 import { grantStatusEffect } from "../src/game-ops";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
@@ -24,7 +24,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -42,7 +42,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
 
   it("缺省规则在建局时写成一整份默认快照", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "默认规则快照局",
       world: TEST_WORLD,
     });
@@ -58,7 +58,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
       },
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "部分规则快照局",
       world,
     });
@@ -77,7 +77,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
       },
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "规则快照生效局",
       world,
     });
@@ -111,7 +111,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
       ),
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "装备生命上限局",
       world,
     });
@@ -152,7 +152,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
       ),
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "效果白名单局",
       world,
     });
@@ -165,7 +165,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
 
   it("grantStatusEffect 也遵守本局 effectStats 白名单", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "效果白名单拒绝局",
       world: TEST_WORLD,
     });
@@ -188,7 +188,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
     };
     await expect(
       createGame(handle.db, {
-        username: DEMO_USER.username,
+        username: DEVELOPER_USER.username,
         name: "非法规则快照局",
         world,
       }),

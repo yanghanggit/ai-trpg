@@ -1,11 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEATH_SENTENCE } from "../src/game/kernel/observation-text";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD, worldWithProtagonist } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors, agentMemories, appearances } from "../src/db/schema";
 import {
@@ -62,7 +62,7 @@ describe.skipIf(!testDatabaseUrl)("actor status", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -71,7 +71,7 @@ describe.skipIf(!testDatabaseUrl)("actor status", () => {
 
   it("内容写 hp: 0 就是尸体，属性仍照常保留", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "内容尸体测试局",
       world: DEAD_CONTENT_WORLD,
     });
@@ -91,7 +91,7 @@ describe.skipIf(!testDatabaseUrl)("actor status", () => {
   it("尸体仍然可以被搜刮，但不会进入 NPC loop", async () => {
     // 搜刮尸体走 loot；steal 只对活人，所以这条用例自己就是两者分工的回归。
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "尸体搜刮测试局",
       world: DEAD_CONTENT_WORLD,
     });
@@ -111,7 +111,7 @@ describe.skipIf(!testDatabaseUrl)("actor status", () => {
 
   it("hp 归零后即使 status 还写着 alive 也被当成死亡", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "hp 唯一真相测试局",
       world: TEST_WORLD,
     });
@@ -224,7 +224,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -233,7 +233,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
 
   it("hp 归零后由回合入口宣布并收尾，攻击方不判定死亡", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "死亡宣布测试局",
       world: TEST_WORLD,
     });
@@ -297,7 +297,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
 
   it("renders the corpse from conditions instead of the pre-death appearance", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "尸体刷新测试局",
       world: TEST_WORLD,
     });
@@ -335,7 +335,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
 
   it("复活式写入把 hp 抬回正数后，收尾标记会被清空，下次死亡重新收尾", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "复活标记测试局",
       world: TEST_WORLD,
     });
@@ -372,7 +372,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
 
   it("认领是 compare-and-set：同一次死亡只有一个调用者有权宣布", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "认领竞争测试局",
       world: TEST_WORLD,
     });
@@ -395,7 +395,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
 
   it("同一局并发宣布死亡只赢一次", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "并发宣布死亡测试局",
       world: TEST_WORLD,
     });
@@ -424,7 +424,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
       hp: 0,
     }));
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "主角离线死亡测试局",
       world,
     });
@@ -447,7 +447,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
       hp: 0,
     }));
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "主角死亡通知失败测试局",
       world,
     });
@@ -476,7 +476,7 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
       stats: { ...actor.stats, maxHp: 1, block: 0 },
     }));
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "主角死亡外观失败测试局",
       world,
     });
@@ -508,7 +508,7 @@ describe.skipIf(!testDatabaseUrl)("appearance maintenance", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -517,7 +517,7 @@ describe.skipIf(!testDatabaseUrl)("appearance maintenance", () => {
 
   it("显式名单：活人重算，点名尸体才刷尸体", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "外观名单测试局",
       world: TEST_WORLD,
     });
@@ -603,7 +603,7 @@ describe.skipIf(!testDatabaseUrl)("death phase does not block death", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -612,7 +612,7 @@ describe.skipIf(!testDatabaseUrl)("death phase does not block death", () => {
 
   it("外观推理失败时，死亡照样宣布并广播，尸体退回死亡陈述", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "收尾失败测试局",
       world: TEST_WORLD,
     });
@@ -650,7 +650,7 @@ describe.skipIf(!testDatabaseUrl)("death phase does not block death", () => {
 
   it("没有 LLM 也能宣布死亡：广播与标记都不依赖推理", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "无 LLM 宣布死亡测试局",
       world: TEST_WORLD,
     });
@@ -677,7 +677,7 @@ describe.skipIf(!testDatabaseUrl)("death phase does not block death", () => {
 
   it("宣布死亡会写舞台、旁观者与死者自己的记忆", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "死亡广播记忆测试局",
       world: TEST_WORLD,
     });
@@ -748,7 +748,7 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -758,7 +758,7 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
   /** 造一具尸体：守烬人两刀打死提灯修士。 */
   const killMonk = async (name: string, service?: ChatCompletionService) => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name,
       world: TEST_WORLD,
     });
@@ -865,7 +865,7 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
       ],
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "旁观者信息隔离测试局",
       world,
     });

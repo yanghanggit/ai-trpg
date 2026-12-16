@@ -6,7 +6,7 @@ import {
   CROW_GRAVE_WORLD,
 } from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   createGame,
@@ -16,7 +16,7 @@ import {
   getGameState,
   takeActorControl,
 } from "../src/game";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { playerTurn } from "./player-turn";
 
@@ -33,7 +33,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -42,7 +42,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
 
   it("projects the stage and log through the viewer's knowledge", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "观看者投影测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -162,7 +162,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
 
   it("moves by stageId or name and rejects unknown stages", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "观看者移动测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -196,7 +196,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
 
   it("道具带穿戴读数：能穿的说槽位，穿着的说穿在哪", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "穿戴读数测试局",
       world: BROKEN_BRIDGE_INN_WORLD,
     });
@@ -235,7 +235,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
 
   it("状态效果带时长与它改了什么：看不看得见只看有没有可见文本", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "状态效果投影测试局",
       world: BROKEN_BRIDGE_INN_WORLD,
     });
@@ -259,7 +259,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
 
     // 尸毒：没有可见文本，别人看不出来；改的是每回合的伤害，不是属性。
     const plagued = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "状态效果投影测试局·尸毒",
       world: CROW_GRAVE_WORLD,
     });
@@ -279,7 +279,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
 
   it("keeps stage items free of type prefixes", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "观看者道具测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -296,7 +296,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
   });
   it("让去过钟窖的鼠王认得那道封着的门，别人看不见", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "封着出口的记性测试局",
       world: BELL_MONASTERY_WORLD,
     });

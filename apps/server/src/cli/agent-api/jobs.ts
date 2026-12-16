@@ -215,11 +215,12 @@ export async function watchJobs(
   if (options.since !== undefined) {
     url.searchParams.set("since", options.since);
   }
+  const token = await client.getToken();
   // 浏览器的 EventSource 不能带请求头；这里两头都带，服务端两条路都认。
-  url.searchParams.set("token", client.token);
+  url.searchParams.set("token", token);
 
   const response = await fetch(url, {
-    headers: { accept: "text/event-stream", authorization: `Bearer ${client.token}` },
+    headers: { accept: "text/event-stream", authorization: `Bearer ${token}` },
   });
   if (!response.ok || response.body === null) {
     const detail = await response.text().catch(() => "");

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameState, loadAgentMemory, takeActorControl } from "../src/game";
 import { playerTurn } from "./player-turn";
@@ -17,7 +17,7 @@ describe.skipIf(!testDatabaseUrl)("move writes memory on both sides", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -26,7 +26,7 @@ describe.skipIf(!testDatabaseUrl)("move writes memory on both sides", () => {
 
   it("离开方与进入方都有记忆，且移动者记得路线", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "移动记忆测试局",
       world: TEST_WORLD,
     });

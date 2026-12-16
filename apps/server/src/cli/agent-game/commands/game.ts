@@ -9,7 +9,7 @@
  */
 
 import { readFile } from "node:fs/promises";
-import { DEFAULT_PLAYER_USERNAME } from "@ai-trpg/shared";
+import { DEFAULT_DEVELOPER_USERNAME } from "@ai-trpg/shared";
 import type { Command } from "commander";
 import { z } from "zod";
 import { CONTENT_PACKS, getContentPack } from "../../../../seeds";
@@ -109,7 +109,7 @@ export function registerGameCommands(program: Command, ctx: CommandContext): voi
         createGameOp(
           db,
           {
-            username: input.user ?? DEFAULT_PLAYER_USERNAME,
+            username: input.user ?? DEFAULT_DEVELOPER_USERNAME,
             world,
             ...(input.name === undefined ? {} : { name: input.name }),
             ...(input.slug === undefined ? {} : { slug: input.slug }),

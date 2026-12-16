@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   actionOrders,
@@ -18,7 +18,7 @@ import {
 } from "../src/db/schema";
 import { allActors, closeGame, createGame, getGameStateSlice, listGameMessages } from "../src/game";
 import { closeGameOp, createActionOrderOp, deleteGameOp } from "../src/game-ops";
-import { ADMIN_USER, DEMO_USER } from "../src/identity";
+import { ADMIN_USER, DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -41,7 +41,7 @@ describe.skipIf(!testDatabaseUrl)("game lifecycle", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -50,7 +50,7 @@ describe.skipIf(!testDatabaseUrl)("game lifecycle", () => {
 
   async function freshGame(name: string) {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name,
       world: TEST_WORLD,
     });

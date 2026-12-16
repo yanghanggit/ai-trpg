@@ -29,7 +29,7 @@ export default function OverviewPage({
       <section className="panel">
         <h2>
           身份
-          <Hint text="开发期没有登录：请求头 Bearer <用户名>，用户名即令牌，没有密码。admin 是运维（看全库与机器级读数），demo 是玩家（只看自己名下的局）；名单写死在服务端 identity.ts，后台固定用 admin。" />
+          <Hint text="后台用 admin 会话自动登录；服务端另有 developer（默认开发）与 player 两个普通账号。admin 能看全库与机器级读数，其它账号只看自己名下的局。" />
         </h2>
         <dl className="facts">
           <div>

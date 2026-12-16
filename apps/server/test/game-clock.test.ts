@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   actorTurnContext,
@@ -22,7 +22,7 @@ import {
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { appendStageMemory } from "../src/game/observations";
 import { passTurn } from "../src/game-ops";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -39,7 +39,7 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -49,7 +49,7 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
   async function freshGame(name: string) {
     return (
       await createGame(handle.db, {
-        username: DEMO_USER.username,
+        username: DEVELOPER_USER.username,
         name,
         world: TEST_WORLD,
       })

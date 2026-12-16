@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD, CROW_GRAVE_WORLD } from "../seeds/dark-fantasy";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameMemories, getGameStateSlice, runAgentTurn } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
@@ -69,7 +69,7 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -78,7 +78,7 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
 
   it("lets a native actor query public knowledge during its plan", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "知识检索工具测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -118,7 +118,7 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
 
   it("persists actor knowledge access and scopes retrieval to it", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "知识门槛测试局",
       world: CROW_GRAVE_WORLD,
     });

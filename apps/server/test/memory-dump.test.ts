@@ -2,10 +2,10 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   dumpMemory,
@@ -194,7 +194,7 @@ describe.skipIf(!testDatabaseUrl)("memory dump from database", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
     root = await mkdtemp(join(tmpdir(), "ai-trpg-memories-db-"));
   });
 
@@ -205,7 +205,7 @@ describe.skipIf(!testDatabaseUrl)("memory dump from database", () => {
 
   it("dumps an actor's current memory without touching game state", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "记忆导出测试局",
       world: TEST_WORLD,
     });

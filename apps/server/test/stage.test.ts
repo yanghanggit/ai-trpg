@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   applyStagePlan,
@@ -155,7 +155,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -164,7 +164,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
   it("records private whisper and movement at both stage memories", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "舞台记忆测试局",
       world: TEST_WORLD,
     });
@@ -205,7 +205,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
   it("applies environment updates, observes them, and feeds them to the next actor turn", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "舞台环境测试局",
       world: TEST_WORLD,
     });
@@ -245,7 +245,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
   it("只在环境里点名走得到的舞台，不替角色说出还没打通的通道对面", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "环境舞台名守卫测试局",
       world: {
         ...TEST_WORLD,
@@ -331,7 +331,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
   it("提交相同环境快照时不写事件", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "舞台快照无变化测试局",
       world: TEST_WORLD,
     });
@@ -361,7 +361,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
   it("空计划是合法回合：只调终结工具，不改状态也不写事件", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "舞台空计划测试局",
       world: TEST_WORLD,
     });
@@ -385,7 +385,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
   it("没调终结工具时已写入的环境仍落账，但 loop 不算成功", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "舞台缺终结工具测试局",
       world: TEST_WORLD,
     });
@@ -406,7 +406,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
   it("在第一次仲裁时把开局快照写进 stage memory，且只写一次", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "舞台开局快照测试局",
       world: TEST_WORLD,
     });
@@ -444,7 +444,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
   it("keeps notify_world calls that arrive after submit_environment", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "提交顺序测试局",
       world: TEST_WORLD,
     });
@@ -465,7 +465,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
   it("推理没落地时，驳回文案说清「什么都没落账」与下一步", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "推理没落地测试局",
       world: TEST_WORLD,
     });
@@ -492,7 +492,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
   it("rejects an environment that names an actor in the stage", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "舞台角色名测试局",
       world: TEST_WORLD,
     });
@@ -519,7 +519,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
   it("rejects a bare actor name with production canonical names", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "生产名字环境测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -552,7 +552,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
   it("rejects system references but allows public item names in the environment", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "环境指代测试局",
       world: TEST_WORLD,
     });
@@ -589,7 +589,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
 
   it("rejects a plan that updates the environment twice", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "重复环境测试局",
       world: TEST_WORLD,
     });

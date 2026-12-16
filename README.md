@@ -38,7 +38,7 @@ pnpm dev
 
 服务端与两个前端（web / admin）都监听 `0.0.0.0`；客户端未配置 `VITE_API_BASE_URL` 时按当前页面主机名推导地址，所以用局域网 IP 打开页面就请求同一台机器——不要用 `localhost` 访问另一台机器。IP 变化后以 Vite 输出的 Network（en0）地址为准。需要固定地址时在根 `.env` 设 `VITE_API_BASE_URL=http://<en0 IP>:8787` 并重启；建议路由器做 MAC 绑定。
 
-**管理后台走局域网要先加锁。** 后台的身份是 `Authorization: Bearer <username>`（用户名即令牌），而 `admin` 能越过局主检查、读全库、删局，所以「同一 Wi-Fi 上谁能打开 5375」就等于「谁是运维」。做法只有两步：根 `.env` 里 `ADMIN_TOKEN=<随便一串>` + `VITE_ADMIN_TOKEN=<同一个值>`，重启 dev。服务端收到自称 `admin` 的请求会先比 `x-admin-token`，对不上直接 401（消息里会写该配哪个变量）；玩家端不受影响，仍只带 `Authorization`。命令行验运维侧时用 `agent:api --token admin --admin-token <同一个值>`，省略口令时读 `ADMIN_TOKEN`。不配就只能在本机用——把 `apps/admin/vite.config.ts` 的 `host` 改回 `127.0.0.1`。
+**管理后台走局域网要先加锁。** 后台自动用 `admin` 账号登录，而 `admin` 能越过局主检查、读全库、删局，所以「同一 Wi-Fi 上谁能打开 5375」就等于「谁是运维」。做法只有两步：根 `.env` 里 `ADMIN_TOKEN=<随便一串>` + `VITE_ADMIN_TOKEN=<同一个值>`，重启 dev。服务端收到运维会话的请求会先比 `x-admin-token`，对不上直接 401（消息里会写该配哪个变量）；普通账号不受影响。命令行验运维侧时用 `agent:api --username admin --admin-token <同一个值>`，省略口令时读 `ADMIN_TOKEN`。不配就只能在本机用——把 `apps/admin/vite.config.ts` 的 `host` 改回 `127.0.0.1`。
 
 macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒绝的话别的设备连不上；也可去「系统设置 → 网络 → 防火墙」放行。
 
@@ -94,7 +94,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 | `pnpm db:migrate`     | 应用数据库迁移                                     |
 | `pnpm db:check`       | 检查数据库连接与基础设施表                         |
 | `pnpm db:demo`        | 迁移 + 重置 + 示例 demo 数据                       |
-| `pnpm db:seed`        | 只补开发期两个身份（`demo` / `admin`），不动业务表 |
+| `pnpm db:seed`        | 只补开发期三个种子用户，不动业务表                 |
 | `pnpm db:reset --yes` | 清空登记过的开发表                                 |
 
 ### 内容与提示词
@@ -128,14 +128,15 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 
 **管理后台**：`pnpm dev:admin`（`pnpm dev` 也会一起起）在独立端口起控制面界面，读的是全知视图：活状态、轨迹、作业、记忆与探针；写操作只有运维关闭与删除一局——推进入口不在后台，回合由玩家端或 CLI 发起。它只监听本机。
 
-**开发期身份**：只有两行用户，名字写在 `@ai-trpg/shared`。
+**开发期账号**：三个种子用户，名字与默认口令写在 `@ai-trpg/shared`；登录后拿会话令牌，登出撤销。
 
 | 身份 | 用在哪 | 能看什么 |
 | --- | --- | --- |
-| `demo`（玩家） | web、`agent:game`、`agent:api` 的缺省值 | 只看自己名下的局 |
+| `developer`（开发者） | web、`agent:game`、`agent:api` 的缺省值 | 只看自己名下的局 |
 | `admin`（运维） | 管理后台固定用它 | 全库的局 + 机器级读数（`/traces`、`/status`） |
+| `player`（玩家） | 额外普通账号，可在 `.env` 或 CLI 里显式登录 | 只看自己名下的局 |
 
-两者都靠 `Authorization: Bearer <用户名>` 声明，没有密码——**这不是登录**，闸门是「后台只监听本机」。
+默认口令是 `123`，仅用于开发期；上线前替换为正式账号与会话体系。
 
 **页面目录（mock）**：`pnpm dev:mock` 在独立端口起一个入口，按「一屏 × 状态」列出可直达的深链接，全部由 fixture 渲染：入口页只演入口（建局不跳局内），局内页按剧本各占一屏。它不进生产构建，也不需要服务端；约定由 `apps/web/src/mock/` 自述。
 

@@ -14,12 +14,12 @@ import {
 } from "../src/game/item-state";
 import { itemNamesWithTrigger } from "../src/game/kernel/affixes";
 import { actorInnateActions } from "../src/game/world-definition";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { runAgentTurn } from "../src/game";
 import { createGameWithoutSeat } from "./engine-game";
@@ -228,7 +228,7 @@ describe.skipIf(!testDatabaseUrl)("unarmed attack options", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -237,7 +237,7 @@ describe.skipIf(!testDatabaseUrl)("unarmed attack options", () => {
 
   const promptFor = async (world: typeof TEST_WORLD, actorRef: string, name: string) => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name,
       world,
     });

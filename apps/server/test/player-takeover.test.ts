@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { allowAllDialogue } from "./test-dialogue-judge";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   createGame,
@@ -38,7 +38,7 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -47,7 +47,7 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
 
   it("lets a player control one actor and use all three communication actions", async () => {
     const game = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "调试接管测试局",
       world: ALL_GATE_WORLD,
     });
@@ -126,7 +126,7 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
 
   it("lets a controlled actor move to an adjacent stage", async () => {
     const game = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "玩家移动测试局",
       world: ALL_GATE_WORLD,
     });
@@ -152,7 +152,7 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
 
   it("lets a controlled actor strike", async () => {
     const game = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "玩家攻击测试局",
       world: ALL_GATE_WORLD,
     });

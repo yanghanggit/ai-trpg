@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { eq } from "drizzle-orm";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { appearances } from "../src/db/schema";
 import { createGame, getGameState } from "../src/game";
@@ -11,7 +11,7 @@ import { formatForm, resolveAppearance } from "../src/game/agents/appearance/for
 import { recordAppearance } from "../src/game/persistence/appearances";
 import { allocateEntitySeq } from "../src/game/persistence/entity-seq";
 import { insertSignature, switchCurrentSignature } from "../src/game/persistence/signatures";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { expectSignatureInvariants } from "./signature-invariants";
 import { TEST_WORLD } from "./test-world";
 
@@ -28,7 +28,7 @@ describe.skipIf(!testDatabaseUrl)("actor signatures", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -37,7 +37,7 @@ describe.skipIf(!testDatabaseUrl)("actor signatures", () => {
 
   it("creates exactly one current signature per actor", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "签名测试局",
       world: TEST_WORLD,
     });
@@ -81,7 +81,7 @@ describe.skipIf(!testDatabaseUrl)("actor signatures", () => {
 
   it("appends appearance rows and keeps only one current row per signature", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "签名存储测试局",
       world: TEST_WORLD,
     });
@@ -142,7 +142,7 @@ describe.skipIf(!testDatabaseUrl)("actor signatures", () => {
 
   it("当前签名没有外观行时说清楚缺的是哪一步", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "签名缺外观行测试局",
       world: TEST_WORLD,
     });
@@ -173,7 +173,7 @@ describe.skipIf(!testDatabaseUrl)("actor signatures", () => {
       actors: TEST_WORLD.actors.map(({ key: _key, ...rest }) => rest),
     } as unknown as typeof TEST_WORLD;
     await expect(
-      createGame(handle.db, { username: DEMO_USER.username, name: "缺 key 局", world }),
+      createGame(handle.db, { username: DEVELOPER_USER.username, name: "缺 key 局", world }),
     ).rejects.toThrow();
   });
 });

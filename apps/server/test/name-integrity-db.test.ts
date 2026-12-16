@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { toStats } from "@ai-trpg/engine/stats";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { globalNames, items } from "../src/db/schema";
 import { createGame } from "../src/game";
@@ -13,7 +13,7 @@ import {
   collectGameNameEntries,
   findGlobalNameConflict,
 } from "../src/game/name-integrity";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -25,7 +25,7 @@ describe.skipIf(!testDatabaseUrl)("name integrity (db)", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -34,7 +34,7 @@ describe.skipIf(!testDatabaseUrl)("name integrity (db)", () => {
 
   it("registers every global name at creation", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "名字注册表测试局",
       world: TEST_WORLD,
     });
@@ -52,7 +52,7 @@ describe.skipIf(!testDatabaseUrl)("name integrity (db)", () => {
 
   it("lets one status definition keep its name and rejects a second definition", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "状态名字测试局",
       world: TEST_WORLD,
     });
@@ -82,7 +82,7 @@ describe.skipIf(!testDatabaseUrl)("name integrity (db)", () => {
 
   it("rejects a new global name that is already occupied", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "全局占名测试局",
       world: TEST_WORLD,
     });
@@ -98,7 +98,7 @@ describe.skipIf(!testDatabaseUrl)("name integrity (db)", () => {
 
   it("rejects a new global name that shadows an item", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "道具反向遮蔽测试局",
       world: TEST_WORLD,
     });
@@ -114,7 +114,7 @@ describe.skipIf(!testDatabaseUrl)("name integrity (db)", () => {
 
   it("finds an item that shadows a global name when auditing the database", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "建局断言测试局",
       world: TEST_WORLD,
     });
@@ -141,7 +141,7 @@ describe.skipIf(!testDatabaseUrl)("name integrity (db)", () => {
 
   it("lets item creation check the global namespace without reserving the name", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "道具遮蔽测试局",
       world: TEST_WORLD,
     });

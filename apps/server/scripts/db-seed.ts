@@ -1,11 +1,11 @@
 import { openDatabase } from "../src/db/connect";
-import { seedDemoData } from "../src/db/maintenance";
+import { seedDevData } from "../src/db/maintenance";
 
 async function main(): Promise<void> {
   const { db, pool } = openDatabase();
   try {
-    await seedDemoData(db);
-    console.log(JSON.stringify({ ok: true, action: "db-seed", seed: "demo" }));
+    await seedDevData(db);
+    console.log(JSON.stringify({ ok: true, action: "db-seed", seed: "dev" }));
   } finally {
     await pool.end();
   }

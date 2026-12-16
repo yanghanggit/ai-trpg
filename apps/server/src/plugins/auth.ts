@@ -1,16 +1,15 @@
 /**
- * 开发期身份：`Authorization: Bearer <username>`。
+ * 开发期身份：登录签发会话令牌，请求用 `Authorization: Bearer <token>` 或 SSE 的 `?token=`。
  *
- * 目前没有登录与令牌体系，`agent:api` 与服务端都在开发机上跑；把用户名当令牌用，
- * 让两条入口拿到同一个「局主」。这不适合生产——上线前换成真正的会话令牌，
- * 只改这一个文件。
+ * 会话存在 UNLOGGED 临时 KV（`session:<token>`），带 TTL；登录、登出与鉴权都在这里。
  */
 
-import { timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
 import type { Database } from "../db/pool";
 import { users } from "../db/schema";
+import { deleteEphemeral, readEphemeral, writeEphemeral } from "../ephemeral/store";
 import { HttpError } from "../http-error";
 import { isAdmin } from "../identity";
 
@@ -20,18 +19,20 @@ export type AuthUser = {
   displayName: string;
 };
 
-/**
- * 从请求头取身份；缺失、格式错误或用户不存在都算未登录。
- *
- * `allowQueryToken` 只为 SSE 开：浏览器的 `EventSource` 不能自带请求头，
- * 所以流式入口额外接受 `?token=<username>`。仍然是开发期身份，上线换会话令牌时一并收掉。
- */
-/**
- * 请求头里自称的那个用户名：`Authorization: Bearer <name>`，SSE 还接受 `?token=<name>`。
- *
- * 它只解析、不校验——口令守卫要在查库之前就知道「这人自称运维」，所以单独成一条。
- */
-export function claimedUsername(
+export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_KEY_PREFIX = "session:";
+
+type SessionValue = { userId: string };
+type SessionCacheEntry = { token: string; user: AuthUser | null };
+
+const sessionCache = new WeakMap<FastifyRequest, SessionCacheEntry>();
+
+function sessionKey(token: string): string {
+  return `${SESSION_KEY_PREFIX}${token}`;
+}
+
+/** 从请求里取令牌：`Authorization: Bearer <token>`，SSE 还接受 `?token=<token>`。 */
+export function claimedToken(
   request: FastifyRequest,
   options: { allowQueryToken?: boolean } = {},
 ): string {
@@ -48,15 +49,113 @@ export function claimedUsername(
 function sameSecret(given: string, expected: string): boolean {
   const left = Buffer.from(given);
   const right = Buffer.from(expected);
-  // 长度不同时 timingSafeEqual 会抛：先比长度，再比内容（避免按字节提前返回）。
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
+/** 供登录路由校验开发期口令。 */
+export function isDevPassword(password: string, expected: string): boolean {
+  return sameSecret(password, expected);
+}
+
+export async function createSession(
+  db: Database,
+  userId: string,
+  options: { now?: Date } = {},
+): Promise<string> {
+  const token = randomBytes(24).toString("base64url");
+  await writeEphemeral(
+    db,
+    sessionKey(token),
+    { userId } satisfies SessionValue,
+    SESSION_TTL_MS,
+    options,
+  );
+  return token;
+}
+
+export async function deleteSession(db: Database, token: string): Promise<boolean> {
+  return deleteEphemeral(db, sessionKey(token));
+}
+
+function parseSession(value: unknown): SessionValue | null {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "userId" in value &&
+    typeof (value as { userId?: unknown }).userId === "string"
+  ) {
+    return { userId: (value as { userId: string }).userId };
+  }
+  return null;
+}
+
+async function findSessionUser(db: Database, token: string): Promise<AuthUser | null> {
+  const entry = await readEphemeral<SessionValue>(db, sessionKey(token));
+  if (entry === null) {
+    return null;
+  }
+  const session = parseSession(entry.value);
+  if (session === null) {
+    await deleteSession(db, token);
+    return null;
+  }
+  const [row] = await db
+    .select({ id: users.id, username: users.username, displayName: users.displayName })
+    .from(users)
+    .where(eq(users.id, session.userId))
+    .limit(1);
+  if (!row) {
+    await deleteSession(db, token);
+    return null;
+  }
+  return row;
+}
+
+/** 解析当前请求的会话用户；每个请求只查一次库。 */
+export async function resolveSessionUser(
+  db: Database,
+  request: FastifyRequest,
+  options: { allowQueryToken?: boolean } = {},
+): Promise<AuthUser | null> {
+  const token = claimedToken(request, options);
+  if (token.length === 0) {
+    return null;
+  }
+  const cached = sessionCache.get(request);
+  if (cached !== undefined && cached.token === token) {
+    return cached.user;
+  }
+  const user = await findSessionUser(db, token);
+  sessionCache.set(request, { token, user });
+  return user;
+}
+
+export async function requireUser(
+  db: Database,
+  request: FastifyRequest,
+  options: { allowQueryToken?: boolean } = {},
+): Promise<AuthUser> {
+  const token = claimedToken(request, options);
+  if (token.length === 0) {
+    throw new HttpError(
+      401,
+      "unauthorized",
+      options.allowQueryToken === true
+        ? "缺少 Authorization: Bearer <token>（或 ?token=<token>）"
+        : "缺少 Authorization: Bearer <token>",
+    );
+  }
+  const user = await resolveSessionUser(db, request, options);
+  if (user === null) {
+    throw new HttpError(401, "unauthorized", "会话无效或已过期，请重新登录");
+  }
+  return user;
+}
+
 /**
- * 后台口令：配了 `ADMIN_TOKEN` 之后，运维身份还要证明自己知道口令。
+ * 后台口令：配了 `ADMIN_TOKEN` 之后，运维身份的请求还要多带一个 `x-admin-token`。
  *
- * 这不是登录，是一道共享密码——为了让「知道用户名 `admin`」不再等于「拿到后台」。
- * 只有运维身份受它约束：玩家端照旧只带 `Authorization`，不必多一个头。
+ * 这是运维入口的共享口令，不是登录；只约束运维身份，玩家端只带会话令牌。
  */
 export function assertAdminToken(request: FastifyRequest, expected: string | undefined): void {
   if (expected === undefined || expected.length === 0) {
@@ -76,39 +175,6 @@ export function assertAdminToken(request: FastifyRequest, expected: string | und
   }
 }
 
-export async function requireUser(
-  db: Database,
-  request: FastifyRequest,
-  options: { allowQueryToken?: boolean } = {},
-): Promise<AuthUser> {
-  const username = claimedUsername(request, options);
-  if (username.length === 0) {
-    throw new HttpError(
-      401,
-      "unauthorized",
-      options.allowQueryToken === true
-        ? "缺少 Authorization: Bearer <username>（或 ?token=<username>）"
-        : "缺少 Authorization: Bearer <username>",
-    );
-  }
-
-  const [row] = await db
-    .select({ id: users.id, username: users.username, displayName: users.displayName })
-    .from(users)
-    .where(eq(users.username, username))
-    .limit(1);
-  if (!row) {
-    throw new HttpError(401, "unauthorized", `用户不存在: ${username}`);
-  }
-  return row;
-}
-
-/**
- * 机器级读数与运维入口的守卫。
- *
- * 它比 `requireGameAccess` 更早一步：那里判「这一局归不归你」，这里判「你是不是运维」。
- * 名单是写死的（见 `identity.ts`），等真登录体系落地时改成查 `users.role` 即可。
- */
 export async function requireAdmin(db: Database, request: FastifyRequest): Promise<AuthUser> {
   const user = await requireUser(db, request);
   if (!isAdmin(user.username)) {

@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CROW_GRAVE_WORLD } from "../seeds/dark-fantasy";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   createGame,
@@ -46,7 +46,7 @@ class ScriptedService implements ChatCompletionService {
 
 async function createCrowGraveGame(handle: DatabaseHandle, name: string) {
   const created = await createGame(handle.db, {
-    username: DEMO_USER.username,
+    username: DEVELOPER_USER.username,
     name,
     world: CROW_GRAVE_WORLD,
   });
@@ -67,7 +67,7 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {

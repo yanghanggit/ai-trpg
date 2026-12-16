@@ -14,15 +14,15 @@ const packs = [
 
 export const entryFixtures = {
   ready: {
-    identity: { username: "demo", displayName: "演示用户" },
+    identity: { username: "developer", displayName: "开发者" },
     packs,
   },
   noPacks: {
-    identity: { username: "demo", displayName: "演示用户" },
+    identity: { username: "developer", displayName: "开发者" },
     packs: [],
   },
   packsError: {
-    identity: { username: "demo", displayName: "演示用户" },
+    identity: { username: "developer", displayName: "开发者" },
     packsError: "无法连接服务端，请确认服务已启动且地址正确",
   },
   unknownIdentity: {
@@ -30,7 +30,7 @@ export const entryFixtures = {
   },
   /** 数据与 ready 相同，只是这个状态下的建局回调会失败。 */
   createError: {
-    identity: { username: "demo", displayName: "演示用户" },
+    identity: { username: "developer", displayName: "开发者" },
     packs,
   },
 } satisfies Record<string, EntryPageData>;

@@ -14,7 +14,7 @@ import type { Env } from "./env";
 import { parseCorsOrigins } from "./env";
 import { isAdmin } from "./identity";
 import type { JobChangeBroker } from "./jobs";
-import { assertAdminToken, claimedUsername } from "./plugins/auth";
+import { assertAdminToken, claimedToken, resolveSessionUser } from "./plugins/auth";
 import { registerErrorHandler } from "./plugins/error-handler";
 import { createRoutes } from "./routes";
 import type { StreamLimits } from "./routes/stream-limits";
@@ -88,11 +88,13 @@ export async function buildApp(
 
   registerErrorHandler(app);
 
-  // 后台口令守卫：自称 `admin` 的请求先过这道闸，再谈「你是不是运维」。
-  // 放在全局而不是逐路由，是因为 admin 身份在每个入口都被 `requireUser` 放行过一次，
-  // 逐处补就会漏一处；这里只看请求头，不查库。
+  // 后台口令守卫：解析会话后，是运维的请求先过这道闸。
   app.addHook("onRequest", async (request) => {
-    if (isAdmin(claimedUsername(request, { allowQueryToken: true }))) {
+    if (claimedToken(request, { allowQueryToken: true }).length === 0) {
+      return;
+    }
+    const user = await resolveSessionUser(db(), request, { allowQueryToken: true });
+    if (user !== null && isAdmin(user.username)) {
       assertAdminToken(request, env.ADMIN_TOKEN);
     }
   });

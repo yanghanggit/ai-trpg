@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameState, takeActorControl } from "../src/game";
 import type { GameState } from "../src/game/kernel/types";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
@@ -68,7 +68,7 @@ describe.skipIf(!testDatabaseUrl)("entity seq", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -77,7 +77,7 @@ describe.skipIf(!testDatabaseUrl)("entity seq", () => {
 
   it("assigns a dense, unique sequence across world, stages, actors, signatures and items", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "序号测试局",
       world: TEST_WORLD,
     });
@@ -92,12 +92,12 @@ describe.skipIf(!testDatabaseUrl)("entity seq", () => {
 
   it("gives the same content the same order in every game", async () => {
     const first = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "序号复现甲",
       world: TEST_WORLD,
     });
     const second = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "序号复现乙",
       world: TEST_WORLD,
     });
@@ -111,7 +111,7 @@ describe.skipIf(!testDatabaseUrl)("entity seq", () => {
 
   it("keeps the item's sequence when it changes owner", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "序号拾取局",
       world: PICKUP_WORLD,
     });

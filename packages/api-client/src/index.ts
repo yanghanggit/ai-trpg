@@ -30,3 +30,4 @@ export {
   waitForJob,
 } from "./orchestration";
 export type { components, operations, paths } from "./schema";
+export { createSessionAuth, type SessionAuth, type SessionAuthOptions } from "./session";

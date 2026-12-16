@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actorSignatureNames, appearances } from "../src/db/schema";
 import {
@@ -156,7 +156,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -165,7 +165,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
   it("recomputes appearance from form, worn equipment and memory after changing equipment", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "外观融合测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -249,7 +249,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
   it("落账成功但外观没做成时，结果里带着这段缺口", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "外观缺口测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -280,7 +280,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
   it("keeps one armor slot and one accessory slot", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "槽位收敛测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -340,7 +340,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       ),
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "隐藏饰品测试局",
       world,
     });
@@ -406,7 +406,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       ),
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "换下可见饰品测试局",
       world,
     });
@@ -432,7 +432,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
   it("recomputes when a worn item is given away", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "交出穿戴测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -459,7 +459,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
   it("reuses the locked snapshot: same key does not call the model again", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "外观缓存测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -495,7 +495,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
   it("维护性重推写记录但不写外观事件：世界没有发生新事实", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "外观重推测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -531,7 +531,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
   it("reuses a historical snapshot when the same inputs come back", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "外观回头测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -580,7 +580,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
   it("broadcasts the new appearance with observer-relative references", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "外观广播测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -638,7 +638,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
 
   it("隐匿中不写外观行：不广播的那次，世界面上没有「外观变了」这条事实", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "隐匿换装测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -684,7 +684,7 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -693,7 +693,7 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
 
   it("feeds the structured input to an injected renderer and audits its id", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "渲染器注入测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -751,7 +751,7 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
 
   it("re-renders when the renderer changes even if the input is identical", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "渲染器替换测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -775,7 +775,7 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
 
   it("guards text from a renderer that bypasses the submit tool", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "渲染器守卫测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -797,7 +797,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -819,7 +819,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
   /** 建一局并把奥德里克的效果设成给的那组。 */
   const withEffects = async (name: string, effects: readonly StatusEffectInput[]) => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name,
       world: BELL_MONASTERY_WORLD,
     });

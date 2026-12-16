@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   applyStagePlan,
@@ -14,7 +14,7 @@ import {
 } from "../src/game";
 import type { GameState } from "../src/game/kernel/types";
 import type { World } from "../src/game/world-definition";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { TEST_WORLD } from "./test-world";
 
@@ -124,7 +124,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -138,7 +138,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
 
   it("exposes only the anchor tools the stage declares", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "锚点工具能力测试局",
       world: TEST_WORLD,
     });
@@ -149,7 +149,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     );
 
     const noAbilityGame = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "无锚点能力测试局",
       world: NO_MANAGE_WORLD,
     });
@@ -160,7 +160,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     expect(without.input).toContain("可交互锚点由内容层固定");
 
     const addOnlyGame = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "只声明新增锚点测试局",
       world: ADD_ONLY_WORLD,
     });
@@ -173,7 +173,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
 
   it("adds an anchor, writes a public event and stage memory", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "新增锚点测试局",
       world: TEST_WORLD,
     });
@@ -203,7 +203,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
 
   it("renames an anchor without losing the items hanging on it", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "改写锚点测试局",
       world: ANCHORED_ITEM_WORLD,
     });
@@ -228,7 +228,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
 
   it("rejects anchor writes the stage did not declare", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "未声明锚点能力测试局",
       world: NO_MANAGE_WORLD,
     });
@@ -251,7 +251,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
 
   it("rejects actor names in anchor text and more than one anchor write per turn", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "锚点守卫测试局",
       world: TEST_WORLD,
     });
@@ -290,7 +290,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
 
   it("removes an anchor together with the items hanging on it", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "移除带道具锚点测试局",
       world: ANCHORED_ITEM_WORLD,
     });
@@ -315,7 +315,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
 
   it("removes an empty anchor and rejects duplicate labels", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "移除空锚点测试局",
       // 这里只验证锚点自身；去掉通道，门闩就不是通道口，可以自由移除。
       world: { ...TEST_WORLD, passages: [] },

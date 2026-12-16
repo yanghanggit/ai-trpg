@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { World } from "../src/game/world-definition";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   getGameMemories,
@@ -424,7 +424,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -433,7 +433,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("steals and always leaves a trace the target can feel", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "窃取测试局",
       world: ITEM_WORLD,
     });
@@ -475,7 +475,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
   it("steals regardless of agility, and nobody else hears about it", async () => {
     const equalWorld = withAgility(ITEM_WORLD, "提灯修士", 4);
     const equalGame = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "敏捷持平窃取测试局",
       world: equalWorld,
     });
@@ -501,7 +501,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     // 目标更敏也不例外：不再有「比你敏捷，你没能得手」这一档。
     const quickWorld = withAgility(ITEM_WORLD, "提灯修士", 9);
     const quickGame = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "敏捷压制窃取测试局",
       world: quickWorld,
     });
@@ -523,7 +523,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("inspects with a trace, and leaves the list to the inspector", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "查看行囊测试局",
       world: ARMORED_MONK_WORLD,
     });
@@ -571,7 +571,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("lets the target notice an inspection even when agility is higher", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "查看被察觉测试局",
       world: withAgility(ARMORED_MONK_WORLD, "提灯修士", 1),
     });
@@ -597,7 +597,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("inspects corpses too, since looting needs the names", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "查看尸体测试局",
       world: CORPSE_WORLD,
     });
@@ -621,7 +621,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("rejects inspecting yourself and actors without the action", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "查看限制测试局",
       world: ITEM_WORLD,
     });
@@ -639,7 +639,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("refuses to take a worn item from a living actor", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "活人窃取测试局",
       world: ARMORED_MONK_WORLD,
     });
@@ -656,7 +656,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("refuses to loot an item the corpse is still wearing", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "尸体穿戴保护测试局",
       world: CORPSE_WORLD,
     });
@@ -692,7 +692,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       ),
     };
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "搜刮全部测试局",
       world,
     });
@@ -725,7 +725,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("rejects a loot list that names an item the corpse does not have", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "搜刮点名测试局",
       world: CORPSE_WORLD,
     });
@@ -742,7 +742,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("keeps steal and loot apart by target: corpses are not stealable", async () => {
     const corpseGame = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "尸体不可偷测试局",
       world: CORPSE_WORLD,
     });
@@ -756,7 +756,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ).rejects.toThrow("已经死了，搜刮尸体用 loot");
 
     const livingGame = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "活人不可搜刮测试局",
       world: ITEM_WORLD,
     });
@@ -772,7 +772,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("rejects steal for an actor whose actions do not include it", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "权限测试局",
       world: ITEM_WORLD,
     });
@@ -789,7 +789,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("穿戴中的道具也可以 use", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "使用穿戴中道具测试局",
       world: WEAPON_WORLD,
     });
@@ -813,7 +813,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("卸下武器后可以走 use", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "使用卸下武器测试局",
       world: WEAPON_WORLD,
     });
@@ -840,7 +840,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("routes affixed damage through LLM and applies the computed damage", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "词缀伤害测试局",
       world: AFFIX_WORLD,
     });
@@ -899,7 +899,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("keeps an unknown target's real name out of the striker's affix feedback", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "词缀未知目标名字测试局",
       world: AFFIX_UNKNOWN_WORLD,
     });
@@ -936,7 +936,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("broadcasts the affix's visible consequence to the stage with names isolated", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "词缀后果记忆测试局",
       world: AFFIX_WORLD,
     });
@@ -980,7 +980,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("caps recorded affix consequences at two per execution", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "词缀后果上限测试局",
       world: AFFIX_WORLD,
     });
@@ -1013,7 +1013,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("keeps inference output out of the death appearance's memory", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "词缀后果外观测试局",
       world: AFFIX_WORLD,
     });
@@ -1041,7 +1041,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("skips affix damage but still records the witness when the target already died", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "词缀致死测试局",
       world: AFFIX_DEADLY_WORLD,
     });
@@ -1074,7 +1074,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("keeps the computed damage when the affix LLM request fails", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "词缀请求失败测试局",
       world: AFFIX_WORLD,
     });
@@ -1107,7 +1107,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("keeps the computed damage when the affix service throws", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "词缀抛异常测试局",
       world: AFFIX_WORLD,
     });
@@ -1133,7 +1133,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("keeps the computed damage when no LLM service is configured", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "词缀缺 service 测试局",
       world: AFFIX_WORLD,
     });
@@ -1155,7 +1155,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("adds equipped weapon damage and lets the target's equipped block reduce it", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "武器伤害测试局",
       world: WEAPON_WORLD,
     });
@@ -1184,7 +1184,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       ),
     };
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "肉搏测试局",
       world,
     });
@@ -1217,7 +1217,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       ),
     };
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "力量加成测试局",
       world: strongWorld,
     });
@@ -1239,7 +1239,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("settles a static-only weapon without calling the LLM", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "纯静态词缀测试局",
       world: TEST_WORLD,
     });
@@ -1306,7 +1306,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       ),
     };
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "多静态词缀测试局",
       world,
     });
@@ -1355,7 +1355,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       ),
     };
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "零伤害静态词缀测试局",
       world,
     });
@@ -1379,7 +1379,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("does not read weapon stats or affixes when brawling", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "肉搏不吃词缀测试局",
       world: AFFIX_WORLD,
     });
@@ -1415,7 +1415,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       ),
     };
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "无肉搏能力测试局",
       world,
     });
@@ -1434,7 +1434,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       ),
     };
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "无武器挥击测试局",
       world,
     });
@@ -1465,7 +1465,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       ),
     };
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "无挥击武器测试局",
       world,
     });
@@ -1479,7 +1479,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("only exposes strike when the weapon provides it", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "挥击工具装配测试局",
       world: TEST_WORLD,
     });
@@ -1488,7 +1488,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(capture.tools).toContain("strike");
 
     const unarmed = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "无武器工具装配测试局",
       world: {
         ...TEST_WORLD,
@@ -1506,7 +1506,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("gives an owned item to a living actor in the same stage", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "给予测试局",
       world: ITEM_WORLD,
     });
@@ -1535,7 +1535,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("merges an equivalent item into the receiver's count instead of a second row", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "道具并堆测试局",
       world: MERGE_WORLD,
     });
@@ -1560,7 +1560,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("rejects a transfer that would put two different items under one name", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "同名不同物测试局",
       world: CLASH_WORLD,
     });
@@ -1577,7 +1577,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("picks up a stage item into the actor inventory", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "拾取测试局",
       world: ITEM_WORLD,
     });
@@ -1604,7 +1604,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("records where an item was used on a stage without completing the game", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "舞台使用描述测试局",
       world: SEALED_WORLD,
     });
@@ -1634,7 +1634,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("only accepts anchors exposed by the current stage", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "舞台锚点校验测试局",
       world: SEALED_WORLD,
     });
@@ -1668,7 +1668,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("rejects unknown anchors from NPC plans before writing memory", async () => {
     const created = await createGameWithoutSeat(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "NPC 舞台锚点测试局",
       world: SEALED_WORLD,
     });

@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors, corpseTasks } from "../src/db/schema";
 import {
@@ -32,7 +32,7 @@ import {
   readJob,
   submitPlayerAction,
 } from "../src/game-ops";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { BlockingService } from "./blocking-service";
@@ -228,7 +228,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -237,7 +237,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
 
   it("击杀后同步登记并宣布死亡，尸体外观由独立作业收尾", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "尸体任务测试局",
       world: TEST_WORLD,
     });
@@ -318,7 +318,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
 
   it("排队中撤销的收尾作业不挡住补跑入队", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "收尾作业撤销测试局",
       world: TEST_WORLD,
     });
@@ -355,7 +355,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
 
   it("收尾作业执行中被取消：模型调用中断，任务落终态", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "尸体收尾取消测试局",
       world: TEST_WORLD,
     });
@@ -398,7 +398,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
 
   it("掉落写过之后再补跑，不再写一份", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "掉落幂等测试局",
       world: TEST_WORLD,
     });
@@ -439,7 +439,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
 
   it("条件没写成时，尸体外观用引擎的死亡陈述兜底", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "条件兜底测试局",
       world: TEST_WORLD,
     });
@@ -472,7 +472,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
 
   it("尸体外观推理失败时，用条件那段文字兜底", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "外观失败兜底测试局",
       world: TEST_WORLD,
     });
@@ -500,7 +500,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
 
   it("没宣布的任务不收尾，复活之后的待收尾任务作废", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "复活作废测试局",
       world: TEST_WORLD,
     });
@@ -538,7 +538,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
 
   it("只宣布：不留没人会推的收尾任务", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "无服务只宣布测试局",
       world: TEST_WORLD,
     });
@@ -561,7 +561,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
 
   it("补跑捡回已宣布、还没收尾的尸体", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "补跑测试局",
       world: TEST_WORLD,
     });

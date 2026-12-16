@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "./turnJob";
 import { useJobStream } from "./useJobStream";
 
@@ -69,6 +69,22 @@ function stubEventSource() {
   return () => FakeEventSource.instances;
 }
 
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            token: "stream-token",
+            user: { id: "u1", username: "developer", displayName: "开发者" },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+    ),
+  );
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -82,7 +98,7 @@ describe("useJobStream", () => {
     const source = instances()[0];
     // 浏览器的 EventSource 不能带请求头：身份走查询串。
     expect(source?.url).toContain("/api/v1/games/g/jobs/stream");
-    expect(source?.url).toContain("token=");
+    expect(source?.url).toContain("token=stream-token");
 
     act(() => source?.emit("open"));
     expect(result.current.connected).toBe(true);

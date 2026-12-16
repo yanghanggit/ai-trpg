@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
-import { DEMO_USER } from "../src/identity";
+import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
-import { resetDomainData, seedDemoData } from "../src/db/maintenance";
+import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { appearances } from "../src/db/schema";
 import {
@@ -40,7 +40,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     handle = openDatabase("TEST_DATABASE_URL");
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
-    await seedDemoData(handle.db);
+    await seedDevData(handle.db);
   });
 
   afterAll(async () => {
@@ -49,7 +49,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
 
   const createKeeperGame = async (name: string) => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name,
       world: BELL_MONASTERY_WORLD,
     });
@@ -175,7 +175,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       ),
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "草稿混合差量测试局",
       world,
     });
@@ -352,7 +352,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
 
   it("没有声明 equip / unequip 的角色被拒时给出定向说明", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "穿脱授权测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -382,7 +382,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       ),
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "同槽两件测试局",
       world,
     });
@@ -431,7 +431,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       ),
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "同槽替换测试局",
       world,
     });
@@ -477,7 +477,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
 
   it("同舞台名单列出已穿戴装备，回合输入直接可读", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "名单穿戴测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -501,7 +501,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
 
   it("主角亮出武器后，同舞台名单能看到，但换装过程不公开", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "亮武器测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -547,7 +547,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       })),
     };
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "隐藏饰品名单测试局",
       world,
     });
@@ -689,7 +689,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
 
   it("NPC 换装是规划与外观两个 loop", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "NPC换装双循环测试局",
       world: BELL_MONASTERY_WORLD,
     });
@@ -728,7 +728,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
   /** 同舞台多人的一条线路：NPC 换装 → 外观重算 → 另一个人的投影与游标。 */
   it("同舞台里一个人换装：另一个观看者立刻读到新外观，游标也往前走了两条", async () => {
     const created = await createGame(handle.db, {
-      username: DEMO_USER.username,
+      username: DEVELOPER_USER.username,
       name: "同舞台换装线路测试局",
       world: BELL_MONASTERY_WORLD,
     });
