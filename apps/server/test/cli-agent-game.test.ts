@@ -50,6 +50,11 @@ describe("agent-game CLI", () => {
     expect(result.stdout).toContain("player-recognize-identity");
     expect(result.stdout).toContain("ask-route");
     expect(result.stdout).toContain("visited-stages");
+    expect(result.stdout).toContain("available-actions");
+    expect(result.stdout).toContain("wear-draft-create");
+    expect(result.stdout).toContain("wear-draft-edit");
+    expect(result.stdout).toContain("wear-draft-abandon");
+    expect(result.stdout).toContain("wear-draft-confirm");
   });
 
   it("-v 打印版本", async () => {
@@ -120,6 +125,26 @@ describe("agent-game CLI", () => {
     ]);
     expect(create.code).toBe(2);
     expect(jsonOf(create).error).toContain("只能四选一");
+  });
+
+  it("换装草稿的用法错误在打库之前拦住", async () => {
+    const edit = await run(["wear-draft-edit", "--game", "g", "--actor", "a", "--draft", "d"]);
+    expect(edit.code).toBe(2);
+    expect(jsonOf(edit).error).toContain("--equip");
+
+    const conflict = await run([
+      "wear-draft-create",
+      "--game",
+      "g",
+      "--actor",
+      "a",
+      "--equip",
+      "x",
+      "--unequip",
+      "y",
+    ]);
+    expect(conflict.code).toBe(2);
+    expect(jsonOf(conflict).error).toContain("不能与");
   });
 
   it("message 只吃 --sequence", async () => {

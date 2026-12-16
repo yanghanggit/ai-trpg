@@ -47,6 +47,11 @@ describe("agent-api CLI", () => {
       "delete",
       "snapshots",
       "snapshot-read",
+      "available-actions",
+      "wear-draft-create",
+      "wear-draft-edit",
+      "wear-draft-abandon",
+      "wear-draft-confirm",
     ]) {
       expect(result.stdout).toContain(command);
     }
@@ -58,6 +63,45 @@ describe("agent-api CLI", () => {
       expect(result.code).toBe(2);
       expect(jsonOf(result)).toMatchObject({ ok: false, action: command });
     }
+  });
+
+  it("可用动作与换装草稿缺参数退出码 2", async () => {
+    const actions = await run(["available-actions", "--game", "g"]);
+    expect(actions.code).toBe(2);
+    expect(jsonOf(actions)).toMatchObject({ ok: false, action: "available-actions" });
+    expect(actions.stderr).toContain("--actor");
+
+    const edit = await run(["wear-draft-edit", "--game", "g", "--actor", "a", "--draft", "d"]);
+    expect(edit.code).toBe(2);
+    expect(jsonOf(edit).error).toContain("--equip");
+
+    const conflict = await run([
+      "wear-draft-create",
+      "--game",
+      "g",
+      "--actor",
+      "a",
+      "--equip",
+      "x",
+      "--slot",
+      "weapon",
+    ]);
+    expect(conflict.code).toBe(2);
+    expect(jsonOf(conflict).error).toContain("不能与");
+
+    const badActions = await run([
+      "wear-draft-confirm",
+      "--game",
+      "g",
+      "--actor",
+      "a",
+      "--draft",
+      "d",
+      "--actions",
+      "not-json",
+    ]);
+    expect(badActions.code).toBe(2);
+    expect(jsonOf(badActions).error).toContain("--actions");
   });
 
   it("close 必须给原因，delete 与 abandon 必须给局", async () => {

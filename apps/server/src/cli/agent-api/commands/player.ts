@@ -19,6 +19,17 @@ import {
   requiredOption,
 } from "../../args";
 import { turnOf } from "../../player-turn";
+import {
+  parseWearDraftActions,
+  wearDraftAction,
+  wearDraftActionOptions,
+  wearDraftConfirmSchema,
+  wearDraftCreateSchema,
+  wearDraftDraftOption,
+  wearDraftDraftSchema,
+  wearDraftEditAction,
+  wearDraftEditSchema,
+} from "../../wear-draft";
 import { addApiCommand } from "../command";
 import { runJob } from "../jobs";
 
@@ -446,5 +457,93 @@ export function registerPlayerCommands(program: Command): void {
         method: "GET",
         path: `/games/${encodeURIComponent(input.game)}/actors/${encodeURIComponent(input.actor)}/visited-stages`,
       })) as Record<string, unknown>,
+  });
+
+  addApiCommand(program, {
+    name: "available-actions",
+    group: GROUP,
+    summary: "读取 actor 此刻可用的动作清单",
+    options: [gameOption(), actorOption()],
+    schema: controlInput,
+    run: async (input, client) =>
+      (await client.call({
+        method: "GET",
+        path: `/games/${encodeURIComponent(input.game)}/actors/${encodeURIComponent(input.actor)}/actions`,
+      })) as Record<string, unknown>,
+  });
+
+  addApiCommand(program, {
+    name: "wear-draft-create",
+    group: GROUP,
+    summary: "新建换装草稿，可带第一条穿脱命令",
+    options: [gameOption(), actorOption(), ...wearDraftActionOptions()],
+    schema: wearDraftCreateSchema,
+    run: async (input, client) => {
+      const action = wearDraftAction(input);
+      return (await client.call({
+        method: "POST",
+        path: `/games/${encodeURIComponent(input.game)}/actors/${encodeURIComponent(input.actor)}/wear-drafts`,
+        body: action === undefined ? {} : { action },
+      })) as Record<string, unknown>;
+    },
+  });
+
+  addApiCommand(program, {
+    name: "wear-draft-edit",
+    group: GROUP,
+    summary: "在换装草稿上执行一条穿脱命令",
+    options: [gameOption(), actorOption(), wearDraftDraftOption(), ...wearDraftActionOptions()],
+    schema: wearDraftEditSchema,
+    run: async (input, client) =>
+      (await client.call({
+        method: "POST",
+        path: `/games/${encodeURIComponent(input.game)}/actors/${encodeURIComponent(input.actor)}/wear-drafts/${encodeURIComponent(input.draft)}/edits`,
+        body: { action: wearDraftEditAction(input) },
+      })) as Record<string, unknown>,
+  });
+
+  addApiCommand(program, {
+    name: "wear-draft-abandon",
+    group: GROUP,
+    summary: "放弃换装草稿",
+    options: [gameOption(), actorOption(), wearDraftDraftOption()],
+    schema: wearDraftDraftSchema,
+    run: async (input, client) =>
+      (await client.call({
+        method: "DELETE",
+        path: `/games/${encodeURIComponent(input.game)}/actors/${encodeURIComponent(input.actor)}/wear-drafts/${encodeURIComponent(input.draft)}`,
+      })) as Record<string, unknown>,
+  });
+
+  addApiCommand(program, {
+    name: "wear-draft-confirm",
+    group: GROUP,
+    summary: "确认换装草稿并入队普通回合",
+    options: [
+      gameOption(),
+      actorOption(),
+      wearDraftDraftOption(),
+      optionalOption("--actions <json>", "同车动作 JSON 数组，不含换装动作"),
+      optionalOption("--expected-version <n>", "执行开始时比对"),
+    ],
+    schema: wearDraftConfirmSchema.extend({
+      expectedVersion: z.coerce.number().int().min(0).optional(),
+    }),
+    run: async (input, client) => {
+      const actions = parseWearDraftActions(input.actions);
+      return {
+        job: await runJob(
+          client,
+          input.game,
+          `/actors/${encodeURIComponent(input.actor)}/wear-drafts/${encodeURIComponent(input.draft)}/confirm`,
+          {
+            ...(actions === undefined ? {} : { actions }),
+            ...(input.expectedVersion === undefined
+              ? {}
+              : { expectedVersion: input.expectedVersion }),
+          },
+        ),
+      };
+    },
   });
 }

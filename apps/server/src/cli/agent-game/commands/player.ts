@@ -13,12 +13,17 @@ import { DEEPSEEK_SERVICE } from "../../../deepseek";
 import { EQUIPMENT_SLOTS } from "../../../game/kernel/types";
 import type { PlayerActionRequest } from "../../../game-ops";
 import {
+  abandonWearDraft,
+  createWearDraft,
+  editWearDraft,
+  readActorActions,
   readVisitedStages,
   releaseControlOp,
   submitIdentityCognition,
   submitPlayerAction,
   submitRouteCognition,
   takeControlOp,
+  wearDraftTurn,
 } from "../../../game-ops";
 import {
   actorOption,
@@ -31,6 +36,17 @@ import {
   requiredOption,
 } from "../../args";
 import { turnOf } from "../../player-turn";
+import {
+  parseWearDraftActions,
+  wearDraftAction,
+  wearDraftActionOptions,
+  wearDraftConfirmSchema,
+  wearDraftCreateSchema,
+  wearDraftDraftOption,
+  wearDraftDraftSchema,
+  wearDraftEditAction,
+  wearDraftEditSchema,
+} from "../../wear-draft";
 import { addCommand } from "../command";
 import type { CommandContext } from "../context";
 
@@ -618,6 +634,73 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     options: [gameOption(), actorOption()],
     schema: controlInput,
     run: (input, ctx) => ctx.db((db) => readVisitedStages(db, input.game, input.actor)),
+  });
+
+  addCommand(program, ctx, {
+    name: "available-actions",
+    group: GROUP,
+    summary: "读取 actor 此刻可用的动作清单",
+    options: [gameOption(), actorOption()],
+    schema: controlInput,
+    run: (input, ctx) => ctx.db((db) => readActorActions(db, input.game, input.actor)),
+  });
+
+  addCommand(program, ctx, {
+    name: "wear-draft-create",
+    group: GROUP,
+    summary: "新建换装草稿，可带第一条穿脱命令",
+    options: [gameOption(), actorOption(), ...wearDraftActionOptions()],
+    schema: wearDraftCreateSchema,
+    run: (input, ctx) =>
+      ctx.db((db) => createWearDraft(db, input.game, input.actor, wearDraftAction(input))),
+  });
+
+  addCommand(program, ctx, {
+    name: "wear-draft-edit",
+    group: GROUP,
+    summary: "在换装草稿上执行一条穿脱命令",
+    options: [gameOption(), actorOption(), wearDraftDraftOption(), ...wearDraftActionOptions()],
+    schema: wearDraftEditSchema,
+    run: (input, ctx) =>
+      ctx.db((db) =>
+        editWearDraft(db, input.game, input.actor, input.draft, wearDraftEditAction(input)),
+      ),
+  });
+
+  addCommand(program, ctx, {
+    name: "wear-draft-abandon",
+    group: GROUP,
+    summary: "放弃换装草稿",
+    options: [gameOption(), actorOption(), wearDraftDraftOption()],
+    schema: wearDraftDraftSchema,
+    run: (input, ctx) =>
+      ctx.db(async (db) => {
+        await abandonWearDraft(db, input.game, input.actor, input.draft);
+        return { ok: true };
+      }),
+  });
+
+  addCommand(program, ctx, {
+    name: "wear-draft-confirm",
+    group: GROUP,
+    summary: "确认换装草稿并入队普通回合",
+    options: [
+      gameOption(),
+      actorOption(),
+      wearDraftDraftOption(),
+      optionalOption("--actions <json>", "同车动作 JSON 数组，不含换装动作"),
+    ],
+    schema: wearDraftConfirmSchema,
+    run: (input, ctx) =>
+      ctx.db(async (db) => {
+        const actions = parseWearDraftActions(input.actions);
+        const turn = await wearDraftTurn(db, input.game, input.actor, input.draft, {
+          ...(actions === undefined ? {} : { actions: actions as PlayerActionRequest[] }),
+        });
+        const result = await submitPlayerAction(db, input.game, input.actor, turn, services);
+        await abandonWearDraft(db, input.game, input.actor, input.draft);
+        return result as unknown as Record<string, unknown>;
+      }),
   });
 }
 
