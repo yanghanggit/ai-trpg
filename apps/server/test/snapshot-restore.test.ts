@@ -275,9 +275,13 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     return created.state.game.slug;
   }
 
-  it("从快照分叉出一局等价的新局，两个局各自可写", async () => {
+  it("读档后源局自动放弃但数据保留，新局等价且可继续", async () => {
     const sourceSlug = await playedGame("灰烬分叉局");
     const source = await getGameState(handle.db, sourceSlug);
+    const [sourceBefore] = await handle.db
+      .select({ version: games.version })
+      .from(games)
+      .where(eq(games.id, source.game.id));
     const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
 
     const restored = await restoreSnapshotOp(
@@ -297,15 +301,26 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       gameId: source.game.id,
     });
 
+    const [sourceRow] = await handle.db
+      .select({
+        status: games.status,
+        version: games.version,
+        abandonedAt: games.abandonedAt,
+      })
+      .from(games)
+      .where(eq(games.id, source.game.id));
+    expect(sourceRow).toMatchObject({ status: "active", abandonedAt: expect.any(Date) });
+    expect(sourceRow?.version).toBeGreaterThan(sourceBefore?.version ?? 0);
+
     const forked = await getGameState(handle.db, restored.game.id);
     expect(project(forked)).toEqual(project(source));
-    // 分叉是手写「签名 + 外观」两条写入的地方：不变式跟着快照一起搬过来。
+    // 签名与外观两条写入也要守住不变式。
     await expectSignatureInvariants(
       handle.db,
       forked.world.stages.flatMap((stage) => stage.actors).map((actor) => actor.id),
     );
 
-    // 分叉之后互不影响：在分叉局里落一个回合。
+    // 新局可继续推进，源局数据不变。
     await playerTurn(handle.db, restored.game.slug, PROTAGONIST, { kind: "wait" });
     const forkedAfter = await getGameState(handle.db, restored.game.id);
     const sourceAfter = await getGameState(handle.db, sourceSlug);
@@ -513,6 +528,47 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     expect(row?.deathDeclaredAt).not.toBeNull();
   });
 
+  it("源局有活跃作业时拒绝读档，取消后读档并放弃源局", async () => {
+    const sourceSlug = await playedGame("灰烬读档作业阻塞局");
+    const source = await getGameState(handle.db, sourceSlug);
+    const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
+    const store = new JobStore(handle.db);
+    const job = await store.enqueue({
+      kind: "turn.actor.player",
+      payload: { gameId: source.game.id },
+      gameId: source.game.id,
+    });
+    await expect(
+      restoreSnapshotOp(
+        handle.db,
+        sourceSlug,
+        snapshot.snapshot.manifest.snapshotId,
+        {},
+        { root: snapshotRoot },
+      ),
+    ).rejects.toThrow("活跃作业");
+
+    const [blocked] = await handle.db
+      .select({ abandonedAt: games.abandonedAt })
+      .from(games)
+      .where(eq(games.id, source.game.id));
+    expect(blocked?.abandonedAt).toBeNull();
+
+    await store.requestCancel(job.jobId);
+    await restoreSnapshotOp(
+      handle.db,
+      sourceSlug,
+      snapshot.snapshot.manifest.snapshotId,
+      {},
+      { root: snapshotRoot },
+    );
+    const [abandoned] = await handle.db
+      .select({ abandonedAt: games.abandonedAt })
+      .from(games)
+      .where(eq(games.id, source.game.id));
+    expect(abandoned?.abandonedAt).toBeInstanceOf(Date);
+  });
+
   it("放弃的源局分叉出来是未放弃的进行中局", async () => {
     const sourceSlug = await playedGame("灰烬放弃局");
     await abandonGameOp(handle.db, sourceSlug);
@@ -531,8 +587,9 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     expect(row).toMatchObject({ status: "active", abandonedAt: null });
   });
 
-  it("关闭的源局分叉出来仍是进行中的一局", async () => {
+  it("关闭的源局分叉出来仍是进行中的一局，源局保持关闭并被放弃", async () => {
     const sourceSlug = await playedGame("灰烬关闭局");
+    const source = await getGameState(handle.db, sourceSlug);
     await closeGameOp(handle.db, sourceSlug, {
       reason: "测试归档",
       closedBy: DEVELOPER_USER.username,
@@ -547,6 +604,11 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       { root: snapshotRoot },
     );
     expect(restored.game.status).toBe("active");
+    const [sourceRow] = await handle.db
+      .select({ status: games.status, abandonedAt: games.abandonedAt })
+      .from(games)
+      .where(eq(games.id, source.game.id));
+    expect(sourceRow).toMatchObject({ status: "closed", abandonedAt: expect.any(Date) });
   });
 
   it("快照不存在与缺记忆时明确失败", async () => {

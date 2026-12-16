@@ -1,5 +1,5 @@
 /**
- * 从快照分叉：源局不动，另建一局可继续推进的游戏。
+ * 从快照读档：源局自动放弃隐藏，另建一局可继续推进的游戏。
  *
  * 还原世界状态、事件流、记忆、行动顺位与回合账、玩家绑定；作业不还原。
  * 旧快照缺顺位或绑定 parts 时按原口径：无顺位、绑回主角。
@@ -54,8 +54,10 @@ import type { AgentMemoryState } from "../game/memory";
 import { bindActorControl } from "../game/persistence/actor-controls";
 import { recordAppearance } from "../game/persistence/appearances";
 import { recordConditions } from "../game/persistence/conditions";
+import { abandonGameRow, bumpGameVersion } from "../game/persistence/games";
 import { upsertSignatureName } from "../game/persistence/signature-names";
 import { insertSignature } from "../game/persistence/signatures";
+import { ACTIVE_JOB_STATUSES, JobStore } from "../jobs";
 import { artifactScope } from "./artifacts";
 
 /**
@@ -320,7 +322,7 @@ export type RestoreSnapshotResult = {
   };
 };
 
-/** 分叉后的两局各自可写；事件流里的实体引用跟着换。 */
+/** 新局按快照换全部实体 id，事件流里的实体引用跟着换。 */
 export async function restoreSnapshotOp(
   db: Database,
   gameRef: string,
@@ -345,6 +347,20 @@ export async function restoreSnapshotOp(
   const snapshotOrders = parseActionOrders(snapshot);
   const snapshotControls = parseActorControls(snapshot);
   const now = options.now ?? new Date();
+
+  const activeJob = (
+    await new JobStore(db).list({
+      gameId: scope.gameId,
+      statuses: ACTIVE_JOB_STATUSES,
+      limit: 1,
+    })
+  )[0];
+  if (activeJob !== undefined) {
+    throw new GameError(
+      "invalid_state",
+      `这一局还有活跃作业在跑（${activeJob.kind}），等终态或用 job-cancel 收尾后再读档`,
+    );
+  }
 
   const username = input.username ?? state.player.username;
   const [owner] = await db.select().from(users).where(eq(users.username, username)).limit(1);
@@ -380,6 +396,9 @@ export async function restoreSnapshotOp(
   };
 
   await db.transaction(async (tx) => {
+    if (await abandonGameRow(tx, scope.gameId, now)) {
+      await bumpGameVersion(tx, scope.gameId, now);
+    }
     const playerId = randomUUID();
     await tx.insert(games).values({
       id: gameId,

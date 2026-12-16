@@ -3,7 +3,7 @@
  * `snapshot` / `story` / `close` / `delete`。
  *
  * 读命令不调用 LLM、不改状态；`create` 必须显式给出内容来源，不做隐式默认。
- * `snapshot-restore` 从快照分叉出新局，源局不动；顺位、回合账与玩家绑定随快照还原，
+ * `snapshot-restore` 从快照分叉出新局，源局自动放弃隐藏；顺位、回合账与玩家绑定随快照还原，
  * 作业不还原。
  * `close` 与 `delete` 是开发/运维手段：关闭保留档案，删除清场重建。
  */
@@ -233,7 +233,7 @@ export function registerGameCommands(program: Command, ctx: CommandContext): voi
   addCommand(program, ctx, {
     name: "snapshot-restore",
     group: GROUP,
-    summary: "从一份快照分叉出一局新游戏（源局不动）",
+    summary: "从一份快照分叉出一局新游戏（源局自动放弃隐藏）",
     options: [
       gameOption(),
       requiredOption(

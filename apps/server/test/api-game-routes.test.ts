@@ -75,6 +75,8 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         SLUG,
         `${SLUG}-list`,
         `${SLUG}-prompt`,
+        `${SLUG}-snapshot`,
+        `${SLUG}-snapshot-fork`,
         `${SLUG}-close`,
         `${SLUG}-abandon`,
         `${SLUG}-world`,
@@ -804,9 +806,19 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     const previous = process.env.WORLDS_DIR;
     process.env.WORLDS_DIR = root;
     try {
+      const snapshotSlug = `${SLUG}-snapshot`;
+      const forkSlug = `${snapshotSlug}-fork`;
+      const created = await app.inject({
+        method: "POST",
+        url: "/api/v1/games",
+        headers: auth,
+        payload: { seed: "dark-fantasy:crow-grave", slug: snapshotSlug },
+      });
+      expect(created.statusCode).toBe(200);
+
       const blocker = await app.inject({
         method: "POST",
-        url: `/api/v1/games/${SLUG}/probe`,
+        url: `/api/v1/games/${snapshotSlug}/probe`,
         headers: auth,
         payload: { owner: "world", message: "在吗？" },
       });
@@ -814,7 +826,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       const blockerId = (blocker.json() as { job: { jobId: string } }).job.jobId;
       const rejected = await app.inject({
         method: "POST",
-        url: `/api/v1/games/${SLUG}/snapshot`,
+        url: `/api/v1/games/${snapshotSlug}/snapshot`,
         headers: auth,
         payload: {},
       });
@@ -822,13 +834,13 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       expect(rejected.json()).toMatchObject({ error: "invalid_state" });
       await app.inject({
         method: "POST",
-        url: `/api/v1/games/${SLUG}/jobs/${blockerId}/cancel`,
+        url: `/api/v1/games/${snapshotSlug}/jobs/${blockerId}/cancel`,
         headers: adminAuth,
       });
 
       const written = await app.inject({
         method: "POST",
-        url: `/api/v1/games/${SLUG}/snapshot`,
+        url: `/api/v1/games/${snapshotSlug}/snapshot`,
         headers: auth,
         payload: {},
       });
@@ -837,7 +849,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
 
       const listed = await app.inject({
         method: "GET",
-        url: `/api/v1/games/${SLUG}/snapshots`,
+        url: `/api/v1/games/${snapshotSlug}/snapshots`,
         headers: auth,
       });
       expect(listed.statusCode).toBe(200);
@@ -852,7 +864,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
 
       const manifestOnly = await app.inject({
         method: "GET",
-        url: `/api/v1/games/${SLUG}/snapshots/${snapshotId}`,
+        url: `/api/v1/games/${snapshotSlug}/snapshots/${snapshotId}`,
         headers: auth,
       });
       expect(manifestOnly.statusCode).toBe(200);
@@ -860,50 +872,94 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
 
       const part = await app.inject({
         method: "GET",
-        url: `/api/v1/games/${SLUG}/snapshots/${snapshotId}?part=game.json`,
+        url: `/api/v1/games/${snapshotSlug}/snapshots/${snapshotId}?part=game.json`,
         headers: auth,
       });
       expect(part.statusCode).toBe(200);
       expect(JSON.parse((part.json() as { content: string }).content)).toMatchObject({
-        slug: SLUG,
+        slug: snapshotSlug,
       });
 
       // 份名走 manifest.parts 白名单，不接受任意路径。
       const escaped = await app.inject({
         method: "GET",
-        url: `/api/v1/games/${SLUG}/snapshots/${snapshotId}?part=${encodeURIComponent("../game.json")}`,
+        url: `/api/v1/games/${snapshotSlug}/snapshots/${snapshotId}?part=${encodeURIComponent("../game.json")}`,
         headers: auth,
       });
       expect(escaped.statusCode).toBe(404);
 
-      // 分叉：源局不动，新局归源局的局主（运维代跑也一样）。
+      const missing = await app.inject({
+        method: "GET",
+        url: `/api/v1/games/${snapshotSlug}/snapshots/nope`,
+        headers: auth,
+      });
+      expect(missing.statusCode).toBe(404);
+
+      // 读档：源局自动放弃隐藏，新局归源局的局主（运维代跑也一样）。
       const forked = await app.inject({
         method: "POST",
-        url: `/api/v1/games/${SLUG}/snapshots/${snapshotId}/restore`,
+        url: `/api/v1/games/${snapshotSlug}/snapshots/${snapshotId}/restore`,
         headers: adminAuth,
-        payload: { slug: `api-fork-${Date.now()}` },
+        payload: { slug: forkSlug },
       });
       expect(forked.statusCode).toBe(200);
       const forkedBody = forked.json() as {
         from: { snapshotId: string; game: string };
         game: { id: string; slug: string };
       };
-      expect(forkedBody.from).toMatchObject({ snapshotId, game: SLUG });
+      expect(forkedBody.from).toMatchObject({ snapshotId, game: snapshotSlug });
       expect(forkedBody.game.id).not.toBe("");
 
       const forkedView = await app.inject({
         method: "GET",
-        url: `/api/v1/games/${forkedBody.game.slug}`,
+        url: `/api/v1/games/${forkSlug}`,
         headers: auth,
       });
       expect(forkedView.statusCode).toBe(200);
 
-      const missing = await app.inject({
+      const hidden = await app.inject({
         method: "GET",
-        url: `/api/v1/games/${SLUG}/snapshots/nope`,
+        url: `/api/v1/games/${snapshotSlug}`,
         headers: auth,
       });
-      expect(missing.statusCode).toBe(404);
+      expect(hidden.statusCode).toBe(403);
+      const hiddenSnapshots = await app.inject({
+        method: "GET",
+        url: `/api/v1/games/${snapshotSlug}/snapshots`,
+        headers: auth,
+      });
+      expect(hiddenSnapshots.statusCode).toBe(403);
+
+      const playerList = await app.inject({
+        method: "GET",
+        url: "/api/v1/games?limit=100",
+        headers: auth,
+      });
+      const playerSlugs = (playerList.json() as { games: { slug: string }[] }).games.map(
+        (game) => game.slug,
+      );
+      expect(playerSlugs).not.toContain(snapshotSlug);
+      expect(playerSlugs).toContain(forkSlug);
+
+      const adminList = await app.inject({
+        method: "GET",
+        url: "/api/v1/games?limit=100",
+        headers: adminAuth,
+      });
+      const sourceRow = (adminList.json() as { games: Record<string, unknown>[] }).games.find(
+        (game) => game.slug === snapshotSlug,
+      );
+      expect(sourceRow).toMatchObject({ abandonedAt: expect.any(String) });
+
+      const adminSnapshots = await app.inject({
+        method: "GET",
+        url: `/api/v1/games/${snapshotSlug}/snapshots`,
+        headers: adminAuth,
+      });
+      expect(adminSnapshots.statusCode).toBe(200);
+      expect(adminSnapshots.json()).toMatchObject({
+        snapshots: [expect.objectContaining({ snapshotId })],
+      });
     } finally {
       if (previous === undefined) {
         process.env.WORLDS_DIR = undefined;

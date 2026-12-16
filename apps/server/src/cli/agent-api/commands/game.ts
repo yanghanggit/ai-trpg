@@ -339,7 +339,7 @@ export function registerGameCommands(program: Command): void {
   addApiCommand(program, {
     name: "snapshot-restore",
     group: GROUP,
-    summary: "从一份快照分叉出一局新游戏（源局不动）",
+    summary: "从一份快照分叉出一局新游戏（源局自动放弃隐藏）",
     options: [
       gameOption(),
       requiredOption(

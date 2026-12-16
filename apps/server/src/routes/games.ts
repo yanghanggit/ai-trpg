@@ -820,10 +820,11 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       {
         schema: {
           tags: ["games"],
-          summary: "从一份快照分叉出一局新游戏",
+          summary: "从一份快照分叉出一局新游戏（源局自动放弃隐藏）",
           description:
-            "源局不动；新局继承快照那一刻的世界、事件、记忆、顺位与回合账，保留玩家绑定，" +
-            "实体 id 全部换新；作业不还原。新局的局主跟着源局走——归属不由请求参数决定。",
+            "源局自动标记放弃，从玩家列表与访问中隐藏，数据保留；新局继承快照那一刻的世界、" +
+            "事件、记忆、顺位与回合账，保留玩家绑定，实体 id 全部换新；作业不还原。" +
+            "新局的局主跟着源局走——归属不由请求参数决定。",
           params: snapshotParams,
           body: snapshotRestoreBody,
           response: {

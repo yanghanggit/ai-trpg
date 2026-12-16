@@ -62,11 +62,11 @@ export async function storyOp(
   return { ...result, path };
 }
 
-/** 产物落在哪个目录：由「建局者用户名 + 局 slug」决定，和写入口径一致。 */
+/** 产物归属：局 id 与「用户名 + 局 slug」目录，口径与写入一致。 */
 export async function artifactScope(
   db: Database,
   gameRef: string,
-): Promise<{ slug: string; username: string }> {
+): Promise<{ gameId: string; slug: string; username: string }> {
   const game = await findGame(db, gameRef);
   if (!game) {
     throw new GameError("not_found", `游戏不存在: ${gameRef}`);
@@ -81,7 +81,7 @@ export async function artifactScope(
   if (row === undefined) {
     throw new GameError("invalid_state", `游戏缺少 player: ${game.id}`);
   }
-  return row;
+  return { gameId: game.id, ...row };
 }
 
 export type SnapshotEntry = {
