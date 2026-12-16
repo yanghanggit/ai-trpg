@@ -1,31 +1,91 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { describeApiError } from "../../api/describeApiError";
-import { useContentPacks } from "../../features/games/useContentPacks";
-import { useCreateGame } from "../../features/games/useCreateGame";
+import { clearSessionToken, hasSessionToken, login, logout } from "../../api/client";
 import { useMe } from "../../features/viewer/useMe";
-import EntryPage from "./EntryPage";
-import type { CreateGameRequest, EntryPageData } from "./types";
+import ContinueContainer from "./ContinueContainer";
+import LoadContainer from "./LoadContainer";
+import LobbyPage from "./LobbyPage";
+import LoginPage from "./LoginPage";
+import NewGameContainer from "./NewGameContainer";
+import type { EntryIdentity, LoginRequest } from "./types";
 
-/** 取数、建局与跳转都在这里；`EntryPage` 只负责渲染。 */
+type EntryScreen = "lobby" | "new" | "continue" | "load";
+
+/** 入口流程容器：身份确认与各层切换；进局交给 `/g/:slug`。 */
 export default function EntryContainer() {
   const navigate = useNavigate();
-  const me = useMe();
-  const packs = useContentPacks();
-  const createGame = useCreateGame();
+  const queryClient = useQueryClient();
+  const [identity, setIdentity] = useState<EntryIdentity | null>(null);
+  const [booting, setBooting] = useState(() => hasSessionToken());
+  const [screen, setScreen] = useState<EntryScreen>("lobby");
+  const me = useMe({ enabled: booting });
 
-  const data: EntryPageData = {
-    identity:
-      me.data === undefined
-        ? undefined
-        : { username: me.data.username, displayName: me.data.displayName },
-    packs: packs.data,
-    packsError: packs.isError ? describeApiError(packs.error) : undefined,
-  };
+  useEffect(() => {
+    if (!booting) {
+      return;
+    }
+    if (me.data !== undefined) {
+      setIdentity({ username: me.data.username, displayName: me.data.displayName });
+      setBooting(false);
+    } else if (me.isError) {
+      clearSessionToken();
+      setBooting(false);
+    }
+  }, [booting, me.data, me.isError]);
 
-  async function handleCreate(input: CreateGameRequest): Promise<void> {
-    const view = await createGame.mutateAsync(input);
-    navigate(`/g/${encodeURIComponent(view.game.slug)}`);
+  async function handleLogin(input: LoginRequest): Promise<void> {
+    const user = await login(input);
+    setIdentity(user);
+    setScreen("lobby");
   }
 
-  return <EntryPage data={data} onCreate={handleCreate} />;
+  async function handleExit(): Promise<void> {
+    await logout();
+    queryClient.clear();
+    setIdentity(null);
+    setScreen("lobby");
+  }
+
+  const enter = (slug: string) => {
+    navigate(`/g/${encodeURIComponent(slug)}`);
+  };
+
+  if (booting) {
+    return (
+      <main className="launch">
+        <div className="launch__inner">
+          <p className="muted">确认身份中…</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (identity === null) {
+    return (
+      <LoginPage
+        data={{ hint: "开发期账号：developer / admin / player，口令 123" }}
+        onSubmit={handleLogin}
+      />
+    );
+  }
+
+  if (screen === "new") {
+    return <NewGameContainer onBack={() => setScreen("lobby")} onEnter={enter} />;
+  }
+  if (screen === "continue") {
+    return <ContinueContainer onBack={() => setScreen("lobby")} onEnter={enter} />;
+  }
+  if (screen === "load") {
+    return <LoadContainer onBack={() => setScreen("lobby")} onEnter={enter} />;
+  }
+  return (
+    <LobbyPage
+      identity={identity}
+      onNewGame={() => setScreen("new")}
+      onContinue={() => setScreen("continue")}
+      onLoad={() => setScreen("load")}
+      onExit={handleExit}
+    />
+  );
 }

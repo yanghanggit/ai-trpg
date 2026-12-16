@@ -1,9 +1,46 @@
-/** 入口页要显示的数据。建局是一次交互，不属于数据，由 `onCreate` 注入。 */
-export type EntryPageData = {
-  identity?: { username: string; displayName: string };
+/** 入口流程的数据与回调类型；页面只吃 props。 */
+
+export type EntryIdentity = {
+  username: string;
+  displayName: string;
+};
+
+export type LoginPageData = {
+  /** 账号提示。 */
+  hint?: string;
+};
+
+export type LoginRequest = {
+  username: string;
+  password: string;
+};
+
+export type LoginHandler = (input: LoginRequest) => Promise<void>;
+
+export type LobbyPageData = {
+  identity: EntryIdentity;
+};
+
+export type LobbyHandlers = {
+  onNewGame: () => void;
+  onContinue: () => void;
+  onLoad: () => void;
+  onExit: () => Promise<void>;
+};
+
+export type EntryGameSummary = {
+  slug: string;
+  name: string;
+  contentVersion: string;
+  status: "active" | "closed";
+  clock: number;
+  updatedAt: string;
+};
+
+export type NewGamePageData = {
   /** 可选内容包；`undefined` 表示还没读到。 */
   packs?: string[];
-  /** 内容包读取失败时的一句话。 */
+  /** 内容包读取失败。 */
   packsError?: string;
 };
 
@@ -11,7 +48,44 @@ export type CreateGameRequest = {
   seed: string;
 };
 
-/**
- * 建一局。页面只管调用与显示，跳去由注入方决定——mock 因此可以模拟「建局成功」而不写入任何东西。
- */
+/** 建一局；跳转由调用方决定。 */
 export type CreateGameHandler = (input: CreateGameRequest) => Promise<void>;
+
+export type ContinuePageData = {
+  /** `undefined` 表示还没读到。 */
+  games?: EntryGameSummary[];
+  gamesError?: string;
+};
+
+export type ContinueHandler = (game: EntryGameSummary) => void;
+
+export type EntrySnapshot = {
+  snapshotId: string;
+  createdAt: string;
+  action: string | null;
+  dbVersion: number | null;
+  contentVersion: string | null;
+  parts: number;
+};
+
+export type LoadPageData =
+  | {
+      step: "pick-game";
+      games?: EntryGameSummary[];
+      gamesError?: string;
+    }
+  | {
+      step: "pick-snapshot";
+      game: EntryGameSummary;
+      snapshots?: EntrySnapshot[];
+      snapshotsError?: string;
+    };
+
+export type ChooseGameHandler = (game: EntryGameSummary) => void;
+
+export type RestoreSnapshotRequest = {
+  game: EntryGameSummary;
+  snapshot: EntrySnapshot;
+};
+
+export type RestoreSnapshotHandler = (input: RestoreSnapshotRequest) => Promise<void>;

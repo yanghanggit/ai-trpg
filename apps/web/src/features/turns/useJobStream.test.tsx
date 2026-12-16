@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { login } from "../../api/client";
 import type { Job } from "./turnJob";
 import { useJobStream } from "./useJobStream";
 
@@ -69,7 +70,8 @@ function stubEventSource() {
   return () => FakeEventSource.instances;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  window.sessionStorage.clear();
   vi.stubGlobal(
     "fetch",
     vi.fn(
@@ -83,10 +85,12 @@ beforeEach(() => {
         ),
     ),
   );
+  await login({ username: "developer", password: "123" });
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.sessionStorage.clear();
 });
 
 describe("useJobStream", () => {

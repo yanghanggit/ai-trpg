@@ -17,17 +17,7 @@ function renderCard() {
 function stubHealthResponse() {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const url = input instanceof Request ? input.url : String(input);
-      if (url.endsWith("/auth/login")) {
-        return new Response(
-          JSON.stringify({
-            token: "session-token",
-            user: { id: "u1", username: "developer", displayName: "开发者" },
-          }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        );
-      }
+    vi.fn(async () => {
       return new Response(
         JSON.stringify({
           status: "ok",

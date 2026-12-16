@@ -6,4 +6,4 @@
 | --- | --- |
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
-| [玩家流程、存档与退出](player-flow-save.md) | 玩家页面与 mock 入口 |
+| [玩家流程、存档与退出](player-flow-save.md) | 局内存档按钮与存档列表 |

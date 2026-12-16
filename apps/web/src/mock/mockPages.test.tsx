@@ -121,7 +121,11 @@ describe("mock 目录", () => {
     // 深链接键在这一层唯一。
     expect(new Set(mockPages.map((entry) => entry.key)).size).toBe(mockPages.length);
     expect(mockPages.map((entry) => entry.key)).toEqual([
-      "entry",
+      "entry-auth",
+      "entry-lobby",
+      "entry-new",
+      "entry-continue",
+      "entry-load",
       "game-inn",
       "game-bell",
       "game-crow",
@@ -151,21 +155,56 @@ describe("mock 目录", () => {
     }
   });
 
-  it("入口页只测入口：按「开始游戏」留在原地，不跳局内", async () => {
-    const entry = mockPages.find((page) => page.key === "entry");
-    if (entry === undefined) {
-      throw new Error("目录里没有入口那一屏");
+  it("入口各层只测页面：主要动作都留在原地，不跳局内", async () => {
+    const findEntry = (key: string) => {
+      const page = mockPages.find((entry) => entry.key === key);
+      if (page === undefined) {
+        throw new Error(`目录里没有 ${key} 那一屏`);
+      }
+      return page;
+    };
+
+    const auth = findEntry("entry-auth");
+    const authView = render(<MemoryRouter>{auth.renderFixture("ready")}</MemoryRouter>);
+    fireEvent.change(screen.getByLabelText("用户名"), { target: { value: "developer" } });
+    fireEvent.change(screen.getByLabelText("口令"), { target: { value: "123" } });
+    fireEvent.click(screen.getByRole("button", { name: "登录" }));
+    expect(screen.getByRole("heading", { name: "身份确认" })).toBeInTheDocument();
+    authView.unmount();
+
+    const lobby = findEntry("entry-lobby");
+    const lobbyView = render(<MemoryRouter>{lobby.renderFixture("ready")}</MemoryRouter>);
+    for (const button of [/开始新游戏/, /继续游戏/, /读取旧存档/, /退出登录/]) {
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      expect(screen.getByRole("heading", { name: "玩家大厅" })).toBeInTheDocument();
     }
-    render(<MemoryRouter>{entry.renderFixture("ready")}</MemoryRouter>);
+    lobbyView.unmount();
 
-    fireEvent.click(screen.getByRole("button", { name: "开始游戏" }));
-
-    // 建局成功只让按钮回到可用，这一屏仍是入口。
+    const newGame = findEntry("entry-new");
+    const newView = render(<MemoryRouter>{newGame.renderFixture("ready")}</MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "创建世界并开始" }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "开始游戏" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "创建世界并开始" })).toBeEnabled();
     });
-    expect(screen.getByRole("heading", { name: "入口" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "开始新游戏" })).toBeInTheDocument();
+    newView.unmount();
+
+    const continuePage = findEntry("entry-continue");
+    const continueView = render(<MemoryRouter>{continuePage.renderFixture("ready")}</MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "继续 断桥客栈" }));
+    expect(screen.getByRole("heading", { name: "继续游戏" })).toBeInTheDocument();
+    continueView.unmount();
+
+    const load = findEntry("entry-load");
+    const loadView = render(<MemoryRouter>{load.renderFixture("pickSnapshot")}</MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "选择快照 20260412T093000Z" }));
+    fireEvent.click(screen.getByRole("button", { name: "读取此存档" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "读取此存档" })).toBeEnabled();
+    });
+    expect(screen.getByRole("heading", { name: "读取旧存档" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "当前舞台" })).toBeNull();
+    loadView.unmount();
   });
 
   /** 确认换装：收起详情，再按右下那颗「换装」，一次一个回合。 */
