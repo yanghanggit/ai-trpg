@@ -21,8 +21,18 @@ import {
   type MessagePayload,
   recordConditions,
 } from "../src/game";
-import { closeGameOp, createGameOp, restoreSnapshotOp } from "../src/game-ops";
+import type { ActionOrderState } from "../src/game/kernel/types";
+import { ensureCorpseTask, markCorpseTaskFinished } from "../src/game/persistence/corpse-tasks";
+import {
+  closeGameOp,
+  createActionOrderOp,
+  createGameOp,
+  readActionOrderOp,
+  restoreSnapshotOp,
+  takeControlOp,
+} from "../src/game-ops";
 import { snapshotGame } from "../src/game-ops/snapshot-game";
+import { JobStore } from "../src/jobs";
 import { playerTurn } from "./player-turn";
 import { expectSignatureInvariants } from "./signature-invariants";
 import { TEST_WORLD } from "./test-world";
@@ -198,6 +208,44 @@ function project(state: GameState) {
   };
 }
 
+/** 顺位投影：去掉 id，把引用换成名字。 */
+function projectOrder(order: ActionOrderState, state: GameState) {
+  const names = idsToNames(state);
+  const actorName = (id: string) => names.actor.get(id) ?? id;
+  const stageName = (id: string) => names.stage.get(id) ?? id;
+  return {
+    strategy: order.strategy,
+    status: order.status,
+    createdAt: order.createdAt,
+    completedAt: order.completedAt,
+    clock: order.clock,
+    gameVersion: order.gameVersion,
+    slots: order.slots.map((slot) => ({
+      actor: actorName(slot.actorId),
+      actorName: slot.actorName,
+      agility: slot.agility,
+      lane: slot.laneId === null ? null : stageName(slot.laneId),
+      alive: slot.alive,
+      control: slot.control,
+      acted: slot.acted,
+      empty: slot.empty,
+    })),
+    nextActors: order.nextActors.map((next) => ({
+      actor: actorName(next.actorId),
+      actorName: next.actorName,
+      control: next.control,
+      alive: next.alive,
+      lane: next.laneId === null ? null : stageName(next.laneId),
+    })),
+    worldPending: order.worldPending,
+    stages: order.stages.map((stage) => ({
+      stage: stageName(stage.stageId),
+      name: stage.name,
+      turns: stage.turns,
+    })),
+  };
+}
+
 describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
   let handle: DatabaseHandle;
   let snapshotRoot: string;
@@ -263,6 +311,113 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     expect(forkedAfter.game.clock).toBe(source.game.clock + 1);
     expect(forkedAfter.messages.length).toBe(source.messages.length + 1);
     expect(project(sourceAfter)).toEqual(project(source));
+  });
+
+  it("顺位、回合账与玩家绑定一起还原，分叉局从同一格继续", async () => {
+    const sourceSlug = await playedGame("灰烬续局");
+    await createActionOrderOp(handle.db, sourceSlug);
+    await playerTurn(handle.db, sourceSlug, PROTAGONIST, { kind: "wait" });
+    await takeControlOp(handle.db, sourceSlug, "提灯修士");
+
+    const source = await getGameState(handle.db, sourceSlug);
+    const sourceOrder = (await readActionOrderOp(handle.db, sourceSlug)).order as ActionOrderState;
+    const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
+    const restored = await restoreSnapshotOp(
+      handle.db,
+      sourceSlug,
+      snapshot.snapshot.manifest.snapshotId,
+      {},
+      { root: snapshotRoot },
+    );
+
+    const forked = await getGameState(handle.db, restored.game.id);
+    const forkedOrder = (await readActionOrderOp(handle.db, restored.game.slug))
+      .order as ActionOrderState;
+    expect(forkedOrder).not.toBeNull();
+    expect(projectOrder(forkedOrder, forked)).toEqual(projectOrder(sourceOrder, source));
+
+    const controls = new Map(forkedOrder.slots.map((slot) => [slot.actorName, slot.control]));
+    expect(controls.get("提灯修士")).toBe("player");
+    expect(controls.get("守烬人")).toBe("agent");
+
+    // 分叉局继续在同一条顺位与同一份账上推进。
+    await playerTurn(handle.db, restored.game.slug, "提灯修士", { kind: "wait" });
+    const continued = (await readActionOrderOp(handle.db, restored.game.slug))
+      .order as ActionOrderState;
+    expect(continued.slots.find((slot) => slot.actorName === "提灯修士")?.acted).toBe(true);
+    expect(continued.slots.find((slot) => slot.actorName === "守烬人")?.acted).toBe(true);
+  });
+
+  it("有活跃作业或待收尾尸体任务时拒绝快照，收尾后恢复可存", async () => {
+    const sourceSlug = await playedGame("灰烬静止存档局");
+    const source = await getGameState(handle.db, sourceSlug);
+    const store = new JobStore(handle.db);
+    const job = await store.enqueue({
+      kind: "turn.actor.player",
+      payload: { gameId: source.game.id },
+      gameId: source.game.id,
+    });
+    await expect(snapshotGame(handle.db, sourceSlug, { root: snapshotRoot })).rejects.toThrow(
+      "活跃作业",
+    );
+
+    await store.requestCancel(job.jobId);
+    // 阻断作业清掉后还要挡待收尾的尸体任务。
+    const stage = source.world.stages[0];
+    const actor = stage?.actors[0];
+    if (stage === undefined || actor === undefined) {
+      throw new Error("测试局缺少舞台或角色");
+    }
+    const task = await ensureCorpseTask(handle.db, {
+      gameId: source.game.id,
+      actorId: actor.id,
+      actorName: actor.name,
+      stageId: stage.id,
+    });
+    await expect(snapshotGame(handle.db, sourceSlug, { root: snapshotRoot })).rejects.toThrow(
+      "尸体任务",
+    );
+
+    await markCorpseTaskFinished(handle.db, task.id, { error: null });
+    const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
+    expect(snapshot.snapshot.manifest.parts).toContain("action-orders.json");
+    expect(snapshot.snapshot.manifest.parts).toContain("actor-controls.json");
+  });
+
+  it("旧快照没有顺位与绑定 parts 时仍按原口径绑回主角", async () => {
+    const sourceSlug = await playedGame("灰烬旧快照局");
+    await createActionOrderOp(handle.db, sourceSlug);
+    await takeControlOp(handle.db, sourceSlug, "提灯修士");
+    const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
+    const legacyParts = Object.fromEntries(
+      Object.entries(snapshot.snapshot.parts).filter(
+        ([path]) => path !== "action-orders.json" && path !== "actor-controls.json",
+      ),
+    );
+    const legacy = await saveSnapshot({
+      root: snapshotRoot,
+      user: DEMO_USER.username,
+      game: sourceSlug,
+      snapshotId: "legacy-no-runtime",
+      world: snapshot.snapshot.world,
+      session: snapshot.snapshot.session,
+      parts: legacyParts,
+    });
+    const restored = await restoreSnapshotOp(
+      handle.db,
+      sourceSlug,
+      legacy.manifest.snapshotId,
+      {},
+      { root: snapshotRoot },
+    );
+    expect((await readActionOrderOp(handle.db, restored.game.slug)).order).toBeNull();
+    // 主角重新可提交，调试接管到提灯修士的绑定没有被带过来。
+    await expect(
+      playerTurn(handle.db, restored.game.slug, PROTAGONIST, { kind: "wait" }),
+    ).resolves.toMatchObject({ ok: true });
+    await expect(
+      playerTurn(handle.db, restored.game.slug, "提灯修士", { kind: "wait" }),
+    ).rejects.toThrow("没有玩家端绑定");
   });
 
   it("带过来的是记忆本身：条数、内容与开场标记都不重来", async () => {

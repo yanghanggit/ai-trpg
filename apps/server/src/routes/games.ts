@@ -827,8 +827,8 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           tags: ["games"],
           summary: "从一份快照分叉出一局新游戏",
           description:
-            "源局不动；新局只继承快照那一刻的世界与记忆，实体 id 全部换新。" +
-            "新局的局主跟着源局走——归属不由请求参数决定。",
+            "源局不动；新局继承快照那一刻的世界、事件、记忆、顺位与回合账，保留玩家绑定，" +
+            "实体 id 全部换新；作业不还原。新局的局主跟着源局走——归属不由请求参数决定。",
           params: snapshotParams,
           body: snapshotRestoreBody,
           response: {
@@ -868,6 +868,8 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         schema: {
           tags: ["games"],
           summary: "把当前局落成文件快照",
+          description:
+            "存档点要求静止：这一局有 pending / running 作业或待收尾尸体任务时拒绝（409）。",
           params: gameParams,
           body: snapshotBody,
           response: {
@@ -1106,7 +1108,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       },
     );
 
-    // ------------------------------------------------ 换装草稿（进程内临时缓存）
+    // ------------------------------------------------ 换装草稿（临时 KV，不进快照）
 
     app.post(
       "/games/:game/actors/:actor/wear-drafts",
@@ -1115,7 +1117,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           tags: ["actions"],
           summary: "新建换装草稿",
           description:
-            "进程内临时缓存，不入库、不进快照，放弃或确认即清；body 可带第一条换装命令。",
+            "临时 KV 缓存（UNLOGGED，不进快照与恢复），放弃或确认即清；body 可带第一条换装命令。",
           params: actorParams,
           body: wearDraftCreateBody,
           response: { 200: wearDraftViewSchema },

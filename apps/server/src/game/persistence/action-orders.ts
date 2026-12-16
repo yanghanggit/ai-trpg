@@ -32,6 +32,18 @@ export async function findActiveActionOrder(
   return rows[0];
 }
 
+/** 这一局的全部顺位，按开启顺序。 */
+export async function listActionOrders(
+  executor: Executor,
+  gameId: string,
+): Promise<ActionOrderRow[]> {
+  return executor
+    .select()
+    .from(actionOrders)
+    .where(eq(actionOrders.gameId, gameId))
+    .orderBy(asc(actionOrders.createdAt), asc(actionOrders.id));
+}
+
 /** 最近一条顺位，含已收尾的：world 占位回合靠它判断「这一遍是不是已经收过了」。 */
 export async function findLatestActionOrder(
   executor: Executor,

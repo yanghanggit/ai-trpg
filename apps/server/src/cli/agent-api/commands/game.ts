@@ -24,6 +24,20 @@ const createInput = z.object({
   slug: z.string().trim().min(1).optional(),
 });
 
+const listGamesInput = z.object({
+  status: z.enum(["active", "closed"]).optional(),
+  limit: positiveIntArg("--limit").optional(),
+});
+
+const snapshotInput = z.object({
+  game: z.string(),
+  snapshot: z.string().trim().min(1, "需要 --snapshot <snapshotId>"),
+});
+
+const snapshotReadInput = snapshotInput.extend({
+  part: z.string().trim().min(1).optional(),
+});
+
 type CreateInput = z.infer<typeof createInput>;
 
 async function readJson(path: string, label: string): Promise<unknown> {
@@ -129,6 +143,53 @@ export function registerGameCommands(program: Command): void {
   });
 
   addApiCommand(program, {
+    name: "games",
+    group: GROUP,
+    summary: "列出当前身份可见的局（运维看全库，玩家只看自己名下）",
+    options: [
+      optionalOption("--status <active|closed>", "按生命周期筛选"),
+      optionalOption("--limit <n>", "最多几条，默认服务端的 50"),
+    ],
+    schema: listGamesInput,
+    run: async (input, client) =>
+      (await client.call({
+        method: "GET",
+        path: "/games",
+        query: { status: input.status, limit: input.limit },
+      })) as Record<string, unknown>,
+  });
+
+  addApiCommand(program, {
+    name: "close",
+    group: GROUP,
+    summary: "运维关闭一局（需 admin 身份；对玩家静默，可重试）",
+    options: [gameOption(), requiredOption("--reason <text>", "关闭原因，只对运维可见")],
+    schema: z.object({
+      game: z.string(),
+      reason: z.string().trim().min(1, "需要 --reason <text>"),
+    }),
+    run: async (input, client) =>
+      (await client.call({
+        method: "POST",
+        path: `/games/${encodeURIComponent(input.game)}/close`,
+        body: { reason: input.reason },
+      })) as Record<string, unknown>,
+  });
+
+  addApiCommand(program, {
+    name: "delete",
+    group: GROUP,
+    summary: "删除一局（需 admin 身份；级联清场，不可恢复）",
+    options: [gameOption()],
+    schema: z.object({ game: z.string() }),
+    run: async (input, client) =>
+      (await client.call({
+        method: "DELETE",
+        path: `/games/${encodeURIComponent(input.game)}`,
+      })) as Record<string, unknown>,
+  });
+
+  addApiCommand(program, {
     name: "status",
     group: GROUP,
     summary: "读取一局的完整状态",
@@ -228,6 +289,37 @@ export function registerGameCommands(program: Command): void {
         method: "POST",
         path: `/games/${encodeURIComponent(input.game)}/snapshot`,
         body: input.root === undefined ? {} : { root: input.root },
+      })) as Record<string, unknown>,
+  });
+
+  addApiCommand(program, {
+    name: "snapshots",
+    group: GROUP,
+    summary: "列出这一局的快照（磁盘上的文件，新的在前）",
+    options: [gameOption()],
+    schema: z.object({ game: z.string() }),
+    run: async (input, client) =>
+      (await client.call({
+        method: "GET",
+        path: `/games/${encodeURIComponent(input.game)}/snapshots`,
+      })) as Record<string, unknown>,
+  });
+
+  addApiCommand(program, {
+    name: "snapshot-read",
+    group: GROUP,
+    summary: "读一份快照的清单，或清单里某一份的原文",
+    options: [
+      gameOption(),
+      requiredOption("--snapshot <snapshotId>", "快照 id"),
+      optionalOption("--part <path>", "manifest.parts 里的文件名，例如 game.json"),
+    ],
+    schema: snapshotReadInput,
+    run: async (input, client) =>
+      (await client.call({
+        method: "GET",
+        path: `/games/${encodeURIComponent(input.game)}/snapshots/${encodeURIComponent(input.snapshot)}`,
+        query: { part: input.part },
       })) as Record<string, unknown>,
   });
 

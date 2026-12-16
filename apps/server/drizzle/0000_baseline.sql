@@ -158,6 +158,14 @@ CREATE TABLE "dialogue_blocks" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+-- UNLOGGED：Drizzle 不生成，显式迁移例外；守卫见 test/ephemeral-store.test.ts。
+CREATE UNLOGGED TABLE "ephemeral_entries" (
+	"key" text PRIMARY KEY NOT NULL,
+	"value" jsonb NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "game_messages" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"game_id" uuid NOT NULL,
@@ -412,6 +420,7 @@ CREATE INDEX "corpse_tasks_game_status_idx" ON "corpse_tasks" USING btree ("game
 CREATE UNIQUE INDEX "corpse_tasks_pending_actor_unique" ON "corpse_tasks" USING btree ("game_id","actor_id") WHERE "corpse_tasks"."status" = 'pending';--> statement-breakpoint
 CREATE INDEX "dialogue_blocks_game_created_idx" ON "dialogue_blocks" USING btree ("game_id","created_at");--> statement-breakpoint
 CREATE INDEX "dialogue_blocks_game_hash_idx" ON "dialogue_blocks" USING btree ("game_id","content_hash");--> statement-breakpoint
+CREATE INDEX "ephemeral_entries_expires_at_idx" ON "ephemeral_entries" USING btree ("expires_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "game_messages_game_sequence_unique" ON "game_messages" USING btree ("game_id","sequence");--> statement-breakpoint
 CREATE UNIQUE INDEX "game_players_game_unique" ON "game_players" USING btree ("game_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "games_owner_slug_unique" ON "games" USING btree ("owner_id","slug");--> statement-breakpoint

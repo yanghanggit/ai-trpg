@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { actorControls } from "../../db/schema";
 import { GameError } from "../errors";
@@ -16,6 +16,28 @@ import type { Executor } from "./rows";
  */
 
 export type ActorControlRow = typeof actorControls.$inferSelect;
+
+/** 这一局的玩家绑定，按写入顺序。 */
+export async function listActorControls(
+  executor: Pick<Database, "select">,
+  gameId: string,
+): Promise<
+  {
+    actorId: string;
+    createdAt: Date;
+    updatedAt: Date;
+  }[]
+> {
+  return executor
+    .select({
+      actorId: actorControls.actorId,
+      createdAt: actorControls.createdAt,
+      updatedAt: actorControls.updatedAt,
+    })
+    .from(actorControls)
+    .where(eq(actorControls.gameId, gameId))
+    .orderBy(asc(actorControls.createdAt), asc(actorControls.actorId));
+}
 
 /** 外部入口的定位：一局 + 一个 actor，换成写入需要的三个 id。 */
 async function resolveControlTarget(

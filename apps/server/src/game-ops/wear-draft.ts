@@ -1,10 +1,15 @@
-/**
- * 玩家换装的服务器草稿：进程内临时缓存，不入库、不进快照；放弃、确认或闲置即清。
- * 确认时把草稿与真实穿戴的净差量并入普通玩家回合。只在单进程内成立（同 `ADVANCING`）。
- */
+/** 换装草稿：临时 KV 里的共享缓存；不进快照与恢复，放弃、确认或闲置即清。 */
 
 import { randomUUID } from "node:crypto";
 import type { Database } from "../db/pool";
+import {
+  deleteEphemeral,
+  type EphemeralExecutor,
+  readEphemeral,
+  sweepExpiredEphemeral,
+  trimEphemeralPrefix,
+  writeEphemeral,
+} from "../ephemeral/store";
 import {
   type ActorState,
   actorSheetOf,
@@ -44,8 +49,9 @@ import { enqueuePlayerTurn } from "./turn-jobs";
 
 /** 闲置回收阈值。 */
 const DRAFT_TTL_MS = 30 * 60 * 1000;
-/** 进程内草稿上限；超出时丢最早用过的。 */
+/** 草稿条目上限；超出时丢最早用过的。 */
 const MAX_DRAFTS = 256;
+const DRAFT_KEY_PREFIX = "wear-draft:";
 
 type DraftRecord = {
   id: string;
@@ -53,24 +59,10 @@ type DraftRecord = {
   actorId: string;
   /** 目标穿戴索引。 */
   equipment: EquipmentSlots;
-  lastUsedAt: number;
 };
 
-const DRAFTS = new Map<string, DraftRecord>();
-
-function sweep(now: number): void {
-  for (const [id, draft] of DRAFTS) {
-    if (now - draft.lastUsedAt > DRAFT_TTL_MS) {
-      DRAFTS.delete(id);
-    }
-  }
-  if (DRAFTS.size <= MAX_DRAFTS) {
-    return;
-  }
-  const oldest = [...DRAFTS.values()].sort((left, right) => left.lastUsedAt - right.lastUsedAt);
-  for (const draft of oldest.slice(0, DRAFTS.size - MAX_DRAFTS)) {
-    DRAFTS.delete(draft.id);
-  }
+function draftKey(draftId: string): string {
+  return `${DRAFT_KEY_PREFIX}${draftId}`;
 }
 
 /** 草稿预览：与真实视图同一套读法，穿戴换成草稿目标。 */
@@ -166,6 +158,27 @@ async function loadPlayerActor(
   return { state, actor };
 }
 
+async function requireDraftIn(
+  executor: EphemeralExecutor,
+  draftId: string,
+  loaded: LoadedActor,
+  options: { now?: Date; forUpdate?: boolean } = {},
+): Promise<DraftRecord> {
+  const entry = await readEphemeral<DraftRecord>(executor, draftKey(draftId), options);
+  if (entry === null) {
+    throw new GameError("not_found", "换装草稿不存在或已过期");
+  }
+  const draft = entry.value;
+  if (
+    draft.id !== draftId ||
+    draft.gameId !== loaded.state.game.id ||
+    draft.actorId !== loaded.actor.id
+  ) {
+    throw new GameError("not_found", "换装草稿不存在或已过期");
+  }
+  return draft;
+}
+
 async function requireDraft(
   db: Database,
   gameRef: string,
@@ -173,15 +186,9 @@ async function requireDraft(
   draftId: string,
 ): Promise<{ draft: DraftRecord; state: GameStateSlice; actor: ActorState }> {
   const loaded = await loadPlayerActor(db, gameRef, actorRef);
-  const draft = DRAFTS.get(draftId);
-  if (
-    draft === undefined ||
-    draft.gameId !== loaded.state.game.id ||
-    draft.actorId !== loaded.actor.id
-  ) {
-    throw new GameError("not_found", "换装草稿不存在或已过期");
-  }
-  draft.lastUsedAt = Date.now();
+  const now = new Date();
+  const draft = await requireDraftIn(db, draftId, loaded, { now });
+  await writeEphemeral(db, draftKey(draftId), draft, DRAFT_TTL_MS, { now });
   return { draft, ...loaded };
 }
 
@@ -210,19 +217,19 @@ export async function createWearDraft(
   action?: PlayerWearActionRequest,
 ): Promise<WearDraftView> {
   const { state, actor } = await loadPlayerActor(db, gameRef, actorRef);
-  const now = Date.now();
-  sweep(now);
+  const now = new Date();
+  await sweepExpiredEphemeral(db, { now });
   const record: DraftRecord = {
     id: randomUUID(),
     gameId: state.game.id,
     actorId: actor.id,
     equipment: { ...actor.equipment },
-    lastUsedAt: now,
   };
   if (action !== undefined) {
     record.equipment = applyWearEdit(record, actor, action);
   }
-  DRAFTS.set(record.id, record);
+  await writeEphemeral(db, draftKey(record.id), record, DRAFT_TTL_MS, { now });
+  await trimEphemeralPrefix(db, DRAFT_KEY_PREFIX, MAX_DRAFTS);
   return { draftId: record.id, preview: await buildPreview(db, state, actor, record.equipment) };
 }
 
@@ -234,10 +241,19 @@ export async function editWearDraft(
   draftId: string,
   action: PlayerWearActionRequest,
 ): Promise<WearDraftView> {
-  const { draft, state, actor } = await requireDraft(db, gameRef, actorRef, draftId);
-  const next = applyWearEdit(draft, actor, action);
-  draft.equipment = next;
-  return { draftId: draft.id, preview: await buildPreview(db, state, actor, next) };
+  const loaded = await loadPlayerActor(db, gameRef, actorRef);
+  const now = new Date();
+  const next = await db.transaction(async (tx) => {
+    const draft = await requireDraftIn(tx, draftId, loaded, { now, forUpdate: true });
+    const equipment = applyWearEdit(draft, loaded.actor, action);
+    const updated: DraftRecord = { ...draft, equipment };
+    await writeEphemeral(tx, draftKey(draftId), updated, DRAFT_TTL_MS, { now });
+    return updated;
+  });
+  return {
+    draftId: next.id,
+    preview: await buildPreview(db, loaded.state, loaded.actor, next.equipment),
+  };
 }
 
 /** 直接清掉草稿。 */
@@ -247,8 +263,12 @@ export async function abandonWearDraft(
   actorRef: string,
   draftId: string,
 ): Promise<void> {
-  await requireDraft(db, gameRef, actorRef, draftId);
-  DRAFTS.delete(draftId);
+  const loaded = await loadPlayerActor(db, gameRef, actorRef);
+  const now = new Date();
+  await db.transaction(async (tx) => {
+    await requireDraftIn(tx, draftId, loaded, { now, forUpdate: true });
+    await deleteEphemeral(tx, draftKey(draftId));
+  });
 }
 
 /** 净差量 → 一批穿上 + 一批脱下。 */
@@ -324,6 +344,6 @@ export async function confirmWearDraft(
     turn: parsed,
     ...(expectedVersion === undefined ? {} : { expectedVersion }),
   });
-  DRAFTS.delete(draftId);
+  await deleteEphemeral(db, draftKey(draftId));
   return job;
 }

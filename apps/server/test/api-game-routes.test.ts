@@ -771,7 +771,8 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       payload: { owner: "world", message: "你在哪？" },
     });
     expect(probe.statusCode).toBe(202);
-    expect(probe.json()).toMatchObject({ job: { kind: PROBE_JOB, status: "pending" } });
+    const probeJob = probe.json() as { job: { jobId: string; kind: string; status: string } };
+    expect(probeJob.job).toMatchObject({ kind: PROBE_JOB, status: "pending" });
 
     const compact = await app.inject({
       method: "POST",
@@ -780,7 +781,18 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       payload: { owner: "world" },
     });
     expect(compact.statusCode).toBe(202);
-    expect(compact.json()).toMatchObject({ job: { kind: COMPACT_JOB, status: "pending" } });
+    const compactJob = compact.json() as { job: { jobId: string; kind: string; status: string } };
+    expect(compactJob.job).toMatchObject({ kind: COMPACT_JOB, status: "pending" });
+
+    // 收尾：撤掉两条只验入队的作业，别挡住后面的快照。
+    for (const jobId of [probeJob.job.jobId, compactJob.job.jobId]) {
+      const canceled = await app.inject({
+        method: "POST",
+        url: `/api/v1/games/${SLUG}/jobs/${jobId}/cancel`,
+        headers: adminAuth,
+      });
+      expect(canceled.statusCode).toBe(200);
+    }
   });
 
   it("快照写盘后可列出、可按份读原文，越界份名读不到", async () => {
@@ -788,6 +800,28 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     const previous = process.env.WORLDS_DIR;
     process.env.WORLDS_DIR = root;
     try {
+      const blocker = await app.inject({
+        method: "POST",
+        url: `/api/v1/games/${SLUG}/probe`,
+        headers: auth,
+        payload: { owner: "world", message: "在吗？" },
+      });
+      expect(blocker.statusCode).toBe(202);
+      const blockerId = (blocker.json() as { job: { jobId: string } }).job.jobId;
+      const rejected = await app.inject({
+        method: "POST",
+        url: `/api/v1/games/${SLUG}/snapshot`,
+        headers: auth,
+        payload: {},
+      });
+      expect(rejected.statusCode).toBe(409);
+      expect(rejected.json()).toMatchObject({ error: "invalid_state" });
+      await app.inject({
+        method: "POST",
+        url: `/api/v1/games/${SLUG}/jobs/${blockerId}/cancel`,
+        headers: adminAuth,
+      });
+
       const written = await app.inject({
         method: "POST",
         url: `/api/v1/games/${SLUG}/snapshot`,

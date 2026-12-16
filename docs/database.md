@@ -42,3 +42,5 @@ LLM 调用不进事务；工具 handler 只暂存计划；落账前整份计划�
 后台作业队列是基础设施状态，不属于游戏聚合。
 
 → 参见：[后台作业队列](background-jobs.md)
+
+临时 KV 也是基础设施状态：`ephemeral_entries` 用 UNLOGGED 表承载跨进程共享的可丢短时状态，不进快照与恢复，崩溃后被 PostgreSQL 清空。Drizzle 不生成 UNLOGGED，基线迁移的建表处是显式例外。
