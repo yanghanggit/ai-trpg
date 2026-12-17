@@ -3,6 +3,7 @@ import {
   BELL_MONASTERY_KNOWLEDGE,
   BELL_MONASTERY_WORLD,
   BROKEN_BRIDGE_INN_KNOWLEDGE,
+  BROKEN_BRIDGE_INN_PERSONAL_KNOWLEDGE,
   BROKEN_BRIDGE_INN_WORLD,
   CROW_GRAVE_KNOWLEDGE,
   CROW_GRAVE_WORLD,
@@ -27,6 +28,7 @@ export const CONTENT_PACKS = {
   "dark-fantasy:broken-bridge-inn": {
     world: BROKEN_BRIDGE_INN_WORLD,
     knowledge: BROKEN_BRIDGE_INN_KNOWLEDGE,
+    personalKnowledge: BROKEN_BRIDGE_INN_PERSONAL_KNOWLEDGE,
   },
 } as const satisfies Record<string, ContentPack>;
 

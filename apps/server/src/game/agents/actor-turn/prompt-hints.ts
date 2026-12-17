@@ -28,7 +28,8 @@ function attackKinds(context: ActorTurnContext): readonly ("strike" | "cleave")[
 
 const knowledgeHint: Hint = () => {
   const query = ACTOR_TOOL_NAMES.query;
-  return `当问题涉及任何进入该世界的人都可能观察、询问或从公开记载中得知的固定事实，而当前舞台与记忆无法直接确认时，必须先调用 ${query} 检索，再回答或行动；不要用常识补全，也不要把检索结果当成亲眼所见。${query} 只读、不占行动名额，不提供角色秘密或当前状态。`;
+  const recall = ACTOR_TOOL_NAMES.recallSelf;
+  return `世界上的公共记载无法由当前舞台与记忆确认时，先调用 ${query}；你自己的来历与旧事只有骨架时，用 ${recall} 回忆。两者都只读、不占行动名额；不要用常识补全，也不要把检索结果当成亲眼所见或当前状态。`;
 };
 
 // 只有名单里还有 `#编号` 时才提醒起名；已有名字也可以按 # 重新记录来更新称呼。

@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BELL_MONASTERY_WORLD, CROW_GRAVE_WORLD } from "../seeds/dark-fantasy";
+import {
+  BELL_MONASTERY_WORLD,
+  BROKEN_BRIDGE_INN_WORLD,
+  CROW_GRAVE_WORLD,
+} from "../seeds/dark-fantasy";
 import { DEVELOPER_USER } from "../src/identity";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
@@ -10,7 +14,7 @@ import { createGame, getGameMemories, getGameStateSlice, runAgentTurn } from "..
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { EMBEDDING_DIMENSIONS } from "../src/rag/constants";
 import { DeterministicEmbeddingProvider } from "../src/rag/embeddings";
-import { worldCollection } from "../src/rag/knowledge";
+import { personalCollection, worldCollection } from "../src/rag/knowledge";
 import { deleteCollection, indexDocuments, searchDocuments } from "../src/rag/store";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -38,6 +42,46 @@ class KnowledgeService implements ChatCompletionService {
               function: {
                 name: "query",
                 arguments: JSON.stringify({ keywords: "尸体 处理" }),
+              },
+            },
+          ]
+        : [
+            {
+              id: randomUUID(),
+              type: "function",
+              function: { name: "wait", arguments: "{}" },
+            },
+            {
+              id: randomUUID(),
+              type: "function",
+              function: { name: "finish_turn", arguments: "{}" },
+            },
+          ];
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "", toolCalls },
+      finishReason: "tool_calls",
+      toolCalls,
+    });
+  }
+}
+
+class PersonalKnowledgeService implements ChatCompletionService {
+  private round = 0;
+  readonly requests: { messages: readonly { type: string; content: string }[] }[] = [];
+
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    this.round += 1;
+    this.requests.push({ messages: request.messages });
+    const toolCalls: ToolCall[] =
+      this.round === 1
+        ? [
+            {
+              id: randomUUID(),
+              type: "function",
+              function: {
+                name: "recall_self",
+                arguments: JSON.stringify({ keywords: "桥桩 锯断" }),
               },
             },
           ]
@@ -157,5 +201,54 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
     });
     expect(asEli.map((result) => result.content)).toEqual(["墓园的土很浅。"]);
     await deleteCollection(handle.db, collection);
+  });
+
+  it("lets an actor recall only its own personal knowledge", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "个人知识检索测试局",
+      world: BROKEN_BRIDGE_INN_WORLD,
+    });
+    const provider = new DeterministicEmbeddingProvider({
+      vectors: {
+        "桥桩 锯断": vector(0),
+        "你趁夜锯断了桥桩。": vector(0),
+        "你赌输了钱，把骡子押给了南岸的盐仓。": vector(1),
+      },
+    });
+    const wennaCollection = personalCollection(
+      created.world.contentKey,
+      created.game.contentVersion,
+      "wenna",
+    );
+    const gottCollection = personalCollection(
+      created.world.contentKey,
+      created.game.contentVersion,
+      "gott",
+    );
+    await indexDocuments(handle.db, provider, wennaCollection, [
+      { content: "你趁夜锯断了桥桩。", docType: "personal_knowledge" },
+    ]);
+    await indexDocuments(handle.db, provider, gottCollection, [
+      { content: "你赌输了钱，把骡子押给了南岸的盐仓。", docType: "personal_knowledge" },
+    ]);
+
+    const service = new PersonalKnowledgeService();
+    const result = await runAgentTurn(handle.db, created.game.slug, "温娜", service, {
+      knowledgeProvider: provider,
+    });
+    expect(result.ok).toBe(true);
+    const secondRound = service.requests[1]?.messages ?? [];
+    const toolMessage = secondRound.find(
+      (message) => message.type === "tool" && message.content.includes("个人回忆"),
+    );
+    expect(toolMessage?.content).toContain("你趁夜锯断了桥桩。");
+    expect(toolMessage?.content).not.toContain("骡子");
+    const memory = (await getGameMemories(handle.db, created.game.id)).find(
+      (item) => item.name === "温娜",
+    );
+    expect(memory?.messages.some((message) => message.type === "tool")).toBe(false);
+    await deleteCollection(handle.db, wennaCollection);
+    await deleteCollection(handle.db, gottCollection);
   });
 });

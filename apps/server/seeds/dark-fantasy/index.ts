@@ -24,5 +24,8 @@ export const BROKEN_BRIDGE_INN_WORLD = assembleWorld(
   BROKEN_BRIDGE_INN,
 );
 export { BELL_MONASTERY_KNOWLEDGE } from "./bell-monastery.knowledge";
-export { BROKEN_BRIDGE_INN_KNOWLEDGE } from "./broken-bridge-inn.knowledge";
+export {
+  BROKEN_BRIDGE_INN_KNOWLEDGE,
+  BROKEN_BRIDGE_INN_PERSONAL_KNOWLEDGE,
+} from "./broken-bridge-inn.knowledge";
 export { CROW_GRAVE_KNOWLEDGE } from "./crow-grave.knowledge";

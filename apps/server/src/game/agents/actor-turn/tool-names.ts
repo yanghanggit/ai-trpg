@@ -9,6 +9,7 @@ export const ACTOR_TOOL_NAMES = {
   getSelf: "get_self",
   getVisitedStages: "get_visited_stages",
   query: "query",
+  recallSelf: "recall_self",
   recallRoute: "recall_route",
   recognizeIdentity: "recognize_identity",
   finishTurn: "finish_turn",

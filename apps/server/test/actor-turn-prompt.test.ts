@@ -12,6 +12,7 @@ import {
   buildGetVisitedStagesTool,
   buildQueryTool,
   buildRecallRouteTool,
+  buildRecallSelfTool,
   buildRecognizeIdentityTool,
 } from "../src/game/agents/actor-turn";
 import { renderTask } from "../src/game/agents/actor-turn/prompt";
@@ -56,6 +57,7 @@ describe("actor 任务提示词", () => {
       buildGetSelfTool(),
       buildGetVisitedStagesTool(),
       buildQueryTool(),
+      buildRecallSelfTool(),
     ].map((tool) => tool.function.name);
     const memory = [buildRecallRouteTool(), buildRecognizeIdentityTool(["#1"])].map(
       (tool) => tool.function.name,

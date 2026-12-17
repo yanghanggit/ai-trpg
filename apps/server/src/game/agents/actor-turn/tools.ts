@@ -80,6 +80,50 @@ export function buildQueryTool(): ToolDefinition {
   };
 }
 
+/** 只读：回忆自己的旧事；owner 由回合状态决定，不占行动名额。 */
+export function buildRecallSelfTool(): ToolDefinition {
+  return {
+    type: "function",
+    function: {
+      name: ACTOR_TOOL_NAMES.recallSelf,
+      description:
+        "回忆你自己在世界开始之前的经历与旧事：身世、旧事、私人关系、秘密与行当经验。设定里只留骨架与约束，展开细节由它供给；它只属于你自己，查不到只代表你想不起更多，不代表世上没有。只读，可多次调用。",
+      parameters: {
+        type: "object",
+        properties: {
+          keywords: {
+            type: "string",
+            description:
+              "检索关键词：2～4 个名词或短语，空格分隔；不要写整句提问，也不要询问当前状态",
+          },
+        },
+        required: ["keywords"],
+      },
+    },
+  };
+}
+
+export function describePersonalKnowledgeResults(
+  keywords: string,
+  results: readonly RagSearchResult[],
+): string {
+  if (results.length === 0) {
+    return `# 个人回忆
+检索词：${keywords}
+（你想不起相关的旧事）`;
+  }
+  const lines = results.map((result, index) => {
+    const { category } = result.metadata;
+    const label = typeof category === "string" && category.length > 0 ? `（${category}）` : "";
+    return `${index + 1}. ${label}${result.content}`;
+  });
+  return `# 个人回忆
+检索词：${keywords}
+${lines.join("\n")}
+
+以上是你自己的旧日记忆；不等于当前现场，也不代表别人知道。`;
+}
+
 export function describeKnowledgeResults(
   keywords: string,
   results: readonly RagSearchResult[],
@@ -318,6 +362,7 @@ export const ACTOR_READ_ONLY_TOOL_NAMES: readonly string[] = [
   ACTOR_TOOL_NAMES.getSelf,
   ACTOR_TOOL_NAMES.getVisitedStages,
   ACTOR_TOOL_NAMES.query,
+  ACTOR_TOOL_NAMES.recallSelf,
 ];
 
 /** 只在落账时写自己认知的工具：查的时候不占名额，写的时候也不产生公共事件。 */

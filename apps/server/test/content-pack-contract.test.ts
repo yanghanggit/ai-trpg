@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT_PACKS } from "../seeds";
+import type { ContentPack } from "../src/content-pack";
 import { INNATE_ACTION_KINDS, SLOT_ACTION_KINDS } from "../src/game/actions";
 import { auditEntityNames, collectWorldNameEntries } from "../src/game/name-integrity";
 import { parseWorldContent } from "../src/game/world-definition";
@@ -50,6 +51,16 @@ describe.each(packs)("content pack %s", (name, pack) => {
     }
     for (const tag of actorTags) {
       expect(documentTags.has(tag)).toBe(true);
+    }
+  });
+
+  it("keeps personal knowledge bound to actors and owner-only", () => {
+    const personal = (pack as ContentPack).personalKnowledge ?? {};
+    for (const [actorKey, base] of Object.entries(personal)) {
+      expect(world.actors.some((candidate) => candidate.key === actorKey)).toBe(true);
+      const facts = knowledgeFacts(base);
+      expect(facts.length).toBeGreaterThan(0);
+      expect(facts.every((fact) => fact.access.length === 0)).toBe(true);
     }
   });
 

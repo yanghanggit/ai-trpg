@@ -84,14 +84,14 @@ export type IndexDocumentsOptions = {
 /** 检索评测变体：整句提问 / 关键词 / 整句 + 关键词。 */
 export type RagEvalVariant = "question" | "keywords" | "mixed";
 
-/** 一个剧本的检索评测集，与知识库同目录维护。 */
-export type RagEvalSet = {
+/** 一组检索用例（世界知识或个人知识共用形状）。 */
+export type RagEvalCaseSet = {
   /** 正例：有答案的问题；`expect` 是目标条目的唯一片段。 */
   positive: readonly {
     question: string;
     keywords: string;
     expect: string;
-    /** 这条用例按谁的见识检索；缺省 = 常识视角。 */
+    /** 这条用例按谁的见识检索；缺省 = 常识视角。个人知识库不使用。 */
     access?: KnowledgeAccess;
   }[];
   /** 负例：知识库答不出的问题，用来量噪声与标定相似度下限。 */
@@ -102,4 +102,9 @@ export type RagEvalSet = {
   }[];
   /** 本剧本的 MRR 门槛，缺省项用全局默认。 */
   thresholds?: Partial<Record<RagEvalVariant, number>>;
+};
+
+/** 一个剧本的检索评测集，与知识库同目录维护；`personal` 按 actor key 挂个人知识库用例。 */
+export type RagEvalSet = RagEvalCaseSet & {
+  personal?: Readonly<Record<string, RagEvalCaseSet>>;
 };

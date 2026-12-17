@@ -34,7 +34,7 @@
 | stage → actor | environment、观察与行动反馈，按观察者渲染 | 角色真名（作为叙述对象）、还没打通的通道对面的舞台名 |
 | world → stage | 世界裁决、跨舞台变化，写进 stage memory | —（stage 对名字全知） |
 | stage → world | 舞台报告，可含名字 | 不构成对 actor 的下推 |
-| 引擎 → actor（知识检索） | 按 actor 知识标签过滤后的世界记载 | 受限条目、被过滤的数量、门槛本身 |
+| 引擎 → actor（知识检索） | 按 actor 知识标签过滤后的世界记载；仅本人的个人旧事 | 受限条目、被过滤的数量、门槛本身；他人的个人旧事 |
 | 引擎 → world | 引擎确认的事实（主角死亡），写进 world memory | 不替 world 写结局，也不改变生命周期 |
 | stage ↔ stage | 无事件/记忆通道 | — |
 

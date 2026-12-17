@@ -18,6 +18,23 @@ export function worldCollection(contentKey: string, contentVersion: string): str
 }
 
 /**
+ * 个人知识库的作用域：同一个世界版本下按 actor 的稳定 key 隔离，owner 专属。
+ */
+export function personalCollection(
+  contentKey: string,
+  contentVersion: string,
+  actorKey: string,
+): string {
+  const name = contentKey.trim();
+  const version = contentVersion.trim();
+  const actor = actorKey.trim();
+  if (name.length === 0 || version.length === 0 || actor.length === 0) {
+    throw new Error("personalCollection 需要非空的 contentKey、contentVersion 与 actorKey");
+  }
+  return `actor:${name}:${version}:${actor}`;
+}
+
+/**
  * 把种子知识库同步进指定 collection。
  *
  * 这是“同步”而不是“追加”：seed 是唯一事实源，改动或删除的条目要一起消失，

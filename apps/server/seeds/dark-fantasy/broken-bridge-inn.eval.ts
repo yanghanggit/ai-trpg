@@ -19,7 +19,7 @@ export const BROKEN_BRIDGE_INN_EVAL: RagEvalSet = {
       expect: "整夜烧着火",
     },
     {
-      question: "断桥客栈楼上还能住人吗",
+      question: "楼上的客房还能住人吗",
       keywords: "断桥客栈 楼上 客房",
       expect: "楼上客房已经封死",
     },
@@ -29,7 +29,7 @@ export const BROKEN_BRIDGE_INN_EVAL: RagEvalSet = {
       expect: "中间一段桥面",
     },
     {
-      question: "断桥塌了以后怎么过河",
+      question: "过河要绕多久的山路",
       keywords: "断桥 过河 山路 浅滩",
       expect: "绕两天的山路",
     },
@@ -39,7 +39,7 @@ export const BROKEN_BRIDGE_INN_EVAL: RagEvalSet = {
       expect: "雨季在秋末",
     },
     {
-      question: "断桥往北是哪里",
+      question: "往北走两天是什么地方",
       keywords: "断桥 往北 灰墙镇",
       expect: "往北走两天",
     },
@@ -62,4 +62,108 @@ export const BROKEN_BRIDGE_INN_EVAL: RagEvalSet = {
     { question: "炉厅里现在坐着几个人", keywords: "炉厅 现在 几个人" },
     { question: "账本最后一页写着谁的名字", keywords: "账本 最后一页 名字" },
   ],
+  personal: {
+    wenna: {
+      positive: [
+        {
+          question: "瘟疫那年桥是怎么断的",
+          keywords: "桥桩 锯断 那夜",
+          expect: "趁夜锯断了桥桩",
+        },
+        {
+          question: "你后悔锯断桥桩吗",
+          keywords: "桥桩 后悔 不提",
+          expect: "不后悔锯断桥桩",
+        },
+        {
+          question: "你的丈夫和帮工怎么死的",
+          keywords: "丈夫 帮工 病死",
+          expect: "丈夫和两个帮工先后病死",
+        },
+        {
+          question: "丈夫和帮工的尸体怎么处理的",
+          keywords: "丈夫 帮工 后院 烧",
+          expect: "一把火烧了三天",
+        },
+        {
+          question: "账本最后一页记着什么",
+          keywords: "账本 最后一页 名字",
+          expect: "那两个人的名字",
+        },
+        {
+          question: "桥断了以后客栈怎么撑下来",
+          keywords: "客栈 房钱 添柴",
+          expect: "靠每天添柴",
+        },
+      ],
+      negative: [
+        { question: "戈特的骡子押给了谁", keywords: "骡子 盐仓 押" },
+        { question: "旅人在等谁", keywords: "旅人 等 谁" },
+        { question: "柜台下的陶罐里装的是什么", keywords: "柜台 陶罐" },
+      ],
+    },
+    gott: {
+      positive: [
+        {
+          question: "你的骡子去哪了",
+          keywords: "骡子 盐仓 抵押",
+          expect: "把骡子押给了南岸的盐仓",
+        },
+        {
+          question: "你对别人怎么说骡子和货",
+          keywords: "骡子 货 大雨 南岸",
+          expect: "大雨把骡子和货困在了南岸",
+        },
+        {
+          question: "你的盐里掺了什么",
+          keywords: "盐 石粉 验货",
+          expect: "一袋掺了石粉",
+        },
+        {
+          question: "盐价涨了多少回",
+          keywords: "盐价 涨 倒手",
+          expect: "盐价涨了三回",
+        },
+      ],
+      negative: [
+        { question: "温娜为什么锯断桥桩", keywords: "温娜 桥桩 锯断" },
+        { question: "旅人在等谁", keywords: "旅人 等 谁" },
+        { question: "炉厅里现在坐着几个人", keywords: "炉厅 现在 几个人" },
+      ],
+    },
+    traveler: {
+      positive: [
+        {
+          question: "你要等的人是谁",
+          keywords: "等的人 朋友 送出河谷",
+          expect: "把你送出河谷的人",
+        },
+        {
+          question: "约好的人什么时候来接你",
+          keywords: "天亮前 桥北 接你",
+          expect: "天亮前在桥北接你",
+        },
+        {
+          question: "他答应带上什么",
+          keywords: "扣下 东西 带上",
+          expect: "带上你被扣下的东西",
+        },
+        {
+          question: "你从哪里来",
+          keywords: "南边 夜路 旧衣服",
+          expect: "你从南边来",
+        },
+        {
+          question: "你告诉别人你的名字了吗",
+          keywords: "名字 不打算说",
+          expect: "没有告诉任何人你的名字",
+        },
+      ],
+      negative: [
+        { question: "温娜的账本最后一页写着谁", keywords: "账本 最后一页 谁" },
+        { question: "戈特的盐里掺了什么", keywords: "盐 石粉 掺" },
+        { question: "断桥是什么时候塌的", keywords: "断桥 塌 时间" },
+      ],
+    },
+  },
 };

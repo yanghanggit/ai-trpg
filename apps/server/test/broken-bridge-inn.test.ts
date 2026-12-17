@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getContentPack } from "../seeds";
 import { BROKEN_BRIDGE_INN_WORLD } from "../seeds/dark-fantasy";
 import { actorInnateActions, parseWorldContent } from "../src/game/world-definition";
 
@@ -184,6 +185,19 @@ describe("broken-bridge-inn seed world", () => {
     expect(stage("yard").environment).not.toContain("雨");
     expect(briefingEntry("weather")?.value).toContain("雨");
     expect(briefingEntry("task")?.value).toContain("淋湿");
+  });
+
+  it("keeps the three actors' expanded memories in personal knowledge, not profiles", () => {
+    const pack = getContentPack("dark-fantasy:broken-bridge-inn");
+    const personal = pack.personalKnowledge ?? {};
+    expect(Object.keys(personal).sort()).toEqual(["gott", "traveler", "wenna"]);
+    // 展开的旧事不再整段进 system prompt；也不为角色编码个人知识目录。
+    expect(actor("wenna").profile).not.toContain("趁夜锯断了桥桩");
+    expect(actor("gott").profile).not.toContain("一袋掺了石粉");
+    expect(actor("traveler").profile).not.toContain("天亮前在桥北接你");
+    for (const entry of world.actors) {
+      expect(entry.profile).not.toContain("个人知识索引");
+    }
   });
 
   it("passes content validation", () => {

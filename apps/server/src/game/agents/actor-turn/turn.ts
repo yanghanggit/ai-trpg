@@ -7,6 +7,7 @@ import {
   countCollection,
   DEFAULT_RAG_TOP_K,
   type EmbeddingProvider,
+  personalCollection,
   searchDocuments,
   TransformersEmbeddingProvider,
   worldCollection,
@@ -43,8 +44,10 @@ import {
   buildGetVisitedStagesTool,
   buildQueryTool,
   buildRecallRouteTool,
+  buildRecallSelfTool,
   buildRecognizeIdentityTool,
   describeKnowledgeResults,
+  describePersonalKnowledgeResults,
   describeSelf,
   describeStageForActor,
   describeVisitedStages,
@@ -123,6 +126,7 @@ export async function runAgentTurn(
 
   // 世界知识检索是所有 actor 都能用的只读工具，不按角色开关；返回范围由知识标签决定。
   const queryTool = buildQueryTool();
+  const recallSelfTool = buildRecallSelfTool();
   // 真实 provider 由调用方注入假实现覆盖：检索是只读工具，不按角色开关。
   const knowledgeProvider = options.knowledgeProvider ?? new TransformersEmbeddingProvider();
   const lookStageTool = buildActorLookStageTool();
@@ -175,6 +179,7 @@ export async function runAgentTurn(
         getVisitedStagesTool,
         recallRouteTool,
         queryTool,
+        recallSelfTool,
         recognizeIdentityTool,
         ...context.allowed.map((kind) => ACTOR_ACTIONS[kind].buildTool(context)),
         finishTurnTool,
@@ -200,6 +205,21 @@ export async function runAgentTurn(
             return `# 世界知识检索\n检索词：${keywords}\n（这个世界没有可检索的知识）`;
           }
           return describeKnowledgeResults(keywords, results);
+        },
+        [recallSelfTool.function.name]: async (args: Record<string, unknown>) => {
+          const keywords = typeof args.keywords === "string" ? args.keywords.trim() : "";
+          if (keywords.length === 0) {
+            throw new GameError("invalid_action", "keywords 不能为空");
+          }
+          const collection = personalCollection(
+            state.world.contentKey,
+            state.game.contentVersion,
+            current.actor.key,
+          );
+          const results = await searchDocuments(db, knowledgeProvider, collection, keywords, {
+            topK: DEFAULT_RAG_TOP_K,
+          });
+          return describePersonalKnowledgeResults(keywords, results);
         },
         ...actionHandlers,
         [recallRouteTool.function.name]: (args) => {

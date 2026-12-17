@@ -22,11 +22,18 @@ import {
   type EmbeddingDtype,
   indexKnowledgeBase,
   knowledgeFacts,
+  personalCollection,
   searchDocuments,
   TransformersEmbeddingProvider,
   worldCollection,
 } from "../src/rag";
-import type { RagEvalSet, RagEvalVariant, RagSearchResult } from "../src/rag/types";
+import type {
+  KnowledgeFact,
+  RagEvalCaseSet,
+  RagEvalSet,
+  RagEvalVariant,
+  RagSearchResult,
+} from "../src/rag/types";
 
 const options = {
   seed: { type: "string" },
@@ -111,8 +118,11 @@ function resolveSeedNames(value: string | boolean | undefined): string[] {
  * 用例自检：`expect` 是硬编码片段，内容一改就会静默变成“永远 miss”。
  * 同时检查覆盖度——每条知识至少要被一个正例命中，否则新增知识不会进入评测。
  */
-function assertEvalSetMatchesKnowledge(name: string, seed: ContentPack, evalSet: RagEvalSet): void {
-  const facts = knowledgeFacts(seed.knowledge);
+function assertEvalSetMatchesKnowledge(
+  name: string,
+  facts: readonly KnowledgeFact[],
+  evalSet: RagEvalCaseSet,
+): void {
   const stale = evalSet.positive.filter(
     (testCase) => !facts.some((fact) => fact.content.includes(testCase.expect)),
   );
@@ -183,21 +193,26 @@ async function evaluateSet(input: {
   db: Database;
   provider: TransformersEmbeddingProvider;
   name: string;
-  seed: ContentPack;
-  evalSet: RagEvalSet;
+  collection: string;
+  base: ContentPack["knowledge"];
+  evalSet: RagEvalCaseSet;
   topK: number;
   reindex: boolean;
+  source: string;
+  docType: string;
+  useAccess: boolean;
 }): Promise<SetReport> {
-  const { db, provider, name, seed, evalSet, topK, reindex } = input;
+  const { db, provider, name, collection, base, evalSet, topK, reindex, source, docType } = input;
   // 先校验评测集：用例失效/覆盖不全时直接失败，不必先付出 embedding 的代价。
-  assertEvalSetMatchesKnowledge(name, seed, evalSet);
-  const collection = worldCollection(seed.world.contentKey, seed.world.contentVersion);
+  assertEvalSetMatchesKnowledge(name, knowledgeFacts(base), evalSet);
   if (reindex || (await countCollection(db, collection)) === 0) {
-    await indexKnowledgeBase(db, provider, collection, seed.knowledge, {
-      source: `seed:${name}`,
-      docType: "knowledge",
-    });
+    await indexKnowledgeBase(db, provider, collection, base, { source, docType });
   }
+  const search = (query: string, testCase: { access?: readonly string[] }) =>
+    searchDocuments(db, provider, collection, query, {
+      topK,
+      ...(input.useAccess ? { access: testCase.access ?? [] } : {}),
+    });
 
   const reports: VariantReport[] = [];
   const positiveSimilarities: number[] = [];
@@ -207,10 +222,7 @@ async function evaluateSet(input: {
     const misses: VariantReport["misses"] = [];
     for (const testCase of evalSet.positive) {
       const query = variantQuery(testCase, variant);
-      const results = await searchDocuments(db, provider, collection, query, {
-        topK,
-        access: testCase.access ?? [],
-      });
+      const results = await search(query, testCase);
       const hit = rankOf(results, testCase.expect);
       hits.push(hit);
       if (hit.similarity !== null) {
@@ -228,10 +240,7 @@ async function evaluateSet(input: {
     const negatives: VariantReport["negatives"] = [];
     for (const testCase of evalSet.negative) {
       const query = variantQuery(testCase, variant);
-      const results = await searchDocuments(db, provider, collection, query, {
-        topK,
-        access: testCase.access ?? [],
-      });
+      const results = await search(query, testCase);
       const top = results[0];
       negatives.push({
         query,
@@ -297,28 +306,68 @@ async function main(): Promise<void> {
 
   try {
     const sets: SetReport[] = [];
+    const missingPersonalEvals: string[] = [];
     for (const name of seedNames) {
       const evalSet = RAG_EVAL_SETS[name as keyof typeof RAG_EVAL_SETS];
       if (!evalSet) {
         throw new Error(`剧本 ${name} 没有评测集`);
       }
+      const pack = getContentPack(name);
       sets.push(
         await evaluateSet({
           db,
           provider,
           name,
-          seed: getContentPack(name),
+          collection: worldCollection(pack.world.contentKey, pack.world.contentVersion),
+          base: pack.knowledge,
           evalSet,
           topK,
           reindex: values.reindex === true,
+          source: `seed:${name}`,
+          docType: "knowledge",
+          useAccess: true,
         }),
       );
+      const personalEval = evalSet.personal ?? {};
+      const personalKnowledge = pack.personalKnowledge ?? {};
+      for (const actorKey of Object.keys(personalEval)) {
+        if (!(actorKey in personalKnowledge)) {
+          throw new Error(`${name}: 个人知识库评测引用了不存在的 actor: ${actorKey}`);
+        }
+      }
+      for (const [actorKey, base] of Object.entries(personalKnowledge)) {
+        const actorEval = personalEval[actorKey];
+        if (!actorEval) {
+          missingPersonalEvals.push(`${name}/${actorKey}`);
+          continue;
+        }
+        sets.push(
+          await evaluateSet({
+            db,
+            provider,
+            name: `${name}/${actorKey}`,
+            collection: personalCollection(
+              pack.world.contentKey,
+              pack.world.contentVersion,
+              actorKey,
+            ),
+            base,
+            evalSet: actorEval,
+            topK,
+            reindex: values.reindex === true,
+            source: `seed:${name}:${actorKey}`,
+            docType: "personal_knowledge",
+            useAccess: false,
+          }),
+        );
+      }
     }
 
     // 注册了剧本却没有评测集：默认只提示，--check 时算失败（防止新剧本悄悄跳过评测）。
     const missingEvalSets = Object.keys(CONTENT_PACKS).filter((name) => !(name in RAG_EVAL_SETS));
     const failures = sets.flatMap((set) => set.failures);
-    const ok = failures.length === 0 && missingEvalSets.length === 0;
+    const ok =
+      failures.length === 0 && missingEvalSets.length === 0 && missingPersonalEvals.length === 0;
 
     process.stdout.write(
       `${JSON.stringify(
@@ -332,6 +381,7 @@ async function main(): Promise<void> {
             sets: sets.length,
             failures,
             missingEvalSets,
+            missingPersonalEvals,
           },
           sets,
         },

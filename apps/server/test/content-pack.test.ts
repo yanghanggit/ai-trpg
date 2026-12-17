@@ -90,6 +90,44 @@ describe("content pack", () => {
     ).toThrow(/不同访问门槛/);
   });
 
+  it("parses personal knowledge bound to an actor", () => {
+    const world = TEST_WORLD;
+    const parsed = parseContentPack({
+      world,
+      knowledge: { 地理: ["门廊在修道院南边。"] },
+      personalKnowledge: {
+        " ember-keeper ": { 旧事: [" 我曾在门廊下埋过一枚旧蜡封。 "] },
+      },
+    });
+    expect(parsed.personalKnowledge?.["ember-keeper"]).toEqual({
+      旧事: ["我曾在门廊下埋过一枚旧蜡封。"],
+    });
+
+    expect(() =>
+      parseContentPack({
+        world,
+        knowledge: { 地理: ["门廊在修道院南边。"] },
+        personalKnowledge: { 无名角色: { 旧事: ["没有人。"] } },
+      }),
+    ).toThrow(/actor 不存在/);
+    expect(() =>
+      parseContentPack({
+        world,
+        knowledge: { 地理: ["门廊在修道院南边。"] },
+        personalKnowledge: {
+          "ember-keeper": { 旧事: [{ content: "个人旧事。", access: ["识字"] }] },
+        },
+      }),
+    ).toThrow(/不需要访问门槛/);
+    expect(() =>
+      parseContentPack({
+        world,
+        knowledge: { 地理: ["门廊在修道院南边。"] },
+        personalKnowledge: { "ember-keeper": {} },
+      }),
+    ).toThrow(/不能为空/);
+  });
+
   it("reads the same pack from a JSON file", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ai-trpg-pack-"));
     try {

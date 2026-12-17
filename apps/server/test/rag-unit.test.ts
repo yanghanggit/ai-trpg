@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMBEDDING_DIMENSIONS } from "../src/rag/constants";
 import { DeterministicEmbeddingProvider } from "../src/rag/embeddings";
+import { personalCollection, worldCollection } from "../src/rag/knowledge";
 import { contentHash, knowledgeBaseDocuments } from "../src/rag/store";
 
 describe("rag documents", () => {
@@ -56,5 +57,13 @@ describe("deterministic embedding provider", () => {
     expect(first).toHaveLength(EMBEDDING_DIMENSIONS);
     expect(first).toEqual(second);
     expect(first.some((value) => value !== 0)).toBe(true);
+  });
+});
+
+describe("rag collections", () => {
+  it("separates world and personal collections by content version and actor key", () => {
+    expect(worldCollection("inn", "inn.v1")).toBe("world:inn:inn.v1");
+    expect(personalCollection("inn", "inn.v1", "wenna")).toBe("actor:inn:inn.v1:wenna");
+    expect(() => personalCollection("inn", "inn.v1", " ")).toThrow("personalCollection");
   });
 });

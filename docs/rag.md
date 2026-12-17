@@ -30,6 +30,8 @@ embedding 在 Node 内通过 Transformers.js 跑本地模型（模型与精度�
 
 它只返回当前 actor 有资格读到的世界知识，不返回 profile、私有 memory、stats、道具或实时舞台状态；访问标签从回合状态里的 actor 取，不接受模型参数。返回文本与 actor 的回合任务都强调「世界记载不等于亲眼所见」。参数是 `keywords` 而不是整句：当前 embedding 是句向量 mean pooling、没有 IDF，整句里的高频词会把查询拖向通用条目。返回按 `category` 加分类标签，不显示相似度——余弦值容易被模型读成置信度。世界一条知识都没有时返回「这个世界没有可检索的知识」；低权限 actor 查不到受限事实时，返回与「没有这条」相同的文本，不暴露门槛存在。
 
+个人知识库是 owner 专属的独立通道，见[个人知识库](personal-knowledge.md)。
+
 ## 检索评测
 
 `pnpm rag:eval` 遍历已注册评测集，对每个剧本算 recall@1/3/5 与 MRR@5；每个 case 有 `question`、`keywords`、`mixed` 三种写法，各跑一遍。评测数据跟剧本走：`seeds/<战役>/<剧本>.eval.ts` 导出 `RagEvalSet` 并在 `seeds/eval.ts` 注册；`scripts/rag-eval.ts` 只是 runner，`--check` 做门槛校验、失败非零退出。
@@ -49,6 +51,6 @@ embedding 在 Node 内通过 Transformers.js 跑本地模型（模型与精度�
 
 ## 尚未包含
 
-正文自动分块、混合检索、rerank、知识库 HTTP API、建局时自动 ingest，以及 per-actor 私有知识库。知识条目由 seed 直接提供，默认是短事实；长文档分块与增量重建留到内容规模需要时再加。
+正文自动分块、混合检索、rerank、知识库 HTTP API、建局时自动 ingest。知识条目由 seed 直接提供，默认是短事实；长文档分块与增量重建留到内容规模需要时再加。
 
 → 参见：[数据库](database.md)、[Actor 行动与记忆](actor-actions-memory.md)

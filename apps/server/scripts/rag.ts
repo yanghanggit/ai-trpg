@@ -11,6 +11,7 @@ import {
   indexKnowledgeBase,
   knowledgeFacts,
   listCollectionDocuments,
+  personalCollection,
   sameKnowledgeAccess,
   searchDocuments,
   TransformersEmbeddingProvider,
@@ -29,6 +30,7 @@ const options = {
   "min-similarity": { type: "string" },
   access: { type: "string" },
   as: { type: "string" },
+  personal: { type: "string" },
   dtype: { type: "string" },
   yes: { type: "boolean" },
 } as const;
@@ -46,6 +48,7 @@ function usage(): void {
     usage: [
       "pnpm rag ingest (--seed <name> | --file <content-pack.json>) [--collection <name>] [--dtype q8]",
       "pnpm rag search --seed <name> --query <text> [--top-k 5] [--min-similarity 0.3] [--access all|none|<tag,...>|--as <actorKey>]",
+      "pnpm rag search --seed <name> --personal <actorKey> --query <text>",
       "pnpm rag search --collection <name> --query <text>",
       "pnpm rag check (--seed <name> | --file <content-pack.json>) | --collection <name>",
       "pnpm rag delete --collection <name> --yes",
@@ -106,6 +109,65 @@ function resolveCollection(
     throw new Error("需要 --seed 或 --collection");
   }
   return source.collection;
+}
+
+function personalSources(source: ContentSource | undefined) {
+  if (!source) {
+    return [];
+  }
+  return Object.entries(source.pack.personalKnowledge ?? {}).map(([actorKey, knowledge]) => ({
+    actorKey,
+    knowledge,
+    collection: personalCollection(
+      source.pack.world.contentKey,
+      source.pack.world.contentVersion,
+      actorKey,
+    ),
+  }));
+}
+
+async function checkCollection(
+  db: Awaited<ReturnType<typeof openDatabase>>["db"],
+  collection: string,
+  knowledge: ContentPack["knowledge"],
+  model: string,
+) {
+  const documents = await listCollectionDocuments(db, collection);
+  const expected = new Map(
+    knowledgeFacts(knowledge).map((fact) => [contentHash(fact.content), fact] as const),
+  );
+  const actual = new Map(documents.map((doc) => [doc.contentHash, doc] as const));
+  const missing = [...expected.entries()]
+    .filter(([hash]) => !actual.has(hash))
+    .map(([, fact]) => fact.content);
+  const orphan = [...actual.entries()]
+    .filter(([hash]) => !expected.has(hash))
+    .map(([, doc]) => doc.content);
+  const accessDrift = [...expected.values()].flatMap((fact) => {
+    const doc = actual.get(contentHash(fact.content));
+    if (!doc || sameKnowledgeAccess(doc.access, fact.access)) {
+      return [];
+    }
+    return [
+      {
+        content: fact.content.slice(0, 40),
+        expected: fact.access,
+        actual: doc.access,
+      },
+    ];
+  });
+  const staleModel = documents.filter((doc) => doc.embeddingModel !== model).length;
+  return {
+    collection,
+    count: documents.length,
+    expected: expected.size,
+    missing: { count: missing.length, samples: missing.slice(0, 5) },
+    orphan: { count: orphan.length, samples: orphan.slice(0, 5) },
+    accessDrift: { count: accessDrift.length, samples: accessDrift.slice(0, 5) },
+    staleModel,
+    inSync:
+      missing.length === 0 && orphan.length === 0 && accessDrift.length === 0 && staleModel === 0,
+  };
 }
 
 function parseTopK(value: string | boolean | undefined): number | undefined {
@@ -230,49 +292,20 @@ async function main(): Promise<void> {
         emit({ ok: true, action: "rag-check", collection, count: documents.length });
         return;
       }
-      // 对账：内容包是唯一事实源，库里多出来的（orphan）与少掉的（missing）都要报出来。
-      const expected = new Map(
-        knowledgeFacts(source.pack.knowledge).map(
-          (fact) => [contentHash(fact.content), fact] as const,
-        ),
-      );
-      const actual = new Map(documents.map((doc) => [doc.contentHash, doc] as const));
-      const missing = [...expected.entries()]
-        .filter(([hash]) => !actual.has(hash))
-        .map(([, fact]) => fact.content);
-      const orphan = [...actual.entries()]
-        .filter(([hash]) => !expected.has(hash))
-        .map(([, doc]) => doc.content);
-      const accessDrift = [...expected.values()].flatMap((fact) => {
-        const doc = actual.get(contentHash(fact.content));
-        if (!doc || sameKnowledgeAccess(doc.access, fact.access)) {
-          return [];
-        }
-        return [
-          {
-            content: fact.content.slice(0, 40),
-            expected: fact.access,
-            actual: doc.access,
-          },
-        ];
-      });
       const model = new TransformersEmbeddingProvider().model;
-      const staleModel = documents.filter((doc) => doc.embeddingModel !== model).length;
+      const worldReport = await checkCollection(db, collection, source.pack.knowledge, model);
+      const personal = [];
+      for (const entry of personalSources(source)) {
+        personal.push({
+          actor: entry.actorKey,
+          ...(await checkCollection(db, entry.collection, entry.knowledge, model)),
+        });
+      }
       emit({
         ok: true,
         action: "rag-check",
-        collection,
-        count: documents.length,
-        expected: expected.size,
-        missing: { count: missing.length, samples: missing.slice(0, 5) },
-        orphan: { count: orphan.length, samples: orphan.slice(0, 5) },
-        accessDrift: { count: accessDrift.length, samples: accessDrift.slice(0, 5) },
-        staleModel,
-        inSync:
-          missing.length === 0 &&
-          orphan.length === 0 &&
-          accessDrift.length === 0 &&
-          staleModel === 0,
+        ...worldReport,
+        ...(personal.length > 0 ? { personal } : {}),
       });
     } finally {
       await pool.end();
@@ -292,6 +325,30 @@ async function main(): Promise<void> {
         docType: "knowledge",
       });
       const count = await countCollection(db, collection);
+      const personal = [];
+      const explicitCollection =
+        typeof values.collection === "string" && values.collection.trim().length > 0;
+      if (!explicitCollection) {
+        for (const entry of personalSources(source)) {
+          const indexed = await indexKnowledgeBase(
+            db,
+            provider,
+            entry.collection,
+            entry.knowledge,
+            {
+              source: `${source.source}:${entry.actorKey}`,
+              docType: "personal_knowledge",
+            },
+          );
+          personal.push({
+            actor: entry.actorKey,
+            collection: entry.collection,
+            written: indexed.written,
+            removed: indexed.removed,
+            count: await countCollection(db, entry.collection),
+          });
+        }
+      }
       emit({
         ok: true,
         action: "rag-ingest",
@@ -301,6 +358,7 @@ async function main(): Promise<void> {
         written: result.written,
         removed: result.removed,
         count,
+        ...(personal.length > 0 ? { personal } : {}),
       });
     } finally {
       await pool.end();
@@ -314,10 +372,33 @@ async function main(): Promise<void> {
   const provider = makeProvider(values.dtype);
   const topK = parseTopK(values["top-k"]);
   const minSimilarity = parseMinSimilarity(values["min-similarity"]);
-  const searchAccess = resolveSearchAccess(values, source);
+  let searchCollection = collection;
+  let searchAccess = resolveSearchAccess(values, source);
+  if (values.personal !== undefined) {
+    if (!source) {
+      throw new Error("--personal 需要 --seed 或 --file");
+    }
+    if (typeof values.personal !== "string" || values.personal.trim().length === 0) {
+      throw new Error("--personal 需要非空 actorKey");
+    }
+    if (
+      typeof values.collection === "string" ||
+      typeof values.as === "string" ||
+      typeof values.access === "string"
+    ) {
+      throw new Error("--personal 不能与 --collection / --as / --access 同时使用");
+    }
+    const actorKey = values.personal.trim();
+    const entry = personalSources(source).find((candidate) => candidate.actorKey === actorKey);
+    if (!entry) {
+      throw new Error(`内容包里没有 actor 的个人知识库: ${actorKey}`);
+    }
+    searchCollection = entry.collection;
+    searchAccess = { reported: { personal: actorKey } };
+  }
   const { db, pool } = openDatabase();
   try {
-    const results = await searchDocuments(db, provider, collection, values.query, {
+    const results = await searchDocuments(db, provider, searchCollection, values.query, {
       ...(topK !== undefined ? { topK } : {}),
       ...(minSimilarity !== undefined ? { minSimilarity } : {}),
       ...(typeof values["doc-type"] === "string" ? { docType: values["doc-type"] } : {}),
@@ -326,7 +407,7 @@ async function main(): Promise<void> {
     emit({
       ok: true,
       action: "rag-search",
-      collection,
+      collection: searchCollection,
       model: provider.model,
       query: values.query,
       access: searchAccess.reported,
