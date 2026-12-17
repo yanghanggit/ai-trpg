@@ -13,6 +13,36 @@ import type {
   RouteQuery,
 } from "../../kernel/types";
 
+/** 一次动作在计划摘要里的短写；对话带目标，其余只写 kind。 */
+function actionLabel(action: ActorAction): string {
+  switch (action.kind) {
+    case "say":
+    case "whisper":
+      return `${action.kind}→${action.targetActorHandle}`;
+    case "call":
+      return `call→${action.targetActorName}`;
+    default:
+      return action.kind;
+  }
+}
+
+/** 工具结果里的当前计划摘要与剩余对话额度。 */
+export function describePlanProgress(plan: ActorPlan | null): string {
+  const actions = plan?.actions ?? [];
+  const { dialogues } = countTurnActions(actions);
+  const remaining = Math.max(0, MAX_DIALOGUE_ACTIONS_PER_TURN - dialogues);
+  const counts = new Map<string, number>();
+  for (const action of actions) {
+    const label = actionLabel(action);
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  const summary =
+    counts.size === 0
+      ? "（空）"
+      : [...counts].map(([label, count]) => (count === 1 ? label : `${label}×${count}`)).join("、");
+  return `当前计划（对话 ${dialogues}/${MAX_DIALOGUE_ACTIONS_PER_TURN} 句，剩余 ${remaining} 句）：${summary}`;
+}
+
 /**
  * 本轮计划的本子：动作、称呼、路线回忆先暂存在这里，收尾时冻结成计划；
  * 没等到收尾，就落账最后一次写入。

@@ -26,7 +26,7 @@ export function buildCallTool(): ToolDefinition {
     function: {
       name: ACTION_TOOL_NAMES.call,
       description:
-        "把一次跨舞台传音加入计划：只有目标能听见。传音不会自动暴露你是谁；想让对方知道，就把自称写进 message。",
+        "把一次跨舞台传音加入计划：只有目标能听见。传音不会自动暴露你是谁；想让对方知道，就把自称写进 message。一次调用是一整段传音，对同一对象的传音合并在一次调用里。",
       parameters: {
         type: "object",
         properties: {
@@ -34,7 +34,11 @@ export function buildCallTool(): ToolDefinition {
             type: "string",
             description: "目标的真名（不在当前舞台、具备远程通讯能力；不是引用或 id）",
           },
-          message: { type: "string", description: "你要说出的内容" },
+          message: {
+            type: "string",
+            description:
+              "你要说出的整段内容；这一回合对目标想说的多句写在同一段里，不要拆成多次 call",
+          },
         },
         required: ["targetActorName", "message"],
       },

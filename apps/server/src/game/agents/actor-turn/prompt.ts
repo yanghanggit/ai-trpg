@@ -118,10 +118,14 @@ export function renderTask(context: ActorTurnContext, maxRounds: number): string
     ? "\n\n你在隐匿中：移动、传送、等待、换装、查看与远端传话不会暴露你；说话、攻击、递物、拾取、搜刮、使用、对上会先暴露你。"
     : "";
 
+  const dialogueNote =
+    dialogueList.length === 0
+      ? ""
+      : `对话单独一类，可以连说几句：${dialogueList}。一次说话是这一回合对目标说的一整段话，多句请写在同一个 message 里，不要拆成多次调用。`;
   const doLine =
     otherList.length === 0
-      ? `2. 说话：${dialogueList}，可以连说几句。`
-      : `2. ${doStep}：${otherList}。${dialogueList.length === 0 ? "" : `对话单独一类，可以连说几句：${dialogueList}。`}`;
+      ? `2. 说话：${dialogueList}，可以连说几句。一次说话是这一回合对目标说的一整段话，多句请写在同一个 message 里，不要拆成多次调用。`
+      : `2. ${doStep}：${otherList}。${dialogueNote}`;
 
   return `# 本轮任务
 

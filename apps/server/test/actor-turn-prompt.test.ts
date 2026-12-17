@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { buildAnnounceTool } from "../src/game/actions/announce";
 import { buildCallTool } from "../src/game/actions/call";
 import { buildLootTool } from "../src/game/actions/loot";
+import { buildSayTool } from "../src/game/actions/say";
 import { buildStealTool } from "../src/game/actions/steal";
+import { buildWhisperTool } from "../src/game/actions/whisper";
 import type { ActorTurnContext } from "../src/game/agents/actor-turn";
 import {
   buildActorLookStageTool,
@@ -140,6 +143,8 @@ describe("actor 任务提示词", () => {
     // 两类分开列：非对话进「做一件」，对话单独一句，名字都由这一步自己给出。
     expect(task).toContain("2. 做一件：move（");
     expect(task).toContain("对话单独一类，可以连说几句：say（");
+    expect(task).toContain("一次说话是这一回合对目标说的一整段话");
+    expect(task).toContain("多句请写在同一个 message 里");
     // 「名额」是调度的说法：工具描述里不重复，提示词里只说一次。
     expect(task).toContain("3. 收尾：finish_turn 与动作工具在同一回复里调用");
     expect(task).not.toContain("一起提交");
@@ -150,6 +155,7 @@ describe("actor 任务提示词", () => {
 
     expect(task).toContain("2. 说话：say（");
     expect(task).toContain("announce（");
+    expect(task).toContain("多句请写在同一个 message 里");
     expect(task).not.toContain("2. 做一件");
   });
 
@@ -166,6 +172,28 @@ describe("actor 任务提示词", () => {
 });
 
 describe("工具描述承接的单工具契约", () => {
+  it("对话工具说清一次调用就是一整段话", () => {
+    for (const tool of [
+      buildSayTool([]),
+      buildWhisperTool([]),
+      buildAnnounceTool(),
+      buildCallTool(),
+    ]) {
+      expect(descriptionOf(tool)).toContain("一整段");
+    }
+    for (const tool of [
+      buildSayTool([]),
+      buildWhisperTool([]),
+      buildAnnounceTool(),
+      buildCallTool(),
+    ]) {
+      const parameters = tool.function.parameters as {
+        properties?: Record<string, { description?: string }>;
+      };
+      expect(parameters.properties?.message?.description).toContain("多句写在同一段里");
+    }
+  });
+
   it("call 说清传音与身份", () => {
     expect(descriptionOf(buildCallTool())).toContain("自称");
   });

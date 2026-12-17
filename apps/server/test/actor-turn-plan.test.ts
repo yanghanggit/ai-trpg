@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTION_KINDS } from "../src/game/actions";
 import { ACTOR_ACTIONS, createPlanSession } from "../src/game/agents/actor-turn";
+import { describePlanProgress } from "../src/game/agents/actor-turn/plan-session";
 import {
   MAX_COGNITION_PER_TURN,
   MAX_DIALOGUE_ACTIONS_PER_TURN,
@@ -113,6 +114,19 @@ describe("turn plan session", () => {
       actions: [{ kind: "say", targetActorHandle: "#2", message: "你好" }],
     });
     expect(session.plan?.identities).toEqual([{ handle: "#2", name: "提灯修士" }]);
+  });
+
+  it("工具返回的计划摘要给出已排动作与剩余对话额度", () => {
+    const session = createPlanSession();
+    session.addAction(say("第一句"));
+    expect(describePlanProgress(session.plan)).toBe("当前计划（对话 1/4 句，剩余 3 句）：say→#2");
+
+    session.addAction(say("第二句"));
+    session.addAction(wait());
+    const progress = describePlanProgress(session.plan);
+    expect(progress).toContain("对话 2/4 句，剩余 2 句");
+    expect(progress).toContain("say→#2×2");
+    expect(progress).toContain("wait");
   });
 
   it("每个动作都有工具与解析器，一个不漏", () => {

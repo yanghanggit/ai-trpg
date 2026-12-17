@@ -14,7 +14,8 @@ export function buildSayTool(targets: readonly string[]): ToolDefinition {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.say,
-      description: "把一次公开说话加入计划：对当前舞台的一个角色说一句话，舞台内其他角色也能听见。",
+      description:
+        "把一次公开说话加入计划：对当前舞台的一个角色说一整段话，舞台内其他角色也能听见。对同一对象的说话合并在一次调用里。",
       parameters: {
         type: "object",
         properties: {
@@ -23,7 +24,11 @@ export function buildSayTool(targets: readonly string[]): ToolDefinition {
             description: "当前舞台内唯一的说话对象：用同舞台角色列表里的名字 或 #编号 引用",
             ...(targets.length > 0 ? { enum: [...targets] } : {}),
           },
-          message: { type: "string", description: "你要说出的内容" },
+          message: {
+            type: "string",
+            description:
+              "你要说出的整段内容；这一回合对目标想说的多句写在同一段里，不要拆成多次 say",
+          },
         },
         required: ["targetActorHandle", "message"],
       },

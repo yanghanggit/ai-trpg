@@ -14,11 +14,16 @@ export function buildAnnounceTool(): ToolDefinition {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.announce,
-      description: "把一次公开宣告加入计划：向当前舞台的所有角色说话，没有指定对象。",
+      description:
+        "把一次公开宣告加入计划：向当前舞台的所有角色说一整段话，没有指定对象。同一回合的宣告合并在一次调用里。",
       parameters: {
         type: "object",
         properties: {
-          message: { type: "string", description: "你要说出的内容" },
+          message: {
+            type: "string",
+            description:
+              "你要说出的整段内容；这一回合想说的多句写在同一段里，不要拆成多次 announce",
+          },
         },
         required: ["message"],
       },

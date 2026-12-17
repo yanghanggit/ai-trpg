@@ -33,7 +33,7 @@ import { roundProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop";
 import { actorTurnContext } from "./context";
 import { describeNameCollision } from "./identity";
-import { createPlanSession } from "./plan-session";
+import { createPlanSession, describePlanProgress } from "./plan-session";
 import { renderActorTurnInput } from "./prompt";
 import { buildFinalRoundHint } from "./prompt-hints";
 import {
@@ -143,7 +143,7 @@ export async function runAgentTurn(
       kind,
       (args: Record<string, unknown>) => {
         session.addAction(ACTOR_ACTIONS[kind].parse(args));
-        return `${kind} 已加入计划`;
+        return `${kind} 已加入计划。${describePlanProgress(session.plan)}`;
       },
     ]),
   );
