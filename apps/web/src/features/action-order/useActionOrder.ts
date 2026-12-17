@@ -1,6 +1,6 @@
-import { type components, unwrap } from "@ai-trpg/api-client";
+import { ApiError, type components, unwrap } from "@ai-trpg/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { api } from "../../api/client";
 
 /** 顺位：控制面投影，页面读它判断「轮到谁、谁来动」。 */
@@ -45,23 +45,47 @@ export function useCreateActionOrder(game: string, strategy: "line" | "lanes" = 
  * 卡片上的「顺序」要靠它才存在。走完一遍、上一条被删掉之后，这里会再开一条：
  * 五步循环的第五步就落在这个 effect 上。
  *
- * 失败不重试：`isError` 一起挡在条件里，一次开不成就停手，不把页面变成重试循环。
- * 撞上「已有进行中的顺位」只说明并发请求先开了，重读一次就能拿到同一条。
+ * 每次读到空顺位只开一次请求（挡住 StrictMode 的双次 effect）；撞上并发创建（409）
+ * 重读已有那条，其余失败等下一次轮询再试。
  */
 export function useEnsureActionOrder(game: string, enabled: boolean) {
+  const queryClient = useQueryClient();
   const order = useActionOrder(game);
-  const create = useCreateActionOrder(game);
-  const { mutate, isPending, isError } = create;
+  const { mutate } = useCreateActionOrder(game);
+  const creating = useRef(false);
+  const lastAttemptAt = useRef(0);
 
   useEffect(() => {
-    if (!enabled || isPending || isError || order.isPending || order.isError) {
+    if (!enabled || order.isPending || order.isError || order.data !== null) {
       return;
     }
-    if (order.data !== null) {
+    if (creating.current || lastAttemptAt.current === order.dataUpdatedAt) {
       return;
     }
-    mutate();
-  }, [enabled, mutate, isPending, isError, order.data, order.isError, order.isPending]);
+    lastAttemptAt.current = order.dataUpdatedAt;
+    creating.current = true;
+    mutate(undefined, {
+      onError: (error) => {
+        if (error instanceof ApiError && error.status === 409) {
+          void queryClient.invalidateQueries({
+            queryKey: ["games", game, "action-order"],
+          });
+        }
+      },
+      onSettled: () => {
+        creating.current = false;
+      },
+    });
+  }, [
+    enabled,
+    game,
+    mutate,
+    order.data,
+    order.dataUpdatedAt,
+    order.isError,
+    order.isPending,
+    queryClient,
+  ]);
 
   return order;
 }

@@ -184,7 +184,75 @@
   left: -9px;
 }
 
-/* 页面上的事实提示（例如「有回合在跑」）：浮在播放键上方，不占版面。 */
+/* 回合进行中的阻塞弹窗。 */
+.busy-dialog {
+  width: min(420px, calc(100vw - 48px));
+  min-height: 240px;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--panel-soft), var(--panel));
+  color: var(--text);
+  box-shadow: 0 40px 80px rgb(0 0 0 / 60%);
+}
+
+.busy-dialog::backdrop {
+  background: rgb(4 6 9 / 70%);
+  backdrop-filter: blur(2px);
+}
+
+.busy-dialog__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 240px;
+  padding: 36px 32px;
+  text-align: center;
+}
+
+.busy-dialog__spinner {
+  width: 48px;
+  height: 48px;
+  border: 3px solid rgb(224 163 92 / 22%);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: busy-spin 900ms linear infinite;
+}
+
+@keyframes busy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.busy-dialog__title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.busy-dialog__progress {
+  margin: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.busy-dialog__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .busy-dialog__spinner {
+    animation: none;
+  }
+}
+
+/* 提交失败、降级与事实提示：浮在播放键上方，不占版面。 */
 .game__notice {
   position: fixed;
   right: var(--seat-inset);

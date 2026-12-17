@@ -20,13 +20,16 @@ import SavesContainer from "./SavesContainer";
 import { StageNoticeLines } from "./StageChrome";
 import StagePage from "./StagePage";
 import ActionsDialog from "./sheets/ActionsDialog";
+import TurnRunningDialog from "./TurnRunningDialog";
 
-/** 进度只有阶段与一句补充；页面只负责把它们串成人话。 */
+/** 进度只有阶段与一句补充；缺省按作业状态说一句中文。 */
 function describeProgress(job: {
   progress: { step?: string; detail?: string } | null;
   status: string;
 }): string {
-  return job.progress?.detail ?? job.progress?.step ?? job.status;
+  return (
+    job.progress?.detail ?? job.progress?.step ?? (job.status === "pending" ? "排队中" : "处理中")
+  );
 }
 
 /** 取数；渲染交给 `StagePage`（mock 用的也是这个页面组件）。 */
@@ -136,14 +139,8 @@ export default function GameContainer({ slug }: { slug: string }) {
           equip: actionList.some((action) => action.kind === "equip"),
           unequip: actionList.some((action) => action.kind === "unequip"),
         };
-  const runningNotice =
-    running === null
-      ? null
-      : `这一局有回合在跑（${describeProgress(running)}）；结束后重读这一页可以看到结果。`;
-  const showRunning =
-    runningNotice !== null && play.notices.length === 0 && cognitionFailure === null;
   const notice =
-    play.notices.length === 0 && cognitionFailure === null && !showRunning ? undefined : (
+    play.notices.length === 0 && cognitionFailure === null ? undefined : (
       <>
         <StageNoticeLines items={play.notices} onDismiss={play.dismissNotice} />
         {cognitionFailure === null ? null : (
@@ -152,9 +149,6 @@ export default function GameContainer({ slug }: { slug: string }) {
             onDismiss={() => setCognitionFailure(null)}
           />
         )}
-        {showRunning && runningNotice !== null ? (
-          <StageNoticeLines items={[{ tone: "info", message: runningNotice }]} />
-        ) : null}
       </>
     );
 
@@ -172,67 +166,70 @@ export default function GameContainer({ slug }: { slug: string }) {
   }
 
   return (
-    <StagePage
-      view={view}
-      order={order.data ?? null}
-      play={{ pending: play.pending, onStep: play.step }}
-      renderHistory={({ slug: gameSlug, onClose }) => (
-        <HistoryDialog
-          slug={gameSlug}
-          view={view}
-          roster={roster.data}
-          revealNames={revealNames}
-          onClose={onClose}
-        />
-      )}
-      renderSaves={({ onClose }) => (
-        <SavesContainer slug={slug} gameName={view.game.name} onClose={onClose} />
-      )}
-      equipment={{
-        pending: wearDraft.pending,
-        changed: wearDraft.changed,
-        error: wearDraft.error,
-        onDismissError: wearDraft.onDismissError,
-        allowed: wearAllowed,
-        // 一次点击一条草稿命令：服务器算完预览再回来，界面等真结果。
-        onEquip: async (itemName) => {
-          await wearDraft.equip(itemName);
-        },
-        onUnequip: async (itemName) => {
-          await wearDraft.unequip(itemName);
-        },
-      }}
-      actions={actionList}
-      renderActions={({ onClose }) => (
-        <ActionsDialog
-          actions={actionList}
-          loading={actions.isPending}
-          error={actions.isError ? describeApiError(actions.error) : null}
-          onClose={onClose}
-        />
-      )}
-      draft={draftStore.draft}
-      planMove={draftStore.planMove}
-      planPickup={draftStore.planPickup}
-      planAnnounce={draftStore.planAnnounce}
-      dialogues={{
-        plan: draftStore.planDialogue,
-        unplan: draftStore.unplanDialogue,
-        retarget: draftStore.retargetDialogues,
-        unplanAt: draftStore.unplanDialoguesAt,
-      }}
-      addIdentity={(target, name) => void addIdentity(target, name)}
-      roster={roster.data}
-      revealNames={revealNames}
-      revealStageNames={revealStageNames}
-      npcFullInfo={npcFullInfo}
-      showOrderProjectionOnMap={orderProjectionOnMap}
-      events={eventFeed}
-      discardDraft={() => {
-        draftStore.reset();
-        void wearDraft.abandon();
-      }}
-      notice={notice}
-    />
+    <>
+      <StagePage
+        view={view}
+        order={order.data ?? null}
+        play={{ pending: play.pending, onStep: play.step }}
+        renderHistory={({ slug: gameSlug, onClose }) => (
+          <HistoryDialog
+            slug={gameSlug}
+            view={view}
+            roster={roster.data}
+            revealNames={revealNames}
+            onClose={onClose}
+          />
+        )}
+        renderSaves={({ onClose }) => (
+          <SavesContainer slug={slug} gameName={view.game.name} onClose={onClose} />
+        )}
+        equipment={{
+          pending: wearDraft.pending,
+          changed: wearDraft.changed,
+          error: wearDraft.error,
+          onDismissError: wearDraft.onDismissError,
+          allowed: wearAllowed,
+          // 一次点击一条草稿命令：服务器算完预览再回来，界面等真结果。
+          onEquip: async (itemName) => {
+            await wearDraft.equip(itemName);
+          },
+          onUnequip: async (itemName) => {
+            await wearDraft.unequip(itemName);
+          },
+        }}
+        actions={actionList}
+        renderActions={({ onClose }) => (
+          <ActionsDialog
+            actions={actionList}
+            loading={actions.isPending}
+            error={actions.isError ? describeApiError(actions.error) : null}
+            onClose={onClose}
+          />
+        )}
+        draft={draftStore.draft}
+        planMove={draftStore.planMove}
+        planPickup={draftStore.planPickup}
+        planAnnounce={draftStore.planAnnounce}
+        dialogues={{
+          plan: draftStore.planDialogue,
+          unplan: draftStore.unplanDialogue,
+          retarget: draftStore.retargetDialogues,
+          unplanAt: draftStore.unplanDialoguesAt,
+        }}
+        addIdentity={(target, name) => void addIdentity(target, name)}
+        roster={roster.data}
+        revealNames={revealNames}
+        revealStageNames={revealStageNames}
+        npcFullInfo={npcFullInfo}
+        showOrderProjectionOnMap={orderProjectionOnMap}
+        events={eventFeed}
+        discardDraft={() => {
+          draftStore.reset();
+          void wearDraft.abandon();
+        }}
+        notice={notice}
+      />
+      {running === null ? null : <TurnRunningDialog progress={describeProgress(running)} />}
+    </>
   );
 }
