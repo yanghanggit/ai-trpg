@@ -41,7 +41,6 @@ export default function TurnRunningDialog({ progress }: { progress: string }) {
         <p className="busy-dialog__progress" role="status" aria-live="polite">
           {progress}
         </p>
-        <p className="busy-dialog__hint">完成后会自动刷新</p>
       </div>
     </dialog>
   );
