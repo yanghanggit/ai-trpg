@@ -7,7 +7,7 @@ import LoginPage from "./LoginPage";
 import NewGamePage from "./NewGamePage";
 import type { EntryGameSummary, EntrySnapshot, RestoreSnapshotRequest } from "./types";
 
-const identity = { username: "developer", displayName: "开发者" };
+const identity = { username: "player", displayName: "玩家" };
 
 const game: EntryGameSummary = {
   slug: "broken-bridge-inn",
@@ -32,12 +32,12 @@ describe("入口各层", () => {
     const onSubmit = vi.fn(async () => undefined);
     render(<LoginPage data={{ hint: "测试提示" }} onSubmit={onSubmit} />);
 
-    fireEvent.change(screen.getByLabelText("用户名"), { target: { value: " developer " } });
+    fireEvent.change(screen.getByLabelText("用户名"), { target: { value: " player " } });
     fireEvent.change(screen.getByLabelText("口令"), { target: { value: "123" } });
     fireEvent.click(screen.getByRole("button", { name: "登录" }));
 
     expect(await screen.findByRole("button", { name: "登录" })).toBeEnabled();
-    expect(onSubmit).toHaveBeenCalledWith({ username: "developer", password: "123" });
+    expect(onSubmit).toHaveBeenCalledWith({ username: "player", password: "123" });
     expect(screen.getByText("测试提示")).toBeInTheDocument();
   });
 
@@ -51,7 +51,7 @@ describe("入口各层", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("用户名"), { target: { value: "developer" } });
+    fireEvent.change(screen.getByLabelText("用户名"), { target: { value: "player" } });
     fireEvent.change(screen.getByLabelText("口令"), { target: { value: "bad" } });
     fireEvent.click(screen.getByRole("button", { name: "登录" }));
 
@@ -68,7 +68,7 @@ describe("入口各层", () => {
     };
     render(<LobbyPage identity={identity} {...handlers} />);
 
-    expect(screen.getByText("developer（开发者）")).toBeInTheDocument();
+    expect(screen.getByText("player（玩家）")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /开始新游戏/ }));
     fireEvent.click(screen.getByRole("button", { name: /继续游戏/ }));
     fireEvent.click(screen.getByRole("button", { name: /读取旧存档/ }));

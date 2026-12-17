@@ -8,7 +8,7 @@ import type {
   NewGamePageData,
 } from "../../pages/entry/types";
 
-const identity = { username: "developer", displayName: "开发者" };
+const identity = { username: "player", displayName: "玩家" };
 
 const packs = [
   "dark-fantasy:broken-bridge-inn",
@@ -57,9 +57,9 @@ const snapshots: EntrySnapshot[] = [
 ];
 
 export const loginFixtures = {
-  ready: { hint: "开发期账号：developer / admin / player，口令 123" },
-  loginError: { hint: "开发期账号：developer / admin / player，口令 123" },
-  loginPending: { hint: "开发期账号：developer / admin / player，口令 123" },
+  ready: { hint: "开发期账号：player，口令 123" },
+  loginError: { hint: "开发期账号：player，口令 123" },
+  loginPending: { hint: "开发期账号：player，口令 123" },
 } satisfies Record<string, LoginPageData>;
 
 export const lobbyFixtures = {

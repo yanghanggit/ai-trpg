@@ -166,7 +166,7 @@ describe("mock 目录", () => {
 
     const auth = findEntry("entry-auth");
     const authView = render(<MemoryRouter>{auth.renderFixture("ready")}</MemoryRouter>);
-    fireEvent.change(screen.getByLabelText("用户名"), { target: { value: "developer" } });
+    fireEvent.change(screen.getByLabelText("用户名"), { target: { value: "player" } });
     fireEvent.change(screen.getByLabelText("口令"), { target: { value: "123" } });
     fireEvent.click(screen.getByRole("button", { name: "登录" }));
     expect(screen.getByRole("heading", { name: "身份确认" })).toBeInTheDocument();

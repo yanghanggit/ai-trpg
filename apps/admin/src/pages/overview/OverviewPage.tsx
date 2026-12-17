@@ -29,7 +29,7 @@ export default function OverviewPage({
       <section className="panel">
         <h2>
           身份
-          <Hint text="后台用 admin 会话自动登录；服务端另有 developer（默认开发）与 player 两个普通账号。admin 能看全库与机器级读数，其它账号只看自己名下的局。" />
+          <Hint text="后台用 admin 会话自动登录；服务端另有 developer（CLI 默认）与 player（web 玩家）两个普通账号。admin 能看全库与机器级读数，其它账号只看自己名下的局。" />
         </h2>
         <dl className="facts">
           <div>

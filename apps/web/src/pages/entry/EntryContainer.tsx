@@ -62,12 +62,7 @@ export default function EntryContainer() {
   }
 
   if (identity === null) {
-    return (
-      <LoginPage
-        data={{ hint: "开发期账号：developer / admin / player，口令 123" }}
-        onSubmit={handleLogin}
-      />
-    );
+    return <LoginPage data={{ hint: "开发期账号：player，口令 123" }} onSubmit={handleLogin} />;
   }
 
   if (screen === "new") {

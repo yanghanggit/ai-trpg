@@ -46,7 +46,7 @@ export const DEFAULT_ADMIN_PORT = 5375;
 /**
  * 开发期账号名与默认口令。
  *
- * `admin` 是运维；`developer` 是 web / CLI 的默认开发身份；`player` 是额外普通玩家账号。
+ * `admin` 是运维；`developer` 是 CLI 的默认开发身份；`player` 是 web（含 mock）的普通玩家账号。
  * 三个种子用户共用默认口令；名字必须两端一致，`.env` 可覆盖。
  */
 export const DEFAULT_ADMIN_USERNAME = "admin";

@@ -79,13 +79,13 @@ beforeEach(async () => {
         new Response(
           JSON.stringify({
             token: "stream-token",
-            user: { id: "u1", username: "developer", displayName: "开发者" },
+            user: { id: "u1", username: "player", displayName: "玩家" },
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
     ),
   );
-  await login({ username: "developer", password: "123" });
+  await login({ username: "player", password: "123" });
 });
 
 afterEach(() => {
