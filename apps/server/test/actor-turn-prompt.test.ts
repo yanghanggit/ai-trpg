@@ -127,6 +127,13 @@ describe("actor 任务提示词", () => {
     expect(renderHints(stubContext({ allowed: ["brawl"] }))).toContain("近战只能用 brawl");
   });
 
+  it("有对话动作时提醒性格与禁忌按处境触发", () => {
+    expect(renderHints(stubContext({ allowed: ["say"] }))).toContain(
+      "性格、禁忌与秘密按处境触发，不主动展示设定",
+    );
+    expect(renderHints(stubContext({ allowed: ["wait"] }))).not.toContain("性格、禁忌与秘密");
+  });
+
   it("名单里还有编号时才提醒起名", () => {
     expect(renderHints(stubContext({ targets: ["守墓人"] }))).not.toContain("recognize_identity");
     expect(renderHints(stubContext({ targets: ["守墓人", "#7"] }))).toContain("recognize_identity");
@@ -193,6 +200,8 @@ describe("工具描述承接的单工具契约", () => {
         properties?: Record<string, { description?: string }>;
       };
       expect(parameters.properties?.message?.description).toContain("多句写在同一段里");
+      expect(parameters.properties?.message?.description).toContain("自然口语");
+      expect(parameters.properties?.message?.description).toContain("不写动作、心理、旁白");
     }
   });
 

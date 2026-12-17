@@ -1,4 +1,4 @@
-import { ACTION_TOOL_NAMES } from "../../actions";
+import { ACTION_TOOL_NAMES, isDialogueKind } from "../../actions";
 import { isHandleRef } from "../../kernel/addressing";
 import type { ActorTurnContext } from "./context";
 import { ACTOR_TOOL_NAMES } from "./tool-names";
@@ -25,6 +25,13 @@ type Hint = (context: ActorTurnContext) => string;
 function attackKinds(context: ActorTurnContext): readonly ("strike" | "cleave")[] {
   return (["strike", "cleave"] as const).filter((kind) => context.allowed.includes(kind));
 }
+
+const dialogueHint: Hint = (context) => {
+  if (!context.allowed.some(isDialogueKind)) {
+    return "";
+  }
+  return "性格、禁忌与秘密按处境触发，不主动展示设定。";
+};
 
 const knowledgeHint: Hint = () => {
   const query = ACTOR_TOOL_NAMES.query;
@@ -77,6 +84,7 @@ const inspectHint: Hint = (context) => {
 const HINTS: readonly Hint[] = [
   knowledgeHint,
   identityHint,
+  dialogueHint,
   unarmedHint,
   inspectHint,
   movementHint,

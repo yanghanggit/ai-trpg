@@ -22,7 +22,7 @@ export function buildAnnounceTool(): ToolDefinition {
           message: {
             type: "string",
             description:
-              "你要说出的整段内容；这一回合想说的多句写在同一段里，不要拆成多次 announce",
+              "公开说出的整段台词：自然口语，不写动作、心理、旁白，少用比喻、格言；多句写在同一段里，不拆成多次 announce",
           },
         },
         required: ["message"],
