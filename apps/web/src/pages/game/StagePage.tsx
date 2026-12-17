@@ -6,7 +6,7 @@ import { useEventQueue } from "../../features/events/useEventQueue";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
-import { trueNamesIn } from "../../features/games/useStageRoster";
+import { type StageTrueNameOf, trueNamesIn } from "../../features/games/useStageRoster";
 import type { PlayerAction } from "../../features/turns/api";
 import { describeStep } from "../../features/turns/stepWords";
 import {
@@ -86,6 +86,7 @@ export default function StagePage({
   discardDraft,
   roster,
   revealNames = false,
+  revealStageNames = false,
   npcFullInfo = false,
   showOrderProjectionOnMap = false,
   events,
@@ -100,6 +101,10 @@ export default function StagePage({
   const trueNames = useMemo(
     () => (revealNames ? trueNamesIn(roster, view.stage.id) : null),
     [revealNames, roster, view.stage.id],
+  );
+  const trueStageNameOf = useMemo<StageTrueNameOf | null>(
+    () => (revealStageNames ? (trueNamesIn(roster, view.stage.id)?.ofStage ?? null) : null),
+    [revealStageNames, roster, view.stage.id],
   );
   const { sheets, topSheet, layerDetailOpen, open, close, replaceWith, openLayer, openHandCard } =
     useSheets();
@@ -247,7 +252,7 @@ export default function StagePage({
   /** 直接认知不占回合，什么时候都可以写。 */
   const renameBlocked = null;
 
-  const plan = describePlan(draft, { wearChanged });
+  const plan = describePlan(draft, { wearChanged, trueStageNameOf });
   const moveBlocked =
     planMove === undefined ||
     offTurnNote !== null ||
@@ -493,6 +498,7 @@ export default function StagePage({
           {canvasView === "map" ? (
             <MapCanvas
               view={view}
+              trueStageNameOf={trueStageNameOf}
               onOpenStage={() => setCanvasView("stage")}
               onOpenExit={(node) => open({ kind: "exit", node })}
             />
@@ -500,6 +506,7 @@ export default function StagePage({
             <StageCanvas
               view={view}
               trueNames={trueNames}
+              trueStageNameOf={trueStageNameOf}
               slots={stageLayout.slots}
               anchorSlots={stageLayout.anchorSlots}
               pan={stagePan}
@@ -653,6 +660,7 @@ export default function StagePage({
             renderSaves={renderSaves}
             addIdentity={addIdentity}
             trueNames={trueNames}
+            stageTrueNameOf={trueStageNameOf}
             npcFullInfo={npcFullInfo}
           />
         </section>

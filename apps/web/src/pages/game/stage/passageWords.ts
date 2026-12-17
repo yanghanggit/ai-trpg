@@ -8,9 +8,12 @@ type Passage = GameView["stage"]["anchors"][number]["passages"][number];
  * 画布上的卡片、锚点浮窗与地图说的都是同一件事，所以措辞只在这里改一次。
  * 攒下的那一趟怎么说在 `features/turns/turnWords.ts`。
  */
-export function passageTarget(passage: Pick<Passage, "name" | "ref">): string {
-  // 名字只去过那头才有；没去过就写编号，与出口、走过的舞台同一套写法。
-  return passage.name ?? passage.ref;
+export function passageTarget(
+  passage: Pick<Passage, "name" | "ref">,
+  trueName: string | null = null,
+): string {
+  // 名字只去过那头才有；调试真名由调用方补，关着写编号。
+  return passage.name ?? trueName ?? passage.ref;
 }
 
 export function passageState(passage: Pick<Passage, "passage">): string {

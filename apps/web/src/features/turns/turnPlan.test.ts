@@ -208,6 +208,25 @@ describe("describePlan", () => {
     expect(plan.parts).toEqual(["等待"]);
   });
 
+  it("没去过的舞台在调试真名下显示真名，提交体仍只认 stageId", () => {
+    const move = moveTo({
+      anchorKey: "wall-gap",
+      stageId: "st3",
+      anchorLabel: "石缝",
+      name: null,
+      ref: "#5",
+    });
+    const draft = draftWith({ move });
+    const plan = describePlan(draft, {
+      trueStageNameOf: (stageId) => (stageId === "st3" ? "封尸窖" : null),
+    });
+    expect(plan.parts).toEqual(["去 封尸窖"]);
+    expect(plan.hint).toContain("走到封尸窖");
+    expect(toRequest(draft)).toEqual({
+      actions: [{ kind: "move", to: "st3", fromAnchor: "石缝" }],
+    });
+  });
+
   it("换装草稿有净变化：键上先写换装，对话跟着同一回合走", () => {
     const draft = planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "别上楼" });
     const plan = describePlan(draft, { wearChanged: true });

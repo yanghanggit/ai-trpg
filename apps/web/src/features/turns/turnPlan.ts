@@ -1,5 +1,6 @@
 /** 草稿读数与请求体；换装净差量由服务器在确认时并入。 */
 
+import type { StageTrueNameOf } from "../games/useStageRoster";
 import type { PlayerAction } from "./api";
 import type { DraftAction, TurnDraft } from "./turnDraft";
 import {
@@ -33,10 +34,15 @@ function submitted(entry: DraftAction): boolean {
   }
 }
 
-function partOf(entry: DraftAction): string {
+export type PlanOptions = {
+  wearChanged?: boolean;
+  trueStageNameOf?: StageTrueNameOf | null;
+};
+
+function partOf(entry: DraftAction, trueStageNameOf: StageTrueNameOf | null): string {
   switch (entry.kind) {
     case "move":
-      return moveLabel(entry.move);
+      return moveLabel(entry.move, trueStageNameOf?.(entry.move.stageId) ?? null);
     case "pickup":
       return pickupLabel(entry.pickup);
     case "announce":
@@ -46,10 +52,10 @@ function partOf(entry: DraftAction): string {
   }
 }
 
-function hintOf(entry: DraftAction): string {
+function hintOf(entry: DraftAction, trueStageNameOf: StageTrueNameOf | null): string {
   switch (entry.kind) {
     case "move":
-      return moveHint(entry.move);
+      return moveHint(entry.move, trueStageNameOf?.(entry.move.stageId) ?? null);
     case "pickup":
       return pickupHint(entry.pickup);
     case "announce":
@@ -60,14 +66,21 @@ function hintOf(entry: DraftAction): string {
 }
 
 /** 键上的字与悬停说明；换装净变化时服务器把它放在动作最前面。 */
-export function describePlan(draft: TurnDraft, options: { wearChanged?: boolean } = {}): PlanView {
+export function describePlan(draft: TurnDraft, options: PlanOptions = {}): PlanView {
   const wear = options.wearChanged === true;
+  const trueStageNameOf = options.trueStageNameOf ?? null;
   const actions = draft.actions.filter(submitted);
-  const parts = [...(wear ? ["换装"] : []), ...actions.map(partOf)];
+  const parts = [
+    ...(wear ? ["换装"] : []),
+    ...actions.map((entry) => partOf(entry, trueStageNameOf)),
+  ];
   if (parts.length === 0) {
     return { parts: ["等待"], hint: "这一回合留在原地，账照记" };
   }
-  const doing = [...(wear ? ["换好这一身"] : []), ...actions.map(hintOf)].join("；");
+  const doing = [
+    ...(wear ? ["换好这一身"] : []),
+    ...actions.map((entry) => hintOf(entry, trueStageNameOf)),
+  ].join("；");
   return { parts, hint: `${doing}，结束本回合` };
 }
 

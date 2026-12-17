@@ -15,6 +15,7 @@ import {
 import "@xyflow/react/dist/base.css";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { GameView } from "../../../features/games/useGameView";
+import type { StageTrueNameOf } from "../../../features/games/useStageRoster";
 import { knownMapOf, layoutKnownMap, type MapEdge, type MapNode } from "./mapView";
 
 /** 节点上写什么：有名字写名字，没名字就写它现在唯一的脸——编号。 */
@@ -183,6 +184,8 @@ function CenterOnOrigin() {
 
 type MapCanvasProps = {
   view: GameView;
+  /** 没去过的舞台补真名；关着时照投影写编号。 */
+  trueStageNameOf?: StageTrueNameOf | null;
   /** 点当前舞台那个点：回到舞台画布（它已经在看了）。 */
   onOpenStage: () => void;
   onOpenExit: (node: MapNode) => void;
@@ -198,8 +201,13 @@ type MapCanvasProps = {
  * 坐标不由库算：`layoutKnownMap` 给（纯函数，换屋子不重排），库只管视口与交互
  * （拖动、缩放、命中）。节点不可拖——位置稳定是这张图的需求。
  */
-export default function MapCanvas({ view, onOpenStage, onOpenExit }: MapCanvasProps) {
-  const map = useMemo(() => knownMapOf(view), [view]);
+export default function MapCanvas({
+  view,
+  trueStageNameOf = null,
+  onOpenStage,
+  onOpenExit,
+}: MapCanvasProps) {
+  const map = useMemo(() => knownMapOf(view, trueStageNameOf), [view, trueStageNameOf]);
   const positions = useMemo(() => layoutKnownMap(map), [map]);
 
   const nodes = useMemo<PlaceNode[]>(

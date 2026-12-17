@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import type { GameView } from "../../../features/games/useGameView";
-import type { TrueNames } from "../../../features/games/useStageRoster";
+import type { StageTrueNameOf, TrueNames } from "../../../features/games/useStageRoster";
 import type { DraftDialogue } from "../../../features/turns/turnDraft";
 import { actorLabel, type StageActor } from "../actors/actorLabel";
 import type { WornSlot } from "../deck/CardFoot";
@@ -116,6 +116,7 @@ export default function StageCanvas({
   onOpenAnnounce,
   onOpenDialogues,
   trueNames,
+  trueStageNameOf,
 }: {
   view: GameView;
   /** 每张角色卡此刻摆在哪（初始排布，或玩家挪过之后的排布）。 */
@@ -160,6 +161,8 @@ export default function StageCanvas({
   dialogues: readonly DraftDialogue[];
   /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
   trueNames: TrueNames | null;
+  /** 调试时用真名顶掉没去过的舞台编号；`null` 就是照投影写。 */
+  trueStageNameOf: StageTrueNameOf | null;
 }) {
   const { stage, viewer } = view;
   const layout = useMemo(() => layoutStage(stage), [stage]);
@@ -587,6 +590,7 @@ export default function StageCanvas({
               armed={armed}
               over={over}
               showSlot={showSlot}
+              trueStageNameOf={trueStageNameOf}
               onOpen={() => onOpenAnchor(anchor)}
             />
           );

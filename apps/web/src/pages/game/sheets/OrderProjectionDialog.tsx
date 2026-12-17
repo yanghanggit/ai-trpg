@@ -8,7 +8,7 @@ import {
 } from "../../../features/action-order/orderProjection";
 import type { ActionOrder } from "../../../features/action-order/useActionOrder";
 import type { GameView } from "../../../features/games/useGameView";
-import type { TrueNames } from "../../../features/games/useStageRoster";
+import type { StageTrueNameOf, TrueNames } from "../../../features/games/useStageRoster";
 import Dialog from "./Dialog";
 
 /**
@@ -19,16 +19,19 @@ export default function OrderProjectionDialog({
   view,
   surface,
   trueNames,
+  trueStageNameOf = null,
   onClose,
 }: {
   order: ActionOrder | null;
   view: GameView;
   surface: OrderSurface;
   trueNames: TrueNames | null;
+  trueStageNameOf?: StageTrueNameOf | null;
   onClose: () => void;
 }) {
   const title = surface === "stage" ? "本舞台顺位" : "世界顺位";
-  const projection = order === null ? null : projectOrder(order, view, surface, trueNames);
+  const projection =
+    order === null ? null : projectOrder(order, view, surface, trueNames, trueStageNameOf);
 
   return (
     <Dialog

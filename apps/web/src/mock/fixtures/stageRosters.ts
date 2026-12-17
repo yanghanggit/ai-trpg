@@ -27,6 +27,28 @@ const TRUE_NAMES: Record<string, Record<string, string>> = {
   },
 };
 
+/** 每个剧本的全部舞台：名字给调试开关用，不随到访遮蔽。 */
+const STAGES: Record<string, readonly { id: string; name: string }[]> = {
+  "dark-fantasy:broken-bridge-inn": [
+    { id: "st1", name: "炉厅" },
+    { id: "st2", name: "灶房" },
+    { id: "st3", name: "后院" },
+  ],
+  "dark-fantasy:bell-monastery": [
+    { id: "st-graveyard", name: "墓园" },
+    { id: "st-coffin", name: "棺材" },
+    { id: "st-cellar", name: "地窖" },
+    { id: "st-crematorium", name: "焚尸房" },
+    { id: "st-gate", name: "铁闸门" },
+  ],
+  "dark-fantasy:crow-grave": [
+    { id: "st-graveyard", name: "鸦葬岗" },
+    { id: "st-plague-cellar", name: "封尸窖" },
+    { id: "st-watchtower", name: "守夜塔" },
+    { id: "st-river-ford", name: "河谷栈道" },
+  ],
+};
+
 /** 顺位会推到、但不在这一屏舞台上的那几个人：播放键按真名写出来。 */
 const ELSEWHERE: Record<string, Record<string, StageRoster[]>> = {
   "dark-fantasy:broken-bridge-inn": {
@@ -69,8 +91,17 @@ export function stageRosterOf(pack: string, state: string): StageRoster[] {
     ...actor,
     concealed: true,
   }));
-  return [
-    { id: view.stage.id, name: view.stage.name, actors: [...visible, ...hidden] },
-    ...(ELSEWHERE[pack]?.[state] ?? []),
-  ];
+  const current: StageRoster = {
+    id: view.stage.id,
+    name: view.stage.name,
+    actors: [...visible, ...hidden],
+  };
+  const elsewhere = ELSEWHERE[pack]?.[state] ?? [];
+  const stages = STAGES[pack] ?? [{ id: view.stage.id, name: view.stage.name }];
+  return stages.map((stage) => {
+    if (stage.id === view.stage.id) {
+      return current;
+    }
+    return elsewhere.find((row) => row.id === stage.id) ?? { ...stage, actors: [] };
+  });
 }

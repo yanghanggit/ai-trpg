@@ -84,6 +84,7 @@ const roster = [
     name: "守夜塔",
     actors: [{ id: "x9", name: "守夜人", handle: "#9", concealed: false }],
   },
+  { id: "st3", name: "封尸窖", actors: [] },
 ];
 
 describe("projectOrder", () => {
@@ -130,6 +131,37 @@ describe("projectOrder", () => {
       "拾骨人伊莱",
       "收尸人卡尔",
     ]);
+  });
+
+  it("车道舞台名由舞台真名开关决定，NPC 真名不越权改舞台名", () => {
+    const order = lanesWithElsewhere();
+    const unknownLane = {
+      ...order,
+      slots: order.slots.map((slot) => (slot.laneId === "st2" ? { ...slot, laneId: "st3" } : slot)),
+      nextActors: order.nextActors.map((next) =>
+        next.laneId === "st2" ? { ...next, laneId: "st3" } : next,
+      ),
+    };
+    const names = trueNamesIn(roster, "st1");
+    const world = projectOrder(unknownLane, gameViewFixtures.active, "world");
+    const npcDebug = projectOrder(unknownLane, gameViewFixtures.active, "world", names);
+    const stageDebug = projectOrder(
+      unknownLane,
+      gameViewFixtures.active,
+      "world",
+      null,
+      names?.ofStage ?? null,
+    );
+    if (
+      world.strategy !== "lanes" ||
+      npcDebug.strategy !== "lanes" ||
+      stageDebug.strategy !== "lanes"
+    ) {
+      throw new Error("期望车道投影");
+    }
+    expect(world.branches[1]?.name).toBe("#5");
+    expect(npcDebug.branches[1]?.name).toBe("#5");
+    expect(stageDebug.branches[1]?.name).toBe("封尸窖");
   });
 
   it("世界里的 lanes 是整棵树：舞台名按已知给，调试真名也能顶", () => {

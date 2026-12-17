@@ -1,11 +1,11 @@
 import type { GameView } from "../games/useGameView";
-import type { TrueNames } from "../games/useStageRoster";
+import type { StageTrueNameOf, TrueNames } from "../games/useStageRoster";
 import { nameIn } from "../turns/stepWords";
 import type { ActionOrder } from "./useActionOrder";
 
 /**
  * 把顺位投影到当前观看面：舞台展开本舞台，世界展开整条线或整棵树。
- * `line` 在舞台视图给别处节点保留占位；名字走 `nameIn`，调试真名由 `trueNames` 给。
+ * `line` 在舞台视图给别处节点保留占位；角色名走 `nameIn` 与 `trueNames`，舞台名走 `trueStageNameOf`。
  */
 
 export type OrderSurface = "stage" | "world";
@@ -101,12 +101,15 @@ function entriesOf(
   });
 }
 
-function stageLabelOf(laneId: string, view: GameView, trueNames: TrueNames | null): string {
+function stageLabelOf(
+  laneId: string,
+  view: GameView,
+  trueStageNameOf: StageTrueNameOf | null,
+): string {
   if (laneId === view.stage.id) {
     return view.stage.name;
   }
-  // `stage-map` 是全世界的名单，打开调试真名时舞台名也取它。
-  const trueName = trueNames?.ofStage(laneId) ?? null;
+  const trueName = trueStageNameOf?.(laneId) ?? null;
   if (trueName !== null) {
     return trueName;
   }
@@ -137,6 +140,7 @@ export function projectOrder(
   view: GameView,
   surface: OrderSurface,
   trueNames: TrueNames | null = null,
+  trueStageNameOf: StageTrueNameOf | null = null,
 ): OrderProjection {
   const nextIds = new Set(order.nextActors.map((next) => next.actorId));
 
@@ -161,7 +165,7 @@ export function projectOrder(
     surface,
     branches: lanes.map((lane) => ({
       laneId: lane.laneId,
-      name: stageLabelOf(lane.laneId, view, trueNames),
+      name: stageLabelOf(lane.laneId, view, trueStageNameOf),
       current: lane.laneId === view.stage.id,
       entries: entriesOf(lane.slots, view, nextIds, trueNames, false),
     })),

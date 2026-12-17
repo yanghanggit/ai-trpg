@@ -52,6 +52,8 @@ export type StagePageProps = {
   roster?: readonly StageRoster[];
   /** 用名单里的真名替换称呼。 */
   revealNames?: boolean;
+  /** 用名单里的真名替换没去过的舞台编号。 */
+  revealStageNames?: boolean;
   /** NPC 的角色详情按主角的粒度画读数。 */
   npcFullInfo?: boolean;
   /** 世界地图是否也显示「行动顺位」；舞台上的入口始终在。 */

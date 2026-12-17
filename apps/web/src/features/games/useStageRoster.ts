@@ -5,6 +5,9 @@ import { api } from "../../api/client";
 /** 一个舞台的在场名单（`GameStageMap.stages`）：id、真名、编号与隐匿，是世界状态。 */
 export type StageRoster = components["schemas"]["GameStageMap"]["stages"][number];
 
+/** 查一个舞台的真名；名单没读到或查不到时给 null。 */
+export type StageTrueNameOf = (stageId: string) => string | null;
+
 /** 真名的几种查法：本舞台、全名单、按编号、按舞台 id。 */
 export type TrueNames = {
   /** 本舞台的 actorId。 */

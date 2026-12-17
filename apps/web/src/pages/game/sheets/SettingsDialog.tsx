@@ -5,14 +5,19 @@ import {
   useOrderProjectionOnMap,
 } from "../../../features/viewer/useOrderProjectionOnMap";
 import { setRevealNames, useRevealNames } from "../../../features/viewer/useRevealNames";
+import {
+  setRevealStageNames,
+  useRevealStageNames,
+} from "../../../features/viewer/useRevealStageNames";
 import Dialog from "./Dialog";
 
 /**
- * 系统设置：四条本地开关，都存浏览器本地偏好，默认关。
+ * 系统设置：五条本地开关，都存浏览器本地偏好，默认关。
  */
 export default function SettingsDialog({ onClose }: { onClose: () => void }) {
   const debugDetails = useDebugDetails();
   const revealNames = useRevealNames();
+  const revealStageNames = useRevealStageNames();
   const orderProjectionOnMap = useOrderProjectionOnMap();
   const npcFullInfo = useNpcFullInfo();
 
@@ -30,6 +35,12 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
           onChange={setRevealNames}
           label="显示 NPC 真名"
           note="记录、卡面与 NPC 面板改用世界里的真名；没有真名的照旧写称呼。"
+        />
+        <Toggle
+          checked={revealStageNames}
+          onChange={setRevealStageNames}
+          label="显示没去过的舞台真名"
+          note="通道口、移动计划、世界地图与行动顺位改用世界里的舞台名；没去过的也写真名，关着只写 #编号。"
         />
         <Toggle
           checked={orderProjectionOnMap}

@@ -1,5 +1,6 @@
 import { ArrowUpRight, Ban, Lock } from "lucide-react";
 import type { GameView } from "../../../features/games/useGameView";
+import type { StageTrueNameOf } from "../../../features/games/useStageRoster";
 import { passageState, passageTarget } from "./passageWords";
 import type { PlannedMove, StagePoint } from "./stageView";
 
@@ -17,6 +18,7 @@ export default function PassageAnchor({
   armed,
   over,
   showSlot,
+  trueStageNameOf = null,
   onOpen,
 }: {
   anchor: Anchor;
@@ -28,6 +30,8 @@ export default function PassageAnchor({
   over: boolean;
   /** 拖着自己的卡且能攒计划：槽沿提示落点。 */
   showSlot: boolean;
+  /** 没去过的舞台补真名；关着时照投影写编号。 */
+  trueStageNameOf?: StageTrueNameOf | null;
   onOpen: () => void;
 }) {
   const open = anchor.passages.some((passage) => passage.passage === "open");
@@ -47,11 +51,15 @@ export default function PassageAnchor({
     .filter(Boolean)
     .join(" ");
 
+  const targetOf = (passage: Anchor["passages"][number]) =>
+    passageTarget(passage, trueStageNameOf?.(passage.stageId) ?? null);
+  const armedTarget =
+    armed === null ? null : (armed.name ?? trueStageNameOf?.(armed.stageId) ?? armed.ref);
   const meta =
     armed !== null
       ? `从${armed.anchorLabel}`
       : ways.length === 1 && ways[0] !== undefined
-        ? `${passageTarget(ways[0])} · ${passageState(ways[0])}`
+        ? `${targetOf(ways[0])} · ${passageState(ways[0])}`
         : `${ways.length} 条通路`;
 
   return (
@@ -60,7 +68,7 @@ export default function PassageAnchor({
       className={classes}
       style={placeOf(point)}
       aria-label={`联通点 ${anchor.label} · ${ways
-        .map((passage) => `通往 ${passageTarget(passage)} · ${passageState(passage)}`)
+        .map((passage) => `通往 ${targetOf(passage)} · ${passageState(passage)}`)
         .join("，")}${armed === null ? "" : " · 待出发"}`}
       onClick={onOpen}
     >
@@ -72,7 +80,7 @@ export default function PassageAnchor({
           <Ban className="passage-anchor__mark" />
         )}
         <span className="passage-anchor__name">
-          {armed === null ? anchor.label : `去 ${armed.name ?? armed.ref}`}
+          {armed === null ? anchor.label : `去 ${armedTarget}`}
         </span>
         <span className="passage-anchor__meta">{meta}</span>
       </span>

@@ -94,6 +94,25 @@ describe("StagePage：顺位投影", () => {
     expect(within(worldDialog).getByText("守夜人")).toBeInTheDocument();
   });
 
+  it("舞台真名开关打开后，世界顺位里没去过的车道写世界里的真名", () => {
+    const order = orderWithLanes(baseOrder(), [
+      { actorId: "a1", laneId: "st1" },
+      { actorId: "a2", laneId: "st1" },
+      { actorId: "x9", laneId: "st3" },
+    ]);
+    renderGame("active", {
+      order,
+      roster: [...roster, { id: "st3", name: "封尸窖", actors: [] }],
+      revealStageNames: true,
+      showOrderProjectionOnMap: true,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
+    fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
+    const dialog = screen.getByRole("dialog", { name: "世界顺位" });
+    expect(within(dialog).getByRole("region", { name: "车道 封尸窖" })).toBeInTheDocument();
+  });
+
   it("舞台的 lanes 只画本车道；世界地图的 lanes 是整棵树", () => {
     const order = orderWithLanes(baseOrder(), [
       { actorId: "a1", laneId: "st1" },

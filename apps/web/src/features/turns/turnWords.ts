@@ -5,9 +5,9 @@ import type { DraftDialogue, DraftMove, DraftPickup } from "./turnDraft";
  * 这里说「去哪儿」。
  */
 
-/** 目的地，不是卡槽；那头还没名字时就写编号。 */
-export function moveLabel(move: DraftMove): string {
-  return `去 ${move.name ?? move.ref}`;
+/** 目的地，不是卡槽；那头还没名字时就写编号，调试真名由调用方给。 */
+export function moveLabel(move: DraftMove, trueName: string | null = null): string {
+  return `去 ${move.name ?? trueName ?? move.ref}`;
 }
 
 /** 从哪扇门出去（键上的第二段）。 */
@@ -16,8 +16,8 @@ export function moveRoute(move: DraftMove): string {
 }
 
 /** 悬停说明：同一件事。收本回合的那一句由 `describePlan` 统一加在末尾。 */
-export function moveHint(move: DraftMove): string {
-  return `${moveRoute(move)}，走到${move.name ?? move.ref}`;
+export function moveHint(move: DraftMove, trueName: string | null = null): string {
+  return `${moveRoute(move)}，走到${move.name ?? trueName ?? move.ref}`;
 }
 
 /** 拾起哪一件：键上的那一段。 */

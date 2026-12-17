@@ -1,4 +1,5 @@
 import type { GameView } from "../../../features/games/useGameView";
+import type { StageTrueNameOf } from "../../../features/games/useStageRoster";
 
 /**
  * 玩家已知的那张世界地图：从观看者投影组装，不查上帝视角。
@@ -6,14 +7,14 @@ import type { GameView } from "../../../features/games/useGameView";
  * 它画的是「世界的连通」而不是「我旁边的门」：去过的地方之间，站在任何一头看过的
  * 通路都在图上，画成边。哪一格是我现在所在，只是高亮，不影响图。
  *
- * 没去过的地方也在图上——它们本来就客观存在——但只有一个地址（`#4`）：名字与人
- * 数都还没到知道的时候。
+ * 没去过的地方也在图上——它们本来就客观存在——默认只有一个地址（`#4`）：名字与人数
+ * 都还没到知道的时候；调试真名由 `trueStageNameOf` 补。
  */
 export type MapNodeKind = "current" | "visited" | "unknown";
 
 export type MapNode = {
   id: string;
-  /** 名字只有去过的地方才有；没去过的只有一个地址。 */
+  /** 名字只有去过的地方才有；调试真名由调用方补。 */
   name: string | null;
   kind: MapNodeKind;
   /** 地址（`#4`），永远在。 */
@@ -85,8 +86,11 @@ export function edgePairsOf(passages: readonly MapPassage[]): MapEdge[] {
   });
 }
 
-/** 一局在玩家眼里已知的那部分世界。 */
-export function knownMapOf(view: GameView): KnownMap {
+/** 一局在玩家眼里已知的那部分世界；`trueStageNameOf` 给没去过的舞台补调试真名。 */
+export function knownMapOf(
+  view: GameView,
+  trueStageNameOf: StageTrueNameOf | null = null,
+): KnownMap {
   const currentId = view.stage.id;
   const edges = edgePairsOf(view.knownWorld.passages);
   let visitIndex = 0;
@@ -102,7 +106,7 @@ export function knownMapOf(view: GameView): KnownMap {
       ) ?? null;
     return {
       id: place.stageId,
-      name: place.name,
+      name: place.name ?? trueStageNameOf?.(place.stageId) ?? null,
       kind,
       ref: place.ref,
       headcount: place.headcount,

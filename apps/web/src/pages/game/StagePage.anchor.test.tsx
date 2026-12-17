@@ -4,6 +4,12 @@ import { gameViewFixtures } from "../../test/gameViews";
 import { chooseFromMenu, openMap, openTray, renderGame } from "../../test/stagePage";
 import AnchorPanel from "./panels/AnchorPanel";
 
+const roster = [
+  { id: "st1", name: "鸦葬岗", actors: [] },
+  { id: "st2", name: "守夜塔", actors: [] },
+  { id: "st3", name: "封尸窖", actors: [] },
+];
+
 describe("StagePage：交互点与出口", () => {
   it("「称呼」浮窗是一张账本：一行一个签名，编号 + 我叫他什么 + 形态", () => {
     renderGame();
@@ -148,6 +154,31 @@ describe("StagePage：交互点与出口", () => {
     expect(screen.getByText("通往 #5 · 封着")).toBeInTheDocument();
     // 门不承载道具：浮窗里不说「上面没东西」，那句话只属于空着的交互点。
     expect(screen.queryByText("上面没东西。")).not.toBeInTheDocument();
+  });
+
+  it("没去过的舞台真名：开关关着写编号，打开后通道口、浮窗与世界地图写真名", () => {
+    const { unmount } = renderGame("active", { roster });
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    expect(within(canvas).getByRole("button", { name: /联通点\s*石缝/ })).toHaveTextContent(
+      "#5 · 封着",
+    );
+    unmount();
+
+    renderGame("active", { roster, revealStageNames: true });
+    const debugCanvas = screen.getByRole("region", { name: "当前舞台" });
+    const gap = within(debugCanvas).getByRole("button", { name: /联通点\s*石缝/ });
+    expect(gap).toHaveTextContent("封尸窖 · 封着");
+    expect(gap).toHaveAccessibleName(/通往 封尸窖 · 封着/);
+
+    fireEvent.click(gap);
+    const sheet = screen.getByRole("dialog", { name: "石缝" });
+    expect(sheet).toHaveTextContent("通往 封尸窖 · 封着");
+
+    const map = openMap();
+    fireEvent.click(within(map).getByRole("button", { name: /通路\s*封尸窖/ }));
+    const exit = screen.getByRole("dialog", { name: "封尸窖" });
+    expect(exit).toHaveTextContent("地名");
+    expect(exit).toHaveTextContent("封尸窖");
   });
 
   it("封着的出口照画，但点开标成过不去", () => {

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { setRevealNames } from "../features/viewer/useRevealNames";
+import { setRevealStageNames } from "../features/viewer/useRevealStageNames";
 import { layoutStage } from "../pages/game/stage/stageView";
 import { pages } from "../pages/registry";
 import { gameActions } from "./fixtures/actions";
@@ -12,6 +13,7 @@ import { mockPages } from "./mockPages";
 // 真名开关是浏览器本地偏好：一个用例打开它，不该漏到下一个。
 afterEach(() => {
   setRevealNames(false);
+  setRevealStageNames(false);
 });
 
 /** 目录里演局内的一屏：一个剧本一页。 */
@@ -595,6 +597,20 @@ describe("mock 目录", () => {
 
     // 灶房与后院那两个没起过称呼：名单里有真名，键上就不写 `??`。
     expect(document.querySelector(".play-fab")?.textContent).toContain("温娜 行动");
+  });
+
+  it("舞台真名开关：通道口从编号改为世界里的舞台真名", () => {
+    render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
+
+    const kitchenDoor = screen.getByRole("button", { name: /联通点\s*灶房门/ });
+    expect(kitchenDoor).toHaveTextContent("#5 · 通着");
+
+    chooseFromMenu("系统设置");
+    const settings = screen.getByRole("dialog", { name: "系统设置" });
+    fireEvent.click(within(settings).getByRole("checkbox", { name: /显示没去过的舞台真名/ }));
+    fireEvent.click(within(settings).getByRole("button", { name: "关闭" }));
+
+    expect(kitchenDoor).toHaveTextContent("灶房 · 通着");
   });
 
   it("真名开关：播放键写别处那两个人，不再合并成 ?? ×2", () => {

@@ -13,6 +13,7 @@ import { useTurnPlay } from "../../features/turns/useTurnPlay";
 import { useNpcFullInfo } from "../../features/viewer/useNpcFullInfo";
 import { useOrderProjectionOnMap } from "../../features/viewer/useOrderProjectionOnMap";
 import { useRevealNames } from "../../features/viewer/useRevealNames";
+import { useRevealStageNames } from "../../features/viewer/useRevealStageNames";
 import { useWearDraft } from "../../features/wear/useWearDraft";
 import HistoryDialog from "./history/HistoryDialog";
 import SavesContainer from "./SavesContainer";
@@ -35,6 +36,7 @@ export default function GameContainer({ slug }: { slug: string }) {
   const order = useEnsureActionOrder(slug, game.data?.game.status === "active");
   const roster = useStageRoster(slug);
   const revealNames = useRevealNames();
+  const revealStageNames = useRevealStageNames();
   const npcFullInfo = useNpcFullInfo();
   const orderProjectionOnMap = useOrderProjectionOnMap();
   const viewer = game.data?.viewer;
@@ -222,6 +224,7 @@ export default function GameContainer({ slug }: { slug: string }) {
       addIdentity={(target, name) => void addIdentity(target, name)}
       roster={roster.data}
       revealNames={revealNames}
+      revealStageNames={revealStageNames}
       npcFullInfo={npcFullInfo}
       showOrderProjectionOnMap={orderProjectionOnMap}
       events={eventFeed}

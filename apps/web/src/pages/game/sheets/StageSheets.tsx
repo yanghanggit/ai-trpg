@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import type { ActionOrder } from "../../../features/action-order/useActionOrder";
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
-import type { TrueNames } from "../../../features/games/useStageRoster";
+import type { StageTrueNameOf, TrueNames } from "../../../features/games/useStageRoster";
 import type { DraftDialogue } from "../../../features/turns/turnDraft";
 import { actorLabel } from "../actors/actorLabel";
 import NpcActorDetail from "../actors/NpcActorDetail";
@@ -73,6 +73,8 @@ export type StageSheetsProps = {
   addIdentity?: (target: string, name: string) => void | Promise<void>;
   /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
   trueNames?: TrueNames | null;
+  /** 调试时用真名顶掉没去过的舞台编号；`null` 就是照投影写。 */
+  stageTrueNameOf?: StageTrueNameOf | null;
   /** NPC 的角色详情按主角的粒度画读数。 */
   npcFullInfo?: boolean;
 };
@@ -99,6 +101,7 @@ export default function StageSheets({
   renderHistory,
   addIdentity,
   trueNames = null,
+  stageTrueNameOf = null,
   npcFullInfo = false,
 }: StageSheetsProps) {
   const { stage, viewer } = view;
@@ -273,6 +276,7 @@ export default function StageSheets({
             view={view}
             surface={opened.surface}
             trueNames={trueNames}
+            trueStageNameOf={stageTrueNameOf}
             onClose={onClose}
           />
         );
@@ -287,7 +291,9 @@ export default function StageSheets({
       case "stage":
         return <StagePanel stage={view.stage} onClose={onClose} />;
       case "anchor":
-        return <AnchorPanel anchor={opened.anchor} onClose={onClose} />;
+        return (
+          <AnchorPanel anchor={opened.anchor} trueStageNameOf={stageTrueNameOf} onClose={onClose} />
+        );
       case "exit":
         return (
           <Dialog title={opened.node.name ?? opened.node.ref} onClose={onClose}>

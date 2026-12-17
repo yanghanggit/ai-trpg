@@ -6,6 +6,7 @@ import { buildEventContext } from "../features/events/eventContext";
 import { setDebugDetails } from "../features/viewer/useDebugDetails";
 import { setNpcFullInfo } from "../features/viewer/useNpcFullInfo";
 import { setRevealNames } from "../features/viewer/useRevealNames";
+import { setRevealStageNames } from "../features/viewer/useRevealStageNames";
 import { gameOrders } from "../mock/fixtures/game";
 import HistoryDrawer from "../pages/game/history/HistoryDrawer";
 import StagePage from "../pages/game/StagePage";
@@ -118,6 +119,7 @@ export function renderGame(
     actions,
     roster,
     revealNames,
+    revealStageNames,
     npcFullInfo,
     showOrderProjectionOnMap,
   }: Pick<
@@ -132,6 +134,7 @@ export function renderGame(
     | "actions"
     | "roster"
     | "revealNames"
+    | "revealStageNames"
     | "npcFullInfo"
     | "showOrderProjectionOnMap"
   > = {},
@@ -155,6 +158,7 @@ export function renderGame(
       actions={actions}
       roster={roster}
       revealNames={revealNames}
+      revealStageNames={revealStageNames}
       npcFullInfo={npcFullInfo}
       showOrderProjectionOnMap={showOrderProjectionOnMap}
       renderHistory={({ onClose }) => (
@@ -211,6 +215,7 @@ export function openRecord() {
 afterEach(() => {
   setDebugDetails(false);
   setRevealNames(false);
+  setRevealStageNames(false);
   setNpcFullInfo(false);
 });
 

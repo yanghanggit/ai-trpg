@@ -11,6 +11,7 @@ import { useTurnDraft } from "../../features/turns/useTurnDraft";
 import { useNpcFullInfo } from "../../features/viewer/useNpcFullInfo";
 import { useOrderProjectionOnMap } from "../../features/viewer/useOrderProjectionOnMap";
 import { useRevealNames } from "../../features/viewer/useRevealNames";
+import { useRevealStageNames } from "../../features/viewer/useRevealStageNames";
 import HistoryDrawer from "../../pages/game/history/HistoryDrawer";
 import StagePage from "../../pages/game/StagePage";
 import ActionsDialog from "../../pages/game/sheets/ActionsDialog";
@@ -107,6 +108,7 @@ function MockStage({
   // 每次渲染新建数组会让牌库对齐白跑一轮。
   const actionList = useMemo(() => actionsOf(previewItems, actions), [previewItems, actions]);
   const revealNames = useRevealNames();
+  const revealStageNames = useRevealStageNames();
   const npcFullInfo = useNpcFullInfo();
   const orderProjectionOnMap = useOrderProjectionOnMap();
   const historyContext = useMemo(
@@ -272,6 +274,7 @@ function MockStage({
       addIdentity={(target, name) => setSession((previous) => recognize(previous, target, name))}
       roster={roster}
       revealNames={revealNames}
+      revealStageNames={revealStageNames}
       npcFullInfo={npcFullInfo}
       showOrderProjectionOnMap={orderProjectionOnMap}
       discardDraft={() => {
