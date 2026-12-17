@@ -1,15 +1,6 @@
 import type { KnowledgeBase } from "../../src/rag/types";
 
-/**
- * 枯钟修道院的世界知识。
- *
- * 收录标准：不因时间、人物或玩家行为改变的固定知识——建筑与地理、黑疖病的机理与
- * 历史、修道院留下的处理方式与记载。这类内容任何人都能观察、询问或从公开记载中得知。
- *
- * 不收录环境描写与舞台内可移动的道具（气味、颜色、磨损、堆放物、火把、尸体等）：
- * 它们由 stage 的 profile / environment 与 stage_items 表达，是运行时状态，会随玩家
- * 行为变化。也不写角色身世、秘密、钥匙归属与怪物弱点；这些属于 actor 的 profile / memory。
- */
+/** 枯钟修道院的世界知识：世界启动前的常识层事实。 */
 export const BELL_MONASTERY_KNOWLEDGE: KnowledgeBase = {
   修道院: [
     "枯钟修道院建在山坳里，主体由灰石砌成，外围是一圈石墙。",

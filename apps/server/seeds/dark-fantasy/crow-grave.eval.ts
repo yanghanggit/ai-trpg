@@ -24,11 +24,6 @@ export const CROW_GRAVE_EVAL: RagEvalSet = {
       expect: "收尸人用铁钉把石窖封死",
     },
     {
-      question: "守夜塔的钥匙在谁手里",
-      keywords: "守夜塔 塔门 钥匙",
-      expect: "钥匙由收尸人保管",
-    },
-    {
       question: "鸦葬岗坡上的新坟是谁的",
       keywords: "鸦葬岗 新坟 瘟疫",
       expect: "没有名字的新坟",

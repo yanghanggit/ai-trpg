@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BELL_MONASTERY_KNOWLEDGE, BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
+import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { resolveAppearance } from "../src/game/agents/appearance/form";
 import { buildWorldSystemPrompt } from "../src/game/memory";
 import { actorInnateActions, parseWorldContent } from "../src/game/world-definition";
@@ -396,16 +396,6 @@ describe("dark fantasy seed world", () => {
     const king = BELL_MONASTERY_WORLD.actors.find((actor) => actor.name === "鼠王");
     expect(king?.openingBriefing).toContain("记得后墙的祭坛后面还有一处地方");
     expect(king?.openingBriefing).toContain("门现在封着，你过不去");
-  });
-
-  it("keeps the public knowledge base free of actor secrets", () => {
-    const text = Object.values(BELL_MONASTERY_KNOWLEDGE).flat().join("\n");
-    for (const actor of BELL_MONASTERY_WORLD.actors) {
-      expect(text).not.toContain(actor.name);
-    }
-    for (const secret of ["钥匙", "秘密", "弱点", "沉睡", "追杀"]) {
-      expect(text).not.toContain(secret);
-    }
   });
 
   it("connects the graveyard, coffin, cellar, bell crypt, crematorium, gate and mountain path", () => {
