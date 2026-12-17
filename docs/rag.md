@@ -16,7 +16,7 @@ RAG 是角色的「向世界求证」渠道，不是第二套记忆。它承载�
 
 同一 collection 下按 `content_hash` 唯一，重复导入是覆盖；改过的文案是新 hash，旧 hash 成为孤儿行，由同步入库清掉。检索只匹配当前 collection 与当前模型，避免换模型后新旧向量混排。相似度是 `1 - 余弦距离`，默认只取 topK，不设阈值。
 
-embedding 在 Node 内通过 Transformers.js 跑本地模型（模型与精度见 `.env.example`），懒加载、首次运行下载到 `apps/server/.cache/transformers/`（不入库）。单元与数据库测试使用确定性 provider，不加载真实模型。
+embedding 在 Node 内通过 Transformers.js 跑本地模型（模型与精度见 `.env.example`），懒加载、只读 `apps/server/.cache/transformers/`（不入库），模型文件须预先放好，缺失即报错、不联网下载。模型在进程内共享一份，回合之间复用同一会话，并发推理排队，进程之间不共享。单元与数据库测试使用确定性 provider，不加载真实模型。
 
 ## 写入与检索
 

@@ -11,6 +11,9 @@ export const DEFAULT_EMBEDDING_DTYPE: EmbeddingDtype = "q8";
 
 export const DEFAULT_EMBEDDING_BATCH_SIZE = 32;
 
+/** 单个 provider 实例同时进行的推理批次数上限。 */
+export const DEFAULT_EMBEDDING_CONCURRENCY = 1;
+
 export const DEFAULT_RAG_TOP_K = 5;
 
 export const MAX_RAG_TOP_K = 50;

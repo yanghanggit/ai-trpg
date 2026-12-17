@@ -292,11 +292,13 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
     const after = (await getGameMemories(handle.db, created.game.id)).find(
       (memory) => memory.id === memoryId,
     );
+    const excludedKinds: readonly string[] = [
+      MEMORY_KINDS.worldKnowledgeRecall,
+      MEMORY_KINDS.personalKnowledgeRecall,
+    ];
     expect(
       after?.messages.some((message) =>
-        [MEMORY_KINDS.worldKnowledgeRecall, MEMORY_KINDS.personalKnowledgeRecall].includes(
-          (message.metadata as { kind?: string } | undefined)?.kind ?? "",
-        ),
+        excludedKinds.includes((message.metadata as { kind?: string } | undefined)?.kind ?? ""),
       ),
     ).toBe(false);
   });

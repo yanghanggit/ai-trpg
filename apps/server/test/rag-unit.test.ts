@@ -1,6 +1,14 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EMBEDDING_DIMENSIONS } from "../src/rag/constants";
-import { DeterministicEmbeddingProvider } from "../src/rag/embeddings";
+import {
+  assertLocalEmbeddingModel,
+  DeterministicEmbeddingProvider,
+  Semaphore,
+  sharedTransformersEmbeddingProvider,
+} from "../src/rag/embeddings";
 import { personalCollection, worldCollection } from "../src/rag/knowledge";
 import { contentHash, knowledgeBaseDocuments } from "../src/rag/store";
 
@@ -57,6 +65,60 @@ describe("deterministic embedding provider", () => {
     expect(first).toHaveLength(EMBEDDING_DIMENSIONS);
     expect(first).toEqual(second);
     expect(first.some((value) => value !== 0)).toBe(true);
+  });
+});
+
+describe("transformers embedding provider", () => {
+  it("shares one provider instance across calls in the same process", () => {
+    const first = sharedTransformersEmbeddingProvider();
+    const second = sharedTransformersEmbeddingProvider();
+
+    expect(first).toBe(second);
+  });
+
+  it("rejects a missing local model file instead of downloading it", () => {
+    const cacheDir = mkdtempSync(join(tmpdir(), "embed-cache-"));
+    try {
+      const dir = join(cacheDir, "Xenova/test-model");
+      mkdirSync(join(dir, "onnx"), { recursive: true });
+      for (const file of ["config.json", "tokenizer.json", "tokenizer_config.json"]) {
+        writeFileSync(join(dir, file), "{}");
+      }
+      expect(() =>
+        assertLocalEmbeddingModel({ model: "Xenova/test-model", dtype: "q8", cacheDir }),
+      ).toThrow("model_quantized.onnx");
+
+      writeFileSync(join(dir, "onnx", "model_quantized.onnx"), "");
+      expect(() =>
+        assertLocalEmbeddingModel({ model: "Xenova/test-model", dtype: "q8", cacheDir }),
+      ).not.toThrow();
+    } finally {
+      rmSync(cacheDir, { recursive: true, force: true });
+    }
+  });
+
+  it("queues tasks beyond the semaphore limit", async () => {
+    const semaphore = new Semaphore(1);
+    const order: string[] = [];
+    let releaseFirst: (() => void) | undefined;
+    const first = semaphore.run(async () => {
+      order.push("first:start");
+      await new Promise<void>((resolve) => {
+        releaseFirst = resolve;
+      });
+      order.push("first:end");
+      return "first";
+    });
+    const second = semaphore.run(async () => {
+      order.push("second:start");
+      return "second";
+    });
+
+    await Promise.resolve();
+    expect(order).toEqual(["first:start"]);
+    releaseFirst?.();
+    await expect(Promise.all([first, second])).resolves.toEqual(["first", "second"]);
+    expect(order).toEqual(["first:start", "first:end", "second:start"]);
   });
 });
 

@@ -1,7 +1,9 @@
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   DEFAULT_EMBEDDING_BATCH_SIZE,
+  DEFAULT_EMBEDDING_CONCURRENCY,
   DEFAULT_EMBEDDING_DTYPE,
   DEFAULT_EMBEDDING_MODEL,
   EMBEDDING_DIMENSIONS,
@@ -23,7 +25,68 @@ export type TransformersEmbeddingOptions = {
   dtype?: EmbeddingDtype;
   cacheDir?: string;
   batchSize?: number;
+  concurrency?: number;
 };
+
+/** 限制同时执行的任务数，其余任务按先来后到排队。 */
+export class Semaphore {
+  private active = 0;
+  private readonly waiters: (() => void)[] = [];
+
+  constructor(private readonly limit: number) {
+    if (!Number.isInteger(limit) || limit < 1) {
+      throw new RangeError(`信号量上限必须是正整数，当前为 ${limit}`);
+    }
+  }
+
+  async run<T>(task: () => Promise<T>): Promise<T> {
+    if (this.active >= this.limit) {
+      await new Promise<void>((resolve) => {
+        this.waiters.push(resolve);
+      });
+    } else {
+      this.active += 1;
+    }
+    try {
+      return await task();
+    } finally {
+      const next = this.waiters.shift();
+      if (next) {
+        next();
+      } else {
+        this.active -= 1;
+      }
+    }
+  }
+}
+
+const MODEL_FILE_BY_DTYPE: Record<EmbeddingDtype, string> = {
+  fp32: "onnx/model.onnx",
+  fp16: "onnx/model_fp16.onnx",
+  q8: "onnx/model_quantized.onnx",
+  q4: "onnx/model_q4.onnx",
+};
+
+/** 只认本地缓存：模型文件缺失直接报错，不联网下载。 */
+export function assertLocalEmbeddingModel(options: {
+  model: string;
+  dtype: EmbeddingDtype;
+  cacheDir: string;
+}): void {
+  const dir = resolve(options.cacheDir, options.model);
+  const required = [
+    "config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    MODEL_FILE_BY_DTYPE[options.dtype],
+  ];
+  const missing = required.filter((file) => !existsSync(resolve(dir, file)));
+  if (missing.length > 0) {
+    throw new Error(
+      `本地缺少 embedding 模型文件（不联网下载）：${missing.map((file) => resolve(dir, file)).join("，")}`,
+    );
+  }
+}
 
 function normalizeText(text: string): string {
   return text.trim();
@@ -52,6 +115,7 @@ export class TransformersEmbeddingProvider implements EmbeddingProvider {
   private readonly dtype: EmbeddingDtype;
   private readonly cacheDir: string;
   private readonly batchSize: number;
+  private readonly semaphore: Semaphore;
   private extractorPromise: Promise<FeatureExtractor> | undefined;
 
   constructor(options: TransformersEmbeddingOptions = {}) {
@@ -72,13 +136,28 @@ export class TransformersEmbeddingProvider implements EmbeddingProvider {
     if (!Number.isInteger(this.batchSize) || this.batchSize < 1) {
       throw new Error(`EMBEDDING_BATCH_SIZE 必须是正整数，当前为 ${this.batchSize}`);
     }
+    const concurrency =
+      options.concurrency ??
+      (process.env.EMBEDDING_CONCURRENCY
+        ? Number(process.env.EMBEDDING_CONCURRENCY)
+        : DEFAULT_EMBEDDING_CONCURRENCY);
+    if (!Number.isInteger(concurrency) || concurrency < 1) {
+      throw new Error(`EMBEDDING_CONCURRENCY 必须是正整数，当前为 ${concurrency}`);
+    }
+    this.semaphore = new Semaphore(concurrency);
   }
 
   private async getExtractor(): Promise<FeatureExtractor> {
     if (!this.extractorPromise) {
       this.extractorPromise = (async () => {
+        assertLocalEmbeddingModel({
+          model: this.model,
+          dtype: this.dtype,
+          cacheDir: this.cacheDir,
+        });
         const { env, pipeline } = await import("@huggingface/transformers");
         env.cacheDir = this.cacheDir;
+        env.allowRemoteModels = false;
         return (await pipeline("feature-extraction", this.model, {
           dtype: this.dtype,
         })) as unknown as FeatureExtractor;
@@ -101,7 +180,9 @@ export class TransformersEmbeddingProvider implements EmbeddingProvider {
     const embeddings: number[][] = [];
     for (let offset = 0; offset < cleaned.length; offset += this.batchSize) {
       const batch = cleaned.slice(offset, offset + this.batchSize);
-      const output = await extractor(batch, { pooling: "mean", normalize: true });
+      const output = await this.semaphore.run(() =>
+        extractor(batch, { pooling: "mean", normalize: true }),
+      );
       const raw = output.tolist();
       const rows = Array.isArray(raw[0]) ? (raw as number[][]) : [raw as number[]];
       if (rows.length !== batch.length) {
@@ -122,6 +203,14 @@ export class TransformersEmbeddingProvider implements EmbeddingProvider {
     }
     return vector;
   }
+}
+
+let sharedProvider: TransformersEmbeddingProvider | undefined;
+
+/** 进程内共享的真实 provider；模型仍按需加载。 */
+export function sharedTransformersEmbeddingProvider(): TransformersEmbeddingProvider {
+  sharedProvider ??= new TransformersEmbeddingProvider();
+  return sharedProvider;
 }
 
 export type DeterministicEmbeddingOptions = {
