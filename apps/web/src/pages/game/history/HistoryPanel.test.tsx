@@ -1,9 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildEventContext } from "../../../features/events/eventContext";
 import type { GameMessage } from "../../../features/games/useGameMessages";
+import { setDebugDetails } from "../../../features/viewer/useDebugDetails";
+import { innFixtures } from "../../../mock/fixtures/brokenBridgeInn";
+import { stageRosterOf } from "../../../mock/fixtures/stageRosters";
 import HistoryPanel from "./HistoryPanel";
 
-function message(sequence: number): GameMessage {
+function message(sequence: number, extra: Partial<GameMessage> = {}): GameMessage {
   return {
     id: `m${sequence}`,
     sequence,
@@ -15,10 +19,25 @@ function message(sequence: number): GameMessage {
     payload: {},
     content: `第 ${sequence} 条`,
     createdAt: "2026-01-02T03:04:05.000Z",
+    ...extra,
   };
 }
 
-function renderPanel(items: GameMessage[]) {
+const innContext = buildEventContext(
+  innFixtures.active,
+  stageRosterOf("dark-fantasy:broken-bridge-inn", "active"),
+);
+
+const gottSaid = message(1, {
+  sourceActorId: "g1",
+  targetActorId: "t1",
+  content: "戈特对无名旅人说：「老兄，南边来的？」",
+});
+
+function renderPanel(
+  items: GameMessage[],
+  options: { context?: typeof innContext; revealNames?: boolean } = {},
+) {
   const view = render(
     <HistoryPanel
       history={{
@@ -29,6 +48,8 @@ function renderPanel(items: GameMessage[]) {
         loading: false,
         loadingMore: false,
       }}
+      context={options.context}
+      revealNames={options.revealNames}
     />,
   );
   return view;
@@ -42,6 +63,7 @@ function spyScroll() {
 }
 
 afterEach(() => {
+  setDebugDetails(false);
   vi.restoreAllMocks();
 });
 
@@ -104,5 +126,52 @@ describe("记录面板", () => {
 
     expect(screen.getByText("还没有任何事件。")).toBeInTheDocument();
     expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it("正文按观看者认知显示：没认出的真名换成编号，称呼优先", () => {
+    const scroll = spyScroll();
+    const view = renderPanel([gottSaid], { context: innContext });
+
+    expect(document.querySelector(".entries > li")).toHaveTextContent("#3对无名旅人说");
+    expect(document.querySelector(".entries > li")).not.toHaveTextContent("戈特");
+
+    const namedContext = buildEventContext(
+      innFixtures.named,
+      stageRosterOf("dark-fantasy:broken-bridge-inn", "named"),
+    );
+    view.rerender(
+      <HistoryPanel
+        history={{
+          items: [gottSaid],
+          total: 1,
+          hasMore: false,
+          loadMore: () => undefined,
+          loading: false,
+          loadingMore: false,
+        }}
+        context={namedContext}
+      />,
+    );
+    expect(document.querySelector(".entries > li")).toHaveTextContent("盐贩子对无名旅人说");
+    expect(scroll).toHaveBeenCalled();
+  });
+
+  it("打开真名开关才照抄原文", () => {
+    const scroll = spyScroll();
+    renderPanel([gottSaid], { context: innContext, revealNames: true });
+
+    expect(document.querySelector(".entries > li")).toHaveTextContent("戈特对无名旅人说");
+    expect(scroll).toHaveBeenCalled();
+  });
+
+  it("调试明细不受遮蔽：原始数据里仍是真名", () => {
+    setDebugDetails(true);
+    spyScroll();
+    renderPanel([gottSaid], { context: innContext });
+
+    expect(screen.queryByText(/戈特/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "第 1 条的数据源" }));
+    const json = screen.getByRole("dialog", { name: "第 1 条的数据源" });
+    expect(json).toHaveTextContent("戈特对无名旅人说");
   });
 });

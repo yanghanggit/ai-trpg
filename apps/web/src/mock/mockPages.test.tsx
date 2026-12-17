@@ -549,6 +549,27 @@ describe("mock 目录", () => {
     expect(mockPages.find((entry) => entry.key === "entry")?.script).toBeUndefined();
   });
 
+  it("记录默认按观看者认知遮蔽真名：没认出的人写成编号", () => {
+    render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
+
+    fireEvent.click(screen.getByRole("button", { name: "记录" }));
+    const log = screen.getByRole("dialog", { name: "记录" });
+    expect(log).toHaveTextContent(/#3对无名旅人说/);
+    expect(log).not.toHaveTextContent("戈特");
+    const names = [...log.querySelectorAll(".content-name")].map((node) => node.textContent);
+    expect(names).toContain("#3");
+    expect(names).toContain("无名旅人");
+  });
+
+  it("记录：打开真名开关才写世界里的真名", () => {
+    setRevealNames(true);
+    render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
+
+    fireEvent.click(screen.getByRole("button", { name: "记录" }));
+    const log = screen.getByRole("dialog", { name: "记录" });
+    expect(log).toHaveTextContent(/戈特对无名旅人说/);
+  });
+
   it("真名开关：卡面改写真名，NPC 面板多一行「真名」", () => {
     setRevealNames(true);
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("named")}</MemoryRouter>);

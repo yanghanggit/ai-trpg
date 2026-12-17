@@ -151,6 +151,16 @@ export function eventContentOf(
       replacements.push({ from: trueName, to: label });
     }
   }
+  // 舞台名按认知收紧。
+  for (const [stageId, trueName] of context.stageNames) {
+    if (trueName.length === 0) {
+      continue;
+    }
+    const label = stageLabelOf(context, stageId, "player");
+    if (label !== null && label !== trueName) {
+      replacements.push({ from: trueName, to: label });
+    }
+  }
   if (replacements.length === 0) {
     return message.content;
   }

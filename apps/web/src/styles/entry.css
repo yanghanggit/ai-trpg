@@ -352,6 +352,15 @@
   color: var(--muted);
 }
 
+/* 事件正文里的结构化名字。 */
+.content-name {
+  padding: 0 0.3em;
+  border-radius: 4px;
+  background: rgba(224, 163, 92, 0.14);
+  color: var(--accent);
+  font-weight: 600;
+}
+
 /* 调试明细：开发期才开，所以做得低调——挂在类别行尾，不抢正文。 */
 .entries__debug {
   margin-left: 8px;

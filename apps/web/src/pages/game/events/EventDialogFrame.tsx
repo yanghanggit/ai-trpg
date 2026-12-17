@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { contentSegmentsOf } from "../../../features/events/contentSegments";
+import EventContent from "../../../features/events/EventContent";
 import type { PresentedEvent } from "../../../features/events/presentation";
 import Dialog from "../sheets/Dialog";
 
@@ -50,7 +52,9 @@ export default function EventDialogFrame({
             </span>
           </header>
           <h2 className="event-dialog__headline">{headline ?? presented.kindLabel}</h2>
-          <p className="event-dialog__content">{presented.content}</p>
+          <p className="event-dialog__content">
+            <EventContent segments={contentSegmentsOf(presented)} />
+          </p>
           {details}
         </section>
 

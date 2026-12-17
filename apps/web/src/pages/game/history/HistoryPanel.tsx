@@ -1,10 +1,14 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { describeApiError } from "../../../api/describeApiError";
+import { contentSegmentsOf } from "../../../features/events/contentSegments";
+import EventContent from "../../../features/events/EventContent";
+import type { EventContext } from "../../../features/events/eventContext";
+import { presentEvent } from "../../../features/events/presentation";
 import type { GameMessage } from "../../../features/games/useGameMessages";
 import { useDebugDetails } from "../../../features/viewer/useDebugDetails";
 import Dialog from "../sheets/Dialog";
 
-/** 事件流的状态与增量入口；取数在容器里，面板只认这份形状。 */
+/** 事件流的展示状态与增量入口。 */
 export type HistoryState = {
   items: GameMessage[];
   total: number;
@@ -15,22 +19,27 @@ export type HistoryState = {
   error?: unknown;
 };
 
-/** 全上下文事件流：按序号正序，越往下越新。 */
-export default function HistoryPanel({ history }: { history: HistoryState }) {
+/** 事件流按序号正序；`context` 在时按观看者认知显示，`revealNames` 时用真名。 */
+export default function HistoryPanel({
+  history,
+  context,
+  revealNames = false,
+}: {
+  history: HistoryState;
+  context?: EventContext;
+  revealNames?: boolean;
+}) {
   const endRef = useRef<HTMLDivElement>(null);
-  /** 调试明细：开发期开关，默认关（见「系统设置」）。 */
+  /** 调试明细开关，默认关。 */
   const debugDetails = useDebugDetails();
-  /** 正在看数据源的那一条。 */
   const [inspected, setInspected] = useState<GameMessage | null>(null);
-  /** 第一次落下来是「打开就到最新」，之后是「又多了几条」，可以带一点滑动。 */
+  /** 首次定位无滑动，之后平滑。 */
   const first = useRef(true);
   const count = history.items.length;
 
-  // 打开落在最新一条：读日志的人要的是刚才发生了什么，不是这一局的第 1 条。
-  // 滚的是最近的可滚动祖先（侧板的 body），所以面板不用知道自己在哪个壳里。
+  // 滚到最新一条（最近的可滚动祖先）。
   useLayoutEffect(() => {
     const end = endRef.current;
-    // 没有条目就没有落点（空态、读取中、出错这三段都不渲染它）。
     if (count === 0 || end === null || typeof end.scrollIntoView !== "function") {
       return;
     }
@@ -72,7 +81,15 @@ export default function HistoryPanel({ history }: { history: HistoryState }) {
                 </button>
               ) : null}
             </span>
-            {message.content}
+            {context === undefined ? (
+              message.content
+            ) : (
+              <EventContent
+                segments={contentSegmentsOf(
+                  presentEvent(message, context, revealNames ? "full" : "player"),
+                )}
+              />
+            )}
           </li>
         ))}
       </ol>
@@ -89,7 +106,7 @@ export default function HistoryPanel({ history }: { history: HistoryState }) {
           </button>
         </footer>
       ) : null}
-      {/* 落点放在最后：滚到它，最新一条与「加载更多」一起进画面。 */}
+      {/* 滚动落点。 */}
       <div ref={endRef} aria-hidden="true" />
 
       {inspected === null ? null : (

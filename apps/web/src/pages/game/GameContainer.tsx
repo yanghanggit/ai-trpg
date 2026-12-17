@@ -175,7 +175,13 @@ export default function GameContainer({ slug }: { slug: string }) {
       order={order.data ?? null}
       play={{ pending: play.pending, onStep: play.step }}
       renderHistory={({ slug: gameSlug, onClose }) => (
-        <HistoryDialog slug={gameSlug} onClose={onClose} />
+        <HistoryDialog
+          slug={gameSlug}
+          view={view}
+          roster={roster.data}
+          revealNames={revealNames}
+          onClose={onClose}
+        />
       )}
       renderSaves={({ onClose }) => (
         <SavesContainer slug={slug} gameName={view.game.name} onClose={onClose} />

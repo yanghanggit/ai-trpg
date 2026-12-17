@@ -1,26 +1,23 @@
-import type { ReactNode } from "react";
+import type { EventContext } from "../../../features/events/eventContext";
 import Dialog from "../sheets/Dialog";
 import HistoryPanel, { type HistoryState } from "./HistoryPanel";
 
-/**
- * 「记录」的壳：右侧板 + 事件流。纯 props，不取数——取数由 `HistoryDialog`（真）或 mock 的 fixture 提供。
- *
- * 用侧板而不是居中浮窗，是因为它记的是整局的公共事件流：条目只会越来越多，
- * 居中浮窗再长也长不过屏幕，而侧板的高度就是屏幕高度，读起来像一条时间线。
- */
+/** 「记录」侧板外壳：只吃 props 不取数；取数在 `HistoryDialog`，mock 注入 fixture。 */
 export default function HistoryDrawer({
   history,
-  note,
+  context,
+  revealNames,
   onClose,
 }: {
   history: HistoryState;
-  note?: ReactNode;
+  context?: EventContext;
+  revealNames?: boolean;
   onClose: () => void;
 }) {
   return (
     <Dialog
       title="记录"
-      // 载入进度挂在标题旁边：读日志的人第一眼要知道「这是全部，还是还没读完」。
+      // 标题旁显示载入进度。
       aside={
         history.items.length === 0
           ? undefined
@@ -29,8 +26,7 @@ export default function HistoryDrawer({
       onClose={onClose}
       variant="drawer"
     >
-      <HistoryPanel history={history} />
-      {note}
+      <HistoryPanel history={history} context={context} revealNames={revealNames} />
     </Dialog>
   );
 }

@@ -29,7 +29,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
           checked={revealNames}
           onChange={setRevealNames}
           label="显示 NPC 真名"
-          note="卡面与 NPC 面板改用世界里的真名；没有真名的照旧写称呼。"
+          note="记录、卡面与 NPC 面板改用世界里的真名；没有真名的照旧写称呼。"
         />
         <Toggle
           checked={orderProjectionOnMap}

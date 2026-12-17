@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { buildEventContext } from "../../features/events/eventContext";
 import type { GameSnapshotSummary } from "../../features/games/useGameSnapshots";
 import {
   plannedAnnounceOf,
@@ -108,6 +109,10 @@ function MockStage({
   const revealNames = useRevealNames();
   const npcFullInfo = useNpcFullInfo();
   const orderProjectionOnMap = useOrderProjectionOnMap();
+  const historyContext = useMemo(
+    () => buildEventContext(session.view, roster),
+    [session.view, roster],
+  );
 
   function editDraft(action: { kind: "equip" | "unequip"; itemName: string }) {
     setDraftItems((previous) => {
@@ -279,6 +284,8 @@ function MockStage({
       renderHistory={({ onClose }) => (
         <HistoryDrawer
           onClose={onClose}
+          context={historyContext}
+          revealNames={revealNames}
           history={{
             items: session.history,
             total: session.history.length,

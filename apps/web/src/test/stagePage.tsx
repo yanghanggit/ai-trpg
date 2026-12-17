@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 import type { ActionOrder } from "../features/action-order/useActionOrder";
+import { buildEventContext } from "../features/events/eventContext";
 import { setDebugDetails } from "../features/viewer/useDebugDetails";
 import { setNpcFullInfo } from "../features/viewer/useNpcFullInfo";
 import { setRevealNames } from "../features/viewer/useRevealNames";
@@ -159,6 +160,8 @@ export function renderGame(
       renderHistory={({ onClose }) => (
         <HistoryDrawer
           onClose={onClose}
+          context={buildEventContext(gameViewFixtures[state], roster)}
+          revealNames={revealNames}
           history={{
             items: gameViewHistory[state],
             total: gameViewHistory[state].length,
