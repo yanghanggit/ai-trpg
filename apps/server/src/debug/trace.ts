@@ -121,6 +121,8 @@ export type TraceEvent =
       toolCalls?: readonly ToolCall[];
       usage?: Usage | null;
       elapsedMs?: number;
+      /** 等待并发槽位的耗时。 */
+      queuedMs?: number;
       contextUsageRatio?: number | null;
       error?: { kind: string; message: string; retryable: boolean };
     }
@@ -773,6 +775,7 @@ export function renderTurnText(events: readonly TraceLine[]): string {
             ? `tokens ${line.usage.promptTokens}/${line.usage.completionTokens}`
             : "tokens -",
           line.elapsedMs === undefined ? undefined : `${line.elapsedMs}ms`,
+          line.queuedMs === undefined ? undefined : `排队 ${Math.round(line.queuedMs)}ms`,
           line.contextUsageRatio === undefined || line.contextUsageRatio === null
             ? undefined
             : `ctx ${Math.round(line.contextUsageRatio * 100)}%`,

@@ -182,6 +182,8 @@ export type ChatCompletionResultInit = {
   usage?: Usage;
   error?: ChatError;
   elapsedMs?: number;
+  /** 等待并发槽位的耗时；不包含在 `elapsedMs` 里。 */
+  queuedMs?: number;
 };
 
 /**
@@ -197,6 +199,7 @@ export class ChatCompletionResult {
   readonly usage: Usage | undefined;
   readonly error: ChatError | undefined;
   readonly elapsedMs: number;
+  readonly queuedMs: number;
 
   constructor(init: ChatCompletionResultInit) {
     this.request = init.request;
@@ -206,6 +209,7 @@ export class ChatCompletionResult {
     this.usage = init.usage;
     this.error = init.error;
     this.elapsedMs = init.elapsedMs ?? 0;
+    this.queuedMs = init.queuedMs ?? 0;
 
     Object.freeze(this);
   }

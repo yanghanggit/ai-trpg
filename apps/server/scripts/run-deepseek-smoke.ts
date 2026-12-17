@@ -2,20 +2,26 @@
  * DeepSeek 冒烟测试（会真实调用 API，可能产生费用）。
  *
  * 用法：
- *   pnpm smoke:deepseek            # 基础用例
- *   pnpm smoke:deepseek:full       # 额外跑多工具调用与模型矩阵
+ *   pnpm smoke:deepseek                    # 基础用例（含并发限流）
+ *   pnpm smoke:deepseek:full               # 额外跑多工具调用与模型矩阵
+ *   pnpm smoke:deepseek --list             # 列出全部用例
+ *   pnpm smoke:deepseek --only concurrency # 只跑指定用例（逗号分隔）
  *
  * 只读取仓库根目录 `.env`；请求与响应由过程轨迹负责，脚本本身不落盘。
  */
 
 import assert from "node:assert/strict";
+import { Command, CommanderError } from "commander";
 import { config as loadEnvFile } from "dotenv";
+import { z } from "zod";
 import {
   agentLoop,
   batchComplete,
   DEEPSEEK_MODEL_FLASH,
   DEEPSEEK_MODEL_PRO,
+  DEFAULT_DEEPSEEK_MAX_CONCURRENCY,
   DeepSeekClient,
+  type FetchLike,
 } from "../src/deepseek";
 import { ROOT_ENV_FILE } from "../src/env";
 import {
@@ -28,7 +34,8 @@ import { consoleLogger } from "../src/logging";
 
 loadEnvFile({ path: ROOT_ENV_FILE, quiet: true });
 
-const FULL = process.argv.includes("--full");
+const DISPLAY_CODES = new Set(["commander.help", "commander.helpDisplayed", "commander.version"]);
+
 const SYSTEM: ChatMessage = {
   type: "system",
   content: "你是一个有帮助的助手，请用中文回答。",
@@ -246,6 +253,76 @@ async function testAgentLoop(client: DeepSeekClient): Promise<void> {
   console.log(getBufferString(messages, { renderToolCalls: true }));
 }
 
+async function testConcurrency(limit: number): Promise<void> {
+  const total = Math.max(10, limit + 2);
+  section(`并发限流（${total} 请求，上限 ${limit}）`);
+
+  let active = 0;
+  let maxActive = 0;
+  const started: string[] = [];
+  const trackedFetch: FetchLike = async (input, init) => {
+    const body =
+      typeof init?.body === "string"
+        ? (JSON.parse(init.body) as { messages?: Array<{ content?: string }> })
+        : {};
+    const text = body.messages?.at(-1)?.content ?? "";
+    const index = /^smoke-(\d+)/.exec(text)?.[1] ?? "?";
+    started.push(index);
+    active += 1;
+    maxActive = Math.max(maxActive, active);
+    try {
+      return await fetch(input, init);
+    } finally {
+      active -= 1;
+    }
+  };
+  // 独立 client：固定上限，不受环境变量影响。
+  const limitedClient = new DeepSeekClient({
+    maxConcurrency: limit,
+    fetch: trackedFetch,
+    logger: consoleLogger,
+  });
+
+  const requests = Array.from(
+    { length: total },
+    (_, index) =>
+      new ChatCompletionRequest({
+        site: "smoke:deepseek",
+        label: `concurrency_${index + 1}`,
+        inputMessage: `smoke-${index + 1}: 只回复数字 1`,
+        messages: [{ type: "system", content: "你只回复一个数字。" }],
+        maxTokens: 16,
+        temperature: 0,
+      }),
+  );
+
+  const beganAt = performance.now();
+  const results = await Promise.all(requests.map((item) => limitedClient.complete(item)));
+  const elapsedMs = performance.now() - beganAt;
+
+  assert.equal(results.length, total);
+  for (const result of results) {
+    assert.ok(result.ok, `${result.label}: ${result.error?.message}`);
+  }
+  assert.equal(maxActive, limit, `最大同时在飞 ${maxActive}，预期 ${limit}`);
+  assert.deepEqual(
+    started,
+    Array.from({ length: total }, (_, index) => String(index + 1)),
+    "上线顺序应为提交顺序（FIFO）",
+  );
+  const queuedCount = results.filter((result) => result.queuedMs > 0).length;
+  assert.ok(queuedCount > 0, "预期有请求发生排队");
+
+  console.log(`总耗时: ${elapsedMs.toFixed(0)}ms`);
+  console.log(`最大同时在飞: ${maxActive}/${limit}`);
+  console.log(`发生排队的请求数: ${queuedCount}/${total}`);
+  for (const result of results) {
+    console.log(
+      `  ${result.label}: queued=${result.queuedMs.toFixed(0)}ms elapsed=${result.elapsedMs.toFixed(0)}ms`,
+    );
+  }
+}
+
 async function testMultiTool(client: DeepSeekClient): Promise<void> {
   section("单次 response 内多工具调用");
   const result = await client.complete(
@@ -287,33 +364,177 @@ async function testModelMatrix(client: DeepSeekClient): Promise<void> {
   }
 }
 
-async function main(): Promise<void> {
+type SmokeContext = {
+  client: DeepSeekClient;
+  maxConcurrency: number;
+};
+
+type SmokeCase = {
+  name: string;
+  summary: string;
+  /** 只在 `--full` 下跑；`--only` 显式点名时不受限。 */
+  fullOnly?: boolean;
+  run: (context: SmokeContext) => Promise<void>;
+};
+
+const SMOKE_CASES: readonly SmokeCase[] = [
+  {
+    name: "buffer",
+    summary: "getBufferString 消息拼接",
+    run: async () => testGetBufferString(),
+  },
+  {
+    name: "models",
+    summary: "列出可用模型",
+    run: async ({ client }) => await testListModels(client),
+  },
+  {
+    name: "balance",
+    summary: "查询账户余额",
+    run: async ({ client }) => await testGetBalance(client),
+  },
+  {
+    name: "chat",
+    summary: "单次 complete()",
+    run: async ({ client }) => await testChat(client),
+  },
+  {
+    name: "usage",
+    summary: "usage 与上下文占比",
+    run: async ({ client }) => await testUsage(client),
+  },
+  {
+    name: "batch",
+    summary: "batchComplete() 批量并发",
+    run: async ({ client }) => await testBatch(client),
+  },
+  {
+    name: "tool-single",
+    summary: "tool calling 第一转",
+    run: async ({ client }) => await testToolCallSingle(client),
+  },
+  {
+    name: "tool-round",
+    summary: "tool calling 完整两转",
+    run: async ({ client }) => await testToolFullRound(client),
+  },
+  {
+    name: "agent-loop",
+    summary: "agentLoop() + thinking",
+    run: async ({ client }) => await testAgentLoop(client),
+  },
+  {
+    name: "concurrency",
+    summary: "并发上限与 FIFO 排队",
+    run: async ({ maxConcurrency }) => await testConcurrency(maxConcurrency),
+  },
+  {
+    name: "multi-tool",
+    summary: "单次 response 内多工具调用",
+    fullOnly: true,
+    run: async ({ client }) => await testMultiTool(client),
+  },
+  {
+    name: "model-matrix",
+    summary: "flash/pro × thinking off/on",
+    fullOnly: true,
+    run: async ({ client }) => await testModelMatrix(client),
+  },
+];
+
+const smokeOptions = z.object({
+  full: z.boolean().default(false),
+  list: z.boolean().default(false),
+  only: z.string().trim().min(1, "--only 需要用例名").optional(),
+  maxConcurrency: z.coerce
+    .number()
+    .refine((value) => Number.isInteger(value) && value > 0, {
+      message: "--max-concurrency 必须是正整数",
+    })
+    .default(DEFAULT_DEEPSEEK_MAX_CONCURRENCY),
+});
+
+type SmokeOptions = z.infer<typeof smokeOptions>;
+
+function createProgram(): Command {
+  return new Command("pnpm smoke:deepseek")
+    .description("DeepSeek 冒烟测试（真实调用 API，可能产生费用）。")
+    .option("--full", "额外跑多工具调用与模型矩阵")
+    .option("--only <cases>", "只跑指定用例，逗号分隔（见 --list）")
+    .option("--list", "列出全部用例后退出")
+    .option("--max-concurrency <n>", `并发用例的请求上限，默认 ${DEFAULT_DEEPSEEK_MAX_CONCURRENCY}`)
+    .showHelpAfterError()
+    .showSuggestionAfterError()
+    .exitOverride();
+}
+
+function selectCases(options: SmokeOptions): readonly SmokeCase[] {
+  if (options.only === undefined) {
+    return SMOKE_CASES.filter((item) => options.full || item.fullOnly !== true);
+  }
+  const names = [...new Set(options.only.split(",").map((name) => name.trim()))];
+  if (names.length === 0 || names.some((name) => name.length === 0)) {
+    throw new Error("--only 需要至少一个用例名（见 --list）");
+  }
+  return names.map((name) => {
+    const found = SMOKE_CASES.find((item) => item.name === name);
+    if (!found) {
+      throw new Error(
+        `未知用例 ${JSON.stringify(name)}；可用：${SMOKE_CASES.map((item) => item.name).join(", ")}`,
+      );
+    }
+    return found;
+  });
+}
+
+function printCases(): void {
+  for (const item of SMOKE_CASES) {
+    const tag = item.fullOnly === true ? "[full] " : "";
+    console.log(`  ${item.name.padEnd(14)} ${tag}${item.summary}`);
+  }
+}
+
+async function main(argv: readonly string[]): Promise<void> {
+  const program = createProgram();
+  try {
+    program.parse([...argv], { from: "user" });
+  } catch (error) {
+    if (error instanceof CommanderError) {
+      if (DISPLAY_CODES.has(error.code)) {
+        return;
+      }
+      process.exitCode = error.exitCode;
+      return;
+    }
+    throw error;
+  }
+
+  const options = smokeOptions.parse(program.opts());
+  if (options.list) {
+    printCases();
+    return;
+  }
   if (!process.env.DEEPSEEK_API_KEY) {
     console.error("❌ DEEPSEEK_API_KEY 未设置；请在仓库根目录 .env 中配置后重试。");
     process.exitCode = 1;
     return;
   }
 
+  const selected = selectCases(options);
   const client = new DeepSeekClient({ logger: consoleLogger });
-  testGetBufferString();
-  await testListModels(client);
-  await testGetBalance(client);
-  await testChat(client);
-  await testUsage(client);
-  await testBatch(client);
-  await testToolCallSingle(client);
-  await testToolFullRound(client);
-  await testAgentLoop(client);
-
-  if (FULL) {
-    await testMultiTool(client);
-    await testModelMatrix(client);
+  for (const testCase of selected) {
+    await testCase.run({ client, maxConcurrency: options.maxConcurrency });
   }
-
-  console.log("\n✅ DeepSeek smoke 全部通过");
+  console.log(`\n✅ DeepSeek smoke 全部通过（${selected.length} 项）`);
 }
 
-main().catch((error: unknown) => {
-  console.error("\n❌ DeepSeek smoke 失败：", error);
+main(process.argv.slice(2)).catch((error: unknown) => {
+  const message =
+    error instanceof z.ZodError
+      ? error.issues.map((issue) => issue.message).join("; ")
+      : error instanceof Error
+        ? error.message
+        : String(error);
+  console.error(`\n❌ smoke:deepseek 失败：${message}`);
   process.exitCode = 1;
 });

@@ -162,6 +162,8 @@ describe("trace", () => {
       content: "你好。",
       toolCalls: [{ id: "c1", type: "function", function: { name: "say", arguments: "{}" } }],
       usage: USAGE,
+      elapsedMs: 12,
+      queuedMs: 34,
     });
     await traceEvent(first, { event: "plan", actions: [{ kind: "say" }] });
     await traceEvent(first, { event: "rejected", code: "action_rejected", reason: "目标不在场" });
@@ -220,6 +222,7 @@ describe("trace", () => {
     const rendered = renderTurnText(events);
     expect(rendered).toContain("## 第 1 轮 LLM 请求");
     expect(rendered).toContain("model: test");
+    expect(rendered).toContain("排队 34ms");
     expect(rendered).toContain("### 第 1 轮上下文消息");
     expect(rendered).toContain("system: 系统提示\n\n---\n\nhuman: 记忆消息");
     expect(rendered).toContain("### 第 1 轮任务提示词（追加在队尾）");

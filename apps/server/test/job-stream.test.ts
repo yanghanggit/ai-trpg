@@ -29,6 +29,7 @@ const testEnv: Env = {
   PORT: DEFAULT_SERVER_PORT,
   CORS_ORIGINS: "*",
   LOG_LEVEL: "silent",
+  DEEPSEEK_MAX_CONCURRENCY: 4,
 };
 
 type Frame = { id: string | null; event: string; data: string };

@@ -22,6 +22,7 @@ export {
   type ToolHandler,
 } from "./agent-loop";
 export { type BatchCompleteOptions, batchComplete } from "./batch";
+export { ConcurrencyLimiter } from "./concurrency";
 export { ChatError, type ChatErrorOptions, type ErrorKind } from "./errors";
 export { type BufferStringOptions, getBufferString } from "./messages";
 export type { ChatCompletionService } from "./protocol";

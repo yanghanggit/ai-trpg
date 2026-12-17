@@ -9,6 +9,7 @@ const testEnv: Env = {
   PORT: DEFAULT_SERVER_PORT,
   CORS_ORIGINS: webBaseUrl(DEFAULT_WEB_PORT),
   LOG_LEVEL: "silent",
+  DEEPSEEK_MAX_CONCURRENCY: 4,
 };
 
 describe("HTTP 骨架", () => {

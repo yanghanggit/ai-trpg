@@ -310,6 +310,7 @@ export async function agentLoop(
           content: completion.content,
           contextUsageRatio: contextUsageRatioOf(completion),
           elapsedMs: completion.elapsedMs,
+          ...(completion.queuedMs > 0 ? { queuedMs: completion.queuedMs } : {}),
           usage: completion.usage,
           ...(completion.error
             ? {

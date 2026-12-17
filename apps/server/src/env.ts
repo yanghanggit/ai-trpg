@@ -17,6 +17,8 @@ const envSchema = z.object({
   ADMIN_TOKEN: z.string().trim().min(1).optional(),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   DEEPSEEK_API_KEY: z.string().optional(),
+  /** 单 key 同时在飞的 completion 上限。 */
+  DEEPSEEK_MAX_CONCURRENCY: z.coerce.number().int().min(1).default(4),
   REPLICATE_API_TOKEN: z.string().optional(),
 });
 

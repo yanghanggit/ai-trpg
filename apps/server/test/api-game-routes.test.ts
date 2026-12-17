@@ -43,6 +43,7 @@ const testEnv: Env = {
   PORT: DEFAULT_SERVER_PORT,
   CORS_ORIGINS: "*",
   LOG_LEVEL: "silent",
+  DEEPSEEK_MAX_CONCURRENCY: 4,
 };
 
 /** wait 不需要模型：被调用就说明链路漏跑了推理。 */

@@ -6,6 +6,7 @@
  * 避免把 prompt / 回复写进生产日志。
  */
 
+import { ConcurrencyLimiter } from "../llm/concurrency";
 import { ChatError, type ErrorKind } from "../llm/errors";
 import {
   type AIMessage,
@@ -23,6 +24,8 @@ export const DEEPSEEK_MODEL_FLASH = "deepseek-flash";
 export const DEEPSEEK_MODEL_PRO = "deepseek-v4-pro";
 
 export const DEFAULT_DEEPSEEK_TIMEOUT_MS = 30_000;
+export const DEFAULT_DEEPSEEK_MAX_CONCURRENCY = 4;
+const MAX_CONCURRENCY_ENV = "DEEPSEEK_MAX_CONCURRENCY";
 
 /** 超时与调用方取消取并集；谁的 `reason` 先到就走谁。 */
 function abortSignalFor(request: { signal?: AbortSignal; timeoutMs?: number }): AbortSignal {
@@ -48,8 +51,28 @@ export type DeepSeekClientOptions = {
   defaultModel?: string;
   /** 测试注入点；默认使用 Node 22 的全局 fetch。 */
   fetch?: FetchLike;
+  /** 单 key 同时在飞的 completion 上限；省略时读 `DEEPSEEK_MAX_CONCURRENCY`，再缺省 4。 */
+  maxConcurrency?: number;
   logger?: Logger;
 };
+
+function resolveMaxConcurrency(explicit: number | undefined): number {
+  if (explicit !== undefined) {
+    if (!Number.isInteger(explicit) || explicit < 1) {
+      throw new RangeError("maxConcurrency 必须为 >= 1 的整数");
+    }
+    return explicit;
+  }
+  const raw = process.env[MAX_CONCURRENCY_ENV]?.trim();
+  if (!raw) {
+    return DEFAULT_DEEPSEEK_MAX_CONCURRENCY;
+  }
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`${MAX_CONCURRENCY_ENV} 必须为 >= 1 的整数，当前为 ${raw}`);
+  }
+  return value;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -158,6 +181,8 @@ export class DeepSeekClient {
   private readonly baseUrl: string;
   private readonly defaultModel: string;
   private readonly fetchImpl: FetchLike;
+  private readonly maxConcurrency: number | undefined;
+  private readonly limiters = new Map<string, ConcurrencyLimiter>();
   private readonly logger: Logger;
 
   constructor(options: DeepSeekClientOptions = {}) {
@@ -165,7 +190,11 @@ export class DeepSeekClient {
     this.baseUrl = (options.baseUrl ?? DEEPSEEK_API_BASE_URL).replace(/\/+$/, "");
     this.defaultModel = options.defaultModel ?? DEEPSEEK_MODEL_FLASH;
     this.fetchImpl = options.fetch ?? ((input, init) => fetch(input, init));
+    this.maxConcurrency = options.maxConcurrency;
     this.logger = options.logger ?? silentLogger;
+    if (this.maxConcurrency !== undefined) {
+      resolveMaxConcurrency(this.maxConcurrency);
+    }
   }
 
   /** 每次请求从环境变量读取 key，便于测试 / 轮换；缺失时抛配置错误。 */
@@ -203,6 +232,42 @@ export class DeepSeekClient {
 
   async complete(request: ChatCompletionRequest): Promise<ChatCompletionResult> {
     const apiKey = this.getApiKey();
+    const limiter = this.limiterFor(apiKey);
+    const queuedUp = limiter.active >= limiter.limit || limiter.waiting > 0;
+    if (queuedUp) {
+      this.logger.debug(
+        `${request.label}: 并发槽位已满（${limiter.active}/${limiter.limit} 在飞，${limiter.waiting} 排队），入队等待`,
+      );
+    }
+    const enqueuedAt = performance.now();
+    const release = await limiter.acquire(request.signal);
+    const queuedMs = queuedUp ? performance.now() - enqueuedAt : 0;
+    try {
+      if (queuedUp) {
+        this.logger.debug(
+          `${request.label}: 等到并发槽位 ${queuedMs.toFixed(0)}ms，剩余排队 ${limiter.waiting}`,
+        );
+      }
+      return await this.sendCompletion(request, apiKey, queuedMs);
+    } finally {
+      release();
+    }
+  }
+
+  private limiterFor(apiKey: string): ConcurrencyLimiter {
+    let limiter = this.limiters.get(apiKey);
+    if (!limiter) {
+      limiter = new ConcurrencyLimiter(resolveMaxConcurrency(this.maxConcurrency));
+      this.limiters.set(apiKey, limiter);
+    }
+    return limiter;
+  }
+
+  private async sendCompletion(
+    request: ChatCompletionRequest,
+    apiKey: string,
+    queuedMs: number,
+  ): Promise<ChatCompletionResult> {
     const startedAt = performance.now();
     this.logger.debug(`${request.label} request inputMessage:\n${request.inputMessage}`);
 
@@ -224,7 +289,15 @@ export class DeepSeekClient {
           ? "timeout"
           : "connection";
       this.logger.error(`${request.label}: ${kind} error: ${errorDescription(error)}`);
-      return this.failed(request, kind, errorDescription(error), startedAt, undefined, error);
+      return this.failed(
+        request,
+        kind,
+        errorDescription(error),
+        startedAt,
+        queuedMs,
+        undefined,
+        error,
+      );
     }
 
     if (response.status !== 200) {
@@ -235,6 +308,7 @@ export class DeepSeekClient {
         "api",
         `HTTP ${response.status}`,
         startedAt,
+        queuedMs,
         response.status,
         undefined,
         body,
@@ -250,6 +324,7 @@ export class DeepSeekClient {
         "api",
         `响应不是合法 JSON: ${errorDescription(error)}`,
         startedAt,
+        queuedMs,
         200,
         error,
       );
@@ -257,13 +332,14 @@ export class DeepSeekClient {
 
     let result: ChatCompletionResult;
     try {
-      result = this.parseResponse(request, data, startedAt);
+      result = this.parseResponse(request, data, startedAt, queuedMs);
     } catch (error) {
       return this.failed(
         request,
         "api",
         `响应解析失败: ${errorDescription(error)}`,
         startedAt,
+        queuedMs,
         200,
         error,
         data,
@@ -340,6 +416,7 @@ export class DeepSeekClient {
     request: ChatCompletionRequest,
     data: unknown,
     startedAt: number,
+    queuedMs: number,
   ): ChatCompletionResult {
     const root = isRecord(data) ? data : {};
     const choices = asArray(root.choices);
@@ -374,6 +451,7 @@ export class DeepSeekClient {
       toolCalls,
       usage,
       elapsedMs: performance.now() - startedAt,
+      queuedMs,
     });
   }
 
@@ -382,6 +460,7 @@ export class DeepSeekClient {
     kind: ErrorKind,
     message: string,
     startedAt: number,
+    queuedMs: number,
     statusCode?: number,
     cause?: unknown,
     details?: unknown,
@@ -390,6 +469,7 @@ export class DeepSeekClient {
       request,
       error: new ChatError(request.label, message, kind, { statusCode, cause, details }),
       elapsedMs: performance.now() - startedAt,
+      queuedMs,
     });
   }
 }

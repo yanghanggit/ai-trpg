@@ -26,6 +26,7 @@ const testEnv: Env = {
   CORS_ORIGINS: "*",
   ADMIN_TOKEN: TOKEN,
   LOG_LEVEL: "silent",
+  DEEPSEEK_MAX_CONCURRENCY: 4,
 };
 
 describe.skipIf(!testDatabaseUrl)("后台口令", () => {
