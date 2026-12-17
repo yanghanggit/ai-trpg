@@ -1325,6 +1325,9 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
       },
     );
 
+    // 维护/补跑入口：开发期排查与补账用，正式客户端（web）不调用。
+    // 正常流程里的外观重算、死亡宣布与尸体收尾都由回合落账自动触发。
+
     app.post(
       "/games/:game/turns/appearance/jobs",
       {
@@ -1332,7 +1335,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           tags: ["turns"],
           summary: "入队一批外观重推：一个 actor 一个作业，立刻返回",
           description:
-            "维护性批量入口：按 actor 拆成独立作业并发收尾，不占用行动回合锁，也不改变换装动作的即时外观语义。",
+            "维护性批量入口（开发期，正式客户端不调用）：按 actor 拆成独立作业并发收尾，不占用行动回合锁，也不改变换装动作的即时外观语义。",
           params: gameParams,
           body: appearanceTurnBody,
           response: { 202: z.object({ jobs: z.array(jobSchema) }) },
@@ -1353,7 +1356,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           tags: ["turns"],
           summary: "补跑：宣布未宣布的死者，把收尾入队",
           description:
-            "请求里不做推理：宣布是纯写，尸体收尾与掉落交给 `turn.corpse` 作业。一具尸体一个作业。",
+            "开发期维护/补跑入口，正式客户端不调用。请求里不做推理：宣布是纯写，尸体收尾与掉落交给 `turn.corpse` 作业。一具尸体一个作业。",
           params: gameParams,
           response: {
             202: z.object({
@@ -1385,7 +1388,7 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
           tags: ["turns"],
           summary: "入队收尾：一具尸体一个作业，立刻返回",
           description:
-            "只对已宣布的死亡入队；宣布本身仍在触发它的行动回合内完成。不给 `actors` 就是这一局所有已宣布的死者。",
+            "开发期维护/补跑入口，正式客户端不调用。只对已宣布的死亡入队；宣布本身仍在触发它的行动回合内完成。不给 `actors` 就是这一局所有已宣布的死者。",
           params: gameParams,
           body: z.object({ actors: z.array(z.string().trim().min(1)).min(1).nullish() }).nullish(),
           response: { 202: z.object({ jobs: z.array(jobSchema) }) },

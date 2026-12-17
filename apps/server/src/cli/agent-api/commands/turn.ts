@@ -1,5 +1,7 @@
 /**
  * 回合推进：与 `agent-game` 同名同参数；一次请求推进一层，不级联。
+ *
+ * `appearance` / `deaths` 是开发期维护/补跑入口，正式客户端不调用。
  */
 
 import type { Command } from "commander";
