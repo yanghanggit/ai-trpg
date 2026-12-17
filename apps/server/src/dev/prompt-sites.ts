@@ -162,6 +162,11 @@ export type PromptInjection = {
  */
 export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
   {
+    entry: "src/game/memory/knowledge-recall.ts:renderKnowledgeRecall",
+    targets: ["actor"],
+    note: "检索命中的世界记载/个人旧事，随回合写入 actor 检索记忆",
+  },
+  {
     entry: "src/game/memory/prompts.ts:buildActorOpeningBriefing",
     targets: ["actor"],
     note: "开局简报，写进 actor memory 的第一条",

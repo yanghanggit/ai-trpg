@@ -36,7 +36,7 @@ const dialogueHint: Hint = (context) => {
 const knowledgeHint: Hint = () => {
   const query = ACTOR_TOOL_NAMES.query;
   const recall = ACTOR_TOOL_NAMES.recallSelf;
-  return `世界上的公共记载无法由当前舞台与记忆确认时，先调用 ${query}；你自己的来历与旧事只有骨架时，用 ${recall} 回忆。两者都只读、不占行动名额；不要用常识补全，也不要把检索结果当成亲眼所见或当前状态。`;
+  return `世界上的公共记载无法由当前舞台与记忆确认时，先调用 ${query}；你自己的来历与旧事只有骨架时，用 ${recall} 回忆。两者不占行动名额，命中的条目会自动记进你的记忆，不必重复查；不要用常识补全，也不要把检索结果当成亲眼所见或当前状态。`;
 };
 
 // 只有名单里还有 `#编号` 时才提醒起名；已有名字也可以按 # 重新记录来更新称呼。
@@ -94,7 +94,7 @@ const HINTS: readonly Hint[] = [
 export function buildFinalRoundHint(finishTurn: string): string {
   return [
     "# 最后一轮",
-    `这是本回合最后一次推理机会，本次回复之后本轮结束。已决定做什么，就在这次回复里同时调用动作工具与 ${finishTurn}；仍需信息就在这次回复里一并调完只读工具并立即收尾，不要再留到下一轮。`,
+    `这是本回合最后一次推理机会，本次回复之后本轮结束。已决定做什么，就在这次回复里同时调用动作工具与 ${finishTurn}；仍需信息就在这次回复里一并调完查询工具并立即收尾，不要再留到下一轮。`,
   ].join("\n");
 }
 

@@ -57,6 +57,7 @@ export type RagSearchOptions = {
 export type RagSearchResult = {
   id: string;
   content: string;
+  contentHash: string;
   /** 该条的阅读门槛；空数组 = 常识。 */
   access: KnowledgeAccess;
   title: string | null;

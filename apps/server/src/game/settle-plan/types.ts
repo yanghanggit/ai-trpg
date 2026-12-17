@@ -28,6 +28,7 @@ import type {
   WaitAction,
   WhisperAction,
 } from "../kernel/types";
+import type { KnowledgeRecall } from "../memory";
 import type { ActorRow, ItemRow, StageItemRow, StageRow } from "../persistence/rows";
 
 /** 已解析的名字绑定：句柄换成签名 id，写入时不再依赖可变的展示名。 */
@@ -242,6 +243,8 @@ export type SettleActorPlanOptions = {
   trace?: TraceContext;
   /** 阶段回调：落账前 `applying`。 */
   onStep?: TurnStepReporter;
+  /** 本轮 query / recall_self 命中的条目；由落账写入 actor 检索记忆。 */
+  knowledgeRecalls?: readonly KnowledgeRecall[];
 };
 
 /** 应用计划的结果；`rejection` 是给调用方（尤其是玩家入口）看的原因。 */

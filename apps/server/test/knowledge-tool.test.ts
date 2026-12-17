@@ -146,7 +146,7 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
     });
     expect(result.ok).toBe(true);
 
-    // 检索结果作为 tool 消息回到第二轮请求；它不再写进长期记忆。
+    // 检索结果作为 tool 消息回到第二轮请求；长期记忆只写整理后的检索记载，不写 tool 消息。
     const secondRound = service.requests[1]?.messages ?? [];
     const toolMessage = secondRound.find(
       (message) => message.type === "tool" && message.content.includes("世界知识检索"),
@@ -156,6 +156,31 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
       (item) => item.name === "奥德里克",
     );
     expect(memory?.messages.some((message) => message.type === "tool")).toBe(false);
+    const recallsOf = async () => {
+      const messages =
+        (await getGameMemories(handle.db, created.game.id)).find((item) => item.name === "奥德里克")
+          ?.messages ?? [];
+      return messages.filter(
+        (message) =>
+          (message.metadata as { kind?: string } | undefined)?.kind === "world_knowledge_recall",
+      );
+    };
+    expect(await recallsOf()).toHaveLength(1);
+    expect((await recallsOf())[0]?.content).toContain("石灰");
+    expect((await recallsOf())[0]?.content).toContain("世界记载");
+
+    // 下一回合仍能从记忆里看到查到的记载；重复检索不会重复写入。
+    const secondService = new KnowledgeService();
+    await runAgentTurn(handle.db, created.game.slug, "奥德里克", secondService, {
+      knowledgeProvider: provider,
+    });
+    const nextTurnMessages = secondService.requests[0]?.messages ?? [];
+    expect(
+      nextTurnMessages.some(
+        (message) => message.type === "human" && message.content.includes("石灰"),
+      ),
+    ).toBe(true);
+    expect(await recallsOf()).toHaveLength(1);
     // 这里借用了 seed 的真实 collection；测完清空，避免向测试库留下 orphan 文档。
     await deleteCollection(handle.db, collection);
   });
@@ -248,6 +273,13 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
       (item) => item.name === "温娜",
     );
     expect(memory?.messages.some((message) => message.type === "tool")).toBe(false);
+    const personalRecalls = (memory?.messages ?? []).filter(
+      (message) =>
+        (message.metadata as { kind?: string } | undefined)?.kind === "personal_knowledge_recall",
+    );
+    expect(personalRecalls).toHaveLength(1);
+    expect(personalRecalls[0]?.content).toContain("桥桩");
+    expect(personalRecalls[0]?.content).not.toContain("骡子");
     await deleteCollection(handle.db, wennaCollection);
     await deleteCollection(handle.db, gottCollection);
   });

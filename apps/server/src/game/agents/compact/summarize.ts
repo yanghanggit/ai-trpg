@@ -1,7 +1,7 @@
 import { ChatCompletionRequest, type ChatCompletionService, type ChatMessage } from "../../../llm";
 import { GameError } from "../../errors";
 import type { WorldState } from "../../kernel/types";
-import type { MemoryOwnerRef } from "../../memory";
+import { isKnowledgeRecallKind, type MemoryOwnerRef } from "../../memory";
 import { buildCompactionInput, buildCompactSystemPrompt, renderTranscript } from "./prompt";
 
 /**
@@ -16,7 +16,9 @@ export async function summarizeMemory(
   service: ChatCompletionService,
   world: WorldState,
 ): Promise<string> {
-  const transcript = renderTranscript(messages.slice(1));
+  const transcript = renderTranscript(
+    messages.slice(1).filter((message) => !isKnowledgeRecallKind(message.metadata?.kind)),
+  );
   if (transcript.trim().length === 0) {
     throw new GameError("invalid_action", `没有可压缩记忆: ${owner.name}`);
   }

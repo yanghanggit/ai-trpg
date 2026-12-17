@@ -11,6 +11,7 @@ import {
   createGame,
   getGameMemories,
 } from "../src/game";
+import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { memoryBody } from "./memory-content";
 import { TEST_WORLD } from "./test-world";
@@ -245,6 +246,59 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
     expect(pinned.map((message) => memoryBody(message.content))).toEqual(
       Array.from({ length: 8 }, (_, index) => `# 认知\n第 ${index + 5} 条路线`),
     );
+  });
+
+  it("ignores and drops knowledge recall memories on compact", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "检索记忆压缩测试局",
+      world: TEST_WORLD,
+    });
+    const memories = await getGameMemories(handle.db, created.game.id);
+    const memoryId = memories.find((memory) => memory.name === "守烬人")?.id as string;
+    await appendMemoryMessages(handle.db, memoryId, [
+      {
+        type: "human",
+        content: "# 世界记载（你查过的；不是当前现场）\n- （地理）只有检索时才知道的地名。",
+        metadata: { kind: MEMORY_KINDS.worldKnowledgeRecall, scope: "world", hashes: ["w1"] },
+      },
+      {
+        type: "human",
+        content: "# 个人旧事（你想起的；不代表别人知道）\n- （桥桩旧事）只有本人知道的旧事。",
+        metadata: { kind: MEMORY_KINDS.personalKnowledgeRecall, scope: "personal", hashes: ["p1"] },
+      },
+      {
+        type: "ai",
+        content: "一条应当进入摘要的普通记忆。",
+        metadata: { contextUsageRatio: 0.5 },
+      },
+    ]);
+
+    const service = new SummaryService();
+    const result = await compactMemory(
+      handle.db,
+      created.game.slug,
+      { ownerType: "actor", ref: "守烬人" },
+      service,
+    );
+
+    expect(result.skipped).toBe(false);
+    expect(service.inputs[0]).toContain("一条应当进入摘要的普通记忆");
+    expect(service.inputs[0]).not.toContain("只有检索时才知道的地名");
+    expect(service.inputs[0]).not.toContain("只有本人知道的旧事");
+    expect(result.pinnedCount).toBe(0);
+    expect(result.afterMessages).toBe(2);
+
+    const after = (await getGameMemories(handle.db, created.game.id)).find(
+      (memory) => memory.id === memoryId,
+    );
+    expect(
+      after?.messages.some((message) =>
+        [MEMORY_KINDS.worldKnowledgeRecall, MEMORY_KINDS.personalKnowledgeRecall].includes(
+          (message.metadata as { kind?: string } | undefined)?.kind ?? "",
+        ),
+      ),
+    ).toBe(false);
   });
 
   it("rejects an actor summary that mentions an unknown true name", async () => {

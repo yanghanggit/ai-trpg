@@ -18,8 +18,8 @@ import {
 import { renderTask } from "../src/game/agents/actor-turn/prompt";
 import { renderHints } from "../src/game/agents/actor-turn/prompt-hints";
 import {
+  ACTOR_LOOKUP_TOOL_NAMES,
   ACTOR_MEMORY_TOOL_NAMES,
-  ACTOR_READ_ONLY_TOOL_NAMES,
 } from "../src/game/agents/actor-turn/tools";
 import {
   MAX_COGNITION_PER_TURN,
@@ -51,8 +51,8 @@ function descriptionOf(tool: { function: { description: string } }): string {
 }
 
 describe("actor 任务提示词", () => {
-  it("把工具按副作用分成只读与写认知两组，名字与工具定义同源", () => {
-    const readOnly = [
+  it("把查询工具与写认知工具分组，名字与工具定义同源", () => {
+    const lookup = [
       buildActorLookStageTool(),
       buildGetSelfTool(),
       buildGetVisitedStagesTool(),
@@ -63,25 +63,24 @@ describe("actor 任务提示词", () => {
       (tool) => tool.function.name,
     );
 
-    expect(ACTOR_READ_ONLY_TOOL_NAMES).toEqual(readOnly);
+    expect(ACTOR_LOOKUP_TOOL_NAMES).toEqual(lookup);
     expect(ACTOR_MEMORY_TOOL_NAMES).toEqual(memory);
 
     // 两组都要在「查与记」那一步点名，否则模型不知道能问什么、能记什么。
     const task = renderTask(stubContext({}), 3);
-    for (const name of [...readOnly, ...memory]) {
+    for (const name of [...lookup, ...memory]) {
       expect(task).toContain(name);
     }
   });
 
-  it("不把会写记忆的工具说成只读", () => {
+  it("查与记分清自动记入与显式认知", () => {
     const task = renderTask(stubContext({}), 3);
     const step1 = task.slice(task.indexOf("1. "), task.indexOf("2. "));
 
-    // recall_route 落账写路线记忆、recognize_identity 写 signatureNames，
-    // 两者都不是只读：只读的定语必须只落在前一组上。
-    expect(step1).toContain(`${ACTOR_READ_ONLY_TOOL_NAMES.join("、")}，只读`);
+    expect(step1).toContain("查到的知识条目会自动记进你的记忆");
     expect(step1).toContain("写进你自己的认知");
-    expect(step1).not.toContain(`${ACTOR_MEMORY_TOOL_NAMES.join("、")}，只读`);
+    expect(step1).toContain(ACTOR_LOOKUP_TOOL_NAMES.join("、"));
+    expect(step1).toContain(ACTOR_MEMORY_TOOL_NAMES.join("、"));
     expect(step1).toContain("都不占行动名额");
   });
 

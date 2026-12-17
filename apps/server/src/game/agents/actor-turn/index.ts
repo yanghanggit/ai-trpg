@@ -9,8 +9,8 @@ export {
 export { createPlanSession, type TurnPlanSession } from "./plan-session";
 export { renderActorTurnInput } from "./prompt";
 export {
+  ACTOR_LOOKUP_TOOL_NAMES,
   ACTOR_MEMORY_TOOL_NAMES,
-  ACTOR_READ_ONLY_TOOL_NAMES,
   buildActorLookStageTool,
   buildFinishTurnTool,
   buildGetSelfTool,

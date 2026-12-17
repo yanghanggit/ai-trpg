@@ -25,7 +25,12 @@ export async function settleActorPlan(
   // 关窗点：进了写事务这一回合就必须跑完，取消不再生效。
   await options.onStep?.("applying");
   const normalizedPlan = plan === null ? null : normalizeActorPlan(plan);
-  const result = await settlePlan(db, gameId, actorId, normalizedPlan, loopSuccess, options.trace);
+  const result = await settlePlan(db, gameId, actorId, normalizedPlan, loopSuccess, {
+    ...(options.trace === undefined ? {} : { trace: options.trace }),
+    ...(options.knowledgeRecalls === undefined
+      ? {}
+      : { knowledgeRecalls: options.knowledgeRecalls }),
+  });
 
   await traceEvent(options.trace, { event: "plan", actions: normalizedPlan?.actions ?? [] });
   if (!result.ok) {

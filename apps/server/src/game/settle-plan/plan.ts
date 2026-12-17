@@ -15,7 +15,13 @@ import {
 } from "../kernel/limits";
 import type { ActorPlan, AffixFollowUp, CommunicationKind, DeathTrigger } from "../kernel/types";
 import { isAlive } from "../lookup";
-import { appendMemoryMessages, loadAgentMemoryRow } from "../memory";
+import {
+  appendMemoryMessages,
+  buildKnowledgeRecallMessages,
+  existingKnowledgeRecallKeys,
+  type KnowledgeRecall,
+  loadAgentMemory,
+} from "../memory";
 import { MEMORY_KINDS } from "../memory/kinds";
 import { setActorConcealed } from "../persistence/actors";
 import { advanceGameClock } from "../persistence/games";
@@ -84,21 +90,22 @@ async function applyResolvedAction(
   return actionSpec(resolved.kind).apply(context, resolved);
 }
 
-/** 认知条目只记结论，不拼「落账后的状态」。 */
-const COGNITION_KINDS: readonly string[] = [
+/** 认知与检索记载只记结论/条目，不拼「落账后的状态」。 */
+const NON_CARRIER_KINDS: readonly string[] = [
   MEMORY_KINDS.identityUpdate,
   MEMORY_KINDS.routeRecall,
   MEMORY_KINDS.routeFailed,
+  MEMORY_KINDS.worldKnowledgeRecall,
+  MEMORY_KINDS.personalKnowledgeRecall,
 ];
 
 /**
- * 认知是「谁叫什么」「某地怎么走」这类不随现场变化的结论；`# 当时` 记的是舞台、在场者与
- * 可交互物，随时间与人员变动失真，拼在认知里只会误导。时刻由记忆层统一盖在每条消息上，
- * 认知自己不再拼一遍现场。
+ * 认知与检索记载不随现场漂移；`# 当时` 记的是舞台、在场者与可交互物，拼在它们后面
+ * 只会误导。时刻由记忆层统一盖在每条消息上，正文自己不再拼一遍现场。
  */
-function isCognition(metadata: Record<string, unknown>): boolean {
+function isNonCarrierKind(metadata: Record<string, unknown>): boolean {
   const kind = metadata.kind;
-  return typeof kind === "string" && COGNITION_KINDS.includes(kind);
+  return typeof kind === "string" && NON_CARRIER_KINDS.includes(kind);
 }
 
 /**
@@ -112,8 +119,9 @@ export async function settlePlan(
   actorId: string,
   plan: ActorPlan | null,
   loopSuccess: boolean,
-  trace: TraceContext | undefined,
+  options: { trace?: TraceContext; knowledgeRecalls?: readonly KnowledgeRecall[] } = {},
 ): Promise<SettlePlanResult> {
+  const { trace, knowledgeRecalls } = options;
   const normalizedPlan = plan === null ? null : normalizeActorPlan(plan);
   const affixFollowUps: AffixFollowUp[] = [];
   return db.transaction(async (tx) => {
@@ -141,10 +149,15 @@ export async function settlePlan(
     if (!isAlive(actorRow.actor)) {
       throw new GameError("invalid_action", `actor 已死亡: ${actorRow.actor.name}`);
     }
-    const memory = await loadAgentMemoryRow(tx, gameId, "actor", actorId);
+    const memory = await loadAgentMemory(tx, gameId, "actor", actorId);
     if (!memory) {
       throw new GameError("invalid_state", `actor 缺少 memory: ${actorId}`);
     }
+    const memoryId = memory.row.id;
+    const recallMessages = buildKnowledgeRecallMessages(
+      knowledgeRecalls ?? [],
+      existingKnowledgeRecallKeys(memory.messages),
+    );
     const stageContext = createStageContextCache(tx, gameId, actorRow.actor.id);
 
     /** 拒绝不落账，状态仍取回合开始时的舞台。 */
@@ -159,8 +172,9 @@ export async function settlePlan(
       });
       await appendMemoryMessages(
         tx,
-        memory.id,
+        memoryId,
         [
+          ...recallMessages.map((message) => ({ type: "human" as const, ...message })),
           {
             type: "human",
             content: state ? `${content}\n\n${state}` : content,
@@ -259,7 +273,9 @@ export async function settlePlan(
       affectsAppearance?: boolean;
       revealed?: boolean;
     }[] = [];
-    const pendingMemory: { content: string; metadata: Record<string, unknown> }[] = [];
+    const pendingMemory: { content: string; metadata: Record<string, unknown> }[] = [
+      ...recallMessages,
+    ];
     const killed = new Map<string, DeathTrigger>();
     let needsStage = false;
     let expressStage: { id: string; name: string } | null = null;
@@ -431,14 +447,16 @@ export async function settlePlan(
     const state = await describeMemoryState(tx, gameId, actorId, world.id, {
       stage: finalStage,
     });
-    const carrier = [...pendingMemory].reverse().find((message) => !isCognition(message.metadata));
+    const carrier = [...pendingMemory]
+      .reverse()
+      .find((message) => !isNonCarrierKind(message.metadata));
     if (carrier && state) {
       carrier.content = `${carrier.content}\n\n${state}`;
     }
     if (pendingMemory.length > 0) {
       await appendMemoryMessages(
         tx,
-        memory.id,
+        memoryId,
         pendingMemory.map((message) => ({ type: "human" as const, ...message })),
         { at: clock },
       );

@@ -8,6 +8,7 @@ import {
   DEFAULT_RAG_TOP_K,
   type EmbeddingProvider,
   personalCollection,
+  type RagSearchResult,
   searchDocuments,
   TransformersEmbeddingProvider,
   worldCollection,
@@ -20,7 +21,7 @@ import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import { handleOf } from "../../kernel/addressing";
 import type { ActorTurnResult, TurnStepReporter } from "../../kernel/types";
 import { isAlive } from "../../lookup";
-import { loadAgentMemory } from "../../memory";
+import { type KnowledgeRecall, loadAgentMemory } from "../../memory";
 import { isPlayerControlled } from "../../persistence/actor-controls";
 import {
   describeRoute,
@@ -117,6 +118,23 @@ export async function runAgentTurn(
 
   const context = actorTurnContext(state, current);
   const session = createPlanSession();
+  const recalledKnowledge: KnowledgeRecall[] = [];
+  const recordKnowledgeRecall = (
+    scope: KnowledgeRecall["scope"],
+    results: readonly RagSearchResult[],
+  ) => {
+    const entries = results.map((result) => {
+      const category = result.metadata.category;
+      return {
+        content: result.content,
+        contentHash: result.contentHash,
+        category: typeof category === "string" ? category : "",
+      };
+    });
+    if (entries.length > 0) {
+      recalledKnowledge.push({ scope, entries });
+    }
+  };
   // 落账与推理共用同一份可选参数；`exactOptionalPropertyTypes` 下只能逐项挑出有值的，
   // 所以先组装一次，避免两处各写一串三元展开而漏掉某一项。
   const optional = {
@@ -124,10 +142,10 @@ export async function runAgentTurn(
     ...(trace ? { trace } : {}),
   };
 
-  // 世界知识检索是所有 actor 都能用的只读工具，不按角色开关；返回范围由知识标签决定。
+  // 世界知识检索对所有 actor 开放；返回范围由知识标签决定，命中条目随落账写入检索记忆。
   const queryTool = buildQueryTool();
   const recallSelfTool = buildRecallSelfTool();
-  // 真实 provider 由调用方注入假实现覆盖：检索是只读工具，不按角色开关。
+  // 真实 provider 由调用方注入假实现覆盖；检索对所有 actor 开放，不按角色开关。
   const knowledgeProvider = options.knowledgeProvider ?? new TransformersEmbeddingProvider();
   const lookStageTool = buildActorLookStageTool();
   const getSelfTool = buildGetSelfTool();
@@ -204,6 +222,7 @@ export async function runAgentTurn(
           if (results.length === 0 && (await countCollection(db, collection)) === 0) {
             return `# 世界知识检索\n检索词：${keywords}\n（这个世界没有可检索的知识）`;
           }
+          recordKnowledgeRecall("world", results);
           return describeKnowledgeResults(keywords, results);
         },
         [recallSelfTool.function.name]: async (args: Record<string, unknown>) => {
@@ -219,6 +238,7 @@ export async function runAgentTurn(
           const results = await searchDocuments(db, knowledgeProvider, collection, keywords, {
             topK: DEFAULT_RAG_TOP_K,
           });
+          recordKnowledgeRecall("personal", results);
           return describePersonalKnowledgeResults(keywords, results);
         },
         ...actionHandlers,
@@ -256,6 +276,7 @@ export async function runAgentTurn(
   const applied = await settleActorPlan(db, state.game.id, current.actor.id, plan, loop.success, {
     ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
     ...(trace ? { trace } : {}),
+    ...(recalledKnowledge.length === 0 ? {} : { knowledgeRecalls: recalledKnowledge }),
   });
   await traceEvent(trace, { event: "turn_end", ok: applied.ok, loopSuccess: loop.success });
 

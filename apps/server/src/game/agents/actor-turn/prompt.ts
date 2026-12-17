@@ -19,7 +19,7 @@ import type { ActorTurnContext } from "./context";
 import { renderStageEnvironmentForActor, sealedVisitedStageRefsForActor } from "./observed-stage";
 import { renderHints } from "./prompt-hints";
 import { ACTOR_TOOL_NAMES } from "./tool-names";
-import { ACTOR_MEMORY_TOOL_NAMES, ACTOR_READ_ONLY_TOOL_NAMES } from "./tools";
+import { ACTOR_LOOKUP_TOOL_NAMES, ACTOR_MEMORY_TOOL_NAMES } from "./tools";
 
 /**
  * 本轮 actor 输入：`# 当前环境`（从 state 派生的事实）与 `# 本轮任务`（顺序与约束）。
@@ -131,7 +131,7 @@ export function renderTask(context: ActorTurnContext, maxRounds: number): string
 
 约束：最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话行动、${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话、${MAX_COGNITION_PER_TURN} 条认知、${maxRounds} 轮推理。
 
-1. 查与记：不确定的先查（${ACTOR_READ_ONLY_TOOL_NAMES.join("、")}，只读）；要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。两类都不占行动名额，可以放在同一次回复里，并在前几轮做完。
+1. 查与记：不确定的先查（${ACTOR_LOOKUP_TOOL_NAMES.join("、")}）；查到的知识条目会自动记进你的记忆，要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。都不占行动名额，可以放在同一次回复里，并在前几轮做完。
 ${doLine}动作工具只暂存（加入本轮计划），不落账。
 3. 收尾：${finishTurn} 与动作工具在同一回复里调用。不调用则推理跑到轮数上限，落账最后一次写入。${concealment}
 

@@ -1,7 +1,7 @@
 import { ACTOR_TOOL_NAMES } from "./tool-names";
 
 /**
- * actor 回合的工具契约：只读查看、称呼与收尾，以及它们各自的解析器与结果渲染。
+ * actor 回合的工具契约：查询、称呼与收尾，以及它们各自的解析器与结果渲染。
  *
  * 与 stage / world 的 `tools.ts` 同层：这里只管模型看得见的形状、就地校验，
  * 以及该工具把自己读到的东西渲染成什么文本。动作工具不在这里——它们与玩家入口
@@ -57,14 +57,14 @@ export function buildGetSelfTool(): ToolDefinition {
   };
 }
 
-/** 只读工具，不占行动名额。 */
+/** 查询不占行动名额；命中条目在落账时写入检索记忆。 */
 export function buildQueryTool(): ToolDefinition {
   return {
     type: "function",
     function: {
       name: ACTOR_TOOL_NAMES.query,
       description:
-        "检索当前世界中你有条件知道的固定事实：常识，以及你的出身与训练让你读得懂的部分。世界事实由它供给，不由角色编造；查不到的，只代表你不知道，不代表世界没有，不要替它补写。只读，可多次调用。",
+        "检索当前世界中你有条件知道的固定事实：常识，以及你的出身与训练让你读得懂的部分。世界事实由它供给，不由角色编造；查不到的，只代表你不知道，不代表世界没有，不要替它补写。命中的条目会记进你的记忆，不必重复查；不占行动名额，可多次调用。",
       parameters: {
         type: "object",
         properties: {
@@ -80,14 +80,14 @@ export function buildQueryTool(): ToolDefinition {
   };
 }
 
-/** 只读：回忆自己的旧事；owner 由回合状态决定，不占行动名额。 */
+/** 回忆自己的旧事；owner 由回合状态决定，不占行动名额，命中条目落账时写入检索记忆。 */
 export function buildRecallSelfTool(): ToolDefinition {
   return {
     type: "function",
     function: {
       name: ACTOR_TOOL_NAMES.recallSelf,
       description:
-        "回忆你自己在世界开始之前的经历与旧事：身世、旧事、私人关系、秘密与行当经验。设定里只留骨架与约束，展开细节由它供给；它只属于你自己，查不到只代表你想不起更多，不代表世上没有。只读，可多次调用。",
+        "回忆你自己在世界开始之前的经历与旧事：身世、旧事、私人关系、秘密与行当经验。设定里只留骨架与约束，展开细节由它供给；它只属于你自己，查不到只代表你想不起更多，不代表世上没有。想起的条目会记进你的记忆，不必重复回忆；不占行动名额，可多次调用。",
       parameters: {
         type: "object",
         properties: {
@@ -352,12 +352,12 @@ ${describeStageAnchorsSection(stage.anchors)}
  * 任务提示词「先弄清再动手」那一步的两组工具，组内顺序即提示词的顺序。
  *
  * 共同点：不受能力开关限制、不占本轮行动名额、不进公共事件流。区别是副作用——
- * 第一组只读；第二组在计划落账时写自己的认知（`signatureNames` 与路线记忆），
- * 所以提示词不能把它们统称「只读」。
+ * 第一组查当前信息（`query` / `recall_self` 的命中条目另在落账时写入检索记忆）；
+ * 第二组在计划落账时写自己的认知（`signatureNames` 与路线记忆）。
  *
  * 名字从工具定义取，不手抄一份：改名只改 `function.name`，提示词自动跟随。
  */
-export const ACTOR_READ_ONLY_TOOL_NAMES: readonly string[] = [
+export const ACTOR_LOOKUP_TOOL_NAMES: readonly string[] = [
   ACTOR_TOOL_NAMES.lookStage,
   ACTOR_TOOL_NAMES.getSelf,
   ACTOR_TOOL_NAMES.getVisitedStages,

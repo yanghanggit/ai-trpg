@@ -246,6 +246,7 @@ export async function searchDocuments(
     .select({
       id: vectorDocuments.id,
       content: vectorDocuments.content,
+      contentHash: vectorDocuments.contentHash,
       access: vectorDocuments.access,
       title: vectorDocuments.title,
       source: vectorDocuments.source,
@@ -261,6 +262,7 @@ export async function searchDocuments(
   return rows.map((row) => ({
     id: row.id,
     content: row.content,
+    contentHash: row.contentHash,
     access: row.access,
     title: row.title,
     source: row.source,
