@@ -90,6 +90,7 @@ export default function StagePage({
   npcFullInfo = false,
   showOrderProjectionOnMap = false,
   events,
+  eventsSuspended = false,
 }: StagePageProps) {
   const eventContext = useMemo(() => buildEventContext(view, roster), [view, roster]);
   const eventQueue = useEventQueue({
@@ -97,6 +98,8 @@ export default function StagePage({
     baseline: events?.baseline ?? Number.MAX_SAFE_INTEGER,
     context: eventContext,
     mode: events?.mode ?? "player",
+    revealNames,
+    revealStageNames,
   });
   const trueNames = useMemo(
     () => (revealNames ? trueNamesIn(roster, view.stage.id) : null),
@@ -668,7 +671,7 @@ export default function StagePage({
         <DragOverlay dropAnimation={null}>{seat.preview()}</DragOverlay>
       </DndContext>
 
-      <EventDialogHost queue={eventQueue} />
+      {eventsSuspended ? null : <EventDialogHost queue={eventQueue} />}
 
       <StageEdgeTabs
         unread={unread}

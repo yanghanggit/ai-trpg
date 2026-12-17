@@ -5,18 +5,20 @@ import type { GameView } from "../../../features/games/useGameView";
 import type { StageRoster } from "../../../features/games/useStageRoster";
 import HistoryDrawer from "./HistoryDrawer";
 
-/** 「记录」右侧板：打开才取数；按观看者认知显示正文，`revealNames` 时照抄真名。 */
+/** 「记录」右侧板：打开才取数；按观看者认知显示正文，两个真名开关各自放宽。 */
 export default function HistoryDialog({
   slug,
   view,
   roster,
   revealNames,
+  revealStageNames,
   onClose,
 }: {
   slug: string;
   view: GameView;
   roster?: readonly StageRoster[];
   revealNames?: boolean;
+  revealStageNames?: boolean;
   onClose: () => void;
 }) {
   const history = useGameMessages(slug, true);
@@ -31,6 +33,12 @@ export default function HistoryDialog({
       : history;
 
   return (
-    <HistoryDrawer history={shown} context={context} revealNames={revealNames} onClose={onClose} />
+    <HistoryDrawer
+      history={shown}
+      context={context}
+      revealNames={revealNames}
+      revealStageNames={revealStageNames}
+      onClose={onClose}
+    />
   );
 }

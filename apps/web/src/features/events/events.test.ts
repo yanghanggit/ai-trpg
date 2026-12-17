@@ -147,6 +147,33 @@ describe("事件呈现的上下文与策略", () => {
     expect(stageLabelOf(lanes, "st2", "full")).toBe("灶房");
   });
 
+  it("两个真名开关各自独立：NPC 真名不揭舞台，舞台真名不揭 NPC", () => {
+    const move = message(1, "move", {
+      sourceActorId: "g1",
+      stageId: "st2",
+      payload: { fromStageId: "st1", toStageId: "st2" },
+      content: "戈特从炉厅走进了灶房。",
+    });
+
+    const names = presentEvent(move, innContext, "player", { revealNames: true });
+    expect(names.content).toBe("戈特从炉厅走进了别处。");
+    expect(names.portraitLabel).toBe("戈特");
+    expect(names.stageLabel).toBe("别处");
+    expect(names.toStageLabel).toBe("别处");
+
+    const stages = presentEvent(move, innContext, "player", { revealStageNames: true });
+    expect(stages.content).toBe("#3从炉厅走进了灶房。");
+    expect(stages.portraitLabel).toBe("#3");
+    expect(stages.stageLabel).toBe("灶房");
+    expect(stages.toStageLabel).toBe("灶房");
+
+    const both = presentEvent(move, innContext, "player", {
+      revealNames: true,
+      revealStageNames: true,
+    });
+    expect(both.content).toBe("戈特从炉厅走进了灶房。");
+  });
+
   it("未知 kind 归到兜底呈现，类别名退回原词", () => {
     expect(eventCategoryOf("say")).toBe("dialogue");
     expect(eventCategoryOf("environment_change")).toBe("ambient");

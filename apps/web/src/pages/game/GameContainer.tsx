@@ -22,14 +22,25 @@ import StagePage from "./StagePage";
 import ActionsDialog from "./sheets/ActionsDialog";
 import TurnRunningDialog from "./TurnRunningDialog";
 
+const STEP_LABELS: Record<string, string> = {
+  planning: "规划中",
+  applying: "落账中",
+  finalizing: "收尾中",
+};
+
 /** 进度只有阶段与一句补充；缺省按作业状态说一句中文。 */
 function describeProgress(job: {
   progress: { step?: string; detail?: string } | null;
   status: string;
 }): string {
-  return (
-    job.progress?.detail ?? job.progress?.step ?? (job.status === "pending" ? "排队中" : "处理中")
-  );
+  if (job.progress?.detail !== undefined && job.progress.detail !== "") {
+    return job.progress.detail;
+  }
+  const step = job.progress?.step;
+  if (step !== undefined && step !== "") {
+    return STEP_LABELS[step] ?? step;
+  }
+  return job.status === "pending" ? "排队中" : "处理中";
 }
 
 /** 取数；渲染交给 `StagePage`（mock 用的也是这个页面组件）。 */
@@ -73,6 +84,7 @@ export default function GameContainer({ slug }: { slug: string }) {
   // 有人（或刷新前的自己）正在推这一局：页面先给出事实，别让人对着旧投影干等。
   const activeJobs = useActiveTurnJobs(slug);
   const running = activeJobs.data?.[0] ?? null;
+  const turnRunning = play.pending || running !== null;
 
   // 回合在别处跑完：整片重读，可用动作的候选也跟着变。
   const queryClient = useQueryClient();
@@ -177,6 +189,7 @@ export default function GameContainer({ slug }: { slug: string }) {
             view={view}
             roster={roster.data}
             revealNames={revealNames}
+            revealStageNames={revealStageNames}
             onClose={onClose}
           />
         )}
@@ -223,13 +236,16 @@ export default function GameContainer({ slug }: { slug: string }) {
         npcFullInfo={npcFullInfo}
         showOrderProjectionOnMap={orderProjectionOnMap}
         events={eventFeed}
+        eventsSuspended={turnRunning}
         discardDraft={() => {
           draftStore.reset();
           void wearDraft.abandon();
         }}
         notice={notice}
       />
-      {running === null ? null : <TurnRunningDialog progress={describeProgress(running)} />}
+      {turnRunning ? (
+        <TurnRunningDialog progress={running === null ? "处理中" : describeProgress(running)} />
+      ) : null}
     </>
   );
 }

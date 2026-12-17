@@ -19,15 +19,17 @@ export type HistoryState = {
   error?: unknown;
 };
 
-/** 事件流按序号正序；`context` 在时按观看者认知显示，`revealNames` 时用真名。 */
+/** 事件流按序号正序；`context` 在时按观看者认知显示，两个真名开关各自放宽。 */
 export default function HistoryPanel({
   history,
   context,
   revealNames = false,
+  revealStageNames = false,
 }: {
   history: HistoryState;
   context?: EventContext;
   revealNames?: boolean;
+  revealStageNames?: boolean;
 }) {
   const endRef = useRef<HTMLDivElement>(null);
   /** 调试明细开关，默认关。 */
@@ -86,7 +88,7 @@ export default function HistoryPanel({
             ) : (
               <EventContent
                 segments={contentSegmentsOf(
-                  presentEvent(message, context, revealNames ? "full" : "player"),
+                  presentEvent(message, context, "player", { revealNames, revealStageNames }),
                 )}
               />
             )}

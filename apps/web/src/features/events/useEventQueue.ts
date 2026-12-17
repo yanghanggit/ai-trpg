@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GameMessage } from "../games/useGameMessages";
-import type { EventContext, EventDisplayMode } from "./eventContext";
+import type { EventContext, EventDisplayMode, EventRevealOptions } from "./eventContext";
 import { isEventVisible } from "./eventPolicy";
 import { type PresentedEvent, presentEvent } from "./presentation";
 
@@ -19,13 +19,15 @@ export function useEventQueue({
   baseline,
   context,
   mode,
+  revealNames,
+  revealStageNames,
 }: {
   messages: readonly GameMessage[];
   baseline: number;
   context: EventContext;
   mode: EventDisplayMode;
-}): EventQueueState {
-  const [queue, setQueue] = useState<PresentedEvent[]>([]);
+} & EventRevealOptions): EventQueueState {
+  const [queue, setQueue] = useState<GameMessage[]>([]);
   const processed = useRef(new Set<number>());
   const gameSlug = useRef(context.gameSlug);
 
@@ -36,7 +38,7 @@ export function useEventQueue({
       setQueue([]);
     }
     const sorted = [...messages].sort((left, right) => left.sequence - right.sequence);
-    const added: PresentedEvent[] = [];
+    const added: GameMessage[] = [];
     for (const message of sorted) {
       if (message.sequence <= baseline) {
         processed.current.add(message.sequence);
@@ -49,14 +51,19 @@ export function useEventQueue({
       if (!isEventVisible(message, context, mode)) {
         continue;
       }
-      added.push(presentEvent(message, context, mode));
+      added.push(message);
     }
     if (added.length > 0) {
       setQueue((previous) => [...previous, ...added]);
     }
   }, [messages, baseline, context, mode]);
 
-  const current = queue[0] ?? null;
+  const head = queue[0] ?? null;
+  const current = useMemo(
+    () =>
+      head === null ? null : presentEvent(head, context, mode, { revealNames, revealStageNames }),
+    [head, context, mode, revealNames, revealStageNames],
+  );
   return useMemo(
     () => ({
       current,

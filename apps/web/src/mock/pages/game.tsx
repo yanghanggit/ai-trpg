@@ -16,6 +16,7 @@ import HistoryDrawer from "../../pages/game/history/HistoryDrawer";
 import StagePage from "../../pages/game/StagePage";
 import ActionsDialog from "../../pages/game/sheets/ActionsDialog";
 import SaveDialog from "../../pages/game/sheets/SaveDialog";
+import TurnRunningDialog from "../../pages/game/TurnRunningDialog";
 import { defineMockPage } from "../defineMockPage";
 import { bareActions, gameActions } from "../fixtures/actions";
 import { type BellMonasteryState, bellMonasteryFixtures } from "../fixtures/bellMonastery";
@@ -243,76 +244,80 @@ function MockStage({
   }
 
   return (
-    <StagePage
-      view={previewView}
-      order={session.order}
-      actions={actionList}
-      play={{ pending, onStep: step }}
-      events={{ messages: session.history, baseline: eventBaseline, mode: "player" }}
-      notice={pending && jobNote !== null ? <p className="muted">{jobNote}</p> : undefined}
-      equipment={{
-        pending: false,
-        changed: wearIsChanged,
-        error: null,
-        // mock 不跑授权，门禁照旧开着。
-        allowed: { equip: true, unequip: true },
-        // mock 没有会失败的服务端：提示永远不出现。
-        onDismissError: () => undefined,
-        onEquip: (itemName) => editDraft({ kind: "equip", itemName }),
-        onUnequip: (itemName) => editDraft({ kind: "unequip", itemName }),
-      }}
-      draft={draftStore.draft}
-      planMove={draftStore.planMove}
-      planPickup={draftStore.planPickup}
-      planAnnounce={draftStore.planAnnounce}
-      dialogues={{
-        plan: draftStore.planDialogue,
-        unplan: draftStore.unplanDialogue,
-        retarget: draftStore.retargetDialogues,
-        unplanAt: draftStore.unplanDialoguesAt,
-      }}
-      addIdentity={(target, name) => setSession((previous) => recognize(previous, target, name))}
-      roster={roster}
-      revealNames={revealNames}
-      revealStageNames={revealStageNames}
-      npcFullInfo={npcFullInfo}
-      showOrderProjectionOnMap={orderProjectionOnMap}
-      discardDraft={() => {
-        draftStore.reset();
-        setDraftItems(null);
-      }}
-      renderActions={({ onClose }) => (
-        <ActionsDialog actions={actionList} loading={false} error={null} onClose={onClose} />
-      )}
-      renderHistory={({ onClose }) => (
-        <HistoryDrawer
-          onClose={onClose}
-          context={historyContext}
-          revealNames={revealNames}
-          history={{
-            items: session.history,
-            total: session.history.length,
-            hasMore: false,
-            loadMore: () => undefined,
-            loading: false,
-            loadingMore: false,
-          }}
-        />
-      )}
-      renderSaves={({ onClose }) => (
-        <SaveDialog
-          gameName={session.view.game.name}
-          snapshots={snapshots}
-          loading={false}
-          listError={null}
-          saving={saving}
-          saveError={null}
-          saved={saved}
-          onSave={saveSnapshot}
-          onClose={onClose}
-        />
-      )}
-    />
+    <>
+      <StagePage
+        view={previewView}
+        order={session.order}
+        actions={actionList}
+        play={{ pending, onStep: step }}
+        events={{ messages: session.history, baseline: eventBaseline, mode: "player" }}
+        eventsSuspended={pending}
+        equipment={{
+          pending: false,
+          changed: wearIsChanged,
+          error: null,
+          // mock 不跑授权，门禁照旧开着。
+          allowed: { equip: true, unequip: true },
+          // mock 没有会失败的服务端：提示永远不出现。
+          onDismissError: () => undefined,
+          onEquip: (itemName) => editDraft({ kind: "equip", itemName }),
+          onUnequip: (itemName) => editDraft({ kind: "unequip", itemName }),
+        }}
+        draft={draftStore.draft}
+        planMove={draftStore.planMove}
+        planPickup={draftStore.planPickup}
+        planAnnounce={draftStore.planAnnounce}
+        dialogues={{
+          plan: draftStore.planDialogue,
+          unplan: draftStore.unplanDialogue,
+          retarget: draftStore.retargetDialogues,
+          unplanAt: draftStore.unplanDialoguesAt,
+        }}
+        addIdentity={(target, name) => setSession((previous) => recognize(previous, target, name))}
+        roster={roster}
+        revealNames={revealNames}
+        revealStageNames={revealStageNames}
+        npcFullInfo={npcFullInfo}
+        showOrderProjectionOnMap={orderProjectionOnMap}
+        discardDraft={() => {
+          draftStore.reset();
+          setDraftItems(null);
+        }}
+        renderActions={({ onClose }) => (
+          <ActionsDialog actions={actionList} loading={false} error={null} onClose={onClose} />
+        )}
+        renderHistory={({ onClose }) => (
+          <HistoryDrawer
+            onClose={onClose}
+            context={historyContext}
+            revealNames={revealNames}
+            revealStageNames={revealStageNames}
+            history={{
+              items: session.history,
+              total: session.history.length,
+              hasMore: false,
+              loadMore: () => undefined,
+              loading: false,
+              loadingMore: false,
+            }}
+          />
+        )}
+        renderSaves={({ onClose }) => (
+          <SaveDialog
+            gameName={session.view.game.name}
+            snapshots={snapshots}
+            loading={false}
+            listError={null}
+            saving={saving}
+            saveError={null}
+            saved={saved}
+            onSave={saveSnapshot}
+            onClose={onClose}
+          />
+        )}
+      />
+      {pending ? <TurnRunningDialog progress={jobNote ?? "处理中"} /> : null}
+    </>
   );
 }
 

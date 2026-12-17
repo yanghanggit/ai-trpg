@@ -7,11 +7,13 @@ export default function HistoryDrawer({
   history,
   context,
   revealNames,
+  revealStageNames,
   onClose,
 }: {
   history: HistoryState;
   context?: EventContext;
   revealNames?: boolean;
+  revealStageNames?: boolean;
   onClose: () => void;
 }) {
   return (
@@ -26,7 +28,12 @@ export default function HistoryDrawer({
       onClose={onClose}
       variant="drawer"
     >
-      <HistoryPanel history={history} context={context} revealNames={revealNames} />
+      <HistoryPanel
+        history={history}
+        context={context}
+        revealNames={revealNames}
+        revealStageNames={revealStageNames}
+      />
     </Dialog>
   );
 }

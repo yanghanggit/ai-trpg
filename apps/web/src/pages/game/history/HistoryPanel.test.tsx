@@ -36,7 +36,7 @@ const gottSaid = message(1, {
 
 function renderPanel(
   items: GameMessage[],
-  options: { context?: typeof innContext; revealNames?: boolean } = {},
+  options: { context?: typeof innContext; revealNames?: boolean; revealStageNames?: boolean } = {},
 ) {
   const view = render(
     <HistoryPanel
@@ -50,6 +50,7 @@ function renderPanel(
       }}
       context={options.context}
       revealNames={options.revealNames}
+      revealStageNames={options.revealStageNames}
     />,
   );
   return view;
@@ -162,6 +163,38 @@ describe("记录面板", () => {
 
     expect(document.querySelector(".entries > li")).toHaveTextContent("戈特对无名旅人说");
     expect(scroll).toHaveBeenCalled();
+  });
+
+  it("两个真名开关各自独立：NPC 真名不揭没去过的舞台，舞台真名不揭 NPC", () => {
+    spyScroll();
+    const moved = message(1, {
+      kind: "move",
+      sourceActorId: "g1",
+      stageId: "st2",
+      payload: { fromStageId: "st1", toStageId: "st2" },
+      content: "戈特从炉厅走进了灶房。",
+    });
+    const view = renderPanel([moved], { context: innContext, revealNames: true });
+    const row = () => document.querySelector(".entries > li");
+    expect(row()).toHaveTextContent("戈特从炉厅走进了别处。");
+    expect(row()).not.toHaveTextContent("灶房");
+
+    view.rerender(
+      <HistoryPanel
+        history={{
+          items: [moved],
+          total: 1,
+          hasMore: false,
+          loadMore: () => undefined,
+          loading: false,
+          loadingMore: false,
+        }}
+        context={innContext}
+        revealStageNames
+      />,
+    );
+    expect(row()).toHaveTextContent("#3从炉厅走进了灶房。");
+    expect(row()).not.toHaveTextContent("戈特");
   });
 
   it("调试明细不受遮蔽：原始数据里仍是真名", () => {

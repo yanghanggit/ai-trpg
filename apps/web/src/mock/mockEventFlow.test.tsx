@@ -18,11 +18,14 @@ async function playOnce(expectedNote: RegExp) {
     throw new Error("这一屏没有推动键");
   }
   fireEvent.click(key);
-  // 先看到等待事实：键禁着、提示写着正在执行哪一段。
+  // 点击立刻弹回合弹窗，事件先压住。
   expect(key).toBeDisabled();
-  expect(screen.getByText(expectedNote)).toBeInTheDocument();
+  const running = screen.getByRole("dialog", { name: "回合进行中" });
+  expect(running).toHaveTextContent(expectedNote);
+  expect(screen.queryByRole("dialog", { name: /^事件：/ })).not.toBeInTheDocument();
   await waitFor(() => {
     expect(document.querySelector(".play-fab")).not.toBeDisabled();
+    expect(screen.queryByRole("dialog", { name: "回合进行中" })).not.toBeInTheDocument();
   });
 }
 

@@ -10,7 +10,7 @@ import {
   needsStageOf,
   stageOfActor,
 } from "./advance";
-import { removeActionOrder } from "./api";
+import { fetchActiveTurnJobs, removeActionOrder } from "./api";
 import { EMPTY_DRAFT, type TurnDraft } from "./turnDraft";
 import { type Job, JobFailure, type JobNotice, jobFailureNotice, jobNoticesOf } from "./turnJob";
 import { type DraftRequest, toRequest } from "./turnPlan";
@@ -36,6 +36,17 @@ export type TurnPlay = {
 
 function infoNotice(message: string): TurnNotice {
   return { tone: "info", message, retryable: false };
+}
+
+/** 等附带的收尾作业（如尸体收尾）也到终态。 */
+async function waitForActiveJobs(game: string): Promise<void> {
+  try {
+    while ((await fetchActiveTurnJobs(game)).length > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  } catch {
+    // 读不到时交给页面轮询继续观察。
+  }
 }
 
 function noticeOfError(error: unknown): TurnNotice {
@@ -154,6 +165,7 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
         } else if (result.kind === "no-order") {
           collected.push(infoNotice("这一局还没有顺位"));
         }
+        await waitForActiveJobs(game);
         // 这一步改过世界：别人的动作会改我的候选，所以整片重读。
         await queryClient.invalidateQueries({ queryKey: ["games", game] });
       } catch (error) {

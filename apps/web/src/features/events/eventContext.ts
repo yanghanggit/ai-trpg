@@ -5,6 +5,12 @@ import type { StageRoster } from "../games/useStageRoster";
 /** `player` 按观看者收紧；`full` 是上帝视角。 */
 export type EventDisplayMode = "player" | "full";
 
+/** 玩家视角下两个独立的真名开关。 */
+export type EventRevealOptions = {
+  revealNames?: boolean;
+  revealStageNames?: boolean;
+};
+
 export type EventActorInfo = {
   id: string;
   handle: string;
@@ -97,6 +103,7 @@ export function actorLabelOf(
   context: EventContext,
   actorId: string | null,
   mode: EventDisplayMode,
+  revealNames = false,
 ): string | null {
   if (actorId === null) {
     return null;
@@ -108,7 +115,7 @@ export function actorLabelOf(
   if (actor === undefined) {
     return mode === "full" ? actorId : "??";
   }
-  if (mode === "full") {
+  if (mode === "full" || revealNames) {
     return actor.trueName ?? actor.label;
   }
   return actor.present ? actor.label : actor.handle;
@@ -118,6 +125,7 @@ export function stageLabelOf(
   context: EventContext,
   stageId: string | null,
   mode: EventDisplayMode,
+  revealStageNames = false,
 ): string | null {
   if (stageId === null) {
     return null;
@@ -125,8 +133,15 @@ export function stageLabelOf(
   if (stageId === context.stageId) {
     return context.stageName;
   }
-  if (mode === "full") {
-    return context.stageNames.get(stageId) ?? stageId;
+  if (mode === "full" || revealStageNames) {
+    const name = context.stageNames.get(stageId);
+    if (name !== undefined) {
+      return name;
+    }
+    if (mode === "full") {
+      return stageId;
+    }
+    return context.visitedStageNames.get(stageId) ?? "别处";
   }
   return context.visitedStageNames.get(stageId) ?? "别处";
 }
@@ -136,29 +151,34 @@ export function eventContentOf(
   message: GameMessage,
   context: EventContext,
   mode: EventDisplayMode,
+  reveal: EventRevealOptions = {},
 ): string {
   if (mode === "full") {
     return message.content;
   }
   const replacements: { from: string; to: string }[] = [];
-  for (const actor of context.actors.values()) {
-    const trueName = actor.trueName;
-    if (trueName === null || trueName.length === 0) {
-      continue;
-    }
-    const label = actorLabelOf(context, actor.id, "player") ?? actor.handle;
-    if (label !== trueName) {
-      replacements.push({ from: trueName, to: label });
+  if (reveal.revealNames !== true) {
+    for (const actor of context.actors.values()) {
+      const trueName = actor.trueName;
+      if (trueName === null || trueName.length === 0) {
+        continue;
+      }
+      const label = actorLabelOf(context, actor.id, mode) ?? actor.handle;
+      if (label !== trueName) {
+        replacements.push({ from: trueName, to: label });
+      }
     }
   }
-  // 舞台名按认知收紧。
-  for (const [stageId, trueName] of context.stageNames) {
-    if (trueName.length === 0) {
-      continue;
-    }
-    const label = stageLabelOf(context, stageId, "player");
-    if (label !== null && label !== trueName) {
-      replacements.push({ from: trueName, to: label });
+  if (reveal.revealStageNames !== true) {
+    // 舞台名按认知收紧。
+    for (const [stageId, trueName] of context.stageNames) {
+      if (trueName.length === 0) {
+        continue;
+      }
+      const label = stageLabelOf(context, stageId, mode);
+      if (label !== null && label !== trueName) {
+        replacements.push({ from: trueName, to: label });
+      }
     }
   }
   if (replacements.length === 0) {

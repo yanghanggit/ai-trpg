@@ -11,6 +11,7 @@ import { useTurnPlay } from "./useTurnPlay";
 const { submit } = vi.hoisted(() => ({ submit: vi.fn() }));
 
 const { readStageMap } = vi.hoisted(() => ({ readStageMap: vi.fn() }));
+const { fetchActiveTurnJobs } = vi.hoisted(() => ({ fetchActiveTurnJobs: vi.fn() }));
 
 vi.mock("./advance", () => ({
   advanceEach: vi.fn(),
@@ -21,7 +22,7 @@ vi.mock("./advance", () => ({
   stageOfActor: (stages: { id: string; actors: { id: string }[] }[], actorId: string) =>
     stages.find((stage) => stage.actors.some((actor) => actor.id === actorId)),
 }));
-vi.mock("./api", () => ({ removeActionOrder: vi.fn() }));
+vi.mock("./api", () => ({ fetchActiveTurnJobs, removeActionOrder: vi.fn() }));
 vi.mock("./useSubmitAction", () => ({ useSubmitAction: () => ({ mutateAsync: submit }) }));
 
 const seat = { actorId: "a1", actorName: "拾骨人伊莱", stage: { id: "st1", name: "鸦葬岗" } };
@@ -43,6 +44,8 @@ describe("useTurnPlay", () => {
     // 默认：提交之后我还在原地。
     readStageMap.mockReset();
     readStageMap.mockResolvedValue([{ id: "st1", name: "鸦葬岗", actors: [{ id: "a1" }] }]);
+    fetchActiveTurnJobs.mockReset();
+    fetchActiveTurnJobs.mockResolvedValue([]);
   });
 
   it("轮到我：提交 wait，再按回合结果补推我的舞台", async () => {
@@ -198,6 +201,17 @@ describe("useTurnPlay", () => {
     const second = harness();
     act(() => second.result.current.step());
     await waitFor(() => expect(second.result.current.notices[0]?.message).toBe("顺位没有下一位"));
+  });
+
+  it("附带作业还在跑时等它们结束再收尾", async () => {
+    vi.mocked(advanceEach).mockResolvedValue({ kind: "idle", reason: "名单上已经没人了" });
+    fetchActiveTurnJobs.mockResolvedValueOnce([{ jobId: "corpse-1" }]).mockResolvedValueOnce([]);
+
+    const { result } = harness();
+    act(() => result.current.step());
+    await waitFor(() => expect(result.current.pending).toBe(false));
+
+    expect(fetchActiveTurnJobs).toHaveBeenCalledTimes(2);
   });
 
   it("作业成功但落账后有缺口：给一条可收掉的降级提示", async () => {

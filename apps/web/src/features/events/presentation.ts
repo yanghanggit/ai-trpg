@@ -3,6 +3,7 @@ import {
   actorLabelOf,
   type EventContext,
   type EventDisplayMode,
+  type EventRevealOptions,
   eventContentOf,
   stageLabelOf,
 } from "./eventContext";
@@ -165,25 +166,30 @@ export function presentEvent(
   event: GameMessage,
   context: EventContext,
   mode: EventDisplayMode,
+  reveal: EventRevealOptions = {},
 ): PresentedEvent {
   const category = eventCategoryOf(event.kind);
   const { portraitActorId, otherActorId } = subjectsOf(event);
   const payloadFrom =
     typeof event.payload.fromStageId === "string" ? event.payload.fromStageId : null;
   const payloadTo = typeof event.payload.toStageId === "string" ? event.payload.toStageId : null;
-  const stageLabel = stageLabelOf(context, event.stageId, mode);
+  const revealNames = reveal.revealNames === true;
+  const revealStageNames = reveal.revealStageNames === true;
+  const stageLabel = stageLabelOf(context, event.stageId, mode, revealStageNames);
   return {
     event,
     category,
     kindLabel: eventKindLabelOf(event.kind),
     layout: eventLayoutOf(category),
-    content: eventContentOf(event, context, mode),
+    content: eventContentOf(event, context, mode, reveal),
     portraitActorId,
-    portraitLabel: actorLabelOf(context, portraitActorId, mode),
+    portraitLabel: actorLabelOf(context, portraitActorId, mode, revealNames),
     otherActorId,
-    otherLabel: actorLabelOf(context, otherActorId, mode),
+    otherLabel: actorLabelOf(context, otherActorId, mode, revealNames),
     stageLabel,
-    fromStageLabel: payloadFrom === null ? null : stageLabelOf(context, payloadFrom, mode),
-    toStageLabel: payloadTo === null ? stageLabel : stageLabelOf(context, payloadTo, mode),
+    fromStageLabel:
+      payloadFrom === null ? null : stageLabelOf(context, payloadFrom, mode, revealStageNames),
+    toStageLabel:
+      payloadTo === null ? stageLabel : stageLabelOf(context, payloadTo, mode, revealStageNames),
   };
 }

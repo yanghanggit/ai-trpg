@@ -166,6 +166,7 @@ export function renderGame(
           onClose={onClose}
           context={buildEventContext(gameViewFixtures[state], roster)}
           revealNames={revealNames}
+          revealStageNames={revealStageNames}
           history={{
             items: gameViewHistory[state],
             total: gameViewHistory[state].length,

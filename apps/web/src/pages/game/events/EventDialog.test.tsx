@@ -24,25 +24,38 @@ function message(sequence: number, kind: string, extra: Partial<GameMessage> = {
 
 const roster = stageRosterOf("dark-fantasy:broken-bridge-inn", "active");
 
+type EventFlags = { revealNames?: boolean; revealStageNames?: boolean };
+
 function renderWithEvents(
   messages: readonly GameMessage[],
   baseline: number,
   mode: EventDisplayMode = "player",
+  flags: EventFlags = {},
 ) {
   const view = innFixtures.active;
-  const element = (list: readonly GameMessage[], displayMode: EventDisplayMode) => (
+  const element = (
+    list: readonly GameMessage[],
+    displayMode: EventDisplayMode,
+    nextFlags: EventFlags,
+  ) => (
     <StagePage
       view={view}
       roster={roster}
+      revealNames={nextFlags.revealNames}
+      revealStageNames={nextFlags.revealStageNames}
       renderActions={() => null}
       renderHistory={() => null}
       events={{ messages: list, baseline, mode: displayMode }}
     />
   );
-  const result = render(element(messages, mode));
+  const result = render(element(messages, mode, flags));
   return {
-    rerender: (next: readonly GameMessage[], displayMode: EventDisplayMode = mode) =>
-      result.rerender(element(next, displayMode)),
+    rerender: (
+      next: readonly GameMessage[],
+      displayMode: EventDisplayMode = mode,
+      nextFlags: EventFlags = flags,
+    ) => result.rerender(element(next, displayMode, nextFlags)),
+    unmount: () => result.unmount(),
   };
 }
 
@@ -128,6 +141,34 @@ describe("事件弹窗", () => {
 
     fireEvent.click(within(ambient).getByRole("button", { name: "跳过全部" }));
     expect(screen.queryByRole("dialog", { name: /^事件：/ })).not.toBeInTheDocument();
+  });
+
+  it("两个真名开关各自独立：事件弹窗的结构化名字随开关放宽", () => {
+    const move = message(1, "move", {
+      sourceActorId: "w1",
+      stageId: "st2",
+      payload: { fromStageId: "st1", toStageId: "st2" },
+      content: "温娜从炉厅走进了灶房。",
+    });
+
+    const names = renderWithEvents([], 0, "player", { revealNames: true });
+    names.rerender([move], "player", { revealNames: true });
+    expect(screen.getByRole("dialog", { name: "事件：移动" })).toHaveTextContent(
+      "温娜从炉厅走进了别处。",
+    );
+    expect(screen.getByRole("dialog", { name: "事件：移动" })).not.toHaveTextContent("灶房");
+
+    names.rerender([move], "player", { revealNames: true, revealStageNames: true });
+    expect(screen.getByRole("dialog", { name: "事件：移动" })).toHaveTextContent(
+      "温娜从炉厅走进了灶房。",
+    );
+    names.unmount();
+
+    const stages = renderWithEvents([], 0, "player", { revealStageNames: true });
+    stages.rerender([move], "player", { revealStageNames: true });
+    const byStages = screen.getByRole("dialog", { name: "事件：移动" });
+    expect(byStages).toHaveTextContent("#2从炉厅走进了灶房。");
+    expect(byStages).not.toHaveTextContent("温娜");
   });
 
   it("不同类别挑不同弹窗：移动标两端、死亡给倒下的人留立绘位", () => {

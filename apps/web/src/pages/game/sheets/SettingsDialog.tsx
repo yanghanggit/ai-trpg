@@ -34,13 +34,13 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
           checked={revealNames}
           onChange={setRevealNames}
           label="显示 NPC 真名"
-          note="记录、卡面与 NPC 面板改用世界里的真名；没有真名的照旧写称呼。"
+          note="记录、事件弹窗、卡面与 NPC 面板改用世界里的真名；没有真名的照旧写称呼。"
         />
         <Toggle
           checked={revealStageNames}
           onChange={setRevealStageNames}
           label="显示没去过的舞台真名"
-          note="通道口、移动计划、世界地图与行动顺位改用世界里的舞台名；没去过的也写真名，关着只写 #编号。"
+          note="通道口、移动计划、世界地图、行动顺位、记录与事件弹窗改用世界里的舞台名；没去过的也写真名，关着只写 #编号或「别处」。"
         />
         <Toggle
           checked={orderProjectionOnMap}

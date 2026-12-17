@@ -60,6 +60,8 @@ export type StagePageProps = {
   showOrderProjectionOnMap?: boolean;
   /** 事件弹窗的数据源：推进后新增的公共事件；不传就不弹。 */
   events?: StageEvents;
+  /** 回合弹窗未撤时先压住事件弹窗。 */
+  eventsSuspended?: boolean;
 };
 
 /** 事件弹窗的输入：全量或增量消息、历史基线，以及玩家视角还是上帝视角。 */
