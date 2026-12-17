@@ -41,7 +41,7 @@ function lanesForStages(
     .filter((lane) => lane.slots.length > 0);
 }
 
-/** 部分唯一索引会挡住第二张进行中的顺位：那是「别人先开了」，不是服务器故障。 */
+/** 部分唯一索引会挡住第二张进行中的顺位：那是「已有并发请求先开了」，不是服务器故障。 */
 function isUniqueViolation(error: unknown): boolean {
   if (typeof error !== "object" || error === null) {
     return false;
@@ -96,7 +96,7 @@ export async function openActionOrder(
         };
 
   // 先查再插只是为了让失败带上人话；真正的兜底是 `action_orders_game_active_unique`。
-  // 两个客户端同时开（都在跑五步循环）时，后来那条撞索引，仍然当成「已有进行中的顺位」。
+  // 连点或两个入口同时开时，后来那条撞索引，仍然当成「已有进行中的顺位」。
   const orderId = await insertActionOrder(db, { gameId: state.game.id, snapshot }).catch(
     (error: unknown) => {
       if (isUniqueViolation(error)) {

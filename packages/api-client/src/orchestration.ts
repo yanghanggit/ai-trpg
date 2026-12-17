@@ -134,6 +134,20 @@ async function runWorldIfPending(
 /** 名单上的一个人：`control` 与生死都是读出时补的当下事实。 */
 type NextActor = ActionOrder["nextActors"][number];
 
+/** 舞台回合的请求：推进前重读，带最新视图版本（上一回合已改过世界）。 */
+async function stageTurnOf(
+  port: AdvancePort,
+  stage: { id: string; name: string },
+): Promise<TurnRequest> {
+  const fresh = await port.readState();
+  return {
+    kind: "stage",
+    stage: stage.id,
+    stageName: stage.name,
+    ...(fresh === null ? {} : { expectedVersion: fresh.gameVersion }),
+  };
+}
+
 /** 推一个人：死者记空回合，其余交给 agent 决定，再按结果推他动手时所在的舞台。 */
 async function pushOne(
   port: AdvancePort,
@@ -158,8 +172,7 @@ async function pushOne(
 
   const stage = expressStageOf(agentJob) ?? before;
   if (stage !== undefined && needsStageOf(agentJob)) {
-    // 不带视图版本：上一回合已经改过世界。
-    const stageJob = await port.runTurn({ kind: "stage", stage: stage.id, stageName: stage.name });
+    const stageJob = await port.runTurn(await stageTurnOf(port, stage));
     notices.push(...jobNoticesOf(stageJob));
     steps.push("stage");
   }
@@ -264,11 +277,7 @@ export async function advanceAfterPlayer(
   const notices: JobNotice[] = [];
   if (options.needsStage ?? true) {
     const express = options.expressStage ?? stage;
-    const stageJob = await port.runTurn({
-      kind: "stage",
-      stage: express.id,
-      stageName: express.name,
-    });
+    const stageJob = await port.runTurn(await stageTurnOf(port, express));
     notices.push(...jobNoticesOf(stageJob));
     steps.push("stage");
   }

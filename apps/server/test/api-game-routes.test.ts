@@ -20,7 +20,7 @@ import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors, games, users } from "../src/db/schema";
 import type { Env } from "../src/env";
-import { getGameMeta, getGameState, recordActorTurn } from "../src/game";
+import { getGameState } from "../src/game";
 import {
   COMPACT_JOB,
   CORPSE_JOB,
@@ -411,7 +411,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     }
   });
 
-  it("推权：无人动过的这一遍运维能推，玩家一落账就归玩家端", async () => {
+  it("运维只读：四个推进口一律拒运维，开发身份照旧能推", async () => {
     const slug = `${SLUG}-right`;
     const created = await app.inject({
       method: "POST",
@@ -426,58 +426,46 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       headers: auth,
     });
     expect(opened.statusCode).toBe(200);
-    const order = (opened.json() as { order: { slots: { actorId: string; actorName: string }[] } })
-      .order;
+    const order = (opened.json() as { order: { slots: { actorName: string }[] } }).order;
+    const firstActor = order.slots[0]?.actorName ?? "温娜";
 
-    // 有席位但没人动手：运维能推。空回合也要模型，所以先入队再跑作业。
-    const passedByAdmin = await app.inject({
-      method: "POST",
-      url: `/api/v1/games/${slug}/turns/pass`,
-      headers: adminAuth,
-      payload: { actors: ["温娜"] },
-    });
-    expect(passedByAdmin.statusCode).toBe(202);
-    const passJobs = (passedByAdmin.json() as { jobs: { jobId: string; kind: string }[] }).jobs;
-    expect(passJobs.map((job) => job.kind)).toEqual(["turn.pass"]);
-    const worker = new JobWorker(
-      new JobStore(handle.db),
-      createJobRegistry({
-        db: () => handle.db,
-        services: () => ({ service: unusedService, inferenceService: unusedService }),
-      }),
-      { queues: [TURN_QUEUE, CORPSE_QUEUE] },
-    );
-    expect(await worker.runOnce()).toBe(1);
+    const turnRequests = [
+      {
+        url: `/api/v1/games/${slug}/actors/温娜/turns`,
+        payload: {},
+      },
+      {
+        url: `/api/v1/games/${slug}/turns/pass`,
+        payload: { actors: [firstActor] },
+      },
+      {
+        url: `/api/v1/games/${slug}/turns/stage`,
+        payload: { stage: "灶房" },
+      },
+      {
+        url: `/api/v1/games/${slug}/turns/world`,
+        payload: {},
+      },
+    ];
+    for (const request of turnRequests) {
+      const response = await app.inject({
+        method: "POST",
+        url: request.url,
+        headers: adminAuth,
+        payload: request.payload,
+      });
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toMatchObject({ error: "forbidden" });
+    }
 
-    // 同一格重复记空回合：HTTP 入口直接拒，不再生成作业。
-    const repeated = await app.inject({
+    // 开发期身份不是运维：同一个口子照旧能入队。
+    const passedByDeveloper = await app.inject({
       method: "POST",
       url: `/api/v1/games/${slug}/turns/pass`,
       headers: auth,
-      payload: { actors: ["温娜"] },
+      payload: { actors: [firstActor] },
     });
-    expect(repeated.statusCode).toBe(409);
-    expect(repeated.json()).toMatchObject({ error: "invalid_state" });
-    expect((repeated.json() as { message: string }).message).toContain("已经走过当前顺位");
-
-    // 玩家落账：这一遍归玩家端。
-    const meta = await getGameMeta(handle.db, slug);
-    const traveler = (await getGameState(handle.db, slug)).world.stages
-      .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "无名旅人");
-    expect(traveler).toBeDefined();
-    expect(order.slots.some((slot) => slot.actorId === traveler?.id)).toBe(true);
-    await recordActorTurn(handle.db, meta.id, traveler?.id as string);
-
-    const blocked = await app.inject({
-      method: "POST",
-      url: `/api/v1/games/${slug}/turns/pass`,
-      headers: adminAuth,
-      payload: { actors: ["温娜"] },
-    });
-    expect(blocked.statusCode).toBe(409);
-    expect(blocked.json()).toMatchObject({ error: "invalid_state" });
-    expect((blocked.json() as { message: string }).message).toContain("已有玩家推进");
+    expect(passedByDeveloper.statusCode).toBe(202);
   });
 
   it("world 占位回合可由编排入队：只收轮，不改生命周期", async () => {

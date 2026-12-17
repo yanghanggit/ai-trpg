@@ -29,7 +29,6 @@ import {
   nameAuditEnabled,
   nameAuditSince,
   readActionOrder,
-  readAdvanceRight,
   readLatestActionOrder,
   recordPassTurnInOrder,
   releaseActorControl,
@@ -582,22 +581,6 @@ async function recordDispatch(input: {
     orderId: input.order.id,
     ...facts,
   });
-}
-
-/**
- * 推权守卫：这一遍已有玩家落账的回合时，运维不能再推。
- *
- * 调用方只回答「这是不是运维」；身份判定在路由，领域只回答这一遍归谁。
- */
-export async function assertOperatorMayAdvance(db: Database, gameRef: string): Promise<void> {
-  const game = await getGameMeta(db, gameRef);
-  const right = await readAdvanceRight(db, game.id);
-  if (right.player !== null) {
-    throw new GameError(
-      "invalid_state",
-      `这一遍已有玩家推进（${right.player} 已落账），运维只读；等这一遍收尾后开新的顺位`,
-    );
-  }
 }
 
 /**

@@ -232,10 +232,33 @@ describe("advanceEach", () => {
     expect(port.requests).toEqual([
       // 带视图版本：执行时比对，过期就拒。
       { kind: "agent", actor: "戈特", expectedVersion: 3 },
-      // 舞台回合不带版本：上一回合已经改过世界。定位用 id，名字只为显示。
-      { kind: "stage", stage: "stage-炉厅", stageName: "炉厅" },
+      // 舞台回合重读后带最新版本；定位用 id，名字只为显示。
+      { kind: "stage", stage: "stage-炉厅", stageName: "炉厅", expectedVersion: 3 },
       // world 占位也只带当前视图版本；它不跑模型，只收尾。
       { kind: "world", expectedVersion: 3 },
+    ]);
+  });
+
+  it("舞台回合带推进前重读到的版本", async () => {
+    const npc = slot("戈特");
+    const port = makePort({
+      states: [
+        order([npc], { gameVersion: 3 }),
+        order([npc], { gameVersion: 3 }),
+        order([slot("戈特", { acted: true })], { gameVersion: 4 }),
+      ],
+      stages: [stage("炉厅", ["戈特"])],
+    });
+
+    expect(await advanceEach(port)).toEqual({
+      kind: "advanced",
+      steps: ["agent", "stage", "world"],
+      closedOrderId: "order-1",
+    });
+    expect(port.requests).toEqual([
+      { kind: "agent", actor: "戈特", expectedVersion: 3 },
+      { kind: "stage", stage: "stage-炉厅", stageName: "炉厅", expectedVersion: 4 },
+      { kind: "world", expectedVersion: 4 },
     ]);
   });
 
@@ -275,8 +298,17 @@ describe("advanceEach", () => {
       steps: ["agent", "stage", "world"],
       closedOrderId: "order-1",
     });
-    expect(port.requests).toContainEqual({ kind: "stage", stage: from.id, stageName: from.name });
-    expect(port.requests).not.toContainEqual({ kind: "stage", stage: to.id, stageName: to.name });
+    expect(port.requests).toContainEqual({
+      kind: "stage",
+      stage: from.id,
+      stageName: from.name,
+      expectedVersion: 3,
+    });
+    expect(port.requests).not.toContainEqual({
+      kind: "stage",
+      stage: to.id,
+      stageName: to.name,
+    });
   });
 
   it("视图过期就重读重算一次，不是这一回合的失败", async () => {
@@ -429,7 +461,7 @@ describe("advanceAfterPlayer", () => {
       closedOrderId: "order-1",
     });
     expect(port.requests).toEqual([
-      { kind: "stage", stage: "stage-炉厅", stageName: "炉厅" },
+      { kind: "stage", stage: "stage-炉厅", stageName: "炉厅", expectedVersion: 3 },
       { kind: "world", expectedVersion: 3 },
     ]);
   });
@@ -455,7 +487,12 @@ describe("advanceAfterPlayer", () => {
         expressStage: { id: "stage-后院", name: "后院" },
       },
     );
-    expect(port.requests[0]).toEqual({ kind: "stage", stage: "stage-后院", stageName: "后院" });
+    expect(port.requests[0]).toEqual({
+      kind: "stage",
+      stage: "stage-后院",
+      stageName: "后院",
+      expectedVersion: 3,
+    });
   });
 
   it("这一遍没走完就只补 stage，不提前收 world", async () => {
@@ -467,7 +504,9 @@ describe("advanceAfterPlayer", () => {
       kind: "advanced",
       steps: ["stage"],
     });
-    expect(port.requests).toEqual([{ kind: "stage", stage: "stage-炉厅", stageName: "炉厅" }]);
+    expect(port.requests).toEqual([
+      { kind: "stage", stage: "stage-炉厅", stageName: "炉厅", expectedVersion: 3 },
+    ]);
   });
 
   it("补推的舞台作业有缺口：一并带回", async () => {

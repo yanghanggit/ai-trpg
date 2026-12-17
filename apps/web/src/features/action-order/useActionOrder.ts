@@ -46,7 +46,7 @@ export function useCreateActionOrder(game: string, strategy: "line" | "lanes" = 
  * 五步循环的第五步就落在这个 effect 上。
  *
  * 失败不重试：`isError` 一起挡在条件里，一次开不成就停手，不把页面变成重试循环。
- * 撞上「已有进行中的顺位」只说明别人先开了，重读一次就能拿到同一条。
+ * 撞上「已有进行中的顺位」只说明并发请求先开了，重读一次就能拿到同一条。
  */
 export function useEnsureActionOrder(game: string, enabled: boolean) {
   const order = useActionOrder(game);
