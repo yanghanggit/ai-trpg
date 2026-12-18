@@ -1,5 +1,11 @@
 import type { MemoryKind } from "../../memory/kinds";
-import type { CommunicationKind, HitAction, ItemEventKind, MessageVisibility } from "../types";
+import type {
+  CommunicationKind,
+  EquipmentSlot,
+  HitAction,
+  ItemEventKind,
+  MessageVisibility,
+} from "../types";
 
 /**
  * 观察与伤害文案的输入/输出形状：纯数据，不含任何渲染。
@@ -32,6 +38,8 @@ export type ObservationMetadata = {
   itemName?: string;
   /** 一次动作取走多件道具时用（目前只有搜刮尸体）。 */
   itemNames?: readonly string[];
+  /** 换装变化的槽位；不记道具名。 */
+  equipmentSlots?: readonly EquipmentSlot[];
   affixName?: string;
   witness?: boolean;
   targetStageId?: string;
@@ -98,6 +106,14 @@ export type CallObservation = {
  * 所以这条观察不带任何道具名。
  */
 export type InspectObservation = { actor: ActorRef; target: ActorRef; concealed: boolean };
+
+/**
+ * 换装观察的输入：只给槽位与装备/卸下，不给道具名。
+ */
+export type WearObservation = {
+  actor: ActorRef;
+  changes: readonly { slot: EquipmentSlot; action: "equip" | "unequip" }[];
+};
 
 /**
  * 道具观察的输入。

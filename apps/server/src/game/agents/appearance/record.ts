@@ -2,7 +2,11 @@ import type { Database } from "../../../db/pool";
 import type { TraceContext } from "../../../debug/trace";
 import { GameError } from "../../errors";
 import { appearanceChangeText, renderAppearanceChange } from "../../kernel/observation-text";
-import { appendCustomStageObservation, appendSelfObservation } from "../../observations";
+import {
+  appendCustomStageObservation,
+  appendSelfObservation,
+  appendStageMemory,
+} from "../../observations";
 import {
   type AppearanceInput,
   currentAppearance,
@@ -78,34 +82,43 @@ export async function writeAppearanceSnapshot(
       input,
       now,
     });
-    // 隐匿中的外观变化不广播：旁人看不见当事人，也就不存在「外观变了」这条事实。
-    if (notify && !actor.concealed && text !== previous?.text) {
-      await appendSelfObservation(
+    if (notify && text !== previous?.text) {
+      // 舞台全知：隐匿只跳过下面的广播。
+      await appendStageMemory(
         tx,
         state.game.id,
         stage.id,
-        actor.id,
-        appearanceChangeText("你", text),
-        {},
+        `# 舞台事件\n${actor.name}的可见外观变了：\n${text}`,
+        { eventKind: "appearance", targetActorId: actor.id },
         trace,
       );
-      await appendCustomStageObservation(
-        tx,
-        state.game.id,
-        stage.id,
-        actor.id,
-        (_observerId, address) => renderAppearanceChange(address(actor.id), text, stage.id),
-        trace,
-      );
-      // 公共事件流同样落一行：外观变化是世界事实，客户端要能凭它做后续处理
-      // （例如刷新立绘）。与记忆同一条事务、同一个条件——不广播的那次不写。
-      await appendPublicMessage(tx, state.game.id, actor.id, {
-        kind: "appearance",
-        stageId: stage.id,
-        // 记忆那条带「# 舞台动态」的标题（给人读段落用），公共事件流是一行句子——
-        // 与 say / pickup 那些同一种写法，不带标题。
-        content: `${actor.name}的可见外观变了：${text}`,
-      });
+      if (!actor.concealed) {
+        await appendSelfObservation(
+          tx,
+          state.game.id,
+          stage.id,
+          actor.id,
+          appearanceChangeText("你", text),
+          {},
+          trace,
+        );
+        await appendCustomStageObservation(
+          tx,
+          state.game.id,
+          stage.id,
+          actor.id,
+          (_observerId, address) => renderAppearanceChange(address(actor.id), text, stage.id),
+          trace,
+        );
+        // 公共事件流一行无标题，供客户端做后续处理（如刷新立绘）。
+        await appendPublicMessage(tx, state.game.id, actor.id, {
+          kind: "appearance",
+          stageId: stage.id,
+          // 记忆那条带「# 舞台动态」的标题（给人读段落用），公共事件流是一行句子——
+          // 与 say / pickup 那些同一种写法，不带标题。
+          content: `${actor.name}的可见外观变了：${text}`,
+        });
+      }
     }
     await bumpGameVersion(tx, state.game.id, now);
     return { text, written: true };

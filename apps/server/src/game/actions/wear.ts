@@ -1,3 +1,4 @@
+import type { TraceContext } from "../../debug/trace";
 import { GameError } from "../errors";
 import {
   equippedSlotOf,
@@ -7,6 +8,7 @@ import {
   unequipSlot,
 } from "../item-state";
 import type { WearMessagePayload } from "../kernel/message-payload";
+import { renderWear, wearPhrase } from "../kernel/observation-text";
 import {
   EQUIPMENT_SLOT_LABELS,
   EQUIPMENT_SLOTS,
@@ -15,6 +17,7 @@ import {
   type ItemKind,
 } from "../kernel/types";
 import { listActorItems } from "../lookup";
+import { appendCustomStageObservation, appendStageMemory } from "../observations";
 import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
@@ -62,6 +65,8 @@ export type ResolvedWearChange =
       item: WearItem;
       /** 同槽原本那件；外观重算也要看它。 */
       replaced?: WearItem;
+      /** 是否可能改变可见外观；舞台观察与外观重算共用。 */
+      affectsAppearance: boolean;
     }
   | {
       kind: "unequip";
@@ -69,6 +74,7 @@ export type ResolvedWearChange =
       itemName: string;
       /** 读不到道具行时为空，按可能影响外观处理。 */
       item?: WearItem;
+      affectsAppearance: boolean;
     };
 
 /** 逐件改动、落账后的索引与要不要重算外观。 */
@@ -140,18 +146,19 @@ export function resolveEquipChangesFrom(
     }
     // 先校验大类与槽，再算替换下来的那件。
     const replaced = replacedName === undefined ? undefined : items.get(replacedName);
+    const changeAffects =
+      changeAffectsAppearance(item) ||
+      (replacedName !== undefined && changeAffectsAppearance(replaced, replaced === undefined));
     next = equipSlot(next, slot, item);
     changes.push({
       kind: "equip",
       slot,
       item,
       ...(replaced === undefined ? {} : { replaced }),
+      affectsAppearance: changeAffects,
     });
     filled.add(slot);
-    if (
-      changeAffectsAppearance(item) ||
-      (replacedName !== undefined && changeAffectsAppearance(replaced, replaced === undefined))
-    ) {
+    if (changeAffects) {
       affectsAppearance = true;
     }
   }
@@ -198,14 +205,16 @@ export function resolveUnequipChangesFrom(
       continue;
     }
     const item = items.get(itemName);
+    const changeAffects = item === undefined || participatesInAppearance(item);
     changes.push({
       kind: "unequip",
       slot,
       itemName,
       ...(item === undefined ? {} : { item }),
+      affectsAppearance: changeAffects,
     });
     next = unequipSlot(next, slot);
-    if (item === undefined || participatesInAppearance(item)) {
+    if (changeAffects) {
       affectsAppearance = true;
     }
   }
@@ -242,16 +251,18 @@ export function diffEquipmentChanges(
     }
     if (to === undefined) {
       const item = from === undefined ? undefined : items.get(from);
+      const changeAffects = item === undefined || participatesInAppearance(item);
       changes.push({
         kind: "unequip",
         slot,
         itemName: from ?? "",
         ...(item === undefined ? {} : { item }),
+        affectsAppearance: changeAffects,
       });
       if (from !== undefined) {
         next = unequipSlot(next, slot);
       }
-      if (item === undefined || participatesInAppearance(item)) {
+      if (changeAffects) {
         affectsAppearance = true;
       }
       continue;
@@ -264,17 +275,18 @@ export function diffEquipmentChanges(
       );
     }
     const replaced = from === undefined ? undefined : items.get(from);
+    const changeAffects =
+      participatesInAppearance(item) ||
+      (from !== undefined && (replaced === undefined || participatesInAppearance(replaced)));
     next = equipSlot(next, slot, item);
     changes.push({
       kind: "equip",
       slot,
       item,
       ...(replaced === undefined ? {} : { replaced }),
+      affectsAppearance: changeAffects,
     });
-    if (
-      participatesInAppearance(item) ||
-      (from !== undefined && (replaced === undefined || participatesInAppearance(replaced)))
-    ) {
+    if (changeAffects) {
       affectsAppearance = true;
     }
   }
@@ -336,6 +348,7 @@ export async function applyWearChanges(
   actorRow: ActorWithStageRow,
   outcome: WearOutcome,
   now: Date,
+  trace?: TraceContext,
 ): Promise<ActionResult> {
   const actor = { id: actorRow.actor.id, name: actorRow.actor.name };
   await setActorEquipment(executor, actor.id, outcome.equipment, now);
@@ -352,6 +365,38 @@ export async function applyWearChanges(
       payload: wearPayload(change),
     });
     lines.push(`你${clause}。`);
+  }
+
+  // 只写参与外观的变化：旁人观察由写入层按 concealed 跳过，舞台记忆照写。
+  const visible = outcome.changes.filter((change) => change.affectsAppearance);
+  const firstVisible = visible[0];
+  if (firstVisible !== undefined) {
+    const observation = {
+      actor,
+      changes: visible.map((change) => ({ slot: change.slot, action: change.kind })),
+    };
+    await appendCustomStageObservation(
+      executor,
+      gameId,
+      actorRow.stage.id,
+      actor.id,
+      (_observerId, address) => renderWear(actorRow.stage, observation, address),
+      trace,
+    );
+    const clauses = observation.changes
+      .map(({ slot, action }) => wearPhrase(slot, action))
+      .join("，");
+    await appendStageMemory(
+      executor,
+      gameId,
+      actorRow.stage.id,
+      `# 舞台事件\n${actor.name}${clauses}。`,
+      {
+        eventKind: firstVisible.kind,
+        equipmentSlots: observation.changes.map(({ slot }) => slot),
+      },
+      trace,
+    );
   }
 
   return { feedback: lines.join("\n"), affectsAppearance: outcome.affectsAppearance };

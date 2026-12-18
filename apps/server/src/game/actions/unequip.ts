@@ -1,3 +1,4 @@
+import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
 import type { UnequipAction } from "../kernel/types";
@@ -81,6 +82,7 @@ export async function applyUnequip(
   actorRow: ActorWithStageRow,
   resolved: ResolvedUnequip,
   now: Date,
+  trace?: TraceContext,
 ): Promise<ActionResult> {
   const { feedback, affectsAppearance } = await applyWearChanges(
     executor,
@@ -88,6 +90,7 @@ export async function applyUnequip(
     actorRow,
     resolved.wear,
     now,
+    trace,
   );
   return { feedback, affectsAppearance };
 }

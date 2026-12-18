@@ -627,6 +627,18 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     expect(selfLatest?.content).toContain("你的可见外观变了");
     expect(selfLatest?.content).toContain("斗篷下摆结着新泥，手背全是湿土。");
 
+    // 舞台记忆也记下外观变化的结果（上帝视角，带真名与新外观）。
+    const stage = state.world.stages.find((candidate) =>
+      candidate.actors.some((actor) => actor.id === odric.id),
+    );
+    const stageText =
+      memories
+        .find((memory) => memory.ownerType === "stage" && memory.ownerId === stage?.id)
+        ?.messages.map((message) => message.content)
+        .join("\n") ?? "";
+    expect(stageText).toContain("奥德里克的可见外观变了");
+    expect(stageText).toContain("斗篷下摆结着新泥，手背全是湿土。");
+
     // 公共事件流也有一条：上帝视角、带真名、带新外观全文——客户端据此做后续处理。
     const after = await getGameState(handle.db, created.game.slug);
     const appearances = after.messages.filter((message) => message.kind === "appearance");
@@ -661,6 +673,54 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     // 穿脱本身照常记：谁在哪个槽上做了什么，与世界看不看得见无关。
     expect(after.messages.some((message) => message.kind === "unequip")).toBe(true);
     expect(after.messages.some((message) => message.kind === "appearance")).toBe(false);
+  });
+
+  it("隐匿中外观变化不广播，但舞台记忆照记结果", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "隐匿外观舞台记忆测试局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const odric = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克");
+    const stage = state.world.stages.find((candidate) =>
+      candidate.actors.some((actor) => actor.id === odric?.id),
+    );
+    if (!odric || !stage) {
+      throw new Error("缺少测试角色");
+    }
+    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    await setActorConcealed(handle.db, odric.id, true, new Date());
+    const service = new AppearanceService("裹尸布裹得更紧，看不见脸。");
+    await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "奥德里克",
+      { actions: [{ kind: "unequip", slot: "armor" }] },
+      { service, inferenceService: service },
+    );
+
+    const after = await getGameState(handle.db, created.game.slug);
+    expect(after.messages.some((message) => message.kind === "appearance")).toBe(false);
+    const memories = await getGameMemories(handle.db, created.game.id);
+    const cinderText =
+      memories
+        .find((memory) => memory.name === "小狗“煤渣”")
+        ?.messages.map((message) => message.content)
+        .join("\n") ?? "";
+    expect(cinderText).not.toContain("脱下了护甲");
+    expect(cinderText).not.toContain("裹尸布裹得更紧");
+    // 舞台记忆按惯例照写：换装行为与外观结果都在。
+    const stageText =
+      memories
+        .find((memory) => memory.ownerType === "stage" && memory.ownerId === stage.id)
+        ?.messages.map((message) => message.content)
+        .join("\n") ?? "";
+    expect(stageText).toContain("奥德里克脱下了护甲。");
+    expect(stageText).toContain("奥德里克的可见外观变了");
+    expect(stageText).toContain("裹尸布裹得更紧，看不见脸。");
   });
 });
 

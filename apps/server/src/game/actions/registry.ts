@@ -560,7 +560,14 @@ export const ACTOR_ACTIONS = {
     resolve: async (context, action) => resolveEquip(context.executor, context.actorRow, action),
     blockedReason: (actorName) => wearBlockedReason("equip", actorName),
     apply: (context, resolved) =>
-      applyEquip(context.executor, context.gameId, context.actorRow, resolved, context.now),
+      applyEquip(
+        context.executor,
+        context.gameId,
+        context.actorRow,
+        resolved,
+        context.now,
+        context.trace,
+      ),
   },
   unequip: {
     needsStage: false,
@@ -569,7 +576,14 @@ export const ACTOR_ACTIONS = {
     resolve: async (context, action) => resolveUnequip(context.executor, context.actorRow, action),
     blockedReason: (actorName) => wearBlockedReason("unequip", actorName),
     apply: (context, resolved) =>
-      applyUnequip(context.executor, context.gameId, context.actorRow, resolved, context.now),
+      applyUnequip(
+        context.executor,
+        context.gameId,
+        context.actorRow,
+        resolved,
+        context.now,
+        context.trace,
+      ),
   },
 } satisfies { [K in ActionKind]: ActorActionSpec<K> };
 

@@ -272,6 +272,16 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
     note: "道具交接、使用与被窃取的观察",
   },
   {
+    entry: "src/game/kernel/observation-text/wear.ts:wearPhrase",
+    targets: ["actor"],
+    note: "换装的匿名短语，按槽位选动词",
+  },
+  {
+    entry: "src/game/kernel/observation-text/wear.ts:renderWear",
+    targets: ["actor"],
+    note: "换装的舞台观察，只写大类不写道具名",
+  },
+  {
     entry: "src/game/kernel/observation-text/text.ts:withAppearances",
     targets: ["actor"],
     note: "观察末尾另起一行的外观，认知隔离靠它",

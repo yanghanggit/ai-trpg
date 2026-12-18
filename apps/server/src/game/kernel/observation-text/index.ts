@@ -12,3 +12,4 @@ export { DEATH_SENTENCE } from "./death";
 export { renderInspect, renderItemEvent } from "./items";
 export { withAppearances } from "./text";
 export * from "./types";
+export { renderWear, wearPhrase } from "./wear";

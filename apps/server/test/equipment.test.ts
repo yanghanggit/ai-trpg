@@ -18,6 +18,7 @@ import {
   takeActorControl,
 } from "../src/game";
 import { describeSelf, describeStageForActor } from "../src/game/agents/actor-turn";
+import { setActorConcealed } from "../src/game/persistence/actors";
 import {
   abandonWearDraft,
   advanceAgentTurns,
@@ -473,6 +474,26 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       "守烬人穿上了备用短刀（武器），换下了裂齿短刃。",
       "守烬人穿上了裂齿短刃（武器），换下了备用短刀。",
     ]);
+
+    // 旁观者与舞台记忆只看到「拿起了武器」：替换不说被换下的是谁，也不写道具名。
+    const memories = await getGameMemories(handle.db, created.game.id);
+    const observerText =
+      memories
+        .find((memory) => memory.name === "提灯修士")
+        ?.messages.map((message) => message.content)
+        .join("\n") ?? "";
+    expect(observerText.match(/拿起了武器/g)).toHaveLength(2);
+    expect(observerText).not.toContain("备用短刀");
+    expect(observerText).not.toContain("裂齿短刃");
+    const gate = state.world.stages.find((candidate) => candidate.name === "灰烬门廊");
+    const stageText =
+      memories
+        .find((memory) => memory.ownerType === "stage" && memory.ownerId === gate?.id)
+        ?.messages.map((message) => message.content)
+        .join("\n") ?? "";
+    expect(stageText.match(/守烬人拿起了武器。/g)).toHaveLength(2);
+    expect(stageText).not.toContain("备用短刀");
+    expect(stageText).not.toContain("裂齿短刃");
   });
 
   it("同舞台名单列出已穿戴装备，回合输入直接可读", async () => {
@@ -499,7 +520,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(describeStageForActor(state, { actor: cinder, stage })).toContain("武器：掘墓人的铁锹");
   });
 
-  it("主角亮出武器后，同舞台名单能看到，但换装过程不公开", async () => {
+  it("主角亮出武器后，同舞台名单能看到，旁人只收到匿名的换装观察", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "亮武器测试局",
@@ -525,15 +546,57 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
 
     const input = buildActorTurnInput(state, { actor: cinder, stage });
     expect(input).toContain("武器：撬弯的棺钉");
-    // 换装本身不写旁观者记忆，也不产生公共事件；旁人看的是外观结果。
+    // 旁人只知道哪一类换了，不知道是哪一件；也不泄露真名。
     const memories = await getGameMemories(handle.db, created.game.id);
     const seen =
       memories
         .find((memory) => memory.name === "小狗“煤渣”")
         ?.messages.map((message) => message.content)
         .join("\n") ?? "";
-    expect(seen).not.toContain("穿上了撬弯的棺钉");
+    expect(seen).toContain("拿起了武器。");
+    expect(seen).not.toContain("撬弯的棺钉");
     expect(seen).not.toContain("无名者");
+    // 舞台记忆同样只记行为大类，不写道具名。
+    const stageText =
+      memories
+        .find((memory) => memory.ownerType === "stage" && memory.ownerId === stage.id)
+        ?.messages.map((message) => message.content)
+        .join("\n") ?? "";
+    expect(stageText).toContain("无名者拿起了武器。");
+    expect(stageText).not.toContain("撬弯的棺钉");
+  });
+
+  it("隐匿中换装：旁人不写观察，舞台记忆照写", async () => {
+    const created = await createKeeperGame("隐匿换装观察测试局");
+    const state = await getGameState(handle.db, created.game.slug);
+    const odric = state.world.stages
+      .flatMap((candidate) => candidate.actors)
+      .find((actor) => actor.name === "奥德里克");
+    const stage = state.world.stages.find((candidate) =>
+      candidate.actors.some((actor) => actor.id === odric?.id),
+    );
+    if (!odric || !stage) {
+      throw new Error("缺少墓园夹具");
+    }
+    await setActorConcealed(handle.db, odric.id, true, new Date());
+    await playerTurn(handle.db, created.game.slug, "奥德里克", {
+      kind: "unequip",
+      slot: ["armor"],
+    });
+
+    const memories = await getGameMemories(handle.db, created.game.id);
+    const seen =
+      memories
+        .find((memory) => memory.name === "小狗“煤渣”")
+        ?.messages.map((message) => message.content)
+        .join("\n") ?? "";
+    expect(seen).not.toContain("脱下了护甲");
+    const stageText =
+      memories
+        .find((memory) => memory.ownerType === "stage" && memory.ownerId === stage.id)
+        ?.messages.map((message) => message.content)
+        .join("\n") ?? "";
+    expect(stageText).toContain("奥德里克脱下了护甲。");
   });
 
   it("不参与外观的饰品不进名单，穿脱照记公共事件但不碰外观", async () => {
@@ -595,6 +658,14 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
         ?.messages.map((message) => message.content)
         .join("\n") ?? "";
     expect(seen).not.toContain("卸下了颈上的断链");
+    expect(seen).not.toContain("摘下了饰品");
+    // 不参与外观的饰品不写舞台记忆，公共事件流仍是唯一痕迹。
+    const stageText =
+      memories
+        .find((memory) => memory.ownerType === "stage" && memory.ownerId === stage.id)
+        ?.messages.map((message) => message.content)
+        .join("\n") ?? "";
+    expect(stageText).not.toContain("摘下了饰品");
     // 换装是普通回合：自己的记忆里有这次行动反馈；隐形饰品不改可见外观。
     const own =
       memories

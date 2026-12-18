@@ -1,3 +1,4 @@
+import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
 import {
@@ -92,6 +93,7 @@ export async function applyEquip(
   actorRow: ActorWithStageRow,
   resolved: ResolvedEquip,
   now: Date,
+  trace?: TraceContext,
 ): Promise<ActionResult> {
   const { feedback, affectsAppearance } = await applyWearChanges(
     executor,
@@ -99,6 +101,7 @@ export async function applyEquip(
     actorRow,
     resolved.wear,
     now,
+    trace,
   );
   return { feedback, affectsAppearance };
 }
