@@ -12,7 +12,7 @@
 ## 当前结论（已落地）
 
 - 进程内共享单例 + 推理信号量，见 `refactor/embedding-provider-sharing`；不再每回合新建会话。
-- 部署下限按 ≥2GB 内存算：单个 server 进程 + 模型约占 0.7GB 常驻，同机跑 `rag ingest` 或独立 `job:worker` 会再多一份。
+- 部署下限按 ≥2GB 内存算：单个 server 进程 + 模型约占 0.7GB 常驻；模型不跨进程共享，当前 worker 在 server 进程内不额外占；同机跑 `rag ingest` 这类一次性命令时，执行期间会临时再占一份。
 - 1GB 机器上风险高，要跑就得先解决这块内存。
 
 ## 后续可选项（按成本排序）
