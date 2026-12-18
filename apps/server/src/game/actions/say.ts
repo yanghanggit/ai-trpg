@@ -7,6 +7,7 @@ import { appendCommunicationObservations, appendStageMemory } from "../observati
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedSay } from "../settle-plan/types";
+import { actionTagsSchema, parseActionTags } from "./tags";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildSayTool(targets: readonly string[]): ToolDefinition {
@@ -29,8 +30,9 @@ export function buildSayTool(targets: readonly string[]): ToolDefinition {
             description:
               "说出口的整段台词：自然口语，不写动作、心理、旁白，少用比喻、格言；多句写在同一段里，不拆成多次 say",
           },
+          tags: actionTagsSchema,
         },
-        required: ["targetActorHandle", "message"],
+        required: ["targetActorHandle", "message", "tags"],
       },
     },
   };
@@ -47,7 +49,13 @@ export function parseSay(args: Record<string, unknown>): SayAction {
   if (targetActorHandle.length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.say} 需要非空 targetActorHandle`);
   }
-  return { kind: "say", targetActorHandle, message };
+  const tags = parseActionTags(args.tags, ACTION_TOOL_NAMES.say);
+  return {
+    kind: "say",
+    targetActorHandle,
+    message,
+    ...(tags === undefined ? {} : { tags }),
+  };
 }
 
 export function resolveSay(

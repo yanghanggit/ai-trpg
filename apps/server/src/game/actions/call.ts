@@ -11,6 +11,7 @@ import { resolveActorByNameInWorld } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { Executor, WorldRow } from "../persistence/rows";
 import type { ResolvedCall } from "../settle-plan/types";
+import { actionTagsSchema, parseActionTags } from "./tags";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -39,8 +40,9 @@ export function buildCallTool(): ToolDefinition {
             description:
               "传过去的整段台词：自然口语，不写动作、心理、旁白，少用比喻、格言；多句写在同一段里，不拆成多次 call",
           },
+          tags: actionTagsSchema,
         },
-        required: ["targetActorName", "message"],
+        required: ["targetActorName", "message", "tags"],
       },
     },
   };
@@ -63,7 +65,13 @@ export function parseCall(args: Record<string, unknown>): CallAction {
       `${ACTION_TOOL_NAMES.call} 的目标必须使用真名，不能用编号占位`,
     );
   }
-  return { kind: "call", targetActorName, message };
+  const tags = parseActionTags(args.tags, ACTION_TOOL_NAMES.call);
+  return {
+    kind: "call",
+    targetActorName,
+    message,
+    ...(tags === undefined ? {} : { tags }),
+  };
 }
 
 export async function resolveCall(

@@ -70,6 +70,14 @@ describe("player turn request", () => {
       }).success,
     ).toBe(true);
     expect(
+      playerTurnSchema.safeParse({
+        actions: [
+          { kind: "say", target: "奥德里克", message: "是我", tags: [" 盘问 ", "戒备"] },
+          { kind: "announce", message: "都别动", tags: [] },
+        ],
+      }).success,
+    ).toBe(true);
+    expect(
       playerTurnSchema.safeParse({ identities: [{ target: "奥德里克", name: "掘墓人" }] }).success,
     ).toBe(false);
     expect(playerTurnSchema.safeParse({ routes: [{ to: "地窖" }] }).success).toBe(false);

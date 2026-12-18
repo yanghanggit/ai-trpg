@@ -38,6 +38,7 @@ const GROUP = "玩家动作";
 const gameAndActor = { game: gameRef, actor: actorRef };
 
 const message = () => requiredOption("--message <text>", "内容文本");
+const tags = () => optionalOption("--tags <tags...>", "可选：台词标签，可重复传入");
 const target = (flags = "--target <actorName>", description = "目标 actor 名称") =>
   requiredOption(flags, description);
 const item = () => requiredOption("--item <name>", "道具名");
@@ -51,10 +52,12 @@ const talkInput = z.object({
   ...gameAndActor,
   target: actorRef,
   message: nonEmptyText("--message"),
+  tags: z.array(z.string().trim().min(1)).optional(),
 });
 const announceInput = z.object({
   ...gameAndActor,
   message: nonEmptyText("--message"),
+  tags: z.array(z.string().trim().min(1)).optional(),
 });
 const controlInput = z.object({ ...gameAndActor });
 const targetInput = z.object({ ...gameAndActor, target: actorRef });
@@ -186,36 +189,57 @@ export function registerPlayerCommands(program: Command): void {
     command: "player-say",
     kind: "say",
     summary: "对同舞台目标说一句（对话，与别的对话可同回合）",
-    options: [gameOption(), actorOption(), target(), message()],
+    options: [gameOption(), actorOption(), target(), message(), tags()],
     schema: talkInput,
-    body: (input) => ({ target: input.target, message: input.message }),
+    body: (input) => ({
+      target: input.target,
+      message: input.message,
+      ...(input.tags === undefined ? {} : { tags: input.tags }),
+    }),
   });
 
   actionCommand(program, {
     command: "player-whisper",
     kind: "whisper",
     summary: "私语：只有目标听见",
-    options: [gameOption(), actorOption(), target(), message()],
+    options: [gameOption(), actorOption(), target(), message(), tags()],
     schema: talkInput,
-    body: (input) => ({ target: input.target, message: input.message }),
+    body: (input) => ({
+      target: input.target,
+      message: input.message,
+      ...(input.tags === undefined ? {} : { tags: input.tags }),
+    }),
   });
 
   actionCommand(program, {
     command: "player-announce",
     kind: "announce",
     summary: "对全场宣告",
-    options: [gameOption(), actorOption(), message()],
+    options: [gameOption(), actorOption(), message(), tags()],
     schema: announceInput,
-    body: (input) => ({ message: input.message }),
+    body: (input) => ({
+      message: input.message,
+      ...(input.tags === undefined ? {} : { tags: input.tags }),
+    }),
   });
 
   actionCommand(program, {
     command: "player-call",
     kind: "call",
     summary: "跨舞台传音：双方需会 call，目标必须用真名",
-    options: [gameOption(), actorOption(), target("--target <trueName>", "目标的真名"), message()],
+    options: [
+      gameOption(),
+      actorOption(),
+      target("--target <trueName>", "目标的真名"),
+      message(),
+      tags(),
+    ],
     schema: talkInput,
-    body: (input) => ({ target: input.target, message: input.message }),
+    body: (input) => ({
+      target: input.target,
+      message: input.message,
+      ...(input.tags === undefined ? {} : { tags: input.tags }),
+    }),
   });
 
   actionCommand(program, {

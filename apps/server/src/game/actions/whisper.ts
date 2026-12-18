@@ -7,6 +7,7 @@ import { appendCommunicationObservations, appendStageMemory } from "../observati
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedWhisper } from "../settle-plan/types";
+import { actionTagsSchema, parseActionTags } from "./tags";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildWhisperTool(targets: readonly string[]): ToolDefinition {
@@ -29,8 +30,9 @@ export function buildWhisperTool(targets: readonly string[]): ToolDefinition {
             description:
               "低声说出的整段台词：自然口语，不写动作、心理、旁白，少用比喻、格言；多句写在同一段里，不拆成多次 whisper",
           },
+          tags: actionTagsSchema,
         },
-        required: ["targetActorHandle", "message"],
+        required: ["targetActorHandle", "message", "tags"],
       },
     },
   };
@@ -50,7 +52,13 @@ export function parseWhisper(args: Record<string, unknown>): WhisperAction {
       `${ACTION_TOOL_NAMES.whisper} 需要非空 targetActorHandle`,
     );
   }
-  return { kind: "whisper", targetActorHandle, message };
+  const tags = parseActionTags(args.tags, ACTION_TOOL_NAMES.whisper);
+  return {
+    kind: "whisper",
+    targetActorHandle,
+    message,
+    ...(tags === undefined ? {} : { tags }),
+  };
 }
 
 export function resolveWhisper(

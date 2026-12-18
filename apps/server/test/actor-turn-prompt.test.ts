@@ -201,6 +201,9 @@ describe("工具描述承接的单工具契约", () => {
       expect(parameters.properties?.message?.description).toContain("多句写在同一段里");
       expect(parameters.properties?.message?.description).toContain("自然口语");
       expect(parameters.properties?.message?.description).toContain("不写动作、心理、旁白");
+      expect(
+        (parameters.properties as Record<string, { description?: string }>).tags?.description,
+      ).toContain("自由短词");
     }
   });
 

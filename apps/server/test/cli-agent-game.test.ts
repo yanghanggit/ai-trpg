@@ -68,6 +68,7 @@ describe("agent-game CLI", () => {
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("Usage: agent-game player-say");
     expect(result.stdout).toContain("--message <text>");
+    expect(result.stdout).toContain("--tags <tags...>");
     expect(result.stdout).not.toContain("--slot");
   });
 

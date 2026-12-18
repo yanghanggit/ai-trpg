@@ -200,6 +200,73 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
     await deleteCollection(handle.db, monkCollection);
   });
 
+  it("动作标签按归一化精确交集选句，未命中与空标签回落轮转", async () => {
+    const contentKey = `speech-tags-${Date.now()}`;
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "动作标签选句测试局",
+      world: createWorld(contentKey),
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const keeperId = actorIdOf(state, "ember-keeper");
+    const provider = new DeterministicEmbeddingProvider();
+    const collection = speechCollection(contentKey, created.game.contentVersion, "ember-keeper");
+    await indexSpeechExamples(handle.db, provider, collection, [
+      { text: "盘问甲。", actions: ["announce"], tags: ["盘问"] },
+      { text: "盘问乙。", actions: ["announce"], tags: ["盘问", "戒备"] },
+      { text: "寒暄。", actions: ["announce"], tags: ["寒暄"] },
+    ]);
+
+    const announce = (message: string, tags?: string[]): ActorPlan => ({
+      actions: [{ kind: "announce", message, ...(tags === undefined ? {} : { tags }) }],
+    });
+    const lastSpeech = async () => {
+      const messages = speechMessages(await getGameMemories(handle.db, created.game.id), "守烬人");
+      return messages.at(-1)?.content ?? "";
+    };
+
+    await settleActorPlan(
+      handle.db,
+      created.game.id,
+      keeperId,
+      announce("第一句。", [" 盘问 "]),
+      true,
+    );
+    expect(await lastSpeech()).toContain("盘问甲。");
+
+    await settleActorPlan(
+      handle.db,
+      created.game.id,
+      keeperId,
+      announce("第二句。", ["盘问"]),
+      true,
+    );
+    expect(await lastSpeech()).toContain("盘问乙。");
+
+    await settleActorPlan(
+      handle.db,
+      created.game.id,
+      keeperId,
+      announce("第三句。", ["没有的标签"]),
+      true,
+    );
+    expect(await lastSpeech()).toContain("寒暄。");
+
+    await settleActorPlan(
+      handle.db,
+      created.game.id,
+      keeperId,
+      announce("第四句。", ["盘问"]),
+      true,
+    );
+    expect(await lastSpeech()).toContain("盘问甲。");
+
+    await settleActorPlan(handle.db, created.game.id, keeperId, announce("第五句。", []), true);
+    expect(await lastSpeech()).toContain("盘问乙。");
+
+    await deleteCollection(handle.db, collection);
+  });
+
   it("例句库独立于个人知识库，空库不报错也不写记忆", async () => {
     const contentKey = `speech-empty-${Date.now()}`;
     const created = await createGame(handle.db, {

@@ -450,10 +450,12 @@ export async function settlePlan(
     // 对话动作后注入一条语感参考；不区分控制者。
     const firstDialogue = resolved.actions.find((action) => DIALOGUE_KINDS.has(action.kind));
     if (firstDialogue !== undefined) {
+      const actionTags = (firstDialogue.action as { tags?: readonly string[] }).tags;
       const example = await selectSpeechExample(tx, {
         collection: speechCollection(world.contentKey, game.contentVersion, actorRow.actor.key),
         actionKind: firstDialogue.kind as CommunicationKind,
         messages: memory.messages,
+        ...(actionTags === undefined ? {} : { tags: actionTags }),
       });
       if (example !== undefined) {
         pendingMemory.push({

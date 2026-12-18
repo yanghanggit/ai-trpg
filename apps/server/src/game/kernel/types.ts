@@ -215,10 +215,14 @@ export type AffixFollowUp = {
   targetOutcomes?: readonly AffixTargetOutcome[];
 };
 
+/** 自由台词标签；用于匹配口语例句，省略或空数组不参与匹配。 */
+type DialogueTags = string[];
+
 export type SayAction = {
   kind: "say";
   targetActorHandle: string;
   message: string;
+  tags?: DialogueTags;
 };
 
 /** 对同舞台的一个角色耳语，只有对方能听见。 */
@@ -226,11 +230,13 @@ export type WhisperAction = {
   kind: "whisper";
   targetActorHandle: string;
   message: string;
+  tags?: DialogueTags;
 };
 
 export type AnnounceAction = {
   kind: "announce";
   message: string;
+  tags?: DialogueTags;
 };
 
 /** 用目标真名跨舞台传话；双方都要有 call 能力，目标必须不在当前舞台，只有目标听见。 */
@@ -239,6 +245,7 @@ export type CallAction = {
   /** 目标的真名；不接收 #编号 或 id。 */
   targetActorName: string;
   message: string;
+  tags?: DialogueTags;
 };
 
 export type MoveAction = {

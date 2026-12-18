@@ -55,6 +55,7 @@ const GROUP = "玩家动作";
 const gameAndActor = { game: gameRef, actor: actorRef };
 
 const messageOption = () => requiredOption("--message <text>", "内容文本");
+const tagsOption = () => optionalOption("--tags <tags...>", "可选：台词标签，可重复传入");
 
 const targetOption = (flags = "--target <actorName>", description = "目标 actor 名称") =>
   requiredOption(flags, description);
@@ -76,6 +77,7 @@ const talkInput = z.object({
   ...gameAndActor,
   target: actorRef,
   message: nonEmptyText("--message"),
+  tags: z.array(z.string().trim().min(1)).optional(),
 });
 
 const moveInput = z.object({
@@ -188,7 +190,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-say",
     group: GROUP,
     summary: "对同舞台目标说一句（对话，与别的对话可同回合）",
-    options: [gameOption(), actorOption(), targetOption(), messageOption()],
+    options: [gameOption(), actorOption(), targetOption(), messageOption(), tagsOption()],
     schema: talkInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -206,7 +208,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-whisper",
     group: GROUP,
     summary: "私语：只有目标听见",
-    options: [gameOption(), actorOption(), targetOption(), messageOption()],
+    options: [gameOption(), actorOption(), targetOption(), messageOption(), tagsOption()],
     schema: talkInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -224,7 +226,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-announce",
     group: GROUP,
     summary: "对全场宣告",
-    options: [gameOption(), actorOption(), messageOption()],
+    options: [gameOption(), actorOption(), messageOption(), tagsOption()],
     schema: talkInput.omit({ target: true }),
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -235,6 +237,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           turnOf({
             kind: "announce",
             message: input.message,
+            ...(input.tags === undefined ? {} : { tags: input.tags }),
           }),
           services,
         ),
@@ -250,6 +253,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       actorOption(),
       targetOption("--target <trueName>", "目标的真名"),
       messageOption(),
+      tagsOption(),
     ],
     schema: talkInput,
     run: (input, ctx) =>
@@ -706,12 +710,13 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
 
 /** 台词类动作只差一个 `kind`：`say` / `whisper` / `call` 的参数形状相同。 */
 function actionOf(
-  input: { target: string; message: string },
+  input: { target: string; message: string; tags?: string[] },
   base: { kind: "say" | "whisper" | "call" },
 ): PlayerActionRequest {
   return {
     ...base,
     target: input.target,
     message: input.message,
+    ...(input.tags === undefined ? {} : { tags: input.tags }),
   };
 }

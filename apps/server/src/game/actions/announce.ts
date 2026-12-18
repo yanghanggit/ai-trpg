@@ -7,6 +7,7 @@ import { appendCommunicationObservations, appendStageMemory } from "../observati
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedAnnounce } from "../settle-plan/types";
+import { actionTagsSchema, parseActionTags } from "./tags";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildAnnounceTool(): ToolDefinition {
@@ -24,8 +25,9 @@ export function buildAnnounceTool(): ToolDefinition {
             description:
               "公开说出的整段台词：自然口语，不写动作、心理、旁白，少用比喻、格言；多句写在同一段里，不拆成多次 announce",
           },
+          tags: actionTagsSchema,
         },
-        required: ["message"],
+        required: ["message", "tags"],
       },
     },
   };
@@ -37,7 +39,12 @@ export function parseAnnounce(args: Record<string, unknown>): AnnounceAction {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.announce} 需要非空 message`);
   }
   assertNoSystemReference(message);
-  return { kind: "announce", message };
+  const tags = parseActionTags(args.tags, ACTION_TOOL_NAMES.announce);
+  return {
+    kind: "announce",
+    message,
+    ...(tags === undefined ? {} : { tags }),
+  };
 }
 
 export async function applyAnnounce(

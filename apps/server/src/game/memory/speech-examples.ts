@@ -17,6 +17,7 @@ export type SelectSpeechExampleInput = {
   collection: string;
   actionKind: CommunicationKind;
   messages: readonly ChatMessage[];
+  tags?: readonly string[];
 };
 
 type SpeechExampleDocument = SelectedSpeechExample & {
@@ -57,6 +58,27 @@ function applicable(example: SpeechExampleDocument, actionKind: CommunicationKin
   return example.actions === undefined || example.actions.includes(actionKind);
 }
 
+function normalizeTag(tag: string): string {
+  return tag.trim().toLowerCase();
+}
+
+function tagSet(tags: readonly string[] | undefined): Set<string> {
+  return new Set((tags ?? []).map(normalizeTag).filter((tag) => tag.length > 0));
+}
+
+function tagScore(example: SpeechExampleDocument, actionTags: ReadonlySet<string>): number {
+  if (actionTags.size === 0 || example.tags === undefined) {
+    return 0;
+  }
+  let score = 0;
+  for (const tag of tagSet(example.tags)) {
+    if (actionTags.has(tag)) {
+      score += 1;
+    }
+  }
+  return score;
+}
+
 function lastInjectedIndex(messages: readonly ChatMessage[]): Map<string, number> {
   const seen = new Map<string, number>();
   messages.forEach((message, index) => {
@@ -71,7 +93,7 @@ function lastInjectedIndex(messages: readonly ChatMessage[]): Map<string, number
   return seen;
 }
 
-/** 确定性轮转：动作过滤、避重，用尽后取最久未用；不经向量检索。 */
+/** 确定性选句：动作过滤、标签命中优先，同分按轮转；不经向量检索。 */
 export async function selectSpeechExample(
   executor: Pick<Database, "select">,
   input: SelectSpeechExampleInput,
@@ -110,11 +132,21 @@ export async function selectSpeechExample(
 
   const specific = documents.filter((document) => applicable(document, input.actionKind));
   const candidates = specific.length > 0 ? specific : documents;
+  const actionTags = tagSet(input.tags);
+  const ranked = candidates.map((document) => ({
+    document,
+    score: tagScore(document, actionTags),
+  }));
+  const bestScore = Math.max(...ranked.map((item) => item.score));
+  const pool =
+    bestScore > 0
+      ? ranked.filter((item) => item.score === bestScore).map((item) => item.document)
+      : candidates;
   const seen = lastInjectedIndex(input.messages);
-  const unused = candidates.find((candidate) => !seen.has(candidate.contentHash));
+  const unused = pool.find((candidate) => !seen.has(candidate.contentHash));
   const chosen =
     unused ??
-    [...candidates].sort(
+    [...pool].sort(
       (left, right) =>
         (seen.get(left.contentHash) ?? -1) - (seen.get(right.contentHash) ?? -1) ||
         left.order - right.order ||

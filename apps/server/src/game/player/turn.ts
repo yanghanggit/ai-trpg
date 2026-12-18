@@ -4,6 +4,7 @@ import type { Database } from "../../db/pool";
 import { createTurnTrace, traceEvent } from "../../debug/trace";
 import { parseCall } from "../actions/call";
 import { parseEquip } from "../actions/equip";
+import { parseActionTags } from "../actions/tags";
 import { parseTeleport } from "../actions/teleport";
 import { parseUnequip } from "../actions/unequip";
 import { findActorByName, findActorByRef, stageOfActor } from "../actor-state";
@@ -39,22 +40,38 @@ import {
 /** 请求里那一条动作 → 引擎动作。参数解析复用模型工具那一份。 */
 function actionOf(request: PlayerActionRequest): ActorAction {
   switch (request.kind) {
-    case "say":
+    case "say": {
+      const tags = parseActionTags(request.tags, request.kind);
       return {
         kind: "say",
         targetActorHandle: request.target,
         message: request.message,
+        ...(tags === undefined ? {} : { tags }),
       };
-    case "whisper":
+    }
+    case "whisper": {
+      const tags = parseActionTags(request.tags, request.kind);
       return {
         kind: "whisper",
         targetActorHandle: request.target,
         message: request.message,
+        ...(tags === undefined ? {} : { tags }),
       };
+    }
     case "call":
-      return parseCall({ targetActorName: request.target, message: request.message });
-    case "announce":
-      return { kind: "announce", message: request.message };
+      return parseCall({
+        targetActorName: request.target,
+        message: request.message,
+        ...(request.tags === undefined ? {} : { tags: request.tags }),
+      });
+    case "announce": {
+      const tags = parseActionTags(request.tags, request.kind);
+      return {
+        kind: "announce",
+        message: request.message,
+        ...(tags === undefined ? {} : { tags }),
+      };
+    }
     case "move":
       return {
         kind: "move",
