@@ -7,3 +7,4 @@
 | [伪装与变身](appearance-disguise.md)    | 切换写外观、切回重推、身份事件         |
 | [立绘存储与访问](portrait-storage.md)   | A–F 六阶段、四个待定决策               |
 | [浏览器 CDP 端到端走查](web-cdp-e2e.md) | 多步 CDP 驱动、真实 web 流程与截图核对 |
+| [国内图像 provider：火山方舟](imagegen-ark-provider.md) | 新增 Ark provider、测试、真机连通性 |
