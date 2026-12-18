@@ -20,6 +20,9 @@ const envSchema = z.object({
   /** 单 key 同时在飞的 completion 上限。 */
   DEEPSEEK_MAX_CONCURRENCY: z.coerce.number().int().min(1).default(4),
   REPLICATE_API_TOKEN: z.string().optional(),
+  /** 火山方舟（Seedream）长效 API Key；Base URL 可用 ARK_BASE_URL 覆盖。 */
+  ARK_API_KEY: z.string().optional(),
+  ARK_BASE_URL: z.string().url().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
