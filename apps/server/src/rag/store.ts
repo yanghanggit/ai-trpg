@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { and, arrayOverlaps, cosineDistance, eq, gte, notInArray, or, sql } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import { vectorDocuments } from "../db/schema";
-import { DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K } from "./constants";
+import { DEFAULT_RAG_RERANK_CANDIDATES, DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K } from "./constants";
 import { knowledgeFacts, sameKnowledgeAccess } from "./facts";
 import type {
   EmbeddingProvider,
@@ -242,6 +242,11 @@ export async function searchDocuments(
     conditions.push(gte(similarity, minSimilarity));
   }
 
+  const rerank = options.rerank === false ? undefined : provider.rerank?.bind(provider);
+  const candidateLimit = rerank
+    ? Math.min(MAX_RAG_TOP_K, Math.max(topK, DEFAULT_RAG_RERANK_CANDIDATES))
+    : topK;
+
   const rows = await db
     .select({
       id: vectorDocuments.id,
@@ -257,9 +262,9 @@ export async function searchDocuments(
     .from(vectorDocuments)
     .where(and(...conditions))
     .orderBy(distance)
-    .limit(topK);
+    .limit(candidateLimit);
 
-  return rows.map((row) => ({
+  const results = rows.map((row) => ({
     id: row.id,
     content: row.content,
     contentHash: row.contentHash,
@@ -270,6 +275,25 @@ export async function searchDocuments(
     metadata: row.metadata,
     similarity: Number(row.similarity),
   }));
+  if (!rerank || results.length <= 1) {
+    return results.slice(0, topK);
+  }
+
+  const scores = await rerank(
+    text,
+    results.map((result) => result.content),
+  );
+  if (scores.length !== results.length) {
+    throw new Error(`rerank 返回条数不匹配：期望 ${results.length}，实际 ${scores.length}`);
+  }
+  if (scores.some((score) => !Number.isFinite(score))) {
+    throw new Error("rerank 返回的分数包含非有限值");
+  }
+  return results
+    .map((result, index) => ({ result, index, score: scores[index] ?? Number.NEGATIVE_INFINITY }))
+    .sort((left, right) => right.score - left.score || left.index - right.index)
+    .slice(0, topK)
+    .map(({ result }) => result);
 }
 
 /** 清空一个 collection；仅供开发/测试与重建索引使用。 */

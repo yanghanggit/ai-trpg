@@ -364,6 +364,7 @@ async function main(): Promise<void> {
           action: "rag-eval",
           database: databaseName,
           model: provider.model,
+          rerankModel: provider.rerankModel,
           topK,
           summary: {
             sets: sets.length,

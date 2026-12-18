@@ -134,9 +134,12 @@ export function checkEmbeddingModel(root) {
       hint: "直接运行 pnpm embedding:check 查看详情",
     };
   }
+  const rerank = payload.rerankModel
+    ? ` · rerank ${payload.rerankModel} · ${payload.rerankDtype}`
+    : "";
   return {
     status: "ok",
     name: "embedding 模型缓存",
-    message: `${payload.model} · ${payload.dtype} · ${payload.cacheDir}`,
+    message: `${payload.model} · ${payload.dtype}${rerank} · ${payload.cacheDir}`,
   };
 }

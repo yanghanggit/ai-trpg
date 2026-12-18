@@ -85,6 +85,30 @@ describe("HttpEmbeddingProvider", () => {
     expect(embedding).toHaveLength(EMBEDDING_DIMENSIONS);
   });
 
+  it("sends rerank requests and aligns scores by document index", async () => {
+    const requests: unknown[] = [];
+    const baseUrl = await startStub((body) => {
+      requests.push(body);
+      return {
+        payload: {
+          model: "rerank-model",
+          results: [
+            { index: 1, relevanceScore: 0.9 },
+            { index: 0, relevanceScore: 0.1 },
+          ],
+        },
+      };
+    });
+    const provider = new HttpEmbeddingProvider({
+      baseUrl,
+      model: "test-model",
+      rerankModel: "rerank-model",
+    });
+
+    await expect(provider.rerank(" 铜钟 ", [" 甲 ", "乙"])).resolves.toEqual([0.1, 0.9]);
+    expect(requests).toEqual([{ model: "rerank-model", query: "铜钟", documents: ["甲", "乙"] }]);
+  });
+
   it("returns an empty result without calling the service", async () => {
     const provider = new HttpEmbeddingProvider({
       baseUrl: "http://127.0.0.1:1",

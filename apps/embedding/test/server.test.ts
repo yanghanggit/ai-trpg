@@ -15,6 +15,8 @@ function fakeProvider(calls?: { inputType: string; input: unknown }[]): Embeddin
     model: "test-model",
     dtype: "q8",
     dimensions: EMBEDDING_DIMENSIONS,
+    rerankModel: "test-rerank-model",
+    rerankDtype: "q8",
     async embedDocuments(texts) {
       calls?.push({ inputType: "document", input: texts });
       return texts.map((_, index) => vector(index + 1));
@@ -22,6 +24,10 @@ function fakeProvider(calls?: { inputType: string; input: unknown }[]): Embeddin
     async embedQuery(text) {
       calls?.push({ inputType: "query", input: text });
       return vector(9);
+    },
+    async rerank(query, documents) {
+      calls?.push({ inputType: "rerank", input: { query, documents } });
+      return documents.map((_, index) => index);
     },
   };
 }
@@ -57,6 +63,8 @@ describe("embedding service server", () => {
       model: "test-model",
       dtype: "q8",
       dimensions: EMBEDDING_DIMENSIONS,
+      rerankModel: "test-rerank-model",
+      rerankDtype: "q8",
     });
   });
 
@@ -94,6 +102,32 @@ describe("embedding service server", () => {
     expect(calls).toEqual([{ inputType: "query", input: "铜钟" }]);
   });
 
+  it("reranks documents and returns scores in descending order", async () => {
+    const calls: { inputType: string; input: unknown }[] = [];
+    const baseUrl = await listen(fakeProvider(calls));
+    const response = await fetch(`${baseUrl}/v1/rerank`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "test-rerank-model",
+        query: "铜钟",
+        documents: ["甲", "乙", "丙"],
+      }),
+    });
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      model: "test-rerank-model",
+      results: [
+        { index: 2, relevanceScore: 2 },
+        { index: 1, relevanceScore: 1 },
+        { index: 0, relevanceScore: 0 },
+      ],
+    });
+    expect(calls).toEqual([
+      { inputType: "rerank", input: { query: "铜钟", documents: ["甲", "乙", "丙"] } },
+    ]);
+  });
+
   it("rejects model mismatch and invalid requests", async () => {
     const baseUrl = await listen(fakeProvider());
     const mismatch = await fetch(`${baseUrl}/v1/embeddings`, {
@@ -110,6 +144,14 @@ describe("embedding service server", () => {
       body: JSON.stringify({ model: "test-model", input: ["甲"], inputType: "query" }),
     });
     expect(badQuery.status).toBe(400);
+
+    const badRerank = await fetch(`${baseUrl}/v1/rerank`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ model: "other-rerank", query: "铜钟", documents: ["甲"] }),
+    });
+    expect(badRerank.status).toBe(400);
+    await expect(badRerank.json()).resolves.toMatchObject({ error: "model_mismatch" });
 
     const notFound = await fetch(`${baseUrl}/nope`);
     expect(notFound.status).toBe(404);

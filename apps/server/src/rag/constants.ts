@@ -3,6 +3,8 @@ export {
   DEFAULT_EMBEDDING_CONCURRENCY,
   DEFAULT_EMBEDDING_DTYPE,
   DEFAULT_EMBEDDING_MODEL,
+  DEFAULT_RERANK_DTYPE,
+  DEFAULT_RERANK_MODEL,
   EMBEDDING_DIMENSIONS,
   type EmbeddingDtype,
 } from "@ai-trpg/embedding";
@@ -10,3 +12,6 @@ export {
 export const DEFAULT_RAG_TOP_K = 5;
 
 export const MAX_RAG_TOP_K = 50;
+
+/** rerank 前先召回的候选数；最终仍只返回 topK。 */
+export const DEFAULT_RAG_RERANK_CANDIDATES = 20;

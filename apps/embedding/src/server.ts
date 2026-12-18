@@ -6,6 +6,8 @@ import {
   type EmbeddingResponse,
   embeddingHealthSchema,
   embeddingRequestSchema,
+  type RerankResponse,
+  rerankRequestSchema,
 } from "@ai-trpg/embedding";
 
 const DEFAULT_MAX_BODY_BYTES = 10 * 1024 * 1024;
@@ -15,6 +17,9 @@ export type EmbeddingServerProvider = Pick<
   "model" | "dimensions" | "embedDocuments" | "embedQuery"
 > & {
   readonly dtype: EmbeddingDtype;
+  readonly rerankModel: string;
+  readonly rerankDtype: EmbeddingDtype;
+  rerank(query: string, documents: readonly string[]): Promise<number[]>;
 };
 
 export type EmbeddingServerOptions = {
@@ -103,6 +108,55 @@ async function handleEmbeddings(
   sendJson(response, 200, body);
 }
 
+async function handleRerank(
+  request: IncomingMessage,
+  response: ServerResponse,
+  options: Required<Pick<EmbeddingServerOptions, "maxBodyBytes">> &
+    Pick<EmbeddingServerOptions, "provider">,
+): Promise<void> {
+  let payload: unknown;
+  try {
+    payload = JSON.parse(await readBody(request, options.maxBodyBytes));
+  } catch (error) {
+    if (error instanceof HttpError) {
+      throw error;
+    }
+    throw new HttpError(400, "invalid_request", "请求体不是合法 JSON");
+  }
+
+  const parsed = rerankRequestSchema.safeParse(payload);
+  if (!parsed.success) {
+    const message = parsed.error.issues
+      .map((issue) => `${issue.path.join(".") || "请求体"}：${issue.message}`)
+      .join("；");
+    throw new HttpError(400, "invalid_request", message);
+  }
+  const { provider } = options;
+  if (parsed.data.model !== provider.rerankModel) {
+    throw new HttpError(
+      400,
+      "model_mismatch",
+      `请求的 rerank 模型 ${parsed.data.model} 与服务配置 ${provider.rerankModel} 不一致`,
+    );
+  }
+
+  const scores = await provider.rerank(parsed.data.query, parsed.data.documents);
+  if (
+    scores.length !== parsed.data.documents.length ||
+    scores.some((score) => !Number.isFinite(score))
+  ) {
+    throw new HttpError(500, "rerank_failed", "rerank 返回的分数无效");
+  }
+  const ranked = scores
+    .map((relevanceScore, index) => ({ index, relevanceScore }))
+    .sort((left, right) => right.relevanceScore - left.relevanceScore || left.index - right.index);
+  const body: RerankResponse = {
+    model: provider.rerankModel,
+    results: parsed.data.topN === undefined ? ranked : ranked.slice(0, parsed.data.topN),
+  };
+  sendJson(response, 200, body);
+}
+
 export function createEmbeddingServer(options: EmbeddingServerOptions) {
   const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
   const logger = options.logger ?? console;
@@ -118,12 +172,21 @@ export function createEmbeddingServer(options: EmbeddingServerOptions) {
             model: options.provider.model,
             dtype: options.provider.dtype,
             dimensions: options.provider.dimensions,
+            rerankModel: options.provider.rerankModel,
+            rerankDtype: options.provider.rerankDtype,
           }),
         );
         return;
       }
       if (request.method === "POST" && url.pathname === EMBEDDING_ENDPOINTS.embeddings) {
         await handleEmbeddings(request, response, {
+          provider: options.provider,
+          maxBodyBytes,
+        });
+        return;
+      }
+      if (request.method === "POST" && url.pathname === EMBEDDING_ENDPOINTS.rerank) {
+        await handleRerank(request, response, {
           provider: options.provider,
           maxBodyBytes,
         });

@@ -22,7 +22,7 @@ const STATUS_SYMBOL = { ok: "✓", warn: "!", fail: "✗" };
 
 const NEXT_STEPS = `部署准备完成。接下来手工执行（详见 README「从 0 部署」）：
   1. 启动 embedding 服务：pnpm --filter @ai-trpg/embedding-service start
-     再按内容包入库：pnpm rag:ingest --seed <内容包名>（可用 pnpm rag check --seed <内容包名> 对账）
+     建局会按需同步知识库；也可预同步 pnpm rag:ingest --seed <内容包名>，并用 pnpm rag check --seed <内容包名> 对账
   2. 启动业务服务端：pnpm --filter @ai-trpg/server start
      把 apps/web/dist 交给 nginx / Caddy（SPA 回退，/api/ 反代到服务端）
   3. 配账号：内部验收可 pnpm db:seed（口令 123）；公网部署前必须替换为正式账号体系

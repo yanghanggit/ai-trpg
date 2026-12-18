@@ -82,8 +82,8 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 | `pnpm dev`                | 生成契约后并行启动服务端、embedding 服务、客户端与管理后台 |
 | `pnpm dev:server`         | 只启动服务端                                               |
 | `pnpm embedding:serve`    | 只启动本机 embedding 服务（只监听回环）                    |
-| `pnpm embedding:download` | 按配置下载并校验本地 embedding 模型缓存                    |
-| `pnpm embedding:check`    | 只读检查本地 embedding 模型缓存是否齐全                    |
+| `pnpm embedding:download` | 按配置下载并校验本地 embedding / rerank 模型缓存           |
+| `pnpm embedding:check`    | 只读检查本地 embedding / rerank 模型缓存是否齐全           |
 | `pnpm dev:web`            | 只启动客户端                                               |
 | `pnpm dev:admin`          | 只启动管理后台（独立端口；局域网访问先看「局域网访问」）   |
 | `pnpm dev:mock`           | 只启动页面目录（mock，独立端口）；不需要服务端与数据库     |
@@ -162,7 +162,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 
 **后台作业**：服务端进程内自带 worker；`pnpm job` 查看队列与等待作业，`pnpm job:worker` 用于把消费拆到独立进程（与进程内形态二选一，不启动 HTTP）。设计与边界见 `docs/background-jobs.md` 与 `docs/game-jobs.md`。
 
-**世界知识检索**：`rag:*` 与主服务经 HTTP 调用独立的 embedding 服务，执行 RAG 命令前先有可用的 embedding 服务（`pnpm embedding:serve` 或 `pnpm dev`；地址与超时见 `.env.example`）；知识随内容包在建局时按需同步，`pnpm rag:ingest` 可用于预同步、改文案或换模型后显式重建。两侧必须使用同一 `EMBEDDING_MODEL`，换模型或精度后全量重跑 `rag:ingest` 与 `rag:eval --check`。设计与边界见 `docs/rag.md` 与 `docs/embedding-models.md`。
+**世界知识检索**：`rag:*` 与主服务经 HTTP 调用独立的 embedding 服务，执行 RAG 命令前先有可用的 embedding 服务（`pnpm embedding:serve` 或 `pnpm dev`；地址与超时见 `.env.example`）；检索先向量召回再经 rerank 重排。知识随内容包在建局时按需同步，`pnpm rag:ingest` 可用于预同步、改文案或换模型后显式重建。两侧必须使用同一 `EMBEDDING_MODEL` 与 `RERANK_MODEL`；换 embedding 模型或精度后全量重跑 `rag:ingest` 与 `rag:eval --check`，换 rerank 模型只需重跑评测。设计与边界见 `docs/rag.md` 与 `docs/embedding-models.md`。
 
 **图像生成**：`pnpm image` 是独立 CLI，不启动服务端或数据库；子命令、参数与 stdout / stderr、退出码约定以 `--help` 和 `docs/image-generation.md` 为准。生成物默认进 `images/` 并写 meta，`--out` / `--no-meta` 改只写图片字节、不进溯源清单；开发期 web dev server 把仓库根 `images/` 只读挂在 `/images/*`（含 `.meta`），产物不含这段，生产存储另行规划。
 
@@ -196,7 +196,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 | Node.js | >= 22，带 corepack | `corepack enable` 后由 `packageManager` 固定 pnpm 12 |
 | PostgreSQL | 14+，已启动 | `createdb ai_trpg_dev`；库在远端时用 psql 建 |
 | pgvector | 与 PostgreSQL 主版本匹配 | macOS：`brew install postgresql@17 pgvector`；Debian/Ubuntu：PGDG 源里对应主版本的 `postgresql-17-pgvector`，或用 `postgresql-server-dev-17` 编译。装完用有权限账号预置 `CREATE EXTENSION IF NOT EXISTS vector` |
-| embedding 模型缓存 | 磁盘约 561MB（q8 档，随模型与精度变化） | 由 `pnpm deploy:prepare`（或 `pnpm embedding:download`）下载；首次需访问 huggingface.co，可换 `HF_ENDPOINT` / `--endpoint` 镜像并配 `HF_TOKEN`；运行时不联网 |
+| embedding / rerank 模型缓存 | 随所配模型与精度变化，以 `pnpm embedding:check` 为准 | 由 `pnpm deploy:prepare`（或 `pnpm embedding:download`）下载；首次需访问 huggingface.co，可换 `HF_ENDPOINT` / `--endpoint` 镜像并配 `HF_TOKEN`；运行时不联网 |
 | DeepSeek API key | 玩法需要 | 不配也能起服务，但回合推不下去 |
 | Replicate token | 可选 | 只影响 `pnpm image` 出图（海外模型） |
 | 火山方舟 API key | 可选 | 只影响 `pnpm image` 出图（`ARK_API_KEY`，国内直连 Seedream） |
@@ -207,7 +207,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 1. **配 `.env`**：`cp .env.example .env` 后填 `DATABASE_URL` / `TEST_DATABASE_URL` 与密钥。生产至少还要把 `CORS_ORIGINS` 写成具体来源、按需关 `TRACE_ENABLED`、把 `EMBEDDING_CACHE_DIR` 指向持久目录（目录形状 `<缓存根>/<模型名>/…`，默认在 `apps/embedding/.cache/transformers`）。要暴露管理后台就设 `ADMIN_TOKEN` 与 `VITE_ADMIN_TOKEN` 为同一个值。脚本不创建、不改写 `.env`。
 2. **预检**：`pnpm deploy:check` 只读检查 Node、`.env`、数据库连接与 pgvector、模型缓存，并提示密钥、管理员口令、CORS、端口与内存风险；未安装依赖时只跑基础项并提示先安装，装好依赖后再跑一次得到完整结果。
 3. **准备**：`pnpm deploy:prepare` 幂等执行 install（`--frozen-lockfile`）→ db:migrate → db:check → embedding:download → build；构建与迁移用到 devDependencies，先别裁。`VITE_*` 在构建时写死，改完要重新 build 而不是重启；API 与页面同源反向代理时，把 `VITE_API_BASE_URL` 设成页面域名并在反代把 `/api/` 转发到服务端。脚本只迁移、不调用 `db:demo` 或 seed，也不启动服务。
-4. **起 embedding、同步世界知识**：embedding 服务只读缓存、缺文件直接报错、不联网；默认只监听 `127.0.0.1:8788`，健康检查 `curl http://127.0.0.1:8788/health`。建局会按内容包按需同步世界与个人知识；也可先手动同步，改文案或换模型后重跑。
+4. **起 embedding、同步世界知识**：embedding 服务只读缓存、缺文件直接报错、不联网；默认只监听 `127.0.0.1:8788`，健康检查 `curl http://127.0.0.1:8788/health`。服务同时承载 embedding 与 rerank 模型；建局会按内容包按需同步世界与个人知识，也可先手动同步，改文案或换模型后重跑。
 
    ```bash
    pnpm --filter @ai-trpg/embedding-service start   # 常驻
@@ -224,7 +224,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
    `pnpm dev` 只用于开发（Vite dev server），不能当生产启动。
 
 6. **账号**：当前只有开发期种子用户（见上「开发期账号」）；内部验收可 `pnpm db:seed` 建账号（口令 `123`），公网部署前必须替换为正式账号与会话体系——这是当前已知的生产前置缺口，不要暴露默认口令。
-7. **常驻与容量**：两个常驻进程（embedding 与 server，产物分别在各自 `dist/index.js`）交给 systemd / PM2 之类托管（仓库不带 unit 文件，进程已处理 SIGINT / SIGTERM 优雅关闭），并自行安排 PostgreSQL 备份。当前 `multilingual-e5-large` q8 常驻约 2.2GB，整机按 PostgreSQL、业务服务端与余量选配，建议 ≥4GB；部署按模型档位预留，不做运行时降级。`apps/admin/dist` 也会构建，但后台读全库、能删局，不对外暴露为好；真要放出必须配 `ADMIN_TOKEN` 并在反代层限制来源。
+7. **常驻与容量**：两个常驻进程（embedding 与 server，产物分别在各自 `dist/index.js`）交给 systemd / PM2 之类托管（仓库不带 unit 文件，进程已处理 SIGINT / SIGTERM 优雅关闭），并自行安排 PostgreSQL 备份。embedding 与 rerank 模型按档位预留常驻内存，整机再算 PostgreSQL、业务服务端与余量，建议 ≥4GB；部署按模型档位预留，不做运行时降级。`apps/admin/dist` 也会构建，但后台读全库、能删局，不对外暴露为好；真要放出必须配 `ADMIN_TOKEN` 并在反代层限制来源。
 
 ## 文档
 

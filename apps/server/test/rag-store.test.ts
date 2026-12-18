@@ -16,6 +16,7 @@ const baseCollection = `test:rag:${Date.now()}:${Math.random().toString(36).slic
 const otherCollection = `${baseCollection}:other`;
 const syncCollection = `${baseCollection}:sync`;
 const accessCollection = `${baseCollection}:access`;
+const rerankCollection = `${baseCollection}:rerank`;
 
 function vector(values: Record<number, number>): number[] {
   return Array.from({ length: EMBEDDING_DIMENSIONS }, (_, index) => values[index] ?? 0);
@@ -49,6 +50,7 @@ describe.skipIf(!testDatabaseUrl)("pgvector rag store", () => {
     await deleteCollection(handle.db, otherCollection);
     await deleteCollection(handle.db, syncCollection);
     await deleteCollection(handle.db, accessCollection);
+    await deleteCollection(handle.db, rerankCollection);
   });
 
   afterAll(async () => {
@@ -56,6 +58,7 @@ describe.skipIf(!testDatabaseUrl)("pgvector rag store", () => {
     await deleteCollection(handle.db, otherCollection);
     await deleteCollection(handle.db, syncCollection);
     await deleteCollection(handle.db, accessCollection);
+    await deleteCollection(handle.db, rerankCollection);
     await handle.pool.end();
   });
 
@@ -73,6 +76,38 @@ describe.skipIf(!testDatabaseUrl)("pgvector rag store", () => {
     expect(results.map((result) => result.content)).toEqual(["alpha", "gamma", "beta"]);
     expect(results[0]?.similarity).toBeCloseTo(1, 5);
     expect(results[1]?.similarity).toBeGreaterThan(0.9);
+  });
+
+  it("reranks a larger candidate pool and backfills items outside vector topK", async () => {
+    await indexDocuments(handle.db, provider, rerankCollection, [
+      { content: "alpha" },
+      { content: "beta" },
+      { content: "gamma" },
+    ]);
+    const rerankProvider = new DeterministicEmbeddingProvider({
+      model: provider.model,
+      vectors: {
+        alpha,
+        beta,
+        gamma,
+        query,
+      },
+      rerank: (_query, documents) => {
+        const scores: Record<string, number> = { alpha: 0, beta: 2, gamma: 1 };
+        return documents.map((document) => scores[document] ?? 0);
+      },
+    });
+
+    const reranked = await searchDocuments(handle.db, rerankProvider, rerankCollection, "query", {
+      topK: 2,
+    });
+    expect(reranked.map((result) => result.content)).toEqual(["beta", "gamma"]);
+
+    const vectorOnly = await searchDocuments(handle.db, rerankProvider, rerankCollection, "query", {
+      topK: 2,
+      rerank: false,
+    });
+    expect(vectorOnly.map((result) => result.content)).toEqual(["alpha", "gamma"]);
   });
 
   it("is idempotent for repeated ingestion", async () => {

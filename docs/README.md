@@ -58,7 +58,7 @@
 | [玩家对话审核](dialogue-audit.md)                | 玩家台词的无状态审核、失败关闭与被拒记录          |
 | [数据库](database.md)                            | PostgreSQL 聚合归属、不变式、读取与写入边界       |
 | [世界知识检索](rag.md)                           | 知识边界、访问门槛、向量存储、query 工具与评测    |
-| [Embedding 模型与 provider](embedding-models.md) | 本地候选档位、选型判据与切换代价                  |
+| [Embedding 与 rerank 模型](embedding-models.md)  | 本地候选档位、选型判据与切换代价                  |
 | [个人知识库](personal-knowledge.md)              | 角色私有静态知识、回忆工具与检索边界              |
 | [Actor 记忆](actor-actions-memory.md)            | actor 控制、行动事实、过程轨迹与调试接管          |
 | [外观](appearance.md)                            | 形态、穿戴、情景条件、外观投影与换装入口          |

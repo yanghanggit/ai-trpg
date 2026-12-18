@@ -8,9 +8,9 @@ import { assertLocalEmbeddingModel } from "../src/local-provider";
 
 const DTYPES: readonly EmbeddingDtype[] = ["fp32", "fp16", "q8", "q4"];
 
-function parseDtype(value: string): EmbeddingDtype {
+function parseDtype(value: string, name: string): EmbeddingDtype {
   if (!DTYPES.includes(value as EmbeddingDtype)) {
-    throw new Error(`--dtype 必须是 ${DTYPES.join(" / ")}，当前为 ${value}`);
+    throw new Error(`${name} 必须是 ${DTYPES.join(" / ")}，当前为 ${value}`);
   }
   return value as EmbeddingDtype;
 }
@@ -21,6 +21,8 @@ async function main(): Promise<void> {
     options: {
       model: { type: "string" },
       dtype: { type: "string" },
+      "rerank-model": { type: "string" },
+      "rerank-dtype": { type: "string" },
       "cache-dir": { type: "string" },
       endpoint: { type: "string" },
       force: { type: "boolean" },
@@ -29,24 +31,54 @@ async function main(): Promise<void> {
   });
   const config = loadEmbeddingServiceConfig();
   const model = values.model?.trim() || config.model;
-  const dtype = values.dtype ? parseDtype(values.dtype) : config.dtype;
+  const dtype = values.dtype ? parseDtype(values.dtype, "--dtype") : config.dtype;
+  const rerankModel = values["rerank-model"]?.trim() || config.rerankModel;
+  const rerankDtype = values["rerank-dtype"]
+    ? parseDtype(values["rerank-dtype"], "--rerank-dtype")
+    : config.rerankDtype;
   const cacheDir = resolve(values["cache-dir"]?.trim() || config.cacheDir);
   const action = values.check ? "embedding-check" : "embedding-download";
   if (values.check) {
     assertLocalEmbeddingModel({ model, dtype, cacheDir });
-    console.log(JSON.stringify({ ok: true, action, model, dtype, cacheDir }, null, 2));
+    assertLocalEmbeddingModel({ model: rerankModel, dtype: rerankDtype, cacheDir });
+    console.log(
+      JSON.stringify(
+        { ok: true, action, model, dtype, rerankModel, rerankDtype, cacheDir },
+        null,
+        2,
+      ),
+    );
     return;
   }
   const token = process.env.HF_TOKEN || process.env.HUGGING_FACE_HUB_TOKEN;
-  const result = await downloadEmbeddingModel({
-    model,
-    dtype,
+  const common = {
     cacheDir,
     endpoint: values.endpoint || process.env.HF_ENDPOINT,
     token,
     force: values.force,
+  };
+  const embedding = await downloadEmbeddingModel({ ...common, model, dtype });
+  const rerank = await downloadEmbeddingModel({
+    ...common,
+    model: rerankModel,
+    dtype: rerankDtype,
   });
-  console.log(JSON.stringify({ ok: true, action, ...result }, null, 2));
+  console.log(
+    JSON.stringify(
+      {
+        ok: true,
+        action,
+        model,
+        dtype,
+        rerankModel,
+        rerankDtype,
+        cacheDir,
+        models: { embedding, rerank },
+      },
+      null,
+      2,
+    ),
+  );
 }
 
 main().catch((error: unknown) => {

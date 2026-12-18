@@ -4,12 +4,17 @@ export const EMBEDDING_DIMENSIONS = 1024;
 /** 默认多语言检索模型。 */
 export const DEFAULT_EMBEDDING_MODEL = "Xenova/multilingual-e5-large";
 
+/** 默认多语言重排模型。 */
+export const DEFAULT_RERANK_MODEL = "onnx-community/bge-reranker-v2-m3-ONNX";
+
 export type EmbeddingDtype = "fp32" | "fp16" | "q8" | "q4";
 
 export type EmbeddingPooling = "mean" | "cls";
 
 /** 默认使用 8bit 量化模型，减少下载体积与内存占用。 */
 export const DEFAULT_EMBEDDING_DTYPE: EmbeddingDtype = "q8";
+
+export const DEFAULT_RERANK_DTYPE: EmbeddingDtype = DEFAULT_EMBEDDING_DTYPE;
 
 export const DEFAULT_EMBEDDING_BATCH_SIZE = 32;
 

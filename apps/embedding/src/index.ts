@@ -17,6 +17,8 @@ server.listen(config.port, config.host, () => {
       port: config.port,
       model: provider.model,
       dtype: provider.dtype,
+      rerankModel: provider.rerankModel,
+      rerankDtype: provider.rerankDtype,
       pooling: config.pooling,
       dimensions: provider.dimensions,
     }),

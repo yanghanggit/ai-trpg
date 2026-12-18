@@ -21,6 +21,8 @@ export type DeterministicEmbeddingOptions = {
   dimensions?: number;
   /** 测试或离线调试时按文本指定固定向量；未命中的文本使用稳定哈希向量。 */
   vectors?: Record<string, number[]>;
+  /** 可选重排分数；返回顺序需与 documents 对齐。 */
+  rerank?: (query: string, documents: readonly string[]) => number[] | Promise<number[]>;
 };
 
 /**
@@ -30,12 +32,17 @@ export type DeterministicEmbeddingOptions = {
 export class DeterministicEmbeddingProvider implements EmbeddingProvider {
   readonly model: string;
   readonly dimensions: number;
+  readonly rerank?: (query: string, documents: readonly string[]) => Promise<number[]>;
   private readonly vectors: Record<string, number[]>;
 
   constructor(options: DeterministicEmbeddingOptions = {}) {
     this.model = options.model ?? "deterministic-v1";
     this.dimensions = options.dimensions ?? EMBEDDING_DIMENSIONS;
     this.vectors = options.vectors ?? {};
+    if (options.rerank) {
+      const scorer = options.rerank;
+      this.rerank = async (query, documents) => scorer(query, documents);
+    }
   }
 
   private vectorFor(text: string, index: number): number[] {

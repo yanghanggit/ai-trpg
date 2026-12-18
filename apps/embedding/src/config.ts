@@ -8,6 +8,8 @@ import {
   DEFAULT_EMBEDDING_MODEL,
   DEFAULT_EMBEDDING_POOLING,
   DEFAULT_EMBEDDING_QUERY_PREFIX,
+  DEFAULT_RERANK_DTYPE,
+  DEFAULT_RERANK_MODEL,
   EMBEDDING_DIMENSIONS,
   type EmbeddingDtype,
   type EmbeddingPooling,
@@ -23,6 +25,8 @@ export type EmbeddingServiceConfig = {
   port: number;
   model: string;
   dtype: EmbeddingDtype;
+  rerankModel: string;
+  rerankDtype: EmbeddingDtype;
   cacheDir: string;
   batchSize: number;
   concurrency: number;
@@ -43,12 +47,16 @@ function readPositiveInt(value: string | undefined, fallback: number, name: stri
   return parsed;
 }
 
-function readDtype(value: string | undefined): EmbeddingDtype {
+function readDtype(
+  value: string | undefined,
+  fallback: EmbeddingDtype,
+  name: string,
+): EmbeddingDtype {
   if (value === undefined || value.trim().length === 0) {
-    return DEFAULT_EMBEDDING_DTYPE;
+    return fallback;
   }
   if (!["fp32", "fp16", "q8", "q4"].includes(value)) {
-    throw new Error(`EMBEDDING_DTYPE 必须是 fp32 / fp16 / q8 / q4，当前为 ${value}`);
+    throw new Error(`${name} 必须是 fp32 / fp16 / q8 / q4，当前为 ${value}`);
   }
   return value as EmbeddingDtype;
 }
@@ -70,7 +78,9 @@ export function loadEmbeddingServiceConfig(
     host: env.EMBEDDING_HOST?.trim() || "127.0.0.1",
     port: readPositiveInt(env.EMBEDDING_PORT, DEFAULT_EMBEDDING_PORT, "EMBEDDING_PORT"),
     model: env.EMBEDDING_MODEL?.trim() || DEFAULT_EMBEDDING_MODEL,
-    dtype: readDtype(env.EMBEDDING_DTYPE),
+    dtype: readDtype(env.EMBEDDING_DTYPE, DEFAULT_EMBEDDING_DTYPE, "EMBEDDING_DTYPE"),
+    rerankModel: env.RERANK_MODEL?.trim() || DEFAULT_RERANK_MODEL,
+    rerankDtype: readDtype(env.RERANK_DTYPE, DEFAULT_RERANK_DTYPE, "RERANK_DTYPE"),
     cacheDir: resolve(env.EMBEDDING_CACHE_DIR?.trim() || DEFAULT_EMBEDDING_CACHE_DIR),
     batchSize: readPositiveInt(
       env.EMBEDDING_BATCH_SIZE,

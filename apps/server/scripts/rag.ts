@@ -351,6 +351,7 @@ async function main(): Promise<void> {
       action: "rag-search",
       collection: searchCollection,
       model: provider.model,
+      rerankModel: provider.rerankModel,
       query: values.query,
       access: searchAccess.reported,
       results,

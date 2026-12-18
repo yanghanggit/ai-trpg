@@ -211,7 +211,7 @@ export function evaluateBaseFindings({
         "warn",
         "系统内存",
         `约 ${gb.toFixed(1)}GB`,
-        "embedding 模型常驻约 2.2GB，整机建议 ≥4GB",
+        "embedding 与 rerank 模型按档位预留常驻内存，整机建议 ≥4GB",
       );
     }
   }
