@@ -2,6 +2,7 @@ export * from "./kinds";
 export * from "./knowledge-recall";
 export * from "./owner";
 export * from "./prompts";
+export * from "./speech-examples";
 export * from "./stage-opening";
 export * from "./store";
 export * from "./types";

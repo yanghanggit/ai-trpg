@@ -35,4 +35,6 @@ embedding 与 rerank 由独立服务进程跑本地模型（模型、精度与�
 
 知识库只收短事实，不做长文档分块与增量重建。
 
-→ 参见：[数据库](database.md)、[Actor 行动与记忆](actor-actions-memory.md)
+口语例句复用同一套向量存储与同步，但只作风格样本，不走检索召回。
+
+→ 参见：[数据库](database.md)、[Actor 行动与记忆](actor-actions-memory.md)、[口语例句](speech-examples.md)

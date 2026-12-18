@@ -64,6 +64,7 @@ async function createBody(input: CreateInput): Promise<Record<string, unknown>> 
       world?: unknown;
       knowledge?: unknown;
       personalKnowledge?: unknown;
+      speechExamples?: unknown;
     };
     if (pack.world === undefined) {
       throw new UsageError("--content-file 缺少 world");
@@ -74,6 +75,7 @@ async function createBody(input: CreateInput): Promise<Record<string, unknown>> 
       ...(pack.personalKnowledge === undefined
         ? {}
         : { personalKnowledge: pack.personalKnowledge }),
+      ...(pack.speechExamples === undefined ? {} : { speechExamples: pack.speechExamples }),
       ...(input.name === undefined ? {} : { name: input.name }),
       ...(input.slug === undefined ? {} : { slug: input.slug }),
     };

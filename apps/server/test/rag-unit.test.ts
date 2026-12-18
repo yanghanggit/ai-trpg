@@ -1,14 +1,37 @@
 import { describe, expect, it } from "vitest";
 import { EMBEDDING_DIMENSIONS } from "../src/rag/constants";
 import { DeterministicEmbeddingProvider, sharedEmbeddingProvider } from "../src/rag/embeddings";
-import { personalCollection, worldCollection } from "../src/rag/knowledge";
+import { personalCollection, speechCollection, worldCollection } from "../src/rag/knowledge";
 import { extractLexicalTerms } from "../src/rag/lexical";
-import { contentHash, knowledgeBaseDocuments } from "../src/rag/store";
+import { contentHash, knowledgeBaseDocuments, speechExampleDocuments } from "../src/rag/store";
 
 describe("rag documents", () => {
   it("normalizes content for stable hashes", () => {
     expect(contentHash("  同一段知识  ")).toBe(contentHash("同一段知识"));
     expect(contentHash("甲")).not.toBe(contentHash("乙"));
+  });
+
+  it("turns speech examples into documents with tags, actions and author order", () => {
+    const documents = speechExampleDocuments(
+      [{ text: "先付钱。", actions: ["say"], tags: ["要钱", "冷淡"] }, { text: "天冷了。" }],
+      { source: "seed:test" },
+    );
+    expect(documents).toEqual([
+      {
+        content: "先付钱。",
+        access: [],
+        source: "seed:test",
+        docType: "speech_example",
+        metadata: { order: 0, tags: "要钱,冷淡", actions: "say" },
+      },
+      {
+        content: "天冷了。",
+        access: [],
+        source: "seed:test",
+        docType: "speech_example",
+        metadata: { order: 1 },
+      },
+    ]);
   });
 
   it("flattens a category map into independent documents", () => {
@@ -113,9 +136,11 @@ describe("shared embedding provider", () => {
 });
 
 describe("rag collections", () => {
-  it("separates world and personal collections by content version and actor key", () => {
+  it("separates world, personal and speech example collections", () => {
     expect(worldCollection("inn", "inn.v1")).toBe("world:inn:inn.v1");
     expect(personalCollection("inn", "inn.v1", "wenna")).toBe("actor:inn:inn.v1:wenna");
+    expect(speechCollection("inn", "inn.v1", "wenna")).toBe("actor-style:inn:inn.v1:wenna");
     expect(() => personalCollection("inn", "inn.v1", " ")).toThrow("personalCollection");
+    expect(() => speechCollection("inn", "inn.v1", " ")).toThrow("speechCollection");
   });
 });

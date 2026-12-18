@@ -468,6 +468,11 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
         content: "你不记得这个名字：无名者。",
         metadata: { kind: MEMORY_KINDS.actorSystemPrompt },
       },
+      {
+        type: "human",
+        content: "# 语感参考（不是本局事实，不要照抄）\n- 学一句：无名者。",
+        metadata: { kind: MEMORY_KINDS.speechExample },
+      },
     ]);
     const byDefault = await auditGameNameLeaks(handle.db, created.game.slug);
     expect(

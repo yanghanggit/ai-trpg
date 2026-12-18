@@ -22,6 +22,7 @@ export const MEMORY_KINDS = {
   routeFailed: "route_failed",
   worldKnowledgeRecall: "world_knowledge_recall",
   personalKnowledgeRecall: "personal_knowledge_recall",
+  speechExample: "speech_example",
   actionRejected: "action_rejected",
   planFailed: "plan_failed",
   environmentObservation: "environment_observation",

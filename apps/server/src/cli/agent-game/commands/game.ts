@@ -64,6 +64,7 @@ type LoadedCreateContent = {
   world: World;
   knowledge?: ContentPack["knowledge"];
   personalKnowledge?: ContentPack["personalKnowledge"];
+  speechExamples?: ContentPack["speechExamples"];
   knowledgeSource?: string;
 };
 
@@ -86,6 +87,7 @@ async function loadCreateContent(input: CreateInput): Promise<LoadedCreateConten
       ...(pack.personalKnowledge === undefined
         ? {}
         : { personalKnowledge: pack.personalKnowledge }),
+      ...(pack.speechExamples === undefined ? {} : { speechExamples: pack.speechExamples }),
       knowledgeSource: `seed:${input.seed}`,
     };
   }
@@ -97,6 +99,7 @@ async function loadCreateContent(input: CreateInput): Promise<LoadedCreateConten
       ...(pack.personalKnowledge === undefined
         ? {}
         : { personalKnowledge: pack.personalKnowledge }),
+      ...(pack.speechExamples === undefined ? {} : { speechExamples: pack.speechExamples }),
       knowledgeSource: `file:${input.contentFile}`,
     };
   }

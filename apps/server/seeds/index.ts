@@ -1,11 +1,14 @@
 import type { ContentPack } from "../src/content-pack";
 import {
   BELL_MONASTERY_KNOWLEDGE,
+  BELL_MONASTERY_SPEECH_EXAMPLES,
   BELL_MONASTERY_WORLD,
   BROKEN_BRIDGE_INN_KNOWLEDGE,
   BROKEN_BRIDGE_INN_PERSONAL_KNOWLEDGE,
+  BROKEN_BRIDGE_INN_SPEECH_EXAMPLES,
   BROKEN_BRIDGE_INN_WORLD,
   CROW_GRAVE_KNOWLEDGE,
+  CROW_GRAVE_SPEECH_EXAMPLES,
   CROW_GRAVE_WORLD,
 } from "./dark-fantasy";
 
@@ -20,15 +23,18 @@ export const CONTENT_PACKS = {
   "dark-fantasy:bell-monastery": {
     world: BELL_MONASTERY_WORLD,
     knowledge: BELL_MONASTERY_KNOWLEDGE,
+    speechExamples: BELL_MONASTERY_SPEECH_EXAMPLES,
   },
   "dark-fantasy:crow-grave": {
     world: CROW_GRAVE_WORLD,
     knowledge: CROW_GRAVE_KNOWLEDGE,
+    speechExamples: CROW_GRAVE_SPEECH_EXAMPLES,
   },
   "dark-fantasy:broken-bridge-inn": {
     world: BROKEN_BRIDGE_INN_WORLD,
     knowledge: BROKEN_BRIDGE_INN_KNOWLEDGE,
     personalKnowledge: BROKEN_BRIDGE_INN_PERSONAL_KNOWLEDGE,
+    speechExamples: BROKEN_BRIDGE_INN_SPEECH_EXAMPLES,
   },
 } as const satisfies Record<string, ContentPack>;
 

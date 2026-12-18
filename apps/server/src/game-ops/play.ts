@@ -66,8 +66,10 @@ import type { Logger } from "../logging";
 import {
   type EmbeddingProvider,
   ensureKnowledgeBase,
+  ensureSpeechExamples,
   personalCollection,
   sharedEmbeddingProvider,
+  speechCollection,
   worldCollection,
 } from "../rag";
 import {
@@ -86,6 +88,7 @@ export type CreateGameOpInput = {
   /** 内容包知识库；有则建局前按需同步，缺省视为没有知识库。 */
   knowledge?: ContentPack["knowledge"];
   personalKnowledge?: ContentPack["personalKnowledge"];
+  speechExamples?: ContentPack["speechExamples"];
   /** 写入 `vector_documents.source` 的来源标记。 */
   knowledgeSource?: string;
   name?: string;
@@ -98,13 +101,15 @@ export type CreateGameOpOptions = {
   knowledgeProvider?: EmbeddingProvider;
 };
 
-/** 建局前按需同步世界与个人知识库。 */
+/** 建局前按需同步内容包提供的知识库与例句库。 */
 async function ensureGameKnowledge(
   db: Database,
   input: CreateGameOpInput,
   options: CreateGameOpOptions,
 ): Promise<void> {
-  if (!input.knowledge) {
+  const personalEntries = Object.entries(input.personalKnowledge ?? {});
+  const speechEntries = Object.entries(input.speechExamples ?? {});
+  if (!input.knowledge && personalEntries.length === 0 && speechEntries.length === 0) {
     return;
   }
   const provider = options.knowledgeProvider ?? sharedEmbeddingProvider();
@@ -126,14 +131,33 @@ async function ensureGameKnowledge(
       );
     }
   };
-  await syncOne(worldCollection(contentKey, contentVersion), input.knowledge, source, "knowledge");
-  for (const [actorKey, knowledge] of Object.entries(input.personalKnowledge ?? {})) {
+  if (input.knowledge) {
+    await syncOne(
+      worldCollection(contentKey, contentVersion),
+      input.knowledge,
+      source,
+      "knowledge",
+    );
+  }
+  for (const [actorKey, knowledge] of personalEntries) {
     await syncOne(
       personalCollection(contentKey, contentVersion, actorKey),
       knowledge,
       `${source}:${actorKey}`,
       "personal_knowledge",
     );
+  }
+  for (const [actorKey, examples] of speechEntries) {
+    const collection = speechCollection(contentKey, contentVersion, actorKey);
+    const result = await ensureSpeechExamples(db, provider, collection, examples, {
+      source: `${source}:${actorKey}`,
+      docType: "speech_example",
+    });
+    if (result.action === "indexed") {
+      options.logger?.info(
+        `例句库已按需同步：${collection}（写入 ${result.written}，清理 ${result.removed}）`,
+      );
+    }
   }
 }
 

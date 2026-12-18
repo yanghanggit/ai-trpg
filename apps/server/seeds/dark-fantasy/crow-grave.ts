@@ -20,7 +20,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 本世界；黑疖病是战役层共享的瘟疫，不随剧本改变。
  */
 export const CROW_GRAVE: Script = {
-  contentVersion: "crow-grave.v9",
+  contentVersion: "crow-grave.v10",
   contentKey: "crow-grave",
   worldName: "鸦葬岗的故事",
   functionPrompts: renderFunctionPrompts({

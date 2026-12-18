@@ -8,6 +8,24 @@ export type RagMetadata = {
 /** 知识访问标签：任一命中即可读；空表示人人可知。 */
 export type KnowledgeAccess = readonly string[];
 
+/** 口语例句可绑定的对话动作。 */
+export const SPEECH_EXAMPLE_ACTIONS = ["say", "whisper", "announce", "call"] as const;
+export type SpeechExampleAction = (typeof SPEECH_EXAMPLE_ACTIONS)[number];
+
+/** 语言风格样本，不是事实条目。 */
+export type SpeechExample = {
+  text: string;
+  /** 缺省表示对四种对话动作都适用。 */
+  actions?: readonly SpeechExampleAction[];
+  /** 分类标签（可多个），用于展示与归类。 */
+  tags?: readonly string[];
+};
+
+export type SpeechExamples = Readonly<Record<string, readonly SpeechExample[]>>;
+
+/** 独立例句 collection 只放这一种文档。 */
+export const SPEECH_EXAMPLE_DOC_TYPE = "speech_example";
+
 /** 一条待入库的知识文档。 */
 export type RagDocumentInput = {
   content: string;

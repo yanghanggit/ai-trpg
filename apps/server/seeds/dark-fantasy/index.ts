@@ -24,8 +24,11 @@ export const BROKEN_BRIDGE_INN_WORLD = assembleWorld(
   BROKEN_BRIDGE_INN,
 );
 export { BELL_MONASTERY_KNOWLEDGE } from "./bell-monastery.knowledge";
+export { BELL_MONASTERY_SPEECH_EXAMPLES } from "./bell-monastery.speech";
 export {
   BROKEN_BRIDGE_INN_KNOWLEDGE,
   BROKEN_BRIDGE_INN_PERSONAL_KNOWLEDGE,
 } from "./broken-bridge-inn.knowledge";
+export { BROKEN_BRIDGE_INN_SPEECH_EXAMPLES } from "./broken-bridge-inn.speech";
 export { CROW_GRAVE_KNOWLEDGE } from "./crow-grave.knowledge";
+export { CROW_GRAVE_SPEECH_EXAMPLES } from "./crow-grave.speech";

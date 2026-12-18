@@ -170,6 +170,7 @@ const createBody = z.object({
   /** 与内联 world 配套的知识库；提供则建局前按需同步。 */
   knowledge: z.unknown().optional(),
   personalKnowledge: z.unknown().optional(),
+  speechExamples: z.unknown().optional(),
   name: z.string().trim().min(1).optional(),
   slug: z.string().trim().min(1).optional(),
 });
@@ -437,7 +438,7 @@ export function createGameRoutes(
           tags: ["games"],
           summary: "建一局",
           description:
-            "内容来源二选一：内置种子名，或内联 world JSON（可附带内容包 knowledge / personalKnowledge）；带知识库的来源建局前按需同步向量库。",
+            "内容来源二选一：内置种子名，或内联 world JSON（可附带内容包 knowledge / personalKnowledge / speechExamples）；带知识库的来源建局前按需同步向量库。",
           body: createBody,
           response: { 200: z.object({ view: actorViewSchema }) },
         },
@@ -450,16 +451,25 @@ export function createGameRoutes(
         }
         if (
           body.seed !== undefined &&
-          (body.knowledge !== undefined || body.personalKnowledge !== undefined)
+          (body.knowledge !== undefined ||
+            body.personalKnowledge !== undefined ||
+            body.speechExamples !== undefined)
         ) {
           throw new HttpError(
             400,
             "invalid_request",
-            "seed 已自带知识库，不能再传 knowledge 或 personalKnowledge",
+            "seed 已自带知识库，不能再传 knowledge、personalKnowledge 或 speechExamples",
           );
         }
-        if (body.personalKnowledge !== undefined && body.knowledge === undefined) {
-          throw new HttpError(400, "invalid_request", "personalKnowledge 需要同时提供 knowledge");
+        if (
+          (body.personalKnowledge !== undefined || body.speechExamples !== undefined) &&
+          body.knowledge === undefined
+        ) {
+          throw new HttpError(
+            400,
+            "invalid_request",
+            "personalKnowledge / speechExamples 需要同时提供 knowledge",
+          );
         }
         let pack: ContentPack | undefined;
         let world: ReturnType<typeof parseWorldContent>;
@@ -473,6 +483,7 @@ export function createGameRoutes(
             ...(body.personalKnowledge === undefined
               ? {}
               : { personalKnowledge: body.personalKnowledge }),
+            ...(body.speechExamples === undefined ? {} : { speechExamples: body.speechExamples }),
           });
           world = pack.world;
         } else {
@@ -496,6 +507,9 @@ export function createGameRoutes(
                   ...(pack.personalKnowledge === undefined
                     ? {}
                     : { personalKnowledge: pack.personalKnowledge }),
+                  ...(pack.speechExamples === undefined
+                    ? {}
+                    : { speechExamples: pack.speechExamples }),
                 }),
             ...(knowledgeSource === undefined ? {} : { knowledgeSource }),
             ...(body.name === undefined ? {} : { name: body.name }),

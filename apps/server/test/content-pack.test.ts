@@ -128,6 +128,75 @@ describe("content pack", () => {
     ).toThrow(/不能为空/);
   });
 
+  it("parses speech examples bound to an actor", () => {
+    const parsed = parseContentPack({
+      world: TEST_WORLD,
+      knowledge: { 地理: ["门廊在修道院南边。"] },
+      speechExamples: {
+        " ember-keeper ": [
+          { text: " 先把斗篷上的灰拍掉。 ", actions: ["say", "say"], tags: [" 习惯 ", "习惯"] },
+          { text: "天冷了。" },
+        ],
+      },
+    });
+    expect(parsed.speechExamples?.["ember-keeper"]).toEqual([
+      { text: "先把斗篷上的灰拍掉。", actions: ["say"], tags: ["习惯"] },
+      { text: "天冷了。" },
+    ]);
+
+    expect(() =>
+      parseContentPack({
+        world: TEST_WORLD,
+        knowledge: { 地理: ["门廊在修道院南边。"] },
+        speechExamples: { 无名角色: [{ text: "没有人。" }] },
+      }),
+    ).toThrow(/actor 不存在/);
+    expect(() =>
+      parseContentPack({
+        world: TEST_WORLD,
+        knowledge: { 地理: ["门廊在修道院南边。"] },
+        speechExamples: { "ember-keeper": [{ text: "  " }] },
+      }),
+    ).toThrow(/正文不能为空/);
+    expect(() =>
+      parseContentPack({
+        world: TEST_WORLD,
+        knowledge: { 地理: ["门廊在修道院南边。"] },
+        speechExamples: { "ember-keeper": [{ text: "一句话。", actions: ["move"] }] },
+      }),
+    ).toThrow(/action 不合法/);
+    expect(() =>
+      parseContentPack({
+        world: TEST_WORLD,
+        knowledge: { 地理: ["门廊在修道院南边。"] },
+        speechExamples: { "ember-keeper": [{ text: "一句话。", actions: [] }] },
+      }),
+    ).toThrow(/非空数组/);
+    expect(() =>
+      parseContentPack({
+        world: TEST_WORLD,
+        knowledge: { 地理: ["门廊在修道院南边。"] },
+        speechExamples: {
+          "ember-keeper": [{ text: "重复。" }, { text: " 重复。 " }],
+        },
+      }),
+    ).toThrow(/例句重复/);
+    expect(() =>
+      parseContentPack({
+        world: TEST_WORLD,
+        knowledge: { 地理: ["门廊在修道院南边。"] },
+        speechExamples: { "ember-keeper": [{ text: "一句话。", tag: "冷淡" }] },
+      }),
+    ).toThrow(/未知字段/);
+    expect(() =>
+      parseContentPack({
+        world: TEST_WORLD,
+        knowledge: { 地理: ["门廊在修道院南边。"] },
+        speechExamples: { "ember-keeper": [{ text: "一句话。", tags: [] }] },
+      }),
+    ).toThrow(/tags 必须是非空数组/);
+  });
+
   it("reads the same pack from a JSON file", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ai-trpg-pack-"));
     try {

@@ -64,6 +64,19 @@ describe.each(packs)("content pack %s", (name, pack) => {
     }
   });
 
+  it("keeps speech examples bound to actors with unique non-empty text", () => {
+    const speechExamples = (pack as ContentPack).speechExamples ?? {};
+    for (const [actorKey, examples] of Object.entries(speechExamples)) {
+      expect(world.actors.some((candidate) => candidate.key === actorKey)).toBe(true);
+      const texts = examples.map((example) => example.text.trim());
+      expect(texts.every((text) => text.length > 0)).toBe(true);
+      expect(new Set(texts).size).toBe(texts.length);
+      for (const example of examples) {
+        expect(example.actions === undefined || example.actions.length > 0).toBe(true);
+      }
+    }
+  });
+
   it("keeps slot actions on weapons, never on actors", () => {
     for (const item of items) {
       for (const kind of item.actions ?? []) {

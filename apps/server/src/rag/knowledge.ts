@@ -1,7 +1,18 @@
 import type { Database } from "../db/pool";
-import { checkCollection } from "./reconcile";
-import { countCollection, indexDocuments, knowledgeBaseDocuments } from "./store";
-import type { EmbeddingProvider, KnowledgeBase, RagDocumentInput, RagIndexResult } from "./types";
+import { checkCollection, checkSpeechExamples } from "./reconcile";
+import {
+  countCollection,
+  indexDocuments,
+  knowledgeBaseDocuments,
+  speechExampleDocuments,
+} from "./store";
+import type {
+  EmbeddingProvider,
+  KnowledgeBase,
+  RagDocumentInput,
+  RagIndexResult,
+  SpeechExample,
+} from "./types";
 
 /**
  * 剧本标识 + 内容版本决定知识库作用域；版本升级后不会混用旧向量。
@@ -33,6 +44,21 @@ export function personalCollection(
     throw new Error("personalCollection 需要非空的 contentKey、contentVersion 与 actorKey");
   }
   return `actor:${name}:${version}:${actor}`;
+}
+
+/** 口语例句按 actor 隔离的独立 collection，不被 `recall_self` 混检。 */
+export function speechCollection(
+  contentKey: string,
+  contentVersion: string,
+  actorKey: string,
+): string {
+  const name = contentKey.trim();
+  const version = contentVersion.trim();
+  const actor = actorKey.trim();
+  if (name.length === 0 || version.length === 0 || actor.length === 0) {
+    throw new Error("speechCollection 需要非空的 contentKey、contentVersion 与 actorKey");
+  }
+  return `actor-style:${name}:${version}:${actor}`;
 }
 
 /**
@@ -79,6 +105,48 @@ async function withCollectionLock<T>(collection: string, task: () => Promise<T>)
       collectionLocks.delete(collection);
     }
   }
+}
+
+export async function indexSpeechExamples(
+  db: Database,
+  provider: EmbeddingProvider,
+  collection: string,
+  examples: readonly SpeechExample[],
+  defaults: Pick<RagDocumentInput, "source" | "docType"> = {},
+): Promise<RagIndexResult> {
+  return indexDocuments(db, provider, collection, speechExampleDocuments(examples, defaults), {
+    pruneMissing: true,
+  });
+}
+
+/** 一致则跳过，否则整批重建并清掉旧行。 */
+export async function ensureSpeechExamples(
+  db: Database,
+  provider: EmbeddingProvider,
+  collection: string,
+  examples: readonly SpeechExample[],
+  defaults: Pick<RagDocumentInput, "source" | "docType"> = {},
+): Promise<KnowledgeSyncResult> {
+  return withCollectionLock(collection, async () => {
+    const report = await checkSpeechExamples(db, collection, examples, provider.model);
+    if (report.inSync) {
+      return {
+        collection,
+        action: "skipped",
+        written: 0,
+        removed: 0,
+        count: report.count,
+      };
+    }
+    const indexed = await indexSpeechExamples(db, provider, collection, examples, defaults);
+    return {
+      collection,
+      action: "indexed",
+      written: indexed.written,
+      removed: indexed.removed,
+      count: await countCollection(db, collection),
+    };
+  });
 }
 
 /** 一致则跳过，否则整批同步并清掉旧行；判定与 `rag check` 同口径。 */

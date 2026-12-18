@@ -1,8 +1,8 @@
 import type { Database } from "../db/pool";
 import { knowledgeFacts, sameKnowledgeAccess } from "./facts";
 import { extractLexicalTerms } from "./lexical";
-import { contentHash, listCollectionDocuments } from "./store";
-import type { KnowledgeAccess, KnowledgeBase } from "./types";
+import { contentHash, listCollectionDocuments, speechExampleDocuments } from "./store";
+import type { KnowledgeAccess, KnowledgeBase, SpeechExample } from "./types";
 
 /** collection 与知识库、当前模型的对账结果；`inSync` 为真时可跳过同步。 */
 export type CollectionReport = {
@@ -75,5 +75,76 @@ export async function checkCollection(
       accessDrift.length === 0 &&
       staleModel === 0 &&
       lexicalDrift === 0,
+  };
+}
+
+export type SpeechExampleCollectionReport = {
+  collection: string;
+  count: number;
+  expected: number;
+  missing: { count: number; samples: string[] };
+  orphan: { count: number; samples: string[] };
+  staleModel: number;
+  lexicalDrift: number;
+  metadataDrift: number;
+  inSync: boolean;
+};
+
+/** 缺行、孤儿、旧模型、词法或 metadata 漂移任一成立都需要重建。 */
+export async function checkSpeechExamples(
+  db: Database,
+  collection: string,
+  examples: readonly SpeechExample[],
+  model: string,
+): Promise<SpeechExampleCollectionReport> {
+  const documents = await listCollectionDocuments(db, collection);
+  const expectedDocs = speechExampleDocuments(examples);
+  const expected = new Map(expectedDocs.map((doc) => [contentHash(doc.content), doc] as const));
+  const actual = new Map(documents.map((doc) => [doc.contentHash, doc] as const));
+  const missing = [...expected.entries()]
+    .filter(([hash]) => !actual.has(hash))
+    .map(([, doc]) => doc.content);
+  const orphan = [...actual.entries()]
+    .filter(([hash]) => !expected.has(hash))
+    .map(([, doc]) => doc.content);
+  const metadataDrift = [...expected.entries()].filter(([hash, doc]) => {
+    const actualDoc = actual.get(hash);
+    if (!actualDoc) {
+      return false;
+    }
+    const expectedMeta = doc.metadata ?? {};
+    const actualMeta = actualDoc.metadata ?? {};
+    return (
+      expectedMeta.order !== actualMeta.order ||
+      (expectedMeta.tags ?? null) !== (actualMeta.tags ?? null) ||
+      (expectedMeta.actions ?? null) !== (actualMeta.actions ?? null)
+    );
+  }).length;
+  const staleModel = documents.filter((doc) => doc.embeddingModel !== model).length;
+  const lexicalDrift = [...expected.entries()].filter(([hash, doc]) => {
+    const actualDoc = actual.get(hash);
+    if (!actualDoc) {
+      return false;
+    }
+    const lexical = extractLexicalTerms(doc.content);
+    return (
+      actualDoc.lexicalLength !== lexical.length || actualDoc.termCount !== lexical.terms.length
+    );
+  }).length;
+  return {
+    collection,
+    count: documents.length,
+    expected: expected.size,
+    missing: { count: missing.length, samples: missing.slice(0, 5) },
+    orphan: { count: orphan.length, samples: orphan.slice(0, 5) },
+    staleModel,
+    lexicalDrift,
+    metadataDrift,
+    inSync:
+      missing.length === 0 &&
+      orphan.length === 0 &&
+      staleModel === 0 &&
+      lexicalDrift === 0 &&
+      metadataDrift === 0,
   };
 }

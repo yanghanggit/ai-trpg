@@ -22,15 +22,17 @@ import {
 } from "./constants";
 import { knowledgeFacts, sameKnowledgeAccess } from "./facts";
 import { extractLexicalTerms } from "./lexical";
-import type {
-  EmbeddingProvider,
-  IndexDocumentsOptions,
-  KnowledgeBase,
-  RagDocumentInput,
-  RagIndexResult,
-  RagMetadata,
-  RagSearchOptions,
-  RagSearchResult,
+import {
+  type EmbeddingProvider,
+  type IndexDocumentsOptions,
+  type KnowledgeBase,
+  type RagDocumentInput,
+  type RagIndexResult,
+  type RagMetadata,
+  type RagSearchOptions,
+  type RagSearchResult,
+  SPEECH_EXAMPLE_DOC_TYPE,
+  type SpeechExample,
 } from "./types";
 
 function normalizeContent(content: string): string {
@@ -76,6 +78,24 @@ export function knowledgeBaseDocuments(
     ...(defaults.source ? { source: defaults.source } : {}),
     docType: defaults.docType ?? "knowledge",
     metadata: { category: fact.category },
+  }));
+}
+
+/** metadata 只收标量：标签与适用动作存成逗号分隔串，顺序存 `order`。 */
+export function speechExampleDocuments(
+  examples: readonly SpeechExample[],
+  defaults: Pick<RagDocumentInput, "source" | "docType"> = {},
+): RagDocumentInput[] {
+  return examples.map((example, order) => ({
+    content: example.text,
+    access: [],
+    ...(defaults.source ? { source: defaults.source } : {}),
+    docType: defaults.docType ?? SPEECH_EXAMPLE_DOC_TYPE,
+    metadata: {
+      order,
+      ...(example.tags === undefined ? {} : { tags: example.tags.join(",") }),
+      ...(example.actions === undefined ? {} : { actions: example.actions.join(",") }),
+    },
   }));
 }
 
@@ -227,6 +247,8 @@ export async function listCollectionDocuments(
     contentHash: string;
     content: string;
     access: string[];
+    docType: string | null;
+    metadata: RagMetadata;
     embeddingModel: string;
     lexicalLength: number;
     termCount: number;
@@ -239,6 +261,8 @@ export async function listCollectionDocuments(
       contentHash: vectorDocuments.contentHash,
       content: vectorDocuments.content,
       access: vectorDocuments.access,
+      docType: vectorDocuments.docType,
+      metadata: vectorDocuments.metadata,
       embeddingModel: vectorDocuments.embeddingModel,
       lexicalLength: vectorDocuments.lexicalLength,
     })
@@ -255,6 +279,7 @@ export async function listCollectionDocuments(
   const countByDocument = new Map(counts.map((row) => [row.documentId, Number(row.count)]));
   return documents.map((document) => ({
     ...document,
+    metadata: document.metadata ?? {},
     termCount: countByDocument.get(document.id) ?? 0,
   }));
 }

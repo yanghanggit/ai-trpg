@@ -268,6 +268,11 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
         metadata: { kind: MEMORY_KINDS.personalKnowledgeRecall, scope: "personal", hashes: ["p1"] },
       },
       {
+        type: "human",
+        content: "# 语感参考（不是本局事实，不要照抄）\n- 只有语感参考才知道的句子。",
+        metadata: { kind: MEMORY_KINDS.speechExample, hash: "s1", actionKind: "say" },
+      },
+      {
         type: "ai",
         content: "一条应当进入摘要的普通记忆。",
         metadata: { contextUsageRatio: 0.5 },
@@ -286,6 +291,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
     expect(service.inputs[0]).toContain("一条应当进入摘要的普通记忆");
     expect(service.inputs[0]).not.toContain("只有检索时才知道的地名");
     expect(service.inputs[0]).not.toContain("只有本人知道的旧事");
+    expect(service.inputs[0]).not.toContain("只有语感参考才知道的句子");
     expect(result.pinnedCount).toBe(0);
     expect(result.afterMessages).toBe(2);
 
@@ -295,6 +301,7 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
     const excludedKinds: readonly string[] = [
       MEMORY_KINDS.worldKnowledgeRecall,
       MEMORY_KINDS.personalKnowledgeRecall,
+      MEMORY_KINDS.speechExample,
     ];
     expect(
       after?.messages.some((message) =>

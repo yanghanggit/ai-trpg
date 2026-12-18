@@ -167,6 +167,11 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
     note: "检索命中的世界记载/个人旧事，随回合写入 actor 检索记忆",
   },
   {
+    entry: "src/game/memory/speech-examples.ts:renderSpeechExample",
+    targets: ["actor"],
+    note: "对话动作落账后的语感参考，写进 actor 记忆",
+  },
+  {
     entry: "src/game/memory/prompts.ts:buildActorOpeningBriefing",
     targets: ["actor"],
     note: "开局简报，写进 actor memory 的第一条",

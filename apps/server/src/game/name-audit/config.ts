@@ -14,6 +14,7 @@ export const DEFAULT_SKIP_KINDS = [
   MEMORY_KINDS.actorSystemPrompt,
   MEMORY_KINDS.worldKnowledgeRecall,
   MEMORY_KINDS.personalKnowledgeRecall,
+  MEMORY_KINDS.speechExample,
 ];
 export const MAX_RUNTIME_TRACE_EVENTS = 20;
 

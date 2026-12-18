@@ -22,7 +22,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 换装是外观通知链路的入口，武器槽与「挥击由穿戴着的那件借出」也靠它。
  */
 export const BROKEN_BRIDGE_INN: Script = {
-  contentVersion: "broken-bridge-inn.v12",
+  contentVersion: "broken-bridge-inn.v13",
   contentKey: "broken-bridge-inn",
   worldName: "断桥客栈的故事",
   functionPrompts: renderFunctionPrompts({

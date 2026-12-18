@@ -5,13 +5,16 @@ import { readContentPackFile } from "../src/content-pack";
 import { openDatabase } from "../src/db/connect";
 import {
   checkCollection,
+  checkSpeechExamples,
   countCollection,
   deleteCollection,
   HttpEmbeddingProvider,
   indexKnowledgeBase,
+  indexSpeechExamples,
   listCollectionDocuments,
   personalCollection,
   searchDocuments,
+  speechCollection,
   worldCollection,
 } from "../src/rag";
 
@@ -115,6 +118,21 @@ function personalSources(source: ContentSource | undefined) {
     actorKey,
     knowledge,
     collection: personalCollection(
+      source.pack.world.contentKey,
+      source.pack.world.contentVersion,
+      actorKey,
+    ),
+  }));
+}
+
+function speechSources(source: ContentSource | undefined) {
+  if (!source) {
+    return [];
+  }
+  return Object.entries(source.pack.speechExamples ?? {}).map(([actorKey, examples]) => ({
+    actorKey,
+    examples,
+    collection: speechCollection(
       source.pack.world.contentKey,
       source.pack.world.contentVersion,
       actorKey,
@@ -243,11 +261,19 @@ async function main(): Promise<void> {
           ...(await checkCollection(db, entry.collection, entry.knowledge, model)),
         });
       }
+      const speech = [];
+      for (const entry of speechSources(source)) {
+        speech.push({
+          actor: entry.actorKey,
+          ...(await checkSpeechExamples(db, entry.collection, entry.examples, model)),
+        });
+      }
       emit({
         ok: true,
         action: "rag-check",
         ...worldReport,
         ...(personal.length > 0 ? { personal } : {}),
+        ...(speech.length > 0 ? { speech } : {}),
       });
     } finally {
       await pool.end();
@@ -268,6 +294,7 @@ async function main(): Promise<void> {
       });
       const count = await countCollection(db, collection);
       const personal = [];
+      const speech = [];
       const explicitCollection =
         typeof values.collection === "string" && values.collection.trim().length > 0;
       if (!explicitCollection) {
@@ -290,6 +317,25 @@ async function main(): Promise<void> {
             count: await countCollection(db, entry.collection),
           });
         }
+        for (const entry of speechSources(source)) {
+          const indexed = await indexSpeechExamples(
+            db,
+            provider,
+            entry.collection,
+            entry.examples,
+            {
+              source: `${source.source}:${entry.actorKey}`,
+              docType: "speech_example",
+            },
+          );
+          speech.push({
+            actor: entry.actorKey,
+            collection: entry.collection,
+            written: indexed.written,
+            removed: indexed.removed,
+            count: await countCollection(db, entry.collection),
+          });
+        }
       }
       emit({
         ok: true,
@@ -301,6 +347,7 @@ async function main(): Promise<void> {
         removed: result.removed,
         count,
         ...(personal.length > 0 ? { personal } : {}),
+        ...(speech.length > 0 ? { speech } : {}),
       });
     } finally {
       await pool.end();

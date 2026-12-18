@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { actors, games, stages, worlds } from "../../db/schema";
 import { type TraceContext, traceEvent } from "../../debug/trace";
+import { speechCollection } from "../../rag";
 import { recordActorTurn } from "../action-order";
 import { countTurnActions } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
@@ -21,6 +22,8 @@ import {
   existingKnowledgeRecallKeys,
   type KnowledgeRecall,
   loadAgentMemory,
+  renderSpeechExample,
+  selectSpeechExample,
 } from "../memory";
 import { MEMORY_KINDS } from "../memory/kinds";
 import { setActorConcealed } from "../persistence/actors";
@@ -97,6 +100,7 @@ const NON_CARRIER_KINDS: readonly string[] = [
   MEMORY_KINDS.routeFailed,
   MEMORY_KINDS.worldKnowledgeRecall,
   MEMORY_KINDS.personalKnowledgeRecall,
+  MEMORY_KINDS.speechExample,
 ];
 
 /**
@@ -438,6 +442,27 @@ export async function settlePlan(
             kind: MEMORY_KINDS.routeFailed,
             ...(failure.fromStageId === undefined ? {} : { routeFrom: failure.fromStageId }),
             routeToRef: failure.toStageRef,
+          },
+        });
+      }
+    }
+
+    // 对话动作后注入一条语感参考；不区分控制者。
+    const firstDialogue = resolved.actions.find((action) => DIALOGUE_KINDS.has(action.kind));
+    if (firstDialogue !== undefined) {
+      const example = await selectSpeechExample(tx, {
+        collection: speechCollection(world.contentKey, game.contentVersion, actorRow.actor.key),
+        actionKind: firstDialogue.kind as CommunicationKind,
+        messages: memory.messages,
+      });
+      if (example !== undefined) {
+        pendingMemory.push({
+          content: renderSpeechExample(example),
+          metadata: {
+            kind: MEMORY_KINDS.speechExample,
+            hash: example.contentHash,
+            actionKind: firstDialogue.kind,
+            ...(example.tags === undefined ? {} : { tags: example.tags }),
           },
         });
       }

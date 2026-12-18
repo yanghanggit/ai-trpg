@@ -17,6 +17,7 @@ import {
   ensureKnowledgeBase,
   listCollectionDocuments,
   personalCollection,
+  speechCollection,
   worldCollection,
 } from "../src/rag";
 import { TEST_WORLD } from "./test-world";
@@ -121,6 +122,67 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
       expect(document.lexicalLength).toBeGreaterThan(0);
       expect(document.termCount).toBeGreaterThan(0);
     }
+  });
+
+  it("同步口语例句：元数据变化触发重建，旧条目清掉", async () => {
+    const contentKey = `auto-speech-${Date.now()}`;
+    const pack = parseContentPack({
+      world: worldWithKey(contentKey),
+      knowledge: { 地理: ["门廊在修道院南边。"] },
+      speechExamples: {
+        "ember-keeper": [
+          { text: "先把斗篷上的灰拍掉。", actions: ["say"], tags: ["习惯", "冷淡"] },
+          { text: "天冷了。" },
+        ],
+      },
+    });
+    const provider = new CountingEmbeddingProvider();
+    const collection = speechCollection(contentKey, `${contentKey}.v1`, "ember-keeper");
+    const input = {
+      username: DEVELOPER_USER.username,
+      world: pack.world,
+      knowledge: pack.knowledge,
+      ...(pack.speechExamples === undefined ? {} : { speechExamples: pack.speechExamples }),
+      knowledgeSource: "test:auto-speech",
+    };
+
+    await createGameOp(
+      handle.db,
+      { ...input, slug: `${contentKey}-a` },
+      {
+        knowledgeProvider: provider,
+      },
+    );
+    expect(await countCollection(handle.db, collection)).toBe(2);
+    const documents = await listCollectionDocuments(handle.db, collection);
+    expect(documents.map((doc) => doc.docType)).toEqual(["speech_example", "speech_example"]);
+    expect(documents.map((doc) => doc.metadata.order).sort()).toEqual([0, 1]);
+
+    const before = provider.documentCalls;
+    await createGameOp(
+      handle.db,
+      { ...input, slug: `${contentKey}-b` },
+      {
+        knowledgeProvider: provider,
+      },
+    );
+    expect(provider.documentCalls).toBe(before);
+
+    await createGameOp(
+      handle.db,
+      {
+        ...input,
+        speechExamples: {
+          "ember-keeper": [{ text: "先把斗篷上的灰拍掉。", actions: ["whisper"], tags: ["习惯"] }],
+        },
+        slug: `${contentKey}-c`,
+      },
+      { knowledgeProvider: provider },
+    );
+    expect(provider.documentCalls).toBe(before + 1);
+    const updated = await listCollectionDocuments(handle.db, collection);
+    expect(updated.map((doc) => doc.content)).toEqual(["先把斗篷上的灰拍掉。"]);
+    expect(updated[0]?.metadata).toMatchObject({ actions: "whisper", tags: "习惯", order: 0 });
   });
 
   it("词法索引过期时重新同步", async () => {
