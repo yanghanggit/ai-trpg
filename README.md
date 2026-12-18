@@ -174,21 +174,28 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 
 ## 排错
 
-| 现象                                                | 处理                                                                |
-| --------------------------------------------------- | ------------------------------------------------------------------- |
-| `EADDRINUSE`                                        | 结束占用进程，或修改 `.env` 的 `PORT`                               |
-| 页面无法连接服务端                                  | 确认 `pnpm dev:server` 已启动；检查 `VITE_API_BASE_URL` 是否指错 IP |
-| 浏览器报 CORS                                       | 开发期用 `CORS_ORIGINS=*`；生产环境填页面来源（协议 + 主机 + 端口） |
-| 局域网其它设备访问不了                              | 确认 `HOST=0.0.0.0`，放行防火墙，使用 en0 地址而不是 VPN 地址       |
-| `Cannot find module '@ai-trpg/api-client'` 类型缺失 | 运行 `pnpm gen:api`                                                 |
-| 修改 `.env` 后 Web 没变化                           | 重启 `pnpm dev:web`                                                 |
-| 修改路由后客户端类型没更新                          | 运行 `pnpm gen:api` 并重启 TypeScript 语言服务                      |
+| 现象                                                | 处理                                                                      |
+| --------------------------------------------------- | ------------------------------------------------------------------------- |
+| `EADDRINUSE`                                        | 结束占用进程，或修改 `.env` 的 `PORT` / `EMBEDDING_PORT`                  |
+| 页面无法连接服务端                                  | 确认 `pnpm dev:server` 已启动；检查 `VITE_API_BASE_URL` 是否指错 IP       |
+| 浏览器报 CORS                                       | 开发期用 `CORS_ORIGINS=*`；生产环境填页面来源（协议 + 主机 + 端口）       |
+| 局域网其它设备访问不了                              | 确认 `HOST=0.0.0.0`，放行防火墙，使用 en0 地址而不是 VPN 地址             |
+| `Cannot find module '@ai-trpg/api-client'` 类型缺失 | 运行 `pnpm gen:api`                                                       |
+| 修改 `.env` 后 Web 没变化                           | 重启 `pnpm dev:web`                                                       |
+| 修改路由后客户端类型没更新                          | 运行 `pnpm gen:api` 并重启 TypeScript 语言服务                            |
+| 缺少 embedding 模型文件                             | 运行 `pnpm embedding:download` 或拷贝缓存后重启 embedding 服务            |
+| embedding 服务不可达 / 调用超时                     | 确认 embedding 服务已启动；核对 `EMBEDDING_SERVICE_URL` 与超时配置        |
+| `model_mismatch` / 响应模型不一致                   | 服务端与 embedding 服务使用同一 `EMBEDDING_MODEL`，改完重启两侧           |
+| 换模型或精度后检索异常                              | 全量重跑 `pnpm rag:ingest` 与 `pnpm rag:eval --check`；精度不触发过期检查 |
 
 开发期想彻底重来：`DROP SCHEMA drizzle CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public;` 后重跑迁移与 demo 数据。**`drizzle` schema 里是迁移记录**，只丢 `public` 会让 migrate 以为旧迁移已应用，随后在「表不存在」上失败。
 
 ## 部署
 
-`pnpm install --frozen-lockfile && pnpm build`，然后 `pnpm --filter @ai-trpg/server start` 启动服务端（产物 `apps/server/dist/index.js`），`apps/web/dist/` 交给 nginx / Caddy 静态托管。生产配置用进程环境变量覆盖 `.env`；`VITE_API_BASE_URL` 在构建时写入前端，API 与页面同源反向代理时设为页面域名并把 `/api/` 转发到服务端。生产环境 `CORS_ORIGINS` 填具体来源。健康检查 `curl http://127.0.0.1:8787/api/v1/health`。
+`pnpm install --frozen-lockfile && pnpm build`。除 PostgreSQL 外，生产启动两个常驻进程：
+
+- **Embedding 服务**：`pnpm --filter @ai-trpg/embedding-service start`（产物 `apps/embedding/dist/index.js`）。模型文件须先预置到本机缓存：`pnpm embedding:download` 下载或直接拷贝缓存目录；服务只读缓存、缺文件直接报错、不联网。默认只监听 `127.0.0.1:8788`，健康检查 `curl http://127.0.0.1:8788/health`。当前 `multilingual-e5-large` q8 常驻约 2.2GB，整机按保留 PostgreSQL、业务服务端与余量选配，建议 ≥4GB；部署时按模型档位预留，不做运行时降级。
+- **业务服务端**：`pnpm --filter @ai-trpg/server start`（产物 `apps/server/dist/index.js`）。`apps/web/dist/` 交给 nginx / Caddy 静态托管。生产配置用进程环境变量覆盖 `.env`；`VITE_API_BASE_URL` 在构建时写入前端，API 与页面同源反向代理时设为页面域名并把 `/api/` 转发到服务端。生产环境 `CORS_ORIGINS` 填具体来源。健康检查 `curl http://127.0.0.1:8787/api/v1/health`。
 
 ## 文档
 

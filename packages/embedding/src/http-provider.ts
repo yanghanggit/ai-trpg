@@ -31,7 +31,7 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** 通过 HTTP 调用 embedding 服务；本地服务与远程 OpenAI 兼容 API 都走这一层。 */
+/** 通过 HTTP 调用独立的 embedding 服务。 */
 export class HttpEmbeddingProvider implements EmbeddingProvider {
   readonly model: string;
   readonly dimensions: number;
