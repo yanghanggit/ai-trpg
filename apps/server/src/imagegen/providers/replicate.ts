@@ -48,6 +48,7 @@ const DEFAULT_MULTI_INPUT_LIMIT = 14;
 /** 归一化档位 → 该厂商的 wire 字面量；其它厂商按同样方式在自己的适配器里映射。 */
 const RESOLUTION_WIRE: Readonly<Record<ImageResolution, string>> = {
   "1k": "1K",
+  "1.5k": "1.5K",
   "2k": "2K",
   "4k": "4K",
 };

@@ -231,7 +231,7 @@ const imageFormat = z.string().transform((raw, ctx) => {
 const imageResolution = z.string().transform((raw, ctx) => {
   const parsed = imageResolutionSchema.safeParse(raw.trim().toLowerCase());
   if (!parsed.success) {
-    ctx.addIssue({ code: "custom", message: "--resolution 必须是 1k / 2k / 4k" });
+    ctx.addIssue({ code: "custom", message: "--resolution 必须是 1k / 1.5k / 2k / 4k" });
     return z.NEVER;
   }
   return parsed.data;
@@ -424,7 +424,7 @@ function generationOptions(): Option[] {
     ),
     promptOption(),
     new Option("-a, --aspect-ratio <r>", "宽高比，如 16:9；也可用 --width/--height 推导"),
-    new Option("--resolution <tier>", "分辨档位：1k / 2k / 4k（模型支持时）"),
+    new Option("--resolution <tier>", "分辨档位：1k / 1.5k / 2k / 4k（模型支持时）"),
     new Option("--width <px>", "目标宽度（模型支持时）"),
     new Option("--height <px>", "目标高度（模型支持时）"),
     new Option("-f, --format <fmt>", "输出格式：png / jpg / webp"),

@@ -21,10 +21,10 @@ export type ImageOutputFormat = z.infer<typeof imageOutputFormatSchema>;
 /**
  * 归一化分辨率档位。
  *
- * 领域层与落帐只认这三个值；厂商字面量（`1K` / `1024x1024` / `hd`）由 provider
+ * 领域层与落帐只认这四个值；厂商字面量（`1K` / `1024x1024` / `hd`）由 provider
  * 映射过来，避免不同厂商的写法直接进入 ledger。新增档位只改这一处枚举。
  */
-export const imageResolutionSchema = z.enum(["1k", "2k", "4k"]);
+export const imageResolutionSchema = z.enum(["1k", "1.5k", "2k", "4k"]);
 export type ImageResolution = z.infer<typeof imageResolutionSchema>;
 
 /**

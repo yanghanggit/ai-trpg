@@ -59,7 +59,7 @@ export const imageMetaSchema = z.object({
   source: imageSourceSchema,
   prompt: z.string(),
   aspectRatio: z.string().default(""),
-  /** 归一化档位（1k / 2k / 4k）；模型不支持分辨率时为空串。 */
+  /** 归一化档位（1k / 1.5k / 2k / 4k）；模型不支持分辨率时为空串。 */
   resolution: z.string().default(""),
   format: imageOutputFormatSchema,
   inputImages: z.array(z.string()).default([]),

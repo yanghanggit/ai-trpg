@@ -1,14 +1,9 @@
 /**
- * 火山方舟（Volcengine Ark）图像模型 provider 适配器（Doubao-Seedream 系列）。
+ * 火山方舟（Volcengine Ark）图像 provider 适配器（Doubao-Seedream）。
  *
- * 厂商名只在这里作为专有名词出现：领域层通过 `ImageProvider` 接口调用，
- * 不 import 本文件，也不根据厂商名分支。模型 slug、接口路径、鉴权 header
- * 都属于本层私有事实。
- *
- * 协议特点（与托管预测不同）：单次同步 POST `/images/generations`，没有预测 id
- * 与轮询；输入图支持 HTTP(S) URL 或 data URL 内联，本地图不必先上传。
- * 分辨率与宽高比合成一个 `size` 字段（档位字面量或 `宽x高`），因此档位 × 比例
- * 的官方像素参考值以数据表形式落在本层。
+ * 厂商名、模型 ref、接口路径与鉴权 header 只允许出现在本层。
+ * 协议：同步 `POST /images/generations`，无预测轮询；输入图接受 URL 或 data URL；
+ * 分辨率与宽高比合并为一个 `size`（档位字面量或 `宽x高`）。
  */
 
 import { readFile } from "node:fs/promises";
@@ -33,23 +28,24 @@ import {
 
 export const PROVIDER_ID = "ark";
 export const API_TOKEN_ENV = "ARK_API_KEY";
-/** 覆盖 API 基地址（含 `/api/v3`）；换地域时用。 */
+/** 覆盖 API 基地址（含 `/api/v3`）。 */
 export const BASE_URL_ENV = "ARK_BASE_URL";
 
 const DEFAULT_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3";
 const DEFAULT_TIMEOUT_MS = 180_000;
 const CONNECT_TIMEOUT_MS = 15_000;
-/** 上游单张输入图上限 30MB；本地图以 data URL 内联，没有上传通道。 */
+/** 上游单张输入图上限；本地图以 data URL 内联，无上传通道。 */
 const MAX_INPUT_FILE_BYTES = 30 * 1024 * 1024;
 
 /** 归一化档位 → 上游 wire 字面量。 */
 const RESOLUTION_WIRE: Readonly<Record<ImageResolution, string>> = {
   "1k": "1K",
+  "1.5k": "1.5K",
   "2k": "2K",
   "4k": "4K",
 };
 
-/** 上游只认 png / jpeg（webp 等在其格式白名单外）。 */
+/** 上游格式白名单只有 png / jpeg。 */
 const OUTPUT_FORMAT_WIRE: Readonly<Record<ImageOutputFormat, string>> = {
   png: "png",
   jpg: "jpeg",
@@ -67,7 +63,7 @@ const INPUT_MIME: Readonly<Record<string, string>> = {
   ".tiff": "image/tiff",
 };
 
-/** 这些键由领域层语义字段生成或协议必需，禁止再经 `providerOptions` 覆盖。 */
+/** 语义字段与协议必需字段，禁止经 `providerOptions` 覆盖。 */
 const RESERVED_INPUT_KEYS = new Set([
   "model",
   "prompt",
@@ -81,7 +77,7 @@ const RESERVED_INPUT_KEYS = new Set([
 type ModelSpec = {
   id: string;
   label: string;
-  /** 上游模型 ID（带版本日期后缀，滚动升级时改这里）。 */
+  /** 上游模型 ID（带日期后缀，滚动升级时改这里）。 */
   ref: string;
   sources: readonly ImageSource[];
   aspectRatios: readonly string[];
@@ -91,24 +87,26 @@ type ModelSpec = {
   defaultResolution: ImageResolution;
   outputFormats: readonly ImageOutputFormat[];
   defaultOutputFormat: ImageOutputFormat;
+  /** 不填表示该模型不接受格式入参（4.0 固定 jpeg）。 */
+  outputFormatKey?: string;
   maxInputImages: number;
-  /** 档位 × 宽高比 → 上游 `size` 的像素参考值（官方文档表）。 */
+  /** 档位 × 宽高比 → 上游 `size` 的像素参考值。 */
   sizeTable: Readonly<Partial<Record<ImageResolution, Readonly<Record<string, string>>>>>;
-  /** 显式 `宽x高` 的总像素与宽高比合法区间（官方文档）。 */
+  /** 显式 `宽x高` 的合法区间。 */
   pixelLimits: {
     minPixels: number;
     maxPixels: number;
     minAspect: number;
     maxAspect: number;
   };
-  /** `providerOptions` 白名单（标量厂商标量开关）。 */
+  /** `providerOptions` 白名单。 */
   extraInputs: readonly string[];
   fixedInputs: Readonly<Record<string, string | number | boolean>>;
 };
 
 const PRIMARY_ASPECT_RATIOS = ["1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3", "21:9"] as const;
 
-/** Seedream 5.5 官方像素参考表：1K / 2K 两档（上游无 4K 档）。 */
+/** 官方文档像素参考表：1K / 1.5K / 2K。 */
 const SEEDREAM_5_5_SIZES = {
   "1k": {
     "1:1": "1024x1024",
@@ -119,6 +117,16 @@ const SEEDREAM_5_5_SIZES = {
     "3:2": "1248x832",
     "2:3": "832x1248",
     "21:9": "1568x672",
+  },
+  "1.5k": {
+    "1:1": "1536x1536",
+    "4:3": "1792x1344",
+    "3:4": "1344x1792",
+    "16:9": "2048x1152",
+    "9:16": "1152x2048",
+    "3:2": "1872x1248",
+    "2:3": "1248x1872",
+    "21:9": "2352x1008",
   },
   "2k": {
     "1:1": "2048x2048",
@@ -132,13 +140,44 @@ const SEEDREAM_5_5_SIZES = {
   },
 } as const;
 
-/**
- * 模型目录：一行一条，全部平级。当前只接 Seedream 5.5；需要 4K / 组图时
- * 在控制台开通 Seedream 4.0 后按同样结构追加一条即可。
- */
+/** 官方文档像素参考表：1K / 2K / 4K。 */
+const SEEDREAM_4_0_SIZES = {
+  "1k": {
+    "1:1": "1024x1024",
+    "4:3": "1152x864",
+    "3:4": "864x1152",
+    "16:9": "1280x720",
+    "9:16": "720x1280",
+    "3:2": "1248x832",
+    "2:3": "832x1248",
+    "21:9": "1512x648",
+  },
+  "2k": {
+    "1:1": "2048x2048",
+    "4:3": "2304x1728",
+    "3:4": "1728x2304",
+    "16:9": "2848x1600",
+    "9:16": "1600x2848",
+    "3:2": "2496x1664",
+    "2:3": "1664x2496",
+    "21:9": "3136x1344",
+  },
+  "4k": {
+    "1:1": "4096x4096",
+    "4:3": "4704x3520",
+    "3:4": "3520x4704",
+    "16:9": "5504x3040",
+    "9:16": "3040x5504",
+    "3:2": "4992x3328",
+    "2:3": "3328x4992",
+    "21:9": "6240x2656",
+  },
+} as const;
+
+/** 模型目录：平级条目，差异只体现为能力与字段映射。 */
 const MODELS: readonly ModelSpec[] = [
   {
-    // 上游默认档是 2K；这里对齐仓库默认配置 1k，避免每次生成都刷「按配置覆盖」日志。
+    // 默认档对齐仓库配置 1k（上游默认 2K）。
     id: "seedream-5-5",
     label: "Doubao Seedream 5.5",
     ref: "doubao-seedream-5-5-261028",
@@ -146,10 +185,11 @@ const MODELS: readonly ModelSpec[] = [
     aspectRatios: ["match_input_image", ...PRIMARY_ASPECT_RATIOS],
     defaultTextAspectRatio: "1:1",
     defaultEditAspectRatio: "match_input_image",
-    resolutions: ["1k", "2k"],
+    resolutions: ["1k", "1.5k", "2k"],
     defaultResolution: "1k",
     outputFormats: ["png", "jpg"],
     defaultOutputFormat: "png",
+    outputFormatKey: "output_format",
     maxInputImages: 10,
     sizeTable: SEEDREAM_5_5_SIZES,
     pixelLimits: {
@@ -159,14 +199,44 @@ const MODELS: readonly ModelSpec[] = [
       maxAspect: 16,
     },
     extraInputs: ["watermark", "background", "safety_identifier"],
-    // 上游默认带「AI 生成」水印、默认可能是组图语义；本项目固定单图出图、无水印。
+    // 上游默认带「AI 生成」水印，可能按组图返回；本项目固定单图、无水印。
     fixedInputs: { watermark: false, stream: false, response_format: "url" },
+  },
+  {
+    id: "seedream-4-0",
+    label: "Doubao Seedream 4.0",
+    ref: "doubao-seedream-4-0-20260415",
+    sources: ["text2image", "image_edit"],
+    aspectRatios: ["match_input_image", ...PRIMARY_ASPECT_RATIOS],
+    defaultTextAspectRatio: "1:1",
+    defaultEditAspectRatio: "match_input_image",
+    resolutions: ["1k", "2k", "4k"],
+    defaultResolution: "1k",
+    // 4.0 不接受 `output_format` 入参。
+    outputFormats: ["jpg"],
+    defaultOutputFormat: "jpg",
+    maxInputImages: 14,
+    sizeTable: SEEDREAM_4_0_SIZES,
+    pixelLimits: {
+      minPixels: 1280 * 720,
+      maxPixels: 4096 * 4096,
+      minAspect: 1 / 16,
+      maxAspect: 16,
+    },
+    extraInputs: ["watermark"],
+    // 不关组图时会按 `auto` 返回多张。
+    fixedInputs: {
+      watermark: false,
+      stream: false,
+      response_format: "url",
+      sequential_image_generation: "disabled",
+    },
   },
 ];
 
 const MODELS_BY_ID = new Map(MODELS.map((model) => [model.id, model]));
 
-/** 目录是手写表：字段一致性在这里一次性校验，避免运行期才发现配置错。 */
+/** 目录自检：越界的默认值或缺失的尺寸表在这里抛配置错误。 */
 function validateSpecs(): void {
   for (const spec of MODELS) {
     if (!spec.resolutions.includes(spec.defaultResolution)) {
@@ -187,6 +257,13 @@ function validateSpecs(): void {
       throw new ImageGenError(
         "provider",
         `模型目录配置错误: ${spec.id} 的默认图生图比例不在 aspectRatios 里`,
+        "config",
+      );
+    }
+    if (!spec.outputFormats.includes(spec.defaultOutputFormat)) {
+      throw new ImageGenError(
+        "provider",
+        `模型目录配置错误: ${spec.id} 的默认输出格式 ${spec.defaultOutputFormat} 不在 outputFormats 里`,
         "config",
       );
     }
@@ -226,13 +303,8 @@ function getSpec(modelId: string): ModelSpec {
   return spec;
 }
 
-function featuresOf(spec: ModelSpec): ImageModelFeature[] {
-  // providerOptions 都是参数级开关，不涉及领域层已声明的语义能力位。
-  void spec;
-  return [];
-}
-
 function modelInfo(spec: ModelSpec): ImageModelInfo {
+  const features: readonly ImageModelFeature[] = [];
   return {
     id: spec.id,
     label: spec.label,
@@ -244,7 +316,7 @@ function modelInfo(spec: ModelSpec): ImageModelInfo {
       defaultResolution: spec.defaultResolution,
       outputFormats: spec.outputFormats,
       maxInputImages: spec.maxInputImages,
-      features: featuresOf(spec),
+      features,
     },
   };
 }
@@ -319,7 +391,7 @@ function absoluteInputPath(reference: string): string {
   return resolve(findRepoRoot(), reference);
 }
 
-/** 上游同时接受 HTTP(S) URL 与 data URL；本地图直接内联，没有上传步骤。 */
+/** URL / data URL 原样透传；本地图读成 data URL 内联。 */
 async function inputReferenceToUrl(reference: string): Promise<string> {
   if (/^https?:\/\//i.test(reference) || reference.startsWith("data:")) {
     return reference;
@@ -349,9 +421,9 @@ async function inputReferenceToUrl(reference: string): Promise<string> {
 
 type BuiltInput = {
   wireBody: Record<string, unknown>;
-  /** 归一化生效参数；领域层唯一会写进 meta 的参数形态。 */
+  /** 归一化生效参数（写进 meta）。 */
   params: Record<string, ImageParamValue>;
-  /** 厂商私有开关（白名单校验通过后原样下发）。 */
+  /** 厂商私有开关（白名单通过后原样下发）。 */
   providerOptions: Record<string, ImageParamValue>;
 };
 
@@ -414,7 +486,7 @@ async function buildModelInput(
     params.height = request.height;
   } else if (resolution !== undefined) {
     if (aspectRatio === "match_input_image") {
-      // 只给档位，让模型按输入图的宽高比出图。
+      // 只给档位，让模型沿用输入图宽高比。
       body.size = RESOLUTION_WIRE[resolution];
     } else {
       const size = spec.sizeTable[resolution]?.[aspectRatio];
@@ -437,7 +509,9 @@ async function buildModelInput(
       "validation",
     );
   }
-  body.output_format = OUTPUT_FORMAT_WIRE[outputFormat];
+  if (spec.outputFormatKey) {
+    body[spec.outputFormatKey] = OUTPUT_FORMAT_WIRE[outputFormat];
+  }
   params.outputFormat = outputFormat;
 
   const extraInputs = new Set(spec.extraInputs);
@@ -572,7 +646,7 @@ function parseImageResponse(body: unknown, specRef: string): ParsedImageResponse
 export type ArkProviderOptions = {
   /** 默认读 `ARK_API_KEY`；显式传入时优先。 */
   apiToken?: string;
-  /** 默认读 `ARK_BASE_URL`，再退到北京地域官方地址（含 `/api/v3`）。 */
+  /** 默认读 `ARK_BASE_URL`，否则北京地域官方地址。 */
   baseUrl?: string;
   /** 单次生成总时限。 */
   timeoutMs?: number;
@@ -697,7 +771,7 @@ export class ArkProvider implements ImageProvider {
 
     const endpoint = `${this.baseUrl}/images/generations`;
     this.logger.debug(`提交图像生成: model=${spec.id} endpoint=${endpoint}`);
-    // 鉴权缺失属于配置错误，必须在 fetch 的 try 之外解析，避免被归成连接失败。
+    // 鉴权缺失属配置错误，需在 fetch 的 try 之外解析。
     const headers = this.headers(true);
 
     let response: Response;

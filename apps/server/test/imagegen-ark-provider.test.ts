@@ -72,18 +72,19 @@ afterEach(async () => {
 });
 
 describe("Ark provider model catalog", () => {
-  it("exposes Seedream 5.5 with its capabilities", () => {
+  it("exposes Seedream 5.5 and 4.0 with their capabilities", () => {
     const provider = new ArkProvider({ apiToken: "token" });
     const models = provider.listModels();
-    expect(models.map((model) => model.id)).toEqual(["seedream-5-5"]);
+    expect(models.map((model) => model.id)).toEqual(["seedream-5-5", "seedream-4-0"]);
     expect(provider.supports("seedream-5-5")).toBe(true);
+    expect(provider.supports("seedream-4-0")).toBe(true);
     expect(provider.supports("nano-banana")).toBe(false);
 
     const seedream = models[0];
     expect(seedream?.provider).toBe("ark");
     expect(seedream?.capabilities).toMatchObject({
       sources: ["text2image", "image_edit"],
-      resolutions: ["1k", "2k"],
+      resolutions: ["1k", "1.5k", "2k"],
       defaultResolution: "1k",
       outputFormats: ["png", "jpg"],
       maxInputImages: 10,
@@ -92,6 +93,15 @@ describe("Ark provider model catalog", () => {
     expect(seedream?.capabilities.aspectRatios).toEqual(
       expect.arrayContaining(["match_input_image", "1:1", "16:9", "21:9"]),
     );
+
+    const seedream4 = models[1];
+    expect(seedream4?.capabilities).toMatchObject({
+      sources: ["text2image", "image_edit"],
+      resolutions: ["1k", "2k", "4k"],
+      defaultResolution: "1k",
+      outputFormats: ["jpg"],
+      maxInputImages: 14,
+    });
   });
 });
 
@@ -148,6 +158,30 @@ describe("ArkProvider.generate", () => {
     await provider.generate({ model: "seedream-5-5", prompt: "一只橘猫", resolution: "2k" });
 
     expect(bodyOf(calls[0]).size).toBe("2048x2048");
+  });
+
+  it("supports the 1.5k tier on Seedream 5.5 only", async () => {
+    const { fetch, calls } = recordingFetch(() => successfulGeneration());
+    const provider = new ArkProvider({ apiToken: "token", fetch });
+
+    await provider.generate({
+      model: "seedream-5-5",
+      prompt: "雨后的石板街",
+      aspectRatio: "16:9",
+      resolution: "1.5k",
+    });
+    await provider.generate({
+      model: "seedream-5-5",
+      prompt: "改成黄昏色调",
+      inputImages: ["https://cdn.example/in.png"],
+      resolution: "1.5k",
+    });
+
+    expect(bodyOf(calls[0]).size).toBe("2048x1152");
+    expect(bodyOf(calls[1]).size).toBe("1.5K");
+    await expect(
+      provider.generate({ model: "seedream-4-0", prompt: "测试", resolution: "1.5k" }),
+    ).rejects.toThrow(/不支持分辨档位 1.5k（可用: 1k, 2k, 4k）/);
   });
 
   it("keeps the input aspect ratio in edit mode when no ratio is requested", async () => {
@@ -335,8 +369,50 @@ describe("ArkProvider.generate", () => {
   it("rejects unknown models", async () => {
     const provider = new ArkProvider({ apiToken: "token" });
     await expect(
-      provider.generate({ model: "seedream-4-0", prompt: "测试" }),
+      provider.generate({ model: "flux-schnell", prompt: "测试" }),
     ).rejects.toMatchObject({ kind: "validation" });
+  });
+
+  it("supports 4k on Seedream 4.0 and pins single-image generation", async () => {
+    const { fetch, calls } = recordingFetch(() => successfulGeneration());
+    const provider = new ArkProvider({ apiToken: "token", fetch });
+
+    const result = await provider.generate({
+      model: "seedream-4-0",
+      prompt: "黑洞里冲出一辆复古列车",
+      aspectRatio: "16:9",
+      resolution: "4k",
+    });
+
+    const body = bodyOf(calls[0]);
+    expect(body).toEqual({
+      model: "doubao-seedream-4-0-20260415",
+      prompt: "黑洞里冲出一辆复古列车",
+      size: "5504x3040",
+      watermark: false,
+      stream: false,
+      response_format: "url",
+      sequential_image_generation: "disabled",
+    });
+    expect(result.params).toEqual({ aspectRatio: "16:9", resolution: "4k", outputFormat: "jpg" });
+
+    // 4.0 不支持 output_format 入参，固定 jpeg；请求 png 在本地被拒。
+    await expect(
+      provider.generate({ model: "seedream-4-0", prompt: "测试", outputFormat: "png" }),
+    ).rejects.toThrow(/不支持输出格式 png（可用: jpg）/);
+
+    // 4.0 的输入图上限是 14 张；5.5 仍是 10 张。
+    const urls = Array.from({ length: 14 }, (_, index) => `https://cdn.example/${index}.png`);
+    await expect(
+      provider.generate({ model: "seedream-4-0", prompt: "多图", inputImages: urls }),
+    ).resolves.toMatchObject({ model: "seedream-4-0" });
+    await expect(
+      provider.generate({
+        model: "seedream-4-0",
+        prompt: "超限",
+        inputImages: [...urls, "https://cdn.example/extra.png"],
+      }),
+    ).rejects.toThrow(/最多接受 14 张输入图片/);
   });
 });
 

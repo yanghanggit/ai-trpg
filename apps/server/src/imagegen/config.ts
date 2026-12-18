@@ -15,7 +15,7 @@ import { imageOutputFormatSchema, imageResolutionSchema } from "./types";
 
 /** 代码里的默认值；被 env 覆盖时不生效。 */
 export const DEFAULT_IMAGEGEN_CONFIG = {
-  defaultModel: "nano-banana",
+  defaultModel: "seedream-5-5",
   defaultResolution: "1k",
   defaultOutputFormat: "png",
   batchConcurrency: 2,

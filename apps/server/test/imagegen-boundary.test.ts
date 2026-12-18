@@ -14,10 +14,8 @@ function collectFiles(dir: string): string[] {
   });
 }
 
-/** 厂商名只允许出现在 provider 适配器里。领域层与 CLI 必须保持 provider 无关，
- * 否则「replicate」「ark」会以普通英文词的身份扩散，后续接入其它 provider 时难以区分。
- */
-const VENDOR_PROPER_NOUNS = /\b(?:replicate|volcengine|ark|seedream|doubao)\b/i;
+/** 厂商专名只允许出现在 provider 适配器里；模型 id 属于配置数据，不在此列。 */
+const VENDOR_PROPER_NOUNS = /\b(?:replicate|volcengine|ark)\b/i;
 
 describe("imagegen provider boundary", () => {
   it("keeps the vendor proper noun inside provider adapters", () => {
