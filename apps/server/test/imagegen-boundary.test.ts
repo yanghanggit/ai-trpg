@@ -14,15 +14,16 @@ function collectFiles(dir: string): string[] {
   });
 }
 
-/**
- * 厂商名只允许出现在 provider 适配器里。领域层与 CLI 必须保持 provider 无关，
- * 否则「replicate」会以普通英文词的身份扩散，后续接入其它 provider 时难以区分。
+/** 厂商名只允许出现在 provider 适配器里。领域层与 CLI 必须保持 provider 无关，
+ * 否则「replicate」「ark」会以普通英文词的身份扩散，后续接入其它 provider 时难以区分。
  */
+const VENDOR_PROPER_NOUNS = /\b(?:replicate|volcengine|ark|seedream|doubao)\b/i;
+
 describe("imagegen provider boundary", () => {
   it("keeps the vendor proper noun inside provider adapters", () => {
     const offenders = collectFiles(IMAGEGEN_ROOT)
       .filter((path) => !path.startsWith(PROVIDER_ROOT))
-      .filter((path) => /replicate/i.test(readFileSync(path, "utf8")))
+      .filter((path) => VENDOR_PROPER_NOUNS.test(readFileSync(path, "utf8")))
       .map((path) => relative(SERVER_ROOT, path));
 
     expect(offenders).toEqual([]);
@@ -30,6 +31,6 @@ describe("imagegen provider boundary", () => {
 
   it("keeps the CLI provider-agnostic", () => {
     const cli = readFileSync(join(SERVER_ROOT, "scripts", "image.ts"), "utf8");
-    expect(/replicate/i.test(cli)).toBe(false);
+    expect(VENDOR_PROPER_NOUNS.test(cli)).toBe(false);
   });
 });

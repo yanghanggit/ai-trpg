@@ -34,7 +34,7 @@ web、`agent:api`、`agent:game` 共享同一套 `game-ops` 编排与 `game` 业
 
 - Node.js >= 22；`corepack enable` 启用 pnpm 12（版本由 `packageManager` 固定）。
 - 本机 PostgreSQL 14+ 已运行，并安装与主版本匹配的 pgvector；数据库账号需有扩展权限（迁移会执行 `CREATE EXTENSION IF NOT EXISTS vector`）。
-- 可选：DeepSeek key（真实回合需要）、Replicate token（`pnpm image`）、Chrome（`pnpm screenshot`）。
+- 可选：DeepSeek key（真实回合需要）、Replicate token / 火山方舟 key（`pnpm image`）、Chrome（`pnpm screenshot`）。
 - 新机器安装外部软件与生产部署的完整顺序，见[部署](#部署)的「从 0 部署（新机器）」。
 
 ## 本地启动
@@ -198,7 +198,8 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 | pgvector | 与 PostgreSQL 主版本匹配 | macOS：`brew install postgresql@17 pgvector`；Debian/Ubuntu：PGDG 源里对应主版本的 `postgresql-17-pgvector`，或用 `postgresql-server-dev-17` 编译。装完用有权限账号预置 `CREATE EXTENSION IF NOT EXISTS vector` |
 | embedding 模型缓存 | 磁盘约 561MB（q8 档，随模型与精度变化） | 由 `pnpm deploy:prepare`（或 `pnpm embedding:download`）下载；首次需访问 huggingface.co，可换 `HF_ENDPOINT` / `--endpoint` 镜像并配 `HF_TOKEN`；运行时不联网 |
 | DeepSeek API key | 玩法需要 | 不配也能起服务，但回合推不下去 |
-| Replicate token | 可选 | 只影响 `pnpm image` 出图 |
+| Replicate token | 可选 | 只影响 `pnpm image` 出图（海外模型） |
+| 火山方舟 API key | 可选 | 只影响 `pnpm image` 出图（`ARK_API_KEY`，国内直连 Seedream） |
 | Chrome | 可选，仅开发 | `pnpm screenshot` 用 |
 
 平台与网络：`pnpm install` 要访问 npm registry；`onnxruntime-node` 只有 win32 / darwin / linux 的预编译包且依赖 glibc（Alpine 等 musl 镜像不能直接用）；首次下载模型要访问模型源。`pnpm-workspace.yaml` 的 `allowBuilds` 已放行 `esbuild`、`onnxruntime-node`、`protobufjs`，不要删。在目标平台安装、构建、跑模型，别跨平台拷产物。

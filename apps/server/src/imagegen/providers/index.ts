@@ -14,11 +14,12 @@ export {
 } from "./replicate";
 
 import type { ImageProvider } from "../types";
+import { createArkProvider } from "./ark";
 import { createReplicateProvider } from "./replicate";
 
 /** 按当前代码支持情况构建全部 provider；新增供应商在这里追加一项。 */
 export function createImageProviders(): readonly [ImageProvider, ...ImageProvider[]] {
-  return [createReplicateProvider()];
+  return [createReplicateProvider(), createArkProvider()];
 }
 
 /** 全项目共用的默认 provider 集合：无状态，可并发复用。 */
