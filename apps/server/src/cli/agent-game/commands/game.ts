@@ -13,7 +13,7 @@ import { DEFAULT_DEVELOPER_USERNAME } from "@ai-trpg/shared";
 import type { Command } from "commander";
 import { z } from "zod";
 import { CONTENT_PACKS, getContentPack } from "../../../../seeds";
-import { readContentPackFile } from "../../../content-pack";
+import { type ContentPack, parseContentPack, readContentPackFile } from "../../../content-pack";
 import { DEEPSEEK_SERVICE } from "../../../deepseek";
 import type { World } from "../../../game/world-definition";
 import { parseWorldContent } from "../../../game/world-definition";
@@ -60,12 +60,15 @@ function parseJson(raw: string, source: string): unknown {
   }
 }
 
-/**
- * 内容来源四选一：种子、内容包、world 文件、内联 world。
- *
- * 内容包同时带来 world 与 knowledge；建局只用 world，knowledge 走 `rag ingest --file`。
- */
-async function loadCreateWorld(input: CreateInput): Promise<World> {
+type LoadedCreateContent = {
+  world: World;
+  knowledge?: ContentPack["knowledge"];
+  personalKnowledge?: ContentPack["personalKnowledge"];
+  knowledgeSource?: string;
+};
+
+/** 内容来源四选一；种子与内容包带知识库，只给 world 的来源没有知识库。 */
+async function loadCreateContent(input: CreateInput): Promise<LoadedCreateContent> {
   const sources = [input.seed, input.contentFile, input.worldFile, input.world].filter(
     (value) => value !== undefined,
   );
@@ -76,16 +79,32 @@ async function loadCreateWorld(input: CreateInput): Promise<World> {
     throw new UsageError("create 的 --seed、--content-file、--world-file、--world 只能四选一");
   }
   if (input.seed !== undefined) {
-    return parseWorldContent(getContentPack(input.seed).world);
+    const pack = parseContentPack(getContentPack(input.seed));
+    return {
+      world: pack.world,
+      knowledge: pack.knowledge,
+      ...(pack.personalKnowledge === undefined
+        ? {}
+        : { personalKnowledge: pack.personalKnowledge }),
+      knowledgeSource: `seed:${input.seed}`,
+    };
   }
   if (input.contentFile !== undefined) {
-    return (await readContentPackFile(input.contentFile)).world;
+    const pack = await readContentPackFile(input.contentFile);
+    return {
+      world: pack.world,
+      knowledge: pack.knowledge,
+      ...(pack.personalKnowledge === undefined
+        ? {}
+        : { personalKnowledge: pack.personalKnowledge }),
+      knowledgeSource: `file:${input.contentFile}`,
+    };
   }
   const raw =
     input.worldFile !== undefined
       ? parseJson(await readFile(input.worldFile, "utf8"), `--world-file ${input.worldFile}`)
       : parseJson(input.world ?? "", "--world");
-  return parseWorldContent(raw);
+  return { world: parseWorldContent(raw) };
 }
 
 export function registerGameCommands(program: Command, ctx: CommandContext): void {
@@ -104,13 +123,13 @@ export function registerGameCommands(program: Command, ctx: CommandContext): voi
     ],
     schema: createInput,
     run: async (input, ctx) => {
-      const world = await loadCreateWorld(input);
+      const content = await loadCreateContent(input);
       return ctx.db((db) =>
         createGameOp(
           db,
           {
             username: input.user ?? DEFAULT_DEVELOPER_USERNAME,
-            world,
+            ...content,
             ...(input.name === undefined ? {} : { name: input.name }),
             ...(input.slug === undefined ? {} : { slug: input.slug }),
           },

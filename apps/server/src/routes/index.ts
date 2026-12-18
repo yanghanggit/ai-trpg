@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Database } from "../db/pool";
 import type { JobChangeBroker } from "../jobs";
+import type { EmbeddingProvider } from "../rag";
 import { createAuthRoutes } from "./auth";
 import { createGameRoutes } from "./games";
 import { healthRoutes } from "./health";
@@ -28,6 +29,8 @@ export type RouteOptions = {
   listen?: StatusListen;
   /** SSE 的三条上限；用例会把它调小，线上用默认值。 */
   streamLimits?: StreamLimits;
+  /** 建局知识库同步 provider；缺省用进程内共享的 HTTP provider。 */
+  knowledgeProvider?: EmbeddingProvider;
 };
 
 export function createRoutes(
@@ -60,7 +63,14 @@ export function createRoutes(
       prefix: `/api/${API_VERSION}`,
     });
     await app.register(createAuthRoutes(db), { prefix: `/api/${API_VERSION}` });
-    await app.register(createGameRoutes(db), { prefix: `/api/${API_VERSION}` });
+    await app.register(
+      createGameRoutes(db, {
+        ...(options.knowledgeProvider === undefined
+          ? {}
+          : { knowledgeProvider: options.knowledgeProvider }),
+      }),
+      { prefix: `/api/${API_VERSION}` },
+    );
     await app.register(createTraceRoutes(db), { prefix: `/api/${API_VERSION}` });
   };
 }

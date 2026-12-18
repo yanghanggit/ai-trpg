@@ -48,7 +48,7 @@ async function readJson(path: string, label: string): Promise<unknown> {
   }
 }
 
-/** 内容来源四选一；内容包只取 `world`，knowledge 用 `agent:game` 的命令灌库。 */
+/** 内容来源四选一；内容包连同知识库发送，由服务端按需同步。 */
 async function createBody(input: CreateInput): Promise<Record<string, unknown>> {
   const sources = [input.seed, input.contentFile, input.worldFile, input.world].filter(
     (value) => value !== undefined,
@@ -62,12 +62,18 @@ async function createBody(input: CreateInput): Promise<Record<string, unknown>> 
   if (input.contentFile !== undefined) {
     const pack = (await readJson(input.contentFile, "--content-file")) as {
       world?: unknown;
+      knowledge?: unknown;
+      personalKnowledge?: unknown;
     };
     if (pack.world === undefined) {
       throw new UsageError("--content-file 缺少 world");
     }
     return {
       world: pack.world,
+      ...(pack.knowledge === undefined ? {} : { knowledge: pack.knowledge }),
+      ...(pack.personalKnowledge === undefined
+        ? {}
+        : { personalKnowledge: pack.personalKnowledge }),
       ...(input.name === undefined ? {} : { name: input.name }),
       ...(input.slug === undefined ? {} : { slug: input.slug }),
     };
@@ -106,7 +112,7 @@ export function registerGameCommands(program: Command): void {
     summary: "用种子 / world JSON 建一局",
     options: [
       optionalOption("--seed <name>", "内置内容包名；先跑 content-packs 看可用值"),
-      optionalOption("--content-file <path>", "内容包 JSON（取其中的 world）"),
+      optionalOption("--content-file <path>", "内容包 JSON（含 world 与 knowledge）"),
       optionalOption("--world-file <path>", "只含 world 的 JSON 文件"),
       optionalOption("--world <json>", "内联 world JSON"),
       optionalOption("--name <gameName>", "局名"),

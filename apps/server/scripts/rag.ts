@@ -4,15 +4,13 @@ import type { ContentPack } from "../src/content-pack";
 import { readContentPackFile } from "../src/content-pack";
 import { openDatabase } from "../src/db/connect";
 import {
-  contentHash,
+  checkCollection,
   countCollection,
   deleteCollection,
   HttpEmbeddingProvider,
   indexKnowledgeBase,
-  knowledgeFacts,
   listCollectionDocuments,
   personalCollection,
-  sameKnowledgeAccess,
   searchDocuments,
   worldCollection,
 } from "../src/rag";
@@ -122,50 +120,6 @@ function personalSources(source: ContentSource | undefined) {
       actorKey,
     ),
   }));
-}
-
-async function checkCollection(
-  db: Awaited<ReturnType<typeof openDatabase>>["db"],
-  collection: string,
-  knowledge: ContentPack["knowledge"],
-  model: string,
-) {
-  const documents = await listCollectionDocuments(db, collection);
-  const expected = new Map(
-    knowledgeFacts(knowledge).map((fact) => [contentHash(fact.content), fact] as const),
-  );
-  const actual = new Map(documents.map((doc) => [doc.contentHash, doc] as const));
-  const missing = [...expected.entries()]
-    .filter(([hash]) => !actual.has(hash))
-    .map(([, fact]) => fact.content);
-  const orphan = [...actual.entries()]
-    .filter(([hash]) => !expected.has(hash))
-    .map(([, doc]) => doc.content);
-  const accessDrift = [...expected.values()].flatMap((fact) => {
-    const doc = actual.get(contentHash(fact.content));
-    if (!doc || sameKnowledgeAccess(doc.access, fact.access)) {
-      return [];
-    }
-    return [
-      {
-        content: fact.content.slice(0, 40),
-        expected: fact.access,
-        actual: doc.access,
-      },
-    ];
-  });
-  const staleModel = documents.filter((doc) => doc.embeddingModel !== model).length;
-  return {
-    collection,
-    count: documents.length,
-    expected: expected.size,
-    missing: { count: missing.length, samples: missing.slice(0, 5) },
-    orphan: { count: orphan.length, samples: orphan.slice(0, 5) },
-    accessDrift: { count: accessDrift.length, samples: accessDrift.slice(0, 5) },
-    staleModel,
-    inSync:
-      missing.length === 0 && orphan.length === 0 && accessDrift.length === 0 && staleModel === 0,
-  };
 }
 
 function parseTopK(value: string | boolean | undefined): number | undefined {

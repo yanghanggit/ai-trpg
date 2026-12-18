@@ -5,6 +5,7 @@
  * （快照 / 记忆导出 / 故事落盘），那是调试产物的入口，见 `game-ops/artifacts.ts`。
  */
 
+import type { ContentPack } from "../content-pack";
 import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import {
@@ -59,9 +60,16 @@ import type {
   WorldTurnResult,
 } from "../game/kernel/types";
 import type { PlayerTurnRequest } from "../game/player/request";
-import type { World } from "../game/world-definition";
+import { parseWorldContent, type World } from "../game/world-definition";
 import { ACTIVE_JOB_STATUSES, JobStore } from "../jobs";
 import type { Logger } from "../logging";
+import {
+  type EmbeddingProvider,
+  ensureKnowledgeBase,
+  personalCollection,
+  sharedEmbeddingProvider,
+  worldCollection,
+} from "../rag";
 import {
   refreshAppearanceAfterEffects,
   refreshAppearanceForStageEffects,
@@ -75,21 +83,73 @@ import { deathDispatchOf, type LlmServices, type TurnServices } from "./services
 export type CreateGameOpInput = {
   username: string;
   world: World;
+  /** 内容包知识库；有则建局前按需同步，缺省视为没有知识库。 */
+  knowledge?: ContentPack["knowledge"];
+  personalKnowledge?: ContentPack["personalKnowledge"];
+  /** 写入 `vector_documents.source` 的来源标记。 */
+  knowledgeSource?: string;
   name?: string;
   slug?: string;
 };
 
-/** 建局：内容来源由调用方解析成 `World`，这里只管落库与导出 system prompt。 */
+export type CreateGameOpOptions = {
+  logger?: Logger;
+  /** 知识库同步 provider；缺省用进程内共享的 HTTP provider。 */
+  knowledgeProvider?: EmbeddingProvider;
+};
+
+/** 建局前按需同步世界与个人知识库。 */
+async function ensureGameKnowledge(
+  db: Database,
+  input: CreateGameOpInput,
+  options: CreateGameOpOptions,
+): Promise<void> {
+  if (!input.knowledge) {
+    return;
+  }
+  const provider = options.knowledgeProvider ?? sharedEmbeddingProvider();
+  const source = input.knowledgeSource ?? `game-create:${input.world.contentKey}`;
+  const { contentKey, contentVersion } = input.world;
+  const syncOne = async (
+    collection: string,
+    knowledge: ContentPack["knowledge"],
+    syncSource: string,
+    docType: string,
+  ) => {
+    const result = await ensureKnowledgeBase(db, provider, collection, knowledge, {
+      source: syncSource,
+      docType,
+    });
+    if (result.action === "indexed") {
+      options.logger?.info(
+        `知识库已按需同步：${collection}（写入 ${result.written}，清理 ${result.removed}）`,
+      );
+    }
+  };
+  await syncOne(worldCollection(contentKey, contentVersion), input.knowledge, source, "knowledge");
+  for (const [actorKey, knowledge] of Object.entries(input.personalKnowledge ?? {})) {
+    await syncOne(
+      personalCollection(contentKey, contentVersion, actorKey),
+      knowledge,
+      `${source}:${actorKey}`,
+      "personal_knowledge",
+    );
+  }
+}
+
+/** 建局：校验 world、按需同步知识库、落库并导出 system prompt；同步失败时不建局。 */
 export async function createGameOp(
   db: Database,
   input: CreateGameOpInput,
-  options: { logger?: Logger } = {},
+  options: CreateGameOpOptions = {},
 ): Promise<{ state: GameState }> {
+  const world = parseWorldContent(input.world);
+  await ensureGameKnowledge(db, { ...input, world }, options);
   const state = await createGame(
     db,
     {
       username: input.username,
-      world: input.world,
+      world,
       ...(input.name === undefined ? {} : { name: input.name }),
       ...(input.slug === undefined ? {} : { slug: input.slug }),
     },

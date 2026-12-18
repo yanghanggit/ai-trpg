@@ -26,7 +26,7 @@
 - **状态词归引擎，材质词归内容**：死亡、伤害、穿戴这类状态跨题材通用，可以留在框架（判据见「题材包络」）；血还是漏液、伤口还是裂口、衣袍还是外壳，属于内容，只从形态与记忆里来——引擎的任务提示词给维度（姿态、表面与结构、装备位置、与周围接触之处），不点名材质。
 - **职能口径可以下放，判定程序不行**：世界职能的口径归内容（可以写「这类世界允许黑暗与暴力」），类别枚举、参数与平台级禁令留在代码——否则改一份 seeds 就能改写审核器。
 - **开发期身份与 `app_meta`**：`identity.ts` 里三个种子用户（开发者 `developer` / 运维 `admin` / 玩家 `player`），`app_meta` 只记录 `{ version: 1, fixture: "seed-users" }`，都不写故事名。
-- **CLI 建局**：必须显式给内容来源，没有默认故事；RAG 同理，建局不会自动 ingest。
+- **CLI 建局**：必须显式给内容来源，没有默认故事。
 - **测试**：主要用例使用独立的 `TEST_WORLD`，演示 seed 的回归单独存在。
 - **导出产物**：`var/prompts/` 是从内容生成的调试旁路，gitignore；数据库仍是运行时唯一真相。
 
@@ -55,7 +55,7 @@
 
 `seeds/index.ts` 暴露 `CONTENT_PACKS` 与 `getContentPack(name)`，只做显式 `name → { world, knowledge }` 映射，不提供隐式默认值。
 
-建局必须显式给内容来源，没有默认故事：内置 seed、外部内容包（与 seed 等价）或只给 world 文件（该世界没有知识库）。外部内容先经 `parseContentPack` / `parseWorldContent` 校验才进入 `createGame`；知识库要另外显式 ingest，不随建局自动入库。
+建局必须显式给内容来源，没有默认故事：内置 seed、外部内容包（与 seed 等价）或只给 world 文件（该世界没有知识库）。外部内容先经 `parseContentPack` / `parseWorldContent` 校验才进入 `createGame`；带知识库的内容包随建局按需同步；同步语义与手工 `rag ingest` 的用途见[世界知识检索](rag.md)。
 
 → 参见：[世界知识检索](rag.md)、[开发期 Agent 工作流](debug-workflow.md)
 

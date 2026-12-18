@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { DEFAULT_SERVER_PORT } from "@ai-trpg/shared";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { getContentPack } from "../seeds";
 import "../src/db/env";
 import { buildApp } from "../src/app";
 import type { DatabaseHandle } from "../src/db/connect";
@@ -32,6 +33,13 @@ import {
 import { ADMIN_USER, DEVELOPER_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import type { ChatCompletionResult, ChatCompletionService } from "../src/llm";
+import {
+  countCollection,
+  DeterministicEmbeddingProvider,
+  knowledgeFacts,
+  personalCollection,
+  worldCollection,
+} from "../src/rag";
 import { loginAs } from "./auth";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -65,7 +73,10 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     await runMigrations(handle.db);
     await resetDomainData(handle.db);
     await seedDevData(handle.db);
-    app = await buildApp(testEnv, () => handle.db, { logger: false });
+    app = await buildApp(testEnv, () => handle.db, {
+      logger: false,
+      knowledgeProvider: new DeterministicEmbeddingProvider(),
+    });
     auth = { authorization: (await loginAs(app, DEVELOPER_USER.username)).authorization };
     adminAuth = { authorization: (await loginAs(app, ADMIN_USER.username)).authorization };
   });
@@ -84,6 +95,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         `${SLUG}-operator`,
         `${SLUG}-right`,
         `${SLUG}-deaths`,
+        `${SLUG}-inline`,
       ]) {
         await handle.db.delete(games).where(eq(games.slug, slug));
       }
@@ -128,6 +140,13 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(created.json()).toMatchObject({
       view: { game: { slug: SLUG, version: 0 }, viewer: { name: "拾骨人伊莱" } },
     });
+    const pack = getContentPack("dark-fantasy:crow-grave");
+    expect(
+      await countCollection(
+        handle.db,
+        worldCollection(pack.world.contentKey, pack.world.contentVersion),
+      ),
+    ).toBe(knowledgeFacts(pack.knowledge).length);
 
     // 客户端入口：观看者投影。
     const view = await app.inject({
@@ -265,6 +284,50 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       headers: auth,
     });
     expect(absent.statusCode).toBe(404);
+  });
+
+  it("内联内容包随建局同步世界与个人知识，并拒绝缺 knowledge 的 personalKnowledge", async () => {
+    const slug = `${SLUG}-inline`;
+    const pack = getContentPack("dark-fantasy:broken-bridge-inn");
+    const invalid = await app.inject({
+      method: "POST",
+      url: "/api/v1/games",
+      headers: auth,
+      payload: {
+        world: pack.world,
+        personalKnowledge: pack.personalKnowledge,
+        slug: `${slug}-bad`,
+      },
+    });
+    expect(invalid.statusCode).toBe(400);
+    expect(invalid.json()).toMatchObject({ error: "invalid_request" });
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/games",
+      headers: auth,
+      payload: {
+        world: pack.world,
+        knowledge: pack.knowledge,
+        personalKnowledge: pack.personalKnowledge,
+        slug,
+      },
+    });
+    expect(created.statusCode).toBe(200);
+    expect(
+      await countCollection(
+        handle.db,
+        worldCollection(pack.world.contentKey, pack.world.contentVersion),
+      ),
+    ).toBe(knowledgeFacts(pack.knowledge).length);
+    for (const [actorKey, knowledge] of Object.entries(pack.personalKnowledge ?? {})) {
+      expect(
+        await countCollection(
+          handle.db,
+          personalCollection(pack.world.contentKey, pack.world.contentVersion, actorKey),
+        ),
+      ).toBe(knowledgeFacts(knowledge).length);
+    }
   });
 
   it("建局即把主角的回合交给玩家端：不调调试接管也能交动作", async () => {

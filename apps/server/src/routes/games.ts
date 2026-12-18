@@ -11,6 +11,7 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { CONTENT_PACKS, getContentPack } from "../../seeds";
+import { type ContentPack, parseContentPack } from "../content-pack";
 import type { Database } from "../db/pool";
 import { findGame, getGameMeta } from "../game/persistence/games";
 import { parseWorldContent } from "../game/world-definition";
@@ -79,6 +80,7 @@ import {
 import { HttpError } from "../http-error";
 import { isAdmin } from "../identity";
 import { type AuthUser, requireAdmin, requireUser } from "../plugins/auth";
+import type { EmbeddingProvider } from "../rag";
 import { actionOrderSchema } from "./schemas/action-order";
 import {
   actorLogSchema,
@@ -165,6 +167,9 @@ const listGamesQuery = z.object({
 const createBody = z.object({
   seed: z.string().trim().min(1).optional(),
   world: z.unknown().optional(),
+  /** 与内联 world 配套的知识库；提供则建局前按需同步。 */
+  knowledge: z.unknown().optional(),
+  personalKnowledge: z.unknown().optional(),
   name: z.string().trim().min(1).optional(),
   slug: z.string().trim().min(1).optional(),
 });
@@ -413,8 +418,15 @@ function parseSplitNames(raw: string | undefined): string[] {
     .filter((name) => name.length > 0);
 }
 
+export type GameRouteOptions = {
+  knowledgeProvider?: EmbeddingProvider;
+};
+
 /** 路由只拿一个数据库访问器：连接池由进程入口持有，测试与环境工具可以换成桩。 */
-export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
+export function createGameRoutes(
+  db: () => Database,
+  options: GameRouteOptions = {},
+): FastifyPluginAsyncZod {
   return async (app) => {
     // ------------------------------------------------------------ 建局与读取
 
@@ -424,7 +436,8 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         schema: {
           tags: ["games"],
           summary: "建一局",
-          description: "内容来源二选一：内置种子名，或内联 world JSON。",
+          description:
+            "内容来源二选一：内置种子名，或内联 world JSON（可附带内容包 knowledge / personalKnowledge）；带知识库的来源建局前按需同步向量库。",
           body: createBody,
           response: { 200: z.object({ view: actorViewSchema }) },
         },
@@ -435,19 +448,65 @@ export function createGameRoutes(db: () => Database): FastifyPluginAsyncZod {
         if ((body.seed === undefined) === (body.world === undefined)) {
           throw new HttpError(400, "invalid_request", "seed 与 world 必须二选一");
         }
-        const world =
+        if (
+          body.seed !== undefined &&
+          (body.knowledge !== undefined || body.personalKnowledge !== undefined)
+        ) {
+          throw new HttpError(
+            400,
+            "invalid_request",
+            "seed 已自带知识库，不能再传 knowledge 或 personalKnowledge",
+          );
+        }
+        if (body.personalKnowledge !== undefined && body.knowledge === undefined) {
+          throw new HttpError(400, "invalid_request", "personalKnowledge 需要同时提供 knowledge");
+        }
+        let pack: ContentPack | undefined;
+        let world: ReturnType<typeof parseWorldContent>;
+        if (body.seed !== undefined) {
+          pack = parseContentPack(getContentPack(body.seed));
+          world = pack.world;
+        } else if (body.knowledge !== undefined) {
+          pack = parseContentPack({
+            world: body.world,
+            knowledge: body.knowledge,
+            ...(body.personalKnowledge === undefined
+              ? {}
+              : { personalKnowledge: body.personalKnowledge }),
+          });
+          world = pack.world;
+        } else {
+          world = parseWorldContent(body.world);
+        }
+        const knowledgeSource =
           body.seed !== undefined
-            ? parseWorldContent(getContentPack(body.seed).world)
-            : parseWorldContent(body.world);
+            ? `seed:${body.seed}`
+            : pack !== undefined
+              ? "http:content-pack"
+              : undefined;
         const created = await createGameOp(
           db(),
           {
             username: user.username,
             world,
+            ...(pack === undefined
+              ? {}
+              : {
+                  knowledge: pack.knowledge,
+                  ...(pack.personalKnowledge === undefined
+                    ? {}
+                    : { personalKnowledge: pack.personalKnowledge }),
+                }),
+            ...(knowledgeSource === undefined ? {} : { knowledgeSource }),
             ...(body.name === undefined ? {} : { name: body.name }),
             ...(body.slug === undefined ? {} : { slug: body.slug }),
           },
-          { logger: request.log },
+          {
+            logger: request.log,
+            ...(options.knowledgeProvider === undefined
+              ? {}
+              : { knowledgeProvider: options.knowledgeProvider }),
+          },
         );
         return readActorView(db(), created.state.game.slug);
       },

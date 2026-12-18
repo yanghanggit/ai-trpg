@@ -19,6 +19,7 @@ import { games } from "../src/db/schema";
 import type { Env } from "../src/env";
 import { DEVELOPER_USER } from "../src/identity";
 import { JobChangeBroker } from "../src/jobs";
+import { DeterministicEmbeddingProvider } from "../src/rag";
 import { createStreamRegistry, isOverloaded } from "../src/routes/stream-limits";
 import { loginViaHttp, type TestSession } from "./auth";
 
@@ -91,6 +92,7 @@ describe.skipIf(!testDatabaseUrl)("作业状态流的上限", () => {
     app = await buildApp(testEnv, () => handle.db, {
       logger: false,
       broker,
+      knowledgeProvider: new DeterministicEmbeddingProvider(),
       streamLimits: { maxPerUser: 1, lifetimeMs: 200 },
     });
     await app.listen({ host: "127.0.0.1", port: 0 });

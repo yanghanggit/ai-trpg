@@ -162,7 +162,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 
 **后台作业**：服务端进程内自带 worker；`pnpm job` 查看队列与等待作业，`pnpm job:worker` 用于把消费拆到独立进程（与进程内形态二选一，不启动 HTTP）。设计与边界见 `docs/background-jobs.md` 与 `docs/game-jobs.md`。
 
-**世界知识检索**：`rag:*` 与主服务经 HTTP 调用独立的 embedding 服务，执行 RAG 命令前先有可用的 embedding 服务（`pnpm embedding:serve` 或 `pnpm dev`；地址与超时见 `.env.example`）；知识需按内容包经 `pnpm rag:ingest` 入库。两侧必须使用同一 `EMBEDDING_MODEL`，换模型或精度后全量重跑 `rag:ingest` 与 `rag:eval --check`。设计与边界见 `docs/rag.md` 与 `docs/embedding-models.md`。
+**世界知识检索**：`rag:*` 与主服务经 HTTP 调用独立的 embedding 服务，执行 RAG 命令前先有可用的 embedding 服务（`pnpm embedding:serve` 或 `pnpm dev`；地址与超时见 `.env.example`）；知识随内容包在建局时按需同步，`pnpm rag:ingest` 可用于预同步、改文案或换模型后显式重建。两侧必须使用同一 `EMBEDDING_MODEL`，换模型或精度后全量重跑 `rag:ingest` 与 `rag:eval --check`。设计与边界见 `docs/rag.md` 与 `docs/embedding-models.md`。
 
 **图像生成**：`pnpm image` 是独立 CLI，不启动服务端或数据库；子命令、参数与 stdout / stderr、退出码约定以 `--help` 和 `docs/image-generation.md` 为准。生成物默认进 `images/` 并写 meta，`--out` / `--no-meta` 改只写图片字节、不进溯源清单；开发期 web dev server 把仓库根 `images/` 只读挂在 `/images/*`（含 `.meta`），产物不含这段，生产存储另行规划。
 
@@ -207,7 +207,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 1. **配 `.env`**：`cp .env.example .env` 后填 `DATABASE_URL` / `TEST_DATABASE_URL` 与密钥。生产至少还要把 `CORS_ORIGINS` 写成具体来源、按需关 `TRACE_ENABLED`、把 `EMBEDDING_CACHE_DIR` 指向持久目录（目录形状 `<缓存根>/<模型名>/…`，默认在 `apps/embedding/.cache/transformers`）。要暴露管理后台就设 `ADMIN_TOKEN` 与 `VITE_ADMIN_TOKEN` 为同一个值。脚本不创建、不改写 `.env`。
 2. **预检**：`pnpm deploy:check` 只读检查 Node、`.env`、数据库连接与 pgvector、模型缓存，并提示密钥、管理员口令、CORS、端口与内存风险；未安装依赖时只跑基础项并提示先安装，装好依赖后再跑一次得到完整结果。
 3. **准备**：`pnpm deploy:prepare` 幂等执行 install（`--frozen-lockfile`）→ db:migrate → db:check → embedding:download → build；构建与迁移用到 devDependencies，先别裁。`VITE_*` 在构建时写死，改完要重新 build 而不是重启；API 与页面同源反向代理时，把 `VITE_API_BASE_URL` 设成页面域名并在反代把 `/api/` 转发到服务端。脚本只迁移、不调用 `db:demo` 或 seed，也不启动服务。
-4. **起 embedding、入库世界知识**：embedding 服务只读缓存、缺文件直接报错、不联网；默认只监听 `127.0.0.1:8788`，健康检查 `curl http://127.0.0.1:8788/health`。建局不会自动 ingest，知识要手动同步；改文案或换模型后重跑。
+4. **起 embedding、同步世界知识**：embedding 服务只读缓存、缺文件直接报错、不联网；默认只监听 `127.0.0.1:8788`，健康检查 `curl http://127.0.0.1:8788/health`。建局会按内容包按需同步世界与个人知识；也可先手动同步，改文案或换模型后重跑。
 
    ```bash
    pnpm --filter @ai-trpg/embedding-service start   # 常驻

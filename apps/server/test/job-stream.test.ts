@@ -18,6 +18,7 @@ import type { Env } from "../src/env";
 import { stageTurnSerializationKey, TURN_JOB, TURN_QUEUE } from "../src/game-ops";
 import { DEVELOPER_USER } from "../src/identity";
 import { JobChangeBroker, JobStore, parseJobChange } from "../src/jobs";
+import { DeterministicEmbeddingProvider } from "../src/rag";
 import { loginViaHttp, type TestSession } from "./auth";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -98,7 +99,11 @@ describe.skipIf(!testDatabaseUrl)("作业状态流（SSE）", () => {
 
     broker = new JobChangeBroker(testDatabaseUrl as string, { reconnectDelayMs: () => 100 });
     broker.start();
-    app = await buildApp(testEnv, () => handle.db, { logger: false, broker });
+    app = await buildApp(testEnv, () => handle.db, {
+      logger: false,
+      broker,
+      knowledgeProvider: new DeterministicEmbeddingProvider(),
+    });
     await app.listen({ host: "127.0.0.1", port: 0 });
     const address = app.server.address();
     if (address === null || typeof address === "string") {

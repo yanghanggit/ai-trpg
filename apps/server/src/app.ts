@@ -16,6 +16,7 @@ import { isAdmin } from "./identity";
 import type { JobChangeBroker } from "./jobs";
 import { assertAdminToken, claimedToken, resolveSessionUser } from "./plugins/auth";
 import { registerErrorHandler } from "./plugins/error-handler";
+import type { EmbeddingProvider } from "./rag";
 import { createRoutes } from "./routes";
 import type { StreamLimits } from "./routes/stream-limits";
 
@@ -26,6 +27,8 @@ export type BuildAppOptions = {
   broker?: JobChangeBroker;
   /** SSE 的三条上限（每身份并发数 / 单流寿命 / 积压字节）；用例把它调小。 */
   streamLimits?: StreamLimits;
+  /** 建局知识库同步 provider；缺省用共享 HTTP provider，用例注入确定性实现。 */
+  knowledgeProvider?: EmbeddingProvider;
 };
 
 /**
@@ -36,7 +39,7 @@ export type BuildAppOptions = {
 export async function buildApp(
   env: Env,
   db: () => Database,
-  { logger = true, broker, streamLimits }: BuildAppOptions = {},
+  { logger = true, broker, streamLimits, knowledgeProvider }: BuildAppOptions = {},
 ): Promise<FastifyInstance> {
   const loggerConfig: FastifyServerOptions["logger"] = logger
     ? {
@@ -105,6 +108,7 @@ export async function buildApp(
     createRoutes(db, {
       ...(broker === undefined ? {} : { broker }),
       ...(streamLimits === undefined ? {} : { streamLimits }),
+      ...(knowledgeProvider === undefined ? {} : { knowledgeProvider }),
       listen: { host: env.HOST, port: env.PORT },
     }),
   );

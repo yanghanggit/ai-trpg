@@ -1,5 +1,6 @@
 import type { Database } from "../db/pool";
-import { indexDocuments, knowledgeBaseDocuments } from "./store";
+import { checkCollection } from "./reconcile";
+import { countCollection, indexDocuments, knowledgeBaseDocuments } from "./store";
 import type { EmbeddingProvider, KnowledgeBase, RagDocumentInput, RagIndexResult } from "./types";
 
 /**
@@ -49,5 +50,63 @@ export async function indexKnowledgeBase(
 ): Promise<RagIndexResult> {
   return indexDocuments(db, provider, collection, knowledgeBaseDocuments(knowledgeBase, defaults), {
     pruneMissing: true,
+  });
+}
+
+/** 按需同步结果；`skipped` 表示已与知识库、当前模型一致。 */
+export type KnowledgeSyncResult = RagIndexResult & {
+  action: "skipped" | "indexed";
+  count: number;
+};
+
+/** 同一 collection 串行同步，避免并发建局重复推理；仅当前进程生效，跨进程靠唯一键与幂等写入。 */
+const collectionLocks = new Map<string, Promise<void>>();
+
+async function withCollectionLock<T>(collection: string, task: () => Promise<T>): Promise<T> {
+  const previous = collectionLocks.get(collection) ?? Promise.resolve();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const tail = previous.then(() => gate);
+  collectionLocks.set(collection, tail);
+  await previous;
+  try {
+    return await task();
+  } finally {
+    release();
+    if (collectionLocks.get(collection) === tail) {
+      collectionLocks.delete(collection);
+    }
+  }
+}
+
+/** 一致则跳过，否则整批同步并清掉旧行；判定与 `rag check` 同口径。 */
+export async function ensureKnowledgeBase(
+  db: Database,
+  provider: EmbeddingProvider,
+  collection: string,
+  knowledgeBase: KnowledgeBase,
+  defaults: Pick<RagDocumentInput, "source" | "docType"> = {},
+): Promise<KnowledgeSyncResult> {
+  return withCollectionLock(collection, async () => {
+    const report = await checkCollection(db, collection, knowledgeBase, provider.model);
+    if (report.inSync) {
+      return {
+        collection,
+        action: "skipped",
+        written: 0,
+        removed: 0,
+        count: report.count,
+      };
+    }
+    const indexed = await indexKnowledgeBase(db, provider, collection, knowledgeBase, defaults);
+    return {
+      collection,
+      action: "indexed",
+      written: indexed.written,
+      removed: indexed.removed,
+      count: await countCollection(db, collection),
+    };
   });
 }
