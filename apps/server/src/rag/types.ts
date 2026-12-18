@@ -41,7 +41,7 @@ export type RagSearchOptions = {
   topK?: number;
   /** 可选余弦相似度下限；默认不过滤。 */
   minSimilarity?: number;
-  /** 默认使用 provider 的 rerank；传 false 只看向量排序。 */
+  /** 默认使用 provider 的 rerank；传 false 不做重排，按混合召回顺序返回。 */
   rerank?: boolean;
   docType?: string;
   /**

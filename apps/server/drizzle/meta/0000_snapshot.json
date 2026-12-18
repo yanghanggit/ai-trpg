@@ -1,5 +1,5 @@
 {
-  "id": "b2bb8009-9de2-4c15-821d-b91280b12323",
+  "id": "2eb730d5-0d16-45df-8534-e4f438c25c8b",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -3294,6 +3294,87 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.vector_document_terms": {
+      "name": "vector_document_terms",
+      "schema": "",
+      "columns": {
+        "document_id": {
+          "name": "document_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "collection": {
+          "name": "collection",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "term": {
+          "name": "term",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "term_frequency": {
+          "name": "term_frequency",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "vector_document_terms_collection_term_idx": {
+          "name": "vector_document_terms_collection_term_idx",
+          "columns": [
+            {
+              "expression": "collection",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "term",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "vector_document_terms_document_id_vector_documents_id_fk": {
+          "name": "vector_document_terms_document_id_vector_documents_id_fk",
+          "tableFrom": "vector_document_terms",
+          "tableTo": "vector_documents",
+          "columnsFrom": [
+            "document_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "vector_document_terms_document_id_term_pk": {
+          "name": "vector_document_terms_document_id_term_pk",
+          "columns": [
+            "document_id",
+            "term"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.vector_documents": {
       "name": "vector_documents",
       "schema": "",
@@ -3365,6 +3446,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "lexical_length": {
+          "name": "lexical_length",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         },
         "created_at": {
           "name": "created_at",

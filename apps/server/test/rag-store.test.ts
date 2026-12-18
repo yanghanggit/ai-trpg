@@ -17,6 +17,7 @@ const otherCollection = `${baseCollection}:other`;
 const syncCollection = `${baseCollection}:sync`;
 const accessCollection = `${baseCollection}:access`;
 const rerankCollection = `${baseCollection}:rerank`;
+const lexicalCollection = `${baseCollection}:lexical`;
 
 function vector(values: Record<number, number>): number[] {
   return Array.from({ length: EMBEDDING_DIMENSIONS }, (_, index) => values[index] ?? 0);
@@ -51,6 +52,7 @@ describe.skipIf(!testDatabaseUrl)("pgvector rag store", () => {
     await deleteCollection(handle.db, syncCollection);
     await deleteCollection(handle.db, accessCollection);
     await deleteCollection(handle.db, rerankCollection);
+    await deleteCollection(handle.db, lexicalCollection);
   });
 
   afterAll(async () => {
@@ -59,6 +61,7 @@ describe.skipIf(!testDatabaseUrl)("pgvector rag store", () => {
     await deleteCollection(handle.db, syncCollection);
     await deleteCollection(handle.db, accessCollection);
     await deleteCollection(handle.db, rerankCollection);
+    await deleteCollection(handle.db, lexicalCollection);
     await handle.pool.end();
   });
 
@@ -76,6 +79,54 @@ describe.skipIf(!testDatabaseUrl)("pgvector rag store", () => {
     expect(results.map((result) => result.content)).toEqual(["alpha", "gamma", "beta"]);
     expect(results[0]?.similarity).toBeCloseTo(1, 5);
     expect(results[1]?.similarity).toBeGreaterThan(0.9);
+  });
+
+  it("uses lexical recall to surface relevant documents and keeps access filters", async () => {
+    const lexicalProvider = new DeterministicEmbeddingProvider({
+      model: provider.model,
+      vectors: {
+        "alpha note": alpha,
+        "old bridge collapse": gamma,
+        "secret bridge collapse": beta,
+        bridge: query,
+      },
+    });
+    await indexDocuments(handle.db, lexicalProvider, lexicalCollection, [
+      { content: "alpha note" },
+      { content: "old bridge collapse" },
+      { content: "secret bridge collapse", access: ["学者"] },
+    ]);
+
+    const publicResults = await searchDocuments(
+      handle.db,
+      lexicalProvider,
+      lexicalCollection,
+      "bridge",
+      { topK: 1, access: [] },
+    );
+    expect(publicResults.map((result) => result.content)).toEqual(["old bridge collapse"]);
+    expect(publicResults[0]?.similarity).toBeGreaterThan(0.9);
+
+    const scholarResults = await searchDocuments(
+      handle.db,
+      lexicalProvider,
+      lexicalCollection,
+      "bridge",
+      { topK: 2, access: ["学者"] },
+    );
+    expect(scholarResults.map((result) => result.content).sort()).toEqual([
+      "old bridge collapse",
+      "secret bridge collapse",
+    ]);
+
+    const thresholded = await searchDocuments(
+      handle.db,
+      lexicalProvider,
+      lexicalCollection,
+      "bridge",
+      { topK: 1, access: [], minSimilarity: 0.99 },
+    );
+    expect(thresholded.map((result) => result.content)).toEqual(["alpha note"]);
   });
 
   it("reranks a larger candidate pool and backfills items outside vector topK", async () => {

@@ -134,7 +134,7 @@ export function describeKnowledgeResults(
 （知识库中未检索到相关信息）`;
   }
   // 分类来自入库时写下的 metadata.category：它是结构信息，模型用它组织回答；
-  // 相似度不写进文本——它只是余弦距离，模型容易读成置信度。
+  // 相似度不写进文本——它只是余弦相似度，模型容易读成置信度。
   const lines = results.map((result, index) => {
     const { category } = result.metadata;
     const label = typeof category === "string" && category.length > 0 ? `（${category}）` : "";

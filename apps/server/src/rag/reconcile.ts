@@ -1,5 +1,6 @@
 import type { Database } from "../db/pool";
 import { knowledgeFacts, sameKnowledgeAccess } from "./facts";
+import { extractLexicalTerms } from "./lexical";
 import { contentHash, listCollectionDocuments } from "./store";
 import type { KnowledgeAccess, KnowledgeBase } from "./types";
 
@@ -15,6 +16,7 @@ export type CollectionReport = {
     samples: { content: string; expected: KnowledgeAccess; actual: string[] }[];
   };
   staleModel: number;
+  lexicalDrift: number;
   inSync: boolean;
 };
 
@@ -50,6 +52,14 @@ export async function checkCollection(
     ];
   });
   const staleModel = documents.filter((doc) => doc.embeddingModel !== model).length;
+  const lexicalDrift = [...expected.entries()].filter(([hash, fact]) => {
+    const doc = actual.get(hash);
+    if (!doc) {
+      return false;
+    }
+    const lexical = extractLexicalTerms(fact.content);
+    return doc.lexicalLength !== lexical.length || doc.termCount !== lexical.terms.length;
+  }).length;
   return {
     collection,
     count: documents.length,
@@ -58,7 +68,12 @@ export async function checkCollection(
     orphan: { count: orphan.length, samples: orphan.slice(0, 5) },
     accessDrift: { count: accessDrift.length, samples: accessDrift.slice(0, 5) },
     staleModel,
+    lexicalDrift,
     inSync:
-      missing.length === 0 && orphan.length === 0 && accessDrift.length === 0 && staleModel === 0,
+      missing.length === 0 &&
+      orphan.length === 0 &&
+      accessDrift.length === 0 &&
+      staleModel === 0 &&
+      lexicalDrift === 0,
   };
 }

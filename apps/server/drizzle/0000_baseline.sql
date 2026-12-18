@@ -326,6 +326,14 @@ CREATE TABLE "users" (
 	CONSTRAINT "users_username_unique" UNIQUE("username")
 );
 --> statement-breakpoint
+CREATE TABLE "vector_document_terms" (
+	"document_id" uuid NOT NULL,
+	"collection" text NOT NULL,
+	"term" text NOT NULL,
+	"term_frequency" integer NOT NULL,
+	CONSTRAINT "vector_document_terms_document_id_term_pk" PRIMARY KEY("document_id","term")
+);
+--> statement-breakpoint
 CREATE TABLE "vector_documents" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"collection" text NOT NULL,
@@ -338,6 +346,7 @@ CREATE TABLE "vector_documents" (
 	"metadata" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"embedding" vector(1024) NOT NULL,
 	"embedding_model" text NOT NULL,
+	"lexical_length" integer DEFAULT 0 NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -401,6 +410,7 @@ ALTER TABLE "stage_visits" ADD CONSTRAINT "stage_visits_game_id_games_id_fk" FOR
 ALTER TABLE "stage_visits" ADD CONSTRAINT "stage_visits_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stage_visits" ADD CONSTRAINT "stage_visits_stage_id_stages_id_fk" FOREIGN KEY ("stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stages" ADD CONSTRAINT "stages_world_id_worlds_id_fk" FOREIGN KEY ("world_id") REFERENCES "public"."worlds"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "vector_document_terms" ADD CONSTRAINT "vector_document_terms_document_id_vector_documents_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."vector_documents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "worlds" ADD CONSTRAINT "worlds_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "action_order_turns_order_seq_idx" ON "action_order_turns" USING btree ("order_id","seq");--> statement-breakpoint
 CREATE UNIQUE INDEX "action_orders_game_active_unique" ON "action_orders" USING btree ("game_id") WHERE "action_orders"."status" = 'active';--> statement-breakpoint
@@ -439,6 +449,7 @@ CREATE UNIQUE INDEX "stage_visits_actor_stage_unique" ON "stage_visits" USING bt
 CREATE INDEX "stage_visits_game_actor_idx" ON "stage_visits" USING btree ("game_id","actor_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "stages_world_name_unique" ON "stages" USING btree ("world_id","name");--> statement-breakpoint
 CREATE UNIQUE INDEX "stages_world_seq_unique" ON "stages" USING btree ("world_id","seq");--> statement-breakpoint
+CREATE INDEX "vector_document_terms_collection_term_idx" ON "vector_document_terms" USING btree ("collection","term");--> statement-breakpoint
 CREATE UNIQUE INDEX "vector_documents_collection_hash_unique" ON "vector_documents" USING btree ("collection","content_hash");--> statement-breakpoint
 CREATE INDEX "vector_documents_collection_idx" ON "vector_documents" USING btree ("collection");--> statement-breakpoint
 CREATE INDEX "vector_documents_collection_model_idx" ON "vector_documents" USING btree ("collection","embedding_model");--> statement-breakpoint

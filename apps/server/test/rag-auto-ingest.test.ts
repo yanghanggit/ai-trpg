@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { parseContentPack } from "../src/content-pack";
@@ -116,6 +117,28 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
     expect(documents.map((doc) => doc.content).sort()).toEqual(
       ["中殿的断钟早已碎裂。", "门廊在修道院南边。"].sort(),
     );
+    for (const document of documents) {
+      expect(document.lexicalLength).toBeGreaterThan(0);
+      expect(document.termCount).toBeGreaterThan(0);
+    }
+  });
+
+  it("词法索引过期时重新同步", async () => {
+    const contentKey = `auto-lexical-${Date.now()}`;
+    const collection = worldCollection(contentKey, `${contentKey}.v1`);
+    const knowledge = { 地理: ["门廊在修道院南边。"] };
+    const provider = new DeterministicEmbeddingProvider({ model: "test-embedding-v1" });
+
+    const first = await ensureKnowledgeBase(handle.db, provider, collection, knowledge);
+    expect(first).toMatchObject({ action: "indexed", written: 1 });
+    await handle.db.execute(
+      sql`UPDATE "vector_documents" SET "lexical_length" = 0 WHERE "collection" = ${collection}`,
+    );
+
+    const repaired = await ensureKnowledgeBase(handle.db, provider, collection, knowledge);
+    expect(repaired).toMatchObject({ action: "indexed", written: 1 });
+    const [document] = await listCollectionDocuments(handle.db, collection);
+    expect(document?.lexicalLength).toBeGreaterThan(0);
   });
 
   it("embedding 模型变化时整批改写为新模型", async () => {

@@ -162,7 +162,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 
 **后台作业**：服务端进程内自带 worker；`pnpm job` 查看队列与等待作业，`pnpm job:worker` 用于把消费拆到独立进程（与进程内形态二选一，不启动 HTTP）。设计与边界见 `docs/background-jobs.md` 与 `docs/game-jobs.md`。
 
-**世界知识检索**：`rag:*` 与主服务经 HTTP 调用独立的 embedding 服务，执行 RAG 命令前先有可用的 embedding 服务（`pnpm embedding:serve` 或 `pnpm dev`；地址与超时见 `.env.example`）；检索先向量召回再经 rerank 重排。知识随内容包在建局时按需同步，`pnpm rag:ingest` 可用于预同步、改文案或换模型后显式重建。两侧必须使用同一 `EMBEDDING_MODEL` 与 `RERANK_MODEL`；换 embedding 模型或精度后全量重跑 `rag:ingest` 与 `rag:eval --check`，换 rerank 模型只需重跑评测。设计与边界见 `docs/rag.md` 与 `docs/embedding-models.md`。
+**世界知识检索**：`rag:*` 与主服务经 HTTP 调用独立的 embedding 服务，执行 RAG 命令前先有可用的 embedding 服务（`pnpm embedding:serve` 或 `pnpm dev`；地址与超时见 `.env.example`）；检索先做向量召回与语言无关的 BM25 词法召回，经 RRF 融合后由 rerank 重排。知识随内容包在建局时按需同步，`pnpm rag:ingest` 可用于预同步、改文案或换模型后显式重建。两侧必须使用同一 `EMBEDDING_MODEL` 与 `RERANK_MODEL`；换 embedding 模型或精度后全量重跑 `rag:ingest` 与 `rag:eval --check`，换 rerank 模型只需重跑评测。设计与边界见 `docs/rag.md` 与 `docs/embedding-models.md`。
 
 **图像生成**：`pnpm image` 是独立 CLI，不启动服务端或数据库；子命令、参数与 stdout / stderr、退出码约定以 `--help` 和 `docs/image-generation.md` 为准。生成物默认进 `images/` 并写 meta，`--out` / `--no-meta` 改只写图片字节、不进溯源清单；开发期 web dev server 把仓库根 `images/` 只读挂在 `/images/*`（含 `.meta`），产物不含这段，生产存储另行规划。
 

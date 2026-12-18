@@ -1,9 +1,27 @@
 import { createHash } from "node:crypto";
-import { and, arrayOverlaps, cosineDistance, eq, gte, notInArray, or, sql } from "drizzle-orm";
+import {
+  and,
+  arrayOverlaps,
+  cosineDistance,
+  eq,
+  gte,
+  inArray,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { Database } from "../db/pool";
-import { vectorDocuments } from "../db/schema";
-import { DEFAULT_RAG_RERANK_CANDIDATES, DEFAULT_RAG_TOP_K, MAX_RAG_TOP_K } from "./constants";
+import { vectorDocuments, vectorDocumentTerms } from "../db/schema";
+import {
+  DEFAULT_RAG_BM25_B,
+  DEFAULT_RAG_BM25_K1,
+  DEFAULT_RAG_RERANK_CANDIDATES,
+  DEFAULT_RAG_RRF_K,
+  DEFAULT_RAG_TOP_K,
+  MAX_RAG_TOP_K,
+} from "./constants";
 import { knowledgeFacts, sameKnowledgeAccess } from "./facts";
+import { extractLexicalTerms } from "./lexical";
 import type {
   EmbeddingProvider,
   IndexDocumentsOptions,
@@ -69,7 +87,7 @@ function assertCollection(collection: string): string {
   return value;
 }
 
-/** 生成并写入 embedding；数据库写入在一个短事务内完成。 */
+/** 生成并写入 embedding 与词法索引；数据库写入在一个短事务内完成。 */
 export async function indexDocuments(
   db: Database,
   provider: EmbeddingProvider,
@@ -98,6 +116,9 @@ export async function indexDocuments(
     unique.set(hash, document);
   }
   const documentsToWrite = [...unique.values()];
+  const lexicalByHash = new Map(
+    [...unique.entries()].map(([hash, document]) => [hash, extractLexicalTerms(document.content)]),
+  );
 
   const embeddings = await provider.embedDocuments(
     documentsToWrite.map((document) => document.content),
@@ -114,6 +135,7 @@ export async function indexDocuments(
     if (!embedding) {
       throw new Error(`缺少第 ${index} 条文档的 embedding`);
     }
+    const hash = contentHash(document.content);
     return {
       id: crypto.randomUUID(),
       collection: targetCollection,
@@ -121,11 +143,12 @@ export async function indexDocuments(
       docType: document.docType ?? null,
       title: document.title ?? null,
       content: document.content,
-      contentHash: contentHash(document.content),
+      contentHash: hash,
       access: normalizeAccess(document.access),
       metadata: (document.metadata ?? {}) as RagMetadata,
       embedding,
       embeddingModel: provider.model,
+      lexicalLength: lexicalByHash.get(hash)?.length ?? 0,
       createdAt: now,
       updatedAt: now,
     };
@@ -137,7 +160,7 @@ export async function indexDocuments(
     const batchSize = 100;
     for (let offset = 0; offset < rows.length; offset += batchSize) {
       const batch = rows.slice(offset, offset + batchSize);
-      await tx
+      const written = await tx
         .insert(vectorDocuments)
         .values(batch)
         .onConflictDoUpdate({
@@ -150,9 +173,30 @@ export async function indexDocuments(
             access: sql`excluded.access`,
             embedding: sql`excluded.embedding`,
             embeddingModel: sql`excluded.embedding_model`,
+            lexicalLength: sql`excluded.lexical_length`,
             updatedAt: sql`excluded.updated_at`,
           },
-        });
+        })
+        .returning({ id: vectorDocuments.id, contentHash: vectorDocuments.contentHash });
+      const writtenIds = written.map((row) => row.id);
+      await tx
+        .delete(vectorDocumentTerms)
+        .where(inArray(vectorDocumentTerms.documentId, writtenIds));
+      const termRows = written.flatMap(({ id, contentHash: hash }) => {
+        const lexical = lexicalByHash.get(hash);
+        if (!lexical) {
+          throw new Error(`缺少内容 ${hash} 的词法特征`);
+        }
+        return lexical.terms.map((entry) => ({
+          documentId: id,
+          collection: targetCollection,
+          term: entry.term,
+          termFrequency: entry.frequency,
+        }));
+      });
+      for (let termOffset = 0; termOffset < termRows.length; termOffset += 1000) {
+        await tx.insert(vectorDocumentTerms).values(termRows.slice(termOffset, termOffset + 1000));
+      }
     }
     if (options.pruneMissing) {
       // 同步语义：本批之外的旧行（改过的文案、删掉的条目）清掉。
@@ -173,20 +217,46 @@ export async function indexDocuments(
   return { collection: targetCollection, written: rows.length, removed };
 }
 
-/** collection 里现有文档的 hash / 模型 / 正文 / 门槛，用于入库对账。 */
+/** collection 里现有文档的正文 / 模型 / 门槛与词法索引计数，用于入库对账。 */
 export async function listCollectionDocuments(
   db: Database,
   collection: string,
-): Promise<{ contentHash: string; content: string; access: string[]; embeddingModel: string }[]> {
-  return db
+): Promise<
+  {
+    id: string;
+    contentHash: string;
+    content: string;
+    access: string[];
+    embeddingModel: string;
+    lexicalLength: number;
+    termCount: number;
+  }[]
+> {
+  const targetCollection = assertCollection(collection);
+  const documents = await db
     .select({
+      id: vectorDocuments.id,
       contentHash: vectorDocuments.contentHash,
       content: vectorDocuments.content,
       access: vectorDocuments.access,
       embeddingModel: vectorDocuments.embeddingModel,
+      lexicalLength: vectorDocuments.lexicalLength,
     })
     .from(vectorDocuments)
-    .where(eq(vectorDocuments.collection, assertCollection(collection)));
+    .where(eq(vectorDocuments.collection, targetCollection));
+  const counts = await db
+    .select({
+      documentId: vectorDocumentTerms.documentId,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(vectorDocumentTerms)
+    .where(eq(vectorDocumentTerms.collection, targetCollection))
+    .groupBy(vectorDocumentTerms.documentId);
+  const countByDocument = new Map(counts.map((row) => [row.documentId, Number(row.count)]));
+  return documents.map((document) => ({
+    ...document,
+    termCount: countByDocument.get(document.id) ?? 0,
+  }));
 }
 
 /** 只按当前 collection 与 provider.model 检索，避免不同模型向量混用。 */
@@ -243,38 +313,153 @@ export async function searchDocuments(
   }
 
   const rerank = options.rerank === false ? undefined : provider.rerank?.bind(provider);
-  const candidateLimit = rerank
-    ? Math.min(MAX_RAG_TOP_K, Math.max(topK, DEFAULT_RAG_RERANK_CANDIDATES))
-    : topK;
+  const candidateLimit = Math.min(MAX_RAG_TOP_K, Math.max(topK, DEFAULT_RAG_RERANK_CANDIDATES));
+  const selection = {
+    id: vectorDocuments.id,
+    content: vectorDocuments.content,
+    contentHash: vectorDocuments.contentHash,
+    access: vectorDocuments.access,
+    title: vectorDocuments.title,
+    source: vectorDocuments.source,
+    docType: vectorDocuments.docType,
+    metadata: vectorDocuments.metadata,
+    similarity,
+  };
+  type SelectedRow = {
+    id: string;
+    content: string;
+    contentHash: string;
+    access: string[];
+    title: string | null;
+    source: string | null;
+    docType: string | null;
+    metadata: RagMetadata;
+    similarity: number;
+  };
 
-  const rows = await db
-    .select({
-      id: vectorDocuments.id,
-      content: vectorDocuments.content,
-      contentHash: vectorDocuments.contentHash,
-      access: vectorDocuments.access,
-      title: vectorDocuments.title,
-      source: vectorDocuments.source,
-      docType: vectorDocuments.docType,
-      metadata: vectorDocuments.metadata,
-      similarity,
-    })
-    .from(vectorDocuments)
-    .where(and(...conditions))
-    .orderBy(distance)
-    .limit(candidateLimit);
+  const vectorRows: SelectedRow[] = (
+    await db
+      .select(selection)
+      .from(vectorDocuments)
+      .where(and(...conditions))
+      .orderBy(distance)
+      .limit(candidateLimit)
+  ).map((row) => ({ ...row, similarity: Number(row.similarity) }));
 
-  const results = rows.map((row) => ({
-    id: row.id,
-    content: row.content,
-    contentHash: row.contentHash,
-    access: row.access,
-    title: row.title,
-    source: row.source,
-    docType: row.docType,
-    metadata: row.metadata,
-    similarity: Number(row.similarity),
-  }));
+  const queryTerms = [...new Set(extractLexicalTerms(text).terms.map((entry) => entry.term))];
+  let lexicalRows: SelectedRow[] = [];
+  if (queryTerms.length > 0) {
+    const queryVector = JSON.stringify(queryEmbedding);
+    const termParams = sql.join(
+      queryTerms.map((term) => sql`${term}`),
+      sql`, `,
+    );
+    const executed = await db.execute(sql`
+      WITH query_terms AS (
+        SELECT DISTINCT term FROM unnest(ARRAY[${termParams}]) AS terms(term)
+      ),
+      corpus AS (
+        SELECT count(*)::float AS total,
+               coalesce(avg("vector_documents"."lexical_length"), 0)::float AS avg_length
+        FROM "vector_documents"
+        WHERE "vector_documents"."collection" = ${targetCollection}
+          AND "vector_documents"."embedding_model" = ${provider.model}
+      ),
+      df AS (
+        SELECT "vector_document_terms"."term", count(*)::float AS df
+        FROM "vector_document_terms"
+        JOIN "vector_documents"
+          ON "vector_documents"."id" = "vector_document_terms"."document_id"
+        WHERE "vector_documents"."collection" = ${targetCollection}
+          AND "vector_documents"."embedding_model" = ${provider.model}
+          AND "vector_document_terms"."collection" = ${targetCollection}
+          AND "vector_document_terms"."term" IN (SELECT term FROM query_terms)
+        GROUP BY "vector_document_terms"."term"
+      ),
+      scored AS (
+        SELECT "vector_documents"."id",
+               "vector_documents"."content",
+               "vector_documents"."content_hash",
+               "vector_documents"."access",
+               "vector_documents"."title",
+               "vector_documents"."source",
+               "vector_documents"."doc_type",
+               "vector_documents"."metadata",
+               1 - ("vector_documents"."embedding" <=> ${queryVector}::vector) AS similarity,
+               SUM(
+                 ln(1 + (corpus.total - df.df + 0.5) / (df.df + 0.5)) *
+                 ("vector_document_terms"."term_frequency" * (${DEFAULT_RAG_BM25_K1}::double precision + 1)) /
+                 ("vector_document_terms"."term_frequency" + ${DEFAULT_RAG_BM25_K1}::double precision * (1 - ${DEFAULT_RAG_BM25_B}::double precision + ${DEFAULT_RAG_BM25_B}::double precision * "vector_documents"."lexical_length" / NULLIF(corpus.avg_length, 0)))
+               ) AS score
+        FROM "vector_documents"
+        JOIN "vector_document_terms"
+          ON "vector_document_terms"."document_id" = "vector_documents"."id"
+        JOIN df ON df.term = "vector_document_terms"."term"
+        CROSS JOIN corpus
+        WHERE ${and(...conditions)}
+        GROUP BY "vector_documents"."id", corpus.total, corpus.avg_length
+      )
+      SELECT id, content, content_hash, access, title, source, doc_type, metadata, similarity
+      FROM scored
+      ORDER BY score DESC, content_hash
+      LIMIT ${candidateLimit}
+    `);
+    const rows = executed.rows as unknown as {
+      id: string;
+      content: string;
+      content_hash: string;
+      access: string[];
+      title: string | null;
+      source: string | null;
+      doc_type: string | null;
+      metadata: RagMetadata;
+      similarity: number | string;
+    }[];
+    lexicalRows = rows.map((row) => ({
+      id: row.id,
+      content: row.content,
+      contentHash: row.content_hash,
+      access: row.access,
+      title: row.title,
+      source: row.source,
+      docType: row.doc_type,
+      metadata: row.metadata,
+      similarity: Number(row.similarity),
+    }));
+  }
+  const lexicalMatches = lexicalRows;
+
+  const merged = new Map<string, { row: SelectedRow; vectorRank?: number; lexicalRank?: number }>();
+  vectorRows.forEach((row, index) => {
+    merged.set(row.id, { row, vectorRank: index + 1 });
+  });
+  lexicalMatches.forEach((row, index) => {
+    const existing = merged.get(row.id);
+    if (existing) {
+      existing.lexicalRank = index + 1;
+    } else {
+      merged.set(row.id, { row, lexicalRank: index + 1 });
+    }
+  });
+
+  const results = [...merged.values()]
+    .map((entry) => ({
+      ...entry,
+      score:
+        (entry.vectorRank ? 1 / (DEFAULT_RAG_RRF_K + entry.vectorRank) : 0) +
+        (entry.lexicalRank ? 1 / (DEFAULT_RAG_RRF_K + entry.lexicalRank) : 0),
+    }))
+    .sort(
+      (left, right) =>
+        right.score - left.score ||
+        (left.vectorRank ?? Number.POSITIVE_INFINITY) -
+          (right.vectorRank ?? Number.POSITIVE_INFINITY) ||
+        (left.lexicalRank ?? Number.POSITIVE_INFINITY) -
+          (right.lexicalRank ?? Number.POSITIVE_INFINITY) ||
+        left.row.contentHash.localeCompare(right.row.contentHash),
+    )
+    .slice(0, candidateLimit)
+    .map(({ row }) => row);
   if (!rerank || results.length <= 1) {
     return results.slice(0, topK);
   }

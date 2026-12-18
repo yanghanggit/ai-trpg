@@ -552,6 +552,8 @@ export const vectorDocuments = pgTable(
     metadata: jsonb("metadata").$type<RagMetadata>().notNull().default({}),
     embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }).notNull(),
     embeddingModel: text("embedding_model").notNull(),
+    /** 词法特征总数，BM25 的文档长度。 */
+    lexicalLength: integer("lexical_length").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -560,6 +562,23 @@ export const vectorDocuments = pgTable(
     index("vector_documents_collection_idx").on(table.collection),
     index("vector_documents_collection_model_idx").on(table.collection, table.embeddingModel),
     index("vector_documents_embedding_hnsw").using("hnsw", table.embedding.op("vector_cosine_ops")),
+  ],
+);
+
+/** 词法倒排：每个文档的 term 词频，供 BM25 召回。 */
+export const vectorDocumentTerms = pgTable(
+  "vector_document_terms",
+  {
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => vectorDocuments.id, { onDelete: "cascade" }),
+    collection: text("collection").notNull(),
+    term: text("term").notNull(),
+    termFrequency: integer("term_frequency").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.documentId, table.term] }),
+    index("vector_document_terms_collection_term_idx").on(table.collection, table.term),
   ],
 );
 
@@ -857,6 +876,7 @@ export const schema = {
   stageItems,
   gameMessages,
   vectorDocuments,
+  vectorDocumentTerms,
   actorControls,
   dialogueBlocks,
   agentMemories,

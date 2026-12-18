@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EMBEDDING_DIMENSIONS } from "../src/rag/constants";
 import { DeterministicEmbeddingProvider, sharedEmbeddingProvider } from "../src/rag/embeddings";
 import { personalCollection, worldCollection } from "../src/rag/knowledge";
+import { extractLexicalTerms } from "../src/rag/lexical";
 import { contentHash, knowledgeBaseDocuments } from "../src/rag/store";
 
 describe("rag documents", () => {
@@ -57,6 +58,48 @@ describe("deterministic embedding provider", () => {
     expect(first).toHaveLength(EMBEDDING_DIMENSIONS);
     expect(first).toEqual(second);
     expect(first.some((value) => value !== 0)).toBe(true);
+  });
+});
+
+describe("language-neutral lexical terms", () => {
+  const shared = (query: string, document: string) => {
+    const queryTerms = extractLexicalTerms(query).terms.map((entry) => entry.term);
+    const documentTerms = new Set(extractLexicalTerms(document).terms.map((entry) => entry.term));
+    return queryTerms.filter((term) => documentTerms.has(term)).length;
+  };
+
+  it("shares terms on relevant short facts across writing systems", () => {
+    const cases = [
+      ["断桥客栈 封死", "断桥客栈的楼上客房已经封死，不再接待住客。", "钟楼在墓园北侧。"],
+      [
+        "bridge collapsed",
+        "The bridge collapsed many years ago.",
+        "The bell tower stands north of the graveyard.",
+      ],
+      ["мост рухнул", "Мост рухнул много лет назад.", "Колокольня стоит на севере."],
+      ["橋 崩れた", "古い橋は洪水で崩れた。", "鐘楼は墓園の北にある。"],
+    ] as const;
+
+    for (const [query, relevant, irrelevant] of cases) {
+      expect(shared(query, relevant)).toBeGreaterThan(0);
+      expect(shared(query, relevant)).toBeGreaterThan(shared(query, irrelevant));
+    }
+  });
+
+  it("normalizes width and case before term extraction", () => {
+    expect(shared("ＢＲＩＤＧＥ", "The bridge collapsed.")).toBeGreaterThan(0);
+    expect(extractLexicalTerms("BRIDGE")).toEqual(extractLexicalTerms("bridge"));
+  });
+
+  it("returns no terms for punctuation-only text", () => {
+    expect(extractLexicalTerms("！！？")).toEqual({ terms: [], length: 0 });
+    expect(extractLexicalTerms("   ").terms).toEqual([]);
+  });
+
+  it("counts term frequency and document length", () => {
+    const lexical = extractLexicalTerms("bridge bridge");
+    expect(lexical.length).toBe(20);
+    expect(lexical.terms.find((entry) => entry.term === "w:bridge")?.frequency).toBe(2);
   });
 });
 
