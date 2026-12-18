@@ -78,6 +78,8 @@ export type AppearanceOutcome = {
   appearance: string | null;
   /** 输入命中已有快照，这次没有调用渲染器。 */
   reused: boolean;
+  /** 这次落账是否通知到舞台（`notify` 且文本变化）。 */
+  notified: boolean;
   /** 没生成时的原因：渲染失败，或渲染器没交出文本。 */
   reason?: string;
 };

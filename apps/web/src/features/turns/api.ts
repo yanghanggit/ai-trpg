@@ -1,4 +1,4 @@
-import type { TurnRequest } from "@ai-trpg/api-client";
+import type { PassOutcome, TurnRequest } from "@ai-trpg/api-client";
 import { unwrap, waitForJob } from "@ai-trpg/api-client";
 import { api } from "../../api/client";
 import type { Job } from "./turnJob";
@@ -86,13 +86,13 @@ export async function fetchActiveTurnJobs(game: string): Promise<Job[]> {
 /**
  * 空回合：没有动作可落的格子（死者），计数照加。
  *
- * 空回合也要模型，服务端按舞台入队，这里等到作业跑完。
+ * 服务端按舞台入队，这里等到作业跑完，带回是否需要补舞台回合。
  */
 export async function passTurn(
   game: string,
   actors: readonly string[],
   expectedVersion?: number,
-): Promise<void> {
+): Promise<PassOutcome> {
   const { jobs } = unwrap(
     await api.POST("/api/v1/games/{game}/turns/pass", {
       params: { path: { game } },
@@ -102,5 +102,12 @@ export async function passTurn(
       },
     }),
   );
-  await Promise.all(jobs.map((job) => waitForJob(job, (jobId) => fetchTurnJob(game, jobId))));
+  const settled = await Promise.all(
+    jobs.map((job) => waitForJob(job, (jobId) => fetchTurnJob(game, jobId))),
+  );
+  const hit = settled.find((job) => job.result?.needsStage === true);
+  return {
+    needsStage: hit !== undefined,
+    ...(hit?.result?.stage === undefined ? {} : { stage: hit.result.stage }),
+  };
 }

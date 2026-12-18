@@ -14,6 +14,7 @@ export {
   advanceEach,
   expressStageOf,
   needsStageOf,
+  type PassOutcome,
   stageOfActor,
 } from "@ai-trpg/api-client";
 

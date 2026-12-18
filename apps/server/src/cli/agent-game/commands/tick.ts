@@ -92,6 +92,22 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
         let passed = 0;
         let skipped = 0;
 
+        const pushStageAfterPass = async (
+          result: { needsStage?: boolean; stage?: { id: string; name: string } } | undefined,
+        ) => {
+          if (result?.needsStage !== true || result.stage === undefined) {
+            return;
+          }
+          const staged = await advanceStage(
+            db,
+            input.game,
+            { stages: [result.stage.id] },
+            services(),
+          );
+          const output = staged.results[0];
+          steps.push(`舞台 ${result.stage.name} ${output?.ok === true ? "推过" : "没落账"}`);
+        };
+
         for (let index = 1; index <= ticks; index += 1) {
           if (index > 1 && intervalMs > 0) {
             await new Promise((done) => setTimeout(done, intervalMs));
@@ -151,7 +167,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
 
             // 死者不编动作：替它记一个空回合，时间照走一格；玩家席位由人决定，不代交。
             if (!next.alive) {
-              await passTurn(
+              const passedTurn = await passTurn(
                 db,
                 input.game,
                 { actors: [next.actorName], expectedVersion: current.gameVersion },
@@ -161,6 +177,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
               );
               steps.push(`${next.actorName} 空回合（已死）`);
               passed += 1;
+              await pushStageAfterPass(passedTurn.results[0]);
               continue;
             }
             if (next.control === "player") {
@@ -181,7 +198,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
             if (result === undefined || !result.ok) {
               // 计划被拒：这一回合没有落账，格子也不会勾——记一个空回合把它挪开。
               const fresh = (await readActionOrderOp(db, input.game)).order;
-              await passTurn(
+              const passedTurn = await passTurn(
                 db,
                 input.game,
                 {
@@ -196,6 +213,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
                 `${next.actorName} 回合被拒（${result?.plan === null ? "没有有效计划" : "落账失败"}），记为空回合`,
               );
               passed += 1;
+              await pushStageAfterPass(passedTurn.results[0]);
               continue;
             }
             advanced += 1;

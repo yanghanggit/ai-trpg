@@ -39,6 +39,7 @@ async function renderAndRecord(
       ok: false,
       appearance: null,
       reused: false,
+      notified: false,
       ...(rendered.reason === undefined ? {} : { reason: rendered.reason }),
     };
   }
@@ -51,7 +52,12 @@ async function renderAndRecord(
     reused: rendered.reused,
     ...(params.trace === undefined ? {} : { trace: params.trace }),
   });
-  return { ok: true, appearance: written.text, reused: rendered.reused || !written.written };
+  return {
+    ok: true,
+    appearance: written.text,
+    reused: rendered.reused || !written.written,
+    notified: written.notified,
+  };
 }
 
 /** 按状态效果重算外观，并广播这次可见变化；输入没变就什么都不做。 */
@@ -137,11 +143,12 @@ export async function refreshTurnAppearance(
   actorName: string,
   input: { due: boolean; alive: boolean },
   services: LlmServices & { trace?: TraceContext },
-): Promise<{ appearanceError?: string }> {
+): Promise<{ appearanceError?: string; appearanceNotified?: boolean }> {
   if (!input.due || !input.alive) {
     return {};
   }
   let failure: string | undefined;
+  let notified = false;
   try {
     const outcome = await updateAppearance(db, gameRef, actorName, {
       service: services.service,
@@ -150,6 +157,8 @@ export async function refreshTurnAppearance(
     });
     if (!outcome.ok) {
       failure = outcome.reason ?? "未生成外观";
+    } else {
+      notified = outcome.notified;
     }
   } catch (error) {
     failure = describeError(error);
@@ -161,7 +170,10 @@ export async function refreshTurnAppearance(
     status: failure === undefined ? "ok" : "failed",
     ...(failure === undefined ? {} : { detail: { reason: failure } }),
   });
-  return failure === undefined ? {} : { appearanceError: failure };
+  return {
+    ...(failure === undefined ? {} : { appearanceError: failure }),
+    ...(notified ? { appearanceNotified: true } : {}),
+  };
 }
 
 /** 到期效果离开可见集合之后：变了才重算，并广播。 */

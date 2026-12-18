@@ -53,6 +53,12 @@ export type TurnRequest =
 
 export type Reader<T> = () => Promise<T>;
 
+/** 空回合的返回：外观通知到舞台时需要补一次舞台回合。 */
+export type PassOutcome = {
+  needsStage?: boolean;
+  stage?: { id: string; name: string };
+};
+
 /** 一次编排要用到的三件事：读当前顺位、读舞台名单、跑一个回合。 */
 export type AdvancePort = {
   readState: Reader<ActionOrder | null>;
@@ -63,7 +69,7 @@ export type AdvancePort = {
    *
    * 它有自己的作业，但不是一次 `runTurn`，所以单独一个口。
    */
-  runPass: (actors: readonly string[], expectedVersion?: number) => Promise<void>;
+  runPass: (actors: readonly string[], expectedVersion?: number) => Promise<PassOutcome>;
 };
 
 export type AdvanceStepKind = "pass" | "agent" | "stage" | "world";
@@ -155,8 +161,18 @@ async function pushOne(
   next: NextActor,
 ): Promise<{ steps: AdvanceStepKind[]; notices: JobNotice[] }> {
   if (!next.alive) {
-    await port.runPass([next.actorName], order.gameVersion);
-    return { steps: ["pass"], notices: [] };
+    const passed = await port.runPass([next.actorName], order.gameVersion);
+    const steps: AdvanceStepKind[] = ["pass"];
+    const notices: JobNotice[] = [];
+    if (passed.needsStage === true) {
+      const express = passed.stage ?? stageOfActor(await port.readStageMap(), next.actorId);
+      if (express !== undefined) {
+        const stageJob = await port.runTurn(await stageTurnOf(port, express));
+        notices.push(...jobNoticesOf(stageJob));
+        steps.push("stage");
+      }
+    }
+    return { steps, notices };
   }
 
   // 出处要在回合之前读：move 当场换舞台，事后读到的就是到达地。

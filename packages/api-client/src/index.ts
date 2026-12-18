@@ -21,6 +21,7 @@ export {
   advanceEach,
   expressStageOf,
   needsStageOf,
+  type PassOutcome,
   type PlayerAction,
   type PlayerTurn,
   type Reader,

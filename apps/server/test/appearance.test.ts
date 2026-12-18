@@ -34,6 +34,7 @@ import {
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { playerTurn } from "./player-turn";
 import { expectSignatureInvariants } from "./signature-invariants";
+import { silentService } from "./silent-service";
 import { allowAllDialogue } from "./test-dialogue-judge";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -191,6 +192,8 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     );
 
     expect(result.ok).toBe(true);
+    // 外观变化通知到舞台：这个回合要求补一次舞台回合。
+    expect(result.needsStage).toBe(true);
     expect(service.calls).toBe(1);
     expect(service.observation).toContain("人类:");
     // 战役设定在 actor 的宪法里，任务输入不重复下发。
@@ -347,17 +350,15 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     await takeActorControl(handle.db, created.game.slug, "奥德里克");
     const service = new AppearanceService("不应被调用。");
 
-    expect(
-      (
-        await submitPlayerAction(
-          handle.db,
-          created.game.slug,
-          "奥德里克",
-          { actions: [{ kind: "equip", item: "胸口的铁泵" }] },
-          { service, inferenceService: service },
-        )
-      ).ok,
-    ).toBe(true);
+    const hiddenEquip = await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "奥德里克",
+      { actions: [{ kind: "equip", item: "胸口的铁泵" }] },
+      { service, inferenceService: service },
+    );
+    expect(hiddenEquip.ok).toBe(true);
+    expect(hiddenEquip.needsStage).toBe(false);
     expect(service.calls).toBe(0);
     expect(service.observation).toBe("");
 
@@ -374,18 +375,16 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       buildAppearanceFormula(actor, { kind: "effects" }).worn.map(({ name }) => name),
     ).not.toContain("胸口的铁泵");
 
-    // 卸下也一样：从头到尾没有外观推理。
-    expect(
-      (
-        await submitPlayerAction(
-          handle.db,
-          created.game.slug,
-          "奥德里克",
-          { actions: [{ kind: "unequip", slot: "accessory" }] },
-          { service, inferenceService: service },
-        )
-      ).ok,
-    ).toBe(true);
+    // 卸下也一样：从头到尾没有外观推理，也不要求舞台回合。
+    const hiddenUnequip = await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "奥德里克",
+      { actions: [{ kind: "unequip", slot: "accessory" }] },
+      { service, inferenceService: service },
+    );
+    expect(hiddenUnequip.ok).toBe(true);
+    expect(hiddenUnequip.needsStage).toBe(false);
     expect(service.calls).toBe(0);
   });
 
@@ -694,13 +693,16 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     await takeActorControl(handle.db, created.game.slug, "奥德里克");
     await setActorConcealed(handle.db, odric.id, true, new Date());
     const service = new AppearanceService("裹尸布裹得更紧，看不见脸。");
-    await submitPlayerAction(
+    const result = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "奥德里克",
       { actions: [{ kind: "unequip", slot: "armor" }] },
       { service, inferenceService: service },
     );
+    expect(result.ok).toBe(true);
+    // 隐匿只跳过广播，舞台记忆照写，所以仍要求舞台回合。
+    expect(result.needsStage).toBe(true);
 
     const after = await getGameState(handle.db, created.game.slug);
     expect(after.messages.some((message) => message.kind === "appearance")).toBe(false);
@@ -955,12 +957,16 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
 
     // 空回合把最后一格走完，效果到期：集合变了，重算一次并广播。
     const firstOrder = await createActionOrderOp(handle.db, created.game.slug);
-    await passTurn(
+    const firstPass = await passTurn(
       handle.db,
       created.game.slug,
       { actors: ["奥德里克"] },
       { inferenceService: service },
     );
+    expect(firstPass.results[0]).toMatchObject({
+      needsStage: true,
+      stage: { name: "墓园" },
+    });
     expect(service.calls).toBe(2);
     expect(service.observation).not.toContain("淋湿");
 
@@ -973,12 +979,13 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     // 集合没再变：新开一条顺位再记一次空回合，不重算、也不再广播。
     await completeActionOrderOp(handle.db, created.game.slug, firstOrder.order.id);
     await createActionOrderOp(handle.db, created.game.slug);
-    await passTurn(
+    const secondPass = await passTurn(
       handle.db,
       created.game.slug,
       { actors: ["奥德里克"] },
       { inferenceService: service },
     );
+    expect(secondPass.results[0]?.needsStage).toBe(false);
     expect(service.calls).toBe(2);
     const after = await listGameMessages(handle.db, created.game.id);
     expect(after.filter((message) => message.kind === "appearance")).toHaveLength(1);
@@ -998,6 +1005,8 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
       { service, inferenceService: service, judge: allowAllDialogue },
     );
     expect(result.ok).toBe(true);
+    // announce 本身已要求舞台回合；外观通知不再把它变成两次。
+    expect(result.needsStage).toBe(true);
     expect(service.calls).toBe(1);
     expect(service.observation).not.toContain("淋湿");
 
@@ -1006,5 +1015,51 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     expect(keeper.appearance.text).toBe("披着旧衬衣，靴口是干的。");
     const messages = await listGameMessages(handle.db, created.game.id);
     expect(messages.filter((message) => message.kind === "appearance")).toHaveLength(1);
+  });
+
+  it("外观未变或渲染失败时不通知舞台，也不要求舞台回合", async () => {
+    // 文本逐字相同：写记录但不通知。
+    const unchangedGame = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "外观未变不触发舞台局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    const before = await getGameState(handle.db, unchangedGame.game.slug);
+    const odric = before.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克");
+    if (!odric) {
+      throw new Error("缺少奥德里克");
+    }
+    await takeActorControl(handle.db, unchangedGame.game.slug, "奥德里克");
+    const same = new AppearanceService(odric.appearance.text);
+    const unchanged = await submitPlayerAction(
+      handle.db,
+      unchangedGame.game.slug,
+      "奥德里克",
+      { actions: [{ kind: "unequip", slot: "armor" }] },
+      { service: same, inferenceService: same },
+    );
+    expect(unchanged.ok).toBe(true);
+    expect(same.calls).toBe(1);
+    expect(unchanged.needsStage).toBe(false);
+
+    // 渲染失败：留下缺口，不通知舞台。
+    const failedGame = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "外观失败不触发舞台局",
+      world: BELL_MONASTERY_WORLD,
+    });
+    await takeActorControl(handle.db, failedGame.game.slug, "奥德里克");
+    const failed = await submitPlayerAction(
+      handle.db,
+      failedGame.game.slug,
+      "奥德里克",
+      { actions: [{ kind: "unequip", slot: "armor" }] },
+      { service: silentService, inferenceService: silentService },
+    );
+    expect(failed.ok).toBe(true);
+    expect(failed.appearanceError).toBeTruthy();
+    expect(failed.needsStage).toBe(false);
   });
 });

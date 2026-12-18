@@ -303,13 +303,19 @@ async function runPassTurnJob(
 ): Promise<JobResult> {
   await assertExpectedVersion(deps.db(), payload.gameId, payload.expectedVersion);
   await context.reportProgress("finalizing");
-  await passTurn(
+  const output = await passTurn(
     deps.db(),
     payload.gameId,
     { actors: payload.actorNames },
     { ...deps.services(), deathDispatch: "job" },
   );
-  return { ok: true, actions: [] };
+  const hit = output.results.find((result) => result.needsStage);
+  return {
+    ok: true,
+    actions: [],
+    needsStage: hit !== undefined,
+    ...(hit?.stage === undefined ? {} : { stage: hit.stage }),
+  };
 }
 
 /**

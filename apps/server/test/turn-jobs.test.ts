@@ -17,6 +17,7 @@ import {
   COMPACT_QUEUE,
   CORPSE_QUEUE,
   cancelJob,
+  completeActionOrderOp,
   createActionOrderOp,
   createJobRegistry,
   enqueueActorTurn,
@@ -75,6 +76,28 @@ class NoFinishService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     const toolCalls = [
       { id: "call-1", type: "function" as const, function: { name: "wait", arguments: "{}" } },
+    ];
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "", toolCalls },
+      finishReason: "tool_calls",
+      toolCalls,
+    });
+  }
+}
+
+/** 只提交外观：文本随「淋湿」是否在输入里变化。 */
+class VisibleEffectAppearanceService implements ChatCompletionService {
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    const appearance = request.inputMessage.includes("淋湿")
+      ? "披着旧衬衣，靴口一圈深色。"
+      : "披着旧衬衣，靴口是干的。";
+    const toolCalls = [
+      {
+        id: "call-1",
+        type: "function" as const,
+        function: { name: "submit_appearance", arguments: JSON.stringify({ appearance }) },
+      },
     ];
     return new ChatCompletionResult({
       request,
@@ -535,6 +558,64 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     await expect(enqueuePassTurn(handle.db, game, { actors: names })).rejects.toThrow(
       "已经走过当前顺位",
     );
+  });
+
+  it("空回合作业：外观变化通知到舞台时结果要求补舞台回合", async () => {
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              statusEffects: [
+                {
+                  key: "drenched",
+                  name: "淋湿",
+                  content: "雨还没干。",
+                  appearance: "靴口一圈深色。",
+                  duration: 1,
+                },
+              ],
+            }
+          : actor,
+      ),
+    };
+    const created = await createGameWithoutSeat(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "空回合舞台触发局",
+      world,
+    });
+    const game = created.game.slug;
+    const { order } = await createActionOrderOp(handle.db, game);
+    const keeper = findActorByName(await getGameState(handle.db, game), "守烬人");
+    const service = new VisibleEffectAppearanceService();
+
+    const [job] = await enqueuePassTurn(handle.db, game, { actors: ["守烬人"] });
+    if (job === undefined) {
+      throw new Error("没有入队空回合");
+    }
+    await drain(service);
+    expect(await readJob(handle.db, game, job.jobId)).toMatchObject({
+      status: "succeeded",
+      result: {
+        ok: true,
+        actions: [],
+        needsStage: true,
+        stage: { id: keeper.stage.id, name: keeper.stage.name },
+      },
+    });
+
+    // 效果已到期：第二次空回合没再通知舞台，明确给 false。
+    await completeActionOrderOp(handle.db, game, order.id);
+    await createActionOrderOp(handle.db, game);
+    const [again] = await enqueuePassTurn(handle.db, game, { actors: ["守烬人"] });
+    if (again === undefined) {
+      throw new Error("没有入队空回合");
+    }
+    await drain(service);
+    const second = await readJob(handle.db, game, again.jobId);
+    expect(second).toMatchObject({ status: "succeeded", result: { ok: true, needsStage: false } });
+    expect(second?.result?.stage).toBeUndefined();
   });
 
   it("空回合入队前校验顺位，执行时同样校验 expectedVersion", async () => {

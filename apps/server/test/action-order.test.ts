@@ -405,7 +405,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     const lead = firstSlot(order);
 
     expect(await passTurn(handle.db, game, { actors: [lead.actorName] })).toEqual({
-      results: [{ actorName: lead.actorName, counted: true }],
+      results: [{ actorName: lead.actorName, counted: true, needsStage: false }],
     });
 
     const after = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;

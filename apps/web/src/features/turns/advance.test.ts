@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ActionOrder } from "../action-order/useActionOrder";
-import { type AdvancePort, advanceAfterPlayer, advanceEach, stageOfActor } from "./advance";
+import {
+  type AdvancePort,
+  advanceAfterPlayer,
+  advanceEach,
+  type PassOutcome,
+  stageOfActor,
+} from "./advance";
 import type { TurnRequest } from "./api";
 import { type Job, JobFailure } from "./turnJob";
 
@@ -91,6 +97,8 @@ function makePort(script: {
   needsStage?: boolean;
   /** 结果指定的表达舞台：缺省由编排按出处推。 */
   expressStage?: { id: string; name: string };
+  /** 空回合的返回：缺省不需要补舞台回合。 */
+  passOutcome?: PassOutcome;
 }) {
   const requests: TurnRequest[] = [];
   const passes: { actors: string[]; expectedVersion?: number }[] = [];
@@ -128,6 +136,7 @@ function makePort(script: {
         actors: [...actors],
         ...(expectedVersion === undefined ? {} : { expectedVersion }),
       });
+      return script.passOutcome ?? {};
     },
   };
   return port;
@@ -202,6 +211,21 @@ describe("advanceEach", () => {
     expect(port.passes).toEqual([{ actors: ["戈特"], expectedVersion: 3 }]);
     // 不跑模型、不推舞台：死者没有动作可编。
     expect(port.requests).toEqual([]);
+  });
+
+  it("空回合外观通知到舞台：补一次舞台回合，指定舞台优先", async () => {
+    const dead = slot("戈特", { alive: false });
+    const first = order([dead, slot("温娜")]);
+    const after = order([slot("戈特", { alive: false, acted: true, empty: true }), slot("温娜")]);
+    const port = makePort({
+      states: [first, first, first, after],
+      stages: [stage("炉厅", ["戈特", "温娜"])],
+      passOutcome: { needsStage: true, stage: { id: "stage-炉厅", name: "炉厅" } },
+    });
+    expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["pass", "stage"] });
+    expect(port.requests).toEqual([
+      { kind: "stage", stage: "stage-炉厅", stageName: "炉厅", expectedVersion: 3 },
+    ]);
   });
 
   it("轮到玩家就跳过，把决定交回界面", async () => {
@@ -331,7 +355,7 @@ describe("advanceEach", () => {
         }
         return { jobId: "job-1" } as Job;
       },
-      runPass: async () => undefined,
+      runPass: async () => ({}),
     };
 
     expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["agent"] });

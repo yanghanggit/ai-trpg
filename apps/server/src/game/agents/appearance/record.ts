@@ -40,7 +40,7 @@ export type AppearanceSnapshot = {
 export async function writeAppearanceSnapshot(
   db: Database,
   write: AppearanceSnapshot,
-): Promise<{ text: string; written: boolean }> {
+): Promise<{ text: string; written: boolean; notified: boolean }> {
   const { subject, text, notify, reused, trace, key, rendererId } = write;
   const { state, actor, stage } = subject;
   const { styleHash, form, worn, effects, visibleState, task: inputMessage } = subject.input;
@@ -71,7 +71,7 @@ export async function writeAppearanceSnapshot(
     }
     const previous = await currentAppearance(tx, actor.signature.id);
     if (previous?.key === key && previous.text === text) {
-      return { text: previous.text, written: false };
+      return { text: previous.text, written: false, notified: false };
     }
     await recordAppearance(tx, {
       gameId: state.game.id,
@@ -82,7 +82,8 @@ export async function writeAppearanceSnapshot(
       input,
       now,
     });
-    if (notify && text !== previous?.text) {
+    const notified = notify && text !== previous?.text;
+    if (notified) {
       // 舞台全知：隐匿只跳过下面的广播。
       await appendStageMemory(
         tx,
@@ -121,6 +122,6 @@ export async function writeAppearanceSnapshot(
       }
     }
     await bumpGameVersion(tx, state.game.id, now);
-    return { text, written: true };
+    return { text, written: true, notified };
   });
 }

@@ -10,7 +10,7 @@ import { gameOption, optionalOption } from "../../args";
 import { note } from "../../io";
 import { ApiFailure } from "../client";
 import { addApiCommand } from "../command";
-import { runJob, runPassTurn } from "../jobs";
+import { type Job, runJob, runPassTurn } from "../jobs";
 
 type Slot = {
   actorId: string;
@@ -178,6 +178,19 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         }
       };
 
+      /** 空回合之后若外观变化通知到舞台，补一次舞台回合。 */
+      const pushStageAfterPass = async (jobs: readonly Job[]) => {
+        const hit = jobs.find((job) => job.result?.needsStage === true);
+        const stageRef = hit?.result?.stage;
+        if (stageRef === undefined) {
+          return;
+        }
+        const staged = await runTurn("/turns/stage", { stage: stageRef.id });
+        if (staged.failure !== null) {
+          note(`  ${stageRef.name}: stage 回合失败（${staged.failure}），继续`);
+        }
+      };
+
       /** 一个槽位：死者记空回合，玩家席位停下不代交，其余跑 agent 循环；回合失败后补空回合是开发期兜底。 */
       const stepOne = async (
         order: Order,
@@ -194,8 +207,14 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
           return { advanced: false, passed: false };
         }
         if (!next.alive) {
-          await runPassTurn(client, input.game, [next.actorName], order.gameVersion);
+          const passJobs = await runPassTurn(
+            client,
+            input.game,
+            [next.actorName],
+            order.gameVersion,
+          );
           note(`  ${where}: ${next.actorName} 空回合（已死）`);
+          await pushStageAfterPass(passJobs);
           return { advanced: false, passed: true };
         }
         if (next.control === "player") {
@@ -210,7 +229,13 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         if (outcome.failure !== null) {
           note(`  ${where}: 回合失败（${outcome.failure}），记为这一位空回合`);
           const fresh = await readOrder();
-          await runPassTurn(client, input.game, [next.actorName], fresh?.gameVersion);
+          const passJobs = await runPassTurn(
+            client,
+            input.game,
+            [next.actorName],
+            fresh?.gameVersion,
+          );
+          await pushStageAfterPass(passJobs);
           return { advanced: false, passed: true };
         }
         // 结果没指定表达舞台时推他动手时所在的那一处，所以名单在回合之前读。

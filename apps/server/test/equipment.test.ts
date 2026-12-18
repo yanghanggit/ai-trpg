@@ -692,6 +692,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       inferenceService: service,
     });
     expect(submitted.ok).toBe(true);
+    expect(submitted.needsStage).toBe(true);
     // 玩家路径没有规划 loop，只有这一次外观 loop。
     expect(service.calls).toBe(1);
     expect(service.input).toContain("人类:");

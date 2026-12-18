@@ -391,15 +391,19 @@ export async function submitPlayerAction(
       services,
       trace,
     });
+    const appearance = await applyTurnAppearance(
+      db,
+      result.state,
+      actor.name,
+      result.appearanceDue === true || settled.effectsChangedAppearance,
+      services,
+    );
     return {
       ...actorTurnOutput(result),
-      ...(await applyTurnAppearance(
-        db,
-        result.state,
-        actor.name,
-        result.appearanceDue === true || settled.effectsChangedAppearance,
-        services,
-      )),
+      ...(appearance.appearanceError === undefined
+        ? {}
+        : { appearanceError: appearance.appearanceError }),
+      needsStage: result.needsStage || appearance.appearanceNotified === true,
       ...(await settleTurnDeaths(db, state.game.id, actor, result, services, trace)),
     };
   } finally {
@@ -525,7 +529,7 @@ async function applyTurnAppearance(
   actorName: string,
   due: boolean,
   services: TurnServices,
-): Promise<{ appearanceError?: string }> {
+): Promise<{ appearanceError?: string; appearanceNotified?: boolean }> {
   const { actor } = findActorByName(state, actorName);
   return refreshTurnAppearance(
     db,
@@ -711,15 +715,19 @@ export async function advanceAgentTurns(
           services,
           trace,
         });
+        const appearance = await applyTurnAppearance(
+          db,
+          result.state,
+          actor.name,
+          result.appearanceDue === true || settled.effectsChangedAppearance,
+          services,
+        );
         results.push({
           ...actorTurnOutput(result),
-          ...(await applyTurnAppearance(
-            db,
-            result.state,
-            actor.name,
-            result.appearanceDue === true || settled.effectsChangedAppearance,
-            services,
-          )),
+          ...(appearance.appearanceError === undefined
+            ? {}
+            : { appearanceError: appearance.appearanceError }),
+          needsStage: result.needsStage || appearance.appearanceNotified === true,
           ...(await settleTurnDeaths(db, game.id, actor, result, services, trace)),
         });
         if (order !== null) {
@@ -767,6 +775,15 @@ export async function assertPassableTargets(
   }
 }
 
+export type PassTurnResult = {
+  actorName: string;
+  counted: boolean;
+  /** 是否需要补一次舞台回合（外观变化通知到舞台）。 */
+  needsStage: boolean;
+  /** 需要舞台回合时表达的那一处。 */
+  stage?: { id: string; name: string };
+};
+
 /**
  * 空回合：这一回合过去了，但没有动作落账，账上仍然留一笔。
  *
@@ -778,18 +795,21 @@ export async function passTurn(
   gameRef: string,
   input: PassTurnInput,
   options: PassTurnOptions = {},
-): Promise<{ results: { actorName: string; counted: boolean }[] }> {
+): Promise<{ results: PassTurnResult[] }> {
   await assertExpectedVersion(db, gameRef, input.expectedVersion);
   const state = await getGameStateSlice(db, gameRef);
   if (state.game.status !== "active") {
     throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
   }
-  const actors = [...new Set(input.actors)].map((name) => findActorByName(state, name).actor);
-  await assertPassableTargets(db, state.game.id, actors);
-  const results: { actorName: string; counted: boolean }[] = [];
-  for (const actor of actors) {
+  const resolved = [...new Set(input.actors)].map((name) => findActorByName(state, name));
+  await assertPassableTargets(
+    db,
+    state.game.id,
+    resolved.map(({ actor }) => actor),
+  );
+  const results: PassTurnResult[] = [];
+  for (const { actor, stage } of resolved) {
     const counted = await recordPassTurnInOrder(db, state.game.id, actor);
-    results.push({ actorName: actor.name, counted });
     // 空回合也过去了：状态效果按时长结算；死亡 actor 由 tick 自己跳过。
     // 结算与可能要跑的外观重算共用一个回合轨迹。
     const trace = createTurnTrace({ game: state.game, turnKind: "actor" });
@@ -817,11 +837,13 @@ export async function passTurn(
         // 没有推理服务也不入队：只宣布，不开收尾任务行。
         await declareDeathsAfterAction(db, state.game.id, trigger, { ...base, openTasks: false });
       }
+      results.push({ actorName: actor.name, counted, needsStage: false });
       continue;
     }
     // 效果可能在这个空回合里到期：看得见的东西少了，就要重算并广播。
+    let notified = false;
     if (settled.status !== undefined && options.inferenceService !== undefined) {
-      await refreshAppearanceAfterEffects(
+      const outcome = await refreshAppearanceAfterEffects(
         db,
         state.game.slug,
         actor.name,
@@ -832,7 +854,14 @@ export async function passTurn(
           trace,
         },
       );
+      notified = outcome?.notified === true;
     }
+    results.push({
+      actorName: actor.name,
+      counted,
+      needsStage: notified,
+      ...(notified ? { stage: { id: stage.id, name: stage.name } } : {}),
+    });
   }
   return { results };
 }

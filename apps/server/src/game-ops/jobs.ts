@@ -30,7 +30,7 @@ export type JobResult = {
   messageCursor?: number;
   /** 这一回合实际落账的动作种类，供调用方核对。 */
   actions?: string[];
-  /** actor / player 回合之后是否还需要补一个舞台回合；其他作业层不填。 */
+  /** 回合（含空回合）之后是否还需要补一个舞台回合；其他作业层不填。 */
   needsStage?: boolean;
   /** 需要舞台回合时推哪一处；省略为出处。 */
   stage?: { id: string; name: string };
