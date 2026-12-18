@@ -1,8 +1,8 @@
 /** 当前 embedding 模型的固定输出维度；数据库列与 provider 必须一致。 */
-export const EMBEDDING_DIMENSIONS = 384;
+export const EMBEDDING_DIMENSIONS = 1024;
 
-/** 默认多语言句子嵌入模型；与中文知识库检索共用一套向量空间。 */
-export const DEFAULT_EMBEDDING_MODEL = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
+/** 默认多语言检索模型。 */
+export const DEFAULT_EMBEDDING_MODEL = "Xenova/multilingual-e5-large";
 
 export type EmbeddingDtype = "fp32" | "fp16" | "q8" | "q4";
 
@@ -17,5 +17,9 @@ export const DEFAULT_EMBEDDING_BATCH_SIZE = 32;
 export const DEFAULT_EMBEDDING_CONCURRENCY = 1;
 
 export const DEFAULT_EMBEDDING_POOLING: EmbeddingPooling = "mean";
+
+/** E5 检索模型要求查询与文档分别加前缀。 */
+export const DEFAULT_EMBEDDING_QUERY_PREFIX = "query: ";
+export const DEFAULT_EMBEDDING_DOCUMENT_PREFIX = "passage: ";
 
 export const DEFAULT_EMBEDDING_SERVICE_TIMEOUT_MS = 60_000;

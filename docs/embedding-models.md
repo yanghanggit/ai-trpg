@@ -1,6 +1,6 @@
 # Embedding 模型与 provider
 
-embedding 把文本映射成可检索的向量，是[世界知识检索](rag.md)的底座。模型由本机独立服务进程 `apps/embedding` 承载，对主进程暴露 OpenAI 风格的 embedding 接口；协议与 HTTP 客户端归 `@ai-trpg/embedding`。换模型或精度只改配置，不动回合、检索与入库流程。
+embedding 把文本映射成可检索的向量，是[世界知识检索](rag.md)的底座。模型由本机独立服务进程 `apps/embedding` 承载，对主进程暴露 OpenAI 风格的 embedding 接口；协议与 HTTP 客户端归 `@ai-trpg/embedding`。换同维度模型或精度只改服务配置，不动回合、检索与入库流程。
 
 ## 选型判据
 
@@ -16,16 +16,16 @@ embedding 把文本映射成可检索的向量，是[世界知识检索](rag.md)
 
 | 档位 | 代表模型 | 特点 | 适配代价 |
 | --- | --- | --- | --- |
-| 当前档 | `paraphrase-multilingual-MiniLM-L12-v2` | 384 维，约 50 语言，512 token，mean pooling；轻、快，中文可用但非专精 | 无 |
+| 当前档 | `multilingual-e5-large` | 1024 维，多语言通用重档，512 token，mean pooling，需 `query:` / `passage:` 前缀；q8 常驻约 2.2GB | 无 |
+| 轻量备选 | `paraphrase-multilingual-MiniLM-L12-v2` | 384 维，约 50 语言，512 token，mean pooling；轻、快，中文可用但非专精 | 迁移向量列 |
 | 中文加强 | `bge-large-zh-v1.5` | 1024 维，中文强，512 token | 迁移向量列；CLS pooling 与检索指令前缀；常驻内存 GB 级 |
 | 多语言长文 | `bge-m3` | 1024 维，100+ 语言，8192 token，另有稀疏/多向量能力 | 迁移向量列；池化适配；常驻内存 GB 级以上 |
-| 多语言通用重档 | `multilingual-e5-large` | 1024 维，多语言质量更高 | 迁移向量列；`query:` / `passage:` 前缀 |
 
 以上均有 ONNX/Transformers.js 版本可离线放置；动手前先核对模型仓库的量化文件与池化方式。池化方式与查询/文档前缀由服务配置。
 
 ## 何时再评估
 
-- 知识库规模变大，或 `rag:eval` 出现中文漏检；
+- 知识库规模变大，或 `rag:eval` 出现漏检；
 - 部署机器内存放不下当前模型；
 - 出现长文档、跨语言检索需求。
 

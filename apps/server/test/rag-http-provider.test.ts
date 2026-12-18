@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { HttpEmbeddingProvider } from "@ai-trpg/embedding";
+import { EMBEDDING_DIMENSIONS, HttpEmbeddingProvider } from "@ai-trpg/embedding";
 import { afterEach, describe, expect, it } from "vitest";
 
 const servers: Server[] = [];
@@ -41,7 +41,7 @@ afterEach(async () => {
 });
 
 function vector(seed: number): number[] {
-  return Array.from({ length: 384 }, (_, index) => (index === 0 ? seed : 0.01));
+  return Array.from({ length: EMBEDDING_DIMENSIONS }, (_, index) => (index === 0 ? seed : 0.01));
 }
 
 describe("HttpEmbeddingProvider", () => {
@@ -62,7 +62,7 @@ describe("HttpEmbeddingProvider", () => {
     const provider = new HttpEmbeddingProvider({
       baseUrl,
       model: "test-model",
-      dimensions: 384,
+      dimensions: EMBEDDING_DIMENSIONS,
     });
 
     const embeddings = await provider.embedDocuments([" 甲 ", "乙"]);
@@ -82,7 +82,7 @@ describe("HttpEmbeddingProvider", () => {
 
     const embedding = await provider.embedQuery("铜钟");
     expect(requests).toEqual([{ model: "test-model", input: "铜钟", inputType: "query" }]);
-    expect(embedding).toHaveLength(384);
+    expect(embedding).toHaveLength(EMBEDDING_DIMENSIONS);
   });
 
   it("returns an empty result without calling the service", async () => {

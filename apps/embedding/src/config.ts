@@ -3,9 +3,11 @@ import { fileURLToPath } from "node:url";
 import {
   DEFAULT_EMBEDDING_BATCH_SIZE,
   DEFAULT_EMBEDDING_CONCURRENCY,
+  DEFAULT_EMBEDDING_DOCUMENT_PREFIX,
   DEFAULT_EMBEDDING_DTYPE,
   DEFAULT_EMBEDDING_MODEL,
   DEFAULT_EMBEDDING_POOLING,
+  DEFAULT_EMBEDDING_QUERY_PREFIX,
   EMBEDDING_DIMENSIONS,
   type EmbeddingDtype,
   type EmbeddingPooling,
@@ -81,8 +83,8 @@ export function loadEmbeddingServiceConfig(
       "EMBEDDING_CONCURRENCY",
     ),
     pooling: readPooling(env.EMBEDDING_POOLING),
-    queryPrefix: env.EMBEDDING_QUERY_PREFIX ?? "",
-    documentPrefix: env.EMBEDDING_DOCUMENT_PREFIX ?? "",
+    queryPrefix: env.EMBEDDING_QUERY_PREFIX ?? DEFAULT_EMBEDDING_QUERY_PREFIX,
+    documentPrefix: env.EMBEDDING_DOCUMENT_PREFIX ?? DEFAULT_EMBEDDING_DOCUMENT_PREFIX,
     dimensions: EMBEDDING_DIMENSIONS,
   };
 }

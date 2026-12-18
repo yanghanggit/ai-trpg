@@ -3356,7 +3356,7 @@
         },
         "embedding": {
           "name": "embedding",
-          "type": "vector(384)",
+          "type": "vector(1024)",
           "primaryKey": false,
           "notNull": true
         },

@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:run": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "download:model": "tsx scripts/download-model.ts"
   },
   "dependencies": {
     "@ai-trpg/embedding": "workspace:*",

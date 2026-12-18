@@ -336,7 +336,7 @@ CREATE TABLE "vector_documents" (
 	"content_hash" text NOT NULL,
 	"access" text[] DEFAULT '{}'::text[] NOT NULL,
 	"metadata" jsonb DEFAULT '{}'::jsonb NOT NULL,
-	"embedding" vector(384) NOT NULL,
+	"embedding" vector(1024) NOT NULL,
 	"embedding_model" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL

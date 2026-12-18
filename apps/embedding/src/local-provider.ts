@@ -4,9 +4,11 @@ import {
   assertVector,
   DEFAULT_EMBEDDING_BATCH_SIZE,
   DEFAULT_EMBEDDING_CONCURRENCY,
+  DEFAULT_EMBEDDING_DOCUMENT_PREFIX,
   DEFAULT_EMBEDDING_DTYPE,
   DEFAULT_EMBEDDING_MODEL,
   DEFAULT_EMBEDDING_POOLING,
+  DEFAULT_EMBEDDING_QUERY_PREFIX,
   EMBEDDING_DIMENSIONS,
   type EmbeddingDtype,
   type EmbeddingPooling,
@@ -59,6 +61,12 @@ const MODEL_FILE_BY_DTYPE: Record<EmbeddingDtype, string> = {
   q4: "onnx/model_q4.onnx",
 };
 
+const MODEL_METADATA_FILES = ["config.json", "tokenizer.json", "tokenizer_config.json"] as const;
+
+export function requiredLocalModelFiles(dtype: EmbeddingDtype): string[] {
+  return [...MODEL_METADATA_FILES, MODEL_FILE_BY_DTYPE[dtype]];
+}
+
 /** 只认本地缓存：模型文件缺失直接报错，不联网下载。 */
 export function assertLocalEmbeddingModel(options: {
   model: string;
@@ -66,13 +74,9 @@ export function assertLocalEmbeddingModel(options: {
   cacheDir: string;
 }): void {
   const dir = resolve(options.cacheDir, options.model);
-  const required = [
-    "config.json",
-    "tokenizer.json",
-    "tokenizer_config.json",
-    MODEL_FILE_BY_DTYPE[options.dtype],
-  ];
-  const missing = required.filter((file) => !existsSync(resolve(dir, file)));
+  const missing = requiredLocalModelFiles(options.dtype).filter(
+    (file) => !existsSync(resolve(dir, file)),
+  );
   if (missing.length > 0) {
     throw new Error(
       `本地缺少 embedding 模型文件（不联网下载）：${missing.map((file) => resolve(dir, file)).join("，")}`,
@@ -112,8 +116,8 @@ export class LocalEmbeddingProvider implements EmbeddingProvider {
     this.cacheDir = resolve(options.cacheDir ?? DEFAULT_EMBEDDING_CACHE_DIR);
     this.batchSize = options.batchSize ?? DEFAULT_EMBEDDING_BATCH_SIZE;
     this.pooling = options.pooling ?? DEFAULT_EMBEDDING_POOLING;
-    this.queryPrefix = options.queryPrefix ?? "";
-    this.documentPrefix = options.documentPrefix ?? "";
+    this.queryPrefix = options.queryPrefix ?? DEFAULT_EMBEDDING_QUERY_PREFIX;
+    this.documentPrefix = options.documentPrefix ?? DEFAULT_EMBEDDING_DOCUMENT_PREFIX;
     if (!Number.isInteger(this.batchSize) || this.batchSize < 1) {
       throw new Error(`EMBEDDING_BATCH_SIZE 必须是正整数，当前为 ${this.batchSize}`);
     }

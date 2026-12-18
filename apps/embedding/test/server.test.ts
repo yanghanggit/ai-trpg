@@ -1,4 +1,5 @@
 import type { AddressInfo } from "node:net";
+import { EMBEDDING_DIMENSIONS } from "@ai-trpg/embedding";
 import { afterEach, describe, expect, it } from "vitest";
 import { createEmbeddingServer, type EmbeddingServerProvider } from "../src/server";
 
@@ -6,14 +7,14 @@ const servers: ReturnType<typeof createEmbeddingServer>[] = [];
 
 function fakeProvider(calls?: { inputType: string; input: unknown }[]): EmbeddingServerProvider {
   const vector = (value: number) => {
-    const result = Array.from({ length: 384 }, () => 0);
+    const result = Array.from({ length: EMBEDDING_DIMENSIONS }, () => 0);
     result[0] = value;
     return result;
   };
   return {
     model: "test-model",
     dtype: "q8",
-    dimensions: 384,
+    dimensions: EMBEDDING_DIMENSIONS,
     async embedDocuments(texts) {
       calls?.push({ inputType: "document", input: texts });
       return texts.map((_, index) => vector(index + 1));
@@ -55,7 +56,7 @@ describe("embedding service server", () => {
       ok: true,
       model: "test-model",
       dtype: "q8",
-      dimensions: 384,
+      dimensions: EMBEDDING_DIMENSIONS,
     });
   });
 
