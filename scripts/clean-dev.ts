@@ -37,8 +37,8 @@ const TARGETS: readonly Target[] = [
   { name: "images", path: "images", description: "生成的图片资产" },
   {
     name: "cache",
-    path: "apps/server/.cache",
-    description: "Transformers.js 模型缓存（会重新下载）",
+    path: "apps/embedding/.cache",
+    description: "Transformers.js 模型缓存（删除后需重新放好模型文件）",
   },
 ];
 

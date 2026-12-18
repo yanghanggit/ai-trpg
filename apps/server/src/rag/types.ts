@@ -1,13 +1,8 @@
+export type { EmbeddingProvider } from "@ai-trpg/embedding";
+
 /** 知识库条目的附加信息；只放可 JSON 序列化的标量。 */
 export type RagMetadata = {
   [key: string]: string | number | boolean | null;
-};
-
-export type EmbeddingProvider = {
-  readonly model: string;
-  readonly dimensions: number;
-  embedDocuments(texts: readonly string[]): Promise<number[][]>;
-  embedQuery(text: string): Promise<number[]>;
 };
 
 /** 知识访问标签：任一命中即可读；空表示人人可知。 */

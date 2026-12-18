@@ -4,10 +4,10 @@ import { runMigrations } from "../src/db/migrate";
 import {
   countCollection,
   deleteCollection,
+  HttpEmbeddingProvider,
   indexKnowledgeBase,
   knowledgeFacts,
   searchDocuments,
-  TransformersEmbeddingProvider,
 } from "../src/rag";
 
 async function main(): Promise<void> {
@@ -20,7 +20,7 @@ async function main(): Promise<void> {
     throw new Error("内容包没有可检索的知识");
   }
   const collection = `smoke:${Date.now()}`;
-  const provider = new TransformersEmbeddingProvider();
+  const provider = new HttpEmbeddingProvider();
   const { db, pool } = openDatabase("TEST_DATABASE_URL");
   try {
     await runMigrations(db);

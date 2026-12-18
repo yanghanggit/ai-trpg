@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const sharedFile = "packages/shared/src/index.ts";
 
 const sharedSource = readFileSync(path.join(root, sharedFile), "utf8");
-const expectedPorts = ["SERVER", "WEB", "MOCK", "ADMIN"];
+const expectedPorts = ["SERVER", "WEB", "MOCK", "ADMIN", "EMBEDDING"];
 const ports = [...sharedSource.matchAll(/DEFAULT_(\w+)_PORT\s*=\s*(\d+)/g)];
 const values = ports.map((match) => match[2]);
 const names = ports.map((match) => match[1]);
@@ -21,7 +21,7 @@ if (
   new Set(values).size !== expectedPorts.length ||
   expectedPorts.some((name) => !names.includes(name))
 ) {
-  console.error(`❌ ${sharedFile} 需要 ${expectedPorts.join(" / ")} 四个不同的默认端口`);
+  console.error(`❌ ${sharedFile} 需要 ${expectedPorts.join(" / ")} 五个不同的默认端口`);
   process.exit(1);
 }
 

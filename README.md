@@ -78,13 +78,14 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 
 ### 启动开发服务
 
-| 命令              | 说明                                                   |
-| ----------------- | ------------------------------------------------------ |
-| `pnpm dev`        | 生成契约后并行启动服务端、客户端与管理后台             |
-| `pnpm dev:server` | 只启动服务端                                           |
-| `pnpm dev:web`    | 只启动客户端                                           |
-| `pnpm dev:admin`  | 只启动管理后台（独立端口，只监听本机）                 |
-| `pnpm dev:mock`   | 只启动页面目录（mock，独立端口）；不需要服务端与数据库 |
+| 命令                   | 说明                                                       |
+| ---------------------- | ---------------------------------------------------------- |
+| `pnpm dev`             | 生成契约后并行启动服务端、embedding 服务、客户端与管理后台 |
+| `pnpm dev:server`      | 只启动服务端                                               |
+| `pnpm embedding:serve` | 只启动本机 embedding 服务（只监听回环）                    |
+| `pnpm dev:web`         | 只启动客户端                                               |
+| `pnpm dev:admin`       | 只启动管理后台（独立端口，只监听本机）                     |
+| `pnpm dev:mock`        | 只启动页面目录（mock，独立端口）；不需要服务端与数据库     |
 
 ### 校验与构建
 
@@ -94,7 +95,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 | `pnpm typecheck:fast` | 跳过契约生成直接跑 tsc；只在改的是实现而不是契约时用          |
 | `pnpm lint`           | Biome + 端口 / mock / 客户端范围守卫 + Markdown 检查          |
 | `pnpm format`         | Biome + Markdown 格式化                                       |
-| `pnpm build`          | 生产构建（服务端 + Web + 管理后台）                           |
+| `pnpm build`          | 生产构建（embedding 服务 + 服务端 + Web + 管理后台）          |
 | `pnpm verify`         | install → 契约 → typecheck → lint → 测试 → 构建（不启动服务） |
 | `pnpm pipeline`       | `verify` 通过后直接进入 `pnpm dev`                            |
 
@@ -102,7 +103,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 
 | 命令                  | 说明                                                         |
 | --------------------- | ------------------------------------------------------------ |
-| `pnpm test:run`       | 单次运行全部测试（服务端 + Web + 管理后台）                  |
+| `pnpm test:run`       | 单次运行全部测试（embedding 服务 + 服务端 + Web + 管理后台） |
 | `pnpm test:unit`      | 只跑不碰数据库的用例；没有数据库也能跑完                     |
 | `pnpm test:db`        | 只跑依赖 `TEST_DATABASE_URL` 的用例                          |
 | `pnpm test:changed`   | 只跑被改动文件波及的用例                                     |
@@ -147,6 +148,8 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 **图像生成**：`pnpm image` 是独立 CLI，不启动服务端或数据库。stdout 只放结果：默认人类可读摘要，加 `--json` 输出稳定结构供 agent 消费；失败时 stdout 为空，错误以 `{ ok: false, error }` 写到 stderr（与日志同级）。退出码 0 成功、1 失败。生成物默认进 `images/` 并写 meta；`--out` / `--no-meta` 只写图片字节、不写 meta，也不进 `list`，用于示意图这类不需要溯源的出图。设计与边界见 `docs/image-generation.md`，子命令与参数以 `--help` 为准。开发期 web dev server 把仓库根 `images/` 只读挂在 `/images/*`（含 `.meta`），方便页面直接看图；产物不含这段，生产存储另行规划。
 
 **后台作业**：`pnpm job` 查看队列，`pnpm job:worker` 消费作业；HTTP 接入前都是独立工具，设计与边界见 `docs/background-jobs.md`。
+
+**世界知识检索**：`rag:*` 与主服务经 HTTP 调用独立的 embedding 服务，执行 RAG 命令前先 `pnpm embedding:serve`；设计与边界见 `docs/rag.md` 与 `docs/embedding-models.md`。
 
 **两个投影**：`GET /api/v1/games/{game}` 返回客户端读的观看者投影（默认主角视角），`GET /api/v1/games/{game}/state` 返回控制面的全量活状态；`agent:game view` / `agent:api view` 读前者。设计与守卫见 `docs/architecture.md`。
 

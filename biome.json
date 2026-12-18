@@ -42,6 +42,8 @@
     {
       "includes": [
         "apps/server/src/**",
+        "apps/embedding/src/**",
+        "apps/embedding/test/**",
         "apps/server/scripts/**",
         "apps/server/seeds/**",
         "apps/server/test/**",

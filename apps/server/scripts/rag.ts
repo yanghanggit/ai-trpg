@@ -7,14 +7,13 @@ import {
   contentHash,
   countCollection,
   deleteCollection,
-  type EmbeddingDtype,
+  HttpEmbeddingProvider,
   indexKnowledgeBase,
   knowledgeFacts,
   listCollectionDocuments,
   personalCollection,
   sameKnowledgeAccess,
   searchDocuments,
-  TransformersEmbeddingProvider,
   worldCollection,
 } from "../src/rag";
 
@@ -31,7 +30,6 @@ const options = {
   access: { type: "string" },
   as: { type: "string" },
   personal: { type: "string" },
-  dtype: { type: "string" },
   yes: { type: "boolean" },
 } as const;
 
@@ -46,7 +44,7 @@ function usage(): void {
   emit({
     ok: true,
     usage: [
-      "pnpm rag ingest (--seed <name> | --file <content-pack.json>) [--collection <name>] [--dtype q8]",
+      "pnpm rag ingest (--seed <name> | --file <content-pack.json>) [--collection <name>]",
       "pnpm rag search --seed <name> --query <text> [--top-k 5] [--min-similarity 0.3] [--access all|none|<tag,...>|--as <actorKey>]",
       "pnpm rag search --seed <name> --personal <actorKey> --query <text>",
       "pnpm rag search --collection <name> --query <text>",
@@ -236,16 +234,6 @@ function resolveSearchAccess(
   return { access, reported: access.length === 0 ? "none" : access };
 }
 
-function makeProvider(value: string | boolean | undefined): TransformersEmbeddingProvider {
-  if (value === undefined) {
-    return new TransformersEmbeddingProvider();
-  }
-  if (typeof value !== "string" || !["fp32", "fp16", "q8", "q4"].includes(value)) {
-    throw new Error("--dtype 必须是 fp32 / fp16 / q8 / q4");
-  }
-  return new TransformersEmbeddingProvider({ dtype: value as EmbeddingDtype });
-}
-
 async function main(): Promise<void> {
   const parsed = parseArgs({
     args: process.argv.slice(2),
@@ -292,7 +280,7 @@ async function main(): Promise<void> {
         emit({ ok: true, action: "rag-check", collection, count: documents.length });
         return;
       }
-      const model = new TransformersEmbeddingProvider().model;
+      const model = new HttpEmbeddingProvider().model;
       const worldReport = await checkCollection(db, collection, source.pack.knowledge, model);
       const personal = [];
       for (const entry of personalSources(source)) {
@@ -317,7 +305,7 @@ async function main(): Promise<void> {
     if (!source) {
       throw new Error("ingest 需要 --seed 或 --file");
     }
-    const provider = makeProvider(values.dtype);
+    const provider = new HttpEmbeddingProvider();
     const { db, pool } = openDatabase();
     try {
       const result = await indexKnowledgeBase(db, provider, collection, source.pack.knowledge, {
@@ -369,7 +357,7 @@ async function main(): Promise<void> {
   if (typeof values.query !== "string" || values.query.trim().length === 0) {
     throw new Error("search 需要非空 --query");
   }
-  const provider = makeProvider(values.dtype);
+  const provider = new HttpEmbeddingProvider();
   const topK = parseTopK(values["top-k"]);
   const minSimilarity = parseMinSimilarity(values["min-similarity"]);
   let searchCollection = collection;

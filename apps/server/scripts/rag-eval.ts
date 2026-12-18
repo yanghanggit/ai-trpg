@@ -19,12 +19,12 @@ import type { Database } from "../src/db/pool";
 import {
   canReadKnowledge,
   countCollection,
-  type EmbeddingDtype,
+  type EmbeddingProvider,
+  HttpEmbeddingProvider,
   indexKnowledgeBase,
   knowledgeFacts,
   personalCollection,
   searchDocuments,
-  TransformersEmbeddingProvider,
   worldCollection,
 } from "../src/rag";
 import type {
@@ -39,7 +39,6 @@ const options = {
   seed: { type: "string" },
   database: { type: "string" },
   "top-k": { type: "string" },
-  dtype: { type: "string" },
   reindex: { type: "boolean" },
   check: { type: "boolean" },
 } as const;
@@ -86,16 +85,6 @@ function parsePositiveInt(value: string | boolean | undefined, name: string): nu
     throw new Error(`${name} 必须是正整数`);
   }
   return Number(value);
-}
-
-function parseDtype(value: string | boolean | undefined): EmbeddingDtype | undefined {
-  if (value === undefined) {
-    return undefined;
-  }
-  if (typeof value !== "string" || !["fp32", "fp16", "q8", "q4"].includes(value)) {
-    throw new Error("--dtype 必须是 fp32 / fp16 / q8 / q4");
-  }
-  return value as EmbeddingDtype;
 }
 
 function resolveSeedNames(value: string | boolean | undefined): string[] {
@@ -191,7 +180,7 @@ function rankOf(results: readonly RagSearchResult[], expect: string): Hit {
 
 async function evaluateSet(input: {
   db: Database;
-  provider: TransformersEmbeddingProvider;
+  provider: EmbeddingProvider;
   name: string;
   collection: string;
   base: ContentPack["knowledge"];
@@ -296,12 +285,11 @@ async function main(): Promise<void> {
   const { values } = parseArgs({ args: process.argv.slice(2), options });
   const seedNames = resolveSeedNames(values.seed);
   const topK = parsePositiveInt(values["top-k"], "--top-k") ?? 5;
-  const dtype = parseDtype(values.dtype);
   const databaseName =
     typeof values.database === "string" && values.database.trim().length > 0
       ? values.database.trim()
       : "DATABASE_URL";
-  const provider = new TransformersEmbeddingProvider(dtype ? { dtype } : {});
+  const provider = new HttpEmbeddingProvider();
   const { db, pool } = openDatabase(databaseName);
 
   try {

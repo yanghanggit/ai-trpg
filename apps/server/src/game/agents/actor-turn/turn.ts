@@ -10,7 +10,7 @@ import {
   personalCollection,
   type RagSearchResult,
   searchDocuments,
-  sharedTransformersEmbeddingProvider,
+  sharedEmbeddingProvider,
   worldCollection,
 } from "../../../rag";
 import { ACTOR_ACTIONS } from "../../actions/registry";
@@ -145,8 +145,7 @@ export async function runAgentTurn(
   // 世界知识检索对所有 actor 开放；返回范围由知识标签决定，命中条目随落账写入检索记忆。
   const queryTool = buildQueryTool();
   const recallSelfTool = buildRecallSelfTool();
-  // 检索对所有 actor 开放，不按角色开关；未注入时用进程内共享的真实 provider。
-  const knowledgeProvider = options.knowledgeProvider ?? sharedTransformersEmbeddingProvider();
+  const knowledgeProvider = options.knowledgeProvider ?? sharedEmbeddingProvider();
   const lookStageTool = buildActorLookStageTool();
   const getSelfTool = buildGetSelfTool();
   const getVisitedStagesTool = buildGetVisitedStagesTool();

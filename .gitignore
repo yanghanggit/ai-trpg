@@ -36,4 +36,4 @@ pnpm-debug.log*
 .VSCodeCounter/
 
 # Transformers.js 模型缓存
-apps/server/.cache/
+apps/embedding/.cache/

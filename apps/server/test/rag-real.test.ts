@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TransformersEmbeddingProvider } from "../src/rag/embeddings";
+import { HttpEmbeddingProvider } from "../src/rag/embeddings";
 
 const documents = [
   "瘟疫最盛时，修士在墓园地面撒石灰，把尸体一层层压进乱葬坑。",
@@ -23,7 +23,7 @@ function cosine(a: readonly number[], b: readonly number[]): number {
 
 describe.skipIf(process.env.RAG_REAL !== "1")("real multilingual embedding", () => {
   it("retrieves plague-body handling facts for a Chinese query", async () => {
-    const provider = new TransformersEmbeddingProvider();
+    const provider = new HttpEmbeddingProvider();
     const embeddings = await provider.embedDocuments(documents);
     const queryEmbedding = await provider.embedQuery("黑疖病死了那么多人，尸体是怎么处理的？");
 

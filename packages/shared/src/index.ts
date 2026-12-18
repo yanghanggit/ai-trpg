@@ -43,6 +43,9 @@ export const DEFAULT_MOCK_PORT = 5374;
 /** 管理后台的 dev server 端口默认值；只监听本机。 */
 export const DEFAULT_ADMIN_PORT = 5375;
 
+/** 本机 embedding 服务端口默认值；只监听回环地址。 */
+export const DEFAULT_EMBEDDING_PORT = 8788;
+
 /**
  * 开发期账号名与默认口令。
  *
