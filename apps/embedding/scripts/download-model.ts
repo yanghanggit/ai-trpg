@@ -1,8 +1,10 @@
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { EmbeddingDtype } from "@ai-trpg/embedding";
 import { loadEmbeddingServiceConfig } from "../src/config";
 import { downloadEmbeddingModel } from "../src/download-model";
 import { loadRootEnv } from "../src/env";
+import { assertLocalEmbeddingModel } from "../src/local-provider";
 
 const DTYPES: readonly EmbeddingDtype[] = ["fp32", "fp16", "q8", "q4"];
 
@@ -22,12 +24,19 @@ async function main(): Promise<void> {
       "cache-dir": { type: "string" },
       endpoint: { type: "string" },
       force: { type: "boolean" },
+      check: { type: "boolean" },
     },
   });
   const config = loadEmbeddingServiceConfig();
   const model = values.model?.trim() || config.model;
   const dtype = values.dtype ? parseDtype(values.dtype) : config.dtype;
-  const cacheDir = values["cache-dir"]?.trim() || config.cacheDir;
+  const cacheDir = resolve(values["cache-dir"]?.trim() || config.cacheDir);
+  const action = values.check ? "embedding-check" : "embedding-download";
+  if (values.check) {
+    assertLocalEmbeddingModel({ model, dtype, cacheDir });
+    console.log(JSON.stringify({ ok: true, action, model, dtype, cacheDir }, null, 2));
+    return;
+  }
   const token = process.env.HF_TOKEN || process.env.HUGGING_FACE_HUB_TOKEN;
   const result = await downloadEmbeddingModel({
     model,
@@ -37,14 +46,14 @@ async function main(): Promise<void> {
     token,
     force: values.force,
   });
-  console.log(JSON.stringify({ ok: true, action: "embedding-download", ...result }, null, 2));
+  console.log(JSON.stringify({ ok: true, action, ...result }, null, 2));
 }
 
 main().catch((error: unknown) => {
   console.error(
     JSON.stringify({
       ok: false,
-      action: "embedding-download",
+      action: process.argv.includes("--check") ? "embedding-check" : "embedding-download",
       error: error instanceof Error ? error.message : String(error),
     }),
   );

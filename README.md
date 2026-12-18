@@ -83,6 +83,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 | `pnpm dev:server`         | 只启动服务端                                               |
 | `pnpm embedding:serve`    | 只启动本机 embedding 服务（只监听回环）                    |
 | `pnpm embedding:download` | 按配置下载并校验本地 embedding 模型缓存                    |
+| `pnpm embedding:check`    | 只读检查本地 embedding 模型缓存是否齐全                    |
 | `pnpm dev:web`            | 只启动客户端                                               |
 | `pnpm dev:admin`          | 只启动管理后台（独立端口；局域网访问先看「局域网访问」）   |
 | `pnpm dev:mock`           | 只启动页面目录（mock，独立端口）；不需要服务端与数据库     |
@@ -99,11 +100,18 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 | `pnpm verify`         | install → 契约 → typecheck → lint → 测试 → 构建（不启动服务） |
 | `pnpm pipeline`       | `verify` 通过后直接进入 `pnpm dev`                            |
 
+### 部署工具
+
+| 命令 | 说明 |
+| --- | --- |
+| `pnpm deploy:check` | 只读预检：Node、`.env`、数据库与 pgvector、模型缓存及部署警告 |
+| `pnpm deploy:prepare` | 幂等准备：install → migrate → db:check → embedding:download → build |
+
 ### 测试
 
 | 命令                  | 说明                                                         |
 | --------------------- | ------------------------------------------------------------ |
-| `pnpm test:run`       | 单次运行全部测试（embedding 服务 + 服务端 + Web + 管理后台） |
+| `pnpm test:run`       | 单次运行全部测试（部署脚本 + 各端）                          |
 | `pnpm test:unit`      | 只跑不碰数据库的用例；没有数据库也能跑完                     |
 | `pnpm test:db`        | 只跑依赖 `TEST_DATABASE_URL` 的用例                          |
 | `pnpm test:changed`   | 只跑被改动文件波及的用例                                     |
@@ -180,7 +188,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 
 ### 从 0 部署（新机器）
 
-外部软件只在开头装一次，其余按步骤顺序执行：
+外部软件只在开头装一次；仓库内步骤交给 `pnpm deploy:check` / `pnpm deploy:prepare`（`--help` 看参数与边界）：
 
 | 外部依赖 | 要求 | 说明 |
 | --- | --- | --- |
@@ -188,30 +196,16 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 | Node.js | >= 22，带 corepack | `corepack enable` 后由 `packageManager` 固定 pnpm 12 |
 | PostgreSQL | 14+，已启动 | `createdb ai_trpg_dev`；库在远端时用 psql 建 |
 | pgvector | 与 PostgreSQL 主版本匹配 | macOS：`brew install postgresql@17 pgvector`；Debian/Ubuntu：PGDG 源里对应主版本的 `postgresql-17-pgvector`，或用 `postgresql-server-dev-17` 编译。装完用有权限账号预置 `CREATE EXTENSION IF NOT EXISTS vector` |
-| embedding 模型缓存 | 磁盘约 561MB（q8 档，随模型与精度变化） | `pnpm embedding:download` 首次需访问 huggingface.co，可换 `HF_ENDPOINT` / `--endpoint` 镜像并配 `HF_TOKEN`；运行时不联网 |
+| embedding 模型缓存 | 磁盘约 561MB（q8 档，随模型与精度变化） | 由 `pnpm deploy:prepare`（或 `pnpm embedding:download`）下载；首次需访问 huggingface.co，可换 `HF_ENDPOINT` / `--endpoint` 镜像并配 `HF_TOKEN`；运行时不联网 |
 | DeepSeek API key | 玩法需要 | 不配也能起服务，但回合推不下去 |
 | Replicate token | 可选 | 只影响 `pnpm image` 出图 |
 | Chrome | 可选，仅开发 | `pnpm screenshot` 用 |
 
 平台与网络：`pnpm install` 要访问 npm registry；`onnxruntime-node` 只有 win32 / darwin / linux 的预编译包且依赖 glibc（Alpine 等 musl 镜像不能直接用）；首次下载模型要访问模型源。`pnpm-workspace.yaml` 的 `allowBuilds` 已放行 `esbuild`、`onnxruntime-node`、`protobufjs`，不要删。在目标平台安装、构建、跑模型，别跨平台拷产物。
 
-1. **配 `.env`**：`cp .env.example .env`，填 `DATABASE_URL` / `TEST_DATABASE_URL` 与密钥。生产至少还要把 `CORS_ORIGINS` 写成具体来源、按需关 `TRACE_ENABLED`、把 `EMBEDDING_CACHE_DIR` 指向持久目录（目录形状 `<缓存根>/<模型名>/…`，默认在 `apps/embedding/.cache/transformers`）。要暴露管理后台就设 `ADMIN_TOKEN` 与 `VITE_ADMIN_TOKEN` 为同一个值。
-2. **装依赖、建表**：构建与迁移用到 devDependencies，先别裁。
-
-   ```bash
-   corepack enable
-   pnpm install --frozen-lockfile
-   pnpm db:migrate   # 生产不要用 db:demo：它拒绝生产环境与非本机库
-   pnpm db:check     # 核对连接、迁移与 pgvector
-   ```
-
-3. **预置模型、构建**：`VITE_*` 在构建时写死，改完要重新 build 而不是重启；API 与页面同源反向代理时，把 `VITE_API_BASE_URL` 设成页面域名并在反代把 `/api/` 转发到服务端。
-
-   ```bash
-   pnpm embedding:download
-   pnpm build
-   ```
-
+1. **配 `.env`**：`cp .env.example .env` 后填 `DATABASE_URL` / `TEST_DATABASE_URL` 与密钥。生产至少还要把 `CORS_ORIGINS` 写成具体来源、按需关 `TRACE_ENABLED`、把 `EMBEDDING_CACHE_DIR` 指向持久目录（目录形状 `<缓存根>/<模型名>/…`，默认在 `apps/embedding/.cache/transformers`）。要暴露管理后台就设 `ADMIN_TOKEN` 与 `VITE_ADMIN_TOKEN` 为同一个值。脚本不创建、不改写 `.env`。
+2. **预检**：`pnpm deploy:check` 只读检查 Node、`.env`、数据库连接与 pgvector、模型缓存，并提示密钥、管理员口令、CORS、端口与内存风险；未安装依赖时只跑基础项并提示先安装，装好依赖后再跑一次得到完整结果。
+3. **准备**：`pnpm deploy:prepare` 幂等执行 install（`--frozen-lockfile`）→ db:migrate → db:check → embedding:download → build；构建与迁移用到 devDependencies，先别裁。`VITE_*` 在构建时写死，改完要重新 build 而不是重启；API 与页面同源反向代理时，把 `VITE_API_BASE_URL` 设成页面域名并在反代把 `/api/` 转发到服务端。脚本只迁移、不调用 `db:demo` 或 seed，也不启动服务。
 4. **起 embedding、入库世界知识**：embedding 服务只读缓存、缺文件直接报错、不联网；默认只监听 `127.0.0.1:8788`，健康检查 `curl http://127.0.0.1:8788/health`。建局不会自动 ingest，知识要手动同步；改文案或换模型后重跑。
 
    ```bash
