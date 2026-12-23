@@ -19,10 +19,14 @@
 2. 重写 `kernel/addressing`：删除 `syntax.ts` 的 `#` 正则与 helper；`projection.ts` 只产出结构化地址和展示标签；`guard.ts` 不再检查或替换 `#\d+`，删除 `assertNoSystemReference`，只保留名字与舞台名守卫（名字子串问题归后续阶段 B）。
 3. 动作类型与工具参数：`targetActorHandle(s)` 全部改为整数 `targetSignatureSeq(s)`；`recognizeIdentity` 改 `targetSignatureSeq` + `name`；工具 schema 使用整数 `enum`；同步 `IdentityBinding`、计划会话与 trace。
 4. 解析与查找：当前舞台内按 `signatureSeq` 解析可见 actor；删除 `resolveVisibleActorIn` 的字符串分支与 `findSignatureByHandleInWorld`；隐匿与舞台范围校验不变；`teleport` / `route` / `call` 仍只认真名。
-5. 调用方迁移：`player/turn.ts`、web／mock、`cli/agent-game`、`cli/agent-api`、client-view、snapshot；玩家端提交与展示都改序号，不出现 `#` 协议。
+5. 调用方迁移：`player/turn.ts`、web／mock、`cli/agent-game`、`cli/agent-api`、client-view、snapshot；玩家端提交与展示都改序号/id，不出现 `#` 协议；玩家输入仍可按玩家视角用名字或 id 解析，但先归一成 `signatureSeq` 再进结算，删除 `#编号` 简写与 `normalizePlayerTargets` 的地址归一链路。
 6. 移除 `#` 限制：角色名、材料名、锚点、模板、尸体条件、状态效果文本允许出现 `#`；`parseSignatureName` 与内容 schema 只拒空值和控制字符；`drop` / `corpse` / `affixes` / `witness` 的 `#` 检查全部删除。
-7. 更新提示词与文档：名单写成“目标序号 12”而非 `#12`；改 `naming`、`information-disclosure`、`teleport`、`stage`、`seed-authoring`、`terminology`、`agents` 等文档里的 `#编号` 说法。
-8. 补验收用例并全量检查：英文台词 `room #2` 通过；名字 `C#` 合法；各文本字段含 `#` 不再被拒；未命名／重名角色用序号可指认；隐匿或不在场序号被拒；传送／问路／call 边界不变；仓库内不再有协议性的 `#\d+`、`targetActorHandle`、`handleOf` 等残留。
+7. 重写运行时 system prompt 与工具描述（它们不是文档，是模型实际看到的契约）：
+   - `seeds/global-rules.ts` 的「名字」一节：删掉“名字就是地址”和 `#编号` 占位地址说法，改为名字是观察者相对的认知与展示、目标序号是控制面选择字段、未命名/重名用纯展示标签、未探明舞台不可作端点。
+   - 注意 `globalRules` 在建局时快照进 `worlds.global_rules`，并同时经 `buildActor/Stage/WorldSystemPrompt` 与 `renderFunctionPrompt` 进入各世界职能 system prompt；改完需新建局验证。
+   - 同步所有含 `#编号`／`#序号` 的运行时文本：`actions/*` 工具描述、`actor-turn/tools.ts`、`prompt-hints.ts`、`identity.ts`、`stage-turn/prompt.ts`、`stage-turn/tools.ts`、`memory/prompts.ts`、`route/describe.ts`、`create-game/observations.ts`、`lookup` 报错、player 路由描述与 CLI 选项描述。
+8. 更新文档：改 `naming`、`information-disclosure`、`teleport`、`stage`、`seed-authoring`、`terminology`、`agents`、`data-driven` 等文档里的 `#编号`／`#序号` 说法。
+9. 补验收用例并全量检查：英文台词 `room #2` 通过；名字 `C#` 合法；各文本字段含 `#` 不再被拒；未命名／重名角色用序号可指认；隐匿或不在场序号被拒；传送／问路／call 边界不变；新局 `system prompt` 不再承诺 `#编号`；仓库内不再有协议性的 `#\d+`、`targetActorHandle`、`handleOf` 等残留。
 
 ### 明确不做
 
