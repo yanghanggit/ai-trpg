@@ -77,7 +77,10 @@ class AffixDamageService implements ChatCompletionService {
   }
 }
 
-const TORCH_WITNESS = "{target}的毛皮被火燎得卷曲发黑，空气里浮着焦毛味。";
+const TORCH_WITNESS = [
+  { ref: "target" as const },
+  { text: "的毛皮被火燎得卷曲发黑，空气里浮着焦毛味。" },
+];
 
 /** 只记录可见后果，不追加伤害：验证故事效果能独立于数值发生。 */
 class AffixWitnessService implements ChatCompletionService {
@@ -101,7 +104,7 @@ class OverLimitWitnessService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     const record = (text: string) => ({
       name: "record_witness",
-      args: { affixName: "松脂渗毛", targetActorHandle: "提灯修士", template: text },
+      args: { affixName: "松脂渗毛", targetActorHandle: "提灯修士", template: [{ text }] },
     });
     return toolCallResult(request, [
       record("灰毛上翻起一号焦痕。"),
@@ -405,7 +408,12 @@ const SEALED_WORLD: World = {
                 ops: [
                   {
                     kind: "witness" as const,
-                    template: "{item}插进{anchor}的锁孔，干蜡裂开。",
+                    template: [
+                      { ref: "item" as const },
+                      { text: "插进" },
+                      { ref: "anchor" as const },
+                      { text: "的锁孔，干蜡裂开。" },
+                    ],
                   },
                 ],
               },
@@ -1030,8 +1038,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     );
     expect(attacked.ok).toBe(true);
 
-    // 外观阶段读的是尸体自己的记忆，其中没有推理端写下的词缀后果。
-    expect(deathService.seen).not.toContain(TORCH_WITNESS);
+    // 模板引用按收件人渲染，占位语法不进入记忆。
+    expect(deathService.seen).not.toContain("{target}");
     const state = await getGameState(handle.db, created.game.slug);
     const monk = state.world.stages
       .flatMap((stage) => stage.actors)

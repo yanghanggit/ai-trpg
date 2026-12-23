@@ -1,5 +1,6 @@
 import type { ToolDefinition } from "../../../llm/types";
 import { MAX_AFFIX_WITNESSES } from "../../kernel/limits";
+import { WITNESS_REFS } from "../../kernel/types";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 
 export function buildAffixTools(
@@ -78,9 +79,22 @@ export function buildAffixTools(
               description: "可见范围：stage 全舞台，target 只有当事人",
             },
             template: {
-              type: "string",
+              type: "array",
+              minItems: 1,
               description:
-                "只允许 {source}/{target}/{anchor}/{item} 占位；不得写名字；第三人称可见事实",
+                "见证模板：按顺序拼接的片段。每段只含 text（可见事实，第三人称）或 ref（source / target / anchor / item）；文本里的花括号只是字面文字；不得写名字。",
+              items: {
+                type: "object",
+                properties: {
+                  text: { type: "string", description: "字面文本片段" },
+                  ref: {
+                    type: "string",
+                    enum: [...WITNESS_REFS],
+                    description: "引用片段",
+                  },
+                },
+                additionalProperties: false,
+              },
             },
           },
           required: ["affixName", "template"],

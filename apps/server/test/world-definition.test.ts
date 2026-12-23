@@ -1170,6 +1170,65 @@ describe("world content validation", () => {
     });
   });
 
+  describe("witness template segments", () => {
+    const withWitness = (template: unknown) => ({
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              inventory: actor.inventory.map((item) =>
+                item.key === "cracked-blade"
+                  ? {
+                      ...item,
+                      affixes: {
+                        ...item.affixes,
+                        use: [
+                          {
+                            name: "见证",
+                            mode: "static" as const,
+                            content: "使用",
+                            ops: [{ kind: "witness" as const, template }],
+                          },
+                        ],
+                      },
+                    }
+                  : item,
+              ),
+            }
+          : actor,
+      ),
+    });
+
+    it("accepts structured segments and keeps braces in text literal", () => {
+      const template = [{ text: "墙上写着 " }, { ref: "source" }, { text: " {target}" }];
+      const world = parseWorldContent(withWitness(template));
+      const blade = world.actors
+        .flatMap((actor) => actor.inventory)
+        .find((item) => item.key === "cracked-blade");
+      expect(blade?.affixes?.use?.[0]?.ops?.[0]).toEqual({
+        kind: "witness",
+        template,
+      });
+    });
+
+    it("rejects legacy strings and malformed segments", () => {
+      const invalid = [
+        "{item}插进{anchor}",
+        [],
+        [{ text: "" }],
+        [{ text: "  " }],
+        [{ ref: "nobody" }],
+        [{ text: "a", ref: "source" }],
+        [{ text: "a", extra: true }],
+        [{ text: 1 }],
+      ];
+      for (const template of invalid) {
+        expect(() => parseWorldContent(withWitness(template))).toThrow();
+      }
+    });
+  });
+
   describe("cleave target cap", () => {
     /** 横扫自己的词缀：与挥击各声明一套，互不借用。 */
     const CLEAVE_AFFIX = [

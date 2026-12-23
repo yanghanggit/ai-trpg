@@ -70,7 +70,12 @@ export const CROW_GRAVE: Script = {
                     ops: [
                       {
                         kind: "witness",
-                        template: "{item}插进{anchor}的凹槽，锁石发出一声很低的摩擦。",
+                        template: [
+                          { ref: "item" },
+                          { text: "插进" },
+                          { ref: "anchor" },
+                          { text: "的凹槽，锁石发出一声很低的摩擦。" },
+                        ],
                       },
                     ],
                   },
@@ -237,7 +242,12 @@ export const CROW_GRAVE: Script = {
                 ops: [
                   {
                     kind: "witness",
-                    template: "{item}插进{anchor}，锁孔里的黑蜡裂开。",
+                    template: [
+                      { ref: "item" },
+                      { text: "插进" },
+                      { ref: "anchor" },
+                      { text: "，锁孔里的黑蜡裂开。" },
+                    ],
                   },
                 ],
               },
@@ -366,7 +376,12 @@ export const CROW_GRAVE: Script = {
                 ops: [
                   {
                     kind: "witness",
-                    template: "{item}在{target}耳边吹响，声音干涩，像骨头在风里磨。",
+                    template: [
+                      { ref: "item" },
+                      { text: "在" },
+                      { ref: "target" },
+                      { text: "耳边吹响，声音干涩，像骨头在风里磨。" },
+                    ],
                   },
                 ],
               },

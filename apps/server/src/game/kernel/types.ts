@@ -158,10 +158,19 @@ export const AFFIX_CONDITIONS = ["ambush"] as const;
 
 export type AffixCondition = (typeof AFFIX_CONDITIONS)[number];
 
-/** 静态词缀的指令；`witness` 用渲染后的文本写舞台记忆与观察。 */
+/** 见证模板可引用的引擎事实；文本段不解析花括号。 */
+export const WITNESS_REFS = ["source", "target", "anchor", "item"] as const;
+
+export type WitnessRef = (typeof WITNESS_REFS)[number];
+
+export type WitnessSegment = { text: string } | { ref: WitnessRef };
+
+export type WitnessTemplate = readonly WitnessSegment[];
+
+/** 静态词缀的指令；`witness` 用分段模板渲染后写舞台记忆与观察。 */
 export type AffixOp =
   | { kind: "damage"; amount: DamageAmount; when?: AffixCondition }
-  | { kind: "witness"; template: string; visibility?: "stage" | "target" };
+  | { kind: "witness"; template: WitnessTemplate; visibility?: "stage" | "target" };
 
 export type Affix = {
   name: string;

@@ -1,3 +1,5 @@
+import type { WitnessTemplate } from "../../kernel/types";
+
 export type AffixOperation =
   | {
       kind: "damage";
@@ -11,6 +13,6 @@ export type AffixOperation =
       affixName: string;
       targetActorHandle?: string;
       targetAnchor?: string;
-      template: string;
+      template: WitnessTemplate;
       visibility: "stage" | "target";
     };

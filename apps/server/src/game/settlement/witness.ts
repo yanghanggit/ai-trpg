@@ -3,6 +3,8 @@ import { GameError } from "../errors";
 import { type AddressLookup, actionRef, findTextLeaks, mentionOf } from "../kernel/addressing";
 import type { AffixTrigger } from "../kernel/affixes";
 import { type ObservationView, withAppearances } from "../kernel/observation-text";
+import type { WitnessTemplate } from "../kernel/types";
+import { hasWitnessRef, renderWitnessTemplate, witnessTemplateText } from "../kernel/witness";
 import { listStageActorViews } from "../lookup";
 import { MEMORY_KINDS } from "../memory/kinds";
 import { appendCustomObservation, appendStageMemory } from "../observations";
@@ -12,8 +14,7 @@ import type { Executor, StageRow } from "../persistence/rows";
 /**
  * 见证事件：静态 `witness` op 与 agent 的见证工具共用同一份结构化事实。
  *
- * 文本本身不含名字：`{source}` / `{target}` / `{anchor}` / `{item}` 由引擎按收件人
- * 各自渲染，避免推理端把真名烧进别人的记忆。
+ * 文本段不含名字；引用段由引擎按收件人各自渲染，避免推理端把真名烧进别人的记忆。
  */
 export type WitnessTarget = { kind: "actor"; actorId: string } | { kind: "anchor"; label: string };
 
@@ -21,36 +22,17 @@ export type WitnessEvent = {
   affixName: string;
   sourceActorId: string;
   target?: WitnessTarget;
-  template: string;
+  template: WitnessTemplate;
   visibility: "stage" | "target";
 };
 
-/** 占位符替换；缺值时的占位交由调用方先行校验，这里只做机械替换。 */
-function fillTemplate(
-  template: string,
-  values: { source: string; target?: string; anchor?: string; item: string },
-): string {
-  return template.replace(/\{(source|target|anchor|item)\}/g, (match, key: string) => {
-    if (key === "source") {
-      return values.source;
-    }
-    if (key === "target") {
-      return values.target ?? match;
-    }
-    if (key === "anchor") {
-      return values.anchor ?? match;
-    }
-    return values.item;
-  });
-}
-
-/** 模板引用的占位符必须与目标形态一致；否则句子会留下裸占位符。 */
+/** 模板引用的目标必须与事件的目标形态一致。 */
 export function assertWitnessTargetMatches(event: WitnessEvent): void {
-  if (event.template.includes("{target}") && event.target?.kind !== "actor") {
-    throw new GameError("invalid_action", "见证模板引用了 {target}，但没有角色目标");
+  if (hasWitnessRef(event.template, "target") && event.target?.kind !== "actor") {
+    throw new GameError("invalid_action", "见证模板引用了 target，但没有角色目标");
   }
-  if (event.template.includes("{anchor}") && event.target?.kind !== "anchor") {
-    throw new GameError("invalid_action", "见证模板引用了 {anchor}，但没有锚点目标");
+  if (hasWitnessRef(event.template, "anchor") && event.target?.kind !== "anchor") {
+    throw new GameError("invalid_action", "见证模板引用了 anchor，但没有锚点目标");
   }
 }
 
@@ -74,7 +56,7 @@ export function renderWitness(
         ? "你"
         : mentionOf(address(event.target.actorId))
       : undefined;
-  const content = fillTemplate(event.template, {
+  const content = renderWitnessTemplate(event.template, {
     source: sourceRef,
     ...(targetRef ? { target: targetRef } : {}),
     ...(event.target?.kind === "anchor" ? { anchor: event.target.label } : {}),
@@ -119,7 +101,7 @@ export async function appendWitnessEvent(input: AppendWitnessInput): Promise<str
   assertWitnessTargetMatches(event);
   const views = await listStageActorViews(executor, stage.id);
   const names = views.map(({ actor }) => actor.name);
-  const leaks = findTextLeaks(event.template, names);
+  const leaks = findTextLeaks(witnessTemplateText(event.template), names);
   if (leaks.length > 0) {
     throw new GameError(
       "invalid_action",
@@ -131,7 +113,7 @@ export async function appendWitnessEvent(input: AppendWitnessInput): Promise<str
     target?.kind === "actor"
       ? views.find(({ actor }) => actor.id === target.actorId)?.actor.name
       : undefined;
-  const godContent = fillTemplate(event.template, {
+  const godContent = renderWitnessTemplate(event.template, {
     source: source.name,
     ...(targetName ? { target: targetName } : {}),
     ...(event.target?.kind === "anchor" ? { anchor: event.target.label } : {}),
@@ -183,7 +165,7 @@ export async function appendWitnessEvent(input: AppendWitnessInput): Promise<str
       : event.target?.kind === "anchor"
         ? event.target.label
         : undefined;
-  return fillTemplate(event.template, {
+  return renderWitnessTemplate(event.template, {
     source: "你",
     ...(targetRef ? { target: targetRef } : {}),
     ...(event.target?.kind === "anchor" ? { anchor: event.target.label } : {}),

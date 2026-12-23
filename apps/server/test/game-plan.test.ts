@@ -164,7 +164,16 @@ describe("use candidates", () => {
           {
             name: "使用",
             content: "使用道具",
-            ops: [{ kind: "witness" as const, template: "{source}使用了{item}" }],
+            ops: [
+              {
+                kind: "witness" as const,
+                template: [
+                  { ref: "source" as const },
+                  { text: "使用了" },
+                  { ref: "item" as const },
+                ],
+              },
+            ],
           },
         ],
       };

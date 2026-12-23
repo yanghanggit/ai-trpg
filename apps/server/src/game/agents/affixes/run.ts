@@ -8,7 +8,8 @@ import { getGameStateSlice } from "../../game-state";
 import { findTextLeaks } from "../../kernel/addressing";
 import { agentAffixes } from "../../kernel/affixes";
 import { MAX_AFFIX_WITNESSES } from "../../kernel/limits";
-import type { AffixFollowUp, AffixTargetOutcome } from "../../kernel/types";
+import { type AffixFollowUp, type AffixTargetOutcome, WITNESS_REFS } from "../../kernel/types";
+import { parseWitnessTemplate, witnessTemplateText } from "../../kernel/witness";
 import { isAlive, stageAddressLookup } from "../../lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
@@ -26,7 +27,6 @@ import {
   type WitnessTarget,
 } from "../../settlement";
 import { combatReadoutOf } from "../../values/readout";
-import { hasOnlyKnownPlaceholders } from "../../world-definition/item-schema";
 import { runTurnLoop } from "../turn-loop";
 import { buildAffixPrompt, buildAffixSystemPrompt } from "./prompt";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
@@ -181,7 +181,7 @@ async function evaluateAffix(
             typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
           const targetAnchor =
             typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
-          const template = typeof args.template === "string" ? args.template.trim() : "";
+          const template = parseWitnessTemplate(args.template);
           const visibility = args.visibility === "target" ? "target" : "stage";
           if (!affixes.some((affix) => affix.name === affixName)) {
             throw new GameError(
@@ -204,17 +204,17 @@ async function evaluateAffix(
           if (targetAnchor.length > 0 && !stage.anchors.some((a) => a.label === targetAnchor)) {
             throw new GameError("invalid_action", `${AFFIX_TOOL_NAMES.recordWitness} 的锚点不存在`);
           }
-          if (!template || !hasOnlyKnownPlaceholders(template)) {
+          if (template === null) {
             throw new GameError(
               "invalid_action",
-              `${AFFIX_TOOL_NAMES.recordWitness} 的 template 含未知占位符`,
+              `${AFFIX_TOOL_NAMES.recordWitness} 的 template 必须是分段数组，每段只含 text 或 ref（${WITNESS_REFS.join(" / ")}）`,
             );
           }
-          const leaks = findTextLeaks(template, targetNames);
+          const leaks = findTextLeaks(witnessTemplateText(template), targetNames);
           if (leaks.length > 0) {
             throw new GameError(
               "invalid_action",
-              `template 不能包含名字: ${leaks.map((leak) => leak.token).join("、")}`,
+              `见证文本不能包含名字: ${leaks.map((leak) => leak.token).join("、")}`,
             );
           }
           if (

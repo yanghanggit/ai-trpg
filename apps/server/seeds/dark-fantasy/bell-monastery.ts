@@ -329,7 +329,12 @@ export const BELL_MONASTERY: Script = {
                 ops: [
                   {
                     kind: "witness",
-                    template: "{item}插进{anchor}，干蜡裂开。",
+                    template: [
+                      { ref: "item" },
+                      { text: "插进" },
+                      { ref: "anchor" },
+                      { text: "，干蜡裂开。" },
+                    ],
                   },
                 ],
               },
@@ -562,7 +567,12 @@ export const BELL_MONASTERY: Script = {
                 ops: [
                   {
                     kind: "witness",
-                    template: "{item}嵌进{anchor}的凹槽，发出一声几乎没有声音的震动。",
+                    template: [
+                      { ref: "item" },
+                      { text: "嵌进" },
+                      { ref: "anchor" },
+                      { text: "的凹槽，发出一声几乎没有声音的震动。" },
+                    ],
                   },
                 ],
               },

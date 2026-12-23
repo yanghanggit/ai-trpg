@@ -1,6 +1,6 @@
 import type { GameplayRules } from "@ai-trpg/engine/rules";
 import type { Stats } from "@ai-trpg/engine/stats";
-import type { AffixTriggers, HitAction } from "../kernel/types";
+import type { AffixTriggers, HitAction, WitnessTemplate } from "../kernel/types";
 
 /**
  * 结算快照：一次动作里「瞬时脱离角色行」的只读值，生成后不回库、不写回。
@@ -62,10 +62,10 @@ export type HpEffect = Readonly<{
   hpDelta: number;
 }>;
 
-/** 静态见证：文本与目标由落账层补齐后渲染。 */
+/** 静态见证：模板与目标由落账层补齐后渲染。 */
 export type SettlementWitness = Readonly<{
   affixName: string;
-  template: string;
+  template: WitnessTemplate;
   visibility: "stage" | "target";
 }>;
 

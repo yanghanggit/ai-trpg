@@ -112,7 +112,17 @@ describe("action sources", () => {
   const useAffix = {
     name: "开锁",
     content: "钥匙插进锁孔",
-    ops: [{ kind: "witness" as const, template: "{item}插进{anchor}，干蜡裂开。" }],
+    ops: [
+      {
+        kind: "witness" as const,
+        template: [
+          { ref: "item" as const },
+          { text: "插进" },
+          { ref: "anchor" as const },
+          { text: "，干蜡裂开。" },
+        ],
+      },
+    ],
   };
   const dual = blade({ affixes: { use: [useAffix] } });
 
@@ -141,7 +151,17 @@ describe("action sources", () => {
     const fitAffix = {
       name: "开锁",
       content: "钥匙插进锁孔",
-      ops: [{ kind: "witness" as const, template: "{item}插进{anchor}，干蜡裂开。" }],
+      ops: [
+        {
+          kind: "witness" as const,
+          template: [
+            { ref: "item" as const },
+            { text: "插进" },
+            { ref: "anchor" as const },
+            { text: "，干蜡裂开。" },
+          ],
+        },
+      ],
     };
     const key = toItemState({
       id: "item-key",

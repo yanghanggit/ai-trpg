@@ -17,6 +17,7 @@ import {
   type AffixTriggers,
   type DamageAmount,
   type ItemKind,
+  WITNESS_REFS,
 } from "../kernel/types";
 
 /**
@@ -50,19 +51,18 @@ const damageAmountSchema: z.ZodType<DamageAmount> = z.union([
   z.strictObject({ ref: statRefSchema, factor: z.number().optional() }),
 ]);
 
-/** 见证模板只允许固定占位符；角色名由运行时守卫拦截。 */
-const WITNESS_PLACEHOLDERS = ["source", "target", "anchor", "item"] as const;
-const PLACEHOLDER_PATTERN = /\{(source|target|anchor|item)\}/g;
+/** 见证模板按段组织：文本段写可见事实，引用段只指引擎事实；角色名由运行时守卫拦截。 */
+const witnessSegmentSchema = z.union([
+  z.strictObject({
+    text: z
+      .string()
+      .min(1)
+      .refine((text) => text.trim().length > 0, "见证文本片段不能为空"),
+  }),
+  z.strictObject({ ref: z.enum(WITNESS_REFS) }),
+]);
 
-export function hasOnlyKnownPlaceholders(template: string): boolean {
-  const stripped = template.replace(PLACEHOLDER_PATTERN, "");
-  return !stripped.includes("{") && !stripped.includes("}");
-}
-
-const witnessTemplateSchema = z
-  .string()
-  .min(1)
-  .refine(hasOnlyKnownPlaceholders, `见证模板只允许占位符 ${WITNESS_PLACEHOLDERS.join(" / ")}`);
+const witnessTemplateSchema = z.array(witnessSegmentSchema).min(1);
 
 const affixOpSchema = z.discriminatedUnion("kind", [
   z.strictObject({
