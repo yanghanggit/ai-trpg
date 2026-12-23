@@ -25,28 +25,25 @@ type SpeechExampleDocument = SelectedSpeechExample & {
   actions?: readonly string[];
 };
 
+function parseStringList(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  const list = value
+    .filter((entry): entry is string => typeof entry === "string")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+  return list.length > 0 ? list : undefined;
+}
+
 function parseMetadata(metadata: Record<string, unknown>): {
   order: number;
   tags?: string[];
   actions?: string[];
 } {
   const order = typeof metadata.order === "number" ? metadata.order : 0;
-  const rawTags = metadata.tags;
-  const tags =
-    typeof rawTags === "string" && rawTags.trim().length > 0
-      ? rawTags
-          .split(",")
-          .map((tag) => tag.trim())
-          .filter((tag) => tag.length > 0)
-      : undefined;
-  const rawActions = metadata.actions;
-  const actions =
-    typeof rawActions === "string" && rawActions.trim().length > 0
-      ? rawActions
-          .split(",")
-          .map((action) => action.trim())
-          .filter((action) => action.length > 0)
-      : undefined;
+  const tags = parseStringList(metadata.tags);
+  const actions = parseStringList(metadata.actions);
   return {
     order,
     ...(tags === undefined ? {} : { tags }),

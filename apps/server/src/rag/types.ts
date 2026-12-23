@@ -1,8 +1,10 @@
 export type { EmbeddingProvider } from "@ai-trpg/embedding";
 
-/** 知识库条目的附加信息；只放可 JSON 序列化的标量。 */
+/** 知识库条目的附加信息；只放可 JSON 序列化的值。 */
+export type RagMetadataValue = string | number | boolean | null | readonly string[];
+
 export type RagMetadata = {
-  [key: string]: string | number | boolean | null;
+  [key: string]: RagMetadataValue;
 };
 
 /** 知识访问标签：任一命中即可读；空表示人人可知。 */
@@ -17,7 +19,7 @@ export type SpeechExample = {
   text: string;
   /** 缺省表示对四种对话动作都适用。 */
   actions?: readonly SpeechExampleAction[];
-  /** 分类标签（可多个），用于展示与归类。 */
+  /** 分类标签（可多个），用于展示与同语言软匹配。 */
   tags?: readonly string[];
 };
 

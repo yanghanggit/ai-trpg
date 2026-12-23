@@ -157,6 +157,11 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
     const documents = await listCollectionDocuments(handle.db, collection);
     expect(documents.map((doc) => doc.docType)).toEqual(["speech_example", "speech_example"]);
     expect(documents.map((doc) => doc.metadata.order).sort()).toEqual([0, 1]);
+    expect(documents[0]?.metadata).toMatchObject({
+      tags: ["习惯", "冷淡"],
+      actions: ["say"],
+      order: 0,
+    });
 
     const before = provider.documentCalls;
     await createGameOp(
@@ -182,7 +187,11 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
     expect(provider.documentCalls).toBe(before + 1);
     const updated = await listCollectionDocuments(handle.db, collection);
     expect(updated.map((doc) => doc.content)).toEqual(["先把斗篷上的灰拍掉。"]);
-    expect(updated[0]?.metadata).toMatchObject({ actions: "whisper", tags: "习惯", order: 0 });
+    expect(updated[0]?.metadata).toMatchObject({
+      actions: ["whisper"],
+      tags: ["习惯"],
+      order: 0,
+    });
   });
 
   it("词法索引过期时重新同步", async () => {

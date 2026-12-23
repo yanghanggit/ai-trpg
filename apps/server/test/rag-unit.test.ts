@@ -22,7 +22,7 @@ describe("rag documents", () => {
         access: [],
         source: "seed:test",
         docType: "speech_example",
-        metadata: { order: 0, tags: "要钱,冷淡", actions: "say" },
+        metadata: { order: 0, tags: ["要钱", "冷淡"], actions: ["say"] },
       },
       {
         content: "天冷了。",

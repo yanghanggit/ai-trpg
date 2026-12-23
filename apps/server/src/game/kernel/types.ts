@@ -225,7 +225,7 @@ export type AffixFollowUp = {
   targetOutcomes?: readonly AffixTargetOutcome[];
 };
 
-/** 自由台词标签；用于匹配口语例句，省略或空数组不参与匹配。 */
+/** 自由台词标签；用于同语言匹配口语例句，省略或空数组不参与匹配。 */
 type DialogueTags = string[];
 
 export type SayAction = {

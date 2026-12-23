@@ -78,6 +78,18 @@ export async function checkCollection(
   };
 }
 
+function sameMetadataValue(left: unknown, right: unknown): boolean {
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((entry, index) => sameMetadataValue(entry, right[index]))
+    );
+  }
+  return left === right;
+}
+
 export type SpeechExampleCollectionReport = {
   collection: string;
   count: number;
@@ -116,8 +128,8 @@ export async function checkSpeechExamples(
     const actualMeta = actualDoc.metadata ?? {};
     return (
       expectedMeta.order !== actualMeta.order ||
-      (expectedMeta.tags ?? null) !== (actualMeta.tags ?? null) ||
-      (expectedMeta.actions ?? null) !== (actualMeta.actions ?? null)
+      !sameMetadataValue(expectedMeta.tags ?? null, actualMeta.tags ?? null) ||
+      !sameMetadataValue(expectedMeta.actions ?? null, actualMeta.actions ?? null)
     );
   }).length;
   const staleModel = documents.filter((doc) => doc.embeddingModel !== model).length;

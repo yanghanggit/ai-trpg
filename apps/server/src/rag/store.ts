@@ -81,7 +81,7 @@ export function knowledgeBaseDocuments(
   }));
 }
 
-/** metadata 只收标量：标签与适用动作存成逗号分隔串，顺序存 `order`。 */
+/** 元数据只放可 JSON 序列化的值：顺序存 `order`，标签与适用动作存数组。 */
 export function speechExampleDocuments(
   examples: readonly SpeechExample[],
   defaults: Pick<RagDocumentInput, "source" | "docType"> = {},
@@ -93,8 +93,8 @@ export function speechExampleDocuments(
     docType: defaults.docType ?? SPEECH_EXAMPLE_DOC_TYPE,
     metadata: {
       order,
-      ...(example.tags === undefined ? {} : { tags: example.tags.join(",") }),
-      ...(example.actions === undefined ? {} : { actions: example.actions.join(",") }),
+      ...(example.tags === undefined ? {} : { tags: example.tags }),
+      ...(example.actions === undefined ? {} : { actions: example.actions }),
     },
   }));
 }
