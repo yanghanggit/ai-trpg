@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assertWorldFaceText,
+  findStageNameLeaks,
   findTextLeaks,
   sanitizeActorFacingText,
   signatureSeqOf,
@@ -20,6 +21,19 @@ describe("world text guard", () => {
   it("ignores plain names for god-view text and does not treat # as a system reference", () => {
     expect(findTextLeaks("奥德里克站在墓园。", ["奥德里克"], { actorNames: false })).toEqual([]);
     expect(findTextLeaks("你身旁站着 #3。", ["奥德里克"], { actorNames: false })).toEqual([]);
+  });
+
+  it("matches Latin actor and stage names by word boundary, case, and width", () => {
+    expect(findTextLeaks("The party started.", ["Art"])).toEqual([]);
+    expect(findTextLeaks("Arthur arrived.", ["Art"])).toEqual([]);
+    expect(findTextLeaks("他叫Art来了。", ["Art"])).toEqual([{ code: "actor_name", token: "Art" }]);
+    expect(findTextLeaks("ＡＲＴ arrived.", ["Art"])).toEqual([
+      { code: "actor_name", token: "Art" },
+    ]);
+    expect(findStageNameLeaks("They started gating.", ["Gate"], new Set())).toEqual([]);
+    expect(findStageNameLeaks("The ＧＡＴＥ is open.", ["Gate"], new Set())).toEqual([
+      { code: "stage_name", token: "Gate" },
+    ]);
   });
 
   it("assertWorldFaceText 只拦角色名；# 是普通文本", () => {
@@ -88,5 +102,25 @@ describe("world text guard", () => {
       ADDRESS(false),
     );
     expect(rendered).toBe("你对#9挥击（使用铁锹）。");
+  });
+
+  it("sanitizes Latin name variants without touching ordinary words", () => {
+    const stranger = { id: "a", name: "Art" };
+    const rendered = sanitizeActorFacingText(
+      "The party met ART and Ａｒｔ.",
+      [stranger],
+      ADDRESS(false),
+    );
+    expect(rendered).toBe("The party met 未命名者 and 未命名者.\n\n未命名者 外观：灰毛犬");
+    expect(sanitizeActorFacingText("（ＡＲＴ）", [stranger], ADDRESS(false))).toBe(
+      "（未命名者）\n\n未命名者 外观：灰毛犬",
+    );
+  });
+
+  it("replaces overlapping names longest-first", () => {
+    const art = { id: "a", name: "Art" };
+    const arthur = { id: "b", name: "Arthur" };
+    const rendered = sanitizeActorFacingText("Arthur met Art.", [art, arthur], ADDRESS(false));
+    expect(rendered).toBe("未命名者 met 未命名者.\n\n未命名者 外观：灰毛犬");
   });
 });

@@ -317,6 +317,29 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).not.toThrow();
   });
 
+  it("matches Latin true names by word boundary in actor settings", () => {
+    const englishWorld = (profile: string) => ({
+      ...TEST_WORLD,
+      signatureNames: [],
+      actors: TEST_WORLD.actors.map((actor) => {
+        if (actor.key === "ember-keeper") {
+          return { ...actor, name: "Keeper", profile };
+        }
+        if (actor.key === "lantern-monk") {
+          return { ...actor, name: "Art" };
+        }
+        if (actor.key === "silent-scribe") {
+          return { ...actor, name: "Scribe" };
+        }
+        return actor;
+      }),
+    });
+    expect(() => parseWorldContent(englishWorld("The party starts at the gate."))).not.toThrow();
+    expect(() => parseWorldContent(englishWorld("You called ＡＲＴ by name."))).toThrow(
+      /没有对应的开局称呼/,
+    );
+  });
+
   it("rejects a profile that names a stage the actor cannot see", () => {
     const world = {
       ...TEST_WORLD,

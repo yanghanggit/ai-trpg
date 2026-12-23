@@ -1,4 +1,5 @@
 import { GameError } from "../../errors";
+import { createNameMatcher } from "./name-match";
 import { type AddressLookup, appearanceLine, mentionOf, UNKNOWN_LABEL } from "./projection";
 
 /** 世界面文本守卫：拦截角色名与尚未打通的舞台名。 */
@@ -15,10 +16,6 @@ export type TextLeakOptions = {
   actorNames?: boolean;
 };
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 /** 找出文本中的角色名。 */
 export function findTextLeaks(
   text: string,
@@ -30,8 +27,9 @@ export function findTextLeaks(
     found.set(`${code}:${token}`, { code, token });
   };
   if (options.actorNames !== false) {
+    const matcher = createNameMatcher(text);
     for (const name of actorNames) {
-      if (name.length > 0 && text.includes(name)) {
+      if (name.length > 0 && matcher.find(name).length > 0) {
         add("actor_name", name);
       }
     }
@@ -45,8 +43,9 @@ export function findStageNameLeaks(
   stageNames: readonly string[],
   allowed: ReadonlySet<string>,
 ): TextLeak[] {
+  const matcher = createNameMatcher(text);
   return stageNames
-    .filter((name) => name.length > 0 && !allowed.has(name) && text.includes(name))
+    .filter((name) => name.length > 0 && !allowed.has(name) && matcher.find(name).length > 0)
     .map((name) => ({ code: "stage_name" as const, token: name }));
 }
 
@@ -117,18 +116,30 @@ export function sanitizeActorFacingText(
     return mentionOf(resolved);
   };
 
-  const names = [...new Set([...byName.keys(), ...otherActorNames])]
-    .filter((name) => name.length > 0)
-    .sort((a, b) => b.length - a.length)
-    .map(escapeRegExp);
+  const names = [...new Set([...byName.keys(), ...otherActorNames])].filter(
+    (name) => name.length > 0,
+  );
   if (names.length === 0) {
     return text;
   }
 
-  const sanitized = text.replace(new RegExp(`(?:${names.join("|")})`, "g"), (match) => {
-    const entry = byName.get(match);
-    return entry ? shown(entry) : UNKNOWN_LABEL;
-  });
+  const matcher = createNameMatcher(text);
+  const matches = names
+    .flatMap((name, order) => matcher.find(name).map((range) => ({ ...range, name, order })))
+    .sort((a, b) => a.start - b.start || b.end - a.end || a.order - b.order);
+  const pieces: string[] = [];
+  let cursor = 0;
+  for (const match of matches) {
+    if (match.start < cursor) {
+      continue;
+    }
+    pieces.push(text.slice(cursor, match.start));
+    const entry = byName.get(match.name);
+    pieces.push(entry ? shown(entry) : UNKNOWN_LABEL);
+    cursor = match.end;
+  }
+  pieces.push(text.slice(cursor));
+  const sanitized = pieces.join("");
 
   const unique = [...new Set(appearances)];
   return unique.length === 0 ? sanitized : `${sanitized}\n\n${unique.join("\n")}`;

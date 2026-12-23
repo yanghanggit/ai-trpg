@@ -116,6 +116,35 @@ describe("name audit", () => {
     expect(leaks).toEqual([]);
   });
 
+  it("matches Latin names by word boundary, case, and width", () => {
+    const inputWith = (content: string) => {
+      const input = baseInput([message(content)]);
+      input.actors = [OBSERVER, { id: "b", name: "Art", currentSignatureId: "pb" }];
+      return input;
+    };
+    expect(findNameLeaks(inputWith("The party started."))).toEqual([]);
+    for (const content of ["Art is here.", "ＡＲＴ is here.", "他叫Art来了。"]) {
+      const leaks = findNameLeaks(inputWith(content));
+      expect(leaks).toHaveLength(1);
+      expect(leaks[0]).toMatchObject({ matchedName: "Art", excerpt: content });
+    }
+  });
+
+  it("does not report a shorter name inside a longer matched name", () => {
+    const input = baseInput([message("Arthur arrived.")]);
+    input.actors = [
+      OBSERVER,
+      { id: "b", name: "Art", currentSignatureId: "pb" },
+      { id: "c", name: "Arthur", currentSignatureId: "pc" },
+    ];
+    input.signatures = [
+      { id: "pa", actorId: "a" },
+      { id: "pb", actorId: "b" },
+      { id: "pc", actorId: "c" },
+    ];
+    expect(findNameLeaks(input).map((leak) => leak.matchedName)).toEqual(["Arthur"]);
+  });
+
   it("supports content-level allowlist names", () => {
     const input = baseInput([message("一个无名者走过。")], []);
     input.actors = [

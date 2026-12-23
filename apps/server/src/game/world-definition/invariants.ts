@@ -1,7 +1,7 @@
 import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
 import { FINAL_STAT_KEYS, STAT_KEYS } from "@ai-trpg/engine/stats";
 import type { z } from "zod";
-import { findStageNameLeaks, findTextLeaks } from "../kernel/addressing";
+import { createNameMatcher, findStageNameLeaks, findTextLeaks } from "../kernel/addressing";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import {
   auditEntityNames,
@@ -169,7 +169,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
  * 开局到访算去过，其余只到看得见的相邻舞台为止。再远的地名得靠走到、听到或查到，
  * 不能让设定替它宣布发现。同名是常用词时，写清楚它看得见的样子即可。
  *
- * 同样只认完全相同的舞台名：换一种说法就漏过去了。它回答的是「名字有没有越界」，
+ * 匹配与守卫同口径（归一化与文字边界），同义说法仍会漏过去。它回答的是「名字有没有越界」，
  * 不回答「这句话该不该写」。外观与形态更严：谁都能看见，所以一个舞台名都不能有。
  */
 function checkActorStageNames(
@@ -604,7 +604,7 @@ function checkDefaultPlayerActor(world: World, ctx: z.RefinementCtx): void {
  * 只想保留关系、不想给名字时，改写成它自己的叫法（称号、相貌），
  * 让名字留到自我介绍或互动里再获得。
  *
- * 只认完全相同的真名：同义说法、缩写与别名改得掉检查。这里挡的是常见笔误，
+ * 匹配与守卫同口径（归一化与文字边界），同义说法、缩写与别名改得掉检查。它挡的是常见笔误，
  * 不构成「角色真的知道这个名字」的证明；写对了结构不等于写对了设定。
  */
 function checkActorCognitionNames(world: World, ctx: z.RefinementCtx): void {
@@ -619,8 +619,9 @@ function checkActorCognitionNames(world: World, ctx: z.RefinementCtx): void {
       { key: "openingBriefing" as const, text: actor.openingBriefing ?? "" },
     ];
     for (const field of fields) {
+      const matcher = createNameMatcher(field.text);
       for (const subject of world.actors) {
-        if (subject.key === actor.key || !field.text.includes(subject.name)) {
+        if (subject.key === actor.key || matcher.find(subject.name).length === 0) {
           continue;
         }
         if (boundNames.has(`${actor.key}\u0000${subject.key}\u0000${subject.name}`)) {

@@ -1,3 +1,4 @@
+import { createNameMatcher } from "../kernel/addressing";
 import type { CommunicationKind } from "../kernel/types";
 import type { AgentMemoryMessageState, AgentMemoryState } from "../memory";
 import { MEMORY_KINDS } from "../memory/kinds";
@@ -18,7 +19,7 @@ import type {
  * 名字泄漏的匹配核心：纯函数，给定 actor、签名称呼与记忆，找出所有真名越界。
  *
  * 只报告，不纠正：命中给片段、严重度与是否落在结构化台词里，怎么处理由调用方决定。
- * 同一段文本里已匹配的名字会占位，避免它内部更短的未知名被误报。
+ * 名字匹配与守卫共用同一套归一化、边界与原文区间口径；已匹配的名字占位，避免内部短名被误报。
  */
 
 /** 低严重度：内容层设定与开局简报，本来就可能刻意出现普通名字。 */
@@ -255,41 +256,42 @@ export function findNameAudit(
         const dialogueStart =
           part === "content" && dialogue !== null ? text.lastIndexOf(dialogue) : -1;
         const taken = new Uint8Array(text.length);
+        const matcher = createNameMatcher(text);
         for (const group of groups) {
-          let index = text.indexOf(group.name);
-          while (index !== -1) {
-            if (!overlaps(taken, index, group.name.length)) {
-              mark(taken, index, group.name.length);
-              // 已知名字也要占位：避免它内部更短的未知名被误报。
-              if (group.unknown.length === 0) {
-                index = text.indexOf(group.name, index + group.name.length);
-                continue;
-              }
-              const key = `${observer.id}\u0000${message.sequence}\u0000${part}\u0000${group.name}`;
-              if (!seen.has(key)) {
-                seen.add(key);
-                const severity = messageSeverity(message, kind);
-                leaks.push({
-                  observerActorId: observer.id,
-                  observerName: observer.name,
-                  matchedName: group.name,
-                  subjectActorIds: group.unknown.map((subject) => subject.id),
-                  severity,
-                  communicationKind,
-                  inDialogue:
-                    dialogue !== null &&
-                    dialogueStart >= 0 &&
-                    index >= dialogueStart &&
-                    index < dialogueStart + dialogue.length,
-                  messageSequence: message.sequence,
-                  messageType: message.type,
-                  messageKind: kind,
-                  part,
-                  excerpt: excerptOf(text, index, group.name.length, excerptRadius),
-                });
-              }
+          for (const match of matcher.find(group.name)) {
+            const index = match.start;
+            const length = match.end - match.start;
+            if (overlaps(taken, index, length)) {
+              continue;
             }
-            index = text.indexOf(group.name, index + group.name.length);
+            mark(taken, index, length);
+            // 已知名字也要占位：避免它内部更短的未知名被误报。
+            if (group.unknown.length === 0) {
+              continue;
+            }
+            const key = `${observer.id}\u0000${message.sequence}\u0000${part}\u0000${group.name}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              const severity = messageSeverity(message, kind);
+              leaks.push({
+                observerActorId: observer.id,
+                observerName: observer.name,
+                matchedName: group.name,
+                subjectActorIds: group.unknown.map((subject) => subject.id),
+                severity,
+                communicationKind,
+                inDialogue:
+                  dialogue !== null &&
+                  dialogueStart >= 0 &&
+                  index >= dialogueStart &&
+                  index < dialogueStart + dialogue.length,
+                messageSequence: message.sequence,
+                messageType: message.type,
+                messageKind: kind,
+                part,
+                excerpt: excerptOf(text, index, length, excerptRadius),
+              });
+            }
           }
         }
       }
