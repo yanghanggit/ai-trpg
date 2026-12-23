@@ -9,15 +9,16 @@
 原则：
 
 - 不换成 `@12`、`<actor seq="12"/>`、`⟦12⟧` 等字符串语法，直接使用整数参数 `targetSignatureSeq`。
-- 未命名或重名时由引擎渲染纯展示标签（如 `未命名者 12`），展示标签不参与输入解析。
+- 控制面名单对每个当前可见 actor 都给出 `targetSignatureSeq` 与外观；叙述与展示只写名字，或在未命名/重名时写“未命名者”加外观，不把序号写进自然语言。
+- 序号是每回合从当前状态重新渲染的控制面指针，不是角色记忆；A 不认识 B 时仍可凭名单里的序号与外观保持未命名地交互。
 - 观察者相对命名、重名合法、未命名可指认、系统引用不污染世界面、传送与问路的知识边界都保持不变。
 - 开发期不留兼容期：旧 `#12` 参数、旧快照和旧本地库可直接重置。
 
 ### 动作清单
 
 1. 定义 `SignatureSeq` branded type 与 `parseSignatureSeq`；新增结构化 `Address`（`signatureSeq`、`name?`、`appearance`、`isSelf`、`displayLabel`），删除 `token: string`。
-2. 重写 `kernel/addressing`：删除 `syntax.ts` 的 `#` 正则与 helper；`projection.ts` 只产出结构化地址和展示标签；`guard.ts` 不再检查或替换 `#\d+`，删除 `assertNoSystemReference`，只保留名字与舞台名守卫（名字子串问题归后续阶段 B）。
-3. 动作类型与工具参数：`targetActorHandle(s)` 全部改为整数 `targetSignatureSeq(s)`；`recognizeIdentity` 改 `targetSignatureSeq` + `name`；工具 schema 使用整数 `enum`；同步 `IdentityBinding`、计划会话与 trace。
+2. 重写 `kernel/addressing`：删除 `syntax.ts` 的 `#` 正则与 helper；`projection.ts` 只产出结构化地址（`signatureSeq`、观察者称呼、外观、展示文案）；当前环境与工具列表为每个可见 actor 渲染“目标序号 + 外观”的控制面条目，叙述与守卫只消费展示文案；`guard.ts` 不再检查或替换 `#\d+`，删除 `assertNoSystemReference`，只保留名字与舞台名守卫（名字子串问题归后续阶段 B）。
+3. 动作类型与工具参数：`targetActorHandle(s)` 全部改为整数 `targetSignatureSeq(s)`；当前可见 actor（含自己与尸体）都在控制面名单里带序号，工具 schema 使用整数 `enum`；`recognizeIdentity` 改 `targetSignatureSeq` + `name`；同步 `IdentityBinding`、计划会话与 trace。
 4. 解析与查找：当前舞台内按 `signatureSeq` 解析可见 actor；删除 `resolveVisibleActorIn` 的字符串分支与 `findSignatureByHandleInWorld`；隐匿与舞台范围校验不变；`teleport` / `route` / `call` 仍只认真名。
 5. 调用方迁移：`player/turn.ts`、web／mock、`cli/agent-game`、`cli/agent-api`、client-view、snapshot；玩家端提交与展示都改序号/id，不出现 `#` 协议；玩家输入仍可按玩家视角用名字或 id 解析，但先归一成 `signatureSeq` 再进结算，删除 `#编号` 简写与 `normalizePlayerTargets` 的地址归一链路。
 6. 移除 `#` 限制：角色名、材料名、锚点、模板、尸体条件、状态效果文本允许出现 `#`；`parseSignatureName` 与内容 schema 只拒空值和控制字符；`drop` / `corpse` / `affixes` / `witness` 的 `#` 检查全部删除。
@@ -26,7 +27,7 @@
    - 注意 `globalRules` 在建局时快照进 `worlds.global_rules`，并同时经 `buildActor/Stage/WorldSystemPrompt` 与 `renderFunctionPrompt` 进入各世界职能 system prompt；改完需新建局验证。
    - 同步所有含 `#编号`／`#序号` 的运行时文本：`actions/*` 工具描述、`actor-turn/tools.ts`、`prompt-hints.ts`、`identity.ts`、`stage-turn/prompt.ts`、`stage-turn/tools.ts`、`memory/prompts.ts`、`route/describe.ts`、`create-game/observations.ts`、`lookup` 报错、player 路由描述与 CLI 选项描述。
 8. 更新文档：改 `naming`、`information-disclosure`、`teleport`、`stage`、`seed-authoring`、`terminology`、`agents`、`data-driven` 等文档里的 `#编号`／`#序号` 说法。
-9. 补验收用例并全量检查：英文台词 `room #2` 通过；名字 `C#` 合法；各文本字段含 `#` 不再被拒；未命名／重名角色用序号可指认；隐匿或不在场序号被拒；传送／问路／call 边界不变；新局 `system prompt` 不再承诺 `#编号`；仓库内不再有协议性的 `#\d+`、`targetActorHandle`、`handleOf` 等残留。
+9. 补验收用例并全量检查：英文台词 `room #2` 通过；名字 `C#` 合法；各文本字段含 `#` 不再被拒；A 不认识 B 时，名单给出 B 的 `targetSignatureSeq` 与外观，A 可在不命名 B 的情况下 `say` / `strike` / 后续再指认，下一回合 B 仍在场时同一序号仍可用；重名角色用序号可指认；隐匿或不在场序号被拒；传送／问路／call 边界不变；新局 `system prompt` 不再承诺 `#编号`；仓库内不再有协议性的 `#\d+`、`targetActorHandle`、`handleOf` 等残留。
 
 ### 明确不做
 
@@ -55,6 +56,6 @@
 
 待定：
 
-- 第一阶段执行前确认：是否按上面“整数序号 + 纯展示标签”的方案直接落地。
-- 第一阶段落地后确认：展示标签的具体文案与是否需要按语言本地化。
+- 第一阶段执行前确认：是否按上面“控制面序号 + 叙述展示文案”分离的方案直接落地。
+- 第一阶段落地后确认：未命名/重名展示文案的具体写法与是否需要按语言本地化。
 - 支持语言范围（中文／英文，是否日文等）→ 决定阶段 B 的分词与全半角归一化策略。
