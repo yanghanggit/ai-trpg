@@ -16,7 +16,7 @@ import {
 /** 锚点行上的通道注释；只给 stage 提示词。 */
 export type AnchorPassage = { targetName: string; passage: PassageState };
 
-/** 舞台锚点的统一渲染：道具作为子项挂在锚点下；通道注释只由 stage 传入。 */
+/** 舞台锚点的统一渲染：每行同时给出标签与稳定 key；道具作为子项挂在锚点下；通道注释只由 stage 传入。 */
 export function describeStageAnchors(
   anchors: readonly StageAnchorState[],
   passages?: ReadonlyMap<string, readonly AnchorPassage[]>,
@@ -27,8 +27,8 @@ export function describeStageAnchors(
   return anchors
     .flatMap((anchor) => {
       const head = anchor.description
-        ? `- ${anchor.label}：${anchor.description}`
-        : `- ${anchor.label}`;
+        ? `- ${anchor.label}（key：${anchor.key}）：${anchor.description}`
+        : `- ${anchor.label}（key：${anchor.key}）`;
       const notes = passages?.get(anchor.key);
       // 只在 stage 视图传入；actor 看不到对面舞台名。
       const note =

@@ -328,7 +328,8 @@ export function describeStageForActor(state: GameStateSlice, current: ActorWithS
   const address = addressLookupFor(state, current.actor, stage);
   const exits = moveExitsForActor(state, current);
   const moves = exits.map(
-    (exit) => `${exit.anchorLabel} → 目标序号 ${exit.targetStageSeq}（${exit.displayLabel}）`,
+    (exit) =>
+      `${exit.anchorKey}（${exit.anchorLabel}） → 目标序号 ${exit.targetStageSeq}（${exit.displayLabel}）`,
   );
   const remembered = sealedVisitedStageRefsForActor(state, current);
   const canTeleport = current.actor.actions.includes("teleport");

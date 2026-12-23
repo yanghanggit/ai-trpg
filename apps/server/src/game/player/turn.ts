@@ -28,6 +28,7 @@ import type {
   ActorTurnResult,
   EquipAction,
   GameStateSlice,
+  StageState,
   UnequipAction,
 } from "../kernel/types";
 import { isPlayerControlled } from "../persistence/actor-controls";
@@ -40,6 +41,15 @@ import {
   type PlayerTurnRequest,
   type PlayerWearActionRequest,
 } from "./request";
+
+/** 玩家入口可用锚点标签或 key；统一归一成稳定 key（标签优先，保持旧入口语义）。 */
+function anchorKeyOf(stage: Pick<StageState, "anchors">, ref: string): string {
+  const value = ref.trim();
+  const anchor =
+    stage.anchors.find((candidate) => candidate.label === value) ??
+    stage.anchors.find((candidate) => candidate.key === value);
+  return anchor?.key ?? value;
+}
 
 function actorSeqOf(
   state: GameStateSlice,
@@ -57,7 +67,11 @@ function actorSeqOf(
 }
 
 /** 请求里那一条动作 → 引擎动作。名字/id 在入口归一成结构化序号。 */
-function actionOf(state: GameStateSlice, request: PlayerActionRequest): ActorAction {
+function actionOf(
+  state: GameStateSlice,
+  request: PlayerActionRequest,
+  stage: Pick<StageState, "anchors">,
+): ActorAction {
   switch (request.kind) {
     case "say": {
       const tags = parseActionTags(request.tags, request.kind);
@@ -102,11 +116,15 @@ function actionOf(state: GameStateSlice, request: PlayerActionRequest): ActorAct
       };
     }
     case "move": {
+      const fromAnchor =
+        request.fromAnchor === undefined
+          ? {}
+          : { fromAnchorKey: anchorKeyOf(stage, request.fromAnchor) };
       if (request.targetStageSeq !== undefined) {
         return {
           kind: "move",
           targetStageSeq: parseStageSeq(request.targetStageSeq, "move 的 targetStageSeq"),
-          ...(request.fromAnchor === undefined ? {} : { fromAnchor: request.fromAnchor }),
+          ...fromAnchor,
         };
       }
       const raw = request.to ?? "";
@@ -114,14 +132,10 @@ function actionOf(state: GameStateSlice, request: PlayerActionRequest): ActorAct
         return {
           kind: "move",
           targetStageSeq: stageSeqOf(findStage(state, raw).seq),
-          ...(request.fromAnchor === undefined ? {} : { fromAnchor: request.fromAnchor }),
+          ...fromAnchor,
         };
       } catch {
-        return {
-          kind: "move",
-          targetStageName: raw,
-          ...(request.fromAnchor === undefined ? {} : { fromAnchor: request.fromAnchor }),
-        };
+        return { kind: "move", targetStageName: raw, ...fromAnchor };
       }
     }
     case "teleport":
@@ -198,7 +212,7 @@ function actionOf(state: GameStateSlice, request: PlayerActionRequest): ActorAct
     case "pickup":
       return {
         kind: "pickup",
-        targetAnchor: request.anchor,
+        targetAnchorKey: anchorKeyOf(stage, request.anchor),
         itemName: request.item,
       };
     case "use":
@@ -216,13 +230,15 @@ function actionOf(state: GameStateSlice, request: PlayerActionRequest): ActorAct
               ),
             }),
         ...(request.stage === undefined ? {} : { targetStageName: request.stage }),
-        ...(request.anchor === undefined ? {} : { targetAnchor: request.anchor }),
+        ...(request.anchor === undefined
+          ? {}
+          : { targetAnchorKey: anchorKeyOf(stage, request.anchor) }),
       };
     case "fit":
       return {
         kind: "fit",
         itemName: request.item,
-        targetAnchor: request.anchor,
+        targetAnchorKey: anchorKeyOf(stage, request.anchor),
       };
     case "equip":
     case "unequip":
@@ -239,8 +255,12 @@ export function wearActionOf(request: PlayerWearActionRequest): EquipAction | Un
   return parseUnequip({ itemNames: asList(request.item), slots: asList(request.slot) });
 }
 
-function planOf(state: GameStateSlice, request: PlayerTurnRequest): ActorPlan {
-  return { actions: (request.actions ?? []).map((action) => actionOf(state, action)) };
+function planOf(
+  state: GameStateSlice,
+  request: PlayerTurnRequest,
+  stage: Pick<StageState, "anchors">,
+): ActorPlan {
+  return { actions: (request.actions ?? []).map((action) => actionOf(state, action, stage)) };
 }
 
 /** 玩家入口的依赖：结算的那份加上台词审核器。 */
@@ -255,13 +275,12 @@ export async function submitPlayerTurn(
 ): Promise<ActorTurnResult> {
   const state = await getGameStateSlice(db, gameRef);
   const actor = findActorByRef(state, actorRef);
-  let plan = normalizeActorPlan(planOf(state, request));
+  const { stage } = stageOfActor(state, actor.id);
+  let plan = normalizeActorPlan(planOf(state, request, stage));
 
   if (!(await isPlayerControlled(db, state.game.id, actor.id))) {
     throw new GameError("invalid_action", `actor 没有玩家端绑定: ${actor.name}`);
   }
-
-  const { stage } = stageOfActor(state, actor.id);
   // 台词审核要看目标是谁：玩家提交的结构化序号直接解析到 actor。
   const dialogues = plan.actions.filter(isDialogueAction);
   const auditContext =

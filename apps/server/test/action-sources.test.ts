@@ -178,17 +178,17 @@ describe("action sources", () => {
     expect(itemNamesWithTrigger([blade()], "fit")).toEqual([]);
     expect(heldItemActions({ equipment: {}, items: [key] })).toEqual([]);
 
-    const tool = buildFitTool(["闸门钥匙"], ["锁孔"]);
+    const tool = buildFitTool(["闸门钥匙"], ["lock"]);
     expect(tool.function.parameters).toMatchObject({
-      properties: { itemName: { enum: ["闸门钥匙"] }, targetAnchor: { enum: ["锁孔"] } },
-      required: ["itemName", "targetAnchor"],
+      properties: { itemName: { enum: ["闸门钥匙"] }, targetAnchorKey: { enum: ["lock"] } },
+      required: ["itemName", "targetAnchorKey"],
     });
     expect(() => parseFit({})).toThrow("itemName");
-    expect(() => parseFit({ itemName: "闸门钥匙" })).toThrow("targetAnchor");
-    expect(parseFit({ itemName: " 闸门钥匙 ", targetAnchor: "锁孔 " })).toEqual({
+    expect(() => parseFit({ itemName: "闸门钥匙" })).toThrow("targetAnchorKey");
+    expect(parseFit({ itemName: " 闸门钥匙 ", targetAnchorKey: " lock " })).toEqual({
       kind: "fit",
       itemName: "闸门钥匙",
-      targetAnchor: "锁孔",
+      targetAnchorKey: "lock",
     });
   });
 

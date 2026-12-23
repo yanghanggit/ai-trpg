@@ -264,8 +264,8 @@ export type MoveAction = {
   targetStageSeq?: StageSeq;
   /** 玩家/控制面按舞台 id 或真名给出的原始入口；在 settle 期解析并校验。 */
   targetStageName?: string;
-  /** 本端通道口；外部入口必填，进程内便捷入口可省略。 */
-  fromAnchor?: string;
+  /** 本端通道口锚点 key；外部入口必填，进程内便捷入口可省略。 */
+  fromAnchorKey?: string;
 };
 
 /** 传送到一个真名能解析到、且未被 teleport_blocked 的舞台；一次一跳，不沿路径移动。 */
@@ -343,8 +343,8 @@ export type GiveAction = {
 
 export type PickupAction = {
   kind: "pickup";
-  /** 道具所在的锚点标签：道具地址是 (锚点, 道具名)。 */
-  targetAnchor: string;
+  /** 道具所在的锚点 key：道具地址是 (锚点 key, 道具名)。 */
+  targetAnchorKey: string;
   itemName: string;
 };
 
@@ -359,8 +359,8 @@ export type UseAction = {
   itemName: string;
   targetSignatureSeq?: SignatureSeq;
   targetStageName?: string;
-  /** 当前舞台的可交互锚点标签；必须来自该舞台的 `anchors`。 */
-  targetAnchor?: string;
+  /** 当前舞台的可交互锚点 key；必须来自该舞台的 `anchors`。 */
+  targetAnchorKey?: string;
 };
 
 /**
@@ -372,8 +372,8 @@ export type UseAction = {
 export type FitAction = {
   kind: "fit";
   itemName: string;
-  /** 当前舞台的可交互锚点标签；必须来自该舞台的 `anchors`。 */
-  targetAnchor: string;
+  /** 当前舞台的可交互锚点 key；必须来自该舞台的 `anchors`。 */
+  targetAnchorKey: string;
 };
 
 /**
@@ -463,8 +463,8 @@ export type StageAction =
   | { kind: "notify_world"; notification: string }
   | { kind: "open_passage"; targetStageName: string }
   | { kind: "add_anchor"; label: string; description?: string }
-  | { kind: "remove_anchor"; targetAnchor: string }
-  | { kind: "update_anchor"; targetAnchor: string; label: string; description?: string };
+  | { kind: "remove_anchor"; targetAnchorKey: string }
+  | { kind: "update_anchor"; targetAnchorKey: string; label: string; description?: string };
 
 /** 舞台能执行的动作；能力清单成员，由 `StageAction` 派生。 */
 export type StageActionKind = StageAction["kind"];

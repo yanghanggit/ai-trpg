@@ -14,7 +14,7 @@ import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildFitTool(
   availableItemNames: readonly string[],
-  availableAnchors: readonly string[] = [],
+  availableAnchorKeys: readonly string[] = [],
 ): ToolDefinition {
   return {
     type: "function",
@@ -31,13 +31,13 @@ export function buildFitTool(
             // 手艺在人是常驻的，手里的东西可能还没到手：没有候选就不给枚举。
             ...(availableItemNames.length > 0 ? { enum: [...availableItemNames] } : {}),
           },
-          targetAnchor: {
+          targetAnchorKey: {
             type: "string",
-            description: "要对上的锚点标签",
-            ...(availableAnchors.length > 0 ? { enum: [...availableAnchors] } : {}),
+            description: "要对上的锚点 key",
+            ...(availableAnchorKeys.length > 0 ? { enum: [...availableAnchorKeys] } : {}),
           },
         },
-        required: ["itemName", "targetAnchor"],
+        required: ["itemName", "targetAnchorKey"],
       },
     },
   };
@@ -45,14 +45,15 @@ export function buildFitTool(
 
 export function parseFit(args: Record<string, unknown>): FitAction {
   const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
-  const targetAnchor = typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
+  const targetAnchorKey =
+    typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
   if (itemName.length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.fit} 需要非空 itemName`);
   }
-  if (targetAnchor.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.fit} 需要非空 targetAnchor`);
+  if (targetAnchorKey.length === 0) {
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.fit} 需要非空 targetAnchorKey`);
   }
-  return { kind: "fit", itemName, targetAnchor };
+  return { kind: "fit", itemName, targetAnchorKey };
 }
 
 export async function resolveFit(
@@ -61,9 +62,9 @@ export async function resolveFit(
   actorRow: ActorWithStageRow,
   action: FitAction,
 ): Promise<ResolvedFit> {
-  const anchor = stage.anchors.find((candidate) => candidate.label === action.targetAnchor);
+  const anchor = stage.anchors.find((candidate) => candidate.key === action.targetAnchorKey);
   if (!anchor) {
-    throw new GameError("invalid_action", `当前舞台没有这个可交互锚点: ${action.targetAnchor}`);
+    throw new GameError("invalid_action", `当前舞台没有这个可交互锚点: ${action.targetAnchorKey}`);
   }
   const transferItem = await resolveActorItem(executor, actorRow.actor.id, action.itemName);
   // 配不配得上由内容判断；引擎只要求这件道具声明了对应锚点的词缀。

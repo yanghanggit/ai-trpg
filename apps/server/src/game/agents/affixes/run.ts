@@ -111,7 +111,7 @@ async function evaluateAffix(
   const tools = buildAffixTools(
     stage.actors.map((candidate) => candidate.key),
     affixes.map((affix) => affix.name),
-    stage.anchors.map((anchor) => anchor.label),
+    stage.anchors.map((anchor) => anchor.key),
   );
   const actorReadout = combatReadoutOf(actor, state.world.gameplayRules);
   const operations: AffixOperation[] = [];
@@ -134,6 +134,7 @@ async function evaluateAffix(
         terminalToolName: tools.submitAffix.function.name,
         stageName: stage.name,
         stageActors: stage.actors.map(({ key, name }) => ({ key, name })),
+        stageAnchors: stage.anchors.map(({ key, label }) => ({ key, label })),
         targets: targets.map((target) => {
           const readout = combatReadoutOf(target, state.world.gameplayRules);
           return {
@@ -185,8 +186,8 @@ async function evaluateAffix(
             typeof args.targetActorKey === "string" ? args.targetActorKey.trim() : "";
           const targetActor =
             targetActorKey.length > 0 ? stageActorsByKey.get(targetActorKey) : undefined;
-          const targetAnchor =
-            typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
+          const targetAnchorKey =
+            typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
           const template = parseWitnessTemplate(args.template);
           const visibility = args.visibility === "target" ? "target" : "stage";
           if (!affixes.some((affix) => affix.name === affixName)) {
@@ -195,7 +196,7 @@ async function evaluateAffix(
               `${AFFIX_TOOL_NAMES.recordWitness} 的 affixName 不在本次词缀里`,
             );
           }
-          if ((targetActorKey.length === 0) === (targetAnchor.length === 0)) {
+          if ((targetActorKey.length === 0) === (targetAnchorKey.length === 0)) {
             throw new GameError(
               "invalid_action",
               `${AFFIX_TOOL_NAMES.recordWitness} 需要角色或锚点二选一`,
@@ -207,7 +208,11 @@ async function evaluateAffix(
               `${AFFIX_TOOL_NAMES.recordWitness} 的目标不在当前舞台`,
             );
           }
-          if (targetAnchor.length > 0 && !stage.anchors.some((a) => a.label === targetAnchor)) {
+          const targetAnchor =
+            targetAnchorKey.length > 0
+              ? stage.anchors.find((anchor) => anchor.key === targetAnchorKey)
+              : undefined;
+          if (targetAnchorKey.length > 0 && !targetAnchor) {
             throw new GameError("invalid_action", `${AFFIX_TOOL_NAMES.recordWitness} 的锚点不存在`);
           }
           if (template === null) {
@@ -233,7 +238,7 @@ async function evaluateAffix(
             kind: "witness",
             affixName,
             ...(targetActor ? { targetActorId: targetActor.id } : {}),
-            ...(targetAnchor.length > 0 ? { targetAnchor } : {}),
+            ...(targetAnchor ? { targetAnchorLabel: targetAnchor.label } : {}),
             template,
             visibility,
           });
@@ -360,8 +365,8 @@ async function settleAffix(
       if (operation.kind === "witness") {
         const target: WitnessTarget | undefined = operation.targetActorId
           ? await resolveWitnessActor(tx, actorRow.stage, operation.targetActorId)
-          : operation.targetAnchor
-            ? { kind: "anchor", label: operation.targetAnchor }
+          : operation.targetAnchorLabel
+            ? { kind: "anchor", label: operation.targetAnchorLabel }
             : undefined;
         if (!target) {
           await dropOperation("witness-target-gone", operation.affixName);

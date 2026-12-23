@@ -11,11 +11,13 @@ import {
   getGameMemories,
   getGameState,
   runStageTurn,
+  takeActorControl,
 } from "../src/game";
 import type { GameState } from "../src/game/kernel/types";
 import type { World } from "../src/game/world-definition";
 import { DEVELOPER_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -207,23 +209,41 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       name: "改写锚点测试局",
       world: ANCHORED_ITEM_WORLD,
     });
-    const result = await runStageTurn(
-      handle.db,
-      created.game.slug,
-      "灰烬门廊",
-      new ScriptedService([
-        call("update_anchor", { targetAnchor: "门闩", label: "门栓", description: "换成木栓。" }),
-        submitStagePlan(),
-      ]),
-    );
+    const service = new ScriptedService([
+      call("update_anchor", {
+        targetAnchorKey: "latch",
+        label: "门栓",
+        description: "换成木栓。",
+      }),
+      submitStagePlan(),
+    ]);
+    const result = await runStageTurn(handle.db, created.game.slug, "灰烬门廊", service);
 
     expect(result.ok).toBe(true);
+    expect(service.input).toContain("门闩（key：latch）");
     const gate = await gateOf(created.game.slug);
     expect(gate?.anchors.map((anchor) => [anchor.key, anchor.label])).toEqual([["latch", "门栓"]]);
     expect(gate?.anchors[0]?.items.map((item) => item.name)).toEqual(["测试火把"]);
     // 事件里的锚点清单要能看出来道具还挂在上面。
     const messages = (await getGameState(handle.db, created.game.slug)).messages;
     expect(messages.at(-1)?.content).toContain("门栓：换成木栓。（测试火把）");
+
+    // 旧标签不再是引用；同一锚点的稳定 key 改标签后仍然可用。
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    await expect(
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "pickup",
+        anchor: "门闩",
+        item: "测试火把",
+      }),
+    ).rejects.toThrow("当前舞台没有这个可交互锚点");
+    const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "pickup",
+      anchor: "latch",
+      item: "测试火把",
+    });
+    expect(picked.ok).toBe(true);
+    expect((await gateOf(created.game.slug))?.anchors[0]?.items).toEqual([]);
   });
 
   it("rejects anchor writes the stage did not declare", async () => {
@@ -298,7 +318,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       handle.db,
       created.game.slug,
       "灰烬门廊",
-      new ScriptedService([call("remove_anchor", { targetAnchor: "门闩" }), submitStagePlan()]),
+      new ScriptedService([call("remove_anchor", { targetAnchorKey: "latch" }), submitStagePlan()]),
     );
 
     expect(result.ok).toBe(true);
@@ -332,7 +352,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       handle.db,
       created.game.slug,
       "灰烬门廊",
-      new ScriptedService([call("remove_anchor", { targetAnchor: "门闩" }), submitStagePlan()]),
+      new ScriptedService([call("remove_anchor", { targetAnchorKey: "latch" }), submitStagePlan()]),
     );
     expect(removed.ok).toBe(true);
     expect((await gateOf(created.game.slug))?.anchors).toEqual([]);

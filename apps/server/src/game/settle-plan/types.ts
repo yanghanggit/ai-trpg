@@ -188,7 +188,7 @@ export type ResolvedUse = {
   /** 指向当前舞台或其锚点，而非角色目标。 */
   targetsStage?: true;
   /** 已按当前舞台锚点校验过的标签。 */
-  targetAnchor?: string;
+  targetAnchorLabel?: string;
 };
 
 export type ResolvedFit = {

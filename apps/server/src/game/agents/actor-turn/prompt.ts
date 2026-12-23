@@ -79,7 +79,8 @@ ${listOrNone(context.targets.map(String))}
 ## 可移动至
 ${listOrNone(
   context.moveExits.map(
-    (exit) => `${exit.anchorLabel} → 目标序号 ${exit.targetStageSeq}（${exit.displayLabel}）`,
+    (exit) =>
+      `${exit.anchorKey}（${exit.anchorLabel}） → 目标序号 ${exit.targetStageSeq}（${exit.displayLabel}）`,
   ),
 )}${sealedSection}${teleportSection}`;
 }

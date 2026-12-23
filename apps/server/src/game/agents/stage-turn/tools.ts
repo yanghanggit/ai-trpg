@@ -78,7 +78,7 @@ export function buildAddAnchorTool(): ToolDefinition {
   };
 }
 
-export function buildRemoveAnchorTool(availableAnchors: readonly string[]): ToolDefinition {
+export function buildRemoveAnchorTool(availableAnchorKeys: readonly string[]): ToolDefinition {
   return {
     type: "function",
     function: {
@@ -87,19 +87,19 @@ export function buildRemoveAnchorTool(availableAnchors: readonly string[]): Tool
       parameters: {
         type: "object",
         properties: {
-          targetAnchor: {
+          targetAnchorKey: {
             type: "string",
-            description: "要移除的锚点标签",
-            ...(availableAnchors.length > 0 ? { enum: [...availableAnchors] } : {}),
+            description: "要移除的锚点 key",
+            ...(availableAnchorKeys.length > 0 ? { enum: [...availableAnchorKeys] } : {}),
           },
         },
-        required: ["targetAnchor"],
+        required: ["targetAnchorKey"],
       },
     },
   };
 }
 
-export function buildUpdateAnchorTool(availableAnchors: readonly string[]): ToolDefinition {
+export function buildUpdateAnchorTool(availableAnchorKeys: readonly string[]): ToolDefinition {
   return {
     type: "function",
     function: {
@@ -109,15 +109,15 @@ export function buildUpdateAnchorTool(availableAnchors: readonly string[]): Tool
       parameters: {
         type: "object",
         properties: {
-          targetAnchor: {
+          targetAnchorKey: {
             type: "string",
-            description: "要改写的锚点当前标签",
-            ...(availableAnchors.length > 0 ? { enum: [...availableAnchors] } : {}),
+            description: "要改写的锚点 key",
+            ...(availableAnchorKeys.length > 0 ? { enum: [...availableAnchorKeys] } : {}),
           },
           label: { type: "string", description: "改写后的标签" },
           description: { type: "string", description: "改写后的可观察细节；省略表示没有描述" },
         },
-        required: ["targetAnchor", "label"],
+        required: ["targetAnchorKey", "label"],
       },
     },
   };
@@ -138,18 +138,26 @@ export function parseAddAnchor(args: Record<string, unknown>): StageAction {
 }
 
 export function parseRemoveAnchor(args: Record<string, unknown>): StageAction {
-  const targetAnchor = typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
-  if (targetAnchor.length === 0) {
-    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.removeAnchor} 需要非空 targetAnchor`);
+  const targetAnchorKey =
+    typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
+  if (targetAnchorKey.length === 0) {
+    throw new GameError(
+      "invalid_action",
+      `${STAGE_TOOL_NAMES.removeAnchor} 需要非空 targetAnchorKey`,
+    );
   }
-  return { kind: "remove_anchor", targetAnchor };
+  return { kind: "remove_anchor", targetAnchorKey };
 }
 
 export function parseUpdateAnchor(args: Record<string, unknown>): StageAction {
-  const targetAnchor = typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
+  const targetAnchorKey =
+    typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
   const label = typeof args.label === "string" ? args.label.trim() : "";
-  if (targetAnchor.length === 0) {
-    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 targetAnchor`);
+  if (targetAnchorKey.length === 0) {
+    throw new GameError(
+      "invalid_action",
+      `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 targetAnchorKey`,
+    );
   }
   if (label.length === 0) {
     throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 label`);
@@ -157,7 +165,7 @@ export function parseUpdateAnchor(args: Record<string, unknown>): StageAction {
   const description = typeof args.description === "string" ? args.description.trim() : "";
   return {
     kind: "update_anchor",
-    targetAnchor,
+    targetAnchorKey,
     label,
     ...(description.length > 0 ? { description } : {}),
   };

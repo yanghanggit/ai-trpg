@@ -87,9 +87,10 @@ describe.skipIf(!testDatabaseUrl)("pickup anchors (db)", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     // 同名道具必须靠锚点区分：先拿门闩上的那件，壁龛上的不能被顺手带走。
+    // 玩家入口接受稳定 key；另一件道具仍按当前标签输入。
     const first = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
-      anchor: "门闩",
+      anchor: "latch",
       item: "测试火把",
     });
     expect(first.ok).toBe(true);

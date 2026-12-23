@@ -43,7 +43,7 @@ const identityHint: Hint = (context) => {
   const unknownTargets = context.others.filter(
     (actor) => context.address(actor.id).unnamedOrAmbiguous,
   );
-  const base = `行动目标填名单里的目标序号；称呼是你对这个角色的认知，只用于叙述与展示，不代替目标序号。${ACTION_TOOL_NAMES.use} 的 targetAnchor 只能从当前舞台的「可交互锚点」里选，不能自己写位置描述。`;
+  const base = `行动目标填名单里的目标序号；称呼是你对这个角色的认知，只用于叙述与展示，不代替目标序号。${ACTION_TOOL_NAMES.use} 的 targetAnchorKey 只能从当前舞台的「可交互锚点」里选，不能自己写位置描述。`;
   if (unknownTargets.length === 0) {
     return base;
   }

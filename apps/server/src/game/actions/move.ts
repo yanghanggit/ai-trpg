@@ -15,6 +15,7 @@ import type { ResolvedMove } from "../settle-plan/types";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export type MoveExitOption = {
+  anchorKey: string;
   anchorLabel: string;
   targetStageSeq: StageSeq;
   displayLabel: string;
@@ -26,7 +27,7 @@ export function buildMoveTool(
   exits: readonly MoveExitOption[],
   stageRefs: readonly MoveStageRef[],
 ): ToolDefinition {
-  const anchorLabels = [...new Set(exits.map((exit) => exit.anchorLabel))];
+  const anchorKeys = [...new Set(exits.map((exit) => exit.anchorKey))];
   const targetSeqs = [
     ...new Set([
       ...stageRefs.map((ref) => ref.stageSeq),
@@ -43,10 +44,10 @@ export function buildMoveTool(
       parameters: {
         type: "object",
         properties: {
-          fromAnchor: {
+          fromAnchorKey: {
             type: "string",
-            description: "当前舞台上的通道口标签（哪扇门）",
-            ...(anchorLabels.length > 0 ? { enum: anchorLabels } : {}),
+            description: "当前舞台上的通道口锚点 key（哪扇门）",
+            ...(anchorKeys.length > 0 ? { enum: anchorKeys } : {}),
           },
           targetStageSeq: {
             type: "integer",
@@ -54,7 +55,7 @@ export function buildMoveTool(
             ...(targetSeqs.length > 0 ? { enum: targetSeqs } : {}),
           },
         },
-        required: ["fromAnchor", "targetStageSeq"],
+        required: ["fromAnchorKey", "targetStageSeq"],
       },
     },
   };
@@ -65,11 +66,11 @@ export function parseMove(args: Record<string, unknown>): MoveAction {
     args.targetStageSeq,
     `${ACTION_TOOL_NAMES.move} 的 targetStageSeq`,
   );
-  const fromAnchor = typeof args.fromAnchor === "string" ? args.fromAnchor.trim() : "";
+  const fromAnchorKey = typeof args.fromAnchorKey === "string" ? args.fromAnchorKey.trim() : "";
   return {
     kind: "move",
     targetStageSeq,
-    ...(fromAnchor.length === 0 ? {} : { fromAnchor }),
+    ...(fromAnchorKey.length === 0 ? {} : { fromAnchorKey }),
   };
 }
 
@@ -92,10 +93,10 @@ export async function resolveMove(
             throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.move} 缺少目标舞台`);
           })();
   let fromAnchorKey: string | undefined;
-  if (action.fromAnchor !== undefined) {
-    const anchor = stage.anchors.find((candidate) => candidate.label === action.fromAnchor);
+  if (action.fromAnchorKey !== undefined) {
+    const anchor = stage.anchors.find((candidate) => candidate.key === action.fromAnchorKey);
     if (!anchor) {
-      throw new GameError("invalid_action", `当前舞台没有这个出口: ${action.fromAnchor}`);
+      throw new GameError("invalid_action", `当前舞台没有这个出口: ${action.fromAnchorKey}`);
     }
     fromAnchorKey = anchor.key;
   }
@@ -116,9 +117,9 @@ export async function resolveMove(
   if (passage.kind === "none") {
     throw new GameError(
       "invalid_action",
-      action.fromAnchor === undefined
+      action.fromAnchorKey === undefined
         ? `没有从 ${stage.name} 到 ${targetStage.name} 的通道`
-        : `「${action.fromAnchor}」不是从 ${stage.name} 通往 ${targetStage.name} 的出口`,
+        : `「${anchorLabelOf(stage, action.fromAnchorKey)}」不是从 ${stage.name} 通往 ${targetStage.name} 的出口`,
     );
   }
   if (passage.passage.state !== "open") {

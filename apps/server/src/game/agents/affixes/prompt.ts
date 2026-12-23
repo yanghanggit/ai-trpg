@@ -61,6 +61,8 @@ export function buildAffixPrompt(input: {
   targets?: readonly AffixTargetFacts[];
   /** 本舞台全部角色的稳定 key 与展示名，供工具点名。 */
   stageActors?: readonly { key: string; name: string }[];
+  /** 本舞台全部锚点的稳定 key 与展示名，供工具点名。 */
+  stageAnchors?: readonly { key: string; label: string }[];
   terminalToolName: string;
   stageName: string;
 }): string {
@@ -82,6 +84,14 @@ export function buildAffixPrompt(input: {
             ? "无"
             : input.stageActors.map((actor) => `- ${actor.key}：${actor.name}`).join("\n")
         }`;
+  const anchorRoster =
+    input.stageAnchors === undefined
+      ? ""
+      : `\n\n## 本舞台锚点\n${
+          input.stageAnchors.length === 0
+            ? "无"
+            : input.stageAnchors.map((anchor) => `- ${anchor.key}：${anchor.label}`).join("\n")
+        }`;
 
   return `# 词缀任务
 
@@ -100,7 +110,7 @@ ${input.defaultFeedback}
 道具：${input.itemName}（${statsText(input.itemStats)}）
 ${input.itemDescription}
 词缀：
-${input.affixes.map((affix) => `- [${affix.name}]${affix.content}`).join("\n")}${roster}
+${input.affixes.map((affix) => `- [${affix.name}]${affix.content}`).join("\n")}${roster}${anchorRoster}
 
 ## 目标
 ${input.targets && input.targets.length > 0 ? input.targets.map(describeTarget).join("\n") : "无角色目标"}

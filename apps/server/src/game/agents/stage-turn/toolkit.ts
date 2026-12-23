@@ -94,14 +94,14 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
     },
   },
   remove_anchor: {
-    build: (context) => buildRemoveAnchorTool(context.anchorLabels),
+    build: (context) => buildRemoveAnchorTool(context.anchorKeys),
     apply: (session, args) => {
       session.addAnchor(narrow(parseRemoveAnchor(args), "remove_anchor"));
       return "锚点移除已加入本轮计划";
     },
   },
   update_anchor: {
-    build: (context) => buildUpdateAnchorTool(context.anchorLabels),
+    build: (context) => buildUpdateAnchorTool(context.anchorKeys),
     apply: (session, args) => {
       session.addAnchor(narrow(parseUpdateAnchor(args), "update_anchor"));
       return "锚点更新已加入本轮计划";

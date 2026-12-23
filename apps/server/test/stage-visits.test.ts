@@ -44,9 +44,10 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
       throw new Error("缺少测试数据");
     }
 
-    expect(buildActorTurnInput(before, { actor: keeper, stage: gate })).toContain(
-      `目标序号 ${nave.seq}`,
-    );
+    const inputBefore = buildActorTurnInput(before, { actor: keeper, stage: gate });
+    expect(inputBefore).toContain(`目标序号 ${nave.seq}`);
+    expect(inputBefore).toContain("门闩（key：latch）");
+    expect(inputBefore).toContain("latch（门闩） → 目标序号");
     expect(buildActorTurnInput(before, { actor: keeper, stage: gate })).not.toContain("断钟中殿");
 
     expect(describeVisitedStages(before, keeper.id, gate.id)).toContain("灰烬门廊（当前）");

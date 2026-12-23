@@ -6,7 +6,7 @@ import { AFFIX_TOOL_NAMES } from "./tool-names";
 export function buildAffixTools(
   targetActorKeys: readonly string[],
   affixNames: readonly string[],
-  anchorLabels: readonly string[],
+  anchorKeys: readonly string[],
 ): {
   damageTarget: ToolDefinition;
   recordWitness: ToolDefinition;
@@ -64,12 +64,12 @@ export function buildAffixTools(
               enum: [...targetActorKeys],
               description: "产生可见后果的目标角色 key",
             },
-            ...(anchorLabels.length > 0
+            ...(anchorKeys.length > 0
               ? {
-                  targetAnchor: {
+                  targetAnchorKey: {
                     type: "string",
-                    enum: [...anchorLabels],
-                    description: "产生可见后果的锚点（与 targetActorKey 二选一）",
+                    enum: [...anchorKeys],
+                    description: "产生可见后果的锚点 key（与 targetActorKey 二选一）",
                   },
                 }
               : {}),

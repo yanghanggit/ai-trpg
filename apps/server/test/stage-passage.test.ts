@@ -76,7 +76,7 @@ describe("stage passage notes", () => {
     ];
     const notes = new Map([["latch", [{ targetName: "断钟中殿", passage: "sealed" as const }]]]);
     expect(describeStageAnchors(anchors, notes)).toContain(
-      "- 门闩：门板上被灰烬塞住的门闩。（通道：断钟中殿，未开启）",
+      "- 门闩（key：latch）：门板上被灰烬塞住的门闩。（通道：断钟中殿，未开启）",
     );
     expect(describeStageAnchors(anchors)).not.toContain("通道");
   });
@@ -302,7 +302,7 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
       created.game.slug,
       GATE,
       new ScriptedService([
-        call("remove_anchor", { targetAnchor: "锁孔" }),
+        call("remove_anchor", { targetAnchorKey: "lock" }),
         call("finish_stage_turn", {}),
       ]),
     );

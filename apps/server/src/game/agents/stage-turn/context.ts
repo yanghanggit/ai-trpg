@@ -37,7 +37,7 @@ export type StageTurnContext = {
   sealed: string[];
   /** 锚点 key → 它邻接的通道；只在 stage 提示词里标在锚点行上。 */
   passageByAnchor: ReadonlyMap<string, readonly AnchorPassage[]>;
-  anchorLabels: string[];
+  anchorKeys: string[];
   actorNames: string[];
   /** 可以成为施予目标的角色名：本舞台、活着的都算。 */
   effectTargetNames: string[];
@@ -81,7 +81,7 @@ export function stageTurnContext(state: GameStateSlice, stage: StageState): Stag
     moves: adjacentStageNames(state, stage.id),
     sealed: sealedStageNames(state, stage.id),
     passageByAnchor: passageNotesOf(state.world.passages, state.world.stages, stage.id),
-    anchorLabels: stage.anchors.map((anchor) => anchor.label),
+    anchorKeys: stage.anchors.map((anchor) => anchor.key),
     actorNames: stage.actors.map((actor) => actor.name),
     // 隐匿者也可以被施予：效果照常落上，只是不广播、不写别人的记忆。
     effectTargetNames: stage.actors.filter((actor) => isAlive(actor)).map((actor) => actor.name),

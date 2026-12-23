@@ -11,7 +11,7 @@ import type { ResolvedPickup } from "../settle-plan/types";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildPickupTool(
-  availableAnchors: readonly string[] = [],
+  availableAnchorKeys: readonly string[] = [],
   availableItemNames: readonly string[] = [],
 ): ToolDefinition {
   return {
@@ -23,10 +23,10 @@ export function buildPickupTool(
       parameters: {
         type: "object",
         properties: {
-          targetAnchor: {
+          targetAnchorKey: {
             type: "string",
-            description: "道具所在的锚点标签",
-            ...(availableAnchors.length > 0 ? { enum: [...availableAnchors] } : {}),
+            description: "道具所在的锚点 key",
+            ...(availableAnchorKeys.length > 0 ? { enum: [...availableAnchorKeys] } : {}),
           },
           itemName: {
             type: "string",
@@ -34,22 +34,23 @@ export function buildPickupTool(
             ...(availableItemNames.length > 0 ? { enum: [...new Set(availableItemNames)] } : {}),
           },
         },
-        required: ["targetAnchor", "itemName"],
+        required: ["targetAnchorKey", "itemName"],
       },
     },
   };
 }
 
 export function parsePickup(args: Record<string, unknown>): PickupAction {
-  const targetAnchor = typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
+  const targetAnchorKey =
+    typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
   const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
-  if (targetAnchor.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.pickup} 需要非空 targetAnchor`);
+  if (targetAnchorKey.length === 0) {
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.pickup} 需要非空 targetAnchorKey`);
   }
   if (itemName.length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.pickup} 需要非空 itemName`);
   }
-  return { kind: "pickup", targetAnchor, itemName };
+  return { kind: "pickup", targetAnchorKey, itemName };
 }
 
 export async function resolvePickup(
@@ -57,9 +58,9 @@ export async function resolvePickup(
   stage: ResolvedPickup["stage"],
   action: PickupAction,
 ): Promise<ResolvedPickup> {
-  const anchor = stage.anchors.find((candidate) => candidate.label === action.targetAnchor);
+  const anchor = stage.anchors.find((candidate) => candidate.key === action.targetAnchorKey);
   if (!anchor) {
-    throw new GameError("invalid_action", `当前舞台没有这个可交互锚点: ${action.targetAnchor}`);
+    throw new GameError("invalid_action", `当前舞台没有这个可交互锚点: ${action.targetAnchorKey}`);
   }
   const stageItem = await resolveStageItem(executor, stage.id, anchor, action.itemName);
   return { kind: "pickup", action, stage, stageItem, anchorLabel: anchor.label };

@@ -475,7 +475,7 @@ export const ACTOR_ACTIONS = {
   pickup: {
     buildTool: (context) =>
       buildPickupTool(
-        context.current.stage.anchors.map((anchor) => anchor.label),
+        context.current.stage.anchors.map((anchor) => anchor.key),
         stageItemNames(context.current.stage),
       ),
     parse: parsePickup,
@@ -491,7 +491,7 @@ export const ACTOR_ACTIONS = {
         context.triggerItems.use,
         context.selfAndTargets,
         context.current.stage.name,
-        context.current.stage.anchors.map((anchor) => anchor.label),
+        context.current.stage.anchors.map((anchor) => anchor.key),
       ),
     parse: parseUse,
     resolve: async (context, action) => {
@@ -528,7 +528,7 @@ export const ACTOR_ACTIONS = {
     buildTool: (context) =>
       buildFitTool(
         context.triggerItems.fit,
-        context.current.stage.anchors.map((anchor) => anchor.label),
+        context.current.stage.anchors.map((anchor) => anchor.key),
       ),
     parse: parseFit,
     resolve: async (context, action) =>

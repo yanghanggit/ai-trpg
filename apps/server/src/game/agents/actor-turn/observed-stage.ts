@@ -58,6 +58,7 @@ export function adjacentStageRefsForActor(
 }
 
 export type ActorMoveExit = {
+  anchorKey: string;
   anchorLabel: string;
   targetStageSeq: StageSeq;
   displayLabel: string;
@@ -86,12 +87,17 @@ export function moveExitsForActor(state: GameStateSlice, current: ActorWithStage
     const anchorLabel = anchor?.label ?? fromHere.anchorKey;
     const targetStageSeq = stageSeqOf(target.seq);
     const displayLabel = visited.has(target.id) ? target.name : UNNAMED_STAGE_LABEL;
-    const key = `${anchorLabel}\u0000${targetStageSeq}`;
+    const key = `${fromHere.anchorKey}\u0000${targetStageSeq}`;
     if (seen.has(key)) {
       continue;
     }
     seen.add(key);
-    exits.push({ anchorLabel, targetStageSeq, displayLabel });
+    exits.push({
+      anchorKey: fromHere.anchorKey,
+      anchorLabel,
+      targetStageSeq,
+      displayLabel,
+    });
   }
   return exits;
 }

@@ -102,6 +102,23 @@ class AffixWitnessService implements ChatCompletionService {
   }
 }
 
+/** 见证按锚点 key 点名，渲染时仍写出锚点标签。 */
+class AnchorWitnessAffixService implements ChatCompletionService {
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    return toolCallResult(request, [
+      {
+        name: "record_witness",
+        args: {
+          affixName: "松脂渗毛",
+          targetAnchorKey: "latch",
+          template: [{ ref: "anchor" }, { text: "上出现一圈焦痕。" }],
+        },
+      },
+      { name: "submit_affix", args: {} },
+    ]);
+  }
+}
+
 /** 旧显示名不能充当角色 key：调用必须被拒绝，词缀不得追加。 */
 class DisplayNameAffixService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
@@ -918,7 +935,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(service.input).toContain("- lantern-monk：提灯修士");
     expect(service.toolsJson).toContain('"targetActorKey"');
     expect(service.toolsJson).toContain('"lantern-monk"');
+    expect(service.toolsJson).toContain('"targetAnchorKey"');
+    expect(service.toolsJson).toContain('"latch"');
     expect(service.toolsJson).not.toContain('"提灯修士"');
+    expect(service.input).toContain("- latch：门闩");
     // 属性在 agent 文本里一律用中文名，字段名只在工具契约里出现。
     // 持有者只带源属性：攻击力与格挡由静态结算现算，不写在角色身上。
     expect(service.input).toContain("力量 6");
@@ -1102,6 +1122,31 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ).toBe(true);
     // 只有后果、没有追加伤害：静态的 6 点照常成立。
     expect(monk?.hp).toBe(4);
+  });
+
+  it("renders anchor witnesses by label when the model targets a stable anchor key", async () => {
+    const created = await createGameWithoutSeat(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "词缀锚点见证测试局",
+      world: AFFIX_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+
+    const attacked = await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "守烬人",
+      { actions: [{ kind: "strike", target: "提灯修士" }] },
+      { service: new AnchorWitnessAffixService(), inferenceService: silentService },
+    );
+    expect(attacked.ok).toBe(true);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const witness = state.messages
+      .filter((message) => message.kind === "strike")
+      .find((message) => message.content.includes("上出现一圈焦痕"));
+    expect(witness?.content).toContain("门闩上出现一圈焦痕");
+    expect(witness?.content).not.toContain("latch");
   });
 
   it("caps recorded affix consequences at two per execution", async () => {
@@ -1823,7 +1868,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
             kind: "use",
             itemName: SEALED_KEY_NAME,
             targetStageName: SEALED_STAGE_NAME,
-            targetAnchor: "守烬人的锁孔",
+            targetAnchorKey: "守烬人的锁孔",
           },
         ],
       },
