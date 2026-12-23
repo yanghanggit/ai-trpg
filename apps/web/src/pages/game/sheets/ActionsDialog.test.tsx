@@ -10,7 +10,10 @@ const actions: ViewerAction[] = [
     summary: "对目标公开说话，舞台内所有角色都会听见",
     source: { kind: "innate" },
     maxTargets: 1,
-    targets: ["掌柜的", "盐贩子"],
+    targets: [
+      { signatureSeq: 1, label: "掌柜的" },
+      { signatureSeq: 2, label: "盐贩子" },
+    ],
   },
   {
     kind: "strike",
@@ -18,7 +21,7 @@ const actions: ViewerAction[] = [
     summary: "用装备的武器攻击同舞台目标",
     source: { kind: "slot", slot: "weapon", slotLabel: "武器", item: "拾骨钩" },
     maxTargets: 1,
-    targets: ["收尸人卡尔"],
+    targets: [{ signatureSeq: 3, label: "收尸人卡尔" }],
   },
   {
     kind: "cleave",
@@ -26,7 +29,7 @@ const actions: ViewerAction[] = [
     summary: "用装备的武器同时攻击同舞台的多个目标",
     source: { kind: "slot", slot: "weapon", slotLabel: "武器", item: "封尸锤" },
     maxTargets: 2,
-    targets: ["拾骨人伊莱"],
+    targets: [{ signatureSeq: 4, label: "拾骨人伊莱" }],
   },
   {
     kind: "use",
@@ -34,7 +37,7 @@ const actions: ViewerAction[] = [
     summary: "用自己的道具作用于角色或舞台",
     source: { kind: "held", item: "旧骨哨" },
     maxTargets: 1,
-    targets: ["薇拉"],
+    targets: [{ signatureSeq: 5, label: "薇拉" }],
   },
 ];
 

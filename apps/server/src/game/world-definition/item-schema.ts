@@ -8,7 +8,6 @@ import {
   MULTI_TARGET_ACTION_KINDS,
   SLOT_ACTION_KINDS,
 } from "../actions";
-import { NAME_MARKER_PATTERN } from "../kernel/addressing";
 import { triggerTargetsActor } from "../kernel/affixes";
 import {
   type ActionKind,
@@ -51,7 +50,7 @@ const damageAmountSchema: z.ZodType<DamageAmount> = z.union([
   z.strictObject({ ref: statRefSchema, factor: z.number().optional() }),
 ]);
 
-/** 见证模板只允许固定占位符；名字、编号与系统引用由运行时守卫拦截。 */
+/** 见证模板只允许固定占位符；角色名由运行时守卫拦截。 */
 const WITNESS_PLACEHOLDERS = ["source", "target", "anchor", "item"] as const;
 const PLACEHOLDER_PATTERN = /\{(source|target|anchor|item)\}/g;
 
@@ -63,8 +62,7 @@ export function hasOnlyKnownPlaceholders(template: string): boolean {
 const witnessTemplateSchema = z
   .string()
   .min(1)
-  .refine(hasOnlyKnownPlaceholders, `见证模板只允许占位符 ${WITNESS_PLACEHOLDERS.join(" / ")}`)
-  .refine((template) => !NAME_MARKER_PATTERN.test(template), "见证模板不能包含 # 标记");
+  .refine(hasOnlyKnownPlaceholders, `见证模板只允许占位符 ${WITNESS_PLACEHOLDERS.join(" / ")}`);
 
 const affixOpSchema = z.discriminatedUnion("kind", [
   z.strictObject({

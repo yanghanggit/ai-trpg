@@ -164,13 +164,13 @@ export default function GameContainer({ slug }: { slug: string }) {
       </>
     );
 
-  async function addIdentity(target: string, name: string) {
+  async function addIdentity(targetSignatureSeq: number, name: string) {
     if (viewer === undefined) {
       return;
     }
     setCognitionFailure(null);
     try {
-      await submitIdentityCognition(slug, viewer.name, target, name);
+      await submitIdentityCognition(slug, viewer.name, targetSignatureSeq, name);
       await queryClient.invalidateQueries({ queryKey: ["games", slug] });
     } catch (error) {
       setCognitionFailure(describeApiFailure(error));

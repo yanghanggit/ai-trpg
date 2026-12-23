@@ -1,10 +1,10 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { mentionOf } from "../kernel/addressing";
+import { mentionOf, parseStageSeq, type StageSeq } from "../kernel/addressing";
 import { renderAction, renderEnvironmentChange, withAppearances } from "../kernel/observation-text";
 import type { MoveAction } from "../kernel/types";
-import { findStageByRef } from "../lookup";
+import { findStageByControlRef, findStageBySeq } from "../lookup";
 import { appendCustomStageObservation, appendStageMemory } from "../observations";
 import { moveActorToStage } from "../persistence/actors";
 import { resolveDirectedPassage } from "../persistence/edges";
@@ -14,14 +14,25 @@ import { recordStageVisit } from "../persistence/visits";
 import type { ResolvedMove } from "../settle-plan/types";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
-export type MoveExitOption = { anchorLabel: string; targetRef: string };
+export type MoveExitOption = {
+  anchorLabel: string;
+  targetStageSeq: StageSeq;
+  displayLabel: string;
+};
+
+export type MoveStageRef = { stageSeq: StageSeq; displayLabel: string };
 
 export function buildMoveTool(
   exits: readonly MoveExitOption[],
-  stageRefs: readonly string[],
+  stageRefs: readonly MoveStageRef[],
 ): ToolDefinition {
   const anchorLabels = [...new Set(exits.map((exit) => exit.anchorLabel))];
-  const targetRefs = [...new Set([...stageRefs, ...exits.map((exit) => exit.targetRef)])];
+  const targetSeqs = [
+    ...new Set([
+      ...stageRefs.map((ref) => ref.stageSeq),
+      ...exits.map((exit) => exit.targetStageSeq),
+    ]),
+  ];
   return {
     type: "function",
     function: {
@@ -37,28 +48,27 @@ export function buildMoveTool(
             description: "当前舞台上的通道口标签（哪扇门）",
             ...(anchorLabels.length > 0 ? { enum: anchorLabels } : {}),
           },
-          targetStageName: {
-            type: "string",
-            description: "要前往的相邻舞台：舞台名 或 #编号",
-            ...(targetRefs.length > 0 ? { enum: targetRefs } : {}),
+          targetStageSeq: {
+            type: "integer",
+            description: "要前往的相邻舞台：填当前环境或工具列表里的目标舞台序号",
+            ...(targetSeqs.length > 0 ? { enum: targetSeqs } : {}),
           },
         },
-        required: ["fromAnchor", "targetStageName"],
+        required: ["fromAnchor", "targetStageSeq"],
       },
     },
   };
 }
 
 export function parseMove(args: Record<string, unknown>): MoveAction {
-  const targetStageName =
-    typeof args.targetStageName === "string" ? args.targetStageName.trim() : "";
-  if (targetStageName.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.move} 需要非空 targetStageName`);
-  }
+  const targetStageSeq = parseStageSeq(
+    args.targetStageSeq,
+    `${ACTION_TOOL_NAMES.move} 的 targetStageSeq`,
+  );
   const fromAnchor = typeof args.fromAnchor === "string" ? args.fromAnchor.trim() : "";
   return {
     kind: "move",
-    targetStageName,
+    targetStageSeq,
     ...(fromAnchor.length === 0 ? {} : { fromAnchor }),
   };
 }
@@ -73,7 +83,14 @@ export async function resolveMove(
   stage: ResolvedMove["stage"],
   action: MoveAction,
 ): Promise<ResolvedMove> {
-  const targetStage = await findStageByRef(executor, world, action.targetStageName);
+  const targetStage =
+    action.targetStageSeq !== undefined
+      ? await findStageBySeq(executor, world, action.targetStageSeq)
+      : action.targetStageName !== undefined
+        ? await findStageByControlRef(executor, world, action.targetStageName)
+        : (() => {
+            throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.move} 缺少目标舞台`);
+          })();
   let fromAnchorKey: string | undefined;
   if (action.fromAnchor !== undefined) {
     const anchor = stage.anchors.find((candidate) => candidate.label === action.fromAnchor);

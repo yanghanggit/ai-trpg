@@ -3,39 +3,22 @@ import type { EquipmentSlot, GameStatus, PassageState, SignatureNameSource } fro
 /**
  * 客户端用的「世界面」投影形状。
  *
- * 这些类型是读侧契约：客户端只依赖它们，不依赖数据库形状。两条约定写在这里，
- * 免得每个字段的注释各说一遍：
- * - 引用（`token` / `ref`）由引擎按观察者渲染，客户端可以直接拿它提交行动；
- * - 公共标签（舞台名、道具名、大类）不做观察者遮蔽，遮蔽只发生在引用与记忆上。
+ * - 可提交引用是 `signatureSeq` / `stageSeq`；展示文案由引擎按观察者渲染。
+ * - 公共标签（舞台名、道具名、大类）不做观察者遮蔽。
  */
 
 export type ViewerAddress = {
   actorId: string;
   signatureId: string;
-  /** 可提交的地址：观察者当前的称呼，或 `#3`。 */
-  token: string;
-  /**
-   * 签名的编号（`#3`），永远在。
-   *
-   * 与 `token` 不同：称呼能当地址时 `token` 就是称呼，编号便只剩这一个取值处。
-   * 界面把它与 `name` 并排写（`#3 掌柜的`）——名字可能是误认，编号不是。
-   */
-  handle: string;
-  /**
-   * 观察者此刻叫他什么：有名字就是名字，名字退回编号时是他起的称呼，都没有就是 `#3`。
-   *
-   * 名字与外观分开给，是因为模型面向的整句写法（`名字（外观）`）不适合当界面文案：
-   * 标题要短，外观要长。
-   */
+  /** 可提交的签名序号，客户端提交 actor 目标时用它。 */
+  signatureSeq: number;
+  /** 名字是否不能作为唯一称呼（未命名或重名）。 */
+  unnamed: boolean;
+  /** 观察者此刻的称呼：唯一称呼、保留称呼或未命名者。 */
   name: string;
   /** 当前外观原文；界面不再把它拼进标题。 */
   appearance: string;
-  /**
-   * 该签名的稳定形态，`种族:描述`。
-   *
-   * 与外观不同：形态认得出来的人是谁，外观说的是他此刻什么样子。两者都是看得见的，
-   * 所以认得与认不得都给。
-   */
+  /** 该签名的稳定形态，`种族:描述`；认得与认不得都给。 */
   form: string;
   self: boolean;
   alive: boolean;
@@ -124,16 +107,12 @@ export type ViewerItem = {
 export type ViewerStat = { key: string; label: string; value: number };
 
 /** 锚点连它承载的道具一起给；道具不再有独立的扁平列表。 */
-/**
- * 锚点身上的一条联通：这个锚点通向哪、此刻通不通。
- *
- * 锚点看得见，所以它是不是一扇门不需要到访也写得出来；那头叫什么才需要——
- * `ref` 永远在，`name` 只在这个观察者去过那头之后才有。
- */
+/** 锚点上的联通：舞台序号永远在，`name` 只在这个观察者去过那头之后才有。 */
 export type ViewerAnchorPassage = {
   stageId: string;
-  ref: string;
+  stageSeq: number;
   name: string | null;
+  displayLabel: string;
   passage: PassageState;
 };
 
@@ -154,13 +133,16 @@ export type ViewerStage = {
   anchors: ViewerAnchor[];
   actors: ViewerAddress[];
   /**
-   * 出口：认得出是一扇通着的门，未必知道通向哪儿。
-   *
-   * `ref` 永远在（`#5`）；`name` 与 `headcount` 只在这个观察者去过那座舞台之后才有——
-   * 没去过就只是「那边有个方向」，名字和几个人他都还不知道，所以都是 `null`。
-   * 去过之后 `headcount` 是那边此刻看得见的人数（与在场名单同一条规则：隐匿的不算）。
+   * 出口：`stageSeq` 永远在；`name` 与 `headcount` 只在去过之后才有。
+   * 展示用 `displayLabel`；`headcount` 不计隐匿者。
    */
-  exits: { stageId: string; name: string | null; ref: string; headcount: number | null }[];
+  exits: {
+    stageId: string;
+    stageSeq: number;
+    name: string | null;
+    displayLabel: string;
+    headcount: number | null;
+  }[];
   /** 去过、但现在封着的出口：认得出名字，但过不去。不是可移动目标。 */
   sealedExits: { stageId: string; name: string }[];
 };
@@ -174,8 +156,8 @@ export type ViewerStage = {
 export type ViewerName = {
   /** 我叫他什么。 */
   name: string;
-  /** 签名编号（`#14`）；不是名字，也不随称呼变。 */
-  token: string;
+  /** 签名序号；不随称呼变。 */
+  signatureSeq: number;
   /** 该签名的稳定形态，`种族:描述`。 */
   form: string;
   /** 这条称呼从哪来：内容预设，还是角色自己起的。 */
@@ -249,16 +231,18 @@ export type ActorView = {
   knownWorld: ViewerKnownWorld;
 };
 
-/** 一个已知的地方：去过的有名字，没去过的只有地址。 */
+/** 一个已知的地方：去过的有名字，没去过的只有舞台序号与展示占位。 */
 export type ViewerPlace = {
   stageId: string;
-  /** 去过才有名字；没去过的名字是 `null`，界面上只写地址。 */
+  /** 去过才有名字；没去过的名字是 `null`，界面写 `displayLabel`。 */
   name: string | null;
-  /** 地址（`#4`），永远在。 */
-  ref: string;
+  /** 舞台序号，永远在。 */
+  stageSeq: number;
+  /** 展示文案：去过是名字，没去过是“未探明地点”。 */
+  displayLabel: string;
   /** 此刻那边看得见几个人；没去过的是一无所知，`null`。 */
   headcount: number | null;
-  /** 去过：名字、人数都作数；没去过只留地址。 */
+  /** 去过：名字、人数都作数；没去过只留舞台序号与展示占位。 */
   visited: boolean;
 };
 
@@ -274,7 +258,7 @@ export type ViewerPassage = { from: string; to: string; passage: PassageState };
  * 一个角色知道的那部分世界：去过的舞台，与站在那儿确实看见的通路。
  *
  * 认知边界与舞台投影同一条规则：到过才有名字、才知道那边有几个人；站在去过的地方
- * 看见的门后只有地址。通路也只在他站过的那一头算数——没去过的地方，门后是什么不知道。
+ * 看见的门后只有展示占位。通路也只在他站过的那一头算数。
  */
 export type ViewerKnownWorld = {
   places: ViewerPlace[];

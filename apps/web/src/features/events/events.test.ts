@@ -37,9 +37,9 @@ describe("事件呈现的上下文与策略", () => {
     });
 
     const player = presentEvent(say, innContext, "player");
-    expect(player.content).toBe("#2对无名旅人说：「门关上。」");
+    expect(player.content).toBe("未命名者对无名旅人说：「门关上。」");
     expect(player.portraitActorId).toBe("w1");
-    expect(player.portraitLabel).toBe("#2");
+    expect(player.portraitLabel).toBe("未命名者");
     expect(player.category).toBe("dialogue");
 
     const full = presentEvent(say, innContext, "full");
@@ -162,8 +162,8 @@ describe("事件呈现的上下文与策略", () => {
     expect(names.toStageLabel).toBe("别处");
 
     const stages = presentEvent(move, innContext, "player", { revealStageNames: true });
-    expect(stages.content).toBe("#3从炉厅走进了灶房。");
-    expect(stages.portraitLabel).toBe("#3");
+    expect(stages.content).toBe("未命名者从炉厅走进了灶房。");
+    expect(stages.portraitLabel).toBe("未命名者");
     expect(stages.stageLabel).toBe("灶房");
     expect(stages.toStageLabel).toBe("灶房");
 
@@ -189,6 +189,6 @@ describe("事件呈现的上下文与策略", () => {
     const presented = presentEvent(unknown, innContext, "player");
     expect(presented.category).toBe("generic");
     expect(presented.content).toBe("一件没登记过的事。");
-    expect(presented.portraitLabel).toBe("#2");
+    expect(presented.portraitLabel).toBe("未命名者");
   });
 });

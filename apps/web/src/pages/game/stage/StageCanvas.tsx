@@ -157,11 +157,11 @@ export default function StageCanvas({
   pickup: PickupPlan;
   /** 草稿里的那一句：牌摆在哪儿、写了什么（空串 = 放下还没写）；`null` = 桌上没这张牌。 */
   announce: { at: StageSlot; message: string } | null;
-  /** 草稿里的对话：各自挂在谁身上（`target` 是那个人的地址）。 */
+  /** 草稿里的对话：按 `targetSignatureSeq` 挂在谁身上。 */
   dialogues: readonly DraftDialogue[];
   /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
   trueNames: TrueNames | null;
-  /** 调试时用真名顶掉没去过的舞台编号；`null` 就是照投影写。 */
+  /** 调试时用真名顶掉没去过的舞台展示占位；`null` 就是照投影写。 */
   trueStageNameOf: StageTrueNameOf | null;
 }) {
   const { stage, viewer } = view;
@@ -622,11 +622,11 @@ export default function StageCanvas({
 
         {/* 草稿牌排在所有卡之后：它压在卡上，排在前面就会被卡盖住。 */}
         {stage.actors.map((actor) => {
-          const mine = dialogues.filter((entry) => entry.target === actor.token);
+          const mine = dialogues.filter((entry) => entry.targetSignatureSeq === actor.signatureSeq);
           return mine.length === 0 ? null : (
             <DialoguePile
-              key={actor.token}
-              target={actor.token}
+              key={actor.signatureSeq}
+              target={actor.signatureSeq}
               targetLabel={actorLabel(actor, trueNames?.ofActor(actor.actorId))}
               dialogues={mine}
               style={pileStyle(actor.actorId)}

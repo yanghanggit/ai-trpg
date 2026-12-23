@@ -24,7 +24,7 @@ export type AppearanceRenderInput = {
 
 /** 渲染上下文：日志、轨迹与守卫；不进输入哈希。 */
 export type AppearanceRenderContext = {
-  /** 世界面守卫的名字表：产出不能出现这些名字与编号引用。 */
+  /** 世界面守卫要拦截的角色名。 */
   forbiddenNames: readonly string[];
   /** 中文任务名，用于失败原因与轨迹。 */
   label: string;

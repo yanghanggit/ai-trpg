@@ -4,16 +4,17 @@
  * 加动作时在 `DraftAction` 加一个成员，再补 `turnPlan.ts` 的两个 switch。
  */
 
-/** 攒下的一趟：卡槽的地址与目的地。 */
+/** 攒下的一趟：卡槽与目的地。 */
 export type DraftMove = {
-  /** 卡槽自身的地址（锚点 key）：我那张卡嵌在它里面。 */
+  /** 卡槽自身的锚点 key。 */
   anchorKey: string;
   stageId: string;
   /** 卡槽的标签（「店门」）：它是路径，不是目的地。 */
   anchorLabel: string;
-  /** 没去过那头时为空，只剩 `ref`。 */
+  /** 没去过那头时为空，展示用 `displayLabel`。 */
   name: string | null;
-  ref: string;
+  stageSeq: number;
+  displayLabel: string;
 };
 
 /** 拾起哪一件：服务端只认锚点标签与道具名，所以存的也是这两个字。 */
@@ -34,11 +35,11 @@ export function isDialogueKind(kind: string): kind is DialogueKind {
 }
 
 /**
- * 一条对话：`target` 是那个人的地址（`token`），空 message 是「牌放下了、还没写」。
+ * 一条对话：`targetSignatureSeq` 是目标，空 message 是「牌放下了、还没写」。
  *
  * 说话与耳语各一格，都占对话额度，与非对话动作可以同车。
  */
-export type DraftDialogue = { kind: DialogueKind; target: string; message: string };
+export type DraftDialogue = { kind: DialogueKind; targetSignatureSeq: number; message: string };
 
 /** 一条动作：`key` 是清单上的身份（撤销按它找），也是列表的 React key。 */
 export type DraftAction =
@@ -168,24 +169,29 @@ export function unplanDialogue(draft: TurnDraft, kind: DialogueKind): TurnDraft 
 }
 
 /** 那一摞整组换目标：写好的那几句都留着。 */
-export function retargetDialogues(draft: TurnDraft, from: string, to: string): TurnDraft {
-  if (!draft.actions.some((entry) => entry.kind === "dialogue" && entry.dialogue.target === from)) {
+export function retargetDialogues(draft: TurnDraft, from: number, to: number): TurnDraft {
+  if (
+    !draft.actions.some(
+      (entry) => entry.kind === "dialogue" && entry.dialogue.targetSignatureSeq === from,
+    )
+  ) {
     return draft;
   }
   return {
     ...draft,
     actions: draft.actions.map((entry) =>
-      entry.kind === "dialogue" && entry.dialogue.target === from
-        ? { ...entry, dialogue: { ...entry.dialogue, target: to } }
+      entry.kind === "dialogue" && entry.dialogue.targetSignatureSeq === from
+        ? { ...entry, dialogue: { ...entry.dialogue, targetSignatureSeq: to } }
         : entry,
     ),
   };
 }
 
 /** 那一摞整组撤回。 */
-export function unplanDialoguesAt(draft: TurnDraft, target: string): TurnDraft {
+export function unplanDialoguesAt(draft: TurnDraft, targetSignatureSeq: number): TurnDraft {
   const actions = draft.actions.filter(
-    (entry) => !(entry.kind === "dialogue" && entry.dialogue.target === target),
+    (entry) =>
+      !(entry.kind === "dialogue" && entry.dialogue.targetSignatureSeq === targetSignatureSeq),
   );
   return actions.length === draft.actions.length ? draft : { ...draft, actions };
 }

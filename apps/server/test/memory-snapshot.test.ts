@@ -246,7 +246,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
       new ScriptedTools([
         {
           name: "recognize_identity",
-          args: { handle: `#${monk.signature.seq}`, name: "提灯修士" },
+          args: { targetSignatureSeq: monk.signature.seq, name: "提灯修士" },
         },
         { name: "wait", args: {} },
         { name: "recall_route", args: { to: "断钟中殿" } },

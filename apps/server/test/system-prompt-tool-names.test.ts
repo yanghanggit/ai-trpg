@@ -75,4 +75,11 @@ describe("prompt material stays free of tool names", () => {
     expect(rules).not.toContain("end_game");
     expect(rules).not.toContain("notify_stage");
   });
+
+  it("keeps global rules free of engine mechanics", () => {
+    const rules = BELL_MONASTERY_WORLD.globalRules;
+    for (const term of ["目标序号", "signatureSeq", "stageSeq", "引擎", "控制面", "工具参数"]) {
+      expect(rules).not.toContain(term);
+    }
+  });
 });

@@ -9,11 +9,11 @@ type Passage = GameView["stage"]["anchors"][number]["passages"][number];
  * 攒下的那一趟怎么说在 `features/turns/turnWords.ts`。
  */
 export function passageTarget(
-  passage: Pick<Passage, "name" | "ref">,
+  passage: Pick<Passage, "name" | "displayLabel">,
   trueName: string | null = null,
 ): string {
-  // 名字只去过那头才有；调试真名由调用方补，关着写编号。
-  return passage.name ?? trueName ?? passage.ref;
+  // 名字只去过那头才有；调试真名由调用方补，关着写展示占位。
+  return passage.name ?? trueName ?? passage.displayLabel;
 }
 
 export function passageState(passage: Pick<Passage, "passage">): string {

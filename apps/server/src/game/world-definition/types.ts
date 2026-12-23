@@ -49,7 +49,7 @@ export type World = {
    * 开局前就去过、但不是此刻所在的舞台。
    *
    * 到访是记忆而不是通行证：它让角色在自己相邻的出口里认出一道封着的门
-   * （写名字而不是编号），但 `sealed` 边仍然走不过去。
+   * （写名字而不是展示占位），但 `sealed` 边仍然走不过去。
    */
   visitedStages?: readonly WorldVisitedStage[];
   /** 世界实体可用的动作；必须显式列出。 */

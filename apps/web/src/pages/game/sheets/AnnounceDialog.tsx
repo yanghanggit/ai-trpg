@@ -2,7 +2,7 @@ import { useState } from "react";
 
 /**
  * 写那一句宣告：写在这里先不算数，「确定」才进这一回合，「关闭」就是没写。
- * 听见的人照投影写：这一舞台上除自己以外的人，认不出真名就是编号。
+ * 听见的人照投影写：这一舞台上除自己以外的人，认不出真名就是未命名者。
  */
 export default function AnnounceDialog({
   message,

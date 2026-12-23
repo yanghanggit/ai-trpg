@@ -37,7 +37,7 @@ LLM 调用不进事务；工具 handler 只暂存计划；落账前整份计划�
 
 建局是唯一一次把内容包物化成行的时机；之后 PostgreSQL 是唯一真相，改内容不会回改已有游戏。开发期不搬运旧数据：形状变化直接重建 baseline，再用当前内容重置重刷；`drizzle/` 只保留一份基线迁移，不维护增量历史。重置清单是新增业务表的登记点，重置与演示数据只允许本机数据库。
 
-→ 参见：[数据驱动目标](data-driven.md)、[Seed 内容编写原则](seed-authoring.md)
+→ 参见：[数据驱动](data-driven.md)、[Seed 内容编写原则](seed-authoring.md)
 
 后台作业队列与临时 KV 属基础设施状态，不属于游戏聚合：`ephemeral_entries` 用 UNLOGGED 表承载可丢短时状态（换装草稿、开发期会话），不进快照与恢复，崩溃后清空；Drizzle 不生成 UNLOGGED，基线迁移建表处是显式例外。
 

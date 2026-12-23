@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ACTION_KINDS } from "../src/game/actions";
 import { ACTOR_ACTIONS, createPlanSession } from "../src/game/agents/actor-turn";
 import { describePlanProgress } from "../src/game/agents/actor-turn/plan-session";
+import { signatureSeqOf } from "../src/game/kernel/addressing";
 import {
   MAX_COGNITION_PER_TURN,
   MAX_DIALOGUE_ACTIONS_PER_TURN,
@@ -9,7 +10,8 @@ import {
 } from "../src/game/kernel/limits";
 
 const wait = () => ({ kind: "wait" }) as const;
-const say = (message: string) => ({ kind: "say", targetActorHandle: "#2", message }) as const;
+const say = (message: string) =>
+  ({ kind: "say", targetSignatureSeq: signatureSeqOf(2), message }) as const;
 
 describe("turn plan session", () => {
   it("没提交也保留已暂存的行动：轮次用尽时计划不丢", () => {
@@ -64,11 +66,18 @@ describe("turn plan session", () => {
     );
   });
 
-  it("同一编号重复记称呼是覆盖，不是新增", () => {
+  it("同一目标序号重复记称呼是覆盖，不是新增", () => {
     const session = createPlanSession();
-    expect(session.addIdentity({ handle: "#3", name: "卫兵" })).toBe("added");
-    expect(session.addIdentity({ handle: "#3", name: "老卫兵" })).toBe("updated");
-    expect(session.plan).toEqual({ actions: [], identities: [{ handle: "#3", name: "老卫兵" }] });
+    expect(session.addIdentity({ targetSignatureSeq: signatureSeqOf(3), name: "卫兵" })).toBe(
+      "added",
+    );
+    expect(session.addIdentity({ targetSignatureSeq: signatureSeqOf(3), name: "老卫兵" })).toBe(
+      "updated",
+    );
+    expect(session.plan).toEqual({
+      actions: [],
+      identities: [{ targetSignatureSeq: signatureSeqOf(3), name: "老卫兵" }],
+    });
   });
 
   it("同一条路线问题只记一次，失败路线同理", () => {
@@ -87,13 +96,18 @@ describe("turn plan session", () => {
   it("认知有上限：改名、路线与寻路失败共用一份额度", () => {
     const session = createPlanSession();
     for (let index = 0; index < MAX_COGNITION_PER_TURN; index += 1) {
-      session.addIdentity({ handle: `#${index + 1}`, name: `人${index + 1}` });
+      session.addIdentity({
+        targetSignatureSeq: signatureSeqOf(index + 1),
+        name: `人${index + 1}`,
+      });
     }
-    expect(() => session.addIdentity({ handle: "#99", name: "多出来的人" })).toThrow(
-      `本轮最多 ${MAX_COGNITION_PER_TURN} 条认知`,
+    expect(() =>
+      session.addIdentity({ targetSignatureSeq: signatureSeqOf(99), name: "多出来的人" }),
+    ).toThrow(`本轮最多 ${MAX_COGNITION_PER_TURN} 条认知`);
+    // 覆盖已有目标序号不算新增，满额时仍然可以改称呼。
+    expect(session.addIdentity({ targetSignatureSeq: signatureSeqOf(1), name: "改过的人" })).toBe(
+      "updated",
     );
-    // 覆盖已有编号不算新增，满额时仍然可以改称呼。
-    expect(session.addIdentity({ handle: "#1", name: "改过的人" })).toBe("updated");
 
     const mixed = createPlanSession();
     for (let index = 0; index < MAX_COGNITION_PER_TURN; index += 1) {
@@ -106,26 +120,28 @@ describe("turn plan session", () => {
 
   it("计划是快照：取出来之后再写不会改到已取出的那份", () => {
     const session = createPlanSession();
-    session.addAction({ kind: "say", targetActorHandle: "#2", message: "你好" });
+    session.addAction({ kind: "say", targetSignatureSeq: signatureSeqOf(2), message: "你好" });
     const first = session.plan;
-    session.addIdentity({ handle: "#2", name: "提灯修士" });
+    session.addIdentity({ targetSignatureSeq: signatureSeqOf(2), name: "提灯修士" });
 
     expect(first).toEqual({
-      actions: [{ kind: "say", targetActorHandle: "#2", message: "你好" }],
+      actions: [{ kind: "say", targetSignatureSeq: signatureSeqOf(2), message: "你好" }],
     });
-    expect(session.plan?.identities).toEqual([{ handle: "#2", name: "提灯修士" }]);
+    expect(session.plan?.identities).toEqual([
+      { targetSignatureSeq: signatureSeqOf(2), name: "提灯修士" },
+    ]);
   });
 
   it("工具返回的计划摘要给出已排动作与剩余对话额度", () => {
     const session = createPlanSession();
     session.addAction(say("第一句"));
-    expect(describePlanProgress(session.plan)).toBe("当前计划（对话 1/4 句，剩余 3 句）：say→#2");
+    expect(describePlanProgress(session.plan)).toBe("当前计划（对话 1/4 句，剩余 3 句）：say→2");
 
     session.addAction(say("第二句"));
     session.addAction(wait());
     const progress = describePlanProgress(session.plan);
     expect(progress).toContain("对话 2/4 句，剩余 2 句");
-    expect(progress).toContain("say→#2×2");
+    expect(progress).toContain("say→2×2");
     expect(progress).toContain("wait");
   });
 

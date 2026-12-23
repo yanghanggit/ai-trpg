@@ -361,7 +361,7 @@ export const BROKEN_BRIDGE_INN: Script = {
     },
   ],
   // 温娜与戈特认识彼此，各有对方的一套称呼；旅人是生客，两个人只凭眼前的穿戴叫他。
-  // 旅人这边一条都不给：他谁都不认识，开场只看得见编号与相貌，「认识」要等他自己去认。
+  // 旅人这边一条都不给：他谁都不认识，开场只看得见未命名展示与相貌，「认识」要等他自己去认。
   signatureNames: [
     { observer: "wenna", subject: "gott", name: "戈特" },
     { observer: "gott", subject: "wenna", name: "温掌柜" },

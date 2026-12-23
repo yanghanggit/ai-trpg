@@ -1,7 +1,7 @@
 import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
 import { FINAL_STAT_KEYS, STAT_KEYS } from "@ai-trpg/engine/stats";
 import type { z } from "zod";
-import { findStageNameLeaks, findTextLeaks, NAME_MARKER_PATTERN } from "../kernel/addressing";
+import { findStageNameLeaks, findTextLeaks } from "../kernel/addressing";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import {
   auditEntityNames,
@@ -68,7 +68,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
     if (leaks.length > 0) {
       ctx.addIssue({
         code: "custom",
-        message: `environment 不能包含角色名、编号引用或尚未打通的舞台名: ${leaks
+        message: `environment 不能包含角色名或尚未打通的舞台名: ${leaks
           .map((leak) => leak.token)
           .join("、")}`,
         path: ["stages", index, "environment"],
@@ -90,7 +90,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       if (leaks.length > 0) {
         ctx.addIssue({
           code: "custom",
-          message: `舞台开场简报不能包含角色名或编号引用（会被抄进给角色看的文本）: ${leaks
+          message: `舞台开场简报不能包含角色名（会被抄进给角色看的文本）: ${leaks
             .map((leak) => leak.token)
             .join("、")}`,
           path: ["stages", index, "openingBriefing", entryIndex, "value"],
@@ -139,7 +139,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       if (anchorLeaks.length > 0) {
         ctx.addIssue({
           code: "custom",
-          message: `锚点不能包含角色名、编号引用或尚未打通的舞台名: ${anchorLeaks
+          message: `锚点不能包含角色名或尚未打通的舞台名: ${anchorLeaks
             .map((leak) => leak.token)
             .join("、")}`,
           path: ["stages", index, "anchors", anchorIndex],
@@ -328,8 +328,8 @@ function visitedStageKeys(world: World): Map<string, Set<string>> {
 }
 
 /**
- * 状态效果的内容约束：只调有读点的源属性；`content` 与 `appearance` 不点名角色、编号与
- * 舞台，可见文本一句一行；`key` 在角色内唯一。
+ * 状态效果的内容约束：只调有读点的源属性；`content` 与 `appearance` 不点名角色与舞台，
+ * 可见文本一句一行；`key` 在角色内唯一。
  */
 function checkStatusEffects(
   effects: readonly StatusEffectInput[] | undefined,
@@ -357,7 +357,7 @@ function checkStatusEffects(
       if (leaks.length > 0) {
         ctx.addIssue({
           code: "custom",
-          message: `状态效果的${field === "appearance" ? "可见文本" : "规则文本"}不能包含角色名、编号引用或舞台名: ${leaks
+          message: `状态效果的${field === "appearance" ? "可见文本" : "规则文本"}不能包含角色名或舞台名: ${leaks
             .map((leak) => leak.token)
             .join("、")}；效果文本里不点名`,
           path: [...effectPath, field],
@@ -468,14 +468,13 @@ function checkProficiencies(actor: Actor, actorIndex: number, ctx: z.RefinementC
 }
 
 /**
- * 名字要在句子里被当成一个整体扫出来：不能含地址标记 `#`，也不能含空白与 `.`——
- * 它们会把名字切成两半，或与句读混在一起。
+ * 名字要在句子里被当成一个整体扫出来：不能含空白与 `.`，它们会把名字切成两半或与句读混在一起。
  */
 function checkEntityName(raw: string, path: (string | number)[], ctx: z.RefinementCtx): void {
-  if (NAME_MARKER_PATTERN.test(raw) || /[\s.]/.test(raw)) {
+  if (/[\s.]/.test(raw)) {
     ctx.addIssue({
       code: "custom",
-      message: "名称不能包含 #、空白或 .",
+      message: "名称不能包含空白或 .",
       path,
     });
   }
@@ -507,7 +506,7 @@ function checkItemNamesUnique(
  *
  * key 是内容引用 actor / stage / item 的唯一方式（行为与内容判定都按 key 找），重复会
  * 静默指向另一样东西，所以这里一并拒绝。道具 key 跨锚点与背包全局唯一，与「道具名按
- * 作用域唯一」是两条不同的规则：名字是地址，key 是引用。
+ * 作用域唯一」是两条不同的规则：名字用于展示，key 是引用。
  */
 function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
   const checkEntityKeys = (
@@ -602,7 +601,7 @@ function checkDefaultPlayerActor(world: World, ctx: z.RefinementCtx): void {
  * 设定是 actor 会读到的内容：写下真名等于直接告诉它这个名字。真名的合法来源只有
  * 开局称呼声明（内容层授权）与世界内告知（运行时写进记忆），所以这里要求
  * 「用了谁的真名，就有一条观察者→该签名、名字等于真名的 `signatureNames`」。
- * 只想保留关系、不想给名字时，改写成它自己的叫法（称号、相貌、编号），
+ * 只想保留关系、不想给名字时，改写成它自己的叫法（称号、相貌），
  * 让名字留到自我介绍或互动里再获得。
  *
  * 只认完全相同的真名：同义说法、缩写与别名改得掉检查。这里挡的是常见笔误，

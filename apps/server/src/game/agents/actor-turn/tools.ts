@@ -28,7 +28,14 @@ import {
   describeEquipmentBrief,
   describeItems,
 } from "../../item-state/describe";
-import { addressLookupFor, parseHandle, parseSignatureName, refOf } from "../../kernel/addressing";
+import {
+  addressLookupFor,
+  parseSignatureName,
+  parseSignatureSeq,
+  refOf,
+  type SignatureSeq,
+  UNNAMED_STAGE_LABEL,
+} from "../../kernel/addressing";
 import { describeStatusEffect, STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import type { ActorState, GameStateSlice } from "../../kernel/types";
 import { isAlive } from "../../lookup";
@@ -202,32 +209,32 @@ export function buildActorLookStageTool(): ToolDefinition {
 /**
  * 记下一个签名的当前名字。
  *
- * 名字是观察者的认知，不要求是真名；同一个编号再次调用会覆盖旧名字。
+ * 名字是观察者的认知，不要求是真名；同一个目标序号再次调用会覆盖旧名字。
  * 它只改自己的记忆，不产生公共事件，也不占行动名额。
  */
-export function buildRecognizeIdentityTool(handles: readonly string[]): ToolDefinition {
+export function buildRecognizeIdentityTool(targetSeqs: readonly SignatureSeq[]): ToolDefinition {
   return {
     type: "function",
     function: {
       name: ACTOR_TOOL_NAMES.recognizeIdentity,
-      description: `把某个编号记成你认得的名字。
+      description: `把某个目标序号记成你认得的名字。
 
-同一个编号再次记录会覆盖旧名字。它只写进你自己的记忆。
-编号只能取自你此刻看到的名单，不要凭印象或猜想去写。`,
+同一个目标序号再次记录会覆盖旧名字。它只写进你自己的记忆。
+目标序号只能取自你此刻看到的名单，不要凭印象或猜想去写。`,
       parameters: {
         type: "object",
         properties: {
-          handle: {
-            type: "string",
-            description: "对方的匿名编号，例如 #12",
-            ...(handles.length > 0 ? { enum: [...handles] } : {}),
+          targetSignatureSeq: {
+            type: "integer",
+            description: "对方在当前舞台名单里的目标序号",
+            ...(targetSeqs.length > 0 ? { enum: [...targetSeqs] } : {}),
           },
           name: {
             type: "string",
             description: "你想怎么称呼对方；用一小段，不必是真名",
           },
         },
-        required: ["handle", "name"],
+        required: ["targetSignatureSeq", "name"],
       },
     },
   };
@@ -247,15 +254,15 @@ export function buildRecallRouteTool(): ToolDefinition {
       name: ACTOR_TOOL_NAMES.recallRoute,
       description: `回忆从 A 到 B 怎么走，结论会写进你自己的记忆。
 
-起点与终点都写舞台真名，不能用 #序号（#序号 只是路上看得见、还没命名的站位）；中间站可以是不认识的地方，会写成 #序号。能走通就给整条路线；走不通时把断处标成 →[封着]→，可能给出多条。地名写错（没有这个舞台）时，这次回忆会被记成「无法寻路」。`,
+起点与终点都写舞台真名，不能写目标序号或「${UNNAMED_STAGE_LABEL}」；中间站可以是不认识的地方，会以展示文案标出。能走通就给整条路线；走不通时把断处标成 →[封着]→，可能给出多条。地名写错（没有这个舞台）时，这次回忆会被记成「无法寻路」。`,
       parameters: {
         type: "object",
         properties: {
           from: {
             type: "string",
-            description: "起点舞台名；省略表示你当前所在的舞台。不接受 #序号",
+            description: "起点舞台名；省略表示你当前所在的舞台",
           },
-          to: { type: "string", description: "终点舞台名。不接受 #序号" },
+          to: { type: "string", description: "终点舞台名" },
         },
         required: ["to"],
       },
@@ -273,14 +280,16 @@ export function parseRecallRoute(args: Record<string, unknown>): RouteQuestion {
 }
 
 export function parseRecognizeIdentity(args: Record<string, unknown>): {
-  handle: string;
+  targetSignatureSeq: SignatureSeq;
   name: string;
 } {
-  const handle = typeof args.handle === "string" ? args.handle.trim() : "";
-  if (parseHandle(handle) === null) {
-    throw new GameError("invalid_action", "handle 必须是匿名编号，例如 #12");
-  }
-  return { handle, name: parseSignatureName(args.name) };
+  return {
+    targetSignatureSeq: parseSignatureSeq(
+      args.targetSignatureSeq,
+      `${ACTOR_TOOL_NAMES.recognizeIdentity} 的 targetSignatureSeq`,
+    ),
+    name: parseSignatureName(args.name),
+  };
 }
 
 /**
@@ -318,7 +327,9 @@ export function describeStageForActor(state: GameStateSlice, current: ActorWithS
   const stage = current.stage;
   const address = addressLookupFor(state, current.actor, stage);
   const exits = moveExitsForActor(state, current);
-  const moves = exits.map((exit) => `${exit.anchorLabel} → ${exit.targetRef}`);
+  const moves = exits.map(
+    (exit) => `${exit.anchorLabel} → 目标序号 ${exit.targetStageSeq}（${exit.displayLabel}）`,
+  );
   const remembered = sealedVisitedStageRefsForActor(state, current);
   const canTeleport = current.actor.actions.includes("teleport");
   const teleportLines = visitedTeleportTargetsFor(state, current.actor, stage)
@@ -331,7 +342,7 @@ export function describeStageForActor(state: GameStateSlice, current: ActorWithS
           .map((actor) => {
             const worn = describeEquipmentBrief(actor);
             const dead = isAlive(actor) ? "" : "（已死亡）";
-            return `${refOf(address(actor.id))}${dead}${worn.length === 0 ? "" : `｜${worn}`}`;
+            return `目标序号 ${actor.signature.seq}｜${refOf(address(actor.id))}${dead}${worn.length === 0 ? "" : `｜${worn}`}`;
           })
           .join("、");
   return `舞台：${stage.name}

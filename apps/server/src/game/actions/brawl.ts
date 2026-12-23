@@ -1,12 +1,12 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
-import { GameError } from "../errors";
-import type { AddressLookup } from "../kernel/addressing";
+import type { AddressLookup, SignatureSeq } from "../kernel/addressing";
 import type { BrawlAction } from "../kernel/types";
 import { assertNotSelf } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedBrawl } from "../settle-plan/types";
 import { applyUnarmedAction, type ResolvedRules } from "../settlement";
+import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -15,7 +15,7 @@ import { ACTION_TOOL_NAMES } from "./tool-names";
  * 与 `strike` 分开是因为触发条件不同：挥击要求 `weapon` 槽有提供 strike 的武器，
  * 肉搏只要求角色自己的 actions 里有 `brawl`。
  */
-export function buildBrawlTool(targetActorHandles: readonly string[]): ToolDefinition {
+export function buildBrawlTool(targetSignatureSeqs: readonly SignatureSeq[]): ToolDefinition {
   return {
     type: "function",
     function: {
@@ -25,25 +25,19 @@ export function buildBrawlTool(targetActorHandles: readonly string[]): ToolDefin
       parameters: {
         type: "object",
         properties: {
-          targetActorHandle: {
-            type: "string",
-            description: "要攻击的同舞台角色的引用（名字 或 #编号）；尸体也可以（伤害结算会空转）",
-            ...(targetActorHandles.length > 0 ? { enum: [...targetActorHandles] } : {}),
-          },
+          targetSignatureSeq: targetSeqSchema(
+            targetSignatureSeqs,
+            "要攻击的同舞台角色的目标序号；尸体也可以（伤害结算会空转）",
+          ),
         },
-        required: ["targetActorHandle"],
+        required: ["targetSignatureSeq"],
       },
     },
   };
 }
 
 export function parseBrawl(args: Record<string, unknown>): BrawlAction {
-  const targetActorHandle =
-    typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
-  if (targetActorHandle.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.brawl} 需要非空 targetActorHandle`);
-  }
-  return { kind: "brawl", targetActorHandle };
+  return { kind: "brawl", targetSignatureSeq: parseTargetSeq(args, ACTION_TOOL_NAMES.brawl) };
 }
 
 /** 目标不要求存活：尸体也能被攻击，伤害结算会在 `isAlive` 处空转。 */

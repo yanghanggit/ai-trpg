@@ -3,13 +3,13 @@
 import { and, eq } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import { actors, games, stages, worlds } from "../db/schema";
-import { findActorByRef, stageOfActor } from "../game/actor-state";
+import { findActorByRef, findActorBySignatureSeq, stageOfActor } from "../game/actor-state";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
-import { handleOf, parseSignatureName } from "../game/kernel/addressing";
+import { parseSignatureName, type SignatureSeq, signatureSeqOf } from "../game/kernel/addressing";
 import { MAX_COGNITION_PER_TURN } from "../game/kernel/limits";
 import type { RouteFailure, RouteQuery } from "../game/kernel/types";
-import { findSignatureByHandleInWorld, isAlive } from "../game/lookup";
+import { findSignatureBySeqInWorld, isAlive } from "../game/lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../game/memory";
 import { MEMORY_KINDS } from "../game/memory/kinds";
 import { isPlayerControlled } from "../game/persistence/actor-controls";
@@ -28,7 +28,7 @@ import {
 } from "../game/route";
 
 export type IdentityCognitionResult = {
-  identities: { handle: string; name: string; text: string }[];
+  identities: { targetSignatureSeq: SignatureSeq; name: string; text: string }[];
   version: number;
 };
 
@@ -137,15 +137,21 @@ export async function submitIdentityCognition(
   checkCognitionLimit(request.identities.length);
   const { state, actorId, gameId } = await resolveCognitionActor(db, gameRef, actorRef);
   const actor = findActorByRef(state, actorRef);
-  const bindings = new Map<string, { handle: string; name: string }>();
+  const bindings = new Map<SignatureSeq, { targetSignatureSeq: SignatureSeq; name: string }>();
   for (const item of request.identities) {
-    const target = findActorByRef(state, item.target);
+    const targetSignatureSeq =
+      item.targetSignatureSeq !== undefined
+        ? signatureSeqOf(item.targetSignatureSeq)
+        : signatureSeqOf(findActorByRef(state, item.target ?? "").signature.seq);
+    const target = findActorBySignatureSeq(state, targetSignatureSeq).actor;
     const name = parseSignatureName(item.name);
     if (target.id === actor.id) {
       throw new GameError("invalid_action", "不能给自己起名");
     }
-    const handle = handleOf(target.signature.seq);
-    bindings.set(handle, { handle, name });
+    bindings.set(targetSignatureSeq, {
+      targetSignatureSeq,
+      name,
+    });
   }
 
   return inCognitionTransaction(db, { gameId, actorId }, async (context) => {
@@ -156,9 +162,13 @@ export async function submitIdentityCognition(
     }[] = [];
     const identities: IdentityCognitionResult["identities"] = [];
     for (const binding of bindings.values()) {
-      const view = await findSignatureByHandleInWorld(context.tx, context.worldId, binding.handle);
+      const view = await findSignatureBySeqInWorld(
+        context.tx,
+        context.worldId,
+        binding.targetSignatureSeq,
+      );
       if (!view) {
-        throw new GameError("not_found", `世界内没有这个编号: ${binding.handle}`);
+        throw new GameError("not_found", `世界内没有这个目标序号: ${binding.targetSignatureSeq}`);
       }
       if (view.actor.id === context.actorRow.actor.id) {
         throw new GameError("invalid_action", "不能给自己起名");
@@ -175,13 +185,17 @@ export async function submitIdentityCognition(
         },
         context.now,
       );
-      const text = `你把 ${binding.handle} 记作「${binding.name}」。`;
+      const text = `你把目标序号 ${binding.targetSignatureSeq} 记作「${binding.name}」。`;
       pending.push({
         type: "human",
         content: `# 认知\n${text}`,
         metadata: { kind: MEMORY_KINDS.identityUpdate },
       });
-      identities.push({ handle: binding.handle, name: binding.name, text });
+      identities.push({
+        targetSignatureSeq: binding.targetSignatureSeq,
+        name: binding.name,
+        text,
+      });
     }
     await bumpGameVersion(context.tx, context.gameId, context.now);
     await appendMemoryMessages(context.tx, context.memoryId, pending);

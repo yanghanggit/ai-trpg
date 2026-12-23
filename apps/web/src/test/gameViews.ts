@@ -105,12 +105,12 @@ const viewer = {
   equipmentSlots,
 };
 
-/** 测试用的一小块世界：名字与地址是定数，通道表照夹具里已有的出口写。 */
+/** 测试用的一小块世界：名字与序号是定数，通道表照夹具里已有的出口写。 */
 const WORLD_STAGES = {
-  st1: { name: "鸦葬岗", ref: "#2" },
-  st2: { name: "守夜塔", ref: "#4" },
-  st3: { name: "封尸窖", ref: "#5" },
-  st9: { name: "墓园", ref: "#1" },
+  st1: { name: "鸦葬岗", stageSeq: 2, displayLabel: "鸦葬岗" },
+  st2: { name: "守夜塔", stageSeq: 4, displayLabel: "守夜塔" },
+  st3: { name: "封尸窖", stageSeq: 5, displayLabel: "封尸窖" },
+  st9: { name: "墓园", stageSeq: 1, displayLabel: "墓园" },
 } as const;
 
 const WORLD_PASSAGES = [
@@ -164,22 +164,38 @@ export const gameViewFixtures = {
           label: "塔门",
           description: "北墙上锁着的木门，锁孔塞着黑蜡",
           items: [],
-          passages: [{ stageId: "st2", ref: "#4", name: "守夜塔", passage: "open" as const }],
+          passages: [
+            {
+              stageId: "st2",
+              stageSeq: 4,
+              name: "守夜塔",
+              displayLabel: "守夜塔",
+              passage: "open" as const,
+            },
+          ],
         },
         {
           key: "wall-gap",
           label: "石缝",
           description: "石壁上一道被灰泥抹过的缝",
           items: [],
-          passages: [{ stageId: "st3", ref: "#5", name: null, passage: "sealed" as const }],
+          passages: [
+            {
+              stageId: "st3",
+              stageSeq: 5,
+              name: null,
+              displayLabel: "未探明地点",
+              passage: "sealed" as const,
+            },
+          ],
         },
       ],
       actors: [
         {
           actorId: "a1",
           signatureId: "s1",
-          token: "#1",
-          handle: "#1",
+          signatureSeq: 1,
+          unnamed: false,
           name: "拾骨人伊莱",
           appearance: "裹着旧斗篷的人，手上全是骨粉",
           form: "人类:瘦高，指节粗大，指甲缝里嵌着骨粉。",
@@ -190,8 +206,8 @@ export const gameViewFixtures = {
         {
           actorId: "a2",
           signatureId: "s2",
-          token: "#2",
-          handle: "#2",
+          signatureSeq: 2,
+          unnamed: false,
           name: "收尸人卡尔",
           appearance: "浸过石灰的粗布围裙上结着黑蜡与骨渣；左眼被一块黑蜡封住",
           form: "人类:瘦小，左眼被一块黑蜡封住。",
@@ -235,23 +251,23 @@ export const gameViewFixtures = {
         },
       ],
       exits: [
-        // 守夜塔走过，所以有名字；封尸窖还没去过，只有编号。
-        { stageId: "st2", name: "守夜塔", ref: "#4", headcount: 0 },
-        { stageId: "st3", name: null, ref: "#5", headcount: null },
+        // 守夜塔走过，所以有名字；封尸窖还没去过，只有展示占位。
+        { stageId: "st2", name: "守夜塔", stageSeq: 4, displayLabel: "守夜塔", headcount: 0 },
+        { stageId: "st3", name: null, stageSeq: 5, displayLabel: "未探明地点", headcount: null },
       ],
       sealedExits: [],
     },
     names: [
       {
         name: "收尸人卡尔",
-        token: "#2",
+        signatureSeq: 2,
         form: "人类:瘦高，左眼被蜡封住",
         source: "content",
         learnedAt: null,
       },
       {
         name: "塔下那个人",
-        token: "#8",
+        signatureSeq: 8,
         form: "人类:浸过石灰的粗布围裙",
         source: "self",
         learnedAt: "鸦葬岗",
@@ -278,8 +294,8 @@ export const gameViewFixtures = {
         {
           actorId: "a1",
           signatureId: "s1",
-          token: "#1",
-          handle: "#1",
+          signatureSeq: 1,
+          unnamed: false,
           name: "拾骨人伊莱",
           appearance: "裹着旧斗篷的人，手上全是骨粉",
           form: "人类:瘦高，指节粗大，指甲缝里嵌着骨粉。",
@@ -288,7 +304,9 @@ export const gameViewFixtures = {
           sheet: selfSheet(viewer),
         },
       ],
-      exits: [{ stageId: "st1", name: "鸦葬岗", ref: "#2", headcount: 0 }],
+      exits: [
+        { stageId: "st1", name: "鸦葬岗", stageSeq: 2, displayLabel: "鸦葬岗", headcount: 0 },
+      ],
       sealedExits: [],
     },
     names: [],
@@ -317,8 +335,8 @@ export const gameViewFixtures = {
         {
           actorId: "a1",
           signatureId: "s1",
-          token: "#1",
-          handle: "#1",
+          signatureSeq: 1,
+          unnamed: false,
           name: "拾骨人伊莱",
           appearance: "裹着旧斗篷的人，手上全是骨粉",
           form: "人类:瘦高，指节粗大，指甲缝里嵌着骨粉。",
@@ -329,8 +347,8 @@ export const gameViewFixtures = {
         {
           actorId: "a2",
           signatureId: "s2",
-          token: "#2",
-          handle: "#2",
+          signatureSeq: 2,
+          unnamed: false,
           name: "收尸人卡尔",
           appearance: "倒在石台边，围裙上的黑蜡被血冲开了一半",
           form: "人类:瘦小，左眼被一块黑蜡封住。",

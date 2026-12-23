@@ -113,7 +113,6 @@ describe("审查取文范围", () => {
       .map((snippet) => snippet.file);
 
     expect(kept).toContain("apps/server/src/game/actions/say.ts");
-    expect(kept).toContain("apps/server/src/game/route/describe.ts");
     expect(kept).toContain("apps/server/src/game/agents/actor-turn/tools.ts");
     expect(kept).not.toContain("apps/server/src/game/persistence/appearances.ts");
     expect(kept).not.toContain("apps/server/src/game/settle-plan/index.ts");

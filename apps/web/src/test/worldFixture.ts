@@ -1,7 +1,7 @@
 import type { GameView } from "../features/games/useGameView";
 
-/** 剧本里一座舞台给人的那一面：名字与地址（`#n`）在一局里是定数。 */
-export type StageFacts = { name: string; ref: string };
+/** 剧本里一座舞台给人的那一面：名字与序号在一局里是定数。 */
+export type StageFacts = { name: string; stageSeq: number; displayLabel?: string };
 
 type KnownWorld = GameView["knownWorld"];
 type Passage = readonly [from: string, to: string, passage: "open" | "sealed"];
@@ -11,8 +11,8 @@ type Passage = readonly [from: string, to: string, passage: "open" | "sealed"];
  *
  * mock 里每套剧本写一次舞台表与通道表，各屏只说自己去过哪些——省得每屏手抄一遍边，
  * 也免得同一条通路在两屏里写得不一致。口径与投影一致：去过的才给名字与人数，
- * 站在去过的地方看见的通道，另一头只有地址；封着的通道要那头也去过才摆上来——
- * 一条打不开的通道后面是什么，他连编号都还不知道。
+ * 站在去过的地方看见的通道，另一头只有展示占位；封着的通道要那头也去过才摆上来——
+ * 一条打不开的通道后面是什么，他连舞台序号都还不知道。
  */
 export function knownWorldOf(input: {
   stages: Record<string, StageFacts>;
@@ -26,7 +26,14 @@ export function knownWorldOf(input: {
     if (facts === undefined) {
       throw new Error(`剧本里没有这座舞台：${stageId}`);
     }
-    return { stageId, name: visited ? facts.name : null, ref: facts.ref, headcount, visited };
+    return {
+      stageId,
+      name: visited ? facts.name : null,
+      stageSeq: facts.stageSeq,
+      displayLabel: visited ? facts.name : "未探明地点",
+      headcount,
+      visited,
+    };
   };
 
   const places = input.visited.map((place) => placeOf(place.stageId, place.headcount, true));

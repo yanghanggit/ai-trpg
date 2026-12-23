@@ -5,13 +5,14 @@ export function draftWith(plan: { move?: DraftMove | null } = {}): TurnDraft {
   return plan.move == null ? EMPTY_DRAFT : planMove(EMPTY_DRAFT, plan.move);
 }
 
-/** 一趟：默认从塔门走去 #4，只交目的地。 */
+/** 一趟：默认从塔门走去目标序号 4，只交目的地。 */
 export function moveTo(overrides: Partial<DraftMove> & Pick<DraftMove, "stageId">): DraftMove {
   return {
     anchorKey: "tower-door",
     anchorLabel: "塔门",
     name: null,
-    ref: "#4",
+    stageSeq: 4,
+    displayLabel: "未探明地点",
     ...overrides,
   };
 }

@@ -45,7 +45,7 @@ import {
 import { visitedStagesForActor } from "../game/actor-state";
 import { runAffixPhase } from "../game/agents/affixes";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
-import { handleOf } from "../game/kernel/addressing";
+import { signatureSeqOf } from "../game/kernel/addressing";
 import type {
   ActionOrderState,
   ActorPlan,
@@ -289,7 +289,7 @@ export async function readGameMessage(
 export type StageRoster = {
   id: string;
   name: string;
-  actors: { id: string; name: string; handle: string; concealed: boolean }[];
+  actors: { id: string; name: string; signatureSeq: number; concealed: boolean }[];
 };
 
 /** 按舞台列出此刻在场的人。 */
@@ -309,7 +309,7 @@ export async function readStageMap(db: Database, gameRef: string): Promise<GameS
       actors: stage.actors.map((actor) => ({
         id: actor.id,
         name: actor.name,
-        handle: handleOf(actor.signature.seq),
+        signatureSeq: signatureSeqOf(actor.signature.seq),
         concealed: actor.concealed,
       })),
     })),

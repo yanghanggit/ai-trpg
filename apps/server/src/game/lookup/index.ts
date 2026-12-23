@@ -12,10 +12,10 @@ import { carriedActionsForKind, isSlotActionKind } from "../actions";
 import { GameError } from "../errors";
 import {
   type AddressLookup,
-  handleOf,
-  isHandleRef,
   makeAddressLookup,
-  parseHandle,
+  type SignatureSeq,
+  type StageSeq,
+  signatureSeqOf,
   withSelf,
 } from "../kernel/addressing";
 import { hasAffixes } from "../kernel/affixes";
@@ -39,17 +39,6 @@ import type { Wearer } from "../values";
  * 全部只读——写原语在 `persistence/`。共用的行级完整性规则（例如按真名定位 actor）
  * 跟着表走、在 `persistence/` 的 `resolve*`；这里只放动作语义需要的解析与判定。
  */
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** 舞台 ref：id、名字或实体编号；编号与签名共用实体序号，按调用上下文区分。 */
-function stageRefCondition(ref: string) {
-  const seq = parseHandle(ref);
-  if (seq !== null) {
-    return eq(stages.seq, seq);
-  }
-  return UUID_PATTERN.test(ref) ? eq(stages.id, ref) : eq(stages.name, ref);
-}
 
 export type SignatureRow = typeof actorSignatures.$inferSelect;
 export type AppearanceRow = typeof appearances.$inferSelect;
@@ -79,16 +68,12 @@ export async function listStageActorViews(
     .orderBy(actors.seq);
 }
 
-/** 按签名编号在本 world 内定位角色；只用于名字补记，不用于 actor-facing 目标解析。 */
-export async function findSignatureByHandleInWorld(
+/** 在 world 内按签名序号定位角色；只用于名字补记。 */
+export async function findSignatureBySeqInWorld(
   executor: Executor,
   worldId: string,
-  handle: string,
+  seq: SignatureSeq,
 ): Promise<ActorViewRow | undefined> {
-  const seq = parseHandle(handle);
-  if (seq === null) {
-    return undefined;
-  }
   const rows = await executor
     .select({ actor: actors, signature: actorSignatures, appearance: appearances })
     .from(actorSignatures)
@@ -115,22 +100,18 @@ export async function listActorNamesInWorld(
     .where(eq(stages.worldId, worldId));
 }
 
-/** 按签名编号在本舞台内定位当前签名；只做签名查找，不查名字。 */
+/** 在当前舞台按签名序号定位签名。 */
 export async function resolveSignatureInStage(
   executor: Executor,
   stageId: string,
-  handle: string,
+  seq: SignatureSeq,
 ): Promise<ActorViewRow | undefined> {
-  const seq = parseHandle(handle);
-  if (seq === null) {
-    return undefined;
-  }
   const views = await listStageActorViews(executor, stageId);
   const matches = views.filter((view) => view.signature.seq === seq);
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-/** 某舞台对观察者的视图、名字表与地址表。 */
+/** 某舞台对观察者的视图、名字表与称呼投影。 */
 export type StageVisibility = {
   views: ActorViewRow[];
   names: Map<string, string>;
@@ -151,7 +132,7 @@ function buildAddressLookup(
         actor.id,
         {
           signatureId: signature.id,
-          signatureSeq: signature.seq,
+          signatureSeq: signatureSeqOf(signature.seq),
           appearance: appearance.text,
         },
       ]),
@@ -162,6 +143,7 @@ function buildAddressLookup(
     ? withSelf(base, {
         id: self.actor.id,
         name: self.actor.name,
+        signatureSeq: signatureSeqOf(self.signature.seq),
         appearance: self.appearance.text,
       })
     : base;
@@ -179,13 +161,7 @@ export async function loadStageVisibility(
   return { views, names, address: buildAddressLookup(views, names, observerId) };
 }
 
-/**
- * 某个观察者在当前舞台里的引用表。
- *
- * 自己固定解析为「你自己」：自己的名字属于自知，不查名字表。
- * actor-facing 的目标解析不直接用这张表查名字，而是走签名 / 名字两个入口，
- * 见 `resolveSignatureInStage` 与 `resolveVisibleActor`。
- */
+/** 某观察者在当前舞台的引用表；自己固定解析为自身真名。 */
 export async function stageAddressLookup(
   executor: Executor,
   gameId: string,
@@ -195,80 +171,31 @@ export async function stageAddressLookup(
   return (await loadStageVisibility(executor, gameId, observerId, stageId)).address;
 }
 
-/** 把一份已经取好的舞台数据按 actor-facing 规则解析成角色。 */
+/** 按签名序号解析可见角色；隐匿者只有自己可见。 */
 export function resolveVisibleActorIn(
-  input: { observerId: string; stageId: string; ref: string },
-  visibility: Pick<StageVisibility, "views" | "names">,
+  input: { observerId: string; stageId: string; signatureSeq: SignatureSeq },
+  visibility: Pick<StageVisibility, "views">,
 ): ActorRow {
-  const value = input.ref.trim();
-
-  // 签名入口：#编号只按当前签名查，不需要先知道名字；隐匿者不算可见。
-  if (isHandleRef(value)) {
-    const seq = parseHandle(value);
-    const matches =
-      seq === null ? [] : visibility.views.filter((view) => view.signature.seq === seq);
-    const view = matches.length === 1 ? matches[0] : undefined;
-    if (!view || (view.actor.concealed && view.actor.id !== input.observerId)) {
-      throw new GameError("invalid_action", `当前舞台内找不到这个编号: ${value}`);
-    }
-    return view.actor;
+  const matches = visibility.views.filter((view) => view.signature.seq === input.signatureSeq);
+  const view = matches.length === 1 ? matches[0] : undefined;
+  if (!view || (view.actor.concealed && view.actor.id !== input.observerId)) {
+    throw new GameError("invalid_action", `当前舞台内找不到这个目标序号: ${input.signatureSeq}`);
   }
-
-  const name = value;
-  if (name.length === 0) {
-    throw new GameError("invalid_action", `引用不能为空: ${value}`);
-  }
-  const perceived = visibility.views.filter(
-    (view) => view.actor.id === input.observerId || !view.actor.concealed,
-  );
-  const matches = perceived.filter((view) =>
-    view.actor.id === input.observerId
-      ? view.actor.name === name
-      : visibility.names.get(view.signature.id) === name,
-  );
-  const [match] = matches;
-  if (matches.length > 1) {
-    // 同一个称呼指向多个对象：地址退化为编号，这里必须说清楚可以改用哪几个。
-    const candidates = matches.map((view) => handleOf(view.signature.seq)).join("、");
-    throw new GameError(
-      "invalid_action",
-      `「${name}」在当前舞台里对应多个对象（${candidates}）；用编号指认其中一个: ${value}`,
-    );
-  }
-  if (!match) {
-    throw new GameError("invalid_action", `当前舞台内找不到这个引用: ${value}`);
-  }
-  return match.actor;
+  return view.actor;
 }
 
-/**
- * actor-facing 的唯一目标入口，只允许两条路：
- *
- * - `#编号`：在本舞台按签名查，永远不需要先知道名字；
- * - 名字：查观察者当前给本舞台签名起的名字；自己按真名匹配。
- *
- * id 属于控制面，不从这里进入。名字就是地址，所以没有第二套写法。
- */
+/** 按当前舞台的签名序号解析可见角色。 */
 export async function resolveVisibleActor(
   executor: Executor,
   input: {
     gameId: string;
     observerId: string;
     stageId: string;
-    ref: string;
+    signatureSeq: SignatureSeq;
   },
 ): Promise<ActorRow> {
-  const value = input.ref.trim();
-
-  // 编号入口不读名字表。
-  if (isHandleRef(value)) {
-    const views = await listStageActorViews(executor, input.stageId);
-    return resolveVisibleActorIn(input, { views, names: new Map() });
-  }
-
   const views = await listStageActorViews(executor, input.stageId);
-  const names = await signatureNamesFor(executor, input.gameId, input.observerId);
-  return resolveVisibleActorIn(input, { views, names });
+  return resolveVisibleActorIn(input, { views });
 }
 
 /** 本舞台角色的 id 与名字；文本脱敏只需要这两项。 */
@@ -297,7 +224,7 @@ export function assertNotSelf(target: ActorRow, actorId: string): void {
   }
 }
 
-/** actor 名下的全部道具行，按名字建索引：同名只留最早一行（名字是唯一地址）。 */
+/** actor 名下的全部道具行，按名字建索引；同名只留最早一行。 */
 async function loadOwnedItemRows(
   executor: Executor,
   actorId: string,
@@ -372,7 +299,7 @@ export async function wearerView(executor: Executor, actor: ActorRow): Promise<W
  * 按名字取 actor 名下的一件道具。
  *
  * 一个名字在一个作用域里只有一行，由写入侧保证（等价的并入 `count`，不等价的拒绝）。
- * 历史数据若仍有重复，取序号最早的那一行——名字是唯一的地址，读取不该因为脏数据
+ * 历史数据若仍有重复，取序号最早的那一行，读取不该因为脏数据
  * 把整回合卡死。
  */
 export async function resolveActorItem(
@@ -422,49 +349,72 @@ export async function resolveStageItem(
   return item;
 }
 
-/** 按舞台引用（id、名字或 #编号）定位本世界内的舞台；不管通道。 */
-export async function findStageByRef(
+/** 控制面按 id 或舞台名定位；用于玩家 move 输入归一与校验。 */
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function findStageByControlRef(
   executor: Executor,
   world: WorldRow,
-  targetStageRef: string,
+  ref: string,
 ): Promise<StageRow> {
-  const ref = targetStageRef.trim();
+  const value = ref.trim();
+  if (UUID_PATTERN.test(value)) {
+    const [byId] = await executor
+      .select()
+      .from(stages)
+      .where(and(eq(stages.worldId, world.id), eq(stages.id, value)))
+      .limit(1);
+    if (byId) {
+      return byId;
+    }
+  }
+  const [byName] = await executor
+    .select()
+    .from(stages)
+    .where(and(eq(stages.worldId, world.id), eq(stages.name, value)))
+    .limit(1);
+  if (!byName) {
+    throw new GameError("invalid_action", `目标舞台不存在: ${value}`);
+  }
+  return byName;
+}
+
+/** 按舞台序号定位本世界内的舞台。 */
+export async function findStageBySeq(
+  executor: Executor,
+  world: WorldRow,
+  targetStageSeq: StageSeq,
+): Promise<StageRow> {
   const [target] = await executor
     .select()
     .from(stages)
-    .where(and(eq(stages.worldId, world.id), stageRefCondition(ref)))
+    .where(and(eq(stages.worldId, world.id), eq(stages.seq, targetStageSeq)))
     .limit(1);
   if (!target) {
-    throw new GameError("invalid_action", `目标舞台不存在（需要 id、名字或 #编号）: ${ref}`);
+    throw new GameError("invalid_action", `目标舞台不存在（目标序号 ${targetStageSeq}）`);
   }
   return target;
 }
 
-/** 读取与当前舞台相邻的目标舞台；必须存在**已通行**的连接。 */
+/** 按舞台序号定位相邻舞台并校验通道已通行。 */
 export async function resolveAdjacentStage(
   executor: Executor,
   world: WorldRow,
   stage: StageRow,
-  targetStageRef: string,
+  targetStageSeq: StageSeq,
 ): Promise<StageRow> {
-  const target = await findStageByRef(executor, world, targetStageRef);
+  const target = await findStageBySeq(executor, world, targetStageSeq);
   const open = await isPassageOpen(executor, world.id, stage.id, target.id);
   if (!open) {
-    // 回显调用方给的引用，不回显解析出的真名：`#7` 不该被翻译成那个地方的名字。
     throw new GameError(
       "invalid_action",
-      `没有从 ${stage.name} 到 ${targetStageRef.trim()} 的通道`,
+      `没有从 ${stage.name} 到目标序号 ${targetStageSeq} 的通道`,
     );
   }
   return target;
 }
 
-/**
- * 只按真名定位舞台。
- *
- * 传送只认名字：`#编号` 是「看得见还没命名」的站位，id 是控制面身份，两者都不该
- * 变成传送地址——否则知识门槛会被一个编号绕过去，拒绝文案也会把名字泄出来。
- */
+/** 只按舞台名定位；传送不解析序号或 id。 */
 export async function findStageByNameInWorld(
   executor: Executor,
   worldId: string,

@@ -1,7 +1,6 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { assertNoSystemReference } from "../kernel/addressing";
 import type { AnnounceAction } from "../kernel/types";
 import { appendCommunicationObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
@@ -38,7 +37,6 @@ export function parseAnnounce(args: Record<string, unknown>): AnnounceAction {
   if (message.trim().length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.announce} 需要非空 message`);
   }
-  assertNoSystemReference(message);
   const tags = parseActionTags(args.tags, ACTION_TOOL_NAMES.announce);
   return {
     kind: "announce",

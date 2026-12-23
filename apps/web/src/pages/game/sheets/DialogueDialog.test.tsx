@@ -6,7 +6,7 @@ describe("DialogueDialog", () => {
   function renderDialog({
     kind = "say" as const,
     message = "",
-    targetLabel = "#2 卡尔",
+    targetLabel = "2 卡尔",
     blockedReason = null,
     onConfirm = vi.fn(),
     onClose = vi.fn(),
@@ -36,13 +36,13 @@ describe("DialogueDialog", () => {
       <DialogueDialog
         kind="say"
         message=""
-        targetLabel="#2 卡尔"
+        targetLabel="2 卡尔"
         blockedReason={null}
         onConfirm={vi.fn()}
         onClose={vi.fn()}
       />,
     );
-    expect(screen.getByText("#2 卡尔")).toBeInTheDocument();
+    expect(screen.getByText("2 卡尔")).toBeInTheDocument();
     expect(screen.getByText("这一舞台上的人")).toBeInTheDocument();
     unmount();
 
@@ -50,7 +50,7 @@ describe("DialogueDialog", () => {
       <DialogueDialog
         kind="whisper"
         message=""
-        targetLabel="#2 卡尔"
+        targetLabel="2 卡尔"
         blockedReason={null}
         onConfirm={vi.fn()}
         onClose={vi.fn()}

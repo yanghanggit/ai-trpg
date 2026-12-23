@@ -194,7 +194,7 @@ describe("world content validation", () => {
       /只能写一行/,
     );
     expect(() => parseWorldContent(withAppearance("守烬人站在门口。"))).toThrow(/不能包含角色名/);
-    expect(() => parseWorldContent(withAppearance("#3 站在门口。"))).toThrow(/编号引用/);
+    expect(() => parseWorldContent(withAppearance("#3 站在门口。"))).not.toThrow();
     expect(() => parseWorldContent(withAppearance("断钟中殿的门口有一摊水。"))).toThrow(/舞台名/);
     expect(() => parseWorldContent(withAppearance("湿。".repeat(40)))).toThrow();
   });
@@ -547,22 +547,29 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).toThrow(/形态与外观不能包含舞台名/);
   });
 
-  it("rejects a starting signature name with system markers", () => {
+  it("accepts starting signature names with # and rejects control characters", () => {
     const world = {
       ...TEST_WORLD,
       signatureNames: [{ observer: "ember-keeper", subject: "lantern-monk", name: "#提灯人" }],
     };
-    expect(() => parseWorldContent(world)).toThrow(/名字不能包含/);
+    expect(() => parseWorldContent(world)).not.toThrow();
   });
 
-  it("rejects names with system markers", () => {
-    for (const name of ["#守烬人", "守烬 人", "角色.守烬人"]) {
+  it("rejects names with whitespace or dots", () => {
+    for (const name of ["守烬 人", "角色.守烬人"]) {
       const world = {
         ...TEST_WORLD,
         actors: TEST_WORLD.actors.map((actor, index) => (index === 0 ? { ...actor, name } : actor)),
       };
       expect(() => parseWorldContent(world)).toThrow(/名称不能包含/);
     }
+    const withHash = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor, index) =>
+        index === 0 ? { ...actor, name: "C#守烬人" } : actor,
+      ),
+    };
+    expect(() => parseWorldContent(withHash)).not.toThrow();
   });
 
   it("rejects duplicate actor and stage names", () => {
@@ -689,14 +696,14 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).toThrow(/道具名重复/);
   });
 
-  it("rejects an environment with a system handle", () => {
+  it("allows # text in an environment", () => {
     const world = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
         index === 0 ? { ...stage, environment: "#12 站在灰烬里。" } : stage,
       ),
     };
-    expect(() => parseWorldContent(world)).toThrow(/编号引用/);
+    expect(() => parseWorldContent(world)).not.toThrow();
   });
 
   it("accepts stage anchors and trims their labels", () => {
@@ -740,16 +747,21 @@ describe("world content validation", () => {
     }
   });
 
-  it("rejects anchors that leak actor names or system references", () => {
-    for (const label of ["守烬人的门闩", "#12 门闩"]) {
-      const world = {
-        ...TEST_WORLD,
-        stages: TEST_WORLD.stages.map((stage, index) =>
-          index === 0 ? { ...stage, anchors: [{ key: "latch", label }] } : stage,
-        ),
-      };
-      expect(() => parseWorldContent(world)).toThrow(/锚点不能包含/);
-    }
+  it("rejects anchors that leak actor names and allows # text", () => {
+    const leak = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage, index) =>
+        index === 0 ? { ...stage, anchors: [{ key: "latch", label: "守烬人的门闩" }] } : stage,
+      ),
+    };
+    expect(() => parseWorldContent(leak)).toThrow(/锚点不能包含/);
+    const hash = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage, index) =>
+        index === 0 ? { ...stage, anchors: [{ key: "latch", label: "#12 门闩" }] } : stage,
+      ),
+    };
+    expect(() => parseWorldContent(hash)).not.toThrow();
   });
 
   it("rejects duplicate anchor labels and anchor payloads", () => {

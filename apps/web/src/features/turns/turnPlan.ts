@@ -90,7 +90,7 @@ function requestAction(action: DraftAction): PlayerAction {
     case "move":
       return {
         kind: "move",
-        to: action.move.stageId,
+        targetStageSeq: action.move.stageSeq,
         fromAnchor: action.move.anchorLabel,
       };
     case "pickup":
@@ -100,7 +100,7 @@ function requestAction(action: DraftAction): PlayerAction {
     case "dialogue":
       return {
         kind: action.dialogue.kind,
-        target: action.dialogue.target,
+        targetSignatureSeq: action.dialogue.targetSignatureSeq,
         message: action.dialogue.message.trim(),
       };
   }

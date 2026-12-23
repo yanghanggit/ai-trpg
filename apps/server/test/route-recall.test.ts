@@ -57,7 +57,7 @@ class RecallRouteService implements ChatCompletionService {
 }
 
 /**
- * 只关心图形状的小世界：前 `visitedCount` 个舞台算走过，其余只给 `#序号`。
+ * 只关心图形状的小世界：前 `visitedCount` 个舞台算走过，其余只给未探明展示占位。
  * 默认一个都没走过（开局只在 s0），全部走过时断言里就只剩路线本身。
  */
 function graphWorld(
@@ -166,15 +166,15 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
     expect(after.messages.length).toBe(before.messages.length);
   });
 
-  it("records a failure memory when the endpoint is a handle, not a name", async () => {
-    const slug = await newGame(handle, "路线编号端点测试局");
+  it("records a failure memory when the endpoint is not a stage name", async () => {
+    const slug = await newGame(handle, "路线序号端点测试局");
     const state = await getGameState(handle.db, slug);
     const crypt = state.world.stages.find((stage) => stage.name === "棺材");
     if (!crypt) {
       throw new Error("缺少棺材");
     }
 
-    // 编号永远不是名字：这次回忆的结论就是「无法寻路」，并写进自己的记忆。
+    // 序号字符串不是舞台名：这次回忆的结论就是「无法寻路」，并写进自己的记忆。
     const result = await submitRouteCognition(handle.db, slug, "无名者", {
       routes: [{ to: `#${crypt.seq}` }],
     });
@@ -182,7 +182,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
 
     const recall = await recallMemory(handle, slug, "无名者");
     expect(recall.at(-1)).toContain("无法寻路");
-    expect(recall.at(-1)).toContain("不是舞台名");
+    expect(recall.at(-1)).toContain(`没有叫「#${crypt.seq}」的舞台`);
   });
 
   it("records a failure memory when no stage has that name", async () => {
@@ -209,7 +209,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
 
     const recall = await recallMemory(handle, slug, "无名者");
     // 走过的中间站写名字；没到访的终点只有实体序号，真名只出现在标题里。
-    expect(recall.at(-1)).toMatch(/从棺材到焚尸房：\n棺材 → 墓园 → #\d+（2 步）/);
+    expect(recall.at(-1)).toMatch(/从棺材到焚尸房：\n棺材 → 墓园 → 未探明地点（2 步）/);
   });
 
   it("is a plan-level recall the model can trigger without spending its action", async () => {
@@ -229,7 +229,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
 
     const recall = await recallMemory(handle, slug, "无名者");
     // 墓园没走过：标题回述问题里的名字，链上只有实体序号。
-    expect(recall.at(-1)).toMatch(/从棺材到墓园：\n棺材 → #\d+（1 步）/);
+    expect(recall.at(-1)).toMatch(/从棺材到墓园：\n棺材 → 未探明地点（1 步）/);
   });
 
   it("records a failed recall when the model asks for a name that resolves to nothing", async () => {
@@ -357,7 +357,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
     expect(recall.at(-1)).toContain("从甲地到丙地：\n没有能走通的路");
   });
 
-  it("keeps writing #序号 for stages the actor has never walked", async () => {
+  it("keeps writing 未探明地点 for stages the actor has never walked", async () => {
     const slug = await newGraphGame(
       handle,
       graphWorld(
@@ -378,7 +378,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
 
     const recall = await recallMemory(handle, slug, "守烬人");
     const text = recall.at(-1) ?? "";
-    expect(text).toMatch(/从甲地到乙地：\n甲地 → #\d+ → 乙地（2 步）/);
+    expect(text).toMatch(/从甲地到乙地：\n甲地 → 未探明地点 → 乙地（2 步）/);
     expect(text).not.toContain("丙地");
   });
 });

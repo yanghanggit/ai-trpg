@@ -65,7 +65,7 @@ ${stage.name}
 ${renderStageEnvironmentForActor(state, current)}
 
 ## 你的状态
-${actor.name}（你的引用：${context.selfHandle}）| HP ${actor.hp}/${shown.stats.maxHp} | ${STAT_LABELS.strength} ${shown.sources.strength} | ${STAT_LABELS.agility} ${shown.sources.agility}${effectNote}
+${actor.name}（你的目标序号：${context.selfSignatureSeq}）| HP ${actor.hp}/${shown.stats.maxHp} | ${STAT_LABELS.strength} ${shown.sources.strength} | ${STAT_LABELS.agility} ${shown.sources.agility}${effectNote}
 
 ## 同舞台角色（只列你看得见的角色与穿戴）
 ${renderActorList(context)}
@@ -74,11 +74,13 @@ ${renderActorList(context)}
 ${describeStageAnchors(stage.anchors)}
 
 ## 可作用对象
-${listOrNone(context.targets)}
+${listOrNone(context.targets.map(String))}
 
 ## 可移动至
 ${listOrNone(
-  context.moveExits.map((exit) => `${exit.anchorLabel} → ${exit.targetRef}`),
+  context.moveExits.map(
+    (exit) => `${exit.anchorLabel} → 目标序号 ${exit.targetStageSeq}（${exit.displayLabel}）`,
+  ),
 )}${sealedSection}${teleportSection}`;
 }
 
@@ -91,7 +93,7 @@ function renderActorList(context: ActorTurnContext): string {
     .map((other) => {
       const worn = describeEquipmentBrief(other);
       const dead = isAlive(other) ? "" : "（已死亡）";
-      return `${refOf(context.address(other.id))}${dead}${worn.length === 0 ? "" : `｜${worn}`}`;
+      return `目标序号 ${other.signature.seq}｜${refOf(context.address(other.id))}${dead}${worn.length === 0 ? "" : `｜${worn}`}`;
     })
     .join("\n");
 }

@@ -162,9 +162,9 @@ function MockStage({
               continue;
             }
             const target = session.view.stage.actors.find(
-              (entry) => entry.token === dialogue.target,
+              (entry) => entry.signatureSeq === dialogue.targetSignatureSeq,
             );
-            const targetName = target?.name ?? dialogue.target;
+            const targetName = target?.name ?? "未命名者";
             events.push({
               kind: dialogue.kind,
               content:
@@ -273,7 +273,9 @@ function MockStage({
           retarget: draftStore.retargetDialogues,
           unplanAt: draftStore.unplanDialoguesAt,
         }}
-        addIdentity={(target, name) => setSession((previous) => recognize(previous, target, name))}
+        addIdentity={(targetSignatureSeq, name) =>
+          setSession((previous) => recognize(previous, targetSignatureSeq, name))
+        }
         roster={roster}
         revealNames={revealNames}
         revealStageNames={revealStageNames}
@@ -387,7 +389,7 @@ export const innMock = defineMockPage<InnState>({
   title: "局内 · 断桥客栈",
   page: "game",
   script: "dark-fantasy:broken-bridge-inn",
-  note: "旅人是生客：另外两个人只有编号",
+  note: "旅人是生客：另外两个人还是未命名者",
   states: innFixtures,
   notes: {
     active: "开局：两个人在炉厅，两个出口都开着",
@@ -395,7 +397,7 @@ export const innMock = defineMockPage<InnState>({
     packed: "行囊塞满：用来看手牌滚动，记录是空的",
     changed: "换装之后：羊毛斗篷上身，旧斗篷退回背包",
     named: "记过称呼：卡面换成旅人自己的叫法",
-    sameName: "两个人都被叫成同一个称呼：标题退回编号",
+    sameName: "两个人都被叫成同一个称呼：标题仍写称呼，标记 unnamed",
     kitchen: "进了灶房：只有自己跟过来，画布上只剩一张卡",
     lanes: "三个舞台同时推进：键上列着三个人",
     yard: "走进后院：雨把这一身淋透，外观跟着换一段",
@@ -408,11 +410,11 @@ export const bellMock = defineMockPage<BellMonasteryState>({
   title: "局内 · 枯钟修道院",
   page: "game",
   script: "dark-fantasy:bell-monastery",
-  note: "墓园里那三个人只有编号：无名者谁也不认识",
+  note: "墓园里那三个人都是未命名者：无名者谁也不认识",
   states: bellMonasteryFixtures,
   notes: {
     coffin: "开局：他还在棺材里，只有一条往上爬的路",
-    graveyard: "爬到墓园：三个人都不认识，只有编号",
+    graveyard: "爬到墓园：三个人都不认识，都是未命名者",
   },
   render: (state) => <MockGame pack="dark-fantasy:bell-monastery" state={state} />,
 });

@@ -1,13 +1,14 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import type { AddressLookup } from "../kernel/addressing";
+import type { AddressLookup, SignatureSeq } from "../kernel/addressing";
 import { hasAffixes } from "../kernel/affixes";
 import type { StrikeAction } from "../kernel/types";
 import { assertNotSelf, resolveEquippedItems } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedStrike } from "../settle-plan/types";
 import { applyItemAction, type ResolvedRules } from "../settlement";
+import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -16,7 +17,7 @@ import { ACTION_TOOL_NAMES } from "./tool-names";
  * 这个工具只在武器穿戴中、且那把武器声明了 `affixes.strike` 时才会被装配进工具列表，
  * 所以模型看到它时就已经有武器可用；结算端仍要独立复核一次。
  */
-export function buildStrikeTool(targetActorHandles: readonly string[]): ToolDefinition {
+export function buildStrikeTool(targetSignatureSeqs: readonly SignatureSeq[]): ToolDefinition {
   return {
     type: "function",
     function: {
@@ -26,25 +27,19 @@ export function buildStrikeTool(targetActorHandles: readonly string[]): ToolDefi
       parameters: {
         type: "object",
         properties: {
-          targetActorHandle: {
-            type: "string",
-            description: "要攻击的同舞台角色的引用（名字 或 #编号）；尸体也可以（伤害结算会空转）",
-            ...(targetActorHandles.length > 0 ? { enum: [...targetActorHandles] } : {}),
-          },
+          targetSignatureSeq: targetSeqSchema(
+            targetSignatureSeqs,
+            "要攻击的同舞台角色的目标序号；尸体也可以（伤害结算会空转）",
+          ),
         },
-        required: ["targetActorHandle"],
+        required: ["targetSignatureSeq"],
       },
     },
   };
 }
 
 export function parseStrike(args: Record<string, unknown>): StrikeAction {
-  const targetActorHandle =
-    typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
-  if (targetActorHandle.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.strike} 需要非空 targetActorHandle`);
-  }
-  return { kind: "strike", targetActorHandle };
+  return { kind: "strike", targetSignatureSeq: parseTargetSeq(args, ACTION_TOOL_NAMES.strike) };
 }
 
 /**

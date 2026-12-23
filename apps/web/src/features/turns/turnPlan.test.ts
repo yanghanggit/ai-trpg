@@ -27,7 +27,8 @@ const towerMove = moveTo({
   stageId: "st2",
   anchorLabel: "塔门",
   name: "守夜塔",
-  ref: "#4",
+  stageSeq: 4,
+  displayLabel: "守夜塔",
 });
 
 /** 柜台上的那只罐子：服务端按锚点标签与道具名寻址。 */
@@ -40,16 +41,22 @@ describe("turnDraft", () => {
 
     const second = planMove(
       first,
-      moveTo({ stageId: "st3", anchorLabel: "石缝", name: null, ref: "#5" }),
+      moveTo({
+        stageId: "st3",
+        anchorLabel: "石缝",
+        name: null,
+        stageSeq: 5,
+        displayLabel: "未探明地点",
+      }),
     );
     expect(second.actions).toHaveLength(1);
-    expect(plannedMoveOf(second)?.ref).toBe("#5");
+    expect(plannedMoveOf(second)?.stageSeq).toBe(5);
   });
 
   it("收回这一趟：别的计划不动", () => {
     const draft = planDialogue(planMove(EMPTY_DRAFT, towerMove), {
       kind: "say",
-      target: "#2",
+      targetSignatureSeq: 2,
       message: "别上楼",
     });
     const back = unplanMove(draft);
@@ -71,7 +78,11 @@ describe("turnDraft", () => {
     expect(twice.actions).toHaveLength(1);
     expect(plannedPickupOf(twice)?.item).toBe("火钳");
 
-    const withDialogue = planDialogue(twice, { kind: "say", target: "#2", message: "别动" });
+    const withDialogue = planDialogue(twice, {
+      kind: "say",
+      targetSignatureSeq: 2,
+      message: "别动",
+    });
     const back = unplanPickup(withDialogue);
     expect(plannedPickupOf(back)).toBeNull();
     expect(plannedDialoguesOf(back)).toHaveLength(1);
@@ -100,28 +111,36 @@ describe("turnDraft", () => {
   });
 
   it("说话与耳语各一格：对同一个人可以各放一条，换目标不丢已经写好的那句", () => {
-    const said = planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "别上楼" });
-    const both = planDialogue(said, { kind: "whisper", target: "#2", message: "在后门等我" });
+    const said = planDialogue(EMPTY_DRAFT, {
+      kind: "say",
+      targetSignatureSeq: 2,
+      message: "别上楼",
+    });
+    const both = planDialogue(said, {
+      kind: "whisper",
+      targetSignatureSeq: 2,
+      message: "在后门等我",
+    });
     expect(plannedDialoguesOf(both)).toEqual([
-      { kind: "say", target: "#2", message: "别上楼" },
-      { kind: "whisper", target: "#2", message: "在后门等我" },
+      { kind: "say", targetSignatureSeq: 2, message: "别上楼" },
+      { kind: "whisper", targetSignatureSeq: 2, message: "在后门等我" },
     ]);
     // 同一种再放一次是整条替换，不是两行。
-    const again = planDialogue(both, { kind: "say", target: "#3", message: "别上楼" });
+    const again = planDialogue(both, { kind: "say", targetSignatureSeq: 3, message: "别上楼" });
     expect(plannedDialoguesOf(again)).toEqual([
-      { kind: "say", target: "#3", message: "别上楼" },
-      { kind: "whisper", target: "#2", message: "在后门等我" },
+      { kind: "say", targetSignatureSeq: 3, message: "别上楼" },
+      { kind: "whisper", targetSignatureSeq: 2, message: "在后门等我" },
     ]);
   });
 
   it("整摞换目标：挂在原来那个人身上的都跟着走，写好的都留着", () => {
     const draft = planDialogue(
-      planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "别上楼" }),
-      { kind: "whisper", target: "#2", message: "在后门等我" },
+      planDialogue(EMPTY_DRAFT, { kind: "say", targetSignatureSeq: 2, message: "别上楼" }),
+      { kind: "whisper", targetSignatureSeq: 2, message: "在后门等我" },
     );
-    expect(plannedDialoguesOf(retargetDialogues(draft, "#2", "#3"))).toEqual([
-      { kind: "say", target: "#3", message: "别上楼" },
-      { kind: "whisper", target: "#3", message: "在后门等我" },
+    expect(plannedDialoguesOf(retargetDialogues(draft, 2, 3))).toEqual([
+      { kind: "say", targetSignatureSeq: 3, message: "别上楼" },
+      { kind: "whisper", targetSignatureSeq: 3, message: "在后门等我" },
     ]);
   });
 
@@ -129,16 +148,16 @@ describe("turnDraft", () => {
     const draft = planDialogue(
       planDialogue(planMove(EMPTY_DRAFT, towerMove), {
         kind: "say",
-        target: "#2",
+        targetSignatureSeq: 2,
         message: "甲",
       }),
-      { kind: "whisper", target: "#3", message: "乙" },
+      { kind: "whisper", targetSignatureSeq: 3, message: "乙" },
     );
     const one = unplanDialogue(draft, "say");
     expect(plannedDialoguesOf(one).map((entry) => entry.kind)).toEqual(["whisper"]);
     expect(plannedMoveOf(one)?.stageId).toBe("st2");
 
-    expect(plannedDialoguesOf(unplanDialoguesAt(draft, "#2")).map((entry) => entry.kind)).toEqual([
+    expect(plannedDialoguesOf(unplanDialoguesAt(draft, 2)).map((entry) => entry.kind)).toEqual([
       "whisper",
     ]);
     // 按 key 撤也认同一格。
@@ -191,7 +210,7 @@ describe("describePlan", () => {
     const plan = describePlan(
       planDialogue(planMove(EMPTY_DRAFT, towerMove), {
         kind: "say",
-        target: "#2",
+        targetSignatureSeq: 2,
         message: "别上楼",
       }),
     );
@@ -203,7 +222,7 @@ describe("describePlan", () => {
 
   it("放下还没写：牌在人身上，但键上不说要说什么", () => {
     const plan = describePlan(
-      planDialogue(EMPTY_DRAFT, { kind: "whisper", target: "#2", message: "  " }),
+      planDialogue(EMPTY_DRAFT, { kind: "whisper", targetSignatureSeq: 2, message: "  " }),
     );
     expect(plan.parts).toEqual(["等待"]);
   });
@@ -214,7 +233,8 @@ describe("describePlan", () => {
       stageId: "st3",
       anchorLabel: "石缝",
       name: null,
-      ref: "#5",
+      stageSeq: 5,
+      displayLabel: "未探明地点",
     });
     const draft = draftWith({ move });
     const plan = describePlan(draft, {
@@ -223,12 +243,16 @@ describe("describePlan", () => {
     expect(plan.parts).toEqual(["去 封尸窖"]);
     expect(plan.hint).toContain("走到封尸窖");
     expect(toRequest(draft)).toEqual({
-      actions: [{ kind: "move", to: "st3", fromAnchor: "石缝" }],
+      actions: [{ kind: "move", targetStageSeq: 5, fromAnchor: "石缝" }],
     });
   });
 
   it("换装草稿有净变化：键上先写换装，对话跟着同一回合走", () => {
-    const draft = planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "别上楼" });
+    const draft = planDialogue(EMPTY_DRAFT, {
+      kind: "say",
+      targetSignatureSeq: 2,
+      message: "别上楼",
+    });
     const plan = describePlan(draft, { wearChanged: true });
     expect(plan.parts).toEqual(["换装", "说话"]);
     expect(plan.hint).toBe("换好这一身；对这个人说一句，这一舞台上的人都听得见，结束本回合");
@@ -249,7 +273,7 @@ describe("toRequest", () => {
   it("攒下的一趟按目的地提交", () => {
     const request = toRequest(draftWith({ move: towerMove }));
     expect(request).toEqual({
-      actions: [{ kind: "move", to: "st2", fromAnchor: "塔门" }],
+      actions: [{ kind: "move", targetStageSeq: 4, fromAnchor: "塔门" }],
     });
   });
 
@@ -257,7 +281,7 @@ describe("toRequest", () => {
     const draft = planAnnounce(planMove(EMPTY_DRAFT, towerMove), "  今夜谁都别上楼  ");
     expect(toRequest(draft)).toEqual({
       actions: [
-        { kind: "move", to: "st2", fromAnchor: "塔门" },
+        { kind: "move", targetStageSeq: 4, fromAnchor: "塔门" },
         { kind: "announce", message: "今夜谁都别上楼" },
       ],
     });
@@ -271,20 +295,20 @@ describe("toRequest", () => {
 
   it("对话按草稿顺序交出去，台词去掉两头的空白", () => {
     const draft = planDialogue(
-      planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "  别上楼  " }),
-      { kind: "whisper", target: "#3", message: "在后门等我" },
+      planDialogue(EMPTY_DRAFT, { kind: "say", targetSignatureSeq: 2, message: "  别上楼  " }),
+      { kind: "whisper", targetSignatureSeq: 3, message: "在后门等我" },
     );
     expect(toRequest(draft)).toEqual({
       actions: [
-        { kind: "say", target: "#2", message: "别上楼" },
-        { kind: "whisper", target: "#3", message: "在后门等我" },
+        { kind: "say", targetSignatureSeq: 2, message: "别上楼" },
+        { kind: "whisper", targetSignatureSeq: 3, message: "在后门等我" },
       ],
     });
   });
 
   it("放下还没写的那一句不交：空台词不是一句话", () => {
     expect(
-      toRequest(planDialogue(EMPTY_DRAFT, { kind: "say", target: "#2", message: "  " })),
+      toRequest(planDialogue(EMPTY_DRAFT, { kind: "say", targetSignatureSeq: 2, message: "  " })),
     ).toEqual({ actions: [{ kind: "wait" }] });
   });
 

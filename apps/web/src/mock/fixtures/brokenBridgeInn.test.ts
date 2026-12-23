@@ -10,19 +10,21 @@ describe("断桥客栈 fixture", () => {
 
   it("三个舞台连成环：炉厅开着两个出口，三人都在这", () => {
     expect(view.stage.name).toBe("炉厅");
-    // 两扇门都还没走过：只有编号，名字与人数都还不知道。
-    expect(view.stage.exits.map((exit) => [exit.name, exit.ref, exit.headcount])).toEqual([
-      [null, "#5", null],
-      [null, "#6", null],
+    // 两扇门都还没走过：只有舞台序号与展示占位，名字与人数都还不知道。
+    expect(view.stage.exits.map((exit) => [exit.name, exit.stageSeq, exit.headcount])).toEqual([
+      [null, 5, null],
+      [null, 6, null],
     ]);
     expect(view.stage.sealedExits).toEqual([]);
     expect(view.stage.actors).toHaveLength(3);
     expect(view.stage.anchors).toHaveLength(4);
-    // 已知世界：炉厅 + 两扇门后头（只有编号），两条门都通着。
-    expect(view.knownWorld.places.map((place) => [place.name, place.ref, place.visited])).toEqual([
-      ["炉厅", "#4", true],
-      [null, "#5", false],
-      [null, "#6", false],
+    // 已知世界：炉厅 + 两扇门后头（只有展示占位），两条门都通着。
+    expect(
+      view.knownWorld.places.map((place) => [place.name, place.stageSeq, place.visited]),
+    ).toEqual([
+      ["炉厅", 4, true],
+      [null, 5, false],
+      [null, 6, false],
     ]);
     // 只到过炉厅：看得见的是它那两扇门，不是整张世界的图。
     expect(view.knownWorld.passages).toEqual([
@@ -58,40 +60,40 @@ describe("断桥客栈 fixture", () => {
     expect(yard.stage.actors[0]?.appearance).toBe(yard.viewer.appearance);
   });
 
-  it("旅人谁也不认识：另外两个人只有编号，称呼账是空的", () => {
+  it("旅人谁也不认识：另外两个人只有未命名展示，称呼账是空的", () => {
     const others = view.stage.actors.filter((actor) => !actor.self);
 
-    // 种子里没有一条以旅人为观察者的 `signatureNames`：名字与地址都退回编号。
-    expect(others.map((actor) => [actor.token, actor.name])).toEqual([
-      ["#2", "#2"],
-      ["#3", "#3"],
+    // 种子里没有一条以旅人为观察者的 `signatureNames`：展示名退回未命名者。
+    expect(others.map((actor) => [actor.signatureSeq, actor.name])).toEqual([
+      [2, "未命名者"],
+      [3, "未命名者"],
     ]);
     expect(view.names).toEqual([]);
     // 自己的引用是真名：自己知道自己是谁。
-    expect(view.stage.actors.find((actor) => actor.self)?.token).toBe("无名旅人");
+    expect(view.stage.actors.find((actor) => actor.self)?.signatureSeq).toBe(1);
   });
 
   it("记过称呼之后：卡面换成旅人的叫法，称呼账上两条", () => {
     const named = innFixtures.named;
 
-    expect(named.stage.actors.map((actor) => [actor.token, actor.name])).toEqual([
-      ["无名旅人", "无名旅人"],
-      ["掌柜的", "掌柜的"],
-      ["盐贩子", "盐贩子"],
+    expect(named.stage.actors.map((actor) => [actor.signatureSeq, actor.name])).toEqual([
+      [1, "无名旅人"],
+      [2, "掌柜的"],
+      [3, "盐贩子"],
     ]);
-    expect(named.names.map((entry) => [entry.name, entry.token, entry.source])).toEqual([
-      ["掌柜的", "#2", "self"],
-      ["盐贩子", "#3", "self"],
+    expect(named.names.map((entry) => [entry.name, entry.signatureSeq, entry.source])).toEqual([
+      ["掌柜的", 2, "self"],
+      ["盐贩子", 3, "self"],
     ]);
     expect(named.game.version).toBeGreaterThan(view.game.version);
   });
 
-  it("两个人都被叫成同一个称呼：标题一样，地址退回编号", () => {
+  it("两个人都被叫成同一个称呼：标题仍写称呼，标记 unnamed", () => {
     const same = innFixtures.sameName;
 
-    expect(same.stage.actors.slice(1).map((actor) => [actor.token, actor.name])).toEqual([
-      ["#2", "客人"],
-      ["#3", "客人"],
+    expect(same.stage.actors.slice(1).map((actor) => [actor.signatureSeq, actor.name])).toEqual([
+      [2, "客人"],
+      [3, "客人"],
     ]);
     expect(same.names.map((entry) => entry.name)).toEqual(["客人", "客人"]);
   });

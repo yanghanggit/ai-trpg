@@ -38,7 +38,7 @@
 
 导出物与轨迹同归 `var/`，按局归档；文件名编码导出时间、游戏版本与 owner，可排序、可与快照和轨迹对齐，也不必打开就知道是谁的记忆。正文先索引后原文，供先定位再细读。owner 解析只有一处，新增携带记忆的实体时不必改各调试入口。
 
-→ 参见：[Agent 探针](probe.md)、[Actor 记忆](actor-actions-memory.md)
+→ 参见：[Agent 探针](probe.md)、[Actor 行动与记忆](actor-actions-memory.md)
 
 ## 文件快照
 

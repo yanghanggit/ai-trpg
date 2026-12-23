@@ -42,12 +42,12 @@ export function actorTargetDropId(actorId: string): string {
   return `${ACTOR_TARGET_PREFIX}${actorId}`;
 }
 
-/** 落点上那张卡说的是哪一个人：`token` 是可提交的地址。 */
-export type DialogueTarget = { token: string };
+/** 落点上那张卡说的是哪一个人：`signatureSeq` 是可提交的目标序号。 */
+export type DialogueTarget = { signatureSeq: number };
 
 /** 桌上那摞对话草稿：整组拖走（换目标 / 撤回）。 */
-export function dialoguePileDragId(token: string): string {
-  return `dialogue-pile:${token}`;
+export function dialoguePileDragId(signatureSeq: number): string {
+  return `dialogue-pile:${signatureSeq}`;
 }
 
 /** 列表面板里的一张：只拖那一张。 */
@@ -58,7 +58,7 @@ export function dialogueCardDragId(kind: DialogueKind): string {
 }
 
 /** 被拖起来的是哪一份对话草稿：整摞没有 `kind`，列表里的一张有。 */
-export type DialogueDrag = { from: string; kind?: DialogueKind };
+export type DialogueDrag = { from: number; kind?: DialogueKind };
 
 /**
  * 画布底面：别的牌没落到卡上 = 放弃；宣告牌只有这一个落点（放上去就是放下那一句）。
@@ -234,7 +234,7 @@ export function dialogueDropIntent(args: {
   overId: string | null;
   overDialogue: DialogueTarget | null;
   /** 这一拖原来挂在谁身上：落回他自己身上等于没动。 */
-  from: string;
+  from: number;
   /** 此刻能不能动它：不能动就原样留着。 */
   blocked: boolean;
 }): DialogueDropIntent {
@@ -242,7 +242,7 @@ export function dialogueDropIntent(args: {
     return "cancel";
   }
   if (args.overDialogue !== null) {
-    return args.overDialogue.token === args.from ? "cancel" : "retarget";
+    return args.overDialogue.signatureSeq === args.from ? "cancel" : "retarget";
   }
   return isHandRow(args.overId) ? "withdraw" : "cancel";
 }

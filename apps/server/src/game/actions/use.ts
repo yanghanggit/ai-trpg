@@ -1,7 +1,12 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { type AddressLookup, actionRef } from "../kernel/addressing";
+import {
+  type AddressLookup,
+  actionRef,
+  parseSignatureSeq,
+  type SignatureSeq,
+} from "../kernel/addressing";
 import { hasAffixes, staticAffixes } from "../kernel/affixes";
 import type { AffixTriggers, UseAction } from "../kernel/types";
 import { resolveActorItem } from "../lookup";
@@ -10,11 +15,12 @@ import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedUse } from "../settle-plan/types";
 import { applyItemAction, type ResolvedRules } from "../settlement";
+import { targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildUseTool(
   availableItemNames: readonly string[],
-  targetActorHandles: readonly string[],
+  targetSignatureSeqs: readonly SignatureSeq[],
   currentStageName: string,
   stageAnchors: readonly string[] = [],
 ): ToolDefinition {
@@ -33,11 +39,10 @@ export function buildUseTool(
             // 工具只在有可用道具时装配（`use` 由道具授予），所以枚举永远非空。
             enum: [...availableItemNames],
           },
-          targetActorHandle: {
-            type: "string",
-            description: "道具作用的对象角色的引用（名字 或 #编号）；可以是自己，也可以是尸体",
-            ...(targetActorHandles.length > 0 ? { enum: [...targetActorHandles] } : {}),
-          },
+          targetSignatureSeq: targetSeqSchema(
+            targetSignatureSeqs,
+            "道具作用的对象角色的目标序号；可以是自己，也可以是尸体",
+          ),
           targetStageName: {
             type: "string",
             description: "道具作用的舞台",
@@ -61,18 +66,21 @@ export function buildUseTool(
 
 export function parseUse(args: Record<string, unknown>): UseAction {
   const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
-  const targetActorHandle =
-    typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
+  const rawTargetSeq = args.targetSignatureSeq;
+  const targetSignatureSeq =
+    rawTargetSeq === undefined
+      ? undefined
+      : parseSignatureSeq(rawTargetSeq, `${ACTION_TOOL_NAMES.use} 的 targetSignatureSeq`);
   const targetStageName =
     typeof args.targetStageName === "string" ? args.targetStageName.trim() : "";
   const targetAnchor = typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
   if (itemName.length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.use} 需要非空 itemName`);
   }
-  if ((targetActorHandle.length === 0) === (targetStageName.length === 0)) {
+  if ((targetSignatureSeq === undefined) === (targetStageName.length === 0)) {
     throw new GameError(
       "invalid_action",
-      `${ACTION_TOOL_NAMES.use} 需要 targetActorHandle 或 targetStageName 二选一`,
+      `${ACTION_TOOL_NAMES.use} 需要 targetSignatureSeq 或 targetStageName 二选一`,
     );
   }
   if (targetAnchor.length > 0 && targetStageName.length === 0) {
@@ -81,7 +89,7 @@ export function parseUse(args: Record<string, unknown>): UseAction {
   return {
     kind: "use",
     itemName,
-    ...(targetActorHandle.length > 0 ? { targetActorHandle } : {}),
+    ...(targetSignatureSeq === undefined ? {} : { targetSignatureSeq }),
     ...(targetStageName.length > 0 ? { targetStageName } : {}),
     ...(targetAnchor.length > 0 ? { targetAnchor } : {}),
   };

@@ -23,7 +23,7 @@ describe("StagePage：卡的位置", () => {
   it("拖一下角色卡就换位置；松手那一下不再当成点击", () => {
     renderGame();
 
-    const card = screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ });
+    const card = screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ });
     // 初始排布：角色一列，按人数居中摊开。
     expect(spotOf(card)).toEqual(["304px", "98px"]);
 
@@ -90,7 +90,7 @@ describe("StagePage：卡的位置", () => {
   it("「复位」把卡放回初始排布：没挪过也按得动", () => {
     renderGame();
 
-    const card = screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ });
+    const card = screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ });
     drag(card, 60, 0);
     expect(spotOf(card)).toEqual(["364px", "98px"]);
 
@@ -109,7 +109,8 @@ describe("StagePage：卡的位置", () => {
         stageId: "st2",
         anchorLabel: "塔门",
         name: "守夜塔",
-        ref: "#4",
+        stageSeq: 4,
+        displayLabel: "未探明地点",
       },
     });
     const view = gameViewFixtures.active;
@@ -151,12 +152,12 @@ describe("StagePage：卡的位置", () => {
   it("切去看世界地图再回来，摆好的位置还在", () => {
     renderGame();
 
-    drag(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }), 40, 0);
+    drag(screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ }), 40, 0);
     openMap();
     fireEvent.click(screen.getByRole("button", { name: "回到舞台" }));
 
     // 位置活在页面这一层，不跟着画布卸载——不然看一眼地图回来就白摆了。
-    expect(spotOf(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }))).toEqual([
+    expect(spotOf(screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ }))).toEqual([
       "344px",
       "98px",
     ]);
@@ -219,7 +220,8 @@ describe("StagePage：拖自己的卡到门上", () => {
       stageId: "st2",
       anchorLabel: "塔门",
       name: "守夜塔",
-      ref: "#4",
+      stageSeq: 4,
+      displayLabel: "守夜塔",
     });
   });
 
@@ -244,7 +246,8 @@ describe("StagePage：拖自己的卡到门上", () => {
       stageId: "st2",
       anchorLabel: "塔门",
       name: "守夜塔",
-      ref: "#4",
+      stageSeq: 4,
+      displayLabel: "守夜塔",
     });
     // 嵌入点就是槽心。
     expect([self.style.left, self.style.top]).toEqual(dockStyle("tower-door"));
@@ -275,7 +278,8 @@ describe("StagePage：拖自己的卡到门上", () => {
           stageId: "st2",
           anchorLabel: "塔门",
           name: "守夜塔",
-          ref: "#4",
+          stageSeq: 4,
+          displayLabel: "未探明地点",
         },
       }),
       planMove: plan,
@@ -306,7 +310,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
-    dragTo(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }), slot);
+    dragTo(screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ }), slot);
 
     expect(plan).not.toHaveBeenCalled();
   });
@@ -361,13 +365,20 @@ describe("StagePage：拖自己的卡到门上", () => {
       order: orderOnMeInView(),
       play: { pending: false, onStep: vi.fn() },
       draft: draftWith({
-        move: { anchorKey: "wall-gap", stageId: "st3", anchorLabel: "石缝", name: null, ref: "#5" },
+        move: {
+          anchorKey: "wall-gap",
+          stageId: "st3",
+          anchorLabel: "石缝",
+          name: null,
+          stageSeq: 5,
+          displayLabel: "未探明地点",
+        },
       }),
     });
 
-    // 目的地只有编号；从哪扇门出去在悬停说明里。
+    // 目的地只有展示占位；从哪扇门出去在悬停说明里。
     expect(
-      screen.getByRole("button", { name: "拾骨人伊莱 · 去 #5" }).getAttribute("title"),
+      screen.getByRole("button", { name: "拾骨人伊莱 · 去 未探明地点" }).getAttribute("title"),
     ).toContain("从石缝出去");
   });
 
@@ -380,7 +391,8 @@ describe("StagePage：拖自己的卡到门上", () => {
           stageId: "st2",
           anchorLabel: "塔门",
           name: "守夜塔",
-          ref: "#4",
+          stageSeq: 4,
+          displayLabel: "未探明地点",
         },
       }),
     });
@@ -400,7 +412,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     // 旁人的卡不歪。
     expect(
       within(canvas)
-        .getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ })
+        .getByRole("button", { name: /NPC\s*2 收尸人卡尔/ })
         .style.getPropertyValue("--stack-tilt"),
     ).toBe("0deg");
   });
@@ -415,7 +427,8 @@ describe("StagePage：拖自己的卡到门上", () => {
           stageId: "st2",
           anchorLabel: "塔门",
           name: "守夜塔",
-          ref: "#4",
+          stageSeq: 4,
+          displayLabel: "未探明地点",
         },
       }),
       planMove: plan,
@@ -452,7 +465,8 @@ describe("StagePage：拖自己的卡到门上", () => {
           stageId: "st2",
           anchorLabel: "塔门",
           name: "守夜塔",
-          ref: "#4",
+          stageSeq: 4,
+          displayLabel: "未探明地点",
         },
       }),
     });

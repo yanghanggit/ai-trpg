@@ -1,14 +1,7 @@
 import type { ActorWithStage } from "../../actor-state";
-import { handleOf } from "../../kernel/addressing";
 import type { GameStateSlice, IdentityBinding } from "../../kernel/types";
 
-/**
- * 同名不阻止，只回话。
- *
- * 名字是认知，重名是合法状态（两个卫兵我都叫「卫兵」）；但两个同形地址无法指认，
- * 渲染时它们都会退回 `#编号`。这里只把这件事讲清楚，让模型当回合就能决定
- * 「换个称呼」还是「以后用编号」——不替它决定，也不污染它的认知。
- */
+/** 同名不阻止，只在本轮结果里提醒冲突；重名时展示退回未命名者，各自保留目标序号。 */
 export function describeNameCollision(input: {
   state: GameStateSlice;
   current: ActorWithStage;
@@ -22,10 +15,10 @@ export function describeNameCollision(input: {
       .filter((row) => row.observerActorId === current.actor.id)
       .map((row) => [row.signatureId, row.name] as const),
   );
-  const handleToActor = new Map(
-    current.stage.actors.map((actor) => [handleOf(actor.signature.seq), actor] as const),
+  const seqToActor = new Map(
+    current.stage.actors.map((actor) => [actor.signature.seq, actor] as const),
   );
-  const target = handleToActor.get(binding.handle);
+  const target = seqToActor.get(binding.targetSignatureSeq);
   const clashes: string[] = [];
   if (binding.name === current.actor.name) {
     clashes.push(`「${binding.name}」是你自己的真名`);
@@ -35,17 +28,17 @@ export function describeNameCollision(input: {
       continue;
     }
     if (observerNames.get(actor.signature.id) === binding.name) {
-      clashes.push(handleOf(actor.signature.seq));
+      clashes.push(`目标序号 ${actor.signature.seq}`);
     }
   }
   for (const item of pending) {
-    if (item.handle !== binding.handle && item.name === binding.name) {
-      clashes.push(item.handle);
+    if (item.targetSignatureSeq !== binding.targetSignatureSeq && item.name === binding.name) {
+      clashes.push(`目标序号 ${item.targetSignatureSeq}`);
     }
   }
   if (clashes.length === 0) {
     return "";
   }
   const who = [...new Set(clashes)].join("、");
-  return `\n注意：${who} 也叫「${binding.name}」。同名会让地址退回编号，行动时用 #编号 指认；想用名字指认就给其中一个换个称呼。`;
+  return `\n注意：${who} 也叫「${binding.name}」。同名会让展示称呼退回“未命名者”，行动时填各自的目标序号；想让称呼唯一就给其中一个换个称呼。`;
 }

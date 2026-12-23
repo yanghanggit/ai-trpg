@@ -1,6 +1,6 @@
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
-import { assertWorldFaceText, NAME_MARKER_PATTERN } from "../../kernel/addressing";
+import { assertWorldFaceText } from "../../kernel/addressing";
 import { CORPSE_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -33,7 +33,7 @@ export function buildSubmitConditionTool(): ToolDefinition {
   };
 }
 
-/** 非空、单行、不超长，且不含名字与编号。 */
+/** 非空、单行、不超长，且不含名字。 */
 export function parseCondition(
   args: Record<string, unknown>,
   actorNames: readonly string[] = [],
@@ -49,9 +49,6 @@ export function parseCondition(
   if (/[\r\n]/.test(text)) {
     throw new GameError("invalid_action", "情景条件必须是单行");
   }
-  if (NAME_MARKER_PATTERN.test(text)) {
-    throw new GameError("invalid_action", "情景条件不能包含 # 标记");
-  }
   assertWorldFaceText(text, actorNames, "情景条件");
   return text;
 }
@@ -59,4 +56,4 @@ export function parseCondition(
 /** 条件推理共用的写作约束。 */
 export const CONDITION_RULES = `只写看得见的事实，不写观感、比喻与心理，也不解释过程。
 
-不写名字与引用：条件会进外观推理与调试面，不能带角色名或 # 编号。完成后调用 ${CORPSE_TOOL_NAMES.submit} 提交。`;
+不写名字与引用：条件会进外观推理与调试面，不能带角色名。完成后调用 ${CORPSE_TOOL_NAMES.submit} 提交。`;

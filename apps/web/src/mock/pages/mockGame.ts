@@ -359,20 +359,24 @@ export function mockActions(data: MockGameData, actions: MockActionLists): Viewe
 }
 
 /**
- * 把 `target`（地址）记成 `name`：写一条称呼，再按地址规则重算卡面上的标题与引用。
+ * 把某个签名序号记成 `name`：写一条称呼，再按观察者视角重算展示名与是否未命名。
  *
- * 与引擎同一套规则：称呼在本舞台唯一才是地址，撞了就退回编号（`docs/naming.md`）。
+ * 与引擎同一套规则：称呼在本舞台唯一才是可用的展示名，撞了就退回未命名者。
  */
-export function recognize(data: MockGameData, target: string, name: string): MockGameData {
+export function recognize(
+  data: MockGameData,
+  targetSignatureSeq: number,
+  name: string,
+): MockGameData {
   const { view } = data;
   const { stage } = view;
-  const actor = stage.actors.find((entry) => entry.token === target);
+  const actor = stage.actors.find((entry) => entry.signatureSeq === targetSignatureSeq);
   if (actor === undefined || actor.self) {
     return data;
   }
   const row: ViewerName = {
     name,
-    token: handleOf(actor, view.names),
+    signatureSeq: actor.signatureSeq,
     form: actor.form,
     source: "self",
     learnedAt: stage.name,
@@ -384,33 +388,23 @@ export function recognize(data: MockGameData, target: string, name: string): Moc
   };
 }
 
-/** 签名编号：认过之后地址就是称呼了，编号只能从称呼账里取回来。 */
-function handleOf(actor: StageActor, names: readonly ViewerName[]): string {
-  if (actor.token.startsWith("#")) {
-    return actor.token;
-  }
-  const row = names.find((entry) => entry.name === actor.token && entry.form === actor.form);
-  return row?.token ?? actor.token;
-}
-
-/** 同一个编号再记一次是覆盖，不添第二行。 */
+/** 同一个签名序号再记一次是覆盖，不添第二行。 */
 function upsertName(names: readonly ViewerName[], row: ViewerName): ViewerName[] {
-  return names.some((entry) => entry.token === row.token)
-    ? names.map((entry) => (entry.token === row.token ? row : entry))
+  return names.some((entry) => entry.signatureSeq === row.signatureSeq)
+    ? names.map((entry) => (entry.signatureSeq === row.signatureSeq ? row : entry))
     : [...names, row];
 }
 
-/** 重算在场者的地址：称呼唯一才是地址，否则编号当地址、称呼只当标题。 */
+/** 重算在场者的展示名：称呼唯一才成为名字，否则未命名者；序号与外观不变。 */
 function readdressed(actors: readonly StageActor[], names: readonly ViewerName[]): StageActor[] {
-  const calls = new Map<string, string>();
+  const calls = new Map<number, string>();
   for (const actor of actors) {
     if (actor.self) {
       continue;
     }
-    const handle = handleOf(actor, names);
-    const row = names.find((entry) => entry.token === handle);
+    const row = names.find((entry) => entry.signatureSeq === actor.signatureSeq);
     if (row !== undefined) {
-      calls.set(handle, row.name);
+      calls.set(actor.signatureSeq, row.name);
     }
   }
   const taken = [...calls.values()];
@@ -420,13 +414,12 @@ function readdressed(actors: readonly StageActor[], names: readonly ViewerName[]
     if (actor.self) {
       return actor;
     }
-    const handle = handleOf(actor, names);
-    const call = calls.get(handle);
+    const call = calls.get(actor.signatureSeq);
     if (call === undefined) {
-      return actor;
+      return { ...actor, name: "未命名者", unnamed: true };
     }
     return count(call) === 1
-      ? { ...actor, token: call, name: call }
-      : { ...actor, token: handle, name: call };
+      ? { ...actor, name: call, unnamed: false }
+      : { ...actor, name: call, unnamed: true };
   });
 }

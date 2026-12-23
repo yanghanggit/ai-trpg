@@ -339,7 +339,7 @@ const AFFIX_DEADLY_WORLD = {
   ),
 };
 
-/** 出手者不认识目标：词缀反馈只能出现 #编号，不能把目标真名写进出击者记忆。 */
+/** 出手者不认识目标：词缀反馈只能出现未命名展示，不能把目标真名写进出击者记忆。 */
 const AFFIX_UNKNOWN_WORLD = {
   ...AFFIX_WORLD,
   signatureNames: TEST_WORLD.signatureNames?.filter(
@@ -536,7 +536,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(inspected.ok).toBe(true);
     expect(inspected.plan?.actions[0]).toEqual({
       kind: "inspect",
-      targetActorHandle: "提灯修士",
+      targetSignatureSeq: expect.any(Number),
     });
 
     const state = await getGameState(handle.db, created.game.slug);
@@ -704,7 +704,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     expect(looted.ok).toBe(true);
     // 不点名 = 搜刮全部：计划里不带 itemNames，由解析期展开成「未穿着的那部分」。
-    expect(looted.plan?.actions[0]).toEqual({ kind: "loot", targetActorHandle: "提灯修士" });
+    expect(looted.plan?.actions[0]).toEqual({
+      kind: "loot",
+      targetSignatureSeq: expect.any(Number),
+    });
 
     const state = await getGameState(handle.db, created.game.slug);
     const actors = state.world.stages.flatMap((stage) => stage.actors);
@@ -919,9 +922,6 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const keeper = state.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "守烬人");
-    const monk = state.world.stages
-      .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "提灯修士");
     const memories = await getGameMemories(handle.db, created.game.id);
     const keeperMemory = memories.find(
       (memory) => memory.ownerType === "actor" && memory.ownerId === keeper?.id,
@@ -930,7 +930,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     // 追加照常写进出手者记忆，但目标只能以它自己的引用出现。
     expect(contents.some((content) => content.includes("词缀追加42点伤害"))).toBe(true);
-    expect(contents.some((content) => content.includes(`#${monk?.signature.seq}`))).toBe(true);
+    expect(contents.some((content) => content.includes("未命名者"))).toBe(true);
     expect(contents.some((content) => content.includes("提灯修士"))).toBe(false);
   });
 
@@ -1645,7 +1645,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
 
     // 玩家入口绕过 parseUse，resolveUse 必须按当前舞台的锚点集校验。
-    // 另一个舞台的锚点、角色名字、系统引用都只是“不存在的锚点”。
+    // 另一个舞台的锚点、角色名字都是“不存在的锚点”；`#` 只是普通文本。
     for (const label of ["门闩", "守烬人的锁孔", "#12 的锁孔", "提灯修士的锁孔"]) {
       await expect(
         playerTurn(handle.db, created.game.slug, "守烬人", {

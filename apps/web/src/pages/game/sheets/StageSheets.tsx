@@ -70,10 +70,10 @@ export type StageSheetsProps = {
   onUnequip: (item: Item) => void;
   renderActions: (args: { onClose: () => void }) => ReactNode;
   renderHistory: (args: { slug: string; onClose: () => void }) => ReactNode;
-  addIdentity?: (target: string, name: string) => void | Promise<void>;
+  addIdentity?: (targetSignatureSeq: number, name: string) => void | Promise<void>;
   /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
   trueNames?: TrueNames | null;
-  /** 调试时用真名顶掉没去过的舞台编号；`null` 就是照投影写。 */
+  /** 调试时用真名顶掉没去过的舞台展示占位；`null` 就是照投影写。 */
   stageTrueNameOf?: StageTrueNameOf | null;
   /** NPC 的角色详情按主角的粒度画读数。 */
   npcFullInfo?: boolean;
@@ -193,14 +193,16 @@ export default function StageSheets({
         );
       }
       case "dialogues": {
-        const actor = stage.actors.find((entry) => entry.token === opened.target);
+        const actor = stage.actors.find((entry) => entry.signatureSeq === opened.target);
         if (actor === undefined) {
           return null;
         }
         return (
           <DialogueListDialog
             targetLabel={actorLabel(actor, trueNames?.ofActor(actor.actorId))}
-            dialogues={dialogues.planned.filter((entry) => entry.target === opened.target)}
+            dialogues={dialogues.planned.filter(
+              (entry) => entry.targetSignatureSeq === opened.target,
+            )}
             blockedReason={dialogues.blockedReason}
             onOpenOne={(kind) => onOpen({ kind: "dialogue", dialogueKind: kind })}
             onClose={onClose}
@@ -213,7 +215,7 @@ export default function StageSheets({
         const actor =
           dialogue === undefined
             ? undefined
-            : stage.actors.find((entry) => entry.token === dialogue.target);
+            : stage.actors.find((entry) => entry.signatureSeq === dialogue.targetSignatureSeq);
         if (dialogue === undefined || actor === undefined) {
           return null;
         }
@@ -256,7 +258,7 @@ export default function StageSheets({
           <RenameDialog
             actor={actor}
             onSubmit={(name) => {
-              addIdentity(actor.token, name);
+              addIdentity(actor.signatureSeq, name);
               onClose();
             }}
             onClose={onClose}
@@ -266,7 +268,7 @@ export default function StageSheets({
       case "names":
         return (
           <Dialog title="称呼" onClose={onClose}>
-            <NamesPanel view={view} trueNameOf={trueNames?.ofHandle ?? null} />
+            <NamesPanel view={view} trueNameOf={trueNames?.ofSignatureSeq ?? null} />
           </Dialog>
         );
       case "orderProjection":
@@ -296,7 +298,7 @@ export default function StageSheets({
         );
       case "exit":
         return (
-          <Dialog title={opened.node.name ?? opened.node.ref} onClose={onClose}>
+          <Dialog title={opened.node.name ?? opened.node.displayLabel} onClose={onClose}>
             <ExitPanel node={opened.node} currentId={view.stage.id} />
           </Dialog>
         );

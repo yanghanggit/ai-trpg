@@ -12,12 +12,20 @@ import { type ActionKind, EQUIPMENT_SLOTS } from "../kernel/types";
 
 const text = (label: string) => z.string().trim().min(1, `需要 ${label}`);
 
+/** 结构化目标：签名序号 / 舞台序号必须是正整数。 */
+const seq = (label: string) => z.number().int().positive(`${label} 必须是正整数`);
+
 const tags = z.array(text("tag")).optional();
 
-const talk = (kind: "say" | "whisper" | "call") =>
+const actorTargetFields = {
+  target: text("target").optional(),
+  targetSignatureSeq: seq("targetSignatureSeq").optional(),
+};
+
+const talk = (kind: "say" | "whisper") =>
   z.object({
     kind: z.literal(kind),
-    target: text("target"),
+    ...actorTargetFields,
     message: text("message"),
     tags,
   });
@@ -59,32 +67,46 @@ export type PlayerWearActionRequest = z.infer<typeof playerWearActionSchema>;
 export const playerActionSchema = z.discriminatedUnion("kind", [
   talk("say"),
   talk("whisper"),
-  talk("call"),
+  z.object({
+    kind: z.literal("call"),
+    target: text("target"),
+    message: text("message"),
+    tags,
+  }),
   z.object({ kind: z.literal("announce"), message: text("message"), tags }),
   z.object({
     kind: z.literal("move"),
-    to: text("to"),
+    targetStageSeq: seq("targetStageSeq").optional(),
+    to: text("to").optional(),
     fromAnchor: text("fromAnchor").optional(),
   }),
   z.object({ kind: z.literal("teleport"), to: text("to") }),
   z.object({ kind: z.literal("wait") }),
   z.object({ kind: z.literal("hide") }),
   z.object({ kind: z.literal("reveal") }),
-  z.object({ kind: z.literal("strike"), target: text("target") }),
-  z.object({ kind: z.literal("brawl"), target: text("target") }),
-  z.object({ kind: z.literal("inspect"), target: text("target") }),
-  z.object({ kind: z.literal("steal"), target: text("target"), item: text("item") }),
-  z.object({ kind: z.literal("give"), target: text("target"), item: text("item") }),
+  z.object({ kind: z.literal("strike"), ...actorTargetFields }),
+  z.object({ kind: z.literal("brawl"), ...actorTargetFields }),
+  z.object({ kind: z.literal("inspect"), ...actorTargetFields }),
+  z.object({
+    kind: z.literal("steal"),
+    ...actorTargetFields,
+    item: text("item"),
+  }),
+  z.object({
+    kind: z.literal("give"),
+    ...actorTargetFields,
+    item: text("item"),
+  }),
   z.object({
     kind: z.literal("loot"),
-    target: text("target"),
+    ...actorTargetFields,
     items: z.array(text("item")).optional(),
   }),
   z.object({ kind: z.literal("pickup"), anchor: text("anchor"), item: text("item") }),
   z.object({
     kind: z.literal("use"),
     item: text("item"),
-    target: z.string().trim().min(1).optional(),
+    ...actorTargetFields,
     stage: z.string().trim().min(1).optional(),
     anchor: z.string().trim().min(1).optional(),
   }),
@@ -97,7 +119,7 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
 export type PlayerActionRequest = z.infer<typeof playerActionSchema>;
 
 /**
- * 组合规则（与 CLI 的 zod refine 对齐）：`use` 的 `target` / `stage` 二选一，
+ * 组合规则（与 CLI 的 zod refine 对齐）：`use` 的 `targetSignatureSeq` / `stage` 二选一，
  * `anchor` 只能跟 `stage` 一起给；`unequip` 的道具名与槽位至少给一个。
  */
 export const playerActionBodySchema = playerActionSchema.superRefine((action, ctx) => {
@@ -107,14 +129,41 @@ export const playerActionBodySchema = playerActionSchema.superRefine((action, ct
     }
     return;
   }
-  if (action.kind !== "use") {
+  if (action.kind === "move") {
+    if ((action.to === undefined) === (action.targetStageSeq === undefined)) {
+      ctx.addIssue({ code: "custom", message: "move 需要 to 或 targetStageSeq 二选一" });
+    }
     return;
   }
-  if ((action.target === undefined) === (action.stage === undefined)) {
-    ctx.addIssue({ code: "custom", message: "use 需要 target 或 stage 二选一" });
+  if (action.kind === "use") {
+    const hasActorTarget = action.target !== undefined || action.targetSignatureSeq !== undefined;
+    if (action.target !== undefined && action.targetSignatureSeq !== undefined) {
+      ctx.addIssue({ code: "custom", message: "use 的 target 与 targetSignatureSeq 只能给一个" });
+    }
+    if (hasActorTarget === (action.stage !== undefined)) {
+      ctx.addIssue({ code: "custom", message: "use 需要目标 actor 或 stage 二选一" });
+    }
+    if (action.anchor !== undefined && action.stage === undefined) {
+      ctx.addIssue({ code: "custom", message: "use 的 anchor 只能与 stage 一起使用" });
+    }
+    return;
   }
-  if (action.anchor !== undefined && action.stage === undefined) {
-    ctx.addIssue({ code: "custom", message: "use 的 anchor 只能与 stage 一起使用" });
+  if (
+    action.kind === "say" ||
+    action.kind === "whisper" ||
+    action.kind === "strike" ||
+    action.kind === "brawl" ||
+    action.kind === "steal" ||
+    action.kind === "give" ||
+    action.kind === "inspect" ||
+    action.kind === "loot"
+  ) {
+    if ((action.target === undefined) === (action.targetSignatureSeq === undefined)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `${action.kind} 需要 target 或 targetSignatureSeq 二选一`,
+      });
+    }
   }
 });
 
@@ -157,10 +206,30 @@ export const playerTurnSchema = z.object(playerTurnFields).superRefine(requireTu
 
 export type PlayerTurnRequest = z.infer<typeof playerTurnSchema>;
 
-/** 直接写称呼：目标按玩家视角写（真名、`#编号` 或 id），由引擎归一。 */
-export const playerIdentityCognitionSchema = z.object({
-  identities: z.array(z.object({ target: text("target"), name: text("name") })).min(1),
-});
+/** 直接写称呼：目标可以是玩家视角里的真名/id，或直接给签名序号。 */
+export const playerIdentityCognitionSchema = z
+  .object({
+    identities: z
+      .array(
+        z.object({
+          target: text("target").optional(),
+          targetSignatureSeq: seq("targetSignatureSeq").optional(),
+          name: text("name"),
+        }),
+      )
+      .min(1),
+  })
+  .superRefine((value, ctx) => {
+    value.identities.forEach((item, index) => {
+      if ((item.target === undefined) === (item.targetSignatureSeq === undefined)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["identities", index],
+          message: "需要 target 或 targetSignatureSeq 二选一",
+        });
+      }
+    });
+  });
 
 export type PlayerIdentityCognitionRequest = z.infer<typeof playerIdentityCognitionSchema>;
 

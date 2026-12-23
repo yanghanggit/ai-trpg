@@ -1,6 +1,6 @@
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
-import { assertWorldFaceText, NAME_MARKER_PATTERN } from "../../kernel/addressing";
+import { assertWorldFaceText } from "../../kernel/addressing";
 import type { MaterialDrop } from "../../persistence/items";
 
 /** 掉落推理的工具名：只有一个终止工具。 */
@@ -26,7 +26,7 @@ export function buildDropMaterialsTool(): ToolDefinition {
     type: "function",
     function: {
       name: DROP_TOOL_NAMES.dropMaterials,
-      description: `提交尸体留下的材料；材料留在尸体上，名称与描述不得含角色名或系统引用。`,
+      description: `提交尸体留下的材料；材料留在尸体上，名称与描述不得含角色名。`,
       parameters: {
         type: "object",
         properties: {
@@ -64,7 +64,7 @@ export function buildDropMaterialsTool(): ToolDefinition {
 /**
  * 掉落物只能是非空、不超长的材料；任一条不合法整批拒绝，不静默截断。
  *
- * 材料会成为道具状态，任何在场者都能观察到；道具名与描述因此不得含角色名与 `#` 编号。
+ * 材料会成为道具状态，任何在场者都能观察到；道具名与描述因此不得含角色名。
  */
 export function parseDrops(
   args: Record<string, unknown>,
@@ -97,9 +97,6 @@ export function parseDrops(
     names.add(name);
     if (description.length === 0) {
       throw new GameError("invalid_action", `材料描述不能为空: ${name}`);
-    }
-    if (NAME_MARKER_PATTERN.test(name)) {
-      throw new GameError("invalid_action", `材料名不能包含 # 标记: ${name}`);
     }
     assertWorldFaceText(name, actorNames, "材料名");
     assertWorldFaceText(description, actorNames, "材料描述");

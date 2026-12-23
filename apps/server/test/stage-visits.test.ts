@@ -44,7 +44,9 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
       throw new Error("缺少测试数据");
     }
 
-    expect(buildActorTurnInput(before, { actor: keeper, stage: gate })).toContain(`#${nave.seq}`);
+    expect(buildActorTurnInput(before, { actor: keeper, stage: gate })).toContain(
+      `目标序号 ${nave.seq}`,
+    );
     expect(buildActorTurnInput(before, { actor: keeper, stage: gate })).not.toContain("断钟中殿");
 
     expect(describeVisitedStages(before, keeper.id, gate.id)).toContain("灰烬门廊（当前）");
@@ -53,7 +55,7 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
 
     const moved = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "move",
-      to: `#${nave.seq}`,
+      targetStageSeq: nave.seq,
     });
     expect(moved.ok).toBe(true);
 
@@ -67,7 +69,7 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
     expect(after.visits.filter((visit) => visit.actorId === keeper.id)).toHaveLength(2);
     const input = buildActorTurnInput(after, { actor: movedKeeper, stage: movedNave });
     expect(input).toContain("灰烬门廊");
-    expect(input).not.toContain(`#${gate.seq}`);
+    expect(input).not.toContain("未探明地点");
     expect(describeVisitedStages(after, movedKeeper.id, movedNave.id)).toContain(
       "断钟中殿（当前）",
     );

@@ -18,7 +18,7 @@ import { findActorByName } from "../../actor-state";
 import { DEFAULT_ACTOR_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
-import { handleOf } from "../../kernel/addressing";
+import { signatureSeqOf } from "../../kernel/addressing";
 import type { ActorTurnResult, TurnStepReporter } from "../../kernel/types";
 import { isAlive } from "../../lookup";
 import { type KnowledgeRecall, loadAgentMemory } from "../../memory";
@@ -150,9 +150,9 @@ export async function runAgentTurn(
   const getSelfTool = buildGetSelfTool();
   const getVisitedStagesTool = buildGetVisitedStagesTool();
   const recallRouteTool = buildRecallRouteTool();
-  // 编号始终可见：既能给新签名起名，也能对已有名字重新记录来更新称呼。
+  // 目标序号始终可见：既能给新签名起名，也能对已有名字重新记录来更新称呼。
   const recognizeIdentityTool = buildRecognizeIdentityTool(
-    context.others.map((actor) => handleOf(actor.signature.seq)),
+    context.others.map((actor) => signatureSeqOf(actor.signature.seq)),
   );
   const finishTurnTool = buildFinishTurnTool();
 
@@ -177,10 +177,10 @@ export async function runAgentTurn(
       pending: session.identities,
       binding,
     });
-    // 同一个编号重复记时后一次覆盖前一次：既不重复写记忆，也不用额外条数上限。
+    // 同一个目标序号重复记时后一次覆盖前一次：既不重复写记忆，也不用额外条数上限。
     const outcome = session.addIdentity(binding);
     return outcome === "updated"
-      ? `${binding.handle} 的名字已更新${note}`
+      ? `目标序号 ${binding.targetSignatureSeq} 的名字已更新${note}`
       : `名字已加入计划${note}`;
   };
 

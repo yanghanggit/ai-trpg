@@ -282,7 +282,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
       throw new Error("测试世界缺少认知目标");
     }
     await submitIdentityCognition(handle.db, cognitionGame.slug, KEEPER, {
-      identities: [{ target: `#${target.signature.seq}`, name: "陌生人" }],
+      identities: [{ targetSignatureSeq: target.signature.seq, name: "陌生人" }],
     });
     state = await getGameState(handle.db, cognitionGame.slug);
     keeper = state.world.stages

@@ -5,7 +5,33 @@ import type { ViewerAction } from "../../features/games/useAvailableActions";
  *
  * 每套照种子写：`move` 的目标是当前舞台开着的出口，指向人的动作只列在场且认得出的人。
  */
-function actionsAt(stages: string[], targets: string[]): ViewerAction[] {
+const STAGE_SEQS: Record<string, number> = {
+  炉厅: 4,
+  灶房: 5,
+  后院: 6,
+  墓园: 1,
+  棺材: 2,
+  地窖: 3,
+  焚尸房: 5,
+  铁闸门: 6,
+  鸦葬岗: 4,
+  封尸窖: 6,
+  守夜塔: 7,
+  河谷栈道: 8,
+};
+
+type ActionTarget = { signatureSeq: number; label: string };
+
+function unnamed(signatureSeq: number): ActionTarget {
+  return { signatureSeq, label: "未命名者" };
+}
+
+function stageRef(label: string) {
+  return { stageSeq: STAGE_SEQS[label] ?? 0, label };
+}
+
+function actionsAt(stageLabels: string[], targets: readonly ActionTarget[]): ViewerAction[] {
+  const stages = stageLabels.map(stageRef);
   return [
     {
       kind: "say",
@@ -13,7 +39,7 @@ function actionsAt(stages: string[], targets: string[]): ViewerAction[] {
       summary: "对目标公开说话，舞台内所有角色都会听见",
       source: { kind: "innate" },
       maxTargets: 1,
-      targets,
+      targets: [...targets],
     },
     {
       kind: "whisper",
@@ -21,7 +47,7 @@ function actionsAt(stages: string[], targets: string[]): ViewerAction[] {
       summary: "对目标耳语，只有对方听见",
       source: { kind: "innate" },
       maxTargets: 1,
-      targets,
+      targets: [...targets],
     },
     {
       kind: "announce",
@@ -52,7 +78,7 @@ function actionsAt(stages: string[], targets: string[]): ViewerAction[] {
       summary: "用身体攻击同舞台目标，不使用武器",
       source: { kind: "innate" },
       maxTargets: 1,
-      targets,
+      targets: [...targets],
     },
     // 穿脱只报「能做」，不列此刻有哪些道具能穿。
     {
@@ -73,14 +99,18 @@ function actionsAt(stages: string[], targets: string[]): ViewerAction[] {
 }
 
 /** 武器槽上有东西时多出来的一行：借出它的那件写在 `source` 上。 */
-function withStrike(actions: ViewerAction[], item: string, targets: string[]): ViewerAction[] {
+function withStrike(
+  actions: ViewerAction[],
+  item: string,
+  targets: readonly ActionTarget[],
+): ViewerAction[] {
   const strike: ViewerAction = {
     kind: "strike",
     name: "挥击",
     summary: "用装备的武器攻击同舞台目标",
     source: { kind: "slot", slot: "weapon", slotLabel: "武器", item },
     maxTargets: 1,
-    targets,
+    targets: [...targets],
   };
   const brawl = actions.findIndex((action) => action.kind === "brawl");
   return brawl === -1
@@ -108,7 +138,7 @@ function withPickup(actions: ViewerAction[], anchors: string[], items: string[])
   ];
 }
 
-const inHearth = ["#2", "#3"];
+const inHearth = [unnamed(2), unnamed(3)];
 const innHearth = withPickup(
   actionsAt(["灶房", "后院"], inHearth),
   ["炉膛", "柜台"],
@@ -128,13 +158,15 @@ const innYard = withPickup(
 
 /** 棺材：只有自己。 */
 const bellCoffinBare = actionsAt(["墓园"], []);
-/** 墓园：三个人都只认得编号。 */
-const bellGraveyardBare = actionsAt(["地窖", "焚尸房", "铁闸门"], ["#8", "#9", "#10"]);
+/** 墓园：三个人都只认得未命名展示。 */
+const bellGraveyardTargets = [unnamed(8), unnamed(9), unnamed(10)];
+const bellGraveyardBare = actionsAt(["地窖", "焚尸房", "铁闸门"], bellGraveyardTargets);
 
-/** 伊莱那三处：卡面上的人只有编号。 */
-const crowGraveyard = withStrike(actionsAt([], ["#2"]), "拾骨钩", ["#2"]);
+/** 伊莱那三处：卡面上的人只有未命名展示。 */
+const crowTarget = [unnamed(2)];
+const crowGraveyard = withStrike(actionsAt([], crowTarget), "拾骨钩", crowTarget);
 const crowWatchtower = withStrike(actionsAt(["鸦葬岗"], []), "拾骨钩", []);
-const crowCellar = withStrike(actionsAt(["鸦葬岗"], ["#2"]), "拾骨钩", ["#2"]);
+const crowCellar = withStrike(actionsAt(["鸦葬岗"], crowTarget), "拾骨钩", crowTarget);
 
 /**
  * 空手那一份：只去掉武器借出的动作，固有动作原样保留。
@@ -152,7 +184,7 @@ export const gameActions: Record<string, Record<string, ViewerAction[]>> = {
     ready: withStrike(innHearth, "短刀", inHearth),
     changed: withStrike(innHearth, "短刀", inHearth),
     packed: withStrike(innHearth, "短刀", inHearth),
-    // 记名字不改能力，也不改地址：重名时目标仍是编号。
+    // 记名字不改能力，也不改引用：重名时目标仍用签名序号区分。
     named: withStrike(innHearth, "短刀", inHearth),
     sameName: withStrike(innHearth, "短刀", inHearth),
     // 多车道只改顺位：人还在炉厅，能用的东西不变。
@@ -163,7 +195,7 @@ export const gameActions: Record<string, Record<string, ViewerAction[]>> = {
   "dark-fantasy:bell-monastery": {
     // 棺钉还在包里；穿上之后才借得出挥击。
     coffin: withStrike(bellCoffinBare, "撬弯的棺钉", []),
-    graveyard: withStrike(bellGraveyardBare, "撬弯的棺钉", ["#8", "#9", "#10"]),
+    graveyard: withStrike(bellGraveyardBare, "撬弯的棺钉", bellGraveyardTargets),
   },
   "dark-fantasy:crow-grave": {
     graveyard: crowGraveyard,

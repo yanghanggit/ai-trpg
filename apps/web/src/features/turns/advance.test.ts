@@ -41,7 +41,7 @@ function stage(name: string, actors: string[]) {
     actors: actors.map((actor, at) => ({
       id: `id-${actor}`,
       name: actor,
-      handle: `#${at + 1}`,
+      signatureSeq: at + 1,
       concealed: false,
     })),
   };
@@ -154,12 +154,12 @@ describe("stageOfActor", () => {
       {
         id: "s1",
         name: "炉厅",
-        actors: [{ id: "a-2", name: "戈特", handle: "#2", concealed: false }],
+        actors: [{ id: "a-2", name: "戈特", signatureSeq: 2, concealed: false }],
       },
       {
         id: "s2",
         name: "后院",
-        actors: [{ id: "a-1", name: "戈特", handle: "#1", concealed: false }],
+        actors: [{ id: "a-1", name: "戈特", signatureSeq: 1, concealed: false }],
       },
     ];
     expect(stageOfActor(stages, "a-1")?.id).toBe("s2");

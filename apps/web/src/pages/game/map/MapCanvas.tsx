@@ -18,8 +18,8 @@ import type { GameView } from "../../../features/games/useGameView";
 import type { StageTrueNameOf } from "../../../features/games/useStageRoster";
 import { knownMapOf, layoutKnownMap, type MapEdge, type MapNode } from "./mapView";
 
-/** 节点上写什么：有名字写名字，没名字就写它现在唯一的脸——编号。 */
-const labelOf = (node: MapNode): string => node.name ?? node.ref;
+/** 节点上写什么：有名字写名字，没名字写展示占位。 */
+const labelOf = (node: MapNode): string => node.name ?? node.displayLabel;
 
 type PlaceData = { place: MapNode };
 type PassageData = { passage: MapEdge };
@@ -48,10 +48,10 @@ function PlaceNodeView({ data }: NodeProps<PlaceNode>) {
       >
         <span className="map-marker__icon" aria-hidden="true" />
         <span className="map-marker__name">{labelOf(place)}</span>
-        {/* 没名字时编号就是标签本身，不再重复一遍。 */}
+        {/* 没名字时展示占位就是标签本身，不再重复序号。 */}
         {place.name === null ? null : (
           <span className="map-marker__ref" aria-hidden="true">
-            {place.ref}
+            {place.stageSeq}
           </span>
         )}
         {place.headcount === null ? null : (
@@ -184,7 +184,7 @@ function CenterOnOrigin() {
 
 type MapCanvasProps = {
   view: GameView;
-  /** 没去过的舞台补真名；关着时照投影写编号。 */
+  /** 没去过的舞台补真名；关着时照投影写展示占位。 */
   trueStageNameOf?: StageTrueNameOf | null;
   /** 点当前舞台那个点：回到舞台画布（它已经在看了）。 */
   onOpenStage: () => void;

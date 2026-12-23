@@ -8,6 +8,7 @@ import {
   type HeldActionGrant,
   heldActions,
 } from "../item-state";
+import { nameOf, signatureSeqOf } from "../kernel/addressing";
 import {
   type ActionKind,
   type ActorState,
@@ -42,10 +43,10 @@ export type ViewerAction = {
   source: ViewerActionSource;
   /** 一次最多指向几个目标；多目标动作（横扫）才读得出大于 1 的值。 */
   maxTargets: number;
-  /** 可指向的角色（观察者称呼）。`use` 里含自己。 */
-  targets?: string[];
-  /** `move` 能去的相邻舞台。 */
-  stages?: string[];
+  /** 可指向的角色：签名序号 + 观察者称呼。`use` 里含自己。 */
+  targets?: { signatureSeq: number; label: string }[];
+  /** `move` 能去的相邻舞台：舞台序号 + 展示文案。 */
+  stages?: { stageSeq: number; label: string }[];
   /** `fit` / `pickup` 能作用的锚点标签。 */
   anchors?: string[];
   /** `pickup` 舞台上散落的道具名。 */
@@ -102,17 +103,24 @@ function sourceOf(
  */
 function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnContext>) {
   const candidates: Partial<ViewerAction> = {};
+  const targetRef = (actor: ActorState) => ({
+    signatureSeq: signatureSeqOf(actor.signature.seq),
+    label: nameOf(context.address(actor.id)),
+  });
   if (TARGET_ACTION_KINDS.includes(kind)) {
-    candidates.targets = context.targets;
+    candidates.targets = context.others.map(targetRef);
   }
   const anchors = context.current.stage.anchors.map((anchor) => anchor.label);
   switch (kind) {
     case "use":
       // 用哪件道具是 `source` 说的（能力和来源两件事），这里只给能指向谁。
-      candidates.targets = context.selfAndTargets;
+      candidates.targets = [context.current.actor, ...context.others].map(targetRef);
       break;
     case "move":
-      candidates.stages = context.stageRefs;
+      candidates.stages = context.stageRefs.map((ref) => ({
+        stageSeq: ref.stageSeq,
+        label: ref.displayLabel,
+      }));
       break;
     case "fit":
       candidates.anchors = anchors;

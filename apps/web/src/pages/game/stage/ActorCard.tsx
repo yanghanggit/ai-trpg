@@ -25,7 +25,7 @@ export default function ActorCard({
   onOpen,
 }: {
   actor: StageActor;
-  /** 卡面上的称呼（`#3 掌柜的`）。 */
+  /** 卡面上的称呼（`3 掌柜的`）。 */
   label: string;
   /** 卡心落在世界坐标哪一点。 */
   point: StageSlot;
@@ -49,7 +49,7 @@ export default function ActorCard({
   /** 落到别人身上 = 给这个人说话。自己的卡不接：目标名单里本就没有自己。 */
   const dialogueDrop = useDroppable({
     id: actorTargetDropId(actor.actorId),
-    data: { dialogue: { token: actor.token } },
+    data: { dialogue: { signatureSeq: actor.signatureSeq } },
     disabled: actor.self,
   });
   const attach = (node: HTMLButtonElement | null) => {

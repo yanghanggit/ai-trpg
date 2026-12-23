@@ -19,8 +19,8 @@ export const gameStageMapSchema = z
             id: z.string(),
             /** 世界的真名，不是观看者称呼。 */
             name: z.string(),
-            /** 签名编号（`#2`）。 */
-            handle: z.string(),
+            /** 签名序号。 */
+            signatureSeq: z.number(),
             concealed: z.boolean(),
           }),
         ),
@@ -31,6 +31,6 @@ export const gameStageMapSchema = z
     "按舞台列出此刻在场的人。" +
       "舞台与 actor 都带 id：名字会重，定位一律按 id；名字只用来显示。" +
       "名单读的是「现在」：移动在 actor 回合里就落账，所以推完一个人再读，就得到他移动之后的舞台。" +
-      "给玩家看多少由渲染层决定：投影里的称呼与遮蔽仍在，这份名单多给真名、编号与隐匿标记。",
+      "给玩家看多少由渲染层决定：投影里的称呼与遮蔽仍在，这份名单多给真名、签名序号与隐匿标记。",
   )
   .meta({ id: "GameStageMap" }) satisfies z.ZodType<GameStageMap>;

@@ -1,7 +1,7 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { type AddressLookup, actionRef } from "../kernel/addressing";
+import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
 import type { LootAction } from "../kernel/types";
 import { assertNotSelf, isAlive, listActorItems } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
@@ -10,6 +10,7 @@ import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedLoot } from "../settle-plan/types";
 import { parseNameList } from "./names";
+import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -19,7 +20,7 @@ import { ACTION_TOOL_NAMES } from "./tool-names";
  * 穿戴保护与活人一致：正穿在身上的武器、护甲与饰品同样拿不走——搜刮只动未穿着的那部分。
  * 不传道具名即搜刮其余全部：背包没有上限，逐件取走只是噪声。
  */
-export function buildLootTool(targetActorHandles: readonly string[]): ToolDefinition {
+export function buildLootTool(targetSignatureSeqs: readonly SignatureSeq[]): ToolDefinition {
   return {
     type: "function",
     function: {
@@ -29,11 +30,7 @@ export function buildLootTool(targetActorHandles: readonly string[]): ToolDefini
       parameters: {
         type: "object",
         properties: {
-          targetActorHandle: {
-            type: "string",
-            description: "被搜刮的同舞台尸体的引用（名字 或 #编号）",
-            ...(targetActorHandles.length > 0 ? { enum: [...targetActorHandles] } : {}),
-          },
+          targetSignatureSeq: targetSeqSchema(targetSignatureSeqs, "被搜刮的同舞台尸体的目标序号"),
           itemNames: {
             type: "array",
             items: { type: "string" },
@@ -42,7 +39,7 @@ export function buildLootTool(targetActorHandles: readonly string[]): ToolDefini
               "要取走的道具名列表；省略或留空表示把尸体身上没穿着的道具全拿走，按列表顺序结算",
           },
         },
-        required: ["targetActorHandle"],
+        required: ["targetSignatureSeq"],
       },
     },
   };
@@ -50,20 +47,16 @@ export function buildLootTool(targetActorHandles: readonly string[]): ToolDefini
 
 /** 省略与空列表等价：都表示搜刮全部；给了名字就必须非空且不重复。 */
 export function parseLoot(args: Record<string, unknown>): LootAction {
-  const targetActorHandle =
-    typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
-  if (targetActorHandle.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.loot} 需要非空 targetActorHandle`);
-  }
+  const targetSignatureSeq = parseTargetSeq(args, ACTION_TOOL_NAMES.loot);
   const raw = args.itemNames;
   if (raw === undefined) {
-    return { kind: "loot", targetActorHandle };
+    return { kind: "loot", targetSignatureSeq };
   }
   const itemNames = parseNameList(raw, "loot");
   if (itemNames.length === 0) {
-    return { kind: "loot", targetActorHandle };
+    return { kind: "loot", targetSignatureSeq };
   }
-  return { kind: "loot", targetActorHandle, itemNames };
+  return { kind: "loot", targetSignatureSeq, itemNames };
 }
 
 /**

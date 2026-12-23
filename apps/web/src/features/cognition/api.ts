@@ -5,13 +5,13 @@ import { api } from "../../api/client";
 export async function submitIdentityCognition(
   game: string,
   actor: string,
-  target: string,
+  targetSignatureSeq: number,
   name: string,
 ) {
   return unwrap(
     await api.POST("/api/v1/games/{game}/actors/{actor}/identities", {
       params: { path: { game, actor } },
-      body: { identities: [{ target, name }] },
+      body: { identities: [{ targetSignatureSeq, name }] },
     }),
   );
 }

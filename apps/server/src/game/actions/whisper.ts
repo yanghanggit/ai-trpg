@@ -1,16 +1,17 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { type AddressLookup, actionRef, assertNoSystemReference } from "../kernel/addressing";
+import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
 import type { WhisperAction } from "../kernel/types";
 import { appendCommunicationObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedWhisper } from "../settle-plan/types";
 import { actionTagsSchema, parseActionTags } from "./tags";
+import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
-export function buildWhisperTool(targets: readonly string[]): ToolDefinition {
+export function buildWhisperTool(targets: readonly SignatureSeq[]): ToolDefinition {
   return {
     type: "function",
     function: {
@@ -20,11 +21,10 @@ export function buildWhisperTool(targets: readonly string[]): ToolDefinition {
       parameters: {
         type: "object",
         properties: {
-          targetActorHandle: {
-            type: "string",
-            description: "当前舞台内唯一的耳语对象：用同舞台角色列表里的名字 或 #编号 引用",
-            ...(targets.length > 0 ? { enum: [...targets] } : {}),
-          },
+          targetSignatureSeq: targetSeqSchema(
+            targets,
+            "当前舞台内唯一的耳语对象：填同舞台角色名单里的目标序号",
+          ),
           message: {
             type: "string",
             description:
@@ -32,7 +32,7 @@ export function buildWhisperTool(targets: readonly string[]): ToolDefinition {
           },
           tags: actionTagsSchema,
         },
-        required: ["targetActorHandle", "message", "tags"],
+        required: ["targetSignatureSeq", "message", "tags"],
       },
     },
   };
@@ -40,22 +40,14 @@ export function buildWhisperTool(targets: readonly string[]): ToolDefinition {
 
 export function parseWhisper(args: Record<string, unknown>): WhisperAction {
   const message = typeof args.message === "string" ? args.message : "";
-  const targetActorHandle =
-    typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
   if (message.trim().length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.whisper} 需要非空 message`);
   }
-  assertNoSystemReference(message);
-  if (targetActorHandle.length === 0) {
-    throw new GameError(
-      "invalid_action",
-      `${ACTION_TOOL_NAMES.whisper} 需要非空 targetActorHandle`,
-    );
-  }
+  const targetSignatureSeq = parseTargetSeq(args, ACTION_TOOL_NAMES.whisper);
   const tags = parseActionTags(args.tags, ACTION_TOOL_NAMES.whisper);
   return {
     kind: "whisper",
-    targetActorHandle,
+    targetSignatureSeq,
     message,
     ...(tags === undefined ? {} : { tags }),
   };
@@ -67,7 +59,6 @@ export function resolveWhisper(
   action: WhisperAction,
   target: ResolvedWhisper["target"],
 ): ResolvedWhisper {
-  assertNoSystemReference(action.message);
   if (target.id === actorId) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.whisper} 的目标不能是自己`);
   }

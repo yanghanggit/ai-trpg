@@ -20,8 +20,8 @@ export default function DialoguePile({
   style,
   onOpen,
 }: {
-  /** 它挂在谁身上：可提交的地址，也是拖动的身份。 */
-  target: string;
+  /** 它挂在谁身上：签名序号，也是拖动的身份。 */
+  target: number;
   /** 那个人的称呼：牌面的可读名要用。 */
   targetLabel: string;
   dialogues: readonly DraftDialogue[];

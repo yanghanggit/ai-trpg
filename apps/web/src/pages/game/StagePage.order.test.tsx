@@ -41,14 +41,14 @@ const roster = [
     id: "st1",
     name: "鸦葬岗",
     actors: [
-      { id: "a1", name: "拾骨人伊莱", handle: "#1", concealed: false },
-      { id: "a2", name: "收尸人卡尔", handle: "#2", concealed: false },
+      { id: "a1", name: "拾骨人伊莱", signatureSeq: 1, concealed: false },
+      { id: "a2", name: "收尸人卡尔", signatureSeq: 2, concealed: false },
     ],
   },
   {
     id: "st2",
     name: "守夜塔",
-    actors: [{ id: "x9", name: "守夜人", handle: "#9", concealed: false }],
+    actors: [{ id: "x9", name: "守夜人", signatureSeq: 9, concealed: false }],
   },
 ];
 

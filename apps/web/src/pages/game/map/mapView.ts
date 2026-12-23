@@ -7,7 +7,7 @@ import type { StageTrueNameOf } from "../../../features/games/useStageRoster";
  * 它画的是「世界的连通」而不是「我旁边的门」：去过的地方之间，站在任何一头看过的
  * 通路都在图上，画成边。哪一格是我现在所在，只是高亮，不影响图。
  *
- * 没去过的地方也在图上——它们本来就客观存在——默认只有一个地址（`#4`）：名字与人数
+ * 没去过的地方也在图上——它们本来就客观存在——只有舞台序号与展示占位：名字与人数
  * 都还没到知道的时候；调试真名由 `trueStageNameOf` 补。
  */
 export type MapNodeKind = "current" | "visited" | "unknown";
@@ -17,8 +17,10 @@ export type MapNode = {
   /** 名字只有去过的地方才有；调试真名由调用方补。 */
   name: string | null;
   kind: MapNodeKind;
-  /** 地址（`#4`），永远在。 */
-  ref: string;
+  /** 舞台序号，永远在。 */
+  stageSeq: number;
+  /** 展示文案。 */
+  displayLabel: string;
   /** 那边此刻看得见几个人；没去过的一无所知，所以是 `null`。 */
   headcount: number | null;
   /** 与此刻所在之间的那条路；不与此刻相邻就是 `null`。 */
@@ -108,7 +110,8 @@ export function knownMapOf(
       id: place.stageId,
       name: place.name ?? trueStageNameOf?.(place.stageId) ?? null,
       kind,
-      ref: place.ref,
+      stageSeq: place.stageSeq,
+      displayLabel: place.displayLabel,
       headcount: place.headcount,
       link,
       // 到访表只追加、不重排，所以序号一经分配就不再变。
@@ -151,8 +154,8 @@ function visitSlot(index: number): MapPosition {
  * 已知地图的坐标：确定性纯函数，同一份输入永远算出同一张图。
  *
  * 位置只回答「这是个固定的地方」：去过的地方按到访序号落位，到访表只追加、不重排，
- * 所以一座舞台露过一次就永远钉在同一个点上。没去过的只有地址，没有序号，就挂在
- * 看得见它的那一头旁边——那是它在图上的临时落点，去过之后才换成它的固定位。
+ * 所以一座舞台露过一次就永远钉在同一个点上。没去过的没有到访序号，就挂在看得见
+ * 它的那一头旁边——那是它在图上的临时落点，去过之后才换成它的固定位。
  *
  * 坐标不进契约，也不存状态——刷新、重进世界地图，看到的都是同一张图。
  */

@@ -27,7 +27,7 @@ export type WornActions = {
 export default function ActorBody({
   sheet,
   effects,
-  token,
+  signatureSeq,
   form,
   appearance,
   worn,
@@ -35,8 +35,8 @@ export default function ActorBody({
   sheet: Sheet;
   /** 要画出来的状态效果；别人的那一栏只传参与外观的那几条。 */
   effects: Effect[];
-  /** 引用：称呼或编号；认不出就写「—」。 */
-  token: string | null;
+  /** 目标序号；找不到主体时写「—」。 */
+  signatureSeq: number | null;
   form: string | null;
   appearance: string;
   /** 这一栏的出口；没有 `drag` 就只读。 */
@@ -101,8 +101,8 @@ export default function ActorBody({
           </dd>
         </div>
         <div>
-          <dt>引用</dt>
-          <dd>{token ?? "—"}</dd>
+          <dt>目标序号</dt>
+          <dd>{signatureSeq ?? "—"}</dd>
         </div>
         <div>
           <dt>形态</dt>

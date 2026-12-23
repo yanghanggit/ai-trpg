@@ -21,6 +21,7 @@ import {
   settleActorPlan,
 } from "../src/game";
 import { formatForm } from "../src/game/agents/appearance/form";
+import { signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing";
 import { advanceAgentTurns } from "../src/game-ops";
 import { snapshotGame } from "../src/game-ops/snapshot-game";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
@@ -29,9 +30,18 @@ import { createGameWithoutSeat } from "./engine-game";
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 /** 挥击动作：十二个平级动作之一，由装备中的武器提供。 */
-function strikeAction(targetActorHandle: string): ActorAction {
-  return { kind: "strike", targetActorHandle };
+function strikeAction(targetSignatureSeq: ActorAction extends never ? never : number): ActorAction {
+  return { kind: "strike", targetSignatureSeq: signatureSeqOf(targetSignatureSeq) };
 }
+
+const actorSeqOf = (state: Awaited<ReturnType<typeof getGameState>>, name: string) =>
+  signatureSeqOf(
+    state.world.stages.flatMap((stage) => stage.actors).find((actor) => actor.name === name)
+      ?.signature.seq ?? 0,
+  );
+
+const stageSeqOfName = (state: Awaited<ReturnType<typeof getGameState>>, name: string) =>
+  stageSeqOf(state.world.stages.find((stage) => stage.name === name)?.seq ?? 0);
 
 /** 只记录本次请求暴露了哪些工具，然后提交一个 wait。 */
 class ToolCaptureService implements ChatCompletionService {
@@ -131,7 +141,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         actions: [
           {
             kind: "say",
-            targetActorHandle: "提灯修士",
+            targetSignatureSeq: actorSeqOf(created, "提灯修士"),
             message: "你听见钟声了吗？",
           },
         ],
@@ -140,13 +150,13 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         actions: [
           {
             kind: "whisper",
-            targetActorHandle: "守烬人",
+            targetSignatureSeq: actorSeqOf(created, "守烬人"),
             message: "别回应它。",
           },
         ],
       },
-      { actions: [{ kind: "move", targetStageName: "断钟中殿" }] },
-      { actions: [{ kind: "move", targetStageName: "断钟中殿" }] },
+      { actions: [{ kind: "move", targetStageSeq: stageSeqOfName(created, "断钟中殿") }] },
+      { actions: [{ kind: "move", targetStageSeq: stageSeqOfName(created, "断钟中殿") }] },
     ]);
 
     const first = await runAgentTurn(handle.db, created.game.slug, "守烬人", service);
@@ -454,8 +464,12 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       keeper?.id as string,
       {
         actions: [
-          { kind: "say", targetActorHandle: "提灯修士", message: "我去断钟那边。" },
-          { kind: "move", targetStageName: "断钟中殿" },
+          {
+            kind: "say",
+            targetSignatureSeq: actorSeqOf(created, "提灯修士"),
+            message: "我去断钟那边。",
+          },
+          { kind: "move", targetStageSeq: stageSeqOfName(created, "断钟中殿") },
           { kind: "announce", message: "这口钟空了。" },
         ],
       },
@@ -493,14 +507,18 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       keeper?.id as string,
       {
         actions: [
-          { kind: "move", targetStageName: "断钟中殿" },
-          { kind: "say", targetActorHandle: "缄默抄经人", message: "你看见钟摆了吗？" },
+          { kind: "move", targetStageSeq: stageSeqOfName(created, "断钟中殿") },
+          {
+            kind: "say",
+            targetSignatureSeq: actorSeqOf(created, "缄默抄经人"),
+            message: "你看见钟摆了吗？",
+          },
         ],
       },
       true,
     );
     expect(result.ok).toBe(false);
-    expect(result.rejection).toContain("当前舞台内找不到这个引用");
+    expect(result.rejection).toContain("当前舞台内找不到这个目标序号");
   });
 
   it("对话超过额度时整份拒绝，不落任何一句", async () => {
@@ -612,7 +630,9 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       name: "攻击测试局",
       world: TEST_WORLD,
     });
-    const service = new ScriptedAgentService([{ actions: [strikeAction("提灯修士")] }]);
+    const service = new ScriptedAgentService([
+      { actions: [strikeAction(actorSeqOf(created, "提灯修士"))] },
+    ]);
 
     // 击杀之后的登记与宣布归编排层，所以这里走服务层的回合入口。
     const { results } = await advanceAgentTurns(
@@ -684,7 +704,9 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       name: "死亡测试局",
       world,
     });
-    const service = new ScriptedAgentService([{ actions: [strikeAction("提灯修士")] }]);
+    const service = new ScriptedAgentService([
+      { actions: [strikeAction(actorSeqOf(created, "提灯修士"))] },
+    ]);
 
     // 击杀之后的登记与宣布归编排层，所以这里走服务层的回合入口。
     const { results } = await advanceAgentTurns(
@@ -723,7 +745,9 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       .find((actor) => actor.name === "提灯修士");
     expect(defaultPlayer?.isDefaultPlayerActor).toBe(true);
 
-    const service = new ScriptedAgentService([{ actions: [strikeAction("提灯修士")] }]);
+    const service = new ScriptedAgentService([
+      { actions: [strikeAction(actorSeqOf(created, "提灯修士"))] },
+    ]);
     // 击杀之后的登记与宣布归编排层，所以这里走服务层的回合入口。
     const { results } = await advanceAgentTurns(
       handle.db,
@@ -745,12 +769,12 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     });
 
     const service = new ScriptedAgentService([
-      { actions: [{ kind: "move", targetStageName: "断钟中殿" }] },
+      { actions: [{ kind: "move", targetStageSeq: stageSeqOfName(created, "断钟中殿") }] },
       {
         actions: [
           {
             kind: "say",
-            targetActorHandle: "缄默抄经人",
+            targetSignatureSeq: actorSeqOf(created, "缄默抄经人"),
             message: "你看见钟摆了吗？",
           },
         ],
@@ -791,7 +815,10 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
 
     const service = new ScriptedAgentService([
       {
-        actions: [{ kind: "move", targetStageName: "断钟中殿" }, { kind: "wait" }],
+        actions: [
+          { kind: "move", targetStageSeq: stageSeqOfName(created, "断钟中殿") },
+          { kind: "wait" },
+        ],
       },
     ]);
 
@@ -857,7 +884,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         actions: [
           {
             kind: "say",
-            targetActorHandle: "提灯修士",
+            targetSignatureSeq: actorSeqOf(game, "提灯修士"),
             message: "只对你说。",
           },
         ],
@@ -866,13 +893,13 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         actions: [
           {
             kind: "whisper",
-            targetActorHandle: "提灯修士",
+            targetSignatureSeq: actorSeqOf(game, "提灯修士"),
             message: "别回头。",
           },
         ],
       },
       {
-        actions: [strikeAction("提灯修士")],
+        actions: [strikeAction(actorSeqOf(game, "提灯修士"))],
       },
     ]);
     const announced = await runAgentTurn(handle.db, game.game.slug, "守烬人", service);

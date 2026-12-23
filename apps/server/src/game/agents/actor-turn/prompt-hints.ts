@@ -1,5 +1,4 @@
 import { ACTION_TOOL_NAMES, isDialogueKind } from "../../actions";
-import { isHandleRef } from "../../kernel/addressing";
 import type { ActorTurnContext } from "./context";
 import { ACTOR_TOOL_NAMES } from "./tool-names";
 
@@ -39,15 +38,17 @@ const knowledgeHint: Hint = () => {
   return `世界上的公共记载无法由当前舞台与记忆确认时，先调用 ${query}；你自己的来历与旧事只有骨架时，用 ${recall} 回忆。两者不占行动名额，命中的条目会自动记进你的记忆，不必重复查；不要用常识补全，也不要把检索结果当成亲眼所见或当前状态。`;
 };
 
-// 只有名单里还有 `#编号` 时才提醒起名；已有名字也可以按 # 重新记录来更新称呼。
+// 名单里还有未命名/重名角色时才提醒起名；已有名字也可以按目标序号重新记录来更新称呼。
 const identityHint: Hint = (context) => {
-  const unknownTargets = context.targets.filter(isHandleRef);
-  const base = `行动对象写你对它的称呼（名单里的名字）；还不知道名字、或者两个人同名时写 \`#编号\`。编号是系统占位，绝不能说出口。${ACTION_TOOL_NAMES.use} 的 targetAnchor 只能从当前舞台的「可交互锚点」里选，不能自己写位置描述。`;
+  const unknownTargets = context.others.filter(
+    (actor) => context.address(actor.id).unnamedOrAmbiguous,
+  );
+  const base = `行动目标填名单里的目标序号；称呼是你对这个角色的认知，只用于叙述与展示，不代替目标序号。${ACTION_TOOL_NAMES.use} 的 targetAnchor 只能从当前舞台的「可交互锚点」里选，不能自己写位置描述。`;
   if (unknownTargets.length === 0) {
     return base;
   }
   const recognize = ACTOR_TOOL_NAMES.recognizeIdentity;
-  return `${base}名单里还有 \`#编号\`：可以用 ${recognize} 把它记成你认得的称呼；需要改名时对同一个编号再记一次。`;
+  return `${base}名单里还有未命名或重名角色：可以用 ${recognize} 把某个目标序号记成你认得的称呼；需要改名时对同一个目标序号再记一次。`;
 };
 
 // 攻击是能力面：引擎不自动授予 brawl，没武器时能用什么完全由角色固有声明决定。

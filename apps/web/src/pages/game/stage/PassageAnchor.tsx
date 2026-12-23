@@ -30,7 +30,7 @@ export default function PassageAnchor({
   over: boolean;
   /** 拖着自己的卡且能攒计划：槽沿提示落点。 */
   showSlot: boolean;
-  /** 没去过的舞台补真名；关着时照投影写编号。 */
+  /** 没去过的舞台补真名；关着时照投影写展示占位。 */
   trueStageNameOf?: StageTrueNameOf | null;
   onOpen: () => void;
 }) {
@@ -54,7 +54,7 @@ export default function PassageAnchor({
   const targetOf = (passage: Anchor["passages"][number]) =>
     passageTarget(passage, trueStageNameOf?.(passage.stageId) ?? null);
   const armedTarget =
-    armed === null ? null : (armed.name ?? trueStageNameOf?.(armed.stageId) ?? armed.ref);
+    armed === null ? null : (armed.name ?? trueStageNameOf?.(armed.stageId) ?? armed.displayLabel);
   const meta =
     armed !== null
       ? `从${armed.anchorLabel}`

@@ -173,7 +173,7 @@ export const stages = pgTable(
   "stages",
   {
     id: uuid("id").primaryKey(),
-    /** 本局内唯一的实体序号；未访问舞台的 #seq 句柄由它派生。 */
+    /** 本局内唯一的舞台序号；未到访舞台以序号与展示占位出现。 */
     seq: integer("seq").notNull().default(0),
     worldId: uuid("world_id")
       .notNull()
@@ -309,7 +309,7 @@ export const actorSignatures = pgTable(
   "actor_signatures",
   {
     id: uuid("id").primaryKey(),
-    /** 本局内唯一的排序号；观察者句柄由它派生。 */
+    /** 本局内唯一的签名序号；观测者以它作为目标引用。 */
     seq: integer("seq").notNull().default(0),
     actorId: uuid("actor_id")
       .notNull()

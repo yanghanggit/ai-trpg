@@ -2,7 +2,7 @@ import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
 import { withoutEquippedItem } from "../item-state";
-import { type AddressLookup, actionRef } from "../kernel/addressing";
+import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
 import type { StealAction } from "../kernel/types";
 import { assertNotSelf, isAlive, resolveActorItem } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
@@ -11,9 +11,10 @@ import { appendPublicMessage } from "../persistence/game-messages";
 import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedSteal } from "../settle-plan/types";
+import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
-export function buildStealTool(targetActorHandles: readonly string[]): ToolDefinition {
+export function buildStealTool(targetSignatureSeqs: readonly SignatureSeq[]): ToolDefinition {
   return {
     type: "function",
     function: {
@@ -23,30 +24,25 @@ export function buildStealTool(targetActorHandles: readonly string[]): ToolDefin
       parameters: {
         type: "object",
         properties: {
-          targetActorHandle: {
-            type: "string",
-            description: "被取走道具的同舞台角色的引用（名字 或 #编号）",
-            ...(targetActorHandles.length > 0 ? { enum: [...targetActorHandles] } : {}),
-          },
+          targetSignatureSeq: targetSeqSchema(
+            targetSignatureSeqs,
+            "被取走道具的同舞台角色的目标序号",
+          ),
           itemName: { type: "string", description: "要取走的道具名" },
         },
-        required: ["targetActorHandle", "itemName"],
+        required: ["targetSignatureSeq", "itemName"],
       },
     },
   };
 }
 
 export function parseSteal(args: Record<string, unknown>): StealAction {
-  const targetActorHandle =
-    typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
+  const targetSignatureSeq = parseTargetSeq(args, ACTION_TOOL_NAMES.steal);
   const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
-  if (targetActorHandle.length === 0 || itemName.length === 0) {
-    throw new GameError(
-      "invalid_action",
-      `${ACTION_TOOL_NAMES.steal} 需要非空 targetActorHandle 与 itemName`,
-    );
+  if (itemName.length === 0) {
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.steal} 需要非空 itemName`);
   }
-  return { kind: "steal", targetActorHandle, itemName };
+  return { kind: "steal", targetSignatureSeq, itemName };
 }
 
 /**

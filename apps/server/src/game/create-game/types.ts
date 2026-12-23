@@ -7,11 +7,11 @@ import type { World } from "../world-definition";
  */
 
 export type PromptDump = { name: string; prompt: string };
-/** 建局期的一次 actor 物化结果：后面几步要靠 id、签名编号与名字。 */
+/** 建局期的一次 actor 物化结果：后面几步要靠 id、签名序号与名字。 */
 export type OpeningActorRef = {
   actorId: string;
   signatureId: string;
-  /** 签名的实体序号；开局观察里的 `#编号` 与回合输入同一套。 */
+  /** 签名的实体序号；开局观察与回合输入共用目标序号。 */
   signatureSeq: number;
   name: string;
 };

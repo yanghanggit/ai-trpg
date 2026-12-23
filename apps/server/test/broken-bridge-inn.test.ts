@@ -123,7 +123,7 @@ describe("broken-bridge-inn seed world", () => {
       { observer: "wenna", subject: "traveler", name: "披斗篷的" },
       { observer: "gott", subject: "traveler", name: "披斗篷的" },
     ]);
-    // 旅人这一侧一条都没有：开局只看得见编号与相貌，认人是他自己要走的一步。
+    // 旅人这一侧一条都没有：开局只看得见未命名展示与相貌，认人是他自己要走的一步。
     expect((world.signatureNames ?? []).some((edge) => edge.observer === "traveler")).toBe(false);
     // 玩家真名不出现在任何开局称呼里；两个 NPC 也不知道它。
     const knownNames = (world.signatureNames ?? []).map((edge) => edge.name);

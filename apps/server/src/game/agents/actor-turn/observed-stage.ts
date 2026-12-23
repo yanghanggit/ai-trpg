@@ -10,7 +10,13 @@ import {
   sealedVisitedStagesForActor,
   visitedStageIds,
 } from "../../actor-state";
-import { addressLookupFor, handleOf, sanitizeActorFacingText } from "../../kernel/addressing";
+import {
+  addressLookupFor,
+  type StageSeq,
+  sanitizeActorFacingText,
+  stageSeqOf,
+  UNNAMED_STAGE_LABEL,
+} from "../../kernel/addressing";
 import type { GameStateSlice } from "../../kernel/types";
 import { adjacentStages } from "../../stage-state";
 
@@ -34,24 +40,30 @@ export function renderStageEnvironmentForActor(
 }
 
 /**
- * actor 视角的可去方向：去过的写名字，没走过的只给实体编号。
+ * actor 视角的可去方向：去过的写名字，没走过的只给展示占位与舞台序号。
  *
- * 名字只来自到访（`stage_visits`）：没走过的舞台就是 `#序号`，即使离开场简报里
- * 或别人嘴里听过这个名字——文本不构成结构化的地名知识。
+ * 名字只来自到访（`stage_visits`）。
  */
+export type ActorStageRef = { stageSeq: StageSeq; displayLabel: string };
+
 export function adjacentStageRefsForActor(
   state: GameStateSlice,
   current: ActorWithStage,
-): string[] {
+): ActorStageRef[] {
   const visited = visitedStageIds(state, current.actor.id);
-  return adjacentStages(state, current.stage.id).map((stage) =>
-    visited.has(stage.id) ? stage.name : handleOf(stage.seq),
-  );
+  return adjacentStages(state, current.stage.id).map((stage) => ({
+    stageSeq: stageSeqOf(stage.seq),
+    displayLabel: visited.has(stage.id) ? stage.name : UNNAMED_STAGE_LABEL,
+  }));
 }
 
-export type ActorMoveExit = { anchorLabel: string; targetRef: string };
+export type ActorMoveExit = {
+  anchorLabel: string;
+  targetStageSeq: StageSeq;
+  displayLabel: string;
+};
 
-/** 当前开放出口；目标名按到访遮蔽。 */
+/** 当前开放出口；未到访目标用展示占位。 */
 export function moveExitsForActor(state: GameStateSlice, current: ActorWithStage): ActorMoveExit[] {
   const visited = visitedStageIds(state, current.actor.id);
   const seen = new Set<string>();
@@ -72,13 +84,14 @@ export function moveExitsForActor(state: GameStateSlice, current: ActorWithStage
     }
     const anchor = current.stage.anchors.find((candidate) => candidate.key === fromHere.anchorKey);
     const anchorLabel = anchor?.label ?? fromHere.anchorKey;
-    const targetRef = visited.has(target.id) ? target.name : handleOf(target.seq);
-    const key = `${anchorLabel}\u0000${targetRef}`;
+    const targetStageSeq = stageSeqOf(target.seq);
+    const displayLabel = visited.has(target.id) ? target.name : UNNAMED_STAGE_LABEL;
+    const key = `${anchorLabel}\u0000${targetStageSeq}`;
     if (seen.has(key)) {
       continue;
     }
     seen.add(key);
-    exits.push({ anchorLabel, targetRef });
+    exits.push({ anchorLabel, targetStageSeq, displayLabel });
   }
   return exits;
 }

@@ -19,7 +19,7 @@ export function useDialogueDrag({
 }: {
   /** 此刻能不能动它们。 */
   blocked: boolean;
-  onRetarget: (drag: DialogueDrag, to: string) => void;
+  onRetarget: (drag: DialogueDrag, to: number) => void;
   onWithdraw: (drag: DialogueDrag) => void;
 }) {
   /** 此刻拖着的那一份（浮层用）。 */
@@ -52,7 +52,7 @@ export function useDialogueDrag({
       blocked,
     });
     if (intent === "retarget" && overDialogue !== null) {
-      onRetarget(dragged, overDialogue.token);
+      onRetarget(dragged, overDialogue.signatureSeq);
       return;
     }
     if (intent === "withdraw") {

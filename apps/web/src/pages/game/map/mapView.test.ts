@@ -10,7 +10,16 @@ function visitedOnly() {
     ...base,
     stage: { ...base.stage, exits: [], sealedExits: [] },
     knownWorld: {
-      places: [{ stageId: "st9", name: "旧塔", ref: "#9", headcount: 0, visited: true }],
+      places: [
+        {
+          stageId: "st9",
+          name: "旧塔",
+          stageSeq: 9,
+          displayLabel: "旧塔",
+          headcount: 0,
+          visited: true,
+        },
+      ],
       passages: [],
     },
   };
@@ -48,10 +57,10 @@ describe("knownMapOf", () => {
     const map = knownMapOf(gameViewFixtures.active);
 
     expect(map.currentId).toBe("st1");
-    expect(map.nodes.map((node) => [node.id, node.kind, node.name, node.ref])).toEqual([
-      ["st1", "current", "鸦葬岗", "#2"],
-      ["st2", "visited", "守夜塔", "#4"],
-      ["st3", "unknown", null, "#5"],
+    expect(map.nodes.map((node) => [node.id, node.kind, node.name, node.stageSeq])).toEqual([
+      ["st1", "current", "鸦葬岗", 2],
+      ["st2", "visited", "守夜塔", 4],
+      ["st3", "unknown", null, 5],
     ]);
     // 与此刻之间的关系单独给一条：浮窗里那句「通行」用它。
     // 与此刻之间的那条路单独给一份：浮窗里那句「与此刻」用它。
@@ -81,7 +90,8 @@ describe("knownMapOf", () => {
         id: "st9",
         name: "旧塔",
         kind: "visited",
-        ref: "#9",
+        stageSeq: 9,
+        displayLabel: "旧塔",
         headcount: 0,
         link: null,
         visitIndex: 0,

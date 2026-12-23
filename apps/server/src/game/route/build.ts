@@ -4,19 +4,9 @@ import type { ConnectionState, GameStateSlice } from "../kernel/types";
 import { resolveStageName } from "../stage-state";
 import type { RouteNode, RouteQuestion, RouteResolution, RouteWorld } from "./types";
 
-/**
- * 问路的两端准备：把状态收成一张窄图，把模型给的引用解析成端点 id。
- *
- * 都只做输入侧的事——不寻路、不渲染、不写记忆。走不通与解析不到都返回结果对象，
- * 让上层把它们写成同一种「这次的结论」。
- */
+/** 问路的两端准备：收窄世界图、把端点名解析成 id；不寻路，也不写记忆。 */
 
-/**
- * 把「舞台、边、去过哪些舞台」收成一次回忆的窄世界。
- *
- * 两个入口共用这一份规则：实时工具从 `GameStateSlice` 来，结算事务从窄读来。
- * `visited` 恒含当前舞台——站在这里就能看见它，即使到访表还没记过。
- */
+/** 收窄成一次路线回忆用的世界图；`visited` 恒含当前舞台。 */
 export function routeWorldOf(input: {
   stages: readonly { id: string; seq: number; name: string; ordinal: number }[];
   connections: readonly Pick<ConnectionState, "fromStageId" | "toStageId" | "passage">[];
@@ -43,15 +33,7 @@ export function routeWorldFromState(state: GameStateSlice, current: ActorWithSta
   });
 }
 
-/**
- * 把引用解析成端点 id。
- *
- * 只做输入判定：名字必须是能解析到舞台的真名（`#序号` 不是名字）。**不查知识账**——
- * 问路是推理，不是位移；端点是不是自己去过，只影响链上写名字还是写 `#序号`。
- *
- * 解析不到时给出 `RouteFailure` 而不是抛错：这次回忆的结论就是「无法寻路」，
- * 和走不通一样要进自己的记忆。
- */
+/** 把端点名解析成舞台 id；不查知识账，解析不到时返回失败结论。 */
 export function resolveRouteQuestion(
   state: GameStateSlice,
   current: ActorWithStage,

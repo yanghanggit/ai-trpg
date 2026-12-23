@@ -20,4 +20,4 @@
 
 换算与对外表述读同一份值，避免规则已关闭而提示词仍在描述。
 
-→ 参见：[玩法规则插件](rules.md)、[数据驱动：边界与内容体系](data-driven.md)、[词缀](affixes.md)
+→ 参见：[玩法规则插件](rules.md)、[数据驱动](data-driven.md)、[词缀](affixes.md)

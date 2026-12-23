@@ -245,7 +245,9 @@ const wearDraftViewSchema = z
   .meta({ id: "WearDraft" });
 
 const identityCognitionResponse = z.object({
-  identities: z.array(z.object({ handle: z.string(), name: z.string(), text: z.string() })),
+  identities: z.array(
+    z.object({ targetSignatureSeq: z.number(), name: z.string(), text: z.string() }),
+  ),
   version: z.number(),
 });
 
@@ -1136,7 +1138,7 @@ export function createGameRoutes(
           summary: "记下或覆盖称呼，直接返回",
           description:
             "只写自己的称呼认知，不占回合、不推进时刻、不写公共事件。" +
-            "目标按玩家视角写（真名、`#编号` 或 id）。",
+            "目标按玩家视角写（签名序号），由引擎解析。",
           params: actorParams,
           body: playerIdentityCognitionSchema,
           response: { 200: identityCognitionResponse },

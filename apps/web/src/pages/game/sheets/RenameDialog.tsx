@@ -3,7 +3,7 @@ import type { StageActor } from "../actors/actorLabel";
 import Dialog from "./Dialog";
 
 /**
- * 改名：把这个人记成什么——认知只写给自己，对方的编号不变；记下即提交。
+ * 改名：把这个人记成什么——认知只写给自己，对方的目标序号不变；记下即提交。
  */
 export default function RenameDialog({
   actor,
@@ -14,7 +14,7 @@ export default function RenameDialog({
   onSubmit: (name: string) => void;
   onClose: () => void;
 }) {
-  const [name, setName] = useState(actor.name === actor.token ? "" : actor.name);
+  const [name, setName] = useState(actor.unnamed ? "" : actor.name);
   const trimmed = name.trim();
 
   return (
@@ -31,9 +31,9 @@ export default function RenameDialog({
       >
         <dl className="rows">
           <div>
-            <dt>引用</dt>
+            <dt>目标序号</dt>
             <dd>
-              <code>{actor.token}</code>
+              <code>{actor.signatureSeq}</code>
             </dd>
           </div>
           <div>

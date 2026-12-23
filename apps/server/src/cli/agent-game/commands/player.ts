@@ -57,8 +57,9 @@ const gameAndActor = { game: gameRef, actor: actorRef };
 const messageOption = () => requiredOption("--message <text>", "内容文本");
 const tagsOption = () => optionalOption("--tags <tags...>", "可选：台词标签，可重复传入");
 
-const targetOption = (flags = "--target <actorName>", description = "目标 actor 名称") =>
+const targetOption = (flags = "--target <actorName|id>", description = "目标真名或 id") =>
   requiredOption(flags, description);
+const targetSeq = actorRef;
 
 const itemOption = () => requiredOption("--item <name>", "道具名");
 
@@ -75,6 +76,13 @@ const actionOnlyInput = z.object({ ...gameAndActor });
 
 const talkInput = z.object({
   ...gameAndActor,
+  target: targetSeq,
+  message: nonEmptyText("--message"),
+  tags: z.array(z.string().trim().min(1)).optional(),
+});
+
+const callInput = z.object({
+  ...gameAndActor,
   target: actorRef,
   message: nonEmptyText("--message"),
   tags: z.array(z.string().trim().min(1)).optional(),
@@ -82,7 +90,7 @@ const talkInput = z.object({
 
 const moveInput = z.object({
   ...gameAndActor,
-  to: nonEmptyText("--to <stageId|stageName>"),
+  to: nonEmptyText("--to <stageName|id>"),
   fromAnchor: nonEmptyText("--from-anchor <label>"),
 });
 
@@ -93,7 +101,7 @@ const teleportInput = z.object({
 
 const targetInput = z.object({
   ...gameAndActor,
-  target: actorRef,
+  target: targetSeq,
 });
 
 const pickupInput = z.object({
@@ -104,14 +112,14 @@ const pickupInput = z.object({
 
 const targetItemInput = z.object({
   ...gameAndActor,
-  target: actorRef,
+  target: targetSeq,
   item: itemName,
 });
 
 /** 搜刮不传 `--item` 就是搬空尸体：列表可重复给，也可一次给多个名字。 */
 const lootInput = z.object({
   ...gameAndActor,
-  target: actorRef,
+  target: targetSeq,
   item: z.array(z.string().trim().min(1)).optional(),
 });
 
@@ -154,7 +162,7 @@ const unequipInput = z
 
 const recognizeInput = z.object({
   ...gameAndActor,
-  target: actorRef,
+  target: targetSeq,
   as: nonEmptyText("--as <name>"),
 });
 
@@ -255,14 +263,19 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       messageOption(),
       tagsOption(),
     ],
-    schema: talkInput,
+    schema: callInput,
     run: (input, ctx) =>
       ctx.db((db) =>
         submitPlayerAction(
           db,
           input.game,
           input.actor,
-          turnOf(actionOf(input, { kind: "call" })),
+          turnOf({
+            kind: "call",
+            target: input.target,
+            message: input.message,
+            ...(input.tags === undefined ? {} : { tags: input.tags }),
+          }),
           services,
         ),
       ),
@@ -275,7 +288,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     options: [
       gameOption(),
       actorOption(),
-      requiredOption("--to <ref>", "stageId 或 stageName"),
+      requiredOption("--to <stageName|id>", "stageId 或 stageName"),
       requiredOption("--from-anchor <label>", "当前舞台的通道口标签，例如 店门"),
     ],
     schema: moveInput,
@@ -299,7 +312,11 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
     name: "player-teleport",
     group: GROUP,
     summary: "瞬移到任意舞台（不校验相邻）",
-    options: [gameOption(), actorOption(), requiredOption("--to <ref>", "stageId 或 stageName")],
+    options: [
+      gameOption(),
+      actorOption(),
+      requiredOption("--to <stageName|id>", "stageId 或 stageName"),
+    ],
     schema: teleportInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -620,7 +637,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       gameOption(),
       actorOption(),
       optionalOption("--from <name>", "起点舞台名，省略则用当前舞台"),
-      requiredOption("--to <name>", "终点舞台名（不接受 #序号）"),
+      requiredOption("--to <name>", "终点舞台名"),
     ],
     schema: routeInput,
     run: (input, ctx) =>
@@ -708,10 +725,10 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   });
 }
 
-/** 台词类动作只差一个 `kind`：`say` / `whisper` / `call` 的参数形状相同。 */
+/** 同舞台台词只差一个 `kind`：`say` / `whisper` 的参数形状相同。 */
 function actionOf(
   input: { target: string; message: string; tags?: string[] },
-  base: { kind: "say" | "whisper" | "call" },
+  base: { kind: "say" | "whisper" },
 ): PlayerActionRequest {
   return {
     ...base,

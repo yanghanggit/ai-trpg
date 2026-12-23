@@ -1,15 +1,15 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
-import { GameError } from "../errors";
 import { toItemState } from "../item-state";
 import { describeItems } from "../item-state/describe";
-import { type AddressLookup, actionRef } from "../kernel/addressing";
+import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
 import type { InspectAction } from "../kernel/types";
 import { assertNotSelf, listActorItems } from "../lookup";
 import { appendInspectObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedInspect } from "../settle-plan/types";
+import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -19,10 +19,10 @@ import { ACTION_TOOL_NAMES } from "./tool-names";
  * 一次查看要占掉本轮唯一的行动，而且一定惊动目标——先侦察再动手的代价被摆回台面上。
  * 清单本身只有查看者自己知道。
  *
- * 动作名不带对象：`targetActorHandle` 已经说明这次看的是角色，以后要看锚点或舞台，
+ * 动作名不带对象：`targetSignatureSeq` 已经说明这次看的是角色，以后要看锚点或舞台，
  * 在参数里加对应的 target 即可，不需要再添一个 `inspect_xxx` 动作。
  */
-export function buildInspectTool(targetActorHandles: readonly string[]): ToolDefinition {
+export function buildInspectTool(targetSignatureSeqs: readonly SignatureSeq[]): ToolDefinition {
   return {
     type: "function",
     function: {
@@ -32,28 +32,16 @@ export function buildInspectTool(targetActorHandles: readonly string[]): ToolDef
       parameters: {
         type: "object",
         properties: {
-          targetActorHandle: {
-            type: "string",
-            description: "被查看的同舞台角色的引用（名字 或 #编号）",
-            ...(targetActorHandles.length > 0 ? { enum: [...targetActorHandles] } : {}),
-          },
+          targetSignatureSeq: targetSeqSchema(targetSignatureSeqs, "被查看的同舞台角色的目标序号"),
         },
-        required: ["targetActorHandle"],
+        required: ["targetSignatureSeq"],
       },
     },
   };
 }
 
 export function parseInspect(args: Record<string, unknown>): InspectAction {
-  const targetActorHandle =
-    typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
-  if (targetActorHandle.length === 0) {
-    throw new GameError(
-      "invalid_action",
-      `${ACTION_TOOL_NAMES.inspect} 需要非空 targetActorHandle`,
-    );
-  }
-  return { kind: "inspect", targetActorHandle };
+  return { kind: "inspect", targetSignatureSeq: parseTargetSeq(args, ACTION_TOOL_NAMES.inspect) };
 }
 
 /**

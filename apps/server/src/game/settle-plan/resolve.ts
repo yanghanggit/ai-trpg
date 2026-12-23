@@ -1,8 +1,9 @@
 import { allowedActionKinds, assertActionAllowed } from "../actions";
 import { actionSpec, type ResolveContext } from "../actions/registry";
 import { GameError } from "../errors";
+import type { SignatureSeq } from "../kernel/addressing";
 import type { ActorPlan } from "../kernel/types";
-import { findSignatureByHandleInWorld, resolveActionSources, resolveVisibleActor } from "../lookup";
+import { findSignatureBySeqInWorld, resolveActionSources, resolveVisibleActor } from "../lookup";
 import type {
   ActorRow,
   ActorWithStageRow,
@@ -18,25 +19,25 @@ import type { ResolvedAction, ResolvedIdentity, ResolvedPlan } from "./types";
  *
  * 任何一条校验失败都会抛出 GameError，让整份计划不落地。
  */
-export type PlanVisibleLookup = (stageId: string, ref: string) => Promise<ActorRow>;
+export type PlanVisibleLookup = (stageId: string, signatureSeq: SignatureSeq) => Promise<ActorRow>;
 
 export async function resolvePlan(
   executor: Executor,
   world: WorldRow,
   actorRow: ActorWithStageRow,
   plan: ActorPlan,
-  lookupVisible: PlanVisibleLookup = (stageId, ref) =>
+  lookupVisible: PlanVisibleLookup = (stageId, signatureSeq) =>
     resolveVisibleActor(executor, {
       gameId: world.gameId,
       observerId: actorRow.actor.id,
       stageId,
-      ref,
+      signatureSeq,
     }),
 ): Promise<ResolvedPlan> {
   let stage: StageRow = actorRow.stage;
   const resolved: ResolvedAction[] = [];
-  // actor-facing 目标只走签名或观察者当前称呼；id 与未命名的名字都不命中。
-  const visibleTarget = (ref: string) => lookupVisible(stage.id, ref);
+  // actor-facing 目标只走当前舞台的签名序号；名字与 id 都不从解析器进入。
+  const visibleTarget = (signatureSeq: SignatureSeq) => lookupVisible(stage.id, signatureSeq);
   // 归属与装备在本轮解析期不回灌：本回合的卸下/换上要到下一回合才影响可用动作。
   const sources = await resolveActionSources(executor, actorRow.actor);
   const allowed = allowedActionKinds(actorRow.actor.actions, sources.slot, sources.held);
@@ -73,23 +74,23 @@ export async function resolvePlan(
     }
   }
 
-  // 名字更新不设条数上限：每个编号都必须是世界内已存在的签名，天然被世界规模约束；
-  // 同一个编号在一份计划里重复出现时，后一次覆盖前一次。
+  // 名字更新不设条数上限：每个目标序号都必须是世界内已存在的签名，天然被世界规模约束；
+  // 同一个目标序号在一份计划里重复出现时，后一次覆盖前一次。
   const bindings = new Map(
-    (plan.identities ?? []).map((binding) => [binding.handle, binding] as const),
+    (plan.identities ?? []).map((binding) => [binding.targetSignatureSeq, binding] as const),
   );
   const identities: ResolvedIdentity[] = [];
   for (const binding of bindings.values()) {
-    const view = await findSignatureByHandleInWorld(executor, world.id, binding.handle);
+    const view = await findSignatureBySeqInWorld(executor, world.id, binding.targetSignatureSeq);
     if (!view) {
-      throw new GameError("not_found", `世界内没有这个编号: ${binding.handle}`);
+      throw new GameError("not_found", `世界内没有这个目标序号: ${binding.targetSignatureSeq}`);
     }
     if (view.actor.id === actorRow.actor.id) {
       throw new GameError("invalid_action", "不能给自己起名");
     }
     // 舞台与隐匿都不拦：名字是写给自己看的认知，写哪一条由调用方决定。
     identities.push({
-      handle: binding.handle,
+      targetSignatureSeq: binding.targetSignatureSeq,
       name: binding.name,
       actorId: view.actor.id,
       signatureId: view.signature.id,

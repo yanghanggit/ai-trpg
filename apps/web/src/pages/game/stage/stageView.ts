@@ -92,8 +92,10 @@ export type PassageHit = {
   stageId: string;
   /** 那头叫什么：去过才有名字，没去过就是 null。 */
   name: string | null;
-  /** 那头的编号（`#6`）：没有名字时，说的就是它。 */
-  ref: string;
+  /** 那头的舞台序号，用于提交 move。 */
+  stageSeq: number;
+  /** 展示文案：没去过时是未探明占位。 */
+  displayLabel: string;
 };
 
 /** 攒下的那一趟：形状的出处是草稿的 `DraftMove`（画布只读它）。 */
@@ -122,7 +124,8 @@ export function passageUnder(
         label: anchor.label,
         stageId: way.stageId,
         name: way.name,
-        ref: way.ref,
+        stageSeq: way.stageSeq,
+        displayLabel: way.displayLabel,
       };
     }
   }

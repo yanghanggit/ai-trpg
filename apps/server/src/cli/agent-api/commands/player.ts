@@ -39,8 +39,9 @@ const gameAndActor = { game: gameRef, actor: actorRef };
 
 const message = () => requiredOption("--message <text>", "内容文本");
 const tags = () => optionalOption("--tags <tags...>", "可选：台词标签，可重复传入");
-const target = (flags = "--target <actorName>", description = "目标 actor 名称") =>
+const target = (flags = "--target <actorName|id>", description = "目标真名或 id") =>
   requiredOption(flags, description);
+const targetSeq = actorRef;
 const item = () => requiredOption("--item <name>", "道具名");
 /** 命令式：`--item` 可重复，一次说清穿什么或脱什么（模型那边用的是同两条）。 */
 const items = () => requiredOption("--item <names...>", "道具名；可重复用或一次给多个");
@@ -49,6 +50,12 @@ const slots = () =>
   optionalOption("--slot <slots...>", "可选：要脱下的槽位（weapon / armor / accessory），可重复");
 
 const talkInput = z.object({
+  ...gameAndActor,
+  target: targetSeq,
+  message: nonEmptyText("--message"),
+  tags: z.array(z.string().trim().min(1)).optional(),
+});
+const callInput = z.object({
   ...gameAndActor,
   target: actorRef,
   message: nonEmptyText("--message"),
@@ -60,11 +67,11 @@ const announceInput = z.object({
   tags: z.array(z.string().trim().min(1)).optional(),
 });
 const controlInput = z.object({ ...gameAndActor });
-const targetInput = z.object({ ...gameAndActor, target: actorRef });
-const targetItemInput = z.object({ ...gameAndActor, target: actorRef, item: itemName });
+const targetInput = z.object({ ...gameAndActor, target: targetSeq });
+const targetItemInput = z.object({ ...gameAndActor, target: targetSeq, item: itemName });
 const moveInput = z.object({
   ...gameAndActor,
-  to: nonEmptyText("--to <stageId|stageName>"),
+  to: nonEmptyText("--to <stageName|id>"),
   fromAnchor: nonEmptyText("--from-anchor <label>"),
 });
 const teleportInput = z.object({ ...gameAndActor, to: nonEmptyText("--to <stageId|stageName>") });
@@ -90,7 +97,7 @@ const useInput = z
   });
 const lootInput = z.object({
   ...gameAndActor,
-  target: actorRef,
+  target: targetSeq,
   item: z.array(z.string().trim().min(1)).optional(),
 });
 const equipInput = z.object({
@@ -109,7 +116,7 @@ const unequipInput = z
 
 const recognizeInput = z.object({
   ...gameAndActor,
-  target: actorRef,
+  target: targetSeq,
   as: nonEmptyText("--as <name>"),
 });
 
@@ -234,7 +241,7 @@ export function registerPlayerCommands(program: Command): void {
       message(),
       tags(),
     ],
-    schema: talkInput,
+    schema: callInput,
     body: (input) => ({
       target: input.target,
       message: input.message,
@@ -249,7 +256,7 @@ export function registerPlayerCommands(program: Command): void {
     options: [
       gameOption(),
       actorOption(),
-      requiredOption("--to <ref>", "stageId 或 stageName"),
+      requiredOption("--to <stageName|id>", "stageId 或 stageName"),
       requiredOption("--from-anchor <label>", "当前舞台的通道口标签，例如 店门"),
     ],
     schema: moveInput,
@@ -260,7 +267,11 @@ export function registerPlayerCommands(program: Command): void {
     command: "player-teleport",
     kind: "teleport",
     summary: "瞬移到任意舞台（不校验相邻）",
-    options: [gameOption(), actorOption(), requiredOption("--to <ref>", "stageId 或 stageName")],
+    options: [
+      gameOption(),
+      actorOption(),
+      requiredOption("--to <stageName|id>", "stageId 或 stageName"),
+    ],
     schema: teleportInput,
     body: (input) => ({ to: input.to }),
   });
@@ -380,9 +391,9 @@ export function registerPlayerCommands(program: Command): void {
     schema: useInput,
     body: (input) => ({
       item: input.item,
-      target: input.target,
-      stage: input.stage,
-      anchor: input.anchor,
+      ...(input.target === undefined ? {} : { target: input.target }),
+      ...(input.stage === undefined ? {} : { stage: input.stage }),
+      ...(input.anchor === undefined ? {} : { anchor: input.anchor }),
     }),
   });
 
@@ -453,7 +464,7 @@ export function registerPlayerCommands(program: Command): void {
       gameOption(),
       actorOption(),
       optionalOption("--from <name>", "起点舞台名，省略则用当前舞台"),
-      requiredOption("--to <name>", "终点舞台名（不接受 #序号）"),
+      requiredOption("--to <name>", "终点舞台名"),
     ],
     schema: z.object({
       ...gameAndActor,

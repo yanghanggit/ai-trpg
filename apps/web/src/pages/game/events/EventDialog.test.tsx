@@ -86,8 +86,8 @@ describe("事件弹窗", () => {
     fireEvent.click(within(fallback).getByRole("button", { name: "下一个" }));
 
     const dialogue = screen.getByRole("dialog", { name: "事件：对话" });
-    // 玩家视角：真名换成编号，立绘位取说话人。
-    expect(dialogue).toHaveTextContent("#2对无名旅人说：「火要灭了。」");
+    // 玩家视角：真名换成未命名者，立绘位取说话人。
+    expect(dialogue).toHaveTextContent("未命名者对无名旅人说：「火要灭了。」");
     expect(dialogue).not.toHaveTextContent("温娜");
     expect(dialogue.querySelector('[data-portrait-actor="w1"]')).not.toBeNull();
     expect(within(dialogue).getByText("最后一条")).toBeInTheDocument();
@@ -167,7 +167,7 @@ describe("事件弹窗", () => {
     const stages = renderWithEvents([], 0, "player", { revealStageNames: true });
     stages.rerender([move], "player", { revealStageNames: true });
     const byStages = screen.getByRole("dialog", { name: "事件：移动" });
-    expect(byStages).toHaveTextContent("#2从炉厅走进了灶房。");
+    expect(byStages).toHaveTextContent("未命名者从炉厅走进了灶房。");
     expect(byStages).not.toHaveTextContent("温娜");
   });
 
@@ -194,6 +194,6 @@ describe("事件弹窗", () => {
     fireEvent.click(within(move).getByRole("button", { name: "下一个" }));
     const death = screen.getByRole("dialog", { name: "事件：死亡" });
     expect(death.querySelector('[data-portrait-actor="g1"]')).not.toBeNull();
-    expect(death).toHaveTextContent("#3倒下了。");
+    expect(death).toHaveTextContent("未命名者倒下了。");
   });
 });

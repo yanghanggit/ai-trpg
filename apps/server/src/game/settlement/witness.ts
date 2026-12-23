@@ -1,12 +1,6 @@
 import type { TraceContext } from "../../debug/trace";
 import { GameError } from "../errors";
-import {
-  type AddressLookup,
-  actionRef,
-  findTextLeaks,
-  mentionOf,
-  NAME_MARKER_PATTERN,
-} from "../kernel/addressing";
+import { type AddressLookup, actionRef, findTextLeaks, mentionOf } from "../kernel/addressing";
 import type { AffixTrigger } from "../kernel/affixes";
 import { type ObservationView, withAppearances } from "../kernel/observation-text";
 import { listStageActorViews } from "../lookup";
@@ -61,7 +55,7 @@ export function assertWitnessTargetMatches(event: WitnessEvent): void {
 }
 
 /**
- * 逐观察者渲染：目标本人用「你」，其余用各自地址渲染的引用；
+ * 逐观察者渲染：目标本人用「你」，其余用各自称呼投影；
  * 句子末尾补外观行，外观不冒充名字。
  */
 export function renderWitness(
@@ -123,16 +117,13 @@ export type AppendWitnessInput = {
 export async function appendWitnessEvent(input: AppendWitnessInput): Promise<string> {
   const { executor, gameId, action, stage, source, itemName, event, trace } = input;
   assertWitnessTargetMatches(event);
-  if (NAME_MARKER_PATTERN.test(event.template)) {
-    throw new GameError("invalid_action", "见证文本不能包含 # 标记");
-  }
   const views = await listStageActorViews(executor, stage.id);
   const names = views.map(({ actor }) => actor.name);
   const leaks = findTextLeaks(event.template, names);
   if (leaks.length > 0) {
     throw new GameError(
       "invalid_action",
-      `见证文本不能包含名字或编号: ${leaks.map((leak) => leak.token).join("、")}`,
+      `见证文本不能包含角色名: ${leaks.map((leak) => leak.token).join("、")}`,
     );
   }
   const target = event.target;

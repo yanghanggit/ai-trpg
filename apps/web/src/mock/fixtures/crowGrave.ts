@@ -7,7 +7,7 @@ import { knownWorldOf } from "../../test/worldFixture";
  * 鸦葬岗（`dark-fantasy:crow-grave`）的观看者投影；内容层在
  * `apps/server/seeds/dark-fantasy/crow-grave.ts`。
  *
- * 按伊莱的认知给：不认识的人只有编号，隐匿者不在卡面上。
+ * 按伊莱的认知给：不认识的人只有未命名展示，隐匿者不在卡面上。
  */
 
 const game = {
@@ -75,8 +75,8 @@ function self(appearance: string) {
   return {
     actorId: "a1",
     signatureId: "s1",
-    token: "拾骨人伊莱",
-    handle: "#1",
+    signatureSeq: 1,
+    unnamed: false,
     name: "拾骨人伊莱",
     appearance,
     form: "人类:瘦高，指节粗大，指甲缝里嵌着洗不掉的骨粉。",
@@ -90,9 +90,9 @@ function corpseMan(alive: boolean, appearance: string) {
   return {
     actorId: "a2",
     signatureId: "s2",
-    token: "#2",
-    handle: "#2",
-    name: "#2",
+    signatureSeq: 2,
+    unnamed: true,
+    name: "未命名者",
     appearance,
     form: "人类:瘦小，左眼被一块黑蜡封住，右眼白得发亮。",
     self: false,
@@ -104,12 +104,12 @@ function corpseMan(alive: boolean, appearance: string) {
 const karlAppearance =
   "浸过石灰的粗布围裙上结着黑蜡与骨渣，肩带被汗浸得发黑；腰间挂着一串骨牌，走路时互相碰撞，发出干燥的响声。左眼被一块黑蜡封住，右眼白得发亮，看人时像在辨认一件旧工具。";
 
-/** 鸦葬岗这几座舞台的定数：名字与地址。 */
+/** 鸦葬岗这几座舞台的定数：名字与序号。 */
 const STAGES = {
-  "st-graveyard": { name: "鸦葬岗", ref: "#4" },
-  "st-plague-cellar": { name: "封尸窖", ref: "#6" },
-  "st-watchtower": { name: "守夜塔", ref: "#7" },
-  "st-river-ford": { name: "河谷栈道", ref: "#8" },
+  "st-graveyard": { name: "鸦葬岗", stageSeq: 4, displayLabel: "鸦葬岗" },
+  "st-plague-cellar": { name: "封尸窖", stageSeq: 6, displayLabel: "封尸窖" },
+  "st-watchtower": { name: "守夜塔", stageSeq: 7, displayLabel: "守夜塔" },
+  "st-river-ford": { name: "河谷栈道", stageSeq: 8, displayLabel: "河谷栈道" },
 } as const;
 
 /** 通道表照种子的方向写：两条通道都只从封着的那一头看得见，回头那一趟是通的。 */
@@ -143,7 +143,13 @@ export const crowGraveFixtures = {
           description: "鸦葬岗北侧锁着的木门，门板上钉着鸦形铁片，锁孔塞着黑蜡。",
           items: [],
           passages: [
-            { stageId: "st-watchtower", ref: "#7", name: null, passage: "sealed" as const },
+            {
+              stageId: "st-watchtower",
+              stageSeq: 7,
+              name: null,
+              displayLabel: "未探明地点",
+              passage: "sealed" as const,
+            },
           ],
         },
         {
@@ -152,7 +158,13 @@ export const crowGraveFixtures = {
           description: "西侧石壁前的半人高锁石，石面凿着一道凹槽；石后的墙面被灰泥抹过。",
           items: [],
           passages: [
-            { stageId: "st-plague-cellar", ref: "#6", name: null, passage: "sealed" as const },
+            {
+              stageId: "st-plague-cellar",
+              stageSeq: 6,
+              name: null,
+              displayLabel: "未探明地点",
+              passage: "sealed" as const,
+            },
           ],
         },
         {
@@ -219,12 +231,26 @@ export const crowGraveFixtures = {
           description: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
           items: [],
           passages: [
-            { stageId: "st-graveyard", ref: "#4", name: "鸦葬岗", passage: "open" as const },
+            {
+              stageId: "st-graveyard",
+              stageSeq: 4,
+              name: "鸦葬岗",
+              displayLabel: "鸦葬岗",
+              passage: "open" as const,
+            },
           ],
         },
       ],
       actors: [self(viewer.appearance)],
-      exits: [{ stageId: "st-graveyard", name: "鸦葬岗", ref: "#4", headcount: 0 }],
+      exits: [
+        {
+          stageId: "st-graveyard",
+          name: "鸦葬岗",
+          stageSeq: 4,
+          displayLabel: "鸦葬岗",
+          headcount: 0,
+        },
+      ],
       // 河谷那条栈道塌了半截：塔上看得见，走过去不行。
       sealedExits: [{ stageId: "st-river-ford", name: "河谷栈道" }],
     },
@@ -288,7 +314,15 @@ export const crowGraveFixtures = {
         self(viewer.appearance),
         corpseMan(false, "倒在石壁前，围裙上的黑蜡被血冲开了一半，锤柄还压在手里。"),
       ],
-      exits: [{ stageId: "st-graveyard", name: "鸦葬岗", ref: "#4", headcount: 0 }],
+      exits: [
+        {
+          stageId: "st-graveyard",
+          name: "鸦葬岗",
+          stageSeq: 4,
+          displayLabel: "鸦葬岗",
+          headcount: 0,
+        },
+      ],
       sealedExits: [],
     },
     names: [],

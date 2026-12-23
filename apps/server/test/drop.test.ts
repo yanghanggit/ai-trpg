@@ -108,13 +108,13 @@ describe("drop materials parser", () => {
     expect(() => parseDrops({ items: "骨片" })).toThrow(/items/);
   });
 
-  it("材料名与描述是公共标签，不得含引用或角色名", () => {
-    expect(() => parseDrops({ items: [{ name: "#骨片", description: "碎得只剩边角。" }] })).toThrow(
-      /材料名不能包含/,
-    );
-    expect(() => parseDrops({ items: [{ name: "骨片", description: "#12 的碎骨。" }] })).toThrow(
-      /材料描述 不能包含/,
-    );
+  it("材料名与描述是公共标签，允许普通 # 文本但不得含角色名", () => {
+    expect(() =>
+      parseDrops({ items: [{ name: "#骨片", description: "碎得只剩边角。" }] }),
+    ).not.toThrow();
+    expect(() =>
+      parseDrops({ items: [{ name: "骨片", description: "#12 的碎骨。" }] }),
+    ).not.toThrow();
     expect(() =>
       parseDrops({ items: [{ name: "守烬人的骨片", description: "碎得只剩边角。" }] }, ["守烬人"]),
     ).toThrow(/角色名/);

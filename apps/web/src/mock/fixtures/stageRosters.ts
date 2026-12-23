@@ -56,21 +56,24 @@ const ELSEWHERE: Record<string, Record<string, StageRoster[]>> = {
       {
         id: "st2",
         name: "灶房",
-        actors: [{ id: "k1", name: "烧火的伙计", handle: "#4", concealed: false }],
+        actors: [{ id: "k1", name: "烧火的伙计", signatureSeq: 4, concealed: false }],
       },
       {
         id: "st3",
         name: "后院",
-        actors: [{ id: "y1", name: "看院子的", handle: "#5", concealed: false }],
+        actors: [{ id: "y1", name: "看院子的", signatureSeq: 5, concealed: false }],
       },
     ],
   },
 };
 
 /** 投影里看不见、但确实在这个舞台的人（隐匿）：名单给，卡面不画。 */
-const HIDDEN: Record<string, Record<string, { id: string; name: string; handle: string }[]>> = {
+const HIDDEN: Record<
+  string,
+  Record<string, { id: string; name: string; signatureSeq: number }[]>
+> = {
   "dark-fantasy:crow-grave": {
-    "st-graveyard": [{ id: "a3", name: "鸦猎薇拉", handle: "#3" }],
+    "st-graveyard": [{ id: "a3", name: "鸦猎薇拉", signatureSeq: 3 }],
   },
 };
 
@@ -84,7 +87,7 @@ export function stageRosterOf(pack: string, state: string): StageRoster[] {
   const visible = view.stage.actors.map((actor) => ({
     id: actor.actorId,
     name: names[actor.actorId] ?? actor.name,
-    handle: actor.handle,
+    signatureSeq: actor.signatureSeq,
     concealed: false,
   }));
   const hidden = (HIDDEN[pack]?.[view.stage.id] ?? []).map((actor) => ({

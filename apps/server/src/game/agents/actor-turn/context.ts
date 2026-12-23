@@ -8,7 +8,12 @@ import {
   heldItemActions,
   isWearable,
 } from "../../item-state";
-import { type AddressLookup, addressLookupFor } from "../../kernel/addressing";
+import {
+  type AddressLookup,
+  addressLookupFor,
+  type SignatureSeq,
+  signatureSeqOf,
+} from "../../kernel/addressing";
 import { itemNamesWithTrigger } from "../../kernel/affixes";
 import {
   type ActionKind,
@@ -17,7 +22,7 @@ import {
   type AffixTrigger,
   type GameStateSlice,
 } from "../../kernel/types";
-import { adjacentStageRefsForActor, moveExitsForActor } from "./observed-stage";
+import { type ActorStageRef, adjacentStageRefsForActor, moveExitsForActor } from "./observed-stage";
 
 /**
  * 一轮 actor 回合里「看得到什么、能做什么」的全部派生结果。
@@ -30,20 +35,20 @@ import { adjacentStageRefsForActor, moveExitsForActor } from "./observed-stage";
 export type ActorTurnContext = {
   state: GameStateSlice;
   current: ActorWithStage;
-  /** 可移动到的相邻舞台：去过的写名字，没走过的只给编号。 */
-  stageRefs: string[];
+  /** 可移动到的相邻舞台序号。 */
+  stageRefs: ActorStageRef[];
   /** 可走的出口：通道口标签 + 目标引用。 */
   moveExits: ReturnType<typeof moveExitsForActor>;
   /** 同舞台的其他角色，尸体也在内。 */
   others: ActorState[];
   /** 本 actor 视角的地址解析。 */
   address: AddressLookup;
-  /** 自己的引用，写进提示词供模型在行动里指认自己。 */
-  selfHandle: string;
-  /** 可作用对象：同舞台他人在名单里的称呼。 */
-  targets: string[];
+  /** 自己的目标序号，写进提示词供模型在行动里指认自己。 */
+  selfSignatureSeq: SignatureSeq;
+  /** 可作用对象：同舞台他人的目标序号。 */
+  targets: SignatureSeq[];
   /** `use` 能指向的角色：自己与同舞台他人。 */
-  selfAndTargets: string[];
+  selfAndTargets: SignatureSeq[];
   /** 本轮真正会出现在工具列表里的动作：固有动作 ∪ 槽位携带 ∪ 持有携带。 */
   allowed: ActionKind[];
   /**
@@ -63,7 +68,8 @@ export type ActorTurnContext = {
 export function actorTurnContext(state: GameStateSlice, current: ActorWithStage): ActorTurnContext {
   const others = perceivedOthersInStage(current.stage, current.actor.id);
   const address = addressLookupFor(state, current.actor, current.stage);
-  const targets = others.map((actor) => address(actor.id).token);
+  const targets = others.map((actor) => signatureSeqOf(actor.signature.seq));
+  const selfSignatureSeq = signatureSeqOf(current.actor.signature.seq);
   const slotActions = equippedItemActions(current.actor);
   const triggerItems = Object.fromEntries(
     AFFIX_TRIGGERS.map((trigger) => [trigger, itemNamesWithTrigger(current.actor.items, trigger)]),
@@ -75,9 +81,9 @@ export function actorTurnContext(state: GameStateSlice, current: ActorWithStage)
     moveExits: moveExitsForActor(state, current),
     others,
     address,
-    selfHandle: address(current.actor.id).token,
+    selfSignatureSeq,
     targets,
-    selfAndTargets: [address(current.actor.id).token, ...targets],
+    selfAndTargets: [selfSignatureSeq, ...targets],
     allowed: allowedActionKinds(current.actor.actions, slotActions, heldItemActions(current.actor)),
     triggerItems,
     wearableItemNames: current.actor.items

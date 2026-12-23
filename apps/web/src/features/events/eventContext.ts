@@ -13,10 +13,9 @@ export type EventRevealOptions = {
 
 export type EventActorInfo = {
   id: string;
-  handle: string;
   /** 名单里的真名；读不到名单时为空。 */
   trueName: string | null;
-  /** 玩家视角的称呼；没认出来就是编号。 */
+  /** 玩家视角的称呼；没认出来就是未命名者。 */
   label: string;
   concealed: boolean;
   stageId: string | null;
@@ -41,14 +40,14 @@ export function buildEventContext(view: GameView, roster?: readonly StageRoster[
   const stageNames = new Map<string, string>();
   const visitedStageNames = new Map<string, string>();
 
+  const knownNames = new Map(view.names.map((entry) => [entry.signatureSeq, entry.name]));
   for (const stage of roster ?? []) {
     stageNames.set(stage.id, stage.name);
     for (const actor of stage.actors) {
       actors.set(actor.id, {
         id: actor.id,
-        handle: actor.handle,
         trueName: actor.name,
-        label: actor.handle,
+        label: knownNames.get(actor.signatureSeq) ?? "未命名者",
         concealed: actor.concealed,
         stageId: stage.id,
         present: false,
@@ -66,7 +65,6 @@ export function buildEventContext(view: GameView, roster?: readonly StageRoster[
     const known = actors.get(actor.actorId);
     actors.set(actor.actorId, {
       id: actor.actorId,
-      handle: actor.handle,
       trueName: known?.trueName ?? (actor.self ? view.viewer.name : null),
       label: actor.name,
       concealed: known?.concealed ?? (actor.self ? view.viewer.concealed : false),
@@ -78,7 +76,6 @@ export function buildEventContext(view: GameView, roster?: readonly StageRoster[
   const viewer = actors.get(view.viewer.actorId);
   actors.set(view.viewer.actorId, {
     id: view.viewer.actorId,
-    handle: viewer?.handle ?? view.viewer.name,
     trueName: viewer?.trueName ?? view.viewer.name,
     label: view.viewer.name,
     concealed: viewer?.concealed ?? view.viewer.concealed,
@@ -118,7 +115,7 @@ export function actorLabelOf(
   if (mode === "full" || revealNames) {
     return actor.trueName ?? actor.label;
   }
-  return actor.present ? actor.label : actor.handle;
+  return actor.label;
 }
 
 export function stageLabelOf(
@@ -163,7 +160,7 @@ export function eventContentOf(
       if (trueName === null || trueName.length === 0) {
         continue;
       }
-      const label = actorLabelOf(context, actor.id, mode) ?? actor.handle;
+      const label = actorLabelOf(context, actor.id, mode) ?? actor.label;
       if (label !== trueName) {
         replacements.push({ from: trueName, to: label });
       }

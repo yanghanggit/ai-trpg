@@ -36,7 +36,7 @@ export function effectChangeText(
 /**
  * 外观变化的两面：自己看是「你」，旁人看是观察者相对的引用。
  *
- * 外观本身在提交时已过世界面守卫，不含名字与系统引用；这里只换主语。
+ * 外观本身在提交时已过世界面守卫，不含名字；这里只换主语。
  */
 /** 效果离场时的自述：只说这条事实，不带被移除效果的规则文本。 */
 export function effectRemovalText(effectName: string): string {
@@ -50,7 +50,7 @@ export function appearanceChangeText(subject: string, appearance: string): strin
 /**
  * 外观变化观察：句子只给观察者视角的引用，新外观另起一行。
  *
- * 没有名字的观察者只会看到 `#编号`。
+ * 没有名字的观察者只会看到“未命名者”。
  */
 export function renderAppearanceChange(
   address: Address,

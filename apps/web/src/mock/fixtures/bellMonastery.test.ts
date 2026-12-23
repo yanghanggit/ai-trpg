@@ -9,25 +9,31 @@ describe("枯钟修道院 fixture", () => {
   it("开局在棺材里：只有自己，一条往上爬的路，爬上去就回不来", () => {
     expect(coffin.stage.name).toBe("棺材");
     expect(coffin.stage.actors.map((actor) => actor.self)).toEqual([true]);
-    // 没爬上去过：出口与门上都只有编号。
-    expect(coffin.stage.exits.map((exit) => [exit.name, exit.ref])).toEqual([[null, "#1"]]);
+    // 没爬上去过：出口与门上都只有展示占位。
+    expect(coffin.stage.exits.map((exit) => [exit.name, exit.stageSeq])).toEqual([[null, 1]]);
     expect(coffin.stage.anchors[0]?.passages).toEqual([
-      { stageId: "st-graveyard", ref: "#1", name: null, passage: "open" },
+      {
+        stageId: "st-graveyard",
+        stageSeq: 1,
+        name: null,
+        displayLabel: "未探明地点",
+        passage: "open",
+      },
     ]);
     expect(coffin.stage.anchors.map((anchor) => anchor.label)).toEqual(["棺盖"]);
     expect(coffin.stage.sealedExits).toEqual([]);
   });
 
-  it("爬到墓园：三个人都不认识，卡面上只有编号；三个方向都开着", () => {
+  it("爬到墓园：三个人都不认识，卡面上是未命名者；三个方向都开着", () => {
     expect(graveyard.stage.name).toBe("墓园");
     expect(graveyard.stage.actors.map((actor) => actor.name)).toEqual([
       "无名者",
-      "#8",
-      "#9",
-      "#10",
+      "未命名者",
+      "未命名者",
+      "未命名者",
     ]);
-    // 三个方向都开着，但都还没走过：地图上只有编号。
-    expect(graveyard.stage.exits.map((exit) => exit.ref)).toEqual(["#3", "#5", "#6"]);
+    // 三个方向都开着，但都还没走过：地图上只有舞台序号与展示占位。
+    expect(graveyard.stage.exits.map((exit) => exit.stageSeq)).toEqual([3, 5, 6]);
     expect(graveyard.stage.exits.every((exit) => exit.name === null)).toBe(true);
     expect(graveyard.stage.sealedExits).toEqual([]);
     expect(graveyard.stage.anchors.map((anchor) => anchor.label)).toEqual([
@@ -39,17 +45,17 @@ describe("枯钟修道院 fixture", () => {
     expect(
       graveyard.knownWorld.places.filter((place) => place.visited).map((place) => place.name),
     ).toEqual(["棺材", "墓园"]);
-    // 站在墓园看出去的三扇门都还通着，门后头一次出现的只有编号。
+    // 站在墓园看出去的三扇门都还通着，门后头一次出现的只有展示占位。
     expect(graveyard.knownWorld.passages).toHaveLength(4);
     expect(graveyard.game.version).toBeGreaterThan(coffin.game.version);
   });
 
   it("认得的名字一条都没有", () => {
     expect(graveyard.names).toEqual([]);
-    expect(graveyard.stage.actors.find((actor) => actor.self)?.token).toBe("无名者");
+    expect(graveyard.stage.actors.find((actor) => actor.self)?.signatureSeq).toBe(7);
   });
 
-  it("记录写得出真名，卡面仍是编号", () => {
+  it("记录写得出真名，卡面仍是未命名者", () => {
     const said = bellMonasteryHistory.graveyard.find((entry) => entry.kind === "say");
 
     expect(said?.content).toContain("奥德里克");

@@ -7,7 +7,7 @@ import type { ConnectionState, RouteFailure, RouteQuery } from "../kernel/types"
  * 一次回忆内用得到的视图：窄世界、问题、解析结果。
  */
 
-/** 路线里的一个舞台：只需要名字与序号，`#序号` 用于观察者还没走过的舞台。 */
+/** 路线里的一个舞台：只需要名字与序号，未到访舞台以展示占位出现。 */
 export type RouteNode = {
   id: string;
   seq: number;
@@ -19,7 +19,7 @@ export type RouteNode = {
 export type RouteWorld = {
   stages: readonly RouteNode[];
   connections: readonly Pick<ConnectionState, "fromStageId" | "toStageId" | "passage">[];
-  /** 观察者走过的舞台（到访 ∪ 当前舞台）；链上其余位置写成 `#序号`。 */
+  /** 观察者走过的舞台（到访 ∪ 当前舞台）；链上其余位置写成展示占位。 */
   visited: ReadonlySet<string>;
 };
 

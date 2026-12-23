@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { GameError } from "../errors";
-import { isHandleRef, parseHandle } from "../kernel/addressing";
+import type { SignatureSeq } from "../kernel/addressing";
 import type { ActorState, GameStateSlice, StageState } from "../kernel/types";
 
 /**
@@ -9,9 +9,9 @@ import type { ActorState, GameStateSlice, StageState } from "../kernel/types";
  * 与行级读写（`persistence/actors.ts`）分开：这里只看已装载的状态，不碰数据库。
  * 包里两件事：这里认「哪一个 actor」，`visit.ts` 记「他去过哪些舞台」。
  *
- * 检索只保留两种语义入口：真名（这里）与签名（`lookup/`）。
+ * 检索只保留两种语义入口：真名（这里）与签名序号（这里和 `lookup/`）。
  * id 是控制面的稳定身份，不作为 actor-facing 的检索键——只有 `stageOfActor`
- * 与 god-view 的 `#编号` 走它。
+ * 与控制面的 actorRef 入口走它；玩家动作目标用结构化签名序号。
  */
 
 /** actor 与它所在舞台：定位的结果总是成对出现，免得调用方再查一次。 */
@@ -39,7 +39,7 @@ export function defaultPlayerActor(state: GameStateSlice): ActorWithStage {
   return match;
 }
 
-/** 按真名定位；名字重复时直接拒绝，不退回 id 或编号。 */
+/** 按真名定位；重名直接拒绝，不退回 id 或目标序号。 */
 export function findActorByName(state: GameStateSlice, name: string): ActorWithStage {
   const matches = allActors(state).filter(({ actor }) => actor.name === name);
   if (matches.length === 0) {
@@ -53,17 +53,17 @@ export function findActorByName(state: GameStateSlice, name: string): ActorWithS
   return match;
 }
 
-/** 按签名序号定位；god-view 的 `#编号` 引用最终落到这里。 */
-export function findActorBySignatureSeq(state: GameStateSlice, seq: number): ActorWithStage {
+/** 按签名序号定位。 */
+export function findActorBySignatureSeq(state: GameStateSlice, seq: SignatureSeq): ActorWithStage {
   const matches = allActors(state).filter(({ actor }) => actor.signature.seq === seq);
   if (matches.length === 0) {
-    throw new GameError("not_found", `世界内没有这个编号: #${seq}`);
+    throw new GameError("not_found", `世界内没有这个目标序号: ${seq}`);
   }
   if (matches.length > 1) {
-    throw new GameError("invalid_state", `签名序号不唯一: #${seq}`);
+    throw new GameError("invalid_state", `签名序号不唯一: ${seq}`);
   }
   const [match] = matches;
-  assert(match, `签名定位结果为空: #${seq}`);
+  assert(match, `签名定位结果为空: ${seq}`);
   return match;
 }
 
@@ -81,19 +81,12 @@ export function stageOfActor(state: GameStateSlice, actorId: string): ActorWithS
   return match;
 }
 
-/**
- * god-view 解析：真名或 `#签名序号` → actor。
- *
- * 玩家入口、开发期命令都用这一份；模型工具只拿得到 actor-facing 引用。
- */
+/** 控制面解析：actor id 或真名，不解析序号。 */
 export function findActorByRef(state: GameStateSlice, ref: string): ActorState {
   const value = ref.trim();
-  if (isHandleRef(value)) {
-    const seq = parseHandle(value);
-    if (seq === null) {
-      throw new GameError("not_found", `没有这个引用: ${value}`);
-    }
-    return findActorBySignatureSeq(state, seq).actor;
+  const byId = allActors(state).filter(({ actor }) => actor.id === value);
+  if (byId.length === 1 && byId[0]) {
+    return byId[0].actor;
   }
   return findActorByName(state, value).actor;
 }

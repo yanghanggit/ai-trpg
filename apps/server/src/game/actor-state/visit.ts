@@ -47,7 +47,7 @@ function visitedIndex(state: GameStateSlice): StageIdIndex {
  * 这个 actor 去过的舞台 id。
  *
  * 到访是舞台认知的唯一来源：名字、地图与传送候选提示都从这里取；没走过的地方对 actor
- * 而言只有 `#序号`。它不是通行证——`move` 的权限在邻接边，`teleport` 只要求真名能对应到舞台。
+ * 而言只有“未探明地点”占位。它不是通行证——`move` 的权限在邻接边，`teleport` 只要求真名能对应到舞台。
  */
 export function visitedStageIds(state: GameStateSlice, actorId: string): ReadonlySet<string> {
   return visitedIndex(state).get(actorId) ?? EMPTY_STAGES;

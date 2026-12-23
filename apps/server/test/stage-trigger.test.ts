@@ -11,6 +11,7 @@ import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, findActorByName, getGameState, settleActorPlan } from "../src/game";
 import { actionSpec } from "../src/game/actions/registry";
+import { signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
@@ -44,6 +45,15 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
     return findActorByName(await getGameState(handle.db, game), "守烬人").actor;
   }
 
+  const actorSeqOf = (state: Awaited<ReturnType<typeof getGameState>>, name: string) =>
+    signatureSeqOf(
+      state.world.stages.flatMap((stage) => stage.actors).find((actor) => actor.name === name)
+        ?.signature.seq ?? 0,
+    );
+
+  const stageSeqOfName = (state: Awaited<ReturnType<typeof getGameState>>, name: string) =>
+    stageSeqOf(state.world.stages.find((stage) => stage.name === name)?.seq ?? 0);
+
   it("本地动作与定点对话不要求舞台回合", async () => {
     const game = await freshGame("舞台触发本地局");
     const state = await getGameState(handle.db, game);
@@ -68,7 +78,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
         actions: [
           {
             kind: "say",
-            targetActorHandle: "提灯修士",
+            targetSignatureSeq: actorSeqOf(state, "提灯修士"),
             message: "钟声还在吗？",
           },
         ],
@@ -99,7 +109,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
       state.game.id,
       keeper.id,
       {
-        actions: [{ kind: "move", targetStageName: "断钟中殿" }],
+        actions: [{ kind: "move", targetStageSeq: stageSeqOfName(state, "断钟中殿") }],
       },
       true,
     );
@@ -143,7 +153,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
       state.game.id,
       keeper.id,
       {
-        actions: [{ kind: "strike", targetActorHandle: "提灯修士" }],
+        actions: [{ kind: "strike", targetSignatureSeq: actorSeqOf(state, "提灯修士") }],
       },
       true,
     );

@@ -18,7 +18,7 @@ function actionLabel(action: ActorAction): string {
   switch (action.kind) {
     case "say":
     case "whisper":
-      return `${action.kind}→${action.targetActorHandle}`;
+      return `${action.kind}→${action.targetSignatureSeq}`;
     case "call":
       return `call→${action.targetActorName}`;
     default:
@@ -54,7 +54,7 @@ export function describePlanProgress(plan: ActorPlan | null): string {
 export type TurnPlanSession = {
   /** 暂存一个行动；超过每回合上限直接拒绝。 */
   addAction(action: ActorAction): void;
-  /** 记下一个称呼；同一个编号重复记时覆盖前一次，返回是新增还是更新。 */
+  /** 记下一个称呼；同一个目标序号重复记时覆盖前一次。 */
   addIdentity(binding: IdentityBinding): "added" | "updated";
   readonly identities: readonly IdentityBinding[];
   /** 记下一条路线问题；同一条问题只记一次，返回是否真的记下。 */
@@ -132,7 +132,9 @@ export function createPlanSession(): TurnPlanSession {
     },
     addIdentity: (binding) => {
       ensureOpen();
-      const known = identities.find((existing) => existing.handle === binding.handle);
+      const known = identities.find(
+        (existing) => existing.targetSignatureSeq === binding.targetSignatureSeq,
+      );
       if (known) {
         known.name = binding.name;
         freeze();

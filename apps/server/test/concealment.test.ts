@@ -181,7 +181,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
         handle.db,
         slug,
         "守烬人",
-        { kind: "say", target: `#${scribe.signature.seq}`, message: "出来。" },
+        { kind: "say", targetSignatureSeq: scribe.signature.seq, message: "出来。" },
         { judge: allowAllDialogue },
       ),
     ).rejects.toThrow("找不到");

@@ -36,7 +36,7 @@ describe("StagePage：浮窗与详情", () => {
     fireEvent.click(within(map).getByRole("button", { name: /通路\s*守夜塔/ }));
     const exitSheet = screen.getByRole("dialog", { name: "守夜塔" });
     expect(exitSheet).toHaveTextContent("通着");
-    expect(exitSheet).toHaveTextContent("#4");
+    expect(exitSheet).toHaveTextContent("4");
     fireEvent.click(within(exitSheet).getByRole("button", { name: "关闭" }));
   });
 
@@ -47,7 +47,7 @@ describe("StagePage：浮窗与详情", () => {
 
     const sheet = screen.getByRole("dialog", { name: "角色详情" });
     // 引用、形态与外观留在角色详情里；局名、slug 这些宏观信息已经搬到菜单。
-    expect(within(sheet).getByText("#1")).toBeInTheDocument();
+    expect(within(sheet).getByText("1")).toBeInTheDocument();
     expect(within(sheet).getByText("形态").closest("div")).toHaveTextContent(
       "人类:瘦高，指节粗大，指甲缝里嵌着骨粉",
     );
@@ -161,7 +161,7 @@ describe("StagePage：浮窗与详情", () => {
   it("完整信息打开：NPC 那一层按主角的粒度画读数，身上的件能点开明细", () => {
     renderGame("active", { npcFullInfo: true });
 
-    fireEvent.click(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }));
+    fireEvent.click(screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ }));
     const sheet = screen.getByRole("dialog", { name: "角色" });
 
     // 与主角同一栏：三个槽、源属性与结算期读数。

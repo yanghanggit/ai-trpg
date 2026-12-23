@@ -170,7 +170,7 @@ describe.skipIf(!testDatabaseUrl)("player cognition", () => {
       identities: [{ target: "奥德里克", name: "掘墓人" }],
     });
     expect(named.identities).toEqual([
-      { handle: expect.stringMatching(/^#\d+$/), name: "掘墓人", text: expect.any(String) },
+      { targetSignatureSeq: expect.any(Number), name: "掘墓人", text: expect.any(String) },
     ]);
     expect(await remembered(handle, slug, "无名者", MEMORY_KINDS.identityUpdate)).toHaveLength(1);
 
@@ -220,13 +220,13 @@ describe.skipIf(!testDatabaseUrl)("player cognition", () => {
     expect(await clockOf(handle, slug)).toBe(before);
   });
 
-  it("不存在的编号被拒：与模型计划入口同一句话", async () => {
-    const slug = await newGame(handle, "编号不存在测试局");
+  it("不存在的目标序号被拒：与模型计划入口同一句话", async () => {
+    const slug = await newGame(handle, "序号不存在测试局");
     await expect(
       submitIdentityCognition(handle.db, slug, "无名者", {
-        identities: [{ target: "#9999", name: "谁" }],
+        identities: [{ targetSignatureSeq: 9999, name: "谁" }],
       }),
-    ).rejects.toThrow("世界内没有这个编号: #9999");
+    ).rejects.toThrow("世界内没有这个目标序号: 9999");
   });
 
   it("一次提交的认知条数有上限：满额放行、超额拒绝", async () => {

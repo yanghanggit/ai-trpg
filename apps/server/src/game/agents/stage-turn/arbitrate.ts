@@ -31,7 +31,7 @@ import { applyStageAction, type StageEffectChange, type StageEffectState } from 
 import { STAGE_TOOL_NAMES } from "./tool-names";
 
 /**
- * environment / 锚点文本的写入守卫：角色名、编号，以及「还没打通的舞台名」。
+ * environment / 锚点文本的写入守卫：角色名，以及「还没打通的舞台名」。
  *
  * 角色能看见的只有从本舞台走得到的地方；未开启通道对面叫什么，要靠发现和对话浮出来，
  * 不能由一句环境描写替你宣布。允许点名的集合在写入时现查，跟着通道开合一起变。

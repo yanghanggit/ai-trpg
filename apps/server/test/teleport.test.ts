@@ -82,7 +82,7 @@ describe.skipIf(!testDatabaseUrl)("teleport", () => {
     const visited = view.knownWorld.places.filter((place) => place.visited);
     expect(visited.map(({ name }) => name)).toEqual(["灰烬门廊"]);
     expect(visited[0]?.headcount).toBe(2);
-    // 没去过的出口只有编号：名字与人数要等走进去才知道。
+    // 没去过的出口只有展示占位：名字与人数要等走进去才知道。
     expect(view.stage.exits.map((exit) => [exit.name, exit.headcount])).toEqual([[null, null]]);
   });
 
@@ -129,8 +129,8 @@ describe.skipIf(!testDatabaseUrl)("teleport", () => {
     expect(teleportLines(naveMemory)).toContain("# 舞台事件\n守烬人传送抵达了断钟中殿。");
   });
 
-  it("only accepts a stage name: #编号 is not a name", async () => {
-    const created = await createGameWith("传送编号测试局", teleportWorld());
+  it("only accepts a stage name: ordinal-looking text is not a name", async () => {
+    const created = await createGameWith("传送序号测试局", teleportWorld());
     const state = await getGameState(handle.db, created.game.slug);
     const nave = state.world.stages.find((stage) => stage.key === "nave");
     if (!nave) {
@@ -138,7 +138,7 @@ describe.skipIf(!testDatabaseUrl)("teleport", () => {
     }
     await expect(
       playerTurn(handle.db, created.game.slug, "守烬人", { kind: "teleport", to: `#${nave.seq}` }),
-    ).rejects.toThrow(/真名/);
+    ).rejects.toThrow(/目标舞台不存在/);
   });
 
   it("refuses a name that resolves to no stage", async () => {

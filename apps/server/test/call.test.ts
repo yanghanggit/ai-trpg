@@ -11,6 +11,7 @@ import {
   settleActorPlan,
   takeActorControl,
 } from "../src/game";
+import { signatureSeqOf } from "../src/game/kernel/addressing";
 import type { World } from "../src/game/world-definition";
 import { DEVELOPER_USER } from "../src/identity";
 import { playerTurn } from "./player-turn";
@@ -116,7 +117,15 @@ describe.skipIf(!testDatabaseUrl)("cross-stage call", () => {
     const plan: ActorPlan = {
       actions: [
         { kind: "call", targetActorName: "缄默抄经人", message: "钟声还在响吗？" },
-        { kind: "say", targetActorHandle: "提灯修士", message: "他听得见。" },
+        {
+          kind: "say",
+          targetSignatureSeq: signatureSeqOf(
+            created.world.stages
+              .flatMap((stage) => stage.actors)
+              .find((actor) => actor.name === "提灯修士")?.signature.seq ?? 0,
+          ),
+          message: "他听得见。",
+        },
       ],
     };
     const result = await settleActorPlan(handle.db, created.game.id, keeperId, plan, true);
@@ -192,7 +201,7 @@ describe.skipIf(!testDatabaseUrl)("cross-stage call", () => {
     expect(feedback?.content).not.toContain("断钟中殿");
   });
 
-  it("rejects handles and same-stage targets", async () => {
+  it("rejects unknown names and same-stage targets", async () => {
     const created = await createControlledGame("跨舞台传音拒绝测试局", callWorld());
     await expect(
       playerTurn(
@@ -202,7 +211,7 @@ describe.skipIf(!testDatabaseUrl)("cross-stage call", () => {
         { kind: "call", target: "#12", message: "给我一个名字。" },
         { judge: allowAllDialogue },
       ),
-    ).rejects.toThrow(/必须使用真名/);
+    ).rejects.toThrow(/actor 不存在/);
 
     await expect(
       playerTurn(

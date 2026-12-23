@@ -98,4 +98,4 @@
 
 设定是约束，不是剧情事实：记忆实体与世界职能都经各自的 system prompt 携带（世界职能的宪法另加它自己的一份口径），旁路直接沿用目标的宪法，无状态渲染由引擎装配一份只含设定与规则的样式包。框架工具是唯一不注入的一组。任务提示词只放本轮事实——内容不进任务层。
 
-→ 参见：[数据库](database.md)、[舞台](stage.md)、[Actor 记忆](actor-actions-memory.md)、[数据驱动](data-driven.md)
+→ 参见：[数据库](database.md)、[舞台](stage.md)、[Actor 行动与记忆](actor-actions-memory.md)、[数据驱动](data-driven.md)

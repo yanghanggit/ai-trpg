@@ -1,4 +1,4 @@
-# 外观（appearance）
+# 外观
 
 外观不是身份，是状态投影：`f(stylePack, form, worn[], dynamic)`。样式包按局装配、`form` 归签名，两者稳定；`worn`（穿戴）与 `dynamic`（压在上面的可见状态）是当下的。`form` 是签名上的稳定视觉数据，可见外观是 `appearances` 里的一条渲染记录——换装只动后一层。
 
@@ -52,4 +52,4 @@
 
 收尾排在死亡宣布之后：宣布贴着击杀动作同步完成，收尾与掉落由独立作业跑，后续 actor 可以先动；开发期 `agent:game turn deaths` 同步跑完整收尾。
 
-→ 参见：[道具](items.md)、[信息披露](information-disclosure.md)、[数据驱动目标](data-driven.md)、[数据库](database.md)
+→ 参见：[道具](items.md)、[信息披露](information-disclosure.md)、[数据驱动](data-driven.md)、[数据库](database.md)

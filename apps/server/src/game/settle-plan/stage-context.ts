@@ -1,3 +1,4 @@
+import type { SignatureSeq } from "../kernel/addressing";
 import {
   listStageActorRefs,
   loadStageVisibility,
@@ -12,7 +13,7 @@ export type StageActorRef = { id: string; name: string };
 export type StageContextCache = {
   visibility(stageId: string): Promise<StageVisibility>;
   actorRefs(stageId: string): Promise<StageActorRef[]>;
-  visible(stageId: string, ref: string): Promise<ActorRow>;
+  visible(stageId: string, signatureSeq: SignatureSeq): Promise<ActorRow>;
 };
 
 export function createStageContextCache(
@@ -44,9 +45,9 @@ export function createStageContextCache(
       actorRefsByStage.set(stageId, loaded);
       return loaded;
     },
-    async visible(stageId, ref) {
+    async visible(stageId, signatureSeq) {
       const data = await visibility(stageId);
-      return resolveVisibleActorIn({ observerId, stageId, ref }, data);
+      return resolveVisibleActorIn({ observerId, stageId, signatureSeq }, data);
     },
   };
 }

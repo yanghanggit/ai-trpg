@@ -11,7 +11,7 @@ const roster = [
 ];
 
 describe("StagePage：交互点与出口", () => {
-  it("「称呼」浮窗是一张账本：一行一个签名，编号 + 我叫他什么 + 形态", () => {
+  it("「称呼」浮窗是一张账本：一行一个签名，序号 + 我叫他什么 + 形态", () => {
     renderGame();
 
     chooseFromMenu("称呼");
@@ -23,7 +23,7 @@ describe("StagePage：交互点与出口", () => {
 
     const rows = sheet.querySelectorAll(".names__row");
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent("#2");
+    expect(rows[0]).toHaveTextContent("2");
     expect(rows[0]).toHaveTextContent("收尸人卡尔");
     expect(rows[0]).toHaveTextContent("人类:瘦高，左眼被蜡封住");
     // 称呼来源不回显。
@@ -60,10 +60,10 @@ describe("StagePage：交互点与出口", () => {
     expect(slot).toHaveTextContent("守夜塔 · 通着");
     expect(slot.querySelector(".passage-anchor__lock")).toBeNull();
 
-    // 封着的槽有锁；没去过只写编号。
+    // 封着的槽有锁；没去过只写展示占位。
     const gap = within(canvas).getByRole("button", { name: /联通点\s*石缝/ });
     expect(gap).toHaveClass("passage-anchor--sealed");
-    expect(gap).toHaveTextContent("#5 · 封着");
+    expect(gap).toHaveTextContent("未探明地点 · 封着");
     expect(gap.querySelector(".passage-anchor__lock")).not.toBeNull();
   });
 
@@ -151,16 +151,16 @@ describe("StagePage：交互点与出口", () => {
     }
     render(<AnchorPanel anchor={anchor} onClose={vi.fn()} />);
 
-    expect(screen.getByText("通往 #5 · 封着")).toBeInTheDocument();
+    expect(screen.getByText("通往 未探明地点 · 封着")).toBeInTheDocument();
     // 门不承载道具：浮窗里不说「上面没东西」，那句话只属于空着的交互点。
     expect(screen.queryByText("上面没东西。")).not.toBeInTheDocument();
   });
 
-  it("没去过的舞台真名：开关关着写编号，打开后通道口、浮窗与世界地图写真名", () => {
+  it("没去过的舞台真名：开关关着写展示占位，打开后通道口、浮窗与世界地图写真名", () => {
     const { unmount } = renderGame("active", { roster });
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     expect(within(canvas).getByRole("button", { name: /联通点\s*石缝/ })).toHaveTextContent(
-      "#5 · 封着",
+      "未探明地点 · 封着",
     );
     unmount();
 

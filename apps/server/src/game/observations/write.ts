@@ -3,6 +3,7 @@ import {
   type AddressLookup,
   type AddressSubject,
   makeAddressLookup,
+  signatureSeqOf,
   withSelf,
 } from "../kernel/addressing";
 import type { Audience, ObservationView } from "../kernel/observation-text";
@@ -73,14 +74,14 @@ export async function writeObservations(
         actor.id,
         {
           signatureId: signature.id,
-          signatureSeq: signature.seq,
+          signatureSeq: signatureSeqOf(signature.seq),
           appearance: appearance.text,
         },
       ]),
   );
   const recipients: { actorId: string; actorName: string; content: string }[] = [];
   let kind = "unknown";
-  for (const { actor: observer, appearance } of views) {
+  for (const { actor: observer, signature, appearance } of views) {
     if (observer.id === spec.excludeActorId || !sees(observer, spec.audience)) {
       continue;
     }
@@ -96,6 +97,7 @@ export async function writeObservations(
     const address = withSelf(makeAddressLookup(names, subjects, [observer.name]), {
       id: observer.id,
       name: observer.name,
+      signatureSeq: signatureSeqOf(signature.seq),
       appearance: appearance.text,
     });
     const view = spec.render(observer.id, address);

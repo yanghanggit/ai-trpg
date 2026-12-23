@@ -1,9 +1,9 @@
 import type { MapEdge, MapNode } from "./mapView";
 
 /**
- * 地图上一个地方的明细：它叫什么、地址是几号、与此刻之间那条路怎样。
+ * 地图上一个地方的明细：它叫什么、舞台序号是多少、与此刻之间那条路怎样。
  *
- * 名字只是「去过之后才算认得」：没去过的舞台没有名字，只有编号。
+ * 名字只是「去过之后才算认得」：没去过的舞台没有名字，只有展示占位。
  * 这里只读：走过去是一次动作提交，入口还没接上，所以不摆按钮假装能走。
  */
 /**
@@ -37,9 +37,9 @@ export default function ExitPanel({ node, currentId }: { node: MapNode; currentI
         <dd>{node.name ?? "还没去过，认不出是哪"}</dd>
       </div>
       <div>
-        <dt>编号</dt>
+        <dt>舞台序号</dt>
         <dd>
-          <code>{node.ref}</code>
+          <code>{node.stageSeq}</code>
         </dd>
       </div>
       <div>

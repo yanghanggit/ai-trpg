@@ -216,16 +216,16 @@ export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
     coffin: seatOrder("o-bell", [{ actorId: "n1", actorName: "无名者", control: "player" }]),
     graveyard: seatOrder("o-bell-grave", [
       { actorId: "n1", actorName: "无名者", control: "player", acted: true },
-      { actorId: "o1", actorName: "#8", acted: true },
-      { actorId: "c1", actorName: "#9" },
-      { actorId: "b1", actorName: "#10" },
+      { actorId: "o1", actorName: "未命名者", acted: true },
+      { actorId: "c1", actorName: "未命名者" },
+      { actorId: "b1", actorName: "未命名者" },
     ]),
   },
   "dark-fantasy:crow-grave": {
-    // 顺位表按卡面写：卡尔只有编号，且还没走过。
+    // 顺位表按卡面写：卡尔还是未命名展示，且还没走过。
     graveyard: seatOrder("o-crow", [
       { actorId: "a1", actorName: "拾骨人伊莱", control: "player", acted: true },
-      { actorId: "a2", actorName: "#2" },
+      { actorId: "a2", actorName: "未命名者" },
     ]),
     watchtower: seatOrder("o-crow-tower", [
       { actorId: "a1", actorName: "拾骨人伊莱", control: "player" },

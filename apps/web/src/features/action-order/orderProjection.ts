@@ -117,7 +117,7 @@ function stageLabelOf(
   if (place?.name !== null && place?.name !== undefined) {
     return place.name;
   }
-  return place?.ref ?? "别处";
+  return place?.displayLabel ?? "别处";
 }
 
 function lanesOf(order: ActionOrder): { laneId: string; slots: Slot[] }[] {

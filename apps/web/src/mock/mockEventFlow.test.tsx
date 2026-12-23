@@ -85,7 +85,7 @@ describe("mock 的事件弹窗流程", () => {
     // 推进 NPC：温娜的回合先出一句对话、再出一条环境变化。
     await playOnce(/正在执行.*回合/);
     const dialogue = await openPopup(/^事件：对话$/);
-    expect(dialogue).toHaveTextContent("#2对无名旅人说：「火要灭了，谁去添把柴。」");
+    expect(dialogue).toHaveTextContent("未命名者对无名旅人说：「火要灭了，谁去添把柴。」");
     expect(dialogue).not.toHaveTextContent("温娜");
     advancePopup(dialogue);
 
@@ -97,7 +97,7 @@ describe("mock 的事件弹窗流程", () => {
     // 再推戈特：耳语与等待，各用对应的弹窗。
     await playOnce(/正在执行.*回合/);
     const whisper = await openPopup(/^事件：耳语$/);
-    expect(whisper).toHaveTextContent("#3对无名旅人耳语");
+    expect(whisper).toHaveTextContent("未命名者对无名旅人耳语");
     expect(whisper).not.toHaveTextContent("戈特");
     advancePopup(whisper);
     const wait = await openPopup(/^事件：等待$/);

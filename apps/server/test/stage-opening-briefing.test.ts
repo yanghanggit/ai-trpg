@@ -250,7 +250,7 @@ describe.skipIf(!testDatabaseUrl)("舞台开场简报", () => {
           : stage,
       ),
     };
-    expect(() => parseWorldOrThrow(broken)).toThrow(/舞台开场简报不能包含角色名或编号引用/);
+    expect(() => parseWorldOrThrow(broken)).toThrow(/舞台开场简报不能包含角色名/);
   });
 });
 

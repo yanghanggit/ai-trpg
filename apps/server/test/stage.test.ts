@@ -550,7 +550,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
     );
   });
 
-  it("rejects system references but allows public item names in the environment", async () => {
+  it("treats # as ordinary text and allows public item names in the environment", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "环境指代测试局",
@@ -572,7 +572,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
           true,
         )
       ).ok,
-    ).toBe(false);
+    ).toBe(true);
     // 道具名是公共标签：environment 里自然叙述它是合法的。
     expect(
       (

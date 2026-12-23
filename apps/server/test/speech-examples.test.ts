@@ -10,6 +10,7 @@ import {
   getGameState,
   settleActorPlan,
 } from "../src/game";
+import { signatureSeqOf } from "../src/game/kernel/addressing";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { parseWorldContent } from "../src/game/world-definition";
 import { DEVELOPER_USER } from "../src/identity";
@@ -71,6 +72,11 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
     });
     const state = await getGameState(handle.db, created.game.slug);
     const keeperId = actorIdOf(state, "ember-keeper");
+    const seqOf = (name: string) =>
+      signatureSeqOf(
+        state.world.stages.flatMap((stage) => stage.actors).find((actor) => actor.name === name)
+          ?.signature.seq ?? 0,
+      );
     const monkId = actorIdOf(state, "lantern-monk");
     const provider = new DeterministicEmbeddingProvider();
     const keeperCollection = speechCollection(
@@ -133,7 +139,9 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
       handle.db,
       created.game.id,
       keeperId,
-      { actions: [{ kind: "say", targetActorHandle: "提灯修士", message: "你听见了吗？" }] },
+      {
+        actions: [{ kind: "say", targetSignatureSeq: seqOf("提灯修士"), message: "你听见了吗？" }],
+      },
       true,
     );
     messages = speechMessages(await getGameMemories(handle.db, created.game.id), "守烬人");
@@ -152,7 +160,7 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
       {
         actions: [
           { kind: "announce", message: "第一句。" },
-          { kind: "say", targetActorHandle: "守烬人", message: "第二句。" },
+          { kind: "say", targetSignatureSeq: seqOf("守烬人"), message: "第二句。" },
         ],
       },
       true,

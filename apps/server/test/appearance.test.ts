@@ -40,9 +40,9 @@ import { allowAllDialogue } from "./test-dialogue-judge";
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 describe("appearance input", () => {
-  it("rejects handles and known actor names", () => {
+  it("allows # text but rejects known actor names", () => {
     expect(() => parseAppearance({ appearance: "裹尸布上沾着石灰。" })).not.toThrow();
-    expect(() => parseAppearance({ appearance: "#12 站在门口。" })).toThrow("编号引用");
+    expect(() => parseAppearance({ appearance: "#12 站在门口。" })).not.toThrow();
     // 舞台与道具的名字是公共标签，写进外观的描述本身不算泄漏。
     expect(() => parseAppearance({ appearance: "煤渣倒在门口。" })).not.toThrow();
     expect(() => parseAppearance({ appearance: "煤渣倒在门口。" }, ["煤渣"])).toThrow(
@@ -594,7 +594,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       throw new Error("缺少测试角色");
     }
 
-    // 煤渣没被介绍过奥德里克：广播只能出现编号与新外观，不能漏出真名。
+    // 煤渣没被介绍过奥德里克：广播只能出现未命名展示与新外观，不能漏出真名。
     await handle.db
       .delete(actorSignatureNames)
       .where(
@@ -618,7 +618,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const memories = await getGameMemories(handle.db, created.game.id);
     const latest = memories.find((memory) => memory.name === "小狗“煤渣”")?.messages.at(-1);
     expect(latest?.content).toContain("斗篷下摆结着新泥，手背全是湿土。");
-    expect(latest?.content).toContain(`#${odric.signature.seq}的可见外观变了`);
+    expect(latest?.content).toContain("未命名者的可见外观变了");
     expect(latest?.content).not.toContain("奥德里克");
 
     // 外观变化也是自己的记忆事件：用「你」，不带名字。

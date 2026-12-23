@@ -17,7 +17,7 @@ export default function DialogueDialog({
   kind: DialogueKind;
   /** 已经写进草稿的那一句。 */
   message: string;
-  /** 对谁说：照投影写，认不出真名就是编号。 */
+  /** 对谁说：照投影写，认不出真名就是未命名者。 */
   targetLabel: string;
   /** 此刻写不了的理由；`null` 就是能写。 */
   blockedReason: string | null;

@@ -29,7 +29,7 @@ export default function ActorSheet({
   rename?: {
     onOpen: () => void;
     blockedReason: string | null;
-    /** 称呼还是编号本身：我还没给他起过名字，名字后面就写一句「可改名」。 */
+    /** 还没给他起过名字：名字后面写一句「可改名」。 */
     unnamed?: boolean;
   };
   onClose: () => void;

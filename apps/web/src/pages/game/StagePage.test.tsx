@@ -34,7 +34,7 @@ describe("StagePage", () => {
     // 在场的人都画在画布上，卡面同一套读法：自己多一个「穿戴 n」。
     expect(canvas.querySelectorAll(".actor-card")).toHaveLength(2);
     expect(within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱/ })).toBeInTheDocument();
-    expect(within(canvas).getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ })).toBeInTheDocument();
+    expect(within(canvas).getByRole("button", { name: /NPC\s*2 收尸人卡尔/ })).toBeInTheDocument();
     // 已知地图不在这张画布上：这张画的是这一间屋子，路在菜单里的「世界」。
     expect(canvas.querySelectorAll(".map-marker, .map-edge")).toHaveLength(0);
 
@@ -131,7 +131,7 @@ describe("StagePage", () => {
   it("旁人的卡点开是角色面板：卡面同一套，内容只到投影为止", () => {
     renderGame();
 
-    const card = screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ });
+    const card = screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ });
     // 卡面只写类别与名字——和主角卡同一种写法，只是没有「穿戴 n」。
     expect(card).toHaveClass("actor-card");
     expect(card).toHaveTextContent("NPC");
@@ -144,7 +144,7 @@ describe("StagePage", () => {
     const sheet = screen.getByRole("dialog", { name: "角色" });
     expect(sheet).toHaveTextContent("收尸人卡尔");
     // 引用、形态与外观都是投影给的；槽位、属性、换装都是主角自己的读数，这里没有。
-    expect(sheet).toHaveTextContent("#2");
+    expect(sheet).toHaveTextContent("2");
     expect(within(sheet).getByText("形态").closest("div")).toHaveTextContent(
       "人类:瘦小，左眼被一块黑蜡封住",
     );
@@ -160,22 +160,22 @@ describe("StagePage", () => {
     expect(screen.getByRole("dialog", { name: "旧骨哨" })).toBeInTheDocument();
   });
 
-  it("改名：记下直接写自己的认知，提交的是编号，这一层随即关掉", () => {
+  it("改名：记下直接写自己的认知，提交的是目标序号，这一层随即关掉", () => {
     const add = vi.fn();
     renderGame("active", { addIdentity: add, order: orderOnMeInView() });
 
-    fireEvent.click(screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ }));
+    fireEvent.click(screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ }));
     fireEvent.click(
       within(screen.getByRole("dialog", { name: "角色" })).getByRole("button", { name: /^改名：/ }),
     );
 
     const dialog = screen.getByRole("dialog", { name: "改名" });
-    // 引用就是地址：记的是编号，不是卡面上的称呼。
-    expect(dialog).toHaveTextContent("#2");
+    // 记的是目标序号，不是卡面上的称呼。
+    expect(dialog).toHaveTextContent("2");
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "卡尔" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "记下" }));
 
-    expect(add).toHaveBeenCalledWith("#2", "卡尔");
+    expect(add).toHaveBeenCalledWith(2, "卡尔");
     // 记下即直接提交，不占回合；弹窗关掉。
     expect(screen.queryByRole("dialog", { name: "改名" })).not.toBeInTheDocument();
   });
@@ -188,7 +188,8 @@ describe("StagePage", () => {
           stageId: "st2",
           anchorLabel: "塔门",
           name: "守夜塔",
-          ref: "#4",
+          stageSeq: 4,
+          displayLabel: "未探明地点",
         },
       }),
       order: orderAt(gameOrders["dark-fantasy:crow-grave"]?.graveyard, "a2"),
@@ -233,7 +234,7 @@ describe("StagePage", () => {
   it("完整信息打开：别人的卡面也画三个槽，两张卡底下那一条对得上", () => {
     renderGame("active", { npcFullInfo: true });
 
-    const npc = screen.getByRole("button", { name: /NPC\s*#2 收尸人卡尔/ });
+    const npc = screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ });
     // 槽位与主角同一套：三个槽，穿着的亮着。
     expect(npc.querySelectorAll(".card__wear-mark")).toHaveLength(3);
     expect(npc.querySelectorAll(".card__wear-mark--on")).toHaveLength(1);

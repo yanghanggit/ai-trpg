@@ -32,9 +32,9 @@ export type TurnDraftStore = {
   /** 撤一条对话。 */
   unplanDialogue: (kind: DialogueKind) => void;
   /** 那个人身上那一摞整组换目标。 */
-  retargetDialogues: (from: string, to: string) => void;
+  retargetDialogues: (from: number, to: number) => void;
   /** 那个人身上那一摞整组撤回。 */
-  unplanDialoguesAt: (target: string) => void;
+  unplanDialoguesAt: (targetSignatureSeq: number) => void;
   /** 清空这一份草稿：提交成功，或按「复位」放弃，都走它。 */
   reset: () => void;
 };
@@ -61,11 +61,11 @@ export function useTurnDraft(): TurnDraftStore {
   const unplanDialogue = useCallback((kind: DialogueKind) => {
     setDraft((previous) => unplanDialogueIn(previous, kind));
   }, []);
-  const retargetDialogues = useCallback((from: string, to: string) => {
+  const retargetDialogues = useCallback((from: number, to: number) => {
     setDraft((previous) => retargetDialoguesIn(previous, from, to));
   }, []);
-  const unplanDialoguesAt = useCallback((target: string) => {
-    setDraft((previous) => unplanDialoguesAtIn(previous, target));
+  const unplanDialoguesAt = useCallback((targetSignatureSeq: number) => {
+    setDraft((previous) => unplanDialoguesAtIn(previous, targetSignatureSeq));
   }, []);
   const reset = useCallback(() => {
     setDraft(EMPTY_DRAFT);

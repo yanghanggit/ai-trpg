@@ -5,7 +5,7 @@ import AnnounceDialog from "./AnnounceDialog";
 describe("AnnounceDialog", () => {
   function renderDialog({
     message = "",
-    audience = ["#2", "#3"],
+    audience = ["未命名者", "未命名者"],
     blockedReason = null,
     onConfirm = vi.fn(),
     onClose = vi.fn(),
@@ -29,11 +29,11 @@ describe("AnnounceDialog", () => {
     return { onConfirm, onClose };
   }
 
-  it("谁听得见：这一舞台与在场的人，认不出真名就写编号", () => {
+  it("谁听得见：这一舞台与在场的人，认不出真名就写未命名者", () => {
     renderDialog();
     const panel = screen.getByRole("dialog", { name: "写这一句" });
     expect(within(panel).getByText("炉厅")).toBeInTheDocument();
-    expect(within(panel).getByText("#2 · #3")).toBeInTheDocument();
+    expect(within(panel).getByText("未命名者 · 未命名者")).toBeInTheDocument();
   });
 
   it("这一舞台只有我：听见那一行直说", () => {

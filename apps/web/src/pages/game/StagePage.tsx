@@ -340,9 +340,9 @@ export default function StagePage({
   }
 
   /** 落到某个人身上：写这一条并接着写那一句；已经写过的留着，只换目标。 */
-  function planDialogueAt(kind: DialogueKind, target: string) {
+  function planDialogueAt(kind: DialogueKind, targetSignatureSeq: number) {
     const written = plannedDialogues.find((entry) => entry.kind === kind)?.message ?? "";
-    dialogues?.plan({ kind, target, message: written });
+    dialogues?.plan({ kind, targetSignatureSeq, message: written });
     openLayer({ kind: "dialogue", dialogueKind: kind });
   }
 
@@ -354,7 +354,7 @@ export default function StagePage({
     if (topSheet?.kind !== "dialogues") {
       return;
     }
-    if (plannedDialogues.some((entry) => entry.target === topSheet.target)) {
+    if (plannedDialogues.some((entry) => entry.targetSignatureSeq === topSheet.target)) {
       return;
     }
     close();
@@ -362,7 +362,9 @@ export default function StagePage({
 
   /** 点开一个人身上的草稿：一条就直接是那一句，两条先看名单。 */
   function openDialoguesOf(actor: StageActor) {
-    const mine = plannedDialogues.filter((entry) => entry.target === actor.token);
+    const mine = plannedDialogues.filter(
+      (entry) => entry.targetSignatureSeq === actor.signatureSeq,
+    );
     const only = mine[0];
     if (only === undefined) {
       return;
@@ -371,17 +373,17 @@ export default function StagePage({
       openLayer({ kind: "dialogue", dialogueKind: only.kind });
       return;
     }
-    openLayer({ kind: "dialogues", target: actor.token });
+    openLayer({ kind: "dialogues", target: actor.signatureSeq });
   }
 
   /** 草稿被拖到别人身上：整摞一起换，单条只换那一条。 */
-  function retargetDialogue(drag: DialogueDrag, to: string) {
+  function retargetDialogue(drag: DialogueDrag, to: number) {
     if (drag.kind === undefined) {
       dialogues?.retarget(drag.from, to);
       return;
     }
     const written = plannedDialogues.find((entry) => entry.kind === drag.kind)?.message ?? "";
-    dialogues?.plan({ kind: drag.kind, target: to, message: written });
+    dialogues?.plan({ kind: drag.kind, targetSignatureSeq: to, message: written });
   }
 
   /** 拖回手牌：整摞一起撤，单条只撤那一条。 */
@@ -415,7 +417,8 @@ export default function StagePage({
         stageId: passage.stageId,
         anchorLabel: passage.label,
         name: passage.name,
-        ref: passage.ref,
+        stageSeq: passage.stageSeq,
+        displayLabel: passage.displayLabel,
       });
     }
   }

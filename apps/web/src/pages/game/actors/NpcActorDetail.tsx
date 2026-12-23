@@ -39,8 +39,8 @@ export default function NpcActorDetail({
       rename={{
         onOpen: onRename,
         blockedReason: renameBlocked,
-        // 称呼退回编号，就是「我还没给他起名字」：面板上直说这一句。
-        unnamed: label === actor.token,
+        // 称呼退回未命名者，就是「我还没给他起名字」：面板上直说这一句。
+        unnamed: actor.unnamed,
       }}
       onClose={onClose}
       side={
@@ -54,7 +54,7 @@ export default function NpcActorDetail({
           sheet={actor.sheet}
           // 别人的效果只画参与外观的那几条：没写可见文本的，外观里也没有。
           effects={actor.sheet.statusEffects.filter((effect) => effect.appearsInAppearance)}
-          token={actor.token}
+          signatureSeq={actor.signatureSeq}
           form={actor.form}
           appearance={actor.appearance}
           worn={{ onOpen: onOpenItem }}
@@ -68,8 +68,8 @@ export default function NpcActorDetail({
             </div>
           )}
           <div>
-            <dt>引用</dt>
-            <dd>{actor.token}</dd>
+            <dt>目标序号</dt>
+            <dd>{actor.signatureSeq}</dd>
           </div>
           <div>
             <dt>形态</dt>

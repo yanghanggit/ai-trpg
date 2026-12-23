@@ -532,7 +532,7 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
     const cinder = await actorByName(created.game.slug, "小狗“煤渣”");
     await takeActorControl(handle.db, created.game.slug, "小狗“煤渣”");
 
-    // 起名只要求编号存在、不是自己：用对方的真名当称呼是合法的。
+    // 起名只要求签名存在、不是自己：用对方的真名当称呼是合法的。
     const named = await submitIdentityCognition(handle.db, created.game.slug, "小狗“煤渣”", {
       identities: [{ target: "小鼠“坏运气”", name: "小鼠“坏运气”" }],
     });

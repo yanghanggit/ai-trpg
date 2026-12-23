@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * docs/ 的可机械判定部分：索引覆盖、链接有效、无围栏代码块、交叉引用写法、索引表对齐。
+ * docs/ 的可机械判定部分：索引覆盖、链接有效、无围栏代码块、交叉引用写法、交叉引用标题与目标 H1 一致、
+ * 索引登记名与目标 H1 一致、文件名形态、索引表对齐。
  *
  * 判据的所有者是 `docs/README.md` 的「写作约束」与「索引」；这里只把其中能由脚本
  * 判定的条目变成可执行检查，不新增规则、不复述规则文本。
@@ -25,7 +26,22 @@ const files = readdirSync(DOCS)
   .filter((name) => name.endsWith(".md"))
   .sort();
 
-// 1) 围栏代码块与交叉引用写法
+/** 每篇的 H1 标题：索引与交叉引用的唯一登记名。 */
+const titles = new Map();
+for (const name of files) {
+  const first = readFileSync(join(DOCS, name), "utf8").split("\n")[0] ?? "";
+  const match = /^#\s+(.+?)\s*$/.exec(first);
+  if (match) {
+    titles.set(name, match[1]);
+  } else {
+    report(name, 1, "首行必须是 # 文档标题");
+  }
+  if (name !== INDEX && !/^[a-z0-9]+(-[a-z0-9]+)*\.md$/.test(name)) {
+    report(name, undefined, "文件名用英文小写连字符");
+  }
+}
+
+// 1) 围栏代码块、交叉引用写法与标题一致
 const crossRef = /→ 参见：\[[^\]]+\]\([^)]+\)/;
 for (const name of files) {
   const lines = readFileSync(join(DOCS, name), "utf8").split("\n");
@@ -46,6 +62,12 @@ for (const name of files) {
         readFileSync(path);
       } catch {
         report(name, line, `链接指向不存在的文件：${target}`);
+      }
+    }
+    for (const [, title, target] of text.matchAll(/→ 参见：\[([^\]]+)\]\(([^)#\s]+\.md)\)/g)) {
+      const expected = titles.get(target);
+      if (expected !== undefined && title !== expected) {
+        report(name, line, `交叉引用标题与目标 H1 不一致：${title} → 应为「${expected}」`);
       }
     }
   });
@@ -84,8 +106,16 @@ if (indexTable) {
 /** 3) 索引覆盖：docs/ 下每个文档都在索引表里，索引表也不指向不存在的文档。 */
 const indexed = new Set();
 for (const text of indexLines) {
-  for (const [, target] of text.matchAll(/^\|\s*\[[^\]]+\]\(([^)]+\.md)\)/g)) {
+  for (const [, title, target] of text.matchAll(/^\|\s*\[([^\]]+)\]\(([^)]+\.md)\)/g)) {
     indexed.add(target);
+    const expected = titles.get(target);
+    if (expected !== undefined && title !== expected) {
+      report(
+        INDEX,
+        indexLines.indexOf(text) + 1,
+        `索引登记名与 H1 不一致：${title} → 应为「${expected}」`,
+      );
+    }
   }
 }
 for (const name of files) {

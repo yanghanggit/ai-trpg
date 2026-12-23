@@ -31,9 +31,9 @@ import type {
 import type { KnowledgeRecall } from "../memory";
 import type { ActorRow, ItemRow, StageItemRow, StageRow } from "../persistence/rows";
 
-/** 已解析的名字绑定：句柄换成签名 id，写入时不再依赖可变的展示名。 */
+/** 已解析的名字绑定：目标序号换成签名 id，写入时不再依赖可变的展示名。 */
 export type ResolvedIdentity = {
-  handle: string;
+  targetSignatureSeq: number;
   name: string;
   actorId: string;
   signatureId: string;

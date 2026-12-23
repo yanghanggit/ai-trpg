@@ -61,8 +61,8 @@ describe("condition parser", () => {
     expect(() => parseCondition({ condition: 1 })).toThrow(/不能为空/);
   });
 
-  it("是世界面文本：不写编号与角色名", () => {
-    expect(() => parseCondition({ condition: "#12 仰面倒下。" })).toThrow(/不能包含/);
+  it("是世界面文本：允许普通 # 文本，但拦截角色名", () => {
+    expect(() => parseCondition({ condition: "#12 仰面倒下。" })).not.toThrow();
     expect(() => parseCondition({ condition: "守烬人的灰覆在脸上。" }, ["守烬人"])).toThrow(
       /角色名/,
     );

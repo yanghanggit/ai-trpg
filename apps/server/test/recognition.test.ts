@@ -21,7 +21,13 @@ import { parseSay } from "../src/game/actions/say";
 import { parseWhisper } from "../src/game/actions/whisper";
 import { parseRecognizeIdentity } from "../src/game/agents/actor-turn";
 import { formatForm } from "../src/game/agents/appearance/form";
-import { addressLookupFor, handleOf, isHandleRef, refOf } from "../src/game/kernel/addressing";
+import {
+  addressLookupFor,
+  refOf,
+  signatureSeqOf,
+  stageSeqOf,
+  UNNAMED_ACTOR_LABEL,
+} from "../src/game/kernel/addressing";
 import { resolveVisibleActor } from "../src/game/lookup";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { setActorConcealed } from "../src/game/persistence/actors";
@@ -50,14 +56,17 @@ function toolCall(name: string, args: Record<string, unknown>) {
 class RecognizeService implements ChatCompletionService {
   calls = 0;
   constructor(
-    private readonly handle: string,
+    private readonly targetSignatureSeq: number,
     private readonly name = "无名者",
   ) {}
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     this.calls += 1;
     const toolCalls = [
-      toolCall("recognize_identity", { handle: this.handle, name: this.name }),
+      toolCall("recognize_identity", {
+        targetSignatureSeq: this.targetSignatureSeq,
+        name: this.name,
+      }),
       toolCall("finish_turn", {}),
     ];
     return new ChatCompletionResult({
@@ -147,12 +156,12 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       return observed?.content ?? "";
     };
 
-    // 有称呼写称呼；没称呼退回同一条地址规则：`#编号` 加外观。
+    // 有称呼写称呼；没称呼写未命名展示加外观。
     const badLuckView = openingOf(badLuck.id);
     expect(badLuckView).toContain("# 本局开局处境");
     expect(badLuckView).toContain("你所在：墓园");
     expect(badLuckView).toContain(`${odric.name}（`);
-    expect(badLuckView).toContain(`${handleOf(cinder.signature.seq)} 外观：`);
+    expect(badLuckView).toContain(`${UNNAMED_ACTOR_LABEL} 外观：`);
     expect(badLuckView).not.toContain("煤渣");
 
     // 棺材里只有自己：名单为空，但处境照样落账。
@@ -188,23 +197,16 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       ),
     ).toMatchObject({ name: "提灯人", source: "content" });
     const address = addressLookupFor(state, keeper, stage);
-    expect(address(monk.id).token).toBe("提灯人");
+    expect(address(monk.id).name).toBe("提灯人");
+    expect(address(monk.id).signatureSeq).toBe(signatureSeqOf(monk.signature.seq));
     await expect(
       resolveVisibleActor(handle.db, {
         gameId: state.game.id,
         observerId: keeper.id,
         stageId: stage.id,
-        ref: "提灯人",
+        signatureSeq: signatureSeqOf(monk.signature.seq),
       }),
     ).resolves.toMatchObject({ id: monk.id });
-    await expect(
-      resolveVisibleActor(handle.db, {
-        gameId: state.game.id,
-        observerId: keeper.id,
-        stageId: stage.id,
-        ref: "提灯修士",
-      }),
-    ).rejects.toThrow(/找不到这个引用/);
   });
 
   it("keeps every emitted reference resolvable in both directions", async () => {
@@ -225,23 +227,24 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     }
     const address = addressLookupFor(state, actor, stage);
     const others = stage.actors.filter((other) => other.id !== actor.id);
-    expect(others.some((other) => !isHandleRef(address(other.id).token))).toBe(true);
-    expect(others.some((other) => isHandleRef(address(other.id).token))).toBe(true);
+    expect(others.some((other) => address(other.id).name !== undefined)).toBe(true);
+    expect(others.some((other) => address(other.id).unnamedOrAmbiguous)).toBe(true);
 
-    // 有名字写名字，没名字写 #编号；两种 token 都必须能解析回同一个 actor。
+    // 地址是结构化签名序号；每个可见对象都解析回自己。
     for (const target of others) {
       const emitted = address(target.id);
+      expect(emitted.signatureSeq).toBe(signatureSeqOf(target.signature.seq));
       const resolved = await resolveVisibleActor(handle.db, {
         gameId: state.game.id,
         observerId: actor.id,
         stageId: stage.id,
-        ref: emitted.token,
+        signatureSeq: emitted.signatureSeq as NonNullable<typeof emitted.signatureSeq>,
       });
       expect(resolved.id).toBe(target.id);
     }
   });
 
-  it("only lets actor-facing lookup use a signature or the observer's current name", async () => {
+  it("only lets actor-facing lookup resolve a visible signature sequence", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "签名与真名入口测试局",
@@ -259,31 +262,31 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     }
     const address = addressLookupFor(state, actor, stage);
     const others = stage.actors.filter((other) => other.id !== actor.id);
-    const known = others.find((other) => !isHandleRef(address(other.id).token));
-    const unknown = others.find((other) => isHandleRef(address(other.id).token));
+    const known = others.find((other) => address(other.id).name !== undefined);
+    const unknown = others.find((other) => address(other.id).unnamedOrAmbiguous);
     if (!known || !unknown) {
       throw new Error("墓园缺少已知 / 未知目标");
     }
 
-    const resolve = (ref: string) =>
+    const resolve = (signatureSeq: number) =>
       resolveVisibleActor(handle.db, {
         gameId: state.game.id,
         observerId: actor.id,
         stageId: stage.id,
-        ref,
+        signatureSeq: signatureSeqOf(signatureSeq),
       });
 
-    // 签名入口：#编号对认得与不认得的目标都成立。
-    await expect(resolve(handleOf(known.signature.seq))).resolves.toMatchObject({ id: known.id });
-    await expect(resolve(handleOf(unknown.signature.seq))).resolves.toMatchObject({
-      id: unknown.id,
-    });
-
-    // 名字入口：只认观察者当前的称呼；真名与 id 都不进入 actor-facing 层。
-    await expect(resolve(address(known.id).token)).resolves.toMatchObject({ id: known.id });
-    await expect(resolve(known.name)).rejects.toThrow(/找不到这个引用/);
-    await expect(resolve(unknown.name)).rejects.toThrow(/找不到这个引用/);
-    await expect(resolve(known.id)).rejects.toThrow(/找不到这个引用/);
+    await expect(resolve(known.signature.seq)).resolves.toMatchObject({ id: known.id });
+    await expect(resolve(unknown.signature.seq)).resolves.toMatchObject({ id: unknown.id });
+    // 只有序号进入 actor-facing 解析；名字与 id 都不能代替。
+    await expect(
+      resolveVisibleActor(handle.db, {
+        gameId: state.game.id,
+        observerId: actor.id,
+        stageId: stage.id,
+        signatureSeq: signatureSeqOf(999999),
+      }),
+    ).rejects.toThrow(/找不到这个目标序号/);
   });
 
   it("keeps the observer's word as a label when two subjects share it", async () => {
@@ -315,26 +318,24 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       throw new Error("缺少同名夹具");
     }
 
-    // 名字仍是观察者的认知，但两个同形地址无法指认，于是都退回编号。
+    // 名字仍是观察者的认知，但两个同形地址无法指认，于是都退回未命名者。
     const address = addressLookupFor(state, keeper, stage);
-    expect(address(monk.id).token).toBe(handleOf(monk.signature.seq));
-    expect(address(scribe.id).token).toBe(handleOf(scribe.signature.seq));
+    expect(address(monk.id).signatureSeq).toBe(signatureSeqOf(monk.signature.seq));
+    expect(address(scribe.id).signatureSeq).toBe(signatureSeqOf(scribe.signature.seq));
+    expect(address(monk.id).name).toBeUndefined();
+    expect(address(monk.id).unnamedOrAmbiguous).toBe(true);
     // 展示里保留他给的称呼：认知不丢，只是不再是可提交的地址。
     expect(refOf(address(monk.id))).toContain("你的称呼：伙伴");
 
-    const resolve = (ref: string) =>
+    const resolve = (signatureSeq: number) =>
       resolveVisibleActor(handle.db, {
         gameId: state.game.id,
         observerId: keeper.id,
         stageId: stage.id,
-        ref,
+        signatureSeq: signatureSeqOf(signatureSeq),
       });
-    // 解析期是最后防线：同名要说清能改用哪几个编号。
-    await expect(resolve("伙伴")).rejects.toThrow(/对应多个对象/);
-    await expect(resolve("伙伴")).rejects.toThrow(
-      new RegExp(`${handleOf(monk.signature.seq)}.*${handleOf(scribe.signature.seq)}`),
-    );
-    await expect(resolve(handleOf(monk.signature.seq))).resolves.toMatchObject({ id: monk.id });
+    await expect(resolve(monk.signature.seq)).resolves.toMatchObject({ id: monk.id });
+    await expect(resolve(scribe.signature.seq)).resolves.toMatchObject({ id: scribe.id });
   });
 
   it("keeps unknown names out of observations, tool enums and prompts", async () => {
@@ -360,16 +361,16 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     expect(observation).toContain("坏运气");
     expect(observation).not.toContain("无名者");
     expect(observation).toContain("半幅发黄的裹尸布");
-    // 指代是名字或 #编号，不是真名。
+    // 控制面给出目标序号；叙述里不把序号当成称呼。
     const unknown = state.world.stages
       .flatMap((candidate) => candidate.actors)
       .find((candidate) => candidate.name === "无名者");
     if (!unknown) {
       throw new Error("缺少无名者");
     }
-    expect(observation).toContain(handleOf(unknown.signature.seq));
-    // 名单里还有编号时，提示词提醒可以记名字。
-    expect(observation).toContain("用 recognize_identity 把它记成");
+    expect(observation).toContain(`目标序号 ${unknown.signature.seq}`);
+    // 名单里还有未命名角色时，提示词提醒可以记名字。
+    expect(observation).toContain("recognize_identity");
   });
 
   it("renders the turn input environment through the observer's address", async () => {
@@ -388,12 +389,10 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     if (!stage || !nameless || !odric) {
       throw new Error("墓园缺少夹具");
     }
-    const namelessHandle = handleOf(nameless.signature.seq);
-
-    // 绕过写入守卫直写：模拟建局或历史数据里的裸名字与句柄。
+    // 绕过写入守卫直写：模拟建局或历史数据里的裸名字与字面 # 文本。
     await handle.db
       .update(stages)
-      .set({ environment: `无名者把灯放在${namelessHandle}旁。` })
+      .set({ environment: "无名者把灯放在#12旁。" })
       .where(eq(stages.id, stage.id));
 
     const state = await getGameState(handle.db, created.game.slug);
@@ -403,10 +402,10 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       throw new Error("墓园缺少夹具");
     }
 
-    // 回合输入与 look_stage 共用同一套观察者渲染：裸名字与句柄都变成 #编号 + 外观。
+    // 回合输入与 look_stage 共用同一套观察者渲染：裸名字改写成未命名展示加外观。
     const input = buildActorTurnInput(state, { actor: observer, stage: current });
-    expect(input).toContain(`${namelessHandle}把灯放在${namelessHandle}旁。`);
-    expect(input).toContain(`${namelessHandle} 外观：`);
+    expect(input).toContain("未命名者把灯放在#12旁。");
+    expect(input).toContain("未命名者 外观：");
     expect(input).not.toContain("无名者");
   });
 
@@ -420,7 +419,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
     const { actor } = await actorByName(created.game.slug, handle, "无名者");
 
-    const service = new RecognizeService(handleOf(actor.signature.seq), "裹尸布人");
+    const service = new RecognizeService(actor.signature.seq, "裹尸布人");
     const turn = await runAgentTurn(handle.db, created.game.slug, "奥德里克", service);
     expect(turn.ok).toBe(true);
     expect(turn.loopSuccess).toBe(true);
@@ -450,7 +449,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const promptAfter = buildActorTurnInput(after, { actor: odricNow, stage });
     expect(promptAfter).toContain("裹尸布人");
     expect(promptAfter).not.toContain("无名者");
-    // 没有未命名编号之后，起名提醒不再出现。
+    // 没有未命名角色之后，起名提醒不再出现。
     expect(promptAfter).not.toContain("用 recognize_identity 把它记成");
   });
 
@@ -474,7 +473,9 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     // 鼠王在地窖，奥德里克在墓园：名字是认知，不是视觉，所以照样能记。
     const plan: ActorPlan = {
       actions: [],
-      identities: [{ handle: handleOf(ratKing.signature.seq), name: "地窖里的那个" }],
+      identities: [
+        { targetSignatureSeq: signatureSeqOf(ratKing.signature.seq), name: "地窖里的那个" },
+      ],
     };
     const result = await settleActorPlan(handle.db, created.game.id, odric.id, plan, true);
     expect(result.ok).toBe(true);
@@ -506,8 +507,17 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
     // 走之前就知道地窖里有谁：位移与起名同在一份计划里，谁也不依赖谁。
     const plan: ActorPlan = {
-      actions: [{ kind: "move", targetStageName: "地窖" }],
-      identities: [{ handle: handleOf(ratKing.signature.seq), name: "地窖里的那个" }],
+      actions: [
+        {
+          kind: "move",
+          targetStageSeq: stageSeqOf(
+            state.world.stages.find((stage) => stage.name === "地窖")?.seq ?? 0,
+          ),
+        },
+      ],
+      identities: [
+        { targetSignatureSeq: signatureSeqOf(ratKing.signature.seq), name: "地窖里的那个" },
+      ],
     };
     const result = await settleActorPlan(handle.db, created.game.id, cinder.id, plan, true);
     expect(result.ok).toBe(true);
@@ -542,7 +552,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
     const plan: ActorPlan = {
       actions: [],
-      identities: [{ handle: handleOf(badLuck.signature.seq), name: "小东西" }],
+      identities: [{ targetSignatureSeq: signatureSeqOf(badLuck.signature.seq), name: "小东西" }],
     };
     const result = await settleActorPlan(handle.db, created.game.id, cinder.id, plan, true);
     expect(result.ok).toBe(true);
@@ -571,15 +581,15 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
     const unknown: ActorPlan = {
       actions: [],
-      identities: [{ handle: "#9999", name: "谁" }],
+      identities: [{ targetSignatureSeq: signatureSeqOf(9999), name: "谁" }],
     };
     const missing = await settleActorPlan(handle.db, created.game.id, odric.id, unknown, true);
     expect(missing.ok).toBe(false);
-    expect(missing.rejection).toMatch(/世界内没有这个编号/);
+    expect(missing.rejection).toMatch(/世界内没有这个目标序号/);
 
     const self: ActorPlan = {
       actions: [],
-      identities: [{ handle: handleOf(odric.signature.seq), name: "我自己" }],
+      identities: [{ targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "我自己" }],
     };
     const own = await settleActorPlan(handle.db, created.game.id, odric.id, self, true);
     expect(own.ok).toBe(false);
@@ -626,23 +636,15 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       throw new Error("缺少墓园夹具");
     }
     const address = addressLookupFor(after, nameless, stage);
-    expect(address(odric.id).token).toBe("灰衣人");
+    expect(address(odric.id).name).toBe("灰衣人");
     await expect(
       resolveVisibleActor(handle.db, {
         gameId: after.game.id,
         observerId: nameless.id,
         stageId: stage.id,
-        ref: "灰衣人",
+        signatureSeq: signatureSeqOf(odric.signature.seq),
       }),
     ).resolves.toMatchObject({ id: odric.id });
-    await expect(
-      resolveVisibleActor(handle.db, {
-        gameId: after.game.id,
-        observerId: nameless.id,
-        stageId: stage.id,
-        ref: "奥德里克",
-      }),
-    ).rejects.toThrow(/找不到这个引用/);
   });
 
   it("bumps the version for a direct name without adding a public message", async () => {
@@ -686,7 +688,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
     const plan: ActorPlan = {
       actions: [{ kind: "wait" }],
-      identities: [{ handle: handleOf(odric.signature.seq), name: "灰衣人" }],
+      identities: [{ targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "灰衣人" }],
     };
     const turn = await settleActorPlan(handle.db, state.game.id, nameless.id, plan, true);
     expect(turn.ok).toBe(true);
@@ -769,7 +771,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     );
   });
 
-  it("lets god-view callers target by canonical name or handle", async () => {
+  it("lets god-view callers target by canonical name, id, or signature sequence", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "上帝视角寻址测试局",
@@ -784,34 +786,39 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       throw new Error("缺少提灯修士");
     }
 
-    // 两种寻址方式成立：真名与签名引用；id 不再是 actor 检索入口。
-    for (const ref of [monk.name, handleOf(monk.signature.seq)]) {
+    for (const target of [monk.name, monk.id]) {
       const said = await playerTurn(
         handle.db,
         created.game.slug,
         "守烬人",
-        { kind: "say", target: ref, message: "测试寻址。" },
+        { kind: "say", target, message: "测试寻址。" },
         { judge: allowAllDialogue },
       );
       expect(said.ok).toBe(true);
     }
-    // 幂等：三条消息都进了公共事件流，客户端可以按 id 反查实体。
+    const bySeq = await playerTurn(
+      handle.db,
+      created.game.slug,
+      "守烬人",
+      {
+        kind: "say",
+        targetSignatureSeq: monk.signature.seq,
+        message: "结构化寻址。",
+      },
+      { judge: allowAllDialogue },
+    );
+    expect(bySeq.ok).toBe(true);
     const after = await getGameState(handle.db, created.game.slug);
     const targets = after.messages.filter((message) => message.kind === "say");
-    expect(targets).toHaveLength(2);
+    expect(targets).toHaveLength(3);
     expect(targets.every((message) => message.targetActorId === monk.id)).toBe(true);
   });
 
-  it("lets speech use names but still rejects handle placeholders", () => {
-    expect(() => parseSay({ targetActorHandle: "守烬人", message: "你是守烬人？" })).not.toThrow();
-    expect(() =>
-      parseWhisper({ targetActorHandle: "守烬人", message: "灰烬门廊见。" }),
-    ).not.toThrow();
+  it("lets speech use structured target seq and treats # as ordinary text", () => {
+    expect(() => parseSay({ targetSignatureSeq: 2, message: "你是守烬人？" })).not.toThrow();
+    expect(() => parseWhisper({ targetSignatureSeq: 2, message: "灰烬门廊见。" })).not.toThrow();
     expect(() => parseAnnounce({ message: "裂齿短刃在我手里。" })).not.toThrow();
-    // 称呼是角色会说的话；编号是系统占位，说出口就污染世界面。
-    expect(() => parseSay({ targetActorHandle: "守烬人", message: "编号是 #3。" })).toThrow(
-      /编号引用/,
-    );
+    expect(() => parseSay({ targetSignatureSeq: 2, message: "编号是 #3。" })).not.toThrow();
   });
 
   it("records as many signature names as the plan carries, and keeps the last one per handle", async () => {
@@ -833,9 +840,9 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const plan: ActorPlan = {
       actions: [],
       identities: [
-        { handle: handleOf(odric.signature.seq), name: "守墓人" },
-        { handle: handleOf(badLuck.signature.seq), name: "小东西" },
-        { handle: handleOf(odric.signature.seq), name: "灰衣人" },
+        { targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "守墓人" },
+        { targetSignatureSeq: signatureSeqOf(badLuck.signature.seq), name: "小东西" },
+        { targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "灰衣人" },
       ],
     };
     const result = await settleActorPlan(handle.db, created.game.id, cinder.id, plan, true);
@@ -853,13 +860,14 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     expect(after.messages).toEqual([]);
   });
 
-  it("parses identity bindings by anonymous handle and rejects marker-shaped names", () => {
-    expect(() => parseRecognizeIdentity({ handle: "#3", name: "编号 #3" })).toThrow(/不能包含 #/);
-    expect(() => parseRecognizeIdentity({ handle: "#3", name: "" })).toThrow(/name/);
-    expect(() => parseRecognizeIdentity({ handle: "3", name: "守钟人" })).toThrow(/匿名编号/);
-    expect(parseRecognizeIdentity({ handle: "#3", name: "守钟人" })).toEqual({
-      handle: "#3",
-      name: "守钟人",
+  it("parses identity bindings by signature sequence and allows # in names", () => {
+    expect(parseRecognizeIdentity({ targetSignatureSeq: 3, name: "编号 #3" })).toEqual({
+      targetSignatureSeq: signatureSeqOf(3),
+      name: "编号 #3",
     });
+    expect(() => parseRecognizeIdentity({ targetSignatureSeq: 3, name: "" })).toThrow(/name/);
+    expect(() => parseRecognizeIdentity({ targetSignatureSeq: "3", name: "守钟人" })).toThrow(
+      /targetSignatureSeq/,
+    );
   });
 });

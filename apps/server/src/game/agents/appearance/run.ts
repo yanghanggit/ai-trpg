@@ -79,7 +79,7 @@ export async function renderAppearance(
   return { ...rendered, text, reused: prior !== undefined };
 }
 
-/** 世界面守卫要的名字表：产出不能出现名字与编号。 */
+/** 世界面守卫要的名字表。 */
 function actorNamesOf(subject: AppearanceSubject): string[] {
   return subject.state.world.stages.flatMap((stage) => stage.actors.map((present) => present.name));
 }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { describeStep } from "./stepWords";
 
-/** 我此刻眼前的人：名单里有的按我的称呼写，没起过称呼的写编号。 */
+/** 我此刻眼前的人：名单里有的按我的称呼写，没起过称呼的写未命名者。 */
 const roster = [
   { actorId: "w1", name: "温娜" },
-  { actorId: "g1", name: "#3" },
+  { actorId: "g1", name: "未命名者" },
 ];
 
 describe("describeStep", () => {
@@ -33,7 +33,7 @@ describe("describeStep", () => {
   });
 
   it("同舞台、我起过称呼与没起过称呼，各写各的", () => {
-    expect(describeStep([{ actorId: "g1" }], roster).parts).toEqual(["#3 行动"]);
+    expect(describeStep([{ actorId: "g1" }], roster).parts).toEqual(["未命名者 行动"]);
   });
 
   it("不在感知名单里：写 ??，不拿真名填空", () => {
@@ -43,7 +43,7 @@ describe("describeStep", () => {
   it("多个车道：名字并列，动词归全句", () => {
     expect(describeStep([{ actorId: "w1" }, { actorId: "x9" }, { actorId: "g1" }], roster)).toEqual(
       {
-        parts: ["温娜", "??", "#3", "行动"],
+        parts: ["温娜", "??", "未命名者", "行动"],
         hint: "按下去走他们这几步",
         idle: false,
       },

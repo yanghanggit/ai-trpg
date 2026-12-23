@@ -7,7 +7,7 @@ import { knownWorldOf } from "../../test/worldFixture";
  * 枯钟修道院（`dark-fantasy:bell-monastery`）的观看者投影；内容层在
  * `apps/server/seeds/dark-fantasy/bell-monastery.ts`。
  *
- * 无名者谁也不认识：墓园里三个人在卡面上只有编号（`#`），不是占位符。
+ * 无名者谁也不认识：墓园里三个人在卡面上只有未命名展示。
  */
 
 const game = {
@@ -71,13 +71,13 @@ const viewer = {
   equipmentSlots,
 };
 
-/** 枯钟修道院这几座舞台的定数：名字与地址。 */
+/** 枯钟修道院这几座舞台的定数：名字与序号。 */
 const STAGES = {
-  "st-graveyard": { name: "墓园", ref: "#1" },
-  "st-coffin": { name: "棺材", ref: "#2" },
-  "st-cellar": { name: "地窖", ref: "#3" },
-  "st-crematorium": { name: "焚尸房", ref: "#5" },
-  "st-gate": { name: "铁闸门", ref: "#6" },
+  "st-graveyard": { name: "墓园", stageSeq: 1, displayLabel: "墓园" },
+  "st-coffin": { name: "棺材", stageSeq: 2, displayLabel: "棺材" },
+  "st-cellar": { name: "地窖", stageSeq: 3, displayLabel: "地窖" },
+  "st-crematorium": { name: "焚尸房", stageSeq: 5, displayLabel: "焚尸房" },
+  "st-gate": { name: "铁闸门", stageSeq: 6, displayLabel: "铁闸门" },
 } as const;
 
 /** 通道表照种子的方向写：棺盖只往上通，那是「回不去」的那一条。 */
@@ -112,16 +112,24 @@ export const bellMonasteryFixtures = {
           label: "棺盖",
           description: "头顶没有被钉死的棺盖，只压着一层薄土；缝里漏下石灰和天光。",
           items: [],
-          // 墓园还没去过：门上只有编号，名字要等爬上去才有。
-          passages: [{ stageId: "st-graveyard", ref: "#1", name: null, passage: "open" as const }],
+          // 墓园还没去过：门上只有展示占位，名字要等爬上去才有。
+          passages: [
+            {
+              stageId: "st-graveyard",
+              stageSeq: 1,
+              name: null,
+              displayLabel: "未探明地点",
+              passage: "open" as const,
+            },
+          ],
         },
       ],
       actors: [
         {
           actorId: "n1",
           signatureId: "s4",
-          token: "无名者",
-          handle: "#7",
+          signatureSeq: 7,
+          unnamed: false,
           name: "无名者",
           appearance: "身上裹着半幅发黄的裹尸布，布角拖过石灰；颈上挂着半截被鼠牙啃过的断链。",
           form: "人类:高瘦，指节发白，袖口沾着棺木的灰。",
@@ -130,8 +138,16 @@ export const bellMonasteryFixtures = {
           sheet: selfSheet(viewer),
         },
       ],
-      // 只往上通墓园：坑壁陡，回不去。没爬上去过，所以只有编号。
-      exits: [{ stageId: "st-graveyard", name: null, ref: "#1", headcount: null }],
+      // 只往上通墓园：坑壁陡，回不去。没爬上去过，所以只有展示占位。
+      exits: [
+        {
+          stageId: "st-graveyard",
+          name: null,
+          stageSeq: 1,
+          displayLabel: "未探明地点",
+          headcount: null,
+        },
+      ],
       sealedExits: [],
     },
     names: [],
@@ -139,7 +155,7 @@ export const bellMonasteryFixtures = {
     knownWorld: worldOf([{ stageId: "st-coffin", headcount: 1 }]),
   },
 
-  /** 爬到墓园：三个人都不认识，只有编号。 */
+  /** 爬到墓园：三个人都不认识，只有未命名展示。 */
   graveyard: {
     game: { ...game, version: 6 },
     messageCursor: 6,
@@ -155,14 +171,30 @@ export const bellMonasteryFixtures = {
           label: "锁孔",
           description: "铁闸门上被干蜡塞住的锁孔。",
           items: [],
-          passages: [{ stageId: "st-gate", ref: "#6", name: null, passage: "open" as const }],
+          passages: [
+            {
+              stageId: "st-gate",
+              stageSeq: 6,
+              name: null,
+              displayLabel: "未探明地点",
+              passage: "open" as const,
+            },
+          ],
         },
         {
           key: "cellar-stairs",
           label: "地窖石阶",
           description: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
           items: [],
-          passages: [{ stageId: "st-cellar", ref: "#3", name: null, passage: "open" as const }],
+          passages: [
+            {
+              stageId: "st-cellar",
+              stageSeq: 3,
+              name: null,
+              displayLabel: "未探明地点",
+              passage: "open" as const,
+            },
+          ],
         },
         {
           key: "crematorium-door",
@@ -170,7 +202,13 @@ export const bellMonasteryFixtures = {
           description: "东边小屋后的一扇木门，门板被烟熏黑，门缝里飘出焦糊味。",
           items: [],
           passages: [
-            { stageId: "st-crematorium", ref: "#5", name: null, passage: "open" as const },
+            {
+              stageId: "st-crematorium",
+              stageSeq: 5,
+              name: null,
+              displayLabel: "未探明地点",
+              passage: "open" as const,
+            },
           ],
         },
         {
@@ -185,8 +223,8 @@ export const bellMonasteryFixtures = {
         {
           actorId: "n1",
           signatureId: "s4",
-          token: "无名者",
-          handle: "#7",
+          signatureSeq: 7,
+          unnamed: false,
           name: "无名者",
           appearance: "身上裹着半幅发黄的裹尸布，布角拖过石灰；颈上挂着半截被鼠牙啃过的断链。",
           form: "人类:高瘦，指节发白，袖口沾着棺木的灰。",
@@ -197,9 +235,9 @@ export const bellMonasteryFixtures = {
         {
           actorId: "o1",
           signatureId: "s1",
-          token: "#8",
-          handle: "#8",
-          name: "#8",
+          signatureSeq: 8,
+          unnamed: true,
+          name: "未命名者",
           appearance: "旧呢斗篷上沾着石灰与新土，背后斜靠一把磨亮的铁锹。",
           form: "人类:驼背的老人，兜帽压得很低，手背全是裂口。",
           self: false,
@@ -209,9 +247,9 @@ export const bellMonasteryFixtures = {
         {
           actorId: "c1",
           signatureId: "s2",
-          token: "#9",
-          handle: "#9",
-          name: "#9",
+          signatureSeq: 9,
+          unnamed: true,
+          name: "未命名者",
           appearance: "一条黑狗，肋骨顶着一层湿亮的皮，左耳缺了一角。",
           form: "野兽:黑狗，肋骨顶着一层湿亮的皮，左耳缺了一角。",
           self: false,
@@ -221,9 +259,9 @@ export const bellMonasteryFixtures = {
         {
           actorId: "b1",
           signatureId: "s3",
-          token: "#10",
-          handle: "#10",
-          name: "#10",
+          signatureSeq: 10,
+          unnamed: true,
+          name: "未命名者",
           appearance: "灰扑扑的小鼠，左后腿有点瘸，尾巴尖被咬断过。",
           form: "野兽:灰鼠，左后腿有点瘸，尾巴尖被咬断过。",
           self: false,
@@ -231,11 +269,29 @@ export const bellMonasteryFixtures = {
           sheet: sheetFixture(),
         },
       ],
-      // 三个出口都还没走过：只有编号，名字与人数都还不知道。
+      // 三个出口都还没走过：只有展示占位，名字与人数都还不知道。
       exits: [
-        { stageId: "st-cellar", name: null, ref: "#3", headcount: null },
-        { stageId: "st-crematorium", name: null, ref: "#5", headcount: null },
-        { stageId: "st-gate", name: null, ref: "#6", headcount: null },
+        {
+          stageId: "st-cellar",
+          name: null,
+          stageSeq: 3,
+          displayLabel: "未探明地点",
+          headcount: null,
+        },
+        {
+          stageId: "st-crematorium",
+          name: null,
+          stageSeq: 5,
+          displayLabel: "未探明地点",
+          headcount: null,
+        },
+        {
+          stageId: "st-gate",
+          name: null,
+          stageSeq: 6,
+          displayLabel: "未探明地点",
+          headcount: null,
+        },
       ],
       sealedExits: [],
     },

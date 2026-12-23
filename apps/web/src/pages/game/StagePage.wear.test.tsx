@@ -80,7 +80,14 @@ describe("StagePage：换装与提示", () => {
         order={orderOnMe()}
         play={{ pending: false, onStep: vi.fn() }}
         draft={draftWith({
-          move: { anchorKey: "door", stageId: "st3", anchorLabel: "店门", name: null, ref: "#6" },
+          move: {
+            anchorKey: "door",
+            stageId: "st3",
+            anchorLabel: "店门",
+            name: null,
+            stageSeq: 6,
+            displayLabel: "未探明地点",
+          },
         })}
       />,
     );
@@ -112,7 +119,7 @@ describe("StagePage：换装与提示", () => {
             {
               key: "dialogue:say",
               kind: "dialogue",
-              dialogue: { kind: "say", target: "#2", message: "别上楼" },
+              dialogue: { kind: "say", targetSignatureSeq: 2, message: "别上楼" },
             },
           ],
         }}

@@ -5,7 +5,7 @@ import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { describeError, GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
-import { findTextLeaks, NAME_MARKER_PATTERN } from "../../kernel/addressing";
+import { findTextLeaks } from "../../kernel/addressing";
 import { agentAffixes } from "../../kernel/affixes";
 import { MAX_AFFIX_WITNESSES } from "../../kernel/limits";
 import type { AffixFollowUp, AffixTargetOutcome } from "../../kernel/types";
@@ -210,17 +210,11 @@ async function evaluateAffix(
               `${AFFIX_TOOL_NAMES.recordWitness} 的 template 含未知占位符`,
             );
           }
-          if (NAME_MARKER_PATTERN.test(template)) {
-            throw new GameError(
-              "invalid_action",
-              `${AFFIX_TOOL_NAMES.recordWitness} 的 template 不能包含 # 标记`,
-            );
-          }
           const leaks = findTextLeaks(template, targetNames);
           if (leaks.length > 0) {
             throw new GameError(
               "invalid_action",
-              `template 不能包含名字或编号: ${leaks.map((leak) => leak.token).join("、")}`,
+              `template 不能包含名字: ${leaks.map((leak) => leak.token).join("、")}`,
             );
           }
           if (

@@ -21,4 +21,4 @@
 
 例句由内容层随内容包提供，按 actor key 绑定并随内容版本同步。
 
-→ 参见：[Seed 内容编写原则](seed-authoring.md)、[个人知识库](personal-knowledge.md)、[Actor 记忆](actor-actions-memory.md)、[世界知识检索](rag.md)
+→ 参见：[Seed 内容编写原则](seed-authoring.md)、[个人知识库](personal-knowledge.md)、[Actor 行动与记忆](actor-actions-memory.md)、[世界知识检索](rag.md)

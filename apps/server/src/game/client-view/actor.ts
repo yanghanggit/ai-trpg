@@ -11,7 +11,13 @@ import {
   visitedStageIds,
 } from "../actor-state";
 import { getGameStateSlice } from "../game-state";
-import { addressLookupFor, handleOf, nameOf } from "../kernel/addressing";
+import {
+  addressLookupFor,
+  nameOf,
+  signatureSeqOf,
+  stageSeqOf,
+  UNNAMED_STAGE_LABEL,
+} from "../kernel/addressing";
 import {
   effectAppearsInAppearance,
   STATUS_EFFECT_OP_LABELS,
@@ -38,13 +44,7 @@ import type {
 } from "./types";
 import { knownWorldOfActor } from "./world";
 
-/**
- * 一个 actor 看到的世界面：他自己的舞台、名单、出口、记忆日志。
- *
- * 公共事件流的文本在写入时就已经带名字，无法可靠地事后脱敏；所以观看者视角直接
- * 读该 actor 的记忆——它本来就是为了这个观察者渲染的。这里只负责把记忆、舞台与
- * 引用整理成稳定形状，不做新的过滤规则。
- */
+/** actor 看到的世界面：舞台、名单、出口与记忆日志；日志直接读已按该观察者渲染的 memory。 */
 export async function getActorView(
   db: Database,
   gameRef: string,
@@ -61,8 +61,8 @@ export async function getActorView(
     return {
       actorId: candidate.id,
       signatureId: candidate.signature.id,
-      token: entry.token,
-      handle: handleOf(candidate.signature.seq),
+      signatureSeq: signatureSeqOf(candidate.signature.seq),
+      unnamed: entry.unnamedOrAmbiguous,
       name: nameOf(entry),
       appearance: entry.appearance,
       form: candidate.signature.form,
@@ -80,7 +80,7 @@ export async function getActorView(
 
   const visited = visitedStageIds(state, actor.id);
 
-  /** 认得的人：身份锚在签名上，所以拿签名 id 反查当前编号与形态。 */
+  /** 认得的人：身份锚在签名上，所以拿签名 id 反查当前序号与形态。 */
   const names: ViewerName[] = state.signatureNames
     .filter((row) => row.observerActorId === actor.id)
     .flatMap((row) => {
@@ -95,7 +95,7 @@ export async function getActorView(
       return [
         {
           name: row.name,
-          token: handleOf(subject.actor.signature.seq),
+          signatureSeq: signatureSeqOf(subject.actor.signature.seq),
           form: subject.actor.signature.form,
           source: row.source,
           learnedAt: learnedStage?.name ?? null,
@@ -129,13 +129,15 @@ export async function getActorView(
         ),
       ),
       actors,
-      // 没去过的出口只有编号：名字与人数都是「去过之后才知道」的东西。
+      // 没去过的出口只有展示占位：名字与人数要走进去才知道。
       exits: adjacentStages(state, stage.id).map((exit) => {
         const known = visited.has(exit.id);
+        const name = known ? exit.name : null;
         return {
           stageId: exit.id,
-          name: known ? exit.name : null,
-          ref: handleOf(exit.seq),
+          stageSeq: stageSeqOf(exit.seq),
+          name,
+          displayLabel: name ?? UNNAMED_STAGE_LABEL,
           headcount: known ? headcountOf(exit.id) : null,
         };
       }),

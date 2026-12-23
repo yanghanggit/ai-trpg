@@ -58,16 +58,22 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     expect(here?.name).toBe("墓园");
     expect(here?.visited).toBe(true);
     expect(here?.headcount).toBe(view.stage?.actors.length);
-    // 三个出口都没去过：投影只给编号，名字与人数都还是空的。
+    // 三个出口都没去过：投影只给展示占位与舞台序号，名字与人数都还是空的。
     expect(view.stage?.exits.map((exit) => exit.name)).toEqual([null, null, null]);
-    expect(view.stage?.exits.every((exit) => /^#\d+$/.test(exit.ref))).toBe(true);
+    expect(view.stage?.exits.every((exit) => Number.isInteger(exit.stageSeq))).toBe(true);
+    expect(view.stage?.exits.every((exit) => exit.displayLabel === "未探明地点")).toBe(true);
     expect(view.stage?.exits.every((exit) => exit.headcount === null)).toBe(true);
     // 锚点身上的联通点也一样：是门写得出来，通向哪的名字要走过才有。
     const stairs = view.stage?.anchors.find((anchor) => anchor.key === "cellar-stairs");
     expect(stairs?.passages).toHaveLength(1);
-    expect(stairs?.passages[0]).toMatchObject({ ref: "#4", name: null, passage: "open" });
+    expect(stairs?.passages[0]).toMatchObject({
+      stageSeq: expect.any(Number),
+      name: null,
+      displayLabel: "未探明地点",
+      passage: "open",
+    });
     // 已知世界是「站在去过的地方看出去」的那一块：墓园 + 三扇门后头。
-    // 门后头还没去过：只有地址，没有名字，也没有人数。
+    // 门后头还没去过：只有展示占位，没有名字，也没有人数。
     expect(
       view.knownWorld.places.map((place) => [place.stageId === view.stage?.id, place.name]),
     ).toEqual([
@@ -76,8 +82,9 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
       [false, null],
       [false, null],
     ]);
-    // 地址永远在：没去过的地方，界面上能写的就只有它。
-    expect(view.knownWorld.places.every((place) => /^#\d+$/.test(place.ref))).toBe(true);
+    // 舞台序号与展示占位永远在：没去过的地方，界面上能写的就只有它。
+    expect(view.knownWorld.places.every((place) => Number.isInteger(place.stageSeq))).toBe(true);
+    expect(view.knownWorld.places.every((place) => place.displayLabel.length > 0)).toBe(true);
     // 通路按方向给，只在站在那一头时才看得见：这三条都是从墓园看出去的。
     expect(view.knownWorld.passages.every((passage) => passage.from === view.stage?.id)).toBe(true);
     // 锚点是公共标签，不走观察者遮蔽。
@@ -97,9 +104,9 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     expect(self?.actorId).toBe(view.viewer.actorId);
     // 称呼与外观分开：标题用 name，整段外观留在 appearance 里。
     expect(self?.name).toBe("小狗“煤渣”");
-    expect(self?.token).toBe("小狗“煤渣”");
+    expect(self?.signatureSeq).toEqual(expect.any(Number));
 
-    const odric = view.stage?.actors.find((actor) => actor.token === "奥德里克");
+    const odric = view.stage?.actors.find((actor) => actor.name === "奥德里克");
     expect(odric?.name).toBe("奥德里克");
     expect(odric?.appearance.length).toBeGreaterThan(0);
 
@@ -135,10 +142,10 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     expect(keeper.viewer.items.length).toBeGreaterThan(0);
     expect(keeper.viewer.items[0]?.kindLabel.length).toBeGreaterThan(0);
 
-    // 不认识的：名字退回编号，外观照样给（外观里能认出裹尸布，名字却不知道）。
+    // 不认识的：展示退回未命名者，外观照样给。
     const stranger = view.stage?.actors.find((actor) => actor.appearance.includes("裹尸布"));
-    expect(stranger?.token).toMatch(/^#\d+$/);
-    expect(stranger?.name).toMatch(/^#\d+$/);
+    expect(stranger?.signatureSeq).toEqual(expect.any(Number));
+    expect(stranger?.name).toBe("未命名者");
     expect(JSON.stringify(view.stage?.actors)).not.toContain("无名者");
 
     const perceived = await getActorLog(handle.db, created.game.slug, "小狗“煤渣”");
@@ -146,13 +153,13 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     const log = perceived.entries.map((entry) => entry.content).join("\n");
     expect(log).toContain("裹尸布");
     expect(log).not.toContain("无名者");
-    // 行动反馈与观察也走世界面：不会出现系统引用标记。
+    // 行动反馈与观察也走世界面：`#` 只是普通文本，不再被拦截或改写。
     expect(log).not.toContain("舞台.");
-    // 认得的人：称呼、签名编号与形态都给出来，身份锚在签名上。
+    // 认得的人：称呼、签名序号与形态都给出来，身份锚在签名上。
     expect(view.names).toEqual([
       {
         name: "奥德里克",
-        token: expect.stringMatching(/^#\d+$/),
+        signatureSeq: expect.any(Number),
         form: expect.stringContaining("人类"),
         source: "content",
         learnedAt: null,

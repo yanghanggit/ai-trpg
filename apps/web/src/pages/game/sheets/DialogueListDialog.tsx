@@ -71,7 +71,7 @@ function DialogueCard({
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({
     id: dialogueCardDragId(dialogue.kind),
     data: {
-      dialogue: { from: dialogue.target, kind: dialogue.kind },
+      dialogue: { from: dialogue.targetSignatureSeq, kind: dialogue.kind },
       face: { kind: label, text },
     },
     disabled: blocked,

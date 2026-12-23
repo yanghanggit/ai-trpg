@@ -44,7 +44,7 @@ describe("事件正文里的结构化名字", () => {
     });
 
     const player = presentEvent(say, innContext, "player");
-    expect(nameSegments(contentSegmentsOf(player))).toEqual(["#3", "无名旅人"]);
+    expect(nameSegments(contentSegmentsOf(player))).toEqual(["未命名者", "无名旅人"]);
 
     const full = presentEvent(say, innContext, "full");
     expect(nameSegments(contentSegmentsOf(full))).toEqual(["戈特", "无名旅人"]);
@@ -81,9 +81,9 @@ describe("事件正文里的结构化名字", () => {
     });
 
     expect(nameSegments(contentSegmentsOf(presentEvent(combat, innContext, "player")))).toEqual([
-      "#3",
-      "#2",
-      "#2",
+      "未命名者",
+      "未命名者",
+      "未命名者",
     ]);
   });
 

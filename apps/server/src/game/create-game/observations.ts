@@ -1,6 +1,11 @@
 import { resolveAppearance } from "../agents/appearance/form";
 import { GameError } from "../errors";
-import { type AddressSubject, makeAddressLookup, refOf } from "../kernel/addressing";
+import {
+  type AddressSubject,
+  makeAddressLookup,
+  refOf,
+  signatureSeqOf,
+} from "../kernel/addressing";
 import {
   appendMemoryMessages,
   buildActorOpeningObservation,
@@ -12,13 +17,9 @@ import type { World } from "../world-definition";
 import type { OpeningActorRef } from "./types";
 
 /**
- * 开局观察：第 0 刻「你在哪个舞台、同舞台有谁」，写进每个 actor 自己的记忆。
+ * 开局观察：第 0 刻的所在与同舞台名单，写进每个 actor 自己的记忆。
  *
- * system prompt 与开局简报是内容层写给角色的意图，不含当前状态；这条观察补上开局那一刻
- * 的处境，所以只凭记忆的探针也能回答「你在哪、旁边有谁」。名单走签名称呼：有称呼就写
- * 称呼，没有就写 `#编号` 加外观，与回合输入同一套地址；它不替角色认出谁。
- *
- * 它在称呼与起始到访之后写入，时刻固定为 0：排在两条开局消息之后就位，但不跟着「现在」漂。
+ * 名单按观察者称呼渲染：有称呼写称呼，没有写未命名者与外观。
  */
 export async function bindOpeningObservations(
   tx: Executor,
@@ -47,7 +48,7 @@ export async function bindOpeningObservations(
         other.key !== actor.key && other.stageKey === actor.stageKey && other.concealed !== true,
     );
 
-    // 名单只投影同舞台的人；称呼按观察者自己的绑定，其余一律退回开局编号。
+    // 称呼按观察者自己的绑定；其余退回未命名者。
     const subjects = new Map<string, AddressSubject>();
     const listed: OpeningActorRef[] = [];
     for (const other of others) {
@@ -57,7 +58,7 @@ export async function bindOpeningObservations(
       }
       subjects.set(otherRef.actorId, {
         signatureId: otherRef.signatureId,
-        signatureSeq: otherRef.signatureSeq,
+        signatureSeq: signatureSeqOf(otherRef.signatureSeq),
         appearance: resolveAppearance(other.signature),
       });
       listed.push(otherRef);

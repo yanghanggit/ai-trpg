@@ -824,9 +824,9 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
       const tool = capture.tools.find((tool) => tool.function.name === toolName);
       const enumValues = (tool?.function.parameters as { properties?: Record<string, unknown> })
         ?.properties;
-      const targetName = enumValues?.targetActorHandle as { enum?: string[] } | undefined;
+      const targetName = enumValues?.targetSignatureSeq as { enum?: number[] } | undefined;
       expect(targetName?.enum?.length).toBeGreaterThan(0);
-      expect(targetName?.enum?.every((handle) => /^(\S+|#\d+)$/.test(handle))).toBe(true);
+      expect(targetName?.enum?.every((seq) => Number.isInteger(seq))).toBe(true);
     }
     // 观察文本只有一个「可作用对象」，且包含尸体。
     expect(capture.input).toContain("## 可作用对象");

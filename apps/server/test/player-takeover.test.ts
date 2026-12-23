@@ -131,15 +131,17 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
       world: ALL_GATE_WORLD,
     });
     await takeActorControl(handle.db, game.game.slug, "守烬人");
+    const state0 = await getGameState(handle.db, game.game.slug);
 
     const moved = await playerTurn(handle.db, game.game.slug, "守烬人", {
       kind: "move",
       to: "断钟中殿",
     });
     expect(moved.ok).toBe(true);
+    const targetStage = state0.world.stages.find((stage) => stage.name === "断钟中殿");
     expect(moved.plan?.actions[0]).toMatchObject({
       kind: "move",
-      targetStageName: "断钟中殿",
+      targetStageSeq: targetStage?.seq,
     });
 
     const state = await getGameState(handle.db, game.game.slug);
@@ -165,7 +167,7 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
     expect(attacked.ok).toBe(true);
     expect(attacked.plan?.actions[0]).toMatchObject({
       kind: "strike",
-      targetActorHandle: "提灯修士",
+      targetSignatureSeq: expect.any(Number),
     });
 
     const state = await getGameState(handle.db, game.game.slug);

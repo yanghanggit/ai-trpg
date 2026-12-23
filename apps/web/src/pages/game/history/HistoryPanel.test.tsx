@@ -129,11 +129,11 @@ describe("记录面板", () => {
     expect(scroll).not.toHaveBeenCalled();
   });
 
-  it("正文按观看者认知显示：没认出的真名换成编号，称呼优先", () => {
+  it("正文按观看者认知显示：没认出的真名换成未命名者，称呼优先", () => {
     const scroll = spyScroll();
     const view = renderPanel([gottSaid], { context: innContext });
 
-    expect(document.querySelector(".entries > li")).toHaveTextContent("#3对无名旅人说");
+    expect(document.querySelector(".entries > li")).toHaveTextContent("未命名者对无名旅人说");
     expect(document.querySelector(".entries > li")).not.toHaveTextContent("戈特");
 
     const namedContext = buildEventContext(
@@ -193,7 +193,7 @@ describe("记录面板", () => {
         revealStageNames
       />,
     );
-    expect(row()).toHaveTextContent("#3从炉厅走进了灶房。");
+    expect(row()).toHaveTextContent("未命名者从炉厅走进了灶房。");
     expect(row()).not.toHaveTextContent("戈特");
   });
 

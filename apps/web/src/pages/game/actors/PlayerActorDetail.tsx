@@ -82,7 +82,7 @@ export default function PlayerActorDetail({
         sheet={view.viewer}
         // 自己的效果全画：没进外观的那些，同样是发生在自己身上的事。
         effects={view.viewer.statusEffects}
-        token={self?.token ?? null}
+        signatureSeq={self?.signatureSeq ?? null}
         form={self?.form ?? null}
         appearance={view.viewer.appearance}
         worn={{

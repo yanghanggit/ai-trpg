@@ -13,10 +13,7 @@ description: 编写或修改 docs/ 下的引擎文档时使用。规则所有者
 
 ## 收尾自检
 
-`node .pi/skills/docs-writing/scripts/check-docs.mjs`，检查项见脚本头部注释；它判不了的留给「写作约束」。查不出的两条：
-
-- 同篇内部指引写「见「某小节」」，不套 `→ 参见：[…](…)`——那是跨文档格式。
-- 逐段过写作约束 2 与 4 的两问。
+`node .pi/skills/docs-writing/scripts/check-docs.mjs`，检查项见脚本头部注释；脚本判不了的留给「写作约束」——逐段过内容 2 与 4 的两问。
 
 ## 验证
 

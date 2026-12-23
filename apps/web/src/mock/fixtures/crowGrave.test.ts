@@ -7,7 +7,7 @@ describe("鸦葬岗 fixture", () => {
 
   it("开局在鸦葬岗：卡面上只有两个人，隐匿的薇拉不在名单里", () => {
     expect(graveyard.stage.name).toBe("鸦葬岗");
-    expect(graveyard.stage.actors.map((actor) => actor.name)).toEqual(["拾骨人伊莱", "#2"]);
+    expect(graveyard.stage.actors.map((actor) => actor.name)).toEqual(["拾骨人伊莱", "未命名者"]);
     expect(crowGraveHistory.graveyard.map((entry) => entry.content).join()).toContain("鸦猎薇拉");
   });
 
@@ -27,9 +27,9 @@ describe("鸦葬岗 fixture", () => {
     expect(cart?.items.map((item) => item.name)).toEqual(["窖钉"]);
   });
 
-  it("谁都不认识：名字表是空的，卡面上只有编号", () => {
+  it("谁都不认识：名字表是空的，卡面上是未命名者", () => {
     expect(graveyard.names).toEqual([]);
-    expect(graveyard.stage.actors.find((actor) => actor.self)?.token).toBe("拾骨人伊莱");
+    expect(graveyard.stage.actors.find((actor) => actor.self)?.signatureSeq).toBe(1);
   });
 
   it("塔门开了之后：只剩自己，回得去鸦葬岗，走过的两座都在地图上", () => {
@@ -53,7 +53,7 @@ describe("鸦葬岗 fixture", () => {
     expect(cellar.stage.name).toBe("封尸窖");
     expect(cellar.stage.actors.map((actor) => [actor.name, actor.alive])).toEqual([
       ["拾骨人伊莱", true],
-      ["#2", false],
+      ["未命名者", false],
     ]);
     expect(cellar.stage.anchors.map((anchor) => anchor.label)).toEqual([
       "小棺",

@@ -44,15 +44,15 @@ export type StagePageProps = {
   planAnnounce?: (message: string | null) => void;
   /** 对话草稿的四条路：落一条、撤一条、整摞换目标、整摞撤回。 */
   dialogues?: StageDialogues;
-  /** 直接记下或覆盖一个人的称呼；`target` 是地址，不是名字。 */
-  addIdentity?: (target: string, name: string) => void;
+  /** 直接记下或覆盖一个人的称呼；目标是签名序号。 */
+  addIdentity?: (targetSignatureSeq: number, name: string) => void;
   /** 清掉这一回合还没交出去的草稿（移动、拾取、宣告与对话）。「复位」用它。 */
   discardDraft?: () => void;
   /** 全舞台名单（`stage-map`）；不传就只显示称呼。 */
   roster?: readonly StageRoster[];
   /** 用名单里的真名替换称呼。 */
   revealNames?: boolean;
-  /** 用名单里的真名替换没去过的舞台编号。 */
+  /** 用名单里的真名替换没去过的舞台展示占位。 */
   revealStageNames?: boolean;
   /** NPC 的角色详情按主角的粒度画读数。 */
   npcFullInfo?: boolean;
@@ -79,13 +79,13 @@ export type StagePlay = { pending: boolean; onStep: () => void };
 /**
  * 说话与耳语各一格：落到人身上写一条，写什么在面板里。
  *
- * `target` 一律是那个人的地址（`token`）；整摞按「挂在谁身上」动手。
+ * 每条都按 `targetSignatureSeq` 挂在目标身上。
  */
 export type StageDialogues = {
   plan: (dialogue: DraftDialogue) => void;
   unplan: (kind: DialogueKind) => void;
-  retarget: (from: string, to: string) => void;
-  unplanAt: (target: string) => void;
+  retarget: (from: number, to: number) => void;
+  unplanAt: (targetSignatureSeq: number) => void;
 };
 
 /** 换装草稿：每次点击只改服务器草稿并返回预览；确认时与普通回合一起交出去。 */

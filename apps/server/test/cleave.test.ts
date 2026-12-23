@@ -8,6 +8,7 @@ import {
   settleActorPlan,
 } from "../src/game";
 import { formatForm } from "../src/game/agents/appearance/form";
+import { type SignatureSeq, signatureSeqOf } from "../src/game/kernel/addressing";
 import type { World } from "../src/game/world-definition";
 import { settleAfterCommit } from "../src/game-ops";
 import { DEVELOPER_USER } from "../src/identity";
@@ -141,9 +142,22 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
     await handle.pool.end();
   });
 
-  const cleavePlan = (...targetActorHandles: string[]): ActorPlan => ({
-    actions: [{ kind: "cleave", targetActorHandles }],
+  const cleavePlan = (...targetSignatureSeqs: SignatureSeq[]): ActorPlan => ({
+    actions: [{ kind: "cleave", targetSignatureSeqs }],
   });
+
+  const seqOf = (
+    state: {
+      world: {
+        stages: readonly { actors: readonly { name: string; signature: { seq: number } }[] }[];
+      };
+    },
+    name: string,
+  ) =>
+    signatureSeqOf(
+      state.world.stages.flatMap((stage) => stage.actors).find((actor) => actor.name === name)
+        ?.signature.seq ?? 0,
+    );
 
   const startGame = async (world: World, name: string) => {
     const created = await createGameWithoutSeat(handle.db, {
@@ -198,7 +212,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
       handle.db,
       created.game.id,
       keeperId,
-      cleavePlan("提灯修士", "缄默抄经人"),
+      cleavePlan(seqOf(created, "提灯修士"), seqOf(created, "缄默抄经人")),
       true,
     );
     expect(result.ok).toBe(true);
@@ -234,7 +248,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
       handle.db,
       created.game.id,
       keeperId,
-      cleavePlan("提灯修士", "缄默抄经人"),
+      cleavePlan(seqOf(created, "提灯修士"), seqOf(created, "缄默抄经人")),
       true,
     );
     expect(result.ok).toBe(true);
@@ -275,7 +289,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
       handle.db,
       created.game.id,
       keeperId,
-      cleavePlan("提灯修士", "缄默抄经人"),
+      cleavePlan(seqOf(created, "提灯修士"), seqOf(created, "缄默抄经人")),
       true,
     );
     expect(result.ok).toBe(true);
@@ -293,7 +307,11 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
       handle.db,
       created.game.id,
       keeperId,
-      cleavePlan("提灯修士", "缄默抄经人", "执灯人"),
+      cleavePlan(
+        seqOf(created, "提灯修士"),
+        seqOf(created, "缄默抄经人"),
+        seqOf(created, "执灯人"),
+      ),
       true,
     );
     expect(result.ok).toBe(false);
@@ -312,7 +330,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
       handle.db,
       created.game.id,
       keeperId,
-      cleavePlan("提灯修士", "提灯修士"),
+      cleavePlan(seqOf(created, "提灯修士"), seqOf(created, "提灯修士")),
       true,
     );
     expect(result.ok).toBe(false);
@@ -327,7 +345,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
       handle.db,
       created.game.id,
       keeperId,
-      cleavePlan("提灯修士"),
+      cleavePlan(seqOf(created, "提灯修士")),
       true,
     );
     expect(result.ok).toBe(false);
@@ -384,7 +402,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
         handle.db,
         created.game.id,
         keeperId,
-        cleavePlan("缄默抄经人"),
+        cleavePlan(seqOf(created, "缄默抄经人")),
         true,
       );
       expect(result.ok).toBe(true);

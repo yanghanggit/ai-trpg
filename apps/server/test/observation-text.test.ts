@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AddressLookup } from "../src/game/kernel/addressing";
+import { type AddressLookup, signatureSeqOf } from "../src/game/kernel/addressing";
 import {
   type CommunicationObservation,
   type DamageObservation,
@@ -25,12 +25,29 @@ const withAppearances = (body: string, ...lines: string[]) => `${body}\n\n${line
 /** 测试里假定观察者知道双方名字；未知名字的分支由 observation-text 的专门用例覆盖。 */
 const ADDRESS: AddressLookup = (actorId) => {
   if (actorId === ACTOR.id) {
-    return { token: "守烬人", appearance: "披着旧斗篷。", isSelf: false };
+    return {
+      signatureSeq: signatureSeqOf(1),
+      name: "守烬人",
+      appearance: "披着旧斗篷。",
+      isSelf: false,
+      unnamedOrAmbiguous: false,
+    };
   }
   if (actorId === OTHER.id) {
-    return { token: "提灯修士", appearance: "灰袍下摆浸着泥水。", isSelf: false };
+    return {
+      signatureSeq: signatureSeqOf(2),
+      name: "提灯修士",
+      appearance: "灰袍下摆浸着泥水。",
+      isSelf: false,
+      unnamedOrAmbiguous: false,
+    };
   }
-  return { token: "", appearance: "", isSelf: false };
+  return {
+    signatureSeq: null,
+    appearance: "",
+    isSelf: false,
+    unnamedOrAmbiguous: true,
+  };
 };
 
 const renderDamage = (
@@ -83,16 +100,27 @@ describe("damageActionText", () => {
 /** 观察者不认识攻击者：句子只留指代，外观单独一行。 */
 const UNKNOWN_ATTACKER: AddressLookup = (actorId) =>
   actorId === ACTOR.id
-    ? { token: "#1", appearance: "披着旧斗篷。", isSelf: false }
-    : { token: "提灯修士", appearance: "灰袍下摆浸着泥水。", isSelf: false };
+    ? {
+        signatureSeq: signatureSeqOf(1),
+        appearance: "披着旧斗篷。",
+        isSelf: false,
+        unnamedOrAmbiguous: true,
+      }
+    : {
+        signatureSeq: signatureSeqOf(2),
+        name: "提灯修士",
+        appearance: "灰袍下摆浸着泥水。",
+        isSelf: false,
+        unnamedOrAmbiguous: false,
+      };
 
 describe("damage observations", () => {
   it("未知名字时不把外观当名字，外观另起一行", () => {
     const content = renderDamageRaw(STAGE, damage(), "actor-3", UNKNOWN_ATTACKER).content;
     expect(content).toBe(
       withAppearances(
-        "# 战斗\n#1对提灯修士挥击，造成3点伤害。",
-        "#1 外观：披着旧斗篷。",
+        "# 战斗\n未命名者对提灯修士挥击，造成3点伤害。",
+        "未命名者 外观：披着旧斗篷。",
         OTHER_APPEARANCE,
       ),
     );
@@ -100,8 +128,8 @@ describe("damage observations", () => {
 
     // 受害者视角同理：只标注攻击者的外观。
     const victim = renderDamageRaw(STAGE, damage(), TARGET.id, UNKNOWN_ATTACKER).content;
-    expect(victim).toContain("#1对你挥击");
-    expect(victim).toContain("#1 外观：披着旧斗篷。");
+    expect(victim).toContain("未命名者对你挥击");
+    expect(victim).toContain("未命名者 外观：披着旧斗篷。");
   });
 
   it("只有受害者视角带剩余生命", () => {

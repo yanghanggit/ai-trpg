@@ -208,7 +208,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
             {
               id: expect.any(String),
               name: expect.any(String),
-              handle: expect.stringMatching(/^#\d+$/),
+              signatureSeq: expect.any(Number),
               concealed: expect.any(Boolean),
             },
           ]),
@@ -399,7 +399,11 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(named.statusCode).toBe(200);
     expect(named.json()).toMatchObject({
       identities: [
-        { handle: expect.stringMatching(/^#\d+$/), name: "老板娘", text: expect.any(String) },
+        {
+          targetSignatureSeq: expect.any(Number),
+          name: "老板娘",
+          text: expect.any(String),
+        },
       ],
       version: before.game.version + 1,
     });

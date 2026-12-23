@@ -81,18 +81,20 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
   it("目标是观察者称呼，不是真名", async () => {
     const slug = await newGame("动作清单·称呼", BROKEN_BRIDGE_INN_WORLD);
 
-    // 旅人开局谁都不认识：两个目标只能是编号，不带任何称呼。
+    // 旅人开局谁都不认识：目标给结构化序号，称呼回落为未命名者。
     const asTraveler = await readActorActions(handle.db, slug);
     const say = asTraveler.actions.find((action) => action.kind === "say");
     expect(say?.targets).toHaveLength(2);
     for (const target of say?.targets ?? []) {
-      expect(target).toMatch(/^#\d+$/);
+      expect(Number.isInteger(target.signatureSeq)).toBe(true);
+      expect(target.label).toBe("未命名者");
     }
 
-    // 换一个观察者：同两个人，认得的就写称呼，但不带一个真名。
+    // 换一个观察者：同两个人，签名序号不变，展示称呼按观察者认知渲染。
     const asWenna = await readActorActions(handle.db, slug, "温娜");
     const herSay = asWenna.actions.find((action) => action.kind === "say");
-    expect(herSay?.targets).toEqual(["戈特", "披斗篷的"]);
+    expect(herSay?.targets?.map((target) => target.label)).toEqual(["戈特", "披斗篷的"]);
+    expect(herSay?.targets?.every((target) => Number.isInteger(target.signatureSeq))).toBe(true);
     expect(JSON.stringify(asWenna.actions)).not.toContain("无名旅人");
   });
 

@@ -2,8 +2,7 @@ import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import type { ActorTurnContext } from "../agents/actor-turn/context";
 import { GameError } from "../errors";
-import type { AddressLookup } from "../kernel/addressing";
-import { assertNoSystemReference } from "../kernel/addressing";
+import type { AddressLookup, SignatureSeq } from "../kernel/addressing";
 import { agentAffixes } from "../kernel/affixes";
 import type {
   ActionKind,
@@ -60,7 +59,7 @@ export type ResolveContext = {
   /** 解析期此刻的舞台：位移动作会把它改成目标舞台。 */
   stage: StageRow;
   /** 把引用解析成本舞台内可见角色。 */
-  visible: (ref: string) => Promise<ActorRow>;
+  visible: (seq: SignatureSeq) => Promise<ActorRow>;
 };
 
 /** 落账期共享的写入上下文；具体动作只取自己需要的部分。 */
@@ -149,7 +148,7 @@ export const ACTOR_ACTIONS = {
         context.stage,
         context.actorRow.actor.id,
         action,
-        await context.visible(action.targetActorHandle),
+        await context.visible(action.targetSignatureSeq),
       ),
     reveals: () => true,
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "say" }>>(async (context, resolved) =>
@@ -172,7 +171,7 @@ export const ACTOR_ACTIONS = {
         context.stage,
         context.actorRow.actor.id,
         action,
-        await context.visible(action.targetActorHandle),
+        await context.visible(action.targetSignatureSeq),
       ),
     reveals: () => true,
     revealEvent: true,
@@ -191,10 +190,7 @@ export const ACTOR_ACTIONS = {
     // 无目标公开说话：舞台可以据此仲裁（例如“芝麻开门”），所以默认需要舞台回合。
     buildTool: () => buildAnnounceTool(),
     parse: parseAnnounce,
-    resolve: async (context, action) => {
-      assertNoSystemReference(action.message);
-      return { kind: "announce", action, stage: context.stage };
-    },
+    resolve: async (context, action) => ({ kind: "announce", action, stage: context.stage }),
     reveals: () => true,
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "announce" }>>(async (context, resolved) =>
       applyAnnounce(context.executor, context.gameId, context.actorRow, resolved, context.trace),
@@ -298,7 +294,7 @@ export const ACTOR_ACTIONS = {
         context.stage,
         context.actorRow,
         action,
-        await context.visible(action.targetActorHandle),
+        await context.visible(action.targetSignatureSeq),
       ),
     reveals: () => true,
     apply: async (context, resolved) =>
@@ -325,8 +321,8 @@ export const ACTOR_ACTIONS = {
     resolve: async (context, action) => {
       // 目标逐个解析：每个目标都在当前舞台，且不受本回合位移影响。
       const targets: ActorRow[] = [];
-      for (const handle of action.targetActorHandles) {
-        targets.push(await context.visible(handle));
+      for (const seq of action.targetSignatureSeqs) {
+        targets.push(await context.visible(seq));
       }
       return resolveCleave(context.executor, context.stage, context.actorRow, action, targets);
     },
@@ -360,7 +356,7 @@ export const ACTOR_ACTIONS = {
         context.stage,
         context.actorRow,
         action,
-        await context.visible(action.targetActorHandle),
+        await context.visible(action.targetSignatureSeq),
       ),
     reveals: () => true,
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "brawl" }>>(
@@ -390,7 +386,7 @@ export const ACTOR_ACTIONS = {
         context.stage,
         context.actorRow,
         action,
-        await context.visible(action.targetActorHandle),
+        await context.visible(action.targetSignatureSeq),
       ),
     reveals: () => true,
     revealEvent: true,
@@ -415,7 +411,7 @@ export const ACTOR_ACTIONS = {
         context.stage,
         context.actorRow,
         action,
-        await context.visible(action.targetActorHandle),
+        await context.visible(action.targetSignatureSeq),
       ),
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "inspect" }>>(async (context, resolved) =>
       applyInspect(
@@ -438,7 +434,7 @@ export const ACTOR_ACTIONS = {
         context.stage,
         context.actorRow.actor.id,
         action,
-        await context.visible(action.targetActorHandle),
+        await context.visible(action.targetSignatureSeq),
       ),
     reveals: () => true,
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "loot" }>>(async (context, resolved) =>
@@ -462,7 +458,7 @@ export const ACTOR_ACTIONS = {
         context.stage,
         context.actorRow.actor.id,
         action,
-        await context.visible(action.targetActorHandle),
+        await context.visible(action.targetSignatureSeq),
       ),
     reveals: () => true,
     apply: (context, resolved) =>
@@ -500,8 +496,8 @@ export const ACTOR_ACTIONS = {
     parse: parseUse,
     resolve: async (context, action) => {
       // 目标可选：不点名角色就是对当前舞台本身使用。
-      const target = action.targetActorHandle
-        ? await context.visible(action.targetActorHandle)
+      const target = action.targetSignatureSeq
+        ? await context.visible(action.targetSignatureSeq)
         : undefined;
       return resolveUse(context.executor, context.stage, context.actorRow, action, target);
     },

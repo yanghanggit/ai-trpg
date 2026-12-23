@@ -158,8 +158,8 @@ export function useSeatDrag({
   /** 说话与耳语：手牌上那张落到人身上写一条；草稿拖起来换目标 / 撤回。 */
   dialogue: {
     blocked: boolean;
-    onPlan: (kind: DialogueKind, token: string) => void;
-    onRetarget: (drag: DialogueDrag, to: string) => void;
+    onPlan: (kind: DialogueKind, signatureSeq: number) => void;
+    onRetarget: (drag: DialogueDrag, to: number) => void;
     onWithdraw: (drag: DialogueDrag) => void;
   };
   /** 盖牌拖下来：落在别的道具上改拾，落在别处撤回。 */

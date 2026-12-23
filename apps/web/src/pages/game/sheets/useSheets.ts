@@ -48,7 +48,7 @@ export type Sheet =
   // 写桌上那一句：只有桌上那张牌开这一层（手牌上那张是只读详情）。
   | { kind: "announce" }
   // 某个人身上的对话草稿：一条就直接写，多了先看名单（名单再往上叠一层）。
-  | { kind: "dialogues"; target: string }
+  | { kind: "dialogues"; target: number }
   // 写其中一句：按 `kind` 重读，不留快照。
   | { kind: "dialogue"; dialogueKind: DialogueKind }
   // 改名：从角色面板点进来，把这个人记成什么。

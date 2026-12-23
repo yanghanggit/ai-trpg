@@ -1,20 +1,12 @@
 import { visitedStagesForActor } from "../actor-state";
-import { handleOf } from "../kernel/addressing";
+import { stageSeqOf, UNNAMED_STAGE_LABEL } from "../kernel/addressing";
 import type { GameStateSlice } from "../kernel/types";
 import { buildEdgeIndex } from "../stage-state";
 import type { ViewerKnownWorld, ViewerPassage, ViewerPlace } from "./types";
 
 /**
- * 一个角色知道的那部分世界：地图画的就是这一份。
- *
- * 已知的地方只有两类来源：他到过的舞台，与站在到过的舞台上看见的门后。前者给名字、
- * 给此刻的人数；后者只有地址——没去过就既没名字也不知道那边有几个人。
- *
- * 通路按方向给，并且只收「从他去过的那一头看过去」的那些：站在哪儿，就看得见哪儿
- * 的门，以及门此刻通着还是封着。
- *
- * 封着的门是有条件的：只有那头也去过才摆上来。一扇打不开的门后面是什么，他既没有
- * 名字也没有编号——摆出一个 `#7` 就等于凭空告诉他「那边有一处地方」。
+ * 角色已知的世界：去过的舞台给名字与人数；站在去过的地方看见的门后只给舞台序号与展示占位。
+ * 封着的门只有那头也去过才摆上来。
  */
 export function knownWorldOfActor(
   state: GameStateSlice,
@@ -30,13 +22,14 @@ export function knownWorldOfActor(
   const places: ViewerPlace[] = visited.map((stage) => ({
     stageId: stage.id,
     name: stage.name,
-    ref: handleOf(stage.seq),
+    stageSeq: stageSeqOf(stage.seq),
+    displayLabel: stage.name,
     headcount: headcountOf(stage.id),
     visited: true,
   }));
   const known = new Set(places.map((place) => place.stageId));
 
-  /** 门后头一次出现时补一个地址；顺序沿用舞台序号，同一份状态永远同一条表。 */
+  /** 门后头一次出现时补一个占位节点；顺序沿用舞台序号。 */
   const encounters = (stageId: string): ViewerPlace | null => {
     if (known.has(stageId)) {
       return null;
@@ -46,7 +39,14 @@ export function knownWorldOfActor(
       return null;
     }
     known.add(stageId);
-    return { stageId, name: null, ref: handleOf(stage.seq), headcount: null, visited: false };
+    return {
+      stageId,
+      name: null,
+      stageSeq: stageSeqOf(stage.seq),
+      displayLabel: UNNAMED_STAGE_LABEL,
+      headcount: null,
+      visited: false,
+    };
   };
 
   const passages: ViewerPassage[] = [];

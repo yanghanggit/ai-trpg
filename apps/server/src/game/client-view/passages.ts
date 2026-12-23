@@ -1,13 +1,8 @@
+import { stageSeqOf, UNNAMED_STAGE_LABEL } from "../kernel/addressing";
 import type { GameStateSlice } from "../kernel/types";
 import type { ViewerAnchorPassage } from "./types";
 
-/**
- * 一个舞台的联通点：锚点 key → 通向哪、此刻通不通。
- *
- * 通道两端各是一个锚点（通道口），所以这里的索引按锚点建；一条通道口可能挂两个方向
- * （来回各一条），形状因此是数组。名字怎么渲染由调用方给：观察者视角按到访遮蔽，
- * 舞台自己的投影照直写名字。
- */
+/** 某舞台各锚点的联通列表；名字由调用方按观察者规则给。 */
 export function passagesOfStage(
   state: GameStateSlice,
   stageId: string,
@@ -20,10 +15,12 @@ export function passagesOfStage(
       return;
     }
     const list = byAnchor.get(anchorKey) ?? [];
+    const name = nameOf(target.id);
     list.push({
       stageId: target.id,
-      ref: `#${target.seq}`,
-      name: nameOf(target.id),
+      stageSeq: stageSeqOf(target.seq),
+      name,
+      displayLabel: name ?? UNNAMED_STAGE_LABEL,
       passage,
     });
     byAnchor.set(anchorKey, list);

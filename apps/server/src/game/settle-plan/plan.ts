@@ -242,7 +242,6 @@ export async function settlePlan(
         await stageContext.actorRefs(actorRow.stage.id),
         rejectionAddress,
         [],
-        { resolveHandles: false },
       );
       await appendMemoryResult(`# 行动结果\n行动被拒绝：${rejectionForMemory}`, {
         kind: MEMORY_KINDS.actionRejected,
@@ -289,7 +288,7 @@ export async function settlePlan(
     for (const [actionIndex, action] of resolved.actions.entries()) {
       const spec = actionSpec(action.kind);
       // 逐动作取当时的舞台地址：动作组合里先 move / teleport 再说话时，后一个动作的
-      // 引用必须按它自己的舞台重算；上限放开后也不会拿旧舞台的地址表落账。
+      // 引用必须按它自己的舞台重算；上限放开后也不会拿旧舞台的称呼表落账。
       const { address } = await stageContext.visibility(action.stage.id);
       // 隐式前置：隐匿中执行会暴露的动作，先解除隐匿再落账；不占行动名额，也不插入
       // 一条真实的 reveal 动作。动作本身写给舞台时由它的观察承载，只写给目标时补一条
@@ -378,7 +377,6 @@ export async function settlePlan(
               await stageContext.actorRefs(action.stage.id),
               address,
               [],
-              { resolveHandles: false },
             )
           : feedback;
       pendingMemory.push({
@@ -405,12 +403,12 @@ export async function settlePlan(
         now,
       );
       pendingMemory.push({
-        content: `# 认知\n你把 ${identity.handle} 记作「${identity.name}」。`,
+        content: `# 认知\n你把目标序号 ${identity.targetSignatureSeq} 记作「${identity.name}」。`,
         metadata: { kind: MEMORY_KINDS.identityUpdate },
       });
     }
     // 认知两类（回忆路线 / 寻路失败）共用一次窄读。
-    // 路线链上的 `#序号` 依赖它，文案由引擎重算，不采信模型转述的文本。
+    // 路线链上的未到访占位依赖它，文案由引擎重算，不采信模型转述的文本。
     const knowledge =
       resolved.routes.length > 0 || resolved.routeFailures.length > 0
         ? await loadRouteWorld(tx, {

@@ -1,7 +1,7 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { isHandleRef, mentionOf } from "../kernel/addressing";
+import { mentionOf, UNNAMED_STAGE_LABEL } from "../kernel/addressing";
 import { renderAction, renderEnvironmentChange, withAppearances } from "../kernel/observation-text";
 import type { TeleportAction } from "../kernel/types";
 import { findStageByNameInWorld } from "../lookup";
@@ -18,8 +18,7 @@ export function buildTeleportTool(): ToolDefinition {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.teleport,
-      description:
-        "传送到一个舞台；写它的真名（不能用 #编号）。一次跳跃，不查通道也没有门，不沿路径移动，也不产生中间舞台的观察。",
+      description: `传送到一个舞台；写它的真名，「${UNNAMED_STAGE_LABEL}」只是展示占位，不是舞台名。一次跳跃，不查通道也没有门，不沿路径移动，也不产生中间舞台的观察。`,
       parameters: {
         type: "object",
         properties: {
@@ -34,26 +33,14 @@ export function buildTeleportTool(): ToolDefinition {
   };
 }
 
-/**
- * 传送只需要真名能对应到一个舞台：不查知识账，也不要求去过。
- *
- * 只做输入判定：`#序号` 不是名字；目标必须存在、不是当前舞台、两端都未禁传。
- * “知道真名”不是权限——说得出名字就能去，提示词里的候选列表只是一份省事清单。
- */
+/** 传送只按真名解析并校验目标存在、非当前舞台、两端未禁传。 */
 export function parseTeleport(args: Record<string, unknown>): TeleportAction {
   const targetStageName =
     typeof args.targetStageName === "string" ? args.targetStageName.trim() : "";
   if (targetStageName.length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.teleport} 需要非空 targetStageName`);
   }
-  const target = targetStageName;
-  if (isHandleRef(target)) {
-    throw new GameError(
-      "invalid_action",
-      `${ACTION_TOOL_NAMES.teleport} 需要目标舞台的真名，不能用 #编号`,
-    );
-  }
-  return { kind: "teleport", targetStageName: target };
+  return { kind: "teleport", targetStageName };
 }
 
 export async function resolveTeleport(
@@ -62,7 +49,6 @@ export async function resolveTeleport(
   stage: ResolvedTeleport["stage"],
   action: TeleportAction,
 ): Promise<ResolvedTeleport> {
-  // 只认真名：编号与 id 都不是「知道这个地方」的证据。
   const targetStage = await findStageByNameInWorld(executor, world.id, action.targetStageName);
   if (!targetStage) {
     throw new GameError("invalid_action", `目标舞台不存在: ${action.targetStageName}`);

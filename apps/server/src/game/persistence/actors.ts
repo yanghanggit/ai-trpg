@@ -22,8 +22,8 @@ import type { ActorRow, ActorWithStageRow, Executor } from "./rows";
 /**
  * 在本 world 内按真名定位 actor 及其舞台。
  *
- * 语义与 `actor-state/findActorByName` 一致：名字必须存在且唯一，不退回 id 或 `#编号`。
- * 控制面入口与「只认真名」的动作共用这一条；actor-facing 目标仍要走地址表。
+ * 语义与 `actor-state/findActorByName` 一致：名字必须存在且唯一，不退回 id 或目标序号。
+ * 控制面入口与「只认真名」的动作共用这一条；actor-facing 目标按签名序号解析。
  */
 export async function resolveActorByNameInWorld(
   executor: Executor,

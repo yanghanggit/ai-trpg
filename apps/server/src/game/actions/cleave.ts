@@ -1,7 +1,7 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import type { AddressLookup } from "../kernel/addressing";
+import { type AddressLookup, parseSignatureSeq, type SignatureSeq } from "../kernel/addressing";
 import { hasAffixes } from "../kernel/affixes";
 import type { CleaveAction } from "../kernel/types";
 import { assertNotSelf, resolveEquippedItems } from "../lookup";
@@ -25,7 +25,7 @@ import { ACTION_TOOL_NAMES } from "./tool-names";
  * 真正的约束在 `resolveCleave` 里按武器行复核一次。
  */
 export function buildCleaveTool(
-  targetActorHandles: readonly string[],
+  targetSignatureSeqs: readonly SignatureSeq[],
   maxTargets: number,
 ): ToolDefinition {
   return {
@@ -39,10 +39,9 @@ export function buildCleaveTool(
           targets: {
             type: "array",
             items: {
-              type: "string",
-              description:
-                "要攻击的同舞台角色的引用（名字 或 #编号）；尸体也可以（伤害结算会空转）",
-              ...(targetActorHandles.length > 0 ? { enum: [...targetActorHandles] } : {}),
+              type: "integer",
+              description: "要攻击的同舞台角色的目标序号；尸体也可以（伤害结算会空转）",
+              ...(targetSignatureSeqs.length > 0 ? { enum: [...targetSignatureSeqs] } : {}),
             },
             minItems: 1,
             maxItems: maxTargets,
@@ -65,11 +64,13 @@ export function parseCleave(args: Record<string, unknown>): CleaveAction {
   if (!Array.isArray(raw)) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.cleave} 需要非空的 targets 列表`);
   }
-  const targetActorHandles = raw.map((value) => (typeof value === "string" ? value.trim() : ""));
-  if (targetActorHandles.length === 0 || targetActorHandles.some((handle) => handle.length === 0)) {
+  const targetSignatureSeqs = raw.map((value) =>
+    parseSignatureSeq(value, `${ACTION_TOOL_NAMES.cleave} 的 targets`),
+  );
+  if (targetSignatureSeqs.length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.cleave} 需要非空的 targets 列表`);
   }
-  return { kind: "cleave", targetActorHandles };
+  return { kind: "cleave", targetSignatureSeqs };
 }
 
 /**

@@ -70,8 +70,9 @@ export const viewerStatSchema = z
 const viewerAnchorPassageSchema = z
   .object({
     stageId: z.string(),
-    ref: z.string(),
+    stageSeq: z.number(),
     name: z.string().nullable(),
+    displayLabel: z.string(),
     passage: z.enum(["open", "sealed"]),
   })
   .meta({ id: "ViewerAnchorPassage" });
@@ -84,12 +85,13 @@ const viewerAnchorSchema = z.object({
   passages: z.array(viewerAnchorPassageSchema),
 }) satisfies z.ZodType<ViewerAnchor>;
 
-/** 已知世界里的一个地方：去过的有名字，没去过的只有地址。 */
+/** 已知世界里的一个地方：去过的有名字，没去过的只有舞台序号与展示占位。 */
 const viewerPlaceSchema = z
   .object({
     stageId: z.string(),
     name: z.string().nullable(),
-    ref: z.string(),
+    stageSeq: z.number(),
+    displayLabel: z.string(),
     headcount: z.number().nullable(),
     visited: z.boolean(),
   })
@@ -121,8 +123,8 @@ const viewerSheetSchema = z
 const viewerAddressSchema = z.object({
   actorId: z.string(),
   signatureId: z.string(),
-  token: z.string(),
-  handle: z.string(),
+  signatureSeq: z.number(),
+  unnamed: z.boolean(),
   name: z.string(),
   appearance: z.string(),
   form: z.string(),
@@ -140,8 +142,9 @@ const viewerStageSchema = z.object({
   exits: z.array(
     z.object({
       stageId: z.string(),
+      stageSeq: z.number(),
       name: z.string().nullable(),
-      ref: z.string(),
+      displayLabel: z.string(),
       headcount: z.number().nullable(),
     }),
   ),
@@ -190,7 +193,7 @@ export const actorViewSchema = z
     names: z.array(
       z.object({
         name: z.string(),
-        token: z.string(),
+        signatureSeq: z.number(),
         form: z.string(),
         source: z.enum(["content", "self"]),
         learnedAt: z.string().nullable(),
@@ -256,8 +259,8 @@ export const viewerActionSchema = z
       z.object({ kind: z.literal("held"), item: z.string() }),
     ]),
     maxTargets: z.number(),
-    targets: z.array(z.string()).optional(),
-    stages: z.array(z.string()).optional(),
+    targets: z.array(z.object({ signatureSeq: z.number(), label: z.string() })).optional(),
+    stages: z.array(z.object({ stageSeq: z.number(), label: z.string() })).optional(),
     anchors: z.array(z.string()).optional(),
     stageItems: z.array(z.string()).optional(),
   })

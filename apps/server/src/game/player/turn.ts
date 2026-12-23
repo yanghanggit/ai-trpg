@@ -7,7 +7,12 @@ import { parseEquip } from "../actions/equip";
 import { parseActionTags } from "../actions/tags";
 import { parseTeleport } from "../actions/teleport";
 import { parseUnequip } from "../actions/unequip";
-import { findActorByName, findActorByRef, stageOfActor } from "../actor-state";
+import {
+  findActorByName,
+  findActorByRef,
+  findActorBySignatureSeq,
+  stageOfActor,
+} from "../actor-state";
 import {
   type DialogueAuditResult,
   type DialogueJudge,
@@ -16,19 +21,18 @@ import {
 } from "../agents/dialogue-audit";
 import { DialogueBlockedError, GameError } from "../errors";
 import { getGameStateSlice, readTurnDelivery } from "../game-state";
-import { addressLookupFor } from "../kernel/addressing";
+import { parseSignatureSeq, parseStageSeq, signatureSeqOf, stageSeqOf } from "../kernel/addressing";
 import type {
   ActorAction,
   ActorPlan,
-  ActorState,
   ActorTurnResult,
   EquipAction,
   GameStateSlice,
-  StageState,
   UnequipAction,
 } from "../kernel/types";
 import { isPlayerControlled } from "../persistence/actor-controls";
 import { normalizeActorPlan, type SettleActorPlanOptions, settleActorPlan } from "../settle-plan";
+import { findStage } from "../stage-state";
 import { auditPlannedDialogues } from "./audit";
 import {
   asList,
@@ -37,14 +41,34 @@ import {
   type PlayerWearActionRequest,
 } from "./request";
 
-/** 请求里那一条动作 → 引擎动作。参数解析复用模型工具那一份。 */
-function actionOf(request: PlayerActionRequest): ActorAction {
+function actorSeqOf(
+  state: GameStateSlice,
+  target: string | undefined,
+  targetSignatureSeq: number | undefined,
+  label: string,
+) {
+  if (targetSignatureSeq !== undefined) {
+    return parseSignatureSeq(targetSignatureSeq, `${label} 的 targetSignatureSeq`);
+  }
+  if (target === undefined) {
+    throw new GameError("invalid_action", `${label} 缺少目标`);
+  }
+  return signatureSeqOf(findActorByRef(state, target).signature.seq);
+}
+
+/** 请求里那一条动作 → 引擎动作。名字/id 在入口归一成结构化序号。 */
+function actionOf(state: GameStateSlice, request: PlayerActionRequest): ActorAction {
   switch (request.kind) {
     case "say": {
       const tags = parseActionTags(request.tags, request.kind);
       return {
         kind: "say",
-        targetActorHandle: request.target,
+        targetSignatureSeq: actorSeqOf(
+          state,
+          request.target,
+          request.targetSignatureSeq,
+          request.kind,
+        ),
         message: request.message,
         ...(tags === undefined ? {} : { tags }),
       };
@@ -53,7 +77,12 @@ function actionOf(request: PlayerActionRequest): ActorAction {
       const tags = parseActionTags(request.tags, request.kind);
       return {
         kind: "whisper",
-        targetActorHandle: request.target,
+        targetSignatureSeq: actorSeqOf(
+          state,
+          request.target,
+          request.targetSignatureSeq,
+          request.kind,
+        ),
         message: request.message,
         ...(tags === undefined ? {} : { tags }),
       };
@@ -72,12 +101,29 @@ function actionOf(request: PlayerActionRequest): ActorAction {
         ...(tags === undefined ? {} : { tags }),
       };
     }
-    case "move":
-      return {
-        kind: "move",
-        targetStageName: request.to,
-        fromAnchor: request.fromAnchor,
-      };
+    case "move": {
+      if (request.targetStageSeq !== undefined) {
+        return {
+          kind: "move",
+          targetStageSeq: parseStageSeq(request.targetStageSeq, "move 的 targetStageSeq"),
+          ...(request.fromAnchor === undefined ? {} : { fromAnchor: request.fromAnchor }),
+        };
+      }
+      const raw = request.to ?? "";
+      try {
+        return {
+          kind: "move",
+          targetStageSeq: stageSeqOf(findStage(state, raw).seq),
+          ...(request.fromAnchor === undefined ? {} : { fromAnchor: request.fromAnchor }),
+        };
+      } catch {
+        return {
+          kind: "move",
+          targetStageName: raw,
+          ...(request.fromAnchor === undefined ? {} : { fromAnchor: request.fromAnchor }),
+        };
+      }
+    }
     case "teleport":
       return parseTeleport({ targetStageName: request.to });
     case "wait":
@@ -87,27 +133,66 @@ function actionOf(request: PlayerActionRequest): ActorAction {
     case "reveal":
       return { kind: "reveal" };
     case "strike":
-      return { kind: "strike", targetActorHandle: request.target };
+      return {
+        kind: "strike",
+        targetSignatureSeq: actorSeqOf(
+          state,
+          request.target,
+          request.targetSignatureSeq,
+          request.kind,
+        ),
+      };
     case "brawl":
-      return { kind: "brawl", targetActorHandle: request.target };
+      return {
+        kind: "brawl",
+        targetSignatureSeq: actorSeqOf(
+          state,
+          request.target,
+          request.targetSignatureSeq,
+          request.kind,
+        ),
+      };
     case "steal":
       return {
         kind: "steal",
-        targetActorHandle: request.target,
+        targetSignatureSeq: actorSeqOf(
+          state,
+          request.target,
+          request.targetSignatureSeq,
+          request.kind,
+        ),
         itemName: request.item,
       };
     case "give":
       return {
         kind: "give",
-        targetActorHandle: request.target,
+        targetSignatureSeq: actorSeqOf(
+          state,
+          request.target,
+          request.targetSignatureSeq,
+          request.kind,
+        ),
         itemName: request.item,
       };
     case "inspect":
-      return { kind: "inspect", targetActorHandle: request.target };
+      return {
+        kind: "inspect",
+        targetSignatureSeq: actorSeqOf(
+          state,
+          request.target,
+          request.targetSignatureSeq,
+          request.kind,
+        ),
+      };
     case "loot":
       return {
         kind: "loot",
-        targetActorHandle: request.target,
+        targetSignatureSeq: actorSeqOf(
+          state,
+          request.target,
+          request.targetSignatureSeq,
+          request.kind,
+        ),
         ...(request.items === undefined ? {} : { itemNames: request.items }),
       };
     case "pickup":
@@ -120,7 +205,16 @@ function actionOf(request: PlayerActionRequest): ActorAction {
       return {
         kind: "use",
         itemName: request.item,
-        ...(request.target === undefined ? {} : { targetActorHandle: request.target }),
+        ...(request.target === undefined && request.targetSignatureSeq === undefined
+          ? {}
+          : {
+              targetSignatureSeq: actorSeqOf(
+                state,
+                request.target,
+                request.targetSignatureSeq,
+                request.kind,
+              ),
+            }),
         ...(request.stage === undefined ? {} : { targetStageName: request.stage }),
         ...(request.anchor === undefined ? {} : { targetAnchor: request.anchor }),
       };
@@ -145,35 +239,8 @@ export function wearActionOf(request: PlayerWearActionRequest): EquipAction | Un
   return parseUnequip({ itemNames: asList(request.item), slots: asList(request.slot) });
 }
 
-function planOf(request: PlayerTurnRequest): ActorPlan {
-  return { actions: (request.actions ?? []).map((action) => actionOf(action)) };
-}
-
-/**
- * 玩家入口是 god view，可以用真名 / 引用指定目标；但进入结算前必须
- * 换成该 actor 当前地址表发出的 actor-facing 引用，后续只走签名 / 当前名字入口。
- */
-function normalizePlayerTargets(
-  state: GameStateSlice,
-  actor: ActorState,
-  stage: StageState,
-  plan: ActorPlan,
-): ActorPlan {
-  const address = addressLookupFor(state, actor, stage);
-  return {
-    ...plan,
-    actions: plan.actions.map((action) => {
-      if (!("targetActorHandle" in action) || !action.targetActorHandle) {
-        return action;
-      }
-      const target = findActorByRef(state, action.targetActorHandle);
-      const token = address(target.id).token;
-      if (token.length === 0) {
-        throw new GameError("invalid_action", `当前舞台内找不到引用: ${action.targetActorHandle}`);
-      }
-      return { ...action, targetActorHandle: token };
-    }),
-  };
+function planOf(state: GameStateSlice, request: PlayerTurnRequest): ActorPlan {
+  return { actions: (request.actions ?? []).map((action) => actionOf(state, action)) };
 }
 
 /** 玩家入口的依赖：结算的那份加上台词审核器。 */
@@ -188,15 +255,14 @@ export async function submitPlayerTurn(
 ): Promise<ActorTurnResult> {
   const state = await getGameStateSlice(db, gameRef);
   const actor = findActorByRef(state, actorRef);
-  let plan = normalizeActorPlan(planOf(request));
+  let plan = normalizeActorPlan(planOf(state, request));
 
   if (!(await isPlayerControlled(db, state.game.id, actor.id))) {
     throw new GameError("invalid_action", `actor 没有玩家端绑定: ${actor.name}`);
   }
 
   const { stage } = stageOfActor(state, actor.id);
-  // 台词审核要看目标是谁，必须用**玩家原本写的真名 / 编号**解析：
-  // 地址一归一成观察者称呼，就不再是真名了。
+  // 台词审核要看目标是谁：玩家提交的结构化序号直接解析到 actor。
   const dialogues = plan.actions.filter(isDialogueAction);
   const auditContext =
     dialogues.length === 0
@@ -212,10 +278,9 @@ export async function submitPlayerTurn(
                 ? null
                 : dialogue.kind === "call"
                   ? findActorByName(state, dialogue.targetActorName).actor.id
-                  : findActorByRef(state, dialogue.targetActorHandle).id,
+                  : findActorBySignatureSeq(state, dialogue.targetSignatureSeq).actor.id,
           })),
         });
-  plan = normalizePlayerTargets(state, actor, stage, plan);
   // 轨迹由调用方开就沿用那一条：推进对账要挂在同一个回合上，不能自成一条孤立记录。
   const trace = options.trace ?? createTurnTrace({ game: state.game, turnKind: "player" });
   await traceEvent(trace, {

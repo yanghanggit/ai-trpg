@@ -58,8 +58,8 @@ const say = actionCard({
   source: { kind: "innate" },
   maxTargets: 1,
 });
-/** 指针底下那张在场卡：`token` 是可提交的地址。 */
-const told = { token: "#2" };
+/** 指针底下那张在场卡：`signatureSeq` 是可提交的目标序号。 */
+const told = { signatureSeq: 2 };
 
 /** 指针底下的那一件：锚点标签与道具名就是服务端要的两个字。 */
 const anchorItem = { anchor: "柜台", item: "短刀" };
@@ -255,14 +255,14 @@ describe("dropIntent：对话", () => {
 });
 
 describe("dialogueDropIntent", () => {
-  /** 拖的是挂在 #2 身上的那一份，此刻动得了。 */
-  const dragging = { from: "#2", blocked: false };
+  /** 拖的是挂在序号 2 身上的那一份，此刻动得了。 */
+  const dragging = { from: 2, blocked: false };
 
   it("落到别人身上：换目标", () => {
     expect(
       dialogueDropIntent({
         overId: actorTargetDropId("a3"),
-        overDialogue: { token: "#3" },
+        overDialogue: { signatureSeq: 3 },
         ...dragging,
       }),
     ).toBe("retarget");
@@ -293,8 +293,8 @@ describe("dialogueDropIntent", () => {
     expect(
       dialogueDropIntent({
         overId: actorTargetDropId("a3"),
-        overDialogue: { token: "#3" },
-        from: "#2",
+        overDialogue: { signatureSeq: 3 },
+        from: 2,
         blocked: true,
       }),
     ).toBe("cancel");

@@ -21,6 +21,7 @@ import {
   ACTOR_LOOKUP_TOOL_NAMES,
   ACTOR_MEMORY_TOOL_NAMES,
 } from "../src/game/agents/actor-turn/tools";
+import { signatureSeqOf } from "../src/game/kernel/addressing";
 import {
   MAX_COGNITION_PER_TURN,
   MAX_DIALOGUE_ACTIONS_PER_TURN,
@@ -36,12 +37,28 @@ import type { ActionKind } from "../src/game/kernel/types";
  */
 function stubContext(input: {
   allowed?: ActionKind[];
-  targets?: string[];
+  targets?: number[];
+  unknown?: boolean;
   concealed?: boolean;
 }): ActorTurnContext {
+  const others = (input.targets ?? []).map((seq, index) => ({
+    id: `actor-${index}`,
+    signature: { seq },
+  }));
   return {
     allowed: input.allowed ?? [],
     targets: input.targets ?? [],
+    others,
+    address: (id: string) => {
+      const index = others.findIndex((actor) => actor.id === id);
+      const seq = input.targets?.[index];
+      return {
+        signatureSeq: seq ?? null,
+        appearance: "",
+        isSelf: false,
+        unnamedOrAmbiguous: input.unknown ?? false,
+      };
+    },
     current: { actor: { concealed: input.concealed ?? false } },
   } as unknown as ActorTurnContext;
 }
@@ -59,7 +76,7 @@ describe("actor 任务提示词", () => {
       buildQueryTool(),
       buildRecallSelfTool(),
     ].map((tool) => tool.function.name);
-    const memory = [buildRecallRouteTool(), buildRecognizeIdentityTool(["#1"])].map(
+    const memory = [buildRecallRouteTool(), buildRecognizeIdentityTool([signatureSeqOf(1)])].map(
       (tool) => tool.function.name,
     );
 
@@ -133,9 +150,13 @@ describe("actor 任务提示词", () => {
     expect(renderHints(stubContext({ allowed: ["wait"] }))).not.toContain("性格、禁忌与秘密");
   });
 
-  it("名单里还有编号时才提醒起名", () => {
-    expect(renderHints(stubContext({ targets: ["守墓人"] }))).not.toContain("recognize_identity");
-    expect(renderHints(stubContext({ targets: ["守墓人", "#7"] }))).toContain("recognize_identity");
+  it("名单里还有未命名或重名角色时才提醒起名", () => {
+    expect(renderHints(stubContext({ targets: [1], unknown: false }))).not.toContain(
+      "recognize_identity",
+    );
+    expect(renderHints(stubContext({ targets: [1, 7], unknown: true }))).toContain(
+      "recognize_identity",
+    );
   });
 
   it("三步流程按「查与记 → 做 → 收尾」给出额度与本轮可用的动作", () => {
@@ -211,7 +232,7 @@ describe("工具描述承接的单工具契约", () => {
     expect(descriptionOf(buildCallTool())).toContain("自称");
   });
 
-  it("recognize_identity 说清编号只能来自名单", () => {
+  it("recognize_identity 说清目标序号只能来自名单", () => {
     const description = descriptionOf(buildRecognizeIdentityTool([]));
     expect(description).toContain("只写进你自己的记忆");
     expect(description).toContain("不要凭印象");

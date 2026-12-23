@@ -1,5 +1,6 @@
 import type { GameplayRules } from "@ai-trpg/engine/rules";
 import type { Stats } from "@ai-trpg/engine/stats";
+import type { SignatureSeq, StageSeq } from "./addressing";
 import type { MessagePayload } from "./message-payload";
 import type { StatusEffect, StatusEffectInput } from "./status-effects";
 
@@ -220,7 +221,7 @@ type DialogueTags = string[];
 
 export type SayAction = {
   kind: "say";
-  targetActorHandle: string;
+  targetSignatureSeq: SignatureSeq;
   message: string;
   tags?: DialogueTags;
 };
@@ -228,7 +229,7 @@ export type SayAction = {
 /** 对同舞台的一个角色耳语，只有对方能听见。 */
 export type WhisperAction = {
   kind: "whisper";
-  targetActorHandle: string;
+  targetSignatureSeq: SignatureSeq;
   message: string;
   tags?: DialogueTags;
 };
@@ -242,7 +243,7 @@ export type AnnounceAction = {
 /** 用目标真名跨舞台传话；双方都要有 call 能力，目标必须不在当前舞台，只有目标听见。 */
 export type CallAction = {
   kind: "call";
-  /** 目标的真名；不接收 #编号 或 id。 */
+  /** 目标的真名；不接受序号或 id。 */
   targetActorName: string;
   message: string;
   tags?: DialogueTags;
@@ -250,7 +251,10 @@ export type CallAction = {
 
 export type MoveAction = {
   kind: "move";
-  targetStageName: string;
+  /** 模型工具与结构化入口给出的目标舞台序号。 */
+  targetStageSeq?: StageSeq;
+  /** 玩家/控制面按舞台 id 或真名给出的原始入口；在 settle 期解析并校验。 */
+  targetStageName?: string;
   /** 本端通道口；外部入口必填，进程内便捷入口可省略。 */
   fromAnchor?: string;
 };
@@ -268,7 +272,7 @@ export type WaitAction = {
 /** 用武器攻击同舞台角色；武器隐式取自 `equipment.weapon`，且必须提供 `strike`。 */
 export type StrikeAction = {
   kind: "strike";
-  targetActorHandle: string;
+  targetSignatureSeq: SignatureSeq;
 };
 
 /**
@@ -279,25 +283,25 @@ export type StrikeAction = {
  */
 export type CleaveAction = {
   kind: "cleave";
-  targetActorHandles: string[];
+  targetSignatureSeqs: SignatureSeq[];
 };
 
 /** 用身体攻击同舞台角色；不读道具，伤害只来自自身 stats。 */
 export type BrawlAction = {
   kind: "brawl";
-  targetActorHandle: string;
+  targetSignatureSeq: SignatureSeq;
 };
 
 export type StealAction = {
   kind: "steal";
-  targetActorHandle: string;
+  targetSignatureSeq: SignatureSeq;
   itemName: string;
 };
 
 /**
  * 看同舞台目标随身携带的全部道具；活人与尸体都可以看。
  *
- * 名字不带对象，看的对象由参数说明：现在只有 `targetActorHandle`，
+ * 名字不带对象，看的对象由参数说明：现在只有 `targetSignatureSeq`，
  * 以后要看锚点或舞台时加对应字段即可，不必再造一个动作。
  *
  * 这是一次要占行动的动作，不是免费读取：它与 `steal` / `loot` 同组，
@@ -305,7 +309,7 @@ export type StealAction = {
  */
 export type InspectAction = {
   kind: "inspect";
-  targetActorHandle: string;
+  targetSignatureSeq: SignatureSeq;
 };
 
 /**
@@ -316,7 +320,7 @@ export type InspectAction = {
  */
 export type LootAction = {
   kind: "loot";
-  targetActorHandle: string;
+  targetSignatureSeq: SignatureSeq;
   /** 要取走的道具名；省略表示搜刮尸体身上的全部道具。 */
   itemNames?: string[];
 };
@@ -324,7 +328,7 @@ export type LootAction = {
 /** 把自己持有的一件道具交给同舞台的一个角色；尸体也可以是接收方。 */
 export type GiveAction = {
   kind: "give";
-  targetActorHandle: string;
+  targetSignatureSeq: SignatureSeq;
   itemName: string;
 };
 
@@ -344,7 +348,7 @@ export type PickupAction = {
 export type UseAction = {
   kind: "use";
   itemName: string;
-  targetActorHandle?: string;
+  targetSignatureSeq?: SignatureSeq;
   targetStageName?: string;
   /** 当前舞台的可交互锚点标签；必须来自该舞台的 `anchors`。 */
   targetAnchor?: string;
@@ -458,7 +462,7 @@ export type StageActionKind = StageAction["kind"];
 
 /** 把某个引用记成自己当前的称呼；只改自己的记忆。 */
 export type IdentityBinding = {
-  handle: string;
+  targetSignatureSeq: SignatureSeq;
   /** 观察者当前想怎么称呼这个签名；不必是真名。 */
   name: string;
 };
@@ -482,7 +486,7 @@ export type RouteFailure = {
   fromStageRef?: string;
   toStageRef: string;
   /** 解析失败的原因，只用于选择一句固定文案，不透露地形。 */
-  reason: "empty" | "handle_ref" | "unknown_stage" | "ambiguous";
+  reason: "empty" | "unknown_stage" | "ambiguous";
 };
 
 /**
@@ -590,7 +594,7 @@ export type ItemState =
  */
 export type SignatureState = {
   id: string;
-  /** 本局内唯一的排序号；观察者句柄由它派生（`#<seq>`）。 */
+  /** 本局内唯一的签名序号；观测者以它作为目标引用。 */
   seq: number;
   /** 稳定形态，`种族:描述`；换装不改写它。 */
   form: string;
@@ -608,7 +612,7 @@ export type ActorState = {
   appearance: AppearanceState;
   /** 当前情景条件；与外观同为一个 actor 的当前行，活着的人没有这一行。 */
   conditions: ConditionState | null;
-  /** 当前正在使用的签名；观察者编号与名字绑定都以它为单位。 */
+  /** 当前正在使用的签名；目标序号与名字绑定都以它为单位。 */
   signature: SignatureState;
   stats: Stats;
   /** 当前生命；扣血只写这个字段，不再重写整块属性。`hp === 0` 即死亡。 */
@@ -650,7 +654,7 @@ export type GrantedStatusEffect = Pick<
 
 export type StageState = {
   id: string;
-  /** 本局内唯一的实体序号；未访问舞台的 #seq 句柄由它派生。 */
+  /** 本局内唯一的舞台序号；未到访舞台以序号与展示占位出现。 */
   seq: number;
   /** 世界内稳定 key；旧数据缺失时回退到 name。 */
   key: string;
@@ -741,7 +745,7 @@ export type WorldState = {
  * actor 去过哪些舞台：舞台认知的唯一账本，不是通行证。
  *
  * 建局时起点算一次到访，之后每次 move / teleport 到达都记一条（同一舞台只刷新
- * `lastVisitedAt`）。名字认知只来自到访：没走过的舞台对 actor 而言只有 `#序号`。
+ * `lastVisitedAt`）。名字认知只来自到访：没走过的舞台对 actor 而言只有展示占位。
  * 它只影响地图、方向名显示与查看；move 的权限在邻接边，teleport 只要求真名能对应到舞台。
  */
 export type StageVisitState = {

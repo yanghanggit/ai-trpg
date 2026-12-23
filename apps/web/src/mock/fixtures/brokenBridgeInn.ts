@@ -208,8 +208,8 @@ const viewer = {
 const travelerOnStage = {
   actorId: "t1",
   signatureId: "s3",
-  token: "无名旅人",
-  handle: "#1",
+  signatureSeq: 1,
+  unnamed: false,
   name: "无名旅人",
   appearance:
     "旧斗篷一直盖到膝盖，兜帽压得很低，只露出下巴和一段发白的嘴唇；领口绕着一条湿透的灰羊毛围巾。",
@@ -222,9 +222,9 @@ const travelerOnStage = {
 const wennaOnStage = {
   actorId: "w1",
   signatureId: "s1",
-  token: "#2",
-  handle: "#2",
-  name: "#2",
+  signatureSeq: 2,
+  unnamed: true,
+  name: "未命名者",
   appearance:
     "灰白的头发用一根木簪别在脑后，肩膀宽，左手少一截小指；粗布围裙上全是灶灰、油渍和洗不掉的旧血印。她站在柜台后面时，像一件用旧了但还没坏的家具。",
   form: "人类:中年女人，肩膀宽，左手少一截小指；围裙上全是灶灰与油渍。",
@@ -268,9 +268,9 @@ const wennaOnStage = {
 const gottOnStage = {
   actorId: "g1",
   signatureId: "s2",
-  token: "#3",
-  handle: "#3",
-  name: "#3",
+  signatureSeq: 3,
+  unnamed: true,
+  name: "未命名者",
   appearance:
     "补过三次的毡帽压得很低，瘦小的身子裹在一件过长的旧外套里；腰间挂着一杆小秤和一只磨破的褡裢，手指被盐渍咬得发白。旧外套肩头洇着深色，毡帽边沿塌了一圈，鞋面上全是泥点。",
   form: "人类:瘦小，戴一顶补过的毡帽，鼻子尖，笑起来露出缺牙。",
@@ -317,11 +317,11 @@ const gottOnStage = {
 const wennaForm = "人类:中年女人，肩膀宽，左手少一截小指；围裙上全是灶灰与油渍。";
 const gottForm = "人类:瘦小，戴一顶补过的毡帽，鼻子尖，笑起来露出缺牙。";
 
-/** 地址规则：称呼唯一才是地址，撞了就退回编号（`docs/naming.md`）。 */
-function addressOf(name: string, handle: string, taken: readonly string[]) {
+/** 展示名规则：称呼唯一就用它，撞名标记 unnamed。 */
+function addressOf(name: string, taken: readonly string[]) {
   return taken.filter((entry) => entry === name).length === 1
-    ? { token: name, name }
-    : { token: handle, name };
+    ? { name, unnamed: false }
+    : { name, unnamed: true };
 }
 
 /** 起过称呼之后的炉厅：卡面标题换成旅人的叫法。 */
@@ -331,8 +331,8 @@ function hearthRoomCalled(calls: readonly [string, string]) {
     ...hearthRoom,
     actors: [
       travelerOnStage,
-      { ...wennaOnStage, ...addressOf(calls[0], "#2", taken) },
-      { ...gottOnStage, ...addressOf(calls[1], "#3", taken) },
+      { ...wennaOnStage, ...addressOf(calls[0], taken) },
+      { ...gottOnStage, ...addressOf(calls[1], taken) },
     ],
   };
 }
@@ -340,8 +340,14 @@ function hearthRoomCalled(calls: readonly [string, string]) {
 /** 「称呼」账本：两条自起的称呼。 */
 function calledRows(calls: readonly [string, string]) {
   return [
-    { name: calls[0], token: "#2", form: wennaForm, source: "self" as const, learnedAt: "炉厅" },
-    { name: calls[1], token: "#3", form: gottForm, source: "self" as const, learnedAt: "炉厅" },
+    {
+      name: calls[0],
+      signatureSeq: 2,
+      form: wennaForm,
+      source: "self" as const,
+      learnedAt: "炉厅",
+    },
+    { name: calls[1], signatureSeq: 3, form: gottForm, source: "self" as const, learnedAt: "炉厅" },
   ];
 }
 
@@ -349,7 +355,7 @@ function calledRows(calls: readonly [string, string]) {
  * 三个舞台连成一个环：炉厅 ↔ 灶房 ↔ 后院（照种子里那三条双向通道）。
  *
  * 按旅人的认知给：种子里没有一条以他为观察者的 `signatureNames`，所以另外两个人
- * 只有编号，卡面标题就是 `#2` / `#3`。
+ * 只有未命名展示与各自的签名序号。
  */
 const hearthRoom = {
   id: "st1",
@@ -402,21 +408,37 @@ const hearthRoom = {
       label: "店门",
       description: "通往后院的木门，门板被雨点砸得直响，门缝里渗进泥水。",
       items: [],
-      passages: [{ stageId: "st3", ref: "#6", name: null, passage: "open" as const }],
+      passages: [
+        {
+          stageId: "st3",
+          stageSeq: 6,
+          name: null,
+          displayLabel: "未探明地点",
+          passage: "open" as const,
+        },
+      ],
     },
     {
       key: "kitchen-door",
       label: "灶房门",
       description: "柜台侧面一道钉着皮帘的矮门，门后飘出灶灰与热汤的气味。",
       items: [],
-      passages: [{ stageId: "st2", ref: "#5", name: null, passage: "open" as const }],
+      passages: [
+        {
+          stageId: "st2",
+          stageSeq: 5,
+          name: null,
+          displayLabel: "未探明地点",
+          passage: "open" as const,
+        },
+      ],
     },
   ],
   actors: [travelerOnStage, wennaOnStage, gottOnStage],
   // 两条通道都还没走过：认得出方向，名字与人数都还不知道。
   exits: [
-    { stageId: "st2", name: null, ref: "#5", headcount: null },
-    { stageId: "st3", name: null, ref: "#6", headcount: null },
+    { stageId: "st2", name: null, stageSeq: 5, displayLabel: "未探明地点", headcount: null },
+    { stageId: "st3", name: null, stageSeq: 6, displayLabel: "未探明地点", headcount: null },
   ],
   sealedExits: [],
 };
@@ -442,8 +464,8 @@ function playerActor(appearance: string, statusEffects: Effect[] = []) {
   return {
     actorId: "t1",
     signatureId: "s3",
-    token: "无名旅人",
-    handle: "#1",
+    signatureSeq: 1,
+    unnamed: false,
     name: "无名旅人",
     appearance,
     form: "人类:中等身量，兜帽压得很低，只看得见下巴和一段发白的嘴唇。",
@@ -478,20 +500,36 @@ const kitchen = {
       label: "皮帘矮门",
       description: "灶房侧面一道钉着皮帘的矮门，帘子被烟熏得发硬，后面是外面的说话声。",
       items: [],
-      passages: [{ stageId: "st1", ref: "#4", name: "炉厅", passage: "open" as const }],
+      passages: [
+        {
+          stageId: "st1",
+          stageSeq: 4,
+          name: "炉厅",
+          displayLabel: "炉厅",
+          passage: "open" as const,
+        },
+      ],
     },
     {
       key: "kitchen-back-door",
       label: "后门",
       description: "灶房后墙的木门，门缝里灌进雨水，门口铺着一块湿透的麻袋。",
       items: [],
-      passages: [{ stageId: "st3", ref: "#6", name: null, passage: "open" as const }],
+      passages: [
+        {
+          stageId: "st3",
+          stageSeq: 6,
+          name: null,
+          displayLabel: "未探明地点",
+          passage: "open" as const,
+        },
+      ],
     },
   ],
   actors: [playerActor(viewer.appearance)],
   exits: [
-    { stageId: "st1", name: "炉厅", ref: "#4", headcount: 2 },
-    { stageId: "st3", name: null, ref: "#6", headcount: null },
+    { stageId: "st1", name: "炉厅", stageSeq: 4, displayLabel: "炉厅", headcount: 2 },
+    { stageId: "st3", name: null, stageSeq: 6, displayLabel: "未探明地点", headcount: null },
   ],
   sealedExits: [],
 };
@@ -513,14 +551,30 @@ const yard = {
       label: "檐下的门",
       description: "屋檐下通回屋里的木门，门板被水泡得发黑，门槛下积着一小片泥。",
       items: [],
-      passages: [{ stageId: "st1", ref: "#4", name: "炉厅", passage: "open" as const }],
+      passages: [
+        {
+          stageId: "st1",
+          stageSeq: 4,
+          name: "炉厅",
+          displayLabel: "炉厅",
+          passage: "open" as const,
+        },
+      ],
     },
     {
       key: "yard-kitchen-door",
       label: "皮帘门",
       description: "屋檐下另一道钉着皮帘的窄门，门缝里透出灶火的红。",
       items: [],
-      passages: [{ stageId: "st2", ref: "#5", name: "灶房", passage: "open" as const }],
+      passages: [
+        {
+          stageId: "st2",
+          stageSeq: 5,
+          name: "灶房",
+          displayLabel: "灶房",
+          passage: "open" as const,
+        },
+      ],
     },
     {
       key: "wood-shed",
@@ -546,19 +600,19 @@ const yard = {
   ],
   actors: [playerActor(wetAppearance, [drenched(drenchedInYard, 4)])],
   exits: [
-    { stageId: "st1", name: "炉厅", ref: "#4", headcount: 2 },
-    { stageId: "st2", name: "灶房", ref: "#5", headcount: 0 },
+    { stageId: "st1", name: "炉厅", stageSeq: 4, displayLabel: "炉厅", headcount: 2 },
+    { stageId: "st2", name: "灶房", stageSeq: 5, displayLabel: "灶房", headcount: 0 },
   ],
   sealedExits: [],
 };
 
 /** 认得的人：一条也没有——旅人是生客。 */
 
-/** 断桥客栈这三座舞台的定数：名字与地址。 */
+/** 断桥客栈这三座舞台的定数：名字与序号。 */
 const STAGES = {
-  st1: { name: "炉厅", ref: "#4" },
-  st2: { name: "灶房", ref: "#5" },
-  st3: { name: "后院", ref: "#6" },
+  st1: { name: "炉厅", stageSeq: 4, displayLabel: "炉厅" },
+  st2: { name: "灶房", stageSeq: 5, displayLabel: "灶房" },
+  st3: { name: "后院", stageSeq: 6, displayLabel: "后院" },
 } as const;
 
 /** 三条通道都两头通：炉厅 ⇄ 灶房、炉厅 ⇄ 后院、灶房 ⇄ 后院。 */
@@ -646,7 +700,7 @@ export const innFixtures = {
   },
 
   /**
-   * 两个人都被叫成同一个称呼：标题一样，地址退回编号。
+   * 两个人都被叫成同一个称呼：标题一样，标记 unnamed。
    *
    * 重名是合法认知，引擎不逼人编后缀（`docs/naming.md`）。
    */
