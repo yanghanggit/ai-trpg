@@ -4,7 +4,7 @@ import { WITNESS_REFS } from "../../kernel/types";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 
 export function buildAffixTools(
-  targetNames: readonly string[],
+  targetActorKeys: readonly string[],
   affixNames: readonly string[],
   anchorLabels: readonly string[],
 ): {
@@ -27,10 +27,10 @@ export function buildAffixTools(
               enum: [...affixNames],
               description: "是哪条词缀产生的追加",
             },
-            targetActorHandle: {
+            targetActorKey: {
               type: "string",
-              enum: [...targetNames],
-              description: "追加伤害的目标角色",
+              enum: [...targetActorKeys],
+              description: "追加伤害的目标角色 key",
             },
             amount: {
               type: "integer",
@@ -42,7 +42,7 @@ export function buildAffixTools(
               description: "判定依据：目标身上支撑本次追加的特征",
             },
           },
-          required: ["affixName", "targetActorHandle", "amount"],
+          required: ["affixName", "targetActorKey", "amount"],
         },
       },
     },
@@ -59,17 +59,17 @@ export function buildAffixTools(
               enum: [...affixNames],
               description: "是哪条词缀产生的见证",
             },
-            targetActorHandle: {
+            targetActorKey: {
               type: "string",
-              enum: [...targetNames],
-              description: "产生可见后果的目标角色",
+              enum: [...targetActorKeys],
+              description: "产生可见后果的目标角色 key",
             },
             ...(anchorLabels.length > 0
               ? {
                   targetAnchor: {
                     type: "string",
                     enum: [...anchorLabels],
-                    description: "产生可见后果的锚点（与 targetActorHandle 二选一）",
+                    description: "产生可见后果的锚点（与 targetActorKey 二选一）",
                   },
                 }
               : {}),

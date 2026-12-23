@@ -61,23 +61,18 @@ export async function loadActorWithStage(
   return row;
 }
 
-/**
- * 按名字读同舞台角色；找不到或名字不唯一时返回 undefined。
- *
- * 词缀落账是尽力而为：
- * 目标在计划提交与落账之间离开舞台时应当跳过，而不是让整次结算失败。
- */
-export async function loadActorByNameInStage(
+/** 按稳定身份读同舞台角色；找不到说明目标已不在该舞台。 */
+export async function loadActorInStage(
   executor: Executor,
   stageId: string,
-  name: string,
+  actorId: string,
 ): Promise<ActorRow | undefined> {
-  const matches = await executor
+  const [row] = await executor
     .select()
     .from(actors)
-    .where(and(eq(actors.stageId, stageId), eq(actors.name, name)))
-    .limit(2);
-  return matches.length === 1 ? matches[0] : undefined;
+    .where(and(eq(actors.stageId, stageId), eq(actors.id, actorId)))
+    .limit(1);
+  return row;
 }
 
 /** 读一个舞台里的全部 actor（含尸体）。 */

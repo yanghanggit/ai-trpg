@@ -19,6 +19,7 @@ function statsText(stats: Stats): string {
  */
 export type AffixTargetFacts = {
   name: string;
+  key?: string;
   form?: string;
   appearance?: string;
   block?: number;
@@ -29,6 +30,7 @@ export type AffixTargetFacts = {
 /** 名单里的一行：名字 + 这个角色自己的事实。 */
 function describeTarget(target: AffixTargetFacts): string {
   const facts = [
+    target.key ? `角色 key：${target.key}` : "",
     target.form ? `形态：${target.form}` : "",
     target.appearance ? `外观：${target.appearance}` : "",
     target.block !== undefined ? `${STAT_LABELS.block}：${target.block}` : "",
@@ -57,6 +59,8 @@ export function buildAffixPrompt(input: {
   staticSummary?: AffixStaticSummary;
   /** 这次动作作用到的角色；每一项带自己的静态实际结果。 */
   targets?: readonly AffixTargetFacts[];
+  /** 本舞台全部角色的稳定 key 与展示名，供工具点名。 */
+  stageActors?: readonly { key: string; name: string }[];
   terminalToolName: string;
   stageName: string;
 }): string {
@@ -69,6 +73,15 @@ export function buildAffixPrompt(input: {
             ? `静态伤害合计：${input.staticSummary.intendedDamage}（每个目标各自减防，实际结果见目标行）`
             : "静态词缀没有造成伤害",
         ].join("\n");
+
+  const roster =
+    input.stageActors === undefined
+      ? ""
+      : `\n\n## 本舞台角色\n${
+          input.stageActors.length === 0
+            ? "无"
+            : input.stageActors.map((actor) => `- ${actor.key}：${actor.name}`).join("\n")
+        }`;
 
   return `# 词缀任务
 
@@ -87,7 +100,7 @@ ${input.defaultFeedback}
 道具：${input.itemName}（${statsText(input.itemStats)}）
 ${input.itemDescription}
 词缀：
-${input.affixes.map((affix) => `- [${affix.name}]${affix.content}`).join("\n")}
+${input.affixes.map((affix) => `- [${affix.name}]${affix.content}`).join("\n")}${roster}
 
 ## 目标
 ${input.targets && input.targets.length > 0 ? input.targets.map(describeTarget).join("\n") : "无角色目标"}

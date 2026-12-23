@@ -13,7 +13,7 @@ import { parseWitnessTemplate, witnessTemplateText } from "../../kernel/witness"
 import { isAlive, stageAddressLookup } from "../../lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
-import { loadActorByNameInStage, loadActorWithStage } from "../../persistence/actors";
+import { loadActorInStage, loadActorWithStage } from "../../persistence/actors";
 import { bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { loadActorItem } from "../../persistence/items";
 import type { Executor, StageRow } from "../../persistence/rows";
@@ -98,17 +98,18 @@ async function evaluateAffix(
   if (targets.length !== (request.targetActorIds ?? []).length) {
     return { evaluation: { kind: "noop", reason: "目标已不在本舞台" } };
   }
-  const targetNames = stage.actors.map((candidate) => candidate.name);
-  if (targetNames.length === 0) {
+  const actorNames = stage.actors.map((candidate) => candidate.name);
+  if (stage.actors.length === 0) {
     return {
       actorName: actor.name,
       itemName: item.name,
       evaluation: { kind: "noop", reason: "舞台里没有可结算的角色" },
     };
   }
+  const stageActorsByKey = new Map(stage.actors.map((candidate) => [candidate.key, candidate]));
 
   const tools = buildAffixTools(
-    targetNames,
+    stage.actors.map((candidate) => candidate.key),
     affixes.map((affix) => affix.name),
     stage.anchors.map((anchor) => anchor.label),
   );
@@ -132,10 +133,12 @@ async function evaluateAffix(
         ...(request.staticSummary ? { staticSummary: request.staticSummary } : {}),
         terminalToolName: tools.submitAffix.function.name,
         stageName: stage.name,
+        stageActors: stage.actors.map(({ key, name }) => ({ key, name })),
         targets: targets.map((target) => {
           const readout = combatReadoutOf(target, state.world.gameplayRules);
           return {
             name: target.name,
+            key: target.key,
             form: target.signature.form,
             appearance: target.appearance.text,
             block: readout.stats.block,
@@ -152,12 +155,13 @@ async function evaluateAffix(
             throw new GameError("invalid_action", "计划已提交");
           }
           const affixName = typeof args.affixName === "string" ? args.affixName.trim() : "";
-          const targetActorHandle =
-            typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
+          const targetActorKey =
+            typeof args.targetActorKey === "string" ? args.targetActorKey.trim() : "";
+          const targetActor = stageActorsByKey.get(targetActorKey);
           const amount = Number(args.amount);
           if (
             !affixes.some((affix) => affix.name === affixName) ||
-            !targetNames.includes(targetActorHandle) ||
+            !targetActor ||
             !Number.isInteger(amount) ||
             amount <= 0
           ) {
@@ -166,19 +170,21 @@ async function evaluateAffix(
           operations.push({
             kind: "damage",
             affixName,
-            targetActorHandle,
+            targetActorId: targetActor.id,
             amount,
             reason: typeof args.reason === "string" ? args.reason : "",
           });
-          return `已记录对 ${targetActorHandle} 的 ${amount} 点补充伤害`;
+          return `已记录对 ${targetActor.name} 的 ${amount} 点补充伤害`;
         },
         [tools.recordWitness.function.name]: (args) => {
           if (submitted) {
             throw new GameError("invalid_action", "计划已提交");
           }
           const affixName = typeof args.affixName === "string" ? args.affixName.trim() : "";
-          const targetActorHandle =
-            typeof args.targetActorHandle === "string" ? args.targetActorHandle.trim() : "";
+          const targetActorKey =
+            typeof args.targetActorKey === "string" ? args.targetActorKey.trim() : "";
+          const targetActor =
+            targetActorKey.length > 0 ? stageActorsByKey.get(targetActorKey) : undefined;
           const targetAnchor =
             typeof args.targetAnchor === "string" ? args.targetAnchor.trim() : "";
           const template = parseWitnessTemplate(args.template);
@@ -189,13 +195,13 @@ async function evaluateAffix(
               `${AFFIX_TOOL_NAMES.recordWitness} 的 affixName 不在本次词缀里`,
             );
           }
-          if ((targetActorHandle.length === 0) === (targetAnchor.length === 0)) {
+          if ((targetActorKey.length === 0) === (targetAnchor.length === 0)) {
             throw new GameError(
               "invalid_action",
               `${AFFIX_TOOL_NAMES.recordWitness} 需要角色或锚点二选一`,
             );
           }
-          if (targetActorHandle.length > 0 && !targetNames.includes(targetActorHandle)) {
+          if (targetActorKey.length > 0 && !targetActor) {
             throw new GameError(
               "invalid_action",
               `${AFFIX_TOOL_NAMES.recordWitness} 的目标不在当前舞台`,
@@ -210,7 +216,7 @@ async function evaluateAffix(
               `${AFFIX_TOOL_NAMES.recordWitness} 的 template 必须是分段数组，每段只含 text 或 ref（${WITNESS_REFS.join(" / ")}）`,
             );
           }
-          const leaks = findTextLeaks(witnessTemplateText(template), targetNames);
+          const leaks = findTextLeaks(witnessTemplateText(template), actorNames);
           if (leaks.length > 0) {
             throw new GameError(
               "invalid_action",
@@ -226,7 +232,7 @@ async function evaluateAffix(
           operations.push({
             kind: "witness",
             affixName,
-            ...(targetActorHandle.length > 0 ? { targetActorHandle } : {}),
+            ...(targetActor ? { targetActorId: targetActor.id } : {}),
             ...(targetAnchor.length > 0 ? { targetAnchor } : {}),
             template,
             visibility,
@@ -346,11 +352,14 @@ async function settleAffix(
     let damage = 0;
     let witnesses = 0;
     // 同一目标的多次追加先求和：减防与截断在引擎里只发生一次。
-    const pendingDamage = new Map<string, { handle: string; affixName: string; raw: number }>();
+    const pendingDamage = new Map<
+      string,
+      { targetActorId: string; affixName: string; raw: number }
+    >();
     for (const operation of operations) {
       if (operation.kind === "witness") {
-        const target: WitnessTarget | undefined = operation.targetActorHandle
-          ? await resolveWitnessActor(tx, actorRow.stage, operation.targetActorHandle)
+        const target: WitnessTarget | undefined = operation.targetActorId
+          ? await resolveWitnessActor(tx, actorRow.stage, operation.targetActorId)
           : operation.targetAnchor
             ? { kind: "anchor", label: operation.targetAnchor }
             : undefined;
@@ -379,11 +388,7 @@ async function settleAffix(
         witnesses += 1;
         continue;
       }
-      const targetRow = await loadActorByNameInStage(
-        tx,
-        actorRow.stage.id,
-        operation.targetActorHandle,
-      );
+      const targetRow = await loadActorInStage(tx, actorRow.stage.id, operation.targetActorId);
       if (!targetRow) {
         await dropOperation("target-gone", operation.affixName);
         continue;
@@ -397,7 +402,7 @@ async function settleAffix(
         pending.raw += operation.amount;
       } else {
         pendingDamage.set(targetRow.id, {
-          handle: operation.targetActorHandle,
+          targetActorId: targetRow.id,
           affixName: operation.affixName,
           raw: operation.amount,
         });
@@ -405,7 +410,7 @@ async function settleAffix(
     }
 
     for (const pending of pendingDamage.values()) {
-      const targetRow = await loadActorByNameInStage(tx, actorRow.stage.id, pending.handle);
+      const targetRow = await loadActorInStage(tx, actorRow.stage.id, pending.targetActorId);
       if (!targetRow) {
         await dropOperation("target-gone", pending.affixName);
         continue;
@@ -467,9 +472,9 @@ async function settleAffix(
 async function resolveWitnessActor(
   executor: Executor,
   stage: StageRow,
-  handle: string,
+  actorId: string,
 ): Promise<WitnessTarget | undefined> {
-  const target = await loadActorByNameInStage(executor, stage.id, handle);
+  const target = await loadActorInStage(executor, stage.id, actorId);
   return target ? { kind: "actor", actorId: target.id } : undefined;
 }
 

@@ -14,6 +14,7 @@ import {
   settleActorPlan,
   takeActorControl,
 } from "../src/game";
+import { moveActorToStage } from "../src/game/persistence/actors";
 import { submitPlayerAction } from "../src/game-ops";
 import {
   ChatCompletionResult,
@@ -28,11 +29,13 @@ import { silentService } from "./silent-service";
 class AffixDamageService implements ChatCompletionService {
   calls = 0;
   input = "";
+  toolsJson = "";
   recordWitness = true;
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     this.calls += 1;
     this.input = request.inputMessage;
+    this.toolsJson = JSON.stringify(request.tools);
     const toolCalls: ToolCall[] = [
       {
         id: randomUUID(),
@@ -41,7 +44,7 @@ class AffixDamageService implements ChatCompletionService {
           name: "damage_target",
           arguments: JSON.stringify({
             affixName: "松脂渗毛",
-            targetActorHandle: "提灯修士",
+            targetActorKey: "lantern-monk",
             // 减防前 45 点：目标格挡 3，引擎结算后实际追加 42 点。
             amount: 45,
             reason: "测试用词缀伤害",
@@ -57,7 +60,7 @@ class AffixDamageService implements ChatCompletionService {
           name: "record_witness",
           arguments: JSON.stringify({
             affixName: "松脂渗毛",
-            targetActorHandle: "提灯修士",
+            targetActorKey: "lantern-monk",
             template: TORCH_WITNESS,
           }),
         },
@@ -90,8 +93,47 @@ class AffixWitnessService implements ChatCompletionService {
         name: "record_witness",
         args: {
           affixName: "松脂渗毛",
-          targetActorHandle: "提灯修士",
+          targetActorKey: "lantern-monk",
           template: TORCH_WITNESS,
+        },
+      },
+      { name: "submit_affix", args: {} },
+    ]);
+  }
+}
+
+/** 旧显示名不能充当角色 key：调用必须被拒绝，词缀不得追加。 */
+class DisplayNameAffixService implements ChatCompletionService {
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    return toolCallResult(request, [
+      {
+        name: "damage_target",
+        args: {
+          affixName: "松脂渗毛",
+          targetActorKey: "提灯修士",
+          amount: 45,
+          reason: "错误地用显示名点名",
+        },
+      },
+      { name: "submit_affix", args: {} },
+    ]);
+  }
+}
+
+/** 在词缀判定期间把目标移出舞台：落账时必须按同舞台规则丢弃。 */
+class MovingTargetAffixService implements ChatCompletionService {
+  constructor(private readonly moveTarget: () => Promise<void>) {}
+
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    await this.moveTarget();
+    return toolCallResult(request, [
+      {
+        name: "damage_target",
+        args: {
+          affixName: "松脂渗毛",
+          targetActorKey: "lantern-monk",
+          amount: 45,
+          reason: "目标刚离开舞台",
         },
       },
       { name: "submit_affix", args: {} },
@@ -104,7 +146,7 @@ class OverLimitWitnessService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     const record = (text: string) => ({
       name: "record_witness",
-      args: { affixName: "松脂渗毛", targetActorHandle: "提灯修士", template: [{ text }] },
+      args: { affixName: "松脂渗毛", targetActorKey: "lantern-monk", template: [{ text }] },
     });
     return toolCallResult(request, [
       record("灰毛上翻起一号焦痕。"),
@@ -871,8 +913,12 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(service.input).toContain("对多毛类生物额外造成武器伤害的一百倍");
     expect(service.input).toContain("形态：人类:中等身量，右手虎口有一圈烫疤，指节被灯烟熏黄。");
     expect(service.input).toContain("外观：灰袍下摆浸着泥水，右手始终握着灯柄。");
-    // 仲裁 agent 是控制面读者：目标用名字寻址，而不是出手者视角的引用。
-    expect(service.input).toContain("- 提灯修士｜");
+    // 仲裁 agent 是控制面读者：目标用稳定角色 key 点名，显示名只用于展示与文本守卫。
+    expect(service.input).toContain("- 提灯修士｜角色 key：lantern-monk｜");
+    expect(service.input).toContain("- lantern-monk：提灯修士");
+    expect(service.toolsJson).toContain('"targetActorKey"');
+    expect(service.toolsJson).toContain('"lantern-monk"');
+    expect(service.toolsJson).not.toContain('"提灯修士"');
     // 属性在 agent 文本里一律用中文名，字段名只在工具契约里出现。
     // 持有者只带源属性：攻击力与格挡由静态结算现算，不写在角色身上。
     expect(service.input).toContain("力量 6");
@@ -906,6 +952,78 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(
       keeperMemory?.messages.some((message) => message.content.includes("词缀追加42点伤害")),
     ).toBe(true);
+  });
+
+  it("rejects display names as affix target handles", async () => {
+    const created = await createGameWithoutSeat(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "词缀显示名拒绝测试局",
+      world: AFFIX_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+
+    const attacked = await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "守烬人",
+      { actions: [{ kind: "strike", target: "提灯修士" }] },
+      { service: new DisplayNameAffixService(), inferenceService: silentService },
+    );
+    expect(attacked.ok).toBe(true);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const monk = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    // 只结算静态的 6 点；用显示名点名的词缀追加没有落账。
+    expect(monk?.hp).toBe(4);
+    const strikeMessages = state.messages
+      .filter((message) => message.kind === "strike")
+      .map((message) => message.content);
+    expect(strikeMessages.some((content) => content.includes("词缀追加"))).toBe(false);
+  });
+
+  it("drops affix damage when the target left the stage during evaluation", async () => {
+    const created = await createGameWithoutSeat(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "词缀目标离场测试局",
+      world: AFFIX_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const before = await getGameState(handle.db, created.game.slug);
+    const monk = before.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    const otherStage = before.world.stages.find(
+      (stage) => !stage.actors.some((actor) => actor.id === monk?.id),
+    );
+    if (!monk || !otherStage) {
+      throw new Error("测试世界缺少可移动的目标或另一舞台");
+    }
+
+    const attacked = await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "守烬人",
+      { actions: [{ kind: "strike", target: "提灯修士" }] },
+      {
+        service: new MovingTargetAffixService(async () => {
+          await moveActorToStage(handle.db, monk.id, otherStage.id, new Date());
+        }),
+        inferenceService: silentService,
+      },
+    );
+    expect(attacked.ok).toBe(true);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const moved = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.id === monk.id);
+    expect(moved?.hp).toBe(4);
+    const strikeMessages = state.messages
+      .filter((message) => message.kind === "strike")
+      .map((message) => message.content);
+    expect(strikeMessages.some((content) => content.includes("词缀追加"))).toBe(false);
   });
 
   it("keeps an unknown target's real name out of the striker's affix feedback", async () => {

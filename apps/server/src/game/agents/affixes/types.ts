@@ -4,14 +4,14 @@ export type AffixOperation =
   | {
       kind: "damage";
       affixName: string;
-      targetActorHandle: string;
+      targetActorId: string;
       amount: number;
       reason: string;
     }
   | {
       kind: "witness";
       affixName: string;
-      targetActorHandle?: string;
+      targetActorId?: string;
       targetAnchor?: string;
       template: WitnessTemplate;
       visibility: "stage" | "target";

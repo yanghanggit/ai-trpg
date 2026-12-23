@@ -107,7 +107,7 @@ class CleaveAffixService implements ChatCompletionService {
           name: "damage_target",
           arguments: JSON.stringify({
             affixName: "扫断膝盖",
-            targetActorHandle: "缄默抄经人",
+            targetActorKey: "silent-scribe",
             amount: 7,
             reason: "站不稳摔了一下",
           }),
@@ -225,8 +225,9 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
     const state = await stateOf(created.game.slug);
     // 名单里的每个人都带自己的静态实际结果，推理端按角色追加。
     expect(CleaveAffixService.input).toContain("- 提灯修士｜");
-    expect(CleaveAffixService.input).toContain("- 缄默抄经人｜");
+    expect(CleaveAffixService.input).toContain("- 缄默抄经人｜角色 key：silent-scribe｜");
     expect(CleaveAffixService.input).toMatch(/- 缄默抄经人｜.*静态实际造成伤害：\d+/);
+    expect(CleaveAffixService.input).toContain("- silent-scribe：缄默抄经人");
     // 追加只落在被点名的那个人身上，且是独立的一次写入。
     expect(CleaveAffixService.calls).toBe(1);
     const scribe = state.world.stages
