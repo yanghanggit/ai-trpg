@@ -57,7 +57,7 @@ export async function bindActorControl(
   input: { gameId: string; playerId: string; actorId: string; name: string },
 ): Promise<ActorControlRow> {
   // 绑定即转移：先放开旧绑定再 upsert，顺序不能反（唯一索引要求旧的先不在）。
-  await releaseOtherSeats(db, input);
+  await releaseOtherActorControls(db, input);
   const [control] = await db
     .insert(actorControls)
     .values({
@@ -95,7 +95,7 @@ export async function takeActorControl(
 }
 
 /** 同一个玩家在这一局的其它绑定；只动玩家控制行。 */
-async function releaseOtherSeats(
+async function releaseOtherActorControls(
   db: Executor,
   input: { gameId: string; playerId: string; actorId: string },
 ): Promise<void> {

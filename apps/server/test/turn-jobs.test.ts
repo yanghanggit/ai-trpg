@@ -42,7 +42,7 @@ import { DEVELOPER_USER } from "../src/identity";
 import { JobStore, JobWorker } from "../src/jobs";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { BlockingService } from "./blocking-service";
-import { createGameWithoutSeat } from "./engine-game";
+import { createGameWithoutActorControls } from "./engine-game";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -144,7 +144,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
   });
 
   async function freshGame(name: string) {
-    const created = await createGameWithoutSeat(handle.db, {
+    const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name,
       world: TEST_WORLD,
@@ -580,7 +580,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
           : actor,
       ),
     };
-    const created = await createGameWithoutSeat(handle.db, {
+    const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "空回合舞台触发局",
       world,

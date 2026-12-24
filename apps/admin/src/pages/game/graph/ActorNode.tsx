@@ -37,7 +37,7 @@ export default function ActorNode({ data }: NodeProps<ActorFlowNode>) {
         {data.control === undefined ? null : (
           <>
             <span className="graph-node__dot">·</span>
-            {data.control === "player" ? "玩家" : "NPC"}
+            {data.control === "player" ? "玩家" : "agent"}
           </>
         )}
         {data.acted === undefined ? null : (

@@ -25,9 +25,9 @@ vi.mock("./advance", () => ({
 vi.mock("./api", () => ({ fetchActiveTurnJobs, removeActionOrder: vi.fn() }));
 vi.mock("./useSubmitAction", () => ({ useSubmitAction: () => ({ mutateAsync: submit }) }));
 
-const seat = { actorId: "a1", actorName: "拾骨人伊莱", stage: { id: "st1", name: "鸦葬岗" } };
+const controlled = { actorId: "a1", actorName: "拾骨人伊莱", stage: { id: "st1", name: "鸦葬岗" } };
 
-function harness(target = seat, plan?: Parameters<typeof useTurnPlay>[2]) {
+function harness(target = controlled, plan?: Parameters<typeof useTurnPlay>[2]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -52,7 +52,7 @@ describe("useTurnPlay", () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],
-      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+      waiting: [{ actorId: "a1", actorName: controlled.actorName }],
     });
     submit.mockResolvedValue({ jobId: "j1", result: { needsStage: true } });
 
@@ -74,7 +74,7 @@ describe("useTurnPlay", () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],
-      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+      waiting: [{ actorId: "a1", actorName: controlled.actorName }],
     });
     submit.mockResolvedValue({ jobId: "j1", result: { needsStage: false } });
 
@@ -92,7 +92,7 @@ describe("useTurnPlay", () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],
-      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+      waiting: [{ actorId: "a1", actorName: controlled.actorName }],
     });
     submit.mockResolvedValue({
       jobId: "j1",
@@ -113,14 +113,14 @@ describe("useTurnPlay", () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],
-      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+      waiting: [{ actorId: "a1", actorName: controlled.actorName }],
     });
     submit.mockResolvedValue({ jobId: "j1", result: { needsStage: true } });
     // 走完之后人已经在墓碑后头那一间了。
     readStageMap.mockResolvedValue([{ id: "st7", name: "封尸窖", actors: [{ id: "a1" }] }]);
     const onSubmitted = vi.fn();
 
-    const { result } = harness(seat, {
+    const { result } = harness(controlled, {
       draft: draftWith({
         move: moveTo({ stageId: "st7", stageSeq: 7 }),
       }),
@@ -144,11 +144,11 @@ describe("useTurnPlay", () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],
-      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+      waiting: [{ actorId: "a1", actorName: controlled.actorName }],
     });
     submit.mockResolvedValue({ jobId: "j1", result: { needsStage: true } });
 
-    const { result } = harness(seat, { draft: EMPTY_DRAFT });
+    const { result } = harness(controlled, { draft: EMPTY_DRAFT });
     act(() => result.current.step());
     await waitFor(() => expect(result.current.pending).toBe(false));
 
@@ -159,10 +159,10 @@ describe("useTurnPlay", () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],
-      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+      waiting: [{ actorId: "a1", actorName: controlled.actorName }],
     });
     const submitWear = vi.fn().mockResolvedValue({ jobId: "j1", result: { needsStage: false } });
-    const { result } = harness(seat, {
+    const { result } = harness(controlled, {
       draft: EMPTY_DRAFT,
       wearChanged: true,
       submitWear,
@@ -218,7 +218,7 @@ describe("useTurnPlay", () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],
-      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+      waiting: [{ actorId: "a1", actorName: controlled.actorName }],
     });
     submit.mockResolvedValue({
       jobId: "j1",
@@ -260,7 +260,7 @@ describe("useTurnPlay", () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],
-      waiting: [{ actorId: "a1", actorName: seat.actorName }],
+      waiting: [{ actorId: "a1", actorName: controlled.actorName }],
     });
 
     submit.mockRejectedValueOnce(new JobFailure("dialogue_blocked", "这个世界没有手机。"));

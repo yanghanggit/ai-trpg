@@ -35,7 +35,7 @@ import {
 } from "../src/game-ops";
 import { DEVELOPER_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
-import { createGameWithoutSeat } from "./engine-game";
+import { createGameWithoutActorControls } from "./engine-game";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -227,7 +227,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
   });
 
   async function freshGame(name: string) {
-    const created = await createGameWithoutSeat(handle.db, {
+    const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name,
       world: TEST_WORLD,

@@ -154,7 +154,7 @@ ${lines.join("\n")}
 检索结果只是世界层面的文本记载；不等于你亲眼所见，也不能据此知道角色秘密或当前状态。`;
 }
 
-/** 只读：让 NPC 回看自己去过的舞台，不占行动名额。 */
+/** 只读：让角色回看自己去过的舞台，不占行动名额。 */
 export function buildGetVisitedStagesTool(): ToolDefinition {
   return {
     type: "function",

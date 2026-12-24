@@ -59,8 +59,8 @@ function noticeOfError(error: unknown): TurnNotice {
     : { tone: "unavailable", message: failure.message, retryable: true };
 }
 
-/** 本端在这一局控制的角色：轮到自己的时候用它的名字提交，用它的舞台补推。 */
-export type TurnSeat = {
+/** 本端在这一局控制的角色。 */
+export type ControlledActor = {
   actorId: string;
   actorName: string;
   /** 此刻所在的舞台；投影还没到时为空。 */
@@ -83,13 +83,17 @@ export type PlannedTurn = {
   /** 已经跟着回合交出去了：外层把草稿清掉。 */
   onSubmitted?: () => void;
 };
-export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): TurnPlay {
+export function useTurnPlay(
+  game: string,
+  controlled: ControlledActor,
+  plan?: PlannedTurn,
+): TurnPlay {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [notices, setNotices] = useState<TurnNotice[]>([]);
   // 连点守卫放在 ref 里：state 要等下一次渲染才看得见。
   const running = useRef(false);
-  const { mutateAsync: submit } = useSubmitAction(game, seat.actorName);
+  const { mutateAsync: submit } = useSubmitAction(game, controlled.actorName);
   /** 这一下把这一遍收尾了：按五步循环的最后一步把它删掉，下一遍重新开。 */
   const closeIfDone = useCallback(
     async (result: AdvanceResult) => {
@@ -103,9 +107,9 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
   const wearChanged = plan?.wearChanged === true;
   const submitWear = plan?.submitWear;
   const onSubmitted = plan?.onSubmitted;
-  const seatActorId = seat.actorId;
-  const stageId = seat.stage?.id;
-  const stageName = seat.stage?.name;
+  const controlledActorId = controlled.actorId;
+  const stageId = controlled.stage?.id;
+  const stageName = controlled.stage?.name;
 
   const dismissNotice = useCallback((index: number) => {
     setNotices((previous) => previous.filter((_, at) => at !== index));
@@ -128,18 +132,18 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
           collected.push(...result.notices);
         }
         await closeIfDone(result);
-        // 名单上停下的玩家控制的角色只该有本端这一位。
+        // 停下的玩家控制角色只该有本端这一位。
         const waiting = result.kind === "advanced" ? (result.waiting ?? []) : [];
-        const foreign = waiting.filter((seatTurn) => seatTurn.actorId !== seatActorId);
+        const foreign = waiting.filter((waitingTurn) => waitingTurn.actorId !== controlledActorId);
         if (foreign.length > 0) {
           // 别人的角色不由本端决定：报错，不勾格子。
           throw new Error(
             `名单上出现了不由本端控制的角色：${foreign
-              .map((seatTurn) => seatTurn.actorName)
+              .map((waitingTurn) => waitingTurn.actorName)
               .join("、")}`,
           );
         }
-        // 我的那一席：交出去的是草稿的动作。
+        // 自己控制的那一位：交出去的是草稿的动作。
         if (waiting.length > 0 && stageId !== undefined && stageName !== undefined) {
           const request = toRequest(draft ?? EMPTY_DRAFT, { wearChanged });
           const job =
@@ -149,7 +153,7 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
           collected.push(...jobNoticesOf(job));
           onSubmitted?.();
           // 走完人就换屋子了：接着要推的是**走到的那一间**，不是动手时那一间。
-          const now = stageOfActor(await port.readStageMap(), seatActorId);
+          const now = stageOfActor(await port.readStageMap(), controlledActorId);
           const after = await advanceAfterPlayer(
             port,
             now === undefined ? { id: stageId, name: stageName } : { id: now.id, name: now.name },
@@ -179,7 +183,7 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
   }, [
     game,
     queryClient,
-    seatActorId,
+    controlledActorId,
     stageId,
     stageName,
     submit,

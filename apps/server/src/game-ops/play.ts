@@ -338,7 +338,7 @@ export async function readVisitedStages(
 // ---------------------------------------------------------------- 调试接管与玩家动作
 
 /**
- * 开发期调试：临时把某一位的回合交给玩家端（例如用 `player-*` 直接触发 NPC），不是游戏机制。
+ * 开发期调试：临时把某位角色的回合交给玩家端（例如用 `player-*` 直接触发 agent 控制的角色），不是游戏机制。
  */
 export async function takeControlOp(
   db: Database,

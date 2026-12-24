@@ -93,7 +93,7 @@ describe("orderReadings", () => {
     expect(readings.rows[1]?.acted).toBe(false);
     expect(readings.rows[1]?.isNext).toBe(true);
     expect(readings.strategy).toBe("line");
-    expect(readings.state).toContain("NPC 小狗");
+    expect(readings.state).toContain("agent 小狗");
     expect(readings.state).toContain("墓园");
   });
 

@@ -830,7 +830,7 @@ export type ActionOrderSlotState = Omit<ActionOrderSlot, "stats"> & {
   laneId: string | null;
   /** 起顺位之后死掉的人留在快照里，但不再被选中。读出时补。 */
   alive: boolean;
-  /** 顺位不区分玩家与 NPC，只区分谁执行。读出时补。 */
+  /** 顺位不区分玩家与 agent，只区分谁执行。读出时补。 */
   control: ActionOrderControl;
   /** 这一遍他走过（有 `actor` 或 `pass` 行）。 */
   acted: boolean;

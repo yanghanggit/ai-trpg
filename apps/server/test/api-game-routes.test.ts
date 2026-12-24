@@ -332,7 +332,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
 
   it("建局即把默认可控角色的回合交给玩家端：不调调试接管也能交动作", async () => {
     // 玩家端没有「接管」这个动作；绑定是建局的事实。
-    const slug = `${SLUG}-seat`;
+    const slug = `${SLUG}-control`;
     const created = await app.inject({
       method: "POST",
       url: "/api/v1/games",

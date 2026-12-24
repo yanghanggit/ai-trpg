@@ -171,7 +171,7 @@ function OrderSection({ graph, onOpenActor }: OrderSectionProps) {
                         {row.actorName}
                       </button>
                       <span className="orchestration__control">
-                        {row.control === "player" ? "玩家" : "NPC"}
+                        {row.control === "player" ? "玩家" : "agent"}
                       </span>
                     </td>
                     <td className="muted">{row.stageName ?? "—"}</td>

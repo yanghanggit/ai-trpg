@@ -13,7 +13,7 @@ import type { World } from "../src/game/world-definition";
 import { settleAfterCommit } from "../src/game-ops";
 import { DEVELOPER_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
-import { createGameWithoutSeat } from "./engine-game";
+import { createGameWithoutActorControls } from "./engine-game";
 import { memoryBody } from "./memory-content";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
@@ -160,7 +160,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
     );
 
   const startGame = async (world: World, name: string) => {
-    const created = await createGameWithoutSeat(handle.db, {
+    const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name,
       world,

@@ -104,7 +104,7 @@ export function orderReadings(graph: GameGraph | undefined): OrderReadings {
   // 收尾先于「没人了」：每个车道的槽位都走过时 heads 也是空的，但这一遍还差 world。
   const planned = heads
     .filter((head) => head.alive && head.control === "agent")
-    .map((head) => `NPC ${head.actorName} → 舞台 ${stageNameOf(head.actorId)}`);
+    .map((head) => `agent ${head.actorName} → 舞台 ${stageNameOf(head.actorId)}`);
   const dead = heads
     .filter((head) => !head.alive)
     .map((head) => `空回合 ${head.actorName}（已死，时间照走一格）`);

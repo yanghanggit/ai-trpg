@@ -49,9 +49,9 @@ export const gameHistories: Record<string, Record<string, GameMessage[]>> = {
  * `nextActors` / `worldPending` 按「第一个还没走过账的槽位」折出来（`docs/action-order.md`），
  * 不手写，否则会与账自相矛盾。
  */
-function seatOrder(
+function orderFixture(
   id: string,
-  seats: {
+  entries: {
     actorId: string;
     actorName: string;
     agility?: number;
@@ -62,15 +62,15 @@ function seatOrder(
     empty?: boolean;
   }[],
 ): ActionOrder {
-  const slots = seats.map((seat) => ({
-    actorId: seat.actorId,
-    actorName: seat.actorName,
-    agility: seat.agility ?? 5,
+  const slots = entries.map((entry) => ({
+    actorId: entry.actorId,
+    actorName: entry.actorName,
+    agility: entry.agility ?? 5,
     laneId: null,
-    control: seat.control ?? ("agent" as const),
+    control: entry.control ?? ("agent" as const),
     alive: true,
-    acted: seat.acted ?? false,
-    empty: seat.empty ?? false,
+    acted: entry.acted ?? false,
+    empty: entry.empty ?? false,
   }));
   const next = slots.find((slot) => !slot.acted);
   return {
@@ -102,35 +102,35 @@ function seatOrder(
 /**
  * 一条 `lanes` 顺位：一车道一舞台，每条车道取第一个还没走过的人。
  *
- * 与 `seatOrder` 同一套折法，只是车道由 `stageId` 决定（`docs/action-order.md`）。
+ * 与 `orderFixture` 同一套折法，只是车道由 `stageId` 决定（`docs/action-order.md`）。
  */
 function laneOrder(
   id: string,
   lanes: readonly {
     stageId: string;
-    seats: readonly { actorId: string; actorName: string; acted?: boolean }[];
+    entries: readonly { actorId: string; actorName: string; acted?: boolean }[];
   }[],
 ): ActionOrder {
   const slots = lanes.flatMap((lane) =>
-    lane.seats.map((seat) => ({
-      actorId: seat.actorId,
-      actorName: seat.actorName,
+    lane.entries.map((entry) => ({
+      actorId: entry.actorId,
+      actorName: entry.actorName,
       agility: 5,
       laneId: lane.stageId,
       control: "agent" as const,
       alive: true,
-      acted: seat.acted ?? false,
+      acted: entry.acted ?? false,
       empty: false,
     })),
   );
   const nextActors = lanes.flatMap((lane) => {
-    const seat = lane.seats.find((candidate) => !(candidate.acted ?? false));
-    return seat === undefined
+    const entry = lane.entries.find((candidate) => !(candidate.acted ?? false));
+    return entry === undefined
       ? []
       : [
           {
-            actorId: seat.actorId,
-            actorName: seat.actorName,
+            actorId: entry.actorId,
+            actorName: entry.actorName,
             control: "agent" as const,
             alive: true,
             laneId: lane.stageId,
@@ -155,45 +155,45 @@ function laneOrder(
 export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
   "dark-fantasy:broken-bridge-inn": {
     // 玩家已经走过，所以轮到温娜。
-    active: seatOrder("o-inn", [
+    active: orderFixture("o-inn", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
     // 轮到旅人：开局同一条顺位，第一格还没勾。
-    ready: seatOrder("o-inn-ready", [
+    ready: orderFixture("o-inn-ready", [
       { actorId: "t1", actorName: "无名旅人", control: "player" },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
-    changed: seatOrder("o-inn-changed", [
+    changed: orderFixture("o-inn-changed", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜", acted: true },
       { actorId: "g1", actorName: "戈特" },
     ]),
     // 行囊塞满沿用同一条顺位：手牌多，回合与播放键不变。
-    packed: seatOrder("o-inn-packed", [
+    packed: orderFixture("o-inn-packed", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
-    named: seatOrder("o-inn-named", [
+    named: orderFixture("o-inn-named", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
-    sameName: seatOrder("o-inn-same-name", [
+    sameName: orderFixture("o-inn-same-name", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
     // 灶房与后院：走路用掉了旅人的一步，下一位不在本舞台。
-    kitchen: seatOrder("o-inn-kitchen", [
+    kitchen: orderFixture("o-inn-kitchen", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
-    yard: seatOrder("o-inn-yard", [
+    yard: orderFixture("o-inn-yard", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
@@ -202,19 +202,19 @@ export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
     lanes: laneOrder("o-inn-lanes", [
       {
         stageId: "st1",
-        seats: [
+        entries: [
           { actorId: "t1", actorName: "无名旅人", acted: true },
           { actorId: "w1", actorName: "温娜" },
         ],
       },
-      { stageId: "st2", seats: [{ actorId: "k1", actorName: "烧火的伙计" }] },
-      { stageId: "st3", seats: [{ actorId: "y1", actorName: "看院子的" }] },
+      { stageId: "st2", entries: [{ actorId: "k1", actorName: "烧火的伙计" }] },
+      { stageId: "st3", entries: [{ actorId: "y1", actorName: "看院子的" }] },
     ]),
   },
   "dark-fantasy:bell-monastery": {
     // 只有自己一个人：轮到谁都是自己。
-    coffin: seatOrder("o-bell", [{ actorId: "n1", actorName: "无名者", control: "player" }]),
-    graveyard: seatOrder("o-bell-grave", [
+    coffin: orderFixture("o-bell", [{ actorId: "n1", actorName: "无名者", control: "player" }]),
+    graveyard: orderFixture("o-bell-grave", [
       { actorId: "n1", actorName: "无名者", control: "player", acted: true },
       { actorId: "o1", actorName: "未命名者", acted: true },
       { actorId: "c1", actorName: "未命名者" },
@@ -223,15 +223,15 @@ export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
   },
   "dark-fantasy:crow-grave": {
     // 顺位表按卡面写：卡尔还是未命名展示，且还没走过。
-    graveyard: seatOrder("o-crow", [
+    graveyard: orderFixture("o-crow", [
       { actorId: "a1", actorName: "拾骨人伊莱", control: "player", acted: true },
       { actorId: "a2", actorName: "未命名者" },
     ]),
-    watchtower: seatOrder("o-crow-tower", [
+    watchtower: orderFixture("o-crow-tower", [
       { actorId: "a1", actorName: "拾骨人伊莱", control: "player" },
     ]),
     // 收束：只剩自己那一格。
-    cellar: seatOrder("o-crow-cellar", [
+    cellar: orderFixture("o-crow-cellar", [
       { actorId: "a1", actorName: "拾骨人伊莱", control: "player" },
     ]),
   },
