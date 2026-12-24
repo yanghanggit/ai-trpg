@@ -68,6 +68,24 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(withItemOnFurniture)).not.toThrow();
   });
 
+  it("锚点 key 与运行时共用小写 slug 规则", () => {
+    const withAnchorKey = (key: string) => ({
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "nave"
+          ? {
+              ...stage,
+              anchors: [...(stage.anchors ?? []), { key, name: "读经台" }],
+            }
+          : stage,
+      ),
+    });
+    for (const key of ["", "Upper", "壁龛", "wall_niche", "-wall", "wall--niche"]) {
+      expect(() => parseWorldContent(withAnchorKey(key))).toThrow(/锚点 key/);
+    }
+    expect(() => parseWorldContent(withAnchorKey("wall-niche"))).not.toThrow();
+  });
+
   it("rejects end_game: world no longer owns game lifecycle", () => {
     expect(() =>
       parseWorldContent({

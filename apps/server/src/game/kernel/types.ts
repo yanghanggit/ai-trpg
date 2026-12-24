@@ -467,7 +467,7 @@ export type StageAction =
   | { kind: "apply_status_effect"; targetActorKey: string; effect: GrantedStatusEffect }
   | { kind: "notify_world"; notification: string }
   | { kind: "open_passage"; targetStageSeq: StageSeq }
-  | { kind: "add_anchor"; name: string; description?: string }
+  | { kind: "add_anchor"; key: string; name: string; description?: string }
   | { kind: "remove_anchor"; targetAnchorKey: string }
   | { kind: "update_anchor"; targetAnchorKey: string; name: string; description?: string };
 

@@ -6,10 +6,12 @@ import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
   applyStagePlan,
+  buildAddAnchorTool,
   createGame,
   describeStoredAnchors,
   getGameMemories,
   getGameState,
+  parseAddAnchor,
   runStageTurn,
   takeActorControl,
 } from "../src/game";
@@ -59,6 +61,20 @@ function stageByName(state: GameState, name: string) {
     throw new Error(`缺少舞台: ${name}`);
   }
   return stage;
+}
+
+function maxEntitySeq(state: GameState): number {
+  const seqs: number[] = [state.world.seq];
+  for (const stage of state.world.stages) {
+    seqs.push(stage.seq);
+    for (const anchor of stage.anchors) {
+      seqs.push(anchor.seq, ...anchor.items.map((item) => item.seq));
+    }
+    for (const actor of stage.actors) {
+      seqs.push(actor.seq, actor.signature.seq, ...actor.items.map((item) => item.seq));
+    }
+  }
+  return Math.max(...seqs);
 }
 
 const TORCH = {
@@ -116,6 +132,17 @@ describe("anchor change text", () => {
 
   it("renders an empty anchor list as 无", () => {
     expect(describeStoredAnchors([], new Map())).toBe("无");
+  });
+
+  it("requires a lowercase slug key to add an anchor", () => {
+    expect(() => parseAddAnchor({ name: "壁龛" })).toThrow(/锚点 key/);
+    expect(() => parseAddAnchor({ key: "Wall_Niche", name: "壁龛" })).toThrow(/小写 slug/);
+    expect(parseAddAnchor({ key: "wall-niche", name: "壁龛" })).toEqual({
+      kind: "add_anchor",
+      key: "wall-niche",
+      name: "壁龛",
+    });
+    expect(buildAddAnchorTool().function.parameters.required).toEqual(["key", "name"]);
   });
 });
 
@@ -184,14 +211,14 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       created.game.slug,
       "灰烬门廊",
       new ScriptedService([
-        call("add_anchor", { name: "壁龛", description: "门边凹进去的浅龛。" }),
+        call("add_anchor", { key: "wall-niche", name: "壁龛", description: "门边凹进去的浅龛。" }),
         submitStagePlan(),
       ]),
     );
 
     expect(result.ok).toBe(true);
     expect(result.plan?.actions).toEqual([
-      { kind: "add_anchor", name: "壁龛", description: "门边凹进去的浅龛。" },
+      { kind: "add_anchor", key: "wall-niche", name: "壁龛", description: "门边凹进去的浅龛。" },
     ]);
     const gate = await gateOf(created.game.slug);
     expect(gate?.anchors.map((anchor) => anchor.name)).toEqual(["门闩", "壁龛"]);
@@ -199,12 +226,105 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     );
     expect(gate?.anchors[1]?.seq).toBeGreaterThan(0);
+    expect(gate?.anchors[1]?.key).toBe("wall-niche");
     const messages = (await getGameState(handle.db, created.game.slug)).messages;
     expect(messages.at(-1)).toMatchObject({ kind: "anchor_change" });
     const memory = (await getGameMemories(handle.db, created.game.id)).find(
       (item) => item.name === "灰烬门廊",
     );
     expect(memory?.messages.some((message) => message.content.includes("新增：壁龛"))).toBe(true);
+  });
+
+  it("keeps a runtime anchor key across rename and shows it to the stage", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "运行时锚点 key 测试局",
+      world: TEST_WORLD,
+    });
+    const added = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new ScriptedService([
+        call("add_anchor", { key: "wall-niche", name: "壁龛" }),
+        submitStagePlan(),
+      ]),
+    );
+    expect(added.ok).toBe(true);
+
+    const probe = new ScriptedService([submitStagePlan()]);
+    await runStageTurn(handle.db, created.game.slug, "灰烬门廊", probe);
+    expect(probe.input).toContain("壁龛（key：wall-niche）");
+
+    const renamed = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new ScriptedService([
+        call("update_anchor", { targetAnchorKey: "wall-niche", name: "浅龛" }),
+        submitStagePlan(),
+      ]),
+    );
+    expect(renamed.ok).toBe(true);
+    const gate = await gateOf(created.game.slug);
+    const anchor = gate?.anchors.find((candidate) => candidate.key === "wall-niche");
+    expect(anchor?.name).toBe("浅龛");
+    expect(anchor?.key).toBe("wall-niche");
+  });
+
+  it("rejects invalid or duplicate anchor keys without consuming entity seq", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "锚点 key 校验测试局",
+      world: TEST_WORLD,
+    });
+    const before = await getGameState(handle.db, created.game.slug);
+    const gate = stageByName(before, "灰烬门廊");
+    const beforeMax = maxEntitySeq(before);
+
+    const duplicate = await applyStagePlan(
+      handle.db,
+      created.game.id,
+      gate.id,
+      { actions: [{ kind: "add_anchor", key: "latch", name: "另一根门闩" }] },
+      true,
+    );
+    expect(duplicate.ok).toBe(false);
+    const invalid = await applyStagePlan(
+      handle.db,
+      created.game.id,
+      gate.id,
+      { actions: [{ kind: "add_anchor", key: "Wall_Niche", name: "壁龛" }] },
+      true,
+    );
+    expect(invalid.ok).toBe(false);
+
+    const afterRejects = await getGameState(handle.db, created.game.slug);
+    expect(stageByName(afterRejects, "灰烬门廊").anchors.map((anchor) => anchor.key)).toEqual([
+      "latch",
+    ]);
+    expect(maxEntitySeq(afterRejects)).toBe(beforeMax);
+    const memory = (await getGameMemories(handle.db, created.game.id)).find(
+      (item) => item.name === "灰烬门廊",
+    );
+    expect(
+      memory?.messages.some((message) => message.content.includes("锚点 key 重复：latch")),
+    ).toBe(true);
+    expect(memory?.messages.some((message) => message.content.includes("小写 slug"))).toBe(true);
+
+    const valid = await applyStagePlan(
+      handle.db,
+      created.game.id,
+      gate.id,
+      { actions: [{ kind: "add_anchor", key: "wall-niche", name: "壁龛" }] },
+      true,
+    );
+    expect(valid.ok).toBe(true);
+    const after = await getGameState(handle.db, created.game.slug);
+    const added = stageByName(after, "灰烬门廊").anchors.find(
+      (anchor) => anchor.key === "wall-niche",
+    );
+    expect(added?.seq).toBe(beforeMax + 1);
   });
 
   it("renames an anchor without losing the items hanging on it", async () => {
@@ -266,7 +386,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       handle.db,
       created.game.id,
       gate.id,
-      { actions: [{ kind: "add_anchor", name: "壁龛" }] },
+      { actions: [{ kind: "add_anchor", key: "wall-niche", name: "壁龛" }] },
       true,
     );
     expect(ok.ok).toBe(false);
@@ -286,7 +406,10 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       handle.db,
       created.game.slug,
       "灰烬门廊",
-      new ScriptedService([call("add_anchor", { name: "守烬人的门闩" }), submitStagePlan()]),
+      new ScriptedService([
+        call("add_anchor", { key: "guard-latch", name: "守烬人的门闩" }),
+        submitStagePlan(),
+      ]),
     );
     expect(leak.ok).toBe(false);
     let memory = (await getGameMemories(handle.db, created.game.id)).find(
@@ -302,8 +425,8 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       gate.id,
       {
         actions: [
-          { kind: "add_anchor", name: "壁龛" },
-          { kind: "add_anchor", name: "暗格" },
+          { kind: "add_anchor", key: "wall-niche", name: "壁龛" },
+          { kind: "add_anchor", key: "hidden-compartment", name: "暗格" },
         ],
       },
       true,
@@ -351,7 +474,10 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       handle.db,
       created.game.slug,
       "灰烬门廊",
-      new ScriptedService([call("add_anchor", { name: "门闩" }), submitStagePlan()]),
+      new ScriptedService([
+        call("add_anchor", { key: "another-latch", name: "门闩" }),
+        submitStagePlan(),
+      ]),
     );
     expect(duplicate.ok).toBe(false);
 

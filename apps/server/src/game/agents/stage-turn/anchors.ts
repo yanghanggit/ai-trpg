@@ -1,4 +1,5 @@
 import { GameError } from "../../errors";
+import { anchorKeyError } from "../../kernel/anchor-key";
 import { anchorTextError } from "../../kernel/anchor-text";
 import { MAX_STAGE_ANCHORS } from "../../kernel/limits";
 import type { StageAction } from "../../kernel/types";
@@ -74,12 +75,20 @@ export function computeAnchorChange(
   itemsByAnchor: ReadonlyMap<string, readonly string[]>,
   action: AnchorWrite,
   guard: (text: string, label: string) => void,
-  newAnchor: Pick<StoredAnchor, "id" | "seq" | "key">,
+  newAnchor: Pick<StoredAnchor, "id" | "seq">,
 ): { anchors: StoredAnchor[]; summary: string; removedAnchorKey?: string } {
   const anchors = current.map((anchor) => ({ ...anchor }));
   if (action.kind === "add_anchor") {
     if (anchors.length >= MAX_STAGE_ANCHORS) {
       throw new GameError("invalid_action", `锚点最多 ${MAX_STAGE_ANCHORS} 个。`);
+    }
+    const key = action.key.trim();
+    const keyError = anchorKeyError(key);
+    if (keyError !== undefined) {
+      throw new GameError("invalid_action", keyError);
+    }
+    if (anchors.some((anchor) => anchor.key === key)) {
+      throw new GameError("invalid_action", `锚点 key 重复：${key}。`);
     }
     const name = anchorText(action.name, guard, "锚点 name");
     if (anchors.some((anchor) => anchor.name === name)) {
@@ -91,6 +100,7 @@ export function computeAnchorChange(
         : anchorText(action.description, guard, "锚点 description");
     anchors.push({
       ...newAnchor,
+      key,
       name,
       ...(description === undefined ? {} : { description }),
     });

@@ -213,7 +213,7 @@ export async function applyStagePlan(
           itemsByAnchor,
           anchorWrites[0],
           guardStageFacing,
-          { id: randomUUID(), seq: 0, key: randomUUID() },
+          { id: randomUUID(), seq: 0 },
         );
         if (anchorWrites[0].kind === "add_anchor") {
           addedAnchor = change.anchors.at(-1);

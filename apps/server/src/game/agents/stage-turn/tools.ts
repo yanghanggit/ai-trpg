@@ -8,6 +8,7 @@ import { STAGE_TOOL_NAMES } from "./tool-names";
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
 import { parseStageSeq, type StageSeq } from "../../kernel/addressing";
+import { anchorKeyError } from "../../kernel/anchor-key";
 import type { StageAction } from "../../kernel/types";
 
 /*
@@ -66,14 +67,19 @@ export function buildAddAnchorTool(): ToolDefinition {
     function: {
       name: STAGE_TOOL_NAMES.addAnchor,
       description:
-        "新增一个可交互锚点；名字舞台内唯一，描述可选。锚点只是可供性，不承载效果与后果。",
+        "新增一个可交互锚点；key 创建后不变，名字舞台内唯一，描述可选。锚点只是可供性，不承载效果与后果。",
       parameters: {
         type: "object",
         properties: {
+          key: {
+            type: "string",
+            description:
+              "锚点 key：创建后不变的语义 slug（小写字母、数字与连字符），例如 wall-niche；舞台内唯一，改名不改 key",
+          },
           name: { type: "string", description: "锚点短名字" },
           description: { type: "string", description: "可选的可观察细节" },
         },
-        required: ["name"],
+        required: ["key", "name"],
       },
     },
   };
@@ -106,7 +112,7 @@ export function buildUpdateAnchorTool(availableAnchorKeys: readonly string[]): T
     function: {
       name: STAGE_TOOL_NAMES.updateAnchor,
       description:
-        "改写一个可交互锚点：提交它的完整文本，省略 description 表示没有描述；改名不影响挂在上面的道具。",
+        "改写一个可交互锚点：提交它的完整文本，省略 description 表示没有描述；改名不改 key，也不影响挂在上面的道具。",
       parameters: {
         type: "object",
         properties: {
@@ -124,8 +130,13 @@ export function buildUpdateAnchorTool(availableAnchorKeys: readonly string[]): T
   };
 }
 
-/** 解析新增锚点；文本语义在 applyStagePlan 里统一校验。 */
+/** 解析新增锚点；名称与描述的语义在 applyStagePlan 里统一校验。 */
 export function parseAddAnchor(args: Record<string, unknown>): StageAction {
+  const key = typeof args.key === "string" ? args.key.trim() : "";
+  const keyError = anchorKeyError(key);
+  if (keyError !== undefined) {
+    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.addAnchor}：${keyError}`);
+  }
   const name = typeof args.name === "string" ? args.name.trim() : "";
   if (name.length === 0) {
     throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.addAnchor} 需要非空 name`);
@@ -133,6 +144,7 @@ export function parseAddAnchor(args: Record<string, unknown>): StageAction {
   const description = typeof args.description === "string" ? args.description.trim() : "";
   return {
     kind: "add_anchor",
+    key,
     name,
     ...(description.length > 0 ? { description } : {}),
   };

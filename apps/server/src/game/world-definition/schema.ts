@@ -2,6 +2,7 @@ import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import { z } from "zod";
 import { INNATE_ACTION_KINDS } from "../actions";
 import { isValidForm } from "../agents/appearance/form";
+import { anchorKeyError } from "../kernel/anchor-key";
 import { anchorTextError } from "../kernel/anchor-text";
 import { MAX_STAGE_ANCHORS } from "../kernel/limits";
 import { MAX_STATUS_EFFECT_APPEARANCE } from "../kernel/status-effects";
@@ -60,9 +61,22 @@ function anchorTextSchema(what: string) {
     });
 }
 
+/** 锚点 key 与运行时共用同一条小写 slug 规则。 */
+function anchorKeySchema(what: string) {
+  return z
+    .string()
+    .trim()
+    .superRefine((value, ctx) => {
+      const error = anchorKeyError(value, what);
+      if (error !== undefined) {
+        ctx.addIssue({ code: "custom", message: error });
+      }
+    });
+}
+
 const stageAnchorSchema = z
   .object({
-    key: z.string().trim().min(1),
+    key: anchorKeySchema("锚点 key"),
     name: anchorTextSchema("锚点 name"),
     description: anchorTextSchema("锚点 description").optional(),
     items: z.array(itemSchema).optional(),

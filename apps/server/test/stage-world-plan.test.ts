@@ -46,11 +46,15 @@ describe("stage plan session", () => {
 
     const anchors = createStagePlanSession();
     for (let index = 0; index < MAX_STAGE_ANCHOR_WRITES_PER_TURN; index += 1) {
-      anchors.addAnchor({ kind: "add_anchor", name: `锚点 ${index}` });
+      anchors.addAnchor({
+        kind: "add_anchor",
+        key: `anchor-${index}`,
+        name: `锚点 ${index}`,
+      });
     }
-    expect(() => anchors.addAnchor({ kind: "add_anchor", name: "再来一个" })).toThrow(
-      `本轮最多调整 ${MAX_STAGE_ANCHOR_WRITES_PER_TURN} 个锚点`,
-    );
+    expect(() =>
+      anchors.addAnchor({ kind: "add_anchor", key: "another-anchor", name: "再来一个" }),
+    ).toThrow(`本轮最多调整 ${MAX_STAGE_ANCHOR_WRITES_PER_TURN} 个锚点`);
   });
 
   it("施予不设条数上限：同一个人也可以被施予多次", () => {
