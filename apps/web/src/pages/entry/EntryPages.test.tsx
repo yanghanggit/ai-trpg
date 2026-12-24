@@ -108,8 +108,8 @@ describe("入口各层", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "创建世界并开始" }));
-    expect(await screen.findByRole("button", { name: "创建世界并开始" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "创建新局并开始" }));
+    expect(await screen.findByRole("button", { name: "创建新局并开始" })).toBeEnabled();
     expect(onCreate).toHaveBeenCalledWith({ seed: "dark-fantasy:crow-grave" });
 
     rerender(
@@ -120,7 +120,7 @@ describe("入口各层", () => {
       />,
     );
     expect(screen.getByText("内容包读取失败")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "创建世界并开始" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "创建新局并开始" })).toBeDisabled();
   });
 
   it("Layer 3-继续：列出我的局；空列表与读取失败有说明", () => {

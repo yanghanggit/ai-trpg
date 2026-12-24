@@ -26,7 +26,7 @@ const VAR_TARGETS: readonly Target[] = [
   { name: "trace", path: "var/trace", description: "LLM 过程轨迹" },
   { name: "memories", path: "var/memories", description: "记忆导出" },
   { name: "prompts", path: "var/prompts", description: "system prompt 导出" },
-  { name: "worlds", path: "var/worlds", description: "世界快照" },
+  { name: "snapshots", path: "var/snapshots", description: "按局归档的快照" },
   { name: "stories", path: "var/stories", description: "故事总结" },
   { name: "screenshots", path: "var/screenshots", description: "页面截图" },
   { name: "e2e", path: "var/e2e", description: "手工 e2e 留痕" },

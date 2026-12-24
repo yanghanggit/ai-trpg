@@ -18,7 +18,7 @@ export type GameSummaryView = {
   slug: string;
   ownerId: string;
   ownerUsername: string;
-  /** 世界（剧本）名；这一局用的是哪套内容。缺世界行时为 null。 */
+  /** 运行时世界名；本局所用的内容。缺世界行时为 null。 */
   worldName: string | null;
   name: string;
   status: GameStatus;

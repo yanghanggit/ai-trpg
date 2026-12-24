@@ -184,9 +184,9 @@ describe("mock 目录", () => {
 
     const newGame = findEntry("entry-new");
     const newView = render(<MemoryRouter>{newGame.renderFixture("ready")}</MemoryRouter>);
-    fireEvent.click(screen.getByRole("button", { name: "创建世界并开始" }));
+    fireEvent.click(screen.getByRole("button", { name: "创建新局并开始" }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "创建世界并开始" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "创建新局并开始" })).toBeEnabled();
     });
     expect(screen.getByRole("heading", { name: "开始新游戏" })).toBeInTheDocument();
     newView.unmount();

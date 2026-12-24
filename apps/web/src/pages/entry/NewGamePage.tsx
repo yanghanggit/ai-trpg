@@ -41,7 +41,7 @@ export default function NewGamePage({ data, onBack, onCreate }: Props) {
         <EntryHeader
           eyebrow="AI TRPG · 开始新游戏"
           title="开始新游戏"
-          subtitle="选择一个内容包，创建一条属于自己的世界时间线。"
+          subtitle="选择一个内容包，开一局属于自己的故事。"
         />
 
         <div className="entry-body entry-body--form">
@@ -79,7 +79,7 @@ export default function NewGamePage({ data, onBack, onCreate }: Props) {
 
             <div className="entry-form__actions entry-form__actions--split">
               <button type="submit" className="button entry-primary-button" disabled={!canSubmit}>
-                {pending ? "创建中…" : "创建世界并开始"}
+                {pending ? "创建中…" : "创建新局并开始"}
               </button>
               <button type="button" className="button button--ghost" onClick={onBack}>
                 返回大厅

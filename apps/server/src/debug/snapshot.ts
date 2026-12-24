@@ -1,8 +1,8 @@
 /**
- * 开发期世界快照存储。
+ * 开发期按局快照存储。
  *
  * 一份快照是一个完整、自足的状态切片：读取任意一份即可继续推进，不依赖进程内记忆。
- * 目录按 `var/worlds/<user>/<game>/<snapshotId>/` 组织，人类可读，供 agent 与开发者审阅。
+ * 目录按 `var/snapshots/<user>/<game>/<snapshotId>/` 组织，人类可读，供 agent 与开发者审阅。
  * 数据库是权威状态源；快照是提交后的只读投影，不是写入源。
  *
  * 写入采用「临时目录 → 原子 rename」：动作失败不会留下半份快照。
@@ -136,10 +136,10 @@ export function snapshotsRoot(root?: string): string {
   if (root !== undefined) {
     return resolve(root);
   }
-  if (process.env.WORLDS_DIR) {
-    return resolve(process.env.WORLDS_DIR);
+  if (process.env.SNAPSHOTS_DIR) {
+    return resolve(process.env.SNAPSHOTS_DIR);
   }
-  return join(varRoot(), "worlds");
+  return join(varRoot(), "snapshots");
 }
 
 function snapshotPath(root: string, user: string, game: string, snapshotId: string): string {

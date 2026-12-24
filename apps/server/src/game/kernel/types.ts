@@ -999,7 +999,7 @@ export type DeathReport = {
 /**
  * 回合结果的交付形状：活状态切片 + 公共事件流游标。
  *
- * 事件流不再随结果整份下发——它随对局线性增长。调用方用 `messageCursor` 作为
+ * 事件流不再随结果整份下发——它随局线性增长。调用方用 `messageCursor` 作为
  * `afterSequence` 增量拉取本回合产生的事件（`listGameMessages`），需要整份再显式取。
  */
 export type TurnDelivery = {

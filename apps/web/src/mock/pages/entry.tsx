@@ -79,14 +79,14 @@ export const entryNewMock = defineMockPage<NewGameMockState>({
   key: "entry-new",
   title: "入口 · 开始新游戏",
   page: "entry",
-  note: "Layer 3：选内容包开新局；mock 中按创建世界并开始留在本页",
+  note: "Layer 3：选内容包开新局；mock 中按创建新局并开始留在本页",
   states: newGameFixtures,
   notes: {
-    ready: "内容包可选：选好后创建世界并开始",
+    ready: "内容包可选：选好后创建新局并开始",
     noPacks: "没有可选内容包：下拉与开始键禁用",
     packsError: "读内容包失败：错误显示在事实表里，开始键禁用",
-    createError: "建局失败：按创建世界并开始后显示错误，留在本页",
-    createPending: "建局中：按创建世界并开始后按钮保持禁用",
+    createError: "建局失败：按创建新局并开始后显示错误，留在本页",
+    createPending: "建局中：按创建新局并开始后按钮保持禁用",
   },
   render: (state) => (
     <NewGamePage

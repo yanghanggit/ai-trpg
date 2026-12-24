@@ -138,7 +138,7 @@ describe("EntryContainer", () => {
     expect(screen.getByText("player（玩家）")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /开始新游戏/ }));
     await screen.findByRole("heading", { name: "开始新游戏" });
-    fireEvent.click(await screen.findByRole("button", { name: "创建世界并开始" }));
+    fireEvent.click(await screen.findByRole("button", { name: "创建新局并开始" }));
 
     await waitFor(() => expect(screen.getByText("局内")).toBeInTheDocument());
   });

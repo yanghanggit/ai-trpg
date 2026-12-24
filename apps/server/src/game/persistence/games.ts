@@ -55,7 +55,7 @@ export type GameListRow = {
   ownerId: string;
   ownerUsername: string;
   /**
-   * 世界（剧本）名：建局时从内容模板物化，之后以数据库为准。
+   * 运行时世界名：建局时从内容模板物化，之后以数据库为准。
    *
    * 用 left join 而不是 inner：缺世界行说明这局建到一半，列表要让它露出来，而不是消失。
    */

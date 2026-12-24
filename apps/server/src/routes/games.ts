@@ -842,7 +842,7 @@ export function createGameRoutes(
           tags: ["games"],
           summary: "列出这一局的快照（磁盘上的文件，不是库里的行）",
           description:
-            "按生成时间倒序。快照是提交后的只读投影，放在 `var/worlds/<user>/<game>/<id>/`；" +
+            "按生成时间倒序。快照是提交后的只读投影，放在 `var/snapshots/<user>/<game>/<id>/`；" +
             "库是权威状态源，这里只读文件。",
           params: gameParams,
           response: {
