@@ -2,7 +2,7 @@
  * 从快照读档：源局自动放弃隐藏，另建一局可继续推进的游戏。
  *
  * 还原世界状态、事件流、记忆、行动顺位与回合账、玩家绑定；作业不还原。
- * 旧快照缺顺位或绑定 parts 时按原口径：无顺位、绑回主角。
+ * 旧快照缺顺位或绑定 parts 时按原口径：无顺位、绑回默认可控角色。
  */
 
 import { randomUUID } from "node:crypto";
@@ -643,14 +643,14 @@ export async function restoreSnapshotOp(
     }
 
     if (snapshotControls === null) {
-      // 旧快照没有绑定：按建局口径绑回主角。
-      const protagonist = allActors(state).find((actor) => actor.isDefaultPlayerActor);
-      if (protagonist !== undefined) {
+      // 旧快照没有绑定：按建局口径绑回默认可控角色。
+      const defaultActor = allActors(state).find((actor) => actor.isDefaultPlayerActor);
+      if (defaultActor !== undefined) {
         await bindActorControl(tx, {
           gameId,
           playerId,
-          actorId: remap(protagonist.id),
-          name: protagonist.name,
+          actorId: remap(defaultActor.id),
+          name: defaultActor.name,
         });
       }
     } else {
@@ -744,7 +744,7 @@ function parseActionOrders(snapshot: Snapshot): SnapshotActionOrder[] {
   return parsed.data.orders;
 }
 
-/** 缺这份 part 时返回 null，恢复时绑回主角（旧快照兼容）。 */
+/** 缺这份 part 时返回 null，恢复时绑回默认可控角色（旧快照兼容）。 */
 function parseActorControls(snapshot: Snapshot): SnapshotActorControl[] | null {
   const raw = snapshot.parts["actor-controls.json"];
   if (raw === undefined) {

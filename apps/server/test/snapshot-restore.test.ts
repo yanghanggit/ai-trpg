@@ -406,7 +406,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     expect(snapshot.snapshot.manifest.parts).toContain("actor-controls.json");
   });
 
-  it("旧快照没有顺位与绑定 parts 时仍按原口径绑回主角", async () => {
+  it("旧快照没有顺位与绑定 parts 时仍按原口径绑回默认可控角色", async () => {
     const sourceSlug = await playedGame("灰烬旧快照局");
     await createActionOrderOp(handle.db, sourceSlug);
     await takeControlOp(handle.db, sourceSlug, "提灯修士");
@@ -433,7 +433,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       { root: snapshotRoot },
     );
     expect((await readActionOrderOp(handle.db, restored.game.slug)).order).toBeNull();
-    // 主角重新可提交，调试接管到提灯修士的绑定没有被带过来。
+    // 默认可控角色重新可提交，调试接管到提灯修士的绑定没有被带过来。
     await expect(
       playerTurn(handle.db, restored.game.slug, PROTAGONIST, { kind: "wait" }),
     ).resolves.toMatchObject({ ok: true });

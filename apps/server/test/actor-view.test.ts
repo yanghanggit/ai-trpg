@@ -317,7 +317,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     expect(king.stage?.sealedExits.map((exit) => exit.name)).toEqual(["钟窖"]);
     expect(king.stage?.exits.map((exit) => exit.name)).not.toContain("钟窖");
 
-    // 主角没去过：钟窖对它连「封着的出口」都不是。
+    // 无名者没去过：钟窖对它连「封着的出口」都不是。
     const player = await getActorView(handle.db, slug, "无名者");
     expect(player.stage?.sealedExits).toEqual([]);
 

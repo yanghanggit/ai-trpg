@@ -158,7 +158,7 @@ macOS 第一次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒
 
 **Agent CLI**：`agent:game` / `agent:api` 的分工见[架构概览](#架构概览)，边界见 `docs/debug-workflow.md`；子命令以 `--help` 为准。
 
-**两个投影**：`GET /api/v1/games/{game}` 返回客户端读的观看者投影（默认主角视角），`GET /api/v1/games/{game}/state` 返回控制面的全量活状态；`agent:game view` / `agent:api view` 读前者。设计与守卫见 `docs/architecture.md`。
+**两个投影**：`GET /api/v1/games/{game}` 返回客户端读的观看者投影（默认取默认可控角色），`GET /api/v1/games/{game}/state` 返回控制面的全量活状态；`agent:game view` / `agent:api view` 读前者。设计与守卫见 `docs/architecture.md`。
 
 **后台作业**：服务端进程内自带 worker；`pnpm job` 查看队列与等待作业，`pnpm job:worker` 用于把消费拆到独立进程（与进程内形态二选一，不启动 HTTP）。设计与边界见 `docs/background-jobs.md` 与 `docs/game-jobs.md`。
 

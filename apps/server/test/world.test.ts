@@ -28,7 +28,7 @@ import { declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { declaredNames } from "./death-report";
 import { createGameWithoutSeat } from "./engine-game";
-import { TEST_WORLD, worldWithProtagonist } from "./test-world";
+import { TEST_WORLD, worldWithDefaultPlayerActor } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -279,14 +279,14 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     );
   });
 
-  it("主角死亡只通知 world，不改变生命周期", async () => {
-    const world = worldWithProtagonist(TEST_WORLD, "提灯修士", (actor) => ({
+  it("角色死亡只宣布，不改变生命周期", async () => {
+    const world = worldWithDefaultPlayerActor(TEST_WORLD, "提灯修士", (actor) => ({
       ...actor,
       hp: 0,
     }));
     const created = await createGameWithoutSeat(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "主角陨落测试局",
+      name: "角色死亡不改生命周期测试局",
       world,
     });
 

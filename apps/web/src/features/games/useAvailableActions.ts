@@ -8,7 +8,7 @@ export type ViewerAction = components["schemas"]["ViewerAction"];
 /**
  * 某个角色此刻能用的动作：界面的兜底读数，手牌只是它的子集。
  *
- * actor 由调用方给（不靠服务端猜主角）。世界一变就要重读，所以跟着
+ * actor 由调用方给（不靠服务端猜默认角色）。世界一变就要重读，所以跟着
  * `["games", game]` 前缀一起放掉。
  */
 export function useAvailableActions(slug: string, actor: string) {

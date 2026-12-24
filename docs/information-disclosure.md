@@ -35,7 +35,7 @@
 | world → stage | 世界裁决、跨舞台变化，写进 stage memory | —（stage 对名字全知） |
 | stage → world | 舞台报告，可含名字 | 不构成对 actor 的下推 |
 | 引擎 → actor（知识检索） | 按 actor 知识标签过滤后的世界记载；仅本人的个人旧事 | 受限条目、被过滤的数量、门槛本身；他人的个人旧事 |
-| 引擎 → world | 引擎确认的事实（主角死亡），写进 world memory | 不替 world 写结局，也不改变生命周期 |
+| 引擎 → world | 引擎确认的事实（玩家控制的角色死亡），写进 world memory | 不替 world 写结局，也不改变生命周期 |
 | stage ↔ stage | 无事件/记忆通道 | — |
 
 世界面文本在写入时统一守卫，actor 读取 environment 时再按观察者渲染一次；控制面保留真名与稳定 id。玩家台词进入 actor→actor 通道前先过玩家对话审核。

@@ -192,7 +192,7 @@ const actorSchema = z.object({
   }),
   stats: statsSchema,
   hp: z.number().optional(),
-  /** 主角标记；每个世界恰好一个，由跨实体不变量校验。 */
+  /** 默认可控角色标记；每个世界恰好一个，由跨实体不变量校验。 */
   isDefaultPlayerActor: z.boolean().optional(),
   /** 开局是否对旁人隐匿；省略为 false。 */
   concealed: z.boolean().optional(),

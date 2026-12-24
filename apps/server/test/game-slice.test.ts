@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { MAX_DIALOGUE_ACTIONS_PER_TURN } from "../src/game/kernel/limits";
 import { DEVELOPER_USER } from "../src/identity";
-import { TEST_WORLD, worldWithProtagonist } from "./test-world";
+import { TEST_WORLD, worldWithDefaultPlayerActor } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
@@ -15,6 +15,7 @@ import { loadSnapshot } from "../src/debug/snapshot";
 import {
   type ActorAction,
   type ActorPlan,
+  createGame,
   getGameMemories,
   getGameState,
   runAgentTurn,
@@ -729,15 +730,15 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     ).rejects.toThrow("已死亡");
   });
 
-  it("notifies the world when the protagonist dies", async () => {
-    const world = worldWithProtagonist(TEST_WORLD, "提灯修士", (actor) => ({
+  it("notifies the world when the player-controlled actor dies", async () => {
+    const world = worldWithDefaultPlayerActor(TEST_WORLD, "提灯修士", (actor) => ({
       ...actor,
       hp: 1,
       stats: { ...actor.stats, maxHp: 1, block: 0 },
     }));
-    const created = await createGameWithoutSeat(handle.db, {
+    const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "主角死亡测试局",
+      name: "玩家控制角色死亡测试局",
       world,
     });
     const defaultPlayer = created.world.stages
@@ -759,6 +760,12 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.status).toBe("active");
+    const worldMemory = (await getGameMemories(handle.db, created.game.id)).find(
+      (memory) => memory.ownerType === "world",
+    );
+    expect(
+      worldMemory?.messages.some((message) => message.content.includes("# 玩家控制的角色死亡")),
+    ).toBe(true);
   });
 
   it("runs one action per turn, so move then talk takes two turns", async () => {

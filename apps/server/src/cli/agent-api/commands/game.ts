@@ -226,8 +226,8 @@ export function registerGameCommands(program: Command): void {
   addApiCommand(program, {
     name: "view",
     group: GROUP,
-    summary: "读取一局的观看者投影（默认看主角）",
-    options: [gameOption(), optionalOption("--actor <ref>", "换一个观看者，默认主角")],
+    summary: "读取一局的观看者投影（默认看默认可控角色）",
+    options: [gameOption(), optionalOption("--actor <ref>", "换一个观看者，默认用默认可控角色")],
     schema: z.object({ game: z.string(), actor: z.string().trim().min(1).optional() }),
     run: async (input, client) =>
       (await client.call({
@@ -240,8 +240,8 @@ export function registerGameCommands(program: Command): void {
   addApiCommand(program, {
     name: "log",
     group: GROUP,
-    summary: "读取一局的感知日志（默认看主角）",
-    options: [gameOption(), optionalOption("--actor <ref>", "换一个观看者，默认主角")],
+    summary: "读取一局的感知日志（默认看默认可控角色）",
+    options: [gameOption(), optionalOption("--actor <ref>", "换一个观看者，默认用默认可控角色")],
     schema: z.object({ game: z.string(), actor: z.string().trim().min(1).optional() }),
     run: async (input, client) =>
       (await client.call({

@@ -26,7 +26,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
   checkActorCognitionNames(world, ctx);
   // key 是内容引用实体的唯一方式：重复会静默指向另一样东西，宁可解析失败也不猜。
   checkKeysUnique(world, ctx);
-  // 主角恰好一个。
+  // 默认可控角色恰好一个。
   checkDefaultPlayerActor(world, ctx);
   // 两端舞台、通道口与方向都必须成立。
   checkPassages(world, ctx);
@@ -569,11 +569,7 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
   }
 }
 
-/**
- * 主角恰好一个。
- *
- * 旧名会被形状校验剥掉、留下零个主角，所以「没有主角」的报错要一并点出改名。
- */
+/** 默认可控角色恰好一个；缺省报错点出旧名改名。 */
 function checkDefaultPlayerActor(world: World, ctx: z.RefinementCtx): void {
   const players = world.actors.filter((actor) => actor.isDefaultPlayerActor === true);
   if (players.length === 1) {
@@ -583,14 +579,14 @@ function checkDefaultPlayerActor(world: World, ctx: z.RefinementCtx): void {
     ctx.addIssue({
       code: "custom",
       message:
-        "世界没有主角：恰好一个 actor 需要 `isDefaultPlayerActor: true`（旧名 `isDefaultPlayer` 已改名）",
+        "世界没有默认可控角色：恰好一个 actor 需要 `isDefaultPlayerActor: true`（旧名 `isDefaultPlayer` 已改名）",
       path: ["actors"],
     });
     return;
   }
   ctx.addIssue({
     code: "custom",
-    message: `世界有多个主角：${players.map((actor) => actor.key).join("、")}；isDefaultPlayerActor 只能标一个`,
+    message: `世界有多个默认可控角色：${players.map((actor) => actor.key).join("、")}；isDefaultPlayerActor 只能标一个`,
     path: ["actors"],
   });
 }

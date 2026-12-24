@@ -38,7 +38,7 @@ export async function createActors(
 ): Promise<{
   actorRefs: Map<string, OpeningActorRef>;
   prompts: PromptDump[];
-  /** 内容指认的主角：建局时把玩家端唯一的绑定落到他身上。 */
+  /** 内容指认的默认可控角色：建局时把玩家端唯一的绑定落到他身上。 */
   playerActor: OpeningActorRef;
 }> {
   const actorRefs = new Map<string, OpeningActorRef>();
@@ -82,7 +82,10 @@ export async function createActors(
     if (actor.isDefaultPlayerActor === true) {
       // 内容校验已保证恰好一个；这里防绕过校验的写入。
       if (playerActor) {
-        throw new GameError("invalid_state", `主角不唯一: ${playerActor.name} / ${actor.name}`);
+        throw new GameError(
+          "invalid_state",
+          `默认可控角色不唯一: ${playerActor.name} / ${actor.name}`,
+        );
       }
       playerActor = { actorId, signatureId, signatureSeq, name: actor.name };
     }
@@ -136,7 +139,10 @@ export async function createActors(
     await recordStageVisit(tx, gameId, actorId, actorStageId, now);
   }
   if (!playerActor) {
-    throw new GameError("invalid_state", "内容没有主角：需要一个 actor 标 isDefaultPlayerActor");
+    throw new GameError(
+      "invalid_state",
+      "内容没有默认可控角色：需要一个 actor 标 isDefaultPlayerActor",
+    );
   }
   return { actorRefs, prompts, playerActor };
 }

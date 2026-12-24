@@ -636,7 +636,7 @@ export type ActorState = {
   hp: number;
   /** 是否对旁人隐匿：不进名单与被动观察，但仍能自己行动。 */
   concealed: boolean;
-  /** 内容指认的主角；主角死亡时只通知 world，不改变生命周期。 */
+  /** 内容指认的默认可控角色；建局时默认绑定给玩家端。 */
   isDefaultPlayerActor: boolean;
   equipment: EquipmentSlots;
   /**

@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEATH_SENTENCE } from "../src/game/kernel/observation-text";
 import { DEVELOPER_USER } from "../src/identity";
-import { TEST_WORLD, worldWithProtagonist } from "./test-world";
+import { TEST_WORLD, worldWithDefaultPlayerActor } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
@@ -418,14 +418,14 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     expect(state.messages.filter((message) => message.kind === "death")).toHaveLength(1);
   });
 
-  it("主角死亡只通知 world，是否收尾留给 world 回合", async () => {
-    const world = worldWithProtagonist(TEST_WORLD, "提灯修士", (actor) => ({
+  it("玩家控制的角色死亡只通知 world，是否收尾留给 world 回合", async () => {
+    const world = worldWithDefaultPlayerActor(TEST_WORLD, "提灯修士", (actor) => ({
       ...actor,
       hp: 0,
     }));
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "主角离线死亡测试局",
+      name: "玩家控制角色离线死亡测试局",
       world,
     });
 
@@ -438,17 +438,19 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     expect(state.game.status).toBe("active");
 
     const memory = await loadAgentMemory(handle.db, created.game.id, "world", created.world.id);
-    expect(memory?.messages.some((message) => message.content.includes("# 主角死亡"))).toBe(true);
+    expect(
+      memory?.messages.some((message) => message.content.includes("# 玩家控制的角色死亡")),
+    ).toBe(true);
   });
 
-  it("world 缺记忆时主角死亡照样宣布，通知失败不回滚认领", async () => {
-    const world = worldWithProtagonist(TEST_WORLD, "提灯修士", (actor) => ({
+  it("world 缺记忆时玩家控制的角色死亡照样宣布，通知失败不回滚认领", async () => {
+    const world = worldWithDefaultPlayerActor(TEST_WORLD, "提灯修士", (actor) => ({
       ...actor,
       hp: 0,
     }));
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "主角死亡通知失败测试局",
+      name: "玩家控制角色死亡通知失败测试局",
       world,
     });
     // world 聚合不完整：memory 行缺失。
@@ -469,15 +471,15 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     ).toBeUndefined();
   });
 
-  it("外观失败不阻塞主角死亡的通知，失败结果交给调用方", async () => {
-    const world = worldWithProtagonist(TEST_WORLD, "提灯修士", (actor) => ({
+  it("外观失败的死亡仍会宣布，失败结果交给调用方", async () => {
+    const world = worldWithDefaultPlayerActor(TEST_WORLD, "提灯修士", (actor) => ({
       ...actor,
       hp: 1,
       stats: { ...actor.stats, maxHp: 1, block: 0 },
     }));
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "主角死亡外观失败测试局",
+      name: "死亡外观失败测试局",
       world,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
@@ -498,6 +500,50 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.status).toBe("active");
+  });
+
+  it("调试接管到其他角色后，该角色死亡也通知 world", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "接管角色死亡测试局",
+      world: TEST_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "提灯修士");
+    const state = await getGameState(handle.db, created.game.slug);
+    const monk = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
+
+    const settlements = (await declareDeaths(handle.db, created.game.slug)).deaths;
+    expect(declaredNames(settlements)).toEqual(["提灯修士"]);
+    const memory = await loadAgentMemory(handle.db, created.game.id, "world", created.world.id);
+    expect(
+      memory?.messages.some((message) => message.content.includes("# 玩家控制的角色死亡")),
+    ).toBe(true);
+  });
+
+  it("解除绑定后默认可控角色死亡不再通知 world", async () => {
+    const world = worldWithDefaultPlayerActor(TEST_WORLD, "提灯修士", (actor) => ({
+      ...actor,
+      hp: 0,
+    }));
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "解除绑定死亡测试局",
+      world,
+    });
+    await releaseActorControl(handle.db, created.game.slug, "提灯修士");
+
+    const settlements = (await declareDeaths(handle.db, created.game.slug)).deaths;
+    expect(declaredNames(settlements)).toEqual(["提灯修士"]);
+    const memory = await loadAgentMemory(handle.db, created.game.id, "world", created.world.id);
+    expect(
+      memory?.messages.some((message) => message.content.includes("# 玩家控制的角色死亡")),
+    ).toBe(false);
   });
 });
 

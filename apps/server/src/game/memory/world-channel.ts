@@ -47,7 +47,7 @@ export async function appendWorldNotification(
 /**
  * 把引擎确认的事实写入 world memory。
  *
- * 与舞台报告分开标记：这条不需要 stage 转述，也不带 stage 的口吻（当前只有主角死亡）。
+ * 与舞台报告分开标记：这条不需要 stage 转述，也不带 stage 的口吻（当前只有玩家控制的角色死亡）。
  */
 export async function appendWorldEvent(
   executor: Executor,

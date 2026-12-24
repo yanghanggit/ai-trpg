@@ -259,7 +259,7 @@ export const actors = pgTable("actors", {
   hp: integer("hp").notNull(),
   /** 认领并宣布的时刻；null 表示 `hp === 0` 但还没宣布。 */
   deathDeclaredAt: timestamp("death_declared_at", { withTimezone: true }),
-  /** 内容指认的主角（建局时冻结）；主角死亡只向 world 发一条通知，不改变生命周期。 */
+  /** 内容指认的默认可控角色（建局时冻结）：建局时默认绑定给玩家端，并作为默认读取目标。 */
   isDefaultPlayerActor: boolean("is_default_player_actor").notNull().default(false),
   /** 对旁人隐匿：不进入 actor 名单与被动观察；仍由自己行动。 */
   concealed: boolean("concealed").notNull().default(false),

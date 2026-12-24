@@ -113,7 +113,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     const cleave = actions.find((action) => action.kind === "cleave");
     expect(cleave?.maxTargets).toBe(2);
 
-    // 主角手里是拾骨钩：只有挥击，没有横扫——上限仍是默认的 1。
+    // 默认可控角色手里是拾骨钩：只有挥击，没有横扫——上限仍是默认的 1。
     const asPlayer = await readActorActions(handle.db, slug);
     expect(asPlayer.actions.find((action) => action.kind === "strike")?.source).toEqual({
       kind: "slot",

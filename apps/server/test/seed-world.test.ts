@@ -152,7 +152,7 @@ describe("dark fantasy seed world", () => {
 
   it("makes the coffin a one-way start that hints at the player's oddity", () => {
     const coffin = stage("coffin");
-    // 符文是主角特殊性的伏笔，但不能直接交出铁闸门的暗语。
+    // 符文是这名角色的特殊性伏笔，但不能直接交出铁闸门的暗语。
     expect(coffin.environment).toContain("符文");
     expect(coffin.environment).toContain("钟形花纹");
     expect(`${coffin.profile}${coffin.environment}`).not.toContain("旧钟无名");
@@ -323,7 +323,7 @@ describe("dark fantasy seed world", () => {
     expect(profile).not.toContain("裁决故事结束");
     const prompt = buildWorldSystemPrompt(BELL_MONASTERY_WORLD);
     expect(prompt).toContain("## 本局世界");
-    expect(prompt).toContain("主角倒下只是通知");
+    expect(prompt).toContain("玩家控制的角色倒下只是通知");
   });
 
   it("puts animal language rules in profiles, not in global rules", () => {

@@ -151,7 +151,7 @@ describe.skipIf(!testDatabaseUrl)("game state reads", () => {
       stage.actors.some((actor) => actor.name === "守烬人"),
     );
     if (from === undefined) {
-      throw new Error("缺少测试数据：主角应当在某个舞台上");
+      throw new Error("缺少测试数据：守烬人应当在某个舞台上");
     }
 
     await playerTurn(handle.db, slug, "守烬人", { kind: "move", to: "断钟中殿" });

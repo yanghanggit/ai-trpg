@@ -1357,22 +1357,22 @@ describe("world content validation", () => {
   });
 });
 
-describe("主角", () => {
+describe("默认可控角色", () => {
   it("要求恰好一个：零个与两个都拒绝", () => {
     const none = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) => ({ ...actor, isDefaultPlayerActor: false })),
     };
-    expect(() => parseWorldContent(none)).toThrow(/没有主角/);
+    expect(() => parseWorldContent(none)).toThrow(/没有默认可控角色/);
 
     const two = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) => ({ ...actor, isDefaultPlayerActor: true })),
     };
-    expect(() => parseWorldContent(two)).toThrow(/多个主角/);
+    expect(() => parseWorldContent(two)).toThrow(/多个默认可控角色/);
   });
 
-  it("旧名 isDefaultPlayer 被形状校验剥掉，于是成为「没有主角」", () => {
+  it("旧名 isDefaultPlayer 被形状校验剥掉，于是成为「没有默认可控角色」", () => {
     const legacy = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) => ({

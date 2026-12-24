@@ -10,7 +10,7 @@
 
 ## 显式推进边界
 
-`agent:game` 不自动编排回合：`stage` 必须显式执行，`create` 必须显式提供内容（带知识库的来源随建局按需同步），compact 与旧局结构升级都不会自动发生。游戏编排里的 world 是占位回合：只收轮与记账，不跑世界模型；真实 world 裁决只保留开发期 `agent:game turn world` 入口。死亡在直接入口里同步跑完整收尾；HTTP 侧只宣布并入队，尸体收尾与掉落交给 `turn.corpse` 作业，`agent:api turn deaths` 等这些作业跑完。`agent:game turn deaths` 是直驱补跑。生命周期只由运维关闭；主角死亡只写一条 world 通知，不改变生命周期。
+`agent:game` 不自动编排回合：`stage` 必须显式执行，`create` 必须显式提供内容（带知识库的来源随建局按需同步），compact 与旧局结构升级都不会自动发生。游戏编排里的 world 是占位回合：只收轮与记账，不跑世界模型；真实 world 裁决只保留开发期 `agent:game turn world` 入口。死亡在直接入口里同步跑完整收尾；HTTP 侧只宣布并入队，尸体收尾与掉落交给 `turn.corpse` 作业，`agent:api turn deaths` 等这些作业跑完。`agent:game turn deaths` 是直驱补跑。生命周期只由运维关闭；玩家控制的角色死亡只写一条 world 通知，不改变生命周期。
 
 ## 运行时 system prompt 导出
 

@@ -26,7 +26,7 @@ export type ViewerAddress = {
   sheet: ViewerSheet;
 };
 
-/** 一位在场者此刻的面板读数；主角的 `viewer` 就是这一份再加上身份。 */
+/** 一位在场者此刻的面板读数；观看者的 `viewer` 就是这一份再加上身份。 */
 export type ViewerSheet = {
   /** 当前生命；`hp === 0` 即死亡。 */
   hp: number;

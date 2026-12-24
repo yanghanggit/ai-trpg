@@ -8,7 +8,7 @@ export type GameView = components["schemas"]["ActorView"];
 /**
  * 读取一局在玩家眼里的样子。
  *
- * 不传 `actor` 时服务端用主角；`state` 那套上帝视角客户端不读。
+ * 不传 `actor` 时服务端用默认可控角色；`state` 那套上帝视角客户端不读。
  */
 export function useGameView(slug: string) {
   return useQuery({

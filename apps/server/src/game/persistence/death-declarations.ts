@@ -55,7 +55,6 @@ export type PendingDeath = {
   id: string;
   name: string;
   stageId: string;
-  isDefaultPlayerActor: boolean;
 };
 
 /** 本局里 hp 归零、且还没宣布过死亡的 actor。 */
@@ -68,7 +67,6 @@ export async function listDeathsToSettle(
       id: actors.id,
       name: actors.name,
       stageId: actors.stageId,
-      isDefaultPlayerActor: actors.isDefaultPlayerActor,
     })
     .from(actors)
     .innerJoin(stages, eq(actors.stageId, stages.id))

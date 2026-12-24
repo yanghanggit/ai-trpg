@@ -23,17 +23,20 @@ export function allActors(state: GameStateSlice): ActorWithStage[] {
 }
 
 /**
- * 主角：内容里指认的那个 actor（设计上的主角，也是叙事主角）。
+ * 默认可控角色：内容指定建局时默认绑定给玩家端的 actor。
  *
  * 内容校验保证恰好一个；这里对运行时状态再断言一次。
  */
 export function defaultPlayerActor(state: GameStateSlice): ActorWithStage {
   const matches = allActors(state).filter(({ actor }) => actor.isDefaultPlayerActor);
   if (matches.length !== 1) {
-    throw new GameError("invalid_state", `世界必须恰好有一个主角，现在是 ${matches.length} 个`);
+    throw new GameError(
+      "invalid_state",
+      `世界必须恰好有一个默认可控角色，现在是 ${matches.length} 个`,
+    );
   }
   const [match] = matches;
-  assert(match, "主角定位结果为空");
+  assert(match, "默认可控角色定位结果为空");
   return match;
 }
 

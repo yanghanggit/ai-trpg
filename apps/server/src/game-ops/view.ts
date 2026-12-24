@@ -1,7 +1,7 @@
 /**
  * 观看者投影（客户端读模型）的读入口。
  *
- * `game/client-view` 定义了形状，这里只回答「看谁」：不指定 actor 时就是主角。
+ * `game/client-view` 定义了形状，这里只回答「看谁」：不指定 actor 时用默认可控角色。
  * 客户端不读活状态，也不需要知道上帝视角下别人叫什么——所以它只走这一条读路径。
  */
 
@@ -19,7 +19,7 @@ import { getGameStateSlice } from "../game/game-state";
 import type { GameStateSlice } from "../game/kernel/types";
 
 /**
- * 一局对某个观看者的投影；不传 `actor` 时就是主角。
+ * 一局对某个观看者的投影；不传 `actor` 时用默认可控角色。
  */
 export async function readActorView(
   db: Database,
@@ -33,7 +33,7 @@ export async function readActorView(
 }
 
 /**
- * 某个观看者的感知日志；不传 `actor` 时同样用主角。
+ * 某个观看者的感知日志；不传 `actor` 时同样用默认可控角色。
  *
  * 与 `readActorView` 分开：投影回答「现在是什么样」，日志回答「我经历过什么」，
  * 前者每次都要，后者只在回看时需要。
@@ -50,7 +50,7 @@ export async function readActorLog(
 }
 
 /**
- * 某个角色此刻能用的动作清单；不传 `actor` 时同样用主角。
+ * 某个角色此刻能用的动作清单；不传 `actor` 时同样用默认可控角色。
  *
  * 与投影分开：投影回答「现在是什么样」，这份回答「我现在能做什么」——它随穿戴变化，
  * 而客户端只在需要摆动作面板时才要它。

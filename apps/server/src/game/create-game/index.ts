@@ -83,7 +83,7 @@ export async function createGame(
     });
     // 建局全量判重并写入注册表；冲突时事务回滚。
     await assertGameNamesUnique(tx, gameId);
-    // 玩家端的绑定在建局时落到主角身上；移动它只属于开发调试（`agent:api take-control`）。
+    // 玩家端的绑定在建局时落到默认可控角色身上；移动它只属于开发调试（`agent:api take-control`）。
     await bindActorControl(tx, {
       gameId,
       playerId: created.playerId,

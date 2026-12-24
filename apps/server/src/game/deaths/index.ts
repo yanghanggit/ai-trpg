@@ -9,6 +9,7 @@ import {
   appendSelfObservation,
   appendStageMemory,
 } from "../observations";
+import { isPlayerControlled } from "../persistence/actor-controls";
 import { setActorConcealed } from "../persistence/actors";
 import { claimDeath, type PendingDeath } from "../persistence/death-declarations";
 import { appendPublicMessage } from "../persistence/game-messages";
@@ -25,7 +26,7 @@ import { loadWorldByGame } from "../persistence/worlds";
 /** 宣布一个 actor 死亡的结果；认领失败（别人已宣布，或死者刚复活）时 `declared` 为 false。 */
 type DeclareOutcome = {
   declared: boolean;
-  /** 主角死亡没能通知 world 的原因；宣布本身仍然成立。 */
+  /** 玩家控制的角色死亡没能通知 world 的原因；宣布本身仍然成立。 */
   worldNoticeFailure?: string;
 };
 
@@ -43,9 +44,9 @@ export async function declareDeath(
   const { trace } = options;
   const content = `${actor.name}${DEATH_SENTENCE}`;
   const now = new Date();
-  const declared = await db.transaction(async (tx) => {
+  const outcome = await db.transaction(async (tx) => {
     if (!(await claimDeath(tx, actor.id, now))) {
-      return false;
+      return null;
     }
     // 死亡是终点：隐匿者倒下后必须能被发现与搜刮，尸体不再继承隐匿。
     await setActorConcealed(tx, actor.id, false, now);
@@ -88,23 +89,23 @@ export async function declareDeath(
       trace,
     );
     await bumpGameVersion(tx, gameId, now);
-    return true;
+    return { playerControlled: await isPlayerControlled(tx, gameId, actor.id) };
   });
-  if (!declared) {
+  if (outcome === null) {
     return { declared: false };
   }
-  if (!actor.isDefaultPlayerActor) {
+  if (!outcome.playerControlled) {
     return { declared: true };
   }
-  const failure = await notifyWorldOfPlayerDeath(db, gameId, actor, trace);
+  const failure = await notifyWorldOfPlayerControlledDeath(db, gameId, actor, trace);
   return { declared: true, ...(failure === undefined ? {} : { worldNoticeFailure: failure }) };
 }
 
 /**
- * 把「主角死亡」告诉 world：world 下一回合看到这条事实，自己决定怎么收尾。
+ * 把「玩家控制的角色死亡」告诉 world：world 下一回合看到这条事实，自己决定怎么收尾。
  * 这一步在认领事务之外，失败只回原因——通知丢了不等于死亡没发生。
  */
-async function notifyWorldOfPlayerDeath(
+async function notifyWorldOfPlayerControlledDeath(
   db: Database,
   gameId: string,
   actor: PendingDeath,
@@ -120,7 +121,7 @@ async function notifyWorldOfPlayerDeath(
       gameId,
       world.id,
       {
-        content: `# 主角死亡\n${actor.name}倒下了，生命归零。`,
+        content: `# 玩家控制的角色死亡\n${actor.name}倒下了，生命归零。`,
         stageId: actor.stageId,
         actorId: actor.id,
       },

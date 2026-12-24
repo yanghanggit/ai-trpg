@@ -541,7 +541,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(describeStageForActor(state, { actor: cinder, stage })).toContain("武器：掘墓人的铁锹");
   });
 
-  it("主角亮出武器后，同舞台名单能看到，旁人只收到匿名的换装观察", async () => {
+  it("默认可控角色亮出武器后，同舞台名单能看到，旁人只收到匿名的换装观察", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "亮武器测试局",

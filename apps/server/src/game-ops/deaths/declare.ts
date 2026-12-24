@@ -164,7 +164,7 @@ async function declareSafely(
       ...(options.trace ? { trace: options.trace } : {}),
     });
     if (outcome.worldNoticeFailure !== undefined) {
-      options.logger?.warn(`主角死亡未能通知 world: ${actor.name}`);
+      options.logger?.warn(`玩家控制的角色死亡未能通知 world: ${actor.name}`);
       await traceEvent(options.trace, {
         event: "phase",
         name: "world-notice",
