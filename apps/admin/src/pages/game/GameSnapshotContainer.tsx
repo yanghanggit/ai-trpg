@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { describeApiError } from "../../api/describeApiError";
-import { useSnapshot } from "../../features/games/useArtifacts";
+import { useSnapshot } from "../../features/games/useDebugFiles";
 import GameSnapshotPage from "./GameSnapshotPage";
 import type { GameSnapshotData } from "./types";
 

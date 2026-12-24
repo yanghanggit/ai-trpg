@@ -1,5 +1,5 @@
 import { describeApiError } from "../../api/describeApiError";
-import { useStory } from "../../features/games/useArtifacts";
+import { useStory } from "../../features/games/useDebugFiles";
 import GameStoryPage from "./GameStoryPage";
 import type { GameStoryData } from "./types";
 

@@ -19,7 +19,7 @@ import {
   toJsonValue,
 } from "../jobs";
 import { ChatCompletionRequest, type ChatCompletionService } from "../llm";
-import { storyOp } from "./artifacts";
+import { storyOp } from "./debug-files";
 import type { TurnServices } from "./services";
 
 /** 队列名：故事总结单独排队，不占舞台车道。 */

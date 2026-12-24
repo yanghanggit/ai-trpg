@@ -1,11 +1,8 @@
 /**
- * 调试产物的落盘入口与只读阅览：按局快照（`var/snapshots`）与故事总结（`var/stories`）。
+ * 调试产物的落盘与只读阅览：按局快照（`var/snapshots`）与故事总结（`var/stories`），
+ * 不在数据库；只服务开发期入口（`agent:game` / `agent:api` / 后台）。
  *
- * 这两件事都写文件，所以只服务开发期入口（`agent:game` / `agent:api` / 后台）；
- * 服务端路由调用它们时写的是服务端进程的工作目录，与仓库根的 `var/` 对齐。
- *
- * 读的部分只做两件事：列出这一局有哪些文件、按名字读一份原文。名字必须先出现在清单里
- * ——白名单，不拼路径，避免 `../` 这类输入碰到别的目录。
+ * 读只按清单白名单，不拼路径，避免 `../` 这类输入碰到别的目录。
  */
 
 import { readdir, readFile } from "node:fs/promises";
@@ -62,8 +59,8 @@ export async function storyOp(
   return { ...result, path };
 }
 
-/** 产物归属：局 id 与「用户名 + 局 slug」目录，口径与写入一致。 */
-export async function artifactScope(
+/** 调试文件的局与目录归属；目录口径与写入一致。 */
+export async function debugFileScope(
   db: Database,
   gameRef: string,
 ): Promise<{ gameId: string; slug: string; username: string }> {
@@ -99,7 +96,7 @@ export async function listSnapshotsOp(
   db: Database,
   gameRef: string,
 ): Promise<{ dir: string; snapshots: SnapshotEntry[] }> {
-  const scope = await artifactScope(db, gameRef);
+  const scope = await debugFileScope(db, gameRef);
   const dir = join(snapshotsRoot(), scope.username, scope.slug);
   const rows = await listSnapshots({ user: scope.username, game: scope.slug });
 
@@ -133,7 +130,7 @@ export async function readSnapshotOp(
   snapshotId: string,
   part: string | undefined,
 ): Promise<SnapshotContent> {
-  const scope = await artifactScope(db, gameRef);
+  const scope = await debugFileScope(db, gameRef);
   const listed = await listSnapshots({ user: scope.username, game: scope.slug });
   const found = listed.find((row) => row.manifest.snapshotId === snapshotId);
   if (found === undefined) {
@@ -190,7 +187,7 @@ export async function listStoriesOp(
   db: Database,
   gameRef: string,
 ): Promise<{ dir: string; stories: StoryEntry[] }> {
-  const scope = await artifactScope(db, gameRef);
+  const scope = await debugFileScope(db, gameRef);
   const dir = storiesRoot();
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
   const stories: StoryEntry[] = [];

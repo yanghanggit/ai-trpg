@@ -4,9 +4,7 @@ import { api } from "../../api/client";
 import { useAutoRefreshInterval } from "../autoRefresh";
 
 /**
- * 产物：磁盘上的快照（`var/worlds`）与故事（`var/stories`）。
- *
- * 都是文件，不属于数据库，所以各自读各自的；页面上只做清单与原文，不做聚合。
+ * 调试产物：磁盘上的快照（`var/snapshots`）与故事（`var/stories`），不是数据库行。
  */
 export function useSnapshots(slug: string) {
   return useQuery({

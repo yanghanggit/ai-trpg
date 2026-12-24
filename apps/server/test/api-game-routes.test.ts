@@ -859,8 +859,8 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
 
   it("快照写盘后可列出、可按份读原文，越界份名读不到", async () => {
     const root = await mkdtemp(join(tmpdir(), "ai-trpg-snap-api-"));
-    const previous = process.env.WORLDS_DIR;
-    process.env.WORLDS_DIR = root;
+    const previous = process.env.SNAPSHOTS_DIR;
+    process.env.SNAPSHOTS_DIR = root;
     try {
       const snapshotSlug = `${SLUG}-snapshot`;
       const forkSlug = `${snapshotSlug}-fork`;
@@ -1018,10 +1018,10 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       });
     } finally {
       if (previous === undefined) {
-        process.env.WORLDS_DIR = undefined;
-        delete process.env.WORLDS_DIR;
+        process.env.SNAPSHOTS_DIR = undefined;
+        delete process.env.SNAPSHOTS_DIR;
       } else {
-        process.env.WORLDS_DIR = previous;
+        process.env.SNAPSHOTS_DIR = previous;
       }
       await rm(root, { recursive: true, force: true });
     }

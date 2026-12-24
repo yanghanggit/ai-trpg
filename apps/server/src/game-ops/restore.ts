@@ -58,7 +58,7 @@ import { abandonGameRow, bumpGameVersion } from "../game/persistence/games";
 import { upsertSignatureName } from "../game/persistence/signature-names";
 import { insertSignature } from "../game/persistence/signatures";
 import { ACTIVE_JOB_STATUSES, JobStore } from "../jobs";
-import { artifactScope } from "./artifacts";
+import { debugFileScope } from "./debug-files";
 
 /**
  * 快照的读取口径：id、归属与判别字段逐项校验；行内的 JSON 叶子（属性、词缀、
@@ -332,7 +332,7 @@ export async function restoreSnapshotOp(
   input: RestoreSnapshotInput = {},
   options: RestoreSnapshotOptions = {},
 ): Promise<RestoreSnapshotResult> {
-  const scope = await artifactScope(db, gameRef);
+  const scope = await debugFileScope(db, gameRef);
   const listed = await listSnapshots({
     user: scope.username,
     game: scope.slug,

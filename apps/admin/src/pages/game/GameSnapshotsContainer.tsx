@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { describeApiError } from "../../api/describeApiError";
-import { useSnapshots } from "../../features/games/useArtifacts";
+import { useSnapshots } from "../../features/games/useDebugFiles";
 import { useGameActions } from "../../features/games/useGameActions";
 import { useRefreshGame } from "../../features/games/useRefreshGame";
 import GameSnapshotsPage from "./GameSnapshotsPage";
