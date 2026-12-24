@@ -12,7 +12,12 @@ export {
   findAnchorByName,
   findAnchorBySeq,
 } from "./anchors";
-export { describeStageAnchors, describeStageAnchorsSection, stageItemNames } from "./describe";
+export {
+  describeStageAnchors,
+  describeStageAnchorsSection,
+  stageItemChoices,
+  stageItemNames,
+} from "./describe";
 export {
   assertEdgeShape,
   buildEdgeIndex,

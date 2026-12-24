@@ -1,9 +1,10 @@
 import { GameError } from "../../errors";
 
-/** 结构化引用：本局内唯一的签名序号与舞台序号。 */
+/** 结构化引用：本局内唯一的签名序号、舞台序号与道具序号。 */
 
 export type SignatureSeq = number & { readonly __brand: "SignatureSeq" };
 export type StageSeq = number & { readonly __brand: "StageSeq" };
+export type ItemSeq = number & { readonly __brand: "ItemSeq" };
 
 /** 未命名/重名角色与未到访舞台的展示占位。 */
 export const UNNAMED_ACTOR_LABEL = "未命名者";
@@ -26,6 +27,11 @@ export function parseStageSeq(raw: unknown, label = "targetStageSeq"): StageSeq 
   return positiveInteger(raw, label, "invalid_action") as StageSeq;
 }
 
+/** 解析动作参数中的道具序号。 */
+export function parseItemSeq(raw: unknown, label = "itemSeq"): ItemSeq {
+  return positiveInteger(raw, label, "invalid_action") as ItemSeq;
+}
+
 /** 状态里的签名序号转 branded；不合法抛状态错误。 */
 export function signatureSeqOf(value: number): SignatureSeq {
   return positiveInteger(value, "签名序号", "invalid_state") as SignatureSeq;
@@ -34,6 +40,11 @@ export function signatureSeqOf(value: number): SignatureSeq {
 /** 状态里的舞台序号转 branded；不合法抛状态错误。 */
 export function stageSeqOf(value: number): StageSeq {
   return positiveInteger(value, "舞台序号", "invalid_state") as StageSeq;
+}
+
+/** 状态里的道具序号转 branded；不合法抛状态错误。 */
+export function itemSeqOf(value: number): ItemSeq {
+  return positiveInteger(value, "道具序号", "invalid_state") as ItemSeq;
 }
 
 export function parseSignatureName(raw: unknown): string {

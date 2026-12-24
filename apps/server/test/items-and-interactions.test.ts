@@ -14,7 +14,7 @@ import {
   settleActorPlan,
   takeActorControl,
 } from "../src/game";
-import { stageSeqOf } from "../src/game/kernel/addressing";
+import { itemSeqOf, stageSeqOf } from "../src/game/kernel/addressing";
 import { moveActorToStage } from "../src/game/persistence/actors";
 import { submitPlayerAction } from "../src/game-ops";
 import {
@@ -1880,6 +1880,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       throw new Error(`缺少舞台: ${SEALED_STAGE_NAME}`);
     }
 
+    const sealedKey = keeper.items.find((item) => item.name === SEALED_KEY_NAME);
+    if (!sealedKey) {
+      throw new Error(`缺少道具: ${SEALED_KEY_NAME}`);
+    }
     // NPC plan 与玩家接管共用 resolveUse；模型写错也只能得到通用拒绝。
     const agentResult = await settleActorPlan(
       handle.db,
@@ -1889,7 +1893,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         actions: [
           {
             kind: "use",
-            itemName: SEALED_KEY_NAME,
+            itemSeq: itemSeqOf(sealedKey.seq),
             targetStageSeq: stageSeqOf(sealedStage.seq),
             targetAnchorKey: "守烬人的锁孔",
           },

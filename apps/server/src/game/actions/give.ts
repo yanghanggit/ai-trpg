@@ -1,21 +1,24 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
-import { GameError } from "../errors";
 import { participatesInAppearance, withoutEquippedItem } from "../item-state";
 import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
-import type { GiveAction } from "../kernel/types";
-import { assertNotSelf, resolveActorItemByName } from "../lookup";
+import type { GiveAction, ItemChoice } from "../kernel/types";
+import { assertNotSelf, resolveActorItemBySeq } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
 import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedGive } from "../settle-plan/types";
+import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import type { ActionResult } from "./registry";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
-export function buildGiveTool(targetSignatureSeqs: readonly SignatureSeq[]): ToolDefinition {
+export function buildGiveTool(
+  targetSignatureSeqs: readonly SignatureSeq[],
+  ownItems: readonly ItemChoice[] = [],
+): ToolDefinition {
   return {
     type: "function",
     function: {
@@ -29,12 +32,9 @@ export function buildGiveTool(targetSignatureSeqs: readonly SignatureSeq[]): Too
             targetSignatureSeqs,
             "接收道具的同舞台角色的目标序号；尸体也可以",
           ),
-          itemName: {
-            type: "string",
-            description: "要交出的自己持有的道具名",
-          },
+          itemSeq: itemSeqSchema(ownItems, "要交出的自己持有的道具序号"),
         },
-        required: ["targetSignatureSeq", "itemName"],
+        required: ["targetSignatureSeq", "itemSeq"],
       },
     },
   };
@@ -42,11 +42,8 @@ export function buildGiveTool(targetSignatureSeqs: readonly SignatureSeq[]): Too
 
 export function parseGive(args: Record<string, unknown>): GiveAction {
   const targetSignatureSeq = parseTargetSeq(args, ACTION_TOOL_NAMES.give);
-  const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
-  if (itemName.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.give} 需要非空 itemName`);
-  }
-  return { kind: "give", targetSignatureSeq, itemName };
+  const itemSeq = parseItemSeqArg(args, ACTION_TOOL_NAMES.give);
+  return { kind: "give", targetSignatureSeq, itemSeq };
 }
 
 /** 校验 give：目标不是自己，自己确实持有该道具；尸体也可以是接收方。 */
@@ -58,7 +55,7 @@ export async function resolveGive(
   target: ResolvedGive["target"],
 ): Promise<ResolvedGive> {
   assertNotSelf(target, actorId);
-  const transferItem = await resolveActorItemByName(executor, actorId, action.itemName);
+  const transferItem = await resolveActorItemBySeq(executor, actorId, action.itemSeq);
   return { kind: "give", action, stage, target, transferItem };
 }
 

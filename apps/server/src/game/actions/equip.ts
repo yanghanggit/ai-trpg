@@ -6,10 +6,12 @@ import {
   EQUIPMENT_SLOTS,
   type EquipAction,
   type EquipmentSlot,
+  type ItemChoice,
 } from "../kernel/types";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedEquip } from "../settle-plan/types";
-import { parseNameList } from "./names";
+import { parseItemSeqList } from "./item-seqs";
+import { itemSeqListSchema } from "./item-targets";
 import type { ActionResult } from "./registry";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 import { applyWearChanges, resolveEquipChanges } from "./wear";
@@ -22,12 +24,12 @@ const SLOT_LABELS = EQUIPMENT_SLOTS.map((slot) => `${slot}（${EQUIPMENT_SLOT_LA
 const MAX_EQUIP_ITEMS = EQUIPMENT_SLOTS.length;
 
 /**
- * 穿上：模型只按道具名寻址，一次可以给多件。
+ * 穿上：模型只按道具序号寻址，一次可以给多件。
  *
  * 槽位由大类推出（`${SLOT_LABELS}`），所以工具里没有槽位参数：一个槽一件，
  * 给了多件就按数组顺序占槽，没有第二套寻址方式可填错。
  */
-export function buildEquipTool(wearableItemNames: readonly string[]): ToolDefinition {
+export function buildEquipTool(wearableItems: readonly ItemChoice[]): ToolDefinition {
   return {
     type: "function",
     function: {
@@ -38,18 +40,13 @@ export function buildEquipTool(wearableItemNames: readonly string[]): ToolDefini
       parameters: {
         type: "object",
         properties: {
-          itemNames: {
-            type: "array",
-            items: {
-              type: "string",
-              ...(wearableItemNames.length > 0 ? { enum: [...wearableItemNames] } : {}),
-            },
-            minItems: 1,
-            maxItems: MAX_EQUIP_ITEMS,
-            description: "背包里要换上的道具名（此刻没穿着的那些），按这个顺序占槽",
-          },
+          itemSeqs: itemSeqListSchema(
+            wearableItems,
+            "背包里要换上的道具序号（此刻没穿着的那些），按这个顺序占槽",
+            { minItems: 1, maxItems: MAX_EQUIP_ITEMS },
+          ),
         },
-        required: ["itemNames"],
+        required: ["itemSeqs"],
       },
     },
   };
@@ -63,19 +60,19 @@ export function parseSlot(value: unknown): EquipmentSlot {
   return slot as EquipmentSlot;
 }
 
-/** 穿上只有一种寻址：道具名，一件或多件；槽位一律由大类推出。 */
+/** 穿上只有一种寻址：道具序号，一件或多件；槽位一律由大类推出。 */
 export function parseEquip(args: Record<string, unknown>): EquipAction {
-  const itemNames = parseNameList(args.itemNames, "equip");
-  if (itemNames.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.equip} 的 itemNames 不能为空`);
+  const itemSeqs = parseItemSeqList(args.itemSeqs, "equip");
+  if (itemSeqs.length === 0) {
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.equip} 的 itemSeqs 不能为空`);
   }
-  if (itemNames.length > MAX_EQUIP_ITEMS) {
+  if (itemSeqs.length > MAX_EQUIP_ITEMS) {
     throw new GameError(
       "invalid_action",
-      `equip 一次最多 ${MAX_EQUIP_ITEMS} 件，实际给了 ${itemNames.length} 件`,
+      `equip 一次最多 ${MAX_EQUIP_ITEMS} 件，实际给了 ${itemSeqs.length} 件`,
     );
   }
-  return { kind: "equip", itemNames };
+  return { kind: "equip", itemSeqs };
 }
 
 export async function resolveEquip(
@@ -83,7 +80,7 @@ export async function resolveEquip(
   actorRow: ActorWithStageRow,
   action: EquipAction,
 ): Promise<ResolvedEquip> {
-  const wear = await resolveEquipChanges(executor, actorRow, action.itemNames);
+  const wear = await resolveEquipChanges(executor, actorRow, action.itemSeqs);
   return { kind: "equip", action, stage: actorRow.stage, wear };
 }
 

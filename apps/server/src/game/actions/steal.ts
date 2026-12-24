@@ -4,13 +4,14 @@ import { GameError } from "../errors";
 import { withoutEquippedItem } from "../item-state";
 import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
 import type { StealAction } from "../kernel/types";
-import { assertNotSelf, isAlive, resolveActorItemByName } from "../lookup";
+import { assertNotSelf, isAlive, resolveActorItemBySeq } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
 import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedSteal } from "../settle-plan/types";
+import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
@@ -28,9 +29,9 @@ export function buildStealTool(targetSignatureSeqs: readonly SignatureSeq[]): To
             targetSignatureSeqs,
             "被取走道具的同舞台角色的目标序号",
           ),
-          itemName: { type: "string", description: "要取走的道具名" },
+          itemSeq: itemSeqSchema([], "要取走的道具序号；先用 inspect 看清目标有哪些道具"),
         },
-        required: ["targetSignatureSeq", "itemName"],
+        required: ["targetSignatureSeq", "itemSeq"],
       },
     },
   };
@@ -38,11 +39,8 @@ export function buildStealTool(targetSignatureSeqs: readonly SignatureSeq[]): To
 
 export function parseSteal(args: Record<string, unknown>): StealAction {
   const targetSignatureSeq = parseTargetSeq(args, ACTION_TOOL_NAMES.steal);
-  const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
-  if (itemName.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.steal} 需要非空 itemName`);
-  }
-  return { kind: "steal", targetSignatureSeq, itemName };
+  const itemSeq = parseItemSeqArg(args, ACTION_TOOL_NAMES.steal);
+  return { kind: "steal", targetSignatureSeq, itemSeq };
 }
 
 /**
@@ -61,7 +59,7 @@ export async function resolveSteal(
   if (!isAlive(target)) {
     throw new GameError("invalid_action", `${target.name}已经死了，搜刮尸体用 loot`);
   }
-  const transferItem = await resolveActorItemByName(executor, target.id, action.itemName);
+  const transferItem = await resolveActorItemBySeq(executor, target.id, action.itemSeq);
   if (Object.values(target.equipment).includes(transferItem.name)) {
     throw new GameError(
       "invalid_action",

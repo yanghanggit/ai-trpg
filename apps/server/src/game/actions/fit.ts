@@ -3,17 +3,18 @@ import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
 import type { AddressLookup } from "../kernel/addressing";
 import { hasAffixes } from "../kernel/affixes";
-import type { FitAction } from "../kernel/types";
-import { resolveActorItemByName } from "../lookup";
+import type { FitAction, ItemChoice } from "../kernel/types";
+import { resolveActorItemBySeq } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedFit } from "../settle-plan/types";
 import { applyItemAction, type ResolvedRules } from "../settlement";
+import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildFitTool(
-  availableItemNames: readonly string[],
+  availableItems: readonly ItemChoice[],
   availableAnchorKeys: readonly string[] = [],
 ): ToolDefinition {
   return {
@@ -25,35 +26,27 @@ export function buildFitTool(
       parameters: {
         type: "object",
         properties: {
-          itemName: {
-            type: "string",
-            description: "要拿去对上的道具名；必须是自己带着的",
-            // 手艺在人是常驻的，手里的东西可能还没到手：没有候选就不给枚举。
-            ...(availableItemNames.length > 0 ? { enum: [...availableItemNames] } : {}),
-          },
+          itemSeq: itemSeqSchema(availableItems, "要拿去对上的道具序号；必须是自己带着的"),
           targetAnchorKey: {
             type: "string",
             description: "要对上的锚点 key",
             ...(availableAnchorKeys.length > 0 ? { enum: [...availableAnchorKeys] } : {}),
           },
         },
-        required: ["itemName", "targetAnchorKey"],
+        required: ["itemSeq", "targetAnchorKey"],
       },
     },
   };
 }
 
 export function parseFit(args: Record<string, unknown>): FitAction {
-  const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
+  const itemSeq = parseItemSeqArg(args, ACTION_TOOL_NAMES.fit);
   const targetAnchorKey =
     typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
-  if (itemName.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.fit} 需要非空 itemName`);
-  }
   if (targetAnchorKey.length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.fit} 需要非空 targetAnchorKey`);
   }
-  return { kind: "fit", itemName, targetAnchorKey };
+  return { kind: "fit", itemSeq, targetAnchorKey };
 }
 
 export async function resolveFit(
@@ -66,7 +59,7 @@ export async function resolveFit(
   if (!anchor) {
     throw new GameError("invalid_action", `当前舞台没有这个可交互锚点: ${action.targetAnchorKey}`);
   }
-  const transferItem = await resolveActorItemByName(executor, actorRow.actor.id, action.itemName);
+  const transferItem = await resolveActorItemBySeq(executor, actorRow.actor.id, action.itemSeq);
   // 配不配得上由内容判断；引擎只要求这件道具声明了对应锚点的词缀。
   if (!hasAffixes(transferItem, "fit")) {
     throw new GameError("invalid_action", `这件道具没有可以拿去对上的词缀: ${transferItem.name}`);

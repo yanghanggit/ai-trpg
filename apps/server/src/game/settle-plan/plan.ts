@@ -123,9 +123,13 @@ export async function settlePlan(
   actorId: string,
   plan: ActorPlan | null,
   loopSuccess: boolean,
-  options: { trace?: TraceContext; knowledgeRecalls?: readonly KnowledgeRecall[] } = {},
+  options: {
+    trace?: TraceContext;
+    knowledgeRecalls?: readonly KnowledgeRecall[];
+    rejection?: string;
+  } = {},
 ): Promise<SettlePlanResult> {
-  const { trace, knowledgeRecalls } = options;
+  const { trace, knowledgeRecalls, rejection } = options;
   const normalizedPlan = plan === null ? null : normalizeActorPlan(plan);
   const affixFollowUps: AffixFollowUp[] = [];
   return db.transaction(async (tx) => {
@@ -188,6 +192,20 @@ export async function settlePlan(
         { at: game.clock },
       );
     };
+
+    if (rejection !== undefined) {
+      const rejectionAddress = (await stageContext.visibility(actorRow.stage.id)).address;
+      const rejectionForMemory = sanitizeActorFacingText(
+        rejection,
+        await stageContext.actorRefs(actorRow.stage.id),
+        rejectionAddress,
+        [],
+      );
+      await appendMemoryResult(`# 行动结果\n行动被拒绝：${rejectionForMemory}`, {
+        kind: MEMORY_KINDS.actionRejected,
+      });
+      return { ok: false, rejection, rejectionCode: MEMORY_KINDS.actionRejected };
+    }
 
     const plannedExtras =
       (normalizedPlan?.identities?.length ?? 0) +

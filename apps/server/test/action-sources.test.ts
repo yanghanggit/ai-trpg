@@ -10,9 +10,10 @@ import {
   equippedItemActions,
   heldActions,
   heldItemActions,
+  itemChoiceOf,
   toItemState,
 } from "../src/game/item-state";
-import { itemNamesWithTrigger } from "../src/game/kernel/affixes";
+import { itemsWithTrigger } from "../src/game/kernel/affixes";
 import { actorInnateActions } from "../src/game/world-definition";
 import { DEVELOPER_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
@@ -174,20 +175,20 @@ describe("action sources", () => {
       affixes: { fit: [fitAffix] },
     });
     // 词缀决定能拿什么去试谁，不决定谁有这个动作。
-    expect(itemNamesWithTrigger([key], "fit")).toEqual(["闸门钥匙"]);
-    expect(itemNamesWithTrigger([blade()], "fit")).toEqual([]);
+    expect(itemsWithTrigger([key], "fit")).toEqual([key]);
+    expect(itemsWithTrigger([blade()], "fit")).toEqual([]);
     expect(heldItemActions({ equipment: {}, items: [key] })).toEqual([]);
 
-    const tool = buildFitTool(["闸门钥匙"], ["lock"]);
+    const tool = buildFitTool([itemChoiceOf(key)], ["lock"]);
     expect(tool.function.parameters).toMatchObject({
-      properties: { itemName: { enum: ["闸门钥匙"] }, targetAnchorKey: { enum: ["lock"] } },
-      required: ["itemName", "targetAnchorKey"],
+      properties: { itemSeq: { enum: [key.seq] }, targetAnchorKey: { enum: ["lock"] } },
+      required: ["itemSeq", "targetAnchorKey"],
     });
-    expect(() => parseFit({})).toThrow("itemName");
-    expect(() => parseFit({ itemName: "闸门钥匙" })).toThrow("targetAnchorKey");
-    expect(parseFit({ itemName: " 闸门钥匙 ", targetAnchorKey: " lock " })).toEqual({
+    expect(() => parseFit({})).toThrow("itemSeq");
+    expect(() => parseFit({ itemSeq: key.seq })).toThrow("targetAnchorKey");
+    expect(parseFit({ itemSeq: key.seq, targetAnchorKey: " lock " })).toEqual({
       kind: "fit",
-      itemName: "闸门钥匙",
+      itemSeq: key.seq,
       targetAnchorKey: "lock",
     });
   });

@@ -65,11 +65,11 @@ export function affixesFor(
 }
 
 /** 身上哪几件道具声明了这个触发；名单只由道具自己的词缀决定。 */
-export function itemNamesWithTrigger(
-  items: readonly { name: string; affixes: AffixTriggers }[],
+export function itemsWithTrigger<T extends { affixes: AffixTriggers }>(
+  items: readonly T[],
   trigger: AffixTrigger,
-): string[] {
-  return items.filter((item) => hasAffixes(item, trigger)).map((item) => item.name);
+): T[] {
+  return items.filter((item) => hasAffixes(item, trigger));
 }
 
 export function hasAffixes(item: { affixes: AffixTriggers }, trigger: AffixTrigger): boolean {

@@ -228,15 +228,18 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(state.messages[1]?.content).toBe("守烬人卸下了旧羊毛斗篷（护甲）。");
   });
 
-  it("可以只给道具名脱下；道具仍在背包里，只是不再计入穿戴", async () => {
+  it("可以只给道具名脱下；入口归一成道具序号，道具仍在背包里", async () => {
     const created = await createKeeperGame("卸下后仍在背包测试局");
-    // 按道具名寻址：槽位由它此刻占着的那一格反查，不必让调用方知道槽位。
+    // 玩家入口收名字；槽位由它此刻占着的那一格反查。
     const removed = await playerTurn(handle.db, created.game.slug, "奥德里克", {
       kind: "unequip",
       item: ["掘墓人的铁锹"],
     });
     expect(removed.ok).toBe(true);
-    expect(removed.plan?.actions[0]).toEqual({ kind: "unequip", itemNames: ["掘墓人的铁锹"] });
+    expect(removed.plan?.actions[0]).toEqual({
+      kind: "unequip",
+      itemSeqs: [expect.any(Number)],
+    });
 
     const state = await getGameState(handle.db, created.game.slug);
     const keeper = state.world.stages
@@ -245,6 +248,24 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(keeper?.equipment.weapon).toBeUndefined();
     expect(keeper?.items.map((item) => item.name)).toContain("掘墓人的铁锹");
     expect(state.messages[0]?.content).toBe("奥德里克卸下了掘墓人的铁锹（武器）。");
+  });
+
+  it("玩家入口也接受道具序号字符串", async () => {
+    const created = await createKeeperGame("序号字符串换装测试局");
+    const state = await getGameState(handle.db, created.game.slug);
+    const shovel = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克")
+      ?.items.find((item) => item.name === "掘墓人的铁锹");
+    if (!shovel) {
+      throw new Error("缺少掘墓人的铁锹");
+    }
+    const removed = await playerTurn(handle.db, created.game.slug, "奥德里克", {
+      kind: "unequip",
+      item: [String(shovel.seq)],
+    });
+    expect(removed.ok).toBe(true);
+    expect(removed.plan?.actions[0]).toEqual({ kind: "unequip", itemSeqs: [shovel.seq] });
   });
 
   /**
@@ -765,7 +786,15 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       name: "NPC换装双循环测试局",
       world: BELL_MONASTERY_WORLD,
     });
-    const planner = new UnequipPlanService();
+    const initial = await getGameState(handle.db, created.game.slug);
+    const shovel = initial.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克")
+      ?.items.find((item) => item.name === "掘墓人的铁锹");
+    if (!shovel) {
+      throw new Error("缺少掘墓人的铁锹");
+    }
+    const planner = new UnequipPlanService(shovel.seq);
     const appearance = new AppearanceSubmitService("空着手，旧斗篷还披在肩上。");
     const { results } = await advanceAgentTurns(
       handle.db,
@@ -810,12 +839,20 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const keeperBefore = before.stage.actors.find((actor) => actor.name === "奥德里克");
     expect(keeperBefore?.appearance).not.toContain("补丁");
 
+    const initial = await getGameState(handle.db, created.game.slug);
+    const shovel = initial.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "奥德里克")
+      ?.items.find((item) => item.name === "掘墓人的铁锹");
+    if (!shovel) {
+      throw new Error("缺少掘墓人的铁锹");
+    }
     const { results } = await advanceAgentTurns(
       handle.db,
       created.game.slug,
       { actors: ["奥德里克"] },
       {
-        service: new UnequipPlanService(),
+        service: new UnequipPlanService(shovel.seq),
         inferenceService: new AppearanceSubmitService("铁锹靠在墙边，旧斗篷上的补丁叠着补丁。"),
       },
     );
@@ -868,6 +905,8 @@ class AppearanceSubmitService implements ChatCompletionService {
 class UnequipPlanService implements ChatCompletionService {
   calls = 0;
 
+  constructor(private readonly itemSeq: number) {}
+
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     this.calls += 1;
     const toolCalls: ToolCall[] = [
@@ -876,7 +915,7 @@ class UnequipPlanService implements ChatCompletionService {
         type: "function",
         function: {
           name: "unequip",
-          arguments: JSON.stringify({ itemNames: ["掘墓人的铁锹"] }),
+          arguments: JSON.stringify({ itemSeqs: [this.itemSeq] }),
         },
       },
       { id: randomUUID(), type: "function", function: { name: "finish_turn", arguments: "{}" } },

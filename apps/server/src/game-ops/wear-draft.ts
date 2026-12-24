@@ -38,7 +38,6 @@ import {
 } from "../game";
 import {
   diffEquipmentChanges,
-  itemsByNameOf,
   resolveEquipChangesFrom,
   resolveUnequipChangesFrom,
   type WearItem,
@@ -108,10 +107,6 @@ async function cachedAppearancePreview(
   return row?.text ?? null;
 }
 
-function itemsOfActor(actor: ActorState): Map<string, WearItem> {
-  return itemsByNameOf(actor.items);
-}
-
 function buildPreview(
   db: Database,
   state: GameStateSlice,
@@ -121,8 +116,8 @@ function buildPreview(
   const draftActor = withDraftEquipment(actor, targetEquipment);
   const sheet = actorSheetOf(draftActor, state.world.gameplayRules);
   const actions = viewerActionsFor(state, draftActor);
-  const items = itemsByNameOf(draftActor.items);
-  const changed = diffEquipmentChanges(actor.equipment, targetEquipment, items).changes.length > 0;
+  const changed =
+    diffEquipmentChanges(actor.equipment, targetEquipment, draftActor.items).changes.length > 0;
   return cachedAppearancePreview(db, state, draftActor).then((appearance) => ({
     changed,
     items: sheet.items,
@@ -197,15 +192,14 @@ function applyWearEdit(
   actor: ActorState,
   action: PlayerWearActionRequest,
 ): EquipmentSlots {
-  const items = itemsOfActor(actor);
-  const resolved = wearActionOf(action);
-  assertWearAllowed(resolved.kind, actor.actions, actor.name);
+  assertWearAllowed(action.kind, actor.actions, actor.name);
+  const resolved = wearActionOf(action, actor);
   if (resolved.kind === "equip") {
-    return resolveEquipChangesFrom(draft.equipment, items, resolved.itemNames).equipment;
+    return resolveEquipChangesFrom(draft.equipment, actor.items, resolved.itemSeqs).equipment;
   }
-  return resolveUnequipChangesFrom(draft.equipment, items, actor.name, {
+  return resolveUnequipChangesFrom(draft.equipment, actor.items, actor.name, {
     ...(resolved.slots === undefined ? {} : { slots: resolved.slots }),
-    ...(resolved.itemNames === undefined ? {} : { itemNames: resolved.itemNames }),
+    ...(resolved.itemSeqs === undefined ? {} : { itemSeqs: resolved.itemSeqs }),
   }).equipment;
 }
 
@@ -275,7 +269,7 @@ export async function abandonWearDraft(
 function wearActionRequests(
   current: EquipmentSlots,
   target: EquipmentSlots,
-  items: Map<string, WearItem>,
+  items: readonly WearItem[],
 ): PlayerWearActionRequest[] {
   const outcome = diffEquipmentChanges(current, target, items);
   const equips = outcome.changes.flatMap((change) =>
@@ -300,7 +294,7 @@ function mergedWearTurn(
   draft: DraftRecord,
   turn: WearDraftConfirmTurn,
 ): PlayerTurnRequest {
-  const wear = wearActionRequests(actor.equipment, draft.equipment, itemsOfActor(actor));
+  const wear = wearActionRequests(actor.equipment, draft.equipment, actor.items);
   if (wear.length === 0 && turn.actions === undefined) {
     throw new GameError("invalid_action", "草稿没有改动，也没有别的行动");
   }

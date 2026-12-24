@@ -31,10 +31,9 @@ const talk = (kind: "say" | "whisper") =>
   });
 
 /**
- * 道具名：一个名字或一组名字。
+ * 道具名或序号字符串：入口按所在作用域归一成 `itemSeq`，名字优先。
  *
- * 换装的命令式入口（`equip` / `unequip`）能收一批，但单件是最常见的写法——两种都收，
- * 老调用方一个字都不用改；批量只是「同一个字段多给几个」，不另开一个字段名。
+ * 换装入口能收一批，单件与批量共用同一字段。
  */
 const nameOrNames = z.union([text("item"), z.array(text("item")).min(1)]);
 const slotOrSlots = z.union([z.enum(EQUIPMENT_SLOTS), z.array(z.enum(EQUIPMENT_SLOTS)).min(1)]);
@@ -43,10 +42,10 @@ const slotOrSlots = z.union([z.enum(EQUIPMENT_SLOTS), z.array(z.enum(EQUIPMENT_S
 export const asList = <T>(value: T | T[] | undefined): T[] | undefined =>
   value === undefined ? undefined : Array.isArray(value) ? value : [value];
 
-/** 穿上：按道具名，一件或多件；形状与 `playerActionSchema` 的那一支共用。 */
+/** 穿上：按道具名或序号字符串，一件或多件；形状与 `playerActionSchema` 的那一支共用。 */
 const equipActionSchema = z.object({ kind: z.literal("equip"), item: nameOrNames });
 
-/** 脱下：道具名与槽位至少给一个，可以混着给。 */
+/** 脱下：道具名或序号字符串与槽位至少给一个，可以混着给。 */
 const unequipActionSchema = z.object({
   kind: z.literal("unequip"),
   item: nameOrNames.optional(),

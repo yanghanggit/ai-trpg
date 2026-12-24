@@ -8,26 +8,28 @@ import {
   heldItemActions,
   isWearable,
 } from "../../item-state";
+import { itemChoiceOf } from "../../item-state/choice";
 import {
   type AddressLookup,
   addressLookupFor,
   type SignatureSeq,
   signatureSeqOf,
 } from "../../kernel/addressing";
-import { itemNamesWithTrigger } from "../../kernel/affixes";
+import { itemsWithTrigger } from "../../kernel/affixes";
 import {
   type ActionKind,
   type ActorState,
   AFFIX_TRIGGERS,
   type AffixTrigger,
   type GameStateSlice,
+  type ItemChoice,
 } from "../../kernel/types";
 import { type ActorStageRef, adjacentStageRefsForActor, moveExitsForActor } from "./observed-stage";
 
 /**
  * 一轮 actor 回合里「看得到什么、能做什么」的全部派生结果。
  *
- * 任务提示词与工具表都从这里取：同一份 targets / allowed / 道具名不会各算一遍，
+ * 任务提示词与工具表都从这里取：同一份 targets / allowed / 道具候选不会各算一遍，
  * 也就不会出现提示词里说能做、工具里却没有的错位。
  *
  * 只有读取，不含任何 LLM 或写入：测试可以直接构造 state 断言这里的输出。
@@ -51,16 +53,18 @@ export type ActorTurnContext = {
   selfAndTargets: SignatureSeq[];
   /** 本轮真正会出现在工具列表里的动作：固有动作 ∪ 槽位携带 ∪ 持有携带。 */
   allowed: ActionKind[];
+  /** 自己持有的全部道具候选：give 等动作按序号指认。 */
+  ownItems: ItemChoice[];
   /**
    * 本回合各触发能拿哪些道具：身上那件道具声明了这个触发的词缀，它就在名单里。
    *
    * 与触发清单同源，新增触发不需要在这里加字段。
    */
-  triggerItems: Record<AffixTrigger, string[]>;
-  /** 能换上的道具名：可穿戴、且此刻没穿着（重复穿同一件会被拒）。 */
-  wearableItemNames: string[];
-  /** 穿着中的道具名，`unequip` 的候选。 */
-  wornItemNames: string[];
+  triggerItems: Record<AffixTrigger, ItemChoice[]>;
+  /** 能换上的道具：可穿戴、且此刻没穿着（重复穿同一件会被拒）。 */
+  wearableItems: ItemChoice[];
+  /** 穿着中的道具，`unequip` 的候选。 */
+  wornItems: ItemChoice[];
   /** 每个动作的目标上限：由授予那个动作的道具声明，没授予者或没声明时为 1。 */
   actionCaps: Record<ActionKind, number>;
 };
@@ -72,8 +76,11 @@ export function actorTurnContext(state: GameStateSlice, current: ActorWithStage)
   const selfSignatureSeq = signatureSeqOf(current.actor.signature.seq);
   const slotActions = equippedItemActions(current.actor);
   const triggerItems = Object.fromEntries(
-    AFFIX_TRIGGERS.map((trigger) => [trigger, itemNamesWithTrigger(current.actor.items, trigger)]),
-  ) as Record<AffixTrigger, string[]>;
+    AFFIX_TRIGGERS.map((trigger) => [
+      trigger,
+      itemsWithTrigger(current.actor.items, trigger).map(itemChoiceOf),
+    ]),
+  ) as Record<AffixTrigger, ItemChoice[]>;
   return {
     state,
     current,
@@ -85,14 +92,15 @@ export function actorTurnContext(state: GameStateSlice, current: ActorWithStage)
     targets,
     selfAndTargets: [selfSignatureSeq, ...targets],
     allowed: allowedActionKinds(current.actor.actions, slotActions, heldItemActions(current.actor)),
+    ownItems: current.actor.items.map(itemChoiceOf),
     triggerItems,
-    wearableItemNames: current.actor.items
+    wearableItems: current.actor.items
       .filter(
         (item) =>
           isWearable(item) && equippedSlotOf(current.actor.equipment, item.name) === undefined,
       )
-      .map((item) => item.name),
-    wornItemNames: equippedItems(current.actor).map(({ item }) => item.name),
+      .map(itemChoiceOf),
+    wornItems: equippedItems(current.actor).map(({ item }) => itemChoiceOf(item)),
     actionCaps: Object.fromEntries(
       ACTION_KINDS.map((kind) => [kind, actionMaxTargets(current.actor, kind)]),
     ) as Record<ActionKind, number>,

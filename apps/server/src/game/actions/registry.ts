@@ -21,7 +21,7 @@ import type {
 } from "../persistence/rows";
 import type { ResolvedAction } from "../settle-plan/types";
 import type { ResolvedRules, SettlementHitResult, SettlementOutcome } from "../settlement";
-import { stageItemNames } from "../stage-state/describe";
+import { stageItemChoices } from "../stage-state/describe";
 
 import { applyAnnounce, buildAnnounceTool, parseAnnounce } from "./announce";
 import { applyBrawl, buildBrawlTool, parseBrawl, resolveBrawl } from "./brawl";
@@ -450,7 +450,7 @@ export const ACTOR_ACTIONS = {
   },
   give: {
     needsStage: false,
-    buildTool: (context) => buildGiveTool(context.targets),
+    buildTool: (context) => buildGiveTool(context.targets, context.ownItems),
     parse: parseGive,
     resolve: async (context, action) =>
       resolveGive(
@@ -476,7 +476,7 @@ export const ACTOR_ACTIONS = {
     buildTool: (context) =>
       buildPickupTool(
         context.current.stage.anchors.map((anchor) => anchor.key),
-        stageItemNames(context.current.stage),
+        stageItemChoices(context.current.stage),
       ),
     parse: parsePickup,
     resolve: async (context, action) => resolvePickup(context.executor, context.stage, action),
@@ -551,7 +551,7 @@ export const ACTOR_ACTIONS = {
   },
   equip: {
     needsStage: false,
-    buildTool: (context) => buildEquipTool(context.wearableItemNames),
+    buildTool: (context) => buildEquipTool(context.wearableItems),
     parse: parseEquip,
     resolve: async (context, action) => resolveEquip(context.executor, context.actorRow, action),
     blockedReason: (actorName) => wearBlockedReason("equip", actorName),
@@ -567,7 +567,7 @@ export const ACTOR_ACTIONS = {
   },
   unequip: {
     needsStage: false,
-    buildTool: (context) => buildUnequipTool(context.wornItemNames),
+    buildTool: (context) => buildUnequipTool(context.wornItems),
     parse: parseUnequip,
     resolve: async (context, action) => resolveUnequip(context.executor, context.actorRow, action),
     blockedReason: (actorName) => wearBlockedReason("unequip", actorName),

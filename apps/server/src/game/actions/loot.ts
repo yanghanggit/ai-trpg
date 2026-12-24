@@ -9,7 +9,8 @@ import { appendPublicMessage } from "../persistence/game-messages";
 import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedLoot } from "../settle-plan/types";
-import { parseNameList } from "./names";
+import { parseItemSeqList } from "./item-seqs";
+import { itemSeqListSchema } from "./item-targets";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
@@ -18,7 +19,7 @@ import { ACTION_TOOL_NAMES } from "./tool-names";
  *
  * 与 `steal` 的分工由对象决定：活人走 `steal`（私密），尸体走 `loot`（公开）。
  * 穿戴保护与活人一致：正穿在身上的武器、护甲与饰品同样拿不走——搜刮只动未穿着的那部分。
- * 不传道具名即搜刮其余全部：背包没有上限，逐件取走只是噪声。
+ * 不传道具序号即搜刮其余全部：背包没有上限，逐件取走只是噪声。
  */
 export function buildLootTool(targetSignatureSeqs: readonly SignatureSeq[]): ToolDefinition {
   return {
@@ -26,18 +27,16 @@ export function buildLootTool(targetSignatureSeqs: readonly SignatureSeq[]): Too
     function: {
       name: ACTION_TOOL_NAMES.loot,
       description:
-        "把一次搜刮加入计划：从同舞台的尸体上取走道具，在场的人都看得见。尸体身上正穿着的武器、护甲与饰品拿不走，与活人一致。省略 itemNames 就取走其余全部。只能对尸体，活人用 steal。",
+        "把一次搜刮加入计划：从同舞台的尸体上取走道具，在场的人都看得见。尸体身上正穿着的武器、护甲与饰品拿不走，与活人一致。省略 itemSeqs 就取走其余全部。只能对尸体，活人用 steal。",
       parameters: {
         type: "object",
         properties: {
           targetSignatureSeq: targetSeqSchema(targetSignatureSeqs, "被搜刮的同舞台尸体的目标序号"),
-          itemNames: {
-            type: "array",
-            items: { type: "string" },
-            minItems: 1,
-            description:
-              "要取走的道具名列表；省略或留空表示把尸体身上没穿着的道具全拿走，按列表顺序结算",
-          },
+          itemSeqs: itemSeqListSchema(
+            [],
+            "要取走的道具序号列表；省略或留空表示把尸体身上没穿着的道具全拿走，按列表顺序结算",
+            { minItems: 1 },
+          ),
         },
         required: ["targetSignatureSeq"],
       },
@@ -45,18 +44,18 @@ export function buildLootTool(targetSignatureSeqs: readonly SignatureSeq[]): Too
   };
 }
 
-/** 省略与空列表等价：都表示搜刮全部；给了名字就必须非空且不重复。 */
+/** 省略与空列表等价：都表示搜刮全部；给了序号就必须非空且不重复。 */
 export function parseLoot(args: Record<string, unknown>): LootAction {
   const targetSignatureSeq = parseTargetSeq(args, ACTION_TOOL_NAMES.loot);
-  const raw = args.itemNames;
+  const raw = args.itemSeqs;
   if (raw === undefined) {
     return { kind: "loot", targetSignatureSeq };
   }
-  const itemNames = parseNameList(raw, "loot");
-  if (itemNames.length === 0) {
+  const itemSeqs = parseItemSeqList(raw, "loot");
+  if (itemSeqs.length === 0) {
     return { kind: "loot", targetSignatureSeq };
   }
-  return { kind: "loot", targetSignatureSeq, itemNames };
+  return { kind: "loot", targetSignatureSeq, itemSeqs };
 }
 
 /**
@@ -77,9 +76,9 @@ export async function resolveLoot(
     throw new GameError("invalid_action", `${target.name}还活着，搜刮只对尸体；活人用 steal`);
   }
   const owned = await listActorItems(executor, target.id);
-  const byName = new Map(owned.map((row) => [row.name, row] as const));
+  const bySeq = new Map(owned.map((row) => [row.seq, row] as const));
   const worn = new Set(Object.values(target.equipment));
-  if (action.itemNames === undefined) {
+  if (action.itemSeqs === undefined) {
     const lootable = owned.filter((row) => !worn.has(row.name));
     if (lootable.length === 0) {
       throw new GameError(
@@ -91,22 +90,28 @@ export async function resolveLoot(
     }
     return { kind: "loot", action, stage, target, items: lootable };
   }
-  const missing = action.itemNames.filter((name) => !byName.has(name));
+  const missing = action.itemSeqs.filter((seq) => !bySeq.has(seq));
   if (missing.length > 0) {
-    throw new GameError("invalid_action", `${target.name}身上没有这些道具: ${missing.join("、")}`);
+    throw new GameError(
+      "invalid_action",
+      `${target.name}身上没有这些道具序号: ${missing.join("、")}`,
+    );
   }
-  const stillWorn = action.itemNames.filter((name) => worn.has(name));
+  const stillWorn = action.itemSeqs.flatMap((seq) => {
+    const item = bySeq.get(seq);
+    return item !== undefined && worn.has(item.name) ? [item.name] : [];
+  });
   if (stillWorn.length > 0) {
     throw new GameError(
       "invalid_action",
       `${target.name}身上还穿着这些道具，拿不走: ${stillWorn.join("、")}`,
     );
   }
-  const items = action.itemNames.map((name) => {
-    const item = byName.get(name);
+  const items = action.itemSeqs.map((seq) => {
+    const item = bySeq.get(seq);
     if (!item) {
       // 上面已整批校验过，这里只防同一事务里被写走。
-      throw new GameError("invalid_action", `${target.name}身上没有这件道具: ${name}`);
+      throw new GameError("invalid_action", `${target.name}身上没有这件道具序号: ${seq}`);
     }
     return item;
   });

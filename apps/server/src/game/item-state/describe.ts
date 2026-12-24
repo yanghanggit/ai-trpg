@@ -37,7 +37,7 @@ export function describeItems(actor: Pick<ActorState, "items" | "equipment">): s
     const stats = notes.length > 0 ? `（${notes.join("，")}）` : "";
     const worn = Object.values(actor.equipment).includes(item.name) ? "，已穿戴" : "";
     // 大类写中文名：模型读的是同一套词表，不该在中文里夹一个英文枚举。
-    return `- ${item.name}（${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${itemSourceNote(item)}${worn}）：${item.description}${stats}`;
+    return `- ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${itemSourceNote(item)}${worn}）：${item.description}${stats}`;
   });
   return `道具：
 ${lines.join("\n")}`;

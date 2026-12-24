@@ -7,6 +7,7 @@ import {
   slotForItemKind,
   unequipSlot,
 } from "../item-state";
+import type { ItemSeq } from "../kernel/addressing";
 import type { WearMessagePayload } from "../kernel/message-payload";
 import { renderWear, wearPhrase } from "../kernel/observation-text";
 import {
@@ -33,6 +34,7 @@ import { ACTION_TOOL_NAMES } from "./tool-names";
 /** 换装规则只需道具的这几项；`ItemRow` 与 `ItemState` 都满足。 */
 export type WearItem = {
   id: string;
+  seq: number;
   name: string;
   kind: ItemKind;
   appearsInAppearance?: boolean | null;
@@ -96,6 +98,18 @@ export function itemsByNameOf(rows: readonly WearItem[]): Map<string, WearItem> 
   return byName;
 }
 
+function itemsBySeqOf(rows: readonly WearItem[]): Map<number, WearItem> {
+  return new Map(rows.map((row) => [row.seq, row] as const));
+}
+
+function itemBySeq(items: ReadonlyMap<number, WearItem>, seq: ItemSeq): WearItem {
+  const item = items.get(seq);
+  if (item === undefined) {
+    throw new GameError("invalid_action", `actor 没有这件道具: ${seq}`);
+  }
+  return item;
+}
+
 /** 槽位由大类推出；不可穿戴的大类没有槽。 */
 function slotOfItem(item: WearItem): EquipmentSlot {
   const slot = slotForItemKind(item.kind);
@@ -123,16 +137,18 @@ function changeAffectsAppearance(item: WearItem | undefined, fallbackWhenMissing
 /** 一件一件按顺序落到索引；同一批里两件进同一个槽整批拒绝。 */
 export function resolveEquipChangesFrom(
   equipment: EquipmentSlots,
-  items: ReadonlyMap<string, WearItem>,
-  itemNames: readonly string[],
+  rows: readonly WearItem[],
+  itemSeqs: readonly ItemSeq[],
 ): WearOutcome {
+  const bySeq = itemsBySeqOf(rows);
+  const byName = itemsByNameOf(rows);
   let next: EquipmentSlots = { ...equipment };
   const changes: ResolvedWearChange[] = [];
   const filled = new Set<EquipmentSlot>();
   let affectsAppearance = false;
 
-  for (const itemName of itemNames) {
-    const item = itemNamed(items, itemName);
+  for (const itemSeq of itemSeqs) {
+    const item = itemBySeq(bySeq, itemSeq);
     const slot = slotOfItem(item);
     if (filled.has(slot)) {
       throw new GameError(
@@ -145,7 +161,7 @@ export function resolveEquipChangesFrom(
       throw new GameError("invalid_action", `已经穿着这件道具: ${item.name}`);
     }
     // 先校验大类与槽，再算替换下来的那件。
-    const replaced = replacedName === undefined ? undefined : items.get(replacedName);
+    const replaced = replacedName === undefined ? undefined : byName.get(replacedName);
     const changeAffects =
       changeAffectsAppearance(item) ||
       (replacedName !== undefined && changeAffectsAppearance(replaced, replaced === undefined));
@@ -166,23 +182,26 @@ export function resolveEquipChangesFrom(
   return { changes, equipment: next, affectsAppearance };
 }
 
-/** 道具名与槽位都翻成槽；同一个槽说两遍只是同一件事。 */
+/** 道具序号与槽位都翻成槽；同一个槽说两遍只是同一件事。 */
 export function resolveUnequipChangesFrom(
   equipment: EquipmentSlots,
-  items: ReadonlyMap<string, WearItem>,
+  rows: readonly WearItem[],
   actorName: string,
-  input: { itemNames?: readonly string[]; slots?: readonly EquipmentSlot[] },
+  input: { itemSeqs?: readonly ItemSeq[]; slots?: readonly EquipmentSlot[] },
 ): WearOutcome {
-  if ((input.itemNames?.length ?? 0) === 0 && (input.slots?.length ?? 0) === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.unequip} 需要道具名或槽位`);
+  if ((input.itemSeqs?.length ?? 0) === 0 && (input.slots?.length ?? 0) === 0) {
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.unequip} 需要道具序号或槽位`);
   }
 
+  const bySeq = itemsBySeqOf(rows);
+  const byName = itemsByNameOf(rows);
   // 两种寻址先翻成槽，去重后按槽位表执行。
   const targets = new Set<EquipmentSlot>();
-  for (const itemName of input.itemNames ?? []) {
-    const slot = equippedSlotOf(equipment, itemName);
+  for (const itemSeq of input.itemSeqs ?? []) {
+    const item = itemBySeq(bySeq, itemSeq);
+    const slot = equippedSlotOf(equipment, item.name);
     if (slot === undefined) {
-      throw new GameError("invalid_action", `你身上没有穿着这件道具: ${itemName}`);
+      throw new GameError("invalid_action", `你身上没有穿着这件道具: ${item.name}`);
     }
     targets.add(slot);
   }
@@ -204,7 +223,7 @@ export function resolveUnequipChangesFrom(
     if (itemName === undefined) {
       continue;
     }
-    const item = items.get(itemName);
+    const item = byName.get(itemName);
     const changeAffects = item === undefined || participatesInAppearance(item);
     changes.push({
       kind: "unequip",
@@ -226,8 +245,9 @@ export function resolveUnequipChangesFrom(
 export function diffEquipmentChanges(
   current: EquipmentSlots,
   target: EquipmentSlots,
-  items: ReadonlyMap<string, WearItem>,
+  rows: readonly WearItem[],
 ): WearOutcome {
+  const items = itemsByNameOf(rows);
   const seen = new Set<string>();
   for (const slot of EQUIPMENT_SLOTS) {
     const name = target[slot];
@@ -293,25 +313,21 @@ export function diffEquipmentChanges(
   return { changes, equipment: next, affectsAppearance };
 }
 
-async function loadItemsMap(executor: Executor, actorId: string): Promise<Map<string, WearItem>> {
-  return itemsByNameOf(await listActorItems(executor, actorId));
-}
-
 export async function resolveEquipChanges(
   executor: Executor,
   actorRow: ActorWithStageRow,
-  itemNames: readonly string[],
+  itemSeqs: readonly ItemSeq[],
 ): Promise<WearOutcome> {
-  const items = await loadItemsMap(executor, actorRow.actor.id);
-  return resolveEquipChangesFrom(actorRow.actor.equipment, items, itemNames);
+  const items = await listActorItems(executor, actorRow.actor.id);
+  return resolveEquipChangesFrom(actorRow.actor.equipment, items, itemSeqs);
 }
 
 export async function resolveUnequipChanges(
   executor: Executor,
   actorRow: ActorWithStageRow,
-  input: { itemNames?: readonly string[]; slots?: readonly EquipmentSlot[] },
+  input: { itemSeqs?: readonly ItemSeq[]; slots?: readonly EquipmentSlot[] },
 ): Promise<WearOutcome> {
-  const items = await loadItemsMap(executor, actorRow.actor.id);
+  const items = await listActorItems(executor, actorRow.actor.id);
   return resolveUnequipChangesFrom(actorRow.actor.equipment, items, actorRow.actor.name, input);
 }
 

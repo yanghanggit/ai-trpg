@@ -30,6 +30,7 @@ export async function settleActorPlan(
     ...(options.knowledgeRecalls === undefined
       ? {}
       : { knowledgeRecalls: options.knowledgeRecalls }),
+    ...(options.rejection === undefined ? {} : { rejection: options.rejection }),
   });
 
   await traceEvent(options.trace, { event: "plan", actions: normalizedPlan?.actions ?? [] });

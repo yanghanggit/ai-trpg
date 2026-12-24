@@ -28,8 +28,8 @@ import {
 } from "../src/game/agents/stage-turn";
 import { buildNotifyStageTool, parseNotifyStage } from "../src/game/agents/world-turn";
 import { describeEquipment, describeItems, toItemState } from "../src/game/item-state";
-import { signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing";
-import { itemNamesWithTrigger } from "../src/game/kernel/affixes";
+import { itemSeqOf, signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing";
+import { itemsWithTrigger } from "../src/game/kernel/affixes";
 import { toStatusEffect } from "../src/game/kernel/status-effects";
 import { describeStageAnchors, stageItemNames } from "../src/game/stage-state";
 
@@ -45,7 +45,7 @@ describe("action tools", () => {
   it("每类动作都是独立工具，参数即它的全部输入", () => {
     const targets = [signatureSeqOf(2)];
     const stageRefs = [{ stageSeq: stageSeqOf(2), displayLabel: "断钟中殿" }];
-    const items = ["裂齿短刃"];
+    const items = [{ seq: itemSeqOf(1), name: "裂齿短刃" }];
 
     expect(buildSayTool(targets).function.name).toBe("say");
     expect(buildSayTool(targets).function.parameters.required).toEqual([
@@ -112,34 +112,46 @@ describe("action tools", () => {
     expect(buildBrawlTool(targets).function.parameters.required).toEqual(["targetSignatureSeq"]);
     expect(buildStealTool(targets).function.parameters.required).toEqual([
       "targetSignatureSeq",
-      "itemName",
+      "itemSeq",
     ]);
     // 查看行囊只有一个目标参数，对象是谁由参数名说明。
     expect(buildInspectTool(targets).function.parameters.required).toEqual(["targetSignatureSeq"]);
-    // 搜刮的 itemNames 是可选的：不传就是搬空尸体。
+    // 搜刮的 itemSeqs 是可选的：不传就是搬空尸体。
     expect(buildLootTool(targets).function.parameters.required).toEqual(["targetSignatureSeq"]);
-    expect(buildGiveTool(targets).function.parameters.required).toEqual([
+    expect(buildGiveTool(targets, items).function.parameters.required).toEqual([
       "targetSignatureSeq",
-      "itemName",
+      "itemSeq",
     ]);
-    expect(buildPickupTool().function.parameters.required).toEqual(["targetAnchorKey", "itemName"]);
-    expect(buildPickupTool(["corner"]).function.parameters.properties).toMatchObject({
+    expect(buildGiveTool(targets, items).function.parameters.properties).toMatchObject({
+      itemSeq: { enum: [1] },
+    });
+    expect(buildPickupTool().function.parameters.required).toEqual(["targetAnchorKey", "itemSeq"]);
+    expect(
+      buildPickupTool(["corner"], [{ seq: itemSeqOf(7), name: "松脂火把" }]).function.parameters
+        .properties,
+    ).toMatchObject({
       targetAnchorKey: { enum: ["corner"] },
+      itemSeq: { enum: [7] },
     });
     const stage1 = stageSeqOf(1);
     const useTool = buildUseTool(items, targets, stage1);
-    expect(useTool.function.parameters.required).toEqual(["itemName"]);
+    expect(useTool.function.parameters.required).toEqual(["itemSeq"]);
     expect(
       (useTool.function.parameters.properties as Record<string, unknown>).targetStageSeq,
     ).toMatchObject({ type: "integer", enum: [1] });
-    // 兜底的命令式换装：按道具名寻址，槽位由大类推出，所以工具里只有道具名。
-    expect(buildEquipTool(items).function.parameters.required).toEqual(["itemNames"]);
-    expect(buildUnequipTool(["铁锹"]).function.parameters.required).toEqual(["itemNames"]);
+    const useItemProp = (useTool.function.parameters.properties as Record<string, unknown>)
+      .itemSeq as { enum?: number[]; description?: string };
+    expect(useItemProp).toMatchObject({ enum: [1] });
+    expect(useItemProp.description).toContain("裂齿短刃（道具序号 1）");
+    // 兜底的命令式换装：按道具序号寻址，槽位由大类推出，所以工具里只有道具序号。
+    const worn = [{ seq: itemSeqOf(2), name: "铁锹" }];
+    expect(buildEquipTool(items).function.parameters.required).toEqual(["itemSeqs"]);
+    expect(buildUnequipTool(worn).function.parameters.required).toEqual(["itemSeqs"]);
     expect(Object.keys(buildEquipTool(items).function.parameters.properties ?? {})).toEqual([
-      "itemNames",
+      "itemSeqs",
     ]);
-    expect(Object.keys(buildUnequipTool(["铁锹"]).function.parameters.properties ?? {})).toEqual([
-      "itemNames",
+    expect(Object.keys(buildUnequipTool(worn).function.parameters.properties ?? {})).toEqual([
+      "itemSeqs",
     ]);
 
     // 每个工具的参数就是它自己的输入，没有中间层字段。
@@ -149,10 +161,10 @@ describe("action tools", () => {
       "targetSignatureSeq",
     ]);
     const useProps = Object.keys(useTool.function.parameters.properties ?? {});
-    expect(useProps).toEqual(["itemName", "targetSignatureSeq", "targetStageSeq"]);
+    expect(useProps).toEqual(["itemSeq", "targetSignatureSeq", "targetStageSeq"]);
     const anchoredUse = buildUseTool(items, targets, stage1, ["latch"]);
     expect(Object.keys(anchoredUse.function.parameters.properties ?? {})).toEqual([
-      "itemName",
+      "itemSeq",
       "targetSignatureSeq",
       "targetStageSeq",
       "targetAnchorKey",
@@ -163,9 +175,9 @@ describe("action tools", () => {
     >;
     expect(anchoredProps.targetAnchorKey).toMatchObject({ enum: ["latch"] });
     expect(anchoredProps.targetStageSeq).toMatchObject({ enum: [1] });
-    // 换装的工具只有一个参数：一串道具名，槽位由大类推出，不摆一个能填错的字段。
+    // 换装的工具只有一个参数：一串道具序号，槽位由大类推出，不摆一个能填错的字段。
     expect(Object.keys(buildEquipTool(items).function.parameters.properties ?? {})).toEqual([
-      "itemNames",
+      "itemSeqs",
     ]);
   });
 });
@@ -219,7 +231,7 @@ describe("use candidates", () => {
     });
 
   it("按触发词缀取候选：在不在槽里无关", () => {
-    const candidates = itemNamesWithTrigger(
+    const candidates = itemsWithTrigger(
       [
         item("裂齿短刃", "weapon", "damage"),
         item("闸门钥匙", "valuable", "witness"),
@@ -227,9 +239,9 @@ describe("use candidates", () => {
       ],
       "use",
     );
-    expect(candidates).toEqual(["裂齿短刃", "闸门钥匙"]);
+    expect(candidates.map((candidate) => candidate.name)).toEqual(["裂齿短刃", "闸门钥匙"]);
     // 名单与触发同源：换个触发不需要再写一份取名单的代码。
-    expect(itemNamesWithTrigger([item("裂齿短刃", "weapon", "damage")], "fit")).toEqual([]);
+    expect(itemsWithTrigger([item("裂齿短刃", "weapon", "damage")], "fit")).toEqual([]);
   });
 });
 
@@ -319,27 +331,27 @@ describe("action parsers", () => {
     expect(() => parseCleave({ targets: [] })).toThrow(/targets/);
     expect(() => parseCleave({ targets: [seq2, "x"] })).toThrow(/targets/);
     expect(() => parseCleave({ targetSignatureSeq: seq2 })).toThrow(/targets/);
-    // 命令式换装：名字逐个修掉首尾空格；同一批里两件进同一个槽由解析期之后的索引规则拒。
-    expect(parseEquip({ itemNames: [" 裂齿短刃 ", " 破甲 "] })).toEqual({
+    // 命令式换装：道具序号逐个校验；同一批里两件进同一个槽由解析期之后的索引规则拒。
+    expect(parseEquip({ itemSeqs: [itemSeqOf(4), itemSeqOf(5)] })).toEqual({
       kind: "equip",
-      itemNames: ["裂齿短刃", "破甲"],
+      itemSeqs: [itemSeqOf(4), itemSeqOf(5)],
     });
-    expect(() => parseEquip({ itemNames: [] })).toThrow("equip 的 itemNames 不能为空");
-    expect(() => parseEquip({})).toThrow("equip 的 itemNames 必须是道具名数组");
-    expect(() => parseEquip({ itemNames: ["裂齿短刃", "裂齿短刃"] })).toThrow("不能重复");
+    expect(() => parseEquip({ itemSeqs: [] })).toThrow("equip 的 itemSeqs 不能为空");
+    expect(() => parseEquip({})).toThrow("equip 的 itemSeqs 必须是道具序号数组");
+    expect(() => parseEquip({ itemSeqs: [4, 4] })).toThrow("不能重复");
     expect(parseUnequip({ slots: ["armor"] })).toEqual({ kind: "unequip", slots: ["armor"] });
     // 两种寻址可以混着给：同一个槽说两遍只是同一件事。
-    expect(parseUnequip({ itemNames: [" 裂齿短刃 "], slots: ["weapon", "weapon"] })).toEqual({
+    expect(parseUnequip({ itemSeqs: [itemSeqOf(4)], slots: ["weapon", "weapon"] })).toEqual({
       kind: "unequip",
-      itemNames: ["裂齿短刃"],
+      itemSeqs: [itemSeqOf(4)],
       slots: ["weapon"],
     });
-    expect(() => parseUnequip({})).toThrow("unequip 需要道具名或槽位");
+    expect(() => parseUnequip({})).toThrow("unequip 需要道具序号或槽位");
     expect(() => parseUnequip({ slots: ["head"] })).toThrow("未知的装备槽位");
-    expect(parseSteal({ targetSignatureSeq: seq2, itemName: "铅封提灯" })).toEqual({
+    expect(parseSteal({ targetSignatureSeq: seq2, itemSeq: itemSeqOf(11) })).toEqual({
       kind: "steal",
       targetSignatureSeq: seq2,
-      itemName: "铅封提灯",
+      itemSeq: itemSeqOf(11),
     });
     expect(parseInspect({ targetSignatureSeq: seq2 })).toEqual({
       kind: "inspect",
@@ -350,39 +362,37 @@ describe("action parsers", () => {
       kind: "loot",
       targetSignatureSeq: seq2,
     });
-    expect(parseLoot({ targetSignatureSeq: seq2, itemNames: [" 铅封提灯 "] })).toEqual({
+    expect(parseLoot({ targetSignatureSeq: seq2, itemSeqs: [itemSeqOf(11)] })).toEqual({
       kind: "loot",
       targetSignatureSeq: seq2,
-      itemNames: ["铅封提灯"],
+      itemSeqs: [itemSeqOf(11)],
     });
     // 空列表与省略等价：都是搜刮全部。
-    expect(parseLoot({ targetSignatureSeq: seq2, itemNames: [] })).toEqual({
+    expect(parseLoot({ targetSignatureSeq: seq2, itemSeqs: [] })).toEqual({
       kind: "loot",
       targetSignatureSeq: seq2,
     });
-    expect(() => parseLoot({ itemNames: ["铅封提灯"] })).toThrow(/targetSignatureSeq/);
-    expect(() =>
-      parseLoot({ targetSignatureSeq: seq2, itemNames: ["铅封提灯", "铅封提灯"] }),
-    ).toThrow(/不能重复/);
-    expect(parseGive({ targetSignatureSeq: seq2, itemName: "裂齿短刃" })).toEqual({
+    expect(() => parseLoot({ itemSeqs: [11] })).toThrow(/targetSignatureSeq/);
+    expect(() => parseLoot({ targetSignatureSeq: seq2, itemSeqs: [11, 11] })).toThrow(/不能重复/);
+    expect(parseGive({ targetSignatureSeq: seq2, itemSeq: itemSeqOf(11) })).toEqual({
       kind: "give",
       targetSignatureSeq: seq2,
-      itemName: "裂齿短刃",
+      itemSeq: itemSeqOf(11),
     });
-    expect(parsePickup({ targetAnchorKey: "corner", itemName: "测试火把" })).toEqual({
+    expect(parsePickup({ targetAnchorKey: "corner", itemSeq: itemSeqOf(11) })).toEqual({
       kind: "pickup",
       targetAnchorKey: "corner",
-      itemName: "测试火把",
+      itemSeq: itemSeqOf(11),
     });
     expect(
       parseUse({
-        itemName: "闸门钥匙",
+        itemSeq: itemSeqOf(11),
         targetStageSeq: 1,
         targetAnchorKey: "lock",
       }),
     ).toEqual({
       kind: "use",
-      itemName: "闸门钥匙",
+      itemSeq: itemSeqOf(11),
       targetStageSeq: stageSeqOf(1),
       targetAnchorKey: "lock",
     });
@@ -401,24 +411,22 @@ describe("action parsers", () => {
     );
     expect(() => parseMove({ targetStageSeq: 0 })).toThrow("targetStageSeq");
     expect(() =>
-      parseUse({ itemName: "钥匙", targetSignatureSeq: seq2, targetAnchorKey: "lock" }),
+      parseUse({ itemSeq: 11, targetSignatureSeq: seq2, targetAnchorKey: "lock" }),
     ).toThrow("targetAnchorKey");
     expect(() => parseStrike({ targetSignatureSeq: "  " })).toThrow("targetSignatureSeq");
     expect(() => parseBrawl({ targetSignatureSeq: "  " })).toThrow("targetSignatureSeq");
-    expect(() => parseSteal({ targetSignatureSeq: seq2 })).toThrow("itemName");
-    expect(() => parsePickup({ itemName: "测试火把" })).toThrow("targetAnchorKey");
-    expect(() => parsePickup({ targetAnchorKey: "corner" })).toThrow("itemName");
-    expect(() => parseUse({ itemName: "钥匙" })).toThrow("targetSignatureSeq 或 targetStageSeq");
-    expect(() =>
-      parseUse({ itemName: "钥匙", targetSignatureSeq: seq2, targetStageSeq: 1 }),
-    ).toThrow("二选一");
-    expect(() => parseUse({ itemName: "钥匙", targetStageSeq: "铁闸门" })).toThrow(
-      "targetStageSeq",
+    expect(() => parseSteal({ targetSignatureSeq: seq2 })).toThrow("itemSeq");
+    expect(() => parsePickup({ itemSeq: 11 })).toThrow("targetAnchorKey");
+    expect(() => parsePickup({ targetAnchorKey: "corner" })).toThrow("itemSeq");
+    expect(() => parseUse({ itemSeq: 11 })).toThrow("targetSignatureSeq 或 targetStageSeq");
+    expect(() => parseUse({ itemSeq: 11, targetSignatureSeq: seq2, targetStageSeq: 1 })).toThrow(
+      "二选一",
     );
+    expect(() => parseUse({ itemSeq: 11, targetStageSeq: "铁闸门" })).toThrow("targetStageSeq");
     // 具体是否为当前舞台锚点由 resolveUse 校验；parseUse 只负责形状。
-    expect(parseUse({ itemName: "钥匙", targetStageSeq: 1, targetAnchorKey: "lock" })).toEqual({
+    expect(parseUse({ itemSeq: 11, targetStageSeq: 1, targetAnchorKey: "lock" })).toEqual({
       kind: "use",
-      itemName: "钥匙",
+      itemSeq: itemSeqOf(11),
       targetStageSeq: stageSeqOf(1),
       targetAnchorKey: "lock",
     });
@@ -549,7 +557,9 @@ describe("read-only descriptions", () => {
     expect(describeStats(actor)).not.toContain("defense：");
     expect(describeStats(actor)).toContain("状态：存活");
     // 大类写中文名：模型读的与界面读的是同一套词表。
-    expect(describeItems(actor)).toContain("裂齿短刃（武器，count 1，已穿戴）：刃口崩了三处。");
+    expect(describeItems(actor)).toContain(
+      "裂齿短刃（道具序号 2，武器，count 1，已穿戴）：刃口崩了三处。",
+    );
     // 道具数值同样用中文名，不再出现 damage / block。
     expect(describeItems(actor)).toContain("伤害 3");
     expect(describeItems(actor)).not.toContain("damage ");
@@ -598,8 +608,8 @@ describe("read-only descriptions", () => {
         },
       ],
     };
-    expect(describeItems(bag)).toContain("灰烬骨片（材料，count 2，源自 提灯修士）");
-    expect(describeItems(bag)).not.toContain("裂齿短刃（武器，count 1，源自");
+    expect(describeItems(bag)).toContain("灰烬骨片（道具序号 3，材料，count 2，源自 提灯修士）");
+    expect(describeItems(bag)).not.toContain("裂齿短刃（道具序号 2，武器，count 1，源自");
   });
 });
 
@@ -629,7 +639,7 @@ describe("stage anchors", () => {
 
     const text = describeStageAnchors(anchors);
     expect(text).toContain("- 墙角（key：corner）：炉门旁的墙角。");
-    expect(text).toContain("  - 松脂火把（武器）：一支浸透松脂的火把。");
+    expect(text).toContain("  - 松脂火把（道具序号 7，武器）：一支浸透松脂的火把。");
     expect(text).toContain("- 锁孔（key：lock）");
     expect(stageItemNames({ anchors })).toEqual(["松脂火把"]);
   });

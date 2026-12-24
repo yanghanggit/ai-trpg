@@ -43,7 +43,7 @@ const identityHint: Hint = (context) => {
   const unknownTargets = context.others.filter(
     (actor) => context.address(actor.id).unnamedOrAmbiguous,
   );
-  const base = `行动目标填名单里的目标序号；称呼是你对这个角色的认知，只用于叙述与展示，不代替目标序号。${ACTION_TOOL_NAMES.use} 的 targetAnchorKey 只能从当前舞台的「可交互锚点」里选，不能自己写位置描述。`;
+  const base = `行动目标填名单里的目标序号；称呼是你对这个角色的认知，只用于叙述与展示，不代替目标序号。道具目标填道具序号（清单里的名字后标了序号）；${ACTION_TOOL_NAMES.use} 的 targetAnchorKey 只能从当前舞台的「可交互锚点」里选，不能自己写位置描述。`;
   if (unknownTargets.length === 0) {
     return base;
   }
@@ -71,14 +71,14 @@ const movementHint: Hint = (context) => {
   return `${names} 恒排在本回合最后，其余动作都按出发舞台解析；要接触目的地的人或物，下个回合再行动。`;
 };
 
-// 取物前通常要先看清名字：查看与取物各占一次行动，所以分两回合走。
+// 取物前通常要先看清目标道具的序号：查看与取物各占一次行动，所以分两回合走。
 // 查看与窃取都会留痕：这条提示只说先后，代价写在各自工具描述里。
 const inspectHint: Hint = (context) => {
   const canTake = context.allowed.includes("steal") || context.allowed.includes("loot");
   if (!context.allowed.includes("inspect") || !canTake) {
     return "";
   }
-  return `不知道对方身上有什么、或者记不准道具名时，先 ${ACTION_TOOL_NAMES.inspect} 看清，下个回合再取。查看会惊动目标，别当成免费的侦察。`;
+  return `不知道对方身上有什么、或者记不准道具序号时，先 ${ACTION_TOOL_NAMES.inspect} 看清，下个回合再取。查看会惊动目标，别当成免费的侦察。`;
 };
 
 /** 顺序即提示词的顺序；空提示自然消失。 */

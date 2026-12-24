@@ -1,22 +1,23 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import type { UnequipAction } from "../kernel/types";
+import type { ItemChoice, UnequipAction } from "../kernel/types";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedUnequip } from "../settle-plan/types";
 import { parseSlot } from "./equip";
-import { parseNameList } from "./names";
+import { parseItemSeqList } from "./item-seqs";
+import { itemSeqListSchema } from "./item-targets";
 import type { ActionResult } from "./registry";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 import { applyWearChanges, resolveUnequipChanges } from "./wear";
 
 /**
- * 脱下：模型只按道具名寻址，一次可以给多件。
+ * 脱下：模型只按道具序号寻址，一次可以给多件。
  *
  * 槽位那一形留给 HTTP / CLI（它们可能只知道槽），不进工具表：模型手上就有穿着中的
- * 那几件名字，再给一个「用槽说」的第二形只会让它多一种能填错的方式。
+ * 那几件序号，再给一个「用槽说」的第二形只会让它多一种能填错的方式。
  */
-export function buildUnequipTool(wornItemNames: readonly string[]): ToolDefinition {
+export function buildUnequipTool(wornItems: readonly ItemChoice[]): ToolDefinition {
   return {
     type: "function",
     function: {
@@ -25,17 +26,11 @@ export function buildUnequipTool(wornItemNames: readonly string[]): ToolDefiniti
       parameters: {
         type: "object",
         properties: {
-          itemNames: {
-            type: "array",
-            items: {
-              type: "string",
-              ...(wornItemNames.length > 0 ? { enum: [...wornItemNames] } : {}),
-            },
+          itemSeqs: itemSeqListSchema(wornItems, "要脱下的道具序号（穿着中的那些）", {
             minItems: 1,
-            description: "要脱下的道具名（穿着中的那些）",
-          },
+          }),
         },
-        required: ["itemNames"],
+        required: ["itemSeqs"],
       },
     },
   };
@@ -49,17 +44,17 @@ function parseSlots(raw: unknown): UnequipAction["slots"] {
   return [...new Set(raw.map((value) => parseSlot(value)))];
 }
 
-/** 道具名与槽位至少给一个，可以混着给；两种写法都翻成槽，冲突不存在。 */
+/** 道具序号与槽位至少给一个，可以混着给；两种写法都翻成槽，冲突不存在。 */
 export function parseUnequip(args: Record<string, unknown>): UnequipAction {
-  const itemNames =
-    args.itemNames === undefined ? undefined : parseNameList(args.itemNames, "unequip");
+  const itemSeqs =
+    args.itemSeqs === undefined ? undefined : parseItemSeqList(args.itemSeqs, "unequip");
   const slots = args.slots === undefined ? undefined : parseSlots(args.slots);
-  if ((itemNames?.length ?? 0) === 0 && (slots?.length ?? 0) === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.unequip} 需要道具名或槽位`);
+  if ((itemSeqs?.length ?? 0) === 0 && (slots?.length ?? 0) === 0) {
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.unequip} 需要道具序号或槽位`);
   }
   return {
     kind: "unequip",
-    ...(itemNames === undefined || itemNames.length === 0 ? {} : { itemNames }),
+    ...(itemSeqs === undefined || itemSeqs.length === 0 ? {} : { itemSeqs }),
     ...(slots === undefined || slots.length === 0 ? {} : { slots }),
   };
 }
@@ -71,7 +66,7 @@ export async function resolveUnequip(
 ): Promise<ResolvedUnequip> {
   const wear = await resolveUnequipChanges(executor, actorRow, {
     ...(action.slots === undefined ? {} : { slots: action.slots }),
-    ...(action.itemNames === undefined ? {} : { itemNames: action.itemNames }),
+    ...(action.itemSeqs === undefined ? {} : { itemSeqs: action.itemSeqs }),
   });
   return { kind: "unequip", action, stage: actorRow.stage, wear };
 }

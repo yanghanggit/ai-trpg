@@ -10,18 +10,19 @@ import {
   type StageSeq,
 } from "../kernel/addressing";
 import { hasAffixes, staticAffixes } from "../kernel/affixes";
-import type { AffixTriggers, UseAction } from "../kernel/types";
-import { resolveActorItemByName } from "../lookup";
+import type { AffixTriggers, ItemChoice, UseAction } from "../kernel/types";
+import { resolveActorItemBySeq } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedUse } from "../settle-plan/types";
 import { applyItemAction, type ResolvedRules } from "../settlement";
+import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import { targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildUseTool(
-  availableItemNames: readonly string[],
+  availableItems: readonly ItemChoice[],
   targetSignatureSeqs: readonly SignatureSeq[],
   currentStageSeq: StageSeq,
   stageAnchorKeys: readonly string[] = [],
@@ -35,12 +36,7 @@ export function buildUseTool(
       parameters: {
         type: "object",
         properties: {
-          itemName: {
-            type: "string",
-            description: "要使用的自己持有的道具名",
-            // 工具只在有可用道具时装配（`use` 由道具授予），所以枚举永远非空。
-            enum: [...availableItemNames],
-          },
+          itemSeq: itemSeqSchema(availableItems, "要使用的自己持有的道具序号"),
           targetSignatureSeq: targetSeqSchema(
             targetSignatureSeqs,
             "道具作用的对象角色的目标序号；可以是自己，也可以是尸体",
@@ -60,14 +56,14 @@ export function buildUseTool(
               }
             : {}),
         },
-        required: ["itemName"],
+        required: ["itemSeq"],
       },
     },
   };
 }
 
 export function parseUse(args: Record<string, unknown>): UseAction {
-  const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
+  const itemSeq = parseItemSeqArg(args, ACTION_TOOL_NAMES.use);
   const rawTargetSeq = args.targetSignatureSeq;
   const targetSignatureSeq =
     rawTargetSeq === undefined
@@ -80,9 +76,6 @@ export function parseUse(args: Record<string, unknown>): UseAction {
       : parseStageSeq(rawTargetStageSeq, `${ACTION_TOOL_NAMES.use} 的 targetStageSeq`);
   const targetAnchorKey =
     typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
-  if (itemName.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.use} 需要非空 itemName`);
-  }
   if ((targetSignatureSeq === undefined) === (targetStageSeq === undefined)) {
     throw new GameError(
       "invalid_action",
@@ -94,7 +87,7 @@ export function parseUse(args: Record<string, unknown>): UseAction {
   }
   return {
     kind: "use",
-    itemName,
+    itemSeq,
     ...(targetSignatureSeq === undefined ? {} : { targetSignatureSeq }),
     ...(targetStageSeq === undefined ? {} : { targetStageSeq }),
     ...(targetAnchorKey.length > 0 ? { targetAnchorKey } : {}),
@@ -115,7 +108,7 @@ export async function resolveUse(
   action: UseAction,
   targetActor?: ResolvedUse["target"],
 ): Promise<ResolvedUse> {
-  const transferItem = await resolveActorItemByName(executor, actorRow.actor.id, action.itemName);
+  const transferItem = await resolveActorItemBySeq(executor, actorRow.actor.id, action.itemSeq);
   // 在不在槽里不影响：只认那件道具自己的词缀。
   if (!hasAffixes(transferItem, "use")) {
     throw new GameError("invalid_action", `道具没有可用的使用词缀: ${transferItem.name}`);

@@ -5,9 +5,11 @@
  * 两者的差别在「谁能看」与「名字怎么叫」，那部分在各自的回合与 `client-view/` 里。
  */
 
+import { itemChoiceOf } from "../item-state/choice";
 import { itemSourceNote } from "../item-state/describe";
 import {
   ITEM_KIND_LABELS,
+  type ItemChoice,
   type PassageState,
   type StageAnchorState,
   type StageState,
@@ -42,7 +44,7 @@ export function describeStageAnchors(
       const line = `${head}${note}`;
       const items = anchor.items.map(
         (item) =>
-          `  - ${item.name}（${ITEM_KIND_LABELS[item.kind]}${itemSourceNote(item)}）：${item.description}`,
+          `  - ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}${itemSourceNote(item)}）：${item.description}`,
       );
       return [line, ...items];
     })
@@ -52,6 +54,11 @@ export function describeStageAnchors(
 /** 舞台里可拾取的道具名：道具挂在锚点上，顺序沿用锚点与道具的稳定序号。 */
 export function stageItemNames(stage: Pick<StageState, "anchors">): string[] {
   return stage.anchors.flatMap((anchor) => anchor.items.map((item) => item.name));
+}
+
+/** 舞台里可拾取的道具候选：拾取工具按道具序号枚举。 */
+export function stageItemChoices(stage: Pick<StageState, "anchors">): ItemChoice[] {
+  return stage.anchors.flatMap((anchor) => anchor.items.map(itemChoiceOf));
 }
 
 /** 锚点连道具一起给；只列名字会丢掉 use 与 pickup 需要的细节。 */

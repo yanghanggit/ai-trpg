@@ -1,18 +1,19 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import type { PickupAction } from "../kernel/types";
-import { resolveStageItemByName } from "../lookup";
+import type { ItemChoice, PickupAction } from "../kernel/types";
+import { resolveStageItemBySeq } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { moveStageItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedPickup } from "../settle-plan/types";
+import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildPickupTool(
   availableAnchorKeys: readonly string[] = [],
-  availableItemNames: readonly string[] = [],
+  availableItems: readonly ItemChoice[] = [],
 ): ToolDefinition {
   return {
     type: "function",
@@ -28,13 +29,9 @@ export function buildPickupTool(
             description: "道具所在的锚点 key",
             ...(availableAnchorKeys.length > 0 ? { enum: [...availableAnchorKeys] } : {}),
           },
-          itemName: {
-            type: "string",
-            description: "要拾取的、挂在该锚点上的道具名",
-            ...(availableItemNames.length > 0 ? { enum: [...new Set(availableItemNames)] } : {}),
-          },
+          itemSeq: itemSeqSchema(availableItems, "要拾取的、挂在该锚点上的道具序号"),
         },
-        required: ["targetAnchorKey", "itemName"],
+        required: ["targetAnchorKey", "itemSeq"],
       },
     },
   };
@@ -43,14 +40,11 @@ export function buildPickupTool(
 export function parsePickup(args: Record<string, unknown>): PickupAction {
   const targetAnchorKey =
     typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
-  const itemName = typeof args.itemName === "string" ? args.itemName.trim() : "";
+  const itemSeq = parseItemSeqArg(args, ACTION_TOOL_NAMES.pickup);
   if (targetAnchorKey.length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.pickup} 需要非空 targetAnchorKey`);
   }
-  if (itemName.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.pickup} 需要非空 itemName`);
-  }
-  return { kind: "pickup", targetAnchorKey, itemName };
+  return { kind: "pickup", targetAnchorKey, itemSeq };
 }
 
 export async function resolvePickup(
@@ -62,7 +56,7 @@ export async function resolvePickup(
   if (!anchor) {
     throw new GameError("invalid_action", `当前舞台没有这个可交互锚点: ${action.targetAnchorKey}`);
   }
-  const stageItem = await resolveStageItemByName(executor, stage.id, anchor, action.itemName);
+  const stageItem = await resolveStageItemBySeq(executor, stage.id, anchor, action.itemSeq);
   return { kind: "pickup", action, stage, stageItem, anchorName: anchor.name };
 }
 

@@ -1,6 +1,6 @@
 import type { GameplayRules } from "@ai-trpg/engine/rules";
 import type { Stats } from "@ai-trpg/engine/stats";
-import type { SignatureSeq, StageSeq } from "./addressing";
+import type { ItemSeq, SignatureSeq, StageSeq } from "./addressing";
 import type { MessagePayload } from "./message-payload";
 import type { StatusEffect, StatusEffectInput } from "./status-effects";
 
@@ -308,7 +308,7 @@ export type BrawlAction = {
 export type StealAction = {
   kind: "steal";
   targetSignatureSeq: SignatureSeq;
-  itemName: string;
+  itemSeq: ItemSeq;
 };
 
 /**
@@ -334,22 +334,22 @@ export type InspectAction = {
 export type LootAction = {
   kind: "loot";
   targetSignatureSeq: SignatureSeq;
-  /** 要取走的道具名；省略表示搜刮尸体身上的全部道具。 */
-  itemNames?: string[];
+  /** 要取走的道具序号；省略表示搜刮尸体身上的全部道具。 */
+  itemSeqs?: ItemSeq[];
 };
 
 /** 把自己持有的一件道具交给同舞台的一个角色；尸体也可以是接收方。 */
 export type GiveAction = {
   kind: "give";
   targetSignatureSeq: SignatureSeq;
-  itemName: string;
+  itemSeq: ItemSeq;
 };
 
 export type PickupAction = {
   kind: "pickup";
-  /** 道具所在的锚点 key：道具地址是 (锚点 key, 道具名)。 */
+  /** 道具所在的锚点 key：道具地址是 (锚点 key, 道具序号)。 */
   targetAnchorKey: string;
-  itemName: string;
+  itemSeq: ItemSeq;
 };
 
 /**
@@ -360,7 +360,7 @@ export type PickupAction = {
  */
 export type UseAction = {
   kind: "use";
-  itemName: string;
+  itemSeq: ItemSeq;
   targetSignatureSeq?: SignatureSeq;
   /** 只接受当前所在舞台的序号。 */
   targetStageSeq?: StageSeq;
@@ -376,31 +376,31 @@ export type UseAction = {
  */
 export type FitAction = {
   kind: "fit";
-  itemName: string;
+  itemSeq: ItemSeq;
   /** 当前舞台的可交互锚点 key；必须来自该舞台的 `anchors`。 */
   targetAnchorKey: string;
 };
 
 /**
- * 穿上：按道具名寻址，槽位一律由大类推出（`EQUIPMENT_SLOT_KINDS` 一一对应），没有槽位参数。
+ * 穿上：按道具序号寻址，槽位一律由大类推出（`EQUIPMENT_SLOT_KINDS` 一一对应），没有槽位参数。
  *
  * 一次可以给多件——「把这一套换上」是一个动作，不是几个。同一批里两件要进同一个槽会被
  * 整批拒绝：一个槽只放得下一件，让「后到的赢」等于把结果交给数组顺序。
  */
 export type EquipAction = {
   kind: "equip";
-  itemNames: string[];
+  itemSeqs: ItemSeq[];
 };
 
 /**
- * 脱下：给道具名或槽位，至少一个，可以混着给。
+ * 脱下：给道具序号或槽位，至少一个，可以混着给。
  *
- * 两种写法指的都是槽（名字按索引反查占着哪一格），所以同一个槽被说两遍只是同一件事，
+ * 两种写法指的都是槽（道具按索引反查占着哪一格），所以同一个槽被说两遍只是同一件事，
  * 不构成矛盾。一次可以脱多件，同样只算一个动作。
  */
 export type UnequipAction = {
   kind: "unequip";
-  itemNames?: string[];
+  itemSeqs?: ItemSeq[];
   slots?: EquipmentSlot[];
 };
 
@@ -599,6 +599,9 @@ export type ItemState =
   | ConsumableState
   | ValuableState
   | MaterialState;
+
+/** 控制面展示与工具枚举用的道具备选：稳定引用配展示名。 */
+export type ItemChoice = { seq: ItemSeq; name: string };
 
 /**
  * actor 当前可被看见的签名。

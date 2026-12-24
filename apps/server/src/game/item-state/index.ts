@@ -5,6 +5,7 @@
  * 定义侧的校验在 `world-definition/item-schema.ts`，行怎么搬在 `persistence/items.ts`。
  */
 
+export { describeItemChoices, itemChoiceOf } from "./choice";
 export {
   describeEquipment,
   describeEquipmentBrief,

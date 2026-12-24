@@ -245,6 +245,8 @@ export type SettleActorPlanOptions = {
   onStep?: TurnStepReporter;
   /** 本轮 query / recall_self 命中的条目；由落账写入 actor 检索记忆。 */
   knowledgeRecalls?: readonly KnowledgeRecall[];
+  /** 解析前就确定的拒绝原因：照常写拒绝记忆，不解析计划。 */
+  rejection?: string;
 };
 
 /** 应用计划的结果；`rejection` 是给调用方（尤其是玩家入口）看的原因。 */
