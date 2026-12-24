@@ -184,7 +184,6 @@ CREATE TABLE "game_players" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"game_id" uuid NOT NULL,
 	"user_id" uuid NOT NULL,
-	"role" text DEFAULT 'player' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint

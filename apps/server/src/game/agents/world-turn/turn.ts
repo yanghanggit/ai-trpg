@@ -47,7 +47,7 @@ export async function runWorldTurn(
 
   const trace = createTurnTrace({
     game: state.game,
-    user: state.player.username,
+    user: state.game.ownerUsername,
     turnKind: "world",
   });
   await traceEvent(trace, {

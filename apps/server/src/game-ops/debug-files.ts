@@ -9,7 +9,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import type { Database } from "../db/pool";
-import { gamePlayers, games, users } from "../db/schema";
+import { games, users } from "../db/schema";
 import { safeFileName } from "../debug/prompt-dump";
 import { listSnapshots, snapshotsRoot } from "../debug/snapshot";
 import { dumpStory, storiesRoot } from "../debug/story-dump";
@@ -74,12 +74,11 @@ export async function debugFileScope(
   const [row] = await db
     .select({ slug: games.slug, username: users.username })
     .from(games)
-    .innerJoin(gamePlayers, eq(gamePlayers.gameId, games.id))
-    .innerJoin(users, eq(users.id, gamePlayers.userId))
+    .innerJoin(users, eq(users.id, games.ownerId))
     .where(eq(games.id, game.id))
     .limit(1);
   if (row === undefined) {
-    throw new GameError("invalid_state", `游戏缺少 player: ${game.id}`);
+    throw new GameError("invalid_state", `游戏缺少局主用户: ${game.id}`);
   }
   return { gameId: game.id, ...row };
 }

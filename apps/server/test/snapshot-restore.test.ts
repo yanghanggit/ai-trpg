@@ -117,7 +117,7 @@ function project(state: GameState) {
   return {
     clock: state.game.clock,
     contentVersion: state.game.contentVersion,
-    player: { username: state.player.username, role: state.player.role },
+    ownerUsername: state.game.ownerUsername,
     world: {
       seq: state.world.seq,
       name: state.world.name,

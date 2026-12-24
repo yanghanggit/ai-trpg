@@ -42,7 +42,7 @@ export async function runStory(
 
   const trace = createTurnTrace({
     game: state.game,
-    user: state.player.username,
+    user: state.game.ownerUsername,
     turnKind: "story",
   });
   await traceEvent(trace, {

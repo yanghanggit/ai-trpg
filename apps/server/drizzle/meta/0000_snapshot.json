@@ -1905,13 +1905,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'player'"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",

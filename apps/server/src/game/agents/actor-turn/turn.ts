@@ -107,7 +107,7 @@ export async function runAgentTurn(
     options.trace ??
     createTurnTrace({
       game: state.game,
-      user: state.player.username,
+      user: state.game.ownerUsername,
       turnKind: "actor",
     });
   await traceEvent(trace, {

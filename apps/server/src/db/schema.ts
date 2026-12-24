@@ -108,6 +108,7 @@ export const games = pgTable(
   (table) => [uniqueIndex("games_owner_slug_unique").on(table.ownerId, table.slug)],
 );
 
+/** 一局的玩家；当前每局一条（`game_players_game_unique`）。 */
 export const gamePlayers = pgTable(
   "game_players",
   {
@@ -118,7 +119,6 @@ export const gamePlayers = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    role: text("role").notNull().default("player"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("game_players_game_unique").on(table.gameId)],

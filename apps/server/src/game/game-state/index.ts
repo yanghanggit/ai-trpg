@@ -39,9 +39,6 @@ type GameRow = typeof games.$inferSelect;
 type PlayerRow = {
   id: string;
   userId: string;
-  role: string;
-  username: string;
-  displayName: string;
 };
 type WorldRow = typeof worlds.$inferSelect;
 type StageRow = typeof stages.$inferSelect;
@@ -57,6 +54,7 @@ type SignatureNameRow = Awaited<ReturnType<typeof listSignatureNames>>[number];
 /** 一次装配需要的全部行：查询与映射分开，映射部分是纯函数。 */
 type StateRows = {
   game: GameRow;
+  ownerUsername: string;
   player: PlayerRow;
   world: WorldRow;
   stages: StageRow[];
@@ -93,26 +91,26 @@ export async function getGameStateSlice(db: Database, ref: string): Promise<Game
     throw new GameError("not_found", `游戏不存在: ${ref}`);
   }
 
-  const [[playerRow], [worldRow]] = await Promise.all([
+  const [[playerRow], [worldRow], [ownerRow]] = await Promise.all([
     db
       .select({
         id: gamePlayers.id,
         userId: gamePlayers.userId,
-        role: gamePlayers.role,
-        username: users.username,
-        displayName: users.displayName,
       })
       .from(gamePlayers)
-      .innerJoin(users, eq(gamePlayers.userId, users.id))
       .where(eq(gamePlayers.gameId, game.id))
       .limit(1),
     db.select().from(worlds).where(eq(worlds.gameId, game.id)).limit(1),
+    db.select({ username: users.username }).from(users).where(eq(users.id, game.ownerId)).limit(1),
   ]);
   if (!playerRow) {
     throw new GameError("invalid_state", `游戏缺少 player: ${game.id}`);
   }
   if (!worldRow) {
     throw new GameError("invalid_state", `游戏缺少 world: ${game.id}`);
+  }
+  if (!ownerRow) {
+    throw new GameError("invalid_state", `游戏缺少局主用户: ${game.id}`);
   }
 
   const [stageRows, passageRows, signatureNameRows] = await Promise.all([
@@ -166,6 +164,7 @@ export async function getGameStateSlice(db: Database, ref: string): Promise<Game
 
   return assembleState({
     game,
+    ownerUsername: ownerRow.username,
     player: playerRow,
     world: worldRow,
     stages: stageRows,
@@ -298,9 +297,6 @@ function assembleState(rows: StateRows): GameStateSlice {
   const player: PlayerState = {
     id: rows.player.id,
     userId: rows.player.userId,
-    username: rows.player.username,
-    displayName: rows.player.displayName,
-    role: rows.player.role,
   };
 
   const signatureNames: SignatureNameState[] = rows.signatureNames.map((row) => ({
@@ -315,6 +311,7 @@ function assembleState(rows: StateRows): GameStateSlice {
     game: {
       id: rows.game.id,
       ownerId: rows.game.ownerId,
+      ownerUsername: rows.ownerUsername,
       name: rows.game.name,
       slug: rows.game.slug,
       status: rows.game.status,

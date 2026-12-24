@@ -65,7 +65,7 @@ export async function memoryOp(
   }
   return {
     owner,
-    user: state.player.username,
+    user: state.game.ownerUsername,
     game: state.game,
     memory,
     messages: memory.messages.length,

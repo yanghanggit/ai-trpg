@@ -378,7 +378,7 @@ export async function submitPlayerAction(
   const claims = claimAdvances(state.game.id, [actor]);
   const trace = createTurnTrace({
     game: state.game,
-    user: state.player.username,
+    user: state.game.ownerUsername,
     turnKind: "player",
   });
   const auditSince = nameAuditSince();
@@ -705,7 +705,7 @@ export async function advanceAgentTurns(
     for (const name of names) {
       const order = await readActionOrder(db, game.id);
       // 轨迹由这里开、交给回合：推进对账要挂在同一个回合上，而不是自成一条孤立记录。
-      const trace = createTurnTrace({ game, user: state.player.username, turnKind: "actor" });
+      const trace = createTurnTrace({ game, user: state.game.ownerUsername, turnKind: "actor" });
       const auditSince = nameAuditSince();
       try {
         const result = await runAgentTurn(db, gameRef, name, services.service, {
@@ -818,7 +818,7 @@ export async function passTurn(
     // 结算与可能要跑的外观重算共用一个回合轨迹。
     const trace = createTurnTrace({
       game: state.game,
-      user: state.player.username,
+      user: state.game.ownerUsername,
       turnKind: "actor",
     });
     const settled = await settleAfterCommit(db, state.game.id, {
@@ -952,7 +952,7 @@ export async function advanceWorldPlaceholder(
 
   const trace = createTurnTrace({
     game: state.game,
-    user: state.player.username,
+    user: state.game.ownerUsername,
     turnKind: "world",
   });
   await traceEvent(trace, {

@@ -731,9 +731,6 @@ export type MessageState = {
 export type PlayerState = {
   id: string;
   userId: string;
-  username: string;
-  displayName: string;
-  role: string;
 };
 
 /** 运行时 world 状态；由 worlds/stages/stage_passages 表水合得到。 */
@@ -915,6 +912,7 @@ export type GameState = {
   game: {
     id: string;
     ownerId: string;
+    ownerUsername: string;
     name: string;
     slug: string;
     status: GameStatus;

@@ -122,7 +122,7 @@ export async function snapshotGame(
 
   const snapshot = await saveSnapshot({
     root: options.root,
-    user: state.player.username,
+    user: state.game.ownerUsername,
     game: state.game.slug,
     snapshotId: `${formatSnapshotId(now)}-v${state.game.version}`,
     world: state as unknown as JsonValue,

@@ -171,9 +171,6 @@ const stateSchema = z.object({
   player: z.object({
     id: uuid,
     userId: uuid,
-    username: z.string().min(1),
-    displayName: z.string(),
-    role: z.string().min(1),
   }),
   world: z.object({
     id: uuid,
@@ -364,7 +361,7 @@ export async function restoreSnapshotOp(
     );
   }
 
-  const username = input.username ?? state.player.username;
+  const username = input.username ?? scope.username;
   const [owner] = await db.select().from(users).where(eq(users.username, username)).limit(1);
   if (owner === undefined) {
     throw new GameError("not_found", `用户不存在: ${username}`);
@@ -419,7 +416,6 @@ export async function restoreSnapshotOp(
       id: playerId,
       gameId,
       userId: owner.id,
-      role: state.player.role,
     });
 
     const worldId = remap(state.world.id);

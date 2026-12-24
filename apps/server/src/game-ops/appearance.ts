@@ -208,7 +208,7 @@ export async function refreshAppearanceForStageEffects(
   }
   const trace = createTurnTrace({
     game: result.state.game,
-    user: result.state.player.username,
+    user: result.state.game.ownerUsername,
     turnKind: "stage",
   });
   for (const target of targets) {

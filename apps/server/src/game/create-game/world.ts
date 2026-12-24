@@ -28,7 +28,7 @@ export async function createGameWorld(
     contentVersion: world.contentVersion,
     version: 0,
   });
-  await tx.insert(gamePlayers).values({ id: playerId, gameId, userId: ownerId, role: "player" });
+  await tx.insert(gamePlayers).values({ id: playerId, gameId, userId: ownerId });
   await tx.insert(worlds).values({
     id: worldId,
     seq: await allocateEntitySeq(tx, gameId),
