@@ -6,7 +6,7 @@
 
 ## 目标
 
-三类记忆实体都能问：world、stage、actor。目标是「记忆所有者」而不是另一种实体，所以记忆读取与探针用同一套门牌——问谁就是读谁，解析只在 `resolveMemoryOwner` 一处。
+world、stage、actor 三类记忆主体都能问。目标是记忆主体而不是另一种实体，所以记忆读取与探针用同一套门牌——问谁就是读谁，解析只在 `resolveMemoryOwner` 一处。
 
 目标决定注入什么，除此之外没有别的差别：actor 探针只带 actor 的 system prompt 与 memory，不注入当前舞台、自身道具或 observation；stage 探针不注入 environment、角色或舞台道具；world 探针只带世界宪法与它自己的记忆，不注入任何舞台。
 
@@ -22,6 +22,6 @@
 
 ## CLI
 
-`agent:game probe` 用 `--actor`、`--stage` 或 `--world` 指定目标，`--message` 给那句话；输出包含目标类型、目标名称、回答与 finish reason，不返回可变游戏状态。HTTP 面按同一套 owner 门牌入队 `game.probe`（与 `GET /games/{game}/memory` 一致），回答落在作业结果里，`agent:api probe` 等终态后打印它。
+`agent:game probe` 用 `--actor`、`--stage` 或 `--world` 指定目标，`--message` 给那句话；输出包含目标类型、目标名称、回答与 finish reason，不返回可变游戏状态。HTTP 面按同一套记忆主体门牌入队 `game.probe`（与 `GET /games/{game}/memory` 一致），回答落在作业结果里，`agent:api probe` 等终态后打印它。
 
 → 参见：[开发期 Agent 工作流](debug-workflow.md)、[舞台](stage.md)、[Actor 行动与记忆](actor-actions-memory.md)、[Agent 与工具](agents.md)

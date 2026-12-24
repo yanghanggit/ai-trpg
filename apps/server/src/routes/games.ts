@@ -367,7 +367,7 @@ const promptBundleSchema = z
  * 读与推进走这一条，以角色身份写入走 `requireGameOwner`——两个门分开，是因为
  * 「能看这一局」与「能替这一局里的人做决定」不是同一种权限。
  *
- * slug 只按 owner 唯一，`findGame` 在跨用户重名时会失败——那是正确行为，
+ * slug 仅在同一局主内唯一，`findGame` 在跨用户重名时会失败——那是正确行为，
  * 客户端应改用 id。
  */
 export async function requireGameAccess(
@@ -557,8 +557,8 @@ export function createGameRoutes(
           tags: ["games"],
           summary: "列出局（运维看全库，其他人只看自己名下未放弃的局）",
           description:
-            "按更新时间倒序。运维身份看全库（含玩家已放弃的局），其他人只看自己名下未放弃的局——" +
-            "所以这里没有 owner 参数。这一局此刻在跑什么作业，看 `GET /games/{game}/jobs`。",
+            "按更新时间倒序。运维身份看全库（含局主已放弃的局），其他人只看自己名下未放弃的局——" +
+            "所以这里不按局主筛选。这一局此刻在跑什么作业，看 `GET /games/{game}/jobs`。",
           querystring: listGamesQuery,
           response: { 200: z.object({ games: z.array(gameSummarySchema) }) },
         },
@@ -606,7 +606,7 @@ export function createGameRoutes(
     /**
      * 运维关闭一局：生命周期唯一的转移点，只对运维开放。
      *
-     * 关闭对玩家完全静默：不写公共事件、不写任何 agent memory，只改 games 行与版本。
+     * 关闭对局主完全静默：不写公共事件、不写任何 agent memory，只改 games 行与版本。
      * 已关闭的局再关闭返回 `closed: false`，不是错误——运维重试不该看到失败。
      */
     app.post(
@@ -614,7 +614,7 @@ export function createGameRoutes(
       {
         schema: {
           tags: ["games"],
-          summary: "运维关闭一局（admin-only；对玩家静默）",
+          summary: "运维关闭一局（admin-only；对局主静默）",
           description:
             "只接受关闭原因。不写公共事件、不写记忆；关闭原因只在 admin 的局列表里可见。",
           params: gameParams,
@@ -895,8 +895,8 @@ export function createGameRoutes(
           tags: ["games"],
           summary: "从一份快照分叉出一局新游戏（源局自动放弃隐藏）",
           description:
-            "源局自动标记放弃，从玩家列表与访问中隐藏，数据保留；新局继承快照那一刻的世界、" +
-            "事件、记忆、顺位与回合账，保留玩家绑定，实体 id 全部换新；作业不还原。" +
+            "源局自动标记放弃，从局主的局列表与访问中隐藏，数据保留；新局继承快照那一刻的世界、" +
+            "事件、记忆、顺位与回合账，保留角色控制绑定，实体 id 全部换新；作业不还原。" +
             "新局的局主跟着源局走——归属不由请求参数决定。",
           params: snapshotParams,
           body: snapshotRestoreBody,
@@ -1258,9 +1258,9 @@ export function createGameRoutes(
       {
         schema: {
           tags: ["actions"],
-          summary: "确认换装草稿：生成普通玩家回合并入队",
+          summary: "确认换装草稿：生成玩家回合并入队",
           description:
-            "按净差量并入普通玩家回合；同一计划里的穿与脱合占一个非对话名额，可与对话同车。" +
+            "按净差量并入玩家回合；同一计划里的穿与脱合占一个非对话名额，可与对话同车。" +
             "入队成功才清掉草稿。",
           params: wearDraftParams,
           body: wearDraftConfirmBody,

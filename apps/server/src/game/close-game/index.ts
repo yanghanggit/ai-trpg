@@ -5,12 +5,12 @@ import { bumpGameVersion, closeGameIfActive, lockGameRow } from "../persistence/
 /**
  * 运维关闭一局：状态位翻成 closed，记录关闭人与原因。
  *
- * 这是生命周期唯一的转移点，只属于运维入口；玩家端不能关闭，world 也不能。
- * 关闭对玩家完全静默：不写公共事件、不写任何 agent memory，只改 games 行与版本。
+ * 这是生命周期唯一的转移点，只属于运维入口；客户端不能关闭，world 也不能。
+ * 关闭对局主完全静默：不写公共事件、不写任何 agent memory，只改 games 行与版本。
  * 只做单向转移，不铺开结局、评分与归档；重复关闭回同一份状态，第一次的原因不被覆盖。
  */
 export type CloseGameInput = {
-  /** 运维关闭原因；玩家不可见。 */
+  /** 运维关闭原因；局主不可见。 */
   reason: string;
   /** 发起关闭的运维用户名快照。 */
   closedBy: string;

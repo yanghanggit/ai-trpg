@@ -335,7 +335,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     expect(project(sourceAfter)).toEqual(project(source));
   });
 
-  it("顺位、回合账与玩家绑定一起还原，分叉局从同一格继续", async () => {
+  it("顺位、回合账与角色控制绑定一起还原，分叉局从同一格继续", async () => {
     const sourceSlug = await playedGame("灰烬续局");
     await createActionOrderOp(handle.db, sourceSlug);
     await playerTurn(handle.db, sourceSlug, PROTAGONIST, { kind: "wait" });

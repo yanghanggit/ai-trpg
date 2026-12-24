@@ -159,8 +159,8 @@ export function renderMemoryMarkdown(input: MemoryDumpInput): string {
 - 游戏版本: ${game.version}
 - 内容版本: ${game.contentVersion}
 - 导出时间: ${now.toISOString()}
-- 所有者: ${memory.ownerType}（${ownerLabel(memory.ownerType)}）· ${memory.name}
-- 所有者 id: ${memory.ownerId}
+- 记忆主体: ${memory.ownerType}（${ownerLabel(memory.ownerType)}）· ${memory.name}
+- 记忆主体 id: ${memory.ownerId}
 - 记忆 id: ${memory.id}
 - 消息数: ${memory.messages.length}
 - 字符数: ${chars}

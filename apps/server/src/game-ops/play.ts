@@ -187,7 +187,7 @@ export async function readGameState(db: Database, gameRef: string): Promise<{ st
 }
 
 export type CloseGameOpInput = {
-  /** 运维关闭原因；玩家不可见。 */
+  /** 运维关闭原因；局主不可见。 */
   reason: string;
 };
 
@@ -195,7 +195,7 @@ export type CloseGameOpInput = {
  * 运维关闭一局：生命周期唯一的控制面入口。
  *
  * 放在控制面而不是回合里：它不推进世界，只标记「这一局到此为止」。
- * 关闭对玩家静默；只写 games 行与版本，不写事件、不写记忆。
+ * 关闭对局主静默；只写 games 行与版本，不写事件、不写记忆。
  */
 export async function closeGameOp(
   db: Database,
@@ -209,7 +209,7 @@ export async function closeGameOp(
   });
 }
 
-/** 局主放弃存档：保留数据，从玩家列表与入口隐藏；有活跃作业时拒绝。 */
+/** 局主放弃存档：保留数据，从局主的局列表与入口隐藏；有活跃作业时拒绝。 */
 export async function abandonGameOp(
   db: Database,
   gameRef: string,

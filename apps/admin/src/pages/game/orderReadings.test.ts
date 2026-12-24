@@ -129,7 +129,7 @@ describe("orderReadings", () => {
     expect(closed.state).toContain("已收尾");
   });
 
-  it("轮到玩家席位时停手，并说清楚为什么", () => {
+  it("轮到玩家控制的角色时停手，并说清楚为什么", () => {
     const base = graph();
     const order = base.order as NonNullable<GameGraph["order"]>;
     const readings = orderReadings(
@@ -142,7 +142,7 @@ describe("orderReadings", () => {
         },
       }),
     );
-    expect(readings.blocked).toContain("玩家席位");
+    expect(readings.blocked).toContain("玩家控制的角色");
     expect(readings.state).toContain("等 小狗 自己动手");
   });
 

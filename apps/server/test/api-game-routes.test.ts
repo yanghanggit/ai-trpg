@@ -452,7 +452,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
     expect(created.statusCode).toBe(200);
 
-    // 以角色身份写入只留给局主：运维接管会把席位记到玩家名下。
+    // 以角色身份写入只留给局主：运维接管会把控制绑定记到玩家名下。
     const requests = [
       { method: "POST" as const, url: `/api/v1/games/${slug}/actors/温娜/control`, payload: {} },
       { method: "DELETE" as const, url: `/api/v1/games/${slug}/actors/温娜/control` },
@@ -1206,7 +1206,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     );
   });
 
-  it("放弃存档：有活跃作业时拒绝，放弃后玩家不可见、运维仍可见", async () => {
+  it("放弃存档：有活跃作业时拒绝，放弃后局主不可见、运维仍可见", async () => {
     const slug = `${SLUG}-abandon`;
     const created = await app.inject({
       method: "POST",
@@ -1296,7 +1296,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(adminView.statusCode).toBe(200);
   });
 
-  it("关闭只对运维开放，且对玩家静默", async () => {
+  it("关闭只对运维开放，且对局主静默", async () => {
     const slug = `${SLUG}-close`;
     const created = await app.inject({
       method: "POST",

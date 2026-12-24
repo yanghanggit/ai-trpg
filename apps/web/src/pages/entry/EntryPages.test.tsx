@@ -59,7 +59,7 @@ describe("入口各层", () => {
     expect(screen.getByRole("button", { name: "登录" })).toBeEnabled();
   });
 
-  it("Layer 2：显示玩家身份，四个入口交给回调", async () => {
+  it("Layer 2：显示用户身份，四个入口交给回调", async () => {
     const handlers = {
       onNewGame: vi.fn(),
       onContinue: vi.fn(),

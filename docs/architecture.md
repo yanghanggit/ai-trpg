@@ -43,7 +43,7 @@
 
 - 状态只由拥有它的回合写。
 - 推理端只读控制面，只产出结构化见证，由引擎按观察者渲染分投；不写 actor 记忆、不产出 actor 上下文。
-- 事件只追加到对应 owner 的 memory，不更新状态、不唤醒 agent；跨 owner 写入只有一个入口。
+- 事件只追加到对应记忆主体的 memory，不更新状态、不唤醒 agent；跨记忆主体写入只有一个入口。
 - actor / stage / world 显式推动；唯一自动的是落账后的追加阶段（词缀、死亡宣布与尸体收尾），只追加、不回滚、不触发另一个 agent。
 
 拉取把主动推会引入的时序、重复消费、跨作用域泄漏与上下文膨胀收敛到回合边界。agent 的 pull 只读自己的 memory 与当前可见环境，不含 `game_messages`（server→web 事件通道）；actor 信息一律走 pull，是[信息披露](information-disclosure.md)不变量成立的前提。

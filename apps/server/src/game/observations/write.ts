@@ -42,7 +42,7 @@ function sees(observer: ActorRow, audience: Audience): boolean {
  * 向舞台内的 actor 逐一写入观察。
  *
  * 这里是尽力而为：舞台里缺 memory 的 actor 跳过，不让一条记忆缺失回滚整次行动。
- * stage / world 自己是单 owner 不变量，缺 memory 直接抛（见 `appendStageMemory`）。
+ * stage / world 自己是单记忆主体不变量，缺 memory 直接抛（见 `appendStageMemory`）。
  */
 export async function writeObservations(
   executor: Executor,

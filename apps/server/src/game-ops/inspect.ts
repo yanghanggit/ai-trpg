@@ -38,7 +38,7 @@ export async function probeOp(
 
 export type MemoryQuery = MemoryOwnerQuery;
 
-/** 一份记忆的读回：owner 是谁、局是什么、消息有哪些。 */
+/** 一份记忆的读回：记忆主体是谁、局是什么、消息有哪些。 */
 export type MemoryOpResult = {
   owner: ReturnType<typeof resolveMemoryOwner>;
   user: string;
@@ -47,7 +47,7 @@ export type MemoryOpResult = {
   messages: number;
 };
 
-/** 记忆原文：owner 解析只有一处，导出物由调用方决定写到哪。 */
+/** 记忆原文：记忆主体解析只有一处，导出物由调用方决定写到哪。 */
 export async function memoryOp(
   db: Database,
   gameRef: string,

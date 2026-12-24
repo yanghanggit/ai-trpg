@@ -44,6 +44,6 @@ environment、锚点、通道或角色状态效果的实际变化才产生事件
 
 stage 回合不跟随 actor 行动自动运行，也不调用 actor loop。游戏编排在一回合（含空回合）后，只在落账结果声明需要舞台表达时补 stage：位移指向到达地，其余指向动手时所在处；判定来自结果，不由客户端按动作名重猜。渲染失败、文本未变或通知关闭（维护重推、尸体外观）不触发；舞台自身施予效果引起的外观更新不再回头触发。
 
-跳过不丢事件：事件仍进 stage memory，下一次舞台回合能看到并补反应，只是 environment 晚一拍更新；没有 stage 回合就不写 stage 账、不推进那一拍时钟。活人计数齐平后仍推一次 world 占位回合：只推进时钟、写一行 world 账收轮，不跑世界模型。生命周期只由运维关闭（`active` → `closed`），玩家与 world 都不能结束一局；关闭对玩家静默。
+跳过不丢事件：事件仍进 stage memory，下一次舞台回合能看到并补反应，只是 environment 晚一拍更新；没有 stage 回合就不写 stage 账、不推进那一拍时钟。活人计数齐平后仍推一次 world 占位回合：只推进时钟、写一行 world 账收轮，不跑世界模型。生命周期只由运维关闭（`active` → `closed`），局主与 world 都不能结束一局；关闭对局主静默。
 
 → 参见：[Actor 行动与记忆](actor-actions-memory.md)、[Agent 探针](probe.md)、[开发期 Agent 工作流](debug-workflow.md)

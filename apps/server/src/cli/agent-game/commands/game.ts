@@ -3,7 +3,7 @@
  * `snapshot` / `story` / `close` / `delete`。
  *
  * 读命令不调用 LLM、不改状态；`create` 必须显式给出内容来源，不做隐式默认。
- * `snapshot-restore` 从快照分叉出新局，源局自动放弃隐藏；顺位、回合账与玩家绑定随快照还原，
+ * `snapshot-restore` 从快照分叉出新局，源局自动放弃隐藏；顺位、回合账与角色控制绑定随快照还原，
  * 作业不还原。
  * `close` 与 `delete` 是开发/运维手段：关闭保留档案，删除清场重建。
  */
@@ -40,7 +40,7 @@ import type { CommandContext } from "../context";
 const GROUP = "建局与读取";
 
 const createInput = z.object({
-  /** 局主：缺省是玩家身份，把省掉的参数留给「自己的局」这个默认。 */
+  /** 局主：缺省是开发者。 */
   user: z.string().trim().min(1).optional(),
   seed: z.string().trim().min(1).optional(),
   contentFile: z.string().trim().min(1).optional(),
@@ -116,7 +116,7 @@ export function registerGameCommands(program: Command, ctx: CommandContext): voi
     group: GROUP,
     summary: "用种子 / 内容包 / world JSON 建一局",
     options: [
-      optionalOption("--user <username>", "局主用户名，默认用玩家身份"),
+      optionalOption("--user <username>", "局主用户名，默认用开发者身份"),
       optionalOption("--seed <name>", `内置内容包：${Object.keys(CONTENT_PACKS).join(" / ")}`),
       optionalOption("--content-file <path>", "内容包 JSON（含 world 与 knowledge）"),
       optionalOption("--world-file <path>", "只含 world 的 JSON 文件"),
@@ -145,7 +145,7 @@ export function registerGameCommands(program: Command, ctx: CommandContext): voi
   addCommand(program, ctx, {
     name: "close",
     group: GROUP,
-    summary: "运维关闭一局（开发期直接写库；对玩家静默，可重试）",
+    summary: "运维关闭一局（开发期直接写库；对局主静默，可重试）",
     options: [
       gameOption(),
       requiredOption("--reason <text>", "运维关闭原因，写进 games.close_reason"),

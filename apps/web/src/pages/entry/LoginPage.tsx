@@ -8,7 +8,7 @@ type Props = {
   onSubmit: LoginHandler;
 };
 
-/** 登录并确认玩家身份。 */
+/** 登录并确认用户身份。 */
 export default function LoginPage({ data, onSubmit }: Props) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");

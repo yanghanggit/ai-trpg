@@ -87,7 +87,7 @@ export function buildQueryTool(): ToolDefinition {
   };
 }
 
-/** 回忆自己的旧事；owner 由回合状态决定，不占行动名额，命中条目落账时写入检索记忆。 */
+/** 回忆自己的旧事；记忆主体由回合状态决定，不占行动名额，命中条目落账时写入检索记忆。 */
 export function buildRecallSelfTool(): ToolDefinition {
   return {
     type: "function",

@@ -102,7 +102,7 @@ describe("memory dump render", () => {
     expect(text).toContain("# 记忆快照 · 奥德里克");
     expect(text).toContain("- slug: probe-recognition");
     expect(text).toContain("- 游戏版本: 2");
-    expect(text).toContain("- 所有者: actor（角色）· 奥德里克");
+    expect(text).toContain("- 记忆主体: actor（角色）· 奥德里克");
     expect(text).toContain("- 消息数: 5");
     expect(text).toContain("- 上下文占用: 42%");
     expect(text).toContain("## 记忆类别");

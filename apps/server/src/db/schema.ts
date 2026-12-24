@@ -78,7 +78,7 @@ export const games = pgTable(
     ownerId: uuid("owner_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    /** 对外引用名：URL / CLI 里代替 id 的短名，仅在同一 owner 内唯一。 */
+    /** 对外引用名：URL / CLI 里代替 id 的短名，仅在同一局主内唯一。 */
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     /** 生命周期：active 进行中，closed 由运维关闭；没有叙事收尾状态。 */
@@ -89,7 +89,7 @@ export const games = pgTable(
     closedBy: text("closed_by"),
     /** 运维关闭的原因；active 局为空。 */
     closeReason: text("close_reason"),
-    /** 局主放弃存档的时间；玩家不再可见，运维保留访问。 */
+    /** 局主放弃存档的时间；局主不再可见，运维保留访问。 */
     abandonedAt: timestamp("abandoned_at", { withTimezone: true }),
     contentVersion: text("content_version").notNull(),
     version: integer("version").notNull().default(0),
@@ -750,6 +750,7 @@ export const agentMemories = pgTable(
     gameId: uuid("game_id")
       .notNull()
       .references(() => games.id, { onDelete: "cascade" }),
+    /** 记忆主体的类型与 id：world / stage / actor。 */
     ownerType: text("owner_type").notNull().default("actor"),
     ownerId: uuid("owner_id").notNull(),
     name: text("name").notNull(),

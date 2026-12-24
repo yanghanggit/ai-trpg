@@ -76,7 +76,7 @@ describe.skipIf(!testDatabaseUrl)("后台口令", () => {
     expect(response.statusCode).toBe(200);
   });
 
-  it("玩家身份不受影响：口令只管运维", async () => {
+  it("普通用户身份不受影响：口令只管运维", async () => {
     const response = await app.inject({
       method: "GET",
       url: "/api/v1/games",

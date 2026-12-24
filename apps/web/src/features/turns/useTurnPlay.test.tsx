@@ -174,7 +174,7 @@ describe("useTurnPlay", () => {
     expect(submit).not.toHaveBeenCalled();
   });
 
-  it("名单上出现不由本端决定的玩家席位：报错，不替它勾格子", async () => {
+  it("名单上出现不由本端控制的角色：报错，不替它勾格子", async () => {
     vi.mocked(advanceEach).mockResolvedValue({
       kind: "advanced",
       steps: [],
@@ -185,7 +185,7 @@ describe("useTurnPlay", () => {
     act(() => result.current.step());
     await waitFor(() => expect(result.current.pending).toBe(false));
 
-    // 一局只有一个席位：第二个说明有人还在别处接管，这台客户端不该吞掉它的回合。
+    // 一局只有一个角色控制绑定：第二个说明有人还在别处接管，这台客户端不该吞掉它的回合。
     expect(result.current.notices[0]?.message).toContain("收尸人卡尔");
     expect(submit).not.toHaveBeenCalled();
     expect(advanceAfterPlayer).not.toHaveBeenCalled();

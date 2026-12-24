@@ -14,7 +14,7 @@ export type AgentMemoryMessageState = {
 };
 
 /**
- * 一个 owner（actor / stage / world）的记忆快照；`contextUsageRatio` 是压缩前的使用率。
+ * 一个记忆主体（actor / stage / world）的记忆快照；`contextUsageRatio` 是压缩前的使用率。
  *
  * `openingKinds` 必须进快照：缺了它，重建的局会把开场重新注入一遍。
  */
@@ -31,7 +31,7 @@ export type AgentMemoryState = {
 export type MemoryOwnerType = "actor" | "stage" | "world";
 
 /**
- * 记忆实体的稳定集合：actor / stage / world 各有独立 memory。
+ * 记忆主体的稳定集合：actor / stage / world 各有独立 memory。
  *
  * 与 `MemoryOwnerType` 同源，新增携带记忆的实体时两处一起改；`satisfies` 保证漏登记是编译错误。
  */

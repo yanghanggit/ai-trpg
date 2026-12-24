@@ -1,7 +1,7 @@
 /**
  * 从快照读档：源局自动放弃隐藏，另建一局可继续推进的游戏。
  *
- * 还原世界状态、事件流、记忆、行动顺位与回合账、玩家绑定；作业不还原。
+ * 还原世界状态、事件流、记忆、行动顺位与回合账、角色控制绑定；作业不还原。
  * 旧快照缺顺位或绑定 parts 时按原口径：无顺位、绑回默认可控角色。
  */
 
@@ -752,7 +752,7 @@ function parseActorControls(snapshot: Snapshot): SnapshotActorControl[] | null {
   }
   const parsed = actorControlsPartSchema.safeParse(raw);
   if (!parsed.success) {
-    throw new GameError("invalid_state", parseFailure("快照里的玩家绑定不合法", parsed.error));
+    throw new GameError("invalid_state", parseFailure("快照里的角色控制绑定不合法", parsed.error));
   }
   return parsed.data.controls;
 }

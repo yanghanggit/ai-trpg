@@ -1,5 +1,5 @@
 /**
- * 玩家绑定：一个玩家在一局里只绑一位。
+ * 角色控制绑定：一个玩家在一局里只绑一位。
  *
  * 需要 TEST_DATABASE_URL；未配置时整组跳过。
  */
@@ -24,7 +24,7 @@ import { TEST_WORLD } from "./test-world";
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 const SLUG = `control-test-${Date.now()}`;
 
-describe.skipIf(!testDatabaseUrl)("玩家绑定", () => {
+describe.skipIf(!testDatabaseUrl)("角色控制绑定", () => {
   let handle: DatabaseHandle;
 
   beforeAll(async () => {
@@ -35,7 +35,7 @@ describe.skipIf(!testDatabaseUrl)("玩家绑定", () => {
     await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       slug: SLUG,
-      name: "玩家绑定用例局",
+      name: "角色控制绑定用例局",
       world: TEST_WORLD,
     });
   });
@@ -77,7 +77,7 @@ describe.skipIf(!testDatabaseUrl)("玩家绑定", () => {
     expect(rows).toEqual([{ actorId: second }]);
   });
 
-  it("结构上也守得住：绕过写入侧硬塞第二个席位会被唯一索引拒掉", async () => {
+  it("结构上也守得住：绕过写入侧硬塞第二条绑定会被唯一索引拒掉", async () => {
     const meta = await getGameMeta(handle.db, SLUG);
     await takeActorControl(handle.db, SLUG, "缄默抄经人");
     const other = await actorIdOf("守烬人");

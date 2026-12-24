@@ -21,7 +21,7 @@ import {
 export type ContentPack = {
   world: World;
   knowledge: KnowledgeBase;
-  /** 按 actor key 绑定的个人知识库，owner 专属。 */
+  /** 按 actor key 绑定的个人知识库，只给该角色本人。 */
   personalKnowledge?: Readonly<Record<string, KnowledgeBase>>;
   /** 按 actor key 绑定的口语例句库；只服语言风格，不与事实知识混检。 */
   speechExamples?: SpeechExamples;

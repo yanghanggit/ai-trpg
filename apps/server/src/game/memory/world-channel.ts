@@ -4,10 +4,10 @@ import { MEMORY_KINDS } from "./kinds";
 import { appendMemoryMessages, loadAgentMemory } from "./store";
 
 /**
- * 跨 owner 写记忆的唯一通道：上调是舞台报告与引擎确认的事实，下降是 world 裁决。
+ * 跨记忆主体写记忆的唯一通道：上调是舞台报告与引擎确认的事实，下降是 world 裁决。
  *
  * 两端都写对方的 memory，谁都不进公共事件流——这条通道只在两个 agent 之间说话。
- * 「谁能写别人的记忆」只有这一个答案：其他模块要告诉别的 owner 什么，走这里的函数，
+ * 「谁能写别人的记忆」只有这一个答案：其他模块要告诉别的记忆主体什么，走这里的函数，
  * 不自建一条写入路径。
  */
 

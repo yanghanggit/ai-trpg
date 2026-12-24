@@ -131,7 +131,7 @@ export async function loadAgentMemory(
   return { row, messages: rows.map(toChatMessage) };
 }
 
-/** 只读记忆行、不读消息历史；只认 owner 与 id 的写入侧用它。 */
+/** 只读记忆行、不读消息历史；只认记忆主体与 id 的写入侧用它。 */
 export async function loadAgentMemoryRow(
   db: Pick<Database, "select">,
   gameId: string,
@@ -249,7 +249,7 @@ export async function claimOpeningKind(
  * 「现在」变的写入用（开局基线）。
  *
  * 序号按「当前最大值 + 1」分配，(memory_id, sequence) 上有唯一索引：并发追加会
- * 显式失败，不会静默错序；同一 owner 的写入由回合持有 game 行锁串行化。
+ * 显式失败，不会静默错序；同一记忆主体的写入由回合持有 game 行锁串行化。
  */
 export async function appendMemoryMessages(
   executor: MemoryExecutor,
@@ -300,7 +300,7 @@ function toMemoryState(memory: MemoryRow, rows: readonly MessageRow[]): AgentMem
 }
 
 /**
- * 单个 owner 的记忆投影。
+ * 单个记忆主体的记忆投影。
  *
  * 与 `loadAgentMemory` 的区别是带序号与时间：它面向“给人看的日志”，不面向下一轮 prompt。
  */
@@ -322,7 +322,7 @@ export async function getMemoryState(
   return toMemoryState(memory, rows);
 }
 
-/** 一局全部 owner 的记忆投影；消息一次取回，不做 per-owner 查询。 */
+/** 一局全部记忆主体的记忆投影；消息一次取回，不做逐个查询。 */
 export async function getGameMemories(db: Database, gameId: string): Promise<AgentMemoryState[]> {
   const memories = await db
     .select()

@@ -7,7 +7,7 @@ import { getGameMeta } from "./games";
 import type { Executor } from "./rows";
 
 /**
- * 玩家绑定（`actor_controls`）的具名读写：谁替这个 actor 提交回合。
+ * 角色控制绑定（`actor_controls`）的具名读写：谁替这个 actor 提交回合；无绑定即 agent 控制。
  *
  * 绑定不改 actor 本体；建局时已写好一行，移动它只属于开发调试。
  * 一个玩家在一局里只绑一位：唯一索引守着，绑新的会先放开旧的。
@@ -17,7 +17,7 @@ import type { Executor } from "./rows";
 
 export type ActorControlRow = typeof actorControls.$inferSelect;
 
-/** 这一局的玩家绑定，按写入顺序。 */
+/** 这一局的角色控制绑定，按写入顺序。 */
 export async function listActorControls(
   executor: Pick<Database, "select">,
   gameId: string,

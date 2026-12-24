@@ -121,7 +121,7 @@ export function registerInspectCommands(program: Command): void {
       gameOption(),
       optionalActorOption(),
       optionalOption("--stage <ref>", "按舞台取 memory"),
-      optionalOption("--owner <owner>", "记忆所有者：actor / stage / world"),
+      optionalOption("--owner <owner>", "记忆主体：actor / stage / world"),
       optionalOption("--name <ref>", "配合 --owner actor/stage 使用"),
       optionalOption("--out <path>", "输出目录或 .md 路径"),
     ],

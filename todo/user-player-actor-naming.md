@@ -15,7 +15,4 @@
 
 ## 待改
 
-1. `docs/terminology.md`：补「用户 → 玩家 → 角色」层与玩家 / 控制绑定定义；改掉 actor 行「玩家不是实体」与席位行。
-2. 文档与注释：`actor-actions-memory.md` 的「玩家不是实体」；`database.md` 的「玩家绑定」；`debug-workflow.md` 的 owner 歧义；各处把账号 / 局主误写成玩家的表述。
-3. 术语收口：`docs/action-order.md`、`turn-flow.md`、`debug-workflow.md` 与后台/CLI 文案里的「玩家席位」改成玩家控制或角色控制绑定。
-4. 标识符与文案：`actor-controls.ts` 的 `releaseOtherSeats` 等与「席位」相关命名；admin 控制轴 `NPC` 标签改 `agent`。
+1. 标识符与文案：`actor-controls.ts` 的 `releaseOtherSeats` 等与「席位」相关命名；admin 控制轴标签与读数里的 `NPC` 改 `agent`。

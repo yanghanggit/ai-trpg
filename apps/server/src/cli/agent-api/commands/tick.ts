@@ -1,7 +1,7 @@
 /**
  * `tick`：客户端自己编排的推进。服务器没有 tick 这个概念——手点同样的顺序也能走完。
  *
- * 一轮就是五步循环的一遍：开一条 → 顺着快照逐个槽位推（死者记空回合，玩家席位停下不代交）
+ * 一轮就是五步循环的一遍：开一条 → 顺着快照逐个槽位推（死者记空回合，轮到玩家控制的角色就停下不代交）
  * → world 收尾 → 删掉 → 下一遍重新开。每一步之间都重读顺位，拿旧视图会被服务端拒。
  */
 
@@ -191,7 +191,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         }
       };
 
-      /** 一个槽位：死者记空回合，玩家席位停下不代交，其余跑 agent 循环；回合失败后补空回合是开发期兜底。 */
+      /** 一个槽位：死者记空回合，轮到玩家控制的角色就停下不代交，其余跑 agent 循环；回合失败后补空回合是开发期兜底。 */
       const stepOne = async (
         order: Order,
       ): Promise<{ advanced: boolean; passed: boolean; halted?: boolean }> => {
@@ -218,7 +218,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
           return { advanced: false, passed: true };
         }
         if (next.control === "player") {
-          note(`  ${where}: ${next.actorName} 是玩家席位，tick 不代交（活人跳过走 wait）`);
+          note(`  ${where}: ${next.actorName} 由玩家控制，tick 不代交（活人跳过走 wait）`);
           return { advanced: false, passed: false, halted: true };
         }
 

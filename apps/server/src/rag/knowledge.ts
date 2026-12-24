@@ -30,7 +30,7 @@ export function worldCollection(contentKey: string, contentVersion: string): str
 }
 
 /**
- * 个人知识库的作用域：同一个世界版本下按 actor 的稳定 key 隔离，owner 专属。
+ * 个人知识库的作用域：同一个世界版本下按 actor 的稳定 key 隔离，只给该角色本人。
  */
 export function personalCollection(
   contentKey: string,

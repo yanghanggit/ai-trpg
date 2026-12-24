@@ -25,7 +25,7 @@ export const entryLoginMock = defineMockPage<LoginMockState>({
   key: "entry-auth",
   title: "入口 · 身份确认",
   page: "entry",
-  note: "Layer 1：登录确认玩家身份；mock 不连服务端，按登录留在原地",
+  note: "Layer 1：登录确认用户身份；mock 不连服务端，按登录留在原地",
   states: loginFixtures,
   notes: {
     ready: "登录表单：输入账号与口令",

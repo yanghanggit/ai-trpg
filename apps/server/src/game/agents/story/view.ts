@@ -71,7 +71,7 @@ export function resolveMemory(
 ): AgentMemoryState {
   const found = memories.find((memory) => memory.ownerType === ownerType && memory.name === name);
   if (!found) {
-    throw new GameError("invalid_action", `找不到记忆实体: ${ownerType}:${name}`);
+    throw new GameError("invalid_action", `找不到记忆主体: ${ownerType}:${name}`);
   }
   return found;
 }

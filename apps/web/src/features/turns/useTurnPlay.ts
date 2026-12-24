@@ -59,7 +59,7 @@ function noticeOfError(error: unknown): TurnNotice {
     : { tone: "unavailable", message: failure.message, retryable: true };
 }
 
-/** 我在这一局里的席位：轮到自己的时候用它的名字提交，用它的舞台补推。 */
+/** 本端在这一局控制的角色：轮到自己的时候用它的名字提交，用它的舞台补推。 */
 export type TurnSeat = {
   actorId: string;
   actorName: string;
@@ -70,8 +70,8 @@ export type TurnSeat = {
 /**
  * 播放键：一按一步——把名单上能推的都推了（`line` 一个，`lanes` 每车道一个）。
  *
- * 玩家席位停手：自己那一席提交攒下的整份草稿（`toRequest`），名单上出现别的
- * 玩家席位就报错。编排规则在 `@ai-trpg/api-client`，端上只注入读法与「怎么跑」。
+ * 玩家控制的角色停手：自己控制的那一位提交攒下的整份草稿（`toRequest`），名单上
+ * 出现别的玩家控制的角色就报错。编排规则在 `@ai-trpg/api-client`，端上只注入读法与「怎么跑」。
  */
 export type PlannedTurn = {
   /** 这一回合攒下的动作。 */
@@ -128,13 +128,13 @@ export function useTurnPlay(game: string, seat: TurnSeat, plan?: PlannedTurn): T
           collected.push(...result.notices);
         }
         await closeIfDone(result);
-        // 名单上停下的玩家席位只该有我的那一席。
+        // 名单上停下的玩家控制的角色只该有本端这一位。
         const waiting = result.kind === "advanced" ? (result.waiting ?? []) : [];
         const foreign = waiting.filter((seatTurn) => seatTurn.actorId !== seatActorId);
         if (foreign.length > 0) {
-          // 别人的席位不由本端决定：报错，不勾格子。
+          // 别人的角色不由本端决定：报错，不勾格子。
           throw new Error(
-            `名单上出现了不由本端决定的玩家席位：${foreign
+            `名单上出现了不由本端控制的角色：${foreign
               .map((seatTurn) => seatTurn.actorName)
               .join("、")}`,
           );

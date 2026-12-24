@@ -288,7 +288,7 @@ function wearActionRequests(
   return actions;
 }
 
-/** 净差量并入普通玩家回合并校验。 */
+/** 净差量并入玩家回合并校验。 */
 function mergedWearTurn(
   actor: ActorState,
   draft: DraftRecord,

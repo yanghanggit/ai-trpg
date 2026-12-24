@@ -183,7 +183,7 @@ export function registerGameCommands(program: Command): void {
   addApiCommand(program, {
     name: "close",
     group: GROUP,
-    summary: "运维关闭一局（需 admin 身份；对玩家静默，可重试）",
+    summary: "运维关闭一局（需 admin 身份；对局主静默，可重试）",
     options: [gameOption(), requiredOption("--reason <text>", "关闭原因，只对运维可见")],
     schema: z.object({
       game: z.string(),

@@ -1,7 +1,7 @@
 /**
  * 开发期身份与唯一的「谁是运维」判定。
  *
- * 三个种子用户：`developer` 是 CLI 默认身份，`player` 是 web 普通玩家，`admin` 是运维。
+ * 三个种子用户：`developer` 是 CLI 默认身份，`player` 是 web 普通用户，`admin` 是运维。
  * 运维判定暂时等价于用户名名单；真正的角色体系要等 `users.role` 落地。
  */
 
@@ -22,18 +22,18 @@ export const DEVELOPER_USER = {
   displayName: "开发者",
 } as const;
 
-/** 运维身份：不拥有任何局，靠名单越过 owner 检查。 */
+/** 运维身份：不拥有任何局，靠名单越过局主检查。 */
 export const ADMIN_USER = {
   id: "00000000-0000-4000-8000-000000000002",
   username: DEFAULT_ADMIN_USERNAME,
   displayName: "运维",
 } as const;
 
-/** 普通玩家账号：web 与 mock 的玩家身份，只看自己名下的局。 */
+/** 普通用户账号：web 与 mock 的默认用户身份，只看自己名下的局。 */
 export const PLAYER_USER = {
   id: "00000000-0000-4000-8000-000000000003",
   username: DEFAULT_PLAYER_USERNAME,
-  displayName: "玩家",
+  displayName: "普通用户",
 } as const;
 
 /** 开发环境要 seed 的三个身份；顺序不影响任何判定。 */

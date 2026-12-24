@@ -2,7 +2,7 @@
  * `tick`：直连数据库自己编排的五步循环，与 `agent-api tick` 同一套规则、不同传输。
  *
  * 一遍就是一条顺位：没有进行中的就开一条；顺着快照逐个槽位推（死者记空回合，
- * 玩家席位停下不代交）；每个槽位都走过就推 world 收尾；收尾之后删掉，下一遍重新开。
+ * 轮到玩家控制的角色就停下不代交）；每个槽位都走过就推 world 收尾；收尾之后删掉，下一遍重新开。
  * 每一步之间重读顺位，拿旧视图会被 `expectedVersion` 拒。
  *
  * 服务器没有 tick 这个概念——手敲同样的命令也能走完，这里只是替你把那几下发出来。
@@ -165,7 +165,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
               break;
             }
 
-            // 死者不编动作：替它记一个空回合，时间照走一格；玩家席位由人决定，不代交。
+            // 死者不编动作：替它记一个空回合，时间照走一格；轮到玩家控制的角色就停下不代交。
             if (!next.alive) {
               const passedTurn = await passTurn(
                 db,
@@ -181,7 +181,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
               continue;
             }
             if (next.control === "player") {
-              steps.push(`${next.actorName} 是玩家席位，tick 不代交（活人跳过走 wait）`);
+              steps.push(`${next.actorName} 由玩家控制，tick 不代交（活人跳过走 wait）`);
               break;
             }
 

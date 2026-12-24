@@ -127,7 +127,7 @@ function OrderSection({ graph, onOpenActor }: OrderSectionProps) {
       <h2>
         顺位
         {strategy === undefined ? null : <span className="badge">{STRATEGY_LABEL[strategy]}</span>}
-        <Hint text="只读：这里摆的是在跑的那条顺位，以及回合账上折出来的「这一遍谁走过了、world 收没收尾」。布局跟着顺位走——直线是一列，分车道按车道分段。轮到死者不跳过：记一个空回合，时间照走一格。world 收尾回合只记一笔、不跑世界模型。玩家席位不替人决定，等他自己动手。推进由玩家端或 CLI 发起，后台不替谁按下去。" />
+        <Hint text="只读：这里摆的是在跑的那条顺位，以及回合账上折出来的「这一遍谁走过了、world 收没收尾」。布局跟着顺位走——直线是一列，分车道按车道分段。轮到死者不跳过：记一个空回合，时间照走一格。world 收尾回合只记一笔、不跑世界模型。玩家控制的角色不代交，等玩家自己动手。推进由玩家端或 CLI 发起，后台不替谁按下去。" />
       </h2>
 
       {hasOrder ? null : (

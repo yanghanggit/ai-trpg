@@ -58,7 +58,7 @@ describe.skipIf(!testDatabaseUrl)("game lifecycle", () => {
     return created.game;
   }
 
-  it("运维关闭：翻状态、记录原因，对玩家静默", async () => {
+  it("运维关闭：翻状态、记录原因，对局主静默", async () => {
     const game = await freshGame("关闭一局用例局");
     const beforeMessages = await listGameMessages(handle.db, game.id);
 

@@ -400,7 +400,7 @@ describe("advanceEach", () => {
     ).toEqual(["甲", "乙", "world"]);
   });
 
-  it("分车道：玩家席位跳过，别的车道照推", async () => {
+  it("分车道：玩家控制的角色跳过，别的车道照推", async () => {
     const player = slot("无名旅人", { control: "player", laneId: "stage-a" });
     const npc = slot("乙", { laneId: "stage-b" });
     const port = makePort({ states: [order([player, npc])], needsStage: false });

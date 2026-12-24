@@ -32,7 +32,7 @@ export function isUuidShaped(ref: string): boolean {
 
 /** 读取的公共入口：slug 或 UUID 定位一局；slug 跨用户不唯一时要求使用 id。 */
 export async function findGame(db: Reader, ref: string): Promise<GameRow | undefined> {
-  // 多取一行：slug 只按 owner 唯一，跨用户可能重名，重名时要求调用方改用 id。
+  // 多取一行：slug 仅在同一局主内唯一，跨用户可能重名，重名时要求调用方改用 id。
   const slugMatches = await db.select().from(games).where(eq(games.slug, ref)).limit(2);
   if (slugMatches.length > 1) {
     throw new GameError("invalid_action", `游戏 slug 不唯一，请使用 id: ${ref}`);

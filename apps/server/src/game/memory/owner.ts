@@ -5,7 +5,7 @@ import { findStage } from "../stage-state";
 import { MEMORY_OWNER_TYPES, type MemoryOwnerType } from "./types";
 
 /**
- * 记忆所有者的解析：调试入口的「类型 + 名字」、以及批量维护的「全部」。
+ * 记忆主体的解析：调试入口的「类型 + 名字」、以及批量维护的「全部」。
  *
  * 解析只此一处：新增携带记忆的实体时，登记 `MEMORY_OWNER_TYPES` 并在这里补一个分支，
  * 各调试入口（记忆导出、compact）就不必各自维护一份清单。
@@ -53,13 +53,13 @@ export function resolveMemoryOwner(
     default:
       throw new GameError(
         "invalid_action",
-        `未知的记忆所有者类型: ${ownerType}；可用: ${MEMORY_OWNER_TYPES.join(" / ")}`,
+        `未知的记忆主体类型: ${ownerType}；可用: ${MEMORY_OWNER_TYPES.join(" / ")}`,
       );
   }
 }
 
 /**
- * 一局全部记忆所有者，顺序固定：world → 各舞台 → 各 actor。
+ * 一局全部记忆主体，顺序固定：world → 各舞台 → 各 actor。
  *
  * 批量维护（压缩、导出）按这个顺序逐条跑，复盘时同一局的输出顺序可复现。
  */

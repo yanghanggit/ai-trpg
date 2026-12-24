@@ -99,7 +99,7 @@ export function orderReadings(graph: GameGraph | undefined): OrderReadings {
   const blocked =
     heads.length === 0 || allActed || actionable
       ? undefined
-      : `名单上只剩下玩家席位：${waiting.join("、")} 由玩家端自己决定`;
+      : `名单上只剩下玩家控制的角色：${waiting.join("、")} 由玩家决定`;
 
   // 收尾先于「没人了」：每个车道的槽位都走过时 heads 也是空的，但这一遍还差 world。
   const planned = heads
