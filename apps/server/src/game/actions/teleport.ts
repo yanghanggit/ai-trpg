@@ -4,11 +4,11 @@ import { GameError } from "../errors";
 import { mentionOf, UNNAMED_STAGE_LABEL } from "../kernel/addressing";
 import { renderAction, renderEnvironmentChange, withAppearances } from "../kernel/observation-text";
 import type { TeleportAction } from "../kernel/types";
-import { findStageByNameInWorld } from "../lookup";
 import { appendCustomStageObservation, appendStageMemory } from "../observations";
 import { moveActorToStage } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor, WorldRow } from "../persistence/rows";
+import { loadStageInWorldByName } from "../persistence/stages";
 import { recordStageVisit } from "../persistence/visits";
 import type { ResolvedTeleport } from "../settle-plan/types";
 import { ACTION_TOOL_NAMES } from "./tool-names";
@@ -49,7 +49,11 @@ export async function resolveTeleport(
   stage: ResolvedTeleport["stage"],
   action: TeleportAction,
 ): Promise<ResolvedTeleport> {
-  const targetStage = await findStageByNameInWorld(executor, world.id, action.targetStageName);
+  const targetStage = await loadStageInWorldByName(
+    executor,
+    world.id,
+    action.targetStageName.trim(),
+  );
   if (!targetStage) {
     throw new GameError("invalid_action", `目标舞台不存在: ${action.targetStageName}`);
   }

@@ -4,7 +4,7 @@ import { GameError } from "../errors";
 import type { AddressLookup } from "../kernel/addressing";
 import { hasAffixes } from "../kernel/affixes";
 import type { FitAction } from "../kernel/types";
-import { resolveActorItem } from "../lookup";
+import { resolveActorItemByName } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
@@ -66,7 +66,7 @@ export async function resolveFit(
   if (!anchor) {
     throw new GameError("invalid_action", `当前舞台没有这个可交互锚点: ${action.targetAnchorKey}`);
   }
-  const transferItem = await resolveActorItem(executor, actorRow.actor.id, action.itemName);
+  const transferItem = await resolveActorItemByName(executor, actorRow.actor.id, action.itemName);
   // 配不配得上由内容判断；引擎只要求这件道具声明了对应锚点的词缀。
   if (!hasAffixes(transferItem, "fit")) {
     throw new GameError("invalid_action", `这件道具没有可以拿去对上的词缀: ${transferItem.name}`);

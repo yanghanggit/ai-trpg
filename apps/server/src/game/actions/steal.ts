@@ -4,7 +4,7 @@ import { GameError } from "../errors";
 import { withoutEquippedItem } from "../item-state";
 import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
 import type { StealAction } from "../kernel/types";
-import { assertNotSelf, isAlive, resolveActorItem } from "../lookup";
+import { assertNotSelf, isAlive, resolveActorItemByName } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
 import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
@@ -61,7 +61,7 @@ export async function resolveSteal(
   if (!isAlive(target)) {
     throw new GameError("invalid_action", `${target.name}已经死了，搜刮尸体用 loot`);
   }
-  const transferItem = await resolveActorItem(executor, target.id, action.itemName);
+  const transferItem = await resolveActorItemByName(executor, target.id, action.itemName);
   if (Object.values(target.equipment).includes(transferItem.name)) {
     throw new GameError(
       "invalid_action",

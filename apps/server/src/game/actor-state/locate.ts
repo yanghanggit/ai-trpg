@@ -1,17 +1,15 @@
 import assert from "node:assert/strict";
 import { GameError } from "../errors";
 import type { SignatureSeq } from "../kernel/addressing";
+import { locateUnique } from "../kernel/identity-locate";
 import type { ActorState, GameStateSlice, StageState } from "../kernel/types";
 
 /**
- * actor 的状态层定位：把引用解析成 `ActorState`（连同他所在的舞台）。
+ * actor 的状态层定位：按身份层或目标序号取 `ActorState`（连同所在舞台）。
  *
+ * `id` / `key` / `seq` / `name` 是实体身份的不同层，`signatureSeq` 是观察者相对的目标序号；
+ * 各入口并存，上层按目标语义选用。`seq` 是 actor 自己的实体序号，不等于签名的 `signatureSeq`。
  * 与行级读写（`persistence/actors.ts`）分开：这里只看已装载的状态，不碰数据库。
- * 包里两件事：这里认「哪一个 actor」，`visit.ts` 记「他去过哪些舞台」。
- *
- * 检索只保留两种语义入口：真名（这里）与签名序号（这里和 `lookup/`）。
- * id 是控制面的稳定身份，不作为 actor-facing 的检索键——只有 `stageOfActor`
- * 与控制面的 actorRef 入口走它；玩家动作目标用结构化签名序号。
  */
 
 /** actor 与它所在舞台：定位的结果总是成对出现，免得调用方再查一次。 */
@@ -39,6 +37,30 @@ export function defaultPlayerActor(state: GameStateSlice): ActorWithStage {
   return match;
 }
 
+/** 按 actor id 定位。 */
+export function findActorById(state: GameStateSlice, id: string): ActorWithStage {
+  return locateUnique(allActors(state), ({ actor }) => actor.id === id, {
+    missing: `actor 不存在: ${id}`,
+    ambiguous: `actor id 不唯一: ${id}`,
+  });
+}
+
+/** 按内容 key 定位 actor。 */
+export function findActorByKey(state: GameStateSlice, key: string): ActorWithStage {
+  return locateUnique(allActors(state), ({ actor }) => actor.key === key, {
+    missing: `actor 不存在: ${key}`,
+    ambiguous: `actor key 不唯一: ${key}`,
+  });
+}
+
+/** 按 actor 实体序号定位；观察者目标的签名序号用 `findActorBySignatureSeq`。 */
+export function findActorBySeq(state: GameStateSlice, seq: number): ActorWithStage {
+  return locateUnique(allActors(state), ({ actor }) => actor.seq === seq, {
+    missing: `actor 不存在: ${seq}`,
+    ambiguous: `actor 序号不唯一: ${seq}`,
+  });
+}
+
 /** 按真名定位；重名直接拒绝，不退回 id 或目标序号。 */
 export function findActorByName(state: GameStateSlice, name: string): ActorWithStage {
   const matches = allActors(state).filter(({ actor }) => actor.name === name);
@@ -53,7 +75,7 @@ export function findActorByName(state: GameStateSlice, name: string): ActorWithS
   return match;
 }
 
-/** 按签名序号定位。 */
+/** 按当前签名的目标序号定位；角色面向观察者的目标引用用它。 */
 export function findActorBySignatureSeq(state: GameStateSlice, seq: SignatureSeq): ActorWithStage {
   const matches = allActors(state).filter(({ actor }) => actor.signature.seq === seq);
   if (matches.length === 0) {

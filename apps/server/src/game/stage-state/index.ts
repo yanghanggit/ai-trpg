@@ -5,6 +5,13 @@
  * `actor-state/visit.ts`：那是 actor 的认知账本，不是地形。
  */
 
+export {
+  type AnchorHolder,
+  findAnchorById,
+  findAnchorByKey,
+  findAnchorByName,
+  findAnchorBySeq,
+} from "./anchors";
 export { describeStageAnchors, describeStageAnchorsSection, stageItemNames } from "./describe";
 export {
   assertEdgeShape,
@@ -19,7 +26,15 @@ export {
   sealedNeighborIds,
   search,
 } from "./graph";
-export { findStage, findStageByName, resolveStageName, type StageNameResolution } from "./locate";
+export {
+  findStage,
+  findStageById,
+  findStageByKey,
+  findStageByName,
+  findStageBySeq,
+  resolveStageName,
+  type StageNameResolution,
+} from "./locate";
 export {
   adjacentStageNames,
   adjacentStages,

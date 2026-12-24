@@ -13,9 +13,9 @@ import { parseWitnessTemplate, witnessTemplateText } from "../../kernel/witness"
 import { isAlive, stageAddressLookup } from "../../lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
-import { loadActorInStage, loadActorWithStage } from "../../persistence/actors";
+import { loadActorInStageById, loadActorWithStageById } from "../../persistence/actors";
 import { bumpGameVersion, lockGameRow } from "../../persistence/games";
-import { loadActorItem } from "../../persistence/items";
+import { loadActorItemById } from "../../persistence/items";
 import type { Executor, StageRow } from "../../persistence/rows";
 import { loadWorldByGame } from "../../persistence/worlds";
 import {
@@ -330,12 +330,12 @@ async function settleAffix(
       await drop("world-missing");
       return { damage: 0, witnesses: 0 };
     }
-    const actorRow = await loadActorWithStage(tx, request.actorId, world.id);
+    const actorRow = await loadActorWithStageById(tx, world.id, request.actorId);
     if (!actorRow) {
       await drop("actor-gone");
       return { damage: 0, witnesses: 0 };
     }
-    const itemRow = await loadActorItem(tx, request.actorId, request.itemId);
+    const itemRow = await loadActorItemById(tx, request.actorId, request.itemId);
     if (!itemRow) {
       // 静态阶段提交之后道具被转手或消耗：这次追加跟着失效。
       await drop("item-gone");
@@ -393,7 +393,7 @@ async function settleAffix(
         witnesses += 1;
         continue;
       }
-      const targetRow = await loadActorInStage(tx, actorRow.stage.id, operation.targetActorId);
+      const targetRow = await loadActorInStageById(tx, actorRow.stage.id, operation.targetActorId);
       if (!targetRow) {
         await dropOperation("target-gone", operation.affixName);
         continue;
@@ -415,7 +415,7 @@ async function settleAffix(
     }
 
     for (const pending of pendingDamage.values()) {
-      const targetRow = await loadActorInStage(tx, actorRow.stage.id, pending.targetActorId);
+      const targetRow = await loadActorInStageById(tx, actorRow.stage.id, pending.targetActorId);
       if (!targetRow) {
         await dropOperation("target-gone", pending.affixName);
         continue;
@@ -479,7 +479,7 @@ async function resolveWitnessActor(
   stage: StageRow,
   actorId: string,
 ): Promise<WitnessTarget | undefined> {
-  const target = await loadActorInStage(executor, stage.id, actorId);
+  const target = await loadActorInStageById(executor, stage.id, actorId);
   return target ? { kind: "actor", actorId: target.id } : undefined;
 }
 

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { toStats } from "@ai-trpg/engine/stats";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { items, stageItems } from "../../db/schema";
 import { GameError } from "../errors";
@@ -39,18 +39,45 @@ export async function deleteStageItemsByAnchor(
   return removed.length;
 }
 
-/** 读某个 actor 名下的某件道具（按稳定 id，不按名字）。 */
-export async function loadActorItem(
+async function loadActorItemWhere(
   executor: Executor,
   actorId: string,
-  itemId: string,
+  condition: SQL,
 ): Promise<ItemRow | undefined> {
   const [item] = await executor
     .select()
     .from(items)
-    .where(and(eq(items.id, itemId), eq(items.actorId, actorId)))
+    .where(and(eq(items.actorId, actorId), condition))
+    .orderBy(asc(items.seq))
     .limit(1);
   return item;
+}
+
+/** 按稳定 id 读某个 actor 名下的一件道具。 */
+export async function loadActorItemById(
+  executor: Executor,
+  actorId: string,
+  itemId: string,
+): Promise<ItemRow | undefined> {
+  return loadActorItemWhere(executor, actorId, eq(items.id, itemId));
+}
+
+/** 按内容 key 读某个 actor 名下的一件道具。 */
+export async function loadActorItemByKey(
+  executor: Executor,
+  actorId: string,
+  key: string,
+): Promise<ItemRow | undefined> {
+  return loadActorItemWhere(executor, actorId, eq(items.key, key));
+}
+
+/** 按道具实体序号读某个 actor 名下的一件道具。 */
+export async function loadActorItemBySeq(
+  executor: Executor,
+  actorId: string,
+  seq: number,
+): Promise<ItemRow | undefined> {
+  return loadActorItemWhere(executor, actorId, eq(items.seq, seq));
 }
 
 /** 按名字读某个 actor 的一件道具；名字在一个作用域里唯一。 */
@@ -59,12 +86,62 @@ export async function loadActorItemByName(
   actorId: string,
   name: string,
 ): Promise<ItemRow | undefined> {
+  return loadActorItemWhere(executor, actorId, eq(items.name, name));
+}
+
+async function loadStageItemWhere(
+  executor: Executor,
+  stageId: string,
+  anchorKey: string,
+  condition: SQL,
+): Promise<StageItemRow | undefined> {
   const [item] = await executor
     .select()
-    .from(items)
-    .where(and(eq(items.actorId, actorId), eq(items.name, name)))
+    .from(stageItems)
+    .where(and(eq(stageItems.stageId, stageId), eq(stageItems.anchorKey, anchorKey), condition))
+    .orderBy(asc(stageItems.seq))
     .limit(1);
   return item;
+}
+
+/** 按稳定 id 读锚点上的一件舞台道具。 */
+export async function loadStageItemById(
+  executor: Executor,
+  stageId: string,
+  anchorKey: string,
+  itemId: string,
+): Promise<StageItemRow | undefined> {
+  return loadStageItemWhere(executor, stageId, anchorKey, eq(stageItems.id, itemId));
+}
+
+/** 按内容 key 读锚点上的一件舞台道具。 */
+export async function loadStageItemByKey(
+  executor: Executor,
+  stageId: string,
+  anchorKey: string,
+  key: string,
+): Promise<StageItemRow | undefined> {
+  return loadStageItemWhere(executor, stageId, anchorKey, eq(stageItems.key, key));
+}
+
+/** 按道具实体序号读锚点上的一件舞台道具。 */
+export async function loadStageItemBySeq(
+  executor: Executor,
+  stageId: string,
+  anchorKey: string,
+  seq: number,
+): Promise<StageItemRow | undefined> {
+  return loadStageItemWhere(executor, stageId, anchorKey, eq(stageItems.seq, seq));
+}
+
+/** 按名字读锚点上的一件舞台道具；名字在同一锚点内唯一。 */
+export async function loadStageItemByName(
+  executor: Executor,
+  stageId: string,
+  anchorKey: string,
+  name: string,
+): Promise<StageItemRow | undefined> {
+  return loadStageItemWhere(executor, stageId, anchorKey, eq(stageItems.name, name));
 }
 
 /**

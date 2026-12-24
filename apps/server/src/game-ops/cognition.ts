@@ -9,7 +9,7 @@ import { getGameStateSlice } from "../game/game-state";
 import { parseSignatureName, type SignatureSeq, signatureSeqOf } from "../game/kernel/addressing";
 import { MAX_COGNITION_PER_TURN } from "../game/kernel/limits";
 import type { RouteFailure, RouteQuery } from "../game/kernel/types";
-import { findSignatureBySeqInWorld, isAlive } from "../game/lookup";
+import { isAlive, resolveSignatureBySeqInWorld } from "../game/lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../game/memory";
 import { MEMORY_KINDS } from "../game/memory/kinds";
 import { isPlayerControlled } from "../game/persistence/actor-controls";
@@ -162,7 +162,7 @@ export async function submitIdentityCognition(
     }[] = [];
     const identities: IdentityCognitionResult["identities"] = [];
     for (const binding of bindings.values()) {
-      const view = await findSignatureBySeqInWorld(
+      const view = await resolveSignatureBySeqInWorld(
         context.tx,
         context.worldId,
         binding.targetSignatureSeq,

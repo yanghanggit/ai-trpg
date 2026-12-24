@@ -1,13 +1,5 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
-import {
-  actorSignatures,
-  actors,
-  appearances,
-  items,
-  stageItems,
-  stages,
-  worlds,
-} from "../../db/schema";
+import { actorSignatures, actors, appearances, items, stages, worlds } from "../../db/schema";
 import { carriedActionsForKind, isSlotActionKind } from "../actions";
 import { GameError } from "../errors";
 import {
@@ -22,6 +14,16 @@ import { hasAffixes } from "../kernel/affixes";
 import type { HeldActionKind, SlotActionKind } from "../kernel/types";
 import { EQUIPMENT_SLOTS } from "../kernel/types";
 import { isPassageOpen } from "../persistence/edges";
+import {
+  loadActorItemById,
+  loadActorItemByKey,
+  loadActorItemByName,
+  loadActorItemBySeq,
+  loadStageItemById,
+  loadStageItemByKey,
+  loadStageItemByName,
+  loadStageItemBySeq,
+} from "../persistence/items";
 import type {
   ActorRow,
   Executor,
@@ -31,6 +33,12 @@ import type {
   WorldRow,
 } from "../persistence/rows";
 import { signatureNamesFor } from "../persistence/signature-names";
+import {
+  loadStageInWorldById,
+  loadStageInWorldByKey,
+  loadStageInWorldByName,
+  loadStageInWorldBySeq,
+} from "../persistence/stages";
 import type { Wearer } from "../values";
 
 /**
@@ -69,7 +77,7 @@ export async function listStageActorViews(
 }
 
 /** 在 world 内按签名序号定位角色；只用于名字补记。 */
-export async function findSignatureBySeqInWorld(
+export async function resolveSignatureBySeqInWorld(
   executor: Executor,
   worldId: string,
   seq: SignatureSeq,
@@ -295,28 +303,47 @@ export async function wearerView(executor: Executor, actor: ActorRow): Promise<W
   };
 }
 
-/**
- * 按名字取 actor 名下的一件道具。
- *
- * 一个名字在一个作用域里只有一行，由写入侧保证（等价的并入 `count`，不等价的拒绝）。
- * 历史数据若仍有重复，取序号最早的那一行，读取不该因为脏数据
- * 把整回合卡死。
- */
-export async function resolveActorItem(
+function requireActorItem(item: ItemRow | undefined, ref: string): ItemRow {
+  if (!item) {
+    throw new GameError("invalid_action", `actor 没有这件道具: ${ref}`);
+  }
+  return item;
+}
+
+/** 按稳定 id 取 actor 名下的一件道具。 */
+export async function resolveActorItemById(
+  executor: Executor,
+  actorId: string,
+  itemId: string,
+): Promise<ItemRow> {
+  return requireActorItem(await loadActorItemById(executor, actorId, itemId), itemId);
+}
+
+/** 按内容 key 取 actor 名下的一件道具。 */
+export async function resolveActorItemByKey(
+  executor: Executor,
+  actorId: string,
+  key: string,
+): Promise<ItemRow> {
+  return requireActorItem(await loadActorItemByKey(executor, actorId, key), key);
+}
+
+/** 按道具实体序号取 actor 名下的一件道具。 */
+export async function resolveActorItemBySeq(
+  executor: Executor,
+  actorId: string,
+  seq: number,
+): Promise<ItemRow> {
+  return requireActorItem(await loadActorItemBySeq(executor, actorId, seq), String(seq));
+}
+
+/** 按名字取 actor 名下的一件道具；同名只允许一行，由写入侧保证。 */
+export async function resolveActorItemByName(
   executor: Executor,
   actorId: string,
   itemName: string,
 ): Promise<ItemRow> {
-  const [item] = await executor
-    .select()
-    .from(items)
-    .where(and(eq(items.actorId, actorId), eq(items.name, itemName)))
-    .orderBy(asc(items.seq))
-    .limit(1);
-  if (!item) {
-    throw new GameError("invalid_action", `actor 没有这件道具: ${itemName}`);
-  }
-  return item;
+  return requireActorItem(await loadActorItemByName(executor, actorId, itemName), itemName);
 }
 
 /** 某个角色名下的全部道具；搜刮尸体要用整份清单，按序号稳定排序。 */
@@ -324,55 +351,89 @@ export async function listActorItems(executor: Executor, actorId: string): Promi
   return executor.select().from(items).where(eq(items.actorId, actorId)).orderBy(asc(items.seq));
 }
 
-/** 舞台道具按 (舞台, 锚点, 名字) 定位：锚点内名字唯一由写入侧保证。 */
-export async function resolveStageItem(
+function requireStageItem(
+  item: StageItemRow | undefined,
+  anchor: { key: string; name: string },
+  ref: string,
+): StageItemRow {
+  if (!item) {
+    throw new GameError("invalid_action", `「${anchor.name}」上没有「${ref}」。`);
+  }
+  return item;
+}
+
+/** 按稳定 id 取锚点上的一件舞台道具。 */
+export async function resolveStageItemById(
+  executor: Executor,
+  stageId: string,
+  anchor: { key: string; name: string },
+  itemId: string,
+): Promise<StageItemRow> {
+  return requireStageItem(
+    await loadStageItemById(executor, stageId, anchor.key, itemId),
+    anchor,
+    itemId,
+  );
+}
+
+/** 按内容 key 取锚点上的一件舞台道具。 */
+export async function resolveStageItemByKey(
+  executor: Executor,
+  stageId: string,
+  anchor: { key: string; name: string },
+  key: string,
+): Promise<StageItemRow> {
+  return requireStageItem(
+    await loadStageItemByKey(executor, stageId, anchor.key, key),
+    anchor,
+    key,
+  );
+}
+
+/** 按道具实体序号取锚点上的一件舞台道具。 */
+export async function resolveStageItemBySeq(
+  executor: Executor,
+  stageId: string,
+  anchor: { key: string; name: string },
+  seq: number,
+): Promise<StageItemRow> {
+  return requireStageItem(
+    await loadStageItemBySeq(executor, stageId, anchor.key, seq),
+    anchor,
+    String(seq),
+  );
+}
+
+/** 按名字取锚点上的一件舞台道具；锚点内名字唯一由写入侧保证。 */
+export async function resolveStageItemByName(
   executor: Executor,
   stageId: string,
   anchor: { key: string; name: string },
   itemName: string,
 ): Promise<StageItemRow> {
-  const [item] = await executor
-    .select()
-    .from(stageItems)
-    .where(
-      and(
-        eq(stageItems.stageId, stageId),
-        eq(stageItems.anchorKey, anchor.key),
-        eq(stageItems.name, itemName),
-      ),
-    )
-    .orderBy(asc(stageItems.seq))
-    .limit(1);
-  if (!item) {
-    throw new GameError("invalid_action", `「${anchor.name}」上没有「${itemName}」。`);
-  }
-  return item;
+  return requireStageItem(
+    await loadStageItemByName(executor, stageId, anchor.key, itemName),
+    anchor,
+    itemName,
+  );
 }
 
 /** 控制面按 id 或舞台名定位；用于玩家 move 输入归一与校验。 */
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function findStageByControlRef(
+export async function resolveStageByControlRef(
   executor: Executor,
   world: WorldRow,
   ref: string,
 ): Promise<StageRow> {
   const value = ref.trim();
   if (UUID_PATTERN.test(value)) {
-    const [byId] = await executor
-      .select()
-      .from(stages)
-      .where(and(eq(stages.worldId, world.id), eq(stages.id, value)))
-      .limit(1);
+    const byId = await loadStageInWorldById(executor, world.id, value);
     if (byId) {
       return byId;
     }
   }
-  const [byName] = await executor
-    .select()
-    .from(stages)
-    .where(and(eq(stages.worldId, world.id), eq(stages.name, value)))
-    .limit(1);
+  const byName = await loadStageInWorldByName(executor, world.id, value);
   if (!byName) {
     throw new GameError("invalid_action", `目标舞台不存在: ${value}`);
   }
@@ -380,18 +441,27 @@ export async function findStageByControlRef(
 }
 
 /** 按舞台序号定位本世界内的舞台。 */
-export async function findStageBySeq(
+export async function resolveStageBySeq(
   executor: Executor,
   world: WorldRow,
   targetStageSeq: StageSeq,
 ): Promise<StageRow> {
-  const [target] = await executor
-    .select()
-    .from(stages)
-    .where(and(eq(stages.worldId, world.id), eq(stages.seq, targetStageSeq)))
-    .limit(1);
+  const target = await loadStageInWorldBySeq(executor, world.id, targetStageSeq);
   if (!target) {
     throw new GameError("invalid_action", `目标舞台不存在（目标序号 ${targetStageSeq}）`);
+  }
+  return target;
+}
+
+/** 按内容 key 定位本世界内的舞台。 */
+export async function resolveStageByKey(
+  executor: Executor,
+  world: WorldRow,
+  stageKey: string,
+): Promise<StageRow> {
+  const target = await loadStageInWorldByKey(executor, world.id, stageKey);
+  if (!target) {
+    throw new GameError("invalid_action", `目标舞台不存在（目标 key ${stageKey}）`);
   }
   return target;
 }
@@ -403,7 +473,7 @@ export async function resolveAdjacentStage(
   stage: StageRow,
   targetStageSeq: StageSeq,
 ): Promise<StageRow> {
-  const target = await findStageBySeq(executor, world, targetStageSeq);
+  const target = await resolveStageBySeq(executor, world, targetStageSeq);
   const open = await isPassageOpen(executor, world.id, stage.id, target.id);
   if (!open) {
     throw new GameError(
@@ -412,18 +482,4 @@ export async function resolveAdjacentStage(
     );
   }
   return target;
-}
-
-/** 只按舞台名定位；传送不解析序号或 id。 */
-export async function findStageByNameInWorld(
-  executor: Executor,
-  worldId: string,
-  name: string,
-): Promise<StageRow | undefined> {
-  const [row] = await executor
-    .select()
-    .from(stages)
-    .where(and(eq(stages.worldId, worldId), eq(stages.name, name.trim())))
-    .limit(1);
-  return row;
 }

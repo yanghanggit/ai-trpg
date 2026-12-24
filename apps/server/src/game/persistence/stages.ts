@@ -1,17 +1,16 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, type SQL } from "drizzle-orm";
 import { stages } from "../../db/schema";
 import type { Executor, StageRow } from "./rows";
 
-/** 读一个舞台，并限定在该 world 内。 */
-export async function loadStageInWorld(
+async function loadStageInWorldWhere(
   executor: Executor,
-  stageId: string,
   worldId: string,
+  condition: SQL,
 ): Promise<StageRow | undefined> {
   const [stage] = await executor
     .select()
     .from(stages)
-    .where(and(eq(stages.id, stageId), eq(stages.worldId, worldId)))
+    .where(and(eq(stages.worldId, worldId), condition))
     .limit(1);
   return stage;
 }
@@ -23,6 +22,42 @@ export async function loadStageById(
 ): Promise<StageRow | undefined> {
   const [stage] = await executor.select().from(stages).where(eq(stages.id, stageId)).limit(1);
   return stage;
+}
+
+/** 在 world 内按舞台 id 读。 */
+export async function loadStageInWorldById(
+  executor: Executor,
+  worldId: string,
+  stageId: string,
+): Promise<StageRow | undefined> {
+  return loadStageInWorldWhere(executor, worldId, eq(stages.id, stageId));
+}
+
+/** 在 world 内按内容 key 读舞台。 */
+export async function loadStageInWorldByKey(
+  executor: Executor,
+  worldId: string,
+  key: string,
+): Promise<StageRow | undefined> {
+  return loadStageInWorldWhere(executor, worldId, eq(stages.key, key));
+}
+
+/** 在 world 内按舞台序号读。 */
+export async function loadStageInWorldBySeq(
+  executor: Executor,
+  worldId: string,
+  seq: number,
+): Promise<StageRow | undefined> {
+  return loadStageInWorldWhere(executor, worldId, eq(stages.seq, seq));
+}
+
+/** 在 world 内按舞台名读。 */
+export async function loadStageInWorldByName(
+  executor: Executor,
+  worldId: string,
+  name: string,
+): Promise<StageRow | undefined> {
+  return loadStageInWorldWhere(executor, worldId, eq(stages.name, name));
 }
 
 /** 读一个 world 的全部舞台。 */

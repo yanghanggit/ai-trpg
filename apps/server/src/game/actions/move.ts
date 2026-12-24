@@ -4,7 +4,7 @@ import { GameError } from "../errors";
 import { mentionOf, parseStageSeq, type StageSeq } from "../kernel/addressing";
 import { renderAction, renderEnvironmentChange, withAppearances } from "../kernel/observation-text";
 import type { MoveAction } from "../kernel/types";
-import { findStageByControlRef, findStageBySeq } from "../lookup";
+import { resolveStageByControlRef, resolveStageBySeq } from "../lookup";
 import { appendCustomStageObservation, appendStageMemory } from "../observations";
 import { moveActorToStage } from "../persistence/actors";
 import { resolveDirectedPassage } from "../persistence/edges";
@@ -86,9 +86,9 @@ export async function resolveMove(
 ): Promise<ResolvedMove> {
   const targetStage =
     action.targetStageSeq !== undefined
-      ? await findStageBySeq(executor, world, action.targetStageSeq)
+      ? await resolveStageBySeq(executor, world, action.targetStageSeq)
       : action.targetStageName !== undefined
-        ? await findStageByControlRef(executor, world, action.targetStageName)
+        ? await resolveStageByControlRef(executor, world, action.targetStageName)
         : (() => {
             throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.move} 缺少目标舞台`);
           })();

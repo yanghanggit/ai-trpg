@@ -4,7 +4,7 @@ import { GameError } from "../errors";
 import { participatesInAppearance, withoutEquippedItem } from "../item-state";
 import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
 import type { GiveAction } from "../kernel/types";
-import { assertNotSelf, resolveActorItem } from "../lookup";
+import { assertNotSelf, resolveActorItemByName } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
 import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
@@ -58,7 +58,7 @@ export async function resolveGive(
   target: ResolvedGive["target"],
 ): Promise<ResolvedGive> {
   assertNotSelf(target, actorId);
-  const transferItem = await resolveActorItem(executor, actorId, action.itemName);
+  const transferItem = await resolveActorItemByName(executor, actorId, action.itemName);
   return { kind: "give", action, stage, target, transferItem };
 }
 

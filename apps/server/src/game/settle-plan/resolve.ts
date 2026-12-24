@@ -3,7 +3,7 @@ import { actionSpec, type ResolveContext } from "../actions/registry";
 import { GameError } from "../errors";
 import type { SignatureSeq } from "../kernel/addressing";
 import type { ActorPlan } from "../kernel/types";
-import { findSignatureBySeqInWorld, resolveActionSources, resolveVisibleActor } from "../lookup";
+import { resolveActionSources, resolveSignatureBySeqInWorld, resolveVisibleActor } from "../lookup";
 import type {
   ActorRow,
   ActorWithStageRow,
@@ -81,7 +81,7 @@ export async function resolvePlan(
   );
   const identities: ResolvedIdentity[] = [];
   for (const binding of bindings.values()) {
-    const view = await findSignatureBySeqInWorld(executor, world.id, binding.targetSignatureSeq);
+    const view = await resolveSignatureBySeqInWorld(executor, world.id, binding.targetSignatureSeq);
     if (!view) {
       throw new GameError("not_found", `世界内没有这个目标序号: ${binding.targetSignatureSeq}`);
     }

@@ -2,7 +2,7 @@ import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
 import type { PickupAction } from "../kernel/types";
-import { resolveStageItem } from "../lookup";
+import { resolveStageItemByName } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { moveStageItemToActor } from "../persistence/items";
@@ -62,7 +62,7 @@ export async function resolvePickup(
   if (!anchor) {
     throw new GameError("invalid_action", `当前舞台没有这个可交互锚点: ${action.targetAnchorKey}`);
   }
-  const stageItem = await resolveStageItem(executor, stage.id, anchor, action.itemName);
+  const stageItem = await resolveStageItemByName(executor, stage.id, anchor, action.itemName);
   return { kind: "pickup", action, stage, stageItem, anchorName: anchor.name };
 }
 

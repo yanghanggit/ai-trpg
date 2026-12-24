@@ -1,19 +1,15 @@
 import assert from "node:assert/strict";
 import { GameError } from "../errors";
+import { locateUnique } from "../kernel/identity-locate";
 import type { GameStateSlice, StageState } from "../kernel/types";
 
 /**
- * 舞台的状态层定位：把引用解析成 `StageState`。
+ * 舞台的状态层定位：按身份层取 `StageState`。
  *
- * 包里三件事的分工：这里认「哪一个舞台」，`graph.ts` 管「舞台之间怎么连」，`neighbors.ts`
- * 回答「从这里能去哪」。
- *
+ * `id` / `key` / `seq` / `name` 是同一舞台的不同身份层；各入口并存，上层按目标语义选用。
+ * `findStage` 是控制面入口（id 与真名都认），`resolveStageName` 是 actor-facing 的真名入口；
+ * 真名知识有边界，不能用 id 或序号替代，否则站位会倒过来变成地名知识。
  * 与行级读写（`persistence/stages.ts`）分开：这里只看已装载的状态，不碰数据库。
- *
- * 两个入口，用哪种取决于「谁在指认」：
- * - 控制面（玩家入口、开发期命令、内部调用）用 `findStage`，id 与真名都认；
- * - actor-facing 用 `resolveStageName`，只认真名——未到访舞台只能以占位展示，
- *   一旦允许序号当地名，路过的站位就会倒过来变成地名知识。
  */
 
 /**
@@ -41,6 +37,30 @@ export function resolveStageName(state: GameStateSlice, ref: string): StageNameR
   const [match] = matches;
   assert(match, `舞台定位结果为空: ${name}`);
   return { ok: true, stage: match };
+}
+
+/** 按舞台 id 定位。 */
+export function findStageById(state: GameStateSlice, id: string): StageState {
+  return locateUnique(state.world.stages, (stage) => stage.id === id, {
+    missing: `舞台不存在: ${id}`,
+    ambiguous: `舞台 id 不唯一: ${id}`,
+  });
+}
+
+/** 按舞台内容 key 定位；key 只在 world 内唯一。 */
+export function findStageByKey(state: GameStateSlice, key: string): StageState {
+  return locateUnique(state.world.stages, (stage) => stage.key === key, {
+    missing: `舞台不存在: ${key}`,
+    ambiguous: `舞台 key 不唯一: ${key}`,
+  });
+}
+
+/** 按舞台实体序号定位；协议舞台目标同样使用 `seq`。 */
+export function findStageBySeq(state: GameStateSlice, seq: number): StageState {
+  return locateUnique(state.world.stages, (stage) => stage.seq === seq, {
+    missing: `舞台不存在: ${seq}`,
+    ambiguous: `舞台序号不唯一: ${seq}`,
+  });
 }
 
 /** 控制面定位：id 或真名都接受；名字重复时提示改用 id。 */

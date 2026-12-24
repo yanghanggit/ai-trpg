@@ -21,7 +21,7 @@ import {
 import { allocateEntitySeq } from "../../persistence/entity-seq";
 import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { listStageItems } from "../../persistence/items";
-import { listStagesOfWorld, loadStageInWorld } from "../../persistence/stages";
+import { listStagesOfWorld, loadStageInWorldById } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
 import {
   type AnchorChange,
@@ -72,7 +72,7 @@ export async function applyStagePlan(
     if (!world) {
       throw new GameError("invalid_state", `游戏缺少 world: ${gameId}`);
     }
-    const stage = await loadStageInWorld(tx, stageId, world.id);
+    const stage = await loadStageInWorldById(tx, world.id, stageId);
     if (!stage) {
       throw new GameError("not_found", `stage 不存在: ${stageId}`);
     }

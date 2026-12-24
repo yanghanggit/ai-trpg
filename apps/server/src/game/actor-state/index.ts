@@ -9,8 +9,11 @@ export {
   type ActorWithStage,
   allActors,
   defaultPlayerActor,
+  findActorById,
+  findActorByKey,
   findActorByName,
   findActorByRef,
+  findActorBySeq,
   findActorBySignatureSeq,
   stageOfActor,
 } from "./locate";

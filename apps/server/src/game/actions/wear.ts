@@ -85,7 +85,7 @@ export type WearOutcome = {
   affectsAppearance: boolean;
 };
 
-/** 同名只留最早的一行，与 `resolveActorItem` 同口径。 */
+/** 同名只留最早的一行，与 `resolveActorItemByName` 同口径。 */
 export function itemsByNameOf(rows: readonly WearItem[]): Map<string, WearItem> {
   const byName = new Map<string, WearItem>();
   for (const row of rows) {

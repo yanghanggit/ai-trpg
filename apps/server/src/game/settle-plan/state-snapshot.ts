@@ -1,6 +1,6 @@
 import { mentionOf } from "../kernel/addressing";
 import { isAlive, loadStageVisibility, type StageVisibility } from "../lookup";
-import { loadActorWithStage } from "../persistence/actors";
+import { loadActorWithStageById } from "../persistence/actors";
 import { listStageItems } from "../persistence/items";
 import type { Executor, StageRow } from "../persistence/rows";
 
@@ -19,7 +19,7 @@ export async function describeMemoryState(
 ): Promise<string | undefined> {
   let stage = preloaded.stage;
   if (!stage) {
-    const current = await loadActorWithStage(executor, actorId, worldId);
+    const current = await loadActorWithStageById(executor, worldId, actorId);
     if (!current) {
       return undefined;
     }

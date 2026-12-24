@@ -1,6 +1,6 @@
 import type { Stats } from "@ai-trpg/engine/stats";
-import { and, eq } from "drizzle-orm";
-import { actors, stages } from "../../db/schema";
+import { and, eq, isNull, type SQL } from "drizzle-orm";
+import { actorSignatures, actors, stages } from "../../db/schema";
 import { GameError } from "../errors";
 import type { ActorRow, ActorWithStageRow, Executor } from "./rows";
 
@@ -19,60 +19,220 @@ import type { ActorRow, ActorWithStageRow, Executor } from "./rows";
  * 所有函数都接受 `Executor`，在事务里传 `tx` 即可。
  */
 
+function actorWithStageQuery(executor: Executor) {
+  return executor
+    .select({ actor: actors, stage: stages })
+    .from(actors)
+    .innerJoin(stages, eq(actors.stageId, stages.id))
+    .innerJoin(
+      actorSignatures,
+      and(eq(actorSignatures.actorId, actors.id), isNull(actorSignatures.endedAt)),
+    );
+}
+
+async function loadActorWithStageWhere(
+  executor: Executor,
+  worldId: string,
+  condition: SQL,
+): Promise<ActorWithStageRow | undefined> {
+  const [row] = await actorWithStageQuery(executor)
+    .where(and(eq(stages.worldId, worldId), condition))
+    .limit(1);
+  return row;
+}
+
+async function resolveActorWithStageWhere(
+  executor: Executor,
+  worldId: string,
+  condition: SQL,
+  messages: { missing: string; ambiguous: string },
+): Promise<ActorWithStageRow> {
+  const rows = await actorWithStageQuery(executor)
+    .where(and(eq(stages.worldId, worldId), condition))
+    .limit(2);
+  const [row] = rows;
+  if (!row) {
+    throw new GameError("not_found", messages.missing);
+  }
+  if (rows.length > 1) {
+    throw new GameError("invalid_action", messages.ambiguous);
+  }
+  return row;
+}
+
+/** 在本 world 内按 actor id 读 actor 及其舞台；找不到返回 undefined。 */
+export async function loadActorWithStageById(
+  executor: Executor,
+  worldId: string,
+  actorId: string,
+): Promise<ActorWithStageRow | undefined> {
+  return loadActorWithStageWhere(executor, worldId, eq(actors.id, actorId));
+}
+
+/** 在本 world 内按内容 key 读 actor 及其舞台。 */
+export async function loadActorWithStageByKey(
+  executor: Executor,
+  worldId: string,
+  actorKey: string,
+): Promise<ActorWithStageRow | undefined> {
+  return loadActorWithStageWhere(executor, worldId, eq(actors.key, actorKey));
+}
+
+/** 在本 world 内按 actor 实体序号读 actor 及其舞台。 */
+export async function loadActorWithStageBySeq(
+  executor: Executor,
+  worldId: string,
+  actorSeq: number,
+): Promise<ActorWithStageRow | undefined> {
+  return loadActorWithStageWhere(executor, worldId, eq(actors.seq, actorSeq));
+}
+
+/** 在本 world 内按当前签名序号读 actor 及其舞台。 */
+export async function loadActorWithStageBySignatureSeq(
+  executor: Executor,
+  worldId: string,
+  signatureSeq: number,
+): Promise<ActorWithStageRow | undefined> {
+  return loadActorWithStageWhere(executor, worldId, eq(actorSignatures.seq, signatureSeq));
+}
+
+/** 在本 world 内按当前名字读 actor 及其舞台。 */
+export async function loadActorWithStageByName(
+  executor: Executor,
+  worldId: string,
+  name: string,
+): Promise<ActorWithStageRow | undefined> {
+  return loadActorWithStageWhere(executor, worldId, eq(actors.name, name));
+}
+
+/** 在本 world 内按 actor id 定位 actor 及其舞台；必须存在且唯一。 */
+export async function resolveActorByIdInWorld(
+  executor: Executor,
+  worldId: string,
+  actorId: string,
+): Promise<ActorWithStageRow> {
+  return resolveActorWithStageWhere(executor, worldId, eq(actors.id, actorId), {
+    missing: `actor 不存在: ${actorId}`,
+    ambiguous: `actor id 不唯一: ${actorId}`,
+  });
+}
+
+/** 在本 world 内按内容 key 定位 actor 及其舞台；必须存在且唯一。 */
+export async function resolveActorByKeyInWorld(
+  executor: Executor,
+  worldId: string,
+  actorKey: string,
+): Promise<ActorWithStageRow> {
+  return resolveActorWithStageWhere(executor, worldId, eq(actors.key, actorKey), {
+    missing: `actor 不存在: ${actorKey}`,
+    ambiguous: `actor key 不唯一: ${actorKey}`,
+  });
+}
+
+/** 在本 world 内按 actor 实体序号定位；观察者目标用 `resolveActorBySignatureSeqInWorld`。 */
+export async function resolveActorBySeqInWorld(
+  executor: Executor,
+  worldId: string,
+  actorSeq: number,
+): Promise<ActorWithStageRow> {
+  return resolveActorWithStageWhere(executor, worldId, eq(actors.seq, actorSeq), {
+    missing: `actor 不存在: ${actorSeq}`,
+    ambiguous: `actor 序号不唯一: ${actorSeq}`,
+  });
+}
+
+/** 在本 world 内按当前签名序号定位 actor 及其舞台。 */
+export async function resolveActorBySignatureSeqInWorld(
+  executor: Executor,
+  worldId: string,
+  signatureSeq: number,
+): Promise<ActorWithStageRow> {
+  return resolveActorWithStageWhere(executor, worldId, eq(actorSignatures.seq, signatureSeq), {
+    missing: `actor 不存在（签名序号：${signatureSeq}）`,
+    ambiguous: `actor 签名序号不唯一: ${signatureSeq}`,
+  });
+}
+
 /**
  * 在本 world 内按真名定位 actor 及其舞台。
  *
- * 语义与 `actor-state/findActorByName` 一致：名字必须存在且唯一，不退回 id 或目标序号。
- * 控制面入口与「只认真名」的动作共用这一条；actor-facing 目标按签名序号解析。
+ * 名字必须存在且唯一，不退回 id 或目标序号；控制面入口与「只认真名」的动作共用这一条。
  */
 export async function resolveActorByNameInWorld(
   executor: Executor,
   worldId: string,
   name: string,
 ): Promise<ActorWithStageRow> {
-  const rows = await executor
-    .select({ actor: actors, stage: stages })
-    .from(actors)
-    .innerJoin(stages, eq(actors.stageId, stages.id))
-    .where(and(eq(stages.worldId, worldId), eq(actors.name, name)))
-    .limit(2);
-  const [row] = rows;
-  if (!row) {
-    throw new GameError("not_found", `actor 不存在: ${name}`);
-  }
-  if (rows.length > 1) {
-    throw new GameError("invalid_action", `actor 名称不唯一: ${name}`);
-  }
-  return row;
+  return resolveActorWithStageWhere(executor, worldId, eq(actors.name, name), {
+    missing: `actor 不存在: ${name}`,
+    ambiguous: `actor 名称不唯一: ${name}`,
+  });
 }
 
-/** 读一个 actor 及其所在舞台，并限定在该 world 内。 */
-export async function loadActorWithStage(
+function actorInStageQuery(executor: Executor) {
+  return executor
+    .select({ actor: actors })
+    .from(actors)
+    .innerJoin(
+      actorSignatures,
+      and(eq(actorSignatures.actorId, actors.id), isNull(actorSignatures.endedAt)),
+    );
+}
+
+async function loadActorInStageWhere(
   executor: Executor,
-  actorId: string,
-  worldId: string,
-): Promise<ActorWithStageRow | undefined> {
-  const [row] = await executor
-    .select({ actor: actors, stage: stages })
-    .from(actors)
-    .innerJoin(stages, eq(actors.stageId, stages.id))
-    .where(and(eq(actors.id, actorId), eq(stages.worldId, worldId)))
+  stageId: string,
+  condition: SQL,
+): Promise<ActorRow | undefined> {
+  const [row] = await actorInStageQuery(executor)
+    .where(and(eq(actors.stageId, stageId), condition))
     .limit(1);
-  return row;
+  return row?.actor;
 }
 
-/** 按稳定身份读同舞台角色；找不到说明目标已不在该舞台。 */
-export async function loadActorInStage(
+/** 按 id 读同舞台角色；找不到说明目标已不在该舞台。 */
+export async function loadActorInStageById(
   executor: Executor,
   stageId: string,
   actorId: string,
 ): Promise<ActorRow | undefined> {
-  const [row] = await executor
-    .select()
-    .from(actors)
-    .where(and(eq(actors.stageId, stageId), eq(actors.id, actorId)))
-    .limit(1);
-  return row;
+  return loadActorInStageWhere(executor, stageId, eq(actors.id, actorId));
+}
+
+/** 按内容 key 读同舞台角色。 */
+export async function loadActorInStageByKey(
+  executor: Executor,
+  stageId: string,
+  actorKey: string,
+): Promise<ActorRow | undefined> {
+  return loadActorInStageWhere(executor, stageId, eq(actors.key, actorKey));
+}
+
+/** 按 actor 实体序号读同舞台角色。 */
+export async function loadActorInStageBySeq(
+  executor: Executor,
+  stageId: string,
+  actorSeq: number,
+): Promise<ActorRow | undefined> {
+  return loadActorInStageWhere(executor, stageId, eq(actors.seq, actorSeq));
+}
+
+/** 按当前签名序号读同舞台角色。 */
+export async function loadActorInStageBySignatureSeq(
+  executor: Executor,
+  stageId: string,
+  signatureSeq: number,
+): Promise<ActorRow | undefined> {
+  return loadActorInStageWhere(executor, stageId, eq(actorSignatures.seq, signatureSeq));
+}
+
+/** 按名字读同舞台角色。 */
+export async function loadActorInStageByName(
+  executor: Executor,
+  stageId: string,
+  name: string,
+): Promise<ActorRow | undefined> {
+  return loadActorInStageWhere(executor, stageId, eq(actors.name, name));
 }
 
 /** 读一个舞台里的全部 actor（含尸体）。 */

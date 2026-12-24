@@ -11,7 +11,7 @@ import {
 } from "../kernel/addressing";
 import { hasAffixes, staticAffixes } from "../kernel/affixes";
 import type { AffixTriggers, UseAction } from "../kernel/types";
-import { resolveActorItem } from "../lookup";
+import { resolveActorItemByName } from "../lookup";
 import { appendItemObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
@@ -115,7 +115,7 @@ export async function resolveUse(
   action: UseAction,
   targetActor?: ResolvedUse["target"],
 ): Promise<ResolvedUse> {
-  const transferItem = await resolveActorItem(executor, actorRow.actor.id, action.itemName);
+  const transferItem = await resolveActorItemByName(executor, actorRow.actor.id, action.itemName);
   // 在不在槽里不影响：只认那件道具自己的词缀。
   if (!hasAffixes(transferItem, "use")) {
     throw new GameError("invalid_action", `道具没有可用的使用词缀: ${transferItem.name}`);
