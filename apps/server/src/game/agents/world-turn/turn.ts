@@ -45,7 +45,11 @@ export async function runWorldTurn(
     throw new GameError("invalid_state", `world 缺少 memory: ${state.world.name}`);
   }
 
-  const trace = createTurnTrace({ game: state.game, turnKind: "world" });
+  const trace = createTurnTrace({
+    game: state.game,
+    user: state.player.username,
+    turnKind: "world",
+  });
   await traceEvent(trace, {
     event: "turn_start",
     label: state.world.name,

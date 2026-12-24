@@ -14,7 +14,7 @@
 
 入口：`POST /games/{game}/story` 入队一个 `game.story` 作业（202 + 作业行），多轮推理在 worker 里跑；作业结果里是文件路径与轮数/读数，正文在文件里。`agent-game story` 直连数据库，同步跑完并把正文一起打出来。
 
-文件写到 `var/stories/`，目录内容 gitignore；同名不覆盖，追加序号。测试默认写临时目录。
+文件写到 `var/stories/<user>/<gameSlug>/`，目录内容 gitignore；同名不覆盖，追加序号。测试默认写临时目录。
 
 ## 叙事约束
 

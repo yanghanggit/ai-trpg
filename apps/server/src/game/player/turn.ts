@@ -375,7 +375,9 @@ export async function submitPlayerTurn(
     if (!(error instanceof GameError)) {
       throw error;
     }
-    const trace = options.trace ?? createTurnTrace({ game: state.game, turnKind: "player" });
+    const trace =
+      options.trace ??
+      createTurnTrace({ game: state.game, user: state.player.username, turnKind: "player" });
     const result = await settleActorPlan(db, state.game.id, actor.id, null, true, {
       ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
       ...(options.knowledgeRecalls === undefined
@@ -411,7 +413,9 @@ export async function submitPlayerTurn(
           })),
         });
   // 轨迹由调用方开就沿用那一条：推进对账要挂在同一个回合上，不能自成一条孤立记录。
-  const trace = options.trace ?? createTurnTrace({ game: state.game, turnKind: "player" });
+  const trace =
+    options.trace ??
+    createTurnTrace({ game: state.game, user: state.player.username, turnKind: "player" });
   await traceEvent(trace, {
     event: "turn_start",
     label: plan.actions[0]?.kind ?? "empty_plan",

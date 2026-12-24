@@ -600,12 +600,13 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
         { service: new WaitService(), inferenceService: new WaitService() },
       );
 
-      const files = (await readdir(join(dir, game))).filter((file) => file.endsWith(".jsonl"));
+      const gameDir = join(dir, DEVELOPER_USER.username, game);
+      const files = (await readdir(gameDir)).filter((file) => file.endsWith(".jsonl"));
       const events = (
         await Promise.all(
           files.map(async (file) =>
             (
-              await readFile(join(dir, game, file), "utf8")
+              await readFile(join(gameDir, file), "utf8")
             )
               .trim()
               .split("\n")

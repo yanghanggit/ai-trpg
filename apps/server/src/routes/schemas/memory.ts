@@ -36,6 +36,7 @@ export const gameMemorySchema = z
       ownerId: z.string(),
       name: z.string(),
     }),
+    user: z.string(),
     game: z.record(z.string(), z.unknown()),
     memory: z.object({
       id: z.string(),

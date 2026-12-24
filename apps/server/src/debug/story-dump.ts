@@ -1,7 +1,7 @@
 /**
  * 开发期故事总结导出。
  *
- * story agent 本身只读；CLI 在拿到结果后把故事写到 `var/stories/`，
+ * story agent 本身只读；CLI 在拿到结果后把故事写到 `var/stories/<user>/<gameSlug>/`，
  * 便于设计者直接阅读与比较。目录内容被 gitignore。
  */
 
@@ -14,6 +14,7 @@ import { safeFileName, timestampName } from "./prompt-dump";
 export const STORIES_DIR_ENV = "STORIES_DIR";
 
 export type StoryDumpInput = {
+  user: string;
   gameName: string;
   gameSlug: string;
   gameStatus: string;
@@ -77,11 +78,14 @@ export async function dumpStory(
   input: StoryDumpInput,
   options: { root?: string } = {},
 ): Promise<string> {
-  const root = storiesRoot(options.root);
-  await mkdir(root, { recursive: true });
+  const dir = join(
+    storiesRoot(options.root),
+    safeFileName(input.user),
+    safeFileName(input.gameSlug),
+  );
+  await mkdir(dir, { recursive: true });
   const now = input.now ?? new Date();
-  const base = `${timestampName(now)}_${safeFileName(input.gameSlug)}`;
-  const path = join(root, uniqueFile(root, base));
+  const path = join(dir, uniqueFile(dir, timestampName(now)));
   await writeFile(path, storyMarkdown(input), "utf8");
   return path;
 }

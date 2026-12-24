@@ -185,7 +185,7 @@ export function registerInspectCommands(program: Command, ctx: CommandContext): 
       ctx.db(async (db) => {
         const result = await memoryOp(db, input.game, memoryQuery(input));
         const path = await dumpMemory(
-          { game: result.game, memory: result.memory },
+          { user: result.user, game: result.game, memory: result.memory },
           input.out === undefined ? {} : { out: input.out },
         );
         return { owner: result.owner, path, messages: result.messages };

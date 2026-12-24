@@ -18,6 +18,7 @@ import {
 } from "../src/debug/trace";
 
 const GAME = { id: "game-1", slug: "trace-test" };
+const USER = "developer";
 const USAGE = {
   promptTokens: 10,
   completionTokens: 2,
@@ -51,6 +52,7 @@ describe("trace", () => {
     // 先写 b（slug 排序在后），再写 a：文件顺序是 a、b，时间顺序是 b、a。
     const later = createTurnTrace({
       game: { id: "game-b", slug: "trace-order-b" },
+      user: USER,
       turnKind: "player",
       turnId: "turn-late",
       enabled: true,
@@ -65,6 +67,7 @@ describe("trace", () => {
 
     const earlier = createTurnTrace({
       game: { id: "game-a", slug: "trace-order-a" },
+      user: USER,
       turnKind: "player",
       turnId: "turn-earlier",
       enabled: true,
@@ -81,7 +84,7 @@ describe("trace", () => {
 
   it("语料里时间坏掉时不影响读，也不编时间", async () => {
     // 手写一行 `at` 是数字的记录：读侧不校验文件，写侧也不该因为脏数据崩掉。
-    const dirOfGame = join(dir, "trace-dirty");
+    const dirOfGame = join(dir, USER, "trace-dirty");
     await mkdir(dirOfGame, { recursive: true });
     await writeFile(
       join(dirOfGame, "20990101.jsonl"),
@@ -90,6 +93,7 @@ describe("trace", () => {
         at: 1,
         gameId: "game-dirty",
         gameSlug: "trace-dirty",
+        user: USER,
         turnId: "turn-dirty",
         turnKind: "player",
         event: "turn_start",
@@ -106,6 +110,7 @@ describe("trace", () => {
         at: "2099-01-01T00:00:05.000Z",
         gameId: "game-dirty",
         gameSlug: "trace-dirty",
+        user: USER,
         turnId: "turn-dirty",
         turnKind: "player",
         event: "turn_end",
@@ -122,6 +127,7 @@ describe("trace", () => {
   it("写入后能按回合复读、跨回合聚合、取最近事件", async () => {
     const first = createTurnTrace({
       game: GAME,
+      user: USER,
       turnKind: "actor",
       turnId: "turn-1",
       enabled: true,
@@ -178,6 +184,7 @@ describe("trace", () => {
 
     const second = createTurnTrace({
       game: GAME,
+      user: USER,
       turnKind: "player",
       turnId: "turn-2",
       enabled: true,
@@ -258,7 +265,7 @@ describe("trace", () => {
   });
 
   it("保留策略：老文件默认压缩归档，归档后仍可读；--delete 才真删", async () => {
-    const gameDir = join(dir, "trace-gc");
+    const gameDir = join(dir, USER, "trace-gc");
     await mkdir(gameDir, { recursive: true });
     const line = (turnId: string) =>
       `${JSON.stringify({
@@ -266,6 +273,7 @@ describe("trace", () => {
         at: "2025-01-01T00:00:00.000Z",
         gameId: "game-gc",
         gameSlug: "trace-gc",
+        user: USER,
         turnId,
         turnKind: "player",
         event: "turn_start",
@@ -295,8 +303,32 @@ describe("trace", () => {
     expect(await listTurns({ gameSlug: "trace-gc" })).toEqual([]);
   });
 
+  it("不同用户的同名 slug 分目录，按 user/slug 只读其中一局", async () => {
+    const traceOf = (user: string, id: string, turnId: string) =>
+      createTurnTrace({
+        game: { id, slug: "shared-slug" },
+        user,
+        turnKind: "actor",
+        turnId,
+        enabled: true,
+      });
+    const alice = traceOf("alice", "game-alice", "turn-alice");
+    const bob = traceOf("bob", "game-bob", "turn-bob");
+    await traceEvent(alice, { event: "turn_start", label: "a" });
+    await traceEvent(bob, { event: "turn_start", label: "b" });
+
+    const merged = await listTurns({ gameSlug: "shared-slug" });
+    expect(merged.map((turn) => turn.turnId).sort()).toEqual(["turn-alice", "turn-bob"]);
+    const onlyAlice = await listTurns({ gameSlug: "alice/shared-slug" });
+    expect(onlyAlice.map((turn) => turn.turnId)).toEqual(["turn-alice"]);
+
+    const { games } = await listTraceFiles();
+    expect(games.some((game) => game.user === "alice" && game.slug === "shared-slug")).toBe(true);
+    expect(games.some((game) => game.user === "bob" && game.slug === "shared-slug")).toBe(true);
+  });
+
   it("关闭时不落任何文件", async () => {
-    const trace = createTurnTrace({ game: GAME, turnKind: "stage" });
+    const trace = createTurnTrace({ game: GAME, user: USER, turnKind: "stage" });
     expect(trace).toBeUndefined();
     await traceEvent(trace, { event: "turn_start", label: "无" });
   });

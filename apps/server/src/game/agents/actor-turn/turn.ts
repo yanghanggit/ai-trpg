@@ -103,7 +103,13 @@ export async function runAgentTurn(
   }
   const maxRounds = options.maxRounds ?? DEFAULT_ACTOR_MAX_ROUNDS;
 
-  const trace = options.trace ?? createTurnTrace({ game: state.game, turnKind: "actor" });
+  const trace =
+    options.trace ??
+    createTurnTrace({
+      game: state.game,
+      user: state.player.username,
+      turnKind: "actor",
+    });
   await traceEvent(trace, {
     event: "turn_start",
     label: current.actor.name,

@@ -2,7 +2,7 @@
  * 记忆快照导出：把某个 agent 当前的 memory 渲染成一份 Markdown。
  *
  * - 只读数据库里的 memory 投影，不含当前舞台、observation、工具定义与本轮任务提示词。
- * - 默认写到 `<repo>/var/memories/<gameSlug>/`，`MEMORIES_DIR` 可覆盖根目录。
+ * - 默认写到 `<repo>/var/memories/<user>/<gameSlug>/`，`MEMORIES_DIR` 可覆盖根目录。
  * - 自动文件名：`<YYYYMMDD_HHmmss>-v<游戏版本>-<ownerType>-<ownerName>.md`；同一秒重复导出追加序号。
  */
 
@@ -26,6 +26,7 @@ export type MemoryDumpGame = {
 };
 
 export type MemoryDumpInput = {
+  user: string;
   game: MemoryDumpGame;
   memory: AgentMemoryState;
   now?: Date;
@@ -218,7 +219,7 @@ export async function dumpMemory(
   const explicitFile = requested?.endsWith(".md") === true;
   const dir =
     requested === undefined || explicitFile
-      ? join(memoriesRoot(options.root), safeFileName(input.game.slug))
+      ? join(memoriesRoot(options.root), safeFileName(input.user), safeFileName(input.game.slug))
       : resolve(requested);
   const path =
     requested !== undefined && explicitFile

@@ -16,14 +16,14 @@ export default function TracesPage({ data, onOpenGame, onRefresh }: Props) {
       <PageHeader
         crumbs={[{ label: "总览", to: "/" }, { label: "轨迹" }]}
         title="轨迹"
-        hint="var/trace 的只读阅览器：这一屏是局目录，点进去看它的回合，再点一个回合看原始事件。文件不读数据库，也不按 owner 过滤。"
+        hint="var/trace 的只读阅览器：这一屏按 user/game 分目录，点进去看它的回合，再点一个回合看原始事件。文件不读数据库，也不按 owner 过滤。"
         onRefresh={onRefresh}
       />
 
       <section className="panel">
         <h2>
           目录
-          <Hint text="每个局一个文件夹，一天一个 .jsonl（旧的会压成 .gz）。按最近写入排序。" />
+          <Hint text="每个局一个 user/game 文件夹，一天一个 .jsonl（旧的会压成 .gz）。按最近写入排序。" />
         </h2>
         <p className="muted">
           <code>{data.dir ?? "…"}</code>
@@ -45,25 +45,28 @@ export default function TracesPage({ data, onOpenGame, onRefresh }: Props) {
               </tr>
             </thead>
             <tbody>
-              {data.games.map((game) => (
-                <tr key={game.slug}>
-                  <td>
-                    <code>{game.slug}</code>
-                  </td>
-                  <td>{formatNumber(game.files.length)}</td>
-                  <td>{formatBytes(game.bytes)}</td>
-                  <td>{formatAt(game.lastAt)}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="button button--ghost"
-                      onClick={() => onOpenGame(game.slug)}
-                    >
-                      回合
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {data.games.map((game) => {
+                const ref = `${game.user}/${game.slug}`;
+                return (
+                  <tr key={ref}>
+                    <td>
+                      <code>{ref}</code>
+                    </td>
+                    <td>{formatNumber(game.files.length)}</td>
+                    <td>{formatBytes(game.bytes)}</td>
+                    <td>{formatAt(game.lastAt)}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="button button--ghost"
+                        onClick={() => onOpenGame(ref)}
+                      >
+                        回合
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

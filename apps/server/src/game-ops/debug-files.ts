@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import { gamePlayers, games, users } from "../db/schema";
+import { safeFileName } from "../debug/prompt-dump";
 import { listSnapshots, snapshotsRoot } from "../debug/snapshot";
 import { dumpStory, storiesRoot } from "../debug/story-dump";
 import { runStory } from "../game";
@@ -44,10 +45,12 @@ export async function storyOp(
   gameRef: string,
   services: LlmServices,
 ): Promise<StoryResult & { path: string }> {
+  const scope = await debugFileScope(db, gameRef);
   const result = await runStory(db, gameRef, services.service);
   const path = await dumpStory({
+    user: scope.username,
     gameName: result.gameName,
-    gameSlug: result.gameSlug,
+    gameSlug: scope.slug,
     gameStatus: result.gameStatus,
     contentVersion: result.contentVersion,
     version: result.version,
@@ -159,17 +162,12 @@ export type StoryEntry = {
   path: string;
 };
 
-const STORY_SLUG = /^- slug:\s*(.+)$/m;
 const STORY_TITLE = /^#\s*(.+)$/m;
 const STORY_TIME = /^- 生成时间:\s*(.+)$/m;
 const STORY_VERSION = /^- 游戏版本:\s*(\d+)$/m;
 const STORY_ROUNDS = /^- agent 轮数:\s*(\d+)$/m;
 
-function storyMeta(name: string, path: string, text: string, mtime: Date): StoryEntry | null {
-  const slug = STORY_SLUG.exec(text)?.[1]?.trim();
-  if (slug === undefined) {
-    return null;
-  }
+function storyMeta(name: string, path: string, text: string, mtime: Date): StoryEntry {
   const version = STORY_VERSION.exec(text)?.[1];
   const rounds = STORY_ROUNDS.exec(text)?.[1];
   return {
@@ -182,13 +180,13 @@ function storyMeta(name: string, path: string, text: string, mtime: Date): Story
   };
 }
 
-/** 这一局的故事文件：目录是平的，靠文件头里的 slug 认领。 */
+/** 这一局的故事文件：按局目录归属。 */
 export async function listStoriesOp(
   db: Database,
   gameRef: string,
 ): Promise<{ dir: string; stories: StoryEntry[] }> {
   const scope = await debugFileScope(db, gameRef);
-  const dir = storiesRoot();
+  const dir = join(storiesRoot(), safeFileName(scope.username), safeFileName(scope.slug));
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
   const stories: StoryEntry[] = [];
 
@@ -199,10 +197,7 @@ export async function listStoriesOp(
     const path = join(dir, entry.name);
     try {
       const text = await readFile(path, "utf8");
-      const meta = storyMeta(entry.name, path, text, new Date());
-      if (meta !== null && STORY_SLUG.exec(text)?.[1]?.trim() === scope.slug) {
-        stories.push(meta);
-      }
+      stories.push(storyMeta(entry.name, path, text, new Date()));
     } catch {
       // 坏文件不阻塞清单
     }

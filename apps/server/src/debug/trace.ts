@@ -8,7 +8,7 @@
  * 三层各自一个所有者，互不替代：L0 状态在数据库（角色此刻知道什么），
  * 这里只记 L1 轨迹（这一轮发生了什么），L2 进程日志是 pino（启动、5xx、未捕获异常）。
  *
- * 目录：<repoRoot>/var/trace/<gameSlug>/<YYYYMMDD>.jsonl，可用 `TRACE_DIR` 覆盖。
+ * 目录：<repoRoot>/var/trace/<user>/<gameSlug>/<YYYYMMDD>.jsonl，可用 `TRACE_DIR` 覆盖。
  * 落盘是尽力而为：写不进去只告警一次，不回滚游戏。
  */
 
@@ -32,7 +32,7 @@ import { varRoot } from "./paths";
 
 export const TRACE_VERSION = 1;
 export const ENV_TRACE_SWITCH = "TRACE_ENABLED";
-export const ENV_TRACE_DIR = "TRACE_DIR";
+export const TRACE_DIR_ENV = "TRACE_DIR";
 
 const FALSE_VALUES = new Set(["0", "false", "no", "off"]);
 
@@ -40,6 +40,7 @@ const FALSE_VALUES = new Set(["0", "false", "no", "off"]);
 export type TraceContext = {
   gameId: string;
   gameSlug: string;
+  user: string;
   turnId: string;
   turnKind: TraceTurnKind;
 };
@@ -61,6 +62,7 @@ export type TraceLine = {
   at: string;
   gameId: string;
   gameSlug: string;
+  user: string;
   turnId: string;
   turnKind: TraceTurnKind;
 } & TraceEvent;
@@ -214,13 +216,14 @@ export function traceEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
 
 /** 轨迹根目录：固定落在仓库根，不依赖进程 cwd。 */
 export function traceRoot(env: NodeJS.ProcessEnv = process.env): string {
-  const override = env[ENV_TRACE_DIR]?.trim();
+  const override = env[TRACE_DIR_ENV]?.trim();
   return override && override.length > 0 ? resolve(override) : join(varRoot(), "trace");
 }
 
 /** 开一条回合轨迹；`enabled` 仅供需要强制开关的调用方与测试使用。 */
 export function createTurnTrace(input: {
   game: { id: string; slug: string };
+  user: string;
   turnKind: TraceTurnKind;
   turnId?: string;
   enabled?: boolean;
@@ -231,6 +234,7 @@ export function createTurnTrace(input: {
   return {
     gameId: input.game.id,
     gameSlug: input.game.slug,
+    user: input.user,
     turnId: input.turnId ?? randomUUID(),
     turnKind: input.turnKind,
   };
@@ -245,9 +249,14 @@ function dayStamp(now: Date): string {
   return `${text.slice(0, 4)}${text.slice(5, 7)}${text.slice(8, 10)}`;
 }
 
+function safeDir(value: string): string {
+  return value.replace(UNSAFE_PATH, "_");
+}
+
 function traceFile(trace: TraceContext, now: Date): string {
-  const slug = trace.gameSlug.replace(UNSAFE_PATH, "_") || trace.gameId.slice(0, 8);
-  return join(traceRoot(), slug, `${dayStamp(now)}.jsonl`);
+  const user = safeDir(trace.user) || "unknown";
+  const slug = safeDir(trace.gameSlug) || trace.gameId.slice(0, 8);
+  return join(traceRoot(), user, slug, `${dayStamp(now)}.jsonl`);
 }
 
 /**
@@ -364,6 +373,8 @@ export type TraceFileEntry = {
 
 /** 一个局目录：它有什么文件、占多大、最近写过没有。 */
 export type TraceGameEntry = {
+  /** 归属目录名（用户名已做非法字符替换）。 */
+  user: string;
   /** 目录名：写盘时 slug 已做非法字符替换，所以它就是落盘的标识。 */
   slug: string;
   files: TraceFileEntry[];
@@ -383,9 +394,8 @@ export async function listTraceFiles(
 ): Promise<{ dir: string; games: TraceGameEntry[] }> {
   const root = traceRoot(env);
   const games: TraceGameEntry[] = [];
-  for (const slug of await listDir(root)) {
-    const dir = join(root, slug);
-    const names = (await listDir(dir))
+  for (const game of await listGameDirs(root)) {
+    const names = (await listDir(game.dir))
       .filter((name) => traceDayOf(name) !== undefined)
       .sort(compareTraceFiles);
     if (names.length === 0) {
@@ -395,7 +405,7 @@ export async function listTraceFiles(
     let bytes = 0;
     let lastAt: string | null = null;
     for (const name of names) {
-      const info = await stat(join(dir, name)).catch(() => undefined);
+      const info = await stat(join(game.dir, name)).catch(() => undefined);
       const day = traceDayOf(name);
       if (info === undefined || day === undefined || !info.isFile()) {
         continue;
@@ -408,7 +418,7 @@ export async function listTraceFiles(
       }
     }
     if (files.length > 0) {
-      games.push({ slug, files, bytes, lastAt });
+      games.push({ user: game.user, slug: game.slug, files, bytes, lastAt });
     }
   }
   // 最近写过的局排前面：阅览器默认打开的就是它。
@@ -416,13 +426,36 @@ export async function listTraceFiles(
   return { dir: root, games };
 }
 
+/** 目录里的局：`<user>/<gameSlug>`；`gameSlug` 可带 `user/` 前缀消歧。 */
+async function listGameDirs(
+  root: string,
+  gameRef?: string,
+): Promise<{ user: string; slug: string; dir: string }[]> {
+  const trimmed = gameRef?.trim();
+  const slash = trimmed === undefined ? -1 : trimmed.indexOf("/");
+  const wantedUser =
+    trimmed !== undefined && slash > 0 ? safeDir(trimmed.slice(0, slash)) : undefined;
+  const wantedSlug =
+    trimmed === undefined || trimmed.length === 0
+      ? undefined
+      : safeDir(slash > 0 ? trimmed.slice(slash + 1) : trimmed);
+  const users = wantedUser === undefined ? await listDir(root) : [wantedUser];
+  const games: { user: string; slug: string; dir: string }[] = [];
+  for (const user of users) {
+    const userDir = join(root, user);
+    const slugs = wantedSlug === undefined ? await listDir(userDir) : [wantedSlug];
+    for (const slug of slugs) {
+      games.push({ user, slug, dir: join(userDir, slug) });
+    }
+  }
+  return games;
+}
+
 async function traceFiles(query: TraceQuery): Promise<string[]> {
   const root = traceRoot();
-  const games = query.gameSlug ? [query.gameSlug.replace(UNSAFE_PATH, "_")] : await listDir(root);
   const files: string[] = [];
-  for (const game of games) {
-    const dir = join(root, game);
-    const names = (await listDir(dir))
+  for (const game of await listGameDirs(root, query.gameSlug)) {
+    const names = (await listDir(game.dir))
       .filter((name) => traceDayOf(name) !== undefined)
       .sort(compareTraceFiles);
     for (const name of names) {
@@ -430,7 +463,7 @@ async function traceFiles(query: TraceQuery): Promise<string[]> {
       if (day === undefined || (query.since !== undefined && day < query.since)) {
         continue;
       }
-      files.push(join(dir, name));
+      files.push(join(game.dir, name));
     }
   }
   return files;
@@ -646,12 +679,10 @@ export async function gcTrace(
 ): Promise<TraceGcResult> {
   const root = traceRoot();
   const result: TraceGcResult = { compressed: [], deleted: [], skipped: [] };
-  const games = options.gameSlug
-    ? [options.gameSlug.replace(UNSAFE_PATH, "_")]
-    : await listDir(root);
+  const games = await listGameDirs(root, options.gameSlug);
 
   for (const game of games) {
-    const dir = join(root, game);
+    const dir = game.dir;
     const names = await listDir(dir);
     for (const name of names) {
       const day = traceDayOf(name);
@@ -678,6 +709,10 @@ export async function gcTrace(
     }
     if (!options.dryRun && (await listDir(dir)).length === 0) {
       await rm(dir, { recursive: true, force: true });
+      const userDir = dirname(dir);
+      if ((await listDir(userDir)).length === 0) {
+        await rm(userDir, { recursive: true, force: true });
+      }
     }
   }
   return result;

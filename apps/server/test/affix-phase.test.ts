@@ -18,6 +18,7 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 const trace: TraceContext = {
   gameId: "00000000-0000-4000-8000-000000000000",
   gameSlug: "affix-phase-test",
+  user: "developer",
   turnId: "22222222-2222-4222-8222-222222222222",
   turnKind: "actor",
 };

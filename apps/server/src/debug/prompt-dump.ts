@@ -20,8 +20,8 @@ export const MANIFEST_FILE = "manifest.json";
 const SAFE_FILENAME_PATTERN = /[^0-9A-Za-z_.\-\u4e00-\u9fff]/g;
 
 export type PromptDumpInput = {
-  /** 哪一局建的：写进 manifest，目录名里放不下（世界名与版本都可能是多局共用的）。 */
-  game: { slug: string };
+  /** 哪一局建的：目录按它归档，manifest 里也留一份 slug。 */
+  game: { user: string; slug: string };
   /** 世界名做文件名（与 actor / stage 一致）；内容版本进容器目录名。 */
   world: { name: string; contentVersion: string };
   worldPrompt: string;
@@ -98,12 +98,17 @@ export async function dumpSystemPrompts(
   }
 
   try {
-    const root = promptsRoot(options.root);
+    const dirRoot = join(
+      promptsRoot(options.root),
+      safeFileName(input.game.user),
+      safeFileName(input.game.slug),
+    );
+    await mkdir(dirRoot, { recursive: true });
     const container = uniqueContainer(
-      root,
+      dirRoot,
       `${timestampName(options.now)}_${safeFileName(input.world.name)}_${safeFileName(input.world.contentVersion)}`,
     );
-    const dir = join(root, container);
+    const dir = join(dirRoot, container);
     await mkdir(join(dir, "actors"), { recursive: true });
     await mkdir(join(dir, "stages"), { recursive: true });
     await mkdir(join(dir, "functions"), { recursive: true });
@@ -135,7 +140,6 @@ export async function dumpSystemPrompts(
       await write("actor", actor.name, `actors/${safeFileName(actor.name)}.md`, actor.prompt);
     }
 
-    // 目录名只有时间、世界名与版本，认不出是哪一局建的；manifest 补上这一层。
     const manifest: PromptDumpManifest = {
       game: { slug: input.game.slug },
       world: { name: input.world.name, contentVersion: input.world.contentVersion },

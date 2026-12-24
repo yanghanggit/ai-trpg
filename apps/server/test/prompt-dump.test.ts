@@ -13,7 +13,7 @@ import {
 } from "../src/debug/prompt-dump";
 
 const input = {
-  game: { slug: "clock-e2e" },
+  game: { user: "developer", slug: "clock-e2e" },
   world: { name: "枯钟修道院", contentVersion: "test.v1" },
   worldPrompt: "WORLD PROMPT",
   functionPromptDumps: [{ name: "affixes", prompt: "FUNCTION PROMPT" }],
@@ -37,7 +37,7 @@ describe("prompt dump", () => {
     process.env[PROMPTS_DIR_ENV] = root;
     const dir = await dumpSystemPrompts(input, { now: new Date("2026-10-23T12:34:56") });
 
-    expect(dir).toBe(join(root, "20261023_123456_枯钟修道院_test.v1"));
+    expect(dir).toBe(join(root, "developer", "clock-e2e", "20261023_123456_枯钟修道院_test.v1"));
     expect(await readFile(join(dir as string, "枯钟修道院.md"), "utf8")).toContain("WORLD PROMPT");
     expect(existsSync(join(dir as string, "world.md"))).toBe(false);
     expect(existsSync(join(dir as string, "world-agent.md"))).toBe(false);

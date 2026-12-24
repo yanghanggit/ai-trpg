@@ -1028,8 +1028,8 @@ export function createGameRoutes(
           tags: ["games"],
           summary: "列出这一局建局时导出的 system prompt（磁盘上的目录，不是库里的行）",
           description:
-            "一次建局导出一次，放在 `var/prompts/<时间>_<世界名>_<内容版本>/`；" +
-            "容器里的 `manifest.json` 记着是哪一局建的，这里按它认领。新的在前。",
+            "一次建局导出一次，放在 `var/prompts/<user>/<game>/<时间>_<世界名>_<内容版本>/`；" +
+            "新局按目录归属，manifest 再记一份 slug。新的在前。",
           params: gameParams,
           response: {
             200: z.object({ dir: z.string(), bundles: z.array(promptBundleEntrySchema) }),

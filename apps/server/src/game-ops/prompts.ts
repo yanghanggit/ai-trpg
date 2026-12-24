@@ -4,8 +4,8 @@
  * 这一份产物是「这一局建成时，模型实际拿到的系统提示词原文」：world 一份、各职能一份、
  * 各舞台一份、各角色一份。它不随回合变，也不进数据库——所以这里只读文件。
  *
- * 认领靠容器里的 `manifest.json`：目录名只有时间、世界名与内容版本，同剧本的多个局
- * 会长得一模一样；写文件的人把 slug 记进 manifest，读的人按它挑。
+ * 目录按 `<user>/<gameSlug>` 归属，容器名带时间、世界名与内容版本；
+ * `manifest.json` 再记一份 slug，读的人只在该局目录下取。
  */
 
 import { readdir, readFile } from "node:fs/promises";
@@ -16,9 +16,10 @@ import {
   type PromptDumpFile,
   type PromptDumpManifest,
   promptsRoot,
+  safeFileName,
 } from "../debug/prompt-dump";
 import { GameError } from "../game/errors";
-import { findGame } from "../game/persistence/games";
+import { debugFileScope } from "./debug-files";
 
 export type PromptBundleEntry = {
   /** 容器目录名，也是这一份的地址。 */
@@ -69,12 +70,8 @@ export async function listPromptBundlesOp(
   db: Database,
   gameRef: string,
 ): Promise<{ dir: string; bundles: PromptBundleEntry[] }> {
-  const game = await findGame(db, gameRef);
-  if (!game) {
-    throw new GameError("not_found", `游戏不存在: ${gameRef}`);
-  }
-
-  const dir = promptsRoot();
+  const scope = await debugFileScope(db, gameRef);
+  const dir = join(promptsRoot(), safeFileName(scope.username), safeFileName(scope.slug));
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
   const bundles: PromptBundleEntry[] = [];
 
@@ -84,7 +81,7 @@ export async function listPromptBundlesOp(
     }
     const path = join(dir, entry.name);
     const manifest = await readManifest(path);
-    if (manifest === null || manifest.game.slug !== game.slug) {
+    if (manifest === null || manifest.game.slug !== scope.slug) {
       continue;
     }
     bundles.push({

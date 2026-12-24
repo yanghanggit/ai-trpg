@@ -14,6 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import { varRoot } from "./paths";
 
+export const SNAPSHOTS_DIR_ENV = "SNAPSHOTS_DIR";
 export const SNAPSHOT_SCHEMA_VERSION = 1;
 
 export type JsonPrimitive = string | number | boolean | null;
@@ -136,8 +137,8 @@ export function snapshotsRoot(root?: string): string {
   if (root !== undefined) {
     return resolve(root);
   }
-  if (process.env.SNAPSHOTS_DIR) {
-    return resolve(process.env.SNAPSHOTS_DIR);
+  if (process.env[SNAPSHOTS_DIR_ENV]) {
+    return resolve(process.env[SNAPSHOTS_DIR_ENV]);
   }
   return join(varRoot(), "snapshots");
 }

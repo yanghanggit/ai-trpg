@@ -83,6 +83,8 @@ const actorMemory: AgentMemoryState = {
   ],
 };
 
+const USER = "developer";
+
 const game = {
   id: "game-1",
   name: "探针认知局",
@@ -95,7 +97,7 @@ const game = {
 describe("memory dump render", () => {
   it("renders a stable, AI-readable memory document", () => {
     const now = new Date("2026-11-03T12:34:56");
-    const text = renderMemoryMarkdown({ game, memory: actorMemory, now });
+    const text = renderMemoryMarkdown({ user: USER, game, memory: actorMemory, now });
 
     expect(text).toContain("# 记忆快照 · 奥德里克");
     expect(text).toContain("- slug: probe-recognition");
@@ -116,7 +118,7 @@ describe("memory dump render", () => {
   });
 
   it("keeps fenced content and metadata intact", () => {
-    const text = renderMemoryMarkdown({ game, memory: actorMemory });
+    const text = renderMemoryMarkdown({ user: USER, game, memory: actorMemory });
 
     // 原文里有三个反引号，围栏必须更长。
     expect(text).toContain("````text\n# 奥德里克");
@@ -151,26 +153,26 @@ describe("memory dump file", () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  it("writes into <root>/<gameSlug>/ and avoids overwriting", async () => {
+  it("writes into <root>/<user>/<gameSlug>/ and avoids overwriting", async () => {
     const now = new Date("2026-11-03T12:34:56");
-    const first = await dumpMemory({ game, memory: actorMemory, now }, { root });
-    const second = await dumpMemory({ game, memory: actorMemory, now }, { root });
+    const first = await dumpMemory({ user: USER, game, memory: actorMemory, now }, { root });
+    const second = await dumpMemory({ user: USER, game, memory: actorMemory, now }, { root });
 
-    expect(first).toBe(join(root, game.slug, "20261103_123456-v2-actor-奥德里克.md"));
-    expect(second).toBe(join(root, game.slug, "20261103_123456-v2-actor-奥德里克_2.md"));
+    expect(first).toBe(join(root, USER, game.slug, "20261103_123456-v2-actor-奥德里克.md"));
+    expect(second).toBe(join(root, USER, game.slug, "20261103_123456-v2-actor-奥德里克_2.md"));
     expect(await readFile(first, "utf8")).toContain("# 记忆快照 · 奥德里克");
   });
 
   it("writes to an explicit .md path and treats other paths as directories", async () => {
     const explicit = await dumpMemory(
-      { game, memory: actorMemory, now: new Date("2026-11-03T12:34:57") },
+      { user: USER, game, memory: actorMemory, now: new Date("2026-11-03T12:34:57") },
       { root, out: join(root, "custom", "memory.md") },
     );
     expect(explicit).toBe(join(root, "custom", "memory.md"));
     expect(await readFile(explicit, "utf8")).toContain("- 局: 探针认知局");
 
     const directory = await dumpMemory(
-      { game, memory: actorMemory, now: new Date("2026-11-03T12:34:58") },
+      { user: USER, game, memory: actorMemory, now: new Date("2026-11-03T12:34:58") },
       { root, out: join(root, "by-hand") },
     );
     expect(directory).toBe(join(root, "by-hand", "20261103_123458-v2-actor-奥德里克.md"));
@@ -179,8 +181,8 @@ describe("memory dump file", () => {
   it("uses MEMORIES_DIR when no root is given", async () => {
     process.env[MEMORIES_DIR_ENV] = root;
     expect(memoriesRoot()).toBe(root);
-    const path = await dumpMemory({ game, memory: actorMemory });
-    expect(path.startsWith(join(root, game.slug))).toBe(true);
+    const path = await dumpMemory({ user: USER, game, memory: actorMemory });
+    expect(path.startsWith(join(root, USER, game.slug))).toBe(true);
   });
 });
 
@@ -219,7 +221,7 @@ describe.skipIf(!testDatabaseUrl)("memory dump from database", () => {
     expect(memory).toBeDefined();
 
     const path = await dumpMemory(
-      { game: before.game, memory: memory as AgentMemoryState },
+      { user: DEVELOPER_USER.username, game: before.game, memory: memory as AgentMemoryState },
       { root },
     );
     const text = await readFile(path, "utf8");

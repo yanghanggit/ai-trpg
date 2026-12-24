@@ -40,10 +40,10 @@ JSON 字段统一 camelCase，含嵌套对象、路径参数与查询参数；�
 
 仓库根只放三类东西：工作区（`apps` / `packages` / `scripts` / `docs`）、工作区配置与说明文件、运行期产物根。
 
-- `var/`：本机旁路产物，按类型分一级子目录（轨迹、记忆、prompt、快照、故事、截图、手工 e2e）。全部 gitignore，只保留 `var/.gitkeep`。
+- `var/`：本机旁路产物，按类型分一级子目录（轨迹、记忆、prompt、快照、故事、截图）；按局的再按 `<user>/<gameSlug>/` 归档。全部 gitignore，只保留 `var/.gitkeep`。
 - `images/`：可被业务消费的生成资产库；它是运行时数据，不是调试输出。
 
-两个根的分界只有一条：**`var/` 可丢，`images/` 需留**。前者删了不损失任何业务，`pnpm clean:dev` 可以整目录清空；后者的路径进了 `/images/*` 契约、带 `.meta`、被页面直接引用。
+两个根的分界只有一条：**`var/` 可丢，`images/` 需留**。前者删了不损失任何业务，`pnpm clean:dev` 只清它；后者的路径进了 `/images/*` 契约、带 `.meta`、被页面直接引用。`apps/embedding/.cache` 是模型缓存，同样不在清理范围。
 
 `var/` 用 FHS 的 `/var` 语义（运行期写入、不属于源码、随时可清），而不是按内容命名：这些子目录没有比「运行期可变文件」更紧的共同点，叫 `logs` 或 `exports` 都会对其中一半撒谎。
 

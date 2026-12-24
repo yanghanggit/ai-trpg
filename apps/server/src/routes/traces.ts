@@ -39,6 +39,7 @@ const traceFileSchema = z.object({
 });
 
 const traceGameSchema = z.object({
+  user: z.string(),
   slug: z.string(),
   files: z.array(traceFileSchema),
   bytes: z.number(),

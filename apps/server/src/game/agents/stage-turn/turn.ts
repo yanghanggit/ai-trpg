@@ -47,7 +47,11 @@ export async function runStageTurn(
     memory = (await loadAgentMemory(db, state.game.id, "stage", stage.id)) ?? memory;
   }
 
-  const trace = createTurnTrace({ game: state.game, turnKind: "stage" });
+  const trace = createTurnTrace({
+    game: state.game,
+    user: state.player.username,
+    turnKind: "stage",
+  });
   await traceEvent(trace, {
     event: "turn_start",
     label: stage.name,

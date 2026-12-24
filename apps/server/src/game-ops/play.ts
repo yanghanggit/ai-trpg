@@ -376,7 +376,11 @@ export async function submitPlayerAction(
   // 期望次序要在回合之前读：推进之后账已经变了，事后再读就不是这一刻的判断。
   const order = await readActionOrder(db, state.game.id);
   const claims = claimAdvances(state.game.id, [actor]);
-  const trace = createTurnTrace({ game: state.game, turnKind: "player" });
+  const trace = createTurnTrace({
+    game: state.game,
+    user: state.player.username,
+    turnKind: "player",
+  });
   const auditSince = nameAuditSince();
   try {
     const result = await submitPlayerTurn(db, gameRef, actorRef, turn, {
@@ -701,7 +705,7 @@ export async function advanceAgentTurns(
     for (const name of names) {
       const order = await readActionOrder(db, game.id);
       // 轨迹由这里开、交给回合：推进对账要挂在同一个回合上，而不是自成一条孤立记录。
-      const trace = createTurnTrace({ game, turnKind: "actor" });
+      const trace = createTurnTrace({ game, user: state.player.username, turnKind: "actor" });
       const auditSince = nameAuditSince();
       try {
         const result = await runAgentTurn(db, gameRef, name, services.service, {
@@ -812,7 +816,11 @@ export async function passTurn(
     const counted = await recordPassTurnInOrder(db, state.game.id, actor);
     // 空回合也过去了：状态效果按时长结算；死亡 actor 由 tick 自己跳过。
     // 结算与可能要跑的外观重算共用一个回合轨迹。
-    const trace = createTurnTrace({ game: state.game, turnKind: "actor" });
+    const trace = createTurnTrace({
+      game: state.game,
+      user: state.player.username,
+      turnKind: "actor",
+    });
     const settled = await settleAfterCommit(db, state.game.id, {
       actorId: actor.id,
       services: options,
@@ -942,7 +950,11 @@ export async function advanceWorldPlaceholder(
     throw new GameError("invalid_state", "活人还没走完，不能推 world 回合");
   }
 
-  const trace = createTurnTrace({ game: state.game, turnKind: "world" });
+  const trace = createTurnTrace({
+    game: state.game,
+    user: state.player.username,
+    turnKind: "world",
+  });
   await traceEvent(trace, {
     event: "turn_start",
     label: state.world.name,

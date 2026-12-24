@@ -41,6 +41,7 @@ export type MemoryQuery = MemoryOwnerQuery;
 /** 一份记忆的读回：owner 是谁、局是什么、消息有哪些。 */
 export type MemoryOpResult = {
   owner: ReturnType<typeof resolveMemoryOwner>;
+  user: string;
   game: GameState["game"];
   memory: AgentMemoryState;
   messages: number;
@@ -64,6 +65,7 @@ export async function memoryOp(
   }
   return {
     owner,
+    user: state.player.username,
     game: state.game,
     memory,
     messages: memory.messages.length,

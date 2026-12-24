@@ -206,7 +206,11 @@ export async function refreshAppearanceForStageEffects(
   if (targets.length === 0) {
     return;
   }
-  const trace = createTurnTrace({ game: result.state.game, turnKind: "stage" });
+  const trace = createTurnTrace({
+    game: result.state.game,
+    user: result.state.player.username,
+    turnKind: "stage",
+  });
   for (const target of targets) {
     try {
       await updateAppearance(db, result.state.game.slug, target.actorName, {

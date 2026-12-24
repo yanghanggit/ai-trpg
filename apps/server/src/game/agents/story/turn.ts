@@ -40,7 +40,11 @@ export async function runStory(
   let eventsRead = false;
   let story: string | null = null;
 
-  const trace = createTurnTrace({ game: state.game, turnKind: "story" });
+  const trace = createTurnTrace({
+    game: state.game,
+    user: state.player.username,
+    turnKind: "story",
+  });
   await traceEvent(trace, {
     event: "turn_start",
     label: "story",

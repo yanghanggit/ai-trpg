@@ -11,7 +11,7 @@ type Props = { data: TraceTurnsData } & TraceTurnsHandlers;
  * 文件列表只作背景（这个局由哪几个 .jsonl 组成），主体是回合表：找「那一回合」。
  */
 export default function TraceTurnsPage({ data, onOpenTurn, onRefresh }: Props) {
-  const selected = data.games?.find((game) => game.slug === data.slug);
+  const selected = data.games?.find((game) => `${game.user}/${game.slug}` === data.slug);
 
   return (
     <main className="admin">

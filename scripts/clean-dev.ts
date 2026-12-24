@@ -1,12 +1,12 @@
 /**
- * 清理开发期临时产物：var/ 下的各类留痕与渲染结果，以及 images 与本地缓存。
+ * 清理开发期临时产物：只清 `var/` 下的各类留痕与渲染结果。
  *
- * 这些目录只存可重新生成的输出，都被 gitignore 忽略。脚本默认只预览，加 --yes 才真的删；
- * 根目录的 .gitkeep 占位保留。
+ * `images/` 是可消费资产、`apps/embedding/.cache` 是模型缓存，都不在清理范围内。
+ * 脚本默认只预览，加 --yes 才真的删；根目录的 `.gitkeep` 占位保留。
  *
  *   pnpm clean:dev                  # 预览将删除的内容
  *   pnpm clean:dev --yes            # 真的删
- *   pnpm clean:dev --only var       # 只清 var/ 下的全部内容
+ *   pnpm clean:dev --only var       # 清 var/ 下的全部类别
  *   pnpm clean:dev --only prompts   # 只清某一类
  *   pnpm clean:dev --list           # 只列出可清目录
  */
@@ -29,18 +29,9 @@ const VAR_TARGETS: readonly Target[] = [
   { name: "snapshots", path: "var/snapshots", description: "按局归档的快照" },
   { name: "stories", path: "var/stories", description: "故事总结" },
   { name: "screenshots", path: "var/screenshots", description: "页面截图" },
-  { name: "e2e", path: "var/e2e", description: "手工 e2e 留痕" },
 ];
 
-const TARGETS: readonly Target[] = [
-  ...VAR_TARGETS,
-  { name: "images", path: "images", description: "生成的图片资产" },
-  {
-    name: "cache",
-    path: "apps/embedding/.cache",
-    description: "Transformers.js 模型缓存（删除后需重新放好模型文件）",
-  },
-];
+const TARGETS: readonly Target[] = [...VAR_TARGETS];
 
 /** `--only var` 展开为 var/ 下的全部类别。 */
 const VAR_GROUP = "var";

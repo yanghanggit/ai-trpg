@@ -17,6 +17,7 @@ describe("story dump", () => {
   it("writes a timestamped markdown story with metadata and avoids overwriting", async () => {
     root = await mkdtemp(join(tmpdir(), "ai-trpg-stories-"));
     const input = {
+      user: "developer",
       gameName: "主角死亡故事 E2E",
       gameSlug: "player-death-story-e2e",
       gameStatus: "completed",
@@ -30,7 +31,7 @@ describe("story dump", () => {
     };
 
     const path = await dumpStory(input, { root });
-    expect(path).toContain("20260102_030405_player-death-story-e2e.md");
+    expect(path).toContain(join("developer", "player-death-story-e2e", "20260102_030405.md"));
     const content = await readFile(path, "utf8");
     expect(content).toContain("# 主角死亡故事 E2E · 故事总结");
     expect(content).toContain("- slug: player-death-story-e2e");

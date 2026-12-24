@@ -138,12 +138,13 @@ export function registerInspectCommands(program: Command): void {
         query: { owner: ownerType, name },
       })) as {
         owner: unknown;
+        user: string;
         game: MemoryDumpGame;
         memory: AgentMemoryState;
         messages: number;
       };
       const path = await dumpMemory(
-        { game: result.game, memory: result.memory },
+        { user: result.user, game: result.game, memory: result.memory },
         input.out === undefined ? {} : { out: input.out },
       );
       return { owner: result.owner, path, messages: result.messages };

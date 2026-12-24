@@ -93,7 +93,7 @@ export async function createGame(
   });
 
   await dumpSystemPrompts({
-    game: { slug },
+    game: { user: input.username, slug },
     world: { name: world.worldName, contentVersion: world.contentVersion },
     worldPrompt,
     functionPromptDumps: buildFunctionPromptDumps(world),
