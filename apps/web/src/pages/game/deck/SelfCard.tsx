@@ -1,9 +1,9 @@
 import { CardFoot, type WornSlot } from "./CardFoot";
 
 /**
- * 玩家那张卡的卡面：和道具卡同一套骨架，类别写「主角」。
+ * 自己那张卡的卡面：和道具卡同一套骨架，类别写「主角」。
  */
-export function PlayerCardFace({
+export function SelfCardFace({
   name,
   worn,
   effects,

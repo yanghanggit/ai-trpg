@@ -12,8 +12,8 @@ import type { MenuChoice } from "./MenuDialog";
  * 浮窗是栈：牌库里点一件东西，道具浮窗压在牌库上，关掉这一层退回去。
  */
 export type Sheet =
-  // 玩家这一份角色详情：从画布上自己那张卡打开，没有第二层入口，所以不带来源。
-  | { kind: "player" }
+  // 自己这一份角色详情：从画布上自己那张卡打开，没有第二层入口，所以不带来源。
+  | { kind: "self" }
   | { kind: "names" }
   | { kind: "saves" }
   | { kind: "act" }
@@ -84,7 +84,7 @@ export function openedHandCardId(sheet: Sheet | undefined): string | null {
 }
 
 /**
- * 同层详情：压在画布上、不遮手牌的那几种（舞台、玩家与 NPC、锚点、手牌与身上的一道道具）。
+ * 同层详情：压在画布上、不遮手牌的那几种（舞台、自己与 NPC、锚点、手牌与身上的一道道具）。
  *
  * 它们不是原生 dialog，所以由 `useSheets` 自己接 ESC；同层只画栈顶那一张。
  */
@@ -93,7 +93,7 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
     return false;
   }
   if (
-    sheet.kind === "player" ||
+    sheet.kind === "self" ||
     sheet.kind === "npc" ||
     sheet.kind === "stage" ||
     sheet.kind === "anchor"
@@ -114,7 +114,7 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
 /**
  * 浮窗栈的读写。
  *
- * 同层详情（玩家与 NPC、手牌与身上的一道道具）不是原生 dialog，ESC 由这里接，一次只关栈顶这一层。
+ * 同层详情（自己与 NPC、手牌与身上的一道道具）不是原生 dialog，ESC 由这里接，一次只关栈顶这一层。
  */
 export function useSheets() {
   const [sheets, setSheets] = useState<Sheet[]>([]);
@@ -125,7 +125,7 @@ export function useSheets() {
   const replaceWith = (next: Sheet) => setSheets((previous) => [...previous.slice(0, -1), next]);
 
   /**
-   * 同层详情只有一张：玩家那份、NPC 那份、手牌上的道具共用一个层位。
+   * 同层详情只有一张：自己那份、NPC 那份、手牌上的道具共用一个层位。
    *
    * 点另一张就是切换，不在旁边再叠一张——否则两张详情会同时压着画布。
    */

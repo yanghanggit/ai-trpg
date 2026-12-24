@@ -88,7 +88,7 @@ export default function HistoryPanel({
             ) : (
               <EventContent
                 segments={contentSegmentsOf(
-                  presentEvent(message, context, "player", { revealNames, revealStageNames }),
+                  presentEvent(message, context, "viewer", { revealNames, revealStageNames }),
                 )}
               />
             )}

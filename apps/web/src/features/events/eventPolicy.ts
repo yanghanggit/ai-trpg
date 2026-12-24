@@ -17,7 +17,7 @@ function payloadText(message: GameMessage, key: string): string | null {
 }
 
 /**
- * 玩家视角的展示边界：默认放行，只拦私有动作、别舞台、隐匿者。
+ * 观看者视角的展示边界：默认放行，只拦私有动作、别舞台、隐匿者。
  * `full` 不过这一层；被拦下的事件仍留在记录里。
  */
 export function isEventVisible(

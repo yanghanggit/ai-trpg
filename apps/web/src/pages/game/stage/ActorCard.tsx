@@ -3,8 +3,8 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import type { StageActor } from "../actors/actorLabel";
 import { effectSummary, type WornSlot, wornSlotsOf, wornSummary } from "../deck/CardFoot";
 import { NpcCardFace } from "../deck/NpcCard";
-import { PlayerCardFace } from "../deck/PlayerCard";
-import { actorTargetDropId, PLAYER_CARD_DROP_ID } from "./dropIntent";
+import { SelfCardFace } from "../deck/SelfCard";
+import { actorTargetDropId, SELF_CARD_DROP_ID } from "./dropIntent";
 import type { StageSlot } from "./useStageLayout";
 
 /**
@@ -45,7 +45,7 @@ export default function ActorCard({
   onOpen: () => void;
 }) {
   /** 落到自己身上 = 穿上。 */
-  const playerDrop = useDroppable({ id: PLAYER_CARD_DROP_ID, disabled: !actor.self });
+  const selfDrop = useDroppable({ id: SELF_CARD_DROP_ID, disabled: !actor.self });
   /** 落到别人身上 = 给这个人说话。自己的卡不接：目标名单里本就没有自己。 */
   const dialogueDrop = useDroppable({
     id: actorTargetDropId(actor.actorId),
@@ -53,13 +53,13 @@ export default function ActorCard({
     disabled: actor.self,
   });
   const attach = (node: HTMLButtonElement | null) => {
-    playerDrop.setNodeRef(node);
+    selfDrop.setNodeRef(node);
     dialogueDrop.setNodeRef(node);
   };
-  const over = actor.self ? playerDrop.isOver && dropReady : dialogueDrop.isOver;
+  const over = actor.self ? selfDrop.isOver && dropReady : dialogueDrop.isOver;
   const classes = [
     "card actor-card",
-    actor.self ? "card--player actor-card--player" : "",
+    actor.self ? "card--self actor-card--self" : "",
     actor.alive ? "" : "card--faded",
     dragging ? "actor-card--dragging" : "",
     embedded ? "actor-card--embedded" : "",
@@ -94,9 +94,9 @@ export default function ActorCard({
       onPointerDown={onPointerDown}
       onClick={onOpen}
     >
-      {/* 玩家与 NPC 同一张卡，只差类别那一行与底下那条读数画不画穿戴。 */}
+      {/* 自己与 NPC 同一张卡，只差类别那一行与底下那条读数画不画穿戴。 */}
       {actor.self ? (
-        <PlayerCardFace name={viewerName} worn={worn} effects={effects} />
+        <SelfCardFace name={viewerName} worn={worn} effects={effects} />
       ) : (
         <NpcCardFace name={label} worn={worn} effects={effects} />
       )}

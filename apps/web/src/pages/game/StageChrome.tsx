@@ -9,14 +9,14 @@ import type { StageEquipment } from "./stagePageProps";
 export function StageNotice({
   notice,
   equipment,
-  playerSheetOpen,
+  selfSheetOpen,
 }: {
   notice?: ReactNode;
   equipment?: StageEquipment;
-  playerSheetOpen: boolean;
+  selfSheetOpen: boolean;
 }) {
   const failure = equipment?.error ?? null;
-  const showFailure = failure !== null && !playerSheetOpen;
+  const showFailure = failure !== null && !selfSheetOpen;
 
   if (notice === undefined && !showFailure) {
     return null;

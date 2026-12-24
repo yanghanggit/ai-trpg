@@ -252,11 +252,11 @@ describe("StagePage", () => {
 
     // 三个槽各一枚图标：穿着的那枚亮着，空着的压暗；名字里也说得出穿了什么。
     const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
-    expect(self).toHaveClass("card--player");
+    expect(self).toHaveClass("card--self");
     expect(self).toHaveTextContent("主角");
     expect(self.getAttribute("aria-label")).toContain("穿戴 武器");
     expect(self.querySelectorAll(".card__wear-mark")).toHaveLength(3);
     expect(self.querySelectorAll(".card__wear-mark--on")).toHaveLength(1);
-    expect(handCard(/旧骨哨/)).not.toHaveClass("card--player");
+    expect(handCard(/旧骨哨/)).not.toHaveClass("card--self");
   });
 });

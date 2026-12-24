@@ -111,7 +111,7 @@ export default function StageCanvas({
   onOpenStage,
   onOpenAnchor,
   onOpenItem,
-  onOpenPlayer,
+  onOpenSelf,
   onOpenNpc,
   onOpenAnnounce,
   onOpenDialogues,
@@ -141,8 +141,8 @@ export default function StageCanvas({
   onOpenAnchor: (anchor: Anchor) => void;
   /** 锚点上那件东西本身：点的是牌，就开这件牌的详情，不绕到整处交互点。 */
   onOpenItem: (anchor: Anchor, item: Anchor["items"][number]) => void;
-  /** 点开玩家那张卡：角色详情（换装在里面）。 */
-  onOpenPlayer: () => void;
+  /** 点开自己那张卡：角色详情（换装在里面）。 */
+  onOpenSelf: () => void;
   /** 点开 NPC 的卡：他自己那一份面板（只到投影为止）。 */
   onOpenNpc: (actor: StageActor) => void;
   /** 点开桌上那张宣告牌：写或改那一句。 */
@@ -613,9 +613,7 @@ export default function StageCanvas({
               fullInfo={fullInfo}
               dropReady={dropReady}
               onPointerDown={(event) => beginDrag(event, actor.actorId)}
-              onOpen={() =>
-                openUnlessDragged(() => (actor.self ? onOpenPlayer() : onOpenNpc(actor)))
-              }
+              onOpen={() => openUnlessDragged(() => (actor.self ? onOpenSelf() : onOpenNpc(actor)))}
             />
           );
         })}

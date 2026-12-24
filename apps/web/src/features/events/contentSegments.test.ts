@@ -43,7 +43,7 @@ describe("事件正文里的结构化名字", () => {
       targetActorId: "t1",
     });
 
-    const player = presentEvent(say, innContext, "player");
+    const player = presentEvent(say, innContext, "viewer");
     expect(nameSegments(contentSegmentsOf(player))).toEqual(["未命名者", "无名旅人"]);
 
     const full = presentEvent(say, innContext, "full");
@@ -61,15 +61,15 @@ describe("事件正文里的结构化名字", () => {
       payload: { fromStageId: "st1", toStageId: "st2" },
     });
 
-    const presented = presentEvent(move, context, "player");
+    const presented = presentEvent(move, context, "viewer");
     expect(presented.content).toBe("盐贩子从炉厅走进了别处。");
     expect(nameSegments(contentSegmentsOf(presented))).toEqual(["盐贩子", "炉厅"]);
 
-    const names = presentEvent(move, context, "player", { revealNames: true });
+    const names = presentEvent(move, context, "viewer", { revealNames: true });
     expect(names.content).toBe("戈特从炉厅走进了别处。");
     expect(nameSegments(contentSegmentsOf(names))).toEqual(["戈特", "炉厅"]);
 
-    const stages = presentEvent(move, context, "player", { revealStageNames: true });
+    const stages = presentEvent(move, context, "viewer", { revealStageNames: true });
     expect(stages.content).toBe("盐贩子从炉厅走进了灶房。");
     expect(nameSegments(contentSegmentsOf(stages))).toEqual(["盐贩子", "炉厅", "灶房"]);
   });
@@ -80,7 +80,7 @@ describe("事件正文里的结构化名字", () => {
       targetActorId: "w1",
     });
 
-    expect(nameSegments(contentSegmentsOf(presentEvent(combat, innContext, "player")))).toEqual([
+    expect(nameSegments(contentSegmentsOf(presentEvent(combat, innContext, "viewer")))).toEqual([
       "未命名者",
       "未命名者",
       "未命名者",
@@ -89,7 +89,7 @@ describe("事件正文里的结构化名字", () => {
 
   it("没有结构化名字时整句原样返回", () => {
     const ambient = message(4, "environment_change", "炉火暗了一截。");
-    expect(contentSegmentsOf(presentEvent(ambient, innContext, "player"))).toEqual([
+    expect(contentSegmentsOf(presentEvent(ambient, innContext, "viewer"))).toEqual([
       { key: 0, kind: "text", text: "炉火暗了一截。" },
     ]);
   });

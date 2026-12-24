@@ -97,7 +97,7 @@ export default function StagePage({
     messages: events?.messages ?? NO_EVENTS,
     baseline: events?.baseline ?? Number.MAX_SAFE_INTEGER,
     context: eventContext,
-    mode: events?.mode ?? "player",
+    mode: events?.mode ?? "viewer",
     revealNames,
     revealStageNames,
   });
@@ -274,8 +274,8 @@ export default function StagePage({
 
   const { unread, markRead } = useUnreadMessages(view.messageCursor);
   // 泡泡只跟「我」：旁人的变化走记录。
-  const playerActor = stage.actors.find((actor) => actor.self);
-  const { bubbles, clear } = useAppearanceBubble(playerActor === undefined ? [] : [playerActor], {
+  const selfActor = stage.actors.find((actor) => actor.self);
+  const { bubbles, clear } = useAppearanceBubble(selfActor === undefined ? [] : [selfActor], {
     enabled: APPEARANCE_BUBBLE_ENABLED,
   });
 
@@ -492,7 +492,7 @@ export default function StagePage({
       <StageNotice
         notice={notice}
         equipment={equipment}
-        playerSheetOpen={topSheet?.kind === "player"}
+        selfSheetOpen={topSheet?.kind === "self"}
       />
 
       <DndContext
@@ -525,7 +525,7 @@ export default function StagePage({
               onOpenStage={() => openLayer({ kind: "stage" })}
               onOpenAnchor={(anchor) => openLayer({ kind: "anchor", anchor })}
               onOpenItem={openAnchorItemOnCanvas}
-              onOpenPlayer={() => openLayer({ kind: "player" })}
+              onOpenSelf={() => openLayer({ kind: "self" })}
               onOpenNpc={(actor) => openLayer({ kind: "npc", actorId: actor.actorId })}
               moveAllowed={!moveBlocked}
               planned={plannedMove}

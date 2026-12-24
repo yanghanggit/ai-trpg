@@ -2,10 +2,10 @@ import type { GameMessage } from "../games/useGameMessages";
 import type { GameView } from "../games/useGameView";
 import type { StageRoster } from "../games/useStageRoster";
 
-/** `player` 按观看者收紧；`full` 是上帝视角。 */
-export type EventDisplayMode = "player" | "full";
+/** `viewer` 按观看者收紧；`full` 是上帝视角。 */
+export type EventDisplayMode = "viewer" | "full";
 
-/** 玩家视角下两个独立的真名开关。 */
+/** 观看者视角下两个独立的真名开关。 */
 export type EventRevealOptions = {
   revealNames?: boolean;
   revealStageNames?: boolean;
@@ -15,7 +15,7 @@ export type EventActorInfo = {
   id: string;
   /** 名单里的真名；读不到名单时为空。 */
   trueName: string | null;
-  /** 玩家视角的称呼；没认出来就是未命名者。 */
+  /** 观看者视角的称呼；没认出来就是未命名者。 */
   label: string;
   concealed: boolean;
   stageId: string | null;
@@ -143,7 +143,7 @@ export function stageLabelOf(
   return context.visitedStageNames.get(stageId) ?? "别处";
 }
 
-/** 玩家视角把正文里的真名换成观看者称呼；`full` 原样返回。 */
+/** 观看者视角把正文里的真名换成观看者称呼；`full` 原样返回。 */
 export function eventContentOf(
   message: GameMessage,
   context: EventContext,

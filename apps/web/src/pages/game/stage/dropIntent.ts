@@ -28,8 +28,8 @@ export function isEquipSlotDrop(id: string): boolean {
 /** 桌上那张宣告牌自己：拖回手牌就是撤回，落在画布上就是换个地方。 */
 export const ANNOUNCE_DRAG_ID = "stage-announce";
 
-/** 画布上玩家那张卡：落到自己身上就算穿上。 */
-export const PLAYER_CARD_DROP_ID = "stage-player-card";
+/** 画布上自己那张卡：落到自己身上就算穿上。 */
+export const SELF_CARD_DROP_ID = "stage-self-card";
 
 /**
  * 画布上的在场卡（自己的那张除外）：落到它上面就是给这个人说话。
@@ -141,7 +141,7 @@ export function dropIntent(args: {
     // 槽位由道具大类定，拖错槽不接。
     return !blocked && wearableSlotOf(card)?.key === overEquipSlot ? "equip" : "discard";
   }
-  if (overId === PLAYER_CARD_DROP_ID || overId === ACTOR_PORTRAIT_DROP_ID) {
+  if (overId === SELF_CARD_DROP_ID || overId === ACTOR_PORTRAIT_DROP_ID) {
     return !blocked && wearableSlotOf(card) !== undefined ? "equip" : "discard";
   }
   if (overId === STAGE_SURFACE_DROP_ID) {
@@ -189,13 +189,11 @@ function centerDistance(rect: DropRect, point: StagePoint): number {
 /**
  * 一般的拖动（道具、盖牌、身上的一件）能不能落在它上面。
  *
- * 在场卡只接对话；画布底面与玩家那张卡各有各的处理，都不在这一档里。
+ * 在场卡只接对话；画布底面与自己那张卡各有各的处理，都不在这一档里。
  */
 export function isGeneralDrop(id: string): boolean {
   return (
-    id !== PLAYER_CARD_DROP_ID &&
-    id !== STAGE_SURFACE_DROP_ID &&
-    !id.startsWith(ACTOR_TARGET_PREFIX)
+    id !== SELF_CARD_DROP_ID && id !== STAGE_SURFACE_DROP_ID && !id.startsWith(ACTOR_TARGET_PREFIX)
   );
 }
 
@@ -277,18 +275,19 @@ export function wornDropIntent(args: {
 }
 
 /**
- * 玩家那张卡此刻在不在指针底下：按元素真实矩形判。
+ * 自己那张卡此刻在不在指针底下：按元素真实矩形判。
  *
  * 不能用 dnd-kit 量好的那份——它忽略 transform，而卡是 `translate(-50%,-50%)` 摆的，
  * 量出来会偏半张卡。`pointer` 是视口坐标（dnd-kit 的 `pointerCoordinates`）。
  */
-export function playerCardUnder<
-  Container extends { id: unknown; node: { current: Element | null } },
->(containers: readonly Container[], pointer: { x: number; y: number } | null): Container | null {
+export function selfCardUnder<Container extends { id: unknown; node: { current: Element | null } }>(
+  containers: readonly Container[],
+  pointer: { x: number; y: number } | null,
+): Container | null {
   if (pointer === null) {
     return null;
   }
-  const container = containers.find((entry) => entry.id === PLAYER_CARD_DROP_ID);
+  const container = containers.find((entry) => entry.id === SELF_CARD_DROP_ID);
   const node = container?.node.current;
   if (node === null || node === undefined) {
     return null;

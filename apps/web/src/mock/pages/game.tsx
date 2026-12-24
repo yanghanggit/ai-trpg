@@ -250,7 +250,7 @@ function MockStage({
         order={session.order}
         actions={actionList}
         play={{ pending, onStep: step }}
-        events={{ messages: session.history, baseline: eventBaseline, mode: "player" }}
+        events={{ messages: session.history, baseline: eventBaseline, mode: "viewer" }}
         eventsSuspended={pending}
         equipment={{
           pending: false,
@@ -393,7 +393,7 @@ export const innMock = defineMockPage<InnState>({
   states: innFixtures,
   notes: {
     active: "开局：两个人在炉厅，两个出口都开着",
-    ready: "轮到旅人：先部署再推进，看玩家与 NPC 两段事件弹窗",
+    ready: "轮到旅人：先部署再推进，看主角与 NPC 两段事件弹窗",
     packed: "行囊塞满：用来看手牌滚动，记录是空的",
     changed: "换装之后：羊毛斗篷上身，旧斗篷退回背包",
     named: "记过称呼：卡面换成旅人自己的叫法",

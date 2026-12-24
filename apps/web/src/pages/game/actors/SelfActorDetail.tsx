@@ -9,12 +9,12 @@ import { ActorPortrait } from "./Portrait";
 type Item = GameView["viewer"]["items"][number];
 
 /**
- * 玩家这一份角色详情（投影里的 `self`）：同层大面板，不是模态。
+ * 自己这一份角色详情（投影里的 `self`）：同层大面板，不是模态。
  *
  * 立绘区与装备槽都是换装的落点：手牌拖进立绘或同槽的装备槽是穿上，身上的件拖回手牌
  * 是脱下。属性与手牌读服务器草稿的预览结果。
  */
-export default function PlayerActorDetail({
+export default function SelfActorDetail({
   view,
   activeItem,
   pending,

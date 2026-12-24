@@ -36,7 +36,7 @@ describe("事件呈现的上下文与策略", () => {
       content: "温娜对无名旅人说：「门关上。」",
     });
 
-    const player = presentEvent(say, innContext, "player");
+    const player = presentEvent(say, innContext, "viewer");
     expect(player.content).toBe("未命名者对无名旅人说：「门关上。」");
     expect(player.portraitActorId).toBe("w1");
     expect(player.portraitLabel).toBe("未命名者");
@@ -57,7 +57,7 @@ describe("事件呈现的上下文与策略", () => {
       targetActorId: "t1",
       content: "温娜对无名旅人说：「门关上。」",
     });
-    expect(presentEvent(say, named, "player").content).toBe("掌柜的对无名旅人说：「门关上。」");
+    expect(presentEvent(say, named, "viewer").content).toBe("掌柜的对无名旅人说：「门关上。」");
   });
 
   it("私有动作只给当事人，别的舞台的事不弹，离开本舞台的位移除外", () => {
@@ -92,12 +92,12 @@ describe("事件呈现的上下文与策略", () => {
       content: "温娜从炉厅走进了灶房。",
     });
 
-    expect(isEventVisible(whisperToMe, innContext, "player")).toBe(true);
-    expect(isEventVisible(whisperToOther, innContext, "player")).toBe(false);
-    expect(isEventVisible(callToMe, innContext, "player")).toBe(true);
-    expect(isEventVisible(theft, innContext, "player")).toBe(false);
-    expect(isEventVisible(elsewhere, innContext, "player")).toBe(false);
-    expect(isEventVisible(leaving, innContext, "player")).toBe(true);
+    expect(isEventVisible(whisperToMe, innContext, "viewer")).toBe(true);
+    expect(isEventVisible(whisperToOther, innContext, "viewer")).toBe(false);
+    expect(isEventVisible(callToMe, innContext, "viewer")).toBe(true);
+    expect(isEventVisible(theft, innContext, "viewer")).toBe(false);
+    expect(isEventVisible(elsewhere, innContext, "viewer")).toBe(false);
+    expect(isEventVisible(leaving, innContext, "viewer")).toBe(true);
 
     // 上帝视角不过这一层。
     for (const entry of [whisperToOther, elsewhere, theft]) {
@@ -110,14 +110,14 @@ describe("事件呈现的上下文与策略", () => {
       sourceActorId: "w1",
       content: "温娜隐入暗处。",
     });
-    expect(isEventVisible(otherHide, innContext, "player")).toBe(false);
+    expect(isEventVisible(otherHide, innContext, "viewer")).toBe(false);
     expect(isEventVisible(otherHide, innContext, "full")).toBe(true);
     const selfHide = message(2, "hide", {
       sourceActorId: "t1",
       content: "无名旅人隐入暗处。",
     });
-    expect(isEventVisible(selfHide, innContext, "player")).toBe(true);
-    expect(presentEvent(selfHide, innContext, "player").category).toBe("action");
+    expect(isEventVisible(selfHide, innContext, "viewer")).toBe(true);
+    expect(presentEvent(selfHide, innContext, "viewer").category).toBe("action");
   });
 
   it("隐匿者的动作不向旁人揭穿", () => {
@@ -130,20 +130,20 @@ describe("事件呈现的上下文与策略", () => {
       sourceActorId: "a3",
       content: "鸦猎薇拉伏在坟包之间挪了一步。",
     });
-    expect(isEventVisible(hiddenMove, context, "player")).toBe(false);
+    expect(isEventVisible(hiddenMove, context, "viewer")).toBe(false);
     expect(isEventVisible(hiddenMove, context, "full")).toBe(true);
   });
 
   it("舞台名按认知收紧：没到过的地方玩家视角只说「别处」", () => {
-    expect(stageLabelOf(innContext, "st1", "player")).toBe("炉厅");
-    expect(stageLabelOf(innContext, "st2", "player")).toBe("别处");
+    expect(stageLabelOf(innContext, "st1", "viewer")).toBe("炉厅");
+    expect(stageLabelOf(innContext, "st2", "viewer")).toBe("别处");
 
     // 名单里补了灶房之后，上帝视角就能写出真名，玩家视角仍只说「别处」。
     const lanes = buildEventContext(
       innFixtures.lanes,
       stageRosterOf("dark-fantasy:broken-bridge-inn", "lanes"),
     );
-    expect(stageLabelOf(lanes, "st2", "player")).toBe("别处");
+    expect(stageLabelOf(lanes, "st2", "viewer")).toBe("别处");
     expect(stageLabelOf(lanes, "st2", "full")).toBe("灶房");
   });
 
@@ -155,19 +155,19 @@ describe("事件呈现的上下文与策略", () => {
       content: "戈特从炉厅走进了灶房。",
     });
 
-    const names = presentEvent(move, innContext, "player", { revealNames: true });
+    const names = presentEvent(move, innContext, "viewer", { revealNames: true });
     expect(names.content).toBe("戈特从炉厅走进了别处。");
     expect(names.portraitLabel).toBe("戈特");
     expect(names.stageLabel).toBe("别处");
     expect(names.toStageLabel).toBe("别处");
 
-    const stages = presentEvent(move, innContext, "player", { revealStageNames: true });
+    const stages = presentEvent(move, innContext, "viewer", { revealStageNames: true });
     expect(stages.content).toBe("未命名者从炉厅走进了灶房。");
     expect(stages.portraitLabel).toBe("未命名者");
     expect(stages.stageLabel).toBe("灶房");
     expect(stages.toStageLabel).toBe("灶房");
 
-    const both = presentEvent(move, innContext, "player", {
+    const both = presentEvent(move, innContext, "viewer", {
       revealNames: true,
       revealStageNames: true,
     });
@@ -186,7 +186,7 @@ describe("事件呈现的上下文与策略", () => {
       content: "一件没登记过的事。",
       payload: { hint: "x" },
     });
-    const presented = presentEvent(unknown, innContext, "player");
+    const presented = presentEvent(unknown, innContext, "viewer");
     expect(presented.category).toBe("generic");
     expect(presented.content).toBe("一件没登记过的事。");
     expect(presented.portraitLabel).toBe("未命名者");

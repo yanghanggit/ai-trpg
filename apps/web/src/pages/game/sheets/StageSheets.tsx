@@ -6,7 +6,7 @@ import type { StageTrueNameOf, TrueNames } from "../../../features/games/useStag
 import type { DraftDialogue } from "../../../features/turns/turnDraft";
 import { actorLabel } from "../actors/actorLabel";
 import NpcActorDetail from "../actors/NpcActorDetail";
-import PlayerActorDetail from "../actors/PlayerActorDetail";
+import SelfActorDetail from "../actors/SelfActorDetail";
 import type { Card } from "../deck/card";
 import DeckDialog from "../deck/DeckDialog";
 import type { useDeck } from "../deck/useDeck";
@@ -109,9 +109,9 @@ export default function StageSheets({
 
   function sheetOf(opened: Sheet): ReactNode {
     switch (opened.kind) {
-      case "player":
+      case "self":
         return (
-          <PlayerActorDetail
+          <SelfActorDetail
             view={view}
             activeItem={dragCard?.type === "item" ? dragCard.item : null}
             pending={wear.pending}
