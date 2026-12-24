@@ -180,7 +180,7 @@ export async function applyStageAction(
     gameId: string;
     world: WorldRow;
     stage: StageRow;
-    stageByName: ReadonlyMap<string, StageRow>;
+    stageBySeq: ReadonlyMap<number, StageRow>;
     anchorChange: AnchorChange | null;
     effectChanges: readonly StageEffectChange[];
     effectState: StageEffectState;
@@ -192,7 +192,7 @@ export async function applyStageAction(
     gameId,
     world,
     stage,
-    stageByName,
+    stageBySeq,
     anchorChange,
     effectChanges,
     effectState,
@@ -224,9 +224,12 @@ export async function applyStageAction(
   }
 
   if (action.kind === "open_passage") {
-    const target = stageByName.get(action.targetStageName);
+    const target = stageBySeq.get(action.targetStageSeq);
     if (!target) {
-      throw new GameError("invalid_state", `通道目标舞台不存在: ${action.targetStageName}`);
+      throw new GameError(
+        "invalid_state",
+        `通道目标舞台不存在（舞台序号 ${action.targetStageSeq}）`,
+      );
     }
     const opened = await openPassage(tx, world.id, stage.id, target.id);
     if (!opened) {

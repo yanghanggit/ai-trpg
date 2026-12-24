@@ -89,6 +89,7 @@ export async function applyStagePlan(
     }
     const actorNames = (await listActorNamesInWorld(tx, world.id)).map((actor) => actor.name);
     const stagesOfWorld = await listStagesOfWorld(tx, world.id);
+    const stageBySeq = new Map(stagesOfWorld.map((candidate) => [candidate.seq, candidate]));
     const stageActions = stage.actions;
 
     const rejected: StagePlanResult = { ok: false, effects: [] };
@@ -121,7 +122,7 @@ export async function applyStagePlan(
       action.kind === "notify_world" ? [action.notification] : [],
     );
     const passages = plan.actions.flatMap((action) =>
-      action.kind === "open_passage" ? [action.targetStageName] : [],
+      action.kind === "open_passage" ? [action.targetStageSeq] : [],
     );
     const effectWrites = plan.actions.flatMap((action) =>
       action.kind === "apply_status_effect" ? [action] : [],
@@ -135,7 +136,10 @@ export async function applyStagePlan(
       visibleStageNames: new Set([
         stage.name,
         ...(await listOpenNeighborStageNames(tx, world.id, stage.id)),
-        ...passages,
+        ...passages.flatMap((targetStageSeq) => {
+          const target = stageBySeq.get(targetStageSeq);
+          return target ? [target.name] : [];
+        }),
       ]),
     });
     if (environments.length > 1) {
@@ -225,11 +229,13 @@ export async function applyStagePlan(
       }
     }
 
-    const stageByName = new Map(stagesOfWorld.map((candidate) => [candidate.name, candidate]));
-    for (const targetStageName of passages) {
-      const target = stageByName.get(targetStageName);
+    for (const targetStageSeq of passages) {
+      const target = stageBySeq.get(targetStageSeq);
       if (!target) {
-        return reject("通道变更被拒绝：目标舞台不存在。", MEMORY_KINDS.actionRejected);
+        return reject(
+          `通道变更被拒绝：目标舞台不存在（舞台序号 ${targetStageSeq}）。`,
+          MEMORY_KINDS.actionRejected,
+        );
       }
       if (!(await isPassageSealed(tx, world.id, stage.id, target.id))) {
         return reject(
@@ -254,10 +260,10 @@ export async function applyStagePlan(
     const effectChanges: StageEffectChange[] = [];
     const seenEffectKeys = new Set<string>();
     for (const action of effectWrites) {
-      const target = effectTargets.find((view) => view.actor.name === action.targetActorName);
+      const target = effectTargets.find((view) => view.actor.key === action.targetActorKey);
       if (!target) {
         return reject(
-          `施予被拒绝：「${action.targetActorName}」不在本舞台。`,
+          `施予被拒绝：本舞台没有角色 key「${action.targetActorKey}」。`,
           MEMORY_KINDS.actionRejected,
         );
       }
@@ -302,7 +308,7 @@ export async function applyStagePlan(
         gameId,
         world,
         stage,
-        stageByName,
+        stageBySeq,
         anchorChange,
         effectChanges,
         effectState,

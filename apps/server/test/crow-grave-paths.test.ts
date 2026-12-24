@@ -102,17 +102,21 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     );
 
     // 鸦葬岗这座舞台看到窖钉归位，才把石壁后的通道打开。
+    const cellarSeq = afterUse.world.stages.find((stage) => stage.name === "封尸窖")?.seq;
+    if (cellarSeq === undefined) {
+      throw new Error("缺少舞台: 封尸窖");
+    }
     const opened = await runStageTurn(
       handle.db,
       slug,
       "鸦葬岗",
       new ScriptedService([
-        call("open_passage", { targetStageName: "封尸窖" }),
+        call("open_passage", { targetStageSeq: cellarSeq }),
         call("finish_stage_turn", {}),
       ]),
     );
     expect(opened.ok).toBe(true);
-    expect(opened.plan?.actions).toEqual([{ kind: "open_passage", targetStageName: "封尸窖" }]);
+    expect(opened.plan?.actions).toEqual([{ kind: "open_passage", targetStageSeq: cellarSeq }]);
 
     const afterOpen = await getGameState(handle.db, slug);
     const graveyard = afterOpen.world.stages.find((stage) => stage.name === "鸦葬岗");
@@ -172,17 +176,22 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     });
     expect(used.ok).toBe(true);
 
+    const beforeOpen = await getGameState(handle.db, slug);
+    const towerSeq = beforeOpen.world.stages.find((stage) => stage.name === "守夜塔")?.seq;
+    if (towerSeq === undefined) {
+      throw new Error("缺少舞台: 守夜塔");
+    }
     const opened = await runStageTurn(
       handle.db,
       slug,
       "鸦葬岗",
       new ScriptedService([
-        call("open_passage", { targetStageName: "守夜塔" }),
+        call("open_passage", { targetStageSeq: towerSeq }),
         call("finish_stage_turn", {}),
       ]),
     );
     expect(opened.ok).toBe(true);
-    expect(opened.plan?.actions).toEqual([{ kind: "open_passage", targetStageName: "守夜塔" }]);
+    expect(opened.plan?.actions).toEqual([{ kind: "open_passage", targetStageSeq: towerSeq }]);
 
     const afterOpen = await getGameState(handle.db, slug);
     const graveyard = afterOpen.world.stages.find((stage) => stage.name === "鸦葬岗");

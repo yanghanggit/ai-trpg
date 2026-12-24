@@ -7,6 +7,7 @@ import { STAGE_TOOL_NAMES } from "./tool-names";
 
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
+import { parseStageSeq, type StageSeq } from "../../kernel/addressing";
 import type { StageAction } from "../../kernel/types";
 
 /*
@@ -175,7 +176,7 @@ export function parseUpdateAnchor(args: Record<string, unknown>): StageAction {
  * 施予状态效果：目标限同舞台角色，效果定义照记忆里的开场简报抄。
  */
 export function buildApplyStatusEffectTool(input: {
-  targetNames: readonly string[];
+  targetActorKeys: readonly string[];
 }): ToolDefinition {
   return {
     type: "function",
@@ -186,10 +187,10 @@ export function buildApplyStatusEffectTool(input: {
       parameters: {
         type: "object",
         properties: {
-          targetActorName: {
+          targetActorKey: {
             type: "string",
-            description: "要施予的目标：同舞台角色里的一个",
-            ...(input.targetNames.length > 0 ? { enum: [...input.targetNames] } : {}),
+            description: "要施予的目标：同舞台角色的角色 key",
+            ...(input.targetActorKeys.length > 0 ? { enum: [...input.targetActorKeys] } : {}),
           },
           effectKey: { type: "string", description: "效果的稳定 key，照开场简报抄" },
           effectName: { type: "string", description: "效果的名字，照开场简报抄" },
@@ -209,7 +210,7 @@ export function buildApplyStatusEffectTool(input: {
               "谁来结算：static 是引擎按固定数值，agent 是每回合由推理端按规则文本判定；开场简报没给就不填",
           },
         },
-        required: ["targetActorName", "effectKey", "effectName", "effectContent", "effectDuration"],
+        required: ["targetActorKey", "effectKey", "effectName", "effectContent", "effectDuration"],
       },
     },
   };
@@ -217,7 +218,7 @@ export function buildApplyStatusEffectTool(input: {
 
 export function parseApplyStatusEffect(args: Record<string, unknown>): StageAction {
   const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
-  const targetActorName = text(args.targetActorName);
+  const targetActorKey = text(args.targetActorKey);
   const key = text(args.effectKey);
   const name = text(args.effectName);
   const content = text(args.effectContent);
@@ -226,7 +227,7 @@ export function parseApplyStatusEffect(args: Record<string, unknown>): StageActi
   const mode =
     args.effectMode === "agent" ? "agent" : args.effectMode === "static" ? "static" : undefined;
   if (
-    targetActorName.length === 0 ||
+    targetActorKey.length === 0 ||
     key.length === 0 ||
     name.length === 0 ||
     content.length === 0 ||
@@ -234,12 +235,12 @@ export function parseApplyStatusEffect(args: Record<string, unknown>): StageActi
   ) {
     throw new GameError(
       "invalid_action",
-      `${STAGE_TOOL_NAMES.applyStatusEffect} 需要 targetActorName 与完整的 effectKey / effectName / effectContent / effectDuration`,
+      `${STAGE_TOOL_NAMES.applyStatusEffect} 需要 targetActorKey 与完整的 effectKey / effectName / effectContent / effectDuration`,
     );
   }
   return {
     kind: "apply_status_effect",
-    targetActorName,
+    targetActorKey,
     effect: {
       key,
       name,
@@ -281,7 +282,7 @@ export function parseWorldNotification(args: Record<string, unknown>): string {
 }
 
 /** 候选只含本舞台已声明、仍未开启的邻边。 */
-export function buildOpenPassageTool(sealedStageNames: readonly string[]): ToolDefinition {
+export function buildOpenPassageTool(sealedStageSeqs: readonly StageSeq[]): ToolDefinition {
   return {
     type: "function",
     function: {
@@ -290,26 +291,22 @@ export function buildOpenPassageTool(sealedStageNames: readonly string[]): ToolD
       parameters: {
         type: "object",
         properties: {
-          targetStageName: {
-            type: "string",
-            description: "要打开通道的相邻舞台名；只能从尚未开启的通道中选择",
-            ...(sealedStageNames.length > 0 ? { enum: [...sealedStageNames] } : {}),
+          targetStageSeq: {
+            type: "integer",
+            description: "要打开通道的相邻舞台序号；只能从尚未开启的通道中选择",
+            ...(sealedStageSeqs.length > 0 ? { enum: [...sealedStageSeqs] } : {}),
           },
         },
-        required: ["targetStageName"],
+        required: ["targetStageSeq"],
       },
     },
   };
 }
 
 export function parseOpenPassage(args: Record<string, unknown>): StageAction {
-  const targetStageName =
-    typeof args.targetStageName === "string" ? args.targetStageName.trim() : "";
-  if (targetStageName.length === 0) {
-    throw new GameError(
-      "invalid_action",
-      `${STAGE_TOOL_NAMES.openPassage} 需要非空 targetStageName`,
-    );
-  }
-  return { kind: "open_passage", targetStageName };
+  const targetStageSeq = parseStageSeq(
+    args.targetStageSeq,
+    `${STAGE_TOOL_NAMES.openPassage} 的 targetStageSeq`,
+  );
+  return { kind: "open_passage", targetStageSeq };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createStagePlanSession } from "../src/game/agents/stage-turn";
 import { createWorldPlanSession } from "../src/game/agents/world-turn";
+import { stageSeqOf } from "../src/game/kernel/addressing";
 import {
   MAX_STAGE_ANCHOR_WRITES_PER_TURN,
   MAX_STAGE_NOTIFICATIONS_PER_TURN,
@@ -40,8 +41,8 @@ describe("stage plan session", () => {
     );
 
     const passages = createStagePlanSession();
-    passages.addPassage("山道");
-    expect(() => passages.addPassage("河谷")).toThrow("本轮最多打开一条通道");
+    passages.addPassage(stageSeqOf(1));
+    expect(() => passages.addPassage(stageSeqOf(2))).toThrow("本轮最多打开一条通道");
 
     const anchors = createStagePlanSession();
     for (let index = 0; index < MAX_STAGE_ANCHOR_WRITES_PER_TURN; index += 1) {
@@ -54,14 +55,14 @@ describe("stage plan session", () => {
 
   it("施予不设条数上限：同一个人也可以被施予多次", () => {
     const session = createStagePlanSession();
-    for (const [targetActorName, name] of [
-      ["甲", "淋湿"],
-      ["甲", "发冷"],
-      ["乙", "淋湿"],
+    for (const [targetActorKey, name] of [
+      ["actor-a", "淋湿"],
+      ["actor-a", "发冷"],
+      ["actor-b", "淋湿"],
     ] as const) {
       session.addEffect({
         kind: "apply_status_effect",
-        targetActorName,
+        targetActorKey,
         effect: { key: name, name, content: `${name}。`, duration: 2 },
       });
     }
@@ -73,16 +74,16 @@ describe("world plan session", () => {
   it("条数上限在写入时拒绝，提交后不能再写", () => {
     const session = createWorldPlanSession();
     for (let index = 0; index < MAX_WORLD_NOTIFICATIONS_PER_TURN; index += 1) {
-      session.add({ kind: "notify_stage", stageName: "山道", content: `第 ${index} 条` });
+      session.add({ kind: "notify_stage", stageSeq: stageSeqOf(1), content: `第 ${index} 条` });
     }
     expect(() =>
-      session.add({ kind: "notify_stage", stageName: "山道", content: "再来一条" }),
+      session.add({ kind: "notify_stage", stageSeq: stageSeqOf(1), content: "再来一条" }),
     ).toThrow(`本轮最多 ${MAX_WORLD_NOTIFICATIONS_PER_TURN} 条世界通知`);
 
     const done = createWorldPlanSession();
     done.finish();
     expect(() =>
-      done.add({ kind: "notify_stage", stageName: "山道", content: "迟到的通知" }),
+      done.add({ kind: "notify_stage", stageSeq: stageSeqOf(1), content: "迟到的通知" }),
     ).toThrow("计划已收尾");
   });
 

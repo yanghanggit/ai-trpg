@@ -41,7 +41,7 @@ export function renderStageTurnInput(context: StageTurnContext): string {
       : visibleActors
           .map(
             (actor) =>
-              `${actor.name}：${actor.appearance.text}${effectNote(actor)}${isAlive(actor) ? "" : "（已死亡）"}`,
+              `${actor.name}（角色 key：${actor.key}）：${actor.appearance.text}${effectNote(actor)}${isAlive(actor) ? "" : "（已死亡）"}`,
           )
           .join("\n");
   const concealedLines =
@@ -50,11 +50,14 @@ export function renderStageTurnInput(context: StageTurnContext): string {
       : `
 
 ## 隐匿中的角色（不在角色视野内）
-${concealedActors.map((actor) => `${actor.name}（隐匿）${effectNote(actor)}`).join("\n")}
+${concealedActors.map((actor) => `${actor.name}（隐匿，角色 key：${actor.key}）${effectNote(actor)}`).join("\n")}
 
 这些角色不在任何角色的视野里：不要写进 environment，不要让他们出现在角色可见的叙述中，也不要替其他角色对他们说话或行动。他们做出会暴露自己的动作后，才按普通角色处理。`;
   const moveLines = context.moves.length === 0 ? "无" : context.moves.join("、");
-  const sealedLines = context.sealed.length === 0 ? "无" : context.sealed.join("、");
+  const sealedLines =
+    context.sealed.length === 0
+      ? "无"
+      : context.sealed.map((ref) => `舞台序号 ${ref.stageSeq}（${ref.name}）`).join("、");
   const taskLines = [
     ...(canSubmit
       ? [
@@ -78,14 +81,14 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿）${effectNote(actor)}`
           `打开未开启的通道用 ${STAGE_ACTION_TOOL_NAMES.open_passage}；它不通知世界，也不改变对面舞台。`,
           ...(hasPassageAnchors
             ? [
-                "锚点后标了「通道」的是本舞台能走的方向：开通道仍填对面舞台名，并且只能由这个锚点的实际变化触发，不要用别的锚点或纯叙述绕过去。",
+                "锚点后标了「通道」的是本舞台能走的方向：开通道填对面舞台序号（见「未开启的通道」），并且只能由这个锚点的实际变化触发，不要用别的锚点或纯叙述绕过去。",
               ]
             : []),
         ]
       : []),
     ...(canApplyEffect
       ? [
-          `给本舞台的角色加一条状态效果用 ${STAGE_ACTION_TOOL_NAMES.apply_status_effect}：目标只能是「同舞台角色」，效果的定义一律照记忆里开场简报给出的抄——key、名字、规则文本、时长、可见外观，不要自己编、也不要改。`,
+          `给本舞台的角色加一条状态效果用 ${STAGE_ACTION_TOOL_NAMES.apply_status_effect}：目标只能是「同舞台角色」，填名单里的角色 key；效果的定义一律照记忆里开场简报给出的抄——key、名字、规则文本、时长、可见外观，不要自己编、也不要改。`,
           "只有当前环境与你记忆里的条件成立时才施予。开场简报没给过的效果就是不能施予。同一个 key 的效果已经在目标身上时，这一步只刷新它的时长，不会叠加。",
           "状态效果不是 environment：不要把它写进 environment，也不要替角色描述它的数值与时长。",
         ]

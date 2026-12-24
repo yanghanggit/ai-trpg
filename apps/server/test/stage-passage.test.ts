@@ -17,6 +17,8 @@ import {
   runStageTurn,
   takeActorControl,
 } from "../src/game";
+import { buildStageTurnInput } from "../src/game/agents/stage-turn";
+import { stageSeqOf } from "../src/game/kernel/addressing";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { playerTurn } from "./player-turn";
 
@@ -171,6 +173,14 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
     return stage.id;
   };
 
+  const stageSeqOfName = (state: Awaited<ReturnType<typeof getGameState>>, name: string) => {
+    const stage = state.world.stages.find((candidate) => candidate.name === name);
+    if (!stage) {
+      throw new Error(`缺少舞台: ${name}`);
+    }
+    return stageSeqOf(stage.seq);
+  };
+
   const passageBetween = (
     state: Awaited<ReturnType<typeof getGameState>>,
     from: string,
@@ -205,18 +215,27 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
     await takeActorControl(handle.db, created.game.slug, "无名者");
     await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
     await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: GATE });
+    const beforeOpen = await getGameState(handle.db, created.game.slug);
+    const pathSeq = stageSeqOfName(beforeOpen, PATH);
+    const gateStage = beforeOpen.world.stages.find((stage) => stage.name === GATE);
+    if (!gateStage) {
+      throw new Error(`缺少舞台: ${GATE}`);
+    }
+    const prompt = buildStageTurnInput(beforeOpen, gateStage);
+    expect(prompt).toContain(`舞台序号 ${pathSeq}（${PATH}）`);
+    expect(prompt).toContain("开通道填对面舞台序号");
 
     const result = await runStageTurn(
       handle.db,
       created.game.slug,
       GATE,
       new ScriptedService([
-        call("open_passage", { targetStageName: PATH }),
+        call("open_passage", { targetStageSeq: pathSeq }),
         call("finish_stage_turn", {}),
       ]),
     );
     expect(result.ok).toBe(true);
-    expect(result.plan).toEqual({ actions: [{ kind: "open_passage", targetStageName: PATH }] });
+    expect(result.plan).toEqual({ actions: [{ kind: "open_passage", targetStageSeq: pathSeq }] });
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(passageBetween(state, GATE, PATH)).toBe("open");
@@ -252,12 +271,13 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
     await takeActorControl(handle.db, created.game.slug, "无名者");
     await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
     await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: GATE });
+    const pathSeq = stageSeqOfName(await getGameState(handle.db, created.game.slug), PATH);
     await runStageTurn(
       handle.db,
       created.game.slug,
       GATE,
       new ScriptedService([
-        call("open_passage", { targetStageName: PATH }),
+        call("open_passage", { targetStageSeq: pathSeq }),
         call("finish_stage_turn", {}),
       ]),
     );
@@ -330,7 +350,7 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
       handle.db,
       state.game.id,
       graveyard.id,
-      { actions: [{ kind: "open_passage", targetStageName: PATH }] },
+      { actions: [{ kind: "open_passage", targetStageSeq: stageSeqOfName(state, PATH) }] },
       true,
     );
     expect(rejectedByAbility.ok).toBe(false);
@@ -350,7 +370,7 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
       handle.db,
       state.game.id,
       gate.id,
-      { actions: [{ kind: "open_passage", targetStageName: "地窖" }] },
+      { actions: [{ kind: "open_passage", targetStageSeq: stageSeqOfName(state, "地窖") }] },
       true,
     );
     expect(rejectedByEdge.ok).toBe(false);

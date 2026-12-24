@@ -2,7 +2,7 @@ import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import type { ActorTurnContext } from "../agents/actor-turn/context";
 import { GameError } from "../errors";
-import type { AddressLookup, SignatureSeq } from "../kernel/addressing";
+import { type AddressLookup, type SignatureSeq, stageSeqOf } from "../kernel/addressing";
 import { agentAffixes } from "../kernel/affixes";
 import type {
   ActionKind,
@@ -490,7 +490,7 @@ export const ACTOR_ACTIONS = {
       buildUseTool(
         context.triggerItems.use,
         context.selfAndTargets,
-        context.current.stage.name,
+        stageSeqOf(context.current.stage.seq),
         context.current.stage.anchors.map((anchor) => anchor.key),
       ),
     parse: parseUse,

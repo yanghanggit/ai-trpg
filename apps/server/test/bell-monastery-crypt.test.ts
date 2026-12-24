@@ -104,17 +104,21 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     expect(cellarMemory?.messages.some((message) => message.content.includes("祭坛"))).toBe(true);
 
     // 地窖这座舞台看到钟舌归位，才把后墙的通道打开。
+    const cryptSeq = afterUse.world.stages.find((stage) => stage.name === "钟窖")?.seq;
+    if (cryptSeq === undefined) {
+      throw new Error("缺少舞台: 钟窖");
+    }
     const opened = await runStageTurn(
       handle.db,
       slug,
       "地窖",
       new ScriptedService([
-        call("open_passage", { targetStageName: "钟窖" }),
+        call("open_passage", { targetStageSeq: cryptSeq }),
         call("finish_stage_turn", {}),
       ]),
     );
     expect(opened.ok).toBe(true);
-    expect(opened.plan?.actions).toEqual([{ kind: "open_passage", targetStageName: "钟窖" }]);
+    expect(opened.plan?.actions).toEqual([{ kind: "open_passage", targetStageSeq: cryptSeq }]);
 
     const afterOpen = await getGameState(handle.db, slug);
     const cellar = afterOpen.world.stages.find((stage) => stage.name === "地窖");

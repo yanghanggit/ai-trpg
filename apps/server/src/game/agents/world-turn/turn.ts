@@ -6,6 +6,7 @@ import type { Logger } from "../../../logging";
 import { DEFAULT_WORLD_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
+import { parseStageSeq, stageSeqOf } from "../../kernel/addressing";
 import type { TurnStepReporter, WorldAction, WorldTurnResult } from "../../kernel/types";
 import { loadAgentMemory } from "../../memory";
 import { roundProgress } from "../step-progress";
@@ -54,7 +55,9 @@ export async function runWorldTurn(
   });
 
   const lookStageTool = buildWorldLookStageTool(state);
-  const notifyStageTool = buildNotifyStageTool(state.world.stages.map((stage) => stage.name));
+  const notifyStageTool = buildNotifyStageTool(
+    state.world.stages.map((stage) => stageSeqOf(stage.seq)),
+  );
   const finishWorldTurnTool = buildFinishWorldTurnTool();
   const session = createWorldPlanSession();
   const canNotify = state.world.actions.includes("notify_stage");
@@ -69,8 +72,11 @@ export async function runWorldTurn(
       tools: [lookStageTool, ...(canNotify ? [notifyStageTool] : []), finishWorldTurnTool],
       handlers: {
         [lookStageTool.function.name]: (args) => {
-          const stageName = typeof args.stageName === "string" ? args.stageName : "";
-          return describeStageForWorld(state, stageName);
+          const stageSeq = parseStageSeq(
+            args.stageSeq,
+            `${lookStageTool.function.name} 的 stageSeq`,
+          );
+          return describeStageForWorld(state, stageSeq);
         },
         ...(canNotify
           ? {

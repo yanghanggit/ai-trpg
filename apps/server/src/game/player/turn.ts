@@ -229,7 +229,9 @@ function actionOf(
                 request.kind,
               ),
             }),
-        ...(request.stage === undefined ? {} : { targetStageName: request.stage }),
+        ...(request.stage === undefined
+          ? {}
+          : { targetStageSeq: stageSeqOf(findStage(state, request.stage).seq) }),
         ...(request.anchor === undefined
           ? {}
           : { targetAnchorKey: anchorKeyOf(stage, request.anchor) }),

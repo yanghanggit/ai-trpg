@@ -399,7 +399,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     const nave = stageOf(state, "断钟中殿");
     const prompt = buildStageTurnInput(state, nave);
     expect(prompt).toContain("隐匿中的角色");
-    expect(prompt).toContain("缄默抄经人（隐匿）");
+    expect(prompt).toContain("缄默抄经人（隐匿，角色 key：silent-scribe）");
     expect(prompt).toContain("不要写进 environment");
   });
 });

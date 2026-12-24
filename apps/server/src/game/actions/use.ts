@@ -5,7 +5,9 @@ import {
   type AddressLookup,
   actionRef,
   parseSignatureSeq,
+  parseStageSeq,
   type SignatureSeq,
+  type StageSeq,
 } from "../kernel/addressing";
 import { hasAffixes, staticAffixes } from "../kernel/affixes";
 import type { AffixTriggers, UseAction } from "../kernel/types";
@@ -21,7 +23,7 @@ import { ACTION_TOOL_NAMES } from "./tool-names";
 export function buildUseTool(
   availableItemNames: readonly string[],
   targetSignatureSeqs: readonly SignatureSeq[],
-  currentStageName: string,
+  currentStageSeq: StageSeq,
   stageAnchorKeys: readonly string[] = [],
 ): ToolDefinition {
   return {
@@ -43,16 +45,16 @@ export function buildUseTool(
             targetSignatureSeqs,
             "道具作用的对象角色的目标序号；可以是自己，也可以是尸体",
           ),
-          targetStageName: {
-            type: "string",
-            description: "道具作用的舞台",
-            enum: [currentStageName],
+          targetStageSeq: {
+            type: "integer",
+            description: "道具作用的当前舞台序号",
+            enum: [currentStageSeq],
           },
           ...(stageAnchorKeys.length > 0
             ? {
                 targetAnchorKey: {
                   type: "string",
-                  description: "当前舞台的可交互锚点 key（仅配合 targetStageName）",
+                  description: "当前舞台的可交互锚点 key（仅配合 targetStageSeq）",
                   enum: [...stageAnchorKeys],
                 },
               }
@@ -71,27 +73,30 @@ export function parseUse(args: Record<string, unknown>): UseAction {
     rawTargetSeq === undefined
       ? undefined
       : parseSignatureSeq(rawTargetSeq, `${ACTION_TOOL_NAMES.use} 的 targetSignatureSeq`);
-  const targetStageName =
-    typeof args.targetStageName === "string" ? args.targetStageName.trim() : "";
+  const rawTargetStageSeq = args.targetStageSeq;
+  const targetStageSeq =
+    rawTargetStageSeq === undefined
+      ? undefined
+      : parseStageSeq(rawTargetStageSeq, `${ACTION_TOOL_NAMES.use} 的 targetStageSeq`);
   const targetAnchorKey =
     typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
   if (itemName.length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.use} 需要非空 itemName`);
   }
-  if ((targetSignatureSeq === undefined) === (targetStageName.length === 0)) {
+  if ((targetSignatureSeq === undefined) === (targetStageSeq === undefined)) {
     throw new GameError(
       "invalid_action",
-      `${ACTION_TOOL_NAMES.use} 需要 targetSignatureSeq 或 targetStageName 二选一`,
+      `${ACTION_TOOL_NAMES.use} 需要 targetSignatureSeq 或 targetStageSeq 二选一`,
     );
   }
-  if (targetAnchorKey.length > 0 && targetStageName.length === 0) {
-    throw new GameError("invalid_action", "targetAnchorKey 只能与 targetStageName 一起使用");
+  if (targetAnchorKey.length > 0 && targetStageSeq === undefined) {
+    throw new GameError("invalid_action", "targetAnchorKey 只能与 targetStageSeq 一起使用");
   }
   return {
     kind: "use",
     itemName,
     ...(targetSignatureSeq === undefined ? {} : { targetSignatureSeq }),
-    ...(targetStageName.length > 0 ? { targetStageName } : {}),
+    ...(targetStageSeq === undefined ? {} : { targetStageSeq }),
     ...(targetAnchorKey.length > 0 ? { targetAnchorKey } : {}),
   };
 }
@@ -116,16 +121,16 @@ export async function resolveUse(
     throw new GameError("invalid_action", `道具没有可用的使用词缀: ${transferItem.name}`);
   }
   const targetAnchorKey = action.targetAnchorKey?.trim();
-  if (targetAnchorKey && action.targetStageName === undefined) {
-    throw new GameError("invalid_action", "targetAnchorKey 只能与 targetStageName 一起使用");
+  if (targetAnchorKey && action.targetStageSeq === undefined) {
+    throw new GameError("invalid_action", "targetAnchorKey 只能与 targetStageSeq 一起使用");
   }
 
   let target: ResolvedUse["target"];
   let targetAnchor: { label: string } | undefined;
   let targetsStage = false;
 
-  if (action.targetStageName !== undefined) {
-    if (action.targetStageName !== stage.name) {
+  if (action.targetStageSeq !== undefined) {
+    if (action.targetStageSeq !== stage.seq) {
       throw new GameError("invalid_action", "只能对当前所在舞台使用道具");
     }
     const anchor = targetAnchorKey

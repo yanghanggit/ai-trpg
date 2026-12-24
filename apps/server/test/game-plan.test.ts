@@ -20,7 +20,13 @@ import { buildWaitTool, parseWait } from "../src/game/actions/wait";
 import { buildWhisperTool, parseWhisper } from "../src/game/actions/whisper";
 import { describeSelf, describeStats } from "../src/game/agents/actor-turn";
 import { formatForm } from "../src/game/agents/appearance/form";
-import { parseNotifyStage } from "../src/game/agents/world-turn";
+import {
+  buildApplyStatusEffectTool,
+  buildOpenPassageTool,
+  parseApplyStatusEffect,
+  parseOpenPassage,
+} from "../src/game/agents/stage-turn";
+import { buildNotifyStageTool, parseNotifyStage } from "../src/game/agents/world-turn";
 import { describeEquipment, describeItems, toItemState } from "../src/game/item-state";
 import { signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing";
 import { itemNamesWithTrigger } from "../src/game/kernel/affixes";
@@ -120,9 +126,12 @@ describe("action tools", () => {
     expect(buildPickupTool(["corner"]).function.parameters.properties).toMatchObject({
       targetAnchorKey: { enum: ["corner"] },
     });
-    expect(buildUseTool(items, targets, "灰烬门廊").function.parameters.required).toEqual([
-      "itemName",
-    ]);
+    const stage1 = stageSeqOf(1);
+    const useTool = buildUseTool(items, targets, stage1);
+    expect(useTool.function.parameters.required).toEqual(["itemName"]);
+    expect(
+      (useTool.function.parameters.properties as Record<string, unknown>).targetStageSeq,
+    ).toMatchObject({ type: "integer", enum: [1] });
     // 兜底的命令式换装：按道具名寻址，槽位由大类推出，所以工具里只有道具名。
     expect(buildEquipTool(items).function.parameters.required).toEqual(["itemNames"]);
     expect(buildUnequipTool(["铁锹"]).function.parameters.required).toEqual(["itemNames"]);
@@ -139,22 +148,21 @@ describe("action tools", () => {
     expect(Object.keys(buildBrawlTool(targets).function.parameters.properties ?? {})).toEqual([
       "targetSignatureSeq",
     ]);
-    const useProps = Object.keys(
-      buildUseTool(items, targets, "灰烬门廊").function.parameters.properties ?? {},
-    );
-    expect(useProps).toEqual(["itemName", "targetSignatureSeq", "targetStageName"]);
-    const anchoredUse = buildUseTool(items, targets, "灰烬门廊", ["latch"]);
+    const useProps = Object.keys(useTool.function.parameters.properties ?? {});
+    expect(useProps).toEqual(["itemName", "targetSignatureSeq", "targetStageSeq"]);
+    const anchoredUse = buildUseTool(items, targets, stage1, ["latch"]);
     expect(Object.keys(anchoredUse.function.parameters.properties ?? {})).toEqual([
       "itemName",
       "targetSignatureSeq",
-      "targetStageName",
+      "targetStageSeq",
       "targetAnchorKey",
     ]);
     const anchoredProps = anchoredUse.function.parameters.properties as Record<
       string,
-      { enum?: string[] }
+      { enum?: unknown[] }
     >;
     expect(anchoredProps.targetAnchorKey).toMatchObject({ enum: ["latch"] });
+    expect(anchoredProps.targetStageSeq).toMatchObject({ enum: [1] });
     // 换装的工具只有一个参数：一串道具名，槽位由大类推出，不摆一个能填错的字段。
     expect(Object.keys(buildEquipTool(items).function.parameters.properties ?? {})).toEqual([
       "itemNames",
@@ -369,13 +377,13 @@ describe("action parsers", () => {
     expect(
       parseUse({
         itemName: "闸门钥匙",
-        targetStageName: "铁闸门",
+        targetStageSeq: 1,
         targetAnchorKey: "lock",
       }),
     ).toEqual({
       kind: "use",
       itemName: "闸门钥匙",
-      targetStageName: "铁闸门",
+      targetStageSeq: stageSeqOf(1),
       targetAnchorKey: "lock",
     });
   });
@@ -400,31 +408,84 @@ describe("action parsers", () => {
     expect(() => parseSteal({ targetSignatureSeq: seq2 })).toThrow("itemName");
     expect(() => parsePickup({ itemName: "测试火把" })).toThrow("targetAnchorKey");
     expect(() => parsePickup({ targetAnchorKey: "corner" })).toThrow("itemName");
-    expect(() => parseUse({ itemName: "钥匙" })).toThrow("targetSignatureSeq 或 targetStageName");
+    expect(() => parseUse({ itemName: "钥匙" })).toThrow("targetSignatureSeq 或 targetStageSeq");
     expect(() =>
-      parseUse({ itemName: "钥匙", targetSignatureSeq: seq2, targetStageName: "铁闸门" }),
+      parseUse({ itemName: "钥匙", targetSignatureSeq: seq2, targetStageSeq: 1 }),
     ).toThrow("二选一");
+    expect(() => parseUse({ itemName: "钥匙", targetStageSeq: "铁闸门" })).toThrow(
+      "targetStageSeq",
+    );
     // 具体是否为当前舞台锚点由 resolveUse 校验；parseUse 只负责形状。
-    expect(
-      parseUse({ itemName: "钥匙", targetStageName: "铁闸门", targetAnchorKey: "lock" }),
-    ).toEqual({
+    expect(parseUse({ itemName: "钥匙", targetStageSeq: 1, targetAnchorKey: "lock" })).toEqual({
       kind: "use",
       itemName: "钥匙",
-      targetStageName: "铁闸门",
+      targetStageSeq: stageSeqOf(1),
       targetAnchorKey: "lock",
     });
   });
 });
 
-describe("world action parsers", () => {
-  it("notify_stage 需要非空舞台名与内容", () => {
-    expect(parseNotifyStage({ stageName: "灰烬门廊", content: "门开了。" })).toEqual({
+describe("stage and world action tools", () => {
+  it("apply_status_effect 按同舞台角色 key 指认目标", () => {
+    const tool = buildApplyStatusEffectTool({ targetActorKeys: ["lantern-monk"] });
+    expect(tool.function.parameters.required).toEqual([
+      "targetActorKey",
+      "effectKey",
+      "effectName",
+      "effectContent",
+      "effectDuration",
+    ]);
+    expect(
+      (tool.function.parameters.properties as Record<string, unknown>).targetActorKey,
+    ).toMatchObject({ type: "string", enum: ["lantern-monk"] });
+    expect(tool.function.parameters.properties).not.toHaveProperty("targetActorName");
+
+    const effect = {
+      effectKey: "ash",
+      effectName: "灰烬",
+      effectContent: "灰落下来。",
+      effectDuration: 2,
+    };
+    expect(parseApplyStatusEffect({ targetActorKey: " lantern-monk ", ...effect })).toEqual({
+      kind: "apply_status_effect",
+      targetActorKey: "lantern-monk",
+      effect: { key: "ash", name: "灰烬", content: "灰落下来。", duration: 2 },
+    });
+    expect(() => parseApplyStatusEffect({ targetActorName: "提灯修士", ...effect })).toThrow(
+      "targetActorKey",
+    );
+  });
+
+  it("open_passage 按舞台序号指认相邻舞台", () => {
+    const tool = buildOpenPassageTool([stageSeqOf(3)]);
+    expect(tool.function.parameters.required).toEqual(["targetStageSeq"]);
+    expect(
+      (tool.function.parameters.properties as Record<string, unknown>).targetStageSeq,
+    ).toMatchObject({ type: "integer", enum: [3] });
+    expect(tool.function.parameters.properties).not.toHaveProperty("targetStageName");
+    expect(parseOpenPassage({ targetStageSeq: 3 })).toEqual({
+      kind: "open_passage",
+      targetStageSeq: stageSeqOf(3),
+    });
+    expect(() => parseOpenPassage({ targetStageName: "钟窖" })).toThrow("targetStageSeq");
+  });
+
+  it("notify_stage 需要舞台序号与内容", () => {
+    const tool = buildNotifyStageTool([stageSeqOf(2)]);
+    expect(tool.function.parameters.required).toEqual(["stageSeq", "content"]);
+    expect((tool.function.parameters.properties as Record<string, unknown>).stageSeq).toMatchObject(
+      { type: "integer", enum: [2] },
+    );
+    expect(tool.function.parameters.properties).not.toHaveProperty("stageName");
+    expect(parseNotifyStage({ stageSeq: 2, content: "门开了。" })).toEqual({
       kind: "notify_stage",
-      stageName: "灰烬门廊",
+      stageSeq: stageSeqOf(2),
       content: "门开了。",
     });
-    expect(() => parseNotifyStage({ stageName: "", content: "门开了。" })).toThrow(/stageName/);
-    expect(() => parseNotifyStage({ stageName: "灰烬门廊", content: "  " })).toThrow(/content/);
+    expect(() => parseNotifyStage({ stageName: "灰烬门廊", content: "门开了。" })).toThrow(
+      /stageSeq/,
+    );
+    expect(() => parseNotifyStage({ stageSeq: 2, content: "  " })).toThrow(/content/);
   });
 });
 

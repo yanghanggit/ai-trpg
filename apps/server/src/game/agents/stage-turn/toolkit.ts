@@ -63,9 +63,9 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
     },
   },
   apply_status_effect: {
-    build: (context) => buildApplyStatusEffectTool({ targetNames: context.effectTargetNames }),
+    build: (context) => buildApplyStatusEffectTool({ targetActorKeys: context.effectTargetKeys }),
     // 台上没有人时没有用武之地。
-    available: (context) => context.effectTargetNames.length > 0,
+    available: (context) => context.effectTargetKeys.length > 0,
     apply: (session, args) => {
       session.addEffect(narrow(parseApplyStatusEffect(args), "apply_status_effect"));
       return "状态效果已加入本轮计划";
@@ -79,10 +79,10 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
     },
   },
   open_passage: {
-    build: (context) => buildOpenPassageTool(context.sealed),
+    build: (context) => buildOpenPassageTool(context.sealed.map((ref) => ref.stageSeq)),
     available: (context) => context.sealed.length > 0,
     apply: (session, args) => {
-      session.addPassage(narrow(parseOpenPassage(args), "open_passage").targetStageName);
+      session.addPassage(narrow(parseOpenPassage(args), "open_passage").targetStageSeq);
       return "通道开启已加入本轮计划";
     },
   },

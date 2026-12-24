@@ -17,6 +17,7 @@ import {
   runStageTurn,
   takeActorControl,
 } from "../src/game";
+import { stageSeqOf } from "../src/game/kernel/addressing";
 import { MEMORY_KINDS } from "../src/game/memory";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { playerTurn } from "./player-turn";
@@ -314,13 +315,17 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
     if (!gateStage) {
       throw new Error("缺少灰烬门廊");
     }
+    const vault = accepted.state.world.stages.find((stage) => stage.name === "封着的后室");
+    if (!vault) {
+      throw new Error("缺少封着的后室");
+    }
     const opened = await applyStagePlan(
       handle.db,
       created.game.id,
       gateStage.id,
       {
         actions: [
-          { kind: "open_passage", targetStageName: "封着的后室" },
+          { kind: "open_passage", targetStageSeq: stageSeqOf(vault.seq) },
           { kind: "submit_environment", environment: "门廊尽头的墙裂开，封着的后室露了出来。" },
         ],
       },

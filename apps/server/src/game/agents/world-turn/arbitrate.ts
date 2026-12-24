@@ -80,10 +80,10 @@ export async function applyWorldPlan(
     }
 
     const stageRows = await listStagesOfWorld(tx, world.id);
-    const stageByName = new Map(stageRows.map((stage) => [stage.name, stage]));
+    const stageBySeq = new Map(stageRows.map((stage) => [stage.seq, stage]));
     for (const action of actions) {
-      if (!stageByName.has(action.stageName)) {
-        return reject(`world 找不到目标舞台: ${action.stageName}`);
+      if (!stageBySeq.has(action.stageSeq)) {
+        return reject(`world 找不到目标舞台（舞台序号 ${action.stageSeq}）。`);
       }
     }
 
@@ -92,15 +92,15 @@ export async function applyWorldPlan(
     await recordWorldTurn(tx, gameId, world.name);
     const now = new Date();
     for (const action of actions) {
-      const stage = stageByName.get(action.stageName);
+      const stage = stageBySeq.get(action.stageSeq);
       if (!stage) {
-        throw new GameError("invalid_state", `world 找不到目标舞台: ${action.stageName}`);
+        throw new GameError("invalid_state", `world 找不到目标舞台（舞台序号 ${action.stageSeq}）`);
       }
       await appendStageDirective(tx, gameId, stage.id, world.id, action.content, trace);
       await traceEvent(trace, {
         event: "applied",
         actionKind: action.kind,
-        detail: { stageName: action.stageName },
+        detail: { stageName: stage.name },
       });
     }
 

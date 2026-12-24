@@ -14,6 +14,7 @@ import {
   settleActorPlan,
   takeActorControl,
 } from "../src/game";
+import { stageSeqOf } from "../src/game/kernel/addressing";
 import { moveActorToStage } from "../src/game/persistence/actors";
 import { submitPlayerAction } from "../src/game-ops";
 import {
@@ -1837,6 +1838,24 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(contents.some((content) => content.includes("守烬人的锁孔"))).toBe(false);
   });
 
+  it("rejects use targeting another stage by stable seq", async () => {
+    const created = await createGameWithoutSeat(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "舞台目标校验测试局",
+      world: SEALED_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+
+    // 玩家入口把舞台名归一成序号；resolveUse 只收当前舞台。
+    await expect(
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "use",
+        item: SEALED_KEY_NAME,
+        stage: SEALED_STAGE_NAME,
+      }),
+    ).rejects.toThrow("只能对当前所在舞台使用道具");
+  });
+
   it("rejects unknown anchors from NPC plans before writing memory", async () => {
     const created = await createGameWithoutSeat(handle.db, {
       username: DEVELOPER_USER.username,
@@ -1856,6 +1875,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     if (!keeper) {
       throw new Error("缺少守烬人");
     }
+    const sealedStage = state.world.stages.find((stage) => stage.name === SEALED_STAGE_NAME);
+    if (!sealedStage) {
+      throw new Error(`缺少舞台: ${SEALED_STAGE_NAME}`);
+    }
 
     // NPC plan 与玩家接管共用 resolveUse；模型写错也只能得到通用拒绝。
     const agentResult = await settleActorPlan(
@@ -1867,7 +1890,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
           {
             kind: "use",
             itemName: SEALED_KEY_NAME,
-            targetStageName: SEALED_STAGE_NAME,
+            targetStageSeq: stageSeqOf(sealedStage.seq),
             targetAnchorKey: "守烬人的锁孔",
           },
         ],

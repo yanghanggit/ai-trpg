@@ -9,9 +9,10 @@ import { WORLD_TOOL_NAMES } from "./tool-names";
 
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
+import { parseStageSeq, type StageSeq } from "../../kernel/addressing";
 import type { GameStateSlice, WorldAction } from "../../kernel/types";
 import { isAlive } from "../../lookup";
-import { adjacentStageNames, findStageByName } from "../../stage-state";
+import { adjacentStageNames } from "../../stage-state";
 import { describeStageAnchorsSection } from "../../stage-state/describe";
 
 export function buildWorldLookStageTool(state: GameStateSlice): ToolDefinition {
@@ -24,20 +25,20 @@ export function buildWorldLookStageTool(state: GameStateSlice): ToolDefinition {
       parameters: {
         type: "object",
         properties: {
-          stageName: {
-            type: "string",
-            enum: state.world.stages.map((stage) => stage.name),
-            description: "要查看的舞台名",
+          stageSeq: {
+            type: "integer",
+            enum: state.world.stages.map((stage) => stage.seq),
+            description: "要查看的舞台序号",
           },
         },
-        required: ["stageName"],
+        required: ["stageSeq"],
       },
     },
   };
 }
 
 /** 构造 world 向 stage 下发裁决的工具。 */
-export function buildNotifyStageTool(stageNames: readonly string[]): ToolDefinition {
+export function buildNotifyStageTool(stageSeqs: readonly StageSeq[]): ToolDefinition {
   return {
     type: "function",
     function: {
@@ -47,17 +48,17 @@ export function buildNotifyStageTool(stageNames: readonly string[]): ToolDefinit
       parameters: {
         type: "object",
         properties: {
-          stageName: {
-            type: "string",
-            description: "接收世界裁决的舞台",
-            ...(stageNames.length > 0 ? { enum: [...stageNames] } : {}),
+          stageSeq: {
+            type: "integer",
+            description: "接收世界裁决的舞台序号",
+            ...(stageSeqs.length > 0 ? { enum: [...stageSeqs] } : {}),
           },
           content: {
             type: "string",
             description: "世界裁决或跨舞台变化；写清楚舞台应知道什么。",
           },
         },
-        required: ["stageName", "content"],
+        required: ["stageSeq", "content"],
       },
     },
   };
@@ -65,15 +66,12 @@ export function buildNotifyStageTool(stageNames: readonly string[]): ToolDefinit
 
 /** 解析下发裁决。 */
 export function parseNotifyStage(args: Record<string, unknown>): WorldAction {
-  const stageName = typeof args.stageName === "string" ? args.stageName.trim() : "";
+  const stageSeq = parseStageSeq(args.stageSeq, `${WORLD_TOOL_NAMES.notifyStage} 的 stageSeq`);
   const content = typeof args.content === "string" ? args.content.trim() : "";
-  if (stageName.length === 0 || content.length === 0) {
-    throw new GameError(
-      "invalid_action",
-      `${WORLD_TOOL_NAMES.notifyStage} 需要非空 stageName 与 content`,
-    );
+  if (content.length === 0) {
+    throw new GameError("invalid_action", `${WORLD_TOOL_NAMES.notifyStage} 需要非空 content`);
   }
-  return { kind: "notify_stage", stageName, content };
+  return { kind: "notify_stage", stageSeq, content };
 }
 
 /** 构造 world 的终止工具。 */
@@ -93,10 +91,10 @@ export function buildFinishWorldTurnTool(): ToolDefinition {
 }
 
 /** world 视角：可查看任意舞台，名字与 environment 原样输出。 */
-export function describeStageForWorld(state: GameStateSlice, stageName: string): string {
-  const stage = findStageByName(state, stageName);
+export function describeStageForWorld(state: GameStateSlice, stageSeq: StageSeq): string {
+  const stage = state.world.stages.find((candidate) => candidate.seq === stageSeq);
   if (!stage) {
-    return `错误：舞台不存在 ${stageName}`;
+    return `错误：舞台不存在（舞台序号 ${stageSeq}）`;
   }
   const moves = adjacentStageNames(state, stage.id);
   const actors =

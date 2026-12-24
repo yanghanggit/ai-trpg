@@ -1,3 +1,4 @@
+import { type StageSeq, stageSeqOf } from "../../kernel/addressing";
 import type {
   GameStateSlice,
   PassageState,
@@ -6,7 +7,7 @@ import type {
   StageState,
 } from "../../kernel/types";
 import { isAlive } from "../../lookup";
-import { adjacentStageNames, sealedStageNames } from "../../stage-state";
+import { adjacentStageNames, sealedStages } from "../../stage-state";
 import type { AnchorPassage } from "../../stage-state/describe";
 
 /** 仲裁动作的固定顺序：工具列表按它排，内容里声明的先后不影响模型看到的顺序。 */
@@ -33,15 +34,16 @@ export type StageTurnContext = {
   allowed: readonly StageActionKind[];
   /** 可去的相邻舞台名。 */
   moves: string[];
-  /** 未开启通道对面的舞台名。 */
-  sealed: string[];
+  /** 未开启通道对面的舞台。 */
+  sealed: StageStageRef[];
   /** 锚点 key → 它邻接的通道；只在 stage 提示词里标在锚点行上。 */
   passageByAnchor: ReadonlyMap<string, readonly AnchorPassage[]>;
   anchorKeys: string[];
-  actorNames: string[];
-  /** 可以成为施予目标的角色名：本舞台、活着的都算。 */
-  effectTargetNames: string[];
+  /** 可成为施予目标的角色 key：本舞台活着的。 */
+  effectTargetKeys: string[];
 };
+
+export type StageStageRef = { stageSeq: StageSeq; name: string };
 
 /** 本舞台可走方向的锚点注释；只给 stage 提示词。 */
 export function passageNotesOf(
@@ -79,11 +81,13 @@ export function stageTurnContext(state: GameStateSlice, stage: StageState): Stag
     clock: state.game.clock,
     allowed: stage.actions,
     moves: adjacentStageNames(state, stage.id),
-    sealed: sealedStageNames(state, stage.id),
+    sealed: sealedStages(state, stage.id).map((item) => ({
+      stageSeq: stageSeqOf(item.seq),
+      name: item.name,
+    })),
     passageByAnchor: passageNotesOf(state.world.passages, state.world.stages, stage.id),
     anchorKeys: stage.anchors.map((anchor) => anchor.key),
-    actorNames: stage.actors.map((actor) => actor.name),
     // 隐匿者也可以被施予：效果照常落上，只是不广播、不写别人的记忆。
-    effectTargetNames: stage.actors.filter((actor) => isAlive(actor)).map((actor) => actor.name),
+    effectTargetKeys: stage.actors.filter((actor) => isAlive(actor)).map((actor) => actor.key),
   };
 }

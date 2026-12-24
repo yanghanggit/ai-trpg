@@ -1,4 +1,5 @@
 import { GameError } from "../../errors";
+import type { StageSeq } from "../../kernel/addressing";
 import {
   MAX_STAGE_ANCHOR_WRITES_PER_TURN,
   MAX_STAGE_NOTIFICATIONS_PER_TURN,
@@ -21,7 +22,7 @@ export type StagePlanSession = {
   setEnvironment(environment: string): void;
   addNotification(notification: string): void;
   addEffect(action: Extract<StageAction, { kind: "apply_status_effect" }>): void;
-  addPassage(targetStageName: string): void;
+  addPassage(targetStageSeq: StageSeq): void;
   addAnchor(action: AnchorWrite): void;
   finish(): void;
   /** 本轮要落账的仲裁计划；一次都没写过时是 `null`（= 回合没走完）。 */
@@ -65,11 +66,11 @@ export function createStagePlanSession(): StagePlanSession {
       actions.push(action);
       snapshot();
     },
-    addPassage: (targetStageName) => {
+    addPassage: (targetStageSeq) => {
       if (count("open_passage") >= 1) {
         throw new GameError("invalid_action", "本轮最多打开一条通道");
       }
-      actions.push({ kind: "open_passage", targetStageName });
+      actions.push({ kind: "open_passage", targetStageSeq });
       snapshot();
     },
     addAnchor: (action) => {

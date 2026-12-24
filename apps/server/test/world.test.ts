@@ -21,7 +21,9 @@ import {
   buildFinishWorldTurnTool,
   buildNotifyStageTool,
   buildWorldLookStageTool,
+  describeStageForWorld,
 } from "../src/game/agents/world-turn/tools";
+import { stageSeqOf } from "../src/game/kernel/addressing";
 import { declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { declaredNames } from "./death-report";
@@ -29,6 +31,17 @@ import { createGameWithoutSeat } from "./engine-game";
 import { TEST_WORLD, worldWithProtagonist } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
+
+function stageSeqIn(
+  state: Awaited<ReturnType<typeof getGameState>>,
+  name: string,
+): ReturnType<typeof stageSeqOf> {
+  const stage = state.world.stages.find((stage) => stage.name === name);
+  if (!stage) {
+    throw new Error(`缺少舞台: ${name}`);
+  }
+  return stageSeqOf(stage.seq);
+}
 
 function call(name: string, args: Record<string, unknown> = {}): ToolCall {
   return {
@@ -103,14 +116,31 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
       world: TEST_WORLD,
     });
     const state = await getGameState(handle.db, created.game.slug);
-    const lookStage = buildWorldLookStageTool(state).function.name;
-    const notifyStage = buildNotifyStageTool([]).function.name;
+    const lookStageTool = buildWorldLookStageTool(state);
+    const notifyStageTool = buildNotifyStageTool(
+      state.world.stages.map((stage) => stageSeqOf(stage.seq)),
+    );
+    const lookStage = lookStageTool.function.name;
+    const notifyStage = notifyStageTool.function.name;
     const finishTurn = buildFinishWorldTurnTool().function.name;
 
     const prompt = buildWorldTurnInput(state);
     for (const name of [lookStage, notifyStage, finishTurn]) {
       expect(prompt).toContain(name);
     }
+    // 舞台按序号指认；提示词给出序号与名字。
+    for (const stage of state.world.stages) {
+      expect(prompt).toContain(`${stage.name}（舞台序号 ${stage.seq}）`);
+    }
+    expect(
+      (lookStageTool.function.parameters.properties as Record<string, unknown>).stageSeq,
+    ).toMatchObject({ type: "integer", enum: state.world.stages.map((stage) => stage.seq) });
+    expect(lookStageTool.function.parameters.properties).not.toHaveProperty("stageName");
+    expect(
+      (notifyStageTool.function.parameters.properties as Record<string, unknown>).stageSeq,
+    ).toMatchObject({ type: "integer", enum: state.world.stages.map((stage) => stage.seq) });
+    expect(describeStageForWorld(state, stageSeqIn(state, "灰烬门廊"))).toContain("灰烬门廊");
+    expect(describeStageForWorld(state, stageSeqOf(999))).toContain("舞台序号 999");
 
     // 能力闸门：世界没有这个动作时，工具表里没有它，提示词里也不能有。
     const cannotNotify = buildWorldTurnInput({
@@ -167,11 +197,13 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     );
 
     const directive = "灰烬门廊的门已经打开，外面的风进入了门厅。";
+    const before = await getGameState(handle.db, created.game.slug);
+    const gateSeq = stageSeqIn(before, "灰烬门廊");
     const result = await runWorldTurn(
       handle.db,
       created.game.slug,
       new ScriptedService([
-        call("notify_stage", { stageName: "灰烬门廊", content: directive }),
+        call("notify_stage", { stageSeq: gateSeq, content: directive }),
         call("finish_world_turn", {}),
       ]),
     );
@@ -225,11 +257,15 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
       world: TEST_WORLD,
     });
 
+    const before = await getGameState(handle.db, created.game.slug);
     const result = await runWorldTurn(
       handle.db,
       created.game.slug,
       new ScriptedService([
-        call("notify_stage", { stageName: "灰烬门廊", content: "守烬人把门打开了。" }),
+        call("notify_stage", {
+          stageSeq: stageSeqIn(before, "灰烬门廊"),
+          content: "守烬人把门打开了。",
+        }),
         call("finish_world_turn", {}),
       ]),
     );
@@ -293,12 +329,19 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
       name: "世界多通知测试局",
       world: TEST_WORLD,
     });
+    const before = await getGameState(handle.db, created.game.slug);
     const result = await runWorldTurn(
       handle.db,
       created.game.slug,
       new ScriptedService([
-        call("notify_stage", { stageName: "灰烬门廊", content: "门廊的灯灭了。" }),
-        call("notify_stage", { stageName: "断钟中殿", content: "中殿的钟裂开了。" }),
+        call("notify_stage", {
+          stageSeq: stageSeqIn(before, "灰烬门廊"),
+          content: "门廊的灯灭了。",
+        }),
+        call("notify_stage", {
+          stageSeq: stageSeqIn(before, "断钟中殿"),
+          content: "中殿的钟裂开了。",
+        }),
         call("finish_world_turn", {}),
       ]),
     );
@@ -315,13 +358,15 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
       world: TEST_WORLD,
     });
     const directive = "门廊的灯灭了。";
+    const before = await getGameState(handle.db, created.game.slug);
+    const gateSeq = stageSeqIn(before, "灰烬门廊");
 
     // 写一个通知后模型不再调终止工具：纠偏到上限后 loop 以失败结束。
     const result = await runWorldTurn(
       handle.db,
       created.game.slug,
       new ScriptedRoundsService([
-        [call("notify_stage", { stageName: "灰烬门廊", content: directive })],
+        [call("notify_stage", { stageSeq: gateSeq, content: directive })],
         [],
         [],
         [],

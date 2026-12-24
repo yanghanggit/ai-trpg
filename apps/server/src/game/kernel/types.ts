@@ -358,7 +358,8 @@ export type UseAction = {
   kind: "use";
   itemName: string;
   targetSignatureSeq?: SignatureSeq;
-  targetStageName?: string;
+  /** 只接受当前所在舞台的序号。 */
+  targetStageSeq?: StageSeq;
   /** 当前舞台的可交互锚点 key；必须来自该舞台的 `anchors`。 */
   targetAnchorKey?: string;
 };
@@ -459,9 +460,9 @@ export type ItemEventKind = Extract<
 /** stage 的一次仲裁动作；与 actor / world 的计划同构，都是有序动作列表。 */
 export type StageAction =
   | { kind: "submit_environment"; environment: string }
-  | { kind: "apply_status_effect"; targetActorName: string; effect: GrantedStatusEffect }
+  | { kind: "apply_status_effect"; targetActorKey: string; effect: GrantedStatusEffect }
   | { kind: "notify_world"; notification: string }
-  | { kind: "open_passage"; targetStageName: string }
+  | { kind: "open_passage"; targetStageSeq: StageSeq }
   | { kind: "add_anchor"; label: string; description?: string }
   | { kind: "remove_anchor"; targetAnchorKey: string }
   | { kind: "update_anchor"; targetAnchorKey: string; label: string; description?: string };
@@ -520,7 +521,7 @@ export type StagePlan = {
 };
 
 /** world 对 stage 的下行动作；world 不结束游戏，生命周期只属于运维。 */
-export type WorldAction = { kind: "notify_stage"; stageName: string; content: string };
+export type WorldAction = { kind: "notify_stage"; stageSeq: StageSeq; content: string };
 
 /** world 的能力清单成员；由 `WorldAction` 派生。 */
 export type WorldActionKind = WorldAction["kind"];

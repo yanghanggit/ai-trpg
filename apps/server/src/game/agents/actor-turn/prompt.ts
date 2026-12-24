@@ -61,7 +61,7 @@ function renderEnvironment(context: ActorTurnContext): string {
 ${renderTurnClock(context.state.game.clock)}
 
 ## 舞台
-${stage.name}
+${stage.name}（舞台序号 ${stage.seq}）
 ${renderStageEnvironmentForActor(state, current)}
 
 ## 你的状态

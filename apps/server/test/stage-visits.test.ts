@@ -45,6 +45,7 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
     }
 
     const inputBefore = buildActorTurnInput(before, { actor: keeper, stage: gate });
+    expect(inputBefore).toContain(`灰烬门廊（舞台序号 ${gate.seq}）`);
     expect(inputBefore).toContain(`目标序号 ${nave.seq}`);
     expect(inputBefore).toContain("门闩（key：latch）");
     expect(inputBefore).toContain("latch（门闩） → 目标序号");
