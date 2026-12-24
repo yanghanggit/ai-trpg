@@ -12,7 +12,7 @@ export type AffixOperation =
       kind: "witness";
       affixName: string;
       targetActorId?: string;
-      targetAnchorLabel?: string;
+      targetAnchorName?: string;
       template: WitnessTemplate;
       visibility: "stage" | "target";
     };

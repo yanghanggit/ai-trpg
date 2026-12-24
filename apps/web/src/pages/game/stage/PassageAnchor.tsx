@@ -57,7 +57,7 @@ export default function PassageAnchor({
     armed === null ? null : (armed.name ?? trueStageNameOf?.(armed.stageId) ?? armed.displayLabel);
   const meta =
     armed !== null
-      ? `从${armed.anchorLabel}`
+      ? `从${armed.anchorName}`
       : ways.length === 1 && ways[0] !== undefined
         ? `${targetOf(ways[0])} · ${passageState(ways[0])}`
         : `${ways.length} 条通路`;
@@ -67,7 +67,7 @@ export default function PassageAnchor({
       type="button"
       className={classes}
       style={placeOf(point)}
-      aria-label={`联通点 ${anchor.label} · ${ways
+      aria-label={`联通点 ${anchor.name} · ${ways
         .map((passage) => `通往 ${targetOf(passage)} · ${passageState(passage)}`)
         .join("，")}${armed === null ? "" : " · 待出发"}`}
       onClick={onOpen}
@@ -80,7 +80,7 @@ export default function PassageAnchor({
           <Ban className="passage-anchor__mark" />
         )}
         <span className="passage-anchor__name">
-          {armed === null ? anchor.label : `去 ${armedTarget}`}
+          {armed === null ? anchor.name : `去 ${armedTarget}`}
         </span>
         <span className="passage-anchor__meta">{meta}</span>
       </span>

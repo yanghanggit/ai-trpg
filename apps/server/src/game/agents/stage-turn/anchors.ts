@@ -1,10 +1,15 @@
-import { randomUUID } from "node:crypto";
 import { GameError } from "../../errors";
 import { anchorTextError } from "../../kernel/anchor-text";
 import { MAX_STAGE_ANCHORS } from "../../kernel/limits";
 import type { StageAction } from "../../kernel/types";
 
-export type StoredAnchor = { key: string; label: string; description?: string };
+export type StoredAnchor = {
+  id: string;
+  seq: number;
+  key: string;
+  name: string;
+  description?: string;
+};
 export type AnchorWrite = Extract<
   StageAction,
   { kind: "add_anchor" | "remove_anchor" | "update_anchor" }
@@ -52,8 +57,8 @@ export function describeStoredAnchors(
     : anchors
         .map((anchor) => {
           const head = anchor.description
-            ? `- ${anchor.label}：${anchor.description}`
-            : `- ${anchor.label}`;
+            ? `- ${anchor.name}：${anchor.description}`
+            : `- ${anchor.name}`;
           const items = itemsByAnchor?.get(anchor.key) ?? [];
           return items.length === 0 ? head : `${head}（${items.join("、")}）`;
         })
@@ -62,33 +67,34 @@ export function describeStoredAnchors(
 
 /**
  * 纯计算：校验一条锚点变更并返回新列表与摘要。道具挂在锚点的 key 上：
- * 改写标签不换 key，移除锚点则连带移除它上面的道具。
+ * 改名不换 key，移除锚点则连带移除它上面的道具。
  */
 export function computeAnchorChange(
   current: readonly StoredAnchor[],
   itemsByAnchor: ReadonlyMap<string, readonly string[]>,
   action: AnchorWrite,
   guard: (text: string, label: string) => void,
+  newAnchor: Pick<StoredAnchor, "id" | "seq" | "key">,
 ): { anchors: StoredAnchor[]; summary: string; removedAnchorKey?: string } {
   const anchors = current.map((anchor) => ({ ...anchor }));
   if (action.kind === "add_anchor") {
     if (anchors.length >= MAX_STAGE_ANCHORS) {
       throw new GameError("invalid_action", `锚点最多 ${MAX_STAGE_ANCHORS} 个。`);
     }
-    const label = anchorText(action.label, guard, "锚点 label");
-    if (anchors.some((anchor) => anchor.label === label)) {
-      throw new GameError("invalid_action", `锚点 label 重复：${label}。`);
+    const name = anchorText(action.name, guard, "锚点 name");
+    if (anchors.some((anchor) => anchor.name === name)) {
+      throw new GameError("invalid_action", `锚点 name 重复：${name}。`);
     }
     const description =
       action.description === undefined
         ? undefined
         : anchorText(action.description, guard, "锚点 description");
     anchors.push({
-      key: randomUUID(),
-      label,
+      ...newAnchor,
+      name,
       ...(description === undefined ? {} : { description }),
     });
-    return { anchors, summary: `新增：${label}` };
+    return { anchors, summary: `新增：${name}` };
   }
 
   const index = anchors.findIndex((anchor) => anchor.key === action.targetAnchorKey);
@@ -103,27 +109,29 @@ export function computeAnchorChange(
       anchors,
       summary:
         removedItems.length === 0
-          ? `移除：${target.label}`
-          : `移除：${target.label}（带走 ${removedItems.join("、")}）`,
+          ? `移除：${target.name}`
+          : `移除：${target.name}（带走 ${removedItems.join("、")}）`,
       removedAnchorKey: target.key,
     };
   }
 
-  const label = anchorText(action.label, guard, "锚点 label");
-  if (anchors.some((anchor, currentIndex) => currentIndex !== index && anchor.label === label)) {
-    throw new GameError("invalid_action", `锚点 label 重复：${label}。`);
+  const name = anchorText(action.name, guard, "锚点 name");
+  if (anchors.some((anchor, currentIndex) => currentIndex !== index && anchor.name === name)) {
+    throw new GameError("invalid_action", `锚点 name 重复：${name}。`);
   }
   const description =
     action.description === undefined
       ? undefined
       : anchorText(action.description, guard, "锚点 description");
   anchors[index] = {
+    id: target.id,
+    seq: target.seq,
     key: target.key,
-    label,
+    name,
     ...(description === undefined ? {} : { description }),
   };
   return {
     anchors,
-    summary: target.label === label ? `更新：${label}` : `更新：${target.label} → ${label}`,
+    summary: target.name === name ? `更新：${name}` : `更新：${target.name} → ${name}`,
   };
 }

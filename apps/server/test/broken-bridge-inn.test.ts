@@ -147,7 +147,7 @@ describe("broken-bridge-inn seed world", () => {
     expect(hearthTask).toContain("烘干");
     expect(hearthTask).toContain("时长按湿透程度推");
     expect(hearthTask).not.toMatch(/时长：\d/);
-    expect(stage("hearth-room").anchors?.map((anchor) => anchor.label)).toEqual([
+    expect(stage("hearth-room").anchors?.map((anchor) => anchor.name)).toEqual([
       "炉膛",
       "柜台",
       "店门",
@@ -160,7 +160,7 @@ describe("broken-bridge-inn seed world", () => {
     // 能施予什么只写在开场简报里：舞台没有单独的效果目录。
     expect(briefingEntry("task")?.value).toContain("淋湿");
     expect("statusEffects" in stage("yard")).toBe(false);
-    expect(stage("yard").anchors?.map((anchor) => anchor.label)).toContain("桥头");
+    expect(stage("yard").anchors?.map((anchor) => anchor.name)).toContain("桥头");
     expect(world.actions).toEqual(["notify_stage"]);
     expect(world.profile).not.toContain("收尾");
   });
@@ -168,7 +168,7 @@ describe("broken-bridge-inn seed world", () => {
   it("leaves the rain outside and only the guest who walked in wet", () => {
     // 露天的那一处只有后院：泥地、桥头与雨都写在同一份环境里。
     expect(stage("yard").environment).toContain("泥地");
-    expect(stage("yard").anchors?.map((anchor) => anchor.label)).toEqual([
+    expect(stage("yard").anchors?.map((anchor) => anchor.name)).toEqual([
       "檐下的门",
       "皮帘门",
       "柴棚",

@@ -91,7 +91,7 @@ const callInput = z.object({
 const moveInput = z.object({
   ...gameAndActor,
   to: nonEmptyText("--to <stageName|id>"),
-  fromAnchor: nonEmptyText("--from-anchor <label>"),
+  fromAnchor: nonEmptyText("--from-anchor <name>"),
 });
 
 const teleportInput = z.object({
@@ -106,7 +106,7 @@ const targetInput = z.object({
 
 const pickupInput = z.object({
   ...gameAndActor,
-  anchor: z.string().trim().min(1, "需要 --anchor <label>"),
+  anchor: z.string().trim().min(1, "需要 --anchor <name>"),
   item: itemName,
 });
 
@@ -289,7 +289,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       gameOption(),
       actorOption(),
       requiredOption("--to <stageName|id>", "stageId 或 stageName"),
-      requiredOption("--from-anchor <label>", "当前舞台的通道口标签，例如 店门"),
+      requiredOption("--from-anchor <name>", "当前舞台的通道口名字，例如 店门"),
     ],
     schema: moveInput,
     run: (input, ctx) =>
@@ -492,7 +492,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       gameOption(),
       actorOption(),
 
-      optionalOption("--anchor <label>", "道具所在的锚点标签"),
+      optionalOption("--anchor <name>", "道具所在的锚点名字"),
       itemOption(),
     ],
     schema: pickupInput,
@@ -519,7 +519,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       itemOption(),
       optionalOption("--target <actorName>", "作用目标 actor"),
       optionalOption("--stage <ref>", "作用目标舞台（stageId 或 stageName）"),
-      optionalOption("--anchor <label>", "舞台内的锚点，只能与 --stage 一起用"),
+      optionalOption("--anchor <name>", "舞台内的锚点，只能与 --stage 一起用"),
     ],
     schema: useInput,
     run: (input, ctx) =>
@@ -549,7 +549,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       actorOption(),
 
       itemOption(),
-      optionalOption("--anchor <label>", "要对上的锚点标签"),
+      optionalOption("--anchor <name>", "要对上的锚点名字"),
     ],
     schema: fitInput,
     run: (input, ctx) =>

@@ -107,7 +107,7 @@ describe.skipIf(!testDatabaseUrl)("teleport", () => {
     const message = state.messages.at(-1);
     expect(message?.kind).toBe("teleport");
     expect(message?.content).toBe("守烬人从灰烬门廊传送到断钟中殿。");
-    // 传送没有门：payload 只有起止舞台，文案里没有通道口标签。
+    // 传送没有门：payload 只有起止舞台，文案里没有通道口名字。
     expect(message?.payload).toEqual({
       fromStageId: state.world.stages.find((stage) => stage.key === "gate")?.id,
       toStageId: nave.id,

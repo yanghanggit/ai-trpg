@@ -317,19 +317,15 @@ export function commitWear(
  *
  * 与引擎同一步（服务端 `actions/pickup.ts`）：只落拾取，不推进顺位、不动外观——回合由播放键推。
  */
-export function pickupItem(
-  data: MockGameData,
-  anchorLabel: string,
-  itemName: string,
-): MockGameData {
+export function pickupItem(data: MockGameData, anchorName: string, itemName: string): MockGameData {
   const { view } = data;
-  const anchor = view.stage.anchors.find((entry) => entry.label === anchorLabel);
+  const anchor = view.stage.anchors.find((entry) => entry.name === anchorName);
   const item = anchor?.items.find((entry) => entry.name === itemName);
   if (anchor === undefined || item === undefined) {
     return data;
   }
   const withEvents = appendEvents(data, [
-    { kind: "pickup", content: `${view.viewer.name}从${anchor.label}上拾取了${item.name}。` },
+    { kind: "pickup", content: `${view.viewer.name}从${anchor.name}上拾取了${item.name}。` },
   ]);
   return {
     ...withEvents,

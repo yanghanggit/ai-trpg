@@ -126,7 +126,7 @@ export async function resolveUse(
   }
 
   let target: ResolvedUse["target"];
-  let targetAnchor: { label: string } | undefined;
+  let targetAnchor: { name: string } | undefined;
   let targetsStage = false;
 
   if (action.targetStageSeq !== undefined) {
@@ -159,7 +159,7 @@ export async function resolveUse(
     transferItem,
     ...(target ? { target } : {}),
     ...(targetsStage ? { targetsStage: true } : {}),
-    ...(targetAnchor ? { targetAnchorLabel: targetAnchor.label } : {}),
+    ...(targetAnchor ? { targetAnchorName: targetAnchor.name } : {}),
   };
 }
 
@@ -178,7 +178,7 @@ async function recordUseEvent(
   trace?: TraceContext,
 ): Promise<string> {
   const { stage, transferItem, target, targetsStage } = resolved;
-  const targetAnchor = targetsStage ? resolved.targetAnchorLabel : undefined;
+  const targetAnchor = targetsStage ? resolved.targetAnchorName : undefined;
   const actor = { id: actorRow.actor.id, name: actorRow.actor.name };
   const targetRef = target ? actionRef(address(target.id)) : undefined;
   const targetLabel = targetsStage ? stage.name : (targetRef ?? target?.name ?? "目标");
@@ -236,7 +236,7 @@ export async function applyUse(
   rules: ResolvedRules,
   trace?: TraceContext,
 ) {
-  const targetAnchor = resolved.targetsStage ? resolved.targetAnchorLabel : undefined;
+  const targetAnchor = resolved.targetsStage ? resolved.targetAnchorName : undefined;
   const baseFeedback = await recordUseEvent(executor, gameId, actorRow, resolved, address, trace);
   const applied = await applyItemAction({
     executor,

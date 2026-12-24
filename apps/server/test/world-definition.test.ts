@@ -50,7 +50,7 @@ describe("world content validation", () => {
                 ...(stage.anchors ?? []),
                 {
                   key: "lectern",
-                  label: "读经台",
+                  name: "读经台",
                   items: [
                     {
                       key: "brass-key",
@@ -521,7 +521,7 @@ describe("world content validation", () => {
           profile: "门廊后面还没打通的一间小屋。",
           actions: ["submit_environment" as const],
           environment: "没有光。",
-          anchors: [{ key: "vault-door", label: "后室门", description: "墙后那扇没有缝的门。" }],
+          anchors: [{ key: "vault-door", name: "后室门", description: "墙后那扇没有缝的门。" }],
         },
       ],
       passages: [
@@ -547,7 +547,7 @@ describe("world content validation", () => {
         stage.key === "gate"
           ? {
               ...stage,
-              anchors: [{ key: "latch", label: "门闩", description: "门闩后面就是断钟中殿。" }],
+              anchors: [{ key: "latch", name: "门闩", description: "门闩后面就是断钟中殿。" }],
             }
           : stage,
       ),
@@ -729,33 +729,33 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).not.toThrow();
   });
 
-  it("accepts stage anchors and trims their labels", () => {
+  it("accepts stage anchors and trims their names", () => {
     const world = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
         index === 0
           ? {
               ...stage,
-              anchors: [{ key: "latch", label: "  锁舌  ", description: "  门板内侧的铜锁舌。  " }],
+              anchors: [{ key: "latch", name: "  锁舌  ", description: "  门板内侧的铜锁舌。  " }],
             }
           : stage,
       ),
     };
     const parsed = parseWorldContent(world);
     expect(parsed.stages[0]?.anchors).toEqual([
-      { key: "latch", label: "锁舌", description: "门板内侧的铜锁舌。" },
+      { key: "latch", name: "锁舌", description: "门板内侧的铜锁舌。" },
     ]);
   });
 
   it("rejects anchor text the runtime could not write", () => {
     const cases = [
-      { anchor: { key: "latch", label: "门\n闩" }, error: /锚点 label 不能换行/ },
+      { anchor: { key: "latch", name: "门\n闩" }, error: /锚点 name 不能换行/ },
       {
-        anchor: { key: "latch", label: "门闩", description: "门板内侧。\n还有灰。" },
+        anchor: { key: "latch", name: "门闩", description: "门板内侧。\n还有灰。" },
         error: /锚点 description 不能换行/,
       },
       {
-        anchor: { key: "latch", label: "门闩", description: "   " },
+        anchor: { key: "latch", name: "门闩", description: "   " },
         error: /锚点 description 不能为空/,
       },
     ];
@@ -774,20 +774,20 @@ describe("world content validation", () => {
     const leak = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
-        index === 0 ? { ...stage, anchors: [{ key: "latch", label: "守烬人的门闩" }] } : stage,
+        index === 0 ? { ...stage, anchors: [{ key: "latch", name: "守烬人的门闩" }] } : stage,
       ),
     };
     expect(() => parseWorldContent(leak)).toThrow(/锚点不能包含/);
     const hash = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
-        index === 0 ? { ...stage, anchors: [{ key: "latch", label: "#12 门闩" }] } : stage,
+        index === 0 ? { ...stage, anchors: [{ key: "latch", name: "#12 门闩" }] } : stage,
       ),
     };
     expect(() => parseWorldContent(hash)).not.toThrow();
   });
 
-  it("rejects duplicate anchor labels and anchor payloads", () => {
+  it("rejects duplicate anchor names and anchor payloads", () => {
     const duplicate = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
@@ -795,14 +795,14 @@ describe("world content validation", () => {
           ? {
               ...stage,
               anchors: [
-                { key: "latch", label: "门闩" },
-                { key: "other", label: "门闩" },
+                { key: "latch", name: "门闩" },
+                { key: "other", name: "门闩" },
               ],
             }
           : stage,
       ),
     };
-    expect(() => parseWorldContent(duplicate)).toThrow(/锚点标签重复/);
+    expect(() => parseWorldContent(duplicate)).toThrow(/锚点名字重复/);
 
     const withUnknownAnchorField = {
       ...TEST_WORLD,
@@ -810,7 +810,7 @@ describe("world content validation", () => {
         index === 0
           ? {
               ...stage,
-              anchors: [{ key: "latch", label: "门闩", unknownField: { type: "damage" } }],
+              anchors: [{ key: "latch", name: "门闩", unknownField: { type: "damage" } }],
             }
           : stage,
       ),

@@ -25,13 +25,13 @@ import { describePlan, toRequest } from "./turnPlan";
 const towerMove = moveTo({
   anchorKey: "tower-door",
   stageId: "st2",
-  anchorLabel: "塔门",
+  anchorName: "塔门",
   name: "守夜塔",
   stageSeq: 4,
   displayLabel: "守夜塔",
 });
 
-/** 柜台上的那只罐子：服务端按锚点标签与道具名寻址。 */
+/** 柜台上的那只罐子：服务端按锚点名字与道具名寻址。 */
 const jarPickup = { anchor: "柜台", item: "封口的陶罐" };
 
 describe("turnDraft", () => {
@@ -43,7 +43,7 @@ describe("turnDraft", () => {
       first,
       moveTo({
         stageId: "st3",
-        anchorLabel: "石缝",
+        anchorName: "石缝",
         name: null,
         stageSeq: 5,
         displayLabel: "未探明地点",
@@ -231,7 +231,7 @@ describe("describePlan", () => {
     const move = moveTo({
       anchorKey: "wall-gap",
       stageId: "st3",
-      anchorLabel: "石缝",
+      anchorName: "石缝",
       name: null,
       stageSeq: 5,
       displayLabel: "未探明地点",
@@ -264,7 +264,7 @@ describe("toRequest", () => {
     expect(toRequest(EMPTY_DRAFT)).toEqual({ actions: [{ kind: "wait" }] });
   });
 
-  it("拾取按锚点标签与道具名提交", () => {
+  it("拾取按锚点名字与道具名提交", () => {
     expect(toRequest(planPickup(EMPTY_DRAFT, jarPickup))).toEqual({
       actions: [{ kind: "pickup", anchor: "柜台", item: "封口的陶罐" }],
     });

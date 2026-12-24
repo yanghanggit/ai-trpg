@@ -291,7 +291,7 @@ export async function applySettlement(input: ApplySettlementInput): Promise<Appl
       const target = input.affected
         ? { kind: "actor" as const, actorId: input.affected.actorId }
         : input.targetAnchor
-          ? { kind: "anchor" as const, label: input.targetAnchor }
+          ? { kind: "anchor" as const, name: input.targetAnchor }
           : undefined;
       lines.push(
         await appendWitnessEvent({

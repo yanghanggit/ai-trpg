@@ -82,7 +82,7 @@ describe("action tools", () => {
       [
         {
           anchorKey: "latch",
-          anchorLabel: "门闩",
+          anchorName: "门闩",
           targetStageSeq: stageSeqOf(2),
           displayLabel: "断钟中殿",
         },
@@ -616,8 +616,15 @@ describe("stage anchors", () => {
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 8, block: 0 },
     });
     const anchors = [
-      { key: "corner", label: "墙角", description: "炉门旁的墙角。", items: [torch] },
-      { key: "lock", label: "锁孔", items: [] },
+      {
+        id: "anchor-1",
+        seq: 1,
+        key: "corner",
+        name: "墙角",
+        description: "炉门旁的墙角。",
+        items: [torch],
+      },
+      { id: "anchor-2", seq: 2, key: "lock", name: "锁孔", items: [] },
     ];
 
     const text = describeStageAnchors(anchors);

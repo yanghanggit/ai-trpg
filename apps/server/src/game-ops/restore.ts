@@ -85,8 +85,10 @@ const itemSchema = z.object({
 });
 
 const anchorSchema = z.object({
+  id: uuid,
+  seq: z.number().int().nonnegative(),
   key: z.string().min(1),
-  label: z.string().min(1),
+  name: z.string().min(1),
   description: z.string().optional(),
   items: z.array(itemSchema),
 });
@@ -444,9 +446,11 @@ export async function restoreSnapshotOp(
         name: stage.name,
         profile: stage.profile,
         environment: stage.environment,
-        anchors: stage.anchors.map(({ key, label, description }) => ({
+        anchors: stage.anchors.map(({ id, seq, key, name, description }) => ({
+          id: remap(id),
+          seq,
           key,
-          label,
+          name,
           ...(description === undefined ? {} : { description }),
         })),
         actions: stage.actions as unknown as StageActionKind[],
@@ -797,6 +801,7 @@ function registerIds(state: SnapshotState, ids: Map<string, string>): void {
   for (const stage of state.world.stages) {
     register(stage.id);
     for (const anchor of stage.anchors) {
+      register(anchor.id);
       for (const item of anchor.items) {
         register(item.id);
       }
@@ -817,6 +822,7 @@ function highestEntitySeq(state: SnapshotState): number {
   for (const stage of state.world.stages) {
     highest = Math.max(highest, stage.seq);
     for (const anchor of stage.anchors) {
+      highest = Math.max(highest, anchor.seq);
       for (const item of anchor.items) {
         highest = Math.max(highest, item.seq);
       }

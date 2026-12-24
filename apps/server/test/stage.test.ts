@@ -263,7 +263,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
             profile: "门廊后面还没打通的一间小屋。",
             actions: ["submit_environment" as const],
             environment: "没有光。",
-            anchors: [{ key: "vault-door", label: "后室门", description: "墙后那扇没有缝的门。" }],
+            anchors: [{ key: "vault-door", name: "后室门", description: "墙后那扇没有缝的门。" }],
           },
         ],
         passages: [

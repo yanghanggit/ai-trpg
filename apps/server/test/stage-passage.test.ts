@@ -71,10 +71,17 @@ const GATE = "铁闸门";
 const PATH = "山道";
 
 describe("stage passage notes", () => {
-  it("labels an anchor with its passage only when the stage passes the map", () => {
+  it("adds a passage note to an anchor only when the stage passes the map", () => {
     const anchors = [
-      { key: "latch", label: "门闩", description: "门板上被灰烬塞住的门闩。", items: [] },
-      { key: "lamp", label: "长明灯", items: [] },
+      {
+        id: "anchor-1",
+        seq: 1,
+        key: "latch",
+        name: "门闩",
+        description: "门板上被灰烬塞住的门闩。",
+        items: [],
+      },
+      { id: "anchor-2", seq: 2, key: "lamp", name: "长明灯", items: [] },
     ];
     const notes = new Map([["latch", [{ targetName: "断钟中殿", passage: "sealed" as const }]]]);
     expect(describeStageAnchors(anchors, notes)).toContain(
@@ -137,7 +144,16 @@ describe("stage passage notes", () => {
     expect(notes.get("latch")?.map((note) => note.targetName)).toEqual(["断钟中殿", "封着的后室"]);
     expect(
       describeStageAnchors(
-        [{ key: "latch", label: "门闩", description: "门板上被灰烬塞住的门闩。", items: [] }],
+        [
+          {
+            id: "anchor-1",
+            seq: 1,
+            key: "latch",
+            name: "门闩",
+            description: "门板上被灰烬塞住的门闩。",
+            items: [],
+          },
+        ],
         notes,
       ),
     ).toContain("（通道：断钟中殿，已开启；封着的后室，未开启）");
@@ -330,7 +346,7 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
 
     const state = await getGameState(handle.db, created.game.slug);
     const gate = state.world.stages.find((stage) => stage.name === GATE);
-    expect(gate?.anchors.map((anchor) => anchor.label)).toEqual(["锁孔"]);
+    expect(gate?.anchors.map((anchor) => anchor.name)).toEqual(["锁孔"]);
     const memory = (await getGameMemories(handle.db, created.game.id)).find(
       (item) => item.name === GATE,
     );

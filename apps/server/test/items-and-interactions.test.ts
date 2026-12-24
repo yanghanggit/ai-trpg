@@ -103,7 +103,7 @@ class AffixWitnessService implements ChatCompletionService {
   }
 }
 
-/** 见证按锚点 key 点名，渲染时仍写出锚点标签。 */
+/** 见证按锚点 key 点名，渲染时仍写出锚点名字。 */
 class AnchorWitnessAffixService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     return toolCallResult(request, [
@@ -434,7 +434,7 @@ const SEALED_WORLD: World = {
       profile: "测试用铁闸门。",
       actions: ["submit_environment"] as const,
       environment: "门板上刻着鼠牙。",
-      anchors: [{ key: "keyhole", label: "锁孔", description: "门板中央的铜锁孔。" }],
+      anchors: [{ key: "keyhole", name: "锁孔", description: "门板中央的铜锁孔。" }],
     },
   ],
   passages: [
@@ -1125,7 +1125,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(monk?.hp).toBe(4);
   });
 
-  it("renders anchor witnesses by label when the model targets a stable anchor key", async () => {
+  it("renders anchor witnesses by name when the model targets a stable anchor key", async () => {
     const created = await createGameWithoutSeat(handle.db, {
       username: DEVELOPER_USER.username,
       name: "词缀锚点见证测试局",
@@ -1818,13 +1818,13 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     // 玩家入口绕过 parseUse，resolveUse 必须按当前舞台的锚点集校验。
     // 另一个舞台的锚点、角色名字都是“不存在的锚点”；`#` 只是普通文本。
-    for (const label of ["门闩", "守烬人的锁孔", "#12 的锁孔", "提灯修士的锁孔"]) {
+    for (const anchorName of ["门闩", "守烬人的锁孔", "#12 的锁孔", "提灯修士的锁孔"]) {
       await expect(
         playerTurn(handle.db, created.game.slug, "守烬人", {
           kind: "use",
           item: SEALED_KEY_NAME,
           stage: SEALED_STAGE_NAME,
-          anchor: label,
+          anchor: anchorName,
         }),
       ).rejects.toThrow("当前舞台没有这个可交互锚点");
     }

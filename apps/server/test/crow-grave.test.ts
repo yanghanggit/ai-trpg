@@ -101,14 +101,14 @@ describe("crow-grave seed world", () => {
     );
 
     const pin = stage("graveyard")
-      .anchors?.find((anchor) => anchor.label === "尸车")
+      .anchors?.find((anchor) => anchor.name === "尸车")
       ?.items?.find((item) => item.name === "窖钉");
     expect(pin).toMatchObject({
       key: "cellar-pin",
       kind: "valuable",
       affixes: { fit: [{ name: "插进凹槽", mode: "static" }] },
     });
-    expect(stage("graveyard").anchors?.map((anchor) => anchor.label)).toEqual(
+    expect(stage("graveyard").anchors?.map((anchor) => anchor.name)).toEqual(
       expect.arrayContaining(["塔门", "锁石", "尸车", "新坟"]),
     );
   });

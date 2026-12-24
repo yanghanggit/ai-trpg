@@ -179,7 +179,7 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
         <ul className="inspector__list">
           {stage.anchors.map((anchor) => (
             <li key={anchor.key}>
-              <strong>{anchor.label}</strong>
+              <strong>{anchor.name}</strong>
               {anchor.description === undefined ? null : (
                 <span className="muted">{anchor.description}</span>
               )}

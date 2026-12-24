@@ -72,12 +72,12 @@ const targetItemInput = z.object({ ...gameAndActor, target: targetSeq, item: ite
 const moveInput = z.object({
   ...gameAndActor,
   to: nonEmptyText("--to <stageName|id>"),
-  fromAnchor: nonEmptyText("--from-anchor <label>"),
+  fromAnchor: nonEmptyText("--from-anchor <name>"),
 });
 const teleportInput = z.object({ ...gameAndActor, to: nonEmptyText("--to <stageId|stageName>") });
 const pickupInput = z.object({
   ...gameAndActor,
-  anchor: nonEmptyText("--anchor <label>"),
+  anchor: nonEmptyText("--anchor <name>"),
   item: itemName,
 });
 const fitInput = z.object({ ...gameAndActor, item: itemName, anchor: nonEmptyText("--anchor") });
@@ -257,7 +257,7 @@ export function registerPlayerCommands(program: Command): void {
       gameOption(),
       actorOption(),
       requiredOption("--to <stageName|id>", "stageId 或 stageName"),
-      requiredOption("--from-anchor <label>", "当前舞台的通道口标签，例如 店门"),
+      requiredOption("--from-anchor <name>", "当前舞台的通道口名字，例如 店门"),
     ],
     schema: moveInput,
     body: (input) => ({ to: input.to, fromAnchor: input.fromAnchor }),
@@ -369,7 +369,7 @@ export function registerPlayerCommands(program: Command): void {
     options: [
       gameOption(),
       actorOption(),
-      requiredOption("--anchor <label>", "道具所在的锚点标签"),
+      requiredOption("--anchor <name>", "道具所在的锚点名字"),
       item(),
     ],
     schema: pickupInput,
@@ -386,7 +386,7 @@ export function registerPlayerCommands(program: Command): void {
       item(),
       optionalOption("--target <actorName>", "作用目标 actor"),
       optionalOption("--stage <ref>", "作用目标舞台（stageId 或 stageName）"),
-      optionalOption("--anchor <label>", "舞台内的锚点，只能与 --stage 一起用"),
+      optionalOption("--anchor <name>", "舞台内的锚点，只能与 --stage 一起用"),
     ],
     schema: useInput,
     body: (input) => ({
@@ -405,7 +405,7 @@ export function registerPlayerCommands(program: Command): void {
       gameOption(),
       actorOption(),
       item(),
-      requiredOption("--anchor <label>", "要对上的锚点标签"),
+      requiredOption("--anchor <name>", "要对上的锚点名字"),
     ],
     schema: fitInput,
     body: (input) => ({ item: input.item, anchor: input.anchor }),

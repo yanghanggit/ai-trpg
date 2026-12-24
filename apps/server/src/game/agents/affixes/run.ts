@@ -134,7 +134,7 @@ async function evaluateAffix(
         terminalToolName: tools.submitAffix.function.name,
         stageName: stage.name,
         stageActors: stage.actors.map(({ key, name }) => ({ key, name })),
-        stageAnchors: stage.anchors.map(({ key, label }) => ({ key, label })),
+        stageAnchors: stage.anchors.map(({ key, name }) => ({ key, name })),
         targets: targets.map((target) => {
           const readout = combatReadoutOf(target, state.world.gameplayRules);
           return {
@@ -238,7 +238,7 @@ async function evaluateAffix(
             kind: "witness",
             affixName,
             ...(targetActor ? { targetActorId: targetActor.id } : {}),
-            ...(targetAnchor ? { targetAnchorLabel: targetAnchor.label } : {}),
+            ...(targetAnchor ? { targetAnchorName: targetAnchor.name } : {}),
             template,
             visibility,
           });
@@ -365,8 +365,8 @@ async function settleAffix(
       if (operation.kind === "witness") {
         const target: WitnessTarget | undefined = operation.targetActorId
           ? await resolveWitnessActor(tx, actorRow.stage, operation.targetActorId)
-          : operation.targetAnchorLabel
-            ? { kind: "anchor", label: operation.targetAnchorLabel }
+          : operation.targetAnchorName
+            ? { kind: "anchor", name: operation.targetAnchorName }
             : undefined;
         if (!target) {
           await dropOperation("witness-target-gone", operation.affixName);

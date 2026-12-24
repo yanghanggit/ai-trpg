@@ -83,7 +83,7 @@ describe("StagePage：换装与提示", () => {
           move: {
             anchorKey: "door",
             stageId: "st3",
-            anchorLabel: "店门",
+            anchorName: "店门",
             name: null,
             stageSeq: 6,
             displayLabel: "未探明地点",

@@ -47,7 +47,7 @@ export type ViewerAction = {
   targets?: { signatureSeq: number; label: string }[];
   /** `move` 能去的相邻舞台：舞台序号 + 展示文案。 */
   stages?: { stageSeq: number; label: string }[];
-  /** `fit` / `pickup` 能作用的锚点标签。 */
+  /** `fit` / `pickup` 能作用的锚点名字。 */
   anchors?: string[];
   /** `pickup` 舞台上散落的道具名。 */
   stageItems?: string[];
@@ -110,7 +110,7 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
   if (TARGET_ACTION_KINDS.includes(kind)) {
     candidates.targets = context.others.map(targetRef);
   }
-  const anchors = context.current.stage.anchors.map((anchor) => anchor.label);
+  const anchors = context.current.stage.anchors.map((anchor) => anchor.name);
   switch (kind) {
     case "use":
       // 用哪件道具是 `source` 说的（能力和来源两件事），这里只给能指向谁。

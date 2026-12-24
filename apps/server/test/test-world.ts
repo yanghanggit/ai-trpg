@@ -65,7 +65,7 @@ export const TEST_WORLD: World = {
         "update_anchor",
       ],
       environment: "风从破窗灌入，灰烬像雪一样落在石阶上。",
-      anchors: [{ key: "latch", label: "门闩", description: "门板上被灰烬塞住的门闩。" }],
+      anchors: [{ key: "latch", name: "门闩", description: "门板上被灰烬塞住的门闩。" }],
     },
     {
       key: "nave",
@@ -79,9 +79,7 @@ export const TEST_WORLD: World = {
         "update_anchor",
       ],
       environment: "烛泪凝成黑色硬壳，空气里混着铁锈与旧蜡的味道。",
-      anchors: [
-        { key: "arch", label: "拱门", description: "门廊与中殿之间的拱门，门轴早已锈死。" },
-      ],
+      anchors: [{ key: "arch", name: "拱门", description: "门廊与中殿之间的拱门，门轴早已锈死。" }],
     },
   ],
   passages: [

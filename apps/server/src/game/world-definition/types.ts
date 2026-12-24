@@ -77,12 +77,12 @@ export type WorldVisitedStage = {
 /**
  * 内容层的锚点定义：锚点承载道具，道具不能脱离锚点。
  *
- * `key` 是舞台内稳定标识，改 `label` 不会让挂在上面的道具失联。
+ * `key` 是舞台内稳定标识，改名不会让挂在上面的道具失联。
  */
 export type StageAnchorDefinition = {
-  /** 舞台内稳定标识；改 label 不会让挂在上面的道具失联。 */
+  /** 舞台内稳定标识；改名不会让挂在上面的道具失联。 */
   key: string;
-  label: string;
+  name: string;
   description?: string;
   /** 开局就摆在这个锚点上的道具；建局时物化为 `stage_items.anchor_key`。 */
   items?: readonly ItemDefinition[];

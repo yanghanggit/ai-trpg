@@ -78,7 +78,7 @@ export type DropIntent =
   | "plan-announce"
   | "plan-dialogue";
 
-/** 锚点上的一件道具：服务端按锚点标签与道具名寻址，所以这里存的就是这两个字。 */
+/** 锚点上的一件道具：服务端按锚点名字与道具名寻址，所以这里存的就是这两个字。 */
 export type AnchorItemTarget = { anchor: string; item: string };
 
 /** 已装备件拖起来的两种结局：放手回手牌，或者哪儿都不去。 */

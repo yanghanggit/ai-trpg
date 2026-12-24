@@ -236,7 +236,7 @@ describe("item observations", () => {
     actor: ACTOR,
     itemName: "旧钥匙",
     event: "pickup",
-    anchorLabel: "锁孔",
+    anchorName: "锁孔",
   };
 
   it("私密事件只给当事人视角", () => {

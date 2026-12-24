@@ -116,10 +116,14 @@ export type FunctionPrompts = Record<WorldFunction, string> &
  * 它只是可供性索引，不承载效果；`use` 只能从当前舞台的锚点里选。
  */
 export type StageAnchorState = {
-  /** 本舞台内的稳定标识：道具挂在它上面，改显示名不换 key。 */
+  /** 本局内唯一标识。 */
+  id: string;
+  /** 本局内唯一的实体序号。 */
+  seq: number;
+  /** 本舞台内的稳定标识：道具挂在它上面，改名不换 key。 */
   key: string;
-  /** 世界面短标签，舞台内唯一。 */
-  label: string;
+  /** 世界面展示名，舞台内唯一。 */
+  name: string;
   /** 可选的可观察细节；不写后果或机制。 */
   description?: string;
   /** 挂在这个锚点上的舞台道具，按实体序号排序。 */
@@ -463,9 +467,9 @@ export type StageAction =
   | { kind: "apply_status_effect"; targetActorKey: string; effect: GrantedStatusEffect }
   | { kind: "notify_world"; notification: string }
   | { kind: "open_passage"; targetStageSeq: StageSeq }
-  | { kind: "add_anchor"; label: string; description?: string }
+  | { kind: "add_anchor"; name: string; description?: string }
   | { kind: "remove_anchor"; targetAnchorKey: string }
-  | { kind: "update_anchor"; targetAnchorKey: string; label: string; description?: string };
+  | { kind: "update_anchor"; targetAnchorKey: string; name: string; description?: string };
 
 /** 舞台能执行的动作；能力清单成员，由 `StageAction` 派生。 */
 export type StageActionKind = StageAction["kind"];

@@ -9,7 +9,7 @@ export function draftWith(plan: { move?: DraftMove | null } = {}): TurnDraft {
 export function moveTo(overrides: Partial<DraftMove> & Pick<DraftMove, "stageId">): DraftMove {
   return {
     anchorKey: "tower-door",
-    anchorLabel: "塔门",
+    anchorName: "塔门",
     name: null,
     stageSeq: 4,
     displayLabel: "未探明地点",

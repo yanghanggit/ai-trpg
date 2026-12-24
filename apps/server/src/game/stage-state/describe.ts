@@ -16,7 +16,7 @@ import {
 /** 锚点行上的通道注释；只给 stage 提示词。 */
 export type AnchorPassage = { targetName: string; passage: PassageState };
 
-/** 舞台锚点的统一渲染：每行同时给出标签与稳定 key；道具作为子项挂在锚点下；通道注释只由 stage 传入。 */
+/** 舞台锚点的统一渲染：每行同时给出名字与稳定 key；道具作为子项挂在锚点下；通道注释只由 stage 传入。 */
 export function describeStageAnchors(
   anchors: readonly StageAnchorState[],
   passages?: ReadonlyMap<string, readonly AnchorPassage[]>,
@@ -27,8 +27,8 @@ export function describeStageAnchors(
   return anchors
     .flatMap((anchor) => {
       const head = anchor.description
-        ? `- ${anchor.label}（key：${anchor.key}）：${anchor.description}`
-        : `- ${anchor.label}（key：${anchor.key}）`;
+        ? `- ${anchor.name}（key：${anchor.key}）：${anchor.description}`
+        : `- ${anchor.name}（key：${anchor.key}）`;
       const notes = passages?.get(anchor.key);
       // 只在 stage 视图传入；actor 看不到对面舞台名。
       const note =
@@ -54,7 +54,7 @@ export function stageItemNames(stage: Pick<StageState, "anchors">): string[] {
   return stage.anchors.flatMap((anchor) => anchor.items.map((item) => item.name));
 }
 
-/** 锚点连道具一起给；只列标签会丢掉 use 与 pickup 需要的细节。 */
+/** 锚点连道具一起给；只列名字会丢掉 use 与 pickup 需要的细节。 */
 export function describeStageAnchorsSection(anchors: readonly StageAnchorState[]): string {
   return anchors.length === 0 ? "可交互：无" : `可交互：\n${describeStageAnchors(anchors)}`;
 }

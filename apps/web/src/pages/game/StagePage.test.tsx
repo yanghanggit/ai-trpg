@@ -186,7 +186,7 @@ describe("StagePage", () => {
         move: {
           anchorKey: "tower-door",
           stageId: "st2",
-          anchorLabel: "塔门",
+          anchorName: "塔门",
           name: "守夜塔",
           stageSeq: 4,
           displayLabel: "未探明地点",

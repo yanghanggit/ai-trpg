@@ -9,15 +9,15 @@ export type DraftMove = {
   /** 卡槽自身的锚点 key。 */
   anchorKey: string;
   stageId: string;
-  /** 卡槽的标签（「店门」）：它是路径，不是目的地。 */
-  anchorLabel: string;
+  /** 卡槽的名字（「店门」）：它是路径，不是目的地。 */
+  anchorName: string;
   /** 没去过那头时为空，展示用 `displayLabel`。 */
   name: string | null;
   stageSeq: number;
   displayLabel: string;
 };
 
-/** 拾起哪一件：服务端只认锚点标签与道具名，所以存的也是这两个字。 */
+/** 拾起哪一件：服务端只认锚点名字与道具名，所以存的也是这两个字。 */
 export type DraftPickup = { anchor: string; item: string };
 
 /**

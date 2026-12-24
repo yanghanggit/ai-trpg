@@ -50,7 +50,7 @@ export async function describeMemoryState(
       : stage.anchors
           .map((anchor) => {
             const names = itemsByAnchor.get(anchor.key) ?? [];
-            return names.length === 0 ? anchor.label : `${anchor.label}（${names.join("、")}）`;
+            return names.length === 0 ? anchor.name : `${anchor.name}（${names.join("、")}）`;
           })
           .join("、");
   return `# 当时

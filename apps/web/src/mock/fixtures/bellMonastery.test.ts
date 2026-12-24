@@ -20,7 +20,7 @@ describe("枯钟修道院 fixture", () => {
         passage: "open",
       },
     ]);
-    expect(coffin.stage.anchors.map((anchor) => anchor.label)).toEqual(["棺盖"]);
+    expect(coffin.stage.anchors.map((anchor) => anchor.name)).toEqual(["棺盖"]);
     expect(coffin.stage.sealedExits).toEqual([]);
   });
 
@@ -36,7 +36,7 @@ describe("枯钟修道院 fixture", () => {
     expect(graveyard.stage.exits.map((exit) => exit.stageSeq)).toEqual([3, 5, 6]);
     expect(graveyard.stage.exits.every((exit) => exit.name === null)).toBe(true);
     expect(graveyard.stage.sealedExits).toEqual([]);
-    expect(graveyard.stage.anchors.map((anchor) => anchor.label)).toEqual([
+    expect(graveyard.stage.anchors.map((anchor) => anchor.name)).toEqual([
       "锁孔",
       "地窖石阶",
       "焚尸房的门",

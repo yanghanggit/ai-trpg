@@ -49,7 +49,7 @@
 | [Agent 与工具](agents.md)                       | agent 分类判据、目录归属与 prompt 分层            |
 | [图像生成基建](image-generation.md)             | 模型目录、统一落帐、provider 分层与失败模型       |
 | [后台作业队列](background-jobs.md)              | 队列选型、worker 租约、串行键与接入边界           |
-| [名字与引用](naming.md)                         | 稳定引用、签名称呼与作用域                        |
+| [名字与引用](naming.md)                         | 身份分层、签名称呼与作用域                        |
 | [引擎概念用词](terminology.md)                  | 四实体与机制词的正名、废弃说法、定词判据          |
 | [信息披露](information-disclosure.md)           | 四类实体的全知边界、认知隔离与下行披露            |
 | [名字审计](name-audit.md)                       | actor 记忆的真名泄漏检查、CLI 与回合级 trace      |

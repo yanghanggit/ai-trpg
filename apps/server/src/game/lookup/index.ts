@@ -328,7 +328,7 @@ export async function listActorItems(executor: Executor, actorId: string): Promi
 export async function resolveStageItem(
   executor: Executor,
   stageId: string,
-  anchor: { key: string; label: string },
+  anchor: { key: string; name: string },
   itemName: string,
 ): Promise<StageItemRow> {
   const [item] = await executor
@@ -344,7 +344,7 @@ export async function resolveStageItem(
     .orderBy(asc(stageItems.seq))
     .limit(1);
   if (!item) {
-    throw new GameError("invalid_action", `「${anchor.label}」上没有「${itemName}」。`);
+    throw new GameError("invalid_action", `「${anchor.name}」上没有「${itemName}」。`);
   }
   return item;
 }

@@ -145,7 +145,7 @@ export const gameViewFixtures = {
       anchors: [
         {
           key: "pole",
-          label: "最高的木杆",
+          name: "最高的木杆",
           description: "杆上挂着褪色的布条",
           items: [
             {
@@ -158,10 +158,10 @@ export const gameViewFixtures = {
           ],
           passages: [],
         },
-        { key: "pit", label: "新挖的坑", items: [], passages: [] },
+        { key: "pit", name: "新挖的坑", items: [], passages: [] },
         {
           key: "tower-door",
-          label: "塔门",
+          name: "塔门",
           description: "北墙上锁着的木门，锁孔塞着黑蜡",
           items: [],
           passages: [
@@ -176,7 +176,7 @@ export const gameViewFixtures = {
         },
         {
           key: "wall-gap",
-          label: "石缝",
+          name: "石缝",
           description: "石壁上一道被灰泥抹过的缝",
           items: [],
           passages: [
@@ -325,7 +325,7 @@ export const gameViewFixtures = {
       anchors: [
         {
           key: "slab",
-          label: "石台",
+          name: "石台",
           description: "台面刻着名字，最新那个还没刻完",
           items: [],
           passages: [],

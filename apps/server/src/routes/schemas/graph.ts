@@ -46,8 +46,10 @@ const gameGraphWorldSchema = z
 
 const gameGraphAnchorSchema = z
   .object({
+    id: z.string(),
+    seq: z.number(),
     key: z.string(),
-    label: z.string(),
+    name: z.string(),
     description: z.string().optional(),
     items: z.array(entitySchema),
   })

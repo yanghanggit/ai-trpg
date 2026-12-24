@@ -72,9 +72,9 @@ describe.skipIf(!testDatabaseUrl)("move writes memory on both sides", () => {
       fromStageId: gate.id,
       toStageId: nave.id,
       fromAnchorKey: "latch",
-      fromAnchorLabel: "门闩",
+      fromAnchorName: "门闩",
       toAnchorKey: "arch",
-      toAnchorLabel: "拱门",
+      toAnchorName: "拱门",
     });
 
     const read = async (kind: "stage" | "actor", id: string) => {

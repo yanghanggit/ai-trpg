@@ -242,7 +242,7 @@ export async function applyStageAction(
     await recordStageEvent(tx, {
       gameId,
       stageId: stage.id,
-      content: `${stage.name}通往${target.name}的通道开启了${door ? `（${door.label}）` : ""}。`,
+      content: `${stage.name}通往${target.name}的通道开启了${door ? `（${door.name}）` : ""}。`,
       meta: { eventKind: "passage_change", targetStageId: target.id },
       actionKind: action.kind,
       trace,

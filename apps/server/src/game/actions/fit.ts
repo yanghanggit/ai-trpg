@@ -71,7 +71,7 @@ export async function resolveFit(
   if (!hasAffixes(transferItem, "fit")) {
     throw new GameError("invalid_action", `这件道具没有可以拿去对上的词缀: ${transferItem.name}`);
   }
-  return { kind: "fit", action, stage, transferItem, anchorLabel: anchor.label };
+  return { kind: "fit", action, stage, transferItem, anchorName: anchor.name };
 }
 
 /** 对上的基础事件：引擎行为，不依赖词缀。 */
@@ -82,9 +82,9 @@ async function recordFitEvent(
   resolved: ResolvedFit,
   trace?: TraceContext,
 ): Promise<string> {
-  const { stage, transferItem, anchorLabel } = resolved;
+  const { stage, transferItem, anchorName } = resolved;
   const actor = { id: actorRow.actor.id, name: actorRow.actor.name };
-  const content = `${actor.name}把${transferItem.name}对上${anchorLabel}。`;
+  const content = `${actor.name}把${transferItem.name}对上${anchorName}。`;
 
   await appendPublicMessage(executor, gameId, actor.id, {
     kind: "fit",
@@ -95,7 +95,7 @@ async function recordFitEvent(
     executor,
     gameId,
     stage,
-    { actor, itemName: transferItem.name, event: "fit", targetAnchor: anchorLabel },
+    { actor, itemName: transferItem.name, event: "fit", targetAnchor: anchorName },
     trace,
   );
   await appendStageMemory(
@@ -106,7 +106,7 @@ async function recordFitEvent(
     { eventKind: "fit" },
     trace,
   );
-  return `你在${stage.name}的${anchorLabel}把${transferItem.name}对上了。`;
+  return `你在${stage.name}的${anchorName}把${transferItem.name}对上了。`;
 }
 
 export async function applyFit(
@@ -128,7 +128,7 @@ export async function applyFit(
     actorRow,
     item: resolved.transferItem,
     action: "fit",
-    targetAnchor: resolved.anchorLabel,
+    targetAnchor: resolved.anchorName,
     now,
     address,
     rules,

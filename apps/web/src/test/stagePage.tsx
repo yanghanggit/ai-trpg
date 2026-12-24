@@ -13,8 +13,8 @@ import StagePage from "../pages/game/StagePage";
 import { gameViewFixtures, gameViewHistory } from "../test/gameViews";
 
 /** 摊开某只锚点的屉：点卡右缘那枚件数。默认就开着，所以这里只在收着时补一下。 */
-export function openTray(canvas: HTMLElement, anchorLabel: string): void {
-  const pull = within(canvas).getByRole("button", { name: new RegExp(`^${anchorLabel} · 道具`) });
+export function openTray(canvas: HTMLElement, anchorName: string): void {
+  const pull = within(canvas).getByRole("button", { name: new RegExp(`^${anchorName} · 道具`) });
   if (pull.getAttribute("aria-expanded") !== "true") {
     fireEvent.click(pull);
   }

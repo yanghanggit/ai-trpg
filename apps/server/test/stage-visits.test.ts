@@ -90,7 +90,7 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
           profile: "中殿地下的石室，墙上刻满了谁都不再读的名单。",
           actions: ["submit_environment", "notify_world"],
           environment: "台阶上积着灰，墙角的旧蜡还在慢慢淌。",
-          anchors: [{ key: "crypt-door", label: "地窖门", description: "中殿地下的石室门。" }],
+          anchors: [{ key: "crypt-door", name: "地窖门", description: "中殿地下的石室门。" }],
         },
       ],
       passages: [

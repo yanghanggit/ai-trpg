@@ -63,7 +63,7 @@ export async function resolvePickup(
     throw new GameError("invalid_action", `当前舞台没有这个可交互锚点: ${action.targetAnchorKey}`);
   }
   const stageItem = await resolveStageItem(executor, stage.id, anchor, action.itemName);
-  return { kind: "pickup", action, stage, stageItem, anchorLabel: anchor.label };
+  return { kind: "pickup", action, stage, stageItem, anchorName: anchor.name };
 }
 
 export async function applyPickup(
@@ -78,7 +78,7 @@ export async function applyPickup(
 
   await moveStageItemToActor(executor, stageItem, actor.id);
 
-  const content = `${actor.name}从${resolved.anchorLabel}上拾取了${stageItem.name}。`;
+  const content = `${actor.name}从${resolved.anchorName}上拾取了${stageItem.name}。`;
   await appendPublicMessage(executor, gameId, actor.id, {
     kind: "pickup",
     stageId: resolved.stage.id,
@@ -92,7 +92,7 @@ export async function applyPickup(
       actor,
       itemName: stageItem.name,
       event: "pickup",
-      anchorLabel: resolved.anchorLabel,
+      anchorName: resolved.anchorName,
     },
     trace,
   );
@@ -106,5 +106,5 @@ export async function applyPickup(
     },
     trace,
   );
-  return `你从${resolved.anchorLabel}上拾取了${stageItem.name}。`;
+  return `你从${resolved.anchorName}上拾取了${stageItem.name}。`;
 }

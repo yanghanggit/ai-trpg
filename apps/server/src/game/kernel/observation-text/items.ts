@@ -142,10 +142,10 @@ export function renderItemEvent(
     case "pickup":
       return {
         content: withAppearances(
-          `# 舞台动态\n${actorRef}从${observation.anchorLabel}上拾取了${itemName}。`,
+          `# 舞台动态\n${actorRef}从${observation.anchorName}上拾取了${itemName}。`,
           [actorAddress],
         ),
-        metadata: { ...metadata, targetAnchor: observation.anchorLabel },
+        metadata: { ...metadata, targetAnchor: observation.anchorName },
       };
     case "fit":
       return {

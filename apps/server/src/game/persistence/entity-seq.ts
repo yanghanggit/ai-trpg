@@ -4,7 +4,7 @@ import { GameError } from "../errors";
 import type { Executor } from "./rows";
 
 /**
- * 每局实体序号：world / stage / actor / item 共用一条递增序列。
+ * 每局实体序号：world / stage / anchor / actor / signature / item 共用一条递增序列。
  *
  * 只服务于确定性排序；身份与引用仍然用 UUID。计数在 `games` 行上，
  * 同一事务内串行取号，跨局互不影响。

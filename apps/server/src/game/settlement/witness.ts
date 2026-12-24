@@ -16,7 +16,7 @@ import type { Executor, StageRow } from "../persistence/rows";
  *
  * 文本段不含名字；引用段由引擎按收件人各自渲染，避免推理端把真名烧进别人的记忆。
  */
-export type WitnessTarget = { kind: "actor"; actorId: string } | { kind: "anchor"; label: string };
+export type WitnessTarget = { kind: "actor"; actorId: string } | { kind: "anchor"; name: string };
 
 export type WitnessEvent = {
   affixName: string;
@@ -59,7 +59,7 @@ export function renderWitness(
   const content = renderWitnessTemplate(event.template, {
     source: sourceRef,
     ...(targetRef ? { target: targetRef } : {}),
-    ...(event.target?.kind === "anchor" ? { anchor: event.target.label } : {}),
+    ...(event.target?.kind === "anchor" ? { anchor: event.target.name } : {}),
     item: itemName ?? "它",
   });
   const mentioned = [sourceAddress, ...(targetAddress ? [targetAddress] : [])];
@@ -70,7 +70,7 @@ export function renderWitness(
       stageId: stage.id,
       sourceActorId: event.sourceActorId,
       ...(event.target?.kind === "actor" ? { targetActorId: event.target.actorId } : {}),
-      ...(event.target?.kind === "anchor" ? { targetAnchor: event.target.label } : {}),
+      ...(event.target?.kind === "anchor" ? { targetAnchor: event.target.name } : {}),
       ...(itemName ? { itemName } : {}),
       affixName: event.affixName,
       witness: true,
@@ -116,7 +116,7 @@ export async function appendWitnessEvent(input: AppendWitnessInput): Promise<str
   const godContent = renderWitnessTemplate(event.template, {
     source: source.name,
     ...(targetName ? { target: targetName } : {}),
-    ...(event.target?.kind === "anchor" ? { anchor: event.target.label } : {}),
+    ...(event.target?.kind === "anchor" ? { anchor: event.target.name } : {}),
     item: itemName ?? "它",
   });
 
@@ -136,7 +136,7 @@ export async function appendWitnessEvent(input: AppendWitnessInput): Promise<str
     {
       eventKind: action,
       ...(event.target?.kind === "actor" ? { targetActorId: event.target.actorId } : {}),
-      ...(event.target?.kind === "anchor" ? { targetAnchor: event.target.label } : {}),
+      ...(event.target?.kind === "anchor" ? { targetAnchor: event.target.name } : {}),
       ...(itemName ? { itemName } : {}),
       affixName: event.affixName,
       witness: true,
@@ -163,12 +163,12 @@ export async function appendWitnessEvent(input: AppendWitnessInput): Promise<str
           ? actionRef(input.address(event.target.actorId))
           : targetName
       : event.target?.kind === "anchor"
-        ? event.target.label
+        ? event.target.name
         : undefined;
   return renderWitnessTemplate(event.template, {
     source: "你",
     ...(targetRef ? { target: targetRef } : {}),
-    ...(event.target?.kind === "anchor" ? { anchor: event.target.label } : {}),
+    ...(event.target?.kind === "anchor" ? { anchor: event.target.name } : {}),
     item: itemName ?? "它",
   });
 }

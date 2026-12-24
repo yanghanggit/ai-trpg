@@ -66,14 +66,14 @@ export function buildAddAnchorTool(): ToolDefinition {
     function: {
       name: STAGE_TOOL_NAMES.addAnchor,
       description:
-        "新增一个可交互锚点；标签舞台内唯一，描述可选。锚点只是可供性，不承载效果与后果。",
+        "新增一个可交互锚点；名字舞台内唯一，描述可选。锚点只是可供性，不承载效果与后果。",
       parameters: {
         type: "object",
         properties: {
-          label: { type: "string", description: "锚点短标签" },
+          name: { type: "string", description: "锚点短名字" },
           description: { type: "string", description: "可选的可观察细节" },
         },
-        required: ["label"],
+        required: ["name"],
       },
     },
   };
@@ -106,7 +106,7 @@ export function buildUpdateAnchorTool(availableAnchorKeys: readonly string[]): T
     function: {
       name: STAGE_TOOL_NAMES.updateAnchor,
       description:
-        "改写一个可交互锚点：提交它的完整文本，省略 description 表示没有描述；改标签不影响挂在上面的道具。",
+        "改写一个可交互锚点：提交它的完整文本，省略 description 表示没有描述；改名不影响挂在上面的道具。",
       parameters: {
         type: "object",
         properties: {
@@ -115,10 +115,10 @@ export function buildUpdateAnchorTool(availableAnchorKeys: readonly string[]): T
             description: "要改写的锚点 key",
             ...(availableAnchorKeys.length > 0 ? { enum: [...availableAnchorKeys] } : {}),
           },
-          label: { type: "string", description: "改写后的标签" },
+          name: { type: "string", description: "改写后的名字" },
           description: { type: "string", description: "改写后的可观察细节；省略表示没有描述" },
         },
-        required: ["targetAnchorKey", "label"],
+        required: ["targetAnchorKey", "name"],
       },
     },
   };
@@ -126,14 +126,14 @@ export function buildUpdateAnchorTool(availableAnchorKeys: readonly string[]): T
 
 /** 解析新增锚点；文本语义在 applyStagePlan 里统一校验。 */
 export function parseAddAnchor(args: Record<string, unknown>): StageAction {
-  const label = typeof args.label === "string" ? args.label.trim() : "";
-  if (label.length === 0) {
-    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.addAnchor} 需要非空 label`);
+  const name = typeof args.name === "string" ? args.name.trim() : "";
+  if (name.length === 0) {
+    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.addAnchor} 需要非空 name`);
   }
   const description = typeof args.description === "string" ? args.description.trim() : "";
   return {
     kind: "add_anchor",
-    label,
+    name,
     ...(description.length > 0 ? { description } : {}),
   };
 }
@@ -153,21 +153,21 @@ export function parseRemoveAnchor(args: Record<string, unknown>): StageAction {
 export function parseUpdateAnchor(args: Record<string, unknown>): StageAction {
   const targetAnchorKey =
     typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
-  const label = typeof args.label === "string" ? args.label.trim() : "";
+  const name = typeof args.name === "string" ? args.name.trim() : "";
   if (targetAnchorKey.length === 0) {
     throw new GameError(
       "invalid_action",
       `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 targetAnchorKey`,
     );
   }
-  if (label.length === 0) {
-    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 label`);
+  if (name.length === 0) {
+    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 name`);
   }
   const description = typeof args.description === "string" ? args.description.trim() : "";
   return {
     kind: "update_anchor",
     targetAnchorKey,
-    label,
+    name,
     ...(description.length > 0 ? { description } : {}),
   };
 }

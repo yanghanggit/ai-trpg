@@ -78,7 +78,7 @@ const ANCHORED_ITEM_WORLD: World = {
       ? {
           ...stage,
           anchors: [
-            { key: "latch", label: "门闩", description: "门上被灰烬塞住的门闩。", items: [TORCH] },
+            { key: "latch", name: "门闩", description: "门上被灰烬塞住的门闩。", items: [TORCH] },
           ],
         }
       : stage,
@@ -106,8 +106,8 @@ const ADD_ONLY_WORLD: World = {
 describe("anchor change text", () => {
   it("lists the items still hanging on each anchor", () => {
     const anchors = [
-      { key: "latch", label: "门栓", description: "换成木栓。" },
-      { key: "niche", label: "壁龛" },
+      { id: "anchor-1", seq: 1, key: "latch", name: "门栓", description: "换成木栓。" },
+      { id: "anchor-2", seq: 2, key: "niche", name: "壁龛" },
     ];
     const items = new Map([["latch", ["测试火把"]]]);
     expect(describeStoredAnchors(anchors, items)).toBe("- 门栓：换成木栓。（测试火把）\n- 壁龛");
@@ -184,17 +184,21 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       created.game.slug,
       "灰烬门廊",
       new ScriptedService([
-        call("add_anchor", { label: "壁龛", description: "门边凹进去的浅龛。" }),
+        call("add_anchor", { name: "壁龛", description: "门边凹进去的浅龛。" }),
         submitStagePlan(),
       ]),
     );
 
     expect(result.ok).toBe(true);
     expect(result.plan?.actions).toEqual([
-      { kind: "add_anchor", label: "壁龛", description: "门边凹进去的浅龛。" },
+      { kind: "add_anchor", name: "壁龛", description: "门边凹进去的浅龛。" },
     ]);
     const gate = await gateOf(created.game.slug);
-    expect(gate?.anchors.map((anchor) => anchor.label)).toEqual(["门闩", "壁龛"]);
+    expect(gate?.anchors.map((anchor) => anchor.name)).toEqual(["门闩", "壁龛"]);
+    expect(gate?.anchors[1]?.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    );
+    expect(gate?.anchors[1]?.seq).toBeGreaterThan(0);
     const messages = (await getGameState(handle.db, created.game.slug)).messages;
     expect(messages.at(-1)).toMatchObject({ kind: "anchor_change" });
     const memory = (await getGameMemories(handle.db, created.game.id)).find(
@@ -209,10 +213,11 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       name: "改写锚点测试局",
       world: ANCHORED_ITEM_WORLD,
     });
+    const before = await gateOf(created.game.slug);
     const service = new ScriptedService([
       call("update_anchor", {
         targetAnchorKey: "latch",
-        label: "门栓",
+        name: "门栓",
         description: "换成木栓。",
       }),
       submitStagePlan(),
@@ -222,13 +227,15 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     expect(result.ok).toBe(true);
     expect(service.input).toContain("门闩（key：latch）");
     const gate = await gateOf(created.game.slug);
-    expect(gate?.anchors.map((anchor) => [anchor.key, anchor.label])).toEqual([["latch", "门栓"]]);
+    expect(gate?.anchors.map((anchor) => [anchor.key, anchor.name])).toEqual([["latch", "门栓"]]);
+    expect(gate?.anchors[0]?.id).toBe(before?.anchors[0]?.id);
+    expect(gate?.anchors[0]?.seq).toBe(before?.anchors[0]?.seq);
     expect(gate?.anchors[0]?.items.map((item) => item.name)).toEqual(["测试火把"]);
     // 事件里的锚点清单要能看出来道具还挂在上面。
     const messages = (await getGameState(handle.db, created.game.slug)).messages;
     expect(messages.at(-1)?.content).toContain("门栓：换成木栓。（测试火把）");
 
-    // 旧标签不再是引用；同一锚点的稳定 key 改标签后仍然可用。
+    // 旧名字不再是引用；同一锚点的稳定 key 改名后仍然可用。
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     await expect(
       playerTurn(handle.db, created.game.slug, "守烬人", {
@@ -259,7 +266,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       handle.db,
       created.game.id,
       gate.id,
-      { actions: [{ kind: "add_anchor", label: "壁龛" }] },
+      { actions: [{ kind: "add_anchor", name: "壁龛" }] },
       true,
     );
     expect(ok.ok).toBe(false);
@@ -279,7 +286,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       handle.db,
       created.game.slug,
       "灰烬门廊",
-      new ScriptedService([call("add_anchor", { label: "守烬人的门闩" }), submitStagePlan()]),
+      new ScriptedService([call("add_anchor", { name: "守烬人的门闩" }), submitStagePlan()]),
     );
     expect(leak.ok).toBe(false);
     let memory = (await getGameMemories(handle.db, created.game.id)).find(
@@ -295,8 +302,8 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       gate.id,
       {
         actions: [
-          { kind: "add_anchor", label: "壁龛" },
-          { kind: "add_anchor", label: "暗格" },
+          { kind: "add_anchor", name: "壁龛" },
+          { kind: "add_anchor", name: "暗格" },
         ],
       },
       true,
@@ -333,7 +340,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     expect(memory?.messages.at(-1)?.content).toContain("带走 测试火把");
   });
 
-  it("removes an empty anchor and rejects duplicate labels", async () => {
+  it("removes an empty anchor and rejects duplicate names", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "移除空锚点测试局",
@@ -344,7 +351,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       handle.db,
       created.game.slug,
       "灰烬门廊",
-      new ScriptedService([call("add_anchor", { label: "门闩" }), submitStagePlan()]),
+      new ScriptedService([call("add_anchor", { name: "门闩" }), submitStagePlan()]),
     );
     expect(duplicate.ok).toBe(false);
 

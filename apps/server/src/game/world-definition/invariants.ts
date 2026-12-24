@@ -104,7 +104,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         path: ["stages", index, "actions"],
       });
     }
-    const anchorLabels = new Set<string>();
+    const anchorNames = new Set<string>();
     const anchorKeys = new Set<string>();
     stage.anchors?.forEach((anchor, anchorIndex) => {
       if (anchorKeys.has(anchor.key)) {
@@ -120,18 +120,18 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         ["stages", index, "anchors", anchorIndex, "items"],
         ctx,
       );
-      if (anchorLabels.has(anchor.label)) {
+      if (anchorNames.has(anchor.name)) {
         ctx.addIssue({
           code: "custom",
-          message: `锚点标签重复: ${anchor.label}`,
-          path: ["stages", index, "anchors", anchorIndex, "label"],
+          message: `锚点名字重复: ${anchor.name}`,
+          path: ["stages", index, "anchors", anchorIndex, "name"],
         });
       }
-      anchorLabels.add(anchor.label);
+      anchorNames.add(anchor.name);
       const anchorLeaks = [
-        ...findTextLeaks([anchor.label, anchor.description ?? ""].join("\n"), actorNames),
+        ...findTextLeaks([anchor.name, anchor.description ?? ""].join("\n"), actorNames),
         ...findStageNameLeaks(
-          [anchor.label, anchor.description ?? ""].join("\n"),
+          [anchor.name, anchor.description ?? ""].join("\n"),
           stageNames,
           visibleStageNames(stage.key),
         ),
@@ -276,7 +276,7 @@ function checkPassages(world: World, ctx: z.RefinementCtx): void {
       if (anchor !== undefined && (anchor.items ?? []).length > 0) {
         ctx.addIssue({
           code: "custom",
-          message: `通道口不能放道具: ${anchor.label}；门只承载通行，道具挂在屋里的陈设上`,
+          message: `通道口不能放道具: ${anchor.name}；门只承载通行，道具挂在屋里的陈设上`,
           path: [...path, side],
         });
       }

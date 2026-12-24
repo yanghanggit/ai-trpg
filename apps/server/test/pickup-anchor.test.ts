@@ -34,13 +34,13 @@ const TWO_ANCHOR_WORLD = {
           anchors: [
             {
               key: "latch",
-              label: "门闩",
+              name: "门闩",
               description: "门板上被灰烬塞住的门闩。",
               items: [torch("torch-latch")],
             },
             {
               key: "niche",
-              label: "壁龛",
+              name: "壁龛",
               items: [
                 torch("torch-niche"),
                 {
@@ -87,7 +87,7 @@ describe.skipIf(!testDatabaseUrl)("pickup anchors (db)", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     // 同名道具必须靠锚点区分：先拿门闩上的那件，壁龛上的不能被顺手带走。
-    // 玩家入口接受稳定 key；另一件道具仍按当前标签输入。
+    // 玩家入口接受稳定 key；另一件仍按名字输入。
     const first = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
       anchor: "latch",
@@ -97,7 +97,7 @@ describe.skipIf(!testDatabaseUrl)("pickup anchors (db)", () => {
     let state = await getGameState(handle.db, created.game.slug);
     let gate = state.world.stages.find((stage) => stage.name === "灰烬门廊");
     const anchorItems = (stageName: string) =>
-      gate?.anchors.find((anchor) => anchor.label === stageName)?.items.map((item) => item.name) ??
+      gate?.anchors.find((anchor) => anchor.name === stageName)?.items.map((item) => item.name) ??
       [];
     expect(anchorItems("门闩")).toEqual([]);
     expect(anchorItems("壁龛")).toEqual(["测试火把", "备用钥匙"]);

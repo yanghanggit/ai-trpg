@@ -63,7 +63,7 @@ function anchorTextSchema(what: string) {
 const stageAnchorSchema = z
   .object({
     key: z.string().trim().min(1),
-    label: anchorTextSchema("锚点 label"),
+    name: anchorTextSchema("锚点 name"),
     description: anchorTextSchema("锚点 description").optional(),
     items: z.array(itemSchema).optional(),
   })

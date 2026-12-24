@@ -99,23 +99,23 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
     expect(graveyard.stage.anchors).toEqual([
       {
         key: "lock",
-        label: "锁孔",
+        name: "锁孔",
         description: "铁闸门上被干蜡塞住的锁孔。",
         items: [],
         passages: [expect.objectContaining({ name: "铁闸门", passage: "open" })],
       },
       expect.objectContaining({
         key: "cellar-stairs",
-        label: "地窖石阶",
+        name: "地窖石阶",
         passages: [expect.objectContaining({ name: "地窖", passage: "open" })],
       }),
       expect.objectContaining({
         key: "crematorium-door",
-        label: "焚尸房的门",
+        name: "焚尸房的门",
         passages: [expect.objectContaining({ name: "焚尸房", passage: "open" })],
       }),
       // 坑沿只上不下：那个方向不存在，锚点身上就没有联通。
-      expect.objectContaining({ key: "pit-edge", label: "坑沿", passages: [] }),
+      expect.objectContaining({ key: "pit-edge", name: "坑沿", passages: [] }),
     ]);
 
     // 铁闸门通往山道的边是 sealed：stage 自己就是开门的写入方，所以它要看到通行状态。

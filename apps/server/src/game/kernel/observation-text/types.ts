@@ -45,12 +45,12 @@ export type ObservationMetadata = {
   targetStageId?: string;
   targetStageName?: string;
   targetAnchor?: string;
-  /** 普通移动的出口：本地锚点的稳定 key 与当时标签。 */
+  /** 普通移动的出口：本地锚点的稳定 key 与当时名字。 */
   fromAnchorKey?: string;
-  fromAnchorLabel?: string;
-  /** 普通移动的入口：到达地锚点的稳定 key 与当时标签。 */
+  fromAnchorName?: string;
+  /** 普通移动的入口：到达地锚点的稳定 key 与当时名字。 */
   toAnchorKey?: string;
-  toAnchorLabel?: string;
+  toAnchorName?: string;
   /** 这次施予的状态效果名；`targetActorId` 是它的宿主。 */
   effectName?: string;
   /** 状态效果的变化：`added` 新落上，`refreshed` 只刷新了时长，`removed` 已经离场。 */
@@ -132,7 +132,7 @@ export type ItemObservation = { actor: ActorRef } & (
       targetAnchor?: string;
     }
   | { event: "fit"; itemName: string; targetAnchor: string }
-  | { event: "pickup"; itemName: string; anchorLabel: string }
+  | { event: "pickup"; itemName: string; anchorName: string }
 );
 
 /**

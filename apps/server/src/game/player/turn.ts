@@ -42,11 +42,11 @@ import {
   type PlayerWearActionRequest,
 } from "./request";
 
-/** 玩家入口可用锚点标签或 key；统一归一成稳定 key（标签优先，保持旧入口语义）。 */
+/** 玩家入口可用锚点名字或 key；统一归一成稳定 key（名字优先，保持旧入口语义）。 */
 function anchorKeyOf(stage: Pick<StageState, "anchors">, ref: string): string {
   const value = ref.trim();
   const anchor =
-    stage.anchors.find((candidate) => candidate.label === value) ??
+    stage.anchors.find((candidate) => candidate.name === value) ??
     stage.anchors.find((candidate) => candidate.key === value);
   return anchor?.key ?? value;
 }

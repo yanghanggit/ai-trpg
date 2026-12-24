@@ -61,7 +61,7 @@ const say = actionCard({
 /** 指针底下那张在场卡：`signatureSeq` 是可提交的目标序号。 */
 const told = { signatureSeq: 2 };
 
-/** 指针底下的那一件：锚点标签与道具名就是服务端要的两个字。 */
+/** 指针底下的那一件：锚点名字与道具名就是服务端要的两个字。 */
 const anchorItem = { anchor: "柜台", item: "短刀" };
 
 /** 一顶「没被门禁挡住」的默认；只测「这一下落在哪儿」时用它。 */

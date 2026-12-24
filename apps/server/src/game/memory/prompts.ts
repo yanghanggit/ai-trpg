@@ -86,15 +86,15 @@ export function buildStageOpeningSnapshot(stage: {
   name: string;
   environment: string;
   anchors: readonly {
-    label: string;
+    name: string;
     description?: string;
     items: readonly { name: string }[];
   }[];
 }): string {
   const anchors = stage.anchors.map((anchor) => {
     const head = anchor.description
-      ? `- ${anchor.label}：${anchor.description}`
-      : `- ${anchor.label}`;
+      ? `- ${anchor.name}：${anchor.description}`
+      : `- ${anchor.name}`;
     const items = anchor.items.map((item) => item.name);
     return items.length === 0 ? head : `${head}（${items.join("、")}）`;
   });

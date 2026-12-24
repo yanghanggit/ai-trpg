@@ -40,18 +40,18 @@ export const CROW_GRAVE: Script = {
       anchors: [
         {
           key: "tower-door",
-          label: "塔门",
+          name: "塔门",
           description: "鸦葬岗北侧锁着的木门，门板上钉着鸦形铁片，锁孔塞着黑蜡。",
         },
         {
           key: "lock-stone",
-          label: "锁石",
+          name: "锁石",
           description:
             "西侧石壁前的半人高锁石，石面凿着一道凹槽；石后的墙面被灰泥抹过，缝里渗出湿气。",
         },
         {
           key: "corpse-cart",
-          label: "尸车",
+          name: "尸车",
           description: "中庭土里陷着的塌轮尸车，车斗里卡着一根铁钉。",
           items: [
             {
@@ -86,7 +86,7 @@ export const CROW_GRAVE: Script = {
         },
         {
           key: "new-grave",
-          label: "新坟",
+          name: "新坟",
           description: "坡上一座新培的土坟，坟前插着一块没写字的木牌。",
         },
       ],
@@ -109,17 +109,17 @@ export const CROW_GRAVE: Script = {
       anchors: [
         {
           key: "fire-basin",
-          label: "火盆",
+          name: "火盆",
           description: "塔顶的铁火盆，盆底积着冷灰，旁边堆着几束干芦苇。",
         },
         {
           key: "fire-rope",
-          label: "火绳",
+          name: "火绳",
           description: "梁下垂下来的粗绳，绳头结着黑蜡。",
         },
         {
           key: "tower-door-inside",
-          label: "塔门内侧",
+          name: "塔门内侧",
           description: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
         },
       ],
@@ -142,7 +142,7 @@ export const CROW_GRAVE: Script = {
       anchors: [
         {
           key: "small-coffin",
-          label: "小棺",
+          name: "小棺",
           description: "窖底最上面的一口小棺，没有钉死；棺盖上放着一只被蜡封住哨口的木哨。",
           items: [
             {
@@ -156,12 +156,12 @@ export const CROW_GRAVE: Script = {
         },
         {
           key: "cellar-names",
-          label: "石壁名字",
+          name: "石壁名字",
           description: "石壁上刻满名字，最下面一行被磨平，只剩一道浅痕。",
         },
         {
           key: "cellar-crack",
-          label: "裂口",
+          name: "裂口",
           description: "头顶石壁上的一道裂口，透下灰白的光，边缘还挂着湿泥。",
         },
       ],

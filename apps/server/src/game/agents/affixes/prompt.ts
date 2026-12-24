@@ -62,7 +62,7 @@ export function buildAffixPrompt(input: {
   /** 本舞台全部角色的稳定 key 与展示名，供工具点名。 */
   stageActors?: readonly { key: string; name: string }[];
   /** 本舞台全部锚点的稳定 key 与展示名，供工具点名。 */
-  stageAnchors?: readonly { key: string; label: string }[];
+  stageAnchors?: readonly { key: string; name: string }[];
   terminalToolName: string;
   stageName: string;
 }): string {
@@ -90,7 +90,7 @@ export function buildAffixPrompt(input: {
       : `\n\n## 本舞台锚点\n${
           input.stageAnchors.length === 0
             ? "无"
-            : input.stageAnchors.map((anchor) => `- ${anchor.key}：${anchor.label}`).join("\n")
+            : input.stageAnchors.map((anchor) => `- ${anchor.key}：${anchor.name}`).join("\n")
         }`;
 
   return `# 词缀任务

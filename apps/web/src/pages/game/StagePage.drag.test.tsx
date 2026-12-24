@@ -107,7 +107,7 @@ describe("StagePage：卡的位置", () => {
       move: {
         anchorKey: "tower-door",
         stageId: "st2",
-        anchorLabel: "塔门",
+        anchorName: "塔门",
         name: "守夜塔",
         stageSeq: 4,
         displayLabel: "未探明地点",
@@ -218,7 +218,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     expect(plan).toHaveBeenCalledWith({
       anchorKey: "tower-door",
       stageId: "st2",
-      anchorLabel: "塔门",
+      anchorName: "塔门",
       name: "守夜塔",
       stageSeq: 4,
       displayLabel: "守夜塔",
@@ -244,7 +244,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     expect(plan).toHaveBeenCalledWith({
       anchorKey: "tower-door",
       stageId: "st2",
-      anchorLabel: "塔门",
+      anchorName: "塔门",
       name: "守夜塔",
       stageSeq: 4,
       displayLabel: "守夜塔",
@@ -276,7 +276,7 @@ describe("StagePage：拖自己的卡到门上", () => {
         move: {
           anchorKey: "tower-door",
           stageId: "st2",
-          anchorLabel: "塔门",
+          anchorName: "塔门",
           name: "守夜塔",
           stageSeq: 4,
           displayLabel: "未探明地点",
@@ -368,7 +368,7 @@ describe("StagePage：拖自己的卡到门上", () => {
         move: {
           anchorKey: "wall-gap",
           stageId: "st3",
-          anchorLabel: "石缝",
+          anchorName: "石缝",
           name: null,
           stageSeq: 5,
           displayLabel: "未探明地点",
@@ -389,7 +389,7 @@ describe("StagePage：拖自己的卡到门上", () => {
         move: {
           anchorKey: "tower-door",
           stageId: "st2",
-          anchorLabel: "塔门",
+          anchorName: "塔门",
           name: "守夜塔",
           stageSeq: 4,
           displayLabel: "未探明地点",
@@ -425,7 +425,7 @@ describe("StagePage：拖自己的卡到门上", () => {
         move: {
           anchorKey: "tower-door",
           stageId: "st2",
-          anchorLabel: "塔门",
+          anchorName: "塔门",
           name: "守夜塔",
           stageSeq: 4,
           displayLabel: "未探明地点",
@@ -463,7 +463,7 @@ describe("StagePage：拖自己的卡到门上", () => {
         move: {
           anchorKey: "tower-door",
           stageId: "st2",
-          anchorLabel: "塔门",
+          anchorName: "塔门",
           name: "守夜塔",
           stageSeq: 4,
           displayLabel: "未探明地点",

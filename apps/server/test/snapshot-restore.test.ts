@@ -140,8 +140,9 @@ function project(state: GameState) {
       openingBriefing: stage.openingBriefing,
       actions: stage.actions,
       anchors: stage.anchors.map((anchor) => ({
+        seq: anchor.seq,
         key: anchor.key,
-        label: anchor.label,
+        name: anchor.name,
         description: anchor.description,
         items: anchor.items.map(itemView),
       })),
@@ -314,6 +315,11 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
 
     const forked = await getGameState(handle.db, restored.game.id);
     expect(project(forked)).toEqual(project(source));
+    for (const [stageIndex, stage] of forked.world.stages.entries()) {
+      for (const [anchorIndex, anchor] of stage.anchors.entries()) {
+        expect(anchor.id).not.toBe(source.world.stages[stageIndex]?.anchors[anchorIndex]?.id);
+      }
+    }
     // 签名与外观两条写入也要守住不变式。
     await expectSignatureInvariants(
       handle.db,

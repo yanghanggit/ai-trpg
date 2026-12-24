@@ -34,14 +34,22 @@ export async function listStagesOfWorld(executor: Executor, worldId: string): Pr
 export async function setStageAnchors(
   executor: Executor,
   stageId: string,
-  anchors: readonly { key: string; label: string; description?: string }[],
+  anchors: readonly {
+    id: string;
+    seq: number;
+    key: string;
+    name: string;
+    description?: string;
+  }[],
 ): Promise<void> {
   await executor
     .update(stages)
     .set({
       anchors: anchors.map((anchor) => ({
+        id: anchor.id,
+        seq: anchor.seq,
         key: anchor.key,
-        label: anchor.label,
+        name: anchor.name,
         ...(anchor.description === undefined ? {} : { description: anchor.description }),
       })),
     })

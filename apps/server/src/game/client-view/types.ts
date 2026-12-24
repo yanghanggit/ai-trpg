@@ -118,7 +118,7 @@ export type ViewerAnchorPassage = {
 
 export type ViewerAnchor = {
   key: string;
-  label: string;
+  name: string;
   description?: string;
   items: ViewerItem[];
   /** 与其他舞台的联通点；空数组就是普通锚点，看得见但走不到别处去。 */

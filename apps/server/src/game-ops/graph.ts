@@ -42,8 +42,10 @@ export type GameGraphWorld = {
 
 /** 舞台上的可交互锚点；挂在上面的道具跟在 `items` 里。 */
 export type GameGraphAnchor = {
+  id: string;
+  seq: number;
   key: string;
-  label: string;
+  name: string;
   description?: string;
   items: GameGraphEntity[];
 };
@@ -144,8 +146,10 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
       teleportBlocked: stage.teleportBlocked,
       actions: [...stage.actions],
       anchors: stage.anchors.map((anchor) => ({
+        id: anchor.id,
+        seq: anchor.seq,
         key: anchor.key,
-        label: anchor.label,
+        name: anchor.name,
         ...(anchor.description === undefined ? {} : { description: anchor.description }),
         items: anchor.items,
       })),

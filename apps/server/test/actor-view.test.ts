@@ -87,12 +87,12 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     expect(view.knownWorld.places.every((place) => place.displayLabel.length > 0)).toBe(true);
     // 通路按方向给，只在站在那一头时才看得见：这三条都是从墓园看出去的。
     expect(view.knownWorld.passages.every((passage) => passage.from === view.stage?.id)).toBe(true);
-    // 锚点是公共标签，不走观察者遮蔽。
+    // 锚点是公共名字，不走观察者遮蔽。
     // 事件流走到第几条：客户端拿它减掉自己读到的位置，就是「记录」上的未读数。
     expect(view.messageCursor).toBeGreaterThan(0);
     // 每个锚点带几条联通：坑沿只上不下，那个方向不存在，所以它身上一条也没有。
     expect(
-      view.stage?.anchors.map((anchor) => [anchor.key, anchor.label, anchor.passages.length]),
+      view.stage?.anchors.map((anchor) => [anchor.key, anchor.name, anchor.passages.length]),
     ).toEqual([
       ["lock", "锁孔", 1],
       ["cellar-stairs", "地窖石阶", 1],

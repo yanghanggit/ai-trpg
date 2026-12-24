@@ -43,6 +43,9 @@ function entityRows(state: GameState): { key: string; seq: number }[] {
   ];
   for (const stage of state.world.stages) {
     rows.push({ key: `stage:${stage.name}`, seq: stage.seq });
+    for (const anchor of stage.anchors) {
+      rows.push({ key: `anchor:${stage.name}:${anchor.key}`, seq: anchor.seq });
+    }
     for (const item of stage.anchors.flatMap((anchor) => anchor.items)) {
       rows.push({ key: `item:${item.name}`, seq: item.seq });
     }
@@ -75,7 +78,7 @@ describe.skipIf(!testDatabaseUrl)("entity seq", () => {
     await handle.pool.end();
   });
 
-  it("assigns a dense, unique sequence across world, stages, actors, signatures and items", async () => {
+  it("assigns a dense, unique sequence across world, stages, anchors, actors, signatures and items", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "序号测试局",

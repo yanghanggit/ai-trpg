@@ -415,7 +415,7 @@ export default function StagePage({
       planMove({
         anchorKey: passage.anchorKey,
         stageId: passage.stageId,
-        anchorLabel: passage.label,
+        anchorName: passage.anchorName,
         name: passage.name,
         stageSeq: passage.stageSeq,
         displayLabel: passage.displayLabel,

@@ -67,9 +67,9 @@ async function reachMyTurn() {
 
 /** 顶部不再常驻入口：动作等入口从左缘那条菜单窄键滑出的侧板里选。 */
 /** 摊开某只锚点的屉：点卡右缘那枚件数。默认就开着，所以这里只在收着时补一下。 */
-function openTray(canvas: HTMLElement, anchorLabel: string) {
+function openTray(canvas: HTMLElement, anchorName: string) {
   const pull = within(canvas).getByRole("button", {
-    name: new RegExp(`^${anchorLabel} · 道具`),
+    name: new RegExp(`^${anchorName} · 道具`),
   });
   if (pull.getAttribute("aria-expanded") !== "true") {
     fireEvent.click(pull);

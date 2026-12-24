@@ -42,12 +42,12 @@ export const BROKEN_BRIDGE_INN: Script = {
       anchors: [
         {
           key: "hearth",
-          label: "炉膛",
+          name: "炉膛",
           description: "石砌的炉膛，火压得很低，旁边堆着几根半湿的柴。",
         },
         {
           key: "counter",
-          label: "柜台",
+          name: "柜台",
           description: "靠墙的旧木柜台，台面被手肘磨得发亮；柜台下塞着几只封口的陶罐。",
           // 台上这一只拿得走：拾取的验证从「锚点上有道具」这一步开始。
           items: [
@@ -63,12 +63,12 @@ export const BROKEN_BRIDGE_INN: Script = {
         },
         {
           key: "door",
-          label: "店门",
+          name: "店门",
           description: "通往后院的木门，门板被雨点砸得直响，门缝里渗进泥水。",
         },
         {
           key: "kitchen-door",
-          label: "灶房门",
+          name: "灶房门",
           description: "柜台侧面一道钉着皮帘的矮门，门后飘出灶灰与热汤的气味。",
         },
       ],
@@ -96,22 +96,22 @@ export const BROKEN_BRIDGE_INN: Script = {
       anchors: [
         {
           key: "stove",
-          label: "灶台",
+          name: "灶台",
           description: "石砌的灶台，铁锅里坐着热水，灶灰堆到台沿；台边放着半块粗盐。",
         },
         {
           key: "water-vat",
-          label: "水缸",
+          name: "水缸",
           description: "墙角的一口大陶缸，水面浮着一层灰，缸沿搭着一只木瓢。",
         },
         {
           key: "kitchen-door",
-          label: "皮帘矮门",
+          name: "皮帘矮门",
           description: "灶房侧面一道钉着皮帘的矮门，帘子被烟熏得发硬，后面是外面的说话声。",
         },
         {
           key: "kitchen-back-door",
-          label: "后门",
+          name: "后门",
           description: "灶房后墙的木门，门缝里灌进雨水，门口铺着一块湿透的麻袋。",
         },
       ],
@@ -139,27 +139,27 @@ export const BROKEN_BRIDGE_INN: Script = {
       anchors: [
         {
           key: "yard-door",
-          label: "檐下的门",
+          name: "檐下的门",
           description: "屋檐下通回屋里的木门，门板被水泡得发黑，门槛下积着一小片泥。",
         },
         {
           key: "yard-kitchen-door",
-          label: "皮帘门",
+          name: "皮帘门",
           description: "屋檐下另一道钉着皮帘的窄门，门缝里透出灶火的红。",
         },
         {
           key: "wood-shed",
-          label: "柴棚",
+          name: "柴棚",
           description: "院角歪着的木架棚子，棚顶有破洞，柴禾堆在下面。",
         },
         {
           key: "ash-pile",
-          label: "灰堆",
+          name: "灰堆",
           description: "院角一堆发黑的灰，里面混着几块没烧尽的骨头。",
         },
         {
           key: "bridge-head",
-          label: "桥头",
+          name: "桥头",
           description: "坡下断桥的桥头，石墩还在，桥面缺了一段；桥桩露出水面，断口齐得像被锯过。",
         },
       ],

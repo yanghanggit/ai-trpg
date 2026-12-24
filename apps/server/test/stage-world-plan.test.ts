@@ -46,9 +46,9 @@ describe("stage plan session", () => {
 
     const anchors = createStagePlanSession();
     for (let index = 0; index < MAX_STAGE_ANCHOR_WRITES_PER_TURN; index += 1) {
-      anchors.addAnchor({ kind: "add_anchor", label: `锚点 ${index}` });
+      anchors.addAnchor({ kind: "add_anchor", name: `锚点 ${index}` });
     }
-    expect(() => anchors.addAnchor({ kind: "add_anchor", label: "再来一个" })).toThrow(
+    expect(() => anchors.addAnchor({ kind: "add_anchor", name: "再来一个" })).toThrow(
       `本轮最多调整 ${MAX_STAGE_ANCHOR_WRITES_PER_TURN} 个锚点`,
     );
   });

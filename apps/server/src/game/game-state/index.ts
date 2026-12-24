@@ -269,8 +269,10 @@ function assembleState(rows: StateRows): GameStateSlice {
     profile: stage.profile,
     environment: stage.environment,
     anchors: stage.anchors.map((anchor) => ({
+      id: anchor.id,
+      seq: anchor.seq,
       key: anchor.key,
-      label: anchor.label,
+      name: anchor.name,
       ...(anchor.description === undefined ? {} : { description: anchor.description }),
       items: itemsByAnchor.get(`${stage.id}:${anchor.key}`) ?? [],
     })),

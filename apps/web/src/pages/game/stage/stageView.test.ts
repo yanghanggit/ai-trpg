@@ -146,7 +146,7 @@ describe("stageView", () => {
       // 卡槽的盒子是槽口加外圈那 6px（CSS 的 `--recess-rim`）。
       const door = anchor.passages.length > 0;
       list.push({
-        name: anchor.label,
+        name: anchor.name,
         x: point.x,
         y: point.y,
         width: door ? STAGE_CARD_SIZE.width + 12 : anchorGroupWidth(anchor.items.length),
@@ -251,7 +251,7 @@ describe("stageView", () => {
 
     expect(passageUnder(slot, stage.anchors, layout)).toMatchObject({
       anchorKey: "tower-door",
-      label: "塔门",
+      anchorName: "塔门",
       stageId: "st2",
       name: "守夜塔",
     });

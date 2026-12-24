@@ -80,7 +80,7 @@ ${listOrNone(context.targets.map(String))}
 ${listOrNone(
   context.moveExits.map(
     (exit) =>
-      `${exit.anchorKey}（${exit.anchorLabel}） → 目标序号 ${exit.targetStageSeq}（${exit.displayLabel}）`,
+      `${exit.anchorKey}（${exit.anchorName}） → 目标序号 ${exit.targetStageSeq}（${exit.displayLabel}）`,
   ),
 )}${sealedSection}${teleportSection}`;
 }

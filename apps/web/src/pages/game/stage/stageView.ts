@@ -87,8 +87,8 @@ const DROP_SLOP = 14;
 /** 落点所在的那只卡槽：够攒一个「走」的计划（锚点本身与它第一条通着的那条通道）。 */
 export type PassageHit = {
   anchorKey: string;
-  /** 卡槽自己的标签（「店门」）：它是路径，不是目的地。 */
-  label: string;
+  /** 卡槽自己的名字（「店门」）：它是路径，不是目的地。 */
+  anchorName: string;
   stageId: string;
   /** 那头叫什么：去过才有名字，没去过就是 null。 */
   name: string | null;
@@ -121,7 +121,7 @@ export function passageUnder(
     if (Math.abs(point.x - at.x) <= halfWidth && Math.abs(point.y - at.y) <= halfHeight) {
       return {
         anchorKey: anchor.key,
-        label: anchor.label,
+        anchorName: anchor.name,
         stageId: way.stageId,
         name: way.name,
         stageSeq: way.stageSeq,

@@ -27,10 +27,10 @@ export default function AnchorPanel({
   const targetOf = (passage: Anchor["passages"][number]) =>
     passageTarget(passage, trueStageNameOf?.(passage.stageId) ?? null);
   return (
-    <section className="actor-detail" role="dialog" aria-label={anchor.label}>
+    <section className="actor-detail" role="dialog" aria-label={anchor.name}>
       <header className="actor-detail__head">
         <span className="actor-detail__kind">{hasPassages ? "联通点" : "交互点"}</span>
-        <h2 className="actor-detail__name">{anchor.label}</h2>
+        <h2 className="actor-detail__name">{anchor.name}</h2>
         <button type="button" className="sheet__close" onClick={onClose}>
           关闭
         </button>
@@ -49,7 +49,7 @@ export default function AnchorPanel({
           ))}
         </div>
         <div className="detail-side">
-          <ActorPortraitCard name={anchor.label} />
+          <ActorPortraitCard name={anchor.name} />
         </div>
       </div>
     </section>

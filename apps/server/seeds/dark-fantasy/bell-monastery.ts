@@ -34,22 +34,22 @@ export const BELL_MONASTERY: Script = {
       anchors: [
         {
           key: "lock",
-          label: "锁孔",
+          name: "锁孔",
           description: "铁闸门上被干蜡塞住的锁孔。",
         },
         {
           key: "cellar-stairs",
-          label: "地窖石阶",
+          name: "地窖石阶",
           description: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
         },
         {
           key: "crematorium-door",
-          label: "焚尸房的门",
+          name: "焚尸房的门",
           description: "东边小屋后的一扇木门，门板被烟熏黑，门缝里飘出焦糊味。",
         },
         {
           key: "pit-edge",
-          label: "坑沿",
+          name: "坑沿",
           description: "南坡坑沿，薄土上搁着一口没有钉死的棺材；土坡能爬上来，却下不去。",
         },
       ],
@@ -67,7 +67,7 @@ export const BELL_MONASTERY: Script = {
       anchors: [
         {
           key: "coffin-mouth",
-          label: "棺盖",
+          name: "棺盖",
           description: "头顶没有被钉死的棺盖，只压着一层薄土；缝里漏下石灰和天光。",
         },
       ],
@@ -90,12 +90,12 @@ export const BELL_MONASTERY: Script = {
       anchors: [
         {
           key: "altar",
-          label: "祭坛",
+          name: "祭坛",
           description: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽。",
         },
         {
           key: "cellar-stairs",
-          label: "石阶口",
+          name: "石阶口",
           description: "地窖通回墓园的石阶口，石阶向上没入黑暗。",
         },
       ],
@@ -118,7 +118,7 @@ export const BELL_MONASTERY: Script = {
       anchors: [
         {
           key: "bell",
-          label: "铜钟",
+          name: "铜钟",
           description: "倒扣在洞底的铜钟，钟腹内壁刻满名字，其中一行只剩钟形花纹。",
           items: [
             {
@@ -133,7 +133,7 @@ export const BELL_MONASTERY: Script = {
         },
         {
           key: "crypt-gap",
-          label: "石缝",
+          name: "石缝",
           description: "洞壁另一头湿泥滑落的石缝，缝外透回一点地窖的气味。",
         },
       ],
@@ -149,12 +149,12 @@ export const BELL_MONASTERY: Script = {
       anchors: [
         {
           key: "crematorium-door",
-          label: "焚尸房的门",
+          name: "焚尸房的门",
           description: "焚尸房通回墓园的木门，门板被烟熏成黑色。",
         },
         {
           key: "fire-corner",
-          label: "墙角",
+          name: "墙角",
           description: "炉门旁堆着冷灰的墙角，靠着一支浸透松脂的火把。",
           items: [
             {
@@ -202,7 +202,7 @@ export const BELL_MONASTERY: Script = {
       ],
       environment:
         "铁闸门嵌在墓园北侧的岩壁里，门板上刻着修道院的钟形纹；铁链缠了三圈，锁孔里塞着干蜡。门外没有声音，只有风从门缝里挤进来的细响。",
-      anchors: [{ key: "lock", label: "锁孔", description: "铁闸门上被干蜡塞住的锁孔。" }],
+      anchors: [{ key: "lock", name: "锁孔", description: "铁闸门上被干蜡塞住的锁孔。" }],
     },
     {
       key: "mountain-path",
@@ -223,7 +223,7 @@ export const BELL_MONASTERY: Script = {
       anchors: [
         {
           key: "gate-back",
-          label: "铁门背面",
+          name: "铁门背面",
           description: "山道尽头嵌在岩壁里的铁门背面，门板同样刻着钟形纹，门外没有声音。",
         },
       ],

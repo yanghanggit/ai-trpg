@@ -84,9 +84,9 @@ export type ResolvedMove = {
   targetStage: StageRow;
   passageId: string;
   fromAnchorKey: string;
-  fromAnchorLabel: string;
+  fromAnchorName: string;
   toAnchorKey: string;
-  toAnchorLabel: string;
+  toAnchorName: string;
 };
 
 export type ResolvedTeleport = {
@@ -175,8 +175,8 @@ export type ResolvedPickup = {
   action: PickupAction;
   stage: StageRow;
   stageItem: StageItemRow;
-  /** 道具所在的锚点标签；反馈与观察要写出「从哪儿取下」。 */
-  anchorLabel: string;
+  /** 道具所在的锚点名字；反馈与观察要写出「从哪儿取下」。 */
+  anchorName: string;
 };
 
 export type ResolvedUse = {
@@ -187,8 +187,8 @@ export type ResolvedUse = {
   target?: ActorRow;
   /** 指向当前舞台或其锚点，而非角色目标。 */
   targetsStage?: true;
-  /** 已按当前舞台锚点校验过的标签。 */
-  targetAnchorLabel?: string;
+  /** 已按当前舞台锚点校验过的名字。 */
+  targetAnchorName?: string;
 };
 
 export type ResolvedFit = {
@@ -196,8 +196,8 @@ export type ResolvedFit = {
   action: FitAction;
   stage: StageRow;
   transferItem: ItemRow;
-  /** 已按当前舞台锚点校验过的标签。 */
-  anchorLabel: string;
+  /** 已按当前舞台锚点校验过的名字。 */
+  anchorName: string;
 };
 
 /** 两个换装动作同形：各自的参数 + 共用的落账输入（只有真会变的格子）。 */

@@ -9,7 +9,7 @@ type AnchorItem = Anchor["items"][number];
 
 /** 叠放态：草稿里正拾起的那一件，以及盖在它上面的 pickup 牌。 */
 export type PickupPlan = {
-  /** 计划里的那一项：`anchor` 是锚点标签（服务端按它寻址）。 */
+  /** 计划里的那一项：`anchor` 是锚点名字（服务端按它寻址）。 */
   planned: { anchor: string; item: string } | null;
   /** 盖牌长什么样：pickup 那张动作牌（清单重读之后可能一时读不到）。 */
   card: ActionCard | null;
@@ -49,7 +49,7 @@ export default function AnchorCard({
   const items = anchor.items;
   // 默认摊开：有道具就先让人看见，收起是玩家自己按的。
   const [open, setOpen] = useState(true);
-  const plannedHere = pickup.planned?.anchor === anchor.label;
+  const plannedHere = pickup.planned?.anchor === anchor.name;
   const shown = items.length > 0 && (open || plannedHere);
 
   return (
@@ -59,14 +59,14 @@ export default function AnchorCard({
         className={dragging ? "card anchor-card anchor-card--dragging" : "card anchor-card"}
         aria-label={
           items.length === 0
-            ? `交互点 ${anchor.label} · 空着`
-            : `交互点 ${anchor.label} · 上面 ${items.length} 件`
+            ? `交互点 ${anchor.name} · 空着`
+            : `交互点 ${anchor.name} · 上面 ${items.length} 件`
         }
         onPointerDown={onPointerDown}
         onClick={() => onOpenAnchor(anchor)}
       >
         <span className="card__kind">交互点</span>
-        <span className="card__title">{anchor.label}</span>
+        <span className="card__title">{anchor.name}</span>
         {items.length === 0 ? <span className="anchor-card__empty">空着</span> : null}
       </button>
 
@@ -74,7 +74,7 @@ export default function AnchorCard({
         <button
           type="button"
           className={shown ? "anchor-pull anchor-pull--open" : "anchor-pull"}
-          aria-label={`${anchor.label} · 道具 ${items.length} 件`}
+          aria-label={`${anchor.name} · 道具 ${items.length} 件`}
           aria-expanded={shown}
           onClick={() => setOpen((next) => !next)}
         >
@@ -121,7 +121,7 @@ function CoverCard({
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: "cover:pickup",
-    data: { cover: { anchor: anchor.label, item: item.name }, face: card ?? undefined },
+    data: { cover: { anchor: anchor.name, item: item.name }, face: card ?? undefined },
   });
   const tap = useTapOrDrag();
   const classes = ["card", "anchor-tray__cover", isDragging ? "anchor-tray__cover--dragging" : ""]
@@ -170,11 +170,11 @@ function TrayItem({
 }) {
   const { setNodeRef, isOver } = useDroppable({
     id: `anchor-item:${anchor.key}:${item.name}`,
-    data: { pickup: { anchor: anchor.label, item: item.name } },
+    data: { pickup: { anchor: anchor.name, item: item.name } },
   });
   const covered =
     pickup.planned !== null &&
-    pickup.planned.anchor === anchor.label &&
+    pickup.planned.anchor === anchor.name &&
     pickup.planned.item === item.name;
   // 盖着的那一格只是标记：托盘的内距本来就是按盖牌留的，这里不再撑大。
   const slotClasses = ["anchor-tray__slot", covered ? "anchor-tray__slot--covered" : ""]
@@ -189,7 +189,7 @@ function TrayItem({
       <button
         type="button"
         className={classes}
-        aria-label={`${item.kindLabel} ${item.name} · 放在${anchor.label}上`}
+        aria-label={`${item.kindLabel} ${item.name} · 放在${anchor.name}上`}
         onClick={() => onOpenItem(anchor, item)}
       >
         <span className="card__kind">{item.kindLabel}</span>

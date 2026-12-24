@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { recordStageTurn } from "../../action-order";
@@ -17,6 +18,7 @@ import {
   listIncidentPassageAnchorKeys,
   listOpenNeighborStageNames,
 } from "../../persistence/edges";
+import { allocateEntitySeq } from "../../persistence/entity-seq";
 import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { listStageItems } from "../../persistence/items";
 import { listStagesOfWorld, loadStageInWorld } from "../../persistence/stages";
@@ -187,10 +189,13 @@ export async function applyStagePlan(
       }
     }
     let anchorChange: AnchorChange | null = null;
+    let addedAnchor: StoredAnchor | undefined;
     if (anchorWrites.length > 0 && anchorWrites[0]) {
       const stored: StoredAnchor[] = stage.anchors.map((anchor) => ({
+        id: anchor.id,
+        seq: anchor.seq,
         key: anchor.key,
-        label: anchor.label,
+        name: anchor.name,
         ...(anchor.description === undefined ? {} : { description: anchor.description }),
       }));
       const itemsByAnchor = new Map<string, string[]>();
@@ -208,11 +213,15 @@ export async function applyStagePlan(
           itemsByAnchor,
           anchorWrites[0],
           guardStageFacing,
+          { id: randomUUID(), seq: 0, key: randomUUID() },
         );
+        if (anchorWrites[0].kind === "add_anchor") {
+          addedAnchor = change.anchors.at(-1);
+        }
         if (change.removedAnchorKey !== undefined && passageAnchors.has(change.removedAnchorKey)) {
           const removed = stored.find((anchor) => anchor.key === change.removedAnchorKey);
           return reject(
-            `锚点变更被拒绝：「${removed?.label ?? change.removedAnchorKey}」是通道的可见面，不能移除；可以改标签或描述。`,
+            `锚点变更被拒绝：「${removed?.name ?? change.removedAnchorKey}」是通道的可见面，不能移除；可以改名或描述。`,
             MEMORY_KINDS.actionRejected,
           );
         }
@@ -294,6 +303,11 @@ export async function applyStagePlan(
       }
       seenEffectKeys.add(seenKey);
       effectChanges.push({ action, actor: target.actor, effect });
+    }
+
+    // 序号等全部校验通过后才分配，避免被拒的计划消耗实体序号。
+    if (addedAnchor) {
+      addedAnchor.seq = await allocateEntitySeq(tx, gameId);
     }
 
     // 校验全部通过 = 这一回合真的会落账：此后写的舞台记忆落在新的一刻；

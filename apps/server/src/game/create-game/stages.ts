@@ -28,7 +28,18 @@ export async function createStages(
   for (const [ordinal, stage] of world.stages.entries()) {
     const stageId = randomUUID();
     stageIds.set(stage.key, stageId);
-    await insertStage(tx, gameId, worldId, stage, stageId, ordinal);
+    const stageSeq = await allocateEntitySeq(tx, gameId);
+    const anchors = [];
+    for (const anchor of stage.anchors ?? []) {
+      anchors.push({
+        id: randomUUID(),
+        seq: await allocateEntitySeq(tx, gameId),
+        key: anchor.key,
+        name: anchor.name,
+        ...(anchor.description === undefined ? {} : { description: anchor.description }),
+      });
+    }
+    await insertStage(tx, worldId, stage, stageId, stageSeq, anchors, ordinal);
     const prompt = buildStageSystemPrompt(
       {
         name: world.worldName,
@@ -59,24 +70,33 @@ export async function createStages(
 
 async function insertStage(
   tx: Executor,
-  gameId: string,
   worldId: string,
   stage: Stage,
   stageId: string,
+  stageSeq: number,
+  anchors: readonly {
+    id: string;
+    seq: number;
+    key: string;
+    name: string;
+    description?: string;
+  }[],
   ordinal: number,
 ): Promise<void> {
   await tx.insert(stages).values({
     id: stageId,
-    seq: await allocateEntitySeq(tx, gameId),
+    seq: stageSeq,
     worldId,
     key: stage.key,
     name: stage.name,
     profile: stage.profile,
     environment: stage.environment,
     // 锚点行只存身份与文本；道具在 stage_items，靠 anchor_key 挂回去。
-    anchors: (stage.anchors ?? []).map((anchor) => ({
+    anchors: anchors.map((anchor) => ({
+      id: anchor.id,
+      seq: anchor.seq,
       key: anchor.key,
-      label: anchor.label,
+      name: anchor.name,
       ...(anchor.description === undefined ? {} : { description: anchor.description }),
     })),
     actions: [...stage.actions],
