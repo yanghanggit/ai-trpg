@@ -41,6 +41,7 @@ const viewer = {
   ],
   items: [
     {
+      itemSeq: 1,
       name: "拾骨钩",
       kind: "weapon",
       kindLabel: "武器",
@@ -50,6 +51,7 @@ const viewer = {
       wornSlot: { key: "weapon" as const, label: "武器" },
     },
     {
+      itemSeq: 2,
       name: "骨粉围裙",
       kind: "armor",
       kindLabel: "护甲",
@@ -59,6 +61,7 @@ const viewer = {
       wornSlot: { key: "armor" as const, label: "护甲" },
     },
     {
+      itemSeq: 3,
       name: "拾骨袋",
       kind: "accessory",
       kindLabel: "饰品",
@@ -173,6 +176,7 @@ export const crowGraveFixtures = {
           description: "中庭土里陷着的塌轮尸车，车斗里卡着一根铁钉。",
           items: [
             {
+              itemSeq: 4,
               name: "窖钉",
               kind: "valuable",
               kindLabel: "贵重品",
@@ -286,6 +290,7 @@ export const crowGraveFixtures = {
           description: "窖底最上面的一口小棺，没有钉死；棺盖上放着一只被蜡封住哨口的木哨。",
           items: [
             {
+              itemSeq: 5,
               name: "木哨",
               kind: "valuable",
               kindLabel: "贵重品",

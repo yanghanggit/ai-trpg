@@ -169,7 +169,7 @@ export type Actor = {
    * 仍能自己行动；移动、传送、等待、换装、查看与远端传话不破隐，其余交互动作会先暴露。
    */
   concealed?: boolean;
-  /** 随身携带的道具；建局时物化成 `items` 行。 */
+  /** 随身携带的道具；建局时物化成 `actor_items` 行。 */
   inventory: readonly ItemDefinition[];
   /**
    * 出身带来的知识标签：读取受限知识时任一命中即可。
@@ -227,7 +227,7 @@ export function actorInnateActions(
   return [...actor.actions, ...(actor.proficiencies ?? []).flatMap((skill) => skill.actions)];
 }
 
-/** Actor 的初始道具定义；创建后物化为 `items` 或 `stage_items` 行。 */
+/** Actor 的初始道具定义；创建后物化为 `actor_items` 或 `stage_items` 行。 */
 export type ItemDefinition = {
   /** 世界内稳定 key；行为与内容判定用它，不用展示名。 */
   key: string;

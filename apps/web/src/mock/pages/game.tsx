@@ -45,6 +45,7 @@ import {
   type MockMoveResolver,
   pickupItem,
   recognize,
+  type WearDraftAction,
   waitMockJob,
   wearChanged,
 } from "./mockGame";
@@ -117,7 +118,7 @@ function MockStage({
     [session.view, roster],
   );
 
-  function editDraft(action: { kind: "equip" | "unequip"; itemName: string }) {
+  function editDraft(action: WearDraftAction) {
     setDraftItems((previous) => {
       const base = previous ?? baseItems;
       return editWearItems(base, action) ?? previous;
@@ -153,7 +154,7 @@ function MockStage({
             nextData = commitWear(nextData, draftItems, appearances);
           }
           if (plannedPickupNow !== null) {
-            nextData = pickupItem(nextData, plannedPickupNow.anchor, plannedPickupNow.item);
+            nextData = pickupItem(nextData, plannedPickupNow);
           }
           const events: MockEventInput[] = [];
           for (const dialogue of dialogues) {
@@ -260,8 +261,8 @@ function MockStage({
           allowed: { equip: true, unequip: true },
           // mock 没有会失败的服务端：提示永远不出现。
           onDismissError: () => undefined,
-          onEquip: (itemName) => editDraft({ kind: "equip", itemName }),
-          onUnequip: (itemName) => editDraft({ kind: "unequip", itemName }),
+          onEquip: (itemSeq) => editDraft({ kind: "equip", itemSeq }),
+          onUnequip: (itemSeq) => editDraft({ kind: "unequip", itemSeq }),
         }}
         draft={draftStore.draft}
         planMove={draftStore.planMove}

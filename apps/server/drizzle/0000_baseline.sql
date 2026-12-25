@@ -38,6 +38,24 @@ CREATE TABLE "actor_controls" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "actor_items" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"seq" integer DEFAULT 0 NOT NULL,
+	"actor_id" uuid NOT NULL,
+	"key" text,
+	"name" text NOT NULL,
+	"description" text NOT NULL,
+	"kind" text NOT NULL,
+	"source" text,
+	"count" integer DEFAULT 1 NOT NULL,
+	"stats" jsonb NOT NULL,
+	"max_targets" integer DEFAULT 1 NOT NULL,
+	"affixes" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"appears_in_appearance" boolean DEFAULT false NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "actor_signature_names" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"game_id" uuid NOT NULL,
@@ -158,6 +176,24 @@ CREATE TABLE "dialogue_blocks" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "drop_bag_items" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"seq" integer DEFAULT 0 NOT NULL,
+	"actor_id" uuid NOT NULL,
+	"key" text,
+	"name" text NOT NULL,
+	"description" text NOT NULL,
+	"kind" text NOT NULL,
+	"source" text,
+	"count" integer DEFAULT 1 NOT NULL,
+	"stats" jsonb NOT NULL,
+	"max_targets" integer DEFAULT 1 NOT NULL,
+	"affixes" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"appears_in_appearance" boolean DEFAULT false NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 -- UNLOGGED：Drizzle 不生成，显式迁移例外；守卫见 test/ephemeral-store.test.ts。
 CREATE UNLOGGED TABLE "ephemeral_entries" (
 	"key" text PRIMARY KEY NOT NULL,
@@ -213,24 +249,6 @@ CREATE TABLE "global_names" (
 	"entity_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "global_names_game_id_normalized_name_pk" PRIMARY KEY("game_id","normalized_name")
-);
---> statement-breakpoint
-CREATE TABLE "items" (
-	"id" uuid PRIMARY KEY NOT NULL,
-	"seq" integer DEFAULT 0 NOT NULL,
-	"actor_id" uuid NOT NULL,
-	"key" text,
-	"name" text NOT NULL,
-	"description" text NOT NULL,
-	"kind" text NOT NULL,
-	"source" text,
-	"count" integer DEFAULT 1 NOT NULL,
-	"stats" jsonb NOT NULL,
-	"max_targets" integer DEFAULT 1 NOT NULL,
-	"affixes" jsonb DEFAULT '{}'::jsonb NOT NULL,
-	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
-	"appears_in_appearance" boolean DEFAULT false NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "jobs" (
@@ -373,6 +391,7 @@ ALTER TABLE "actor_conditions" ADD CONSTRAINT "actor_conditions_actor_id_actors_
 ALTER TABLE "actor_controls" ADD CONSTRAINT "actor_controls_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "actor_controls" ADD CONSTRAINT "actor_controls_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "actor_controls" ADD CONSTRAINT "actor_controls_player_id_game_players_id_fk" FOREIGN KEY ("player_id") REFERENCES "public"."game_players"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "actor_items" ADD CONSTRAINT "actor_items_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "actor_signature_names" ADD CONSTRAINT "actor_signature_names_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "actor_signature_names" ADD CONSTRAINT "actor_signature_names_observer_actor_id_actors_id_fk" FOREIGN KEY ("observer_actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "actor_signature_names" ADD CONSTRAINT "actor_signature_names_signature_id_actor_signatures_id_fk" FOREIGN KEY ("signature_id") REFERENCES "public"."actor_signatures"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -392,6 +411,7 @@ ALTER TABLE "dialogue_blocks" ADD CONSTRAINT "dialogue_blocks_game_id_games_id_f
 ALTER TABLE "dialogue_blocks" ADD CONSTRAINT "dialogue_blocks_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "dialogue_blocks" ADD CONSTRAINT "dialogue_blocks_player_id_game_players_id_fk" FOREIGN KEY ("player_id") REFERENCES "public"."game_players"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "dialogue_blocks" ADD CONSTRAINT "dialogue_blocks_target_actor_id_actors_id_fk" FOREIGN KEY ("target_actor_id") REFERENCES "public"."actors"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "drop_bag_items" ADD CONSTRAINT "drop_bag_items_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "game_messages" ADD CONSTRAINT "game_messages_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "game_messages" ADD CONSTRAINT "game_messages_stage_id_stages_id_fk" FOREIGN KEY ("stage_id") REFERENCES "public"."stages"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "game_messages" ADD CONSTRAINT "game_messages_source_actor_id_actors_id_fk" FOREIGN KEY ("source_actor_id") REFERENCES "public"."actors"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
@@ -400,7 +420,6 @@ ALTER TABLE "game_players" ADD CONSTRAINT "game_players_game_id_games_id_fk" FOR
 ALTER TABLE "game_players" ADD CONSTRAINT "game_players_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "games" ADD CONSTRAINT "games_owner_id_users_id_fk" FOREIGN KEY ("owner_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "global_names" ADD CONSTRAINT "global_names_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "items" ADD CONSTRAINT "items_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stage_items" ADD CONSTRAINT "stage_items_stage_id_stages_id_fk" FOREIGN KEY ("stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stage_passages" ADD CONSTRAINT "stage_passages_world_id_worlds_id_fk" FOREIGN KEY ("world_id") REFERENCES "public"."worlds"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stage_passages" ADD CONSTRAINT "stage_passages_from_stage_id_stages_id_fk" FOREIGN KEY ("from_stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

@@ -31,8 +31,8 @@ const towerMove = moveTo({
   displayLabel: "守夜塔",
 });
 
-/** 柜台上的那只罐子：服务端按锚点名字与道具名寻址。 */
-const jarPickup = { anchor: "柜台", item: "封口的陶罐" };
+/** 柜台上的那只罐子：服务端按锚点名字与道具序号寻址。 */
+const jarPickup = { anchor: "柜台", itemSeq: 24, itemName: "封口的陶罐" };
 
 describe("turnDraft", () => {
   it("攒一趟：同一份草稿里动作唯一，再攒是替换", () => {
@@ -74,9 +74,9 @@ describe("turnDraft", () => {
   it("拾取占的是同一格：再拾一件是替换，撤回只撤这一项", () => {
     const once = planPickup(EMPTY_DRAFT, jarPickup);
     expect(plannedPickupOf(once)).toEqual(jarPickup);
-    const twice = planPickup(once, { anchor: "炉膛", item: "火钳" });
+    const twice = planPickup(once, { anchor: "炉膛", itemSeq: 22, itemName: "火钳" });
     expect(twice.actions).toHaveLength(1);
-    expect(plannedPickupOf(twice)?.item).toBe("火钳");
+    expect(plannedPickupOf(twice)?.itemName).toBe("火钳");
 
     const withDialogue = planDialogue(twice, {
       kind: "say",
@@ -264,9 +264,9 @@ describe("toRequest", () => {
     expect(toRequest(EMPTY_DRAFT)).toEqual({ actions: [{ kind: "wait" }] });
   });
 
-  it("拾取按锚点名字与道具名提交", () => {
+  it("拾取按锚点名字与道具序号提交", () => {
     expect(toRequest(planPickup(EMPTY_DRAFT, jarPickup))).toEqual({
-      actions: [{ kind: "pickup", anchor: "柜台", item: "封口的陶罐" }],
+      actions: [{ kind: "pickup", anchor: "柜台", item: 24 }],
     });
   });
 

@@ -153,7 +153,8 @@ const gameBuildSchema = z
     actors: z.array(buildRowSchema),
     actorSignatures: z.array(buildRowSchema),
     actorSignatureNames: z.array(buildRowSchema),
-    items: z.array(buildRowSchema),
+    actorItems: z.array(buildRowSchema),
+    dropBagItems: z.array(buildRowSchema),
     stageItems: z.array(buildRowSchema),
     gamePlayers: z.array(buildRowSchema),
   })

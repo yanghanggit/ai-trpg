@@ -432,7 +432,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     const corpse = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    const rows = corpse?.items.filter((item) => item.name === "灰烬骨片") ?? [];
+    const rows = corpse?.dropBagItems.filter((item) => item.name === "灰烬骨片") ?? [];
     expect(rows).toHaveLength(1);
     expect(rows[0]?.count).toBe(1);
   });

@@ -1,4 +1,8 @@
-import { type DialogueKind, isDialogueKind } from "../../../features/turns/turnDraft";
+import {
+  type DialogueKind,
+  type DraftPickup,
+  isDialogueKind,
+} from "../../../features/turns/turnDraft";
 import { type Card, wearableSlotOf } from "../deck/card";
 import { HAND_ROW_DROP_ID, HAND_ROW_DROP_PREFIX } from "../deck/deck";
 import type { StagePoint } from "./stageView";
@@ -78,8 +82,8 @@ export type DropIntent =
   | "plan-announce"
   | "plan-dialogue";
 
-/** 锚点上的一件道具：服务端按锚点名字与道具名寻址，所以这里存的就是这两个字。 */
-export type AnchorItemTarget = { anchor: string; item: string };
+/** 锚点上的一件道具：与服务端同用锚点名字与道具序号寻址，另带展示名。 */
+export type AnchorItemTarget = DraftPickup;
 
 /** 已装备件拖起来的两种结局：放手回手牌，或者哪儿都不去。 */
 export type WornDropIntent = "unequip" | "cancel";

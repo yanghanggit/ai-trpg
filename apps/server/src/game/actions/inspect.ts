@@ -1,10 +1,9 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
-import { toItemState } from "../item-state";
-import { describeItems } from "../item-state/describe";
+import { describeDropBagItems, describeItems, toItemState } from "../item-state";
 import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
 import type { InspectAction } from "../kernel/types";
-import { assertNotSelf, listActorItems } from "../lookup";
+import { assertNotSelf, isAlive, listActorItems, listDropBagItems } from "../lookup";
 import { appendInspectObservations, appendStageMemory } from "../observations";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
@@ -28,7 +27,7 @@ export function buildInspectTool(targetSignatureSeqs: readonly SignatureSeq[]): 
     function: {
       name: ACTION_TOOL_NAMES.inspect,
       description:
-        "把一次查看加入计划：看同舞台目标随身携带的全部道具（含已穿戴的），活人与尸体都能看。看过之后对方会知道你在翻他的东西。",
+        "把一次查看加入计划：看同舞台目标随身携带的全部道具（含已穿戴的），活人与尸体都能看；尸体同时显示掉落背包。看过之后对方会知道你在翻他的东西。",
       parameters: {
         type: "object",
         properties: {
@@ -97,10 +96,17 @@ export async function applyInspect(
 
   // 清单只回给查看者；它随行动事实写进记忆，下一轮仍然记得对方身上有什么。
   const items = await listActorItems(executor, target.id);
+  const sections = [
+    describeItems({
+      items: items.map(toItemState),
+      equipment: resolved.target.equipment,
+    }),
+  ];
+  if (!isAlive(resolved.target)) {
+    const dropBag = await listDropBagItems(executor, target.id);
+    sections.push(describeDropBagItems(dropBag.map(toItemState)));
+  }
   return `你查看了${actionRef(address(target.id))}随身携带的东西；${actionRef(
     address(target.id),
-  )}察觉到了。\n${describeItems({
-    items: items.map(toItemState),
-    equipment: resolved.target.equipment,
-  })}`;
+  )}察觉到了。\n${sections.join("\n")}`;
 }

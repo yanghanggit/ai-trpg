@@ -1,5 +1,6 @@
 import { and, eq, gt, inArray, isNull, lte, not } from "drizzle-orm";
 import { actors, stages, worlds } from "../../db/schema";
+import { restoreDropBagToActor } from "./items";
 import type { Executor } from "./rows";
 
 /**
@@ -31,11 +32,13 @@ async function listStageIdsOfGame(executor: Executor, gameId: string): Promise<s
 }
 
 /**
- * hp 被抬回正数（复活或外部写入）时清掉旧标记，等下次死亡重新宣布。
- *
- * 返回被清掉的 actor：它们的待收尾任务也要一并作废（尸体已经不在了）。
+ * hp 回正后的复活对账：清旧死亡宣布标记、把掉落背包全部并回原背包，等下次死亡重新宣布。
+ * 返回 actor，供调用方作废待收尾任务。
  */
-export async function clearRevivedDeaths(executor: Executor, gameId: string): Promise<string[]> {
+export async function reconcileRevivedActors(
+  executor: Executor,
+  gameId: string,
+): Promise<string[]> {
   const stageIds = await listStageIdsOfGame(executor, gameId);
   if (stageIds.length === 0) {
     return [];
@@ -47,7 +50,11 @@ export async function clearRevivedDeaths(executor: Executor, gameId: string): Pr
       and(inArray(actors.stageId, stageIds), gt(actors.hp, 0), not(isNull(actors.deathDeclaredAt))),
     )
     .returning({ id: actors.id });
-  return rows.map((row) => row.id);
+  const revived = rows.map((row) => row.id);
+  for (const actorId of revived) {
+    await restoreDropBagToActor(executor, actorId);
+  }
+  return revived;
 }
 
 /** 一份待宣布的死亡（hp 归零且还没有宣布过的 actor）：宣布与它之后的子阶段只需要这几个字段。 */

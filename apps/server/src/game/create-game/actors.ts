@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { resolveGameplayRules } from "@ai-trpg/engine/rules";
 import { toStats } from "@ai-trpg/engine/stats";
 import { eq } from "drizzle-orm";
-import { actors, items } from "../../db/schema";
+import { actorItems, actors } from "../../db/schema";
 import { resolveAppearance } from "../agents/appearance/form";
 import { GameError } from "../errors";
 import { itemSeqOf } from "../kernel/addressing";
@@ -98,7 +98,7 @@ export async function createActors(
     for (const item of actor.inventory) {
       const seq = await allocateEntitySeq(tx, gameId);
       const values = itemValues(item, seq);
-      await tx.insert(items).values({ ...values, actorId });
+      await tx.insert(actorItems).values({ ...values, actorId });
       itemSeqByKey.set(item.key.trim(), seq);
       resolvedItems.push({ seq, stats: values.stats });
     }

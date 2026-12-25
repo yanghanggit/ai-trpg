@@ -11,12 +11,13 @@
 import { eq, inArray } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import {
+  actorItems,
   actorSignatureNames,
   actorSignatures,
   actors,
+  dropBagItems,
   gamePlayers,
   games,
-  items,
   stageItems,
   stagePassages,
   stages,
@@ -34,7 +35,8 @@ export type GameBuildData = {
   actors: Record<string, unknown>[];
   actorSignatures: Record<string, unknown>[];
   actorSignatureNames: Record<string, unknown>[];
-  items: Record<string, unknown>[];
+  actorItems: Record<string, unknown>[];
+  dropBagItems: Record<string, unknown>[];
   stageItems: Record<string, unknown>[];
   gamePlayers: Record<string, unknown>[];
 };
@@ -67,10 +69,14 @@ export async function buildDataOp(db: Database, gameRef: string): Promise<GameBu
     actorIds.length === 0
       ? []
       : await db.select().from(actorSignatures).where(inArray(actorSignatures.actorId, actorIds));
-  const itemRows =
+  const actorItemRows =
     actorIds.length === 0
       ? []
-      : await db.select().from(items).where(inArray(items.actorId, actorIds));
+      : await db.select().from(actorItems).where(inArray(actorItems.actorId, actorIds));
+  const dropBagItemRows =
+    actorIds.length === 0
+      ? []
+      : await db.select().from(dropBagItems).where(inArray(dropBagItems.actorId, actorIds));
   const stageItemRows =
     stageIds.length === 0
       ? []
@@ -87,7 +93,8 @@ export async function buildDataOp(db: Database, gameRef: string): Promise<GameBu
       .select()
       .from(actorSignatureNames)
       .where(eq(actorSignatureNames.gameId, found.id))) as Record<string, unknown>[],
-    items: itemRows as Record<string, unknown>[],
+    actorItems: actorItemRows as Record<string, unknown>[],
+    dropBagItems: dropBagItemRows as Record<string, unknown>[],
     stageItems: stageItemRows as Record<string, unknown>[],
     gamePlayers: (await db
       .select()

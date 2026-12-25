@@ -1,10 +1,10 @@
 import type { CorpseTaskState, DeathReport } from "../../game";
 
-/** 一具尸体的收尾产物：掉落到的材料与三段的缺口。 */
+/** 一具尸体的收尾产物：死亡掉落写入的材料与三段的缺口。 */
 export type CorpseSettlement = {
   conditionFailure?: string;
   corpseAppearanceFailure?: string;
-  /** 这次写进尸体的材料名。 */
+  /** 这次死亡掉落写入掉落背包的材料名。 */
   dropped: string[];
   dropFailure?: string;
 };

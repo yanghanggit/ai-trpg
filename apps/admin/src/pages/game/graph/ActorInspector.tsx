@@ -130,6 +130,27 @@ export default function ActorInspector({ actor, entry, onItemClick }: Props) {
         </ul>
       )}
 
+      {actor.dropBagItems.length === 0 ? null : (
+        <>
+          <h4>掉落背包</h4>
+          <ul className="inspector__list">
+            {actor.dropBagItems.map((item) => {
+              const name = text(item, "name") || "(无名)";
+              return (
+                <li key={text(item, "id") || text(item, "key") || name}>
+                  <button type="button" className="linkish" onClick={() => onItemClick(item)}>
+                    {name}
+                  </button>
+                  <span className="muted">
+                    {text(item, "kind")} · ×{number(item, "count") ?? 1}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+
       {actor.statusEffects.length === 0 ? null : (
         <>
           <h4>状态效果</h4>

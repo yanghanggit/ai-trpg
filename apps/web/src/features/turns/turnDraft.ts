@@ -17,8 +17,8 @@ export type DraftMove = {
   displayLabel: string;
 };
 
-/** 拾起哪一件：服务端只认锚点名字与道具名，所以存的也是这两个字。 */
-export type DraftPickup = { anchor: string; item: string };
+/** 拾起哪一件：锚点名字（服务端按它寻址）+ 道具序号（提交用）+ 展示名（读数用）。 */
+export type DraftPickup = { anchor: string; itemSeq: number; itemName: string };
 
 /**
  * 桌上那张宣告牌写了什么。
@@ -73,7 +73,7 @@ export function plannedAnnounceOf(draft: TurnDraft): DraftAnnounce | null {
 }
 
 export function pickupKey(pickup: DraftPickup): string {
-  return `pickup:${pickup.anchor}:${pickup.item}`;
+  return `pickup:${pickup.anchor}:${pickup.itemSeq}`;
 }
 
 export function dialogueKey(kind: DialogueKind): string {

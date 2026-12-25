@@ -12,7 +12,7 @@ type Item = GameView["viewer"]["items"][number];
 
 type Slot = NonNullable<Item["wearableSlot"]>;
 
-/** `id` 就是名字：同一作用域里同名并入一件（见 `docs/items.md`）。 */
+/** `id` 用名字：道具名按定义唯一，同一作用域同 `key` 只有一行（见 `docs/items.md`）。 */
 export type ItemCard = { type: "item"; id: string; item: Item };
 
 /** `id` 带前缀，与道具名分开：同一个动作在一份清单里只有一条。 */

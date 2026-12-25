@@ -1,5 +1,13 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
-import { actorSignatures, actors, appearances, items, stages, worlds } from "../../db/schema";
+import {
+  actorItems,
+  actorSignatures,
+  actors,
+  appearances,
+  dropBagItems,
+  stages,
+  worlds,
+} from "../../db/schema";
 import { carriedActionsForKind, isSlotActionKind } from "../actions";
 import { GameError } from "../errors";
 import {
@@ -24,6 +32,7 @@ import {
 } from "../persistence/items";
 import type {
   ActorRow,
+  DropBagItemRow,
   Executor,
   ItemRow,
   StageItemRow,
@@ -315,9 +324,25 @@ export async function resolveActorItemBySeq(
   return requireActorItem(await loadActorItemBySeq(executor, actorId, seq), String(seq));
 }
 
-/** 某个角色名下的全部道具；搜刮尸体要用整份清单，按序号稳定排序。 */
+/** 某个角色名下的全部道具；按序号稳定排序。 */
 export async function listActorItems(executor: Executor, actorId: string): Promise<ItemRow[]> {
-  return executor.select().from(items).where(eq(items.actorId, actorId)).orderBy(asc(items.seq));
+  return executor
+    .select()
+    .from(actorItems)
+    .where(eq(actorItems.actorId, actorId))
+    .orderBy(asc(actorItems.seq));
+}
+
+/** 某个角色尸体掉落背包里的全部道具；按序号稳定排序。 */
+export async function listDropBagItems(
+  executor: Executor,
+  actorId: string,
+): Promise<DropBagItemRow[]> {
+  return executor
+    .select()
+    .from(dropBagItems)
+    .where(eq(dropBagItems.actorId, actorId))
+    .orderBy(asc(dropBagItems.seq));
 }
 
 function requireStageItem(

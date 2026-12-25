@@ -6,8 +6,8 @@ import type { DraftRequest } from "../turns/turnPlan";
 export type WearDraftView = components["schemas"]["WearDraft"];
 export type WearPreview = components["schemas"]["WearDraftPreview"];
 
-/** 一条草稿命令，与玩家回合里的同名动作同形。 */
-export type WearAction = { kind: "equip"; item: string } | { kind: "unequip"; item: string };
+/** 一条草稿命令：道具按序号寻址，与玩家回合里的同名动作同形。 */
+export type WearAction = { kind: "equip"; item: number } | { kind: "unequip"; item: number };
 
 export async function createWearDraft(
   game: string,

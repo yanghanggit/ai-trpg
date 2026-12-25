@@ -8,7 +8,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { actors, games } from "../src/db/schema";
+import { actors, dropBagItems, games } from "../src/db/schema";
 import { saveSnapshot } from "../src/debug/snapshot";
 import {
   claimOpeningKind,
@@ -54,7 +54,7 @@ type Names = {
 function idsToNames(state: GameState): Names {
   const actors = state.world.stages.flatMap((stage) => stage.actors);
   const items = [
-    ...actors.flatMap((actor) => actor.items),
+    ...actors.flatMap((actor) => [...actor.items, ...actor.dropBagItems]),
     ...state.world.stages.flatMap((stage) => stage.anchors.flatMap((anchor) => anchor.items)),
   ];
   return {
@@ -163,6 +163,7 @@ function project(state: GameState) {
         conditions: actor.conditions,
         signature: { seq: actor.signature.seq, form: actor.signature.form },
         items: actor.items.map(itemView),
+        dropBagItems: actor.dropBagItems.map(itemView),
       })),
     })),
     passages: state.world.passages
@@ -510,6 +511,18 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       source: "runtime",
       now,
     });
+    await handle.db.insert(dropBagItems).values({
+      id: crypto.randomUUID(),
+      seq: 999,
+      actorId: victim.id,
+      key: "corpse-token",
+      name: "尸牌",
+      description: "挂在尸体腰间的一块木牌。",
+      kind: "valuable",
+      stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
+      affixes: {},
+      actions: [],
+    });
 
     const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
     const restored = await restoreSnapshotOp(
@@ -525,6 +538,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       .find((actor) => actor.name === "提灯修士");
     expect(corpse?.hp).toBe(0);
     expect(corpse?.conditions?.text).toBe("仰倒在石阶上，血顺着台阶往下淌，胸口塌了一块。");
+    expect(corpse?.dropBagItems.map((item) => item.name)).toEqual(["尸牌"]);
 
     // 收尾时间不在投影里：分叉按「尸体已收过尾」推出来，否则会再死一次。
     const [row] = await handle.db

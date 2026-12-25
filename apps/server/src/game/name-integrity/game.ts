@@ -1,5 +1,5 @@
 import { asc, eq, inArray } from "drizzle-orm";
-import { actors, items, stageItems, stages, worlds } from "../../db/schema";
+import { actorItems, actors, dropBagItems, stageItems, stages, worlds } from "../../db/schema";
 import { GameError } from "../errors";
 import type { AffixTriggers } from "../kernel/types";
 import type { Executor } from "../persistence/rows";
@@ -37,9 +37,17 @@ export async function collectGameNameEntries(
       ? []
       : await executor
           .select()
-          .from(items)
-          .where(inArray(items.actorId, actorIds))
-          .orderBy(asc(items.seq));
+          .from(actorItems)
+          .where(inArray(actorItems.actorId, actorIds))
+          .orderBy(asc(actorItems.seq));
+  const dropBagItemRows =
+    actorIds.length === 0
+      ? []
+      : await executor
+          .select()
+          .from(dropBagItems)
+          .where(inArray(dropBagItems.actorId, actorIds))
+          .orderBy(asc(dropBagItems.seq));
   const stageItemRows =
     stageIds.length === 0
       ? []
@@ -100,7 +108,13 @@ export async function collectGameNameEntries(
   for (const item of itemRows) {
     collectItem(entries, item, {
       scope: `item:actor:${item.actorId}`,
-      path: ["items", item.id],
+      path: ["actor_items", item.id],
+    });
+  }
+  for (const item of dropBagItemRows) {
+    collectItem(entries, item, {
+      scope: `item:drop-bag:${item.actorId}`,
+      path: ["drop_bag_items", item.id],
     });
   }
   for (const item of stageItemRows) {
@@ -146,9 +160,14 @@ export async function findItemNameConflict(
     actorIds.length === 0
       ? []
       : await executor
-          .select({ id: items.id, key: items.key, name: items.name, actorId: items.actorId })
-          .from(items)
-          .where(inArray(items.actorId, actorIds));
+          .select({
+            id: actorItems.id,
+            key: actorItems.key,
+            name: actorItems.name,
+            actorId: actorItems.actorId,
+          })
+          .from(actorItems)
+          .where(inArray(actorItems.actorId, actorIds));
   for (const item of itemRows) {
     if (normalizeEntityName(item.name) === normalizedName) {
       return entry({
@@ -156,7 +175,32 @@ export async function findItemNameConflict(
         name: item.name,
         scope: `item:actor:${item.actorId}`,
         definitionKey: `item:${item.key ?? item.id}`,
-        path: ["items", item.id, "name"],
+        path: ["actor_items", item.id, "name"],
+        entityId: item.id,
+      });
+    }
+  }
+
+  const dropBagRows =
+    actorIds.length === 0
+      ? []
+      : await executor
+          .select({
+            id: dropBagItems.id,
+            key: dropBagItems.key,
+            name: dropBagItems.name,
+            actorId: dropBagItems.actorId,
+          })
+          .from(dropBagItems)
+          .where(inArray(dropBagItems.actorId, actorIds));
+  for (const item of dropBagRows) {
+    if (normalizeEntityName(item.name) === normalizedName) {
+      return entry({
+        kind: "item",
+        name: item.name,
+        scope: `item:drop-bag:${item.actorId}`,
+        definitionKey: `item:${item.key ?? item.id}`,
+        path: ["drop_bag_items", item.id, "name"],
         entityId: item.id,
       });
     }

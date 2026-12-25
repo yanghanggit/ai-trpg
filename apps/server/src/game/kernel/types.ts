@@ -35,6 +35,11 @@ export function isStackableKind(kind: ItemKind): boolean {
   return kind === "consumable" || kind === "material";
 }
 
+/** 装备大类：武器、护甲与饰品。 */
+export function isEquipmentKind(kind: ItemKind): kind is "weapon" | "armor" | "accessory" {
+  return kind === "weapon" || kind === "armor" || kind === "accessory";
+}
+
 /**
  * actor 的穿戴槽：槽里只记录道具实例序号，道具自身不知道被谁穿戴。
  * 开发期只保留一武器、一护甲（合并副手/头/身体/足部）、一饰品。
@@ -653,6 +658,8 @@ export type ActorState = {
   /** 出身带来的知识标签；读取受限知识时任一命中即可。 */
   knowledgeAccess: readonly string[];
   items: ItemState[];
+  /** 尸体掉落背包；装备类留在原背包，不进入这里。 */
+  dropBagItems: ItemState[];
   /** 角色固有的动作；携带者（武器）授予的动作不在这里，要从穿戴中取。 */
   actions: readonly InnateActionKind[];
 };
@@ -982,7 +989,7 @@ export type DeathSettlement = {
   conditionFailure?: string;
   /** 死亡已宣布、但尸体外观快照没推成的原因；按设计放着不管。 */
   corpseAppearanceFailure?: string;
-  /** 这次写进尸体的材料名；材料在尸体背包里，靠 `loot` 取走。 */
+  /** 这次死亡掉落写进掉落背包的材料名；靠 `loot` 取走。 */
   dropped: string[];
   /** 宣布成功但掉落没跑成、或返回物不合法的原因；按设计放着不管。 */
   dropFailure?: string;

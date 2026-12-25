@@ -2,6 +2,7 @@ import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
+import type { DraftPickup } from "../../features/turns/turnDraft";
 
 /**
  * mock 的「服务器」：一份数据快照 + 几个纯函数。
@@ -49,7 +50,7 @@ function wornMark(item: Item): Item {
 function wearInSlot(items: readonly Item[], item: Item): Item[] {
   const slot = item.wearableSlot?.key;
   return items.map((entry) => {
-    if (entry.name === item.name) {
+    if (entry.itemSeq === item.itemSeq) {
       return wornMark(entry);
     }
     return slot !== undefined && entry.wornSlot?.key === slot
@@ -58,9 +59,9 @@ function wearInSlot(items: readonly Item[], item: Item): Item[] {
   });
 }
 
-function withoutWorn(items: readonly Item[], itemName: string): Item[] {
+function withoutWorn(items: readonly Item[], itemSeq: number): Item[] {
   return items.map((entry) =>
-    entry.name === itemName ? (({ wornSlot: _dropped, ...rest }) => rest)(entry) : entry,
+    entry.itemSeq === itemSeq ? (({ wornSlot: _dropped, ...rest }) => rest)(entry) : entry,
   );
 }
 
@@ -196,12 +197,12 @@ export function waitMockJob(delayMs = MOCK_JOB_DELAY_MS): Promise<void> {
   });
 }
 
-/** 草稿上的一条换装命令；只改候选道具表。 */
-export type WearDraftAction = { kind: "equip" | "unequip"; itemName: string };
+/** 草稿上的一条换装命令；按道具序号改候选道具表。 */
+export type WearDraftAction = { kind: "equip" | "unequip"; itemSeq: number };
 
 /** 改不动时返回 null。 */
 export function editWearItems(items: readonly Item[], action: WearDraftAction): Item[] | null {
-  const item = items.find((entry) => entry.name === action.itemName);
+  const item = items.find((entry) => entry.itemSeq === action.itemSeq);
   if (action.kind === "equip") {
     const slot = item?.wearableSlot;
     if (item === undefined || slot === undefined || item.wornSlot?.key === slot.key) {
@@ -212,7 +213,7 @@ export function editWearItems(items: readonly Item[], action: WearDraftAction): 
   if (item?.wornSlot === undefined) {
     return null;
   }
-  return withoutWorn(items, action.itemName);
+  return withoutWorn(items, action.itemSeq);
 }
 
 /** 按每个槽上是谁比较净变化。 */
@@ -317,10 +318,10 @@ export function commitWear(
  *
  * 与引擎同一步（服务端 `actions/pickup.ts`）：只落拾取，不推进顺位、不动外观——回合由播放键推。
  */
-export function pickupItem(data: MockGameData, anchorName: string, itemName: string): MockGameData {
+export function pickupItem(data: MockGameData, pickup: DraftPickup): MockGameData {
   const { view } = data;
-  const anchor = view.stage.anchors.find((entry) => entry.name === anchorName);
-  const item = anchor?.items.find((entry) => entry.name === itemName);
+  const anchor = view.stage.anchors.find((entry) => entry.name === pickup.anchor);
+  const item = anchor?.items.find((entry) => entry.itemSeq === pickup.itemSeq);
   if (anchor === undefined || item === undefined) {
     return data;
   }
@@ -341,7 +342,7 @@ export function pickupItem(data: MockGameData, anchorName: string, itemName: str
         ),
         anchors: withEvents.view.stage.anchors.map((entry) =>
           entry.key === anchor.key
-            ? { ...entry, items: entry.items.filter((other) => other.name !== itemName) }
+            ? { ...entry, items: entry.items.filter((other) => other.itemSeq !== item.itemSeq) }
             : entry,
         ),
       },

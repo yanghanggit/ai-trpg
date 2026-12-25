@@ -3,10 +3,11 @@ import { resolveGameplayRules } from "@ai-trpg/engine/rules";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import {
+  actorItems,
   actors,
+  dropBagItems,
   gamePlayers,
   type games,
-  items,
   stageItems,
   stagePassages,
   stages,
@@ -45,7 +46,8 @@ type StageRow = typeof stages.$inferSelect;
 type PassageRow = typeof stagePassages.$inferSelect;
 type ActorRow = typeof actors.$inferSelect;
 type VisitRow = typeof stageVisits.$inferSelect;
-type ItemRow = typeof items.$inferSelect;
+type ItemRow = typeof actorItems.$inferSelect;
+type DropBagItemRow = typeof dropBagItems.$inferSelect;
 type StageItemRow = typeof stageItems.$inferSelect;
 type SignatureView = Awaited<ReturnType<typeof listCurrentSignatureViews>>[number];
 type ConditionRow = Awaited<ReturnType<typeof listCurrentConditions>>[number];
@@ -62,6 +64,7 @@ type StateRows = {
   actors: ActorRow[];
   visits: VisitRow[];
   items: ItemRow[];
+  dropBagItems: DropBagItemRow[];
   signatures: SignatureView[];
   conditions: ConditionRow[];
   stageItems: StageItemRow[];
@@ -138,29 +141,41 @@ export async function getGameStateSlice(db: Database, ref: string): Promise<Game
           .orderBy(asc(actors.seq));
   const actorIds = actorRows.map((actor) => actor.id);
 
-  const [visitRows, itemRows, signatureViews, conditionRows, stageItemRows] = await Promise.all([
-    actorIds.length === 0
-      ? []
-      : db
-          .select()
-          .from(stageVisits)
-          .where(and(eq(stageVisits.gameId, game.id), inArray(stageVisits.actorId, actorIds)))
-          .orderBy(asc(stageVisits.firstVisitedAt)),
-    actorIds.length === 0
-      ? []
-      : db.select().from(items).where(inArray(items.actorId, actorIds)).orderBy(asc(items.seq)),
-    // 每个 actor 当前只有一条签名；外观由该签名的当前渲染行提供。
-    listCurrentSignatureViews(db, actorIds),
-    // 情景条件按 actor 存；只写着死者那一段，活着的人没有行。
-    listCurrentConditions(db, actorIds),
-    stageIds.length === 0
-      ? []
-      : db
-          .select()
-          .from(stageItems)
-          .where(inArray(stageItems.stageId, stageIds))
-          .orderBy(asc(stageItems.seq)),
-  ]);
+  const [visitRows, itemRows, dropBagItemRows, signatureViews, conditionRows, stageItemRows] =
+    await Promise.all([
+      actorIds.length === 0
+        ? []
+        : db
+            .select()
+            .from(stageVisits)
+            .where(and(eq(stageVisits.gameId, game.id), inArray(stageVisits.actorId, actorIds)))
+            .orderBy(asc(stageVisits.firstVisitedAt)),
+      actorIds.length === 0
+        ? []
+        : db
+            .select()
+            .from(actorItems)
+            .where(inArray(actorItems.actorId, actorIds))
+            .orderBy(asc(actorItems.seq)),
+      actorIds.length === 0
+        ? []
+        : db
+            .select()
+            .from(dropBagItems)
+            .where(inArray(dropBagItems.actorId, actorIds))
+            .orderBy(asc(dropBagItems.seq)),
+      // 每个 actor 当前只有一条签名；外观由该签名的当前渲染行提供。
+      listCurrentSignatureViews(db, actorIds),
+      // 情景条件按 actor 存；只写着死者那一段，活着的人没有行。
+      listCurrentConditions(db, actorIds),
+      stageIds.length === 0
+        ? []
+        : db
+            .select()
+            .from(stageItems)
+            .where(inArray(stageItems.stageId, stageIds))
+            .orderBy(asc(stageItems.seq)),
+    ]);
 
   return assembleState({
     game,
@@ -172,6 +187,7 @@ export async function getGameStateSlice(db: Database, ref: string): Promise<Game
     actors: actorRows,
     visits: visitRows,
     items: itemRows,
+    dropBagItems: dropBagItemRows,
     signatures: signatureViews,
     conditions: conditionRows,
     stageItems: stageItemRows,
@@ -207,6 +223,13 @@ function assembleState(rows: StateRows): GameStateSlice {
     const list = itemsByActor.get(item.actorId) ?? [];
     list.push(toItemState(item));
     itemsByActor.set(item.actorId, list);
+  }
+
+  const dropBagItemsByActor = new Map<string, ItemState[]>();
+  for (const item of rows.dropBagItems) {
+    const list = dropBagItemsByActor.get(item.actorId) ?? [];
+    list.push(toItemState(item));
+    dropBagItemsByActor.set(item.actorId, list);
   }
 
   const signatureByActor = new Map(
@@ -255,6 +278,7 @@ function assembleState(rows: StateRows): GameStateSlice {
       statusEffects: actor.statusEffects,
       knowledgeAccess: actor.knowledgeAccess,
       items: itemsByActor.get(actor.id) ?? [],
+      dropBagItems: dropBagItemsByActor.get(actor.id) ?? [],
       actions: actor.actions,
     });
     actorsByStage.set(actor.stageId, list);

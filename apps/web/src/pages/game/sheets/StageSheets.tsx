@@ -3,7 +3,7 @@ import type { ActionOrder } from "../../../features/action-order/useActionOrder"
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
 import type { StageTrueNameOf, TrueNames } from "../../../features/games/useStageRoster";
-import type { DraftDialogue } from "../../../features/turns/turnDraft";
+import type { DraftDialogue, DraftPickup } from "../../../features/turns/turnDraft";
 import { actorLabel } from "../actors/actorLabel";
 import NpcActorDetail from "../actors/NpcActorDetail";
 import SelfActorDetail from "../actors/SelfActorDetail";
@@ -50,7 +50,7 @@ export type StageSheetsProps = {
   };
   dragCard: Card | null;
   /** 草稿里正压着的那一项拾取，以及撤回来的路。 */
-  pickup: { planned: { anchor: string; item: string } | null; onUnplan?: () => void };
+  pickup: { planned: DraftPickup | null; onUnplan?: () => void };
   /** 桌上那一句宣告：已写的、写不写得动，「确定」往哪儿写。 */
   announce: {
     message: string;
@@ -165,7 +165,7 @@ export default function StageSheets({
         const unplan =
           action.kind === "pickup" && pickup.planned !== null && pickup.onUnplan !== undefined
             ? {
-                label: `撤回：拾起 ${pickup.planned.item}`,
+                label: `撤回：拾起 ${pickup.planned.itemName}`,
                 onPick: () => {
                   pickup.onUnplan?.();
                   onClose();

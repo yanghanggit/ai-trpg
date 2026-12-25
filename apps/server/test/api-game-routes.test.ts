@@ -703,14 +703,17 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       world: { name: string };
       stages: unknown[];
       actors: unknown[];
-      items: unknown[];
+      actorItems: unknown[];
+      dropBagItems: unknown[];
       stageItems: unknown[];
     };
     expect(body.game.slug).toBe(SLUG);
     expect(body.world.name.length).toBeGreaterThan(0);
     expect(body.stages.length).toBeGreaterThan(0);
     expect(body.actors.length).toBeGreaterThan(0);
-    expect(body.items.length + body.stageItems.length).toBeGreaterThan(0);
+    expect(
+      body.actorItems.length + body.dropBagItems.length + body.stageItems.length,
+    ).toBeGreaterThan(0);
     // 运行时状态不在这里：它每天都在长，不该混进这份可以通读的原文。
     expect(body).not.toHaveProperty("messages");
     expect(body).not.toHaveProperty("memories");

@@ -15,8 +15,9 @@ import {
   runStageTurn,
   takeActorControl,
 } from "../src/game";
+import { declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
-import { actorItemSeq } from "./item-seq";
+import { actorItemSeq, dropBagItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -72,7 +73,7 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
     await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "地窖" });
 
-    // 钟舌是鼠王随身收着的 valuable，不是身体材料：打死它才会落到尸体背包里。
+    // 钟舌是鼠王随身收着的 valuable，不是身体材料：死亡宣布时转入尸体掉落背包。
     // 注意：偷窃不再比敏捷，「活着的钟舌偷不到」不再是引擎拦下来的——这条主线
     // 现在靠内容（鼠王打不动、钟舌是它随身的唯一目标）而不是判定来维持。
     // 鼠王打不动（block 100）：这里直接写库把 hp 归零跳过战斗，钟舌留在它的背包里。
@@ -84,10 +85,11 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
       throw new Error("缺少鼠王");
     }
     await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, corpse.id));
+    await declareDeaths(handle.db, slug, { openTasks: false });
     const looted = await playerTurn(handle.db, slug, "无名者", {
       kind: "loot",
       target: "鼠王",
-      items: [await actorItemSeq(handle.db, slug, "鼠王", "旧钟的钟舌")],
+      items: [await dropBagItemSeq(handle.db, slug, "鼠王", "旧钟的钟舌")],
     });
     expect(looted.ok).toBe(true);
 

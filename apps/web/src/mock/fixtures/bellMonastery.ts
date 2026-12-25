@@ -42,6 +42,7 @@ const viewer = {
   ],
   items: [
     {
+      itemSeq: 1,
       name: "发黄的裹尸布",
       kind: "armor",
       kindLabel: "护甲",
@@ -51,6 +52,7 @@ const viewer = {
       wornSlot: { key: "armor" as const, label: "护甲" },
     },
     {
+      itemSeq: 2,
       name: "颈上的断链",
       kind: "accessory",
       kindLabel: "饰品",
@@ -60,6 +62,7 @@ const viewer = {
       wornSlot: { key: "accessory" as const, label: "饰品" },
     },
     {
+      itemSeq: 3,
       name: "撬弯的棺钉",
       kind: "weapon",
       kindLabel: "武器",

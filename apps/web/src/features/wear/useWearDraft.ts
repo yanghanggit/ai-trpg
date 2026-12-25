@@ -20,8 +20,8 @@ export type WearDraftStore = {
   pending: boolean;
   error: ApiFailure | null;
   onDismissError: () => void;
-  equip: (itemName: string) => Promise<void>;
-  unequip: (itemName: string) => Promise<void>;
+  equip: (itemSeq: number) => Promise<void>;
+  unequip: (itemSeq: number) => Promise<void>;
   /** 确认并入队等终态；成功才清草稿。 */
   confirm: (turn: DraftRequest) => Promise<Job>;
   abandon: () => Promise<void>;
@@ -65,12 +65,9 @@ export function useWearDraft(game: string, actor: string): WearDraftStore {
     [game, actor, setCurrent],
   );
 
-  const equip = useCallback(
-    (itemName: string) => apply({ kind: "equip", item: itemName }),
-    [apply],
-  );
+  const equip = useCallback((itemSeq: number) => apply({ kind: "equip", item: itemSeq }), [apply]);
   const unequip = useCallback(
-    (itemName: string) => apply({ kind: "unequip", item: itemName }),
+    (itemSeq: number) => apply({ kind: "unequip", item: itemSeq }),
     [apply],
   );
 

@@ -94,7 +94,7 @@ function requestAction(action: DraftAction): PlayerAction {
         fromAnchor: action.move.anchorName,
       };
     case "pickup":
-      return { kind: "pickup", anchor: action.pickup.anchor, item: action.pickup.item };
+      return { kind: "pickup", anchor: action.pickup.anchor, item: action.pickup.itemSeq };
     case "announce":
       return { kind: "announce", message: action.announce.message.trim() };
     case "dialogue":

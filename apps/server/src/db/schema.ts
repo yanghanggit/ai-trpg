@@ -442,8 +442,8 @@ export const actorSignatureNames = pgTable(
   ],
 );
 
-/** 道具行：`key` 是定义身份，同一 actor 背包内同 key 合并为一行；名字按定义唯一。 */
-export const items = pgTable("items", {
+/** 角色随身背包：`key` 是定义身份，同一 actor 背包内同 key 合并为一行；名字按定义唯一。 */
+export const actorItems = pgTable("actor_items", {
   id: uuid("id").primaryKey(),
   /** 本局内唯一的实例序号。 */
   seq: integer("seq").notNull().default(0),
@@ -468,7 +468,32 @@ export const items = pgTable("items", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** 与 `items` 同构；作用域是锚点。 */
+/** 尸体掉落背包：与 `actor_items` 同构；作用域是死亡后的 actor。 */
+export const dropBagItems = pgTable("drop_bag_items", {
+  id: uuid("id").primaryKey(),
+  /** 本局内唯一的实例序号。 */
+  seq: integer("seq").notNull().default(0),
+  actorId: uuid("actor_id")
+    .notNull()
+    .references(() => actors.id, { onDelete: "cascade" }),
+  key: text("key"),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  kind: text("kind").$type<ItemKind>().notNull(),
+  /** 材料来源（哪个角色留下的）；只有 material 会写，其它大类保持 null。 */
+  source: text("source"),
+  count: integer("count").notNull().default(1),
+  stats: jsonb("stats").$type<Stats>().notNull(),
+  maxTargets: integer("max_targets").notNull().default(1),
+  affixes: jsonb("affixes").$type<AffixTriggers>().notNull().default({}),
+  /** 道具的动作清单；只有穿戴中才会生效。 */
+  actions: jsonb("actions").$type<CarriedActionKind[]>().notNull().default([]),
+  /** 只有 accessory 会写 true：这件饰品是否让旁人被动感知。 */
+  appearsInAppearance: boolean("appears_in_appearance").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** 与 `actor_items` 同构；作用域是锚点。 */
 export const stageItems = pgTable("stage_items", {
   id: uuid("id").primaryKey(),
   /** 本局内唯一的实例序号。 */
@@ -858,7 +883,8 @@ export const schema = {
   stageVisits,
   actorSignatures,
   actorSignatureNames,
-  items,
+  actorItems,
+  dropBagItems,
   stageItems,
   gameMessages,
   vectorDocuments,

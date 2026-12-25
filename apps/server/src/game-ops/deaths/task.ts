@@ -12,7 +12,7 @@ import {
   markCorpseTaskFinished,
   writeCondition,
 } from "../../game";
-import { type ItemDraft, writeItemsToActor } from "../../game/persistence/items";
+import { type ItemDraft, writeDropBagItems } from "../../game/persistence/items";
 import { JobCanceledError } from "../../jobs";
 import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
@@ -147,7 +147,7 @@ function isCanceled(error: unknown): boolean {
 }
 
 /**
- * 写掉落：材料、版本号与 `dropped_at` 在同一个事务里。
+ * 写掉落：材料写进尸体掉落背包，与版本号、`dropped_at` 在同一个事务里。
  *
  * 返回写进去的材料名；标记被抢走时返回 null，什么都不写。
  */
@@ -170,7 +170,7 @@ async function writeDrops(
     if (!(await markCorpseTaskDropped(tx, task.id, now))) {
       return null;
     }
-    const written = await writeItemsToActor(tx, gameId, task.actorId, task.actorName, items);
+    const written = await writeDropBagItems(tx, gameId, task.actorId, task.actorName, items);
     await bumpGameVersion(tx, gameId, now);
     return written;
   });

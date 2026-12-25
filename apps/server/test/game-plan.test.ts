@@ -522,6 +522,7 @@ describe("read-only descriptions", () => {
       statusEffects: [],
       knowledgeAccess: [],
       actions: ["say", "whisper", "announce", "move", "wait", "give", "pickup"] as const,
+      dropBagItems: [],
       items: [
         {
           id: "item-1",

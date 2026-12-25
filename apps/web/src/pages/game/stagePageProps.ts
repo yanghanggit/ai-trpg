@@ -99,7 +99,7 @@ export type StageEquipment = {
   onDismissError: () => void;
   /** 能不能换装（读引擎的动作清单）；`undefined` = 清单还没到，不设门。 */
   allowed: { equip: boolean; unequip: boolean } | undefined;
-  /** 穿上 / 脱下各是一次草稿命令；失败要抛，理由落在面板里。 */
-  onEquip: (itemName: string) => void | Promise<void>;
-  onUnequip: (itemName: string) => void | Promise<void>;
+  /** 穿上 / 脱下各是一次草稿命令，参数是道具序号；失败要抛，理由落在面板里。 */
+  onEquip: (itemSeq: number) => void | Promise<void>;
+  onUnequip: (itemSeq: number) => void | Promise<void>;
 };

@@ -1,6 +1,7 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, useState } from "react";
 import type { GameView } from "../../../features/games/useGameView";
+import type { DraftPickup } from "../../../features/turns/turnDraft";
 import type { ActionCard } from "../deck/card";
 import { useTapOrDrag } from "../deck/useTapOrDrag";
 
@@ -9,8 +10,8 @@ type AnchorItem = Anchor["items"][number];
 
 /** 叠放态：草稿里正拾起的那一件，以及盖在它上面的 pickup 牌。 */
 export type PickupPlan = {
-  /** 计划里的那一项：`anchor` 是锚点名字（服务端按它寻址）。 */
-  planned: { anchor: string; item: string } | null;
+  /** 计划里的那一项：锚点名字与道具序号由服务端寻址。 */
+  planned: DraftPickup | null;
   /** 盖牌长什么样：pickup 那张动作牌（清单重读之后可能一时读不到）。 */
   card: ActionCard | null;
   /** 点盖牌：开这个动作的详情（撤回在里面）。 */
@@ -89,7 +90,7 @@ export default function AnchorCard({
         <div className={plannedHere ? "anchor-tray anchor-tray--planned" : "anchor-tray"}>
           {items.map((item) => (
             <TrayItem
-              key={item.name}
+              key={item.itemSeq}
               anchor={anchor}
               item={item}
               pickup={pickup}
@@ -121,7 +122,10 @@ function CoverCard({
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: "cover:pickup",
-    data: { cover: { anchor: anchor.name, item: item.name }, face: card ?? undefined },
+    data: {
+      cover: { anchor: anchor.name, itemSeq: item.itemSeq, itemName: item.name },
+      face: card ?? undefined,
+    },
   });
   const tap = useTapOrDrag();
   const classes = ["card", "anchor-tray__cover", isDragging ? "anchor-tray__cover--dragging" : ""]
@@ -169,13 +173,15 @@ function TrayItem({
   onOpenItem: (anchor: Anchor, item: AnchorItem) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({
-    id: `anchor-item:${anchor.key}:${item.name}`,
-    data: { pickup: { anchor: anchor.name, item: item.name } },
+    id: `anchor-item:${anchor.key}:${item.itemSeq}`,
+    data: {
+      pickup: { anchor: anchor.name, itemSeq: item.itemSeq, itemName: item.name },
+    },
   });
   const covered =
     pickup.planned !== null &&
     pickup.planned.anchor === anchor.name &&
-    pickup.planned.item === item.name;
+    pickup.planned.itemSeq === item.itemSeq;
   // 盖着的那一格只是标记：托盘的内距本来就是按盖牌留的，这里不再撑大。
   const slotClasses = ["anchor-tray__slot", covered ? "anchor-tray__slot--covered" : ""]
     .filter(Boolean)

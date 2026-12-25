@@ -7,6 +7,7 @@
 
 export { describeItemChoices, itemChoiceOf } from "./choice";
 export {
+  describeDropBagItems,
   describeEquipment,
   describeEquipmentBrief,
   describeItems,

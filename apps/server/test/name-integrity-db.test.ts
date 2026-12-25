@@ -5,7 +5,7 @@ import { toStats } from "@ai-trpg/engine/stats";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { globalNames, items } from "../src/db/schema";
+import { actorItems, dropBagItems, globalNames } from "../src/db/schema";
 import { createGame } from "../src/game";
 import {
   assertGameNamesUnique,
@@ -124,7 +124,7 @@ describe.skipIf(!testDatabaseUrl)("name integrity (db)", () => {
     if (!keeper?.entityId) {
       throw new Error("测试世界缺少守烬人");
     }
-    await handle.db.insert(items).values({
+    await handle.db.insert(actorItems).values({
       id: crypto.randomUUID(),
       actorId: keeper.entityId,
       name: "守烬人",
@@ -151,7 +151,7 @@ describe.skipIf(!testDatabaseUrl)("name integrity (db)", () => {
     if (!keeper?.entityId) {
       throw new Error("测试世界缺少守烬人");
     }
-    await handle.db.insert(items).values({
+    await handle.db.insert(actorItems).values({
       id: crypto.randomUUID(),
       actorId: keeper.entityId,
       key: "other-blade",
@@ -164,6 +164,34 @@ describe.skipIf(!testDatabaseUrl)("name integrity (db)", () => {
     });
     await expect(assertGameNamesUnique(handle.db, created.game.id)).rejects.toThrow(
       /名字重复: 裂齿短刃（道具）/,
+    );
+  });
+
+  it("audits item names in the drop bag too", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "掉落背包名字审计测试局",
+      world: TEST_WORLD,
+    });
+    const keeper = (await collectGameNameEntries(handle.db, created.game.id)).find(
+      (entry) => entry.kind === "actor" && entry.name === "守烬人",
+    );
+    if (!keeper?.entityId) {
+      throw new Error("测试世界缺少守烬人");
+    }
+    await handle.db.insert(dropBagItems).values({
+      id: crypto.randomUUID(),
+      actorId: keeper.entityId,
+      key: "shadow-token",
+      name: "守烬人",
+      description: "直接写进掉落背包的同名道具。",
+      kind: "valuable",
+      stats: toStats({}),
+      affixes: {},
+      actions: [],
+    });
+    await expect(assertGameNamesUnique(handle.db, created.game.id)).rejects.toThrow(
+      /道具名不能与角色/,
     );
   });
 

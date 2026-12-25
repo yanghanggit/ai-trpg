@@ -29,7 +29,13 @@ import type {
   WhisperAction,
 } from "../kernel/types";
 import type { KnowledgeRecall } from "../memory";
-import type { ActorRow, ItemRow, StageItemRow, StageRow } from "../persistence/rows";
+import type {
+  ActorRow,
+  DropBagItemRow,
+  ItemRow,
+  StageItemRow,
+  StageRow,
+} from "../persistence/rows";
 
 /** 已解析的名字绑定：目标序号换成签名 id，写入时不再依赖可变的展示名。 */
 export type ResolvedIdentity = {
@@ -158,8 +164,8 @@ export type ResolvedLoot = {
   action: LootAction;
   stage: StageRow;
   target: ActorRow;
-  /** 本次搜走的道具，按请求顺序；省略名单时是尸体身上的全部。 */
-  items: ItemRow[];
+  /** 本次从掉落背包搜走的道具，按请求顺序；省略名单时是掉落背包全部。 */
+  items: DropBagItemRow[];
 };
 
 export type ResolvedGive = {

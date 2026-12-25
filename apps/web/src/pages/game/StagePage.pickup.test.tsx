@@ -9,7 +9,7 @@ import StagePage from "./StagePage";
 
 describe("StagePage：拾取做成叠放", () => {
   /** 柜台上的那只罐子：草稿里写着它，就是「盖上」的样子。 */
-  const jar = { anchor: "柜台", item: "封口的陶罐" };
+  const jar = { anchor: "柜台", itemSeq: 24, itemName: "封口的陶罐" };
 
   function renderPickup({
     planned = jar,

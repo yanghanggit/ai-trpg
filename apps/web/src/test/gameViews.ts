@@ -63,6 +63,7 @@ const viewer = {
   ],
   items: [
     {
+      itemSeq: 1,
       name: "拾骨钩",
       kind: "weapon",
       kindLabel: "武器",
@@ -73,6 +74,7 @@ const viewer = {
       wornSlot: { key: "weapon" as const, label: "武器" },
     },
     {
+      itemSeq: 2,
       name: "旧骨哨",
       kind: "accessory",
       kindLabel: "饰品",
@@ -81,6 +83,7 @@ const viewer = {
       wearableSlot: { key: "accessory" as const, label: "饰品" },
     },
     {
+      itemSeq: 3,
       name: "半截蜡烛",
       kind: "consumable",
       kindLabel: "消耗品",
@@ -88,6 +91,7 @@ const viewer = {
       description: "还能烧一个时辰",
     },
     {
+      itemSeq: 4,
       name: "锈铁扣",
       kind: "material",
       kindLabel: "材料",
@@ -95,6 +99,7 @@ const viewer = {
       description: "不知道从哪件衣服上掉下来的",
     },
     {
+      itemSeq: 5,
       name: "塔门钥匙",
       kind: "valuable",
       kindLabel: "贵重品",
@@ -149,6 +154,7 @@ export const gameViewFixtures = {
           description: "杆上挂着褪色的布条",
           items: [
             {
+              itemSeq: 6,
               name: "旧骨哨",
               kind: "accessory",
               kindLabel: "饰品",
@@ -217,6 +223,7 @@ export const gameViewFixtures = {
           sheet: sheetFixture({
             items: [
               {
+                itemSeq: 7,
                 name: "石灰围裙",
                 kind: "armor",
                 kindLabel: "护甲",

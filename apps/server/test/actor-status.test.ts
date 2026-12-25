@@ -22,7 +22,7 @@ import { claimDeath } from "../src/game/persistence/death-declarations";
 import { advanceAppearance, declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { declaredNames, failureReasons, settleAllDeaths, strike } from "./death-report";
-import { actorItemSeq } from "./item-seq";
+import { actorItemSeq, dropBagItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -50,9 +50,24 @@ class WaitService implements ChatCompletionService {
 /** 内容里直接把 hp 写成 0：这就是尸体的唯一表达方式。 */
 const DEAD_CONTENT_WORLD = {
   ...TEST_WORLD,
-  // 提灯不穿在身上：搜刮拿不走穿戴中的东西，这条用例验证的是「尸体仍可被搜」。
   actors: TEST_WORLD.actors.map((actor) =>
-    actor.name === "提灯修士" ? { ...actor, hp: 0, equipment: {} } : actor,
+    actor.name === "提灯修士"
+      ? {
+          ...actor,
+          hp: 0,
+          equipment: {},
+          inventory: [
+            ...actor.inventory,
+            {
+              key: "ash-token",
+              name: "灰烬符牌",
+              description: "一块被烟熏黑的铜牌。",
+              kind: "valuable" as const,
+              count: 1,
+            },
+          ],
+        }
+      : actor,
   ),
 };
 
@@ -97,11 +112,13 @@ describe.skipIf(!testDatabaseUrl)("actor status", () => {
       world: DEAD_CONTENT_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
+    // 死亡宣布把非装备类道具转进掉落背包；装备类留在原背包，不在这条通道上。
+    await declareDeaths(handle.db, created.game.slug, { openTasks: false });
 
     const looted = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "loot",
       target: "提灯修士",
-      items: [await actorItemSeq(handle.db, created.game.slug, "提灯修士", "铅封提灯")],
+      items: [await dropBagItemSeq(handle.db, created.game.slug, "提灯修士", "灰烬符牌")],
     });
     expect(looted.ok).toBe(true);
 

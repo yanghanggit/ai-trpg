@@ -15,32 +15,51 @@ import {
 } from "../kernel/types";
 import { participatesInAppearance } from "./project";
 
-/** 材料的来源只对 material 有意义；其它大类不展示多余的字段。 */
+/** 材料的来源只对 material 有意义。 */
 export function itemSourceNote(item: ItemState): string {
   return item.kind === "material" && item.source ? `，源自 ${item.source}` : "";
 }
 
-export function describeItems(actor: Pick<ActorState, "items" | "equipment">): string {
-  if (actor.items.length === 0) {
-    return "道具：无";
+function describeItemLine(item: ItemState, worn: boolean): string {
+  const { damage, block } = item.stats;
+  const notes: string[] = [];
+  if (damage > 0 || block > 0) {
+    notes.push(`${STAT_LABELS.damage} ${damage}`, `${STAT_LABELS.block} ${block}`);
   }
-  const lines = actor.items.map((item) => {
-    const { damage, block } = item.stats;
-    const notes: string[] = [];
-    if (damage > 0 || block > 0) {
-      notes.push(`${STAT_LABELS.damage} ${damage}`, `${STAT_LABELS.block} ${block}`);
-    }
-    // 道具提供的动作只在穿戴时生效；写出来，模型才知道能否挥击、卸下会失去什么。
-    if (item.actions.length > 0) {
-      notes.push(`提供 ${item.actions.join("、")}`);
-    }
-    const stats = notes.length > 0 ? `（${notes.join("，")}）` : "";
-    const worn = Object.values(actor.equipment).some((seq) => seq === item.seq) ? "，已穿戴" : "";
-    // 大类写中文名：模型读的是同一套词表，不该在中文里夹一个英文枚举。
-    return `- ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${itemSourceNote(item)}${worn}）：${item.description}${stats}`;
-  });
-  return `道具：
+  // 道具提供的动作只在穿戴时生效；写出来，模型才知道能否挥击、卸下会失去什么。
+  if (item.actions.length > 0) {
+    notes.push(`提供 ${item.actions.join("、")}`);
+  }
+  const stats = notes.length > 0 ? `（${notes.join("，")}）` : "";
+  const wornNote = worn ? "，已穿戴" : "";
+  // 大类写中文名：模型读的是同一套词表，不该在中文里夹一个英文枚举。
+  return `- ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${itemSourceNote(item)}${wornNote}）：${item.description}${stats}`;
+}
+
+function describeItemList(
+  label: string,
+  items: readonly ItemState[],
+  equipment?: ActorState["equipment"],
+): string {
+  if (items.length === 0) {
+    return `${label}：无`;
+  }
+  const lines = items.map((item) =>
+    describeItemLine(
+      item,
+      equipment !== undefined && Object.values(equipment).some((seq) => seq === item.seq),
+    ),
+  );
+  return `${label}：
 ${lines.join("\n")}`;
+}
+
+export function describeItems(actor: Pick<ActorState, "items" | "equipment">): string {
+  return describeItemList("道具", actor.items, actor.equipment);
+}
+
+export function describeDropBagItems(items: readonly ItemState[]): string {
+  return describeItemList("掉落背包", items);
 }
 
 export function describeEquipment(actor: Pick<ActorState, "equipment" | "items">): string {

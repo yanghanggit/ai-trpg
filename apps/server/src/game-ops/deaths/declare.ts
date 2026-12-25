@@ -3,7 +3,6 @@ import { type TraceContext, traceEvent } from "../../debug/trace";
 import {
   type CorpseTaskDraft,
   type CorpseTaskState,
-  clearRevivedDeaths,
   corpseTaskState,
   type DeathDeclaration,
   type DeathReport,
@@ -15,6 +14,7 @@ import {
   listDeathsToSettle,
   type PendingDeath,
   readActionOrder,
+  reconcileRevivedActors,
 } from "../../game";
 import type { JobSnapshot } from "../../jobs";
 import type { Logger } from "../../logging";
@@ -94,9 +94,11 @@ export async function declareDeathsAfterAction(
 ): Promise<DeathDeclareResult> {
   let pending: PendingDeath[];
   try {
-    const revived = await clearRevivedDeaths(db, gameId);
-    await failPendingCorpseTasks(db, gameId, revived);
-    pending = await listDeathsToSettle(db, gameId);
+    pending = await db.transaction(async (tx) => {
+      const revived = await reconcileRevivedActors(tx, gameId);
+      await failPendingCorpseTasks(tx, gameId, revived);
+      return listDeathsToSettle(tx, gameId);
+    });
   } catch (error) {
     const deathScanError = error instanceof Error ? error.message : String(error);
     options.logger?.warn("死亡名单读取失败，下次调用会重试", error);

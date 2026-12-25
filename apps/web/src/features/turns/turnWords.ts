@@ -22,12 +22,12 @@ export function moveHint(move: DraftMove, trueName: string | null = null): strin
 
 /** 拾起哪一件：键上的那一段。 */
 export function pickupLabel(pickup: DraftPickup): string {
-  return `拾起 ${pickup.item}`;
+  return `拾起 ${pickup.itemName}`;
 }
 
 /** 从哪张交互点上拾起。 */
 export function pickupHint(pickup: DraftPickup): string {
-  return `从${pickup.anchor}上拾起${pickup.item}，放进背包`;
+  return `从${pickup.anchor}上拾起${pickup.itemName}，放进背包`;
 }
 
 /** 宣告那一句：键上的那一段。 */

@@ -7,8 +7,8 @@ import { knownWorldOf } from "../../test/worldFixture";
  * 断桥客栈（`dark-fantasy:broken-bridge-inn`）的观看者投影。
  *
  * 内容层在 `apps/server/seeds/dark-fantasy/broken-bridge-inn.ts`；这里只抄「这一局在玩家
- * 眼里是什么样」：一间没有出口的炉厅、三个能开口的人、四件随身物。抄形状不抄 id 与序号——
- * 序号由引擎按建局顺序分配，fixture 里只要看起来合理。
+ * 眼里是什么样」：一间没有出口的炉厅、三个能开口的人、四件随身物。id 不抄，道具序号取一组
+ * 合理定值。
  *
  * 这个剧本专门用来开发非战斗动作与外观通知：`say` / `whisper` / `announce` 走公共事件流；
  * `equip` / `unequip` 同样各落一行（谁把什么穿到哪个槽是世界事实），触发外观重算时再加一条
@@ -33,6 +33,7 @@ type Item = GameView["viewer"]["items"][number];
  */
 const items: Item[] = [
   {
+    itemSeq: 1,
     name: "旧斗篷",
     kind: "armor",
     kindLabel: "护甲",
@@ -42,6 +43,7 @@ const items: Item[] = [
     wornSlot: { key: "armor", label: "护甲" },
   },
   {
+    itemSeq: 2,
     name: "羊毛斗篷",
     kind: "armor",
     kindLabel: "护甲",
@@ -50,6 +52,7 @@ const items: Item[] = [
     wearableSlot: { key: "armor", label: "护甲" },
   },
   {
+    itemSeq: 3,
     name: "灰羊毛围巾",
     kind: "accessory",
     kindLabel: "饰品",
@@ -59,6 +62,7 @@ const items: Item[] = [
     wornSlot: { key: "accessory", label: "饰品" },
   },
   {
+    itemSeq: 4,
     name: "贴身的骨符",
     kind: "accessory",
     kindLabel: "饰品",
@@ -67,6 +71,7 @@ const items: Item[] = [
     wearableSlot: { key: "accessory", label: "饰品" },
   },
   {
+    itemSeq: 5,
     name: "短刀",
     kind: "weapon",
     kindLabel: "武器",
@@ -87,6 +92,7 @@ const items: Item[] = [
 const packedItems: Item[] = [
   ...items,
   {
+    itemSeq: 6,
     name: "粗麻绳",
     kind: "material",
     kindLabel: "材料",
@@ -94,6 +100,7 @@ const packedItems: Item[] = [
     description: "一捆被雨泡硬的粗麻绳，绳头散着，像是从哪张网上割下来的。",
   },
   {
+    itemSeq: 7,
     name: "火折子",
     kind: "consumable",
     kindLabel: "消耗品",
@@ -101,6 +108,7 @@ const packedItems: Item[] = [
     description: "竹管里塞着引火的棉絮，晃一晃还能听见细碎的响。",
   },
   {
+    itemSeq: 8,
     name: "干粮",
     kind: "consumable",
     kindLabel: "消耗品",
@@ -108,6 +116,7 @@ const packedItems: Item[] = [
     description: "用油纸包着的硬饼，边角已经发霉，掰开时掉渣。",
   },
   {
+    itemSeq: 9,
     name: "旧地图",
     kind: "valuable",
     kindLabel: "贵重品",
@@ -115,6 +124,7 @@ const packedItems: Item[] = [
     description: "一张对折过很多次的皮纸，桥与河道的位置被手指磨得发白。",
   },
   {
+    itemSeq: 10,
     name: "铜扣",
     kind: "material",
     kindLabel: "材料",
@@ -122,6 +132,7 @@ const packedItems: Item[] = [
     description: "从旧衣上拆下来的铜扣，背面刻着一个看不清的姓。",
   },
   {
+    itemSeq: 11,
     name: "半瓶灯油",
     kind: "consumable",
     kindLabel: "消耗品",
@@ -129,6 +140,7 @@ const packedItems: Item[] = [
     description: "瓶口塞着布团，油只剩一半，晃起来有股呛人的烟味。",
   },
   {
+    itemSeq: 12,
     name: "折刀",
     kind: "weapon",
     kindLabel: "武器",
@@ -137,6 +149,7 @@ const packedItems: Item[] = [
     wearableSlot: { key: "weapon", label: "武器" },
   },
   {
+    itemSeq: 13,
     name: "霉味药包",
     kind: "consumable",
     kindLabel: "消耗品",
@@ -144,6 +157,7 @@ const packedItems: Item[] = [
     description: "纸包上写着几味药名，纸角被潮气浸成了深色。",
   },
   {
+    itemSeq: 14,
     name: "磨亮的铜板",
     kind: "valuable",
     kindLabel: "贵重品",
@@ -151,6 +165,7 @@ const packedItems: Item[] = [
     description: "一枚被摸得发亮的旧铜板，边缘薄得能割手。",
   },
   {
+    itemSeq: 15,
     name: "木梳",
     kind: "accessory",
     kindLabel: "饰品",
@@ -159,6 +174,7 @@ const packedItems: Item[] = [
     wearableSlot: { key: "accessory", label: "饰品" },
   },
   {
+    itemSeq: 16,
     name: "写坏的符纸",
     kind: "material",
     kindLabel: "材料",
@@ -166,6 +182,7 @@ const packedItems: Item[] = [
     description: "黄纸上的朱砂写到一半断了笔，符文歪向一边。",
   },
   {
+    itemSeq: 17,
     name: "缺口的陶片",
     kind: "material",
     kindLabel: "材料",
@@ -244,6 +261,7 @@ const wennaOnStage = {
     ],
     items: [
       {
+        itemSeq: 18,
         name: "剔骨刀",
         kind: "weapon",
         kindLabel: "武器",
@@ -253,6 +271,7 @@ const wennaOnStage = {
         wornSlot: { key: "weapon", label: "武器" },
       },
       {
+        itemSeq: 19,
         name: "油布围裙",
         kind: "armor",
         kindLabel: "护甲",
@@ -292,6 +311,7 @@ const gottOnStage = {
     statusEffects: [drenched("从桥头到门口那几步路，雨灌满了衣领；现在肩膀还在往下洇水。", 3)],
     items: [
       {
+        itemSeq: 20,
         name: "补过的旧外套",
         kind: "armor",
         kindLabel: "护甲",
@@ -301,6 +321,7 @@ const gottOnStage = {
         wornSlot: { key: "armor", label: "护甲" },
       },
       {
+        itemSeq: 21,
         name: "小秤",
         kind: "accessory",
         kindLabel: "饰品",
@@ -371,6 +392,7 @@ const hearthRoom = {
       description: "石砌的炉膛，火压得很低，旁边堆着几根半湿的柴。",
       items: [
         {
+          itemSeq: 22,
           name: "火钳",
           kind: "valuable",
           kindLabel: "贵重品",
@@ -378,6 +400,7 @@ const hearthRoom = {
           description: "炉膛边立着的一把铁火钳，钳口被烧得发蓝，柄上缠着防烫的麻布。",
         },
         {
+          itemSeq: 23,
           name: "半湿的柴",
           kind: "material",
           kindLabel: "材料",
@@ -393,6 +416,7 @@ const hearthRoom = {
       description: "靠墙的旧木柜台，台面被手肘磨得发亮；柜台下塞着几只封口的陶罐。",
       items: [
         {
+          itemSeq: 24,
           name: "封口的陶罐",
           kind: "valuable",
           kindLabel: "贵重品",

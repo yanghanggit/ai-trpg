@@ -203,11 +203,11 @@ export default function GameContainer({ slug }: { slug: string }) {
           onDismissError: wearDraft.onDismissError,
           allowed: wearAllowed,
           // 一次点击一条草稿命令：服务器算完预览再回来，界面等真结果。
-          onEquip: async (itemName) => {
-            await wearDraft.equip(itemName);
+          onEquip: async (itemSeq) => {
+            await wearDraft.equip(itemSeq);
           },
-          onUnequip: async (itemName) => {
-            await wearDraft.unequip(itemName);
+          onUnequip: async (itemSeq) => {
+            await wearDraft.unequip(itemSeq);
           },
         }}
         actions={actionList}

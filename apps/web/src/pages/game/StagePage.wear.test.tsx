@@ -35,7 +35,7 @@ describe("StagePage：换装与提示", () => {
     // 明细里那颗「卸下」走的是同一次提交：没有草稿，没提交前界面也不会自己先改一份。
     fireEvent.click(within(item).getByRole("button", { name: "卸下" }));
     await waitFor(() => {
-      expect(equipment.onUnequip).toHaveBeenCalledWith("旧斗篷");
+      expect(equipment.onUnequip).toHaveBeenCalledWith(1);
     });
     expect(equipment.onEquip).not.toHaveBeenCalled();
     // 关掉明细退回角色详情：它没被顶掉。
@@ -386,7 +386,7 @@ describe("StagePage：换装与提示", () => {
       expect(document.querySelector('[data-hand-card="羊毛斗篷"]')).not.toBeNull();
 
       dragTo('[data-worn-slot="armor"]');
-      expect(equipment.onEquip).toHaveBeenCalledWith("羊毛斗篷");
+      expect(equipment.onEquip).toHaveBeenCalledWith(2);
     } finally {
       rectSpy.mockRestore();
     }

@@ -298,7 +298,7 @@ export default function StagePage({
     // 同槽换下来的那件回到手牌行末，跟「卸下」一样滚过去。
     const slot = item.wearableSlot.key;
     const replaced = viewer.items.find((entry) => entry.wornSlot?.key === slot) ?? null;
-    const done = await submit(() => equipment?.onEquip(item.name));
+    const done = await submit(() => equipment?.onEquip(item.itemSeq));
     if (!done || replaced === null) {
       return;
     }
@@ -425,7 +425,7 @@ export default function StagePage({
 
   /** 脱下：拖回手牌与明细里的「卸下」都走这里；拨回第一行并滚到它。 */
   async function unequipItem(item: Item) {
-    const done = await submit(() => equipment?.onUnequip(item.name));
+    const done = await submit(() => equipment?.onUnequip(item.itemSeq));
     if (!done) {
       return;
     }
