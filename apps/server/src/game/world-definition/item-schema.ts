@@ -17,6 +17,7 @@ import {
   type AffixTriggers,
   type DamageAmount,
   type ItemKind,
+  isStackableKind,
   WITNESS_REFS,
 } from "../kernel/types";
 
@@ -140,6 +141,13 @@ export const itemSchema = z
   })
   .strict()
   .superRefine((item, ctx) => {
+    if (item.count !== undefined && item.count > 1 && !isStackableKind(item.kind)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `不可堆叠的道具 count 只能为 1: ${item.kind}`,
+        path: ["count"],
+      });
+    }
     if (item.source !== undefined && item.kind !== "material") {
       ctx.addIssue({ code: "custom", message: "只有 material 可以声明 source", path: ["source"] });
     }

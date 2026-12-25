@@ -6,7 +6,7 @@ import {
   type NameEntry,
 } from "./types";
 
-/** 全局按定义唯一；道具按作用域唯一，且不能遮蔽全局名。 */
+/** 名字按定义全局唯一；同一份定义的多个实例可同名；道具名不能遮蔽全局名。 */
 export function auditEntityNames(entries: readonly NameEntry[]): NameAudit {
   const groups = new Map<string, NameEntry[]>();
   for (const item of entries) {
@@ -51,28 +51,11 @@ export function auditEntityNames(entries: readonly NameEntry[]): NameAudit {
       continue;
     }
 
-    const byScope = new Map<string, NameEntry[]>();
-    for (const item of items) {
-      byScope.set(item.scope, [...(byScope.get(item.scope) ?? []), item]);
-    }
-    let conflict = false;
-    for (const scopeGroup of byScope.values()) {
-      if (scopeGroup.length < 2) {
-        continue;
-      }
-      const definition = scopeGroup[0];
-      if (definition && !scopeGroup.every((item) => sameDefinition(item, definition))) {
-        collisions.push({
-          normalizedName,
-          name: first.name,
-          reason: "item-scope",
-          entries: scopeGroup,
-        });
-        conflict = true;
-      }
-    }
-    if (!conflict) {
-      allowed.push({ normalizedName, name: first.name, reason: "item-scope", entries: group });
+    const definition = items[0];
+    if (definition && items.every((item) => sameDefinition(item, definition))) {
+      allowed.push({ normalizedName, name: first.name, reason: "same-definition", entries: group });
+    } else {
+      collisions.push({ normalizedName, name: first.name, reason: "global", entries: group });
     }
   }
 
@@ -92,8 +75,6 @@ export function formatNameCollision(collision: NameCollision): string {
   const reason =
     collision.reason === "item-vs-global"
       ? "；道具名不能与角色、舞台、世界、词缀或状态效果同名"
-      : collision.reason === "item-scope"
-        ? "；同一个背包或锚点里的道具名重复"
-        : "";
+      : "";
   return `名字重复: ${collision.name}（${labels}）${reason}`;
 }

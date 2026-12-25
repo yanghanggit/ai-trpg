@@ -739,7 +739,7 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).toThrow(/穿戴引用的道具不在背包里/);
   });
 
-  it("allows duplicate item names within one scope when keys differ", () => {
+  it("rejects duplicate item names even when keys differ", () => {
     const [first, ...rest] = TEST_WORLD.actors;
     const item = first?.inventory[0];
     if (!first || !item) {
@@ -752,7 +752,40 @@ describe("world content validation", () => {
         ...rest,
       ],
     };
-    expect(() => parseWorldContent(world)).not.toThrow();
+    expect(() => parseWorldContent(world)).toThrow(/名字重复/);
+  });
+
+  it("limits count to stackable item kinds", () => {
+    const [first, ...rest] = TEST_WORLD.actors;
+    if (!first) {
+      throw new Error("测试世界缺少角色");
+    }
+    const withItem = (kind: "weapon" | "valuable" | "consumable" | "material", count: number) => ({
+      ...TEST_WORLD,
+      actors: [
+        {
+          ...first,
+          inventory: [
+            ...first.inventory,
+            {
+              key: `count-test-${kind}`,
+              name: `计数测试${kind}`,
+              description: "测试用道具。",
+              kind,
+              count,
+            },
+          ],
+        },
+        ...rest,
+      ],
+    });
+
+    expect(() => parseWorldContent(withItem("weapon", 2))).toThrow(/不可堆叠/);
+    expect(() => parseWorldContent(withItem("valuable", 2))).toThrow(/不可堆叠/);
+    expect(() => parseWorldContent(withItem("weapon", 1))).not.toThrow();
+    expect(() => parseWorldContent(withItem("valuable", 1))).not.toThrow();
+    expect(() => parseWorldContent(withItem("consumable", 2))).not.toThrow();
+    expect(() => parseWorldContent(withItem("material", 2))).not.toThrow();
   });
 
   it("allows # text in an environment", () => {

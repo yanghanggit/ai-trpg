@@ -3,7 +3,9 @@ import { toStats } from "@ai-trpg/engine/stats";
 import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { items, stageItems } from "../../db/schema";
+import { GameError } from "../errors";
 import { normalizeAffixTriggers } from "../kernel/affixes";
+import { type ItemKind, isStackableKind } from "../kernel/types";
 import { allocateEntitySeq } from "./entity-seq";
 import { type ItemIdentity, sameItem } from "./item-identity";
 import type { Executor, ItemRow, StageItemRow } from "./rows";
@@ -137,8 +139,18 @@ async function findActorItemBySameIdentity(
   return rows.find((row) => row.id !== excludeId && sameItem(row, identity));
 }
 
+/** 不可堆叠大类不允许合并进同 key 的已有行。 */
+function assertStackableMerge(
+  existing: { kind: ItemKind; name: string },
+  incoming: { kind: ItemKind },
+): void {
+  if (!isStackableKind(existing.kind) || !isStackableKind(incoming.kind)) {
+    throw new GameError("invalid_action", `不可堆叠的道具不能合并: ${existing.name}`);
+  }
+}
+
 /**
- * 舞台道具转入 actor 背包：同 `key` 并入已有行的 `count`，不同 `key` 新建一行。
+ * 舞台道具转入 actor 背包：可堆叠的同 `key` 并入已有行的 `count`，其余新建一行。
  */
 export async function moveStageItemToActor(
   executor: Executor,
@@ -146,6 +158,9 @@ export async function moveStageItemToActor(
   actorId: string,
 ): Promise<void> {
   const existing = await findActorItemBySameIdentity(executor, actorId, stageItem);
+  if (existing) {
+    assertStackableMerge(existing, stageItem);
+  }
   await executor.delete(stageItems).where(eq(stageItems.id, stageItem.id));
   if (existing) {
     await executor
@@ -173,7 +188,7 @@ export async function moveStageItemToActor(
 }
 
 /**
- * 道具在 actor 之间转移：同 `key` 并入已有行的 `count`，不同 `key` 保留整行并改归属。
+ * 道具在 actor 之间转移：可堆叠的同 `key` 并入已有行的 `count`，其余保留整行并改归属。
  */
 export async function transferItemToActor(
   executor: Executor,
@@ -185,6 +200,7 @@ export async function transferItemToActor(
     await executor.update(items).set({ actorId }).where(eq(items.id, item.id));
     return;
   }
+  assertStackableMerge(existing, item);
   await executor
     .update(items)
     .set({ count: existing.count + item.count })

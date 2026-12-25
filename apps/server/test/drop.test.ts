@@ -248,7 +248,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(corpse?.items.filter((item) => item.kind === "material")).toEqual([]);
   });
 
-  it("同名材料并进已有行，按数量堆叠", async () => {
+  it("同 key 材料并进已有行，按数量堆叠", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "掉落合并测试局",

@@ -37,7 +37,7 @@ export type NameEntry = {
   entityId?: string;
 };
 
-export type NameCollisionReason = "global" | "item-scope" | "item-vs-global";
+export type NameCollisionReason = "global" | "item-vs-global";
 
 export type NameCollision = {
   normalizedName: string;
@@ -46,9 +46,9 @@ export type NameCollision = {
   entries: NameEntry[];
 };
 
-export type NameDuplicateReason = "same-definition" | "item-scope";
+export type NameDuplicateReason = "same-definition";
 
-/** 合法重名：同一份定义的多个实例，或不同作用域的同名道具。 */
+/** 合法重名：同一份定义的多个实例。 */
 export type NameDuplicate = {
   normalizedName: string;
   name: string;

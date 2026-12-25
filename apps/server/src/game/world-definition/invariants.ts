@@ -16,7 +16,7 @@ import type { Actor, World } from "../world-definition";
 export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
   // 职能宪法由内容层定档，但框架要确认它真的带上了这一局的设定与规则。
   checkFunctionPrompts(world, ctx);
-  // 全局名字按定义判重；同作用域道具允许同名。
+  // 名字按定义全局判重；道具名不能遮蔽全局名。
   checkNamesUnique(world, ctx);
   // 设定里写了别人的真名，就必须同时把这条认知写成称呼：真名不是自动知识。
   checkActorCognitionNames(world, ctx);
@@ -500,7 +500,7 @@ function checkEntityName(raw: string, path: (string | number)[], ctx: z.Refineme
   }
 }
 
-/** 道具名只校验写法；同一作用域允许重名，是否为同一件由 `key` 决定。 */
+/** 道具名只校验写法；重复由 `checkNamesUnique` 按定义判重。 */
 function checkItemNames(
   items: readonly { name: string }[],
   path: (string | number)[],
@@ -642,13 +642,10 @@ function checkActorCognitionNames(world: World, ctx: z.RefinementCtx): void {
   });
 }
 
-/** 全局命名空间按定义唯一；同作用域道具重名不在这里拒绝。 */
+/** 所有名字按定义全局唯一；同一份定义的多个实例同名允许。 */
 function checkNamesUnique(world: World, ctx: z.RefinementCtx): void {
   const audit = auditEntityNames(collectWorldNameEntries(world));
   for (const collision of audit.collisions) {
-    if (collision.reason === "item-scope") {
-      continue;
-    }
     const first = collision.entries[0];
     ctx.addIssue({
       code: "custom",

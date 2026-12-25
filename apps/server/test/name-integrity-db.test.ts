@@ -139,6 +139,34 @@ describe.skipIf(!testDatabaseUrl)("name integrity (db)", () => {
     );
   });
 
+  it("rejects duplicate item names with different keys when auditing the database", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "道具名重复审计测试局",
+      world: TEST_WORLD,
+    });
+    const keeper = (await collectGameNameEntries(handle.db, created.game.id)).find(
+      (entry) => entry.kind === "actor" && entry.name === "守烬人",
+    );
+    if (!keeper?.entityId) {
+      throw new Error("测试世界缺少守烬人");
+    }
+    await handle.db.insert(items).values({
+      id: crypto.randomUUID(),
+      actorId: keeper.entityId,
+      key: "other-blade",
+      name: "裂齿短刃",
+      description: "与原有短刃异 key 但同名。",
+      kind: "weapon",
+      stats: toStats({ damage: 1 }),
+      affixes: {},
+      actions: [],
+    });
+    await expect(assertGameNamesUnique(handle.db, created.game.id)).rejects.toThrow(
+      /名字重复: 裂齿短刃（道具）/,
+    );
+  });
+
   it("lets item creation check the global namespace without reserving the name", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,

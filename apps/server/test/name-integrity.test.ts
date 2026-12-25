@@ -50,21 +50,21 @@ describe("name integrity", () => {
     expect(audit.collisions[0]?.reason).toBe("global");
   });
 
-  it("allows the same item name in different scopes", () => {
+  it("allows one item definition to appear in several scopes", () => {
+    const audit = auditEntityNames([
+      entry("item", "测试火把", "item:stage:gate:anchor:latch", "item:torch-latch"),
+      entry("item", "测试火把", "item:stage:gate:anchor:niche", "item:torch-latch"),
+    ]);
+    expect(audit.collisions).toEqual([]);
+    expect(audit.allowed[0]?.reason).toBe("same-definition");
+  });
+
+  it("rejects different items with the same name", () => {
     const audit = auditEntityNames([
       entry("item", "测试火把", "item:stage:gate:anchor:latch", "item:torch-latch"),
       entry("item", "测试火把", "item:stage:gate:anchor:niche", "item:torch-niche"),
     ]);
-    expect(audit.collisions).toEqual([]);
-    expect(audit.allowed[0]?.reason).toBe("item-scope");
-  });
-
-  it("rejects different items with the same name in one scope", () => {
-    const audit = auditEntityNames([
-      entry("item", "测试火把", "item:actor:keeper", "item:torch-a"),
-      entry("item", "测试火把", "item:actor:keeper", "item:torch-b"),
-    ]);
-    expect(audit.collisions[0]?.reason).toBe("item-scope");
+    expect(audit.collisions[0]?.reason).toBe("global");
   });
 
   it("rejects an item name that shadows a global name", () => {

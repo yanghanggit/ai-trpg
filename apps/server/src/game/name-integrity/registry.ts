@@ -54,12 +54,10 @@ export async function findGlobalNameConflict(
 export async function assertGameNamesUnique(executor: Executor, gameId: string): Promise<void> {
   const entries = await collectGameNameEntries(executor, gameId);
   const audit = auditEntityNames(entries);
-  // 同作用域道具允许重名；这里只守全局名与道具遮蔽全局名。
-  const collisions = audit.collisions.filter((collision) => collision.reason !== "item-scope");
-  if (collisions.length > 0) {
+  if (audit.collisions.length > 0) {
     throw new GameError(
       "invalid_state",
-      collisions.map((collision) => formatNameCollision(collision)).join("；"),
+      audit.collisions.map((collision) => formatNameCollision(collision)).join("；"),
     );
   }
   for (const entry of entries) {

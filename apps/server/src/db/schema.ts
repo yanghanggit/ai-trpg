@@ -442,7 +442,7 @@ export const actorSignatureNames = pgTable(
   ],
 );
 
-/** 道具行：`key` 是定义身份，同一 actor 背包内同 key 合并为一行，名字可重名。 */
+/** 道具行：`key` 是定义身份，同一 actor 背包内同 key 合并为一行；名字按定义唯一。 */
 export const items = pgTable("items", {
   id: uuid("id").primaryKey(),
   /** 本局内唯一的实例序号。 */

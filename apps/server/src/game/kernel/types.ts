@@ -30,6 +30,11 @@ export const ITEM_KIND_LABELS: Record<ItemKind, string> = {
   material: "材料",
 };
 
+/** 可堆叠大类：同一个背包或锚点内同 key 合并计数；其余大类同 key 只能出现一件。 */
+export function isStackableKind(kind: ItemKind): boolean {
+  return kind === "consumable" || kind === "material";
+}
+
 /**
  * actor 的穿戴槽：槽里只记录道具实例序号，道具自身不知道被谁穿戴。
  * 开发期只保留一武器、一护甲（合并副手/头/身体/足部）、一饰品。

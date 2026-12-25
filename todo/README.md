@@ -7,3 +7,4 @@
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
 | [尸体掉落物的同名与身份](drop-item-identity.md) | 去掉四种同名静默跳过，先定身份与重名策略 |
+| [Key 与 name 的全局身份统一](key-name-identity.md) | 全局/局部定义空间、slug、状态效果与技艺判重、词缀补 key、两项待定决策 |

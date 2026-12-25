@@ -146,7 +146,7 @@ export async function findItemNameConflict(
     actorIds.length === 0
       ? []
       : await executor
-          .select({ id: items.id, name: items.name, actorId: items.actorId })
+          .select({ id: items.id, key: items.key, name: items.name, actorId: items.actorId })
           .from(items)
           .where(inArray(items.actorId, actorIds));
   for (const item of itemRows) {
@@ -155,7 +155,7 @@ export async function findItemNameConflict(
         kind: "item",
         name: item.name,
         scope: `item:actor:${item.actorId}`,
-        definitionKey: `item:${item.id}`,
+        definitionKey: `item:${item.key ?? item.id}`,
         path: ["items", item.id, "name"],
         entityId: item.id,
       });
@@ -168,6 +168,7 @@ export async function findItemNameConflict(
       : await executor
           .select({
             id: stageItems.id,
+            key: stageItems.key,
             name: stageItems.name,
             stageId: stageItems.stageId,
             anchorKey: stageItems.anchorKey,
@@ -180,7 +181,7 @@ export async function findItemNameConflict(
         kind: "item",
         name: item.name,
         scope: `item:stage:${item.stageId}:anchor:${item.anchorKey}`,
-        definitionKey: `item:${item.id}`,
+        definitionKey: `item:${item.key ?? item.id}`,
         path: ["stage_items", item.id, "name"],
         entityId: item.id,
       });
@@ -193,6 +194,7 @@ function collectItem(
   entries: NameEntry[],
   item: {
     id: string;
+    key: string | null;
     name: string;
     affixes: AffixTriggers;
   },
@@ -203,7 +205,7 @@ function collectItem(
       kind: "item",
       name: item.name,
       scope: input.scope,
-      definitionKey: `item:${item.id}`,
+      definitionKey: `item:${item.key ?? item.id}`,
       path: [...input.path, "name"],
       entityId: item.id,
     }),
