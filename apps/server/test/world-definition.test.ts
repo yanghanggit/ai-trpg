@@ -762,14 +762,24 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(withHash)).not.toThrow();
   });
 
-  it("rejects duplicate actor and stage names", () => {
+  it("allows a stage and an actor to share a name", () => {
     const world = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
         actor.name === "提灯修士" ? { ...actor, name: "灰烬门廊" } : actor,
       ),
     };
-    expect(() => parseWorldContent(world)).toThrow(/名字重复: 灰烬门廊/);
+    expect(() => parseWorldContent(world)).not.toThrow();
+  });
+
+  it("rejects two same-kind definitions with the same name", () => {
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor, index) =>
+        index === 1 ? { ...actor, name: "守烬人" } : actor,
+      ),
+    };
+    expect(() => parseWorldContent(world)).toThrow(/名字重复: 守烬人（角色）/);
   });
 
   it("rejects duplicate affix names across items", () => {
@@ -847,7 +857,7 @@ describe("world content validation", () => {
     ).toThrow(/词缀 key 重复: sawtooth/);
   });
 
-  it("rejects an item name that shadows a global name", () => {
+  it("does not block an item name that matches a global name", () => {
     const world = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
@@ -868,7 +878,7 @@ describe("world content validation", () => {
           : actor,
       ),
     };
-    expect(() => parseWorldContent(world)).toThrow(/道具名不能与角色/);
+    expect(() => parseWorldContent(world)).not.toThrow();
   });
 
   it("rejects duplicate actor keys", () => {
@@ -895,7 +905,7 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).toThrow(/重复的 stage key/);
   });
 
-  it("rejects an item key reused across scopes", () => {
+  it("does not dedup item keys across scopes", () => {
     const [first, second, ...rest] = TEST_WORLD.actors;
     if (!first || !second) {
       throw new Error("测试世界缺少 actor");
@@ -904,10 +914,10 @@ describe("world content validation", () => {
       ...TEST_WORLD,
       actors: [first, { ...second, inventory: [...second.inventory, ...first.inventory] }, ...rest],
     };
-    expect(() => parseWorldContent(world)).toThrow(/重复的道具 key/);
+    expect(() => parseWorldContent(world)).not.toThrow();
   });
 
-  it("rejects a key reused across definition kinds", () => {
+  it("allows the same key across definition kinds", () => {
     const world = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor, index) =>
@@ -928,9 +938,7 @@ describe("world content validation", () => {
           : actor,
       ),
     };
-    expect(() => parseWorldContent(world)).toThrow(
-      /世界内容定义 key 重复: ember-keeper（角色 \/ 道具）/,
-    );
+    expect(() => parseWorldContent(world)).not.toThrow();
   });
 
   it("rejects an environment that names an actor", () => {
@@ -955,7 +963,7 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).toThrow(/穿戴引用的道具不在背包里/);
   });
 
-  it("rejects duplicate item names even when keys differ", () => {
+  it("does not dedup item names even when keys differ", () => {
     const [first, ...rest] = TEST_WORLD.actors;
     const item = first?.inventory[0];
     if (!first || !item) {
@@ -968,7 +976,7 @@ describe("world content validation", () => {
         ...rest,
       ],
     };
-    expect(() => parseWorldContent(world)).toThrow(/名字重复/);
+    expect(() => parseWorldContent(world)).not.toThrow();
   });
 
   it("limits count to stackable item kinds", () => {

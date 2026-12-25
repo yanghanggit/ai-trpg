@@ -1,15 +1,15 @@
 import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
 import { FINAL_STAT_KEYS, STAT_KEYS } from "@ai-trpg/engine/stats";
 import type { z } from "zod";
+import {
+  auditEntityIdentities,
+  collectWorldIdentityEntries,
+  formatIdentityCollision,
+  normalizeEntityName,
+} from "../entity-identity";
 import { createNameMatcher, findStageNameLeaks, findTextLeaks } from "../kernel/addressing";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import { EQUIPMENT_SLOT_KINDS, EQUIPMENT_SLOTS } from "../kernel/types";
-import {
-  auditEntityNames,
-  collectWorldNameEntries,
-  formatNameCollision,
-  normalizeEntityName,
-} from "../name-integrity";
 import type { Actor, World } from "../world-definition";
 
 /**
@@ -21,11 +21,11 @@ import type { Actor, World } from "../world-definition";
 export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
   // 职能宪法由内容层定档，但框架要确认它真的带上了这一局的设定与规则。
   checkFunctionPrompts(world, ctx);
-  // 名字按定义全局判重；道具名不能遮蔽全局名。
+  // 同类型内名字与 key 按定义唯一；跨类型不限，道具不参与。
   checkNamesUnique(world, ctx);
   // 设定里写了别人的真名，就必须同时把这条认知写成称呼：真名不是自动知识。
   checkActorCognitionNames(world, ctx);
-  // key 是内容引用实体的唯一方式：重复会静默指向另一样东西，宁可解析失败也不猜。
+  // key 是内容引用的稳定标识：同类型重复会静默指向另一样东西。
   checkKeysUnique(world, ctx);
   // 默认可控角色恰好一个。
   checkDefaultPlayerActor(world, ctx);
@@ -517,7 +517,7 @@ function checkEntityName(raw: string, path: (string | number)[], ctx: z.Refineme
   }
 }
 
-/** 道具名只校验写法；重复由 `checkNamesUnique` 按定义判重。 */
+/** 道具名只校验写法。 */
 function checkItemNames(
   items: readonly { name: string }[],
   path: (string | number)[],
@@ -528,28 +528,31 @@ function checkItemNames(
   });
 }
 
-/**
- * 内容 key 的唯一性：世界、舞台、角色、道具、状态效果、词缀共用一个定义空间；
- * key 是内容引用的稳定标识，重复会静默指向另一样东西。
- */
+/** 内容 key 按类型各自判重；跨类型与道具不参与。词缀、状态效果同 key 同名视为同一份定义。 */
 function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
-  type EntryLabel = "世界" | "舞台" | "角色" | "道具" | "状态效果" | "词缀";
-  type KeyEntry = { key: string; path: (string | number)[]; label: EntryLabel };
-  const entries: KeyEntry[] = [{ key: world.key, path: ["key"], label: "世界" }];
+  type EntryLabel = "世界" | "舞台" | "角色" | "状态效果" | "词缀";
+  type KeyEntry = {
+    kind: "world" | "stage" | "actor" | "affix" | "statusEffect";
+    key: string;
+    name: string;
+    path: (string | number)[];
+    label: EntryLabel;
+  };
+  const entries: KeyEntry[] = [
+    { kind: "world", key: world.key, name: world.name, path: ["key"], label: "世界" },
+  ];
 
-  const pushItem = (
-    item: {
-      key: string;
-      affixes?: World["actors"][number]["inventory"][number]["affixes"];
-    },
+  const pushAffixes = (
+    affixes: World["actors"][number]["inventory"][number]["affixes"] | undefined,
     path: (string | number)[],
   ): void => {
-    entries.push({ key: item.key, path: [...path, "key"], label: "道具" });
-    for (const [trigger, list] of Object.entries(item.affixes ?? {})) {
+    for (const [trigger, list] of Object.entries(affixes ?? {})) {
       (list ?? []).forEach((affix, index) => {
         entries.push({
+          kind: "affix",
           key: affix.key,
-          path: [...path, "affixes", trigger, index, "key"],
+          name: affix.name,
+          path: [...path, trigger, index, "key"],
           label: "词缀",
         });
       });
@@ -557,29 +560,51 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
   };
 
   world.stages.forEach((stage, stageIndex) => {
-    entries.push({ key: stage.key, path: ["stages", stageIndex, "key"], label: "舞台" });
+    entries.push({
+      kind: "stage",
+      key: stage.key,
+      name: stage.name,
+      path: ["stages", stageIndex, "key"],
+      label: "舞台",
+    });
     (stage.anchors ?? []).forEach((anchor, anchorIndex) => {
       (anchor.items ?? []).forEach((item, itemIndex) => {
-        pushItem(item, ["stages", stageIndex, "anchors", anchorIndex, "items", itemIndex]);
+        pushAffixes(item.affixes, [
+          "stages",
+          stageIndex,
+          "anchors",
+          anchorIndex,
+          "items",
+          itemIndex,
+          "affixes",
+        ]);
       });
     });
   });
 
   world.actors.forEach((actor, actorIndex) => {
-    entries.push({ key: actor.key, path: ["actors", actorIndex, "key"], label: "角色" });
+    entries.push({
+      kind: "actor",
+      key: actor.key,
+      name: actor.name,
+      path: ["actors", actorIndex, "key"],
+      label: "角色",
+    });
     actor.inventory.forEach((item, itemIndex) => {
-      pushItem(item, ["actors", actorIndex, "inventory", itemIndex]);
+      pushAffixes(item.affixes, ["actors", actorIndex, "inventory", itemIndex, "affixes"]);
     });
     (actor.statusEffects ?? []).forEach((effect, effectIndex) => {
       entries.push({
+        kind: "statusEffect",
         key: effect.key,
+        name: effect.name,
         path: ["actors", actorIndex, "statusEffects", effectIndex, "key"],
         label: "状态效果",
       });
     });
   });
 
-  const seen = new Map<string, KeyEntry>();
+  const groups = new Map<string, KeyEntry[]>();
   for (const entry of entries) {
     const key = entry.key.trim();
     if (key.length === 0) {
@@ -590,24 +615,31 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
       });
       continue;
     }
-    const first = seen.get(key);
-    if (!first) {
-      seen.set(key, entry);
+    const groupKey = `${entry.kind}\u0000${key}`;
+    groups.set(groupKey, [...(groups.get(groupKey) ?? []), { ...entry, key }]);
+  }
+
+  for (const group of groups.values()) {
+    const first = group[0];
+    if (!first || group.length < 2) {
       continue;
     }
-    ctx.addIssue({
-      code: "custom",
-      message:
-        first.label === entry.label
-          ? duplicateKeyMessage(entry.label, key)
-          : `世界内容定义 key 重复: ${key}（${first.label} / ${entry.label}）`,
-      path: entry.path,
-    });
+    const reusable = first.kind === "affix" || first.kind === "statusEffect";
+    for (const entry of group.slice(1)) {
+      if (reusable && normalizeEntityName(entry.name) === normalizeEntityName(first.name)) {
+        continue;
+      }
+      ctx.addIssue({
+        code: "custom",
+        message: duplicateKeyMessage(first.label, first.key),
+        path: entry.path,
+      });
+    }
   }
 }
 
 function duplicateKeyMessage(
-  label: "世界" | "舞台" | "角色" | "道具" | "状态效果" | "词缀",
+  label: "世界" | "舞台" | "角色" | "状态效果" | "词缀",
   key: string,
 ): string {
   if (label === "舞台") {
@@ -615,9 +647,6 @@ function duplicateKeyMessage(
   }
   if (label === "角色") {
     return `重复的 actor key: ${key}`;
-  }
-  if (label === "道具") {
-    return `重复的道具 key: ${key}`;
   }
   return `${label} key 重复: ${key}`;
 }
@@ -686,14 +715,17 @@ function checkActorCognitionNames(world: World, ctx: z.RefinementCtx): void {
   });
 }
 
-/** 所有名字按定义全局唯一；同一份定义的多个实例同名允许。 */
+/** 同类型内按定义判重；跨类型与道具不参与。 */
 function checkNamesUnique(world: World, ctx: z.RefinementCtx): void {
-  const audit = auditEntityNames(collectWorldNameEntries(world));
+  const audit = auditEntityIdentities(collectWorldIdentityEntries(world));
   for (const collision of audit.collisions) {
+    if (collision.reason !== "name") {
+      continue;
+    }
     const first = collision.entries[0];
     ctx.addIssue({
       code: "custom",
-      message: formatNameCollision(collision),
+      message: formatIdentityCollision(collision),
       path: first?.path ?? ["actors"],
     });
   }

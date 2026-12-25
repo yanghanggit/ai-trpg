@@ -6,4 +6,3 @@
 | ----------------------------------------------- | --------------- |
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
-| [实体定义身份（key / name）](entity-identity.md) | 推翻 global_names、按类型分表管 key 与 name；五个待确认 |

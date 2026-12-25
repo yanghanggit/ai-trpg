@@ -1,0 +1,124 @@
+import type { AffixTriggers } from "../kernel/types";
+import type { ItemDefinition, World } from "../world-definition";
+import { normalizeEntityName } from "./normalize";
+import type { IdentityEntry } from "./types";
+
+/** 从 `World` 收集全部待判重的定义身份；道具不参与。 */
+export function collectWorldIdentityEntries(world: World): IdentityEntry[] {
+  const entries: IdentityEntry[] = [];
+
+  entries.push(
+    entry({
+      kind: "world",
+      key: world.key,
+      name: world.name,
+      path: ["name"],
+    }),
+  );
+
+  world.stages.forEach((stage, stageIndex) => {
+    entries.push(
+      entry({
+        kind: "stage",
+        key: stage.key,
+        name: stage.name,
+        path: ["stages", stageIndex, "name"],
+      }),
+    );
+    (stage.anchors ?? []).forEach((anchor, anchorIndex) => {
+      (anchor.items ?? []).forEach((item, itemIndex) => {
+        collectAffixes(entries, item.affixes, [
+          "stages",
+          stageIndex,
+          "anchors",
+          anchorIndex,
+          "items",
+          itemIndex,
+          "affixes",
+        ]);
+      });
+    });
+  });
+
+  world.actors.forEach((actor, actorIndex) => {
+    entries.push(
+      entry({
+        kind: "actor",
+        key: actor.key,
+        name: actor.name,
+        path: ["actors", actorIndex, "name"],
+      }),
+    );
+    (actor.statusEffects ?? []).forEach((effect, effectIndex) => {
+      entries.push(
+        entry({
+          kind: "statusEffect",
+          key: effect.key,
+          name: effect.name,
+          path: ["actors", actorIndex, "statusEffects", effectIndex, "name"],
+        }),
+      );
+    });
+    actor.inventory.forEach((item, itemIndex) => {
+      collectAffixes(entries, item.affixes, [
+        "actors",
+        actorIndex,
+        "inventory",
+        itemIndex,
+        "affixes",
+      ]);
+    });
+  });
+
+  return entries;
+}
+
+/** 世界里的道具定义（按 key 去重）；只用于记录，不判重。 */
+export function collectWorldItemDefinitions(world: World): { key: string; name: string }[] {
+  const seen = new Set<string>();
+  const entries: { key: string; name: string }[] = [];
+  const push = (item: ItemDefinition): void => {
+    const key = item.key.trim();
+    if (seen.has(key)) {
+      return;
+    }
+    seen.add(key);
+    entries.push({ key, name: item.name });
+  };
+  for (const actor of world.actors) {
+    for (const item of actor.inventory) {
+      push(item);
+    }
+  }
+  for (const stage of world.stages) {
+    for (const anchor of stage.anchors ?? []) {
+      for (const item of anchor.items ?? []) {
+        push(item);
+      }
+    }
+  }
+  return entries;
+}
+
+function collectAffixes(
+  entries: IdentityEntry[],
+  affixes: AffixTriggers | undefined,
+  path: (string | number)[],
+): void {
+  for (const [trigger, list] of Object.entries(affixes ?? {})) {
+    (list ?? []).forEach((affix, index) => {
+      entries.push(
+        entry({
+          kind: "affix",
+          key: affix.key,
+          name: affix.name,
+          path: [...path, trigger, index, "name"],
+        }),
+      );
+    });
+  }
+}
+
+function entry(input: Omit<IdentityEntry, "normalizedName">): IdentityEntry {
+  return { ...input, normalizedName: normalizeEntityName(input.name) };
+}

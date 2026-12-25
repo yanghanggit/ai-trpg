@@ -1,8 +1,8 @@
 import type { ToolDefinition } from "../../../llm/types";
+import { normalizeEntityName } from "../../entity-identity";
 import { GameError } from "../../errors";
 import { assertWorldFaceText } from "../../kernel/addressing";
 import { definitionKeyError } from "../../kernel/definition-key";
-import { normalizeEntityName } from "../../name-integrity";
 import type { ItemDraft } from "../../persistence/items";
 
 /** 掉落推理的工具名：只有一个终止工具。 */

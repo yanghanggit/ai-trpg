@@ -4,10 +4,14 @@ import type { Database } from "../../db/pool";
 import { users } from "../../db/schema";
 import { dumpSystemPrompts } from "../../debug/prompt-dump";
 import type { Logger } from "../../logging";
+import {
+  assertGameIdentitiesUnique,
+  collectWorldItemDefinitions,
+  recordItemIdentities,
+} from "../entity-identity";
 import { GameError } from "../errors";
 import { getGameState } from "../game-state";
 import type { GameState } from "../kernel/types";
-import { assertGameNamesUnique } from "../name-integrity";
 import { bindActorControl } from "../persistence/actor-controls";
 import { parseWorldContent } from "../world-definition";
 import { bindSignatureNames, bindVisitedStages, createActors } from "./actors";
@@ -81,8 +85,9 @@ export async function createGame(
       world,
       actorRefs: actors.actorRefs,
     });
-    // 建局全量判重并写入注册表；冲突时事务回滚。
-    await assertGameNamesUnique(tx, gameId);
+    // 道具只记身份；其余定义按类型判重写入。
+    await recordItemIdentities(tx, gameId, collectWorldItemDefinitions(world));
+    await assertGameIdentitiesUnique(tx, gameId);
     // 玩家端的绑定在建局时落到默认可控角色身上；移动它只属于开发调试（`agent:api take-control`）。
     await bindActorControl(tx, {
       gameId,

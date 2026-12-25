@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONTENT_PACKS } from "../seeds";
 import type { ContentPack } from "../src/content-pack";
 import { INNATE_ACTION_KINDS, SLOT_ACTION_KINDS } from "../src/game/actions";
-import { auditEntityNames, collectWorldNameEntries } from "../src/game/name-integrity";
+import { auditEntityIdentities, collectWorldIdentityEntries } from "../src/game/entity-identity";
 import { parseWorldContent } from "../src/game/world-definition";
 import { knowledgeFacts } from "../src/rag";
 
@@ -37,7 +37,7 @@ describe.each(packs)("content pack %s", (name, pack) => {
   });
 
   it("keeps names collision-free across entities", () => {
-    const audit = auditEntityNames(collectWorldNameEntries(world));
+    const audit = auditEntityIdentities(collectWorldIdentityEntries(world));
     expect(audit.collisions).toEqual([]);
   });
 

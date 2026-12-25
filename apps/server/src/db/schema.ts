@@ -38,7 +38,6 @@ import type {
   WorldActionKind,
   WorldFunction,
 } from "../game/kernel/types";
-import type { GlobalNameKind } from "../game/name-integrity/types";
 import type { AppearanceInput } from "../game/persistence/appearances";
 import type { DialogueActionKind, DialogueCategory } from "../game/persistence/dialogue-blocks";
 import type { JobStatus } from "../jobs/types";
@@ -124,24 +123,108 @@ export const gamePlayers = pgTable(
   (table) => [uniqueIndex("game_players_game_unique").on(table.gameId)],
 );
 
-/** 一局一个全局名字注册表；道具不入表，按作用域由唯一索引约束。 */
-export const globalNames = pgTable(
-  "global_names",
+/** 定义身份：同类型内 key 与规范化名字各自唯一，跨类型可重复；诞生时插入，不更新。 */
+export const worldIdentities = pgTable(
+  "world_identities",
   {
     gameId: uuid("game_id")
       .notNull()
       .references(() => games.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
     normalizedName: text("normalized_name").notNull(),
-    kind: text("kind").$type<GlobalNameKind>().notNull(),
-    definitionKey: text("definition_key").notNull(),
     entityId: uuid("entity_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    primaryKey({ columns: [table.gameId, table.normalizedName] }),
-    uniqueIndex("global_names_definition_unique").on(table.gameId, table.kind, table.definitionKey),
+    primaryKey({ columns: [table.gameId, table.key] }),
+    uniqueIndex("world_identities_name_unique").on(table.gameId, table.normalizedName),
   ],
 );
+
+export const stageIdentities = pgTable(
+  "stage_identities",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    normalizedName: text("normalized_name").notNull(),
+    entityId: uuid("entity_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.key] }),
+    uniqueIndex("stage_identities_name_unique").on(table.gameId, table.normalizedName),
+  ],
+);
+
+export const actorIdentities = pgTable(
+  "actor_identities",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    normalizedName: text("normalized_name").notNull(),
+    entityId: uuid("entity_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.key] }),
+    uniqueIndex("actor_identities_name_unique").on(table.gameId, table.normalizedName),
+  ],
+);
+
+export const affixIdentities = pgTable(
+  "affix_identities",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    normalizedName: text("normalized_name").notNull(),
+    entityId: uuid("entity_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.key] }),
+    uniqueIndex("affix_identities_name_unique").on(table.gameId, table.normalizedName),
+  ],
+);
+
+export const statusEffectIdentities = pgTable(
+  "status_effect_identities",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    normalizedName: text("normalized_name").notNull(),
+    entityId: uuid("entity_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.key] }),
+    uniqueIndex("status_effect_identities_name_unique").on(table.gameId, table.normalizedName),
+  ],
+);
+
+/** 道具身份只记插入：不建唯一约束、不查重、不阻挡。 */
+export const itemIdentities = pgTable("item_identities", {
+  gameId: uuid("game_id")
+    .notNull()
+    .references(() => games.id, { onDelete: "cascade" }),
+  key: text("key").notNull(),
+  name: text("name").notNull(),
+  normalizedName: text("normalized_name").notNull(),
+  entityId: uuid("entity_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const worlds = pgTable(
   "worlds",

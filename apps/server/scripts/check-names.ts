@@ -13,14 +13,14 @@ import { parseArgs } from "node:util";
 import { CONTENT_PACKS } from "../seeds";
 import { openDatabase } from "../src/db/connect";
 import {
-  auditEntityNames,
-  collectGameNameEntries,
-  collectWorldNameEntries,
-  type NameAudit,
-  type NameCollision,
-  type NameDuplicate,
-  type NameEntry,
-} from "../src/game/name-integrity";
+  auditEntityIdentities,
+  collectGameIdentityEntries,
+  collectWorldIdentityEntries,
+  type IdentityAudit,
+  type IdentityCollision,
+  type IdentityDuplicate,
+  type IdentityEntry,
+} from "../src/game/entity-identity";
 import { findGame } from "../src/game/persistence/games";
 
 const options = {
@@ -39,11 +39,11 @@ function printHelp(): void {
 退出码：0 干净；1 有冲突；2 参数、内容或数据库错误。`);
 }
 
-function safeAudit(entries: readonly NameEntry[]): NameAudit {
-  return auditEntityNames(entries);
+function safeAudit(entries: readonly IdentityEntry[]): IdentityAudit {
+  return auditEntityIdentities(entries);
 }
 
-function summarize(audit: NameAudit) {
+function summarize(audit: IdentityAudit) {
   return {
     entries: audit.entries.length,
     collisions: audit.collisions.length,
@@ -51,31 +51,29 @@ function summarize(audit: NameAudit) {
   };
 }
 
-function serializeCollision(collision: NameCollision) {
+function serializeCollision(collision: IdentityCollision) {
   return {
     name: collision.name,
     normalizedName: collision.normalizedName,
     reason: collision.reason,
     entries: collision.entries.map((entry) => ({
       kind: entry.kind,
+      key: entry.key,
       name: entry.name,
-      scope: entry.scope,
-      definitionKey: entry.definitionKey,
       path: entry.path,
     })),
   };
 }
 
-function serializeDuplicate(duplicate: NameDuplicate) {
+function serializeDuplicate(duplicate: IdentityDuplicate) {
   return {
     name: duplicate.name,
     normalizedName: duplicate.normalizedName,
     reason: duplicate.reason,
     entries: duplicate.entries.map((entry) => ({
       kind: entry.kind,
+      key: entry.key,
       name: entry.name,
-      scope: entry.scope,
-      definitionKey: entry.definitionKey,
       path: entry.path,
     })),
   };
@@ -86,7 +84,7 @@ function contentReport(name: string) {
   if (!pack) {
     throw new Error(`未知内容包: ${name}；可用: ${Object.keys(CONTENT_PACKS).join(", ")}`);
   }
-  const audit = safeAudit(collectWorldNameEntries(pack.world));
+  const audit = safeAudit(collectWorldIdentityEntries(pack.world));
   return {
     name,
     ok: audit.collisions.length === 0,
@@ -103,7 +101,7 @@ async function gameReport(ref: string) {
     if (!game) {
       throw new Error(`游戏不存在: ${ref}`);
     }
-    const audit = safeAudit(await collectGameNameEntries(db, game.id));
+    const audit = safeAudit(await collectGameIdentityEntries(db, game.id));
     return {
       game: { id: game.id, slug: game.slug, name: game.name },
       ok: audit.collisions.length === 0,

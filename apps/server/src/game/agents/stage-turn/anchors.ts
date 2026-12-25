@@ -1,9 +1,9 @@
+import { normalizeEntityName } from "../../entity-identity";
 import { GameError } from "../../errors";
 import { anchorTextError } from "../../kernel/anchor-text";
 import { definitionKeyError } from "../../kernel/definition-key";
 import { MAX_STAGE_ANCHORS } from "../../kernel/limits";
 import type { StageAction } from "../../kernel/types";
-import { normalizeEntityName } from "../../name-integrity";
 
 export type StoredAnchor = {
   id: string;

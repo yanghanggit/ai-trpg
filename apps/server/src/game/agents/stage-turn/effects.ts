@@ -1,10 +1,10 @@
 import { type TraceContext, traceEvent } from "../../../debug/trace";
+import { claimIdentity } from "../../entity-identity";
 import { GameError } from "../../errors";
 import { effectChangeText, type StageEventMetadata } from "../../kernel/observation-text";
 import { effectAppearsInAppearance, type StatusEffect } from "../../kernel/status-effects";
 import type { StageAction, StageEffectOutcome } from "../../kernel/types";
 import { appendWorldNotification } from "../../memory/world-channel";
-import { claimGlobalName } from "../../name-integrity";
 import { appendSelfObservation, appendStageMemory } from "../../observations";
 import { setActorStatusEffects } from "../../persistence/actors";
 import { openPassage } from "../../persistence/edges";
@@ -95,11 +95,11 @@ async function applyStatusEffectChange(
       return outcome("unchanged");
     }
     // 补登记已挂着的那条：开发期直挂的效果没经过这里占名。
-    await claimGlobalName(tx, {
+    await claimIdentity(tx, {
       gameId,
       kind: "statusEffect",
+      key: carried.key,
       name: carried.name,
-      definitionKey: `status:${carried.key}`,
       errorCode: "invalid_action",
     });
     const next = current.map((item) =>
@@ -132,11 +132,11 @@ async function applyStatusEffectChange(
     return outcome("refreshed");
   }
 
-  await claimGlobalName(tx, {
+  await claimIdentity(tx, {
     gameId,
     kind: "statusEffect",
+    key: incoming.key,
     name: incoming.name,
-    definitionKey: `status:${incoming.key}`,
     errorCode: "invalid_action",
   });
   const next = [...current, incoming];

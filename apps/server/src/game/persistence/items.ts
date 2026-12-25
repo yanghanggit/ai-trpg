@@ -3,10 +3,10 @@ import { toStats } from "@ai-trpg/engine/stats";
 import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { actorItems, actors, dropBagItems, stageItems, stages, worlds } from "../../db/schema";
+import { normalizeEntityName, recordItemIdentity } from "../entity-identity";
 import { GameError } from "../errors";
 import { normalizeAffixTriggers } from "../kernel/affixes";
 import { type ItemKind, isEquipmentKind, isStackableKind } from "../kernel/types";
-import { normalizeEntityName } from "../name-integrity/normalize";
 import { allocateEntitySeq } from "./entity-seq";
 import { type ItemIdentity, sameItem } from "./item-identity";
 import type { DropBagItemRow, Executor, ItemRow, StageItemRow } from "./rows";
@@ -420,8 +420,9 @@ export async function writeDropBagItems(
       written.push(existing.name);
       continue;
     }
+    const itemId = randomUUID();
     await executor.insert(dropBagItems).values({
-      id: randomUUID(),
+      id: itemId,
       seq: await allocateEntitySeq(executor, gameId),
       actorId,
       key,
@@ -437,6 +438,7 @@ export async function writeDropBagItems(
       appearsInAppearance: false,
     });
     definitions.push({ key, name: draft.name, kind: draft.kind });
+    await recordItemIdentity(executor, { gameId, key, name: draft.name, entityId: itemId });
     written.push(draft.name);
   }
   return written;
