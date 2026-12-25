@@ -1,7 +1,7 @@
 import type { GameMessage } from "../games/useGameMessages";
 import type { EventContext, EventDisplayMode } from "./eventContext";
 
-/** 只有当事人知道的 kind；与服务器 `kernel/message-audience.ts` 同步。 */
+/** 只有当事人可见的事件 kind；受众规则归服务端 `message-audience.ts`，这里按展示需要镜像一份。 */
 export const PRIVATE_EVENT_KINDS: ReadonlySet<string> = new Set([
   "whisper",
   "call",
