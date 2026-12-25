@@ -1,11 +1,11 @@
-import type { ActorState, StageState } from "../../kernel/types";
+import type { ActorState } from "../../kernel/types";
 import { DROP_TOOL_NAMES } from "./tool";
 
 /**
- * 掉落推理的输入：形态、情景条件与所在舞台。
- * 宪法与过往由旁路从死者记忆取，这里只补当下状态。
+ * 掉落推理的输入：形态与情景条件。
+ * 宪法与过往由旁路从死者记忆取；环境只经情景条件进入。
  */
-export function buildDropInput(actor: ActorState, stage: StageState): string {
+export function buildDropInput(actor: ActorState): string {
   return `# 尸体掉落
 
 你已经死亡。
@@ -17,10 +17,6 @@ ${actor.signature.form}
 ## 尸体状态
 
 ${actor.conditions?.text.trim() || "无记录"}
-
-## 你所在舞台
-
-${stage.name}：${stage.environment}
 
 # 本轮任务
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildAffixPrompt } from "../src/game/agents/affixes";
 import { buildCompactionInput } from "../src/game/agents/compact";
+import { buildConditionInput } from "../src/game/agents/corpse";
 import { buildDropInput } from "../src/game/agents/drop";
 import { buildStoryInput } from "../src/game/agents/story";
 import {
@@ -69,9 +70,14 @@ describe("runtime agents carry the campaign setting", () => {
     }
   });
 
-  it("旁路（掉落）的任务提示词只放本轮事实", () => {
-    const prompt = buildDropInput(ACTOR, STAGE);
-    expect(prompt).not.toContain(TEST_WORLD.campaignSetting);
+  it("旁路（掉落）的任务提示词只放本轮事实，环境只经情景条件进入", () => {
+    const drop = buildDropInput(ACTOR);
+    expect(drop).not.toContain(TEST_WORLD.campaignSetting);
+    expect(drop).not.toContain(STAGE.environment);
+
+    const condition = buildConditionInput(ACTOR, "strike", STAGE);
+    expect(condition).toContain(STAGE.environment);
+    expect(condition).not.toContain(TEST_WORLD.campaignSetting);
   });
 
   it("词缀结算", () => {

@@ -225,6 +225,85 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     ).rejects.toThrow(/道具没有可用的使用词缀/);
   });
 
+  it("外观与掉落都从同一段情景条件读尸体状态，环境只进条件推理", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "尸体条件对齐测试局",
+      world: TEST_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const gate = (await getGameState(handle.db, created.game.slug)).world.stages.find(
+      (stage) => stage.name === "灰烬门廊",
+    );
+    if (!gate) {
+      throw new Error("缺少灰烬门廊");
+    }
+    const environment = gate.environment;
+    const conditionText = "仰面倒在石阶上，肩头覆着一层从破窗飘进的灰。";
+
+    const seen = { condition: [] as string[], appearance: [] as string[], drop: [] as string[] };
+    const service: ChatCompletionService = {
+      async complete(request) {
+        const toolName = (request.tools ?? [])[0]?.function.name;
+        const submit = (name: string, args: Record<string, unknown>) => {
+          const toolCalls = [
+            {
+              id: name,
+              type: "function" as const,
+              function: { name, arguments: JSON.stringify(args) },
+            },
+          ];
+          return new ChatCompletionResult({
+            request,
+            aiMessage: { type: "ai", content: "", toolCalls },
+            finishReason: "tool_calls",
+            toolCalls,
+          });
+        };
+        if (toolName === "submit_condition") {
+          seen.condition.push(request.inputMessage);
+          return submit("submit_condition", { condition: conditionText });
+        }
+        if (toolName === "drop_materials") {
+          seen.drop.push(request.inputMessage);
+          return submit("drop_materials", {
+            items: [{ key: "ash-cloth", name: "积灰的布片", description: "边角焦黑。" }],
+          });
+        }
+        seen.appearance.push(request.inputMessage);
+        return submit("submit_appearance", { appearance: CORPSE_APPEARANCE });
+      },
+    };
+
+    // 修士两刀才死：第一刀压血线，第二刀触发宣布与收尾。
+    await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
+    });
+    const hit = await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
+    expect(declaredNames(hit.deaths ?? [])).toEqual(["提灯修士"]);
+    expect(failureReasons(hit.deaths ?? [], "appearance")).toEqual([]);
+    expect(failureReasons(hit.deaths ?? [], "drop")).toEqual([]);
+
+    expect(seen.condition).toHaveLength(1);
+    expect(seen.condition[0]).toContain(environment);
+    expect(seen.appearance).toHaveLength(1);
+    expect(seen.drop).toHaveLength(1);
+    for (const input of [...seen.appearance, ...seen.drop]) {
+      expect(input).toContain(conditionText);
+      expect(input).not.toContain(environment);
+    }
+    expect(seen.drop[0]).not.toContain("你所在舞台");
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const corpse = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    expect(corpse?.conditions?.text).toBe(conditionText);
+    expect(corpse?.appearance.text).toBe(CORPSE_APPEARANCE);
+    expect(corpse?.dropBagItems.some((item) => item.name === "积灰的布片")).toBe(true);
+  });
+
   it("关掉掉落时收尾照跑：条件与外观写成，报告 dropped 为空，背包不多材料", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,

@@ -42,7 +42,7 @@ export async function inferCorpseDrops(
   const rendered = await renderWithMemory<ItemDraft[]>(
     target,
     {
-      inputMessage: buildDropInput(actor, target.stage),
+      inputMessage: buildDropInput(actor),
       maxRounds: options.maxRounds ?? DEFAULT_DROP_MAX_ROUNDS,
       tool: buildDropMaterialsTool(),
       parse: (args) => parseDrops(args, target.actorNames),

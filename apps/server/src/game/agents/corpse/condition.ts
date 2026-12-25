@@ -2,7 +2,7 @@ import type { Database } from "../../../db/pool";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import { ACTION_SUMMARIES } from "../../actions";
 import { GameError } from "../../errors";
-import type { ActorState } from "../../kernel/types";
+import type { ActorState, StageState } from "../../kernel/types";
 import { isAlive } from "../../lookup";
 import { loadMemoryTarget, type MemoryRenderOptions } from "../bypass";
 import { inferCondition } from "./run";
@@ -10,7 +10,11 @@ import { CONDITION_RULES } from "./tool";
 import type { ConditionOutcome } from "./types";
 
 /** `death` 的情景条件：把死亡造成的可见状态写成一段事实。 */
-export function buildConditionInput(actor: ActorState, cause: string | null): string {
+export function buildConditionInput(
+  actor: ActorState,
+  cause: string | null,
+  stage: StageState,
+): string {
   return `# 情景条件
 
 你已经死亡。把死亡造成的可见状态写成一段短事实。
@@ -23,6 +27,10 @@ ${actor.signature.form}
 
 ${describeCause(cause)}
 
+## 你所在舞台
+
+${stage.environment}
+
 # 本轮任务
 
 写一句到两句第三人称的短事实，同时交代三件事：
@@ -32,6 +40,8 @@ ${describeCause(cause)}
 - 结构：身体轮廓与支撑关系上的变化。
 
 三者写进同一段话，不分点。具体样子由形态与记忆决定；不要补写没有发生的事。
+
+环境只写落在这具身体与穿戴上的痕迹，不写场景本身。
 
 ${CONDITION_RULES}`;
 }
@@ -60,5 +70,11 @@ export async function writeCondition(
   if (isAlive(target.actor)) {
     throw new GameError("invalid_state", `actor 未死亡: ${target.actor.name}`);
   }
-  return inferCondition(db, target, buildConditionInput(target.actor, cause), service, options);
+  return inferCondition(
+    db,
+    target,
+    buildConditionInput(target.actor, cause, target.stage),
+    service,
+    options,
+  );
 }
