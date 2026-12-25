@@ -305,7 +305,7 @@ if (!TEST_BLADE) {
   throw new Error("测试世界缺少裂齿短刃");
 }
 
-/** 提灯修士背包里先放着同一件短刃：用来验证“等价道具并进 count”。 */
+/** 与守烬人的短刃字段相同、key 不同：用来验证 key 才决定身份。 */
 const SHARED_BLADE = {
   key: "cracked-blade-copy",
   name: "裂齿短刃",
@@ -325,14 +325,14 @@ const withAgility = (world: World, name: string, agility: number): World => ({
   ),
 });
 
-const MERGE_WORLD = {
+const SAME_FIELDS_WORLD = {
   ...ITEM_WORLD,
   actors: ITEM_WORLD.actors.map((actor) =>
     actor.name === "提灯修士" ? { ...actor, inventory: [...actor.inventory, SHARED_BLADE] } : actor,
   ),
 };
 
-/** 同名但不是同一件东西：描述不同，不能并入 count。 */
+/** 同名且字段也不同：同样不是同一件东西。 */
 const CLASH_WORLD = {
   ...ITEM_WORLD,
   actors: ITEM_WORLD.actors.map((actor) =>
@@ -752,10 +752,25 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
   it("loots everything unworn on a corpse when itemNames is omitted", async () => {
     const world = {
-      ...MERGE_WORLD,
-      actors: MERGE_WORLD.actors.map((actor) =>
+      ...ITEM_WORLD,
+      actors: ITEM_WORLD.actors.map((actor) =>
         actor.name === "提灯修士"
-          ? { ...actor, hp: 0, status: "dead" as const, equipment: { armor: "铅封提灯" } }
+          ? {
+              ...actor,
+              hp: 0,
+              status: "dead" as const,
+              equipment: { armor: "铅封提灯" },
+              inventory: [
+                ...actor.inventory,
+                {
+                  key: "field-ration",
+                  name: "半块干粮",
+                  description: "硬得能砸开瓶口。",
+                  kind: "consumable" as const,
+                  count: 1,
+                },
+              ],
+            }
           : actor,
       ),
     };
@@ -781,8 +796,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const actors = state.world.stages.flatMap((stage) => stage.actors);
     const keeper = actors.find((actor) => actor.name === "守烬人");
     const corpse = actors.find((actor) => actor.name === "提灯修士");
-    // 背包里那件的两份被搬走；穿在身上的提灯不跟着走。
-    expect(keeper?.items.map((item) => item.name)).toContain("裂齿短刃");
+    // 未穿着的干粮被搬走；穿在身上的提灯不跟着走。
+    expect(keeper?.items.map((item) => item.name)).toContain("半块干粮");
     expect(keeper?.items.map((item) => item.name)).not.toContain("铅封提灯");
     expect(corpse?.items.map((item) => item.name)).toEqual(["铅封提灯"]);
     // 没有搬走，穿戴槽就照旧。
@@ -790,7 +805,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     const lootMessage = state.messages.find((message) => message.kind === "loot");
     // 一次动作一条消息，道具用顿号并列，不拆成多条。
-    expect(lootMessage?.content).toContain("搜走了裂齿短刃");
+    expect(lootMessage?.content).toContain("搜走了半块干粮");
     expect(lootMessage?.content).not.toContain("铅封提灯");
   });
 
@@ -1705,29 +1720,21 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     );
   });
 
-  it("merges an equivalent item into the receiver's count instead of a second row", async () => {
+  it("treats items with different keys as different items even when fields match", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "道具并堆测试局",
-      world: MERGE_WORLD,
+      name: "道具 key 不同测试局",
+      world: SAME_FIELDS_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const given = await playerTurn(handle.db, created.game.slug, "守烬人", {
-      kind: "give",
-      target: "提灯修士",
-      item: "裂齿短刃",
-    });
-    expect(given.ok).toBe(true);
-
-    const state = await getGameState(handle.db, created.game.slug);
-    const actors = state.world.stages.flatMap((stage) => stage.actors);
-    const keeper = actors.find((actor) => actor.name === "守烬人");
-    const monk = actors.find((actor) => actor.name === "提灯修士");
-    expect(keeper?.items.map((item) => item.name)).toEqual(["旧羊毛斗篷"]);
-    const blades = monk?.items.filter((item) => item.name === "裂齿短刃") ?? [];
-    expect(blades).toHaveLength(1);
-    expect(blades[0]).toMatchObject({ count: 3 });
+    await expect(
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "give",
+        target: "提灯修士",
+        item: "裂齿短刃",
+      }),
+    ).rejects.toThrow(/同名的另一件道具/);
   });
 
   it("rejects a transfer that would put two different items under one name", async () => {

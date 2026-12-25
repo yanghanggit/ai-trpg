@@ -7,7 +7,7 @@ import { GameError } from "../errors";
 import { normalizeAffixTriggers } from "../kernel/affixes";
 import { findGlobalNameConflict } from "../name-integrity";
 import { allocateEntitySeq } from "./entity-seq";
-import { isSameItem } from "./item-identity";
+import { sameItem } from "./item-identity";
 import type { Executor, ItemRow, StageItemRow } from "./rows";
 
 /**
@@ -147,8 +147,8 @@ export async function loadStageItemByName(
 /**
  * 舞台道具转入 actor 背包。
  *
- * 背包里已有同名道具时：签名相同就并入 `count`（同一件东西的两份），
- * 签名不同说明是两件不同的东西，直接拒绝，避免覆盖或撞唯一索引。
+ * 背包里已有同名道具时：`key` 相同就并入 `count`；`key` 不同直接拒绝，
+ * 避免覆盖或撞唯一索引。
  */
 export async function moveStageItemToActor(
   executor: Executor,
@@ -161,7 +161,7 @@ export async function moveStageItemToActor(
     .where(and(eq(items.actorId, actorId), eq(items.name, stageItem.name)))
     .limit(1);
   if (existing) {
-    if (!isSameItem(existing, stageItem)) {
+    if (!sameItem(existing, stageItem)) {
       throw new GameError("invalid_action", `你已经有同名道具: ${stageItem.name}`);
     }
     await executor
@@ -194,8 +194,7 @@ export async function moveStageItemToActor(
  * 道具在 actor 之间转移；`items.actor_id` 就是归属本身。
  *
  * 与拾取同一条规则：一个作用域里一个名字只有一行。背包里已有同名道具时，
- * 签名相同就并入 `count`（同一件东西的两份），签名不同说明是两件不同的东西，
- * 直接拒绝——否则后到的那件永远排不到名字地址，等于拿不到。
+ * `key` 相同就并入 `count`，`key` 不同直接拒绝——否则后到的那件永远排不到名字地址。
  */
 export async function transferItemToActor(
   executor: Executor,
@@ -211,7 +210,7 @@ export async function transferItemToActor(
     await executor.update(items).set({ actorId }).where(eq(items.id, item.id));
     return;
   }
-  if (!isSameItem(existing, item)) {
+  if (!sameItem(existing, item)) {
     throw new GameError("invalid_action", `目标已经有同名的另一件道具: ${item.name}`);
   }
   await executor
@@ -227,7 +226,7 @@ export type MaterialDrop = { name: string; description: string; count: number };
  * 把掉落材料写进尸体背包。
  *
  * 掉在尸体上而不是地上：搜刮走 `steal`，`pickup` 只够得到舞台道具。
- * 同名材料并进已有那一行（材料可堆叠）；同名但不是材料说明尸体本来就有
+ * 同 `key` 材料并进已有那一行；同名但不是材料说明尸体本来就有
  * 一件别的东西，跳过它，不去覆盖原有的道具。
  */
 export async function addActorMaterials(
@@ -265,17 +264,8 @@ export async function addActorMaterials(
   for (const material of materials) {
     const existing = existingByName.get(material.name);
     if (existing?.kind === "material") {
-      // 同一批材料按签名堆叠：名字相同但描述 / 来源不同的，视为不同道具。
-      const candidate = {
-        kind: "material" as const,
-        name: material.name,
-        description: material.description,
-        stats: toStats({}),
-        affixes: {},
-        actions: [],
-        source,
-      };
-      if (!isSameItem(existing, candidate)) {
+      // 同 key 材料堆叠并保留已有行的内容与来源。
+      if (!sameItem(existing, { key: `material:${material.name}` })) {
         skipped.push(material.name);
         continue;
       }
