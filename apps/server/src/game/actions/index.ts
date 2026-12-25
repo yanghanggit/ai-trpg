@@ -3,6 +3,8 @@ import type {
   ActionKind,
   CarriedActionKind,
   CommunicationKind,
+  DeclaredActionKind,
+  EventActionKind,
   HeldActionKind,
   InnateActionKind,
   ItemKind,
@@ -38,7 +40,16 @@ export const INNATE_ACTION_KINDS = [
   "fit",
   "equip",
   "unequip",
-] as const;
+] as const satisfies readonly InnateActionKind[];
+
+/** 事件动作：只在对应事件检查角色声明，不进回合计划与工具。 */
+export const EVENT_ACTION_KINDS = ["drop"] as const satisfies readonly EventActionKind[];
+
+/** 内容层可声明的全部动作：回合固有动作 ∪ 事件动作。 */
+export const DECLARED_ACTION_KINDS = [
+  ...INNATE_ACTION_KINDS,
+  ...EVENT_ACTION_KINDS,
+] as const satisfies readonly DeclaredActionKind[];
 
 /**
  * 对话动作：一个回合里可以连说几句，合计受 `MAX_DIALOGUE_ACTIONS_PER_TURN` 约束。
@@ -112,6 +123,7 @@ type AssertNever<T extends never> = T;
 export type ActionKindSourceCoverage = [
   AssertNever<Exclude<InnateActionKind, (typeof INNATE_ACTION_KINDS)[number]>>,
   AssertNever<Exclude<CarriedActionKind, (typeof CARRIED_ACTION_KINDS)[number]>>,
+  AssertNever<Exclude<EventActionKind, (typeof EVENT_ACTION_KINDS)[number]>>,
 ];
 
 /** 会用到多目标上限的动作；上限本身属于道具，这里只声明谁读它。 */
@@ -193,17 +205,17 @@ export const ACTION_NAMES: Record<ActionKind, string> = {
  * 工具列表、提示词里的动作列举、结算前的授权都用这一份结果，避免三处各自算。
  */
 export function allowedActionKinds(
-  innateActions: readonly InnateActionKind[],
+  innateActions: readonly DeclaredActionKind[],
   slotCarriedActions: readonly SlotActionKind[] = [],
   heldActions: readonly HeldActionKind[] = [],
 ): ActionKind[] {
-  const available: readonly ActionKind[] = [
+  const available = new Set<ActionKind | EventActionKind>([
     ...ENGINE_ACTION_KINDS,
     ...innateActions,
     ...slotCarriedActions,
     ...heldActions,
-  ];
-  return ACTION_KINDS.filter((kind) => available.includes(kind));
+  ]);
+  return ACTION_KINDS.filter((kind) => available.has(kind));
 }
 
 /** 结算前的权威校验：`allowedActions` 是已经合并过携带者动作的可用清单。 */

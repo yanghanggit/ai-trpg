@@ -1,6 +1,6 @@
 import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import { z } from "zod";
-import { INNATE_ACTION_KINDS } from "../actions";
+import { DECLARED_ACTION_KINDS } from "../actions";
 import { isValidForm } from "../agents/appearance/form";
 import { anchorTextError } from "../kernel/anchor-text";
 import { MAX_STAGE_ANCHORS } from "../kernel/limits";
@@ -17,8 +17,8 @@ import { definitionKeySchema } from "./key-schema";
  * 两者由 `index.ts` 串成一次解析。
  */
 
-/** 角色只能声明固有动作；携带者动作由道具授予，写进这里会在建局前被拒。 */
-const actionKindSchema = z.enum(INNATE_ACTION_KINDS);
+/** 角色可声明的动作；携带者动作由道具授予，写进这里会在建局前被拒。 */
+const actionKindSchema = z.enum(DECLARED_ACTION_KINDS);
 
 const stageActionSchema = z.enum([
   "submit_environment",
@@ -153,7 +153,7 @@ const stageSchema = z
 /**
  * 技艺：把几个动作捆在一个名字下的内容单元。
  *
- * 动作只能是没有携带者的固有动作：`strike` / `cleave` 由武器借出、`use` 由身上的道具借出。
+ * 动作只含无携带者的动作：`strike` / `cleave` 由武器借出、`use` 由身上的道具借出。
  */
 const skillSchema = z
   .object({

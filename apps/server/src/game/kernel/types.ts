@@ -460,6 +460,12 @@ export type HeldActionKind = Extract<ActionKind, "use">;
 export type CarriedActionKind = SlotActionKind | HeldActionKind;
 export type InnateActionKind = Exclude<ActionKind, CarriedActionKind>;
 
+/** 事件动作：不在回合计划里执行，只在对应事件发生时按角色声明检查。 */
+export type EventActionKind = "drop";
+
+/** 角色可声明的全部动作：回合固有动作 ∪ 事件动作。 */
+export type DeclaredActionKind = InnateActionKind | EventActionKind;
+
 /**
  * 四个沟通动作；观察与提示词按这组区分「对谁说话、谁能听见」。
  * 从 `ActorAction` 派生，新增沟通动作时不会和动作清单脱钩。
@@ -660,8 +666,8 @@ export type ActorState = {
   items: ItemState[];
   /** 尸体掉落背包；装备类留在原背包，不进入这里。 */
   dropBagItems: ItemState[];
-  /** 角色固有的动作；携带者（武器）授予的动作不在这里，要从穿戴中取。 */
-  actions: readonly InnateActionKind[];
+  /** 角色声明并物化的动作（含事件动作）；携带者（武器）授予的动作不在这里，要从穿戴中取。 */
+  actions: readonly DeclaredActionKind[];
 };
 
 /**

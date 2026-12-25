@@ -7,6 +7,7 @@ import {
   describeError,
   GameError,
   inferCorpseDrops,
+  loadActorById,
   lockGameRow,
   markCorpseTaskDropped,
   markCorpseTaskFinished,
@@ -111,6 +112,11 @@ export async function settleCorpsePhases(
     return settlement;
   }
   try {
+    const actor = await loadActorById(db, task.actorId);
+    // 未声明 `drop`：跳过材料推理，不算失败。
+    if (!actor?.actions.includes("drop")) {
+      return settlement;
+    }
     const outcome = await drop(db, gameId, actorName, service, options);
     checkCancel();
     if (!outcome.ok) {

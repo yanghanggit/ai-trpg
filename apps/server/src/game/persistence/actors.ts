@@ -240,6 +240,15 @@ export async function listStageActors(executor: Executor, stageId: string): Prom
   return executor.select().from(actors).where(eq(actors.stageId, stageId));
 }
 
+/** 按 actor id 读角色行；找不到返回 undefined。 */
+export async function loadActorById(
+  executor: Executor,
+  actorId: string,
+): Promise<ActorRow | undefined> {
+  const [row] = await executor.select().from(actors).where(eq(actors.id, actorId)).limit(1);
+  return row;
+}
+
 /**
  * 锁住一个 actor 行，供需要读-改-写的回合后处理使用。
  *

@@ -14,8 +14,8 @@ import {
   runStatusEffectPhase,
 } from "../src/game";
 import type {
+  DeclaredActionKind,
   GameState,
-  InnateActionKind,
   StageAction,
   StageActionKind,
 } from "../src/game/kernel/types";
@@ -479,7 +479,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
               ...actor,
               concealed: true,
               // 声明隐匿就必须同时声明主动现身，引擎不补动作。
-              actions: [...actor.actions, "reveal"] as InnateActionKind[],
+              actions: [...actor.actions, "reveal"] as DeclaredActionKind[],
             }
           : actor,
       ),

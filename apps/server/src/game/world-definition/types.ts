@@ -11,9 +11,9 @@ import type { StatusEffectInput } from "../kernel/status-effects";
 import type {
   AffixTriggers,
   CarriedActionKind,
+  DeclaredActionKind,
   EquipmentSlot,
   FunctionPrompts,
-  InnateActionKind,
   ItemKind,
   StageActionKind,
   TraversalState,
@@ -194,11 +194,11 @@ export type Actor = {
    */
   statusEffects?: readonly StatusEffectInput[];
   /**
-   * 该角色固有的行动；必须显式列出，不给默认值。
+   * 该角色声明的行动（含事件动作）；必须显式列出，不给默认值。
    *
    * 武器授予的动作不写在这里；属于某项技艺的动作也只写在技艺里，一个动作只有一个出处。
    */
-  actions: readonly InnateActionKind[];
+  actions: readonly DeclaredActionKind[];
 };
 
 /**
@@ -212,8 +212,8 @@ export type SkillDefinition = {
   key: string;
   name: string;
   description: string;
-  /** 这项技艺授予的动作；只能是没有携带者的固有动作。 */
-  actions: readonly InnateActionKind[];
+  /** 这项技艺授予的动作；只含无携带者的动作。 */
+  actions: readonly DeclaredActionKind[];
 };
 
 /**
@@ -223,7 +223,7 @@ export type SkillDefinition = {
  */
 export function actorInnateActions(
   actor: Pick<Actor, "actions" | "proficiencies">,
-): InnateActionKind[] {
+): DeclaredActionKind[] {
   return [...actor.actions, ...(actor.proficiencies ?? []).flatMap((skill) => skill.actions)];
 }
 

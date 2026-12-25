@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD, CROW_GRAVE_WORLD } from "../seeds/dark-fantasy";
-import { allowedActionKinds, carriedActionsForKind } from "../src/game/actions";
+import { ACTION_KINDS, allowedActionKinds, carriedActionsForKind } from "../src/game/actions";
 import { buildFitTool, parseFit } from "../src/game/actions/fit";
 import {
   type ActionGrant,
@@ -57,6 +57,12 @@ describe("action sources", () => {
     // 固有动作没有隐藏默认值；`wait` 由引擎无条件授予，与声明无关。
     expect(actorInnateActions({ actions: [] })).toEqual([]);
     expect(allowedActionKinds([])).toEqual(["wait"]);
+  });
+
+  it("事件动作只作声明，不进回合可用动作与工具", () => {
+    expect(allowedActionKinds(["drop"])).toEqual(["wait"]);
+    expect(allowedActionKinds(["say", "drop"])).toEqual(["say", "wait"]);
+    expect(ACTION_KINDS).not.toContain("drop");
   });
 
   it("reports where each carried action comes from", () => {

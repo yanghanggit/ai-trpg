@@ -27,9 +27,9 @@ import type {
   AffixTriggers,
   CarriedActionKind,
   CorpseTaskStatus,
+  DeclaredActionKind,
   EquipmentSlots,
   GameStatus,
-  InnateActionKind,
   ItemKind,
   StageActionKind,
   StageAnchorState,
@@ -351,8 +351,8 @@ export const actors = pgTable("actors", {
   statusEffects: jsonb("status_effects").$type<StatusEffect[]>().notNull().default([]),
   /** 角色可以读取的受限知识标签；空数组 = 只读无门槛知识。 */
   knowledgeAccess: text("knowledge_access").array().notNull().default(sql`'{}'::text[]`),
-  /** 角色固有动作；携带者（武器）授予的动作不入库。 */
-  actions: jsonb("actions").$type<InnateActionKind[]>().notNull().default([]),
+  /** 角色固有与事件动作；携带者（武器）授予的动作不入库。 */
+  actions: jsonb("actions").$type<DeclaredActionKind[]>().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
