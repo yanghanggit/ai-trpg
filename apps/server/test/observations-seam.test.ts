@@ -5,7 +5,14 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameMemories, getGameState } from "../src/game";
-import { appendSelfObservation, appendStageMemory } from "../src/game/observations";
+import { renderAction } from "../src/game/kernel/observation-text";
+import {
+  appendCustomObservation,
+  appendCustomStageObservation,
+  appendSelfObservation,
+  appendStageMemory,
+} from "../src/game/observations";
+import { setActorConcealed } from "../src/game/persistence/actors";
 import { memoryBody } from "./memory-content";
 import { TEST_WORLD } from "./test-world";
 
@@ -61,6 +68,36 @@ describe.skipIf(!testDatabaseUrl)("world-face write seams", () => {
     const memory = await actorMemory(created.game.id, actor.id);
     expect(memory?.messages.some((message) => message.content.includes("守烬人看见了你"))).toBe(
       false,
+    );
+  });
+
+  it("隐匿发起者的舞台广播在写入层被丢弃，只给目标的观察仍送达", async () => {
+    const { created, stage, actor } = await fixture();
+    const other = stage.actors.find((candidate) => candidate.id !== actor.id);
+    if (!other) {
+      throw new Error("TEST_WORLD 缺少同舞台夹具");
+    }
+    await setActorConcealed(handle.db, actor.id, true, new Date());
+
+    await appendCustomStageObservation(handle.db, created.game.id, stage.id, actor.id, () =>
+      renderAction("# 舞台动态\n有人碰响了门闩。", stage.id),
+    );
+    const afterStageWide = await actorMemory(created.game.id, other.id);
+    expect(
+      afterStageWide?.messages.some((message) => message.content.includes("有人碰响了门闩")),
+    ).toBe(false);
+
+    await appendCustomObservation(
+      handle.db,
+      created.game.id,
+      stage.id,
+      actor.id,
+      { type: "only", actorId: other.id },
+      () => renderAction("# 舞台动态\n你的行囊被翻过。", stage.id),
+    );
+    const afterOnly = await actorMemory(created.game.id, other.id);
+    expect(afterOnly?.messages.some((message) => message.content.includes("你的行囊被翻过"))).toBe(
+      true,
     );
   });
 

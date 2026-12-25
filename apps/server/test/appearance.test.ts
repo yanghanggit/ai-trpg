@@ -758,6 +758,14 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
         .join("\n") ?? "";
     expect(cinderText).not.toContain("脱下了护甲");
     expect(cinderText).not.toContain("裹尸布裹得更紧");
+    // 外观落账层自己拦下：自己那份观察也不写，不是靠观察层守卫。
+    const odricText =
+      memories
+        .find((memory) => memory.name === "奥德里克")
+        ?.messages.map((message) => message.content)
+        .join("\n") ?? "";
+    expect(odricText).not.toContain("你的可见外观变了");
+    expect(odricText).not.toContain("裹尸布裹得更紧");
     // 舞台记忆按惯例照写：换装行为与外观结果都在。
     const stageText =
       memories
