@@ -236,6 +236,24 @@ describe.skipIf(!testDatabaseUrl)("舞台开场简报", () => {
     expect(() => parseWorldOrThrow(broken)).toThrow(/舞台开场简报的 key 重复/);
   });
 
+  it("开场简报 label 在同一舞台内按归一化名字唯一", () => {
+    const broken: World = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? {
+              ...stage,
+              openingBriefing: [
+                { key: "weather", label: "ＡＢ", value: "下雨" },
+                { key: "mood", label: "AB", value: "入夜" },
+              ],
+            }
+          : stage,
+      ),
+    };
+    expect(() => parseWorldOrThrow(broken)).toThrow(/舞台开场简报的 label 重复/);
+  });
+
   it("开场简报里的角色名由内容校验拒绝：它会被抄进给角色看的文本", () => {
     const broken: World = {
       ...TEST_WORLD,

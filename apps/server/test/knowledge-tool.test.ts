@@ -126,7 +126,7 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
       name: "知识检索工具测试局",
       world: BELL_MONASTERY_WORLD,
     });
-    const collection = worldCollection(created.world.contentKey, created.game.contentVersion);
+    const collection = worldCollection(created.world.key, created.game.contentVersion);
     const provider = new DeterministicEmbeddingProvider({
       vectors: {
         "尸体 处理": vector(),
@@ -198,7 +198,7 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
     expect(karl?.knowledgeAccess).toEqual(["收尸人"]);
     expect(eli?.knowledgeAccess).toEqual([]);
 
-    const collection = worldCollection(created.world.contentKey, created.game.contentVersion);
+    const collection = worldCollection(created.world.key, created.game.contentVersion);
     const provider = new DeterministicEmbeddingProvider({
       vectors: {
         "骨牌 划一道": vector(),
@@ -242,12 +242,12 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
       },
     });
     const wennaCollection = personalCollection(
-      created.world.contentKey,
+      created.world.key,
       created.game.contentVersion,
       "wenna",
     );
     const gottCollection = personalCollection(
-      created.world.contentKey,
+      created.world.key,
       created.game.contentVersion,
       "gott",
     );

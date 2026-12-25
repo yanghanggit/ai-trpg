@@ -4,7 +4,12 @@ import type { z } from "zod";
 import { createNameMatcher, findStageNameLeaks, findTextLeaks } from "../kernel/addressing";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import { EQUIPMENT_SLOT_KINDS, EQUIPMENT_SLOTS } from "../kernel/types";
-import { auditEntityNames, collectWorldNameEntries, formatNameCollision } from "../name-integrity";
+import {
+  auditEntityNames,
+  collectWorldNameEntries,
+  formatNameCollision,
+  normalizeEntityName,
+} from "../name-integrity";
 import type { Actor, World } from "../world-definition";
 
 /**
@@ -71,6 +76,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       });
     }
     const entryKeys = new Set<string>();
+    const entryLabels = new Set<string>();
     (stage.openingBriefing ?? []).forEach((entry, entryIndex) => {
       if (entryKeys.has(entry.key)) {
         ctx.addIssue({
@@ -80,6 +86,15 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         });
       }
       entryKeys.add(entry.key);
+      const label = normalizeEntityName(entry.label);
+      if (entryLabels.has(label)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `舞台开场简报的 label 重复: ${entry.label}`,
+          path: ["stages", index, "openingBriefing", entryIndex, "label"],
+        });
+      }
+      entryLabels.add(label);
       // 开场简报是舞台面的全知文本；若里面写了要施予的效果定义，它会被抄进
       // 「写给当事人」的规则文本与旁人看得见的外观，那两处不许出现角色名。
       const leaks = findTextLeaks(entry.value, actorNames);
@@ -112,14 +127,15 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       }
       anchorKeys.add(anchor.key);
       checkItemNames(anchor.items ?? [], ["stages", index, "anchors", anchorIndex, "items"], ctx);
-      if (anchorNames.has(anchor.name)) {
+      const anchorName = normalizeEntityName(anchor.name);
+      if (anchorNames.has(anchorName)) {
         ctx.addIssue({
           code: "custom",
           message: `锚点名字重复: ${anchor.name}`,
           path: ["stages", index, "anchors", anchorIndex, "name"],
         });
       }
-      anchorNames.add(anchor.name);
+      anchorNames.add(anchorName);
       const anchorLeaks = [
         ...findTextLeaks([anchor.name, anchor.description ?? ""].join("\n"), actorNames),
         ...findStageNameLeaks(
@@ -349,7 +365,7 @@ function visitedStageKeys(world: World): Map<string, Set<string>> {
 
 /**
  * 状态效果的内容约束：只调有读点的源属性；`content` 与 `appearance` 不点名角色与舞台，
- * 可见文本一句一行；`key` 在角色内唯一。
+ * 可见文本一句一行；`key` 的唯一性由 `checkKeysUnique` 负责。
  */
 function checkStatusEffects(
   effects: readonly StatusEffectInput[] | undefined,
@@ -362,7 +378,6 @@ function checkStatusEffects(
   ctx: z.RefinementCtx,
 ): void {
   const allowed = new Set<string>(names.effectStatKeys);
-  const seenKeys = new Set<string>();
   effects?.forEach((effect, index) => {
     const effectPath = [...path, index];
     for (const field of ["appearance", "content"] as const) {
@@ -391,14 +406,6 @@ function checkStatusEffects(
         });
       }
     }
-    if (seenKeys.has(effect.key)) {
-      ctx.addIssue({
-        code: "custom",
-        message: `状态效果 key 重复: ${effect.key}`,
-        path: [...effectPath, "key"],
-      });
-    }
-    seenKeys.add(effect.key);
     for (const key of STAT_KEYS) {
       if (allowed.has(key) || (effect.stats?.[key] ?? 0) === 0) {
         continue;
@@ -450,6 +457,7 @@ function checkProficiencies(actor: Actor, actorIndex: number, ctx: z.RefinementC
     owner.set(action, "actions");
   }
   const seen = new Set<string>();
+  const seenNames = new Set<string>();
   actor.proficiencies?.forEach((skill, index) => {
     const path = ["actors", actorIndex, "proficiencies", index];
     if (seen.has(skill.key)) {
@@ -460,6 +468,15 @@ function checkProficiencies(actor: Actor, actorIndex: number, ctx: z.RefinementC
       });
     }
     seen.add(skill.key);
+    const skillName = normalizeEntityName(skill.name);
+    if (seenNames.has(skillName)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `技艺名字重复: ${skill.name}`,
+        path: [...path, "name"],
+      });
+    }
+    seenNames.add(skillName);
     for (const action of skill.actions) {
       const existing = owner.get(action);
       if (existing !== undefined) {
@@ -512,70 +529,97 @@ function checkItemNames(
 }
 
 /**
- * 内容 key 的唯一性。
- *
- * key 是内容引用 actor / stage / item 的唯一方式，重复会静默指向另一样东西；
- * 道具 key 跨锚点与背包全局唯一。
+ * 内容 key 的唯一性：世界、舞台、角色、道具、状态效果、词缀共用一个定义空间；
+ * key 是内容引用的稳定标识，重复会静默指向另一样东西。
  */
 function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
-  const checkEntityKeys = (
-    entries: readonly { key: string }[],
+  type EntryLabel = "世界" | "舞台" | "角色" | "道具" | "状态效果" | "词缀";
+  type KeyEntry = { key: string; path: (string | number)[]; label: EntryLabel };
+  const entries: KeyEntry[] = [{ key: world.key, path: ["key"], label: "世界" }];
+
+  const pushItem = (
+    item: {
+      key: string;
+      affixes?: World["actors"][number]["inventory"][number]["affixes"];
+    },
     path: (string | number)[],
-    label: string,
   ): void => {
-    const seen = new Set<string>();
-    entries.forEach((entry, index) => {
-      const key = entry.key.trim();
-      if (key.length === 0) {
-        ctx.addIssue({
-          code: "custom",
-          message: `${label} key 不能为空`,
-          path: [...path, index, "key"],
+    entries.push({ key: item.key, path: [...path, "key"], label: "道具" });
+    for (const [trigger, list] of Object.entries(item.affixes ?? {})) {
+      (list ?? []).forEach((affix, index) => {
+        entries.push({
+          key: affix.key,
+          path: [...path, "affixes", trigger, index, "key"],
+          label: "词缀",
         });
-        return;
-      }
-      if (seen.has(key)) {
-        ctx.addIssue({
-          code: "custom",
-          message: `重复的 ${label} key: ${key}`,
-          path: [...path, index, "key"],
-        });
-      }
-      seen.add(key);
-    });
+      });
+    }
   };
 
-  checkEntityKeys(world.stages, ["stages"], "stage");
-  checkEntityKeys(world.actors, ["actors"], "actor");
+  world.stages.forEach((stage, stageIndex) => {
+    entries.push({ key: stage.key, path: ["stages", stageIndex, "key"], label: "舞台" });
+    (stage.anchors ?? []).forEach((anchor, anchorIndex) => {
+      (anchor.items ?? []).forEach((item, itemIndex) => {
+        pushItem(item, ["stages", stageIndex, "anchors", anchorIndex, "items", itemIndex]);
+      });
+    });
+  });
 
-  const items = [
-    ...world.stages.flatMap((stage, stageIndex) =>
-      (stage.anchors ?? []).flatMap((anchor, anchorIndex) =>
-        (anchor.items ?? []).map((item, itemIndex) => ({
-          item,
-          path: ["stages", stageIndex, "anchors", anchorIndex, "items", itemIndex, "key"],
-        })),
-      ),
-    ),
-    ...world.actors.flatMap((actor, actorIndex) =>
-      actor.inventory.map((item, itemIndex) => ({
-        item,
-        path: ["actors", actorIndex, "inventory", itemIndex, "key"],
-      })),
-    ),
-  ];
-  const seenItems = new Set<string>();
-  for (const { item, path } of items) {
-    const key = item.key.trim();
+  world.actors.forEach((actor, actorIndex) => {
+    entries.push({ key: actor.key, path: ["actors", actorIndex, "key"], label: "角色" });
+    actor.inventory.forEach((item, itemIndex) => {
+      pushItem(item, ["actors", actorIndex, "inventory", itemIndex]);
+    });
+    (actor.statusEffects ?? []).forEach((effect, effectIndex) => {
+      entries.push({
+        key: effect.key,
+        path: ["actors", actorIndex, "statusEffects", effectIndex, "key"],
+        label: "状态效果",
+      });
+    });
+  });
+
+  const seen = new Map<string, KeyEntry>();
+  for (const entry of entries) {
+    const key = entry.key.trim();
     if (key.length === 0) {
-      ctx.addIssue({ code: "custom", message: "道具 key 不能为空", path });
+      ctx.addIssue({
+        code: "custom",
+        message: `${entry.label} key 不能为空`,
+        path: entry.path,
+      });
       continue;
     }
-    if (seenItems.has(key)) {
-      ctx.addIssue({ code: "custom", message: `重复的道具 key: ${key}`, path });
+    const first = seen.get(key);
+    if (!first) {
+      seen.set(key, entry);
+      continue;
     }
-    seenItems.add(key);
+    ctx.addIssue({
+      code: "custom",
+      message:
+        first.label === entry.label
+          ? duplicateKeyMessage(entry.label, key)
+          : `世界内容定义 key 重复: ${key}（${first.label} / ${entry.label}）`,
+      path: entry.path,
+    });
   }
+}
+
+function duplicateKeyMessage(
+  label: "世界" | "舞台" | "角色" | "道具" | "状态效果" | "词缀",
+  key: string,
+): string {
+  if (label === "舞台") {
+    return `重复的 stage key: ${key}`;
+  }
+  if (label === "角色") {
+    return `重复的 actor key: ${key}`;
+  }
+  if (label === "道具") {
+    return `重复的道具 key: ${key}`;
+  }
+  return `${label} key 重复: ${key}`;
 }
 
 /** 默认可控角色恰好一个；缺省报错点出旧名改名。 */

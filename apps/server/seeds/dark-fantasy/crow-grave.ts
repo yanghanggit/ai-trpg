@@ -21,8 +21,8 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  */
 export const CROW_GRAVE: Script = {
   contentVersion: "crow-grave.v10",
-  contentKey: "crow-grave",
-  worldName: "鸦葬岗的故事",
+  key: "crow-grave",
+  name: "鸦葬岗的故事",
   functionPrompts: renderFunctionPrompts({
     campaignSetting: DARK_FANTASY_SETTING,
     globalRules: GLOBAL_RULES,
@@ -64,6 +64,7 @@ export const CROW_GRAVE: Script = {
               affixes: {
                 fit: [
                   {
+                    key: "fit-slot",
                     name: "插进凹槽",
                     mode: "static",
                     content: "把窖钉插进锁石",
@@ -236,6 +237,7 @@ export const CROW_GRAVE: Script = {
           affixes: {
             fit: [
               {
+                key: "unlock",
                 name: "开锁",
                 mode: "static",
                 content: "钥匙插进锁孔",
@@ -268,6 +270,7 @@ export const CROW_GRAVE: Script = {
           affixes: {
             strike: [
               {
+                key: "hammer-bash",
                 name: "锤头砸击",
                 content: "锤头砸下去，造成 {{attack}} 点伤害",
                 ops: [{ kind: "damage", amount: { ref: "attack" } }],
@@ -275,6 +278,7 @@ export const CROW_GRAVE: Script = {
             ],
             cleave: [
               {
+                key: "sweep",
                 name: "横扫",
                 content: "长柄带着锤头横抡半圈，扫到的人各自挨了一下，造成 {{attack}} 点伤害",
                 ops: [{ kind: "damage", amount: { ref: "attack" } }],
@@ -339,11 +343,13 @@ export const CROW_GRAVE: Script = {
           affixes: {
             strike: [
               {
+                key: "hook-rend",
                 name: "钩刃划开",
                 content: "钩刃顺着骨缝划开，造成 {{attack}} 点伤害",
                 ops: [{ kind: "damage", amount: { ref: "attack" } }],
               },
               {
+                key: "side-step",
                 name: "错步",
                 mode: "static",
                 content:
@@ -370,6 +376,7 @@ export const CROW_GRAVE: Script = {
           affixes: {
             use: [
               {
+                key: "blow",
                 name: "吹响",
                 mode: "static",
                 content: "吹响旧骨哨",
@@ -386,6 +393,7 @@ export const CROW_GRAVE: Script = {
                 ],
               },
               {
+                key: "old-whistle",
                 name: "旧日的哨声",
                 mode: "agent",
                 content:
@@ -478,11 +486,13 @@ export const CROW_GRAVE: Script = {
           affixes: {
             strike: [
               {
+                key: "hook-snag",
                 name: "钩尖勾骨",
                 content: "钩尖勾住骨缝，造成 {{attack}} 点伤害",
                 ops: [{ kind: "damage", amount: { ref: "attack" } }],
               },
               {
+                key: "pin-joint",
                 name: "别住关节",
                 mode: "agent",
                 content:

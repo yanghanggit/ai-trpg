@@ -98,14 +98,14 @@ export async function createStageMemory(
 export async function createWorldMemory(
   executor: MemoryExecutor,
   gameId: string,
-  world: Pick<World, "worldName" | "campaignSetting" | "globalRules"> & { id: string },
+  world: Pick<World, "name" | "campaignSetting" | "globalRules"> & { id: string },
   systemPrompt: string,
 ): Promise<MemoryRow> {
   return createMemory(
     executor,
     gameId,
     "world",
-    { id: world.id, name: world.worldName },
+    { id: world.id, name: world.name },
     systemPrompt,
     MEMORY_KINDS.worldSystemPrompt,
   );

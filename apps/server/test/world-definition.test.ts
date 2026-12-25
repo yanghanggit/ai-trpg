@@ -5,7 +5,7 @@ import { TEST_WORLD } from "./test-world";
 describe("world content validation", () => {
   it("accepts the test world and strips unknown fields", () => {
     const world = parseWorldContent({ ...TEST_WORLD, extra: "ignored" });
-    expect(world.worldName).toBe(TEST_WORLD.worldName);
+    expect(world.name).toBe(TEST_WORLD.name);
     expect(world.actions).toEqual(["notify_stage"]);
     expect("extra" in world).toBe(false);
   });
@@ -86,6 +86,137 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(withAnchorKey("wall-niche"))).not.toThrow();
   });
 
+  it("所有定义 key 共用小写 slug 规则", () => {
+    const bad = "Bad_Key";
+    expect(() => parseWorldContent({ ...TEST_WORLD, key: bad })).toThrow(/世界 key/);
+    expect(() =>
+      parseWorldContent({
+        ...TEST_WORLD,
+        stages: TEST_WORLD.stages.map((stage, index) =>
+          index === 0 ? { ...stage, key: bad } : stage,
+        ),
+      }),
+    ).toThrow(/舞台 key/);
+    expect(() =>
+      parseWorldContent({
+        ...TEST_WORLD,
+        actors: TEST_WORLD.actors.map((actor, index) =>
+          index === 0 ? { ...actor, key: bad } : actor,
+        ),
+      }),
+    ).toThrow(/角色 key/);
+    expect(() =>
+      parseWorldContent({
+        ...TEST_WORLD,
+        actors: TEST_WORLD.actors.map((actor) =>
+          actor.name === "守烬人"
+            ? {
+                ...actor,
+                inventory: [
+                  ...actor.inventory,
+                  {
+                    key: bad,
+                    name: "坏键道具",
+                    description: "用来验证 key 形状。",
+                    kind: "valuable" as const,
+                    count: 1,
+                  },
+                ],
+                statusEffects: [{ key: bad, name: "坏键状态", content: "用来验证 key 形状。" }],
+                proficiencies: [
+                  {
+                    key: bad,
+                    name: "坏键技艺",
+                    description: "用来验证 key 形状。",
+                    actions: ["inspect" as const],
+                  },
+                ],
+              }
+            : actor,
+        ),
+      }),
+    ).toThrow(/状态效果 key/);
+    expect(() =>
+      parseWorldContent({
+        ...TEST_WORLD,
+        actors: TEST_WORLD.actors.map((actor) =>
+          actor.name === "守烬人"
+            ? {
+                ...actor,
+                inventory: [
+                  {
+                    ...actor.inventory[0],
+                    key: bad,
+                  },
+                  ...actor.inventory.slice(1),
+                ],
+              }
+            : actor,
+        ),
+      }),
+    ).toThrow(/道具 key/);
+    expect(() =>
+      parseWorldContent({
+        ...TEST_WORLD,
+        stages: TEST_WORLD.stages.map((stage, index) =>
+          index === 0
+            ? {
+                ...stage,
+                openingBriefing: [{ key: bad, label: "测试", value: "测试内容。" }],
+              }
+            : stage,
+        ),
+      }),
+    ).toThrow(/舞台开场简报 key/);
+    expect(() =>
+      parseWorldContent({
+        ...TEST_WORLD,
+        actors: TEST_WORLD.actors.map((actor) =>
+          actor.name === "守烬人"
+            ? {
+                ...actor,
+                proficiencies: [
+                  {
+                    key: bad,
+                    name: "坏键技艺",
+                    description: "用来验证 key 形状。",
+                    actions: ["inspect" as const],
+                  },
+                ],
+                actions: actor.actions.filter((kind) => kind !== "steal"),
+              }
+            : actor,
+        ),
+      }),
+    ).toThrow(/技艺 key/);
+    expect(() =>
+      parseWorldContent({
+        ...TEST_WORLD,
+        actors: TEST_WORLD.actors.map((actor) =>
+          actor.name === "守烬人"
+            ? {
+                ...actor,
+                inventory: actor.inventory.map((item) =>
+                  item.name === "裂齿短刃"
+                    ? {
+                        ...item,
+                        affixes: {
+                          ...item.affixes,
+                          strike: item.affixes?.strike?.map((affix) => ({
+                            ...affix,
+                            key: bad,
+                          })),
+                        },
+                      }
+                    : item,
+                ),
+              }
+            : actor,
+        ),
+      }),
+    ).toThrow(/词缀 key/);
+  });
+
   it("rejects end_game: world no longer owns game lifecycle", () => {
     expect(() =>
       parseWorldContent({
@@ -123,7 +254,7 @@ describe("world content validation", () => {
     expect(keeper?.inventory.find((item) => item.name === "旧羊毛斗篷")?.stats?.block).toBe(4);
   });
 
-  it("状态效果只能调整有读点的源属性，key 在角色内唯一", () => {
+  it("状态效果只能调整有读点的源属性，key 在全局定义空间内唯一", () => {
     const withEffect = (stats: Record<string, number>, key = "hunger", duration?: number) => ({
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
@@ -185,6 +316,24 @@ describe("world content validation", () => {
       ),
     };
     expect(() => parseWorldContent(duplicated)).toThrow(/状态效果 key 重复: hunger/);
+
+    const sharedAcrossActors = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              statusEffects: [{ key: "hunger", name: "饥饿", content: "力气被抽走。" }],
+            }
+          : actor.name === "提灯修士"
+            ? {
+                ...actor,
+                statusEffects: [{ key: "hunger", name: "干渴", content: "喉咙发紧。" }],
+              }
+            : actor,
+      ),
+    };
+    expect(() => parseWorldContent(sharedAcrossActors)).toThrow(/状态效果 key 重复: hunger/);
   });
 
   it("状态效果的可见文本一句一行，不点名任何人", () => {
@@ -642,6 +791,7 @@ describe("world content validation", () => {
                   affixes: {
                     strike: [
                       {
+                        key: "sawtooth-copy",
                         name: "裂齿",
                         content: "同名词缀，造成 {{attack}} 点伤害",
                         ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
@@ -655,6 +805,46 @@ describe("world content validation", () => {
       ),
     };
     expect(() => parseWorldContent(world)).toThrow(/名字重复: 裂齿/);
+  });
+
+  it("requires an explicit affix key and rejects duplicate affix keys", () => {
+    const withSecondAffix = (affix: Record<string, unknown>) => ({
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.key === "lantern-monk"
+          ? {
+              ...actor,
+              inventory: [
+                ...actor.inventory,
+                {
+                  key: "second-key-blade",
+                  name: "第二把钥匙刃",
+                  description: "另一把测试短刃。",
+                  kind: "weapon" as const,
+                  count: 1,
+                  actions: ["strike" as const],
+                  affixes: { strike: [affix] },
+                },
+              ],
+            }
+          : actor,
+      ),
+    });
+    const affix = {
+      name: "无键词缀",
+      content: "造成 {{attack}} 点伤害",
+      ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
+    };
+    expect(() => parseWorldContent(withSecondAffix(affix))).toThrow();
+    expect(() =>
+      parseWorldContent(
+        withSecondAffix({
+          ...affix,
+          key: "sawtooth",
+          name: "异名词缀",
+        }),
+      ),
+    ).toThrow(/词缀 key 重复: sawtooth/);
   });
 
   it("rejects an item name that shadows a global name", () => {
@@ -715,6 +905,32 @@ describe("world content validation", () => {
       actors: [first, { ...second, inventory: [...second.inventory, ...first.inventory] }, ...rest],
     };
     expect(() => parseWorldContent(world)).toThrow(/重复的道具 key/);
+  });
+
+  it("rejects a key reused across definition kinds", () => {
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor, index) =>
+        index === 0
+          ? {
+              ...actor,
+              inventory: [
+                ...actor.inventory,
+                {
+                  key: "ember-keeper",
+                  name: "撞键道具",
+                  description: "与角色共用 key。",
+                  kind: "valuable" as const,
+                  count: 1,
+                },
+              ],
+            }
+          : actor,
+      ),
+    };
+    expect(() => parseWorldContent(world)).toThrow(
+      /世界内容定义 key 重复: ember-keeper（角色 \/ 道具）/,
+    );
   });
 
   it("rejects an environment that names an actor", () => {
@@ -904,6 +1120,7 @@ describe("world content validation", () => {
 
   it("keeps declarative item affixes and rejects invalid static ops", () => {
     const strikeAffix = {
+      key: "sawtooth",
       name: "裂齿",
       content: "造成 {{attack}} 点伤害",
       ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
@@ -1142,6 +1359,22 @@ describe("world content validation", () => {
           ]),
         ),
       ).toThrow(/技艺 key 重复/);
+      expect(() =>
+        parseWorldContent(
+          withSkill([
+            skill,
+            { key: "other-hand", name: "探囊", description: "重名。", actions: ["give"] },
+          ]),
+        ),
+      ).toThrow(/技艺名字重复/);
+      expect(() =>
+        parseWorldContent(
+          withSkill([
+            { ...skill, key: "first-hand", name: "Ａ" },
+            { ...skill, key: "second-hand", name: "A", actions: ["give"] },
+          ]),
+        ),
+      ).toThrow(/技艺名字重复/);
 
       // 技艺只能带固有动作；武器授予的 strike 由道具借出，不能写进技艺。
       expect(() => parseWorldContent(withSkill([{ ...skill, actions: ["strike"] }]))).toThrow(
@@ -1281,6 +1514,7 @@ describe("world content validation", () => {
                         ...item.affixes,
                         use: [
                           {
+                            key: "witness",
                             name: "见证",
                             mode: "static" as const,
                             content: "使用",
@@ -1329,6 +1563,7 @@ describe("world content validation", () => {
     /** 横扫自己的词缀：与挥击各声明一套，互不借用。 */
     const CLEAVE_AFFIX = [
       {
+        key: "sweep",
         name: "横扫",
         content: "刀锋横过",
         ops: [{ kind: "damage" as const, amount: 2 }],

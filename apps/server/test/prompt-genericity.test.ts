@@ -52,7 +52,7 @@ const QUOTES_BLACKLIST = ["src/dev/prompt-audit.ts"];
 
 function storyTokens(): string[] {
   // 世界名同样不能出现在框架层提示词里。
-  const tokens = new Set<string>([BELL_MONASTERY_WORLD.worldName]);
+  const tokens = new Set<string>([BELL_MONASTERY_WORLD.name]);
   for (const stage of BELL_MONASTERY_WORLD.stages) {
     tokens.add(stage.name);
     for (const anchor of stage.anchors ?? []) {

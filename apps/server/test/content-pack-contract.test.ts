@@ -24,14 +24,14 @@ describe.each(packs)("content pack %s", (name, pack) => {
   ];
 
   it("is named <campaign>:<content key>", () => {
-    const [campaign, contentKey, ...rest] = name.split(":");
+    const [campaign, key, ...rest] = name.split(":");
     expect(rest).toHaveLength(0);
     expect(campaign).toBeTruthy();
-    expect(contentKey).toBe(world.contentKey);
+    expect(key).toBe(world.key);
   });
 
   it("versions content under its own content key", () => {
-    const prefix = `${world.contentKey}.v`;
+    const prefix = `${world.key}.v`;
     expect(world.contentVersion.startsWith(prefix)).toBe(true);
     expect(world.contentVersion.slice(prefix.length)).toMatch(/^\d+$/);
   });

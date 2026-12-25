@@ -40,7 +40,7 @@ const gameGraphWorldSchema = z
   .object({
     id: z.string(),
     name: z.string(),
-    contentKey: z.string(),
+    key: z.string(),
   })
   .meta({ id: "GameGraphWorld" }) satisfies z.ZodType<GameGraphWorld>;
 

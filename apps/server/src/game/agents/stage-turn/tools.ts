@@ -8,7 +8,7 @@ import { STAGE_TOOL_NAMES } from "./tool-names";
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
 import { parseStageSeq, type StageSeq } from "../../kernel/addressing";
-import { anchorKeyError } from "../../kernel/anchor-key";
+import { definitionKeyError } from "../../kernel/definition-key";
 import type { StageAction } from "../../kernel/types";
 
 /*
@@ -133,7 +133,7 @@ export function buildUpdateAnchorTool(availableAnchorKeys: readonly string[]): T
 /** 解析新增锚点；名称与描述的语义在 applyStagePlan 里统一校验。 */
 export function parseAddAnchor(args: Record<string, unknown>): StageAction {
   const key = typeof args.key === "string" ? args.key.trim() : "";
-  const keyError = anchorKeyError(key);
+  const keyError = definitionKeyError(key, "锚点 key");
   if (keyError !== undefined) {
     throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.addAnchor}：${keyError}`);
   }

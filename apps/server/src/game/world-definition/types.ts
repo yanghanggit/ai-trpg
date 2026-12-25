@@ -23,8 +23,8 @@ import type {
 export type World = {
   contentVersion: string;
   /** 稳定内容标识（剧本 slug）：知识库 collection 用它寻址，改展示名不会断链。 */
-  contentKey: string;
-  worldName: string;
+  key: string;
+  name: string;
   /** 世界的自我设定：本剧本里它是什么、负责什么、什么算收束。 */
   profile: string;
   campaignSetting: string;
@@ -89,7 +89,7 @@ export type StageAnchorDefinition = {
 };
 
 /**
- * 内容层的舞台开场简报：一行「标签：值」；写什么由内容决定，引擎不解释。
+ * 内容层的舞台开场简报：一行「标签：值」；key 与 label 在舞台内唯一。
  */
 export type StageOpeningBriefingEntryInput = {
   key: string;

@@ -27,7 +27,7 @@ import type { Executor } from "./rows";
 export type AppearanceInput =
   | {
       source: "seed";
-      contentKey: string;
+      worldKey: string;
       contentVersion: string;
       actorKey: string;
       form: string;

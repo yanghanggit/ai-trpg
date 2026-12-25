@@ -113,8 +113,8 @@ async function ensureGameKnowledge(
     return;
   }
   const provider = options.knowledgeProvider ?? sharedEmbeddingProvider();
-  const source = input.knowledgeSource ?? `game-create:${input.world.contentKey}`;
-  const { contentKey, contentVersion } = input.world;
+  const source = input.knowledgeSource ?? `game-create:${input.world.key}`;
+  const { key, contentVersion } = input.world;
   const syncOne = async (
     collection: string,
     knowledge: ContentPack["knowledge"],
@@ -132,23 +132,18 @@ async function ensureGameKnowledge(
     }
   };
   if (input.knowledge) {
-    await syncOne(
-      worldCollection(contentKey, contentVersion),
-      input.knowledge,
-      source,
-      "knowledge",
-    );
+    await syncOne(worldCollection(key, contentVersion), input.knowledge, source, "knowledge");
   }
   for (const [actorKey, knowledge] of personalEntries) {
     await syncOne(
-      personalCollection(contentKey, contentVersion, actorKey),
+      personalCollection(key, contentVersion, actorKey),
       knowledge,
       `${source}:${actorKey}`,
       "personal_knowledge",
     );
   }
   for (const [actorKey, examples] of speechEntries) {
-    const collection = speechCollection(contentKey, contentVersion, actorKey);
+    const collection = speechCollection(key, contentVersion, actorKey);
     const result = await ensureSpeechExamples(db, provider, collection, examples, {
       source: `${source}:${actorKey}`,
       docType: "speech_example",

@@ -24,7 +24,7 @@ export const KIND_LABEL: Record<MemoryTargetKind, string> = {
 
 export function memoryTargets(graph: GameGraph): MemoryTarget[] {
   return [
-    { kind: "world", id: graph.world.id, name: graph.world.name, key: graph.world.contentKey },
+    { kind: "world", id: graph.world.id, name: graph.world.name, key: graph.world.key },
     ...graph.stages.map((stage) => ({
       kind: "stage" as const,
       id: stage.id,

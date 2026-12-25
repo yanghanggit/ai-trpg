@@ -143,10 +143,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
     const pack = getContentPack("dark-fantasy:crow-grave");
     expect(
-      await countCollection(
-        handle.db,
-        worldCollection(pack.world.contentKey, pack.world.contentVersion),
-      ),
+      await countCollection(handle.db, worldCollection(pack.world.key, pack.world.contentVersion)),
     ).toBe(knowledgeFacts(pack.knowledge).length);
 
     // 客户端入口：观看者投影。
@@ -316,16 +313,13 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
     expect(created.statusCode).toBe(200);
     expect(
-      await countCollection(
-        handle.db,
-        worldCollection(pack.world.contentKey, pack.world.contentVersion),
-      ),
+      await countCollection(handle.db, worldCollection(pack.world.key, pack.world.contentVersion)),
     ).toBe(knowledgeFacts(pack.knowledge).length);
     for (const [actorKey, knowledge] of Object.entries(pack.personalKnowledge ?? {})) {
       expect(
         await countCollection(
           handle.db,
-          personalCollection(pack.world.contentKey, pack.world.contentVersion, actorKey),
+          personalCollection(pack.world.key, pack.world.contentVersion, actorKey),
         ),
       ).toBe(knowledgeFacts(knowledge).length);
     }

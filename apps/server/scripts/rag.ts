@@ -78,7 +78,7 @@ async function resolveSource(values: Record<string, string | boolean | undefined
     return {
       name,
       pack,
-      collection: worldCollection(pack.world.contentKey, pack.world.contentVersion),
+      collection: worldCollection(pack.world.key, pack.world.contentVersion),
       source: `seed:${name}`,
     } satisfies ContentSource;
   }
@@ -90,7 +90,7 @@ async function resolveSource(values: Record<string, string | boolean | undefined
     return {
       name: file.trim(),
       pack,
-      collection: worldCollection(pack.world.contentKey, pack.world.contentVersion),
+      collection: worldCollection(pack.world.key, pack.world.contentVersion),
       source: `file:${file.trim()}`,
     } satisfies ContentSource;
   }
@@ -118,7 +118,7 @@ function personalSources(source: ContentSource | undefined) {
     actorKey,
     knowledge,
     collection: personalCollection(
-      source.pack.world.contentKey,
+      source.pack.world.key,
       source.pack.world.contentVersion,
       actorKey,
     ),
@@ -132,11 +132,7 @@ function speechSources(source: ContentSource | undefined) {
   return Object.entries(source.pack.speechExamples ?? {}).map(([actorKey, examples]) => ({
     actorKey,
     examples,
-    collection: speechCollection(
-      source.pack.world.contentKey,
-      source.pack.world.contentVersion,
-      actorKey,
-    ),
+    collection: speechCollection(source.pack.world.key, source.pack.world.contentVersion, actorKey),
   }));
 }
 

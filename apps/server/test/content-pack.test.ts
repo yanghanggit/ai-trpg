@@ -25,11 +25,11 @@ describe("content pack", () => {
 
   it("parses a world + knowledge pack and keeps collection naming stable", () => {
     const parsed = parseContentPack(pack);
-    expect(parsed.world.worldName).toBe(TEST_WORLD.worldName);
+    expect(parsed.world.name).toBe(TEST_WORLD.name);
     // 世界内容不携带开场文本字段，开场信息只在 stage / actor 内容里。
     expect("initialNarration" in parsed.world).toBe(false);
     expect(parsed.knowledge.地理).toHaveLength(2);
-    expect(worldCollection(parsed.world.contentKey, parsed.world.contentVersion)).toBe(
+    expect(worldCollection(parsed.world.key, parsed.world.contentVersion)).toBe(
       "world:test-world:test-world.v1",
     );
   });
@@ -203,7 +203,7 @@ describe("content pack", () => {
       const path = join(dir, "pack.json");
       await writeFile(path, JSON.stringify(pack), "utf8");
       const parsed = await readContentPackFile(path);
-      expect(parsed.world.worldName).toBe(TEST_WORLD.worldName);
+      expect(parsed.world.name).toBe(TEST_WORLD.name);
       expect(parsed.knowledge.地理).toEqual(pack.knowledge.地理);
     } finally {
       await rm(dir, { recursive: true, force: true });
@@ -229,7 +229,7 @@ describe.skipIf(!testDatabaseUrl)("content pack knowledge ingestion", () => {
       world: TEST_WORLD,
       knowledge: { 地理: ["灰烬门廊位于中殿南侧。"] },
     });
-    const collection = worldCollection(pack.world.contentKey, pack.world.contentVersion);
+    const collection = worldCollection(pack.world.key, pack.world.contentVersion);
     const provider = new DeterministicEmbeddingProvider();
 
     await indexKnowledgeBase(handle.db, provider, collection, pack.knowledge, {

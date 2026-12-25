@@ -35,7 +35,7 @@ function graph(
 ): GameGraph {
   return {
     game: { id: "g", slug: "s", name: "n", status: "active", clock: 5, version: 9 },
-    world: { id: "w", name: "世界", contentKey: "k" },
+    world: { id: "w", name: "世界", key: "k" },
     passages: [],
     stages: [
       { id: "cellar", name: "地窖" },

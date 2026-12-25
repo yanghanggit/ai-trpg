@@ -16,7 +16,7 @@ import {
  * 框架只认这个形状，不认具体剧本；`seeds/` 是内置内容包的一个 provider，
  * 外部 JSON 与脚本注入走同一个契约。`world` 决定世界与初始状态，
  * `knowledge` / `personalKnowledge` 决定知识库，`speechExamples` 是独立的语言风格样本；
- * 它们都用 `contentKey` + `contentVersion` 绑在一起。
+ * 它们都用 `world.key` + `contentVersion` 绑在一起。
  */
 export type ContentPack = {
   world: World;

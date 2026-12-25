@@ -39,8 +39,8 @@ if (!KEEPER || !MONK || !SCRIBE) {
  */
 const CLEAVE_WORLD: World = {
   ...TEST_WORLD,
-  contentKey: "test-world-cleave",
-  worldName: "灰烬测试局（横扫）",
+  key: "test-world-cleave",
+  name: "灰烬测试局（横扫）",
   signatureNames: [
     ...(TEST_WORLD.signatureNames ?? []),
     { observer: "ember-keeper", subject: "lamp-bearer", name: "执灯人" },
@@ -59,6 +59,7 @@ const CLEAVE_WORLD: World = {
                 ...item.affixes,
                 cleave: [
                   {
+                    key: "sweep",
                     name: "横扫",
                     content: "刀锋横过，造成 {{attack}} 点伤害",
                     ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
@@ -178,8 +179,8 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
   it("hands every target to the reasoning phase, each with its own static result", async () => {
     const world: World = {
       ...CLEAVE_WORLD,
-      contentKey: "test-world-cleave-agent",
-      worldName: "灰烬测试局（横扫推理词缀）",
+      key: "test-world-cleave-agent",
+      name: "灰烬测试局（横扫推理词缀）",
       actors: CLEAVE_WORLD.actors.map((actor) =>
         actor.key === "ember-keeper"
           ? {
@@ -193,6 +194,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
                         cleave: [
                           ...(item.affixes?.cleave ?? []),
                           {
+                            key: "knee-sweep",
                             name: "扫断膝盖",
                             mode: "agent" as const,
                             content: "被扫中的人只要腿上有伤，这一下就站不稳。",
@@ -372,6 +374,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
                         cleave: [
                           ...(item.affixes?.cleave ?? []),
                           {
+                            key: "side-step",
                             name: "错步",
                             mode: "static" as const,
                             content: "从暗处错步切入，额外造成 {{item.damage}} 点伤害。",

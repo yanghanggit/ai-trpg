@@ -182,6 +182,7 @@ export type AffixOp =
   | { kind: "witness"; template: WitnessTemplate; visibility?: "stage" | "target" };
 
 export type Affix = {
+  key: string;
   name: string;
   /** static：渲染模板；agent：规则原文。 */
   content: string;
@@ -745,7 +746,7 @@ export type WorldState = {
   seq: number;
   name: string;
   profile: string;
-  contentKey: string;
+  key: string;
   campaignSetting: string;
   globalRules: string;
   /** 开局时定档的世界职能宪法：每个职能一份完整 system prompt，运行时直接用。 */

@@ -46,8 +46,8 @@ ${profile}`;
 
 export const TEST_WORLD: World = {
   contentVersion: "test-world.v1",
-  contentKey: "test-world",
-  worldName: "灰烬测试局",
+  key: "test-world",
+  name: "灰烬测试局",
   profile: "一个封闭的测试世界：故事在门廊与中殿之间展开，没有别的出口。",
   campaignSetting: TEST_CAMPAIGN_SETTING,
   globalRules: TEST_GLOBAL_RULES,
@@ -154,6 +154,7 @@ export const TEST_WORLD: World = {
           affixes: {
             strike: [
               {
+                key: "sawtooth",
                 name: "裂齿",
                 content: "崩口撕开皮肉，造成 {{attack}} 点伤害",
                 ops: [{ kind: "damage", amount: { ref: "attack" } }],
@@ -161,6 +162,7 @@ export const TEST_WORLD: World = {
             ],
             use: [
               {
+                key: "blade-thrust",
                 name: "短刃刺击",
                 content: "刃尖捅进去，造成 {{attack}} 点伤害",
                 ops: [{ kind: "damage", amount: { ref: "attack" } }],

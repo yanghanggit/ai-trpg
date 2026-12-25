@@ -11,10 +11,10 @@ export function collectWorldNameEntries(world: World): NameEntry[] {
   entries.push(
     entry({
       kind: "world",
-      name: world.worldName,
+      name: world.name,
       scope: "global",
-      definitionKey: `world:${world.contentKey}`,
-      path: ["worldName"],
+      definitionKey: `world:${world.key}`,
+      path: ["name"],
     }),
   );
 

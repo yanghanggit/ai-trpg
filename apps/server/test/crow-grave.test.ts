@@ -22,7 +22,7 @@ function actor(key: string) {
 
 describe("crow-grave seed world", () => {
   it("keeps three actors in the graveyard and exactly one protagonist", () => {
-    expect(world.worldName).toBe("鸦葬岗的故事");
+    expect(world.name).toBe("鸦葬岗的故事");
     expect(world.stages.map((item) => item.name)).toEqual(["鸦葬岗", "守夜塔", "封尸窖"]);
     expect(world.actors.map((item) => item.name)).toEqual(["收尸人卡尔", "鸦猎薇拉", "拾骨人伊莱"]);
     expect(world.actors.every((item) => item.stageKey === "graveyard")).toBe(true);
@@ -42,9 +42,9 @@ describe("crow-grave seed world", () => {
   it("keeps the story, props and locations free of the old motif", () => {
     // 只检查剧本层的故事内容；战役设定、全局规则与共享职能 agent 不属于这个剧本。
     const story = {
-      contentKey: world.contentKey,
+      key: world.key,
       contentVersion: world.contentVersion,
-      worldName: world.worldName,
+      name: world.name,
       profile: world.profile,
       stages: world.stages,
       passages: world.passages,
@@ -90,7 +90,15 @@ describe("crow-grave seed world", () => {
     expect(karl.inventory.find((item) => item.name === "塔门钥匙")).toMatchObject({
       key: "tower-key",
       kind: "valuable",
-      affixes: { fit: [{ name: "开锁", mode: "static" }] },
+      affixes: {
+        fit: [
+          {
+            key: "unlock",
+            name: "开锁",
+            mode: "static",
+          },
+        ],
+      },
     });
     expect(karl.inventory.find((item) => item.name === "塔门钥匙")?.kind).not.toBe("material");
     expect(world.visitedStages).toEqual(
@@ -106,7 +114,15 @@ describe("crow-grave seed world", () => {
     expect(pin).toMatchObject({
       key: "cellar-pin",
       kind: "valuable",
-      affixes: { fit: [{ name: "插进凹槽", mode: "static" }] },
+      affixes: {
+        fit: [
+          {
+            key: "fit-slot",
+            name: "插进凹槽",
+            mode: "static",
+          },
+        ],
+      },
     });
     expect(stage("graveyard").anchors?.map((anchor) => anchor.name)).toEqual(
       expect.arrayContaining(["塔门", "锁石", "尸车", "新坟"]),
@@ -135,8 +151,16 @@ describe("crow-grave seed world", () => {
       kind: "valuable",
       affixes: {
         use: [
-          { name: "吹响", mode: "static" },
-          { name: "旧日的哨声", mode: "agent" },
+          {
+            key: "blow",
+            name: "吹响",
+            mode: "static",
+          },
+          {
+            key: "old-whistle",
+            name: "旧日的哨声",
+            mode: "agent",
+          },
         ],
       },
     });
@@ -164,6 +188,7 @@ describe("crow-grave seed world", () => {
     expect(crowBeak?.affixes?.strike).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
+          key: "side-step",
           name: "错步",
           mode: "static",
           ops: [{ kind: "damage", when: "ambush", amount: { ref: "item.damage" } }],

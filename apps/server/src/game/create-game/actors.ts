@@ -73,7 +73,7 @@ export async function createActors(
       text: resolveAppearance(actor.signature),
       input: {
         source: "seed",
-        contentKey: world.contentKey,
+        worldKey: world.key,
         contentVersion: world.contentVersion,
         actorKey: actor.key,
         form: actor.signature.form,
@@ -133,7 +133,7 @@ export async function createActors(
     const prompt = buildActorSystemPrompt(
       {
         id: worldId,
-        name: world.worldName,
+        name: world.name,
         campaignSetting: world.campaignSetting,
         globalRules: world.globalRules,
       },

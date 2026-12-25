@@ -20,6 +20,7 @@ import {
   isStackableKind,
   WITNESS_REFS,
 } from "../kernel/types";
+import { definitionKeySchema } from "./key-schema";
 
 /**
  * 道具定义的内容校验：只查这件道具自己的字段是否自洽。
@@ -82,6 +83,7 @@ const affixModeSchema = z.enum(["static", "agent"]);
 
 const affixDefinitionSchema = z
   .object({
+    key: definitionKeySchema("词缀 key"),
     name: z.string().min(1),
     content: z.string().min(1),
     mode: affixModeSchema.optional(),
@@ -125,7 +127,7 @@ const affixTriggersSchema = z
 
 export const itemSchema = z
   .object({
-    key: z.string().min(1),
+    key: definitionKeySchema("道具 key"),
     name: z.string().min(1),
     description: z.string().min(1),
     kind: itemKindSchema,

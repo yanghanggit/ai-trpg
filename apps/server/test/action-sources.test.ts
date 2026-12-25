@@ -86,7 +86,15 @@ describe("action sources", () => {
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
       maxTargets: 3,
       affixes: {
-        use: [{ name: "吹响", content: "哨声在灰里传得很远。", mode: "static" as const, ops: [] }],
+        use: [
+          {
+            key: "blow",
+            name: "吹响",
+            content: "哨声在灰里传得很远。",
+            mode: "static" as const,
+            ops: [],
+          },
+        ],
       },
     });
     expect(actionMaxTargets({ equipment: {}, items: [whistle] }, "use")).toBe(3);
@@ -111,6 +119,7 @@ describe("action sources", () => {
 
   // 双用途武器：既借 strike 又借 use。
   const useAffix = {
+    key: "unlock",
     name: "开锁",
     content: "钥匙插进锁孔",
     ops: [
@@ -148,6 +157,7 @@ describe("action sources", () => {
     expect(carriedActionsForKind("weapon")).toEqual(["strike", "cleave"]);
 
     const fitAffix = {
+      key: "unlock",
       name: "开锁",
       content: "钥匙插进锁孔",
       ops: [

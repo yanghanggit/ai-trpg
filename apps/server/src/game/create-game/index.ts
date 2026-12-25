@@ -31,7 +31,7 @@ export async function createGame(
 ): Promise<GameState> {
   const world = parseWorldContent(input.world);
   const gameId = randomUUID();
-  const gameName = input.name?.trim() || world.worldName;
+  const gameName = input.name?.trim() || world.name;
   const slug = resolveSlug(input, gameId, gameName);
 
   // 建局时收集最终 system prompt，事务提交后导出为人类可读的 md。
@@ -94,7 +94,7 @@ export async function createGame(
 
   await dumpSystemPrompts({
     game: { user: input.username, slug },
-    world: { name: world.worldName, contentVersion: world.contentVersion },
+    world: { name: world.name, contentVersion: world.contentVersion },
     worldPrompt,
     functionPromptDumps: buildFunctionPromptDumps(world),
     stagePrompts,

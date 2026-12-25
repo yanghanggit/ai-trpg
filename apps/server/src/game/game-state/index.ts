@@ -326,7 +326,7 @@ function assembleState(rows: StateRows): GameStateSlice {
       id: rows.world.id,
       seq: rows.world.seq,
       name: rows.world.name,
-      contentKey: rows.world.contentKey,
+      key: rows.world.key,
       profile: rows.world.profile,
       campaignSetting: rows.world.campaignSetting,
       globalRules: rows.world.globalRules,

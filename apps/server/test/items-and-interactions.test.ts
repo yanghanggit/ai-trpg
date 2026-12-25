@@ -285,6 +285,7 @@ const ITEM_WORLD = {
                 affixes: {
                   strike: [
                     {
+                      key: "test-slash",
                       name: "测试劈砍",
                       content: "造成 {{attack}} 点伤害",
                       ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
@@ -318,7 +319,18 @@ const SECOND_BLADE = {
   count: 1,
   stats: { damage: 3, block: 0 },
   actions: ["strike"] as const,
-  affixes: TEST_BLADE.affixes,
+  affixes: {
+    strike: (TEST_BLADE.affixes?.strike ?? []).map((affix) => ({
+      ...affix,
+      key: "sawtooth-copy",
+      name: "副刃裂齿",
+    })),
+    use: (TEST_BLADE.affixes?.use ?? []).map((affix) => ({
+      ...affix,
+      key: "blade-thrust-copy",
+      name: "副刃刺击",
+    })),
+  },
 };
 
 /** 只改一个角色的敏捷：行动顺位拿它排序。 */
@@ -443,6 +455,7 @@ const AFFIX_WORLD = {
                     strike: [
                       ...(item.affixes?.strike ?? []),
                       {
+                        key: "pitch-seep",
                         name: "松脂渗毛",
                         mode: "agent" as const,
                         content:
@@ -527,6 +540,7 @@ const SEALED_WORLD: World = {
           affixes: {
             use: [
               {
+                key: "unlock",
                 name: "开锁",
                 mode: "static" as const,
                 content: "钥匙插进锁孔",
@@ -1550,6 +1564,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
                         strike: [
                           ...(item.affixes?.strike ?? []),
                           {
+                            key: "extra-tear",
                             name: "额外撕裂",
                             content: "造成 2 点伤害",
                             ops: [{ kind: "damage" as const, amount: 2 }],
@@ -1599,6 +1614,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
                       affixes: {
                         strike: [
                           {
+                            key: "blunt-hit",
                             name: "钝击",
                             content: "造成 0 点伤害",
                             ops: [{ kind: "damage" as const, amount: 0 }],

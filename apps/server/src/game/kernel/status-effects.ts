@@ -26,7 +26,7 @@ import {
  * 它是外观的一个分量，不是规则——不写数值、不写时长。
  */
 export type StatusEffect = {
-  /** 角色内唯一 key：去重靠它，将来的移除也靠它；改 `name` 不影响它。 */
+  /** 全局定义空间内唯一的 key；去重靠它，改 `name` 不影响它。 */
   key: string;
   name: string;
   /** 给模型读的表现与规则文本；v1 不解析。 */

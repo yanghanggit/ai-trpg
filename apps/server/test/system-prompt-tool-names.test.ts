@@ -24,12 +24,12 @@ const NON_TOOL_SNAKE_CASE = new Set(["max_hp"]);
 
 function systemPrompts(world: World): { name: string; prompt: string }[] {
   const campaign = {
-    name: world.worldName,
+    name: world.name,
     campaignSetting: world.campaignSetting,
     globalRules: world.globalRules,
   };
   return [
-    { name: `world:${world.worldName}`, prompt: buildWorldSystemPrompt(world) },
+    { name: `world:${world.name}`, prompt: buildWorldSystemPrompt(world) },
     ...world.stages.map((stage) => ({
       name: `stage:${stage.name}`,
       prompt: buildStageSystemPrompt(campaign, stage),

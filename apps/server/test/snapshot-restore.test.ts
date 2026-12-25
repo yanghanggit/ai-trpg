@@ -121,7 +121,7 @@ function project(state: GameState) {
     world: {
       seq: state.world.seq,
       name: state.world.name,
-      contentKey: state.world.contentKey,
+      key: state.world.key,
       profile: state.world.profile,
       campaignSetting: state.world.campaignSetting,
       globalRules: state.world.globalRules,

@@ -468,7 +468,7 @@ export async function settlePlan(
     if (firstDialogue !== undefined) {
       const actionTags = (firstDialogue.action as { tags?: readonly string[] }).tags;
       const example = await selectSpeechExample(tx, {
-        collection: speechCollection(world.contentKey, game.contentVersion, actorRow.actor.key),
+        collection: speechCollection(world.key, game.contentVersion, actorRow.actor.key),
         actionKind: firstDialogue.kind as CommunicationKind,
         messages: memory.messages,
         ...(actionTags === undefined ? {} : { tags: actionTags }),

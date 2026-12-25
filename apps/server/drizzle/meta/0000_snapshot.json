@@ -3523,8 +3523,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "content_key": {
-          "name": "content_key",
+        "key": {
+          "name": "key",
           "type": "text",
           "primaryKey": false,
           "notNull": true

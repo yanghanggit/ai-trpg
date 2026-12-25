@@ -188,6 +188,7 @@ describe("use candidates", () => {
       return {
         use: [
           {
+            key: "deal-damage",
             name: "造成伤害",
             content: "造成 {{attack}} 点伤害",
             ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
@@ -199,6 +200,7 @@ describe("use candidates", () => {
       return {
         use: [
           {
+            key: "use-affix",
             name: "使用",
             content: "使用道具",
             ops: [
@@ -534,6 +536,7 @@ describe("read-only descriptions", () => {
           affixes: {
             strike: [
               {
+                key: "sawtooth",
                 name: "裂齿",
                 content: "造成 {{attack}} 点伤害",
                 ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],

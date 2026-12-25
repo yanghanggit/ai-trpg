@@ -355,7 +355,7 @@ CREATE TABLE "worlds" (
 	"seq" integer DEFAULT 0 NOT NULL,
 	"game_id" uuid NOT NULL,
 	"name" text NOT NULL,
-	"content_key" text NOT NULL,
+	"key" text NOT NULL,
 	"profile" text NOT NULL,
 	"campaign_setting" text NOT NULL,
 	"global_rules" text NOT NULL,

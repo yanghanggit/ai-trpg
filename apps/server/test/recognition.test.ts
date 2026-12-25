@@ -729,7 +729,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
         text: "一个蒙面人，斗篷把身形盖得严严实实。",
         input: {
           source: "seed",
-          contentKey: "test",
+          worldKey: "test",
           contentVersion: "test",
           actorKey: "odric",
           form: formatForm("人类", "蒙着面，只露出眼睛"),

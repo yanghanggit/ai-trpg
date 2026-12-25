@@ -56,19 +56,19 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
     await handle.pool.end();
   });
 
-  const createWorld = (contentKey: string) =>
+  const createWorld = (key: string) =>
     parseWorldContent({
       ...TEST_WORLD,
-      contentKey,
-      contentVersion: `${contentKey}.v1`,
+      key,
+      contentVersion: `${key}.v1`,
     });
 
   it("对话动作按动作过滤轮转注入，所有 actor 同形且不写控制来源", async () => {
-    const contentKey = `speech-${Date.now()}`;
+    const key = `speech-${Date.now()}`;
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "口语例句注入测试局",
-      world: createWorld(contentKey),
+      world: createWorld(key),
     });
     const state = await getGameState(handle.db, created.game.slug);
     const keeperId = actorIdOf(state, "ember-keeper");
@@ -79,16 +79,8 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
       );
     const monkId = actorIdOf(state, "lantern-monk");
     const provider = new DeterministicEmbeddingProvider();
-    const keeperCollection = speechCollection(
-      contentKey,
-      created.game.contentVersion,
-      "ember-keeper",
-    );
-    const monkCollection = speechCollection(
-      contentKey,
-      created.game.contentVersion,
-      "lantern-monk",
-    );
+    const keeperCollection = speechCollection(key, created.game.contentVersion, "ember-keeper");
+    const monkCollection = speechCollection(key, created.game.contentVersion, "lantern-monk");
     await indexSpeechExamples(handle.db, provider, keeperCollection, [
       { text: "只用于宣告的例句。", actions: ["announce"], tags: ["宣告", "正式"] },
       { text: "用于说话的例句。", actions: ["say"], tags: ["寒暄"] },
@@ -209,16 +201,16 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
   });
 
   it("动作标签按归一化精确交集选句，未命中与空标签回落轮转", async () => {
-    const contentKey = `speech-tags-${Date.now()}`;
+    const key = `speech-tags-${Date.now()}`;
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "动作标签选句测试局",
-      world: createWorld(contentKey),
+      world: createWorld(key),
     });
     const state = await getGameState(handle.db, created.game.slug);
     const keeperId = actorIdOf(state, "ember-keeper");
     const provider = new DeterministicEmbeddingProvider();
-    const collection = speechCollection(contentKey, created.game.contentVersion, "ember-keeper");
+    const collection = speechCollection(key, created.game.contentVersion, "ember-keeper");
     await indexSpeechExamples(handle.db, provider, collection, [
       { text: "盘问甲。", actions: ["announce"], tags: ["盘问"] },
       { text: "盘问乙。", actions: ["announce"], tags: ["盘问", "戒备"] },
@@ -276,11 +268,11 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
   });
 
   it("例句库独立于个人知识库，空库不报错也不写记忆", async () => {
-    const contentKey = `speech-empty-${Date.now()}`;
+    const key = `speech-empty-${Date.now()}`;
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "空例句库测试局",
-      world: createWorld(contentKey),
+      world: createWorld(key),
     });
     const state = await getGameState(handle.db, created.game.slug);
     const keeperId = actorIdOf(state, "ember-keeper");

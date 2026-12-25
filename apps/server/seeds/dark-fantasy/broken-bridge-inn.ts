@@ -23,8 +23,8 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  */
 export const BROKEN_BRIDGE_INN: Script = {
   contentVersion: "broken-bridge-inn.v13",
-  contentKey: "broken-bridge-inn",
-  worldName: "断桥客栈的故事",
+  key: "broken-bridge-inn",
+  name: "断桥客栈的故事",
   functionPrompts: renderFunctionPrompts({
     campaignSetting: DARK_FANTASY_SETTING,
     globalRules: GLOBAL_RULES,
@@ -336,6 +336,7 @@ export const BROKEN_BRIDGE_INN: Script = {
           affixes: {
             strike: [
               {
+                key: "slash",
                 name: "劈砍",
                 content: "短刀贴着肋下斜挑，造成 {{attack}} 点伤害",
                 ops: [{ kind: "damage", amount: { ref: "attack" } }],

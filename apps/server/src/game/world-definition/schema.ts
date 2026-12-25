@@ -2,13 +2,13 @@ import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import { z } from "zod";
 import { INNATE_ACTION_KINDS } from "../actions";
 import { isValidForm } from "../agents/appearance/form";
-import { anchorKeyError } from "../kernel/anchor-key";
 import { anchorTextError } from "../kernel/anchor-text";
 import { MAX_STAGE_ANCHORS } from "../kernel/limits";
 import { MAX_STATUS_EFFECT_APPEARANCE } from "../kernel/status-effects";
 import type { StageActionKind, WorldActionKind, WorldFunction } from "../kernel/types";
 import { FUNCTION_PROMPT_VARIANTS, WORLD_FUNCTION_TYPES } from "../kernel/types";
 import { equipmentSchema, itemSchema } from "./item-schema";
+import { definitionKeySchema } from "./key-schema";
 
 /**
  * 世界内容的 zod 形状：舞台、角色、连接与世界本身。
@@ -61,22 +61,9 @@ function anchorTextSchema(what: string) {
     });
 }
 
-/** 锚点 key 与运行时共用同一条小写 slug 规则。 */
-function anchorKeySchema(what: string) {
-  return z
-    .string()
-    .trim()
-    .superRefine((value, ctx) => {
-      const error = anchorKeyError(value, what);
-      if (error !== undefined) {
-        ctx.addIssue({ code: "custom", message: error });
-      }
-    });
-}
-
 const stageAnchorSchema = z
   .object({
-    key: anchorKeySchema("锚点 key"),
+    key: definitionKeySchema("锚点 key"),
     name: anchorTextSchema("锚点 name"),
     description: anchorTextSchema("锚点 description").optional(),
     items: z.array(itemSchema).optional(),
@@ -89,7 +76,7 @@ const stageAnchorSchema = z
  */
 const statusEffectSchema = z
   .object({
-    key: z.string().trim().min(1),
+    key: definitionKeySchema("状态效果 key"),
     name: z.string().trim().min(1),
     content: z.string().trim().min(1),
     duration: z.number().int().min(-1).optional(),
@@ -143,7 +130,7 @@ const gameplayRulesSchema = z
 /** 舞台开场简报：一行「标签：值」；效果定义也写在值里。 */
 const stageOpeningBriefingEntrySchema = z
   .object({
-    key: z.string().trim().min(1),
+    key: definitionKeySchema("舞台开场简报 key"),
     label: z.string().trim().min(1),
     value: z.string().trim().min(1),
   })
@@ -151,7 +138,7 @@ const stageOpeningBriefingEntrySchema = z
 
 const stageSchema = z
   .object({
-    key: z.string().min(1),
+    key: definitionKeySchema("舞台 key"),
     name: z.string().min(1),
     profile: z.string(),
     environment: z.string(),
@@ -170,7 +157,7 @@ const stageSchema = z
  */
 const skillSchema = z
   .object({
-    key: z.string().trim().min(1),
+    key: definitionKeySchema("技艺 key"),
     name: z.string().trim().min(1),
     description: z.string().trim().min(1),
     actions: z.array(actionKindSchema).min(1),
@@ -178,7 +165,7 @@ const skillSchema = z
   .strict();
 
 const actorSchema = z.object({
-  key: z.string().min(1),
+  key: definitionKeySchema("角色 key"),
   stageKey: z.string().min(1),
   name: z.string().min(1),
   profile: z.string(),
@@ -209,8 +196,8 @@ const actorSchema = z.object({
 
 export const worldSchema = z.object({
   contentVersion: z.string().min(1),
-  contentKey: z.string().min(1),
-  worldName: z.string().min(1),
+  key: definitionKeySchema("世界 key"),
+  name: z.string().min(1),
   profile: z.string().min(1),
   campaignSetting: z.string(),
   globalRules: z.string(),

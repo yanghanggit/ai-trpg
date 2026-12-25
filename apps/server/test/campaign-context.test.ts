@@ -26,7 +26,7 @@ import { TEST_WORLD } from "./test-world";
  */
 
 const WORLD = {
-  name: TEST_WORLD.worldName,
+  name: TEST_WORLD.name,
   campaignSetting: TEST_WORLD.campaignSetting,
   globalRules: TEST_WORLD.globalRules,
   functionPrompts: TEST_WORLD.functionPrompts,
@@ -82,7 +82,13 @@ describe("runtime agents carry the campaign setting", () => {
       itemDescription: "刃口缺了两处，血槽里嵌着旧锈。",
       itemStats: STATS,
       trigger: "strike",
-      affixes: [{ name: "嗜血", content: "见到血时伤害提高。" }],
+      affixes: [
+        {
+          key: "bloodthirst",
+          name: "嗜血",
+          content: "见到血时伤害提高。",
+        },
+      ],
       defaultFeedback: "裂齿短刃劈开了石阶上的灰。",
       terminalToolName: "submit_affix",
       stageName: "灰烬门廊",
@@ -115,7 +121,7 @@ describe("runtime agents carry the campaign setting", () => {
     expect(
       buildWorldSystemPrompt({
         ...WORLD,
-        worldName: TEST_WORLD.worldName,
+        name: TEST_WORLD.name,
         profile: TEST_WORLD.profile,
         globalRules: TEST_WORLD.globalRules,
       }),

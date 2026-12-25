@@ -133,11 +133,11 @@ ${world.globalRules}`;
 }
 
 export function buildWorldSystemPrompt(
-  world: Pick<World, "worldName" | "profile" | "campaignSetting" | "globalRules">,
+  world: Pick<World, "name" | "profile" | "campaignSetting" | "globalRules">,
 ): string {
-  return `# ${world.worldName}
+  return `# ${world.name}
 
-你扮演世界: ${world.worldName}
+你扮演世界: ${world.name}
 
 ## 战役设定
 

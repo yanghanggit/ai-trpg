@@ -25,7 +25,7 @@ describe("dark fantasy seed world", () => {
       "铁闸门",
       "山道",
     ]);
-    expect(BELL_MONASTERY_WORLD.worldName).toBe("枯钟修道院的故事");
+    expect(BELL_MONASTERY_WORLD.name).toBe("枯钟修道院的故事");
     // 开局完全由棺材的 environment 与角色自己的记忆表达，没有单独的开场文本。
     expect(BELL_MONASTERY_WORLD.actors.filter((actor) => actor.isDefaultPlayerActor)).toHaveLength(
       1,
@@ -64,11 +64,13 @@ describe("dark fantasy seed world", () => {
       affixes: {
         strike: [
           {
+            key: "torch-bash",
             name: "火头砸击",
             content: "火头砸下去，造成 {{attack}} 点伤害",
             ops: [{ kind: "damage", amount: { ref: "attack" } }],
           },
           {
+            key: "pitch-seep",
             name: "松脂渗毛",
             mode: "agent",
             content: "火焰顺着毛根渗进去：对多毛类生物额外造成武器伤害的一百倍，毛越厚烧得越透",
@@ -98,7 +100,14 @@ describe("dark fantasy seed world", () => {
     expect(keeper?.inventory.find((item) => item.name === "闸门钥匙")).toMatchObject({
       key: "gate-key",
       kind: "valuable",
-      affixes: { fit: [{ name: "开锁" }] },
+      affixes: {
+        fit: [
+          {
+            key: "unlock",
+            name: "开锁",
+          },
+        ],
+      },
     });
     expect(keeper?.signature.form.startsWith("人类:")).toBe(true);
     expect(keeper?.hp).toBe(14);
@@ -110,7 +119,14 @@ describe("dark fantasy seed world", () => {
     expect(king?.inventory.find((item) => item.name === "旧钟的钟舌")).toMatchObject({
       key: "rat-king-clapper",
       kind: "valuable",
-      affixes: { fit: [{ name: "归位" }] },
+      affixes: {
+        fit: [
+          {
+            key: "clapper-seat",
+            name: "归位",
+          },
+        ],
+      },
     });
     expect(king?.signature.form.startsWith("鼠:")).toBe(true);
     expect(king?.hp).toBeGreaterThan(keeper?.hp ?? 0);
@@ -354,7 +370,7 @@ describe("dark fantasy seed world", () => {
 
   it("keeps names plain and makes actor / stage names globally unique", () => {
     const names = [
-      BELL_MONASTERY_WORLD.worldName,
+      BELL_MONASTERY_WORLD.name,
       ...BELL_MONASTERY_WORLD.stages.flatMap((stage) => [
         stage.name,
         ...(stage.anchors ?? []).flatMap((anchor) => (anchor.items ?? []).map((item) => item.name)),

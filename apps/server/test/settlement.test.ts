@@ -33,6 +33,7 @@ function item(affixes: ItemSnapshot["affixes"]): ItemSnapshot {
 const STRIKE = item({
   strike: [
     {
+      key: "edge",
       name: "锋",
       content: "造成 {{attack}} 点伤害",
       ops: [{ kind: "damage", amount: { ref: "attack" } }],
@@ -133,6 +134,7 @@ describe("settle", () => {
     const ambushAffix = item({
       strike: [
         {
+          key: "ambush",
           name: "伏",
           content: "自暗处",
           ops: [{ kind: "damage", amount: 5, when: "ambush" }],

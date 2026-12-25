@@ -37,7 +37,7 @@ export type GameGraphGame = {
 export type GameGraphWorld = {
   id: string;
   name: string;
-  contentKey: string;
+  key: string;
 };
 
 /** 舞台上的可交互锚点；挂在上面的道具跟在 `items` 里。 */
@@ -134,7 +134,7 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
     world: {
       id: state.world.id,
       name: state.world.name,
-      contentKey: state.world.contentKey,
+      key: state.world.key,
     },
     stages: state.world.stages.map((stage) => ({
       id: stage.id,

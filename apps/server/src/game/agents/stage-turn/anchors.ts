@@ -1,8 +1,9 @@
 import { GameError } from "../../errors";
-import { anchorKeyError } from "../../kernel/anchor-key";
 import { anchorTextError } from "../../kernel/anchor-text";
+import { definitionKeyError } from "../../kernel/definition-key";
 import { MAX_STAGE_ANCHORS } from "../../kernel/limits";
 import type { StageAction } from "../../kernel/types";
+import { normalizeEntityName } from "../../name-integrity";
 
 export type StoredAnchor = {
   id: string;
@@ -83,7 +84,7 @@ export function computeAnchorChange(
       throw new GameError("invalid_action", `锚点最多 ${MAX_STAGE_ANCHORS} 个。`);
     }
     const key = action.key.trim();
-    const keyError = anchorKeyError(key);
+    const keyError = definitionKeyError(key, "锚点 key");
     if (keyError !== undefined) {
       throw new GameError("invalid_action", keyError);
     }
@@ -91,7 +92,8 @@ export function computeAnchorChange(
       throw new GameError("invalid_action", `锚点 key 重复：${key}。`);
     }
     const name = anchorText(action.name, guard, "锚点 name");
-    if (anchors.some((anchor) => anchor.name === name)) {
+    const normalizedName = normalizeEntityName(name);
+    if (anchors.some((anchor) => normalizeEntityName(anchor.name) === normalizedName)) {
       throw new GameError("invalid_action", `锚点 name 重复：${name}。`);
     }
     const description =
@@ -126,7 +128,13 @@ export function computeAnchorChange(
   }
 
   const name = anchorText(action.name, guard, "锚点 name");
-  if (anchors.some((anchor, currentIndex) => currentIndex !== index && anchor.name === name)) {
+  const normalizedName = normalizeEntityName(name);
+  if (
+    anchors.some(
+      (anchor, currentIndex) =>
+        currentIndex !== index && normalizeEntityName(anchor.name) === normalizedName,
+    )
+  ) {
     throw new GameError("invalid_action", `锚点 name 重复：${name}。`);
   }
   const description =

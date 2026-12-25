@@ -10,7 +10,7 @@ import { TEST_WORLD } from "./test-world";
 function worldWith(extra: Record<string, string>): WorldState {
   return {
     ...TEST_WORLD,
-    name: TEST_WORLD.worldName,
+    name: TEST_WORLD.name,
     functionPrompts: { ...TEST_WORLD.functionPrompts, ...extra },
   } as unknown as WorldState;
 }

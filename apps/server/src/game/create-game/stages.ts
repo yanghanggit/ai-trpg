@@ -42,7 +42,7 @@ export async function createStages(
     await insertStage(tx, worldId, stage, stageId, stageSeq, anchors, ordinal);
     const prompt = buildStageSystemPrompt(
       {
-        name: world.worldName,
+        name: world.name,
         campaignSetting: world.campaignSetting,
         globalRules: world.globalRules,
       },

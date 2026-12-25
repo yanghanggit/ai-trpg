@@ -179,7 +179,7 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
 
     expect(result.targetType).toBe("world");
     // world 的记忆名是剧本名，不是局名。
-    expect(result.targetName).toBe(TEST_WORLD.worldName);
+    expect(result.targetName).toBe(TEST_WORLD.name);
     expect(service.request?.label).toContain("probe:world:");
     expect(service.request?.inputMessage).toContain("这局现在有几处舞台？");
     // 世界只带自己的宪法与记忆：舞台的在场、道具与观察都不注入。

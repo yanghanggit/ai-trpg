@@ -154,7 +154,7 @@ export const worlds = pgTable(
       .references(() => games.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     /** 剧本稳定标识；知识库 collection 用它寻址，不随展示名变化。 */
-    contentKey: text("content_key").notNull(),
+    key: text("key").notNull(),
     profile: text("profile").notNull(),
     campaignSetting: text("campaign_setting").notNull(),
     globalRules: text("global_rules").notNull(),

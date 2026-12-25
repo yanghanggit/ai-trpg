@@ -40,11 +40,11 @@ class CountingEmbeddingProvider implements EmbeddingProvider {
   }
 }
 
-function worldWithKey(contentKey: string) {
+function worldWithKey(key: string) {
   return parseWorldContent({
     ...TEST_WORLD,
-    contentKey,
-    contentVersion: `${contentKey}.v1`,
+    key,
+    contentVersion: `${key}.v1`,
   });
 }
 
@@ -63,17 +63,17 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
   });
 
   it("建局同步世界与个人知识，一致时跳过，内容变化时清掉旧行", async () => {
-    const contentKey = `auto-sync-${Date.now()}`;
+    const key = `auto-sync-${Date.now()}`;
     const pack = parseContentPack({
-      world: worldWithKey(contentKey),
+      world: worldWithKey(key),
       knowledge: { 地理: ["门廊在修道院南边。", "中殿有一口断钟。"] },
       personalKnowledge: {
         "ember-keeper": { 旧事: ["我曾在门廊下埋过一枚旧蜡封。"] },
       },
     });
     const provider = new CountingEmbeddingProvider();
-    const worldCol = worldCollection(contentKey, `${contentKey}.v1`);
-    const personalCol = personalCollection(contentKey, `${contentKey}.v1`, "ember-keeper");
+    const worldCol = worldCollection(key, `${key}.v1`);
+    const personalCol = personalCollection(key, `${key}.v1`, "ember-keeper");
     const baseInput = {
       username: DEVELOPER_USER.username,
       world: pack.world,
@@ -86,7 +86,7 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
 
     await createGameOp(
       handle.db,
-      { ...baseInput, slug: `${contentKey}-a` },
+      { ...baseInput, slug: `${key}-a` },
       {
         knowledgeProvider: provider,
       },
@@ -97,7 +97,7 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
 
     await createGameOp(
       handle.db,
-      { ...baseInput, slug: `${contentKey}-b` },
+      { ...baseInput, slug: `${key}-b` },
       {
         knowledgeProvider: provider,
       },
@@ -109,7 +109,7 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
       {
         ...baseInput,
         knowledge: { 地理: ["门廊在修道院南边。", "中殿的断钟早已碎裂。"] },
-        slug: `${contentKey}-c`,
+        slug: `${key}-c`,
       },
       { knowledgeProvider: provider },
     );
@@ -125,9 +125,9 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
   });
 
   it("同步口语例句：元数据变化触发重建，旧条目清掉", async () => {
-    const contentKey = `auto-speech-${Date.now()}`;
+    const key = `auto-speech-${Date.now()}`;
     const pack = parseContentPack({
-      world: worldWithKey(contentKey),
+      world: worldWithKey(key),
       knowledge: { 地理: ["门廊在修道院南边。"] },
       speechExamples: {
         "ember-keeper": [
@@ -137,7 +137,7 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
       },
     });
     const provider = new CountingEmbeddingProvider();
-    const collection = speechCollection(contentKey, `${contentKey}.v1`, "ember-keeper");
+    const collection = speechCollection(key, `${key}.v1`, "ember-keeper");
     const input = {
       username: DEVELOPER_USER.username,
       world: pack.world,
@@ -148,7 +148,7 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
 
     await createGameOp(
       handle.db,
-      { ...input, slug: `${contentKey}-a` },
+      { ...input, slug: `${key}-a` },
       {
         knowledgeProvider: provider,
       },
@@ -166,7 +166,7 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
     const before = provider.documentCalls;
     await createGameOp(
       handle.db,
-      { ...input, slug: `${contentKey}-b` },
+      { ...input, slug: `${key}-b` },
       {
         knowledgeProvider: provider,
       },
@@ -180,7 +180,7 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
         speechExamples: {
           "ember-keeper": [{ text: "先把斗篷上的灰拍掉。", actions: ["whisper"], tags: ["习惯"] }],
         },
-        slug: `${contentKey}-c`,
+        slug: `${key}-c`,
       },
       { knowledgeProvider: provider },
     );
@@ -195,8 +195,8 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
   });
 
   it("词法索引过期时重新同步", async () => {
-    const contentKey = `auto-lexical-${Date.now()}`;
-    const collection = worldCollection(contentKey, `${contentKey}.v1`);
+    const key = `auto-lexical-${Date.now()}`;
+    const collection = worldCollection(key, `${key}.v1`);
     const knowledge = { 地理: ["门廊在修道院南边。"] };
     const provider = new DeterministicEmbeddingProvider({ model: "test-embedding-v1" });
 
@@ -213,11 +213,11 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
   });
 
   it("embedding 模型变化时整批改写为新模型", async () => {
-    const contentKey = `auto-model-${Date.now()}`;
+    const key = `auto-model-${Date.now()}`;
     const knowledge = { 地理: ["门廊在修道院南边。"] };
     const oldProvider = new DeterministicEmbeddingProvider({ model: "test-embedding-v1" });
     const newProvider = new DeterministicEmbeddingProvider({ model: "test-embedding-v2" });
-    const collection = worldCollection(contentKey, `${contentKey}.v1`);
+    const collection = worldCollection(key, `${key}.v1`);
 
     const first = await ensureKnowledgeBase(handle.db, oldProvider, collection, knowledge);
     expect(first).toMatchObject({ action: "indexed", written: 1 });
@@ -228,9 +228,9 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
   });
 
   it("embedding 失败时不建局", async () => {
-    const contentKey = `auto-fail-${Date.now()}`;
-    const world = worldWithKey(contentKey);
-    const slug = `${contentKey}-fail`;
+    const key = `auto-fail-${Date.now()}`;
+    const world = worldWithKey(key);
+    const slug = `${key}-fail`;
     const failing: EmbeddingProvider = {
       model: "test-embedding-v1",
       dimensions: EMBEDDING_DIMENSIONS,
@@ -255,8 +255,6 @@ describe.skipIf(!testDatabaseUrl)("建局按需同步知识库", () => {
       ),
     ).rejects.toThrow("embedding 服务不可达");
     expect(await findGame(handle.db, slug)).toBeUndefined();
-    expect(await countCollection(handle.db, worldCollection(contentKey, `${contentKey}.v1`))).toBe(
-      0,
-    );
+    expect(await countCollection(handle.db, worldCollection(key, `${key}.v1`))).toBe(0);
   });
 });

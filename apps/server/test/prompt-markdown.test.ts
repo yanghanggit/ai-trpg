@@ -44,12 +44,12 @@ function listSpacingProblems(prompt: string): string[] {
 function allSystemPrompts(): { name: string; prompt: string }[] {
   const world = BELL_MONASTERY_WORLD;
   const campaign = {
-    name: world.worldName,
+    name: world.name,
     campaignSetting: world.campaignSetting,
     globalRules: world.globalRules,
   };
   return [
-    { name: `world:${world.worldName}`, prompt: buildWorldSystemPrompt(world) },
+    { name: `world:${world.name}`, prompt: buildWorldSystemPrompt(world) },
     ...world.stages.map((stage) => ({
       name: `stage:${stage.name}`,
       prompt: buildStageSystemPrompt(campaign, stage),
