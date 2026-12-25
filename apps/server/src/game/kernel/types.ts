@@ -415,7 +415,7 @@ export type UnequipAction = {
   slots?: EquipmentSlot[];
 };
 
-/** 隐匿起来：旁人不再被动看见你；移动、传送、等待、换装与查看不破隐。 */
+/** 隐匿起来：旁人不再被动看见你。 */
 export type HideAction = { kind: "hide" };
 
 /** 主动现身：解除隐匿，并让同舞台旁人看见。 */

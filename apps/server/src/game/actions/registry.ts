@@ -110,10 +110,6 @@ export type ActorActionSpec<K extends ActionKind = ActionKind> = {
   ) => Promise<ActionResult>;
   /** 这个动作不在可用清单里时的定向说明；省略则用通用文案。 */
   blockedReason?: (actorName: string) => string;
-  /** 隐匿中执行时是否先解除隐匿；省略为否。判定可依赖解析结果。 */
-  reveals?: (resolved: Extract<ResolvedAction, { kind: K }>) => boolean;
-  /** 自动现身时是否另补一条舞台可见的现身事件；动作自身写给舞台时省略。 */
-  revealEvent?: boolean;
   /** 要不要把静态结果交给推理端补词缀；不实现就是不补。 */
   affixFollowUp?: (
     resolved: Extract<ResolvedAction, { kind: K }>,
@@ -150,7 +146,6 @@ export const ACTOR_ACTIONS = {
         action,
         await context.visible(action.targetSignatureSeq),
       ),
-    reveals: () => true,
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "say" }>>(async (context, resolved) =>
       applySay(
         context.executor,
@@ -173,8 +168,6 @@ export const ACTOR_ACTIONS = {
         action,
         await context.visible(action.targetSignatureSeq),
       ),
-    reveals: () => true,
-    revealEvent: true,
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "whisper" }>>(async (context, resolved) =>
       applyWhisper(
         context.executor,
@@ -191,7 +184,6 @@ export const ACTOR_ACTIONS = {
     buildTool: () => buildAnnounceTool(),
     parse: parseAnnounce,
     resolve: async (context, action) => ({ kind: "announce", action, stage: context.stage }),
-    reveals: () => true,
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "announce" }>>(async (context, resolved) =>
       applyAnnounce(context.executor, context.gameId, context.actorRow, resolved, context.trace),
     ),
@@ -296,7 +288,6 @@ export const ACTOR_ACTIONS = {
         action,
         await context.visible(action.targetSignatureSeq),
       ),
-    reveals: () => true,
     apply: async (context, resolved) =>
       applyStrike(
         context.executor,
@@ -326,7 +317,6 @@ export const ACTOR_ACTIONS = {
       }
       return resolveCleave(context.executor, context.stage, context.actorRow, action, targets);
     },
-    reveals: () => true,
     apply: async (context, resolved) =>
       applyCleave(
         context.executor,
@@ -358,7 +348,6 @@ export const ACTOR_ACTIONS = {
         action,
         await context.visible(action.targetSignatureSeq),
       ),
-    reveals: () => true,
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "brawl" }>>(
       async (context, resolved) =>
         (
@@ -388,8 +377,6 @@ export const ACTOR_ACTIONS = {
         action,
         await context.visible(action.targetSignatureSeq),
       ),
-    reveals: () => true,
-    revealEvent: true,
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "steal" }>>(async (context, resolved) =>
       applySteal(
         context.executor,
@@ -436,7 +423,6 @@ export const ACTOR_ACTIONS = {
         action,
         await context.visible(action.targetSignatureSeq),
       ),
-    reveals: () => true,
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "loot" }>>(async (context, resolved) =>
       applyLoot(
         context.executor,
@@ -460,7 +446,6 @@ export const ACTOR_ACTIONS = {
         action,
         await context.visible(action.targetSignatureSeq),
       ),
-    reveals: () => true,
     apply: (context, resolved) =>
       applyGive(
         context.executor,
@@ -480,7 +465,6 @@ export const ACTOR_ACTIONS = {
       ),
     parse: parsePickup,
     resolve: async (context, action) => resolvePickup(context.executor, context.stage, action),
-    reveals: () => true,
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "pickup" }>>(async (context, resolved) =>
       applyPickup(context.executor, context.gameId, context.actorRow, resolved, context.trace),
     ),
@@ -501,7 +485,6 @@ export const ACTOR_ACTIONS = {
         : undefined;
       return resolveUse(context.executor, context.stage, context.actorRow, action, target);
     },
-    reveals: () => true,
     apply: async (context, resolved) =>
       applyUse(
         context.executor,
@@ -533,7 +516,6 @@ export const ACTOR_ACTIONS = {
     parse: parseFit,
     resolve: async (context, action) =>
       resolveFit(context.executor, context.stage, context.actorRow, action),
-    reveals: () => true,
     apply: async (context, resolved) =>
       applyFit(
         context.executor,

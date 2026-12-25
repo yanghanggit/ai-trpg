@@ -200,6 +200,60 @@ export const ACTION_NAMES: Record<ActionKind, string> = {
 };
 
 /**
+ * 动作本身的隐匿边界：执行前是否先现身（`reveals`），以及是否另补一条舞台可见的现身事件
+ *（`revealEvent`）。只覆盖动作本身：道具、装备与状态效果造成的隐匿变化归各自规则；与
+ * `isDialogueKind` 正交，`call` 是对话动作但不现身。
+ */
+const CONCEALMENT_RULES: Record<ActionKind, { reveals: boolean; revealEvent?: boolean }> = {
+  say: { reveals: true },
+  whisper: { reveals: true, revealEvent: true },
+  announce: { reveals: true },
+  call: { reveals: false },
+  move: { reveals: false },
+  teleport: { reveals: false },
+  wait: { reveals: false },
+  hide: { reveals: false },
+  reveal: { reveals: false },
+  strike: { reveals: true },
+  cleave: { reveals: true },
+  brawl: { reveals: true },
+  steal: { reveals: true, revealEvent: true },
+  inspect: { reveals: false },
+  loot: { reveals: true },
+  give: { reveals: true },
+  pickup: { reveals: true },
+  use: { reveals: true },
+  fit: { reveals: true },
+  equip: { reveals: false },
+  unequip: { reveals: false },
+};
+
+export function concealmentRuleOf(kind: ActionKind): { reveals: boolean; revealEvent: boolean } {
+  const rule = CONCEALMENT_RULES[kind];
+  return { reveals: rule.reveals, revealEvent: rule.revealEvent ?? false };
+}
+
+function labelsWhere(predicate: (kind: ActionKind) => boolean): string {
+  return ACTION_KINDS.filter(predicate)
+    .map((kind) => ACTION_NAMES[kind])
+    .join("、");
+}
+
+/** 会先现身的动作短名。 */
+export const CONCEALMENT_REVEALING_LABELS = labelsWhere((kind) => CONCEALMENT_RULES[kind].reveals);
+
+/** 不进「不会自动现身」清单的动作：`hide` / `reveal` 是显式开关；`equip` / `unequip` 可能换掉带来隐匿的道具。 */
+const UNLISTED_QUIET_ACTION_KINDS: readonly ActionKind[] = ["hide", "reveal", "equip", "unequip"];
+
+/** 不会自动现身的动作短名。 */
+export const CONCEALMENT_QUIET_LABELS = labelsWhere(
+  (kind) => !CONCEALMENT_RULES[kind].reveals && !UNLISTED_QUIET_ACTION_KINDS.includes(kind),
+);
+
+/** 隐匿中的动作边界句：提示词与 `hide` 工具描述共用。 */
+export const CONCEALMENT_BOUNDARY_SENTENCE = `你在隐匿中：${CONCEALMENT_REVEALING_LABELS}会先现身；${CONCEALMENT_QUIET_LABELS}不会自动现身。`;
+
+/**
  * 角色可用的行动：固有动作 ∪ 槽位携带 ∪ 持有携带；顺序固定，不随合并顺序变化。
  *
  * 工具列表、提示词里的动作列举、结算前的授权都用这一份结果，避免三处各自算。

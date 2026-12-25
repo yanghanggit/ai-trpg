@@ -290,7 +290,7 @@ export async function setActorEquipment(
   await executor.update(actors).set({ equipment, updatedAt: now }).where(eq(actors.id, actorId));
 }
 
-/** 改变隐匿状态；显式 hide / reveal 与自动破隐共用这一条写。 */
+/** 改变隐匿状态；显式 hide / reveal 与自动现身共用这一条写。 */
 export async function setActorConcealed(
   executor: Executor,
   actorId: string,

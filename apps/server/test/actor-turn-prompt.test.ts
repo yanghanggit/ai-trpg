@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { CONCEALMENT_BOUNDARY_SENTENCE, isDialogueKind } from "../src/game/actions";
 import { buildAnnounceTool } from "../src/game/actions/announce";
 import { buildCallTool } from "../src/game/actions/call";
+import { buildHideTool } from "../src/game/actions/hide";
 import { buildLootTool } from "../src/game/actions/loot";
 import { buildSayTool } from "../src/game/actions/say";
 import { buildStealTool } from "../src/game/actions/steal";
@@ -188,19 +190,33 @@ describe("actor 任务提示词", () => {
     expect(task).not.toContain("2. 做一件");
   });
 
-  it("隐匿中另起一段，说清哪些动作会先暴露", () => {
+  it("隐匿中另起一段，说清哪些动作会先现身", () => {
     const concealed = renderTask(stubContext({ concealed: true }), 3);
 
     // 独立成段：混在流程里会被当成「提交」的一部分读过去。
-    expect(concealed).toContain(
-      "\n\n你在隐匿中：移动、传送、等待、换装、查看与远端传话不会暴露你；" +
-        "说话、攻击、递物、拾取、搜刮、使用、对上会先暴露你。",
-    );
+    expect(concealed).toContain(`\n\n${CONCEALMENT_BOUNDARY_SENTENCE}`);
     expect(renderTask(stubContext({}), 3)).not.toContain("你在隐匿中");
+  });
+
+  it("现身清单与 isDialogueKind 无关：传音是对话动作但不现身，窃取现身", () => {
+    const revealing = CONCEALMENT_BOUNDARY_SENTENCE.split("；")[0]?.split("：")[1] ?? "";
+    const quiet = CONCEALMENT_BOUNDARY_SENTENCE.split("；")[1] ?? "";
+
+    expect(revealing).toContain("窃取");
+    expect(revealing).not.toContain("传音");
+    expect(quiet).toContain("传音");
+    // 换装可能与隐匿来源耦合，不写死「不会」。
+    expect(quiet).not.toContain("穿上");
+    expect(quiet).not.toContain("脱下");
+    expect(isDialogueKind("call")).toBe(true);
   });
 });
 
 describe("工具描述承接的单工具契约", () => {
+  it("hide 工具描述复述同一条隐匿边界", () => {
+    expect(descriptionOf(buildHideTool())).toContain(CONCEALMENT_BOUNDARY_SENTENCE);
+  });
+
   it("对话工具说清一次调用就是一整段话", () => {
     for (const tool of [
       buildSayTool([]),

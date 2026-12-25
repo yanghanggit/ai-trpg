@@ -238,7 +238,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     expect(bystander).not.toContain("有人在等你。");
   });
 
-  it("远端传话不破隐：目标听见，旁人看不到现身", async () => {
+  it("传音不现身：目标听见，旁人看不到现身", async () => {
     const slug = await create();
     await takeControl(slug, "缄默抄经人");
     const result = await playerTurn(

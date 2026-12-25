@@ -4,7 +4,7 @@ import { actors, games, stages, worlds } from "../../db/schema";
 import { type TraceContext, traceEvent } from "../../debug/trace";
 import { speechCollection } from "../../rag";
 import { recordActorTurn } from "../action-order";
-import { countTurnActions } from "../actions";
+import { concealmentRuleOf, countTurnActions } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";
 import { GameError } from "../errors";
@@ -311,11 +311,12 @@ export async function settlePlan(
       // 隐式前置：隐匿中执行会暴露的动作，先解除隐匿再落账；不占行动名额，也不插入
       // 一条真实的 reveal 动作。动作本身写给舞台时由它的观察承载，只写给目标时补一条
       // 舞台可见的「现身」事实。
-      const revealed = actorRow.actor.concealed && (spec.reveals?.(action) ?? false);
+      const rule = concealmentRuleOf(action.kind);
+      const revealed = actorRow.actor.concealed && rule.reveals;
       if (revealed) {
         await setActorConcealed(tx, actorRow.actor.id, false, now);
         actorRow.actor.concealed = false;
-        if (spec.revealEvent) {
+        if (rule.revealEvent) {
           await announceReveal(tx, gameId, actorRow, action.stage, trace);
         }
       }

@@ -4,6 +4,7 @@ import { setActorConcealed } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedHide } from "../settle-plan/types";
+import { CONCEALMENT_BOUNDARY_SENTENCE } from ".";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 export function buildHideTool(): ToolDefinition {
@@ -11,8 +12,7 @@ export function buildHideTool(): ToolDefinition {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.hide,
-      description:
-        "把一次隐匿加入计划：旁人不再被动看见你。移动、传送、等待、换装、查看与远端传话不会暴露你；说话、攻击、递物、拾取、搜刮、使用、对上会先暴露你。",
+      description: `把一次隐匿加入计划：旁人不再被动看见你。${CONCEALMENT_BOUNDARY_SENTENCE}`,
       parameters: { type: "object", properties: {}, required: [] },
     },
   };

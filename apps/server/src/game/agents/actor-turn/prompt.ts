@@ -1,5 +1,10 @@
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
-import { ACTION_SUMMARIES, ACTION_TOOL_NAMES, isDialogueKind } from "../../actions";
+import {
+  ACTION_SUMMARIES,
+  ACTION_TOOL_NAMES,
+  CONCEALMENT_BOUNDARY_SENTENCE,
+  isDialogueKind,
+} from "../../actions";
 import { visitedTeleportTargetsFor } from "../../actor-state";
 import { DEFAULT_ACTOR_MAX_ROUNDS } from "../../default-rounds";
 import { describeEquipmentBrief } from "../../item-state/describe";
@@ -118,7 +123,7 @@ export function renderTask(context: ActorTurnContext, maxRounds: number): string
       : `最多做 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 件事`;
   const finishTurn = ACTOR_TOOL_NAMES.finishTurn;
   const concealment = context.current?.actor.concealed
-    ? "\n\n你在隐匿中：移动、传送、等待、换装、查看与远端传话不会暴露你；说话、攻击、递物、拾取、搜刮、使用、对上会先暴露你。"
+    ? `\n\n${CONCEALMENT_BOUNDARY_SENTENCE}`
     : "";
 
   const dialogueNote =

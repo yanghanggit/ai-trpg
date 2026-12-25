@@ -166,7 +166,7 @@ export type Actor = {
   isDefaultPlayerActor?: boolean;
   /**
    * 开局是否对旁人隐匿。隐匿中的角色不进同舞台名单、不产生被动观察，
-   * 仍能自己行动；移动、传送、等待、换装、查看与远端传话不破隐，其余交互动作会先暴露。
+   * 仍能自己行动。
    */
   concealed?: boolean;
   /** 随身携带的道具；建局时物化成 `actor_items` 行。 */
