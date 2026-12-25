@@ -2311,29 +2311,7 @@
           "default": "now()"
         }
       },
-      "indexes": {
-        "items_actor_name_unique": {
-          "name": "items_actor_name_unique",
-          "columns": [
-            {
-              "expression": "actor_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "items_actor_id_actors_id_fk": {
           "name": "items_actor_id_actors_id_fk",
@@ -2744,35 +2722,7 @@
           "default": "now()"
         }
       },
-      "indexes": {
-        "stage_items_stage_anchor_name_unique": {
-          "name": "stage_items_stage_anchor_name_unique",
-          "columns": [
-            {
-              "expression": "stage_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "anchor_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "stage_items_stage_id_stages_id_fk": {
           "name": "stage_items_stage_id_stages_id_fk",

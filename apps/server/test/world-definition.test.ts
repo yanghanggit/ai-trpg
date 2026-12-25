@@ -727,14 +727,20 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).toThrow(/environment 不能包含/);
   });
 
-  it("rejects duplicate item names within one scope", () => {
+  it("allows duplicate item names within one scope when keys differ", () => {
+    const [first, ...rest] = TEST_WORLD.actors;
+    const item = first?.inventory[0];
+    if (!first || !item) {
+      throw new Error("测试世界缺少角色或道具");
+    }
     const world = {
       ...TEST_WORLD,
-      actors: TEST_WORLD.actors.map((actor, index) =>
-        index === 0 ? { ...actor, inventory: [...actor.inventory, ...actor.inventory] } : actor,
-      ),
+      actors: [
+        { ...first, inventory: [...first.inventory, { ...item, key: "same-name-copy" }] },
+        ...rest,
+      ],
     };
-    expect(() => parseWorldContent(world)).toThrow(/道具名重复/);
+    expect(() => parseWorldContent(world)).not.toThrow();
   });
 
   it("allows # text in an environment", () => {

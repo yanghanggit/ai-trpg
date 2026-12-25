@@ -3,11 +3,10 @@ import { toStats } from "@ai-trpg/engine/stats";
 import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { items, stageItems } from "../../db/schema";
-import { GameError } from "../errors";
 import { normalizeAffixTriggers } from "../kernel/affixes";
 import { findGlobalNameConflict } from "../name-integrity";
 import { allocateEntitySeq } from "./entity-seq";
-import { sameItem } from "./item-identity";
+import { type ItemIdentity, sameItem } from "./item-identity";
 import type { Executor, ItemRow, StageItemRow } from "./rows";
 
 /**
@@ -80,7 +79,7 @@ export async function loadActorItemBySeq(
   return loadActorItemWhere(executor, actorId, eq(items.seq, seq));
 }
 
-/** 按名字读某个 actor 的一件道具；名字在一个作用域里唯一。 */
+/** 按名字读某个 actor 名下的一件道具；同作用域可重名，取 seq 最小的一件。 */
 export async function loadActorItemByName(
   executor: Executor,
   actorId: string,
@@ -134,7 +133,7 @@ export async function loadStageItemBySeq(
   return loadStageItemWhere(executor, stageId, anchorKey, eq(stageItems.seq, seq));
 }
 
-/** 按名字读锚点上的一件舞台道具；名字在同一锚点内唯一。 */
+/** 按名字读锚点上的一件舞台道具；同锚点可重名，取 seq 最小的一件。 */
 export async function loadStageItemByName(
   executor: Executor,
   stageId: string,
@@ -144,34 +143,37 @@ export async function loadStageItemByName(
   return loadStageItemWhere(executor, stageId, anchorKey, eq(stageItems.name, name));
 }
 
+async function findActorItemBySameIdentity(
+  executor: Executor,
+  actorId: string,
+  identity: ItemIdentity,
+  excludeId?: string,
+): Promise<ItemRow | undefined> {
+  const rows = await executor
+    .select()
+    .from(items)
+    .where(eq(items.actorId, actorId))
+    .orderBy(asc(items.seq));
+  return rows.find((row) => row.id !== excludeId && sameItem(row, identity));
+}
+
 /**
- * 舞台道具转入 actor 背包。
- *
- * 背包里已有同名道具时：`key` 相同就并入 `count`；`key` 不同直接拒绝，
- * 避免覆盖或撞唯一索引。
+ * 舞台道具转入 actor 背包：同 `key` 并入已有行的 `count`，不同 `key` 新建一行。
  */
 export async function moveStageItemToActor(
   executor: Executor,
   stageItem: StageItemRow,
   actorId: string,
 ): Promise<void> {
-  const [existing] = await executor
-    .select()
-    .from(items)
-    .where(and(eq(items.actorId, actorId), eq(items.name, stageItem.name)))
-    .limit(1);
+  const existing = await findActorItemBySameIdentity(executor, actorId, stageItem);
+  await executor.delete(stageItems).where(eq(stageItems.id, stageItem.id));
   if (existing) {
-    if (!sameItem(existing, stageItem)) {
-      throw new GameError("invalid_action", `你已经有同名道具: ${stageItem.name}`);
-    }
     await executor
       .update(items)
       .set({ count: existing.count + stageItem.count })
       .where(eq(items.id, existing.id));
-    await executor.delete(stageItems).where(eq(stageItems.id, stageItem.id));
     return;
   }
-  await executor.delete(stageItems).where(eq(stageItems.id, stageItem.id));
   await executor.insert(items).values({
     id: randomUUID(),
     // 换归属不是新建实体：保留原序号，避免拾取后道具在列表里跳到末尾。
@@ -191,27 +193,17 @@ export async function moveStageItemToActor(
 }
 
 /**
- * 道具在 actor 之间转移；`items.actor_id` 就是归属本身。
- *
- * 与拾取同一条规则：一个作用域里一个名字只有一行。背包里已有同名道具时，
- * `key` 相同就并入 `count`，`key` 不同直接拒绝——否则后到的那件永远排不到名字地址。
+ * 道具在 actor 之间转移：同 `key` 并入已有行的 `count`，不同 `key` 保留整行并改归属。
  */
 export async function transferItemToActor(
   executor: Executor,
   item: ItemRow,
   actorId: string,
 ): Promise<void> {
-  const [existing] = await executor
-    .select()
-    .from(items)
-    .where(and(eq(items.actorId, actorId), eq(items.name, item.name)))
-    .limit(1);
+  const existing = await findActorItemBySameIdentity(executor, actorId, item, item.id);
   if (!existing) {
     await executor.update(items).set({ actorId }).where(eq(items.id, item.id));
     return;
-  }
-  if (!sameItem(existing, item)) {
-    throw new GameError("invalid_action", `目标已经有同名的另一件道具: ${item.name}`);
   }
   await executor
     .update(items)
@@ -229,7 +221,7 @@ export type MaterialDrop = { name: string; description: string; count: number };
  * 同 `key` 材料并进已有那一行；同名但不是材料说明尸体本来就有
  * 一件别的东西，跳过它，不去覆盖原有的道具。
  */
-export async function addActorMaterials(
+export async function writeItemsToActor(
   executor: Executor,
   gameId: string,
   actorId: string,

@@ -442,74 +442,59 @@ export const actorSignatureNames = pgTable(
   ],
 );
 
-/** `id` 是稳定身份，`name` 是动作与槽位使用的可读句柄，因此同一 actor 内唯一。 */
-export const items = pgTable(
-  "items",
-  {
-    id: uuid("id").primaryKey(),
-    /** 本局内唯一的排序号；身份仍用 id。 */
-    seq: integer("seq").notNull().default(0),
-    actorId: uuid("actor_id")
-      .notNull()
-      .references(() => actors.id, { onDelete: "cascade" }),
-    key: text("key"),
-    name: text("name").notNull(),
-    description: text("description").notNull(),
-    kind: text("kind").$type<ItemKind>().notNull(),
-    /** 材料来源（哪个角色留下的）；只有 material 会写，其它大类保持 null。 */
-    source: text("source"),
-    count: integer("count").notNull().default(1),
-    stats: jsonb("stats").$type<Stats>().notNull(),
-    /** 道具授予的动作一次最多指向几个目标；目前只有武器会大于 1，其余恒为 1。 */
-    maxTargets: integer("max_targets").notNull().default(1),
-    affixes: jsonb("affixes").$type<AffixTriggers>().notNull().default({}),
-    /** 道具的动作清单；只有穿戴中才会生效，目前只有武器会声明。 */
-    actions: jsonb("actions").$type<CarriedActionKind[]>().notNull().default([]),
-    /** 只有 accessory 会写 true：这件饰品是否让旁人被动感知。 */
-    appearsInAppearance: boolean("appears_in_appearance").notNull().default(false),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [uniqueIndex("items_actor_name_unique").on(table.actorId, table.name)],
-);
+/** 道具行：`key` 是定义身份，同一 actor 背包内同 key 合并为一行，名字可重名。 */
+export const items = pgTable("items", {
+  id: uuid("id").primaryKey(),
+  /** 本局内唯一的实例序号。 */
+  seq: integer("seq").notNull().default(0),
+  actorId: uuid("actor_id")
+    .notNull()
+    .references(() => actors.id, { onDelete: "cascade" }),
+  key: text("key"),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  kind: text("kind").$type<ItemKind>().notNull(),
+  /** 材料来源（哪个角色留下的）；只有 material 会写，其它大类保持 null。 */
+  source: text("source"),
+  count: integer("count").notNull().default(1),
+  stats: jsonb("stats").$type<Stats>().notNull(),
+  /** 道具授予的动作一次最多指向几个目标；目前只有武器会大于 1，其余恒为 1。 */
+  maxTargets: integer("max_targets").notNull().default(1),
+  affixes: jsonb("affixes").$type<AffixTriggers>().notNull().default({}),
+  /** 道具的动作清单；只有穿戴中才会生效，目前只有武器会声明。 */
+  actions: jsonb("actions").$type<CarriedActionKind[]>().notNull().default([]),
+  /** 只有 accessory 会写 true：这件饰品是否让旁人被动感知。 */
+  appearsInAppearance: boolean("appears_in_appearance").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
-/** 与 `items` 同构；名字在同一个锚点内唯一，拾取时按 (锚点, 名字) 定位。 */
-export const stageItems = pgTable(
-  "stage_items",
-  {
-    id: uuid("id").primaryKey(),
-    /** 本局内唯一的排序号；身份仍用 id。 */
-    seq: integer("seq").notNull().default(0),
-    stageId: uuid("stage_id")
-      .notNull()
-      .references(() => stages.id, { onDelete: "cascade" }),
-    key: text("key"),
-    /** 承载这件道具的锚点：道具不能脱离锚点，key 由内容层声明。 */
-    anchorKey: text("anchor_key").notNull(),
-    name: text("name").notNull(),
-    description: text("description").notNull(),
-    kind: text("kind").$type<ItemKind>().notNull(),
-    /** 材料来源（哪个角色留下的）；只有 material 会写，其它大类保持 null。 */
-    source: text("source"),
-    count: integer("count").notNull().default(1),
-    stats: jsonb("stats").$type<Stats>().notNull(),
-    /** 跟着这件东西走的挥击上限：从锚点搬进背包、被偷走都不改。 */
-    maxTargets: integer("max_targets").notNull().default(1),
-    affixes: jsonb("affixes").$type<AffixTriggers>().notNull().default({}),
-    /** 道具的动作清单；只有穿戴中才会生效，目前只有武器会声明。 */
-    actions: jsonb("actions").$type<CarriedActionKind[]>().notNull().default([]),
-    /** 只有 accessory 会写 true：这件饰品是否让旁人被动感知。 */
-    appearsInAppearance: boolean("appears_in_appearance").notNull().default(false),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    // 道具地址是 (舞台, 锚点, 名字)：同一舞台的不同锚点可以各放一件同名道具。
-    uniqueIndex("stage_items_stage_anchor_name_unique").on(
-      table.stageId,
-      table.anchorKey,
-      table.name,
-    ),
-  ],
-);
+/** 与 `items` 同构；作用域是锚点。 */
+export const stageItems = pgTable("stage_items", {
+  id: uuid("id").primaryKey(),
+  /** 本局内唯一的实例序号。 */
+  seq: integer("seq").notNull().default(0),
+  stageId: uuid("stage_id")
+    .notNull()
+    .references(() => stages.id, { onDelete: "cascade" }),
+  key: text("key"),
+  /** 承载这件道具的锚点：道具不能脱离锚点，key 由内容层声明。 */
+  anchorKey: text("anchor_key").notNull(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  kind: text("kind").$type<ItemKind>().notNull(),
+  /** 材料来源（哪个角色留下的）；只有 material 会写，其它大类保持 null。 */
+  source: text("source"),
+  count: integer("count").notNull().default(1),
+  stats: jsonb("stats").$type<Stats>().notNull(),
+  /** 跟着这件东西走的挥击上限：从锚点搬进背包、被偷走都不改。 */
+  maxTargets: integer("max_targets").notNull().default(1),
+  affixes: jsonb("affixes").$type<AffixTriggers>().notNull().default({}),
+  /** 道具的动作清单；只有穿戴中才会生效，目前只有武器会声明。 */
+  actions: jsonb("actions").$type<CarriedActionKind[]>().notNull().default([]),
+  /** 只有 accessory 会写 true：这件饰品是否让旁人被动感知。 */
+  appearsInAppearance: boolean("appears_in_appearance").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const gameMessages = pgTable(
   "game_messages",

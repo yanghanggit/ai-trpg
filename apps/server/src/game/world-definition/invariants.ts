@@ -3,12 +3,7 @@ import { FINAL_STAT_KEYS, STAT_KEYS } from "@ai-trpg/engine/stats";
 import type { z } from "zod";
 import { createNameMatcher, findStageNameLeaks, findTextLeaks } from "../kernel/addressing";
 import type { StatusEffectInput } from "../kernel/status-effects";
-import {
-  auditEntityNames,
-  collectWorldNameEntries,
-  formatNameCollision,
-  normalizeEntityName,
-} from "../name-integrity";
+import { auditEntityNames, collectWorldNameEntries, formatNameCollision } from "../name-integrity";
 import type { Actor, World } from "../world-definition";
 
 /**
@@ -20,7 +15,7 @@ import type { Actor, World } from "../world-definition";
 export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
   // 职能宪法由内容层定档，但框架要确认它真的带上了这一局的设定与规则。
   checkFunctionPrompts(world, ctx);
-  // 全局名字与道具作用域各自按定义判重；道具名不能遮蔽全局名。
+  // 全局名字按定义判重；同作用域道具允许同名。
   checkNamesUnique(world, ctx);
   // 设定里写了别人的真名，就必须同时把这条认知写成称呼：真名不是自动知识。
   checkActorCognitionNames(world, ctx);
@@ -115,11 +110,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         });
       }
       anchorKeys.add(anchor.key);
-      checkItemNamesUnique(
-        anchor.items ?? [],
-        ["stages", index, "anchors", anchorIndex, "items"],
-        ctx,
-      );
+      checkItemNames(anchor.items ?? [], ["stages", index, "anchors", anchorIndex, "items"], ctx);
       if (anchorNames.has(anchor.name)) {
         ctx.addIssue({
           code: "custom",
@@ -149,7 +140,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
   });
   world.actors.forEach((actor, index) => {
     checkEntityName(actor.name, ["actors", index, "name"], ctx);
-    checkItemNamesUnique(actor.inventory, ["actors", index, "inventory"], ctx);
+    checkItemNames(actor.inventory, ["actors", index, "inventory"], ctx);
     checkProficiencies(actor, index, ctx);
     checkActorSourcesOnly(actor, index, ctx);
     checkStatusEffects(
@@ -480,33 +471,22 @@ function checkEntityName(raw: string, path: (string | number)[], ctx: z.Refineme
   }
 }
 
-/** 一个背包或锚点里，规范化后的道具名唯一；等价的多件用 `count`。 */
-function checkItemNamesUnique(
+/** 道具名只校验写法；同一作用域允许重名，是否为同一件由 `key` 决定。 */
+function checkItemNames(
   items: readonly { name: string }[],
   path: (string | number)[],
   ctx: z.RefinementCtx,
 ): void {
-  const seen = new Set<string>();
   items.forEach((item, index) => {
     checkEntityName(item.name, [...path, index, "name"], ctx);
-    const normalized = normalizeEntityName(item.name);
-    if (seen.has(normalized)) {
-      ctx.addIssue({
-        code: "custom",
-        message: `同一个作用域里的道具名重复: ${item.name}（等价的多件请用 count）`,
-        path: [...path, index, "name"],
-      });
-    }
-    seen.add(normalized);
   });
 }
 
 /**
  * 内容 key 的唯一性。
  *
- * key 是内容引用 actor / stage / item 的唯一方式（行为与内容判定都按 key 找），重复会
- * 静默指向另一样东西，所以这里一并拒绝。道具 key 跨锚点与背包全局唯一，与「道具名按
- * 作用域唯一」是两条不同的规则：名字用于展示，key 是引用。
+ * key 是内容引用 actor / stage / item 的唯一方式，重复会静默指向另一样东西；
+ * 道具 key 跨锚点与背包全局唯一。
  */
 function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
   const checkEntityKeys = (
@@ -633,11 +613,10 @@ function checkActorCognitionNames(world: World, ctx: z.RefinementCtx): void {
   });
 }
 
-/** 全局命名空间按定义唯一；道具作用域内的重名由 `checkItemNamesUnique` 负责。 */
+/** 全局命名空间按定义唯一；同作用域道具重名不在这里拒绝。 */
 function checkNamesUnique(world: World, ctx: z.RefinementCtx): void {
   const audit = auditEntityNames(collectWorldNameEntries(world));
   for (const collision of audit.collisions) {
-    // 同作用域道具重名已由 checkItemNamesUnique 负责。
     if (collision.reason === "item-scope") {
       continue;
     }

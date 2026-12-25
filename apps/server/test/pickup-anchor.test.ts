@@ -22,7 +22,7 @@ function torch(key: string) {
   };
 }
 
-/** 同一个舞台的两个锚点各放一件同名道具：道具地址是 (锚点, 名字)。 */
+/** 同一个舞台的两个锚点各放一件同名但 key 不同的道具。 */
 const TWO_ANCHOR_WORLD = {
   ...TEST_WORLD,
   // 这一组只验道具流转：没有通道，门闩就不是通道口，道具挂在它上面才是合法的。
@@ -86,8 +86,7 @@ describe.skipIf(!testDatabaseUrl)("pickup anchors (db)", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    // 同名道具必须靠锚点区分：先拿门闩上的那件，壁龛上的不能被顺手带走。
-    // 玩家入口接受稳定 key；另一件仍按名字输入。
+    // 先拿门闩上的那件，壁龛上的不能被顺手带走。
     const first = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
       anchor: "latch",
@@ -114,7 +113,7 @@ describe.skipIf(!testDatabaseUrl)("pickup anchors (db)", () => {
     const keeperMemory = memories.find((memory) => memory.name === "守烬人");
     expect(keeperMemory?.messages.at(-1)?.content).toContain("「壁龛」上没有");
 
-    // 壁龛上的另一件同名道具仍然可取，并与背包里的等价道具合并。
+    // 壁龛上的另一件同名道具仍然可取；key 不同，在背包里各自成行。
     const second = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
       anchor: "壁龛",
@@ -124,6 +123,10 @@ describe.skipIf(!testDatabaseUrl)("pickup anchors (db)", () => {
     state = await getGameState(handle.db, created.game.slug);
     gate = state.world.stages.find((stage) => stage.name === "灰烬门廊");
     const keeper = gate?.actors.find((actor) => actor.name === "守烬人");
-    expect(keeper?.items.find((item) => item.name === "测试火把")?.count).toBe(2);
+    const torches = keeper?.items.filter((item) => item.name === "测试火把") ?? [];
+    expect(torches.map((item) => [item.key, item.count]).sort()).toEqual([
+      ["torch-latch", 1],
+      ["torch-niche", 1],
+    ]);
   });
 });

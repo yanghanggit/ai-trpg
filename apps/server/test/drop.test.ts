@@ -13,7 +13,7 @@ import {
   takeActorControl,
 } from "../src/game";
 import { loadAgentMemory } from "../src/game/memory";
-import { addActorMaterials } from "../src/game/persistence/items";
+import { writeItemsToActor } from "../src/game/persistence/items";
 import { declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { declaredNames, failureReasons, strike } from "./death-report";
@@ -260,8 +260,8 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       throw new Error("缺少提灯修士");
     }
     const dropped = [{ name: "灰烬骨片", description: "碎得只剩边角。", count: 1 }];
-    await addActorMaterials(handle.db, created.game.id, monk.id, monk.name, dropped);
-    await addActorMaterials(handle.db, created.game.id, monk.id, monk.name, dropped);
+    await writeItemsToActor(handle.db, created.game.id, monk.id, monk.name, dropped);
+    await writeItemsToActor(handle.db, created.game.id, monk.id, monk.name, dropped);
 
     const after = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)

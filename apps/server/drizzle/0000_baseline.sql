@@ -435,14 +435,12 @@ CREATE UNIQUE INDEX "game_messages_game_sequence_unique" ON "game_messages" USIN
 CREATE UNIQUE INDEX "game_players_game_unique" ON "game_players" USING btree ("game_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "games_owner_slug_unique" ON "games" USING btree ("owner_id","slug");--> statement-breakpoint
 CREATE UNIQUE INDEX "global_names_definition_unique" ON "global_names" USING btree ("game_id","kind","definition_key");--> statement-breakpoint
-CREATE UNIQUE INDEX "items_actor_name_unique" ON "items" USING btree ("actor_id","name");--> statement-breakpoint
 CREATE INDEX "jobs_claim_idx" ON "jobs" USING btree ("queue","status","run_at","created_at");--> statement-breakpoint
 CREATE INDEX "jobs_status_created_idx" ON "jobs" USING btree ("status","created_at");--> statement-breakpoint
 CREATE INDEX "jobs_status_finished_idx" ON "jobs" USING btree ("status","finished_at");--> statement-breakpoint
 CREATE INDEX "jobs_kind_idx" ON "jobs" USING btree ("kind");--> statement-breakpoint
 CREATE INDEX "jobs_game_updated_idx" ON "jobs" USING btree ("game_id","updated_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "jobs_active_serialization_unique" ON "jobs" USING btree ("queue","serialization_key") WHERE "jobs"."serialization_key" is not null and "jobs"."status" in ('pending', 'running');--> statement-breakpoint
-CREATE UNIQUE INDEX "stage_items_stage_anchor_name_unique" ON "stage_items" USING btree ("stage_id","anchor_key","name");--> statement-breakpoint
 CREATE UNIQUE INDEX "stage_passages_world_pair_unique" ON "stage_passages" USING btree ("world_id","from_stage_id","to_stage_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "stage_visits_actor_stage_unique" ON "stage_visits" USING btree ("actor_id","stage_id");--> statement-breakpoint
 CREATE INDEX "stage_visits_game_actor_idx" ON "stage_visits" USING btree ("game_id","actor_id");--> statement-breakpoint

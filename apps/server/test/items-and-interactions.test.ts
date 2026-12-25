@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { World } from "../src/game/world-definition";
 import { DEVELOPER_USER } from "../src/identity";
@@ -7,6 +8,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
+import { items, stageItems } from "../src/db/schema";
 import {
   getGameMemories,
   getGameState,
@@ -329,22 +331,6 @@ const SAME_FIELDS_WORLD = {
   ...ITEM_WORLD,
   actors: ITEM_WORLD.actors.map((actor) =>
     actor.name === "提灯修士" ? { ...actor, inventory: [...actor.inventory, SHARED_BLADE] } : actor,
-  ),
-};
-
-/** 同名且字段也不同：同样不是同一件东西。 */
-const CLASH_WORLD = {
-  ...ITEM_WORLD,
-  actors: ITEM_WORLD.actors.map((actor) =>
-    actor.name === "提灯修士"
-      ? {
-          ...actor,
-          inventory: [
-            ...actor.inventory,
-            { ...SHARED_BLADE, key: "other-blade", description: "刃口完好，柄上刻着别人的名字。" },
-          ],
-        }
-      : actor,
   ),
 };
 
@@ -1720,7 +1706,40 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     );
   });
 
-  it("treats items with different keys as different items even when fields match", async () => {
+  it("allows same-name items with different keys in one scope", async () => {
+    const world = {
+      ...ITEM_WORLD,
+      actors: ITEM_WORLD.actors.map((actor) =>
+        actor.name === "提灯修士"
+          ? {
+              ...actor,
+              inventory: [
+                ...actor.inventory,
+                SHARED_BLADE,
+                { ...SHARED_BLADE, key: "cracked-blade-extra" },
+              ],
+            }
+          : actor,
+      ),
+    };
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "同作用域重名测试局",
+      world,
+    });
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const monk = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    const blades = monk?.items.filter((item) => item.name === "裂齿短刃") ?? [];
+    expect(blades.map((item) => item.key).sort()).toEqual([
+      "cracked-blade-copy",
+      "cracked-blade-extra",
+    ]);
+  });
+
+  it("keeps same-name items with different keys as separate rows", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "道具 key 不同测试局",
@@ -1728,30 +1747,92 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    await expect(
-      playerTurn(handle.db, created.game.slug, "守烬人", {
-        kind: "give",
-        target: "提灯修士",
-        item: "裂齿短刃",
-      }),
-    ).rejects.toThrow(/同名的另一件道具/);
+    const given = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "give",
+      target: "提灯修士",
+      item: "裂齿短刃",
+    });
+    expect(given.ok).toBe(true);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const actors = state.world.stages.flatMap((stage) => stage.actors);
+    const monk = actors.find((actor) => actor.name === "提灯修士");
+    const blades = monk?.items.filter((item) => item.name === "裂齿短刃") ?? [];
+    expect(blades).toHaveLength(2);
+    expect(blades.map((item) => [item.key, item.count]).sort()).toEqual([
+      ["cracked-blade", 1],
+      ["cracked-blade-copy", 2],
+    ]);
   });
 
-  it("rejects a transfer that would put two different items under one name", async () => {
+  it("merges same-key items into the receiver's row", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "同名不同物测试局",
-      world: CLASH_WORLD,
+      name: "道具同 key 合并测试局",
+      world: SAME_FIELDS_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const before = await getGameState(handle.db, created.game.slug);
+    const monk = before.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    await handle.db
+      .update(items)
+      .set({ key: "cracked-blade", description: "修士原有定义。", source: "旧主" })
+      .where(and(eq(items.actorId, monk.id), eq(items.key, "cracked-blade-copy")));
 
-    await expect(
-      playerTurn(handle.db, created.game.slug, "守烬人", {
-        kind: "give",
-        target: "提灯修士",
-        item: "裂齿短刃",
-      }),
-    ).rejects.toThrow(/同名的另一件道具/);
+    const given = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "give",
+      target: "提灯修士",
+      item: "裂齿短刃",
+    });
+    expect(given.ok).toBe(true);
+
+    const rows = await handle.db.select().from(items).where(eq(items.actorId, monk.id));
+    const blades = rows.filter((item) => item.key === "cracked-blade");
+    expect(blades).toHaveLength(1);
+    expect(blades[0]).toMatchObject({
+      name: "裂齿短刃",
+      description: "修士原有定义。",
+      source: "旧主",
+      count: 3,
+    });
+  });
+
+  it("merges a picked-up item into an existing same-key row", async () => {
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "拾取同 key 合并测试局",
+      world: ITEM_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const before = await getGameState(handle.db, created.game.slug);
+    const gate = before.world.stages.find((stage) => stage.name === "灰烬门廊");
+    if (!gate) {
+      throw new Error("缺少灰烬门廊");
+    }
+    await handle.db
+      .update(stageItems)
+      .set({ key: "cracked-blade" })
+      .where(and(eq(stageItems.stageId, gate.id), eq(stageItems.key, "test-torch")));
+
+    const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "pickup",
+      anchor: "门闩",
+      item: "测试火把",
+    });
+    expect(picked.ok).toBe(true);
+
+    const state = await getGameState(handle.db, created.game.slug);
+    const afterGate = state.world.stages.find((stage) => stage.name === "灰烬门廊");
+    const keeper = afterGate?.actors.find((actor) => actor.name === "守烬人");
+    const blades = keeper?.items.filter((item) => item.key === "cracked-blade") ?? [];
+    expect(blades).toHaveLength(1);
+    expect(blades[0]).toMatchObject({ name: "裂齿短刃", count: 2 });
+    expect(afterGate?.anchors.flatMap((anchor) => anchor.items)).toEqual([]);
   });
 
   it("picks up a stage item into the actor inventory", async () => {

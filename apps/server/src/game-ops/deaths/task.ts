@@ -12,7 +12,7 @@ import {
   markCorpseTaskFinished,
   writeCondition,
 } from "../../game";
-import { addActorMaterials, type MaterialDrop } from "../../game/persistence/items";
+import { type MaterialDrop, writeItemsToActor } from "../../game/persistence/items";
 import { JobCanceledError } from "../../jobs";
 import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
@@ -170,7 +170,7 @@ async function writeDrops(
     if (!(await markCorpseTaskDropped(tx, task.id, now))) {
       return null;
     }
-    const { written } = await addActorMaterials(tx, gameId, task.actorId, task.actorName, items);
+    const { written } = await writeItemsToActor(tx, gameId, task.actorId, task.actorName, items);
     await bumpGameVersion(tx, gameId, now);
     return written;
   });
