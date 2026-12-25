@@ -9,13 +9,12 @@
 
 ## 落地步骤
 
-1. **寻址改用 `seq`**：穿戴索引 `equipment.*`、按名解析、动作里的 `itemName`、玩家输入端全部改用 `seq`。道具侧不再查全局名表（`findGlobalNameConflict` 从道具写入移除；全局命名体系另行处理）。
-2. **掉落作为第一个调用方**：
+1. **掉落作为第一个调用方**：
    - `drop_materials` 工具加 `key` 字段，由 LLM 生成；`MaterialDrop` 改为普通 item 草稿，统一走新写入入口，`writeItemsToActor` 删掉同名匹配与 `skipped`。
    - 重 key 即重复，直接堆叠。
-   - 补测试：同 key 合并、同 key 不同字段/来源堆叠、异 key 同名并存、同名非材料道具并存、穿戴与输入按 `seq`。
+   - 补测试：同 key 不同字段/来源堆叠、异 key 同名并存、同名非材料道具并存。
    - 更新 `docs/items.md` 掉落一节。
 
 范围外：全局名字注册表与道具名的关系、`source` 的多值/逐份存储。
 
-入口：`apps/server/src/game/persistence/items.ts`、`game/item-state/`、`game/agents/drop/`、`game-ops/deaths/task.ts`。
+入口：`apps/server/src/game/persistence/items.ts`、`game/agents/drop/`、`game-ops/deaths/task.ts`。

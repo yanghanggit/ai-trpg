@@ -14,6 +14,7 @@ import {
   takeActorControl,
 } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { actorItemSeq, anchorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -82,14 +83,14 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     const picked = await playerTurn(handle.db, slug, "拾骨人伊莱", {
       kind: "pickup",
       anchor: "尸车",
-      item: "窖钉",
+      item: await anchorItemSeq(handle.db, slug, "鸦葬岗", "尸车", "窖钉"),
     });
     expect(picked.ok).toBe(true);
 
     // 把窖钉对上锁石：这一步只写舞台事件，开门留给鸦葬岗的 stage 回合。
     const used = await playerTurn(handle.db, slug, "拾骨人伊莱", {
       kind: "fit",
-      item: "窖钉",
+      item: await actorItemSeq(handle.db, slug, "拾骨人伊莱", "窖钉"),
       anchor: "锁石",
     });
     expect(used.ok).toBe(true);
@@ -165,13 +166,13 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     const stolen = await playerTurn(handle.db, slug, "拾骨人伊莱", {
       kind: "steal",
       target: "收尸人卡尔",
-      item: "塔门钥匙",
+      item: await actorItemSeq(handle.db, slug, "收尸人卡尔", "塔门钥匙"),
     });
     expect(stolen.ok).toBe(true);
 
     const used = await playerTurn(handle.db, slug, "拾骨人伊莱", {
       kind: "fit",
-      item: "塔门钥匙",
+      item: await actorItemSeq(handle.db, slug, "拾骨人伊莱", "塔门钥匙"),
       anchor: "塔门",
     });
     expect(used.ok).toBe(true);

@@ -25,6 +25,7 @@ export type ActorSnapshot = Readonly<{
 }>;
 
 export type ItemSnapshot = Readonly<{
+  seq: number;
   name: string;
   stats: Stats;
   affixes: AffixTriggers;

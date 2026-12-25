@@ -32,6 +32,7 @@ import {
   updateAppearance,
 } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { actorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 import { expectSignatureInvariants } from "./signature-invariants";
 import { silentService } from "./silent-service";
@@ -180,7 +181,10 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const service = new AppearanceService("只穿旧衬衣，手背沾着新土。");
     // 先撞一次拒绝：已经穿着的那件再穿一次不落账、不烧回合，也不该碰外观。
     await expect(
-      playerTurn(handle.db, created.game.slug, "奥德里克", { kind: "equip", item: ["补丁斗篷"] }),
+      playerTurn(handle.db, created.game.slug, "奥德里克", {
+        kind: "equip",
+        item: [await actorItemSeq(handle.db, created.game.slug, "奥德里克", "补丁斗篷")],
+      }),
     ).rejects.toThrow("已经穿着这件道具");
     // 换装是普通回合：确认后当回合补一次外观推理。
     const result = await submitPlayerAction(
@@ -289,8 +293,13 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "无名者");
     const service = new AppearanceService("裹着发黄的布，颈上的断链垂在锁骨前。");
-    const wear = (itemNames: string[]) =>
-      playerTurn(handle.db, created.game.slug, "无名者", { kind: "equip", item: itemNames });
+    const wear = async (itemNames: string[]) =>
+      playerTurn(handle.db, created.game.slug, "无名者", {
+        kind: "equip",
+        item: await Promise.all(
+          itemNames.map((name) => actorItemSeq(handle.db, created.game.slug, "无名者", name)),
+        ),
+      });
 
     // 已经穿着的那件再穿一次：拒绝，不白烧一个回合。
     await expect(wear(["颈上的断链"])).rejects.toThrow("已经穿着这件道具");
@@ -298,7 +307,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     // 断链声明了参与外观：先脱、再按名字穿回去，当回合补一次外观推理。
     await playerTurn(handle.db, created.game.slug, "无名者", {
       kind: "unequip",
-      item: ["颈上的断链"],
+      item: [await actorItemSeq(handle.db, created.game.slug, "无名者", "颈上的断链")],
     });
     expect(
       (
@@ -306,7 +315,14 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
           handle.db,
           created.game.slug,
           "无名者",
-          { actions: [{ kind: "equip", item: "颈上的断链" }] },
+          {
+            actions: [
+              {
+                kind: "equip",
+                item: await actorItemSeq(handle.db, created.game.slug, "无名者", "颈上的断链"),
+              },
+            ],
+          },
           { service, inferenceService: service },
         )
       ).ok,
@@ -319,8 +335,8 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       .flatMap((stage) => stage.actors)
       .find((candidate) => candidate.name === "无名者");
     expect(actor?.equipment).toEqual({
-      armor: "发黄的裹尸布",
-      accessory: "颈上的断链",
+      armor: actor?.items.find((item) => item.name === "发黄的裹尸布")?.seq,
+      accessory: actor?.items.find((item) => item.name === "颈上的断链")?.seq,
     });
   });
 
@@ -354,7 +370,14 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       handle.db,
       created.game.slug,
       "奥德里克",
-      { actions: [{ kind: "equip", item: "胸口的铁泵" }] },
+      {
+        actions: [
+          {
+            kind: "equip",
+            item: await actorItemSeq(handle.db, created.game.slug, "奥德里克", "胸口的铁泵"),
+          },
+        ],
+      },
       { service, inferenceService: service },
     );
     expect(hiddenEquip.ok).toBe(true);
@@ -370,7 +393,9 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       throw new Error("缺少奥德里克");
     }
     // 穿戴索引照常维护：它只是不进外观。
-    expect(actor.equipment.accessory).toBe("胸口的铁泵");
+    expect(actor.equipment.accessory).toBe(
+      actor.items.find((item) => item.name === "胸口的铁泵")?.seq,
+    );
     expect(
       buildAppearanceFormula(actor, { kind: "effects" }).worn.map(({ name }) => name),
     ).not.toContain("胸口的铁泵");
@@ -418,7 +443,14 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
           handle.db,
           created.game.slug,
           "无名者",
-          { actions: [{ kind: "equip", item: "胸口的铁泵" }] },
+          {
+            actions: [
+              {
+                kind: "equip",
+                item: await actorItemSeq(handle.db, created.game.slug, "无名者", "胸口的铁泵"),
+              },
+            ],
+          },
           { service, inferenceService: service },
         )
       ).ok,
@@ -437,12 +469,20 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "奥德里克");
     const service = new AppearanceService("只穿旧衬衣，手背沾着新土。");
-    const give = (itemName: string) =>
+    const give = async (itemName: string) =>
       submitPlayerAction(
         handle.db,
         created.game.slug,
         "奥德里克",
-        { actions: [{ kind: "give", target: "小狗“煤渣”", item: itemName }] },
+        {
+          actions: [
+            {
+              kind: "give",
+              target: "小狗“煤渣”",
+              item: await actorItemSeq(handle.db, created.game.slug, "奥德里克", itemName),
+            },
+          ],
+        },
         { service, inferenceService: service },
       );
 
@@ -537,7 +577,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     await takeActorControl(handle.db, created.game.slug, "奥德里克");
     const service = new WornAwareAppearanceService();
     const wearTurn = (
-      action: { kind: "equip"; item: string } | { kind: "unequip"; slot: "armor" },
+      action: { kind: "equip"; item: number } | { kind: "unequip"; slot: "armor" },
     ) =>
       submitPlayerAction(
         handle.db,
@@ -547,7 +587,11 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
         { service, inferenceService: service },
       );
     const unequip = () => wearTurn({ kind: "unequip", slot: "armor" });
-    const equip = () => wearTurn({ kind: "equip", item: "补丁斗篷" });
+    const equip = async () =>
+      wearTurn({
+        kind: "equip",
+        item: await actorItemSeq(handle.db, created.game.slug, "奥德里克", "补丁斗篷"),
+      });
 
     expect((await unequip()).ok).toBe(true);
     expect(service.calls).toBe(1);

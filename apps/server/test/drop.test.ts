@@ -17,6 +17,7 @@ import { writeItemsToActor } from "../src/game/persistence/items";
 import { declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { declaredNames, failureReasons, strike } from "./death-report";
+import { actorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -191,7 +192,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     const looted = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "loot",
       target: "提灯修士",
-      items: ["浸血的灰袍碎片"],
+      items: [await actorItemSeq(handle.db, created.game.slug, "提灯修士", "浸血的灰袍碎片")],
     });
     expect(looted.ok).toBe(true);
     const afterLoot = await getGameState(handle.db, created.game.slug);
@@ -207,7 +208,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     await expect(
       playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "use",
-        item: "浸血的灰袍碎片",
+        item: await actorItemSeq(handle.db, created.game.slug, "守烬人", "浸血的灰袍碎片"),
         stage: "灰烬门廊",
       }),
     ).rejects.toThrow(/道具没有可用的使用词缀/);

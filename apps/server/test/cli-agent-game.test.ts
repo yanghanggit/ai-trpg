@@ -98,7 +98,7 @@ describe("agent-game CLI", () => {
       "--actor",
       "a",
       "--item",
-      "i",
+      "1",
       "--slot",
       "head",
     ]);
@@ -107,7 +107,7 @@ describe("agent-game CLI", () => {
   });
 
   it("互斥参数在打库之前就被拦下", async () => {
-    const use = await run(["player-use", "--game", "g", "--actor", "a", "--item", "i"]);
+    const use = await run(["player-use", "--game", "g", "--actor", "a", "--item", "1"]);
     expect(use.code).toBe(2);
     expect(jsonOf(use)).toMatchObject({
       ok: false,
@@ -140,9 +140,9 @@ describe("agent-game CLI", () => {
       "--actor",
       "a",
       "--equip",
-      "x",
+      "1",
       "--unequip",
-      "y",
+      "2",
     ]);
     expect(conflict.code).toBe(2);
     expect(jsonOf(conflict).error).toContain("不能与");

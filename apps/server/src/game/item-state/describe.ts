@@ -35,7 +35,7 @@ export function describeItems(actor: Pick<ActorState, "items" | "equipment">): s
       notes.push(`提供 ${item.actions.join("、")}`);
     }
     const stats = notes.length > 0 ? `（${notes.join("，")}）` : "";
-    const worn = Object.values(actor.equipment).includes(item.name) ? "，已穿戴" : "";
+    const worn = Object.values(actor.equipment).some((seq) => seq === item.seq) ? "，已穿戴" : "";
     // 大类写中文名：模型读的是同一套词表，不该在中文里夹一个英文枚举。
     return `- ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${itemSourceNote(item)}${worn}）：${item.description}${stats}`;
   });
@@ -43,10 +43,15 @@ export function describeItems(actor: Pick<ActorState, "items" | "equipment">): s
 ${lines.join("\n")}`;
 }
 
-export function describeEquipment(actor: Pick<ActorState, "equipment">): string {
+export function describeEquipment(actor: Pick<ActorState, "equipment" | "items">): string {
+  const bySeq = new Map(actor.items.map((item) => [item.seq, item]));
   const lines = EQUIPMENT_SLOTS.flatMap((slot) => {
-    const itemName = actor.equipment[slot];
-    return itemName ? [`- ${EQUIPMENT_SLOT_LABELS[slot]}：${itemName}`] : [];
+    const seq = actor.equipment[slot];
+    if (seq === undefined) {
+      return [];
+    }
+    const item = bySeq.get(seq);
+    return [`- ${EQUIPMENT_SLOT_LABELS[slot]}：${item?.name ?? `道具 ${seq}`}`];
   });
   return lines.length === 0 ? "穿戴：无" : `穿戴：\n${lines.join("\n")}`;
 }
@@ -58,15 +63,16 @@ export function describeEquipment(actor: Pick<ActorState, "equipment">): string 
  * 想知道就得主动 `inspect`。没穿东西时返回空串。
  */
 export function describeEquipmentBrief(actor: Pick<ActorState, "equipment" | "items">): string {
+  const bySeq = new Map(actor.items.map((item) => [item.seq, item]));
   return EQUIPMENT_SLOTS.flatMap((slot) => {
-    const itemName = actor.equipment[slot];
-    if (!itemName) {
+    const seq = actor.equipment[slot];
+    if (seq === undefined) {
       return [];
     }
     // 道具行缺失是数据不一致；宁可照旧列出，也不要因为查不到就悄悄隐藏穿戴。
-    const item = actor.items.find((candidate) => candidate.name === itemName);
+    const item = bySeq.get(seq);
     return item === undefined || participatesInAppearance(item)
-      ? [`${EQUIPMENT_SLOT_LABELS[slot]}：${itemName}`]
+      ? [`${EQUIPMENT_SLOT_LABELS[slot]}：${item?.name ?? `道具 ${seq}`}`]
       : [];
   }).join("；");
 }

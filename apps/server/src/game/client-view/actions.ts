@@ -69,7 +69,7 @@ const TARGET_ACTION_KINDS: readonly ActionKind[] = [
 /** 这个动作是从哪儿来的：固有优先，其次槽位，最后持有。 */
 function sourceOf(
   kind: ActionKind,
-  actor: Pick<ActorState, "actions">,
+  actor: Pick<ActorState, "actions" | "items">,
   slots: readonly ActionGrant[],
   held: readonly HeldActionGrant[],
 ): ViewerActionSource {
@@ -78,16 +78,18 @@ function sourceOf(
   }
   const slot = slots.find((grant) => grant.kind === kind);
   if (slot !== undefined) {
+    const item = actor.items.find((candidate) => candidate.seq === slot.itemSeq);
     return {
       kind: "slot",
       slot: slot.slot,
       slotLabel: EQUIPMENT_SLOT_LABELS[slot.slot],
-      item: slot.itemName,
+      item: item?.name ?? `道具 ${slot.itemSeq}`,
     };
   }
   const hold = held.find((grant) => grant.kind === kind);
   if (hold !== undefined) {
-    return { kind: "held", item: hold.itemName };
+    const item = actor.items.find((candidate) => candidate.seq === hold.itemSeq);
+    return { kind: "held", item: item?.name ?? `道具 ${hold.itemSeq}` };
   }
   // 走到这里说明清单与来源对不上；宁可标成固有，也不编一个来源出来。
   return { kind: "innate" };

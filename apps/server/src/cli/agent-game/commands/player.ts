@@ -30,7 +30,7 @@ import {
   actorRef,
   gameOption,
   gameRef,
-  itemName,
+  itemSeqArg,
   nonEmptyText,
   optionalOption,
   requiredOption,
@@ -61,10 +61,10 @@ const targetOption = (flags = "--target <actorName|id>", description = "目标�
   requiredOption(flags, description);
 const targetSeq = actorRef;
 
-const itemOption = () => requiredOption("--item <name>", "道具名");
+const itemOption = () => requiredOption("--item <seq>", "道具序号");
 
 /** 命令式：`--item` 可重复，一次说清穿什么或脱什么（模型那边用的是同两条）。 */
-const itemsOption = () => requiredOption("--item <names...>", "道具名；可重复用或一次给多个");
+const itemsOption = () => requiredOption("--item <seqs...>", "道具序号；可重复用或一次给多个");
 
 const slotsOption = () =>
   optionalOption("--slot <slots...>", "可选：要脱下的槽位（weapon / armor / accessory），可重复");
@@ -107,26 +107,26 @@ const targetInput = z.object({
 const pickupInput = z.object({
   ...gameAndActor,
   anchor: z.string().trim().min(1, "需要 --anchor <name>"),
-  item: itemName,
+  item: itemSeqArg,
 });
 
 const targetItemInput = z.object({
   ...gameAndActor,
   target: targetSeq,
-  item: itemName,
+  item: itemSeqArg,
 });
 
-/** 搜刮不传 `--item` 就是搬空尸体：列表可重复给，也可一次给多个名字。 */
+/** 搜刮不传 `--item` 就是搬空尸体：列表可重复给，也可一次给多个序号。 */
 const lootInput = z.object({
   ...gameAndActor,
   target: targetSeq,
-  item: z.array(z.string().trim().min(1)).optional(),
+  item: z.array(itemSeqArg).optional(),
 });
 
 const useInput = z
   .object({
     ...gameAndActor,
-    item: itemName,
+    item: itemSeqArg,
     target: z.string().trim().min(1).optional(),
     stage: z.string().trim().min(1).optional(),
     anchor: z.string().trim().min(1).optional(),
@@ -140,20 +140,20 @@ const useInput = z
 
 const fitInput = z.object({
   ...gameAndActor,
-  item: itemName,
+  item: itemSeqArg,
   anchor: z.string().trim().min(1),
 });
 
 const equipInput = z.object({
   ...gameAndActor,
-  item: z.array(itemName).min(1),
+  item: z.array(itemSeqArg).min(1),
 });
 
-/** 脱下：道具名与槽位至少给一个，可以混着给。 */
+/** 脱下：道具序号与槽位至少给一个，可以混着给。 */
 const unequipInput = z
   .object({
     ...gameAndActor,
-    item: z.array(itemName).min(1).optional(),
+    item: z.array(itemSeqArg).min(1).optional(),
     slot: z.array(z.enum(EQUIPMENT_SLOTS)).min(1).optional(),
   })
   .refine((input) => input.item !== undefined || input.slot !== undefined, {
@@ -447,7 +447,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       actorOption(),
 
       targetOption(),
-      optionalOption("--item <names...>", "要搜刮的道具名；省略表示搜刮全部"),
+      optionalOption("--item <seqs...>", "要搜刮的道具序号；省略表示搜刮全部"),
     ],
     schema: lootInput,
     run: (input, ctx) =>
@@ -585,12 +585,12 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-unequip",
     group: GROUP,
-    summary: "脱下一件或多件道具（给道具名或槽位）",
+    summary: "脱下一件或多件道具（给道具序号或槽位）",
     options: [
       gameOption(),
       actorOption(),
 
-      optionalOption("--item <names...>", "要脱下的道具名，可重复"),
+      optionalOption("--item <seqs...>", "要脱下的道具序号，可重复"),
       slotsOption(),
     ],
     schema: unequipInput,

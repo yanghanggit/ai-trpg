@@ -6,6 +6,7 @@ import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameMemories, getGameState, runProbe, takeActorControl } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { anchorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
@@ -75,7 +76,7 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     await playerTurn(handle.db, slug, "守烬人", {
       kind: "pickup",
       anchor: "门闩",
-      item: "测试提灯",
+      item: await anchorItemSeq(handle.db, slug, "灰烬门廊", "门闩", "测试提灯"),
     });
 
     const beforeState = await getGameState(handle.db, slug);
@@ -119,7 +120,7 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     await playerTurn(handle.db, slug, "守烬人", {
       kind: "pickup",
       anchor: "门闩",
-      item: "测试提灯",
+      item: await anchorItemSeq(handle.db, slug, "灰烬门廊", "门闩", "测试提灯"),
     });
 
     const beforeState = await getGameState(handle.db, slug);
@@ -162,7 +163,7 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     await playerTurn(handle.db, slug, "守烬人", {
       kind: "pickup",
       anchor: "门闩",
-      item: "测试提灯",
+      item: await anchorItemSeq(handle.db, slug, "灰烬门廊", "门闩", "测试提灯"),
     });
 
     const beforeState = await getGameState(handle.db, slug);

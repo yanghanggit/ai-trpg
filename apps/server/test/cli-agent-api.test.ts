@@ -82,7 +82,7 @@ describe("agent-api CLI", () => {
       "--actor",
       "a",
       "--equip",
-      "x",
+      "1",
       "--slot",
       "weapon",
     ]);

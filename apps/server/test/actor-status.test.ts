@@ -22,6 +22,7 @@ import { claimDeath } from "../src/game/persistence/death-declarations";
 import { advanceAppearance, declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
 import { declaredNames, failureReasons, settleAllDeaths, strike } from "./death-report";
+import { actorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -100,7 +101,7 @@ describe.skipIf(!testDatabaseUrl)("actor status", () => {
     const looted = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "loot",
       target: "提灯修士",
-      items: ["铅封提灯"],
+      items: [await actorItemSeq(handle.db, created.game.slug, "提灯修士", "铅封提灯")],
     });
     expect(looted.ok).toBe(true);
 
@@ -847,7 +848,7 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
     const given = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "give",
       target: "提灯修士",
-      item: "裂齿短刃",
+      item: await actorItemSeq(handle.db, created.game.slug, "守烬人", "裂齿短刃"),
     });
     expect(given.ok).toBe(true);
 
@@ -964,7 +965,7 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
       playerTurn(handle.db, created.game.slug, "提灯修士", {
         kind: "give",
         target: "守烬人",
-        item: "铅封提灯",
+        item: await actorItemSeq(handle.db, created.game.slug, "提灯修士", "铅封提灯"),
       }),
     ).rejects.toThrow("没有玩家端绑定");
 

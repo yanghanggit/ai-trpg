@@ -31,12 +31,12 @@ export const ITEM_KIND_LABELS: Record<ItemKind, string> = {
 };
 
 /**
- * actor 的穿戴槽：槽里只记录道具名，道具自身不知道被谁穿戴。
+ * actor 的穿戴槽：槽里只记录道具实例序号，道具自身不知道被谁穿戴。
  * 开发期只保留一武器、一护甲（合并副手/头/身体/足部）、一饰品。
  */
 export const EQUIPMENT_SLOTS = ["weapon", "armor", "accessory"] as const;
 export type EquipmentSlot = (typeof EQUIPMENT_SLOTS)[number];
-export type EquipmentSlots = Partial<Record<EquipmentSlot, string>>;
+export type EquipmentSlots = Partial<Record<EquipmentSlot, number>>;
 
 /** 快照里的穿戴项；道具之后可能改名或删除，所以必须存当时的副本。 */
 export type AppearanceWornItem = {

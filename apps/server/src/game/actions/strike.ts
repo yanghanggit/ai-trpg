@@ -56,16 +56,16 @@ export async function resolveStrike(
   target: ResolvedStrike["target"],
 ): Promise<ResolvedStrike> {
   assertNotSelf(target, actorRow.actor.id);
-  const weaponName = actorRow.actor.equipment.weapon;
-  const item = (await resolveEquippedItems(executor, actorRow.actor)).find(
-    (row) => row.name === weaponName && row.actions.includes("strike"),
-  );
+  const weaponSeq = actorRow.actor.equipment.weapon;
+  const equipped = await resolveEquippedItems(executor, actorRow.actor);
+  const weapon = equipped.find((row) => row.seq === weaponSeq);
+  const item = equipped.find((row) => row.seq === weaponSeq && row.actions.includes("strike"));
   if (!item) {
     throw new GameError(
       "invalid_action",
-      weaponName === undefined
+      weaponSeq === undefined
         ? "没有装备武器，无法挥击"
-        : `weapon 槽的武器没有提供 strike: ${weaponName}`,
+        : `weapon 槽的武器没有提供 strike: ${weapon?.name ?? weaponSeq}`,
     );
   }
   if (!hasAffixes(item, "strike")) {

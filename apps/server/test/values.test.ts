@@ -27,21 +27,17 @@ const ORDER_OFF = withRules({
   actionOrder: { plugin: "agility-order", version: 1, params: { enabled: false } },
 });
 
-const item = (name: string, stats: Partial<Stats>) => ({
-  name,
+const item = (seq: number, stats: Partial<Stats>) => ({
+  seq,
   stats: { ...EMPTY_STATS, ...stats },
 });
 
 /** 一件在穿的武器 + 一件在穿的护甲，外加一件背包里的道具。 */
 const wearer = {
   stats: { ...EMPTY_STATS, maxHp: 12, strength: 3, agility: 4 },
-  equipment: { weapon: "短刃", armor: "铆钉甲" },
+  equipment: { weapon: 1, armor: 2 },
   statusEffects: [],
-  items: [
-    item("短刃", { damage: 2 }),
-    item("铆钉甲", { block: 3, agility: 1 }),
-    item("背包里的火把", { damage: 8 }),
-  ],
+  items: [item(1, { damage: 2 }), item(2, { block: 3, agility: 1 }), item(3, { damage: 8 })],
 };
 
 describe("combat conversions", () => {
@@ -101,11 +97,11 @@ describe("source and final collection", () => {
   });
 
   it("本次动用的道具只算一次：在槽里走装备，在背包里补进来", () => {
-    const torch = item("背包里的火把", { damage: 8 });
+    const torch = item(3, { damage: 8 });
     // 背包里的道具被 `use`：补进终值。
     expect(equipmentFinalsOf(wearer, torch)).toEqual({ ...EMPTY_STATS, damage: 10, block: 3 });
     // 已经穿在身上的武器再传一次，不重复相加。
-    expect(equipmentFinalsOf(wearer, item("短刃", { damage: 2 }))).toEqual({
+    expect(equipmentFinalsOf(wearer, item(1, { damage: 2 }))).toEqual({
       ...EMPTY_STATS,
       damage: 2,
       block: 3,
@@ -115,7 +111,7 @@ describe("source and final collection", () => {
   it("悬空槽位不产生任何加成", () => {
     const dangling = {
       stats: { ...EMPTY_STATS, strength: 1 },
-      equipment: { armor: "已经不在背包里的甲" },
+      equipment: { armor: 99 },
       statusEffects: [],
       items: [],
     };
@@ -207,8 +203,8 @@ describe("action order", () => {
   it("敏捷取现值：穿戴与状态效果的加成参与排序", () => {
     const armored = {
       ...candidate("armored", 1, 1, 4),
-      equipment: { armor: "铆钉甲" },
-      items: [item("铆钉甲", { agility: 3 })],
+      equipment: { armor: 2 },
+      items: [item(2, { agility: 3 })],
     };
     const plain = candidate("plain", 2, 1, 6);
     // 本体 4 + 甲 3 = 7，压过本体的 6。

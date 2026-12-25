@@ -3,9 +3,8 @@ import { locateUnique } from "../kernel/identity-locate";
 /**
  * 道具集合内的状态层定位。
  *
- * 道具只存在于某个作用域（actor 背包或舞台锚点），名字也只在作用域内唯一；
- * 调用方传入对应集合，四个入口按 `id` / `key` / `seq` / `name` 并存。
- * 同名道具允许出现在不同作用域，跨作用域定位不要直接合并集合。
+ * 道具只存在于某个作用域（actor 背包或舞台锚点）；调用方传入对应集合，
+ * 三个入口按 `id` / `key` / `seq` 并存。名字不是地址，不提供按名定位。
  */
 type ItemIdentity = {
   id: string;
@@ -35,13 +34,5 @@ export function findItemBySeq<T extends ItemIdentity>(items: readonly T[], seq: 
   return locateUnique(items, (item) => item.seq === seq, {
     missing: `道具不存在: ${seq}`,
     ambiguous: `道具序号不唯一: ${seq}`,
-  });
-}
-
-/** 按作用域内的道具名定位。 */
-export function findItemByName<T extends ItemIdentity>(items: readonly T[], name: string): T {
-  return locateUnique(items, (item) => item.name === name, {
-    missing: `道具不存在: ${name}`,
-    ambiguous: `道具名称不唯一: ${name}`,
   });
 }

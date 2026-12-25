@@ -111,7 +111,7 @@ const actorSchema = z.object({
   hp: z.number().int(),
   concealed: z.boolean(),
   isDefaultPlayerActor: z.boolean(),
-  equipment: z.record(z.string(), z.string()),
+  equipment: z.record(z.string(), z.number().int().positive()),
   statusEffects: z.array(jsonObject),
   knowledgeAccess: z.array(z.string()),
   items: z.array(itemSchema),

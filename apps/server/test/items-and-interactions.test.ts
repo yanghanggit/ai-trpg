@@ -10,6 +10,7 @@ import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { items, stageItems } from "../src/db/schema";
 import {
+  getActorView,
   getGameMemories,
   getGameState,
   runAgentTurn,
@@ -26,6 +27,7 @@ import {
   type ToolCall,
 } from "../src/llm";
 import { createGameWithoutActorControls } from "./engine-game";
+import { actorItemSeq, anchorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 import { silentService } from "./silent-service";
 
@@ -340,7 +342,7 @@ const WEAPON_WORLD = {
     actor.name === "提灯修士"
       ? {
           ...actor,
-          equipment: { armor: "铅封提灯" },
+          equipment: { armor: "lead-lantern" },
           // 格挡全部来自装备：旧的角色 block 3 + 提灯 2 一起写在这件装备上。
           inventory: actor.inventory.map((item) =>
             item.name === "铅封提灯" ? { ...item, stats: { ...item.stats, block: 5 } } : item,
@@ -399,7 +401,7 @@ const AFFIX_UNKNOWN_WORLD = {
 const ARMORED_MONK_WORLD = {
   ...ITEM_WORLD,
   actors: ITEM_WORLD.actors.map((actor) =>
-    actor.name === "提灯修士" ? { ...actor, equipment: { armor: "铅封提灯" } } : actor,
+    actor.name === "提灯修士" ? { ...actor, equipment: { armor: "lead-lantern" } } : actor,
   ),
 };
 
@@ -438,6 +440,7 @@ const SEALED_WORLD: World = {
     {
       ...KEEPER_ACTOR,
       stageKey: "gate",
+      equipment: {},
       inventory: [
         {
           key: "sealed-key",
@@ -496,7 +499,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const stolen = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "steal",
       target: "提灯修士",
-      item: "铅封提灯",
+      item: await actorItemSeq(handle.db, created.game.slug, "提灯修士", "铅封提灯"),
     });
     expect(stolen.ok).toBe(true);
 
@@ -537,7 +540,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const equal = await playerTurn(handle.db, equalGame.game.slug, "守烬人", {
       kind: "steal",
       target: "提灯修士",
-      item: "铅封提灯",
+      item: await actorItemSeq(handle.db, equalGame.game.slug, "提灯修士", "铅封提灯"),
     });
     expect(equal.ok).toBe(true);
     const equalMemories = await getGameMemories(handle.db, equalGame.game.id);
@@ -563,7 +566,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const quick = await playerTurn(handle.db, quickGame.game.slug, "守烬人", {
       kind: "steal",
       target: "提灯修士",
-      item: "铅封提灯",
+      item: await actorItemSeq(handle.db, quickGame.game.slug, "提灯修士", "铅封提灯"),
     });
     expect(quick.ok).toBe(true);
     const quickState = await getGameState(handle.db, quickGame.game.slug);
@@ -620,7 +623,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
     expect(monk?.items.map((item) => item.name)).toContain("铅封提灯");
-    expect(monk?.equipment.armor).toBe("铅封提灯");
+    expect(monk?.equipment.armor).toBe(monk?.items.find((item) => item.name === "铅封提灯")?.seq);
   });
 
   it("lets the target notice an inspection even when agility is higher", async () => {
@@ -703,7 +706,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "steal",
         target: "提灯修士",
-        item: "铅封提灯",
+        item: await actorItemSeq(handle.db, created.game.slug, "提灯修士", "铅封提灯"),
       }),
     ).rejects.toThrow("拿不走已装备的道具");
   });
@@ -721,7 +724,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "loot",
         target: "提灯修士",
-        items: ["铅封提灯"],
+        items: [await actorItemSeq(handle.db, created.game.slug, "提灯修士", "铅封提灯")],
       }),
     ).rejects.toThrow("身上还穿着这些道具，拿不走: 铅封提灯");
 
@@ -732,7 +735,11 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     const state = await getGameState(handle.db, created.game.slug);
     const actors = state.world.stages.flatMap((stage) => stage.actors);
-    expect(actors.find((actor) => actor.name === "提灯修士")?.equipment.armor).toBe("铅封提灯");
+    expect(actors.find((actor) => actor.name === "提灯修士")?.equipment.armor).toBe(
+      actors
+        .find((actor) => actor.name === "提灯修士")
+        ?.items.find((item) => item.name === "铅封提灯")?.seq,
+    );
     expect(state.messages.some((message) => message.kind === "loot")).toBe(false);
   });
 
@@ -745,7 +752,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
               ...actor,
               hp: 0,
               status: "dead" as const,
-              equipment: { armor: "铅封提灯" },
+              equipment: { armor: "lead-lantern" },
               inventory: [
                 ...actor.inventory,
                 {
@@ -787,7 +794,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(keeper?.items.map((item) => item.name)).not.toContain("铅封提灯");
     expect(corpse?.items.map((item) => item.name)).toEqual(["铅封提灯"]);
     // 没有搬走，穿戴槽就照旧。
-    expect(corpse?.equipment.armor).toBe("铅封提灯");
+    expect(corpse?.equipment.armor).toBe(
+      corpse?.items.find((item) => item.name === "铅封提灯")?.seq,
+    );
 
     const lootMessage = state.messages.find((message) => message.kind === "loot");
     // 一次动作一条消息，道具用顿号并列，不拆成多条。
@@ -807,9 +816,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "loot",
         target: "提灯修士",
-        items: ["不存在的物件"],
+        items: [999],
       }),
-    ).rejects.toThrow("身上没有这些道具: 不存在的物件");
+    ).rejects.toThrow("身上没有这些道具: 999");
   });
 
   it("keeps steal and loot apart by target: corpses are not stealable", async () => {
@@ -823,7 +832,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       playerTurn(handle.db, corpseGame.game.slug, "守烬人", {
         kind: "steal",
         target: "提灯修士",
-        item: "铅封提灯",
+        item: await actorItemSeq(handle.db, corpseGame.game.slug, "提灯修士", "铅封提灯"),
       }),
     ).rejects.toThrow("已经死了，搜刮尸体用 loot");
 
@@ -837,7 +846,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       playerTurn(handle.db, livingGame.game.slug, "守烬人", {
         kind: "loot",
         target: "提灯修士",
-        items: ["铅封提灯"],
+        items: [await actorItemSeq(handle.db, livingGame.game.slug, "提灯修士", "铅封提灯")],
       }),
     ).rejects.toThrow("还活着，搜刮只对尸体");
   });
@@ -854,7 +863,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       playerTurn(handle.db, created.game.slug, "提灯修士", {
         kind: "steal",
         target: "守烬人",
-        item: "裂齿短刃",
+        item: await actorItemSeq(handle.db, created.game.slug, "守烬人", "裂齿短刃"),
       }),
     ).rejects.toThrow("不能使用动作: steal");
   });
@@ -870,7 +879,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     // 穿着不影响 use：裂齿短刃在武器槽里，同时借出 strike 与 use。
     const used = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "use",
-      item: "裂齿短刃",
+      item: await actorItemSeq(handle.db, created.game.slug, "守烬人", "裂齿短刃"),
       target: "提灯修士",
     });
     expect(used.ok).toBe(true);
@@ -896,7 +905,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     const used = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "use",
-      item: "裂齿短刃",
+      item: await actorItemSeq(handle.db, created.game.slug, "守烬人", "裂齿短刃"),
       target: "提灯修士",
     });
     expect(used.ok).toBe(true);
@@ -1688,7 +1697,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const given = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "give",
       target: "提灯修士",
-      item: "裂齿短刃",
+      item: await actorItemSeq(handle.db, created.game.slug, "守烬人", "裂齿短刃"),
     });
     expect(given.ok).toBe(true);
 
@@ -1750,7 +1759,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const given = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "give",
       target: "提灯修士",
-      item: "裂齿短刃",
+      item: await actorItemSeq(handle.db, created.game.slug, "守烬人", "裂齿短刃"),
     });
     expect(given.ok).toBe(true);
 
@@ -1763,6 +1772,51 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       ["cracked-blade", 1],
       ["cracked-blade-copy", 2],
     ]);
+  });
+
+  it("equips same-name items by seq", async () => {
+    const world = {
+      ...ITEM_WORLD,
+      actors: ITEM_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              equipment: {},
+              inventory: [...actor.inventory, SHARED_BLADE],
+            }
+          : actor,
+      ),
+    };
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "同名道具按序号穿戴测试局",
+      world,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const before = await getGameState(handle.db, created.game.slug);
+    const keeper = before.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "守烬人");
+    const blades = keeper?.items.filter((item) => item.name === "裂齿短刃") ?? [];
+    expect(blades).toHaveLength(2);
+    const chosen = blades.find((item) => item.key === "cracked-blade-copy");
+    if (!chosen) {
+      throw new Error("缺少第二把裂齿短刃");
+    }
+
+    const equipped = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "equip",
+      item: chosen.seq,
+    });
+    expect(equipped.ok).toBe(true);
+
+    const view = await getActorView(handle.db, created.game.slug, "守烬人");
+    const viewed = view.viewer.items.find((item) => item.itemSeq === chosen.seq);
+    const other = view.viewer.items.find(
+      (item) => item.name === "裂齿短刃" && item.itemSeq !== chosen.seq,
+    );
+    expect(viewed?.wornSlot?.key).toBe("weapon");
+    expect(other?.wornSlot).toBeUndefined();
   });
 
   it("merges same-key items into the receiver's row", async () => {
@@ -1787,7 +1841,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const given = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "give",
       target: "提灯修士",
-      item: "裂齿短刃",
+      item: await actorItemSeq(handle.db, created.game.slug, "守烬人", "裂齿短刃"),
     });
     expect(given.ok).toBe(true);
 
@@ -1822,7 +1876,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
       anchor: "门闩",
-      item: "测试火把",
+      item: await anchorItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "测试火把"),
     });
     expect(picked.ok).toBe(true);
 
@@ -1846,7 +1900,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
       anchor: "门闩",
-      item: "测试火把",
+      item: await anchorItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "测试火把"),
     });
     expect(picked.ok).toBe(true);
 
@@ -1876,7 +1930,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     const used = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "use",
-      item: SEALED_KEY_NAME,
+      item: await actorItemSeq(handle.db, created.game.slug, "守烬人", SEALED_KEY_NAME),
       stage: SEALED_STAGE_NAME,
       anchor: "锁孔",
     });
@@ -1910,7 +1964,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       await expect(
         playerTurn(handle.db, created.game.slug, "守烬人", {
           kind: "use",
-          item: SEALED_KEY_NAME,
+          item: await actorItemSeq(handle.db, created.game.slug, "守烬人", SEALED_KEY_NAME),
           stage: SEALED_STAGE_NAME,
           anchor: anchorName,
         }),
@@ -1938,7 +1992,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await expect(
       playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "use",
-        item: SEALED_KEY_NAME,
+        item: await actorItemSeq(handle.db, created.game.slug, "守烬人", SEALED_KEY_NAME),
         stage: SEALED_STAGE_NAME,
       }),
     ).rejects.toThrow("只能对当前所在舞台使用道具");

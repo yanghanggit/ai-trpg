@@ -30,25 +30,22 @@ const talk = (kind: "say" | "whisper") =>
     tags,
   });
 
-/**
- * 道具名或序号字符串：入口按所在作用域归一成 `itemSeq`，名字优先。
- *
- * 换装入口能收一批，单件与批量共用同一字段。
- */
-const nameOrNames = z.union([text("item"), z.array(text("item")).min(1)]);
+/** 道具序号：玩家入口只按序号指认道具，换装能收单件或一批。 */
+const itemSeq = z.number().int().positive("item 必须是道具序号");
+const itemSeqOrSeqs = z.union([itemSeq, z.array(itemSeq).min(1)]);
 const slotOrSlots = z.union([z.enum(EQUIPMENT_SLOTS), z.array(z.enum(EQUIPMENT_SLOTS)).min(1)]);
 
 /** 一种写法 → 一个数组：批量能力在内部只有一种形状。 */
 export const asList = <T>(value: T | T[] | undefined): T[] | undefined =>
   value === undefined ? undefined : Array.isArray(value) ? value : [value];
 
-/** 穿上：按道具名或序号字符串，一件或多件；形状与 `playerActionSchema` 的那一支共用。 */
-const equipActionSchema = z.object({ kind: z.literal("equip"), item: nameOrNames });
+/** 穿上：按道具序号，一件或多件；形状与 `playerActionSchema` 的那一支共用。 */
+const equipActionSchema = z.object({ kind: z.literal("equip"), item: itemSeqOrSeqs });
 
-/** 脱下：道具名或序号字符串与槽位至少给一个，可以混着给。 */
+/** 脱下：道具序号与槽位至少给一个，可以混着给。 */
 const unequipActionSchema = z.object({
   kind: z.literal("unequip"),
-  item: nameOrNames.optional(),
+  item: itemSeqOrSeqs.optional(),
   slot: slotOrSlots.optional(),
 });
 
@@ -57,7 +54,7 @@ export const playerWearActionSchema = z
   .discriminatedUnion("kind", [equipActionSchema, unequipActionSchema])
   .superRefine((action, ctx) => {
     if (action.kind === "unequip" && action.item === undefined && action.slot === undefined) {
-      ctx.addIssue({ code: "custom", message: "unequip 需要道具名或槽位" });
+      ctx.addIssue({ code: "custom", message: "unequip 需要道具序号或槽位" });
     }
   });
 
@@ -89,27 +86,27 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("steal"),
     ...actorTargetFields,
-    item: text("item"),
+    item: itemSeq,
   }),
   z.object({
     kind: z.literal("give"),
     ...actorTargetFields,
-    item: text("item"),
+    item: itemSeq,
   }),
   z.object({
     kind: z.literal("loot"),
     ...actorTargetFields,
-    items: z.array(text("item")).optional(),
+    items: z.array(itemSeq).optional(),
   }),
-  z.object({ kind: z.literal("pickup"), anchor: text("anchor"), item: text("item") }),
+  z.object({ kind: z.literal("pickup"), anchor: text("anchor"), item: itemSeq }),
   z.object({
     kind: z.literal("use"),
-    item: text("item"),
+    item: itemSeq,
     ...actorTargetFields,
     stage: z.string().trim().min(1).optional(),
     anchor: z.string().trim().min(1).optional(),
   }),
-  z.object({ kind: z.literal("fit"), item: text("item"), anchor: text("anchor") }),
+  z.object({ kind: z.literal("fit"), item: itemSeq, anchor: text("anchor") }),
   // 命令式：一次说清穿什么或脱什么。模型那边用的是同样这两条。
   equipActionSchema,
   unequipActionSchema,
@@ -119,12 +116,12 @@ export type PlayerActionRequest = z.infer<typeof playerActionSchema>;
 
 /**
  * 组合规则（与 CLI 的 zod refine 对齐）：`use` 的 `targetSignatureSeq` / `stage` 二选一，
- * `anchor` 只能跟 `stage` 一起给；`unequip` 的道具名与槽位至少给一个。
+ * `anchor` 只能跟 `stage` 一起给；`unequip` 的道具序号与槽位至少给一个。
  */
 export const playerActionBodySchema = playerActionSchema.superRefine((action, ctx) => {
   if (action.kind === "unequip") {
     if (action.item === undefined && action.slot === undefined) {
-      ctx.addIssue({ code: "custom", message: "unequip 需要道具名或槽位" });
+      ctx.addIssue({ code: "custom", message: "unequip 需要道具序号或槽位" });
     }
     return;
   }

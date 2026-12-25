@@ -285,7 +285,7 @@ export const BROKEN_BRIDGE_INN: Script = {
       isDefaultPlayerActor: true,
       // 开局只穿旧斗篷，饰品槽空着；围巾留在行李里，穿上才改变外观。
       equipment: {
-        armor: "旧斗篷",
+        armor: "old-cloak",
       },
       // 护甲、围巾参与外观，骨符不参与。
       // 武器只有一件、也不上身：它用来验证武器槽与「挥击由穿戴着的那件借出」。

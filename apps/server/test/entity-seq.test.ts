@@ -6,6 +6,7 @@ import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameState, takeActorControl } from "../src/game";
 import type { GameState } from "../src/game/kernel/types";
 import { DEVELOPER_USER } from "../src/identity";
+import { anchorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
@@ -127,7 +128,7 @@ describe.skipIf(!testDatabaseUrl)("entity seq", () => {
     const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
       anchor: "门闩",
-      item: "测试火把",
+      item: await anchorItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "测试火把"),
     });
     expect(picked.ok).toBe(true);
 

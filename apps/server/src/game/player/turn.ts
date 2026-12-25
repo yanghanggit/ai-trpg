@@ -62,24 +62,14 @@ function anchorKeyOf(stage: Pick<StageState, "anchors">, ref: string): string {
   return anchor?.key ?? value;
 }
 
-/** 玩家入口按名字（优先）或序号字符串定位作用域内的一件道具。 */
-function itemIn(items: readonly { seq: number; name: string }[], ref: string) {
-  const value = ref.trim();
-  return (
-    items.find((candidate) => candidate.name === value) ??
-    items.find((candidate) => String(candidate.seq) === value)
-  );
-}
-
 function itemSeqIn(
-  items: readonly { seq: number; name: string }[],
-  ref: string,
-  missing: (value: string) => string,
+  items: readonly { seq: number }[],
+  seq: number,
+  missing: (value: number) => string,
 ): ItemSeq {
-  const value = ref.trim();
-  const item = itemIn(items, ref);
+  const item = items.find((candidate) => candidate.seq === seq);
   if (!item) {
-    throw new GameError("invalid_action", missing(value));
+    throw new GameError("invalid_action", missing(seq));
   }
   return itemSeqOf(item.seq);
 }
@@ -255,22 +245,16 @@ function actionOf(
         return { kind: "loot", targetSignatureSeq };
       }
       const target = visibleTargetActor(stage, actor, targetSignatureSeq);
-      const resolved = request.items.map((ref) => ({
-        ref: ref.trim(),
-        item: itemIn(target.items, ref),
-      }));
-      const missing = resolved
-        .filter((entry) => entry.item === undefined)
-        .map((entry) => entry.ref);
+      const missing = request.items.filter(
+        (seq) => !target.items.some((candidate) => candidate.seq === seq),
+      );
       if (missing.length > 0) {
         throw new GameError(
           "invalid_action",
           `${target.name}身上没有这些道具: ${missing.join("、")}`,
         );
       }
-      const itemSeqs = resolved.flatMap((entry) =>
-        entry.item === undefined ? [] : [itemSeqOf(entry.item.seq)],
-      );
+      const itemSeqs = request.items.map((seq) => itemSeqOf(seq));
       return parseLoot({
         targetSignatureSeq,
         ...(itemSeqs.length === 0 ? {} : { itemSeqs }),

@@ -516,7 +516,7 @@ describe("read-only descriptions", () => {
       concealed: false,
       stats: { maxHp: 12, strength: 3, wisdom: 2, agility: 4, damage: 0, block: 0 },
       isDefaultPlayerActor: false,
-      equipment: { weapon: "裂齿短刃" },
+      equipment: { weapon: 2 },
       statusEffects: [],
       knowledgeAccess: [],
       actions: ["say", "whisper", "announce", "move", "wait", "give", "pickup"] as const,

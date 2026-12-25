@@ -222,8 +222,8 @@ export const CROW_GRAVE: Script = {
       hp: 60,
       stats: { maxHp: 60, strength: 24, wisdom: 2, agility: 5, damage: 0, block: 0 },
       equipment: {
-        weapon: "封尸锤",
-        armor: "尸布围裙",
+        weapon: "sealing-hammer",
+        armor: "shroud-apron",
       },
       inventory: [
         {
@@ -324,8 +324,8 @@ export const CROW_GRAVE: Script = {
       concealed: true,
       stats: { maxHp: 32, strength: 16, wisdom: 6, agility: 12, damage: 0, block: 0 },
       equipment: {
-        weapon: "鸦啄",
-        armor: "鸦羽斗篷",
+        weapon: "crow-beak",
+        armor: "crow-feather-cloak",
       },
       inventory: [
         {
@@ -462,9 +462,9 @@ export const CROW_GRAVE: Script = {
       ],
       isDefaultPlayerActor: true,
       equipment: {
-        weapon: "拾骨钩",
-        armor: "骨粉围裙",
-        accessory: "拾骨袋",
+        weapon: "bone-hook",
+        armor: "bone-dust-apron",
+        accessory: "bone-sack",
       },
       inventory: [
         {

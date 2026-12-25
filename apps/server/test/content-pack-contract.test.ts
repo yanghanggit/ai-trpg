@@ -115,8 +115,8 @@ describe.each(packs)("content pack %s", (name, pack) => {
 
   it("points every equipped slot at an item the actor actually owns", () => {
     for (const actor of world.actors) {
-      for (const name of Object.values(actor.equipment ?? {})) {
-        expect(actor.inventory.some((item) => item.name === name)).toBe(true);
+      for (const key of Object.values(actor.equipment ?? {})) {
+        expect(actor.inventory.some((item) => item.key === key)).toBe(true);
       }
     }
   });

@@ -13,7 +13,7 @@ import {
   actorRef,
   gameOption,
   gameRef,
-  itemName,
+  itemSeqArg,
   nonEmptyText,
   optionalOption,
   requiredOption,
@@ -42,9 +42,9 @@ const tags = () => optionalOption("--tags <tags...>", "可选：台词标签，�
 const target = (flags = "--target <actorName|id>", description = "目标真名或 id") =>
   requiredOption(flags, description);
 const targetSeq = actorRef;
-const item = () => requiredOption("--item <name>", "道具名");
+const item = () => requiredOption("--item <seq>", "道具序号");
 /** 命令式：`--item` 可重复，一次说清穿什么或脱什么（模型那边用的是同两条）。 */
-const items = () => requiredOption("--item <names...>", "道具名；可重复用或一次给多个");
+const items = () => requiredOption("--item <seqs...>", "道具序号；可重复用或一次给多个");
 
 const slots = () =>
   optionalOption("--slot <slots...>", "可选：要脱下的槽位（weapon / armor / accessory），可重复");
@@ -68,7 +68,7 @@ const announceInput = z.object({
 });
 const controlInput = z.object({ ...gameAndActor });
 const targetInput = z.object({ ...gameAndActor, target: targetSeq });
-const targetItemInput = z.object({ ...gameAndActor, target: targetSeq, item: itemName });
+const targetItemInput = z.object({ ...gameAndActor, target: targetSeq, item: itemSeqArg });
 const moveInput = z.object({
   ...gameAndActor,
   to: nonEmptyText("--to <stageName|id>"),
@@ -78,13 +78,13 @@ const teleportInput = z.object({ ...gameAndActor, to: nonEmptyText("--to <stageI
 const pickupInput = z.object({
   ...gameAndActor,
   anchor: nonEmptyText("--anchor <name>"),
-  item: itemName,
+  item: itemSeqArg,
 });
-const fitInput = z.object({ ...gameAndActor, item: itemName, anchor: nonEmptyText("--anchor") });
+const fitInput = z.object({ ...gameAndActor, item: itemSeqArg, anchor: nonEmptyText("--anchor") });
 const useInput = z
   .object({
     ...gameAndActor,
-    item: itemName,
+    item: itemSeqArg,
     target: z.string().trim().min(1).optional(),
     stage: z.string().trim().min(1).optional(),
     anchor: z.string().trim().min(1).optional(),
@@ -98,16 +98,16 @@ const useInput = z
 const lootInput = z.object({
   ...gameAndActor,
   target: targetSeq,
-  item: z.array(z.string().trim().min(1)).optional(),
+  item: z.array(itemSeqArg).optional(),
 });
 const equipInput = z.object({
   ...gameAndActor,
-  item: z.array(itemName).min(1),
+  item: z.array(itemSeqArg).min(1),
 });
 const unequipInput = z
   .object({
     ...gameAndActor,
-    item: z.array(itemName).min(1).optional(),
+    item: z.array(itemSeqArg).min(1).optional(),
     slot: z.array(z.enum(EQUIPMENT_SLOTS)).min(1).optional(),
   })
   .refine((input) => input.item !== undefined || input.slot !== undefined, {
@@ -347,7 +347,7 @@ export function registerPlayerCommands(program: Command): void {
       gameOption(),
       actorOption(),
       target(),
-      optionalOption("--item <names...>", "要搜刮的道具名；省略表示搜刮全部"),
+      optionalOption("--item <seqs...>", "要搜刮的道具序号；省略表示搜刮全部"),
     ],
     schema: lootInput,
     body: (input) => ({ target: input.target, items: input.item }),
@@ -423,11 +423,11 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-unequip",
     kind: "unequip",
-    summary: "脱下一件或多件道具（给道具名或槽位）",
+    summary: "脱下一件或多件道具（给道具序号或槽位）",
     options: [
       gameOption(),
       actorOption(),
-      optionalOption("--item <names...>", "要脱下的道具名，可重复"),
+      optionalOption("--item <seqs...>", "要脱下的道具序号，可重复"),
       slots(),
     ],
     schema: unequipInput,

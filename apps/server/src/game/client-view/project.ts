@@ -53,6 +53,7 @@ export function viewerAnchors(
 /** 道具的世界面：大类同时给枚举值与展示名，客户端不自己翻译。 */
 export function viewerItemOf(item: ItemState): ViewerItem {
   return {
+    itemSeq: item.seq,
     name: item.name,
     kind: item.kind,
     kindLabel: ITEM_KIND_LABELS[item.kind],
@@ -90,7 +91,7 @@ export function itemReadsOf(item: ItemState): ViewerRead[] {
  */
 export function actorItemOf(item: ItemState, equipment: EquipmentSlots): ViewerItem {
   const wearable = EQUIPMENT_SLOTS.find((slot) => EQUIPMENT_SLOT_KINDS[slot].includes(item.kind));
-  const worn = EQUIPMENT_SLOTS.find((slot) => equipment[slot] === item.name);
+  const worn = EQUIPMENT_SLOTS.find((slot) => equipment[slot] === item.seq);
   return {
     ...viewerItemOf(item),
     ...(wearable === undefined ? {} : { wearableSlot: slotOf(wearable) }),

@@ -12,7 +12,7 @@ export {
   describeItems,
   itemSourceNote,
 } from "./describe";
-export { findItemById, findItemByKey, findItemByName, findItemBySeq } from "./locate";
+export { findItemById, findItemByKey, findItemBySeq } from "./locate";
 export { isWearable, participatesInAppearance, toItemState } from "./project";
 export {
   type ActionGrant,

@@ -77,8 +77,10 @@ export type ViewerSlot = {
  */
 export type ViewerRead = { label: string; value: number };
 
-/** 一件道具的世界面：名字、大类（公共标签）、描述与读数。 */
+/** 一件道具的世界面：实例序号、名字、大类（公共标签）、描述与读数。 */
 export type ViewerItem = {
+  /** 可提交的道具序号，客户端操作道具时用它。 */
+  itemSeq: number;
   name: string;
   /** 大类枚举值。 */
   kind: string;

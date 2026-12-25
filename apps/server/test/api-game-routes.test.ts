@@ -41,6 +41,7 @@ import {
   worldCollection,
 } from "../src/rag";
 import { loginAs } from "./auth";
+import { actorItemSeq } from "./item-seq";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 const SLUG = `api-test-${Date.now()}`;
@@ -616,19 +617,27 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       method: "POST",
       url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/actions`,
       headers: auth,
-      payload: { actions: [{ kind: "use", item: "拾骨钩" }] },
+      payload: {
+        actions: [
+          {
+            kind: "use",
+            item: await actorItemSeq(handle.db, SLUG, "拾骨人伊莱", "拾骨钩"),
+          },
+        ],
+      },
     });
     expect(response.statusCode).toBe(400);
     expect(response.json()).toMatchObject({ error: "invalid_request" });
   });
 
   it("换装作为普通回合动作入队（与 NPC 同形）", async () => {
+    const hookSeq = await actorItemSeq(handle.db, SLUG, "拾骨人伊莱", "拾骨钩");
     const response = await app.inject({
       method: "POST",
       url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/actions`,
       headers: auth,
       payload: {
-        actions: [{ kind: "equip", item: "拾骨钩" }],
+        actions: [{ kind: "equip", item: hookSeq }],
       },
     });
     expect(response.statusCode).toBe(202);
@@ -643,11 +652,12 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
   });
 
   it("换装草稿：新建、编辑返回预览，放弃即清，确认才成为回合", async () => {
+    const apronSeq = await actorItemSeq(handle.db, SLUG, "拾骨人伊莱", "骨粉围裙");
     const created = await app.inject({
       method: "POST",
       url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/wear-drafts`,
       headers: auth,
-      payload: { action: { kind: "unequip", item: "骨粉围裙" } },
+      payload: { action: { kind: "unequip", item: apronSeq } },
     });
     expect(created.statusCode).toBe(200);
     const draft = created.json() as { draftId: string; preview: { changed: boolean } };
@@ -657,7 +667,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       method: "POST",
       url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/wear-drafts/${draft.draftId}/edits`,
       headers: auth,
-      payload: { action: { kind: "equip", item: "骨粉围裙" } },
+      payload: { action: { kind: "equip", item: apronSeq } },
     });
     expect(edited.statusCode).toBe(200);
     expect((edited.json() as { preview: { changed: boolean } }).preview.changed).toBe(false);
@@ -681,7 +691,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       method: "POST",
       url: `/api/v1/games/${SLUG}/actors/拾骨人伊莱/wear-drafts/${draft.draftId}/edits`,
       headers: auth,
-      payload: { action: { kind: "equip", item: "骨粉围裙" } },
+      payload: { action: { kind: "equip", item: apronSeq } },
     });
     expect(expired.statusCode).toBe(404);
   });

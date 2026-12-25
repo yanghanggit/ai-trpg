@@ -16,7 +16,6 @@ import {
   findAnchorBySeq,
   findItemById,
   findItemByKey,
-  findItemByName,
   findItemBySeq,
   findStageById,
   findStageByKey,
@@ -30,7 +29,6 @@ import {
   loadActorInStageBySignatureSeq,
   loadActorItemById,
   loadActorItemByKey,
-  loadActorItemByName,
   loadActorItemBySeq,
   loadActorWithStageById,
   loadActorWithStageByKey,
@@ -44,7 +42,6 @@ import {
   loadStageInWorldBySeq,
   loadStageItemById,
   loadStageItemByKey,
-  loadStageItemByName,
   loadStageItemBySeq,
   resolveActorByIdInWorld,
   resolveActorByKeyInWorld,
@@ -53,14 +50,12 @@ import {
   resolveActorBySignatureSeqInWorld,
   resolveActorItemById,
   resolveActorItemByKey,
-  resolveActorItemByName,
   resolveActorItemBySeq,
   resolveStageByControlRef,
   resolveStageByKey,
   resolveStageBySeq,
   resolveStageItemById,
   resolveStageItemByKey,
-  resolveStageItemByName,
   resolveStageItemBySeq,
   type World,
 } from "../src/game";
@@ -150,7 +145,6 @@ describe.skipIf(!testDatabaseUrl)("identity lookup", () => {
     expect(findItemById(keeper.actor.items, item.id).name).toBe(item.name);
     expect(findItemByKey(keeper.actor.items, "cracked-blade").id).toBe(item.id);
     expect(findItemBySeq(keeper.actor.items, item.seq).id).toBe(item.id);
-    expect(findItemByName(keeper.actor.items, item.name).id).toBe(item.id);
 
     const itemAnchor = findAnchorByKey(gate, "niche");
     const stageItem = itemAnchor.items[0];
@@ -227,11 +221,9 @@ describe.skipIf(!testDatabaseUrl)("identity lookup", () => {
     expect((await loadActorItemById(handle.db, actorId, item.id))?.id).toBe(item.id);
     expect((await loadActorItemByKey(handle.db, actorId, "cracked-blade"))?.id).toBe(item.id);
     expect((await loadActorItemBySeq(handle.db, actorId, item.seq))?.id).toBe(item.id);
-    expect((await loadActorItemByName(handle.db, actorId, item.name))?.id).toBe(item.id);
     expect((await resolveActorItemById(handle.db, actorId, item.id)).id).toBe(item.id);
     expect((await resolveActorItemByKey(handle.db, actorId, "cracked-blade")).id).toBe(item.id);
     expect((await resolveActorItemBySeq(handle.db, actorId, item.seq)).id).toBe(item.id);
-    expect((await resolveActorItemByName(handle.db, actorId, item.name)).id).toBe(item.id);
 
     const itemAnchor = findAnchorByKey(gate, "niche");
     const stageItem = itemAnchor.items[0];
@@ -248,9 +240,6 @@ describe.skipIf(!testDatabaseUrl)("identity lookup", () => {
     expect((await loadStageItemBySeq(handle.db, gate.id, itemAnchor.key, stageItem.seq))?.id).toBe(
       stageItem.id,
     );
-    expect(
-      (await loadStageItemByName(handle.db, gate.id, itemAnchor.key, stageItem.name))?.id,
-    ).toBe(stageItem.id);
     expect((await resolveStageItemById(handle.db, gate.id, anchorRef, stageItem.id)).id).toBe(
       stageItem.id,
     );
@@ -258,9 +247,6 @@ describe.skipIf(!testDatabaseUrl)("identity lookup", () => {
       stageItem.id,
     );
     expect((await resolveStageItemBySeq(handle.db, gate.id, anchorRef, stageItem.seq)).id).toBe(
-      stageItem.id,
-    );
-    expect((await resolveStageItemByName(handle.db, gate.id, anchorRef, stageItem.name)).id).toBe(
       stageItem.id,
     );
 

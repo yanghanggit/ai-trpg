@@ -6,6 +6,7 @@ import { runMigrations } from "../src/db/migrate";
 import { createGame, getGameMemories, getGameState, takeActorControl } from "../src/game";
 import { parseWorldContent } from "../src/game/world-definition";
 import { DEVELOPER_USER } from "../src/identity";
+import { anchorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
@@ -90,7 +91,7 @@ describe.skipIf(!testDatabaseUrl)("pickup anchors (db)", () => {
     const first = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
       anchor: "latch",
-      item: "测试火把",
+      item: await anchorItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "测试火把"),
     });
     expect(first.ok).toBe(true);
     let state = await getGameState(handle.db, created.game.slug);
@@ -106,7 +107,7 @@ describe.skipIf(!testDatabaseUrl)("pickup anchors (db)", () => {
       playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "pickup",
         anchor: "壁龛",
-        item: "不存在的东西",
+        item: 999,
       }),
     ).rejects.toThrow("「壁龛」上没有");
     const memories = await getGameMemories(handle.db, created.game.id);
@@ -117,7 +118,7 @@ describe.skipIf(!testDatabaseUrl)("pickup anchors (db)", () => {
     const second = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
       anchor: "壁龛",
-      item: "测试火把",
+      item: await anchorItemSeq(handle.db, created.game.slug, "灰烬门廊", "壁龛", "测试火把"),
     });
     expect(second.ok).toBe(true);
     state = await getGameState(handle.db, created.game.slug);

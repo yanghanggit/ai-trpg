@@ -95,9 +95,9 @@ describe("broken-bridge-inn seed world", () => {
 
     const byName = new Map(traveler.inventory.map((item) => [item.name, item]));
     // 开局只穿旧斗篷：饰品槽空着，骨符的第一次穿脱才是真正的无声换装。
-    expect(traveler.equipment).toEqual({ armor: "旧斗篷" });
-    // 穿戴索引里的名字必须真在背包里，否则外观推理拿不到那件道具。
-    expect(Object.values(traveler.equipment ?? {}).every((name) => byName.has(name))).toBe(true);
+    expect(traveler.equipment).toEqual({ armor: "old-cloak" });
+    const keys = new Set(traveler.inventory.map((item) => item.key));
+    expect(Object.values(traveler.equipment ?? {}).every((key) => keys.has(key))).toBe(true);
     // 同槽至少两件才能换：护甲与饰品各一槽。
     expect([...byName.values()].filter((item) => item.kind === "armor")).toHaveLength(2);
     expect([...byName.values()].filter((item) => item.kind === "accessory")).toHaveLength(2);

@@ -73,7 +73,7 @@ export type ResolvedWearChange =
   | {
       kind: "unequip";
       slot: EquipmentSlot;
-      itemName: string;
+      itemSeq: number;
       /** 读不到道具行时为空，按可能影响外观处理。 */
       item?: WearItem;
       affectsAppearance: boolean;
@@ -86,17 +86,6 @@ export type WearOutcome = {
   equipment: EquipmentSlots;
   affectsAppearance: boolean;
 };
-
-/** 同名只留最早的一行，与 `resolveActorItemByName` 同口径。 */
-export function itemsByNameOf(rows: readonly WearItem[]): Map<string, WearItem> {
-  const byName = new Map<string, WearItem>();
-  for (const row of rows) {
-    if (!byName.has(row.name)) {
-      byName.set(row.name, row);
-    }
-  }
-  return byName;
-}
 
 function itemsBySeqOf(rows: readonly WearItem[]): Map<number, WearItem> {
   return new Map(rows.map((row) => [row.seq, row] as const));
@@ -119,14 +108,6 @@ function slotOfItem(item: WearItem): EquipmentSlot {
   return slot;
 }
 
-function itemNamed(items: ReadonlyMap<string, WearItem>, name: string): WearItem {
-  const item = items.get(name);
-  if (item === undefined) {
-    throw new GameError("invalid_action", `actor 没有这件道具: ${name}`);
-  }
-  return item;
-}
-
 function changeAffectsAppearance(item: WearItem | undefined, fallbackWhenMissing = false): boolean {
   if (item === undefined) {
     return fallbackWhenMissing;
@@ -141,7 +122,6 @@ export function resolveEquipChangesFrom(
   itemSeqs: readonly ItemSeq[],
 ): WearOutcome {
   const bySeq = itemsBySeqOf(rows);
-  const byName = itemsByNameOf(rows);
   let next: EquipmentSlots = { ...equipment };
   const changes: ResolvedWearChange[] = [];
   const filled = new Set<EquipmentSlot>();
@@ -156,15 +136,15 @@ export function resolveEquipChangesFrom(
         `${EQUIPMENT_SLOT_LABELS[slot]}槽一次只能穿一件: ${item.name}`,
       );
     }
-    const replacedName = next[slot];
-    if (replacedName === item.name) {
+    const replacedSeq = next[slot];
+    if (replacedSeq === itemSeq) {
       throw new GameError("invalid_action", `已经穿着这件道具: ${item.name}`);
     }
     // 先校验大类与槽，再算替换下来的那件。
-    const replaced = replacedName === undefined ? undefined : byName.get(replacedName);
+    const replaced = replacedSeq === undefined ? undefined : bySeq.get(replacedSeq);
     const changeAffects =
       changeAffectsAppearance(item) ||
-      (replacedName !== undefined && changeAffectsAppearance(replaced, replaced === undefined));
+      (replacedSeq !== undefined && changeAffectsAppearance(replaced, replaced === undefined));
     next = equipSlot(next, slot, item);
     changes.push({
       kind: "equip",
@@ -194,12 +174,11 @@ export function resolveUnequipChangesFrom(
   }
 
   const bySeq = itemsBySeqOf(rows);
-  const byName = itemsByNameOf(rows);
   // 两种寻址先翻成槽，去重后按槽位表执行。
   const targets = new Set<EquipmentSlot>();
   for (const itemSeq of input.itemSeqs ?? []) {
     const item = itemBySeq(bySeq, itemSeq);
-    const slot = equippedSlotOf(equipment, item.name);
+    const slot = equippedSlotOf(equipment, itemSeq);
     if (slot === undefined) {
       throw new GameError("invalid_action", `你身上没有穿着这件道具: ${item.name}`);
     }
@@ -219,16 +198,16 @@ export function resolveUnequipChangesFrom(
   let next: EquipmentSlots = { ...equipment };
   let affectsAppearance = false;
   for (const slot of EQUIPMENT_SLOTS.filter((candidate) => targets.has(candidate))) {
-    const itemName = equipment[slot];
-    if (itemName === undefined) {
+    const itemSeq = equipment[slot];
+    if (itemSeq === undefined) {
       continue;
     }
-    const item = byName.get(itemName);
+    const item = bySeq.get(itemSeq);
     const changeAffects = item === undefined || participatesInAppearance(item);
     changes.push({
       kind: "unequip",
       slot,
-      itemName,
+      itemSeq,
       ...(item === undefined ? {} : { item }),
       affectsAppearance: changeAffects,
     });
@@ -247,17 +226,17 @@ export function diffEquipmentChanges(
   target: EquipmentSlots,
   rows: readonly WearItem[],
 ): WearOutcome {
-  const items = itemsByNameOf(rows);
-  const seen = new Set<string>();
+  const bySeq = itemsBySeqOf(rows);
+  const seen = new Set<number>();
   for (const slot of EQUIPMENT_SLOTS) {
-    const name = target[slot];
-    if (name === undefined) {
+    const seq = target[slot];
+    if (seq === undefined) {
       continue;
     }
-    if (seen.has(name)) {
-      throw new GameError("invalid_action", `一件道具不能同时穿在两个槽: ${name}`);
+    if (seen.has(seq)) {
+      throw new GameError("invalid_action", `一件道具不能同时穿在两个槽: ${seq}`);
     }
-    seen.add(name);
+    seen.add(seq);
   }
 
   const changes: ResolvedWearChange[] = [];
@@ -270,31 +249,35 @@ export function diffEquipmentChanges(
       continue;
     }
     if (to === undefined) {
-      const item = from === undefined ? undefined : items.get(from);
+      if (from === undefined) {
+        continue;
+      }
+      const item = bySeq.get(from);
       const changeAffects = item === undefined || participatesInAppearance(item);
       changes.push({
         kind: "unequip",
         slot,
-        itemName: from ?? "",
+        itemSeq: from,
         ...(item === undefined ? {} : { item }),
         affectsAppearance: changeAffects,
       });
-      if (from !== undefined) {
-        next = unequipSlot(next, slot);
-      }
+      next = unequipSlot(next, slot);
       if (changeAffects) {
         affectsAppearance = true;
       }
       continue;
     }
-    const item = itemNamed(items, to);
+    const item = bySeq.get(to);
+    if (item === undefined) {
+      throw new GameError("invalid_action", `actor 没有这件道具: ${to}`);
+    }
     if (slotOfItem(item) !== slot) {
       throw new GameError(
         "invalid_action",
         `道具不能放进${EQUIPMENT_SLOT_LABELS[slot]}槽: ${item.name}`,
       );
     }
-    const replaced = from === undefined ? undefined : items.get(from);
+    const replaced = from === undefined ? undefined : bySeq.get(from);
     const changeAffects =
       participatesInAppearance(item) ||
       (from !== undefined && (replaced === undefined || participatesInAppearance(replaced)));
@@ -339,12 +322,13 @@ function wearClause(change: ResolvedWearChange): string {
       ? `穿上了${change.item.name}（${label}）`
       : `穿上了${change.item.name}（${label}），换下了${change.replaced.name}`;
   }
-  return `卸下了${change.itemName}（${label}）`;
+  return `卸下了${change.item?.name ?? `道具 ${change.itemSeq}`}（${label}）`;
 }
 
 /** 结构化参数：槽位、道具 id 与替换对象；与 `wearClause` 同一份输入。 */
 function wearPayload(change: ResolvedWearChange): WearMessagePayload {
-  const itemName = change.kind === "equip" ? change.item.name : change.itemName;
+  const itemName =
+    change.kind === "equip" ? change.item.name : (change.item?.name ?? `道具 ${change.itemSeq}`);
   const itemId = change.item?.id;
   const replaced = change.kind === "equip" ? change.replaced : undefined;
   return {

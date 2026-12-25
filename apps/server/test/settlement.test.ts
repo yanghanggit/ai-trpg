@@ -27,7 +27,7 @@ function snapshot(
 }
 
 function item(affixes: ItemSnapshot["affixes"]): ItemSnapshot {
-  return { name: "短刃", stats: { ...BASE, damage: 3 }, affixes };
+  return { seq: 1, name: "短刃", stats: { ...BASE, damage: 3 }, affixes };
 }
 
 const STRIKE = item({

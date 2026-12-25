@@ -77,9 +77,9 @@ export async function resolveLoot(
   }
   const owned = await listActorItems(executor, target.id);
   const bySeq = new Map(owned.map((row) => [row.seq, row] as const));
-  const worn = new Set(Object.values(target.equipment));
+  const worn = new Set<number>(Object.values(target.equipment));
   if (action.itemSeqs === undefined) {
-    const lootable = owned.filter((row) => !worn.has(row.name));
+    const lootable = owned.filter((row) => !worn.has(row.seq));
     if (lootable.length === 0) {
       throw new GameError(
         "invalid_action",
@@ -99,7 +99,7 @@ export async function resolveLoot(
   }
   const stillWorn = action.itemSeqs.flatMap((seq) => {
     const item = bySeq.get(seq);
-    return item !== undefined && worn.has(item.name) ? [item.name] : [];
+    return item !== undefined && worn.has(item.seq) ? [item.name] : [];
   });
   if (stillWorn.length > 0) {
     throw new GameError(

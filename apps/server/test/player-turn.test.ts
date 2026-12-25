@@ -20,6 +20,7 @@ import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { playerTurnSchema } from "../src/game/player/request";
 import { submitIdentityCognition, submitRouteCognition } from "../src/game-ops";
 import { DEVELOPER_USER } from "../src/identity";
+import { actorItemSeq } from "./item-seq";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -122,26 +123,26 @@ describe("player turn request", () => {
     // 换装是普通动作：同一计划里的穿与脱合占一个非对话名额。
     expect(
       playerTurnSchema.safeParse({
-        actions: [{ kind: "equip", item: "撬弯的棺钉" }, announce("一")],
+        actions: [{ kind: "equip", item: 1 }, announce("一")],
       }).success,
     ).toBe(true);
     expect(
       playerTurnSchema.safeParse({
-        actions: [{ kind: "equip", item: "撬弯的棺钉" }],
+        actions: [{ kind: "equip", item: 1 }],
       }).success,
     ).toBe(true);
     expect(
       playerTurnSchema.safeParse({
         actions: [
-          { kind: "equip", item: "裂齿短刃" },
-          { kind: "unequip", item: "旧羊毛斗篷" },
+          { kind: "equip", item: 2 },
+          { kind: "unequip", item: 3 },
         ],
       }).success,
     ).toBe(true);
     // 换装组再夹一个别的非对话动作，仍然超额。
     expect(
       playerTurnSchema.safeParse({
-        actions: [{ kind: "equip", item: "撬弯的棺钉" }, { kind: "wait" }],
+        actions: [{ kind: "equip", item: 1 }, { kind: "wait" }],
       }).success,
     ).toBe(false);
   });
@@ -248,7 +249,12 @@ describe.skipIf(!testDatabaseUrl)("player cognition", () => {
   it("动作回合照旧：换装走普通动作", async () => {
     const slug = await newGame(handle, "动作回合测试局");
     const result = await submitPlayerTurn(handle.db, slug, "无名者", {
-      actions: [{ kind: "equip", item: "撬弯的棺钉" }],
+      actions: [
+        {
+          kind: "equip",
+          item: await actorItemSeq(handle.db, slug, "无名者", "撬弯的棺钉"),
+        },
+      ],
     });
     expect(result.ok).toBe(true);
     expect(result.plan?.actions.map((action) => action.kind)).toEqual(["equip"]);

@@ -97,7 +97,7 @@ export function actorTurnContext(state: GameStateSlice, current: ActorWithStage)
     wearableItems: current.actor.items
       .filter(
         (item) =>
-          isWearable(item) && equippedSlotOf(current.actor.equipment, item.name) === undefined,
+          isWearable(item) && equippedSlotOf(current.actor.equipment, item.seq) === undefined,
       )
       .map(itemChoiceOf),
     wornItems: equippedItems(current.actor).map(({ item }) => itemChoiceOf(item)),

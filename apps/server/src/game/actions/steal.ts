@@ -1,7 +1,7 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { withoutEquippedItem } from "../item-state";
+import { equippedSlotOf, withoutEquippedItem } from "../item-state";
 import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
 import type { StealAction } from "../kernel/types";
 import { assertNotSelf, isAlive, resolveActorItemBySeq } from "../lookup";
@@ -60,7 +60,7 @@ export async function resolveSteal(
     throw new GameError("invalid_action", `${target.name}已经死了，搜刮尸体用 loot`);
   }
   const transferItem = await resolveActorItemBySeq(executor, target.id, action.itemSeq);
-  if (Object.values(target.equipment).includes(transferItem.name)) {
+  if (equippedSlotOf(target.equipment, transferItem.seq) !== undefined) {
     throw new GameError(
       "invalid_action",
       `${target.name}还活着，拿不走已装备的道具: ${transferItem.name}`,
@@ -86,7 +86,7 @@ export async function applySteal(
   await setActorEquipment(
     executor,
     target.id,
-    withoutEquippedItem(resolved.target.equipment, item.name),
+    withoutEquippedItem(resolved.target.equipment, item.seq),
     now,
   );
 

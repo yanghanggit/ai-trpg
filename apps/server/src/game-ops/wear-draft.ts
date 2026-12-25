@@ -273,10 +273,10 @@ function wearActionRequests(
 ): PlayerWearActionRequest[] {
   const outcome = diffEquipmentChanges(current, target, items);
   const equips = outcome.changes.flatMap((change) =>
-    change.kind === "equip" ? [change.item.name] : [],
+    change.kind === "equip" ? [change.item.seq] : [],
   );
   const unequips = outcome.changes.flatMap((change) =>
-    change.kind === "unequip" ? [change.itemName] : [],
+    change.kind === "unequip" ? [change.itemSeq] : [],
   );
   const actions: PlayerWearActionRequest[] = [];
   if (equips.length > 0) {

@@ -310,8 +310,8 @@ export const BELL_MONASTERY: Script = {
       hp: 14,
       stats: { maxHp: 14, strength: 10, wisdom: 2, agility: 3, damage: 0, block: 0 },
       equipment: {
-        weapon: "掘墓人的铁锹",
-        armor: "补丁斗篷",
+        weapon: "gravedigger-shovel",
+        armor: "patched-cloak",
       },
       inventory: [
         {
@@ -455,8 +455,8 @@ export const BELL_MONASTERY: Script = {
       stats: { maxHp: 20, strength: 12, wisdom: 2, agility: 3, damage: 0, block: 0 },
       isDefaultPlayerActor: true,
       equipment: {
-        armor: "发黄的裹尸布",
-        accessory: "颈上的断链",
+        armor: "yellow-shroud",
+        accessory: "broken-neck-chain",
       },
       inventory: [
         {
@@ -540,7 +540,7 @@ export const BELL_MONASTERY: Script = {
       // 鼠王比默认可控角色快：活着的钟舌偷不到，设计上就是打死它再 `loot`。
       // 它是「沉睡 → 猎杀」与火把词缀追加伤害的测试对象，不是给人偷的。
       // 皮糙肉厚是它身上那层硬皮：防御是装备终值，不是角色自身的数值。
-      equipment: { armor: "结痂的厚皮" },
+      equipment: { armor: "rat-king-hide" },
       stats: { maxHp: 120, strength: 120, wisdom: 100, agility: 8, damage: 0, block: 0 },
       inventory: [
         {

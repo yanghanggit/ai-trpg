@@ -727,6 +727,18 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).toThrow(/environment 不能包含/);
   });
 
+  it("rejects equipment that references an item outside the inventory", () => {
+    const [first, ...rest] = TEST_WORLD.actors;
+    if (!first) {
+      throw new Error("测试世界缺少角色");
+    }
+    const world = {
+      ...TEST_WORLD,
+      actors: [{ ...first, equipment: { weapon: "missing-item" } }, ...rest],
+    };
+    expect(() => parseWorldContent(world)).toThrow(/穿戴引用的道具不在背包里/);
+  });
+
   it("allows duplicate item names within one scope when keys differ", () => {
     const [first, ...rest] = TEST_WORLD.actors;
     const item = first?.inventory[0];
@@ -869,7 +881,10 @@ describe("world content validation", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: [{ ...actor.inventory[0], affixes: { strike: [strikeAffix] } }],
+              inventory: [
+                { ...actor.inventory[0], affixes: { strike: [strikeAffix] } },
+                ...actor.inventory.slice(1),
+              ],
             }
           : actor,
       ),
@@ -887,6 +902,7 @@ describe("world content validation", () => {
               ...actor.inventory[0],
               affixes: { strike: [{ ...strikeAffix, ops: [] }] },
             },
+            ...actor.inventory.slice(1),
           ],
         })),
       }),

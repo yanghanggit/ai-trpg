@@ -3,6 +3,7 @@ import { FINAL_STAT_KEYS, STAT_KEYS } from "@ai-trpg/engine/stats";
 import type { z } from "zod";
 import { createNameMatcher, findStageNameLeaks, findTextLeaks } from "../kernel/addressing";
 import type { StatusEffectInput } from "../kernel/status-effects";
+import { EQUIPMENT_SLOT_KINDS, EQUIPMENT_SLOTS } from "../kernel/types";
 import { auditEntityNames, collectWorldNameEntries, formatNameCollision } from "../name-integrity";
 import type { Actor, World } from "../world-definition";
 
@@ -143,6 +144,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
     checkItemNames(actor.inventory, ["actors", index, "inventory"], ctx);
     checkProficiencies(actor, index, ctx);
     checkActorSourcesOnly(actor, index, ctx);
+    checkActorEquipment(actor, index, ctx);
     checkStatusEffects(
       actor.statusEffects,
       ["actors", index, "statusEffects"],
@@ -151,6 +153,33 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
     );
     checkActorStageNames(actor, index, visitedStageKeys(world), visibleStageNames, stageNames, ctx);
   });
+}
+
+/** 初始穿戴只能指向自己背包里的道具 key，且大类要进得去这个槽。 */
+function checkActorEquipment(actor: Actor, index: number, ctx: z.RefinementCtx): void {
+  const byKey = new Map(actor.inventory.map((item) => [item.key.trim(), item] as const));
+  for (const slot of EQUIPMENT_SLOTS) {
+    const key = actor.equipment?.[slot];
+    if (key === undefined) {
+      continue;
+    }
+    const item = byKey.get(key.trim());
+    if (!item) {
+      ctx.addIssue({
+        code: "custom",
+        message: `穿戴引用的道具不在背包里: ${key}`,
+        path: ["actors", index, "equipment", slot],
+      });
+      continue;
+    }
+    if (!EQUIPMENT_SLOT_KINDS[slot].includes(item.kind)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `道具不能放进${slot}槽: ${key}`,
+        path: ["actors", index, "equipment", slot],
+      });
+    }
+  }
 }
 
 /**

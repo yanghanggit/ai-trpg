@@ -17,7 +17,7 @@ import { isWearable } from "./project";
 /**
  * 穿戴：谁此刻穿着什么、槽位索引怎么改、道具此刻借给角色哪些动作。
  *
- * 槽里只存道具名，道具自己不记 `equipped`——所以指向不存在道具的槽位一律当作没穿。
+ * 槽里只存道具序号，道具自己不记 `equipped`——所以指向不存在道具的槽位一律当作没穿。
  */
 
 export type EquippedItemState = {
@@ -28,18 +28,18 @@ export type EquippedItemState = {
 /**
  * 从 actor 的槽位索引解析出当前穿戴中的道具。
  *
- * 槽里只存道具名；道具自身不记录 `equipped`。道具被转移或改名后，
+ * 槽里只存道具序号；道具自身不记录 `equipped`。道具被转移后，
  * 索引可能暂时指向不存在的道具，这里直接跳过。
  */
 export function equippedItems(actor: Pick<ActorState, "items" | "equipment">): EquippedItemState[] {
-  const byName = new Map(actor.items.map((item) => [item.name, item]));
+  const bySeq = new Map(actor.items.map((item) => [item.seq, item]));
   const equipped: EquippedItemState[] = [];
   for (const slot of EQUIPMENT_SLOTS) {
-    const itemName = actor.equipment[slot];
-    if (!itemName) {
+    const seq = actor.equipment[slot];
+    if (seq === undefined) {
       continue;
     }
-    const item = byName.get(itemName);
+    const item = bySeq.get(seq);
     if (item && isWearable(item)) {
       equipped.push({ slot, item });
     }
@@ -52,7 +52,7 @@ export type ActionGrant = {
   kind: SlotActionKind;
   slot: EquipmentSlot;
   itemId: string;
-  itemName: string;
+  itemSeq: number;
 };
 
 /** 穿戴中的道具借出槽位动作；大类表外的动作不生效。 */
@@ -66,7 +66,7 @@ export function carriedActions(actor: Pick<ActorState, "items" | "equipment">): 
     const grantable = carriedActionsForKind(item.kind);
     for (const kind of item.actions) {
       if (isSlotActionKind(kind) && grantable.includes(kind)) {
-        grants.push({ kind, slot, itemId: item.id, itemName: item.name });
+        grants.push({ kind, slot, itemId: item.id, itemSeq: item.seq });
       }
     }
   }
@@ -84,14 +84,14 @@ export function equippedItemActions(
 export type HeldActionGrant = {
   kind: HeldActionKind;
   itemId: string;
-  itemName: string;
+  itemSeq: number;
 };
 
 /** 持有携带：身上任何声明了 `affixes.use` 的道具都借出 `use`，与是否穿在槽里无关。 */
 export function heldActions(actor: Pick<ActorState, "items" | "equipment">): HeldActionGrant[] {
   return actor.items
     .filter((item) => hasAffixes(item, "use"))
-    .map((item) => ({ kind: "use" as const, itemId: item.id, itemName: item.name }));
+    .map((item) => ({ kind: "use" as const, itemId: item.id, itemSeq: item.seq }));
 }
 
 export function heldItemActions(actor: Pick<ActorState, "items" | "equipment">): HeldActionKind[] {
@@ -137,7 +137,7 @@ export function slotForItemKind(kind: ItemKind): EquipmentSlot | undefined {
 export function equipSlot(
   equipment: EquipmentSlots,
   slot: EquipmentSlot,
-  item: { name: string; kind: ItemKind },
+  item: { seq: number; name: string; kind: ItemKind },
 ): EquipmentSlots {
   if (!EQUIPMENT_SLOT_KINDS[slot].includes(item.kind)) {
     throw new GameError(
@@ -145,8 +145,8 @@ export function equipSlot(
       `道具不能放进${EQUIPMENT_SLOT_LABELS[slot]}槽: ${item.name}`,
     );
   }
-  const next = withoutEquippedItem(equipment, item.name);
-  next[slot] = item.name;
+  const next = withoutEquippedItem(equipment, item.seq);
+  next[slot] = item.seq;
   return next;
 }
 
@@ -157,18 +157,18 @@ export function unequipSlot(equipment: EquipmentSlots, slot: EquipmentSlot): Equ
   return next;
 }
 
-/** 道具当前占据的槽位；没被穿戴时返回 undefined。槽里只存名字，所以按名字查。 */
+/** 道具当前占据的槽位；没被穿戴时返回 undefined。 */
 export function equippedSlotOf(
   equipment: EquipmentSlots,
-  itemName: string,
+  itemSeq: number,
 ): EquipmentSlot | undefined {
-  return EQUIPMENT_SLOTS.find((slot) => equipment[slot] === itemName);
+  return EQUIPMENT_SLOTS.find((slot) => equipment[slot] === itemSeq);
 }
 
-export function withoutEquippedItem(equipment: EquipmentSlots, itemName: string): EquipmentSlots {
+export function withoutEquippedItem(equipment: EquipmentSlots, itemSeq: number): EquipmentSlots {
   const next = { ...equipment };
   for (const slot of EQUIPMENT_SLOTS) {
-    if (next[slot] === itemName) {
+    if (next[slot] === itemSeq) {
       delete next[slot];
     }
   }

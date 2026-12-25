@@ -271,7 +271,7 @@ export async function setActorStatusEffects(
     .where(eq(actors.id, actorId));
 }
 
-/** 覆盖穿戴索引（槽位 → 道具名）。 */
+/** 覆盖穿戴索引（槽位 → 道具序号）。 */
 export async function setActorEquipment(
   executor: Executor,
   actorId: string,

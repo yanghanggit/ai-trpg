@@ -16,6 +16,7 @@ import {
   takeActorControl,
 } from "../src/game";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { actorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -86,14 +87,14 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     const looted = await playerTurn(handle.db, slug, "无名者", {
       kind: "loot",
       target: "鼠王",
-      items: ["旧钟的钟舌"],
+      items: [await actorItemSeq(handle.db, slug, "鼠王", "旧钟的钟舌")],
     });
     expect(looted.ok).toBe(true);
 
     // 把钟舌对上祭坛：这一步只写舞台事件，开门的决定留给地窖的 stage 回合。
     const used = await playerTurn(handle.db, slug, "无名者", {
       kind: "fit",
-      item: "旧钟的钟舌",
+      item: await actorItemSeq(handle.db, slug, "无名者", "旧钟的钟舌"),
       anchor: "祭坛",
     });
     expect(used.ok).toBe(true);
@@ -173,19 +174,31 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     // 奥德里克带着闸门钥匙，却没有这门手艺：钥匙在他手上只是一块铁。
     await takeActorControl(handle.db, slug, "奥德里克");
     await expect(
-      playerTurn(handle.db, slug, "奥德里克", { kind: "fit", item: "闸门钥匙", anchor: "锁孔" }),
+      playerTurn(handle.db, slug, "奥德里克", {
+        kind: "fit",
+        item: await actorItemSeq(handle.db, slug, "奥德里克", "闸门钥匙"),
+        anchor: "锁孔",
+      }),
     ).rejects.toThrow("不能使用动作: fit");
 
     // 锚点必须真的在本舞台：对上不接受凭空点一个地方。
     await takeActorControl(handle.db, slug, "无名者");
     await expect(
-      playerTurn(handle.db, slug, "无名者", { kind: "fit", item: "撬弯的棺钉", anchor: "锁孔" }),
+      playerTurn(handle.db, slug, "无名者", {
+        kind: "fit",
+        item: await actorItemSeq(handle.db, slug, "无名者", "撬弯的棺钉"),
+        anchor: "锁孔",
+      }),
     ).rejects.toThrow("当前舞台没有这个可交互锚点");
     // 会手艺的人拿错了东西也不行：撬弯的棺钉没有可以拿去对上的词缀。
     const moved = await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
     expect(moved.ok).toBe(true);
     await expect(
-      playerTurn(handle.db, slug, "无名者", { kind: "fit", item: "撬弯的棺钉", anchor: "锁孔" }),
+      playerTurn(handle.db, slug, "无名者", {
+        kind: "fit",
+        item: await actorItemSeq(handle.db, slug, "无名者", "撬弯的棺钉"),
+        anchor: "锁孔",
+      }),
     ).rejects.toThrow("没有可以拿去对上的词缀");
   });
 });

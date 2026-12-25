@@ -9,7 +9,11 @@ import { z } from "zod";
 /** 引用型参数：非空且已 trim；缺失时的文案直接告诉调用方该传什么。 */
 export const gameRef = z.string().trim().min(1, "需要 --game <gameId|slug>");
 export const actorRef = z.string().trim().min(1, "需要 --actor <actorName>");
-export const itemName = z.string().trim().min(1, "需要 --item <itemName>");
+export const itemSeqArg = z.coerce
+  .number()
+  .refine((value) => Number.isInteger(value) && value > 0, {
+    message: "需要 --item <道具序号>",
+  });
 
 export function nonEmptyText(label: string) {
   return z.string().trim().min(1, `需要非空 ${label}`);

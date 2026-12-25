@@ -11,7 +11,7 @@ import type { StatusEffectInput } from "../kernel/status-effects";
 import type {
   AffixTriggers,
   CarriedActionKind,
-  EquipmentSlots,
+  EquipmentSlot,
   FunctionPrompts,
   InnateActionKind,
   ItemKind,
@@ -150,8 +150,8 @@ export type Actor = {
     form: string;
     appearance?: string;
   };
-  /** 初始穿戴：槽位 → 道具名；道具本身不记录穿戴状态。 */
-  equipment?: EquipmentSlots;
+  /** 初始穿戴：槽位 → 背包内道具 key；建局时物化为道具实例序号。 */
+  equipment?: Partial<Record<EquipmentSlot, string>>;
   /**
    * 属性；省略的字段按 0 补齐。角色只写源属性（`maxHp` / `strength` / `wisdom` /
    * `agility`）：`damage` / `block` 是终值，结算期由源属性现算，写上会被校验拒绝。

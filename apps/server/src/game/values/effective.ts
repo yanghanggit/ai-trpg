@@ -9,7 +9,7 @@ import type { EquipmentSlots } from "../kernel/types";
  */
 
 /** 穿戴或本次动用的道具；数据库行与运行时状态都满足。 */
-export type Wearable = { readonly name: string; readonly stats: Stats };
+export type Wearable = { readonly seq: number; readonly stats: Stats };
 
 /** 现值计算输入。 */
 export type Wearer = {
@@ -55,15 +55,15 @@ export function equipmentFinalsOf(
 }
 
 function wornItemsOf(wearer: Wearer): readonly Wearable[] {
-  const wornNames = wornNamesOf(wearer.equipment);
-  return wearer.items.filter((item) => wornNames.has(item.name));
+  const wornSeqs = wornSeqsOf(wearer.equipment);
+  return wearer.items.filter((item) => wornSeqs.has(item.seq));
 }
 
 function isWorn(wearer: Wearer, item: Wearable): boolean {
-  return wornNamesOf(wearer.equipment).has(item.name);
+  return wornSeqsOf(wearer.equipment).has(item.seq);
 }
 
-/** 槽位中的道具名；悬空槽位留给调用方的过滤跳过。 */
-function wornNamesOf(equipment: EquipmentSlots): ReadonlySet<string> {
-  return new Set(Object.values(equipment).filter((name): name is string => name !== undefined));
+/** 槽位中的道具序号；悬空槽位留给调用方的过滤跳过。 */
+function wornSeqsOf(equipment: EquipmentSlots): ReadonlySet<number> {
+  return new Set(Object.values(equipment).filter((seq) => seq !== undefined));
 }

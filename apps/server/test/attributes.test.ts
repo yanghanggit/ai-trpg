@@ -75,9 +75,9 @@ describe("stats", () => {
     // 角色自己带 damage / block 也不参与：它们不是角色身上的输入。
     const wearer = {
       stats: { ...EMPTY_STATS, strength: 3, damage: 4, block: 5 },
-      equipment: { weapon: "测试短刃" },
+      equipment: { weapon: 1 },
       statusEffects: [],
-      items: [{ name: "测试短刃", stats: { ...EMPTY_STATS, damage: 2 } }],
+      items: [{ seq: 1, stats: { ...EMPTY_STATS, damage: 2 } }],
     };
     expect(attackPower(effectiveSourcesOf(wearer), equipmentFinalsOf(wearer))).toBe(5);
     expect(guardPower(effectiveSourcesOf(wearer), equipmentFinalsOf(wearer))).toBe(0);
@@ -118,9 +118,9 @@ describe("item state", () => {
 
 describe("equipment index", () => {
   it("按道具名定位槽位，没穿戴时没有槽位", () => {
-    expect(equippedSlotOf({ weapon: "裂齿短刃", armor: "旧斗篷" }, "裂齿短刃")).toBe("weapon");
-    expect(equippedSlotOf({ weapon: "裂齿短刃" }, "旧斗篷")).toBeUndefined();
-    expect(equippedSlotOf({}, "裂齿短刃")).toBeUndefined();
+    expect(equippedSlotOf({ weapon: 1, armor: 2 }, 1)).toBe("weapon");
+    expect(equippedSlotOf({ weapon: 1 }, 2)).toBeUndefined();
+    expect(equippedSlotOf({}, 1)).toBeUndefined();
   });
 });
 

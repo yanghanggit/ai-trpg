@@ -32,6 +32,7 @@ export const viewerSlotSchema = z.object({
 const viewerReadSchema = z.object({ label: z.string(), value: z.number() });
 
 export const viewerItemSchema = z.object({
+  itemSeq: z.number().int().positive(),
   name: z.string(),
   kind: z.string(),
   kindLabel: z.string(),

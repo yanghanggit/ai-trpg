@@ -87,16 +87,16 @@ export async function resolveCleave(
   action: CleaveAction,
   targets: readonly ActorRow[],
 ): Promise<ResolvedCleave> {
-  const weaponName = actorRow.actor.equipment.weapon;
-  const item = (await resolveEquippedItems(executor, actorRow.actor)).find(
-    (row) => row.name === weaponName && row.actions.includes("cleave"),
-  );
+  const weaponSeq = actorRow.actor.equipment.weapon;
+  const equipped = await resolveEquippedItems(executor, actorRow.actor);
+  const weapon = equipped.find((row) => row.seq === weaponSeq);
+  const item = equipped.find((row) => row.seq === weaponSeq && row.actions.includes("cleave"));
   if (!item) {
     throw new GameError(
       "invalid_action",
-      weaponName === undefined
+      weaponSeq === undefined
         ? "没有装备武器，无法横扫"
-        : `weapon 槽的武器没有提供 cleave: ${weaponName}`,
+        : `weapon 槽的武器没有提供 cleave: ${weapon?.name ?? weaponSeq}`,
     );
   }
   // 横扫有自己的触发：同一个动作最多引用一件道具，后果全由该触发的词缀承担。

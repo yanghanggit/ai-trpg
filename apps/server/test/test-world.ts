@@ -118,7 +118,7 @@ export const TEST_WORLD: World = {
       // 力量如何进入挥击/横扫由专门的用例覆盖。敏捷按 4，用于行动顺位的排序。
       // 防御只能来自装备：旧的角色 block 2 落在那件斗篷上。
       stats: { maxHp: 12, strength: 6, wisdom: 2, agility: 4, damage: 0, block: 0 },
-      equipment: { weapon: "裂齿短刃", armor: "旧羊毛斗篷" },
+      equipment: { weapon: "cracked-blade", armor: "burnt-wool-cloak" },
       // 测试世界里的玩家角色额外拥有 loot 与「探囊」，用于验证取物的三条通道。
       proficiencies: [
         {
@@ -190,7 +190,7 @@ export const TEST_WORLD: World = {
       hp: 10,
       // 力量 10 = 旧的 strength 5 + damage 5；防御全在穿戴的提灯上。
       stats: { maxHp: 10, strength: 10, wisdom: 3, agility: 3, damage: 0, block: 0 },
-      equipment: { armor: "铅封提灯" },
+      equipment: { armor: "lead-lantern" },
       actions: [
         "say",
         "whisper",
@@ -226,7 +226,7 @@ export const TEST_WORLD: World = {
       hp: 9,
       // 力量 8 = 旧的 strength 4 + damage 4；防御来自穿戴的经页。
       stats: { maxHp: 9, strength: 8, wisdom: 4, agility: 2, damage: 0, block: 0 },
-      equipment: { armor: "无字经页" },
+      equipment: { armor: "blank-scripture" },
       actions: [
         "say",
         "whisper",

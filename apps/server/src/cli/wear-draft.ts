@@ -3,15 +3,15 @@
 import { z } from "zod";
 import { EQUIPMENT_SLOTS, type EquipmentSlot } from "../game/kernel/types";
 import type { PlayerWearActionRequest } from "../game/player/request";
-import { actorRef, gameRef, itemName, optionalOption, requiredOption } from "./args";
+import { actorRef, gameRef, itemSeqArg, optionalOption, requiredOption } from "./args";
 import { UsageError } from "./errors";
 
 const base = { game: gameRef, actor: actorRef };
 const draftRef = z.string().trim().min(1, "需要 --draft <draftId>");
 
 const actionFields = {
-  equip: z.array(itemName).min(1).optional(),
-  unequip: z.array(itemName).min(1).optional(),
+  equip: z.array(itemSeqArg).min(1).optional(),
+  unequip: z.array(itemSeqArg).min(1).optional(),
   slot: z.array(z.enum(EQUIPMENT_SLOTS)).min(1).optional(),
 };
 
@@ -41,14 +41,14 @@ export const wearDraftConfirmSchema = z.object({
 export const wearDraftDraftOption = () => requiredOption("--draft <id>", "换装草稿 id");
 
 export const wearDraftActionOptions = () => [
-  optionalOption("--equip <names...>", "要穿上的道具名；可重复用或一次给多个"),
-  optionalOption("--unequip <names...>", "要脱下的道具名；可重复用或一次给多个"),
+  optionalOption("--equip <seqs...>", "要穿上的道具序号；可重复用或一次给多个"),
+  optionalOption("--unequip <seqs...>", "要脱下的道具序号；可重复用或一次给多个"),
   optionalOption("--slot <slots...>", "要脱下的槽位（weapon / armor / accessory），可重复"),
 ];
 
 type WearDraftActionInput = {
-  equip?: string[];
-  unequip?: string[];
+  equip?: number[];
+  unequip?: number[];
   slot?: EquipmentSlot[];
 };
 

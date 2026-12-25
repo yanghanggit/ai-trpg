@@ -19,6 +19,7 @@ import type { GameState } from "../src/game/kernel/types";
 import type { World } from "../src/game/world-definition";
 import { DEVELOPER_USER } from "../src/identity";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { anchorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
@@ -361,13 +362,13 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "pickup",
         anchor: "门闩",
-        item: "测试火把",
+        item: await anchorItemSeq(handle.db, created.game.slug, "灰烬门廊", "门栓", "测试火把"),
       }),
     ).rejects.toThrow("当前舞台没有这个可交互锚点");
     const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
       anchor: "latch",
-      item: "测试火把",
+      item: await anchorItemSeq(handle.db, created.game.slug, "灰烬门廊", "门栓", "测试火把"),
     });
     expect(picked.ok).toBe(true);
     expect((await gateOf(created.game.slug))?.anchors[0]?.items).toEqual([]);

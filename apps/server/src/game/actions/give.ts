@@ -1,6 +1,6 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
-import { participatesInAppearance, withoutEquippedItem } from "../item-state";
+import { equippedSlotOf, participatesInAppearance, withoutEquippedItem } from "../item-state";
 import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
 import type { GiveAction, ItemChoice } from "../kernel/types";
 import { assertNotSelf, resolveActorItemBySeq } from "../lookup";
@@ -72,13 +72,13 @@ export async function applyGive(
   const target = { id: resolved.target.id, name: resolved.target.name };
   const item = resolved.transferItem;
   // 交出的可能正是身上那件：索引会跟着变，外观输入也跟着变。
-  const wasWorn = Object.values(actorRow.actor.equipment).includes(item.name);
+  const wasWorn = equippedSlotOf(actorRow.actor.equipment, item.seq) !== undefined;
 
   await transferItemToActor(executor, item, target.id);
   await setActorEquipment(
     executor,
     giver.id,
-    withoutEquippedItem(actorRow.actor.equipment, item.name),
+    withoutEquippedItem(actorRow.actor.equipment, item.seq),
     now,
   );
 

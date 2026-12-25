@@ -17,11 +17,9 @@ import { isPassageOpen } from "../persistence/edges";
 import {
   loadActorItemById,
   loadActorItemByKey,
-  loadActorItemByName,
   loadActorItemBySeq,
   loadStageItemById,
   loadStageItemByKey,
-  loadStageItemByName,
   loadStageItemBySeq,
 } from "../persistence/items";
 import type {
@@ -232,34 +230,15 @@ export function assertNotSelf(target: ActorRow, actorId: string): void {
   }
 }
 
-/** actor 名下的全部道具行，按名字建索引；同名只留最早一行。 */
-async function loadOwnedItemRows(
-  executor: Executor,
-  actorId: string,
-): Promise<Map<string, ItemRow>> {
-  const rows = await executor
-    .select()
-    .from(items)
-    .where(eq(items.actorId, actorId))
-    .orderBy(asc(items.seq));
-  const byName = new Map<string, ItemRow>();
-  for (const row of rows) {
-    if (!byName.has(row.name)) {
-      byName.set(row.name, row);
-    }
-  }
-  return byName;
-}
-
 /** 按槽位索引解析出穿戴中的道具行；指向不存在道具的悬空索引直接跳过。 */
 export async function resolveEquippedItems(
   executor: Executor,
   actor: ActorRow,
 ): Promise<ItemRow[]> {
-  const byName = await loadOwnedItemRows(executor, actor.id);
+  const bySeq = new Map((await listActorItems(executor, actor.id)).map((row) => [row.seq, row]));
   return EQUIPMENT_SLOTS.flatMap((slot) => {
-    const name = actor.equipment[slot];
-    const item = name === undefined ? undefined : byName.get(name);
+    const seq = actor.equipment[slot];
+    const item = seq === undefined ? undefined : bySeq.get(seq);
     return item ? [item] : [];
   });
 }
@@ -269,10 +248,11 @@ export async function resolveActionSources(
   executor: Executor,
   actor: ActorRow,
 ): Promise<{ slot: SlotActionKind[]; held: HeldActionKind[] }> {
-  const byName = await loadOwnedItemRows(executor, actor.id);
+  const rows = await listActorItems(executor, actor.id);
+  const bySeq = new Map(rows.map((row) => [row.seq, row] as const));
   const slot: SlotActionKind[] = EQUIPMENT_SLOTS.flatMap((equippedSlot) => {
-    const name = actor.equipment[equippedSlot];
-    const row = name === undefined ? undefined : byName.get(name);
+    const seq = actor.equipment[equippedSlot];
+    const row = seq === undefined ? undefined : bySeq.get(seq);
     if (!row) {
       return [];
     }
@@ -282,9 +262,7 @@ export async function resolveActionSources(
       (kind): kind is SlotActionKind => isSlotActionKind(kind) && grantable.includes(kind),
     );
   });
-  const held: HeldActionKind[] = [...byName.values()].some((row) => hasAffixes(row, "use"))
-    ? ["use"]
-    : [];
+  const held: HeldActionKind[] = rows.some((row) => hasAffixes(row, "use")) ? ["use"] : [];
   return { slot, held };
 }
 
@@ -335,15 +313,6 @@ export async function resolveActorItemBySeq(
   seq: number,
 ): Promise<ItemRow> {
   return requireActorItem(await loadActorItemBySeq(executor, actorId, seq), String(seq));
-}
-
-/** 按名字取 actor 名下的一件道具；同名只允许一行，由写入侧保证。 */
-export async function resolveActorItemByName(
-  executor: Executor,
-  actorId: string,
-  itemName: string,
-): Promise<ItemRow> {
-  return requireActorItem(await loadActorItemByName(executor, actorId, itemName), itemName);
 }
 
 /** 某个角色名下的全部道具；搜刮尸体要用整份清单，按序号稳定排序。 */
@@ -401,20 +370,6 @@ export async function resolveStageItemBySeq(
     await loadStageItemBySeq(executor, stageId, anchor.key, seq),
     anchor,
     String(seq),
-  );
-}
-
-/** 按名字取锚点上的一件舞台道具；锚点内名字唯一由写入侧保证。 */
-export async function resolveStageItemByName(
-  executor: Executor,
-  stageId: string,
-  anchor: { key: string; name: string },
-  itemName: string,
-): Promise<StageItemRow> {
-  return requireStageItem(
-    await loadStageItemByName(executor, stageId, anchor.key, itemName),
-    anchor,
-    itemName,
   );
 }
 

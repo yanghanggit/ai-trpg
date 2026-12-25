@@ -4,7 +4,6 @@ import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { items, stageItems } from "../../db/schema";
 import { normalizeAffixTriggers } from "../kernel/affixes";
-import { findGlobalNameConflict } from "../name-integrity";
 import { allocateEntitySeq } from "./entity-seq";
 import { type ItemIdentity, sameItem } from "./item-identity";
 import type { Executor, ItemRow, StageItemRow } from "./rows";
@@ -79,15 +78,6 @@ export async function loadActorItemBySeq(
   return loadActorItemWhere(executor, actorId, eq(items.seq, seq));
 }
 
-/** 按名字读某个 actor 名下的一件道具；同作用域可重名，取 seq 最小的一件。 */
-export async function loadActorItemByName(
-  executor: Executor,
-  actorId: string,
-  name: string,
-): Promise<ItemRow | undefined> {
-  return loadActorItemWhere(executor, actorId, eq(items.name, name));
-}
-
 async function loadStageItemWhere(
   executor: Executor,
   stageId: string,
@@ -131,16 +121,6 @@ export async function loadStageItemBySeq(
   seq: number,
 ): Promise<StageItemRow | undefined> {
   return loadStageItemWhere(executor, stageId, anchorKey, eq(stageItems.seq, seq));
-}
-
-/** 按名字读锚点上的一件舞台道具；同锚点可重名，取 seq 最小的一件。 */
-export async function loadStageItemByName(
-  executor: Executor,
-  stageId: string,
-  anchorKey: string,
-  name: string,
-): Promise<StageItemRow | undefined> {
-  return loadStageItemWhere(executor, stageId, anchorKey, eq(stageItems.name, name));
 }
 
 async function findActorItemBySameIdentity(
@@ -269,11 +249,6 @@ export async function writeItemsToActor(
       continue;
     }
     if (existing) {
-      skipped.push(material.name);
-      continue;
-    }
-    // 材料名不能遮蔽全局名；冲突时跳过。
-    if (await findGlobalNameConflict(executor, gameId, material.name)) {
       skipped.push(material.name);
       continue;
     }

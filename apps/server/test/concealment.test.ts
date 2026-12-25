@@ -18,6 +18,7 @@ import { damageActor } from "../src/game/persistence/actors";
 import type { World } from "../src/game/world-definition";
 import { DEVELOPER_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
+import { actorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 import { allowAllDialogue } from "./test-dialogue-judge";
 import { TEST_WORLD } from "./test-world";
@@ -280,7 +281,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     const stolen = await playerTurn(handle.db, slug, "缄默抄经人", {
       kind: "steal",
       target: "守烬人",
-      item: "旧铜币",
+      item: await actorItemSeq(handle.db, slug, "守烬人", "旧铜币"),
     });
     expect(stolen.ok).toBe(true);
 

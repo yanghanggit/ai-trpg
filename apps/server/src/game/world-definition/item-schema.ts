@@ -242,9 +242,9 @@ export const itemSchema = z
     }
   });
 
-/** 槽位键固定为 weapon / armor / accessory；写错会直接报错，不静默丢弃。 */
+/** 槽位键固定为 weapon / armor / accessory；值是该 actor 背包内道具的 key。 */
 export const equipmentSchema = z.strictObject({
-  weapon: z.string().optional(),
-  armor: z.string().optional(),
-  accessory: z.string().optional(),
+  weapon: z.string().min(1).optional(),
+  armor: z.string().min(1).optional(),
+  accessory: z.string().min(1).optional(),
 });

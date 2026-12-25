@@ -5,7 +5,10 @@ import { eq } from "drizzle-orm";
 import { actors, items } from "../../db/schema";
 import { resolveAppearance } from "../agents/appearance/form";
 import { GameError } from "../errors";
+import { itemSeqOf } from "../kernel/addressing";
 import { toStatusEffect } from "../kernel/status-effects";
+import type { EquipmentSlots } from "../kernel/types";
+import { EQUIPMENT_SLOTS } from "../kernel/types";
 import { buildActorSystemPrompt, createActorMemory } from "../memory";
 import { recordAppearance } from "../persistence/appearances";
 import { allocateEntitySeq } from "../persistence/entity-seq";
@@ -90,22 +93,36 @@ export async function createActors(
       playerActor = { actorId, signatureId, signatureSeq, name: actor.name };
     }
 
+    const itemSeqByKey = new Map<string, number>();
+    const resolvedItems: { seq: number; stats: ReturnType<typeof toStats> }[] = [];
     for (const item of actor.inventory) {
-      await tx
-        .insert(items)
-        .values({ ...itemValues(item, await allocateEntitySeq(tx, gameId)), actorId });
+      const seq = await allocateEntitySeq(tx, gameId);
+      const values = itemValues(item, seq);
+      await tx.insert(items).values({ ...values, actorId });
+      itemSeqByKey.set(item.key.trim(), seq);
+      resolvedItems.push({ seq, stats: values.stats });
+    }
+    const equipment: EquipmentSlots = {};
+    for (const slot of EQUIPMENT_SLOTS) {
+      const key = actor.equipment?.[slot];
+      if (key === undefined) {
+        continue;
+      }
+      const seq = itemSeqByKey.get(key.trim());
+      if (seq === undefined) {
+        throw new GameError("invalid_state", `穿戴引用的道具不在背包里: ${key}`);
+      }
+      equipment[slot] = itemSeqOf(seq);
+    }
+    if (Object.keys(equipment).length > 0) {
+      await tx.update(actors).set({ equipment }).where(eq(actors.id, actorId));
     }
 
     // 初始生命也读本局上限：省略 hp 时满血，显式 hp 不超过上限。
     const stats = toStats(actor.stats);
     const statusEffects = (actor.statusEffects ?? []).map(toStatusEffect);
     const readout = combatReadoutOf(
-      {
-        stats,
-        equipment: actor.equipment ?? {},
-        items: actor.inventory.map((item) => ({ name: item.name, stats: toStats(item.stats) })),
-        statusEffects,
-      },
+      { stats, equipment, items: resolvedItems, statusEffects },
       rules,
     );
     const initialHp = Math.min(actor.hp ?? readout.stats.maxHp, readout.stats.maxHp);
@@ -170,7 +187,7 @@ async function insertActor(
     statusEffects,
     isDefaultPlayerActor: actor.isDefaultPlayerActor ?? false,
     concealed: actor.concealed ?? false,
-    equipment: actor.equipment ?? {},
+    equipment: {},
     knowledgeAccess: [...(actor.knowledgeAccess ?? [])],
     actions: actorInnateActions(actor),
   });

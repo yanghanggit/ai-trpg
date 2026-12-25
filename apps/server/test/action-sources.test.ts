@@ -60,11 +60,11 @@ describe("action sources", () => {
   });
 
   it("reports where each carried action comes from", () => {
-    const actor = { equipment: { weapon: "裂齿短刃" }, items: [blade()] };
+    const actor = { equipment: { weapon: 1 }, items: [blade()] };
     const grants: ActionGrant[] = carriedActions(actor);
     expect(grants).toEqual([
-      { kind: "strike", slot: "weapon", itemId: "item-blade", itemName: "裂齿短刃" },
-      { kind: "cleave", slot: "weapon", itemId: "item-blade", itemName: "裂齿短刃" },
+      { kind: "strike", slot: "weapon", itemId: "item-blade", itemSeq: 1 },
+      { kind: "cleave", slot: "weapon", itemId: "item-blade", itemSeq: 1 },
     ]);
     expect(equippedItemActions(actor)).toEqual(["strike", "cleave"]);
     // 上限属于那把武器，不属于动作本身。
@@ -104,7 +104,7 @@ describe("action sources", () => {
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 1 },
       actions: ["strike"],
     });
-    const actor = { equipment: { armor: "尸布围裙" }, items: [apron] };
+    const actor = { equipment: { armor: 2 }, items: [apron] };
     expect(carriedActions(actor)).toEqual([]);
     expect(equippedItemActions(actor)).toEqual([]);
   });
@@ -128,10 +128,8 @@ describe("action sources", () => {
   const dual = blade({ affixes: { use: [useAffix] } });
 
   it("borrows use from any item that declares it, equipped or not", () => {
-    const armed = { equipment: { weapon: "裂齿短刃" }, items: [dual] };
-    expect(heldActions(armed)).toEqual([
-      { kind: "use", itemId: "item-blade", itemName: "裂齿短刃" },
-    ]);
+    const armed = { equipment: { weapon: 1 }, items: [dual] };
+    expect(heldActions(armed)).toEqual([{ kind: "use", itemId: "item-blade", itemSeq: 1 }]);
     expect(heldItemActions(armed)).toEqual(["use"]);
     expect(equippedItemActions(armed)).toEqual(["strike", "cleave"]);
 
@@ -194,7 +192,7 @@ describe("action sources", () => {
   });
 
   it("merges engine, innate, slot and held actions in a fixed order", () => {
-    const actor = { equipment: { weapon: "裂齿短刃" }, items: [blade()] };
+    const actor = { equipment: { weapon: 1 }, items: [blade()] };
     const allowed = allowedActionKinds(
       ["say", "move", "wait", "brawl"],
       equippedItemActions(actor),
@@ -214,7 +212,7 @@ describe("action sources", () => {
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
       affixes: { use: [useAffix] },
     });
-    const armed = { equipment: { weapon: "裂齿短刃" }, items: [blade(), gateKey] };
+    const armed = { equipment: { weapon: 1 }, items: [blade(), gateKey] };
     expect(
       allowedActionKinds(["say", "brawl"], equippedItemActions(armed), heldItemActions(armed)),
     ).toEqual(["say", "wait", "strike", "cleave", "brawl", "use"]);

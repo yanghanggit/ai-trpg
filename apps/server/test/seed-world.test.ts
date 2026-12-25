@@ -86,8 +86,8 @@ describe("dark fantasy seed world", () => {
       expect.arrayContaining(["闸门钥匙", "掘墓人的铁锹", "补丁斗篷"]),
     );
     expect(keeper?.equipment).toEqual({
-      weapon: "掘墓人的铁锹",
-      armor: "补丁斗篷",
+      weapon: "gravedigger-shovel",
+      armor: "patched-cloak",
     });
     expect(keeper?.inventory.find((item) => item.name === "补丁斗篷")).toMatchObject({
       key: "patched-cloak",
@@ -122,7 +122,7 @@ describe("dark fantasy seed world", () => {
       kind: "armor",
       stats: { block: 100 },
     });
-    expect(king?.equipment).toEqual({ armor: "结痂的厚皮" });
+    expect(king?.equipment).toEqual({ armor: "rat-king-hide" });
     expect(king?.profile).not.toContain("沉睡在地窖");
     expect(king?.openingBriefing).toContain("你正沉睡在地窖");
     expect(king?.openingBriefing).toContain("苏醒前你只能留在原地");
