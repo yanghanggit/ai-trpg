@@ -12,7 +12,7 @@ import {
   markCorpseTaskFinished,
   writeCondition,
 } from "../../game";
-import { type MaterialDrop, writeItemsToActor } from "../../game/persistence/items";
+import { type ItemDraft, writeItemsToActor } from "../../game/persistence/items";
 import { JobCanceledError } from "../../jobs";
 import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
@@ -155,7 +155,7 @@ async function writeDrops(
   db: Database,
   gameId: string,
   task: CorpseTaskState,
-  items: readonly MaterialDrop[],
+  items: readonly ItemDraft[],
 ): Promise<string[] | null> {
   const now = new Date();
   return db.transaction(async (tx) => {
@@ -170,7 +170,7 @@ async function writeDrops(
     if (!(await markCorpseTaskDropped(tx, task.id, now))) {
       return null;
     }
-    const { written } = await writeItemsToActor(tx, gameId, task.actorId, task.actorName, items);
+    const written = await writeItemsToActor(tx, gameId, task.actorId, task.actorName, items);
     await bumpGameVersion(tx, gameId, now);
     return written;
   });

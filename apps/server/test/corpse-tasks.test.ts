@@ -193,7 +193,7 @@ class FailingCorpseAppearanceService implements ChatCompletionService {
   }
 }
 
-const DROPPED = [{ name: "灰烬骨片", description: "碎得只剩边角。", count: 1 }];
+const DROPPED = [{ key: "ash-bone", name: "灰烬骨片", description: "碎得只剩边角。", count: 1 }];
 
 /** 条件、外观、掉落都正常提交；掉落固定交一件骨片。 */
 class DroppingService implements ChatCompletionService {

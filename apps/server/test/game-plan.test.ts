@@ -597,7 +597,7 @@ describe("read-only descriptions", () => {
         {
           id: "item-2",
           seq: 3,
-          key: "material:灰烬骨片",
+          key: "ash-bone",
           name: "灰烬骨片",
           description: "碎得只剩边角。",
           kind: "material" as const,

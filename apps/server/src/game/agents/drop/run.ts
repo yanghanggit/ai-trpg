@@ -1,7 +1,7 @@
 import type { Database } from "../../../db/pool";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import { DEFAULT_DROP_MAX_ROUNDS } from "../../default-rounds";
-import type { MaterialDrop } from "../../persistence/items";
+import type { ItemDraft } from "../../persistence/items";
 import { loadMemoryTarget, type MemoryRenderOptions, renderWithMemory } from "../bypass";
 import { buildDropInput } from "./input";
 import { buildDropMaterialsTool, parseDrops } from "./tool";
@@ -18,7 +18,7 @@ export type DropBehavior = (
 export type DropOutcome = {
   ok: boolean;
   /** 这次判定的材料；模型返回空数组时也是 `ok`。 */
-  items: MaterialDrop[];
+  items: ItemDraft[];
   /** 没生成时的原因：loop 失败，或模型没调用提交工具。 */
   reason?: string;
 };
@@ -39,7 +39,7 @@ export async function inferCorpseDrops(
   const target = await loadMemoryTarget(db, gameRef, actorRef);
   const { actor } = target;
 
-  const rendered = await renderWithMemory<MaterialDrop[]>(
+  const rendered = await renderWithMemory<ItemDraft[]>(
     target,
     {
       inputMessage: buildDropInput(actor, target.stage),

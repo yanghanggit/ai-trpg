@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import { toStats } from "@ai-trpg/engine/stats";
 import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import type { Database } from "../../db/pool";
-import { items, stageItems } from "../../db/schema";
+import { actors, items, stageItems, stages, worlds } from "../../db/schema";
 import { GameError } from "../errors";
 import { normalizeAffixTriggers } from "../kernel/affixes";
 import { type ItemKind, isStackableKind } from "../kernel/types";
+import { normalizeEntityName } from "../name-integrity/normalize";
 import { allocateEntitySeq } from "./entity-seq";
 import { type ItemIdentity, sameItem } from "./item-identity";
 import type { Executor, ItemRow, StageItemRow } from "./rows";
@@ -208,82 +209,145 @@ export async function transferItemToActor(
   await executor.delete(items).where(eq(items.id, item.id));
 }
 
-export type MaterialDrop = { name: string; description: string; count: number };
+export type ItemDraft = {
+  key: string;
+  name: string;
+  description: string;
+  kind: ItemKind;
+  count: number;
+};
+
+type ItemDefinition = {
+  key: string | null;
+  name: string;
+  kind: ItemKind;
+};
+
+async function listGameItemDefinitions(
+  executor: Executor,
+  gameId: string,
+): Promise<ItemDefinition[]> {
+  const [world] = await executor
+    .select({ id: worlds.id })
+    .from(worlds)
+    .where(eq(worlds.gameId, gameId))
+    .limit(1);
+  if (!world) {
+    throw new GameError("invalid_state", `游戏缺少 world: ${gameId}`);
+  }
+  const stageRows = await executor
+    .select({ id: stages.id })
+    .from(stages)
+    .where(eq(stages.worldId, world.id));
+  const stageIds = stageRows.map((stage) => stage.id);
+  const actorRows =
+    stageIds.length === 0
+      ? []
+      : await executor
+          .select({ id: actors.id })
+          .from(actors)
+          .where(inArray(actors.stageId, stageIds));
+  const actorIds = actorRows.map((actor) => actor.id);
+  const itemRows =
+    actorIds.length === 0
+      ? []
+      : await executor
+          .select({ key: items.key, name: items.name, kind: items.kind })
+          .from(items)
+          .where(inArray(items.actorId, actorIds));
+  const stageItemRows =
+    stageIds.length === 0
+      ? []
+      : await executor
+          .select({ key: stageItems.key, name: stageItems.name, kind: stageItems.kind })
+          .from(stageItems)
+          .where(inArray(stageItems.stageId, stageIds));
+  return [...itemRows, ...stageItemRows];
+}
+
+/** 新写入的 key 与名字不能占用另一个已有道具定义；同 key 同名是同一份定义，可堆叠。 */
+function assertItemDefinitionAvailable(
+  definitions: readonly ItemDefinition[],
+  draft: ItemDraft,
+  key: string,
+): void {
+  const name = normalizeEntityName(draft.name);
+  for (const definition of definitions) {
+    if (definition.key !== null && definition.key.trim() === key) {
+      if (normalizeEntityName(definition.name) !== name) {
+        throw new GameError(
+          "invalid_action",
+          `道具 key 与已有定义冲突: ${key}（${definition.name}）`,
+        );
+      }
+      if (definition.kind !== draft.kind) {
+        throw new GameError(
+          "invalid_action",
+          `道具大类与已有定义冲突: ${draft.name}（${definition.kind} / ${draft.kind}）`,
+        );
+      }
+      continue;
+    }
+    if (normalizeEntityName(definition.name) === name) {
+      throw new GameError("invalid_action", `道具名与已有定义冲突: ${draft.name}`);
+    }
+  }
+}
 
 /**
- * 把掉落材料写进尸体背包。
+ * 把道具草稿写进 actor 背包，返回实际写入/堆叠的名字。
  *
- * 掉在尸体上而不是地上：搜刮走 `steal`，`pickup` 只够得到舞台道具。
- * 同 `key` 材料并进已有那一行；同名但不是材料说明尸体本来就有
- * 一件别的东西，跳过它，不去覆盖原有的道具。
+ * 同 key 可堆叠大类并入已有行，保留已有行的字段与来源；新定义写当前来源。
+ * 运行时生成的 key 与名字不得占用另一个已有道具定义；掉在尸体上而不是地上：
+ * 搜刮走 `steal`，`pickup` 只够得到舞台道具。
  */
 export async function writeItemsToActor(
   executor: Executor,
   gameId: string,
   actorId: string,
   source: string,
-  materials: readonly MaterialDrop[],
-): Promise<{ written: string[]; skipped: string[] }> {
+  drafts: readonly ItemDraft[],
+): Promise<string[]> {
+  if (drafts.length === 0) {
+    return [];
+  }
   const written: string[] = [];
-  const skipped: string[] = [];
-  if (materials.length === 0) {
-    return { written, skipped };
-  }
-
-  const existingRows = await executor
-    .select()
-    .from(items)
-    .where(
-      and(
-        eq(items.actorId, actorId),
-        inArray(
-          items.name,
-          materials.map((material) => material.name),
-        ),
-      ),
-    );
-  const existingByName = new Map<string, ItemRow>();
-  for (const row of [...existingRows].sort((a, b) => a.seq - b.seq)) {
-    if (!existingByName.has(row.name)) {
-      existingByName.set(row.name, row);
+  const definitions = await listGameItemDefinitions(executor, gameId);
+  for (const draft of drafts) {
+    const key = draft.key.trim();
+    if (key.length === 0) {
+      throw new GameError("invalid_action", `道具 key 不能为空: ${draft.name}`);
     }
-  }
-
-  for (const material of materials) {
-    const existing = existingByName.get(material.name);
-    if (existing?.kind === "material") {
-      // 同 key 材料堆叠并保留已有行的内容与来源。
-      if (!sameItem(existing, { key: `material:${material.name}` })) {
-        skipped.push(material.name);
-        continue;
-      }
+    assertItemDefinitionAvailable(definitions, draft, key);
+    if (draft.count > 1 && !isStackableKind(draft.kind)) {
+      throw new GameError("invalid_action", `不可堆叠的道具 count 只能为 1: ${draft.kind}`);
+    }
+    const existing = await findActorItemBySameIdentity(executor, actorId, { key });
+    if (existing) {
+      assertStackableMerge(existing, draft);
       await executor
         .update(items)
-        .set({ count: existing.count + material.count })
+        .set({ count: existing.count + draft.count })
         .where(eq(items.id, existing.id));
-      written.push(material.name);
-      continue;
-    }
-    if (existing) {
-      skipped.push(material.name);
+      written.push(existing.name);
       continue;
     }
     await executor.insert(items).values({
       id: randomUUID(),
       seq: await allocateEntitySeq(executor, gameId),
       actorId,
-      key: `material:${material.name}`,
-      name: material.name,
-      description: material.description,
-      kind: "material",
-      source,
-      count: material.count,
+      key,
+      name: draft.name,
+      description: draft.description,
+      kind: draft.kind,
+      source: draft.kind === "material" ? source : null,
+      count: draft.count,
       stats: toStats({}),
       affixes: {},
       actions: [],
     });
-    written.push(material.name);
+    definitions.push({ key, name: draft.name, kind: draft.kind });
+    written.push(draft.name);
   }
-
-  return { written, skipped };
+  return written;
 }

@@ -1,7 +1,9 @@
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
 import { assertWorldFaceText } from "../../kernel/addressing";
-import type { MaterialDrop } from "../../persistence/items";
+import { definitionKeyError } from "../../kernel/definition-key";
+import { normalizeEntityName } from "../../name-integrity";
+import type { ItemDraft } from "../../persistence/items";
 
 /** 掉落推理的工具名：只有一个终止工具。 */
 export const DROP_TOOL_NAMES = {
@@ -26,7 +28,7 @@ export function buildDropMaterialsTool(): ToolDefinition {
     type: "function",
     function: {
       name: DROP_TOOL_NAMES.dropMaterials,
-      description: `提交尸体留下的材料；材料留在尸体上，名称与描述不得含角色名。`,
+      description: `提交尸体留下的材料；材料留在尸体上，key 用小写 slug，名称与描述不得含角色名。`,
       parameters: {
         type: "object",
         properties: {
@@ -36,6 +38,10 @@ export function buildDropMaterialsTool(): ToolDefinition {
             items: {
               type: "object",
               properties: {
+                key: {
+                  type: "string",
+                  description: "材料 key：小写字母、数字与连字符，同一材料复用同一个 key",
+                },
                 name: {
                   type: "string",
                   description: "材料名",
@@ -51,7 +57,7 @@ export function buildDropMaterialsTool(): ToolDefinition {
                   description: `数量，1 到 ${MAX_MATERIAL_COUNT}，省略按 1`,
                 },
               },
-              required: ["name", "description"],
+              required: ["key", "name", "description"],
             },
           },
         },
@@ -69,7 +75,7 @@ export function buildDropMaterialsTool(): ToolDefinition {
 export function parseDrops(
   args: Record<string, unknown>,
   actorNames: readonly string[] = [],
-): MaterialDrop[] {
+): ItemDraft[] {
   const items = args.items;
   if (!Array.isArray(items)) {
     throw new GameError("invalid_action", `${DROP_TOOL_NAMES.dropMaterials} 需要 items 数组`);
@@ -78,23 +84,36 @@ export function parseDrops(
     throw new GameError("invalid_action", `一次最多掉落 ${MAX_DROP_MATERIALS} 条材料`);
   }
 
-  const names = new Set<string>();
+  const keyNames = new Map<string, string>();
+  const nameKeys = new Map<string, string>();
   return items.map((raw) => {
     if (typeof raw !== "object" || raw === null) {
-      throw new GameError("invalid_action", "每条掉落都需要 name 与 description");
+      throw new GameError("invalid_action", "每条掉落都需要 key、name 与 description");
     }
     const value = raw as Record<string, unknown>;
+    const key = typeof value.key === "string" ? value.key.trim() : "";
     const name = typeof value.name === "string" ? value.name.trim() : "";
     const description = typeof value.description === "string" ? value.description.trim() : "";
     const count = value.count === undefined ? 1 : value.count;
 
+    const keyError = definitionKeyError(key, "材料 key");
+    if (keyError !== undefined) {
+      throw new GameError("invalid_action", keyError);
+    }
     if (name.length === 0) {
       throw new GameError("invalid_action", `材料名不能为空: ${name}`);
     }
-    if (names.has(name)) {
+    const normalizedName = normalizeEntityName(name);
+    const existingKeyName = keyNames.get(key);
+    if (existingKeyName !== undefined && existingKeyName !== normalizedName) {
+      throw new GameError("invalid_action", `同一次掉落里材料 key 冲突: ${key}`);
+    }
+    const existingNameKey = nameKeys.get(normalizedName);
+    if (existingNameKey !== undefined && existingNameKey !== key) {
       throw new GameError("invalid_action", `同一次掉落里材料名重复: ${name}`);
     }
-    names.add(name);
+    keyNames.set(key, normalizedName);
+    nameKeys.set(normalizedName, key);
     if (description.length === 0) {
       throw new GameError("invalid_action", `材料描述不能为空: ${name}`);
     }
@@ -108,6 +127,6 @@ export function parseDrops(
     ) {
       throw new GameError("invalid_action", `材料数量必须是 1 到 ${MAX_MATERIAL_COUNT} 的整数`);
     }
-    return { name, description, count };
+    return { key, name, description, kind: "material", count };
   });
 }

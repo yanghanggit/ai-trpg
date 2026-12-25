@@ -25,7 +25,7 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 const CORPSE_APPEARANCE = "他仰面倒在石阶上，灰袍翻起一角，指缝里嵌着冷灰。";
 
 /** 按本轮可用工具分别提交尸体外观或掉落材料的假服务。 */
-class MaterialDropService implements ChatCompletionService {
+class DropService implements ChatCompletionService {
   inputs: string[] = [];
   systemPrompts: string[] = [];
   /** 掉落那一次带来的完整记忆文本（system + 历史）。 */
@@ -86,22 +86,25 @@ class MaterialDropService implements ChatCompletionService {
 }
 
 describe("drop materials parser", () => {
-  it("只接受非空、不重复的材料，空数组是合法结果", () => {
+  it("只接受合法 key 与材料，空数组是合法结果", () => {
     expect(parseDrops({ items: [] })).toEqual([]);
-    expect(
-      parseDrops({
-        items: [{ name: "鼠王的厚毛皮", description: "灰褐色，厚得能拧出水。" }],
-      }),
-    ).toEqual([{ name: "鼠王的厚毛皮", description: "灰褐色，厚得能拧出水。", count: 1 }]);
-    expect(
-      parseDrops({ items: [{ name: "牙齿", description: "发黄。", count: 6 }] })[0]?.count,
-    ).toBe(6);
+    const valid = {
+      key: "rat-king-pelt",
+      name: "鼠王的厚毛皮",
+      description: "灰褐色，厚得能拧出水。",
+    };
+    expect(parseDrops({ items: [valid] })).toEqual([{ ...valid, kind: "material", count: 1 }]);
+    expect(parseDrops({ items: [{ ...valid, count: 6 }] })[0]?.count).toBe(6);
+    expect(parseDrops({ items: [valid, valid] })).toHaveLength(2);
   });
 
-  it("拒绝超量、重名、空名与非法数量", () => {
-    const valid = { name: "骨片", description: "碎得只剩边角。" };
+  it("拒绝超量、非法 key、同名异 key、同 key 异名与非法数量", () => {
+    const valid = { key: "bone-shard", name: "骨片", description: "碎得只剩边角。" };
     expect(() => parseDrops({ items: [valid, valid, valid] })).toThrow(/最多/);
-    expect(() => parseDrops({ items: [valid, { ...valid }] })).toThrow(/重复/);
+    expect(() => parseDrops({ items: [{ ...valid, key: "" }] })).toThrow(/key/);
+    expect(() => parseDrops({ items: [{ ...valid, key: "骨片" }] })).toThrow(/slug/);
+    expect(() => parseDrops({ items: [valid, { ...valid, key: "bone-shard-2" }] })).toThrow(/重复/);
+    expect(() => parseDrops({ items: [valid, { ...valid, name: "另一块骨片" }] })).toThrow(/key/);
     expect(() => parseDrops({ items: [{ ...valid, name: "  " }] })).toThrow(/材料名/);
     expect(() => parseDrops({ items: [{ ...valid, count: 0 }] })).toThrow(/数量/);
     expect(() => parseDrops({ items: [{ ...valid, count: 2.5 }] })).toThrow(/数量/);
@@ -111,13 +114,16 @@ describe("drop materials parser", () => {
 
   it("材料名与描述是公共标签，允许普通 # 文本但不得含角色名", () => {
     expect(() =>
-      parseDrops({ items: [{ name: "#骨片", description: "碎得只剩边角。" }] }),
+      parseDrops({ items: [{ key: "bone-shard", name: "#骨片", description: "碎得只剩边角。" }] }),
     ).not.toThrow();
     expect(() =>
-      parseDrops({ items: [{ name: "骨片", description: "#12 的碎骨。" }] }),
+      parseDrops({ items: [{ key: "bone-shard", name: "骨片", description: "#12 的碎骨。" }] }),
     ).not.toThrow();
     expect(() =>
-      parseDrops({ items: [{ name: "守烬人的骨片", description: "碎得只剩边角。" }] }, ["守烬人"]),
+      parseDrops(
+        { items: [{ key: "bone-shard", name: "守烬人的骨片", description: "碎得只剩边角。" }] },
+        ["守烬人"],
+      ),
     ).toThrow(/角色名/);
   });
 });
@@ -144,8 +150,13 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const service = new MaterialDropService([
-      { name: "浸血的灰袍碎片", description: "边角焦黑，布料里混着石粉。", count: 2 },
+    const service = new DropService([
+      {
+        key: "bloodstained-robe",
+        name: "浸血的灰袍碎片",
+        description: "边角焦黑，布料里混着石粉。",
+        count: 2,
+      },
     ]);
     // 修士 HP 10、一刀 3：第一刀不死，第二刀才触发宣布与收尾。
     await playerTurn(handle.db, created.game.slug, "守烬人", {
@@ -222,8 +233,8 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const service = new MaterialDropService([
-      { name: "不该出现的骨片", description: "这具尸体不该留下它。" },
+    const service = new DropService([
+      { key: "unexpected-bone", name: "不该出现的骨片", description: "这具尸体不该留下它。" },
     ]);
     await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "strike",
@@ -248,7 +259,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(corpse?.items.filter((item) => item.kind === "material")).toEqual([]);
   });
 
-  it("同 key 材料并进已有行，按数量堆叠", async () => {
+  it("同 key 不同字段与来源并进已有行，按数量堆叠", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "掉落合并测试局",
@@ -260,16 +271,106 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     if (!monk) {
       throw new Error("缺少提灯修士");
     }
-    const dropped = [{ name: "灰烬骨片", description: "碎得只剩边角。", count: 1 }];
-    await writeItemsToActor(handle.db, created.game.id, monk.id, monk.name, dropped);
-    await writeItemsToActor(handle.db, created.game.id, monk.id, monk.name, dropped);
+    await writeItemsToActor(handle.db, created.game.id, monk.id, monk.name, [
+      {
+        key: "ash-bone",
+        name: "灰烬骨片",
+        description: "碎得只剩边角。",
+        kind: "material",
+        count: 1,
+      },
+    ]);
+    await writeItemsToActor(handle.db, created.game.id, monk.id, "守烬人", [
+      {
+        key: "ash-bone",
+        name: "灰烬骨片",
+        description: "另一段描述。",
+        kind: "material",
+        count: 2,
+      },
+    ]);
 
     const after = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    const rows = after?.items.filter((item) => item.name === "灰烬骨片") ?? [];
+    const rows = after?.items.filter((item) => item.key === "ash-bone") ?? [];
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.count).toBe(2);
+    expect(rows[0]?.count).toBe(3);
+    expect(rows[0]?.description).toBe("碎得只剩边角。");
+    expect(rows[0]?.kind === "material" ? rows[0].source : null).toBe("提灯修士");
+  });
+
+  it("不同 key 不同名的材料各自成行并存", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "掉落并存测试局",
+      world: TEST_WORLD,
+    });
+    const monk = (await getGameState(handle.db, created.game.slug)).world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    await writeItemsToActor(handle.db, created.game.id, monk.id, monk.name, [
+      {
+        key: "ash-bone",
+        name: "灰烬骨片",
+        description: "碎得只剩边角。",
+        kind: "material",
+        count: 1,
+      },
+      {
+        key: "pitch-resin",
+        name: "松脂块",
+        description: "黏手，遇热就软。",
+        kind: "material",
+        count: 2,
+      },
+    ]);
+
+    const after = (await getGameState(handle.db, created.game.slug)).world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    const rows = after?.items.filter((item) => item.kind === "material") ?? [];
+    expect(rows.map((item) => [item.key, item.name, item.count])).toEqual([
+      ["ash-bone", "灰烬骨片", 1],
+      ["pitch-resin", "松脂块", 2],
+    ]);
+  });
+
+  it("运行时 key 与名字不得占用另一个已有道具定义", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "掉落定义冲突测试局",
+      world: TEST_WORLD,
+    });
+    const monk = (await getGameState(handle.db, created.game.slug)).world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    const base = {
+      name: "铅封提灯",
+      description: "灯罩外缠着三道铅封。",
+      kind: "material" as const,
+      count: 1,
+    };
+    await expect(
+      writeItemsToActor(handle.db, created.game.id, monk.id, monk.name, [
+        { ...base, key: "lead-lantern-copy" },
+      ]),
+    ).rejects.toThrow(/道具名/);
+    await expect(
+      writeItemsToActor(handle.db, created.game.id, monk.id, monk.name, [
+        { ...base, key: "lead-lantern", name: "另一盏提灯" },
+      ]),
+    ).rejects.toThrow(/key/);
+    const after = (await getGameState(handle.db, created.game.slug)).world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    expect(after?.items.filter((item) => item.kind === "material")).toEqual([]);
   });
 
   it("模型返回空数组时算成功，不写任何舞台道具", async () => {
@@ -282,7 +383,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       handle.db,
       created.game.slug,
       "提灯修士",
-      new MaterialDropService([]),
+      new DropService([]),
     );
     expect(result.ok).toBe(true);
     expect(result.items).toEqual([]);
@@ -299,9 +400,9 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       world: TEST_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    const service = new MaterialDropService([
-      { name: "骨片", description: "碎得只剩边角。" },
-      { name: "骨片", description: "重复。" },
+    const service = new DropService([
+      { key: "bone-shard", name: "骨片", description: "碎得只剩边角。" },
+      { key: "bone-shard-2", name: "骨片", description: "重复。" },
     ]);
     // 修士 HP 10、一刀 3：第一刀不死，第二刀才触发宣布与收尾。
     await playerTurn(handle.db, created.game.slug, "守烬人", {
