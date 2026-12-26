@@ -120,18 +120,18 @@ export type FunctionPromptVariant = (typeof FUNCTION_PROMPT_VARIANTS)[number];
 export type FunctionPrompts = Record<WorldFunction, string> &
   Partial<Record<FunctionPromptVariant, string>>;
 
-/**
- * 舞台内的可交互锚点：actor 能明确指认的位置或部位。
- *
- * 它只是可供性索引，不承载效果；`use` 只能从当前舞台的锚点里选。
- */
-export type StageAnchorState = {
+/** 锚点的实例身份与寻址。 */
+export type StageAnchorIdentity = {
   /** 本局内唯一标识。 */
   id: string;
   /** 本局内唯一的实体序号。 */
   seq: number;
   /** 本舞台内的稳定标识：道具挂在它上面，改名不换 key。 */
   key: string;
+};
+
+/** 运行时状态；展示名与描述可被舞台改写，items 从侧表装配。 */
+export type StageAnchorRuntimeFields = {
   /** 世界面展示名，舞台内唯一。 */
   name: string;
   /** 可选的可观察细节；不写后果或机制。 */
@@ -139,6 +139,9 @@ export type StageAnchorState = {
   /** 挂在这个锚点上的舞台道具，按实体序号排序。 */
   items: ItemState[];
 };
+
+/** 舞台内的可交互锚点：只是可供性索引，不承载效果；`use` 只从当前舞台的锚点里选。 */
+export type StageAnchorState = StageAnchorIdentity & StageAnchorRuntimeFields;
 
 /** 舞台边的通行状态；sealed 表示两侧在剧情上相连，但当前不能通过。 */
 export type PassageState = "open" | "sealed";
@@ -554,17 +557,20 @@ export type WorldPlan = {
   actions: WorldAction[];
 };
 
-/** 所有道具状态的公共根字段：身份、分类、数量与属性。 */
-export type ItemBaseState = {
+/** 道具的实例身份与寻址。 */
+export type ItemIdentity = {
   id: string;
   /** 本局内唯一的排序号；身份仍用 id。 */
   seq: number;
+};
+
+/** 道具诞生时冻结的内容字段；运行时不回写。 */
+export type ItemFrozenFields = Readonly<{
   /** 世界内稳定 key；旧数据缺失时由 toItemState 回退到 name。 */
   key: string;
   name: string;
   description: string;
   kind: ItemKind;
-  count: number;
   /** 按触发舞台声明的词缀；`strike` / `cleave` / `use` 各自独立。 */
   affixes: AffixTriggers;
   /**
@@ -581,7 +587,15 @@ export type ItemBaseState = {
   maxTargets: number;
   /** 这件饰品是否让旁人被动感知：进外观推理、同舞台名单与换装广播；只有 `accessory` 会写。 */
   appearsInAppearance: boolean;
+}>;
+
+/** 运行时状态；堆叠合并会改 count。 */
+export type ItemRuntimeFields = {
+  count: number;
 };
+
+/** 所有道具状态的公共根字段。 */
+export type ItemBaseState = ItemIdentity & ItemFrozenFields & ItemRuntimeFields;
 
 /** 武器：`strike` 与 `cleave` 读它的 `damage`；`cleave` 还读 `maxTargets`。穿戴后 `block` 与其它槽一样计入减伤。 */
 export type WeaponState = ItemBaseState & { kind: "weapon" };
@@ -608,7 +622,7 @@ export type ValuableState = ItemBaseState & { kind: "valuable" };
 export type MaterialState = ItemBaseState & {
   kind: "material";
   /** 源于哪个角色；只有死亡掉落会填，内容声明的材料可以为 null。 */
-  source: string | null;
+  readonly source: string | null;
 };
 
 export type ItemState =
@@ -684,18 +698,6 @@ export type ActorRuntimeFields = {
 /** Actor 的运行时读模型；新增字段先入组（规则见 `docs/state-model.md`）。 */
 export type ActorState = ActorIdentity & ActorFrozenFields & ActorRuntimeFields;
 
-/** 编译期守卫：字段必须全部归组，三组不得重名；导出只让别名参与检查。 */
-type AssertActorStateCovered<T extends never> = T;
-type ActorStateGroupKeys = keyof ActorIdentity | keyof ActorFrozenFields | keyof ActorRuntimeFields;
-export type ActorStatePartitionCoverage = AssertActorStateCovered<
-  Exclude<keyof ActorState, ActorStateGroupKeys>
->;
-export type ActorStatePartitionOverlap = AssertActorStateCovered<
-  | Extract<keyof ActorIdentity, keyof ActorFrozenFields>
-  | Extract<keyof ActorIdentity, keyof ActorRuntimeFields>
-  | Extract<keyof ActorFrozenFields, keyof ActorRuntimeFields>
->;
-
 /**
  * 舞台的开场简报：一行「标签：值」；写什么由内容决定，引擎不解释。
  */
@@ -714,23 +716,34 @@ export type GrantedStatusEffect = Pick<
   "key" | "name" | "content" | "appearance" | "mode"
 > & { duration: number };
 
-export type StageState = {
+/** 舞台的实例身份与寻址。 */
+export type StageIdentity = {
   id: string;
   /** 本局内唯一的舞台序号；未到访舞台以序号与展示占位出现。 */
   seq: number;
+};
+
+/** 建局时从内容定义冻结；运行时不回写。 */
+export type StageFrozenFields = Readonly<{
   /** 世界内稳定 key；旧数据缺失时回退到 name。 */
   key: string;
   name: string;
   profile: string;
-  environment: string;
-  anchors: StageAnchorState[];
   /** 这一场的开场简报；非空时在第一次回合把它写进记忆。 */
   openingBriefing: readonly StageOpeningBriefingEntry[];
   ordinal: number;
   teleportBlocked: boolean;
-  actors: ActorState[];
   actions: readonly StageActionKind[];
+}>;
+
+/** 运行时状态；environment 与 anchors 由内容给初值、运行时可写，actors 从侧表装配。 */
+export type StageRuntimeFields = {
+  environment: string;
+  anchors: StageAnchorState[];
+  actors: ActorState[];
 };
+
+export type StageState = StageIdentity & StageFrozenFields & StageRuntimeFields;
 
 export type ConnectionState = {
   id: string;
@@ -739,20 +752,33 @@ export type ConnectionState = {
   passage: PassageState;
 };
 
-/** 物理通道：两端舞台与通道口，两个方向各自独立。 */
-export type StagePassageState = {
+/** 通道的实例身份与寻址。 */
+export type StagePassageIdentity = {
   id: string;
+};
+
+/** 建局时写入的端点与通道口；运行时不改。 */
+export type StagePassageFrozenFields = Readonly<{
   fromStageId: string;
   toStageId: string;
   /** 起点舞台上的通道口。 */
   fromAnchorKey: string;
   /** 终点舞台上的通道口。 */
   toAnchorKey: string;
+}>;
+
+/** 两个方向的通行状态；运行时可由舞台打开。 */
+export type StagePassageRuntimeFields = {
   /** from → to。 */
   forward: TraversalState;
   /** to → from。 */
   backward: TraversalState;
 };
+
+/** 物理通道：两端舞台与通道口，两个方向各自独立。 */
+export type StagePassageState = StagePassageIdentity &
+  StagePassageFrozenFields &
+  StagePassageRuntimeFields;
 
 export type MessageState = {
   id: string;
@@ -778,11 +804,15 @@ export type PlayerState = {
   userId: string;
 };
 
-/** 运行时 world 状态；由 worlds/stages/stage_passages 表水合得到。 */
-export type WorldState = {
+/** world 的实例身份与寻址。 */
+export type WorldIdentity = {
   id: string;
   /** 本局内唯一的排序号；身份仍用 id。 */
   seq: number;
+};
+
+/** 建局时冻结的世界宪法与规则快照；运行时不回写。 */
+export type WorldFrozenFields = Readonly<{
   name: string;
   profile: string;
   key: string;
@@ -792,13 +822,67 @@ export type WorldState = {
   functionPrompts: FunctionPrompts;
   /** 本局冻结的玩法规则快照。 */
   gameplayRules: GameplayRules;
-  actions: WorldActionKind[];
+  actions: readonly WorldActionKind[];
+}>;
+
+/** 运行时子状态与装配投影。 */
+export type WorldRuntimeFields = {
   stages: StageState[];
   /** 物理通道。 */
   passages: StagePassageState[];
   /** 由 `passages` 派生的有向边。 */
   connections: ConnectionState[];
 };
+
+/** 运行时 world 状态；由 worlds/stages/stage_passages 表水合得到。 */
+export type WorldState = WorldIdentity & WorldFrozenFields & WorldRuntimeFields;
+
+/** 编译期守卫：各状态字段必须全部归组且组间不重名；导出只让这些类型参与检查。 */
+type AssertTrue<T extends true> = T;
+type UnionKeys<T> = T extends unknown ? keyof T : never;
+type KeyCheck<Keys, Allowed extends PropertyKey> = [Exclude<Keys, Allowed>] extends [never]
+  ? true
+  : false;
+type PartitionCoverage<State, Groups extends readonly object[]> = KeyCheck<
+  keyof State,
+  UnionKeys<Groups[number]>
+>;
+type GroupOverlap<A extends object, B extends object> = KeyCheck<Extract<keyof A, keyof B>, never>;
+export type StatePartitionChecks = [
+  AssertTrue<PartitionCoverage<ActorState, [ActorIdentity, ActorFrozenFields, ActorRuntimeFields]>>,
+  AssertTrue<GroupOverlap<ActorIdentity, ActorFrozenFields>>,
+  AssertTrue<GroupOverlap<ActorIdentity, ActorRuntimeFields>>,
+  AssertTrue<GroupOverlap<ActorFrozenFields, ActorRuntimeFields>>,
+  AssertTrue<PartitionCoverage<WorldState, [WorldIdentity, WorldFrozenFields, WorldRuntimeFields]>>,
+  AssertTrue<GroupOverlap<WorldIdentity, WorldFrozenFields>>,
+  AssertTrue<GroupOverlap<WorldIdentity, WorldRuntimeFields>>,
+  AssertTrue<GroupOverlap<WorldFrozenFields, WorldRuntimeFields>>,
+  AssertTrue<PartitionCoverage<StageState, [StageIdentity, StageFrozenFields, StageRuntimeFields]>>,
+  AssertTrue<GroupOverlap<StageIdentity, StageFrozenFields>>,
+  AssertTrue<GroupOverlap<StageIdentity, StageRuntimeFields>>,
+  AssertTrue<GroupOverlap<StageFrozenFields, StageRuntimeFields>>,
+  AssertTrue<PartitionCoverage<StageAnchorState, [StageAnchorIdentity, StageAnchorRuntimeFields]>>,
+  AssertTrue<GroupOverlap<StageAnchorIdentity, StageAnchorRuntimeFields>>,
+  AssertTrue<
+    PartitionCoverage<
+      StagePassageState,
+      [StagePassageIdentity, StagePassageFrozenFields, StagePassageRuntimeFields]
+    >
+  >,
+  AssertTrue<GroupOverlap<StagePassageIdentity, StagePassageFrozenFields>>,
+  AssertTrue<GroupOverlap<StagePassageIdentity, StagePassageRuntimeFields>>,
+  AssertTrue<GroupOverlap<StagePassageFrozenFields, StagePassageRuntimeFields>>,
+  AssertTrue<PartitionCoverage<ItemBaseState, [ItemIdentity, ItemFrozenFields, ItemRuntimeFields]>>,
+  AssertTrue<GroupOverlap<ItemIdentity, ItemFrozenFields>>,
+  AssertTrue<GroupOverlap<ItemIdentity, ItemRuntimeFields>>,
+  AssertTrue<GroupOverlap<ItemFrozenFields, ItemRuntimeFields>>,
+  AssertTrue<
+    KeyCheck<
+      UnionKeys<ItemState>,
+      UnionKeys<[ItemIdentity, ItemFrozenFields, ItemRuntimeFields][number]> | "source"
+    >
+  >,
+];
 
 /**
  * actor 去过哪些舞台：舞台认知的唯一账本，不是通行证。
