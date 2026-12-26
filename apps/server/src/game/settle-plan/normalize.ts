@@ -1,3 +1,4 @@
+import { actionClassOf } from "../actions";
 import type { ActorAction, ActorPlan } from "../kernel/types";
 
 export function isMovementAction(
@@ -6,17 +7,13 @@ export function isMovementAction(
   return action.kind === "move" || action.kind === "teleport";
 }
 
-/** 位移动作恒排最后，其余动作保持原相对顺序。 */
+/** 对话段恒在动作段之前，两段内部保持提交顺序。 */
 export function normalizeActorPlan(plan: ActorPlan): ActorPlan {
   const { actions } = plan;
-  const firstMovement = actions.findIndex(isMovementAction);
-  if (firstMovement === -1) {
+  const dialogue = actions.filter((action) => actionClassOf(action.kind) === "dialogue");
+  if (dialogue.length === 0 || dialogue.length === actions.length) {
     return plan;
   }
-  if (actions.slice(firstMovement).every(isMovementAction)) {
-    return plan;
-  }
-  const rest = actions.filter((action) => !isMovementAction(action));
-  const movement = actions.filter(isMovementAction);
-  return { ...plan, actions: [...rest, ...movement] };
+  const segment = actions.filter((action) => actionClassOf(action.kind) !== "dialogue");
+  return { ...plan, actions: [...dialogue, ...segment] };
 }

@@ -1,4 +1,5 @@
 import { GameError } from "../errors";
+import { MAX_DIALOGUE_ACTIONS_PER_TURN, MAX_NON_DIALOGUE_ACTIONS_PER_TURN } from "../kernel/limits";
 import type {
   ActionKind,
   CarriedActionKind,
@@ -52,41 +53,75 @@ export const DECLARED_ACTION_KINDS = [
 ] as const satisfies readonly DeclaredActionKind[];
 
 /**
- * 对话动作：一个回合里可以连说几句，合计受 `MAX_DIALOGUE_ACTIONS_PER_TURN` 约束。
+ * 动作类别：对话独立成段；动作段四类互斥（自身 / 换装 / 对外 / 位置）。
  *
- * 用 `Record<CommunicationKind, true>` 而不是数组：漏一个或写错一个 kind 都编译不过，
- * 所以「哪些动作算对话」只有这一份，结算、暂存与台词审核都问这里。
+ * 分类按 kind 静态定死，不看目标参数；`Record<ActionKind, …>` 穷尽登记，
+ * 新增动作漏归类编译不过。
  */
-const DIALOGUE_KINDS: Record<CommunicationKind, true> = {
-  say: true,
-  whisper: true,
-  announce: true,
-  call: true,
+export type ActionClass = "dialogue" | "self" | "wear" | "external" | "position";
+
+export const ACTION_SEGMENT_CLASSES = ["self", "wear", "external", "position"] as const;
+
+export const ACTION_CLASS_LABELS: Record<ActionClass, string> = {
+  dialogue: "对话",
+  self: "自身",
+  wear: "换装",
+  external: "对外",
+  position: "位置",
 };
 
+const ACTION_CLASSES: Record<ActionKind, ActionClass> = {
+  say: "dialogue",
+  whisper: "dialogue",
+  announce: "dialogue",
+  call: "dialogue",
+  hide: "self",
+  reveal: "self",
+  equip: "wear",
+  unequip: "wear",
+  strike: "external",
+  cleave: "external",
+  brawl: "external",
+  steal: "external",
+  inspect: "external",
+  loot: "external",
+  give: "external",
+  pickup: "external",
+  use: "external",
+  fit: "external",
+  move: "position",
+  teleport: "position",
+  wait: "position",
+};
+
+export function actionClassOf(kind: ActionKind): ActionClass {
+  return ACTION_CLASSES[kind];
+}
+
 export function isDialogueKind(kind: ActionKind): kind is CommunicationKind {
-  return kind in DIALOGUE_KINDS;
+  return ACTION_CLASSES[kind] === "dialogue";
 }
 
-/** 换装的两个动作；同一计划里的穿与脱合占一个非对话名额。 */
-export const WEAR_ACTION_KINDS = ["equip", "unequip"] as const satisfies readonly ActionKind[];
-
-export function isWearKind(kind: ActionKind): boolean {
-  return (WEAR_ACTION_KINDS as readonly string[]).includes(kind);
-}
-
-/** 一批动作按两类额度分开计数；`equip` / `unequip` 合占一个非对话名额。 */
-export function countTurnActions(actions: readonly { kind: ActionKind }[]): {
-  dialogues: number;
-  others: number;
-} {
-  const dialogues = actions.filter((action) => isDialogueKind(action.kind)).length;
-  const others = actions.length - dialogues;
-  const wear = actions.filter((action) => isWearKind(action.kind)).length;
-  if (wear === 0) {
-    return { dialogues, others };
+/** 一回合动作的额度与互斥校验；无问题返回 undefined，否则返回拒绝文案。 */
+export function turnActionViolation(actions: readonly { kind: ActionKind }[]): string | undefined {
+  const dialogues = actions.filter((action) => actionClassOf(action.kind) === "dialogue").length;
+  if (dialogues > MAX_DIALOGUE_ACTIONS_PER_TURN) {
+    return `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话，实际提交 ${dialogues} 句`;
   }
-  return { dialogues, others: others - wear + 1 };
+  const segment = actions.filter((action) => actionClassOf(action.kind) !== "dialogue");
+  const classes = [...new Set(segment.map((action) => actionClassOf(action.kind)))];
+  if (classes.length > 1) {
+    const labels = classes.map((actionClass) => ACTION_CLASS_LABELS[actionClass]).join("与");
+    const allowed = ACTION_SEGMENT_CLASSES.map(
+      (actionClass) => ACTION_CLASS_LABELS[actionClass],
+    ).join("、");
+    return `动作段只能取${allowed}中的一类，不能同时提交${labels}`;
+  }
+  const only = classes[0];
+  if (only !== undefined && only !== "wear" && segment.length > MAX_NON_DIALOGUE_ACTIONS_PER_TURN) {
+    return `本轮${ACTION_CLASS_LABELS[only]}类最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个动作，实际提交 ${segment.length} 个`;
+  }
+  return undefined;
 }
 
 /** 全部动作 kind；顺序与提示词里的列举保持一致，供测试与文档引用。 */

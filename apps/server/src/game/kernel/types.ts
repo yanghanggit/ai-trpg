@@ -521,10 +521,9 @@ export type RouteFailure = {
 };
 
 /**
- * 一个回合的计划：按提交顺序执行的动作列表。
+ * 一个回合的计划：对话段在前、动作段在后，结算前按类别稳定分区。
  *
- * 额度分两类：对话动作合计最多 `MAX_DIALOGUE_ACTIONS_PER_TURN` 句，其余动作
- * 最多 `MAX_NON_DIALOGUE_ACTIONS_PER_TURN` 个；顺序即落账顺序。
+ * 动作段从自身 / 换装 / 对外 / 位置四类里只取一类；段内保持提交顺序。
  */
 export type ActorPlan = {
   actions: ActorAction[];

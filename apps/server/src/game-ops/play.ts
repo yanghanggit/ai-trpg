@@ -353,7 +353,7 @@ export async function releaseControlOp(
 }
 
 /**
- * 一次玩家提交就是一个回合：至多 1 个非对话动作 + 4 句对话。
+ * 一次玩家提交就是一个回合：对话段 + 动作段四类之一。
  *
  * 服务注入与 `agent-game` 保持一致：词缀用 `service`，落账之后的结算用
  * `inferenceService`；没有对应工作时下游跳过，不白付一次模型调用。

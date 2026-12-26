@@ -1,30 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { ACTION_KINDS } from "../src/game/actions";
+import { ACTION_KINDS, actionClassOf } from "../src/game/actions";
 import { ACTOR_ACTIONS, createPlanSession } from "../src/game/agents/actor-turn";
 import { describePlanProgress } from "../src/game/agents/actor-turn/plan-session";
-import { signatureSeqOf } from "../src/game/kernel/addressing";
+import { itemSeqOf, signatureSeqOf } from "../src/game/kernel/addressing";
 import {
   MAX_COGNITION_PER_TURN,
   MAX_DIALOGUE_ACTIONS_PER_TURN,
   MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
 } from "../src/game/kernel/limits";
+import { normalizeActorPlan } from "../src/game/settle-plan";
 
 const wait = () => ({ kind: "wait" }) as const;
 const say = (message: string) =>
   ({ kind: "say", targetSignatureSeq: signatureSeqOf(2), message }) as const;
 
 describe("turn plan session", () => {
-  it("没提交也保留已暂存的行动：轮次用尽时计划不丢", () => {
+  it("没调 finish_turn 不算提交：已暂存内容只在草稿里，plan 为空", () => {
     const session = createPlanSession();
     session.addAction(wait());
 
-    // 模型忘了调 finish_turn：计划仍然是刚才那一条，而不是空计划。
     expect(session.finished).toBe(false);
-    expect(session.plan).toEqual({ actions: [{ kind: "wait" }] });
+    expect(session.plan).toBeNull();
+    expect(session.draft).toEqual({ actions: [{ kind: "wait" }] });
   });
 
-  it("从没写过任何东西时没有计划", () => {
-    expect(createPlanSession().plan).toBeNull();
+  it("从没写过任何东西时没有计划和草稿", () => {
+    const session = createPlanSession();
+    expect(session.plan).toBeNull();
+    expect(session.draft).toBeNull();
   });
 
   it("提交后计划就是提交的那一份，再写要拒绝", () => {
@@ -33,37 +36,46 @@ describe("turn plan session", () => {
     session.finish();
 
     expect(session.finished).toBe(true);
+    expect(session.plan).toEqual({ actions: [{ kind: "wait" }] });
     expect(() => session.addAction(wait())).toThrow("计划已收尾");
     expect(() => session.finish()).toThrow("计划已收尾");
   });
 
-  it("空计划与超过条数上限都不成立", () => {
+  it("空计划不成立：原地观望要显式压入 wait", () => {
     expect(() => createPlanSession().finish()).toThrow("计划中没有行动");
-
-    const session = createPlanSession();
-    for (let index = 0; index < MAX_NON_DIALOGUE_ACTIONS_PER_TURN; index += 1) {
-      session.addAction(wait());
-    }
-    expect(() => session.addAction(wait())).toThrow(
-      `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作`,
-    );
   });
 
-  it("对话动作不占非对话名额，两类各自有上限", () => {
+  it("对话段与动作段可同车，对话条数另有上限", () => {
     const session = createPlanSession();
     session.addAction(wait());
     for (let index = 0; index < MAX_DIALOGUE_ACTIONS_PER_TURN; index += 1) {
       session.addAction(say(`第 ${index + 1} 句`));
     }
-    // 一个非对话动作 + 四句对话可以同在一个计划里。
-    expect(session.plan?.actions).toHaveLength(MAX_DIALOGUE_ACTIONS_PER_TURN + 1);
+    // 位置类动作 + 四句对话在同一个计划里。
+    expect(session.draft?.actions).toHaveLength(MAX_DIALOGUE_ACTIONS_PER_TURN + 1);
     expect(() => session.addAction(say("多出来的一句"))).toThrow(
       `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话`,
     );
-    // 对话不占用那个名额：再塞一个非对话动作仍然被拒。
-    expect(() => session.addAction(wait())).toThrow(
-      `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作`,
+  });
+
+  it("动作段四类互斥：跨类拒绝，同类除换装外每类至多一个动作", () => {
+    const mixed = createPlanSession();
+    mixed.addAction(wait());
+    expect(() => mixed.addAction({ kind: "hide" })).toThrow(
+      "动作段只能取自身、换装、对外、位置中的一类",
     );
+
+    const duplicated = createPlanSession();
+    duplicated.addAction(wait());
+    expect(() => duplicated.addAction(wait())).toThrow(
+      `本轮位置类最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个动作`,
+    );
+
+    const wear = createPlanSession();
+    wear.addAction({ kind: "equip", itemSeqs: [itemSeqOf(1)] });
+    wear.addAction({ kind: "unequip", itemSeqs: [itemSeqOf(1)] });
+    expect(wear.draft?.actions.map((action) => action.kind)).toEqual(["equip", "unequip"]);
+    expect(() => wear.addAction(wait())).toThrow("动作段只能取自身、换装、对外、位置中的一类");
   });
 
   it("同一目标序号重复记称呼是覆盖，不是新增", () => {
@@ -74,7 +86,7 @@ describe("turn plan session", () => {
     expect(session.addIdentity({ targetSignatureSeq: signatureSeqOf(3), name: "老卫兵" })).toBe(
       "updated",
     );
-    expect(session.plan).toEqual({
+    expect(session.draft).toEqual({
       actions: [],
       identities: [{ targetSignatureSeq: signatureSeqOf(3), name: "老卫兵" }],
     });
@@ -89,8 +101,8 @@ describe("turn plan session", () => {
     const failure = { toStageRef: "不存在的地方", reason: "unknown_stage" } as const;
     expect(session.noteRouteFailure(failure)).toBe(true);
     expect(session.noteRouteFailure(failure)).toBe(false);
-    expect(session.plan?.routes).toEqual([route]);
-    expect(session.plan?.routeFailures).toEqual([failure]);
+    expect(session.draft?.routes).toEqual([route]);
+    expect(session.draft?.routeFailures).toEqual([failure]);
   });
 
   it("认知有上限：改名、路线与寻路失败共用一份额度", () => {
@@ -121,12 +133,13 @@ describe("turn plan session", () => {
   it("计划是快照：取出来之后再写不会改到已取出的那份", () => {
     const session = createPlanSession();
     session.addAction({ kind: "say", targetSignatureSeq: signatureSeqOf(2), message: "你好" });
-    const first = session.plan;
+    const first = session.draft;
     session.addIdentity({ targetSignatureSeq: signatureSeqOf(2), name: "提灯修士" });
 
     expect(first).toEqual({
       actions: [{ kind: "say", targetSignatureSeq: signatureSeqOf(2), message: "你好" }],
     });
+    session.finish();
     expect(session.plan?.identities).toEqual([
       { targetSignatureSeq: signatureSeqOf(2), name: "提灯修士" },
     ]);
@@ -135,18 +148,33 @@ describe("turn plan session", () => {
   it("工具返回的计划摘要给出已排动作与剩余对话额度", () => {
     const session = createPlanSession();
     session.addAction(say("第一句"));
-    expect(describePlanProgress(session.plan)).toBe("当前计划（对话 1/4 句，剩余 3 句）：say→2");
+    expect(describePlanProgress(session.draft)).toBe("当前计划（对话 1/4 句，剩余 3 句）：say→2");
 
     session.addAction(say("第二句"));
     session.addAction(wait());
-    const progress = describePlanProgress(session.plan);
+    const progress = describePlanProgress(session.draft);
     expect(progress).toContain("对话 2/4 句，剩余 2 句");
     expect(progress).toContain("say→2×2");
     expect(progress).toContain("wait");
   });
 
-  it("每个动作都有工具与解析器，一个不漏", () => {
-    // 编译期由 `Record<ActionKind, …>` 保证；这里再确认运行时表与 kind 清单同长。
+  it("每个动作都有工具、解析器与类别，一个不漏", () => {
     expect(Object.keys(ACTOR_ACTIONS).sort()).toEqual([...ACTION_KINDS].sort());
+    for (const kind of ACTION_KINDS) {
+      expect(["dialogue", "self", "wear", "external", "position"]).toContain(actionClassOf(kind));
+    }
+  });
+});
+
+describe("actor plan ordering", () => {
+  it("对话段恒在动作段之前，段内保持提交顺序", () => {
+    const normalized = normalizeActorPlan({
+      actions: [
+        { kind: "wait" },
+        { kind: "say", targetSignatureSeq: signatureSeqOf(2), message: "一" },
+        { kind: "announce", message: "二" },
+      ],
+    });
+    expect(normalized.actions.map((action) => action.kind)).toEqual(["say", "announce", "wait"]);
   });
 });

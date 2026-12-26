@@ -91,7 +91,9 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     expect(last?.content.startsWith("第 1 刻\n\n# 行动结果")).toBe(true);
 
     // 计划被拒：没有落账，时间停在第 1 刻；那条拒绝记忆也写在第 1 刻。
-    const rejected = await settleActorPlan(handle.db, state.game.id, keeper.id, null, true);
+    const rejected = await settleActorPlan(handle.db, state.game.id, keeper.id, null, true, {
+      rejection: "计划不成立",
+    });
     expect(rejected.ok).toBe(false);
     expect(await clockOf(game)).toBe(1);
     const afterRejected = (await getGameMemories(handle.db, state.game.id)).find(
@@ -99,7 +101,7 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     );
     expect(afterRejected?.messages.at(-1)?.metadata).toMatchObject({
       at: 1,
-      kind: MEMORY_KINDS.planFailed,
+      kind: MEMORY_KINDS.actionRejected,
     });
 
     // 勾格与落账在同一次提交里：落账那次已经把这一格勾掉，被拒的那次没有再添一笔。

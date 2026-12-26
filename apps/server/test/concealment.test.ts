@@ -9,6 +9,7 @@ import {
   getActorView,
   getGameMemories,
   getGameState,
+  submitPlayerTurn,
   takeActorControl,
 } from "../src/game";
 import { describeSelf, describeStageForActor } from "../src/game/agents/actor-turn";
@@ -368,6 +369,32 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     const revealed = await playerTurn(handle.db, slug, "缄默抄经人", { kind: "reveal" });
     expect(revealed.ok).toBe(true);
     expect(actorIn(await getGameState(handle.db, slug), "缄默抄经人").concealed).toBe(false);
+  });
+
+  it("同回合动作按对话段在前排序：hide 与 announce 提交顺序不影响落账顺序", async () => {
+    for (const [actions, reordered] of [
+      [[{ kind: "hide" as const }, { kind: "announce" as const, message: "我先说一句。" }], true],
+      [[{ kind: "announce" as const, message: "我先说一句。" }, { kind: "hide" as const }], false],
+    ] as const) {
+      const slug = await create();
+      await takeControl(slug, "守烬人");
+      const result = await submitPlayerTurn(
+        handle.db,
+        slug,
+        "守烬人",
+        { actions: [...actions] },
+        { judge: allowAllDialogue },
+      );
+      expect(result.ok).toBe(true);
+      const state = await getGameState(handle.db, slug);
+      expect(state.messages.map((message) => message.kind)).toEqual(["announce", "hide"]);
+      expect(actorIn(state, "守烬人").concealed).toBe(true);
+      const keeperMemory = memoriesOf(await getGameMemories(handle.db, state.game.id), "守烬人");
+      expect(keeperMemory.includes("本轮提交顺序与执行顺序不同")).toBe(reordered);
+      if (reordered) {
+        expect(keeperMemory).toContain("announce → hide");
+      }
+    }
   });
 
   it("死亡会解除隐匿：尸体必须能被发现", async () => {

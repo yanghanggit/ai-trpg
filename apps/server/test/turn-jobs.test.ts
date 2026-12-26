@@ -469,7 +469,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     const view = await readJob(handle.db, game, job.jobId);
     expect(view).toMatchObject({
       status: "succeeded",
-      result: { ok: true, actions: ["wait", "announce", "announce"] },
+      result: { ok: true, actions: ["announce", "announce", "wait"] },
     });
   });
 

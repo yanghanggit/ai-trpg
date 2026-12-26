@@ -4,16 +4,12 @@ import { actors, games, stages, worlds } from "../../db/schema";
 import { type TraceContext, traceEvent } from "../../debug/trace";
 import { speechCollection } from "../../rag";
 import { recordActorTurn } from "../action-order";
-import { concealmentRuleOf, countTurnActions } from "../actions";
+import { concealmentRuleOf, turnActionViolation } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";
 import { GameError } from "../errors";
 import { type AddressLookup, sanitizeActorFacingText } from "../kernel/addressing";
-import {
-  MAX_COGNITION_PER_TURN,
-  MAX_DIALOGUE_ACTIONS_PER_TURN,
-  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
-} from "../kernel/limits";
+import { MAX_COGNITION_PER_TURN } from "../kernel/limits";
 import type { ActorPlan, AffixFollowUp, CommunicationKind, DeathTrigger } from "../kernel/types";
 import { isAlive } from "../lookup";
 import {
@@ -33,7 +29,7 @@ import { upsertSignatureName } from "../persistence/signature-names";
 import { describeRoute, describeRouteFailure, loadRouteWorld } from "../route";
 import { resolveRules } from "../settlement/resolved-rules";
 import type { ResolvedRules } from "../settlement/types";
-import { isMovementAction, normalizeActorPlan } from "./normalize";
+import { isMovementAction } from "./normalize";
 import { resolvePlan } from "./resolve";
 import { createStageContextCache } from "./stage-context";
 import { describeMemoryState } from "./state-snapshot";
@@ -122,15 +118,15 @@ export async function settlePlan(
   gameId: string,
   actorId: string,
   plan: ActorPlan | null,
-  loopSuccess: boolean,
   options: {
     trace?: TraceContext;
     knowledgeRecalls?: readonly KnowledgeRecall[];
     rejection?: string;
+    waitFallbackNote?: string;
+    orderNote?: string;
   } = {},
 ): Promise<SettlePlanResult> {
-  const { trace, knowledgeRecalls, rejection } = options;
-  const normalizedPlan = plan === null ? null : normalizeActorPlan(plan);
+  const { trace, knowledgeRecalls, rejection, waitFallbackNote, orderNote } = options;
   const affixFollowUps: AffixFollowUp[] = [];
   return db.transaction(async (tx) => {
     const [game] = await tx.select().from(games).where(eq(games.id, gameId)).limit(1).for("update");
@@ -207,35 +203,20 @@ export async function settlePlan(
       return { ok: false, rejection, rejectionCode: MEMORY_KINDS.actionRejected };
     }
 
-    const plannedExtras =
-      (normalizedPlan?.identities?.length ?? 0) +
-      (normalizedPlan?.routes?.length ?? 0) +
-      (normalizedPlan?.routeFailures?.length ?? 0);
-    if (!normalizedPlan || (normalizedPlan.actions.length === 0 && plannedExtras === 0)) {
-      await appendMemoryResult("# 行动结果\n本轮没有产生有效行动计划，状态未改变。", {
-        kind: MEMORY_KINDS.planFailed,
-        loopSuccess,
-      });
-      return {
-        ok: false,
-        rejection: "本轮没有产生有效行动计划",
-        rejectionCode: MEMORY_KINDS.planFailed,
-      };
+    if (plan === null) {
+      throw new GameError("invalid_state", "缺少行动计划");
     }
+    const plannedExtras =
+      (plan.identities?.length ?? 0) +
+      (plan.routes?.length ?? 0) +
+      (plan.routeFailures?.length ?? 0);
 
-    // 两类额度分开算：对话可以连说几句，其余动作仍然一个回合一个。
-    const { dialogues, others } = countTurnActions(normalizedPlan.actions);
-    const overLimit =
-      others > MAX_NON_DIALOGUE_ACTIONS_PER_TURN
-        ? `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作，实际提交 ${others} 个`
-        : dialogues > MAX_DIALOGUE_ACTIONS_PER_TURN
-          ? `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话，实际提交 ${dialogues} 句`
-          : undefined;
-    if (overLimit !== undefined) {
-      await appendMemoryResult(`# 行动结果\n行动被拒绝：${overLimit}。`, {
+    const violation = turnActionViolation(plan.actions);
+    if (violation !== undefined) {
+      await appendMemoryResult(`# 行动结果\n行动被拒绝：${violation}。`, {
         kind: MEMORY_KINDS.actionRejected,
       });
-      return { ok: false, rejection: overLimit, rejectionCode: MEMORY_KINDS.actionRejected };
+      return { ok: false, rejection: violation, rejectionCode: MEMORY_KINDS.actionRejected };
     }
 
     if (plannedExtras > MAX_COGNITION_PER_TURN) {
@@ -248,7 +229,7 @@ export async function settlePlan(
 
     let resolved: Awaited<ReturnType<typeof resolvePlan>>;
     try {
-      resolved = await resolvePlan(tx, world, actorRow, normalizedPlan, stageContext.visible);
+      resolved = await resolvePlan(tx, world, actorRow, plan, stageContext.visible);
     } catch (error) {
       if (!(error instanceof GameError)) {
         throw error;
@@ -305,8 +286,7 @@ export async function settlePlan(
 
     for (const [actionIndex, action] of resolved.actions.entries()) {
       const spec = actionSpec(action.kind);
-      // 逐动作取当时的舞台地址：动作组合里先 move / teleport 再说话时，后一个动作的
-      // 引用必须按它自己的舞台重算；上限放开后也不会拿旧舞台的称呼表落账。
+      // 逐动作取当时的舞台地址：动作段的位移动作恒在最后，引用仍按各自舞台算。
       const { address } = await stageContext.visibility(action.stage.id);
       // 隐式前置：隐匿中执行会暴露的动作，先解除隐匿再落账；不占行动名额，也不插入
       // 一条真实的 reveal 动作。动作本身写给舞台时由它的观察承载，只写给目标时补一条
@@ -331,6 +311,12 @@ export async function settlePlan(
         rules,
         trace,
       );
+      if (waitFallbackNote !== undefined && actionIndex === 0 && action.kind === "wait") {
+        result.feedback = `${result.feedback}\n\n${waitFallbackNote}`;
+      }
+      if (orderNote !== undefined && actionIndex === resolved.actions.length - 1) {
+        result.feedback = `${result.feedback}\n\n${orderNote}`;
+      }
       if (isMovementAction(action)) {
         finalStage = action.targetStage;
       }

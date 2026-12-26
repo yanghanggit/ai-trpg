@@ -1,6 +1,7 @@
 import type { TraceContext } from "../../debug/trace";
 import type { WearOutcome } from "../actions/wear";
 import type {
+  ActorPlan,
   AffixFollowUp,
   AnnounceAction,
   BrawlAction,
@@ -253,6 +254,10 @@ export type SettleActorPlanOptions = {
   knowledgeRecalls?: readonly KnowledgeRecall[];
   /** 解析前就确定的拒绝原因：照常写拒绝记忆，不解析计划。 */
   rejection?: string;
+  /** 空计划或未收尾兜底 wait 时，附在行动结果后的提醒文案。 */
+  waitFallbackNote?: string;
+  /** 提交顺序与执行顺序不同时，附在末条行动结果后的实际顺序。 */
+  orderNote?: string;
 };
 
 /** 应用计划的结果；`rejection` 是给调用方（尤其是玩家入口）看的原因。 */
@@ -261,6 +266,8 @@ export type SettlePlanResult = {
   rejection?: string;
   /** 拒绝类别，与写入 memory 的 kind 一致；轨迹按它聚合。 */
   rejectionCode?: string;
+  /** 实际落账的计划（已按类别排序；空计划兜底时是合成的 wait）。 */
+  plan?: ActorPlan;
   affixFollowUps?: AffixFollowUp[];
   /**
    * 这次计划落账后是否需要舞台回合。

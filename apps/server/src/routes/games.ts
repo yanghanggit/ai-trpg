@@ -1110,8 +1110,8 @@ export function createGameRoutes(
           summary: "入队一个玩家回合：一批动作",
           description:
             "一次提交就是一个回合：入队后立刻返回作业，落账与记账在作业里完成。" +
-            "`actions` 有序，顺序即落账顺序，每一支对应 `agent-game` 的一个 `player-*` 子命令。" +
-            "换装也是普通动作：同一计划里的 `equip` / `unequip` 合占一个非对话名额。" +
+            "`actions` 按对话段在前、动作段在后稳定分区，段内保持提交顺序；每一支对应 `agent-game` 的一个 `player-*` 子命令。" +
+            "换装是动作段的独立类别：同一计划里的 `equip` / `unequip` 可多条并存。" +
             "称呼与问路走各自的直接写入口，不随回合提交。",
           params: actorParams,
           body: playerTurnBody,
@@ -1261,8 +1261,7 @@ export function createGameRoutes(
           tags: ["actions"],
           summary: "确认换装草稿：生成玩家回合并入队",
           description:
-            "按净差量并入玩家回合；同一计划里的穿与脱合占一个非对话名额，可与对话同车。" +
-            "入队成功才清掉草稿。",
+            "按净差量并入玩家回合；换装是动作段四类之一，可与对话同车。入队成功才清掉草稿。",
           params: wearDraftParams,
           body: wearDraftConfirmBody,
           response: { 202: z.object({ job: jobSchema }) },

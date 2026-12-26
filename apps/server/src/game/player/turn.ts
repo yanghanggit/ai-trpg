@@ -43,7 +43,7 @@ import type {
   UnequipAction,
 } from "../kernel/types";
 import { isPlayerControlled } from "../persistence/actor-controls";
-import { normalizeActorPlan, type SettleActorPlanOptions, settleActorPlan } from "../settle-plan";
+import { type SettleActorPlanOptions, settleActorPlan } from "../settle-plan";
 import { findStage } from "../stage-state";
 import { auditPlannedDialogues } from "./audit";
 import {
@@ -357,7 +357,7 @@ export async function submitPlayerTurn(
   const { stage } = stageOfActor(state, actor.id);
   let plan: ActorPlan;
   try {
-    plan = normalizeActorPlan(planOf(state, actor, request, stage));
+    plan = planOf(state, actor, request, stage);
   } catch (error) {
     if (!(error instanceof GameError)) {
       throw error;
@@ -412,7 +412,7 @@ export async function submitPlayerTurn(
     stageName: stage.name,
     contentVersion: state.game.contentVersion,
   });
-  // 审核是整批一个结论：任一句不合规就整批作废。作废之后还有非对话动作就照常落账，
+  // 审核是整批一个结论：任一句不合规就整批作废。作废之后还有动作段的动作就照常落账，
   // 只剩台词时整个回合不执行——与「一句台词被拒」的旧语义一致。
   let blocked: DialogueAuditResult | undefined;
   if (auditContext !== undefined) {
@@ -450,7 +450,7 @@ export async function submitPlayerTurn(
   return {
     ...(await readTurnDelivery(db, state.game.id)),
     ok: true,
-    plan,
+    plan: result.plan ?? plan,
     needsStage: result.needsStage ?? false,
     ...(result.stage == null ? {} : { stage: result.stage }),
     ...(blocked === undefined

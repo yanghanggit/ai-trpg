@@ -19,7 +19,7 @@ import { DEFAULT_ACTOR_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import { signatureSeqOf } from "../../kernel/addressing";
-import type { ActorTurnResult, TurnStepReporter } from "../../kernel/types";
+import type { ActorPlan, ActorTurnResult, TurnStepReporter } from "../../kernel/types";
 import { isAlive } from "../../lookup";
 import { type KnowledgeRecall, loadAgentMemory } from "../../memory";
 import { isPlayerControlled } from "../../persistence/actor-controls";
@@ -30,7 +30,7 @@ import {
   resolveRouteQuestion,
   routeWorldFromState,
 } from "../../route";
-import { normalizeActorPlan, settleActorPlan } from "../../settle-plan";
+import { settleActorPlan } from "../../settle-plan";
 import { roundProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop";
 import { actorTurnContext } from "./context";
@@ -170,7 +170,7 @@ export async function runAgentTurn(
       kind,
       (args: Record<string, unknown>) => {
         session.addAction(ACTOR_ACTIONS[kind].parse(args));
-        return `${kind} 已加入计划。${describePlanProgress(session.plan)}`;
+        return `${kind} 已加入计划。${describePlanProgress(session.draft)}`;
       },
     ]),
   );
@@ -276,19 +276,33 @@ export async function runAgentTurn(
     },
   );
 
-  // 轮次用尽或模型忘记终结时，退回最后一次快照，让已暂存的动作照常落账。
-  const plan = session.plan === null ? null : normalizeActorPlan(session.plan);
+  // 未收尾的草稿整份作废，本回合按一次 wait 兜底，并把原因写进记忆。
+  const draft = session.draft;
+  const staged =
+    draft !== null &&
+    (draft.actions.length > 0 ||
+      (draft.identities?.length ?? 0) > 0 ||
+      (draft.routes?.length ?? 0) > 0 ||
+      (draft.routeFailures?.length ?? 0) > 0);
+  const plan: ActorPlan = session.plan ?? { actions: [{ kind: "wait" }] };
+  const waitFallbackNote =
+    session.plan !== null
+      ? undefined
+      : staged
+        ? "本轮没有调用 finish_turn，暂存的行动与认知已作废，按 wait 兜底。"
+        : "本轮没有提交任何行动，已按 wait 兜底；原地观望请显式提交 wait。";
   const applied = await settleActorPlan(db, state.game.id, current.actor.id, plan, loop.success, {
     ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
     ...(trace ? { trace } : {}),
     ...(recalledKnowledge.length === 0 ? {} : { knowledgeRecalls: recalledKnowledge }),
+    ...(waitFallbackNote === undefined ? {} : { waitFallbackNote }),
   });
   await traceEvent(trace, { event: "turn_end", ok: applied.ok, loopSuccess: loop.success });
 
   return {
     ...(await readTurnDelivery(db, state.game.id)),
     ok: applied.ok,
-    plan,
+    plan: applied.plan ?? plan,
     loopSuccess: loop.success,
     needsStage: applied.needsStage ?? false,
     ...(applied.stage == null ? {} : { stage: applied.stage }),

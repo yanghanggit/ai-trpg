@@ -1,10 +1,6 @@
-import { countTurnActions, isDialogueKind } from "../../actions";
+import { isDialogueKind, turnActionViolation } from "../../actions";
 import { GameError } from "../../errors";
-import {
-  MAX_COGNITION_PER_TURN,
-  MAX_DIALOGUE_ACTIONS_PER_TURN,
-  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
-} from "../../kernel/limits";
+import { MAX_COGNITION_PER_TURN, MAX_DIALOGUE_ACTIONS_PER_TURN } from "../../kernel/limits";
 import type {
   ActorAction,
   ActorPlan,
@@ -29,7 +25,7 @@ function actionLabel(action: ActorAction): string {
 /** 工具结果里的当前计划摘要与剩余对话额度。 */
 export function describePlanProgress(plan: ActorPlan | null): string {
   const actions = plan?.actions ?? [];
-  const { dialogues } = countTurnActions(actions);
+  const dialogues = actions.filter((action) => isDialogueKind(action.kind)).length;
   const remaining = Math.max(0, MAX_DIALOGUE_ACTIONS_PER_TURN - dialogues);
   const counts = new Map<string, number>();
   for (const action of actions) {
@@ -44,15 +40,13 @@ export function describePlanProgress(plan: ActorPlan | null): string {
 }
 
 /**
- * 本轮计划的本子：动作、称呼、路线回忆先暂存在这里，收尾时冻结成计划；
- * 没等到收尾，就落账最后一次写入。
+ * 本轮计划的本子：动作与认知先暂存在这里，只有 `finish` 冻结过的计划才落账。
  *
- * 单独成模块是因为它有三条容易写错、又和 LLM 无关的规矩：
- * 两类行动条数上限（对话与其余动作）、收尾后再写要拒绝、模型忘记收尾时不能把已暂存的动作丢掉。
- * 第三条曾经真的丢过（轮次用尽后计划为空），现在由「每次写入都刷新快照」保证。
+ * 未收尾的草稿只供逐次工具回执展示进度；回合结束时未冻结的草稿整份作废，
+ * 由结算按一次 `wait` 兜底并把原因写进记忆。
  */
 export type TurnPlanSession = {
-  /** 暂存一个行动；超过每回合上限直接拒绝。 */
+  /** 暂存一个行动；超过每回合上限或跨动作段类别直接拒绝。 */
   addAction(action: ActorAction): void;
   /** 记下一个称呼；同一个目标序号重复记时覆盖前一次。 */
   addIdentity(binding: IdentityBinding): "added" | "updated";
@@ -63,11 +57,10 @@ export type TurnPlanSession = {
   /** 收尾：冻结成计划；空计划与重复收尾都直接拒绝。 */
   finish(): void;
   readonly finished: boolean;
-  /**
-   * 本轮要落账的计划：收过尾就是冻结的那一份，否则是最后一次写入后的快照。
-   * 从没写过任何东西时是 `null`。
-   */
+  /** 已冻结、可落账的计划；未收尾时是 `null`。 */
   readonly plan: ActorPlan | null;
+  /** 当前暂存草稿（供工具回执展示）；什么都没写过时是 `null`。 */
+  readonly draft: ActorPlan | null;
 };
 
 export function createPlanSession(): TurnPlanSession {
@@ -113,19 +106,9 @@ export function createPlanSession(): TurnPlanSession {
   return {
     addAction: (action) => {
       ensureOpen();
-      const { dialogues, others } = countTurnActions(actions);
-      if (isDialogueKind(action.kind)) {
-        if (dialogues >= MAX_DIALOGUE_ACTIONS_PER_TURN) {
-          throw new GameError(
-            "invalid_action",
-            `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话；还要再说请分几个回合`,
-          );
-        }
-      } else if (others >= MAX_NON_DIALOGUE_ACTIONS_PER_TURN) {
-        throw new GameError(
-          "invalid_action",
-          `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作；需要连着做多个动作时，请分几个回合`,
-        );
+      const violation = turnActionViolation([...actions, action]);
+      if (violation !== undefined) {
+        throw new GameError("invalid_action", violation);
       }
       actions.push(action);
       freeze();
@@ -185,7 +168,7 @@ export function createPlanSession(): TurnPlanSession {
         routes.length === 0 &&
         routeFailures.length === 0
       ) {
-        throw new GameError("invalid_action", "计划中没有行动");
+        throw new GameError("invalid_action", "计划中没有行动；原地观望请先加入 wait");
       }
       finishedPlan = freeze();
     },
@@ -193,7 +176,10 @@ export function createPlanSession(): TurnPlanSession {
       return finishedPlan !== null;
     },
     get plan() {
-      return finishedPlan ?? snapshot;
+      return finishedPlan;
+    },
+    get draft() {
+      return snapshot;
     },
   };
 }

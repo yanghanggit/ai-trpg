@@ -1,5 +1,7 @@
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import {
+  ACTION_CLASS_LABELS,
+  ACTION_SEGMENT_CLASSES,
   ACTION_SUMMARIES,
   ACTION_TOOL_NAMES,
   CONCEALMENT_BOUNDARY_SENTENCE,
@@ -116,12 +118,11 @@ export function renderTask(context: ActorTurnContext, maxRounds: number): string
   const otherKinds = context.allowed.filter((kind) => !isDialogueKind(kind));
   const dialogueList = describe(dialogueKinds);
   const otherList = describe(otherKinds);
-  // 额度为 1 时说「一件」，更多时才报数：句子跟着常量走。
-  const doStep =
-    MAX_NON_DIALOGUE_ACTIONS_PER_TURN === 1
-      ? "做一件"
-      : `最多做 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 件事`;
+  const segmentLabels = ACTION_SEGMENT_CLASSES.map(
+    (actionClass) => ACTION_CLASS_LABELS[actionClass],
+  ).join("、");
   const finishTurn = ACTOR_TOOL_NAMES.finishTurn;
+  const wait = ACTION_TOOL_NAMES.wait;
   const concealment = context.current?.actor.concealed
     ? `\n\n${CONCEALMENT_BOUNDARY_SENTENCE}`
     : "";
@@ -133,15 +134,15 @@ export function renderTask(context: ActorTurnContext, maxRounds: number): string
   const doLine =
     otherList.length === 0
       ? `2. 说话：${dialogueList}，可以连说几句。一次说话是这一回合对目标说的一整段话，多句请写在同一个 message 里，不要拆成多次调用。`
-      : `2. ${doStep}：${otherList}。${dialogueNote}`;
+      : `2. 做动作：${otherList}。动作段只能取${segmentLabels}中的一类；${dialogueNote}`;
 
   return `# 本轮任务
 
-约束：最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话行动、${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话、${MAX_COGNITION_PER_TURN} 条认知、${maxRounds} 轮推理。
+约束：最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话、${MAX_COGNITION_PER_TURN} 条认知、${maxRounds} 轮推理；动作段只取${segmentLabels}四类之一（换装类可多条穿脱，其余类每类至多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个动作）。
 
 1. 查与记：不确定的先查（${ACTOR_LOOKUP_TOOL_NAMES.join("、")}）；查到的知识条目会自动记进你的记忆，要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。都不占行动名额，可以放在同一次回复里，并在前几轮做完。
-${doLine}动作工具只暂存（加入本轮计划），不落账。
-3. 收尾：${finishTurn} 与动作工具在同一回复里调用。不调用则推理跑到轮数上限，落账最后一次写入。${concealment}
+${doLine}动作工具只暂存（加入本轮计划），不落账；原地观望也要显式加入 ${wait}。
+3. 收尾：${finishTurn} 与动作工具在同一回复里调用。${concealment}
 
 ${renderHints(context)}`;
 }

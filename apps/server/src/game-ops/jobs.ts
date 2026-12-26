@@ -36,7 +36,7 @@ export type JobResult = {
   stage?: { id: string; name: string };
   /**
    * 推理 loop 是否走到了终结工具。
-   * 没走到也照常落账，只是落的是最后一次写入——这一位留着让控制面能看见。
+   * 没走到时本轮暂存作废、按一次 wait 兜底——这一位留着让控制面能看见。
    */
   loopSuccess?: boolean;
   /**

@@ -13,14 +13,14 @@
  * 玩家一个回合的动作额度与单次认知上限：服务端校验读同一组数，所以唯一出处是这里，
  * `apps/server/src/game/kernel/limits.ts` 只转出。
  *
- * 客户端不再读它们：非对话动作只有一格，界面直接用一格草稿表达（`turnDraft.planMove` /
- * `planPickup` 互斥），不跟着这几个数算。
+ * 客户端不再读它们：动作段的类别互斥由服务端校验，界面直接用一格草稿表达
+ * （`turnDraft.planMove` / `planPickup` 互斥），不跟着这几个数算。
  */
 export const MAX_NON_DIALOGUE_ACTIONS_PER_TURN = 1;
 
 /**
  * 一轮最多提交的对话动作条数：`say` / `whisper` / `announce` / `call` 合计。
- * 对话不占非对话的名额，所以「走过去 + 说一句」是一个回合。
+ * 对话独立成段，不占动作段名额，所以「走过去 + 说一句」是一个回合。
  */
 export const MAX_DIALOGUE_ACTIONS_PER_TURN = 4;
 

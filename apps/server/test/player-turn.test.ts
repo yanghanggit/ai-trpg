@@ -84,10 +84,10 @@ describe("player turn request", () => {
     expect(playerTurnSchema.safeParse({ routes: [{ to: "地窖" }] }).success).toBe(false);
   });
 
-  it("动作列表：两类额度各自成立，动作只有列表一种写法", () => {
+  it("动作列表：对话段与动作段各自成立，动作只有列表一种写法", () => {
     const announce = (message: string) => ({ kind: "announce" as const, message });
 
-    // 1 个非对话动作 + 4 句对话同车：一个回合。
+    // 位置类动作 + 4 句对话同车：一个回合。
     expect(
       playerTurnSchema.safeParse({
         actions: [{ kind: "wait" }, announce("一"), announce("二"), announce("三"), announce("四")],
@@ -104,13 +104,20 @@ describe("player turn request", () => {
       `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话`,
     );
 
-    // 两个非对话动作：超额度。
-    const others = playerTurnSchema.safeParse({
+    // 动作段跨类：位置 + 自身互斥。
+    const mixed = playerTurnSchema.safeParse({
       actions: [{ kind: "wait" }, { kind: "hide" }],
     });
-    expect(others.success).toBe(false);
-    expect(others.error?.issues[0]?.message).toContain(
-      `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作`,
+    expect(mixed.success).toBe(false);
+    expect(mixed.error?.issues[0]?.message).toContain("动作段只能取自身、换装、对外、位置中的一类");
+
+    // 同类超过一个动作（换装除外）。
+    const repeated = playerTurnSchema.safeParse({
+      actions: [{ kind: "wait" }, { kind: "wait" }],
+    });
+    expect(repeated.success).toBe(false);
+    expect(repeated.error?.issues[0]?.message).toContain(
+      `本轮位置类最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个动作`,
     );
 
     // 动作只有列表一种写法：裸动作是空回合。
@@ -120,26 +127,20 @@ describe("player turn request", () => {
       }).success,
     ).toBe(false);
 
-    // 换装是普通动作：同一计划里的穿与脱合占一个非对话名额。
-    expect(
-      playerTurnSchema.safeParse({
-        actions: [{ kind: "equip", item: 1 }, announce("一")],
-      }).success,
-    ).toBe(true);
-    expect(
-      playerTurnSchema.safeParse({
-        actions: [{ kind: "equip", item: 1 }],
-      }).success,
-    ).toBe(true);
+    // 换装是独立动作段类别：同回合可多条穿脱，并与 4 句对话同车。
     expect(
       playerTurnSchema.safeParse({
         actions: [
           { kind: "equip", item: 2 },
           { kind: "unequip", item: 3 },
+          announce("一"),
+          announce("二"),
+          announce("三"),
+          announce("四"),
         ],
       }).success,
     ).toBe(true);
-    // 换装组再夹一个别的非对话动作，仍然超额。
+    // 换装组再夹一个别的动作段类别：互斥拒绝。
     expect(
       playerTurnSchema.safeParse({
         actions: [{ kind: "equip", item: 1 }, { kind: "wait" }],

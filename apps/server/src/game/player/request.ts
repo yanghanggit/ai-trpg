@@ -1,13 +1,12 @@
 /**
- * 玩家回合的请求形状：至多 1 个非对话动作 + 4 句对话，不含认知。
+ * 玩家回合的请求形状：对话段 + 动作段（自身 / 换装 / 对外 / 位置四类互斥），不含认知。
  *
- * 与 `agent-game` 的子命令一一对应；换装就是普通动作，与对话同车走同一个回合落账。
+ * 与 `agent-game` 的子命令一一对应；换装是独立的动作段类别，与对话同车走同一个回合落账。
  * 认知（称呼与问路）走各自的直接写入口，不随回合提交。
  */
 
 import { z } from "zod";
-import { countTurnActions } from "../actions";
-import { MAX_DIALOGUE_ACTIONS_PER_TURN, MAX_NON_DIALOGUE_ACTIONS_PER_TURN } from "../kernel/limits";
+import { turnActionViolation } from "../actions";
 import { type ActionKind, EQUIPMENT_SLOTS } from "../kernel/types";
 
 const text = (label: string) => z.string().trim().min(1, `需要 ${label}`);
@@ -163,15 +162,12 @@ export const playerActionBodySchema = playerActionSchema.superRefine((action, ct
   }
 });
 
-/** 一个回合最多提交的动作条数：两类额度相加。 */
-export const MAX_TURN_ACTIONS = MAX_NON_DIALOGUE_ACTIONS_PER_TURN + MAX_DIALOGUE_ACTIONS_PER_TURN;
-
 export const playerTurnFields = {
-  /** 有序动作列表：顺序即落账顺序，所以「走过去再说」与「说完再走」是两件事。 */
-  actions: z.array(playerActionBodySchema).min(1).max(MAX_TURN_ACTIONS).optional(),
+  /** 动作列表：结算按对话段在前、动作段在后稳定分区，段内保持提交顺序。 */
+  actions: z.array(playerActionBodySchema).min(1).optional(),
 };
 
-/** 回合整体的组合规则：至少一条动作；两类动作额度各自成立。 */
+/** 回合整体的组合规则：至少一条动作；动作段只取四类之一。 */
 export function requireTurnContent(
   turn: { actions?: readonly { kind: ActionKind }[] },
   ctx: z.RefinementCtx,
@@ -181,20 +177,9 @@ export function requireTurnContent(
     ctx.addIssue({ code: "custom", message: "需要一条动作" });
     return;
   }
-  const { dialogues, others } = countTurnActions(actions);
-  if (dialogues > MAX_DIALOGUE_ACTIONS_PER_TURN) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["actions"],
-      message: `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话，实际提交 ${dialogues} 句`,
-    });
-  }
-  if (others > MAX_NON_DIALOGUE_ACTIONS_PER_TURN) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["actions"],
-      message: `本轮最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话动作，实际提交 ${others} 个`,
-    });
+  const violation = turnActionViolation(actions);
+  if (violation !== undefined) {
+    ctx.addIssue({ code: "custom", path: ["actions"], message: violation });
   }
 }
 

@@ -165,18 +165,18 @@ describe("actor 任务提示词", () => {
     const task = renderTask(stubContext({ allowed: ["say", "move"] }), 5);
 
     expect(task).toContain("# 本轮任务");
-    // 额度是约束，放在流程前面一次说完。
     expect(task).toContain(
-      `约束：最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个非对话行动、` +
-        `${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话、${MAX_COGNITION_PER_TURN} 条认知、5 轮推理`,
+      `约束：最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话、${MAX_COGNITION_PER_TURN} 条认知、5 轮推理；` +
+        `动作段只取自身、换装、对外、位置四类之一（换装类可多条穿脱，其余类每类至多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个动作）`,
     );
     expect(task).toContain("1. 查与记");
-    // 两类分开列：非对话进「做一件」，对话单独一句，名字都由这一步自己给出。
-    expect(task).toContain("2. 做一件：move（");
+    expect(task).toContain("2. 做动作：move（");
+    expect(task).toContain("动作段只能取自身、换装、对外、位置中的一类");
     expect(task).toContain("对话单独一类，可以连说几句：say（");
     expect(task).toContain("一次说话是这一回合对目标说的一整段话");
     expect(task).toContain("多句请写在同一个 message 里");
-    // 「名额」是调度的说法：工具描述里不重复，提示词里只说一次。
+    expect(task).toContain("原地观望也要显式加入 wait");
+    expect(task).not.toContain("兜底");
     expect(task).toContain("3. 收尾：finish_turn 与动作工具在同一回复里调用");
     expect(task).not.toContain("一起提交");
   });
@@ -187,7 +187,7 @@ describe("actor 任务提示词", () => {
     expect(task).toContain("2. 说话：say（");
     expect(task).toContain("announce（");
     expect(task).toContain("多句请写在同一个 message 里");
-    expect(task).not.toContain("2. 做一件");
+    expect(task).not.toContain("2. 做动作");
   });
 
   it("隐匿中另起一段，说清哪些动作会先现身", () => {
