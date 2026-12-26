@@ -22,7 +22,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 换装是外观通知链路的入口，武器槽与「挥击由穿戴着的那件借出」也靠它。
  */
 export const BROKEN_BRIDGE_INN: Script = {
-  contentVersion: "broken-bridge-inn.v13",
+  contentVersion: "broken-bridge-inn.v14",
   key: "broken-bridge-inn",
   name: "断桥客栈的故事",
   functionPrompts: renderFunctionPrompts({
@@ -43,12 +43,12 @@ export const BROKEN_BRIDGE_INN: Script = {
         {
           key: "hearth",
           name: "炉膛",
-          description: "石砌的炉膛，火压得很低，旁边堆着几根半湿的柴。",
+          description: "烟道砌进后墙里，没有能关的挡板。",
         },
         {
           key: "counter",
           name: "柜台",
-          description: "靠墙的旧木柜台，台面被手肘磨得发亮；柜台下塞着几只封口的陶罐。",
+          description: "柜台背面钉着两道加厚横木，底下钉死了一只暗格。",
           // 台上这一只拿得走：拾取的验证从「锚点上有道具」这一步开始。
           items: [
             {
@@ -64,12 +64,11 @@ export const BROKEN_BRIDGE_INN: Script = {
         {
           key: "door",
           name: "店门",
-          description: "通往后院的木门，门板被雨点砸得直响，门缝里渗进泥水。",
+          description: "门闩装在外侧，屋里这面只有一道顶门杠的凹槽。",
         },
         {
           key: "kitchen-door",
           name: "灶房门",
-          description: "柜台侧面一道钉着皮帘的矮门，门后飘出灶灰与热汤的气味。",
         },
       ],
       // 环境、报告与施予：烘干是这一局验证动态结算的入口。
@@ -97,22 +96,22 @@ export const BROKEN_BRIDGE_INN: Script = {
         {
           key: "stove",
           name: "灶台",
-          description: "石砌的灶台，铁锅里坐着热水，灶灰堆到台沿；台边放着半块粗盐。",
+          description: "铁锅砌死在灶里，提不下来。",
         },
         {
           key: "water-vat",
           name: "水缸",
-          description: "墙角的一口大陶缸，水面浮着一层灰，缸沿搭着一只木瓢。",
+          description: "缸底埋进土里半尺，搬不动。",
         },
         {
           key: "kitchen-door",
           name: "皮帘矮门",
-          description: "灶房侧面一道钉着皮帘的矮门，帘子被烟熏得发硬，后面是外面的说话声。",
+          description: "皮帘后面那道门没有门闩，只靠帘子挡烟。",
         },
         {
           key: "kitchen-back-door",
           name: "后门",
-          description: "灶房后墙的木门，门缝里灌进雨水，门口铺着一块湿透的麻袋。",
+          description: "门闩装在外侧，从屋里只能用麻袋顶住门脚。",
         },
       ],
       actions: ["submit_environment"],
@@ -140,27 +139,25 @@ export const BROKEN_BRIDGE_INN: Script = {
         {
           key: "yard-door",
           name: "檐下的门",
-          description: "屋檐下通回屋里的木门，门板被水泡得发黑，门槛下积着一小片泥。",
+          description: "门轴嵌在外侧，从院子里能卸下门板。",
         },
         {
           key: "yard-kitchen-door",
           name: "皮帘门",
-          description: "屋檐下另一道钉着皮帘的窄门，门缝里透出灶火的红。",
         },
         {
           key: "wood-shed",
           name: "柴棚",
-          description: "院角歪着的木架棚子，棚顶有破洞，柴禾堆在下面。",
+          description: "棚架有半边陷在泥里，一动就晃。",
         },
         {
           key: "ash-pile",
           name: "灰堆",
-          description: "院角一堆发黑的灰，里面混着几块没烧尽的骨头。",
+          description: "灰堆底下的土烧结成硬壳，铲不动。",
         },
         {
           key: "bridge-head",
           name: "桥头",
-          description: "坡下断桥的桥头，石墩还在，桥面缺了一段；桥桩露出水面，断口齐得像被锯过。",
         },
       ],
       actions: ["submit_environment", "apply_status_effect"],

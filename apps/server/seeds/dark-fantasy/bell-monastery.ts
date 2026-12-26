@@ -13,7 +13,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
 
 /** 剧本「枯钟修道院」：黑暗奇幻战役下的第一个故事切片。 */
 export const BELL_MONASTERY: Script = {
-  contentVersion: "bell-monastery.v23",
+  contentVersion: "bell-monastery.v24",
   key: "bell-monastery",
   name: "枯钟修道院的故事",
   functionPrompts: renderFunctionPrompts({
@@ -35,22 +35,22 @@ export const BELL_MONASTERY: Script = {
         {
           key: "lock",
           name: "锁孔",
-          description: "铁闸门上被干蜡塞住的锁孔。",
+          description: "铁链拴在门内的门闩上，链头从门缝里穿出来。",
         },
         {
           key: "cellar-stairs",
           name: "地窖石阶",
-          description: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
+          description: "石阶的第九级底下是空的，踩上去会响。",
         },
         {
           key: "crematorium-door",
           name: "焚尸房的门",
-          description: "东边小屋后的一扇木门，门板被烟熏黑，门缝里飘出焦糊味。",
+          description: "门板背面钉着一层薄铁皮。",
         },
         {
           key: "pit-edge",
           name: "坑沿",
-          description: "南坡坑沿，薄土上搁着一口没有钉死的棺材；土坡能爬上来，却下不去。",
+          description: "坑沿边上的土被翻动过，底下埋着一截烂绳。",
         },
       ],
     },
@@ -68,7 +68,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "coffin-mouth",
           name: "棺盖",
-          description: "头顶没有被钉死的棺盖，只压着一层薄土；缝里漏下石灰和天光。",
+          description: "钉子还挂在棺盖边上，钉尖是弯的。",
         },
       ],
     },
@@ -91,12 +91,12 @@ export const BELL_MONASTERY: Script = {
         {
           key: "altar",
           name: "祭坛",
-          description: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽。",
+          description: "凹槽底下刻着一圈细齿，方向与台面的钟形纹相反。",
         },
         {
           key: "cellar-stairs",
           name: "石阶口",
-          description: "地窖通回墓园的石阶口，石阶向上没入黑暗。",
+          description: "最下面一级台阶松了，底下塞着一块被鼠啃过的木楔。",
         },
       ],
     },
@@ -119,7 +119,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "bell",
           name: "铜钟",
-          description: "倒扣在洞底的铜钟，钟腹内壁刻满名字，其中一行只剩钟形花纹。",
+          description: "钟顶挂钟舌的铜耳被锯断了，钟舌不在钟里。",
           items: [
             {
               key: "ground-name-plate",
@@ -134,7 +134,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "crypt-gap",
           name: "石缝",
-          description: "洞壁另一头湿泥滑落的石缝，缝外透回一点地窖的气味。",
+          description: "石缝边的湿泥是人手抹上去的，泥里混着碎砖。",
         },
       ],
     },
@@ -150,12 +150,12 @@ export const BELL_MONASTERY: Script = {
         {
           key: "crematorium-door",
           name: "焚尸房的门",
-          description: "焚尸房通回墓园的木门，门板被烟熏成黑色。",
+          description: "门内侧的闩槽里塞着烧硬的布条，门闩合不上。",
         },
         {
           key: "fire-corner",
           name: "墙角",
-          description: "炉门旁堆着冷灰的墙角，靠着一支浸透松脂的火把。",
+          description: "墙角的地砖烧裂了两块，底下垫着铁板。",
           items: [
             {
               key: "crematorium-torch",
@@ -204,7 +204,13 @@ export const BELL_MONASTERY: Script = {
       ],
       environment:
         "铁闸门嵌在墓园北侧的岩壁里，门板上刻着修道院的钟形纹；铁链缠了三圈，锁孔里塞着干蜡。门外没有声音，只有风从门缝里挤进来的细响。",
-      anchors: [{ key: "lock", name: "锁孔", description: "铁闸门上被干蜡塞住的锁孔。" }],
+      anchors: [
+        {
+          key: "lock",
+          name: "锁孔",
+          description: "锁孔里的干蜡是后来塞的，蜡里留着钥匙尖的印子。",
+        },
+      ],
     },
     {
       key: "mountain-path",
@@ -226,7 +232,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "gate-back",
           name: "铁门背面",
-          description: "山道尽头嵌在岩壁里的铁门背面，门板同样刻着钟形纹，门外没有声音。",
+          description: "门背面那道钟形纹被刀刮过，划痕从正中劈下去。",
         },
       ],
     },

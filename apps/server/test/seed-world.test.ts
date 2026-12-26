@@ -278,25 +278,25 @@ describe("dark fantasy seed world", () => {
       "update_anchor",
     ]);
     expect(stage("graveyard").anchors).toEqual([
-      { key: "lock", name: "锁孔", description: "铁闸门上被干蜡塞住的锁孔。" },
+      { key: "lock", name: "锁孔", description: "铁链拴在门内的门闩上，链头从门缝里穿出来。" },
       {
         key: "cellar-stairs",
         name: "地窖石阶",
-        description: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
+        description: "石阶的第九级底下是空的，踩上去会响。",
       },
       {
         key: "crematorium-door",
         name: "焚尸房的门",
-        description: "东边小屋后的一扇木门，门板被烟熏黑，门缝里飘出焦糊味。",
+        description: "门板背面钉着一层薄铁皮。",
       },
       {
         key: "pit-edge",
         name: "坑沿",
-        description: "南坡坑沿，薄土上搁着一口没有钉死的棺材；土坡能爬上来，却下不去。",
+        description: "坑沿边上的土被翻动过，底下埋着一截烂绳。",
       },
     ]);
     expect(stage("gate").anchors).toEqual([
-      { key: "lock", name: "锁孔", description: "铁闸门上被干蜡塞住的锁孔。" },
+      { key: "lock", name: "锁孔", description: "锁孔里的干蜡是后来塞的，蜡里留着钥匙尖的印子。" },
     ]);
     expect(stage("cellar").actions).toEqual([
       "submit_environment",
@@ -309,12 +309,12 @@ describe("dark fantasy seed world", () => {
       {
         key: "altar",
         name: "祭坛",
-        description: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽。",
+        description: "凹槽底下刻着一圈细齿，方向与台面的钟形纹相反。",
       },
       {
         key: "cellar-stairs",
         name: "石阶口",
-        description: "地窖通回墓园的石阶口，石阶向上没入黑暗。",
+        description: "最下面一级台阶松了，底下塞着一块被鼠啃过的木楔。",
       },
     ]);
     // 钟窖才是向 world 报告源头的地方。

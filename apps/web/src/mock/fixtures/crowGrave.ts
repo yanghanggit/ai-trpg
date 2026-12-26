@@ -143,7 +143,7 @@ export const crowGraveFixtures = {
         {
           key: "tower-door",
           name: "塔门",
-          description: "鸦葬岗北侧锁着的木门，门板上钉着鸦形铁片，锁孔塞着黑蜡。",
+          description: "锁孔周围的木头比门板新，原来的锁被起下来换过一次。",
           items: [],
           passages: [
             {
@@ -158,7 +158,7 @@ export const crowGraveFixtures = {
         {
           key: "lock-stone",
           name: "锁石",
-          description: "西侧石壁前的半人高锁石，石面凿着一道凹槽；石后的墙面被灰泥抹过。",
+          description: "锁石是整块青石运来的，底下没有砌基座。",
           items: [],
           passages: [
             {
@@ -173,7 +173,7 @@ export const crowGraveFixtures = {
         {
           key: "corpse-cart",
           name: "尸车",
-          description: "中庭土里陷着的塌轮尸车，车斗里卡着一根铁钉。",
+          description: "车辕是被人锯断的，断口埋在土里。",
           items: [
             {
               itemSeq: 4,
@@ -190,7 +190,7 @@ export const crowGraveFixtures = {
         {
           key: "new-grave",
           name: "新坟",
-          description: "坡上一座新培的土坟，坟前插着一块没写字的木牌。",
+          description: "木牌是背对着插的，字刻在朝向土的那一面。",
           items: [],
           passages: [],
         },
@@ -218,21 +218,20 @@ export const crowGraveFixtures = {
         {
           key: "fire-basin",
           name: "火盆",
-          description: "塔顶的铁火盆，盆底积着冷灰，旁边堆着几束干芦苇。",
+          description: "火盆底下的楼板砌着一层防火的石板。",
           items: [],
           passages: [],
         },
         {
           key: "fire-rope",
           name: "火绳",
-          description: "梁下垂下来的粗绳，绳头结着黑蜡。",
           items: [],
           passages: [],
         },
         {
           key: "tower-door-inside",
           name: "塔门内侧",
-          description: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
+          description: "门闩挂在外侧，里面只有一道顶木杠的槽。",
           items: [],
           passages: [
             {
@@ -287,7 +286,7 @@ export const crowGraveFixtures = {
         {
           key: "small-coffin",
           name: "小棺",
-          description: "窖底最上面的一口小棺，没有钉死；棺盖上放着一只被蜡封住哨口的木哨。",
+          description: "棺盖上的钉子是弯的，钉尖没进木头。",
           items: [
             {
               itemSeq: 5,
@@ -303,14 +302,14 @@ export const crowGraveFixtures = {
         {
           key: "cellar-names",
           name: "石壁名字",
-          description: "石壁上刻满名字，最下面一行被磨平，只剩一道浅痕。",
+          description: "最下面那一行被磨平的名字下面，还藏着一行更深的刻痕。",
           items: [],
           passages: [],
         },
         {
           key: "cellar-crack",
           name: "裂口",
-          description: "头顶石壁上的一道裂口，透下灰白的光，边缘还挂着湿泥。",
+          description: "裂口边上的湿泥是从砖缝里渗出来的，不是雨水泡的。",
           items: [],
           passages: [],
         },

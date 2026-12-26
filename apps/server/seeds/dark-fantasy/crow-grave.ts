@@ -20,7 +20,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 本世界；黑疖病是战役层共享的瘟疫，不随剧本改变。
  */
 export const CROW_GRAVE: Script = {
-  contentVersion: "crow-grave.v10",
+  contentVersion: "crow-grave.v11",
   key: "crow-grave",
   name: "鸦葬岗的故事",
   functionPrompts: renderFunctionPrompts({
@@ -41,18 +41,17 @@ export const CROW_GRAVE: Script = {
         {
           key: "tower-door",
           name: "塔门",
-          description: "鸦葬岗北侧锁着的木门，门板上钉着鸦形铁片，锁孔塞着黑蜡。",
+          description: "锁孔周围的木头比门板新，原来的锁被起下来换过一次。",
         },
         {
           key: "lock-stone",
           name: "锁石",
-          description:
-            "西侧石壁前的半人高锁石，石面凿着一道凹槽；石后的墙面被灰泥抹过，缝里渗出湿气。",
+          description: "锁石是整块青石运来的，底下没有砌基座。",
         },
         {
           key: "corpse-cart",
           name: "尸车",
-          description: "中庭土里陷着的塌轮尸车，车斗里卡着一根铁钉。",
+          description: "车辕是被人锯断的，断口埋在土里。",
           items: [
             {
               key: "cellar-pin",
@@ -88,7 +87,7 @@ export const CROW_GRAVE: Script = {
         {
           key: "new-grave",
           name: "新坟",
-          description: "坡上一座新培的土坟，坟前插着一块没写字的木牌。",
+          description: "木牌是背对着插的，字刻在朝向土的那一面。",
         },
       ],
       actions: [
@@ -111,17 +110,16 @@ export const CROW_GRAVE: Script = {
         {
           key: "fire-basin",
           name: "火盆",
-          description: "塔顶的铁火盆，盆底积着冷灰，旁边堆着几束干芦苇。",
+          description: "火盆底下的楼板砌着一层防火的石板。",
         },
         {
           key: "fire-rope",
           name: "火绳",
-          description: "梁下垂下来的粗绳，绳头结着黑蜡。",
         },
         {
           key: "tower-door-inside",
           name: "塔门内侧",
-          description: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
+          description: "门闩挂在外侧，里面只有一道顶木杠的槽。",
         },
       ],
       actions: [
@@ -144,7 +142,7 @@ export const CROW_GRAVE: Script = {
         {
           key: "small-coffin",
           name: "小棺",
-          description: "窖底最上面的一口小棺，没有钉死；棺盖上放着一只被蜡封住哨口的木哨。",
+          description: "棺盖上的钉子是弯的，钉尖没进木头。",
           items: [
             {
               key: "wooden-whistle",
@@ -158,12 +156,12 @@ export const CROW_GRAVE: Script = {
         {
           key: "cellar-names",
           name: "石壁名字",
-          description: "石壁上刻满名字，最下面一行被磨平，只剩一道浅痕。",
+          description: "最下面那一行被磨平的名字下面，还藏着一行更深的刻痕。",
         },
         {
           key: "cellar-crack",
           name: "裂口",
-          description: "头顶石壁上的一道裂口，透下灰白的光，边缘还挂着湿泥。",
+          description: "裂口边上的湿泥是从砖缝里渗出来的，不是雨水泡的。",
         },
       ],
       actions: [

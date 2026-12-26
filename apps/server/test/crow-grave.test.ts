@@ -131,7 +131,7 @@ describe("crow-grave seed world", () => {
 
   it("starts the crow hunter concealed and grants hide through a skill", () => {
     const vela = actor("vela");
-    expect(world.contentVersion).toBe("crow-grave.v10");
+    expect(world.contentVersion).toBe("crow-grave.v11");
     expect(vela.concealed).toBe(true);
     expect(vela.proficiencies).toEqual([
       expect.objectContaining({ key: "ambush", name: "暗伏", actions: ["hide"] }),

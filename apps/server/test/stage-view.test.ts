@@ -100,7 +100,7 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
       {
         key: "lock",
         name: "锁孔",
-        description: "铁闸门上被干蜡塞住的锁孔。",
+        description: "铁链拴在门内的门闩上，链头从门缝里穿出来。",
         items: [],
         passages: [expect.objectContaining({ name: "铁闸门", passage: "open" })],
       },

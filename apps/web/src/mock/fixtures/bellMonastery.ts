@@ -113,7 +113,7 @@ export const bellMonasteryFixtures = {
         {
           key: "coffin-mouth",
           name: "棺盖",
-          description: "头顶没有被钉死的棺盖，只压着一层薄土；缝里漏下石灰和天光。",
+          description: "钉子还挂在棺盖边上，钉尖是弯的。",
           items: [],
           // 墓园还没去过：门上只有展示占位，名字要等爬上去才有。
           passages: [
@@ -172,7 +172,7 @@ export const bellMonasteryFixtures = {
         {
           key: "lock",
           name: "锁孔",
-          description: "铁闸门上被干蜡塞住的锁孔。",
+          description: "铁链拴在门内的门闩上，链头从门缝里穿出来。",
           items: [],
           passages: [
             {
@@ -187,7 +187,7 @@ export const bellMonasteryFixtures = {
         {
           key: "cellar-stairs",
           name: "地窖石阶",
-          description: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
+          description: "石阶的第九级底下是空的，踩上去会响。",
           items: [],
           passages: [
             {
@@ -202,7 +202,7 @@ export const bellMonasteryFixtures = {
         {
           key: "crematorium-door",
           name: "焚尸房的门",
-          description: "东边小屋后的一扇木门，门板被烟熏黑，门缝里飘出焦糊味。",
+          description: "门板背面钉着一层薄铁皮。",
           items: [],
           passages: [
             {
@@ -217,7 +217,7 @@ export const bellMonasteryFixtures = {
         {
           key: "pit-edge",
           name: "坑沿",
-          description: "南坡坑沿，薄土上搁着一口没有钉死的棺材；土坡能爬上来，却下不去。",
+          description: "坑沿边上的土被翻动过，底下埋着一截烂绳。",
           items: [],
           passages: [],
         },
