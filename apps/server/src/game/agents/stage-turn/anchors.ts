@@ -2,8 +2,10 @@ import { normalizeEntityName } from "../../entity-identity";
 import { GameError } from "../../errors";
 import { anchorTextError } from "../../kernel/anchor-text";
 import { definitionKeyError } from "../../kernel/definition-key";
-import { MAX_STAGE_ANCHORS } from "../../kernel/limits";
 import type { StageAction } from "../../kernel/types";
+
+/** 一个舞台最多保留的可交互锚点数：舞台模型容量，schema 与运行时同值。 */
+export const MAX_STAGE_ANCHORS = 8;
 
 export type StoredAnchor = {
   id: string;

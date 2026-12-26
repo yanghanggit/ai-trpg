@@ -1,6 +1,6 @@
 import { isDialogueKind, turnActionViolation } from "../../actions";
+import { TURN_LIMITS } from "../../actions/turn-limits";
 import { GameError } from "../../errors";
-import { TURN_LIMITS } from "../../kernel/limits";
 import type {
   ActorAction,
   ActorPlan,

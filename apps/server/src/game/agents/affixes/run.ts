@@ -7,7 +7,6 @@ import { describeError, GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
 import { findTextLeaks } from "../../kernel/addressing";
 import { agentAffixes } from "../../kernel/affixes";
-import { MAX_AFFIX_WITNESSES } from "../../kernel/limits";
 import { type AffixFollowUp, type AffixTargetOutcome, WITNESS_REFS } from "../../kernel/types";
 import { parseWitnessTemplate, witnessTemplateText } from "../../kernel/witness";
 import { isAlive, stageAddressLookup } from "../../lookup";
@@ -28,6 +27,7 @@ import {
 } from "../../settlement";
 import { combatReadoutOf } from "../../values/readout";
 import { runTurnLoop } from "../turn-loop";
+import { MAX_AFFIX_WITNESSES } from "./limits";
 import { buildAffixPrompt, buildAffixSystemPrompt } from "./prompt";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 import { buildAffixTools } from "./tools";

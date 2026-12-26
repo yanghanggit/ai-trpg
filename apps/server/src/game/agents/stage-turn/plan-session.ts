@@ -1,11 +1,8 @@
 import { GameError } from "../../errors";
 import type { StageSeq } from "../../kernel/addressing";
-import {
-  MAX_STAGE_ANCHOR_WRITES_PER_TURN,
-  MAX_STAGE_NOTIFICATIONS_PER_TURN,
-} from "../../kernel/limits";
 import type { StageAction, StagePlan } from "../../kernel/types";
 import { type AnchorWrite, isAnchorWrite } from "./anchors";
+import { MAX_STAGE_NOTIFICATIONS_PER_TURN } from "./limits";
 
 /**
  * stage 本轮计划的本子：写进去就算数。
@@ -74,11 +71,8 @@ export function createStagePlanSession(): StagePlanSession {
       snapshot();
     },
     addAnchor: (action) => {
-      if (actions.filter(isAnchorWrite).length >= MAX_STAGE_ANCHOR_WRITES_PER_TURN) {
-        throw new GameError(
-          "invalid_action",
-          `本轮最多调整 ${MAX_STAGE_ANCHOR_WRITES_PER_TURN} 个锚点`,
-        );
+      if (actions.filter(isAnchorWrite).length >= 1) {
+        throw new GameError("invalid_action", "本轮最多调整 1 个锚点");
       }
       actions.push(action);
       snapshot();

@@ -1,6 +1,6 @@
 import { GameError } from "../../errors";
-import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "../../kernel/limits";
 import type { WorldAction, WorldPlan } from "../../kernel/types";
+import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "./limits";
 
 /**
  * world 本轮计划的本子：写进去就刷新快照。

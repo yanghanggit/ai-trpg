@@ -3,7 +3,6 @@ import type { Database } from "../../../db/pool";
 import { createTurnTrace, traceEvent } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
-import { DEFAULT_WORLD_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import { parseStageSeq, stageSeqOf } from "../../kernel/addressing";
@@ -12,6 +11,7 @@ import { loadAgentMemory } from "../../memory";
 import { roundProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop";
 import { applyWorldPlan } from "./arbitrate";
+import { DEFAULT_WORLD_MAX_ROUNDS } from "./limits";
 import { createWorldPlanSession } from "./plan-session";
 import { buildWorldTurnInput } from "./prompt";
 import {

@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createStagePlanSession } from "../src/game/agents/stage-turn";
+import { MAX_STAGE_NOTIFICATIONS_PER_TURN } from "../src/game/agents/stage-turn/limits";
 import { createWorldPlanSession } from "../src/game/agents/world-turn";
+import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "../src/game/agents/world-turn/limits";
 import { stageSeqOf } from "../src/game/kernel/addressing";
-import {
-  MAX_STAGE_ANCHOR_WRITES_PER_TURN,
-  MAX_STAGE_NOTIFICATIONS_PER_TURN,
-  MAX_WORLD_NOTIFICATIONS_PER_TURN,
-} from "../src/game/kernel/limits";
 
 describe("stage plan session", () => {
   it("environment 是快照：同一轮写两次只留后一次", () => {
@@ -45,16 +42,10 @@ describe("stage plan session", () => {
     expect(() => passages.addPassage(stageSeqOf(2))).toThrow("本轮最多打开一条通道");
 
     const anchors = createStagePlanSession();
-    for (let index = 0; index < MAX_STAGE_ANCHOR_WRITES_PER_TURN; index += 1) {
-      anchors.addAnchor({
-        kind: "add_anchor",
-        key: `anchor-${index}`,
-        name: `锚点 ${index}`,
-      });
-    }
+    anchors.addAnchor({ kind: "add_anchor", key: "anchor-0", name: "锚点 0" });
     expect(() =>
       anchors.addAnchor({ kind: "add_anchor", key: "another-anchor", name: "再来一个" }),
-    ).toThrow(`本轮最多调整 ${MAX_STAGE_ANCHOR_WRITES_PER_TURN} 个锚点`);
+    ).toThrow("本轮最多调整 1 个锚点");
   });
 
   it("施予不设条数上限：同一个人也可以被施予多次", () => {

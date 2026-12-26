@@ -7,12 +7,12 @@ import {
   CONCEALMENT_BOUNDARY_SENTENCE,
   isDialogueKind,
 } from "../../actions";
+import { TURN_LIMITS } from "../../actions/turn-limits";
 import { visitedTeleportTargetsFor } from "../../actor-state";
 import { DEFAULT_ACTOR_MAX_ROUNDS } from "../../default-rounds";
 import { describeEquipmentBrief } from "../../item-state/describe";
 import { refOf } from "../../kernel/addressing";
 import { renderTurnClock } from "../../kernel/clock";
-import { TURN_LIMITS } from "../../kernel/limits";
 import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import type { ActionKind, CommunicationKind } from "../../kernel/types";
 import { isAlive } from "../../lookup";

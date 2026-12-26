@@ -7,9 +7,9 @@ import { recordActorTurn } from "../action-order";
 import { concealmentRuleOf, turnActionViolation } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";
+import { TURN_LIMITS } from "../actions/turn-limits";
 import { GameError } from "../errors";
 import { type AddressLookup, sanitizeActorFacingText } from "../kernel/addressing";
-import { TURN_LIMITS } from "../kernel/limits";
 import type { ActorPlan, AffixFollowUp, CommunicationKind, DeathTrigger } from "../kernel/types";
 import { isAlive } from "../lookup";
 import {

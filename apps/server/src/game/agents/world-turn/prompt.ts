@@ -1,8 +1,7 @@
-import { DEFAULT_WORLD_MAX_ROUNDS } from "../../default-rounds";
 import { renderTurnClock } from "../../kernel/clock";
-import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "../../kernel/limits";
 import type { GameStateSlice } from "../../kernel/types";
 import { isAlive } from "../../lookup";
+import { DEFAULT_WORLD_MAX_ROUNDS, MAX_WORLD_NOTIFICATIONS_PER_TURN } from "./limits";
 import { WORLD_TOOL_NAMES } from "./tool-names";
 
 /**

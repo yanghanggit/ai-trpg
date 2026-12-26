@@ -11,7 +11,7 @@ import {
   submitPlayerTurn,
   takeActorControl,
 } from "../src/game";
-import { TURN_LIMITS } from "../src/game/kernel/limits";
+import { TURN_LIMITS } from "../src/game/actions/turn-limits";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { playerTurnSchema } from "../src/game/player/request";
 import { submitIdentityCognition, submitRouteCognition } from "../src/game-ops";

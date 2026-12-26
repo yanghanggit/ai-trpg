@@ -2,7 +2,6 @@ import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { recordWorldTurn } from "../../action-order";
 import { GameError } from "../../errors";
-import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "../../kernel/limits";
 import type { WorldPlan } from "../../kernel/types";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
@@ -10,6 +9,7 @@ import { appendStageDirective } from "../../memory/world-channel";
 import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { listStagesOfWorld } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
+import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "./limits";
 import { WORLD_TOOL_NAMES } from "./tool-names";
 
 /**

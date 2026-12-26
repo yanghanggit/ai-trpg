@@ -4,10 +4,6 @@ import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { recordStageTurn } from "../../action-order";
 import { GameError } from "../../errors";
 import { assertStageFacingText } from "../../kernel/addressing";
-import {
-  MAX_STAGE_ANCHOR_WRITES_PER_TURN,
-  MAX_STAGE_NOTIFICATIONS_PER_TURN,
-} from "../../kernel/limits";
 import { toStatusEffect } from "../../kernel/status-effects";
 import type { StageEffectOutcome, StagePlan } from "../../kernel/types";
 import { listActorNamesInWorld, listStageActorViews } from "../../lookup";
@@ -30,6 +26,7 @@ import {
   type StoredAnchor,
 } from "./anchors";
 import { applyStageAction, type StageEffectChange, type StageEffectState } from "./effects";
+import { MAX_STAGE_NOTIFICATIONS_PER_TURN } from "./limits";
 import { STAGE_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -174,11 +171,8 @@ export async function applyStagePlan(
         MEMORY_KINDS.actionRejected,
       );
     }
-    if (anchorWrites.length > MAX_STAGE_ANCHOR_WRITES_PER_TURN) {
-      return reject(
-        `本轮最多调整 ${MAX_STAGE_ANCHOR_WRITES_PER_TURN} 个锚点。`,
-        MEMORY_KINDS.actionRejected,
-      );
+    if (anchorWrites.length > 1) {
+      return reject("本轮最多调整 1 个锚点。", MEMORY_KINDS.actionRejected);
     }
     for (const action of anchorWrites) {
       if (!stageActions.includes(action.kind)) {

@@ -3,11 +3,11 @@
 import { and, eq } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import { actors, games, stages, worlds } from "../db/schema";
+import { TURN_LIMITS } from "../game/actions/turn-limits";
 import { findActorByRef, findActorBySignatureSeq, stageOfActor } from "../game/actor-state";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
 import { parseSignatureName, type SignatureSeq, signatureSeqOf } from "../game/kernel/addressing";
-import { TURN_LIMITS } from "../game/kernel/limits";
 import type { RouteFailure, RouteQuery } from "../game/kernel/types";
 import { isAlive, resolveSignatureBySeqInWorld } from "../game/lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../game/memory";

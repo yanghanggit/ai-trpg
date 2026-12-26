@@ -6,6 +6,7 @@ import { buildHideTool } from "../src/game/actions/hide";
 import { buildLootTool } from "../src/game/actions/loot";
 import { buildSayTool } from "../src/game/actions/say";
 import { buildStealTool } from "../src/game/actions/steal";
+import { TURN_LIMITS } from "../src/game/actions/turn-limits";
 import { buildWhisperTool } from "../src/game/actions/whisper";
 import type { ActorTurnContext } from "../src/game/agents/actor-turn";
 import {
@@ -24,7 +25,6 @@ import {
   ACTOR_MEMORY_TOOL_NAMES,
 } from "../src/game/agents/actor-turn/tools";
 import { signatureSeqOf } from "../src/game/kernel/addressing";
-import { TURN_LIMITS } from "../src/game/kernel/limits";
 import type { ActionKind } from "../src/game/kernel/types";
 
 /**

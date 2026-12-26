@@ -32,29 +32,29 @@
 
 | 类别 | 目录 | 职责 |
 | ---- | ---- | ---- |
-| 记忆主体 | `agents/world-turn` / `agents/stage-turn` / `agents/actor-turn` | 世界、舞台、角色各自的回合，各自推进 |
+| 记忆主体 | `agents/world-turn` / `agents/stage-turn` / `agents/actor-turn` | 世界、舞台、角色各自的回合 |
 | 世界职能 | `agents/affixes` | 一次攻击里词缀造成了什么 |
 | 世界职能 | `agents/story` | 把记忆与事件流整理成故事 |
 | 世界职能 | `agents/compact` | 把超长记忆压成可继续用的短记忆 |
 | 世界职能 | `agents/dialogue-audit` | 一句玩家台词能不能进入这个世界 |
-| 旁路 | `agents/corpse` | 借死者记忆写出非穿戴的可见状态（一段文字），交给外观那条公式渲染 |
-| 无状态渲染 | `agents/appearance` | 按公式渲染可见外观（活人 / 尸体同一条路径），产出文本与这条记录；落不落、广播不广播归编排；渲染器可替换，默认 LLM |
-| 旁路 | `agents/drop` | 借死者记忆判定尸体留下哪些材料，交给编排写入 |
-| 旁路 | `agents/probe` | 借 actor / stage 记忆只读回答，只回调用方 |
+| 旁路 | `agents/corpse` | 死者留下的非穿戴可见状态，交给外观渲染 |
+| 无状态渲染 | `agents/appearance` | 可见外观文本（活人 / 尸体同一路径）；落不落、广播不广播归编排；渲染器可替换，默认 LLM |
+| 旁路 | `agents/drop` | 尸体留下哪些材料，交给编排写入 |
+| 旁路 | `agents/probe` | 读 actor / stage 记忆的只读回答，只回调用方 |
 | 框架工具 | `name-audit` | 检查 actor 记忆里的真名泄漏，无 LLM |
 
-尸体收尾用到的三个目录各管一件事（可见状态、材料、渲染），先后由编排层决定，见[架构与契约](architecture.md)。
+尸体收尾的三个目录各管一件事（可见状态、材料、渲染），先后由编排层决定。→ 参见：[架构与契约](architecture.md)
 
 `game/` 分两层：世界面的各类都在 `game/agents/`（`bypass/` 是旁路共用的推理回路，跟着一起）；框架工具与其余模块平铺在 `game/` 根与 `game/kernel/`。
 
-- `game/kernel/`：零 I/O 的内容形状与文本渲染——`types.ts`、`limits.ts`、`addressing/`（谁能叫出谁）、`observation-text/`（观察文本）、`affixes.ts`（词缀形状归一）。属性块与玩法规则在 `@ai-trpg/engine`，由服务端与未来的客户端预览共用。除 `errors.ts` 与 `memory/kinds.ts` 两个零依赖常量外，它不 import 任何游戏模块，`import type` 也一样——这条由测试守着；玩法与 agent 都可以依赖它。
+- `game/kernel/`：零 I/O 的内容形状与文本渲染——`types.ts`、`addressing/`（谁能叫出谁）、`observation-text/`（观察文本）、`affixes.ts`（词缀形状归一）。属性块与玩法规则在 `@ai-trpg/engine`，由服务端与未来的客户端预览共用。除 `errors.ts` 与 `memory/kinds.ts` 两个零依赖常量外，它不 import 任何游戏模块，`import type` 也一样——这条由测试守着；玩法与 agent 都可以依赖它。
 - `game/` 根：动作与回合落账（`actions` / `settle-plan`）、一次命中动作的结算（`settlement`，快照 → 判定 → 落账 → 见证）、数值口径（`engine/rules` 管规则槽，`values` 管现值聚合、属性换算与顺位口径）、状态投影（`actor-state` / `stage-state` / `item-state`）、观察（`observations`）、死亡宣布（`deaths`）、读侧与寻址（`lookup` / `client-view` / `route`）、持久化与装配（`persistence` / `memory` / `game-state` / `create-game`）、内容校验（`world-definition`）、玩家端入口与调试接管（`player`）、框架工具（`name-audit`）。
 
-目录名回答「哪一类」，不回答「属于哪个主题」：`engine/rules` / `values` 全是纯函数、`settlement` 全是构造与落账，两者之间没有上下位关系，所以平级。
+目录名回答「哪一类」，不回答「属于哪个主题」：`engine/rules` / `values` 与 `settlement` 之间没有上下位关系，平级。
 
-`agents/` 只被外面驱动，反向调用只有四组：`game-ops/` 调 `affixes` / `appearance` / `effect-settlement`（落账之后的结算），`actions/` 与 `client-view/` 调 `actor-turn` / `affixes`（动作目录与静态词缀），`player/` 调 `dialogue-audit`（台词准入），`create-game/` 与 `world-definition/` 调 `appearance/form`（外观可用性校验）。新增反向边时改这一句——它登记的是「谁借了 agent 的一段纯逻辑」，不是允许 agent 反过来写状态。
+`agents/` 只被外面驱动，反向调用只有四组：`game-ops/` 调 `affixes` / `appearance` / `effect-settlement`（落账之后的结算），`actions/` 与 `client-view/` 调 `actor-turn` / `affixes`（动作目录与静态词缀），`player/` 调 `dialogue-audit`（台词准入），`create-game/` 与 `world-definition/` 调 `appearance/form`（外观可用性校验），后者另调 `stage-turn/anchors`（锚点容量）。新增反向边时改这一句——它登记的是「谁借了 agent 的一段纯逻辑」，不是允许 agent 反过来写状态。
 
-分类也不看目录位置——框架文本审查在 `dev/`，文生图按要不要题材风格暂归世界职能，所以 `name-audit` 留在 `game/` 根、`imagegen` 在 `src/imagegen/`。
+分类也不看目录位置：`name-audit` 在 `game/` 根、`imagegen` 在 `src/imagegen/`（文生图按要不要题材风格暂归世界职能）。
 
 前两类有编译期枚举（`MEMORY_OWNER_TYPES` / `WORLD_FUNCTION_TYPES`），旁路没有：新增一个 LLM 调用时，先在这张表里定类，再决定它带不带 memory。
 
@@ -72,9 +72,9 @@
 
 ### 工具构造
 
-工具形状一律由 `build*Tool()` 返回（含零参），不导出共享常量：可见范围逐回合变化，工具列表也逐回合装配，混进单例会让装配处多出「哪些能改、哪些不能改」的规则。
+工具形状一律由 `build*Tool()` 返回（含零参），不导出共享常量：可见范围逐回合变化，单例会逼装配处再判「哪些能改」。
 
-参数只带本回合可见范围（角色、舞台、锚点引用与槽位）；builder 不自己读 state，读取归回合装配，工具只把拿到的范围写成 `enum`。零参 builder 也写成函数——常量改函数要动调用点，加参数不用。
+参数只带本回合可见范围（角色、舞台、锚点引用与槽位）；builder 不自己读 state，读取归回合装配，工具只把拿到的范围写成 `enum`。零参 builder 也写成函数。
 
 工具名以 `function.name` 为唯一来源，让 trace 与代码直接对上：builder 用 `build` + CamelCase，局部变量用 CamelCase + `Tool`，bundle 键同名；跨 agent 重名时 builder 加角色前缀。守卫见 `test/tool-naming.test.ts`。
 

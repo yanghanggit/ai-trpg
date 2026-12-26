@@ -1,5 +1,4 @@
 import { GameError } from "../errors";
-import { TURN_LIMITS } from "../kernel/limits";
 import type {
   ActionClass,
   ActionKind,
@@ -12,6 +11,7 @@ import type {
   ItemKind,
   SlotActionKind,
 } from "../kernel/types";
+import { TURN_LIMITS } from "./turn-limits";
 
 /** 槽位携带：穿戴中的道具借给穿戴者，卸下即收回。 */
 export const SLOT_ACTION_KINDS = ["strike", "cleave"] as const;

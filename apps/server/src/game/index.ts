@@ -1,5 +1,6 @@
 export * from "./action-order";
 export * from "./actions";
+export * from "./actions/turn-limits";
 export * from "./actor-state";
 export * from "./agents/actor-turn";
 export * from "./agents/appearance";
@@ -22,7 +23,6 @@ export * from "./errors";
 export * from "./game-state";
 export * from "./item-state";
 export * from "./kernel/affixes";
-export * from "./kernel/limits";
 export * from "./kernel/message-audience";
 export * from "./kernel/message-payload";
 export * from "./kernel/passages";

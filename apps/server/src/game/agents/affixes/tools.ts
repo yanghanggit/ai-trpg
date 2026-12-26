@@ -1,6 +1,6 @@
 import type { ToolDefinition } from "../../../llm/types";
-import { MAX_AFFIX_WITNESSES } from "../../kernel/limits";
 import { WITNESS_REFS } from "../../kernel/types";
+import { MAX_AFFIX_WITNESSES } from "./limits";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 
 export function buildAffixTools(
