@@ -9,7 +9,7 @@ import { type ActionResult, type ApplyContext, actionSpec } from "../actions/reg
 import { announceReveal } from "../actions/reveal";
 import { GameError } from "../errors";
 import { type AddressLookup, sanitizeActorFacingText } from "../kernel/addressing";
-import { MAX_COGNITION_PER_TURN } from "../kernel/limits";
+import { TURN_LIMITS } from "../kernel/limits";
 import type { ActorPlan, AffixFollowUp, CommunicationKind, DeathTrigger } from "../kernel/types";
 import { isAlive } from "../lookup";
 import {
@@ -219,8 +219,8 @@ export async function settlePlan(
       return { ok: false, rejection: violation, rejectionCode: MEMORY_KINDS.actionRejected };
     }
 
-    if (plannedExtras > MAX_COGNITION_PER_TURN) {
-      const rejection = `本轮最多 ${MAX_COGNITION_PER_TURN} 条认知，实际提交 ${plannedExtras} 条`;
+    if (plannedExtras > TURN_LIMITS.cognition) {
+      const rejection = `本轮最多 ${TURN_LIMITS.cognition} 条认知，实际提交 ${plannedExtras} 条`;
       await appendMemoryResult(`# 行动结果\n行动被拒绝：${rejection}。`, {
         kind: MEMORY_KINDS.actionRejected,
       });

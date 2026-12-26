@@ -1,6 +1,7 @@
 import { GameError } from "../errors";
-import { MAX_DIALOGUE_ACTIONS_PER_TURN, MAX_NON_DIALOGUE_ACTIONS_PER_TURN } from "../kernel/limits";
+import { TURN_LIMITS } from "../kernel/limits";
 import type {
+  ActionClass,
   ActionKind,
   CarriedActionKind,
   CommunicationKind,
@@ -52,14 +53,7 @@ export const DECLARED_ACTION_KINDS = [
   ...EVENT_ACTION_KINDS,
 ] as const satisfies readonly DeclaredActionKind[];
 
-/**
- * 动作类别：对话独立成段；动作段四类互斥（自身 / 换装 / 对外 / 位置）。
- *
- * 分类按 kind 静态定死，不看目标参数；`Record<ActionKind, …>` 穷尽登记，
- * 新增动作漏归类编译不过。
- */
-export type ActionClass = "dialogue" | "self" | "wear" | "external" | "position";
-
+/** 动作段四类，按展示顺序；动作段只取其中一类。 */
 export const ACTION_SEGMENT_CLASSES = ["self", "wear", "external", "position"] as const;
 
 export const ACTION_CLASS_LABELS: Record<ActionClass, string> = {
@@ -70,6 +64,7 @@ export const ACTION_CLASS_LABELS: Record<ActionClass, string> = {
   position: "位置",
 };
 
+/** 按 kind 静态归类；新增动作漏归类编译不过。 */
 const ACTION_CLASSES: Record<ActionKind, ActionClass> = {
   say: "dialogue",
   whisper: "dialogue",
@@ -105,8 +100,8 @@ export function isDialogueKind(kind: ActionKind): kind is CommunicationKind {
 /** 一回合动作的额度与互斥校验；无问题返回 undefined，否则返回拒绝文案。 */
 export function turnActionViolation(actions: readonly { kind: ActionKind }[]): string | undefined {
   const dialogues = actions.filter((action) => actionClassOf(action.kind) === "dialogue").length;
-  if (dialogues > MAX_DIALOGUE_ACTIONS_PER_TURN) {
-    return `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话，实际提交 ${dialogues} 句`;
+  if (dialogues > TURN_LIMITS.dialogue) {
+    return `本轮最多 ${TURN_LIMITS.dialogue} 句对话，实际提交 ${dialogues} 句`;
   }
   const segment = actions.filter((action) => actionClassOf(action.kind) !== "dialogue");
   const classes = [...new Set(segment.map((action) => actionClassOf(action.kind)))];
@@ -118,8 +113,11 @@ export function turnActionViolation(actions: readonly { kind: ActionKind }[]): s
     return `动作段只能取${allowed}中的一类，不能同时提交${labels}`;
   }
   const only = classes[0];
-  if (only !== undefined && only !== "wear" && segment.length > MAX_NON_DIALOGUE_ACTIONS_PER_TURN) {
-    return `本轮${ACTION_CLASS_LABELS[only]}类最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个动作，实际提交 ${segment.length} 个`;
+  if (only !== undefined) {
+    const limit = TURN_LIMITS[only];
+    if (limit !== null && segment.length > limit) {
+      return `本轮${ACTION_CLASS_LABELS[only]}类最多 ${limit} 个动作，实际提交 ${segment.length} 个`;
+    }
   }
   return undefined;
 }

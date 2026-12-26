@@ -4,10 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
-import {
-  MAX_DIALOGUE_ACTIONS_PER_TURN,
-  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
-} from "../src/game/kernel/limits";
+import { TURN_LIMITS } from "../src/game/kernel/limits";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD, worldWithDefaultPlayerActor } from "./test-world";
 import "../src/db/env";
@@ -399,9 +396,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       true,
     );
     expect(result.ok).toBe(false);
-    expect(result.rejection).toContain(
-      `本轮位置类最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个动作`,
-    );
+    expect(result.rejection).toContain(`本轮位置类最多 ${TURN_LIMITS.position} 个动作`);
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.version).toBe(0);
@@ -412,7 +407,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     const keeperMemory = memories.find((memory) => memory.name === "守烬人");
     expect(
       keeperMemory?.messages.some((message) =>
-        message.content.includes(`本轮位置类最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个动作`),
+        message.content.includes(`本轮位置类最多 ${TURN_LIMITS.position} 个动作`),
       ),
     ).toBe(true);
   });
@@ -539,7 +534,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(keeper).toBeDefined();
 
     const plan = {
-      actions: Array.from({ length: MAX_DIALOGUE_ACTIONS_PER_TURN + 1 }, (_, index) => ({
+      actions: Array.from({ length: TURN_LIMITS.dialogue + 1 }, (_, index) => ({
         kind: "announce" as const,
         message: `第 ${index + 1} 句。`,
       })),
@@ -552,7 +547,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       true,
     );
     expect(result.ok).toBe(false);
-    expect(result.rejection).toContain(`本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话`);
+    expect(result.rejection).toContain(`本轮最多 ${TURN_LIMITS.dialogue} 句对话`);
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.clock).toBe(0);

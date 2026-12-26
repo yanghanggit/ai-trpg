@@ -24,11 +24,7 @@ import {
   ACTOR_MEMORY_TOOL_NAMES,
 } from "../src/game/agents/actor-turn/tools";
 import { signatureSeqOf } from "../src/game/kernel/addressing";
-import {
-  MAX_COGNITION_PER_TURN,
-  MAX_DIALOGUE_ACTIONS_PER_TURN,
-  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
-} from "../src/game/kernel/limits";
+import { TURN_LIMITS } from "../src/game/kernel/limits";
 import type { ActionKind } from "../src/game/kernel/types";
 
 /**
@@ -166,8 +162,8 @@ describe("actor 任务提示词", () => {
 
     expect(task).toContain("# 本轮任务");
     expect(task).toContain(
-      `约束：最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话、${MAX_COGNITION_PER_TURN} 条认知、5 轮推理；` +
-        `动作段只取自身、换装、对外、位置四类之一（换装类可多条穿脱，其余类每类至多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个动作）`,
+      `约束：最多 ${TURN_LIMITS.dialogue} 句对话、${TURN_LIMITS.cognition} 条认知、5 轮推理；` +
+        "动作段只取自身、换装、对外、位置四类之一（自身类至多 1 个、换装类不限条数、对外类至多 1 个、位置类至多 1 个）",
     );
     expect(task).toContain("1. 查与记");
     expect(task).toContain("2. 做动作：move（");

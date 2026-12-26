@@ -11,11 +11,7 @@ import {
   submitPlayerTurn,
   takeActorControl,
 } from "../src/game";
-import {
-  MAX_COGNITION_PER_TURN,
-  MAX_DIALOGUE_ACTIONS_PER_TURN,
-  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
-} from "../src/game/kernel/limits";
+import { TURN_LIMITS } from "../src/game/kernel/limits";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { playerTurnSchema } from "../src/game/player/request";
 import { submitIdentityCognition, submitRouteCognition } from "../src/game-ops";
@@ -95,13 +91,13 @@ describe("player turn request", () => {
     ).toBe(true);
 
     // 对话合计 5 句：超额度。
-    const tooManyDialogues = Array.from({ length: MAX_DIALOGUE_ACTIONS_PER_TURN + 1 }, (_, index) =>
+    const tooManyDialogues = Array.from({ length: TURN_LIMITS.dialogue + 1 }, (_, index) =>
       announce(`第 ${index + 1} 句`),
     );
     const dialogues = playerTurnSchema.safeParse({ actions: tooManyDialogues });
     expect(dialogues.success).toBe(false);
     expect(dialogues.error?.issues[0]?.message).toContain(
-      `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话`,
+      `本轮最多 ${TURN_LIMITS.dialogue} 句对话`,
     );
 
     // 动作段跨类：位置 + 自身互斥。
@@ -117,7 +113,7 @@ describe("player turn request", () => {
     });
     expect(repeated.success).toBe(false);
     expect(repeated.error?.issues[0]?.message).toContain(
-      `本轮位置类最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个动作`,
+      `本轮位置类最多 ${TURN_LIMITS.position} 个动作`,
     );
 
     // 动作只有列表一种写法：裸动作是空回合。
@@ -233,18 +229,18 @@ describe.skipIf(!testDatabaseUrl)("player cognition", () => {
 
   it("一次提交的认知条数有上限：满额放行、超额拒绝", async () => {
     const slug = await newGame(handle, "认知条数上限测试局");
-    const atLimit = Array.from({ length: MAX_COGNITION_PER_TURN }, (_, index) => ({
+    const atLimit = Array.from({ length: TURN_LIMITS.cognition }, (_, index) => ({
       to: `没有这个地方${index}`,
     }));
 
     const full = await submitRouteCognition(handle.db, slug, "无名者", { routes: atLimit });
-    expect(full.routes).toHaveLength(MAX_COGNITION_PER_TURN);
+    expect(full.routes).toHaveLength(TURN_LIMITS.cognition);
 
     await expect(
       submitRouteCognition(handle.db, slug, "无名者", {
         routes: [...atLimit, { to: "多出来的一条" }],
       }),
-    ).rejects.toThrow(`一次最多 ${MAX_COGNITION_PER_TURN} 条认知`);
+    ).rejects.toThrow(`一次最多 ${TURN_LIMITS.cognition} 条认知`);
   });
 
   it("动作回合照旧：换装走普通动作", async () => {

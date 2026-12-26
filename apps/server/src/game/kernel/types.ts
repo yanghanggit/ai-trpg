@@ -447,6 +447,9 @@ export type ActorAction =
 
 export type ActionKind = ActorAction["kind"];
 
+/** 回合动作类别：对话独立成段，动作段四类互斥；事件动作不在其中。 */
+export type ActionClass = "dialogue" | "self" | "wear" | "external" | "position";
+
 /**
  * 动作的两个来源，也是权限模型的唯一分界：
  *

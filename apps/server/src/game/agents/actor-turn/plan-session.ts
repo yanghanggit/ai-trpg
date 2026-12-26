@@ -1,6 +1,6 @@
 import { isDialogueKind, turnActionViolation } from "../../actions";
 import { GameError } from "../../errors";
-import { MAX_COGNITION_PER_TURN, MAX_DIALOGUE_ACTIONS_PER_TURN } from "../../kernel/limits";
+import { TURN_LIMITS } from "../../kernel/limits";
 import type {
   ActorAction,
   ActorPlan,
@@ -26,7 +26,7 @@ function actionLabel(action: ActorAction): string {
 export function describePlanProgress(plan: ActorPlan | null): string {
   const actions = plan?.actions ?? [];
   const dialogues = actions.filter((action) => isDialogueKind(action.kind)).length;
-  const remaining = Math.max(0, MAX_DIALOGUE_ACTIONS_PER_TURN - dialogues);
+  const remaining = Math.max(0, TURN_LIMITS.dialogue - dialogues);
   const counts = new Map<string, number>();
   for (const action of actions) {
     const label = actionLabel(action);
@@ -36,7 +36,7 @@ export function describePlanProgress(plan: ActorPlan | null): string {
     counts.size === 0
       ? "（空）"
       : [...counts].map(([label, count]) => (count === 1 ? label : `${label}×${count}`)).join("、");
-  return `当前计划（对话 ${dialogues}/${MAX_DIALOGUE_ACTIONS_PER_TURN} 句，剩余 ${remaining} 句）：${summary}`;
+  return `当前计划（对话 ${dialogues}/${TURN_LIMITS.dialogue} 句，剩余 ${remaining} 句）：${summary}`;
 }
 
 /**
@@ -95,10 +95,10 @@ export function createPlanSession(): TurnPlanSession {
   /** 认知按三类合计计数：改名、路线、寻路失败都是一条结论。 */
   const ensureCognitionRoom = (): void => {
     const total = identities.length + routes.length + routeFailures.length;
-    if (total >= MAX_COGNITION_PER_TURN) {
+    if (total >= TURN_LIMITS.cognition) {
       throw new GameError(
         "invalid_action",
-        `本轮最多 ${MAX_COGNITION_PER_TURN} 条认知；需要更多时请分几个回合`,
+        `本轮最多 ${TURN_LIMITS.cognition} 条认知；需要更多时请分几个回合`,
       );
     }
   };

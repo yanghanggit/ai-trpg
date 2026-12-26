@@ -7,7 +7,7 @@ import { findActorByRef, findActorBySignatureSeq, stageOfActor } from "../game/a
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
 import { parseSignatureName, type SignatureSeq, signatureSeqOf } from "../game/kernel/addressing";
-import { MAX_COGNITION_PER_TURN } from "../game/kernel/limits";
+import { TURN_LIMITS } from "../game/kernel/limits";
 import type { RouteFailure, RouteQuery } from "../game/kernel/types";
 import { isAlive, resolveSignatureBySeqInWorld } from "../game/lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../game/memory";
@@ -120,10 +120,10 @@ async function inCognitionTransaction<T>(
 }
 
 function checkCognitionLimit(count: number): void {
-  if (count > MAX_COGNITION_PER_TURN) {
+  if (count > TURN_LIMITS.cognition) {
     throw new GameError(
       "invalid_action",
-      `一次最多 ${MAX_COGNITION_PER_TURN} 条认知，实际提交 ${count} 条`,
+      `一次最多 ${TURN_LIMITS.cognition} 条认知，实际提交 ${count} 条`,
     );
   }
 }

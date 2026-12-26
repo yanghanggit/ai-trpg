@@ -12,11 +12,7 @@ import { DEFAULT_ACTOR_MAX_ROUNDS } from "../../default-rounds";
 import { describeEquipmentBrief } from "../../item-state/describe";
 import { refOf } from "../../kernel/addressing";
 import { renderTurnClock } from "../../kernel/clock";
-import {
-  MAX_COGNITION_PER_TURN,
-  MAX_DIALOGUE_ACTIONS_PER_TURN,
-  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
-} from "../../kernel/limits";
+import { TURN_LIMITS } from "../../kernel/limits";
 import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import type { ActionKind, CommunicationKind } from "../../kernel/types";
 import { isAlive } from "../../lookup";
@@ -121,6 +117,12 @@ export function renderTask(context: ActorTurnContext, maxRounds: number): string
   const segmentLabels = ACTION_SEGMENT_CLASSES.map(
     (actionClass) => ACTION_CLASS_LABELS[actionClass],
   ).join("、");
+  const segmentLimits = ACTION_SEGMENT_CLASSES.map((actionClass) => {
+    const limit = TURN_LIMITS[actionClass];
+    return limit === null
+      ? `${ACTION_CLASS_LABELS[actionClass]}类不限条数`
+      : `${ACTION_CLASS_LABELS[actionClass]}类至多 ${limit} 个`;
+  }).join("、");
   const finishTurn = ACTOR_TOOL_NAMES.finishTurn;
   const wait = ACTION_TOOL_NAMES.wait;
   const concealment = context.current?.actor.concealed
@@ -138,7 +140,7 @@ export function renderTask(context: ActorTurnContext, maxRounds: number): string
 
   return `# 本轮任务
 
-约束：最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话、${MAX_COGNITION_PER_TURN} 条认知、${maxRounds} 轮推理；动作段只取${segmentLabels}四类之一（换装类可多条穿脱，其余类每类至多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个动作）。
+约束：最多 ${TURN_LIMITS.dialogue} 句对话、${TURN_LIMITS.cognition} 条认知、${maxRounds} 轮推理；动作段只取${segmentLabels}四类之一（${segmentLimits}）。
 
 1. 查与记：不确定的先查（${ACTOR_LOOKUP_TOOL_NAMES.join("、")}）；查到的知识条目会自动记进你的记忆，要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。都不占行动名额，可以放在同一次回复里，并在前几轮做完。
 ${doLine}动作工具只暂存（加入本轮计划），不落账；原地观望也要显式加入 ${wait}。

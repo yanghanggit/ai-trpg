@@ -5,18 +5,21 @@
  * 暂存期拒绝超额、落账期再复查一遍，三处必须同值），以及模型的容量（舞台锚点、
  * 一次执行记几条后果，schema 与运行时共用同一个值）。
  *
- * 没有建局参数或环境变量能改它们；可被调用点覆盖的默认轮数在 `default-rounds.ts`。
- *
- * 动作与认知的额度唯一出处是 `@ai-trpg/shared`：模型计划与玩家回合共用同一组数，
- * 玩家的直写认知另按单次认知上限。`MAX_NON_DIALOGUE_ACTIONS_PER_TURN` 是动作段
- * 除换装外每类的动作上限；这里只转出。
+ * 回合额度（对话、动作类别、认知）统一由 `TURN_LIMITS` 给出；没有建局参数
+ * 或环境变量能改这些数，可被调用点覆盖的默认轮数在 `default-rounds.ts`。
  */
 
-export {
-  MAX_COGNITION_PER_TURN,
-  MAX_DIALOGUE_ACTIONS_PER_TURN,
-  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
-} from "@ai-trpg/shared";
+import type { ActionClass } from "./types";
+
+/** 一回合的额度上限（动作类别与认知）；`null` 表示不设上限。 */
+export const TURN_LIMITS = {
+  dialogue: 4,
+  self: 1,
+  wear: null,
+  external: 1,
+  position: 1,
+  cognition: 8,
+} as const satisfies Record<ActionClass | "cognition", number | null>;
 
 /** 一轮 stage 最多向 world 发出的通知条数。 */
 export const MAX_STAGE_NOTIFICATIONS_PER_TURN = 2;

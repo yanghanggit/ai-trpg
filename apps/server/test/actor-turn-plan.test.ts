@@ -3,11 +3,7 @@ import { ACTION_KINDS, actionClassOf } from "../src/game/actions";
 import { ACTOR_ACTIONS, createPlanSession } from "../src/game/agents/actor-turn";
 import { describePlanProgress } from "../src/game/agents/actor-turn/plan-session";
 import { itemSeqOf, signatureSeqOf } from "../src/game/kernel/addressing";
-import {
-  MAX_COGNITION_PER_TURN,
-  MAX_DIALOGUE_ACTIONS_PER_TURN,
-  MAX_NON_DIALOGUE_ACTIONS_PER_TURN,
-} from "../src/game/kernel/limits";
+import { TURN_LIMITS } from "../src/game/kernel/limits";
 import { normalizeActorPlan } from "../src/game/settle-plan";
 
 const wait = () => ({ kind: "wait" }) as const;
@@ -48,13 +44,13 @@ describe("turn plan session", () => {
   it("对话段与动作段可同车，对话条数另有上限", () => {
     const session = createPlanSession();
     session.addAction(wait());
-    for (let index = 0; index < MAX_DIALOGUE_ACTIONS_PER_TURN; index += 1) {
+    for (let index = 0; index < TURN_LIMITS.dialogue; index += 1) {
       session.addAction(say(`第 ${index + 1} 句`));
     }
     // 位置类动作 + 四句对话在同一个计划里。
-    expect(session.draft?.actions).toHaveLength(MAX_DIALOGUE_ACTIONS_PER_TURN + 1);
+    expect(session.draft?.actions).toHaveLength(TURN_LIMITS.dialogue + 1);
     expect(() => session.addAction(say("多出来的一句"))).toThrow(
-      `本轮最多 ${MAX_DIALOGUE_ACTIONS_PER_TURN} 句对话`,
+      `本轮最多 ${TURN_LIMITS.dialogue} 句对话`,
     );
   });
 
@@ -68,7 +64,7 @@ describe("turn plan session", () => {
     const duplicated = createPlanSession();
     duplicated.addAction(wait());
     expect(() => duplicated.addAction(wait())).toThrow(
-      `本轮位置类最多 ${MAX_NON_DIALOGUE_ACTIONS_PER_TURN} 个动作`,
+      `本轮位置类最多 ${TURN_LIMITS.position} 个动作`,
     );
 
     const wear = createPlanSession();
@@ -107,7 +103,7 @@ describe("turn plan session", () => {
 
   it("认知有上限：改名、路线与寻路失败共用一份额度", () => {
     const session = createPlanSession();
-    for (let index = 0; index < MAX_COGNITION_PER_TURN; index += 1) {
+    for (let index = 0; index < TURN_LIMITS.cognition; index += 1) {
       session.addIdentity({
         targetSignatureSeq: signatureSeqOf(index + 1),
         name: `人${index + 1}`,
@@ -115,18 +111,18 @@ describe("turn plan session", () => {
     }
     expect(() =>
       session.addIdentity({ targetSignatureSeq: signatureSeqOf(99), name: "多出来的人" }),
-    ).toThrow(`本轮最多 ${MAX_COGNITION_PER_TURN} 条认知`);
+    ).toThrow(`本轮最多 ${TURN_LIMITS.cognition} 条认知`);
     // 覆盖已有目标序号不算新增，满额时仍然可以改称呼。
     expect(session.addIdentity({ targetSignatureSeq: signatureSeqOf(1), name: "改过的人" })).toBe(
       "updated",
     );
 
     const mixed = createPlanSession();
-    for (let index = 0; index < MAX_COGNITION_PER_TURN; index += 1) {
+    for (let index = 0; index < TURN_LIMITS.cognition; index += 1) {
       mixed.noteRoute({ fromStageId: "a", toStageId: `b${index}` });
     }
     expect(() => mixed.noteRouteFailure({ toStageRef: "不存在", reason: "unknown_stage" })).toThrow(
-      `本轮最多 ${MAX_COGNITION_PER_TURN} 条认知`,
+      `本轮最多 ${TURN_LIMITS.cognition} 条认知`,
     );
   });
 
@@ -158,10 +154,12 @@ describe("turn plan session", () => {
     expect(progress).toContain("wait");
   });
 
-  it("每个动作都有工具、解析器与类别，一个不漏", () => {
+  it("每个动作都有工具、解析器与类别，每类都有配额", () => {
     expect(Object.keys(ACTOR_ACTIONS).sort()).toEqual([...ACTION_KINDS].sort());
     for (const kind of ACTION_KINDS) {
-      expect(["dialogue", "self", "wear", "external", "position"]).toContain(actionClassOf(kind));
+      const actionClass = actionClassOf(kind);
+      expect(["dialogue", "self", "wear", "external", "position"]).toContain(actionClass);
+      expect(Object.hasOwn(TURN_LIMITS, actionClass)).toBe(true);
     }
   });
 });
