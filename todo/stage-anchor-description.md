@@ -1,23 +1,16 @@
 # 锚点描述与舞台环境的分工
 
-现状：`environment` 是舞台状态本体（每轮可整段覆盖，角色拉取），`anchor.description` 是锚点行上的一句可选描述（内容初值，运行时可 `update_anchor`，每轮最多 1 个锚点变更）。两者都是世界面文本、同一守卫（禁角色名与未打通舞台名）、无一致性校验。`docs/seed-authoring.md` 只写「锚点描述仍只写看得见的样子」，未定义分工，导致 seed 里描述逐句复写环境、并把会变的状态写进描述（如「柜台下塞着几只封口的陶罐」与挂在上面的道具冲突、门板被雨点砸响等天气条件）。
+已定口径（本次只收紧内容与文档，不改引擎流程）：
 
-已定的分层（待确认后落文档）：
-
-- **`environment` = 外观快照**：此刻看得见、听得到、闻得到的完整画面，必须覆盖每个锚点当下的外观；开场与每次运行时更新都是完整画面；会变的事实只住这里。
+- **`environment` = 外观快照**：此刻看得见、听得到、闻得到的完整画面，必须覆盖每个锚点当下的外观；会变的事实只住这里。
 - **`anchor.description` = 特殊信息**：这条锚点独有的、表面之外且稳定的事实；**可选，不必要就留空**；不复述环境。
-- **不写进 description**：当前状态与可用性（归 `environment` 与 stage 软约束仲裁）、一般用途与行为规律（锚点默认以名字与环境表达可供性，可用性归舞台设定）、机械后果（归道具词缀 / 状态效果）、真正来历与剧情秘密（归 `stage.profile` / 知识库）。
+- **不写进 description**：当前状态与可用性（归 `environment` 与 stage 软约束）、用途与行为规律（名字与环境已表达可供性，约束写 `stage.profile`）、机械后果（归词缀 / 状态效果）、真正来历与秘密（归 `stage.profile` / 知识库）。
+- **披露点不变**：`description` 仍直接进 actor 提示词与 `lookStage`；为了不被观察到的信息，靠内容层不写或写谜面，不加观察门槛、不改形状校验、不改渲染。
 
-写作判据（草案）：
+待办（做完就删掉这一条）：
 
-1. 这句在描述此刻看得见/听得到/闻得到的样子？是 → 归 `environment`。
-2. 这句在说「能拿它干什么 / 它一般会怎么表现」？是 → 不写；需要约束就写 `stage.profile`，需要后果就写道具词缀。
-3. 这句是这条锚点独有的、表面之外、且换个时刻也不会变假的事实？是 → 写进 `description`；不确定或没有 → 留空。
-
-待确认的决策点：
-
-- **A. 「特殊信息」的可见性**：`description` 直接进 actor 提示词与 `lookStage`，等于开局即告知；哪些深度信息可以这样给，哪些要留到观察/检查才得到（目前锚点没有观察门槛）。
-- **B. 护栏**：是否扩展 `kernel/anchor-text.ts` 的形状规则（长度、单行之外的限制），还是只落写作规则与内容审查项；环境与描述的语义一致不追求代码校验。
-- **C. actor 侧渲染**：提示词与 `lookStage` 是否仍「`environment` 段 + 锚点行带描述」双段展示；还是锚点行只留名字与 key，描述仅在需要时/viewer 端展示。
-- **D. 通道口锚点的描述**：是否允许写、写什么（例如门体上看不见的结构事实）；不写通向某处（`move` 已另列出口）。
-- **E. 文档与内容归属**：规则落到 `docs/stage.md`（environment 与锚点的分工）与 `docs/seed-authoring.md`（内容写作判据）；同步核对三个 seed、`apps/web/src/mock/fixtures/*` 与相关测试。
+- `docs/stage.md`：写清 `environment`（外观快照、覆盖所有锚点当下外观）与 `anchor.description`（特殊信息、可选留空、不复述外观）的分工，替换「锚点描述仍只写看得见的样子」的旧口径。
+- `docs/seed-authoring.md`：把三条写作判据写进舞台段——描述外观归 `environment`；用途/规律不写；表面之外且不会变假的特殊信息才进 `description`，否则留空。
+- 三个 seed 逐个收紧 `anchor.description`（清空 / 改写为特殊信息 / 留谜面），并升 `contentVersion`：`broken-bridge-inn.ts`、`crow-grave.ts`、`bell-monastery.ts`。
+- 同步 mock 内容镜像：`apps/web/src/mock/fixtures/brokenBridgeInn.ts`、`crowGrave.ts`、`bellMonastery.ts`。
+- 跑一遍相关测试与类型检查，确认无断言依赖旧描述文本。
