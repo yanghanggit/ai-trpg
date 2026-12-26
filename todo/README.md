@@ -6,5 +6,4 @@
 | ----------------------------------------------- | --------------- |
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
-| [隐匿边界收口](concealment-hardening.md) | A 一项（同回合动作顺序） |
-| [空计划与 wait](empty-plan-wait.md) | 观望要显式提交 wait、文案落点待定 |
+| [回合动作规范排序](turn-action-ordering.md) | 实现两段式分类与排序；收尾、空计划待定 |

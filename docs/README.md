@@ -60,6 +60,7 @@
 | [个人知识库](personal-knowledge.md)             | 角色私有静态知识、回忆工具与检索边界              |
 | [口语例句](speech-examples.md)                  | 按角色绑定的语言风格样本、选句注入与记忆边界      |
 | [Actor 行动与记忆](actor-actions-memory.md)     | actor 控制、行动事实、过程轨迹与调试接管          |
+| [动作分类与回合顺序](action-classes.md)         | 两段式动作分类、动作段四类互斥与固定顺序          |
 | [外观](appearance.md)                           | 形态、穿戴、情景条件、外观投影与换装入口          |
 | [道具](items.md)                                | 大类与词缀、可见性归属、取物与搜刮、掉落          |
 | [词缀](affixes.md)                              | 宿主、静态与推理两段、见证与叙事去向              |
