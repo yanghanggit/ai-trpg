@@ -636,41 +636,65 @@ export type SignatureState = {
   form: string;
 };
 
-export type ActorState = {
+/** Actor 的实例身份与寻址；建局分配，不再改。 */
+export type ActorIdentity = {
   id: string;
   /** 本局内唯一的排序号；身份仍用 id。 */
   seq: number;
+};
+
+/** 建局时从内容定义冻结；运行时不回写。 */
+export type ActorFrozenFields = Readonly<{
   /** 内容层稳定 key。 */
   key: string;
   name: string;
   profile: string;
+  stats: Stats;
+  /** 内容指认的默认可控角色；建局时默认绑定给玩家端。 */
+  isDefaultPlayerActor: boolean;
+  /** 出身带来的知识标签；读取受限知识时任一命中即可。 */
+  knowledgeAccess: readonly string[];
+  /** 角色声明并物化的动作（含事件动作）；携带者（武器）授予的动作不在这里，要从穿戴中取。 */
+  actions: readonly DeclaredActionKind[];
+}>;
+
+/** 运行时状态；由具名持久化原语写，这里只是当前快照（归属见 `docs/state-model.md`）。 */
+export type ActorRuntimeFields = {
   /** 当前外观；`text` 是最终渲染值，`id` 用于追溯生成来源。 */
   appearance: AppearanceState;
   /** 当前情景条件；与外观同为一个 actor 的当前行，活着的人没有这一行。 */
   conditions: ConditionState | null;
   /** 当前正在使用的签名；目标序号与名字绑定都以它为单位。 */
   signature: SignatureState;
-  stats: Stats;
   /** 当前生命；扣血只写这个字段，不再重写整块属性。`hp === 0` 即死亡。 */
   hp: number;
   /** 是否对旁人隐匿：不进名单与被动观察，但仍能自己行动。 */
   concealed: boolean;
-  /** 内容指认的默认可控角色；建局时默认绑定给玩家端。 */
-  isDefaultPlayerActor: boolean;
   equipment: EquipmentSlots;
   /**
-   * 身上带着的状态效果：建局时注入，之后只能由舞台的 `apply_status_effect` 新增或刷新时长。
-   * 效果是属性来源而不是属性本身，所以不进 `stats`。
+   * 状态效果：建局可由内容注入，之后只由舞台的 `apply_status_effect` 新增或刷新；
+   * 它是属性来源而不是属性本身，不进 `stats`。
    */
   statusEffects: readonly StatusEffect[];
-  /** 出身带来的知识标签；读取受限知识时任一命中即可。 */
-  knowledgeAccess: readonly string[];
   items: ItemState[];
   /** 尸体掉落背包；装备类留在原背包，不进入这里。 */
   dropBagItems: ItemState[];
-  /** 角色声明并物化的动作（含事件动作）；携带者（武器）授予的动作不在这里，要从穿戴中取。 */
-  actions: readonly DeclaredActionKind[];
 };
+
+/** Actor 的运行时读模型；新增字段先入组（规则见 `docs/state-model.md`）。 */
+export type ActorState = ActorIdentity & ActorFrozenFields & ActorRuntimeFields;
+
+/** 编译期守卫：字段必须全部归组，三组不得重名；导出只让别名参与检查。 */
+type AssertActorStateCovered<T extends never> = T;
+type ActorStateGroupKeys = keyof ActorIdentity | keyof ActorFrozenFields | keyof ActorRuntimeFields;
+export type ActorStatePartitionCoverage = AssertActorStateCovered<
+  Exclude<keyof ActorState, ActorStateGroupKeys>
+>;
+export type ActorStatePartitionOverlap = AssertActorStateCovered<
+  | Extract<keyof ActorIdentity, keyof ActorFrozenFields>
+  | Extract<keyof ActorIdentity, keyof ActorRuntimeFields>
+  | Extract<keyof ActorFrozenFields, keyof ActorRuntimeFields>
+>;
 
 /**
  * 舞台的开场简报：一行「标签：值」；写什么由内容决定，引擎不解释。
