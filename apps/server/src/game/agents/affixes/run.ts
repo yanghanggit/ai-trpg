@@ -3,6 +3,7 @@ import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
+import { DEFAULT_AFFIX_MAX_ROUNDS } from "../../default-rounds";
 import { describeError, GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
 import { findTextLeaks } from "../../kernel/addressing";
@@ -258,7 +259,7 @@ async function evaluateAffix(
     },
     [tools.submitAffix],
     {
-      maxRounds: 3,
+      maxRounds: DEFAULT_AFFIX_MAX_ROUNDS,
       // 词缀是静态结算后的补充：失败只等于少一次追加，不为它额外等待重试。
       errorRetries: 0,
       loopId: randomUUID(),

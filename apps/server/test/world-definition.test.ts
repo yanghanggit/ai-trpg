@@ -1067,6 +1067,27 @@ describe("world content validation", () => {
     ]);
   });
 
+  it("caps stage anchors at eight", () => {
+    const anchors = Array.from({ length: 8 }, (_, index) => ({
+      key: `anchor-${index}`,
+      name: `锚点${index}`,
+      look: `第 ${index} 处。`,
+    }));
+    const worldWith = (list: typeof anchors) => ({
+      ...TEST_WORLD,
+      passages: [],
+      stages: TEST_WORLD.stages.map((stage, index) =>
+        index === 0 ? { ...stage, anchors: list } : stage,
+      ),
+    });
+    expect(() => parseWorldContent(worldWith(anchors))).not.toThrow();
+    expect(() =>
+      parseWorldContent(
+        worldWith([...anchors, { key: "anchor-8", name: "锚点8", look: "第 8 处。" }]),
+      ),
+    ).toThrow();
+  });
+
   it("rejects anchor text the runtime could not write", () => {
     const cases = [
       {

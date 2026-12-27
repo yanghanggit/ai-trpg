@@ -4,6 +4,7 @@ import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { describeError, GameError } from "../../../game/errors";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
+import { DEFAULT_EFFECT_SETTLEMENT_MAX_ROUNDS } from "../../default-rounds";
 import { getGameStateSlice } from "../../game-state";
 import { effectAppearsInAppearance } from "../../kernel/status-effects";
 import { loadActorForUpdate, setActorStatusEffects } from "../../persistence/actors";
@@ -142,7 +143,7 @@ export async function settleAgentStatusEffects(
     },
     [finishStatusSettlementTool],
     {
-      maxRounds: 3,
+      maxRounds: DEFAULT_EFFECT_SETTLEMENT_MAX_ROUNDS,
       // 结算的补充后果：失败只等于这一回合没有移除，不重试、不回滚已算完的部分。
       errorRetries: 0,
       loopId: randomUUID(),

@@ -6,6 +6,9 @@
 /** actor 一回合理由推理 loop 的默认轮数。 */
 export const DEFAULT_ACTOR_MAX_ROUNDS = 4;
 
+/** 词缀判定 loop 的默认轮数。 */
+export const DEFAULT_AFFIX_MAX_ROUNDS = 3;
+
 /** 外观推理 loop 的默认轮数：只有一个终止工具，留纠偏余量。 */
 export const DEFAULT_APPEARANCE_MAX_ROUNDS = 3;
 
@@ -14,6 +17,9 @@ export const DEFAULT_CONDITION_MAX_ROUNDS = 2;
 
 /** 掉落推理 loop 的默认轮数；只有一个终止工具，留一次纠偏。 */
 export const DEFAULT_DROP_MAX_ROUNDS = 3;
+
+/** 状态效果结算 loop 的默认轮数。 */
+export const DEFAULT_EFFECT_SETTLEMENT_MAX_ROUNDS = 3;
 
 /** 创作 loop（`story`）的默认轮数。 */
 export const DEFAULT_STORY_MAX_ROUNDS = 10;

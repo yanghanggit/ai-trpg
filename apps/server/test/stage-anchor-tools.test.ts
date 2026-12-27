@@ -126,6 +126,24 @@ const ADD_ONLY_WORLD: World = {
   ),
 };
 
+/** 锚点已满 8 个：用来验证运行时不能再加，删掉一个后才能再加。 */
+const FULL_ANCHOR_WORLD: World = {
+  ...TEST_WORLD,
+  passages: [],
+  stages: TEST_WORLD.stages.map((stage) =>
+    stage.key === "gate"
+      ? {
+          ...stage,
+          anchors: Array.from({ length: 8 }, (_, index) => ({
+            key: `anchor-${index}`,
+            name: `锚点${index}`,
+            look: `第 ${index} 处。`,
+          })),
+        }
+      : stage,
+  ),
+};
+
 describe("anchor change text", () => {
   it("lists the items still hanging on each anchor", () => {
     const anchors = [
@@ -532,6 +550,43 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     expect(
       next.messages.filter((message) => message.content.includes("锚点发生了变化")),
     ).toHaveLength(3);
+  });
+
+  it("rejects add_anchor at eight anchors and allows it after a removal", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "锚点上限测试局",
+      world: FULL_ANCHOR_WORLD,
+    });
+    const overLimit = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new ScriptedService([
+        call("add_anchor", { key: "anchor-8", name: "锚点8", look: "第 8 处。" }),
+        submitStagePlan(),
+      ]),
+    );
+    expect(overLimit.ok).toBe(false);
+    expect((await gateOf(created.game.slug))?.anchors.map((anchor) => anchor.key)).toEqual(
+      Array.from({ length: 8 }, (_, index) => `anchor-${index}`),
+    );
+
+    const freed = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new ScriptedService([
+        call("remove_anchor", { targetAnchorKey: "anchor-0" }),
+        call("add_anchor", { key: "anchor-8", name: "锚点8", look: "第 8 处。" }),
+        submitStagePlan(),
+      ]),
+    );
+    expect(freed.ok).toBe(true);
+    const anchors = (await gateOf(created.game.slug))?.anchors ?? [];
+    expect(anchors).toHaveLength(8);
+    expect(anchors.map((anchor) => anchor.key)).toContain("anchor-8");
+    expect(anchors.map((anchor) => anchor.key)).not.toContain("anchor-0");
   });
 
   it("removes an anchor together with the items hanging on it", async () => {
