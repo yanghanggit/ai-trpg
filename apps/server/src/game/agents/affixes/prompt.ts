@@ -6,7 +6,7 @@ import type {
   AffixTrigger,
   WorldState,
 } from "../../kernel/types";
-import { worldFunctionPrompt } from "../../world-function";
+import { worldFunctionPrompt } from "../world-function";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 
 /** 属性渲染成 `力量 8、格挡 2`；未用到的字段不出现，全 0 写“无”。 */

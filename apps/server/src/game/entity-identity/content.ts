@@ -1,5 +1,5 @@
 import type { AffixTriggers } from "../kernel/types";
-import type { ItemDefinition, World } from "../world-definition/types";
+import type { Item, World } from "../world-definition/types";
 import { normalizeEntityName } from "./normalize";
 import type { IdentityEntry } from "./types";
 
@@ -77,7 +77,7 @@ export function collectWorldIdentityEntries(world: World): IdentityEntry[] {
 export function collectWorldItemDefinitions(world: World): { key: string; name: string }[] {
   const seen = new Set<string>();
   const entries: { key: string; name: string }[] = [];
-  const push = (item: ItemDefinition): void => {
+  const push = (item: Item): void => {
     const key = item.key.trim();
     if (seen.has(key)) {
       return;

@@ -3,7 +3,7 @@ import type { ChatMessage } from "../../../llm/types";
 import type { WorldState } from "../../kernel/types";
 import type { MemoryOwnerRef } from "../../memory/owner";
 import type { MemoryOwnerType } from "../../memory/types";
-import { worldFunctionPrompt } from "../../world-function";
+import { worldFunctionPrompt } from "../world-function";
 
 /**
  * 压缩的提示词：任务输入、记忆转写，以及压缩宪法。

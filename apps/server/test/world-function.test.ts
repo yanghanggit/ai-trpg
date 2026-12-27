@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { worldFunctionPrompt } from "../src/game/agents/world-function";
 import type { WorldState } from "../src/game/kernel/types";
-import { worldFunctionPrompt } from "../src/game/world-function";
 import { TEST_WORLD } from "./test-world";
 
-/**
- * 职能宪法可以按记忆主体细分：内容层写了 `compact.actor` 就用它，没写就回落到 `compact`。
- * 调用方不需要知道这次到底用了哪一份。
- */
+/** 内容层写了 `compact.<主体>` 就用它，没写回落到 `compact`。 */
 function worldWith(extra: Record<string, string>): WorldState {
   return {
     ...TEST_WORLD,

@@ -4,7 +4,7 @@ import type { Database } from "../../db/pool";
 import { agentMemories, agentMemoryMessages, games } from "../../db/schema";
 import type { ChatMessage } from "../../llm/types";
 import { MEMORY_KINDS, type MemoryKind } from "../memory/kinds";
-import type { Actor, Stage, World } from "../world-definition/types";
+import type { Actor, Stage } from "../world-definition/types";
 import { buildActorOpeningBriefing } from "./prompts";
 import { type MessageRow, toChatMessage, toMemoryMessageState, toRow } from "./rows";
 import type {
@@ -98,7 +98,7 @@ export async function createStageMemory(
 export async function createWorldMemory(
   executor: MemoryExecutor,
   gameId: string,
-  world: Pick<World, "name" | "campaignSetting" | "globalRules"> & { id: string },
+  world: { id: string; name: string },
   systemPrompt: string,
 ): Promise<MemoryRow> {
   return createMemory(
@@ -131,7 +131,7 @@ export async function loadAgentMemory(
   return { row, messages: rows.map(toChatMessage) };
 }
 
-/** 只读记忆行、不读消息历史；只认记忆主体与 id 的写入侧用它。 */
+/** 只读记忆行；写入侧按记忆主体与 id 取行时用它。 */
 export async function loadAgentMemoryRow(
   db: Pick<Database, "select">,
   gameId: string,
@@ -166,12 +166,7 @@ function latestContextUsageRatio(messages: readonly ChatMessage[]): number | und
   return undefined;
 }
 
-/**
- * 这条记忆所属局的当前时刻。
- *
- * 记忆写入只问「本局此刻是第几刻」，不问这是哪一层的回合：时间在局上，action order / 舞台 /
- * 世界共享同一只表。
- */
+/** 这条记忆所属局的当前时刻。 */
 async function clockOfMemory(executor: MemoryExecutor, memoryId: string): Promise<number> {
   const [row] = await executor
     .select({ clock: games.clock })
@@ -185,7 +180,7 @@ async function clockOfMemory(executor: MemoryExecutor, memoryId: string): Promis
   return row.clock;
 }
 
-/** 给一条记忆消息盖上时刻；已经带 `at` 的消息（压缩回填）保持原样。 */
+/** 给一条消息盖时刻；已带 `at` 的消息（压缩回填）保持原样。 */
 function stampTime(message: ChatMessage, at: number): ChatMessage {
   const existing = message.metadata?.at;
   if (typeof existing === "number") {
@@ -201,23 +196,12 @@ function stampTime(message: ChatMessage, at: number): ChatMessage {
   };
 }
 
-/**
- * 开场注入是否已经写过。
- *
- * 只读行上的标记，不读消息：消息会被压缩吃掉，标记不会。这是「开场只发生一次」的
- * 唯一判据，压缩之后仍为真。
- */
+/** 开场注入是否已经写过；只读 memory 行上的标记，不看消息。 */
 export function hasOpeningKind(memory: LoadedMemory, kind: MemoryKind): boolean {
   return memory.row.openingKinds.includes(kind);
 }
 
-/**
- * 抢占一次开场注入：原子地把类别写进 memory 行，抢到的那一个才写消息。
- *
- * 先读后写不能用作守卫：写入入口不止一个（回合落账、观察直写），压缩又会把旁证
- * 抹掉。`array_append` + `NOT (kind = ANY(...))` 让「只写一次」落在一条 UPDATE 上，
- * 并发与重入都只算一次。
- */
+/** 抢占一次开场注入：原子写入类别，抢到才写消息；并发与重入只计一次。 */
 export async function claimOpeningKind(
   executor: MemoryExecutor,
   memory: LoadedMemory,
@@ -242,14 +226,8 @@ export async function claimOpeningKind(
 }
 
 /**
- * 追加记忆，并盖上写下这一刻的游戏时刻。
- *
- * 时刻默认取本局现在的值。回合落账时先推进时钟再写记忆，所以这一回合的事实落在
- * 它自己的那一刻；被拒的回合没推进时钟，它的记忆仍落在上一刻。`at` 只给不随
- * 「现在」变的写入用（开局基线）。
- *
- * 序号按「当前最大值 + 1」分配，(memory_id, sequence) 上有唯一索引：并发追加会
- * 显式失败，不会静默错序；同一记忆主体的写入由回合持有 game 行锁串行化。
+ * 追加记忆并盖上写下这一刻的时刻；`at` 用于不随时间变化的写入（开局基线），省略取当前时刻。
+ * 序号按当前最大值 + 1 分配，唯一索引让并发追加显式失败。
  */
 export async function appendMemoryMessages(
   executor: MemoryExecutor,
@@ -299,11 +277,7 @@ function toMemoryState(memory: MemoryRow, rows: readonly MessageRow[]): AgentMem
   };
 }
 
-/**
- * 单个记忆主体的记忆投影。
- *
- * 与 `loadAgentMemory` 的区别是带序号与时间：它面向“给人看的日志”，不面向下一轮 prompt。
- */
+/** 单个记忆主体的完整记忆（带序号与时间），供日志查看，不用于下一轮 prompt。 */
 export async function getMemoryState(
   db: Database,
   gameId: string,

@@ -7,11 +7,7 @@ import { allocateEntitySeq } from "../persistence/entity-seq";
 import type { Executor } from "../persistence/rows";
 import type { World } from "../world-definition/types";
 
-/**
- * 建局的根：game 行、player 行、world 行与 world 记忆。
- *
- * 先有这三行，舞台与角色才有挂载点；world 的 system prompt 同时返回，供建局后导出。
- */
+/** 建局根行与 world 记忆；返回 world id 与建局时的 system prompt。 */
 export async function createGameWorld(
   tx: Executor,
   input: { gameId: string; ownerId: string; slug: string; name: string; world: World },
@@ -45,16 +41,6 @@ export async function createGameWorld(
   });
 
   const prompt = buildWorldSystemPrompt(world);
-  await createWorldMemory(
-    tx,
-    gameId,
-    {
-      id: worldId,
-      name: world.name,
-      campaignSetting: world.campaignSetting,
-      globalRules: world.globalRules,
-    },
-    prompt,
-  );
+  await createWorldMemory(tx, gameId, { id: worldId, name: world.name }, prompt);
   return { playerId, worldId, prompt };
 }

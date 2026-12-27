@@ -293,7 +293,7 @@ export type ItemDraft = {
   count: number;
 };
 
-type ItemDefinition = {
+type ExistingItemRow = {
   key: string | null;
   name: string;
   kind: ItemKind;
@@ -302,7 +302,7 @@ type ItemDefinition = {
 async function listGameItemDefinitions(
   executor: Executor,
   gameId: string,
-): Promise<ItemDefinition[]> {
+): Promise<ExistingItemRow[]> {
   const [world] = await executor
     .select({ id: worlds.id })
     .from(worlds)
@@ -349,7 +349,7 @@ async function listGameItemDefinitions(
 
 /** 新写入的 key 与名字不能占用另一个已有道具定义；同 key 同名是同一份定义，可堆叠。 */
 function assertItemDefinitionAvailable(
-  definitions: readonly ItemDefinition[],
+  definitions: readonly ExistingItemRow[],
   draft: ItemDraft,
   key: string,
 ): void {
