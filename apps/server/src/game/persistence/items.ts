@@ -9,7 +9,7 @@ import { GameError } from "../errors";
 import { normalizeAffixTriggers } from "../kernel/affixes";
 import { type ItemKind, isEquipmentKind, isStackableKind } from "../kernel/types";
 import { allocateEntitySeq } from "./entity-seq";
-import { type ItemIdentity, sameItem } from "./item-identity";
+import { type ItemKeyRef, sameItem } from "./item-identity";
 import type { DropBagItemRow, Executor, ItemRow, StageItemRow } from "./rows";
 
 /**
@@ -131,7 +131,7 @@ export async function loadStageItemBySeq(
 async function findActorItemBySameIdentity(
   executor: Executor,
   actorId: string,
-  identity: ItemIdentity,
+  identity: ItemKeyRef,
   excludeId?: string,
 ): Promise<ItemRow | undefined> {
   const rows = await executor
@@ -145,7 +145,7 @@ async function findActorItemBySameIdentity(
 async function findDropBagItemBySameIdentity(
   executor: Executor,
   actorId: string,
-  identity: ItemIdentity,
+  identity: ItemKeyRef,
   excludeId?: string,
 ): Promise<DropBagItemRow | undefined> {
   const rows = await executor

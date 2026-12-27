@@ -6,4 +6,4 @@
 | ----------------------------------------------- | --------------- |
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
-| [ItemBaseState 重构关注点](item-base-state-refactor.md) | 六个观察点，方案待定 |
+| [ItemBaseState 重构关注点](item-base-state-refactor.md) | 五项观察点，方案待定 |

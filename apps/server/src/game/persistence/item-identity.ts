@@ -4,8 +4,8 @@
  * `key` 是道具定义身份；`id`、`seq`、`count`、归属、位置与 `source` 都不参与判定。
  */
 
-/** 参与判定的字段。 */
-export type ItemIdentity = {
+/** 等价判定的输入形状。 */
+export type ItemKeyRef = {
   key: string | null;
 };
 
@@ -19,7 +19,7 @@ export function itemKey(key: string | null): string | null {
 }
 
 /** `key` 相同即同一个道具，可以合并累加 `count`。 */
-export function sameItem(a: ItemIdentity, b: ItemIdentity): boolean {
+export function sameItem(a: ItemKeyRef, b: ItemKeyRef): boolean {
   const aKey = itemKey(a.key);
   return aKey !== null && aKey === itemKey(b.key);
 }
