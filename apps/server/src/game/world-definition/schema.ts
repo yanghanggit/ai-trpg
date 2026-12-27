@@ -4,7 +4,6 @@ import { DECLARED_ACTION_KINDS } from "../actions";
 import { isValidForm } from "../agents/appearance/form";
 import { MAX_STAGE_ANCHORS } from "../agents/stage-turn/anchors";
 import { anchorTextError } from "../kernel/anchor-text";
-import { MAX_STATUS_EFFECT_APPEARANCE } from "../kernel/status-effects";
 import type { StageActionKind, WorldActionKind, WorldFunction } from "../kernel/types";
 import { FUNCTION_PROMPT_VARIANTS, WORLD_FUNCTION_TYPES } from "../kernel/types";
 import { equipmentSchema, itemSchema } from "./item-schema";
@@ -70,6 +69,9 @@ const stageAnchorSchema = z
     items: z.array(itemSchema).optional(),
   })
   .strict();
+
+/** 状态效果可见文本是一句「看见的样子」，长度按一句话收紧。 */
+const MAX_STATUS_EFFECT_APPEARANCE = 60;
 
 /**
  * 状态效果：静态属性调整、剩余时长与每回合固定数值后果，角色带开局状态。

@@ -55,9 +55,6 @@ export type StatusEffectOp = {
   amount: number;
 };
 
-/** 可见文本只是一句「看见的样子」，长度按一句话收紧，别写成段落。 */
-export const MAX_STATUS_EFFECT_APPEARANCE = 60;
-
 /** 永久效果的时长哨兵；也是内容省略 duration 时的默认值。 */
 export const PERMANENT_STATUS_EFFECT_DURATION = -1;
 
