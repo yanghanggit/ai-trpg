@@ -4,5 +4,5 @@
  */
 export const MAX_STAGE_NOTIFICATIONS_PER_TURN = 2;
 
-/** 舞台的轮数预算：通知上限 + 环境、锚点、通道、收尾各一次 + 一次纠偏。 */
+/** 舞台的轮数预算：通知上限 + 环境、锚点、通道、收尾各占一轮 + 一次纠偏。 */
 export const DEFAULT_STAGE_MAX_ROUNDS = MAX_STAGE_NOTIFICATIONS_PER_TURN + 5;

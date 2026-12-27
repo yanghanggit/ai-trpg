@@ -21,6 +21,7 @@ import { listStagesOfWorld, loadStageInWorldById } from "../../persistence/stage
 import { loadWorldByGame } from "../../persistence/worlds";
 import {
   type AnchorChange,
+  type AnchorWrite,
   computeAnchorChange,
   isAnchorWrite,
   type StoredAnchor,
@@ -171,9 +172,6 @@ export async function applyStagePlan(
         MEMORY_KINDS.actionRejected,
       );
     }
-    if (anchorWrites.length > 1) {
-      return reject("本轮最多调整 1 个锚点。", MEMORY_KINDS.actionRejected);
-    }
     for (const action of anchorWrites) {
       if (!stageActions.includes(action.kind)) {
         return reject(
@@ -182,10 +180,10 @@ export async function applyStagePlan(
         );
       }
     }
-    let anchorChange: AnchorChange | null = null;
-    let addedAnchor: StoredAnchor | undefined;
-    if (anchorWrites.length > 0 && anchorWrites[0]) {
-      const stored: StoredAnchor[] = stage.anchors.map((anchor) => ({
+    const anchorChanges = new Map<AnchorWrite, AnchorChange>();
+    const addedAnchors: StoredAnchor[] = [];
+    if (anchorWrites.length > 0) {
+      let stored: StoredAnchor[] = stage.anchors.map((anchor) => ({
         id: anchor.id,
         seq: anchor.seq,
         key: anchor.key,
@@ -201,34 +199,38 @@ export async function applyStagePlan(
       const passageAnchors = anchorWrites.some((action) => action.kind === "remove_anchor")
         ? await listIncidentPassageAnchorKeys(tx, world.id, stage.id)
         : new Set<string>();
-      try {
-        const change = computeAnchorChange(
-          stored,
-          itemsByAnchor,
-          anchorWrites[0],
-          guardStageFacing,
-          { id: randomUUID(), seq: 0 },
-        );
-        if (anchorWrites[0].kind === "add_anchor") {
-          addedAnchor = change.anchors.at(-1);
+      for (const action of anchorWrites) {
+        try {
+          const change = computeAnchorChange(stored, itemsByAnchor, action, guardStageFacing, {
+            id: randomUUID(),
+            seq: 0,
+          });
+          if (action.kind === "remove_anchor" && change.removedAnchorKey !== undefined) {
+            if (passageAnchors.has(change.removedAnchorKey)) {
+              const removed = stored.find((anchor) => anchor.key === change.removedAnchorKey);
+              return reject(
+                `锚点变更被拒绝：「${removed?.name ?? change.removedAnchorKey}」是通道的可见面，不能移除；可以改名或描述。`,
+                MEMORY_KINDS.actionRejected,
+              );
+            }
+            itemsByAnchor.delete(change.removedAnchorKey);
+          }
+          if (action.kind === "add_anchor") {
+            const added = change.anchors.at(-1);
+            if (added) addedAnchors.push(added);
+          }
+          anchorChanges.set(action, {
+            action,
+            itemsByAnchor: new Map(itemsByAnchor),
+            ...change,
+          });
+          stored = change.anchors;
+        } catch (error) {
+          if (!(error instanceof GameError)) {
+            throw error;
+          }
+          return reject(`锚点变更被拒绝：${error.message}`, MEMORY_KINDS.actionRejected);
         }
-        if (change.removedAnchorKey !== undefined && passageAnchors.has(change.removedAnchorKey)) {
-          const removed = stored.find((anchor) => anchor.key === change.removedAnchorKey);
-          return reject(
-            `锚点变更被拒绝：「${removed?.name ?? change.removedAnchorKey}」是通道的可见面，不能移除；可以改名或描述。`,
-            MEMORY_KINDS.actionRejected,
-          );
-        }
-        anchorChange = {
-          action: anchorWrites[0],
-          itemsByAnchor,
-          ...change,
-        };
-      } catch (error) {
-        if (!(error instanceof GameError)) {
-          throw error;
-        }
-        return reject(`锚点变更被拒绝：${error.message}`, MEMORY_KINDS.actionRejected);
       }
     }
 
@@ -300,8 +302,18 @@ export async function applyStagePlan(
     }
 
     // 序号等全部校验通过后才分配，避免被拒的计划消耗实体序号。
-    if (addedAnchor) {
-      addedAnchor.seq = await allocateEntitySeq(tx, gameId);
+    if (addedAnchors.length > 0) {
+      const seqById = new Map<string, number>();
+      for (const anchor of addedAnchors) {
+        const seq = await allocateEntitySeq(tx, gameId);
+        seqById.set(anchor.id, seq);
+      }
+      for (const change of anchorChanges.values()) {
+        change.anchors = change.anchors.map((anchor) => {
+          const seq = seqById.get(anchor.id);
+          return seq === undefined ? anchor : { ...anchor, seq };
+        });
+      }
     }
 
     // 校验全部通过 = 这一回合真的会落账：此后写的舞台记忆落在新的一刻；
@@ -317,7 +329,7 @@ export async function applyStagePlan(
         world,
         stage,
         stageBySeq,
-        anchorChange,
+        anchorChanges,
         effectChanges,
         effectState,
         action,

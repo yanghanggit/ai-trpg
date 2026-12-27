@@ -100,7 +100,7 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿，角色 key：${actor.
         ]
       : []),
     `读完就调用 ${finishTurn} 收尾；写动作与收尾可以放在同一次回复里，没有改动就直接收尾。`,
-    `本轮会写库的动作最多：environment 一次、锚点一次、通道一条、world 通知 ${MAX_STAGE_NOTIFICATIONS_PER_TURN} 条；状态效果不受条数限制，按本舞台设定施予。`,
+    `本轮会写库的动作最多：environment 一次、通道一条、world 通知 ${MAX_STAGE_NOTIFICATIONS_PER_TURN} 条；锚点可调整多个，总数有上限；状态效果不受条数限制，按本舞台设定施予。`,
   ];
 
   return `# 当前舞台

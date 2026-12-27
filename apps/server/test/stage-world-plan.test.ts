@@ -28,7 +28,7 @@ describe("stage plan session", () => {
     expect(empty.plan).toEqual({ actions: [] });
   });
 
-  it("各类动作的条数上限在写入时就拒绝", () => {
+  it("有上限的动作在写入时就拒绝", () => {
     const notifications = createStagePlanSession();
     for (let index = 0; index < MAX_STAGE_NOTIFICATIONS_PER_TURN; index += 1) {
       notifications.addNotification(`第 ${index} 条`);
@@ -40,12 +40,13 @@ describe("stage plan session", () => {
     const passages = createStagePlanSession();
     passages.addPassage(stageSeqOf(1));
     expect(() => passages.addPassage(stageSeqOf(2))).toThrow("本轮最多打开一条通道");
+  });
 
-    const anchors = createStagePlanSession();
-    anchors.addAnchor({ kind: "add_anchor", key: "anchor-0", name: "锚点 0" });
-    expect(() =>
-      anchors.addAnchor({ kind: "add_anchor", key: "another-anchor", name: "再来一个" }),
-    ).toThrow("本轮最多调整 1 个锚点");
+  it("锚点写入不设每轮条数上限", () => {
+    const session = createStagePlanSession();
+    session.addAnchor({ kind: "add_anchor", key: "anchor-0", name: "锚点 0" });
+    session.addAnchor({ kind: "add_anchor", key: "another-anchor", name: "再来一个" });
+    expect(session.plan?.actions).toHaveLength(2);
   });
 
   it("施予不设条数上限：同一个人也可以被施予多次", () => {

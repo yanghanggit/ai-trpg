@@ -12,7 +12,12 @@ import { appendPublicMessage } from "../../persistence/game-messages";
 import { deleteStageItemsByAnchor } from "../../persistence/items";
 import type { ActorRow, Executor, StageRow, WorldRow } from "../../persistence/rows";
 import { setStageAnchors, setStageEnvironment } from "../../persistence/stages";
-import { type AnchorChange, describeStoredAnchors, isAnchorWrite } from "./anchors";
+import {
+  type AnchorChange,
+  type AnchorWrite,
+  describeStoredAnchors,
+  isAnchorWrite,
+} from "./anchors";
 
 /**
  * 一次舞台级事件的三个落点：公共事件、舞台记忆、轨迹。
@@ -181,7 +186,7 @@ export async function applyStageAction(
     world: WorldRow;
     stage: StageRow;
     stageBySeq: ReadonlyMap<number, StageRow>;
-    anchorChange: AnchorChange | null;
+    anchorChanges: ReadonlyMap<AnchorWrite, AnchorChange>;
     effectChanges: readonly StageEffectChange[];
     effectState: StageEffectState;
     action: StageAction;
@@ -193,7 +198,7 @@ export async function applyStageAction(
     world,
     stage,
     stageBySeq,
-    anchorChange,
+    anchorChanges,
     effectChanges,
     effectState,
     action,
@@ -251,7 +256,8 @@ export async function applyStageAction(
   }
 
   if (isAnchorWrite(action)) {
-    if (!anchorChange || anchorChange.action !== action) {
+    const anchorChange = anchorChanges.get(action);
+    if (!anchorChange) {
       throw new GameError("invalid_state", "锚点变更没有通过校验");
     }
     if (anchorChange.removedAnchorKey !== undefined) {

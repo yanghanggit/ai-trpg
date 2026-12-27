@@ -397,7 +397,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     expect(memory?.messages.at(-1)?.content).toContain("没有 add_anchor 能力");
   });
 
-  it("rejects actor names in anchor text and more than one anchor write per turn", async () => {
+  it("rejects actor names in anchor text", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "锚点守卫测试局",
@@ -413,14 +413,21 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       ]),
     );
     expect(leak.ok).toBe(false);
-    let memory = (await getGameMemories(handle.db, created.game.id)).find(
+    const memory = (await getGameMemories(handle.db, created.game.id)).find(
       (item) => item.name === "灰烬门廊",
     );
     expect(memory?.messages.at(-1)?.content).toContain("不能包含角色名");
+  });
 
+  it("applies multiple anchor writes in one turn in order", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "多锚点写入测试局",
+      world: TEST_WORLD,
+    });
     const state = await getGameState(handle.db, created.game.slug);
     const gate = stageByName(state, "灰烬门廊");
-    const tooMany = await applyStagePlan(
+    const result = await applyStagePlan(
       handle.db,
       created.game.id,
       gate.id,
@@ -428,15 +435,24 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
         actions: [
           { kind: "add_anchor", key: "wall-niche", name: "壁龛" },
           { kind: "add_anchor", key: "hidden-compartment", name: "暗格" },
+          { kind: "update_anchor", targetAnchorKey: "latch", name: "门栓" },
         ],
       },
       true,
     );
-    expect(tooMany.ok).toBe(false);
-    memory = (await getGameMemories(handle.db, created.game.id)).find(
-      (item) => item.name === "灰烬门廊",
-    );
-    expect(memory?.messages.at(-1)?.content).toContain("本轮最多调整 1 个锚点");
+    expect(result.ok).toBe(true);
+    const next = await getGameState(handle.db, created.game.slug);
+    const anchors = stageByName(next, "灰烬门廊").anchors;
+    expect(anchors.map((anchor) => [anchor.key, anchor.name])).toEqual([
+      ["latch", "门栓"],
+      ["wall-niche", "壁龛"],
+      ["hidden-compartment", "暗格"],
+    ]);
+    expect(new Set(anchors.map((anchor) => anchor.id)).size).toBe(3);
+    expect(anchors.every((anchor) => anchor.seq > 0)).toBe(true);
+    expect(
+      next.messages.filter((message) => message.content.includes("锚点发生了变化")),
+    ).toHaveLength(3);
   });
 
   it("removes an anchor together with the items hanging on it", async () => {
