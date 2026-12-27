@@ -1,15 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { toStats } from "@ai-trpg/engine/stats";
 import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { actorItems, actors, dropBagItems, stageItems, stages, worlds } from "../../db/schema";
 import { normalizeEntityName } from "../entity-identity/normalize";
 import { recordItemIdentity } from "../entity-identity/registry";
 import { GameError } from "../errors";
-import { normalizeAffixTriggers } from "../kernel/affixes";
 import { type ItemKind, isEquipmentKind, isStackableKind } from "../kernel/types";
 import { allocateEntitySeq } from "./entity-seq";
 import { type ItemKeyRef, sameItem } from "./item-identity";
+import { itemColumnValues } from "./item-values";
 import type { DropBagItemRow, Executor, ItemRow, StageItemRow } from "./rows";
 
 /**
@@ -174,17 +173,7 @@ function copyItemValues(item: CopyableItem, actorId: string) {
     id: randomUUID(),
     seq: item.seq,
     actorId,
-    key: item.key,
-    name: item.name,
-    description: item.description,
-    kind: item.kind,
-    source: item.source,
-    count: item.count,
-    stats: toStats(item.stats),
-    maxTargets: item.maxTargets,
-    affixes: normalizeAffixTriggers(item.affixes),
-    actions: [...item.actions],
-    participatesInAppearance: item.participatesInAppearance,
+    ...itemColumnValues(item),
   };
 }
 
@@ -426,17 +415,14 @@ export async function writeDropBagItems(
       id: itemId,
       seq: await allocateEntitySeq(executor, gameId),
       actorId,
-      key,
-      name: draft.name,
-      description: draft.description,
-      kind: draft.kind,
-      source: draft.kind === "material" ? source : null,
-      count: draft.count,
-      stats: toStats({}),
-      maxTargets: 1,
-      affixes: {},
-      actions: [],
-      participatesInAppearance: false,
+      ...itemColumnValues({
+        key,
+        name: draft.name,
+        description: draft.description,
+        kind: draft.kind,
+        source,
+        count: draft.count,
+      }),
     });
     definitions.push({ key, name: draft.name, kind: draft.kind });
     await recordItemIdentity(executor, { gameId, key, name: draft.name, entityId: itemId });

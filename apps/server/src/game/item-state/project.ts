@@ -1,12 +1,5 @@
-import { type Stats, toStats } from "@ai-trpg/engine/stats";
-import { normalizeAffixTriggers } from "../kernel/affixes";
-import type {
-  AffixTriggers,
-  CarriedActionKind,
-  ItemKind,
-  ItemState,
-  WearableItemState,
-} from "../kernel/types";
+import type { ItemKind, ItemState, WearableItemState } from "../kernel/types";
+import { type ItemValueInput, itemColumnValues } from "../persistence/item-values";
 
 /**
  * 道具状态的投影：数据库那行 → `ItemState`，以及「它能不能穿 / 参不参与外观」。
@@ -14,33 +7,19 @@ import type {
  * 这里只做形状与归一（缺省字段、旧值兜底），不判断身份与归属。穿戴在 `slots.ts`。
  */
 
-export function toItemState(row: {
-  id: string;
-  seq: number;
-  key?: string | null;
-  name: string;
-  description: string;
-  kind: ItemKind;
-  source?: string | null;
-  count: number;
-  stats: Stats;
-  affixes?: AffixTriggers;
-  actions?: readonly CarriedActionKind[];
-  maxTargets?: number;
-  participatesInAppearance?: boolean | null;
-}): ItemState {
+export function toItemState(row: ItemValueInput & { id: string; seq: number }): ItemState {
+  const fields = itemColumnValues(row);
   const base = {
     id: row.id,
     seq: row.seq,
     key: row.key ?? row.name,
-    name: row.name,
-    description: row.description,
-    count: row.count,
-    affixes: normalizeAffixTriggers(row.affixes),
-    actions: row.actions ?? [],
-    stats: toStats(row.stats),
-    // 旧数据没有这一列时按 1 归一：单体挥击是默认形态。
-    maxTargets: row.maxTargets ?? 1,
+    name: fields.name,
+    description: fields.description,
+    count: fields.count,
+    affixes: fields.affixes,
+    actions: fields.actions,
+    stats: fields.stats,
+    maxTargets: fields.maxTargets,
   };
   switch (row.kind) {
     case "weapon":
@@ -48,18 +27,17 @@ export function toItemState(row: {
     case "armor":
       return { ...base, kind: "armor" };
     case "accessory":
-      // 旧行缺列按不被动感知归一。
       return {
         ...base,
         kind: "accessory",
-        participatesInAppearance: row.participatesInAppearance ?? false,
+        participatesInAppearance: fields.participatesInAppearance,
       };
     case "consumable":
       return { ...base, kind: "consumable" };
     case "valuable":
       return { ...base, kind: "valuable" };
     case "material":
-      return { ...base, kind: "material", source: row.source ?? null };
+      return { ...base, kind: "material", source: fields.source };
     default: {
       const exhaustive: never = row.kind;
       throw new Error(`未知道具类型: ${String(exhaustive)}`);

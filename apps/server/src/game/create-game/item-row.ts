@@ -1,28 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { toStats } from "@ai-trpg/engine/stats";
-import { normalizeAffixTriggers } from "../kernel/affixes";
+import { itemColumnValues } from "../persistence/item-values";
 import type { ItemDefinition } from "../world-definition/types";
 
-/**
- * 内容定义 → 道具行的公共列。
- *
- * 三张道具表字段相同，只差归属列，所以只有这一份取值逻辑：
- * 各写一份的话，新增道具字段时总会漏掉一边。
- */
+/** 内容定义 → 道具行；分配新 id 与序号，其余列由公共归一给出。 */
 export function itemValues(item: ItemDefinition, seq: number) {
   return {
     id: randomUUID(),
     seq,
-    key: item.key,
-    name: item.name,
-    description: item.description,
-    kind: item.kind,
-    source: item.source ?? null,
-    count: item.count ?? 1,
-    stats: toStats(item.stats),
-    maxTargets: item.maxTargets ?? 1,
-    affixes: normalizeAffixTriggers(item.affixes),
-    actions: [...(item.actions ?? [])],
-    participatesInAppearance: item.participatesInAppearance ?? false,
+    ...itemColumnValues(item),
   };
 }

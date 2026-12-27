@@ -35,7 +35,6 @@ import { type JsonValue, listSnapshots, loadSnapshot, type Snapshot } from "../d
 import { resolveSlug } from "../game/create-game/slug";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
-import { normalizeAffixTriggers } from "../game/kernel/affixes";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { StatusEffect } from "../game/kernel/status-effects";
 import type {
@@ -46,7 +45,6 @@ import type {
   EquipmentSlots,
   FunctionPrompts,
   GameStatus,
-  ItemKind,
   StageActionKind,
   StageOpeningBriefingEntry,
   WorldActionKind,
@@ -56,6 +54,7 @@ import { bindActorControl } from "../game/persistence/actor-controls";
 import { recordAppearance } from "../game/persistence/appearances";
 import { recordConditions } from "../game/persistence/conditions";
 import { abandonGameRow, bumpGameVersion } from "../game/persistence/games";
+import { itemColumnValues } from "../game/persistence/item-values";
 import { upsertSignatureName } from "../game/persistence/signature-names";
 import { insertSignature } from "../game/persistence/signatures";
 import { JobStore } from "../jobs/store";
@@ -530,11 +529,13 @@ export async function restoreSnapshotOp(
         }
 
         for (const item of actor.items) {
-          await tx.insert(actorItems).values({ ...itemValues(item), id: remap(item.id), actorId });
+          await tx
+            .insert(actorItems)
+            .values({ ...snapshotItemValues(item), id: remap(item.id), actorId });
         }
         for (const item of actor.dropBagItems) {
           await tx.insert(dropBagItems).values({
-            ...itemValues(item),
+            ...snapshotItemValues(item),
             id: remap(item.id),
             actorId,
           });
@@ -546,7 +547,7 @@ export async function restoreSnapshotOp(
       for (const anchor of stage.anchors) {
         for (const item of anchor.items) {
           await tx.insert(stageItems).values({
-            ...itemValues(item),
+            ...snapshotItemValues(item),
             id: remap(item.id),
             stageId: remap(stage.id),
             anchorKey: anchor.key,
@@ -855,24 +856,15 @@ function allActors(state: SnapshotState): z.infer<typeof actorSchema>[] {
   return state.world.stages.flatMap((stage) => stage.actors);
 }
 
-/** 道具行的公共列；三张道具表只差归属列。 */
-function itemValues(item: SnapshotItem) {
+/** 快照道具 → 公共列；词缀与动作按行类型搬回。 */
+function snapshotItemValues(item: SnapshotItem) {
   return {
     seq: item.seq,
-    key: item.key,
-    name: item.name,
-    description: item.description,
-    kind: item.kind as ItemKind,
-    // 只有材料会写来源；其余大类保持 null。
-    source: item.kind === "material" ? (item.source ?? null) : null,
-    count: item.count,
-    stats: toStats(item.stats),
-    maxTargets: item.maxTargets,
-    affixes: normalizeAffixTriggers(item.affixes as unknown as AffixTriggers),
-    actions: item.actions as unknown as CarriedActionKind[],
-    // 只有饰品会写；旧快照其余大类也可能带此列，统一落 false。
-    participatesInAppearance:
-      item.kind === "accessory" ? (item.participatesInAppearance ?? false) : false,
+    ...itemColumnValues({
+      ...item,
+      affixes: item.affixes as unknown as AffixTriggers,
+      actions: item.actions as unknown as CarriedActionKind[],
+    }),
   };
 }
 
