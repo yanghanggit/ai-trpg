@@ -11,7 +11,6 @@ import {
   getGameMemories,
   getGameState,
   listGameMessages,
-  MAX_WORLD_NOTIFICATIONS_PER_TURN,
   runStageTurn,
   runWorldTurn,
 } from "../src/game";
@@ -23,6 +22,7 @@ import {
   describeStageForWorld,
 } from "../src/game/agents/world-turn/tools";
 import { stageSeqOf } from "../src/game/kernel/addressing";
+import { MEMORY_KINDS } from "../src/game/memory";
 import { declareDeaths } from "../src/game-ops";
 import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
 import { declaredNames } from "./death-report";
@@ -86,9 +86,9 @@ class ScriptedRoundsService implements ChatCompletionService {
 }
 
 describe("turn round budgets", () => {
-  it("按任务提示正常规划时，探查、全部通知与提交能装进一轮", () => {
-    // world：look_stage + 全部通知 + finish_world_turn
-    expect(DEFAULT_WORLD_MAX_ROUNDS).toBeGreaterThanOrEqual(MAX_WORLD_NOTIFICATIONS_PER_TURN + 2);
+  it("按任务提示正常规划时，定位、通知与收尾能装进预算", () => {
+    // world：定位、通知、收尾各一轮 + 一次纠偏
+    expect(DEFAULT_WORLD_MAX_ROUNDS).toBe(4);
     // stage：通知、环境、锚点、通道、收尾各一轮 + 一次纠偏
     expect(DEFAULT_STAGE_MAX_ROUNDS).toBe(6);
   });
@@ -276,6 +276,40 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     expect(gate?.messages.some((message) => message.content.includes("守烬人把门打开了。"))).toBe(
       true,
     );
+  });
+
+  it("同一舞台同轮只落最后一条下发", async () => {
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "世界重复下发测试局",
+      world: TEST_WORLD,
+    });
+
+    const before = await getGameState(handle.db, created.game.slug);
+    const gateSeq = stageSeqIn(before, "灰烬门廊");
+    const result = await runWorldTurn(
+      handle.db,
+      created.game.slug,
+      new ScriptedService([
+        call("notify_stage", { stageSeq: gateSeq, content: "第一条裁决。" }),
+        call("notify_stage", { stageSeq: gateSeq, content: "第二条裁决。" }),
+        call("finish_world_turn", {}),
+      ]),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.plan).toEqual({
+      actions: [{ kind: "notify_stage", stageSeq: gateSeq, content: "第二条裁决。" }],
+    });
+    const memories = await getGameMemories(handle.db, created.game.id);
+    const gate = memories.find((memory) => memory.name === "灰烬门廊");
+    const directives =
+      gate?.messages.filter(
+        (message) =>
+          (message.metadata as { kind?: string } | undefined)?.kind === MEMORY_KINDS.worldDirective,
+      ) ?? [];
+    expect(directives).toHaveLength(1);
+    expect(directives[0]?.content).toContain("第二条裁决。");
   });
 
   it("角色死亡只宣布，不改变生命周期", async () => {

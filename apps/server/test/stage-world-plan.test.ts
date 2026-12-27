@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createStagePlanSession } from "../src/game/agents/stage-turn";
 import { createWorldPlanSession } from "../src/game/agents/world-turn";
-import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "../src/game/agents/world-turn/limits";
 import { stageSeqOf } from "../src/game/kernel/addressing";
 
 describe("stage plan session", () => {
@@ -72,15 +71,20 @@ describe("stage plan session", () => {
 });
 
 describe("world plan session", () => {
-  it("条数上限在写入时拒绝，提交后不能再写", () => {
+  it("同一舞台的通知后一次覆盖前一次，不同舞台各自保留", () => {
     const session = createWorldPlanSession();
-    for (let index = 0; index < MAX_WORLD_NOTIFICATIONS_PER_TURN; index += 1) {
-      session.add({ kind: "notify_stage", stageSeq: stageSeqOf(1), content: `第 ${index} 条` });
-    }
-    expect(() =>
-      session.add({ kind: "notify_stage", stageSeq: stageSeqOf(1), content: "再来一条" }),
-    ).toThrow(`本轮最多 ${MAX_WORLD_NOTIFICATIONS_PER_TURN} 条世界通知`);
+    session.add({ kind: "notify_stage", stageSeq: stageSeqOf(1), content: "第一版" });
+    session.add({ kind: "notify_stage", stageSeq: stageSeqOf(2), content: "给二号台" });
+    session.add({ kind: "notify_stage", stageSeq: stageSeqOf(1), content: "第二版" });
+    expect(session.plan).toEqual({
+      actions: [
+        { kind: "notify_stage", stageSeq: stageSeqOf(1), content: "第二版" },
+        { kind: "notify_stage", stageSeq: stageSeqOf(2), content: "给二号台" },
+      ],
+    });
+  });
 
+  it("提交后不能再写", () => {
     const done = createWorldPlanSession();
     done.finish();
     expect(() =>

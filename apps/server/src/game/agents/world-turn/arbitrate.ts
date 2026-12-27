@@ -9,7 +9,6 @@ import { appendStageDirective } from "../../memory/world-channel";
 import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { listStagesOfWorld } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
-import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "./limits";
 import { WORLD_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -71,9 +70,6 @@ export async function applyWorldPlan(
       await advanceGameClock(tx, gameId);
       await recordWorldTurn(tx, gameId, world.name);
       return true;
-    }
-    if (actions.length > MAX_WORLD_NOTIFICATIONS_PER_TURN) {
-      return reject(`本轮最多 ${MAX_WORLD_NOTIFICATIONS_PER_TURN} 条世界通知。`);
     }
     if (!worldActions.includes("notify_stage")) {
       return reject(`world 没有 ${WORLD_TOOL_NAMES.notifyStage} 能力。`);

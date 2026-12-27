@@ -1,11 +1,11 @@
 import { GameError } from "../../errors";
 import type { WorldAction, WorldPlan } from "../../kernel/types";
-import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "./limits";
 
 /**
  * world 本轮计划的本子：写进去就刷新快照。
  *
  * 与 stage 同一条约定：模型忘记收尾或轮次用尽时，已暂存的动作照样落账。
+ * 同一舞台本轮只留一条通知，后一次覆盖前一次；不同舞台各自保留。
  * 与 actor 不同的是，空计划是合法的 no-op——「这一轮没有世界级变更」是常见结论。
  */
 export type WorldPlanSession = {
@@ -29,13 +29,12 @@ export function createWorldPlanSession(): WorldPlanSession {
       if (confirmed) {
         throw new GameError("invalid_action", "计划已收尾");
       }
-      if (actions.length >= MAX_WORLD_NOTIFICATIONS_PER_TURN) {
-        throw new GameError(
-          "invalid_action",
-          `本轮最多 ${MAX_WORLD_NOTIFICATIONS_PER_TURN} 条世界通知`,
-        );
+      const index = actions.findIndex((item) => item.stageSeq === action.stageSeq);
+      if (index >= 0) {
+        actions[index] = action;
+      } else {
+        actions.push(action);
       }
-      actions.push(action);
       snapshot();
     },
     finish: () => {

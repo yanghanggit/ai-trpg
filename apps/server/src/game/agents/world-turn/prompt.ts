@@ -1,7 +1,7 @@
+import { DEFAULT_WORLD_MAX_ROUNDS } from "../../default-rounds";
 import { renderTurnClock } from "../../kernel/clock";
 import type { GameStateSlice } from "../../kernel/types";
 import { isAlive } from "../../lookup";
-import { DEFAULT_WORLD_MAX_ROUNDS, MAX_WORLD_NOTIFICATIONS_PER_TURN } from "./limits";
 import { WORLD_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -36,10 +36,10 @@ ${stage.environment}
     })
     .join("\n\n");
   const taskLines = [
-    `1. 读：需要核对细节时用 ${lookStage} 按舞台序号查任意舞台，可多次调用，不占通知额度。`,
+    `1. 读：需要核对细节时用 ${lookStage} 按舞台序号查任意舞台，可多次调用。`,
     ...(canNotify
       ? [
-          `2. 裁决：要让某个舞台知道变化，就用 ${notifyStage} 按舞台序号写入它的 memory，写清发生了什么、要它裁决什么；没有世界级事实就直接收尾，不要为走完流程编造通知。`,
+          `2. 裁决：要让某个舞台知道变化，就用 ${notifyStage} 按舞台序号写入它的 memory，写清发生了什么、要它裁决什么；没有世界级事实就直接收尾，不要为走完流程编造通知。每个舞台本轮只落一份裁决：多件事合写，同一舞台多次下发以后一次为准。`,
         ]
       : ["2. 裁决：本世界不能向舞台下发通知，本轮只判断有没有世界级事实。"]),
     `3. 收尾：${finishTurn} 与写动作在同一回复里调用。不调用则推理跑到轮数上限，落账最后一次写入。`,
@@ -60,7 +60,7 @@ ${stageLines}
 
 舞台通知已经在 world memory 里：这一轮读记忆，裁决世界级事实与跨舞台后果。
 
-约束：最多 ${MAX_WORLD_NOTIFICATIONS_PER_TURN} 条通知、${maxRounds} 轮推理。
+约束：每个舞台本轮一份通知、${maxRounds} 轮推理。
 
 ${taskLines.join("\n")}`;
 }
