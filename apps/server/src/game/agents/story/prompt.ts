@@ -1,5 +1,5 @@
 import type { GameState, WorldState } from "../../kernel/types";
-import type { AgentMemoryState } from "../../memory";
+import type { AgentMemoryState } from "../../memory/types";
 import { worldFunctionPrompt } from "../../world-function";
 import { STORY_TOOL_NAMES } from "./tool-names";
 

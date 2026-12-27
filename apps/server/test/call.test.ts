@@ -3,16 +3,14 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  type ActorPlan,
-  createGame,
-  getGameMemories,
-  getGameState,
-  settleActorPlan,
-  takeActorControl,
-} from "../src/game";
-import { signatureSeqOf } from "../src/game/kernel/addressing";
-import type { World } from "../src/game/world-definition";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
+import type { ActorPlan } from "../src/game/kernel/types";
+import { getGameMemories } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
+import { settleActorPlan } from "../src/game/settle-plan";
+import type { World } from "../src/game/world-definition/types";
 import { DEVELOPER_USER } from "../src/identity";
 import { playerTurn } from "./player-turn";
 import { allowAllDialogue } from "./test-dialogue-judge";

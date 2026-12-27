@@ -4,15 +4,12 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  appendMemoryMessages,
-  compactAllMemories,
-  compactMemory,
-  createGame,
-  getGameMemories,
-} from "../src/game";
+import { compactAllMemories, compactMemory } from "../src/game/agents/compact";
+import { createGame } from "../src/game/create-game";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
-import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { appendMemoryMessages, getGameMemories } from "../src/game/memory/store";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult } from "../src/llm/types";
 import { memoryBody } from "./memory-content";
 import { TEST_WORLD } from "./test-world";
 

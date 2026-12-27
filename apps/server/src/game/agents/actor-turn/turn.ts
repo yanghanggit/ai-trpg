@@ -1,38 +1,31 @@
 import { randomUUID } from "node:crypto";
+import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
 import type { Database } from "../../../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
-import {
-  countCollection,
-  DEFAULT_RAG_TOP_K,
-  type EmbeddingProvider,
-  personalCollection,
-  type RagSearchResult,
-  searchDocuments,
-  sharedEmbeddingProvider,
-  worldCollection,
-} from "../../../rag";
+import { DEFAULT_RAG_TOP_K } from "../../../rag/constants";
+import { sharedEmbeddingProvider } from "../../../rag/embeddings";
+import { personalCollection, worldCollection } from "../../../rag/knowledge";
+import { countCollection, searchDocuments } from "../../../rag/store";
+import type { RagSearchResult } from "../../../rag/types";
 import { ACTOR_ACTIONS } from "../../actions/registry";
-import { findActorByName } from "../../actor-state";
+import { findActorByName } from "../../actor-state/locate";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
-import { signatureSeqOf } from "../../kernel/addressing";
+import { signatureSeqOf } from "../../kernel/addressing/refs";
 import type { ActorPlan, ActorTurnResult, TurnStepReporter } from "../../kernel/types";
 import { isAlive } from "../../lookup";
-import { type KnowledgeRecall, loadAgentMemory } from "../../memory";
+import type { KnowledgeRecall } from "../../memory/knowledge-recall";
+import { loadAgentMemory } from "../../memory/store";
 import { isPlayerControlled } from "../../persistence/actor-controls";
-import {
-  describeRoute,
-  describeRouteFailure,
-  type RouteWorld,
-  resolveRouteQuestion,
-  routeWorldFromState,
-} from "../../route";
+import { resolveRouteQuestion, routeWorldFromState } from "../../route/build";
+import { describeRoute, describeRouteFailure } from "../../route/describe";
+import type { RouteWorld } from "../../route/types";
 import { settleActorPlan } from "../../settle-plan";
 import { DEFAULT_ACTOR_MAX_ROUNDS } from "../loop-defaults";
 import { roundProgress } from "../step-progress";
-import { runTurnLoop } from "../turn-loop";
+import { runTurnLoop } from "../turn-loop/turn";
 import { actorTurnContext } from "./context";
 import { describeNameCollision } from "./identity";
 import { createPlanSession, describePlanProgress } from "./plan-session";

@@ -1,4 +1,4 @@
-import { itemSeqOf } from "../kernel/addressing";
+import { itemSeqOf } from "../kernel/addressing/refs";
 import type { ItemChoice } from "../kernel/types";
 
 /** 把状态或行里的道具投影成工具候选项：稳定序号配展示名。 */

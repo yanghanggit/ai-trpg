@@ -1,4 +1,4 @@
-import type { World } from "../src/game/world-definition";
+import type { World } from "../src/game/world-definition/types";
 import { GLOBAL_RULES } from "./global-rules";
 
 /**

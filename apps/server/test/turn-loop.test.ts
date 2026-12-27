@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runTurnLoop } from "../src/game/agents/turn-loop";
+import { runTurnLoop } from "../src/game/agents/turn-loop/turn";
 import type { AgentLoopInput } from "../src/llm/agent-loop";
 import { ChatError } from "../src/llm/errors";
 import type { ChatCompletionService } from "../src/llm/protocol";

@@ -1,7 +1,7 @@
 import type { ToolDefinition } from "../../../llm/types";
-import { normalizeEntityName } from "../../entity-identity";
+import { normalizeEntityName } from "../../entity-identity/normalize";
 import { GameError } from "../../errors";
-import { assertWorldFaceText } from "../../kernel/addressing";
+import { assertWorldFaceText } from "../../kernel/addressing/guard";
 import { definitionKeyError } from "../../kernel/definition-key";
 import type { ItemDraft } from "../../persistence/items";
 

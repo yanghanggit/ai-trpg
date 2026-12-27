@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { definePlugin } from "../../plugins";
+import { definePlugin } from "../../plugins/registry";
 import { addStats, finalsOf, type Stats, sourcesOf } from "../../stats";
 
 export type SourcePool = Readonly<{

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildAffixPrompt } from "../src/game/agents/affixes";
-import { buildCompactionInput } from "../src/game/agents/compact";
-import { buildConditionInput } from "../src/game/agents/corpse";
-import { buildDropInput } from "../src/game/agents/drop";
-import { buildStoryInput } from "../src/game/agents/story";
+import { buildAffixPrompt } from "../src/game/agents/affixes/prompt";
+import { buildCompactionInput } from "../src/game/agents/compact/prompt";
+import { buildConditionInput } from "../src/game/agents/corpse/condition";
+import { buildDropInput } from "../src/game/agents/drop/input";
+import { buildStoryInput } from "../src/game/agents/story/prompt";
 import {
   type ActorState,
   type GameState,
@@ -14,7 +14,7 @@ import {
   buildActorSystemPrompt,
   buildStageSystemPrompt,
   buildWorldSystemPrompt,
-} from "../src/game/memory";
+} from "../src/game/memory/prompts";
 import { TEST_WORLD } from "./test-world";
 
 /**

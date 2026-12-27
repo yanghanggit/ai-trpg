@@ -1,6 +1,6 @@
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import type { StatusEffect } from "../../kernel/status-effects";
-import type { StatusEffectTick } from "../../status-effects";
+import type { StatusEffectTick } from "../../status-effects/tick";
 import { EFFECT_SETTLEMENT_TOOL_NAMES } from "./tool-names";
 
 /** 宿主的内部读数：判断轻重用。 */

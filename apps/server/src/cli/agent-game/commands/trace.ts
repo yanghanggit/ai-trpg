@@ -15,7 +15,7 @@ import {
   tailEventsOp,
   traceSchemaOp,
   traceStatsOp,
-} from "../../../game-ops";
+} from "../../../game-ops/trace";
 import { optionalOption, positiveIntArg, requiredOption } from "../../args";
 import { describeFailure } from "../../errors";
 import { emit } from "../../io";

@@ -1,4 +1,5 @@
-import { ACTION_TOOL_NAMES, isDialogueKind } from "../../actions";
+import { isDialogueKind } from "../../actions";
+import { ACTION_TOOL_NAMES } from "../../actions/tool-names";
 import type { ActorTurnContext } from "./context";
 import { ACTOR_TOOL_NAMES } from "./tool-names";
 

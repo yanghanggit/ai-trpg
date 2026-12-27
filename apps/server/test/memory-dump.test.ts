@@ -14,14 +14,12 @@ import {
   memoryDumpFileName,
   renderMemoryMarkdown,
 } from "../src/debug/memory-dump";
-import {
-  createGame,
-  getGameState,
-  getMemoryState,
-  resolveMemoryOwner,
-  takeActorControl,
-} from "../src/game";
-import type { AgentMemoryState } from "../src/game/memory";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { resolveMemoryOwner } from "../src/game/memory/owner";
+import { getMemoryState } from "../src/game/memory/store";
+import type { AgentMemoryState } from "../src/game/memory/types";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 

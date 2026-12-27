@@ -1,18 +1,17 @@
 import type { TraceContext } from "../../debug/trace";
-import type { AddressLookup } from "../kernel/addressing";
-import {
-  type Audience,
-  type CommunicationObservation,
-  type DamageObservation,
-  type InspectObservation,
-  type ItemObservation,
-  type ObservationView,
-  renderCommunication,
-  renderDamage,
-  renderInspect,
-  renderItemEvent,
-  type StageRef,
-} from "../kernel/observation-text";
+import type { AddressLookup } from "../kernel/addressing/projection";
+import { renderCommunication } from "../kernel/observation-text/communication";
+import { renderDamage } from "../kernel/observation-text/damage";
+import { renderInspect, renderItemEvent } from "../kernel/observation-text/items";
+import type {
+  Audience,
+  CommunicationObservation,
+  DamageObservation,
+  InspectObservation,
+  ItemObservation,
+  ObservationView,
+  StageRef,
+} from "../kernel/observation-text/types";
 import type { Executor } from "../persistence/rows";
 import { STAGE_WIDE, writeObservations } from "./write";
 

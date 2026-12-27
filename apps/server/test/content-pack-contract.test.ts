@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { CONTENT_PACKS } from "../seeds";
 import type { ContentPack } from "../src/content-pack";
 import { DECLARED_ACTION_KINDS, SLOT_ACTION_KINDS } from "../src/game/actions";
-import { auditEntityIdentities, collectWorldIdentityEntries } from "../src/game/entity-identity";
+import { auditEntityIdentities } from "../src/game/entity-identity/collisions";
+import { collectWorldIdentityEntries } from "../src/game/entity-identity/content";
 import { parseWorldContent } from "../src/game/world-definition";
-import { knowledgeFacts } from "../src/rag";
+import { knowledgeFacts } from "../src/rag/facts";
 
 /**
  * 内容包契约：与具体剧本无关的结构约束，对仓库里每一个剧本都跑一遍。

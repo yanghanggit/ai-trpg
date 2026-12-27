@@ -1,4 +1,4 @@
-import type { MemoryOwnerType } from "../../memory";
+import type { MemoryOwnerType } from "../../memory/types";
 
 /**
  * 手动 compact 的输入与结果形状。

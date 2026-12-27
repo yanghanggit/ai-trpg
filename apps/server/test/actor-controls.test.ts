@@ -11,13 +11,10 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actorControls, games } from "../src/db/schema";
-import {
-  createGame,
-  getGameMeta,
-  getGameState,
-  isPlayerControlled,
-  takeActorControl,
-} from "../src/game";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { isPlayerControlled, takeActorControl } from "../src/game/persistence/actor-controls";
+import { getGameMeta } from "../src/game/persistence/games";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 

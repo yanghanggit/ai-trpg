@@ -1,4 +1,4 @@
-import { ApiError } from "@ai-trpg/api-client";
+import { ApiError } from "@ai-trpg/api-client/errors";
 
 /** 把传输错误 / 服务端结构化错误统一成一句可展示的中文。 */
 export function describeApiError(error: unknown): string {

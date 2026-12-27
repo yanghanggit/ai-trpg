@@ -1,5 +1,3 @@
-export type { EmbeddingProvider } from "@ai-trpg/embedding";
-
 /** 知识库条目的附加信息；只放可 JSON 序列化的值。 */
 export type RagMetadataValue = string | number | boolean | null | readonly string[];
 

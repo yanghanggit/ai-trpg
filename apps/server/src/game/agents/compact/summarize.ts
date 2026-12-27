@@ -1,7 +1,10 @@
-import { ChatCompletionRequest, type ChatCompletionService, type ChatMessage } from "../../../llm";
+import type { ChatCompletionService } from "../../../llm/protocol";
+import { ChatCompletionRequest, type ChatMessage } from "../../../llm/types";
 import { GameError } from "../../errors";
 import type { WorldState } from "../../kernel/types";
-import { isKnowledgeRecallKind, isSpeechExampleKind, type MemoryOwnerRef } from "../../memory";
+import { isKnowledgeRecallKind } from "../../memory/knowledge-recall";
+import type { MemoryOwnerRef } from "../../memory/owner";
+import { isSpeechExampleKind } from "../../memory/speech-examples";
 import { buildCompactionInput, buildCompactSystemPrompt, renderTranscript } from "./prompt";
 
 /**

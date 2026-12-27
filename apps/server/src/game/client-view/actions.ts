@@ -1,5 +1,5 @@
 import { ACTION_NAMES, ACTION_SUMMARIES } from "../actions";
-import { stageOfActor } from "../actor-state";
+import { stageOfActor } from "../actor-state/locate";
 import { actorTurnContext } from "../agents/actor-turn/context";
 import {
   type ActionGrant,
@@ -7,8 +7,9 @@ import {
   carriedActions,
   type HeldActionGrant,
   heldActions,
-} from "../item-state";
-import { nameOf, signatureSeqOf } from "../kernel/addressing";
+} from "../item-state/slots";
+import { nameOf } from "../kernel/addressing/projection";
+import { signatureSeqOf } from "../kernel/addressing/refs";
 import {
   type ActionKind,
   type ActorState,

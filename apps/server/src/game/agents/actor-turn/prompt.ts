@@ -3,14 +3,14 @@ import {
   ACTION_CLASS_LABELS,
   ACTION_SEGMENT_CLASSES,
   ACTION_SUMMARIES,
-  ACTION_TOOL_NAMES,
   CONCEALMENT_BOUNDARY_SENTENCE,
   isDialogueKind,
 } from "../../actions";
+import { ACTION_TOOL_NAMES } from "../../actions/tool-names";
 import { TURN_LIMITS } from "../../actions/turn-limits";
-import { visitedTeleportTargetsFor } from "../../actor-state";
+import { visitedTeleportTargetsFor } from "../../actor-state/visit";
 import { describeEquipmentBrief } from "../../item-state/describe";
-import { refOf } from "../../kernel/addressing";
+import { refOf } from "../../kernel/addressing/projection";
 import { renderTurnClock } from "../../kernel/clock";
 import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import type { ActionKind, CommunicationKind } from "../../kernel/types";

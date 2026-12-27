@@ -9,21 +9,20 @@ import { z } from "zod";
 import type { Database } from "../../db/pool";
 import {
   findAnnouncedCorpseTask,
-  getGameMeta,
   listCorpseTasks,
   markCorpseTaskFinished,
-} from "../../game";
+} from "../../game/persistence/corpse-tasks";
+import { getGameMeta } from "../../game/persistence/games";
+import { JobCanceledError, JobSerializationConflictError } from "../../jobs/errors";
+import { toJsonValue } from "../../jobs/json";
+import { defineJob } from "../../jobs/registry";
+import { JobStore } from "../../jobs/store";
 import {
   ACTIVE_JOB_STATUSES,
-  defineJob,
-  JobCanceledError,
   type JobContext,
   type JobDefinition,
-  JobSerializationConflictError,
   type JobSnapshot,
-  JobStore,
-  toJsonValue,
-} from "../../jobs";
+} from "../../jobs/types";
 import type { Logger } from "../../logging";
 import { cancelWindow } from "../cancel";
 import type { TurnServices } from "../services";

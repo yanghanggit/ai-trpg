@@ -5,26 +5,21 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors, corpseTasks, jobs } from "../src/db/schema";
-import type { StatusEffectTick } from "../src/game";
-import {
-  appearanceNeedsUpdate,
-  createGame,
-  getGameMemories,
-  getGameState,
-  listGameMessages,
-  takeActorControl,
-  tickActorStatusEffects,
-} from "../src/game";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
 import type { StatusEffectInput } from "../src/game/kernel/status-effects";
-import {
-  CORPSE_JOB,
-  createActionOrderOp,
-  passTurn,
-  submitIdentityCognition,
-  submitPlayerAction,
-} from "../src/game-ops";
+import { getGameMemories } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
+import { listGameMessages } from "../src/game/persistence/game-messages";
+import type { StatusEffectTick } from "../src/game/status-effects/tick";
+import { appearanceNeedsUpdate, tickActorStatusEffects } from "../src/game/status-effects/tick";
+import { createActionOrderOp } from "../src/game-ops/action-order";
+import { submitIdentityCognition } from "../src/game-ops/cognition";
+import { CORPSE_JOB } from "../src/game-ops/deaths/jobs";
+import { passTurn, submitPlayerAction } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
-import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult } from "../src/llm/types";
 import { silentService } from "./silent-service";
 import { TEST_WORLD } from "./test-world";
 

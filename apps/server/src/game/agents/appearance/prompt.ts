@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
-import { equippedItems, participatesInAppearance } from "../../item-state";
-import { assertWorldFaceText } from "../../kernel/addressing";
+import { participatesInAppearance } from "../../item-state/project";
+import { equippedItems } from "../../item-state/slots";
+import { assertWorldFaceText } from "../../kernel/addressing/guard";
 import { effectAppearsInAppearance } from "../../kernel/status-effects";
 import {
   type ActorState,

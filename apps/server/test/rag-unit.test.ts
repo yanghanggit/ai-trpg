@@ -1,5 +1,5 @@
+import { EMBEDDING_DIMENSIONS } from "@ai-trpg/embedding/constants";
 import { describe, expect, it } from "vitest";
-import { EMBEDDING_DIMENSIONS } from "../src/rag/constants";
 import { DeterministicEmbeddingProvider, sharedEmbeddingProvider } from "../src/rag/embeddings";
 import { personalCollection, speechCollection, worldCollection } from "../src/rag/knowledge";
 import { extractLexicalTerms } from "../src/rag/lexical";

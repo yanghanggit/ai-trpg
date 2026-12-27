@@ -11,22 +11,16 @@
  */
 
 import { parseArgs } from "node:util";
+import { HttpEmbeddingProvider } from "@ai-trpg/embedding/http-provider";
+import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
 import { CONTENT_PACKS, getContentPack } from "../seeds";
 import { RAG_EVAL_SETS } from "../seeds/eval";
 import type { ContentPack } from "../src/content-pack";
 import { openDatabase } from "../src/db/connect";
 import type { Database } from "../src/db/pool";
-import {
-  canReadKnowledge,
-  countCollection,
-  type EmbeddingProvider,
-  HttpEmbeddingProvider,
-  indexKnowledgeBase,
-  knowledgeFacts,
-  personalCollection,
-  searchDocuments,
-  worldCollection,
-} from "../src/rag";
+import { canReadKnowledge, knowledgeFacts } from "../src/rag/facts";
+import { indexKnowledgeBase, personalCollection, worldCollection } from "../src/rag/knowledge";
+import { countCollection, searchDocuments } from "../src/rag/store";
 import type {
   KnowledgeFact,
   RagEvalCaseSet,

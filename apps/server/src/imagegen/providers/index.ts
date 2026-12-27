@@ -6,13 +6,6 @@
  * 服务层负责「模型 → provider」路由。
  */
 
-export {
-  API_TOKEN_ENV,
-  createReplicateProvider as createImageProvider,
-  PROVIDER_ID as IMAGE_PROVIDER_ID,
-  ReplicateProvider as HostedImageProvider,
-} from "./replicate";
-
 import type { ImageProvider } from "../types";
 import { createArkProvider } from "./ark";
 import { createReplicateProvider } from "./replicate";

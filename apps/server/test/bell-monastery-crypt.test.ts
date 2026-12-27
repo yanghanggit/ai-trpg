@@ -8,15 +8,14 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors } from "../src/db/schema";
-import {
-  createGame,
-  getGameMemories,
-  getGameState,
-  runStageTurn,
-  takeActorControl,
-} from "../src/game";
-import { declareDeaths } from "../src/game-ops";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { runStageTurn } from "../src/game/agents/stage-turn/turn";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { getGameMemories } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
+import { declareDeaths } from "../src/game-ops/deaths/declare";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { actorItemSeq, dropBagItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 

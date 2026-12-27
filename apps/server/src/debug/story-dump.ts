@@ -8,7 +8,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { varRoot } from "./paths";
+import { varRoot } from "../paths";
 import { safeFileName, timestampName } from "./prompt-dump";
 
 export const STORIES_DIR_ENV = "STORIES_DIR";

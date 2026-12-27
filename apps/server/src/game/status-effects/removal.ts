@@ -1,7 +1,7 @@
 import type { TraceContext } from "../../debug/trace";
-import { effectRemovalText } from "../kernel/observation-text";
+import { effectRemovalText } from "../kernel/observation-text/action";
 import type { StatusEffect } from "../kernel/status-effects";
-import { appendSelfObservation } from "../observations";
+import { appendSelfObservation } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { Executor } from "../persistence/rows";
 

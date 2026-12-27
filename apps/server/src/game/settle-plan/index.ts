@@ -5,9 +5,6 @@ import { normalizeActorPlan } from "./normalize";
 import { settlePlan } from "./plan";
 import type { SettleActorPlanOptions, SettlePlanResult } from "./types";
 
-export { normalizeActorPlan } from "./normalize";
-export type { SettleActorPlanOptions, SettlePlanResult } from "./types";
-
 const EMPTY_PLAN_NOTE = "本轮没有提交任何行动，已按 wait 兜底；原地观望请显式提交 wait。";
 const UNFINISHED_PLAN_NOTE = "本轮没有完成计划，已按 wait 兜底。";
 

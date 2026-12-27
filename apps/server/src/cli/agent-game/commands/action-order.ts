@@ -12,7 +12,7 @@ import {
   createActionOrderOp,
   readActionOrderOp,
   removeActionOrderOp,
-} from "../../../game-ops";
+} from "../../../game-ops/action-order";
 import { gameOption, gameRef, optionalOption, requiredOption } from "../../args";
 import { addCommand } from "../command";
 import type { CommandContext } from "../context";

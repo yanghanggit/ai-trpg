@@ -1,7 +1,7 @@
-import type { ActorWithStage } from "../actor-state";
-import { visitedStageIds } from "../actor-state";
+import type { ActorWithStage } from "../actor-state/locate";
+import { visitedStageIds } from "../actor-state/visit";
 import type { ConnectionState, GameStateSlice } from "../kernel/types";
-import { resolveStageName } from "../stage-state";
+import { resolveStageName } from "../stage-state/locate";
 import type { RouteNode, RouteQuestion, RouteResolution, RouteWorld } from "./types";
 
 /** 问路的两端准备：收窄世界图、把端点名解析成 id；不寻路，也不写记忆。 */

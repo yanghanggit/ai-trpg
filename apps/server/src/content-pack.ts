@@ -1,14 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
-import type { World } from "./game/world-definition";
 import { parseWorldContent } from "./game/world-definition";
-import type { KnowledgeBase, KnowledgeEntry, SpeechExample, SpeechExamples } from "./rag";
-import {
-  knowledgeFacts,
-  SPEECH_EXAMPLE_ACTIONS,
-  type SpeechExampleAction,
-  sameKnowledgeAccess,
-} from "./rag";
+import type { World } from "./game/world-definition/types";
+import { knowledgeFacts, sameKnowledgeAccess } from "./rag/facts";
+import type { KnowledgeBase, KnowledgeEntry, SpeechExample, SpeechExamples } from "./rag/types";
+import { SPEECH_EXAMPLE_ACTIONS, type SpeechExampleAction } from "./rag/types";
 
 /**
  * 内容包：一局游戏需要的全部内容输入。

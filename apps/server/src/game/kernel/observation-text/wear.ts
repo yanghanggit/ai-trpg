@@ -1,5 +1,5 @@
 import { MEMORY_KINDS } from "../../memory/kinds";
-import { type AddressLookup, mentionOf } from "../addressing";
+import { type AddressLookup, mentionOf } from "../addressing/projection";
 import type { EquipmentSlot } from "../types";
 import { withAppearances } from "./text";
 import type { ObservationView, StageRef, WearObservation } from "./types";

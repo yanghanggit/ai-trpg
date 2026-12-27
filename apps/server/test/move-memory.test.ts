@@ -4,7 +4,10 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame, getGameState, loadAgentMemory, takeActorControl } from "../src/game";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { loadAgentMemory } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 

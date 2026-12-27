@@ -11,16 +11,16 @@
 
 import { z } from "zod";
 import { ACTION_KINDS } from "../../game/actions";
+import type { ViewerAction } from "../../game/client-view/actions";
 import type {
   ActorLogView,
   ActorView,
-  ViewerAction,
   ViewerAnchor,
   ViewerEffect,
   ViewerItem,
   ViewerLogEntry,
   ViewerSlot,
-} from "../../game/client-view";
+} from "../../game/client-view/types";
 import type { MessageState } from "../../game/kernel/types";
 import { EQUIPMENT_SLOTS } from "../../game/kernel/types";
 

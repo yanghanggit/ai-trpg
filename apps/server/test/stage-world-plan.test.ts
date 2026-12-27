@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createStagePlanSession } from "../src/game/agents/stage-turn";
-import { createWorldPlanSession } from "../src/game/agents/world-turn";
-import { stageSeqOf } from "../src/game/kernel/addressing";
+import { createStagePlanSession } from "../src/game/agents/stage-turn/plan-session";
+import { createWorldPlanSession } from "../src/game/agents/world-turn/plan-session";
+import { stageSeqOf } from "../src/game/kernel/addressing/refs";
 
 describe("stage plan session", () => {
   it("environment 是快照：同一轮写两次只留后一次", () => {

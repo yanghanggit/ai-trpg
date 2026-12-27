@@ -16,10 +16,15 @@ import {
   games,
   worlds,
 } from "../src/db/schema";
-import { allActors, closeGame, createGame, getGameStateSlice, listGameMessages } from "../src/game";
-import { abandonGameOp, closeGameOp, createActionOrderOp, deleteGameOp } from "../src/game-ops";
+import { allActors } from "../src/game/actor-state/locate";
+import { closeGame } from "../src/game/close-game";
+import { createGame } from "../src/game/create-game";
+import { getGameStateSlice } from "../src/game/game-state";
+import { listGameMessages } from "../src/game/persistence/game-messages";
+import { createActionOrderOp } from "../src/game-ops/action-order";
+import { abandonGameOp, closeGameOp, deleteGameOp } from "../src/game-ops/play";
 import { ADMIN_USER, DEVELOPER_USER } from "../src/identity";
-import { JobStore } from "../src/jobs";
+import { JobStore } from "../src/jobs/store";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;

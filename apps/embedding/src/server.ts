@@ -1,14 +1,14 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { EmbeddingDtype } from "@ai-trpg/embedding/constants";
 import {
   EMBEDDING_ENDPOINTS,
-  type EmbeddingDtype,
-  type EmbeddingProvider,
   type EmbeddingResponse,
   embeddingHealthSchema,
   embeddingRequestSchema,
   type RerankResponse,
   rerankRequestSchema,
-} from "@ai-trpg/embedding";
+} from "@ai-trpg/embedding/protocol";
+import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
 
 const DEFAULT_MAX_BODY_BYTES = 10 * 1024 * 1024;
 

@@ -1,5 +1,5 @@
+import { HttpEmbeddingProvider } from "@ai-trpg/embedding/http-provider";
 import { describe, expect, it } from "vitest";
-import { HttpEmbeddingProvider } from "../src/rag/embeddings";
 
 const documents = [
   "瘟疫最盛时，修士在墓园地面撒石灰，把尸体一层层压进乱葬坑。",

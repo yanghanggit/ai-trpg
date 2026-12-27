@@ -6,7 +6,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import type { GameplayRules } from "@ai-trpg/engine/rules";
+import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import { toStats } from "@ai-trpg/engine/stats";
 import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import { and, eq } from "drizzle-orm";
@@ -51,14 +51,15 @@ import type {
   StageOpeningBriefingEntry,
   WorldActionKind,
 } from "../game/kernel/types";
-import type { AgentMemoryState } from "../game/memory";
+import type { AgentMemoryState } from "../game/memory/types";
 import { bindActorControl } from "../game/persistence/actor-controls";
 import { recordAppearance } from "../game/persistence/appearances";
 import { recordConditions } from "../game/persistence/conditions";
 import { abandonGameRow, bumpGameVersion } from "../game/persistence/games";
 import { upsertSignatureName } from "../game/persistence/signature-names";
 import { insertSignature } from "../game/persistence/signatures";
-import { ACTIVE_JOB_STATUSES, JobStore } from "../jobs";
+import { JobStore } from "../jobs/store";
+import { ACTIVE_JOB_STATUSES } from "../jobs/types";
 import { debugFileScope } from "./debug-files";
 
 /**

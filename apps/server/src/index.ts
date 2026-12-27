@@ -1,10 +1,12 @@
 import { config as loadEnvFile } from "dotenv";
 import { buildApp } from "./app";
 import { openDatabase } from "./db/connect";
-import { DEEPSEEK_SERVICE } from "./deepseek";
+import { DEEPSEEK_SERVICE } from "./deepseek/client";
 import { loadEnv, ROOT_ENV_FILE } from "./env";
-import { createJobRegistry } from "./game-ops";
-import { JobChangeBroker, JobStore, JobWorker } from "./jobs";
+import { createJobRegistry } from "./game-ops/jobs";
+import { JobChangeBroker } from "./jobs/broker";
+import { JobStore } from "./jobs/store";
+import { JobWorker } from "./jobs/worker";
 import type { Logger } from "./logging";
 
 loadEnvFile({ path: ROOT_ENV_FILE, quiet: true });

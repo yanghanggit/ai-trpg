@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
 import {
   and,
   arrayOverlaps,
@@ -23,7 +24,6 @@ import {
 import { knowledgeFacts, sameKnowledgeAccess } from "./facts";
 import { extractLexicalTerms } from "./lexical";
 import {
-  type EmbeddingProvider,
   type IndexDocumentsOptions,
   type KnowledgeBase,
   type RagDocumentInput,

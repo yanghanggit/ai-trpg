@@ -13,7 +13,7 @@ import {
   EMBEDDING_DIMENSIONS,
   type EmbeddingDtype,
   type EmbeddingPooling,
-} from "@ai-trpg/embedding";
+} from "@ai-trpg/embedding/constants";
 import { DEFAULT_EMBEDDING_PORT } from "@ai-trpg/shared";
 
 export const DEFAULT_EMBEDDING_CACHE_DIR = fileURLToPath(

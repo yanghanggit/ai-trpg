@@ -3,7 +3,8 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { runMigrations } from "../src/db/migrate";
 import { jobs } from "../src/db/schema";
-import { JobSerializationConflictError, JobStore } from "../src/jobs";
+import { JobSerializationConflictError } from "../src/jobs/errors";
+import { JobStore } from "../src/jobs/store";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 

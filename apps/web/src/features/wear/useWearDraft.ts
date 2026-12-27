@@ -1,7 +1,7 @@
-import { ApiError } from "@ai-trpg/api-client";
+import { ApiError } from "@ai-trpg/api-client/errors";
+import type { Job } from "@ai-trpg/api-client/job";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type ApiFailure, describeApiFailure } from "../../api/describeApiError";
-import type { Job } from "../turns/turnJob";
 import type { DraftRequest } from "../turns/turnPlan";
 import {
   abandonWearDraft as abandonWearDraftApi,

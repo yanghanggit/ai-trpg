@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findRoute, type RouteWorld } from "../src/game/route";
+import { findRoute } from "../src/game/route/recall";
+import type { RouteWorld } from "../src/game/route/types";
 
 /** 用 id + 序号搭一张窄图；这里只测选路，名字与到访都不参与。 */
 function routeWorld(

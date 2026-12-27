@@ -1,7 +1,7 @@
 import { allowedActionKinds, assertActionAllowed } from "../actions";
 import { actionSpec, type ResolveContext } from "../actions/registry";
 import { GameError } from "../errors";
-import type { SignatureSeq } from "../kernel/addressing";
+import type { SignatureSeq } from "../kernel/addressing/refs";
 import type { ActorPlan } from "../kernel/types";
 import { resolveActionSources, resolveSignatureBySeqInWorld, resolveVisibleActor } from "../lookup";
 import type {

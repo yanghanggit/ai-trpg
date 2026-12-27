@@ -1,7 +1,7 @@
+import type { Job } from "@ai-trpg/api-client/job";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { login } from "../../api/client";
-import type { Job } from "./turnJob";
 import { useJobStream } from "./useJobStream";
 
 function job(jobId: string, status: Job["status"], updatedAt: string): Job {

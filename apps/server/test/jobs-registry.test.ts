@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import {
-  defineJob,
-  type EnqueueJobInput,
-  enqueueJob,
-  JobDefinitionError,
-  JobPayloadError,
-  JobRegistry,
-  type JobSnapshot,
-  toJsonValue,
-} from "../src/jobs";
+import { enqueueJob } from "../src/jobs/enqueue";
+import { JobDefinitionError, JobPayloadError } from "../src/jobs/errors";
+import { toJsonValue } from "../src/jobs/json";
+import { defineJob, JobRegistry } from "../src/jobs/registry";
+import type { EnqueueJobInput } from "../src/jobs/store";
+import type { JobSnapshot } from "../src/jobs/types";
 
 function snapshot(input: EnqueueJobInput): JobSnapshot {
   const now = new Date("2026-01-02T03:04:05.000Z");

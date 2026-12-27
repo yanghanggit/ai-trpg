@@ -1,6 +1,6 @@
+import type { Job } from "@ai-trpg/api-client/job";
 import { useEffect, useState } from "react";
 import { apiBaseUrl, getSessionToken } from "../../api/client";
-import type { Job } from "./turnJob";
 
 export type JobStreamState = {
   /** 按 jobId 收着的最近一份快照；后到的旧版本会被丢掉。 */

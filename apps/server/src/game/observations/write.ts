@@ -3,12 +3,12 @@ import {
   type AddressLookup,
   type AddressSubject,
   makeAddressLookup,
-  signatureSeqOf,
   withSelf,
-} from "../kernel/addressing";
-import type { Audience, ObservationView } from "../kernel/observation-text";
+} from "../kernel/addressing/projection";
+import { signatureSeqOf } from "../kernel/addressing/refs";
+import type { Audience, ObservationView } from "../kernel/observation-text/types";
 import { listStageActorViews } from "../lookup";
-import { appendMemoryMessages, loadAgentMemory } from "../memory";
+import { appendMemoryMessages, loadAgentMemory } from "../memory/store";
 import type { ActorRow, Executor } from "../persistence/rows";
 import { listSignatureNames } from "../persistence/signature-names";
 

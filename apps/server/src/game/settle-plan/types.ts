@@ -29,7 +29,7 @@ import type {
   WaitAction,
   WhisperAction,
 } from "../kernel/types";
-import type { KnowledgeRecall } from "../memory";
+import type { KnowledgeRecall } from "../memory/knowledge-recall";
 import type {
   ActorRow,
   DropBagItemRow,

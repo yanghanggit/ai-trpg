@@ -1,13 +1,14 @@
 import { and, eq, gte } from "drizzle-orm";
 import type { Database } from "../../../db/pool";
 import { agentMemories, agentMemoryMessages, games } from "../../../db/schema";
-import type { ChatCompletionService, ChatMessage } from "../../../llm";
+import type { ChatCompletionService } from "../../../llm/protocol";
+import type { ChatMessage } from "../../../llm/types";
 import { GameError } from "../../errors";
 import type { WorldState } from "../../kernel/types";
-import type { MemoryOwnerRef } from "../../memory";
-import { appendMemoryMessages, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
-import type { NameAuditInput } from "../../name-audit";
+import type { MemoryOwnerRef } from "../../memory/owner";
+import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
+import type { NameAuditInput } from "../../name-audit/types";
 import { assertActorSummaryKnown } from "./audit";
 import { summarizeMemory } from "./summarize";
 import type { CompactMemoryOptions, CompactMemoryResult } from "./types";

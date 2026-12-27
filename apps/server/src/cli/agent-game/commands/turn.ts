@@ -11,16 +11,11 @@
 
 import type { Command } from "commander";
 import { z } from "zod";
-import { DEEPSEEK_SERVICE } from "../../../deepseek";
-import {
-  advanceAgentTurns,
-  advanceAppearance,
-  advanceStage,
-  advanceWorld,
-  declareDeaths,
-  passTurn,
-  settlePendingCorpses,
-} from "../../../game-ops";
+import { DEEPSEEK_SERVICE } from "../../../deepseek/client";
+import { advanceAppearance } from "../../../game-ops/appearance";
+import { declareDeaths } from "../../../game-ops/deaths/declare";
+import { settlePendingCorpses } from "../../../game-ops/deaths/repair";
+import { advanceAgentTurns, advanceStage, advanceWorld, passTurn } from "../../../game-ops/play";
 import { gameOption, gameRef, optionalOption, requiredOption } from "../../args";
 import { addCommand } from "../command";
 import type { CommandContext } from "../context";

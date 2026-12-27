@@ -1,5 +1,5 @@
 import type { Database } from "../src/db/pool";
-import { getGameState } from "../src/game";
+import { getGameState } from "../src/game/game-state";
 
 export async function actorItemSeq(
   db: Database,

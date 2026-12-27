@@ -8,8 +8,12 @@ import { buildSayTool } from "../src/game/actions/say";
 import { buildStealTool } from "../src/game/actions/steal";
 import { TURN_LIMITS } from "../src/game/actions/turn-limits";
 import { buildWhisperTool } from "../src/game/actions/whisper";
-import type { ActorTurnContext } from "../src/game/agents/actor-turn";
+import type { ActorTurnContext } from "../src/game/agents/actor-turn/context";
+import { renderTask } from "../src/game/agents/actor-turn/prompt";
+import { renderHints } from "../src/game/agents/actor-turn/prompt-hints";
 import {
+  ACTOR_LOOKUP_TOOL_NAMES,
+  ACTOR_MEMORY_TOOL_NAMES,
   buildActorLookStageTool,
   buildGetSelfTool,
   buildGetVisitedStagesTool,
@@ -17,14 +21,8 @@ import {
   buildRecallRouteTool,
   buildRecallSelfTool,
   buildRecognizeIdentityTool,
-} from "../src/game/agents/actor-turn";
-import { renderTask } from "../src/game/agents/actor-turn/prompt";
-import { renderHints } from "../src/game/agents/actor-turn/prompt-hints";
-import {
-  ACTOR_LOOKUP_TOOL_NAMES,
-  ACTOR_MEMORY_TOOL_NAMES,
 } from "../src/game/agents/actor-turn/tools";
-import { signatureSeqOf } from "../src/game/kernel/addressing";
+import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
 import type { ActionKind } from "../src/game/kernel/types";
 
 /**

@@ -10,37 +10,36 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { findActorByName, getGameMeta, getGameState } from "../src/game";
-import type { DialogueJudge } from "../src/game/agents/dialogue-audit";
+import { findActorByName } from "../src/game/actor-state/locate";
+import type { DialogueJudge } from "../src/game/agents/dialogue-audit/types";
+import { getGameState } from "../src/game/game-state";
+import { getGameMeta } from "../src/game/persistence/games";
 import {
-  APPEARANCE_QUEUE,
-  COMPACT_QUEUE,
-  CORPSE_QUEUE,
-  cancelJob,
   completeActionOrderOp,
   createActionOrderOp,
-  createJobRegistry,
+  readActionOrderOp,
+} from "../src/game-ops/action-order";
+import { APPEARANCE_QUEUE } from "../src/game-ops/appearance-jobs";
+import { CORPSE_QUEUE } from "../src/game-ops/deaths/jobs";
+import { COMPACT_QUEUE, PROBE_QUEUE } from "../src/game-ops/inspect-jobs";
+import { cancelJob, createJobRegistry, listJobs, readJob } from "../src/game-ops/jobs";
+import { passTurn, takeControlOp } from "../src/game-ops/play";
+import { enqueueStoryJob, STORY_JOB, STORY_QUEUE } from "../src/game-ops/story-jobs";
+import {
   enqueueActorTurn,
   enqueuePassTurn,
   enqueuePlayerTurn,
   enqueueStageTurn,
-  enqueueStoryJob,
   enqueueWorldTurn,
-  listJobs,
-  PROBE_QUEUE,
-  passTurn,
-  readActionOrderOp,
-  readJob,
-  STORY_JOB,
-  STORY_QUEUE,
   stageTurnSerializationKey,
   TURN_QUEUE,
-  takeControlOp,
   worldTurnSerializationKey,
-} from "../src/game-ops";
+} from "../src/game-ops/turn-jobs";
 import { DEVELOPER_USER } from "../src/identity";
-import { JobStore, JobWorker } from "../src/jobs";
-import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { JobStore } from "../src/jobs/store";
+import { JobWorker } from "../src/jobs/worker";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult } from "../src/llm/types";
 import { BlockingService } from "./blocking-service";
 import { createGameWithoutActorControls } from "./engine-game";
 import { TEST_WORLD } from "./test-world";

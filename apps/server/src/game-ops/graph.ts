@@ -12,8 +12,9 @@
  */
 
 import type { Database } from "../db/pool";
-import { type ActionOrderState, getGameStateSlice, readActionOrder } from "../game";
-import type { GameStatus, TraversalState } from "../game/kernel/types";
+import { readActionOrder } from "../game/action-order/read";
+import { getGameStateSlice } from "../game/game-state";
+import type { ActionOrderState, GameStatus, TraversalState } from "../game/kernel/types";
 import { combatReadoutOf } from "../game/values/readout";
 
 /** 通道的通行状态；`sealed` 表示剧情相连但此刻过不去。 */

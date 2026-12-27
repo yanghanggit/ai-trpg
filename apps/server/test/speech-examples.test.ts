@@ -3,23 +3,18 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  type ActorPlan,
-  createGame,
-  getGameMemories,
-  getGameState,
-  settleActorPlan,
-} from "../src/game";
-import { signatureSeqOf } from "../src/game/kernel/addressing";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
+import type { ActorPlan } from "../src/game/kernel/types";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
+import { getGameMemories } from "../src/game/memory/store";
+import { settleActorPlan } from "../src/game/settle-plan";
 import { parseWorldContent } from "../src/game/world-definition";
 import { DEVELOPER_USER } from "../src/identity";
-import {
-  DeterministicEmbeddingProvider,
-  deleteCollection,
-  indexSpeechExamples,
-  speechCollection,
-} from "../src/rag";
+import { DeterministicEmbeddingProvider } from "../src/rag/embeddings";
+import { indexSpeechExamples, speechCollection } from "../src/rag/knowledge";
+import { deleteCollection } from "../src/rag/store";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

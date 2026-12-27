@@ -9,26 +9,23 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { appearances } from "../src/db/schema";
-import {
-  createGame,
-  getActorView,
-  getGameMemories,
-  getGameState,
-  type PlayerActionRequest,
-  takeActorControl,
-} from "../src/game";
-import { describeSelf, describeStageForActor } from "../src/game/agents/actor-turn";
+import { describeSelf, describeStageForActor } from "../src/game/agents/actor-turn/tools";
+import { getActorView } from "../src/game/client-view/actor";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { getGameMemories } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { setActorConcealed } from "../src/game/persistence/actors";
+import { type PlayerActionRequest, playerActionBodySchema } from "../src/game/player/request";
+import { advanceAgentTurns, submitPlayerAction } from "../src/game-ops/play";
 import {
   abandonWearDraft,
-  advanceAgentTurns,
   createWearDraft,
   editWearDraft,
-  playerActionBodySchema,
-  submitPlayerAction,
   wearDraftTurn,
-} from "../src/game-ops";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+} from "../src/game-ops/wear-draft";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { actorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";

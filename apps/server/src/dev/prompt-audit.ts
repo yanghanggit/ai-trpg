@@ -18,7 +18,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { join, relative } from "node:path";
 import ts from "typescript";
 import { renderMechanismTerms } from "../game/mechanism-terms";
-import { ChatCompletionRequest } from "../llm";
+import { ChatCompletionRequest } from "../llm/types";
 
 export const AUDIT_RUBRIC_VERSION = "5";
 export const DEFAULT_AUDIT_BATCH_SIZE = 6;

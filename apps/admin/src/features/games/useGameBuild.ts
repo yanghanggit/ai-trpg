@@ -1,4 +1,4 @@
-import { unwrap } from "@ai-trpg/api-client";
+import { unwrap } from "@ai-trpg/api-client/errors";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 

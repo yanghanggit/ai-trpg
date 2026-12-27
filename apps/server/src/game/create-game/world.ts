@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { resolveGameplayRules } from "@ai-trpg/engine/rules";
 import { gamePlayers, games, worlds } from "../../db/schema";
-import { buildWorldSystemPrompt, createWorldMemory } from "../memory";
+import { buildWorldSystemPrompt } from "../memory/prompts";
+import { createWorldMemory } from "../memory/store";
 import { allocateEntitySeq } from "../persistence/entity-seq";
 import type { Executor } from "../persistence/rows";
-import type { World } from "../world-definition";
+import type { World } from "../world-definition/types";
 
 /**
  * 建局的根：game 行、player 行、world 行与 world 记忆。

@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { type AddressLookup, signatureSeqOf } from "../src/game/kernel/addressing";
+import type { AddressLookup } from "../src/game/kernel/addressing/projection";
+import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
+import { renderAction, renderEnvironmentChange } from "../src/game/kernel/observation-text/action";
+import { renderCommunication as renderCommunicationRaw } from "../src/game/kernel/observation-text/communication";
 import {
-  type CommunicationObservation,
-  type DamageObservation,
   damageActionText,
-  type ItemObservation,
-  renderAction,
-  renderCommunication as renderCommunicationRaw,
   renderDamage as renderDamageRaw,
-  renderEnvironmentChange,
+} from "../src/game/kernel/observation-text/damage";
+import {
   renderInspect as renderInspectRaw,
   renderItemEvent as renderItemEventRaw,
-} from "../src/game/kernel/observation-text";
+} from "../src/game/kernel/observation-text/items";
+import type {
+  CommunicationObservation,
+  DamageObservation,
+  ItemObservation,
+} from "../src/game/kernel/observation-text/types";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 
 const STAGE = { id: "stage-1", name: "灰烬门廊" };

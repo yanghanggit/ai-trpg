@@ -1,4 +1,4 @@
-import { createRuleEngine } from "../plugins";
+import { createRuleEngine } from "../plugins/registry";
 import { agilityOrder } from "./plugins/agility-order";
 import { attackPower } from "./plugins/attack-power";
 import { effectStats } from "./plugins/effect-stats";

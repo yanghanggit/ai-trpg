@@ -1,7 +1,7 @@
 /** 草稿读数与请求体；换装净差量由服务器在确认时并入。 */
 
+import type { PlayerAction } from "@ai-trpg/api-client/orchestration";
 import type { StageTrueNameOf } from "../games/useStageRoster";
-import type { PlayerAction } from "./api";
 import type { DraftAction, TurnDraft } from "./turnDraft";
 import {
   announceHint,

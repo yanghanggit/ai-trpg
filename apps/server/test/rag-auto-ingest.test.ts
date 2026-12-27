@@ -1,25 +1,24 @@
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
+import { EMBEDDING_DIMENSIONS } from "@ai-trpg/embedding/constants";
+import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
 import { parseContentPack } from "../src/content-pack";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { findGame } from "../src/game/persistence/games";
 import { parseWorldContent } from "../src/game/world-definition";
-import { createGameOp } from "../src/game-ops";
+import { createGameOp } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
+import { DeterministicEmbeddingProvider } from "../src/rag/embeddings";
 import {
-  countCollection,
-  DeterministicEmbeddingProvider,
-  EMBEDDING_DIMENSIONS,
-  type EmbeddingProvider,
   ensureKnowledgeBase,
-  listCollectionDocuments,
   personalCollection,
   speechCollection,
   worldCollection,
-} from "../src/rag";
+} from "../src/rag/knowledge";
+import { countCollection, listCollectionDocuments } from "../src/rag/store";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

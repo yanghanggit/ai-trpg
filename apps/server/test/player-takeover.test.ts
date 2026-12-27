@@ -6,16 +6,16 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
+import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { getGameMemories } from "../src/game/memory/store";
 import {
-  createGame,
-  getGameMemories,
-  getGameState,
   isPlayerControlled,
   releaseActorControl,
-  runAgentTurn,
   takeActorControl,
-} from "../src/game";
-import type { ChatCompletionService } from "../src/llm";
+} from "../src/game/persistence/actor-controls";
+import type { ChatCompletionService } from "../src/llm/protocol";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

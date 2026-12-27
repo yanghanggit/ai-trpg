@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    "./constants": "./src/constants.ts",
+    "./http-provider": "./src/http-provider.ts",
+    "./protocol": "./src/protocol.ts",
+    "./types": "./src/types.ts",
+    "./validate": "./src/validate.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

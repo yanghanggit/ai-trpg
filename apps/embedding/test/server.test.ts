@@ -1,5 +1,5 @@
 import type { AddressInfo } from "node:net";
-import { EMBEDDING_DIMENSIONS } from "@ai-trpg/embedding";
+import { EMBEDDING_DIMENSIONS } from "@ai-trpg/embedding/constants";
 import { afterEach, describe, expect, it } from "vitest";
 import { createEmbeddingServer, type EmbeddingServerProvider } from "../src/server";
 

@@ -1,9 +1,5 @@
-import {
-  createRuleEngine,
-  definePlugin,
-  type PluginRef,
-  RulePluginError,
-} from "@ai-trpg/engine/plugins";
+import { createRuleEngine, definePlugin, RulePluginError } from "@ai-trpg/engine/plugins/registry";
+import type { PluginRef } from "@ai-trpg/engine/plugins/types";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 

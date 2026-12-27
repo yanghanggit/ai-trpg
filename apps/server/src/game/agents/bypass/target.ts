@@ -1,9 +1,10 @@
 import type { Database } from "../../../db/pool";
-import { findActorByName } from "../../actor-state";
+import { findActorByName } from "../../actor-state/locate";
 import { GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
 import type { ActorState, GameStateSlice, StageState } from "../../kernel/types";
-import { type LoadedMemory, loadAgentMemory } from "../../memory";
+import { loadAgentMemory } from "../../memory/store";
+import type { LoadedMemory } from "../../memory/types";
 
 /**
  * 一次旁路推理要读的全部东西：状态、当事人、所在舞台、世界面名字表与它的记忆。

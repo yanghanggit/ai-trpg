@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CROW_GRAVE_WORLD } from "../seeds/dark-fantasy";
-import { actorInnateActions, parseWorldContent } from "../src/game/world-definition";
+import { parseWorldContent } from "../src/game/world-definition";
+import { actorInnateActions } from "../src/game/world-definition/types";
 
 const world = parseWorldContent(CROW_GRAVE_WORLD);
 

@@ -1,5 +1,6 @@
-import type { PluginRef } from "@ai-trpg/engine/plugins";
-import { GAMEPLAY_RULES, resolveSourcePool, type SourcePool } from "@ai-trpg/engine/rules";
+import type { PluginRef } from "@ai-trpg/engine/plugins/types";
+import { GAMEPLAY_RULES, resolveSourcePool } from "@ai-trpg/engine/rules";
+import type { SourcePool } from "@ai-trpg/engine/rules/plugins/source-pool";
 import { EFFECT_STAT_KEYS, type StatKey, type Stats } from "@ai-trpg/engine/stats";
 import { type StatusEffect, statusEffectSources } from "../kernel/status-effects";
 import type { EquipmentSlots } from "../kernel/types";

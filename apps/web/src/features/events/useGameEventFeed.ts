@@ -1,4 +1,4 @@
-import { unwrap } from "@ai-trpg/api-client";
+import { unwrap } from "@ai-trpg/api-client/errors";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { GameMessage } from "../games/useGameMessages";

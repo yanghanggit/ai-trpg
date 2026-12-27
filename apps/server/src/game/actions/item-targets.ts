@@ -1,5 +1,5 @@
 import { describeItemChoices } from "../item-state/choice";
-import { type ItemSeq, parseItemSeq } from "../kernel/addressing";
+import { type ItemSeq, parseItemSeq } from "../kernel/addressing/refs";
 import type { ItemChoice } from "../kernel/types";
 
 /** 有候选道具时枚举序号，并把名字与序号配对写进描述。 */

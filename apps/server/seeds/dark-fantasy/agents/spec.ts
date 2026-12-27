@@ -1,5 +1,5 @@
 import type { WorldFunction } from "../../../src/game/kernel/types";
-import type { MemoryOwnerType } from "../../../src/game/memory";
+import type { MemoryOwnerType } from "../../../src/game/memory/types";
 
 /**
  * 一个世界职能的全部文本；职能名就是它在 `WORLD_FUNCTIONS` 里的键。

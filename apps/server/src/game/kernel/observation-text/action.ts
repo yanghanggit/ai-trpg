@@ -1,5 +1,5 @@
 import { MEMORY_KINDS } from "../../memory/kinds";
-import { type Address, mentionOf } from "../addressing";
+import { type Address, mentionOf } from "../addressing/projection";
 import type { ObservationView } from "./types";
 
 /**

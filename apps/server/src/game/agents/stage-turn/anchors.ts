@@ -1,4 +1,4 @@
-import { normalizeEntityName } from "../../entity-identity";
+import { normalizeEntityName } from "../../entity-identity/normalize";
 import { GameError } from "../../errors";
 import { anchorTextError } from "../../kernel/anchor-text";
 import { definitionKeyError } from "../../kernel/definition-key";

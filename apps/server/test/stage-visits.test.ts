@@ -3,10 +3,15 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame, getGameState, takeActorControl } from "../src/game";
-import { buildGetVisitedStagesTool, describeVisitedStages } from "../src/game/agents/actor-turn";
+import {
+  buildGetVisitedStagesTool,
+  describeVisitedStages,
+} from "../src/game/agents/actor-turn/tools";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { recordStageVisit } from "../src/game/persistence/visits";
-import type { World } from "../src/game/world-definition";
+import type { World } from "../src/game/world-definition/types";
 import { DEVELOPER_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { playerTurn } from "./player-turn";

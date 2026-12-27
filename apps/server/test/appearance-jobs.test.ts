@@ -10,18 +10,15 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame, getGameState } from "../src/game";
-import {
-  APPEARANCE_QUEUE,
-  cancelJob,
-  createJobRegistry,
-  enqueueAppearanceJobs,
-  listJobs,
-  readJob,
-} from "../src/game-ops";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { APPEARANCE_QUEUE, enqueueAppearanceJobs } from "../src/game-ops/appearance-jobs";
+import { cancelJob, createJobRegistry, listJobs, readJob } from "../src/game-ops/jobs";
 import { DEVELOPER_USER } from "../src/identity";
-import { JobStore, JobWorker } from "../src/jobs";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { JobStore } from "../src/jobs/store";
+import { JobWorker } from "../src/jobs/worker";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { BlockingService } from "./blocking-service";
 import { TEST_WORLD } from "./test-world";
 

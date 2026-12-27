@@ -6,7 +6,6 @@ import {
   DeepSeekClient,
   type DeepSeekClientOptions,
 } from "../src/deepseek/client";
-import { ChatError, DeepSeekError } from "../src/deepseek/errors";
 import {
   ChatCompletionRequest,
   type ChatCompletionRequestInit,
@@ -349,8 +348,7 @@ describe("DeepSeekClient", () => {
     }
   });
 
-  it("DeepSeekError 是 ChatError 的别名，默认实例可复用", () => {
-    expect(DeepSeekError).toBe(ChatError);
+  it("默认实例可复用", () => {
     expect(DEEPSEEK_SERVICE).toBeInstanceOf(DeepSeekClient);
   });
 });

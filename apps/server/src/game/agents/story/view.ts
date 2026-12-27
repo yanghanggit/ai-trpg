@@ -1,9 +1,9 @@
-import { findActorByName } from "../../actor-state";
+import { findActorByName } from "../../actor-state/locate";
 import { GameError } from "../../errors";
 import { messageAudienceOf } from "../../kernel/message-audience";
 import type { GameState } from "../../kernel/types";
-import type { AgentMemoryMessageState, AgentMemoryState } from "../../memory";
-import { findStage } from "../../stage-state";
+import type { AgentMemoryMessageState, AgentMemoryState } from "../../memory/types";
+import { findStage } from "../../stage-state/locate";
 
 /**
  * 故事 agent 的读取视图：把记忆与事件流渲染成它能读的文本。

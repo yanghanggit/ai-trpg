@@ -6,24 +6,20 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  appendMemoryMessages,
-  auditGameNameLeaks,
-  createGame,
-  findNameAudit,
-  findNameLeaks,
-  getGameMemories,
-  getGameState,
-  loadAgentMemory,
-  nameAuditEnabled,
-  renderNameLeakReport,
-  takeActorControl,
-} from "../src/game";
-import type { AgentMemoryMessageState, AgentMemoryState } from "../src/game/memory";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
-import type { NameAuditInput } from "../src/game/name-audit";
-import { advanceAgentTurns, submitIdentityCognition } from "../src/game-ops";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { appendMemoryMessages, getGameMemories, loadAgentMemory } from "../src/game/memory/store";
+import type { AgentMemoryMessageState, AgentMemoryState } from "../src/game/memory/types";
+import { nameAuditEnabled } from "../src/game/name-audit/config";
+import { findNameAudit, findNameLeaks } from "../src/game/name-audit/match";
+import { auditGameNameLeaks, renderNameLeakReport } from "../src/game/name-audit/report";
+import type { NameAuditInput } from "../src/game/name-audit/types";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
+import { submitIdentityCognition } from "../src/game-ops/cognition";
+import { advanceAgentTurns } from "../src/game-ops/play";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { playerTurn } from "./player-turn";
 import { allowAllDialogue } from "./test-dialogue-judge";
 

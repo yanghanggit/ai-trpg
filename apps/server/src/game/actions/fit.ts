@@ -1,15 +1,17 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import type { AddressLookup } from "../kernel/addressing";
+import type { AddressLookup } from "../kernel/addressing/projection";
 import { hasAffixes } from "../kernel/affixes";
 import type { FitAction, ItemChoice } from "../kernel/types";
 import { resolveActorItemBySeq } from "../lookup";
-import { appendItemObservations, appendStageMemory } from "../observations";
+import { appendItemObservations } from "../observations/broadcast";
+import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedFit } from "../settle-plan/types";
-import { applyItemAction, type ResolvedRules } from "../settlement";
+import { applyItemAction } from "../settlement/action";
+import type { ResolvedRules } from "../settlement/types";
 import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 

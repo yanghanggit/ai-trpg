@@ -1,6 +1,6 @@
 import type { Stats } from "@ai-trpg/engine/stats";
 import type { Database } from "../../db/pool";
-import { allActors } from "../actor-state";
+import { allActors } from "../actor-state/locate";
 import { GameError } from "../errors";
 import type {
   ActionOrderLane,

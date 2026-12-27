@@ -15,26 +15,30 @@
 
 import { z } from "zod";
 import type { Database } from "../db/pool";
-import type { TurnStepReporter } from "../game";
-import { findActorByName, findStage, GameError, getGameMeta, getGameStateSlice } from "../game";
+import { findActorByName } from "../game/actor-state/locate";
+import { GameError } from "../game/errors";
+import { getGameStateSlice } from "../game/game-state";
+import type { TurnStepReporter } from "../game/kernel/types";
+import { getGameMeta } from "../game/persistence/games";
 import {
   type PlayerTurnRequest,
   playerTurnFields,
   requireTurnContent,
 } from "../game/player/request";
+import { findStage } from "../game/stage-state/locate";
+import { JobSerializationConflictError } from "../jobs/errors";
+import { toJsonValue } from "../jobs/json";
+import { defineJob } from "../jobs/registry";
+import { JobStore } from "../jobs/store";
 import {
   ACTIVE_JOB_STATUSES,
-  defineJob,
   type JobContext,
   type JobDefinition,
-  JobSerializationConflictError,
   type JobSnapshot,
-  JobStore,
-  toJsonValue,
-} from "../jobs";
+} from "../jobs/types";
 import { APPEARANCE_JOB } from "./appearance-jobs";
 import { cancelWindow } from "./cancel";
-import { CORPSE_JOB } from "./deaths";
+import { CORPSE_JOB } from "./deaths/jobs";
 import type { GameJobDeps, JobResult } from "./jobs";
 import {
   advanceAgentTurns,

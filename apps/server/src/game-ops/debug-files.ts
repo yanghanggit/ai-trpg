@@ -13,7 +13,7 @@ import { games, users } from "../db/schema";
 import { safeFileName } from "../debug/prompt-dump";
 import { listSnapshots, snapshotsRoot } from "../debug/snapshot";
 import { dumpStory, storiesRoot } from "../debug/story-dump";
-import { runStory } from "../game";
+import { runStory } from "../game/agents/story/turn";
 import type { StoryResult } from "../game/agents/story/types";
 import { GameError } from "../game/errors";
 import { findGame } from "../game/persistence/games";

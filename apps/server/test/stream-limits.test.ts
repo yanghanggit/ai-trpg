@@ -18,8 +18,8 @@ import { runMigrations } from "../src/db/migrate";
 import { games } from "../src/db/schema";
 import type { Env } from "../src/env";
 import { DEVELOPER_USER } from "../src/identity";
-import { JobChangeBroker } from "../src/jobs";
-import { DeterministicEmbeddingProvider } from "../src/rag";
+import { JobChangeBroker } from "../src/jobs/broker";
+import { DeterministicEmbeddingProvider } from "../src/rag/embeddings";
 import { createStreamRegistry, isOverloaded } from "../src/routes/stream-limits";
 import { loginViaHttp, type TestSession } from "./auth";
 

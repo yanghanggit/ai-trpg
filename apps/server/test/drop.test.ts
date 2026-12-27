@@ -6,17 +6,16 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  createGame,
-  getGameState,
-  inferCorpseDrops,
-  parseDrops,
-  takeActorControl,
-} from "../src/game";
-import { loadAgentMemory } from "../src/game/memory";
+import { inferCorpseDrops } from "../src/game/agents/drop/run";
+import { parseDrops } from "../src/game/agents/drop/tool";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { loadAgentMemory } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { writeDropBagItems } from "../src/game/persistence/items";
-import { declareDeaths } from "../src/game-ops";
-import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { declareDeaths } from "../src/game-ops/deaths/declare";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult } from "../src/llm/types";
 import { declaredNames, failureReasons, strike } from "./death-report";
 import { actorItemSeq, dropBagItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";

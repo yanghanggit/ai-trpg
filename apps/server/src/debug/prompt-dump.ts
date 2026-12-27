@@ -9,7 +9,7 @@ import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Logger } from "../logging";
-import { varRoot } from "./paths";
+import { varRoot } from "../paths";
 
 /** 覆盖导出根目录；也用于在测试环境强制开启导出。 */
 export const PROMPTS_DIR_ENV = "PROMPTS_DIR";

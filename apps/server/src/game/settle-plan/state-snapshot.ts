@@ -1,4 +1,4 @@
-import { mentionOf } from "../kernel/addressing";
+import { mentionOf } from "../kernel/addressing/projection";
 import { isAlive, loadStageVisibility, type StageVisibility } from "../lookup";
 import { loadActorWithStageById } from "../persistence/actors";
 import { listStageItems } from "../persistence/items";

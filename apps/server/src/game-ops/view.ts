@@ -6,15 +6,10 @@
  */
 
 import type { Database } from "../db/pool";
-import { defaultPlayerActor, findActorByRef } from "../game/actor-state";
-import {
-  type ActorLogView,
-  type ActorView,
-  getActorLog,
-  getActorView,
-  type ViewerAction,
-  viewerActionsFor,
-} from "../game/client-view";
+import { defaultPlayerActor, findActorByRef } from "../game/actor-state/locate";
+import { type ViewerAction, viewerActionsFor } from "../game/client-view/actions";
+import { getActorLog, getActorView } from "../game/client-view/actor";
+import type { ActorLogView, ActorView } from "../game/client-view/types";
 import { getGameStateSlice } from "../game/game-state";
 import type { GameStateSlice } from "../game/kernel/types";
 

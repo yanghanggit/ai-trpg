@@ -9,9 +9,10 @@
 
 import { parseArgs } from "node:util";
 import { openDatabase } from "../src/db/connect";
-import { DEEPSEEK_SERVICE } from "../src/deepseek";
-import { createJobRegistry } from "../src/game-ops";
-import { JobStore, JobWorker } from "../src/jobs";
+import { DEEPSEEK_SERVICE } from "../src/deepseek/client";
+import { createJobRegistry } from "../src/game-ops/jobs";
+import { JobStore } from "../src/jobs/store";
+import { JobWorker } from "../src/jobs/worker";
 import { consoleLogger } from "../src/logging";
 
 const cliOptions = {

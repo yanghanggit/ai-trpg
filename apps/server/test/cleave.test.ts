@@ -1,18 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  type ActorPlan,
-  getGameMemories,
-  getGameState,
-  runAgentTurn,
-  settleActorPlan,
-} from "../src/game";
+import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { formatForm } from "../src/game/agents/appearance/form";
-import { type SignatureSeq, signatureSeqOf } from "../src/game/kernel/addressing";
-import type { World } from "../src/game/world-definition";
-import { settleAfterCommit } from "../src/game-ops";
+import { getGameState } from "../src/game/game-state";
+import { type SignatureSeq, signatureSeqOf } from "../src/game/kernel/addressing/refs";
+import type { ActorPlan } from "../src/game/kernel/types";
+import { getGameMemories } from "../src/game/memory/store";
+import { settleActorPlan } from "../src/game/settle-plan";
+import type { World } from "../src/game/world-definition/types";
+import { settleAfterCommit } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { createGameWithoutActorControls } from "./engine-game";
 import { memoryBody } from "./memory-content";
 import { TEST_WORLD } from "./test-world";
@@ -447,7 +446,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
 
 /** 只记录本次请求暴露了哪些工具，然后提交一个 wait。 */
 class ToolCaptureService implements ChatCompletionService {
-  tools: readonly import("../src/llm").ToolDefinition[] = [];
+  tools: readonly import("../src/llm/types").ToolDefinition[] = [];
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     this.tools = request.tools ?? [];

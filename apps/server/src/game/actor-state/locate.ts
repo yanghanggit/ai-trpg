@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { GameError } from "../errors";
-import type { SignatureSeq } from "../kernel/addressing";
+import type { SignatureSeq } from "../kernel/addressing/refs";
 import { locateUnique } from "../kernel/identity-locate";
 import type { ActorState, GameStateSlice, StageState } from "../kernel/types";
 

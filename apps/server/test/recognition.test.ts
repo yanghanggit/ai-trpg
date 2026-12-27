@@ -7,36 +7,34 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { stages } from "../src/db/schema";
-import {
-  type ActorPlan,
-  createGame,
-  getGameMemories,
-  getGameState,
-  runAgentTurn,
-  settleActorPlan,
-  takeActorControl,
-} from "../src/game";
 import { parseAnnounce } from "../src/game/actions/announce";
 import { parseSay } from "../src/game/actions/say";
 import { parseWhisper } from "../src/game/actions/whisper";
-import { parseRecognizeIdentity } from "../src/game/agents/actor-turn";
+import { parseRecognizeIdentity } from "../src/game/agents/actor-turn/tools";
+import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { formatForm } from "../src/game/agents/appearance/form";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { addressLookupFor, refOf } from "../src/game/kernel/addressing/projection";
 import {
-  addressLookupFor,
-  refOf,
   signatureSeqOf,
   stageSeqOf,
   UNNAMED_ACTOR_LABEL,
-} from "../src/game/kernel/addressing";
+} from "../src/game/kernel/addressing/refs";
+import type { ActorPlan } from "../src/game/kernel/types";
 import { resolveVisibleActor } from "../src/game/lookup";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
+import { getGameMemories } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { setActorConcealed } from "../src/game/persistence/actors";
 import { recordAppearance } from "../src/game/persistence/appearances";
 import { allocateEntitySeq } from "../src/game/persistence/entity-seq";
 import { insertSignature, switchCurrentSignature } from "../src/game/persistence/signatures";
-import { submitIdentityCognition } from "../src/game-ops";
+import { settleActorPlan } from "../src/game/settle-plan";
+import { submitIdentityCognition } from "../src/game-ops/cognition";
 import { DEVELOPER_USER } from "../src/identity";
-import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult } from "../src/llm/types";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { playerTurn } from "./player-turn";
 import { allowAllDialogue } from "./test-dialogue-judge";

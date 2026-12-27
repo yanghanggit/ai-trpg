@@ -6,16 +6,12 @@
  */
 
 import type { Database } from "../db/pool";
-import {
-  type ActionOrderState,
-  type ActionOrderStrategy,
-  completeActionOrder,
-  getGameMeta,
-  getGameStateSlice,
-  openActionOrder,
-  readActionOrder,
-  removeActionOrder,
-} from "../game";
+import { completeActionOrder, removeActionOrder } from "../game/action-order/close";
+import { openActionOrder } from "../game/action-order/open";
+import { readActionOrder } from "../game/action-order/read";
+import { getGameStateSlice } from "../game/game-state";
+import type { ActionOrderState, ActionOrderStrategy } from "../game/kernel/types";
+import { getGameMeta } from "../game/persistence/games";
 
 /** 开一条顺位：布局在这一刻定死，一条顺位只属于一种布局。 */
 export async function createActionOrderOp(

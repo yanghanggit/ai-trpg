@@ -3,7 +3,7 @@
 import { and, desc, eq, inArray, like, lte } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import { tempKvEntries } from "../db/schema";
-import { toJsonValue } from "../jobs";
+import { toJsonValue } from "../jobs/json";
 
 /** 事务执行器：调用方决定传 `db` 还是 `tx`。 */
 export type TempKvExecutor = Pick<Database, "select" | "insert" | "update" | "delete">;

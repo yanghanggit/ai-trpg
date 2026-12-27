@@ -1,4 +1,4 @@
-import { type StageSeq, stageSeqOf } from "../../kernel/addressing";
+import { type StageSeq, stageSeqOf } from "../../kernel/addressing/refs";
 import type {
   GameStateSlice,
   PassageState,
@@ -7,8 +7,8 @@ import type {
   StageState,
 } from "../../kernel/types";
 import { isAlive } from "../../lookup";
-import { adjacentStageNames, sealedStages } from "../../stage-state";
 import type { AnchorPassage } from "../../stage-state/describe";
+import { adjacentStageNames, sealedStages } from "../../stage-state/neighbors";
 
 /** 仲裁动作的固定顺序：工具列表按它排，内容里声明的先后不影响模型看到的顺序。 */
 export const STAGE_ACTION_KINDS = [

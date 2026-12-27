@@ -14,20 +14,21 @@ import { Command, CommanderError, Option } from "commander";
 import { config as loadEnvFile } from "dotenv";
 import { z } from "zod";
 import { ROOT_ENV_FILE } from "../src/env";
+import { createImageService } from "../src/imagegen";
+import { type ImageMeta, normalizeImageFormat } from "../src/imagegen/assets";
 import {
-  createImageService,
   DEFAULT_IMAGEGEN_CONFIG,
-  type GeneratedImageBytes,
-  ImageGenError,
-  type ImageGenerationRequest,
   type ImagegenConfig,
-  type ImageMeta,
+  readImagegenConfig,
+} from "../src/imagegen/config";
+import { ImageGenError } from "../src/imagegen/errors";
+import type { GeneratedImageBytes } from "../src/imagegen/service";
+import {
+  type ImageGenerationRequest,
   type ImageOutputFormat,
   imageGenerationRequestSchema,
   imageResolutionSchema,
-  normalizeImageFormat,
-  readImagegenConfig,
-} from "../src/imagegen";
+} from "../src/imagegen/types";
 import type { Logger } from "../src/logging";
 import { findRepoRoot } from "../src/paths";
 

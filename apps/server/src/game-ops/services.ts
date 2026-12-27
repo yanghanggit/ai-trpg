@@ -5,12 +5,12 @@
  * 传输入口（CLI / HTTP）都注入同一组默认实现，测试可换成假服务。
  */
 
-import type { TurnStepReporter } from "../game";
-import type { DialogueJudge } from "../game/agents/dialogue-audit";
-import type { DropBehavior } from "../game/agents/drop";
+import type { DialogueJudge } from "../game/agents/dialogue-audit/types";
+import type { DropBehavior } from "../game/agents/drop/run";
+import type { TurnStepReporter } from "../game/kernel/types";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
-import type { DeathDispatch } from "./deaths";
+import type { DeathDispatch } from "./deaths/after-turn";
 
 /** 两份推理依赖：词缀用 `service`，落账之后的结算用 `inferenceService`。 */
 export type TurnServices = {

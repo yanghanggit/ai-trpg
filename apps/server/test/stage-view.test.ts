@@ -5,15 +5,13 @@ import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  createGame,
-  getStageView,
-  releaseActorControl,
-  runStageTurn,
-  takeActorControl,
-} from "../src/game";
+import { runStageTurn } from "../src/game/agents/stage-turn/turn";
+import { getStageView } from "../src/game/client-view/stage";
+import { createGame } from "../src/game/create-game";
+import { releaseActorControl, takeActorControl } from "../src/game/persistence/actor-controls";
 import { DEVELOPER_USER } from "../src/identity";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

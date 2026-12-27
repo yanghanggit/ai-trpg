@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { lstat, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { z } from "zod";
-import { varRoot } from "./paths";
+import { varRoot } from "../paths";
 
 export const SNAPSHOTS_DIR_ENV = "SNAPSHOTS_DIR";
 export const SNAPSHOT_SCHEMA_VERSION = 1;

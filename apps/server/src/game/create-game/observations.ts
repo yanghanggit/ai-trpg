@@ -1,19 +1,12 @@
 import { resolveAppearance } from "../agents/appearance/form";
 import { GameError } from "../errors";
-import {
-  type AddressSubject,
-  makeAddressLookup,
-  refOf,
-  signatureSeqOf,
-} from "../kernel/addressing";
-import {
-  appendMemoryMessages,
-  buildActorOpeningObservation,
-  loadAgentMemory,
-  MEMORY_KINDS,
-} from "../memory";
+import { type AddressSubject, makeAddressLookup, refOf } from "../kernel/addressing/projection";
+import { signatureSeqOf } from "../kernel/addressing/refs";
+import { MEMORY_KINDS } from "../memory/kinds";
+import { buildActorOpeningObservation } from "../memory/prompts";
+import { appendMemoryMessages, loadAgentMemory } from "../memory/store";
 import type { Executor } from "../persistence/rows";
-import type { World } from "../world-definition";
+import type { World } from "../world-definition/types";
 import type { OpeningActorRef } from "./types";
 
 /**

@@ -4,7 +4,12 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    "./client": "./src/client.ts",
+    "./errors": "./src/errors.ts",
+    "./job": "./src/job.ts",
+    "./orchestration": "./src/orchestration.ts",
+    "./schema": "./src/schema.d.ts",
+    "./session": "./src/session.ts"
   },
   "scripts": {
     "gen": "tsx scripts/generate-schema.ts",

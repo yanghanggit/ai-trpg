@@ -1,4 +1,5 @@
-import { type components, unwrap } from "@ai-trpg/api-client";
+import { unwrap } from "@ai-trpg/api-client/errors";
+import type { components } from "@ai-trpg/api-client/schema";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 

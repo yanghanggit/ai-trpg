@@ -16,7 +16,7 @@ import {
   worlds,
 } from "../../db/schema";
 import { GameError } from "../errors";
-import { toItemState } from "../item-state";
+import { toItemState } from "../item-state/project";
 import { connectionsFromPassages } from "../kernel/passages";
 import type {
   ActorState,

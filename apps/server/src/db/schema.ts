@@ -1,4 +1,5 @@
-import type { GameplayRules } from "@ai-trpg/engine/rules";
+import { EMBEDDING_DIMENSIONS } from "@ai-trpg/embedding/constants";
+import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
 import { sql } from "drizzle-orm";
 import {
@@ -41,7 +42,6 @@ import type {
 import type { AppearanceInput } from "../game/persistence/appearances";
 import type { DialogueActionKind, DialogueCategory } from "../game/persistence/dialogue-blocks";
 import type { JobStatus } from "../jobs/types";
-import { EMBEDDING_DIMENSIONS } from "../rag/constants";
 import type { RagMetadata } from "../rag/types";
 
 export type JsonValue =

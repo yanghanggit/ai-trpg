@@ -8,9 +8,9 @@ import type { Command } from "commander";
 import { z } from "zod";
 import type { MemoryDumpGame } from "../../../debug/memory-dump";
 import { dumpMemory } from "../../../debug/memory-dump";
-import { renderNameLeakReport } from "../../../game";
-import type { AgentMemoryState } from "../../../game/memory";
-import type { NameLeakReport } from "../../../game/name-audit";
+import type { AgentMemoryState } from "../../../game/memory/types";
+import { renderNameLeakReport } from "../../../game/name-audit/report";
+import type { NameLeakReport } from "../../../game/name-audit/types";
 import {
   gameOption,
   nonEmptyText,

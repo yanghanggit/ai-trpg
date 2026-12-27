@@ -6,7 +6,7 @@
  */
 
 import type { FunctionPromptVariant, WorldFunction, WorldState } from "./kernel/types";
-import type { MemoryOwnerType } from "./memory";
+import type { MemoryOwnerType } from "./memory/types";
 
 /**
  * 取某个职能的宪法；内容层漏定档时在这里一次说清，而不是让空 prompt 流到模型。

@@ -5,29 +5,26 @@ import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { describeError, GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
-import { findTextLeaks } from "../../kernel/addressing";
+import { findTextLeaks } from "../../kernel/addressing/guard";
 import { agentAffixes } from "../../kernel/affixes";
 import { type AffixFollowUp, type AffixTargetOutcome, WITNESS_REFS } from "../../kernel/types";
 import { parseWitnessTemplate, witnessTemplateText } from "../../kernel/witness";
 import { isAlive, stageAddressLookup } from "../../lookup";
-import { appendMemoryMessages, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
+import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
 import { loadActorInStageById, loadActorWithStageById } from "../../persistence/actors";
 import { bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { loadActorItemById } from "../../persistence/items";
 import type { Executor, StageRow } from "../../persistence/rows";
 import { loadWorldByGame } from "../../persistence/worlds";
-import {
-  appendWitnessEvent,
-  applySettlement,
-  buildActorSnapshot,
-  resolveRules,
-  settleAdditionalDamage,
-  type WitnessTarget,
-} from "../../settlement";
+import { applySettlement } from "../../settlement/apply";
+import { resolveRules } from "../../settlement/resolved-rules";
+import { settleAdditionalDamage } from "../../settlement/settle";
+import { buildActorSnapshot } from "../../settlement/snapshot";
+import { appendWitnessEvent, type WitnessTarget } from "../../settlement/witness";
 import { combatReadoutOf } from "../../values/readout";
 import { DEFAULT_AFFIX_MAX_ROUNDS } from "../loop-defaults";
-import { runTurnLoop } from "../turn-loop";
+import { runTurnLoop } from "../turn-loop/turn";
 import { buildAffixPrompt, buildAffixSystemPrompt } from "./prompt";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 import { buildAffixTools } from "./tools";

@@ -6,8 +6,6 @@ import {
   type AffixTriggers,
 } from "./types";
 
-export type { AffixTrigger };
-
 /** 一次触发指向什么：`actor` 才吃命中，`anchor` 只落在可交互锚点上。 */
 export type AffixTargetKind = "actor" | "stage" | "anchor";
 

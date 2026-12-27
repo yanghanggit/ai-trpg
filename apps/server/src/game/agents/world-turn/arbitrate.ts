@@ -1,10 +1,10 @@
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
-import { recordWorldTurn } from "../../action-order";
+import { recordWorldTurn } from "../../action-order/turns";
 import { GameError } from "../../errors";
 import type { WorldPlan } from "../../kernel/types";
-import { appendMemoryMessages, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
+import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
 import { appendStageDirective } from "../../memory/world-channel";
 import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { listStagesOfWorld } from "../../persistence/stages";

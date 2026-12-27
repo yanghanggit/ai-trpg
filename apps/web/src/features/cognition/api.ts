@@ -1,4 +1,4 @@
-import { unwrap } from "@ai-trpg/api-client";
+import { unwrap } from "@ai-trpg/api-client/errors";
 import { api } from "../../api/client";
 
 /** 直接记下或覆盖称呼：只写自己的认知，不占回合。 */

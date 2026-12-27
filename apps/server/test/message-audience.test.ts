@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { messageAudienceOf } from "../src/game";
+import { messageAudienceOf } from "../src/game/kernel/message-audience";
 
 describe("公共事件的受众", () => {
   it("只有当事人知道的是私密动作与隐匿：耳语、跨舞台传音、偷窃、隐匿", () => {

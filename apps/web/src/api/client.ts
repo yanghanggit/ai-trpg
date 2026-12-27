@@ -1,4 +1,5 @@
-import { createApiClient, unwrap } from "@ai-trpg/api-client";
+import { createApiClient } from "@ai-trpg/api-client/client";
+import { unwrap } from "@ai-trpg/api-client/errors";
 import { DEFAULT_SERVER_PORT, serverBaseUrl } from "@ai-trpg/shared";
 
 /**

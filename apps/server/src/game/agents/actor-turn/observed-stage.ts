@@ -5,20 +5,13 @@
  * 同一条规则的两个出口：查询共用 `actor-state` 的到访派生，渲染各管各的。
  */
 
-import {
-  type ActorWithStage,
-  sealedVisitedStagesForActor,
-  visitedStageIds,
-} from "../../actor-state";
-import {
-  addressLookupFor,
-  type StageSeq,
-  sanitizeActorFacingText,
-  stageSeqOf,
-  UNNAMED_STAGE_LABEL,
-} from "../../kernel/addressing";
+import type { ActorWithStage } from "../../actor-state/locate";
+import { sealedVisitedStagesForActor, visitedStageIds } from "../../actor-state/visit";
+import { sanitizeActorFacingText } from "../../kernel/addressing/guard";
+import { addressLookupFor } from "../../kernel/addressing/projection";
+import { type StageSeq, stageSeqOf, UNNAMED_STAGE_LABEL } from "../../kernel/addressing/refs";
 import type { GameStateSlice } from "../../kernel/types";
-import { adjacentStages } from "../../stage-state";
+import { adjacentStages } from "../../stage-state/neighbors";
 
 /**
  * 把 environment 渲染成某个 actor 能读的版本。

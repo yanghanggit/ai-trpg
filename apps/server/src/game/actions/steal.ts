@@ -1,11 +1,13 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { equippedSlotOf, withoutEquippedItem } from "../item-state";
-import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
+import { equippedSlotOf, withoutEquippedItem } from "../item-state/slots";
+import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
+import type { SignatureSeq } from "../kernel/addressing/refs";
 import type { StealAction } from "../kernel/types";
 import { assertNotSelf, isAlive, resolveActorItemBySeq } from "../lookup";
-import { appendItemObservations, appendStageMemory } from "../observations";
+import { appendItemObservations } from "../observations/broadcast";
+import { appendStageMemory } from "../observations/direct";
 import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { transferItemToActor } from "../persistence/items";

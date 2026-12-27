@@ -8,8 +8,7 @@
 import {
   type AgentLoopInput,
   type AgentLoopOptions,
-  AgentLoopResult,
-  type AgentLoopRound,
+  type AgentLoopResult,
   agentLoop as runAgentLoop,
 } from "../llm/agent-loop";
 import type { ChatCompletionService } from "../llm/protocol";
@@ -18,8 +17,6 @@ import { DEEPSEEK_SERVICE } from "./client";
 export type DeepSeekAgentLoopInput = Omit<AgentLoopInput, "service"> & {
   service?: ChatCompletionService;
 };
-
-export { AgentLoopResult, type AgentLoopRound };
 
 export async function agentLoop(
   input: DeepSeekAgentLoopInput,

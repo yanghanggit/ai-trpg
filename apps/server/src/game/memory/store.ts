@@ -4,7 +4,7 @@ import type { Database } from "../../db/pool";
 import { agentMemories, agentMemoryMessages, games } from "../../db/schema";
 import type { ChatMessage } from "../../llm/types";
 import { MEMORY_KINDS, type MemoryKind } from "../memory/kinds";
-import type { Actor, Stage, World } from "../world-definition";
+import type { Actor, Stage, World } from "../world-definition/types";
 import { buildActorOpeningBriefing } from "./prompts";
 import { type MessageRow, toChatMessage, toMemoryMessageState, toRow } from "./rows";
 import type {

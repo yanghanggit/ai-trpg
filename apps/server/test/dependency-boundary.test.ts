@@ -115,14 +115,8 @@ describe("分层依赖", () => {
   });
 
   it("只有 game-ops 驱动回合入口", () => {
-    // 定义自身、桶导出与 dev 的提示词登记表不算调用。
-    const ALLOWED = [
-      "game-ops/",
-      "game/agents/actor-turn/",
-      "game/player/",
-      "game/index.ts",
-      "dev/",
-    ];
+    // 定义自身与 dev 的提示词登记表不算调用。
+    const ALLOWED = ["game-ops/", "game/agents/actor-turn/", "game/player/", "dev/"];
     const offenders = readdirSync(SRC, { withFileTypes: true })
       .flatMap((entry) =>
         entry.isDirectory()

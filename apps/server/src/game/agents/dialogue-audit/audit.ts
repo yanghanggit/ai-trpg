@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Database } from "../../../db/pool";
-import { DEEPSEEK_MODEL_FLASH } from "../../../deepseek";
+import { DEEPSEEK_MODEL_FLASH } from "../../../deepseek/client";
 import {
   type DialogueCategory,
   type DialogueFailureKind,

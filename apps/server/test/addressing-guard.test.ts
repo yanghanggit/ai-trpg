@@ -4,8 +4,8 @@ import {
   findStageNameLeaks,
   findTextLeaks,
   sanitizeActorFacingText,
-  signatureSeqOf,
-} from "../src/game/kernel/addressing";
+} from "../src/game/kernel/addressing/guard";
+import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
 
 describe("world text guard", () => {
   it("finds actor names and leaves # as ordinary text", () => {

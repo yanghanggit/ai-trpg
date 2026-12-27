@@ -18,7 +18,7 @@
     "build": "pnpm gen:api && pnpm --filter @ai-trpg/embedding-service build && pnpm --filter @ai-trpg/server build && pnpm --filter @ai-trpg/web build && pnpm --filter @ai-trpg/admin build",
     "typecheck": "tsc -p tsconfig.json --noEmit && pnpm gen:api && pnpm --filter @ai-trpg/api-client typecheck && pnpm --filter @ai-trpg/embedding typecheck && pnpm --filter @ai-trpg/engine typecheck && pnpm --filter @ai-trpg/embedding-service typecheck && pnpm --filter @ai-trpg/server typecheck && pnpm --filter @ai-trpg/web typecheck && pnpm --filter @ai-trpg/admin typecheck",
     "typecheck:fast": "pnpm -r typecheck && tsc -p tsconfig.json --noEmit",
-    "lint": "biome check . && node scripts/check-ports.mjs && node scripts/check-mock-isolation.mjs && node scripts/check-client-scope.mjs && pnpm lint:md",
+    "lint": "biome check . && node scripts/check-ports.mjs && node scripts/check-mock-isolation.mjs && node scripts/check-client-scope.mjs && node scripts/check-reexports.mjs && pnpm lint:md",
     "lint:fix": "biome check --write . && pnpm lint:md:fix",
     "format": "biome format --write . && pnpm lint:md:fix",
     "test": "pnpm --filter @ai-trpg/embedding-service test:run && pnpm --filter @ai-trpg/server test && pnpm --filter @ai-trpg/web test && pnpm --filter @ai-trpg/admin test && pnpm test:deploy",

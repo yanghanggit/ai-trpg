@@ -1,4 +1,4 @@
-import type { components } from "@ai-trpg/api-client";
+import type { components } from "@ai-trpg/api-client/schema";
 import type { MessageView } from "../../features/games/useGameData";
 import type { GameGraph } from "../../features/games/useGameGraph";
 import type { MemoryTarget } from "./memory/targets";

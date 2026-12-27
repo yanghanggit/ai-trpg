@@ -3,25 +3,23 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  actorTurnContext,
-  applyStagePlan,
-  applyWorldPlan,
-  buildStageTurnInput,
-  buildWorldTurnInput,
-  createGame,
-  findActorByName,
-  getGameMemories,
-  getGameState,
-  openActionOrder,
-  readActionOrder,
-  recordPassTurn,
-  renderActorTurnInput,
-  settleActorPlan,
-} from "../src/game";
+import { openActionOrder } from "../src/game/action-order/open";
+import { readActionOrder } from "../src/game/action-order/read";
+import { recordPassTurn } from "../src/game/action-order/turns";
+import { findActorByName } from "../src/game/actor-state/locate";
+import { actorTurnContext } from "../src/game/agents/actor-turn/context";
+import { renderActorTurnInput } from "../src/game/agents/actor-turn/prompt";
+import { applyStagePlan } from "../src/game/agents/stage-turn/arbitrate";
+import { buildStageTurnInput } from "../src/game/agents/stage-turn/prompt";
+import { applyWorldPlan } from "../src/game/agents/world-turn/arbitrate";
+import { buildWorldTurnInput } from "../src/game/agents/world-turn/prompt";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
-import { appendStageMemory } from "../src/game/observations";
-import { passTurn } from "../src/game-ops";
+import { getGameMemories } from "../src/game/memory/store";
+import { appendStageMemory } from "../src/game/observations/direct";
+import { settleActorPlan } from "../src/game/settle-plan";
+import { passTurn } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 

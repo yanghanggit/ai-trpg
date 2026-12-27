@@ -8,30 +8,24 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actorSignatureNames, appearances } from "../src/db/schema";
-import {
-  type AppearanceRenderer,
-  type AppearanceRenderInput,
-  appearanceKey,
-  buildAppearanceFormula,
-  createGame,
-  getGameMemories,
-  getGameState,
-  listGameMessages,
-  parseAppearance,
-  takeActorControl,
-} from "../src/game";
+import { appearanceKey } from "../src/game/agents/appearance/key";
+import { buildAppearanceFormula, parseAppearance } from "../src/game/agents/appearance/prompt";
+import type {
+  AppearanceRenderer,
+  AppearanceRenderInput,
+} from "../src/game/agents/appearance/types";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
 import { type StatusEffectInput, toStatusEffect } from "../src/game/kernel/status-effects";
+import { getGameMemories } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { setActorConcealed, setActorStatusEffects } from "../src/game/persistence/actors";
-import {
-  advanceAppearance,
-  completeActionOrderOp,
-  createActionOrderOp,
-  passTurn,
-  rebuildAppearance,
-  submitPlayerAction,
-  updateAppearance,
-} from "../src/game-ops";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { listGameMessages } from "../src/game/persistence/game-messages";
+import { completeActionOrderOp, createActionOrderOp } from "../src/game-ops/action-order";
+import { advanceAppearance, rebuildAppearance, updateAppearance } from "../src/game-ops/appearance";
+import { passTurn, submitPlayerAction } from "../src/game-ops/play";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { actorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 import { expectSignatureInvariants } from "./signature-invariants";

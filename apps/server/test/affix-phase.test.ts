@@ -7,10 +7,11 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { readTurn, type TraceContext } from "../src/debug/trace";
-import { type AffixFollowUp, createGame } from "../src/game";
-import { runAffixPhase } from "../src/game/agents/affixes";
+import { runAffixPhase } from "../src/game/agents/affixes/run";
+import { createGame } from "../src/game/create-game";
+import type { AffixFollowUp } from "../src/game/kernel/types";
 import { DEVELOPER_USER } from "../src/identity";
-import type { ChatCompletionService } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

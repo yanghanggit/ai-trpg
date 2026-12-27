@@ -1,44 +1,10 @@
-import type { PluginRef } from "../plugins";
+import type { PluginRef } from "../plugins/types";
 import { EFFECT_STAT_KEYS, type StatKey, type Stats } from "../stats";
-import { RULE_PLUGINS, ruleEngine } from "./engine";
+import { type RULE_PLUGINS, ruleEngine } from "./engine";
 import type { GameplayRules } from "./gameplay-rules";
-import {
-  type AgilityOrderCandidate,
-  type AgilityOrderContext,
-  agilityOrder,
-  type OrderedActor,
-} from "./plugins/agility-order";
-import { type AttackMode, attackPower } from "./plugins/attack-power";
-import { effectStats } from "./plugins/effect-stats";
-import { equipmentBlock } from "./plugins/equipment-block";
-import { hpCap } from "./plugins/hp-cap";
-import { itemDamage } from "./plugins/item-damage";
-import { subtractBlock } from "./plugins/mitigation";
-import { type SourcePool, type SourcePoolContext, sourcePool } from "./plugins/source-pool";
-import { strengthDamage } from "./plugins/strength-damage";
-
-export type {
-  AgilityOrderCandidate,
-  AgilityOrderContext,
-  AttackMode,
-  GameplayRules,
-  OrderedActor,
-  SourcePool,
-  SourcePoolContext,
-};
-export {
-  agilityOrder,
-  attackPower,
-  effectStats,
-  equipmentBlock,
-  hpCap,
-  itemDamage,
-  RULE_PLUGINS,
-  ruleEngine,
-  sourcePool,
-  strengthDamage,
-  subtractBlock,
-};
+import type { AgilityOrderContext, OrderedActor } from "./plugins/agility-order";
+import type { AttackMode } from "./plugins/attack-power";
+import type { SourcePool, SourcePoolContext } from "./plugins/source-pool";
 
 /** 槽位 → 插件 key：默认值与校验都从这一张表派生。 */
 export const RULE_SLOTS = {

@@ -1,4 +1,4 @@
-import { unwrap } from "@ai-trpg/api-client";
+import { unwrap } from "@ai-trpg/api-client/errors";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { useAutoRefreshInterval } from "../autoRefresh";
@@ -47,5 +47,3 @@ export function useTurnEvents(turnId: string | undefined) {
     enabled: turnId !== undefined && turnId.length > 0,
   });
 }
-
-export type { TraceEvent, TraceTurn };

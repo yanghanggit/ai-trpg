@@ -1,3 +1,4 @@
+import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
 import { API_VERSION, APP_VERSION } from "@ai-trpg/shared";
 import cors from "@fastify/cors";
 import swagger from "@fastify/swagger";
@@ -13,10 +14,9 @@ import type { Database } from "./db/pool";
 import type { Env } from "./env";
 import { parseCorsOrigins } from "./env";
 import { isAdmin } from "./identity";
-import type { JobChangeBroker } from "./jobs";
+import type { JobChangeBroker } from "./jobs/broker";
 import { assertAdminToken, claimedToken, resolveSessionUser } from "./plugins/auth";
 import { registerErrorHandler } from "./plugins/error-handler";
-import type { EmbeddingProvider } from "./rag";
 import { createRoutes } from "./routes";
 import type { StreamLimits } from "./routes/stream-limits";
 

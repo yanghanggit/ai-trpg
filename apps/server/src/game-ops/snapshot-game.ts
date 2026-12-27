@@ -8,12 +8,13 @@ import {
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
 import { messageAudienceOf } from "../game/kernel/message-audience";
-import { getGameMemories } from "../game/memory";
+import { getGameMemories } from "../game/memory/store";
 import { listActionOrders, listActionOrderTurns } from "../game/persistence/action-orders";
 import { listActorControls } from "../game/persistence/actor-controls";
 import { listCorpseTasks } from "../game/persistence/corpse-tasks";
 import { listGameMessages } from "../game/persistence/game-messages";
-import { ACTIVE_JOB_STATUSES, JobStore } from "../jobs";
+import { JobStore } from "../jobs/store";
+import { ACTIVE_JOB_STATUSES } from "../jobs/types";
 
 /**
  * 把一局落成文件快照：`agent:game snapshot` 与 `POST /games/:game/snapshot` 共用。

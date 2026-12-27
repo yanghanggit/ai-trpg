@@ -1,11 +1,11 @@
 import type { Database } from "../../db/pool";
 import { type TraceContext, traceEvent } from "../../debug/trace";
-import {
-  auditPlayerDialogue,
-  type DialogueAuditResult,
-  type DialogueContext,
-  type DialogueJudge,
-} from "../agents/dialogue-audit";
+import { auditPlayerDialogue } from "../agents/dialogue-audit/audit";
+import type {
+  DialogueAuditResult,
+  DialogueContext,
+  DialogueJudge,
+} from "../agents/dialogue-audit/types";
 
 /**
  * 玩家台词的审核：跑一次裁判，把结论交给调用方决定怎么落账。

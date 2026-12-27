@@ -1,15 +1,10 @@
 import type { TraceContext } from "../../debug/trace";
 import { GameError } from "../errors";
-import {
-  equippedSlotOf,
-  equipSlot,
-  participatesInAppearance,
-  slotForItemKind,
-  unequipSlot,
-} from "../item-state";
-import type { ItemSeq } from "../kernel/addressing";
+import { participatesInAppearance } from "../item-state/project";
+import { equippedSlotOf, equipSlot, slotForItemKind, unequipSlot } from "../item-state/slots";
+import type { ItemSeq } from "../kernel/addressing/refs";
 import type { WearMessagePayload } from "../kernel/message-payload";
-import { renderWear, wearPhrase } from "../kernel/observation-text";
+import { renderWear, wearPhrase } from "../kernel/observation-text/wear";
 import {
   EQUIPMENT_SLOT_LABELS,
   EQUIPMENT_SLOTS,
@@ -18,7 +13,8 @@ import {
   type ItemKind,
 } from "../kernel/types";
 import { listActorItems } from "../lookup";
-import { appendCustomStageObservation, appendStageMemory } from "../observations";
+import { appendCustomStageObservation } from "../observations/broadcast";
+import { appendStageMemory } from "../observations/direct";
 import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";

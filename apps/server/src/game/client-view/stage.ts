@@ -1,8 +1,9 @@
 import type { Database } from "../../db/pool";
 import { getGameStateSlice } from "../game-state";
 import { isAlive } from "../lookup";
-import { getMemoryState } from "../memory";
-import { findStage, outgoingStages } from "../stage-state";
+import { getMemoryState } from "../memory/store";
+import { findStage } from "../stage-state/locate";
+import { outgoingStages } from "../stage-state/neighbors";
 import { stageLog } from "./log";
 import { passagesOfStage } from "./passages";
 import { gameOf, viewerAnchors } from "./project";

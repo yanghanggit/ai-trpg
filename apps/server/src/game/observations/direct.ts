@@ -1,18 +1,14 @@
 import { type TraceContext, traceEvent } from "../../debug/trace";
-import { assertWorldFaceText } from "../kernel/addressing";
+import { assertWorldFaceText } from "../kernel/addressing/guard";
 import type {
   ObservationMetadata,
   ObservationView,
   StageEventMetadata,
-} from "../kernel/observation-text";
+} from "../kernel/observation-text/types";
 import { listStageActorViews } from "../lookup";
-import {
-  appendMemoryMessages,
-  ensureStageOpeningSnapshot,
-  hasStageOpeningSnapshot,
-  loadAgentMemory,
-} from "../memory";
 import { MEMORY_KINDS } from "../memory/kinds";
+import { ensureStageOpeningSnapshot, hasStageOpeningSnapshot } from "../memory/stage-opening";
+import { appendMemoryMessages, loadAgentMemory } from "../memory/store";
 import type { Executor } from "../persistence/rows";
 import { loadStageById } from "../persistence/stages";
 

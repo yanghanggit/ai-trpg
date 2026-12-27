@@ -4,7 +4,7 @@ import {
   buildEdgeIndex,
   openNeighborIds,
   sealedNeighborIds,
-} from "../src/game/stage-state";
+} from "../src/game/stage-state/graph";
 
 const edges = [
   { fromStageId: "a", toStageId: "b", passage: "open" as const },

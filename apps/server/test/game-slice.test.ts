@@ -12,20 +12,18 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { loadSnapshot } from "../src/debug/snapshot";
-import {
-  type ActorAction,
-  type ActorPlan,
-  createGame,
-  getGameMemories,
-  getGameState,
-  runAgentTurn,
-  settleActorPlan,
-} from "../src/game";
+import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { formatForm } from "../src/game/agents/appearance/form";
-import { signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing";
-import { advanceAgentTurns } from "../src/game-ops";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
+import type { ActorAction, ActorPlan } from "../src/game/kernel/types";
+import { getGameMemories } from "../src/game/memory/store";
+import { settleActorPlan } from "../src/game/settle-plan";
+import { advanceAgentTurns } from "../src/game-ops/play";
 import { snapshotGame } from "../src/game-ops/snapshot-game";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { createGameWithoutActorControls } from "./engine-game";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

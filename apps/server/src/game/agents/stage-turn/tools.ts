@@ -7,7 +7,7 @@ import { STAGE_TOOL_NAMES } from "./tool-names";
 
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
-import { parseStageSeq, type StageSeq } from "../../kernel/addressing";
+import { parseStageSeq, type StageSeq } from "../../kernel/addressing/refs";
 import { definitionKeyError } from "../../kernel/definition-key";
 import type { StageAction } from "../../kernel/types";
 

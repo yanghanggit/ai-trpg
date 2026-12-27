@@ -20,9 +20,9 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Database } from "../db/pool";
 import { findGame } from "../game/persistence/games";
-import { type JobView, listJobs, readJob } from "../game-ops";
+import { type JobView, listJobs, readJob } from "../game-ops/jobs";
 import { HttpError } from "../http-error";
-import type { JobChangeBroker } from "../jobs";
+import type { JobChangeBroker } from "../jobs/broker";
 import { requireUser } from "../plugins/auth";
 import { requireGameAccess } from "./games";
 import {

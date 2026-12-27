@@ -14,23 +14,21 @@ import type { Command } from "commander";
 import { z } from "zod";
 import { CONTENT_PACKS, getContentPack } from "../../../../seeds";
 import { type ContentPack, parseContentPack, readContentPackFile } from "../../../content-pack";
-import { DEEPSEEK_SERVICE } from "../../../deepseek";
-import type { World } from "../../../game/world-definition";
+import { DEEPSEEK_SERVICE } from "../../../deepseek/client";
 import { parseWorldContent } from "../../../game/world-definition";
+import type { World } from "../../../game/world-definition/types";
+import { snapshotOp, storyOp } from "../../../game-ops/debug-files";
 import {
   closeGameOp,
   createGameOp,
   deleteGameOp,
-  readActorLog,
-  readActorView,
   readGameMessage,
   readGameMessages,
   readGameState,
   readStageMap,
-  restoreSnapshotOp,
-  snapshotOp,
-  storyOp,
-} from "../../../game-ops";
+} from "../../../game-ops/play";
+import { restoreSnapshotOp } from "../../../game-ops/restore";
+import { readActorLog, readActorView } from "../../../game-ops/view";
 import { ADMIN_USER } from "../../../identity";
 import { gameOption, optionalOption, requiredOption } from "../../args";
 import { UsageError } from "../../errors";

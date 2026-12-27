@@ -1,12 +1,7 @@
-import {
-  assertVector,
-  EMBEDDING_DIMENSIONS,
-  type EmbeddingProvider,
-  HttpEmbeddingProvider,
-  normalizeText,
-} from "@ai-trpg/embedding";
-
-export { HttpEmbeddingProvider };
+import { EMBEDDING_DIMENSIONS } from "@ai-trpg/embedding/constants";
+import { HttpEmbeddingProvider } from "@ai-trpg/embedding/http-provider";
+import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
+import { assertVector, normalizeText } from "@ai-trpg/embedding/validate";
 
 let sharedProvider: HttpEmbeddingProvider | undefined;
 

@@ -5,7 +5,7 @@
 
 import { effectStatKeysOf } from "@ai-trpg/engine/rules";
 import type { Database } from "../db/pool";
-import { findActorByName } from "../game/actor-state";
+import { findActorByName } from "../game/actor-state/locate";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
 import {

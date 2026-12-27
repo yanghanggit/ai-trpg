@@ -7,7 +7,7 @@ import {
   reverseEdges,
   type StageEdge,
   search,
-} from "../stage-state";
+} from "../stage-state/graph";
 import type { RouteNode, RouteWorld } from "./types";
 
 /**

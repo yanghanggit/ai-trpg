@@ -2,31 +2,31 @@ import { and, eq } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { actors, games, stages, worlds } from "../../db/schema";
 import { type TraceContext, traceEvent } from "../../debug/trace";
-import { speechCollection } from "../../rag";
-import { recordActorTurn } from "../action-order";
+import { speechCollection } from "../../rag/knowledge";
+import { recordActorTurn } from "../action-order/turns";
 import { concealmentRuleOf, turnActionViolation } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";
 import { TURN_LIMITS } from "../actions/turn-limits";
 import { GameError } from "../errors";
-import { type AddressLookup, sanitizeActorFacingText } from "../kernel/addressing";
+import { sanitizeActorFacingText } from "../kernel/addressing/guard";
+import type { AddressLookup } from "../kernel/addressing/projection";
 import type { ActorPlan, AffixFollowUp, CommunicationKind, DeathTrigger } from "../kernel/types";
 import { isAlive } from "../lookup";
+import { MEMORY_KINDS } from "../memory/kinds";
 import {
-  appendMemoryMessages,
   buildKnowledgeRecallMessages,
   existingKnowledgeRecallKeys,
   type KnowledgeRecall,
-  loadAgentMemory,
-  renderSpeechExample,
-  selectSpeechExample,
-} from "../memory";
-import { MEMORY_KINDS } from "../memory/kinds";
+} from "../memory/knowledge-recall";
+import { renderSpeechExample, selectSpeechExample } from "../memory/speech-examples";
+import { appendMemoryMessages, loadAgentMemory } from "../memory/store";
 import { setActorConcealed } from "../persistence/actors";
 import { advanceGameClock } from "../persistence/games";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import { upsertSignatureName } from "../persistence/signature-names";
-import { describeRoute, describeRouteFailure, loadRouteWorld } from "../route";
+import { describeRoute, describeRouteFailure } from "../route/describe";
+import { loadRouteWorld } from "../route/load";
 import { resolveRules } from "../settlement/resolved-rules";
 import type { ResolvedRules } from "../settlement/types";
 import { isMovementAction } from "./normalize";

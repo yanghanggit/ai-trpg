@@ -1,14 +1,10 @@
+import { HttpEmbeddingProvider } from "@ai-trpg/embedding/http-provider";
 import { CONTENT_PACKS } from "../seeds";
 import { openDatabase } from "../src/db/connect";
 import { runMigrations } from "../src/db/migrate";
-import {
-  countCollection,
-  deleteCollection,
-  HttpEmbeddingProvider,
-  indexKnowledgeBase,
-  knowledgeFacts,
-  searchDocuments,
-} from "../src/rag";
+import { knowledgeFacts } from "../src/rag/facts";
+import { indexKnowledgeBase } from "../src/rag/knowledge";
+import { countCollection, deleteCollection, searchDocuments } from "../src/rag/store";
 
 async function main(): Promise<void> {
   const pack = Object.values(CONTENT_PACKS)[0];

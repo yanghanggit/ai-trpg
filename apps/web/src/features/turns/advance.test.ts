@@ -1,14 +1,14 @@
-import { describe, expect, it } from "vitest";
-import type { ActionOrder } from "../action-order/useActionOrder";
+import { type Job, JobFailure } from "@ai-trpg/api-client/job";
+import type { TurnRequest } from "@ai-trpg/api-client/orchestration";
 import {
   type AdvancePort,
   advanceAfterPlayer,
   advanceEach,
   type PassOutcome,
   stageOfActor,
-} from "./advance";
-import type { TurnRequest } from "./api";
-import { type Job, JobFailure } from "./turnJob";
+} from "@ai-trpg/api-client/orchestration";
+import { describe, expect, it } from "vitest";
+import type { ActionOrder } from "../action-order/useActionOrder";
 
 type SlotOptions = {
   control?: "agent" | "player";

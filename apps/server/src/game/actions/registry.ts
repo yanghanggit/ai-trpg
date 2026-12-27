@@ -2,7 +2,8 @@ import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import type { ActorTurnContext } from "../agents/actor-turn/context";
 import { GameError } from "../errors";
-import { type AddressLookup, type SignatureSeq, stageSeqOf } from "../kernel/addressing";
+import type { AddressLookup } from "../kernel/addressing/projection";
+import { type SignatureSeq, stageSeqOf } from "../kernel/addressing/refs";
 import { agentAffixes } from "../kernel/affixes";
 import type {
   ActionKind,
@@ -20,7 +21,7 @@ import type {
   WorldRow,
 } from "../persistence/rows";
 import type { ResolvedAction } from "../settle-plan/types";
-import type { ResolvedRules, SettlementHitResult, SettlementOutcome } from "../settlement";
+import type { ResolvedRules, SettlementHitResult, SettlementOutcome } from "../settlement/types";
 import { stageItemChoices } from "../stage-state/describe";
 
 import { applyAnnounce, buildAnnounceTool, parseAnnounce } from "./announce";

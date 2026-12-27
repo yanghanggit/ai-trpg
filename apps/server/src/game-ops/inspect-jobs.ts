@@ -6,16 +6,14 @@
 
 import { z } from "zod";
 import type { Database } from "../db/pool";
-import { type CompactMemoryResult, GameError } from "../game";
-import type { ProbeResult } from "../game/agents/probe";
-import {
-  defineJob,
-  type JobDefinition,
-  JobSerializationConflictError,
-  type JobSnapshot,
-  JobStore,
-  toJsonValue,
-} from "../jobs";
+import type { CompactMemoryResult } from "../game/agents/compact/types";
+import type { ProbeResult } from "../game/agents/probe/types";
+import { GameError } from "../game/errors";
+import { JobSerializationConflictError } from "../jobs/errors";
+import { toJsonValue } from "../jobs/json";
+import { defineJob } from "../jobs/registry";
+import { JobStore } from "../jobs/store";
+import type { JobDefinition, JobSnapshot } from "../jobs/types";
 import { cancelWindow } from "./cancel";
 import { type CompactQuery, compactOp, probeOp } from "./inspect";
 import type { TurnServices } from "./services";

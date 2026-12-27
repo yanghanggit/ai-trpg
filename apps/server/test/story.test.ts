@@ -5,8 +5,12 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame, getGameMemories, getGameState, runStory } from "../src/game";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { runStory } from "../src/game/agents/story/turn";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { getGameMemories } from "../src/game/memory/store";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

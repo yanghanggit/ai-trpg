@@ -8,14 +8,11 @@ import {
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  createGame,
-  findActorByName,
-  getActorLog,
-  getActorView,
-  getGameState,
-  takeActorControl,
-} from "../src/game";
+import { findActorByName } from "../src/game/actor-state/locate";
+import { getActorLog, getActorView } from "../src/game/client-view/actor";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { DEVELOPER_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { playerTurn } from "./player-turn";

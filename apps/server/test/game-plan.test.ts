@@ -18,20 +18,21 @@ import { buildUnequipTool, parseUnequip } from "../src/game/actions/unequip";
 import { buildUseTool, parseUse } from "../src/game/actions/use";
 import { buildWaitTool, parseWait } from "../src/game/actions/wait";
 import { buildWhisperTool, parseWhisper } from "../src/game/actions/whisper";
-import { describeSelf, describeStats } from "../src/game/agents/actor-turn";
+import { describeSelf, describeStats } from "../src/game/agents/actor-turn/tools";
 import { formatForm } from "../src/game/agents/appearance/form";
 import {
   buildApplyStatusEffectTool,
   buildOpenPassageTool,
   parseApplyStatusEffect,
   parseOpenPassage,
-} from "../src/game/agents/stage-turn";
-import { buildNotifyStageTool, parseNotifyStage } from "../src/game/agents/world-turn";
-import { describeEquipment, describeItems, toItemState } from "../src/game/item-state";
-import { itemSeqOf, signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing";
+} from "../src/game/agents/stage-turn/tools";
+import { buildNotifyStageTool, parseNotifyStage } from "../src/game/agents/world-turn/tools";
+import { describeEquipment, describeItems } from "../src/game/item-state/describe";
+import { toItemState } from "../src/game/item-state/project";
+import { itemSeqOf, signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
 import { itemsWithTrigger } from "../src/game/kernel/affixes";
 import { toStatusEffect } from "../src/game/kernel/status-effects";
-import { describeStageAnchors, stageItemNames } from "../src/game/stage-state";
+import { describeStageAnchors, stageItemNames } from "../src/game/stage-state/describe";
 
 describe("action authorization", () => {
   it("权限报错直接写实体的名字", () => {

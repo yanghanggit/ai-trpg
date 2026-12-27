@@ -1,8 +1,10 @@
 import type { Database } from "../../../db/pool";
-import { ChatCompletionRequest, type ChatCompletionService } from "../../../llm";
+import type { ChatCompletionService } from "../../../llm/protocol";
+import { ChatCompletionRequest } from "../../../llm/types";
 import { GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
-import { loadAgentMemory, resolveMemoryOwner } from "../../memory";
+import { resolveMemoryOwner } from "../../memory/owner";
+import { loadAgentMemory } from "../../memory/store";
 import { buildProbeInput } from "./prompt";
 import type { ProbeInput, ProbeResult } from "./types";
 

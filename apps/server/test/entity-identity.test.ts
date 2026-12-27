@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  auditEntityIdentities,
-  type IdentityEntry,
-  type IdentityKind,
-  normalizeEntityName,
-} from "../src/game/entity-identity";
+import { auditEntityIdentities } from "../src/game/entity-identity/collisions";
+import { normalizeEntityName } from "../src/game/entity-identity/normalize";
+import type { IdentityEntry, IdentityKind } from "../src/game/entity-identity/types";
 
 function entry(kind: IdentityKind, key: string, name: string): IdentityEntry {
   return {

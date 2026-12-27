@@ -9,21 +9,22 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame, getGameState } from "../src/game";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
 import {
   COMPACT_JOB,
   COMPACT_QUEUE,
-  createJobRegistry,
   enqueueCompactJob,
   enqueueProbeJob,
-  listJobs,
   PROBE_JOB,
   PROBE_QUEUE,
-  readJob,
-} from "../src/game-ops";
+} from "../src/game-ops/inspect-jobs";
+import { createJobRegistry, listJobs, readJob } from "../src/game-ops/jobs";
 import { DEVELOPER_USER } from "../src/identity";
-import { JobStore, JobWorker } from "../src/jobs";
-import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { JobStore } from "../src/jobs/store";
+import { JobWorker } from "../src/jobs/worker";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult } from "../src/llm/types";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

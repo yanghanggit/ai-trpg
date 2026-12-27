@@ -3,7 +3,7 @@ import { mkdir, rename, rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import type { EmbeddingDtype } from "@ai-trpg/embedding";
+import type { EmbeddingDtype } from "@ai-trpg/embedding/constants";
 import { assertLocalEmbeddingModel, requiredLocalModelFiles } from "./local-provider";
 
 export type DownloadEmbeddingModelOptions = {

@@ -1,11 +1,11 @@
+import { JobFailure, type JobNotice } from "@ai-trpg/api-client/job";
+import { advanceAfterPlayer, advanceEach } from "@ai-trpg/api-client/orchestration";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { draftWith, moveTo } from "../../test/turnDrafts";
-import { advanceAfterPlayer, advanceEach } from "./advance";
 import { EMPTY_DRAFT } from "./turnDraft";
-import { JobFailure, type JobNotice } from "./turnJob";
 import { useTurnPlay } from "./useTurnPlay";
 
 const { submit } = vi.hoisted(() => ({ submit: vi.fn() }));
@@ -13,15 +13,11 @@ const { submit } = vi.hoisted(() => ({ submit: vi.fn() }));
 const { readStageMap } = vi.hoisted(() => ({ readStageMap: vi.fn() }));
 const { fetchActiveTurnJobs } = vi.hoisted(() => ({ fetchActiveTurnJobs: vi.fn() }));
 
-vi.mock("./advance", () => ({
-  advanceEach: vi.fn(),
-  advanceAfterPlayer: vi.fn(),
-  createAdvancePort: vi.fn(() => ({ readStageMap })),
-  needsStageOf: (job: { result?: { needsStage?: boolean } }) => job.result?.needsStage ?? true,
-  expressStageOf: (job: { result?: { stage?: { id: string; name: string } } }) => job.result?.stage,
-  stageOfActor: (stages: { id: string; actors: { id: string }[] }[], actorId: string) =>
-    stages.find((stage) => stage.actors.some((actor) => actor.id === actorId)),
-}));
+vi.mock("@ai-trpg/api-client/orchestration", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@ai-trpg/api-client/orchestration")>();
+  return { ...actual, advanceEach: vi.fn(), advanceAfterPlayer: vi.fn() };
+});
+vi.mock("./advance", () => ({ createAdvancePort: vi.fn(() => ({ readStageMap })) }));
 vi.mock("./api", () => ({ fetchActiveTurnJobs, removeActionOrder: vi.fn() }));
 vi.mock("./useSubmitAction", () => ({ useSubmitAction: () => ({ mutateAsync: submit }) }));
 

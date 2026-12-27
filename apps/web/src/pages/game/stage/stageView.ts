@@ -98,9 +98,6 @@ export type PassageHit = {
   displayLabel: string;
 };
 
-/** 攒下的那一趟：形状的出处是草稿的 `DraftMove`（画布只读它）。 */
-export type { DraftMove as PlannedMove } from "../../../features/turns/turnDraft";
-
 /**
  * 落点所在的那只卡槽：锚点与它第一条通着的通道。
  * 只认通着的通道；一个锚点挂多条时取第一条。

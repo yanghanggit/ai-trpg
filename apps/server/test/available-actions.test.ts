@@ -4,8 +4,8 @@ import { BROKEN_BRIDGE_INN_WORLD, CROW_GRAVE_WORLD } from "../seeds/dark-fantasy
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame } from "../src/game";
-import { readActorActions } from "../src/game-ops";
+import { createGame } from "../src/game/create-game";
+import { readActorActions } from "../src/game-ops/view";
 import { DEVELOPER_USER } from "../src/identity";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

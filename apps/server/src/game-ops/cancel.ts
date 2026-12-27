@@ -5,8 +5,10 @@
  * 关窗前用 `recheck` 问一次库，免得轮询间隔吞掉刚点下的取消。
  */
 
-import { JobCanceledError, type JobContext } from "../jobs";
-import { ChatCompletionRequest, type ChatCompletionService } from "../llm";
+import { JobCanceledError } from "../jobs/errors";
+import type { JobContext } from "../jobs/types";
+import type { ChatCompletionService } from "../llm/protocol";
+import { ChatCompletionRequest } from "../llm/types";
 
 export type CancelWindow = {
   /** 窗口内被撤了就抛；关窗后什么都不做。 */

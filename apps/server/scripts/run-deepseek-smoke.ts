@@ -14,22 +14,18 @@ import assert from "node:assert/strict";
 import { Command, CommanderError } from "commander";
 import { config as loadEnvFile } from "dotenv";
 import { z } from "zod";
+import { agentLoop } from "../src/deepseek/agent-loop";
+import { batchComplete } from "../src/deepseek/batch";
 import {
-  agentLoop,
-  batchComplete,
   DEEPSEEK_MODEL_FLASH,
   DEEPSEEK_MODEL_PRO,
   DEFAULT_DEEPSEEK_MAX_CONCURRENCY,
   DeepSeekClient,
   type FetchLike,
-} from "../src/deepseek";
+} from "../src/deepseek/client";
 import { ROOT_ENV_FILE } from "../src/env";
-import {
-  ChatCompletionRequest,
-  type ChatMessage,
-  getBufferString,
-  type ToolDefinition,
-} from "../src/llm";
+import { getBufferString } from "../src/llm/messages";
+import { ChatCompletionRequest, type ChatMessage, type ToolDefinition } from "../src/llm/types";
 import { consoleLogger } from "../src/logging";
 
 loadEnvFile({ path: ROOT_ENV_FILE, quiet: true });

@@ -4,14 +4,18 @@ import { and, eq } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import { actors, games, stages, worlds } from "../db/schema";
 import { TURN_LIMITS } from "../game/actions/turn-limits";
-import { findActorByRef, findActorBySignatureSeq, stageOfActor } from "../game/actor-state";
+import { findActorByRef, findActorBySignatureSeq, stageOfActor } from "../game/actor-state/locate";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
-import { parseSignatureName, type SignatureSeq, signatureSeqOf } from "../game/kernel/addressing";
+import {
+  parseSignatureName,
+  type SignatureSeq,
+  signatureSeqOf,
+} from "../game/kernel/addressing/refs";
 import type { RouteFailure, RouteQuery } from "../game/kernel/types";
 import { isAlive, resolveSignatureBySeqInWorld } from "../game/lookup";
-import { appendMemoryMessages, loadAgentMemory } from "../game/memory";
 import { MEMORY_KINDS } from "../game/memory/kinds";
+import { appendMemoryMessages, loadAgentMemory } from "../game/memory/store";
 import { isPlayerControlled } from "../game/persistence/actor-controls";
 import { bumpGameVersion, readGameVersion } from "../game/persistence/games";
 import type { ActorWithStageRow, Executor } from "../game/persistence/rows";
@@ -20,12 +24,9 @@ import type {
   PlayerIdentityCognitionRequest,
   PlayerRouteCognitionRequest,
 } from "../game/player/request";
-import {
-  describeRoute,
-  describeRouteFailure,
-  loadRouteWorld,
-  resolveRouteQuestion,
-} from "../game/route";
+import { resolveRouteQuestion } from "../game/route/build";
+import { describeRoute, describeRouteFailure } from "../game/route/describe";
+import { loadRouteWorld } from "../game/route/load";
 
 export type IdentityCognitionResult = {
   identities: { targetSignatureSeq: SignatureSeq; name: string; text: string }[];

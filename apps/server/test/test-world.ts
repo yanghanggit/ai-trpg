@@ -1,6 +1,6 @@
 import { formatForm } from "../src/game/agents/appearance/form";
 import type { WorldFunction } from "../src/game/kernel/types";
-import type { World } from "../src/game/world-definition";
+import type { World } from "../src/game/world-definition/types";
 
 /**
  * 测试专用的小型世界；不随演示剧情变化。

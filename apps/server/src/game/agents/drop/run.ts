@@ -1,7 +1,9 @@
 import type { Database } from "../../../db/pool";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { ItemDraft } from "../../persistence/items";
-import { loadMemoryTarget, type MemoryRenderOptions, renderWithMemory } from "../bypass";
+import { renderWithMemory } from "../bypass/render";
+import { loadMemoryTarget } from "../bypass/target";
+import type { MemoryRenderOptions } from "../bypass/types";
 import { DEFAULT_DROP_MAX_ROUNDS } from "../loop-defaults";
 import { buildDropInput } from "./input";
 import { buildDropMaterialsTool, parseDrops } from "./tool";

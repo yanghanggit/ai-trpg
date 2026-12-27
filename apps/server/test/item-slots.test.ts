@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { equippedSlotOf, equipSlot, slotForItemKind } from "../src/game/item-state";
+import { equippedSlotOf, equipSlot, slotForItemKind } from "../src/game/item-state/slots";
 import type { EquipmentSlots } from "../src/game/kernel/types";
 
 const blade = { seq: 1, name: "裂齿短刃", description: "", kind: "weapon" as const };

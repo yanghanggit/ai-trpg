@@ -1,13 +1,9 @@
-import { RulePluginError } from "@ai-trpg/engine/plugins";
+import { RulePluginError } from "@ai-trpg/engine/plugins/registry";
 import type { Stats } from "@ai-trpg/engine/stats";
 import { describe, expect, it } from "vitest";
-import {
-  type ActorSnapshot,
-  type ItemSnapshot,
-  resolveRules,
-  settle,
-  settleAdditionalDamage,
-} from "../src/game/settlement";
+import { resolveRules } from "../src/game/settlement/resolved-rules";
+import { settle, settleAdditionalDamage } from "../src/game/settlement/settle";
+import type { ActorSnapshot, ItemSnapshot } from "../src/game/settlement/types";
 
 const BASE: Stats = { maxHp: 10, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 };
 

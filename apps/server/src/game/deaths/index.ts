@@ -1,14 +1,13 @@
 import type { Database } from "../../db/pool";
 import type { TraceContext } from "../../debug/trace";
 import { GameError } from "../errors";
-import { mentionOf } from "../kernel/addressing";
-import { DEATH_SENTENCE, renderAction, withAppearances } from "../kernel/observation-text";
-import { appendWorldEvent } from "../memory";
-import {
-  appendCustomStageObservation,
-  appendSelfObservation,
-  appendStageMemory,
-} from "../observations";
+import { mentionOf } from "../kernel/addressing/projection";
+import { renderAction } from "../kernel/observation-text/action";
+import { DEATH_SENTENCE } from "../kernel/observation-text/death";
+import { withAppearances } from "../kernel/observation-text/text";
+import { appendWorldEvent } from "../memory/world-channel";
+import { appendCustomStageObservation } from "../observations/broadcast";
+import { appendSelfObservation, appendStageMemory } from "../observations/direct";
 import { isPlayerControlled } from "../persistence/actor-controls";
 import { setActorConcealed } from "../persistence/actors";
 import { claimDeath, type PendingDeath } from "../persistence/death-declarations";

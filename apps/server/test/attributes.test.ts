@@ -12,14 +12,10 @@ import {
 import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import { describe, expect, it } from "vitest";
 import { formatForm, isValidForm, resolveAppearance } from "../src/game/agents/appearance/form";
-import { equippedSlotOf, toItemState } from "../src/game/item-state";
-import {
-  actorDamage,
-  attackPower,
-  effectiveSourcesOf,
-  equipmentFinalsOf,
-  guardPower,
-} from "../src/game/values";
+import { toItemState } from "../src/game/item-state/project";
+import { equippedSlotOf } from "../src/game/item-state/slots";
+import { actorDamage, attackPower, guardPower } from "../src/game/values/combat";
+import { effectiveSourcesOf, equipmentFinalsOf } from "../src/game/values/effective";
 
 const ROW = {
   id: "item-1",

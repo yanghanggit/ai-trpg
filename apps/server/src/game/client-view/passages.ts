@@ -1,4 +1,4 @@
-import { stageSeqOf, UNNAMED_STAGE_LABEL } from "../kernel/addressing";
+import { stageSeqOf, UNNAMED_STAGE_LABEL } from "../kernel/addressing/refs";
 import type { GameStateSlice } from "../kernel/types";
 import type { ViewerAnchorPassage } from "./types";
 

@@ -5,7 +5,7 @@ import {
   buildActorSystemPrompt,
   buildStageSystemPrompt,
   buildWorldSystemPrompt,
-} from "../src/game/memory";
+} from "../src/game/memory/prompts";
 
 /**
  * 导出的 system prompt 是 Markdown 文件（`var/prompts/`），会被人直接打开阅读。

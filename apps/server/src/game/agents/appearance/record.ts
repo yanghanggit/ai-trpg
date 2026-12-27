@@ -1,12 +1,9 @@
 import type { Database } from "../../../db/pool";
 import type { TraceContext } from "../../../debug/trace";
 import { GameError } from "../../errors";
-import { appearanceChangeText, renderAppearanceChange } from "../../kernel/observation-text";
-import {
-  appendCustomStageObservation,
-  appendSelfObservation,
-  appendStageMemory,
-} from "../../observations";
+import { appearanceChangeText, renderAppearanceChange } from "../../kernel/observation-text/action";
+import { appendCustomStageObservation } from "../../observations/broadcast";
+import { appendSelfObservation, appendStageMemory } from "../../observations/direct";
 import {
   type AppearanceInput,
   currentAppearance,

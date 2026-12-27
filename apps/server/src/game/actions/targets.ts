@@ -1,4 +1,4 @@
-import { parseSignatureSeq, type SignatureSeq } from "../kernel/addressing";
+import { parseSignatureSeq, type SignatureSeq } from "../kernel/addressing/refs";
 
 /** 工具参数里的整数目标；enum 限定当前可选范围。 */
 export function targetSeqSchema(seqs: readonly SignatureSeq[], description: string) {

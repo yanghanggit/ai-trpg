@@ -1,13 +1,15 @@
 import type { TraceContext } from "../../debug/trace";
 import { GameError } from "../errors";
-import { type AddressLookup, actionRef, findTextLeaks, mentionOf } from "../kernel/addressing";
-import type { AffixTrigger } from "../kernel/affixes";
-import { type ObservationView, withAppearances } from "../kernel/observation-text";
-import type { WitnessTemplate } from "../kernel/types";
+import { findTextLeaks } from "../kernel/addressing/guard";
+import { type AddressLookup, actionRef, mentionOf } from "../kernel/addressing/projection";
+import { withAppearances } from "../kernel/observation-text/text";
+import type { ObservationView } from "../kernel/observation-text/types";
+import type { AffixTrigger, WitnessTemplate } from "../kernel/types";
 import { hasWitnessRef, renderWitnessTemplate, witnessTemplateText } from "../kernel/witness";
 import { listStageActorViews } from "../lookup";
 import { MEMORY_KINDS } from "../memory/kinds";
-import { appendCustomObservation, appendStageMemory } from "../observations";
+import { appendCustomObservation } from "../observations/broadcast";
+import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { Executor, StageRow } from "../persistence/rows";
 

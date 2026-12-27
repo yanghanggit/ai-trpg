@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { definePlugin } from "../../plugins";
+import { definePlugin } from "../../plugins/registry";
 import { SOURCE_STAT_KEYS, type StatKey } from "../../stats";
 
 const paramsSchema = z.strictObject({

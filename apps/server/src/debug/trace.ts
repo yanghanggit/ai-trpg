@@ -28,7 +28,7 @@ import { promisify } from "node:util";
 import { gunzip, gzip } from "node:zlib";
 import { getBufferString } from "../llm/messages";
 import type { ChatMessage, ToolCall, ToolDefinition, Usage } from "../llm/types";
-import { varRoot } from "./paths";
+import { varRoot } from "../paths";
 
 export const TRACE_VERSION = 1;
 export const ENV_TRACE_SWITCH = "TRACE_ENABLED";

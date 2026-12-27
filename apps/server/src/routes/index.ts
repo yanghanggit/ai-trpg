@@ -1,9 +1,9 @@
+import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
 import { API_VERSION, APP_VERSION, SERVICE_NAME } from "@ai-trpg/shared";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Database } from "../db/pool";
-import type { JobChangeBroker } from "../jobs";
-import type { EmbeddingProvider } from "../rag";
+import type { JobChangeBroker } from "../jobs/broker";
 import { createAuthRoutes } from "./auth";
 import { createGameRoutes } from "./games";
 import { healthRoutes } from "./health";

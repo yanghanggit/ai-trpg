@@ -1,20 +1,17 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { type AddressLookup, parseSignatureSeq, type SignatureSeq } from "../kernel/addressing";
+import type { AddressLookup } from "../kernel/addressing/projection";
+import { parseSignatureSeq, type SignatureSeq } from "../kernel/addressing/refs";
 import { hasAffixes } from "../kernel/affixes";
 import type { CleaveAction } from "../kernel/types";
 import { assertNotSelf, resolveEquippedItems } from "../lookup";
 import type { ActorRow, ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedCleave } from "../settle-plan/types";
-import {
-  applySettlement,
-  buildActorSnapshot,
-  type ResolvedRules,
-  type SettlementHitResult,
-  type SettlementOutcome,
-  settle,
-} from "../settlement";
+import { applySettlement } from "../settlement/apply";
+import { settle } from "../settlement/settle";
+import { buildActorSnapshot } from "../settlement/snapshot";
+import type { ResolvedRules, SettlementHitResult, SettlementOutcome } from "../settlement/types";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**

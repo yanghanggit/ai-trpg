@@ -3,17 +3,15 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  getGameMemories,
-  getGameState,
-  loadAgentMemory,
-  runAgentTurn,
-  takeActorControl,
-} from "../src/game";
-import type { World } from "../src/game/world-definition";
-import { submitIdentityCognition, submitRouteCognition } from "../src/game-ops";
+import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
+import { getGameState } from "../src/game/game-state";
+import { getGameMemories, loadAgentMemory } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
+import type { World } from "../src/game/world-definition/types";
+import { submitIdentityCognition, submitRouteCognition } from "../src/game-ops/cognition";
 import { DEVELOPER_USER } from "../src/identity";
-import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult } from "../src/llm/types";
 import { createGameWithoutActorControls } from "./engine-game";
 import { memoryBody } from "./memory-content";
 import { playerTurn } from "./player-turn";

@@ -1,6 +1,6 @@
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
-import { assertWorldFaceText } from "../../kernel/addressing";
+import { assertWorldFaceText } from "../../kernel/addressing/guard";
 import { CORPSE_TOOL_NAMES } from "./tool-names";
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findNameMatches } from "../src/game/kernel/addressing";
+import { findNameMatches } from "../src/game/kernel/addressing/name-match";
 
 describe("name matching", () => {
   it("matches Chinese names as substrings", () => {

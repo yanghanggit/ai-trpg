@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DEATH_SENTENCE } from "../src/game/kernel/observation-text";
+import { DEATH_SENTENCE } from "../src/game/kernel/observation-text/death";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD, worldWithDefaultPlayerActor } from "./test-world";
 import "../src/db/env";
@@ -8,19 +8,18 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors, agentMemories, appearances } from "../src/db/schema";
-import {
-  createGame,
-  getGameState,
-  releaseActorControl,
-  runAgentTurn,
-  takeActorControl,
-} from "../src/game";
-import { describeStats } from "../src/game/agents/actor-turn";
+import { describeStats } from "../src/game/agents/actor-turn/tools";
+import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { formatForm } from "../src/game/agents/appearance/form";
-import { loadAgentMemory } from "../src/game/memory";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { loadAgentMemory } from "../src/game/memory/store";
+import { releaseActorControl, takeActorControl } from "../src/game/persistence/actor-controls";
 import { claimDeath } from "../src/game/persistence/death-declarations";
-import { advanceAppearance, declareDeaths } from "../src/game-ops";
-import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { advanceAppearance } from "../src/game-ops/appearance";
+import { declareDeaths } from "../src/game-ops/deaths/declare";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult } from "../src/llm/types";
 import { declaredNames, failureReasons, settleAllDeaths, strike } from "./death-report";
 import { actorItemSeq, dropBagItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";

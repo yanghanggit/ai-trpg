@@ -1,4 +1,7 @@
-import { type components, type Job, unwrap, waitForJob } from "@ai-trpg/api-client";
+import { unwrap } from "@ai-trpg/api-client/errors";
+import type { Job } from "@ai-trpg/api-client/job";
+import { waitForJob } from "@ai-trpg/api-client/orchestration";
+import type { components } from "@ai-trpg/api-client/schema";
 import { api } from "../../api/client";
 import { fetchTurnJob } from "../turns/api";
 import type { DraftRequest } from "../turns/turnPlan";

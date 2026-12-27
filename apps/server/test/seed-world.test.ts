@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { resolveAppearance } from "../src/game/agents/appearance/form";
-import { buildWorldSystemPrompt } from "../src/game/memory";
-import { actorInnateActions, parseWorldContent } from "../src/game/world-definition";
+import { buildWorldSystemPrompt } from "../src/game/memory/prompts";
+import { parseWorldContent } from "../src/game/world-definition";
+import { actorInnateActions } from "../src/game/world-definition/types";
 
 const { stages } = BELL_MONASTERY_WORLD;
 

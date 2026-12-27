@@ -1,14 +1,15 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
-import { recordStageTurn } from "../../action-order";
+import { recordStageTurn } from "../../action-order/turns";
 import { GameError } from "../../errors";
-import { assertStageFacingText } from "../../kernel/addressing";
+import { assertStageFacingText } from "../../kernel/addressing/guard";
 import { toStatusEffect } from "../../kernel/status-effects";
 import type { StageEffectOutcome, StagePlan } from "../../kernel/types";
 import { listActorNamesInWorld, listStageActorViews } from "../../lookup";
-import { appendMemoryMessages, ensureStageOpeningSnapshot, loadAgentMemory } from "../../memory";
 import { MEMORY_KINDS } from "../../memory/kinds";
+import { ensureStageOpeningSnapshot } from "../../memory/stage-opening";
+import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
 import {
   isPassageSealed,
   listIncidentPassageAnchorKeys,
@@ -42,8 +43,6 @@ function stageFacingGuard(input: {
 }) {
   return (text: string, label: string): void => assertStageFacingText(text, { ...input, label });
 }
-
-export type { StageEffectOutcome };
 
 export type StagePlanResult = { ok: boolean; effects: StageEffectOutcome[] };
 

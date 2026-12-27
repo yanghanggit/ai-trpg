@@ -12,29 +12,22 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors, corpseTasks } from "../src/db/schema";
-import {
-  createGame,
-  getGameState,
-  listCorpseTasks,
-  readActionOrder,
-  takeActorControl,
-} from "../src/game";
-import { DEATH_SENTENCE } from "../src/game/kernel/observation-text";
-import {
-  CORPSE_QUEUE,
-  cancelJob,
-  createActionOrderOp,
-  createJobRegistry,
-  declareDeaths,
-  declareDeathsAfterAction,
-  enqueueCorpseTasks,
-  listJobs,
-  readJob,
-  submitPlayerAction,
-} from "../src/game-ops";
+import { readActionOrder } from "../src/game/action-order/read";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { DEATH_SENTENCE } from "../src/game/kernel/observation-text/death";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
+import { listCorpseTasks } from "../src/game/persistence/corpse-tasks";
+import { createActionOrderOp } from "../src/game-ops/action-order";
+import { declareDeaths, declareDeathsAfterAction } from "../src/game-ops/deaths/declare";
+import { CORPSE_QUEUE, enqueueCorpseTasks } from "../src/game-ops/deaths/jobs";
+import { cancelJob, createJobRegistry, listJobs, readJob } from "../src/game-ops/jobs";
+import { submitPlayerAction } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
-import { JobStore, JobWorker } from "../src/jobs";
-import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import { JobStore } from "../src/jobs/store";
+import { JobWorker } from "../src/jobs/worker";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult } from "../src/llm/types";
 import { BlockingService } from "./blocking-service";
 import { settleAllDeaths } from "./death-report";
 import { TEST_WORLD } from "./test-world";

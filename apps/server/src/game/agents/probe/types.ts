@@ -1,4 +1,5 @@
-import type { MemoryOwnerQuery, MemoryOwnerType } from "../../memory";
+import type { MemoryOwnerQuery } from "../../memory/owner";
+import type { MemoryOwnerType } from "../../memory/types";
 
 /**
  * 探针目标：和记忆读取同一套门牌，所以 actor / stage / world 都能问。

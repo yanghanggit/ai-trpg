@@ -6,20 +6,20 @@
 
 import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
-import {
-  type AppearanceCall,
-  type AppearanceOutcome,
-  type AppearanceParams,
-  findActorByName,
-  getGameStateSlice,
-  isAlive,
-  loadAppearanceSubject,
-  renderAppearance,
-  writeAppearanceSnapshot,
-} from "../game";
+import { findActorByName } from "../game/actor-state/locate";
+import { writeAppearanceSnapshot } from "../game/agents/appearance/record";
+import { renderAppearance } from "../game/agents/appearance/run";
+import { loadAppearanceSubject } from "../game/agents/appearance/subject";
+import type {
+  AppearanceCall,
+  AppearanceOutcome,
+  AppearanceParams,
+} from "../game/agents/appearance/types";
 import { describeError } from "../game/errors";
-import { DEATH_SENTENCE } from "../game/kernel/observation-text";
+import { getGameStateSlice } from "../game/game-state";
+import { DEATH_SENTENCE } from "../game/kernel/observation-text/death";
 import type { StageTurnResult } from "../game/kernel/types";
+import { isAlive } from "../game/lookup";
 import type { LlmServices } from "./services";
 
 /** 兜底外观不带渲染输入哈希：维护重推仍会重新渲染，不当命中复用。 */

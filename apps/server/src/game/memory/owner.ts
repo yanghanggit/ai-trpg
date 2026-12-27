@@ -1,7 +1,7 @@
-import { allActors, findActorByName } from "../actor-state";
+import { allActors, findActorByName } from "../actor-state/locate";
 import { GameError } from "../errors";
 import type { GameStateSlice } from "../kernel/types";
-import { findStage } from "../stage-state";
+import { findStage } from "../stage-state/locate";
 import { MEMORY_OWNER_TYPES, type MemoryOwnerType } from "./types";
 
 /**

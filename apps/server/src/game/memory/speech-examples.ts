@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { vectorDocuments } from "../../db/schema";
 import type { ChatMessage } from "../../llm/types";
-import { SPEECH_EXAMPLE_DOC_TYPE } from "../../rag";
+import { SPEECH_EXAMPLE_DOC_TYPE } from "../../rag/types";
 import type { CommunicationKind } from "../kernel/types";
 import { MEMORY_KINDS } from "./kinds";
 

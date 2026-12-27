@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ImageGenError } from "../src/imagegen";
+import { ImageGenError } from "../src/imagegen/errors";
 import { ArkProvider, createArkProvider } from "../src/imagegen/providers/ark";
 import type { FetchLike } from "../src/imagegen/types";
 

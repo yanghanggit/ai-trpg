@@ -3,15 +3,13 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  createGame,
-  getActorView,
-  getGameState,
-  loadAgentMemory,
-  takeActorControl,
-} from "../src/game";
-import { visitedTeleportTargetsFor } from "../src/game/actor-state";
-import type { World } from "../src/game/world-definition";
+import { visitedTeleportTargetsFor } from "../src/game/actor-state/visit";
+import { getActorView } from "../src/game/client-view/actor";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { loadAgentMemory } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
+import type { World } from "../src/game/world-definition/types";
 import { DEVELOPER_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { playerTurn } from "./player-turn";

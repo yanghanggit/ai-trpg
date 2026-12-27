@@ -1,6 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { EMBEDDING_DIMENSIONS, HttpEmbeddingProvider } from "@ai-trpg/embedding";
+import { EMBEDDING_DIMENSIONS } from "@ai-trpg/embedding/constants";
+import { HttpEmbeddingProvider } from "@ai-trpg/embedding/http-provider";
 import { afterEach, describe, expect, it } from "vitest";
 
 const servers: Server[] = [];

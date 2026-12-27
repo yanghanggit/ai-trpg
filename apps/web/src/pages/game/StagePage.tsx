@@ -1,3 +1,4 @@
+import type { PlayerAction } from "@ai-trpg/api-client/orchestration";
 import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -7,7 +8,6 @@ import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
 import { type StageTrueNameOf, trueNamesIn } from "../../features/games/useStageRoster";
-import type { PlayerAction } from "../../features/turns/api";
 import { describeStep } from "../../features/turns/stepWords";
 import {
   type DialogueKind,

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { loopErrorReason } from "../../../llm";
+import { loopErrorReason } from "../../../llm/agent-loop";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import { GameError } from "../../errors";
-import { runTurnLoop } from "../turn-loop";
+import { runTurnLoop } from "../turn-loop/turn";
 import {
   buildSubmitAppearanceTool,
   parseAppearance,

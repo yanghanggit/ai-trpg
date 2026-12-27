@@ -1,10 +1,9 @@
-import type { AttackMode, GameplayRules } from "@ai-trpg/engine/rules";
 import { effectStatKeysOf, GAMEPLAY_RULES, maxHpOf } from "@ai-trpg/engine/rules";
+import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
+import type { AttackMode } from "@ai-trpg/engine/rules/plugins/attack-power";
 import type { Stats } from "@ai-trpg/engine/stats";
 import { attackPower, guardPower, unarmedAttackPower } from "./combat";
 import { sourcePoolOf, type Wearable, type Wearer } from "./effective";
-
-export type { AttackMode };
 
 export type CombatReadout = Readonly<{
   /** 源属性现值：本体 + 穿戴 + 状态效果。 */

@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import type { EmbeddingDtype } from "@ai-trpg/embedding";
+import type { EmbeddingDtype } from "@ai-trpg/embedding/constants";
 import { loadEmbeddingServiceConfig } from "../src/config";
 import { downloadEmbeddingModel } from "../src/download-model";
 import { loadRootEnv } from "../src/env";

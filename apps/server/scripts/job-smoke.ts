@@ -15,19 +15,18 @@ import { z } from "zod";
 import { openDatabase } from "../src/db/connect";
 import { runMigrations } from "../src/db/migrate";
 import { jobs } from "../src/db/schema";
+import { enqueueJob } from "../src/jobs/enqueue";
 import {
-  defineJob,
-  enqueueJob,
   JobFailedError,
   JobNotFoundError,
-  JobRegistry,
   JobSerializationConflictError,
-  JobStore,
   JobTimeoutError,
-  JobWorker,
   NonRetryableJobError,
-  waitForJob,
-} from "../src/jobs";
+} from "../src/jobs/errors";
+import { defineJob, JobRegistry } from "../src/jobs/registry";
+import { JobStore } from "../src/jobs/store";
+import { waitForJob } from "../src/jobs/wait";
+import { JobWorker } from "../src/jobs/worker";
 import { silentLogger } from "../src/logging";
 
 const BASE_QUEUE = `smoke-jobs-${Date.now()}-${randomUUID().slice(0, 8)}`;

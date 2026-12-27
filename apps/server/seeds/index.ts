@@ -1,16 +1,14 @@
 import type { ContentPack } from "../src/content-pack";
+import { BELL_MONASTERY_WORLD, BROKEN_BRIDGE_INN_WORLD, CROW_GRAVE_WORLD } from "./dark-fantasy";
+import { BELL_MONASTERY_KNOWLEDGE } from "./dark-fantasy/bell-monastery.knowledge";
+import { BELL_MONASTERY_SPEECH_EXAMPLES } from "./dark-fantasy/bell-monastery.speech";
 import {
-  BELL_MONASTERY_KNOWLEDGE,
-  BELL_MONASTERY_SPEECH_EXAMPLES,
-  BELL_MONASTERY_WORLD,
   BROKEN_BRIDGE_INN_KNOWLEDGE,
   BROKEN_BRIDGE_INN_PERSONAL_KNOWLEDGE,
-  BROKEN_BRIDGE_INN_SPEECH_EXAMPLES,
-  BROKEN_BRIDGE_INN_WORLD,
-  CROW_GRAVE_KNOWLEDGE,
-  CROW_GRAVE_SPEECH_EXAMPLES,
-  CROW_GRAVE_WORLD,
-} from "./dark-fantasy";
+} from "./dark-fantasy/broken-bridge-inn.knowledge";
+import { BROKEN_BRIDGE_INN_SPEECH_EXAMPLES } from "./dark-fantasy/broken-bridge-inn.speech";
+import { CROW_GRAVE_KNOWLEDGE } from "./dark-fantasy/crow-grave.knowledge";
+import { CROW_GRAVE_SPEECH_EXAMPLES } from "./dark-fantasy/crow-grave.speech";
 
 /**
  * 显式内容注册表；CLI 通过名称选取，不在框架层写死故事路径。

@@ -5,47 +5,27 @@
  * （快照 / 记忆导出 / 故事落盘），那是调试产物的入口，见 `game-ops/debug-files.ts`。
  */
 
+import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
 import type { ContentPack } from "../content-pack";
 import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
-import {
-  abandonGameRow,
-  appearanceNeedsUpdate,
-  applyWorldPlan,
-  auditTurnNameLeaks,
-  bumpGameVersion,
-  closeGame,
-  createGame,
-  deleteGameRow,
-  dispatchFacts,
-  findActorByName,
-  findActorByRef,
-  GameError,
-  getGameMessage,
-  getGameMeta,
-  isAlive,
-  latestMessageSequence,
-  listGameMessages,
-  messageAudienceOf,
-  nameAuditEnabled,
-  nameAuditSince,
-  readActionOrder,
-  readLatestActionOrder,
-  recordPassTurnInOrder,
-  releaseActorControl,
-  runAgentTurn,
-  runEffectSettlement,
-  runStageTurn,
-  runStatusEffectPhase,
-  runWorldTurn,
-  type StatusEffectTickResult,
-  submitPlayerTurn,
-  takeActorControl,
-} from "../game";
-import { visitedStagesForActor } from "../game/actor-state";
-import { runAffixPhase } from "../game/agents/affixes";
+import { readActionOrder, readLatestActionOrder } from "../game/action-order/read";
+import { dispatchFacts } from "../game/action-order/snapshot";
+import { recordPassTurnInOrder } from "../game/action-order/turns";
+import { findActorByName, findActorByRef } from "../game/actor-state/locate";
+import { visitedStagesForActor } from "../game/actor-state/visit";
+import { runAgentTurn } from "../game/agents/actor-turn/turn";
+import { runAffixPhase } from "../game/agents/affixes/run";
+import { runEffectSettlement } from "../game/agents/effect-settlement/run";
+import { runStageTurn } from "../game/agents/stage-turn/turn";
+import { applyWorldPlan } from "../game/agents/world-turn/arbitrate";
+import { runWorldTurn } from "../game/agents/world-turn/turn";
+import { closeGame } from "../game/close-game";
+import { createGame } from "../game/create-game";
+import { GameError } from "../game/errors";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
-import { signatureSeqOf } from "../game/kernel/addressing";
+import { signatureSeqOf } from "../game/kernel/addressing/refs";
+import { messageAudienceOf } from "../game/kernel/message-audience";
 import type {
   ActionOrderState,
   ActorPlan,
@@ -59,25 +39,48 @@ import type {
   StageTurnResult,
   WorldTurnResult,
 } from "../game/kernel/types";
-import type { PlayerTurnRequest } from "../game/player/request";
-import { parseWorldContent, type World } from "../game/world-definition";
-import { ACTIVE_JOB_STATUSES, JobStore } from "../jobs";
-import type { Logger } from "../logging";
+import { isAlive } from "../game/lookup";
+import { nameAuditEnabled, nameAuditSince } from "../game/name-audit/config";
+import { auditTurnNameLeaks } from "../game/name-audit/report";
+import { releaseActorControl, takeActorControl } from "../game/persistence/actor-controls";
 import {
-  type EmbeddingProvider,
+  getGameMessage,
+  latestMessageSequence,
+  listGameMessages,
+} from "../game/persistence/game-messages";
+import {
+  abandonGameRow,
+  bumpGameVersion,
+  deleteGameRow,
+  getGameMeta,
+} from "../game/persistence/games";
+import type { PlayerTurnRequest } from "../game/player/request";
+import { submitPlayerTurn } from "../game/player/turn";
+import {
+  appearanceNeedsUpdate,
+  runStatusEffectPhase,
+  type StatusEffectTickResult,
+} from "../game/status-effects/tick";
+import { parseWorldContent } from "../game/world-definition";
+import type { World } from "../game/world-definition/types";
+import { JobStore } from "../jobs/store";
+import { ACTIVE_JOB_STATUSES } from "../jobs/types";
+import type { Logger } from "../logging";
+import { sharedEmbeddingProvider } from "../rag/embeddings";
+import {
   ensureKnowledgeBase,
   ensureSpeechExamples,
   personalCollection,
-  sharedEmbeddingProvider,
   speechCollection,
   worldCollection,
-} from "../rag";
+} from "../rag/knowledge";
 import {
   refreshAppearanceAfterEffects,
   refreshAppearanceForStageEffects,
   refreshTurnAppearance,
 } from "./appearance";
-import { type DeathTurnResult, declareDeathsAfterAction, settleDeathsAfterTurn } from "./deaths";
+import { type DeathTurnResult, settleDeathsAfterTurn } from "./deaths/after-turn";
+import { declareDeathsAfterAction } from "./deaths/declare";
 import { deathDispatchOf, type LlmServices, type TurnServices } from "./services";
 
 // ---------------------------------------------------------------- 建局与读取

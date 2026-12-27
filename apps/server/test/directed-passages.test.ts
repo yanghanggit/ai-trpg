@@ -6,7 +6,8 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { stagePassages } from "../src/db/schema";
-import { createGame, getGameState } from "../src/game";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
 import {
   isPassageOpen,
   isPassageSealed,

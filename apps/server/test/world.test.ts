@@ -6,27 +6,26 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
-  getGameMemories,
-  getGameState,
-  listGameMessages,
-  runStageTurn,
-  runWorldTurn,
-} from "../src/game";
-import {
   DEFAULT_STAGE_MAX_ROUNDS,
   DEFAULT_WORLD_MAX_ROUNDS,
 } from "../src/game/agents/loop-defaults";
-import { buildWorldTurnInput } from "../src/game/agents/world-turn";
+import { runStageTurn } from "../src/game/agents/stage-turn/turn";
+import { buildWorldTurnInput } from "../src/game/agents/world-turn/prompt";
 import {
   buildFinishWorldTurnTool,
   buildNotifyStageTool,
   buildWorldLookStageTool,
   describeStageForWorld,
 } from "../src/game/agents/world-turn/tools";
-import { stageSeqOf } from "../src/game/kernel/addressing";
-import { MEMORY_KINDS } from "../src/game/memory";
-import { declareDeaths } from "../src/game-ops";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { runWorldTurn } from "../src/game/agents/world-turn/turn";
+import { getGameState } from "../src/game/game-state";
+import { stageSeqOf } from "../src/game/kernel/addressing/refs";
+import { MEMORY_KINDS } from "../src/game/memory/kinds";
+import { getGameMemories } from "../src/game/memory/store";
+import { listGameMessages } from "../src/game/persistence/game-messages";
+import { declareDeaths } from "../src/game-ops/deaths/declare";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { declaredNames } from "./death-report";
 import { createGameWithoutActorControls } from "./engine-game";
 import { TEST_WORLD, worldWithDefaultPlayerActor } from "./test-world";

@@ -1,4 +1,4 @@
-import type { ChatCompletionService } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
 
 /** 一直阻塞到取消的假服务：取消信号一到就按 `signal.reason` 拒绝。 */
 export class BlockingService implements ChatCompletionService {

@@ -1,6 +1,8 @@
 import { GameError } from "../../errors";
-import type { AgentMemoryState, MemoryOwnerRef } from "../../memory";
-import { findNameLeaks, type NameAuditInput } from "../../name-audit";
+import type { MemoryOwnerRef } from "../../memory/owner";
+import type { AgentMemoryState } from "../../memory/types";
+import { findNameLeaks } from "../../name-audit/match";
+import type { NameAuditInput } from "../../name-audit/types";
 
 /**
  * 压缩摘要的名字审计：摘要会回灌成长期记忆，所以落账前用名字审计的同一套白名单再查一次。

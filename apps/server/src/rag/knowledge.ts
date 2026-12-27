@@ -1,3 +1,4 @@
+import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
 import type { Database } from "../db/pool";
 import { checkCollection, checkSpeechExamples } from "./reconcile";
 import {
@@ -6,13 +7,7 @@ import {
   knowledgeBaseDocuments,
   speechExampleDocuments,
 } from "./store";
-import type {
-  EmbeddingProvider,
-  KnowledgeBase,
-  RagDocumentInput,
-  RagIndexResult,
-  SpeechExample,
-} from "./types";
+import type { KnowledgeBase, RagDocumentInput, RagIndexResult, SpeechExample } from "./types";
 
 /**
  * 剧本标识 + 内容版本决定知识库作用域；版本升级后不会混用旧向量。

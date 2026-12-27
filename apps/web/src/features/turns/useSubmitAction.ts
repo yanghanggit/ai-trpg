@@ -1,6 +1,6 @@
+import type { PlayerTurn } from "@ai-trpg/api-client/orchestration";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { runTurnAndWait } from "./advance";
-import type { PlayerTurn } from "./api";
 
 /**
  * 提交一次玩家动作：入队一个回合、等它到终态，再把这一局的读法整片放掉。

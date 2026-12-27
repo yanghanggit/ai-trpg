@@ -8,20 +8,19 @@
 import type { Command } from "commander";
 import { z } from "zod";
 import { dumpMemory } from "../../../debug/memory-dump";
-import { DEEPSEEK_SERVICE } from "../../../deepseek";
-import { renderNameLeakReport } from "../../../game";
-
-import type { MemoryOwnerQuery } from "../../../game/memory";
-import type { NameLeakReport } from "../../../game/name-audit";
+import { DEEPSEEK_SERVICE } from "../../../deepseek/client";
+import type { MemoryOwnerQuery } from "../../../game/memory/owner";
+import { MEMORY_OWNER_TYPES } from "../../../game/memory/types";
+import { renderNameLeakReport } from "../../../game/name-audit/report";
+import type { NameLeakReport } from "../../../game/name-audit/types";
 import {
   type CompactQuery,
   compactOp,
-  MEMORY_OWNER_TYPES,
   type MemoryQuery,
   memoryOp,
   nameLeaksOp,
   probeOp,
-} from "../../../game-ops";
+} from "../../../game-ops/inspect";
 import {
   gameOption,
   gameRef,

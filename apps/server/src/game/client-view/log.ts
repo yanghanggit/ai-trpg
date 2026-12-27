@@ -1,5 +1,5 @@
-import type { AgentMemoryMessageState } from "../memory";
 import { MEMORY_KINDS } from "../memory/kinds";
+import type { AgentMemoryMessageState } from "../memory/types";
 import type { StageViewLogEntry, ViewerLogEntry } from "./types";
 
 /**

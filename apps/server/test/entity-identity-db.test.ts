@@ -14,13 +14,13 @@ import {
   statusEffectIdentities,
   worldIdentities,
 } from "../src/db/schema";
-import { createGame } from "../src/game";
+import { createGame } from "../src/game/create-game";
+import { collectGameIdentityEntries } from "../src/game/entity-identity/game";
 import {
   assertGameIdentitiesUnique,
   claimIdentity,
-  collectGameIdentityEntries,
   recordItemIdentity,
-} from "../src/game/entity-identity";
+} from "../src/game/entity-identity/registry";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 

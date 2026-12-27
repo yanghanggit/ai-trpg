@@ -6,25 +6,19 @@
  */
 
 import type { Database } from "../db/pool";
-import {
-  auditGameNameLeaks,
-  type CompactMemoryResult,
-  compactAllMemories,
-  compactMemory,
-  getGameStateSlice,
-  getMemoryState,
-  MEMORY_OWNER_TYPES,
-  resolveMemoryOwner,
-  runProbe,
-} from "../game";
-import type { ProbeResult } from "../game/agents/probe";
+import { compactAllMemories, compactMemory } from "../game/agents/compact";
+import type { CompactMemoryResult } from "../game/agents/compact/types";
+import { runProbe } from "../game/agents/probe/turn";
+import type { ProbeResult } from "../game/agents/probe/types";
+import { getGameStateSlice } from "../game/game-state";
 import type { GameState } from "../game/kernel/types";
-import type { AgentMemoryState, MemoryOwnerQuery, MemoryOwnerType } from "../game/memory";
-import type { NameLeakReport } from "../game/name-audit";
+import type { MemoryOwnerQuery } from "../game/memory/owner";
+import { resolveMemoryOwner } from "../game/memory/owner";
+import { getMemoryState } from "../game/memory/store";
+import type { AgentMemoryState } from "../game/memory/types";
+import { auditGameNameLeaks } from "../game/name-audit/report";
+import type { NameLeakReport } from "../game/name-audit/types";
 import type { LlmServices } from "./services";
-
-export type { MemoryOwnerType };
-export { MEMORY_OWNER_TYPES };
 
 /** 探针与记忆读同一套门牌：问谁就是读谁。 */
 export async function probeOp(

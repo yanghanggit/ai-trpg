@@ -1,22 +1,26 @@
 import type { Database } from "../../db/pool";
 import { type TraceContext, traceEvent } from "../../debug/trace";
+import { readActionOrder } from "../../game/action-order/read";
+import { declareDeath } from "../../game/deaths";
+import type {
+  CorpseTaskState,
+  DeathDeclaration,
+  DeathReport,
+  DeathTrigger,
+} from "../../game/kernel/types";
 import {
   type CorpseTaskDraft,
-  type CorpseTaskState,
   corpseTaskState,
-  type DeathDeclaration,
-  type DeathReport,
-  type DeathTrigger,
-  declareDeath,
   ensureCorpseTask,
   failPendingCorpseTasks,
-  getGameMeta,
+} from "../../game/persistence/corpse-tasks";
+import {
   listDeathsToSettle,
   type PendingDeath,
-  readActionOrder,
   reconcileRevivedActors,
-} from "../../game";
-import type { JobSnapshot } from "../../jobs";
+} from "../../game/persistence/death-declarations";
+import { getGameMeta } from "../../game/persistence/games";
+import type { JobSnapshot } from "../../jobs/types";
 import type { Logger } from "../../logging";
 import { enqueueCorpseTasks } from "./jobs";
 import type { DeclaredDeath } from "./report";

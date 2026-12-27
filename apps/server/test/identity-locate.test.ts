@@ -4,50 +4,17 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
-  createGame,
   findActorById,
   findActorByKey,
   findActorByName,
   findActorBySeq,
   findActorBySignatureSeq,
-  findAnchorById,
-  findAnchorByKey,
-  findAnchorByName,
-  findAnchorBySeq,
-  findItemById,
-  findItemByKey,
-  findItemBySeq,
-  findStageById,
-  findStageByKey,
-  findStageByName,
-  findStageBySeq,
-  getGameStateSlice,
-  loadActorInStageById,
-  loadActorInStageByKey,
-  loadActorInStageByName,
-  loadActorInStageBySeq,
-  loadActorInStageBySignatureSeq,
-  loadActorItemById,
-  loadActorItemByKey,
-  loadActorItemBySeq,
-  loadActorWithStageById,
-  loadActorWithStageByKey,
-  loadActorWithStageByName,
-  loadActorWithStageBySeq,
-  loadActorWithStageBySignatureSeq,
-  loadStageById,
-  loadStageInWorldById,
-  loadStageInWorldByKey,
-  loadStageInWorldByName,
-  loadStageInWorldBySeq,
-  loadStageItemById,
-  loadStageItemByKey,
-  loadStageItemBySeq,
-  resolveActorByIdInWorld,
-  resolveActorByKeyInWorld,
-  resolveActorByNameInWorld,
-  resolveActorBySeqInWorld,
-  resolveActorBySignatureSeqInWorld,
+} from "../src/game/actor-state/locate";
+import { createGame } from "../src/game/create-game";
+import { getGameStateSlice } from "../src/game/game-state";
+import { findItemById, findItemByKey, findItemBySeq } from "../src/game/item-state/locate";
+import { signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
+import {
   resolveActorItemById,
   resolveActorItemByKey,
   resolveActorItemBySeq,
@@ -57,10 +24,53 @@ import {
   resolveStageItemById,
   resolveStageItemByKey,
   resolveStageItemBySeq,
-  type World,
-} from "../src/game";
-import { signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing";
+} from "../src/game/lookup";
+import {
+  loadActorInStageById,
+  loadActorInStageByKey,
+  loadActorInStageByName,
+  loadActorInStageBySeq,
+  loadActorInStageBySignatureSeq,
+  loadActorWithStageById,
+  loadActorWithStageByKey,
+  loadActorWithStageByName,
+  loadActorWithStageBySeq,
+  loadActorWithStageBySignatureSeq,
+  resolveActorByIdInWorld,
+  resolveActorByKeyInWorld,
+  resolveActorByNameInWorld,
+  resolveActorBySeqInWorld,
+  resolveActorBySignatureSeqInWorld,
+} from "../src/game/persistence/actors";
+import {
+  loadActorItemById,
+  loadActorItemByKey,
+  loadActorItemBySeq,
+  loadStageItemById,
+  loadStageItemByKey,
+  loadStageItemBySeq,
+} from "../src/game/persistence/items";
+import {
+  loadStageById,
+  loadStageInWorldById,
+  loadStageInWorldByKey,
+  loadStageInWorldByName,
+  loadStageInWorldBySeq,
+} from "../src/game/persistence/stages";
 import { loadWorldByGame } from "../src/game/persistence/worlds";
+import {
+  findAnchorById,
+  findAnchorByKey,
+  findAnchorByName,
+  findAnchorBySeq,
+} from "../src/game/stage-state/anchors";
+import {
+  findStageById,
+  findStageByKey,
+  findStageByName,
+  findStageBySeq,
+} from "../src/game/stage-state/locate";
+import type { World } from "../src/game/world-definition/types";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 

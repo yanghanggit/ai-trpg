@@ -6,12 +6,13 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actorConditions, actors } from "../src/db/schema";
-import { createGame } from "../src/game";
-import { writeCondition } from "../src/game/agents/corpse";
+import { writeCondition } from "../src/game/agents/corpse/condition";
 import { parseCondition } from "../src/game/agents/corpse/tool";
+import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import { DEVELOPER_USER } from "../src/identity";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

@@ -1,5 +1,5 @@
 import type { Database } from "../../../db/pool";
-import { findActorByName } from "../../actor-state";
+import { findActorByName } from "../../actor-state/locate";
 import { GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
 import type {

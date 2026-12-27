@@ -1,10 +1,12 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
+import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
+import type { SignatureSeq } from "../kernel/addressing/refs";
 import type { LootAction } from "../kernel/types";
 import { assertNotSelf, isAlive, listDropBagItems } from "../lookup";
-import { appendItemObservations, appendStageMemory } from "../observations";
+import { appendItemObservations } from "../observations/broadcast";
+import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { moveDropBagItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";

@@ -3,39 +3,35 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../db/pool";
 import {
-  type ActorState,
-  actorSheetOf,
-  appearanceKey,
   assertWearAllowed,
-  buildAppearanceFormula,
-  buildAppearanceStylePrompt,
-  type EquipmentSlots,
-  findActorByRef,
-  GameError,
-  type GameStateSlice,
-  getGameStateSlice,
-  isAlive,
-  isPlayerControlled,
-  type PlayerTurnRequest,
-  type PlayerWearActionRequest,
-  playerTurnSchema,
-  SUBMIT_APPEARANCE_TOOL_FINGERPRINT,
-  styleHashOf,
-  type ViewerAction,
-  type ViewerItem,
-  type ViewerSlot,
-  type ViewerStat,
-  viewerActionsFor,
-  wearActionOf,
-} from "../game";
-import {
   diffEquipmentChanges,
   resolveEquipChangesFrom,
   resolveUnequipChangesFrom,
   type WearItem,
 } from "../game/actions/wear";
+import { findActorByRef } from "../game/actor-state/locate";
+import { appearanceKey, styleHashOf } from "../game/agents/appearance/key";
+import {
+  buildAppearanceFormula,
+  SUBMIT_APPEARANCE_TOOL_FINGERPRINT,
+} from "../game/agents/appearance/prompt";
+import { buildAppearanceStylePrompt } from "../game/agents/appearance/style";
+import { type ViewerAction, viewerActionsFor } from "../game/client-view/actions";
+import { actorSheetOf } from "../game/client-view/actor";
+import type { ViewerItem, ViewerSlot, ViewerStat } from "../game/client-view/types";
+import { GameError } from "../game/errors";
+import { getGameStateSlice } from "../game/game-state";
+import type { ActorState, EquipmentSlots, GameStateSlice } from "../game/kernel/types";
+import { isAlive } from "../game/lookup";
+import { isPlayerControlled } from "../game/persistence/actor-controls";
 import { findAppearanceByKey } from "../game/persistence/appearances";
-import type { JobSnapshot } from "../jobs";
+import {
+  type PlayerTurnRequest,
+  type PlayerWearActionRequest,
+  playerTurnSchema,
+} from "../game/player/request";
+import { wearActionOf } from "../game/player/turn";
+import type { JobSnapshot } from "../jobs/types";
 import {
   deleteTempKv,
   readTempKv,

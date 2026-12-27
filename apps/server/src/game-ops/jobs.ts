@@ -6,18 +6,13 @@
  */
 
 import type { Database } from "../db/pool";
-import { getGameMeta } from "../game";
-import type { ProbeResult } from "../game/agents/probe";
-import { listGameRefsByIds } from "../game/persistence/games";
-import {
-  ACTIVE_JOB_STATUSES,
-  type JobProgress,
-  JobRegistry,
-  type JobSnapshot,
-  JobStore,
-} from "../jobs";
+import type { ProbeResult } from "../game/agents/probe/types";
+import { getGameMeta, listGameRefsByIds } from "../game/persistence/games";
+import { JobRegistry } from "../jobs/registry";
+import { JobStore } from "../jobs/store";
+import { ACTIVE_JOB_STATUSES, type JobProgress, type JobSnapshot } from "../jobs/types";
 import { appearanceJobDefinition } from "./appearance-jobs";
-import { corpseJobDefinition } from "./deaths";
+import { corpseJobDefinition } from "./deaths/jobs";
 import { type CompactReadout, compactJobDefinition, probeJobDefinition } from "./inspect-jobs";
 import type { TurnServices } from "./services";
 import { storyJobDefinition } from "./story-jobs";

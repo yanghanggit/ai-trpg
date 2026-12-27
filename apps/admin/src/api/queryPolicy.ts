@@ -1,4 +1,4 @@
-import { ApiError } from "@ai-trpg/api-client";
+import { ApiError } from "@ai-trpg/api-client/errors";
 
 /**
  * 重试口径：4xx 是确定答案——局不存在、无权访问、参数写错了，重试只会把「现在就看到的错」

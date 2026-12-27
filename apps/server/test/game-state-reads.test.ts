@@ -4,18 +4,13 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  createGame,
-  getGameMessage,
-  getGameMeta,
-  getGameState,
-  getGameStateSlice,
-  isUuidShaped,
-  listGameMessages,
-  resolveActorByNameInWorld,
-  takeActorControl,
-} from "../src/game";
 import { renderEventStream } from "../src/game/agents/story/view";
+import { createGame } from "../src/game/create-game";
+import { getGameState, getGameStateSlice } from "../src/game/game-state";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
+import { resolveActorByNameInWorld } from "../src/game/persistence/actors";
+import { getGameMessage, listGameMessages } from "../src/game/persistence/game-messages";
+import { getGameMeta, isUuidShaped } from "../src/game/persistence/games";
 import { DEVELOPER_USER } from "../src/identity";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";

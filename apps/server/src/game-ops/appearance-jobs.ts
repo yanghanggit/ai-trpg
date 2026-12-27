@@ -7,16 +7,15 @@
 
 import { z } from "zod";
 import type { Database } from "../db/pool";
-import { findActorByName, GameError, getGameMeta, getGameStateSlice } from "../game";
-import {
-  defineJob,
-  type JobContext,
-  type JobDefinition,
-  JobSerializationConflictError,
-  type JobSnapshot,
-  JobStore,
-  toJsonValue,
-} from "../jobs";
+import { findActorByName } from "../game/actor-state/locate";
+import { GameError } from "../game/errors";
+import { getGameStateSlice } from "../game/game-state";
+import { getGameMeta } from "../game/persistence/games";
+import { JobSerializationConflictError } from "../jobs/errors";
+import { toJsonValue } from "../jobs/json";
+import { defineJob } from "../jobs/registry";
+import { JobStore } from "../jobs/store";
+import type { JobContext, JobDefinition, JobSnapshot } from "../jobs/types";
 import { advanceAppearance } from "./appearance";
 import { cancelWindow } from "./cancel";
 import type { TurnServices } from "./services";

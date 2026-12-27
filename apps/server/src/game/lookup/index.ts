@@ -10,14 +10,8 @@ import {
 } from "../../db/schema";
 import { carriedActionsForKind, isSlotActionKind } from "../actions";
 import { GameError } from "../errors";
-import {
-  type AddressLookup,
-  makeAddressLookup,
-  type SignatureSeq,
-  type StageSeq,
-  signatureSeqOf,
-  withSelf,
-} from "../kernel/addressing";
+import { type AddressLookup, makeAddressLookup, withSelf } from "../kernel/addressing/projection";
+import { type SignatureSeq, type StageSeq, signatureSeqOf } from "../kernel/addressing/refs";
 import { hasAffixes } from "../kernel/affixes";
 import type { HeldActionKind, SlotActionKind } from "../kernel/types";
 import { EQUIPMENT_SLOTS } from "../kernel/types";
@@ -46,7 +40,7 @@ import {
   loadStageInWorldByName,
   loadStageInWorldBySeq,
 } from "../persistence/stages";
-import type { Wearer } from "../values";
+import type { Wearer } from "../values/effective";
 
 /**
  * 玩法侧带策略的只读查询：解析动作与守卫要回答「谁看得见、身上有什么、能不能到哪里」。

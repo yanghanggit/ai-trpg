@@ -1,13 +1,10 @@
 import type { Database } from "../../../db/pool";
-import type { ChatCompletionService } from "../../../llm";
+import type { ChatCompletionService } from "../../../llm/protocol";
 import { getGameStateSlice } from "../../game-state";
-import { listMemoryOwners, resolveMemoryOwner } from "../../memory";
+import { listMemoryOwners, resolveMemoryOwner } from "../../memory/owner";
 import { loadNameAuditInput } from "../../persistence/name-audit";
 import { compactResolvedMemory } from "./store";
 import type { CompactMemoryOptions, CompactMemoryResult, CompactTarget } from "./types";
-
-export { buildCompactionInput, buildCompactSystemPrompt } from "./prompt";
-export type { CompactMemoryOptions, CompactMemoryResult, CompactTarget } from "./types";
 
 /**
  * 手动压缩的入口：单主体与全量两条，共用同一份落账。

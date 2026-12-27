@@ -4,17 +4,15 @@ import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  createGame,
-  getGameState,
-  loadAgentMemory,
-  submitPlayerTurn,
-  takeActorControl,
-} from "../src/game";
 import { TURN_LIMITS } from "../src/game/actions/turn-limits";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
+import { loadAgentMemory } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { playerTurnSchema } from "../src/game/player/request";
-import { submitIdentityCognition, submitRouteCognition } from "../src/game-ops";
+import { submitPlayerTurn } from "../src/game/player/turn";
+import { submitIdentityCognition, submitRouteCognition } from "../src/game-ops/cognition";
 import { DEVELOPER_USER } from "../src/identity";
 import { actorItemSeq } from "./item-seq";
 

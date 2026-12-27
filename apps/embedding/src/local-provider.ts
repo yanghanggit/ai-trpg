@@ -1,7 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  assertVector,
   DEFAULT_EMBEDDING_BATCH_SIZE,
   DEFAULT_EMBEDDING_CONCURRENCY,
   DEFAULT_EMBEDDING_DOCUMENT_PREFIX,
@@ -14,9 +13,9 @@ import {
   EMBEDDING_DIMENSIONS,
   type EmbeddingDtype,
   type EmbeddingPooling,
-  type EmbeddingProvider,
-  normalizeText,
-} from "@ai-trpg/embedding";
+} from "@ai-trpg/embedding/constants";
+import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
+import { assertVector, normalizeText } from "@ai-trpg/embedding/validate";
 import { DEFAULT_EMBEDDING_CACHE_DIR, type EmbeddingServiceConfig } from "./config";
 
 type FeatureExtractor = (

@@ -4,11 +4,8 @@ import type { Database } from "../../db/pool";
 import { users } from "../../db/schema";
 import { dumpSystemPrompts } from "../../debug/prompt-dump";
 import type { Logger } from "../../logging";
-import {
-  assertGameIdentitiesUnique,
-  collectWorldItemDefinitions,
-  recordItemIdentities,
-} from "../entity-identity";
+import { collectWorldItemDefinitions } from "../entity-identity/content";
+import { assertGameIdentitiesUnique, recordItemIdentities } from "../entity-identity/registry";
 import { GameError } from "../errors";
 import { getGameState } from "../game-state";
 import type { GameState } from "../kernel/types";
@@ -109,5 +106,3 @@ export async function createGame(
 
   return getGameState(db, gameId);
 }
-
-export type { CreateGameInput } from "./types";

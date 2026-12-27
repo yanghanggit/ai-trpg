@@ -1,22 +1,23 @@
 import { parseArgs } from "node:util";
+import { HttpEmbeddingProvider } from "@ai-trpg/embedding/http-provider";
 import { CONTENT_PACKS, getContentPack } from "../seeds";
 import type { ContentPack } from "../src/content-pack";
 import { readContentPackFile } from "../src/content-pack";
 import { openDatabase } from "../src/db/connect";
 import {
-  checkCollection,
-  checkSpeechExamples,
-  countCollection,
-  deleteCollection,
-  HttpEmbeddingProvider,
   indexKnowledgeBase,
   indexSpeechExamples,
-  listCollectionDocuments,
   personalCollection,
-  searchDocuments,
   speechCollection,
   worldCollection,
-} from "../src/rag";
+} from "../src/rag/knowledge";
+import { checkCollection, checkSpeechExamples } from "../src/rag/reconcile";
+import {
+  countCollection,
+  deleteCollection,
+  listCollectionDocuments,
+  searchDocuments,
+} from "../src/rag/store";
 
 type Output = Record<string, unknown>;
 

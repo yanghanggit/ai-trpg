@@ -10,18 +10,20 @@
 
 import type { Command } from "commander";
 import { z } from "zod";
-import { DEEPSEEK_SERVICE } from "../../../deepseek";
+import { DEEPSEEK_SERVICE } from "../../../deepseek/client";
 import { getGameStateSlice } from "../../../game/game-state";
 import type { ActionOrderState } from "../../../game/kernel/types";
+import {
+  createActionOrderOp,
+  readActionOrderOp,
+  removeActionOrderOp,
+} from "../../../game-ops/action-order";
 import {
   advanceAgentTurns,
   advanceStage,
   advanceWorldPlaceholder,
-  createActionOrderOp,
   passTurn,
-  readActionOrderOp,
-  removeActionOrderOp,
-} from "../../../game-ops";
+} from "../../../game-ops/play";
 import { gameOption, gameRef, optionalOption } from "../../args";
 import { addCommand } from "../command";
 import type { CommandContext } from "../context";

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { actorInnateActions, parseWorldContent } from "../src/game/world-definition";
+import { parseWorldContent } from "../src/game/world-definition";
+import { actorInnateActions } from "../src/game/world-definition/types";
 import { TEST_WORLD } from "./test-world";
 
 describe("world content validation", () => {

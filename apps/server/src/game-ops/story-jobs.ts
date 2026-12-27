@@ -7,18 +7,14 @@
 
 import { z } from "zod";
 import type { Database } from "../db/pool";
-import { getGameMeta } from "../game";
-import {
-  defineJob,
-  JobCanceledError,
-  type JobContext,
-  type JobDefinition,
-  JobSerializationConflictError,
-  type JobSnapshot,
-  JobStore,
-  toJsonValue,
-} from "../jobs";
-import { ChatCompletionRequest, type ChatCompletionService } from "../llm";
+import { getGameMeta } from "../game/persistence/games";
+import { JobCanceledError, JobSerializationConflictError } from "../jobs/errors";
+import { toJsonValue } from "../jobs/json";
+import { defineJob } from "../jobs/registry";
+import { JobStore } from "../jobs/store";
+import type { JobContext, JobDefinition, JobSnapshot } from "../jobs/types";
+import type { ChatCompletionService } from "../llm/protocol";
+import { ChatCompletionRequest } from "../llm/types";
 import { storyOp } from "./debug-files";
 import type { TurnServices } from "./services";
 

@@ -1,13 +1,11 @@
 import type { TraceContext } from "../../debug/trace";
-import { type AddressLookup, actionRef, mentionOf } from "../kernel/addressing";
-import { damageActionText, withAppearances } from "../kernel/observation-text";
+import { type AddressLookup, actionRef, mentionOf } from "../kernel/addressing/projection";
+import { damageActionText } from "../kernel/observation-text/damage";
+import { withAppearances } from "../kernel/observation-text/text";
 import type { AffixTrigger, HitAction } from "../kernel/types";
 import { MEMORY_KINDS } from "../memory/kinds";
-import {
-  appendCustomObservation,
-  appendDamageObservations,
-  appendStageMemory,
-} from "../observations";
+import { appendCustomObservation, appendDamageObservations } from "../observations/broadcast";
+import { appendStageMemory } from "../observations/direct";
 import { damageActor, healActor } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { Executor, StageRow } from "../persistence/rows";

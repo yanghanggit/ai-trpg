@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { stageItems, stagePassages, stages } from "../../db/schema";
 import { GameError } from "../errors";
-import { buildStageSystemPrompt, createStageMemory } from "../memory";
+import { buildStageSystemPrompt } from "../memory/prompts";
+import { createStageMemory } from "../memory/store";
 import { allocateEntitySeq } from "../persistence/entity-seq";
 import type { Executor } from "../persistence/rows";
-import { assertEdgeShape } from "../stage-state";
-import type { Stage, World } from "../world-definition";
+import { assertEdgeShape } from "../stage-state/graph";
+import type { Stage, World } from "../world-definition/types";
 import { itemValues } from "./item-row";
 import type { PromptDump } from "./types";
 

@@ -10,31 +10,28 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actionOrderTurns, actors, worlds } from "../src/db/schema";
-import {
-  allActors,
-  foldTurns,
-  getGameMeta,
-  getGameState,
-  getGameStateSlice,
-  lanesOf,
-  listGameMessages,
-  nextSlotsOf,
-  recordActorTurn,
-  worldPendingOf,
-} from "../src/game";
+import { foldTurns, lanesOf, nextSlotsOf, worldPendingOf } from "../src/game/action-order/snapshot";
+import { recordActorTurn } from "../src/game/action-order/turns";
+import { allActors } from "../src/game/actor-state/locate";
+import { getGameState, getGameStateSlice } from "../src/game/game-state";
 import type { ActionOrderState } from "../src/game/kernel/types";
+import { listGameMessages } from "../src/game/persistence/game-messages";
+import { getGameMeta } from "../src/game/persistence/games";
 import {
-  advanceAgentTurns,
   completeActionOrderOp,
   createActionOrderOp,
-  passTurn,
   readActionOrderOp,
   removeActionOrderOp,
+} from "../src/game-ops/action-order";
+import {
+  advanceAgentTurns,
+  passTurn,
   submitPlayerAction,
   takeControlOp,
-} from "../src/game-ops";
+} from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
-import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult } from "../src/llm/types";
 import { createGameWithoutActorControls } from "./engine-game";
 import { TEST_WORLD } from "./test-world";
 

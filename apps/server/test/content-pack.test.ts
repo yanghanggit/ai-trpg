@@ -7,12 +7,9 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  DeterministicEmbeddingProvider,
-  indexKnowledgeBase,
-  searchDocuments,
-  worldCollection,
-} from "../src/rag";
+import { DeterministicEmbeddingProvider } from "../src/rag/embeddings";
+import { indexKnowledgeBase, worldCollection } from "../src/rag/knowledge";
+import { searchDocuments } from "../src/rag/store";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

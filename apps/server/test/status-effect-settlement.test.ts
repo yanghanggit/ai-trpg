@@ -4,17 +4,18 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
-  createGame,
-  getGameState,
-  listGameMessages,
   runEffectSettlement,
   settleAgentStatusEffects,
-  tickActorStatusEffects,
-} from "../src/game";
+} from "../src/game/agents/effect-settlement/run";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
 import type { StatusEffectInput } from "../src/game/kernel/status-effects";
-import { grantStatusEffect } from "../src/game-ops";
+import { listGameMessages } from "../src/game/persistence/game-messages";
+import { tickActorStatusEffects } from "../src/game/status-effects/tick";
+import { grantStatusEffect } from "../src/game-ops/effects";
 import { DEVELOPER_USER } from "../src/identity";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

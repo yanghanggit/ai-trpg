@@ -1,13 +1,8 @@
-import type { PassOutcome, TurnRequest } from "@ai-trpg/api-client";
-import { unwrap, waitForJob } from "@ai-trpg/api-client";
+import { unwrap } from "@ai-trpg/api-client/errors";
+import type { Job } from "@ai-trpg/api-client/job";
+import type { PassOutcome, TurnRequest } from "@ai-trpg/api-client/orchestration";
+import { waitForJob } from "@ai-trpg/api-client/orchestration";
 import { api } from "../../api/client";
-import type { Job } from "./turnJob";
-
-export type {
-  PlayerAction,
-  PlayerTurn,
-  TurnRequest,
-} from "@ai-trpg/api-client";
 
 function versionOf(expectedVersion: number | undefined): { expectedVersion?: number } {
   return expectedVersion === undefined ? {} : { expectedVersion };

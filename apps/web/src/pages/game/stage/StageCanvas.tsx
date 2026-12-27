@@ -11,7 +11,7 @@ import {
 } from "react";
 import type { GameView } from "../../../features/games/useGameView";
 import type { StageTrueNameOf, TrueNames } from "../../../features/games/useStageRoster";
-import type { DraftDialogue } from "../../../features/turns/turnDraft";
+import type { DraftDialogue, DraftMove as PlannedMove } from "../../../features/turns/turnDraft";
 import { actorLabel, type StageActor } from "../actors/actorLabel";
 import type { WornSlot } from "../deck/CardFoot";
 import ActorCard from "./ActorCard";
@@ -26,7 +26,6 @@ import {
   fitPan,
   layoutStage,
   type PassageHit,
-  type PlannedMove,
   passageSlotAt,
   passageUnder,
   STAGE_CARD_SIZE,

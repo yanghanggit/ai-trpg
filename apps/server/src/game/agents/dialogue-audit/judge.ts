@@ -1,5 +1,6 @@
-import { DEEPSEEK_MODEL_FLASH, DEEPSEEK_SERVICE } from "../../../deepseek";
-import { ChatCompletionRequest, type ChatCompletionService } from "../../../llm";
+import { DEEPSEEK_MODEL_FLASH, DEEPSEEK_SERVICE } from "../../../deepseek/client";
+import type { ChatCompletionService } from "../../../llm/protocol";
+import { ChatCompletionRequest } from "../../../llm/types";
 import type { DialogueFailureKind } from "../../persistence/dialogue-blocks";
 import {
   buildAuditMessage,

@@ -1,10 +1,13 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
-import { describeDropBagItems, describeItems, toItemState } from "../item-state";
-import { type AddressLookup, actionRef, type SignatureSeq } from "../kernel/addressing";
+import { describeDropBagItems, describeItems } from "../item-state/describe";
+import { toItemState } from "../item-state/project";
+import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
+import type { SignatureSeq } from "../kernel/addressing/refs";
 import type { InspectAction } from "../kernel/types";
 import { assertNotSelf, isAlive, listActorItems, listDropBagItems } from "../lookup";
-import { appendInspectObservations, appendStageMemory } from "../observations";
+import { appendInspectObservations } from "../observations/broadcast";
+import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedInspect } from "../settle-plan/types";

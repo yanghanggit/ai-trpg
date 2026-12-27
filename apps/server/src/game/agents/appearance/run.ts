@@ -1,6 +1,6 @@
 import type { Database } from "../../../db/pool";
 import { describeError } from "../../errors";
-import { assertWorldFaceText } from "../../kernel/addressing";
+import { assertWorldFaceText } from "../../kernel/addressing/guard";
 import { currentAppearance, findAppearanceByKey } from "../../persistence/appearances";
 import { DEFAULT_APPEARANCE_MAX_ROUNDS } from "../loop-defaults";
 import { appearanceKey } from "./key";

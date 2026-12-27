@@ -1,7 +1,8 @@
 /** 直驱补跑：收完已宣布、还没到终态的尸体。 */
 
 import type { Database } from "../../db/pool";
-import { getGameMeta, listCorpseTasks, markCorpseTaskFinished } from "../../game";
+import { listCorpseTasks, markCorpseTaskFinished } from "../../game/persistence/corpse-tasks";
+import { getGameMeta } from "../../game/persistence/games";
 import type { ChatCompletionService } from "../../llm/protocol";
 import { type CorpseSettlement, corpseFailureText } from "./report";
 import { type CorpseTaskOptions, settleCorpsePhases } from "./task";

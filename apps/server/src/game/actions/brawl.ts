@@ -1,11 +1,13 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
-import type { AddressLookup, SignatureSeq } from "../kernel/addressing";
+import type { AddressLookup } from "../kernel/addressing/projection";
+import type { SignatureSeq } from "../kernel/addressing/refs";
 import type { BrawlAction } from "../kernel/types";
 import { assertNotSelf } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedBrawl } from "../settle-plan/types";
-import { applyUnarmedAction, type ResolvedRules } from "../settlement";
+import { applyUnarmedAction } from "../settlement/action";
+import type { ResolvedRules } from "../settlement/types";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 

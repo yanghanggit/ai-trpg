@@ -6,9 +6,9 @@
 import { SOURCE_STAT_KEYS } from "@ai-trpg/engine/stats";
 import type { Command } from "commander";
 import { z } from "zod";
-import { DEEPSEEK_SERVICE } from "../../../deepseek";
+import { DEEPSEEK_SERVICE } from "../../../deepseek/client";
 import type { StatusEffectInput } from "../../../game/kernel/status-effects";
-import { grantStatusEffect } from "../../../game-ops";
+import { grantStatusEffect } from "../../../game-ops/effects";
 import {
   actorOption,
   actorRef,

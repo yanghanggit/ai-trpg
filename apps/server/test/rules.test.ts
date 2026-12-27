@@ -1,12 +1,12 @@
-import { RulePluginError } from "@ai-trpg/engine/plugins";
+import { RulePluginError } from "@ai-trpg/engine/plugins/registry";
 import {
   GAMEPLAY_RULES,
-  type GameplayRules,
   mitigateDamage,
-  RULE_PLUGINS,
   RULE_SLOTS,
   resolveGameplayRules,
 } from "@ai-trpg/engine/rules";
+import { RULE_PLUGINS } from "@ai-trpg/engine/rules/engine";
+import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import { EMPTY_STATS } from "@ai-trpg/engine/stats";
 import { describe, expect, it } from "vitest";
 

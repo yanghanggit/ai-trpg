@@ -4,9 +4,9 @@ import { EMPTY_STATS } from "@ai-trpg/engine/stats";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame } from "../src/game";
-import { describeStats } from "../src/game/agents/actor-turn";
-import { effectiveSourcesOf } from "../src/game/values";
+import { describeStats } from "../src/game/agents/actor-turn/tools";
+import { createGame } from "../src/game/create-game";
+import { effectiveSourcesOf } from "../src/game/values/effective";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 

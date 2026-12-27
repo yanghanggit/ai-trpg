@@ -4,18 +4,18 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  compactMemory,
-  createGame,
-  getGameMemories,
-  getGameState,
-  runStageTurn,
-} from "../src/game";
+import { compactMemory } from "../src/game/agents/compact";
+import { runStageTurn } from "../src/game/agents/stage-turn/turn";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
 import type { StageActionKind } from "../src/game/kernel/types";
-import { MEMORY_KINDS } from "../src/game/memory";
-import { parseWorldContent, type World } from "../src/game/world-definition";
+import { MEMORY_KINDS } from "../src/game/memory/kinds";
+import { getGameMemories } from "../src/game/memory/store";
+import { parseWorldContent } from "../src/game/world-definition";
+import type { World } from "../src/game/world-definition/types";
 import { DEVELOPER_USER } from "../src/identity";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

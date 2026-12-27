@@ -1,20 +1,17 @@
 import { ACTION_KINDS, allowedActionKinds } from "../../actions";
-import { type ActorWithStage, perceivedOthersInStage } from "../../actor-state";
+import type { ActorWithStage } from "../../actor-state/locate";
+import { perceivedOthersInStage } from "../../actor-state/perception";
+import { itemChoiceOf } from "../../item-state/choice";
+import { isWearable } from "../../item-state/project";
 import {
   actionMaxTargets,
   equippedItemActions,
   equippedItems,
   equippedSlotOf,
   heldItemActions,
-  isWearable,
-} from "../../item-state";
-import { itemChoiceOf } from "../../item-state/choice";
-import {
-  type AddressLookup,
-  addressLookupFor,
-  type SignatureSeq,
-  signatureSeqOf,
-} from "../../kernel/addressing";
+} from "../../item-state/slots";
+import { type AddressLookup, addressLookupFor } from "../../kernel/addressing/projection";
+import { type SignatureSeq, signatureSeqOf } from "../../kernel/addressing/refs";
 import { itemsWithTrigger } from "../../kernel/affixes";
 import {
   type ActionKind,

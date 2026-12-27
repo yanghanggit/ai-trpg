@@ -1,4 +1,5 @@
-import { ApiError, type components, unwrap } from "@ai-trpg/api-client";
+import { ApiError, unwrap } from "@ai-trpg/api-client/errors";
+import type { components } from "@ai-trpg/api-client/schema";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { api } from "../../api/client";

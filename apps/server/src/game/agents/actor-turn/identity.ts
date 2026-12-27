@@ -1,4 +1,4 @@
-import type { ActorWithStage } from "../../actor-state";
+import type { ActorWithStage } from "../../actor-state/locate";
 import type { GameStateSlice, IdentityBinding } from "../../kernel/types";
 
 /** 同名不阻止，只在本轮结果里提醒冲突；重名时展示退回未命名者，各自保留目标序号。 */

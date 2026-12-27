@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
+import { EMBEDDING_DIMENSIONS } from "@ai-trpg/embedding/constants";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { runMigrations } from "../src/db/migrate";
-import { EMBEDDING_DIMENSIONS } from "../src/rag/constants";
 import { DeterministicEmbeddingProvider } from "../src/rag/embeddings";
 import {
   countCollection,

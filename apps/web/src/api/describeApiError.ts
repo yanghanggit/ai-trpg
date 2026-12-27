@@ -1,4 +1,5 @@
-import { ApiError, JobFailure, jobFailureNotice } from "@ai-trpg/api-client";
+import { ApiError } from "@ai-trpg/api-client/errors";
+import { JobFailure, jobFailureNotice } from "@ai-trpg/api-client/job";
 
 /** 一次请求 / 回合失败：玩家能读的一句话，加上它属于哪一类。 */
 export type ApiFailure = {

@@ -1,6 +1,12 @@
+import {
+  isTerminalJob,
+  type Job,
+  jobFailureNotice,
+  jobNoticesOf,
+  outcomeOf,
+} from "@ai-trpg/api-client/job";
+import type { PlayerTurn } from "@ai-trpg/api-client/orchestration";
 import { describe, expect, it } from "vitest";
-import type { PlayerTurn } from "./api";
-import { isTerminalJob, type Job, jobFailureNotice, jobNoticesOf, outcomeOf } from "./turnJob";
 
 function job(overrides: Partial<Job> = {}): Job {
   const now = "2026-01-02T03:04:05.000Z";

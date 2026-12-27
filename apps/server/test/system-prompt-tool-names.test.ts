@@ -5,8 +5,8 @@ import {
   buildActorSystemPrompt,
   buildStageSystemPrompt,
   buildWorldSystemPrompt,
-} from "../src/game/memory";
-import type { World } from "../src/game/world-definition";
+} from "../src/game/memory/prompts";
+import type { World } from "../src/game/world-definition/types";
 import { TEST_WORLD } from "./test-world";
 
 /**

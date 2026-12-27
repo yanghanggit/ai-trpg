@@ -1,4 +1,4 @@
-import type { World } from "../world-definition";
+import type { World } from "../world-definition/types";
 
 /**
  * 建局的输入与内部引用。

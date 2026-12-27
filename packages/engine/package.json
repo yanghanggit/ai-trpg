@@ -4,11 +4,15 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
+    "./plugins/registry": "./src/plugins/registry.ts",
+    "./plugins/types": "./src/plugins/types.ts",
+    "./rules": "./src/rules/index.ts",
+    "./rules/engine": "./src/rules/engine.ts",
+    "./rules/gameplay-rules": "./src/rules/gameplay-rules.ts",
+    "./rules/plugins/attack-power": "./src/rules/plugins/attack-power.ts",
+    "./rules/plugins/source-pool": "./src/rules/plugins/source-pool.ts",
     "./stats": "./src/stats/index.ts",
-    "./stats/schema": "./src/stats/schema.ts",
-    "./plugins": "./src/plugins/index.ts",
-    "./rules": "./src/rules/index.ts"
+    "./stats/schema": "./src/stats/schema.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

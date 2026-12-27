@@ -9,11 +9,11 @@ import { WORLD_TOOL_NAMES } from "./tool-names";
 
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
-import { parseStageSeq, type StageSeq } from "../../kernel/addressing";
+import { parseStageSeq, type StageSeq } from "../../kernel/addressing/refs";
 import type { GameStateSlice, WorldAction } from "../../kernel/types";
 import { isAlive } from "../../lookup";
-import { adjacentStageNames } from "../../stage-state";
 import { describeStageAnchorsSection } from "../../stage-state/describe";
+import { adjacentStageNames } from "../../stage-state/neighbors";
 
 export function buildWorldLookStageTool(state: GameStateSlice): ToolDefinition {
   return {

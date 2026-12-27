@@ -4,19 +4,17 @@ import type { DatabaseHandle } from "../src/db/connect";
 import { openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  createGame,
-  getActorView,
-  getGameMemories,
-  getGameState,
-  submitPlayerTurn,
-  takeActorControl,
-} from "../src/game";
-import { describeSelf, describeStageForActor } from "../src/game/agents/actor-turn";
-import { buildStageTurnInput } from "../src/game/agents/stage-turn";
+import { describeSelf, describeStageForActor } from "../src/game/agents/actor-turn/tools";
+import { buildStageTurnInput } from "../src/game/agents/stage-turn/prompt";
+import { getActorView } from "../src/game/client-view/actor";
+import { createGame } from "../src/game/create-game";
 import { declareDeath } from "../src/game/deaths";
+import { getGameState } from "../src/game/game-state";
+import { getGameMemories } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { damageActor } from "../src/game/persistence/actors";
-import type { World } from "../src/game/world-definition";
+import { submitPlayerTurn } from "../src/game/player/turn";
+import type { World } from "../src/game/world-definition/types";
 import { DEVELOPER_USER } from "../src/identity";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { actorItemSeq } from "./item-seq";

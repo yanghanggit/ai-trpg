@@ -1,4 +1,5 @@
-import { ApiError, JobFailure } from "@ai-trpg/api-client";
+import { ApiError } from "@ai-trpg/api-client/errors";
+import { JobFailure } from "@ai-trpg/api-client/job";
 import { describe, expect, it } from "vitest";
 import { describeApiError, describeApiFailure } from "./describeApiError";
 

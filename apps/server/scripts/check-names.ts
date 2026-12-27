@@ -12,15 +12,15 @@
 import { parseArgs } from "node:util";
 import { CONTENT_PACKS } from "../seeds";
 import { openDatabase } from "../src/db/connect";
-import {
-  auditEntityIdentities,
-  collectGameIdentityEntries,
-  collectWorldIdentityEntries,
-  type IdentityAudit,
-  type IdentityCollision,
-  type IdentityDuplicate,
-  type IdentityEntry,
-} from "../src/game/entity-identity";
+import { auditEntityIdentities } from "../src/game/entity-identity/collisions";
+import { collectWorldIdentityEntries } from "../src/game/entity-identity/content";
+import { collectGameIdentityEntries } from "../src/game/entity-identity/game";
+import type {
+  IdentityAudit,
+  IdentityCollision,
+  IdentityDuplicate,
+  IdentityEntry,
+} from "../src/game/entity-identity/types";
 import { findGame } from "../src/game/persistence/games";
 
 const options = {

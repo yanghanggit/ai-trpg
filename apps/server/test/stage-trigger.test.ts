@@ -9,9 +9,12 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame, findActorByName, getGameState, settleActorPlan } from "../src/game";
 import { actionSpec } from "../src/game/actions/registry";
-import { signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing";
+import { findActorByName } from "../src/game/actor-state/locate";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
+import { settleActorPlan } from "../src/game/settle-plan";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 

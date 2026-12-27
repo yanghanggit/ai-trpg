@@ -7,14 +7,10 @@
 
 import { parseArgs } from "node:util";
 import { openDatabase } from "../src/db/connect";
-import {
-  JOB_STATUSES,
-  JobFailedError,
-  JobNotFoundError,
-  type JobStatus,
-  JobStore,
-  waitForJob,
-} from "../src/jobs";
+import { JobFailedError, JobNotFoundError } from "../src/jobs/errors";
+import { JobStore } from "../src/jobs/store";
+import { JOB_STATUSES, type JobStatus } from "../src/jobs/types";
+import { waitForJob } from "../src/jobs/wait";
 
 const cliOptions = {
   status: { type: "string", short: "s", multiple: true },

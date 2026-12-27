@@ -9,22 +9,23 @@
 
 import type { Command } from "commander";
 import { z } from "zod";
-import { DEEPSEEK_SERVICE } from "../../../deepseek";
+import { DEEPSEEK_SERVICE } from "../../../deepseek/client";
 import { EQUIPMENT_SLOTS } from "../../../game/kernel/types";
-import type { PlayerActionRequest } from "../../../game-ops";
+import type { PlayerActionRequest } from "../../../game/player/request";
+import { submitIdentityCognition, submitRouteCognition } from "../../../game-ops/cognition";
+import {
+  readVisitedStages,
+  releaseControlOp,
+  submitPlayerAction,
+  takeControlOp,
+} from "../../../game-ops/play";
+import { readActorActions } from "../../../game-ops/view";
 import {
   abandonWearDraft,
   createWearDraft,
   editWearDraft,
-  readActorActions,
-  readVisitedStages,
-  releaseControlOp,
-  submitIdentityCognition,
-  submitPlayerAction,
-  submitRouteCognition,
-  takeControlOp,
   wearDraftTurn,
-} from "../../../game-ops";
+} from "../../../game-ops/wear-draft";
 import {
   actorOption,
   actorRef,

@@ -1,4 +1,4 @@
-import type { Actor, Stage, World } from "../world-definition";
+import type { Actor, Stage, World } from "../world-definition/types";
 
 export function buildActorSystemPrompt(
   world: { id: string; name: string; campaignSetting: string; globalRules: string },

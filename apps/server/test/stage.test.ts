@@ -6,20 +6,18 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  applyStagePlan,
-  createGame,
-  getGameMemories,
-  getGameState,
-  listGameMessages,
-  releaseActorControl,
-  runAgentTurn,
-  runStageTurn,
-  takeActorControl,
-} from "../src/game";
-import { stageSeqOf } from "../src/game/kernel/addressing";
-import { MEMORY_KINDS } from "../src/game/memory";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
+import { applyStagePlan } from "../src/game/agents/stage-turn/arbitrate";
+import { runStageTurn } from "../src/game/agents/stage-turn/turn";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { stageSeqOf } from "../src/game/kernel/addressing/refs";
+import { MEMORY_KINDS } from "../src/game/memory/kinds";
+import { getGameMemories } from "../src/game/memory/store";
+import { releaseActorControl, takeActorControl } from "../src/game/persistence/actor-controls";
+import { listGameMessages } from "../src/game/persistence/game-messages";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { playerTurn } from "./player-turn";
 import { allowAllDialogue } from "./test-dialogue-judge";
 import { TEST_WORLD } from "./test-world";

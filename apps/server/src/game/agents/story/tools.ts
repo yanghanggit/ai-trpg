@@ -1,4 +1,4 @@
-import type { ToolDefinition } from "../../../llm";
+import type { ToolDefinition } from "../../../llm/types";
 import { STORY_TOOL_NAMES } from "./tool-names";
 
 /**

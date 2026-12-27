@@ -8,79 +8,78 @@
  * 路由不缓存世界状态，每次写入都基于数据库当前状态。
  */
 
+import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { CONTENT_PACKS, getContentPack } from "../../seeds";
 import { type ContentPack, parseContentPack } from "../content-pack";
 import type { Database } from "../db/pool";
 import { findGame, getGameMeta } from "../game/persistence/games";
-import { parseWorldContent } from "../game/world-definition";
 import {
-  abandonGameOp,
-  abandonWearDraft,
-  buildDataOp,
-  cancelJob,
-  canReadGame,
-  closeGameOp,
-  completeActionOrderOp,
-  confirmWearDraft,
-  createActionOrderOp,
-  createGameOp,
-  createWearDraft,
-  declareDeathsAndEnqueue,
-  deleteGameOp,
-  editWearDraft,
-  enqueueActorTurn,
-  enqueueAppearanceJobs,
-  enqueueCompactJob,
-  enqueueCorpseTasks,
-  enqueuePassTurn,
-  enqueuePlayerTurn,
-  enqueueProbeJob,
-  enqueueStageTurn,
-  enqueueStoryJob,
-  enqueueWorldTurn,
-  listActiveJobsOp,
-  listCorpseTasksOp,
-  listGamesOp,
-  listJobs,
-  listPromptBundlesOp,
-  listSnapshotsOp,
-  listStoriesOp,
-  memoryOp,
-  nameLeaksOp,
   playerIdentityCognitionSchema,
   playerRouteCognitionSchema,
   playerTurnFields,
   playerWearActionSchema,
+  requireTurnContent,
+} from "../game/player/request";
+import { parseWorldContent } from "../game/world-definition";
+import {
+  completeActionOrderOp,
+  createActionOrderOp,
   readActionOrderOp,
-  readActorActions,
-  readActorLog,
-  readActorView,
-  readGameGraph,
+  removeActionOrderOp,
+} from "../game-ops/action-order";
+import { enqueueAppearanceJobs } from "../game-ops/appearance-jobs";
+import { buildDataOp } from "../game-ops/build";
+import { submitIdentityCognition, submitRouteCognition } from "../game-ops/cognition";
+import { declareDeathsAndEnqueue } from "../game-ops/deaths/declare";
+import { enqueueCorpseTasks } from "../game-ops/deaths/jobs";
+import { listCorpseTasksOp } from "../game-ops/deaths/list";
+import {
+  listSnapshotsOp,
+  listStoriesOp,
+  readSnapshotOp,
+  readStoryOp,
+  snapshotOp,
+} from "../game-ops/debug-files";
+import { canReadGame, listGamesOp } from "../game-ops/games";
+import { readGameGraph } from "../game-ops/graph";
+import { memoryOp, nameLeaksOp } from "../game-ops/inspect";
+import { enqueueCompactJob, enqueueProbeJob } from "../game-ops/inspect-jobs";
+import { cancelJob, listActiveJobsOp, listJobs, readJob, toJobView } from "../game-ops/jobs";
+import {
+  abandonGameOp,
+  closeGameOp,
+  createGameOp,
+  deleteGameOp,
   readGameMessage,
   readGameMessages,
   readGameState,
-  readJob,
-  readPromptBundleOp,
-  readSnapshotOp,
   readStageMap,
-  readStoryOp,
   readVisitedStages,
   releaseControlOp,
-  removeActionOrderOp,
-  requireTurnContent,
-  restoreSnapshotOp,
-  snapshotOp,
-  submitIdentityCognition,
-  submitRouteCognition,
   takeControlOp,
-  toJobView,
-} from "../game-ops";
+} from "../game-ops/play";
+import { listPromptBundlesOp, readPromptBundleOp } from "../game-ops/prompts";
+import { restoreSnapshotOp } from "../game-ops/restore";
+import { enqueueStoryJob } from "../game-ops/story-jobs";
+import {
+  enqueueActorTurn,
+  enqueuePassTurn,
+  enqueuePlayerTurn,
+  enqueueStageTurn,
+  enqueueWorldTurn,
+} from "../game-ops/turn-jobs";
+import { readActorActions, readActorLog, readActorView } from "../game-ops/view";
+import {
+  abandonWearDraft,
+  confirmWearDraft,
+  createWearDraft,
+  editWearDraft,
+} from "../game-ops/wear-draft";
 import { HttpError } from "../http-error";
 import { isAdmin } from "../identity";
 import { type AuthUser, requireAdmin, requireUser } from "../plugins/auth";
-import type { EmbeddingProvider } from "../rag";
 import { actionOrderSchema } from "./schemas/action-order";
 import {
   actorLogSchema,

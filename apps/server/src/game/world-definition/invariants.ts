@@ -1,16 +1,14 @@
 import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
 import { FINAL_STAT_KEYS, STAT_KEYS } from "@ai-trpg/engine/stats";
 import type { z } from "zod";
-import {
-  auditEntityIdentities,
-  collectWorldIdentityEntries,
-  formatIdentityCollision,
-  normalizeEntityName,
-} from "../entity-identity";
-import { createNameMatcher, findStageNameLeaks, findTextLeaks } from "../kernel/addressing";
+import { auditEntityIdentities, formatIdentityCollision } from "../entity-identity/collisions";
+import { collectWorldIdentityEntries } from "../entity-identity/content";
+import { normalizeEntityName } from "../entity-identity/normalize";
+import { findStageNameLeaks, findTextLeaks } from "../kernel/addressing/guard";
+import { createNameMatcher } from "../kernel/addressing/name-match";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import { EQUIPMENT_SLOT_KINDS, EQUIPMENT_SLOTS } from "../kernel/types";
-import type { Actor, World } from "../world-definition";
+import type { Actor, World } from "./types";
 
 /**
  * 跨实体的内容不变量：名字、文本泄漏、锚点与能力清单。

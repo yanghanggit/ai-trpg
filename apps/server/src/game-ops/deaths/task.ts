@@ -1,20 +1,14 @@
 import type { Database } from "../../db/pool";
 import { type TraceContext, traceEvent } from "../../debug/trace";
-import {
-  bumpGameVersion,
-  type CorpseTaskState,
-  type DropBehavior,
-  describeError,
-  GameError,
-  inferCorpseDrops,
-  loadActorById,
-  lockGameRow,
-  markCorpseTaskDropped,
-  markCorpseTaskFinished,
-  writeCondition,
-} from "../../game";
+import { writeCondition } from "../../game/agents/corpse/condition";
+import { type DropBehavior, inferCorpseDrops } from "../../game/agents/drop/run";
+import { describeError, GameError } from "../../game/errors";
+import type { CorpseTaskState } from "../../game/kernel/types";
+import { loadActorById } from "../../game/persistence/actors";
+import { markCorpseTaskDropped, markCorpseTaskFinished } from "../../game/persistence/corpse-tasks";
+import { bumpGameVersion, lockGameRow } from "../../game/persistence/games";
 import { type ItemDraft, writeDropBagItems } from "../../game/persistence/items";
-import { JobCanceledError } from "../../jobs";
+import { JobCanceledError } from "../../jobs/errors";
 import type { ChatCompletionService } from "../../llm/protocol";
 import type { Logger } from "../../logging";
 import { refreshCorpseAppearance } from "../appearance";

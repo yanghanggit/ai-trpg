@@ -1,10 +1,10 @@
-import type { GameplayRules } from "@ai-trpg/engine/rules";
 import {
   attackPowerOf,
   blockPowerOf,
   strengthToDamage as evaluateStrengthDamage,
   GAMEPLAY_RULES,
 } from "@ai-trpg/engine/rules";
+import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import { EMPTY_STATS, type Stats } from "@ai-trpg/engine/stats";
 
 /**

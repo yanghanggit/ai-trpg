@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { definePlugin } from "../../plugins";
+import { definePlugin } from "../../plugins/registry";
 import type { Stats } from "../../stats";
 
 type HpCapContext = Readonly<{

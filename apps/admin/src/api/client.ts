@@ -1,4 +1,5 @@
-import { createApiClient, createSessionAuth } from "@ai-trpg/api-client";
+import { createApiClient } from "@ai-trpg/api-client/client";
+import { createSessionAuth } from "@ai-trpg/api-client/session";
 import {
   DEFAULT_ADMIN_USERNAME,
   DEFAULT_DEV_PASSWORD,

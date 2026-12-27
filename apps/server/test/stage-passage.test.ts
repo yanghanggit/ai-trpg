@@ -6,20 +6,19 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  adjacentStageNames,
-  applyStagePlan,
-  createGame,
-  describeStageAnchors,
-  getGameMemories,
-  getGameState,
-  passageNotesOf,
-  runStageTurn,
-  takeActorControl,
-} from "../src/game";
-import { buildStageTurnInput } from "../src/game/agents/stage-turn";
-import { stageSeqOf } from "../src/game/kernel/addressing";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import { applyStagePlan } from "../src/game/agents/stage-turn/arbitrate";
+import { passageNotesOf } from "../src/game/agents/stage-turn/context";
+import { buildStageTurnInput } from "../src/game/agents/stage-turn/prompt";
+import { runStageTurn } from "../src/game/agents/stage-turn/turn";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { stageSeqOf } from "../src/game/kernel/addressing/refs";
+import { getGameMemories } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
+import { describeStageAnchors } from "../src/game/stage-state/describe";
+import { adjacentStageNames } from "../src/game/stage-state/neighbors";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

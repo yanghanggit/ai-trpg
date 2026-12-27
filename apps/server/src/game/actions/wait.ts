@@ -1,9 +1,11 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
-import { mentionOf } from "../kernel/addressing";
-import { renderAction, withAppearances } from "../kernel/observation-text";
+import { mentionOf } from "../kernel/addressing/projection";
+import { renderAction } from "../kernel/observation-text/action";
+import { withAppearances } from "../kernel/observation-text/text";
 import type { WaitAction } from "../kernel/types";
-import { appendCustomStageObservation, appendStageMemory } from "../observations";
+import { appendCustomStageObservation } from "../observations/broadcast";
+import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedWait } from "../settle-plan/types";

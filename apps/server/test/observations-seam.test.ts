@@ -4,14 +4,15 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { createGame, getGameMemories, getGameState } from "../src/game";
-import { renderAction } from "../src/game/kernel/observation-text";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { renderAction } from "../src/game/kernel/observation-text/action";
+import { getGameMemories } from "../src/game/memory/store";
 import {
   appendCustomObservation,
   appendCustomStageObservation,
-  appendSelfObservation,
-  appendStageMemory,
-} from "../src/game/observations";
+} from "../src/game/observations/broadcast";
+import { appendSelfObservation, appendStageMemory } from "../src/game/observations/direct";
 import { setActorConcealed } from "../src/game/persistence/actors";
 import { memoryBody } from "./memory-content";
 import { TEST_WORLD } from "./test-world";

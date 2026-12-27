@@ -9,22 +9,22 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { dialogueBlocks } from "../src/db/schema";
-import { createGame, getGameState, submitPlayerTurn, takeActorControl } from "../src/game";
+import { DIALOGUE_AUDIT_UNAVAILABLE_REASON } from "../src/game/agents/dialogue-audit/audit";
 import {
   createDeepSeekDialogueJudge,
-  DIALOGUE_AUDIT_UNAVAILABLE_REASON,
-  type DialogueJudge,
   DialogueJudgeError,
-} from "../src/game/agents/dialogue-audit";
+} from "../src/game/agents/dialogue-audit/judge";
+import type { DialogueJudge } from "../src/game/agents/dialogue-audit/types";
+import { createGame } from "../src/game/create-game";
 import { DialogueBlockedError } from "../src/game/errors";
+import { getGameState } from "../src/game/game-state";
 import type { WorldState } from "../src/game/kernel/types";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
+import { submitPlayerTurn } from "../src/game/player/turn";
 import { DEVELOPER_USER } from "../src/identity";
-import {
-  ChatCompletionResult,
-  type ChatCompletionService,
-  ChatError,
-  type ToolCall,
-} from "../src/llm";
+import { ChatError } from "../src/llm/errors";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { registerErrorHandler } from "../src/plugins/error-handler";
 import { playerTurn } from "./player-turn";
 

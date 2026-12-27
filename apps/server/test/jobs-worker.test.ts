@@ -5,20 +5,19 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { runMigrations } from "../src/db/migrate";
 import { jobs } from "../src/db/schema";
+import { enqueueJob } from "../src/jobs/enqueue";
 import {
-  defineJob,
-  enqueueJob,
   JobCanceledError,
-  type JobContext,
   JobFailedError,
   JobNotFoundError,
-  JobRegistry,
-  JobStore,
   JobTimeoutError,
-  JobWorker,
   NonRetryableJobError,
-  waitForJob,
-} from "../src/jobs";
+} from "../src/jobs/errors";
+import { defineJob, JobRegistry } from "../src/jobs/registry";
+import { JobStore } from "../src/jobs/store";
+import type { JobContext } from "../src/jobs/types";
+import { waitForJob } from "../src/jobs/wait";
+import { JobWorker } from "../src/jobs/worker";
 import { silentLogger } from "../src/logging";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

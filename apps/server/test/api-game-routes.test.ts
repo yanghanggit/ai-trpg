@@ -21,25 +21,20 @@ import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors, games, users } from "../src/db/schema";
 import type { Env } from "../src/env";
-import { getGameState } from "../src/game";
-import {
-  COMPACT_JOB,
-  CORPSE_JOB,
-  CORPSE_QUEUE,
-  createJobRegistry,
-  PROBE_JOB,
-  TURN_QUEUE,
-} from "../src/game-ops";
+import { getGameState } from "../src/game/game-state";
+import { CORPSE_JOB, CORPSE_QUEUE } from "../src/game-ops/deaths/jobs";
+import { COMPACT_JOB, PROBE_JOB } from "../src/game-ops/inspect-jobs";
+import { createJobRegistry } from "../src/game-ops/jobs";
+import { TURN_QUEUE } from "../src/game-ops/turn-jobs";
 import { ADMIN_USER, DEVELOPER_USER } from "../src/identity";
-import { JobStore, JobWorker } from "../src/jobs";
-import type { ChatCompletionResult, ChatCompletionService } from "../src/llm";
-import {
-  countCollection,
-  DeterministicEmbeddingProvider,
-  knowledgeFacts,
-  personalCollection,
-  worldCollection,
-} from "../src/rag";
+import { JobStore } from "../src/jobs/store";
+import { JobWorker } from "../src/jobs/worker";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import type { ChatCompletionResult } from "../src/llm/types";
+import { DeterministicEmbeddingProvider } from "../src/rag/embeddings";
+import { knowledgeFacts } from "../src/rag/facts";
+import { personalCollection, worldCollection } from "../src/rag/knowledge";
+import { countCollection } from "../src/rag/store";
 import { loginAs } from "./auth";
 import { actorItemSeq } from "./item-seq";
 

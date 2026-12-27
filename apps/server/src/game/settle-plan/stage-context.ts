@@ -1,4 +1,4 @@
-import type { SignatureSeq } from "../kernel/addressing";
+import type { SignatureSeq } from "../kernel/addressing/refs";
 import {
   listStageActorRefs,
   loadStageVisibility,

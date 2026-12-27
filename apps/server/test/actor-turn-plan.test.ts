@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ACTION_KINDS, actionClassOf } from "../src/game/actions";
+import { ACTOR_ACTIONS } from "../src/game/actions/registry";
 import { TURN_LIMITS } from "../src/game/actions/turn-limits";
-import { ACTOR_ACTIONS, createPlanSession } from "../src/game/agents/actor-turn";
-import { describePlanProgress } from "../src/game/agents/actor-turn/plan-session";
-import { itemSeqOf, signatureSeqOf } from "../src/game/kernel/addressing";
-import { normalizeActorPlan } from "../src/game/settle-plan";
+import {
+  createPlanSession,
+  describePlanProgress,
+} from "../src/game/agents/actor-turn/plan-session";
+import { itemSeqOf, signatureSeqOf } from "../src/game/kernel/addressing/refs";
+import { normalizeActorPlan } from "../src/game/settle-plan/normalize";
 
 const wait = () => ({ kind: "wait" }) as const;
 const say = (message: string) =>

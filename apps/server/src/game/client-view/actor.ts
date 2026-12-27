@@ -1,23 +1,13 @@
-import type { GameplayRules } from "@ai-trpg/engine/rules";
 import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
+import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import { SOURCE_STAT_KEYS, STAT_LABELS, type StatKey, toStats } from "@ai-trpg/engine/stats";
 import type { Database } from "../../db/pool";
-import {
-  allActors,
-  findActorByName,
-  isPerceivedBy,
-  perceivedActorsFor,
-  sealedVisitedStagesForActor,
-  visitedStageIds,
-} from "../actor-state";
+import { allActors, findActorByName } from "../actor-state/locate";
+import { isPerceivedBy, perceivedActorsFor } from "../actor-state/perception";
+import { sealedVisitedStagesForActor, visitedStageIds } from "../actor-state/visit";
 import { getGameStateSlice } from "../game-state";
-import {
-  addressLookupFor,
-  nameOf,
-  signatureSeqOf,
-  stageSeqOf,
-  UNNAMED_STAGE_LABEL,
-} from "../kernel/addressing";
+import { addressLookupFor, nameOf } from "../kernel/addressing/projection";
+import { signatureSeqOf, stageSeqOf, UNNAMED_STAGE_LABEL } from "../kernel/addressing/refs";
 import {
   effectAppearsInAppearance,
   STATUS_EFFECT_OP_LABELS,
@@ -25,9 +15,9 @@ import {
   statusEffectDuration,
 } from "../kernel/status-effects";
 import { type ActorState, EQUIPMENT_SLOTS, type GameStateSlice } from "../kernel/types";
-import { getMemoryState } from "../memory";
+import { getMemoryState } from "../memory/store";
 import { latestMessageSequence } from "../persistence/game-messages";
-import { adjacentStages } from "../stage-state";
+import { adjacentStages } from "../stage-state/neighbors";
 import { combatReadoutOf } from "../values/readout";
 import { actorLog } from "./log";
 import { passagesOfStage } from "./passages";

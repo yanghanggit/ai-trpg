@@ -1,4 +1,4 @@
-import type { CorpseTaskState, DeathReport } from "../../game";
+import type { CorpseTaskState, DeathReport } from "../../game/kernel/types";
 
 /** 一具尸体的收尾产物：死亡掉落写入的材料与三段的缺口。 */
 export type CorpseSettlement = {

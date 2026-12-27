@@ -4,21 +4,19 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  applyStagePlan,
-  buildAddAnchorTool,
-  createGame,
-  describeStoredAnchors,
-  getGameMemories,
-  getGameState,
-  parseAddAnchor,
-  runStageTurn,
-  takeActorControl,
-} from "../src/game";
+import { describeStoredAnchors } from "../src/game/agents/stage-turn/anchors";
+import { applyStagePlan } from "../src/game/agents/stage-turn/arbitrate";
+import { buildAddAnchorTool, parseAddAnchor } from "../src/game/agents/stage-turn/tools";
+import { runStageTurn } from "../src/game/agents/stage-turn/turn";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
 import type { GameState } from "../src/game/kernel/types";
-import type { World } from "../src/game/world-definition";
+import { getGameMemories } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
+import type { World } from "../src/game/world-definition/types";
 import { DEVELOPER_USER } from "../src/identity";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { anchorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";

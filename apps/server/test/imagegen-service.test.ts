@@ -2,19 +2,21 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { ImageAssetStore } from "../src/imagegen/assets";
+import { ImageGenError } from "../src/imagegen/errors";
 import {
-  ImageAssetStore,
-  ImageGenError,
-  type ImageGenerationRequest,
   ImageGenerationService,
   type ImageGenerationServiceOptions,
-  type ImageModelCapabilities,
-  type ImageModelInfo,
-  type ImageParamValue,
-  type ImageProvider,
-  type ProviderGeneration,
-  type ProviderStatus,
-} from "../src/imagegen";
+} from "../src/imagegen/service";
+import type {
+  ImageGenerationRequest,
+  ImageModelCapabilities,
+  ImageModelInfo,
+  ImageParamValue,
+  ImageProvider,
+  ProviderGeneration,
+  ProviderStatus,
+} from "../src/imagegen/types";
 
 const PNG_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const temporaryDirs: string[] = [];

@@ -15,10 +15,12 @@ import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { games } from "../src/db/schema";
 import type { Env } from "../src/env";
-import { stageTurnSerializationKey, TURN_JOB, TURN_QUEUE } from "../src/game-ops";
+import { stageTurnSerializationKey, TURN_JOB, TURN_QUEUE } from "../src/game-ops/turn-jobs";
 import { DEVELOPER_USER } from "../src/identity";
-import { JobChangeBroker, JobStore, parseJobChange } from "../src/jobs";
-import { DeterministicEmbeddingProvider } from "../src/rag";
+import { JobChangeBroker } from "../src/jobs/broker";
+import { parseJobChange } from "../src/jobs/notify";
+import { JobStore } from "../src/jobs/store";
+import { DeterministicEmbeddingProvider } from "../src/rag/embeddings";
 import { loginViaHttp, type TestSession } from "./auth";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

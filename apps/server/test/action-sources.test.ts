@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD, CROW_GRAVE_WORLD } from "../seeds/dark-fantasy";
 import { ACTION_KINDS, allowedActionKinds, carriedActionsForKind } from "../src/game/actions";
 import { buildFitTool, parseFit } from "../src/game/actions/fit";
+import { itemChoiceOf } from "../src/game/item-state/choice";
+import { toItemState } from "../src/game/item-state/project";
 import {
   type ActionGrant,
   actionMaxTargets,
@@ -10,19 +12,18 @@ import {
   equippedItemActions,
   heldActions,
   heldItemActions,
-  itemChoiceOf,
-  toItemState,
-} from "../src/game/item-state";
+} from "../src/game/item-state/slots";
 import { itemsWithTrigger } from "../src/game/kernel/affixes";
-import { actorInnateActions } from "../src/game/world-definition";
+import { actorInnateActions } from "../src/game/world-definition/types";
 import { DEVELOPER_USER } from "../src/identity";
-import { ChatCompletionResult, type ChatCompletionService, type ToolCall } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { runAgentTurn } from "../src/game";
+import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { createGameWithoutActorControls } from "./engine-game";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -237,7 +238,7 @@ describe("action sources", () => {
 
 /** 只记录本轮任务提示词，然后提交一个 wait。 */
 class PromptCaptureService implements ChatCompletionService {
-  tools: readonly import("../src/llm").ToolDefinition[] = [];
+  tools: readonly import("../src/llm/types").ToolDefinition[] = [];
   input = "";
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {

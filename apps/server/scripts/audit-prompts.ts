@@ -16,7 +16,7 @@
 import { execFileSync } from "node:child_process";
 import { join, relative, sep } from "node:path";
 import { config as loadEnvFile } from "dotenv";
-import { DEEPSEEK_MODEL_FLASH, DEEPSEEK_SERVICE } from "../src/deepseek";
+import { DEEPSEEK_MODEL_FLASH, DEEPSEEK_SERVICE } from "../src/deepseek/client";
 import {
   type AuditFinding,
   auditCacheKey,

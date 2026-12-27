@@ -14,13 +14,9 @@ import {
   findActorByRef,
   findActorBySignatureSeq,
   stageOfActor,
-} from "../actor-state";
-import {
-  type DialogueAuditResult,
-  type DialogueJudge,
-  dialogueContextFor,
-  isDialogueAction,
-} from "../agents/dialogue-audit";
+} from "../actor-state/locate";
+import { dialogueContextFor, isDialogueAction } from "../agents/dialogue-audit/context";
+import type { DialogueAuditResult, DialogueJudge } from "../agents/dialogue-audit/types";
 import { DialogueBlockedError, GameError } from "../errors";
 import { getGameStateSlice, readTurnDelivery } from "../game-state";
 import {
@@ -31,7 +27,7 @@ import {
   type SignatureSeq,
   signatureSeqOf,
   stageSeqOf,
-} from "../kernel/addressing";
+} from "../kernel/addressing/refs";
 import type {
   ActorAction,
   ActorPlan,
@@ -43,8 +39,9 @@ import type {
   UnequipAction,
 } from "../kernel/types";
 import { isPlayerControlled } from "../persistence/actor-controls";
-import { type SettleActorPlanOptions, settleActorPlan } from "../settle-plan";
-import { findStage } from "../stage-state";
+import { settleActorPlan } from "../settle-plan";
+import type { SettleActorPlanOptions } from "../settle-plan/types";
+import { findStage } from "../stage-state/locate";
 import { auditPlannedDialogues } from "./audit";
 import {
   asList,

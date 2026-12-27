@@ -22,5 +22,3 @@ const contentSchema = worldSchema.superRefine(checkWorldInvariants);
 export function parseWorldContent(value: unknown): World {
   return contentSchema.parse(value);
 }
-
-export * from "./types";

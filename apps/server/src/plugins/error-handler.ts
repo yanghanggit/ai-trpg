@@ -1,4 +1,4 @@
-import { RulePluginError } from "@ai-trpg/engine/plugins";
+import { RulePluginError } from "@ai-trpg/engine/plugins/registry";
 import type { FastifyError, FastifyInstance } from "fastify";
 import {
   hasZodFastifySchemaValidationErrors,

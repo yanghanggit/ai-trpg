@@ -1,5 +1,6 @@
-import type { ActorWithStage } from "../src/game/actor-state";
-import { actorTurnContext, renderActorTurnInput } from "../src/game/agents/actor-turn";
+import type { ActorWithStage } from "../src/game/actor-state/locate";
+import { actorTurnContext } from "../src/game/agents/actor-turn/context";
+import { renderActorTurnInput } from "../src/game/agents/actor-turn/prompt";
 import type { GameStateSlice } from "../src/game/kernel/types";
 
 /**

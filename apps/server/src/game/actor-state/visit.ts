@@ -1,5 +1,5 @@
 import type { ActorState, GameStateSlice, StageState } from "../kernel/types";
-import { sealedStages } from "../stage-state";
+import { sealedStages } from "../stage-state/neighbors";
 import type { ActorWithStage } from "./locate";
 
 type StageIdIndex = Map<string, Set<string>>;

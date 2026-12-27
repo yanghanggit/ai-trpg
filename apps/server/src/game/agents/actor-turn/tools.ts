@@ -11,35 +11,31 @@ import { ACTOR_TOOL_NAMES } from "./tool-names";
  * 可见范围。判据与代价见 `docs/agents.md` 的「工具构造」。
  */
 
-import type { GameplayRules } from "@ai-trpg/engine/rules";
 import { GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
+import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import type { ToolDefinition } from "../../../llm/types";
-import type { RagSearchResult } from "../../../rag";
-import {
-  type ActorWithStage,
-  perceivedActorsFor,
-  visitedStagesForActor,
-  visitedTeleportTargetsFor,
-} from "../../actor-state";
+import type { RagSearchResult } from "../../../rag/types";
+import type { ActorWithStage } from "../../actor-state/locate";
+import { perceivedActorsFor } from "../../actor-state/perception";
+import { visitedStagesForActor, visitedTeleportTargetsFor } from "../../actor-state/visit";
 import { GameError } from "../../errors";
 import {
   describeEquipment,
   describeEquipmentBrief,
   describeItems,
 } from "../../item-state/describe";
+import { addressLookupFor, refOf } from "../../kernel/addressing/projection";
 import {
-  addressLookupFor,
   parseSignatureName,
   parseSignatureSeq,
-  refOf,
   type SignatureSeq,
   UNNAMED_STAGE_LABEL,
-} from "../../kernel/addressing";
+} from "../../kernel/addressing/refs";
 import { describeStatusEffect, STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import type { ActorState, GameStateSlice } from "../../kernel/types";
 import { isAlive } from "../../lookup";
-import type { RouteQuestion } from "../../route";
+import type { RouteQuestion } from "../../route/types";
 import { describeStageAnchorsSection } from "../../stage-state/describe";
 import { combatReadoutOf } from "../../values/readout";
 import {

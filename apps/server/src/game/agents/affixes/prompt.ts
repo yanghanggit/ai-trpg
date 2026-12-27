@@ -1,6 +1,11 @@
 import { STAT_KEYS, STAT_LABELS, type Stats } from "@ai-trpg/engine/stats";
-import type { AffixTrigger } from "../../kernel/affixes";
-import type { Affix, AffixStaticSummary, AffixTargetOutcome, WorldState } from "../../kernel/types";
+import type {
+  Affix,
+  AffixStaticSummary,
+  AffixTargetOutcome,
+  AffixTrigger,
+  WorldState,
+} from "../../kernel/types";
 import { worldFunctionPrompt } from "../../world-function";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 

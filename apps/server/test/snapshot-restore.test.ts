@@ -10,30 +10,18 @@ import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors, dropBagItems, games } from "../src/db/schema";
 import { saveSnapshot } from "../src/debug/snapshot";
-import {
-  claimOpeningKind,
-  type GameState,
-  getGameMemories,
-  getGameState,
-  type ItemState,
-  loadAgentMemory,
-  MEMORY_KINDS,
-  type MessagePayload,
-  recordConditions,
-} from "../src/game";
-import type { ActionOrderState } from "../src/game/kernel/types";
+import { getGameState } from "../src/game/game-state";
+import type { MessagePayload } from "../src/game/kernel/message-payload";
+import type { ActionOrderState, GameState, ItemState } from "../src/game/kernel/types";
+import { MEMORY_KINDS } from "../src/game/memory/kinds";
+import { claimOpeningKind, getGameMemories, loadAgentMemory } from "../src/game/memory/store";
+import { recordConditions } from "../src/game/persistence/conditions";
 import { ensureCorpseTask, markCorpseTaskFinished } from "../src/game/persistence/corpse-tasks";
-import {
-  abandonGameOp,
-  closeGameOp,
-  createActionOrderOp,
-  createGameOp,
-  readActionOrderOp,
-  restoreSnapshotOp,
-  takeControlOp,
-} from "../src/game-ops";
+import { createActionOrderOp, readActionOrderOp } from "../src/game-ops/action-order";
+import { abandonGameOp, closeGameOp, createGameOp, takeControlOp } from "../src/game-ops/play";
+import { restoreSnapshotOp } from "../src/game-ops/restore";
 import { snapshotGame } from "../src/game-ops/snapshot-game";
-import { JobStore } from "../src/jobs";
+import { JobStore } from "../src/jobs/store";
 import { playerTurn } from "./player-turn";
 import { expectSignatureInvariants } from "./signature-invariants";
 import { TEST_WORLD } from "./test-world";

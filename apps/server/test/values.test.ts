@@ -1,18 +1,17 @@
-import { RulePluginError } from "@ai-trpg/engine/plugins";
-import type { GameplayRules } from "@ai-trpg/engine/rules";
+import { RulePluginError } from "@ai-trpg/engine/plugins/registry";
 import { GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
+import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import { EMPTY_STATS, type Stats } from "@ai-trpg/engine/stats";
 import { describe, expect, it } from "vitest";
 import { toStatusEffect } from "../src/game/kernel/status-effects";
 import {
   actorDamage,
   attackPower,
-  effectiveSourcesOf,
-  equipmentFinalsOf,
   guardPower,
-  orderActors,
   unarmedAttackPower,
-} from "../src/game/values";
+} from "../src/game/values/combat";
+import { effectiveSourcesOf, equipmentFinalsOf } from "../src/game/values/effective";
+import { orderActors } from "../src/game/values/ordering";
 
 /** 只改一条开关，其余沿用默认；用来断言「关掉后会变成什么」。 */
 const withRules = (rules: Partial<GameplayRules>): GameplayRules => ({

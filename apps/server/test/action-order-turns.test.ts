@@ -5,21 +5,13 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actionOrderTurns } from "../src/db/schema";
-import {
-  createGame,
-  getGameState,
-  latestMessageSequence,
-  loadAgentMemory,
-  recordActorTurn,
-  recordStageTurn,
-  recordWorldTurn,
-} from "../src/game";
-import {
-  advanceWorldPlaceholder,
-  createActionOrderOp,
-  passTurn,
-  readActionOrderOp,
-} from "../src/game-ops";
+import { recordActorTurn, recordStageTurn, recordWorldTurn } from "../src/game/action-order/turns";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { loadAgentMemory } from "../src/game/memory/store";
+import { latestMessageSequence } from "../src/game/persistence/game-messages";
+import { createActionOrderOp, readActionOrderOp } from "../src/game-ops/action-order";
+import { advanceWorldPlaceholder, passTurn } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 

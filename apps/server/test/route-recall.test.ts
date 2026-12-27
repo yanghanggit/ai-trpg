@@ -5,18 +5,16 @@ import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  createGame,
-  getGameState,
-  loadAgentMemory,
-  releaseActorControl,
-  runAgentTurn,
-  takeActorControl,
-} from "../src/game";
-import type { World } from "../src/game/world-definition";
-import { submitRouteCognition } from "../src/game-ops";
+import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
+import { createGame } from "../src/game/create-game";
+import { getGameState } from "../src/game/game-state";
+import { loadAgentMemory } from "../src/game/memory/store";
+import { releaseActorControl, takeActorControl } from "../src/game/persistence/actor-controls";
+import type { World } from "../src/game/world-definition/types";
+import { submitRouteCognition } from "../src/game-ops/cognition";
 import { DEVELOPER_USER } from "../src/identity";
-import { ChatCompletionResult, type ChatCompletionService } from "../src/llm";
+import type { ChatCompletionService } from "../src/llm/protocol";
+import { ChatCompletionResult } from "../src/llm/types";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 

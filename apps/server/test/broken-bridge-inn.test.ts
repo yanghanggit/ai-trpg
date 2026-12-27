@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { getContentPack } from "../seeds";
 import { BROKEN_BRIDGE_INN_WORLD } from "../seeds/dark-fantasy";
-import { actorInnateActions, parseWorldContent } from "../src/game/world-definition";
+import { parseWorldContent } from "../src/game/world-definition";
+import { actorInnateActions } from "../src/game/world-definition/types";
 
 const world = parseWorldContent(BROKEN_BRIDGE_INN_WORLD);
 
