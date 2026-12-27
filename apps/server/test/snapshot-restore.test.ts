@@ -143,6 +143,7 @@ function project(state: GameState) {
         seq: anchor.seq,
         key: anchor.key,
         name: anchor.name,
+        look: anchor.look,
         description: anchor.description,
         items: anchor.items.map(itemView),
       })),

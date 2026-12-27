@@ -188,6 +188,7 @@ export async function applyStagePlan(
         seq: anchor.seq,
         key: anchor.key,
         name: anchor.name,
+        look: anchor.look,
         ...(anchor.description === undefined ? {} : { description: anchor.description }),
       }));
       const itemsByAnchor = new Map<string, string[]>();
@@ -209,7 +210,7 @@ export async function applyStagePlan(
             if (passageAnchors.has(change.removedAnchorKey)) {
               const removed = stored.find((anchor) => anchor.key === change.removedAnchorKey);
               return reject(
-                `锚点变更被拒绝：「${removed?.name ?? change.removedAnchorKey}」是通道的可见面，不能移除；可以改名或描述。`,
+                `锚点变更被拒绝：「${removed?.name ?? change.removedAnchorKey}」是通道的可见面，不能移除；可以改名、改外观或描述。`,
                 MEMORY_KINDS.actionRejected,
               );
             }

@@ -78,14 +78,22 @@ describe("stage passage notes", () => {
         seq: 1,
         key: "latch",
         name: "门闩",
-        description: "门板上被灰烬塞住的门闩。",
+        look: "门板上被灰烬塞住的门闩。",
+        description: "门闩后的木楔早就朽了。",
         items: [],
       },
-      { id: "anchor-2", seq: 2, key: "lamp", name: "长明灯", items: [] },
+      {
+        id: "anchor-2",
+        seq: 2,
+        key: "lamp",
+        name: "长明灯",
+        look: "一盏还亮着的长明灯。",
+        items: [],
+      },
     ];
     const notes = new Map([["latch", [{ targetName: "断钟中殿", passage: "sealed" as const }]]]);
     expect(describeStageAnchors(anchors, notes)).toContain(
-      "- 门闩（key：latch）：门板上被灰烬塞住的门闩。（通道：断钟中殿，未开启）",
+      "- 门闩（key：latch）（通道：断钟中殿，未开启）\n  外观：门板上被灰烬塞住的门闩。\n  描述：门闩后的木楔早就朽了。",
     );
     expect(describeStageAnchors(anchors)).not.toContain("通道");
   });
@@ -150,7 +158,8 @@ describe("stage passage notes", () => {
             seq: 1,
             key: "latch",
             name: "门闩",
-            description: "门板上被灰烬塞住的门闩。",
+            look: "门板上被灰烬塞住的门闩。",
+            description: "门闩后的木楔早就朽了。",
             items: [],
           },
         ],

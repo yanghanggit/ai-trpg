@@ -44,8 +44,13 @@ describe("stage plan session", () => {
 
   it("锚点写入不设每轮条数上限", () => {
     const session = createStagePlanSession();
-    session.addAnchor({ kind: "add_anchor", key: "anchor-0", name: "锚点 0" });
-    session.addAnchor({ kind: "add_anchor", key: "another-anchor", name: "再来一个" });
+    session.addAnchor({ kind: "add_anchor", key: "anchor-0", name: "锚点 0", look: "第一处。" });
+    session.addAnchor({
+      kind: "add_anchor",
+      key: "another-anchor",
+      name: "再来一个",
+      look: "第二处。",
+    });
     expect(session.plan?.actions).toHaveLength(2);
   });
 

@@ -12,6 +12,7 @@ export type StoredAnchor = {
   seq: number;
   key: string;
   name: string;
+  look: string;
   description?: string;
 };
 export type AnchorWrite = Extract<
@@ -56,17 +57,22 @@ export function describeStoredAnchors(
   anchors: readonly StoredAnchor[],
   itemsByAnchor?: ReadonlyMap<string, readonly string[]>,
 ): string {
-  return anchors.length === 0
-    ? "无"
-    : anchors
-        .map((anchor) => {
-          const head = anchor.description
-            ? `- ${anchor.name}：${anchor.description}`
-            : `- ${anchor.name}`;
-          const items = itemsByAnchor?.get(anchor.key) ?? [];
-          return items.length === 0 ? head : `${head}（${items.join("、")}）`;
-        })
-        .join("\n");
+  if (anchors.length === 0) {
+    return "无";
+  }
+  return anchors
+    .flatMap((anchor) => {
+      const lines = [`- ${anchor.name}`, `  外观：${anchor.look}`];
+      if (anchor.description !== undefined) {
+        lines.push(`  描述：${anchor.description}`);
+      }
+      const items = itemsByAnchor?.get(anchor.key) ?? [];
+      if (items.length > 0) {
+        lines.push(`  道具：${items.join("、")}`);
+      }
+      return lines;
+    })
+    .join("\n");
 }
 
 /**
@@ -98,6 +104,7 @@ export function computeAnchorChange(
     if (anchors.some((anchor) => normalizeEntityName(anchor.name) === normalizedName)) {
       throw new GameError("invalid_action", `锚点 name 重复：${name}。`);
     }
+    const look = anchorText(action.look, guard, "锚点 look");
     const description =
       action.description === undefined
         ? undefined
@@ -106,6 +113,7 @@ export function computeAnchorChange(
       ...newAnchor,
       key,
       name,
+      look,
       ...(description === undefined ? {} : { description }),
     });
     return { anchors, summary: `新增：${name}` };
@@ -139,6 +147,7 @@ export function computeAnchorChange(
   ) {
     throw new GameError("invalid_action", `锚点 name 重复：${name}。`);
   }
+  const look = anchorText(action.look, guard, "锚点 look");
   const description =
     action.description === undefined
       ? undefined
@@ -148,6 +157,7 @@ export function computeAnchorChange(
     seq: target.seq,
     key: target.key,
     name,
+    look,
     ...(description === undefined ? {} : { description }),
   };
   return {

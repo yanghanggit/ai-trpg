@@ -18,7 +18,7 @@ import {
 /** 锚点行上的通道注释；只给 stage 提示词。 */
 export type AnchorPassage = { targetName: string; passage: PassageState };
 
-/** 舞台锚点的统一渲染：每行同时给出名字与稳定 key；道具作为子项挂在锚点下；通道注释只由 stage 传入。 */
+/** 舞台锚点的统一渲染：名字与 key 一行，外观与描述分行带标签；道具作为子项挂在锚点下；通道注释只由 stage 传入。 */
 export function describeStageAnchors(
   anchors: readonly StageAnchorState[],
   passages?: ReadonlyMap<string, readonly AnchorPassage[]>,
@@ -28,9 +28,6 @@ export function describeStageAnchors(
   }
   return anchors
     .flatMap((anchor) => {
-      const head = anchor.description
-        ? `- ${anchor.name}（key：${anchor.key}）：${anchor.description}`
-        : `- ${anchor.name}（key：${anchor.key}）`;
       const notes = passages?.get(anchor.key);
       // 只在 stage 视图传入；actor 看不到对面舞台名。
       const note =
@@ -41,12 +38,16 @@ export function describeStageAnchors(
                 (item) => `${item.targetName}，${item.passage === "sealed" ? "未开启" : "已开启"}`,
               )
               .join("；")}）`;
-      const line = `${head}${note}`;
-      const items = anchor.items.map(
-        (item) =>
+      const lines = [`- ${anchor.name}（key：${anchor.key}）${note}`, `  外观：${anchor.look}`];
+      if (anchor.description !== undefined) {
+        lines.push(`  描述：${anchor.description}`);
+      }
+      for (const item of anchor.items) {
+        lines.push(
           `  - ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}${itemSourceNote(item)}）：${item.description}`,
-      );
-      return [line, ...items];
+        );
+      }
+      return lines;
     })
     .join("\n");
 }

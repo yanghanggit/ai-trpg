@@ -51,6 +51,7 @@ describe("world content validation", () => {
                 {
                   key: "lectern",
                   name: "读经台",
+                  look: "一张读经台。",
                   items: [
                     {
                       key: "brass-key",
@@ -75,7 +76,7 @@ describe("world content validation", () => {
         stage.key === "nave"
           ? {
               ...stage,
-              anchors: [...(stage.anchors ?? []), { key, name: "读经台" }],
+              anchors: [...(stage.anchors ?? []), { key, name: "读经台", look: "一张读经台。" }],
             }
           : stage,
       ),
@@ -688,7 +689,14 @@ describe("world content validation", () => {
           profile: "门廊后面还没打通的一间小屋。",
           actions: ["submit_environment" as const],
           environment: "没有光。",
-          anchors: [{ key: "vault-door", name: "后室门", description: "墙后那扇没有缝的门。" }],
+          anchors: [
+            {
+              key: "vault-door",
+              name: "后室门",
+              look: "墙后那扇没有缝的门。",
+              description: "门后堵着碎石。",
+            },
+          ],
         },
       ],
       passages: [
@@ -714,7 +722,14 @@ describe("world content validation", () => {
         stage.key === "gate"
           ? {
               ...stage,
-              anchors: [{ key: "latch", name: "门闩", description: "门闩后面就是断钟中殿。" }],
+              anchors: [
+                {
+                  key: "latch",
+                  name: "门闩",
+                  look: "一扇旧门上的门闩。",
+                  description: "门闩后面就是断钟中殿。",
+                },
+              ],
             }
           : stage,
       ),
@@ -1022,33 +1037,65 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).not.toThrow();
   });
 
-  it("accepts stage anchors and trims their names", () => {
+  it("accepts stage anchors and trims their names and looks", () => {
     const world = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
         index === 0
           ? {
               ...stage,
-              anchors: [{ key: "latch", name: "  锁舌  ", description: "  门板内侧的铜锁舌。  " }],
+              anchors: [
+                {
+                  key: "latch",
+                  name: "  锁舌  ",
+                  look: "  门板内侧的铜锁舌。  ",
+                  description: "  锁舌后面塞着灰。  ",
+                },
+              ],
             }
           : stage,
       ),
     };
     const parsed = parseWorldContent(world);
     expect(parsed.stages[0]?.anchors).toEqual([
-      { key: "latch", name: "锁舌", description: "门板内侧的铜锁舌。" },
+      {
+        key: "latch",
+        name: "锁舌",
+        look: "门板内侧的铜锁舌。",
+        description: "锁舌后面塞着灰。",
+      },
     ]);
   });
 
   it("rejects anchor text the runtime could not write", () => {
     const cases = [
-      { anchor: { key: "latch", name: "门\n闩" }, error: /锚点 name 不能换行/ },
       {
-        anchor: { key: "latch", name: "门闩", description: "门板内侧。\n还有灰。" },
+        anchor: { key: "latch", name: "门\n闩", look: "门板内侧的铜锁舌。" },
+        error: /锚点 name 不能换行/,
+      },
+      {
+        anchor: { key: "latch", name: "门闩", look: "门板内侧。\n还有灰。" },
+        error: /锚点 look 不能换行/,
+      },
+      {
+        anchor: { key: "latch", name: "门闩", look: "   " },
+        error: /锚点 look 不能为空/,
+      },
+      {
+        anchor: { key: "latch", name: "门闩" },
+        error: /look/,
+      },
+      {
+        anchor: {
+          key: "latch",
+          name: "门闩",
+          look: "门板内侧的铜锁舌。",
+          description: "门板内侧。\n还有灰。",
+        },
         error: /锚点 description 不能换行/,
       },
       {
-        anchor: { key: "latch", name: "门闩", description: "   " },
+        anchor: { key: "latch", name: "门闩", look: "门板内侧的铜锁舌。", description: "   " },
         error: /锚点 description 不能为空/,
       },
     ];
@@ -1067,14 +1114,21 @@ describe("world content validation", () => {
     const leak = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
-        index === 0 ? { ...stage, anchors: [{ key: "latch", name: "守烬人的门闩" }] } : stage,
+        index === 0
+          ? {
+              ...stage,
+              anchors: [{ key: "latch", name: "守烬人的门闩", look: "一扇旧门上的门闩。" }],
+            }
+          : stage,
       ),
     };
     expect(() => parseWorldContent(leak)).toThrow(/锚点不能包含/);
     const hash = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
-        index === 0 ? { ...stage, anchors: [{ key: "latch", name: "#12 门闩" }] } : stage,
+        index === 0
+          ? { ...stage, anchors: [{ key: "latch", name: "#12 门闩", look: "一扇旧门上的门闩。" }] }
+          : stage,
       ),
     };
     expect(() => parseWorldContent(hash)).not.toThrow();
@@ -1088,8 +1142,8 @@ describe("world content validation", () => {
           ? {
               ...stage,
               anchors: [
-                { key: "latch", name: "门闩" },
-                { key: "other", name: "门闩" },
+                { key: "latch", name: "门闩", look: "一扇旧门上的门闩。" },
+                { key: "other", name: "门闩", look: "另一扇旧门上的门闩。" },
               ],
             }
           : stage,
@@ -1103,7 +1157,14 @@ describe("world content validation", () => {
         index === 0
           ? {
               ...stage,
-              anchors: [{ key: "latch", name: "门闩", unknownField: { type: "damage" } }],
+              anchors: [
+                {
+                  key: "latch",
+                  name: "门闩",
+                  look: "一扇旧门上的门闩。",
+                  unknownField: { type: "damage" },
+                },
+              ],
             }
           : stage,
       ),

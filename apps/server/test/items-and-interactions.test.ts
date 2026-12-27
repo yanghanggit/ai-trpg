@@ -511,7 +511,14 @@ const SEALED_WORLD: World = {
       profile: "测试用铁闸门。",
       actions: ["submit_environment"] as const,
       environment: "门板上刻着鼠牙。",
-      anchors: [{ key: "keyhole", name: "锁孔", description: "门板中央的铜锁孔。" }],
+      anchors: [
+        {
+          key: "keyhole",
+          name: "锁孔",
+          look: "门板中央的铜锁孔。",
+          description: "锁孔里还留着半截断掉的钥匙。",
+        },
+      ],
     },
   ],
   passages: [

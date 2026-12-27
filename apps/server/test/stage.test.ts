@@ -263,7 +263,14 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
             profile: "门廊后面还没打通的一间小屋。",
             actions: ["submit_environment" as const],
             environment: "没有光。",
-            anchors: [{ key: "vault-door", name: "后室门", description: "墙后那扇没有缝的门。" }],
+            anchors: [
+              {
+                key: "vault-door",
+                name: "后室门",
+                look: "墙后那扇没有缝的门。",
+                description: "门后堵着碎石。",
+              },
+            ],
           },
         ],
         passages: [
@@ -442,7 +449,8 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
     expect(snapshots).toHaveLength(1);
     expect(snapshots[0]?.content).toContain("# 本局开局舞台");
     expect(snapshots[0]?.content).toContain(gate.environment);
-    expect(snapshots[0]?.content).toContain("门闩：门板上被灰烬塞住的门闩。");
+    expect(snapshots[0]?.content).toContain("外观：门板上被灰烬塞住的门闩。");
+    expect(snapshots[0]?.content).toContain("描述：门闩后的木楔早就朽了。");
     // 基线是 system 之后的第一条记忆：先有开局事实，再有事件。
     expect(gateMemory?.messages.map((message) => message.type)).toEqual(["system", "human"]);
   });

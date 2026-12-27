@@ -75,7 +75,7 @@ export function buildStageOpeningBriefing(
 
 ${lines.join("\n")}
 
-environment 只写看得见的样子。若这段内容里有此刻看得见的环境条件，就先把 environment 补成那个样子；条件不在了，也不要照旧执行。`;
+environment 只写舞台此刻看得见的宏观整体样子。若这段内容里有此刻看得见的环境条件，就先把 environment 补成那个样子；条件不在了，也不要照旧执行。`;
 }
 
 /**
@@ -87,16 +87,20 @@ export function buildStageOpeningSnapshot(stage: {
   environment: string;
   anchors: readonly {
     name: string;
+    look: string;
     description?: string;
     items: readonly { name: string }[];
   }[];
 }): string {
-  const anchors = stage.anchors.map((anchor) => {
-    const head = anchor.description
-      ? `- ${anchor.name}：${anchor.description}`
-      : `- ${anchor.name}`;
-    const items = anchor.items.map((item) => item.name);
-    return items.length === 0 ? head : `${head}（${items.join("、")}）`;
+  const anchors = stage.anchors.flatMap((anchor) => {
+    const lines = [`- ${anchor.name}`, `  外观：${anchor.look}`];
+    if (anchor.description !== undefined) {
+      lines.push(`  描述：${anchor.description}`);
+    }
+    for (const item of anchor.items) {
+      lines.push(`  - ${item.name}`);
+    }
+    return lines;
   });
   return `# 本局开局舞台
 

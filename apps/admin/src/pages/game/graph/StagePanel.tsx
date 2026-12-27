@@ -180,8 +180,9 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
           {stage.anchors.map((anchor) => (
             <li key={anchor.key}>
               <strong>{anchor.name}</strong>
+              <div className="muted">外观：{anchor.look}</div>
               {anchor.description === undefined ? null : (
-                <span className="muted">{anchor.description}</span>
+                <div className="muted">描述：{anchor.description}</div>
               )}
               {anchor.items.length === 0 ? null : (
                 <ul className="inspector__sublist">

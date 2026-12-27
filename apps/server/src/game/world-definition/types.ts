@@ -83,6 +83,9 @@ export type StageAnchorDefinition = {
   /** 舞台内稳定标识；改名不会让挂在上面的道具失联。 */
   key: string;
   name: string;
+  /** 锚点此刻看起来的样子；运行时整段覆盖。 */
+  look: string;
+  /** 可选的特殊信息，不复述 look。 */
   description?: string;
   /** 开局就摆在这个锚点上的道具；建局时物化为 `stage_items.anchor_key`。 */
   items?: readonly ItemDefinition[];

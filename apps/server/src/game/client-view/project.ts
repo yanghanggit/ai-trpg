@@ -44,6 +44,7 @@ export function viewerAnchors(
   return stage.anchors.map((anchor) => ({
     key: anchor.key,
     name: anchor.name,
+    look: anchor.look,
     ...(anchor.description === undefined ? {} : { description: anchor.description }),
     items: anchor.items.map(viewerItemOf),
     passages: passagesOf(anchor.key),

@@ -74,6 +74,7 @@ export async function setStageAnchors(
     seq: number;
     key: string;
     name: string;
+    look: string;
     description?: string;
   }[],
 ): Promise<void> {
@@ -85,6 +86,7 @@ export async function setStageAnchors(
         seq: anchor.seq,
         key: anchor.key,
         name: anchor.name,
+        look: anchor.look,
         ...(anchor.description === undefined ? {} : { description: anchor.description }),
       })),
     })

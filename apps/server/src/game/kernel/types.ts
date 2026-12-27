@@ -130,11 +130,13 @@ export type StageAnchorIdentity = {
   key: string;
 };
 
-/** 运行时状态；展示名与描述可被舞台改写，items 从侧表装配。 */
+/** 运行时状态；展示名、外观与描述可被舞台改写，items 从侧表装配。 */
 export type StageAnchorRuntimeFields = {
   /** 世界面展示名，舞台内唯一。 */
   name: string;
-  /** 可选的可观察细节；不写后果或机制。 */
+  /** 锚点此刻看起来的样子；整段覆盖，必填。 */
+  look: string;
+  /** 可选的表面之外特殊信息；不复述 look。 */
   description?: string;
   /** 挂在这个锚点上的舞台道具，按实体序号排序。 */
   items: ItemState[];
@@ -490,9 +492,15 @@ export type StageAction =
   | { kind: "apply_status_effect"; targetActorKey: string; effect: GrantedStatusEffect }
   | { kind: "notify_world"; notification: string }
   | { kind: "open_passage"; targetStageSeq: StageSeq }
-  | { kind: "add_anchor"; key: string; name: string; description?: string }
+  | { kind: "add_anchor"; key: string; name: string; look: string; description?: string }
   | { kind: "remove_anchor"; targetAnchorKey: string }
-  | { kind: "update_anchor"; targetAnchorKey: string; name: string; description?: string };
+  | {
+      kind: "update_anchor";
+      targetAnchorKey: string;
+      name: string;
+      look: string;
+      description?: string;
+    };
 
 /** 舞台能执行的动作；能力清单成员，由 `StageAction` 派生。 */
 export type StageActionKind = StageAction["kind"];

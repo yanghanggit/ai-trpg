@@ -95,7 +95,13 @@ const ANCHORED_ITEM_WORLD: World = {
       ? {
           ...stage,
           anchors: [
-            { key: "latch", name: "门闩", description: "门上被灰烬塞住的门闩。", items: [TORCH] },
+            {
+              key: "latch",
+              name: "门闩",
+              look: "门上被灰烬塞住的门闩。",
+              description: "门闩后的木楔早就朽了。",
+              items: [TORCH],
+            },
           ],
         }
       : stage,
@@ -123,27 +129,40 @@ const ADD_ONLY_WORLD: World = {
 describe("anchor change text", () => {
   it("lists the items still hanging on each anchor", () => {
     const anchors = [
-      { id: "anchor-1", seq: 1, key: "latch", name: "门栓", description: "换成木栓。" },
-      { id: "anchor-2", seq: 2, key: "niche", name: "壁龛" },
+      {
+        id: "anchor-1",
+        seq: 1,
+        key: "latch",
+        name: "门栓",
+        look: "一根新削的木栓。",
+        description: "换成木栓。",
+      },
+      { id: "anchor-2", seq: 2, key: "niche", name: "壁龛", look: "门边的浅龛。" },
     ];
     const items = new Map([["latch", ["测试火把"]]]);
-    expect(describeStoredAnchors(anchors, items)).toBe("- 门栓：换成木栓。（测试火把）\n- 壁龛");
-    expect(describeStoredAnchors(anchors)).toBe("- 门栓：换成木栓。\n- 壁龛");
+    expect(describeStoredAnchors(anchors, items)).toBe(
+      "- 门栓\n  外观：一根新削的木栓。\n  描述：换成木栓。\n  道具：测试火把\n- 壁龛\n  外观：门边的浅龛。",
+    );
+    expect(describeStoredAnchors(anchors)).toBe(
+      "- 门栓\n  外观：一根新削的木栓。\n  描述：换成木栓。\n- 壁龛\n  外观：门边的浅龛。",
+    );
   });
 
   it("renders an empty anchor list as 无", () => {
     expect(describeStoredAnchors([], new Map())).toBe("无");
   });
 
-  it("requires a lowercase slug key to add an anchor", () => {
+  it("requires a lowercase slug key and a non-empty look to add an anchor", () => {
     expect(() => parseAddAnchor({ name: "壁龛" })).toThrow(/锚点 key/);
     expect(() => parseAddAnchor({ key: "Wall_Niche", name: "壁龛" })).toThrow(/小写 slug/);
-    expect(parseAddAnchor({ key: "wall-niche", name: "壁龛" })).toEqual({
+    expect(() => parseAddAnchor({ key: "wall-niche", name: "壁龛" })).toThrow(/需要非空 look/);
+    expect(parseAddAnchor({ key: "wall-niche", name: "壁龛", look: "门边的浅龛。" })).toEqual({
       kind: "add_anchor",
       key: "wall-niche",
       name: "壁龛",
+      look: "门边的浅龛。",
     });
-    expect(buildAddAnchorTool().function.parameters.required).toEqual(["key", "name"]);
+    expect(buildAddAnchorTool().function.parameters.required).toEqual(["key", "name", "look"]);
   });
 });
 
@@ -212,14 +231,25 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       created.game.slug,
       "灰烬门廊",
       new ScriptedService([
-        call("add_anchor", { key: "wall-niche", name: "壁龛", description: "门边凹进去的浅龛。" }),
+        call("add_anchor", {
+          key: "wall-niche",
+          name: "壁龛",
+          look: "门边凹进去的浅龛。",
+          description: "壁龛里的旧灯还亮着。",
+        }),
         submitStagePlan(),
       ]),
     );
 
     expect(result.ok).toBe(true);
     expect(result.plan?.actions).toEqual([
-      { kind: "add_anchor", key: "wall-niche", name: "壁龛", description: "门边凹进去的浅龛。" },
+      {
+        kind: "add_anchor",
+        key: "wall-niche",
+        name: "壁龛",
+        look: "门边凹进去的浅龛。",
+        description: "壁龛里的旧灯还亮着。",
+      },
     ]);
     const gate = await gateOf(created.game.slug);
     expect(gate?.anchors.map((anchor) => anchor.name)).toEqual(["门闩", "壁龛"]);
@@ -247,7 +277,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       created.game.slug,
       "灰烬门廊",
       new ScriptedService([
-        call("add_anchor", { key: "wall-niche", name: "壁龛" }),
+        call("add_anchor", { key: "wall-niche", name: "壁龛", look: "门边凹进去的浅龛。" }),
         submitStagePlan(),
       ]),
     );
@@ -262,7 +292,11 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       created.game.slug,
       "灰烬门廊",
       new ScriptedService([
-        call("update_anchor", { targetAnchorKey: "wall-niche", name: "浅龛" }),
+        call("update_anchor", {
+          targetAnchorKey: "wall-niche",
+          name: "浅龛",
+          look: "门边褪色的浅龛。",
+        }),
         submitStagePlan(),
       ]),
     );
@@ -287,7 +321,11 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       handle.db,
       created.game.id,
       gate.id,
-      { actions: [{ kind: "add_anchor", key: "latch", name: "另一根门闩" }] },
+      {
+        actions: [
+          { kind: "add_anchor", key: "latch", name: "另一根门闩", look: "又一扇门上的门闩。" },
+        ],
+      },
       true,
     );
     expect(duplicate.ok).toBe(false);
@@ -295,7 +333,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       handle.db,
       created.game.id,
       gate.id,
-      { actions: [{ kind: "add_anchor", key: "Wall_Niche", name: "壁龛" }] },
+      { actions: [{ kind: "add_anchor", key: "Wall_Niche", name: "壁龛", look: "门边的浅龛。" }] },
       true,
     );
     expect(invalid.ok).toBe(false);
@@ -317,7 +355,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       handle.db,
       created.game.id,
       gate.id,
-      { actions: [{ kind: "add_anchor", key: "wall-niche", name: "壁龛" }] },
+      { actions: [{ kind: "add_anchor", key: "wall-niche", name: "壁龛", look: "门边的浅龛。" }] },
       true,
     );
     expect(valid.ok).toBe(true);
@@ -339,6 +377,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       call("update_anchor", {
         targetAnchorKey: "latch",
         name: "门栓",
+        look: "一根新削的木栓，木纹还是白的。",
         description: "换成木栓。",
       }),
       submitStagePlan(),
@@ -349,12 +388,15 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     expect(service.input).toContain("门闩（key：latch）");
     const gate = await gateOf(created.game.slug);
     expect(gate?.anchors.map((anchor) => [anchor.key, anchor.name])).toEqual([["latch", "门栓"]]);
+    expect(gate?.anchors[0]?.look).toBe("一根新削的木栓，木纹还是白的。");
     expect(gate?.anchors[0]?.id).toBe(before?.anchors[0]?.id);
     expect(gate?.anchors[0]?.seq).toBe(before?.anchors[0]?.seq);
     expect(gate?.anchors[0]?.items.map((item) => item.name)).toEqual(["测试火把"]);
     // 事件里的锚点清单要能看出来道具还挂在上面。
     const messages = (await getGameState(handle.db, created.game.slug)).messages;
-    expect(messages.at(-1)?.content).toContain("门栓：换成木栓。（测试火把）");
+    expect(messages.at(-1)?.content).toContain("外观：一根新削的木栓，木纹还是白的。");
+    expect(messages.at(-1)?.content).toContain("描述：换成木栓。");
+    expect(messages.at(-1)?.content).toContain("道具：测试火把");
 
     // 旧名字不再是引用；同一锚点的稳定 key 改名后仍然可用。
     await takeActorControl(handle.db, created.game.slug, "守烬人");
@@ -387,7 +429,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       handle.db,
       created.game.id,
       gate.id,
-      { actions: [{ kind: "add_anchor", key: "wall-niche", name: "壁龛" }] },
+      { actions: [{ kind: "add_anchor", key: "wall-niche", name: "壁龛", look: "门边的浅龛。" }] },
       true,
     );
     expect(ok.ok).toBe(false);
@@ -408,12 +450,34 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       created.game.slug,
       "灰烬门廊",
       new ScriptedService([
-        call("add_anchor", { key: "guard-latch", name: "守烬人的门闩" }),
+        call("add_anchor", { key: "guard-latch", name: "守烬人的门闩", look: "灰烬里的门闩。" }),
         submitStagePlan(),
       ]),
     );
     expect(leak.ok).toBe(false);
-    const memory = (await getGameMemories(handle.db, created.game.id)).find(
+    let memory = (await getGameMemories(handle.db, created.game.id)).find(
+      (item) => item.name === "灰烬门廊",
+    );
+    expect(memory?.messages.at(-1)?.content).toContain("不能包含角色名");
+
+    const lookLeak = await applyStagePlan(
+      handle.db,
+      created.game.id,
+      (await gateOf(created.game.slug))?.id ?? "",
+      {
+        actions: [
+          {
+            kind: "add_anchor",
+            key: "look-leak",
+            name: "门边的木牌",
+            look: "守烬人刻下的木牌。",
+          },
+        ],
+      },
+      true,
+    );
+    expect(lookLeak.ok).toBe(false);
+    memory = (await getGameMemories(handle.db, created.game.id)).find(
       (item) => item.name === "灰烬门廊",
     );
     expect(memory?.messages.at(-1)?.content).toContain("不能包含角色名");
@@ -433,9 +497,19 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       gate.id,
       {
         actions: [
-          { kind: "add_anchor", key: "wall-niche", name: "壁龛" },
-          { kind: "add_anchor", key: "hidden-compartment", name: "暗格" },
-          { kind: "update_anchor", targetAnchorKey: "latch", name: "门栓" },
+          { kind: "add_anchor", key: "wall-niche", name: "壁龛", look: "门边的浅龛。" },
+          {
+            kind: "add_anchor",
+            key: "hidden-compartment",
+            name: "暗格",
+            look: "地砖缝里的一块暗格。",
+          },
+          {
+            kind: "update_anchor",
+            targetAnchorKey: "latch",
+            name: "门栓",
+            look: "一根新削的木栓。",
+          },
         ],
       },
       true,
@@ -450,6 +524,11 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     ]);
     expect(new Set(anchors.map((anchor) => anchor.id)).size).toBe(3);
     expect(anchors.every((anchor) => anchor.seq > 0)).toBe(true);
+    expect(anchors.map((anchor) => anchor.look)).toEqual([
+      "一根新削的木栓。",
+      "门边的浅龛。",
+      "地砖缝里的一块暗格。",
+    ]);
     expect(
       next.messages.filter((message) => message.content.includes("锚点发生了变化")),
     ).toHaveLength(3);
@@ -492,7 +571,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
       created.game.slug,
       "灰烬门廊",
       new ScriptedService([
-        call("add_anchor", { key: "another-latch", name: "门闩" }),
+        call("add_anchor", { key: "another-latch", name: "门闩", look: "又一扇门上的门闩。" }),
         submitStagePlan(),
       ]),
     );

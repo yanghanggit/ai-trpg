@@ -50,6 +50,7 @@ const gameGraphAnchorSchema = z
     seq: z.number(),
     key: z.string(),
     name: z.string(),
+    look: z.string(),
     description: z.string().optional(),
     items: z.array(entitySchema),
   })

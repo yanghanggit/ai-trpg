@@ -67,7 +67,7 @@ export function buildAddAnchorTool(): ToolDefinition {
     function: {
       name: STAGE_TOOL_NAMES.addAnchor,
       description:
-        "新增一个可交互锚点；key 创建后不变，名字舞台内唯一，描述可选。锚点只是可供性，不承载效果与后果。",
+        "新增一个可交互锚点；key 创建后不变，名字与外观 look 必填，描述可选。锚点只是可供性，不承载效果与后果。",
       parameters: {
         type: "object",
         properties: {
@@ -77,9 +77,13 @@ export function buildAddAnchorTool(): ToolDefinition {
               "锚点 key：创建后不变的语义 slug（小写字母、数字与连字符），例如 wall-niche；舞台内唯一，改名不改 key",
           },
           name: { type: "string", description: "锚点短名字" },
-          description: { type: "string", description: "可选的可观察细节" },
+          look: { type: "string", description: "锚点此刻看起来的样子；一句完整外观" },
+          description: {
+            type: "string",
+            description: "可选的特殊信息；不复述外观，不需要就省略",
+          },
         },
-        required: ["key", "name"],
+        required: ["key", "name", "look"],
       },
     },
   };
@@ -112,7 +116,7 @@ export function buildUpdateAnchorTool(availableAnchorKeys: readonly string[]): T
     function: {
       name: STAGE_TOOL_NAMES.updateAnchor,
       description:
-        "改写一个可交互锚点：提交它的完整文本，省略 description 表示没有描述；改名不改 key，也不影响挂在上面的道具。",
+        "改写一个可交互锚点：提交它的完整文本（名字、当前外观 look），省略 description 表示没有描述；改名与改外观不改 key，也不影响挂在上面的道具。",
       parameters: {
         type: "object",
         properties: {
@@ -122,15 +126,22 @@ export function buildUpdateAnchorTool(availableAnchorKeys: readonly string[]): T
             ...(availableAnchorKeys.length > 0 ? { enum: [...availableAnchorKeys] } : {}),
           },
           name: { type: "string", description: "改写后的名字" },
-          description: { type: "string", description: "改写后的可观察细节；省略表示没有描述" },
+          look: {
+            type: "string",
+            description: "改写后的当前外观；把旧外观与本轮变化整合成一句完整快照",
+          },
+          description: {
+            type: "string",
+            description: "改写后的特殊信息；省略表示没有描述",
+          },
         },
-        required: ["targetAnchorKey", "name"],
+        required: ["targetAnchorKey", "name", "look"],
       },
     },
   };
 }
 
-/** 解析新增锚点；名称与描述的语义在 applyStagePlan 里统一校验。 */
+/** 解析新增锚点；名称、外观与描述的语义在 applyStagePlan 里统一校验。 */
 export function parseAddAnchor(args: Record<string, unknown>): StageAction {
   const key = typeof args.key === "string" ? args.key.trim() : "";
   const keyError = definitionKeyError(key, "锚点 key");
@@ -141,11 +152,16 @@ export function parseAddAnchor(args: Record<string, unknown>): StageAction {
   if (name.length === 0) {
     throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.addAnchor} 需要非空 name`);
   }
+  const look = typeof args.look === "string" ? args.look.trim() : "";
+  if (look.length === 0) {
+    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.addAnchor} 需要非空 look`);
+  }
   const description = typeof args.description === "string" ? args.description.trim() : "";
   return {
     kind: "add_anchor",
     key,
     name,
+    look,
     ...(description.length > 0 ? { description } : {}),
   };
 }
@@ -175,11 +191,16 @@ export function parseUpdateAnchor(args: Record<string, unknown>): StageAction {
   if (name.length === 0) {
     throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 name`);
   }
+  const look = typeof args.look === "string" ? args.look.trim() : "";
+  if (look.length === 0) {
+    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 look`);
+  }
   const description = typeof args.description === "string" ? args.description.trim() : "";
   return {
     kind: "update_anchor",
     targetAnchorKey,
     name,
+    look,
     ...(description.length > 0 ? { description } : {}),
   };
 }

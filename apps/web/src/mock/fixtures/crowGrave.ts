@@ -138,11 +138,12 @@ export const crowGraveFixtures = {
       id: "st-graveyard",
       name: "鸦葬岗",
       environment:
-        "鸦葬岗建在坡上，塌了半边的石墙围着一片高低不平的坟包；石灰在枯草上结出白斑，墓碑大多只剩半截。北侧嵌着一扇锁着的木门，门板上钉着鸦形铁片，锁孔里塞着黑蜡。西侧石壁前立着一块半人高的锁石，石面凿着一道凹槽；石后的墙面被灰泥抹过，缝里渗出湿气。中庭的土里陷着一辆塌了轮子的尸车，车斗里卡着一根铁钉。坡上有一座新培的土坟，坟前插着一块没写字的木牌。",
+        "鸦葬岗建在坡上，塌了半边的石墙围着一片高低不平的坟包；石灰在枯草上结出白斑，墓碑大多只剩半截。北侧嵌着一扇木门，西侧石壁前立着锁石，中庭土里陷着尸车，坡上有一座新坟；坡下的石阶塌了半边，断口下全是雾，走不通。风掠过坟头，乌鸦在石墙与枯枝间起落，天色压得很低。",
       anchors: [
         {
           key: "tower-door",
           name: "塔门",
+          look: "鸦葬岗北侧一扇锁着的木门，门板上钉着鸦形铁片，锁孔里塞着黑蜡。",
           description: "锁孔周围的木头比门板新，原来的锁被起下来换过一次。",
           items: [],
           passages: [
@@ -158,6 +159,7 @@ export const crowGraveFixtures = {
         {
           key: "lock-stone",
           name: "锁石",
+          look: "西侧石壁前一块半人高的锁石，石面凿着一道凹槽；石后的墙面被灰泥抹过，缝里渗出湿气。",
           description: "锁石是整块青石运来的，底下没有砌基座。",
           items: [],
           passages: [
@@ -173,6 +175,7 @@ export const crowGraveFixtures = {
         {
           key: "corpse-cart",
           name: "尸车",
+          look: "中庭土里陷着一辆塌了轮子的尸车，车斗里卡着一根铁钉。",
           description: "车辕是被人锯断的，断口埋在土里。",
           items: [
             {
@@ -190,6 +193,7 @@ export const crowGraveFixtures = {
         {
           key: "new-grave",
           name: "新坟",
+          look: "坡上一座新培的土坟，坟前插着一块没写字的木牌。",
           description: "木牌是背对着插的，字刻在朝向土的那一面。",
           items: [],
           passages: [],
@@ -213,11 +217,12 @@ export const crowGraveFixtures = {
       id: "st-watchtower",
       name: "守夜塔",
       environment:
-        "塔里全是灰，木梯在脚下发颤；梁上垂着一根火绳，绳头结着黑蜡。北墙上嵌着塔门的内侧，门板背面钉着同样的鸦形铁片，门闩上结着黑蜡。塔顶有一口铁火盆，盆底积着冷灰，旁边堆着几束干芦苇。楼板缝里能看见坡下的鸦葬岗，雾从河谷漫上来。",
+        "塔里全是灰，木梯在脚下发颤；空气里混着陈年的烟灰味，楼板缝里能看见坡下的鸦葬岗，雾从河谷漫上来。梁上垂着点火用的绳索，北墙嵌着塔门内侧，塔顶的平台上摆着一口铁火盆，灰白的天光从塔顶漏进来。",
       anchors: [
         {
           key: "fire-basin",
           name: "火盆",
+          look: "塔顶的铁火盆，盆底积着冷灰，旁边堆着几束干芦苇。",
           description: "火盆底下的楼板砌着一层防火的石板。",
           items: [],
           passages: [],
@@ -225,12 +230,14 @@ export const crowGraveFixtures = {
         {
           key: "fire-rope",
           name: "火绳",
+          look: "梁下垂下来的一根粗绳，绳头结着黑蜡。",
           items: [],
           passages: [],
         },
         {
           key: "tower-door-inside",
           name: "塔门内侧",
+          look: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
           description: "门闩挂在外侧，里面只有一道顶木杠的槽。",
           items: [],
           passages: [
@@ -281,11 +288,12 @@ export const crowGraveFixtures = {
       id: "st-plague-cellar",
       name: "封尸窖",
       environment:
-        "窖底比外面冷，砖缝里渗着黑水；骨渣、黑蜡和烂裹尸布堆到脚踝，最上面是一口没有钉死的小棺。棺盖上放着一只木哨，哨口被蜡封住。石壁上刻满名字，最下面一行被磨得发亮。头顶的裂口透下一点灰白的光，照见空气里浮着的灰。",
+        "封尸窖是石壁后的一口矮石窖，窖底比外面冷，砖缝里渗着黑水；空气里是石灰盖不住的腐味与黑蜡味。骨渣、黑蜡和烂裹尸布堆到脚踝，头顶的裂口透下一点灰白的光，照见空气里浮着的灰。",
       anchors: [
         {
           key: "small-coffin",
           name: "小棺",
+          look: "窖底最上面的一口小棺，没有钉死；棺盖上放着一只被蜡封住哨口的木哨。",
           description: "棺盖上的钉子是弯的，钉尖没进木头。",
           items: [
             {
@@ -302,6 +310,7 @@ export const crowGraveFixtures = {
         {
           key: "cellar-names",
           name: "石壁名字",
+          look: "石壁上刻满名字，最下面一行被磨得发亮。",
           description: "最下面那一行被磨平的名字下面，还藏着一行更深的刻痕。",
           items: [],
           passages: [],
@@ -309,6 +318,7 @@ export const crowGraveFixtures = {
         {
           key: "cellar-crack",
           name: "裂口",
+          look: "头顶石壁上的一道裂口，透下灰白的光，边缘还挂着湿泥。",
           description: "裂口边上的湿泥是从砖缝里渗出来的，不是雨水泡的。",
           items: [],
           passages: [],

@@ -36,6 +36,7 @@ export async function createStages(
         seq: await allocateEntitySeq(tx, gameId),
         key: anchor.key,
         name: anchor.name,
+        look: anchor.look,
         ...(anchor.description === undefined ? {} : { description: anchor.description }),
       });
     }
@@ -79,6 +80,7 @@ async function insertStage(
     seq: number;
     key: string;
     name: string;
+    look: string;
     description?: string;
   }[],
   ordinal: number,
@@ -97,6 +99,7 @@ async function insertStage(
       seq: anchor.seq,
       key: anchor.key,
       name: anchor.name,
+      look: anchor.look,
       ...(anchor.description === undefined ? {} : { description: anchor.description }),
     })),
     actions: [...stage.actions],

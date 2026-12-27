@@ -635,16 +635,19 @@ describe("stage anchors", () => {
         seq: 1,
         key: "corner",
         name: "墙角",
-        description: "炉门旁的墙角。",
+        look: "炉门旁的墙角。",
+        description: "墙角的地砖烧裂了两块。",
         items: [torch],
       },
-      { id: "anchor-2", seq: 2, key: "lock", name: "锁孔", items: [] },
+      { id: "anchor-2", seq: 2, key: "lock", name: "锁孔", look: "门板中央的铜锁孔。", items: [] },
     ];
 
     const text = describeStageAnchors(anchors);
-    expect(text).toContain("- 墙角（key：corner）：炉门旁的墙角。");
+    expect(text).toContain(
+      "- 墙角（key：corner）\n  外观：炉门旁的墙角。\n  描述：墙角的地砖烧裂了两块。",
+    );
     expect(text).toContain("  - 松脂火把（道具序号 7，武器）：一支浸透松脂的火把。");
-    expect(text).toContain("- 锁孔（key：lock）");
+    expect(text).toContain("- 锁孔（key：lock）\n  外观：门板中央的铜锁孔。");
     expect(stageItemNames({ anchors })).toEqual(["松脂火把"]);
   });
 });

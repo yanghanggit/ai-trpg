@@ -46,6 +46,7 @@ export type GameGraphAnchor = {
   seq: number;
   key: string;
   name: string;
+  look: string;
   description?: string;
   items: GameGraphEntity[];
 };
@@ -151,6 +152,7 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
         seq: anchor.seq,
         key: anchor.key,
         name: anchor.name,
+        look: anchor.look,
         ...(anchor.description === undefined ? {} : { description: anchor.description }),
         items: anchor.items,
       })),
