@@ -6,5 +6,5 @@
 | ----------------------------------------------- | --------------- |
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
-| [World 定义层命名](world-definition-naming.md) | 类型改名、桥接处变量收口、三个待定决策 |
+| [World 定义层命名](world-definition-naming.md) | 固定裸名 / `*Row` / `*State` 三元组、收齐定义类型名、去混用 |
 | [`world-function.ts` 归位](world-function-move.md) | 移到 `agents/` 根、更新四处 import |

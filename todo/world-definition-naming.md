@@ -1,17 +1,18 @@
 # World 定义层命名
 
-`world-definition/` 导出的 `World` 是建局前的一整套内容模板（含 `stages` / `actors` / `passages` 等初始图），不是 `worlds` 行或 `WorldState`；运行时一侧才用 `world`。目录名可保留，要收的是类型名与跨层桥接处的变量名。
+核心约束（设计前提，不违背）：
 
-- 定名：内容层类型 `World` 换名，候选 `WorldDefinition`（与目录一致）或 `WorldContent`（与 `parseWorldContent` 一致）。
-- 定约定：`world` 只指运行时世界实体；内容层变量写 `definition` / `worldDefinition`。
-- 目录 `world-definition/` 保持不动。
-- 机械更新 `world-definition/types.ts` 的导出与 13 个 import 文件（`create-game`、`content-pack`、`memory`、`entity-identity`、`play`、CLI、路由、测试）。
-- 收窄 `memory/store.ts` 的 `createWorldMemory` 参数，去掉 `Pick<World, ...> & { id }` 的字面拼合。
-- `create-game/` 内的模板参数与局部变量改叫 `definition`；运行时实例仍叫 `world` / `worldId`。
-- 同步 `docs/terminology.md` 与 `docs/data-driven.md` 里的 `World` 指代。
+- 裸名 = 内容定义：`Actor` / `Stage` / `World` / `Item`。
+- `*State` = 运行时状态：`ActorState` / `StageState` / `WorldState` / `ItemState`。
+- `*Row` = 数据库行：`WorldRow` / `StageRow` / `ActorRow` / `ItemRow`。
+- 定义类型不加 `Definition` 后缀。
 
-待确认：
+据此 `World` 类型与 `world-definition/` 目录都保留：`world-definition` 是定义层模块（含世界及初始舞台、角色、道具、通道），`World` 就是它的定义类型，不是 `worlds` 行。`RouteWorld` / `ViewerKnownWorld` / `GameGraphWorld` 是运行时世界的读模型，保持不动。要收的是违反三元组的名字与混用定义/实例的地方：
 
-- 类型名选 `WorldDefinition` 还是 `WorldContent`。
-- `Stage` / `Actor` 是否一并加 `Definition` 后缀，还是只改 `World`。
-- 是否顺带改目录名（建议不改）。
+- `ItemDefinition` → `Item`；同步 `world-definition/types.ts`、`create-game/item-row.ts`、`entity-identity/content.ts` 与 `docs/data-driven.md`。
+- `persistence/items.ts` 内的私有 `ItemDefinition` 一并改名（如 `ExistingItemRow`），避免与定义层继续同名。
+- `StageAnchorDefinition` → `StageAnchor`（与 `StageAnchorState` 成对）。
+- `SkillDefinition` → `Skill`；同步 `docs/items.md` 的锚点。
+- `StageOpeningBriefingEntryInput` → `StageOpeningBriefingEntry`（内容定义记录，不是调用入参；`Input` 留给调用输入）。
+- `memory/store.ts` 的 `createWorldMemory` 参数去掉 `Pick<World, ...> & { id: string }` 的字面拼合，收窄为 `{ id: string; name: string }`；调用方改传 `worldId` 与 `world.name`。
+- `docs/terminology.md` 的「容器」段补上「裸名 / `*Row` / `*State`」三元组约束，并同步相关标识符锚点。
