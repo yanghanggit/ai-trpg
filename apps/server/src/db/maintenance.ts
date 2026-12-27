@@ -8,7 +8,7 @@ import { appMeta, users } from "./schema";
  * 避免 reset 漏表或误删迁移表 / 扩展。
  */
 export const DOMAIN_TABLES = [
-  "ephemeral_entries",
+  "temp_kv_entries",
   "jobs",
   "agent_memory_messages",
   "agent_memories",

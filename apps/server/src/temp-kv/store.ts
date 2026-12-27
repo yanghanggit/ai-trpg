@@ -2,24 +2,24 @@
 
 import { and, desc, eq, inArray, like, lte } from "drizzle-orm";
 import type { Database } from "../db/pool";
-import { ephemeralEntries } from "../db/schema";
+import { tempKvEntries } from "../db/schema";
 import { toJsonValue } from "../jobs";
 
 /** 事务执行器：调用方决定传 `db` 还是 `tx`。 */
-export type EphemeralExecutor = Pick<Database, "select" | "insert" | "update" | "delete">;
+export type TempKvExecutor = Pick<Database, "select" | "insert" | "update" | "delete">;
 
-export type EphemeralEntry<T> = {
+export type TempKvEntry<T> = {
   key: string;
   value: T;
   expiresAt: Date;
   updatedAt: Date;
 };
 
-export type EphemeralOptions = {
+export type TempKvOptions = {
   now?: Date;
 };
 
-export type ReadEphemeralOptions = EphemeralOptions & {
+export type ReadTempKvOptions = TempKvOptions & {
   /** 在事务里锁住这一行，做读改写时用。 */
   forUpdate?: boolean;
 };
@@ -32,13 +32,13 @@ function ttlMsOf(ttlMs: number): number {
 }
 
 /** 读一条；已过期按不存在处理，并顺手删掉。 */
-export async function readEphemeral<T>(
-  db: EphemeralExecutor,
+export async function readTempKv<T>(
+  db: TempKvExecutor,
   key: string,
-  options: ReadEphemeralOptions = {},
-): Promise<EphemeralEntry<T> | null> {
+  options: ReadTempKvOptions = {},
+): Promise<TempKvEntry<T> | null> {
   const now = options.now ?? new Date();
-  const query = db.select().from(ephemeralEntries).where(eq(ephemeralEntries.key, key)).limit(1);
+  const query = db.select().from(tempKvEntries).where(eq(tempKvEntries.key, key)).limit(1);
   const rows = options.forUpdate === true ? await query.for("update") : await query;
   const row = rows[0];
   if (row === undefined) {
@@ -46,8 +46,8 @@ export async function readEphemeral<T>(
   }
   if (row.expiresAt.getTime() <= now.getTime()) {
     await db
-      .delete(ephemeralEntries)
-      .where(and(eq(ephemeralEntries.key, key), lte(ephemeralEntries.expiresAt, now)));
+      .delete(tempKvEntries)
+      .where(and(eq(tempKvEntries.key, key), lte(tempKvEntries.expiresAt, now)));
     return null;
   }
   return {
@@ -59,50 +59,50 @@ export async function readEphemeral<T>(
 }
 
 /** 写入或覆盖一条，`expiresAt` 从现在起算 `ttlMs`。 */
-export async function writeEphemeral<T>(
-  db: EphemeralExecutor,
+export async function writeTempKv<T>(
+  db: TempKvExecutor,
   key: string,
   value: T,
   ttlMs: number,
-  options: EphemeralOptions = {},
+  options: TempKvOptions = {},
 ): Promise<void> {
   const now = options.now ?? new Date();
   const expiresAt = new Date(now.getTime() + ttlMsOf(ttlMs));
-  const payload = toJsonValue(value, `ephemeral ${key}`);
+  const payload = toJsonValue(value, `temp-kv ${key}`);
   await db
-    .insert(ephemeralEntries)
+    .insert(tempKvEntries)
     .values({ key, value: payload, expiresAt, updatedAt: now })
     .onConflictDoUpdate({
-      target: ephemeralEntries.key,
+      target: tempKvEntries.key,
       set: { value: payload, expiresAt, updatedAt: now },
     });
 }
 
 /** 删除一条；返回是否删到了行。 */
-export async function deleteEphemeral(db: EphemeralExecutor, key: string): Promise<boolean> {
+export async function deleteTempKv(db: TempKvExecutor, key: string): Promise<boolean> {
   const deleted = await db
-    .delete(ephemeralEntries)
-    .where(eq(ephemeralEntries.key, key))
-    .returning({ key: ephemeralEntries.key });
+    .delete(tempKvEntries)
+    .where(eq(tempKvEntries.key, key))
+    .returning({ key: tempKvEntries.key });
   return deleted.length > 0;
 }
 
 /** 清掉所有已过期条目；返回删除条数。 */
-export async function sweepExpiredEphemeral(
-  db: EphemeralExecutor,
-  options: EphemeralOptions = {},
+export async function sweepExpiredTempKv(
+  db: TempKvExecutor,
+  options: TempKvOptions = {},
 ): Promise<number> {
   const now = options.now ?? new Date();
   const deleted = await db
-    .delete(ephemeralEntries)
-    .where(lte(ephemeralEntries.expiresAt, now))
-    .returning({ key: ephemeralEntries.key });
+    .delete(tempKvEntries)
+    .where(lte(tempKvEntries.expiresAt, now))
+    .returning({ key: tempKvEntries.key });
   return deleted.length;
 }
 
 /** 按前缀保留最近的 `keep` 条，其余删除；返回删除条数。 */
-export async function trimEphemeralPrefix(
-  db: EphemeralExecutor,
+export async function trimTempKvPrefix(
+  db: TempKvExecutor,
   prefix: string,
   keep: number,
 ): Promise<number> {
@@ -111,22 +111,22 @@ export async function trimEphemeralPrefix(
   }
   const escaped = prefix.replace(/[\\%_]/g, "\\$&");
   const stale = await db
-    .select({ key: ephemeralEntries.key })
-    .from(ephemeralEntries)
-    .where(like(ephemeralEntries.key, `${escaped}%`))
-    .orderBy(desc(ephemeralEntries.updatedAt))
+    .select({ key: tempKvEntries.key })
+    .from(tempKvEntries)
+    .where(like(tempKvEntries.key, `${escaped}%`))
+    .orderBy(desc(tempKvEntries.updatedAt))
     .offset(keep);
   if (stale.length === 0) {
     return 0;
   }
   const deleted = await db
-    .delete(ephemeralEntries)
+    .delete(tempKvEntries)
     .where(
       inArray(
-        ephemeralEntries.key,
+        tempKvEntries.key,
         stale.map((row) => row.key),
       ),
     )
-    .returning({ key: ephemeralEntries.key });
+    .returning({ key: tempKvEntries.key });
   return deleted.length;
 }

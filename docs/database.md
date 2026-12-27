@@ -41,6 +41,6 @@ LLM 调用不进事务；工具 handler 只暂存计划；落账前整份计划�
 
 → 参见：[数据驱动](data-driven.md)、[Seed 内容编写原则](seed-authoring.md)
 
-后台作业队列与临时 KV 属基础设施状态，不属于游戏聚合：`ephemeral_entries` 用 UNLOGGED 表承载可丢短时状态（换装草稿、开发期会话），不进快照与恢复，崩溃后清空；Drizzle 不生成 UNLOGGED，基线迁移建表处是显式例外。
+后台作业队列与临时 KV 属基础设施状态，不属于游戏聚合：`temp_kv_entries` 用 UNLOGGED 表承载可丢短时状态（换装草稿、开发期会话），不进快照与恢复，崩溃后清空；Drizzle 不生成 UNLOGGED，基线迁移建表处是显式例外。
 
 → 参见：[后台作业队列](background-jobs.md)

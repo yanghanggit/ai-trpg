@@ -9,9 +9,9 @@ import { eq } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
 import type { Database } from "../db/pool";
 import { users } from "../db/schema";
-import { deleteEphemeral, readEphemeral, writeEphemeral } from "../ephemeral/store";
 import { HttpError } from "../http-error";
 import { isAdmin } from "../identity";
+import { deleteTempKv, readTempKv, writeTempKv } from "../temp-kv/store";
 
 export type AuthUser = {
   id: string;
@@ -63,7 +63,7 @@ export async function createSession(
   options: { now?: Date } = {},
 ): Promise<string> {
   const token = randomBytes(24).toString("base64url");
-  await writeEphemeral(
+  await writeTempKv(
     db,
     sessionKey(token),
     { userId } satisfies SessionValue,
@@ -74,7 +74,7 @@ export async function createSession(
 }
 
 export async function deleteSession(db: Database, token: string): Promise<boolean> {
-  return deleteEphemeral(db, sessionKey(token));
+  return deleteTempKv(db, sessionKey(token));
 }
 
 function parseSession(value: unknown): SessionValue | null {
@@ -90,7 +90,7 @@ function parseSession(value: unknown): SessionValue | null {
 }
 
 async function findSessionUser(db: Database, token: string): Promise<AuthUser | null> {
-  const entry = await readEphemeral<SessionValue>(db, sessionKey(token));
+  const entry = await readTempKv<SessionValue>(db, sessionKey(token));
   if (entry === null) {
     return null;
   }

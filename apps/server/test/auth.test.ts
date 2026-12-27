@@ -8,7 +8,7 @@ import { buildApp } from "../src/app";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { ephemeralEntries } from "../src/db/schema";
+import { tempKvEntries } from "../src/db/schema";
 import type { Env } from "../src/env";
 import { ADMIN_USER, DEVELOPER_USER, PLAYER_USER } from "../src/identity";
 
@@ -84,8 +84,8 @@ describe.skipIf(!testDatabaseUrl)("开发期账号", () => {
 
     const rows = await handle.db
       .select()
-      .from(ephemeralEntries)
-      .where(like(ephemeralEntries.key, `session:${token}`));
+      .from(tempKvEntries)
+      .where(like(tempKvEntries.key, `session:${token}`));
     expect(rows).toHaveLength(1);
 
     const me = await app.inject({ method: "GET", url: "/api/v1/me", headers: auth });
@@ -103,8 +103,8 @@ describe.skipIf(!testDatabaseUrl)("开发期账号", () => {
     expect(
       await handle.db
         .select()
-        .from(ephemeralEntries)
-        .where(eq(ephemeralEntries.key, `session:${token}`)),
+        .from(tempKvEntries)
+        .where(eq(tempKvEntries.key, `session:${token}`)),
     ).toHaveLength(0);
 
     const repeat = await app.inject({ method: "POST", url: "/api/v1/auth/logout", headers: auth });

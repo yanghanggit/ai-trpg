@@ -943,15 +943,15 @@ export const jobs = pgTable(
 );
 
 /** UNLOGGED 临时 KV：跨进程共享的可丢状态，不进快照与恢复；key 带命名空间，value 为 JSON。 */
-export const ephemeralEntries = pgTable(
-  "ephemeral_entries",
+export const tempKvEntries = pgTable(
+  "temp_kv_entries",
   {
     key: text("key").primaryKey(),
     value: jsonb("value").$type<JsonValue>().notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("ephemeral_entries_expires_at_idx").on(table.expiresAt)],
+  (table) => [index("temp_kv_entries_expires_at_idx").on(table.expiresAt)],
 );
 
 export const schema = {
@@ -980,5 +980,5 @@ export const schema = {
   actionOrderTurns,
   corpseTasks,
   jobs,
-  ephemeralEntries,
+  tempKvEntries,
 };

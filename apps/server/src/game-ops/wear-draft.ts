@@ -3,14 +3,6 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../db/pool";
 import {
-  deleteEphemeral,
-  type EphemeralExecutor,
-  readEphemeral,
-  sweepExpiredEphemeral,
-  trimEphemeralPrefix,
-  writeEphemeral,
-} from "../ephemeral/store";
-import {
   type ActorState,
   actorSheetOf,
   appearanceKey,
@@ -44,6 +36,14 @@ import {
 } from "../game/actions/wear";
 import { findAppearanceByKey } from "../game/persistence/appearances";
 import type { JobSnapshot } from "../jobs";
+import {
+  deleteTempKv,
+  readTempKv,
+  sweepExpiredTempKv,
+  type TempKvExecutor,
+  trimTempKvPrefix,
+  writeTempKv,
+} from "../temp-kv/store";
 import { enqueuePlayerTurn } from "./turn-jobs";
 
 /** 闲置回收阈值。 */
@@ -154,12 +154,12 @@ async function loadPlayerActor(
 }
 
 async function requireDraftIn(
-  executor: EphemeralExecutor,
+  executor: TempKvExecutor,
   draftId: string,
   loaded: LoadedActor,
   options: { now?: Date; forUpdate?: boolean } = {},
 ): Promise<DraftRecord> {
-  const entry = await readEphemeral<DraftRecord>(executor, draftKey(draftId), options);
+  const entry = await readTempKv<DraftRecord>(executor, draftKey(draftId), options);
   if (entry === null) {
     throw new GameError("not_found", "换装草稿不存在或已过期");
   }
@@ -183,7 +183,7 @@ async function requireDraft(
   const loaded = await loadPlayerActor(db, gameRef, actorRef);
   const now = new Date();
   const draft = await requireDraftIn(db, draftId, loaded, { now });
-  await writeEphemeral(db, draftKey(draftId), draft, DRAFT_TTL_MS, { now });
+  await writeTempKv(db, draftKey(draftId), draft, DRAFT_TTL_MS, { now });
   return { draft, ...loaded };
 }
 
@@ -212,7 +212,7 @@ export async function createWearDraft(
 ): Promise<WearDraftView> {
   const { state, actor } = await loadPlayerActor(db, gameRef, actorRef);
   const now = new Date();
-  await sweepExpiredEphemeral(db, { now });
+  await sweepExpiredTempKv(db, { now });
   const record: DraftRecord = {
     id: randomUUID(),
     gameId: state.game.id,
@@ -222,8 +222,8 @@ export async function createWearDraft(
   if (action !== undefined) {
     record.equipment = applyWearEdit(record, actor, action);
   }
-  await writeEphemeral(db, draftKey(record.id), record, DRAFT_TTL_MS, { now });
-  await trimEphemeralPrefix(db, DRAFT_KEY_PREFIX, MAX_DRAFTS);
+  await writeTempKv(db, draftKey(record.id), record, DRAFT_TTL_MS, { now });
+  await trimTempKvPrefix(db, DRAFT_KEY_PREFIX, MAX_DRAFTS);
   return { draftId: record.id, preview: await buildPreview(db, state, actor, record.equipment) };
 }
 
@@ -241,7 +241,7 @@ export async function editWearDraft(
     const draft = await requireDraftIn(tx, draftId, loaded, { now, forUpdate: true });
     const equipment = applyWearEdit(draft, loaded.actor, action);
     const updated: DraftRecord = { ...draft, equipment };
-    await writeEphemeral(tx, draftKey(draftId), updated, DRAFT_TTL_MS, { now });
+    await writeTempKv(tx, draftKey(draftId), updated, DRAFT_TTL_MS, { now });
     return updated;
   });
   return {
@@ -261,7 +261,7 @@ export async function abandonWearDraft(
   const now = new Date();
   await db.transaction(async (tx) => {
     await requireDraftIn(tx, draftId, loaded, { now, forUpdate: true });
-    await deleteEphemeral(tx, draftKey(draftId));
+    await deleteTempKv(tx, draftKey(draftId));
   });
 }
 
@@ -338,6 +338,6 @@ export async function confirmWearDraft(
     turn: parsed,
     ...(expectedVersion === undefined ? {} : { expectedVersion }),
   });
-  await deleteEphemeral(db, draftKey(draftId));
+  await deleteTempKv(db, draftKey(draftId));
   return job;
 }
