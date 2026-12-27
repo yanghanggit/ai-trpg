@@ -7,15 +7,15 @@ import {
   dropBagItems,
   stages,
   worlds,
-} from "../../db/schema";
-import { carriedActionsForKind, isSlotActionKind } from "../actions";
-import { GameError } from "../errors";
-import { type AddressLookup, makeAddressLookup, withSelf } from "../kernel/addressing/projection";
-import { type SignatureSeq, type StageSeq, signatureSeqOf } from "../kernel/addressing/refs";
-import { hasAffixes } from "../kernel/affixes";
-import type { HeldActionKind, SlotActionKind } from "../kernel/types";
-import { EQUIPMENT_SLOTS } from "../kernel/types";
-import { isPassageOpen } from "../persistence/edges";
+} from "../db/schema";
+import { carriedActionsForKind, isSlotActionKind } from "./actions";
+import { GameError } from "./errors";
+import { type AddressLookup, makeAddressLookup, withSelf } from "./kernel/addressing/projection";
+import { type SignatureSeq, type StageSeq, signatureSeqOf } from "./kernel/addressing/refs";
+import { hasAffixes } from "./kernel/affixes";
+import type { HeldActionKind, SlotActionKind } from "./kernel/types";
+import { EQUIPMENT_SLOTS } from "./kernel/types";
+import { isPassageOpen } from "./persistence/edges";
 import {
   loadActorItemById,
   loadActorItemByKey,
@@ -23,7 +23,7 @@ import {
   loadStageItemById,
   loadStageItemByKey,
   loadStageItemBySeq,
-} from "../persistence/items";
+} from "./persistence/items";
 import type {
   ActorRow,
   DropBagItemRow,
@@ -32,15 +32,15 @@ import type {
   StageItemRow,
   StageRow,
   WorldRow,
-} from "../persistence/rows";
-import { signatureNamesFor } from "../persistence/signature-names";
+} from "./persistence/rows";
+import { signatureNamesFor } from "./persistence/signature-names";
 import {
   loadStageInWorldById,
   loadStageInWorldByKey,
   loadStageInWorldByName,
   loadStageInWorldBySeq,
-} from "../persistence/stages";
-import type { Wearer } from "../values/effective";
+} from "./persistence/stages";
+import type { Wearer } from "./values/effective";
 
 /**
  * 玩法侧带策略的只读查询：解析动作与守卫要回答「谁看得见、身上有什么、能不能到哪里」。

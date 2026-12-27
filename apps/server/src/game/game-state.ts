@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { resolveGameplayRules } from "@ai-trpg/engine/rules";
 import { and, asc, eq, inArray } from "drizzle-orm";
-import type { Database } from "../../db/pool";
+import type { Database } from "../db/pool";
 import {
   actorItems,
   actors,
@@ -14,10 +14,10 @@ import {
   stageVisits,
   users,
   worlds,
-} from "../../db/schema";
-import { GameError } from "../errors";
-import { toItemState } from "../item-state/project";
-import { connectionsFromPassages } from "../kernel/passages";
+} from "../db/schema";
+import { GameError } from "./errors";
+import { toItemState } from "./item-state/project";
+import { connectionsFromPassages } from "./kernel/passages";
 import type {
   ActorState,
   ConnectionState,
@@ -29,12 +29,12 @@ import type {
   StagePassageState,
   StageState,
   StageVisitState,
-} from "../kernel/types";
-import { listCurrentConditions } from "../persistence/conditions";
-import { latestMessageSequence, listGameMessages } from "../persistence/game-messages";
-import { findGame } from "../persistence/games";
-import { listSignatureNames } from "../persistence/signature-names";
-import { listCurrentSignatureViews } from "../persistence/signatures";
+} from "./kernel/types";
+import { listCurrentConditions } from "./persistence/conditions";
+import { latestMessageSequence, listGameMessages } from "./persistence/game-messages";
+import { findGame } from "./persistence/games";
+import { listSignatureNames } from "./persistence/signature-names";
+import { listCurrentSignatureViews } from "./persistence/signatures";
 
 type GameRow = typeof games.$inferSelect;
 type PlayerRow = {

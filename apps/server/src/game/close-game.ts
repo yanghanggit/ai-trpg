@@ -1,6 +1,6 @@
-import type { Database } from "../../db/pool";
-import { GameError } from "../errors";
-import { bumpGameVersion, closeGameIfActive, lockGameRow } from "../persistence/games";
+import type { Database } from "../db/pool";
+import { GameError } from "./errors";
+import { bumpGameVersion, closeGameIfActive, lockGameRow } from "./persistence/games";
 
 /**
  * 运维关闭一局：状态位翻成 closed，记录关闭人与原因。

@@ -14,7 +14,7 @@ import type { ActorRow, ActorWithStageRow, Executor } from "./rows";
  * `find*` 留给 `actor-state/` 与 `stage-state/` 里对 `GameStateSlice` 的内存查找，避免两套东西同名。
  *
  * 完整性规则（存在 / 唯一）跟着表走：多个上层需要同一条裁决时放这里，只有玩法才需要的
- * 动作语义解析才放 `lookup/`。
+ * 动作语义解析才放 `lookup.ts`。
  *
  * 所有函数都接受 `Executor`，在事务里传 `tx` 即可。
  */

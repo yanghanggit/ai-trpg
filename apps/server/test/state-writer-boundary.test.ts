@@ -22,10 +22,10 @@ const STATE_WRITERS: readonly { name: string; allowed: readonly string[] }[] = [
   {
     // 生命周期只有一个发起者：运维关闭。转移点是 compare-and-set，重复关闭不覆盖第一次。
     name: "closeGameIfActive",
-    allowed: ["close-game/index.ts"],
+    allowed: ["close-game.ts"],
   },
   // 死亡宣布的认领点：只有宣布写它，别的阶段想推进死亡先问这一处。
-  { name: "claimDeath", allowed: ["deaths/index.ts"] },
+  { name: "claimDeath", allowed: ["deaths.ts"] },
   // 尸体任务是收尾待办：游戏层（含 agents）不写，写入点在 `game-ops/deaths`。
   { name: "ensureCorpseTask", allowed: [] },
   { name: "markCorpseTaskFinished", allowed: [] },

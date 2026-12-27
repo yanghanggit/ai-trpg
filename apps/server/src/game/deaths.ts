@@ -1,20 +1,20 @@
-import type { Database } from "../../db/pool";
-import type { TraceContext } from "../../debug/trace";
-import { GameError } from "../errors";
-import { mentionOf } from "../kernel/addressing/projection";
-import { renderAction } from "../kernel/observation-text/action";
-import { DEATH_SENTENCE } from "../kernel/observation-text/death";
-import { withAppearances } from "../kernel/observation-text/text";
-import { appendWorldEvent } from "../memory/world-channel";
-import { appendCustomStageObservation } from "../observations/broadcast";
-import { appendSelfObservation, appendStageMemory } from "../observations/direct";
-import { isPlayerControlled } from "../persistence/actor-controls";
-import { setActorConcealed } from "../persistence/actors";
-import { claimDeath, type PendingDeath } from "../persistence/death-declarations";
-import { appendPublicMessage } from "../persistence/game-messages";
-import { bumpGameVersion } from "../persistence/games";
-import { moveNonEquipmentItemsToDropBag } from "../persistence/items";
-import { loadWorldByGame } from "../persistence/worlds";
+import type { Database } from "../db/pool";
+import type { TraceContext } from "../debug/trace";
+import { GameError } from "./errors";
+import { mentionOf } from "./kernel/addressing/projection";
+import { renderAction } from "./kernel/observation-text/action";
+import { DEATH_SENTENCE } from "./kernel/observation-text/death";
+import { withAppearances } from "./kernel/observation-text/text";
+import { appendWorldEvent } from "./memory/world-channel";
+import { appendCustomStageObservation } from "./observations/broadcast";
+import { appendSelfObservation, appendStageMemory } from "./observations/direct";
+import { isPlayerControlled } from "./persistence/actor-controls";
+import { setActorConcealed } from "./persistence/actors";
+import { claimDeath, type PendingDeath } from "./persistence/death-declarations";
+import { appendPublicMessage } from "./persistence/game-messages";
+import { bumpGameVersion } from "./persistence/games";
+import { moveNonEquipmentItemsToDropBag } from "./persistence/items";
+import { loadWorldByGame } from "./persistence/worlds";
 
 /**
  * 死亡宣布：一个事务里认领死者、广播倒下、写舞台事件与死者自己的记忆。
