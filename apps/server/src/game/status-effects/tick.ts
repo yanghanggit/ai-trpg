@@ -3,7 +3,7 @@ import { type TraceContext, traceEvent } from "../../debug/trace";
 import type { Logger } from "../../logging";
 import { describeError, GameError } from "../errors";
 import {
-  effectAppearsInAppearance,
+  effectParticipatesInAppearance,
   PERMANENT_STATUS_EFFECT_DURATION,
   type StatusEffect,
   type StatusEffectMode,
@@ -212,7 +212,7 @@ function tickOf(
     expired: durationAfter === 0,
     content: effect.content,
     mode: statusEffectMode(effect),
-    inAppearance: effectAppearsInAppearance(effect),
+    inAppearance: effectParticipatesInAppearance(effect),
   };
 }
 

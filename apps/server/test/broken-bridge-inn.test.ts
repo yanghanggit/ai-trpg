@@ -106,7 +106,7 @@ describe("broken-bridge-inn seed world", () => {
     const appearances = new Set(
       [...byName.values()]
         .filter((item) => item.kind === "accessory")
-        .map((item) => item.appearsInAppearance),
+        .map((item) => item.participatesInAppearance),
     );
     expect(appearances).toEqual(new Set([true, false]));
 

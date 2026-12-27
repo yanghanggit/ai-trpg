@@ -101,7 +101,7 @@ function visibleAppearanceOf(appearance: string | undefined): { appearance?: str
 }
 
 /** 这条效果参不参与外观：只此一处判定。 */
-export function effectAppearsInAppearance(effect: StatusEffect): boolean {
+export function effectParticipatesInAppearance(effect: StatusEffect): boolean {
   return (effect.appearance ?? "").trim().length > 0;
 }
 

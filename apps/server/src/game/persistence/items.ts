@@ -184,7 +184,7 @@ function copyItemValues(item: CopyableItem, actorId: string) {
     maxTargets: item.maxTargets,
     affixes: normalizeAffixTriggers(item.affixes),
     actions: [...item.actions],
-    appearsInAppearance: item.appearsInAppearance,
+    participatesInAppearance: item.participatesInAppearance,
   };
 }
 
@@ -436,7 +436,7 @@ export async function writeDropBagItems(
       maxTargets: 1,
       affixes: {},
       actions: [],
-      appearsInAppearance: false,
+      participatesInAppearance: false,
     });
     definitions.push({ key, name: draft.name, kind: draft.kind });
     await recordItemIdentity(executor, { gameId, key, name: draft.name, entityId: itemId });

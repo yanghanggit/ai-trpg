@@ -65,7 +65,7 @@ function itemView(item: ItemState) {
     maxTargets: item.maxTargets,
     affixes: item.affixes,
     actions: item.actions,
-    appearsInAppearance: item.appearsInAppearance,
+    participatesInAppearance: item.kind === "accessory" ? item.participatesInAppearance : false,
     source: item.kind === "material" ? item.source : null,
   };
 }

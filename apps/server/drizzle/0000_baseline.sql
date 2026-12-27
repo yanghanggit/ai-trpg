@@ -62,7 +62,7 @@ CREATE TABLE "actor_items" (
 	"max_targets" integer DEFAULT 1 NOT NULL,
 	"affixes" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
-	"appears_in_appearance" boolean DEFAULT false NOT NULL,
+	"participates_in_appearance" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
@@ -210,7 +210,7 @@ CREATE TABLE "drop_bag_items" (
 	"max_targets" integer DEFAULT 1 NOT NULL,
 	"affixes" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
-	"appears_in_appearance" boolean DEFAULT false NOT NULL,
+	"participates_in_appearance" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
@@ -319,7 +319,7 @@ CREATE TABLE "stage_items" (
 	"max_targets" integer DEFAULT 1 NOT NULL,
 	"affixes" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
-	"appears_in_appearance" boolean DEFAULT false NOT NULL,
+	"participates_in_appearance" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint

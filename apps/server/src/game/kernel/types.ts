@@ -586,16 +586,19 @@ export type ItemFrozenFields = Readonly<{
    * `use` 与 `fit` 都由别处授权（词缀 / 技艺），写进来会被内容校验拒掉。
    */
   actions: readonly CarriedActionKind[];
-  /** 归一化后的完整属性；五种道具都携带，未用到的字段为 0。 */
+  /** 归一化后的完整属性；所有大类都携带，未用到的字段为 0。 */
   stats: Stats;
   /**
    * 这个道具授予的动作一次最多指向几个目标；只有武器会大于 1，其余恒为 1。
    * 是否需要这个上限由动作自己决定，道具只提供数值。
    */
   maxTargets: number;
-  /** 这件饰品是否让旁人被动感知：进外观推理、同舞台名单与换装广播；只有 `accessory` 会写。 */
-  appearsInAppearance: boolean;
 }>;
+
+/** 只在特定大类上出现的冻结字段。 */
+type ItemVariantFrozenFields =
+  | { readonly source: string | null }
+  | { readonly participatesInAppearance: boolean };
 
 /** 运行时状态；堆叠合并会改 count。 */
 export type ItemRuntimeFields = {
@@ -612,10 +615,14 @@ export type WeaponState = ItemBaseState & { kind: "weapon" };
 export type ArmorState = ItemBaseState & { kind: "armor" };
 
 /**
- * 饰品：随身携带的非战斗道具，`appearsInAppearance` 决定旁人能否被动感知它。
+ * 饰品：随身携带的非战斗道具。
  * 同一个槽位在不同题材里可能是项链，也可能是看不见的植入物。
  */
-export type AccessoryState = ItemBaseState & { kind: "accessory" };
+export type AccessoryState = ItemBaseState & {
+  kind: "accessory";
+  /** 是否让旁人被动感知：进外观推理、同舞台名单与换装广播。 */
+  readonly participatesInAppearance: boolean;
+};
 
 /** 可穿戴道具状态的联合，用于外观推理筛选。 */
 export type WearableItemState = WeaponState | ArmorState | AccessoryState;
@@ -887,7 +894,8 @@ export type StatePartitionChecks = [
   AssertTrue<
     KeyCheck<
       UnionKeys<ItemState>,
-      UnionKeys<[ItemIdentity, ItemFrozenFields, ItemRuntimeFields][number]> | "source"
+      | UnionKeys<[ItemIdentity, ItemFrozenFields, ItemRuntimeFields][number]>
+      | UnionKeys<ItemVariantFrozenFields>
     >
   >,
 ];

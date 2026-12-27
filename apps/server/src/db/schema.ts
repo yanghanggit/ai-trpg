@@ -547,7 +547,7 @@ export const actorItems = pgTable("actor_items", {
   /** 道具的动作清单；只有穿戴中才会生效，目前只有武器会声明。 */
   actions: jsonb("actions").$type<CarriedActionKind[]>().notNull().default([]),
   /** 只有 accessory 会写 true：这件饰品是否让旁人被动感知。 */
-  appearsInAppearance: boolean("appears_in_appearance").notNull().default(false),
+  participatesInAppearance: boolean("participates_in_appearance").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -572,7 +572,7 @@ export const dropBagItems = pgTable("drop_bag_items", {
   /** 道具的动作清单；只有穿戴中才会生效。 */
   actions: jsonb("actions").$type<CarriedActionKind[]>().notNull().default([]),
   /** 只有 accessory 会写 true：这件饰品是否让旁人被动感知。 */
-  appearsInAppearance: boolean("appears_in_appearance").notNull().default(false),
+  participatesInAppearance: boolean("participates_in_appearance").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -600,7 +600,7 @@ export const stageItems = pgTable("stage_items", {
   /** 道具的动作清单；只有穿戴中才会生效，目前只有武器会声明。 */
   actions: jsonb("actions").$type<CarriedActionKind[]>().notNull().default([]),
   /** 只有 accessory 会写 true：这件饰品是否让旁人被动感知。 */
-  appearsInAppearance: boolean("appears_in_appearance").notNull().default(false),
+  participatesInAppearance: boolean("participates_in_appearance").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

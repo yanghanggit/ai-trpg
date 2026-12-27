@@ -33,7 +33,7 @@ export type WearItem = {
   seq: number;
   name: string;
   kind: ItemKind;
-  appearsInAppearance?: boolean | null;
+  participatesInAppearance?: boolean | null;
 };
 
 export type WearKind = "equip" | "unequip";

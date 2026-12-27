@@ -83,7 +83,7 @@ const itemSchema = z.object({
   maxTargets: z.number().int().positive(),
   affixes: jsonObject,
   actions: z.array(z.string()),
-  appearsInAppearance: z.boolean(),
+  participatesInAppearance: z.boolean().optional(),
 });
 
 const anchorSchema = z.object({
@@ -870,7 +870,9 @@ function itemValues(item: SnapshotItem) {
     maxTargets: item.maxTargets,
     affixes: normalizeAffixTriggers(item.affixes as unknown as AffixTriggers),
     actions: item.actions as unknown as CarriedActionKind[],
-    appearsInAppearance: item.appearsInAppearance,
+    // 只有饰品会写；旧快照其余大类也可能带此列，统一落 false。
+    participatesInAppearance:
+      item.kind === "accessory" ? (item.participatesInAppearance ?? false) : false,
   };
 }
 

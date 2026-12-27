@@ -255,7 +255,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
         content: "从桥头到门口那几步路，雨灌满了衣领；现在肩膀还在往下洇水。",
         duration: 3,
         // 声明了可见文本：这条效果本来就写在别人的外观里。
-        appearsInAppearance: true,
+        participatesInAppearance: true,
         stats: [],
         turnReads: [],
       },
@@ -274,7 +274,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
         name: "尸毒",
         content: "旧疤边缘渗出发黑的水，骨头缝里像有细小的牙在咬。",
         duration: 3,
-        appearsInAppearance: false,
+        participatesInAppearance: false,
         stats: [],
         turnReads: [{ label: "每回合伤害", value: 2 }],
       },

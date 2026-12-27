@@ -5,7 +5,7 @@ import { describeError, GameError } from "../../../game/errors";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { getGameStateSlice } from "../../game-state";
-import { effectAppearsInAppearance } from "../../kernel/status-effects";
+import { effectParticipatesInAppearance } from "../../kernel/status-effects";
 import { loadActorForUpdate, setActorStatusEffects } from "../../persistence/actors";
 import { bumpGameVersion } from "../../persistence/games";
 import { recordStatusEffectRemoval } from "../../status-effects/removal";
@@ -230,7 +230,7 @@ async function applyRemovals(
     }
     return {
       removed: removed.map((effect) => ({ key: effect.key, name: effect.name })),
-      appearanceChanged: removed.some(effectAppearsInAppearance),
+      appearanceChanged: removed.some(effectParticipatesInAppearance),
     };
   });
 }

@@ -27,7 +27,7 @@ export function toItemState(row: {
   affixes?: AffixTriggers;
   actions?: readonly CarriedActionKind[];
   maxTargets?: number;
-  appearsInAppearance?: boolean | null;
+  participatesInAppearance?: boolean | null;
 }): ItemState {
   const base = {
     id: row.id,
@@ -41,8 +41,6 @@ export function toItemState(row: {
     stats: toStats(row.stats),
     // 旧数据没有这一列时按 1 归一：单体挥击是默认形态。
     maxTargets: row.maxTargets ?? 1,
-    // 只有 accessory 会写 true；缺列（旧行）按不会被动感知归一。
-    appearsInAppearance: row.appearsInAppearance ?? false,
   };
   switch (row.kind) {
     case "weapon":
@@ -50,7 +48,12 @@ export function toItemState(row: {
     case "armor":
       return { ...base, kind: "armor" };
     case "accessory":
-      return { ...base, kind: "accessory" };
+      // 旧行缺列按不被动感知归一。
+      return {
+        ...base,
+        kind: "accessory",
+        participatesInAppearance: row.participatesInAppearance ?? false,
+      };
     case "consumable":
       return { ...base, kind: "consumable" };
     case "valuable":
@@ -77,7 +80,7 @@ export function isWearable(item: ItemState): item is WearableItemState {
  */
 export function participatesInAppearance(item: {
   kind: ItemKind;
-  appearsInAppearance?: boolean | null;
+  participatesInAppearance?: boolean | null;
 }): boolean {
-  return item.kind !== "accessory" || item.appearsInAppearance === true;
+  return item.kind !== "accessory" || item.participatesInAppearance === true;
 }

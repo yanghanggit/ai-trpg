@@ -480,7 +480,7 @@ function drenched(content: string, duration: number): Effect {
     name: "淋湿",
     content,
     duration,
-    appearsInAppearance: true,
+    participatesInAppearance: true,
     stats: [],
     turnReads: [],
   };

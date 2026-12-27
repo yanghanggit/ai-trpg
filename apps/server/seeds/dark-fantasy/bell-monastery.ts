@@ -495,7 +495,7 @@ export const BELL_MONASTERY: Script = {
           name: "颈上的断链",
           description: "半截被鼠牙啃过的铁链，断口发亮，仍挂在颈间。",
           kind: "accessory" as const,
-          appearsInAppearance: true,
+          participatesInAppearance: true,
           count: 1,
         },
         {

@@ -4,7 +4,7 @@ import { GameError } from "../../errors";
 import { participatesInAppearance } from "../../item-state/project";
 import { equippedItems } from "../../item-state/slots";
 import { assertWorldFaceText } from "../../kernel/addressing/guard";
-import { effectAppearsInAppearance } from "../../kernel/status-effects";
+import { effectParticipatesInAppearance } from "../../kernel/status-effects";
 import {
   type ActorState,
   type AppearanceVisibleEffect,
@@ -66,10 +66,7 @@ export function parseAppearance(
 }
 
 /**
- * 参与外观的穿戴。
- *
- * 武器与护甲总是参与；饰品由道具自己的 `appearsInAppearance` 决定——同一个槽位
- * 在不同题材里可能是项链，也可能是看不见的植入物，引擎不替内容判断。
+ * 参与外观的穿戴：武器与护甲总是参与，饰品看内容声明的 `participatesInAppearance`。
  * 见 docs/appearance.md。
  */
 export function wornForAppearance(actor: ActorState): AppearanceWornItem[] {
@@ -104,7 +101,7 @@ export function renderWorn(worn: readonly AppearanceWornItem[]): string {
  */
 export function effectsForAppearance(actor: ActorState): AppearanceVisibleEffect[] {
   return actor.statusEffects
-    .filter(effectAppearsInAppearance)
+    .filter(effectParticipatesInAppearance)
     .map((effect) => ({
       key: effect.key,
       name: effect.name,

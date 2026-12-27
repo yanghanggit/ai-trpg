@@ -56,7 +56,7 @@ export type ViewerEffect = {
   /** 还能撑几个自己的回合；`-1` 是永久。 */
   duration: number;
   /** 这条效果参不参与外观：只看它有没有声明可见文本。 */
-  appearsInAppearance: boolean;
+  participatesInAppearance: boolean;
   /** 属性调整，带正负；只有本局白名单里的键会进来。 */
   stats: ViewerRead[];
   /** 逐回合的伤害与治疗；静态 DOT/HOT 才有。 */

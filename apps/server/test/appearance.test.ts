@@ -341,7 +341,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       name: "胸口的铁泵",
       description: "贴在肋骨上的一枚小铁泵，隔着衣服看不出来。",
       kind: "accessory" as const,
-      appearsInAppearance: false,
+      participatesInAppearance: false,
       count: 1,
     };
     const world = {
@@ -414,7 +414,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       name: "胸口的铁泵",
       description: "贴在肋骨上的一枚小铁泵，隔着衣服看不出来。",
       kind: "accessory" as const,
-      appearsInAppearance: false,
+      participatesInAppearance: false,
       count: 1,
     };
     const world = {

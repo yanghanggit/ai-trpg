@@ -9,7 +9,7 @@ import { getGameStateSlice } from "../game-state";
 import { addressLookupFor, nameOf } from "../kernel/addressing/projection";
 import { signatureSeqOf, stageSeqOf, UNNAMED_STAGE_LABEL } from "../kernel/addressing/refs";
 import {
-  effectAppearsInAppearance,
+  effectParticipatesInAppearance,
   STATUS_EFFECT_OP_LABELS,
   type StatusEffect,
   statusEffectDuration,
@@ -183,7 +183,7 @@ function effectOf(effect: StatusEffect, rules: GameplayRules): ViewerEffect {
     name: effect.name,
     content: effect.content,
     duration: statusEffectDuration(effect),
-    appearsInAppearance: effectAppearsInAppearance(effect),
+    participatesInAppearance: effectParticipatesInAppearance(effect),
     stats: statReadsOf(effect, effectStatKeysOf(rules.effectStats)),
     turnReads: (effect.ops ?? []).map((op) => ({
       label: STATUS_EFFECT_OP_LABELS[op.kind],

@@ -53,7 +53,7 @@ export default function NpcActorDetail({
         <ActorBody
           sheet={actor.sheet}
           // 别人的效果只画参与外观的那几条：没写可见文本的，外观里也没有。
-          effects={actor.sheet.statusEffects.filter((effect) => effect.appearsInAppearance)}
+          effects={actor.sheet.statusEffects.filter((effect) => effect.participatesInAppearance)}
           signatureSeq={actor.signatureSeq}
           form={actor.form}
           appearance={actor.appearance}

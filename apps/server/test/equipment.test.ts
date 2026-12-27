@@ -636,7 +636,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       actors: BELL_MONASTERY_WORLD.actors.map((actor) => ({
         ...actor,
         inventory: actor.inventory.map((item) =>
-          item.name === "颈上的断链" ? { ...item, appearsInAppearance: false } : item,
+          item.name === "颈上的断链" ? { ...item, participatesInAppearance: false } : item,
         ),
       })),
     };

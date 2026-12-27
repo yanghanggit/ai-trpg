@@ -9,7 +9,7 @@ import { findActorByName } from "../game/actor-state/locate";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
 import {
-  effectAppearsInAppearance,
+  effectParticipatesInAppearance,
   type StatusEffect,
   type StatusEffectInput,
   toStatusEffect,
@@ -73,7 +73,7 @@ export async function grantStatusEffect(
   });
 
   // 效果写进去了，别人看见的样子还停在旧的：看得见的效果补一次重算与广播。
-  if (effectAppearsInAppearance(effect) && options.inferenceService !== undefined) {
+  if (effectParticipatesInAppearance(effect) && options.inferenceService !== undefined) {
     await refreshAppearanceForGrantedEffect(db, state.game.slug, actor.name, {
       service: options.inferenceService,
     });

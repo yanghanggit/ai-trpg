@@ -139,7 +139,7 @@ export const itemSchema = z
     actions: z.array(affixActionKindSchema).optional(),
     source: z.string().min(1).optional(),
     /** 饰品是否让旁人被动感知；accessory 必填，其它大类不得声明。 */
-    appearsInAppearance: z.boolean().optional(),
+    participatesInAppearance: z.boolean().optional(),
   })
   .strict()
   .superRefine((item, ctx) => {
@@ -155,18 +155,18 @@ export const itemSchema = z
     }
     // 饰品在题材之间的语义不固定：项链看得见，植入物看不见。要不要被旁人感知归内容，
     // 因此没有默认值——漏写会报错，而不是静默生成一个看不见的饰品。
-    if (item.appearsInAppearance !== undefined && item.kind !== "accessory") {
+    if (item.participatesInAppearance !== undefined && item.kind !== "accessory") {
       ctx.addIssue({
         code: "custom",
-        message: "只有 accessory 可以声明 appearsInAppearance",
-        path: ["appearsInAppearance"],
+        message: "只有 accessory 可以声明 participatesInAppearance",
+        path: ["participatesInAppearance"],
       });
     }
-    if (item.kind === "accessory" && item.appearsInAppearance === undefined) {
+    if (item.kind === "accessory" && item.participatesInAppearance === undefined) {
       ctx.addIssue({
         code: "custom",
-        message: "accessory 必须声明 appearsInAppearance",
-        path: ["appearsInAppearance"],
+        message: "accessory 必须声明 participatesInAppearance",
+        path: ["participatesInAppearance"],
       });
     }
     const declared = item.actions ?? [];

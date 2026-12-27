@@ -322,7 +322,7 @@ export const BROKEN_BRIDGE_INN: Script = {
           description: "一条洗得发白的灰羊毛围巾，末端磨出了毛边，绕在领口时露出一截。",
           kind: "accessory" as const,
           count: 1,
-          appearsInAppearance: true,
+          participatesInAppearance: true,
         },
         {
           key: "hidden-bone-charm",
@@ -331,7 +331,7 @@ export const BROKEN_BRIDGE_INN: Script = {
             "一截巴掌长的旧骨片，用皮绳系在腰上、贴着皮肉；上面刻着几道看不出意思的浅痕。",
           kind: "accessory" as const,
           count: 1,
-          appearsInAppearance: false,
+          participatesInAppearance: false,
         },
         {
           key: "travel-knife",

@@ -523,7 +523,7 @@ export const CROW_GRAVE: Script = {
           name: "拾骨袋",
           description: "一只补过三次的粗布袋，袋口用麻绳收着，里面积着骨粉和碎蜡。",
           kind: "accessory" as const,
-          appearsInAppearance: true,
+          participatesInAppearance: true,
           count: 1,
         },
       ],

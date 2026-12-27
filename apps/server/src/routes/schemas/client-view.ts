@@ -52,7 +52,7 @@ const viewerEffectSchema = z
     content: z.string(),
     // 还能撑几个自己的回合；-1 是永久。
     duration: z.number(),
-    appearsInAppearance: z.boolean(),
+    participatesInAppearance: z.boolean(),
     // 属性调整带正负，逐回合效果是正的量；两边分开给，客户端不按标签猜。
     stats: z.array(viewerReadSchema),
     turnReads: z.array(viewerReadSchema),

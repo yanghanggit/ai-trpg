@@ -1324,12 +1324,12 @@ describe("world content validation", () => {
     });
 
     expect(() => parseWorldContent(withCharm(charm))).toThrow(
-      /accessory 必须声明 appearsInAppearance/,
+      /accessory 必须声明 participatesInAppearance/,
     );
-    const parsed = parseWorldContent(withCharm({ ...charm, appearsInAppearance: false }));
+    const parsed = parseWorldContent(withCharm({ ...charm, participatesInAppearance: false }));
     expect(
       parsed.actors.flatMap((actor) => actor.inventory).find((item) => item.key === "test-charm")
-        ?.appearsInAppearance,
+        ?.participatesInAppearance,
     ).toBe(false);
 
     // 其它大类不得声明：这个字段只回答饰品的问题。
@@ -1341,13 +1341,13 @@ describe("world content validation", () => {
             ? {
                 ...actor,
                 inventory: actor.inventory.map((item) =>
-                  item.kind === "weapon" ? { ...item, appearsInAppearance: true } : item,
+                  item.kind === "weapon" ? { ...item, participatesInAppearance: true } : item,
                 ),
               }
             : actor,
         ),
       }),
-    ).toThrow(/只有 accessory 可以声明 appearsInAppearance/);
+    ).toThrow(/只有 accessory 可以声明 participatesInAppearance/);
   });
 
   it("requires the world to describe itself", () => {

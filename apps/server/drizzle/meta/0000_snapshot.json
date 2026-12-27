@@ -605,8 +605,8 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
-        "appears_in_appearance": {
-          "name": "appears_in_appearance",
+        "participates_in_appearance": {
+          "name": "participates_in_appearance",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -2072,8 +2072,8 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
-        "appears_in_appearance": {
-          "name": "appears_in_appearance",
+        "participates_in_appearance": {
+          "name": "participates_in_appearance",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -3023,8 +3023,8 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
-        "appears_in_appearance": {
-          "name": "appears_in_appearance",
+        "participates_in_appearance": {
+          "name": "participates_in_appearance",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

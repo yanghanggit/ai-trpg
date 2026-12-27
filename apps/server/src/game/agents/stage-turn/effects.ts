@@ -3,7 +3,7 @@ import { claimIdentity } from "../../entity-identity/registry";
 import { GameError } from "../../errors";
 import { effectChangeText } from "../../kernel/observation-text/action";
 import type { StageEventMetadata } from "../../kernel/observation-text/types";
-import { effectAppearsInAppearance, type StatusEffect } from "../../kernel/status-effects";
+import { effectParticipatesInAppearance, type StatusEffect } from "../../kernel/status-effects";
 import type { StageAction, StageEffectOutcome } from "../../kernel/types";
 import { appendWorldNotification } from "../../memory/world-channel";
 import { appendSelfObservation, appendStageMemory } from "../../observations/direct";
@@ -175,7 +175,7 @@ async function applyStatusEffectChange(
     actorName: actor.name,
     effectName: incoming.name,
     change: "added",
-    appearanceChanged: effectAppearsInAppearance(incoming),
+    appearanceChanged: effectParticipatesInAppearance(incoming),
   };
 }
 
