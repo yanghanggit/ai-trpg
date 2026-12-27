@@ -27,7 +27,6 @@ import {
 } from "../../settlement";
 import { combatReadoutOf } from "../../values/readout";
 import { runTurnLoop } from "../turn-loop";
-import { MAX_AFFIX_WITNESSES } from "./limits";
 import { buildAffixPrompt, buildAffixSystemPrompt } from "./prompt";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 import { buildAffixTools } from "./tools";
@@ -228,20 +227,26 @@ async function evaluateAffix(
               `见证文本不能包含名字: ${leaks.map((leak) => leak.token).join("、")}`,
             );
           }
-          if (
-            operations.filter((operation) => operation.kind === "witness").length >=
-            MAX_AFFIX_WITNESSES
-          ) {
-            throw new GameError("invalid_action", `最多记录 ${MAX_AFFIX_WITNESSES} 条词缀后果`);
-          }
-          operations.push({
+          const operation: AffixOperation = {
             kind: "witness",
             affixName,
             ...(targetActor ? { targetActorId: targetActor.id } : {}),
             ...(targetAnchor ? { targetAnchorName: targetAnchor.name } : {}),
             template,
             visibility,
-          });
+          };
+          const index = operations.findIndex(
+            (item) =>
+              item.kind === "witness" &&
+              item.affixName === operation.affixName &&
+              item.targetActorId === operation.targetActorId &&
+              item.targetAnchorName === operation.targetAnchorName,
+          );
+          if (index >= 0) {
+            operations[index] = operation;
+          } else {
+            operations.push(operation);
+          }
           return "已记录可见后果";
         },
         [tools.submitAffix.function.name]: () => {

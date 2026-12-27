@@ -1,6 +1,5 @@
 import type { ToolDefinition } from "../../../llm/types";
 import { WITNESS_REFS } from "../../kernel/types";
-import { MAX_AFFIX_WITNESSES } from "./limits";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 
 export function buildAffixTools(
@@ -50,7 +49,7 @@ export function buildAffixTools(
       type: "function",
       function: {
         name: AFFIX_TOOL_NAMES.recordWitness,
-        description: `把词缀造成的可见后果写进舞台；不扣血、不改数值，最多 ${MAX_AFFIX_WITNESSES} 条。`,
+        description: `把词缀造成的可见后果写进舞台；不扣血、不改数值。同一词缀、同一目标只留一条，后一次覆盖前一次。`,
         parameters: {
           type: "object",
           properties: {

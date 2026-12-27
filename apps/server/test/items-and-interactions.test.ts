@@ -163,17 +163,24 @@ class MovingTargetAffixService implements ChatCompletionService {
   }
 }
 
-/** 一次吐出三条后果：验证上限只落两条。 */
-class OverLimitWitnessService implements ChatCompletionService {
+/** 同词缀同目标后写覆盖前写；不同目标各自保留。 */
+class WitnessOverwriteService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
-    const record = (text: string) => ({
+    const recordActor = (text: string) => ({
       name: "record_witness",
       args: { affixName: "松脂渗毛", targetActorKey: "lantern-monk", template: [{ text }] },
     });
     return toolCallResult(request, [
-      record("灰毛上翻起一号焦痕。"),
-      record("灰毛上翻起二号焦痕。"),
-      record("灰毛上翻起三号焦痕。"),
+      recordActor("灰毛上翻起一号焦痕。"),
+      {
+        name: "record_witness",
+        args: {
+          affixName: "松脂渗毛",
+          targetAnchorKey: "latch",
+          template: [{ ref: "anchor" }, { text: "上留下一圈焦痕。" }],
+        },
+      },
+      recordActor("灰毛上翻起三号焦痕。"),
       { name: "submit_affix", args: {} },
     ]);
   }
@@ -1358,15 +1365,15 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(witness?.content).not.toContain("latch");
   });
 
-  it("caps recorded affix consequences at two per execution", async () => {
+  it("overwrites the same affix-and-target witness and keeps different targets", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "词缀后果上限测试局",
+      name: "词缀见证覆盖测试局",
       world: AFFIX_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const service = new OverLimitWitnessService();
+    const service = new WitnessOverwriteService();
     const attacked = await submitPlayerAction(
       handle.db,
       created.game.slug,
@@ -1389,6 +1396,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     );
     const recorded = stageMemory?.messages.filter((message) => message.content.includes("焦痕"));
     expect(recorded).toHaveLength(2);
+    expect(recorded?.some((message) => message.content.includes("三号焦痕"))).toBe(true);
+    expect(recorded?.some((message) => message.content.includes("一号焦痕"))).toBe(false);
+    expect(recorded?.some((message) => message.content.includes("门闩上留下一圈焦痕"))).toBe(true);
   });
 
   it("keeps inference output out of the death appearance's memory", async () => {

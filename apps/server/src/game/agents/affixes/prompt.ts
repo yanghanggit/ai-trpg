@@ -121,5 +121,6 @@ ${input.targets && input.targets.length > 0 ? input.targets.map(describeTarget).
 - **名单**：目标是名单时逐人判断；${AFFIX_TOOL_NAMES.damageTarget} 与 ${AFFIX_TOOL_NAMES.recordWitness} 点到谁，后果只落在谁身上。
 - **减防**：${AFFIX_TOOL_NAMES.damageTarget} 填减防前的值，引擎会统一减去目标格挡；不要自己扣。
 - **措辞**：见证模板是分段数组：text 段写旁人看得见的事实，ref 段只取 source / target / anchor / item；不写名字、数值、机制与心理。
+- **去重**：本次判定中同一词缀、同一目标只留一条见证，后一次覆盖前一次；多目标各写各的。
 - **收尾**：无论是否落账，必调 ${input.terminalToolName}。`;
 }
