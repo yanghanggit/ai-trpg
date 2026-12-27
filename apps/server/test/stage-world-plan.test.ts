@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { createStagePlanSession } from "../src/game/agents/stage-turn";
-import { MAX_STAGE_NOTIFICATIONS_PER_TURN } from "../src/game/agents/stage-turn/limits";
 import { createWorldPlanSession } from "../src/game/agents/world-turn";
 import { MAX_WORLD_NOTIFICATIONS_PER_TURN } from "../src/game/agents/world-turn/limits";
 import { stageSeqOf } from "../src/game/kernel/addressing";
@@ -28,15 +27,16 @@ describe("stage plan session", () => {
     expect(empty.plan).toEqual({ actions: [] });
   });
 
-  it("有上限的动作在写入时就拒绝", () => {
-    const notifications = createStagePlanSession();
-    for (let index = 0; index < MAX_STAGE_NOTIFICATIONS_PER_TURN; index += 1) {
-      notifications.addNotification(`第 ${index} 条`);
-    }
-    expect(() => notifications.addNotification("再来一条")).toThrow(
-      `本轮最多 ${MAX_STAGE_NOTIFICATIONS_PER_TURN} 条 world 通知`,
-    );
+  it("world 通知是快照：同一轮写两次只留后一次", () => {
+    const session = createStagePlanSession();
+    session.addNotification("第一条报告。");
+    session.addNotification("第二条报告。");
+    expect(session.plan).toEqual({
+      actions: [{ kind: "notify_world", notification: "第二条报告。" }],
+    });
+  });
 
+  it("有上限的动作在写入时就拒绝", () => {
     const passages = createStagePlanSession();
     passages.addPassage(stageSeqOf(1));
     expect(() => passages.addPassage(stageSeqOf(2))).toThrow("本轮最多打开一条通道");

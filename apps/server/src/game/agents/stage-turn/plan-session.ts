@@ -2,16 +2,13 @@ import { GameError } from "../../errors";
 import type { StageSeq } from "../../kernel/addressing";
 import type { StageAction, StagePlan } from "../../kernel/types";
 import type { AnchorWrite } from "./anchors";
-import { MAX_STAGE_NOTIFICATIONS_PER_TURN } from "./limits";
 
 /**
  * stage 本轮计划的本子：写进去就算数。
  *
- * 与 actor 的计划不同，仲裁没有「名额」概念——一次仲裁可以同时改 environment、
- * 开通道、发通知，所以每次写入都直接成为计划；模型忘记收尾时，已写下的仲裁照样生效。
- *
- * 有上限的动作（通道、world 通知）在这里当场拒绝，让模型在同一个回合里换个写法，
- * 而不是等落账时才被打回。锚点与施予不设每轮条数上限。
+ * 一次仲裁可以同时改 environment、开通道、发通知，写入直接进入计划；模型忘记收尾时，
+ * 已写下的仲裁照样生效。environment 与 world 通知是快照，重复提交后一次覆盖前一次；
+ * 通道的第二次写入当场拒绝，避免等落账才被打回。锚点与施予不设每轮条数上限。
  */
 export type StagePlanSession = {
   /** environment 是快照：同一轮重复提交后一次覆盖前一次。 */
@@ -48,13 +45,12 @@ export function createStagePlanSession(): StagePlanSession {
       snapshot();
     },
     addNotification: (notification) => {
-      if (count("notify_world") >= MAX_STAGE_NOTIFICATIONS_PER_TURN) {
-        throw new GameError(
-          "invalid_action",
-          `本轮最多 ${MAX_STAGE_NOTIFICATIONS_PER_TURN} 条 world 通知`,
-        );
+      const index = actions.findIndex((action) => action.kind === "notify_world");
+      if (index >= 0) {
+        actions[index] = { kind: "notify_world", notification };
+      } else {
+        actions.push({ kind: "notify_world", notification });
       }
-      actions.push({ kind: "notify_world", notification });
       snapshot();
     },
     addEffect: (action) => {

@@ -27,7 +27,6 @@ import {
   type StoredAnchor,
 } from "./anchors";
 import { applyStageAction, type StageEffectChange, type StageEffectState } from "./effects";
-import { MAX_STAGE_NOTIFICATIONS_PER_TURN } from "./limits";
 import { STAGE_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -147,12 +146,6 @@ export async function applyStagePlan(
     }
     if (passages.length > 1) {
       return reject("本轮最多打开一条通道。", MEMORY_KINDS.actionRejected);
-    }
-    if (notifications.length > MAX_STAGE_NOTIFICATIONS_PER_TURN) {
-      throw new GameError(
-        "invalid_state",
-        `本轮最多 ${MAX_STAGE_NOTIFICATIONS_PER_TURN} 条 world 通知`,
-      );
     }
     if (notifications.length > 0 && !stageActions.includes("notify_world")) {
       return reject(

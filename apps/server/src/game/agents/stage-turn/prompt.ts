@@ -3,7 +3,6 @@ import type { GameStateSlice, StageState } from "../../kernel/types";
 import { isAlive } from "../../lookup";
 import { describeStageAnchors } from "../../stage-state/describe";
 import { type StageTurnContext, stageTurnContext } from "./context";
-import { MAX_STAGE_NOTIFICATIONS_PER_TURN } from "./limits";
 import { STAGE_ACTION_TOOL_NAMES, STAGE_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -98,11 +97,11 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿，角色 key：${actor.
       : []),
     ...(canNotify
       ? [
-          `需要向世界报告时用 ${STAGE_ACTION_TOOL_NAMES.notify_world}，写清发生了什么与需要裁决什么；只更新 environment 不会让世界知道。本舞台设定明确要求报告世界的事实，必须使用 ${STAGE_ACTION_TOOL_NAMES.notify_world}。`,
+          `需要向世界报告时用 ${STAGE_ACTION_TOOL_NAMES.notify_world}，写清发生了什么与需要裁决什么；只更新 environment 不会让世界知道。本舞台设定明确要求报告世界的事实，必须使用 ${STAGE_ACTION_TOOL_NAMES.notify_world}。一轮只落一份报告：多件事实合写在同一条，同一轮多次提交以后一次为准。`,
         ]
       : []),
     `读完就调用 ${finishTurn} 收尾；写动作与收尾可以放在同一次回复里，没有改动就直接收尾。`,
-    `本轮会写库的动作最多：environment 一次、通道一条、world 通知 ${MAX_STAGE_NOTIFICATIONS_PER_TURN} 条；锚点可调整多个，总数有上限；状态效果不受条数限制，按本舞台设定施予。`,
+    `本轮会写库的动作：environment 一次、通道一条、world 报告一份；锚点可调整多个，总数有上限；状态效果不受条数限制，按本舞台设定施予。`,
   ];
 
   return `# 当前舞台

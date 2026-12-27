@@ -105,6 +105,22 @@ class SubmitThenNotifyService implements ChatCompletionService {
   }
 }
 
+class NotifyTwiceService implements ChatCompletionService {
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    const toolCalls = [
+      notifyWorld("第一条：门廊的火灭了。"),
+      notifyWorld("第二条：门廊的火灭了，门闩也断了。"),
+      submitStagePlan(),
+    ];
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "", toolCalls },
+      finishReason: "tool_calls",
+      toolCalls,
+    });
+  }
+}
+
 class CapturingWaitService implements ChatCompletionService {
   inputMessage = "";
 
@@ -474,6 +490,36 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
       { kind: "notify_world", notification: "守烬人在门廊里找到了通往中殿的线索。" },
     ]);
     expect(result.state.game.version).toBe(1);
+  });
+
+  it("keeps only the last notify_world call in a turn", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "通知覆盖测试局",
+      world: TEST_WORLD,
+    });
+    const result = await runStageTurn(
+      handle.db,
+      created.game.slug,
+      "灰烬门廊",
+      new NotifyTwiceService(),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.plan?.actions).toEqual([
+      { kind: "notify_world", notification: "第二条：门廊的火灭了，门闩也断了。" },
+    ]);
+    const memories = await getGameMemories(handle.db, created.game.id);
+    const world = memories.find((memory) => memory.ownerType === "world");
+    const notifications =
+      world?.messages.filter(
+        (message) =>
+          (message.metadata as { kind?: string } | undefined)?.kind ===
+          MEMORY_KINDS.worldNotification,
+      ) ?? [];
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]?.content).toContain("门闩也断了");
+    expect(notifications[0]?.content).not.toContain("第一条");
   });
 
   it("推理没落地时，驳回文案说清「什么都没落账」与下一步", async () => {

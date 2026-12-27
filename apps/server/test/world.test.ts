@@ -11,7 +11,6 @@ import {
   getGameMemories,
   getGameState,
   listGameMessages,
-  MAX_STAGE_NOTIFICATIONS_PER_TURN,
   MAX_WORLD_NOTIFICATIONS_PER_TURN,
   runStageTurn,
   runWorldTurn,
@@ -90,8 +89,8 @@ describe("turn round budgets", () => {
   it("按任务提示正常规划时，探查、全部通知与提交能装进一轮", () => {
     // world：look_stage + 全部通知 + finish_world_turn
     expect(DEFAULT_WORLD_MAX_ROUNDS).toBeGreaterThanOrEqual(MAX_WORLD_NOTIFICATIONS_PER_TURN + 2);
-    // stage：submit_environment + 锚点 + open_passage + 两条通知 + finish_stage_turn
-    expect(DEFAULT_STAGE_MAX_ROUNDS).toBeGreaterThanOrEqual(MAX_STAGE_NOTIFICATIONS_PER_TURN + 5);
+    // stage：通知、环境、锚点、通道、收尾各一轮 + 一次纠偏
+    expect(DEFAULT_STAGE_MAX_ROUNDS).toBe(6);
   });
 });
 
