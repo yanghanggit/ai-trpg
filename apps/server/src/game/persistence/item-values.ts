@@ -6,7 +6,8 @@ import type { AffixTriggers, CarriedActionKind, ItemKind } from "../kernel/types
 export type ItemValueInput = {
   key?: string | null;
   name: string;
-  description: string;
+  look: string;
+  description?: string | null;
   kind: ItemKind;
   source?: string | null;
   count?: number;
@@ -25,7 +26,8 @@ export function itemColumnValues(item: ItemValueInput) {
   return {
     key: item.key ?? null,
     name: item.name,
-    description: item.description,
+    look: item.look,
+    description: item.description ?? null,
     kind: item.kind,
     source: item.kind === "material" ? (item.source ?? null) : null,
     count: item.count ?? 1,

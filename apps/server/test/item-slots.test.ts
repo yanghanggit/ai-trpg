@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { equippedSlotOf, equipSlot, slotForItemKind } from "../src/game/item-state/slots";
 import type { EquipmentSlots } from "../src/game/kernel/types";
 
-const blade = { seq: 1, name: "裂齿短刃", description: "", kind: "weapon" as const };
+const blade = { seq: 1, name: "裂齿短刃", look: "崩了口的短刃。", kind: "weapon" as const };
 
 describe("item-state：穿戴索引", () => {
   it("槽由大类推出：三个可穿戴大类各自对应同名的槽，其余没有槽", () => {

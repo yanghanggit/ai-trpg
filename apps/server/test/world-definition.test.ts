@@ -26,7 +26,7 @@ describe("world content validation", () => {
                         {
                           key: "brass-key",
                           name: "铜钥匙",
-                          description: "一把黄铜钥匙，齿口磨圆了。",
+                          look: "一把黄铜钥匙，齿口磨圆了。",
                           kind: "valuable" as const,
                         },
                       ],
@@ -57,7 +57,7 @@ describe("world content validation", () => {
                     {
                       key: "brass-key",
                       name: "铜钥匙",
-                      description: "一把黄铜钥匙，齿口磨圆了。",
+                      look: "一把黄铜钥匙，齿口磨圆了。",
                       kind: "valuable" as const,
                     },
                   ],
@@ -119,7 +119,7 @@ describe("world content validation", () => {
                   {
                     key: bad,
                     name: "坏键道具",
-                    description: "用来验证 key 形状。",
+                    look: "用来验证 key 形状。",
                     kind: "valuable" as const,
                     count: 1,
                   },
@@ -810,7 +810,7 @@ describe("world content validation", () => {
                 {
                   key: "second-blade",
                   name: "另一把短刃",
-                  description: "另一把测试短刃。",
+                  look: "另一把测试短刃。",
                   kind: "weapon" as const,
                   count: 1,
                   actions: ["strike" as const],
@@ -845,7 +845,7 @@ describe("world content validation", () => {
                 {
                   key: "second-key-blade",
                   name: "第二把钥匙刃",
-                  description: "另一把测试短刃。",
+                  look: "另一把测试短刃。",
                   kind: "weapon" as const,
                   count: 1,
                   actions: ["strike" as const],
@@ -885,7 +885,7 @@ describe("world content validation", () => {
                 {
                   key: "shadow-name",
                   name: "守烬人",
-                  description: "用角色名命名的道具。",
+                  look: "用角色名命名的道具。",
                   kind: "valuable" as const,
                   count: 1,
                 },
@@ -945,7 +945,7 @@ describe("world content validation", () => {
                 {
                   key: "ember-keeper",
                   name: "撞键道具",
-                  description: "与角色共用 key。",
+                  look: "与角色共用 key。",
                   kind: "valuable" as const,
                   count: 1,
                 },
@@ -1010,7 +1010,7 @@ describe("world content validation", () => {
             {
               key: `count-test-${kind}`,
               name: `计数测试${kind}`,
-              description: "测试用道具。",
+              look: "测试用道具。",
               kind,
               count,
             },
@@ -1129,6 +1129,42 @@ describe("world content validation", () => {
         ),
       };
       expect(() => parseWorldContent(world)).toThrow(error);
+    }
+  });
+
+  it("accepts item look and optional description with the anchor text shape", () => {
+    const item = TEST_WORLD.actors[0]?.inventory[0];
+    if (!item) {
+      throw new Error("测试世界缺少道具");
+    }
+    const withItem = (candidate: Record<string, unknown>) => ({
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor, index) =>
+        index === 0 ? { ...actor, inventory: [candidate, ...actor.inventory.slice(1)] } : actor,
+      ),
+    });
+    const parsed = parseWorldContent(
+      withItem({ ...item, look: "  刃口崩了三处。  ", description: "  握柄缠着发黑的布条。  " }),
+    );
+    expect(parsed.actors[0]?.inventory[0]).toMatchObject({
+      look: "刃口崩了三处。",
+      description: "握柄缠着发黑的布条。",
+    });
+    const withoutDescription = parseWorldContent(withItem({ ...item, look: "刃口崩了三处。" }));
+    expect(withoutDescription.actors[0]?.inventory[0]?.description).toBeUndefined();
+    const { look: _look, ...withoutLook } = item;
+    const cases = [
+      { item: withoutLook, error: /look/ },
+      { item: { ...item, look: "   " }, error: /道具 look 不能为空/ },
+      { item: { ...item, look: "刃口崩了三处。\n还有锈。" }, error: /道具 look 不能换行/ },
+      { item: { ...item, description: "  " }, error: /道具 description 不能为空/ },
+      {
+        item: { ...item, description: "握柄缠着布条。\n布条发黑。" },
+        error: /道具 description 不能换行/,
+      },
+    ];
+    for (const { item: candidate, error } of cases) {
+      expect(() => parseWorldContent(withItem(candidate))).toThrow(error);
     }
   });
 
@@ -1262,7 +1298,7 @@ describe("world content validation", () => {
                 {
                   key: "ash-scrap",
                   name: "灰烬碎片",
-                  description: "一撮混着石粉的冷灰。",
+                  look: "一撮混着石粉的冷灰。",
                   kind: "material" as const,
                   source: "守烬人",
                 },
@@ -1313,7 +1349,7 @@ describe("world content validation", () => {
     const charm = {
       key: "test-charm",
       name: "测试护符",
-      description: "一枚测试用的护符。",
+      look: "一枚测试用的护符。",
       kind: "accessory" as const,
     };
     const withCharm = (item: Record<string, unknown>) => ({

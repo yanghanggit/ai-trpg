@@ -29,6 +29,20 @@ describe("道具详情", () => {
     expect(screen.queryByRole("button", { name: "卸下" })).not.toBeInTheDocument();
   });
 
+  it("详情同时展示外观与可选的描述", () => {
+    renderDialog(itemOf("旧斗篷"));
+    const dialog = screen.getByRole("dialog", { name: "旧斗篷" });
+    expect(dialog).toHaveTextContent("外观");
+    expect(dialog).toHaveTextContent("粗呢斗篷");
+    expect(dialog).not.toHaveTextContent("描述");
+    cleanup();
+
+    renderDialog({ ...itemOf("旧斗篷"), description: "兜帽里缝着一道暗线。" });
+    const withDescription = screen.getByRole("dialog", { name: "旧斗篷" });
+    expect(withDescription).toHaveTextContent("描述");
+    expect(withDescription).toHaveTextContent("兜帽里缝着一道暗线。");
+  });
+
   it("身上那件的「卸下」：一次点击交出去，挡住时灰着并说同一句理由", () => {
     const onPick = vi.fn();
     renderDialog(itemOf("旧斗篷"), { unequip: { blockedReason: null, onPick } });

@@ -77,7 +77,7 @@ export type ViewerSlot = {
  */
 export type ViewerRead = { label: string; value: number };
 
-/** 一件道具的世界面：实例序号、名字、大类（公共标签）、描述与读数。 */
+/** 一件道具的世界面：实例序号、名字、大类（公共标签）、外观、可选描述与读数。 */
 export type ViewerItem = {
   /** 可提交的道具序号，客户端操作道具时用它。 */
   itemSeq: number;
@@ -86,7 +86,10 @@ export type ViewerItem = {
   kind: string;
   /** 大类的展示名；客户端不自己翻译枚举。 */
   kindLabel: string;
-  description: string;
+  /** 一眼可见的样子。 */
+  look: string;
+  /** 可选的表面之外信息；不复述 look。 */
+  description?: string;
   /** 有数的项才在；一把没有数值的钥匙就是空数组。 */
   reads: ViewerRead[];
   /**

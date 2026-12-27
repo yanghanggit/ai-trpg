@@ -21,6 +21,7 @@ const ROW = {
   id: "item-1",
   seq: 1,
   name: "测试道具",
+  look: "测试外观",
   description: "测试描述",
   count: 1,
 };
@@ -90,6 +91,7 @@ describe("item state", () => {
     expect(item).toMatchObject({
       id: "item-1",
       name: "测试道具",
+      look: "测试外观",
       description: "测试描述",
       kind: "weapon",
       count: 1,

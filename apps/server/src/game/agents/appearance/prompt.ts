@@ -77,7 +77,7 @@ export function wornForAppearance(actor: ActorState): AppearanceWornItem[] {
       itemId: item.id,
       name: item.name,
       kind: item.kind,
-      description: item.description,
+      look: item.look,
     }));
 }
 
@@ -87,8 +87,8 @@ export function renderWorn(worn: readonly AppearanceWornItem[]): string {
   }
   return worn
     .map(
-      ({ slot, name, kind, description }) =>
-        `- ${EQUIPMENT_SLOT_LABELS[slot]}：${name}（${ITEM_KIND_LABELS[kind]}）：${description}`,
+      ({ slot, name, kind, look }) =>
+        `- ${EQUIPMENT_SLOT_LABELS[slot]}：${name}（${ITEM_KIND_LABELS[kind]}）：${look}`,
     )
     .join("\n");
 }

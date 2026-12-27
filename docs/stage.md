@@ -47,6 +47,6 @@ world 通知是 stage 报告，不是世界事实或系统指令：进 world mem
 
 stage 回合由调用方显式推动，不跟随 actor 行动自动运行，也不调用 actor loop。游戏编排只在落账结果声明需要舞台表达时补 stage（位移指向到达地，其余指向动手时所在处），判定来自结果而非动作名；渲染失败、文本未变、通知关闭（维护重推、尸体外观）与舞台自身施予引起的外观更新不触发。
 
-跳过不丢事件：事件仍进 stage memory，下次舞台回合可补反应，只是 environment 晚一拍；没有 stage 回合就不写舞台账、不推进那一拍时钟。活人计数齐平后仍推一次 world 占位回合收轮，不跑模型。生命周期只由运维关闭（`active` → `closed`），局主与 world 都不能结束，关闭对局主静默。
+跳过不丢事件：事件仍进 stage memory，下次舞台回合可补反应，只是 environment 晚一拍；没有 stage 回合就不落舞台回合账、不推进那一拍时钟。活人计数齐平后仍推一次 world 占位回合收轮，不跑模型。生命周期只由运维关闭（`active` → `closed`），局主与 world 都不能结束，关闭对局主静默。
 
 → 参见：[Actor 行动与记忆](actor-actions-memory.md)、[Agent 探针](probe.md)、[开发期 Agent 工作流](debug-workflow.md)

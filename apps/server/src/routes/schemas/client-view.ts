@@ -36,7 +36,8 @@ export const viewerItemSchema = z.object({
   name: z.string(),
   kind: z.string(),
   kindLabel: z.string(),
-  description: z.string(),
+  look: z.string(),
+  description: z.string().optional(),
   // 有数的项才在；展示名由服务端给，客户端不按大类自己列字段。
   reads: z.array(viewerReadSchema),
   // 穿戴读数：能穿就给槽位，穿着就给穿的槽。两者都没有就是穿不上。

@@ -56,8 +56,8 @@ export const BROKEN_BRIDGE_INN: Script = {
             {
               key: "sealed-jar",
               name: "封口的陶罐",
-              description:
-                "柜台下摸出来的一只粗陶罐，罐口用蜡和布封死；摇一摇，里面有细碎的沙响，听着不像盐。",
+              look: "一只粗陶罐，罐口用蜡和布封死，罐身沉甸甸的。",
+              description: "从柜台底下摸出来的；摇一摇，里面有细碎的沙响，听着不像盐。",
               kind: "valuable" as const,
               count: 1,
             },
@@ -303,7 +303,7 @@ export const BROKEN_BRIDGE_INN: Script = {
         {
           key: "old-cloak",
           name: "旧斗篷",
-          description: "粗呢斗篷，下摆盖到膝盖，肩缝磨得发白；兜帽的边缘已经卷起。",
+          look: "粗呢斗篷，下摆盖到膝盖，肩缝磨得发白；兜帽的边缘已经卷起。",
           kind: "armor" as const,
           count: 1,
           stats: { block: 1 },
@@ -311,7 +311,8 @@ export const BROKEN_BRIDGE_INN: Script = {
         {
           key: "wool-cloak",
           name: "羊毛斗篷",
-          description: "从行李底层翻出来的一件羊毛斗篷，领口缝着补丁，还带着旧行李的霉味。",
+          look: "一件羊毛斗篷，领口缝着补丁，还带着旧行李的霉味。",
+          description: "从行李底层翻出来的。",
           kind: "armor" as const,
           count: 1,
           stats: { block: 2 },
@@ -319,7 +320,7 @@ export const BROKEN_BRIDGE_INN: Script = {
         {
           key: "grey-wool-scarf",
           name: "灰羊毛围巾",
-          description: "一条洗得发白的灰羊毛围巾，末端磨出了毛边，绕在领口时露出一截。",
+          look: "一条洗得发白的灰羊毛围巾，末端磨出了毛边，绕在领口时露出一截。",
           kind: "accessory" as const,
           count: 1,
           participatesInAppearance: true,
@@ -327,8 +328,7 @@ export const BROKEN_BRIDGE_INN: Script = {
         {
           key: "hidden-bone-charm",
           name: "贴身的骨符",
-          description:
-            "一截巴掌长的旧骨片，用皮绳系在腰上、贴着皮肉；上面刻着几道看不出意思的浅痕。",
+          look: "一截巴掌长的旧骨片，用皮绳系在腰上、贴着皮肉；上面刻着几道看不出意思的浅痕。",
           kind: "accessory" as const,
           count: 1,
           participatesInAppearance: false,
@@ -336,8 +336,8 @@ export const BROKEN_BRIDGE_INN: Script = {
         {
           key: "travel-knife",
           name: "短刀",
-          description:
-            "一柄裹在油布里的短刀，刀身窄，刃口有几处细小的豁口；刀柄缠着防滑的布条，抽出来时只有一声轻响。",
+          look: "一柄裹在油布里的短刀，刀身窄，刃口有几处细小的豁口；刀柄缠着防滑的布条。",
+          description: "抽出来时只有一声轻响。",
           kind: "weapon" as const,
           count: 1,
           stats: { damage: 2 },

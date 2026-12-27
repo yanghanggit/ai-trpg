@@ -122,7 +122,8 @@ async function evaluateAffix(
         // 面板给源属性；终值不在角色身上，攻击力由静态结算现算。
         actorStats: actorReadout.sources,
         itemName: item.name,
-        itemDescription: item.description,
+        itemLook: item.look,
+        ...(item.description === undefined ? {} : { itemDescription: item.description }),
         itemStats: item.stats,
         trigger: request.trigger,
         affixes,

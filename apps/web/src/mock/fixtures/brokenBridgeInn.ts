@@ -38,7 +38,7 @@ const items: Item[] = [
     kind: "armor",
     kindLabel: "护甲",
     reads: [{ label: "格挡", value: 1 }],
-    description: "粗呢斗篷，下摆盖到膝盖，肩缝磨得发白；兜帽的边缘已经卷起。",
+    look: "粗呢斗篷，下摆盖到膝盖，肩缝磨得发白；兜帽的边缘已经卷起。",
     wearableSlot: { key: "armor", label: "护甲" },
     wornSlot: { key: "armor", label: "护甲" },
   },
@@ -48,7 +48,7 @@ const items: Item[] = [
     kind: "armor",
     kindLabel: "护甲",
     reads: [{ label: "格挡", value: 2 }],
-    description: "从行李底层翻出来的一件羊毛斗篷，领口缝着补丁，还带着旧行李的霉味。",
+    look: "从行李底层翻出来的一件羊毛斗篷，领口缝着补丁，还带着旧行李的霉味。",
     wearableSlot: { key: "armor", label: "护甲" },
   },
   {
@@ -57,7 +57,7 @@ const items: Item[] = [
     kind: "accessory",
     kindLabel: "饰品",
     reads: [],
-    description: "一条洗得发白的灰羊毛围巾，末端磨出了毛边，绕在领口时露出一截。",
+    look: "一条洗得发白的灰羊毛围巾，末端磨出了毛边，绕在领口时露出一截。",
     wearableSlot: { key: "accessory", label: "饰品" },
     wornSlot: { key: "accessory", label: "饰品" },
   },
@@ -67,7 +67,7 @@ const items: Item[] = [
     kind: "accessory",
     kindLabel: "饰品",
     reads: [],
-    description: "一截巴掌长的旧骨片，用皮绳系在腰上、贴着皮肉；上面刻着几道看不出意思的浅痕。",
+    look: "一截巴掌长的旧骨片，用皮绳系在腰上、贴着皮肉；上面刻着几道看不出意思的浅痕。",
     wearableSlot: { key: "accessory", label: "饰品" },
   },
   {
@@ -76,8 +76,7 @@ const items: Item[] = [
     kind: "weapon",
     kindLabel: "武器",
     reads: [{ label: "伤害", value: 2 }],
-    description:
-      "一柄裹在油布里的短刀，刀身窄，刃口有几处细小的豁口；刀柄缠着防滑的布条，抽出来时只有一声轻响。",
+    look: "一柄裹在油布里的短刀，刀身窄，刃口有几处细小的豁口；刀柄缠着防滑的布条，抽出来时只有一声轻响。",
     wearableSlot: { key: "weapon", label: "武器" },
   },
 ];
@@ -97,7 +96,7 @@ const packedItems: Item[] = [
     kind: "material",
     kindLabel: "材料",
     reads: [],
-    description: "一捆被雨泡硬的粗麻绳，绳头散着，像是从哪张网上割下来的。",
+    look: "一捆被雨泡硬的粗麻绳，绳头散着，像是从哪张网上割下来的。",
   },
   {
     itemSeq: 7,
@@ -105,7 +104,7 @@ const packedItems: Item[] = [
     kind: "consumable",
     kindLabel: "消耗品",
     reads: [],
-    description: "竹管里塞着引火的棉絮，晃一晃还能听见细碎的响。",
+    look: "竹管里塞着引火的棉絮，晃一晃还能听见细碎的响。",
   },
   {
     itemSeq: 8,
@@ -113,7 +112,7 @@ const packedItems: Item[] = [
     kind: "consumable",
     kindLabel: "消耗品",
     reads: [],
-    description: "用油纸包着的硬饼，边角已经发霉，掰开时掉渣。",
+    look: "用油纸包着的硬饼，边角已经发霉，掰开时掉渣。",
   },
   {
     itemSeq: 9,
@@ -121,7 +120,7 @@ const packedItems: Item[] = [
     kind: "valuable",
     kindLabel: "贵重品",
     reads: [],
-    description: "一张对折过很多次的皮纸，桥与河道的位置被手指磨得发白。",
+    look: "一张对折过很多次的皮纸，桥与河道的位置被手指磨得发白。",
   },
   {
     itemSeq: 10,
@@ -129,7 +128,7 @@ const packedItems: Item[] = [
     kind: "material",
     kindLabel: "材料",
     reads: [],
-    description: "从旧衣上拆下来的铜扣，背面刻着一个看不清的姓。",
+    look: "从旧衣上拆下来的铜扣，背面刻着一个看不清的姓。",
   },
   {
     itemSeq: 11,
@@ -137,7 +136,7 @@ const packedItems: Item[] = [
     kind: "consumable",
     kindLabel: "消耗品",
     reads: [],
-    description: "瓶口塞着布团，油只剩一半，晃起来有股呛人的烟味。",
+    look: "瓶口塞着布团，油只剩一半，晃起来有股呛人的烟味。",
   },
   {
     itemSeq: 12,
@@ -145,7 +144,7 @@ const packedItems: Item[] = [
     kind: "weapon",
     kindLabel: "武器",
     reads: [{ label: "伤害", value: 2 }],
-    description: "一柄短折刀，刀刃上有几处卷口，刀柄缠着发黑的麻线。",
+    look: "一柄短折刀，刀刃上有几处卷口，刀柄缠着发黑的麻线。",
     wearableSlot: { key: "weapon", label: "武器" },
   },
   {
@@ -154,7 +153,7 @@ const packedItems: Item[] = [
     kind: "consumable",
     kindLabel: "消耗品",
     reads: [],
-    description: "纸包上写着几味药名，纸角被潮气浸成了深色。",
+    look: "纸包上写着几味药名，纸角被潮气浸成了深色。",
   },
   {
     itemSeq: 14,
@@ -162,7 +161,7 @@ const packedItems: Item[] = [
     kind: "valuable",
     kindLabel: "贵重品",
     reads: [],
-    description: "一枚被摸得发亮的旧铜板，边缘薄得能割手。",
+    look: "一枚被摸得发亮的旧铜板，边缘薄得能割手。",
   },
   {
     itemSeq: 15,
@@ -170,7 +169,7 @@ const packedItems: Item[] = [
     kind: "accessory",
     kindLabel: "饰品",
     reads: [],
-    description: "缺了两根齿的木梳，梳背刻着半朵花。",
+    look: "缺了两根齿的木梳，梳背刻着半朵花。",
     wearableSlot: { key: "accessory", label: "饰品" },
   },
   {
@@ -179,7 +178,7 @@ const packedItems: Item[] = [
     kind: "material",
     kindLabel: "材料",
     reads: [],
-    description: "黄纸上的朱砂写到一半断了笔，符文歪向一边。",
+    look: "黄纸上的朱砂写到一半断了笔，符文歪向一边。",
   },
   {
     itemSeq: 17,
@@ -187,7 +186,7 @@ const packedItems: Item[] = [
     kind: "material",
     kindLabel: "材料",
     reads: [],
-    description: "一片带着釉光的陶片，断口很新，像是刚摔的。",
+    look: "一片带着釉光的陶片，断口很新，像是刚摔的。",
   },
 ];
 
@@ -266,7 +265,7 @@ const wennaOnStage = {
         kind: "weapon",
         kindLabel: "武器",
         reads: [{ label: "伤害", value: 3 }],
-        description: "刀身窄得能塞进骨缝，刀背磨得发亮；柄上缠的布条被手汗浸成了深褐色。",
+        look: "刀身窄得能塞进骨缝，刀背磨得发亮；柄上缠的布条被手汗浸成了深褐色。",
         wearableSlot: { key: "weapon", label: "武器" },
         wornSlot: { key: "weapon", label: "武器" },
       },
@@ -276,7 +275,7 @@ const wennaOnStage = {
         kind: "armor",
         kindLabel: "护甲",
         reads: [{ label: "格挡", value: 2 }],
-        description: "厚油布缝的围裙，前襟结着一层洗不掉的旧血印，边角被灶火燎得发硬。",
+        look: "厚油布缝的围裙，前襟结着一层洗不掉的旧血印，边角被灶火燎得发硬。",
         wearableSlot: { key: "armor", label: "护甲" },
         wornSlot: { key: "armor", label: "护甲" },
       },
@@ -316,7 +315,7 @@ const gottOnStage = {
         kind: "armor",
         kindLabel: "护甲",
         reads: [{ label: "格挡", value: 1 }],
-        description: "肩膀补过一块颜色对不上的布，袖口磨出了毛边；下摆长到膝盖，走路时扫着地。",
+        look: "肩膀补过一块颜色对不上的布，袖口磨出了毛边；下摆长到膝盖，走路时扫着地。",
         wearableSlot: { key: "armor", label: "护甲" },
         wornSlot: { key: "armor", label: "护甲" },
       },
@@ -326,8 +325,7 @@ const gottOnStage = {
         kind: "accessory",
         kindLabel: "饰品",
         reads: [],
-        description:
-          "一杆巴掌长的黄铜小秤，秤盘缺了一角，秤星被手摸得发亮；盐贩子的招牌也是他的家伙。",
+        look: "一杆巴掌长的黄铜小秤，秤盘缺了一角，秤星被手摸得发亮；盐贩子的招牌也是他的家伙。",
         wearableSlot: { key: "accessory", label: "饰品" },
         wornSlot: { key: "accessory", label: "饰品" },
       },
@@ -398,7 +396,7 @@ const hearthRoom = {
           kind: "valuable",
           kindLabel: "贵重品",
           reads: [],
-          description: "炉膛边立着的一把铁火钳，钳口被烧得发蓝，柄上缠着防烫的麻布。",
+          look: "炉膛边立着的一把铁火钳，钳口被烧得发蓝，柄上缠着防烫的麻布。",
         },
         {
           itemSeq: 23,
@@ -406,7 +404,7 @@ const hearthRoom = {
           kind: "material",
           kindLabel: "材料",
           reads: [{ label: "数量", value: 3 }],
-          description: "炉膛边靠着的一小捆柴，外层被雨水洇透了，只有靠近火的一头还是干的。",
+          look: "炉膛边靠着的一小捆柴，外层被雨水洇透了，只有靠近火的一头还是干的。",
         },
       ],
       passages: [],
@@ -423,8 +421,7 @@ const hearthRoom = {
           kind: "valuable",
           kindLabel: "贵重品",
           reads: [],
-          description:
-            "柜台下摸出来的一只粗陶罐，罐口用蜡和布封死；摇一摇，里面有细碎的沙响，听着不像盐。",
+          look: "柜台下摸出来的一只粗陶罐，罐口用蜡和布封死；摇一摇，里面有细碎的沙响，听着不像盐。",
         },
       ],
       passages: [],

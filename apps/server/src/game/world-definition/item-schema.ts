@@ -9,6 +9,7 @@ import {
   SLOT_ACTION_KINDS,
 } from "../actions";
 import { triggerTargetsActor } from "../kernel/affixes";
+import { entityTextError } from "../kernel/entity-text";
 import {
   type ActionKind,
   AFFIX_CONDITIONS,
@@ -39,6 +40,18 @@ const ITEM_KINDS = [
 ] satisfies readonly ItemKind[];
 
 const itemKindSchema = z.enum(ITEM_KINDS);
+
+function itemTextSchema(what: string) {
+  return z
+    .string()
+    .trim()
+    .superRefine((value, ctx) => {
+      const error = entityTextError(value, what);
+      if (error !== undefined) {
+        ctx.addIssue({ code: "custom", message: error });
+      }
+    });
+}
 
 /** 道具只能声明携带者动作：`use` 与 `fit` 各有别的出处，写进 `actions` 会被拒绝。 */
 const affixActionKindSchema = z.enum(CARRIED_ACTION_KINDS satisfies readonly ActionKind[]);
@@ -129,7 +142,8 @@ export const itemSchema = z
   .object({
     key: definitionKeySchema("道具 key"),
     name: z.string().min(1),
-    description: z.string().min(1),
+    look: itemTextSchema("道具 look"),
+    description: itemTextSchema("道具 description").optional(),
     kind: itemKindSchema,
     count: z.number().int().positive().optional(),
     stats: statsSchema.optional(),

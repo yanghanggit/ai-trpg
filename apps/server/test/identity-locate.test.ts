@@ -98,7 +98,7 @@ const IDENTITY_WORLD: World = {
                 {
                   key: "gate-lamp",
                   name: "门边旧灯",
-                  description: "放在壁龛里的一盏旧灯。",
+                  look: "放在壁龛里的一盏旧灯。",
                   kind: "valuable" as const,
                   count: 1,
                 },

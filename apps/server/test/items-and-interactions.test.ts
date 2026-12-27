@@ -280,7 +280,7 @@ const ITEM_WORLD = {
               {
                 key: "test-torch",
                 name: "测试火把",
-                description: "测试用的舞台武器。",
+                look: "测试用的舞台武器。",
                 kind: "weapon" as const,
                 count: 1,
                 stats: { damage: 7, block: 1 },
@@ -317,7 +317,7 @@ if (!TEST_BLADE) {
 const SECOND_BLADE = {
   key: "cracked-blade-copy",
   name: "裂齿副刃",
-  description: "刃口崩了三处，握柄缠着发黑的布条。",
+  look: "刃口崩了三处，握柄缠着发黑的布条。",
   kind: "weapon" as const,
   count: 1,
   stats: { damage: 3, block: 0 },
@@ -363,14 +363,14 @@ const STACK_WORLD = {
           {
             key: "dried-herb",
             name: "干药草",
-            description: "晒干的药草。",
+            look: "晒干的药草。",
             kind: "consumable" as const,
             count: 1,
           },
           {
             key: "spare-key",
             name: "备用钥匙",
-            description: "一把没有齿纹的钥匙。",
+            look: "一把没有齿纹的钥匙。",
             kind: "valuable" as const,
             count: 1,
           },
@@ -385,7 +385,7 @@ const STACK_WORLD = {
           {
             key: "dried-herb-copy",
             name: "修士的干药草",
-            description: "修士原有的干药草。",
+            look: "修士原有的干药草。",
             kind: "consumable" as const,
             count: 2,
           },
@@ -407,14 +407,14 @@ const STACK_WORLD = {
                     {
                       key: "dried-herb-stage",
                       name: "舞台干药草",
-                      description: "舞台上的一束干药草。",
+                      look: "舞台上的一束干药草。",
                       kind: "consumable" as const,
                       count: 2,
                     },
                     {
                       key: "spare-key-stage",
                       name: "舞台备用钥匙",
-                      description: "另一把备用钥匙。",
+                      look: "另一把备用钥匙。",
                       kind: "valuable" as const,
                       count: 1,
                     },
@@ -544,7 +544,7 @@ const SEALED_WORLD: World = {
         {
           key: "sealed-key",
           name: SEALED_KEY_NAME,
-          description: "测试用闸门钥匙。",
+          look: "测试用闸门钥匙。",
           kind: "accessory" as const,
           participatesInAppearance: false,
           affixes: {
@@ -792,28 +792,28 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
                 {
                   key: "ash-token",
                   name: "灰烬符牌",
-                  description: "一块被烟熏黑的铜牌。",
+                  look: "一块被烟熏黑的铜牌。",
                   kind: "valuable" as const,
                   count: 1,
                 },
                 {
                   key: "field-ration",
                   name: "半块干粮",
-                  description: "硬得能砸开瓶口。",
+                  look: "硬得能砸开瓶口。",
                   kind: "consumable" as const,
                   count: 1,
                 },
                 {
                   key: "ash-bone",
                   name: "灰烬骨片",
-                  description: "碎得只剩边角。",
+                  look: "碎得只剩边角。",
                   kind: "material" as const,
                   count: 1,
                 },
                 {
                   key: "spare-cloak",
                   name: "备用斗篷",
-                  description: "另一件旧斗篷。",
+                  look: "另一件旧斗篷。",
                   kind: "armor" as const,
                   count: 1,
                   stats: { block: 1 },
@@ -957,7 +957,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
                 {
                   key: "field-ration",
                   name: "半块干粮",
-                  description: "硬得能砸开瓶口。",
+                  look: "硬得能砸开瓶口。",
                   kind: "consumable" as const,
                   count: 1,
                 },
@@ -2014,7 +2014,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     }
     await handle.db
       .update(actorItems)
-      .set({ key: "dried-herb", name: "干药草", description: "修士原有定义。", source: "旧主" })
+      .set({ key: "dried-herb", name: "干药草", look: "修士原有定义。", source: "旧主" })
       .where(and(eq(actorItems.actorId, monk.id), eq(actorItems.key, "dried-herb-copy")));
 
     const given = await playerTurn(handle.db, created.game.slug, "守烬人", {
@@ -2029,7 +2029,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(herbs).toHaveLength(1);
     expect(herbs[0]).toMatchObject({
       name: "干药草",
-      description: "修士原有定义。",
+      look: "修士原有定义。",
       source: "旧主",
       count: 3,
     });
@@ -2099,7 +2099,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const keeper = afterGate?.actors.find((actor) => actor.name === "守烬人");
     const herbs = keeper?.items.filter((item) => item.key === "dried-herb") ?? [];
     expect(herbs).toHaveLength(1);
-    expect(herbs[0]).toMatchObject({ name: "干药草", description: "晒干的药草。", count: 3 });
+    expect(herbs[0]).toMatchObject({ name: "干药草", look: "晒干的药草。", count: 3 });
     expect(
       afterGate?.anchors
         .flatMap((anchor) => anchor.items)

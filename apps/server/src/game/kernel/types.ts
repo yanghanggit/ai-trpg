@@ -54,7 +54,7 @@ export type AppearanceWornItem = {
   itemId: string;
   name: string;
   kind: ItemKind;
-  description: string;
+  look: string;
 };
 
 /** 参与外观的状态效果：只取看得见的那一句；时长不进公式。 */
@@ -577,7 +577,10 @@ export type ItemFrozenFields = Readonly<{
   /** 世界内稳定 key；旧数据缺失时由 toItemState 回退到 name。 */
   key: string;
   name: string;
-  description: string;
+  /** 一眼可见的样子；单行，与锚点 look 同形。 */
+  look: string;
+  /** 可选的表面之外特殊信息；不复述 look。 */
+  description?: string;
   kind: ItemKind;
   /** 按触发舞台声明的词缀；`strike` / `cleave` / `use` 各自独立。 */
   affixes: AffixTriggers;

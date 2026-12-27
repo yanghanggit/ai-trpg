@@ -58,7 +58,8 @@ export function viewerItemOf(item: ItemState): ViewerItem {
     name: item.name,
     kind: item.kind,
     kindLabel: ITEM_KIND_LABELS[item.kind],
-    description: item.description,
+    look: item.look,
+    ...(item.description === undefined ? {} : { description: item.description }),
     reads: itemReadsOf(item),
   };
 }

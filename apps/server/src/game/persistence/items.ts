@@ -287,7 +287,8 @@ export async function restoreDropBagToActor(executor: Executor, actorId: string)
 export type ItemDraft = {
   key: string;
   name: string;
-  description: string;
+  look: string;
+  description?: string;
   kind: ItemKind;
   count: number;
 };
@@ -418,7 +419,8 @@ export async function writeDropBagItems(
       ...itemColumnValues({
         key,
         name: draft.name,
-        description: draft.description,
+        look: draft.look,
+        ...(draft.description === undefined ? {} : { description: draft.description }),
         kind: draft.kind,
         source,
         count: draft.count,

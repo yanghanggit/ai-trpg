@@ -235,7 +235,10 @@ export type ItemDefinition = {
   /** 世界内稳定 key；行为与内容判定用它，不用展示名。 */
   key: string;
   name: string;
-  description: string;
+  /** 一眼可见的样子；单行，与锚点 look 同形。 */
+  look: string;
+  /** 可选的表面之外特殊信息；不复述 look。 */
+  description?: string;
   kind: ItemKind;
   count?: number;
   /** 属性；可省略，未写出的字段按 0 归一。 */

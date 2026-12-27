@@ -6,7 +6,7 @@
  */
 
 import { itemChoiceOf } from "../item-state/choice";
-import { itemSourceNote } from "../item-state/describe";
+import { describeItemText, itemSourceNote } from "../item-state/describe";
 import {
   ITEM_KIND_LABELS,
   type ItemChoice,
@@ -44,7 +44,7 @@ export function describeStageAnchors(
       }
       for (const item of anchor.items) {
         lines.push(
-          `  - ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}${itemSourceNote(item)}）：${item.description}`,
+          `  - ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}${itemSourceNote(item)}）：${describeItemText(item)}`,
         );
       }
       return lines;

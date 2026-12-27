@@ -17,6 +17,7 @@ import type {
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import { type StatusEffectInput, toStatusEffect } from "../src/game/kernel/status-effects";
+import type { ActorState } from "../src/game/kernel/types";
 import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { setActorConcealed, setActorStatusEffects } from "../src/game/persistence/actors";
@@ -43,6 +44,42 @@ describe("appearance input", () => {
     expect(() => parseAppearance({ appearance: "煤渣倒在门口。" }, ["煤渣"])).toThrow(
       "不能包含角色名",
     );
+  });
+
+  it("worn input reads look and leaves description out", () => {
+    const actor = {
+      signature: { form: "人类:中等身量。" },
+      statusEffects: [],
+      equipment: { weapon: 1 },
+      items: [
+        {
+          id: "w1",
+          seq: 1,
+          key: "blade",
+          name: "短刃",
+          look: "窄刃，刃口有几处豁口。",
+          description: "刀柄里藏着暗格。",
+          kind: "weapon",
+          affixes: {},
+          actions: ["strike"],
+          stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 2, block: 0 },
+          maxTargets: 1,
+          count: 1,
+        },
+      ],
+    } as unknown as ActorState;
+    const formula = buildAppearanceFormula(actor, { kind: "effects" });
+    expect(formula.worn).toEqual([
+      {
+        slot: "weapon",
+        itemId: "w1",
+        name: "短刃",
+        kind: "weapon",
+        look: "窄刃，刃口有几处豁口。",
+      },
+    ]);
+    expect(formula.task).toContain("窄刃，刃口有几处豁口。");
+    expect(formula.task).not.toContain("刀柄里藏着暗格。");
   });
 
   it("keys the snapshot by renderer as well as input", () => {
@@ -339,7 +376,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const hiddenPump = {
       key: "hidden-pump",
       name: "胸口的铁泵",
-      description: "贴在肋骨上的一枚小铁泵，隔着衣服看不出来。",
+      look: "贴在肋骨上的一枚小铁泵，隔着衣服看不出来。",
       kind: "accessory" as const,
       participatesInAppearance: false,
       count: 1,
@@ -412,7 +449,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const hiddenPump = {
       key: "hidden-pump",
       name: "胸口的铁泵",
-      description: "贴在肋骨上的一枚小铁泵，隔着衣服看不出来。",
+      look: "贴在肋骨上的一枚小铁泵，隔着衣服看不出来。",
       kind: "accessory" as const,
       participatesInAppearance: false,
       count: 1,

@@ -1,7 +1,7 @@
 import { normalizeEntityName } from "../../entity-identity/normalize";
 import { GameError } from "../../errors";
-import { anchorTextError } from "../../kernel/anchor-text";
 import { definitionKeyError } from "../../kernel/definition-key";
+import { entityTextError } from "../../kernel/entity-text";
 import type { StageAction } from "../../kernel/types";
 
 /** 一个舞台最多保留的可交互锚点数：舞台模型容量，schema 与运行时同值。 */
@@ -44,7 +44,7 @@ function anchorText(
   what: string,
 ): string {
   const value = text.trim();
-  const error = anchorTextError(value, what);
+  const error = entityTextError(value, what);
   if (error !== undefined) {
     throw new GameError("invalid_action", error);
   }

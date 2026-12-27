@@ -85,7 +85,8 @@ describe("runtime agents carry the campaign setting", () => {
       actorName: "守烬人",
       actorStats: STATS,
       itemName: "裂齿短刃",
-      itemDescription: "刃口缺了两处，血槽里嵌着旧锈。",
+      itemLook: "窄刃，刀口缺了两处。",
+      itemDescription: "血槽里嵌着旧锈。",
       itemStats: STATS,
       trigger: "strike",
       affixes: [
@@ -100,6 +101,8 @@ describe("runtime agents carry the campaign setting", () => {
       stageName: "灰烬门廊",
     });
     expect(prompt).not.toContain(TEST_WORLD.campaignSetting);
+    expect(prompt).toContain("外观：窄刃，刀口缺了两处。");
+    expect(prompt).toContain("描述：血槽里嵌着旧锈。");
   });
 
   it("故事整理与记忆压缩的任务提示词只放本轮事实", () => {

@@ -159,7 +159,7 @@ export const TEST_WORLD: World = {
         {
           key: "cracked-blade",
           name: "裂齿短刃",
-          description: "刃口崩了三处，握柄缠着发黑的布条。",
+          look: "刃口崩了三处，握柄缠着发黑的布条。",
           kind: "weapon" as const,
           count: 1,
           stats: { damage: 3, block: 0 },
@@ -187,7 +187,7 @@ export const TEST_WORLD: World = {
         {
           key: "burnt-wool-cloak",
           name: "旧羊毛斗篷",
-          description: "边角被烧焦，灰渍渗进纤维，披上能挡一点钝击。",
+          look: "边角被烧焦，灰渍渗进纤维，披上能挡一点钝击。",
           kind: "armor" as const,
           count: 1,
           stats: { block: 2 },
@@ -224,7 +224,7 @@ export const TEST_WORLD: World = {
         {
           key: "lead-lantern",
           name: "铅封提灯",
-          description: "灯罩外缠着三道铅封。",
+          look: "灯罩外缠着三道铅封。",
           kind: "armor" as const,
           count: 1,
           stats: { block: 3 },
@@ -260,7 +260,7 @@ export const TEST_WORLD: World = {
         {
           key: "blank-scripture",
           name: "无字经页",
-          description: "纸面空白，边缘却密密写着被擦去的指印。",
+          look: "纸面空白，边缘却密密写着被擦去的指印。",
           kind: "armor" as const,
           count: 1,
           stats: { block: 4 },

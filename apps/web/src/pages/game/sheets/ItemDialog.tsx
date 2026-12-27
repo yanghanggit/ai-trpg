@@ -55,9 +55,15 @@ export default function ItemDialog({
           </div>
         )}
         <div>
-          <dt>描述</dt>
-          <dd>{item.description}</dd>
+          <dt>外观</dt>
+          <dd>{item.look}</dd>
         </div>
+        {item.description === undefined ? null : (
+          <div>
+            <dt>描述</dt>
+            <dd>{item.description}</dd>
+          </div>
+        )}
       </dl>
       {unequip === undefined ? null : (
         <div className="detail-actions">

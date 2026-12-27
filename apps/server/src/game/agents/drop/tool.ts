@@ -3,6 +3,7 @@ import { normalizeEntityName } from "../../entity-identity/normalize";
 import { GameError } from "../../errors";
 import { assertWorldFaceText } from "../../kernel/addressing/guard";
 import { definitionKeyError } from "../../kernel/definition-key";
+import { entityTextError } from "../../kernel/entity-text";
 import type { ItemDraft } from "../../persistence/items";
 
 /** 掉落推理的工具名：只有一个终止工具。 */
@@ -28,7 +29,7 @@ export function buildDropMaterialsTool(): ToolDefinition {
     type: "function",
     function: {
       name: DROP_TOOL_NAMES.dropMaterials,
-      description: `提交尸体留下的材料；材料留在尸体上，key 用小写 slug，名称与描述不得含角色名。`,
+      description: `提交尸体留下的材料；材料留在尸体上，key 用小写 slug，名称、外观与描述不得含角色名。`,
       parameters: {
         type: "object",
         properties: {
@@ -46,9 +47,13 @@ export function buildDropMaterialsTool(): ToolDefinition {
                   type: "string",
                   description: "材料名",
                 },
+                look: {
+                  type: "string",
+                  description: "第三人称可见的外观",
+                },
                 description: {
                   type: "string",
-                  description: "第三人称可见的描述",
+                  description: "表面之外的稳定信息；不复述外观，不需要就省略",
                 },
                 count: {
                   type: "integer",
@@ -57,7 +62,7 @@ export function buildDropMaterialsTool(): ToolDefinition {
                   description: `数量，1 到 ${MAX_MATERIAL_COUNT}，省略按 1`,
                 },
               },
-              required: ["key", "name", "description"],
+              required: ["key", "name", "look"],
             },
           },
         },
@@ -88,12 +93,12 @@ export function parseDrops(
   const nameKeys = new Map<string, string>();
   return items.map((raw) => {
     if (typeof raw !== "object" || raw === null) {
-      throw new GameError("invalid_action", "每条掉落都需要 key、name 与 description");
+      throw new GameError("invalid_action", "每条掉落都需要 key、name 与 look");
     }
     const value = raw as Record<string, unknown>;
     const key = typeof value.key === "string" ? value.key.trim() : "";
     const name = typeof value.name === "string" ? value.name.trim() : "";
-    const description = typeof value.description === "string" ? value.description.trim() : "";
+    const look = typeof value.look === "string" ? value.look.trim() : "";
     const count = value.count === undefined ? 1 : value.count;
 
     const keyError = definitionKeyError(key, "材料 key");
@@ -114,11 +119,27 @@ export function parseDrops(
     }
     keyNames.set(key, normalizedName);
     nameKeys.set(normalizedName, key);
-    if (description.length === 0) {
-      throw new GameError("invalid_action", `材料描述不能为空: ${name}`);
+    const lookError = entityTextError(look, "材料 look");
+    if (lookError !== undefined) {
+      throw new GameError("invalid_action", lookError);
+    }
+    let description: string | undefined;
+    if (value.description !== undefined) {
+      if (typeof value.description !== "string") {
+        throw new GameError("invalid_action", `材料描述必须是字符串: ${name}`);
+      }
+      const trimmed = value.description.trim();
+      const descriptionError = entityTextError(trimmed, "材料 description");
+      if (descriptionError !== undefined) {
+        throw new GameError("invalid_action", descriptionError);
+      }
+      description = trimmed;
     }
     assertWorldFaceText(name, actorNames, "材料名");
-    assertWorldFaceText(description, actorNames, "材料描述");
+    assertWorldFaceText(look, actorNames, "材料外观");
+    if (description !== undefined) {
+      assertWorldFaceText(description, actorNames, "材料描述");
+    }
     if (
       typeof count !== "number" ||
       !Number.isInteger(count) ||
@@ -127,6 +148,13 @@ export function parseDrops(
     ) {
       throw new GameError("invalid_action", `材料数量必须是 1 到 ${MAX_MATERIAL_COUNT} 的整数`);
     }
-    return { key, name, description, kind: "material", count };
+    return {
+      key,
+      name,
+      look,
+      ...(description === undefined ? {} : { description }),
+      kind: "material",
+      count,
+    };
   });
 }

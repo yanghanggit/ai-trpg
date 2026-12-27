@@ -19,7 +19,7 @@ function torch(key: string, name: string) {
   return {
     key,
     name,
-    description: "测试用的舞台武器。",
+    look: "测试用的舞台武器。",
     kind: "weapon" as const,
     count: 1,
     stats: { damage: 7, block: 1 },
@@ -52,7 +52,7 @@ const TWO_ANCHOR_WORLD = {
                 {
                   key: "spare-key",
                   name: "备用钥匙",
-                  description: "一把没有齿纹的钥匙。",
+                  look: "一把没有齿纹的钥匙。",
                   kind: "valuable" as const,
                   count: 1,
                 },

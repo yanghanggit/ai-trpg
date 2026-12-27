@@ -59,8 +59,8 @@ export const CROW_GRAVE: Script = {
             {
               key: "cellar-pin",
               name: "窖钉",
-              description:
-                "一根小臂长的铁钉，钉头铸成鸦形；尾端比锁石上的凹槽细半寸，钉身被石灰磨得发亮。",
+              look: "一根小臂长的铁钉，钉头铸成鸦形，钉身被石灰磨得发亮。",
+              description: "尾端比锁石上的凹槽细半寸。",
               kind: "valuable" as const,
               count: 1,
               affixes: {
@@ -155,7 +155,7 @@ export const CROW_GRAVE: Script = {
             {
               key: "wooden-whistle",
               name: "木哨",
-              description: "一只拇指大的木哨，哨口被黑蜡封住，哨身上刻着一个歪歪扭扭的“卡”字。",
+              look: "一只拇指大的木哨，哨口被黑蜡封住，哨身上刻着一个歪歪扭扭的“卡”字。",
               kind: "valuable" as const,
               count: 1,
             },
@@ -238,8 +238,7 @@ export const CROW_GRAVE: Script = {
         {
           key: "tower-key",
           name: "塔门钥匙",
-          description:
-            "一把黄铜的长柄钥匙，柄上铸着鸦形纹；齿纹被磨得发亮，钥匙环上缠着一小截黑蜡绳。",
+          look: "一把黄铜的长柄钥匙，柄上铸着鸦形纹；齿纹被磨得发亮，钥匙环上缠着一小截黑蜡绳。",
           kind: "valuable" as const,
           count: 1,
           affixes: {
@@ -267,8 +266,8 @@ export const CROW_GRAVE: Script = {
         {
           key: "sealing-hammer",
           name: "封尸锤",
-          description:
-            "收尸人用来把窖钉砸进锁石的长柄铁锤，柄比人的肩膀还长；锤头一侧磨得发亮，另一侧沾着暗色的旧血。",
+          look: "一柄长柄铁锤，柄比人的肩膀还长；锤头一侧磨得发亮，另一侧沾着暗色的旧血。",
+          description: "收尸人用来把窖钉砸进锁石。",
           kind: "weapon" as const,
           count: 1,
           stats: { damage: 10, block: 0 },
@@ -297,7 +296,7 @@ export const CROW_GRAVE: Script = {
         {
           key: "shroud-apron",
           name: "尸布围裙",
-          description: "浸过石灰的粗布围裙，前襟结着一层黑蜡与骨渣，肩带被汗浸得发黑。",
+          look: "浸过石灰的粗布围裙，前襟结着一层黑蜡与骨渣，肩带被汗浸得发黑。",
           kind: "armor" as const,
           count: 1,
           stats: { block: 5 },
@@ -305,7 +304,7 @@ export const CROW_GRAVE: Script = {
         {
           key: "corpse-tallies",
           name: "收尸人的骨牌",
-          description: "一串用麻绳穿着的骨牌，每块上刻着一道划痕；最下面一块还是空的。",
+          look: "一串用麻绳穿着的骨牌，每块上刻着一道划痕；最下面一块还是空的。",
           kind: "valuable" as const,
           count: 1,
         },
@@ -343,7 +342,7 @@ export const CROW_GRAVE: Script = {
         {
           key: "crow-beak",
           name: "鸦啄",
-          description: "一把弯钩似的短刃，刃背铸成鸦喙的形状，握手处缠着鸦羽和旧皮绳。",
+          look: "一把弯钩似的短刃，刃背铸成鸦喙的形状，握手处缠着鸦羽和旧皮绳。",
           kind: "weapon" as const,
           count: 1,
           stats: { damage: 10, block: 0 },
@@ -370,7 +369,7 @@ export const CROW_GRAVE: Script = {
         {
           key: "crow-feather-cloak",
           name: "鸦羽斗篷",
-          description: "黑羽与旧皮缝成的短斗篷，下摆缀着一圈铁片；动起来像一群鸦从肩上飞起。",
+          look: "黑羽与旧皮缝成的短斗篷，下摆缀着一圈铁片；动起来像一群鸦从肩上飞起。",
           kind: "armor" as const,
           count: 1,
           stats: { block: 8 },
@@ -378,7 +377,8 @@ export const CROW_GRAVE: Script = {
         {
           key: "old-bone-whistle",
           name: "旧骨哨",
-          description: "一只用死人指骨刻成的短哨，哨口磨得发亮，哨身上刻着一只歪歪扭扭的乌鸦。",
+          look: "一只骨制短哨，哨口磨得发亮，哨身上刻着一只歪歪扭扭的乌鸦。",
+          description: "用死人指骨刻成的。",
           kind: "valuable" as const,
           count: 1,
           affixes: {
@@ -413,7 +413,7 @@ export const CROW_GRAVE: Script = {
         {
           key: "crow-list",
           name: "鸦猎名单",
-          description: "一卷发黑的皮纸，上面划掉了七个名字；最下面一个还没划，只露出半个“卡”字。",
+          look: "一卷发黑的皮纸，上面划掉了七个名字；最下面一个还没划，只露出半个“卡”字。",
           kind: "valuable" as const,
           count: 1,
         },
@@ -486,7 +486,8 @@ export const CROW_GRAVE: Script = {
         {
           key: "bone-hook",
           name: "拾骨钩",
-          description: "一截弯成钩的旧铁，柄上缠着麻绳；钩尖磨得发亮，专用来从骨缝里把骨头勾出来。",
+          look: "一截弯成钩的旧铁，柄上缠着麻绳，钩尖磨得发亮。",
+          description: "专用来从骨缝里把骨头勾出来。",
           kind: "weapon" as const,
           count: 1,
           stats: { damage: 5, block: 0 },
@@ -512,8 +513,8 @@ export const CROW_GRAVE: Script = {
         {
           key: "bone-dust-apron",
           name: "骨粉围裙",
-          description:
-            "粗布围裙上结着一层骨粉与蜡，前襟硬得像块板；挡不住刀，但能挡住溅起来的骨渣。",
+          look: "粗布围裙上结着一层骨粉与蜡，前襟硬得像块板。",
+          description: "挡不住刀，但能挡住溅起来的骨渣。",
           kind: "armor" as const,
           count: 1,
           stats: { block: 3 },
@@ -521,7 +522,7 @@ export const CROW_GRAVE: Script = {
         {
           key: "bone-sack",
           name: "拾骨袋",
-          description: "一只补过三次的粗布袋，袋口用麻绳收着，里面积着骨粉和碎蜡。",
+          look: "一只补过三次的粗布袋，袋口用麻绳收着，里面积着骨粉和碎蜡。",
           kind: "accessory" as const,
           participatesInAppearance: true,
           count: 1,

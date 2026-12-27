@@ -4,7 +4,7 @@ import { itemKey, sameItem } from "../src/game/persistence/item-identity";
 const BASE = {
   key: "ash-bone",
   name: "灰烬骨片",
-  description: "碎得只剩边角。",
+  look: "碎得只剩边角。",
   kind: "material",
   seq: 3,
   count: 2,

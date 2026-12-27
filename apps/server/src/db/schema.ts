@@ -535,7 +535,8 @@ const itemIdentityColumns = () => ({
 /** 三张道具表共有的内容列。 */
 const itemContentColumns = () => ({
   name: text("name").notNull(),
-  description: text("description").notNull(),
+  look: text("look").notNull(),
+  description: text("description"),
   kind: text("kind").$type<ItemKind>().notNull(),
   /** 材料来源（哪个角色留下的）；只有 material 会写，其它大类保持 null。 */
   source: text("source"),

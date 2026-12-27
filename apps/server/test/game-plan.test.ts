@@ -225,7 +225,7 @@ describe("use candidates", () => {
       id: name,
       seq: 1,
       name,
-      description: `${name} 的描述`,
+      look: `${name} 的外观`,
       kind,
       count: 1,
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
@@ -530,7 +530,7 @@ describe("read-only descriptions", () => {
           seq: 2,
           key: "cracked-blade",
           name: "裂齿短刃",
-          description: "刃口崩了三处。",
+          look: "刃口崩了三处。",
           kind: "weapon" as const,
           count: 1,
           maxTargets: 1,
@@ -562,7 +562,7 @@ describe("read-only descriptions", () => {
     expect(describeStats(actor)).toContain("状态：存活");
     // 大类写中文名：模型读的与界面读的是同一套词表。
     expect(describeItems(actor)).toContain(
-      "裂齿短刃（道具序号 2，武器，count 1，已穿戴）：刃口崩了三处。",
+      "裂齿短刃（道具序号 2，武器，count 1，已穿戴）：外观：刃口崩了三处。",
     );
     // 道具数值同样用中文名，不再出现 damage / block。
     expect(describeItems(actor)).toContain("伤害 3");
@@ -600,7 +600,7 @@ describe("read-only descriptions", () => {
           seq: 3,
           key: "ash-bone",
           name: "灰烬骨片",
-          description: "碎得只剩边角。",
+          look: "碎得只剩边角。",
           kind: "material" as const,
           source: "提灯修士",
           count: 2,
@@ -623,7 +623,8 @@ describe("stage anchors", () => {
       seq: 7,
       key: "torch",
       name: "松脂火把",
-      description: "一支浸透松脂的火把。",
+      look: "一支浸透松脂的火把，火头缠着干毛。",
+      description: "点燃后火焰会顺着松脂爬满木柄。",
       kind: "weapon",
       count: 1,
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 8, block: 0 },
@@ -645,7 +646,9 @@ describe("stage anchors", () => {
     expect(text).toContain(
       "- 墙角（key：corner）\n  外观：炉门旁的墙角。\n  描述：墙角的地砖烧裂了两块。",
     );
-    expect(text).toContain("  - 松脂火把（道具序号 7，武器）：一支浸透松脂的火把。");
+    expect(text).toContain(
+      "  - 松脂火把（道具序号 7，武器）：外观：一支浸透松脂的火把，火头缠着干毛。｜描述：点燃后火焰会顺着松脂爬满木柄。",
+    );
     expect(text).toContain("- 锁孔（key：lock）\n  外观：门板中央的铜锁孔。");
     expect(stageItemNames({ anchors })).toEqual(["松脂火把"]);
   });

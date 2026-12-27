@@ -28,7 +28,7 @@ const PICKUP_WORLD = {
               {
                 key: "test-torch",
                 name: "测试火把",
-                description: "测试用的舞台武器。",
+                look: "测试用的舞台武器。",
                 kind: "weapon" as const,
                 count: 1,
                 stats: { damage: 7, block: 1 },

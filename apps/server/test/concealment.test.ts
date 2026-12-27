@@ -64,7 +64,7 @@ function worldWith(): World {
             {
               key: "old-coin",
               name: "旧铜币",
-              description: "一枚磨得发亮的旧铜币，边缘缺了一角。",
+              look: "一枚磨得发亮的旧铜币，边缘缺了一角。",
               kind: "valuable" as const,
               count: 1,
             },

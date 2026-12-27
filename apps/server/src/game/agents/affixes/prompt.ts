@@ -56,7 +56,8 @@ export function buildAffixPrompt(input: {
   actorName: string;
   actorStats: Stats;
   itemName: string;
-  itemDescription: string;
+  itemLook: string;
+  itemDescription?: string;
   itemStats: Stats;
   trigger: AffixTrigger;
   affixes: readonly Affix[];
@@ -89,6 +90,10 @@ export function buildAffixPrompt(input: {
             ? "无"
             : input.stageActors.map((actor) => `- ${actor.key}：${actor.name}`).join("\n")
         }`;
+  const itemFacts = [
+    `外观：${input.itemLook}`,
+    ...(input.itemDescription === undefined ? [] : [`描述：${input.itemDescription}`]),
+  ].join("\n");
   const anchorRoster =
     input.stageAnchors === undefined
       ? ""
@@ -113,7 +118,7 @@ ${input.defaultFeedback}
 触发：${input.trigger}
 持有者：${input.actorName}（${statsText(input.actorStats)}）
 道具：${input.itemName}（${statsText(input.itemStats)}）
-${input.itemDescription}
+${itemFacts}
 词缀：
 ${input.affixes.map((affix) => `- [${affix.name}]${affix.content}`).join("\n")}${roster}${anchorRoster}
 

@@ -164,7 +164,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const spare = {
       key: "spare-blade",
       name: "备用短刀",
-      description: "刀背磨得发亮。",
+      look: "刀背磨得发亮。",
       kind: "weapon" as const,
       count: 1,
       stats: { damage: 2, block: 0 },
@@ -399,7 +399,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const spare = {
       key: "spare-blade",
       name: "备用短刀",
-      description: "刀背磨得发亮。",
+      look: "刀背磨得发亮。",
       kind: "weapon" as const,
       count: 1,
       stats: { damage: 2, block: 0 },
@@ -450,7 +450,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const spare = {
       key: "spare-blade",
       name: "备用短刀",
-      description: "刀背磨得发亮。",
+      look: "刀背磨得发亮。",
       kind: "weapon" as const,
       count: 1,
       stats: { damage: 2, block: 0 },

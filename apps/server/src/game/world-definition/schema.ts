@@ -3,7 +3,7 @@ import { z } from "zod";
 import { DECLARED_ACTION_KINDS } from "../actions";
 import { isValidForm } from "../agents/appearance/form";
 import { MAX_STAGE_ANCHORS } from "../agents/stage-turn/anchors";
-import { anchorTextError } from "../kernel/anchor-text";
+import { entityTextError } from "../kernel/entity-text";
 import type { StageActionKind, WorldActionKind, WorldFunction } from "../kernel/types";
 import { FUNCTION_PROMPT_VARIANTS, WORLD_FUNCTION_TYPES } from "../kernel/types";
 import { equipmentSchema, itemSchema } from "./item-schema";
@@ -53,7 +53,7 @@ function anchorTextSchema(what: string) {
     .string()
     .trim()
     .superRefine((value, ctx) => {
-      const error = anchorTextError(value, what);
+      const error = entityTextError(value, what);
       if (error !== undefined) {
         ctx.addIssue({ code: "custom", message: error });
       }

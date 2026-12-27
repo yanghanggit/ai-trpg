@@ -132,8 +132,8 @@ export const BELL_MONASTERY: Script = {
             {
               key: "ground-name-plate",
               name: "磨平名字的铜牌",
-              description:
-                "从钟腹内壁撬下来的一小块铜牌，名字的位置被磨得发亮，边缘留着半个钟形花纹。",
+              look: "一小块铜牌，名字的位置被磨得发亮，边缘留着半个钟形花纹。",
+              description: "从钟腹内壁撬下来的。",
               kind: "valuable" as const,
               count: 1,
             },
@@ -171,8 +171,9 @@ export const BELL_MONASTERY: Script = {
             {
               key: "crematorium-torch",
               name: "松脂火把",
+              look: "一支浸透松脂的火把，火头缠着一团干枯的毛，木柄被油脂浸得发亮。",
               description:
-                "一支浸透松脂的火把，火头缠着一团干枯的毛；点燃后火焰会沿着油脂爬满整支木柄，被火苗舔到的毛皮会把油脂一路吸到毛根。",
+                "点燃后火焰会沿着油脂爬满整支木柄，被火苗舔到的毛皮会把油脂一路吸到毛根。",
               kind: "weapon" as const,
               count: 1,
               stats: { damage: 8, block: 0 },
@@ -338,7 +339,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "gate-key",
           name: "闸门钥匙",
-          description: "一把铸铁的闸门钥匙，柄上刻着修道院的钟形纹；齿纹被磨得很亮。",
+          look: "一把铸铁的闸门钥匙，柄上刻着修道院的钟形纹；齿纹被磨得很亮。",
           kind: "valuable" as const,
           count: 1,
           affixes: {
@@ -366,7 +367,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "gravedigger-shovel",
           name: "掘墓人的铁锹",
-          description: "锹刃磨得发亮，木柄缠着浸过焦油的布条；刃口有干涸的暗色。",
+          look: "锹刃磨得发亮，木柄缠着浸过焦油的布条；刃口有干涸的暗色。",
           kind: "weapon" as const,
           count: 1,
           stats: { damage: 6, block: 0 },
@@ -385,7 +386,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "patched-cloak",
           name: "补丁斗篷",
-          description: "厚重的旧呢斗篷，补丁上结着一层干硬的石灰，下摆有一片洗不掉的暗褐血渍。",
+          look: "厚重的旧呢斗篷，补丁上结着一层干硬的石灰，下摆有一片洗不掉的暗褐血渍。",
           kind: "armor" as const,
           count: 1,
           stats: { block: 3 },
@@ -485,7 +486,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "yellow-shroud",
           name: "发黄的裹尸布",
-          description: "半幅发黄的粗麻裹尸布，布角结着干泥与石灰，还留着尸坑的霉味。",
+          look: "半幅发黄的粗麻裹尸布，布角结着干泥与石灰，还留着尸坑的霉味。",
           kind: "armor" as const,
           count: 1,
           stats: { block: 2 },
@@ -493,7 +494,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "broken-neck-chain",
           name: "颈上的断链",
-          description: "半截被鼠牙啃过的铁链，断口发亮，仍挂在颈间。",
+          look: "半截被鼠牙啃过的铁链，断口发亮，仍挂在颈间。",
           kind: "accessory" as const,
           participatesInAppearance: true,
           count: 1,
@@ -501,7 +502,8 @@ export const BELL_MONASTERY: Script = {
         {
           key: "bent-coffin-nail",
           name: "撬弯的棺钉",
-          description: "从棺盖上撬下来的一截铁钉，钉尖被撬弯，握在手里像一把短锥。",
+          look: "一截铁钉，钉尖被撬弯。",
+          description: "从棺盖上撬下来的，握在手里像一把短锥。",
           kind: "weapon" as const,
           count: 1,
           stats: { damage: 2, block: 0 },
@@ -570,7 +572,8 @@ export const BELL_MONASTERY: Script = {
         {
           key: "rat-king-hide",
           name: "结痂的厚皮",
-          description: "毛根里结着骨渣、旧血与碎钟铜，硬得刀锋一滑就偏开；只有火能烧穿它。",
+          look: "一块厚皮，毛根里结着骨渣、旧血与碎钟铜。",
+          description: "硬得刀锋一滑就偏开；只有火能烧穿它。",
           kind: "armor" as const,
           count: 1,
           stats: { block: 100 },
@@ -578,8 +581,9 @@ export const BELL_MONASTERY: Script = {
         {
           key: "rat-king-clapper",
           name: "旧钟的钟舌",
+          look: "一截黄铜的钟舌，断口新鲜，缠着一小圈浸过油的布。",
           description:
-            "一截黄铜的钟舌，断口新鲜，缠着一小圈浸过油的布；尾端比凹槽细半寸，正好能插进祭坛台面那道槽里。敲上去几乎没有声音，像被什么东西含住了。",
+            "尾端比祭坛台面的凹槽细半寸，正好能插进那道槽里；敲上去几乎没有声音，像被什么东西含住了。",
           kind: "valuable" as const,
           count: 1,
           affixes: {
