@@ -1,8 +1,8 @@
 import type { Database } from "../../../db/pool";
-import { DEFAULT_APPEARANCE_MAX_ROUNDS } from "../../default-rounds";
 import { describeError } from "../../errors";
 import { assertWorldFaceText } from "../../kernel/addressing";
 import { currentAppearance, findAppearanceByKey } from "../../persistence/appearances";
+import { DEFAULT_APPEARANCE_MAX_ROUNDS } from "../loop-defaults";
 import { appearanceKey } from "./key";
 import { appearanceRendererOf } from "./render";
 import { type AppearanceSubject, loadAppearanceSubject } from "./subject";

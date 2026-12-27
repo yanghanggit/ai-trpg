@@ -1,10 +1,10 @@
 import type { Database } from "../../../db/pool";
 import type { ChatCompletionService } from "../../../llm/protocol";
-import { DEFAULT_CONDITION_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
 import { recordConditions } from "../../persistence/conditions";
 import { bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { type MemoryRenderOptions, type MemoryTarget, renderWithMemory } from "../bypass";
+import { DEFAULT_CONDITION_MAX_ROUNDS } from "../loop-defaults";
 import { buildSubmitConditionTool, parseCondition } from "./tool";
 import type { ConditionOutcome } from "./types";
 

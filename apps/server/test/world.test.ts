@@ -6,14 +6,16 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
-  DEFAULT_STAGE_MAX_ROUNDS,
-  DEFAULT_WORLD_MAX_ROUNDS,
   getGameMemories,
   getGameState,
   listGameMessages,
   runStageTurn,
   runWorldTurn,
 } from "../src/game";
+import {
+  DEFAULT_STAGE_MAX_ROUNDS,
+  DEFAULT_WORLD_MAX_ROUNDS,
+} from "../src/game/agents/loop-defaults";
 import { buildWorldTurnInput } from "../src/game/agents/world-turn";
 import {
   buildFinishWorldTurnTool,

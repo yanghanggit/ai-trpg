@@ -9,7 +9,6 @@ import {
 } from "../../actions";
 import { TURN_LIMITS } from "../../actions/turn-limits";
 import { visitedTeleportTargetsFor } from "../../actor-state";
-import { DEFAULT_ACTOR_MAX_ROUNDS } from "../../default-rounds";
 import { describeEquipmentBrief } from "../../item-state/describe";
 import { refOf } from "../../kernel/addressing";
 import { renderTurnClock } from "../../kernel/clock";
@@ -18,6 +17,7 @@ import type { ActionKind, CommunicationKind } from "../../kernel/types";
 import { isAlive } from "../../lookup";
 import { describeStageAnchors } from "../../stage-state/describe";
 import { combatReadoutOf } from "../../values/readout";
+import { DEFAULT_ACTOR_MAX_ROUNDS } from "../loop-defaults";
 import type { ActorTurnContext } from "./context";
 import { renderStageEnvironmentForActor, sealedVisitedStageRefsForActor } from "./observed-stage";
 import { renderHints } from "./prompt-hints";

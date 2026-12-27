@@ -3,7 +3,6 @@ import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
-import { DEFAULT_AFFIX_MAX_ROUNDS } from "../../default-rounds";
 import { describeError, GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
 import { findTextLeaks } from "../../kernel/addressing";
@@ -27,6 +26,7 @@ import {
   type WitnessTarget,
 } from "../../settlement";
 import { combatReadoutOf } from "../../values/readout";
+import { DEFAULT_AFFIX_MAX_ROUNDS } from "../loop-defaults";
 import { runTurnLoop } from "../turn-loop";
 import { buildAffixPrompt, buildAffixSystemPrompt } from "./prompt";
 import { AFFIX_TOOL_NAMES } from "./tool-names";

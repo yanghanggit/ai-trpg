@@ -2,7 +2,7 @@ import type { TraceContext } from "../../../debug/trace";
 import { type AgentLoopInput, type AgentLoopResult, agentLoop } from "../../../llm/agent-loop";
 import type { ToolDefinition } from "../../../llm/types";
 import type { Logger } from "../../../logging";
-import { DEFAULT_ERROR_RETRIES, DEFAULT_MAX_TERMINAL_NUDGES } from "../../default-rounds";
+import { DEFAULT_ERROR_RETRIES, DEFAULT_MAX_TERMINAL_NUDGES } from "../loop-defaults";
 
 /** 一次推理回合的可选项：轮数预算、终止工具纠偏与通讯重试口径；缺省按回合默认。 */
 export type TurnLoopOptions = {

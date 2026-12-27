@@ -15,7 +15,6 @@ import {
 } from "../../../rag";
 import { ACTOR_ACTIONS } from "../../actions/registry";
 import { findActorByName } from "../../actor-state";
-import { DEFAULT_ACTOR_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import { signatureSeqOf } from "../../kernel/addressing";
@@ -31,6 +30,7 @@ import {
   routeWorldFromState,
 } from "../../route";
 import { settleActorPlan } from "../../settle-plan";
+import { DEFAULT_ACTOR_MAX_ROUNDS } from "../loop-defaults";
 import { roundProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop";
 import { actorTurnContext } from "./context";

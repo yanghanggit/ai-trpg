@@ -17,7 +17,6 @@ export * from "./client-view";
 export * from "./close-game";
 export * from "./create-game";
 export * from "./deaths";
-export * from "./default-rounds";
 export * from "./entity-identity";
 export * from "./errors";
 export * from "./game-state";

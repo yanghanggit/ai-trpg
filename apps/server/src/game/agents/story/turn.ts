@@ -1,9 +1,9 @@
 import { createTurnTrace, traceEvent } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
-import { DEFAULT_STORY_MAX_ROUNDS } from "../../default-rounds";
 import { GameError } from "../../errors";
 import { getGameState } from "../../game-state";
 import { getGameMemories } from "../../memory";
+import { DEFAULT_STORY_MAX_ROUNDS } from "../loop-defaults";
 import { runTurnLoop } from "../turn-loop";
 import { buildStoryInput, buildStorySystemPrompt } from "./prompt";
 import { STORY_TOOL_NAMES } from "./tool-names";

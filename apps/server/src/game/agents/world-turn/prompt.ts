@@ -1,7 +1,7 @@
-import { DEFAULT_WORLD_MAX_ROUNDS } from "../../default-rounds";
 import { renderTurnClock } from "../../kernel/clock";
 import type { GameStateSlice } from "../../kernel/types";
 import { isAlive } from "../../lookup";
+import { DEFAULT_WORLD_MAX_ROUNDS } from "../loop-defaults";
 import { WORLD_TOOL_NAMES } from "./tool-names";
 
 /**
