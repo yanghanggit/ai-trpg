@@ -18,10 +18,10 @@ export const DEFAULT_DROP_MAX_ROUNDS = 3;
 /** 创作 loop（`story`）的默认轮数。 */
 export const DEFAULT_STORY_MAX_ROUNDS = 10;
 
-/** 舞台推理 loop 的默认轮数：通知、环境、锚点、通道、收尾各一轮，加一次纠偏。 */
+/** 舞台推理 loop 的默认轮数：最坏情况环境、锚点、通道、通知、收尾各占一轮，留一次纠偏。 */
 export const DEFAULT_STAGE_MAX_ROUNDS = 6;
 
-/** world 推理 loop 的默认轮数：定位、通知、收尾各一轮，加一次纠偏。 */
+/** world 推理 loop 的默认轮数：最坏情况定位、通知、收尾各占一轮，留一次纠偏。 */
 export const DEFAULT_WORLD_MAX_ROUNDS = 4;
 
 /** 回合推理的默认通讯重试次数：只作用于可重试的传输失败，就地重发同一请求、不占轮次。 */

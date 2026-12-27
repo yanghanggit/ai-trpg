@@ -87,9 +87,9 @@ class ScriptedRoundsService implements ChatCompletionService {
 
 describe("turn round budgets", () => {
   it("按任务提示正常规划时，定位、通知与收尾能装进预算", () => {
-    // world：定位、通知、收尾各一轮 + 一次纠偏
+    // 最坏情况：world 定位、通知、收尾各占一轮，留一次纠偏
     expect(DEFAULT_WORLD_MAX_ROUNDS).toBe(4);
-    // stage：通知、环境、锚点、通道、收尾各一轮 + 一次纠偏
+    // 最坏情况：stage 通知、环境、锚点、通道、收尾各占一轮，留一次纠偏
     expect(DEFAULT_STAGE_MAX_ROUNDS).toBe(6);
   });
 });
