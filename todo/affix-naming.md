@@ -1,6 +1,6 @@
 # 词缀与触发命名梳理
 
-待定：改到哪个方向、新名字叫什么。定了再动手。
+待定：改到哪个方案、新名字叫什么。定了再动手。
 
 ## 现状
 
@@ -27,7 +27,7 @@
 
 ## 命名诊断
 
-- 字段 `affixes`（词缀）、类型 `AffixTriggers`（触发）、值 `readonly Affix[]`（词缀列表）三个维度错位；读起来像「道具拥有若干 trigger」。
+- 字段 `affixes`（词缀）、类型 `AffixTriggers`（触发）、值 `readonly Affix[]`（词缀列表）三个维度错位；读起来像「道具拥有若干 trigger」。词缀与触发都是真存在的概念，叠进一个名字后看着是一种、实际是另一种。
 - 打破后缀约定：其余是类型 `XxxKind`、常量 `XXX_KINDS`（`ActionKind` / `ACTION_KINDS`、`AffixTargetKind`）；只有这里写 `AffixTrigger` / `AFFIX_TRIGGERS`。
 - 触发集合与上述三类动作的等价关系没进类型，只靠规则表与注释。
 - `hasAffixes(item, trigger)` 读起来像「这件道具有没有词缀」；`affixesFor` / `agentAffixes` / `staticAffixes` / `itemsWithTrigger` 都默认那张表，名字不出维度。
@@ -48,10 +48,6 @@
 
 - `HitAction` 改名并收紧为真正会命中的动作：`Extract<ActionKind, "strike" | "cleave" | "use" | "brawl">`；结算与见证分派仍按 `AffixTriggerKind`。
 - 抽出共享的见证 op 形状供三处复用；`AffixOperation` 改名以区别于 `AffixOp`。
-
-### 方向 3：英文词 trigger 一并换掉（不推荐）
-
-改叫 `AffixActionKind` / `AffixesByActionKind` 等。中文「触发」在 `docs/affixes.md` 已是稳定术语，英文换词要维护两层映射。
 
 ## 影响面（方向 1 的改名范围）
 
