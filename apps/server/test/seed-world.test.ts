@@ -97,10 +97,10 @@ describe("dark fantasy seed world", () => {
       kind: "armor",
       stats: { block: 3 },
     });
-    // 钥匙是剧情道具（valuable），不在穿戴槽里，所以活着时也能被窃取。
+    // 钥匙是特殊道具（special），不在穿戴槽里，所以活着时也能被窃取。
     expect(keeper?.inventory.find((item) => item.name === "闸门钥匙")).toMatchObject({
       key: "gate-key",
-      kind: "valuable",
+      kind: "special",
       affixes: {
         fit: [
           {
@@ -116,10 +116,10 @@ describe("dark fantasy seed world", () => {
       .filter((actor) => actor.isDefaultPlayerActor)
       .map((actor) => actor.name);
     expect(defaultPlayers).toEqual(["无名者"]);
-    // 鼠王随身收着旧钟的钟舌：valuable + 对上词缀，不是身体材料。
+    // 鼠王随身收着旧钟的钟舌：special + 对上词缀，不是身体材料。
     expect(king?.inventory.find((item) => item.name === "旧钟的钟舌")).toMatchObject({
       key: "rat-king-clapper",
-      kind: "valuable",
+      kind: "special",
       affixes: {
         fit: [
           {

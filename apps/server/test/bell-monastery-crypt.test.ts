@@ -72,7 +72,7 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
     await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "地窖" });
 
-    // 钟舌是鼠王随身收着的 valuable，不是身体材料：死亡宣布时转入尸体掉落背包。
+    // 钟舌是鼠王随身收着的 special，不是身体材料：死亡宣布时转入尸体掉落背包。
     // 注意：偷窃不再比敏捷，「活着的钟舌偷不到」不再是引擎拦下来的——这条主线
     // 现在靠内容（鼠王打不动、钟舌是它随身的唯一目标）而不是判定来维持。
     // 鼠王打不动（block 100）：这里直接写库把 hp 归零跳过战斗，钟舌留在它的背包里。

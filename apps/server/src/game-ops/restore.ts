@@ -76,7 +76,7 @@ const itemSchema = z.object({
   name: z.string().min(1),
   look: z.string().min(1),
   description: z.string().optional(),
-  kind: z.enum(["weapon", "armor", "accessory", "consumable", "valuable", "material"]),
+  kind: z.enum(["weapon", "armor", "accessory", "consumable", "special", "material"]),
   source: z.string().nullable().optional(),
   count: z.number().int(),
   stats: statsSchema,

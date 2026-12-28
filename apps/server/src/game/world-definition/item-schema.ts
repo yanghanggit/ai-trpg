@@ -32,7 +32,7 @@ const ITEM_KINDS = [
   "armor",
   "accessory",
   "consumable",
-  "valuable",
+  "special",
   "material",
 ] satisfies readonly ItemKind[];
 

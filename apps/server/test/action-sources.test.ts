@@ -88,7 +88,7 @@ describe("action sources", () => {
       key: "old-whistle",
       name: "旧骨哨",
       look: "一只磨得发亮的骨哨。",
-      kind: "valuable",
+      kind: "special",
       count: 1,
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
       maxTargets: 3,
@@ -160,7 +160,7 @@ describe("action sources", () => {
 
   it("keeps fit on the person and the consequence on the item", () => {
     // 对上不由道具借出：道具的动作清单里只可能有槽位动作。
-    expect(carriedActionsForKind("valuable")).toEqual([]);
+    expect(carriedActionsForKind("special")).toEqual([]);
     expect(carriedActionsForKind("weapon")).toEqual(["strike", "cleave"]);
 
     const fitAffix = {
@@ -184,7 +184,7 @@ describe("action sources", () => {
       seq: 3,
       name: "闸门钥匙",
       look: "铸铁的闸门钥匙。",
-      kind: "valuable",
+      kind: "special",
       count: 1,
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
       affixes: { fit: [fitAffix] },
@@ -224,7 +224,7 @@ describe("action sources", () => {
       seq: 2,
       name: "闸门钥匙",
       look: "铸铁的闸门钥匙。",
-      kind: "valuable",
+      kind: "special",
       count: 1,
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
       affixes: { use: [useAffix] },

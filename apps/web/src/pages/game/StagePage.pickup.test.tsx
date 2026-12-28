@@ -48,7 +48,7 @@ describe("StagePage：拾取做成叠放", () => {
     expect(cover).toHaveClass("anchor-tray__cover");
     expect(cover).toHaveAccessibleName("动作 拾取 · 盖着封口的陶罐");
     // 底牌还在，类别与名字照旧念得出来。
-    expect(trayCard(/贵重品 封口的陶罐/).closest(".anchor-tray__slot")).toHaveClass(
+    expect(trayCard(/特殊道具 封口的陶罐/).closest(".anchor-tray__slot")).toHaveClass(
       "anchor-tray__slot--covered",
     );
   });
@@ -76,7 +76,7 @@ describe("StagePage：拾取做成叠放", () => {
     renderPickup({ planned: null });
     openTray(screen.getByRole("region", { name: "当前舞台" }), "柜台");
 
-    expect(trayCard(/贵重品 封口的陶罐/).closest(".anchor-tray__slot")).not.toHaveClass(
+    expect(trayCard(/特殊道具 封口的陶罐/).closest(".anchor-tray__slot")).not.toHaveClass(
       "anchor-tray__slot--covered",
     );
     expect(

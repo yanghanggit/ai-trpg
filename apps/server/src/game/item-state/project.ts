@@ -36,8 +36,8 @@ export function toItemState(row: ItemValueInput & { id: string; seq: number }): 
       };
     case "consumable":
       return { ...base, kind: "consumable" };
-    case "valuable":
-      return { ...base, kind: "valuable" };
+    case "special":
+      return { ...base, kind: "special" };
     case "material":
       return { ...base, kind: "material", source: fields.source };
     default: {

@@ -512,12 +512,12 @@ describe("mock 目录", () => {
     // 把儿在卡右缘，上面写件数；一件也写。
     expect(within(canvas).getByRole("button", { name: "炉膛 · 道具 2 件" })).toHaveTextContent("2");
     expect(within(canvas).getByRole("button", { name: "柜台 · 道具 1 件" })).toHaveTextContent("1");
-    expect(within(canvas).getByRole("button", { name: "贵重品 火钳 · 放在炉膛上" })).toHaveClass(
+    expect(within(canvas).getByRole("button", { name: "特殊道具 火钳 · 放在炉膛上" })).toHaveClass(
       "anchor-tray__item",
     );
     const wood = within(canvas).getByRole("button", { name: "材料 半湿的柴 · 放在炉膛上" });
     expect(
-      within(canvas).getByRole("button", { name: "贵重品 封口的陶罐 · 放在柜台上" }),
+      within(canvas).getByRole("button", { name: "特殊道具 封口的陶罐 · 放在柜台上" }),
     ).toBeInTheDocument();
 
     // 点其中一件：直接开那件的详情，不经过清单。

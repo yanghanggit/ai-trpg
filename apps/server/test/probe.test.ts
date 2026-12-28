@@ -45,7 +45,7 @@ const worldWithPickup = {
                 key: "probe-lantern",
                 name: "测试提灯",
                 look: "一盏用于探针测试的提灯。",
-                kind: "valuable" as const,
+                kind: "special" as const,
                 count: 1,
               },
             ],

@@ -87,10 +87,10 @@ describe("crow-grave seed world", () => {
   it("puts the tower key on the mad corpse-collector and the pin in the corpse cart", () => {
     const karl = actor("karl");
     expect(karl.equipment).toEqual({ weapon: "sealing-hammer", armor: "shroud-apron" });
-    // 钥匙是剧情道具，不在穿戴槽里：活着能偷，死后留在尸体背包。
+    // 钥匙是特殊道具，不在穿戴槽里：活着能偷，死后留在尸体背包。
     expect(karl.inventory.find((item) => item.name === "塔门钥匙")).toMatchObject({
       key: "tower-key",
-      kind: "valuable",
+      kind: "special",
       affixes: {
         fit: [
           {
@@ -114,7 +114,7 @@ describe("crow-grave seed world", () => {
       ?.items?.find((item) => item.name === "窖钉");
     expect(pin).toMatchObject({
       key: "cellar-pin",
-      kind: "valuable",
+      kind: "special",
       affixes: {
         fit: [
           {
@@ -149,7 +149,7 @@ describe("crow-grave seed world", () => {
     const vela = actor("vela");
     expect(vela.inventory.find((item) => item.name === "旧骨哨")).toMatchObject({
       key: "old-bone-whistle",
-      kind: "valuable",
+      kind: "special",
       affixes: {
         use: [
           {

@@ -127,7 +127,7 @@ export default function ItemDialog({
  * 名字后面的那枚标记：这件东西归哪个槽、现在在不在身上。
  *
  * 穿着是「槽位 · 穿着」，没穿只说槽位，穿不上的干脆没有——它的不可穿戴已经写在
- * 大类里（贵重品、材料都不带穿戴），不需要再说一遍。
+ * 大类里（特殊道具、材料都不带穿戴），不需要再说一遍。
  */
 function wearTagOf(item: Item): string | undefined {
   if (item.wornSlot !== undefined) {

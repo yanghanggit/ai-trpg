@@ -1,5 +1,5 @@
 /** 道具大类；每个大类对应一个运行时子类。 */
-export type ItemKind = "weapon" | "armor" | "accessory" | "consumable" | "valuable" | "material";
+export type ItemKind = "weapon" | "armor" | "accessory" | "consumable" | "special" | "material";
 
 /**
  * 道具大类的展示名；枚举改了这里跟着变，渲染与契约都读这一份。
@@ -12,7 +12,7 @@ export const ITEM_KIND_LABELS: Record<ItemKind, string> = {
   armor: "护甲",
   accessory: "饰品",
   consumable: "消耗品",
-  valuable: "贵重品",
+  special: "特殊道具",
   material: "材料",
 };
 

@@ -222,7 +222,7 @@ describe("use candidates", () => {
     }
     return {};
   };
-  const item = (name: string, kind: "weapon" | "valuable" | "material", affixKind: string) =>
+  const item = (name: string, kind: "weapon" | "special" | "material", affixKind: string) =>
     toItemState({
       id: name,
       seq: 1,
@@ -239,7 +239,7 @@ describe("use candidates", () => {
     const candidates = itemsWithTrigger(
       [
         item("裂齿短刃", "weapon", "damage"),
-        item("闸门钥匙", "valuable", "observe"),
+        item("闸门钥匙", "special", "observe"),
         item("碎骨", "material", "none"),
       ],
       "use",

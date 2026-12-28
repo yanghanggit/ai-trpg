@@ -134,7 +134,7 @@ export const BELL_MONASTERY: Script = {
               name: "磨平名字的铜牌",
               look: "一小块铜牌，名字的位置被磨得发亮，边缘留着半个钟形花纹。",
               description: "从钟腹内壁撬下来的。",
-              kind: "valuable" as const,
+              kind: "special" as const,
               count: 1,
             },
           ],
@@ -340,7 +340,7 @@ export const BELL_MONASTERY: Script = {
           key: "gate-key",
           name: "闸门钥匙",
           look: "一把铸铁的闸门钥匙，柄上刻着修道院的钟形纹；齿纹被磨得很亮。",
-          kind: "valuable" as const,
+          kind: "special" as const,
           count: 1,
           affixes: {
             fit: [
@@ -584,7 +584,7 @@ export const BELL_MONASTERY: Script = {
           look: "一截黄铜的钟舌，断口新鲜，缠着一小圈浸过油的布。",
           description:
             "尾端比祭坛台面的凹槽细半寸，正好能插进那道槽里；敲上去几乎没有声音，像被什么东西含住了。",
-          kind: "valuable" as const,
+          kind: "special" as const,
           count: 1,
           affixes: {
             fit: [

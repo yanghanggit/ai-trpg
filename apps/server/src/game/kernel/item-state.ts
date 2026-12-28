@@ -67,8 +67,8 @@ export type WearableItemState = WeaponState | ArmorState | AccessoryState;
 /** 消耗品：数量语义保留；当前 `use` 不自动扣除 count。 */
 export type ConsumableState = ItemBaseState & { kind: "consumable" };
 
-/** 贵重道具：无战斗数值的剧情道具。 */
-export type ValuableState = ItemBaseState & { kind: "valuable" };
+/** 特殊道具：无战斗数值，用于剧情与机关。 */
+export type SpecialState = ItemBaseState & { kind: "special" };
 
 /** 材料：尸体留下的物理素材；不可穿戴、词缀为空，只能搬运与堆叠。 */
 export type MaterialState = ItemBaseState & {
@@ -82,7 +82,7 @@ export type ItemState =
   | ArmorState
   | AccessoryState
   | ConsumableState
-  | ValuableState
+  | SpecialState
   | MaterialState;
 
 /** 控制面展示与工具枚举用的道具备选：稳定引用配展示名。 */

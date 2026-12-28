@@ -61,7 +61,7 @@ export const CROW_GRAVE: Script = {
               name: "窖钉",
               look: "一根小臂长的铁钉，钉头铸成鸦形，钉身被石灰磨得发亮。",
               description: "尾端比锁石上的凹槽细半寸。",
-              kind: "valuable" as const,
+              kind: "special" as const,
               count: 1,
               affixes: {
                 fit: [
@@ -156,7 +156,7 @@ export const CROW_GRAVE: Script = {
               key: "wooden-whistle",
               name: "木哨",
               look: "一只拇指大的木哨，哨口被黑蜡封住，哨身上刻着一个歪歪扭扭的“卡”字。",
-              kind: "valuable" as const,
+              kind: "special" as const,
               count: 1,
             },
           ],
@@ -239,7 +239,7 @@ export const CROW_GRAVE: Script = {
           key: "tower-key",
           name: "塔门钥匙",
           look: "一把黄铜的长柄钥匙，柄上铸着鸦形纹；齿纹被磨得发亮，钥匙环上缠着一小截黑蜡绳。",
-          kind: "valuable" as const,
+          kind: "special" as const,
           count: 1,
           affixes: {
             fit: [
@@ -305,7 +305,7 @@ export const CROW_GRAVE: Script = {
           key: "corpse-tallies",
           name: "收尸人的骨牌",
           look: "一串用麻绳穿着的骨牌，每块上刻着一道划痕；最下面一块还是空的。",
-          kind: "valuable" as const,
+          kind: "special" as const,
           count: 1,
         },
       ],
@@ -381,7 +381,7 @@ export const CROW_GRAVE: Script = {
           name: "旧骨哨",
           look: "一只骨制短哨，哨口磨得发亮，哨身上刻着一只歪歪扭扭的乌鸦。",
           description: "用死人指骨刻成的。",
-          kind: "valuable" as const,
+          kind: "special" as const,
           count: 1,
           affixes: {
             use: [
@@ -417,7 +417,7 @@ export const CROW_GRAVE: Script = {
           key: "crow-list",
           name: "鸦猎名单",
           look: "一卷发黑的皮纸，上面划掉了七个名字；最下面一个还没划，只露出半个“卡”字。",
-          kind: "valuable" as const,
+          kind: "special" as const,
           count: 1,
         },
       ],

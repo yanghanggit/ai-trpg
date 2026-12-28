@@ -61,7 +61,7 @@ const DEAD_CONTENT_WORLD = {
               key: "ash-token",
               name: "灰烬符牌",
               look: "一块被烟熏黑的铜牌。",
-              kind: "valuable" as const,
+              kind: "special" as const,
               count: 1,
             },
           ],

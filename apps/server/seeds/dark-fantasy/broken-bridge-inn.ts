@@ -58,7 +58,7 @@ export const BROKEN_BRIDGE_INN: Script = {
               name: "封口的陶罐",
               look: "一只粗陶罐，罐口用蜡和布封死，罐身沉甸甸的。",
               description: "从柜台底下摸出来的；摇一摇，里面有细碎的沙响，听着不像盐。",
-              kind: "valuable" as const,
+              kind: "special" as const,
               count: 1,
             },
           ],

@@ -27,7 +27,7 @@ describe("world content validation", () => {
                           key: "brass-key",
                           name: "铜钥匙",
                           look: "一把黄铜钥匙，齿口磨圆了。",
-                          kind: "valuable" as const,
+                          kind: "special" as const,
                         },
                       ],
                     }
@@ -58,7 +58,7 @@ describe("world content validation", () => {
                       key: "brass-key",
                       name: "铜钥匙",
                       look: "一把黄铜钥匙，齿口磨圆了。",
-                      kind: "valuable" as const,
+                      kind: "special" as const,
                     },
                   ],
                 },
@@ -120,7 +120,7 @@ describe("world content validation", () => {
                     key: bad,
                     name: "坏键道具",
                     look: "用来验证 key 形状。",
-                    kind: "valuable" as const,
+                    kind: "special" as const,
                     count: 1,
                   },
                 ],
@@ -893,7 +893,7 @@ describe("world content validation", () => {
                   key: "shadow-name",
                   name: "守烬人",
                   look: "用角色名命名的道具。",
-                  kind: "valuable" as const,
+                  kind: "special" as const,
                   count: 1,
                 },
               ],
@@ -953,7 +953,7 @@ describe("world content validation", () => {
                   key: "ember-keeper",
                   name: "撞键道具",
                   look: "与角色共用 key。",
-                  kind: "valuable" as const,
+                  kind: "special" as const,
                   count: 1,
                 },
               ],
@@ -1007,7 +1007,7 @@ describe("world content validation", () => {
     if (!first) {
       throw new Error("测试世界缺少角色");
     }
-    const withItem = (kind: "weapon" | "valuable" | "consumable" | "material", count: number) => ({
+    const withItem = (kind: "weapon" | "special" | "consumable" | "material", count: number) => ({
       ...TEST_WORLD,
       actors: [
         {
@@ -1028,9 +1028,9 @@ describe("world content validation", () => {
     });
 
     expect(() => parseWorldContent(withItem("weapon", 2))).toThrow(/不可堆叠/);
-    expect(() => parseWorldContent(withItem("valuable", 2))).toThrow(/不可堆叠/);
+    expect(() => parseWorldContent(withItem("special", 2))).toThrow(/不可堆叠/);
     expect(() => parseWorldContent(withItem("weapon", 1))).not.toThrow();
-    expect(() => parseWorldContent(withItem("valuable", 1))).not.toThrow();
+    expect(() => parseWorldContent(withItem("special", 1))).not.toThrow();
     expect(() => parseWorldContent(withItem("consumable", 2))).not.toThrow();
     expect(() => parseWorldContent(withItem("material", 2))).not.toThrow();
   });

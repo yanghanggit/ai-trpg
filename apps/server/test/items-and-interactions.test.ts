@@ -358,7 +358,7 @@ const SECOND_BLADE_WORLD = {
   ),
 };
 
-/** 堆叠合并用例的消耗品与贵重品。 */
+/** 堆叠合并用例的消耗品与特殊道具。 */
 const STACK_WORLD = {
   ...ITEM_WORLD,
   actors: ITEM_WORLD.actors.map((actor) => {
@@ -378,7 +378,7 @@ const STACK_WORLD = {
             key: "spare-key",
             name: "备用钥匙",
             look: "一把没有齿纹的钥匙。",
-            kind: "valuable" as const,
+            kind: "special" as const,
             count: 1,
           },
         ],
@@ -422,7 +422,7 @@ const STACK_WORLD = {
                       key: "spare-key-stage",
                       name: "舞台备用钥匙",
                       look: "另一把备用钥匙。",
-                      kind: "valuable" as const,
+                      kind: "special" as const,
                       count: 1,
                     },
                   ],
@@ -800,7 +800,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
                   key: "ash-token",
                   name: "灰烬符牌",
                   look: "一块被烟熏黑的铜牌。",
-                  kind: "valuable" as const,
+                  kind: "special" as const,
                   count: 1,
                 },
                 {

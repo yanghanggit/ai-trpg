@@ -182,8 +182,8 @@ export const crowGraveFixtures = {
             {
               itemSeq: 4,
               name: "窖钉",
-              kind: "valuable",
-              kindLabel: "贵重品",
+              kind: "special",
+              kindLabel: "特殊道具",
               reads: [],
               look: "一根小臂长的铁钉，钉头铸成鸦形；尾端比锁石上的凹槽细半寸，钉身被石灰磨得发亮。",
             },
@@ -301,8 +301,8 @@ export const crowGraveFixtures = {
             {
               itemSeq: 5,
               name: "木哨",
-              kind: "valuable",
-              kindLabel: "贵重品",
+              kind: "special",
+              kindLabel: "特殊道具",
               reads: [],
               look: "一只拇指大的木哨，哨口被黑蜡封住，哨身上刻着一个歪歪扭扭的“卡”字。",
             },

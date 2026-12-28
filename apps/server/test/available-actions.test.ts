@@ -127,7 +127,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
   it("持有携带：带使用词缀的道具不看是否穿戴", async () => {
     const slug = await newGame("动作清单·持有", CROW_GRAVE_WORLD);
 
-    // 鸦猎薇拉身上带着旧骨哨（valuable，不在任何槽里），照样借出 use。
+    // 鸦猎薇拉身上带着旧骨哨（special，不在任何槽里），照样借出 use。
     const { actions } = await readActorActions(handle.db, slug, "鸦猎薇拉");
     const use = actions.find((action) => action.kind === "use");
     expect(use?.source).toEqual({ kind: "held", item: "旧骨哨" });

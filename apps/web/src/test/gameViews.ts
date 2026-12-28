@@ -101,8 +101,8 @@ const viewer = {
     {
       itemSeq: 5,
       name: "塔门钥匙",
-      kind: "valuable",
-      kindLabel: "贵重品",
+      kind: "special",
+      kindLabel: "特殊道具",
       reads: [],
       look: "铜的，齿口磨平了一半",
     },

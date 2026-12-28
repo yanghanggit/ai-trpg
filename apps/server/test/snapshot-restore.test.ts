@@ -510,7 +510,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       key: "corpse-token",
       name: "尸牌",
       look: "挂在尸体腰间的一块木牌。",
-      kind: "valuable",
+      kind: "special",
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
       affixes: {},
       actions: [],

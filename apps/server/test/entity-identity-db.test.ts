@@ -173,7 +173,7 @@ describe.skipIf(!testDatabaseUrl)("entity identity (db)", () => {
       key: "shadow-blade",
       name: "守烬人",
       look: "与角色同名的道具。",
-      kind: "valuable",
+      kind: "special",
       stats: toStats({}),
       affixes: {},
       actions: [],

@@ -117,8 +117,8 @@ const packedItems: Item[] = [
   {
     itemSeq: 9,
     name: "旧地图",
-    kind: "valuable",
-    kindLabel: "贵重品",
+    kind: "special",
+    kindLabel: "特殊道具",
     reads: [],
     look: "一张对折过很多次的皮纸，桥与河道的位置被手指磨得发白。",
   },
@@ -158,8 +158,8 @@ const packedItems: Item[] = [
   {
     itemSeq: 14,
     name: "磨亮的铜板",
-    kind: "valuable",
-    kindLabel: "贵重品",
+    kind: "special",
+    kindLabel: "特殊道具",
     reads: [],
     look: "一枚被摸得发亮的旧铜板，边缘薄得能割手。",
   },
@@ -400,8 +400,8 @@ const hearthRoom = {
         {
           itemSeq: 22,
           name: "火钳",
-          kind: "valuable",
-          kindLabel: "贵重品",
+          kind: "special",
+          kindLabel: "特殊道具",
           reads: [],
           look: "炉膛边立着的一把铁火钳，钳口被烧得发蓝，柄上缠着防烫的麻布。",
         },
@@ -425,8 +425,8 @@ const hearthRoom = {
         {
           itemSeq: 24,
           name: "封口的陶罐",
-          kind: "valuable",
-          kindLabel: "贵重品",
+          kind: "special",
+          kindLabel: "特殊道具",
           reads: [],
           look: "柜台下摸出来的一只粗陶罐，罐口用蜡和布封死；摇一摇，里面有细碎的沙响，听着不像盐。",
         },

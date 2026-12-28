@@ -53,7 +53,7 @@ const TWO_ANCHOR_WORLD = {
                   key: "spare-key",
                   name: "备用钥匙",
                   look: "一把没有齿纹的钥匙。",
-                  kind: "valuable" as const,
+                  kind: "special" as const,
                   count: 1,
                 },
               ],
