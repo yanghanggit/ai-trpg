@@ -7,8 +7,8 @@ import type { SignatureSeq } from "../kernel/addressing/refs";
 import { hasAffixesFor } from "../kernel/affixes";
 import { assertNotSelf, resolveEquippedItems } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import { applyItemAction } from "../settlement/action";
-import type { ResolvedRules } from "../settlement/types";
+import type { RuleSnapshot } from "../values/rule-snapshot";
+import { applyItemAction } from "./item-action";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 import type { ResolvedStrike } from "./types";
@@ -84,7 +84,7 @@ export async function applyStrike(
   now: Date,
   address: AddressLookup,
   ambush = false,
-  rules: ResolvedRules,
+  rules: RuleSnapshot,
   trace?: TraceContext,
 ) {
   const applied = await applyItemAction({

@@ -10,8 +10,8 @@ import { appendItemObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import { applyItemAction } from "../settlement/action";
-import type { ResolvedRules } from "../settlement/types";
+import type { RuleSnapshot } from "../values/rule-snapshot";
+import { applyItemAction } from "./item-action";
 import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 import type { ResolvedFit } from "./types";
@@ -113,7 +113,7 @@ export async function applyFit(
   now: Date,
   address: AddressLookup,
   ambush = false,
-  rules: ResolvedRules,
+  rules: RuleSnapshot,
   trace?: TraceContext,
 ) {
   const baseFeedback = await recordFitEvent(executor, gameId, actorRow, resolved, trace);

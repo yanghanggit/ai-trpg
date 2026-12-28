@@ -15,7 +15,7 @@ const GAME_DIR = fileURLToPath(new URL("../src/game", import.meta.url));
  * - `create-game/`：建局（内容 → 行的物化）；`game-state.ts`：整局状态装配；
  * - `entity-identity/`：定义身份清单与分类型身份表，建局与运行时共用的存储原语。
  *
- * 其余模块（`actions/`、`settlement/`、`values/`、`agents/` 下的回合与旁路、
+ * 其余模块（`actions/`、`hit-settlement/`、`values/`、`agents/` 下的回合与旁路、
  * `observations/`、`kernel/`）不在名单里，它们只调用具名函数。
  */
 const ALLOWED = [

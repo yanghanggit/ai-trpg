@@ -39,7 +39,7 @@ export type MoveAction = {
   kind: "move";
   /** 模型工具与结构化入口给出的目标舞台序号。 */
   targetStageSeq?: StageSeq;
-  /** 玩家/控制面按舞台 id 或真名给出的原始入口；在 settle 期解析并校验。 */
+  /** 玩家/控制面按舞台 id 或真名给出的原始入口；在计划解析期处理并校验。 */
   targetStageName?: string;
   /** 本端通道口锚点 key；外部入口必填，进程内便捷入口可省略。 */
   fromAnchorKey?: string;

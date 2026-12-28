@@ -2,6 +2,7 @@ import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import type { ActorTurnContext } from "../agents/actor-turn/context";
 import { GameError } from "../errors";
+import type { HitResult } from "../hit-settlement/types";
 import type { ActionKind, ActorAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import { type SignatureSeq, stageSeqOf } from "../kernel/addressing/refs";
@@ -19,8 +20,8 @@ import type {
   StageRow,
   WorldRow,
 } from "../persistence/rows";
-import type { ResolvedRules, SettlementHitResult } from "../settlement/types";
 import { stageItemChoices } from "../stage-state/describe";
+import type { RuleSnapshot } from "../values/rule-snapshot";
 import { applyAnnounce, buildAnnounceTool, parseAnnounce } from "./announce";
 import { applyBrawl, buildBrawlTool, parseBrawl, resolveBrawl } from "./brawl";
 import { applyCall, buildCallTool, parseCall, resolveCall } from "./call";
@@ -71,7 +72,7 @@ export type ApplyContext = {
   /** 本次动作是否由隐匿中的自动现身触发；静态词缀的伏击条件读它。 */
   ambush?: boolean;
   /** 本局冻结的规则快照；动作不自己读全局常量。 */
-  rules: ResolvedRules;
+  rules: RuleSnapshot;
   trace?: TraceContext;
 };
 
@@ -81,7 +82,7 @@ export type ActionResult = {
   /** 静态结算交给推理端的结构化结果；多目标一项一个。 */
   staticResult?: AffixStaticResult;
   /** 每个目标的实际结果；单体动作至多一项，多目标动作一项一个。 */
-  outcomes?: readonly SettlementHitResult[];
+  outcomes?: readonly HitResult[];
   /**
    * 这次落账是否可能改变角色可见外观。只有换装会设置它，且由道具是否参与外观决定——
    * 落账之后的结算靠它决定要不要重算外观，而不是看动作名。

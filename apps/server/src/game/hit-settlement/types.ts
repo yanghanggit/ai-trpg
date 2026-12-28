@@ -1,18 +1,18 @@
-import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
 import type { AffixesByTriggerKind, AffixTriggerKind } from "../kernel/affixes";
 import type { ObservationOp } from "../kernel/observation-template";
+import type { RuleSnapshot } from "../values/rule-snapshot";
 
 /**
- * 结算快照：一次动作里「瞬时脱离角色行」的只读值，生成后不回库、不写回。
+ * 命中快照：一次动作里「瞬时脱离角色行」的只读值，生成后不回库、不写回。
  * `stats` 是属性块；生命、隐匿与死亡宣布标记也是规则会读的事实，一并进来。
  */
 
-/** 角色在结算里的位置：`initiator` 是出手者，`affected` 是受影响者；治疗与反伤同样是这两个位置。 */
-export type SettlementRole = "initiator" | "affected";
+/** 角色在命中结算里的位置：`initiator` 是出手者，`affected` 是受影响者；治疗与反伤同样是这两个位置。 */
+export type HitRole = "initiator" | "affected";
 
-export type ActorSnapshot = Readonly<{
-  role: SettlementRole;
+export type HitActorSnapshot = Readonly<{
+  role: HitRole;
   actorId: string;
   name: string;
   /** `damage` 是按规则现算的伤害终值，`block` 是格挡，`maxHp` 是本局规则算出的上限。 */
@@ -25,33 +25,20 @@ export type ActorSnapshot = Readonly<{
   deathDeclared: boolean;
 }>;
 
-export type ItemSnapshot = Readonly<{
+export type HitItemSnapshot = Readonly<{
   seq: number;
   name: string;
   stats: Stats;
   affixes: AffixesByTriggerKind;
 }>;
 
-/**
- * 该次结算解析出的完整规则配置，随快照进 trace。
- *
- * 结算只读这里、不读全局开关：一个快照加一份代码就能复现当时的结果。
- */
-export type ResolvedRules = Readonly<{
-  switches: Readonly<GameplayRules>;
-  params: Readonly<{
-    /** 吸血比例：实际伤害 × 该系数，向下取整；0 = 未启用。 */
-    lifestealRate: number;
-  }>;
-}>;
-
-export type SettlementInput = Readonly<{
+export type HitInput = Readonly<{
   /** `brawl` 没有词缀触发，但走同一条结算：`intended` 取快照 `damage`；`fit` 只出观察模板。 */
   action: AffixTriggerKind | "brawl";
-  initiator: ActorSnapshot;
-  affected?: ActorSnapshot;
-  item?: ItemSnapshot;
-  rules: ResolvedRules;
+  initiator: HitActorSnapshot;
+  affected?: HitActorSnapshot;
+  item?: HitItemSnapshot;
+  rules: RuleSnapshot;
   /** 本次是否为伏击出手；静态词缀的 `ambush` 条件只读这个动作事实。 */
   ambush: boolean;
 }>;
@@ -59,22 +46,22 @@ export type SettlementInput = Readonly<{
 /** 一条写生命的效果；`hpDelta` 带符号，负 = 伤害，正 = 治疗。 */
 export type HpEffect = Readonly<{
   kind: "damage" | "heal";
-  role: SettlementRole;
+  role: HitRole;
   actorId: string;
   hpDelta: number;
 }>;
 
 /** 静态观察模板：模板与目标由落账层补齐后渲染。 */
-export type SettlementTemplatedObservation = Readonly<{ affixName: string } & ObservationOp>;
+export type HitTemplatedObservation = Readonly<{ affixName: string } & ObservationOp>;
 
 /** 一个目标的实际命中结果；供落账之后的结算按角色对齐。 */
-export type SettlementHitResult = Readonly<{
+export type HitResult = Readonly<{
   actorId: string;
   dealtDamage: number;
   targetDied: boolean;
 }>;
 
-export type SettlementOutcome = Readonly<{
+export type HitOutcome = Readonly<{
   /** 是否出一次命中：触发恒命中，或声明了 damage op。 */
   hit: boolean;
   hasDamageOps: boolean;
@@ -88,7 +75,7 @@ export type SettlementOutcome = Readonly<{
   affectedWasDead: boolean;
   /** 有序、逐条落账，不求和。 */
   effects: readonly HpEffect[];
-  templatedObservations: readonly SettlementTemplatedObservation[];
+  templatedObservations: readonly HitTemplatedObservation[];
   /** 逐条渲染后的词缀文本，供 agent prompt 使用。 */
   rendered: readonly string[];
   /** 含 damage op 的词缀文本，供舞台记忆分解。 */

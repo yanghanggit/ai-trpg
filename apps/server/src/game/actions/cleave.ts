@@ -1,16 +1,17 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
+import { applyHitSettlement } from "../hit-settlement/apply";
+import { settleHit } from "../hit-settlement/settle";
+import { buildHitActorSnapshot } from "../hit-settlement/snapshot";
+import type { HitResult } from "../hit-settlement/types";
 import type { CleaveAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import { parseSignatureSeq, type SignatureSeq } from "../kernel/addressing/refs";
 import { type AffixStaticEntry, type AffixStaticResult, hasAffixesFor } from "../kernel/affixes";
 import { assertNotSelf, resolveEquippedItems } from "../lookup";
 import type { ActorRow, ActorWithStageRow, Executor } from "../persistence/rows";
-import { applySettlement } from "../settlement/apply";
-import { settle } from "../settlement/settle";
-import { buildActorSnapshot } from "../settlement/snapshot";
-import type { ResolvedRules, SettlementHitResult } from "../settlement/types";
+import type { RuleSnapshot } from "../values/rule-snapshot";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 import type { ResolvedCleave } from "./types";
 
@@ -123,7 +124,7 @@ export async function resolveCleave(
 export type CleaveResult = {
   feedback: string;
   staticResult?: AffixStaticResult;
-  outcomes: readonly SettlementHitResult[];
+  outcomes: readonly HitResult[];
 };
 
 /**
@@ -140,10 +141,10 @@ export async function applyCleave(
   now: Date,
   address: AddressLookup,
   ambush = false,
-  rules: ResolvedRules,
+  rules: RuleSnapshot,
   trace?: TraceContext,
 ): Promise<CleaveResult> {
-  const initiator = await buildActorSnapshot({
+  const initiator = await buildHitActorSnapshot({
     executor,
     actor: actorRow.actor,
     role: "initiator",
@@ -153,10 +154,10 @@ export async function applyCleave(
     instrument: resolved.item,
   });
   const lines: string[] = [];
-  const outcomes: SettlementHitResult[] = [];
+  const outcomes: HitResult[] = [];
   const entries: AffixStaticEntry[] = [];
   for (const target of resolved.targets) {
-    const affected = await buildActorSnapshot({
+    const affected = await buildHitActorSnapshot({
       executor,
       actor: target,
       role: "affected",
@@ -164,7 +165,7 @@ export async function applyCleave(
       concealed: false,
       rules,
     });
-    const outcome = settle({
+    const outcome = settleHit({
       action: "cleave",
       initiator,
       affected,
@@ -172,7 +173,7 @@ export async function applyCleave(
       rules,
       ambush,
     });
-    const applied = await applySettlement({
+    const applied = await applyHitSettlement({
       executor,
       gameId,
       stage: resolved.stage,

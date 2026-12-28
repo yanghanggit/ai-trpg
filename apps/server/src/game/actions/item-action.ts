@@ -1,17 +1,18 @@
 import type { TraceContext } from "../../debug/trace";
+import { applyHitSettlement } from "../hit-settlement/apply";
+import { settleHit } from "../hit-settlement/settle";
+import { buildHitActorSnapshot } from "../hit-settlement/snapshot";
+import type { HitItemSnapshot, HitOutcome, HitResult } from "../hit-settlement/types";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import type { AffixStaticEntry, AffixTriggerKind } from "../kernel/affixes";
 import type { ActorRow, ActorWithStageRow, Executor, StageRow } from "../persistence/rows";
-import { applySettlement } from "./apply";
-import { settle } from "./settle";
-import { buildActorSnapshot } from "./snapshot";
-import type { ItemSnapshot, ResolvedRules, SettlementHitResult, SettlementOutcome } from "./types";
+import type { RuleSnapshot } from "../values/rule-snapshot";
 
 /**
- * 道具动作的结算入口：生成快照 → `settle` → `applySettlement`。
+ * 道具动作的结算入口：生成快照 → `settleHit` → `applyHitSettlement`。
  *
- * `strike` / `cleave` / `use` / `fit` 共用它；差异只有触发名与目标形态。
- * `cleave` 需要共享一份发起者快照，因此单目标动作走这里，多目标直接调底层三步。
+ * `strike` / `use` / `fit` 走这里，差异只有触发名与目标形态；
+ * `cleave` 需要共享发起者快照，多目标直接调底层三步。
  */
 
 export type ApplyItemActionInput = {
@@ -19,13 +20,13 @@ export type ApplyItemActionInput = {
   gameId: string;
   stage: StageRow;
   actorRow: ActorWithStageRow;
-  item: ItemSnapshot;
+  item: HitItemSnapshot;
   action: AffixTriggerKind;
   target?: ActorRow;
   targetAnchor?: string;
   now: Date;
   address: AddressLookup;
-  rules: ResolvedRules;
+  rules: RuleSnapshot;
   ambush?: boolean;
   /** 动作发生前的隐匿状态；省略时退回 `ambush`。 */
   concealed?: boolean;
@@ -35,12 +36,12 @@ export type ApplyItemActionInput = {
 export type ApplyItemActionResult = {
   feedback: string;
   staticEntry: AffixStaticEntry;
-  hit?: SettlementHitResult;
+  hit?: HitResult;
 };
 
 export async function applyItemAction(input: ApplyItemActionInput): Promise<ApplyItemActionResult> {
   const ambush = input.ambush ?? false;
-  const initiator = await buildActorSnapshot({
+  const initiator = await buildHitActorSnapshot({
     executor: input.executor,
     actor: input.actorRow.actor,
     role: "initiator",
@@ -50,7 +51,7 @@ export async function applyItemAction(input: ApplyItemActionInput): Promise<Appl
     instrument: input.item,
   });
   const affected = input.target
-    ? await buildActorSnapshot({
+    ? await buildHitActorSnapshot({
         executor: input.executor,
         actor: input.target,
         role: "affected",
@@ -60,7 +61,7 @@ export async function applyItemAction(input: ApplyItemActionInput): Promise<Appl
       })
     : undefined;
 
-  const outcome = settle({
+  const outcome = settleHit({
     action: input.action,
     initiator,
     ...(affected ? { affected } : {}),
@@ -68,7 +69,7 @@ export async function applyItemAction(input: ApplyItemActionInput): Promise<Appl
     rules: input.rules,
     ambush,
   });
-  const applied = await applySettlement({
+  const applied = await applyHitSettlement({
     executor: input.executor,
     gameId: input.gameId,
     stage: input.stage,
@@ -99,12 +100,12 @@ export async function applyUnarmedAction(input: {
   target: ActorRow;
   now: Date;
   address: AddressLookup;
-  rules: ResolvedRules;
+  rules: RuleSnapshot;
   ambush?: boolean;
   trace?: TraceContext;
-}): Promise<{ feedback: string; settlement: SettlementOutcome; hit?: SettlementHitResult }> {
+}): Promise<{ feedback: string; outcome: HitOutcome; hit?: HitResult }> {
   const ambush = input.ambush ?? false;
-  const initiator = await buildActorSnapshot({
+  const initiator = await buildHitActorSnapshot({
     executor: input.executor,
     actor: input.actorRow.actor,
     role: "initiator",
@@ -112,7 +113,7 @@ export async function applyUnarmedAction(input: {
     concealed: ambush,
     rules: input.rules,
   });
-  const affected = await buildActorSnapshot({
+  const affected = await buildHitActorSnapshot({
     executor: input.executor,
     actor: input.target,
     role: "affected",
@@ -120,14 +121,14 @@ export async function applyUnarmedAction(input: {
     concealed: false,
     rules: input.rules,
   });
-  const outcome = settle({
+  const outcome = settleHit({
     action: "brawl",
     initiator,
     affected,
     rules: input.rules,
     ambush,
   });
-  const applied = await applySettlement({
+  const applied = await applyHitSettlement({
     executor: input.executor,
     gameId: input.gameId,
     stage: input.stage,
@@ -142,7 +143,7 @@ export async function applyUnarmedAction(input: {
 
   return {
     feedback: applied.feedback,
-    settlement: outcome,
+    outcome,
     ...(applied.hit ? { hit: applied.hit } : {}),
   };
 }

@@ -13,14 +13,14 @@ import {
   triggerAlwaysHits,
 } from "../kernel/affixes";
 
+import type { RuleSnapshot } from "../values/rule-snapshot";
 import type {
-  ActorSnapshot,
+  HitActorSnapshot,
+  HitInput,
+  HitItemSnapshot,
+  HitOutcome,
+  HitTemplatedObservation,
   HpEffect,
-  ItemSnapshot,
-  ResolvedRules,
-  SettlementInput,
-  SettlementOutcome,
-  SettlementTemplatedObservation,
 } from "./types";
 
 /**
@@ -33,7 +33,7 @@ import type {
 type StaticContext = {
   /** 出手者的快照属性；`actor.damage` 读其中的 `damage`。 */
   stats: Stats;
-  item: ItemSnapshot;
+  item: HitItemSnapshot;
   affix: Affix;
 };
 
@@ -47,7 +47,7 @@ function statValue(context: StaticContext, ref: AffixStatRef, rules: GameplayRul
   return toStats(context.affix.stats).damage;
 }
 
-function actorFacts(snapshot: ActorSnapshot): AffixActorFacts {
+function actorFacts(snapshot: HitActorSnapshot): AffixActorFacts {
   return {
     stats: snapshot.stats,
     hp: snapshot.hp,
@@ -72,16 +72,16 @@ function renderContent(context: StaticContext, content: string, rules: GameplayR
 
 /** 减防、截断、派生效果：所有伤害路径共用的收尾，减伤只在这一次发生。 */
 function finish(input: {
-  initiator: ActorSnapshot;
-  affected?: ActorSnapshot;
-  rules: ResolvedRules;
+  initiator: HitActorSnapshot;
+  affected?: HitActorSnapshot;
+  rules: RuleSnapshot;
   hit: boolean;
   hasDamageOps: boolean;
   intended: number;
-  templatedObservations: readonly SettlementTemplatedObservation[];
+  templatedObservations: readonly HitTemplatedObservation[];
   rendered: readonly string[];
   damageLines: readonly string[];
-}): SettlementOutcome {
+}): HitOutcome {
   const { initiator, affected, rules } = input;
   if (input.hit && !affected) {
     throw new GameError("invalid_action", "伤害结算需要被影响者");
@@ -127,7 +127,7 @@ function finish(input: {
   };
 }
 
-export function settle(input: SettlementInput): SettlementOutcome {
+export function settleHit(input: HitInput): HitOutcome {
   const { action, initiator, item, ambush, rules } = input;
   // `brawl` 不是词缀触发：它没有道具，但仍然走同一条结算，`intended` 取快照 `damage`。
   const trigger: AffixTriggerKind | undefined = action === "brawl" ? undefined : action;
@@ -148,7 +148,7 @@ export function settle(input: SettlementInput): SettlementOutcome {
 
   let affixDamage = 0;
   let hasDamageOps = false;
-  const templatedObservations: SettlementTemplatedObservation[] = [];
+  const templatedObservations: HitTemplatedObservation[] = [];
   const rendered: string[] = [];
   const damageLines: string[] = [];
 
@@ -176,7 +176,7 @@ export function settle(input: SettlementInput): SettlementOutcome {
         active = true;
         continue;
       }
-      const observation: SettlementTemplatedObservation = {
+      const observation: HitTemplatedObservation = {
         affixName: affix.name,
         template: op.template,
         audience: observationTemplateAudience(op.visibility),
@@ -218,12 +218,12 @@ export function settle(input: SettlementInput): SettlementOutcome {
 }
 
 /** agent 追加的伤害：数值由推理端给出，减防仍在引擎发生一次。 */
-export function settleAdditionalDamage(input: {
-  initiator: ActorSnapshot;
-  affected: ActorSnapshot;
+export function settleAdditionalHitDamage(input: {
+  initiator: HitActorSnapshot;
+  affected: HitActorSnapshot;
   rawDamage: number;
-  rules: ResolvedRules;
-}): SettlementOutcome {
+  rules: RuleSnapshot;
+}): HitOutcome {
   return finish({
     initiator: input.initiator,
     affected: input.affected,

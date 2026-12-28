@@ -1,16 +1,16 @@
 import { RulePluginError } from "@ai-trpg/engine/plugins/registry";
 import type { Stats } from "@ai-trpg/engine/stats";
 import { describe, expect, it } from "vitest";
-import { resolveRules } from "../src/game/settlement/resolved-rules";
-import { settle, settleAdditionalDamage } from "../src/game/settlement/settle";
-import type { ActorSnapshot, ItemSnapshot } from "../src/game/settlement/types";
+import { settleAdditionalHitDamage, settleHit } from "../src/game/hit-settlement/settle";
+import type { HitActorSnapshot, HitItemSnapshot } from "../src/game/hit-settlement/types";
+import { resolveRuleSnapshot } from "../src/game/values/rule-snapshot";
 
 const BASE: Stats = { maxHp: 10, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 };
 
 function snapshot(
   role: "initiator" | "affected",
   facts: { damage?: number; block?: number; hp?: number; deathDeclared?: boolean },
-): ActorSnapshot {
+): HitActorSnapshot {
   return {
     role,
     actorId: role,
@@ -22,7 +22,7 @@ function snapshot(
   };
 }
 
-function item(affixes: ItemSnapshot["affixes"]): ItemSnapshot {
+function item(affixes: HitItemSnapshot["affixes"]): HitItemSnapshot {
   return { seq: 1, name: "短刃", stats: { ...BASE, damage: 3 }, affixes };
 }
 
@@ -37,13 +37,13 @@ const STRIKE = item({
   ],
 });
 
-describe("settle", () => {
+describe("settleHit", () => {
   it("肉搏只减一次目标格挡，并按剩余生命截断实际值", () => {
-    const outcome = settle({
+    const outcome = settleHit({
       action: "brawl",
       initiator: snapshot("initiator", { damage: 10 }),
       affected: snapshot("affected", { block: 3, hp: 4 }),
-      rules: resolveRules(),
+      rules: resolveRuleSnapshot(),
       ambush: false,
     });
 
@@ -56,11 +56,11 @@ describe("settle", () => {
   });
 
   it("格挡不低于伤害时减到 0，不出负伤害", () => {
-    const outcome = settle({
+    const outcome = settleHit({
       action: "brawl",
       initiator: snapshot("initiator", { damage: 3 }),
       affected: snapshot("affected", { block: 8 }),
-      rules: resolveRules(),
+      rules: resolveRuleSnapshot(),
       ambush: false,
     });
 
@@ -69,12 +69,12 @@ describe("settle", () => {
   });
 
   it("词缀伤害按快照 damage 求和，不再回库", () => {
-    const outcome = settle({
+    const outcome = settleHit({
       action: "strike",
       initiator: snapshot("initiator", { damage: 9 }),
       affected: snapshot("affected", { block: 2 }),
       item: STRIKE,
-      rules: resolveRules(),
+      rules: resolveRuleSnapshot(),
       ambush: false,
     });
 
@@ -84,12 +84,12 @@ describe("settle", () => {
   });
 
   it("尸体空转：没有伤害效果，但保留一次命中", () => {
-    const outcome = settle({
+    const outcome = settleHit({
       action: "strike",
       initiator: snapshot("initiator", { damage: 9 }),
       affected: snapshot("affected", { block: 0, hp: 0 }),
       item: STRIKE,
-      rules: resolveRules(),
+      rules: resolveRuleSnapshot(),
       ambush: false,
     });
 
@@ -100,8 +100,8 @@ describe("settle", () => {
   });
 
   it("吸血按实际伤害派生，死亡已收尾的发起者不获得治疗", () => {
-    const rules = resolveRules({ params: { lifestealRate: 0.5 } });
-    const living = settle({
+    const rules = resolveRuleSnapshot({ params: { lifestealRate: 0.5 } });
+    const living = settleHit({
       action: "brawl",
       initiator: snapshot("initiator", { damage: 10 }),
       affected: snapshot("affected", { block: 0, hp: 7 }),
@@ -116,7 +116,7 @@ describe("settle", () => {
       hpDelta: 3,
     });
 
-    const finalized = settle({
+    const finalized = settleHit({
       action: "brawl",
       initiator: snapshot("initiator", { damage: 10, deathDeclared: true }),
       affected: snapshot("affected", { block: 0 }),
@@ -137,20 +137,20 @@ describe("settle", () => {
         },
       ],
     });
-    const hidden = settle({
+    const hidden = settleHit({
       action: "strike",
       initiator: snapshot("initiator", {}),
       affected: snapshot("affected", {}),
       item: ambushAffix,
-      rules: resolveRules(),
+      rules: resolveRuleSnapshot(),
       ambush: true,
     });
-    const open = settle({
+    const open = settleHit({
       action: "strike",
       initiator: snapshot("initiator", {}),
       affected: snapshot("affected", {}),
       item: ambushAffix,
-      rules: resolveRules(),
+      rules: resolveRuleSnapshot(),
       ambush: false,
     });
 
@@ -176,12 +176,12 @@ describe("settle", () => {
         },
       ],
     });
-    const outcome = settle({
+    const outcome = settleHit({
       action: "use",
       initiator: snapshot("initiator", {}),
       affected: snapshot("affected", {}),
       item: observed,
-      rules: resolveRules(),
+      rules: resolveRuleSnapshot(),
       ambush: false,
     });
 
@@ -206,12 +206,12 @@ describe("settle", () => {
         },
       ],
     });
-    const outcome = settle({
+    const outcome = settleHit({
       action: "strike",
       initiator: snapshot("initiator", { damage: 9 }),
       affected: snapshot("affected", { block: 0 }),
       item: local,
-      rules: resolveRules(),
+      rules: resolveRuleSnapshot(),
       ambush: false,
     });
 
@@ -237,12 +237,12 @@ describe("settle", () => {
         },
       ],
     });
-    const outcome = settle({
+    const outcome = settleHit({
       action: "strike",
       initiator: snapshot("initiator", { damage: 9 }),
       affected: snapshot("affected", { block: 0 }),
       item: itemAffix,
-      rules: resolveRules(),
+      rules: resolveRuleSnapshot(),
       ambush: false,
     });
 
@@ -279,12 +279,12 @@ describe("settle", () => {
     });
     for (const candidate of [unknown, invalidParams]) {
       expect(() =>
-        settle({
+        settleHit({
           action: "strike",
           initiator: snapshot("initiator", { damage: 9 }),
           affected: snapshot("affected", { block: 0 }),
           item: candidate,
-          rules: resolveRules(),
+          rules: resolveRuleSnapshot(),
           ambush: false,
         }),
       ).toThrow(RulePluginError);
@@ -292,11 +292,11 @@ describe("settle", () => {
   });
 
   it("推理端追加的伤害同样只在这里减一次防", () => {
-    const outcome = settleAdditionalDamage({
+    const outcome = settleAdditionalHitDamage({
       initiator: snapshot("initiator", { damage: 9 }),
       affected: snapshot("affected", { block: 4 }),
       rawDamage: 7,
-      rules: resolveRules(),
+      rules: resolveRuleSnapshot(),
     });
 
     expect(outcome.intended).toBe(7);
@@ -305,12 +305,12 @@ describe("settle", () => {
   });
 });
 
-describe("resolveRules", () => {
+describe("resolveRuleSnapshot", () => {
   it("默认关闭吸血，覆盖只影响本次快照", () => {
-    expect(resolveRules().params.lifestealRate).toBe(0);
-    expect(resolveRules({ params: { lifestealRate: 0.5 } }).params.lifestealRate).toBe(0.5);
+    expect(resolveRuleSnapshot().params.lifestealRate).toBe(0);
+    expect(resolveRuleSnapshot({ params: { lifestealRate: 0.5 } }).params.lifestealRate).toBe(0.5);
     expect(
-      resolveRules({
+      resolveRuleSnapshot({
         switches: {
           strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: false } },
         },
@@ -320,7 +320,7 @@ describe("resolveRules", () => {
       actionOrder: { plugin: "agility-order", version: 1, params: { enabled: true } },
     });
     expect(() =>
-      resolveRules({
+      resolveRuleSnapshot({
         switches: { strengthDamage: { plugin: "missing", version: 1, params: {} } },
       }),
     ).toThrow(RulePluginError);

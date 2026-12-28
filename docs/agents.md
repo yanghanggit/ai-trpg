@@ -48,9 +48,9 @@
 `game/` 分两层：世界面的各类都在 `game/agents/`（`bypass/` 是旁路共用的推理回路，跟着一起）；框架工具与其余模块平铺在 `game/` 根与 `game/kernel/`。
 
 - `game/kernel/`：零 I/O 的内容形状与文本渲染——状态与动作形状（一领域一文件，如 `actor-state.ts` / `action-order.ts`）、`addressing/`（谁能叫出谁）、`observation-text/`（观察文本）、`affixes.ts`（词缀形状归一）。属性块与玩法规则在 `@ai-trpg/engine`，由服务端与未来的客户端预览共用。除 `errors.ts` 与 `memory/kinds.ts` 两个零依赖常量外，它不 import 任何游戏模块，`import type` 也一样——这条由测试守着；玩法与 agent 都可以依赖它。
-- `game/` 根：动作与回合落账（`actions` / `actor-plan`）、一次命中动作的结算（`settlement`，快照 → 判定 → 落账 → 观察）、数值口径（`values`）、状态投影（`actor-state` / `stage-state` / `item-state`）、观察（`observations`）、死亡宣布（`deaths`）、读侧与寻址（`lookup` / `client-view` / `route`）、持久化与装配（`persistence` / `memory` / `game-state` / `create-game`）、内容校验（`world-definition`）、玩家端入口与调试接管（`player`）、框架工具（`name-audit`）。
+- `game/` 根：动作与回合落账（`actions` / `actor-plan`）、一次命中动作的结算（`hit-settlement`，快照 → 判定 → 落账 → 观察）、数值口径（`values`）、状态投影（`actor-state` / `stage-state` / `item-state`）、观察（`observations`）、死亡宣布（`deaths`）、读侧与寻址（`lookup` / `client-view` / `route`）、持久化与装配（`persistence` / `memory` / `game-state` / `create-game`）、内容校验（`world-definition`）、玩家端入口与调试接管（`player`）、框架工具（`name-audit`）。
 
-目录名回答「哪一类」，不回答「属于哪个主题」：`engine/rule-slots` / `values` 与 `settlement` 之间没有上下位关系，平级。
+目录名回答「哪一类」，不回答「属于哪个主题」：`engine/rule-slots` / `values` 与 `hit-settlement` 之间没有上下位关系，平级。
 
 `agents/` 只被外面驱动，反向调用只有四组：`game-ops/` 调 `affixes` / `appearance` / `effect-settlement`（落账之后的结算），`actions/` 与 `client-view/` 调 `actor-turn` / `affixes`（动作目录与静态词缀），`player/` 调 `dialogue-audit`（台词准入），`create-game/` 与 `world-definition/` 调 `appearance/form`（外观可用性校验），后者另调 `stage-turn/anchors`（锚点容量）。新增反向边时改这一句——它登记的是「谁借了 agent 的一段纯逻辑」，不是允许 agent 反过来写状态。
 

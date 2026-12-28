@@ -11,7 +11,7 @@ import { EMPTY_STATS, type Stats } from "@ai-trpg/engine/stats";
 /**
  * 属性到结算值的纯函数换算；只在结算期调用，结果不写回角色。
  *
- * 读库与快照归 `../settlement`。
+ * 读库与快照归 `../hit-settlement`。
  */
 
 /** 源属性贡献的伤害；由 `strength-damage` 插件求值，不读 `sources.damage`。 */

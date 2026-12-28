@@ -32,8 +32,7 @@ import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import { upsertSignatureName } from "../persistence/signature-names";
 import { describeRoute, describeRouteFailure } from "../route/describe";
 import { loadRouteWorld } from "../route/load";
-import { resolveRules } from "../settlement/resolved-rules";
-import type { ResolvedRules } from "../settlement/types";
+import { type RuleSnapshot, resolveRuleSnapshot } from "../values/rule-snapshot";
 import { isMovementAction } from "./normalize";
 import { resolvePlan } from "./resolve";
 import { createStageContextCache } from "./stage-context";
@@ -77,7 +76,7 @@ async function applyResolvedAction(
   now: Date,
   address: AddressLookup,
   ambush: boolean,
-  rules: ResolvedRules,
+  rules: RuleSnapshot,
   trace?: TraceContext,
 ): Promise<ActionResult> {
   const context: ApplyContext = {
@@ -144,7 +143,7 @@ export async function applyActorPlanTransaction(
     if (!world) {
       throw new GameError("invalid_state", `游戏缺少 world: ${gameId}`);
     }
-    const rules = resolveRules({ switches: world.gameplayRules ?? undefined });
+    const rules = resolveRuleSnapshot({ switches: world.gameplayRules ?? undefined });
     const [actorRow] = await tx
       .select({ actor: actors, stage: stages })
       .from(actors)

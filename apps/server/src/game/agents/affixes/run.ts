@@ -5,6 +5,9 @@ import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { describeError, GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
+import { applyHitSettlement } from "../../hit-settlement/apply";
+import { settleAdditionalHitDamage } from "../../hit-settlement/settle";
+import { buildHitActorSnapshot } from "../../hit-settlement/snapshot";
 import { findTextLeaks } from "../../kernel/addressing/guard";
 import {
   type AffixFollowUp,
@@ -28,11 +31,8 @@ import { bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { loadActorItemById } from "../../persistence/items";
 import type { Executor, StageRow } from "../../persistence/rows";
 import { loadWorldByGame } from "../../persistence/worlds";
-import { applySettlement } from "../../settlement/apply";
-import { resolveRules } from "../../settlement/resolved-rules";
-import { settleAdditionalDamage } from "../../settlement/settle";
-import { buildActorSnapshot } from "../../settlement/snapshot";
 import { combatReadoutOf } from "../../values/readout";
+import { resolveRuleSnapshot } from "../../values/rule-snapshot";
 import { DEFAULT_AFFIX_MAX_ROUNDS } from "../loop-defaults";
 import { runTurnLoop } from "../turn-loop/turn";
 import { buildAffixPrompt, buildAffixSystemPrompt } from "./prompt";
@@ -366,8 +366,8 @@ async function settleAffix(
     }
     const now = new Date();
     const address = await stageAddressLookup(tx, gameId, request.actorId, actorRow.stage.id);
-    const rules = resolveRules({ switches: world.gameplayRules ?? undefined });
-    const initiator = await buildActorSnapshot({
+    const rules = resolveRuleSnapshot({ switches: world.gameplayRules ?? undefined });
+    const initiator = await buildHitActorSnapshot({
       executor: tx as Executor,
       actor: actorRow.actor,
       role: "initiator",
@@ -443,7 +443,7 @@ async function settleAffix(
         await dropOperation("target-gone", pending.affixName);
         continue;
       }
-      const affected = await buildActorSnapshot({
+      const affected = await buildHitActorSnapshot({
         executor: tx as Executor,
         actor: targetRow,
         role: "affected",
@@ -451,13 +451,13 @@ async function settleAffix(
         concealed: false,
         rules,
       });
-      const outcome = settleAdditionalDamage({
+      const outcome = settleAdditionalHitDamage({
         initiator,
         affected,
         rawDamage: pending.raw,
         rules,
       });
-      const applied = await applySettlement({
+      const applied = await applyHitSettlement({
         executor: tx as Executor,
         gameId,
         stage: actorRow.stage,

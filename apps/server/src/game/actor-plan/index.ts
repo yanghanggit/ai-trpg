@@ -23,7 +23,7 @@ function hasPlanContent(plan: ActorPlan | null): plan is ActorPlan {
 /**
  * 一次 actor 计划的落账：一个事务提交，事务外只补轨迹与「该重算外观」的意图。
  *
- * 这里不决定一次动作扣多少血——那是 `../settlement` 的事；本模块只把计划的各项
+ * 这里不决定一次动作扣多少血——那是 `../hit-settlement` 的事；本模块只把计划的各项
  * 后果写进账本。状态效果、效果结算、词缀与名称审计归编排层，不在事务内跑。
  */
 export async function applyActorPlan(

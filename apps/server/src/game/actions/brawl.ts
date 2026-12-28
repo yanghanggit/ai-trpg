@@ -5,8 +5,8 @@ import type { AddressLookup } from "../kernel/addressing/projection";
 import type { SignatureSeq } from "../kernel/addressing/refs";
 import { assertNotSelf } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import { applyUnarmedAction } from "../settlement/action";
-import type { ResolvedRules } from "../settlement/types";
+import type { RuleSnapshot } from "../values/rule-snapshot";
+import { applyUnarmedAction } from "./item-action";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 import type { ResolvedBrawl } from "./types";
@@ -62,7 +62,7 @@ export async function applyBrawl(
   now: Date,
   address: AddressLookup,
   ambush = false,
-  rules: ResolvedRules,
+  rules: RuleSnapshot,
   trace?: TraceContext,
 ) {
   return applyUnarmedAction({

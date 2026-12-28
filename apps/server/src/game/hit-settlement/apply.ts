@@ -11,16 +11,16 @@ import { appendTemplatedObservation } from "../observations/templated";
 import { damageActor, healActor } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { Executor, StageRow } from "../persistence/rows";
-import type { ActorSnapshot, SettlementHitResult, SettlementOutcome } from "./types";
+import type { HitActorSnapshot, HitOutcome, HitResult } from "./types";
 
 /**
- * 结算落账：把 `settle` 的产物写进账本与记忆。
+ * 结算落账：把 `settleHit` 的产物写进账本与记忆。
  *
  * 效果**逐条**写，顺序就是数组顺序；同一目标出现多条时，后一条看到前一条写完的生命。
- * 数值换算全在 `settle`，这里只负责取引用、写消息与观察。
+ * 数值换算全在 `settleHit`，这里只负责取引用、写消息与观察。
  */
 
-export type ApplySettlementInput = {
+export type ApplyHitHitInput = {
   executor: Executor;
   gameId: string;
   stage: StageRow;
@@ -30,16 +30,16 @@ export type ApplySettlementInput = {
   itemName?: string;
   /** 推理端追加的伤害沿用词缀措辞。 */
   via?: "affix";
-  initiator: ActorSnapshot;
-  affected?: ActorSnapshot;
+  initiator: HitActorSnapshot;
+  affected?: HitActorSnapshot;
   targetAnchor?: string;
-  outcome: SettlementOutcome;
+  outcome: HitOutcome;
   trace?: TraceContext;
 };
 
-export type ApplySettlementResult = {
+export type ApplyHitSettlementResult = {
   feedback: string;
-  hit?: SettlementHitResult;
+  hit?: HitResult;
   staticEntry: AffixStaticEntry;
 };
 
@@ -55,8 +55,8 @@ async function writeDamage(input: {
   executor: Executor;
   gameId: string;
   stage: StageRow;
-  initiator: ActorSnapshot;
-  target: ActorSnapshot;
+  initiator: HitActorSnapshot;
+  target: HitActorSnapshot;
   damage: number;
   action: HitAction;
   itemName?: string;
@@ -64,7 +64,7 @@ async function writeDamage(input: {
   now: Date;
   address?: AddressLookup;
   trace?: TraceContext;
-}): Promise<{ feedback: string; result: SettlementHitResult }> {
+}): Promise<{ feedback: string; result: HitResult }> {
   const { initiator, target, damage, action, itemName, via } = input;
   const ref = (id: string) =>
     input.address
@@ -138,8 +138,8 @@ async function writeHeal(input: {
   executor: Executor;
   gameId: string;
   stage: StageRow;
-  source: ActorSnapshot;
-  healed: ActorSnapshot;
+  source: HitActorSnapshot;
+  healed: HitActorSnapshot;
   healAmount: number;
   action: HitAction;
   now: Date;
@@ -216,16 +216,18 @@ async function writeHeal(input: {
 }
 
 function sideOf(
-  role: SettlementOutcome["effects"][number]["role"],
-  input: ApplySettlementInput,
-): ActorSnapshot | undefined {
+  role: HitOutcome["effects"][number]["role"],
+  input: ApplyHitHitInput,
+): HitActorSnapshot | undefined {
   return role === "affected" ? input.affected : input.initiator;
 }
 
-export async function applySettlement(input: ApplySettlementInput): Promise<ApplySettlementResult> {
+export async function applyHitSettlement(
+  input: ApplyHitHitInput,
+): Promise<ApplyHitSettlementResult> {
   const { executor, gameId, stage, action, itemName, via, initiator, trace } = input;
   const lines: string[] = [];
-  let hit: SettlementHitResult | undefined;
+  let hit: HitResult | undefined;
 
   // 快照时目标已死：伤害空转，只留一句「已经倒下」，不写消息与观察。
   if (input.outcome.affectedWasDead && input.affected) {
