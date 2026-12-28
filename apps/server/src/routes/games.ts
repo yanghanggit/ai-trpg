@@ -47,6 +47,8 @@ import { readGameGraph } from "../game-ops/graph";
 import { memoryOp, nameLeaksOp } from "../game-ops/inspect";
 import { enqueueCompactJob, enqueueProbeJob } from "../game-ops/inspect-jobs";
 import { cancelJob, listActiveJobsOp, listJobs, readJob, toJobView } from "../game-ops/jobs";
+import { enqueuePlanCreate, enqueuePlanExecute } from "../game-ops/plan-jobs";
+import { deleteTurnPlanOp, readTurnPlanOp } from "../game-ops/plans";
 import {
   abandonGameOp,
   closeGameOp,
@@ -103,6 +105,7 @@ const actionOrderParams = gameParams.extend({ order: z.string().trim().min(1) })
 const jobParams = gameParams.extend({ job: z.string().trim().min(1) });
 const snapshotParams = gameParams.extend({ snapshot: z.string().trim().min(1) });
 const promptBundleParams = gameParams.extend({ bundle: z.string().trim().min(1) });
+const planParams = gameParams.extend({ plan: z.string().trim().min(1) });
 const storyParams = gameParams.extend({ story: z.string().trim().min(1) });
 const jobsQuery = z.object({
   /** 默认只列活跃作业；`all` 连历史一起列（排查用）。 */
@@ -210,6 +213,60 @@ const playerTurnBody = z
     ...turnVersionBody,
   })
   .superRefine(requireTurnContent);
+
+const planVersionBody = {
+  expectedVersion: z.number().int().min(0).optional(),
+};
+
+const planCreateBody = z.union([
+  z.object({
+    kind: z.literal("actor"),
+    actor: z.string().trim().min(1, "需要 actor"),
+    control: z.literal("agent"),
+    ...planVersionBody,
+  }),
+  z
+    .object({
+      kind: z.literal("actor"),
+      actor: z.string().trim().min(1, "需要 actor"),
+      control: z.literal("player"),
+      ...playerTurnFields,
+      ...planVersionBody,
+    })
+    .superRefine(requireTurnContent),
+  z.object({
+    kind: z.literal("stage"),
+    stage: z.string().trim().min(1, "需要 stage"),
+    ...planVersionBody,
+  }),
+  z.object({ kind: z.literal("world"), ...planVersionBody }),
+]);
+
+const planExecuteBody = z.object({ ...planVersionBody });
+
+const planDialogueBlockedSchema = z.object({
+  reason: z.string(),
+  categories: z.array(z.string()),
+  failureKind: z.string().optional(),
+  auditId: z.string().optional(),
+});
+
+const planViewSchema = z
+  .object({
+    id: z.string(),
+    kind: z.enum(["actor", "stage", "world"]),
+    status: z.enum(["planning", "ready"]),
+    subject: z.object({
+      kind: z.enum(["actor", "stage", "world"]),
+      id: z.string(),
+      name: z.string(),
+    }),
+    plan: z.unknown().nullable(),
+    control: z.enum(["agent", "player"]).optional(),
+    loopSuccess: z.boolean().optional(),
+    dialogueBlocked: planDialogueBlockedSchema.optional(),
+  })
+  .meta({ id: "TurnPlan" });
 
 const wearDraftParams = actorParams.extend({
   draft: z.string().trim().min(1, "需要草稿 id"),
@@ -1301,6 +1358,114 @@ export function createGameRoutes(
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         return readVisitedStages(db(), request.params.game, request.params.actor);
+      },
+    );
+
+    // ------------------------------------------------------------ 计划（待执行回合）
+
+    app.post(
+      "/games/:game/plans",
+      {
+        schema: {
+          tags: ["plans"],
+          summary: "建一份计划：规划、定型与当期校验，立刻返回计划与作业",
+          description:
+            "建 plan 不写世界、不推时刻、不记回合账；规划作业完成后 GET 计划读到 ready 的计划。" +
+            "失败不生成可执行计划，拒绝原因写入对应 agent 记忆并体现在作业结果里。",
+          params: gameParams,
+          body: planCreateBody,
+          response: { 202: z.object({ plan: planViewSchema, job: jobSchema }) },
+        },
+      },
+      async (request, reply) => {
+        const user = await requireUser(db(), request);
+        await requireGameAccess(db(), request.params.game, user);
+        const body = request.body;
+        if (body.kind === "actor" && body.control === "player") {
+          await requireGameOwner(db(), request.params.game, user);
+        } else {
+          guardAdvanceRight(user);
+        }
+        const input =
+          body.kind === "world"
+            ? ({ kind: "world" } as const)
+            : body.kind === "stage"
+              ? ({ kind: "stage", stage: body.stage } as const)
+              : body.control === "player"
+                ? ({
+                    kind: "actor",
+                    actor: body.actor,
+                    control: "player",
+                    turn: { ...(body.actions === undefined ? {} : { actions: body.actions }) },
+                  } as const)
+                : ({ kind: "actor", actor: body.actor, control: "agent" } as const);
+        const { plan, job } = await enqueuePlanCreate(
+          db(),
+          request.params.game,
+          input,
+          body.expectedVersion,
+        );
+        return reply.code(202).send({ plan, job: toJobView(job) });
+      },
+    );
+
+    app.get(
+      "/games/:game/plans/:plan",
+      {
+        schema: {
+          tags: ["plans"],
+          summary: "读一份计划：规划中或就绪；已消费或放弃则 404",
+          params: planParams,
+          response: { 200: z.object({ plan: planViewSchema }) },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameAccess(db(), request.params.game, user);
+        return readTurnPlanOp(db(), request.params.game, request.params.plan);
+      },
+    );
+
+    app.delete(
+      "/games/:game/plans/:plan",
+      {
+        schema: {
+          tags: ["plans"],
+          summary: "放弃一份计划：删行，不再可执行",
+          params: planParams,
+          response: { 200: z.object({ deleted: z.string() }) },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameAccess(db(), request.params.game, user);
+        guardAdvanceRight(user);
+        return deleteTurnPlanOp(db(), request.params.game, request.params.plan);
+      },
+    );
+
+    app.post(
+      "/games/:game/plans/:plan/execute",
+      {
+        schema: {
+          tags: ["plans"],
+          summary: "执行一份就绪计划：入队落账作业，成功或被拒都消费掉这份计划",
+          params: planParams,
+          body: planExecuteBody,
+          response: { 202: z.object({ job: jobSchema }) },
+        },
+      },
+      async (request, reply) => {
+        const user = await requireUser(db(), request);
+        await requireGameAccess(db(), request.params.game, user);
+        guardAdvanceRight(user);
+        const job = await enqueuePlanExecute(
+          db(),
+          request.params.game,
+          request.params.plan,
+          request.body.expectedVersion,
+        );
+        return reply.code(202).send({ job: toJobView(job) });
       },
     );
 

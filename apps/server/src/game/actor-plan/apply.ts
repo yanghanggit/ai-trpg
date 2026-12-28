@@ -28,6 +28,7 @@ import { describeMemoryState } from "../memory/state-note";
 import { appendMemoryMessages, loadAgentMemory } from "../memory/store";
 import { setActorConcealed } from "../persistence/actors";
 import { advanceGameClock } from "../persistence/games";
+import { consumeTurnPlanInTx } from "../persistence/plans";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import { upsertSignatureName } from "../persistence/signature-names";
 import { describeRoute, describeRouteFailure } from "../route/describe";
@@ -111,6 +112,16 @@ function isNonCarrierKind(metadata: Record<string, unknown>): boolean {
   return typeof kind === "string" && NON_CARRIER_KINDS.includes(kind);
 }
 
+/** 落账事务的选项：拒绝原因与附注由调用方整理好后传入。 */
+export type ActorPlanTxOptions = {
+  trace?: TraceContext;
+  knowledgeRecalls?: readonly KnowledgeRecall[];
+  rejection?: string;
+  waitFallbackNote?: string;
+  orderNote?: string;
+  consumePlanId?: string;
+};
+
 /**
  * 落账一个 actor 计划：一个事务，失败或拒绝整份丢弃。
  *
@@ -121,15 +132,32 @@ export async function applyActorPlanTransaction(
   gameId: string,
   actorId: string,
   plan: ActorPlan | null,
-  options: {
-    trace?: TraceContext;
-    knowledgeRecalls?: readonly KnowledgeRecall[];
-    rejection?: string;
-    waitFallbackNote?: string;
-    orderNote?: string;
-  } = {},
+  options: ActorPlanTxOptions = {},
 ): Promise<Omit<ApplyActorPlanResult, "plan">> {
-  const { trace, knowledgeRecalls, rejection, waitFallbackNote, orderNote } = options;
+  return runActorPlanTransaction(db, gameId, actorId, plan, options, true);
+}
+
+/** 当期校验：与落账同一套检查、同一份拒绝记忆，但不写世界、不推时刻。 */
+export async function validateActorPlanTransaction(
+  db: Database,
+  gameId: string,
+  actorId: string,
+  plan: ActorPlan | null,
+  options: Omit<ActorPlanTxOptions, "consumePlanId" | "waitFallbackNote" | "orderNote"> = {},
+): Promise<Omit<ApplyActorPlanResult, "plan">> {
+  return runActorPlanTransaction(db, gameId, actorId, plan, options, false);
+}
+
+async function runActorPlanTransaction(
+  db: Database,
+  gameId: string,
+  actorId: string,
+  plan: ActorPlan | null,
+  options: ActorPlanTxOptions,
+  apply: boolean,
+): Promise<Omit<ApplyActorPlanResult, "plan">> {
+  const { trace, knowledgeRecalls, rejection, waitFallbackNote, orderNote, consumePlanId } =
+    options;
   const affixFollowUps: AffixFollowUp[] = [];
   return db.transaction(async (tx) => {
     const [game] = await tx.select().from(games).where(eq(games.id, gameId)).limit(1).for("update");
@@ -138,6 +166,14 @@ export async function applyActorPlanTransaction(
     }
     if (game.status !== "active") {
       throw new GameError("invalid_state", `游戏已结束，不能继续行动: ${game.status}`);
+    }
+    if (consumePlanId !== undefined) {
+      await consumeTurnPlanInTx(tx, {
+        gameId,
+        planId: consumePlanId,
+        kind: "actor",
+        subjectId: actorId,
+      });
     }
     const [world] = await tx.select().from(worlds).where(eq(worlds.gameId, gameId)).limit(1);
     if (!world) {
@@ -253,6 +289,10 @@ export async function applyActorPlanTransaction(
         rejection: error.message,
         rejectionCode: MEMORY_KINDS.actionRejected,
       };
+    }
+
+    if (!apply) {
+      return { ok: true };
     }
 
     // 计划通过校验的那一刻推进时钟：此后这一回合写的记忆落在新的一刻，而上面被拒的

@@ -19,6 +19,7 @@ import {
 import { allocateEntitySeq } from "../../persistence/entity-seq";
 import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { listStageItems } from "../../persistence/items";
+import { consumeTurnPlanInTx } from "../../persistence/plans";
 import { listStagesOfWorld, loadStageInWorldById } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
 import {
@@ -47,16 +48,18 @@ function stageFacingGuard(input: {
 
 export type StagePlanResult = { ok: boolean; effects: StageEffectOutcome[] };
 
-/** 计划非法时写入 stage memory 并返回 ok=false；数据库错误继续抛出。 */
-export async function applyStagePlan(
+type StageApplyOutcome = StagePlanResult & { rejection?: string };
+
+async function runStagePlanTransaction(
   db: Database,
   gameId: string,
   stageId: string,
   plan: StagePlan | null,
   loopSuccess: boolean,
-  trace?: TraceContext,
-): Promise<StagePlanResult> {
-  await traceEvent(trace, { event: "plan", actions: plan?.actions ?? [] });
+  trace: TraceContext | undefined,
+  options: { consumePlanId?: string },
+  apply: boolean,
+): Promise<StageApplyOutcome> {
   return db.transaction(async (tx) => {
     const game = await lockGameRow(tx, gameId);
     if (!game) {
@@ -64,6 +67,14 @@ export async function applyStagePlan(
     }
     if (game.status !== "active") {
       throw new GameError("invalid_state", `游戏已结束，不能继续行动: ${game.status}`);
+    }
+    if (options.consumePlanId !== undefined) {
+      await consumeTurnPlanInTx(tx, {
+        gameId,
+        planId: options.consumePlanId,
+        kind: "stage",
+        subjectId: stageId,
+      });
     }
     const world = await loadWorldByGame(tx, gameId);
     if (!world) {
@@ -91,8 +102,7 @@ export async function applyStagePlan(
     const stageBySeq = new Map(stagesOfWorld.map((candidate) => [candidate.seq, candidate]));
     const stageActions = stage.actions;
 
-    const rejected: StagePlanResult = { ok: false, effects: [] };
-    const reject = async (content: string, kind: string): Promise<StagePlanResult> => {
+    const reject = async (content: string, kind: string): Promise<StageApplyOutcome> => {
       await appendMemoryMessages(tx, memory.row.id, [
         {
           type: "human",
@@ -101,7 +111,7 @@ export async function applyStagePlan(
         },
       ]);
       await traceEvent(trace, { event: "rejected", code: kind, reason: content });
-      return rejected;
+      return { ok: false, effects: [], rejection: content };
     };
 
     if (!plan) {
@@ -295,6 +305,10 @@ export async function applyStagePlan(
       effectChanges.push({ action, actor: target.actor, effect });
     }
 
+    if (!apply) {
+      return { ok: true, effects: [] };
+    }
+
     // 序号等全部校验通过后才分配，避免被拒的计划消耗实体序号。
     if (addedAnchors.length > 0) {
       const seqById = new Map<string, number>();
@@ -337,4 +351,55 @@ export async function applyStagePlan(
     await bumpGameVersion(tx, gameId, now);
     return { ok: true, effects };
   });
+}
+
+/** 计划非法时写入 stage memory 并返回 ok=false；数据库错误继续抛出。 */
+export async function applyStagePlan(
+  db: Database,
+  gameId: string,
+  stageId: string,
+  plan: StagePlan | null,
+  loopSuccess: boolean,
+  trace?: TraceContext,
+  options: { consumePlanId?: string; tracePlan?: boolean } = {},
+): Promise<StagePlanResult> {
+  if (options.tracePlan !== false) {
+    await traceEvent(trace, { event: "plan", actions: plan?.actions ?? [] });
+  }
+  const outcome = await runStagePlanTransaction(
+    db,
+    gameId,
+    stageId,
+    plan,
+    loopSuccess,
+    trace,
+    options.consumePlanId === undefined ? {} : { consumePlanId: options.consumePlanId },
+    true,
+  );
+  return { ok: outcome.ok, effects: outcome.effects };
+}
+
+/** 建 plan 时的当期校验：写拒绝记忆但不落账、不推进时刻。 */
+export async function validateStagePlan(
+  db: Database,
+  gameId: string,
+  stageId: string,
+  plan: StagePlan | null,
+  loopSuccess: boolean,
+  trace?: TraceContext,
+): Promise<{ ok: boolean; rejection?: string }> {
+  const outcome = await runStagePlanTransaction(
+    db,
+    gameId,
+    stageId,
+    plan,
+    loopSuccess,
+    trace,
+    {},
+    false,
+  );
+  return {
+    ok: outcome.ok,
+    ...(outcome.rejection === undefined ? {} : { rejection: outcome.rejection }),
+  };
 }

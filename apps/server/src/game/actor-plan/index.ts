@@ -1,24 +1,9 @@
 import type { Database } from "../../db/pool";
 import { traceEvent } from "../../debug/trace";
 import type { ActorPlan } from "../kernel/plan";
-import { applyActorPlanTransaction } from "./apply";
-import { normalizeActorPlan } from "./normalize";
+import { applyActorPlanTransaction, validateActorPlanTransaction } from "./apply";
+import { canonicalizeActorPlan } from "./normalize";
 import type { ApplyActorPlanOptions, ApplyActorPlanResult } from "./types";
-
-const EMPTY_PLAN_NOTE = "本轮没有提交任何行动，已按 wait 兜底；原地观望请显式提交 wait。";
-const UNFINISHED_PLAN_NOTE = "本轮没有完成计划，已按 wait 兜底。";
-
-function hasPlanContent(plan: ActorPlan | null): plan is ActorPlan {
-  if (plan === null) {
-    return false;
-  }
-  return (
-    plan.actions.length > 0 ||
-    (plan.identities?.length ?? 0) > 0 ||
-    (plan.routes?.length ?? 0) > 0 ||
-    (plan.routeFailures?.length ?? 0) > 0
-  );
-}
 
 /**
  * 一次 actor 计划的落账：一个事务提交，事务外只补轨迹与「该重算外观」的意图。
@@ -54,20 +39,19 @@ export async function applyActorPlan(
 ): Promise<ApplyActorPlanResult> {
   // 关窗点：进了写事务这一回合就必须跑完，取消不再生效。
   await options.onStep?.("applying");
-  const normalized = plan === null ? null : normalizeActorPlan(plan);
-  const fallback = options.rejection === undefined && !hasPlanContent(normalized);
-  const settledPlan: ActorPlan | null = fallback ? { actions: [{ kind: "wait" }] } : normalized;
-  const waitFallbackNote = fallback
-    ? (options.waitFallbackNote ?? (loopSuccess ? EMPTY_PLAN_NOTE : UNFINISHED_PLAN_NOTE))
-    : options.waitFallbackNote;
-  const submittedKinds = plan?.actions.map((action) => action.kind) ?? [];
-  const settledKinds = settledPlan?.actions.map((action) => action.kind) ?? [];
-  const orderNote =
-    submittedKinds.length === settledKinds.length &&
-    submittedKinds.some((kind, index) => kind !== settledKinds[index])
-      ? `本轮提交顺序与执行顺序不同，按默认顺序执行：${settledKinds.join(" → ")}。`
-      : undefined;
-  await traceEvent(options.trace, { event: "plan", actions: settledPlan?.actions ?? [] });
+  const canonical = canonicalizeActorPlan(plan, {
+    loopSuccess,
+    ...(options.rejection === undefined ? {} : { allowFallback: false }),
+    ...(options.waitFallbackNote === undefined
+      ? {}
+      : { waitFallbackNote: options.waitFallbackNote }),
+  });
+  const settledPlan = canonical.plan;
+  const waitFallbackNote = canonical.waitFallbackNote;
+  const orderNote = canonical.orderNote ?? options.orderNote;
+  if (options.tracePlan !== false) {
+    await traceEvent(options.trace, { event: "plan", actions: settledPlan?.actions ?? [] });
+  }
   const settled = await applyActorPlanTransaction(db, gameId, actorId, settledPlan, {
     ...(options.trace === undefined ? {} : { trace: options.trace }),
     ...(options.knowledgeRecalls === undefined
@@ -76,6 +60,7 @@ export async function applyActorPlan(
     ...(options.rejection === undefined ? {} : { rejection: options.rejection }),
     ...(waitFallbackNote === undefined ? {} : { waitFallbackNote }),
     ...(orderNote === undefined ? {} : { orderNote }),
+    ...(options.consumePlanId === undefined ? {} : { consumePlanId: options.consumePlanId }),
   });
   const result: ApplyActorPlanResult = { ...settled, plan: settledPlan };
 
@@ -96,4 +81,32 @@ export async function applyActorPlan(
     result.appearanceDue = true;
   }
   return result;
+}
+
+/** 建 plan 时的当期校验：与落账同一套检查与拒绝记忆，通过则不写世界。 */
+export async function validateActorPlan(
+  db: Database,
+  gameId: string,
+  actorId: string,
+  plan: ActorPlan,
+  options: Pick<ApplyActorPlanOptions, "trace" | "knowledgeRecalls"> = {},
+): Promise<{ ok: boolean; rejection?: string; rejectionCode?: string }> {
+  const validated = await validateActorPlanTransaction(db, gameId, actorId, plan, {
+    ...(options.trace === undefined ? {} : { trace: options.trace }),
+    ...(options.knowledgeRecalls === undefined
+      ? {}
+      : { knowledgeRecalls: options.knowledgeRecalls }),
+  });
+  if (!validated.ok) {
+    await traceEvent(options.trace, {
+      event: "rejected",
+      code: validated.rejectionCode ?? "rejected",
+      reason: validated.rejection ?? "未知原因",
+    });
+  }
+  return {
+    ok: validated.ok,
+    ...(validated.rejection === undefined ? {} : { rejection: validated.rejection }),
+    ...(validated.rejectionCode === undefined ? {} : { rejectionCode: validated.rejectionCode }),
+  };
 }

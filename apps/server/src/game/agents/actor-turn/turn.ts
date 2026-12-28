@@ -10,7 +10,8 @@ import { personalCollection, worldCollection } from "../../../rag/knowledge";
 import { countCollection, searchDocuments } from "../../../rag/store";
 import type { RagSearchResult } from "../../../rag/types";
 import { ACTOR_ACTIONS } from "../../actions/registry";
-import { applyActorPlan } from "../../actor-plan";
+import { applyActorPlan, validateActorPlan } from "../../actor-plan";
+import { canonicalizeActorPlan } from "../../actor-plan/normalize";
 import { findActorByName } from "../../actor-state/locate";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
@@ -21,6 +22,7 @@ import { isAlive } from "../../lookup";
 import type { KnowledgeRecall } from "../../memory/knowledge-recall";
 import { loadAgentMemory } from "../../memory/store";
 import { isPlayerControlled } from "../../persistence/actor-controls";
+import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../../persistence/plans";
 import { resolveRouteQuestion, routeWorldFromState } from "../../route/build";
 import { describeRoute, describeRouteFailure } from "../../route/describe";
 import type { RouteWorld } from "../../route/types";
@@ -72,13 +74,30 @@ export type AgentTurnOptions = {
  * 只到落账为止；词缀、效果结算、外观与死亡宣布归 `game-ops`（`advanceAgentTurns`）。
  * 玩家接管的 actor 走 `submitPlayerTurn`，这里直接拒。
  */
-export async function runAgentTurn(
+export type AgentActorPlanBuild = {
+  ok: boolean;
+  gameId: string;
+  subject: { id: string; name: string };
+  plan: ActorPlan;
+  loopSuccess: boolean;
+  trace: TraceContext | undefined;
+  meta?: TurnPlanMeta;
+  rejection?: string;
+  rejectionCode?: string;
+};
+
+/**
+ * actor agent 回合的规划段：跑 loop、整理计划并对当期世界校验；不落账、不推时刻。
+ *
+ * 校验不过照旧写拒绝记忆与轨迹，返回 `ok: false`；成功时 meta 就是这份计划的执行上下文。
+ */
+export async function buildAgentActorPlan(
   db: Database,
   gameRef: string,
   actorRef: string,
   service: ChatCompletionService,
   options: AgentTurnOptions = {},
-): Promise<ActorTurnResult> {
+): Promise<AgentActorPlanBuild> {
   const state = await getGameStateSlice(db, gameRef);
   if (state.game.status !== "active") {
     throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
@@ -278,30 +297,129 @@ export async function runAgentTurn(
       (draft.identities?.length ?? 0) > 0 ||
       (draft.routes?.length ?? 0) > 0 ||
       (draft.routeFailures?.length ?? 0) > 0);
-  const plan: ActorPlan = session.plan ?? { actions: [{ kind: "wait" }] };
+  const submitted: ActorPlan = session.plan ?? { actions: [{ kind: "wait" }] };
   const waitFallbackNote =
     session.plan !== null
       ? undefined
       : staged
         ? "本轮没有调用 finish_turn，暂存的行动与认知已作废，按 wait 兜底。"
         : "本轮没有提交任何行动，已按 wait 兜底；原地观望请显式提交 wait。";
-  const applied = await applyActorPlan(db, state.game.id, current.actor.id, plan, loop.success, {
-    ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
-    ...(trace ? { trace } : {}),
-    ...(recalledKnowledge.length === 0 ? {} : { knowledgeRecalls: recalledKnowledge }),
+  const canonical = canonicalizeActorPlan(submitted, {
+    loopSuccess: loop.success,
     ...(waitFallbackNote === undefined ? {} : { waitFallbackNote }),
   });
-  await traceEvent(trace, { event: "turn_end", ok: applied.ok, loopSuccess: loop.success });
-
+  const plan = canonical.plan ?? { actions: [{ kind: "wait" }] };
+  await traceEvent(trace, { event: "plan", actions: plan.actions });
+  const validated = await validateActorPlan(db, state.game.id, current.actor.id, plan, {
+    trace,
+    ...(recalledKnowledge.length === 0 ? {} : { knowledgeRecalls: recalledKnowledge }),
+  });
+  if (!validated.ok) {
+    await traceEvent(trace, { event: "turn_end", ok: false, loopSuccess: loop.success });
+    return {
+      ok: false,
+      gameId: state.game.id,
+      subject: { id: current.actor.id, name: current.actor.name },
+      plan,
+      loopSuccess: loop.success,
+      trace,
+      ...(validated.rejection === undefined ? {} : { rejection: validated.rejection }),
+      ...(validated.rejectionCode === undefined ? {} : { rejectionCode: validated.rejectionCode }),
+    };
+  }
   return {
-    ...(await readTurnDelivery(db, state.game.id)),
-    ok: applied.ok,
-    plan: applied.plan,
+    ok: true,
+    gameId: state.game.id,
+    subject: { id: current.actor.id, name: current.actor.name },
+    plan,
     loopSuccess: loop.success,
-    needsStage: applied.needsStage ?? false,
-    ...(applied.stage == null ? {} : { stage: applied.stage }),
-    ...(applied.killed === undefined ? {} : { killed: applied.killed }),
-    ...(applied.appearanceDue === undefined ? {} : { appearanceDue: applied.appearanceDue }),
-    ...(applied.affixFollowUps === undefined ? {} : { affixFollowUps: applied.affixFollowUps }),
+    trace,
+    meta: {
+      control: "agent",
+      loopSuccess: loop.success,
+      ...(trace ? { traceTurnId: trace.turnId } : {}),
+      ...(canonical.waitFallbackNote === undefined
+        ? {}
+        : { waitFallbackNote: canonical.waitFallbackNote }),
+      ...(canonical.orderNote === undefined ? {} : { orderNote: canonical.orderNote }),
+      ...(recalledKnowledge.length === 0 ? {} : { knowledgeRecalls: recalledKnowledge }),
+    },
   };
+}
+
+/**
+ * 一个 actor 的一轮，由引擎自己决定：建计划 → 存 plan → 消费落账。
+ *
+ * 只到落账为止；词缀、效果结算、外观与死亡宣布归 `game-ops`（`advanceAgentTurns`）。
+ * 玩家接管的 actor 走 `submitPlayerTurn`，这里直接拒。
+ */
+export async function runAgentTurn(
+  db: Database,
+  gameRef: string,
+  actorRef: string,
+  service: ChatCompletionService,
+  options: AgentTurnOptions = {},
+): Promise<ActorTurnResult> {
+  const built = await buildAgentActorPlan(db, gameRef, actorRef, service, options);
+  if (!built.ok) {
+    return {
+      ...(await readTurnDelivery(db, built.gameId)),
+      ok: false,
+      plan: built.plan,
+      loopSuccess: built.loopSuccess,
+      needsStage: false,
+    };
+  }
+  const planId = randomUUID();
+  await insertTurnPlan(db, {
+    id: planId,
+    gameId: built.gameId,
+    kind: "actor",
+    subjectId: built.subject.id,
+    subjectName: built.subject.name,
+    status: "ready",
+    plan: built.plan,
+    meta: built.meta ?? {},
+  });
+  try {
+    const applied = await applyActorPlan(
+      db,
+      built.gameId,
+      built.subject.id,
+      built.plan,
+      built.loopSuccess,
+      {
+        ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
+        ...(built.trace === undefined ? {} : { trace: built.trace }),
+        tracePlan: false,
+        consumePlanId: planId,
+        ...(built.meta?.waitFallbackNote === undefined
+          ? {}
+          : { waitFallbackNote: built.meta.waitFallbackNote }),
+        ...(built.meta?.orderNote === undefined ? {} : { orderNote: built.meta.orderNote }),
+        ...(built.meta?.knowledgeRecalls === undefined
+          ? {}
+          : { knowledgeRecalls: built.meta.knowledgeRecalls }),
+      },
+    );
+    await traceEvent(built.trace, {
+      event: "turn_end",
+      ok: applied.ok,
+      loopSuccess: built.loopSuccess,
+    });
+    return {
+      ...(await readTurnDelivery(db, built.gameId)),
+      ok: applied.ok,
+      plan: applied.plan,
+      loopSuccess: built.loopSuccess,
+      needsStage: applied.needsStage ?? false,
+      ...(applied.stage == null ? {} : { stage: applied.stage }),
+      ...(applied.killed === undefined ? {} : { killed: applied.killed }),
+      ...(applied.appearanceDue === undefined ? {} : { appearanceDue: applied.appearanceDue }),
+      ...(applied.affixFollowUps === undefined ? {} : { affixFollowUps: applied.affixFollowUps }),
+    };
+  } catch (error) {
+    await removeTurnPlan(db, built.gameId, planId);
+    throw error;
+  }
 }

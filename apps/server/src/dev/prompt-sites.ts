@@ -63,19 +63,19 @@ export const PROMPT_SITES: Record<PromptSiteKey, PromptSite> = {
     task: `${AGENT}/actor-turn/prompt.ts:renderActorTurnInput`,
     system: "src/game/memory/prompts.ts:buildActorSystemPrompt",
     tools: `${AGENT}/actor-turn/tools.ts`,
-    consumer: `${AGENT}/actor-turn/turn.ts:runAgentTurn`,
+    consumer: `${AGENT}/actor-turn/turn.ts:buildAgentActorPlan`,
   },
   "stage-turn": {
     task: `${AGENT}/stage-turn/prompt.ts:renderStageTurnInput`,
     system: "src/game/memory/prompts.ts:buildStageSystemPrompt",
     tools: `${AGENT}/stage-turn/tools.ts`,
-    consumer: `${AGENT}/stage-turn/turn.ts:runStageTurn`,
+    consumer: `${AGENT}/stage-turn/turn.ts:buildStageTurnPlan`,
   },
   "world-turn": {
     task: `${AGENT}/world-turn/prompt.ts:buildWorldTurnInput`,
     system: "src/game/memory/prompts.ts:buildWorldSystemPrompt",
     tools: `${AGENT}/world-turn/tools.ts`,
-    consumer: `${AGENT}/world-turn/turn.ts:runWorldTurn`,
+    consumer: `${AGENT}/world-turn/turn.ts:buildWorldTurnPlan`,
   },
   story: {
     task: `${AGENT}/story/prompt.ts:buildStoryInput`,

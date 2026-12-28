@@ -1,6 +1,8 @@
-/** 玩家入口的回合：一批动作，一次落账。不跑模型。 */
+/** 玩家入口的回合：一批动作定型成计划后一次落账。不跑模型。 */
 
+import { randomUUID } from "node:crypto";
 import type { Database } from "../../db/pool";
+import type { TraceContext } from "../../debug/trace";
 import { createTurnTrace, traceEvent } from "../../debug/trace";
 import { parseCall } from "../actions/call";
 import { parseEquip } from "../actions/equip";
@@ -9,7 +11,8 @@ import { parseActionTags } from "../actions/tags";
 import { parseTeleport } from "../actions/teleport";
 import { parseUnequip } from "../actions/unequip";
 import { assertWearAllowed } from "../actions/wear";
-import { applyActorPlan } from "../actor-plan";
+import { applyActorPlan, validateActorPlan } from "../actor-plan";
+import { canonicalizeActorPlan } from "../actor-plan/normalize";
 import type { ApplyActorPlanOptions } from "../actor-plan/types";
 import {
   findActorByName,
@@ -35,6 +38,7 @@ import {
 import type { ActorTurnResult, GameStateSlice } from "../kernel/game-state";
 import type { ActorPlan } from "../kernel/plan";
 import { isPlayerControlled } from "../persistence/actor-controls";
+import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../persistence/plans";
 import { findStage } from "../stage-state/locate";
 import { auditPlannedDialogues } from "./audit";
 import {
@@ -333,16 +337,29 @@ function planOf(
   };
 }
 
-/** 玩家入口的依赖：计划落账的那份加上台词审核器。 */
+/** 玩家计划选项：落账选项加上台词审核器。 */
 export type PlayerActionOptions = ApplyActorPlanOptions & { judge?: DialogueJudge };
 
-export async function submitPlayerTurn(
+export type PlayerActorPlanBuild = {
+  gameId: string;
+  subject: { id: string; name: string };
+  plan: ActorPlan;
+  meta: TurnPlanMeta;
+  trace: TraceContext | undefined;
+};
+
+/**
+ * 玩家回合的规划段：数据解析、审核、整理与当期校验；不落账、不推时刻。
+ *
+ * 解析不过、整批台词被审核挡或校验不过都照旧写拒绝记忆并抛出；成功时计划已定型。
+ */
+export async function buildPlayerActorPlan(
   db: Database,
   gameRef: string,
   actorRef: string,
   request: PlayerTurnRequest,
   options: PlayerActionOptions = {},
-): Promise<ActorTurnResult> {
+): Promise<PlayerActorPlanBuild> {
   const state = await getGameStateSlice(db, gameRef);
   const actor = findActorByRef(state, actorRef);
   const { stage } = stageOfActor(state, actor.id);
@@ -429,33 +446,100 @@ export async function submitPlayerTurn(
     }
   }
 
-  const result = await applyActorPlan(db, state.game.id, actor.id, plan, true, {
-    ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
-    ...(trace ? { trace } : {}),
-  });
-  await traceEvent(trace, { event: "turn_end", ok: result.ok });
-  if (!result.ok) {
-    throw new GameError("invalid_action", result.rejection ?? "玩家行动被拒绝");
-  }
-
-  return {
-    ...(await readTurnDelivery(db, state.game.id)),
-    ok: true,
-    plan: result.plan,
-    needsStage: result.needsStage ?? false,
-    ...(result.stage == null ? {} : { stage: result.stage }),
-    ...(blocked === undefined
+  const canonical = canonicalizeActorPlan(plan, { loopSuccess: true });
+  const settled = canonical.plan ?? { actions: [{ kind: "wait" }] };
+  await traceEvent(trace, { event: "plan", actions: settled.actions });
+  const validated = await validateActorPlan(db, state.game.id, actor.id, settled, {
+    trace,
+    ...(options.knowledgeRecalls === undefined
       ? {}
-      : {
-          dialogueBlocked: {
-            reason: blocked.reason,
-            categories: blocked.categories,
-            ...(blocked.failureKind ? { failureKind: blocked.failureKind } : {}),
-            ...(blocked.auditId ? { auditId: blocked.auditId } : {}),
-          },
-        }),
-    ...(result.killed === undefined ? {} : { killed: result.killed }),
-    ...(result.appearanceDue === undefined ? {} : { appearanceDue: result.appearanceDue }),
-    ...(result.affixFollowUps === undefined ? {} : { affixFollowUps: result.affixFollowUps }),
+      : { knowledgeRecalls: options.knowledgeRecalls }),
+  });
+  if (!validated.ok) {
+    await traceEvent(trace, { event: "turn_end", ok: false });
+    throw new GameError("invalid_action", validated.rejection ?? "玩家行动被拒绝");
+  }
+  return {
+    gameId: state.game.id,
+    subject: { id: actor.id, name: actor.name },
+    plan: settled,
+    trace,
+    meta: {
+      control: "player",
+      ...(trace ? { traceTurnId: trace.turnId } : {}),
+      ...(canonical.waitFallbackNote === undefined
+        ? {}
+        : { waitFallbackNote: canonical.waitFallbackNote }),
+      ...(canonical.orderNote === undefined ? {} : { orderNote: canonical.orderNote }),
+      ...(blocked === undefined
+        ? {}
+        : {
+            dialogueBlocked: {
+              reason: blocked.reason,
+              categories: blocked.categories,
+              ...(blocked.failureKind ? { failureKind: blocked.failureKind } : {}),
+              ...(blocked.auditId ? { auditId: blocked.auditId } : {}),
+            },
+          }),
+      ...(options.knowledgeRecalls === undefined
+        ? {}
+        : { knowledgeRecalls: options.knowledgeRecalls.map((item) => ({ ...item })) }),
+    },
   };
+}
+
+export async function submitPlayerTurn(
+  db: Database,
+  gameRef: string,
+  actorRef: string,
+  request: PlayerTurnRequest,
+  options: PlayerActionOptions = {},
+): Promise<ActorTurnResult> {
+  const built = await buildPlayerActorPlan(db, gameRef, actorRef, request, options);
+  const planId = randomUUID();
+  await insertTurnPlan(db, {
+    id: planId,
+    gameId: built.gameId,
+    kind: "actor",
+    subjectId: built.subject.id,
+    subjectName: built.subject.name,
+    status: "ready",
+    plan: built.plan,
+    meta: built.meta,
+  });
+  try {
+    const result = await applyActorPlan(db, built.gameId, built.subject.id, built.plan, true, {
+      ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
+      trace: built.trace,
+      tracePlan: false,
+      consumePlanId: planId,
+      ...(built.meta.waitFallbackNote === undefined
+        ? {}
+        : { waitFallbackNote: built.meta.waitFallbackNote }),
+      ...(built.meta.orderNote === undefined ? {} : { orderNote: built.meta.orderNote }),
+      ...(built.meta.knowledgeRecalls === undefined
+        ? {}
+        : { knowledgeRecalls: built.meta.knowledgeRecalls }),
+    });
+    await traceEvent(built.trace, { event: "turn_end", ok: result.ok });
+    if (!result.ok) {
+      throw new GameError("invalid_action", result.rejection ?? "玩家行动被拒绝");
+    }
+    return {
+      ...(await readTurnDelivery(db, built.gameId)),
+      ok: true,
+      plan: result.plan,
+      needsStage: result.needsStage ?? false,
+      ...(result.stage == null ? {} : { stage: result.stage }),
+      ...(built.meta.dialogueBlocked === undefined
+        ? {}
+        : { dialogueBlocked: built.meta.dialogueBlocked }),
+      ...(result.killed === undefined ? {} : { killed: result.killed }),
+      ...(result.appearanceDue === undefined ? {} : { appearanceDue: result.appearanceDue }),
+      ...(result.affixFollowUps === undefined ? {} : { affixFollowUps: result.affixFollowUps }),
+    };
+  } catch (error) {
+    await removeTurnPlan(db, built.gameId, planId);
+    throw error;
+  }
 }

@@ -161,6 +161,18 @@ CREATE TABLE "appearances" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "turn_plans" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"game_id" uuid NOT NULL,
+	"kind" text NOT NULL,
+	"subject_id" uuid NOT NULL,
+	"subject_name" text NOT NULL,
+	"status" text NOT NULL,
+	"plan" jsonb,
+	"meta" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "corpse_tasks" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"game_id" uuid NOT NULL,
@@ -456,6 +468,7 @@ ALTER TABLE "agent_memories" ADD CONSTRAINT "agent_memories_game_id_games_id_fk"
 ALTER TABLE "agent_memory_messages" ADD CONSTRAINT "agent_memory_messages_memory_id_agent_memories_id_fk" FOREIGN KEY ("memory_id") REFERENCES "public"."agent_memories"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "appearances" ADD CONSTRAINT "appearances_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "appearances" ADD CONSTRAINT "appearances_signature_id_actor_signatures_id_fk" FOREIGN KEY ("signature_id") REFERENCES "public"."actor_signatures"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "turn_plans" ADD CONSTRAINT "turn_plans_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_stage_id_stages_id_fk" FOREIGN KEY ("stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -504,6 +517,7 @@ CREATE UNIQUE INDEX "appearances_current_unique" ON "appearances" USING btree ("
 CREATE INDEX "appearances_game_created_idx" ON "appearances" USING btree ("game_id","created_at");--> statement-breakpoint
 CREATE INDEX "appearances_signature_created_idx" ON "appearances" USING btree ("signature_id","created_at");--> statement-breakpoint
 CREATE INDEX "appearances_signature_key_idx" ON "appearances" USING btree ("signature_id","key");--> statement-breakpoint
+CREATE INDEX "turn_plans_game_idx" ON "turn_plans" USING btree ("game_id");--> statement-breakpoint
 CREATE INDEX "corpse_tasks_game_status_idx" ON "corpse_tasks" USING btree ("game_id","status");--> statement-breakpoint
 CREATE UNIQUE INDEX "corpse_tasks_pending_actor_unique" ON "corpse_tasks" USING btree ("game_id","actor_id") WHERE "corpse_tasks"."status" = 'pending';--> statement-breakpoint
 CREATE INDEX "dialogue_blocks_game_created_idx" ON "dialogue_blocks" USING btree ("game_id","created_at");--> statement-breakpoint

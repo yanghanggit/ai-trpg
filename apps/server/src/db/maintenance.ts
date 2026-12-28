@@ -14,6 +14,7 @@ export const DOMAIN_TABLES = [
   "agent_memories",
   "action_order_turns",
   "action_orders",
+  "turn_plans",
   "corpse_tasks",
   "game_messages",
   "vector_document_terms",

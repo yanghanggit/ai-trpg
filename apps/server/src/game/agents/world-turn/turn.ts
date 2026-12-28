@@ -1,18 +1,19 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../../../db/pool";
-import { createTurnTrace, traceEvent } from "../../../debug/trace";
+import { createTurnTrace, type TraceContext, traceEvent } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import { parseStageSeq, stageSeqOf } from "../../kernel/addressing/refs";
 import type { TurnStepReporter, WorldTurnResult } from "../../kernel/game-state";
-import type { WorldAction } from "../../kernel/plan";
+import type { WorldAction, WorldPlan } from "../../kernel/plan";
 import { loadAgentMemory } from "../../memory/store";
+import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../../persistence/plans";
 import { DEFAULT_WORLD_MAX_ROUNDS } from "../loop-defaults";
 import { roundProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop/turn";
-import { applyWorldPlan } from "./arbitrate";
+import { applyWorldPlan, validateWorldPlan } from "./arbitrate";
 import { createWorldPlanSession } from "./plan-session";
 import { buildWorldTurnInput } from "./prompt";
 import {
@@ -30,13 +31,24 @@ export type WorldTurnOptions = {
   onStep?: TurnStepReporter;
 };
 
-/** 推进一个 world 回合；由调用方显式触发，不随 actor/stage 自动运行。 */
-export async function runWorldTurn(
+export type WorldPlanBuild = {
+  ok: boolean;
+  gameId: string;
+  subject: { id: string; name: string };
+  plan: WorldPlan | null;
+  loopSuccess: boolean;
+  trace: TraceContext | undefined;
+  meta?: TurnPlanMeta;
+  rejection?: string;
+};
+
+/** world 回合的规划段：跑 loop、定型计划并对当期世界校验；不落账、不推时刻。 */
+export async function buildWorldTurnPlan(
   db: Database,
   gameRef: string,
   service: ChatCompletionService,
   options: WorldTurnOptions = {},
-): Promise<WorldTurnResult> {
+): Promise<WorldPlanBuild> {
   const state = await getGameStateSlice(db, gameRef);
   if (state.game.status !== "active") {
     throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
@@ -110,15 +122,82 @@ export async function runWorldTurn(
     },
   );
 
-  await options.onStep?.("applying");
-  const ok = await applyWorldPlan(db, state.game.id, session.plan, loop.success, trace);
-  await traceEvent(trace, { event: "turn_end", ok, loopSuccess: loop.success });
-  await options.onStep?.("finalizing");
-
+  const plan = session.plan;
+  await traceEvent(trace, { event: "plan", actions: plan?.actions ?? [] });
+  const validated = await validateWorldPlan(db, state.game.id, plan, loop.success, trace);
+  if (!validated.ok) {
+    await traceEvent(trace, { event: "turn_end", ok: false, loopSuccess: loop.success });
+    return {
+      ok: false,
+      gameId: state.game.id,
+      subject: { id: state.world.id, name: state.world.name },
+      plan,
+      loopSuccess: loop.success,
+      trace,
+      ...(validated.rejection === undefined ? {} : { rejection: validated.rejection }),
+    };
+  }
   return {
-    ...(await readTurnDelivery(db, state.game.id)),
-    ok,
-    plan: session.plan,
+    ok: true,
+    gameId: state.game.id,
+    subject: { id: state.world.id, name: state.world.name },
+    plan,
     loopSuccess: loop.success,
+    trace,
+    meta: {
+      loopSuccess: loop.success,
+      ...(trace ? { traceTurnId: trace.turnId } : {}),
+    },
   };
+}
+
+/** 推进一个 world 回合；由调用方显式触发，不随 actor/stage 自动运行。 */
+export async function runWorldTurn(
+  db: Database,
+  gameRef: string,
+  service: ChatCompletionService,
+  options: WorldTurnOptions = {},
+): Promise<WorldTurnResult> {
+  const built = await buildWorldTurnPlan(db, gameRef, service, options);
+  if (!built.ok || built.plan === null) {
+    return {
+      ...(await readTurnDelivery(db, built.gameId)),
+      ok: false,
+      plan: built.plan,
+      loopSuccess: built.loopSuccess,
+    };
+  }
+  const planId = randomUUID();
+  await insertTurnPlan(db, {
+    id: planId,
+    gameId: built.gameId,
+    kind: "world",
+    subjectId: built.subject.id,
+    subjectName: built.subject.name,
+    status: "ready",
+    plan: built.plan,
+    meta: built.meta ?? {},
+  });
+  try {
+    await options.onStep?.("applying");
+    const ok = await applyWorldPlan(db, built.gameId, built.plan, built.loopSuccess, built.trace, {
+      consumePlanId: planId,
+      tracePlan: false,
+    });
+    await traceEvent(built.trace, {
+      event: "turn_end",
+      ok,
+      loopSuccess: built.loopSuccess,
+    });
+    await options.onStep?.("finalizing");
+    return {
+      ...(await readTurnDelivery(db, built.gameId)),
+      ok,
+      plan: built.plan,
+      loopSuccess: built.loopSuccess,
+    };
+  } catch (error) {
+    await removeTurnPlan(db, built.gameId, planId);
+    throw error;
+  }
 }

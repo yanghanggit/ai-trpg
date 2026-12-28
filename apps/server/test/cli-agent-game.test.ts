@@ -55,6 +55,10 @@ describe("agent-game CLI", () => {
     expect(result.stdout).toContain("wear-draft-edit");
     expect(result.stdout).toContain("wear-draft-abandon");
     expect(result.stdout).toContain("wear-draft-confirm");
+    expect(result.stdout).toContain("plan-create");
+    expect(result.stdout).toContain("plan-get");
+    expect(result.stdout).toContain("plan-execute");
+    expect(result.stdout).toContain("plan-delete");
   });
 
   it("-v 打印版本", async () => {
@@ -235,5 +239,44 @@ describe("agent-game CLI", () => {
     const result = await run(["trace", "show", "--turn", "__missing-turn__"]);
     expect(result.code).toBe(1);
     expect(jsonOf(result)).toMatchObject({ ok: false, action: "trace" });
+  });
+  it("计划命令的用法守卫：目标三选一、--actions 只跟 --actor、读写执行都要 --plan", async () => {
+    const noTarget = await run(["plan-create", "--game", "g"]);
+    expect(noTarget.code).toBe(2);
+    expect(jsonOf(noTarget).error).toContain("--actor、--stage 或 --world");
+
+    const both = await run(["plan-create", "--game", "g", "--actor", "a", "--stage", "s"]);
+    expect(both.code).toBe(2);
+    expect(jsonOf(both).error).toContain("只能一个");
+
+    const actionsAlone = await run([
+      "plan-create",
+      "--game",
+      "g",
+      "--stage",
+      "s",
+      "--actions",
+      "[]",
+    ]);
+    expect(actionsAlone.code).toBe(2);
+    expect(jsonOf(actionsAlone).error).toContain("--actions 只能与 --actor");
+
+    const badActions = await run([
+      "plan-create",
+      "--game",
+      "g",
+      "--actor",
+      "a",
+      "--actions",
+      "nope",
+    ]);
+    expect(badActions.code).toBe(2);
+    expect(jsonOf(badActions).error).toContain("--actions 不是合法 JSON");
+
+    for (const command of ["plan-get", "plan-execute", "plan-delete"]) {
+      const missing = await run([command, "--game", "g"]);
+      expect(missing.code).toBe(2);
+      expect(missing.stderr).toContain("--plan");
+    }
   });
 });

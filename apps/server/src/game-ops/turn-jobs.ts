@@ -40,6 +40,7 @@ import { APPEARANCE_JOB } from "./appearance-jobs";
 import { cancelWindow } from "./cancel";
 import { CORPSE_JOB } from "./deaths/jobs";
 import type { GameJobDeps, JobResult } from "./jobs";
+import { PLAN_JOB } from "./plan-kinds";
 import {
   advanceAgentTurns,
   advanceStage,
@@ -132,9 +133,12 @@ const JOB_LANES = {
 } as const satisfies Record<(typeof TURN_JOB)[keyof typeof TURN_JOB], "stage" | "world" | null>;
 
 /** 走舞台车道的 kind。 */
-const STAGE_LANE_KINDS = Object.entries(JOB_LANES)
-  .filter(([, lane]) => lane === "stage")
-  .map(([kind]) => kind);
+const STAGE_LANE_KINDS = [
+  ...Object.entries(JOB_LANES)
+    .filter(([, lane]) => lane === "stage")
+    .map(([kind]) => kind),
+  PLAN_JOB.execute,
+];
 
 /** world 收轮前确认没有舞台车道还在跑；车道分开后不能让 world 抢在 stage 前面。 */
 async function hasActiveStageTurns(db: Database, gameId: string): Promise<boolean> {
@@ -349,14 +353,14 @@ async function runWorldRound(
 }
 
 /** 回合的取消窗口：`onStep("applying")` 关窗，关窗之后不再中断调用。 */
-type CancelGuard = {
+export type CancelGuard = {
   services: (services: TurnServices) => TurnServices;
   llm: (services: LlmServices) => LlmServices;
   /** 落账前再查一次：被撤了就抛，不带着旧决定往下走。 */
   throwIfCanceled: () => void;
 };
 
-function cancelGuard(context: JobContext): CancelGuard {
+export function cancelGuard(context: JobContext): CancelGuard {
   const window = cancelWindow(context);
 
   const onStep: TurnStepReporter = async (step, detail) => {
@@ -381,7 +385,7 @@ function cancelGuard(context: JobContext): CancelGuard {
 }
 
 /** 舞台回合只要一份 service：它不跑落账之后的结算。 */
-function llmServicesOf(services: TurnServices): LlmServices {
+export function llmServicesOf(services: TurnServices): LlmServices {
   return {
     service: services.service,
     ...(services.logger === undefined ? {} : { logger: services.logger }),
@@ -412,7 +416,7 @@ export async function enqueueActorTurn(
     actorName: actor.name,
     ...versionOf(input.expectedVersion),
   });
-  return put(
+  return putTurnJob(
     db,
     TURN_JOB.actorAgent,
     game.id,
@@ -436,7 +440,7 @@ export async function enqueuePlayerTurn(
     ...input.turn,
     ...versionOf(input.expectedVersion),
   });
-  return put(
+  return putTurnJob(
     db,
     TURN_JOB.actorPlayer,
     game.id,
@@ -458,7 +462,13 @@ export async function enqueueStageTurn(
     stageRef: stage.id,
     ...versionOf(input.expectedVersion),
   });
-  return put(db, TURN_JOB.stage, game.id, stageTurnSerializationKey(game.id, stage.id), payload);
+  return putTurnJob(
+    db,
+    TURN_JOB.stage,
+    game.id,
+    stageTurnSerializationKey(game.id, stage.id),
+    payload,
+  );
 }
 
 export type PassTurnJobInput = { actors: readonly string[]; expectedVersion?: number };
@@ -489,7 +499,13 @@ export async function enqueuePassTurn(
       ...versionOf(input.expectedVersion),
     });
     jobs.push(
-      await put(db, TURN_JOB.pass, game.id, stageTurnSerializationKey(game.id, stageId), payload),
+      await putTurnJob(
+        db,
+        TURN_JOB.pass,
+        game.id,
+        stageTurnSerializationKey(game.id, stageId),
+        payload,
+      ),
     );
   }
   return jobs;
@@ -508,7 +524,7 @@ export async function enqueueWorldTurn(
     gameId: game.id,
     ...versionOf(input.expectedVersion),
   });
-  return put(db, TURN_JOB.world, game.id, worldTurnSerializationKey(game.id), payload);
+  return putTurnJob(db, TURN_JOB.world, game.id, worldTurnSerializationKey(game.id), payload);
 }
 
 async function requireActiveGame(db: Database, gameRef: string) {
@@ -520,11 +536,11 @@ async function requireActiveGame(db: Database, gameRef: string) {
 }
 
 /** 序列化并落一行作业；`maxAttempts` 固定 1——回合不自动重试，重试归客户端。 */
-async function put(
+export async function putTurnJob(
   db: Database,
   kind: string,
   gameId: string,
-  serializationKey: string,
+  serializationKey: string | null,
   payload: Record<string, unknown>,
 ): Promise<JobSnapshot> {
   try {
@@ -533,7 +549,7 @@ async function put(
       payload: toJsonValue(payload, `${kind}.payload`),
       queue: TURN_QUEUE,
       gameId,
-      serializationKey,
+      ...(serializationKey === null ? {} : { serializationKey }),
       maxAttempts: 1,
     });
   } catch (error) {

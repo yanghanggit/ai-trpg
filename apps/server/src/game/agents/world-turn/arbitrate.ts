@@ -7,24 +7,22 @@ import { MEMORY_KINDS } from "../../memory/kinds";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
 import { appendStageDirective } from "../../memory/world-channel";
 import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
+import { consumeTurnPlanInTx } from "../../persistence/plans";
 import { listStagesOfWorld } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
 import { WORLD_TOOL_NAMES } from "./tool-names";
 
-/**
- * 把 world 的通知应用到数据库；业务校验失败时写 world memory 并返回 false。
- *
- * world 不结束游戏：这里只写 stage memory 与版本，不碰 games.status。
- * 真实世界仲裁只在开发期单独运行；游戏编排只以空计划调用它收轮。
- */
-export async function applyWorldPlan(
+type WorldApplyOutcome = { ok: boolean; rejection?: string };
+
+async function runWorldPlanTransaction(
   db: Database,
   gameId: string,
   plan: WorldPlan | null,
   loopSuccess: boolean,
-  trace?: TraceContext,
-): Promise<boolean> {
-  await traceEvent(trace, { event: "plan", actions: plan?.actions ?? [] });
+  trace: TraceContext | undefined,
+  options: { consumePlanId?: string },
+  apply: boolean,
+): Promise<WorldApplyOutcome> {
   return db.transaction(async (tx) => {
     const game = await lockGameRow(tx, gameId);
     if (!game) {
@@ -37,6 +35,14 @@ export async function applyWorldPlan(
     if (!world) {
       throw new GameError("invalid_state", `游戏缺少 world: ${gameId}`);
     }
+    if (options.consumePlanId !== undefined) {
+      await consumeTurnPlanInTx(tx, {
+        gameId,
+        planId: options.consumePlanId,
+        kind: "world",
+        subjectId: world.id,
+      });
+    }
     const memory = await loadAgentMemory(tx, gameId, "world", world.id);
     if (!memory) {
       throw new GameError("invalid_state", `world 缺少 memory: ${world.id}`);
@@ -44,7 +50,7 @@ export async function applyWorldPlan(
     const actions = plan?.actions ?? [];
     const worldActions = world.actions;
 
-    const reject = async (content: string, kind: string): Promise<false> => {
+    const reject = async (content: string, kind: string): Promise<WorldApplyOutcome> => {
       await appendMemoryMessages(tx, memory.row.id, [
         {
           type: "human",
@@ -57,7 +63,7 @@ export async function applyWorldPlan(
         code: kind,
         reason: content,
       });
-      return false;
+      return { ok: false, rejection: content };
     };
 
     // 没提交计划 = 回合没走完（失败或漏调终止工具），仍算拒绝；
@@ -66,10 +72,13 @@ export async function applyWorldPlan(
       return reject("本轮没有产生有效世界计划，状态未改变。", MEMORY_KINDS.planFailed);
     }
     if (actions.length === 0) {
+      if (!apply) {
+        return { ok: true };
+      }
       // 显式空计划也是世界的一次回合：时间照走，只是没有世界级变更要写。
       await advanceGameClock(tx, gameId);
       await recordWorldTurn(tx, gameId, world.name);
-      return true;
+      return { ok: true };
     }
     if (!worldActions.includes("notify_stage")) {
       return reject(
@@ -87,6 +96,10 @@ export async function applyWorldPlan(
           MEMORY_KINDS.actionRejected,
         );
       }
+    }
+
+    if (!apply) {
+      return { ok: true };
     }
 
     // 校验全部通过 = 这一回合真的会落账：此后写的记忆落在新的一刻。
@@ -107,6 +120,50 @@ export async function applyWorldPlan(
     }
 
     await bumpGameVersion(tx, gameId, now);
-    return true;
+    return { ok: true };
   });
+}
+
+/**
+ * 把 world 的通知应用到数据库；业务校验失败时写 world memory 并返回 false。
+ *
+ * world 不结束游戏：这里只写 stage memory 与版本，不碰 games.status。
+ * 真实世界仲裁只在开发期单独运行；游戏编排只以空计划调用它收轮。
+ */
+export async function applyWorldPlan(
+  db: Database,
+  gameId: string,
+  plan: WorldPlan | null,
+  loopSuccess: boolean,
+  trace?: TraceContext,
+  options: { consumePlanId?: string; tracePlan?: boolean } = {},
+): Promise<boolean> {
+  if (options.tracePlan !== false) {
+    await traceEvent(trace, { event: "plan", actions: plan?.actions ?? [] });
+  }
+  const outcome = await runWorldPlanTransaction(
+    db,
+    gameId,
+    plan,
+    loopSuccess,
+    trace,
+    options.consumePlanId === undefined ? {} : { consumePlanId: options.consumePlanId },
+    true,
+  );
+  return outcome.ok;
+}
+
+/** 建 plan 时的当期校验：写拒绝记忆但不落账、不推进时刻。 */
+export async function validateWorldPlan(
+  db: Database,
+  gameId: string,
+  plan: WorldPlan | null,
+  loopSuccess: boolean,
+  trace?: TraceContext,
+): Promise<{ ok: boolean; rejection?: string }> {
+  const outcome = await runWorldPlanTransaction(db, gameId, plan, loopSuccess, trace, {}, false);
+  return {
+    ok: outcome.ok,
+    ...(outcome.rejection === undefined ? {} : { rejection: outcome.rejection }),
+  };
 }

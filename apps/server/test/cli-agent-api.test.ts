@@ -52,6 +52,10 @@ describe("agent-api CLI", () => {
       "wear-draft-edit",
       "wear-draft-abandon",
       "wear-draft-confirm",
+      "plan-create",
+      "plan-get",
+      "plan-execute",
+      "plan-delete",
     ]) {
       expect(result.stdout).toContain(command);
     }
@@ -116,5 +120,14 @@ describe("agent-api CLI", () => {
       expect(jsonOf(result)).toMatchObject({ ok: false, action: command });
       expect(result.stderr).toContain("--game");
     }
+  });
+  it("计划命令缺参数退出码 2", async () => {
+    const create = await run(["plan-create", "--game", "g"]);
+    expect(create.code).toBe(2);
+    expect(jsonOf(create)).toMatchObject({ ok: false, action: "plan-create" });
+
+    const get = await run(["plan-get", "--game", "g"]);
+    expect(get.code).toBe(2);
+    expect(get.stderr).toContain("--plan");
   });
 });

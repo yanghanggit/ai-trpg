@@ -34,6 +34,10 @@ export type ApplyActorPlanOptions = {
   waitFallbackNote?: string;
   /** 提交顺序与执行顺序不同时，附在末条行动结果后的实际顺序。 */
   orderNote?: string;
+  /** 落账事务消费的计划行 id；给了就必须在事务内删除一份就绪计划。 */
+  consumePlanId?: string;
+  /** 建 plan 时已记过 plan 轨迹，落账不再重复记。 */
+  tracePlan?: boolean;
 };
 
 /** 应用计划的结果；`rejection` 是给调用方（尤其是玩家入口）看的原因。 */

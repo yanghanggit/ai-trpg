@@ -1,18 +1,20 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../../../db/pool";
-import { createTurnTrace, traceEvent } from "../../../debug/trace";
+import { createTurnTrace, type TraceContext, traceEvent } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import type { StageTurnResult, TurnStepReporter } from "../../kernel/game-state";
+import type { StagePlan } from "../../kernel/plan";
 import { ensureStageOpeningBriefing } from "../../memory/stage-opening";
 import { loadAgentMemory } from "../../memory/store";
+import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../../persistence/plans";
 import { findStage } from "../../stage-state/locate";
 import { DEFAULT_STAGE_MAX_ROUNDS } from "../loop-defaults";
 import { roundProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop/turn";
-import { applyStagePlan } from "./arbitrate";
+import { applyStagePlan, validateStagePlan } from "./arbitrate";
 import { STAGE_ACTION_KINDS, stageTurnContext } from "./context";
 import { createStagePlanSession } from "./plan-session";
 import { renderStageTurnInput } from "./prompt";
@@ -26,14 +28,25 @@ export type StageTurnOptions = {
   onStep?: TurnStepReporter;
 };
 
-/** stage 回合由调用方显式推动，不随 actor 行动自动运行。 */
-export async function runStageTurn(
+export type StagePlanBuild = {
+  ok: boolean;
+  gameId: string;
+  subject: { id: string; name: string };
+  plan: StagePlan | null;
+  loopSuccess: boolean;
+  trace: TraceContext | undefined;
+  meta?: TurnPlanMeta;
+  rejection?: string;
+};
+
+/** stage 回合的规划段：跑 loop、定型计划并对当期世界校验；不落账、不推时刻。 */
+export async function buildStageTurnPlan(
   db: Database,
   gameRef: string,
   stageRef: string,
   service: ChatCompletionService,
   options: StageTurnOptions = {},
-): Promise<StageTurnResult> {
+): Promise<StagePlanBuild> {
   const state = await getGameStateSlice(db, gameRef);
   if (state.game.status !== "active") {
     throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
@@ -67,7 +80,6 @@ export async function runStageTurn(
   const finishStageTurnTool = buildFinishStageTurnTool();
   const session = createStagePlanSession();
 
-  // 能力清单是上限，具体工具还要看此刻有没有用武之地（例如通道全开着就没事可开）。
   const toolKinds = STAGE_ACTION_KINDS.filter(
     (kind) =>
       context.allowed.includes(kind) && (STAGE_ACTION_TOOLKITS[kind].available?.(context) ?? true),
@@ -109,24 +121,90 @@ export async function runStageTurn(
     },
   );
 
-  await options.onStep?.("applying");
-  const applied = await applyStagePlan(
-    db,
-    state.game.id,
-    stage.id,
-    session.plan,
-    loop.success,
-    trace,
-  );
-  await traceEvent(trace, { event: "turn_end", ok: applied.ok, loopSuccess: loop.success });
-  await options.onStep?.("finalizing");
-
+  const plan = session.plan;
+  await traceEvent(trace, { event: "plan", actions: plan?.actions ?? [] });
+  const validated = await validateStagePlan(db, state.game.id, stage.id, plan, loop.success, trace);
+  if (!validated.ok) {
+    await traceEvent(trace, { event: "turn_end", ok: false, loopSuccess: loop.success });
+    return {
+      ok: false,
+      gameId: state.game.id,
+      subject: { id: stage.id, name: stage.name },
+      plan,
+      loopSuccess: loop.success,
+      trace,
+      ...(validated.rejection === undefined ? {} : { rejection: validated.rejection }),
+    };
+  }
   return {
-    ...(await readTurnDelivery(db, state.game.id)),
-    ok: applied.ok,
-    plan: session.plan,
+    ok: true,
+    gameId: state.game.id,
+    subject: { id: stage.id, name: stage.name },
+    plan,
     loopSuccess: loop.success,
-    // 施予的回执交给推理端：外观重算不进落账事务。
-    effects: applied.effects,
+    trace,
+    meta: {
+      loopSuccess: loop.success,
+      ...(trace ? { traceTurnId: trace.turnId } : {}),
+    },
   };
+}
+
+/** stage 回合由调用方显式推动，不随 actor 行动自动运行。 */
+export async function runStageTurn(
+  db: Database,
+  gameRef: string,
+  stageRef: string,
+  service: ChatCompletionService,
+  options: StageTurnOptions = {},
+): Promise<StageTurnResult> {
+  const built = await buildStageTurnPlan(db, gameRef, stageRef, service, options);
+  if (!built.ok || built.plan === null) {
+    return {
+      ...(await readTurnDelivery(db, built.gameId)),
+      ok: false,
+      plan: built.plan,
+      loopSuccess: built.loopSuccess,
+      effects: [],
+    };
+  }
+  const planId = randomUUID();
+  await insertTurnPlan(db, {
+    id: planId,
+    gameId: built.gameId,
+    kind: "stage",
+    subjectId: built.subject.id,
+    subjectName: built.subject.name,
+    status: "ready",
+    plan: built.plan,
+    meta: built.meta ?? {},
+  });
+  try {
+    await options.onStep?.("applying");
+    const applied = await applyStagePlan(
+      db,
+      built.gameId,
+      built.subject.id,
+      built.plan,
+      built.loopSuccess,
+      built.trace,
+      { consumePlanId: planId, tracePlan: false },
+    );
+    await traceEvent(built.trace, {
+      event: "turn_end",
+      ok: applied.ok,
+      loopSuccess: built.loopSuccess,
+    });
+    await options.onStep?.("finalizing");
+    return {
+      ...(await readTurnDelivery(db, built.gameId)),
+      ok: applied.ok,
+      plan: built.plan,
+      loopSuccess: built.loopSuccess,
+      effects: applied.effects,
+    };
+  } catch (error) {
+    await removeTurnPlan(db, built.gameId, planId);
+    throw error;
+  }
 }

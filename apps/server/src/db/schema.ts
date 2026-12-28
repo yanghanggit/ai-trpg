@@ -41,6 +41,12 @@ import type { StatusEffect } from "../game/kernel/status-effects";
 import type { WorldFunction } from "../game/kernel/world-function";
 import type { AppearanceInput } from "../game/persistence/appearances";
 import type { DialogueActionKind, DialogueCategory } from "../game/persistence/dialogue-blocks";
+import type {
+  TurnPlanKind,
+  TurnPlanMeta,
+  TurnPlanPayload,
+  TurnPlanStatus,
+} from "../game/persistence/plans";
 import type { JobStatus } from "../jobs/types";
 import type { RagMetadata } from "../rag/types";
 
@@ -732,6 +738,24 @@ export const actionOrderTurns = pgTable(
   (table) => [index("action_order_turns_order_seq_idx").on(table.orderId, table.seq)],
 );
 
+export const turnPlans = pgTable(
+  "turn_plans",
+  {
+    id: uuid("id").primaryKey(),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<TurnPlanKind>().notNull(),
+    subjectId: uuid("subject_id").notNull(),
+    subjectName: text("subject_name").notNull(),
+    status: text("status").$type<TurnPlanStatus>().notNull(),
+    plan: jsonb("plan").$type<TurnPlanPayload>(),
+    meta: jsonb("meta").$type<TurnPlanMeta>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("turn_plans_game_idx").on(table.gameId)],
+);
+
 /**
  * 尸体任务：一次死亡一条，记录触发它的动作与收尾进度。
  *
@@ -958,6 +982,7 @@ export const schema = {
   agentMemoryMessages,
   actionOrders,
   actionOrderTurns,
+  turnPlans,
   corpseTasks,
   jobs,
   tempKvEntries,

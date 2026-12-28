@@ -17,6 +17,7 @@ import { registerAuthCommands } from "./commands/auth";
 import { registerGameCommands } from "./commands/game";
 import { registerInspectCommands } from "./commands/inspect";
 import { registerJobCommands } from "./commands/jobs";
+import { registerPlanCommands } from "./commands/plan";
 import { registerPlayerCommands } from "./commands/player";
 import { registerTickCommand } from "./commands/tick";
 import { registerTraceCommands } from "./commands/trace";
@@ -50,6 +51,7 @@ export function createProgram(): Command {
   registerAuthCommands(program);
   registerGameCommands(program);
   registerPlayerCommands(program);
+  registerPlanCommands(program);
   registerTurnCommands(program);
   registerActionOrderCommands(program);
   registerJobCommands(program);

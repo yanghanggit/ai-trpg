@@ -22,13 +22,33 @@ export async function enqueueTurn(game: string, request: TurnRequest): Promise<J
           body: versionOf(request.expectedVersion),
         }),
       ).job;
-    case "player":
+    case "player": {
+      // 玩家主流程走三步：建 plan（等规划就绪）→ 读 plan → 执行 plan。
+      const created = unwrap(
+        await api.POST("/api/v1/games/{game}/plans", {
+          params: { path: { game } },
+          body: {
+            kind: "actor",
+            actor: request.actor,
+            control: "player",
+            ...request.turn,
+            ...versionOf(request.expectedVersion),
+          },
+        }),
+      );
+      await waitForJob(created.job, (jobId) => fetchTurnJob(game, jobId));
+      const fetched = unwrap(
+        await api.GET("/api/v1/games/{game}/plans/{plan}", {
+          params: { path: { game, plan: created.plan.id } },
+        }),
+      );
       return unwrap(
-        await api.POST("/api/v1/games/{game}/actors/{actor}/actions", {
-          params: { path: { game, actor: request.actor } },
-          body: { ...request.turn, ...versionOf(request.expectedVersion) },
+        await api.POST("/api/v1/games/{game}/plans/{plan}/execute", {
+          params: { path: { game, plan: fetched.plan.id } },
+          body: versionOf(request.expectedVersion),
         }),
       ).job;
+    }
     case "stage":
       return unwrap(
         await api.POST("/api/v1/games/{game}/turns/stage", {

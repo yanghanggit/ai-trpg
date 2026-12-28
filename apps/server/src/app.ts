@@ -79,6 +79,7 @@ export async function buildApp(
         { name: "account", description: "开发期身份" },
         { name: "games", description: "建局、状态与事件流" },
         { name: "actions", description: "玩家动作与调试接管" },
+        { name: "plans", description: "待执行回合计划：建 / 读 / 执行 / 放弃" },
         { name: "turns", description: "显式推进会话的一层" },
         { name: "inspect", description: "探针、记忆与名字审计" },
         { name: "traces", description: "过程轨迹（只读）" },

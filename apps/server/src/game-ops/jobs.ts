@@ -14,6 +14,7 @@ import { ACTIVE_JOB_STATUSES, type JobProgress, type JobSnapshot } from "../jobs
 import { appearanceJobDefinition } from "./appearance-jobs";
 import { corpseJobDefinition } from "./deaths/jobs";
 import { type CompactReadout, compactJobDefinition, probeJobDefinition } from "./inspect-jobs";
+import { planJobDefinitions } from "./plan-jobs";
 import type { TurnServices } from "./services";
 import { storyJobDefinition } from "./story-jobs";
 import { turnJobDefinitions } from "./turn-jobs";
@@ -80,6 +81,7 @@ export type GameJobDeps = {
 /** 显式注册全部局内作业；worker 不认识未注册的 kind，直接标记失败。 */
 export function createJobRegistry(deps: GameJobDeps): JobRegistry {
   const [agent, player, stage, pass, world] = turnJobDefinitions(deps);
+  const [planCreate, planExecute] = planJobDefinitions(deps);
   return new JobRegistry()
     .register(agent)
     .register(player)
@@ -90,7 +92,9 @@ export function createJobRegistry(deps: GameJobDeps): JobRegistry {
     .register(appearanceJobDefinition(deps))
     .register(storyJobDefinition(deps))
     .register(probeJobDefinition(deps))
-    .register(compactJobDefinition(deps));
+    .register(compactJobDefinition(deps))
+    .register(planCreate)
+    .register(planExecute);
 }
 
 /**

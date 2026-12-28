@@ -449,7 +449,7 @@ export type StageTurnOutput = {
 };
 
 /** 回合结果 → 交付形状。 */
-function actorTurnOutput(result: ActorTurnResult): ActorTurnOutput {
+export function actorTurnOutput(result: ActorTurnResult): ActorTurnOutput {
   return {
     ok: result.ok,
     plan: result.plan,
@@ -508,7 +508,7 @@ export async function settleAfterCommit(
 }
 
 /** 名字审计窗口：起手取时间，回合收完扫这一段新增的 actor 记忆。 */
-async function auditTurnNames(
+export async function auditTurnNames(
   db: Database,
   gameId: string,
   since: Date,
@@ -525,7 +525,7 @@ async function auditTurnNames(
 }
 
 /** 回合之后的外观：结算层只交意图，生死门在编排层。 */
-async function applyTurnAppearance(
+export async function applyTurnAppearance(
   db: Database,
   state: GameStateSlice,
   actorName: string,
@@ -610,7 +610,7 @@ const ADVANCING = new Set<string>();
  * 空回合不占位——它只加一，不跑循环。
  * 这里的互斥只在单进程内有效——多进程部署前要换成带过期的租约（落在顺位条目上）。
  */
-function claimAdvances(
+export function claimAdvances(
   gameId: string,
   actors: readonly { readonly id: string; readonly name: string }[],
 ): string[] {
@@ -625,14 +625,14 @@ function claimAdvances(
   return keys;
 }
 
-function releaseAdvances(keys: readonly string[]): void {
+export function releaseAdvances(keys: readonly string[]): void {
   for (const key of keys) {
     ADVANCING.delete(key);
   }
 }
 
 /** 这一回合的死亡编排：登记宣布，再按调度方式当场收尾或入队。 */
-async function settleTurnDeaths(
+export async function settleTurnDeaths(
   db: Database,
   gameId: string,
   actor: { id: string; name: string },
@@ -657,7 +657,7 @@ async function settleTurnDeaths(
 }
 
 /** 记一条 `dispatch` 轨迹：顺位期望的名次、实际推的名次、是否一致。只记录，不判罚。 */
-async function recordDispatch(input: {
+export async function recordDispatch(input: {
   trace: TraceContext | undefined;
   order: ActionOrderState;
   actorId: string;
