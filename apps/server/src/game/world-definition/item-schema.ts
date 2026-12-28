@@ -85,7 +85,7 @@ const observationTemplateSchema = z.array(observationTemplateSegmentSchema).min(
 const affixOpSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("damage"),
-    amount: damageAmountSchema,
+    damageAmount: damageAmountSchema,
     when: z.enum(AFFIX_CONDITIONS).optional(),
   }),
   z.strictObject({

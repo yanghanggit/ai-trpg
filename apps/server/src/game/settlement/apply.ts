@@ -139,14 +139,20 @@ async function writeHeal(input: {
   stage: StageRow;
   source: ActorSnapshot;
   healed: ActorSnapshot;
-  amount: number;
+  healAmount: number;
   action: HitAction;
   now: Date;
   address?: AddressLookup;
   trace?: TraceContext;
 }): Promise<string> {
-  const { source, healed, amount, action } = input;
-  const result = await healActor(input.executor, healed.actorId, amount, input.now, healed.stats);
+  const { source, healed, healAmount, action } = input;
+  const result = await healActor(
+    input.executor,
+    healed.actorId,
+    healAmount,
+    input.now,
+    healed.stats,
+  );
   if (result.status === "missing") {
     throw new Error(`目标不存在: ${healed.name}`);
   }
@@ -265,7 +271,7 @@ export async function applySettlement(input: ApplySettlementInput): Promise<Appl
           stage,
           source: initiator,
           healed: side,
-          amount: effect.hpDelta,
+          healAmount: effect.hpDelta,
           action,
           now: input.now,
           ...(input.address ? { address: input.address } : {}),

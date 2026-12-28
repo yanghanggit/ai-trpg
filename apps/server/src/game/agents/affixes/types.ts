@@ -5,7 +5,7 @@ export type AgentAffixOperation =
       kind: "damage";
       affixName: string;
       targetActorId: string;
-      amount: number;
+      damageAmount: number;
       reason: string;
     }
   | ({

@@ -61,7 +61,9 @@ const CLEAVE_WORLD: World = {
                     key: "sweep",
                     name: "横扫",
                     content: "刀锋横过，造成 {{actor.damage}} 点伤害",
-                    ops: [{ kind: "damage" as const, amount: { ref: "actor.damage" as const } }],
+                    ops: [
+                      { kind: "damage" as const, damageAmount: { ref: "actor.damage" as const } },
+                    ],
                   },
                 ],
               },
@@ -108,7 +110,7 @@ class CleaveAffixService implements ChatCompletionService {
           arguments: JSON.stringify({
             affixName: "扫断膝盖",
             targetActorKey: "silent-scribe",
-            amount: 7,
+            damageAmount: 7,
             reason: "站不稳摔了一下",
           }),
         },
@@ -381,7 +383,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
                               {
                                 kind: "damage" as const,
                                 when: "ambush" as const,
-                                amount: { ref: "item.damage" as const },
+                                damageAmount: { ref: "item.damage" as const },
                               },
                             ],
                           },

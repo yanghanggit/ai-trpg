@@ -166,12 +166,12 @@ async function evaluateAffix(
           const targetActorKey =
             typeof args.targetActorKey === "string" ? args.targetActorKey.trim() : "";
           const targetActor = stageActorsByKey.get(targetActorKey);
-          const amount = Number(args.amount);
+          const damageAmount = Number(args.damageAmount);
           if (
             !affixes.some((affix) => affix.name === affixName) ||
             !targetActor ||
-            !Number.isInteger(amount) ||
-            amount <= 0
+            !Number.isInteger(damageAmount) ||
+            damageAmount <= 0
           ) {
             throw new GameError("invalid_action", `${AFFIX_TOOL_NAMES.damageTarget} 参数无效`);
           }
@@ -179,10 +179,10 @@ async function evaluateAffix(
             kind: "damage",
             affixName,
             targetActorId: targetActor.id,
-            amount,
+            damageAmount,
             reason: typeof args.reason === "string" ? args.reason : "",
           });
-          return `已记录对 ${targetActor.name} 的 ${amount} 点补充伤害`;
+          return `已记录对 ${targetActor.name} 的 ${damageAmount} 点补充伤害`;
         },
         [tools.recordObservation.function.name]: (args) => {
           if (submitted) {
@@ -426,12 +426,12 @@ async function settleAffix(
       }
       const pending = pendingDamage.get(targetRow.id);
       if (pending) {
-        pending.raw += operation.amount;
+        pending.raw += operation.damageAmount;
       } else {
         pendingDamage.set(targetRow.id, {
           targetActorId: targetRow.id,
           affixName: operation.affixName,
-          raw: operation.amount,
+          raw: operation.damageAmount,
         });
       }
     }

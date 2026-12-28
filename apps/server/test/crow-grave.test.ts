@@ -35,7 +35,7 @@ describe("crow-grave seed world", () => {
         key: "grave-rot",
         name: "尸毒",
         duration: 3,
-        ops: [{ kind: "damage", amount: 2 }],
+        ops: [{ kind: "damage", damageAmount: 2 }],
       },
     ]);
   });
@@ -192,7 +192,7 @@ describe("crow-grave seed world", () => {
           key: "side-step",
           name: "错步",
           mode: "static",
-          ops: [{ kind: "damage", when: "ambush", amount: { ref: "item.damage" } }],
+          ops: [{ kind: "damage", when: "ambush", damageAmount: { ref: "item.damage" } }],
         }),
       ]),
     );

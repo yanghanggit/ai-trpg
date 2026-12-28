@@ -93,12 +93,10 @@ const statusEffectSchema = z
     mode: z.enum(["static", "agent"]).optional(),
     ops: z
       .array(
-        z
-          .object({
-            kind: z.enum(["damage", "heal"]),
-            amount: z.number().int().positive(),
-          })
-          .strict(),
+        z.discriminatedUnion("kind", [
+          z.strictObject({ kind: z.literal("damage"), damageAmount: z.number().int().positive() }),
+          z.strictObject({ kind: z.literal("heal"), healAmount: z.number().int().positive() }),
+        ]),
       )
       .optional(),
     /** 看见的样子：一句可见文本，进外观公式；不写就是看不见的效果。 */

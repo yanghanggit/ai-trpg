@@ -47,11 +47,15 @@ function statValue(context: StaticContext, ref: AffixStatRef, rules: GameplayRul
   return toStats(context.affix.stats).damage;
 }
 
-function resolveAmount(context: StaticContext, amount: DamageAmount, rules: GameplayRules): number {
-  if (typeof amount === "number") {
-    return amount;
+function resolveDamageAmount(
+  context: StaticContext,
+  damageAmount: DamageAmount,
+  rules: GameplayRules,
+): number {
+  if (typeof damageAmount === "number") {
+    return damageAmount;
   }
-  return Math.round(statValue(context, amount.ref, rules) * (amount.factor ?? 1));
+  return Math.round(statValue(context, damageAmount.ref, rules) * (damageAmount.factor ?? 1));
 }
 
 /** `{{actor.damage}}` / `{{item.damage}}` / `{{affix.damage}}` / `{{item.name}}`；未知引用属于内容错误。 */
@@ -153,7 +157,7 @@ export function settle(input: SettlementInput): SettlementOutcome {
         if (op.when === "ambush" && !contextForAffix.ambush) {
           continue;
         }
-        affixDamage += resolveAmount(contextForAffix, op.amount, rules.switches);
+        affixDamage += resolveDamageAmount(contextForAffix, op.damageAmount, rules.switches);
         hasDamageOps = true;
         hasDamage = true;
         active = true;

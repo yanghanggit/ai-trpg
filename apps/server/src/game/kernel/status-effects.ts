@@ -49,11 +49,10 @@ export type StatusEffect = {
 /** 谁来结算这一条：引擎按 ops 算，或推理端按 content 判定。 */
 export type StatusEffectMode = "static" | "agent";
 
-/** 静态每回合效果：DOT 扣血、HOT 回血；`amount` 是固定正整数。 */
-export type StatusEffectOp = {
-  kind: "damage" | "heal";
-  amount: number;
-};
+/** 静态每回合效果：DOT 扣血 `damageAmount`、HOT 回血 `healAmount`；均为固定正整数。 */
+export type StatusEffectOp =
+  | { kind: "damage"; damageAmount: number }
+  | { kind: "heal"; healAmount: number };
 
 /** 永久效果的时长哨兵；也是内容省略 duration 时的默认值。 */
 export const PERMANENT_STATUS_EFFECT_DURATION = -1;

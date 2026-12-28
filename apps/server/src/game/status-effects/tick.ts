@@ -117,8 +117,8 @@ export async function tickActorStatusEffects(
         for (const op of effect.ops ?? []) {
           const impact =
             op.kind === "damage"
-              ? await damageActor(tx, actorId, op.amount, now)
-              : await healActor(tx, actorId, op.amount, now, stats);
+              ? await damageActor(tx, actorId, op.damageAmount, now)
+              : await healActor(tx, actorId, op.healAmount, now, stats);
           if (impact.status === "applied") {
             tick.hpBefore ??= impact.row.hp;
             tick.hpAfter = impact.remainingHp;

@@ -203,7 +203,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         name: "尸毒",
         content: "伤口在发黑。",
         duration: 2,
-        ops: [{ kind: "damage", amount: 2 }],
+        ops: [{ kind: "damage", damageAmount: 2 }],
       },
     ]);
 
@@ -293,7 +293,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         name: "尸毒",
         content: "伤口在发黑。",
         duration: 1,
-        ops: [{ kind: "damage", amount: 2 }],
+        ops: [{ kind: "damage", damageAmount: 2 }],
       },
     ]);
     await handle.db.update(actors).set({ hp: 1 }).where(eq(actors.id, game.keeperId));
@@ -326,7 +326,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         name: "尸毒",
         content: "伤口在发黑。",
         duration: 1,
-        ops: [{ kind: "damage", amount: 2 }],
+        ops: [{ kind: "damage", damageAmount: 2 }],
       },
     ]);
     await handle.db.update(actors).set({ hp: 1 }).where(eq(actors.id, game.keeperId));
@@ -438,7 +438,7 @@ describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
         content: "伤口在发黑。",
         appearance: "手背上爬着一道发黑的痕。",
         duration: 3,
-        ops: [{ kind: "damage", amount: 99 }],
+        ops: [{ kind: "damage", damageAmount: 99 }],
       },
     ];
     const created = await createGame(handle.db, {

@@ -32,7 +32,7 @@ const STRIKE = item({
       key: "edge",
       name: "锋",
       content: "造成 {{actor.damage}} 点伤害",
-      ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
+      ops: [{ kind: "damage", damageAmount: { ref: "actor.damage" } }],
     },
   ],
 });
@@ -133,7 +133,7 @@ describe("settle", () => {
           key: "ambush",
           name: "伏",
           content: "自暗处",
-          ops: [{ kind: "damage", amount: 5, when: "ambush" }],
+          ops: [{ kind: "damage", damageAmount: 5, when: "ambush" }],
         },
       ],
     });
@@ -202,7 +202,7 @@ describe("settle", () => {
           name: "局",
           content: "造成 {{affix.damage}} 点伤害",
           stats: { damage: 4 },
-          ops: [{ kind: "damage", amount: { ref: "affix.damage" } }],
+          ops: [{ kind: "damage", damageAmount: { ref: "affix.damage" } }],
         },
       ],
     });

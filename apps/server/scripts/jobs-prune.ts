@@ -51,12 +51,12 @@ function parseAge(text: string, flag: string): { text: string; interval: string 
   if (matched === null) {
     throw new Error(`${flag} 需要形如 30d / 12h / 90s 的时长`);
   }
-  const amount = Number(matched[1]);
-  if (!Number.isInteger(amount) || amount <= 0) {
+  const count = Number(matched[1]);
+  if (!Number.isInteger(count) || count <= 0) {
     throw new Error(`${flag} 的时长必须为正整数`);
   }
   const unit = matched[2] ?? "d";
-  return { text, interval: `${amount} ${UNIT_WORDS[unit]}` };
+  return { text, interval: `${count} ${UNIT_WORDS[unit]}` };
 }
 
 function parseStatuses(raw: string | undefined): readonly Terminal[] {

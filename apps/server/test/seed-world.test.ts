@@ -68,7 +68,7 @@ describe("dark fantasy seed world", () => {
             key: "torch-bash",
             name: "火头砸击",
             content: "火头砸下去，造成 {{actor.damage}} 点伤害",
-            ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
+            ops: [{ kind: "damage", damageAmount: { ref: "actor.damage" } }],
           },
           {
             key: "pitch-seep",

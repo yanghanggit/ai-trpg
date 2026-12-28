@@ -338,7 +338,7 @@ export type HealOutcome =
 export async function healActor(
   executor: Executor,
   actorId: string,
-  amount: number,
+  healAmount: number,
   now: Date,
   stats: Stats,
 ): Promise<HealOutcome> {
@@ -354,7 +354,7 @@ export async function healActor(
   if (row.deathDeclaredAt !== null) {
     return { status: "death-declared", row };
   }
-  const remainingHp = Math.min(stats.maxHp, row.hp + Math.max(0, amount));
+  const remainingHp = Math.min(stats.maxHp, row.hp + Math.max(0, healAmount));
   await executor
     .update(actors)
     .set({ hp: remainingHp, updatedAt: now })
@@ -365,7 +365,7 @@ export async function healActor(
 export async function damageActor(
   executor: Executor,
   actorId: string,
-  amount: number,
+  damageAmount: number,
   now: Date,
 ): Promise<DamageOutcome> {
   const [row] = await executor
@@ -380,7 +380,7 @@ export async function damageActor(
   if (row.hp <= 0) {
     return { status: "already-dead", row };
   }
-  const remainingHp = Math.max(0, row.hp - amount);
+  const remainingHp = Math.max(0, row.hp - damageAmount);
   await executor
     .update(actors)
     .set({ hp: remainingHp, updatedAt: now })

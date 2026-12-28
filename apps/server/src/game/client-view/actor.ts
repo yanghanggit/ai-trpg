@@ -189,7 +189,7 @@ function effectOf(effect: StatusEffect, rules: GameplayRules): ViewerEffect {
     stats: statReadsOf(effect, effectStatKeysOf(rules.effectStats)),
     turnReads: (effect.ops ?? []).map((op) => ({
       label: STATUS_EFFECT_OP_LABELS[op.kind],
-      value: op.amount,
+      value: op.kind === "damage" ? op.damageAmount : op.healAmount,
     })),
   };
 }

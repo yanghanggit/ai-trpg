@@ -38,7 +38,7 @@ export function observationTemplateAudience(
 
 /** 静态词缀的指令；`observe` 用分段模板渲染后写舞台记忆与观察。 */
 export type AffixOp =
-  | { kind: "damage"; amount: DamageAmount; when?: AffixCondition }
+  | { kind: "damage"; damageAmount: DamageAmount; when?: AffixCondition }
   | { kind: "observe"; template: ObservationTemplate; visibility?: "stage" | "target" };
 
 export type Affix = {

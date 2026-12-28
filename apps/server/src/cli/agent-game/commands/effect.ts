@@ -42,12 +42,12 @@ function parseOps(raw: readonly string[] | undefined): StatusEffectInput["ops"] 
     return undefined;
   }
   return raw.map((item) => {
-    const [kind, amount] = item.split(":");
-    const value = Number(amount);
+    const [kind, rawValue] = item.split(":");
+    const value = Number(rawValue);
     if ((kind !== "damage" && kind !== "heal") || !Number.isInteger(value) || value <= 0) {
       throw new UsageError(`--op 需要 <damage|heal>:<正整数>，收到 ${item}`);
     }
-    return { kind, amount: value };
+    return kind === "damage" ? { kind, damageAmount: value } : { kind, healAmount: value };
   });
 }
 
@@ -59,17 +59,17 @@ function parseStats(raw: readonly string[] | undefined): StatusEffectInput["stat
   const stats: Record<string, number> = {};
   for (const item of raw) {
     const [key, value] = item.split("=");
-    const amount = Number(value);
+    const numeric = Number(value);
     if (
       key === undefined ||
       !(SOURCE_STAT_KEYS as readonly string[]).includes(key) ||
-      !Number.isFinite(amount)
+      !Number.isFinite(numeric)
     ) {
       throw new UsageError(
         `--stat 需要 <源属性>=<数值>，属性限 ${SOURCE_STAT_KEYS.join("/")}；收到 ${item}`,
       );
     }
-    stats[key] = amount;
+    stats[key] = numeric;
   }
   return stats as StatusEffectInput["stats"];
 }

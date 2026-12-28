@@ -821,7 +821,10 @@ describe("world content validation", () => {
                         name: "裂齿",
                         content: "同名词缀，造成 {{actor.damage}} 点伤害",
                         ops: [
-                          { kind: "damage" as const, amount: { ref: "actor.damage" as const } },
+                          {
+                            kind: "damage" as const,
+                            damageAmount: { ref: "actor.damage" as const },
+                          },
                         ],
                       },
                     ],
@@ -861,7 +864,7 @@ describe("world content validation", () => {
     const affix = {
       name: "无键词缀",
       content: "造成 {{actor.damage}} 点伤害",
-      ops: [{ kind: "damage" as const, amount: { ref: "actor.damage" as const } }],
+      ops: [{ kind: "damage" as const, damageAmount: { ref: "actor.damage" as const } }],
     };
     expect(() => parseWorldContent(withSecondAffix(affix))).toThrow();
     expect(() =>
@@ -1252,7 +1255,7 @@ describe("world content validation", () => {
       key: "sawtooth",
       name: "裂齿",
       content: "造成 {{actor.damage}} 点伤害",
-      ops: [{ kind: "damage" as const, amount: { ref: "actor.damage" as const } }],
+      ops: [{ kind: "damage" as const, damageAmount: { ref: "actor.damage" as const } }],
     };
     const world = {
       ...TEST_WORLD,
@@ -1650,7 +1653,7 @@ describe("world content validation", () => {
                             ops: [
                               {
                                 kind: "damage" as const,
-                                amount: { ref: "affix.damage" as const },
+                                damageAmount: { ref: "affix.damage" as const },
                               },
                             ],
                           },
@@ -1790,7 +1793,7 @@ describe("world content validation", () => {
         key: "sweep",
         name: "横扫",
         content: "刀锋横过",
-        ops: [{ kind: "damage" as const, amount: 2 }],
+        ops: [{ kind: "damage" as const, damageAmount: 2 }],
       },
     ];
 

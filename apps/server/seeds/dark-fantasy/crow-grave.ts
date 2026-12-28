@@ -280,7 +280,7 @@ export const CROW_GRAVE: Script = {
                 key: "hammer-bash",
                 name: "锤头砸击",
                 content: "锤头砸下去，造成 {{actor.damage}} 点伤害",
-                ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
+                ops: [{ kind: "damage", damageAmount: { ref: "actor.damage" } }],
               },
             ],
             cleave: [
@@ -288,7 +288,7 @@ export const CROW_GRAVE: Script = {
                 key: "sweep",
                 name: "横扫",
                 content: "长柄带着锤头横抡半圈，扫到的人各自挨了一下，造成 {{actor.damage}} 点伤害",
-                ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
+                ops: [{ kind: "damage", damageAmount: { ref: "actor.damage" } }],
               },
             ],
           },
@@ -353,7 +353,7 @@ export const CROW_GRAVE: Script = {
                 key: "hook-rend",
                 name: "钩刃划开",
                 content: "钩刃顺着骨缝划开，造成 {{actor.damage}} 点伤害",
-                ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
+                ops: [{ kind: "damage", damageAmount: { ref: "actor.damage" } }],
               },
               {
                 key: "side-step",
@@ -361,7 +361,7 @@ export const CROW_GRAVE: Script = {
                 mode: "static",
                 content:
                   "你从暗处错开半步，钩刃贴着对方的视线死角递进去；这一下比正面挥砍更疼，额外造成 {{item.damage}} 点伤害。",
-                ops: [{ kind: "damage", when: "ambush", amount: { ref: "item.damage" } }],
+                ops: [{ kind: "damage", when: "ambush", damageAmount: { ref: "item.damage" } }],
               },
             ],
           },
@@ -474,7 +474,7 @@ export const CROW_GRAVE: Script = {
           name: "尸毒",
           content: "旧疤边缘渗出发黑的水，骨头缝里像有细小的牙在咬。",
           duration: 3,
-          ops: [{ kind: "damage", amount: 2 }],
+          ops: [{ kind: "damage", damageAmount: 2 }],
         },
       ],
       isDefaultPlayerActor: true,
@@ -499,7 +499,7 @@ export const CROW_GRAVE: Script = {
                 key: "hook-snag",
                 name: "钩尖勾骨",
                 content: "钩尖勾住骨缝，造成 {{actor.damage}} 点伤害",
-                ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
+                ops: [{ kind: "damage", damageAmount: { ref: "actor.damage" } }],
               },
               {
                 key: "pin-joint",

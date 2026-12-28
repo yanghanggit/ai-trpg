@@ -17,7 +17,7 @@ export function buildAffixTools(
       function: {
         name: AFFIX_TOOL_NAMES.damageTarget,
         description:
-          "对舞台中的一个角色追加词缀伤害；amount 是减防前的追加值，不是最终总伤害，也不要重复静态结算——引擎会统一减一次目标格挡。",
+          "对舞台中的一个角色追加词缀伤害；damageAmount 是减防前的追加值，不是最终总伤害，也不要重复静态结算——引擎会统一减一次目标格挡。",
         parameters: {
           type: "object",
           properties: {
@@ -31,7 +31,7 @@ export function buildAffixTools(
               enum: [...targetActorKeys],
               description: "追加伤害的目标角色 key",
             },
-            amount: {
+            damageAmount: {
               type: "integer",
               minimum: 1,
               description: "减防前的补充伤害；引擎会统一减去目标格挡",
@@ -41,7 +41,7 @@ export function buildAffixTools(
               description: "判定依据：目标身上支撑本次追加的特征",
             },
           },
-          required: ["affixName", "targetActorKey", "amount"],
+          required: ["affixName", "targetActorKey", "damageAmount"],
         },
       },
     },
