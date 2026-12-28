@@ -28,6 +28,7 @@ import type { ActionOrderState } from "../game/kernel/action-order";
 import { signatureSeqOf } from "../game/kernel/addressing/refs";
 import type { AffixFollowUp } from "../game/kernel/affixes";
 import type { MessageAudience } from "../game/kernel/audience";
+import { messageAudienceOf } from "../game/kernel/audience";
 import type { DeathReport } from "../game/kernel/death";
 import type {
   ActorTurnResult,
@@ -36,7 +37,6 @@ import type {
   StageTurnResult,
   WorldTurnResult,
 } from "../game/kernel/game-state";
-import { messageAudienceOf } from "../game/kernel/message-audience";
 import type { ActorPlan } from "../game/kernel/plan";
 import type { MessageState } from "../game/kernel/world-state";
 import { isAlive } from "../game/lookup";

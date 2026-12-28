@@ -1,5 +1,5 @@
 import type { Database } from "../db/pool";
-import type { CorpseTaskState } from "../game/kernel/death";
+import type { CorpseTaskState } from "../game/kernel/corpse-task";
 import { listCorpseTasks } from "../game/persistence/corpse-tasks";
 import { getGameMeta } from "../game/persistence/games";
 

@@ -2,12 +2,8 @@ import type { Database } from "../db/pool";
 import { type TraceContext, traceEvent } from "../debug/trace";
 import { readActionOrder } from "../game/action-order/read";
 import { declareDeath } from "../game/deaths";
-import type {
-  CorpseTaskState,
-  DeathDeclaration,
-  DeathReport,
-  DeathTrigger,
-} from "../game/kernel/death";
+import type { CorpseTaskState } from "../game/kernel/corpse-task";
+import type { DeathDeclaration, DeathReport, DeathTrigger } from "../game/kernel/death";
 import {
   type CorpseTaskDraft,
   corpseTaskState,

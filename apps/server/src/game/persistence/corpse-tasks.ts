@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { actors, corpseTasks } from "../../db/schema";
-import type { CorpseTaskState } from "../kernel/death";
+import type { CorpseTaskState } from "../kernel/corpse-task";
 import type { Executor } from "./rows";
 
 /**

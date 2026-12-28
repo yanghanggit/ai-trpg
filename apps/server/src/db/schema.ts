@@ -31,7 +31,7 @@ import type {
 } from "../game/kernel/actor-action";
 import type { StageOpeningBriefingEntry } from "../game/kernel/actor-state";
 import type { AffixesByTriggerKind } from "../game/kernel/affixes";
-import type { CorpseTaskStatus } from "../game/kernel/death";
+import type { CorpseTaskStatus } from "../game/kernel/corpse-task";
 import type { GameStatus } from "../game/kernel/game-state";
 import type { EquipmentSlots, ItemKind } from "../game/kernel/item-kinds";
 import type { MessagePayload } from "../game/kernel/message-payload";

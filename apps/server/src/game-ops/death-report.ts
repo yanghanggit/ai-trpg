@@ -1,4 +1,5 @@
-import type { CorpseTaskState, DeathReport, DeathSettlement } from "../game/kernel/death";
+import type { CorpseTaskState } from "../game/kernel/corpse-task";
+import type { DeathReport, DeathSettlement } from "../game/kernel/death";
 
 /** 一次宣布的结果：报告与收尾任务行；没有收尾执行者时不开任务行。 */
 export type DeclaredDeath = {

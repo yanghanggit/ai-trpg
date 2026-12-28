@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { CorpseTaskState, DeathReport } from "../../game/kernel/death";
+import type { CorpseTaskState } from "../../game/kernel/corpse-task";
+import type { DeathReport } from "../../game/kernel/death";
 
 /** 尸体任务投影：控制台读它，不参与「谁该行动」。 */
 export const corpseTaskSchema = z

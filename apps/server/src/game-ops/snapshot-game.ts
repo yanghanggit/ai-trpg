@@ -7,7 +7,7 @@ import {
 } from "../debug/snapshot";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
-import { messageAudienceOf } from "../game/kernel/message-audience";
+import { messageAudienceOf } from "../game/kernel/audience";
 import { getGameMemories } from "../game/memory/store";
 import { listActionOrders, listActionOrderTurns } from "../game/persistence/action-orders";
 import { listActorControls } from "../game/persistence/actor-controls";
