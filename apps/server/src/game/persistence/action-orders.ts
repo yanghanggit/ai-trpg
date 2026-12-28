@@ -114,7 +114,7 @@ export type ActionOrderTurnDraft = {
 /**
  * 记一笔账：这一遍里，这一层落过一次。
  *
- * 只追加、不做守卫——账是记录，落不进去也不影响回合；推进顺序由计划与客户端定。
+ * 只追加、不做守卫——账是记录，落不进去也不影响回合；推进顺序由顺位快照与客户端定。
  */
 export async function appendActionOrderTurn(
   executor: Executor,
@@ -152,9 +152,9 @@ export async function readActorForLedger(
 export type OrderParticipant = { alive: boolean; control: ActionOrderControl };
 
 /**
- * 计划里每个人此刻的生死与执行方，一次往返取齐。
+ * 快照里每个人此刻的生死与执行方，一次往返取齐。
  *
- * 计划是快照，人是会变的；所以生死与接管只在读出时补。计划里的人被删掉后查不到，
+ * 快照不随人的变化回写；生死与接管只在读出时补。快照里的人被删掉后查不到，
  * 由调用方按「不在场」处理。
  */
 export async function listOrderParticipants(

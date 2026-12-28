@@ -8,7 +8,8 @@ import type { AnchorWrite } from "./anchors";
  * stage 本轮计划的本子：写进去就算数。
  *
  * 一次仲裁可以同时改 environment、开通道、发通知，写入直接进入计划；模型忘记收尾时，
- * 已写下的仲裁照样生效。environment 与 world 通知是快照，重复提交后一次覆盖前一次；
+ * 已写下的仲裁照样生效。收尾后不可再写或重复收尾。
+ * environment 与 world 通知是快照，重复提交后一次覆盖前一次；
  * 通道的第二次写入当场拒绝，避免等落账才被打回。锚点与施予不设每轮条数上限。
  */
 export type StagePlanSession = {
@@ -26,10 +27,17 @@ export type StagePlanSession = {
 export function createStagePlanSession(): StagePlanSession {
   const actions: StageAction[] = [];
   let plan: StagePlan | null = null;
+  let confirmed = false;
 
   const snapshot = (): StagePlan => {
     plan = { actions: actions.map((action) => ({ ...action })) };
     return plan;
+  };
+
+  const ensureOpen = (): void => {
+    if (confirmed) {
+      throw new GameError("invalid_action", "计划已收尾");
+    }
   };
 
   const count = (kind: StageAction["kind"]): number =>
@@ -37,6 +45,7 @@ export function createStagePlanSession(): StagePlanSession {
 
   return {
     setEnvironment: (environment) => {
+      ensureOpen();
       const index = actions.findIndex((action) => action.kind === "submit_environment");
       if (index >= 0) {
         actions[index] = { kind: "submit_environment", environment };
@@ -46,6 +55,7 @@ export function createStagePlanSession(): StagePlanSession {
       snapshot();
     },
     addNotification: (notification) => {
+      ensureOpen();
       const index = actions.findIndex((action) => action.kind === "notify_world");
       if (index >= 0) {
         actions[index] = { kind: "notify_world", notification };
@@ -55,11 +65,13 @@ export function createStagePlanSession(): StagePlanSession {
       snapshot();
     },
     addEffect: (action) => {
+      ensureOpen();
       // 不设条数上限：什么时候、给几个人，是本舞台设定说了算的事。
       actions.push(action);
       snapshot();
     },
     addPassage: (targetStageSeq) => {
+      ensureOpen();
       if (count("open_passage") >= 1) {
         throw new GameError("invalid_action", "本轮最多打开一条通道");
       }
@@ -67,10 +79,13 @@ export function createStagePlanSession(): StagePlanSession {
       snapshot();
     },
     addAnchor: (action) => {
+      ensureOpen();
       actions.push(action);
       snapshot();
     },
     finish: () => {
+      ensureOpen();
+      confirmed = true;
       snapshot();
     },
     get plan() {

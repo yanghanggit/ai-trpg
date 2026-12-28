@@ -4,7 +4,7 @@
  * 形状的源在引擎（`kernel/action-order`），这里只负责序列化与文档；`satisfies` 让引擎加字段
  * 或改可空性时这里编译不过，而不是等客户端拿到一个它不认识的 JSON。
  *
- * 顺位只下发一份：计划（快照 + 次序）+ 从账上折出来的读数。没有「第几轮」。
+ * 顺位只下发一份：快照（槽位与次序）+ 从账上折出来的读数。没有「第几轮」。
  */
 
 import { z } from "zod";
@@ -41,7 +41,7 @@ export const actionOrderSchema = z
     /** 读出这一刻的游戏时刻；回合落账时 +1。 */
     clock: z.number(),
     gameVersion: z.number(),
-    /** 计划，按执行次序展开；`line` 的下标即名次。 */
+    /** 槽位快照，按执行次序展开；`line` 的下标即名次。 */
     slots: z.array(actionOrderSlotSchema),
     /** 此刻可以推进的人：每条车道一个；`line` 的长度恒不超过一。 */
     nextActors: z.array(

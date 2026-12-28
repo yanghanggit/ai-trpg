@@ -49,6 +49,7 @@ export async function applyActorPlan(
     submittedKinds.some((kind, index) => kind !== settledKinds[index])
       ? `本轮提交顺序与执行顺序不同，按默认顺序执行：${settledKinds.join(" → ")}。`
       : undefined;
+  await traceEvent(options.trace, { event: "plan", actions: settledPlan?.actions ?? [] });
   const result = await applyActorPlanTransaction(db, gameId, actorId, settledPlan, {
     ...(options.trace === undefined ? {} : { trace: options.trace }),
     ...(options.knowledgeRecalls === undefined
@@ -59,7 +60,6 @@ export async function applyActorPlan(
     ...(orderNote === undefined ? {} : { orderNote }),
   });
 
-  await traceEvent(options.trace, { event: "plan", actions: settledPlan?.actions ?? [] });
   if (!result.ok) {
     await traceEvent(options.trace, {
       event: "rejected",

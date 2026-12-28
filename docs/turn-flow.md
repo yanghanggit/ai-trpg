@@ -28,6 +28,18 @@
 
 → 参见：[Actor 行动与记忆](actor-actions-memory.md)、[词缀](affixes.md)、[外观](appearance.md)、[舞台](stage.md)
 
+## 计划
+
+actor / stage / world 的 plan 形状同构，落账都是整份校验、任一失败整份丢弃。
+
+| 记忆主体 | plan | 未收尾（没调终结工具） | 空计划（显式无动作） | 落账被拒 |
+| --- | --- | --- | --- | --- |
+| actor | `ActorPlan`：动作与认知 | 草稿作废，按一次 `wait` 兜底，`loopSuccess: false` | 不成立：观望要显式 `wait` | 写 `action_rejected` |
+| stage | `StagePlan`：环境、锚点、通道、施予、通知 | 已写动作照样落账；一次都没写整轮被拒，记 `plan_failed` | 终结即 no-op，时刻照走 | 写 `action_rejected` |
+| world | `WorldPlan`：向舞台下发通知 | 已写动作照样落账；一次都没写整轮被拒，记 `action_rejected` | 合法 no-op，时刻照走并收轮 | 写 `action_rejected` |
+
+落账失败的一律整份丢弃：不推进时刻、不勾行动顺位的格子。
+
 ## 空回合
 
 空回合不跑规划，但它仍然是一个回合：时长照走、效果照结算、外观到期照重算、被打死照宣布。DOT 致死就发生在这里。

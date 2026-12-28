@@ -26,6 +26,25 @@ describe("stage plan session", () => {
     expect(empty.plan).toEqual({ actions: [] });
   });
 
+  it("收尾后不能再写，也不能重复收尾", () => {
+    const session = createStagePlanSession();
+    session.finish();
+    expect(() => session.setEnvironment("迟到的环境。")).toThrow("计划已收尾");
+    expect(() => session.addNotification("迟到的报告。")).toThrow("计划已收尾");
+    expect(() =>
+      session.addEffect({
+        kind: "apply_status_effect",
+        targetActorKey: "actor-a",
+        effect: { key: "wet", name: "淋湿", content: "淋湿。", duration: 2 },
+      }),
+    ).toThrow("计划已收尾");
+    expect(() => session.addPassage(stageSeqOf(1))).toThrow("计划已收尾");
+    expect(() =>
+      session.addAnchor({ kind: "add_anchor", key: "late", name: "迟到", look: "迟到。" }),
+    ).toThrow("计划已收尾");
+    expect(() => session.finish()).toThrow("计划已收尾");
+  });
+
   it("world 通知是快照：同一轮写两次只留后一次", () => {
     const session = createStagePlanSession();
     session.addNotification("第一条报告。");

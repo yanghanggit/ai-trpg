@@ -1049,7 +1049,7 @@ export function traceSchema(): { version: number; dir: string; events: Record<st
       turn_end: "回合结束：ok / loopSuccess",
       llm_call: "一次 LLM 请求：生成参数、工具定义、任务提示词、上下文消息",
       llm_result: "一次 LLM 响应：正文、推理、tool_calls、usage、耗时、错误",
-      plan: "模型提交的计划动作列表",
+      plan: "交给落账层的计划动作列表（含兜底；被拒也留）",
       applied: "实际落账的动作与反馈",
       rejected: "计划被拒：code 可聚合，reason 为可读原因",
       name_leak: "actor 记忆中出现未获知的真名：观察者、真名、严重度、台词事件与上下文",

@@ -1,7 +1,7 @@
 /**
  * 行动顺位的四件事：开一条、读当前、标记完成、删除。
  *
- * 建议流程就是这四步 + 推回合：开 → 按计划推 → 标记完成（world 落账会自己做）→ 删除 →
+ * 建议流程就是这四步 + 推回合：开 → 按顺位推回合 → 标记完成（world 落账会自己做）→ 删除 →
  * 再开一条。这里都只动这条顺位，不推进任何回合；引擎不强制顺序，客户端可以跳过中间步骤。
  */
 
@@ -26,7 +26,7 @@ export async function createActionOrderOp(
 /**
  * 不给 id 就读当前进行中的那张；没有（或已收尾）就回 `null`，不是错误。
  *
- * 计划与读数在一份里：`slots` 是计划，`nextActors` / `acted` / `worldPending` 是折出来的。
+ * 快照与读数在一份里：`slots` 是快照里的槽位，`nextActors` / `acted` / `worldPending` 是折出来的。
  */
 export async function readActionOrderOp(
   db: Database,
