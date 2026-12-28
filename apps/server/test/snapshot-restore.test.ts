@@ -515,6 +515,19 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       affixes: {},
       actions: [],
     });
+    await handle.db.insert(dropBagItems).values({
+      id: crypto.randomUUID(),
+      seq: 1000,
+      actorId: victim.id,
+      key: "corpse-coins",
+      name: "铜币",
+      look: "一把混着铜锈的硬币。",
+      kind: "currency",
+      count: 12,
+      stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
+      affixes: {},
+      actions: [],
+    });
 
     const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
     const restored = await restoreSnapshotOp(
@@ -530,7 +543,8 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       .find((actor) => actor.name === "提灯修士");
     expect(corpse?.hp).toBe(0);
     expect(corpse?.conditions?.text).toBe("仰倒在石阶上，血顺着台阶往下淌，胸口塌了一块。");
-    expect(corpse?.dropBagItems.map((item) => item.name)).toEqual(["尸牌"]);
+    expect(corpse?.dropBagItems.map((item) => item.name)).toEqual(["尸牌", "铜币"]);
+    expect(corpse?.dropBagItems.find((item) => item.kind === "currency")?.count).toBe(12);
 
     // 收尾时间不在投影里：分叉按「尸体已收过尾」推出来，否则会再死一次。
     const [row] = await handle.db

@@ -1,5 +1,16 @@
+/** 道具大类的唯一清单；类型、内容校验与快照恢复同源读取。 */
+export const ITEM_KINDS = [
+  "weapon",
+  "armor",
+  "accessory",
+  "consumable",
+  "special",
+  "material",
+  "currency",
+] as const;
+
 /** 道具大类；每个大类对应一个运行时子类。 */
-export type ItemKind = "weapon" | "armor" | "accessory" | "consumable" | "special" | "material";
+export type ItemKind = (typeof ITEM_KINDS)[number];
 
 /**
  * 道具大类的展示名；枚举改了这里跟着变，渲染与契约都读这一份。
@@ -14,11 +25,12 @@ export const ITEM_KIND_LABELS: Record<ItemKind, string> = {
   consumable: "消耗品",
   special: "特殊道具",
   material: "材料",
+  currency: "货币",
 };
 
 /** 可堆叠大类：同一个背包或锚点内同 key 合并计数；其余大类同 key 只能出现一件。 */
 export function isStackableKind(kind: ItemKind): boolean {
-  return kind === "consumable" || kind === "material";
+  return kind === "consumable" || kind === "material" || kind === "currency";
 }
 
 export function isEquipmentKind(kind: ItemKind): kind is "weapon" | "armor" | "accessory" {

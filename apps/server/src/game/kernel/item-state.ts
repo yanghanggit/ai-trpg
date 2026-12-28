@@ -77,13 +77,17 @@ export type MaterialState = ItemBaseState & {
   readonly source: string | null;
 };
 
+/** 货币：预留大类，可堆叠、不可穿戴；目前没有价格或交易机制。 */
+export type CurrencyState = ItemBaseState & { kind: "currency" };
+
 export type ItemState =
   | WeaponState
   | ArmorState
   | AccessoryState
   | ConsumableState
   | SpecialState
-  | MaterialState;
+  | MaterialState
+  | CurrencyState;
 
 /** 控制面展示与工具枚举用的道具备选：稳定引用配展示名。 */
 export type ItemChoice = { seq: ItemSeq; name: string };

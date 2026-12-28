@@ -1007,7 +1007,10 @@ describe("world content validation", () => {
     if (!first) {
       throw new Error("测试世界缺少角色");
     }
-    const withItem = (kind: "weapon" | "special" | "consumable" | "material", count: number) => ({
+    const withItem = (
+      kind: "weapon" | "special" | "consumable" | "material" | "currency",
+      count: number,
+    ) => ({
       ...TEST_WORLD,
       actors: [
         {
@@ -1033,6 +1036,37 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(withItem("special", 1))).not.toThrow();
     expect(() => parseWorldContent(withItem("consumable", 2))).not.toThrow();
     expect(() => parseWorldContent(withItem("material", 2))).not.toThrow();
+    expect(() => parseWorldContent(withItem("currency", 2))).not.toThrow();
+  });
+
+  it("accepts currency as a stackable non-equipment placeholder", () => {
+    const [first, ...rest] = TEST_WORLD.actors;
+    if (!first) {
+      throw new Error("测试世界缺少角色");
+    }
+    const withCurrency = (item: Record<string, unknown>) => ({
+      ...TEST_WORLD,
+      actors: [{ ...first, inventory: [...first.inventory, item] }, ...rest],
+    });
+    const coin = {
+      key: "test-coin",
+      name: "铜币",
+      look: "一枚磨得发亮的铜币。",
+      kind: "currency",
+      count: 12,
+    };
+
+    expect(() => parseWorldContent(withCurrency(coin))).not.toThrow();
+    // 槽位动作仍只授予武器；source / participatesInAppearance 仍只属于原大类。
+    expect(() => parseWorldContent(withCurrency({ ...coin, actions: ["strike"] }))).toThrow(
+      /currency 不能声明动作/,
+    );
+    expect(() => parseWorldContent(withCurrency({ ...coin, source: "守烬人" }))).toThrow(
+      /只有 material 可以声明 source/,
+    );
+    expect(() =>
+      parseWorldContent(withCurrency({ ...coin, participatesInAppearance: true })),
+    ).toThrow(/只有 accessory 可以声明 participatesInAppearance/);
   });
 
   it("allows # text in an environment", () => {

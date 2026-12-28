@@ -16,7 +16,7 @@ import {
   triggerTargetsActor,
 } from "../kernel/affixes";
 import { entityTextError } from "../kernel/entity-text";
-import { type ItemKind, isStackableKind } from "../kernel/item-kinds";
+import { ITEM_KINDS, isStackableKind } from "../kernel/item-kinds";
 import { OBSERVATION_TEMPLATE_REFS } from "../kernel/observation-template";
 import { definitionKeySchema } from "./key-schema";
 
@@ -25,16 +25,6 @@ import { definitionKeySchema } from "./key-schema";
  *
  * 需要看整张世界的规则（名字、文本泄漏、能力清单）在 `./invariants.ts`。
  */
-
-/** 道具大类清单；`satisfies` 保证这里的每一项都在运行时 `ItemKind` 里。 */
-const ITEM_KINDS = [
-  "weapon",
-  "armor",
-  "accessory",
-  "consumable",
-  "special",
-  "material",
-] satisfies readonly ItemKind[];
 
 const itemKindSchema = z.enum(ITEM_KINDS);
 

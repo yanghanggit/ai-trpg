@@ -10,6 +10,7 @@ describe("item-state：穿戴索引", () => {
     expect(slotForItemKind("armor")).toBe("armor");
     expect(slotForItemKind("accessory")).toBe("accessory");
     expect(slotForItemKind("material")).toBeUndefined();
+    expect(slotForItemKind("currency")).toBeUndefined();
   });
 
   it("放进槽：同槽那件被顶下来，索引只剩新的一件", () => {

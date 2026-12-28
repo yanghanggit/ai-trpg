@@ -44,7 +44,7 @@ import type {
 import type { StageOpeningBriefingEntry } from "../game/kernel/actor-state";
 import type { AffixesByTriggerKind } from "../game/kernel/affixes";
 import type { GameStatus } from "../game/kernel/game-state";
-import type { EquipmentSlots } from "../game/kernel/item-kinds";
+import { type EquipmentSlots, ITEM_KINDS } from "../game/kernel/item-kinds";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { WorldActionKind } from "../game/kernel/plan";
 import type { StatusEffect } from "../game/kernel/status-effects";
@@ -76,7 +76,7 @@ const itemSchema = z.object({
   name: z.string().min(1),
   look: z.string().min(1),
   description: z.string().optional(),
-  kind: z.enum(["weapon", "armor", "accessory", "consumable", "special", "material"]),
+  kind: z.enum(ITEM_KINDS),
   source: z.string().nullable().optional(),
   count: z.number().int(),
   stats: statsSchema,
