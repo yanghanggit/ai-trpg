@@ -7,4 +7,4 @@
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
 | [词缀与触发命名梳理](affix-naming.md) | 两个改名方案待定 |
-| [观察与见证概念梳理](observation-witness.md) | 三个方案与受众表达待定 |
+| [观察与见证收尾](observation-witness.md) | 受众类型、metadata 收尾与方案 B 待定 |

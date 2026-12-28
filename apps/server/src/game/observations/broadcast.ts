@@ -1,10 +1,10 @@
 import type { TraceContext } from "../../debug/trace";
 import type { AddressLookup } from "../kernel/addressing/projection";
+import { type ObservationAudience, STAGE_WIDE } from "../kernel/audience";
 import { renderCommunication } from "../kernel/observation-text/communication";
 import { renderDamage } from "../kernel/observation-text/damage";
 import { renderInspect, renderItemEvent } from "../kernel/observation-text/items";
 import type {
-  Audience,
   CommunicationObservation,
   DamageObservation,
   InspectObservation,
@@ -13,7 +13,7 @@ import type {
   StageRef,
 } from "../kernel/observation-text/types";
 import type { Executor } from "../persistence/rows";
-import { STAGE_WIDE, writeObservations } from "./write";
+import { writeObservations } from "./write";
 
 /**
  * 各类事实的广播入口：只决定收件范围，文案交给 `observation-text/`。
@@ -55,7 +55,7 @@ export async function appendCustomObservation(
   gameId: string,
   stageId: string,
   sourceActorId: string,
-  audience: Audience,
+  audience: ObservationAudience,
   render: (observerId: string, address: AddressLookup) => ObservationView,
   trace?: TraceContext,
 ): Promise<void> {
@@ -74,7 +74,7 @@ export async function appendDamageObservations(
   stage: StageRef,
   observation: DamageObservation & {
     /** 谁收到伤害观察；省略时整个舞台。 */
-    audience?: Audience;
+    audience?: ObservationAudience;
   },
   trace?: TraceContext,
 ): Promise<void> {
@@ -112,7 +112,7 @@ export async function appendItemObservations(
       excludeActorId: observation.actor.id,
       audience:
         observation.event === "steal"
-          ? { type: "only", actorId: observation.target.id }
+          ? { type: "private", actorId: observation.target.id }
           : STAGE_WIDE,
       render: (observerId, address) => renderItemEvent(stage, observation, observerId, address),
     },
@@ -140,7 +140,7 @@ export async function appendInspectObservations(
       stageId: stage.id,
       excludeActorId: observation.actor.id,
       audience: observation.concealed
-        ? { type: "only", actorId: observation.target.id }
+        ? { type: "private", actorId: observation.target.id }
         : STAGE_WIDE,
       render: (observerId, address) => renderInspect(stage, observation, observerId, address),
     },
@@ -164,7 +164,7 @@ export async function appendCommunicationObservations(
       excludeActorId: observation.source.id,
       audience:
         observation.kind === "whisper"
-          ? { type: "only", actorId: observation.target.id }
+          ? { type: "private", actorId: observation.target.id }
           : STAGE_WIDE,
       render: (observerId, address) => renderCommunication(stage, observation, observerId, address),
     },

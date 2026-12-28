@@ -93,7 +93,7 @@ describe.skipIf(!testDatabaseUrl)("world-face write seams", () => {
       created.game.id,
       stage.id,
       actor.id,
-      { type: "only", actorId: other.id },
+      { type: "private", actorId: other.id },
       () => renderAction("# 舞台动态\n你的行囊被翻过。", stage.id),
     );
     const afterOnly = await actorMemory(created.game.id, other.id);

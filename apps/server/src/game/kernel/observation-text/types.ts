@@ -1,8 +1,9 @@
 import type { MemoryKind } from "../../memory/kinds";
 import type { CommunicationKind, ItemEventKind } from "../actor-action";
 import type { HitAction } from "../affixes";
+import type { MessageAudience } from "../audience";
 import type { EquipmentSlot } from "../item-kinds";
-import type { MessageVisibility } from "../message-payload";
+import type { WitnessTemplate } from "../witness";
 
 /**
  * 观察与伤害文案的输入/输出形状：纯数据，不含任何渲染。
@@ -21,8 +22,8 @@ import type { MessageVisibility } from "../message-payload";
 export type ObservationMetadata = {
   /** 记忆类别，取 `MEMORY_KINDS` 里的观察类值。 */
   kind: MemoryKind;
-  /** 原始事件的可见范围；沟通观察会写，供快照阅读。 */
-  visibility?: MessageVisibility;
+  /** 原始事件的受众；沟通观察会写，供快照阅读。 */
+  visibility?: MessageAudience;
   /** 沟通观察的具体事件类型：say / whisper / announce / call。 */
   communicationKind?: CommunicationKind;
   /** 沟通观察里真正说出口的台词；供审计定位，渲染时仍以 content 为准。 */
@@ -70,13 +71,18 @@ export type ActorRef = { id: string };
 /** 舞台的最小投影：`id` 进 metadata，`name` 进文案。 */
 export type StageRef = { id: string; name: string };
 
-/** 观察者范围：整个舞台，或只有指定的当事人。 */
-export type Audience =
-  | { readonly type: "stage" }
-  | { readonly type: "only"; readonly actorId: string };
-
 /** 一次观察的落账内容：文本与结构化标注一起写进同一条 memory 消息。 */
 export type ObservationView = { content: string; metadata: ObservationMetadata };
+
+export type WitnessTarget = { kind: "actor"; actorId: string } | { kind: "anchor"; name: string };
+
+/** 词缀见证的观察输入：分段模板与当事人；引用段由渲染器按观察者填。 */
+export type WitnessObservation = {
+  affixName: string;
+  sourceActorId: string;
+  target?: WitnessTarget;
+  template: WitnessTemplate;
+};
 
 /**
  * 沟通观察的输入。

@@ -282,6 +282,11 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
     note: "换装的舞台观察，只写大类不写道具名",
   },
   {
+    entry: "src/game/kernel/observation-text/witness.ts:renderWitness",
+    targets: ["actor"],
+    note: "词缀见证的观察，引用段按收件人渲染",
+  },
+  {
     entry: "src/game/kernel/observation-text/text.ts:withAppearances",
     targets: ["actor"],
     note: "观察末尾另起一行的外观，认知隔离靠它",

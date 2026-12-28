@@ -1,18 +1,13 @@
 import type { TraceContext } from "../../debug/trace";
 import { GameError } from "../errors";
 import { findTextLeaks } from "../kernel/addressing/guard";
-import { type AddressLookup, actionRef, mentionOf } from "../kernel/addressing/projection";
+import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
 import type { AffixTrigger } from "../kernel/affixes";
-import { withAppearances } from "../kernel/observation-text/text";
-import type { ObservationView } from "../kernel/observation-text/types";
-import {
-  hasWitnessRef,
-  renderWitnessTemplate,
-  type WitnessTemplate,
-  witnessTemplateText,
-} from "../kernel/witness";
+import { type MessageAudience, type ObservationAudience, STAGE_WIDE } from "../kernel/audience";
+import type { WitnessObservation } from "../kernel/observation-text/types";
+import { renderWitness } from "../kernel/observation-text/witness";
+import { hasWitnessRef, renderWitnessTemplate, witnessTemplateText } from "../kernel/witness";
 import { listStageActorViews } from "../lookup";
-import { MEMORY_KINDS } from "../memory/kinds";
 import { appendCustomObservation } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
@@ -23,15 +18,7 @@ import type { Executor, StageRow } from "../persistence/rows";
  *
  * 文本段不含名字；引用段由引擎按收件人各自渲染，避免推理端把真名烧进别人的记忆。
  */
-export type WitnessTarget = { kind: "actor"; actorId: string } | { kind: "anchor"; name: string };
-
-export type WitnessEvent = {
-  affixName: string;
-  sourceActorId: string;
-  target?: WitnessTarget;
-  template: WitnessTemplate;
-  visibility: "stage" | "target";
-};
+export type WitnessEvent = WitnessObservation & { audience: MessageAudience };
 
 /** 模板引用的目标必须与事件的目标形态一致。 */
 export function assertWitnessTargetMatches(event: WitnessEvent): void {
@@ -41,48 +28,6 @@ export function assertWitnessTargetMatches(event: WitnessEvent): void {
   if (hasWitnessRef(event.template, "anchor") && event.target?.kind !== "anchor") {
     throw new GameError("invalid_action", "见证模板引用了 anchor，但没有锚点目标");
   }
-}
-
-/**
- * 逐观察者渲染：目标本人用「你」，其余用各自称呼投影；
- * 句子末尾补外观行，外观不冒充名字。
- */
-export function renderWitness(
-  stage: { id: string },
-  event: WitnessEvent,
-  itemName: string | undefined,
-  observerId: string,
-  address: AddressLookup,
-): ObservationView {
-  const sourceAddress = address(event.sourceActorId);
-  const sourceRef = observerId === event.sourceActorId ? "你" : mentionOf(sourceAddress);
-  const targetAddress = event.target?.kind === "actor" ? address(event.target.actorId) : undefined;
-  const targetRef =
-    event.target?.kind === "actor"
-      ? observerId === event.target.actorId
-        ? "你"
-        : mentionOf(address(event.target.actorId))
-      : undefined;
-  const content = renderWitnessTemplate(event.template, {
-    source: sourceRef,
-    ...(targetRef ? { target: targetRef } : {}),
-    ...(event.target?.kind === "anchor" ? { anchor: event.target.name } : {}),
-    item: itemName ?? "它",
-  });
-  const mentioned = [sourceAddress, ...(targetAddress ? [targetAddress] : [])];
-  return {
-    content: withAppearances(content, mentioned),
-    metadata: {
-      kind: MEMORY_KINDS.actionObservation,
-      stageId: stage.id,
-      sourceActorId: event.sourceActorId,
-      ...(event.target?.kind === "actor" ? { targetActorId: event.target.actorId } : {}),
-      ...(event.target?.kind === "anchor" ? { targetAnchor: event.target.name } : {}),
-      ...(itemName ? { itemName } : {}),
-      affixName: event.affixName,
-      witness: true,
-    },
-  };
 }
 
 export type AppendWitnessInput = {
@@ -123,15 +68,15 @@ export async function appendWitnessEvent(input: AppendWitnessInput): Promise<str
   const godContent = renderWitnessTemplate(event.template, {
     source: source.name,
     ...(targetName ? { target: targetName } : {}),
-    ...(event.target?.kind === "anchor" ? { anchor: event.target.name } : {}),
+    ...(target?.kind === "anchor" ? { anchor: target.name } : {}),
     item: itemName ?? "它",
   });
 
-  if (event.visibility === "stage") {
+  if (event.audience === "stage") {
     await appendPublicMessage(executor, gameId, source.id, {
       kind: action,
       stageId: stage.id,
-      ...(event.target?.kind === "actor" ? { targetActorId: event.target.actorId } : {}),
+      ...(target?.kind === "actor" ? { targetActorId: target.actorId } : {}),
       content: godContent,
     });
   }
@@ -142,40 +87,42 @@ export async function appendWitnessEvent(input: AppendWitnessInput): Promise<str
     `# 舞台事件\n${godContent}`,
     {
       eventKind: action,
-      ...(event.target?.kind === "actor" ? { targetActorId: event.target.actorId } : {}),
-      ...(event.target?.kind === "anchor" ? { targetAnchor: event.target.name } : {}),
+      ...(target?.kind === "actor" ? { targetActorId: target.actorId } : {}),
+      ...(target?.kind === "anchor" ? { targetAnchor: target.name } : {}),
       ...(itemName ? { itemName } : {}),
       affixName: event.affixName,
       witness: true,
     },
     trace,
   );
+  const observationAudience: ObservationAudience =
+    event.audience === "private" && target?.kind === "actor"
+      ? { type: "private", actorId: target.actorId }
+      : STAGE_WIDE;
   await appendCustomObservation(
     executor,
     gameId,
     stage.id,
     source.id,
-    event.visibility === "target" && event.target?.kind === "actor"
-      ? { type: "only", actorId: event.target.actorId }
-      : { type: "stage" },
+    observationAudience,
     (observerId, address) => renderWitness(stage, event, itemName, observerId, address),
     trace,
   );
 
   const targetRef =
-    event.target?.kind === "actor"
-      ? event.target.actorId === source.id
+    target?.kind === "actor"
+      ? target.actorId === source.id
         ? "你"
         : input.address
-          ? actionRef(input.address(event.target.actorId))
+          ? actionRef(input.address(target.actorId))
           : targetName
-      : event.target?.kind === "anchor"
-        ? event.target.name
+      : target?.kind === "anchor"
+        ? target.name
         : undefined;
   return renderWitnessTemplate(event.template, {
     source: "你",
     ...(targetRef ? { target: targetRef } : {}),
-    ...(event.target?.kind === "anchor" ? { anchor: event.target.name } : {}),
+    ...(target?.kind === "anchor" ? { anchor: target.name } : {}),
     item: itemName ?? "它",
   });
 }

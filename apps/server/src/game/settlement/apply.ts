@@ -304,7 +304,7 @@ export async function applySettlement(input: ApplySettlementInput): Promise<Appl
             sourceActorId: initiator.actorId,
             ...(target ? { target } : {}),
             template: witness.template,
-            visibility: witness.visibility,
+            audience: witness.audience,
           },
           ...(input.address ? { address: input.address } : {}),
           ...(trace ? { trace } : {}),

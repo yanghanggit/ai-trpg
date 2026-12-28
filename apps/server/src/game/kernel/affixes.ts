@@ -1,3 +1,4 @@
+import type { MessageAudience } from "./audience";
 import type { WitnessTemplate } from "./witness";
 
 /**
@@ -25,6 +26,11 @@ export type DamageAmount = number | { ref: AffixStatRef; factor?: number };
 export const AFFIX_CONDITIONS = ["ambush"] as const;
 
 export type AffixCondition = (typeof AFFIX_CONDITIONS)[number];
+
+/** 见证的可见范围是内容字段（`stage` / `target`）；运行时归到受众词表（`stage` / `private`）。 */
+export function witnessAudience(visibility: "stage" | "target" | undefined): MessageAudience {
+  return visibility === "target" ? "private" : "stage";
+}
 
 /** 静态词缀的指令；`witness` 用分段模板渲染后写舞台记忆与观察。 */
 export type AffixOp =

@@ -1,3 +1,4 @@
+import type { MessageAudience } from "../../kernel/audience";
 import type { WitnessTemplate } from "../../kernel/witness";
 
 export type AffixOperation =
@@ -14,5 +15,5 @@ export type AffixOperation =
       targetActorId?: string;
       targetAnchorName?: string;
       template: WitnessTemplate;
-      visibility: "stage" | "target";
+      audience: MessageAudience;
     };

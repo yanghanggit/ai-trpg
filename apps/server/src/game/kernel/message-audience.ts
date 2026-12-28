@@ -1,4 +1,4 @@
-import type { MessageVisibility } from "./message-payload";
+import type { MessageAudience } from "./audience";
 
 /**
  * 只有当事人知道的 kind：耳语、跨舞台传音、偷窃与隐匿。
@@ -8,6 +8,6 @@ import type { MessageVisibility } from "./message-payload";
 const PRIVATE_KINDS: ReadonlySet<string> = new Set(["whisper", "call", "steal", "hide"]);
 
 /** 一条公共事件的受众；`kind` 是唯一判据，行上不存这一列。 */
-export function messageAudienceOf(kind: string): MessageVisibility {
+export function messageAudienceOf(kind: string): MessageAudience {
   return PRIVATE_KINDS.has(kind) ? "private" : "stage";
 }

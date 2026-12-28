@@ -1,6 +1,7 @@
 import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
 import type { AffixTriggers, HitAction } from "../kernel/affixes";
+import type { MessageAudience } from "../kernel/audience";
 import type { WitnessTemplate } from "../kernel/witness";
 
 /**
@@ -68,7 +69,7 @@ export type HpEffect = Readonly<{
 export type SettlementWitness = Readonly<{
   affixName: string;
   template: WitnessTemplate;
-  visibility: "stage" | "target";
+  audience: MessageAudience;
 }>;
 
 /** 一个目标的实际命中结果；供落账之后的结算按角色对齐。 */

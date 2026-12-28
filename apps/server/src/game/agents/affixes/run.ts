@@ -6,8 +6,14 @@ import type { Logger } from "../../../logging";
 import { describeError, GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
 import { findTextLeaks } from "../../kernel/addressing/guard";
-import { type AffixFollowUp, type AffixTargetOutcome, agentAffixes } from "../../kernel/affixes";
+import {
+  type AffixFollowUp,
+  type AffixTargetOutcome,
+  agentAffixes,
+  witnessAudience,
+} from "../../kernel/affixes";
 
+import type { WitnessTarget } from "../../kernel/observation-text/types";
 import { parseWitnessTemplate, WITNESS_REFS, witnessTemplateText } from "../../kernel/witness";
 import { isAlive, stageAddressLookup } from "../../lookup";
 import { MEMORY_KINDS } from "../../memory/kinds";
@@ -21,7 +27,7 @@ import { applySettlement } from "../../settlement/apply";
 import { resolveRules } from "../../settlement/resolved-rules";
 import { settleAdditionalDamage } from "../../settlement/settle";
 import { buildActorSnapshot } from "../../settlement/snapshot";
-import { appendWitnessEvent, type WitnessTarget } from "../../settlement/witness";
+import { appendWitnessEvent } from "../../settlement/witness";
 import { combatReadoutOf } from "../../values/readout";
 import { DEFAULT_AFFIX_MAX_ROUNDS } from "../loop-defaults";
 import { runTurnLoop } from "../turn-loop/turn";
@@ -187,7 +193,7 @@ async function evaluateAffix(
           const targetAnchorKey =
             typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
           const template = parseWitnessTemplate(args.template);
-          const visibility = args.visibility === "target" ? "target" : "stage";
+          const audience = witnessAudience(args.visibility === "target" ? "target" : "stage");
           if (!affixes.some((affix) => affix.name === affixName)) {
             throw new GameError(
               "invalid_action",
@@ -232,7 +238,7 @@ async function evaluateAffix(
             ...(targetActor ? { targetActorId: targetActor.id } : {}),
             ...(targetAnchor ? { targetAnchorName: targetAnchor.name } : {}),
             template,
-            visibility,
+            audience,
           };
           const index = operations.findIndex(
             (item) =>
@@ -388,7 +394,7 @@ async function settleAffix(
             sourceActorId: actorRow.actor.id,
             target,
             template: operation.template,
-            visibility: operation.visibility,
+            audience: operation.audience,
           },
           address,
           ...(trace ? { trace } : {}),

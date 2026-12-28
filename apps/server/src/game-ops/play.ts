@@ -27,6 +27,7 @@ import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-
 import type { ActionOrderState } from "../game/kernel/action-order";
 import { signatureSeqOf } from "../game/kernel/addressing/refs";
 import type { AffixFollowUp } from "../game/kernel/affixes";
+import type { MessageAudience } from "../game/kernel/audience";
 import type { DeathReport } from "../game/kernel/death";
 import type {
   ActorTurnResult,
@@ -36,7 +37,6 @@ import type {
   WorldTurnResult,
 } from "../game/kernel/game-state";
 import { messageAudienceOf } from "../game/kernel/message-audience";
-import type { MessageVisibility } from "../game/kernel/message-payload";
 import type { ActorPlan } from "../game/kernel/plan";
 import type { MessageState } from "../game/kernel/world-state";
 import { isAlive } from "../game/lookup";
@@ -270,7 +270,7 @@ export async function readGameMessage(
   db: Database,
   gameRef: string,
   sequence: number,
-): Promise<{ message: MessageState; audience: MessageVisibility }> {
+): Promise<{ message: MessageState; audience: MessageAudience }> {
   const game = await getGameMeta(db, gameRef);
   const message = await getGameMessage(db, game.id, sequence);
   if (message === null) {

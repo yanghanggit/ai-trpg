@@ -8,6 +8,7 @@ import {
   type DamageAmount,
   staticAffixes,
   triggerAlwaysHits,
+  witnessAudience,
 } from "../kernel/affixes";
 
 import type {
@@ -152,7 +153,7 @@ export function settle(input: SettlementInput): SettlementOutcome {
       witnesses.push({
         affixName: affix.name,
         template: op.template,
-        visibility: op.visibility ?? "stage",
+        audience: witnessAudience(op.visibility),
       });
       active = true;
     }

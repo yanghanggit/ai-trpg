@@ -6,10 +6,11 @@ import {
   withSelf,
 } from "../kernel/addressing/projection";
 import { signatureSeqOf } from "../kernel/addressing/refs";
-import type { Audience, ObservationView } from "../kernel/observation-text/types";
+import { type ObservationAudience, seesAudience } from "../kernel/audience";
+import type { ObservationView } from "../kernel/observation-text/types";
 import { listStageActorViews } from "../lookup";
 import { appendMemoryMessages, loadAgentMemory } from "../memory/store";
-import type { ActorRow, Executor } from "../persistence/rows";
+import type { Executor } from "../persistence/rows";
 import { listSignatureNames } from "../persistence/signature-names";
 
 /**
@@ -22,21 +23,14 @@ import { listSignatureNames } from "../persistence/signature-names";
  * - 文案与 metadata 全部由 `observation-text/` 构造，这里只决定「写给谁」。
  */
 
-/** 舞台广播：舞台内除发起者外的所有 actor。 */
-export const STAGE_WIDE: Audience = { type: "stage" };
-
 export type ObservationSpec = {
   stageId: string;
   /** 事实的发起者；他自己的认知走行动反馈，这里不再重复写。 */
   excludeActorId: string;
-  audience: Audience;
+  audience: ObservationAudience;
   /** 观察者只以 id 传入：名字必须由 address 渲染，避免 renderer 直接拼真名。 */
   render: (observerId: string, address: AddressLookup) => ObservationView;
 };
-
-function sees(observer: ActorRow, audience: Audience): boolean {
-  return audience.type === "stage" || observer.id === audience.actorId;
-}
 
 /**
  * 向舞台内的 actor 逐一写入观察。
@@ -82,7 +76,7 @@ export async function writeObservations(
   const recipients: { actorId: string; actorName: string; content: string }[] = [];
   let kind = "unknown";
   for (const { actor: observer, signature, appearance } of views) {
-    if (observer.id === spec.excludeActorId || !sees(observer, spec.audience)) {
+    if (observer.id === spec.excludeActorId || !seesAudience(observer.id, spec.audience)) {
       continue;
     }
     const memory = await loadAgentMemory(executor, gameId, "actor", observer.id);
