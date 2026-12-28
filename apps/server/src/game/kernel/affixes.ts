@@ -1,5 +1,5 @@
 import type { MessageAudience } from "./audience";
-import type { WitnessTemplate } from "./witness";
+import type { ObservationTemplate } from "./observation-template";
 
 /**
  * 词缀：短名字 + 一段规则文本，按触发舞台挂在道具上。
@@ -27,15 +27,17 @@ export const AFFIX_CONDITIONS = ["ambush"] as const;
 
 export type AffixCondition = (typeof AFFIX_CONDITIONS)[number];
 
-/** 见证的可见范围是内容字段（`stage` / `target`）；运行时归到受众词表（`stage` / `private`）。 */
-export function witnessAudience(visibility: "stage" | "target" | undefined): MessageAudience {
+/** 观察模板的可见范围是内容字段（`stage` / `target`）；运行时归到受众词表（`stage` / `private`）。 */
+export function observationTemplateAudience(
+  visibility: "stage" | "target" | undefined,
+): MessageAudience {
   return visibility === "target" ? "private" : "stage";
 }
 
-/** 静态词缀的指令；`witness` 用分段模板渲染后写舞台记忆与观察。 */
+/** 静态词缀的指令；`observe` 用分段模板渲染后写舞台记忆与观察。 */
 export type AffixOp =
   | { kind: "damage"; amount: DamageAmount; when?: AffixCondition }
-  | { kind: "witness"; template: WitnessTemplate; visibility?: "stage" | "target" };
+  | { kind: "observe"; template: ObservationTemplate; visibility?: "stage" | "target" };
 
 export type Affix = {
   key: string;

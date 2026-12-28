@@ -4,75 +4,87 @@ import { findTextLeaks } from "../kernel/addressing/guard";
 import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
 import type { AffixTrigger } from "../kernel/affixes";
 import { type MessageAudience, type ObservationAudience, STAGE_WIDE } from "../kernel/audience";
-import type { WitnessObservation } from "../kernel/observation-text/types";
-import { renderWitness } from "../kernel/observation-text/witness";
-import { hasWitnessRef, renderWitnessTemplate, witnessTemplateText } from "../kernel/witness";
+import {
+  hasObservationTemplateRef,
+  observationTemplateText,
+  renderObservationTemplate,
+} from "../kernel/observation-template";
+import { renderTemplatedObservation } from "../kernel/observation-text/templated";
+import type { TemplatedObservation } from "../kernel/observation-text/types";
 import { listStageActorViews } from "../lookup";
-import { appendCustomObservation } from "../observations/broadcast";
-import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { Executor, StageRow } from "../persistence/rows";
+import { appendCustomObservation } from "./broadcast";
+import { appendStageMemory } from "./direct";
 
-/**
- * 见证事件：静态 `witness` op 与 agent 的见证工具共用同一份结构化事实。
- *
- * 文本段不含名字；引用段由引擎按收件人各自渲染，避免推理端把真名烧进别人的记忆。
- */
-export type WitnessEvent = WitnessObservation & { audience: MessageAudience };
-
-/** 模板引用的目标必须与事件的目标形态一致。 */
-export function assertWitnessTargetMatches(event: WitnessEvent): void {
-  if (hasWitnessRef(event.template, "target") && event.target?.kind !== "actor") {
-    throw new GameError("invalid_action", "见证模板引用了 target，但没有角色目标");
+/** 模板引用的目标必须与观察的目标形态一致；只写给目标的观察必须有角色目标。 */
+export function assertObservationTarget(
+  observation: TemplatedObservation,
+  audience: MessageAudience,
+): void {
+  if (
+    hasObservationTemplateRef(observation.template, "target") &&
+    observation.target?.kind !== "actor"
+  ) {
+    throw new GameError("invalid_action", "观察模板引用了 target，但没有角色目标");
   }
-  if (hasWitnessRef(event.template, "anchor") && event.target?.kind !== "anchor") {
-    throw new GameError("invalid_action", "见证模板引用了 anchor，但没有锚点目标");
+  if (
+    hasObservationTemplateRef(observation.template, "anchor") &&
+    observation.target?.kind !== "anchor"
+  ) {
+    throw new GameError("invalid_action", "观察模板引用了 anchor，但没有锚点目标");
+  }
+  if (audience === "private" && observation.target?.kind !== "actor") {
+    throw new GameError("invalid_action", "只写给目标的观察需要角色目标");
   }
 }
 
-export type AppendWitnessInput = {
+export type AppendTemplatedObservationInput = {
   executor: Executor;
   gameId: string;
   action: AffixTrigger;
   stage: StageRow;
   source: { id: string; name: string };
   itemName?: string;
-  event: WitnessEvent;
-  /** 出手者视角的引用；用于把见证写成行动反馈。 */
+  observation: TemplatedObservation;
+  audience: MessageAudience;
+  /** 出手者视角的引用；用于把观察写成行动反馈。 */
   address?: AddressLookup;
   trace?: TraceContext;
 };
 
 /**
- * 写一次见证：公共事件流（可关）、stage memory、舞台观察，并返回出手者的反馈句。
+ * 写一条观察模板产出的事实：公共事件流（可关）、舞台记忆、舞台观察，并返回出手者的反馈句。
  *
  * 发起者不写 observation：他的认知走行动反馈，同一事实在记忆里只有一条。
  */
-export async function appendWitnessEvent(input: AppendWitnessInput): Promise<string> {
-  const { executor, gameId, action, stage, source, itemName, event, trace } = input;
-  assertWitnessTargetMatches(event);
+export async function appendTemplatedObservation(
+  input: AppendTemplatedObservationInput,
+): Promise<string> {
+  const { executor, gameId, action, stage, source, itemName, observation, audience, trace } = input;
+  assertObservationTarget(observation, audience);
   const views = await listStageActorViews(executor, stage.id);
   const names = views.map(({ actor }) => actor.name);
-  const leaks = findTextLeaks(witnessTemplateText(event.template), names);
+  const leaks = findTextLeaks(observationTemplateText(observation.template), names);
   if (leaks.length > 0) {
     throw new GameError(
       "invalid_action",
-      `见证文本不能包含角色名: ${leaks.map((leak) => leak.token).join("、")}`,
+      `观察模板文本不能包含角色名: ${leaks.map((leak) => leak.token).join("、")}`,
     );
   }
-  const target = event.target;
+  const target = observation.target;
   const targetName =
     target?.kind === "actor"
       ? views.find(({ actor }) => actor.id === target.actorId)?.actor.name
       : undefined;
-  const godContent = renderWitnessTemplate(event.template, {
+  const godContent = renderObservationTemplate(observation.template, {
     source: source.name,
     ...(targetName ? { target: targetName } : {}),
     ...(target?.kind === "anchor" ? { anchor: target.name } : {}),
     item: itemName ?? "它",
   });
 
-  if (event.audience === "stage") {
+  if (audience === "stage") {
     await appendPublicMessage(executor, gameId, source.id, {
       kind: action,
       stageId: stage.id,
@@ -90,13 +102,12 @@ export async function appendWitnessEvent(input: AppendWitnessInput): Promise<str
       ...(target?.kind === "actor" ? { targetActorId: target.actorId } : {}),
       ...(target?.kind === "anchor" ? { targetAnchor: target.name } : {}),
       ...(itemName ? { itemName } : {}),
-      affixName: event.affixName,
-      witness: true,
+      affixName: observation.affixName,
     },
     trace,
   );
   const observationAudience: ObservationAudience =
-    event.audience === "private" && target?.kind === "actor"
+    audience === "private" && target?.kind === "actor"
       ? { type: "private", actorId: target.actorId }
       : STAGE_WIDE;
   await appendCustomObservation(
@@ -105,7 +116,8 @@ export async function appendWitnessEvent(input: AppendWitnessInput): Promise<str
     stage.id,
     source.id,
     observationAudience,
-    (observerId, address) => renderWitness(stage, event, itemName, observerId, address),
+    (observerId, address) =>
+      renderTemplatedObservation(stage, observation, itemName, observerId, address),
     trace,
   );
 
@@ -119,7 +131,7 @@ export async function appendWitnessEvent(input: AppendWitnessInput): Promise<str
       : target?.kind === "anchor"
         ? target.name
         : undefined;
-  return renderWitnessTemplate(event.template, {
+  return renderObservationTemplate(observation.template, {
     source: "你",
     ...(targetRef ? { target: targetRef } : {}),
     ...(target?.kind === "anchor" ? { anchor: target.name } : {}),

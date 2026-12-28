@@ -126,7 +126,7 @@ export async function resolveCleave(
  * 伤害观察与舞台记忆都由同一条 `applyHit` 落账，因此不会出现“一次横扫只算总伤害”。
  *
  * 推理端拿到的是一份目标名单：每个被扫到的人带自己的静态实际结果，追加的
- * damage / witness op 按角色点名，落地时各算各的。
+ * damage / observe op 按角色点名，落地时各算各的。
  */
 /** 横扫的静态结果：逐目标的命中结果，供推理端按角色对齐。 */
 export type CleaveResult = {

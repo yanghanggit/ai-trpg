@@ -351,7 +351,7 @@ export const BELL_MONASTERY: Script = {
                 content: "钥匙插进锁孔",
                 ops: [
                   {
-                    kind: "witness",
+                    kind: "observe",
                     template: [
                       { ref: "item" },
                       { text: "插进" },
@@ -595,7 +595,7 @@ export const BELL_MONASTERY: Script = {
                 content: "把钟舌放回祭坛",
                 ops: [
                   {
-                    kind: "witness",
+                    kind: "observe",
                     template: [
                       { ref: "item" },
                       { text: "嵌进" },

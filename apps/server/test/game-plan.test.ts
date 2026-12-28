@@ -197,7 +197,7 @@ describe("use candidates", () => {
         ],
       };
     }
-    if (affixKind === "witness") {
+    if (affixKind === "observe") {
       return {
         use: [
           {
@@ -206,7 +206,7 @@ describe("use candidates", () => {
             content: "使用道具",
             ops: [
               {
-                kind: "witness" as const,
+                kind: "observe" as const,
                 template: [
                   { ref: "source" as const },
                   { text: "使用了" },
@@ -237,7 +237,7 @@ describe("use candidates", () => {
     const candidates = itemsWithTrigger(
       [
         item("裂齿短刃", "weapon", "damage"),
-        item("闸门钥匙", "valuable", "witness"),
+        item("闸门钥匙", "valuable", "observe"),
         item("碎骨", "material", "none"),
       ],
       "use",

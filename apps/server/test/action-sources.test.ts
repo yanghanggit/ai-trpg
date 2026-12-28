@@ -131,7 +131,7 @@ describe("action sources", () => {
     content: "钥匙插进锁孔",
     ops: [
       {
-        kind: "witness" as const,
+        kind: "observe" as const,
         template: [
           { ref: "item" as const },
           { text: "插进" },
@@ -169,7 +169,7 @@ describe("action sources", () => {
       content: "钥匙插进锁孔",
       ops: [
         {
-          kind: "witness" as const,
+          kind: "observe" as const,
           template: [
             { ref: "item" as const },
             { text: "插进" },

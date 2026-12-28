@@ -162,7 +162,7 @@ export async function resolveUse(
  * `use` 的基础事件：引擎行为，不依赖词缀。
  *
  * 没有词缀的道具也可能被“使用”（例如把钟舌放回祭坛），这条记录保证动作在世界里
- * 留下痕迹；可见后果由 witness 额外追加。
+ * 留下痕迹；可见后果由观察模板追加。
  */
 async function recordUseEvent(
   executor: Executor,

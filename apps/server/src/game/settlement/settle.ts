@@ -6,9 +6,9 @@ import {
   type AffixStatRef,
   type AffixTrigger,
   type DamageAmount,
+  observationTemplateAudience,
   staticAffixes,
   triggerAlwaysHits,
-  witnessAudience,
 } from "../kernel/affixes";
 
 import type {
@@ -18,7 +18,7 @@ import type {
   ResolvedRules,
   SettlementInput,
   SettlementOutcome,
-  SettlementWitness,
+  SettlementTemplatedObservation,
 } from "./types";
 
 /**
@@ -70,7 +70,7 @@ function finish(input: {
   hit: boolean;
   hasDamageOps: boolean;
   intended: number;
-  witnesses: readonly SettlementWitness[];
+  templatedObservations: readonly SettlementTemplatedObservation[];
   rendered: readonly string[];
   damageLines: readonly string[];
 }): SettlementOutcome {
@@ -113,7 +113,7 @@ function finish(input: {
     actual,
     affectedWasDead,
     effects,
-    witnesses: input.witnesses,
+    templatedObservations: input.templatedObservations,
     rendered: input.rendered,
     damageLines: input.damageLines,
   };
@@ -129,7 +129,7 @@ export function settle(input: SettlementInput): SettlementOutcome {
 
   let affixDamage = 0;
   let hasDamageOps = false;
-  const witnesses: SettlementWitness[] = [];
+  const templatedObservations: SettlementTemplatedObservation[] = [];
   const rendered: string[] = [];
   const damageLines: string[] = [];
 
@@ -150,10 +150,10 @@ export function settle(input: SettlementInput): SettlementOutcome {
         active = true;
         continue;
       }
-      witnesses.push({
+      templatedObservations.push({
         affixName: affix.name,
         template: op.template,
-        audience: witnessAudience(op.visibility),
+        audience: observationTemplateAudience(op.visibility),
       });
       active = true;
     }
@@ -176,7 +176,7 @@ export function settle(input: SettlementInput): SettlementOutcome {
     hit,
     hasDamageOps,
     intended,
-    witnesses,
+    templatedObservations,
     rendered,
     damageLines,
   });
@@ -196,7 +196,7 @@ export function settleAdditionalDamage(input: {
     hit: true,
     hasDamageOps: true,
     intended: Math.max(0, input.rawDamage),
-    witnesses: [],
+    templatedObservations: [],
     rendered: [],
     damageLines: [],
   });

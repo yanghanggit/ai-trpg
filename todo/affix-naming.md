@@ -10,8 +10,8 @@
   内容校验  world-definition/item-schema.ts，触发规则读 AFFIX_TRIGGER_RULES
   物化归一  persistence/item-values.ts：空列表=未声明，mode 缺省=static
   授权      strike/cleave 看槽位 + actions + 有声明的词缀；use 只要身上有；fit 看固有动作 + 道具词缀
-  静态结算  settlement/settle.ts：ops 求和 / 收 witness → 减防与截断一次
-  落账      settlement/apply.ts；见证 settlement/witness.ts
+  静态结算  settlement/settle.ts：ops 求和 / 收 observe 模板 → 减防与截断一次
+  落账      settlement/apply.ts；观察模板写入 observations/templated.ts
   推理追加  agents/affixes/run.ts：agent 词缀，只追加、可失败
 ```
 
@@ -32,7 +32,7 @@
 - 触发集合与上述三类动作的等价关系没进类型，只靠规则表与注释。
 - `hasAffixes(item, trigger)` 读起来像「这件道具有没有词缀」；`affixesFor` / `agentAffixes` / `staticAffixes` / `itemsWithTrigger` 都默认那张表，名字不出维度。
 - `HitAction = AffixTrigger | "brawl"` 名不副实：`fit` 永不命中；实际用途是结算与伤害文案的动作标签。
-- `AffixOp`（内容静态 op）与 `AffixOperation`（推理端提交）名字近似、来源不同；见证形状在 `AffixOp` / `SettlementWitness` / `AffixOperation` 三处各写一遍。
+- `AffixOp`（内容静态 op）与 `AffixOperation`（推理端提交）名字近似、来源不同；观察模板形状在 `AffixOp` / `SettlementTemplatedObservation` / `AffixOperation` 三处各写一遍。
 
 ## 方案
 
@@ -54,7 +54,7 @@
 `kernel/affixes.ts` 定名，以下文件引用需跟着改（共 29 个文件）：
 
 - `kernel/`：`item-state.ts`、`observation-text/damage.ts`、`observation-text/types.ts`
-- `settlement/`：`types.ts`、`action.ts`、`apply.ts`、`settle.ts`、`witness.ts`
+- `settlement/`：`types.ts`、`action.ts`、`apply.ts`、`settle.ts`；`observations/templated.ts`
 - `actions/`：`strike.ts`、`cleave.ts`、`use.ts`、`fit.ts`、`registry.ts`
 - `agents/`：`actor-turn/context.ts`、`affixes/prompt.ts`、`affixes/run.ts`、`affixes/types.ts`
 - 内容与物化：`world-definition/item-schema.ts`、`world-definition/types.ts`、`persistence/item-values.ts`、`item-state/slots.ts`、`entity-identity/content.ts`、`entity-identity/game.ts`、`db/schema.ts`、`game-ops/restore.ts`

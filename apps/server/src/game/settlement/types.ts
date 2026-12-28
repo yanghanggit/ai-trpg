@@ -2,7 +2,7 @@ import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
 import type { AffixTriggers, HitAction } from "../kernel/affixes";
 import type { MessageAudience } from "../kernel/audience";
-import type { WitnessTemplate } from "../kernel/witness";
+import type { ObservationTemplate } from "../kernel/observation-template";
 
 /**
  * 结算快照：一次动作里「瞬时脱离角色行」的只读值，生成后不回库、不写回。
@@ -65,10 +65,10 @@ export type HpEffect = Readonly<{
   hpDelta: number;
 }>;
 
-/** 静态见证：模板与目标由落账层补齐后渲染。 */
-export type SettlementWitness = Readonly<{
+/** 静态观察模板：模板与目标由落账层补齐后渲染。 */
+export type SettlementTemplatedObservation = Readonly<{
   affixName: string;
-  template: WitnessTemplate;
+  template: ObservationTemplate;
   audience: MessageAudience;
 }>;
 
@@ -93,7 +93,7 @@ export type SettlementOutcome = Readonly<{
   affectedWasDead: boolean;
   /** 有序、逐条落账，不求和。 */
   effects: readonly HpEffect[];
-  witnesses: readonly SettlementWitness[];
+  templatedObservations: readonly SettlementTemplatedObservation[];
   /** 逐条渲染后的词缀文本，供 agent prompt 使用。 */
   rendered: readonly string[];
   /** 含 damage op 的词缀文本，供舞台记忆分解。 */

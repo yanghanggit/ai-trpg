@@ -1,13 +1,13 @@
 import { MEMORY_KINDS } from "../../memory/kinds";
 import { type AddressLookup, mentionOf } from "../addressing/projection";
-import { renderWitnessTemplate } from "../witness";
+import { renderObservationTemplate } from "../observation-template";
 import { withAppearances } from "./text";
-import type { ObservationView, StageRef, WitnessObservation } from "./types";
+import type { ObservationView, StageRef, TemplatedObservation } from "./types";
 
-/** 词缀见证的逐观察者渲染：引用段按收件人填，末尾补外观行。 */
-export function renderWitness(
+/** 观察模板的逐观察者渲染：引用段按收件人填，末尾补外观行。 */
+export function renderTemplatedObservation(
   stage: StageRef,
-  observation: WitnessObservation,
+  observation: TemplatedObservation,
   itemName: string | undefined,
   observerId: string,
   address: AddressLookup,
@@ -22,7 +22,7 @@ export function renderWitness(
         ? "你"
         : mentionOf(address(observation.target.actorId))
       : undefined;
-  const content = renderWitnessTemplate(observation.template, {
+  const content = renderObservationTemplate(observation.template, {
     source: sourceRef,
     ...(targetRef ? { target: targetRef } : {}),
     ...(observation.target?.kind === "anchor" ? { anchor: observation.target.name } : {}),
@@ -41,7 +41,6 @@ export function renderWitness(
       ...(observation.target?.kind === "anchor" ? { targetAnchor: observation.target.name } : {}),
       ...(itemName ? { itemName } : {}),
       affixName: observation.affixName,
-      witness: true,
     },
   };
 }

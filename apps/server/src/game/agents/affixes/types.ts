@@ -1,5 +1,5 @@
 import type { MessageAudience } from "../../kernel/audience";
-import type { WitnessTemplate } from "../../kernel/witness";
+import type { ObservationTemplate } from "../../kernel/observation-template";
 
 export type AffixOperation =
   | {
@@ -10,10 +10,10 @@ export type AffixOperation =
       reason: string;
     }
   | {
-      kind: "witness";
+      kind: "observe";
       affixName: string;
       targetActorId?: string;
       targetAnchorName?: string;
-      template: WitnessTemplate;
+      template: ObservationTemplate;
       audience: MessageAudience;
     };

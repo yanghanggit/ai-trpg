@@ -6,11 +6,11 @@ import { withAppearances } from "../kernel/observation-text/text";
 import { MEMORY_KINDS } from "../memory/kinds";
 import { appendCustomObservation, appendDamageObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
+import { appendTemplatedObservation } from "../observations/templated";
 import { damageActor, healActor } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { Executor, StageRow } from "../persistence/rows";
 import type { ActorSnapshot, SettlementHitResult, SettlementOutcome } from "./types";
-import { appendWitnessEvent } from "./witness";
 
 /**
  * 结算落账：把 `settle` 的产物写进账本与记忆。
@@ -282,30 +282,30 @@ export async function applySettlement(input: ApplySettlementInput): Promise<Appl
     );
   }
 
-  // 见证只属于词缀触发：`brawl` 没有道具，也就没有见证。
-  const witnessAction: AffixTrigger | undefined = action === "brawl" ? undefined : action;
-  if (witnessAction) {
-    for (const witness of input.outcome.witnesses) {
+  // 观察模板只属于词缀触发：`brawl` 没有道具，也就没有观察模板。
+  const templatedAction: AffixTrigger | undefined = action === "brawl" ? undefined : action;
+  if (templatedAction) {
+    for (const templated of input.outcome.templatedObservations) {
       const target = input.affected
         ? { kind: "actor" as const, actorId: input.affected.actorId }
         : input.targetAnchor
           ? { kind: "anchor" as const, name: input.targetAnchor }
           : undefined;
       lines.push(
-        await appendWitnessEvent({
+        await appendTemplatedObservation({
           executor,
           gameId,
-          action: witnessAction,
+          action: templatedAction,
           stage,
           source: { id: initiator.actorId, name: initiator.name },
           ...(itemName ? { itemName } : {}),
-          event: {
-            affixName: witness.affixName,
+          observation: {
+            affixName: templated.affixName,
             sourceActorId: initiator.actorId,
             ...(target ? { target } : {}),
-            template: witness.template,
-            audience: witness.audience,
+            template: templated.template,
           },
+          audience: templated.audience,
           ...(input.address ? { address: input.address } : {}),
           ...(trace ? { trace } : {}),
         }),

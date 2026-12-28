@@ -72,7 +72,7 @@ export const CROW_GRAVE: Script = {
                     content: "把窖钉插进锁石",
                     ops: [
                       {
-                        kind: "witness",
+                        kind: "observe",
                         template: [
                           { ref: "item" },
                           { text: "插进" },
@@ -250,7 +250,7 @@ export const CROW_GRAVE: Script = {
                 content: "钥匙插进锁孔",
                 ops: [
                   {
-                    kind: "witness",
+                    kind: "observe",
                     template: [
                       { ref: "item" },
                       { text: "插进" },
@@ -390,7 +390,7 @@ export const CROW_GRAVE: Script = {
                 content: "吹响旧骨哨",
                 ops: [
                   {
-                    kind: "witness",
+                    kind: "observe",
                     template: [
                       { ref: "item" },
                       { text: "在" },

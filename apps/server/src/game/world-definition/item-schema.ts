@@ -19,7 +19,7 @@ import {
 } from "../kernel/affixes";
 import { entityTextError } from "../kernel/entity-text";
 import { type ItemKind, isStackableKind } from "../kernel/item-kinds";
-import { WITNESS_REFS } from "../kernel/witness";
+import { OBSERVATION_TEMPLATE_REFS } from "../kernel/observation-template";
 import { definitionKeySchema } from "./key-schema";
 
 /**
@@ -65,18 +65,18 @@ const damageAmountSchema: z.ZodType<DamageAmount> = z.union([
   z.strictObject({ ref: statRefSchema, factor: z.number().optional() }),
 ]);
 
-/** 见证模板按段组织：文本段写可见事实，引用段只指引擎事实；角色名由运行时守卫拦截。 */
-const witnessSegmentSchema = z.union([
+/** 观察模板按段组织：文本段写可见事实，引用段只指引擎事实；角色名由运行时守卫拦截。 */
+const observationTemplateSegmentSchema = z.union([
   z.strictObject({
     text: z
       .string()
       .min(1)
-      .refine((text) => text.trim().length > 0, "见证文本片段不能为空"),
+      .refine((text) => text.trim().length > 0, "观察模板文本片段不能为空"),
   }),
-  z.strictObject({ ref: z.enum(WITNESS_REFS) }),
+  z.strictObject({ ref: z.enum(OBSERVATION_TEMPLATE_REFS) }),
 ]);
 
-const witnessTemplateSchema = z.array(witnessSegmentSchema).min(1);
+const observationTemplateSchema = z.array(observationTemplateSegmentSchema).min(1);
 
 const affixOpSchema = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -85,8 +85,8 @@ const affixOpSchema = z.discriminatedUnion("kind", [
     when: z.enum(AFFIX_CONDITIONS).optional(),
   }),
   z.strictObject({
-    kind: z.literal("witness"),
-    template: witnessTemplateSchema,
+    kind: z.literal("observe"),
+    template: observationTemplateSchema,
     visibility: z.enum(["stage", "target"]).optional(),
   }),
 ]);
@@ -198,21 +198,30 @@ export const itemSchema = z
         path: ["actions"],
       });
     }
-    // 指不到角色的触发不能声明伤害：op 需要角色目标，写了也永远落不了地。
+    // 指不到角色的触发：不能声明伤害（没有角色目标），观察模板也不能只写给目标。
     for (const trigger of AFFIX_TRIGGERS) {
       if (triggerTargetsActor(trigger)) {
         continue;
       }
-      const hasDamage = (item.affixes?.[trigger] ?? []).some((affix) =>
-        (affix.ops ?? []).some((op) => op.kind === "damage"),
-      );
-      if (hasDamage) {
+      const triggerAffixes = item.affixes?.[trigger] ?? [];
+      if (triggerAffixes.some((affix) => (affix.ops ?? []).some((op) => op.kind === "damage"))) {
         ctx.addIssue({
           code: "custom",
-          message: `affixes.${trigger} 只能声明 witness：它指不到角色，没有伤害目标`,
+          message: `affixes.${trigger} 只能声明 observe：它指不到角色，没有伤害目标`,
           path: ["affixes", trigger],
         });
       }
+      triggerAffixes.forEach((affix, affixIndex) => {
+        (affix.ops ?? []).forEach((op, opIndex) => {
+          if (op.kind === "observe" && op.visibility === "target") {
+            ctx.addIssue({
+              code: "custom",
+              message: `affixes.${trigger} 指不到角色，观察模板的 visibility 只能是 stage`,
+              path: ["affixes", trigger, affixIndex, "ops", opIndex, "visibility"],
+            });
+          }
+        });
+      });
     }
     // 没登记的大类声明槽位动作一定是内容写错了，而不是“暂时不生效”。
     const grantable = carriedActionsForKind(item.kind);

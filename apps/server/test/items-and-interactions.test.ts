@@ -31,7 +31,7 @@ class AffixDamageService implements ChatCompletionService {
   calls = 0;
   input = "";
   toolsJson = "";
-  recordWitness = true;
+  recordObservation = true;
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     this.calls += 1;
@@ -53,16 +53,16 @@ class AffixDamageService implements ChatCompletionService {
         },
       },
     ];
-    if (this.recordWitness) {
+    if (this.recordObservation) {
       toolCalls.push({
         id: randomUUID(),
         type: "function" as const,
         function: {
-          name: "record_witness",
+          name: "record_observation",
           arguments: JSON.stringify({
             affixName: "松脂渗毛",
             targetActorKey: "lantern-monk",
-            template: TORCH_WITNESS,
+            template: TORCH_OBSERVATION,
           }),
         },
       });
@@ -81,21 +81,21 @@ class AffixDamageService implements ChatCompletionService {
   }
 }
 
-const TORCH_WITNESS = [
+const TORCH_OBSERVATION = [
   { ref: "target" as const },
   { text: "的毛皮被火燎得卷曲发黑，空气里浮着焦毛味。" },
 ];
 
 /** 只记录可见后果，不追加伤害：验证故事效果能独立于数值发生。 */
-class AffixWitnessService implements ChatCompletionService {
+class AffixObservationService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     return toolCallResult(request, [
       {
-        name: "record_witness",
+        name: "record_observation",
         args: {
           affixName: "松脂渗毛",
           targetActorKey: "lantern-monk",
-          template: TORCH_WITNESS,
+          template: TORCH_OBSERVATION,
         },
       },
       { name: "submit_affix", args: {} },
@@ -103,12 +103,12 @@ class AffixWitnessService implements ChatCompletionService {
   }
 }
 
-/** 见证按锚点 key 点名，渲染时仍写出锚点名字。 */
-class AnchorWitnessAffixService implements ChatCompletionService {
+/** 观察按锚点 key 点名，渲染时仍写出锚点名字。 */
+class AnchorObservationAffixService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     return toolCallResult(request, [
       {
-        name: "record_witness",
+        name: "record_observation",
         args: {
           affixName: "松脂渗毛",
           targetAnchorKey: "latch",
@@ -160,16 +160,16 @@ class MovingTargetAffixService implements ChatCompletionService {
 }
 
 /** 同词缀同目标后写覆盖前写；不同目标各自保留。 */
-class WitnessOverwriteService implements ChatCompletionService {
+class ObservationOverwriteService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     const recordActor = (text: string) => ({
-      name: "record_witness",
+      name: "record_observation",
       args: { affixName: "松脂渗毛", targetActorKey: "lantern-monk", template: [{ text }] },
     });
     return toolCallResult(request, [
       recordActor("灰毛上翻起一号焦痕。"),
       {
-        name: "record_witness",
+        name: "record_observation",
         args: {
           affixName: "松脂渗毛",
           targetAnchorKey: "latch",
@@ -556,7 +556,7 @@ const SEALED_WORLD: World = {
                 content: "钥匙插进锁孔",
                 ops: [
                   {
-                    kind: "witness" as const,
+                    kind: "observe" as const,
                     template: [
                       { ref: "item" as const },
                       { text: "插进" },
@@ -1165,7 +1165,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
     expect(monk?.hp).toBe(0);
-    // 静态命中、词缀追加、见证各成一条；见证排在最后。
+    // 静态命中、词缀追加、观察各成一条；观察排在最后。
     const contents = state.messages
       .filter((message) => message.kind === "strike")
       .map((message) => message.content);
@@ -1300,7 +1300,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const service = new AffixWitnessService();
+    const service = new AffixObservationService();
     const attacked = await submitPlayerAction(
       handle.db,
       created.game.slug,
@@ -1336,10 +1336,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(monk?.hp).toBe(4);
   });
 
-  it("renders anchor witnesses by name when the model targets a stable anchor key", async () => {
+  it("renders anchor observations by name when the model targets a stable anchor key", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "词缀锚点见证测试局",
+      name: "词缀锚点观察测试局",
       world: AFFIX_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
@@ -1349,27 +1349,27 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       created.game.slug,
       "守烬人",
       { actions: [{ kind: "strike", target: "提灯修士" }] },
-      { service: new AnchorWitnessAffixService(), inferenceService: silentService },
+      { service: new AnchorObservationAffixService(), inferenceService: silentService },
     );
     expect(attacked.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
-    const witness = state.messages
+    const observation = state.messages
       .filter((message) => message.kind === "strike")
       .find((message) => message.content.includes("上出现一圈焦痕"));
-    expect(witness?.content).toContain("门闩上出现一圈焦痕");
-    expect(witness?.content).not.toContain("latch");
+    expect(observation?.content).toContain("门闩上出现一圈焦痕");
+    expect(observation?.content).not.toContain("latch");
   });
 
-  it("overwrites the same affix-and-target witness and keeps different targets", async () => {
+  it("overwrites the same affix-and-target observation and keeps different targets", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "词缀见证覆盖测试局",
+      name: "词缀观察覆盖测试局",
       world: AFFIX_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const service = new WitnessOverwriteService();
+    const service = new ObservationOverwriteService();
     const attacked = await submitPlayerAction(
       handle.db,
       created.game.slug,
@@ -1425,7 +1425,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(monk?.appearance.text).toBe("被火燎过的尸体，毛皮焦黑卷曲。");
   });
 
-  it("skips affix damage but still records the witness when the target already died", async () => {
+  it("skips affix damage but still records the observation when the target already died", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "词缀致死测试局",
@@ -1451,7 +1451,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const strikeMessages = state.messages
       .filter((message) => message.kind === "strike")
       .map((message) => message.content);
-    // 目标已倒下：追加伤害跳过，但可见见证仍然成立。
+    // 目标已倒下：追加伤害跳过，但可见观察仍然成立。
     expect(strikeMessages).toHaveLength(2);
     expect(strikeMessages[0]).toContain("造成6点伤害");
     expect(strikeMessages[1]).toContain("毛皮被火燎得卷曲发黑");

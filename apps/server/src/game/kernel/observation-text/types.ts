@@ -3,7 +3,7 @@ import type { CommunicationKind, ItemEventKind } from "../actor-action";
 import type { HitAction } from "../affixes";
 import type { MessageAudience } from "../audience";
 import type { EquipmentSlot } from "../item-kinds";
-import type { WitnessTemplate } from "../witness";
+import type { ObservationTemplate } from "../observation-template";
 
 /**
  * 观察与伤害文案的输入/输出形状：纯数据，不含任何渲染。
@@ -39,7 +39,6 @@ export type ObservationMetadata = {
   /** 换装变化的槽位；不记道具名。 */
   equipmentSlots?: readonly EquipmentSlot[];
   affixName?: string;
-  witness?: boolean;
   targetStageId?: string;
   targetStageName?: string;
   targetAnchor?: string;
@@ -74,14 +73,16 @@ export type StageRef = { id: string; name: string };
 /** 一次观察的落账内容：文本与结构化标注一起写进同一条 memory 消息。 */
 export type ObservationView = { content: string; metadata: ObservationMetadata };
 
-export type WitnessTarget = { kind: "actor"; actorId: string } | { kind: "anchor"; name: string };
+export type ObservationTarget =
+  | { kind: "actor"; actorId: string }
+  | { kind: "anchor"; name: string };
 
-/** 词缀见证的观察输入：分段模板与当事人；引用段由渲染器按观察者填。 */
-export type WitnessObservation = {
+/** 观察模板写成的一条观察：分段模板与当事人；引用段由渲染器按观察者填。 */
+export type TemplatedObservation = {
   affixName: string;
   sourceActorId: string;
-  target?: WitnessTarget;
-  template: WitnessTemplate;
+  target?: ObservationTarget;
+  template: ObservationTemplate;
 };
 
 /**

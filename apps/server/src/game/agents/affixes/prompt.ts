@@ -127,10 +127,10 @@ ${input.targets && input.targets.length > 0 ? input.targets.map(describeTarget).
 
 ## 规则
 
-- **判定**：按语义读参与判定的对象、条件与比例，同义与上下位都算成立；过程可见但后果不成立，也可以留一条见证。
-- **名单**：目标是名单时逐人判断；${AFFIX_TOOL_NAMES.damageTarget} 与 ${AFFIX_TOOL_NAMES.recordWitness} 点到谁，后果只落在谁身上。
+- **判定**：按语义读参与判定的对象、条件与比例，同义与上下位都算成立；过程可见但后果不成立，也可以写一条观察。
+- **名单**：目标是名单时逐人判断；${AFFIX_TOOL_NAMES.damageTarget} 与 ${AFFIX_TOOL_NAMES.recordObservation} 点到谁，后果只落在谁身上。
 - **减防**：${AFFIX_TOOL_NAMES.damageTarget} 填减防前的值，引擎会统一减去目标格挡；不要自己扣。
-- **措辞**：见证模板是分段数组：text 段写旁人看得见的事实，ref 段只取 source / target / anchor / item；不写名字、数值、机制与心理。
-- **去重**：本次判定中同一词缀、同一目标只留一条见证，后一次覆盖前一次；多目标各写各的。
+- **措辞**：观察模板是分段数组：text 段写旁人看得见的事实，ref 段只取 source / target / anchor / item；不写名字、数值、机制与心理。
+- **去重**：本次判定中同一词缀、同一目标只留一条观察，后一次覆盖前一次；多目标各写各的。
 - **收尾**：无论是否落账，必调 ${input.terminalToolName}。`;
 }

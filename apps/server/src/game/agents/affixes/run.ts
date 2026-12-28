@@ -10,14 +10,18 @@ import {
   type AffixFollowUp,
   type AffixTargetOutcome,
   agentAffixes,
-  witnessAudience,
+  observationTemplateAudience,
 } from "../../kernel/affixes";
-
-import type { WitnessTarget } from "../../kernel/observation-text/types";
-import { parseWitnessTemplate, WITNESS_REFS, witnessTemplateText } from "../../kernel/witness";
+import {
+  OBSERVATION_TEMPLATE_REFS,
+  observationTemplateText,
+  parseObservationTemplate,
+} from "../../kernel/observation-template";
+import type { ObservationTarget } from "../../kernel/observation-text/types";
 import { isAlive, stageAddressLookup } from "../../lookup";
 import { MEMORY_KINDS } from "../../memory/kinds";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
+import { appendTemplatedObservation } from "../../observations/templated";
 import { loadActorInStageById, loadActorWithStageById } from "../../persistence/actors";
 import { bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { loadActorItemById } from "../../persistence/items";
@@ -27,7 +31,6 @@ import { applySettlement } from "../../settlement/apply";
 import { resolveRules } from "../../settlement/resolved-rules";
 import { settleAdditionalDamage } from "../../settlement/settle";
 import { buildActorSnapshot } from "../../settlement/snapshot";
-import { appendWitnessEvent } from "../../settlement/witness";
 import { combatReadoutOf } from "../../values/readout";
 import { DEFAULT_AFFIX_MAX_ROUNDS } from "../loop-defaults";
 import { runTurnLoop } from "../turn-loop/turn";
@@ -153,7 +156,7 @@ async function evaluateAffix(
         }),
       }),
       messages: [{ type: "system", content: buildAffixSystemPrompt(state.world) }],
-      tools: [tools.damageTarget, tools.recordWitness, tools.submitAffix],
+      tools: [tools.damageTarget, tools.recordObservation, tools.submitAffix],
       handlers: {
         [tools.damageTarget.function.name]: (args) => {
           if (submitted) {
@@ -181,7 +184,7 @@ async function evaluateAffix(
           });
           return `已记录对 ${targetActor.name} 的 ${amount} 点补充伤害`;
         },
-        [tools.recordWitness.function.name]: (args) => {
+        [tools.recordObservation.function.name]: (args) => {
           if (submitted) {
             throw new GameError("invalid_action", "计划已提交");
           }
@@ -192,24 +195,30 @@ async function evaluateAffix(
             targetActorKey.length > 0 ? stageActorsByKey.get(targetActorKey) : undefined;
           const targetAnchorKey =
             typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
-          const template = parseWitnessTemplate(args.template);
-          const audience = witnessAudience(args.visibility === "target" ? "target" : "stage");
+          const template = parseObservationTemplate(args.template);
+          const visibility = args.visibility === "target" ? "target" : "stage";
           if (!affixes.some((affix) => affix.name === affixName)) {
             throw new GameError(
               "invalid_action",
-              `${AFFIX_TOOL_NAMES.recordWitness} 的 affixName 不在本次词缀里`,
+              `${AFFIX_TOOL_NAMES.recordObservation} 的 affixName 不在本次词缀里`,
             );
           }
           if ((targetActorKey.length === 0) === (targetAnchorKey.length === 0)) {
             throw new GameError(
               "invalid_action",
-              `${AFFIX_TOOL_NAMES.recordWitness} 需要角色或锚点二选一`,
+              `${AFFIX_TOOL_NAMES.recordObservation} 需要角色或锚点二选一`,
+            );
+          }
+          if (visibility === "target" && targetActorKey.length === 0) {
+            throw new GameError(
+              "invalid_action",
+              `${AFFIX_TOOL_NAMES.recordObservation} 的 target 可见范围需要角色目标`,
             );
           }
           if (targetActorKey.length > 0 && !targetActor) {
             throw new GameError(
               "invalid_action",
-              `${AFFIX_TOOL_NAMES.recordWitness} 的目标不在当前舞台`,
+              `${AFFIX_TOOL_NAMES.recordObservation} 的目标不在当前舞台`,
             );
           }
           const targetAnchor =
@@ -217,32 +226,35 @@ async function evaluateAffix(
               ? stage.anchors.find((anchor) => anchor.key === targetAnchorKey)
               : undefined;
           if (targetAnchorKey.length > 0 && !targetAnchor) {
-            throw new GameError("invalid_action", `${AFFIX_TOOL_NAMES.recordWitness} 的锚点不存在`);
+            throw new GameError(
+              "invalid_action",
+              `${AFFIX_TOOL_NAMES.recordObservation} 的锚点不存在`,
+            );
           }
           if (template === null) {
             throw new GameError(
               "invalid_action",
-              `${AFFIX_TOOL_NAMES.recordWitness} 的 template 必须是分段数组，每段只含 text 或 ref（${WITNESS_REFS.join(" / ")}）`,
+              `${AFFIX_TOOL_NAMES.recordObservation} 的 template 必须是分段数组，每段只含 text 或 ref（${OBSERVATION_TEMPLATE_REFS.join(" / ")}）`,
             );
           }
-          const leaks = findTextLeaks(witnessTemplateText(template), actorNames);
+          const leaks = findTextLeaks(observationTemplateText(template), actorNames);
           if (leaks.length > 0) {
             throw new GameError(
               "invalid_action",
-              `见证文本不能包含名字: ${leaks.map((leak) => leak.token).join("、")}`,
+              `观察模板文本不能包含名字: ${leaks.map((leak) => leak.token).join("、")}`,
             );
           }
           const operation: AffixOperation = {
-            kind: "witness",
+            kind: "observe",
             affixName,
             ...(targetActor ? { targetActorId: targetActor.id } : {}),
             ...(targetAnchor ? { targetAnchorName: targetAnchor.name } : {}),
             template,
-            audience,
+            audience: observationTemplateAudience(visibility),
           };
           const index = operations.findIndex(
             (item) =>
-              item.kind === "witness" &&
+              item.kind === "observe" &&
               item.affixName === operation.affixName &&
               item.targetActorId === operation.targetActorId &&
               item.targetAnchorName === operation.targetAnchorName,
@@ -310,7 +322,7 @@ async function settleAffix(
   request: AffixFollowUp,
   operations: readonly AffixOperation[],
   trace?: TraceContext,
-): Promise<{ damage: number; witnesses: number }> {
+): Promise<{ damage: number; observations: number }> {
   // 追加在自己的事务里落账，所以「这次追加落不了地」要留痕：丢追加是允许的
   // （见 `docs/affixes.md`），静默不是。reason 用稳定短标识，便于按原因聚合。
   const drop = async (reason: string) =>
@@ -333,23 +345,23 @@ async function settleAffix(
     const game = await lockGameRow(tx, gameId);
     if (game?.status !== "active") {
       await drop("game-ended");
-      return { damage: 0, witnesses: 0 };
+      return { damage: 0, observations: 0 };
     }
     const world = await loadWorldByGame(tx, gameId);
     if (!world) {
       await drop("world-missing");
-      return { damage: 0, witnesses: 0 };
+      return { damage: 0, observations: 0 };
     }
     const actorRow = await loadActorWithStageById(tx, world.id, request.actorId);
     if (!actorRow) {
       await drop("actor-gone");
-      return { damage: 0, witnesses: 0 };
+      return { damage: 0, observations: 0 };
     }
     const itemRow = await loadActorItemById(tx, request.actorId, request.itemId);
     if (!itemRow) {
       // 静态阶段提交之后道具被转手或消耗：这次追加跟着失效。
       await drop("item-gone");
-      return { damage: 0, witnesses: 0 };
+      return { damage: 0, observations: 0 };
     }
     const now = new Date();
     const address = await stageAddressLookup(tx, gameId, request.actorId, actorRow.stage.id);
@@ -365,42 +377,42 @@ async function settleAffix(
     });
     const feedbacks: string[] = [];
     let damage = 0;
-    let witnesses = 0;
+    let observations = 0;
     // 同一目标的多次追加先求和：减防与截断在引擎里只发生一次。
     const pendingDamage = new Map<
       string,
       { targetActorId: string; affixName: string; raw: number }
     >();
     for (const operation of operations) {
-      if (operation.kind === "witness") {
-        const target: WitnessTarget | undefined = operation.targetActorId
-          ? await resolveWitnessActor(tx, actorRow.stage, operation.targetActorId)
+      if (operation.kind === "observe") {
+        const target: ObservationTarget | undefined = operation.targetActorId
+          ? await resolveObservationTarget(tx, actorRow.stage, operation.targetActorId)
           : operation.targetAnchorName
             ? { kind: "anchor", name: operation.targetAnchorName }
             : undefined;
         if (!target) {
-          await dropOperation("witness-target-gone", operation.affixName);
+          await dropOperation("observation-target-gone", operation.affixName);
           continue;
         }
-        const feedback = await appendWitnessEvent({
+        const feedback = await appendTemplatedObservation({
           executor: tx as Executor,
           gameId,
           action: request.trigger,
           stage: actorRow.stage,
           source: { id: actorRow.actor.id, name: actorRow.actor.name },
           itemName: itemRow.name,
-          event: {
+          observation: {
             affixName: operation.affixName,
             sourceActorId: actorRow.actor.id,
             target,
             template: operation.template,
-            audience: operation.audience,
           },
+          audience: operation.audience,
           address,
           ...(trace ? { trace } : {}),
         });
         feedbacks.push(feedback);
-        witnesses += 1;
+        observations += 1;
         continue;
       }
       const targetRow = await loadActorInStageById(tx, actorRow.stage.id, operation.targetActorId);
@@ -480,15 +492,15 @@ async function settleAffix(
         );
       }
     }
-    return { damage, witnesses };
+    return { damage, observations };
   });
 }
 
-async function resolveWitnessActor(
+async function resolveObservationTarget(
   executor: Executor,
   stage: StageRow,
   actorId: string,
-): Promise<WitnessTarget | undefined> {
+): Promise<ObservationTarget | undefined> {
   const target = await loadActorInStageById(executor, stage.id, actorId);
   return target ? { kind: "actor", actorId: target.id } : undefined;
 }
@@ -539,7 +551,7 @@ export async function runAffixPhase(
     }
 
     const applied = await settleAffix(db, gameId, request, evaluation.operations, trace);
-    if (applied.damage === 0 && applied.witnesses === 0) {
+    if (applied.damage === 0 && applied.observations === 0) {
       await traceEvent(trace, {
         event: "phase",
         name: "affix",

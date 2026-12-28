@@ -1626,8 +1626,8 @@ describe("world content validation", () => {
     });
   });
 
-  describe("witness template segments", () => {
-    const withWitness = (template: unknown) => ({
+  describe("observation template segments", () => {
+    const withObservationTemplate = (template: unknown) => ({
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
         actor.name === "守烬人"
@@ -1641,11 +1641,11 @@ describe("world content validation", () => {
                         ...item.affixes,
                         use: [
                           {
-                            key: "witness",
-                            name: "见证",
+                            key: "observe",
+                            name: "观察",
                             mode: "static" as const,
                             content: "使用",
-                            ops: [{ kind: "witness" as const, template }],
+                            ops: [{ kind: "observe" as const, template }],
                           },
                         ],
                       },
@@ -1659,12 +1659,12 @@ describe("world content validation", () => {
 
     it("accepts structured segments and keeps braces in text literal", () => {
       const template = [{ text: "墙上写着 " }, { ref: "source" }, { text: " {target}" }];
-      const world = parseWorldContent(withWitness(template));
+      const world = parseWorldContent(withObservationTemplate(template));
       const blade = world.actors
         .flatMap((actor) => actor.inventory)
         .find((item) => item.key === "cracked-blade");
       expect(blade?.affixes?.use?.[0]?.ops?.[0]).toEqual({
-        kind: "witness",
+        kind: "observe",
         template,
       });
     });
@@ -1681,8 +1681,47 @@ describe("world content validation", () => {
         [{ text: 1 }],
       ];
       for (const template of invalid) {
-        expect(() => parseWorldContent(withWitness(template))).toThrow();
+        expect(() => parseWorldContent(withObservationTemplate(template))).toThrow();
       }
+    });
+
+    it("rejects target-only observation template on a trigger that cannot point to an actor", () => {
+      const world = {
+        ...TEST_WORLD,
+        actors: TEST_WORLD.actors.map((actor) =>
+          actor.name === "守烬人"
+            ? {
+                ...actor,
+                inventory: actor.inventory.map((item) =>
+                  item.key === "cracked-blade"
+                    ? {
+                        ...item,
+                        affixes: {
+                          ...item.affixes,
+                          fit: [
+                            {
+                              key: "fit-observe",
+                              name: "对上",
+                              mode: "static" as const,
+                              content: "对上",
+                              ops: [
+                                {
+                                  kind: "observe" as const,
+                                  template: [{ text: "咔的一声。" }],
+                                  visibility: "target" as const,
+                                },
+                              ],
+                            },
+                          ],
+                        },
+                      }
+                    : item,
+                ),
+              }
+            : actor,
+        ),
+      };
+      expect(() => parseWorldContent(world)).toThrow(/visibility 只能是 stage/);
     });
   });
 

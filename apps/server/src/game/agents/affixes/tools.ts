@@ -1,5 +1,5 @@
 import type { ToolDefinition } from "../../../llm/types";
-import { WITNESS_REFS } from "../../kernel/witness";
+import { OBSERVATION_TEMPLATE_REFS } from "../../kernel/observation-template";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 
 export function buildAffixTools(
@@ -8,7 +8,7 @@ export function buildAffixTools(
   anchorKeys: readonly string[],
 ): {
   damageTarget: ToolDefinition;
-  recordWitness: ToolDefinition;
+  recordObservation: ToolDefinition;
   submitAffix: ToolDefinition;
 } {
   return {
@@ -45,10 +45,10 @@ export function buildAffixTools(
         },
       },
     },
-    recordWitness: {
+    recordObservation: {
       type: "function",
       function: {
-        name: AFFIX_TOOL_NAMES.recordWitness,
+        name: AFFIX_TOOL_NAMES.recordObservation,
         description: `把词缀造成的可见后果写进舞台；不扣血、不改数值。同一词缀、同一目标只留一条，后一次覆盖前一次。`,
         parameters: {
           type: "object",
@@ -56,19 +56,19 @@ export function buildAffixTools(
             affixName: {
               type: "string",
               enum: [...affixNames],
-              description: "是哪条词缀产生的见证",
+              description: "是哪条词缀产生的观察",
             },
             targetActorKey: {
               type: "string",
               enum: [...targetActorKeys],
-              description: "产生可见后果的目标角色 key",
+              description: "产生可见观察的目标角色 key",
             },
             ...(anchorKeys.length > 0
               ? {
                   targetAnchorKey: {
                     type: "string",
                     enum: [...anchorKeys],
-                    description: "产生可见后果的锚点 key（与 targetActorKey 二选一）",
+                    description: "产生可见观察的锚点 key（与 targetActorKey 二选一）",
                   },
                 }
               : {}),
@@ -81,14 +81,14 @@ export function buildAffixTools(
               type: "array",
               minItems: 1,
               description:
-                "见证模板：按顺序拼接的片段。每段只含 text（可见事实，第三人称）或 ref（source / target / anchor / item）；文本里的花括号只是字面文字；不得写名字。",
+                "观察模板：按顺序拼接的片段。每段只含 text（可见事实，第三人称）或 ref（source / target / anchor / item）；文本里的花括号只是字面文字；不得写名字。",
               items: {
                 type: "object",
                 properties: {
                   text: { type: "string", description: "字面文本片段" },
                   ref: {
                     type: "string",
-                    enum: [...WITNESS_REFS],
+                    enum: [...OBSERVATION_TEMPLATE_REFS],
                     description: "引用片段",
                   },
                 },
