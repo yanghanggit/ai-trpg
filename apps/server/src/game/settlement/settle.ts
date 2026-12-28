@@ -150,11 +150,20 @@ export function settle(input: SettlementInput): SettlementOutcome {
         active = true;
         continue;
       }
-      templatedObservations.push({
+      const observation: SettlementTemplatedObservation = {
         affixName: affix.name,
         template: op.template,
         audience: observationTemplateAudience(op.visibility),
-      });
+      };
+      // 同一词缀在同一目标上只留最后一条观察；多目标由逐目标结算各自保留。
+      const existing = templatedObservations.findIndex(
+        (candidate) => candidate.affixName === affix.name,
+      );
+      if (existing >= 0) {
+        templatedObservations[existing] = observation;
+      } else {
+        templatedObservations.push(observation);
+      }
       active = true;
     }
     if (active) {

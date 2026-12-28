@@ -158,6 +158,42 @@ describe("settle", () => {
     expect(open.intended).toBe(0);
   });
 
+  it("同一静态词缀的观察后写覆盖前写，并按 visibility 归一受众", () => {
+    const observed = item({
+      use: [
+        {
+          key: "mark",
+          name: "标记",
+          content: "留下标记",
+          ops: [
+            { kind: "observe", template: [{ text: "旧标记" }], visibility: "stage" },
+            {
+              kind: "observe",
+              template: [{ ref: "target" }, { text: "上的新标记" }],
+              visibility: "target",
+            },
+          ],
+        },
+      ],
+    });
+    const outcome = settle({
+      action: "use",
+      initiator: snapshot("initiator", {}),
+      affected: snapshot("affected", {}),
+      item: observed,
+      rules: resolveRules(),
+      ambush: false,
+    });
+
+    expect(outcome.templatedObservations).toEqual([
+      {
+        affixName: "标记",
+        template: [{ ref: "target" }, { text: "上的新标记" }],
+        audience: "private",
+      },
+    ]);
+  });
+
   it("推理端追加的伤害同样只在这里减一次防", () => {
     const outcome = settleAdditionalDamage({
       initiator: snapshot("initiator", { damage: 9 }),
