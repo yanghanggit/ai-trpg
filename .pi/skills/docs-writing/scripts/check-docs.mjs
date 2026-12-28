@@ -7,7 +7,7 @@
  * 判定的条目变成可执行检查，不新增规则、不复述规则文本。
  */
 import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 
 const DOCS = resolve(import.meta.dirname, "../../../../docs");
 const INDEX = "README.md";
@@ -22,9 +22,25 @@ const problems = [];
 const report = (file, line, message) =>
   problems.push(line === undefined ? `${file}: ${message}` : `${file}:${line}: ${message}`);
 
-const files = readdirSync(DOCS)
-  .filter((name) => name.endsWith(".md"))
-  .sort();
+/** docs/ 下的全部 Markdown：路径用相对 docs/ 的 POSIX 形式。 */
+function markdownFiles(directory, prefix = "") {
+  const files = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      files.push(...markdownFiles(join(directory, entry.name), relativePath));
+    } else if (entry.name.endsWith(".md")) {
+      files.push(relativePath);
+    }
+  }
+  return files;
+}
+
+function docKey(absolutePath) {
+  return relative(DOCS, absolutePath).split(sep).join("/");
+}
+
+const files = markdownFiles(DOCS).sort();
 
 /** 每篇的 H1 标题：索引与交叉引用的唯一登记名。 */
 const titles = new Map();
@@ -36,7 +52,8 @@ for (const name of files) {
   } else {
     report(name, 1, "首行必须是 # 文档标题");
   }
-  if (name !== INDEX && !/^[a-z0-9]+(-[a-z0-9]+)*\.md$/.test(name)) {
+  const base = name.slice(name.lastIndexOf("/") + 1);
+  if (name !== INDEX && !/^[a-z0-9]+(-[a-z0-9]+)*\.md$/.test(base)) {
     report(name, undefined, "文件名用英文小写连字符");
   }
 }
@@ -57,7 +74,7 @@ for (const name of files) {
       report(name, line, "交叉引用用的是 →，不是 ->");
     }
     for (const [, target] of text.matchAll(/\]\(([^)#\s]+\.md)(?:#[^)]*)?\)/g)) {
-      const path = resolve(DOCS, target);
+      const path = resolve(DOCS, dirname(name), target);
       try {
         readFileSync(path);
       } catch {
@@ -65,7 +82,7 @@ for (const name of files) {
       }
     }
     for (const [, title, target] of text.matchAll(/→ 参见：\[([^\]]+)\]\(([^)#\s]+\.md)\)/g)) {
-      const expected = titles.get(target);
+      const expected = titles.get(docKey(resolve(DOCS, dirname(name), target)));
       if (expected !== undefined && title !== expected) {
         report(name, line, `交叉引用标题与目标 H1 不一致：${title} → 应为「${expected}」`);
       }
@@ -108,7 +125,7 @@ const indexed = new Set();
 for (const text of indexLines) {
   for (const [, title, target] of text.matchAll(/^\|\s*\[([^\]]+)\]\(([^)]+\.md)\)/g)) {
     indexed.add(target);
-    const expected = titles.get(target);
+    const expected = titles.get(docKey(resolve(DOCS, target)));
     if (expected !== undefined && title !== expected) {
       report(
         INDEX,
@@ -124,7 +141,7 @@ for (const name of files) {
   }
 }
 for (const target of indexed) {
-  if (!files.includes(target)) {
+  if (!files.includes(docKey(resolve(DOCS, target)))) {
     report(INDEX, undefined, `索引指向不存在的文档：${target}`);
   }
 }

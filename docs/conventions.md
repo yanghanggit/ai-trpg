@@ -56,7 +56,7 @@ JSON 与 TypeScript 字段统一 camelCase，含嵌套对象、路径参数与�
 
 Markdown 检查只覆盖手写文档：`var/` 下的导出保留模型看到的字面格式，不按 Markdown 语法校验。
 
-→ 参见：[引擎知识库](README.md)
+→ 参见：[仓库知识库](README.md)
 
 ## 数据库
 
