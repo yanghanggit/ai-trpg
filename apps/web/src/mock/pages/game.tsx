@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { buildEventContext } from "../../features/events/eventContext";
+import { displayActorName, labeledActorName, selfLabelOf } from "../../features/games/actorName";
 import type { GameSnapshotSummary } from "../../features/games/useGameSnapshots";
 import {
   plannedAnnounceOf,
@@ -134,8 +135,20 @@ function MockStage({
       session.order?.nextActors.some((next) => next.actorId === session.view.viewer.actorId) ??
       false;
     const actor = session.order?.nextActors[0] ?? null;
+    const present = session.view.stage.actors.find((entry) => entry.actorId === actor?.actorId);
+    const rosterActor = roster
+      .flatMap((stage) => stage.actors)
+      .find((entry) => entry.id === actor?.actorId);
+    const otherLabel =
+      actor === null
+        ? "下一位"
+        : present !== undefined
+          ? labeledActorName(present)
+          : rosterActor !== undefined
+            ? displayActorName(rosterActor.name, rosterActor.signatureSeq)
+            : actor.actorName;
     setPending(true);
-    setJobNote(mine ? "正在提交你的回合…" : `正在执行 ${actor?.actorName ?? "下一位"} 的回合…`);
+    setJobNote(mine ? "正在提交你的回合…" : `正在执行 ${otherLabel} 的回合…`);
     void (async () => {
       try {
         await waitMockJob();
@@ -157,6 +170,7 @@ function MockStage({
             nextData = pickupItem(nextData, plannedPickupNow);
           }
           const events: MockEventInput[] = [];
+          const viewerLabel = selfLabelOf(session.view);
           for (const dialogue of dialogues) {
             const message = dialogue.message.trim();
             if (message.length === 0) {
@@ -165,13 +179,16 @@ function MockStage({
             const target = session.view.stage.actors.find(
               (entry) => entry.signatureSeq === dialogue.targetSignatureSeq,
             );
-            const targetName = target?.name ?? "未命名者";
+            const targetName =
+              target === undefined
+                ? "未命名者"
+                : displayActorName(target.name, target.signatureSeq);
             events.push({
               kind: dialogue.kind,
               content:
                 dialogue.kind === "whisper"
-                  ? `${session.view.viewer.name}对${targetName}耳语：${message}`
-                  : `${session.view.viewer.name}对${targetName}说：「${message}」`,
+                  ? `${viewerLabel}对${targetName}耳语：${message}`
+                  : `${viewerLabel}对${targetName}说：「${message}」`,
               sourceActorId: session.view.viewer.actorId,
               targetActorId: target?.actorId ?? null,
             });
@@ -180,7 +197,7 @@ function MockStage({
           if (announceMessage.length > 0) {
             events.push({
               kind: "announce",
-              content: `${session.view.viewer.name}公开说：${announceMessage}`,
+              content: `${viewerLabel}公开说：${announceMessage}`,
               sourceActorId: session.view.viewer.actorId,
             });
           }
@@ -193,7 +210,7 @@ function MockStage({
           if (!hasAction) {
             events.push({
               kind: "wait",
-              content: `${session.view.viewer.name}留在原地，继续观察四周。`,
+              content: `${viewerLabel}留在原地，继续观察四周。`,
               sourceActorId: session.view.viewer.actorId,
             });
           }

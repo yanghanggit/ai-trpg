@@ -97,8 +97,8 @@ describe("projectOrder", () => {
     expect(
       projection.entries.map((entry) => [entry.position, entry.name, entry.placeholder]),
     ).toEqual([
-      [1, "拾骨人伊莱", false],
-      [2, "收尸人卡尔", false],
+      [1, "拾骨人伊莱#1", false],
+      [2, "收尸人卡尔#2", false],
       [3, null, true],
     ]);
     expect(projection.hereCount).toBe(2);
@@ -111,13 +111,17 @@ describe("projectOrder", () => {
     if (world.strategy !== "line") {
       throw new Error("期望直线投影");
     }
-    expect(world.entries.map((entry) => entry.name)).toEqual(["拾骨人伊莱", "收尸人卡尔", "??"]);
+    expect(world.entries.map((entry) => entry.name)).toEqual([
+      "拾骨人伊莱#1",
+      "收尸人卡尔#2",
+      "??",
+    ]);
 
     const debug = projectOrder(order, gameViewFixtures.active, "world", trueNamesIn(roster, "st1"));
     if (debug.strategy !== "line") {
       throw new Error("期望直线投影");
     }
-    expect(debug.entries[2]?.name).toBe("守夜人");
+    expect(debug.entries[2]?.name).toBe("守夜人#9");
   });
 
   it("舞台上的 lanes 只摘当前舞台这一枝", () => {
@@ -128,8 +132,8 @@ describe("projectOrder", () => {
     expect(projection.branches).toHaveLength(1);
     expect(projection.branches[0]?.laneId).toBe("st1");
     expect(projection.branches[0]?.entries.map((entry) => entry.name)).toEqual([
-      "拾骨人伊莱",
-      "收尸人卡尔",
+      "拾骨人伊莱#1",
+      "收尸人卡尔#2",
     ]);
   });
 
@@ -177,6 +181,6 @@ describe("projectOrder", () => {
     if (debug.strategy !== "lanes") {
       throw new Error("期望车道投影");
     }
-    expect(debug.branches[1]?.entries[0]?.name).toBe("守夜人");
+    expect(debug.branches[1]?.entries[0]?.name).toBe("守夜人#9");
   });
 });

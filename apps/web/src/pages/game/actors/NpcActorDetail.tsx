@@ -1,3 +1,4 @@
+import { displayActorName } from "../../../features/games/actorName";
 import ActorBody from "./ActorBody";
 import ActorSheet from "./ActorSheet";
 import { actorLabel, type StageActor } from "./actorLabel";
@@ -45,16 +46,16 @@ export default function NpcActorDetail({
       onClose={onClose}
       side={
         <div className="detail-art" role="img" aria-label="立绘预留">
-          <ActorPortrait name={trueName ?? actor.name} />
+          <ActorPortrait name={label} />
         </div>
       }
     >
       {fullInfo ? (
         <ActorBody
           sheet={actor.sheet}
-          // 别人的效果只画参与外观的那几条：没写可见文本的，外观里也没有。
-          effects={actor.sheet.statusEffects.filter((effect) => effect.participatesInAppearance)}
-          signatureSeq={actor.signatureSeq}
+          // 完整信息与主角同粒度：状态效果全画，不按看不看得见筛。
+          effects={actor.sheet.statusEffects}
+          alive={actor.alive}
           form={actor.form}
           appearance={actor.appearance}
           worn={{ onOpen: onOpenItem }}
@@ -64,13 +65,9 @@ export default function NpcActorDetail({
           {trueName === null ? null : (
             <div>
               <dt>真名</dt>
-              <dd>{trueName}</dd>
+              <dd>{displayActorName(trueName, actor.signatureSeq)}</dd>
             </div>
           )}
-          <div>
-            <dt>目标序号</dt>
-            <dd>{actor.signatureSeq}</dd>
-          </div>
           <div>
             <dt>形态</dt>
             <dd>{actor.form}</dd>
@@ -82,7 +79,7 @@ export default function NpcActorDetail({
           {/* 倒下的人才多一行：活着是默认，不占版面。 */}
           {actor.alive ? null : (
             <div>
-              <dt>状态</dt>
+              <dt>生命状态</dt>
               <dd>没有站起来</dd>
             </div>
           )}

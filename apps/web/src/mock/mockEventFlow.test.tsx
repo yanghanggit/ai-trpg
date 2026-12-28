@@ -50,7 +50,7 @@ describe("mock 的事件弹窗流程", () => {
     expect(document.querySelector(".play-fab--mine")).not.toBeNull();
 
     // 部署：卸下旧斗篷（只改草稿），再一并交出去。
-    fireEvent.click(screen.getByRole("button", { name: /主角 无名旅人/ }));
+    fireEvent.click(screen.getByRole("button", { name: /主角 无名旅人#1/ }));
     fireEvent.click(
       within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
         name: /旧斗篷/,
@@ -72,7 +72,7 @@ describe("mock 的事件弹窗流程", () => {
 
     // 玩家回合的事件：卸下与外观重算各一条，逐个翻。
     const unequip = await openPopup(/^事件：卸下$/);
-    expect(unequip).toHaveTextContent("无名旅人卸下了旧斗篷（护甲）。");
+    expect(unequip).toHaveTextContent("无名旅人#1卸下了旧斗篷（护甲）。");
     expect(unequip.querySelector('[data-portrait-actor="t1"]')).not.toBeNull();
     advancePopup(unequip);
 
@@ -85,7 +85,7 @@ describe("mock 的事件弹窗流程", () => {
     // 推进 NPC：温娜的回合先出一句对话、再出一条环境变化。
     await playOnce(/正在执行.*回合/);
     const dialogue = await openPopup(/^事件：对话$/);
-    expect(dialogue).toHaveTextContent("未命名者对无名旅人说：「火要灭了，谁去添把柴。」");
+    expect(dialogue).toHaveTextContent("未命名者#2对无名旅人#1说：「火要灭了，谁去添把柴。」");
     expect(dialogue).not.toHaveTextContent("温娜");
     advancePopup(dialogue);
 
@@ -97,7 +97,7 @@ describe("mock 的事件弹窗流程", () => {
     // 再推戈特：耳语与等待，各用对应的弹窗。
     await playOnce(/正在执行.*回合/);
     const whisper = await openPopup(/^事件：耳语$/);
-    expect(whisper).toHaveTextContent("未命名者对无名旅人耳语");
+    expect(whisper).toHaveTextContent("未命名者#3对无名旅人#1耳语");
     expect(whisper).not.toHaveTextContent("戈特");
     advancePopup(whisper);
     const wait = await openPopup(/^事件：等待$/);

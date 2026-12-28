@@ -75,7 +75,7 @@ function stateOf(slot: Slot, nextIds: ReadonlySet<string>): Pick<OrderEntry, "st
 }
 
 function nameOf(view: GameView, actorId: string, trueNames: TrueNames | null): string {
-  return nameIn(view.stage.actors, actorId, trueNames?.ofAnyActor ?? null);
+  return nameIn(view.stage.actors, actorId, trueNames?.ofAnyActorLabel ?? null);
 }
 
 function entriesOf(

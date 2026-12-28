@@ -1,5 +1,6 @@
 import { useDroppable } from "@dnd-kit/core";
 import type { ApiFailure } from "../../../api/describeApiError";
+import { selfLabelOf } from "../../../features/games/actorName";
 import type { GameView } from "../../../features/games/useGameView";
 import { ACTOR_PORTRAIT_DROP_ID } from "../stage/dropIntent";
 import ActorBody from "./ActorBody";
@@ -39,6 +40,7 @@ export default function SelfActorDetail({
   onClose: () => void;
 }) {
   const self = view.stage.actors.find((actor) => actor.self);
+  const selfLabel = selfLabelOf(view);
   const { setNodeRef, isOver } = useDroppable({ id: ACTOR_PORTRAIT_DROP_ID });
   // 拖着能穿的牌停在立绘上：描边亮起来，松手就是穿上。
   const hot = isOver && !blocked && activeItem?.wearableSlot !== undefined;
@@ -48,7 +50,7 @@ export default function SelfActorDetail({
   return (
     <ActorSheet
       kind="主角"
-      name={view.viewer.name}
+      name={selfLabel}
       note="角色详情"
       onClose={onClose}
       side={
@@ -59,7 +61,7 @@ export default function SelfActorDetail({
             role="img"
             aria-label="立绘预留"
           >
-            <ActorPortrait name={view.viewer.name} />
+            <ActorPortrait name={selfLabel} />
             {/* 只是标记，不是按钮。 */}
             {pending ? (
               <span className="detail-art__pending" aria-hidden="true">
@@ -82,7 +84,7 @@ export default function SelfActorDetail({
         sheet={view.viewer}
         // 自己的效果全画：没进外观的那些，同样是发生在自己身上的事。
         effects={view.viewer.statusEffects}
-        signatureSeq={self?.signatureSeq ?? null}
+        alive={self?.alive ?? true}
         form={self?.form ?? null}
         appearance={view.viewer.appearance}
         worn={{

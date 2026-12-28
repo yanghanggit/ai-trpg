@@ -68,7 +68,7 @@ it("草稿里有一条：那张卡上挂一张写着他名字的小牌", () => {
     ]),
   );
   const canvas = screen.getByRole("region", { name: "当前舞台" });
-  const pile = within(canvas).getByRole("button", { name: "说话 · 对 2 收尸人卡尔" });
+  const pile = within(canvas).getByRole("button", { name: "说话 · 对 收尸人卡尔#2" });
   expect(within(pile).getByText("别上楼")).toBeInTheDocument();
 });
 
@@ -88,9 +88,9 @@ it("两条就叠成一摞：点开是名单，一张一张", () => {
     ]),
   );
   const canvas = screen.getByRole("region", { name: "当前舞台" });
-  fireEvent.click(within(canvas).getByRole("button", { name: "对话 · 对 2 收尸人卡尔" }));
+  fireEvent.click(within(canvas).getByRole("button", { name: "对话 · 对 收尸人卡尔#2" }));
 
-  const panel = screen.getByRole("dialog", { name: "对 2 收尸人卡尔 说的话" });
+  const panel = screen.getByRole("dialog", { name: "对 收尸人卡尔#2 说的话" });
   const rows = within(panel).getAllByRole("button", { name: /^(说话|耳语) · / });
   expect(rows.map((row) => row.textContent)).toEqual(["说话别上楼", "耳语在后门等我"]);
 });

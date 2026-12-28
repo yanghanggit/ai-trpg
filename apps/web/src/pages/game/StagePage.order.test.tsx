@@ -58,20 +58,20 @@ describe("StagePage：顺位投影", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
     const stageDialog = screen.getByRole("dialog", { name: "本舞台顺位" });
-    expect(within(stageDialog).getByText("拾骨人伊莱")).toBeInTheDocument();
-    expect(within(stageDialog).getByText("收尸人卡尔")).toBeInTheDocument();
+    expect(within(stageDialog).getByText("拾骨人伊莱#1")).toBeInTheDocument();
+    expect(within(stageDialog).getByText("收尸人卡尔#2")).toBeInTheDocument();
     expect(
       within(stageDialog).getByText("别处", { selector: ".order-line__name" }),
     ).toBeInTheDocument();
     // 别处的人不露名字，也不写成 ??
-    expect(within(stageDialog).queryByText("守夜人")).not.toBeInTheDocument();
+    expect(within(stageDialog).queryByText(/守夜人/)).not.toBeInTheDocument();
     expect(within(stageDialog).queryByText("??")).not.toBeInTheDocument();
     fireEvent.click(within(stageDialog).getByRole("button", { name: "关闭" }));
 
     fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
     fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
     const worldDialog = screen.getByRole("dialog", { name: "世界顺位" });
-    expect(within(worldDialog).queryByText("守夜人")).not.toBeInTheDocument();
+    expect(within(worldDialog).queryByText(/守夜人/)).not.toBeInTheDocument();
     expect(within(worldDialog).getByText("??")).toBeInTheDocument();
   });
 
@@ -85,13 +85,13 @@ describe("StagePage：顺位投影", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
     const stageDialog = screen.getByRole("dialog", { name: "本舞台顺位" });
-    expect(within(stageDialog).queryByText("守夜人")).not.toBeInTheDocument();
+    expect(within(stageDialog).queryByText(/守夜人/)).not.toBeInTheDocument();
     fireEvent.click(within(stageDialog).getByRole("button", { name: "关闭" }));
 
     fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
     fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
     const worldDialog = screen.getByRole("dialog", { name: "世界顺位" });
-    expect(within(worldDialog).getByText("守夜人")).toBeInTheDocument();
+    expect(within(worldDialog).getByText("守夜人#9")).toBeInTheDocument();
   });
 
   it("舞台真名开关打开后，世界顺位里没去过的车道写世界里的真名", () => {

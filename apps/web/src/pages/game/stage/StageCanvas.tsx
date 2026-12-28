@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { selfLabelOf } from "../../../features/games/actorName";
 import type { GameView } from "../../../features/games/useGameView";
 import type { StageTrueNameOf, TrueNames } from "../../../features/games/useStageRoster";
 import type { DraftDialogue, DraftMove as PlannedMove } from "../../../features/turns/turnDraft";
@@ -164,6 +165,7 @@ export default function StageCanvas({
   trueStageNameOf: StageTrueNameOf | null;
 }) {
   const { stage, viewer } = view;
+  const viewerName = selfLabelOf(view);
   const layout = useMemo(() => layoutStage(stage), [stage]);
   const canvas = useCanvasPan(pan);
   const surface = useRef<HTMLElement>(null);
@@ -607,7 +609,7 @@ export default function StageCanvas({
               dragging={dragging}
               // 嵌在槽里时给卡面下沉阴影。
               embedded={planned !== null && actor.self && !dragging}
-              viewerName={viewer.name}
+              viewerName={viewerName}
               selfWorn={worn}
               fullInfo={fullInfo}
               dropReady={dropReady}

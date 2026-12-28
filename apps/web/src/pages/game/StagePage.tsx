@@ -4,6 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildEventContext } from "../../features/events/eventContext";
 import { useEventQueue } from "../../features/events/useEventQueue";
+import { selfLabelOf } from "../../features/games/actorName";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
@@ -155,7 +156,13 @@ export default function StagePage({
   /** 主角卡上的三个槽图标：穿着就亮。 */
   const wornSlots = wornSlotsOf(viewer);
   /** 这一按会推谁：`lanes` 下可能好几个，名字按我的视角写在 `describeStep` 里。 */
-  const stepView = describeStep(order?.nextActors, stage.actors, trueNames?.ofAnyActor ?? null);
+  const stepView = describeStep(
+    order?.nextActors,
+    stage.actors,
+    trueNames?.ofAnyActorLabel ?? null,
+  );
+  const selfActor = stage.actors.find((actor) => actor.self);
+  const selfLabel = selfLabelOf(view);
   /** 现在是不是我的回合：换装草稿也只在轮到自己时才动。 */
   const myTurn = order?.nextActors.some((next) => next.actorId === viewer.actorId) ?? false;
   /** 换装草稿有净变化：占唯一的非对话名额，与走/拾取互斥。 */
@@ -267,14 +274,13 @@ export default function StagePage({
    *
    * 轮到我时写这一回合的草稿；否则写这一按会推的人（`lanes` 下可能好几个）。
    */
-  const playParts = myTurn ? [viewer.name, ...plan.parts] : stepView.parts;
+  const playParts = myTurn ? [selfLabel, ...plan.parts] : stepView.parts;
   const playHint = myTurn ? plan.hint : stepView.hint;
   /** 圆键的颜色：我的回合 / 推动下一位 / 顺位没跑起来。 */
   const playTone = myTurn ? "mine" : stepView.idle ? "idle" : "next";
 
   const { unread, markRead } = useUnreadMessages(view.messageCursor);
   // 泡泡只跟「我」：旁人的变化走记录。
-  const selfActor = stage.actors.find((actor) => actor.self);
   const { bubbles, clear } = useAppearanceBubble(selfActor === undefined ? [] : [selfActor], {
     enabled: APPEARANCE_BUBBLE_ENABLED,
   });

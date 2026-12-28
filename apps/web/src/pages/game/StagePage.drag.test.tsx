@@ -23,7 +23,7 @@ describe("StagePage：卡的位置", () => {
   it("拖一下角色卡就换位置；松手那一下不再当成点击", () => {
     renderGame();
 
-    const card = screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ });
+    const card = screen.getByRole("button", { name: /NPC\s*收尸人卡尔#2/ });
     // 初始排布：角色一列，按人数居中摊开。
     expect(spotOf(card)).toEqual(["304px", "98px"]);
 
@@ -90,7 +90,7 @@ describe("StagePage：卡的位置", () => {
   it("「复位」把卡放回初始排布：没挪过也按得动", () => {
     renderGame();
 
-    const card = screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ });
+    const card = screen.getByRole("button", { name: /NPC\s*收尸人卡尔#2/ });
     drag(card, 60, 0);
     expect(spotOf(card)).toEqual(["364px", "98px"]);
 
@@ -152,12 +152,12 @@ describe("StagePage：卡的位置", () => {
   it("切去看世界地图再回来，摆好的位置还在", () => {
     renderGame();
 
-    drag(screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ }), 40, 0);
+    drag(screen.getByRole("button", { name: /NPC\s*收尸人卡尔#2/ }), 40, 0);
     openMap();
     fireEvent.click(screen.getByRole("button", { name: "回到舞台" }));
 
     // 位置活在页面这一层，不跟着画布卸载——不然看一眼地图回来就白摆了。
-    expect(spotOf(screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ }))).toEqual([
+    expect(spotOf(screen.getByRole("button", { name: /NPC\s*收尸人卡尔#2/ }))).toEqual([
       "344px",
       "98px",
     ]);
@@ -196,7 +196,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
-    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱#1/ });
     const from = { x: Number.parseFloat(self.style.left), y: Number.parseFloat(self.style.top) };
     // 槽口内、但不在槽心：还够得着吸附范围，卡面应该停在指针处。
     const target = { x: slot.x + 10, y: slot.y - 10 };
@@ -237,7 +237,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
-    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱#1/ });
     dragTo(self, slot);
 
     // 计划写的是这一趟**去哪儿**：门只是路径，目的地有名字就写名字。
@@ -261,7 +261,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     if (sealed === undefined) {
       throw new Error("fixture 里没有石缝");
     }
-    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱#1/ });
     dragTo(self, sealed);
 
     expect(plan).not.toHaveBeenCalled();
@@ -285,7 +285,7 @@ describe("StagePage：拖自己的卡到门上", () => {
       planMove: plan,
     });
 
-    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱#1/ });
     dragTo(self, { x: 0, y: 0 });
 
     expect(plan).toHaveBeenCalledWith(null);
@@ -310,7 +310,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
-    dragTo(screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ }), slot);
+    dragTo(screen.getByRole("button", { name: /NPC\s*收尸人卡尔#2/ }), slot);
 
     expect(plan).not.toHaveBeenCalled();
   });
@@ -323,7 +323,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
-    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱#1/ });
     dragTo(self, slot);
 
     expect(plan).not.toHaveBeenCalled();
@@ -349,7 +349,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
-    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱#1/ });
     dragTo(self, slot);
 
     expect(plan).not.toHaveBeenCalled();
@@ -378,7 +378,7 @@ describe("StagePage：拖自己的卡到门上", () => {
 
     // 目的地只有展示占位；从哪扇门出去在悬停说明里。
     expect(
-      screen.getByRole("button", { name: "拾骨人伊莱 · 去 未探明地点" }).getAttribute("title"),
+      screen.getByRole("button", { name: "拾骨人伊莱#1 · 去 未探明地点" }).getAttribute("title"),
     ).toContain("从石缝出去");
   });
 
@@ -405,14 +405,14 @@ describe("StagePage：拖自己的卡到门上", () => {
     expect(slot).toHaveTextContent("从塔门");
     expect(slot.getAttribute("aria-label")).toContain("待出发");
 
-    const self = within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    const self = within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱#1/ });
     // 嵌在槽里，不歪。
     expect(self).toHaveClass("actor-card--embedded");
     expect(self.style.getPropertyValue("--stack-tilt")).toBe("0deg");
     // 旁人的卡不歪。
     expect(
       within(canvas)
-        .getByRole("button", { name: /NPC\s*2 收尸人卡尔/ })
+        .getByRole("button", { name: /NPC\s*收尸人卡尔#2/ })
         .style.getPropertyValue("--stack-tilt"),
     ).toBe("0deg");
   });
@@ -435,7 +435,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     });
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    const self = within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    const self = within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱#1/ });
     const slot = layout.anchors.get("tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
@@ -475,7 +475,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     expect(
       within(canvas).getByRole("button", { name: /联通点\s*塔门.*待出发/ }),
     ).toBeInTheDocument();
-    const key = screen.getByRole("button", { name: "拾骨人伊莱 · 去 守夜塔" });
+    const key = screen.getByRole("button", { name: "拾骨人伊莱#1 · 去 守夜塔" });
     expect(key.getAttribute("title")).toContain("从塔门出去");
   });
 });

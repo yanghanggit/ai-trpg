@@ -37,14 +37,14 @@ describe("事件呈现的上下文与策略", () => {
     });
 
     const player = presentEvent(say, innContext, "viewer");
-    expect(player.content).toBe("未命名者对无名旅人说：「门关上。」");
+    expect(player.content).toBe("未命名者#2对无名旅人#1说：「门关上。」");
     expect(player.portraitActorId).toBe("w1");
-    expect(player.portraitLabel).toBe("未命名者");
+    expect(player.portraitLabel).toBe("未命名者#2");
     expect(player.category).toBe("dialogue");
 
     const full = presentEvent(say, innContext, "full");
-    expect(full.content).toBe("温娜对无名旅人说：「门关上。」");
-    expect(full.portraitLabel).toBe("温娜");
+    expect(full.content).toBe("温娜#2对无名旅人#1说：「门关上。」");
+    expect(full.portraitLabel).toBe("温娜#2");
   });
 
   it("已经起了称呼时换成自己的叫法", () => {
@@ -57,7 +57,7 @@ describe("事件呈现的上下文与策略", () => {
       targetActorId: "t1",
       content: "温娜对无名旅人说：「门关上。」",
     });
-    expect(presentEvent(say, named, "viewer").content).toBe("掌柜的对无名旅人说：「门关上。」");
+    expect(presentEvent(say, named, "viewer").content).toBe("掌柜的#2对无名旅人#1说：「门关上。」");
   });
 
   it("私有动作只给当事人，别的舞台的事不弹，离开本舞台的位移除外", () => {
@@ -156,14 +156,14 @@ describe("事件呈现的上下文与策略", () => {
     });
 
     const names = presentEvent(move, innContext, "viewer", { revealNames: true });
-    expect(names.content).toBe("戈特从炉厅走进了别处。");
-    expect(names.portraitLabel).toBe("戈特");
+    expect(names.content).toBe("戈特#3从炉厅走进了别处。");
+    expect(names.portraitLabel).toBe("戈特#3");
     expect(names.stageLabel).toBe("别处");
     expect(names.toStageLabel).toBe("别处");
 
     const stages = presentEvent(move, innContext, "viewer", { revealStageNames: true });
-    expect(stages.content).toBe("未命名者从炉厅走进了灶房。");
-    expect(stages.portraitLabel).toBe("未命名者");
+    expect(stages.content).toBe("未命名者#3从炉厅走进了灶房。");
+    expect(stages.portraitLabel).toBe("未命名者#3");
     expect(stages.stageLabel).toBe("灶房");
     expect(stages.toStageLabel).toBe("灶房");
 
@@ -171,7 +171,7 @@ describe("事件呈现的上下文与策略", () => {
       revealNames: true,
       revealStageNames: true,
     });
-    expect(both.content).toBe("戈特从炉厅走进了灶房。");
+    expect(both.content).toBe("戈特#3从炉厅走进了灶房。");
   });
 
   it("未知 kind 归到兜底呈现，类别名退回原词", () => {
@@ -189,6 +189,6 @@ describe("事件呈现的上下文与策略", () => {
     const presented = presentEvent(unknown, innContext, "viewer");
     expect(presented.category).toBe("generic");
     expect(presented.content).toBe("一件没登记过的事。");
-    expect(presented.portraitLabel).toBe("未命名者");
+    expect(presented.portraitLabel).toBe("未命名者#2");
   });
 });

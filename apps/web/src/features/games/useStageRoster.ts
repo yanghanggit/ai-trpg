@@ -2,6 +2,7 @@ import { unwrap } from "@ai-trpg/api-client/errors";
 import type { components } from "@ai-trpg/api-client/schema";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { displayActorName } from "./actorName";
 
 /** 一个舞台的在场名单（`GameStageMap.stages`）：id、真名、签名序号与隐匿，是世界状态。 */
 export type StageRoster = components["schemas"]["GameStageMap"]["stages"][number];
@@ -15,6 +16,8 @@ export type TrueNames = {
   ofActor: (actorId: string) => string | null;
   /** 全名单的 actorId。 */
   ofAnyActor: (actorId: string) => string | null;
+  /** 全名单的 actorId，写成带序号的展示名（`温娜#2`）。 */
+  ofAnyActorLabel: (actorId: string) => string | null;
   /** 全名单的签名序号。 */
   ofSignatureSeq: (signatureSeq: number) => string | null;
   /** 全名单的舞台名。 */
@@ -45,7 +48,7 @@ export function trueNamesIn(
   }
   const actors = new Map(row.actors.map((actor) => [actor.id, actor.name]));
   const anywhere = new Map(
-    (roster ?? []).flatMap((entry) => entry.actors.map((actor) => [actor.id, actor.name] as const)),
+    (roster ?? []).flatMap((entry) => entry.actors.map((actor) => [actor.id, actor] as const)),
   );
   const seqs = new Map(
     (roster ?? []).flatMap((entry) =>
@@ -55,7 +58,11 @@ export function trueNamesIn(
   const stages = new Map((roster ?? []).map((entry) => [entry.id, entry.name]));
   return {
     ofActor: (actorId) => actors.get(actorId) ?? null,
-    ofAnyActor: (actorId) => anywhere.get(actorId) ?? null,
+    ofAnyActor: (actorId) => anywhere.get(actorId)?.name ?? null,
+    ofAnyActorLabel: (actorId) => {
+      const actor = anywhere.get(actorId);
+      return actor === undefined ? null : displayActorName(actor.name, actor.signatureSeq);
+    },
     ofSignatureSeq: (signatureSeq) => seqs.get(String(signatureSeq)) ?? null,
     ofStage: (stageId) => stages.get(stageId) ?? null,
   };

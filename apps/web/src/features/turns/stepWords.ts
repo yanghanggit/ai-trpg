@@ -2,9 +2,11 @@
  * 非我回合时键上写谁：这一按会推的人。
  *
  * `lanes` 下一车道一个舞台，所以可能同时推好几个人，全列出来。名字默认读投影：
- * 我起过称呼就写称呼，没起过退回「未命名者」；名单里没有的（在别的舞台，或隐匿）写 `??`。
- * `trueNameOf` 由调试开关给：有真名就写真名，连 `??` 也一并换掉。
+ * 我起过称呼就写称呼，没起过退回「未命名者」，后面都跟 `#序号`；名单里没有的（在别的舞台，或隐匿）写 `??`。
+ * `trueLabelOf` 由调试开关给：给的是带序号的展示名，连 `??` 也一并换掉。
  */
+
+import { displayActorName } from "../games/actorName";
 
 /** 键上最多列几个人：车道数就是舞台数，全列会把圆键撑成一段名单。 */
 const MAX_NAMES = 3;
@@ -27,13 +29,18 @@ function merge(names: readonly string[]): string[] {
   return [...counts].map(([name, count]) => (count === 1 ? name : `${name} ×${count}`));
 }
 
-/** 一个人在我眼里叫什么：真名优先，其次投影里的称呼，都没有就是 `??`。 */
+/** 一个人在我眼里叫什么：真名优先，其次投影里的称呼，都带 `#序号`；都没有就是 `??`。 */
 export function nameIn(
-  roster: readonly { actorId: string; name: string }[],
+  roster: readonly { actorId: string; name: string; signatureSeq: number }[],
   actorId: string,
-  trueNameOf: ((actorId: string) => string | null) | null = null,
+  trueLabelOf: ((actorId: string) => string | null) | null = null,
 ): string {
-  return trueNameOf?.(actorId) ?? roster.find((actor) => actor.actorId === actorId)?.name ?? "??";
+  const trueLabel = trueLabelOf?.(actorId);
+  if (trueLabel !== null && trueLabel !== undefined) {
+    return trueLabel;
+  }
+  const actor = roster.find((entry) => entry.actorId === actorId);
+  return actor === undefined ? "??" : displayActorName(actor.name, actor.signatureSeq);
 }
 
 /**
@@ -45,13 +52,13 @@ export function nameIn(
  */
 export function describeStep(
   nextActors: readonly { actorId: string }[] | null | undefined,
-  roster: readonly { actorId: string; name: string }[],
-  trueNameOf: ((actorId: string) => string | null) | null = null,
+  roster: readonly { actorId: string; name: string; signatureSeq: number }[],
+  trueLabelOf: ((actorId: string) => string | null) | null = null,
 ): StepView {
   if (nextActors === null || nextActors === undefined) {
     return { parts: ["顺位没跑起来"], hint: "名单里没有人能动", idle: true };
   }
-  const names = nextActors.map((next) => nameIn(roster, next.actorId, trueNameOf));
+  const names = nextActors.map((next) => nameIn(roster, next.actorId, trueLabelOf));
   if (names.length === 0) {
     return { parts: ["没人能行动"], hint: "名单里没有人能动", idle: true };
   }

@@ -33,8 +33,8 @@ describe("StagePage", () => {
 
     // 在场的人都画在画布上，卡面同一套读法：自己多一个「穿戴 n」。
     expect(canvas.querySelectorAll(".actor-card")).toHaveLength(2);
-    expect(within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱/ })).toBeInTheDocument();
-    expect(within(canvas).getByRole("button", { name: /NPC\s*2 收尸人卡尔/ })).toBeInTheDocument();
+    expect(within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱#1/ })).toBeInTheDocument();
+    expect(within(canvas).getByRole("button", { name: /NPC\s*收尸人卡尔#2/ })).toBeInTheDocument();
     // 已知地图不在这张画布上：这张画的是这一间屋子，路在菜单里的「世界」。
     expect(canvas.querySelectorAll(".map-marker, .map-edge")).toHaveLength(0);
 
@@ -106,13 +106,13 @@ describe("StagePage", () => {
   it("卡面只写类别与名字；读数在角色详情里", () => {
     renderGame();
 
-    // 手牌不摆引用与读数：卡面只留类别、名字（主角再多一个穿戴胶囊）。
-    expect(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ })).not.toHaveTextContent("#1");
+    // 卡面只留类别、名字与序号（主角再多一个穿戴胶囊）。
+    expect(screen.getByRole("button", { name: /主角\s*拾骨人伊莱#1/ })).toHaveTextContent("#1");
     expect(handCard(/旧骨哨/)).not.toHaveTextContent("#");
     expect(screen.getByRole("button", { name: /锈铁扣/ })).not.toHaveTextContent(/格挡|伤害/);
     // 已装备的拾骨钩不在手牌；点主角卡，角色详情把它摆成一排小卡，读数就在卡面上。
     expect(screen.queryByRole("button", { name: /拾骨钩/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱#1/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     const weapon = detail.querySelector('[data-worn-slot="weapon"]');
     expect(weapon).toHaveTextContent("武器");
@@ -131,7 +131,7 @@ describe("StagePage", () => {
   it("旁人的卡点开是角色面板：卡面同一套，内容只到投影为止", () => {
     renderGame();
 
-    const card = screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ });
+    const card = screen.getByRole("button", { name: /NPC\s*收尸人卡尔#2/ });
     // 卡面只写类别与名字——和主角卡同一种写法，只是没有「穿戴 n」。
     expect(card).toHaveClass("actor-card");
     expect(card).toHaveTextContent("NPC");
@@ -143,8 +143,12 @@ describe("StagePage", () => {
     fireEvent.click(card);
     const sheet = screen.getByRole("dialog", { name: "角色" });
     expect(sheet).toHaveTextContent("收尸人卡尔");
-    // 引用、形态与外观都是投影给的；槽位、属性、换装都是主角自己的读数，这里没有。
-    expect(sheet).toHaveTextContent("2");
+    // 形态与外观都是投影给的；槽位、属性、换装都是主角自己的读数，这里没有。
+    expect(sheet).not.toHaveTextContent("目标序号");
+    // 完整信息关着：面板里一条状态效果也不提。
+    expect(within(sheet).queryByText("状态效果")).not.toBeInTheDocument();
+    expect(within(sheet).queryByText("石灰粉")).not.toBeInTheDocument();
+    expect(within(sheet).queryByText("暗伤")).not.toBeInTheDocument();
     expect(within(sheet).getByText("形态").closest("div")).toHaveTextContent(
       "人类:瘦小，左眼被一块黑蜡封住",
     );
@@ -164,14 +168,14 @@ describe("StagePage", () => {
     const add = vi.fn();
     renderGame("active", { addIdentity: add, order: orderOnMeInView() });
 
-    fireEvent.click(screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ }));
+    fireEvent.click(screen.getByRole("button", { name: /NPC\s*收尸人卡尔#2/ }));
     fireEvent.click(
       within(screen.getByRole("dialog", { name: "角色" })).getByRole("button", { name: /^改名：/ }),
     );
 
     const dialog = screen.getByRole("dialog", { name: "改名" });
-    // 记的是目标序号，不是卡面上的称呼。
-    expect(dialog).toHaveTextContent("2");
+    // 序号不再单占一行，提交仍按签名序号认人。
+    expect(within(dialog).queryByText("目标序号")).not.toBeInTheDocument();
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "卡尔" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "记下" }));
 
@@ -196,7 +200,7 @@ describe("StagePage", () => {
       play: { pending: false, onStep: vi.fn() },
     });
 
-    expect(screen.getByRole("button", { name: "收尸人卡尔 行动" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "收尸人卡尔#2 行动" })).toBeInTheDocument();
     // 主语是别人，我的计划不挂在这颗键上（清单里才说得清是谁的）。
     expect(screen.queryByText(/已攒下/)).not.toBeInTheDocument();
   });
@@ -212,7 +216,7 @@ describe("StagePage", () => {
     });
 
     // 本舞台这位我叫得出名字；另外两处的人不在眼前，重名合并成 ?? ×2。
-    const key = screen.getByRole("button", { name: "收尸人卡尔 · ?? ×2 · 行动" });
+    const key = screen.getByRole("button", { name: "收尸人卡尔#2 · ?? ×2 · 行动" });
     expect(key.getAttribute("title")).toBe("按下去走他们这几步");
   });
 
@@ -226,7 +230,7 @@ describe("StagePage", () => {
       play: { pending: false, onStep: vi.fn() },
     });
 
-    expect(screen.getByRole("button", { name: "拾骨人伊莱 · 等待" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "拾骨人伊莱#1 · 等待" })).toBeInTheDocument();
     // 别的车道不挤进这颗键。
     expect(screen.queryByText("??")).not.toBeInTheDocument();
   });
@@ -234,7 +238,7 @@ describe("StagePage", () => {
   it("完整信息打开：别人的卡面也画三个槽，两张卡底下那一条对得上", () => {
     renderGame("active", { npcFullInfo: true });
 
-    const npc = screen.getByRole("button", { name: /NPC\s*2 收尸人卡尔/ });
+    const npc = screen.getByRole("button", { name: /NPC\s*收尸人卡尔#2/ });
     // 槽位与主角同一套：三个槽，穿着的亮着。
     expect(npc.querySelectorAll(".card__wear-mark")).toHaveLength(3);
     expect(npc.querySelectorAll(".card__wear-mark--on")).toHaveLength(1);
@@ -242,7 +246,7 @@ describe("StagePage", () => {
     expect(npc.getAttribute("aria-label")).toContain("2 个状态效果");
 
     // 自己没有状态效果：右边那一格不画，左边的槽照旧。
-    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱#1/ });
     expect(self.querySelector(".card__status")).toBeNull();
     expect(self.querySelectorAll(".card__wear-mark")).toHaveLength(3);
   });
@@ -251,7 +255,7 @@ describe("StagePage", () => {
     renderGame();
 
     // 三个槽各一枚图标：穿着的那枚亮着，空着的压暗；名字里也说得出穿了什么。
-    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ });
+    const self = screen.getByRole("button", { name: /主角\s*拾骨人伊莱#1/ });
     expect(self).toHaveClass("card--self");
     expect(self).toHaveTextContent("主角");
     expect(self.getAttribute("aria-label")).toContain("穿戴 武器");

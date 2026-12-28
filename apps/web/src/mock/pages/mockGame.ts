@@ -1,4 +1,5 @@
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
+import { selfLabelOf } from "../../features/games/actorName";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
@@ -247,7 +248,7 @@ export function commitWear(
   appearances: MockAppearances,
 ): MockGameData {
   const { view } = data;
-  const name = view.viewer.name;
+  const name = selfLabelOf(view);
   const slots = ["weapon", "armor", "accessory"] as const;
   const beforeOf = (slot: (typeof slots)[number]) =>
     view.viewer.items.find((item) => item.wornSlot?.key === slot);
@@ -326,7 +327,7 @@ export function pickupItem(data: MockGameData, pickup: DraftPickup): MockGameDat
     return data;
   }
   const withEvents = appendEvents(data, [
-    { kind: "pickup", content: `${view.viewer.name}从${anchor.name}上拾取了${item.name}。` },
+    { kind: "pickup", content: `${selfLabelOf(view)}从${anchor.name}上拾取了${item.name}。` },
   ]);
   return {
     ...withEvents,
@@ -358,7 +359,7 @@ export function mockActions(data: MockGameData, actions: MockActionLists): Viewe
 /**
  * 把某个签名序号记成 `name`：写一条称呼，再按观察者视角重算展示名与是否未命名。
  *
- * 与引擎同一套规则：称呼在本舞台唯一才是可用的展示名，撞了就退回未命名者。
+ * 称呼唯一时是可用的展示名；撞名时仍保留称呼但标记 unnamed，展示层再用序号区分。
  */
 export function recognize(
   data: MockGameData,

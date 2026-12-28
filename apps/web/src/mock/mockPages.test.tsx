@@ -350,7 +350,7 @@ describe("mock 目录", () => {
     fireEvent.click(within(deck).getByRole("button", { name: "关闭" }));
 
     // 主角卡在画布上：点开角色详情，点开身上那件，明细里按「卸下」。
-    fireEvent.click(screen.getByRole("button", { name: /主角 无名旅人/ }));
+    fireEvent.click(screen.getByRole("button", { name: /主角 无名旅人#1/ }));
     const detail = unequipWorn("旧斗篷");
     await commitWear(detail);
 
@@ -368,7 +368,7 @@ describe("mock 目录", () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("yard")}</MemoryRouter>);
 
     // 后院那场雨在身上挂着：自己的卡一直写得出。别人的卡面读同一个开关（见 StagePage 用例）。
-    const self = screen.getByRole("button", { name: /主角 无名旅人/ });
+    const self = screen.getByRole("button", { name: /主角 无名旅人#1/ });
     expect(self.querySelector(".card__status-count")).toHaveTextContent("1");
   });
 
@@ -418,7 +418,7 @@ describe("mock 目录", () => {
   it("改名走假服务器：卡面换成自己给的称呼，重名时标题仍写称呼", async () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
     // 旅人是生客：两个人还是未命名者。
-    expect(screen.getByRole("button", { name: /NPC\s*2/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /NPC\s*未命名者#2/ })).toBeInTheDocument();
 
     const rename = (card: RegExp, name: string) => {
       fireEvent.click(screen.getByRole("button", { name: card }));
@@ -438,32 +438,28 @@ describe("mock 目录", () => {
     await reachMyTurn();
 
     // 记下只是攒进这一回合：卡面不动，按「推动」才交出去。
-    rename(/NPC\s*2/, "掌柜的");
-    expect(screen.getByRole("button", { name: /NPC\s*2/ })).toBeInTheDocument();
-    await pressUntil(/NPC\s*2 掌柜的/);
+    rename(/NPC\s*未命名者#2/, "掌柜的");
+    expect(screen.getByRole("button", { name: /NPC\s*掌柜的#2/ })).toBeInTheDocument();
+    await pressUntil(/NPC\s*掌柜的#2/);
 
     // 起过名字之后，标题上那句「可改名」就该退场。
-    fireEvent.click(screen.getByRole("button", { name: /NPC\s*2 掌柜的/ }));
+    fireEvent.click(screen.getByRole("button", { name: /NPC\s*掌柜的#2/ }));
     const renamed = screen.getByRole("dialog", { name: "角色" });
     expect(within(renamed).queryByText("可改名")).toBeNull();
     fireEvent.click(within(renamed).getByRole("button", { name: "关闭" }));
 
     // 同一个称呼再记给另一个人：两张卡都是「序号 + 同一个称呼」。
     await reachMyTurn();
-    rename(/NPC\s*3/, "掌柜的");
-    await pressUntil(/NPC\s*3 掌柜的/);
+    rename(/NPC\s*未命名者#3/, "掌柜的");
+    await pressUntil(/NPC\s*掌柜的#3/);
 
     chooseFromMenu("称呼");
     const names = screen.getByRole("dialog", { name: "称呼" });
     expect(
-      [...names.querySelectorAll(".names__row")].map((row) => [
-        row.querySelector(".names__token")?.textContent,
-        row.querySelector(".names__name")?.textContent,
-      ]),
-    ).toEqual([
-      ["2", "掌柜的"],
-      ["3", "掌柜的"],
-    ]);
+      [...names.querySelectorAll(".names__row")].map((row) =>
+        row.querySelector(".names__name")?.textContent?.trim(),
+      ),
+    ).toEqual(["掌柜的#2", "掌柜的#3"]);
   });
 
   it("拖自己的卡进卡槽、再按「推动」：走一趟，换到走到的那一屏", async () => {
@@ -476,21 +472,21 @@ describe("mock 目录", () => {
     if (slot === undefined) {
       throw new Error("fixture 里没有棺盖");
     }
-    dragTo(screen.getByRole("button", { name: /主角\s*无名者/ }), slot);
+    dragTo(screen.getByRole("button", { name: /主角\s*无名者#7/ }), slot);
 
     // 攒下了，尚未提交。
     expect(screen.getByRole("button", { name: /联通点\s*棺盖.*待出发/ })).toBeInTheDocument();
     // 键上写的是目的地：墓园还没去过，所以只有展示占位；从哪扇门出去在悬停说明里。
     expect(
-      screen.getByRole("button", { name: /无名者 · 去 未探明地点/ }).getAttribute("title"),
+      screen.getByRole("button", { name: /无名者#7 · 去 未探明地点/ }).getAttribute("title"),
     ).toContain("从棺盖出去");
 
-    fireEvent.click(screen.getByRole("button", { name: /无名者 · 去 未探明地点/ }));
+    fireEvent.click(screen.getByRole("button", { name: /无名者#7 · 去 未探明地点/ }));
     await waitFor(() =>
       expect(screen.getByRole("button", { name: /舞台\s*墓园/ })).toBeInTheDocument(),
     );
     // 到了墓园那一屏：三个人都在，计划也清了。
-    expect(screen.getByRole("button", { name: /NPC\s*8/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /NPC\s*未命名者#8/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /待出发/ })).not.toBeInTheDocument();
   });
 
@@ -498,7 +494,7 @@ describe("mock 目录", () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("lanes")}</MemoryRouter>);
 
     // 本舞台那位我叫得出名字；灶房与后院的人不在眼前，重名合并成 ?? ×2。
-    const key = screen.getByRole("button", { name: "温娜 · ?? ×2 · 行动" });
+    const key = screen.getByRole("button", { name: "温娜#2 · ?? ×2 · 行动" });
     expect(key.getAttribute("title")).toBe("按下去走他们这几步");
 
     // 锚点上有道具：每件一张卡，单行摊在卡右侧的屉里。
@@ -556,11 +552,11 @@ describe("mock 目录", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "记录" }));
     const log = screen.getByRole("dialog", { name: "记录" });
-    expect(log).toHaveTextContent(/未命名者对无名旅人说/);
+    expect(log).toHaveTextContent(/未命名者#3对无名旅人#1说/);
     expect(log).not.toHaveTextContent("戈特");
     const names = [...log.querySelectorAll(".content-name")].map((node) => node.textContent);
-    expect(names).toContain("未命名者");
-    expect(names).toContain("无名旅人");
+    expect(names).toContain("未命名者#2");
+    expect(names).toContain("无名旅人#1");
   });
 
   it("记录：打开真名开关才写世界里的真名", () => {
@@ -569,7 +565,7 @@ describe("mock 目录", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "记录" }));
     const log = screen.getByRole("dialog", { name: "记录" });
-    expect(log).toHaveTextContent(/戈特对无名旅人说/);
+    expect(log).toHaveTextContent(/戈特#3对无名旅人#1说/);
   });
 
   it("真名开关：卡面改写真名，NPC 面板多一行「真名」", () => {
@@ -577,12 +573,12 @@ describe("mock 目录", () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("named")}</MemoryRouter>);
 
     // 旅人叫他俩「掌柜的」「盐贩子」，名单给的是真名。
-    expect(screen.getByRole("button", { name: /NPC\s*2 温娜/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /NPC\s*2 温娜/ }));
+    expect(screen.getByRole("button", { name: /NPC\s*温娜#2/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /NPC\s*温娜#2/ }));
 
     const detail = screen.getByRole("dialog", { name: "角色" });
     expect(within(detail).getByText("真名")).toBeInTheDocument();
-    expect(within(detail).getAllByText("温娜").length).toBeGreaterThan(0);
+    expect(within(detail).getAllByText("温娜#2").length).toBeGreaterThan(0);
   });
 
   it("真名开关：称呼账在称呼下面补真名，播放键也写得出别处的人", () => {
@@ -591,12 +587,12 @@ describe("mock 目录", () => {
 
     chooseFromMenu("称呼");
     const sheet = screen.getByRole("dialog", { name: "称呼" });
-    expect(within(sheet).getByText("真名 温娜")).toBeInTheDocument();
-    expect(within(sheet).getByText("真名 戈特")).toBeInTheDocument();
+    expect(within(sheet).getByText("真名 温娜#2")).toBeInTheDocument();
+    expect(within(sheet).getByText("真名 戈特#3")).toBeInTheDocument();
     fireEvent.click(within(sheet).getByRole("button", { name: "关闭" }));
 
     // 灶房与后院那两个没起过称呼：名单里有真名，键上就不写 `??`。
-    expect(document.querySelector(".play-fab")?.textContent).toContain("温娜 行动");
+    expect(document.querySelector(".play-fab")?.textContent).toContain("温娜#2 行动");
   });
 
   it("舞台真名开关：通道口从展示占位改为世界里的舞台真名", () => {

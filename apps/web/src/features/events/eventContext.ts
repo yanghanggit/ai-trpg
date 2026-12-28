@@ -1,3 +1,4 @@
+import { displayActorName } from "../games/actorName";
 import type { GameMessage } from "../games/useGameMessages";
 import type { GameView } from "../games/useGameView";
 import type { StageRoster } from "../games/useStageRoster";
@@ -13,6 +14,8 @@ export type EventRevealOptions = {
 
 export type EventActorInfo = {
   id: string;
+  /** 签名序号；读不到时为 null。 */
+  signatureSeq: number | null;
   /** 名单里的真名；读不到名单时为空。 */
   trueName: string | null;
   /** 观看者视角的称呼；没认出来就是未命名者。 */
@@ -31,6 +34,7 @@ export type EventContext = {
   stageName: string;
   stageActorIds: ReadonlySet<string>;
   actors: ReadonlyMap<string, EventActorInfo>;
+  viewerSignatureSeq: number | null;
   stageNames: ReadonlyMap<string, string>;
   visitedStageNames: ReadonlyMap<string, string>;
 };
@@ -46,6 +50,7 @@ export function buildEventContext(view: GameView, roster?: readonly StageRoster[
     for (const actor of stage.actors) {
       actors.set(actor.id, {
         id: actor.id,
+        signatureSeq: actor.signatureSeq,
         trueName: actor.name,
         label: knownNames.get(actor.signatureSeq) ?? "未命名者",
         concealed: actor.concealed,
@@ -65,6 +70,7 @@ export function buildEventContext(view: GameView, roster?: readonly StageRoster[
     const known = actors.get(actor.actorId);
     actors.set(actor.actorId, {
       id: actor.actorId,
+      signatureSeq: actor.signatureSeq,
       trueName: known?.trueName ?? (actor.self ? view.viewer.name : null),
       label: actor.name,
       concealed: known?.concealed ?? (actor.self ? view.viewer.concealed : false),
@@ -74,8 +80,11 @@ export function buildEventContext(view: GameView, roster?: readonly StageRoster[
   }
 
   const viewer = actors.get(view.viewer.actorId);
+  const viewerSignatureSeq =
+    viewer?.signatureSeq ?? view.stage.actors.find((actor) => actor.self)?.signatureSeq ?? null;
   actors.set(view.viewer.actorId, {
     id: view.viewer.actorId,
+    signatureSeq: viewerSignatureSeq,
     trueName: viewer?.trueName ?? view.viewer.name,
     label: view.viewer.name,
     concealed: viewer?.concealed ?? view.viewer.concealed,
@@ -87,6 +96,7 @@ export function buildEventContext(view: GameView, roster?: readonly StageRoster[
     gameSlug: view.game.slug,
     viewerActorId: view.viewer.actorId,
     viewerName: view.viewer.name,
+    viewerSignatureSeq,
     stageId: view.stage.id,
     stageName: view.stage.name,
     stageActorIds: new Set(view.stage.actors.map((actor) => actor.actorId)),
@@ -106,16 +116,16 @@ export function actorLabelOf(
     return null;
   }
   if (actorId === context.viewerActorId) {
-    return context.viewerName;
+    return context.viewerSignatureSeq === null
+      ? context.viewerName
+      : displayActorName(context.viewerName, context.viewerSignatureSeq);
   }
   const actor = context.actors.get(actorId);
   if (actor === undefined) {
     return mode === "full" ? actorId : "??";
   }
-  if (mode === "full" || revealNames) {
-    return actor.trueName ?? actor.label;
-  }
-  return actor.label;
+  const name = mode === "full" || revealNames ? (actor.trueName ?? actor.label) : actor.label;
+  return actor.signatureSeq === null ? name : displayActorName(name, actor.signatureSeq);
 }
 
 export function stageLabelOf(
@@ -143,27 +153,22 @@ export function stageLabelOf(
   return context.visitedStageNames.get(stageId) ?? "别处";
 }
 
-/** 观看者视角把正文里的真名换成观看者称呼；`full` 原样返回。 */
+/** 把正文里的真名换成当前展示名（含 `#序号`）；`full` 用真名，其余按称呼与真名开关。 */
 export function eventContentOf(
   message: GameMessage,
   context: EventContext,
   mode: EventDisplayMode,
   reveal: EventRevealOptions = {},
 ): string {
-  if (mode === "full") {
-    return message.content;
-  }
   const replacements: { from: string; to: string }[] = [];
-  if (reveal.revealNames !== true) {
-    for (const actor of context.actors.values()) {
-      const trueName = actor.trueName;
-      if (trueName === null || trueName.length === 0) {
-        continue;
-      }
-      const label = actorLabelOf(context, actor.id, mode) ?? actor.label;
-      if (label !== trueName) {
-        replacements.push({ from: trueName, to: label });
-      }
+  for (const actor of context.actors.values()) {
+    const trueName = actor.trueName;
+    if (trueName === null || trueName.length === 0) {
+      continue;
+    }
+    const label = actorLabelOf(context, actor.id, mode, reveal.revealNames === true) ?? actor.label;
+    if (label !== trueName) {
+      replacements.push({ from: trueName, to: label });
     }
   }
   if (reveal.revealStageNames !== true) {
@@ -182,8 +187,13 @@ export function eventContentOf(
     return message.content;
   }
   replacements.sort((left, right) => right.from.length - left.from.length);
+  // 已经带 `#序号` 的展示名不重复追加。
   return replacements.reduce(
-    (text, entry) => text.split(entry.from).join(entry.to),
+    (text, entry) => text.replace(new RegExp(`${escapeRegExp(entry.from)}(?!#\\d)`, "g"), entry.to),
     message.content,
   );
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

@@ -3,10 +3,10 @@ import type { GameView } from "../../../features/games/useGameView";
 import { SlotIcon } from "../deck/CardFoot";
 import WornCard, { WornCardReadonly } from "../deck/WornCard";
 import { actorEquipSlotDropId, type EquipSlotDropData } from "../stage/dropIntent";
+import StatusEffects, { type ViewerStatusEffect } from "./StatusEffects";
 
 type Item = GameView["viewer"]["items"][number];
 type Sheet = GameView["stage"]["actors"][number]["sheet"];
-type Effect = Sheet["statusEffects"][number];
 
 /** 已装备件那一栏的动作：点开明细；自己那一栏还能拖回手牌、拖手牌进来换装。 */
 export type WornActions = {
@@ -27,16 +27,16 @@ export type WornActions = {
 export default function ActorBody({
   sheet,
   effects,
-  signatureSeq,
+  alive,
   form,
   appearance,
   worn,
 }: {
   sheet: Sheet;
-  /** 要画出来的状态效果；别人的那一栏只传参与外观的那几条。 */
-  effects: Effect[];
-  /** 目标序号；找不到主体时写「—」。 */
-  signatureSeq: number | null;
+  /** 要画出来的状态效果；完整信息下与主角一样传完整列表。 */
+  effects: readonly ViewerStatusEffect[];
+  /** 活着是默认；倒下了才在面板上多一行。 */
+  alive: boolean;
   form: string | null;
   appearance: string;
   /** 这一栏的出口；没有 `drag` 就只读。 */
@@ -71,39 +71,17 @@ export default function ActorBody({
           </dd>
         </div>
         <div>
-          <dt>状态</dt>
+          <dt>状态效果</dt>
           <dd>
-            {effects.length === 0 ? (
-              "无"
-            ) : (
-              <ul className="status">
-                {effects.map((effect) => (
-                  <li key={effect.key} className="status__item">
-                    <span className="status__head">
-                      <span className="status__name">{effect.name}</span>
-                      <span className="status__time">{effectTime(effect.duration)}</span>
-                      {effect.stats.map((read) => (
-                        <span key={read.label} className="status__read">
-                          {read.label} {signed(read.value)}
-                        </span>
-                      ))}
-                      {effect.turnReads.map((read) => (
-                        <span key={read.label} className="status__read">
-                          {read.label} {read.value}
-                        </span>
-                      ))}
-                    </span>
-                    <span className="status__text">{effect.content}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <StatusEffects effects={effects} />
           </dd>
         </div>
-        <div>
-          <dt>目标序号</dt>
-          <dd>{signatureSeq ?? "—"}</dd>
-        </div>
+        {alive ? null : (
+          <div>
+            <dt>生命状态</dt>
+            <dd>没有站起来</dd>
+          </div>
+        )}
         <div>
           <dt>形态</dt>
           <dd>{form ?? "—"}</dd>
@@ -160,19 +138,6 @@ function EquipSlotCell({
       )}
     </div>
   );
-}
-
-/** 属性调整带正负：正数也写「+」，才看得出这是在往上加。 */
-function signed(value: number): string {
-  return value > 0 ? `+${value}` : `${value}`;
-}
-
-/** 还剩几个自己的回合；`-1` 是永久，`0` 是这一回合过完就散。 */
-function effectTime(duration: number): string {
-  if (duration < 0) {
-    return "永久";
-  }
-  return duration === 0 ? "即将消散" : `还剩 ${duration} 回合`;
 }
 
 /** 按 `equipmentSlots` 的槽位与顺序出格子；没穿上的是 null。 */

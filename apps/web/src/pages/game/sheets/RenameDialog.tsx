@@ -31,12 +31,6 @@ export default function RenameDialog({
       >
         <dl className="rows">
           <div>
-            <dt>目标序号</dt>
-            <dd>
-              <code>{actor.signatureSeq}</code>
-            </dd>
-          </div>
-          <div>
             <dt>形态</dt>
             <dd>{actor.form}</dd>
           </div>
