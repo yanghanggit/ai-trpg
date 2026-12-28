@@ -9,7 +9,7 @@
 
 ## 目录与依赖
 
-依赖单向：`api` 不依赖 `features` 与 `pages`，`features` 之间不互相依赖，需要共享时下沉；服务端分层归[架构与契约](architecture.md)。路由不直接读 `process.env`，由 `buildApp` 注入；密钥只由 provider 客户端读取，不传业务层。
+依赖单向：`api` 不依赖 `features` 与 `pages`，`features` 之间不互相依赖，需要共享时下沉；服务端分层归[架构与契约](architecture.md)。路由不直接读 `process.env`，由 `buildApp` 注入；密钥只由 provider 客户端读取，不传业务层。二次导出一律禁止：依赖边要在 import 处可见，不是为了性能；要收口就写定义式门面——在同一文件定义组合层或常量表，不转发（例：`packages/engine/src/rules/index.ts`）。
 
 生成物由 `pnpm gen:api` 产出，不手改；`.env` 不入库，示例只有仓库根 `.env.example`。
 
