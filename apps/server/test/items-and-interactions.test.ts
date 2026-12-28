@@ -292,7 +292,12 @@ const ITEM_WORLD = {
                       name: "测试劈砍",
                       content: "造成 {{actor.damage}} 点伤害",
                       ops: [
-                        { kind: "damage" as const, damageAmount: { ref: "actor.damage" as const } },
+                        {
+                          kind: "damage" as const,
+                          plugin: "affix-actor-damage",
+                          version: 1,
+                          params: {},
+                        },
                       ],
                     },
                   ],
@@ -1683,7 +1688,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
                             key: "extra-tear",
                             name: "额外撕裂",
                             content: "造成 2 点伤害",
-                            ops: [{ kind: "damage" as const, damageAmount: 2 }],
+                            ops: [
+                              {
+                                kind: "damage" as const,
+                                plugin: "affix-flat-damage",
+                                version: 1,
+                                params: { damageAmount: 2 },
+                              },
+                            ],
                           },
                         ],
                       },
@@ -1733,7 +1745,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
                             key: "blunt-hit",
                             name: "钝击",
                             content: "造成 0 点伤害",
-                            ops: [{ kind: "damage" as const, damageAmount: 0 }],
+                            ops: [
+                              {
+                                kind: "damage" as const,
+                                plugin: "affix-flat-damage",
+                                version: 1,
+                                params: { damageAmount: 0 },
+                              },
+                            ],
                           },
                         ],
                       },

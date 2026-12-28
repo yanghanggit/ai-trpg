@@ -62,7 +62,12 @@ const CLEAVE_WORLD: World = {
                     name: "横扫",
                     content: "刀锋横过，造成 {{actor.damage}} 点伤害",
                     ops: [
-                      { kind: "damage" as const, damageAmount: { ref: "actor.damage" as const } },
+                      {
+                        kind: "damage" as const,
+                        plugin: "affix-actor-damage",
+                        version: 1,
+                        params: {},
+                      },
                     ],
                   },
                 ],
@@ -388,8 +393,9 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
                             ops: [
                               {
                                 kind: "damage" as const,
-                                when: "ambush" as const,
-                                damageAmount: { ref: "item.damage" as const },
+                                plugin: "affix-ambush-item-damage",
+                                version: 1,
+                                params: {},
                               },
                             ],
                           },

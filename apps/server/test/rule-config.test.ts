@@ -11,6 +11,7 @@ import { getActorView } from "../src/game/client-view/actor";
 import { createGame } from "../src/game/create-game";
 import { GameError } from "../src/game/errors";
 import { getGameState } from "../src/game/game-state";
+import type { AffixOp } from "../src/game/kernel/affixes";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import type { World } from "../src/game/world-definition/types";
 import { grantStatusEffect } from "../src/game-ops/effects";
@@ -196,5 +197,62 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
         world,
       }),
     ).rejects.toBeInstanceOf(RulePluginError);
+  });
+
+  it("未知或非法词缀插件引用在建局时拒绝并指出位置", async () => {
+    const withStrikeOps = (ops: readonly AffixOp[]): World => ({
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              inventory: actor.inventory.map((item) =>
+                item.key === "cracked-blade"
+                  ? {
+                      ...item,
+                      affixes: {
+                        ...item.affixes,
+                        strike: [
+                          {
+                            key: "sawtooth",
+                            name: "裂齿",
+                            content: "崩口撕开皮肉，造成 {{actor.damage}} 点伤害",
+                            ops,
+                          },
+                        ],
+                      },
+                    }
+                  : item,
+              ),
+            }
+          : actor,
+      ),
+    });
+    const worldsToReject: [World, RegExp][] = [
+      [
+        withStrikeOps([{ kind: "damage", plugin: "missing", version: 1, params: {} }]),
+        /affixes\.strike\[\d+\]\.ops\[0\]（词缀 sawtooth）: 未知词缀插件: missing@1/,
+      ],
+      [
+        withStrikeOps([
+          {
+            kind: "damage",
+            plugin: "affix-flat-damage",
+            version: 1,
+            params: { damageAmount: 1.5 },
+          },
+        ]),
+        /affixes\.strike\[\d+\]\.ops\[0\]（词缀 sawtooth）: 规则插件参数无效: affix-flat-damage@1/,
+      ],
+    ];
+    for (const [world, pattern] of worldsToReject) {
+      await expect(
+        createGame(handle.db, {
+          username: DEVELOPER_USER.username,
+          name: "非法词缀插件局",
+          world,
+        }),
+      ).rejects.toThrow(pattern);
+    }
   });
 });

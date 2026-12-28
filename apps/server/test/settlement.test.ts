@@ -32,7 +32,7 @@ const STRIKE = item({
       key: "edge",
       name: "锋",
       content: "造成 {{actor.damage}} 点伤害",
-      ops: [{ kind: "damage", damageAmount: { ref: "actor.damage" } }],
+      ops: [{ kind: "damage", plugin: "affix-actor-damage", version: 1, params: {} }],
     },
   ],
 });
@@ -133,7 +133,7 @@ describe("settle", () => {
           key: "ambush",
           name: "伏",
           content: "自暗处",
-          ops: [{ kind: "damage", damageAmount: 5, when: "ambush" }],
+          ops: [{ kind: "damage", plugin: "affix-ambush-item-damage", version: 1, params: {} }],
         },
       ],
     });
@@ -154,7 +154,7 @@ describe("settle", () => {
       ambush: false,
     });
 
-    expect(hidden.intended).toBe(5);
+    expect(hidden.intended).toBe(3);
     expect(open.intended).toBe(0);
   });
 
@@ -202,7 +202,7 @@ describe("settle", () => {
           name: "局",
           content: "造成 {{affix.damage}} 点伤害",
           stats: { damage: 4 },
-          ops: [{ kind: "damage", damageAmount: { ref: "affix.damage" } }],
+          ops: [{ kind: "damage", plugin: "affix-local-damage", version: 1, params: {} }],
         },
       ],
     });
@@ -217,6 +217,78 @@ describe("settle", () => {
 
     expect(outcome.intended).toBe(4);
     expect(outcome.rendered).toEqual(["[局]造成 4 点伤害"]);
+  });
+
+  it("affix-item-damage 读道具终值并按 factor 缩放", () => {
+    const itemAffix = item({
+      strike: [
+        {
+          key: "item",
+          name: "器",
+          content: "造成 {{item.damage}} 点伤害",
+          ops: [
+            {
+              kind: "damage",
+              plugin: "affix-item-damage",
+              version: 1,
+              params: { factor: 2 },
+            },
+          ],
+        },
+      ],
+    });
+    const outcome = settle({
+      action: "strike",
+      initiator: snapshot("initiator", { damage: 9 }),
+      affected: snapshot("affected", { block: 0 }),
+      item: itemAffix,
+      rules: resolveRules(),
+      ambush: false,
+    });
+
+    expect(outcome.intended).toBe(6);
+  });
+
+  it("未知插件或非法参数在结算时报 RulePluginError", () => {
+    const unknown = item({
+      strike: [
+        {
+          key: "unknown",
+          name: "未知",
+          content: "未知插件",
+          ops: [{ kind: "damage", plugin: "missing", version: 1, params: {} }],
+        },
+      ],
+    });
+    const invalidParams = item({
+      strike: [
+        {
+          key: "bad-params",
+          name: "参数错",
+          content: "固定伤害",
+          ops: [
+            {
+              kind: "damage",
+              plugin: "affix-flat-damage",
+              version: 1,
+              params: { damageAmount: 1.5 },
+            },
+          ],
+        },
+      ],
+    });
+    for (const candidate of [unknown, invalidParams]) {
+      expect(() =>
+        settle({
+          action: "strike",
+          initiator: snapshot("initiator", { damage: 9 }),
+          affected: snapshot("affected", { block: 0 }),
+          item: candidate,
+          rules: resolveRules(),
+          ambush: false,
+        }),
+      ).toThrow(RulePluginError);
+    }
   });
 
   it("推理端追加的伤害同样只在这里减一次防", () => {

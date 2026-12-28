@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
+import { validateAffixPlugin } from "@ai-trpg/engine/affix-plugins/engine";
+import { RulePluginError } from "@ai-trpg/engine/plugins/registry";
 import { resolveGameplayRules } from "@ai-trpg/engine/rules";
 import { gamePlayers, games, worlds } from "../../db/schema";
 import { buildWorldSystemPrompt } from "../memory/prompts";
 import { createWorldMemory } from "../memory/store";
 import { allocateEntitySeq } from "../persistence/entity-seq";
 import type { Executor } from "../persistence/rows";
-import type { World } from "../world-definition/types";
+import type { Item, World } from "../world-definition/types";
 
 /** 建局根行与 world 记忆；返回 world id 与建局时的 system prompt。 */
 export async function createGameWorld(
@@ -15,6 +17,8 @@ export async function createGameWorld(
   const { gameId, ownerId, slug, name, world } = input;
   const playerId = randomUUID();
   const worldId = randomUUID();
+  const gameplayRules = resolveGameplayRules(world.gameplayRules);
+  validateWorldAffixPlugins(world);
 
   await tx.insert(games).values({
     id: gameId,
@@ -36,11 +40,48 @@ export async function createGameWorld(
     campaignSetting: world.campaignSetting,
     globalRules: world.globalRules,
     functionPrompts: world.functionPrompts,
-    gameplayRules: resolveGameplayRules(world.gameplayRules),
+    gameplayRules,
     actions: [...world.actions],
   });
 
   const prompt = buildWorldSystemPrompt(world);
   await createWorldMemory(tx, gameId, { id: worldId, name: world.name }, prompt);
   return { playerId, worldId, prompt };
+}
+
+function validateWorldAffixPlugins(world: World): void {
+  const inspectItem = (item: Item, path: string): void => {
+    for (const [trigger, affixes] of Object.entries(item.affixes ?? {})) {
+      affixes?.forEach((affix, affixIndex) => {
+        affix.ops?.forEach((op, opIndex) => {
+          if (op.kind !== "damage") {
+            return;
+          }
+          try {
+            validateAffixPlugin(op);
+          } catch (error) {
+            if (!(error instanceof RulePluginError)) {
+              throw error;
+            }
+            throw new RulePluginError(
+              `${path}.affixes.${trigger}[${affixIndex}].ops[${opIndex}]（词缀 ${affix.key}）: ${error.message}`,
+            );
+          }
+        });
+      });
+    }
+  };
+
+  world.actors.forEach((actor, actorIndex) => {
+    actor.inventory.forEach((item, itemIndex) => {
+      inspectItem(item, `actors[${actorIndex}].inventory[${itemIndex}]`);
+    });
+  });
+  world.stages.forEach((stage, stageIndex) => {
+    (stage.anchors ?? []).forEach((anchor, anchorIndex) => {
+      (anchor.items ?? []).forEach((item, itemIndex) => {
+        inspectItem(item, `stages[${stageIndex}].anchors[${anchorIndex}].items[${itemIndex}]`);
+      });
+    });
+  });
 }

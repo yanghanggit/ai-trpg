@@ -1,3 +1,5 @@
+import { evaluateAffixPlugin } from "@ai-trpg/engine/affix-plugins/engine";
+import type { AffixActorFacts, AffixPluginContext } from "@ai-trpg/engine/affix-plugins/types";
 import { itemDamageOf, mitigateDamage } from "@ai-trpg/engine/rules";
 import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import { type Stats, toStats } from "@ai-trpg/engine/stats";
@@ -6,7 +8,6 @@ import {
   type Affix,
   type AffixStatRef,
   type AffixTriggerKind,
-  type DamageAmount,
   observationTemplateAudience,
   staticAffixes,
   triggerAlwaysHits,
@@ -34,7 +35,6 @@ type StaticContext = {
   stats: Stats;
   item: ItemSnapshot;
   affix: Affix;
-  ambush: boolean;
 };
 
 function statValue(context: StaticContext, ref: AffixStatRef, rules: GameplayRules): number {
@@ -47,15 +47,13 @@ function statValue(context: StaticContext, ref: AffixStatRef, rules: GameplayRul
   return toStats(context.affix.stats).damage;
 }
 
-function resolveDamageAmount(
-  context: StaticContext,
-  damageAmount: DamageAmount,
-  rules: GameplayRules,
-): number {
-  if (typeof damageAmount === "number") {
-    return damageAmount;
-  }
-  return Math.round(statValue(context, damageAmount.ref, rules) * (damageAmount.factor ?? 1));
+function actorFacts(snapshot: ActorSnapshot): AffixActorFacts {
+  return {
+    stats: snapshot.stats,
+    hp: snapshot.hp,
+    concealed: snapshot.concealed,
+    deathDeclared: snapshot.deathDeclared,
+  };
 }
 
 /** `{{actor.damage}}` / `{{item.damage}}` / `{{affix.damage}}` / `{{item.name}}`；未知引用属于内容错误。 */
@@ -134,8 +132,19 @@ export function settle(input: SettlementInput): SettlementOutcome {
   // `brawl` 不是词缀触发：它没有道具，但仍然走同一条结算，`intended` 取快照 `damage`。
   const trigger: AffixTriggerKind | undefined = action === "brawl" ? undefined : action;
   const context: Omit<StaticContext, "affix"> | undefined = item
-    ? { stats: initiator.stats, item, ambush }
+    ? { stats: initiator.stats, item }
     : undefined;
+  const pluginBase: Omit<AffixPluginContext, "affix"> | undefined =
+    item && trigger
+      ? {
+          trigger,
+          initiator: actorFacts(initiator),
+          ...(input.affected ? { affected: actorFacts(input.affected) } : {}),
+          item: { stats: item.stats },
+          rules: rules.switches,
+          ambush,
+        }
+      : undefined;
 
   let affixDamage = 0;
   let hasDamageOps = false;
@@ -144,20 +153,24 @@ export function settle(input: SettlementInput): SettlementOutcome {
   const damageLines: string[] = [];
 
   for (const affix of item && trigger ? staticAffixes(item, trigger) : []) {
-    if (!context) {
+    if (!context || !pluginBase) {
       continue;
     }
     const contextForAffix: StaticContext = { ...context, affix };
+    const pluginContext: AffixPluginContext = {
+      ...pluginBase,
+      affix: { stats: toStats(affix.stats) },
+    };
     const line = `[${affix.name}]${renderContent(contextForAffix, affix.content, rules.switches)}`;
     let active = false;
     let hasDamage = false;
     for (const op of affix.ops ?? []) {
       if (op.kind === "damage") {
-        // 静态条件只读引擎事实：条件不成立时这条 op 不参与求和，也不留下文本。
-        if (op.when === "ambush" && !contextForAffix.ambush) {
+        const result = evaluateAffixPlugin(op, pluginContext);
+        if (result.status === "inactive") {
           continue;
         }
-        affixDamage += resolveDamageAmount(contextForAffix, op.damageAmount, rules.switches);
+        affixDamage += result.damageAmount;
         hasDamageOps = true;
         hasDamage = true;
         active = true;

@@ -1,3 +1,4 @@
+import type { PluginRef } from "@ai-trpg/engine/plugins/types";
 import { type Stats, toStats } from "@ai-trpg/engine/stats";
 import type { ActionKind, HeldActionKind, SlotActionKind } from "./actor-action";
 import type { MessageAudience } from "./audience";
@@ -11,23 +12,8 @@ import type { ObservationTemplate } from "./observation-template";
  */
 export type AffixMode = "static" | "agent";
 
-/**
- * 词缀可引用的 `Stats.damage`，按宿主限定：`actor.damage` 取出手者快照的 `damage`（结算期现算），
- * `item.damage` 取承载道具的 `damage` 终值，`affix.damage` 取词缀自己的局部 `stats`。
- */
+/** 词缀文本占位符可引用的 `Stats.damage`，按宿主限定。 */
 export type AffixStatRef = "actor.damage" | "item.damage" | "affix.damage";
-
-/** 一次静态伤害贡献：常量或属性引用（可乘系数）。多条词缀的求和由结算统一做。 */
-export type DamageAmount = number | { ref: AffixStatRef; factor?: number };
-
-/**
- * 静态词缀可读取的引擎事实。
- *
- * 它不是内容层的自由条件：只有引擎已经能判定的状态才能进来，目前只有伏击。
- */
-export const AFFIX_CONDITIONS = ["ambush"] as const;
-
-export type AffixCondition = (typeof AFFIX_CONDITIONS)[number];
 
 /** 观察模板的可见范围是内容字段（`stage` / `target`）；运行时归到受众词表（`stage` / `private`）。 */
 export function observationTemplateAudience(
@@ -36,9 +22,9 @@ export function observationTemplateAudience(
   return visibility === "target" ? "private" : "stage";
 }
 
-/** 静态词缀的指令；`observe` 用分段模板渲染后写舞台记忆与观察。 */
+/** 静态词缀的指令：伤害由插件计算，`observe` 用分段模板渲染后写舞台记忆与观察。 */
 export type AffixOp =
-  | { kind: "damage"; damageAmount: DamageAmount; when?: AffixCondition }
+  | ({ kind: "damage" } & PluginRef)
   | { kind: "observe"; template: ObservationTemplate; visibility?: "stage" | "target" };
 
 export type Affix = {

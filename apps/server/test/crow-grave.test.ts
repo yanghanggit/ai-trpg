@@ -192,7 +192,7 @@ describe("crow-grave seed world", () => {
           key: "side-step",
           name: "错步",
           mode: "static",
-          ops: [{ kind: "damage", when: "ambush", damageAmount: { ref: "item.damage" } }],
+          ops: [{ kind: "damage", plugin: "affix-ambush-item-damage", version: 1, params: {} }],
         }),
       ]),
     );

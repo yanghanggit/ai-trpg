@@ -6,6 +6,8 @@
   "exports": {
     "./plugins/registry": "./src/plugins/registry.ts",
     "./plugins/types": "./src/plugins/types.ts",
+    "./affix-plugins/types": "./src/affix-plugins/types.ts",
+    "./affix-plugins/engine": "./src/affix-plugins/engine.ts",
     "./rules": "./src/rules/index.ts",
     "./rules/engine": "./src/rules/engine.ts",
     "./rules/gameplay-rules": "./src/rules/gameplay-rules.ts",

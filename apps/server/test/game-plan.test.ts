@@ -192,7 +192,9 @@ describe("use candidates", () => {
             key: "deal-damage",
             name: "造成伤害",
             content: "造成 {{actor.damage}} 点伤害",
-            ops: [{ kind: "damage" as const, damageAmount: { ref: "actor.damage" as const } }],
+            ops: [
+              { kind: "damage" as const, plugin: "affix-actor-damage", version: 1, params: {} },
+            ],
           },
         ],
       };
@@ -541,7 +543,9 @@ describe("read-only descriptions", () => {
                 key: "sawtooth",
                 name: "裂齿",
                 content: "造成 {{actor.damage}} 点伤害",
-                ops: [{ kind: "damage" as const, damageAmount: { ref: "actor.damage" as const } }],
+                ops: [
+                  { kind: "damage" as const, plugin: "affix-actor-damage", version: 1, params: {} },
+                ],
               },
             ],
           },

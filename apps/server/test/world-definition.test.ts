@@ -823,7 +823,9 @@ describe("world content validation", () => {
                         ops: [
                           {
                             kind: "damage" as const,
-                            damageAmount: { ref: "actor.damage" as const },
+                            plugin: "affix-actor-damage",
+                            version: 1,
+                            params: {},
                           },
                         ],
                       },
@@ -864,7 +866,7 @@ describe("world content validation", () => {
     const affix = {
       name: "无键词缀",
       content: "造成 {{actor.damage}} 点伤害",
-      ops: [{ kind: "damage" as const, damageAmount: { ref: "actor.damage" as const } }],
+      ops: [{ kind: "damage" as const, plugin: "affix-actor-damage", version: 1, params: {} }],
     };
     expect(() => parseWorldContent(withSecondAffix(affix))).toThrow();
     expect(() =>
@@ -1255,7 +1257,7 @@ describe("world content validation", () => {
       key: "sawtooth",
       name: "裂齿",
       content: "造成 {{actor.damage}} 点伤害",
-      ops: [{ kind: "damage" as const, damageAmount: { ref: "actor.damage" as const } }],
+      ops: [{ kind: "damage" as const, plugin: "affix-actor-damage", version: 1, params: {} }],
     };
     const world = {
       ...TEST_WORLD,
@@ -1653,7 +1655,9 @@ describe("world content validation", () => {
                             ops: [
                               {
                                 kind: "damage" as const,
-                                damageAmount: { ref: "affix.damage" as const },
+                                plugin: "affix-local-damage",
+                                version: 1,
+                                params: {},
                               },
                             ],
                           },
@@ -1684,6 +1688,85 @@ describe("world content validation", () => {
 
     it("rejects unknown fields in local Stats", () => {
       expect(() => parseWorldContent(withAffixStats({ damage: 4, bonus: 1 }))).toThrow();
+    });
+  });
+
+  describe("affix plugins", () => {
+    const withAffixOps = (trigger: "strike" | "fit", ops: unknown) => ({
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              inventory: actor.inventory.map((item) =>
+                item.key === "cracked-blade"
+                  ? {
+                      ...item,
+                      affixes: {
+                        ...item.affixes,
+                        [trigger]: [
+                          {
+                            key: "plugin",
+                            name: "插件",
+                            content: "造成伤害",
+                            ops,
+                          },
+                        ],
+                      },
+                    }
+                  : item,
+              ),
+            }
+          : actor,
+      ),
+    });
+
+    it("accepts plugin refs and leaves semantic validation to game creation", () => {
+      expect(() =>
+        parseWorldContent(
+          withAffixOps("strike", [
+            { kind: "damage", plugin: "missing-plugin", version: 1, params: {} },
+          ]),
+        ),
+      ).not.toThrow();
+      expect(() =>
+        parseWorldContent(
+          withAffixOps("strike", [
+            {
+              kind: "damage",
+              plugin: "affix-flat-damage",
+              version: 1,
+              params: { damageAmount: 2 },
+            },
+          ]),
+        ),
+      ).not.toThrow();
+    });
+
+    it("rejects malformed damage plugin ops", () => {
+      for (const ops of [
+        [{ kind: "damage", plugin: "affix-flat-damage", version: 1 }],
+        [{ kind: "damage", plugin: "affix-flat-damage", version: 0, params: {} }],
+        [{ kind: "damage", plugin: "affix-flat-damage", version: 1, params: {}, when: "ambush" }],
+        [{ kind: "damage", damageAmount: 2 }],
+      ]) {
+        expect(() => parseWorldContent(withAffixOps("strike", ops))).toThrow();
+      }
+    });
+
+    it("rejects damage plugin ops on triggers without actor targets", () => {
+      expect(() =>
+        parseWorldContent(
+          withAffixOps("fit", [
+            {
+              kind: "damage",
+              plugin: "affix-flat-damage",
+              version: 1,
+              params: { damageAmount: 1 },
+            },
+          ]),
+        ),
+      ).toThrow(/只能声明 observe/);
     });
   });
 
@@ -1793,7 +1876,14 @@ describe("world content validation", () => {
         key: "sweep",
         name: "横扫",
         content: "刀锋横过",
-        ops: [{ kind: "damage" as const, damageAmount: 2 }],
+        ops: [
+          {
+            kind: "damage" as const,
+            plugin: "affix-flat-damage",
+            version: 1,
+            params: { damageAmount: 2 },
+          },
+        ],
       },
     ];
 

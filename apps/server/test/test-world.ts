@@ -171,7 +171,7 @@ export const TEST_WORLD: World = {
                 key: "sawtooth",
                 name: "裂齿",
                 content: "崩口撕开皮肉，造成 {{actor.damage}} 点伤害",
-                ops: [{ kind: "damage", damageAmount: { ref: "actor.damage" } }],
+                ops: [{ kind: "damage", plugin: "affix-actor-damage", version: 1, params: {} }],
               },
             ],
             use: [
@@ -179,7 +179,7 @@ export const TEST_WORLD: World = {
                 key: "blade-thrust",
                 name: "短刃刺击",
                 content: "刃尖捅进去，造成 {{actor.damage}} 点伤害",
-                ops: [{ kind: "damage", damageAmount: { ref: "actor.damage" } }],
+                ops: [{ kind: "damage", plugin: "affix-actor-damage", version: 1, params: {} }],
               },
             ],
           },

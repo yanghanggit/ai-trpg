@@ -10,11 +10,9 @@ import {
 } from "../actions";
 import type { ActionKind } from "../kernel/actor-action";
 import {
-  AFFIX_CONDITIONS,
   AFFIX_TRIGGER_KINDS,
   type AffixesByTriggerKind,
   type AffixStatRef,
-  type DamageAmount,
   triggerTargetsActor,
 } from "../kernel/affixes";
 import { entityTextError } from "../kernel/entity-text";
@@ -55,19 +53,19 @@ function itemTextSchema(what: string) {
 /** 道具只能声明携带者动作：`use` 与 `fit` 各有别的出处，写进 `actions` 会被拒绝。 */
 const affixActionKindSchema = z.enum(CARRIED_ACTION_KINDS satisfies readonly ActionKind[]);
 
-/** 静态词缀能引用的数值全集：宿主 `Stats.damage`，角色侧结算期现算，词缀侧是局部值。 */
+/** 静态词缀文本能引用的数值全集：宿主 `Stats.damage`，角色侧结算期现算，词缀侧是局部值。 */
 const statRefValues = [
   "actor.damage",
   "item.damage",
   "affix.damage",
 ] as const satisfies readonly AffixStatRef[];
 
-const statRefSchema = z.enum(statRefValues);
-
-const damageAmountSchema: z.ZodType<DamageAmount> = z.union([
-  z.number().int(),
-  z.strictObject({ ref: statRefSchema, factor: z.number().optional() }),
-]);
+const damagePluginRefSchema = z.strictObject({
+  kind: z.literal("damage"),
+  plugin: z.string().min(1),
+  version: z.number().int().positive(),
+  params: z.unknown().refine((value) => value !== undefined, "插件参数必填"),
+});
 
 /** 观察模板按段组织：文本段写可见事实，引用段只指引擎事实；角色名由运行时守卫拦截。 */
 const observationTemplateSegmentSchema = z.union([
@@ -83,11 +81,7 @@ const observationTemplateSegmentSchema = z.union([
 const observationTemplateSchema = z.array(observationTemplateSegmentSchema).min(1);
 
 const affixOpSchema = z.discriminatedUnion("kind", [
-  z.strictObject({
-    kind: z.literal("damage"),
-    damageAmount: damageAmountSchema,
-    when: z.enum(AFFIX_CONDITIONS).optional(),
-  }),
+  damagePluginRefSchema,
   z.strictObject({
     kind: z.literal("observe"),
     template: observationTemplateSchema,

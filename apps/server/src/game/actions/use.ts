@@ -96,7 +96,7 @@ export function parseUse(args: Record<string, unknown>): UseAction {
   };
 }
 
-/** 静态词缀里是否有 damage op；`use` 指向舞台时不成立。 */
+/** 静态词缀里是否有伤害 op；`use` 指向舞台时不成立。 */
 function hasDamageOp(item: { affixes: AffixesByTriggerKind }): boolean {
   return staticAffixes(item, "use").some((affix) =>
     (affix.ops ?? []).some((op) => op.kind === "damage"),
