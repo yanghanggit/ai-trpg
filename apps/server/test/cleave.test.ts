@@ -229,7 +229,13 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
     // 名单里的每个人都带自己的静态实际结果，推理端按角色追加。
     expect(CleaveAffixService.input).toContain("- 提灯修士｜");
     expect(CleaveAffixService.input).toContain("- 缄默抄经人｜角色 key：silent-scribe｜");
-    expect(CleaveAffixService.input).toMatch(/- 缄默抄经人｜.*静态实际造成伤害：\d+/);
+    // 每个目标各自的减防结果：守烬人伤害 9，提灯修士格挡 3，缄默抄经人格挡 4。
+    expect(CleaveAffixService.input).toMatch(
+      /- 提灯修士｜.*静态实际造成伤害：6，HP 归零：否（减防前 9，减防后 6）/,
+    );
+    expect(CleaveAffixService.input).toMatch(
+      /- 缄默抄经人｜.*静态实际造成伤害：5，HP 归零：否（减防前 9，减防后 5）/,
+    );
     expect(CleaveAffixService.input).toContain("- silent-scribe：缄默抄经人");
     // 追加只落在被点名的那个人身上，且是独立的一次写入。
     expect(CleaveAffixService.calls).toBe(1);

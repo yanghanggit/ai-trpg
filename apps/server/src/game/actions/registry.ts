@@ -8,7 +8,7 @@ import { type SignatureSeq, stageSeqOf } from "../kernel/addressing/refs";
 import {
   type AffixesByTriggerKind,
   type AffixFollowUp,
-  type AffixStaticSummary,
+  type AffixStaticResult,
   type AffixTriggerKind,
   agentAffixes,
 } from "../kernel/affixes";
@@ -20,7 +20,7 @@ import type {
   WorldRow,
 } from "../persistence/rows";
 import type { ResolvedAction } from "../settle-plan/types";
-import type { ResolvedRules, SettlementHitResult, SettlementOutcome } from "../settlement/types";
+import type { ResolvedRules, SettlementHitResult } from "../settlement/types";
 import { stageItemChoices } from "../stage-state/describe";
 
 import { applyAnnounce, buildAnnounceTool, parseAnnounce } from "./announce";
@@ -79,7 +79,8 @@ export type ApplyContext = {
 /** 一次动作落账的结果；带词缀的动作额外交回静态结果，供落账之后的结算使用。 */
 export type ActionResult = {
   feedback: string;
-  settlement?: SettlementOutcome;
+  /** 静态结算交给推理端的结构化结果；多目标一项一个。 */
+  staticResult?: AffixStaticResult;
   /** 每个目标的实际结果；单体动作至多一项，多目标动作一项一个。 */
   outcomes?: readonly SettlementHitResult[];
   /**
@@ -92,8 +93,7 @@ export type ActionResult = {
 export type AffixFollowUpInput = {
   actorId: string;
   defaultFeedback: string;
-  settlement?: SettlementOutcome;
-  outcomes?: readonly SettlementHitResult[];
+  staticResult?: AffixStaticResult;
 };
 
 export type ActorActionSpec<K extends ActionKind = ActionKind> = {
@@ -585,16 +585,7 @@ function itemAffixFollowUp(
     trigger,
     ...(targetActorIds === undefined ? {} : { targetActorIds }),
     defaultFeedback: input.defaultFeedback,
-    ...(input.settlement ? { staticSummary: staticSummaryOf(input.settlement) } : {}),
-    ...(input.outcomes ? { targetOutcomes: input.outcomes } : {}),
-  };
-}
-
-function staticSummaryOf(settlement: SettlementOutcome): AffixStaticSummary {
-  return {
-    lines: settlement.rendered,
-    hasDamage: settlement.hasDamageOps,
-    intendedDamage: settlement.intended,
+    ...(input.staticResult ? { staticResult: input.staticResult } : {}),
   };
 }
 

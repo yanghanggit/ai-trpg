@@ -4,14 +4,14 @@ import { GameError } from "../errors";
 import type { CleaveAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import { parseSignatureSeq, type SignatureSeq } from "../kernel/addressing/refs";
-import { hasAffixesFor } from "../kernel/affixes";
+import { type AffixStaticEntry, type AffixStaticResult, hasAffixesFor } from "../kernel/affixes";
 import { assertNotSelf, resolveEquippedItems } from "../lookup";
 import type { ActorRow, ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedCleave } from "../settle-plan/types";
 import { applySettlement } from "../settlement/apply";
 import { settle } from "../settlement/settle";
 import { buildActorSnapshot } from "../settlement/snapshot";
-import type { ResolvedRules, SettlementHitResult, SettlementOutcome } from "../settlement/types";
+import type { ResolvedRules, SettlementHitResult } from "../settlement/types";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -119,19 +119,10 @@ export async function resolveCleave(
   return { kind: "cleave", action, stage, targets: [...targets], item };
 }
 
-/**
- * 应用 cleave：逐目标各结算一次静态词缀。
- *
- * 每个目标是一次独立的命中：伤害各自按该目标的 `block` 减伤，扣血、公共事件、
- * 伤害观察与舞台记忆都由同一条 `applyHit` 落账，因此不会出现“一次横扫只算总伤害”。
- *
- * 推理端拿到的是一份目标名单：每个被扫到的人带自己的静态实际结果，追加的
- * damage / observe op 按角色点名，落地时各算各的。
- */
-/** 横扫的静态结果：逐目标的命中结果，供推理端按角色对齐。 */
+/** 横扫的静态结果：逐目标的命中与结构化事实，供推理端按角色对齐。 */
 export type CleaveResult = {
   feedback: string;
-  settlement?: SettlementOutcome;
+  staticResult?: AffixStaticResult;
   outcomes: readonly SettlementHitResult[];
 };
 
@@ -163,7 +154,7 @@ export async function applyCleave(
   });
   const lines: string[] = [];
   const outcomes: SettlementHitResult[] = [];
-  let settlement: SettlementOutcome | undefined;
+  const entries: AffixStaticEntry[] = [];
   for (const target of resolved.targets) {
     const affected = await buildActorSnapshot({
       executor,
@@ -195,7 +186,7 @@ export async function applyCleave(
       ...(trace ? { trace } : {}),
     });
     lines.push(applied.feedback);
-    settlement ??= outcome;
+    entries.push(applied.staticEntry);
     if (applied.hit) {
       outcomes.push(applied.hit);
     }
@@ -203,7 +194,7 @@ export async function applyCleave(
   // 逐目标的句子并排；一次横扫是一条行动事实。
   return {
     feedback: lines.join("\n"),
-    ...(settlement ? { settlement } : {}),
+    ...(entries.length > 0 ? { staticResult: { entries } } : {}),
     outcomes,
   };
 }

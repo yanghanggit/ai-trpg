@@ -1,8 +1,8 @@
 import { STAT_KEYS, STAT_LABELS, type Stats } from "@ai-trpg/engine/stats";
 import type {
   Affix,
-  AffixStaticSummary,
-  AffixTargetOutcome,
+  AffixStaticEntry,
+  AffixStaticResult,
   AffixTriggerKind,
 } from "../../kernel/affixes";
 import type { WorldState } from "../../kernel/world-state";
@@ -29,8 +29,18 @@ export type AffixTargetFacts = {
   appearance?: string;
   block?: number;
   hp?: string;
-  outcome?: AffixTargetOutcome;
+  staticEntry?: AffixStaticEntry;
 };
+
+function describeStaticEntry(entry: AffixStaticEntry): string {
+  if (!entry.hit) {
+    return "";
+  }
+  if (entry.alreadyDead) {
+    return "静态结算前目标已倒下";
+  }
+  return `静态实际造成伤害：${entry.dealtDamage}，HP 归零：${entry.targetDied ? "是" : "否"}（减防前 ${entry.intendedDamage}，减防后 ${entry.mitigatedDamage}）`;
+}
 
 /** 名单里的一行：名字 + 这个角色自己的事实。 */
 function describeTarget(target: AffixTargetFacts): string {
@@ -40,9 +50,7 @@ function describeTarget(target: AffixTargetFacts): string {
     target.appearance ? `外观：${target.appearance}` : "",
     target.block !== undefined ? `${STAT_LABELS.block}：${target.block}` : "",
     target.hp ? `HP：${target.hp}` : "",
-    target.outcome
-      ? `静态实际造成伤害：${target.outcome.dealtDamage}，HP 归零：${target.outcome.targetDied ? "是" : "否"}`
-      : "",
+    target.staticEntry ? describeStaticEntry(target.staticEntry) : "",
   ].filter((line) => line.length > 0);
   return `- ${target.name}${facts.length > 0 ? `｜${facts.join("｜")}` : ""}`;
 }
@@ -62,7 +70,7 @@ export function buildAffixPrompt(input: {
   trigger: AffixTriggerKind;
   affixes: readonly Affix[];
   defaultFeedback: string;
-  staticSummary?: AffixStaticSummary;
+  staticResult?: AffixStaticResult;
   /** 这次动作作用到的角色；每一项带自己的静态实际结果。 */
   targets?: readonly AffixTargetFacts[];
   /** 本舞台全部角色的稳定 key 与展示名，供工具点名。 */
@@ -72,13 +80,15 @@ export function buildAffixPrompt(input: {
   terminalToolName: string;
   stageName: string;
 }): string {
+  const entries = input.staticResult?.entries ?? [];
+  const staticLines = [...new Set(entries.flatMap((entry) => entry.lines))];
   const staticFacts =
-    input.staticSummary === undefined
+    input.staticResult === undefined
       ? "无（本次没有静态词缀）"
       : [
-          ...input.staticSummary.lines.map((line) => `- ${line}`),
-          input.staticSummary.hasDamage
-            ? `静态伤害合计：${input.staticSummary.intendedDamage}（每个目标各自减防，实际结果见目标行）`
+          ...staticLines.map((line) => `- ${line}`),
+          entries.some((entry) => entry.hasDamage)
+            ? "静态伤害结果见目标行（各目标分别减防）"
             : "静态词缀没有造成伤害",
         ].join("\n");
 

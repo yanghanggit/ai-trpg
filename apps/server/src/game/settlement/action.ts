@@ -1,6 +1,6 @@
 import type { TraceContext } from "../../debug/trace";
 import type { AddressLookup } from "../kernel/addressing/projection";
-import type { AffixTriggerKind } from "../kernel/affixes";
+import type { AffixStaticEntry, AffixTriggerKind } from "../kernel/affixes";
 import type { ActorRow, ActorWithStageRow, Executor, StageRow } from "../persistence/rows";
 import { applySettlement } from "./apply";
 import { settle } from "./settle";
@@ -34,7 +34,7 @@ export type ApplyItemActionInput = {
 
 export type ApplyItemActionResult = {
   feedback: string;
-  settlement: SettlementOutcome;
+  staticEntry: AffixStaticEntry;
   hit?: SettlementHitResult;
 };
 
@@ -85,7 +85,7 @@ export async function applyItemAction(input: ApplyItemActionInput): Promise<Appl
 
   return {
     feedback: applied.feedback,
-    settlement: outcome,
+    staticEntry: applied.staticEntry,
     ...(applied.hit ? { hit: applied.hit } : {}),
   };
 }

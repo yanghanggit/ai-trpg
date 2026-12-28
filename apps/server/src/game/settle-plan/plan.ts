@@ -370,8 +370,7 @@ export async function settlePlan(
         actorId: actorRow.actor.id,
         // 提示词自己排「动作结果」段，交进去的是句子，不带记忆标题。
         defaultFeedback: result.feedback,
-        ...(result.settlement ? { settlement: result.settlement } : {}),
-        ...(result.outcomes ? { outcomes: result.outcomes } : {}),
+        ...(result.staticResult ? { staticResult: result.staticResult } : {}),
       });
       if (affixFollowUp) {
         affixFollowUps.push(affixFollowUp);

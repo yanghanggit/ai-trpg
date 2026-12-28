@@ -103,7 +103,7 @@ export async function applyStrike(
   });
   return {
     feedback: applied.feedback,
-    settlement: applied.settlement,
+    staticResult: { entries: [applied.staticEntry] },
     ...(applied.hit ? { outcomes: [applied.hit] } : {}),
   };
 }

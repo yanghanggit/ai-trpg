@@ -1,7 +1,7 @@
 import type { TraceContext } from "../../debug/trace";
 import { GameError } from "../errors";
 import { type AddressLookup, actionRef, mentionOf } from "../kernel/addressing/projection";
-import type { AffixTriggerKind, HitAction } from "../kernel/affixes";
+import type { AffixStaticEntry, AffixTriggerKind, HitAction } from "../kernel/affixes";
 import { damageActionText } from "../kernel/observation-text/damage";
 import { withAppearances } from "../kernel/observation-text/text";
 import { MEMORY_KINDS } from "../memory/kinds";
@@ -40,6 +40,7 @@ export type ApplySettlementInput = {
 export type ApplySettlementResult = {
   feedback: string;
   hit?: SettlementHitResult;
+  staticEntry: AffixStaticEntry;
 };
 
 /** 0 伤害也是命中，但不写「造成0点伤害」这种自相矛盾的句子。 */
@@ -326,5 +327,16 @@ export async function applySettlement(input: ApplySettlementInput): Promise<Appl
     }
   }
 
-  return { feedback: lines.join("\n"), ...(hit ? { hit } : {}) };
+  const staticEntry: AffixStaticEntry = {
+    ...(input.affected ? { targetActorId: input.affected.actorId } : {}),
+    lines: input.outcome.rendered,
+    hasDamage: input.outcome.hasDamageOps,
+    hit: input.outcome.hit,
+    intendedDamage: input.outcome.intended,
+    mitigatedDamage: input.outcome.mitigated,
+    dealtDamage: hit?.dealtDamage ?? 0,
+    targetDied: hit?.targetDied ?? false,
+    alreadyDead: input.outcome.affectedWasDead,
+  };
+  return { feedback: lines.join("\n"), ...(hit ? { hit } : {}), staticEntry };
 }

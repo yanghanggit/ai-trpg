@@ -72,20 +72,28 @@ export type HitAction = Extract<ActionKind, "strike" | "cleave" | "use" | "brawl
 /** 道具按触发舞台声明的词缀；空列表等于该触发不可用。 */
 export type AffixesByTriggerKind = Partial<Record<AffixTriggerKind, readonly Affix[]>>;
 
-/** 静态阶段交给词缀判定的结果：只有渲染后的文本与每个目标两个数。 */
-export type AffixStaticSummary = {
-  /** 静态词缀逐条渲染后的文本。 */
+/** 一次静态结算的结构化事实；有角色目标时带 `targetActorId`，否则是无目标条目。 */
+export type AffixStaticEntry = Readonly<{
+  targetActorId?: string;
+  /** 本条目生效的静态词缀文本行。 */
   lines: readonly string[];
   hasDamage: boolean;
-  /** 静态伤害合计（减防前）。 */
+  hit: boolean;
+  /** 减防前伤害。 */
   intendedDamage: number;
-};
-
-export type AffixTargetOutcome = {
-  actorId: string;
+  /** 减防后、扣血前伤害。 */
+  mitigatedDamage: number;
+  /** 按剩余生命截断后的实际扣血。 */
   dealtDamage: number;
   targetDied: boolean;
-};
+  /** 受击前目标已倒下。 */
+  alreadyDead: boolean;
+}>;
+
+/** 静态结算交给推理端的事实；多目标每个目标一条。 */
+export type AffixStaticResult = Readonly<{
+  entries: readonly AffixStaticEntry[];
+}>;
 
 /** 落账之后该补一次词缀判定：哪个动作、什么触发、静态阶段已经造成了什么。 */
 export type AffixFollowUp = {
@@ -95,10 +103,8 @@ export type AffixFollowUp = {
   /** 这次动作作用到的角色；单体动作一项，多目标一份名单。 */
   targetActorIds?: readonly string[];
   defaultFeedback: string;
-  /** 没有静态词缀时省略。 */
-  staticSummary?: AffixStaticSummary;
-  /** 每个目标的静态实际结果；没有命中时省略。 */
-  targetOutcomes?: readonly AffixTargetOutcome[];
+  /** 静态结算事实。 */
+  staticResult?: AffixStaticResult;
 };
 
 /** 一次触发指向什么：`actor` 才吃命中，`anchor` 只落在可交互锚点上。 */

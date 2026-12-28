@@ -8,7 +8,8 @@ import { getGameStateSlice } from "../../game-state";
 import { findTextLeaks } from "../../kernel/addressing/guard";
 import {
   type AffixFollowUp,
-  type AffixTargetOutcome,
+  type AffixStaticEntry,
+  type AffixStaticResult,
   agentAffixes,
   observationTemplateAudience,
 } from "../../kernel/affixes";
@@ -46,12 +47,12 @@ type AffixEvaluation =
   | { kind: "failed"; reason: string; detail?: Record<string, unknown> };
 
 /** 按角色对齐静态结果：多目标不靠顺序，只认 actorId。 */
-function findOutcome(
-  outcomes: readonly AffixTargetOutcome[],
+function findStaticEntry(
+  result: AffixStaticResult | undefined,
   actorId: string,
-): { outcome?: AffixTargetOutcome } {
-  const outcome = outcomes.find((candidate) => candidate.actorId === actorId);
-  return outcome ? { outcome } : {};
+): { staticEntry?: AffixStaticEntry } {
+  const entry = result?.entries.find((candidate) => candidate.targetActorId === actorId);
+  return entry ? { staticEntry: entry } : {};
 }
 
 type EvaluatedAffix = {
@@ -137,7 +138,7 @@ async function evaluateAffix(
         trigger: request.trigger,
         affixes,
         defaultFeedback: request.defaultFeedback,
-        ...(request.staticSummary ? { staticSummary: request.staticSummary } : {}),
+        ...(request.staticResult ? { staticResult: request.staticResult } : {}),
         terminalToolName: tools.submitAffix.function.name,
         stageName: stage.name,
         stageActors: stage.actors.map(({ key, name }) => ({ key, name })),
@@ -151,7 +152,7 @@ async function evaluateAffix(
             appearance: target.appearance.text,
             block: readout.stats.block,
             hp: `${target.hp}/${readout.stats.maxHp}`,
-            ...(request.targetOutcomes ? findOutcome(request.targetOutcomes, target.id) : {}),
+            ...findStaticEntry(request.staticResult, target.id),
           };
         }),
       }),

@@ -133,7 +133,7 @@ export async function applyFit(
   });
   return {
     feedback: [baseFeedback, applied.feedback].filter((line) => line.length > 0).join("\n"),
-    settlement: applied.settlement,
+    staticResult: { entries: [applied.staticEntry] },
     ...(applied.hit ? { outcomes: [applied.hit] } : {}),
   };
 }

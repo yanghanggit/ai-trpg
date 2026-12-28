@@ -1160,7 +1160,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(service.input).toContain("格挡：3");
     expect(service.input).not.toContain("damage ");
     // 静态结算的真实结果作为 agent 输入：6 点全部落到目标身上，未致死。
-    expect(service.input).toContain("静态实际造成伤害：6，HP 归零：否");
+    expect(service.input).toContain("静态实际造成伤害：6，HP 归零：否（减防前 9，减防后 6）");
 
     const state = await getGameState(handle.db, created.game.slug);
     const monk = state.world.stages
@@ -1447,7 +1447,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     // 判定照常发生（LLM 仍可能改打别人），只是目标已经倒下，落账跳过。
     expect(service.calls).toBe(1);
     // 6 点伤害只扣掉剩余的 5 点；静态结果如实报告“实际 5 点、已归零”。
-    expect(service.input).toContain("静态实际造成伤害：5，HP 归零：是");
+    expect(service.input).toContain("静态实际造成伤害：5，HP 归零：是（减防前 9，减防后 6）");
 
     const state = await getGameState(handle.db, created.game.slug);
     const strikeMessages = state.messages
