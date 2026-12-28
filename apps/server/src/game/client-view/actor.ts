@@ -16,6 +16,7 @@ import {
   STATUS_EFFECT_OP_LABELS,
   type StatusEffect,
   statusEffectDuration,
+  statusEffectMode,
 } from "../kernel/status-effects";
 import { getMemoryState } from "../memory/store";
 import { latestMessageSequence } from "../persistence/game-messages";
@@ -185,6 +186,8 @@ function effectOf(effect: StatusEffect, rules: GameplayRules): ViewerEffect {
     name: effect.name,
     content: effect.content,
     duration: statusEffectDuration(effect),
+    ...(effect.appearance === undefined ? {} : { appearance: effect.appearance }),
+    mode: statusEffectMode(effect),
     participatesInAppearance: effectParticipatesInAppearance(effect),
     stats: statReadsOf(effect, effectStatKeysOf(rules.effectStats)),
     turnReads: (effect.ops ?? []).map((op) => ({

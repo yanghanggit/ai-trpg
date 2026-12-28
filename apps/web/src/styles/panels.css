@@ -170,7 +170,8 @@
   font-size: 13px;
 }
 
-.status__text {
+.status__text,
+.status__appearance {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.6;

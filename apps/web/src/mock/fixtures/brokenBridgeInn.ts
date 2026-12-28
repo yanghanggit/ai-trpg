@@ -307,7 +307,13 @@ const gottOnStage = {
       { key: "block", label: "格挡", value: 1 },
     ],
     // 从桥头到门口那几步路淋的：进屋时还挂着，四个回合内会干。
-    statusEffects: [drenched("从桥头到门口那几步路，雨灌满了衣领；现在肩膀还在往下洇水。", 3)],
+    statusEffects: [
+      drenched(
+        "从桥头到门口那几步路，雨灌满了衣领；现在肩膀还在往下洇水。",
+        "旧外套肩头洇着深色，毡帽边沿塌了一圈，鞋面上全是泥点。",
+        3,
+      ),
+    ],
     items: [
       {
         itemSeq: 20,
@@ -471,12 +477,14 @@ const hearthRoom = {
 type Effect = GameView["viewer"]["statusEffects"][number];
 
 /** 后院的雨每轮都往人身上施予一次，时长 4：站在雨里就一直是湿的。 */
-function drenched(content: string, duration: number): Effect {
+function drenched(content: string, appearance: string, duration: number): Effect {
   return {
     key: "drenched",
     name: "淋湿",
     content,
     duration,
+    appearance,
+    mode: "static",
     participatesInAppearance: true,
     stats: [],
     turnReads: [],
@@ -564,6 +572,7 @@ const kitchen = {
 
 /** 淋过雨之后的样子：外观跟着换一段，身上那条「淋湿」也在面板里。 */
 const drenchedInYard = "雨水顺着领口往里灌，衣料贴在皮肤上，手指开始不太听使唤。";
+const drenchedInYardAppearance = "斗篷下摆滴着水，帽檐压在眉上，袖口和靴面全湿透了。";
 
 const wetAppearance =
   "斗篷的下摆吸饱了水，沉得贴在小腿上，走一步甩出一串水珠；兜帽压得更低，水顺着帽檐滴进领口，袖口和靴面全在滴水。";
@@ -629,7 +638,7 @@ const yard = {
       passages: [],
     },
   ],
-  actors: [playerActor(wetAppearance, [drenched(drenchedInYard, 4)])],
+  actors: [playerActor(wetAppearance, [drenched(drenchedInYard, drenchedInYardAppearance, 4)])],
   exits: [
     { stageId: "st1", name: "炉厅", stageSeq: 4, displayLabel: "炉厅", headcount: 2 },
     { stageId: "st2", name: "灶房", stageSeq: 5, displayLabel: "灶房", headcount: 0 },
@@ -786,7 +795,7 @@ export const innFixtures = {
     viewer: {
       ...viewer,
       appearance: wetAppearance,
-      statusEffects: [drenched(drenchedInYard, 4)],
+      statusEffects: [drenched(drenchedInYard, drenchedInYardAppearance, 4)],
     },
     stage: yard,
     names: [],

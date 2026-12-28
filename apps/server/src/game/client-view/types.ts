@@ -2,6 +2,7 @@ import type { GameStatus } from "../kernel/game-state";
 import type { EquipmentSlot } from "../kernel/item-kinds";
 import type { SignatureNameSource } from "../kernel/signature-name";
 import type { PassageState } from "../kernel/stage-anchor";
+import type { StatusEffectMode } from "../kernel/status-effects";
 
 /**
  * 客户端用的「世界面」投影形状。
@@ -58,6 +59,10 @@ export type ViewerEffect = {
   content: string;
   /** 还能撑几个自己的回合；`-1` 是永久。 */
   duration: number;
+  /** 看见的样子；没声明可见文本时省略。 */
+  appearance?: string;
+  /** 谁来结算：引擎按 ops，或推理端按规则文本追加后果。 */
+  mode: StatusEffectMode;
   /** 这条效果参不参与外观：只看它有没有声明可见文本。 */
   participatesInAppearance: boolean;
   /** 属性调整，带正负；只有本局白名单里的键会进来。 */

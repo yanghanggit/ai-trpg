@@ -53,6 +53,10 @@ const viewerEffectSchema = z
     content: z.string(),
     // 还能撑几个自己的回合；-1 是永久。
     duration: z.number(),
+    // 看见的样子；没声明可见文本时省略。
+    appearance: z.string().optional(),
+    // 谁来结算：引擎按 ops，或推理端按规则文本追加后果。
+    mode: z.enum(["static", "agent"]),
     participatesInAppearance: z.boolean(),
     // 属性调整带正负，逐回合效果是正的量；两边分开给，客户端不按标签猜。
     stats: z.array(viewerReadSchema),

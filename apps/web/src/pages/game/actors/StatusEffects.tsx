@@ -32,6 +32,9 @@ export default function StatusEffects({ effects }: { effects: readonly ViewerSta
             ))}
           </span>
           <span className="status__text">{effect.content}</span>
+          {effect.appearance === undefined ? null : (
+            <span className="status__appearance">可见外观：{effect.appearance}</span>
+          )}
         </li>
       ))}
     </ul>

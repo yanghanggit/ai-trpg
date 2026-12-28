@@ -174,6 +174,9 @@ describe("StagePage：浮窗与详情", () => {
     expect(within(sheet).getByText("还剩 2 回合")).toBeInTheDocument();
     expect(within(sheet).getByText("敏捷 -1")).toBeInTheDocument();
     expect(within(sheet).getByText("袖口一抖就落下一层白灰", { exact: false })).toBeInTheDocument();
+    expect(
+      within(sheet).getByText("可见外观：围裙上落了一层白灰，袖口一动就往下掉。"),
+    ).toBeInTheDocument();
     expect(within(sheet).getByText("暗伤")).toBeInTheDocument();
     expect(within(sheet).getByText("永久")).toBeInTheDocument();
     expect(within(sheet).getByText("肋下的旧伤在发热，只有他自己按得到。")).toBeInTheDocument();
