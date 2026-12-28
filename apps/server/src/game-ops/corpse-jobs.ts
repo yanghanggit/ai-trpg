@@ -1,33 +1,33 @@
 /**
- * 收尾作业：宣布之后，把尸体收尾与掉落从行动回合里拆出来。
+ * 尸体收尾作业：宣布之后，把尸体收尾与掉落从行动回合里拆出来。
  *
  * 按尸体串行（`corpse:<game>:<actor>`），不占舞台车道：多个死者可以并发，
  * 也能与后续 actor 回合同时跑。
  */
 
 import { z } from "zod";
-import type { Database } from "../../db/pool";
+import type { Database } from "../db/pool";
+import type { DeathSettlement } from "../game/kernel/death";
 import {
   findAnnouncedCorpseTask,
   listCorpseTasks,
   markCorpseTaskFinished,
-} from "../../game/persistence/corpse-tasks";
-import { getGameMeta } from "../../game/persistence/games";
-import { JobCanceledError, JobSerializationConflictError } from "../../jobs/errors";
-import { toJsonValue } from "../../jobs/json";
-import { defineJob } from "../../jobs/registry";
-import { JobStore } from "../../jobs/store";
+} from "../game/persistence/corpse-tasks";
+import { getGameMeta } from "../game/persistence/games";
+import { JobCanceledError, JobSerializationConflictError } from "../jobs/errors";
+import { toJsonValue } from "../jobs/json";
+import { defineJob } from "../jobs/registry";
+import { JobStore } from "../jobs/store";
 import {
   ACTIVE_JOB_STATUSES,
   type JobContext,
   type JobDefinition,
   type JobSnapshot,
-} from "../../jobs/types";
-import type { Logger } from "../../logging";
-import { cancelWindow } from "../cancel";
-import type { TurnServices } from "../services";
-import { type CorpseSettlement, corpseFailureText } from "./report";
-import { settleCorpsePhases } from "./task";
+} from "../jobs/types";
+import type { Logger } from "../logging";
+import { cancelWindow } from "./cancel";
+import { corpseFailureText, settleCorpsePhases } from "./corpse-settle";
+import type { TurnServices } from "./services";
 
 /** 队列名：收尾作业在本队列里单独排队。 */
 export const CORPSE_QUEUE = "corpses";
@@ -82,7 +82,7 @@ async function runCorpseJob(
   }
   const window = cancelWindow(context);
   await window.recheck();
-  let settlement: CorpseSettlement;
+  let settlement: DeathSettlement;
   try {
     settlement = await settleCorpsePhases(
       db,

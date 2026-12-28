@@ -38,6 +38,7 @@ import type { PlayerTurnRequest } from "../game/player/request";
 import { buildPlayerActorPlan } from "../game/player/turn";
 import { findStage } from "../game/stage-state/locate";
 import { refreshAppearanceForStageEffects } from "./appearance";
+import { settleTurnDeaths } from "./death-after-turn";
 import {
   type ActorTurnOutput,
   applyTurnAppearance,
@@ -48,7 +49,6 @@ import {
   releaseAdvances,
   type StageTurnOutput,
   settleAfterCommit,
-  settleTurnDeaths,
 } from "./play";
 import type { TurnServices } from "./services";
 
@@ -450,7 +450,12 @@ async function executeActorPlanRecord(
       ...(record.meta.dialogueBlocked === undefined
         ? {}
         : { dialogueBlocked: record.meta.dialogueBlocked }),
-      ...(await settleTurnDeaths(db, state.game.id, actor, applied, services, trace)),
+      ...(await settleTurnDeaths(
+        db,
+        state.game.id,
+        { actorId: actor.id, actorName: actor.name, killed: applied.killed ?? [] },
+        { ...services, ...(trace === undefined ? {} : { trace }) },
+      )),
     };
   } finally {
     releaseAdvances(claims);

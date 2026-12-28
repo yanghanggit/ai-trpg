@@ -22,7 +22,7 @@ import { runMigrations } from "../src/db/migrate";
 import { actors, games, users } from "../src/db/schema";
 import type { Env } from "../src/env";
 import { getGameState } from "../src/game/game-state";
-import { CORPSE_JOB, CORPSE_QUEUE } from "../src/game-ops/deaths/jobs";
+import { CORPSE_JOB, CORPSE_QUEUE } from "../src/game-ops/corpse-jobs";
 import { COMPACT_JOB, PROBE_JOB } from "../src/game-ops/inspect-jobs";
 import { createJobRegistry } from "../src/game-ops/jobs";
 import { TURN_QUEUE } from "../src/game-ops/turn-jobs";

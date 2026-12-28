@@ -32,9 +32,9 @@ import {
 import { enqueueAppearanceJobs } from "../game-ops/appearance-jobs";
 import { buildDataOp } from "../game-ops/build";
 import { submitIdentityCognition, submitRouteCognition } from "../game-ops/cognition";
-import { declareDeathsAndEnqueue } from "../game-ops/deaths/declare";
-import { enqueueCorpseTasks } from "../game-ops/deaths/jobs";
-import { listCorpseTasksOp } from "../game-ops/deaths/list";
+import { enqueueCorpseTasks } from "../game-ops/corpse-jobs";
+import { listCorpseTasksOp } from "../game-ops/corpse-tasks";
+import { declareDeathsAndEnqueue } from "../game-ops/death-after-turn";
 import {
   listSnapshotsOp,
   listStoriesOp,

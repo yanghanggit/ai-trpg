@@ -1,15 +1,15 @@
 /** 直驱补跑：收完已宣布、还没到终态的尸体。 */
 
-import type { Database } from "../../db/pool";
-import { listCorpseTasks, markCorpseTaskFinished } from "../../game/persistence/corpse-tasks";
-import { getGameMeta } from "../../game/persistence/games";
-import type { ChatCompletionService } from "../../llm/protocol";
-import { type CorpseSettlement, corpseFailureText } from "./report";
-import { type CorpseTaskOptions, settleCorpsePhases } from "./task";
+import type { Database } from "../db/pool";
+import type { DeathSettlement } from "../game/kernel/death";
+import { listCorpseTasks, markCorpseTaskFinished } from "../game/persistence/corpse-tasks";
+import { getGameMeta } from "../game/persistence/games";
+import type { ChatCompletionService } from "../llm/protocol";
+import { type CorpseTaskOptions, corpseFailureText, settleCorpsePhases } from "./corpse-settle";
 
 export type SettledCorpse = {
   actorName: string;
-  settlement: CorpseSettlement;
+  settlement: DeathSettlement;
   /** 任务行的终态原因；三段都没失败时为 null。 */
   error: string | null;
 };

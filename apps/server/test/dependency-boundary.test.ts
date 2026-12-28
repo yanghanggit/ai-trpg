@@ -137,3 +137,26 @@ describe("分层依赖", () => {
     expect(forbiddenImports("cli/agent-game", ["cli/agent-api", "routes"])).toEqual([]);
   });
 });
+
+describe("编排层组织", () => {
+  it("game-ops 保持扁平：不建子目录", () => {
+    const subdirs = readdirSync(join(SRC, "game-ops"), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+    expect(subdirs).toEqual([]);
+  });
+
+  it("作业定义集中在 *-jobs.ts", () => {
+    const offenders = listTsFiles("game-ops")
+      .filter((relative) => !relative.endsWith("-jobs.ts"))
+      .filter((relative) => /\bdefineJob\b/.test(readFileSync(join(SRC, relative), "utf8")));
+    expect(offenders).toEqual([]);
+  });
+
+  it("services.ts 不 import 编排层的域模块", () => {
+    const offenders = importsOf("game-ops/services.ts").filter((specifier) =>
+      specifier.startsWith("./"),
+    );
+    expect(offenders).toEqual([]);
+  });
+});

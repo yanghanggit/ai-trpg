@@ -1,32 +1,30 @@
-import type { Database } from "../../db/pool";
-import { type TraceContext, traceEvent } from "../../debug/trace";
-import { readActionOrder } from "../../game/action-order/read";
-import { declareDeath } from "../../game/deaths";
+import type { Database } from "../db/pool";
+import { type TraceContext, traceEvent } from "../debug/trace";
+import { readActionOrder } from "../game/action-order/read";
+import { declareDeath } from "../game/deaths";
 import type {
   CorpseTaskState,
   DeathDeclaration,
   DeathReport,
   DeathTrigger,
-} from "../../game/kernel/death";
+} from "../game/kernel/death";
 import {
   type CorpseTaskDraft,
   corpseTaskState,
   ensureCorpseTask,
   failPendingCorpseTasks,
-} from "../../game/persistence/corpse-tasks";
+} from "../game/persistence/corpse-tasks";
 import {
   listDeathsToSettle,
   type PendingDeath,
   reconcileRevivedActors,
-} from "../../game/persistence/death-declarations";
-import { getGameMeta } from "../../game/persistence/games";
-import type { JobSnapshot } from "../../jobs/types";
-import type { Logger } from "../../logging";
-import { enqueueCorpseTasks } from "./jobs";
-import type { DeclaredDeath } from "./report";
+} from "../game/persistence/death-declarations";
+import { getGameMeta } from "../game/persistence/games";
+import type { Logger } from "../logging";
+import type { DeclaredDeath } from "./death-report";
 
 /**
- * 死亡登记与宣布：扫出 hp 归零且未宣布的死者，记下触发者与动作顺序（`openTasks` 决定是否
+ * 死亡宣布：扫出 hp 归零且未宣布的死者，记下触发者与动作顺序（`openTasks` 决定是否
  * 开收尾任务行），再同步宣布（无 LLM）。它不是 actor 回合：不写 `turnsTaken`，不改 `roundComplete`。
  */
 
@@ -73,17 +71,6 @@ export async function declareDeaths(
     deaths: declared.deaths.map((entry) => entry.report),
     ...(declared.deathScanError === undefined ? {} : { deathScanError: declared.deathScanError }),
   };
-}
-
-/** 请求面补跑：宣布未宣布的死者，把待收尾的入队——推理留给作业。 */
-export async function declareDeathsAndEnqueue(
-  db: Database,
-  gameRef: string,
-  options: DeathDeclareOptions = {},
-): Promise<{ deaths: DeathReport[]; jobs: JobSnapshot[]; deathScanError?: string }> {
-  const declared = await declareDeaths(db, gameRef, options);
-  const jobs = await enqueueCorpseTasks(db, gameRef);
-  return { ...declared, jobs };
 }
 
 /**

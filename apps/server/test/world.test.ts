@@ -24,7 +24,7 @@ import { stageSeqOf } from "../src/game/kernel/addressing/refs";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { getGameMemories } from "../src/game/memory/store";
 import { listGameMessages } from "../src/game/persistence/game-messages";
-import { declareDeaths } from "../src/game-ops/deaths/declare";
+import { declareDeaths } from "../src/game-ops/death-declare";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { declaredNames } from "./death-report";

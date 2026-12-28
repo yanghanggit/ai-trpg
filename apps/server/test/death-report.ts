@@ -1,9 +1,9 @@
 import type { Database } from "../src/db/pool";
 import type { DropBehavior } from "../src/game/agents/drop/run";
 import type { DeathReport } from "../src/game/kernel/death";
-import { declareDeaths } from "../src/game-ops/deaths/declare";
-import type { SettledCorpse } from "../src/game-ops/deaths/repair";
-import { settlePendingCorpses } from "../src/game-ops/deaths/repair";
+import type { SettledCorpse } from "../src/game-ops/corpse-repair";
+import { settlePendingCorpses } from "../src/game-ops/corpse-repair";
+import { declareDeaths } from "../src/game-ops/death-declare";
 import type { ActorTurnOutput } from "../src/game-ops/play";
 import { submitPlayerAction } from "../src/game-ops/play";
 import type { ChatCompletionService } from "../src/llm/protocol";

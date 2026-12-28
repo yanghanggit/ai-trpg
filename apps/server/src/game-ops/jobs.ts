@@ -12,7 +12,7 @@ import { JobRegistry } from "../jobs/registry";
 import { JobStore } from "../jobs/store";
 import { ACTIVE_JOB_STATUSES, type JobProgress, type JobSnapshot } from "../jobs/types";
 import { appearanceJobDefinition } from "./appearance-jobs";
-import { corpseJobDefinition } from "./deaths/jobs";
+import { corpseJobDefinition } from "./corpse-jobs";
 import { type CompactReadout, compactJobDefinition, probeJobDefinition } from "./inspect-jobs";
 import { planJobDefinitions } from "./plan-jobs";
 import type { TurnServices } from "./services";

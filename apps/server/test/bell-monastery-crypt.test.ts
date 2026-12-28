@@ -13,7 +13,7 @@ import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
-import { declareDeaths } from "../src/game-ops/deaths/declare";
+import { declareDeaths } from "../src/game-ops/death-declare";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { actorItemSeq, dropBagItemSeq } from "./item-seq";

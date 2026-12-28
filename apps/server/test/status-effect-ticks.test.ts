@@ -15,7 +15,7 @@ import type { StatusEffectTick } from "../src/game/status-effects/tick";
 import { appearanceNeedsUpdate, tickActorStatusEffects } from "../src/game/status-effects/tick";
 import { createActionOrderOp } from "../src/game-ops/action-order";
 import { submitIdentityCognition } from "../src/game-ops/cognition";
-import { CORPSE_JOB } from "../src/game-ops/deaths/jobs";
+import { CORPSE_JOB } from "../src/game-ops/corpse-jobs";
 import { passTurn, submitPlayerAction } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
 import type { ChatCompletionService } from "../src/llm/protocol";

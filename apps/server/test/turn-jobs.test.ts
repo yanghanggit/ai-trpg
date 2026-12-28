@@ -20,7 +20,7 @@ import {
   readActionOrderOp,
 } from "../src/game-ops/action-order";
 import { APPEARANCE_QUEUE } from "../src/game-ops/appearance-jobs";
-import { CORPSE_QUEUE } from "../src/game-ops/deaths/jobs";
+import { CORPSE_QUEUE } from "../src/game-ops/corpse-jobs";
 import { COMPACT_QUEUE, PROBE_QUEUE } from "../src/game-ops/inspect-jobs";
 import { cancelJob, createJobRegistry, listJobs, readJob } from "../src/game-ops/jobs";
 import { passTurn, takeControlOp } from "../src/game-ops/play";

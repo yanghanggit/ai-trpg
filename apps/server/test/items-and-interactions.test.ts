@@ -17,7 +17,7 @@ import { itemSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
 import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { moveActorToStage } from "../src/game/persistence/actors";
-import { declareDeaths } from "../src/game-ops/deaths/declare";
+import { declareDeaths } from "../src/game-ops/death-declare";
 import { submitPlayerAction } from "../src/game-ops/play";
 import { ChatError } from "../src/llm/errors";
 import type { ChatCompletionService } from "../src/llm/protocol";

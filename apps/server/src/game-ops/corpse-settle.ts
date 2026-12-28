@@ -1,23 +1,18 @@
-import type { Database } from "../../db/pool";
-import { type TraceContext, traceEvent } from "../../debug/trace";
-import { writeCondition } from "../../game/agents/corpse/condition";
-import { type DropBehavior, inferCorpseDrops } from "../../game/agents/drop/run";
-import { describeError, GameError } from "../../game/errors";
-import type { CorpseTaskState } from "../../game/kernel/death";
-import { loadActorById } from "../../game/persistence/actors";
-import { markCorpseTaskDropped, markCorpseTaskFinished } from "../../game/persistence/corpse-tasks";
-import { bumpGameVersion, lockGameRow } from "../../game/persistence/games";
-import { type ItemDraft, writeDropBagItems } from "../../game/persistence/items";
-import { JobCanceledError } from "../../jobs/errors";
-import type { ChatCompletionService } from "../../llm/protocol";
-import type { Logger } from "../../logging";
-import { refreshCorpseAppearance } from "../appearance";
-import {
-  applyCorpseSettlement,
-  type CorpseSettlement,
-  corpseFailureText,
-  type DeclaredDeath,
-} from "./report";
+import type { Database } from "../db/pool";
+import { type TraceContext, traceEvent } from "../debug/trace";
+import { writeCondition } from "../game/agents/corpse/condition";
+import { type DropBehavior, inferCorpseDrops } from "../game/agents/drop/run";
+import { describeError, GameError } from "../game/errors";
+import type { CorpseTaskState, DeathSettlement } from "../game/kernel/death";
+import { loadActorById } from "../game/persistence/actors";
+import { markCorpseTaskDropped, markCorpseTaskFinished } from "../game/persistence/corpse-tasks";
+import { bumpGameVersion, lockGameRow } from "../game/persistence/games";
+import { type ItemDraft, writeDropBagItems } from "../game/persistence/items";
+import { JobCanceledError } from "../jobs/errors";
+import type { ChatCompletionService } from "../llm/protocol";
+import type { Logger } from "../logging";
+import { refreshCorpseAppearance } from "./appearance";
+import { applyDeathSettlement, type DeclaredDeath } from "./death-report";
 
 export type CorpseTaskOptions = {
   logger?: Logger;
@@ -27,6 +22,16 @@ export type CorpseTaskOptions = {
   /** 段与段之间的取消检查：被撤了就抛。推理层会把异常记成失败，所以取消只在这里生效。 */
   checkCancel?: () => void;
 };
+
+/** 三段失败的统一写法；没有失败时返回 null。 */
+export function corpseFailureText(failures: DeathSettlement): string | null {
+  const reasons = [
+    failures.conditionFailure,
+    failures.corpseAppearanceFailure,
+    failures.dropFailure,
+  ].filter((reason): reason is string => reason !== undefined);
+  return reasons.length === 0 ? null : reasons.join("；");
+}
 
 /** 同步跑完一批刚宣布的收尾，并把产物写进报告；没宣布成功的跳过。 */
 export async function settleDeclaredDeaths(
@@ -42,7 +47,7 @@ export async function settleDeclaredDeaths(
     }
     const settlement = await settleCorpsePhases(db, gameId, task, service, options);
     await markCorpseTaskFinished(db, task.id, { error: corpseFailureText(settlement) });
-    applyCorpseSettlement(report, settlement);
+    applyDeathSettlement(report, settlement);
   }
 }
 
@@ -53,10 +58,10 @@ export async function settleCorpsePhases(
   task: CorpseTaskState,
   service: ChatCompletionService,
   options: CorpseTaskOptions = {},
-): Promise<CorpseSettlement> {
+): Promise<DeathSettlement> {
   const actorName = task.actorName;
   const cause = task.cause;
-  const settlement: CorpseSettlement = { dropped: [] };
+  const settlement: DeathSettlement = { dropped: [] };
   const checkCancel = options.checkCancel ?? (() => undefined);
 
   checkCancel();

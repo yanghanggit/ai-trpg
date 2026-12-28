@@ -13,7 +13,7 @@ import { getGameState } from "../src/game/game-state";
 import { loadAgentMemory } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { writeDropBagItems } from "../src/game/persistence/items";
-import { declareDeaths } from "../src/game-ops/deaths/declare";
+import { declareDeaths } from "../src/game-ops/death-declare";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult } from "../src/llm/types";
 import { declaredNames, failureReasons, strike } from "./death-report";

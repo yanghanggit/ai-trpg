@@ -10,7 +10,9 @@ import type { DropBehavior } from "../game/agents/drop/run";
 import type { TurnStepReporter } from "../game/kernel/game-state";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
-import type { DeathDispatch } from "./deaths/after-turn";
+
+/** 收尾交给谁：进程内直驱 `inline`，请求面 `job`。 */
+export type DeathDispatch = "inline" | "job";
 
 /** 两份推理依赖：词缀用 `service`，落账之后的结算用 `inferenceService`。 */
 export type TurnServices = {
@@ -25,7 +27,7 @@ export type TurnServices = {
   onStep?: TurnStepReporter;
   /** 收尾调度：直接入口默认 inline，回合作业显式传 job。 */
   deathDispatch?: DeathDispatch;
-  /** 掉落实现；不给用 `dropCorpseMaterials`，`null` 关掉。 */
+  /** 掉落判定；不给用 `inferCorpseDrops`，`null` 关掉。 */
   drop?: DropBehavior | null;
   /** 玩家台词审核器；不传就用真实审核器，测试与离线环境可以注入。 */
   judge?: DialogueJudge;

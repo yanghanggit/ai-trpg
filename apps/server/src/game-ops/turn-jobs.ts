@@ -38,7 +38,7 @@ import {
 } from "../jobs/types";
 import { APPEARANCE_JOB } from "./appearance-jobs";
 import { cancelWindow } from "./cancel";
-import { CORPSE_JOB } from "./deaths/jobs";
+import { CORPSE_JOB } from "./corpse-jobs";
 import type { GameJobDeps, JobResult } from "./jobs";
 import { PLAN_JOB } from "./plan-kinds";
 import {
