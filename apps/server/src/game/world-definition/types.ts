@@ -1,6 +1,6 @@
 /** 内容定义：建局时物化为数据库行；定义侧用 `key` 相互引用，运行时状态（`*State`）用 id。 */
 
-import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
 import type {
   CarriedActionKind,

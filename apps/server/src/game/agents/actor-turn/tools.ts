@@ -11,8 +11,8 @@ import { ACTOR_TOOL_NAMES } from "./tool-names";
  * 可见范围。判据与代价见 `docs/agents.md` 的「工具构造」。
  */
 
-import { GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
-import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
+import { GAMEPLAY_RULES } from "@ai-trpg/engine/rule-slots";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import type { ToolDefinition } from "../../../llm/types";
 import type { RagSearchResult } from "../../../rag/types";

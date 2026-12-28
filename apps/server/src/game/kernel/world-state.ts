@@ -1,4 +1,4 @@
-import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import type { StageState } from "./actor-state";
 import type { MessagePayload } from "./message-payload";
 import type { WorldActionKind } from "./plan";

@@ -1,6 +1,6 @@
-import { effectStatKeysOf, GAMEPLAY_RULES, maxHpOf } from "@ai-trpg/engine/rules";
-import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
-import type { DamageMode } from "@ai-trpg/engine/rules/plugins/actor-damage";
+import { effectStatKeysOf, GAMEPLAY_RULES, maxHpOf } from "@ai-trpg/engine/rule-slots";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
+import type { DamageMode } from "@ai-trpg/engine/rule-slots/plugins/actor-damage";
 import type { Stats } from "@ai-trpg/engine/stats";
 import { actorDamage, guardPower } from "./combat";
 import { sourcePoolOf, type Wearable, type Wearer } from "./effective";

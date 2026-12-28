@@ -1,4 +1,4 @@
-import type { DamageMode } from "@ai-trpg/engine/rules/plugins/actor-damage";
+import type { DamageMode } from "@ai-trpg/engine/rule-slots/plugins/actor-damage";
 import { wearerView } from "../lookup";
 import type { ActorRow, Executor } from "../persistence/rows";
 import { combatReadoutOf } from "../values/readout";

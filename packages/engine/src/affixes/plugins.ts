@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { definePlugin } from "../plugins/registry";
-import { itemDamageOf } from "../rules";
+import { itemDamageOf } from "../rule-slots";
 import type { AffixPluginContext, AffixPluginResult } from "./types";
 
 const flatParamsSchema = z.strictObject({

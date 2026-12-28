@@ -1,4 +1,4 @@
-import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
+import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rule-slots";
 import { FINAL_STAT_KEYS, STAT_KEYS } from "@ai-trpg/engine/stats";
 import type { z } from "zod";
 import { auditEntityIdentities, formatIdentityCollision } from "../entity-identity/collisions";

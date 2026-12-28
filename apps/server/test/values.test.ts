@@ -1,6 +1,6 @@
 import { RulePluginError } from "@ai-trpg/engine/plugins/registry";
-import { GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
-import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
+import { GAMEPLAY_RULES } from "@ai-trpg/engine/rule-slots";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import { EMPTY_STATS, type Stats } from "@ai-trpg/engine/stats";
 import { describe, expect, it } from "vitest";
 import { toStatusEffect } from "../src/game/kernel/status-effects";

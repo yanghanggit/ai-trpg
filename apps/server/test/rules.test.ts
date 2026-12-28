@@ -4,9 +4,9 @@ import {
   mitigateDamage,
   RULE_SLOTS,
   resolveGameplayRules,
-} from "@ai-trpg/engine/rules";
-import { RULE_PLUGINS } from "@ai-trpg/engine/rules/engine";
-import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
+} from "@ai-trpg/engine/rule-slots";
+import { RULE_PLUGINS } from "@ai-trpg/engine/rule-slots/engine";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import { EMPTY_STATS } from "@ai-trpg/engine/stats";
 import { describe, expect, it } from "vitest";
 

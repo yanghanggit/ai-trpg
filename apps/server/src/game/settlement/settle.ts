@@ -1,7 +1,7 @@
-import { evaluateAffixPlugin } from "@ai-trpg/engine/affix-plugins/engine";
-import type { AffixActorFacts, AffixPluginContext } from "@ai-trpg/engine/affix-plugins/types";
-import { itemDamageOf, mitigateDamage } from "@ai-trpg/engine/rules";
-import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
+import { evaluateAffixPlugin } from "@ai-trpg/engine/affixes/engine";
+import type { AffixActorFacts, AffixPluginContext } from "@ai-trpg/engine/affixes/types";
+import { itemDamageOf, mitigateDamage } from "@ai-trpg/engine/rule-slots";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import { type Stats, toStats } from "@ai-trpg/engine/stats";
 import { GameError } from "../errors";
 import {
@@ -26,7 +26,7 @@ import type {
 /**
  * 结算：纯函数，不读库、不调模型、不读全局规则开关。
  *
- * 减伤只在 `rules/mitigation.ts` 的 `subtract-block` 插件实现一次，这里的每条伤害路径都调用它；
+ * 减伤只在 `rule-slots/plugins/mitigation.ts` 的 `subtract-block` 插件实现一次，这里的每条伤害路径都调用它；
  * 输出是有序效果列表，逐条落账、不求和。
  */
 

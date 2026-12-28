@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
-import { GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
+import { GAMEPLAY_RULES } from "@ai-trpg/engine/rule-slots";
 import { EMPTY_STATS } from "@ai-trpg/engine/stats";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";

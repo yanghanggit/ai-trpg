@@ -3,7 +3,7 @@
  * 正式施加仍是舞台的 `apply_status_effect`；同 key 覆盖定义。
  */
 
-import { effectStatKeysOf } from "@ai-trpg/engine/rules";
+import { effectStatKeysOf } from "@ai-trpg/engine/rule-slots";
 import type { Database } from "../db/pool";
 import { findActorByName } from "../game/actor-state/locate";
 import { GameError } from "../game/errors";

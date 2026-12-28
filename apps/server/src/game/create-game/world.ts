@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { validateAffixPlugin } from "@ai-trpg/engine/affix-plugins/engine";
+import { validateAffixPlugin } from "@ai-trpg/engine/affixes/engine";
 import { RulePluginError } from "@ai-trpg/engine/plugins/registry";
-import { resolveGameplayRules } from "@ai-trpg/engine/rules";
+import { resolveGameplayRules } from "@ai-trpg/engine/rule-slots";
 import { gamePlayers, games, worlds } from "../../db/schema";
 import { buildWorldSystemPrompt } from "../memory/prompts";
 import { createWorldMemory } from "../memory/store";

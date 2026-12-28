@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { resolveGameplayRules } from "@ai-trpg/engine/rules";
+import { resolveGameplayRules } from "@ai-trpg/engine/rule-slots";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import {

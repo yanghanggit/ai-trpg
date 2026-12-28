@@ -1,5 +1,5 @@
-import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
-import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
+import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rule-slots";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import { SOURCE_STAT_KEYS, STAT_LABELS, type StatKey, toStats } from "@ai-trpg/engine/stats";
 import type { Database } from "../../db/pool";
 import { allActors, findActorByName } from "../actor-state/locate";

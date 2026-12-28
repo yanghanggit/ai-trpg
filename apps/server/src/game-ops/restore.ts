@@ -6,7 +6,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import { toStats } from "@ai-trpg/engine/stats";
 import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import { and, eq } from "drizzle-orm";

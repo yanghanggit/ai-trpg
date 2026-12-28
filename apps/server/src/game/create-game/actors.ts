@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { resolveGameplayRules } from "@ai-trpg/engine/rules";
+import { resolveGameplayRules } from "@ai-trpg/engine/rule-slots";
 import { toStats } from "@ai-trpg/engine/stats";
 import { eq } from "drizzle-orm";
 import { actorItems, actors } from "../../db/schema";

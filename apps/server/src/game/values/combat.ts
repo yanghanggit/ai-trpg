@@ -3,9 +3,9 @@ import {
   blockPowerOf,
   strengthToDamage as evaluateStrengthDamage,
   GAMEPLAY_RULES,
-} from "@ai-trpg/engine/rules";
-import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
-import type { DamageMode } from "@ai-trpg/engine/rules/plugins/actor-damage";
+} from "@ai-trpg/engine/rule-slots";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
+import type { DamageMode } from "@ai-trpg/engine/rule-slots/plugins/actor-damage";
 import { EMPTY_STATS, type Stats } from "@ai-trpg/engine/stats";
 
 /**

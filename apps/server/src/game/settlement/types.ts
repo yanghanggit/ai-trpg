@@ -1,4 +1,4 @@
-import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
 import type { AffixesByTriggerKind, AffixTriggerKind } from "../kernel/affixes";
 import type { ObservationOp } from "../kernel/observation-template";

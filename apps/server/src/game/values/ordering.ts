@@ -1,5 +1,5 @@
-import { effectStatKeysOf, GAMEPLAY_RULES, orderActorsWith } from "@ai-trpg/engine/rules";
-import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
+import { effectStatKeysOf, GAMEPLAY_RULES, orderActorsWith } from "@ai-trpg/engine/rule-slots";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
 import { sourcePoolOf, type Wearer } from "./effective";
 

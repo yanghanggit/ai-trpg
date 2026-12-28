@@ -6,7 +6,7 @@
  * 增删字段：先归入 `SOURCE_STAT_KEYS` 或 `FINAL_STAT_KEYS`，再补 `STAT_LABELS`、
  * `statsSchema`、`EMPTY_STATS`、`toStats`；漏改会编译失败。
  *
- * 字段怎么读归 `./rules/` 与 `docs/attributes.md`；`wisdom` 目前无读点。
+ * 字段怎么读归 `./rule-slots/` 与 `docs/attributes.md`；`wisdom` 目前无读点。
  */
 
 /** 角色拥有、可由内容写进角色（或作为穿戴加成）的字段。 */

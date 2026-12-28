@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
 import { RulePluginError } from "@ai-trpg/engine/plugins/registry";
-import { GAMEPLAY_RULES } from "@ai-trpg/engine/rules";
+import { GAMEPLAY_RULES } from "@ai-trpg/engine/rule-slots";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";

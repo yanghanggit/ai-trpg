@@ -1,4 +1,4 @@
-import type { GameplayRules } from "../rules/gameplay-rules";
+import type { GameplayRules } from "../rule-slots/gameplay-rules";
 import type { Stats } from "../stats";
 
 export type AffixTrigger = "strike" | "cleave" | "use" | "fit";

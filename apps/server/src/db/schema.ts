@@ -1,5 +1,5 @@
 import { EMBEDDING_DIMENSIONS } from "@ai-trpg/embedding/constants";
-import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
 import { sql } from "drizzle-orm";
 import {
