@@ -1,8 +1,8 @@
 import { effectStatKeysOf, GAMEPLAY_RULES, maxHpOf } from "@ai-trpg/engine/rules";
 import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
-import type { AttackMode } from "@ai-trpg/engine/rules/plugins/attack-power";
+import type { DamageMode } from "@ai-trpg/engine/rules/plugins/actor-damage";
 import type { Stats } from "@ai-trpg/engine/stats";
-import { attackPower, guardPower, unarmedAttackPower } from "./combat";
+import { actorDamage, guardPower } from "./combat";
 import { sourcePoolOf, type Wearable, type Wearer } from "./effective";
 
 export type CombatReadout = Readonly<{
@@ -16,7 +16,7 @@ export type CombatReadout = Readonly<{
 export function combatReadoutOf(
   wearer: Wearer,
   rules: GameplayRules = GAMEPLAY_RULES,
-  options: { mode?: AttackMode; instrument?: Wearable } = {},
+  options: { mode?: DamageMode; instrument?: Wearable } = {},
 ): CombatReadout {
   const pool = sourcePoolOf(
     wearer,
@@ -26,10 +26,7 @@ export function combatReadoutOf(
   );
   const sources = pool.sources;
   const mode = options.mode ?? "armed";
-  const damage =
-    mode === "unarmed"
-      ? unarmedAttackPower(sources, rules)
-      : attackPower(sources, pool.finals, rules);
+  const damage = actorDamage(mode, sources, pool.finals, rules);
   const block = guardPower(sources, pool.finals, rules);
   const maxHp = maxHpOf(wearer.stats, sources, rules.hpCap);
   return { sources, stats: { ...sources, maxHp, damage, block } };

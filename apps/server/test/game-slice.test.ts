@@ -969,8 +969,8 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(targeted.ok).toBe(true);
     const whispered = await runAgentTurn(handle.db, game.game.slug, "守烬人", service);
     expect(whispered.ok).toBe(true);
-    const attacked = await runAgentTurn(handle.db, game.game.slug, "守烬人", service);
-    expect(attacked.ok).toBe(true);
+    const strikeResult = await runAgentTurn(handle.db, game.game.slug, "守烬人", service);
+    expect(strikeResult.ok).toBe(true);
 
     const memories = await getGameMemories(handle.db, game.game.id);
     const observer = memories.find((memory) => memory.name === "旁听者");

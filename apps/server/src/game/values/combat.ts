@@ -1,10 +1,11 @@
 import {
-  attackPowerOf,
+  actorDamageOf,
   blockPowerOf,
   strengthToDamage as evaluateStrengthDamage,
   GAMEPLAY_RULES,
 } from "@ai-trpg/engine/rules";
 import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
+import type { DamageMode } from "@ai-trpg/engine/rules/plugins/actor-damage";
 import { EMPTY_STATS, type Stats } from "@ai-trpg/engine/stats";
 
 /**
@@ -13,18 +14,24 @@ import { EMPTY_STATS, type Stats } from "@ai-trpg/engine/stats";
  * 读库与快照归 `../settlement`。
  */
 
-/** 角色源属性伤害；由 `strength-damage` 插件求值，不读 `sources.damage`。 */
-export function actorDamage(sources: Stats, rules: GameplayRules = GAMEPLAY_RULES): number {
+/** 源属性贡献的伤害；由 `strength-damage` 插件求值，不读 `sources.damage`。 */
+export function sourceDamage(sources: Stats, rules: GameplayRules = GAMEPLAY_RULES): number {
   return evaluateStrengthDamage(sources, rules.strengthDamage);
 }
 
-/** 词缀的 `{{attack}}` 引用这个值；肉搏用 `unarmedAttackPower`。 */
-export function attackPower(
+/** 角色终值 damage：`mode` 决定是否计入装备终值；词缀的 `actor.damage` 引用这个值。 */
+export function actorDamage(
+  mode: DamageMode,
   sources: Stats,
   equipmentFinals: Stats,
   rules: GameplayRules = GAMEPLAY_RULES,
 ): number {
-  return attackPowerOf("armed", actorDamage(sources, rules), equipmentFinals, rules.attackPower);
+  return actorDamageOf(
+    mode,
+    sourceDamage(sources, rules),
+    mode === "armed" ? equipmentFinals : EMPTY_STATS,
+    rules.actorDamage,
+  );
 }
 
 /** 由 `equipment-block` 插件求值。 */
@@ -34,9 +41,4 @@ export function guardPower(
   rules: GameplayRules = GAMEPLAY_RULES,
 ): number {
   return blockPowerOf(sources, equipmentFinals, rules.block);
-}
-
-/** 肉搏只吃源属性，不吃装备终值。 */
-export function unarmedAttackPower(sources: Stats, rules: GameplayRules = GAMEPLAY_RULES): number {
-  return attackPowerOf("unarmed", actorDamage(sources, rules), EMPTY_STATS, rules.attackPower);
 }

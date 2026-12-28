@@ -11,10 +11,10 @@ import type { ObservationTemplate } from "./observation-template";
 export type AffixMode = "static" | "agent";
 
 /**
- * 词缀可引用的数值：`attack` 是结算期的攻击力（源属性现算 + 装备终值），
- * `item.damage` 是道具终值原值。角色没有 `damage`——它是顺时输出，不能当输入引用。
+ * 词缀可引用的 `Stats.damage`，按宿主限定：`actor.damage` 取出手者快照的 `damage`（结算期现算），
+ * `item.damage` 取承载道具的 `damage` 终值。
  */
-export type AffixStatRef = "attack" | "item.damage";
+export type AffixStatRef = "actor.damage" | "item.damage";
 
 /** 一次静态伤害贡献：常量或属性引用（可乘系数）。多条词缀的求和由结算统一做。 */
 export type DamageAmount = number | { ref: AffixStatRef; factor?: number };

@@ -279,16 +279,16 @@ export const CROW_GRAVE: Script = {
               {
                 key: "hammer-bash",
                 name: "锤头砸击",
-                content: "锤头砸下去，造成 {{attack}} 点伤害",
-                ops: [{ kind: "damage", amount: { ref: "attack" } }],
+                content: "锤头砸下去，造成 {{actor.damage}} 点伤害",
+                ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
               },
             ],
             cleave: [
               {
                 key: "sweep",
                 name: "横扫",
-                content: "长柄带着锤头横抡半圈，扫到的人各自挨了一下，造成 {{attack}} 点伤害",
-                ops: [{ kind: "damage", amount: { ref: "attack" } }],
+                content: "长柄带着锤头横抡半圈，扫到的人各自挨了一下，造成 {{actor.damage}} 点伤害",
+                ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
               },
             ],
           },
@@ -352,8 +352,8 @@ export const CROW_GRAVE: Script = {
               {
                 key: "hook-rend",
                 name: "钩刃划开",
-                content: "钩刃顺着骨缝划开，造成 {{attack}} 点伤害",
-                ops: [{ kind: "damage", amount: { ref: "attack" } }],
+                content: "钩刃顺着骨缝划开，造成 {{actor.damage}} 点伤害",
+                ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
               },
               {
                 key: "side-step",
@@ -497,8 +497,8 @@ export const CROW_GRAVE: Script = {
               {
                 key: "hook-snag",
                 name: "钩尖勾骨",
-                content: "钩尖勾住骨缝，造成 {{attack}} 点伤害",
-                ops: [{ kind: "damage", amount: { ref: "attack" } }],
+                content: "钩尖勾住骨缝，造成 {{actor.damage}} 点伤害",
+                ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
               },
               {
                 key: "pin-joint",

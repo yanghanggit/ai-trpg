@@ -23,8 +23,8 @@ import { ACTION_NAMES, ACTION_SUMMARIES } from "./actions";
 const MECHANISM_ONLY_TERMS = [
   "窃取", // steal 的短称：动作标签写的是「取物」
   "搜刮", // loot 的短称：动作标签写的是「搜走道具」
-  "挥击", // strike：单体武器攻击
-  "横扫", // cleave：多目标武器攻击
+  "挥击", // strike：单体武器动作
+  "横扫", // cleave：多目标武器动作
   "传音", // call：跨舞台传话
   "真名", // teleport / call 的寻址规则，不是世界的设定
   "禁传", // teleport 的可用性，来自舞台声明

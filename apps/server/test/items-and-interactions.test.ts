@@ -290,8 +290,8 @@ const ITEM_WORLD = {
                     {
                       key: "test-slash",
                       name: "测试劈砍",
-                      content: "造成 {{attack}} 点伤害",
-                      ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
+                      content: "造成 {{actor.damage}} 点伤害",
+                      ops: [{ kind: "damage" as const, amount: { ref: "actor.damage" as const } }],
                     },
                   ],
                 },
@@ -1129,14 +1129,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     const service = new AffixDamageService();
-    const attacked = await submitPlayerAction(
+    const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
       { actions: [{ kind: "strike", target: "提灯修士" }] },
       { service, inferenceService: silentService },
     );
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
     expect(service.calls).toBe(1);
     expect(service.input).toContain("[松脂渗毛]火焰顺着毛根渗进去");
     expect(service.input).toContain("对多毛类生物额外造成武器伤害的一百倍");
@@ -1152,7 +1152,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(service.toolsJson).not.toContain('"提灯修士"');
     expect(service.input).toContain("- latch：门闩");
     // 属性在 agent 文本里一律用中文名，字段名只在工具契约里出现。
-    // 持有者只带源属性：攻击力与格挡由静态结算现算，不写在角色身上。
+    // 持有者只带源属性：伤害与格挡由静态结算现算，不写在角色身上。
     expect(service.input).toContain("力量 6");
     // 目标格挡取装备终值：提灯修士穿着铅封提灯。
     expect(service.input).toContain("格挡：3");
@@ -1194,14 +1194,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const attacked = await submitPlayerAction(
+    const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
       { actions: [{ kind: "strike", target: "提灯修士" }] },
       { service: new DisplayNameAffixService(), inferenceService: silentService },
     );
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     const monk = state.world.stages
@@ -1233,7 +1233,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       throw new Error("测试世界缺少可移动的目标或另一舞台");
     }
 
-    const attacked = await submitPlayerAction(
+    const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
@@ -1245,7 +1245,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         inferenceService: silentService,
       },
     );
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     const moved = state.world.stages
@@ -1267,14 +1267,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     const service = new AffixDamageService();
-    const attacked = await submitPlayerAction(
+    const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
       { actions: [{ kind: "strike", target: "提灯修士" }] },
       { service, inferenceService: silentService },
     );
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     const keeper = state.world.stages
@@ -1301,14 +1301,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     const service = new AffixObservationService();
-    const attacked = await submitPlayerAction(
+    const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
       { actions: [{ kind: "strike", target: "提灯修士" }] },
       { service, inferenceService: silentService },
     );
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     const monk = state.world.stages
@@ -1344,14 +1344,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const attacked = await submitPlayerAction(
+    const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
       { actions: [{ kind: "strike", target: "提灯修士" }] },
       { service: new AnchorObservationAffixService(), inferenceService: silentService },
     );
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     const observation = state.messages
@@ -1370,14 +1370,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     const service = new ObservationOverwriteService();
-    const attacked = await submitPlayerAction(
+    const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
       { actions: [{ kind: "strike", target: "提灯修士" }] },
       { service, inferenceService: silentService },
     );
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     const monk = state.world.stages
@@ -1407,14 +1407,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     const deathService = new CapturingDeathService();
     // 击杀走服务层：死亡登记与收尾挂在回合之后，词缀仍用攻击方自己的服务。
-    const attacked = await submitPlayerAction(
+    const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
       { actions: [{ kind: "strike", target: "提灯修士" }] },
       { service: new AffixDamageService(), inferenceService: deathService },
     );
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
 
     // 模板引用按收件人渲染，占位语法不进入记忆。
     expect(deathService.seen).not.toContain("{target}");
@@ -1434,14 +1434,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     const service = new AffixDamageService();
-    const attacked = await submitPlayerAction(
+    const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
       { actions: [{ kind: "strike", target: "提灯修士" }] },
       { service, inferenceService: silentService },
     );
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
     // 判定照常发生（LLM 仍可能改打别人），只是目标已经倒下，落账跳过。
     expect(service.calls).toBe(1);
     // 6 点伤害只扣掉剩余的 5 点；静态结果如实报告“实际 5 点、已归零”。
@@ -1467,14 +1467,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     const service = new ErrorCompletionService();
-    const attacked = await submitPlayerAction(
+    const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
       { actions: [{ kind: "strike", target: "提灯修士" }] },
       { service, inferenceService: silentService },
     );
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
     // 到达 agent 轮数上限后放弃追加，不重试到回合外。
     expect(service.calls).toBe(3);
 
@@ -1501,14 +1501,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     // 词缀阶段抛异常不能冒泡成行动失败。
     const service = new ThrowingService();
-    const attacked = await submitPlayerAction(
+    const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
       { actions: [{ kind: "strike", target: "提灯修士" }] },
       { service, inferenceService: silentService },
     );
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     const monk = state.world.stages
@@ -1526,11 +1526,11 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     // 未配置推理端：跳过追加，而不是拒绝整个行动。
-    const attacked = await playerTurn(handle.db, created.game.slug, "守烬人", {
+    const strikeResult = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "strike",
       target: "提灯修士",
     });
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     const monk = state.world.stages
@@ -1547,11 +1547,11 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const attacked = await playerTurn(handle.db, created.game.slug, "守烬人", {
+    const strikeResult = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "strike",
       target: "提灯修士",
     });
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     const monk = state.world.stages
@@ -1595,7 +1595,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     );
   });
 
-  it("adds strength into the attack at strike time", async () => {
+  it("adds strength into damage at strike time", async () => {
     const strongWorld = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
@@ -1632,14 +1632,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     const service = new AffixDamageService();
-    const attacked = await submitPlayerAction(
+    const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
       { actions: [{ kind: "strike", target: "提灯修士" }] },
       { service, inferenceService: silentService },
     );
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
     // 纯静态武器没有 agent 词缀：一次 LLM 都不发。
     expect(service.calls).toBe(0);
 
@@ -1699,11 +1699,11 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const attacked = await playerTurn(handle.db, created.game.slug, "守烬人", {
+    const strikeResult = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "strike",
       target: "提灯修士",
     });
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     const monk = state.world.stages
@@ -1749,11 +1749,11 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const attacked = await playerTurn(handle.db, created.game.slug, "守烬人", {
+    const strikeResult = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "strike",
       target: "提灯修士",
     });
-    expect(attacked.ok).toBe(true);
+    expect(strikeResult.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     const monk = state.world.stages

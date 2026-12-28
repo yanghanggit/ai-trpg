@@ -95,7 +95,7 @@ describe.each(packs)("content pack %s", (name, pack) => {
     }
   });
 
-  it("declares a matching affix trigger for every granted attack", () => {
+  it("declares a matching affix trigger for every granted weapon action", () => {
     for (const item of items) {
       for (const kind of item.actions ?? []) {
         expect(item.affixes?.[kind]?.length ?? 0).toBeGreaterThan(0);

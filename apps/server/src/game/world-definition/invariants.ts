@@ -418,7 +418,7 @@ function checkStatusEffects(
  * 角色只带源属性：`damage` / `block` 是终值，结算期由源属性现算，只有道具能声明。
  *
  * 允许内容写下去会得到「写了却不生效」的静默错，所以直接拒绝——防御来自穿戴、
- * 攻击力来自力量这类口径归玩法层，不归内容。
+ * 力量进伤害这类口径归玩法层，不归内容。
  */
 function checkActorSourcesOnly(actor: Actor, actorIndex: number, ctx: z.RefinementCtx): void {
   for (const key of FINAL_STAT_KEYS) {

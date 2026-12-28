@@ -9,7 +9,7 @@
     "./rules": "./src/rules/index.ts",
     "./rules/engine": "./src/rules/engine.ts",
     "./rules/gameplay-rules": "./src/rules/gameplay-rules.ts",
-    "./rules/plugins/attack-power": "./src/rules/plugins/attack-power.ts",
+    "./rules/plugins/actor-damage": "./src/rules/plugins/actor-damage.ts",
     "./rules/plugins/source-pool": "./src/rules/plugins/source-pool.ts",
     "./stats": "./src/stats/index.ts",
     "./stats/schema": "./src/stats/schema.ts"

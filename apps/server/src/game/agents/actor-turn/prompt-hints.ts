@@ -1,5 +1,6 @@
 import { isDialogueKind } from "../../actions";
 import { ACTION_TOOL_NAMES } from "../../actions/tool-names";
+import type { SlotActionKind } from "../../kernel/actor-action";
 import type { ActorTurnContext } from "./context";
 import { ACTOR_TOOL_NAMES } from "./tool-names";
 
@@ -21,8 +22,8 @@ import { ACTOR_TOOL_NAMES } from "./tool-names";
 
 type Hint = (context: ActorTurnContext) => string;
 
-/** 武器的两种攻击是平级的（单体挥击 / 横扫），提示词只列本次真的能用的那个。 */
-function attackKinds(context: ActorTurnContext): readonly ("strike" | "cleave")[] {
+/** 武器的两个动作（挥击 / 横扫）平级，提示词只列本次真能用的那个。 */
+function weaponActionKinds(context: ActorTurnContext): readonly SlotActionKind[] {
   return (["strike", "cleave"] as const).filter((kind) => context.allowed.includes(kind));
 }
 
@@ -55,7 +56,7 @@ const identityHint: Hint = (context) => {
 // 攻击是能力面：引擎不自动授予 brawl，没武器时能用什么完全由角色固有声明决定。
 // 这里只把“现在到底有没有出手方式”说清楚，避免模型反复尝试没有的动作。
 const unarmedHint: Hint = (context) => {
-  if (attackKinds(context).length > 0) {
+  if (weaponActionKinds(context).length > 0) {
     return "";
   }
   return context.allowed.includes("brawl")

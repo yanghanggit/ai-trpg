@@ -257,7 +257,7 @@ class PromptCaptureService implements ChatCompletionService {
   }
 }
 
-describe.skipIf(!testDatabaseUrl)("unarmed attack options", () => {
+describe.skipIf(!testDatabaseUrl)("unarmed action options", () => {
   let handle: DatabaseHandle;
 
   beforeAll(async () => {
@@ -303,7 +303,7 @@ describe.skipIf(!testDatabaseUrl)("unarmed attack options", () => {
     expect(service.tools.map((tool) => tool.function.name)).toContain("brawl");
   });
 
-  it("states that an actor with neither weapon nor brawl cannot attack", async () => {
+  it("states that an actor with neither weapon nor brawl cannot use a weapon action", async () => {
     const service = await promptFor(BELL_MONASTERY_WORLD, "小鼠“坏运气”", "无攻击手段提示测试局");
     // 引擎不会因为空手就授予 brawl：没有这一条固有动作就真的没有攻击方式。
     expect(service.input).toContain("本轮无法发起攻击");

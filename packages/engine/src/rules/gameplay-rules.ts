@@ -4,7 +4,7 @@ import type { PluginRef } from "../plugins/types";
 export type GameplayRules = Readonly<{
   strengthDamage: PluginRef;
   actionOrder: PluginRef;
-  attackPower: PluginRef;
+  actorDamage: PluginRef;
   block: PluginRef;
   hpCap: PluginRef;
   mitigation: PluginRef;

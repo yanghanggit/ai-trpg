@@ -31,8 +31,8 @@ const STRIKE = item({
     {
       key: "edge",
       name: "锋",
-      content: "造成 {{attack}} 点伤害",
-      ops: [{ kind: "damage", amount: { ref: "attack" } }],
+      content: "造成 {{actor.damage}} 点伤害",
+      ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
     },
   ],
 });
@@ -55,7 +55,7 @@ describe("settle", () => {
     ]);
   });
 
-  it("格挡不低于攻击力时减到 0，不出负伤害", () => {
+  it("格挡不低于伤害时减到 0，不出负伤害", () => {
     const outcome = settle({
       action: "brawl",
       initiator: snapshot("initiator", { damage: 3 }),
@@ -68,7 +68,7 @@ describe("settle", () => {
     expect(outcome.actual).toBe(0);
   });
 
-  it("词缀伤害按快照攻击力求和，不再回库", () => {
+  it("词缀伤害按快照 damage 求和，不再回库", () => {
     const outcome = settle({
       action: "strike",
       initiator: snapshot("initiator", { damage: 9 }),

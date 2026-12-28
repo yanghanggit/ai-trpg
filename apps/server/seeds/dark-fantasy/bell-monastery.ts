@@ -184,8 +184,8 @@ export const BELL_MONASTERY: Script = {
                   {
                     key: "torch-bash",
                     name: "火头砸击",
-                    content: "火头砸下去，造成 {{attack}} 点伤害",
-                    ops: [{ kind: "damage", amount: { ref: "attack" } }],
+                    content: "火头砸下去，造成 {{actor.damage}} 点伤害",
+                    ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
                   },
                   {
                     key: "pitch-seep",
@@ -377,8 +377,8 @@ export const BELL_MONASTERY: Script = {
               {
                 key: "shovel-chop",
                 name: "锹刃劈砍",
-                content: "锹刃劈下去，造成 {{attack}} 点伤害",
-                ops: [{ kind: "damage", amount: { ref: "attack" } }],
+                content: "锹刃劈下去，造成 {{actor.damage}} 点伤害",
+                ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
               },
             ],
           },
@@ -513,8 +513,8 @@ export const BELL_MONASTERY: Script = {
               {
                 key: "nail-pry",
                 name: "钉尖撬刺",
-                content: "钉尖顺着骨缝撬进去，造成 {{attack}} 点伤害",
-                ops: [{ kind: "damage", amount: { ref: "attack" } }],
+                content: "钉尖顺着骨缝撬进去，造成 {{actor.damage}} 点伤害",
+                ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
               },
             ],
           },

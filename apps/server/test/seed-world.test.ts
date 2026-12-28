@@ -67,8 +67,8 @@ describe("dark fantasy seed world", () => {
           {
             key: "torch-bash",
             name: "火头砸击",
-            content: "火头砸下去，造成 {{attack}} 点伤害",
-            ops: [{ kind: "damage", amount: { ref: "attack" } }],
+            content: "火头砸下去，造成 {{actor.damage}} 点伤害",
+            ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
           },
           {
             key: "pitch-seep",
@@ -131,7 +131,7 @@ describe("dark fantasy seed world", () => {
     });
     expect(king?.signature.form.startsWith("鼠:")).toBe(true);
     expect(king?.hp).toBeGreaterThan(keeper?.hp ?? 0);
-    // 角色只带源属性：攻击力来自力量，防御来自穿戴的厚皮（终值在道具上）。
+    // 角色只带源属性：伤害来自力量，防御来自穿戴的厚皮（终值在道具上）。
     expect(king?.stats.strength).toBeGreaterThan(20);
     expect(king?.stats.damage).toBe(0);
     expect(king?.stats.block).toBe(0);

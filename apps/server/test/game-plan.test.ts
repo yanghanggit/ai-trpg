@@ -191,8 +191,8 @@ describe("use candidates", () => {
           {
             key: "deal-damage",
             name: "造成伤害",
-            content: "造成 {{attack}} 点伤害",
-            ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
+            content: "造成 {{actor.damage}} 点伤害",
+            ops: [{ kind: "damage" as const, amount: { ref: "actor.damage" as const } }],
           },
         ],
       };
@@ -540,8 +540,8 @@ describe("read-only descriptions", () => {
               {
                 key: "sawtooth",
                 name: "裂齿",
-                content: "造成 {{attack}} 点伤害",
-                ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
+                content: "造成 {{actor.damage}} 点伤害",
+                ops: [{ kind: "damage" as const, amount: { ref: "actor.damage" as const } }],
               },
             ],
           },
@@ -556,9 +556,9 @@ describe("read-only descriptions", () => {
     expect(describeStats(actor)).toContain("敏捷：4");
     expect(describeStats(actor)).toContain("伤害：6");
     expect(describeStats(actor)).toContain("格挡：0");
-    // attack / defense 保留在数据里，但不再对外展示。
-    expect(describeStats(actor)).not.toContain("attack：");
-    expect(describeStats(actor)).not.toContain("defense：");
+    // 面板只展示中文属性名，不出现旧的英文键。
+    expect(describeStats(actor)).not.toContain("damage：");
+    expect(describeStats(actor)).not.toContain("block：");
     expect(describeStats(actor)).toContain("状态：存活");
     // 大类写中文名：模型读的与界面读的是同一套词表。
     expect(describeItems(actor)).toContain(

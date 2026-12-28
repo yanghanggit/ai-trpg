@@ -128,7 +128,7 @@ async function evaluateAffix(
       name: `${item.name}词缀`,
       inputMessage: buildAffixPrompt({
         actorName: actor.name,
-        // 面板给源属性；终值不在角色身上，攻击力由静态结算现算。
+        // 面板给源属性；终值不在角色身上，伤害由静态结算现算。
         actorStats: actorReadout.sources,
         itemName: item.name,
         itemLook: item.look,

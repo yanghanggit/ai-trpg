@@ -43,11 +43,11 @@ export function renderDamage(
   observerId: string,
   address: AddressLookup,
 ): ObservationView {
-  const { action, attacker, target, itemName, damage, remainingHp, via } = observation;
+  const { action, initiator, target, itemName, damage, remainingHp, via } = observation;
   const actionText = damageActionText(action, itemName);
-  const attackerAddress = address(attacker.id);
+  const initiatorAddress = address(initiator.id);
   const targetAddress = address(target.id);
-  const attackerRef = mentionOf(attackerAddress);
+  const initiatorRef = mentionOf(initiatorAddress);
   const targetRef = mentionOf(targetAddress);
   const damageText = via === "affix" ? `词缀追加${damage}点伤害` : `造成${damage}点伤害`;
   // 挥击、横扫与肉搏都是战斗；使用道具是另一件事。
@@ -59,30 +59,30 @@ export function renderDamage(
   if (observerId === target.id) {
     return {
       content: withAppearances(
-        `${heading.target}\n${attackerRef}对你${actionText}，${damageText}；${
+        `${heading.target}\n${initiatorRef}对你${actionText}，${damageText}；${
           remainingHp <= 0 ? "你倒下了" : `你剩余 HP ${remainingHp}/${target.maxHp}`
         }。`,
-        [attackerAddress],
+        [initiatorAddress],
       ),
       metadata: {
         kind: MEMORY_KINDS.actionObservation,
         stageId: stage.id,
-        attackerActorId: attacker.id,
+        initiatorActorId: initiator.id,
       },
     };
   }
 
   return {
     content: withAppearances(
-      `${heading.bystander}\n${attackerRef}对${targetRef}${actionText}，${damageText}${
+      `${heading.bystander}\n${initiatorRef}对${targetRef}${actionText}，${damageText}${
         remainingHp <= 0 ? `；${targetRef}倒下了` : ""
       }。`,
-      [attackerAddress, targetAddress],
+      [initiatorAddress, targetAddress],
     ),
     metadata: {
       kind: MEMORY_KINDS.actionObservation,
       stageId: stage.id,
-      attackerActorId: attacker.id,
+      initiatorActorId: initiator.id,
       targetActorId: target.id,
     },
   };

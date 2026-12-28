@@ -55,8 +55,8 @@ function itemTextSchema(what: string) {
 /** 道具只能声明携带者动作：`use` 与 `fit` 各有别的出处，写进 `actions` 会被拒绝。 */
 const affixActionKindSchema = z.enum(CARRIED_ACTION_KINDS satisfies readonly ActionKind[]);
 
-/** 静态词缀能引用的数值全集：攻击力在结算期现算，道具终值取自本条道具。 */
-const statRefValues = ["attack", "item.damage"] as const satisfies readonly AffixStatRef[];
+/** 静态词缀能引用的数值全集：均取宿主 `Stats.damage`，角色侧在结算期现算。 */
+const statRefValues = ["actor.damage", "item.damage"] as const satisfies readonly AffixStatRef[];
 
 const statRefSchema = z.enum(statRefValues);
 

@@ -2,15 +2,15 @@ import type { PluginRef } from "../plugins/types";
 import { EFFECT_STAT_KEYS, type StatKey, type Stats } from "../stats";
 import { type RULE_PLUGINS, ruleEngine } from "./engine";
 import type { GameplayRules } from "./gameplay-rules";
+import type { DamageMode } from "./plugins/actor-damage";
 import type { AgilityOrderContext, OrderedActor } from "./plugins/agility-order";
-import type { AttackMode } from "./plugins/attack-power";
 import type { SourcePool, SourcePoolContext } from "./plugins/source-pool";
 
 /** 槽位 → 插件 key：默认值与校验都从这一张表派生。 */
 export const RULE_SLOTS = {
   strengthDamage: "strength-damage",
   actionOrder: "agility-order",
-  attackPower: "attack-power",
+  actorDamage: "actor-damage",
   block: "equipment-block",
   hpCap: "hp-cap",
   mitigation: "subtract-block",
@@ -23,7 +23,7 @@ export const RULE_SLOTS = {
 export const GAMEPLAY_RULES = {
   strengthDamage: ruleEngine.defaultRef("strength-damage", { enabled: true }),
   actionOrder: ruleEngine.defaultRef("agility-order", { enabled: true }),
-  attackPower: ruleEngine.defaultRef("attack-power", {}),
+  actorDamage: ruleEngine.defaultRef("actor-damage", {}),
   block: ruleEngine.defaultRef("equipment-block", {}),
   hpCap: ruleEngine.defaultRef("hp-cap", { source: "effective" }),
   mitigation: ruleEngine.defaultRef("subtract-block", {}),
@@ -55,14 +55,14 @@ export function strengthToDamage(
   return ruleEngine.evaluate("strength-damage", rule, { sources });
 }
 
-/** `mode` 决定是否计入装备终值。 */
-export function attackPowerOf(
-  mode: AttackMode,
-  actorDamage: number,
+/** `mode` 决定角色终值 damage 是否计入装备终值。 */
+export function actorDamageOf(
+  mode: DamageMode,
+  sourceDamage: number,
   equipmentFinals: Stats,
-  rule: PluginRef = GAMEPLAY_RULES.attackPower,
+  rule: PluginRef = GAMEPLAY_RULES.actorDamage,
 ): number {
-  return ruleEngine.evaluate("attack-power", rule, { mode, actorDamage, equipmentFinals });
+  return ruleEngine.evaluate("actor-damage", rule, { mode, sourceDamage, equipmentFinals });
 }
 
 /** 格挡只来自装备终值。 */
@@ -84,11 +84,11 @@ export function maxHpOf(
 
 /** `target` 是终值块。 */
 export function mitigateDamage(
-  attack: number,
+  damage: number,
   target: Stats,
   rule: PluginRef = GAMEPLAY_RULES.mitigation,
 ): number {
-  return ruleEngine.evaluate("subtract-block", rule, { attack, target });
+  return ruleEngine.evaluate("subtract-block", rule, { damage, target });
 }
 
 /** 本局允许状态效果调整的属性。 */

@@ -128,7 +128,7 @@ export const TEST_WORLD: World = {
       hp: 12,
       // 默认可控角色：测试世界恰好一个，建局时玩家端的绑定落到他身上。
       isDefaultPlayerActor: true,
-      // 攻击力全部来自源属性：力量 6 = 旧的 strength 0 + damage 6，数值断言不变；
+      // 伤害全部来自源属性：力量 6 = 旧的 strength 0 + damage 6，数值断言不变；
       // 力量如何进入挥击/横扫由专门的用例覆盖。敏捷按 4，用于行动顺位的排序。
       // 防御只能来自装备：旧的角色 block 2 落在那件斗篷上。
       stats: { maxHp: 12, strength: 6, wisdom: 2, agility: 4, damage: 0, block: 0 },
@@ -170,16 +170,16 @@ export const TEST_WORLD: World = {
               {
                 key: "sawtooth",
                 name: "裂齿",
-                content: "崩口撕开皮肉，造成 {{attack}} 点伤害",
-                ops: [{ kind: "damage", amount: { ref: "attack" } }],
+                content: "崩口撕开皮肉，造成 {{actor.damage}} 点伤害",
+                ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
               },
             ],
             use: [
               {
                 key: "blade-thrust",
                 name: "短刃刺击",
-                content: "刃尖捅进去，造成 {{attack}} 点伤害",
-                ops: [{ kind: "damage", amount: { ref: "attack" } }],
+                content: "刃尖捅进去，造成 {{actor.damage}} 点伤害",
+                ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
               },
             ],
           },

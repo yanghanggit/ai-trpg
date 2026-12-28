@@ -1,6 +1,6 @@
 import { createRuleEngine } from "../plugins/registry";
+import { actorDamage } from "./plugins/actor-damage";
 import { agilityOrder } from "./plugins/agility-order";
-import { attackPower } from "./plugins/attack-power";
 import { effectStats } from "./plugins/effect-stats";
 import { equipmentBlock } from "./plugins/equipment-block";
 import { hpCap } from "./plugins/hp-cap";
@@ -13,7 +13,7 @@ import { strengthDamage } from "./plugins/strength-damage";
 export const RULE_PLUGINS = {
   "strength-damage": [strengthDamage],
   "agility-order": [agilityOrder],
-  "attack-power": [attackPower],
+  "actor-damage": [actorDamage],
   "equipment-block": [equipmentBlock],
   "hp-cap": [hpCap],
   "subtract-block": [subtractBlock],

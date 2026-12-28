@@ -348,8 +348,8 @@ export const BROKEN_BRIDGE_INN: Script = {
               {
                 key: "slash",
                 name: "劈砍",
-                content: "短刀贴着肋下斜挑，造成 {{attack}} 点伤害",
-                ops: [{ kind: "damage", amount: { ref: "attack" } }],
+                content: "短刀贴着肋下斜挑，造成 {{actor.damage}} 点伤害",
+                ops: [{ kind: "damage", amount: { ref: "actor.damage" } }],
               },
             ],
           },

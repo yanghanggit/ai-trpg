@@ -819,8 +819,10 @@ describe("world content validation", () => {
                       {
                         key: "sawtooth-copy",
                         name: "裂齿",
-                        content: "同名词缀，造成 {{attack}} 点伤害",
-                        ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
+                        content: "同名词缀，造成 {{actor.damage}} 点伤害",
+                        ops: [
+                          { kind: "damage" as const, amount: { ref: "actor.damage" as const } },
+                        ],
                       },
                     ],
                   },
@@ -858,8 +860,8 @@ describe("world content validation", () => {
     });
     const affix = {
       name: "无键词缀",
-      content: "造成 {{attack}} 点伤害",
-      ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
+      content: "造成 {{actor.damage}} 点伤害",
+      ops: [{ kind: "damage" as const, amount: { ref: "actor.damage" as const } }],
     };
     expect(() => parseWorldContent(withSecondAffix(affix))).toThrow();
     expect(() =>
@@ -1249,8 +1251,8 @@ describe("world content validation", () => {
     const strikeAffix = {
       key: "sawtooth",
       name: "裂齿",
-      content: "造成 {{attack}} 点伤害",
-      ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
+      content: "造成 {{actor.damage}} 点伤害",
+      ops: [{ kind: "damage" as const, amount: { ref: "actor.damage" as const } }],
     };
     const world = {
       ...TEST_WORLD,

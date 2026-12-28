@@ -85,7 +85,7 @@ const renderCommunication = (
 
 const damage = (overrides: Partial<DamageObservation> = {}): DamageObservation => ({
   action: "strike",
-  attacker: ACTOR,
+  initiator: ACTOR,
   target: TARGET,
   damage: 3,
   remainingHp: 9,
@@ -101,8 +101,8 @@ describe("damageActionText", () => {
   });
 });
 
-/** 观察者不认识攻击者：句子只留指代，外观单独一行。 */
-const UNKNOWN_ATTACKER: AddressLookup = (actorId) =>
+/** 观察者不认识出手者：句子只留指代，外观单独一行。 */
+const UNKNOWN_INITIATOR: AddressLookup = (actorId) =>
   actorId === ACTOR.id
     ? {
         signatureSeq: signatureSeqOf(1),
@@ -120,7 +120,7 @@ const UNKNOWN_ATTACKER: AddressLookup = (actorId) =>
 
 describe("damage observations", () => {
   it("未知名字时不把外观当名字，外观另起一行", () => {
-    const content = renderDamageRaw(STAGE, damage(), "actor-3", UNKNOWN_ATTACKER).content;
+    const content = renderDamageRaw(STAGE, damage(), "actor-3", UNKNOWN_INITIATOR).content;
     expect(content).toBe(
       withAppearances(
         "# 战斗\n未命名者对提灯修士挥击，造成3点伤害。",
@@ -130,8 +130,8 @@ describe("damage observations", () => {
     );
     expect(content.split("\n")[1]).not.toContain("披着旧斗篷");
 
-    // 受害者视角同理：只标注攻击者的外观。
-    const victim = renderDamageRaw(STAGE, damage(), TARGET.id, UNKNOWN_ATTACKER).content;
+    // 受害者视角同理：只标注出手者的外观。
+    const victim = renderDamageRaw(STAGE, damage(), TARGET.id, UNKNOWN_INITIATOR).content;
     expect(victim).toContain("未命名者对你挥击");
     expect(victim).toContain("未命名者 外观：披着旧斗篷。");
   });
@@ -149,7 +149,7 @@ describe("damage observations", () => {
     expect(victim.metadata).toEqual({
       kind: MEMORY_KINDS.actionObservation,
       stageId: STAGE.id,
-      attackerActorId: ACTOR.id,
+      initiatorActorId: ACTOR.id,
     });
 
     expect(bystander.content).toBe(
@@ -163,7 +163,7 @@ describe("damage observations", () => {
     expect(bystander.metadata).toEqual({
       kind: MEMORY_KINDS.actionObservation,
       stageId: STAGE.id,
-      attackerActorId: ACTOR.id,
+      initiatorActorId: ACTOR.id,
       targetActorId: TARGET.id,
     });
   });

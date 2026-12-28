@@ -15,7 +15,7 @@ describe("玩法规则表", () => {
     expect(GAMEPLAY_RULES).toEqual({
       strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: true } },
       actionOrder: { plugin: "agility-order", version: 1, params: { enabled: true } },
-      attackPower: { plugin: "attack-power", version: 1, params: {} },
+      actorDamage: { plugin: "actor-damage", version: 1, params: {} },
       block: { plugin: "equipment-block", version: 1, params: {} },
       hpCap: { plugin: "hp-cap", version: 1, params: { source: "effective" } },
       mitigation: { plugin: "subtract-block", version: 1, params: {} },

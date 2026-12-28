@@ -54,7 +54,7 @@ async function writeDamage(input: {
   executor: Executor;
   gameId: string;
   stage: StageRow;
-  attacker: ActorSnapshot;
+  initiator: ActorSnapshot;
   target: ActorSnapshot;
   damage: number;
   action: HitAction;
@@ -64,13 +64,13 @@ async function writeDamage(input: {
   address?: AddressLookup;
   trace?: TraceContext;
 }): Promise<{ feedback: string; result: SettlementHitResult }> {
-  const { attacker, target, damage, action, itemName, via } = input;
+  const { initiator, target, damage, action, itemName, via } = input;
   const ref = (id: string) =>
     input.address
       ? actionRef(input.address(id))
       : id === target.actorId
         ? target.name
-        : attacker.name;
+        : initiator.name;
   const hit = await damageActor(input.executor, target.actorId, damage, input.now);
   if (hit.status === "missing") {
     throw new Error(`目标不存在: ${target.name}`);
@@ -93,9 +93,9 @@ async function writeDamage(input: {
       : `；${hit.row.name}剩余 HP ${remainingHp}/${maxHp}。`;
   const actionText = damageActionText(action, itemName);
   const damageText = describeDamage(damage, via);
-  const content = `${attacker.name}对${hit.row.name}${actionText}，${damageText}${outcome}`;
+  const content = `${initiator.name}对${hit.row.name}${actionText}，${damageText}${outcome}`;
 
-  await appendPublicMessage(input.executor, input.gameId, attacker.actorId, {
+  await appendPublicMessage(input.executor, input.gameId, initiator.actorId, {
     kind: action,
     stageId: input.stage.id,
     targetActorId: target.actorId,
@@ -107,7 +107,7 @@ async function writeDamage(input: {
     input.stage,
     {
       action,
-      attacker: { id: attacker.actorId },
+      initiator: { id: initiator.actorId },
       target: { id: target.actorId, maxHp },
       ...(itemName ? { itemName } : {}),
       damage,
@@ -244,7 +244,7 @@ export async function applySettlement(input: ApplySettlementInput): Promise<Appl
           executor,
           gameId,
           stage,
-          attacker: initiator,
+          initiator,
           target: side,
           damage: -effect.hpDelta,
           action,

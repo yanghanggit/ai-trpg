@@ -84,7 +84,7 @@ export async function appendDamageObservations(
     gameId,
     {
       stageId: stage.id,
-      excludeActorId: facts.attacker.id,
+      excludeActorId: facts.initiator.id,
       audience,
       render: (observerId, address) => renderDamage(stage, facts, observerId, address),
     },

@@ -8,14 +8,14 @@ import type { ObservationOp } from "../kernel/observation-template";
  * `stats` 是属性块；生命、隐匿与死亡宣布标记也是规则会读的事实，一并进来。
  */
 
-/** 角色在结算里的位置；不叫 attack/defense，治疗与反伤同样是这两个位置。 */
+/** 角色在结算里的位置：`initiator` 是出手者，`affected` 是受影响者；治疗与反伤同样是这两个位置。 */
 export type SettlementRole = "initiator" | "affected";
 
 export type ActorSnapshot = Readonly<{
   role: SettlementRole;
   actorId: string;
   name: string;
-  /** `damage` 是生成规则算好的攻击力，`block` 是格挡，`maxHp` 是本局规则算出的上限。 */
+  /** `damage` 是按规则现算的伤害终值，`block` 是格挡，`maxHp` 是本局规则算出的上限。 */
   stats: Stats;
   /** 当前生命；伤害截断、吸血与「血量差」类规则都读它。 */
   hp: number;
@@ -46,7 +46,7 @@ export type ResolvedRules = Readonly<{
 }>;
 
 export type SettlementInput = Readonly<{
-  /** `brawl` 没有词缀触发，但走同一条结算：`intended` 取快照攻击力；`fit` 只出观察模板。 */
+  /** `brawl` 没有词缀触发，但走同一条结算：`intended` 取快照 `damage`；`fit` 只出观察模板。 */
   action: AffixTriggerKind | "brawl";
   initiator: ActorSnapshot;
   affected?: ActorSnapshot;
@@ -78,7 +78,7 @@ export type SettlementOutcome = Readonly<{
   /** 是否出一次命中：触发恒命中，或声明了 damage op。 */
   hit: boolean;
   hasDamageOps: boolean;
-  /** 减防前的伤害；`brawl` 是快照攻击力，武器动作是词缀求和。 */
+  /** 减防前的伤害；`brawl` 取快照 `damage`，武器动作是词缀求和。 */
   intended: number;
   /** 减一次 `affected.stats.block` 之后的伤害。 */
   mitigated: number;

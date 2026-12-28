@@ -29,14 +29,14 @@ import type {
  */
 
 type StaticContext = {
-  /** 出手者的快照属性；`{{attack}}` 读其中的 `damage`。 */
+  /** 出手者的快照属性；`actor.damage` 读其中的 `damage`。 */
   stats: Stats;
   item: ItemSnapshot;
   ambush: boolean;
 };
 
 function statValue(context: StaticContext, ref: AffixStatRef, rules: GameplayRules): number {
-  return ref === "attack"
+  return ref === "actor.damage"
     ? context.stats.damage
     : itemDamageOf(context.item.stats, rules.itemDamage);
 }
@@ -48,14 +48,14 @@ function resolveAmount(context: StaticContext, amount: DamageAmount, rules: Game
   return Math.round(statValue(context, amount.ref, rules) * (amount.factor ?? 1));
 }
 
-/** `{{attack}}` / `{{item.damage}}` / `{{item.name}}`；未知引用属于内容错误。 */
+/** `{{actor.damage}}` / `{{item.damage}}` / `{{item.name}}`；未知引用属于内容错误。 */
 function renderContent(context: StaticContext, content: string, rules: GameplayRules): string {
   return content.replace(/\{\{([^}]+)\}\}/g, (_match, token: string) => {
     const key = token.trim();
     if (key === "item.name") {
       return context.item.name;
     }
-    if (key === "attack" || key === "item.damage") {
+    if (key === "actor.damage" || key === "item.damage") {
       return String(statValue(context, key as AffixStatRef, rules));
     }
     throw new GameError("invalid_state", `词缀文本引用了未知属性: ${key}`);
@@ -121,7 +121,7 @@ function finish(input: {
 
 export function settle(input: SettlementInput): SettlementOutcome {
   const { action, initiator, item, ambush, rules } = input;
-  // `brawl` 不是词缀触发：它没有道具，但仍然走同一条结算，`intended` 取快照攻击力。
+  // `brawl` 不是词缀触发：它没有道具，但仍然走同一条结算，`intended` 取快照 `damage`。
   const trigger: AffixTriggerKind | undefined = action === "brawl" ? undefined : action;
   const context: StaticContext | undefined = item
     ? { stats: initiator.stats, item, ambush }

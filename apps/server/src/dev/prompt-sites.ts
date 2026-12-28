@@ -254,7 +254,7 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
   {
     entry: "src/game/kernel/observation-text/damage.ts:damageActionText",
     targets: ["actor"],
-    note: "伤害动作的短语，由攻击方式锁定",
+    note: "伤害动作的短语，由动作锁定",
   },
   {
     entry: "src/game/kernel/observation-text/damage.ts:renderDamage",

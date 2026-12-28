@@ -160,12 +160,12 @@ describe.skipIf(!testDatabaseUrl)("player takeover", () => {
     });
     await takeActorControl(handle.db, game.game.slug, "守烬人");
 
-    const attacked = await playerTurn(handle.db, game.game.slug, "守烬人", {
+    const strikeResult = await playerTurn(handle.db, game.game.slug, "守烬人", {
       kind: "strike",
       target: "提灯修士",
     });
-    expect(attacked.ok).toBe(true);
-    expect(attacked.plan?.actions[0]).toMatchObject({
+    expect(strikeResult.ok).toBe(true);
+    expect(strikeResult.plan?.actions[0]).toMatchObject({
       kind: "strike",
       targetSignatureSeq: expect.any(Number),
     });

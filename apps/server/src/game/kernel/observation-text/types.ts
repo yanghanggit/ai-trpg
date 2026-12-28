@@ -31,7 +31,7 @@ export type ObservationMetadata = {
   stageId?: string;
   actorId?: string;
   sourceActorId?: string;
-  attackerActorId?: string;
+  initiatorActorId?: string;
   targetActorId?: string;
   itemName?: string;
   /** 一次动作取走多件道具时用（目前只有搜刮尸体）。 */
@@ -146,7 +146,7 @@ export type ItemObservation = { actor: ActorRef } & (
  */
 export type DamageObservation = {
   action: HitAction;
-  attacker: ActorRef;
+  initiator: ActorRef;
   target: ActorRef & { maxHp: number };
   /** 本次动作用到的道具名；`strike` 必填，`use` 省略表示空手。 */
   itemName?: string;

@@ -94,7 +94,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
     const monk = state.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    // 力量关闭后攻击力只剩武器 3，目标格挡 3，实际伤害为 0。
+    // 力量关闭后伤害只剩武器 3，目标格挡 3，实际伤害为 0。
     expect(monk?.hp).toBe(10);
   });
 

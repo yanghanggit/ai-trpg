@@ -172,7 +172,7 @@ describe("crow-grave seed world", () => {
     expect(actor("eli").openingBriefing).not.toContain("戴鸦羽的女人");
   });
 
-  it("binds the attack to the weapon and keeps brawl innate", () => {
+  it("binds weapon actions to the item and keeps brawl innate", () => {
     const weapons = world.actors
       .flatMap((entry) => entry.inventory)
       .filter((item) => item.kind === "weapon");

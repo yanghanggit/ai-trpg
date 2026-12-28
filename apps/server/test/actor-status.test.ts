@@ -257,8 +257,8 @@ describe.skipIf(!testDatabaseUrl)("death phase", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     const service = new DeathAppearanceService();
-    const attacked = await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
-    expect(attacked.ok).toBe(true);
+    const strikeResult = await strike(handle.db, created.game.slug, "守烬人", "提灯修士", service);
+    expect(strikeResult.ok).toBe(true);
     // 修士没有死（还剩下 HP），所以不该宣布也不该收尾。
     expect(service.calls).toBe(0);
 
@@ -969,9 +969,9 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
     expect(observer).not.toContain("倒下");
 
     // 发起者：知道这一下打得多重，但同样看不到对方的剩余生命。
-    const attacker = await read(keeper.id);
-    expect(attacker).toContain("造成6点伤害");
-    expect(attacker).not.toContain("剩余 HP");
+    const initiatorMemory = await read(keeper.id);
+    expect(initiatorMemory).toContain("造成6点伤害");
+    expect(initiatorMemory).not.toContain("剩余 HP");
   });
 
   it("尸体不能自主行动", async () => {

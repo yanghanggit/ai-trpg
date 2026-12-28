@@ -4,12 +4,7 @@ import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import { EMPTY_STATS, type Stats } from "@ai-trpg/engine/stats";
 import { describe, expect, it } from "vitest";
 import { toStatusEffect } from "../src/game/kernel/status-effects";
-import {
-  actorDamage,
-  attackPower,
-  guardPower,
-  unarmedAttackPower,
-} from "../src/game/values/combat";
+import { actorDamage, guardPower, sourceDamage } from "../src/game/values/combat";
 import { effectiveSourcesOf, equipmentFinalsOf } from "../src/game/values/effective";
 import { orderActors } from "../src/game/values/ordering";
 
@@ -40,33 +35,42 @@ const wearer = {
 };
 
 describe("combat conversions", () => {
-  it("力量 1:1 换算成角色顺时的 damage，可整条关掉", () => {
-    expect(actorDamage({ ...EMPTY_STATS, strength: 7 })).toBe(7);
-    expect(actorDamage({ ...EMPTY_STATS, strength: 7 }, STRENGTH_OFF)).toBe(0);
+  it("力量 1:1 换算成源属性伤害，可整条关掉", () => {
+    expect(sourceDamage({ ...EMPTY_STATS, strength: 7 })).toBe(7);
+    expect(sourceDamage({ ...EMPTY_STATS, strength: 7 }, STRENGTH_OFF)).toBe(0);
     expect(() =>
-      actorDamage(
+      sourceDamage(
         { ...EMPTY_STATS, strength: 7 },
         withRules({ strengthDamage: { plugin: "missing", version: 1, params: {} } }),
       ),
     ).toThrow(RulePluginError);
     expect(() =>
-      actorDamage(
+      sourceDamage(
         { ...EMPTY_STATS, strength: 7 },
         withRules({
           strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: "yes" } },
         }),
       ),
     ).toThrow(RulePluginError);
-    expect(actorDamage({ ...EMPTY_STATS, strength: 3 }, GAMEPLAY_RULES)).toBe(3);
-    expect(actorDamage({ ...EMPTY_STATS, strength: 3 }, STRENGTH_OFF)).toBe(0);
-    expect(actorDamage({ ...EMPTY_STATS, damage: 9 }, GAMEPLAY_RULES)).toBe(0);
+    expect(sourceDamage({ ...EMPTY_STATS, strength: 3 }, GAMEPLAY_RULES)).toBe(3);
+    expect(sourceDamage({ ...EMPTY_STATS, strength: 3 }, STRENGTH_OFF)).toBe(0);
+    expect(sourceDamage({ ...EMPTY_STATS, damage: 9 }, GAMEPLAY_RULES)).toBe(0);
   });
 
-  it("攻击力 = 源属性现算 + 装备终值；角色自身带的 damage 不算数", () => {
-    expect(attackPower({ ...EMPTY_STATS, strength: 3 }, { ...EMPTY_STATS, damage: 2 })).toBe(5);
-    expect(attackPower({ ...EMPTY_STATS, damage: 9 }, { ...EMPTY_STATS, damage: 2 })).toBe(2);
+  it("角色终值 damage = 源属性伤害 + 装备终值；角色自身带的 damage 不算数", () => {
     expect(
-      attackPower({ ...EMPTY_STATS, strength: 3 }, { ...EMPTY_STATS, damage: 2 }, STRENGTH_OFF),
+      actorDamage("armed", { ...EMPTY_STATS, strength: 3 }, { ...EMPTY_STATS, damage: 2 }),
+    ).toBe(5);
+    expect(actorDamage("armed", { ...EMPTY_STATS, damage: 9 }, { ...EMPTY_STATS, damage: 2 })).toBe(
+      2,
+    );
+    expect(
+      actorDamage(
+        "armed",
+        { ...EMPTY_STATS, strength: 3 },
+        { ...EMPTY_STATS, damage: 2 },
+        STRENGTH_OFF,
+      ),
     ).toBe(2);
   });
 
@@ -76,8 +80,10 @@ describe("combat conversions", () => {
   });
 
   it("肉搏只吃源属性，不吃装备终值", () => {
-    expect(unarmedAttackPower({ ...EMPTY_STATS, strength: 2 }, GAMEPLAY_RULES)).toBe(2);
-    expect(unarmedAttackPower({ ...EMPTY_STATS, damage: 9 }, GAMEPLAY_RULES)).toBe(0);
+    expect(
+      actorDamage("unarmed", { ...EMPTY_STATS, strength: 2 }, { ...EMPTY_STATS, damage: 9 }),
+    ).toBe(2);
+    expect(actorDamage("unarmed", { ...EMPTY_STATS, damage: 9 }, EMPTY_STATS)).toBe(0);
   });
 });
 
@@ -167,7 +173,7 @@ describe("source and final collection", () => {
     });
     // 终值仍只来自穿戴：效果不参与格挡与武器伤害。
     expect(equipmentFinalsOf(effected)).toEqual({ ...EMPTY_STATS, damage: 2, block: 3 });
-    expect(attackPower(effectiveSourcesOf(effected), equipmentFinalsOf(effected))).toBe(3);
+    expect(actorDamage("armed", effectiveSourcesOf(effected), equipmentFinalsOf(effected))).toBe(3);
   });
 });
 

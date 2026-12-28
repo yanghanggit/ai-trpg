@@ -126,7 +126,7 @@ const gameplayRulesSchema = z
   .object({
     strengthDamage: pluginRefSchema.optional(),
     actionOrder: pluginRefSchema.optional(),
-    attackPower: pluginRefSchema.optional(),
+    actorDamage: pluginRefSchema.optional(),
     block: pluginRefSchema.optional(),
     hpCap: pluginRefSchema.optional(),
     mitigation: pluginRefSchema.optional(),

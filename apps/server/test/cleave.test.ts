@@ -60,8 +60,8 @@ const CLEAVE_WORLD: World = {
                   {
                     key: "sweep",
                     name: "横扫",
-                    content: "刀锋横过，造成 {{attack}} 点伤害",
-                    ops: [{ kind: "damage" as const, amount: { ref: "attack" as const } }],
+                    content: "刀锋横过，造成 {{actor.damage}} 点伤害",
+                    ops: [{ kind: "damage" as const, amount: { ref: "actor.damage" as const } }],
                   },
                 ],
               },
@@ -354,7 +354,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
     expect(result.rejection).toContain("不能使用动作: cleave");
   });
 
-  it("applies a static ambush bonus only when the attack breaks concealment", async () => {
+  it("applies a static ambush bonus only when the strike breaks concealment", async () => {
     const withAmbush = (concealed: boolean): World => ({
       ...CLEAVE_WORLD,
       contentVersion: `test-world-ambush.${concealed ? "hidden" : "visible"}`,
