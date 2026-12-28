@@ -1,3 +1,4 @@
+import { type Stats, toStats } from "@ai-trpg/engine/stats";
 import type { ActionKind, HeldActionKind, SlotActionKind } from "./actor-action";
 import type { MessageAudience } from "./audience";
 import type { ObservationTemplate } from "./observation-template";
@@ -12,9 +13,9 @@ export type AffixMode = "static" | "agent";
 
 /**
  * 词缀可引用的 `Stats.damage`，按宿主限定：`actor.damage` 取出手者快照的 `damage`（结算期现算），
- * `item.damage` 取承载道具的 `damage` 终值。
+ * `item.damage` 取承载道具的 `damage` 终值，`affix.damage` 取词缀自己的局部 `stats`。
  */
-export type AffixStatRef = "actor.damage" | "item.damage";
+export type AffixStatRef = "actor.damage" | "item.damage" | "affix.damage";
 
 /** 一次静态伤害贡献：常量或属性引用（可乘系数）。多条词缀的求和由结算统一做。 */
 export type DamageAmount = number | { ref: AffixStatRef; factor?: number };
@@ -47,6 +48,8 @@ export type Affix = {
   content: string;
   /** 省略等于 `static`。 */
   mode?: AffixMode;
+  /** 局部属性块；只供本词缀表达式与渲染读取，不进入角色或道具的属性合成。 */
+  stats?: Partial<Stats>;
   /** 只有 static 允许；agent 词缀的效果由工具决定。 */
   ops?: readonly AffixOp[];
 };
@@ -132,7 +135,11 @@ export function affixMode(affix: Affix): AffixMode {
 }
 
 function normalizeAffix(affix: Affix): Affix {
-  return affix.mode === undefined ? { ...affix, mode: "static" } : affix;
+  return {
+    ...affix,
+    mode: affixMode(affix),
+    ...(affix.stats === undefined ? {} : { stats: toStats(affix.stats) }),
+  };
 }
 
 /** 归一化词缀表：空列表等同于未声明，避免 `[]` 与 `undefined` 参与等价判定。 */

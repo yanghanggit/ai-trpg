@@ -1628,6 +1628,62 @@ describe("world content validation", () => {
     });
   });
 
+  describe("affix local stats", () => {
+    const withAffixStats = (stats: unknown) => ({
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              inventory: actor.inventory.map((item) =>
+                item.key === "cracked-blade"
+                  ? {
+                      ...item,
+                      affixes: {
+                        ...item.affixes,
+                        strike: [
+                          {
+                            key: "local",
+                            name: "局部",
+                            content: "造成 {{affix.damage}} 点伤害",
+                            stats,
+                            ops: [
+                              {
+                                kind: "damage" as const,
+                                amount: { ref: "affix.damage" as const },
+                              },
+                            ],
+                          },
+                        ],
+                      },
+                    }
+                  : item,
+              ),
+            }
+          : actor,
+      ),
+    });
+
+    it("accepts local Stats and affix.damage references", () => {
+      const world = parseWorldContent(withAffixStats({ damage: 4 }));
+      const blade = world.actors
+        .flatMap((actor) => actor.inventory)
+        .find((item) => item.key === "cracked-blade");
+      expect(blade?.affixes?.strike?.[0]?.stats).toEqual({
+        maxHp: 0,
+        strength: 0,
+        wisdom: 0,
+        agility: 0,
+        damage: 4,
+        block: 0,
+      });
+    });
+
+    it("rejects unknown fields in local Stats", () => {
+      expect(() => parseWorldContent(withAffixStats({ damage: 4, bonus: 1 }))).toThrow();
+    });
+  });
+
   describe("observation template segments", () => {
     const withObservationTemplate = (template: unknown) => ({
       ...TEST_WORLD,

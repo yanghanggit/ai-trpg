@@ -194,6 +194,31 @@ describe("settle", () => {
     ]);
   });
 
+  it("affix.damage 只读词缀局部 stats，不混入角色或道具属性", () => {
+    const local = item({
+      strike: [
+        {
+          key: "local",
+          name: "局",
+          content: "造成 {{affix.damage}} 点伤害",
+          stats: { damage: 4 },
+          ops: [{ kind: "damage", amount: { ref: "affix.damage" } }],
+        },
+      ],
+    });
+    const outcome = settle({
+      action: "strike",
+      initiator: snapshot("initiator", { damage: 9 }),
+      affected: snapshot("affected", { block: 0 }),
+      item: local,
+      rules: resolveRules(),
+      ambush: false,
+    });
+
+    expect(outcome.intended).toBe(4);
+    expect(outcome.rendered).toEqual(["[局]造成 4 点伤害"]);
+  });
+
   it("推理端追加的伤害同样只在这里减一次防", () => {
     const outcome = settleAdditionalDamage({
       initiator: snapshot("initiator", { damage: 9 }),

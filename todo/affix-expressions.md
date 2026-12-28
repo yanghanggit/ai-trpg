@@ -2,11 +2,11 @@
 
 ## 现状
 
-- 静态词缀可读数值只有 `AffixStatRef` 的两个引用：`actor.damage`、`item.damage`；固定整数已支持（`DamageAmount = number | { ref; factor? }`）。
+- 静态词缀可读数值为 `AffixStatRef` 的三个引用：`actor.damage`、`item.damage`、`affix.damage`；固定整数已支持（`DamageAmount = number | { ref; factor? }`）。
 - 静态条件只有 `AffixCondition = "ambush"`；静态阶段读不到目标属性，目标格挡在结算收尾统一减一次。
-- 文本占位符只认 `{{actor.damage}}`、`{{item.damage}}`、`{{item.name}}`，且只渲染静态词缀。
+- 文本占位符只认 `{{actor.damage}}`、`{{item.damage}}`、`{{affix.damage}}`、`{{item.name}}`，且只渲染静态词缀。
 - agent 词缀拿提示词事实（发起者源属性、道具 stats、目标 block/hp/形态/外观/静态结果），数值由 `damageTarget` 直接给整数，不解析表达式。
-- affix schema 是 strict，没有词缀局部参数或自定义属性；`actor.damage` 是结算快照现算值，`item.damage` 是道具终值。
+- affix schema 是 strict，可声明局部 `stats`；`actor.damage` 是结算快照现算值，`item.damage` 是道具终值，`affix.damage` 是词缀局部值。
 
 ## 根设计
 
@@ -27,9 +27,8 @@
 ## 待定
 
 - 范围：本轮只扩展静态伤害 `amount`，还是同时做静态条件表达式？先选最小可用面。
-- 宿主：允许哪些引用——actor / item / target / anchor / affix 局部参数？各能读哪些字段（只 `damage` 还是整个 `Stats`）？
+- 宿主：允许哪些引用——actor / item / target / anchor？各能读哪些字段（只 `damage` 还是整个 `Stats`）；词缀局部 `Stats` 是否只开放 `damage`？
 - 发起者取源属性还是终值（当前 `actor.damage` 是终值）；目标取快照哪些字段。
-- 是否引入 affix 局部参数（如 `params.bonus`）及引用形式；不把 affix 变成新的 `Stats` 宿主。
 - 条件事实边界：除 `ambush` 外是否开放生命/属性比较；形态、种族这类文本语义仍留给 agent。
 - 运算符最小集：常量、引用、加减乘、`factor`、四舍五入；是否需要比较与逻辑组合。
 - 静态结果注入：需要结构化输出哪些事实（每目标结果、减防前后值、死亡、观察文本等），以及注入器的边界。
@@ -37,10 +36,9 @@
 ## 先行决定
 
 1. 本轮范围与静态条件是否需要。
-2. 宿主引用清单与字段白名单。
-3. 是否需要 affix 局部参数；与固定 `amount: number` 的边界。
-4. 最小运算符、条件语义与舍入规则。
-5. 静态结果结构化事实字段与推理注入接口。
+2. 宿主引用清单与字段白名单（含词缀局部 `Stats` 的字段开放范围）。
+3. 最小运算符、条件语义与舍入规则。
+4. 静态结果结构化事实字段与推理注入接口。
 
 ## 涉及位置
 
