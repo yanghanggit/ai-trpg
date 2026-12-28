@@ -42,8 +42,8 @@ export type ApplyActorPlanResult = {
   rejection?: string;
   /** 拒绝类别，与写入 memory 的 kind 一致；轨迹按它聚合。 */
   rejectionCode?: string;
-  /** 实际落账的计划（已按类别排序；空计划兜底时是合成的 wait）。 */
-  plan?: ActorPlan;
+  /** 本轮交给落账层的计划（已排序；空计划兜底时是合成的 wait）；没产生计划时为 null，是否落账看 `ok`。 */
+  plan: ActorPlan | null;
   affixFollowUps?: AffixFollowUp[];
   /**
    * 这次计划落账后是否需要舞台回合。

@@ -57,7 +57,8 @@ export type TurnDelivery = {
 
 export type ActorTurnResult = TurnDelivery & {
   ok: boolean;
-  plan: ActorPlan | null;
+  /** 本轮交给落账层的计划（含 wait 兜底与排序）；是否落账看 `ok`。 */
+  plan: ActorPlan;
   /** agent loop 有没有按计划收尾；玩家提交的回合没有循环，省略。 */
   loopSuccess?: boolean;
   /** 这次落账后游戏编排是否需要补一个舞台回合；未落账时为 false。 */
@@ -96,6 +97,7 @@ export type StageEffectOutcome = {
 
 export type StageTurnResult = TurnDelivery & {
   ok: boolean;
+  /** 本轮产生的计划；没写也没收尾时为 null，是否落账看 `ok`。 */
   plan: StagePlan | null;
   loopSuccess: boolean;
   /** 本轮施予的回执；`appearanceChanged` 的那些由 `advanceStage` 补外观重算。 */
@@ -104,6 +106,7 @@ export type StageTurnResult = TurnDelivery & {
 
 export type WorldTurnResult = TurnDelivery & {
   ok: boolean;
+  /** 本轮产生的计划；没写也没收尾时为 null，是否落账看 `ok`。 */
   plan: WorldPlan | null;
   loopSuccess: boolean;
 };

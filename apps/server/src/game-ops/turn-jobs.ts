@@ -215,7 +215,7 @@ async function runAgentTurnJob(
   return {
     ok: result.ok,
     messageCursor: result.messageCursor,
-    actions: result.plan?.actions.map((action) => action.kind) ?? [],
+    actions: result.ok ? result.plan.actions.map((action) => action.kind) : [],
     needsStage: result.needsStage,
     ...(result.stage === undefined ? {} : { stage: result.stage }),
     loopSuccess: result.loopSuccess,
@@ -252,7 +252,7 @@ async function runPlayerTurnJob(
   return {
     ok: true,
     messageCursor: output.messageCursor,
-    actions: output.plan?.actions.map((action) => action.kind) ?? [],
+    actions: output.plan.actions.map((action) => action.kind),
     needsStage: output.needsStage,
     ...(output.stage === undefined ? {} : { stage: output.stage }),
     ...(output.dialogueBlocked === undefined

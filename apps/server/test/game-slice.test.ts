@@ -396,6 +396,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     );
     expect(result.ok).toBe(false);
     expect(result.rejection).toContain(`本轮位置类最多 ${TURN_LIMITS.position} 个动作`);
+    expect(result.plan).toEqual({ actions: [{ kind: "wait" }, { kind: "wait" }] });
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.version).toBe(0);
@@ -551,6 +552,26 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.clock).toBe(0);
     expect(state.messages).toEqual([]);
+  });
+
+  it("落账被拒的 actor 回合仍带着提交的计划", async () => {
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "落账被拒计划测试局",
+      world: TEST_WORLD,
+    });
+    const plan: ActorPlan = {
+      actions: [{ kind: "say", targetSignatureSeq: signatureSeqOf(9999), message: "有人吗。" }],
+    };
+    const result = await runAgentTurn(
+      handle.db,
+      created.game.slug,
+      "守烬人",
+      new ScriptedAgentService([plan]),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.loopSuccess).toBe(true);
+    expect(result.plan).toEqual(plan);
   });
 
   it("未调用 finish_turn 时暂存动作作废，按 wait 兜底并写入记忆提醒", async () => {

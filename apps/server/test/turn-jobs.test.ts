@@ -107,6 +107,33 @@ class VisibleEffectAppearanceService implements ChatCompletionService {
   }
 }
 
+/** 提交一个落账必被拒的计划：目标序号不在场。 */
+class RejectedPlanService implements ChatCompletionService {
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    const toolCalls = [
+      {
+        id: "call-1",
+        type: "function" as const,
+        function: {
+          name: "say",
+          arguments: JSON.stringify({ targetSignatureSeq: 9999, message: "有人吗。" }),
+        },
+      },
+      {
+        id: "call-2",
+        type: "function" as const,
+        function: { name: "finish_turn", arguments: "{}" },
+      },
+    ];
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "", toolCalls },
+      finishReason: "tool_calls",
+      toolCalls,
+    });
+  }
+}
+
 /** 只提交舞台的空计划：舞台回合允许这一轮没有变化。 */
 class EmptyPlanService implements ChatCompletionService {
   constructor(private readonly tool: "finish_stage_turn") {}
@@ -426,6 +453,18 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     // 没落账，顺位不计数——取消不是「跑完一个空回合」。
     const after = (await readActionOrderOp(handle.db, game)).order;
     expect(after?.slots[0]?.acted).toBe(false);
+  });
+
+  it("落账被拒的 actor 回合作业摘要不列未落账的动作", async () => {
+    const game = await freshGame("回合作业被拒计划局");
+    const job = await enqueueActorTurn(handle.db, game, { actor: "守烬人" });
+    expect(await drain(new RejectedPlanService())).toBe(1);
+
+    const view = await readJob(handle.db, game, job.jobId);
+    expect(view).toMatchObject({
+      status: "succeeded",
+      result: { ok: false, actions: [], loopSuccess: true },
+    });
   });
 
   it("执行期间上报阶段，终态仍以行为准", async () => {

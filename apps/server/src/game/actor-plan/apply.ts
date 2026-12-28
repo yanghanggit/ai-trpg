@@ -128,7 +128,7 @@ export async function applyActorPlanTransaction(
     waitFallbackNote?: string;
     orderNote?: string;
   } = {},
-): Promise<ApplyActorPlanResult> {
+): Promise<Omit<ApplyActorPlanResult, "plan">> {
   const { trace, knowledgeRecalls, rejection, waitFallbackNote, orderNote } = options;
   const affixFollowUps: AffixFollowUp[] = [];
   return db.transaction(async (tx) => {

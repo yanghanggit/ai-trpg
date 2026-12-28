@@ -441,7 +441,7 @@ export async function submitPlayerTurn(
   return {
     ...(await readTurnDelivery(db, state.game.id)),
     ok: true,
-    plan: result.plan ?? plan,
+    plan: result.plan,
     needsStage: result.needsStage ?? false,
     ...(result.stage == null ? {} : { stage: result.stage }),
     ...(blocked === undefined

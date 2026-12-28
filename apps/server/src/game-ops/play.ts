@@ -423,7 +423,7 @@ export async function submitPlayerAction(
 /** 一个 actor 回合的输出，两条入口同形：只带活状态与游标，事件另拉。 */
 export type ActorTurnOutput = {
   ok: boolean;
-  plan: ActorPlan | null;
+  plan: ActorPlan;
   /** 这一轮 agent loop 有没有按计划收尾；玩家提交的回合没有循环，省略。 */
   loopSuccess?: boolean;
   /** 这次落账后是否需要补一个舞台回合。 */

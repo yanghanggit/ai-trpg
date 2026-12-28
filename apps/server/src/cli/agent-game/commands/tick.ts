@@ -211,9 +211,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
                   inferenceService: DEEPSEEK_SERVICE,
                 },
               );
-              steps.push(
-                `${next.actorName} 回合被拒（${result?.plan === null ? "没有有效计划" : "落账失败"}），记为空回合`,
-              );
+              steps.push(`${next.actorName} 回合被拒，记为空回合`);
               passed += 1;
               await pushStageAfterPass(passedTurn.results[0]);
               continue;

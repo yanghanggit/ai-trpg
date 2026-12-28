@@ -296,7 +296,7 @@ export async function runAgentTurn(
   return {
     ...(await readTurnDelivery(db, state.game.id)),
     ok: applied.ok,
-    plan: applied.plan ?? plan,
+    plan: applied.plan,
     loopSuccess: loop.success,
     needsStage: applied.needsStage ?? false,
     ...(applied.stage == null ? {} : { stage: applied.stage }),

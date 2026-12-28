@@ -25,7 +25,25 @@ function hasPlanContent(plan: ActorPlan | null): plan is ActorPlan {
  *
  * 这里不决定一次动作扣多少血——那是 `../hit-settlement` 的事；本模块只把计划的各项
  * 后果写进账本。状态效果、效果结算、词缀与名称审计归编排层，不在事务内跑。
+ *
+ * 传入计划时结果必带回这份计划（是否落账看 `ok`）；`plan` 为 null 只来自解析前的拒绝。
  */
+export async function applyActorPlan(
+  db: Database,
+  gameId: string,
+  actorId: string,
+  plan: ActorPlan,
+  loopSuccess: boolean,
+  options?: ApplyActorPlanOptions,
+): Promise<ApplyActorPlanResult & { plan: ActorPlan }>;
+export async function applyActorPlan(
+  db: Database,
+  gameId: string,
+  actorId: string,
+  plan: null,
+  loopSuccess: boolean,
+  options?: ApplyActorPlanOptions,
+): Promise<ApplyActorPlanResult>;
 export async function applyActorPlan(
   db: Database,
   gameId: string,
@@ -50,7 +68,7 @@ export async function applyActorPlan(
       ? `本轮提交顺序与执行顺序不同，按默认顺序执行：${settledKinds.join(" → ")}。`
       : undefined;
   await traceEvent(options.trace, { event: "plan", actions: settledPlan?.actions ?? [] });
-  const result = await applyActorPlanTransaction(db, gameId, actorId, settledPlan, {
+  const settled = await applyActorPlanTransaction(db, gameId, actorId, settledPlan, {
     ...(options.trace === undefined ? {} : { trace: options.trace }),
     ...(options.knowledgeRecalls === undefined
       ? {}
@@ -59,6 +77,7 @@ export async function applyActorPlan(
     ...(waitFallbackNote === undefined ? {} : { waitFallbackNote }),
     ...(orderNote === undefined ? {} : { orderNote }),
   });
+  const result: ApplyActorPlanResult = { ...settled, plan: settledPlan };
 
   if (!result.ok) {
     await traceEvent(options.trace, {
@@ -67,9 +86,6 @@ export async function applyActorPlan(
       reason: result.rejection ?? "未知原因",
     });
     return result;
-  }
-  if (settledPlan !== null) {
-    result.plan = settledPlan;
   }
   for (const applied of result.applied ?? []) {
     await traceEvent(options.trace, applied);
