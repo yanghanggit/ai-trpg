@@ -142,9 +142,45 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       open: isMock ? "/mock.html" : undefined,
     },
+    build: {
+      rolldownOptions: {
+        onwarn(warning, defaultHandler) {
+          // `@xyflow/react` 依赖的 react-compiler-runtime 自带 "use no memo" 模块指令；
+          // 它只是给 React Compiler 的跳过标记，打包改写后语义不受影响，屏蔽这条已知噪声。
+          if (
+            warning.code === "MODULE_LEVEL_DIRECTIVE" &&
+            warning.message.includes('"use no memo"')
+          ) {
+            return;
+          }
+          defaultHandler(warning);
+        },
+        output: {
+          // 第三方依赖按库分块：单包里既有 React、xyflow、dnd-kit 又有业务代码，
+          // 拆开后首屏可按需加载，缓存也不会因为业务改动整包失效。
+          codeSplitting: {
+            groups: [
+              {
+                name: "react",
+                test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+                priority: 3,
+              },
+              { name: "xyflow", test: /node_modules[\\/]@xyflow[\\/]/, priority: 2 },
+              { name: "dnd-kit", test: /node_modules[\\/]@dnd-kit[\\/]/, priority: 2 },
+              { name: "vendor", test: /node_modules[\\/]/, priority: 1 },
+            ],
+          },
+        },
+      },
+    },
     test: {
       environment: "jsdom",
       globals: true,
+      // jsdom 环境按 worker 复用，比每个测试文件新建一次快得多（仍保留逐文件隔离）。
+      pool: "vmThreads",
+      // setup 里的 cleanup 先注册，list 顺序让它在文件级 afterEach 之前跑完，
+      // 避免用例重置全局偏好开关时组件还挂着、在 act 外触发更新。
+      sequence: { hooks: "list" },
       setupFiles: ["./src/test/setup.ts"],
     },
   };

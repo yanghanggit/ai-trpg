@@ -41,7 +41,7 @@
     "prompts:list": "pnpm -C apps/server exec tsx scripts/prompt-sites.ts",
     "deploy:check": "node scripts/deploy.mjs check",
     "deploy:prepare": "node scripts/deploy.mjs prepare",
-    "verify": "pnpm install && pnpm gen:api && pnpm typecheck && pnpm lint && pnpm test:run && pnpm build",
+    "verify": "pnpm install && pnpm typecheck && pnpm lint && pnpm test:run && pnpm build",
     "pipeline": "pnpm verify && pnpm dev",
     "check:ports": "node scripts/check-ports.mjs",
     "check:names": "pnpm --filter @ai-trpg/server check:names",

@@ -31,6 +31,36 @@ export default defineConfig(({ mode }) => {
       port,
       strictPort: true,
     },
+    build: {
+      rolldownOptions: {
+        onwarn(warning, defaultHandler) {
+          // `@xyflow/react` 依赖的 react-compiler-runtime 自带 "use no memo" 模块指令；
+          // 它只是给 React Compiler 的跳过标记，打包改写后语义不受影响，屏蔽这条已知噪声。
+          if (
+            warning.code === "MODULE_LEVEL_DIRECTIVE" &&
+            warning.message.includes('"use no memo"')
+          ) {
+            return;
+          }
+          defaultHandler(warning);
+        },
+        output: {
+          // 第三方依赖按库分块：避免单包过大，也把不常变的依赖与业务代码拆开。
+          codeSplitting: {
+            groups: [
+              {
+                name: "react",
+                test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+                priority: 3,
+              },
+              { name: "xyflow", test: /node_modules[\\/]@xyflow[\\/]/, priority: 2 },
+              { name: "dagre", test: /node_modules[\\/]@dagrejs[\\/]/, priority: 2 },
+              { name: "vendor", test: /node_modules[\\/]/, priority: 1 },
+            ],
+          },
+        },
+      },
+    },
     test: {
       // 后台的页面测试会连服务端，这里只测纯函数，不引 jsdom。
       environment: "node",

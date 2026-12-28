@@ -168,7 +168,7 @@ describe("evaluateBaseFindings", () => {
     });
     const byName = Object.fromEntries(findings.map((finding) => [finding.name, finding]));
     assert.equal(byName["根目录 .env"].status, "warn");
-    assert.equal(byName["服务端端口"].status, "warn");
+    assert.equal(byName.服务端端口.status, "warn");
     assert.equal(byName.VITE_ADMIN_TOKEN.status, "warn");
     assert.equal(byName.CORS_ORIGINS.status, "warn");
     assert.equal(byName.DEEPSEEK_API_KEY.status, "warn");

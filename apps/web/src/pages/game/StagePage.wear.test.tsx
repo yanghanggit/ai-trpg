@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { GameView } from "../../features/games/useGameView";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
@@ -390,8 +390,10 @@ describe("StagePage：换装与提示", () => {
     } finally {
       rectSpy.mockRestore();
     }
-    // 等 dnd-kit 摘掉松手后延迟移除的 click 捕获。
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    // 等 dnd-kit 摘掉松手后延迟移除的 click 捕获；期间的动画状态更新也算在 act 里。
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
   });
 });
 
