@@ -8,7 +8,8 @@ import type { StageTrueNameOf } from "../../../features/games/useStageRoster";
  * 通路都在图上，画成边。哪一格是我现在所在，只是高亮，不影响图。
  *
  * 没去过的地方也在图上——它们本来就客观存在——只有舞台序号与展示占位：名字与人数
- * 都还没到知道的时候；调试真名由 `trueStageNameOf` 补。显示时统一写 `名字#序号`。
+ * 都还没到知道的时候；调试真名由 `trueStageNameOf` 补。有名字写名字，没名字写
+ * `未探明地点#舞台序号`。
  */
 export type MapNodeKind = "current" | "visited" | "unknown";
 

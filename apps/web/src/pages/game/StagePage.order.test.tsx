@@ -60,8 +60,8 @@ describe("StagePage：顺位投影", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
     const stageDialog = screen.getByRole("dialog", { name: "本舞台顺位" });
-    expect(within(stageDialog).getByText("拾骨人伊莱#1")).toBeInTheDocument();
-    expect(within(stageDialog).getByText("收尸人卡尔#2")).toBeInTheDocument();
+    expect(within(stageDialog).getByText("拾骨人伊莱")).toBeInTheDocument();
+    expect(within(stageDialog).getByText("收尸人卡尔")).toBeInTheDocument();
     expect(
       within(stageDialog).getByText("别处", { selector: ".order-line__name" }),
     ).toBeInTheDocument();
@@ -93,7 +93,10 @@ describe("StagePage：顺位投影", () => {
     fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
     fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
     const worldDialog = screen.getByRole("dialog", { name: "世界顺位" });
-    expect(within(worldDialog).getByText("守夜人#9")).toBeInTheDocument();
+    expect(within(worldDialog).getByText("拾骨人伊莱")).toBeInTheDocument();
+    expect(within(worldDialog).queryByText("拾骨人伊莱#1")).not.toBeInTheDocument();
+    expect(within(worldDialog).getByText("守夜人")).toBeInTheDocument();
+    expect(within(worldDialog).queryByText("守夜人#9")).not.toBeInTheDocument();
   });
 
   it("舞台真名开关打开后，世界顺位里没去过的车道写世界里的真名", () => {
@@ -112,7 +115,7 @@ describe("StagePage：顺位投影", () => {
     fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
     fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
     const dialog = screen.getByRole("dialog", { name: "世界顺位" });
-    expect(within(dialog).getByRole("region", { name: "车道 封尸窖#5" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("region", { name: "车道 封尸窖" })).toBeInTheDocument();
   });
 
   it("舞台的 lanes 只画本车道；世界地图的 lanes 是整棵树", () => {
@@ -125,15 +128,15 @@ describe("StagePage：顺位投影", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
     const stageDialog = screen.getByRole("dialog", { name: "本舞台顺位" });
-    expect(within(stageDialog).getByRole("region", { name: "车道 鸦葬岗#2" })).toBeInTheDocument();
-    expect(within(stageDialog).queryByRole("region", { name: "车道 守夜塔#4" })).toBeNull();
+    expect(within(stageDialog).getByRole("region", { name: "车道 鸦葬岗" })).toBeInTheDocument();
+    expect(within(stageDialog).queryByRole("region", { name: "车道 守夜塔" })).toBeNull();
     fireEvent.click(within(stageDialog).getByRole("button", { name: "关闭" }));
 
     fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
     fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
     const worldDialog = screen.getByRole("dialog", { name: "世界顺位" });
-    expect(within(worldDialog).getByRole("region", { name: "车道 鸦葬岗#2" })).toBeInTheDocument();
-    expect(within(worldDialog).getByRole("region", { name: "车道 守夜塔#4" })).toBeInTheDocument();
+    expect(within(worldDialog).getByRole("region", { name: "车道 鸦葬岗" })).toBeInTheDocument();
+    expect(within(worldDialog).getByRole("region", { name: "车道 守夜塔" })).toBeInTheDocument();
     expect(within(worldDialog).getByText("??")).toBeInTheDocument();
   });
 

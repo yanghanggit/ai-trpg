@@ -99,8 +99,8 @@ describe("projectOrder", () => {
     expect(
       projection.entries.map((entry) => [entry.position, entry.name, entry.placeholder]),
     ).toEqual([
-      [1, "拾骨人伊莱#1", false],
-      [2, "收尸人卡尔#2", false],
+      [1, "拾骨人伊莱", false],
+      [2, "收尸人卡尔", false],
       [3, null, true],
     ]);
     expect(projection.hereCount).toBe(2);
@@ -113,17 +113,14 @@ describe("projectOrder", () => {
     if (world.strategy !== "line") {
       throw new Error("期望直线投影");
     }
-    expect(world.entries.map((entry) => entry.name)).toEqual([
-      "拾骨人伊莱#1",
-      "收尸人卡尔#2",
-      "??",
-    ]);
+    expect(world.entries.map((entry) => entry.name)).toEqual(["拾骨人伊莱", "收尸人卡尔", "??"]);
 
     const debug = projectOrder(order, gameViewFixtures.active, "world", trueNamesIn(roster, "st1"));
     if (debug.strategy !== "line") {
       throw new Error("期望直线投影");
     }
-    expect(debug.entries[2]?.name).toBe("守夜人#9");
+    expect(debug.entries[0]?.name).toBe("拾骨人伊莱");
+    expect(debug.entries[2]?.name).toBe("守夜人");
   });
 
   it("舞台上的 lanes 只摘当前舞台这一枝", () => {
@@ -134,8 +131,8 @@ describe("projectOrder", () => {
     expect(projection.branches).toHaveLength(1);
     expect(projection.branches[0]?.laneId).toBe("st1");
     expect(projection.branches[0]?.entries.map((entry) => entry.name)).toEqual([
-      "拾骨人伊莱#1",
-      "收尸人卡尔#2",
+      "拾骨人伊莱",
+      "收尸人卡尔",
     ]);
   });
 
@@ -167,7 +164,7 @@ describe("projectOrder", () => {
     }
     expect(world.branches[1]?.name).toBe("未探明地点#5");
     expect(npcDebug.branches[1]?.name).toBe("未探明地点#5");
-    expect(stageDebug.branches[1]?.name).toBe("封尸窖#5");
+    expect(stageDebug.branches[1]?.name).toBe("封尸窖");
   });
 
   it("世界里的 lanes 是整棵树：舞台名按已知给，调试真名也能顶", () => {
@@ -176,13 +173,13 @@ describe("projectOrder", () => {
     if (world.strategy !== "lanes") {
       throw new Error("期望车道投影");
     }
-    expect(world.branches.map((branch) => branch.name)).toEqual(["鸦葬岗#2", "守夜塔#4"]);
+    expect(world.branches.map((branch) => branch.name)).toEqual(["鸦葬岗", "守夜塔"]);
     expect(world.branches[1]?.entries[0]?.name).toBe("??");
 
     const debug = projectOrder(order, gameViewFixtures.active, "world", trueNamesIn(roster, "st1"));
     if (debug.strategy !== "lanes") {
       throw new Error("期望车道投影");
     }
-    expect(debug.branches[1]?.entries[0]?.name).toBe("守夜人#9");
+    expect(debug.branches[1]?.entries[0]?.name).toBe("守夜人");
   });
 });

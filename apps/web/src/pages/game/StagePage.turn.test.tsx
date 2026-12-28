@@ -20,7 +20,7 @@ describe("StagePage：回合与按键", () => {
       />,
     );
     // 轮到别人：主语是他在本舞台的名字与称呼。只剩右下角那一颗。
-    const next = screen.getByRole("button", { name: "收尸人卡尔#2 行动" });
+    const next = screen.getByRole("button", { name: "收尸人卡尔 行动" });
     expect(next).toHaveClass("play-fab--next");
 
     rerender(
@@ -33,7 +33,7 @@ describe("StagePage：回合与按键", () => {
       />,
     );
     // 轮到自己：主语是我，动词是等待；键换成暖金。
-    const mine = screen.getByRole("button", { name: "拾骨人伊莱#1 · 等待" });
+    const mine = screen.getByRole("button", { name: "拾骨人伊莱 · 等待" });
     expect(mine).toHaveClass("play-fab--mine");
     expect(mine).not.toHaveClass("play-fab--next");
 
@@ -62,9 +62,9 @@ describe("StagePage：回合与按键", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "无名旅人#1 · 等待" }));
+    fireEvent.click(screen.getByRole("button", { name: "无名旅人 · 等待" }));
     expect(onStep).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "无名旅人#1 · 等待" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "无名旅人 · 等待" })).toBeInTheDocument();
   });
 
   it("点播放键有按下反馈：每点一下冒一圈涟漪", () => {
@@ -98,7 +98,7 @@ describe("StagePage：回合与按键", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人#1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
     // 不在自己的回合：装备操作全部冻结，但面板不解释「为什么」——没轮到自己不是错。
@@ -122,7 +122,7 @@ describe("StagePage：回合与按键", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人#1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     // 轮到我了，只是这个角色不会换装：门禁读引擎那份动作清单，不按道具大类猜。
     // 理由只在悬停提示与明细里念，立绘下面不再占一行。

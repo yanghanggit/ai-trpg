@@ -11,7 +11,7 @@ const roster = [
 ];
 
 describe("StagePage：交互点与出口", () => {
-  it("「称呼」浮窗是一张账本：一行一个签名，序号 + 我叫他什么 + 形态", () => {
+  it("「称呼」浮窗是一张账本：一行一个签名，写我叫他什么与形态", () => {
     renderGame();
 
     chooseFromMenu("称呼");
@@ -23,8 +23,8 @@ describe("StagePage：交互点与出口", () => {
 
     const rows = sheet.querySelectorAll(".names__row");
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent("2");
     expect(rows[0]).toHaveTextContent("收尸人卡尔");
+    expect(rows[0]).not.toHaveTextContent("#");
     expect(rows[0]).toHaveTextContent("人类:瘦高，左眼被蜡封住");
     // 称呼来源不回显。
     expect(sheet).not.toHaveTextContent("内容预设");
@@ -57,7 +57,7 @@ describe("StagePage：交互点与出口", () => {
     expect(slot).toHaveClass("passage-anchor");
     expect(slot).not.toHaveClass("card");
     expect(slot).toHaveTextContent("塔门");
-    expect(slot).toHaveTextContent("守夜塔#4 · 通着");
+    expect(slot).toHaveTextContent("守夜塔 · 通着");
     expect(slot.querySelector(".passage-anchor__lock")).toBeNull();
 
     // 封着的槽有锁；没去过只写展示占位。
@@ -167,27 +167,27 @@ describe("StagePage：交互点与出口", () => {
     renderGame("active", { roster, revealStageNames: true });
     const debugCanvas = screen.getByRole("region", { name: "当前舞台" });
     const gap = within(debugCanvas).getByRole("button", { name: /联通点\s*石缝/ });
-    expect(gap).toHaveTextContent("封尸窖#5 · 封着");
-    expect(gap).toHaveAccessibleName(/通往 封尸窖#5 · 封着/);
+    expect(gap).toHaveTextContent("封尸窖 · 封着");
+    expect(gap).toHaveAccessibleName(/通往 封尸窖 · 封着/);
 
     fireEvent.click(gap);
     const sheet = screen.getByRole("dialog", { name: "石缝" });
-    expect(sheet).toHaveTextContent("通往 封尸窖#5 · 封着");
+    expect(sheet).toHaveTextContent("通往 封尸窖 · 封着");
 
     const map = openMap();
-    fireEvent.click(within(map).getByRole("button", { name: /通路\s*封尸窖#5/ }));
-    const exit = screen.getByRole("dialog", { name: "封尸窖#5" });
+    fireEvent.click(within(map).getByRole("button", { name: /通路\s*封尸窖/ }));
+    const exit = screen.getByRole("dialog", { name: "封尸窖" });
     expect(exit).toHaveTextContent("地名");
-    expect(exit).toHaveTextContent("封尸窖#5");
+    expect(exit).toHaveTextContent("封尸窖");
   });
 
   it("封着的出口照画，但点开标成过不去", () => {
     renderGame("sealed");
 
     const map = openMap();
-    fireEvent.click(within(map).getByRole("button", { name: /封着\s*鸦葬岗#2/ }));
+    fireEvent.click(within(map).getByRole("button", { name: /封着\s*鸦葬岗/ }));
 
-    const sheet = screen.getByRole("dialog", { name: "鸦葬岗#2" });
+    const sheet = screen.getByRole("dialog", { name: "鸦葬岗" });
     expect(sheet).toHaveTextContent("封着——认得出，但过不去");
   });
 });

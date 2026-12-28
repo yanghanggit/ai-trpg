@@ -54,9 +54,7 @@ export default function OrderProjectionDialog({
           {/* 车道自己带标题，直线没有：这一句只补直线缺的那个名字。 */}
           {projection.strategy === "line" ? (
             <span className="order-projection__surface">
-              {surface === "stage"
-                ? displayStageName(view.stage.name, view.stage.stageSeq)
-                : view.game.name}
+              {surface === "stage" ? displayStageName(view.stage.name) : view.game.name}
             </span>
           ) : null}
 

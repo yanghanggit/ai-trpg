@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import type { ActionOrder } from "../../../features/action-order/useActionOrder";
-import { displayStageName } from "../../../features/games/stageName";
+import { displayStageName, stageTargetLabel } from "../../../features/games/stageName";
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
 import type { StageTrueNameOf, TrueNames } from "../../../features/games/useStageRoster";
@@ -186,7 +186,7 @@ export default function StageSheets({
         return (
           <AnnounceDialog
             message={announce.message}
-            stageName={displayStageName(stage.name, stage.stageSeq)}
+            stageName={displayStageName(stage.name)}
             // 公开说话：这一舞台上除自己以外的人，称呼照我认得的写。
             audience={stage.actors
               .filter((actor) => !actor.self)
@@ -306,13 +306,7 @@ export default function StageSheets({
         );
       case "exit":
         return (
-          <Dialog
-            title={displayStageName(
-              opened.node.name ?? opened.node.displayLabel,
-              opened.node.stageSeq,
-            )}
-            onClose={onClose}
-          >
+          <Dialog title={stageTargetLabel(opened.node)} onClose={onClose}>
             <ExitPanel node={opened.node} currentId={view.stage.id} />
           </Dialog>
         );

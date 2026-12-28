@@ -1,3 +1,4 @@
+import { selfLabelOf } from "../games/actorName";
 import { displayStageName, labeledStageName, stageTargetLabel } from "../games/stageName";
 import type { GameView } from "../games/useGameView";
 import type { StageTrueNameOf, TrueNames } from "../games/useStageRoster";
@@ -76,6 +77,9 @@ function stateOf(slot: Slot, nextIds: ReadonlySet<string>): Pick<OrderEntry, "st
 }
 
 function nameOf(view: GameView, actorId: string, trueNames: TrueNames | null): string {
+  if (actorId === view.viewer.actorId) {
+    return selfLabelOf(view);
+  }
   return nameIn(view.stage.actors, actorId, trueNames?.ofAnyActorLabel ?? null);
 }
 
@@ -112,7 +116,7 @@ function stageLabelOf(
   }
   const trueStage = trueStageNameOf?.(laneId) ?? null;
   if (trueStage !== null) {
-    return displayStageName(trueStage.name, trueStage.stageSeq);
+    return displayStageName(trueStage.name);
   }
   const place = view.knownWorld.places.find((entry) => entry.stageId === laneId);
   return place === undefined ? "别处" : stageTargetLabel(place);

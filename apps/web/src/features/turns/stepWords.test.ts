@@ -26,7 +26,7 @@ describe("describeStep", () => {
 
   it("一个人：名字与「行动」连写", () => {
     expect(describeStep([{ actorId: "w1" }], roster)).toEqual({
-      parts: ["温娜#2 行动"],
+      parts: ["温娜 行动"],
       hint: "按下去走他这一步",
       idle: false,
     });
@@ -43,7 +43,7 @@ describe("describeStep", () => {
   it("多个车道：名字并列，动词归全句", () => {
     expect(describeStep([{ actorId: "w1" }, { actorId: "x9" }, { actorId: "g1" }], roster)).toEqual(
       {
-        parts: ["温娜#2", "??", "未命名者#3", "行动"],
+        parts: ["温娜", "??", "未命名者#3", "行动"],
         hint: "按下去走他们这几步",
         idle: false,
       },

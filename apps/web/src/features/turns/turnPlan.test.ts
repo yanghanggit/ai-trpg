@@ -184,7 +184,7 @@ describe("describePlan", () => {
 
   it("攒下的一趟：键上写目的地", () => {
     const plan = describePlan(draftWith({ move: towerMove }));
-    expect(plan.parts).toEqual(["去 守夜塔#4"]);
+    expect(plan.parts).toEqual(["去 守夜塔"]);
     expect(plan.hint).toContain("结束本回合");
   });
 
@@ -196,8 +196,8 @@ describe("describePlan", () => {
 
   it("写好的那一句在键上，与非对话动作按攒下的顺序串成一句", () => {
     const plan = describePlan(planAnnounce(planMove(EMPTY_DRAFT, towerMove), "今夜谁都别上楼"));
-    expect(plan.parts).toEqual(["去 守夜塔#4", "宣告"]);
-    expect(plan.hint).toBe("从塔门出去，走到守夜塔#4；向这一舞台上的人公开说一句，结束本回合");
+    expect(plan.parts).toEqual(["去 守夜塔", "宣告"]);
+    expect(plan.hint).toBe("从塔门出去，走到守夜塔；向这一舞台上的人公开说一句，结束本回合");
   });
 
   it("放下还没写：牌在桌上，但键上不说要说什么", () => {
@@ -214,9 +214,9 @@ describe("describePlan", () => {
         message: "别上楼",
       }),
     );
-    expect(plan.parts).toEqual(["去 守夜塔#4", "说话"]);
+    expect(plan.parts).toEqual(["去 守夜塔", "说话"]);
     expect(plan.hint).toBe(
-      "从塔门出去，走到守夜塔#4；对这个人说一句，这一舞台上的人都听得见，结束本回合",
+      "从塔门出去，走到守夜塔；对这个人说一句，这一舞台上的人都听得见，结束本回合",
     );
   });
 
@@ -240,8 +240,8 @@ describe("describePlan", () => {
     const plan = describePlan(draft, {
       trueStageNameOf: (stageId) => (stageId === "st3" ? { name: "封尸窖", stageSeq: 5 } : null),
     });
-    expect(plan.parts).toEqual(["去 封尸窖#5"]);
-    expect(plan.hint).toContain("走到封尸窖#5");
+    expect(plan.parts).toEqual(["去 封尸窖"]);
+    expect(plan.hint).toContain("走到封尸窖");
     expect(toRequest(draft)).toEqual({
       actions: [{ kind: "move", targetStageSeq: 5, fromAnchor: "石缝" }],
     });

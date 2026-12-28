@@ -1,4 +1,4 @@
-import { displayStageName } from "../../../features/games/stageName";
+import { stageTargetLabel } from "../../../features/games/stageName";
 import type { MapEdge, MapNode } from "./mapView";
 
 /**
@@ -35,7 +35,7 @@ export default function ExitPanel({ node, currentId }: { node: MapNode; currentI
     <dl className="rows">
       <div>
         <dt>地名</dt>
-        <dd>{displayStageName(node.name ?? node.displayLabel, node.stageSeq)}</dd>
+        <dd>{stageTargetLabel(node)}</dd>
       </div>
       <div>
         <dt>与此刻</dt>

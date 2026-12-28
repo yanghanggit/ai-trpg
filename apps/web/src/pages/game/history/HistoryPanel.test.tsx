@@ -133,7 +133,7 @@ describe("记录面板", () => {
     const scroll = spyScroll();
     const view = renderPanel([gottSaid], { context: innContext });
 
-    expect(document.querySelector(".entries > li")).toHaveTextContent("未命名者#3对无名旅人#1说");
+    expect(document.querySelector(".entries > li")).toHaveTextContent("未命名者#3对无名旅人说");
     expect(document.querySelector(".entries > li")).not.toHaveTextContent("戈特");
 
     const namedContext = buildEventContext(
@@ -153,7 +153,7 @@ describe("记录面板", () => {
         context={namedContext}
       />,
     );
-    expect(document.querySelector(".entries > li")).toHaveTextContent("盐贩子#3对无名旅人#1说");
+    expect(document.querySelector(".entries > li")).toHaveTextContent("盐贩子对无名旅人说");
     expect(scroll).toHaveBeenCalled();
   });
 
@@ -161,7 +161,7 @@ describe("记录面板", () => {
     const scroll = spyScroll();
     renderPanel([gottSaid], { context: innContext, revealNames: true });
 
-    expect(document.querySelector(".entries > li")).toHaveTextContent("戈特#3对无名旅人#1说");
+    expect(document.querySelector(".entries > li")).toHaveTextContent("戈特对无名旅人说");
     expect(scroll).toHaveBeenCalled();
   });
 
@@ -176,7 +176,7 @@ describe("记录面板", () => {
     });
     const view = renderPanel([moved], { context: innContext, revealNames: true });
     const row = () => document.querySelector(".entries > li");
-    expect(row()).toHaveTextContent("戈特#3从炉厅#4走进了别处。");
+    expect(row()).toHaveTextContent("戈特从炉厅走进了别处。");
     expect(row()).not.toHaveTextContent("灶房");
 
     view.rerender(
@@ -193,7 +193,7 @@ describe("记录面板", () => {
         revealStageNames
       />,
     );
-    expect(row()).toHaveTextContent("未命名者#3从炉厅#4走进了灶房#5。");
+    expect(row()).toHaveTextContent("未命名者#3从炉厅走进了灶房。");
     expect(row()).not.toHaveTextContent("戈特");
   });
 

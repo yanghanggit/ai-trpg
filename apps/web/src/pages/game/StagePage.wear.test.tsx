@@ -21,7 +21,7 @@ describe("StagePage：换装与提示", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人#1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
     // 卡是拖拽源：拖动是脱下的主路。
@@ -56,8 +56,8 @@ describe("StagePage：换装与提示", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "无名旅人#1 · 换装" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人#1/ }));
+    expect(screen.getByRole("button", { name: "无名旅人 · 换装" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     // 还能接着拨：改动只进草稿，按圆键确认才用掉这个回合。
     expect(within(detail).getByRole("button", { name: /旧斗篷/ })).toBeEnabled();
@@ -94,7 +94,7 @@ describe("StagePage：换装与提示", () => {
 
     // 这不是错误：不弹红字，也不解释。
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人#1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
     // 拖不动（卡片不再是拖拽源），明细里那颗「卸下」也灰着——两条路都不给假入口。
@@ -126,7 +126,7 @@ describe("StagePage：换装与提示", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "无名旅人#1 · 换装 · 说话" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "无名旅人 · 换装 · 说话" })).toBeInTheDocument();
   });
 
   it("规则拒绝落在画布上，可收掉；开着详情时不重复", () => {
@@ -151,7 +151,7 @@ describe("StagePage：换装与提示", () => {
     fireEvent.click(screen.getByRole("button", { name: "收掉这条提示" }));
     expect(equipment.onDismissError).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人#1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     const alerts = screen.getAllByRole("alert");
     expect(alerts).toHaveLength(1);
@@ -191,7 +191,7 @@ describe("StagePage：换装与提示", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "无名旅人#1 · 等待" }));
+    fireEvent.click(screen.getByRole("button", { name: "无名旅人 · 等待" }));
     expect(onStep).toHaveBeenCalledTimes(1);
     expect(equipment.onEquip).not.toHaveBeenCalled();
 
@@ -205,7 +205,7 @@ describe("StagePage：换装与提示", () => {
         play={{ pending: false, onStep }}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "无名旅人#1 · 换装" }));
+    fireEvent.click(screen.getByRole("button", { name: "无名旅人 · 换装" }));
     expect(onStep).toHaveBeenCalledTimes(2);
   });
 
@@ -220,7 +220,7 @@ describe("StagePage：换装与提示", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人#1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const detail = screen.getByRole("dialog", { name: "角色详情" });
     fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
     expect(screen.queryByRole("dialog", { name: "装备有更改" })).not.toBeInTheDocument();
@@ -240,7 +240,7 @@ describe("StagePage：换装与提示", () => {
       };
       const { rerender } = render(<StagePage view={innFixtures.active} {...props} />);
 
-      fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人#1/ }));
+      fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
       fireEvent.click(
         within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
           name: /旧斗篷/,
@@ -348,7 +348,7 @@ describe("StagePage：换装与提示", () => {
         />,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人#1/ }));
+      fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
       const detail = screen.getByRole("dialog", { name: "角色详情" });
 
       /** 拖到目标槽心松手；源卡拖动后会被替换，每轮重查。 */

@@ -19,7 +19,7 @@ export type TrueNames = {
   ofActor: (actorId: string) => string | null;
   /** 全名单的 actorId。 */
   ofAnyActor: (actorId: string) => string | null;
-  /** 全名单的 actorId，写成带序号的展示名（`温娜#2`）。 */
+  /** 全名单的 actorId，写成展示名（只有未命名者带序号）。 */
   ofAnyActorLabel: (actorId: string) => string | null;
   /** 全名单的签名序号。 */
   ofSignatureSeq: (signatureSeq: number) => string | null;

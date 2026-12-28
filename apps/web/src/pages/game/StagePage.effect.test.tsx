@@ -30,7 +30,7 @@ describe("StagePage：手牌里的状态效果", () => {
     fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
     expect(screen.queryByRole("dialog", { name: "淋湿" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人#1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
     const self = screen.getByRole("dialog", { name: "角色详情" });
     expect(within(self).queryByText("状态效果")).not.toBeInTheDocument();
     expect(within(self).queryByText("淋湿")).not.toBeInTheDocument();
