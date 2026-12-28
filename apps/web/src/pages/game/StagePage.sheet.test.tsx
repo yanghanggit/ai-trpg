@@ -46,8 +46,9 @@ describe("StagePage：浮窗与详情", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
 
-    const sheet = screen.getByRole("dialog", { name: "角色详情" });
-    // 形态与外观留在角色详情里；序号已经在标题的展示名里，不再单占一行。
+    const sheet = screen.getByRole("dialog", { name: "角色" });
+    // 形态与外观留在角色详情里；目标序号不单占一行，挂在小字后面。
+    expect(within(sheet).getByText("角色#1")).toBeInTheDocument();
     expect(within(sheet).getByText("形态").closest("div")).toHaveTextContent(
       "人类:瘦高，指节粗大，指甲缝里嵌着骨粉",
     );
@@ -70,14 +71,14 @@ describe("StagePage：浮窗与详情", () => {
     renderGame();
 
     fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
-    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "角色" })).toBeInTheDocument();
 
     // 点在面板外：pointerdown 先收详情，随后的 click 才落到画布的舞台上。
     const scene = screen.getByRole("button", { name: /舞台\s*鸦葬岗/ });
     fireEvent.pointerDown(scene);
     fireEvent.click(scene);
 
-    expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "角色" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "舞台详情" })).toBeInTheDocument();
   });
 
@@ -107,7 +108,7 @@ describe("StagePage：浮窗与详情", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
-    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "角色" })).toBeInTheDocument();
 
     // 侧板不是模态：底部手牌没被遮罩吃掉，未装备的那件仍然点得开。
     fireEvent.click(screen.getByRole("button", { name: /羊毛斗篷/ }));
@@ -119,12 +120,12 @@ describe("StagePage：浮窗与详情", () => {
 
     // 角色详情从画布上自己那张卡打开：它不是模态，手牌照样点得开。
     fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
-    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "角色" })).toBeInTheDocument();
 
     // 点手牌上的另一张，详情换成它，角色详情退掉。
     const whistle = handCard(/旧骨哨/);
     fireEvent.click(whistle);
-    expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "角色" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "旧骨哨" })).toBeInTheDocument();
     expect(whistle).toHaveClass("hand-card--active");
 
@@ -212,10 +213,10 @@ describe("StagePage：浮窗与详情", () => {
     renderGame();
 
     fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
-    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "角色" })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "角色" })).not.toBeInTheDocument();
   });
 
   it("顶部让出来：菜单只占屏幕左缘一条窄键，入口收在滑出的侧板里", () => {
@@ -246,7 +247,7 @@ describe("StagePage：浮窗与详情", () => {
     // 角色明细从手牌上的主角卡进；菜单关掉之后装备仍按三个槽一排小卡。
     fireEvent.click(within(menu).getByRole("button", { name: "关闭" }));
     fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
-    const me = screen.getByRole("dialog", { name: "角色详情" });
+    const me = screen.getByRole("dialog", { name: "角色" });
     const weaponSlot = me.querySelector('[data-worn-slot="weapon"]');
     expect(weaponSlot).toHaveTextContent("武器");
     expect(weaponSlot).toHaveTextContent("拾骨钩");
@@ -316,7 +317,7 @@ describe("StagePage：浮窗与详情", () => {
 
     // 主角卡还在画布上：点开就是角色详情。
     fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
-    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "角色" })).toBeInTheDocument();
   });
 
   it("牌库里点道具：宽详情压在牌库上，未穿的不摆按钮", () => {

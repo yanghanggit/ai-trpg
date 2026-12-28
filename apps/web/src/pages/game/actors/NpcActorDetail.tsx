@@ -12,6 +12,7 @@ export default function NpcActorDetail({
   actor,
   fullInfo,
   trueName,
+  renamed,
   renameBlocked,
   onRename,
   onOpenItem,
@@ -22,6 +23,8 @@ export default function NpcActorDetail({
   fullInfo: boolean;
   /** 名单里的真名；「显示 NPC 真名」关着时为 null。 */
   trueName: string | null;
+  /** 自己给这位起过称呼没有；重名时展示退回未命名者，仍算改过。 */
+  renamed: boolean;
   /** 改不了名的理由；`null` 就是改得了。 */
   renameBlocked: string | null;
   /** 打开改名：认得的称呼是自己写的，入口是标题上那个名字。 */
@@ -37,11 +40,12 @@ export default function NpcActorDetail({
       kind="NPC"
       name={label}
       note="角色"
+      signatureSeq={actor.signatureSeq}
       rename={{
         onOpen: onRename,
         blockedReason: renameBlocked,
-        // 称呼退回未命名者，就是「我还没给他起名字」：面板上直说这一句。
-        unnamed: actor.unnamed,
+        // 「已改名」优先于「可改名」：重名时称呼不可用，但确实改过。
+        mark: renamed ? "renamed" : actor.unnamed ? "canRename" : null,
       }}
       onClose={onClose}
       side={

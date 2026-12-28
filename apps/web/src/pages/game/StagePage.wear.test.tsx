@@ -22,7 +22,7 @@ describe("StagePage：换装与提示", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
-    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    const detail = screen.getByRole("dialog", { name: "角色" });
     const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
     // 卡是拖拽源：拖动是脱下的主路。
     expect(worn).toHaveAttribute("data-worn-card", "旧斗篷");
@@ -40,7 +40,7 @@ describe("StagePage：换装与提示", () => {
     expect(equipment.onEquip).not.toHaveBeenCalled();
     // 关掉明细退回角色详情：它没被顶掉。
     fireEvent.click(within(item).getByRole("button", { name: "关闭" }));
-    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "角色" })).toBeInTheDocument();
   });
 
   it("换装草稿攒下之后：圆键写「换装」，还能接着改", () => {
@@ -58,7 +58,7 @@ describe("StagePage：换装与提示", () => {
 
     expect(screen.getByRole("button", { name: "无名旅人 · 换装" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
-    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    const detail = screen.getByRole("dialog", { name: "角色" });
     // 还能接着拨：改动只进草稿，按圆键确认才用掉这个回合。
     expect(within(detail).getByRole("button", { name: /旧斗篷/ })).toBeEnabled();
     // 立绘角上的「!」只是提示，不是第二个提交入口。
@@ -95,7 +95,7 @@ describe("StagePage：换装与提示", () => {
     // 这不是错误：不弹红字，也不解释。
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
-    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    const detail = screen.getByRole("dialog", { name: "角色" });
     const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
     // 拖不动（卡片不再是拖拽源），明细里那颗「卸下」也灰着——两条路都不给假入口。
     expect(worn).toHaveAttribute("aria-disabled", "true");
@@ -152,7 +152,7 @@ describe("StagePage：换装与提示", () => {
     expect(equipment.onDismissError).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
-    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    const detail = screen.getByRole("dialog", { name: "角色" });
     const alerts = screen.getAllByRole("alert");
     expect(alerts).toHaveLength(1);
     expect(detail).toContainElement(alerts[0] ?? null);
@@ -221,10 +221,10 @@ describe("StagePage：换装与提示", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
-    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    const detail = screen.getByRole("dialog", { name: "角色" });
     fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
     expect(screen.queryByRole("dialog", { name: "装备有更改" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("dialog", { name: "角色详情" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "角色" })).not.toBeInTheDocument();
   });
 
   it("卸下的卡落在手牌行尾时，把它滚进可视区", async () => {
@@ -242,7 +242,7 @@ describe("StagePage：换装与提示", () => {
 
       fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
       fireEvent.click(
-        within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
+        within(screen.getByRole("dialog", { name: "角色" })).getByRole("button", {
           name: /旧斗篷/,
         }),
       );
@@ -349,7 +349,7 @@ describe("StagePage：换装与提示", () => {
       );
 
       fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
-      const detail = screen.getByRole("dialog", { name: "角色详情" });
+      const detail = screen.getByRole("dialog", { name: "角色" });
 
       /** 拖到目标槽心松手；源卡拖动后会被替换，每轮重查。 */
       function dragTo(selector: string) {

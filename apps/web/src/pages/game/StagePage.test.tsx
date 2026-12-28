@@ -115,7 +115,7 @@ describe("StagePage", () => {
     // 已装备的拾骨钩不在手牌；点主角卡，角色详情把它摆成一排小卡，读数就在卡面上。
     expect(screen.queryByRole("button", { name: /拾骨钩/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /主角\s*拾骨人伊莱/ }));
-    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    const detail = screen.getByRole("dialog", { name: "角色" });
     const weapon = detail.querySelector('[data-worn-slot="weapon"]');
     expect(weapon).toHaveTextContent("武器");
     expect(weapon).toHaveTextContent("拾骨钩");
@@ -127,7 +127,7 @@ describe("StagePage", () => {
     fireEvent.click(within(detail).getByRole("button", { name: /拾骨钩/ }));
     expect(screen.getByRole("dialog", { name: "拾骨钩" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "关闭" }));
-    expect(screen.getByRole("dialog", { name: "角色详情" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "角色" })).toBeInTheDocument();
   });
 
   it("旁人的卡点开是角色面板：卡面同一套，内容只到投影为止", () => {

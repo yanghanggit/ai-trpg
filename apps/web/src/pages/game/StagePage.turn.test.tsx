@@ -99,7 +99,7 @@ describe("StagePage：回合与按键", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
-    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    const detail = screen.getByRole("dialog", { name: "角色" });
     const worn = within(detail).getByRole("button", { name: /旧斗篷/ });
     // 不在自己的回合：装备操作全部冻结，但面板不解释「为什么」——没轮到自己不是错。
     expect(worn).toHaveAttribute("aria-disabled", "true");
@@ -123,7 +123,7 @@ describe("StagePage：回合与按键", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
-    const detail = screen.getByRole("dialog", { name: "角色详情" });
+    const detail = screen.getByRole("dialog", { name: "角色" });
     // 轮到我了，只是这个角色不会换装：门禁读引擎那份动作清单，不按道具大类猜。
     // 理由只在悬停提示与明细里念，立绘下面不再占一行。
     const worn = within(detail).getByRole("button", { name: /旧斗篷/ });

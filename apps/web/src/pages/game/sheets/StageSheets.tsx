@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import type { ActionOrder } from "../../../features/action-order/useActionOrder";
+import { hasOwnName } from "../../../features/games/actorName";
 import { displayStageName, stageTargetLabel } from "../../../features/games/stageName";
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
@@ -248,6 +249,7 @@ export default function StageSheets({
             actor={actor}
             fullInfo={npcFullInfo}
             trueName={trueNames?.ofActor(actor.actorId) ?? null}
+            renamed={hasOwnName(view.names, actor.signatureSeq)}
             renameBlocked={wear.renameBlocked}
             onRename={() => onOpen({ kind: "rename", actorId: actor.actorId })}
             onOpenItem={(item) =>

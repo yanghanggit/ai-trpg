@@ -100,7 +100,15 @@
   vertical-align: middle;
 }
 
-.actor-detail__rename:disabled .actor-detail__rename-mark {
+/* 「已改名」：自己起过称呼，是既成的事实——换成「成了」的绿，与「可改名」那句橙色的提示
+   分开；不催人点，所以禁用时也不退灰。 */
+.actor-detail__rename-mark--renamed {
+  border-color: rgb(74 222 128 / 40%);
+  background: rgb(74 222 128 / 10%);
+  color: var(--ok);
+}
+
+.actor-detail__rename:disabled .actor-detail__rename-mark:not(.actor-detail__rename-mark--renamed) {
   border-color: var(--line);
   background: none;
   color: var(--muted);

@@ -3,7 +3,8 @@ import type { GameView } from "../../../features/games/useGameView";
 import { SlotIcon } from "../deck/CardFoot";
 import WornCard, { WornCardReadonly } from "../deck/WornCard";
 import { actorEquipSlotDropId, type EquipSlotDropData } from "../stage/dropIntent";
-import StatusEffects, { type ViewerStatusEffect } from "./StatusEffects";
+import StatusEffects from "./StatusEffects";
+import type { ViewerStatusEffect } from "./statusEffect";
 
 type Item = GameView["viewer"]["items"][number];
 type Sheet = GameView["stage"]["actors"][number]["sheet"];

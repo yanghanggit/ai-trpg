@@ -11,6 +11,7 @@ export default function ActorSheet({
   kind,
   name,
   note,
+  signatureSeq = null,
   rename,
   onClose,
   children,
@@ -22,6 +23,11 @@ export default function ActorSheet({
   /** 标题右边那一句小字；也是这一层的无障碍名字。 */
   note: string;
   /**
+   * 名字里没带序号时补在小字后面（`角色#3`），名字已带 `#3` 就不重复。
+   * 不进无障碍名字：`aria-label` 仍是 `note`。
+   */
+  signatureSeq?: number | null;
+  /**
    * 名字自己就是入口：给了这一项，标题点得开（NPC 的称呼是自己起的）。
    *
    * 主角的名字由内容定，不给这一项，标题就只是标题。
@@ -29,8 +35,11 @@ export default function ActorSheet({
   rename?: {
     onOpen: () => void;
     blockedReason: string | null;
-    /** 还没给他起过名字：名字后面写一句「可改名」。 */
-    unnamed?: boolean;
+    /**
+     * 名字后面那颗小牌：还没给他起过名字写「可改名」，自己改过的写「已改名」；
+     * `null` 不挂，称呼来自内容预设。
+     */
+    mark: "canRename" | "renamed" | null;
   };
   onClose: () => void;
   children: ReactNode;
@@ -53,13 +62,24 @@ export default function ActorSheet({
               onClick={rename.onOpen}
             >
               <span className="actor-detail__rename-name">{name}</span>
-              {rename.unnamed === true ? (
-                <span className="actor-detail__rename-mark">可改名</span>
-              ) : null}
+              {rename.mark === null ? null : (
+                <span
+                  className={
+                    rename.mark === "renamed"
+                      ? "actor-detail__rename-mark actor-detail__rename-mark--renamed"
+                      : "actor-detail__rename-mark"
+                  }
+                >
+                  {rename.mark === "renamed" ? "已改名" : "可改名"}
+                </span>
+              )}
             </button>
           )}
         </h2>
-        <span className="actor-detail__label">{note}</span>
+        <span className="actor-detail__label">
+          {note}
+          {signatureSeq === null || name.endsWith(`#${signatureSeq}`) ? null : `#${signatureSeq}`}
+        </span>
         <button type="button" className="sheet__close" onClick={onClose}>
           关闭
         </button>

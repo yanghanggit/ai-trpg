@@ -231,7 +231,7 @@ describe("mock 目录", () => {
 
   /** 确认换装：收起详情，再按右下那颗「换装」，一次一个回合。 */
   async function commitWear(detail: HTMLElement) {
-    if (screen.queryByRole("dialog", { name: "角色详情" }) !== null) {
+    if (screen.queryByRole("dialog", { name: "角色" }) !== null) {
       fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
     }
     // 一次按下就是一步。
@@ -252,12 +252,12 @@ describe("mock 目录", () => {
    * 别继续用旧引用（旧节点已经从文档里拿掉了）。
    */
   function unequipWorn(name: string): HTMLElement {
-    const me = screen.getByRole("dialog", { name: "角色详情" });
+    const me = screen.getByRole("dialog", { name: "角色" });
     fireEvent.click(within(me).getByRole("button", { name: new RegExp(name) }));
     const item = screen.getByRole("dialog", { name });
     fireEvent.click(within(item).getByRole("button", { name: "卸下" }));
     fireEvent.click(within(item).getByRole("button", { name: "关闭" }));
-    return screen.getByRole("dialog", { name: "角色详情" });
+    return screen.getByRole("dialog", { name: "角色" });
   }
 
   it("卸下只改草稿：回合还在我手上，圆键变成「换装」", async () => {
@@ -301,7 +301,7 @@ describe("mock 目录", () => {
     await reachMyTurn();
     fireEvent.click(screen.getByRole("button", { name: /主角/ }));
     unequipWorn("旧斗篷");
-    await commitWear(screen.getByRole("dialog", { name: "角色详情" }));
+    await commitWear(screen.getByRole("dialog", { name: "角色" }));
     await waitFor(() => {
       // 推到我的回合时温娜与戈特各留下一批事件（共 4 条），再加这次换装的 2 条。
       expect(screen.getByRole("button", { name: "记录（6 条未读）" })).toBeInTheDocument();
@@ -328,7 +328,7 @@ describe("mock 目录", () => {
     // 两件各脱一次：每次都只改草稿。
     unequipWorn("旧斗篷");
     unequipWorn("灰羊毛围巾");
-    await commitWear(screen.getByRole("dialog", { name: "角色详情" }));
+    await commitWear(screen.getByRole("dialog", { name: "角色" }));
 
     expect(document.querySelector(".play-fab")).not.toBeNull();
     // 推到我的回合那 4 条加上这次换装的 3 条。
@@ -423,8 +423,9 @@ describe("mock 目录", () => {
     const rename = (card: RegExp, name: string) => {
       fireEvent.click(screen.getByRole("button", { name: card }));
       const sheet = screen.getByRole("dialog", { name: "角色" });
-      // 还没起名字：称呼是未命名者，标题上直接写「可改名」。
+      // 还没起名字：称呼是未命名者，标题上直接写「可改名」；序号已在名字里，小字不重复。
       expect(within(sheet).getByText("可改名")).toBeInTheDocument();
+      expect(within(sheet).getByText("角色")).toBeInTheDocument();
       fireEvent.click(within(sheet).getByRole("button", { name: /^改名：/ }));
       fireEvent.change(within(screen.getByRole("dialog", { name: "改名" })).getByRole("textbox"), {
         target: { value: name },
@@ -442,13 +443,15 @@ describe("mock 目录", () => {
     expect(screen.getByRole("button", { name: /NPC\s*掌柜的/ })).toBeInTheDocument();
     await pressUntil(/NPC\s*掌柜的/);
 
-    // 起过名字之后，标题上那句「可改名」就该退场。
+    // 起过名字之后，标题上那句「可改名」就换成「已改名」；序号改挂在小字后面。
     fireEvent.click(screen.getByRole("button", { name: /NPC\s*掌柜的/ }));
     const renamed = screen.getByRole("dialog", { name: "角色" });
     expect(within(renamed).queryByText("可改名")).toBeNull();
+    expect(within(renamed).getByText("已改名")).toBeInTheDocument();
+    expect(within(renamed).getByText("角色#2")).toBeInTheDocument();
     fireEvent.click(within(renamed).getByRole("button", { name: "关闭" }));
 
-    // 同一个称呼再记给另一个人：重名合法，都不拼序号。
+    // 同一个称呼再记给另一个人：重名合法，卡面都不拼序号；称呼账上按序号分得清。
     await reachMyTurn();
     rename(/NPC\s*未命名者#3/, "掌柜的");
     await pressUntil(/NPC\s*掌柜的/);
@@ -459,7 +462,7 @@ describe("mock 目录", () => {
       [...names.querySelectorAll(".names__row")].map((row) =>
         row.querySelector(".names__name")?.textContent?.trim(),
       ),
-    ).toEqual(["掌柜的", "掌柜的"]);
+    ).toEqual(["掌柜的#2", "掌柜的#3"]);
   });
 
   it("拖自己的卡进卡槽、再按「推动」：走一趟，换到走到的那一屏", async () => {
@@ -579,6 +582,10 @@ describe("mock 目录", () => {
     const detail = screen.getByRole("dialog", { name: "角色" });
     expect(within(detail).getByText("真名")).toBeInTheDocument();
     expect(within(detail).getAllByText("温娜").length).toBeGreaterThan(0);
+    // 旅人自己起过称呼的这位，标题上挂「已改名」，序号挂在小字后面。
+    expect(within(detail).getByText("已改名")).toBeInTheDocument();
+    expect(within(detail).queryByText("可改名")).toBeNull();
+    expect(within(detail).getByText("角色#2")).toBeInTheDocument();
   });
 
   it("真名开关：称呼账在称呼下面补真名，播放键也写得出别处的人", () => {

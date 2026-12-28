@@ -1,7 +1,5 @@
 import { effectTime, signed, sortedStatusEffects, type ViewerStatusEffect } from "./statusEffect";
 
-export type { ViewerStatusEffect } from "./statusEffect";
-
 /** 状态效果列表：按 `key` 排，与外观公式一致，不依赖服务端数组顺序。 */
 export default function StatusEffects({ effects }: { effects: readonly ViewerStatusEffect[] }) {
   if (effects.length === 0) {

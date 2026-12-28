@@ -18,6 +18,17 @@ export function labeledActorName(
   return displayActorName(trueName ?? actor.name, actor.signatureSeq);
 }
 
+/**
+ * 自己给这个人起过称呼没有：`names` 里那条的来源是 `self`，内容预设是 `content`。
+ * 重名时展示退回未命名者，这条来源不变。
+ */
+export function hasOwnName(
+  names: readonly { signatureSeq: number; source: "content" | "self" }[],
+  signatureSeq: number,
+): boolean {
+  return names.some((entry) => entry.signatureSeq === signatureSeq && entry.source === "self");
+}
+
 /** 观看者自己的展示名：从在场者里找 self；找不到时退回 viewer.name（此时没有序号可拼）。 */
 export function selfLabelOf(view: GameView): string {
   const self = view.stage.actors.find((actor) => actor.self);

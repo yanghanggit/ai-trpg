@@ -52,7 +52,7 @@ describe("mock 的事件弹窗流程", () => {
     // 部署：卸下旧斗篷（只改草稿），再一并交出去。
     fireEvent.click(screen.getByRole("button", { name: /主角 无名旅人/ }));
     fireEvent.click(
-      within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
+      within(screen.getByRole("dialog", { name: "角色" })).getByRole("button", {
         name: /旧斗篷/,
       }),
     );
@@ -63,7 +63,7 @@ describe("mock 的事件弹窗流程", () => {
       within(screen.getByRole("dialog", { name: "旧斗篷" })).getByRole("button", { name: "关闭" }),
     );
     fireEvent.click(
-      within(screen.getByRole("dialog", { name: "角色详情" })).getByRole("button", {
+      within(screen.getByRole("dialog", { name: "角色" })).getByRole("button", {
         name: "关闭",
       }),
     );

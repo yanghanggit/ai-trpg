@@ -51,7 +51,8 @@ export default function SelfActorDetail({
     <ActorSheet
       kind="主角"
       name={selfLabel}
-      note="角色详情"
+      note="角色"
+      signatureSeq={self?.signatureSeq ?? null}
       onClose={onClose}
       side={
         <>

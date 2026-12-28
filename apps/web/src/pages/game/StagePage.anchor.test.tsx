@@ -23,8 +23,9 @@ describe("StagePage：交互点与出口", () => {
 
     const rows = sheet.querySelectorAll(".names__row");
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent("收尸人卡尔");
-    expect(rows[0]).not.toHaveTextContent("#");
+    // 每行都带序号：内容预设的称呼与自起的称呼一样。
+    expect(rows[0]).toHaveTextContent("收尸人卡尔#2");
+    expect(rows[1]).toHaveTextContent("塔下那个人#8");
     expect(rows[0]).toHaveTextContent("人类:瘦高，左眼被蜡封住");
     // 称呼来源不回显。
     expect(sheet).not.toHaveTextContent("内容预设");
