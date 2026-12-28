@@ -1,5 +1,6 @@
 import { ActionCardFace } from "./ActionCard";
 import { type Card, unhandledCard } from "./card";
+import { EffectCardFace } from "./EffectCard";
 import { ItemCardFace } from "./ItemCard";
 
 /**
@@ -14,6 +15,8 @@ export function CardFace({ card }: { card: Card }) {
       return <ItemCardFace item={card.item} />;
     case "action":
       return <ActionCardFace action={card.action} />;
+    case "effect":
+      return <EffectCardFace effect={card.effect} />;
     default:
       return unhandledCard(card);
   }

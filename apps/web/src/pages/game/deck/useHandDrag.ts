@@ -52,7 +52,7 @@ export function useHandDrag({
   deck: HandDeck;
   /** 换装被门禁挡住：落到身上也不穿。 */
   blocked: boolean;
-  /** 只能待在第一行的牌（动作牌）：拖到别的行落不下来。 */
+  /** 只能待在第一行的牌（动作牌与状态效果牌）：拖到别的行落不下来。 */
   pinned: ReadonlySet<string>;
   /** 落进锚点道具就是写一条 pickup；`blocked` 时不写。 */
   pickup: { blocked: boolean; onPlan: (target: AnchorItemTarget) => void };
@@ -119,7 +119,7 @@ export function useHandDrag({
     if (dragId.current === null || over === null) {
       return;
     }
-    // 动作牌只能待在第一行：拖到二、三行上连预览都不跟过去。
+    // 钉在首行的牌只能待在第一行：拖到二、三行上连预览都不跟过去。
     const pinnedCard = pinned.has(dragId.current);
     const overId = String(over.id);
     if (

@@ -27,6 +27,7 @@ import MenuDialog, { type MenuChoice } from "./MenuDialog";
 import OrderProjectionDialog from "./OrderProjectionDialog";
 import RenameDialog from "./RenameDialog";
 import SettingsDialog from "./SettingsDialog";
+import StatusEffectDialog from "./StatusEffectDialog";
 import { isLayerSheet, type Sheet, sheetOfCard } from "./useSheets";
 
 type Item = GameView["viewer"]["items"][number];
@@ -155,6 +156,12 @@ export default function StageSheets({
                 : { blockedReason: wear.wornReason, onPick: () => void onUnequip(item) }
             }
           />
+        );
+      }
+      case "effect": {
+        const effect = viewer.statusEffects.find((entry) => entry.key === opened.key);
+        return effect === undefined ? null : (
+          <StatusEffectDialog effect={effect} onClose={onClose} />
         );
       }
       case "action": {

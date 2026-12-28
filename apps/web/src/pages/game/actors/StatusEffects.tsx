@@ -1,7 +1,6 @@
-import type { GameView } from "../../../features/games/useGameView";
+import { effectTime, signed, sortedStatusEffects, type ViewerStatusEffect } from "./statusEffect";
 
-/** 面板里的一条状态效果；主角与 NPC 的完整信息共用这一份形状。 */
-export type ViewerStatusEffect = GameView["viewer"]["statusEffects"][number];
+export type { ViewerStatusEffect } from "./statusEffect";
 
 /** 状态效果列表：按 `key` 排，与外观公式一致，不依赖服务端数组顺序。 */
 export default function StatusEffects({ effects }: { effects: readonly ViewerStatusEffect[] }) {
@@ -9,9 +8,7 @@ export default function StatusEffects({ effects }: { effects: readonly ViewerSta
     return <>无</>;
   }
 
-  const ordered = [...effects].sort((left, right) =>
-    left.key < right.key ? -1 : left.key > right.key ? 1 : 0,
-  );
+  const ordered = sortedStatusEffects(effects);
 
   return (
     <ul className="status">
@@ -39,17 +36,4 @@ export default function StatusEffects({ effects }: { effects: readonly ViewerSta
       ))}
     </ul>
   );
-}
-
-/** 属性调整带正负：正数也写「+」，才看得出这是在往上加。 */
-function signed(value: number): string {
-  return value > 0 ? `+${value}` : `${value}`;
-}
-
-/** 还剩几个自己的回合；`-1` 是永久，`0` 是这一回合过完就散。 */
-function effectTime(duration: number): string {
-  if (duration < 0) {
-    return "永久";
-  }
-  return duration === 0 ? "即将消散" : `还剩 ${duration} 回合`;
 }

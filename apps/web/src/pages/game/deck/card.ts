@@ -6,6 +6,7 @@
  */
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
+import { sortedStatusEffects, type ViewerStatusEffect } from "../actors/statusEffect";
 import type { DeckCard } from "./deck";
 
 type Item = GameView["viewer"]["items"][number];
@@ -18,7 +19,10 @@ export type ItemCard = { type: "item"; id: string; item: Item };
 /** `id` 带前缀，与道具名分开：同一个动作在一份清单里只有一条。 */
 export type ActionCard = { type: "action"; id: string; action: ViewerAction };
 
-export type Card = ItemCard | ActionCard;
+/** `id` 带前缀，与道具名和动作 id 分开：同一条状态效果只有一张牌。 */
+export type EffectCard = { type: "effect"; id: string; effect: ViewerStatusEffect };
+
+export type Card = ItemCard | ActionCard | EffectCard;
 
 export function itemCard(item: Item): ItemCard {
   return { type: "item", id: item.name, item };
@@ -26,6 +30,10 @@ export function itemCard(item: Item): ItemCard {
 
 export function actionCard(action: ViewerAction): ActionCard {
   return { type: "action", id: `action:${action.kind}`, action };
+}
+
+export function effectCard(effect: ViewerStatusEffect): EffectCard {
+  return { type: "effect", id: `effect:${effect.key}`, effect };
 }
 
 /** 已有别的交互表达，不做成牌。 */
@@ -44,7 +52,9 @@ export type Cards = {
   items: readonly DeckCard[];
   /** 动作牌：同样进整理，但只能待在第一行。 */
   actions: readonly ActionCard[];
-  /** 进整理的全部牌：道具在前，动作牌在后（新牌追加到第一行末尾的就是这个顺序）。 */
+  /** 状态效果牌：与动作牌一样进整理并钉在第一行，目前只能点开详情。 */
+  effects: readonly EffectCard[];
+  /** 进整理的全部牌：道具在前，动作牌与状态效果牌在后（新牌追加到第一行末尾的就是这个顺序）。 */
   all: readonly DeckCard[];
   /** 只能待在第一行的牌 id：交给 `useDeck` 的 `pinned`。 */
   pinned: readonly string[];
@@ -52,18 +62,27 @@ export type Cards = {
 };
 
 /** 未穿着的道具才进牌：身上那几件的明细在角色详情里。 */
-export function cardsOf(items: readonly Item[], actions: readonly ViewerAction[] = []): Cards {
+export function cardsOf(
+  items: readonly Item[],
+  actions: readonly ViewerAction[] = [],
+  effects: readonly ViewerStatusEffect[] = [],
+): Cards {
   const itemCards = items.filter((item) => item.wornSlot === undefined).map(itemCard);
   const actionCards = actions.filter((action) => !UX_ACTION_KINDS.has(action.kind)).map(actionCard);
+  const effectCards = sortedStatusEffects(effects).map(effectCard);
   const byId = new Map<string, Card>(itemCards.map((card) => [card.id, card]));
   for (const card of actionCards) {
+    byId.set(card.id, card);
+  }
+  for (const card of effectCards) {
     byId.set(card.id, card);
   }
   return {
     items: itemCards,
     actions: actionCards,
-    all: [...itemCards, ...actionCards],
-    pinned: actionCards.map((card) => card.id),
+    effects: effectCards,
+    all: [...itemCards, ...actionCards, ...effectCards],
+    pinned: [...actionCards, ...effectCards].map((card) => card.id),
     byId,
   };
 }
@@ -75,6 +94,8 @@ export function cardLabel(card: Card): string {
       return `${card.item.kindLabel} ${card.item.name}`;
     case "action":
       return `动作 ${card.action.name}`;
+    case "effect":
+      return `状态效果 ${card.effect.name}`;
     default:
       return unhandledCard(card);
   }
@@ -102,6 +123,7 @@ export function wearableSlotOf(card: Card | null | undefined): Slot | undefined 
     case "item":
       return card.item.wearableSlot;
     case "action":
+    case "effect":
       return undefined;
     default:
       return unhandledCard(card);

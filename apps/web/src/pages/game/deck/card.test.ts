@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { requireActions } from "../../../mock/fixtures/actions";
 import { gameViewFixtures } from "../../../test/gameViews";
-import { actionSourceLabel, cardLabel, cardsOf, itemCard, wearableSlotOf } from "./card";
+import {
+  actionSourceLabel,
+  cardLabel,
+  cardsOf,
+  effectCard,
+  itemCard,
+  wearableSlotOf,
+} from "./card";
 
 const items = gameViewFixtures.active.viewer.items;
 const plain = items.find((item) => item.wearableSlot === undefined);
@@ -100,5 +107,33 @@ describe("动作牌", () => {
     expect(actionSourceLabel(strike.source)).toBe("武器 · 短刀");
     expect(actionSourceLabel({ kind: "innate" })).toBe("固有");
     expect(actionSourceLabel({ kind: "held", item: "旧骨哨" })).toBe("随身 · 旧骨哨");
+  });
+});
+
+describe("状态效果牌", () => {
+  const effect = {
+    key: "chalk-dust",
+    name: "石灰粉",
+    content: "袖口一抖就落下一层白灰。",
+    duration: 2,
+    appearance: "围裙上落了一层白灰。",
+    mode: "static" as const,
+    participatesInAppearance: true,
+    stats: [{ label: "敏捷", value: -1 }],
+    turnReads: [],
+  };
+
+  it("按 key 进牌库，id 带前缀，和动作牌一样钉在第一行", () => {
+    const cards = cardsOf([], [], [effect]);
+    expect(cards.effects.map((card) => card.id)).toEqual(["effect:chalk-dust"]);
+    expect(cards.byId.get("effect:chalk-dust")).toBe(cards.effects[0]);
+    expect(cards.pinned).toEqual(["effect:chalk-dust"]);
+    expect(cards.all.map((card) => card.id)).toEqual(["effect:chalk-dust"]);
+  });
+
+  it("卡面读类别与名字，穿不上", () => {
+    const card = effectCard(effect);
+    expect(cardLabel(card)).toBe("状态效果 石灰粉");
+    expect(wearableSlotOf(card)).toBeUndefined();
   });
 });

@@ -53,7 +53,7 @@ export default function NpcActorDetail({
       {fullInfo ? (
         <ActorBody
           sheet={actor.sheet}
-          // 完整信息与主角同粒度：状态效果全画，不按看不看得见筛。
+          // 完整信息保留状态效果列表：旁人的效果不在主角手牌里，调试面板仍要全画。
           effects={actor.sheet.statusEffects}
           alive={actor.alive}
           form={actor.form}

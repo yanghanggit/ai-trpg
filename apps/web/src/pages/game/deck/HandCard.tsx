@@ -7,7 +7,7 @@ import { useTapOrDrag } from "./useTapOrDrag";
  * 手牌上的一张牌：既能点开，也能拖。
  *
  * 拖拽不看回合——整理牌不是行动，只有落点才看（立绘区 = 穿上，锚点道具 = 拾取）。
- * 动作牌同样能拖：它只能在第一行里换位，这一点由行那边管。
+ * 动作牌与状态效果牌同样能拖：它们只能在第一行里换位，这一点由行那边管。
  */
 export default function HandCard({
   card,

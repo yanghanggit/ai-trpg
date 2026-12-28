@@ -14,7 +14,7 @@ import {
  * 三行没有分类语义，全部从第一行开始；投影重读之后按卡片 id 对齐，
  * 玩家排好的行与顺序留着，新牌追加到第一行。没有 localStorage / sessionStorage。
  *
- * `pinned` 是只能待在第一行的牌（动作牌）：它只是整理规则的一道约束，牌种不进来。
+ * `pinned` 是只能待在第一行的牌（动作牌与状态效果牌）：它只是整理规则的一道约束，牌种不进来。
  */
 export function useDeck(cards: readonly DeckCard[], pinned: readonly string[] = []) {
   const [rows, setRows] = useState<DeckRows>(() => defaultRows(cards));

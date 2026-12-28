@@ -110,6 +110,11 @@
   cursor: pointer;
 }
 
+/* 状态效果牌目前只点不拖，光标不显示抓取。 */
+.hand-card.card--effect {
+  cursor: pointer;
+}
+
 /* 手牌里的卡同时是拖拽源：拖起来时原卡留在行里当底，浮层跟着指针。 */
 .hand-card--dragging {
   opacity: 0.3;

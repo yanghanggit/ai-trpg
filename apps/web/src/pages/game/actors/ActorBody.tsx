@@ -33,8 +33,8 @@ export default function ActorBody({
   worn,
 }: {
   sheet: Sheet;
-  /** 要画出来的状态效果；完整信息下与主角一样传完整列表。 */
-  effects: readonly ViewerStatusEffect[];
+  /** 要画出来的状态效果；NPC 完整信息才传，主角那份由手牌呈现。 */
+  effects?: readonly ViewerStatusEffect[];
   /** 活着是默认；倒下了才在面板上多一行。 */
   alive: boolean;
   form: string | null;
@@ -70,12 +70,14 @@ export default function ActorBody({
             })}
           </dd>
         </div>
-        <div>
-          <dt>状态效果</dt>
-          <dd>
-            <StatusEffects effects={effects} />
-          </dd>
-        </div>
+        {effects === undefined ? null : (
+          <div>
+            <dt>状态效果</dt>
+            <dd>
+              <StatusEffects effects={effects} />
+            </dd>
+          </div>
+        )}
         {alive ? null : (
           <div>
             <dt>生命状态</dt>

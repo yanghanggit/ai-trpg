@@ -52,8 +52,8 @@ describe("StagePage：浮窗与详情", () => {
       "人类:瘦高，指节粗大，指甲缝里嵌着骨粉",
     );
     expect(within(sheet).queryByText("目标序号")).not.toBeInTheDocument();
-    // 身上没有效果：状态效果这一行写「无」，不占版面。
-    expect(within(sheet).getByText("状态效果").closest("div")).toHaveTextContent("无");
+    // 状态效果改由手牌呈现，主角详情不再重复这一行。
+    expect(within(sheet).queryByText("状态效果")).not.toBeInTheDocument();
     expect(within(sheet).queryByText("鸦葬岗的夜")).not.toBeInTheDocument();
     expect(within(sheet).queryByText("crow-run-1")).not.toBeInTheDocument();
     fireEvent.click(within(sheet).getByRole("button", { name: "关闭" }));

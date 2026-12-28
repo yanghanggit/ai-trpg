@@ -54,7 +54,7 @@ const deckCollisionDetection: CollisionDetection = (args) => {
 /**
  * 牌库：三个自由容器，卡片可以跨行拖动。
  *
- * 牌里只有道具：主角是舞台画布上的一张卡，不跟着牌一起整理。
+ * 牌里是手牌的全部牌：道具、动作与状态效果；主角是舞台画布上的一张卡，不跟着牌一起整理。
  *
  * 拖动时并不在原顺序上做交换动画，而是先把被拖的卡从行里拿出来，换成一张
  * 虚化占位，然后把占位**实时**移到当前落点：底下的牌已经是最终顺序。
@@ -269,14 +269,17 @@ function DeckRow({
   onSelect: () => void;
   onOpenCard: (card: Card) => void;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: `${DECK_ROW_DROP_PREFIX}${index}` });
+  const { setNodeRef } = useDroppable({ id: `${DECK_ROW_DROP_PREFIX}${index}` });
   const mark = DECK_ROW_MARKS[index] ?? String(index + 1);
+  // 高亮跟着占位所在的当前目标行走：指针压在实卡上时 `over` 是卡片而不是整行，
+  // 只看 `useDroppable` 的 `isOver` 会让行背景在卡片之间忽亮忽灭。
+  const hot = ids.includes(DRAG_PLACEHOLDER_ID);
 
   return (
     <section
       ref={setNodeRef}
       data-deck-row={index}
-      className={`deck-row${active ? " deck-row--active" : ""}${isOver ? " deck-row--over" : ""}`}
+      className={`deck-row${active ? " deck-row--active" : ""}${hot ? " deck-row--over" : ""}`}
     >
       <button type="button" className="deck-row__head" onClick={onSelect}>
         <span className="deck-row__mark">{mark}</span>

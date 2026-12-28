@@ -97,8 +97,11 @@
   cursor: grabbing;
 }
 
-/* 被拖卡片的占位：和实卡同尺寸，虚化、虚线，让位给跟着指针的浮层。 */
+/* 被拖卡片的占位：和实卡同尺寸，虚化、虚线，让位给跟着指针的浮层。
+   必须和实卡一样不参与 flex 收缩：满行时它是唯一没写 `flex: 0 0 auto` 的子项，
+   会被压成一条竖字。 */
 .deck-ghost {
+  flex: 0 0 auto;
   opacity: 0.3;
   border-style: dashed;
   box-shadow: none;

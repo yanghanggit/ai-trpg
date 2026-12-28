@@ -146,10 +146,11 @@ export default function StagePage({
       cardsOf(
         viewer.items,
         actions?.filter((action) => !placedKinds.has(action.kind)),
+        viewer.statusEffects,
       ),
-    [viewer.items, actions, placedKinds],
+    [viewer.items, actions, placedKinds, viewer.statusEffects],
   );
-  // 动作牌也进整理，但只能待在第一行：钉住的 id 交给 `useDeck`。
+  // 动作牌与状态效果牌也进整理，但只能待在第一行：钉住的 id 交给 `useDeck`。
   const deck = useDeck(cards.all, cards.pinned);
   const pinnedIds = useMemo(() => new Set(cards.pinned), [cards]);
   const { seatRow, reveal } = useRevealCard(deck.rows);
@@ -286,7 +287,7 @@ export default function StagePage({
   });
 
   const displayRows = seat.handPreview ?? deck.rows;
-  /** 当前这一行的牌：道具与动作牌同一份行序，动作牌只会出现在第一行。 */
+  /** 当前这一行的牌：道具、动作牌与状态效果牌同一份行序，非道具牌只会出现在第一行。 */
   const handIds = displayRows[deck.activeRow] ?? [];
   const activeHandId = openedHandCardId(topSheet);
 
@@ -474,7 +475,11 @@ export default function StagePage({
     if (!(target instanceof Element)) {
       return;
     }
-    if (target.closest(".actor-detail, .item-detail, .action-detail, [data-hand-card]")) {
+    if (
+      target.closest(
+        ".actor-detail, .item-detail, .action-detail, .effect-detail, [data-hand-card]",
+      )
+    ) {
       return;
     }
     close();

@@ -82,8 +82,6 @@ export default function SelfActorDetail({
     >
       <ActorBody
         sheet={view.viewer}
-        // 自己的效果全画：没进外观的那些，同样是发生在自己身上的事。
-        effects={view.viewer.statusEffects}
         alive={self?.alive ?? true}
         form={self?.form ?? null}
         appearance={view.viewer.appearance}

@@ -45,6 +45,8 @@ export type Sheet =
   | { kind: "npc"; actorId: string }
   // 一个动作：按 `kind` 重读，不留快照。动作牌只在手牌上，所以只有同层详情。
   | { kind: "action"; actionKind: ViewerAction["kind"]; cardId?: string }
+  // 一条状态效果：按 `key` 重读；`cardId` 只是「刚才点开的是哪张牌」，不参与寻址。
+  | { kind: "effect"; key: string; cardId?: string }
   // 写桌上那一句：只有桌上那张牌开这一层（手牌上那张是只读详情）。
   | { kind: "announce" }
   // 某个人身上的对话草稿：一条就直接写，多了先看名单（名单再往上叠一层）。
@@ -70,6 +72,8 @@ export function sheetOfCard(card: Card, from: "hand" | "deck"): Sheet {
       return { kind: "item", name: card.item.name, from, cardId: card.id };
     case "action":
       return { kind: "action", actionKind: card.action.kind, cardId: card.id };
+    case "effect":
+      return { kind: "effect", key: card.effect.key, cardId: card.id };
     default:
       return unhandledCard(card);
   }
@@ -77,7 +81,7 @@ export function sheetOfCard(card: Card, from: "hand" | "deck"): Sheet {
 
 /** 手牌上该点亮哪一张：只有从手牌点开的才亮。 */
 export function openedHandCardId(sheet: Sheet | undefined): string | null {
-  if (sheet?.kind === "action") {
+  if (sheet?.kind === "action" || sheet?.kind === "effect") {
     return sheet.cardId ?? null;
   }
   return sheet?.kind === "item" && sheet.from === "hand" ? (sheet.cardId ?? null) : null;
@@ -102,6 +106,7 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
   }
   if (
     sheet.kind === "action" ||
+    sheet.kind === "effect" ||
     sheet.kind === "announce" ||
     sheet.kind === "dialogue" ||
     sheet.kind === "dialogues"
