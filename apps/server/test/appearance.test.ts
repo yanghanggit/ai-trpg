@@ -693,7 +693,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const memories = await getGameMemories(handle.db, created.game.id);
     const latest = memories.find((memory) => memory.name === "小狗“煤渣”")?.messages.at(-1);
     expect(latest?.content).toContain("斗篷下摆结着新泥，手背全是湿土。");
-    expect(latest?.content).toContain("未命名者的可见外观变了");
+    expect(latest?.content).toMatch(/未命名者#\d+的可见外观变了/);
     expect(latest?.content).not.toContain("奥德里克");
 
     // 外观变化也是自己的记忆事件：用「你」，不带名字。

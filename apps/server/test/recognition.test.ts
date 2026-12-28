@@ -159,7 +159,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     expect(badLuckView).toContain("# 本局开局处境");
     expect(badLuckView).toContain("你所在：墓园");
     expect(badLuckView).toContain(`${odric.name}（`);
-    expect(badLuckView).toContain(`${UNNAMED_ACTOR_LABEL} 外观：`);
+    expect(badLuckView).toMatch(new RegExp(`${UNNAMED_ACTOR_LABEL}#\\d+ 外观：`));
     expect(badLuckView).not.toContain("煤渣");
 
     // 棺材里只有自己：名单为空，但处境照样落账。
@@ -402,8 +402,8 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
     // 回合输入与 look_stage 共用同一套观察者渲染：裸名字改写成未命名展示加外观。
     const input = buildActorTurnInput(state, { actor: observer, stage: current });
-    expect(input).toContain("未命名者把灯放在#12旁。");
-    expect(input).toContain("未命名者 外观：");
+    expect(input).toMatch(/未命名者#\d+把灯放在#12旁。/);
+    expect(input).toMatch(/未命名者#\d+ 外观：/);
     expect(input).not.toContain("无名者");
   });
 

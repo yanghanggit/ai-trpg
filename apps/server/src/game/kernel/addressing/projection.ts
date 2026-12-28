@@ -39,7 +39,14 @@ function missingAddress(): Address {
   };
 }
 
-/** 名单与展示写法：唯一称呼写名字，否则写未命名者与外观。 */
+/** 没有唯一称呼时的展示占位：`未命名者#seq`。 */
+function unnamedLabel(address: Address): string {
+  return address.signatureSeq === null
+    ? UNNAMED_ACTOR_LABEL
+    : `${UNNAMED_ACTOR_LABEL}#${address.signatureSeq}`;
+}
+
+/** 名单与展示写法：唯一称呼写名字，否则写未命名者#seq 与外观。 */
 export function refOf(address: Address): string {
   if (address.isSelf) {
     return "你自己";
@@ -47,12 +54,13 @@ export function refOf(address: Address): string {
   if (address.signatureSeq === null) {
     return UNKNOWN_LABEL;
   }
+  const unnamed = unnamedLabel(address);
   const described =
     address.appearance.length === 0
-      ? (address.name ?? UNNAMED_ACTOR_LABEL)
+      ? (address.name ?? unnamed)
       : address.name !== undefined
         ? `${address.name}（${address.appearance}）`
-        : `${UNNAMED_ACTOR_LABEL} 外观：${address.appearance}`;
+        : `${unnamed} 外观：${address.appearance}`;
   return address.knownName === undefined
     ? described
     : `${described}｜你的称呼：${address.knownName}`;
@@ -74,7 +82,7 @@ export function mentionOf(address: Address): string {
   if (address.signatureSeq === null) {
     return UNKNOWN_LABEL;
   }
-  return address.name ?? UNNAMED_ACTOR_LABEL;
+  return address.name ?? unnamedLabel(address);
 }
 
 /** 观察末尾的外观行；自己不出。 */

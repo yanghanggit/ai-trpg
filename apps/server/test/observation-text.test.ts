@@ -123,8 +123,8 @@ describe("damage observations", () => {
     const content = renderDamageRaw(STAGE, damage(), "actor-3", UNKNOWN_INITIATOR).content;
     expect(content).toBe(
       withAppearances(
-        "# 战斗\n未命名者对提灯修士挥击，造成3点伤害。",
-        "未命名者 外观：披着旧斗篷。",
+        "# 战斗\n未命名者#1对提灯修士挥击，造成3点伤害。",
+        "未命名者#1 外观：披着旧斗篷。",
         OTHER_APPEARANCE,
       ),
     );
@@ -132,8 +132,8 @@ describe("damage observations", () => {
 
     // 受害者视角同理：只标注出手者的外观。
     const victim = renderDamageRaw(STAGE, damage(), TARGET.id, UNKNOWN_INITIATOR).content;
-    expect(victim).toContain("未命名者对你挥击");
-    expect(victim).toContain("未命名者 外观：披着旧斗篷。");
+    expect(victim).toContain("未命名者#1对你挥击");
+    expect(victim).toContain("未命名者#1 外观：披着旧斗篷。");
   });
 
   it("只有受害者视角带剩余生命", () => {

@@ -78,7 +78,7 @@ describe("world text guard", () => {
   it("keeps appearance for an in-stage actor whose name is unknown", () => {
     const stranger = { id: "a", name: "无名者" };
     const rendered = sanitizeActorFacingText("无名者站在坡底。", [stranger], ADDRESS(false));
-    expect(rendered).toBe("未命名者站在坡底。\n\n未命名者 外观：灰毛犬");
+    expect(rendered).toBe("未命名者#9站在坡底。\n\n未命名者#9 外观：灰毛犬");
   });
 
   it("keeps the observer's name as a label when it cannot be an address", () => {
@@ -91,7 +91,7 @@ describe("world text guard", () => {
       knownName: "父亲",
     });
     const rendered = sanitizeActorFacingText("无名者站在坡底。", [stranger], ambiguous);
-    expect(rendered).toBe("未命名者站在坡底。\n\n未命名者 外观：灰毛犬｜你的称呼：父亲");
+    expect(rendered).toBe("未命名者#9站在坡底。\n\n未命名者#9 外观：灰毛犬｜你的称呼：父亲");
   });
 
   it("keeps literal # text when sanitizing action feedback", () => {
@@ -111,9 +111,9 @@ describe("world text guard", () => {
       [stranger],
       ADDRESS(false),
     );
-    expect(rendered).toBe("The party met 未命名者 and 未命名者.\n\n未命名者 外观：灰毛犬");
+    expect(rendered).toBe("The party met 未命名者#9 and 未命名者#9.\n\n未命名者#9 外观：灰毛犬");
     expect(sanitizeActorFacingText("（ＡＲＴ）", [stranger], ADDRESS(false))).toBe(
-      "（未命名者）\n\n未命名者 外观：灰毛犬",
+      "（未命名者#9）\n\n未命名者#9 外观：灰毛犬",
     );
   });
 
@@ -121,6 +121,26 @@ describe("world text guard", () => {
     const art = { id: "a", name: "Art" };
     const arthur = { id: "b", name: "Arthur" };
     const rendered = sanitizeActorFacingText("Arthur met Art.", [art, arthur], ADDRESS(false));
-    expect(rendered).toBe("未命名者 met 未命名者.\n\n未命名者 外观：灰毛犬");
+    expect(rendered).toBe("未命名者#9 met 未命名者#9.\n\n未命名者#9 外观：灰毛犬");
+  });
+
+  it("distinguishes multiple unnamed actors by signature seq", () => {
+    const address = (id: string) => ({
+      signatureSeq: signatureSeqOf(id === "a" ? 9 : 12),
+      appearance: "灰毛犬",
+      isSelf: false,
+      unnamedOrAmbiguous: true,
+    });
+    const rendered = sanitizeActorFacingText(
+      "先遇到甲，又遇到乙。",
+      [
+        { id: "a", name: "甲" },
+        { id: "b", name: "乙" },
+      ],
+      address,
+    );
+    expect(rendered).toBe(
+      "先遇到未命名者#9，又遇到未命名者#12。\n\n未命名者#9 外观：灰毛犬\n未命名者#12 外观：灰毛犬",
+    );
   });
 });
