@@ -3,9 +3,9 @@ import type { HideAction } from "../kernel/actor-action";
 import { setActorConcealed } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedHide } from "../settle-plan/types";
 import { CONCEALMENT_BOUNDARY_SENTENCE } from ".";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedHide } from "./types";
 
 export function buildHideTool(): ToolDefinition {
   return {

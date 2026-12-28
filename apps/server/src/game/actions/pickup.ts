@@ -9,9 +9,9 @@ import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { moveStageItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedPickup } from "../settle-plan/types";
 import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedPickup } from "./types";
 
 export function buildPickupTool(
   availableAnchorKeys: readonly string[] = [],

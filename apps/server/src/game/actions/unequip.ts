@@ -4,12 +4,12 @@ import { GameError } from "../errors";
 import type { UnequipAction } from "../kernel/actor-action";
 import type { ItemChoice } from "../kernel/item-state";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedUnequip } from "../settle-plan/types";
 import { parseSlot } from "./equip";
 import { parseItemSeqList } from "./item-seqs";
 import { itemSeqListSchema } from "./item-targets";
 import type { ActionResult } from "./registry";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedUnequip } from "./types";
 import { applyWearChanges, resolveUnequipChanges } from "./wear";
 
 /**

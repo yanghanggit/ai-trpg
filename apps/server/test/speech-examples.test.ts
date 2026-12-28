@@ -3,13 +3,13 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
+import { applyActorPlan } from "../src/game/actor-plan";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
 import type { ActorPlan } from "../src/game/kernel/plan";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { getGameMemories } from "../src/game/memory/store";
-import { settleActorPlan } from "../src/game/settle-plan";
 import { parseWorldContent } from "../src/game/world-definition";
 import { DEVELOPER_USER } from "../src/identity";
 import { DeterministicEmbeddingProvider } from "../src/rag/embeddings";
@@ -90,7 +90,7 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
       actions: [{ kind: "announce", message }],
     });
 
-    const first = await settleActorPlan(
+    const first = await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,
@@ -110,19 +110,19 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
     });
     expect(messages[0]?.content).toContain("（宣告、正式）");
 
-    await settleActorPlan(handle.db, created.game.id, keeperId, announce("再说一句。"), true);
+    await applyActorPlan(handle.db, created.game.id, keeperId, announce("再说一句。"), true);
     messages = speechMessages(await getGameMemories(handle.db, created.game.id), "守烬人");
     expect(messages).toHaveLength(2);
     expect(messages[1]?.content).toContain("通用例句。");
 
     // 第三个宣告：全部用过时回到最久未用的一条。
-    await settleActorPlan(handle.db, created.game.id, keeperId, announce("第三句。"), true);
+    await applyActorPlan(handle.db, created.game.id, keeperId, announce("第三句。"), true);
     messages = speechMessages(await getGameMemories(handle.db, created.game.id), "守烬人");
     expect(messages).toHaveLength(3);
     expect(messages[2]?.content).toContain("只用于宣告的例句。");
 
     // say 只取 say 与通用例句；通用已出现过，本轮应选未用过的 say 例句。
-    await settleActorPlan(
+    await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,
@@ -140,7 +140,7 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
       await getGameMemories(handle.db, created.game.id),
       "提灯修士",
     ).length;
-    await settleActorPlan(
+    await applyActorPlan(
       handle.db,
       created.game.id,
       monkId,
@@ -179,14 +179,14 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
       await getGameMemories(handle.db, created.game.id),
       "守烬人",
     ).length;
-    await settleActorPlan(
+    await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,
       { actions: [{ kind: "wait" }] },
       true,
     );
-    await settleActorPlan(handle.db, created.game.id, keeperId, null, false);
+    await applyActorPlan(handle.db, created.game.id, keeperId, null, false);
     expect(
       speechMessages(await getGameMemories(handle.db, created.game.id), "守烬人"),
     ).toHaveLength(beforeWait);
@@ -220,7 +220,7 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
       return messages.at(-1)?.content ?? "";
     };
 
-    await settleActorPlan(
+    await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,
@@ -229,7 +229,7 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
     );
     expect(await lastSpeech()).toContain("盘问甲。");
 
-    await settleActorPlan(
+    await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,
@@ -238,7 +238,7 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
     );
     expect(await lastSpeech()).toContain("盘问乙。");
 
-    await settleActorPlan(
+    await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,
@@ -247,7 +247,7 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
     );
     expect(await lastSpeech()).toContain("寒暄。");
 
-    await settleActorPlan(
+    await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,
@@ -256,7 +256,7 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
     );
     expect(await lastSpeech()).toContain("盘问甲。");
 
-    await settleActorPlan(handle.db, created.game.id, keeperId, announce("第五句。", []), true);
+    await applyActorPlan(handle.db, created.game.id, keeperId, announce("第五句。", []), true);
     expect(await lastSpeech()).toContain("盘问乙。");
 
     await deleteCollection(handle.db, collection);
@@ -271,7 +271,7 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
     });
     const state = await getGameState(handle.db, created.game.slug);
     const keeperId = actorIdOf(state, "ember-keeper");
-    const result = await settleActorPlan(
+    const result = await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,

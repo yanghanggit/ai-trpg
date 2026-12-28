@@ -386,7 +386,7 @@ export async function submitPlayerAction(
       ...(services.onStep === undefined ? {} : { onStep: services.onStep }),
       ...(trace === undefined ? {} : { trace }),
     });
-    // 顺位那一格由落账层在同一次提交里勾掉（`settleActorPlan`），这里只补后续阶段。
+    // 顺位那一格由落账层在同一次提交里勾掉（`applyActorPlan`），这里只补后续阶段。
     const settled = await settleAfterCommit(db, state.game.id, {
       actorId: actor.id,
       affixFollowUps: result.affixFollowUps,

@@ -10,6 +10,7 @@ import { stages } from "../src/db/schema";
 import { parseAnnounce } from "../src/game/actions/announce";
 import { parseSay } from "../src/game/actions/say";
 import { parseWhisper } from "../src/game/actions/whisper";
+import { applyActorPlan } from "../src/game/actor-plan";
 import { parseRecognizeIdentity } from "../src/game/agents/actor-turn/tools";
 import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { formatForm } from "../src/game/agents/appearance/form";
@@ -30,7 +31,6 @@ import { setActorConcealed } from "../src/game/persistence/actors";
 import { recordAppearance } from "../src/game/persistence/appearances";
 import { allocateEntitySeq } from "../src/game/persistence/entity-seq";
 import { insertSignature, switchCurrentSignature } from "../src/game/persistence/signatures";
-import { settleActorPlan } from "../src/game/settle-plan";
 import { submitIdentityCognition } from "../src/game-ops/cognition";
 import { DEVELOPER_USER } from "../src/identity";
 import type { ChatCompletionService } from "../src/llm/protocol";
@@ -475,7 +475,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
         { targetSignatureSeq: signatureSeqOf(ratKing.signature.seq), name: "地窖里的那个" },
       ],
     };
-    const result = await settleActorPlan(handle.db, created.game.id, odric.id, plan, true);
+    const result = await applyActorPlan(handle.db, created.game.id, odric.id, plan, true);
     expect(result.ok).toBe(true);
 
     const after = await getGameState(handle.db, created.game.slug);
@@ -517,7 +517,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
         { targetSignatureSeq: signatureSeqOf(ratKing.signature.seq), name: "地窖里的那个" },
       ],
     };
-    const result = await settleActorPlan(handle.db, created.game.id, cinder.id, plan, true);
+    const result = await applyActorPlan(handle.db, created.game.id, cinder.id, plan, true);
     expect(result.ok).toBe(true);
 
     const after = await getGameState(handle.db, created.game.slug);
@@ -552,7 +552,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       actions: [],
       identities: [{ targetSignatureSeq: signatureSeqOf(badLuck.signature.seq), name: "小东西" }],
     };
-    const result = await settleActorPlan(handle.db, created.game.id, cinder.id, plan, true);
+    const result = await applyActorPlan(handle.db, created.game.id, cinder.id, plan, true);
     expect(result.ok).toBe(true);
 
     const after = await getGameState(handle.db, created.game.slug);
@@ -581,7 +581,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       actions: [],
       identities: [{ targetSignatureSeq: signatureSeqOf(9999), name: "谁" }],
     };
-    const missing = await settleActorPlan(handle.db, created.game.id, odric.id, unknown, true);
+    const missing = await applyActorPlan(handle.db, created.game.id, odric.id, unknown, true);
     expect(missing.ok).toBe(false);
     expect(missing.rejection).toMatch(/世界内没有这个目标序号/);
 
@@ -589,7 +589,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       actions: [],
       identities: [{ targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "我自己" }],
     };
-    const own = await settleActorPlan(handle.db, created.game.id, odric.id, self, true);
+    const own = await applyActorPlan(handle.db, created.game.id, odric.id, self, true);
     expect(own.ok).toBe(false);
     expect(own.rejection).toMatch(/不能给自己起名/);
   });
@@ -688,7 +688,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       actions: [{ kind: "wait" }],
       identities: [{ targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "灰衣人" }],
     };
-    const turn = await settleActorPlan(handle.db, state.game.id, nameless.id, plan, true);
+    const turn = await applyActorPlan(handle.db, state.game.id, nameless.id, plan, true);
     expect(turn.ok).toBe(true);
 
     // 动作自己已经 bump 过了，认知更新不重复计一次。
@@ -843,7 +843,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
         { targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "灰衣人" },
       ],
     };
-    const result = await settleActorPlan(handle.db, created.game.id, cinder.id, plan, true);
+    const result = await applyActorPlan(handle.db, created.game.id, cinder.id, plan, true);
     expect(result.ok).toBe(true);
 
     const after = await getGameState(handle.db, created.game.slug);

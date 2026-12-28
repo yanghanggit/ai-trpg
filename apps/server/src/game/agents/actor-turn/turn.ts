@@ -10,6 +10,7 @@ import { personalCollection, worldCollection } from "../../../rag/knowledge";
 import { countCollection, searchDocuments } from "../../../rag/store";
 import type { RagSearchResult } from "../../../rag/types";
 import { ACTOR_ACTIONS } from "../../actions/registry";
+import { applyActorPlan } from "../../actor-plan";
 import { findActorByName } from "../../actor-state/locate";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
@@ -23,7 +24,6 @@ import { isPlayerControlled } from "../../persistence/actor-controls";
 import { resolveRouteQuestion, routeWorldFromState } from "../../route/build";
 import { describeRoute, describeRouteFailure } from "../../route/describe";
 import type { RouteWorld } from "../../route/types";
-import { settleActorPlan } from "../../settle-plan";
 import { DEFAULT_ACTOR_MAX_ROUNDS } from "../loop-defaults";
 import { roundProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop/turn";
@@ -285,7 +285,7 @@ export async function runAgentTurn(
       : staged
         ? "本轮没有调用 finish_turn，暂存的行动与认知已作废，按 wait 兜底。"
         : "本轮没有提交任何行动，已按 wait 兜底；原地观望请显式提交 wait。";
-  const applied = await settleActorPlan(db, state.game.id, current.actor.id, plan, loop.success, {
+  const applied = await applyActorPlan(db, state.game.id, current.actor.id, plan, loop.success, {
     ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
     ...(trace ? { trace } : {}),
     ...(recalledKnowledge.length === 0 ? {} : { knowledgeRecalls: recalledKnowledge }),

@@ -9,6 +9,8 @@ import { parseActionTags } from "../actions/tags";
 import { parseTeleport } from "../actions/teleport";
 import { parseUnequip } from "../actions/unequip";
 import { assertWearAllowed } from "../actions/wear";
+import { applyActorPlan } from "../actor-plan";
+import type { ApplyActorPlanOptions } from "../actor-plan/types";
 import {
   findActorByName,
   findActorByRef,
@@ -33,8 +35,6 @@ import {
 import type { ActorTurnResult, GameStateSlice } from "../kernel/game-state";
 import type { ActorPlan } from "../kernel/plan";
 import { isPlayerControlled } from "../persistence/actor-controls";
-import { settleActorPlan } from "../settle-plan";
-import type { SettleActorPlanOptions } from "../settle-plan/types";
 import { findStage } from "../stage-state/locate";
 import { auditPlannedDialogues } from "./audit";
 import {
@@ -333,8 +333,8 @@ function planOf(
   };
 }
 
-/** 玩家入口的依赖：结算的那份加上台词审核器。 */
-export type PlayerActionOptions = SettleActorPlanOptions & { judge?: DialogueJudge };
+/** 玩家入口的依赖：计划落账的那份加上台词审核器。 */
+export type PlayerActionOptions = ApplyActorPlanOptions & { judge?: DialogueJudge };
 
 export async function submitPlayerTurn(
   db: Database,
@@ -356,7 +356,7 @@ export async function submitPlayerTurn(
     const trace =
       options.trace ??
       createTurnTrace({ game: state.game, user: state.game.ownerUsername, turnKind: "player" });
-    const result = await settleActorPlan(db, state.game.id, actor.id, null, true, {
+    const result = await applyActorPlan(db, state.game.id, actor.id, null, true, {
       ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
       ...(options.knowledgeRecalls === undefined
         ? {}
@@ -429,7 +429,7 @@ export async function submitPlayerTurn(
     }
   }
 
-  const result = await settleActorPlan(db, state.game.id, actor.id, plan, true, {
+  const result = await applyActorPlan(db, state.game.id, actor.id, plan, true, {
     ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
     ...(trace ? { trace } : {}),
   });

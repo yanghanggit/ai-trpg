@@ -7,11 +7,11 @@ import type { SignatureSeq } from "../kernel/addressing/refs";
 import { hasAffixesFor } from "../kernel/affixes";
 import { assertNotSelf, resolveEquippedItems } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedStrike } from "../settle-plan/types";
 import { applyItemAction } from "../settlement/action";
 import type { ResolvedRules } from "../settlement/types";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedStrike } from "./types";
 
 /**
  * 武器动作：动作本身不带道具参数，武器隐式来自 `weapon` 槽。

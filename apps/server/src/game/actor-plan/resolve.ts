@@ -1,5 +1,6 @@
 import { allowedActionKinds, assertActionAllowed } from "../actions";
 import { actionSpec, type ResolveContext } from "../actions/registry";
+import type { ResolvedAction } from "../actions/types";
 import { GameError } from "../errors";
 import type { SignatureSeq } from "../kernel/addressing/refs";
 import type { ActorPlan } from "../kernel/plan";
@@ -12,7 +13,7 @@ import type {
   WorldRow,
 } from "../persistence/rows";
 import { isMovementAction } from "./normalize";
-import type { ResolvedAction, ResolvedIdentity, ResolvedPlan } from "./types";
+import type { ResolvedIdentity, ResolvedPlan } from "./types";
 
 /**
  * 顺序校验计划里的动作，并模拟移动后的舞台，不写数据库。

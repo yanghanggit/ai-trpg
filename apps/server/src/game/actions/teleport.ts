@@ -13,8 +13,8 @@ import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor, WorldRow } from "../persistence/rows";
 import { loadStageInWorldByName } from "../persistence/stages";
 import { recordStageVisit } from "../persistence/visits";
-import type { ResolvedTeleport } from "../settle-plan/types";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedTeleport } from "./types";
 
 export function buildTeleportTool(): ToolDefinition {
   return {

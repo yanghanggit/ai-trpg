@@ -8,10 +8,10 @@ import { appendCommunicationObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedWhisper } from "../settle-plan/types";
 import { actionTagsSchema, parseActionTags } from "./tags";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedWhisper } from "./types";
 
 export function buildWhisperTool(targets: readonly SignatureSeq[]): ToolDefinition {
   return {

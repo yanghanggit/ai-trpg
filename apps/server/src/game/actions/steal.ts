@@ -12,10 +12,10 @@ import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedSteal } from "../settle-plan/types";
 import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedSteal } from "./types";
 
 export function buildStealTool(targetSignatureSeqs: readonly SignatureSeq[]): ToolDefinition {
   return {

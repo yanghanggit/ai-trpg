@@ -9,6 +9,7 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actorItems, actors, stageItems } from "../src/db/schema";
+import { applyActorPlan } from "../src/game/actor-plan";
 import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { getActorView } from "../src/game/client-view/actor";
 import { getGameState } from "../src/game/game-state";
@@ -16,7 +17,6 @@ import { itemSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
 import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { moveActorToStage } from "../src/game/persistence/actors";
-import { settleActorPlan } from "../src/game/settle-plan";
 import { declareDeaths } from "../src/game-ops/deaths/declare";
 import { submitPlayerAction } from "../src/game-ops/play";
 import { ChatError } from "../src/llm/errors";
@@ -2302,7 +2302,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       throw new Error(`缺少道具: ${SEALED_KEY_NAME}`);
     }
     // NPC plan 与玩家接管共用 resolveUse；模型写错也只能得到通用拒绝。
-    const agentResult = await settleActorPlan(
+    const agentResult = await applyActorPlan(
       handle.db,
       created.game.id,
       keeper.id,

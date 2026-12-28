@@ -9,7 +9,7 @@ import type { ActorRow, Executor } from "../persistence/rows";
 
 export type StageActorRef = { id: string; name: string };
 
-/** 一次结算事务内的舞台只读缓存；同一 executor 上顺序读取，按舞台 id 复用。 */
+/** 一次落账事务内的舞台只读缓存；同一 executor 上顺序读取，按舞台 id 复用。 */
 export type StageContextCache = {
   visibility(stageId: string): Promise<StageVisibility>;
   actorRefs(stageId: string): Promise<StageActorRef[]>;

@@ -5,11 +5,11 @@ import type { EquipAction } from "../kernel/actor-action";
 import { EQUIPMENT_SLOT_LABELS, EQUIPMENT_SLOTS, type EquipmentSlot } from "../kernel/item-kinds";
 import type { ItemChoice } from "../kernel/item-state";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedEquip } from "../settle-plan/types";
 import { parseItemSeqList } from "./item-seqs";
 import { itemSeqListSchema } from "./item-targets";
 import type { ActionResult } from "./registry";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedEquip } from "./types";
 import { applyWearChanges, resolveEquipChanges } from "./wear";
 
 const SLOT_LABELS = EQUIPMENT_SLOTS.map((slot) => `${slot}（${EQUIPMENT_SLOT_LABELS[slot]}）`).join(

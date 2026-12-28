@@ -13,11 +13,11 @@ import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { transferItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedGive } from "../settle-plan/types";
 import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import type { ActionResult } from "./registry";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedGive } from "./types";
 
 export function buildGiveTool(
   targetSignatureSeqs: readonly SignatureSeq[],

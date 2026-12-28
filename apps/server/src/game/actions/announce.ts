@@ -6,9 +6,9 @@ import { appendCommunicationObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedAnnounce } from "../settle-plan/types";
 import { actionTagsSchema, parseActionTags } from "./tags";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedAnnounce } from "./types";
 
 export function buildAnnounceTool(): ToolDefinition {
   return {

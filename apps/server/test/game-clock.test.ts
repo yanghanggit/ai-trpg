@@ -6,6 +6,7 @@ import { runMigrations } from "../src/db/migrate";
 import { openActionOrder } from "../src/game/action-order/open";
 import { readActionOrder } from "../src/game/action-order/read";
 import { recordPassTurn } from "../src/game/action-order/turns";
+import { applyActorPlan } from "../src/game/actor-plan";
 import { findActorByName } from "../src/game/actor-state/locate";
 import { actorTurnContext } from "../src/game/agents/actor-turn/context";
 import { renderActorTurnInput } from "../src/game/agents/actor-turn/prompt";
@@ -18,7 +19,6 @@ import { getGameState } from "../src/game/game-state";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { getGameMemories } from "../src/game/memory/store";
 import { appendStageMemory } from "../src/game/observations/direct";
-import { settleActorPlan } from "../src/game/settle-plan";
 import { passTurn } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
@@ -72,7 +72,7 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     const keeper = await actorOf(game, "守烬人");
 
     // 一个动作落账：世界进入第 1 刻，这条行动事实也落在第 1 刻。
-    const applied = await settleActorPlan(
+    const applied = await applyActorPlan(
       handle.db,
       state.game.id,
       keeper.id,
@@ -89,7 +89,7 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     expect(last?.content.startsWith("第 1 刻\n\n# 行动结果")).toBe(true);
 
     // 计划被拒：没有落账，时间停在第 1 刻；那条拒绝记忆也写在第 1 刻。
-    const rejected = await settleActorPlan(handle.db, state.game.id, keeper.id, null, true, {
+    const rejected = await applyActorPlan(handle.db, state.game.id, keeper.id, null, true, {
       rejection: "计划不成立",
     });
     expect(rejected.ok).toBe(false);

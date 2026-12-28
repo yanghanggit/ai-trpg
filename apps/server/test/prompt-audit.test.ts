@@ -98,7 +98,7 @@ describe("审查取文范围", () => {
     expect(isRegisteredPromptFile("src/game/memory/prompts.ts")).toBe(true);
     expect(isRegisteredPromptFile("src/game/route/describe.ts")).toBe(true);
     expect(isRegisteredPromptFile("src/game/persistence/appearances.ts")).toBe(false);
-    expect(isRegisteredPromptFile("src/game/settle-plan/index.ts")).toBe(false);
+    expect(isRegisteredPromptFile("src/game/actor-plan/index.ts")).toBe(false);
   });
 
   it("补登记的目录与文件都真实存在", () => {
@@ -115,6 +115,6 @@ describe("审查取文范围", () => {
     expect(kept).toContain("apps/server/src/game/actions/say.ts");
     expect(kept).toContain("apps/server/src/game/agents/actor-turn/tools.ts");
     expect(kept).not.toContain("apps/server/src/game/persistence/appearances.ts");
-    expect(kept).not.toContain("apps/server/src/game/settle-plan/index.ts");
+    expect(kept).not.toContain("apps/server/src/game/actor-plan/index.ts");
   });
 });

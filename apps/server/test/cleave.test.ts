@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { applyActorPlan } from "../src/game/actor-plan";
 import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { formatForm } from "../src/game/agents/appearance/form";
 import { getGameState } from "../src/game/game-state";
 import { type SignatureSeq, signatureSeqOf } from "../src/game/kernel/addressing/refs";
 import type { ActorPlan } from "../src/game/kernel/plan";
 import { getGameMemories } from "../src/game/memory/store";
-import { settleActorPlan } from "../src/game/settle-plan";
 import type { World } from "../src/game/world-definition/types";
 import { settleAfterCommit } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
@@ -216,7 +216,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
     };
     const { created, keeperId } = await startGame(world, "横扫推理词缀测试局");
 
-    const result = await settleActorPlan(
+    const result = await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,
@@ -259,7 +259,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
     const { created, keeperId } = await startGame(CLEAVE_WORLD, "横扫多目标测试局");
     const before = await stateOf(created.game.slug);
 
-    const result = await settleActorPlan(
+    const result = await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,
@@ -300,7 +300,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
     };
     const { created, keeperId } = await startGame(strongWorld, "横扫力量加成测试局");
 
-    const result = await settleActorPlan(
+    const result = await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,
@@ -318,7 +318,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
   it("rejects more targets than the weapon allows", async () => {
     const { created, keeperId } = await startGame(CLEAVE_WORLD, "横扫目标数上限测试局");
 
-    const result = await settleActorPlan(
+    const result = await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,
@@ -341,7 +341,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
   it("rejects a target list that repeats the same actor", async () => {
     const { created, keeperId } = await startGame(CLEAVE_WORLD, "横扫重复目标测试局");
 
-    const result = await settleActorPlan(
+    const result = await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,
@@ -356,7 +356,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
     const { created, keeperId } = await startGame(TEST_WORLD, "横扫未授权测试局");
 
     // 原样的裂齿短刃只提供 strike：cleave 不在可用动作里，解析前就被拒。
-    const result = await settleActorPlan(
+    const result = await applyActorPlan(
       handle.db,
       created.game.id,
       keeperId,
@@ -415,7 +415,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
         concealed ? "静态伏击测试局（隐匿）" : "静态伏击测试局（明处）",
       );
       const before = await stateOf(created.game.slug);
-      const result = await settleActorPlan(
+      const result = await applyActorPlan(
         handle.db,
         created.game.id,
         keeperId,

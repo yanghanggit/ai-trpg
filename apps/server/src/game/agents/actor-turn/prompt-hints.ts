@@ -14,7 +14,7 @@ import { ACTOR_TOOL_NAMES } from "./tool-names";
  * 工具名一律从工具定义里取，与工具表同源；提示里不写死名字。
  *
  * 换装不在其列：`wear` 不借出别的动作，穿上要到下一回合才进可用清单
- * （`settle-plan/resolve.ts` 在计划开始时一次性读动作来源），所以没有可提醒的顺序。
+ * （`actor-plan/resolve.ts` 在计划开始时一次性读动作来源），所以没有可提醒的顺序。
  *
  * 一个 hint 只由 `allowed` / `targets` 决定，不看 state；需要舞台事实的写进环境段。
  * 顺序即提示词里的顺序，新加一条加进 `HINTS`，不要写回 `prompt.ts` 的模板。

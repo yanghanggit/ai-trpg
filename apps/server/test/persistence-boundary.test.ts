@@ -8,7 +8,7 @@ const GAME_DIR = fileURLToPath(new URL("../src/game", import.meta.url));
 /**
  * 允许直接 import drizzle / 表定义的模块：存取层与编排层。
  *
- * - `settle-plan/`：一次计划的解析与落账事务；
+ * - `actor-plan/`：一次计划的解析与落账事务；
  * - `lookup.ts`：解析动作用的带策略只读查询；
  * - `persistence/`：具名读写原语，含玩家接管关系；
  * - `memory/` / `agents/compact/`：记忆读写（行映射、存储、注入文本）与压缩；
@@ -19,7 +19,7 @@ const GAME_DIR = fileURLToPath(new URL("../src/game", import.meta.url));
  * `observations/`、`kernel/`）不在名单里，它们只调用具名函数。
  */
 const ALLOWED = [
-  "settle-plan/",
+  "actor-plan/",
   "lookup.ts",
   "persistence/",
   "entity-identity/",

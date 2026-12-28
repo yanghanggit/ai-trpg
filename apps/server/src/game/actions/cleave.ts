@@ -7,12 +7,12 @@ import { parseSignatureSeq, type SignatureSeq } from "../kernel/addressing/refs"
 import { type AffixStaticEntry, type AffixStaticResult, hasAffixesFor } from "../kernel/affixes";
 import { assertNotSelf, resolveEquippedItems } from "../lookup";
 import type { ActorRow, ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedCleave } from "../settle-plan/types";
 import { applySettlement } from "../settlement/apply";
 import { settle } from "../settlement/settle";
 import { buildActorSnapshot } from "../settlement/snapshot";
 import type { ResolvedRules, SettlementHitResult } from "../settlement/types";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedCleave } from "./types";
 
 /**
  * 武器动作：一次挥击命中多个目标，动作本身不带道具参数，武器隐式来自 `weapon` 槽。

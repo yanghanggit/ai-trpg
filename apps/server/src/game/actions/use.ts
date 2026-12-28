@@ -16,12 +16,12 @@ import { appendItemObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedUse } from "../settle-plan/types";
 import { applyItemAction } from "../settlement/action";
 import type { ResolvedRules } from "../settlement/types";
 import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import { targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedUse } from "./types";
 
 export function buildUseTool(
   availableItems: readonly ItemChoice[],

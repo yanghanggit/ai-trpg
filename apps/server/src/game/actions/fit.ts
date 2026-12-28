@@ -10,11 +10,11 @@ import { appendItemObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedFit } from "../settle-plan/types";
 import { applyItemAction } from "../settlement/action";
 import type { ResolvedRules } from "../settlement/types";
 import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedFit } from "./types";
 
 export function buildFitTool(
   availableItems: readonly ItemChoice[],

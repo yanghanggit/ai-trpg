@@ -12,6 +12,7 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { loadSnapshot } from "../src/debug/snapshot";
+import { applyActorPlan } from "../src/game/actor-plan";
 import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { formatForm } from "../src/game/agents/appearance/form";
 import { createGame } from "../src/game/create-game";
@@ -20,7 +21,6 @@ import type { ActorAction } from "../src/game/kernel/actor-action";
 import { signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
 import type { ActorPlan } from "../src/game/kernel/plan";
 import { getGameMemories } from "../src/game/memory/store";
-import { settleActorPlan } from "../src/game/settle-plan";
 import { advanceAgentTurns } from "../src/game-ops/play";
 import { snapshotGame } from "../src/game-ops/snapshot-game";
 import type { ChatCompletionService } from "../src/llm/protocol";
@@ -385,7 +385,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       .find((actor) => actor.name === "守烬人");
     expect(keeper).toBeDefined();
 
-    const result = await settleActorPlan(
+    const result = await applyActorPlan(
       handle.db,
       created.game.id,
       keeper?.id as string,
@@ -422,7 +422,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       .find((actor) => actor.name === "守烬人");
     expect(keeper).toBeDefined();
 
-    const result = await settleActorPlan(
+    const result = await applyActorPlan(
       handle.db,
       created.game.id,
       keeper?.id as string,
@@ -458,7 +458,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       .find((actor) => actor.name === "守烬人");
     expect(gate && hall && keeper).toBeDefined();
 
-    const result = await settleActorPlan(
+    const result = await applyActorPlan(
       handle.db,
       created.game.id,
       keeper?.id as string,
@@ -501,7 +501,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "守烬人");
 
-    const result = await settleActorPlan(
+    const result = await applyActorPlan(
       handle.db,
       created.game.id,
       keeper?.id as string,
@@ -538,7 +538,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         message: `第 ${index + 1} 句。`,
       })),
     };
-    const result = await settleActorPlan(
+    const result = await applyActorPlan(
       handle.db,
       created.game.id,
       keeper?.id as string,

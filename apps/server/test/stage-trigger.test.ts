@@ -10,11 +10,11 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actionSpec } from "../src/game/actions/registry";
+import { applyActorPlan } from "../src/game/actor-plan";
 import { findActorByName } from "../src/game/actor-state/locate";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import { signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
-import { settleActorPlan } from "../src/game/settle-plan";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
@@ -62,7 +62,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
     const state = await getGameState(handle.db, game);
     const keeper = await keeperOf(game);
 
-    const wait = await settleActorPlan(
+    const wait = await applyActorPlan(
       handle.db,
       state.game.id,
       keeper.id,
@@ -73,7 +73,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
     );
     expect(wait).toMatchObject({ ok: true, needsStage: false });
 
-    const say = await settleActorPlan(
+    const say = await applyActorPlan(
       handle.db,
       state.game.id,
       keeper.id,
@@ -90,7 +90,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
     );
     expect(say).toMatchObject({ ok: true, needsStage: false });
 
-    const unequip = await settleActorPlan(
+    const unequip = await applyActorPlan(
       handle.db,
       state.game.id,
       keeper.id,
@@ -107,7 +107,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
     const state = await getGameState(handle.db, game);
     const keeper = await keeperOf(game);
 
-    const move = await settleActorPlan(
+    const move = await applyActorPlan(
       handle.db,
       state.game.id,
       keeper.id,
@@ -129,7 +129,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
     const state = await getGameState(handle.db, game);
     const keeper = await keeperOf(game);
 
-    const announce = await settleActorPlan(
+    const announce = await applyActorPlan(
       handle.db,
       state.game.id,
       keeper.id,
@@ -151,7 +151,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
     const state = await getGameState(handle.db, game);
     const keeper = await keeperOf(game);
 
-    const strike = await settleActorPlan(
+    const strike = await applyActorPlan(
       handle.db,
       state.game.id,
       keeper.id,

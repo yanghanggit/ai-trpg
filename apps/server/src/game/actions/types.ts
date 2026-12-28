@@ -1,5 +1,3 @@
-import type { TraceContext } from "../../debug/trace";
-import type { WearOutcome } from "../actions/wear";
 import type {
   AnnounceAction,
   BrawlAction,
@@ -23,11 +21,6 @@ import type {
   WaitAction,
   WhisperAction,
 } from "../kernel/actor-action";
-import type { AffixFollowUp } from "../kernel/affixes";
-import type { DeathTrigger } from "../kernel/death";
-import type { TurnStepReporter } from "../kernel/game-state";
-import type { ActorPlan, RouteFailure, RouteQuery } from "../kernel/plan";
-import type { KnowledgeRecall } from "../memory/knowledge-recall";
 import type {
   ActorRow,
   DropBagItemRow,
@@ -35,21 +28,7 @@ import type {
   StageItemRow,
   StageRow,
 } from "../persistence/rows";
-
-/** 已解析的名字绑定：目标序号换成签名 id，写入时不再依赖可变的展示名。 */
-export type ResolvedIdentity = {
-  targetSignatureSeq: number;
-  name: string;
-  actorId: string;
-  signatureId: string;
-};
-
-export type ResolvedPlan = {
-  actions: ResolvedAction[];
-  identities: ResolvedIdentity[];
-  routes: RouteQuery[];
-  routeFailures: RouteFailure[];
-};
+import type { WearOutcome } from "./wear";
 
 /** 通过校验、已解析出具体对象的动作；`kind` 与动作类型一一对应。 */
 export type ResolvedSay = {
@@ -242,51 +221,3 @@ export type ResolvedAction =
   | ResolvedFit
   | ResolvedEquip
   | ResolvedUnequip;
-
-export type SettleActorPlanOptions = {
-  /** 回合轨迹；有值时记录计划、拒绝与落账。 */
-  trace?: TraceContext;
-  /** 阶段回调：落账前 `applying`。 */
-  onStep?: TurnStepReporter;
-  /** 本轮 query / recall_self 命中的条目；由落账写入 actor 检索记忆。 */
-  knowledgeRecalls?: readonly KnowledgeRecall[];
-  /** 解析前就确定的拒绝原因：照常写拒绝记忆，不解析计划。 */
-  rejection?: string;
-  /** 空计划或未收尾兜底 wait 时，附在行动结果后的提醒文案。 */
-  waitFallbackNote?: string;
-  /** 提交顺序与执行顺序不同时，附在末条行动结果后的实际顺序。 */
-  orderNote?: string;
-};
-
-/** 应用计划的结果；`rejection` 是给调用方（尤其是玩家入口）看的原因。 */
-export type SettlePlanResult = {
-  ok: boolean;
-  rejection?: string;
-  /** 拒绝类别，与写入 memory 的 kind 一致；轨迹按它聚合。 */
-  rejectionCode?: string;
-  /** 实际落账的计划（已按类别排序；空计划兜底时是合成的 wait）。 */
-  plan?: ActorPlan;
-  affixFollowUps?: AffixFollowUp[];
-  /**
-   * 这次计划落账后是否需要舞台回合。
-   *
-   * 不落账时为 undefined；成功但全是本地/无舞台后果的动作时也明确给 false。
-   */
-  needsStage?: boolean;
-  /** 需要舞台回合时表达的那一处；省略为动手时所在的舞台。 */
-  stage?: { id: string; name: string } | null;
-  /** 实际落账的动作事件（事务提交后才写轨迹）。 */
-  applied?: {
-    event: "applied";
-    actionKind: string;
-    feedback: string;
-    /** 这次落账是否可能改变可见外观；见 `ActionResult.affectsAppearance`。 */
-    affectsAppearance?: boolean;
-    /** 这次动作是否先解除了隐匿；自动现身不额外占行动名额。 */
-    revealed?: boolean;
-  }[];
-  /** 这一回合之后该重算外观（可见穿戴或效果变了）；渲染与状态效果那一条归编排层。 */
-  appearanceDue?: boolean;
-  /** 本次结算里被击杀的目标；要不要登记与收尾由编排层决定。 */
-  killed?: DeathTrigger[];
-};

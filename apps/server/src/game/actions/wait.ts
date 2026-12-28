@@ -8,8 +8,8 @@ import { appendCustomStageObservation } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedWait } from "../settle-plan/types";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedWait } from "./types";
 
 export function buildWaitTool(): ToolDefinition {
   return {

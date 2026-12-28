@@ -14,8 +14,8 @@ import { resolveDirectedPassage } from "../persistence/edges";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor, WorldRow } from "../persistence/rows";
 import { recordStageVisit } from "../persistence/visits";
-import type { ResolvedMove } from "../settle-plan/types";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedMove } from "./types";
 
 export type MoveExitOption = {
   anchorKey: string;

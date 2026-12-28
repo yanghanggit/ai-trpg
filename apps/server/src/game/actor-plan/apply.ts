@@ -8,6 +8,7 @@ import { concealmentRuleOf, turnActionViolation } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";
 import { TURN_LIMITS } from "../actions/turn-limits";
+import type { ResolvedAction } from "../actions/types";
 import { GameError } from "../errors";
 import type { CommunicationKind } from "../kernel/actor-action";
 import { sanitizeActorFacingText } from "../kernel/addressing/guard";
@@ -23,6 +24,7 @@ import {
   type KnowledgeRecall,
 } from "../memory/knowledge-recall";
 import { renderSpeechExample, selectSpeechExample } from "../memory/speech-examples";
+import { describeMemoryState } from "../memory/state-note";
 import { appendMemoryMessages, loadAgentMemory } from "../memory/store";
 import { setActorConcealed } from "../persistence/actors";
 import { advanceGameClock } from "../persistence/games";
@@ -35,13 +37,12 @@ import type { ResolvedRules } from "../settlement/types";
 import { isMovementAction } from "./normalize";
 import { resolvePlan } from "./resolve";
 import { createStageContextCache } from "./stage-context";
-import { describeMemoryState } from "./state-snapshot";
-import type { ResolvedAction, SettlePlanResult } from "./types";
+import type { ApplyActorPlanResult } from "./types";
 
 /**
- * 结算的计算端：校验、解析、逐动作落账、写行动事实，全部在一个事务里。
+ * 计划落账：校验、解析、逐动作落账、写行动事实，全部在一个事务里。
  *
- * 事务外的结算与外观意图归编排层（`game-ops`）：那一端要调 LLM，
+ * 事务外的落账之后各段与外观意图归编排层（`game-ops`）：那一端要调 LLM，
  * 失败不能回滚这次行动，所以必须先提交再补。
  */
 
@@ -116,7 +117,7 @@ function isNonCarrierKind(metadata: Record<string, unknown>): boolean {
  *
  * 拒绝也写进自己的记忆（带当时状态），因为「这轮没成」对 actor 是事实。
  */
-export async function settlePlan(
+export async function applyActorPlanTransaction(
   db: Database,
   gameId: string,
   actorId: string,
@@ -128,7 +129,7 @@ export async function settlePlan(
     waitFallbackNote?: string;
     orderNote?: string;
   } = {},
-): Promise<SettlePlanResult> {
+): Promise<ApplyActorPlanResult> {
   const { trace, knowledgeRecalls, rejection, waitFallbackNote, orderNote } = options;
   const affixFollowUps: AffixFollowUp[] = [];
   return db.transaction(async (tx) => {

@@ -10,11 +10,11 @@ import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { moveDropBagItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedLoot } from "../settle-plan/types";
 import { parseItemSeqList } from "./item-seqs";
 import { itemSeqListSchema } from "./item-targets";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedLoot } from "./types";
 
 /**
  * 搜刮尸体：只能从尸体的掉落背包里取物，同舞台、公开，与活人的 `steal` 分工。

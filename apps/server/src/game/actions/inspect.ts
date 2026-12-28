@@ -10,9 +10,9 @@ import { appendInspectObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedInspect } from "../settle-plan/types";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedInspect } from "./types";
 
 /**
  * 查看他人随身携带的道具：与 `steal` / `loot` 同组的动作，不是免费读取。

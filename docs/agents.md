@@ -14,7 +14,7 @@
 
 输入由调用方现场组装（可跨多个实体、事件流或道具），产出是世界面文本、判定，或对某个记忆主体 memory 的改写。每种职能只有一份实现。
 
-宪法通常一份职能一段，但压缩是例外：它作用于某个主体的记忆，三类主体记住的东西不同（actor 是感知与认知，stage 是环境仲裁，world 是通知与裁决），所以允许按 `compact.<主体>` 再分口径。细分键可选，内容层不写就回落到该职能的主宪法，调用方不必知道这次用了哪一份。
+宪法通常一份职能一段，但压缩是例外：它作用于某个主体的记忆，三类主体记住的东西不同（actor 是感知与认知，stage 是环境仲裁，world 是通知与裁决），所以允许按 `compact.<主体>` 再分口径。
 
 ### 旁路
 
@@ -26,7 +26,7 @@
 
 ## 框架工具
 
-世界面之外，既不持记忆也不吃设定：换一份 seeds 不需要改它一行。判据问它自己的口径，不是输入——**可以读、搬运、检查内容，但不能被内容定义**。名字审计读的是含世界内容的记忆，规则却与题材无关，注入设定反而会把合法用法判成泄漏。名字带 audit 不代表同类：`dialogue-audit` 是吃设定的世界职能。
+世界面之外，既不持记忆也不吃设定：换一份 seeds 不需要改它一行。判据问它自己的口径，不是输入——**可以读、搬运、检查内容，但不能被内容定义**。名字带 audit 不代表同类：`name-audit` 读含世界内容的记忆，但规则与题材无关（注入设定会把合法用法判成泄漏）；`dialogue-audit` 则吃设定。
 
 ## 当前归属
 
@@ -48,7 +48,7 @@
 `game/` 分两层：世界面的各类都在 `game/agents/`（`bypass/` 是旁路共用的推理回路，跟着一起）；框架工具与其余模块平铺在 `game/` 根与 `game/kernel/`。
 
 - `game/kernel/`：零 I/O 的内容形状与文本渲染——状态与动作形状（一领域一文件，如 `actor-state.ts` / `action-order.ts`）、`addressing/`（谁能叫出谁）、`observation-text/`（观察文本）、`affixes.ts`（词缀形状归一）。属性块与玩法规则在 `@ai-trpg/engine`，由服务端与未来的客户端预览共用。除 `errors.ts` 与 `memory/kinds.ts` 两个零依赖常量外，它不 import 任何游戏模块，`import type` 也一样——这条由测试守着；玩法与 agent 都可以依赖它。
-- `game/` 根：动作与回合落账（`actions` / `settle-plan`）、一次命中动作的结算（`settlement`，快照 → 判定 → 落账 → 观察）、数值口径（`engine/rule-slots` 管规则槽，`values` 管现值聚合、属性换算与顺位口径）、状态投影（`actor-state` / `stage-state` / `item-state`）、观察（`observations`）、死亡宣布（`deaths`）、读侧与寻址（`lookup` / `client-view` / `route`）、持久化与装配（`persistence` / `memory` / `game-state` / `create-game`）、内容校验（`world-definition`）、玩家端入口与调试接管（`player`）、框架工具（`name-audit`）。
+- `game/` 根：动作与回合落账（`actions` / `actor-plan`）、一次命中动作的结算（`settlement`，快照 → 判定 → 落账 → 观察）、数值口径（`values`）、状态投影（`actor-state` / `stage-state` / `item-state`）、观察（`observations`）、死亡宣布（`deaths`）、读侧与寻址（`lookup` / `client-view` / `route`）、持久化与装配（`persistence` / `memory` / `game-state` / `create-game`）、内容校验（`world-definition`）、玩家端入口与调试接管（`player`）、框架工具（`name-audit`）。
 
 目录名回答「哪一类」，不回答「属于哪个主题」：`engine/rule-slots` / `values` 与 `settlement` 之间没有上下位关系，平级。
 
@@ -68,7 +68,7 @@
 
 **概念只能由定义它的那一层引入。** 调度词（名额、本轮计划、哪几个工具算对话）归任务提示词；工具描述被单独读到，上下文里并没有这些词，写进去就是凭空多出的概念。反过来也成立：提示词提到的词要在自己正文里对得上。判据是「读这一段的模型此刻知不知道」：调度词只在提示词里出现，数字只写约束行一处。
 
-四层在代码里有一张登记表：`dev/prompt-sites.ts` 以「一次请求从哪发起」为单位列全站点与不属于任何单次请求的注入文本。判据不是命名，而是 `test/prompt-sites.test.ts` 与开发期清单命令共用的核对：构造点与表双向包含、`inputMessage` 要指向登记的符号、`tools` 指向的文件里确有工具定义、开场与观察文本一个不漏。`audit:prompts` 的取文范围就是「会进模型上下文的文本」：这张表，加上两个不在请求构造点上的来源——`actions/` 目录（工具的说明与拒因）与按文件登记的文本投影模块（同一份状态既拼进提示也作为工具回执回给模型）。
+四层在代码里有一张登记表（`dev/prompt-sites.ts`）：以「一次请求从哪发起」为单位列全站点，并覆盖不属于任何单次请求的注入文本；构造点与取文范围由守卫测试双向核对，不靠命名。`audit:prompts` 的范围是「会进模型上下文的文本」：这张表，加上两个不在请求构造点上的来源——`actions/` 目录（工具的说明与拒因）与按文件登记的文本投影模块。
 
 ### 工具构造
 
@@ -76,7 +76,7 @@
 
 参数只带本回合可见范围（角色、舞台、锚点引用与槽位）；builder 不自己读 state，读取归回合装配，工具只把拿到的范围写成 `enum`。零参 builder 也写成函数。
 
-工具名以 `function.name` 为唯一来源，让 trace 与代码直接对上：builder 用 `build` + CamelCase，局部变量用 CamelCase + `Tool`，bundle 键同名；跨 agent 重名时 builder 加角色前缀。守卫见 `test/tool-naming.test.ts`。
+工具名以 `function.name` 为唯一来源，让 trace 与代码直接对上；命名形态与跨 agent 前缀由 `test/tool-naming.test.ts` 守。
 
 工具名只在 `tool-names.ts` 写一次（每回合层一张表，键为概念名），builder、提示词与报错都引用它；写死字符串会在改名时留下旧词。舞台表另给 kind 视图，供按能力出现的提示词取名。
 
@@ -90,7 +90,7 @@
 
 代码按职责分文件，对外只经模块出口：注入文本只在一个文件拼装且不碰数据库，行与消息形态的转换只有一处，序号与读写只在存储层。
 
-三条不变量：同一个 (game, ownerType, ownerId) 只有一条 memory；缺 memory 时 actor 侧尽力而为、stage 与 world 直接抛，这个差异由调用方决定而不是在存储层兼容；开场只发生一次，判据是 memory 行上的 `opening_kinds` 而不是消息列表——消息会被压缩吃掉，开场不能跟着重演。写入入口不止一个（回合落账、观察直写），所以登记用一条 `array_append` 抢占，不先读后写。
+三条不变量：同一个 (game, ownerType, ownerId) 只有一条 memory；缺 memory 时 actor 侧尽力而为、stage 与 world 直接抛，这个差异由调用方决定而不是在存储层兼容；开场只发生一次，判据是 memory 行上的 `opening_kinds` 而不是消息列表——消息会被压缩吃掉，开场不能跟着重演。写入入口不止一个（回合落账、观察直写），登记用一条 `array_append` 抢占。
 
 ## 设定注入
 

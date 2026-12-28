@@ -5,11 +5,11 @@ import type { AddressLookup } from "../kernel/addressing/projection";
 import type { SignatureSeq } from "../kernel/addressing/refs";
 import { assertNotSelf } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import type { ResolvedBrawl } from "../settle-plan/types";
 import { applyUnarmedAction } from "../settlement/action";
 import type { ResolvedRules } from "../settlement/types";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
+import type { ResolvedBrawl } from "./types";
 
 /**
  * 身体动作：不读任何道具，伤害只来自行动者自身 stats。
