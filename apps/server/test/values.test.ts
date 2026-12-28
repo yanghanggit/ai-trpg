@@ -171,7 +171,7 @@ describe("source and final collection", () => {
       strength: 1,
       agility: 4,
     });
-    // 终值仍只来自穿戴：效果不参与格挡与武器伤害。
+    // 终值仍只来自穿戴：效果不参与格挡与伤害。
     expect(equipmentFinalsOf(effected)).toEqual({ ...EMPTY_STATS, damage: 2, block: 3 });
     expect(actorDamage("armed", effectiveSourcesOf(effected), equipmentFinalsOf(effected))).toBe(3);
   });

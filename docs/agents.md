@@ -33,7 +33,7 @@
 | 类别 | 目录 | 职责 |
 | ---- | ---- | ---- |
 | 记忆主体 | `agents/world-turn` / `agents/stage-turn` / `agents/actor-turn` | 世界、舞台、角色各自的回合 |
-| 世界职能 | `agents/affixes` | 一次攻击里词缀造成了什么 |
+| 世界职能 | `agents/affixes` | 一次词缀触发带来了什么后果 |
 | 世界职能 | `agents/story` | 把记忆与事件流整理成故事 |
 | 世界职能 | `agents/compact` | 把超长记忆压成可继续用的短记忆 |
 | 世界职能 | `agents/dialogue-audit` | 一句玩家台词能不能进入这个世界 |

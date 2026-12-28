@@ -74,7 +74,7 @@ describe("dark fantasy seed world", () => {
             key: "pitch-seep",
             name: "松脂渗毛",
             mode: "agent",
-            content: "火焰顺着毛根渗进去：对多毛类生物额外造成武器伤害的一百倍，毛越厚烧得越透",
+            content: "火焰顺着毛根渗进去：对多毛类生物额外造成这件道具伤害的一百倍，毛越厚烧得越透",
           },
         ],
       },

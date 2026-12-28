@@ -184,7 +184,7 @@ describe("crow-grave seed world", () => {
     expect(hammer?.maxTargets).toBe(2);
     expect(hammer?.affixes?.cleave?.[0]?.name).toBe("横扫");
 
-    // 错步是静态伏击词缀：只有从隐匿中出手的那一下才追加武器伤害。
+    // 错步是静态伏击词缀：只有从隐匿中出手的那一下才追加 item.damage。
     const crowBeak = weapons.find((weapon) => weapon.name === "鸦啄");
     expect(crowBeak?.affixes?.strike).toEqual(
       expect.arrayContaining([

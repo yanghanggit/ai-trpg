@@ -192,7 +192,7 @@ export const BELL_MONASTERY: Script = {
                     name: "松脂渗毛",
                     mode: "agent",
                     content:
-                      "火焰顺着毛根渗进去：对多毛类生物额外造成武器伤害的一百倍，毛越厚烧得越透",
+                      "火焰顺着毛根渗进去：对多毛类生物额外造成这件道具伤害的一百倍，毛越厚烧得越透",
                   },
                 ],
               },
@@ -609,7 +609,7 @@ export const BELL_MONASTERY: Script = {
           },
         },
       ],
-      // 动物：沉睡时由 openingBriefing 约束留在原地；苏醒后可以移动与攻击。它带着钟舌，也会得到 use。
+      // 动物：沉睡时由 openingBriefing 约束留在原地；苏醒后可以移动与肉搏。钟舌只声明 fit 词缀，不派生 use。
       actions: ["say", "whisper", "announce", "move", "wait", "brawl", "drop"],
     },
   ],

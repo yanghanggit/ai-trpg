@@ -462,7 +462,7 @@ const AFFIX_WORLD = {
                         name: "松脂渗毛",
                         mode: "agent" as const,
                         content:
-                          "火焰顺着毛根渗进去：对多毛类生物额外造成武器伤害的一百倍，毛越厚烧得越透",
+                          "火焰顺着毛根渗进去：对多毛类生物额外造成这件道具伤害的一百倍，毛越厚烧得越透",
                       },
                     ],
                   },
@@ -1139,7 +1139,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(strikeResult.ok).toBe(true);
     expect(service.calls).toBe(1);
     expect(service.input).toContain("[松脂渗毛]火焰顺着毛根渗进去");
-    expect(service.input).toContain("对多毛类生物额外造成武器伤害的一百倍");
+    expect(service.input).toContain("对多毛类生物额外造成这件道具伤害的一百倍");
     expect(service.input).toContain("形态：人类:中等身量，右手虎口有一圈烫疤，指节被灯烟熏黄。");
     expect(service.input).toContain("外观：灰袍下摆浸着泥水，右手始终握着灯柄。");
     // 仲裁 agent 是控制面读者：目标用稳定角色 key 点名，显示名只用于展示与文本守卫。
@@ -1542,7 +1542,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
   it("adds equipped weapon damage and lets the target's equipped block reduce it", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "武器伤害测试局",
+      name: "道具伤害测试局",
       world: WEAPON_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");

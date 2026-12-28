@@ -417,7 +417,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
       return (hpOf(before, "缄默抄经人") ?? 0) - (hpOf(after, "缄默抄经人") ?? 0);
     };
 
-    // 基础横扫 9，目标格挡 4；伏击额外加武器伤害 3。只有出手前隐匿的那一下吃加成。
+    // 基础横扫 9，目标格挡 4；伏击额外加 item.damage 3。只有出手前隐匿的那一下吃加成。
     expect(await damageOf(false)).toBe(5);
     expect(await damageOf(true)).toBe(8);
   });

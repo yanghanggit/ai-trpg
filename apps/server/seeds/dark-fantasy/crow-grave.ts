@@ -309,7 +309,7 @@ export const CROW_GRAVE: Script = {
           count: 1,
         },
       ],
-      // 人类：会说话、走动、战斗；他带着塔门钥匙，钥匙借给他 use。
+      // 人类：会说话、走动、战斗。塔门钥匙只声明 fit 词缀，不派生 use。
       actions: ["say", "whisper", "announce", "move", "wait", "brawl"],
     },
     {
@@ -391,6 +391,7 @@ export const CROW_GRAVE: Script = {
                 ops: [
                   {
                     kind: "observe",
+                    visibility: "stage",
                     template: [
                       { ref: "item" },
                       { text: "在" },
