@@ -6,3 +6,4 @@
 | ----------------------------------------------- | --------------- |
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
+| [三实体 plan 语义对齐](plan-semantics.md) | stage 收尾守卫、`plan_failed` 口径、actor 被拒回执、残留「计划」称法 |
