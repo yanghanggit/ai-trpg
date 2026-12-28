@@ -9,6 +9,8 @@ import {
   planExecuteSchema,
   planGetOptions,
   planGetSchema,
+  planListOptions,
+  planListSchema,
 } from "../../plan";
 import { addApiCommand } from "../command";
 import { type Job, runJob, waitForJob } from "../jobs";
@@ -54,6 +56,28 @@ export function registerPlanCommands(program: Command): void {
       return (await client.call({
         method: "GET",
         path: `/games/${encodeURIComponent(input.game)}/plans/${encodeURIComponent(created.plan.id)}`,
+      })) as Record<string, unknown>;
+    },
+  });
+
+  addApiCommand(program, {
+    name: "plan-list",
+    group: GROUP,
+    summary: "列出这一局的计划：可按状态、类型或主体筛",
+    options: planListOptions(),
+    schema: planListSchema,
+    run: async (input, client) => {
+      const query = {
+        ...(input.status === undefined ? {} : { status: input.status }),
+        ...(input.kind === undefined ? {} : { kind: input.kind }),
+        ...(input.actor === undefined ? {} : { actor: input.actor }),
+        ...(input.stage === undefined ? {} : { stage: input.stage }),
+        ...(input.limit === undefined ? {} : { limit: input.limit }),
+      };
+      return (await client.call({
+        method: "GET",
+        path: `/games/${encodeURIComponent(input.game)}/plans`,
+        query,
       })) as Record<string, unknown>;
     },
   });

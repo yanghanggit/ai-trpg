@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { turnPlans } from "../../db/schema";
 import { GameError } from "../errors";
@@ -145,4 +145,31 @@ export async function consumeTurnPlanInTx(
   if (rows.length === 0) {
     throw new GameError("invalid_state", "计划已被消费或不存在");
   }
+}
+
+export type ListTurnPlansFilter = {
+  status?: TurnPlanStatus;
+  kind?: TurnPlanKind;
+  subjectId?: string;
+  limit?: number;
+};
+
+/** 列一局的计划；按创建时间倒序，id 兜底保证顺序可复现。 */
+export async function listTurnPlans(
+  db: PlanExecutor,
+  gameId: string,
+  filter: ListTurnPlansFilter = {},
+): Promise<TurnPlanRecord[]> {
+  const conditions = [
+    eq(turnPlans.gameId, gameId),
+    ...(filter.status === undefined ? [] : [eq(turnPlans.status, filter.status)]),
+    ...(filter.kind === undefined ? [] : [eq(turnPlans.kind, filter.kind)]),
+    ...(filter.subjectId === undefined ? [] : [eq(turnPlans.subjectId, filter.subjectId)]),
+  ];
+  return db
+    .select()
+    .from(turnPlans)
+    .where(and(...conditions))
+    .orderBy(desc(turnPlans.createdAt), desc(turnPlans.id))
+    .limit(filter.limit ?? 100);
 }

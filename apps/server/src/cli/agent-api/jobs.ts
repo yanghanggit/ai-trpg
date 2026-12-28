@@ -21,6 +21,8 @@ export type JobResult = {
   needsStage?: boolean;
   /** 需要舞台回合时推哪一处；省略为出处。 */
   stage?: { id: string; name: string };
+  /** 计划作业关联的计划 id；只有 `plan.*` 填。 */
+  planId?: string;
 };
 
 export type Job = {

@@ -56,6 +56,7 @@ describe("agent-game CLI", () => {
     expect(result.stdout).toContain("wear-draft-abandon");
     expect(result.stdout).toContain("wear-draft-confirm");
     expect(result.stdout).toContain("plan-create");
+    expect(result.stdout).toContain("plan-list");
     expect(result.stdout).toContain("plan-get");
     expect(result.stdout).toContain("plan-execute");
     expect(result.stdout).toContain("plan-delete");
@@ -272,6 +273,14 @@ describe("agent-game CLI", () => {
     ]);
     expect(badActions.code).toBe(2);
     expect(jsonOf(badActions).error).toContain("--actions 不是合法 JSON");
+
+    const listConflict = await run(["plan-list", "--game", "g", "--actor", "a", "--stage", "s"]);
+    expect(listConflict.code).toBe(2);
+    expect(jsonOf(listConflict).error).toContain("只能二选一");
+
+    const listKind = await run(["plan-list", "--game", "g", "--kind", "stage", "--actor", "a"]);
+    expect(listKind.code).toBe(2);
+    expect(jsonOf(listKind).error).toContain("kind=actor");
 
     for (const command of ["plan-get", "plan-execute", "plan-delete"]) {
       const missing = await run([command, "--game", "g"]);

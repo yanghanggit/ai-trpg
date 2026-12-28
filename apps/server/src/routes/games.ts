@@ -48,7 +48,7 @@ import { memoryOp, nameLeaksOp } from "../game-ops/inspect";
 import { enqueueCompactJob, enqueueProbeJob } from "../game-ops/inspect-jobs";
 import { cancelJob, listActiveJobsOp, listJobs, readJob, toJobView } from "../game-ops/jobs";
 import { enqueuePlanCreate, enqueuePlanExecute } from "../game-ops/plan-jobs";
-import { deleteTurnPlanOp, readTurnPlanOp } from "../game-ops/plans";
+import { deleteTurnPlanOp, listTurnPlansOp, readTurnPlanOp } from "../game-ops/plans";
 import {
   abandonGameOp,
   closeGameOp,
@@ -244,6 +244,26 @@ const planCreateBody = z.union([
 
 const planExecuteBody = z.object({ ...planVersionBody });
 
+const planListQuery = z
+  .object({
+    status: z.enum(["planning", "ready"]).optional(),
+    kind: z.enum(["actor", "stage", "world"]).optional(),
+    actor: z.string().trim().min(1).optional(),
+    stage: z.string().trim().min(1).optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.actor !== undefined && value.stage !== undefined) {
+      ctx.addIssue({ code: "custom", message: "actor 与 stage 只能二选一" });
+    }
+    if (value.actor !== undefined && value.kind !== undefined && value.kind !== "actor") {
+      ctx.addIssue({ code: "custom", message: "actor 只能与 kind=actor 一起用" });
+    }
+    if (value.stage !== undefined && value.kind !== undefined && value.kind !== "stage") {
+      ctx.addIssue({ code: "custom", message: "stage 只能与 kind=stage 一起用" });
+    }
+  });
+
 const planDialogueBlockedSchema = z.object({
   reason: z.string(),
   categories: z.array(z.string()),
@@ -262,6 +282,7 @@ const planViewSchema = z
       name: z.string(),
     }),
     plan: z.unknown().nullable(),
+    createdAt: z.iso.datetime(),
     control: z.enum(["agent", "player"]).optional(),
     loopSuccess: z.boolean().optional(),
     dialogueBlocked: planDialogueBlockedSchema.optional(),
@@ -1406,6 +1427,24 @@ export function createGameRoutes(
           body.expectedVersion,
         );
         return reply.code(202).send({ plan, job: toJobView(job) });
+      },
+    );
+
+    app.get(
+      "/games/:game/plans",
+      {
+        schema: {
+          tags: ["plans"],
+          summary: "列出这一局的计划：可按状态、类型或主体筛",
+          params: gameParams,
+          querystring: planListQuery,
+          response: { 200: z.object({ plans: z.array(planViewSchema) }) },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameAccess(db(), request.params.game, user);
+        return listTurnPlansOp(db(), request.params.game, request.query);
       },
     );
 

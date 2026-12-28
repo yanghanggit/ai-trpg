@@ -212,7 +212,7 @@ async function runPlanCreateJob(
     if (!outcome.ok) {
       throw new GameError("invalid_action", outcome.rejection ?? "计划未生成");
     }
-    return { ok: true };
+    return { ok: true, planId: payload.planId };
   } catch (error) {
     await removeTurnPlan(db, payload.gameId, payload.planId);
     throw error;
@@ -238,7 +238,7 @@ async function runPlanExecuteJob(
         : { expectedVersion: payload.expectedVersion }),
     },
   );
-  return planExecutionJobResult(outcome) as JobResult;
+  return { ...planExecutionJobResult(outcome), planId: payload.planId } as JobResult;
 }
 
 export function planJobDefinitions(

@@ -1,4 +1,4 @@
-/** 计划：`plan-create` / `plan-get` / `plan-execute` / `plan-delete`。 */
+/** 计划：`plan-create` / `plan-list` / `plan-get` / `plan-execute` / `plan-delete`。 */
 
 import type { Command } from "commander";
 import { DEEPSEEK_SERVICE } from "../../../deepseek/client";
@@ -6,6 +6,7 @@ import {
   createTurnPlanOp,
   deleteTurnPlanOp,
   executeTurnPlanOp,
+  listTurnPlansOp,
   readTurnPlanOp,
 } from "../../../game-ops/plans";
 import {
@@ -16,6 +17,8 @@ import {
   planExecuteSchema,
   planGetOptions,
   planGetSchema,
+  planListOptions,
+  planListSchema,
 } from "../../plan";
 import { addCommand } from "../command";
 import type { CommandContext } from "../context";
@@ -47,6 +50,19 @@ export function registerPlanCommands(program: Command, ctx: CommandContext): voi
           input.expectedVersion === undefined ? {} : { expectedVersion: input.expectedVersion },
         ),
       ),
+  });
+
+  addCommand(program, ctx, {
+    name: "plan-list",
+    group: GROUP,
+    summary: "列出这一局的计划：可按状态、类型或主体筛",
+    options: planListOptions(),
+    schema: planListSchema,
+    run: async (input, ctx) =>
+      ctx.db((db) => {
+        const { game, ...query } = input;
+        return listTurnPlansOp(db, game, query);
+      }),
   });
 
   addCommand(program, ctx, {

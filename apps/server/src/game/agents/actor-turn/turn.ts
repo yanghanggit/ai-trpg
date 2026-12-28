@@ -68,12 +68,7 @@ export type AgentTurnOptions = {
   trace?: TraceContext;
 };
 
-/**
- * 一个 actor 的一轮，由引擎自己决定：读状态、跑 `runTurnLoop`、落账。
- *
- * 只到落账为止；词缀、效果结算、外观与死亡宣布归 `game-ops`（`advanceAgentTurns`）。
- * 玩家接管的 actor 走 `submitPlayerTurn`，这里直接拒。
- */
+/** actor agent 规划段的结果：成功时带执行上下文，校验不过带拒绝原因。 */
 export type AgentActorPlanBuild = {
   ok: boolean;
   gameId: string;

@@ -53,6 +53,7 @@ describe("agent-api CLI", () => {
       "wear-draft-abandon",
       "wear-draft-confirm",
       "plan-create",
+      "plan-list",
       "plan-get",
       "plan-execute",
       "plan-delete",
@@ -129,5 +130,9 @@ describe("agent-api CLI", () => {
     const get = await run(["plan-get", "--game", "g"]);
     expect(get.code).toBe(2);
     expect(get.stderr).toContain("--plan");
+
+    const list = await run(["plan-list", "--game", "g", "--kind", "world", "--stage", "s"]);
+    expect(list.code).toBe(2);
+    expect(jsonOf(list).error).toContain("kind=stage");
   });
 });

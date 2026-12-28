@@ -19,6 +19,7 @@ import { getGameState } from "../src/game/game-state";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { getGameMemories } from "../src/game/memory/store";
 import { createJobRegistry } from "../src/game-ops/jobs";
+import { enqueuePlanCreate } from "../src/game-ops/plan-jobs";
 import { PLAN_JOB } from "../src/game-ops/plan-kinds";
 import type { PlanCreateInput } from "../src/game-ops/plans";
 import {
@@ -343,7 +344,7 @@ describe.skipIf(!testDatabaseUrl)("计划生命周期", () => {
       headers: auth,
     });
     expect(executeJob.json()).toMatchObject({
-      job: { status: "succeeded", result: { ok: true } },
+      job: { status: "succeeded", result: { ok: true, planId: createdBody.plan.id } },
     });
   });
 
@@ -375,6 +376,124 @@ describe.skipIf(!testDatabaseUrl)("计划生命周期", () => {
     expect(job.json()).toMatchObject({
       job: { status: "failed", errorCode: "invalid_action" },
     });
+  });
+
+  it("计划列表：可按状态 / 类型 / 主体筛，放弃或消费后消失", async () => {
+    const game = await freshGame("计划列表局");
+    await takeControlOp(handle.db, game, "守烬人");
+    const playerPlan = await createTurnPlanOp(
+      handle.db,
+      game,
+      {
+        kind: "actor",
+        actor: "守烬人",
+        control: "player",
+        turn: { actions: [{ kind: "wait" }] },
+      },
+      services(waitService),
+    );
+    const stagePlan = await createTurnPlanOp(
+      handle.db,
+      game,
+      { kind: "stage", stage: "灰烬门廊" },
+      services(emptyStageService),
+    );
+
+    const all = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${game}/plans`,
+      headers: auth,
+    });
+    expect(all.statusCode).toBe(200);
+    expect(all.json()).toMatchObject({
+      plans: [
+        expect.objectContaining({
+          id: stagePlan.plan.id,
+          kind: "stage",
+          status: "ready",
+          createdAt: expect.any(String),
+        }),
+        expect.objectContaining({
+          id: playerPlan.plan.id,
+          kind: "actor",
+          control: "player",
+        }),
+      ],
+    });
+
+    const byActor = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${game}/plans?kind=actor&actor=${encodeURIComponent("守烬人")}`,
+      headers: auth,
+    });
+    expect((byActor.json() as { plans: { id: string }[] }).plans.map((plan) => plan.id)).toEqual([
+      playerPlan.plan.id,
+    ]);
+
+    const byStage = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${game}/plans?kind=stage&stage=${encodeURIComponent("灰烬门廊")}`,
+      headers: auth,
+    });
+    expect((byStage.json() as { plans: { id: string }[] }).plans.map((plan) => plan.id)).toEqual([
+      stagePlan.plan.id,
+    ]);
+
+    const empty = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${game}/plans?kind=world`,
+      headers: auth,
+    });
+    expect((empty.json() as { plans: unknown[] }).plans).toEqual([]);
+
+    const conflict = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${game}/plans?actor=a&stage=s`,
+      headers: auth,
+    });
+    expect(conflict.statusCode).toBe(400);
+
+    const removed = await app.inject({
+      method: "DELETE",
+      url: `/api/v1/games/${game}/plans/${playerPlan.plan.id}`,
+      headers: auth,
+    });
+    expect(removed.statusCode).toBe(200);
+    const after = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${game}/plans?status=ready`,
+      headers: auth,
+    });
+    expect((after.json() as { plans: { id: string }[] }).plans.map((plan) => plan.id)).toEqual([
+      stagePlan.plan.id,
+    ]);
+
+    // 规划中也能列出；完成后转为 ready。
+    const pending = await enqueuePlanCreate(handle.db, game, {
+      kind: "actor",
+      actor: "守烬人",
+      control: "player",
+      turn: { actions: [{ kind: "wait" }] },
+    });
+    const planning = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${game}/plans?status=planning`,
+      headers: auth,
+    });
+    expect((planning.json() as { plans: { id: string }[] }).plans.map((plan) => plan.id)).toEqual([
+      pending.plan.id,
+    ]);
+    await makeWorker(waitService).runOnce();
+    const ready = await app.inject({
+      method: "GET",
+      url: `/api/v1/games/${game}/plans?status=ready&actor=${encodeURIComponent("守烬人")}`,
+      headers: auth,
+    });
+    expect((ready.json() as { plans: { id: string }[] }).plans.map((plan) => plan.id)).toContain(
+      pending.plan.id,
+    );
+    await deleteTurnPlanOp(handle.db, game, pending.plan.id);
+    await deleteTurnPlanOp(handle.db, game, stagePlan.plan.id);
   });
 
   it("删局级联清掉待执行计划", async () => {

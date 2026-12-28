@@ -46,6 +46,27 @@ export const planGetSchema = z.object({
   plan: z.string().trim().min(1, "需要 --plan <id>"),
 });
 
+export const planListSchema = z
+  .object({
+    game: gameRef,
+    status: z.enum(["planning", "ready"]).optional(),
+    kind: z.enum(["actor", "stage", "world"]).optional(),
+    actor: z.string().trim().min(1).optional(),
+    stage: z.string().trim().min(1).optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.actor !== undefined && value.stage !== undefined) {
+      ctx.addIssue({ code: "custom", message: "actor 与 stage 只能二选一" });
+    }
+    if (value.actor !== undefined && value.kind !== undefined && value.kind !== "actor") {
+      ctx.addIssue({ code: "custom", message: "actor 只能与 kind=actor 一起用" });
+    }
+    if (value.stage !== undefined && value.kind !== undefined && value.kind !== "stage") {
+      ctx.addIssue({ code: "custom", message: "stage 只能与 kind=stage 一起用" });
+    }
+  });
+
 export const planExecuteSchema = z.object({
   game: gameRef,
   plan: z.string().trim().min(1, "需要 --plan <id>"),
@@ -59,6 +80,15 @@ export const planCreateOptions = () => [
   optionalOption("--world", "为 world 建计划"),
   optionalOption("--actions <json>", "玩家动作 JSON 数组；只与 --actor 一起用"),
   optionalOption("--expected-version <n>", "你读到的那份视图的版本；给了就要求一致"),
+];
+
+export const planListOptions = () => [
+  gameOption(),
+  optionalOption("--status <planning|ready>", "按状态筛"),
+  optionalOption("--kind <actor|stage|world>", "按回合层筛（actor / stage / world）"),
+  optionalOption("--actor <name>", "只看这一位 actor 的计划"),
+  optionalOption("--stage <ref>", "只看这一处舞台的计划"),
+  optionalOption("--limit <n>", "最多返回多少条（1–100）"),
 ];
 
 export const planGetOptions = () => [gameOption(), requiredOption("--plan <id>", "计划 id")];

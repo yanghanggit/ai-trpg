@@ -46,6 +46,8 @@ export type JobResult = {
     failureKind?: string;
     auditId?: string;
   };
+  /** 计划作业关联的计划 id；只有 `plan.*` 填。 */
+  planId?: string;
   /**
    * 落账成功，但落账之后的结算没做完：缺的是哪一段、为什么。
    *

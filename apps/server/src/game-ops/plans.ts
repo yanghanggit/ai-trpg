@@ -24,6 +24,7 @@ import { nameAuditSince } from "../game/name-audit/config";
 import { getGameMeta } from "../game/persistence/games";
 import {
   insertTurnPlan,
+  listTurnPlans,
   markTurnPlanReady,
   removeTurnPlan,
   requireTurnPlan,
@@ -63,6 +64,7 @@ export type TurnPlanView = {
   status: TurnPlanStatus;
   subject: { kind: TurnPlanKind; id: string; name: string };
   plan: TurnPlanPayload | null;
+  createdAt: string;
   control?: "agent" | "player";
   loopSuccess?: boolean;
   dialogueBlocked?: NonNullable<TurnPlanMeta["dialogueBlocked"]>;
@@ -80,6 +82,7 @@ export function toTurnPlanView(record: TurnPlanRecord): TurnPlanView {
     status: record.status,
     subject: { kind: record.kind, id: record.subjectId, name: record.subjectName },
     plan: record.status === "ready" ? record.plan : null,
+    createdAt: record.createdAt.toISOString(),
     ...(record.meta.control === undefined ? {} : { control: record.meta.control }),
     ...(record.meta.loopSuccess === undefined ? {} : { loopSuccess: record.meta.loopSuccess }),
     ...(record.meta.dialogueBlocked === undefined
@@ -279,6 +282,39 @@ export async function buildPlanRecord(
     ok: outcome.ok,
     ...(!outcome.ok && outcome.rejection !== undefined ? { rejection: outcome.rejection } : {}),
   };
+}
+
+export type PlanListQuery = {
+  status?: TurnPlanStatus;
+  kind?: TurnPlanKind;
+  actor?: string;
+  stage?: string;
+  limit?: number;
+};
+
+/** 列出这一局的计划；按主体筛时先把名字解析成实体 id，避免同名跨舞台误匹配。 */
+export async function listTurnPlansOp(
+  db: Database,
+  gameRef: string,
+  query: PlanListQuery = {},
+): Promise<{ plans: TurnPlanView[] }> {
+  const game = await getGameMeta(db, gameRef);
+  let subjectId: string | undefined;
+  if (query.actor !== undefined || query.stage !== undefined) {
+    const state = await getGameStateSlice(db, gameRef);
+    if (query.actor !== undefined) {
+      subjectId = findActorByName(state, query.actor).actor.id;
+    } else if (query.stage !== undefined) {
+      subjectId = findStage(state, query.stage).id;
+    }
+  }
+  const records = await listTurnPlans(db, game.id, {
+    ...(query.status === undefined ? {} : { status: query.status }),
+    ...(query.kind === undefined ? {} : { kind: query.kind }),
+    ...(subjectId === undefined ? {} : { subjectId }),
+    ...(query.limit === undefined ? {} : { limit: query.limit }),
+  });
+  return { plans: records.map(toTurnPlanView) };
 }
 
 export async function readTurnPlanOp(
