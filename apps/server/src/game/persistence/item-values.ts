@@ -1,6 +1,6 @@
 import { type Stats, toStats } from "@ai-trpg/engine/stats";
 import type { CarriedActionKind } from "../kernel/actor-action";
-import { type AffixTriggers, normalizeAffixTriggers } from "../kernel/affixes";
+import { type AffixesByTriggerKind, normalizeAffixesByTriggerKind } from "../kernel/affixes";
 import type { ItemKind } from "../kernel/item-kinds";
 
 /** 内容定义、道具行与快照共有的道具字段。 */
@@ -14,7 +14,7 @@ export type ItemValueInput = {
   count?: number;
   stats?: Partial<Stats>;
   maxTargets?: number;
-  affixes?: AffixTriggers;
+  affixes?: AffixesByTriggerKind;
   actions?: readonly CarriedActionKind[];
   participatesInAppearance?: boolean | null;
 };
@@ -34,7 +34,7 @@ export function itemColumnValues(item: ItemValueInput) {
     count: item.count ?? 1,
     stats: toStats(item.stats),
     maxTargets: item.maxTargets ?? 1,
-    affixes: normalizeAffixTriggers(item.affixes),
+    affixes: normalizeAffixesByTriggerKind(item.affixes),
     actions: [...(item.actions ?? [])],
     participatesInAppearance:
       item.kind === "accessory" ? (item.participatesInAppearance ?? false) : false,

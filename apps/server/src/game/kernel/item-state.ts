@@ -1,7 +1,7 @@
 import type { Stats } from "@ai-trpg/engine/stats";
 import type { CarriedActionKind } from "./actor-action";
 import type { ItemSeq } from "./addressing/refs";
-import type { AffixTriggers } from "./affixes";
+import type { AffixesByTriggerKind } from "./affixes";
 import type { ItemKind } from "./item-kinds";
 
 /** 道具的实例身份与寻址。 */
@@ -22,7 +22,7 @@ export type ItemFrozenFields = Readonly<{
   description?: string;
   kind: ItemKind;
   /** 按触发舞台声明的词缀；`strike` / `cleave` / `use` 各自独立。 */
-  affixes: AffixTriggers;
+  affixes: AffixesByTriggerKind;
   /**
    * 道具的动作清单：只承载槽位动作 `strike` / `cleave`，穿戴中才借给角色。
    * `use` 与 `fit` 都由别处授权（词缀 / 技艺），写进来会被内容校验拒掉。

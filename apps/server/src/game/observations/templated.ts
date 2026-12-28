@@ -2,7 +2,7 @@ import type { TraceContext } from "../../debug/trace";
 import { GameError } from "../errors";
 import { findTextLeaks } from "../kernel/addressing/guard";
 import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
-import type { AffixTrigger } from "../kernel/affixes";
+import type { AffixTriggerKind } from "../kernel/affixes";
 import { type MessageAudience, type ObservationAudience, STAGE_WIDE } from "../kernel/audience";
 import {
   hasObservationTemplateRef,
@@ -42,7 +42,7 @@ export function assertObservationTarget(
 export type AppendTemplatedObservationInput = {
   executor: Executor;
   gameId: string;
-  action: AffixTrigger;
+  action: AffixTriggerKind;
   stage: StageRow;
   source: { id: string; name: string };
   itemName?: string;

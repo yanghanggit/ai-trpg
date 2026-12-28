@@ -1,3 +1,4 @@
+import type { ActionKind, HeldActionKind, SlotActionKind } from "./actor-action";
 import type { MessageAudience } from "./audience";
 import type { ObservationTemplate } from "./observation-template";
 
@@ -54,15 +55,19 @@ export type Affix = {
  * 道具能触发的动作。新增一个触发只在这里加一项：类型、内容校验、归一化与道具派发
  * 都从这份清单派生，不再逐处适配。
  */
-export const AFFIX_TRIGGERS = ["strike", "cleave", "use", "fit"] as const;
+export const AFFIX_TRIGGER_KINDS = ["strike", "cleave", "use", "fit"] as const satisfies readonly (
+  | SlotActionKind
+  | HeldActionKind
+  | "fit"
+)[];
 
-export type AffixTrigger = (typeof AFFIX_TRIGGERS)[number];
+export type AffixTriggerKind = (typeof AFFIX_TRIGGER_KINDS)[number];
 
-/** 会造成一次命中的动作；只影响文案，不影响结算。 */
-export type HitAction = AffixTrigger | "brawl";
+/** 会造出一次命中的动作；`use` 只在声明了伤害 op 时命中。 */
+export type HitAction = Extract<ActionKind, "strike" | "cleave" | "use" | "brawl">;
 
 /** 道具按触发舞台声明的词缀；空列表等于该触发不可用。 */
-export type AffixTriggers = Partial<Record<AffixTrigger, readonly Affix[]>>;
+export type AffixesByTriggerKind = Partial<Record<AffixTriggerKind, readonly Affix[]>>;
 
 /** 静态阶段交给词缀判定的结果：只有渲染后的文本与每个目标两个数。 */
 export type AffixStaticSummary = {
@@ -83,7 +88,7 @@ export type AffixTargetOutcome = {
 export type AffixFollowUp = {
   actorId: string;
   itemId: string;
-  trigger: AffixTrigger;
+  trigger: AffixTriggerKind;
   /** 这次动作作用到的角色；单体动作一项，多目标一份名单。 */
   targetActorIds?: readonly string[];
   defaultFeedback: string;
@@ -107,17 +112,17 @@ export const AFFIX_TRIGGER_RULES = {
   use: { targets: ["actor", "stage", "anchor"], alwaysHits: false },
   fit: { targets: ["anchor"], alwaysHits: false },
 } as const satisfies Record<
-  AffixTrigger,
+  AffixTriggerKind,
   { targets: readonly AffixTargetKind[]; alwaysHits: boolean }
 >;
 
 /** 这个触发能否指向角色：决定它能不能声明伤害 op。 */
-export function triggerTargetsActor(trigger: AffixTrigger): boolean {
+export function triggerTargetsActor(trigger: AffixTriggerKind): boolean {
   return (AFFIX_TRIGGER_RULES[trigger].targets as readonly AffixTargetKind[]).includes("actor");
 }
 
 /** 这个触发没有伤害 op 时是否也出一次命中。 */
-export function triggerAlwaysHits(trigger: AffixTrigger): boolean {
+export function triggerAlwaysHits(trigger: AffixTriggerKind): boolean {
   return AFFIX_TRIGGER_RULES[trigger].alwaysHits;
 }
 
@@ -130,10 +135,12 @@ function normalizeAffix(affix: Affix): Affix {
   return affix.mode === undefined ? { ...affix, mode: "static" } : affix;
 }
 
-/** 归一化触发列表：空列表等同于未声明，避免 `[]` 与 `undefined` 参与等价判定。 */
-export function normalizeAffixTriggers(affixes: AffixTriggers | undefined): AffixTriggers {
-  const result: AffixTriggers = {};
-  for (const trigger of AFFIX_TRIGGERS) {
+/** 归一化词缀表：空列表等同于未声明，避免 `[]` 与 `undefined` 参与等价判定。 */
+export function normalizeAffixesByTriggerKind(
+  affixes: AffixesByTriggerKind | undefined,
+): AffixesByTriggerKind {
+  const result: AffixesByTriggerKind = {};
+  for (const trigger of AFFIX_TRIGGER_KINDS) {
     const list = affixes?.[trigger];
     if (list && list.length > 0) {
       result[trigger] = list.map(normalizeAffix);
@@ -143,34 +150,37 @@ export function normalizeAffixTriggers(affixes: AffixTriggers | undefined): Affi
 }
 
 export function affixesFor(
-  item: { affixes: AffixTriggers },
-  trigger: AffixTrigger,
+  item: { affixes: AffixesByTriggerKind },
+  trigger: AffixTriggerKind,
 ): readonly Affix[] {
   return item.affixes[trigger] ?? [];
 }
 
 /** 身上哪几件道具声明了这个触发；名单只由道具自己的词缀决定。 */
-export function itemsWithTrigger<T extends { affixes: AffixTriggers }>(
+export function itemsWithTrigger<T extends { affixes: AffixesByTriggerKind }>(
   items: readonly T[],
-  trigger: AffixTrigger,
+  trigger: AffixTriggerKind,
 ): T[] {
-  return items.filter((item) => hasAffixes(item, trigger));
+  return items.filter((item) => hasAffixesFor(item, trigger));
 }
 
-export function hasAffixes(item: { affixes: AffixTriggers }, trigger: AffixTrigger): boolean {
+export function hasAffixesFor(
+  item: { affixes: AffixesByTriggerKind },
+  trigger: AffixTriggerKind,
+): boolean {
   return affixesFor(item, trigger).length > 0;
 }
 
 export function agentAffixes(
-  item: { affixes: AffixTriggers },
-  trigger: AffixTrigger,
+  item: { affixes: AffixesByTriggerKind },
+  trigger: AffixTriggerKind,
 ): readonly Affix[] {
   return affixesFor(item, trigger).filter((affix) => affixMode(affix) === "agent");
 }
 
 export function staticAffixes(
-  item: { affixes: AffixTriggers },
-  trigger: AffixTrigger,
+  item: { affixes: AffixesByTriggerKind },
+  trigger: AffixTriggerKind,
 ): readonly Affix[] {
   return affixesFor(item, trigger).filter((affix) => affixMode(affix) === "static");
 }

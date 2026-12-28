@@ -8,7 +8,7 @@ type Props = {
   onClose: () => void;
 };
 
-const AFFIX_TRIGGERS = ["strike", "cleave", "use", "fit"] as const;
+const AFFIX_TRIGGER_KINDS = ["strike", "cleave", "use", "fit"] as const;
 const TRIGGER_LABELS: Record<string, string> = {
   strike: "命中",
   cleave: "横扫",
@@ -116,7 +116,7 @@ function affixesOf(item: ItemRow): { trigger: string; name: string; content: str
     return [];
   }
   const found: { trigger: string; name: string; content: string }[] = [];
-  for (const trigger of AFFIX_TRIGGERS) {
+  for (const trigger of AFFIX_TRIGGER_KINDS) {
     const list = (triggers as Record<string, unknown>)[trigger];
     if (!Array.isArray(list)) {
       continue;

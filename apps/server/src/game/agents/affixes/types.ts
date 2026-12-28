@@ -1,7 +1,6 @@
-import type { MessageAudience } from "../../kernel/audience";
-import type { ObservationTemplate } from "../../kernel/observation-template";
+import type { ObservationOp } from "../../kernel/observation-template";
 
-export type AffixOperation =
+export type AgentAffixOperation =
   | {
       kind: "damage";
       affixName: string;
@@ -9,11 +8,9 @@ export type AffixOperation =
       amount: number;
       reason: string;
     }
-  | {
+  | ({
       kind: "observe";
       affixName: string;
       targetActorId?: string;
       targetAnchorName?: string;
-      template: ObservationTemplate;
-      audience: MessageAudience;
-    };
+    } & ObservationOp);

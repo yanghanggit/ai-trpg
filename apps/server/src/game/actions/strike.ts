@@ -4,7 +4,7 @@ import { GameError } from "../errors";
 import type { StrikeAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import type { SignatureSeq } from "../kernel/addressing/refs";
-import { hasAffixes } from "../kernel/affixes";
+import { hasAffixesFor } from "../kernel/affixes";
 import { assertNotSelf, resolveEquippedItems } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedStrike } from "../settle-plan/types";
@@ -70,7 +70,7 @@ export async function resolveStrike(
         : `weapon 槽的武器没有提供 strike: ${weapon?.name ?? weaponSeq}`,
     );
   }
-  if (!hasAffixes(item, "strike")) {
+  if (!hasAffixesFor(item, "strike")) {
     throw new GameError("invalid_action", `weapon 槽的武器没有挥击词缀: ${item.name}`);
   }
   return { kind: "strike", action, stage, target, item };

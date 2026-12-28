@@ -37,11 +37,11 @@ import { runTurnLoop } from "../turn-loop/turn";
 import { buildAffixPrompt, buildAffixSystemPrompt } from "./prompt";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 import { buildAffixTools } from "./tools";
-import type { AffixOperation } from "./types";
+import type { AgentAffixOperation } from "./types";
 
 /** 一次词缀判定的结果；只有 `applied` 才需要落账。 */
 type AffixEvaluation =
-  | { kind: "applied"; operations: AffixOperation[] }
+  | { kind: "applied"; operations: AgentAffixOperation[] }
   | { kind: "noop"; reason: string }
   | { kind: "failed"; reason: string; detail?: Record<string, unknown> };
 
@@ -120,7 +120,7 @@ async function evaluateAffix(
     stage.anchors.map((anchor) => anchor.key),
   );
   const actorReadout = combatReadoutOf(actor, state.world.gameplayRules);
-  const operations: AffixOperation[] = [];
+  const operations: AgentAffixOperation[] = [];
   let submitted = false;
   const loop = await runTurnLoop(
     {
@@ -244,7 +244,7 @@ async function evaluateAffix(
               `观察模板文本不能包含名字: ${leaks.map((leak) => leak.token).join("、")}`,
             );
           }
-          const operation: AffixOperation = {
+          const operation: AgentAffixOperation = {
             kind: "observe",
             affixName,
             ...(targetActor ? { targetActorId: targetActor.id } : {}),
@@ -320,7 +320,7 @@ async function settleAffix(
   db: Database,
   gameId: string,
   request: AffixFollowUp,
-  operations: readonly AffixOperation[],
+  operations: readonly AgentAffixOperation[],
   trace?: TraceContext,
 ): Promise<{ damage: number; observations: number }> {
   // 追加在自己的事务里落账，所以「这次追加落不了地」要留痕：丢追加是允许的

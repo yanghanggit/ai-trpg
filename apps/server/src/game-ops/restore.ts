@@ -42,7 +42,7 @@ import type {
   StageActionKind,
 } from "../game/kernel/actor-action";
 import type { StageOpeningBriefingEntry } from "../game/kernel/actor-state";
-import type { AffixTriggers } from "../game/kernel/affixes";
+import type { AffixesByTriggerKind } from "../game/kernel/affixes";
 import type { GameStatus } from "../game/kernel/game-state";
 import type { EquipmentSlots } from "../game/kernel/item-kinds";
 import type { MessagePayload } from "../game/kernel/message-payload";
@@ -863,7 +863,7 @@ function snapshotItemValues(item: SnapshotItem) {
     seq: item.seq,
     ...itemColumnValues({
       ...item,
-      affixes: item.affixes as unknown as AffixTriggers,
+      affixes: item.affixes as unknown as AffixesByTriggerKind,
       actions: item.actions as unknown as CarriedActionKind[],
     }),
   };

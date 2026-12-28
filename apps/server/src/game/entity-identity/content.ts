@@ -1,4 +1,4 @@
-import type { AffixTriggers } from "../kernel/affixes";
+import type { AffixesByTriggerKind } from "../kernel/affixes";
 import type { Item, World } from "../world-definition/types";
 import { normalizeEntityName } from "./normalize";
 import type { IdentityEntry } from "./types";
@@ -102,7 +102,7 @@ export function collectWorldItemDefinitions(world: World): { key: string; name: 
 
 function collectAffixes(
   entries: IdentityEntry[],
-  affixes: AffixTriggers | undefined,
+  affixes: AffixesByTriggerKind | undefined,
   path: (string | number)[],
 ): void {
   for (const [trigger, list] of Object.entries(affixes ?? {})) {

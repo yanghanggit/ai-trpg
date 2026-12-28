@@ -1,4 +1,5 @@
 import { GameError } from "../errors";
+import type { MessageAudience } from "./audience";
 
 /** 观察模板可引用的引擎事实；文本段不解析花括号。 */
 export const OBSERVATION_TEMPLATE_REFS = ["source", "target", "anchor", "item"] as const;
@@ -8,6 +9,12 @@ export type ObservationTemplateRef = (typeof OBSERVATION_TEMPLATE_REFS)[number];
 export type ObservationTemplateSegment = { text: string } | { ref: ObservationTemplateRef };
 
 export type ObservationTemplate = readonly ObservationTemplateSegment[];
+
+/** 观察模板与受众；结算与推理端共用。 */
+export type ObservationOp = {
+  template: ObservationTemplate;
+  audience: MessageAudience;
+};
 
 const OBSERVATION_TEMPLATE_REF_SET = new Set<string>(OBSERVATION_TEMPLATE_REFS);
 

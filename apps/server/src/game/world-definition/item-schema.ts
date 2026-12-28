@@ -11,9 +11,9 @@ import {
 import type { ActionKind } from "../kernel/actor-action";
 import {
   AFFIX_CONDITIONS,
-  AFFIX_TRIGGERS,
+  AFFIX_TRIGGER_KINDS,
+  type AffixesByTriggerKind,
   type AffixStatRef,
-  type AffixTriggers,
   type DamageAmount,
   triggerTargetsActor,
 } from "../kernel/affixes";
@@ -130,12 +130,12 @@ const affixDefinitionSchema = z
 
 const affixListSchema = z.array(affixDefinitionSchema);
 
-/** 触发清单与类型同源：加一个触发只需要改 `AFFIX_TRIGGERS`。 */
+/** 触发清单与类型同源：加一个触发只需要改 `AFFIX_TRIGGER_KINDS`。 */
 const affixTriggersSchema = z
   .object(
-    Object.fromEntries(AFFIX_TRIGGERS.map((trigger) => [trigger, affixListSchema.optional()])),
+    Object.fromEntries(AFFIX_TRIGGER_KINDS.map((trigger) => [trigger, affixListSchema.optional()])),
   )
-  .strict() as unknown as z.ZodType<AffixTriggers>;
+  .strict() as unknown as z.ZodType<AffixesByTriggerKind>;
 
 export const itemSchema = z
   .object({
@@ -199,7 +199,7 @@ export const itemSchema = z
       });
     }
     // 指不到角色的触发：不能声明伤害（没有角色目标），观察模板也不能只写给目标。
-    for (const trigger of AFFIX_TRIGGERS) {
+    for (const trigger of AFFIX_TRIGGER_KINDS) {
       if (triggerTargetsActor(trigger)) {
         continue;
       }

@@ -7,7 +7,7 @@ import type {
   DeclaredActionKind,
   StageActionKind,
 } from "../kernel/actor-action";
-import type { AffixTriggers } from "../kernel/affixes";
+import type { AffixesByTriggerKind } from "../kernel/affixes";
 import type { EquipmentSlot, ItemKind } from "../kernel/item-kinds";
 import type { WorldActionKind } from "../kernel/plan";
 import type { TraversalState } from "../kernel/stage-anchor";
@@ -170,7 +170,7 @@ export type Item = {
   /** 这个道具授予的动作一次最多指向几个目标；省略时物化为 1。 */
   maxTargets?: number;
   /** 按触发舞台声明的词缀；可省略，创建时归一化为空对象。 */
-  affixes?: AffixTriggers;
+  affixes?: AffixesByTriggerKind;
   /** 道具能提供的槽位动作，穿戴中才借给角色；`use` 由 `affixes.use` 派生，不写在这里。 */
   actions?: readonly CarriedActionKind[];
   /** 材料来源；只有 `material` 可以声明，其它大类声明会被内容校验拒绝。 */

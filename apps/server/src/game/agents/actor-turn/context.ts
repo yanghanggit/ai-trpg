@@ -14,7 +14,7 @@ import type { ActionKind } from "../../kernel/actor-action";
 import type { ActorState } from "../../kernel/actor-state";
 import { type AddressLookup, addressLookupFor } from "../../kernel/addressing/projection";
 import { type SignatureSeq, signatureSeqOf } from "../../kernel/addressing/refs";
-import { AFFIX_TRIGGERS, type AffixTrigger, itemsWithTrigger } from "../../kernel/affixes";
+import { AFFIX_TRIGGER_KINDS, type AffixTriggerKind, itemsWithTrigger } from "../../kernel/affixes";
 import type { GameStateSlice } from "../../kernel/game-state";
 import type { ItemChoice } from "../../kernel/item-state";
 import { type ActorStageRef, adjacentStageRefsForActor, moveExitsForActor } from "./observed-stage";
@@ -53,7 +53,7 @@ export type ActorTurnContext = {
    *
    * 与触发清单同源，新增触发不需要在这里加字段。
    */
-  triggerItems: Record<AffixTrigger, ItemChoice[]>;
+  triggerItems: Record<AffixTriggerKind, ItemChoice[]>;
   /** 能换上的道具：可穿戴、且此刻没穿着（重复穿同一件会被拒）。 */
   wearableItems: ItemChoice[];
   /** 穿着中的道具，`unequip` 的候选。 */
@@ -69,11 +69,11 @@ export function actorTurnContext(state: GameStateSlice, current: ActorWithStage)
   const selfSignatureSeq = signatureSeqOf(current.actor.signature.seq);
   const slotActions = equippedItemActions(current.actor);
   const triggerItems = Object.fromEntries(
-    AFFIX_TRIGGERS.map((trigger) => [
+    AFFIX_TRIGGER_KINDS.map((trigger) => [
       trigger,
       itemsWithTrigger(current.actor.items, trigger).map(itemChoiceOf),
     ]),
-  ) as Record<AffixTrigger, ItemChoice[]>;
+  ) as Record<AffixTriggerKind, ItemChoice[]>;
   return {
     state,
     current,

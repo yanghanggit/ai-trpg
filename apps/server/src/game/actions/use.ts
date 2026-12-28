@@ -9,7 +9,7 @@ import {
   type SignatureSeq,
   type StageSeq,
 } from "../kernel/addressing/refs";
-import { type AffixTriggers, hasAffixes, staticAffixes } from "../kernel/affixes";
+import { type AffixesByTriggerKind, hasAffixesFor, staticAffixes } from "../kernel/affixes";
 import type { ItemChoice } from "../kernel/item-state";
 import { resolveActorItemBySeq } from "../lookup";
 import { appendItemObservations } from "../observations/broadcast";
@@ -97,7 +97,7 @@ export function parseUse(args: Record<string, unknown>): UseAction {
 }
 
 /** 静态词缀里是否有 damage op；`use` 指向舞台时不成立。 */
-function hasDamageOp(item: { affixes: AffixTriggers }): boolean {
+function hasDamageOp(item: { affixes: AffixesByTriggerKind }): boolean {
   return staticAffixes(item, "use").some((affix) =>
     (affix.ops ?? []).some((op) => op.kind === "damage"),
   );
@@ -112,7 +112,7 @@ export async function resolveUse(
 ): Promise<ResolvedUse> {
   const transferItem = await resolveActorItemBySeq(executor, actorRow.actor.id, action.itemSeq);
   // 在不在槽里不影响：只认那件道具自己的词缀。
-  if (!hasAffixes(transferItem, "use")) {
+  if (!hasAffixesFor(transferItem, "use")) {
     throw new GameError("invalid_action", `道具没有可用的使用词缀: ${transferItem.name}`);
   }
   const targetAnchorKey = action.targetAnchorKey?.trim();

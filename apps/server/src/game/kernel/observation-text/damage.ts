@@ -27,7 +27,7 @@ export function damageActionText(action: HitAction, itemName?: string): string {
   if (action === "brawl") {
     return "肉搏";
   }
-  // 其余动作按通用使用措辞兜底：按目标种类不该出命中的触发（如对上）走不到这里。
+  // 其余即 `use`，按通用使用措辞。
   return `使用${name ?? "空手"}`;
 }
 

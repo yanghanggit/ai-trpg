@@ -1,6 +1,6 @@
 import type { TraceContext } from "../../debug/trace";
 import type { AddressLookup } from "../kernel/addressing/projection";
-import type { AffixTrigger } from "../kernel/affixes";
+import type { AffixTriggerKind } from "../kernel/affixes";
 import type { ActorRow, ActorWithStageRow, Executor, StageRow } from "../persistence/rows";
 import { applySettlement } from "./apply";
 import { settle } from "./settle";
@@ -20,7 +20,7 @@ export type ApplyItemActionInput = {
   stage: StageRow;
   actorRow: ActorWithStageRow;
   item: ItemSnapshot;
-  action: AffixTrigger;
+  action: AffixTriggerKind;
   target?: ActorRow;
   targetAnchor?: string;
   now: Date;

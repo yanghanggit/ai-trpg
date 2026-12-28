@@ -1,6 +1,7 @@
 import type { TraceContext } from "../../debug/trace";
+import { GameError } from "../errors";
 import { type AddressLookup, actionRef, mentionOf } from "../kernel/addressing/projection";
-import type { AffixTrigger, HitAction } from "../kernel/affixes";
+import type { AffixTriggerKind, HitAction } from "../kernel/affixes";
 import { damageActionText } from "../kernel/observation-text/damage";
 import { withAppearances } from "../kernel/observation-text/text";
 import { MEMORY_KINDS } from "../memory/kinds";
@@ -25,7 +26,7 @@ export type ApplySettlementInput = {
   stage: StageRow;
   address: AddressLookup;
   now: Date;
-  action: HitAction;
+  action: AffixTriggerKind | "brawl";
   itemName?: string;
   /** 推理端追加的伤害沿用词缀措辞。 */
   via?: "affix";
@@ -228,45 +229,51 @@ export async function applySettlement(input: ApplySettlementInput): Promise<Appl
     hit = { actorId: input.affected.actorId, dealtDamage: 0, targetDied: false };
   }
 
-  for (const effect of input.outcome.effects) {
-    const side = sideOf(effect.role, input);
-    if (!side) {
-      continue;
+  if (action === "fit") {
+    if (input.outcome.effects.length > 0) {
+      throw new GameError("invalid_state", "对上不产生生命效果");
     }
-    if (effect.kind === "damage") {
-      const written = await writeDamage({
-        executor,
-        gameId,
-        stage,
-        attacker: initiator,
-        target: side,
-        damage: -effect.hpDelta,
-        action,
-        ...(itemName ? { itemName } : {}),
-        ...(via ? { via } : {}),
-        now: input.now,
-        ...(input.address ? { address: input.address } : {}),
-        ...(trace ? { trace } : {}),
-      });
-      lines.push(written.feedback);
-      hit = written.result;
-      continue;
-    }
-    if (effect.kind === "heal") {
-      const feedback = await writeHeal({
-        executor,
-        gameId,
-        stage,
-        source: initiator,
-        healed: side,
-        amount: effect.hpDelta,
-        action,
-        now: input.now,
-        ...(input.address ? { address: input.address } : {}),
-        ...(trace ? { trace } : {}),
-      });
-      if (feedback.length > 0) {
-        lines.push(feedback);
+  } else {
+    for (const effect of input.outcome.effects) {
+      const side = sideOf(effect.role, input);
+      if (!side) {
+        continue;
+      }
+      if (effect.kind === "damage") {
+        const written = await writeDamage({
+          executor,
+          gameId,
+          stage,
+          attacker: initiator,
+          target: side,
+          damage: -effect.hpDelta,
+          action,
+          ...(itemName ? { itemName } : {}),
+          ...(via ? { via } : {}),
+          now: input.now,
+          ...(input.address ? { address: input.address } : {}),
+          ...(trace ? { trace } : {}),
+        });
+        lines.push(written.feedback);
+        hit = written.result;
+        continue;
+      }
+      if (effect.kind === "heal") {
+        const feedback = await writeHeal({
+          executor,
+          gameId,
+          stage,
+          source: initiator,
+          healed: side,
+          amount: effect.hpDelta,
+          action,
+          now: input.now,
+          ...(input.address ? { address: input.address } : {}),
+          ...(trace ? { trace } : {}),
+        });
+        if (feedback.length > 0) {
+          lines.push(feedback);
+        }
       }
     }
   }
@@ -283,7 +290,7 @@ export async function applySettlement(input: ApplySettlementInput): Promise<Appl
   }
 
   // 观察模板只属于词缀触发：`brawl` 没有道具，也就没有观察模板。
-  const templatedAction: AffixTrigger | undefined = action === "brawl" ? undefined : action;
+  const templatedAction: AffixTriggerKind | undefined = action === "brawl" ? undefined : action;
   if (templatedAction) {
     for (const templated of input.outcome.templatedObservations) {
       const target = input.affected

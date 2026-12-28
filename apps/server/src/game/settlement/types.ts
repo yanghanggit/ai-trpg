@@ -1,8 +1,7 @@
 import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
-import type { AffixTriggers, HitAction } from "../kernel/affixes";
-import type { MessageAudience } from "../kernel/audience";
-import type { ObservationTemplate } from "../kernel/observation-template";
+import type { AffixesByTriggerKind, AffixTriggerKind } from "../kernel/affixes";
+import type { ObservationOp } from "../kernel/observation-template";
 
 /**
  * 结算快照：一次动作里「瞬时脱离角色行」的只读值，生成后不回库、不写回。
@@ -30,7 +29,7 @@ export type ItemSnapshot = Readonly<{
   seq: number;
   name: string;
   stats: Stats;
-  affixes: AffixTriggers;
+  affixes: AffixesByTriggerKind;
 }>;
 
 /**
@@ -47,8 +46,8 @@ export type ResolvedRules = Readonly<{
 }>;
 
 export type SettlementInput = Readonly<{
-  /** `brawl` 没有词缀触发，但走同一条结算：`intended` 取快照攻击力。 */
-  action: HitAction;
+  /** `brawl` 没有词缀触发，但走同一条结算：`intended` 取快照攻击力；`fit` 只出观察模板。 */
+  action: AffixTriggerKind | "brawl";
   initiator: ActorSnapshot;
   affected?: ActorSnapshot;
   item?: ItemSnapshot;
@@ -66,11 +65,7 @@ export type HpEffect = Readonly<{
 }>;
 
 /** 静态观察模板：模板与目标由落账层补齐后渲染。 */
-export type SettlementTemplatedObservation = Readonly<{
-  affixName: string;
-  template: ObservationTemplate;
-  audience: MessageAudience;
-}>;
+export type SettlementTemplatedObservation = Readonly<{ affixName: string } & ObservationOp>;
 
 /** 一个目标的实际命中结果；供落账之后的结算按角色对齐。 */
 export type SettlementHitResult = Readonly<{

@@ -13,7 +13,7 @@ import { GameError } from "./errors";
 import type { HeldActionKind, SlotActionKind } from "./kernel/actor-action";
 import { type AddressLookup, makeAddressLookup, withSelf } from "./kernel/addressing/projection";
 import { type SignatureSeq, type StageSeq, signatureSeqOf } from "./kernel/addressing/refs";
-import { hasAffixes } from "./kernel/affixes";
+import { hasAffixesFor } from "./kernel/affixes";
 import { EQUIPMENT_SLOTS } from "./kernel/item-kinds";
 
 import { isPassageOpen } from "./persistence/edges";
@@ -266,7 +266,7 @@ export async function resolveActionSources(
       (kind): kind is SlotActionKind => isSlotActionKind(kind) && grantable.includes(kind),
     );
   });
-  const held: HeldActionKind[] = rows.some((row) => hasAffixes(row, "use")) ? ["use"] : [];
+  const held: HeldActionKind[] = rows.some((row) => hasAffixesFor(row, "use")) ? ["use"] : [];
   return { slot, held };
 }
 

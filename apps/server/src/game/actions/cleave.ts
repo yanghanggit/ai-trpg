@@ -4,7 +4,7 @@ import { GameError } from "../errors";
 import type { CleaveAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import { parseSignatureSeq, type SignatureSeq } from "../kernel/addressing/refs";
-import { hasAffixes } from "../kernel/affixes";
+import { hasAffixesFor } from "../kernel/affixes";
 import { assertNotSelf, resolveEquippedItems } from "../lookup";
 import type { ActorRow, ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedCleave } from "../settle-plan/types";
@@ -97,7 +97,7 @@ export async function resolveCleave(
     );
   }
   // 横扫有自己的触发：同一个动作最多引用一件道具，后果全由该触发的词缀承担。
-  if (!hasAffixes(item, "cleave")) {
+  if (!hasAffixesFor(item, "cleave")) {
     throw new GameError("invalid_action", `weapon 槽的武器没有横扫词缀: ${item.name}`);
   }
   if (targets.length === 0) {

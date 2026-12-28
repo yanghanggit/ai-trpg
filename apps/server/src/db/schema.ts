@@ -30,7 +30,7 @@ import type {
   StageActionKind,
 } from "../game/kernel/actor-action";
 import type { StageOpeningBriefingEntry } from "../game/kernel/actor-state";
-import type { AffixTriggers } from "../game/kernel/affixes";
+import type { AffixesByTriggerKind } from "../game/kernel/affixes";
 import type { CorpseTaskStatus } from "../game/kernel/death";
 import type { GameStatus } from "../game/kernel/game-state";
 import type { EquipmentSlots, ItemKind } from "../game/kernel/item-kinds";
@@ -544,7 +544,7 @@ const itemContentColumns = () => ({
   stats: jsonb("stats").$type<Stats>().notNull(),
   /** 道具授予的动作一次最多指向几个目标；目前只有武器会大于 1，其余恒为 1。 */
   maxTargets: integer("max_targets").notNull().default(1),
-  affixes: jsonb("affixes").$type<AffixTriggers>().notNull().default({}),
+  affixes: jsonb("affixes").$type<AffixesByTriggerKind>().notNull().default({}),
   /** 道具的动作清单；只有穿戴中才会生效，目前只有武器会声明。 */
   actions: jsonb("actions").$type<CarriedActionKind[]>().notNull().default([]),
   /** 只有 accessory 会写 true：这件饰品是否让旁人被动感知。 */

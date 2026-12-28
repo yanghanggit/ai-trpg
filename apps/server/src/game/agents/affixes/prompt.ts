@@ -3,7 +3,7 @@ import type {
   Affix,
   AffixStaticSummary,
   AffixTargetOutcome,
-  AffixTrigger,
+  AffixTriggerKind,
 } from "../../kernel/affixes";
 import type { WorldState } from "../../kernel/world-state";
 import { worldFunctionPrompt } from "../world-function";
@@ -59,7 +59,7 @@ export function buildAffixPrompt(input: {
   itemLook: string;
   itemDescription?: string;
   itemStats: Stats;
-  trigger: AffixTrigger;
+  trigger: AffixTriggerKind;
   affixes: readonly Affix[];
   defaultFeedback: string;
   staticSummary?: AffixStaticSummary;

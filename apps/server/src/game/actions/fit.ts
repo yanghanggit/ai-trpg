@@ -3,7 +3,7 @@ import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
 import type { FitAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
-import { hasAffixes } from "../kernel/affixes";
+import { hasAffixesFor } from "../kernel/affixes";
 import type { ItemChoice } from "../kernel/item-state";
 import { resolveActorItemBySeq } from "../lookup";
 import { appendItemObservations } from "../observations/broadcast";
@@ -64,7 +64,7 @@ export async function resolveFit(
   }
   const transferItem = await resolveActorItemBySeq(executor, actorRow.actor.id, action.itemSeq);
   // 配不配得上由内容判断；引擎只要求这件道具声明了对应锚点的词缀。
-  if (!hasAffixes(transferItem, "fit")) {
+  if (!hasAffixesFor(transferItem, "fit")) {
     throw new GameError("invalid_action", `这件道具没有可以拿去对上的词缀: ${transferItem.name}`);
   }
   return { kind: "fit", action, stage, transferItem, anchorName: anchor.name };

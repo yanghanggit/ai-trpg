@@ -4,7 +4,7 @@ import type { Stats } from "@ai-trpg/engine/stats";
 import { GameError } from "../errors";
 import {
   type AffixStatRef,
-  type AffixTrigger,
+  type AffixTriggerKind,
   type DamageAmount,
   observationTemplateAudience,
   staticAffixes,
@@ -122,7 +122,7 @@ function finish(input: {
 export function settle(input: SettlementInput): SettlementOutcome {
   const { action, initiator, item, ambush, rules } = input;
   // `brawl` 不是词缀触发：它没有道具，但仍然走同一条结算，`intended` 取快照攻击力。
-  const trigger: AffixTrigger | undefined = action === "brawl" ? undefined : action;
+  const trigger: AffixTriggerKind | undefined = action === "brawl" ? undefined : action;
   const context: StaticContext | undefined = item
     ? { stats: initiator.stats, item, ambush }
     : undefined;

@@ -6,10 +6,10 @@ import type { ActionKind, ActorAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import { type SignatureSeq, stageSeqOf } from "../kernel/addressing/refs";
 import {
+  type AffixesByTriggerKind,
   type AffixFollowUp,
   type AffixStaticSummary,
-  type AffixTrigger,
-  type AffixTriggers,
+  type AffixTriggerKind,
   agentAffixes,
 } from "../kernel/affixes";
 import type {
@@ -571,8 +571,8 @@ export const ACTOR_ACTIONS = {
  * 每个带道具的触发共用这一份判断，目标由调用方给（单体一项，多目标一份名单）。
  */
 function itemAffixFollowUp(
-  trigger: AffixTrigger,
-  item: { id: string; affixes: AffixTriggers },
+  trigger: AffixTriggerKind,
+  item: { id: string; affixes: AffixesByTriggerKind },
   targetActorIds: readonly string[] | undefined,
   input: AffixFollowUpInput,
 ): AffixFollowUp | null {

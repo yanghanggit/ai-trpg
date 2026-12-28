@@ -2,7 +2,7 @@ import { carriedActionsForKind, isSlotActionKind } from "../actions";
 import { GameError } from "../errors";
 import type { ActionKind, HeldActionKind, SlotActionKind } from "../kernel/actor-action";
 import type { ActorState } from "../kernel/actor-state";
-import { hasAffixes } from "../kernel/affixes";
+import { hasAffixesFor } from "../kernel/affixes";
 import {
   EQUIPMENT_SLOT_KINDS,
   EQUIPMENT_SLOT_LABELS,
@@ -91,7 +91,7 @@ export type HeldActionGrant = {
 /** 持有携带：身上任何声明了 `affixes.use` 的道具都借出 `use`，与是否穿在槽里无关。 */
 export function heldActions(actor: Pick<ActorState, "items" | "equipment">): HeldActionGrant[] {
   return actor.items
-    .filter((item) => hasAffixes(item, "use"))
+    .filter((item) => hasAffixesFor(item, "use"))
     .map((item) => ({ kind: "use" as const, itemId: item.id, itemSeq: item.seq }));
 }
 
