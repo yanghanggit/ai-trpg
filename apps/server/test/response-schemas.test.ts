@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CorpseTaskState, DeathReport } from "../src/game/kernel/types";
+import type { CorpseTaskState, DeathReport } from "../src/game/kernel/death";
 import {
   corpseTaskListSchema,
   corpseTaskSchema,

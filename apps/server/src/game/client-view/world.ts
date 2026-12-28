@@ -1,6 +1,6 @@
 import { visitedStagesForActor } from "../actor-state/visit";
 import { stageSeqOf, UNNAMED_STAGE_LABEL } from "../kernel/addressing/refs";
-import type { GameStateSlice } from "../kernel/types";
+import type { GameStateSlice } from "../kernel/game-state";
 import { buildEdgeIndex } from "../stage-state/graph";
 import type { ViewerKnownWorld, ViewerPassage, ViewerPlace } from "./types";
 

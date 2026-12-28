@@ -1,10 +1,11 @@
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { claimIdentity } from "../../entity-identity/registry";
 import { GameError } from "../../errors";
+import type { StageAction } from "../../kernel/actor-action";
+import type { StageEffectOutcome } from "../../kernel/game-state";
 import { effectChangeText } from "../../kernel/observation-text/action";
 import type { StageEventMetadata } from "../../kernel/observation-text/types";
 import { effectParticipatesInAppearance, type StatusEffect } from "../../kernel/status-effects";
-import type { StageAction, StageEffectOutcome } from "../../kernel/types";
 import { appendWorldNotification } from "../../memory/world-channel";
 import { appendSelfObservation, appendStageMemory } from "../../observations/direct";
 import { setActorStatusEffects } from "../../persistence/actors";

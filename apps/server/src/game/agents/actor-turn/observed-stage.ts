@@ -10,7 +10,7 @@ import { sealedVisitedStagesForActor, visitedStageIds } from "../../actor-state/
 import { sanitizeActorFacingText } from "../../kernel/addressing/guard";
 import { addressLookupFor } from "../../kernel/addressing/projection";
 import { type StageSeq, stageSeqOf, UNNAMED_STAGE_LABEL } from "../../kernel/addressing/refs";
-import type { GameStateSlice } from "../../kernel/types";
+import type { GameStateSlice } from "../../kernel/game-state";
 import { adjacentStages } from "../../stage-state/neighbors";
 
 /**

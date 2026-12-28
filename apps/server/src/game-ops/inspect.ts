@@ -11,7 +11,7 @@ import type { CompactMemoryResult } from "../game/agents/compact/types";
 import { runProbe } from "../game/agents/probe/turn";
 import type { ProbeResult } from "../game/agents/probe/types";
 import { getGameStateSlice } from "../game/game-state";
-import type { GameState } from "../game/kernel/types";
+import type { GameState } from "../game/kernel/game-state";
 import type { MemoryOwnerQuery } from "../game/memory/owner";
 import { resolveMemoryOwner } from "../game/memory/owner";
 import { getMemoryState } from "../game/memory/store";

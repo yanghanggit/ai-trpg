@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { RouteQuery } from "../kernel/types";
+import type { RouteQuery } from "../kernel/plan";
 import {
   buildEdgeIndex,
   distanceOf,

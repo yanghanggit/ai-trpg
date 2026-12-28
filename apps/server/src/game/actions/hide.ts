@@ -1,5 +1,5 @@
 import type { ToolDefinition } from "../../llm/types";
-import type { HideAction } from "../kernel/types";
+import type { HideAction } from "../kernel/actor-action";
 import { setActorConcealed } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";

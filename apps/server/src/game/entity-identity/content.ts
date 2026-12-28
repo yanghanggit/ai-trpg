@@ -1,4 +1,4 @@
-import type { AffixTriggers } from "../kernel/types";
+import type { AffixTriggers } from "../kernel/affixes";
 import type { Item, World } from "../world-definition/types";
 import { normalizeEntityName } from "./normalize";
 import type { IdentityEntry } from "./types";

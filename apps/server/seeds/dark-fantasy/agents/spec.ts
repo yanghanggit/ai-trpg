@@ -1,4 +1,4 @@
-import type { WorldFunction } from "../../../src/game/kernel/types";
+import type { WorldFunction } from "../../../src/game/kernel/world-function";
 import type { MemoryOwnerType } from "../../../src/game/memory/types";
 
 /**

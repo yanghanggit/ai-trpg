@@ -1,6 +1,7 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
+import type { UseAction } from "../kernel/actor-action";
 import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
 import {
   parseSignatureSeq,
@@ -8,8 +9,8 @@ import {
   type SignatureSeq,
   type StageSeq,
 } from "../kernel/addressing/refs";
-import { hasAffixes, staticAffixes } from "../kernel/affixes";
-import type { AffixTriggers, ItemChoice, UseAction } from "../kernel/types";
+import { type AffixTriggers, hasAffixes, staticAffixes } from "../kernel/affixes";
+import type { ItemChoice } from "../kernel/item-state";
 import { resolveActorItemBySeq } from "../lookup";
 import { appendItemObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";

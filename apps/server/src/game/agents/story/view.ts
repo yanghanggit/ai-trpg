@@ -1,7 +1,7 @@
 import { findActorByName } from "../../actor-state/locate";
 import { GameError } from "../../errors";
+import type { GameState } from "../../kernel/game-state";
 import { messageAudienceOf } from "../../kernel/message-audience";
-import type { GameState } from "../../kernel/types";
 import type { AgentMemoryMessageState, AgentMemoryState } from "../../memory/types";
 import { findStage } from "../../stage-state/locate";
 

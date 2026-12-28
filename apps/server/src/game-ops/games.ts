@@ -9,7 +9,7 @@
  */
 
 import type { Database } from "../db/pool";
-import type { GameStatus } from "../game/kernel/types";
+import type { GameStatus } from "../game/kernel/game-state";
 import { listGames } from "../game/persistence/games";
 import { isAdmin } from "../identity";
 

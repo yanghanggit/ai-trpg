@@ -21,7 +21,7 @@ import {
   stageSeqOf,
   UNNAMED_ACTOR_LABEL,
 } from "../src/game/kernel/addressing/refs";
-import type { ActorPlan } from "../src/game/kernel/types";
+import type { ActorPlan } from "../src/game/kernel/plan";
 import { resolveVisibleActor } from "../src/game/lookup";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { getGameMemories } from "../src/game/memory/store";

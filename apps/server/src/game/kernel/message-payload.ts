@@ -1,4 +1,12 @@
-import type { EquipmentSlot } from "./types";
+import type { EquipmentSlot } from "./item-kinds";
+
+/**
+ * 一条事件的受众：舞台公开或只有当事人知道，与是否入账、是否写记忆无关。
+ *
+ * 公共事件行不存它，由 `messageAudienceOf` 按 `kind` 现算；
+ * 观察 metadata 里的同名字段是另一件事——那个观察者收到了什么。
+ */
+export type MessageVisibility = "stage" | "private";
 
 /**
  * 公共事件的结构化附加参数（`game_messages.payload`）。

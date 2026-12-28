@@ -24,21 +24,21 @@ import { closeGame } from "../game/close-game";
 import { createGame } from "../game/create-game";
 import { GameError } from "../game/errors";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
+import type { ActionOrderState } from "../game/kernel/action-order";
 import { signatureSeqOf } from "../game/kernel/addressing/refs";
-import { messageAudienceOf } from "../game/kernel/message-audience";
+import type { AffixFollowUp } from "../game/kernel/affixes";
+import type { DeathReport } from "../game/kernel/death";
 import type {
-  ActionOrderState,
-  ActorPlan,
   ActorTurnResult,
-  AffixFollowUp,
-  DeathReport,
   GameState,
   GameStateSlice,
-  MessageState,
-  MessageVisibility,
   StageTurnResult,
   WorldTurnResult,
-} from "../game/kernel/types";
+} from "../game/kernel/game-state";
+import { messageAudienceOf } from "../game/kernel/message-audience";
+import type { MessageVisibility } from "../game/kernel/message-payload";
+import type { ActorPlan } from "../game/kernel/plan";
+import type { MessageState } from "../game/kernel/world-state";
 import { isAlive } from "../game/lookup";
 import { nameAuditEnabled, nameAuditSince } from "../game/name-audit/config";
 import { auditTurnNameLeaks } from "../game/name-audit/report";

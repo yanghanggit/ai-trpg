@@ -1,5 +1,5 @@
 import type { Database } from "../../db/pool";
-import type { ActionOrderSlotState, ActionOrderState } from "../kernel/types";
+import type { ActionOrderSlotState, ActionOrderState } from "../kernel/action-order";
 import {
   type ActionOrderRow,
   findActionOrder,

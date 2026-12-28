@@ -1,5 +1,5 @@
 import { stageSeqOf, UNNAMED_STAGE_LABEL } from "../kernel/addressing/refs";
-import type { GameStateSlice } from "../kernel/types";
+import type { GameStateSlice } from "../kernel/game-state";
 import type { ViewerAnchorPassage } from "./types";
 
 /** 某舞台各锚点的联通列表；名字由调用方按观察者规则给。 */

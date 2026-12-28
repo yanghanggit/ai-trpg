@@ -17,8 +17,8 @@ import type {
 } from "../game/agents/appearance/types";
 import { describeError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
+import type { StageTurnResult } from "../game/kernel/game-state";
 import { DEATH_SENTENCE } from "../game/kernel/observation-text/death";
-import type { StageTurnResult } from "../game/kernel/types";
 import { isAlive } from "../game/lookup";
 import type { LlmServices } from "./services";
 

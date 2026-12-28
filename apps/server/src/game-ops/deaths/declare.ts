@@ -7,7 +7,7 @@ import type {
   DeathDeclaration,
   DeathReport,
   DeathTrigger,
-} from "../../game/kernel/types";
+} from "../../game/kernel/death";
 import {
   type CorpseTaskDraft,
   corpseTaskState,

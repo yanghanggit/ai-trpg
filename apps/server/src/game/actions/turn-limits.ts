@@ -1,4 +1,4 @@
-import type { ActionClass } from "../kernel/types";
+import type { ActionClass } from "../kernel/actor-action";
 
 /** 一回合的额度上限（动作类别与认知）；`null` 表示不设上限，改它就是改玩法。 */
 export const TURN_LIMITS = {

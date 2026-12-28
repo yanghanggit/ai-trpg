@@ -6,7 +6,7 @@ import type {
   AppearanceVisibleEffect,
   AppearanceVisibleState,
   AppearanceWornItem,
-} from "../kernel/types";
+} from "../kernel/item-kinds";
 import type { Executor } from "./rows";
 
 /**

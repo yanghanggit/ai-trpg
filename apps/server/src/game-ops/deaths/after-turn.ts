@@ -1,5 +1,5 @@
 import type { Database } from "../../db/pool";
-import type { DeathReport } from "../../game/kernel/types";
+import type { DeathReport } from "../../game/kernel/death";
 import type { ChatCompletionService } from "../../llm/protocol";
 import {
   type DeathDeclareOptions,

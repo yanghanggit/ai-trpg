@@ -1,10 +1,10 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
+import type { StrikeAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import type { SignatureSeq } from "../kernel/addressing/refs";
 import { hasAffixes } from "../kernel/affixes";
-import type { StrikeAction } from "../kernel/types";
 import { assertNotSelf, resolveEquippedItems } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedStrike } from "../settle-plan/types";

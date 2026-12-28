@@ -21,8 +21,8 @@ import type {
   ViewerLogEntry,
   ViewerSlot,
 } from "../../game/client-view/types";
-import type { MessageState } from "../../game/kernel/types";
-import { EQUIPMENT_SLOTS } from "../../game/kernel/types";
+import { EQUIPMENT_SLOTS } from "../../game/kernel/item-kinds";
+import type { MessageState } from "../../game/kernel/world-state";
 
 export const viewerSlotSchema = z.object({
   key: z.enum(EQUIPMENT_SLOTS),

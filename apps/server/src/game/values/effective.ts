@@ -2,8 +2,8 @@ import type { PluginRef } from "@ai-trpg/engine/plugins/types";
 import { GAMEPLAY_RULES, resolveSourcePool } from "@ai-trpg/engine/rules";
 import type { SourcePool } from "@ai-trpg/engine/rules/plugins/source-pool";
 import { EFFECT_STAT_KEYS, type StatKey, type Stats } from "@ai-trpg/engine/stats";
+import type { EquipmentSlots } from "../kernel/item-kinds";
 import { type StatusEffect, statusEffectSources } from "../kernel/status-effects";
-import type { EquipmentSlots } from "../kernel/types";
 
 /**
  * 把角色、穿戴与状态效果整理成 `source-pool` 的输入；纯函数，不读库。

@@ -18,7 +18,7 @@ import type { Database } from "../db/pool";
 import { findActorByName } from "../game/actor-state/locate";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
-import type { TurnStepReporter } from "../game/kernel/types";
+import type { TurnStepReporter } from "../game/kernel/game-state";
 import { getGameMeta } from "../game/persistence/games";
 import {
   type PlayerTurnRequest,

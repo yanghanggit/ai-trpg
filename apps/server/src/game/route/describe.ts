@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { UNNAMED_STAGE_LABEL } from "../kernel/addressing/refs";
-import type { RouteFailure, RouteQuery } from "../kernel/types";
+import type { RouteFailure, RouteQuery } from "../kernel/plan";
 import { findRoute, type SealedChain } from "./recall";
 import type { RouteNode, RouteWorld } from "./types";
 

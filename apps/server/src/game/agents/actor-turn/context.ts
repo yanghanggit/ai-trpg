@@ -10,17 +10,13 @@ import {
   equippedSlotOf,
   heldItemActions,
 } from "../../item-state/slots";
+import type { ActionKind } from "../../kernel/actor-action";
+import type { ActorState } from "../../kernel/actor-state";
 import { type AddressLookup, addressLookupFor } from "../../kernel/addressing/projection";
 import { type SignatureSeq, signatureSeqOf } from "../../kernel/addressing/refs";
-import { itemsWithTrigger } from "../../kernel/affixes";
-import {
-  type ActionKind,
-  type ActorState,
-  AFFIX_TRIGGERS,
-  type AffixTrigger,
-  type GameStateSlice,
-  type ItemChoice,
-} from "../../kernel/types";
+import { AFFIX_TRIGGERS, type AffixTrigger, itemsWithTrigger } from "../../kernel/affixes";
+import type { GameStateSlice } from "../../kernel/game-state";
+import type { ItemChoice } from "../../kernel/item-state";
 import { type ActorStageRef, adjacentStageRefsForActor, moveExitsForActor } from "./observed-stage";
 
 /**

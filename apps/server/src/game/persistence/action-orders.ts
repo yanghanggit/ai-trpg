@@ -6,7 +6,7 @@ import type {
   ActionOrderSnapshot,
   ActionOrderStatus,
   ActionOrderTurnKind,
-} from "../kernel/types";
+} from "../kernel/action-order";
 import type { Executor } from "./rows";
 
 /**

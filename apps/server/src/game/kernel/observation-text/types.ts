@@ -1,11 +1,8 @@
 import type { MemoryKind } from "../../memory/kinds";
-import type {
-  CommunicationKind,
-  EquipmentSlot,
-  HitAction,
-  ItemEventKind,
-  MessageVisibility,
-} from "../types";
+import type { CommunicationKind, ItemEventKind } from "../actor-action";
+import type { HitAction } from "../affixes";
+import type { EquipmentSlot } from "../item-kinds";
+import type { MessageVisibility } from "../message-payload";
 
 /**
  * 观察与伤害文案的输入/输出形状：纯数据，不含任何渲染。

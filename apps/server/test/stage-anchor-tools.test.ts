@@ -10,7 +10,7 @@ import { buildAddAnchorTool, parseAddAnchor } from "../src/game/agents/stage-tur
 import { runStageTurn } from "../src/game/agents/stage-turn/turn";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
-import type { GameState } from "../src/game/kernel/types";
+import type { GameState } from "../src/game/kernel/game-state";
 import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import type { World } from "../src/game/world-definition/types";

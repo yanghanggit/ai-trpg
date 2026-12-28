@@ -6,13 +6,9 @@
  */
 
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
-import {
-  type ActorState,
-  EQUIPMENT_SLOT_LABELS,
-  EQUIPMENT_SLOTS,
-  ITEM_KIND_LABELS,
-  type ItemState,
-} from "../kernel/types";
+import type { ActorState } from "../kernel/actor-state";
+import { EQUIPMENT_SLOT_LABELS, EQUIPMENT_SLOTS, ITEM_KIND_LABELS } from "../kernel/item-kinds";
+import type { ItemState } from "../kernel/item-state";
 import { participatesInAppearance } from "./project";
 
 /** 材料的来源只对 material 有意义。 */

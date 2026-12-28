@@ -1,4 +1,4 @@
-import type { WitnessTemplate } from "../../kernel/types";
+import type { WitnessTemplate } from "../../kernel/witness";
 
 export type AffixOperation =
   | {

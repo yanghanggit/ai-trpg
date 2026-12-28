@@ -1,6 +1,6 @@
 import type { Database } from "../../db/pool";
 import { GameError } from "../errors";
-import type { ActionOrderState } from "../kernel/types";
+import type { ActionOrderState } from "../kernel/action-order";
 import {
   deleteActionOrderRow,
   findActionOrder,

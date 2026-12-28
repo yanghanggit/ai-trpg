@@ -2,8 +2,14 @@ import { itemDamageOf, mitigateDamage } from "@ai-trpg/engine/rules";
 import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
 import { GameError } from "../errors";
-import { staticAffixes, triggerAlwaysHits } from "../kernel/affixes";
-import type { AffixStatRef, AffixTrigger, DamageAmount } from "../kernel/types";
+import {
+  type AffixStatRef,
+  type AffixTrigger,
+  type DamageAmount,
+  staticAffixes,
+  triggerAlwaysHits,
+} from "../kernel/affixes";
+
 import type {
   ActorSnapshot,
   HpEffect,

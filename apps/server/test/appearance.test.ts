@@ -16,8 +16,8 @@ import type {
 } from "../src/game/agents/appearance/types";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
+import type { ActorState } from "../src/game/kernel/actor-state";
 import { type StatusEffectInput, toStatusEffect } from "../src/game/kernel/status-effects";
-import type { ActorState } from "../src/game/kernel/types";
 import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { setActorConcealed, setActorStatusEffects } from "../src/game/persistence/actors";

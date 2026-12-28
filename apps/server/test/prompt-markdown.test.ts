@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
-import { WORLD_FUNCTION_TYPES } from "../src/game/kernel/types";
+import { WORLD_FUNCTION_TYPES } from "../src/game/kernel/world-function";
 import {
   buildActorSystemPrompt,
   buildStageSystemPrompt,

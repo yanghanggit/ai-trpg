@@ -9,7 +9,7 @@ import { runMigrations } from "../src/db/migrate";
 import { readTurn, type TraceContext } from "../src/debug/trace";
 import { runAffixPhase } from "../src/game/agents/affixes/run";
 import { createGame } from "../src/game/create-game";
-import type { AffixFollowUp } from "../src/game/kernel/types";
+import type { AffixFollowUp } from "../src/game/kernel/affixes";
 import { DEVELOPER_USER } from "../src/identity";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { TEST_WORLD } from "./test-world";

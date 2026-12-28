@@ -1,6 +1,7 @@
 /** 世界职能宪法的读取入口：内容层定档，建局时随世界存库。 */
 
-import type { FunctionPromptVariant, WorldFunction, WorldState } from "../kernel/types";
+import type { FunctionPromptVariant, WorldFunction } from "../kernel/world-function";
+import type { WorldState } from "../kernel/world-state";
 import type { MemoryOwnerType } from "../memory/types";
 
 /**

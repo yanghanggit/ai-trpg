@@ -1,9 +1,9 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
+import type { WaitAction } from "../kernel/actor-action";
 import { mentionOf } from "../kernel/addressing/projection";
 import { renderAction } from "../kernel/observation-text/action";
 import { withAppearances } from "../kernel/observation-text/text";
-import type { WaitAction } from "../kernel/types";
 import { appendCustomStageObservation } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";

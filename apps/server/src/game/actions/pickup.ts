@@ -1,7 +1,8 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import type { ItemChoice, PickupAction } from "../kernel/types";
+import type { PickupAction } from "../kernel/actor-action";
+import type { ItemChoice } from "../kernel/item-state";
 import { resolveStageItemBySeq } from "../lookup";
 import { appendItemObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";

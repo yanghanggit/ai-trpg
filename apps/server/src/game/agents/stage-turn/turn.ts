@@ -5,7 +5,7 @@ import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
-import type { StageTurnResult, TurnStepReporter } from "../../kernel/types";
+import type { StageTurnResult, TurnStepReporter } from "../../kernel/game-state";
 import { ensureStageOpeningBriefing } from "../../memory/stage-opening";
 import { loadAgentMemory } from "../../memory/store";
 import { findStage } from "../../stage-state/locate";

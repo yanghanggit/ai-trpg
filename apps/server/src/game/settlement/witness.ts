@@ -2,10 +2,15 @@ import type { TraceContext } from "../../debug/trace";
 import { GameError } from "../errors";
 import { findTextLeaks } from "../kernel/addressing/guard";
 import { type AddressLookup, actionRef, mentionOf } from "../kernel/addressing/projection";
+import type { AffixTrigger } from "../kernel/affixes";
 import { withAppearances } from "../kernel/observation-text/text";
 import type { ObservationView } from "../kernel/observation-text/types";
-import type { AffixTrigger, WitnessTemplate } from "../kernel/types";
-import { hasWitnessRef, renderWitnessTemplate, witnessTemplateText } from "../kernel/witness";
+import {
+  hasWitnessRef,
+  renderWitnessTemplate,
+  type WitnessTemplate,
+  witnessTemplateText,
+} from "../kernel/witness";
 import { listStageActorViews } from "../lookup";
 import { MEMORY_KINDS } from "../memory/kinds";
 import { appendCustomObservation } from "../observations/broadcast";

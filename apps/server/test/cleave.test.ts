@@ -4,7 +4,7 @@ import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { formatForm } from "../src/game/agents/appearance/form";
 import { getGameState } from "../src/game/game-state";
 import { type SignatureSeq, signatureSeqOf } from "../src/game/kernel/addressing/refs";
-import type { ActorPlan } from "../src/game/kernel/types";
+import type { ActorPlan } from "../src/game/kernel/plan";
 import { getGameMemories } from "../src/game/memory/store";
 import { settleActorPlan } from "../src/game/settle-plan";
 import type { World } from "../src/game/world-definition/types";

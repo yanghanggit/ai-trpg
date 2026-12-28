@@ -6,8 +6,8 @@ import { collectWorldIdentityEntries } from "../entity-identity/content";
 import { normalizeEntityName } from "../entity-identity/normalize";
 import { findStageNameLeaks, findTextLeaks } from "../kernel/addressing/guard";
 import { createNameMatcher } from "../kernel/addressing/name-match";
+import { EQUIPMENT_SLOT_KINDS, EQUIPMENT_SLOTS } from "../kernel/item-kinds";
 import type { StatusEffectInput } from "../kernel/status-effects";
-import { EQUIPMENT_SLOT_KINDS, EQUIPMENT_SLOTS } from "../kernel/types";
 import type { Actor, World } from "./types";
 
 /**

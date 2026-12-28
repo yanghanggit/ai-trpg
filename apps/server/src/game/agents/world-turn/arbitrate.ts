@@ -2,7 +2,7 @@ import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { recordWorldTurn } from "../../action-order/turns";
 import { GameError } from "../../errors";
-import type { WorldPlan } from "../../kernel/types";
+import type { WorldPlan } from "../../kernel/plan";
 import { MEMORY_KINDS } from "../../memory/kinds";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
 import { appendStageDirective } from "../../memory/world-channel";

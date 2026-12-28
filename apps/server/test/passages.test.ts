@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { connectionsFromPassages } from "../src/game/kernel/passages";
-import type { StagePassageState } from "../src/game/kernel/types";
+import type { StagePassageState } from "../src/game/kernel/world-state";
 
 const passage = (overrides: Partial<StagePassageState> = {}): StagePassageState => ({
   id: "p1",

@@ -1,6 +1,7 @@
 import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
-import type { AffixTriggers, HitAction, WitnessTemplate } from "../kernel/types";
+import type { AffixTriggers, HitAction } from "../kernel/affixes";
+import type { WitnessTemplate } from "../kernel/witness";
 
 /**
  * 结算快照：一次动作里「瞬时脱离角色行」的只读值，生成后不回库、不写回。

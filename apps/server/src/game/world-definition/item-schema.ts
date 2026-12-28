@@ -8,19 +8,18 @@ import {
   MULTI_TARGET_ACTION_KINDS,
   SLOT_ACTION_KINDS,
 } from "../actions";
-import { triggerTargetsActor } from "../kernel/affixes";
-import { entityTextError } from "../kernel/entity-text";
+import type { ActionKind } from "../kernel/actor-action";
 import {
-  type ActionKind,
   AFFIX_CONDITIONS,
   AFFIX_TRIGGERS,
   type AffixStatRef,
   type AffixTriggers,
   type DamageAmount,
-  type ItemKind,
-  isStackableKind,
-  WITNESS_REFS,
-} from "../kernel/types";
+  triggerTargetsActor,
+} from "../kernel/affixes";
+import { entityTextError } from "../kernel/entity-text";
+import { type ItemKind, isStackableKind } from "../kernel/item-kinds";
+import { WITNESS_REFS } from "../kernel/witness";
 import { definitionKeySchema } from "./key-schema";
 
 /**

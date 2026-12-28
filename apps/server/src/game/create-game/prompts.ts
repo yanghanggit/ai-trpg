@@ -1,4 +1,4 @@
-import { WORLD_FUNCTION_TYPES } from "../kernel/types";
+import { WORLD_FUNCTION_TYPES } from "../kernel/world-function";
 import type { World } from "../world-definition/types";
 import type { PromptDump } from "./types";
 

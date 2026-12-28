@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { worldFunctionPrompt } from "../src/game/agents/world-function";
-import type { WorldState } from "../src/game/kernel/types";
+import type { WorldState } from "../src/game/kernel/world-state";
 import { TEST_WORLD } from "./test-world";
 
 /** 内容层写了 `compact.<主体>` 就用它，没写回落到 `compact`。 */

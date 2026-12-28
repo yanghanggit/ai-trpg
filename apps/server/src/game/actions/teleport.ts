@@ -1,11 +1,11 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
+import type { TeleportAction } from "../kernel/actor-action";
 import { mentionOf } from "../kernel/addressing/projection";
 import { UNNAMED_STAGE_LABEL } from "../kernel/addressing/refs";
 import { renderAction, renderEnvironmentChange } from "../kernel/observation-text/action";
 import { withAppearances } from "../kernel/observation-text/text";
-import type { TeleportAction } from "../kernel/types";
 import { appendCustomStageObservation } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { moveActorToStage } from "../persistence/actors";

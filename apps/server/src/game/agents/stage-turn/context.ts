@@ -1,11 +1,9 @@
+import type { StageActionKind } from "../../kernel/actor-action";
+import type { StageState } from "../../kernel/actor-state";
 import { type StageSeq, stageSeqOf } from "../../kernel/addressing/refs";
-import type {
-  GameStateSlice,
-  PassageState,
-  StageActionKind,
-  StagePassageState,
-  StageState,
-} from "../../kernel/types";
+import type { GameStateSlice } from "../../kernel/game-state";
+import type { PassageState } from "../../kernel/stage-anchor";
+import type { StagePassageState } from "../../kernel/world-state";
 import { isAlive } from "../../lookup";
 import type { AnchorPassage } from "../../stage-state/describe";
 import { adjacentStageNames, sealedStages } from "../../stage-state/neighbors";

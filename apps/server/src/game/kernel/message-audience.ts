@@ -1,4 +1,4 @@
-import type { MessageVisibility } from "./types";
+import type { MessageVisibility } from "./message-payload";
 
 /**
  * 只有当事人知道的 kind：耳语、跨舞台传音、偷窃与隐匿。

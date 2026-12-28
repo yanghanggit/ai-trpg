@@ -6,9 +6,9 @@ import { actorItems, actors } from "../../db/schema";
 import { resolveAppearance } from "../agents/appearance/form";
 import { GameError } from "../errors";
 import { itemSeqOf } from "../kernel/addressing/refs";
+import { EQUIPMENT_SLOTS, type EquipmentSlots } from "../kernel/item-kinds";
 import { toStatusEffect } from "../kernel/status-effects";
-import type { EquipmentSlots } from "../kernel/types";
-import { EQUIPMENT_SLOTS } from "../kernel/types";
+
 import { buildActorSystemPrompt } from "../memory/prompts";
 import { createActorMemory } from "../memory/store";
 import { recordAppearance } from "../persistence/appearances";

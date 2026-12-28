@@ -25,6 +25,7 @@ import {
   describeEquipmentBrief,
   describeItems,
 } from "../../item-state/describe";
+import type { ActorState } from "../../kernel/actor-state";
 import { addressLookupFor, refOf } from "../../kernel/addressing/projection";
 import {
   parseSignatureName,
@@ -32,8 +33,8 @@ import {
   type SignatureSeq,
   UNNAMED_STAGE_LABEL,
 } from "../../kernel/addressing/refs";
+import type { GameStateSlice } from "../../kernel/game-state";
 import { describeStatusEffect, STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
-import type { ActorState, GameStateSlice } from "../../kernel/types";
 import { isAlive } from "../../lookup";
 import type { RouteQuestion } from "../../route/types";
 import { describeStageAnchorsSection } from "../../stage-state/describe";

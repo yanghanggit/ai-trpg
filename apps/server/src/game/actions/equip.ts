@@ -1,13 +1,9 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import {
-  EQUIPMENT_SLOT_LABELS,
-  EQUIPMENT_SLOTS,
-  type EquipAction,
-  type EquipmentSlot,
-  type ItemChoice,
-} from "../kernel/types";
+import type { EquipAction } from "../kernel/actor-action";
+import { EQUIPMENT_SLOT_LABELS, EQUIPMENT_SLOTS, type EquipmentSlot } from "../kernel/item-kinds";
+import type { ItemChoice } from "../kernel/item-state";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedEquip } from "../settle-plan/types";
 import { parseItemSeqList } from "./item-seqs";

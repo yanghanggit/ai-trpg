@@ -1,4 +1,4 @@
-import type { ConnectionState, StagePassageState } from "./types";
+import type { ConnectionState, StagePassageState } from "./world-state";
 
 /** 把通道展开成有向边；`none` 的方向不生成边。 */
 export function connectionsFromPassages(passages: readonly StagePassageState[]): ConnectionState[] {

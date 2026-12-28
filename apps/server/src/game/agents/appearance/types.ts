@@ -5,7 +5,7 @@ import type {
   AppearanceVisibleEffect,
   AppearanceVisibleState,
   AppearanceWornItem,
-} from "../../kernel/types";
+} from "../../kernel/item-kinds";
 
 /** 锁定公式的输入：可序列化，渲染器只依赖它；`appearances.input` 是它的审计投影。 */
 export type AppearanceRenderInput = {

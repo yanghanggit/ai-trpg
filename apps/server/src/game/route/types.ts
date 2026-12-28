@@ -1,9 +1,10 @@
-import type { ConnectionState, RouteFailure, RouteQuery } from "../kernel/types";
+import type { RouteFailure, RouteQuery } from "../kernel/plan";
+import type { ConnectionState } from "../kernel/world-state";
 
 /**
  * 路线回忆的输入与中间形状。
  *
- * `RouteQuery` / `RouteFailure` 是要写进计划的持久形状，住在 `types.ts`；这里只放
+ * `RouteQuery` / `RouteFailure` 是要写进计划的持久形状，住在 `kernel/plan.ts`；这里只放
  * 一次回忆内用得到的视图：窄世界、问题、解析结果。
  */
 

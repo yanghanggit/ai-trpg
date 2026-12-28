@@ -4,7 +4,7 @@ import type { Database } from "../../db/pool";
 import { gameMessages, games } from "../../db/schema";
 import { GameError } from "../errors";
 import type { MessagePayload, MessagePayloadByKind } from "../kernel/message-payload";
-import type { MessageState } from "../kernel/types";
+import type { MessageState } from "../kernel/world-state";
 import type { Executor } from "./rows";
 
 /**

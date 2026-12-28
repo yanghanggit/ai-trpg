@@ -4,8 +4,8 @@ import type {
   AffixStaticSummary,
   AffixTargetOutcome,
   AffixTrigger,
-  WorldState,
-} from "../../kernel/types";
+} from "../../kernel/affixes";
+import type { WorldState } from "../../kernel/world-state";
 import { worldFunctionPrompt } from "../world-function";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 

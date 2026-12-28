@@ -1,9 +1,9 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
+import type { LootAction } from "../kernel/actor-action";
 import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
 import type { SignatureSeq } from "../kernel/addressing/refs";
-import type { LootAction } from "../kernel/types";
 import { assertNotSelf, isAlive, listDropBagItems } from "../lookup";
 import { appendItemObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";

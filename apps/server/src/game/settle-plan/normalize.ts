@@ -1,5 +1,6 @@
 import { actionClassOf } from "../actions";
-import type { ActorAction, ActorPlan } from "../kernel/types";
+import type { ActorAction } from "../kernel/actor-action";
+import type { ActorPlan } from "../kernel/plan";
 
 export function isMovementAction(
   action: Pick<ActorAction, "kind">,

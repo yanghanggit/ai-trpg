@@ -3,15 +3,15 @@ import { GameError } from "../errors";
 import { participatesInAppearance } from "../item-state/project";
 import { equippedSlotOf, equipSlot, slotForItemKind, unequipSlot } from "../item-state/slots";
 import type { ItemSeq } from "../kernel/addressing/refs";
-import type { WearMessagePayload } from "../kernel/message-payload";
-import { renderWear, wearPhrase } from "../kernel/observation-text/wear";
 import {
   EQUIPMENT_SLOT_LABELS,
   EQUIPMENT_SLOTS,
   type EquipmentSlot,
   type EquipmentSlots,
   type ItemKind,
-} from "../kernel/types";
+} from "../kernel/item-kinds";
+import type { WearMessagePayload } from "../kernel/message-payload";
+import { renderWear, wearPhrase } from "../kernel/observation-text/wear";
 import { listActorItems } from "../lookup";
 import { appendCustomStageObservation } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";

@@ -22,8 +22,8 @@ import {
   buildRecallSelfTool,
   buildRecognizeIdentityTool,
 } from "../src/game/agents/actor-turn/tools";
+import type { ActionKind } from "../src/game/kernel/actor-action";
 import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
-import type { ActionKind } from "../src/game/kernel/types";
 
 /**
  * 任务提示词的骨架与提示：环境段要 state，这里只测不依赖 state 的部分。

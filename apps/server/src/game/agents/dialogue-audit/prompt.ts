@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ToolDefinition } from "../../../llm/types";
-import type { WorldState } from "../../kernel/types";
+import type { WorldState } from "../../kernel/world-state";
 import type { DialogueCategory } from "../../persistence/dialogue-blocks";
 import { worldFunctionPrompt } from "../world-function";
 import type { DialogueAuditRequest } from "./types";

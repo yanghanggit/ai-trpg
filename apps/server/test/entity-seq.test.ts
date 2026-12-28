@@ -5,7 +5,7 @@ import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
-import type { GameState } from "../src/game/kernel/types";
+import type { GameState } from "../src/game/kernel/game-state";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { DEVELOPER_USER } from "../src/identity";
 import { anchorItemSeq } from "./item-seq";

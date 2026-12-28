@@ -1,15 +1,15 @@
 import { STAT_KEYS, STAT_LABELS } from "@ai-trpg/engine/stats";
+import type { StageState } from "../kernel/actor-state";
+import type { GameStateSlice } from "../kernel/game-state";
 import {
   EQUIPMENT_SLOT_KINDS,
   EQUIPMENT_SLOT_LABELS,
   EQUIPMENT_SLOTS,
   type EquipmentSlot,
   type EquipmentSlots,
-  type GameStateSlice,
   ITEM_KIND_LABELS,
-  type ItemState,
-  type StageState,
-} from "../kernel/types";
+} from "../kernel/item-kinds";
+import type { ItemState } from "../kernel/item-state";
 import type {
   ViewerAnchor,
   ViewerAnchorPassage,

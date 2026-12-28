@@ -2,7 +2,7 @@ import type {
   FunctionPrompts,
   FunctionPromptVariant,
   WorldFunction,
-} from "../../../src/game/kernel/types";
+} from "../../../src/game/kernel/world-function";
 import { AFFIXES_SPEC } from "./affixes";
 import { COMPACT_SPEC } from "./compact";
 import { DIALOGUE_AUDIT_SPEC } from "./dialogue-audit";

@@ -1,5 +1,5 @@
+import type { CommunicationKind } from "../kernel/actor-action";
 import { createNameMatcher } from "../kernel/addressing/name-match";
-import type { CommunicationKind } from "../kernel/types";
 import { MEMORY_KINDS } from "../memory/kinds";
 import type { AgentMemoryMessageState, AgentMemoryState } from "../memory/types";
 import { DEFAULT_SKIP_KINDS } from "./config";

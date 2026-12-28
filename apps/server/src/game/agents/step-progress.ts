@@ -5,7 +5,7 @@
  * 免得每个推理 loop 调用点各写一遍同样的 lambda。
  */
 
-import type { TurnStepReporter } from "../kernel/types";
+import type { TurnStepReporter } from "../kernel/game-state";
 
 export function roundProgress(onStep: TurnStepReporter | undefined): {
   onRound?: (round: number, maxRounds: number) => void;

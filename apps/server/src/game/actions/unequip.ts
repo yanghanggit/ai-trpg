@@ -1,7 +1,8 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
-import type { ItemChoice, UnequipAction } from "../kernel/types";
+import type { UnequipAction } from "../kernel/actor-action";
+import type { ItemChoice } from "../kernel/item-state";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedUnequip } from "../settle-plan/types";
 import { parseSlot } from "./equip";

@@ -1,9 +1,9 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
+import type { RevealAction } from "../kernel/actor-action";
 import { mentionOf } from "../kernel/addressing/projection";
 import { renderAction } from "../kernel/observation-text/action";
 import { withAppearances } from "../kernel/observation-text/text";
-import type { RevealAction } from "../kernel/types";
 import { appendCustomStageObservation } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { setActorConcealed } from "../persistence/actors";

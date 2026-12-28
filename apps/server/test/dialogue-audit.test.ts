@@ -18,7 +18,7 @@ import type { DialogueJudge } from "../src/game/agents/dialogue-audit/types";
 import { createGame } from "../src/game/create-game";
 import { DialogueBlockedError } from "../src/game/errors";
 import { getGameState } from "../src/game/game-state";
-import type { WorldState } from "../src/game/kernel/types";
+import type { WorldState } from "../src/game/kernel/world-state";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { submitPlayerTurn } from "../src/game/player/turn";
 import { DEVELOPER_USER } from "../src/identity";

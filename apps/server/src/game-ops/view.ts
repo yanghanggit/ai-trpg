@@ -11,7 +11,7 @@ import { type ViewerAction, viewerActionsFor } from "../game/client-view/actions
 import { getActorLog, getActorView } from "../game/client-view/actor";
 import type { ActorLogView, ActorView } from "../game/client-view/types";
 import { getGameStateSlice } from "../game/game-state";
-import type { GameStateSlice } from "../game/kernel/types";
+import type { GameStateSlice } from "../game/kernel/game-state";
 
 /**
  * 一局对某个观看者的投影；不传 `actor` 时用默认可控角色。

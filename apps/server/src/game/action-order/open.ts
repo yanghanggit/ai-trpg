@@ -8,8 +8,8 @@ import type {
   ActionOrderSnapshot,
   ActionOrderState,
   ActionOrderStrategy,
-  GameStateSlice,
-} from "../kernel/types";
+} from "../kernel/action-order";
+import type { GameStateSlice } from "../kernel/game-state";
 import { findActiveActionOrder, insertActionOrder } from "../persistence/action-orders";
 import { orderActors } from "../values/ordering";
 import { readActionOrder } from "./read";

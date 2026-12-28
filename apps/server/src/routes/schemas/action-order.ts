@@ -1,14 +1,14 @@
 /**
  * 行动顺位的线上契约：`ActionOrderState` 的逐个字段。
  *
- * 形状的源在引擎（`kernel/types`），这里只负责序列化与文档；`satisfies` 让引擎加字段
+ * 形状的源在引擎（`kernel/action-order`），这里只负责序列化与文档；`satisfies` 让引擎加字段
  * 或改可空性时这里编译不过，而不是等客户端拿到一个它不认识的 JSON。
  *
  * 顺位只下发一份：计划（快照 + 次序）+ 从账上折出来的读数。没有「第几轮」。
  */
 
 import { z } from "zod";
-import type { ActionOrderSlotState, ActionOrderState } from "../../game/kernel/types";
+import type { ActionOrderSlotState, ActionOrderState } from "../../game/kernel/action-order";
 
 /** 谁执行：引擎跑循环，还是客户端直接提交一个已决定好的动作。 */
 const controlSchema = z.enum(["agent", "player"]);

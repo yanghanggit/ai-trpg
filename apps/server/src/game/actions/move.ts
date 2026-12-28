@@ -1,11 +1,11 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
+import type { MoveAction } from "../kernel/actor-action";
 import { mentionOf } from "../kernel/addressing/projection";
 import { parseStageSeq, type StageSeq } from "../kernel/addressing/refs";
 import { renderAction, renderEnvironmentChange } from "../kernel/observation-text/action";
 import { withAppearances } from "../kernel/observation-text/text";
-import type { MoveAction } from "../kernel/types";
 import { resolveStageByControlRef, resolveStageBySeq } from "../lookup";
 import { appendCustomStageObservation } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";

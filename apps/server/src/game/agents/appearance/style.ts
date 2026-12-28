@@ -1,4 +1,4 @@
-import type { WorldState } from "../../kernel/types";
+import type { WorldState } from "../../kernel/world-state";
 
 /**
  * 外观渲染的静态样式包：只由内容层决定，随局冻结。

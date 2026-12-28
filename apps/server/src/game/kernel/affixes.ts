@@ -1,10 +1,89 @@
-import {
-  AFFIX_TRIGGERS,
-  type Affix,
-  type AffixMode,
-  type AffixTrigger,
-  type AffixTriggers,
-} from "./types";
+import type { WitnessTemplate } from "./witness";
+
+/**
+ * 词缀：短名字 + 一段规则文本，按触发舞台挂在道具上。
+ *
+ * `mode` 省略等于 `static`：由引擎按 `ops` 纯计算，必然出结果；
+ * `agent` 交给推理端判定，允许携带条件、能做工具允许的任何追加。
+ */
+export type AffixMode = "static" | "agent";
+
+/**
+ * 词缀可引用的数值：`attack` 是结算期的攻击力（源属性现算 + 装备终值），
+ * `item.damage` 是道具终值原值。角色没有 `damage`——它是顺时输出，不能当输入引用。
+ */
+export type AffixStatRef = "attack" | "item.damage";
+
+/** 一次静态伤害贡献：常量或属性引用（可乘系数）。多条词缀的求和由结算统一做。 */
+export type DamageAmount = number | { ref: AffixStatRef; factor?: number };
+
+/**
+ * 静态词缀可读取的引擎事实。
+ *
+ * 它不是内容层的自由条件：只有引擎已经能判定的状态才能进来，目前只有伏击。
+ */
+export const AFFIX_CONDITIONS = ["ambush"] as const;
+
+export type AffixCondition = (typeof AFFIX_CONDITIONS)[number];
+
+/** 静态词缀的指令；`witness` 用分段模板渲染后写舞台记忆与观察。 */
+export type AffixOp =
+  | { kind: "damage"; amount: DamageAmount; when?: AffixCondition }
+  | { kind: "witness"; template: WitnessTemplate; visibility?: "stage" | "target" };
+
+export type Affix = {
+  key: string;
+  name: string;
+  /** static：渲染模板；agent：规则原文。 */
+  content: string;
+  /** 省略等于 `static`。 */
+  mode?: AffixMode;
+  /** 只有 static 允许；agent 词缀的效果由工具决定。 */
+  ops?: readonly AffixOp[];
+};
+
+/**
+ * 道具能触发的动作。新增一个触发只在这里加一项：类型、内容校验、归一化与道具派发
+ * 都从这份清单派生，不再逐处适配。
+ */
+export const AFFIX_TRIGGERS = ["strike", "cleave", "use", "fit"] as const;
+
+export type AffixTrigger = (typeof AFFIX_TRIGGERS)[number];
+
+/** 会造成一次命中的动作；只影响文案，不影响结算。 */
+export type HitAction = AffixTrigger | "brawl";
+
+/** 道具按触发舞台声明的词缀；空列表等于该触发不可用。 */
+export type AffixTriggers = Partial<Record<AffixTrigger, readonly Affix[]>>;
+
+/** 静态阶段交给词缀判定的结果：只有渲染后的文本与每个目标两个数。 */
+export type AffixStaticSummary = {
+  /** 静态词缀逐条渲染后的文本。 */
+  lines: readonly string[];
+  hasDamage: boolean;
+  /** 静态伤害合计（减防前）。 */
+  intendedDamage: number;
+};
+
+export type AffixTargetOutcome = {
+  actorId: string;
+  dealtDamage: number;
+  targetDied: boolean;
+};
+
+/** 落账之后该补一次词缀判定：哪个动作、什么触发、静态阶段已经造成了什么。 */
+export type AffixFollowUp = {
+  actorId: string;
+  itemId: string;
+  trigger: AffixTrigger;
+  /** 这次动作作用到的角色；单体动作一项，多目标一份名单。 */
+  targetActorIds?: readonly string[];
+  defaultFeedback: string;
+  /** 没有静态词缀时省略。 */
+  staticSummary?: AffixStaticSummary;
+  /** 每个目标的静态实际结果；没有命中时省略。 */
+  targetOutcomes?: readonly AffixTargetOutcome[];
+};
 
 /** 一次触发指向什么：`actor` 才吃命中，`anchor` 只落在可交互锚点上。 */
 export type AffixTargetKind = "actor" | "stage" | "anchor";

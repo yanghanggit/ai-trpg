@@ -10,7 +10,7 @@
 import type { Command } from "commander";
 import { z } from "zod";
 import { DEEPSEEK_SERVICE } from "../../../deepseek/client";
-import { EQUIPMENT_SLOTS } from "../../../game/kernel/types";
+import { EQUIPMENT_SLOTS } from "../../../game/kernel/item-kinds";
 import type { PlayerActionRequest } from "../../../game/player/request";
 import { submitIdentityCognition, submitRouteCognition } from "../../../game-ops/cognition";
 import {

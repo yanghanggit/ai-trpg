@@ -1,5 +1,13 @@
 import { GameError } from "../errors";
-import { WITNESS_REFS, type WitnessRef, type WitnessSegment, type WitnessTemplate } from "./types";
+
+/** 见证模板可引用的引擎事实；文本段不解析花括号。 */
+export const WITNESS_REFS = ["source", "target", "anchor", "item"] as const;
+
+export type WitnessRef = (typeof WITNESS_REFS)[number];
+
+export type WitnessSegment = { text: string } | { ref: WitnessRef };
+
+export type WitnessTemplate = readonly WitnessSegment[];
 
 const WITNESS_REF_SET = new Set<string>(WITNESS_REFS);
 

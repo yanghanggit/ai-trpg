@@ -4,12 +4,9 @@ import { buildCompactionInput } from "../src/game/agents/compact/prompt";
 import { buildConditionInput } from "../src/game/agents/corpse/condition";
 import { buildDropInput } from "../src/game/agents/drop/input";
 import { buildStoryInput } from "../src/game/agents/story/prompt";
-import {
-  type ActorState,
-  type GameState,
-  type StageState,
-  WORLD_FUNCTION_TYPES,
-} from "../src/game/kernel/types";
+import type { ActorState, StageState } from "../src/game/kernel/actor-state";
+import type { GameState } from "../src/game/kernel/game-state";
+import { WORLD_FUNCTION_TYPES } from "../src/game/kernel/world-function";
 import {
   buildActorSystemPrompt,
   buildStageSystemPrompt,

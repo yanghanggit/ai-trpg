@@ -2,7 +2,7 @@ import type { Database } from "../../../db/pool";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import { ACTION_SUMMARIES } from "../../actions";
 import { GameError } from "../../errors";
-import type { ActorState, StageState } from "../../kernel/types";
+import type { ActorState, StageState } from "../../kernel/actor-state";
 import { isAlive } from "../../lookup";
 import { loadMemoryTarget } from "../bypass/target";
 import type { MemoryRenderOptions } from "../bypass/types";

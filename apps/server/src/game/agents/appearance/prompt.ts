@@ -3,16 +3,16 @@ import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
 import { participatesInAppearance } from "../../item-state/project";
 import { equippedItems } from "../../item-state/slots";
+import type { ActorState } from "../../kernel/actor-state";
 import { assertWorldFaceText } from "../../kernel/addressing/guard";
-import { effectParticipatesInAppearance } from "../../kernel/status-effects";
 import {
-  type ActorState,
   type AppearanceVisibleEffect,
   type AppearanceVisibleState,
   type AppearanceWornItem,
   EQUIPMENT_SLOT_LABELS,
   ITEM_KIND_LABELS,
-} from "../../kernel/types";
+} from "../../kernel/item-kinds";
+import { effectParticipatesInAppearance } from "../../kernel/status-effects";
 import { APPEARANCE_TOOL_NAMES } from "./tool-names";
 
 /**

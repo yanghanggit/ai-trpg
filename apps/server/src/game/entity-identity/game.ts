@@ -1,7 +1,7 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { actorItems, actors, dropBagItems, stageItems, stages, worlds } from "../../db/schema";
 import { GameError } from "../errors";
-import type { AffixTriggers } from "../kernel/types";
+import type { AffixTriggers } from "../kernel/affixes";
 import type { Executor } from "../persistence/rows";
 import { normalizeEntityName } from "./normalize";
 import type { IdentityEntry } from "./types";

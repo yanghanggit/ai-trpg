@@ -10,10 +10,10 @@ import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import type {
   DeclaredActionKind,
-  GameState,
   StageAction,
   StageActionKind,
-} from "../src/game/kernel/types";
+} from "../src/game/kernel/actor-action";
+import type { GameState } from "../src/game/kernel/game-state";
 import { getGameMemories } from "../src/game/memory/store";
 import { damageActor } from "../src/game/persistence/actors";
 import { runStatusEffectPhase } from "../src/game/status-effects/tick";

@@ -3,7 +3,7 @@ import type { Database } from "../../db/pool";
 import { vectorDocuments } from "../../db/schema";
 import type { ChatMessage } from "../../llm/types";
 import { SPEECH_EXAMPLE_DOC_TYPE } from "../../rag/types";
-import type { CommunicationKind } from "../kernel/types";
+import type { CommunicationKind } from "../kernel/actor-action";
 import { MEMORY_KINDS } from "./kinds";
 
 /** hash 是跨回合去重键。 */

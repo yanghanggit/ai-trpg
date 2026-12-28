@@ -6,7 +6,7 @@
 
 import type { Command, Option } from "commander";
 import { z } from "zod";
-import { EQUIPMENT_SLOTS } from "../../../game/kernel/types";
+import { EQUIPMENT_SLOTS } from "../../../game/kernel/item-kinds";
 import type { PlayerActionRequest } from "../../../game/player/request";
 import {
   actorOption,

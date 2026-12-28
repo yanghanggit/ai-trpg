@@ -1,6 +1,7 @@
 import type { ActorWithStage } from "../actor-state/locate";
 import { visitedStageIds } from "../actor-state/visit";
-import type { ConnectionState, GameStateSlice } from "../kernel/types";
+import type { GameStateSlice } from "../kernel/game-state";
+import type { ConnectionState } from "../kernel/world-state";
 import { resolveStageName } from "../stage-state/locate";
 import type { RouteNode, RouteQuestion, RouteResolution, RouteWorld } from "./types";
 

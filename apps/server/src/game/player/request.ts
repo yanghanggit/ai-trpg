@@ -7,7 +7,8 @@
 
 import { z } from "zod";
 import { turnActionViolation } from "../actions";
-import { type ActionKind, EQUIPMENT_SLOTS } from "../kernel/types";
+import type { ActionKind } from "../kernel/actor-action";
+import { EQUIPMENT_SLOTS } from "../kernel/item-kinds";
 
 const text = (label: string) => z.string().trim().min(1, `需要 ${label}`);
 

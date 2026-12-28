@@ -1,4 +1,7 @@
-import type { EquipmentSlot, GameStatus, PassageState, SignatureNameSource } from "../kernel/types";
+import type { GameStatus } from "../kernel/game-state";
+import type { EquipmentSlot } from "../kernel/item-kinds";
+import type { SignatureNameSource } from "../kernel/signature-name";
+import type { PassageState } from "../kernel/stage-anchor";
 
 /**
  * 客户端用的「世界面」投影形状。

@@ -17,19 +17,17 @@ import {
 } from "../db/schema";
 import { GameError } from "./errors";
 import { toItemState } from "./item-state/project";
+import type { ActorState, StageState } from "./kernel/actor-state";
+import type { GameState, GameStateSlice } from "./kernel/game-state";
+import type { ItemState } from "./kernel/item-state";
 import { connectionsFromPassages } from "./kernel/passages";
+import type { SignatureNameState } from "./kernel/signature-name";
 import type {
-  ActorState,
   ConnectionState,
-  GameState,
-  GameStateSlice,
-  ItemState,
   PlayerState,
-  SignatureNameState,
   StagePassageState,
-  StageState,
   StageVisitState,
-} from "./kernel/types";
+} from "./kernel/world-state";
 import { listCurrentConditions } from "./persistence/conditions";
 import { latestMessageSequence, listGameMessages } from "./persistence/game-messages";
 import { findGame } from "./persistence/games";

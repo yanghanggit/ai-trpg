@@ -14,7 +14,7 @@ import { foldTurns, lanesOf, nextSlotsOf, worldPendingOf } from "../src/game/act
 import { recordActorTurn } from "../src/game/action-order/turns";
 import { allActors } from "../src/game/actor-state/locate";
 import { getGameState, getGameStateSlice } from "../src/game/game-state";
-import type { ActionOrderState } from "../src/game/kernel/types";
+import type { ActionOrderState } from "../src/game/kernel/action-order";
 import { listGameMessages } from "../src/game/persistence/game-messages";
 import { getGameMeta } from "../src/game/persistence/games";
 import {

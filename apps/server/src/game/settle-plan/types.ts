@@ -1,13 +1,10 @@
 import type { TraceContext } from "../../debug/trace";
 import type { WearOutcome } from "../actions/wear";
 import type {
-  ActorPlan,
-  AffixFollowUp,
   AnnounceAction,
   BrawlAction,
   CallAction,
   CleaveAction,
-  DeathTrigger,
   EquipAction,
   FitAction,
   GiveAction,
@@ -17,18 +14,19 @@ import type {
   MoveAction,
   PickupAction,
   RevealAction,
-  RouteFailure,
-  RouteQuery,
   SayAction,
   StealAction,
   StrikeAction,
   TeleportAction,
-  TurnStepReporter,
   UnequipAction,
   UseAction,
   WaitAction,
   WhisperAction,
-} from "../kernel/types";
+} from "../kernel/actor-action";
+import type { AffixFollowUp } from "../kernel/affixes";
+import type { DeathTrigger } from "../kernel/death";
+import type { TurnStepReporter } from "../kernel/game-state";
+import type { ActorPlan, RouteFailure, RouteQuery } from "../kernel/plan";
 import type { KnowledgeRecall } from "../memory/knowledge-recall";
 import type {
   ActorRow,

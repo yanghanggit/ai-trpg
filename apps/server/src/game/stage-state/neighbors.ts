@@ -1,4 +1,6 @@
-import type { GameStateSlice, PassageState, StageState } from "../kernel/types";
+import type { StageState } from "../kernel/actor-state";
+import type { GameStateSlice } from "../kernel/game-state";
+import type { PassageState } from "../kernel/stage-anchor";
 import { buildEdgeIndex, openNeighborIds, sealedNeighborIds } from "./graph";
 
 /**

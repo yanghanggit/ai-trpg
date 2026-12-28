@@ -2,17 +2,16 @@ import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import type { ActorTurnContext } from "../agents/actor-turn/context";
 import { GameError } from "../errors";
+import type { ActionKind, ActorAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import { type SignatureSeq, stageSeqOf } from "../kernel/addressing/refs";
-import { agentAffixes } from "../kernel/affixes";
-import type {
-  ActionKind,
-  ActorAction,
-  AffixFollowUp,
-  AffixStaticSummary,
-  AffixTrigger,
-  AffixTriggers,
-} from "../kernel/types";
+import {
+  type AffixFollowUp,
+  type AffixStaticSummary,
+  type AffixTrigger,
+  type AffixTriggers,
+  agentAffixes,
+} from "../kernel/affixes";
 import type {
   ActorRow,
   ActorWithStageRow,

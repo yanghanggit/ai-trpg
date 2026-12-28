@@ -1,8 +1,8 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
+import type { BrawlAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import type { SignatureSeq } from "../kernel/addressing/refs";
-import type { BrawlAction } from "../kernel/types";
 import { assertNotSelf } from "../lookup";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedBrawl } from "../settle-plan/types";

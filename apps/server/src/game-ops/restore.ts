@@ -35,20 +35,20 @@ import { type JsonValue, listSnapshots, loadSnapshot, type Snapshot } from "../d
 import { resolveSlug } from "../game/create-game/slug";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
-import type { MessagePayload } from "../game/kernel/message-payload";
-import type { StatusEffect } from "../game/kernel/status-effects";
+import type { ActionOrderSnapshot } from "../game/kernel/action-order";
 import type {
-  ActionOrderSnapshot,
-  AffixTriggers,
   CarriedActionKind,
   DeclaredActionKind,
-  EquipmentSlots,
-  FunctionPrompts,
-  GameStatus,
   StageActionKind,
-  StageOpeningBriefingEntry,
-  WorldActionKind,
-} from "../game/kernel/types";
+} from "../game/kernel/actor-action";
+import type { StageOpeningBriefingEntry } from "../game/kernel/actor-state";
+import type { AffixTriggers } from "../game/kernel/affixes";
+import type { GameStatus } from "../game/kernel/game-state";
+import type { EquipmentSlots } from "../game/kernel/item-kinds";
+import type { MessagePayload } from "../game/kernel/message-payload";
+import type { WorldActionKind } from "../game/kernel/plan";
+import type { StatusEffect } from "../game/kernel/status-effects";
+import type { FunctionPrompts } from "../game/kernel/world-function";
 import type { AgentMemoryState } from "../game/memory/types";
 import { bindActorControl } from "../game/persistence/actor-controls";
 import { recordAppearance } from "../game/persistence/appearances";

@@ -1,13 +1,8 @@
 import { isDialogueKind, turnActionViolation } from "../../actions";
 import { TURN_LIMITS } from "../../actions/turn-limits";
 import { GameError } from "../../errors";
-import type {
-  ActorAction,
-  ActorPlan,
-  IdentityBinding,
-  RouteFailure,
-  RouteQuery,
-} from "../../kernel/types";
+import type { ActorAction } from "../../kernel/actor-action";
+import type { ActorPlan, IdentityBinding, RouteFailure, RouteQuery } from "../../kernel/plan";
 
 /** 一次动作在计划摘要里的短写；对话带目标，其余只写 kind。 */
 function actionLabel(action: ActorAction): string {

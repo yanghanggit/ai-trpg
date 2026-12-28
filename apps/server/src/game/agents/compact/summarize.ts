@@ -1,7 +1,7 @@
 import type { ChatCompletionService } from "../../../llm/protocol";
 import { ChatCompletionRequest, type ChatMessage } from "../../../llm/types";
 import { GameError } from "../../errors";
-import type { WorldState } from "../../kernel/types";
+import type { WorldState } from "../../kernel/world-state";
 import { isKnowledgeRecallKind } from "../../memory/knowledge-recall";
 import type { MemoryOwnerRef } from "../../memory/owner";
 import { isSpeechExampleKind } from "../../memory/speech-examples";

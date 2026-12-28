@@ -8,9 +8,9 @@ import type {
   EventActionKind,
   HeldActionKind,
   InnateActionKind,
-  ItemKind,
   SlotActionKind,
-} from "../kernel/types";
+} from "../kernel/actor-action";
+import type { ItemKind } from "../kernel/item-kinds";
 import { TURN_LIMITS } from "./turn-limits";
 
 /** 槽位携带：穿戴中的道具借给穿戴者，卸下即收回。 */

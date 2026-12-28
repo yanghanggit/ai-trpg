@@ -6,7 +6,7 @@ import { runMigrations } from "../src/db/migrate";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
-import type { ActorPlan } from "../src/game/kernel/types";
+import type { ActorPlan } from "../src/game/kernel/plan";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { getGameMemories } from "../src/game/memory/store";
 import { settleActorPlan } from "../src/game/settle-plan";

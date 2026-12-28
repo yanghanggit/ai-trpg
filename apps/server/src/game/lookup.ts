@@ -10,11 +10,12 @@ import {
 } from "../db/schema";
 import { carriedActionsForKind, isSlotActionKind } from "./actions";
 import { GameError } from "./errors";
+import type { HeldActionKind, SlotActionKind } from "./kernel/actor-action";
 import { type AddressLookup, makeAddressLookup, withSelf } from "./kernel/addressing/projection";
 import { type SignatureSeq, type StageSeq, signatureSeqOf } from "./kernel/addressing/refs";
 import { hasAffixes } from "./kernel/affixes";
-import type { HeldActionKind, SlotActionKind } from "./kernel/types";
-import { EQUIPMENT_SLOTS } from "./kernel/types";
+import { EQUIPMENT_SLOTS } from "./kernel/item-kinds";
+
 import { isPassageOpen } from "./persistence/edges";
 import {
   loadActorItemById,

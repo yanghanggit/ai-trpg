@@ -5,7 +5,7 @@ import { actorItems, actors, dropBagItems, stageItems, stages, worlds } from "..
 import { normalizeEntityName } from "../entity-identity/normalize";
 import { recordItemIdentity } from "../entity-identity/registry";
 import { GameError } from "../errors";
-import { type ItemKind, isEquipmentKind, isStackableKind } from "../kernel/types";
+import { type ItemKind, isEquipmentKind, isStackableKind } from "../kernel/item-kinds";
 import { allocateEntitySeq } from "./entity-seq";
 import { type ItemKeyRef, sameItem } from "./item-identity";
 import { itemColumnValues } from "./item-values";

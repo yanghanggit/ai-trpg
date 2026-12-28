@@ -1,9 +1,10 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
+import type { FitAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import { hasAffixes } from "../kernel/affixes";
-import type { FitAction, ItemChoice } from "../kernel/types";
+import type { ItemChoice } from "../kernel/item-state";
 import { resolveActorItemBySeq } from "../lookup";
 import { appendItemObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";

@@ -1,7 +1,7 @@
 import type { ActorWithStage } from "../src/game/actor-state/locate";
 import { actorTurnContext } from "../src/game/agents/actor-turn/context";
 import { renderActorTurnInput } from "../src/game/agents/actor-turn/prompt";
-import type { GameStateSlice } from "../src/game/kernel/types";
+import type { GameStateSlice } from "../src/game/kernel/game-state";
 
 /**
  * 用例专用的组合入口：一步从 state 渲染出 actor 本轮的输入。

@@ -4,7 +4,7 @@ import type {
   ActionOrderState,
   ActionOrderStatus,
   ActionOrderTurnKind,
-} from "../kernel/types";
+} from "../kernel/action-order";
 
 /**
  * 快照与事实：顺位不存进度，只存开顺位那一刻的快照；走得怎么样全部从账上折。

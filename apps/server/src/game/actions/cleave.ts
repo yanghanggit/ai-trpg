@@ -1,10 +1,10 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
+import type { CleaveAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import { parseSignatureSeq, type SignatureSeq } from "../kernel/addressing/refs";
 import { hasAffixes } from "../kernel/affixes";
-import type { CleaveAction } from "../kernel/types";
 import { assertNotSelf, resolveEquippedItems } from "../lookup";
 import type { ActorRow, ActorWithStageRow, Executor } from "../persistence/rows";
 import type { ResolvedCleave } from "../settle-plan/types";

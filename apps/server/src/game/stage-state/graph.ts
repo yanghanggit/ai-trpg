@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { GameError } from "../errors";
-import type { ConnectionState, PassageState } from "../kernel/types";
+import type { PassageState } from "../kernel/stage-anchor";
+import type { ConnectionState } from "../kernel/world-state";
 
 /**
  * 舞台之间的图：边的形状、按起点索引、以及在这张图上走路。

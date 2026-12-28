@@ -1,6 +1,6 @@
 import { MEMORY_KINDS } from "../../memory/kinds";
 import { type AddressLookup, mentionOf } from "../addressing/projection";
-import type { HitAction } from "../types";
+import type { HitAction } from "../affixes";
 import { withAppearances } from "./text";
 import type { DamageObservation, ObservationView, StageRef } from "./types";
 

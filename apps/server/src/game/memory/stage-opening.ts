@@ -1,4 +1,4 @@
-import type { StageOpeningBriefingEntry } from "../kernel/types";
+import type { StageOpeningBriefingEntry } from "../kernel/actor-state";
 import { listStageItems } from "../persistence/items";
 import { MEMORY_KINDS } from "./kinds";
 import { buildStageOpeningBriefing, buildStageOpeningSnapshot } from "./prompts";

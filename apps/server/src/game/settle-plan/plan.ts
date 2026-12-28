@@ -9,9 +9,12 @@ import { type ActionResult, type ApplyContext, actionSpec } from "../actions/reg
 import { announceReveal } from "../actions/reveal";
 import { TURN_LIMITS } from "../actions/turn-limits";
 import { GameError } from "../errors";
+import type { CommunicationKind } from "../kernel/actor-action";
 import { sanitizeActorFacingText } from "../kernel/addressing/guard";
 import type { AddressLookup } from "../kernel/addressing/projection";
-import type { ActorPlan, AffixFollowUp, CommunicationKind, DeathTrigger } from "../kernel/types";
+import type { AffixFollowUp } from "../kernel/affixes";
+import type { DeathTrigger } from "../kernel/death";
+import type { ActorPlan } from "../kernel/plan";
 import { isAlive } from "../lookup";
 import { MEMORY_KINDS } from "../memory/kinds";
 import {

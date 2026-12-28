@@ -1,4 +1,4 @@
-import type { ActionKind } from "../kernel/types";
+import type { ActionKind } from "../kernel/actor-action";
 
 /**
  * 动作工具名：工具定义、提示词与错误文案共用一份。

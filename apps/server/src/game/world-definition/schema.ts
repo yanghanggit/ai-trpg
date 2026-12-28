@@ -3,9 +3,15 @@ import { z } from "zod";
 import { DECLARED_ACTION_KINDS } from "../actions";
 import { isValidForm } from "../agents/appearance/form";
 import { MAX_STAGE_ANCHORS } from "../agents/stage-turn/anchors";
+import type { StageActionKind } from "../kernel/actor-action";
 import { entityTextError } from "../kernel/entity-text";
-import type { StageActionKind, WorldActionKind, WorldFunction } from "../kernel/types";
-import { FUNCTION_PROMPT_VARIANTS, WORLD_FUNCTION_TYPES } from "../kernel/types";
+import type { WorldActionKind } from "../kernel/plan";
+import {
+  FUNCTION_PROMPT_VARIANTS,
+  WORLD_FUNCTION_TYPES,
+  type WorldFunction,
+} from "../kernel/world-function";
+
 import { equipmentSchema, itemSchema } from "./item-schema";
 import { definitionKeySchema } from "./key-schema";
 

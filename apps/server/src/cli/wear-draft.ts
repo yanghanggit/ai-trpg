@@ -1,7 +1,7 @@
 /** 换装草稿命令共用的参数形状与校验。 */
 
 import { z } from "zod";
-import { EQUIPMENT_SLOTS, type EquipmentSlot } from "../game/kernel/types";
+import { EQUIPMENT_SLOTS, type EquipmentSlot } from "../game/kernel/item-kinds";
 import type { PlayerWearActionRequest } from "../game/player/request";
 import { actorRef, gameRef, itemSeqArg, optionalOption, requiredOption } from "./args";
 import { UsageError } from "./errors";

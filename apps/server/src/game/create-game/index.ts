@@ -8,7 +8,7 @@ import { collectWorldItemDefinitions } from "../entity-identity/content";
 import { assertGameIdentitiesUnique, recordItemIdentities } from "../entity-identity/registry";
 import { GameError } from "../errors";
 import { getGameState } from "../game-state";
-import type { GameState } from "../kernel/types";
+import type { GameState } from "../kernel/game-state";
 import { bindActorControl } from "../persistence/actor-controls";
 import { parseWorldContent } from "../world-definition";
 import { bindSignatureNames, bindVisitedStages, createActors } from "./actors";

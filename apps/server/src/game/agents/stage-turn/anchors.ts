@@ -1,8 +1,8 @@
 import { normalizeEntityName } from "../../entity-identity/normalize";
 import { GameError } from "../../errors";
+import type { StageAction } from "../../kernel/actor-action";
 import { definitionKeyError } from "../../kernel/definition-key";
 import { entityTextError } from "../../kernel/entity-text";
-import type { StageAction } from "../../kernel/types";
 
 /** 一个舞台最多保留的可交互锚点数：舞台模型容量，schema 与运行时同值。 */
 export const MAX_STAGE_ANCHORS = 8;

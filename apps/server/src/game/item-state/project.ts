@@ -1,4 +1,5 @@
-import type { ItemKind, ItemState, WearableItemState } from "../kernel/types";
+import type { ItemKind } from "../kernel/item-kinds";
+import type { ItemState, WearableItemState } from "../kernel/item-state";
 import { type ItemValueInput, itemColumnValues } from "../persistence/item-values";
 
 /**

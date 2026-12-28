@@ -12,7 +12,7 @@ import type { Command } from "commander";
 import { z } from "zod";
 import { DEEPSEEK_SERVICE } from "../../../deepseek/client";
 import { getGameStateSlice } from "../../../game/game-state";
-import type { ActionOrderState } from "../../../game/kernel/types";
+import type { ActionOrderState } from "../../../game/kernel/action-order";
 import {
   createActionOrderOp,
   readActionOrderOp,

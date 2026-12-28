@@ -7,9 +7,9 @@ import { STAGE_TOOL_NAMES } from "./tool-names";
 
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
+import type { StageAction } from "../../kernel/actor-action";
 import { parseStageSeq, type StageSeq } from "../../kernel/addressing/refs";
 import { definitionKeyError } from "../../kernel/definition-key";
-import type { StageAction } from "../../kernel/types";
 
 /*
  * stage 对 actor 的只读 inspect 已停用：stage 对本舞台的携带物本来就全知，只搬一份

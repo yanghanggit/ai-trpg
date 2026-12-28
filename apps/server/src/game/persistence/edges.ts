@@ -1,7 +1,8 @@
 import { and, asc, eq, inArray, or } from "drizzle-orm";
 import { stagePassages, stages } from "../../db/schema";
 import { connectionsFromPassages } from "../kernel/passages";
-import type { StagePassageState, TraversalState } from "../kernel/types";
+import type { TraversalState } from "../kernel/stage-anchor";
+import type { StagePassageState } from "../kernel/world-state";
 import type { Executor } from "./rows";
 
 type PassageRow = typeof stagePassages.$inferSelect;

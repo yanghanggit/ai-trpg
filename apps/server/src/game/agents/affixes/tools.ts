@@ -1,5 +1,5 @@
 import type { ToolDefinition } from "../../../llm/types";
-import { WITNESS_REFS } from "../../kernel/types";
+import { WITNESS_REFS } from "../../kernel/witness";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
 
 export function buildAffixTools(

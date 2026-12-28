@@ -6,9 +6,9 @@ import type { Logger } from "../../../logging";
 import { describeError, GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
 import { findTextLeaks } from "../../kernel/addressing/guard";
-import { agentAffixes } from "../../kernel/affixes";
-import { type AffixFollowUp, type AffixTargetOutcome, WITNESS_REFS } from "../../kernel/types";
-import { parseWitnessTemplate, witnessTemplateText } from "../../kernel/witness";
+import { type AffixFollowUp, type AffixTargetOutcome, agentAffixes } from "../../kernel/affixes";
+
+import { parseWitnessTemplate, WITNESS_REFS, witnessTemplateText } from "../../kernel/witness";
 import { isAlive, stageAddressLookup } from "../../lookup";
 import { MEMORY_KINDS } from "../../memory/kinds";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";

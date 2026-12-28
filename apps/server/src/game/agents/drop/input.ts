@@ -1,4 +1,4 @@
-import type { ActorState } from "../../kernel/types";
+import type { ActorState } from "../../kernel/actor-state";
 import { DROP_TOOL_NAMES } from "./tool";
 
 /**

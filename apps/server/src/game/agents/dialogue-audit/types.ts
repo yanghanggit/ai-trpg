@@ -1,4 +1,4 @@
-import type { WorldState } from "../../kernel/types";
+import type { WorldState } from "../../kernel/world-state";
 import type {
   DialogueActionKind,
   DialogueCategory,

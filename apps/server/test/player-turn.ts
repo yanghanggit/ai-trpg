@@ -1,5 +1,5 @@
 import type { Database } from "../src/db/pool";
-import type { ActorTurnResult } from "../src/game/kernel/types";
+import type { ActorTurnResult } from "../src/game/kernel/game-state";
 import type { PlayerActionRequest } from "../src/game/player/request";
 import { type PlayerActionOptions, submitPlayerTurn } from "../src/game/player/turn";
 

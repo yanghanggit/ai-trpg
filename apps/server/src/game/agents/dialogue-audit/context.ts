@@ -1,13 +1,13 @@
 import { isDialogueKind } from "../../actions";
 import type {
   ActorAction,
-  ActorState,
   AnnounceAction,
   CallAction,
-  GameStateSlice,
   SayAction,
   WhisperAction,
-} from "../../kernel/types";
+} from "../../kernel/actor-action";
+import type { ActorState } from "../../kernel/actor-state";
+import type { GameStateSlice } from "../../kernel/game-state";
 import type { DialogueContext } from "./types";
 
 /**

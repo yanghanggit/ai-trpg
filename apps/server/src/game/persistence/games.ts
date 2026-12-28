@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Database } from "../../db/pool";
 import { gamePlayers, games, users, worlds } from "../../db/schema";
 import { GameError } from "../errors";
-import type { GameStatus } from "../kernel/types";
+import type { GameStatus } from "../kernel/game-state";
 import type { Executor } from "./rows";
 
 /**

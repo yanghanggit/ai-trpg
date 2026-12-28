@@ -1,6 +1,7 @@
 import { type Stats, toStats } from "@ai-trpg/engine/stats";
-import { normalizeAffixTriggers } from "../kernel/affixes";
-import type { AffixTriggers, CarriedActionKind, ItemKind } from "../kernel/types";
+import type { CarriedActionKind } from "../kernel/actor-action";
+import { type AffixTriggers, normalizeAffixTriggers } from "../kernel/affixes";
+import type { ItemKind } from "../kernel/item-kinds";
 
 /** 内容定义、道具行与快照共有的道具字段。 */
 export type ItemValueInput = {

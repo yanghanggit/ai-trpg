@@ -7,13 +7,10 @@
 
 import { itemChoiceOf } from "../item-state/choice";
 import { describeItemText, itemSourceNote } from "../item-state/describe";
-import {
-  ITEM_KIND_LABELS,
-  type ItemChoice,
-  type PassageState,
-  type StageAnchorState,
-  type StageState,
-} from "../kernel/types";
+import type { StageState } from "../kernel/actor-state";
+import { ITEM_KIND_LABELS } from "../kernel/item-kinds";
+import type { ItemChoice } from "../kernel/item-state";
+import type { PassageState, StageAnchorState } from "../kernel/stage-anchor";
 
 /** 锚点行上的通道注释；只给 stage 提示词。 */
 export type AnchorPassage = { targetName: string; passage: PassageState };

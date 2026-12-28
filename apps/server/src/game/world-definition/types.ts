@@ -2,18 +2,17 @@
 
 import type { GameplayRules } from "@ai-trpg/engine/rules/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
-import type { StatusEffectInput } from "../kernel/status-effects";
 import type {
-  AffixTriggers,
   CarriedActionKind,
   DeclaredActionKind,
-  EquipmentSlot,
-  FunctionPrompts,
-  ItemKind,
   StageActionKind,
-  TraversalState,
-  WorldActionKind,
-} from "../kernel/types";
+} from "../kernel/actor-action";
+import type { AffixTriggers } from "../kernel/affixes";
+import type { EquipmentSlot, ItemKind } from "../kernel/item-kinds";
+import type { WorldActionKind } from "../kernel/plan";
+import type { TraversalState } from "../kernel/stage-anchor";
+import type { StatusEffectInput } from "../kernel/status-effects";
+import type { FunctionPrompts } from "../kernel/world-function";
 
 export type World = {
   contentVersion: string;

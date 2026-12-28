@@ -4,7 +4,7 @@ import { agentMemories, agentMemoryMessages, games } from "../../../db/schema";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { ChatMessage } from "../../../llm/types";
 import { GameError } from "../../errors";
-import type { WorldState } from "../../kernel/types";
+import type { WorldState } from "../../kernel/world-state";
 import { MEMORY_KINDS } from "../../memory/kinds";
 import type { MemoryOwnerRef } from "../../memory/owner";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";

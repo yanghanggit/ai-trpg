@@ -7,7 +7,7 @@
 
 import type { DialogueJudge } from "../game/agents/dialogue-audit/types";
 import type { DropBehavior } from "../game/agents/drop/run";
-import type { TurnStepReporter } from "../game/kernel/types";
+import type { TurnStepReporter } from "../game/kernel/game-state";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
 import type { DeathDispatch } from "./deaths/after-turn";

@@ -3,7 +3,7 @@ import { type TraceContext, traceEvent } from "../../debug/trace";
 import { writeCondition } from "../../game/agents/corpse/condition";
 import { type DropBehavior, inferCorpseDrops } from "../../game/agents/drop/run";
 import { describeError, GameError } from "../../game/errors";
-import type { CorpseTaskState } from "../../game/kernel/types";
+import type { CorpseTaskState } from "../../game/kernel/death";
 import { loadActorById } from "../../game/persistence/actors";
 import { markCorpseTaskDropped, markCorpseTaskFinished } from "../../game/persistence/corpse-tasks";
 import { bumpGameVersion, lockGameRow } from "../../game/persistence/games";

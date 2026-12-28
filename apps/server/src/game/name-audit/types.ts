@@ -1,4 +1,4 @@
-import type { CommunicationKind } from "../kernel/types";
+import type { CommunicationKind } from "../kernel/actor-action";
 import type { AgentMemoryMessageState, AgentMemoryState } from "../memory/types";
 
 /**

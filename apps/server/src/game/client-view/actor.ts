@@ -6,15 +6,17 @@ import { allActors, findActorByName } from "../actor-state/locate";
 import { isPerceivedBy, perceivedActorsFor } from "../actor-state/perception";
 import { sealedVisitedStagesForActor, visitedStageIds } from "../actor-state/visit";
 import { getGameStateSlice } from "../game-state";
+import type { ActorState } from "../kernel/actor-state";
 import { addressLookupFor, nameOf } from "../kernel/addressing/projection";
 import { signatureSeqOf, stageSeqOf, UNNAMED_STAGE_LABEL } from "../kernel/addressing/refs";
+import type { GameStateSlice } from "../kernel/game-state";
+import { EQUIPMENT_SLOTS } from "../kernel/item-kinds";
 import {
   effectParticipatesInAppearance,
   STATUS_EFFECT_OP_LABELS,
   type StatusEffect,
   statusEffectDuration,
 } from "../kernel/status-effects";
-import { type ActorState, EQUIPMENT_SLOTS, type GameStateSlice } from "../kernel/types";
 import { getMemoryState } from "../memory/store";
 import { latestMessageSequence } from "../persistence/game-messages";
 import { adjacentStages } from "../stage-state/neighbors";

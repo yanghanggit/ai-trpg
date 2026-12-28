@@ -1,17 +1,18 @@
 import { carriedActionsForKind, isSlotActionKind } from "../actions";
 import { GameError } from "../errors";
+import type { ActionKind, HeldActionKind, SlotActionKind } from "../kernel/actor-action";
+import type { ActorState } from "../kernel/actor-state";
 import { hasAffixes } from "../kernel/affixes";
-import type {
-  ActionKind,
-  ActorState,
-  EquipmentSlot,
-  EquipmentSlots,
-  HeldActionKind,
-  ItemKind,
-  SlotActionKind,
-  WearableItemState,
-} from "../kernel/types";
-import { EQUIPMENT_SLOT_KINDS, EQUIPMENT_SLOT_LABELS, EQUIPMENT_SLOTS } from "../kernel/types";
+import {
+  EQUIPMENT_SLOT_KINDS,
+  EQUIPMENT_SLOT_LABELS,
+  EQUIPMENT_SLOTS,
+  type EquipmentSlot,
+  type EquipmentSlots,
+  type ItemKind,
+} from "../kernel/item-kinds";
+import type { WearableItemState } from "../kernel/item-state";
+
 import { isWearable } from "./project";
 
 /**

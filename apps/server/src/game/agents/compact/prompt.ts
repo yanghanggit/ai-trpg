@@ -1,6 +1,6 @@
 import { getBufferString } from "../../../llm/messages";
 import type { ChatMessage } from "../../../llm/types";
-import type { WorldState } from "../../kernel/types";
+import type { WorldState } from "../../kernel/world-state";
 import type { MemoryOwnerRef } from "../../memory/owner";
 import type { MemoryOwnerType } from "../../memory/types";
 import { worldFunctionPrompt } from "../world-function";

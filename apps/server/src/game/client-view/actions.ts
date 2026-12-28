@@ -8,15 +8,12 @@ import {
   type HeldActionGrant,
   heldActions,
 } from "../item-state/slots";
+import type { ActionKind } from "../kernel/actor-action";
+import type { ActorState } from "../kernel/actor-state";
 import { nameOf } from "../kernel/addressing/projection";
 import { signatureSeqOf } from "../kernel/addressing/refs";
-import {
-  type ActionKind,
-  type ActorState,
-  EQUIPMENT_SLOT_LABELS,
-  type EquipmentSlot,
-  type GameStateSlice,
-} from "../kernel/types";
+import type { GameStateSlice } from "../kernel/game-state";
+import { EQUIPMENT_SLOT_LABELS, type EquipmentSlot } from "../kernel/item-kinds";
 import { stageItemNames } from "../stage-state/describe";
 
 /**

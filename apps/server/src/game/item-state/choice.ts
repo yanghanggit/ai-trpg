@@ -1,5 +1,5 @@
 import { itemSeqOf } from "../kernel/addressing/refs";
-import type { ItemChoice } from "../kernel/types";
+import type { ItemChoice } from "../kernel/item-state";
 
 /** 把状态或行里的道具投影成工具候选项：稳定序号配展示名。 */
 export function itemChoiceOf(item: { seq: number; name: string }): ItemChoice {

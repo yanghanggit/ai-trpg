@@ -18,27 +18,27 @@ import {
   uuid,
   vector,
 } from "drizzle-orm/pg-core";
-import type { MessagePayload } from "../game/kernel/message-payload";
-import type { StatusEffect } from "../game/kernel/status-effects";
 import type {
   ActionOrderSnapshot,
   ActionOrderStatus,
   ActionOrderStrategy,
   ActionOrderTurnKind,
-  AffixTriggers,
+} from "../game/kernel/action-order";
+import type {
   CarriedActionKind,
-  CorpseTaskStatus,
   DeclaredActionKind,
-  EquipmentSlots,
-  GameStatus,
-  ItemKind,
   StageActionKind,
-  StageAnchorState,
-  StageOpeningBriefingEntry,
-  TraversalState,
-  WorldActionKind,
-  WorldFunction,
-} from "../game/kernel/types";
+} from "../game/kernel/actor-action";
+import type { StageOpeningBriefingEntry } from "../game/kernel/actor-state";
+import type { AffixTriggers } from "../game/kernel/affixes";
+import type { CorpseTaskStatus } from "../game/kernel/death";
+import type { GameStatus } from "../game/kernel/game-state";
+import type { EquipmentSlots, ItemKind } from "../game/kernel/item-kinds";
+import type { MessagePayload } from "../game/kernel/message-payload";
+import type { WorldActionKind } from "../game/kernel/plan";
+import type { StageAnchorState, TraversalState } from "../game/kernel/stage-anchor";
+import type { StatusEffect } from "../game/kernel/status-effects";
+import type { WorldFunction } from "../game/kernel/world-function";
 import type { AppearanceInput } from "../game/persistence/appearances";
 import type { DialogueActionKind, DialogueCategory } from "../game/persistence/dialogue-blocks";
 import type { JobStatus } from "../jobs/types";

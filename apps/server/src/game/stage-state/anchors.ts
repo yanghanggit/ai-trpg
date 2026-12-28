@@ -1,5 +1,5 @@
 import { locateUnique } from "../kernel/identity-locate";
-import type { StageAnchorState } from "../kernel/types";
+import type { StageAnchorState } from "../kernel/stage-anchor";
 
 /**
  * 舞台内锚点的状态层定位。
