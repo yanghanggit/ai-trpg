@@ -17,8 +17,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
-import { renderMechanismTerms } from "../game/mechanism-terms";
 import { ChatCompletionRequest } from "../llm/types";
+import { renderMechanismTerms } from "./mechanism-terms";
 
 export const AUDIT_RUBRIC_VERSION = "5";
 export const DEFAULT_AUDIT_BATCH_SIZE = 6;
@@ -49,7 +49,7 @@ export type AuditFinding = RawFinding & PromptSnippet;
  *
  * 后者过严——它会把框架的机制词汇一起报掉（`brawl` 是工具名、`窃取` 是 `steal` 的短称、
  * `敏捷` 是属性名），只能靠人肉豁免清单兜底。判据与机制词汇表同源于
- * `docs/data-driven.md` 的「题材包络」，词表由 `game/mechanism-terms.ts` 维护并注入。
+ * `docs/data-driven.md` 的「题材包络」，词表由 `dev/mechanism-terms.ts` 维护并注入。
  */
 export const AUDIT_SYSTEM_PROMPT = `你是框架层文本审查器。判据只有一条：这段框架文本是否依赖某个内容包的具体实例——故事专名、特有材料、特有机关部件、特有效果或伤害分类、特有职业与机构。依赖就是泄漏；不依赖就是通用。
 

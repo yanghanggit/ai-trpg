@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
-import { MECHANISM_TERMS } from "../src/game/mechanism-terms";
+import { MECHANISM_TERMS } from "../src/dev/mechanism-terms";
 
 /**
  * 框架层（内容定义之外）只能写通用规则：故事专名与具体机关样例一旦写进
