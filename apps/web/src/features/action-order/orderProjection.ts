@@ -1,3 +1,4 @@
+import { displayStageName, labeledStageName, stageTargetLabel } from "../games/stageName";
 import type { GameView } from "../games/useGameView";
 import type { StageTrueNameOf, TrueNames } from "../games/useStageRoster";
 import { nameIn } from "../turns/stepWords";
@@ -107,17 +108,14 @@ function stageLabelOf(
   trueStageNameOf: StageTrueNameOf | null,
 ): string {
   if (laneId === view.stage.id) {
-    return view.stage.name;
+    return labeledStageName(view.stage);
   }
-  const trueName = trueStageNameOf?.(laneId) ?? null;
-  if (trueName !== null) {
-    return trueName;
+  const trueStage = trueStageNameOf?.(laneId) ?? null;
+  if (trueStage !== null) {
+    return displayStageName(trueStage.name, trueStage.stageSeq);
   }
   const place = view.knownWorld.places.find((entry) => entry.stageId === laneId);
-  if (place?.name !== null && place?.name !== undefined) {
-    return place.name;
-  }
-  return place?.displayLabel ?? "别处";
+  return place === undefined ? "别处" : stageTargetLabel(place);
 }
 
 function lanesOf(order: ActionOrder): { laneId: string; slots: Slot[] }[] {

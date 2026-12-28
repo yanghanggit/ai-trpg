@@ -135,7 +135,7 @@ describe("事件呈现的上下文与策略", () => {
   });
 
   it("舞台名按认知收紧：没到过的地方玩家视角只说「别处」", () => {
-    expect(stageLabelOf(innContext, "st1", "viewer")).toBe("炉厅");
+    expect(stageLabelOf(innContext, "st1", "viewer")).toBe("炉厅#4");
     expect(stageLabelOf(innContext, "st2", "viewer")).toBe("别处");
 
     // 名单里补了灶房之后，上帝视角就能写出真名，玩家视角仍只说「别处」。
@@ -144,7 +144,7 @@ describe("事件呈现的上下文与策略", () => {
       stageRosterOf("dark-fantasy:broken-bridge-inn", "lanes"),
     );
     expect(stageLabelOf(lanes, "st2", "viewer")).toBe("别处");
-    expect(stageLabelOf(lanes, "st2", "full")).toBe("灶房");
+    expect(stageLabelOf(lanes, "st2", "full")).toBe("灶房#5");
   });
 
   it("两个真名开关各自独立：NPC 真名不揭舞台，舞台真名不揭 NPC", () => {
@@ -156,22 +156,22 @@ describe("事件呈现的上下文与策略", () => {
     });
 
     const names = presentEvent(move, innContext, "viewer", { revealNames: true });
-    expect(names.content).toBe("戈特#3从炉厅走进了别处。");
+    expect(names.content).toBe("戈特#3从炉厅#4走进了别处。");
     expect(names.portraitLabel).toBe("戈特#3");
     expect(names.stageLabel).toBe("别处");
     expect(names.toStageLabel).toBe("别处");
 
     const stages = presentEvent(move, innContext, "viewer", { revealStageNames: true });
-    expect(stages.content).toBe("未命名者#3从炉厅走进了灶房。");
+    expect(stages.content).toBe("未命名者#3从炉厅#4走进了灶房#5。");
     expect(stages.portraitLabel).toBe("未命名者#3");
-    expect(stages.stageLabel).toBe("灶房");
-    expect(stages.toStageLabel).toBe("灶房");
+    expect(stages.stageLabel).toBe("灶房#5");
+    expect(stages.toStageLabel).toBe("灶房#5");
 
     const both = presentEvent(move, innContext, "viewer", {
       revealNames: true,
       revealStageNames: true,
     });
-    expect(both.content).toBe("戈特#3从炉厅走进了灶房。");
+    expect(both.content).toBe("戈特#3从炉厅#4走进了灶房#5。");
   });
 
   it("未知 kind 归到兜底呈现，类别名退回原词", () => {

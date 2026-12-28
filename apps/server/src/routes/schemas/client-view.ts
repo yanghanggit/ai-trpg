@@ -142,6 +142,7 @@ const viewerAddressSchema = z.object({
 
 const viewerStageSchema = z.object({
   id: z.string(),
+  stageSeq: z.number(),
   name: z.string(),
   environment: z.string(),
   anchors: z.array(viewerAnchorSchema),
@@ -158,6 +159,7 @@ const viewerStageSchema = z.object({
   sealedExits: z.array(
     z.object({
       stageId: z.string(),
+      stageSeq: z.number(),
       name: z.string(),
     }),
   ),

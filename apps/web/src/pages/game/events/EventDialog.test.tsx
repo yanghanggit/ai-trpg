@@ -154,20 +154,20 @@ describe("事件弹窗", () => {
     const names = renderWithEvents([], 0, "viewer", { revealNames: true });
     names.rerender([move], "viewer", { revealNames: true });
     expect(screen.getByRole("dialog", { name: "事件：移动" })).toHaveTextContent(
-      "温娜#2从炉厅走进了别处。",
+      "温娜#2从炉厅#4走进了别处。",
     );
     expect(screen.getByRole("dialog", { name: "事件：移动" })).not.toHaveTextContent("灶房");
 
     names.rerender([move], "viewer", { revealNames: true, revealStageNames: true });
     expect(screen.getByRole("dialog", { name: "事件：移动" })).toHaveTextContent(
-      "温娜#2从炉厅走进了灶房。",
+      "温娜#2从炉厅#4走进了灶房#5。",
     );
     names.unmount();
 
     const stages = renderWithEvents([], 0, "viewer", { revealStageNames: true });
     stages.rerender([move], "viewer", { revealStageNames: true });
     const byStages = screen.getByRole("dialog", { name: "事件：移动" });
-    expect(byStages).toHaveTextContent("未命名者#2从炉厅走进了灶房。");
+    expect(byStages).toHaveTextContent("未命名者#2从炉厅#4走进了灶房#5。");
     expect(byStages).not.toHaveTextContent("温娜");
   });
 

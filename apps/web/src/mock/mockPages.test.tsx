@@ -483,7 +483,7 @@ describe("mock 目录", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /无名者#7 · 去 未探明地点/ }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /舞台\s*墓园/ })).toBeInTheDocument(),
+      expect(screen.getByRole("button", { name: /舞台\s*墓园#1/ })).toBeInTheDocument(),
     );
     // 到了墓园那一屏：三个人都在，计划也清了。
     expect(screen.getByRole("button", { name: /NPC\s*未命名者#8/ })).toBeInTheDocument();
@@ -599,14 +599,14 @@ describe("mock 目录", () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
 
     const kitchenDoor = screen.getByRole("button", { name: /联通点\s*灶房门/ });
-    expect(kitchenDoor).toHaveTextContent("未探明地点 · 通着");
+    expect(kitchenDoor).toHaveTextContent("未探明地点#5 · 通着");
 
     chooseFromMenu("系统设置");
     const settings = screen.getByRole("dialog", { name: "系统设置" });
     fireEvent.click(within(settings).getByRole("checkbox", { name: /显示没去过的舞台真名/ }));
     fireEvent.click(within(settings).getByRole("button", { name: "关闭" }));
 
-    expect(kitchenDoor).toHaveTextContent("灶房 · 通着");
+    expect(kitchenDoor).toHaveTextContent("灶房#5 · 通着");
   });
 
   it("真名开关：播放键写别处那两个人，不再合并成 ?? ×2", () => {

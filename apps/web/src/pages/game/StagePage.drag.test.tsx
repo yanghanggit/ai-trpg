@@ -378,7 +378,7 @@ describe("StagePage：拖自己的卡到门上", () => {
 
     // 目的地只有展示占位；从哪扇门出去在悬停说明里。
     expect(
-      screen.getByRole("button", { name: "拾骨人伊莱#1 · 去 未探明地点" }).getAttribute("title"),
+      screen.getByRole("button", { name: "拾骨人伊莱#1 · 去 未探明地点#5" }).getAttribute("title"),
     ).toContain("从石缝出去");
   });
 
@@ -401,7 +401,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     const slot = within(canvas).getByRole("button", { name: /联通点\s*塔门/ });
     // 胶囊写目的地；「待出发」只在可读名里。
     expect(slot).toHaveClass("passage-anchor--armed");
-    expect(slot).toHaveTextContent("去 守夜塔");
+    expect(slot).toHaveTextContent("去 守夜塔#4");
     expect(slot).toHaveTextContent("从塔门");
     expect(slot.getAttribute("aria-label")).toContain("待出发");
 
@@ -475,7 +475,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     expect(
       within(canvas).getByRole("button", { name: /联通点\s*塔门.*待出发/ }),
     ).toBeInTheDocument();
-    const key = screen.getByRole("button", { name: "拾骨人伊莱#1 · 去 守夜塔" });
+    const key = screen.getByRole("button", { name: "拾骨人伊莱#1 · 去 守夜塔#4" });
     expect(key.getAttribute("title")).toContain("从塔门出去");
   });
 });

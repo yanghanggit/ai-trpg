@@ -145,6 +145,7 @@ export const gameViewFixtures = {
     viewer,
     stage: {
       id: "st1",
+      stageSeq: 2,
       name: "鸦葬岗",
       environment: "坡地上插满木杆，风一过，挂在上面的东西一起响。",
       anchors: [
@@ -306,6 +307,7 @@ export const gameViewFixtures = {
     viewer,
     stage: {
       id: "st9",
+      stageSeq: 1,
       name: "墓园",
       environment: "矮墙围着一片斜坡，草刚被雨压平。",
       anchors: [],
@@ -339,6 +341,7 @@ export const gameViewFixtures = {
     viewer: { ...viewer, concealed: true },
     stage: {
       id: "st3",
+      stageSeq: 5,
       name: "封尸窖",
       environment: "石台上摞着封好的尸体，地面往下渗水。",
       anchors: [
@@ -378,7 +381,7 @@ export const gameViewFixtures = {
         },
       ],
       exits: [],
-      sealedExits: [{ stageId: "st1", name: "鸦葬岗" }],
+      sealedExits: [{ stageId: "st1", stageSeq: 2, name: "鸦葬岗" }],
     },
     names: [],
     knownWorld: worldOf(

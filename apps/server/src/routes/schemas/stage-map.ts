@@ -14,6 +14,7 @@ export const gameStageMapSchema = z
       z.object({
         id: z.string(),
         name: z.string(),
+        stageSeq: z.number(),
         actors: z.array(
           z.object({
             id: z.string(),

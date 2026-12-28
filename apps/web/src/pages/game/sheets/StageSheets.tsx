@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import type { ActionOrder } from "../../../features/action-order/useActionOrder";
+import { displayStageName } from "../../../features/games/stageName";
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
 import type { StageTrueNameOf, TrueNames } from "../../../features/games/useStageRoster";
@@ -73,7 +74,7 @@ export type StageSheetsProps = {
   addIdentity?: (targetSignatureSeq: number, name: string) => void | Promise<void>;
   /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
   trueNames?: TrueNames | null;
-  /** 调试时用真名顶掉没去过的舞台展示占位；`null` 就是照投影写。 */
+  /** 调试时用真名与序号顶掉没去过的舞台展示占位；`null` 就是照投影写。 */
   stageTrueNameOf?: StageTrueNameOf | null;
   /** NPC 的角色详情按主角的粒度画读数。 */
   npcFullInfo?: boolean;
@@ -178,7 +179,7 @@ export default function StageSheets({
         return (
           <AnnounceDialog
             message={announce.message}
-            stageName={stage.name}
+            stageName={displayStageName(stage.name, stage.stageSeq)}
             // 公开说话：这一舞台上除自己以外的人，称呼照我认得的写。
             audience={stage.actors
               .filter((actor) => !actor.self)
@@ -298,7 +299,13 @@ export default function StageSheets({
         );
       case "exit":
         return (
-          <Dialog title={opened.node.name ?? opened.node.displayLabel} onClose={onClose}>
+          <Dialog
+            title={displayStageName(
+              opened.node.name ?? opened.node.displayLabel,
+              opened.node.stageSeq,
+            )}
+            onClose={onClose}
+          >
             <ExitPanel node={opened.node} currentId={view.stage.id} />
           </Dialog>
         );

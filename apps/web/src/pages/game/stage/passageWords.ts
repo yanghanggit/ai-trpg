@@ -1,3 +1,4 @@
+import { stageTargetLabel } from "../../../features/games/stageName";
 import type { GameView } from "../../../features/games/useGameView";
 
 type Passage = GameView["stage"]["anchors"][number]["passages"][number];
@@ -9,11 +10,11 @@ type Passage = GameView["stage"]["anchors"][number]["passages"][number];
  * 攒下的那一趟怎么说在 `features/turns/turnWords.ts`。
  */
 export function passageTarget(
-  passage: Pick<Passage, "name" | "displayLabel">,
+  passage: Pick<Passage, "name" | "displayLabel" | "stageSeq">,
   trueName: string | null = null,
 ): string {
   // 名字只去过那头才有；调试真名由调用方补，关着写展示占位。
-  return passage.name ?? trueName ?? passage.displayLabel;
+  return stageTargetLabel(passage, trueName);
 }
 
 export function passageState(passage: Pick<Passage, "passage">): string {

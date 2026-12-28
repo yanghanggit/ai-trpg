@@ -1,11 +1,6 @@
+import { displayStageName } from "../../../features/games/stageName";
 import type { MapEdge, MapNode } from "./mapView";
 
-/**
- * 地图上一个地方的明细：它叫什么、舞台序号是多少、与此刻之间那条路怎样。
- *
- * 名字只是「去过之后才算认得」：没去过的舞台没有名字，只有展示占位。
- * 这里只读：走过去是一次动作提交，入口还没接上，所以不摆按钮假装能走。
- */
 /**
  * 与此刻之间那条路的样子，一律站在「我」这边说。
  *
@@ -29,18 +24,18 @@ function linkWords(link: MapEdge | null, currentId: string): string {
   }
 }
 
+/**
+ * 地图上一个地方的明细：地方叫什么、与此刻之间那条路怎样。
+ *
+ * 名字只是「去过之后才算认得」：没去过的舞台没有名字，只有展示占位。
+ * 这里只读：走过去是一次动作提交，入口还没接上，所以不摆按钮假装能走。
+ */
 export default function ExitPanel({ node, currentId }: { node: MapNode; currentId: string }) {
   return (
     <dl className="rows">
       <div>
         <dt>地名</dt>
-        <dd>{node.name ?? "还没去过，认不出是哪"}</dd>
-      </div>
-      <div>
-        <dt>舞台序号</dt>
-        <dd>
-          <code>{node.stageSeq}</code>
-        </dd>
+        <dd>{displayStageName(node.name ?? node.displayLabel, node.stageSeq)}</dd>
       </div>
       <div>
         <dt>与此刻</dt>

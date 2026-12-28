@@ -38,6 +38,7 @@ function stage(name: string, actors: string[]) {
   return {
     id: `stage-${name}`,
     name,
+    stageSeq: 1,
     actors: actors.map((actor, at) => ({
       id: `id-${actor}`,
       name: actor,
@@ -154,11 +155,13 @@ describe("stageOfActor", () => {
       {
         id: "s1",
         name: "炉厅",
+        stageSeq: 4,
         actors: [{ id: "a-2", name: "戈特", signatureSeq: 2, concealed: false }],
       },
       {
         id: "s2",
         name: "后院",
+        stageSeq: 6,
         actors: [{ id: "a-1", name: "戈特", signatureSeq: 1, concealed: false }],
       },
     ];

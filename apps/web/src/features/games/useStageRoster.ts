@@ -4,11 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { displayActorName } from "./actorName";
 
-/** 一个舞台的在场名单（`GameStageMap.stages`）：id、真名、签名序号与隐匿，是世界状态。 */
+/** 一个舞台的在场名单（`GameStageMap.stages`）：id、真名、舞台序号与 actor 签名序号，是世界状态。 */
 export type StageRoster = components["schemas"]["GameStageMap"]["stages"][number];
 
-/** 查一个舞台的真名；名单没读到或查不到时给 null。 */
-export type StageTrueNameOf = (stageId: string) => string | null;
+/** 一个舞台的真名与舞台序号。 */
+export type StageTrueName = { name: string; stageSeq: number };
+
+/** 查一个舞台的真名与序号；名单没读到或查不到时给 null。 */
+export type StageTrueNameOf = (stageId: string) => StageTrueName | null;
 
 /** 真名的几种查法：本舞台、全名单、按签名序号、按舞台 id。 */
 export type TrueNames = {
@@ -20,8 +23,8 @@ export type TrueNames = {
   ofAnyActorLabel: (actorId: string) => string | null;
   /** 全名单的签名序号。 */
   ofSignatureSeq: (signatureSeq: number) => string | null;
-  /** 全名单的舞台名。 */
-  ofStage: (stageId: string) => string | null;
+  /** 全名单的舞台名与序号。 */
+  ofStage: (stageId: string) => StageTrueName | null;
 };
 
 /**
@@ -55,7 +58,7 @@ export function trueNamesIn(
       entry.actors.map((actor) => [String(actor.signatureSeq), actor.name] as const),
     ),
   );
-  const stages = new Map((roster ?? []).map((entry) => [entry.id, entry.name]));
+  const stages = new Map((roster ?? []).map((entry) => [entry.id, entry]));
   return {
     ofActor: (actorId) => actors.get(actorId) ?? null,
     ofAnyActor: (actorId) => anywhere.get(actorId)?.name ?? null,
@@ -64,6 +67,9 @@ export function trueNamesIn(
       return actor === undefined ? null : displayActorName(actor.name, actor.signatureSeq);
     },
     ofSignatureSeq: (signatureSeq) => seqs.get(String(signatureSeq)) ?? null,
-    ofStage: (stageId) => stages.get(stageId) ?? null,
+    ofStage: (stageId) => {
+      const stage = stages.get(stageId);
+      return stage === undefined ? null : { name: stage.name, stageSeq: stage.stageSeq };
+    },
   };
 }

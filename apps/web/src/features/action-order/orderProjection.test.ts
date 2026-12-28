@@ -74,6 +74,7 @@ const roster = [
   {
     id: "st1",
     name: "鸦葬岗",
+    stageSeq: 2,
     actors: [
       { id: "a1", name: "拾骨人伊莱", signatureSeq: 1, concealed: false },
       { id: "a2", name: "收尸人卡尔", signatureSeq: 2, concealed: false },
@@ -82,9 +83,10 @@ const roster = [
   {
     id: "st2",
     name: "守夜塔",
+    stageSeq: 4,
     actors: [{ id: "x9", name: "守夜人", signatureSeq: 9, concealed: false }],
   },
-  { id: "st3", name: "封尸窖", actors: [] },
+  { id: "st3", name: "封尸窖", stageSeq: 5, actors: [] },
 ];
 
 describe("projectOrder", () => {
@@ -163,9 +165,9 @@ describe("projectOrder", () => {
     ) {
       throw new Error("期望车道投影");
     }
-    expect(world.branches[1]?.name).toBe("未探明地点");
-    expect(npcDebug.branches[1]?.name).toBe("未探明地点");
-    expect(stageDebug.branches[1]?.name).toBe("封尸窖");
+    expect(world.branches[1]?.name).toBe("未探明地点#5");
+    expect(npcDebug.branches[1]?.name).toBe("未探明地点#5");
+    expect(stageDebug.branches[1]?.name).toBe("封尸窖#5");
   });
 
   it("世界里的 lanes 是整棵树：舞台名按已知给，调试真名也能顶", () => {
@@ -174,7 +176,7 @@ describe("projectOrder", () => {
     if (world.strategy !== "lanes") {
       throw new Error("期望车道投影");
     }
-    expect(world.branches.map((branch) => branch.name)).toEqual(["鸦葬岗", "守夜塔"]);
+    expect(world.branches.map((branch) => branch.name)).toEqual(["鸦葬岗#2", "守夜塔#4"]);
     expect(world.branches[1]?.entries[0]?.name).toBe("??");
 
     const debug = projectOrder(order, gameViewFixtures.active, "world", trueNamesIn(roster, "st1"));

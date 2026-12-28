@@ -42,7 +42,7 @@ export type PlanOptions = {
 function partOf(entry: DraftAction, trueStageNameOf: StageTrueNameOf | null): string {
   switch (entry.kind) {
     case "move":
-      return moveLabel(entry.move, trueStageNameOf?.(entry.move.stageId) ?? null);
+      return moveLabel(entry.move, trueStageNameOf?.(entry.move.stageId)?.name ?? null);
     case "pickup":
       return pickupLabel(entry.pickup);
     case "announce":
@@ -55,7 +55,7 @@ function partOf(entry: DraftAction, trueStageNameOf: StageTrueNameOf | null): st
 function hintOf(entry: DraftAction, trueStageNameOf: StageTrueNameOf | null): string {
   switch (entry.kind) {
     case "move":
-      return moveHint(entry.move, trueStageNameOf?.(entry.move.stageId) ?? null);
+      return moveHint(entry.move, trueStageNameOf?.(entry.move.stageId)?.name ?? null);
     case "pickup":
       return pickupHint(entry.pickup);
     case "announce":

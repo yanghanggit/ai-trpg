@@ -1,3 +1,4 @@
+import { labeledStageName } from "../../../features/games/stageName";
 import type { GameView } from "../../../features/games/useGameView";
 import ActorSheet from "../actors/ActorSheet";
 import { ActorPortraitCard } from "../actors/Portrait";
@@ -14,13 +15,14 @@ type Stage = GameView["stage"];
  * 不是原生 dialog：压在画布上，手牌照旧点得动。
  */
 export default function StagePanel({ stage, onClose }: { stage: Stage; onClose: () => void }) {
+  const label = labeledStageName(stage);
   return (
     <ActorSheet
       kind="舞台"
-      name={stage.name}
+      name={label}
       note="舞台详情"
       onClose={onClose}
-      side={<ActorPortraitCard name={stage.name} />}
+      side={<ActorPortraitCard name={label} />}
     >
       <p className="prose">{stage.environment}</p>
     </ActorSheet>

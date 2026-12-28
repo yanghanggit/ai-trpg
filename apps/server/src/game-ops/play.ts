@@ -25,7 +25,7 @@ import { createGame } from "../game/create-game";
 import { GameError } from "../game/errors";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
 import type { ActionOrderState } from "../game/kernel/action-order";
-import { signatureSeqOf } from "../game/kernel/addressing/refs";
+import { signatureSeqOf, stageSeqOf } from "../game/kernel/addressing/refs";
 import type { AffixFollowUp } from "../game/kernel/affixes";
 import type { MessageAudience } from "../game/kernel/audience";
 import { messageAudienceOf } from "../game/kernel/audience";
@@ -286,6 +286,7 @@ export async function readGameMessage(
 export type StageRoster = {
   id: string;
   name: string;
+  stageSeq: number;
   actors: { id: string; name: string; signatureSeq: number; concealed: boolean }[];
 };
 
@@ -303,6 +304,7 @@ export async function readStageMap(db: Database, gameRef: string): Promise<GameS
     stages: state.world.stages.map((stage) => ({
       id: stage.id,
       name: stage.name,
+      stageSeq: stageSeqOf(stage.seq),
       actors: stage.actors.map((actor) => ({
         id: actor.id,
         name: actor.name,

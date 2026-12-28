@@ -106,6 +106,7 @@ export const bellMonasteryFixtures = {
     viewer,
     stage: {
       id: "st-coffin",
+      stageSeq: 2,
       name: "棺材",
       environment:
         "棺材停在乱葬坑的坑沿，棺木半陷在薄土里，坑壁陡而松，只有一条塌了半边的土坡通向墓园，只能往上爬，回不去。棺内很窄，肩背抵着两侧棺板，空气里全是土腥与蜡味；内壁的符文在暗处泛出干涸的黑亮，钟形花纹中央被指甲抠出一道浅坑，坑里还剩着黑蜡的碎屑。棺底积着薄薄一层石灰、碎木屑和几粒发黑的种子，棺角被鼠牙啃出一个破洞。",
@@ -166,6 +167,7 @@ export const bellMonasteryFixtures = {
     viewer,
     stage: {
       id: "st-graveyard",
+      stageSeq: 1,
       name: "墓园",
       environment:
         "墓园在修道院中庭，一圈倒塌的石墙围着枯草地；石灰在枯草上结出白斑，墓碑之间插着几十块木牌，只剩模糊的日期。北侧是铁闸门，西侧石阶向下通往地窖，东边小屋后是焚尸房，南面斜坡通向乱葬坑。雨气还没散，石阶与坡面都湿滑，风穿过石墙的缺口。",

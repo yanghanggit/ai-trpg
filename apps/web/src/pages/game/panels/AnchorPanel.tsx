@@ -25,7 +25,7 @@ export default function AnchorPanel({
 }) {
   const hasPassages = anchor.passages.length > 0;
   const targetOf = (passage: Anchor["passages"][number]) =>
-    passageTarget(passage, trueStageNameOf?.(passage.stageId) ?? null);
+    passageTarget(passage, trueStageNameOf?.(passage.stageId)?.name ?? null);
   return (
     <section className="actor-detail" role="dialog" aria-label={anchor.name}>
       <header className="actor-detail__head">

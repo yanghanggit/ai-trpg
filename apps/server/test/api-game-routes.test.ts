@@ -197,6 +197,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         {
           id: expect.any(String),
           name: "鸦葬岗",
+          stageSeq: expect.any(Number),
           actors: expect.arrayContaining([
             {
               id: expect.any(String),

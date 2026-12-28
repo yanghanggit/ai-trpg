@@ -39,7 +39,9 @@ describe("useTurnPlay", () => {
     vi.mocked(advanceAfterPlayer).mockResolvedValue({ kind: "advanced", steps: [] });
     // 默认：提交之后我还在原地。
     readStageMap.mockReset();
-    readStageMap.mockResolvedValue([{ id: "st1", name: "鸦葬岗", actors: [{ id: "a1" }] }]);
+    readStageMap.mockResolvedValue([
+      { id: "st1", name: "鸦葬岗", stageSeq: 2, actors: [{ id: "a1" }] },
+    ]);
     fetchActiveTurnJobs.mockReset();
     fetchActiveTurnJobs.mockResolvedValue([]);
   });
@@ -113,7 +115,9 @@ describe("useTurnPlay", () => {
     });
     submit.mockResolvedValue({ jobId: "j1", result: { needsStage: true } });
     // 走完之后人已经在墓碑后头那一间了。
-    readStageMap.mockResolvedValue([{ id: "st7", name: "封尸窖", actors: [{ id: "a1" }] }]);
+    readStageMap.mockResolvedValue([
+      { id: "st7", name: "封尸窖", stageSeq: 5, actors: [{ id: "a1" }] },
+    ]);
     const onSubmitted = vi.fn();
 
     const { result } = harness(controlled, {

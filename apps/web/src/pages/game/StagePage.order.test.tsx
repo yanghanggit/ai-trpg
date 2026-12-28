@@ -40,6 +40,7 @@ const roster = [
   {
     id: "st1",
     name: "鸦葬岗",
+    stageSeq: 2,
     actors: [
       { id: "a1", name: "拾骨人伊莱", signatureSeq: 1, concealed: false },
       { id: "a2", name: "收尸人卡尔", signatureSeq: 2, concealed: false },
@@ -48,6 +49,7 @@ const roster = [
   {
     id: "st2",
     name: "守夜塔",
+    stageSeq: 4,
     actors: [{ id: "x9", name: "守夜人", signatureSeq: 9, concealed: false }],
   },
 ];
@@ -102,7 +104,7 @@ describe("StagePage：顺位投影", () => {
     ]);
     renderGame("active", {
       order,
-      roster: [...roster, { id: "st3", name: "封尸窖", actors: [] }],
+      roster: [...roster, { id: "st3", name: "封尸窖", stageSeq: 5, actors: [] }],
       revealStageNames: true,
       showOrderProjectionOnMap: true,
     });
@@ -110,7 +112,7 @@ describe("StagePage：顺位投影", () => {
     fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
     fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
     const dialog = screen.getByRole("dialog", { name: "世界顺位" });
-    expect(within(dialog).getByRole("region", { name: "车道 封尸窖" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("region", { name: "车道 封尸窖#5" })).toBeInTheDocument();
   });
 
   it("舞台的 lanes 只画本车道；世界地图的 lanes 是整棵树", () => {
@@ -123,15 +125,15 @@ describe("StagePage：顺位投影", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
     const stageDialog = screen.getByRole("dialog", { name: "本舞台顺位" });
-    expect(within(stageDialog).getByRole("region", { name: "车道 鸦葬岗" })).toBeInTheDocument();
-    expect(within(stageDialog).queryByRole("region", { name: "车道 守夜塔" })).toBeNull();
+    expect(within(stageDialog).getByRole("region", { name: "车道 鸦葬岗#2" })).toBeInTheDocument();
+    expect(within(stageDialog).queryByRole("region", { name: "车道 守夜塔#4" })).toBeNull();
     fireEvent.click(within(stageDialog).getByRole("button", { name: "关闭" }));
 
     fireEvent.click(screen.getByRole("button", { name: "世界地图" }));
     fireEvent.click(screen.getByRole("button", { name: "行动顺位" }));
     const worldDialog = screen.getByRole("dialog", { name: "世界顺位" });
-    expect(within(worldDialog).getByRole("region", { name: "车道 鸦葬岗" })).toBeInTheDocument();
-    expect(within(worldDialog).getByRole("region", { name: "车道 守夜塔" })).toBeInTheDocument();
+    expect(within(worldDialog).getByRole("region", { name: "车道 鸦葬岗#2" })).toBeInTheDocument();
+    expect(within(worldDialog).getByRole("region", { name: "车道 守夜塔#4" })).toBeInTheDocument();
     expect(within(worldDialog).getByText("??")).toBeInTheDocument();
   });
 

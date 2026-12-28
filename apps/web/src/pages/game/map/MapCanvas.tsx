@@ -14,12 +14,14 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { displayStageName } from "../../../features/games/stageName";
 import type { GameView } from "../../../features/games/useGameView";
 import type { StageTrueNameOf } from "../../../features/games/useStageRoster";
 import { knownMapOf, layoutKnownMap, type MapEdge, type MapNode } from "./mapView";
 
-/** 节点上写什么：有名字写名字，没名字写展示占位。 */
-const labelOf = (node: MapNode): string => node.name ?? node.displayLabel;
+/** 节点上写 `名字#序号`；没名字时用展示占位。 */
+const labelOf = (node: MapNode): string =>
+  displayStageName(node.name ?? node.displayLabel, node.stageSeq);
 
 type PlaceData = { place: MapNode };
 type PassageData = { passage: MapEdge };
@@ -48,12 +50,6 @@ function PlaceNodeView({ data }: NodeProps<PlaceNode>) {
       >
         <span className="map-marker__icon" aria-hidden="true" />
         <span className="map-marker__name">{labelOf(place)}</span>
-        {/* 没名字时展示占位就是标签本身，不再重复序号。 */}
-        {place.name === null ? null : (
-          <span className="map-marker__ref" aria-hidden="true">
-            {place.stageSeq}
-          </span>
-        )}
         {place.headcount === null ? null : (
           <span className="map-marker__count" aria-hidden="true">
             {place.headcount} 人

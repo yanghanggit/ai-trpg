@@ -23,8 +23,8 @@ describe("StagePage", () => {
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     // 舞台在画布上只是一颗珠子：名字而已，环境全文折进点开的舞台浮窗。
-    expect(within(canvas).getByRole("button", { name: /舞台\s*鸦葬岗/ })).toHaveTextContent(
-      "鸦葬岗",
+    expect(within(canvas).getByRole("button", { name: /舞台\s*鸦葬岗#2/ })).toHaveTextContent(
+      "鸦葬岗#2",
     );
     expect(canvas).not.toHaveTextContent("坡地上插满木杆");
     // 锚点也在画布上：种类、名字与「上面有几件」，明细在浮窗里。

@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { selfLabelOf } from "../../../features/games/actorName";
+import { labeledStageName } from "../../../features/games/stageName";
 import type { GameView } from "../../../features/games/useGameView";
 import type { StageTrueNameOf, TrueNames } from "../../../features/games/useStageRoster";
 import type { DraftDialogue, DraftMove as PlannedMove } from "../../../features/turns/turnDraft";
@@ -161,10 +162,11 @@ export default function StageCanvas({
   dialogues: readonly DraftDialogue[];
   /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
   trueNames: TrueNames | null;
-  /** 调试时用真名顶掉没去过的舞台展示占位；`null` 就是照投影写。 */
+  /** 调试时用真名与序号顶掉没去过的舞台展示占位；`null` 就是照投影写。 */
   trueStageNameOf: StageTrueNameOf | null;
 }) {
   const { stage, viewer } = view;
+  const stageLabel = labeledStageName(stage);
   const viewerName = selfLabelOf(view);
   const layout = useMemo(() => layoutStage(stage), [stage]);
   const canvas = useCanvasPan(pan);
@@ -539,11 +541,11 @@ export default function StageCanvas({
           type="button"
           className="stage-anchor stage-anchor--scene"
           style={placeOf(layout.scene)}
-          aria-label={`舞台 ${stage.name} · ${stage.actors.length} 人`}
+          aria-label={`舞台 ${stageLabel} · ${stage.actors.length} 人`}
           onClick={onOpenStage}
         >
           <span className="stage-anchor__mark" aria-hidden="true" />
-          <span className="stage-anchor__label">{stage.name}</span>
+          <span className="stage-anchor__label">{stageLabel}</span>
           <span className="stage-anchor__count" aria-hidden="true">
             {stage.actors.length} 人
           </span>

@@ -7,6 +7,7 @@ import {
   projectOrder,
 } from "../../../features/action-order/orderProjection";
 import type { ActionOrder } from "../../../features/action-order/useActionOrder";
+import { displayStageName } from "../../../features/games/stageName";
 import type { GameView } from "../../../features/games/useGameView";
 import type { StageTrueNameOf, TrueNames } from "../../../features/games/useStageRoster";
 import Dialog from "./Dialog";
@@ -53,7 +54,9 @@ export default function OrderProjectionDialog({
           {/* 车道自己带标题，直线没有：这一句只补直线缺的那个名字。 */}
           {projection.strategy === "line" ? (
             <span className="order-projection__surface">
-              {surface === "stage" ? view.stage.name : view.game.name}
+              {surface === "stage"
+                ? displayStageName(view.stage.name, view.stage.stageSeq)
+                : view.game.name}
             </span>
           ) : null}
 

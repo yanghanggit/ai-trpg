@@ -141,6 +141,8 @@ export type ViewerAnchor = {
 
 export type ViewerStage = {
   id: string;
+  /** 舞台序号；客户端展示舞台名时与名字一起写。 */
+  stageSeq: number;
   name: string;
   environment: string;
   /** 公共标签，不做观察者遮蔽。 */
@@ -158,7 +160,7 @@ export type ViewerStage = {
     headcount: number | null;
   }[];
   /** 去过、但现在封着的出口：认得出名字，但过不去。不是可移动目标。 */
-  sealedExits: { stageId: string; name: string }[];
+  sealedExits: { stageId: string; stageSeq: number; name: string }[];
 };
 
 /**

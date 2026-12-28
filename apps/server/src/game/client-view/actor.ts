@@ -109,6 +109,7 @@ export async function getActorView(
     messageCursor: await latestMessageSequence(db, state.game.id),
     stage: {
       id: stage.id,
+      stageSeq: stageSeqOf(stage.seq),
       // 当前舞台照直给名字：人在里面就一定在 `visited` 里，落地与移动都记到访。
       name: stage.name,
       environment: stage.environment,
@@ -136,6 +137,7 @@ export async function getActorView(
       }),
       sealedExits: sealedVisitedStagesForActor(state, { actor, stage }).map((sealed) => ({
         stageId: sealed.id,
+        stageSeq: stageSeqOf(sealed.seq),
         name: sealed.name,
       })),
     },

@@ -384,6 +384,7 @@ function calledRows(calls: readonly [string, string]) {
  */
 const hearthRoom = {
   id: "st1",
+  stageSeq: 4,
   name: "炉厅",
   environment:
     "炉厅是客栈进门的一间暖屋，屋顶低矮，梁上挂着熏黑的铁钩，空气里混着柴烟、酒渍与湿衣的潮气。三张桌子拼在屋子中央，几把长凳围着，靠墙的长凳有一条腿垫着碎砖；墙上钉着一张发霉的皮纸。后墙砌着炉膛，柜台靠墙，一侧的皮帘矮门通向灶房，另一侧的店门通往后院；楼梯通向封死的楼上。窗外雨声不断，屋里的光只够看清桌面与人影。",
@@ -509,6 +510,7 @@ function playerActor(appearance: string, statusEffects: Effect[] = []) {
 
 const kitchen = {
   id: "st2",
+  stageSeq: 5,
   name: "灶房",
   environment:
     "灶房比炉厅更暖也更低矮，屋梁低得抬手就能碰到，整间屋子被灶火与汤水的水汽熏得发潮；屋顶一块补过的瓦还在漏雨，水滴落在墙角的泥地上。石灶、水缸和挂风干菜的木架沿墙排开，梁上覆着一层灶灰。侧面一道皮帘矮门通回炉厅，后墙的木门通往后院。",
@@ -579,6 +581,7 @@ const wetAppearance =
 
 const yard = {
   id: "st3",
+  stageSeq: 6,
   name: "后院",
   environment:
     "后院在客栈屋后，泥地被人踩得发软，空气里全是湿泥和柴烟的味道。院子不大，柴棚、晾绳与院角的灰堆占了大半；坡下能看见断开的老桥、露出水面的桥桩，以及从缺口底下翻上来的水声。屋檐下并排两道门通向屋里与灶房，坡上压着低低的雾气。",

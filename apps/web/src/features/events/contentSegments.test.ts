@@ -62,16 +62,16 @@ describe("事件正文里的结构化名字", () => {
     });
 
     const presented = presentEvent(move, context, "viewer");
-    expect(presented.content).toBe("盐贩子#3从炉厅走进了别处。");
-    expect(nameSegments(contentSegmentsOf(presented))).toEqual(["盐贩子#3", "炉厅"]);
+    expect(presented.content).toBe("盐贩子#3从炉厅#4走进了别处。");
+    expect(nameSegments(contentSegmentsOf(presented))).toEqual(["盐贩子#3", "炉厅#4"]);
 
     const names = presentEvent(move, context, "viewer", { revealNames: true });
-    expect(names.content).toBe("戈特#3从炉厅走进了别处。");
-    expect(nameSegments(contentSegmentsOf(names))).toEqual(["戈特#3", "炉厅"]);
+    expect(names.content).toBe("戈特#3从炉厅#4走进了别处。");
+    expect(nameSegments(contentSegmentsOf(names))).toEqual(["戈特#3", "炉厅#4"]);
 
     const stages = presentEvent(move, context, "viewer", { revealStageNames: true });
-    expect(stages.content).toBe("盐贩子#3从炉厅走进了灶房。");
-    expect(nameSegments(contentSegmentsOf(stages))).toEqual(["盐贩子#3", "炉厅", "灶房"]);
+    expect(stages.content).toBe("盐贩子#3从炉厅#4走进了灶房#5。");
+    expect(nameSegments(contentSegmentsOf(stages))).toEqual(["盐贩子#3", "炉厅#4", "灶房#5"]);
   });
 
   it("非对话类事件整句都能匹配结构化名字，被引号包起来的引文不强化", () => {

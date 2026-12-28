@@ -114,17 +114,13 @@
   text-overflow: ellipsis;
 }
 
-.map-marker__ref,
-.map-marker__count {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 400;
-}
-
 /* 当前舞台：地图上的「你在这里」，也是这局唯一知道在场人数的地方。 */
 .map-marker__count {
   padding-left: 9px;
   border-left: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .map-marker--current {

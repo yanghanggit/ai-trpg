@@ -176,7 +176,7 @@ describe("记录面板", () => {
     });
     const view = renderPanel([moved], { context: innContext, revealNames: true });
     const row = () => document.querySelector(".entries > li");
-    expect(row()).toHaveTextContent("戈特#3从炉厅走进了别处。");
+    expect(row()).toHaveTextContent("戈特#3从炉厅#4走进了别处。");
     expect(row()).not.toHaveTextContent("灶房");
 
     view.rerender(
@@ -193,7 +193,7 @@ describe("记录面板", () => {
         revealStageNames
       />,
     );
-    expect(row()).toHaveTextContent("未命名者#3从炉厅走进了灶房。");
+    expect(row()).toHaveTextContent("未命名者#3从炉厅#4走进了灶房#5。");
     expect(row()).not.toHaveTextContent("戈特");
   });
 

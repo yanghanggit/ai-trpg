@@ -27,25 +27,25 @@ const TRUE_NAMES: Record<string, Record<string, string>> = {
   },
 };
 
-/** 每个剧本的全部舞台：名字给调试开关用，不随到访遮蔽。 */
-const STAGES: Record<string, readonly { id: string; name: string }[]> = {
+/** 每个剧本的全部舞台：名字与序号给调试开关用，不随到访遮蔽。 */
+const STAGES: Record<string, readonly { id: string; name: string; stageSeq: number }[]> = {
   "dark-fantasy:broken-bridge-inn": [
-    { id: "st1", name: "炉厅" },
-    { id: "st2", name: "灶房" },
-    { id: "st3", name: "后院" },
+    { id: "st1", name: "炉厅", stageSeq: 4 },
+    { id: "st2", name: "灶房", stageSeq: 5 },
+    { id: "st3", name: "后院", stageSeq: 6 },
   ],
   "dark-fantasy:bell-monastery": [
-    { id: "st-graveyard", name: "墓园" },
-    { id: "st-coffin", name: "棺材" },
-    { id: "st-cellar", name: "地窖" },
-    { id: "st-crematorium", name: "焚尸房" },
-    { id: "st-gate", name: "铁闸门" },
+    { id: "st-graveyard", name: "墓园", stageSeq: 1 },
+    { id: "st-coffin", name: "棺材", stageSeq: 2 },
+    { id: "st-cellar", name: "地窖", stageSeq: 3 },
+    { id: "st-crematorium", name: "焚尸房", stageSeq: 5 },
+    { id: "st-gate", name: "铁闸门", stageSeq: 6 },
   ],
   "dark-fantasy:crow-grave": [
-    { id: "st-graveyard", name: "鸦葬岗" },
-    { id: "st-plague-cellar", name: "封尸窖" },
-    { id: "st-watchtower", name: "守夜塔" },
-    { id: "st-river-ford", name: "河谷栈道" },
+    { id: "st-graveyard", name: "鸦葬岗", stageSeq: 4 },
+    { id: "st-plague-cellar", name: "封尸窖", stageSeq: 6 },
+    { id: "st-watchtower", name: "守夜塔", stageSeq: 7 },
+    { id: "st-river-ford", name: "河谷栈道", stageSeq: 8 },
   ],
 };
 
@@ -56,11 +56,13 @@ const ELSEWHERE: Record<string, Record<string, StageRoster[]>> = {
       {
         id: "st2",
         name: "灶房",
+        stageSeq: 5,
         actors: [{ id: "k1", name: "烧火的伙计", signatureSeq: 4, concealed: false }],
       },
       {
         id: "st3",
         name: "后院",
+        stageSeq: 6,
         actors: [{ id: "y1", name: "看院子的", signatureSeq: 5, concealed: false }],
       },
     ],
@@ -97,10 +99,13 @@ export function stageRosterOf(pack: string, state: string): StageRoster[] {
   const current: StageRoster = {
     id: view.stage.id,
     name: view.stage.name,
+    stageSeq: view.stage.stageSeq,
     actors: [...visible, ...hidden],
   };
   const elsewhere = ELSEWHERE[pack]?.[state] ?? [];
-  const stages = STAGES[pack] ?? [{ id: view.stage.id, name: view.stage.name }];
+  const stages = STAGES[pack] ?? [
+    { id: view.stage.id, name: view.stage.name, stageSeq: view.stage.stageSeq },
+  ];
   return stages.map((stage) => {
     if (stage.id === view.stage.id) {
       return current;
