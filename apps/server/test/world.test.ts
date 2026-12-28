@@ -10,6 +10,7 @@ import {
   DEFAULT_WORLD_MAX_ROUNDS,
 } from "../src/game/agents/loop-defaults";
 import { runStageTurn } from "../src/game/agents/stage-turn/turn";
+import { applyWorldPlan } from "../src/game/agents/world-turn/arbitrate";
 import { buildWorldTurnInput } from "../src/game/agents/world-turn/prompt";
 import {
   buildFinishWorldTurnTool,
@@ -248,6 +249,22 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     expect(
       world?.messages.some((message) => message.content.includes("没有产生有效世界计划")),
     ).toBe(false);
+  });
+
+  it("records a missing world plan as plan_failed", async () => {
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "世界无计划测试局",
+      world: TEST_WORLD,
+    });
+
+    expect(await applyWorldPlan(handle.db, created.game.id, null, true)).toBe(false);
+    expect((await getGameState(handle.db, created.game.slug)).game.clock).toBe(0);
+    const memories = await getGameMemories(handle.db, created.game.id);
+    const world = memories.find((memory) => memory.ownerType === "world");
+    const last = world?.messages.at(-1);
+    expect(last?.metadata).toMatchObject({ kind: MEMORY_KINDS.planFailed });
+    expect(last?.content).toContain("没有产生有效世界计划");
   });
 
   it("lets a world directive name an actor", async () => {

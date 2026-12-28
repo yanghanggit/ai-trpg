@@ -44,17 +44,17 @@ export async function applyWorldPlan(
     const actions = plan?.actions ?? [];
     const worldActions = world.actions;
 
-    const reject = async (content: string): Promise<false> => {
+    const reject = async (content: string, kind: string): Promise<false> => {
       await appendMemoryMessages(tx, memory.row.id, [
         {
           type: "human",
           content: `# 世界裁决\n${content}`,
-          metadata: { kind: MEMORY_KINDS.actionRejected, loopSuccess },
+          metadata: { kind, loopSuccess },
         },
       ]);
       await traceEvent(trace, {
         event: "rejected",
-        code: MEMORY_KINDS.actionRejected,
+        code: kind,
         reason: content,
       });
       return false;
@@ -63,7 +63,7 @@ export async function applyWorldPlan(
     // 没提交计划 = 回合没走完（失败或漏调终止工具），仍算拒绝；
     // 显式提交空计划 = 本轮没有世界级变更，是合法的 no-op，不写记忆也不改版本。
     if (plan === null) {
-      return reject("本轮没有产生有效世界计划，状态未改变。");
+      return reject("本轮没有产生有效世界计划，状态未改变。", MEMORY_KINDS.planFailed);
     }
     if (actions.length === 0) {
       // 显式空计划也是世界的一次回合：时间照走，只是没有世界级变更要写。
@@ -72,14 +72,20 @@ export async function applyWorldPlan(
       return true;
     }
     if (!worldActions.includes("notify_stage")) {
-      return reject(`world 没有 ${WORLD_TOOL_NAMES.notifyStage} 能力。`);
+      return reject(
+        `world 没有 ${WORLD_TOOL_NAMES.notifyStage} 能力。`,
+        MEMORY_KINDS.actionRejected,
+      );
     }
 
     const stageRows = await listStagesOfWorld(tx, world.id);
     const stageBySeq = new Map(stageRows.map((stage) => [stage.seq, stage]));
     for (const action of actions) {
       if (!stageBySeq.has(action.stageSeq)) {
-        return reject(`world 找不到目标舞台（舞台序号 ${action.stageSeq}）。`);
+        return reject(
+          `world 找不到目标舞台（舞台序号 ${action.stageSeq}）。`,
+          MEMORY_KINDS.actionRejected,
+        );
       }
     }
 

@@ -14,7 +14,6 @@ const ACTOR_LOG_KINDS = new Set<string>([
   MEMORY_KINDS.communicationObservation,
   MEMORY_KINDS.actionFeedback,
   MEMORY_KINDS.actionRejected,
-  MEMORY_KINDS.planFailed,
   MEMORY_KINDS.identityUpdate,
   MEMORY_KINDS.routeRecall,
   MEMORY_KINDS.routeFailed,

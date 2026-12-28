@@ -36,7 +36,7 @@ actor / stage / world 的 plan 形状同构，落账都是整份校验、任一�
 | --- | --- | --- | --- | --- |
 | actor | `ActorPlan`：动作与认知 | 草稿作废，按一次 `wait` 兜底，`loopSuccess: false` | 不成立：观望要显式 `wait` | 写 `action_rejected` |
 | stage | `StagePlan`：环境、锚点、通道、施予、通知 | 已写动作照样落账；一次都没写整轮被拒，记 `plan_failed` | 终结即 no-op，时刻照走 | 写 `action_rejected` |
-| world | `WorldPlan`：向舞台下发通知 | 已写动作照样落账；一次都没写整轮被拒，记 `action_rejected` | 合法 no-op，时刻照走并收轮 | 写 `action_rejected` |
+| world | `WorldPlan`：向舞台下发通知 | 已写动作照样落账；一次都没写整轮被拒，记 `plan_failed` | 合法 no-op，时刻照走并收轮 | 写 `action_rejected` |
 
 落账失败的一律整份丢弃：不推进时刻、不勾行动顺位的格子。
 
