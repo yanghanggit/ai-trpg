@@ -605,7 +605,7 @@ describe("mock 目录", () => {
   it("舞台真名开关：通路从展示占位改为世界里的舞台真名", () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
 
-    const kitchenDoor = screen.getByRole("button", { name: /通路\s*灶房门/ });
+    const kitchenDoor = screen.getByRole("button", { name: /通路\s*皮帘矮门/ });
     expect(kitchenDoor).toHaveTextContent("未探明地点#5 · 通着");
 
     chooseFromMenu("系统设置");

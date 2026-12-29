@@ -16,7 +16,7 @@ const game = {
   slug: "mock-crow-grave",
   status: "active" as const,
   version: 4,
-  contentVersion: "crow-grave.v14",
+  contentVersion: "crow-grave.v15",
 };
 
 const viewer = {
@@ -249,14 +249,7 @@ export const crowGraveFixtures = {
         {
           key: "tower-door-inside",
           name: "塔门内侧",
-          scenery: {
-            itemSeq: 93,
-            name: "塔门内侧",
-            kind: "scenery",
-            kindLabel: "布景",
-            reads: [],
-            look: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
-          },
+          situation: "门板钉着鸦形铁片，门闩上结着黑蜡。",
           passages: [
             {
               stageId: "st-graveyard",

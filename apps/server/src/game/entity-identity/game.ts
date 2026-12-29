@@ -76,6 +76,17 @@ export async function collectGameIdentityEntries(
         entityId: stage.id,
       }),
     );
+    for (const gate of stage.gates ?? []) {
+      entries.push(
+        entry({
+          kind: "gate",
+          key: gate.key,
+          name: gate.name,
+          path: ["stages", stage.id, "gates", gate.id, "name"],
+          entityId: gate.id,
+        }),
+      );
+    }
   }
 
   for (const actor of actorRows) {

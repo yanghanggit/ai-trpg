@@ -21,7 +21,7 @@ const game = {
   slug: "mock-inn",
   status: "active" as const,
   version: 3,
-  contentVersion: "broken-bridge-inn.v17",
+  contentVersion: "broken-bridge-inn.v19",
 };
 
 type Item = GameView["viewer"]["items"][number];
@@ -437,15 +437,6 @@ const hearthRoom = {
       key: "door",
       name: "店门",
       situation: "门板被雨点砸得直响，门缝里渗进冷风和泥水。",
-      scenery: {
-        itemSeq: 91,
-        name: "门口木门",
-        kind: "scenery",
-        kindLabel: "布景",
-        reads: [],
-        look: "通往后院的木门。",
-        description: "门板被雨点砸得响。",
-      },
       passages: [
         {
           stageId: "st3",
@@ -458,16 +449,8 @@ const hearthRoom = {
     },
     {
       key: "kitchen-door",
-      name: "灶房门",
+      name: "皮帘矮门",
       situation: "门后飘出灶灰与热汤的气味。",
-      scenery: {
-        itemSeq: 92,
-        name: "皮帘矮门",
-        kind: "scenery",
-        kindLabel: "布景",
-        reads: [],
-        look: "柜台侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
-      },
       passages: [
         {
           stageId: "st2",
@@ -546,17 +529,9 @@ const kitchen = {
   ],
   gates: [
     {
-      key: "kitchen-door",
-      name: "皮帘矮门",
+      key: "kitchen-hearth-door",
+      name: "灶房皮帘门",
       situation: "门后传来炉厅的说话声。",
-      scenery: {
-        itemSeq: 93,
-        name: "皮帘矮门",
-        kind: "scenery",
-        kindLabel: "布景",
-        reads: [],
-        look: "侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
-      },
       passages: [
         {
           stageId: "st1",
@@ -627,15 +602,7 @@ const yard = {
     {
       key: "yard-door",
       name: "檐下的门",
-      situation: "门槛下积着一小片泥。",
-      scenery: {
-        itemSeq: 94,
-        name: "檐下木门",
-        kind: "scenery",
-        kindLabel: "布景",
-        reads: [],
-        look: "屋檐下通回屋里的木门，门板被水泡得发黑。",
-      },
+      situation: "门板被水泡得发黑，门槛下积着一小片泥。",
       passages: [
         {
           stageId: "st1",

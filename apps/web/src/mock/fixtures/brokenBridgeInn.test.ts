@@ -19,10 +19,8 @@ describe("断桥客栈 fixture", () => {
     expect(view.stage.actors).toHaveLength(3);
     expect(view.stage.anchors).toHaveLength(2);
     expect(view.stage.gates).toHaveLength(2);
-    expect(view.stage.gates.map((gate) => [gate.name, gate.scenery?.name])).toEqual([
-      ["店门", "门口木门"],
-      ["灶房门", "皮帘矮门"],
-    ]);
+    expect(view.stage.gates.map((gate) => gate.name)).toEqual(["店门", "皮帘矮门"]);
+    expect(view.stage.gates.every((gate) => !("scenery" in gate))).toBe(true);
     // 已知世界：炉厅 + 两扇门后头（只有展示占位），两条门都通着。
     expect(
       view.knownWorld.places.map((place) => [place.name, place.stageSeq, place.visited]),
@@ -55,10 +53,8 @@ describe("断桥客栈 fixture", () => {
     expect(yard.stage.name).toBe("后院");
     expect(yard.stage.anchors).toHaveLength(3);
     expect(yard.stage.gates).toHaveLength(2);
-    expect(yard.stage.gates.map((gate) => [gate.name, gate.scenery?.name])).toEqual([
-      ["檐下的门", "檐下木门"],
-      ["皮帘门", undefined],
-    ]);
+    expect(yard.stage.gates.map((gate) => gate.name)).toEqual(["檐下的门", "皮帘门"]);
+    expect(yard.stage.gates.every((gate) => !("scenery" in gate))).toBe(true);
     expect(yard.stage.exits.map((exit) => exit.name)).toEqual(["炉厅", "灶房"]);
     // 三处都去过：三条边（六条有向通路）都在图上——这是「世界的连通」，与我站在哪儿无关。
     expect(

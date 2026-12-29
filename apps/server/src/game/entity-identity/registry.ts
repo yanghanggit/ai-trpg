@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import {
   actorIdentities,
   affixIdentities,
+  gateIdentities,
   itemIdentities,
   stageIdentities,
   statusEffectIdentities,
@@ -35,6 +36,7 @@ type IdentityTable = typeof worldIdentities;
 const IDENTITY_TABLES: Record<IdentityKind, IdentityTable> = {
   world: worldIdentities,
   stage: stageIdentities as unknown as IdentityTable,
+  gate: gateIdentities as unknown as IdentityTable,
   actor: actorIdentities as unknown as IdentityTable,
   affix: affixIdentities as unknown as IdentityTable,
   statusEffect: statusEffectIdentities as unknown as IdentityTable,
@@ -106,6 +108,53 @@ export async function claimIdentity(
     errorCode,
     `名字重复: ${normalizedName}（${IDENTITY_KIND_LABELS[claim.kind]} 已占用）`,
   );
+}
+
+/** 改写定义的名字，key 保持不变；名字仍受同类唯一约束。 */
+export async function renameIdentity(
+  executor: Executor,
+  input: {
+    gameId: string;
+    kind: IdentityKind;
+    key: string;
+    name: string;
+    errorCode?: GameErrorCode;
+  },
+): Promise<{ status: "renamed" | "unchanged"; normalizedName: string }> {
+  const normalizedName = normalizeEntityName(input.name);
+  const key = input.key.trim();
+  const errorCode = input.errorCode ?? "invalid_state";
+  if (key.length === 0) {
+    throw new GameError(errorCode, "定义 key 不能为空");
+  }
+  if (normalizedName.length === 0) {
+    throw new GameError(errorCode, "名字不能为空");
+  }
+
+  const table = IDENTITY_TABLES[input.kind];
+  const byKey = await findDefinition(executor, table, input.gameId, key);
+  if (!byKey) {
+    // 旧快照分叉出的局可能没有身份行：按新名字补占位。
+    await claimIdentity(executor, input);
+    return { status: "renamed", normalizedName };
+  }
+  if (byKey.normalizedName === normalizedName) {
+    return { status: "unchanged", normalizedName };
+  }
+
+  const byName = await findName(executor, table, input.gameId, normalizedName);
+  if (byName && byName.key !== key) {
+    throw new GameError(
+      errorCode,
+      `名字重复: ${normalizedName}（${IDENTITY_KIND_LABELS[input.kind]} 已占用）`,
+    );
+  }
+
+  await executor
+    .update(table)
+    .set({ name: input.name, normalizedName })
+    .where(and(eq(table.gameId, input.gameId), eq(table.key, key)));
+  return { status: "renamed", normalizedName };
 }
 
 /** 建局全量审计并写入各类型身份表；同类冲突时抛错。 */

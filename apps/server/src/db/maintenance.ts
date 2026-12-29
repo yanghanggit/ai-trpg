@@ -37,6 +37,7 @@ export const DOMAIN_TABLES = [
   "affix_identities",
   "actor_identities",
   "stage_identities",
+  "gate_identities",
   "world_identities",
   "worlds",
   "game_players",

@@ -20,7 +20,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 本世界；黑疖病是战役层共享的瘟疫，不随剧本改变。
  */
 export const CROW_GRAVE: Script = {
-  contentVersion: "crow-grave.v14",
+  contentVersion: "crow-grave.v15",
   key: "crow-grave",
   name: "鸦葬岗的故事",
   functionPrompts: renderFunctionPrompts({
@@ -125,12 +125,7 @@ export const CROW_GRAVE: Script = {
         {
           key: "tower-door-inside",
           name: "塔门内侧",
-          scenery: {
-            key: "scenery-tower-door-inside",
-            name: "塔门内侧",
-            look: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
-            kind: "scenery" as const,
-          },
+          situation: "门板钉着鸦形铁片，门闩上结着黑蜡。",
         },
       ],
       anchors: [
@@ -168,12 +163,7 @@ export const CROW_GRAVE: Script = {
         {
           key: "cellar-crack",
           name: "窖顶裂口",
-          scenery: {
-            key: "scenery-cellar-crack",
-            name: "裂口",
-            look: "头顶石壁上的一道裂口，透下灰白的光，边缘还挂着湿泥。",
-            kind: "scenery" as const,
-          },
+          situation: "裂口透下灰白的光，边缘还挂着湿泥。",
         },
       ],
       anchors: [

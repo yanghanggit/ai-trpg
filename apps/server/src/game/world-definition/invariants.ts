@@ -158,26 +158,8 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         });
       }
     });
-    const gateNames = new Set<string>();
-    const gateKeys = new Set<string>();
     stage.gates?.forEach((gate, gateIndex) => {
-      if (gateKeys.has(gate.key)) {
-        ctx.addIssue({
-          code: "custom",
-          message: `通路 key 重复: ${gate.key}`,
-          path: ["stages", index, "gates", gateIndex, "key"],
-        });
-      }
-      gateKeys.add(gate.key);
-      const gateName = normalizeEntityName(gate.name);
-      if (gateNames.has(gateName)) {
-        ctx.addIssue({
-          code: "custom",
-          message: `通路名字重复: ${gate.name}`,
-          path: ["stages", index, "gates", gateIndex, "name"],
-        });
-      }
-      gateNames.add(gateName);
+      checkEntityName(gate.name, ["stages", index, "gates", gateIndex, "name"], ctx);
       const scenery = gate.scenery;
       const gateText = [
         gate.name,
@@ -603,9 +585,9 @@ function checkItemNames(
 
 /** 内容 key 按类型各自判重；跨类型与道具不参与。词缀、状态效果同 key 同名视为同一份定义。 */
 function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
-  type EntryLabel = "世界" | "舞台" | "角色" | "状态效果" | "词缀";
+  type EntryLabel = "世界" | "舞台" | "通路" | "角色" | "状态效果" | "词缀";
   type KeyEntry = {
-    kind: "world" | "stage" | "actor" | "affix" | "statusEffect";
+    kind: "world" | "stage" | "gate" | "actor" | "affix" | "statusEffect";
     key: string;
     name: string;
     path: (string | number)[];
@@ -652,6 +634,25 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
           "affixes",
         ]);
       });
+    });
+    (stage.gates ?? []).forEach((gate, gateIndex) => {
+      entries.push({
+        kind: "gate",
+        key: gate.key,
+        name: gate.name,
+        path: ["stages", stageIndex, "gates", gateIndex, "key"],
+        label: "通路",
+      });
+      if (gate.scenery !== undefined) {
+        pushAffixes(gate.scenery.affixes, [
+          "stages",
+          stageIndex,
+          "gates",
+          gateIndex,
+          "scenery",
+          "affixes",
+        ]);
+      }
     });
   });
 
@@ -712,11 +713,14 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
 }
 
 function duplicateKeyMessage(
-  label: "世界" | "舞台" | "角色" | "状态效果" | "词缀",
+  label: "世界" | "舞台" | "通路" | "角色" | "状态效果" | "词缀",
   key: string,
 ): string {
   if (label === "舞台") {
     return `重复的 stage key: ${key}`;
+  }
+  if (label === "通路") {
+    return `重复的 gate key: ${key}`;
   }
   if (label === "角色") {
     return `重复的 actor key: ${key}`;

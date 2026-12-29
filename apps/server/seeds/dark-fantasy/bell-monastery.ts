@@ -13,7 +13,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
 
 /** 剧本「枯钟修道院」：黑暗奇幻战役下的第一个故事切片。 */
 export const BELL_MONASTERY: Script = {
-  contentVersion: "bell-monastery.v27",
+  contentVersion: "bell-monastery.v29",
   key: "bell-monastery",
   name: "枯钟修道院的故事",
   functionPrompts: renderFunctionPrompts({
@@ -33,45 +33,24 @@ export const BELL_MONASTERY: Script = {
         "墓园在修道院中庭，一圈倒塌的石墙围着枯草地；石灰在枯草上结出白斑，墓碑之间插着几十块木牌，只剩模糊的日期。北侧是铁闸门，西侧石阶向下通往地窖，东边小屋后是焚尸房，南面斜坡通向乱葬坑。雨气还没散，石阶与坡面都湿滑，风穿过石墙的缺口。",
       gates: [
         {
-          key: "lock",
-          name: "北侧闸门",
+          key: "north-gate",
+          name: "北侧门洞",
           situation: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
-          scenery: {
-            key: "scenery-graveyard-lock",
-            name: "锁孔",
-            look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
-            kind: "scenery" as const,
-          },
         },
         {
-          key: "cellar-stairs",
+          key: "west-stairs",
           name: "西侧石阶",
-          scenery: {
-            key: "scenery-graveyard-cellar-stairs",
-            name: "地窖石阶",
-            look: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
-            kind: "scenery" as const,
-          },
+          situation: "阶面结着湿泥，尽头没入黑暗。",
         },
         {
           key: "crematorium-door",
           name: "东侧木门",
-          scenery: {
-            key: "scenery-graveyard-crematorium-door",
-            name: "焚尸房的门",
-            look: "东边小屋后一扇通焚尸房的木门，门板被烟熏黑，门缝里飘出焦糊味。",
-            kind: "scenery" as const,
-          },
+          situation: "门板被烟熏黑，门缝里飘出焦糊味。",
         },
         {
           key: "pit-edge",
           name: "坑沿",
-          scenery: {
-            key: "scenery-pit-edge",
-            name: "坑沿",
-            look: "南坡塌了半边的坡底，坑沿上搁着一口只压着薄土的棺材；坡能爬上来，却下不去。",
-            kind: "scenery" as const,
-          },
+          situation: "坑沿上搁着一口只压着薄土的棺材；坡能爬上来，却下不去。",
         },
       ],
     },
@@ -89,12 +68,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "coffin-mouth",
           name: "棺盖",
-          scenery: {
-            key: "scenery-coffin-mouth",
-            name: "棺盖",
-            look: "头顶没有被钉死的棺盖，只压着一层薄土，边上还挂着一根弯钉；缝里漏下石灰和天光。",
-            kind: "scenery" as const,
-          },
+          situation: "棺盖没有钉死，只压着一层薄土；缝里漏下石灰和天光。",
         },
       ],
     },
@@ -129,12 +103,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "cellar-stairs",
           name: "石阶口",
-          scenery: {
-            key: "scenery-cellar-stairs",
-            name: "石阶口",
-            look: "地窖通回墓园的石阶口，石阶向上没入黑暗。",
-            kind: "scenery" as const,
-          },
+          situation: "石阶向上没入黑暗。",
         },
       ],
     },
@@ -175,12 +144,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "crypt-gap",
           name: "石缝",
-          scenery: {
-            key: "scenery-crypt-gap",
-            name: "石缝",
-            look: "洞壁另一头湿泥滑落的石缝，缝外透回一点地窖的气味。",
-            kind: "scenery" as const,
-          },
+          situation: "缝边湿泥滑落，外面透回一点地窖的气味。",
         },
       ],
     },
@@ -195,14 +159,9 @@ export const BELL_MONASTERY: Script = {
         "焚尸房的墙壁被烟熏成黑色，空气里留着焦糊与冷灰的味道；铁钩上挂着焦黑的布片，炉膛早已冷了，炉门半敞，内壁结着厚厚的灰白余烬。另一头是通回墓园的木门，墙角靠着一支火把。",
       gates: [
         {
-          key: "crematorium-door",
-          name: "东侧木门",
-          scenery: {
-            key: "scenery-crematorium-door",
-            name: "焚尸房的门",
-            look: "焚尸房通回墓园的木门，门板被烟熏成黑色。",
-            kind: "scenery" as const,
-          },
+          key: "crematorium-exit",
+          name: "焚尸房门",
+          situation: "门板被烟熏成黑色。",
         },
       ],
       anchors: [
@@ -295,12 +254,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "gate-back",
           name: "铁门背面",
-          scenery: {
-            key: "scenery-gate-back",
-            name: "铁门背面",
-            look: "铁门背面，门板同样刻着钟形纹，花纹被刀刮过，划痕从正中劈下去。",
-            kind: "scenery" as const,
-          },
+          situation: "门板背面刻着钟形纹，花纹被刀刮过，划痕从正中劈下去。",
         },
       ],
     },
@@ -318,7 +272,7 @@ export const BELL_MONASTERY: Script = {
     {
       from: "graveyard",
       to: "cellar",
-      fromGate: "cellar-stairs",
+      fromGate: "west-stairs",
       toGate: "cellar-stairs",
       forward: "open",
       backward: "open",
@@ -337,7 +291,7 @@ export const BELL_MONASTERY: Script = {
       from: "graveyard",
       to: "crematorium",
       fromGate: "crematorium-door",
-      toGate: "crematorium-door",
+      toGate: "crematorium-exit",
       forward: "open",
       backward: "open",
     },
@@ -346,7 +300,7 @@ export const BELL_MONASTERY: Script = {
     {
       from: "graveyard",
       to: "gate",
-      fromGate: "lock",
+      fromGate: "north-gate",
       toGate: "lock",
       forward: "open",
       backward: "open",

@@ -118,11 +118,11 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(dangling)).toThrow(/通路没有被任何通道引用/);
   });
 
-  it("通路 key 与名字在舞台内各自唯一，与锚点互不干扰", () => {
+  it("通路 key 与名字在全剧本内各自唯一，与锚点互不干扰", () => {
     const duplicateKey = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage) =>
-        stage.key === "gate"
+        stage.key === "nave"
           ? {
               ...stage,
               gates: [...(stage.gates ?? []), { key: "latch", name: "另一条门闩" }],
@@ -130,12 +130,12 @@ describe("world content validation", () => {
           : stage,
       ),
     };
-    expect(() => parseWorldContent(duplicateKey)).toThrow(/通路 key 重复/);
+    expect(() => parseWorldContent(duplicateKey)).toThrow(/重复的 gate key: latch/);
 
     const duplicateName = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage) =>
-        stage.key === "gate"
+        stage.key === "nave"
           ? {
               ...stage,
               gates: [...(stage.gates ?? []), { key: "other-gate", name: "门闩" }],
@@ -143,7 +143,7 @@ describe("world content validation", () => {
           : stage,
       ),
     };
-    expect(() => parseWorldContent(duplicateName)).toThrow(/通路名字重复/);
+    expect(() => parseWorldContent(duplicateName)).toThrow(/名字重复: 门闩（通路）/);
 
     // 与锚点同名同 key 合法：命名空间按类型独立。
     expect(() => parseWorldContent(TEST_WORLD)).not.toThrow();

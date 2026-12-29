@@ -167,6 +167,24 @@ export const stageIdentities = pgTable(
   ],
 );
 
+export const gateIdentities = pgTable(
+  "gate_identities",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    normalizedName: text("normalized_name").notNull(),
+    entityId: uuid("entity_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.key] }),
+    uniqueIndex("gate_identities_name_unique").on(table.gameId, table.normalizedName),
+  ],
+);
+
 export const actorIdentities = pgTable(
   "actor_identities",
   {

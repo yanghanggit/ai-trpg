@@ -180,7 +180,7 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
 
     const lockScenerySeq = created.world.stages
       .flatMap((stage) => stage.gates)
-      .find((gate) => gate.key === "lock")?.scenery?.seq;
+      .find((gate) => gate.key === "lock" && gate.scenery !== undefined)?.scenery?.seq;
     if (lockScenerySeq === undefined) {
       throw new Error("缺少锁孔布景");
     }
@@ -203,9 +203,11 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
         targetItem: lockScenerySeq,
       }),
     ).rejects.toThrow("当前舞台没有这件布景道具");
-    // 会手艺的人拿错了东西也不行：撬弯的棺钉没有可以拿去对上的词缀。
+    // 锁孔布景在铁闸门：先走到那里，再验会手艺的人拿错了东西也不行。
     const moved = await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
     expect(moved.ok).toBe(true);
+    const movedToGate = await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "铁闸门" });
+    expect(movedToGate.ok).toBe(true);
     await expect(
       playerTurn(handle.db, slug, "无名者", {
         kind: "fit",

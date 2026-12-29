@@ -22,7 +22,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 换装是外观通知链路的入口，武器槽与「挥击由穿戴着的那件借出」也靠它。
  */
 export const BROKEN_BRIDGE_INN: Script = {
-  contentVersion: "broken-bridge-inn.v17",
+  contentVersion: "broken-bridge-inn.v19",
   key: "broken-bridge-inn",
   name: "断桥客栈的故事",
   functionPrompts: renderFunctionPrompts({
@@ -69,23 +69,11 @@ export const BROKEN_BRIDGE_INN: Script = {
           key: "door",
           name: "店门",
           situation: "门板被雨点砸得直响，门缝里渗进冷风和泥水。",
-          scenery: {
-            key: "scenery-door",
-            name: "店门",
-            look: "通往后院的木门。",
-            kind: "scenery" as const,
-          },
         },
         {
           key: "kitchen-door",
           name: "皮帘矮门",
           situation: "门后飘出灶灰与热汤的气味。",
-          scenery: {
-            key: "scenery-kitchen-door",
-            name: "皮帘矮门",
-            look: "柜台侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
-            kind: "scenery" as const,
-          },
         },
       ],
       // 环境、报告与施予：烘干是这一局验证动态结算的入口。
@@ -131,26 +119,14 @@ export const BROKEN_BRIDGE_INN: Script = {
       ],
       gates: [
         {
-          key: "kitchen-door",
-          name: "皮帘矮门",
+          key: "kitchen-hearth-door",
+          name: "灶房皮帘门",
           situation: "门后传来炉厅的说话声。",
-          scenery: {
-            key: "scenery-kitchen-stove-door",
-            name: "皮帘矮门",
-            look: "侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
-            kind: "scenery" as const,
-          },
         },
         {
           key: "kitchen-back-door",
           name: "后门",
           situation: "门闩着，门缝里灌进雨水，门口铺着一块湿透的麻袋。",
-          scenery: {
-            key: "scenery-kitchen-back-door",
-            name: "后门",
-            look: "灶房后墙的木门。",
-            kind: "scenery" as const,
-          },
         },
       ],
       actions: ["submit_environment", "update_anchor", "update_gate"],
@@ -178,24 +154,12 @@ export const BROKEN_BRIDGE_INN: Script = {
         {
           key: "yard-door",
           name: "檐下的门",
-          situation: "门槛下积着一小片泥。",
-          scenery: {
-            key: "scenery-yard-door",
-            name: "檐下的木门",
-            look: "屋檐下通回屋里的木门，门板被水泡得发黑。",
-            kind: "scenery" as const,
-          },
+          situation: "门板被水泡得发黑，门槛下积着一小片泥。",
         },
         {
           key: "yard-kitchen-door",
           name: "皮帘门",
           situation: "门缝里透出灶火的红。",
-          scenery: {
-            key: "scenery-yard-kitchen-door",
-            name: "窄皮帘门",
-            look: "屋檐下另一道钉着皮帘的窄门。",
-            kind: "scenery" as const,
-          },
         },
       ],
       anchors: [
@@ -233,7 +197,7 @@ export const BROKEN_BRIDGE_INN: Script = {
       from: "hearth-room",
       to: "kitchen",
       fromGate: "kitchen-door",
-      toGate: "kitchen-door",
+      toGate: "kitchen-hearth-door",
       forward: "open",
       backward: "open",
     },

@@ -30,11 +30,12 @@ function gateText(
   return value;
 }
 
-/** 通路文本变更：只改名字与现状，不改布景与拓扑。 */
+/** 通路文本变更：只改名字与现状，不改布景与拓扑；名字在全局通路命名空间内唯一。 */
 export function computeGateChange(
   current: readonly GateEntry[],
   action: GateWrite,
   guard: (text: string, label: string) => void,
+  otherGateNames: ReadonlySet<string> = new Set(),
 ): { gates: GateEntry[]; summary: string } {
   const gates = current.map((gate) => ({ ...gate }));
   const index = gates.findIndex((gate) => gate.key === action.targetGateKey);
@@ -45,6 +46,7 @@ export function computeGateChange(
   const name = gateText(action.name, guard, "通路 name");
   const normalizedName = normalizeEntityName(name);
   if (
+    otherGateNames.has(normalizedName) ||
     gates.some(
       (gate, currentIndex) =>
         currentIndex !== index && normalizeEntityName(gate.name) === normalizedName,

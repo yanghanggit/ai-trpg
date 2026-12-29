@@ -66,7 +66,7 @@ export type StageAnchor = {
 
 /** 通路定义：与锚点平级的舞台连接面；可选挂一件 scenery 布景提供具象外观。 */
 export type StageGate = {
-  /** 舞台内稳定标识；通道端点与移动按它寻址。 */
+  /** 全剧本唯一的稳定标识；通道端点与移动按它寻址。 */
   key: string;
   name: string;
   /** 可选的初始通路现状；建局写入后由舞台回合改写。 */

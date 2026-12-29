@@ -78,7 +78,7 @@ function graphWorld(
       key: `s${index}`,
       name,
       actions: [...template.actions, "open_passage" as const],
-      gates: linked.has(index) ? [{ key: "latch", name: "门闩" }] : [],
+      gates: linked.has(index) ? [{ key: `latch-${index}`, name: `门闩${index}` }] : [],
     })),
     passages: edges.map((edge) => {
       const from = keys[edge.from];
@@ -89,8 +89,8 @@ function graphWorld(
       return {
         from,
         to,
-        fromGate: "latch",
-        toGate: "latch",
+        fromGate: `latch-${edge.from}`,
+        toGate: `latch-${edge.to}`,
         forward: edge.sealed ? ("sealed" as const) : ("open" as const),
         backward: "open" as const,
       };

@@ -9,6 +9,7 @@ import {
   actorIdentities,
   actorItems,
   affixIdentities,
+  gateIdentities,
   itemIdentities,
   stageIdentities,
   statusEffectIdentities,
@@ -47,19 +48,23 @@ describe.skipIf(!testDatabaseUrl)("entity identity (db)", () => {
       world: TEST_WORLD,
     });
     const gameId = created.game.id;
-    const [worldRows, stageRows, actorRows, affixRows, statusRows, itemRows] = await Promise.all([
-      handle.db.select().from(worldIdentities).where(eq(worldIdentities.gameId, gameId)),
-      handle.db.select().from(stageIdentities).where(eq(stageIdentities.gameId, gameId)),
-      handle.db.select().from(actorIdentities).where(eq(actorIdentities.gameId, gameId)),
-      handle.db.select().from(affixIdentities).where(eq(affixIdentities.gameId, gameId)),
-      handle.db
-        .select()
-        .from(statusEffectIdentities)
-        .where(eq(statusEffectIdentities.gameId, gameId)),
-      handle.db.select().from(itemIdentities).where(eq(itemIdentities.gameId, gameId)),
-    ]);
+    const [worldRows, stageRows, gateRows, actorRows, affixRows, statusRows, itemRows] =
+      await Promise.all([
+        handle.db.select().from(worldIdentities).where(eq(worldIdentities.gameId, gameId)),
+        handle.db.select().from(stageIdentities).where(eq(stageIdentities.gameId, gameId)),
+        handle.db.select().from(gateIdentities).where(eq(gateIdentities.gameId, gameId)),
+        handle.db.select().from(actorIdentities).where(eq(actorIdentities.gameId, gameId)),
+        handle.db.select().from(affixIdentities).where(eq(affixIdentities.gameId, gameId)),
+        handle.db
+          .select()
+          .from(statusEffectIdentities)
+          .where(eq(statusEffectIdentities.gameId, gameId)),
+        handle.db.select().from(itemIdentities).where(eq(itemIdentities.gameId, gameId)),
+      ]);
     expect(worldRows).toHaveLength(1);
     expect(stageRows).toHaveLength(2);
+    expect(gateRows).toHaveLength(2);
+    expect(gateRows.map((row) => row.key).sort()).toEqual(["arch", "latch"]);
     expect(actorRows).toHaveLength(3);
     expect(affixRows).toHaveLength(2);
     expect(statusRows).toHaveLength(0);

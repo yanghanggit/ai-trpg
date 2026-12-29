@@ -6,11 +6,12 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { applyStagePlan } from "../src/game/agents/stage-turn/arbitrate";
+import { applyStagePlan, validateStagePlan } from "../src/game/agents/stage-turn/arbitrate";
 import { passageNotesOf } from "../src/game/agents/stage-turn/context";
 import { buildStageTurnInput } from "../src/game/agents/stage-turn/prompt";
 import { runStageTurn } from "../src/game/agents/stage-turn/turn";
 import { createGame } from "../src/game/create-game";
+import { collectGameIdentityEntries } from "../src/game/entity-identity/game";
 import { getGameState } from "../src/game/game-state";
 import { stageSeqOf } from "../src/game/kernel/addressing/refs";
 import { getGameMemories } from "../src/game/memory/store";
@@ -349,7 +350,7 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
       new ScriptedService([
         call("update_gate", {
           targetGateKey: "lock",
-          name: "北侧闸门",
+          name: "北侧出口",
           situation: "铁链松脱，锁孔里的干蜡裂开了。",
         }),
         call("finish_stage_turn", {}),
@@ -360,8 +361,12 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
     const updated = after.world.stages
       .find((stage) => stage.name === GATE)
       ?.gates.find((gate) => gate.key === "lock");
-    expect(updated?.name).toBe("北侧闸门");
+    expect(updated?.name).toBe("北侧出口");
     expect(updated?.situation).toBe("铁链松脱，锁孔里的干蜡裂开了。");
+    const gateEntries = await collectGameIdentityEntries(handle.db, created.game.id);
+    expect(gateEntries.find((entry) => entry.kind === "gate" && entry.key === "lock")?.name).toBe(
+      "北侧出口",
+    );
     // 布景道具与拓扑都不动。
     expect(updated?.scenery).toEqual(sceneryBefore);
     expect(after.messages.some((message) => message.kind === "gate_change")).toBe(true);
@@ -369,6 +374,32 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
       (item) => item.name === GATE,
     );
     expect(memory?.messages.at(-1)?.content).toContain("通路发生了变化");
+  });
+
+  it("rejects renaming a gate to a name used by another stage's gate", async () => {
+    const created = await createBellGame("通路重名测试局");
+    const state = await getGameState(handle.db, created.game.slug);
+    const gateStage = state.world.stages.find((stage) => stage.name === GATE);
+    if (!gateStage) {
+      throw new Error("缺少铁闸门舞台");
+    }
+    const rejected = await validateStagePlan(
+      handle.db,
+      state.game.id,
+      gateStage.id,
+      {
+        actions: [{ kind: "update_gate", targetGateKey: "lock", name: "北侧门洞" }],
+      },
+      true,
+    );
+    expect(rejected.ok).toBe(false);
+    expect(rejected.rejection).toContain("通路 name 重复：北侧门洞。");
+    const after = await getGameState(handle.db, created.game.slug);
+    expect(
+      after.world.stages
+        .find((stage) => stage.name === GATE)
+        ?.gates.find((gate) => gate.key === "lock")?.name,
+    ).toBe("北侧闸门");
   });
 
   it("rejects passage changes from stages without the ability or without a sealed edge", async () => {

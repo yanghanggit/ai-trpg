@@ -168,7 +168,7 @@ const crowGraveyard = withSceneryTargets(
 const crowWatchtower = withSceneryTargets(
   withStrike(actionsAt(["鸦葬岗"], []), "拾骨钩", []),
   ["火盆", "火绳"],
-  [{ itemSeq: 93, label: "塔门内侧" }],
+  [],
 );
 const crowCellar = withSceneryTargets(
   withStrike(actionsAt(["鸦葬岗"], crowTarget), "拾骨钩", crowTarget),

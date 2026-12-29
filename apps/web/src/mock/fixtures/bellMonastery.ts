@@ -16,7 +16,7 @@ const game = {
   slug: "mock-bell-monastery",
   status: "active" as const,
   version: 2,
-  contentVersion: "bell-monastery.v27",
+  contentVersion: "bell-monastery.v29",
 };
 
 const viewer = {
@@ -115,15 +115,7 @@ export const bellMonasteryFixtures = {
         {
           key: "coffin-mouth",
           name: "棺盖",
-          scenery: {
-            itemSeq: 91,
-            name: "棺盖",
-            kind: "scenery",
-            kindLabel: "布景",
-            reads: [],
-            look: "头顶没有被钉死的棺盖，只压着一层薄土，边上还挂着一根弯钉；缝里漏下石灰和天光。",
-            description: "没有钉死的棺盖。",
-          },
+          situation: "棺盖没有钉死，只压着一层薄土；缝里漏下石灰和天光。",
           passages: [
             {
               stageId: "st-graveyard",
@@ -182,20 +174,13 @@ export const bellMonasteryFixtures = {
         {
           key: "pit-edge",
           name: "坑沿",
+          situation: "坑沿上搁着一口只压着薄土的棺材；坡能爬上来，却下不去。",
           passages: [],
         },
         {
-          key: "lock",
-          name: "北侧闸门",
+          key: "north-gate",
+          name: "北侧门洞",
           situation: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
-          scenery: {
-            itemSeq: 92,
-            name: "锁孔",
-            kind: "scenery",
-            kindLabel: "布景",
-            reads: [],
-            look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
-          },
           passages: [
             {
               stageId: "st-gate",
@@ -207,16 +192,9 @@ export const bellMonasteryFixtures = {
           ],
         },
         {
-          key: "cellar-stairs",
+          key: "west-stairs",
           name: "西侧石阶",
-          scenery: {
-            itemSeq: 93,
-            name: "地窖石阶",
-            kind: "scenery",
-            kindLabel: "布景",
-            reads: [],
-            look: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
-          },
+          situation: "阶面结着湿泥，尽头没入黑暗。",
           passages: [
             {
               stageId: "st-cellar",
@@ -230,14 +208,7 @@ export const bellMonasteryFixtures = {
         {
           key: "crematorium-door",
           name: "东侧木门",
-          scenery: {
-            itemSeq: 94,
-            name: "焚尸房的门",
-            kind: "scenery",
-            kindLabel: "布景",
-            reads: [],
-            look: "东边小屋后一扇通焚尸房的木门，门板被烟熏黑，门缝里飘出焦糊味。",
-          },
+          situation: "门板被烟熏黑，门缝里飘出焦糊味。",
           passages: [
             {
               stageId: "st-crematorium",

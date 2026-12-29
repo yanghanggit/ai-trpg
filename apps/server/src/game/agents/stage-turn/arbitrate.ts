@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { recordStageTurn } from "../../action-order/turns";
+import { normalizeEntityName } from "../../entity-identity/normalize";
 import { GameError } from "../../errors";
 import { assertStageFacingText } from "../../kernel/addressing/guard";
 import type { StageEffectOutcome } from "../../kernel/game-state";
@@ -250,9 +251,16 @@ async function runStagePlanTransaction(
         name: gate.name,
         ...(gate.situation === undefined ? {} : { situation: gate.situation }),
       }));
+      const otherGateNames = new Set(
+        stagesOfWorld
+          .filter((candidate) => candidate.id !== stage.id)
+          .flatMap((candidate) =>
+            (candidate.gates ?? []).map((gate) => normalizeEntityName(gate.name)),
+          ),
+      );
       for (const action of gateWrites) {
         try {
-          const change = computeGateChange(gateEntries, action, guardStageFacing);
+          const change = computeGateChange(gateEntries, action, guardStageFacing, otherGateNames);
           gateChanges.set(action, change);
           gateEntries = change.gates;
         } catch (error) {

@@ -39,6 +39,14 @@ export function collectWorldIdentityEntries(world: World): IdentityEntry[] {
       });
     });
     (stage.gates ?? []).forEach((gate, gateIndex) => {
+      entries.push(
+        entry({
+          kind: "gate",
+          key: gate.key,
+          name: gate.name,
+          path: ["stages", stageIndex, "gates", gateIndex, "name"],
+        }),
+      );
       if (gate.scenery !== undefined) {
         collectAffixes(entries, gate.scenery.affixes, [
           "stages",

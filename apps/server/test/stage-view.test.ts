@@ -93,42 +93,36 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
       ["焚尸房", "open"],
       ["铁闸门", "open"],
     ]);
-    // 舞台自己的投影没有观察者：通路上的名字照直写。
+    // 舞台自己的投影没有观察者：通路上的名字照直写；普通出口只靠通路与 situation。
     expect(graveyard.stage.anchors).toEqual([]);
     expect(graveyard.stage.gates).toEqual([
       expect.objectContaining({
-        key: "lock",
-        name: "北侧闸门",
+        key: "north-gate",
+        name: "北侧门洞",
         situation: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
-        scenery: expect.objectContaining({
-          name: "锁孔",
-          kind: "scenery",
-          kindLabel: "布景",
-          look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
-          reads: [],
-        }),
         passages: [expect.objectContaining({ name: "铁闸门", passage: "open" })],
       }),
       expect.objectContaining({
-        key: "cellar-stairs",
+        key: "west-stairs",
         name: "西侧石阶",
-        scenery: expect.objectContaining({ name: "地窖石阶" }),
+        situation: "阶面结着湿泥，尽头没入黑暗。",
         passages: [expect.objectContaining({ name: "地窖", passage: "open" })],
       }),
       expect.objectContaining({
         key: "crematorium-door",
         name: "东侧木门",
-        scenery: expect.objectContaining({ name: "焚尸房的门" }),
+        situation: "门板被烟熏黑，门缝里飘出焦糊味。",
         passages: [expect.objectContaining({ name: "焚尸房", passage: "open" })],
       }),
       // 坑沿只上不下：那个方向不存在，通路上就没有联通。
       expect.objectContaining({
         key: "pit-edge",
         name: "坑沿",
-        scenery: expect.objectContaining({ name: "坑沿" }),
+        situation: "坑沿上搁着一口只压着薄土的棺材；坡能爬上来，却下不去。",
         passages: [],
       }),
     ]);
+    expect(graveyard.stage.gates.every((item) => item.scenery === undefined)).toBe(true);
 
     // 铁闸门通往山道的边是 sealed：stage 自己就是开门的写入方，所以它要看到通行状态。
     const gate = await getStageView(handle.db, created.game.slug, "铁闸门");
@@ -138,6 +132,14 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
         expect.objectContaining({ name: "山道", passage: "sealed" }),
       ]),
     );
+    // 需要 fit 指认的锁孔才挂布景。
+    expect(gate.stage.gates[0]?.scenery).toMatchObject({
+      name: "锁孔",
+      kind: "scenery",
+      kindLabel: "布景",
+      look: "铁闸门上的锁孔。",
+      reads: [],
+    });
 
     // 还没有仲裁过：log 为空，不含 system prompt。
     expect(graveyard.log).toEqual([]);
