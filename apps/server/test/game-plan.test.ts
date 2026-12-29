@@ -32,7 +32,7 @@ import { toItemState } from "../src/game/item-state/project";
 import { itemSeqOf, signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
 import { itemsWithTrigger } from "../src/game/kernel/affixes";
 import { toStatusEffect } from "../src/game/kernel/status-effects";
-import { describeStageAnchors, stageItemNames } from "../src/game/stage-state/describe";
+import { describeStageAnchors, stageItemNames } from "../src/game/stage-state/anchors";
 
 describe("action authorization", () => {
   it("权限报错直接写实体的名字", () => {
@@ -76,14 +76,14 @@ describe("action tools", () => {
       expect(properties.tags?.description).toContain("空数组");
     }
     expect(buildMoveTool([], stageRefs).function.parameters.required).toEqual([
-      "fromAnchorKey",
+      "fromGateKey",
       "targetStageSeq",
     ]);
     const moveTool = buildMoveTool(
       [
         {
-          anchorKey: "latch",
-          anchorName: "门闩",
+          gateKey: "latch",
+          gateName: "门闩",
           targetStageSeq: stageSeqOf(2),
           displayLabel: "断钟中殿",
         },
@@ -91,7 +91,7 @@ describe("action tools", () => {
       stageRefs,
     );
     expect(moveTool.function.parameters.properties).toMatchObject({
-      fromAnchorKey: { enum: ["latch"] },
+      fromGateKey: { enum: ["latch"] },
     });
     expect(buildTeleportTool().function.parameters.required).toEqual(["targetStageName"]);
     expect(buildTeleportTool().function.parameters.properties).not.toMatchObject({
@@ -176,6 +176,37 @@ describe("action tools", () => {
     >;
     expect(anchoredProps.targetAnchorKey).toMatchObject({ enum: ["latch"] });
     expect(anchoredProps.targetStageSeq).toMatchObject({ enum: [1] });
+    const sceneryUse = buildUseTool(
+      items,
+      targets,
+      stage1,
+      ["latch"],
+      [{ seq: itemSeqOf(9), name: "木门" }],
+    );
+    expect(sceneryUse.function.parameters.properties).toMatchObject({
+      targetItemSeq: { enum: [9] },
+    });
+    expect(
+      parseUse({
+        itemSeq: itemSeqOf(1),
+        targetStageSeq: stage1,
+        targetItemSeq: 9,
+      }),
+    ).toEqual({
+      kind: "use",
+      itemSeq: itemSeqOf(1),
+      targetStageSeq: stage1,
+      targetItemSeq: 9,
+    });
+    expect(() =>
+      parseUse({
+        itemSeq: itemSeqOf(1),
+        targetStageSeq: stage1,
+        targetAnchorKey: "latch",
+        targetItemSeq: 9,
+      }),
+    ).toThrow("二选一");
+    expect(() => parseUse({ itemSeq: itemSeqOf(1), targetItemSeq: 9 })).toThrow("targetStageSeq");
     // 换装的工具只有一个参数：一串道具序号，槽位由大类推出，不摆一个能填错的字段。
     expect(Object.keys(buildEquipTool(items).function.parameters.properties ?? {})).toEqual([
       "itemSeqs",
@@ -302,10 +333,10 @@ describe("action parsers", () => {
       message: "钟声还在吗？",
       tags: ["试探"],
     });
-    expect(parseMove({ fromAnchorKey: "latch", targetStageSeq: stageSeqOf(2) })).toEqual({
+    expect(parseMove({ fromGateKey: "latch", targetStageSeq: stageSeqOf(2) })).toEqual({
       kind: "move",
       targetStageSeq: stageSeqOf(2),
-      fromAnchorKey: "latch",
+      fromGateKey: "latch",
     });
     // 模型工具要求出口；解析器仍接受内部计划省略，由解析期按唯一通道补。
     expect(parseMove({ targetStageSeq: stageSeqOf(2) })).toEqual({

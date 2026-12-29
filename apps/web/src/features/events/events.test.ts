@@ -179,6 +179,8 @@ describe("事件呈现的上下文与策略", () => {
     expect(eventCategoryOf("environment_change")).toBe("ambient");
     expect(eventCategoryOf("made_up_kind")).toBe("generic");
     expect(eventKindLabelOf("say")).toBe("对话");
+    expect(eventKindLabelOf("gate_change")).toBe("通路");
+    expect(eventKindLabelOf("passage_change")).toBe("通道");
     expect(eventKindLabelOf("made_up_kind")).toBe("made_up_kind");
 
     const unknown = message(9, "made_up_kind", {

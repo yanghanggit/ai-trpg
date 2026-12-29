@@ -92,11 +92,17 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     });
     expect(looted.ok).toBe(true);
 
-    // 把钟舌对上祭坛：这一步只写舞台事件，开门的决定留给地窖的 stage 回合。
+    // 把钟舌对上祭坛布景：这一步只写舞台事件，开门的决定留给地窖的 stage 回合。
+    const altarScenerySeq = created.world.stages
+      .flatMap((stage) => stage.gates)
+      .find((gate) => gate.key === "altar")?.scenery?.seq;
+    if (altarScenerySeq === undefined) {
+      throw new Error("缺少祭坛布景");
+    }
     const used = await playerTurn(handle.db, slug, "无名者", {
       kind: "fit",
       item: await actorItemSeq(handle.db, slug, "无名者", "旧钟的钟舌"),
-      anchor: "祭坛",
+      targetItem: altarScenerySeq,
     });
     expect(used.ok).toBe(true);
     const afterUse = await getGameState(handle.db, slug);
@@ -172,25 +178,31 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     });
     const slug = created.game.slug;
 
+    const lockScenerySeq = created.world.stages
+      .flatMap((stage) => stage.gates)
+      .find((gate) => gate.key === "lock")?.scenery?.seq;
+    if (lockScenerySeq === undefined) {
+      throw new Error("缺少锁孔布景");
+    }
     // 奥德里克带着闸门钥匙，却没有这门手艺：钥匙在他手上只是一块铁。
     await takeActorControl(handle.db, slug, "奥德里克");
     await expect(
       playerTurn(handle.db, slug, "奥德里克", {
         kind: "fit",
         item: await actorItemSeq(handle.db, slug, "奥德里克", "闸门钥匙"),
-        anchor: "锁孔",
+        targetItem: lockScenerySeq,
       }),
     ).rejects.toThrow("不能使用动作: fit");
 
-    // 锚点必须真的在本舞台：对上不接受凭空点一个地方。
+    // 布景必须真的在本舞台：对上不接受凭空点另一个舞台的布景。
     await takeActorControl(handle.db, slug, "无名者");
     await expect(
       playerTurn(handle.db, slug, "无名者", {
         kind: "fit",
         item: await actorItemSeq(handle.db, slug, "无名者", "撬弯的棺钉"),
-        anchor: "锁孔",
+        targetItem: lockScenerySeq,
       }),
-    ).rejects.toThrow("当前舞台没有这个可交互锚点");
+    ).rejects.toThrow("当前舞台没有这件布景道具");
     // 会手艺的人拿错了东西也不行：撬弯的棺钉没有可以拿去对上的词缀。
     const moved = await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
     expect(moved.ok).toBe(true);
@@ -198,7 +210,7 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
       playerTurn(handle.db, slug, "无名者", {
         kind: "fit",
         item: await actorItemSeq(handle.db, slug, "无名者", "撬弯的棺钉"),
-        anchor: "锁孔",
+        targetItem: lockScenerySeq,
       }),
     ).rejects.toThrow("没有可以拿去对上的词缀");
   });

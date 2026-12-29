@@ -16,12 +16,13 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 const PICKUP_WORLD = {
   ...TEST_WORLD,
-  // 这一组只验道具流转：没有通道，门闩就不是通道口，道具挂在它上面才是合法的。
+  // 这一组只验道具流转：没有通道，门闩就是普通锚点，道具挂在它上面才是合法的。
   passages: [],
-  stages: TEST_WORLD.stages.map((stage) =>
-    stage.key === "gate"
+  stages: TEST_WORLD.stages.map((stage) => ({
+    ...stage,
+    gates: [],
+    ...(stage.key === "gate"
       ? {
-          ...stage,
           anchors: (stage.anchors ?? []).map((anchor) => ({
             ...anchor,
             items: [
@@ -36,8 +37,8 @@ const PICKUP_WORLD = {
             ],
           })),
         }
-      : stage,
-  ),
+      : {}),
+  })),
 };
 
 function entityRows(state: GameState): { key: string; seq: number }[] {
@@ -48,6 +49,12 @@ function entityRows(state: GameState): { key: string; seq: number }[] {
     rows.push({ key: `stage:${stage.name}`, seq: stage.seq });
     for (const anchor of stage.anchors) {
       rows.push({ key: `anchor:${stage.name}:${anchor.key}`, seq: anchor.seq });
+    }
+    for (const gate of stage.gates) {
+      rows.push({ key: `gate:${stage.name}:${gate.key}`, seq: gate.seq });
+      if (gate.scenery !== undefined) {
+        rows.push({ key: `item:${gate.scenery.name}`, seq: gate.scenery.seq });
+      }
     }
     for (const item of stage.anchors.flatMap((anchor) => anchor.items)) {
       rows.push({ key: `item:${item.name}`, seq: item.seq });

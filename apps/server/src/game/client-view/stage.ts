@@ -4,9 +4,11 @@ import { isAlive } from "../lookup";
 import { getMemoryState } from "../memory/store";
 import { findStage } from "../stage-state/locate";
 import { outgoingStages } from "../stage-state/neighbors";
+import { viewerAnchors } from "./anchors";
+import { viewerGates } from "./gates";
 import { stageLog } from "./log";
 import { passagesOfStage } from "./passages";
-import { gameOf, viewerAnchors } from "./project";
+import { gameOf } from "./project";
 import type { StageView } from "./types";
 
 /**
@@ -31,8 +33,9 @@ export async function getStageView(
       id: stage.id,
       name: stage.name,
       environment: stage.environment,
-      // 舞台自己的投影没有观察者：联通点上的名字照直写。
-      anchors: viewerAnchors(
+      anchors: viewerAnchors(stage),
+      // 舞台自己的投影没有观察者：通路上的名字照直写。
+      gates: viewerGates(
         stage,
         passagesOfStage(
           state,

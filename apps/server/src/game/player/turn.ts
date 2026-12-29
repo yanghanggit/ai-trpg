@@ -29,6 +29,7 @@ import type { ActorState, StageState } from "../kernel/actor-state";
 import {
   type ItemSeq,
   itemSeqOf,
+  parseItemSeq,
   parseSignatureSeq,
   parseStageSeq,
   type SignatureSeq,
@@ -55,6 +56,15 @@ function anchorKeyOf(stage: Pick<StageState, "anchors">, ref: string): string {
     stage.anchors.find((candidate) => candidate.name === value) ??
     stage.anchors.find((candidate) => candidate.key === value);
   return anchor?.key ?? value;
+}
+
+/** 玩家入口可用通路名字或 key；统一归一成稳定 key（名字优先）。 */
+function gateKeyOf(stage: Pick<StageState, "gates">, ref: string): string {
+  const value = ref.trim();
+  const gate =
+    stage.gates.find((candidate) => candidate.name === value) ??
+    stage.gates.find((candidate) => candidate.key === value);
+  return gate?.key ?? value;
 }
 
 function itemSeqIn(
@@ -144,15 +154,13 @@ function actionOf(
       };
     }
     case "move": {
-      const fromAnchor =
-        request.fromAnchor === undefined
-          ? {}
-          : { fromAnchorKey: anchorKeyOf(stage, request.fromAnchor) };
+      const fromGate =
+        request.fromGate === undefined ? {} : { fromGateKey: gateKeyOf(stage, request.fromGate) };
       if (request.targetStageSeq !== undefined) {
         return {
           kind: "move",
           targetStageSeq: parseStageSeq(request.targetStageSeq, "move 的 targetStageSeq"),
-          ...fromAnchor,
+          ...fromGate,
         };
       }
       const raw = request.to ?? "";
@@ -160,10 +168,10 @@ function actionOf(
         return {
           kind: "move",
           targetStageSeq: stageSeqOf(findStage(state, raw).seq),
-          ...fromAnchor,
+          ...fromGate,
         };
       } catch {
-        return { kind: "move", targetStageName: raw, ...fromAnchor };
+        return { kind: "move", targetStageName: raw, ...fromGate };
       }
     }
     case "teleport":
@@ -294,12 +302,20 @@ function actionOf(
         ...(request.anchor === undefined
           ? {}
           : { targetAnchorKey: anchorKeyOf(stage, request.anchor) }),
+        ...(request.targetItem === undefined
+          ? {}
+          : { targetItemSeq: parseItemSeq(request.targetItem, "use 的 targetItem") }),
       };
     case "fit":
       return {
         kind: "fit",
         itemSeq: itemSeqIn(actor.items, request.item, (value) => `actor 没有这件道具: ${value}`),
-        targetAnchorKey: anchorKeyOf(stage, request.anchor),
+        ...(request.anchor === undefined
+          ? {}
+          : { targetAnchorKey: anchorKeyOf(stage, request.anchor) }),
+        ...(request.targetItem === undefined
+          ? {}
+          : { targetItemSeq: parseItemSeq(request.targetItem, "fit 的 targetItem") }),
       };
     case "equip":
     case "unequip":

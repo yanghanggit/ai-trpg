@@ -1,7 +1,7 @@
 import type { GameStatus } from "../kernel/game-state";
 import type { EquipmentSlot } from "../kernel/item-kinds";
 import type { SignatureNameSource } from "../kernel/signature-name";
-import type { PassageState } from "../kernel/stage-anchor";
+import type { PassageState } from "../kernel/stage-gate";
 import type { StatusEffectMode } from "../kernel/status-effects";
 
 /**
@@ -120,15 +120,6 @@ export type ViewerItem = {
 export type ViewerStat = { key: string; label: string; value: number };
 
 /** 锚点连它承载的道具一起给；道具不再有独立的扁平列表。 */
-/** 锚点上的联通：舞台序号永远在，`name` 只在这个观察者去过那头之后才有。 */
-export type ViewerAnchorPassage = {
-  stageId: string;
-  stageSeq: number;
-  name: string | null;
-  displayLabel: string;
-  passage: PassageState;
-};
-
 export type ViewerAnchor = {
   key: string;
   name: string;
@@ -136,8 +127,26 @@ export type ViewerAnchor = {
   /** 锚点此刻的状态与变化；不复述 look。 */
   situation?: string;
   items: ViewerItem[];
-  /** 与其他舞台的联通点；空数组就是普通锚点，看得见但走不到别处去。 */
-  passages: ViewerAnchorPassage[];
+};
+
+/** 通路上的一条联通：舞台序号永远在，`name` 只在这个观察者去过那头之后才有。 */
+export type ViewerGatePassage = {
+  stageId: string;
+  stageSeq: number;
+  name: string | null;
+  displayLabel: string;
+  passage: PassageState;
+};
+
+/** 通路实体：与锚点平级；可选布景提供具象外观。 */
+export type ViewerGate = {
+  key: string;
+  name: string;
+  /** 通路此刻的状态与变化。 */
+  situation?: string;
+  /** 可选布景；没有就是抽象通路。 */
+  scenery?: ViewerItem;
+  passages: ViewerGatePassage[];
 };
 
 export type ViewerStage = {
@@ -148,6 +157,8 @@ export type ViewerStage = {
   environment: string;
   /** 公共标签，不做观察者遮蔽。 */
   anchors: ViewerAnchor[];
+  /** 通路实体：本舞台的连接面与方向状态。 */
+  gates: ViewerGate[];
   actors: ViewerAddress[];
   /**
    * 出口：`stageSeq` 永远在；`name` 与 `headcount` 只在去过之后才有。
@@ -331,6 +342,7 @@ export type StageView = {
     name: string;
     environment: string;
     anchors: ViewerAnchor[];
+    gates: ViewerGate[];
     actors: StageViewActor[];
     exits: StageViewExit[];
   };

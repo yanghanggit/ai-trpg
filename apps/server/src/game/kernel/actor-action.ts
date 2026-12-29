@@ -41,8 +41,8 @@ export type MoveAction = {
   targetStageSeq?: StageSeq;
   /** 玩家/控制面按舞台 id 或真名给出的原始入口；在计划解析期处理并校验。 */
   targetStageName?: string;
-  /** 本端通道口锚点 key；外部入口必填，进程内便捷入口可省略。 */
-  fromAnchorKey?: string;
+  /** 本端通路 key；外部入口必填，进程内便捷入口可省略。 */
+  fromGateKey?: string;
 };
 
 /** 传送到一个真名能解析到、且未被 teleport_blocked 的舞台；一次一跳，不沿路径移动。 */
@@ -136,19 +136,23 @@ export type UseAction = {
   targetStageSeq?: StageSeq;
   /** 当前舞台的可交互锚点 key；必须来自该舞台的 `anchors`。 */
   targetAnchorKey?: string;
+  /** 当前舞台上的一件 scenery 布景道具序号；与 targetAnchorKey 二选一。 */
+  targetItemSeq?: ItemSeq;
 };
 
 /**
- * 把自己持有的一件道具对上当前舞台的一个锚点。
+ * 把自己持有的一件道具对上当前舞台的一个具象物：锚点或 scenery 布景。
  *
- * 只指向锚点——作用于角色的通用使用走 `use`。能不能试由角色有没有这个动作决定，
+ * 抽象通路本身不是目标；作用于角色的通用使用走 `use`。能不能试由角色有没有这个动作决定，
  * 试了会发生什么写在道具的 `affixes.fit` 里。
  */
 export type FitAction = {
   kind: "fit";
   itemSeq: ItemSeq;
-  /** 当前舞台的可交互锚点 key；必须来自该舞台的 `anchors`。 */
-  targetAnchorKey: string;
+  /** 当前舞台的可交互锚点 key；与 targetItemSeq 二选一。 */
+  targetAnchorKey?: string;
+  /** 当前舞台上的一件 scenery 布景道具序号；与 targetAnchorKey 二选一。 */
+  targetItemSeq?: ItemSeq;
 };
 
 /**
@@ -257,6 +261,12 @@ export type StageAction =
   | {
       kind: "update_anchor";
       targetAnchorKey: string;
+      name: string;
+      situation?: string;
+    }
+  | {
+      kind: "update_gate";
+      targetGateKey: string;
       name: string;
       situation?: string;
     };

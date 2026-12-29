@@ -11,63 +11,193 @@ describe("world content validation", () => {
     expect("extra" in world).toBe(false);
   });
 
-  it("通道口不承载道具：门只负责通向哪、通不通", () => {
-    const withItemOnDoor = {
+  it("scenery 布景只能挂在通路上，锚点道具与角色背包都拒绝", () => {
+    const scenery = {
+      key: "door-scenery",
+      name: "木门",
+      look: "一扇旧木门。",
+      kind: "scenery" as const,
+    };
+    const withGateScenery = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage) =>
         stage.key === "gate"
           ? {
               ...stage,
-              anchors: stage.anchors?.map((anchor) =>
+              gates: (stage.gates ?? []).map((gate) =>
+                gate.key === "latch" ? { ...gate, scenery } : gate,
+              ),
+            }
+          : stage,
+      ),
+    };
+    expect(() => parseWorldContent(withGateScenery)).not.toThrow();
+
+    const sceneryInAnchor = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? {
+              ...stage,
+              anchors: (stage.anchors ?? []).map((anchor) =>
                 anchor.key === "latch"
-                  ? {
-                      ...anchor,
-                      items: [
-                        {
-                          key: "brass-key",
-                          name: "铜钥匙",
-                          look: "一把黄铜钥匙，齿口磨圆了。",
-                          kind: "special" as const,
-                        },
-                      ],
-                    }
+                  ? { ...anchor, items: [{ ...scenery, key: "bad-scenery" }] }
                   : anchor,
               ),
             }
           : stage,
       ),
     };
-    expect(() => parseWorldContent(withItemOnDoor)).toThrow(/通道口不能放道具/);
+    expect(() => parseWorldContent(sceneryInAnchor)).toThrow(/scenery 布景只能挂在通路上/);
 
-    // 同一件挂在屋里的陈设上就是合法的：限制在通道口，不在「锚点」。
-    const withItemOnFurniture = {
+    const sceneryInInventory = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor, index) =>
+        index === 0
+          ? { ...actor, inventory: [...actor.inventory, { ...scenery, key: "bad-inventory" }] }
+          : actor,
+      ),
+    };
+    expect(() => parseWorldContent(sceneryInInventory)).toThrow(/scenery 布景只能挂在通路上/);
+
+    const nonSceneryOnGate = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage) =>
-        stage.key === "nave"
+        stage.key === "gate"
           ? {
               ...stage,
-              anchors: [
-                // 拱门仍是通道口，读经台只是屋里的陈设。
-                ...(stage.anchors ?? []),
-                {
-                  key: "lectern",
-                  name: "读经台",
-                  look: "一张读经台。",
-                  items: [
-                    {
-                      key: "brass-key",
-                      name: "铜钥匙",
-                      look: "一把黄铜钥匙，齿口磨圆了。",
-                      kind: "special" as const,
-                    },
-                  ],
-                },
-              ],
+              gates: (stage.gates ?? []).map((gate) =>
+                gate.key === "latch"
+                  ? {
+                      ...gate,
+                      scenery: {
+                        key: "not-scenery",
+                        name: "不是布景",
+                        look: "一件普通道具。",
+                        kind: "special" as const,
+                      },
+                    }
+                  : gate,
+              ),
             }
           : stage,
       ),
     };
-    expect(() => parseWorldContent(withItemOnFurniture)).not.toThrow();
+    expect(() => parseWorldContent(nonSceneryOnGate)).toThrow(/必须是 scenery 大类/);
+
+    const sceneryWithStats = {
+      ...withGateScenery,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? {
+              ...stage,
+              gates: (stage.gates ?? []).map((gate) =>
+                gate.key === "latch"
+                  ? { ...gate, scenery: { ...scenery, stats: { block: 1 } } }
+                  : gate,
+              ),
+            }
+          : stage,
+      ),
+    };
+    expect(() => parseWorldContent(sceneryWithStats)).toThrow(/scenery 不能声明 stats/);
+  });
+
+  it("每个通路都必须被通道引用", () => {
+    const dangling = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? {
+              ...stage,
+              gates: [...(stage.gates ?? []), { key: "unused", name: "悬空通路" }],
+            }
+          : stage,
+      ),
+    };
+    expect(() => parseWorldContent(dangling)).toThrow(/通路没有被任何通道引用/);
+  });
+
+  it("通路 key 与名字在舞台内各自唯一，与锚点互不干扰", () => {
+    const duplicateKey = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? {
+              ...stage,
+              gates: [...(stage.gates ?? []), { key: "latch", name: "另一条门闩" }],
+            }
+          : stage,
+      ),
+    };
+    expect(() => parseWorldContent(duplicateKey)).toThrow(/通路 key 重复/);
+
+    const duplicateName = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? {
+              ...stage,
+              gates: [...(stage.gates ?? []), { key: "other-gate", name: "门闩" }],
+            }
+          : stage,
+      ),
+    };
+    expect(() => parseWorldContent(duplicateName)).toThrow(/通路名字重复/);
+
+    // 与锚点同名同 key 合法：命名空间按类型独立。
+    expect(() => parseWorldContent(TEST_WORLD)).not.toThrow();
+  });
+
+  it("通路与布景文本同样受角色名与未打通舞台名守卫", () => {
+    const leakActor = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? {
+              ...stage,
+              gates: (stage.gates ?? []).map((gate) =>
+                gate.key === "latch" ? { ...gate, name: "守烬人的门闩" } : gate,
+              ),
+            }
+          : stage,
+      ),
+    };
+    expect(() => parseWorldContent(leakActor)).toThrow(/通路与布景不能包含/);
+
+    const leakStageInScenery = {
+      ...TEST_WORLD,
+      stages: [
+        ...TEST_WORLD.stages.map((stage) =>
+          stage.key === "gate"
+            ? {
+                ...stage,
+                gates: (stage.gates ?? []).map((gate) =>
+                  gate.key === "latch"
+                    ? {
+                        ...gate,
+                        scenery: {
+                          key: "scenery-leak",
+                          name: "封着的后室的门板",
+                          look: "一块门板。",
+                          kind: "scenery" as const,
+                        },
+                      }
+                    : gate,
+                ),
+              }
+            : stage,
+        ),
+        {
+          key: "vault",
+          name: "封着的后室",
+          profile: "还没打通的一间小屋。",
+          actions: ["submit_environment" as const],
+          environment: "没有光。",
+        },
+      ],
+    };
+    expect(() => parseWorldContent(leakStageInScenery)).toThrow(/通路与布景不能包含/);
   });
 
   it("锚点 key 与运行时共用小写 slug 规则", () => {
@@ -514,6 +644,7 @@ describe("world content validation", () => {
       ...TEST_WORLD,
       // 没有通道时，另一个舞台就是它不知道的地名。
       passages: [],
+      stages: TEST_WORLD.stages.map((stage) => ({ ...stage, gates: [] })),
       actors: TEST_WORLD.actors.map((actor) =>
         actor.key === "ember-keeper" ? { ...actor, profile: "你在断钟中殿里守过灯。" } : actor,
       ),
@@ -533,8 +664,8 @@ describe("world content validation", () => {
         {
           from: "gate",
           to: "nave",
-          fromAnchor: "latch",
-          toAnchor: "arch",
+          fromGate: "latch",
+          toGate: "arch",
           forward: "sealed" as const,
           backward: "none" as const,
         },
@@ -558,6 +689,7 @@ describe("world content validation", () => {
     const visited = {
       ...visible,
       passages: [],
+      stages: TEST_WORLD.stages.map((stage) => ({ ...stage, gates: [] })),
       visitedStages: [{ actor: "ember-keeper", stage: "nave" }],
     };
     expect(() => parseWorldContent(visited)).not.toThrow();
@@ -574,8 +706,8 @@ describe("world content validation", () => {
         {
           from: "gate",
           to: "nave",
-          fromAnchor: "latch",
-          toAnchor: "arch",
+          fromGate: "latch",
+          toGate: "arch",
           forward: "open" as const,
           backward: "none" as const,
         },
@@ -591,14 +723,14 @@ describe("world content validation", () => {
         {
           from: "gate",
           to: "nave",
-          fromAnchor: "missing",
-          toAnchor: "arch",
+          fromGate: "missing",
+          toGate: "arch",
           forward: "open" as const,
           backward: "none" as const,
         },
       ],
     };
-    expect(() => parseWorldContent(missingFrom)).toThrow(/通道口不在起点舞台/);
+    expect(() => parseWorldContent(missingFrom)).toThrow(/通路不在起点舞台/);
 
     const missingTo = {
       ...TEST_WORLD,
@@ -606,14 +738,14 @@ describe("world content validation", () => {
         {
           from: "gate",
           to: "nave",
-          fromAnchor: "latch",
-          toAnchor: "missing",
+          fromGate: "latch",
+          toGate: "missing",
           forward: "open" as const,
           backward: "none" as const,
         },
       ],
     };
-    expect(() => parseWorldContent(missingTo)).toThrow(/通道口不在终点舞台/);
+    expect(() => parseWorldContent(missingTo)).toThrow(/通路不在终点舞台/);
   });
 
   it("rejects two passage rows for the same stage pair", () => {
@@ -623,16 +755,16 @@ describe("world content validation", () => {
         {
           from: "gate",
           to: "nave",
-          fromAnchor: "latch",
-          toAnchor: "arch",
+          fromGate: "latch",
+          toGate: "arch",
           forward: "open" as const,
           backward: "none" as const,
         },
         {
           from: "nave",
           to: "gate",
-          fromAnchor: "arch",
-          toAnchor: "latch",
+          fromGate: "arch",
+          toGate: "latch",
           forward: "open" as const,
           backward: "none" as const,
         },
@@ -648,8 +780,8 @@ describe("world content validation", () => {
         {
           from: "gate",
           to: "nave",
-          fromAnchor: "latch",
-          toAnchor: "arch",
+          fromGate: "latch",
+          toGate: "arch",
           forward: "none" as const,
           backward: "none" as const,
         },
@@ -665,8 +797,8 @@ describe("world content validation", () => {
         {
           from: "gate",
           to: "nave",
-          fromAnchor: "latch",
-          toAnchor: "arch",
+          fromGate: "latch",
+          toGate: "arch",
           forward: "sealed" as const,
           backward: "none" as const,
         },
@@ -675,7 +807,7 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).toThrow(/需要起点舞台声明 open_passage/);
   });
 
-  it("allows one anchor to face more than one passage", () => {
+  it("allows one gate to face more than one passage", () => {
     const world = {
       ...TEST_WORLD,
       stages: [
@@ -690,6 +822,7 @@ describe("world content validation", () => {
           profile: "门廊后面还没打通的一间小屋。",
           actions: ["submit_environment" as const],
           environment: "没有光。",
+          gates: [{ key: "vault-door", name: "后室门" }],
           anchors: [
             {
               key: "vault-door",
@@ -704,8 +837,8 @@ describe("world content validation", () => {
         {
           from: "gate",
           to: "vault",
-          fromAnchor: "latch",
-          toAnchor: "vault-door",
+          fromGate: "latch",
+          toGate: "vault-door",
           forward: "sealed" as const,
           backward: "none" as const,
         },
@@ -718,10 +851,11 @@ describe("world content validation", () => {
     const world = {
       ...TEST_WORLD,
       passages: [],
-      stages: TEST_WORLD.stages.map((stage) =>
-        stage.key === "gate"
+      stages: TEST_WORLD.stages.map((stage) => ({
+        ...stage,
+        gates: [],
+        ...(stage.key === "gate"
           ? {
-              ...stage,
               anchors: [
                 {
                   key: "latch",
@@ -731,8 +865,8 @@ describe("world content validation", () => {
                 },
               ],
             }
-          : stage,
-      ),
+          : {}),
+      })),
     };
     expect(() => parseWorldContent(world)).toThrow(/尚未打通的舞台名/);
   });
@@ -1139,9 +1273,11 @@ describe("world content validation", () => {
     const worldWith = (list: typeof anchors) => ({
       ...TEST_WORLD,
       passages: [],
-      stages: TEST_WORLD.stages.map((stage, index) =>
-        index === 0 ? { ...stage, anchors: list } : stage,
-      ),
+      stages: TEST_WORLD.stages.map((stage, index) => ({
+        ...stage,
+        gates: [],
+        ...(index === 0 ? { anchors: list } : {}),
+      })),
     });
     expect(() => parseWorldContent(worldWith(anchors))).not.toThrow();
     expect(() =>

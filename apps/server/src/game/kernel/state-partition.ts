@@ -22,6 +22,12 @@ import type {
   StageAnchorState,
 } from "./stage-anchor";
 import type {
+  StageGateFrozenFields,
+  StageGateIdentity,
+  StageGateRuntimeFields,
+  StageGateState,
+} from "./stage-gate";
+import type {
   StagePassageFrozenFields,
   StagePassageIdentity,
   StagePassageRuntimeFields,
@@ -75,6 +81,15 @@ export type StatePartitionChecks = [
   AssertTrue<GroupOverlap<StageAnchorIdentity, StageAnchorFrozenFields>>,
   AssertTrue<GroupOverlap<StageAnchorIdentity, StageAnchorRuntimeFields>>,
   AssertTrue<GroupOverlap<StageAnchorFrozenFields, StageAnchorRuntimeFields>>,
+  AssertTrue<
+    PartitionCoverage<
+      StageGateState,
+      [StageGateIdentity, StageGateFrozenFields, StageGateRuntimeFields]
+    >
+  >,
+  AssertTrue<GroupOverlap<StageGateIdentity, StageGateFrozenFields>>,
+  AssertTrue<GroupOverlap<StageGateIdentity, StageGateRuntimeFields>>,
+  AssertTrue<GroupOverlap<StageGateFrozenFields, StageGateRuntimeFields>>,
   AssertTrue<
     PartitionCoverage<
       StagePassageState,

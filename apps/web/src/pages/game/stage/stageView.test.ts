@@ -66,17 +66,17 @@ describe("stageView", () => {
     expect(worldPointAt(frame, { x: 0, y: 0 }, { x: 540, y: 300 })).toEqual({ x: 40, y: -40 });
   });
 
-  it("屋里的锚点在舞台左侧上下排成一列：卡 x 相同，组不重叠", () => {
-    const slot = layout.anchors.get("tower-door");
+  it("通路在桌沿上方横排，屋里的锚点在左侧上下排成一列：组不重叠", () => {
+    const slot = layout.gates.get("tower-door");
     const pole = layout.anchors.get("pole");
     const pit = layout.anchors.get("pit");
     if (slot === undefined || pole === undefined || pit === undefined) {
-      throw new Error("fixture 里缺门或锚点");
+      throw new Error("fixture 里缺通路或锚点");
     }
 
-    // 门是一排，横着铺在桌沿上方；屋里的锚点是舞台左侧另一列。
+    // 通路是一排，横着铺在桌沿上方；屋里的锚点是舞台左侧另一列。
     expect(slot.y).toBeLessThan(0);
-    expect(layout.anchors.get("wall-gap")?.y).toBe(slot.y);
+    expect(layout.gates.get("wall-gap")?.y).toBe(slot.y);
     expect(pole.x).toBeLessThan(-200);
     // 上下排列：x 一样，y 往下走；两组不叠。
     expect(pit.x).toBe(pole.x);
@@ -87,7 +87,7 @@ describe("stageView", () => {
     // 最宽那组的右沿停在卡槽列左侧，不压到卡槽。
     const leftSlot = Math.min(
       ...["tower-door", "wall-gap"].map(
-        (key) => (layout.anchors.get(key)?.x ?? 0) - STAGE_CARD_SIZE.width / 2,
+        (key) => (layout.gates.get(key)?.x ?? 0) - STAGE_CARD_SIZE.width / 2,
       ),
     );
     const groupRight = pole.x - STAGE_CARD_SIZE.width / 2 + anchorGroupWidth(1);
@@ -138,19 +138,31 @@ describe("stageView", () => {
     const list: { name: string; x: number; y: number; width: number; height: number }[] = [
       { name: "舞台胶囊", x: 0, y: 0, width: CAPSULE_SIZE.width, height: CAPSULE_SIZE.height },
     ];
+    for (const gate of target.gates) {
+      const point = at.gates.get(gate.key);
+      if (point === undefined) {
+        continue;
+      }
+      // 卡槽的盒子是槽口加外圈那 6px（CSS 的 `--recess-rim`）。
+      list.push({
+        name: gate.name,
+        x: point.x,
+        y: point.y,
+        width: STAGE_CARD_SIZE.width + 12,
+        height: STAGE_CARD_SIZE.height + 12,
+      });
+    }
     for (const anchor of target.anchors) {
       const point = at.anchors.get(anchor.key);
       if (point === undefined) {
         continue;
       }
-      // 卡槽的盒子是槽口加外圈那 6px（CSS 的 `--recess-rim`）。
-      const door = anchor.passages.length > 0;
       list.push({
         name: anchor.name,
         x: point.x,
         y: point.y,
-        width: door ? STAGE_CARD_SIZE.width + 12 : anchorGroupWidth(anchor.items.length),
-        height: door ? STAGE_CARD_SIZE.height + 12 : anchorGroupHeight(anchor.items.length),
+        width: anchorGroupWidth(anchor.items.length),
+        height: anchorGroupHeight(anchor.items.length),
       });
     }
     for (const actor of target.actors) {
@@ -243,26 +255,26 @@ describe("stageView", () => {
   });
 
   it("落点落在卡槽上才算：只认通着的槽，封着的不算", () => {
-    const slot = layout.anchors.get("tower-door");
-    const sealedSlot = layout.anchors.get("wall-gap");
+    const slot = layout.gates.get("tower-door");
+    const sealedSlot = layout.gates.get("wall-gap");
     if (slot === undefined || sealedSlot === undefined) {
       throw new Error("fixture 里缺门");
     }
 
-    expect(passageUnder(slot, stage.anchors, layout)).toMatchObject({
-      anchorKey: "tower-door",
-      anchorName: "塔门",
+    expect(passageUnder(slot, stage.gates, layout)).toMatchObject({
+      gateKey: "tower-door",
+      gateName: "塔门",
       stageId: "st2",
       name: "守夜塔",
     });
     // 封着的槽不算。
-    expect(passageUnder(sealedSlot, stage.anchors, layout)).toBeNull();
+    expect(passageUnder(sealedSlot, stage.gates, layout)).toBeNull();
     // 空地不算。
-    expect(passageUnder({ x: slot.x + 400, y: slot.y }, stage.anchors, layout)).toBeNull();
+    expect(passageUnder({ x: slot.x + 400, y: slot.y }, stage.gates, layout)).toBeNull();
   });
 
   it("嵌进去的位置就是槽心，仍在命中框里", () => {
-    const slot = layout.anchors.get("tower-door");
+    const slot = layout.gates.get("tower-door");
     const dock = passageSlotAt(layout, "tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里缺门");
@@ -270,7 +282,7 @@ describe("stageView", () => {
 
     expect(dock).toEqual(slot);
     // 槽心仍在命中框内。
-    expect(passageUnder(dock, stage.anchors, layout)).toMatchObject({ anchorKey: "tower-door" });
+    expect(passageUnder(dock, stage.gates, layout)).toMatchObject({ gateKey: "tower-door" });
     // 整张卡仍在桌沿那条带里，压不到桌心那颗珠子。
     expect(dock.y + STAGE_CARD_SIZE.height / 2).toBeLessThan(0);
   });

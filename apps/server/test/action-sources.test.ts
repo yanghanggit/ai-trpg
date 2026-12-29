@@ -197,15 +197,31 @@ describe("action sources", () => {
     const tool = buildFitTool([itemChoiceOf(key)], ["lock"]);
     expect(tool.function.parameters).toMatchObject({
       properties: { itemSeq: { enum: [key.seq] }, targetAnchorKey: { enum: ["lock"] } },
-      required: ["itemSeq", "targetAnchorKey"],
+      required: ["itemSeq"],
     });
     expect(() => parseFit({})).toThrow("itemSeq");
-    expect(() => parseFit({ itemSeq: key.seq })).toThrow("targetAnchorKey");
+    expect(() => parseFit({ itemSeq: key.seq })).toThrow("二选一");
     expect(parseFit({ itemSeq: key.seq, targetAnchorKey: " lock " })).toEqual({
       kind: "fit",
       itemSeq: key.seq,
       targetAnchorKey: "lock",
     });
+    const sceneryTool = buildFitTool(
+      [itemChoiceOf(key)],
+      ["lock"],
+      [{ seq: 9 as never, name: "木门" }],
+    );
+    expect(sceneryTool.function.parameters.properties).toMatchObject({
+      targetItemSeq: { enum: [9] },
+    });
+    expect(parseFit({ itemSeq: key.seq, targetItemSeq: 9 })).toEqual({
+      kind: "fit",
+      itemSeq: key.seq,
+      targetItemSeq: 9,
+    });
+    expect(() => parseFit({ itemSeq: key.seq, targetAnchorKey: "lock", targetItemSeq: 9 })).toThrow(
+      "二选一",
+    );
   });
 
   it("merges engine, innate, slot and held actions in a fixed order", () => {

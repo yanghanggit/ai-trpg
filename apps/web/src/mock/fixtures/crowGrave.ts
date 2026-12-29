@@ -142,38 +142,6 @@ export const crowGraveFixtures = {
         "鸦葬岗建在坡上，塌了半边的石墙围着一片高低不平的坟包；石灰在枯草上结出白斑，墓碑大多只剩半截。北侧嵌着一扇木门，西侧石壁前立着锁石，中庭土里陷着尸车，坡上有一座新坟；坡下的石阶塌了半边，断口下全是雾，走不通。风掠过坟头，乌鸦在石墙与枯枝间起落，天色压得很低。",
       anchors: [
         {
-          key: "tower-door",
-          name: "塔门",
-          look: "鸦葬岗北侧的一扇木门，门板上钉着鸦形铁片，锁孔周围的木头比门板新。",
-          situation: "门锁着，锁孔里塞着黑蜡。",
-          items: [],
-          passages: [
-            {
-              stageId: "st-watchtower",
-              stageSeq: 7,
-              name: null,
-              displayLabel: "未探明地点",
-              passage: "sealed" as const,
-            },
-          ],
-        },
-        {
-          key: "lock-stone",
-          name: "锁石",
-          look: "西侧石壁前一块半人高的锁石，石面凿着一道凹槽。",
-          situation: "石后的墙面被灰泥抹过，缝里渗出湿气。",
-          items: [],
-          passages: [
-            {
-              stageId: "st-plague-cellar",
-              stageSeq: 6,
-              name: null,
-              displayLabel: "未探明地点",
-              passage: "sealed" as const,
-            },
-          ],
-        },
-        {
           key: "corpse-cart",
           name: "尸车",
           look: "中庭土里陷着一辆塌了轮子的尸车。",
@@ -187,14 +155,58 @@ export const crowGraveFixtures = {
               look: "一根小臂长的铁钉，钉头铸成鸦形；尾端比锁石上的凹槽细半寸，钉身被石灰磨得发亮。",
             },
           ],
-          passages: [],
         },
         {
           key: "new-grave",
           name: "新坟",
           look: "坡上一座新培的土坟，坟前插着一块没写字的木牌。",
           items: [],
-          passages: [],
+        },
+      ],
+      gates: [
+        {
+          key: "tower-door",
+          name: "北侧木门",
+          situation: "门锁着，锁孔里塞着黑蜡。",
+          scenery: {
+            itemSeq: 91,
+            name: "塔门",
+            kind: "scenery",
+            kindLabel: "布景",
+            reads: [],
+            look: "鸦葬岗北侧的一扇木门，门板上钉着鸦形铁片，锁孔周围的木头比门板新。",
+          },
+          passages: [
+            {
+              stageId: "st-watchtower",
+              stageSeq: 7,
+              name: null,
+              displayLabel: "未探明地点",
+              passage: "sealed" as const,
+            },
+          ],
+        },
+        {
+          key: "lock-stone",
+          name: "西侧石壁",
+          situation: "石后的墙面被灰泥抹过，缝里渗出湿气。",
+          scenery: {
+            itemSeq: 92,
+            name: "锁石",
+            kind: "scenery",
+            kindLabel: "布景",
+            reads: [],
+            look: "西侧石壁前一块半人高的锁石，石面凿着一道凹槽。",
+          },
+          passages: [
+            {
+              stageId: "st-plague-cellar",
+              stageSeq: 6,
+              name: null,
+              displayLabel: "未探明地点",
+              passage: "sealed" as const,
+            },
+          ],
         },
       ],
       actors: [self(viewer.appearance), corpseMan(true, karlAppearance)],
@@ -224,7 +236,6 @@ export const crowGraveFixtures = {
           look: "塔顶的铁火盆，旁边堆着几束干芦苇。",
           situation: "盆底积着冷灰。",
           items: [],
-          passages: [],
         },
         {
           key: "fire-rope",
@@ -232,13 +243,20 @@ export const crowGraveFixtures = {
           look: "梁下垂下来的一根粗绳。",
           situation: "绳头结着黑蜡。",
           items: [],
-          passages: [],
         },
+      ],
+      gates: [
         {
           key: "tower-door-inside",
           name: "塔门内侧",
-          look: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
-          items: [],
+          scenery: {
+            itemSeq: 93,
+            name: "塔门内侧",
+            kind: "scenery",
+            kindLabel: "布景",
+            reads: [],
+            look: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
+          },
           passages: [
             {
               stageId: "st-graveyard",
@@ -304,20 +322,18 @@ export const crowGraveFixtures = {
               look: "一只拇指大的木哨，哨口被黑蜡封住，哨身上刻着一个歪歪扭扭的“卡”字。",
             },
           ],
-          passages: [],
         },
         {
           key: "cellar-names",
           name: "石壁名字",
           look: "石壁上刻满名字，最下面一行被磨得发亮。",
           items: [],
-          passages: [],
         },
+      ],
+      gates: [
         {
           key: "cellar-crack",
-          name: "裂口",
-          look: "头顶石壁上的一道裂口，透下灰白的光，边缘还挂着湿泥。",
-          items: [],
+          name: "窖顶裂口",
           passages: [],
         },
       ],

@@ -14,6 +14,7 @@ import DeckDialog from "../deck/DeckDialog";
 import type { useDeck } from "../deck/useDeck";
 import ExitPanel from "../map/ExitPanel";
 import AnchorPanel from "../panels/AnchorPanel";
+import GatePanel from "../panels/GatePanel";
 import NamesPanel from "../panels/NamesPanel";
 import StagePanel from "../panels/StagePanel";
 import WorldPanel from "../panels/WorldPanel";
@@ -303,9 +304,9 @@ export default function StageSheets({
       case "stage":
         return <StagePanel stage={view.stage} onClose={onClose} />;
       case "anchor":
-        return (
-          <AnchorPanel anchor={opened.anchor} trueStageNameOf={stageTrueNameOf} onClose={onClose} />
-        );
+        return <AnchorPanel anchor={opened.anchor} onClose={onClose} />;
+      case "gate":
+        return <GatePanel gate={opened.gate} trueStageNameOf={stageTrueNameOf} onClose={onClose} />;
       case "exit":
         return (
           <Dialog title={stageTargetLabel(opened.node)} onClose={onClose}>

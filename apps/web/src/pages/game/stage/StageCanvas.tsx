@@ -21,7 +21,7 @@ import AnchorCard, { type PickupPlan } from "./AnchorCard";
 import AnnounceCard from "./AnnounceCard";
 import DialoguePile from "./DialoguePile";
 import { STAGE_SURFACE_DROP_ID } from "./dropIntent";
-import PassageAnchor from "./PassageAnchor";
+import GateCard from "./GateCard";
 import {
   COVER_DX,
   COVER_DY,
@@ -38,6 +38,7 @@ import { type PanControl, useCanvasPan } from "./useCanvasPan";
 import type { StageSlot } from "./useStageLayout";
 
 type Anchor = GameView["stage"]["anchors"][number];
+type Gate = GameView["stage"]["gates"][number];
 
 /** 越过这个距离才算拖动：阈值之内仍然是一次点击（点开浮窗）。 */
 const DRAG_THRESHOLD = 6;
@@ -111,6 +112,7 @@ export default function StageCanvas({
   dialogues,
   onOpenStage,
   onOpenAnchor,
+  onOpenGate,
   onOpenItem,
   onOpenSelf,
   onOpenNpc,
@@ -140,6 +142,8 @@ export default function StageCanvas({
   fullInfo: boolean;
   onOpenStage: () => void;
   onOpenAnchor: (anchor: Anchor) => void;
+  /** 点开通路浮窗：只展示抽象通路与可选布景，不混进锚点详情。 */
+  onOpenGate: (gate: Gate) => void;
   /** 锚点上那件东西本身：点的是牌，就开这件牌的详情，不绕到整处交互点。 */
   onOpenItem: (anchor: Anchor, item: Anchor["items"][number]) => void;
   /** 点开自己那张卡：角色详情（换装在里面）。 */
@@ -350,7 +354,7 @@ export default function StageCanvas({
         setLive(next);
         return;
       }
-      const passage = canPlan.current ? passageUnder(raw, stage.anchors, layout) : null;
+      const passage = canPlan.current ? passageUnder(raw, stage.gates, layout) : null;
       // 拖动中卡跟手；槽只亮落点，松手才吸进槽心。
       const next: LiveDrag = {
         kind: "actor",
@@ -384,7 +388,7 @@ export default function StageCanvas({
         // 落在槽上才吸槽心，否则用松手处。
         moveActor.current(
           done.actorId,
-          done.passage === null ? done.point : passageSlotAt(layout, done.passage.anchorKey),
+          done.passage === null ? done.point : passageSlotAt(layout, done.passage.gateKey),
           done.passage,
         );
       }
@@ -398,7 +402,7 @@ export default function StageCanvas({
       window.removeEventListener("pointerup", onEnd);
       window.removeEventListener("pointercancel", onEnd);
     };
-  }, [layout, stage.anchors]);
+  }, [layout, stage.gates]);
 
   /** 草稿牌盖在卡上的位置：与盖牌同一组偏移。 */
   function pileStyle(actorId: string): CSSProperties {
@@ -563,38 +567,38 @@ export default function StageCanvas({
           />
         )}
 
-        {stage.anchors.map((anchor) => {
+        {stage.gates.map((gate) => {
           // 这一趟已嵌在这只槽。
-          const armed = planned?.anchorKey === anchor.key ? planned : null;
-          const over = live?.kind === "actor" && live.passage?.anchorKey === anchor.key;
+          const armed = planned?.gateKey === gate.key ? planned : null;
+          const over = live?.kind === "actor" && live.passage?.gateKey === gate.key;
           // 能攒计划时，开着的槽显示落点。
           const showSlot = live?.kind === "actor" && live.actorId === viewer.actorId && moveAllowed;
-          // 屋里的锚点：一张卡；有道具时右侧挂屉。
-          if (anchor.passages.length === 0) {
-            const dragging = live?.kind === "anchor" && live.anchorKey === anchor.key;
-            return (
-              <AnchorCard
-                key={anchor.key}
-                anchor={anchor}
-                style={anchorStyle(anchor.key)}
-                dragging={dragging}
-                pickup={pickup}
-                onPointerDown={(event) => beginAnchorDrag(event, anchor.key)}
-                onOpenAnchor={() => openUnlessDragged(() => onOpenAnchor(anchor))}
-                onOpenItem={onOpenItem}
-              />
-            );
-          }
           return (
-            <PassageAnchor
-              key={anchor.key}
-              anchor={anchor}
-              point={layout.anchors.get(anchor.key)}
+            <GateCard
+              key={gate.key}
+              gate={gate}
+              point={layout.gates.get(gate.key)}
               armed={armed}
               over={over}
               showSlot={showSlot}
               trueStageNameOf={trueStageNameOf}
-              onOpen={() => onOpenAnchor(anchor)}
+              onOpen={() => openUnlessDragged(() => onOpenGate(gate))}
+            />
+          );
+        })}
+
+        {stage.anchors.map((anchor) => {
+          const dragging = live?.kind === "anchor" && live.anchorKey === anchor.key;
+          return (
+            <AnchorCard
+              key={anchor.key}
+              anchor={anchor}
+              style={anchorStyle(anchor.key)}
+              dragging={dragging}
+              pickup={pickup}
+              onPointerDown={(event) => beginAnchorDrag(event, anchor.key)}
+              onOpenAnchor={() => openUnlessDragged(() => onOpenAnchor(anchor))}
+              onOpenItem={onOpenItem}
             />
           );
         })}

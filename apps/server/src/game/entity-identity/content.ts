@@ -38,6 +38,18 @@ export function collectWorldIdentityEntries(world: World): IdentityEntry[] {
         ]);
       });
     });
+    (stage.gates ?? []).forEach((gate, gateIndex) => {
+      if (gate.scenery !== undefined) {
+        collectAffixes(entries, gate.scenery.affixes, [
+          "stages",
+          stageIndex,
+          "gates",
+          gateIndex,
+          "scenery",
+          "affixes",
+        ]);
+      }
+    });
   });
 
   world.actors.forEach((actor, actorIndex) => {
@@ -94,6 +106,11 @@ export function collectWorldItemDefinitions(world: World): { key: string; name: 
     for (const anchor of stage.anchors ?? []) {
       for (const item of anchor.items ?? []) {
         push(item);
+      }
+    }
+    for (const gate of stage.gates ?? []) {
+      if (gate.scenery !== undefined) {
+        push(gate.scenery);
       }
     }
   }

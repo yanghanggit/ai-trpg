@@ -40,14 +40,14 @@ describe.skipIf(!testDatabaseUrl)("move writes memory on both sides", () => {
       playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "move",
         to: "断钟中殿",
-        fromAnchor: "拱门",
+        fromGate: "拱门",
       }),
-    ).rejects.toThrow(/出口/);
+    ).rejects.toThrow(/通路/);
 
     const result = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "move",
       to: "断钟中殿",
-      fromAnchor: "门闩",
+      fromGate: "门闩",
     });
     expect(result.ok).toBe(true);
 
@@ -74,10 +74,10 @@ describe.skipIf(!testDatabaseUrl)("move writes memory on both sides", () => {
     expect(moveMessage?.payload).toEqual({
       fromStageId: gate.id,
       toStageId: nave.id,
-      fromAnchorKey: "latch",
-      fromAnchorName: "门闩",
-      toAnchorKey: "arch",
-      toAnchorName: "拱门",
+      fromGateKey: "latch",
+      fromGateName: "门闩",
+      toGateKey: "arch",
+      toGateName: "拱门",
     });
 
     const read = async (kind: "stage" | "actor", id: string) => {

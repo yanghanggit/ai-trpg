@@ -83,5 +83,10 @@ function validateWorldAffixPlugins(world: World): void {
         inspectItem(item, `stages[${stageIndex}].anchors[${anchorIndex}].items[${itemIndex}]`);
       });
     });
+    (stage.gates ?? []).forEach((gate, gateIndex) => {
+      if (gate.scenery !== undefined) {
+        inspectItem(gate.scenery, `stages[${stageIndex}].gates[${gateIndex}].scenery`);
+      }
+    });
   });
 }

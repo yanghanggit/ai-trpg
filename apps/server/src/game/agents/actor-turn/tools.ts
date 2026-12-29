@@ -33,7 +33,8 @@ import type { GameStateSlice } from "../../kernel/game-state";
 import { describeStatusEffect, STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import { isAlive } from "../../lookup";
 import type { RouteQuestion } from "../../route/types";
-import { describeStageAnchorsSection } from "../../stage-state/describe";
+import { describeStageAnchorsSection } from "../../stage-state/anchors";
+import { describeStageGates } from "../../stage-state/gates";
 import { combatReadoutOf } from "../../values/readout";
 import {
   describeActorRoster,
@@ -190,7 +191,7 @@ export function buildActorLookStageTool(): ToolDefinition {
     function: {
       name: ACTOR_TOOL_NAMES.lookStage,
       description:
-        "重新查看你所在舞台的环境、在场角色（含尸体掉落背包）、可交互锚点及其上的道具与可去方向。只看得到本舞台，看不了别的舞台。只读，可多次调用。",
+        "重新查看你所在舞台的环境、在场角色（含尸体掉落背包）、可交互锚点及其上的道具、通路与可选布景、以及可去方向。只看得到本舞台，看不了别的舞台。只读，可多次调用。",
       parameters: {
         type: "object",
         properties: {},
@@ -323,7 +324,7 @@ export function describeStageForActor(state: GameStateSlice, current: ActorWithS
   const exits = moveExitsForActor(state, current);
   const moves = exits.map(
     (exit) =>
-      `${exit.anchorKey}（${exit.anchorName}） → 目标序号 ${exit.targetStageSeq}（${exit.displayLabel}）`,
+      `${exit.gateKey}（${exit.gateName}） → 目标序号 ${exit.targetStageSeq}（${exit.displayLabel}）`,
   );
   const remembered = sealedVisitedStageRefsForActor(state, current);
   const canTeleport = current.actor.actions.includes("teleport");
@@ -336,6 +337,8 @@ ${renderStageEnvironmentForActor(state, current)}
 角色：
 ${actors}
 ${describeStageAnchorsSection(stage.anchors)}
+通路：
+${describeStageGates(stage.gates)}
 可去：${moves.length === 0 ? "无" : moves.join("、")}${
     remembered.length === 0 ? "" : `\n记得封着：${remembered.join("、")}`
   }${

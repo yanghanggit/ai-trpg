@@ -145,16 +145,8 @@ const innHearth = withPickup(
   ["火钳", "半湿的柴", "封口的陶罐"],
 );
 // 这两处没有放得下的道具：动作还在，`stageItems` 就是空的。
-const innKitchen = withPickup(
-  actionsAt(["炉厅", "后院"], []),
-  ["灶台", "水缸", "皮帘矮门", "后门"],
-  [],
-);
-const innYard = withPickup(
-  actionsAt(["炉厅", "灶房"], []),
-  ["檐下的门", "皮帘门", "柴棚", "灰堆", "桥头"],
-  [],
-);
+const innKitchen = withPickup(actionsAt(["炉厅", "后院"], []), ["灶台", "水缸"], []);
+const innYard = withPickup(actionsAt(["炉厅", "灶房"], []), ["柴棚", "灰堆", "桥头"], []);
 
 /** 棺材：只有自己。 */
 const bellCoffinBare = actionsAt(["墓园"], []);
@@ -164,9 +156,57 @@ const bellGraveyardBare = actionsAt(["地窖", "焚尸房", "铁闸门"], bellGr
 
 /** 伊莱那三处：卡面上的人只有未命名展示。 */
 const crowTarget = [unnamed(2)];
-const crowGraveyard = withStrike(actionsAt([], crowTarget), "拾骨钩", crowTarget);
-const crowWatchtower = withStrike(actionsAt(["鸦葬岗"], []), "拾骨钩", []);
-const crowCellar = withStrike(actionsAt(["鸦葬岗"], crowTarget), "拾骨钩", crowTarget);
+const crowGraveyard = withSceneryTargets(
+  withStrike(actionsAt([], crowTarget), "拾骨钩", crowTarget),
+  ["尸车", "新坟"],
+  [
+    { itemSeq: 91, label: "塔门" },
+    { itemSeq: 92, label: "锁石" },
+  ],
+  { useSource: "旧骨哨" },
+);
+const crowWatchtower = withSceneryTargets(
+  withStrike(actionsAt(["鸦葬岗"], []), "拾骨钩", []),
+  ["火盆", "火绳"],
+  [{ itemSeq: 93, label: "塔门内侧" }],
+);
+const crowCellar = withSceneryTargets(
+  withStrike(actionsAt(["鸦葬岗"], crowTarget), "拾骨钩", crowTarget),
+  ["小棺", "石壁名字"],
+  [],
+);
+
+/** use / fit 的目标候选：锚点列名字，布景列道具序号与展示名。 */
+function withSceneryTargets(
+  actions: ViewerAction[],
+  anchors: string[],
+  sceneryItems: { itemSeq: number; label: string }[],
+  options: { useSource?: string } = {},
+): ViewerAction[] {
+  const list = [...actions];
+  if (options.useSource !== undefined) {
+    list.push({
+      kind: "use",
+      name: "使用",
+      summary: "使用一件自己带着的道具，作用于一个角色、当前舞台或具象物",
+      source: { kind: "held", item: options.useSource },
+      maxTargets: 1,
+      targets: [],
+      anchors,
+      ...(sceneryItems.length === 0 ? {} : { sceneryItems }),
+    });
+  }
+  list.push({
+    kind: "fit",
+    name: "对上",
+    summary: "把自己带着的一件道具对上当前舞台的锚点或布景",
+    source: { kind: "innate" },
+    maxTargets: 1,
+    anchors,
+    ...(sceneryItems.length === 0 ? {} : { sceneryItems }),
+  });
+  return list;
+}
 
 /**
  * 空手那一份：只去掉武器借出的动作，固有动作原样保留。

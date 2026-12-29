@@ -41,7 +41,17 @@ export async function createStages(
         ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
       });
     }
-    await insertStage(tx, worldId, stage, stageId, stageSeq, anchors, ordinal);
+    const gates = [];
+    for (const gate of stage.gates ?? []) {
+      gates.push({
+        id: randomUUID(),
+        seq: await allocateEntitySeq(tx, gameId),
+        key: gate.key,
+        name: gate.name,
+        ...(gate.situation === undefined ? {} : { situation: gate.situation }),
+      });
+    }
+    await insertStage(tx, worldId, stage, stageId, stageSeq, anchors, gates, ordinal);
     const prompt = buildStageSystemPrompt(
       {
         name: world.name,
@@ -63,8 +73,20 @@ export async function createStages(
           ...itemValues(item, await allocateEntitySeq(tx, gameId)),
           stageId,
           anchorKey: anchor.key,
+          gateKey: null,
         });
       }
+    }
+    for (const gate of stage.gates ?? []) {
+      if (gate.scenery === undefined) {
+        continue;
+      }
+      await tx.insert(stageItems).values({
+        ...itemValues(gate.scenery, await allocateEntitySeq(tx, gameId)),
+        stageId,
+        anchorKey: null,
+        gateKey: gate.key,
+      });
     }
   }
   return { stageIds, prompts };
@@ -82,6 +104,13 @@ async function insertStage(
     key: string;
     name: string;
     look: string;
+    situation?: string;
+  }[],
+  gates: readonly {
+    id: string;
+    seq: number;
+    key: string;
+    name: string;
     situation?: string;
   }[],
   ordinal: number,
@@ -103,6 +132,13 @@ async function insertStage(
       look: anchor.look,
       ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
     })),
+    gates: gates.map((gate) => ({
+      id: gate.id,
+      seq: gate.seq,
+      key: gate.key,
+      name: gate.name,
+      ...(gate.situation === undefined ? {} : { situation: gate.situation }),
+    })),
     actions: [...stage.actions],
     // 开场简报与锚点初值同一条口径：建局时拷进行，运行时不再回查内容包。
     openingBriefing: (stage.openingBriefing ?? []).map((entry) => ({ ...entry })),
@@ -111,7 +147,7 @@ async function insertStage(
   });
 }
 
-/** 物化物理通道；两端都必须是本 world 里已声明的 stage，通道口必须已存在。 */
+/** 物化物理通道；两端都必须是本 world 里已声明的 stage，通路实体必须已存在。 */
 export async function createPassages(
   tx: Executor,
   input: { worldId: string; world: World; stageIds: Map<string, string> },
@@ -131,8 +167,8 @@ export async function createPassages(
       worldId: input.worldId,
       fromStageId,
       toStageId,
-      fromAnchorKey: passage.fromAnchor,
-      toAnchorKey: passage.toAnchor,
+      fromGateKey: passage.fromGate,
+      toGateKey: passage.toGate,
       forward: passage.forward ?? "open",
       backward: passage.backward ?? "open",
     });

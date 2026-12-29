@@ -69,6 +69,7 @@ function graphWorld(
     throw new Error("测试世界缺少舞台模板");
   }
   const keys = stageNames.map((_, index) => `s${index}`);
+  const linked = new Set(edges.flatMap((edge) => [edge.from, edge.to]));
   return {
     ...TEST_WORLD,
     contentVersion: version,
@@ -77,6 +78,7 @@ function graphWorld(
       key: `s${index}`,
       name,
       actions: [...template.actions, "open_passage" as const],
+      gates: linked.has(index) ? [{ key: "latch", name: "门闩" }] : [],
     })),
     passages: edges.map((edge) => {
       const from = keys[edge.from];
@@ -87,8 +89,8 @@ function graphWorld(
       return {
         from,
         to,
-        fromAnchor: "latch",
-        toAnchor: "latch",
+        fromGate: "latch",
+        toGate: "latch",
         forward: edge.sealed ? ("sealed" as const) : ("open" as const),
         backward: "open" as const,
       };

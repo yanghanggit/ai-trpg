@@ -3,6 +3,7 @@ import type { DeclaredActionKind, StageActionKind } from "./actor-action";
 import type { AppearanceState, ConditionState, EquipmentSlots } from "./item-kinds";
 import type { ItemState } from "./item-state";
 import type { StageAnchorState } from "./stage-anchor";
+import type { StageGateState } from "./stage-gate";
 import type { StatusEffect, StatusEffectInput } from "./status-effects";
 
 /**
@@ -105,10 +106,11 @@ export type StageFrozenFields = Readonly<{
   actions: readonly StageActionKind[];
 }>;
 
-/** 运行时状态；environment 与 anchors 由内容给初值、运行时可写，actors 从侧表装配。 */
+/** 运行时状态；environment、anchors 与 gates 由内容给初值、运行时可写，actors 从侧表装配。 */
 export type StageRuntimeFields = {
   environment: string;
   anchors: StageAnchorState[];
+  gates: StageGateState[];
   actors: ActorState[];
 };
 

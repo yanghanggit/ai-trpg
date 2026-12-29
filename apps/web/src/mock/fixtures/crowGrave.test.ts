@@ -16,13 +16,12 @@ describe("鸦葬岗 fixture", () => {
     expect(graveyard.stage.sealedExits).toEqual([]);
   });
 
-  it("锚点就是舞台图上那几处，尸车的车斗里卡着窖钉", () => {
-    expect(graveyard.stage.anchors.map((anchor) => anchor.name)).toEqual([
-      "塔门",
-      "锁石",
-      "尸车",
-      "新坟",
+  it("通路与锚点分列：两条封着的通路各有布景，尸车的车斗里卡着窖钉", () => {
+    expect(graveyard.stage.gates.map((gate) => [gate.name, gate.scenery?.name])).toEqual([
+      ["北侧木门", "塔门"],
+      ["西侧石壁", "锁石"],
     ]);
+    expect(graveyard.stage.anchors.map((anchor) => anchor.name)).toEqual(["尸车", "新坟"]);
     const cart = graveyard.stage.anchors.find((anchor) => anchor.name === "尸车");
     expect(cart?.items.map((item) => item.name)).toEqual(["窖钉"]);
   });
@@ -43,7 +42,8 @@ describe("鸦葬岗 fixture", () => {
     expect(
       tower.knownWorld.places.filter((place) => place.visited).map((place) => place.name),
     ).toEqual(["鸦葬岗", "守夜塔", "河谷栈道"]);
-    expect(tower.stage.anchors.map((anchor) => anchor.name)).toEqual(["火盆", "火绳", "塔门内侧"]);
+    expect(tower.stage.anchors.map((anchor) => anchor.name)).toEqual(["火盆", "火绳"]);
+    expect(tower.stage.gates.map((gate) => gate.name)).toEqual(["塔门内侧"]);
   });
 
   it("收束：窖底见光，收尸人成了尸体，一局到此为止", () => {
@@ -55,7 +55,10 @@ describe("鸦葬岗 fixture", () => {
       ["拾骨人伊莱", true],
       ["未命名者", false],
     ]);
-    expect(cellar.stage.anchors.map((anchor) => anchor.name)).toEqual(["小棺", "石壁名字", "裂口"]);
+    expect(cellar.stage.anchors.map((anchor) => anchor.name)).toEqual(["小棺", "石壁名字"]);
+    // 窖顶裂口是只进不出的通路，没有布景。
+    expect(cellar.stage.gates.map((gate) => gate.name)).toEqual(["窖顶裂口"]);
+    expect(cellar.stage.gates[0]).not.toHaveProperty("scenery");
   });
 
   it("拾骨钩穿在身上：伤害是力量加钩子，格挡来自围裙", () => {

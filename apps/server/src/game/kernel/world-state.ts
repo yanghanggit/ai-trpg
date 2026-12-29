@@ -2,7 +2,7 @@ import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import type { StageState } from "./actor-state";
 import type { MessagePayload } from "./message-payload";
 import type { WorldActionKind } from "./plan/world";
-import type { PassageState, TraversalState } from "./stage-anchor";
+import type { PassageState, TraversalState } from "./stage-gate";
 import type { FunctionPrompts } from "./world-function";
 
 export type ConnectionState = {
@@ -17,14 +17,14 @@ export type StagePassageIdentity = {
   id: string;
 };
 
-/** 建局时写入的端点与通道口；运行时不改。 */
+/** 建局时写入的端点与两端通路；运行时不改。 */
 export type StagePassageFrozenFields = Readonly<{
   fromStageId: string;
   toStageId: string;
-  /** 起点舞台上的通道口。 */
-  fromAnchorKey: string;
-  /** 终点舞台上的通道口。 */
-  toAnchorKey: string;
+  /** 起点舞台上的通路 key。 */
+  fromGateKey: string;
+  /** 终点舞台上的通路 key。 */
+  toGateKey: string;
 }>;
 
 /** 两个方向的通行状态；运行时可由舞台打开。 */
@@ -35,7 +35,7 @@ export type StagePassageRuntimeFields = {
   backward: TraversalState;
 };
 
-/** 物理通道：两端舞台与通道口，两个方向各自独立。 */
+/** 物理通道：两端舞台与通路实体，两个方向各自独立。 */
 export type StagePassageState = StagePassageIdentity &
   StagePassageFrozenFields &
   StagePassageRuntimeFields;

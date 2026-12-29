@@ -65,6 +65,32 @@ export async function listStagesOfWorld(executor: Executor, worldId: string): Pr
   return executor.select().from(stages).where(eq(stages.worldId, worldId));
 }
 
+/** 写入完整的通路列表；运行时只改名字与现状，拓扑与布景不动。 */
+export async function setStageGates(
+  executor: Executor,
+  stageId: string,
+  gates: readonly {
+    id: string;
+    seq: number;
+    key: string;
+    name: string;
+    situation?: string;
+  }[],
+): Promise<void> {
+  await executor
+    .update(stages)
+    .set({
+      gates: gates.map((gate) => ({
+        id: gate.id,
+        seq: gate.seq,
+        key: gate.key,
+        name: gate.name,
+        ...(gate.situation === undefined ? {} : { situation: gate.situation }),
+      })),
+    })
+    .where(eq(stages.id, stageId));
+}
+
 /** 写入完整的锚点列表；增删改由 stage 回合校验后整体覆盖。 */
 export async function setStageAnchors(
   executor: Executor,

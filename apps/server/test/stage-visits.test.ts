@@ -95,6 +95,7 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
           profile: "中殿地下的石室，墙上刻满了谁都不再读的名单。",
           actions: ["submit_environment", "notify_world"],
           environment: "台阶上积着灰，墙角的旧蜡还在慢慢淌。",
+          gates: [{ key: "crypt-door", name: "地窖门" }],
           anchors: [
             {
               key: "crypt-door",
@@ -109,8 +110,8 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
         {
           from: "gate",
           to: "crypt",
-          fromAnchor: "latch",
-          toAnchor: "crypt-door",
+          fromGate: "latch",
+          toGate: "crypt-door",
         },
       ],
     };

@@ -11,11 +11,7 @@ import { listActorNamesInWorld, listStageActorViews } from "../../lookup";
 import { MEMORY_KINDS } from "../../memory/kinds";
 import { ensureStageOpeningSnapshot } from "../../memory/stage-opening";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
-import {
-  isPassageSealed,
-  listIncidentPassageAnchorKeys,
-  listOpenNeighborStageNames,
-} from "../../persistence/edges";
+import { isPassageSealed, listOpenNeighborStageNames } from "../../persistence/edges";
 import { allocateEntitySeq } from "../../persistence/entity-seq";
 import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { listStageItems } from "../../persistence/items";
@@ -30,6 +26,7 @@ import {
   type StoredAnchor,
 } from "./anchors";
 import { applyStageAction, type StageEffectChange, type StageEffectState } from "./effects";
+import { computeGateChange, type GateWrite, isGateWrite, type StoredGate } from "./gates";
 import { STAGE_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -137,6 +134,7 @@ async function runStagePlanTransaction(
       action.kind === "apply_status_effect" ? [action] : [],
     );
     const anchorWrites = plan.actions.filter(isAnchorWrite);
+    const gateWrites = plan.actions.filter(isGateWrite);
     // 允许点名的舞台：本舞台自己的名字，加上开着的出入边对面，以及本轮就要打开的那条。
     // 边表只有本 world 的十几行，跟着回合查一次比按需缓存更好读。
     const guardStageFacing = stageFacingGuard({
@@ -183,6 +181,12 @@ async function runStagePlanTransaction(
         );
       }
     }
+    if (gateWrites.length > 0 && !stageActions.includes("update_gate")) {
+      return reject(
+        `通路更新被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.updateGate} 能力。`,
+        MEMORY_KINDS.actionRejected,
+      );
+    }
     const anchorChanges = new Map<AnchorWrite, AnchorChange>();
     const addedAnchors: StoredAnchor[] = [];
     if (anchorWrites.length > 0) {
@@ -196,13 +200,13 @@ async function runStagePlanTransaction(
       }));
       const itemsByAnchor = new Map<string, string[]>();
       for (const item of await listStageItems(tx, stage.id)) {
+        if (item.anchorKey === null) {
+          continue;
+        }
         const list = itemsByAnchor.get(item.anchorKey) ?? [];
         list.push(item.name);
         itemsByAnchor.set(item.anchorKey, list);
       }
-      const passageAnchors = anchorWrites.some((action) => action.kind === "remove_anchor")
-        ? await listIncidentPassageAnchorKeys(tx, world.id, stage.id)
-        : new Set<string>();
       for (const action of anchorWrites) {
         try {
           const change = computeAnchorChange(stored, itemsByAnchor, action, guardStageFacing, {
@@ -210,13 +214,6 @@ async function runStagePlanTransaction(
             seq: 0,
           });
           if (action.kind === "remove_anchor" && change.removedAnchorKey !== undefined) {
-            if (passageAnchors.has(change.removedAnchorKey)) {
-              const removed = stored.find((anchor) => anchor.key === change.removedAnchorKey);
-              return reject(
-                `锚点变更被拒绝：「${removed?.name ?? change.removedAnchorKey}」是通道的可见面，不能移除；可以改名或改现状。`,
-                MEMORY_KINDS.actionRejected,
-              );
-            }
             itemsByAnchor.delete(change.removedAnchorKey);
           }
           if (action.kind === "add_anchor") {
@@ -234,6 +231,29 @@ async function runStagePlanTransaction(
             throw error;
           }
           return reject(`锚点变更被拒绝：${error.message}`, MEMORY_KINDS.actionRejected);
+        }
+      }
+    }
+
+    const gateChanges = new Map<GateWrite, { gates: StoredGate[]; summary: string }>();
+    if (gateWrites.length > 0) {
+      let storedGates: StoredGate[] = stage.gates.map((gate) => ({
+        id: gate.id,
+        seq: gate.seq,
+        key: gate.key,
+        name: gate.name,
+        ...(gate.situation === undefined ? {} : { situation: gate.situation }),
+      }));
+      for (const action of gateWrites) {
+        try {
+          const change = computeGateChange(storedGates, action, guardStageFacing);
+          gateChanges.set(action, change);
+          storedGates = change.gates;
+        } catch (error) {
+          if (!(error instanceof GameError)) {
+            throw error;
+          }
+          return reject(`通路更新被拒绝：${error.message}`, MEMORY_KINDS.actionRejected);
         }
       }
     }
@@ -338,6 +358,7 @@ async function runStagePlanTransaction(
         stage,
         stageBySeq,
         anchorChanges,
+        gateChanges,
         effectChanges,
         effectState,
         action,

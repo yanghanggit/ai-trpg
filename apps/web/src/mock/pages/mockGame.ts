@@ -111,7 +111,7 @@ function nextOf(order: ActionOrder): ActionOrder["nextActors"] {
  * 把一个人的那一格勾掉，再折一次读数。
  *
  * 每个槽位都走过 = 这一遍走完，world 也收过了。真实客户端接下来会删掉这一条、开下一条；
- * mock 没有服务端，就地重开一遍（场景是连续演下去的，不是演到收工就停）。
+ * mock 没有服务端，就地重开一遍（故事是连续演下去的，不是演到收工就停）。
  */
 function advance(order: ActionOrder, actorId: string): ActionOrder {
   const marked = order.slots.map((slot) =>
@@ -226,6 +226,18 @@ export function wearChanged(baseItems: readonly Item[], draftItems: readonly Ite
       .sort()
       .join("|");
   return wornOf(baseItems) !== wornOf(draftItems);
+}
+
+/** 模拟移动校验：本端通路必须存在且通着目标舞台。 */
+export function moveTargetOf(
+  data: MockGameData,
+  move: { gateKey: string; stageId: string },
+): string | null {
+  const gate = data.view.stage.gates.find((entry) => entry.key === move.gateKey);
+  const way = gate?.passages.find(
+    (passage) => passage.stageId === move.stageId && passage.passage === "open",
+  );
+  return way === undefined ? null : way.stageId;
 }
 
 /** 走一步：落进攒下的计划并推进顺位。 */

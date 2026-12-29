@@ -732,8 +732,8 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         id: string;
         fromStageId: string;
         toStageId: string;
-        fromAnchorKey: string;
-        toAnchorKey: string;
+        fromGateKey: string;
+        toGateKey: string;
         forward: string;
         backward: string;
       }[];
@@ -757,15 +757,15 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         (edge) => stageIds.has(edge.fromStageId) && stageIds.has(edge.toStageId),
       ),
     ).toBe(true);
-    // 通道是源数据：两端舞台与两端锚点都必须指向已知实体。
+    // 通道是源数据：两端舞台与两端通路都必须指向已知实体。
     expect(before.passages.length).toBeGreaterThan(0);
     expect(
       before.passages.every(
         (passage) =>
           stageIds.has(passage.fromStageId) &&
           stageIds.has(passage.toStageId) &&
-          passage.fromAnchorKey.length > 0 &&
-          passage.toAnchorKey.length > 0,
+          passage.fromGateKey.length > 0 &&
+          passage.toGateKey.length > 0,
       ),
     ).toBe(true);
     expect(before.actors.every((actor) => actor.hp <= actor.maxHp)).toBe(true);

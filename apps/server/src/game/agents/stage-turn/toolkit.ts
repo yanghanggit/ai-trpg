@@ -12,12 +12,14 @@ import {
   buildRemoveAnchorTool,
   buildSubmitEnvironmentTool,
   buildUpdateAnchorTool,
+  buildUpdateGateTool,
   parseAddAnchor,
   parseApplyStatusEffect,
   parseEnvironment,
   parseOpenPassage,
   parseRemoveAnchor,
   parseUpdateAnchor,
+  parseUpdateGate,
   parseWorldNotification,
 } from "./tools";
 
@@ -105,6 +107,13 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
     apply: (session, args) => {
       session.addAnchor(narrow(parseUpdateAnchor(args), "update_anchor"));
       return "锚点更新已加入本轮计划";
+    },
+  },
+  update_gate: {
+    build: (context) => buildUpdateGateTool(context.gateKeys),
+    apply: (session, args) => {
+      session.addGate(narrow(parseUpdateGate(args), "update_gate"));
+      return "通路更新已加入本轮计划";
     },
   },
 };

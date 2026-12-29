@@ -16,7 +16,7 @@ import { readActionOrder } from "../game/action-order/read";
 import { getGameStateSlice } from "../game/game-state";
 import type { ActionOrderState } from "../game/kernel/action-order";
 import type { GameStatus } from "../game/kernel/game-state";
-import type { TraversalState } from "../game/kernel/stage-anchor";
+import type { TraversalState } from "../game/kernel/stage-gate";
 import { combatReadoutOf } from "../game/values/readout";
 
 /** 通道的通行状态；`sealed` 表示剧情相连但此刻过不去。 */
@@ -54,6 +54,16 @@ export type GameGraphAnchor = {
   items: GameGraphEntity[];
 };
 
+/** 舞台上的通路；可选布景跟在 `scenery` 里。 */
+export type GameGraphGate = {
+  id: string;
+  seq: number;
+  key: string;
+  name: string;
+  situation?: string;
+  scenery?: GameGraphEntity;
+};
+
 export type GameGraphStage = {
   id: string;
   seq: number;
@@ -65,6 +75,7 @@ export type GameGraphStage = {
   /** 本舞台当前允许的动作。 */
   actions: string[];
   anchors: GameGraphAnchor[];
+  gates: GameGraphGate[];
 };
 
 export type GameGraphConnection = {
@@ -74,13 +85,13 @@ export type GameGraphConnection = {
   passage: GameGraphPassageStatus;
 };
 
-/** 一条物理通道：两端通道口与两个方向状态。 */
+/** 一条物理通道：两端通路与两个方向状态。 */
 export type GameGraphPassage = {
   id: string;
   fromStageId: string;
   toStageId: string;
-  fromAnchorKey: string;
-  toAnchorKey: string;
+  fromGateKey: string;
+  toGateKey: string;
   forward: TraversalState;
   backward: TraversalState;
 };
@@ -159,13 +170,21 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
         ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
         items: anchor.items,
       })),
+      gates: stage.gates.map((gate) => ({
+        id: gate.id,
+        seq: gate.seq,
+        key: gate.key,
+        name: gate.name,
+        ...(gate.situation === undefined ? {} : { situation: gate.situation }),
+        ...(gate.scenery === undefined ? {} : { scenery: gate.scenery }),
+      })),
     })),
     passages: state.world.passages.map((passage) => ({
       id: passage.id,
       fromStageId: passage.fromStageId,
       toStageId: passage.toStageId,
-      fromAnchorKey: passage.fromAnchorKey,
-      toAnchorKey: passage.toAnchorKey,
+      fromGateKey: passage.fromGateKey,
+      toGateKey: passage.toGateKey,
       forward: passage.forward,
       backward: passage.backward,
     })),

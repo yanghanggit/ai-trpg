@@ -28,7 +28,7 @@ import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
 import { appendTemplatedObservation } from "../../observations/templated";
 import { loadActorInStageById, loadActorWithStageById } from "../../persistence/actors";
 import { bumpGameVersion, lockGameRow } from "../../persistence/games";
-import { loadActorItemById } from "../../persistence/items";
+import { loadActorItemById, loadStageGateItemBySeq } from "../../persistence/items";
 import type { Executor, StageRow } from "../../persistence/rows";
 import { loadWorldByGame } from "../../persistence/worlds";
 import { combatReadoutOf } from "../../values/readout";
@@ -115,10 +115,14 @@ async function evaluateAffix(
   }
   const stageActorsByKey = new Map(stage.actors.map((candidate) => [candidate.key, candidate]));
 
+  const stageScenery = stage.gates.flatMap((gate) =>
+    gate.scenery === undefined ? [] : [{ seq: gate.scenery.seq, name: gate.scenery.name }],
+  );
   const tools = buildAffixTools(
     stage.actors.map((candidate) => candidate.key),
     affixes.map((affix) => affix.name),
     stage.anchors.map((anchor) => anchor.key),
+    stageScenery,
   );
   const actorReadout = combatReadoutOf(actor, state.world.gameplayRules);
   const operations: AgentAffixOperation[] = [];
@@ -143,6 +147,7 @@ async function evaluateAffix(
         stageName: stage.name,
         stageActors: stage.actors.map(({ key, name }) => ({ key, name })),
         stageAnchors: stage.anchors.map(({ key, name }) => ({ key, name })),
+        stageScenery,
         targets: targets.map((target) => {
           const readout = combatReadoutOf(target, state.world.gameplayRules);
           return {
@@ -196,6 +201,10 @@ async function evaluateAffix(
             targetActorKey.length > 0 ? stageActorsByKey.get(targetActorKey) : undefined;
           const targetAnchorKey =
             typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
+          const targetItemSeq =
+            typeof args.targetItemSeq === "number" && Number.isInteger(args.targetItemSeq)
+              ? args.targetItemSeq
+              : undefined;
           const template = parseObservationTemplate(args.template);
           const visibility = args.visibility === "target" ? "target" : "stage";
           if (!affixes.some((affix) => affix.name === affixName)) {
@@ -204,10 +213,14 @@ async function evaluateAffix(
               `${AFFIX_TOOL_NAMES.recordObservation} 的 affixName 不在本次词缀里`,
             );
           }
-          if ((targetActorKey.length === 0) === (targetAnchorKey.length === 0)) {
+          const targetCount =
+            (targetActorKey.length > 0 ? 1 : 0) +
+            (targetAnchorKey.length > 0 ? 1 : 0) +
+            (targetItemSeq !== undefined ? 1 : 0);
+          if (targetCount !== 1) {
             throw new GameError(
               "invalid_action",
-              `${AFFIX_TOOL_NAMES.recordObservation} 需要角色或锚点二选一`,
+              `${AFFIX_TOOL_NAMES.recordObservation} 需要角色、锚点或布景三选一`,
             );
           }
           if (visibility === "target" && targetActorKey.length === 0) {
@@ -232,6 +245,16 @@ async function evaluateAffix(
               `${AFFIX_TOOL_NAMES.recordObservation} 的锚点不存在`,
             );
           }
+          const targetScenery =
+            targetItemSeq === undefined
+              ? undefined
+              : stageScenery.find((item) => item.seq === targetItemSeq);
+          if (targetItemSeq !== undefined && !targetScenery) {
+            throw new GameError(
+              "invalid_action",
+              `${AFFIX_TOOL_NAMES.recordObservation} 的布景道具不存在`,
+            );
+          }
           if (template === null) {
             throw new GameError(
               "invalid_action",
@@ -250,6 +273,7 @@ async function evaluateAffix(
             affixName,
             ...(targetActor ? { targetActorId: targetActor.id } : {}),
             ...(targetAnchor ? { targetAnchorName: targetAnchor.name } : {}),
+            ...(targetScenery ? { targetItemSeq: targetScenery.seq } : {}),
             template,
             audience: observationTemplateAudience(visibility),
           };
@@ -258,7 +282,8 @@ async function evaluateAffix(
               item.kind === "observe" &&
               item.affixName === operation.affixName &&
               item.targetActorId === operation.targetActorId &&
-              item.targetAnchorName === operation.targetAnchorName,
+              item.targetAnchorName === operation.targetAnchorName &&
+              item.targetItemSeq === operation.targetItemSeq,
           );
           if (index >= 0) {
             operations[index] = operation;
@@ -386,11 +411,17 @@ async function settleAffix(
     >();
     for (const operation of operations) {
       if (operation.kind === "observe") {
+        const targetSceneryRow =
+          operation.targetItemSeq === undefined
+            ? undefined
+            : await loadStageGateItemBySeq(tx, actorRow.stage.id, operation.targetItemSeq);
         const target: ObservationTarget | undefined = operation.targetActorId
           ? await resolveObservationTarget(tx, actorRow.stage, operation.targetActorId)
           : operation.targetAnchorName
             ? { kind: "anchor", name: operation.targetAnchorName }
-            : undefined;
+            : operation.targetItemSeq !== undefined && targetSceneryRow?.kind === "scenery"
+              ? { kind: "scenery", name: targetSceneryRow.name }
+              : undefined;
         if (!target) {
           await dropOperation("observation-target-gone", operation.affixName);
           continue;

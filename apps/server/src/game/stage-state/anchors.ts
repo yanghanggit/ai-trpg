@@ -1,4 +1,9 @@
+import { itemChoiceOf } from "../item-state/choice";
+import { describeItemText, itemSourceNote } from "../item-state/describe";
+import type { StageState } from "../kernel/actor-state";
 import { locateUnique } from "../kernel/identity-locate";
+import { ITEM_KIND_LABELS } from "../kernel/item-kinds";
+import type { ItemChoice } from "../kernel/item-state";
 import type { StageAnchorState } from "../kernel/stage-anchor";
 
 /**
@@ -47,4 +52,40 @@ export function findAnchorByName<A extends AnchorIdentity>(
     missing: `锚点不存在: ${name}`,
     ambiguous: `锚点名称不唯一: ${name}`,
   });
+}
+
+/** 锚点的统一文本：名字与 key、外观、现状与挂载道具。 */
+export function describeStageAnchors(anchors: readonly StageAnchorState[]): string {
+  if (anchors.length === 0) {
+    return "无";
+  }
+  return anchors
+    .flatMap((anchor) => {
+      const lines = [`- ${anchor.name}（key：${anchor.key}）`, `  外观：${anchor.look}`];
+      if (anchor.situation !== undefined) {
+        lines.push(`  现状：${anchor.situation}`);
+      }
+      for (const item of anchor.items) {
+        lines.push(
+          `  - ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}${itemSourceNote(item)}）：${describeItemText(item)}`,
+        );
+      }
+      return lines;
+    })
+    .join("\n");
+}
+
+/** 舞台里可拾取的道具名：道具挂在锚点上，顺序沿用锚点与道具的稳定序号。 */
+export function stageItemNames(stage: Pick<StageState, "anchors">): string[] {
+  return stage.anchors.flatMap((anchor) => anchor.items.map((item) => item.name));
+}
+
+/** 舞台里可拾取的道具候选：拾取工具按道具序号枚举。 */
+export function stageItemChoices(stage: Pick<StageState, "anchors">): ItemChoice[] {
+  return stage.anchors.flatMap((anchor) => anchor.items.map(itemChoiceOf));
+}
+
+/** 锚点连道具一起给。 */
+export function describeStageAnchorsSection(anchors: readonly StageAnchorState[]): string {
+  return anchors.length === 0 ? "可交互：无" : `可交互：\n${describeStageAnchors(anchors)}`;
 }

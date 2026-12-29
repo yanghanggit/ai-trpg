@@ -30,9 +30,3 @@ export type StageAnchorRuntimeFields = {
 export type StageAnchorState = StageAnchorIdentity &
   StageAnchorFrozenFields &
   StageAnchorRuntimeFields;
-
-/** 舞台边的通行状态；sealed 表示两侧在剧情上相连，但当前不能通过。 */
-export type PassageState = "open" | "sealed";
-
-/** 一条通道的单个方向：open / sealed 可通行，none 表示这个方向不存在。 */
-export type TraversalState = PassageState | "none";

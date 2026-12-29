@@ -14,7 +14,8 @@ import { nameOf } from "../kernel/addressing/projection";
 import { signatureSeqOf } from "../kernel/addressing/refs";
 import type { GameStateSlice } from "../kernel/game-state";
 import { EQUIPMENT_SLOT_LABELS, type EquipmentSlot } from "../kernel/item-kinds";
-import { stageItemNames } from "../stage-state/describe";
+import { stageItemNames } from "../stage-state/anchors";
+import { stageSceneryChoices } from "../stage-state/gates";
 
 /**
  * 这个角色此刻能用的动作清单：给客户端读，不给模型读。
@@ -47,6 +48,8 @@ export type ViewerAction = {
   stages?: { stageSeq: number; label: string }[];
   /** `fit` / `pickup` 能作用的锚点名字。 */
   anchors?: string[];
+  /** `use` / `fit` 能作用的布景道具：序号 + 名字。 */
+  sceneryItems?: { itemSeq: number; label: string }[];
   /** `pickup` 舞台上散落的道具名。 */
   stageItems?: string[];
 };
@@ -111,10 +114,18 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
     candidates.targets = context.others.map(targetRef);
   }
   const anchors = context.current.stage.anchors.map((anchor) => anchor.name);
+  const sceneryItems = stageSceneryChoices(context.current.stage).map(({ seq, name }) => ({
+    itemSeq: seq,
+    label: name,
+  }));
   switch (kind) {
     case "use":
       // 用哪件道具是 `source` 说的（能力和来源两件事），这里只给能指向谁。
       candidates.targets = [context.current.actor, ...context.others].map(targetRef);
+      candidates.anchors = anchors;
+      if (sceneryItems.length > 0) {
+        candidates.sceneryItems = sceneryItems;
+      }
       break;
     case "move":
       candidates.stages = context.stageRefs.map((ref) => ({
@@ -124,6 +135,9 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
       break;
     case "fit":
       candidates.anchors = anchors;
+      if (sceneryItems.length > 0) {
+        candidates.sceneryItems = sceneryItems;
+      }
       break;
     case "pickup":
       candidates.anchors = anchors;

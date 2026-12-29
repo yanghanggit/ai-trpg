@@ -33,6 +33,7 @@ const stageActionSchema = z.enum([
   "add_anchor",
   "remove_anchor",
   "update_anchor",
+  "update_gate",
 ] satisfies readonly StageActionKind[]);
 const worldActionSchema = z.enum(["notify_stage"] satisfies readonly WorldActionKind[]);
 /** 内容层给开局关系指定的当前称呼；必须显式写出，不接受隐藏的真名默认值。 */
@@ -53,8 +54,8 @@ const worldSignatureNameSchema = z.strictObject({
   name: signatureNameSchema,
 });
 
-/** 锚点文本与运行时共用同一条形状规则：trim 后非空、不含换行。 */
-function anchorTextSchema(what: string) {
+/** 舞台面文本（锚点、通路、布景）与运行时共用同一条形状规则：trim 后非空、不含换行。 */
+function stageTextSchema(what: string) {
   return z
     .string()
     .trim()
@@ -69,9 +70,9 @@ function anchorTextSchema(what: string) {
 const stageAnchorSchema = z
   .object({
     key: definitionKeySchema("锚点 key"),
-    name: anchorTextSchema("锚点 name"),
-    look: anchorTextSchema("锚点 look"),
-    situation: anchorTextSchema("锚点 situation").optional(),
+    name: stageTextSchema("锚点 name"),
+    look: stageTextSchema("锚点 look"),
+    situation: stageTextSchema("锚点 situation").optional(),
     items: z.array(itemSchema).optional(),
   })
   .strict();
@@ -143,6 +144,24 @@ const stageOpeningBriefingEntrySchema = z
   })
   .strict();
 
+const stageGateSchema = z
+  .object({
+    key: definitionKeySchema("通路 key"),
+    name: stageTextSchema("通路 name"),
+    situation: stageTextSchema("通路 situation").optional(),
+    scenery: itemSchema.optional(),
+  })
+  .strict()
+  .superRefine((gate, ctx) => {
+    if (gate.scenery !== undefined && gate.scenery.kind !== "scenery") {
+      ctx.addIssue({
+        code: "custom",
+        message: "通路的 scenery 必须是 scenery 大类道具",
+        path: ["scenery", "kind"],
+      });
+    }
+  });
+
 const stageSchema = z
   .object({
     key: definitionKeySchema("舞台 key"),
@@ -150,6 +169,7 @@ const stageSchema = z
     profile: z.string(),
     environment: z.string(),
     anchors: z.array(stageAnchorSchema).max(MAX_STAGE_ANCHORS).optional(),
+    gates: z.array(stageGateSchema).optional(),
     actions: z.array(stageActionSchema),
     /** 这一场的开场简报；`environment` 只写现象。 */
     openingBriefing: z.array(stageOpeningBriefingEntrySchema).optional(),
@@ -226,9 +246,9 @@ export const worldSchema = z.object({
     z.object({
       from: z.string().min(1),
       to: z.string().min(1),
-      /** 两端通道口；存在性与归属在 `invariants.ts` 校验。 */
-      fromAnchor: z.string().trim().min(1),
-      toAnchor: z.string().trim().min(1),
+      /** 两端通路的 key；存在性与归属在 `invariants.ts` 校验。 */
+      fromGate: z.string().trim().min(1),
+      toGate: z.string().trim().min(1),
       /** from → to；省略即 open。 */
       forward: z.enum(["open", "sealed", "none"]).optional(),
       /** to → from；省略即 open。 */

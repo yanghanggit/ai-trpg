@@ -93,28 +93,41 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
       ["焚尸房", "open"],
       ["铁闸门", "open"],
     ]);
-    // 舞台自己的投影没有观察者：联通点上的名字照直写。
-    expect(graveyard.stage.anchors).toEqual([
-      {
+    // 舞台自己的投影没有观察者：通路上的名字照直写。
+    expect(graveyard.stage.anchors).toEqual([]);
+    expect(graveyard.stage.gates).toEqual([
+      expect.objectContaining({
         key: "lock",
-        name: "锁孔",
-        look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
+        name: "北侧闸门",
         situation: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
-        items: [],
+        scenery: expect.objectContaining({
+          name: "锁孔",
+          kind: "scenery",
+          kindLabel: "布景",
+          look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
+          reads: [],
+        }),
         passages: [expect.objectContaining({ name: "铁闸门", passage: "open" })],
-      },
+      }),
       expect.objectContaining({
         key: "cellar-stairs",
-        name: "地窖石阶",
+        name: "西侧石阶",
+        scenery: expect.objectContaining({ name: "地窖石阶" }),
         passages: [expect.objectContaining({ name: "地窖", passage: "open" })],
       }),
       expect.objectContaining({
         key: "crematorium-door",
-        name: "焚尸房的门",
+        name: "东侧木门",
+        scenery: expect.objectContaining({ name: "焚尸房的门" }),
         passages: [expect.objectContaining({ name: "焚尸房", passage: "open" })],
       }),
-      // 坑沿只上不下：那个方向不存在，锚点身上就没有联通。
-      expect.objectContaining({ key: "pit-edge", name: "坑沿", passages: [] }),
+      // 坑沿只上不下：那个方向不存在，通路上就没有联通。
+      expect.objectContaining({
+        key: "pit-edge",
+        name: "坑沿",
+        scenery: expect.objectContaining({ name: "坑沿" }),
+        passages: [],
+      }),
     ]);
 
     // 铁闸门通往山道的边是 sealed：stage 自己就是开门的写入方，所以它要看到通行状态。

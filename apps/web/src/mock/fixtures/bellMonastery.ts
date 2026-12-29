@@ -110,13 +110,20 @@ export const bellMonasteryFixtures = {
       name: "棺材",
       environment:
         "棺材停在乱葬坑的坑沿，棺木半陷在薄土里，坑壁陡而松，只有一条塌了半边的土坡通向墓园，只能往上爬，回不去。棺内很窄，肩背抵着两侧棺板，空气里全是土腥与蜡味；内壁的符文在暗处泛出干涸的黑亮，钟形花纹中央被指甲抠出一道浅坑，坑里还剩着黑蜡的碎屑。棺底积着薄薄一层石灰、碎木屑和几粒发黑的种子，棺角被鼠牙啃出一个破洞。",
-      anchors: [
+      anchors: [],
+      gates: [
         {
           key: "coffin-mouth",
           name: "棺盖",
-          look: "头顶没有被钉死的棺盖，只压着一层薄土，边上还挂着一根弯钉；缝里漏下石灰和天光。",
-          items: [],
-          // 墓园还没去过：门上只有展示占位，名字要等爬上去才有。
+          scenery: {
+            itemSeq: 91,
+            name: "棺盖",
+            kind: "scenery",
+            kindLabel: "布景",
+            reads: [],
+            look: "头顶没有被钉死的棺盖，只压着一层薄土，边上还挂着一根弯钉；缝里漏下石灰和天光。",
+            description: "没有钉死的棺盖。",
+          },
           passages: [
             {
               stageId: "st-graveyard",
@@ -170,13 +177,25 @@ export const bellMonasteryFixtures = {
       name: "墓园",
       environment:
         "墓园在修道院中庭，一圈倒塌的石墙围着枯草地；石灰在枯草上结出白斑，墓碑之间插着几十块木牌，只剩模糊的日期。北侧是铁闸门，西侧石阶向下通往地窖，东边小屋后是焚尸房，南面斜坡通向乱葬坑。雨气还没散，石阶与坡面都湿滑，风穿过石墙的缺口。",
-      anchors: [
+      anchors: [],
+      gates: [
+        {
+          key: "pit-edge",
+          name: "坑沿",
+          passages: [],
+        },
         {
           key: "lock",
-          name: "锁孔",
-          look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
+          name: "北侧闸门",
           situation: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
-          items: [],
+          scenery: {
+            itemSeq: 92,
+            name: "锁孔",
+            kind: "scenery",
+            kindLabel: "布景",
+            reads: [],
+            look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
+          },
           passages: [
             {
               stageId: "st-gate",
@@ -189,9 +208,15 @@ export const bellMonasteryFixtures = {
         },
         {
           key: "cellar-stairs",
-          name: "地窖石阶",
-          look: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
-          items: [],
+          name: "西侧石阶",
+          scenery: {
+            itemSeq: 93,
+            name: "地窖石阶",
+            kind: "scenery",
+            kindLabel: "布景",
+            reads: [],
+            look: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
+          },
           passages: [
             {
               stageId: "st-cellar",
@@ -204,9 +229,15 @@ export const bellMonasteryFixtures = {
         },
         {
           key: "crematorium-door",
-          name: "焚尸房的门",
-          look: "东边小屋后一扇通焚尸房的木门，门板被烟熏黑，门缝里飘出焦糊味。",
-          items: [],
+          name: "东侧木门",
+          scenery: {
+            itemSeq: 94,
+            name: "焚尸房的门",
+            kind: "scenery",
+            kindLabel: "布景",
+            reads: [],
+            look: "东边小屋后一扇通焚尸房的木门，门板被烟熏黑，门缝里飘出焦糊味。",
+          },
           passages: [
             {
               stageId: "st-crematorium",
@@ -216,13 +247,6 @@ export const bellMonasteryFixtures = {
               passage: "open" as const,
             },
           ],
-        },
-        {
-          key: "pit-edge",
-          name: "坑沿",
-          look: "南坡塌了半边的坡底，坑沿上搁着一口只压着薄土的棺材；坡能爬上来，却下不去。",
-          items: [],
-          passages: [],
         },
       ],
       actors: [

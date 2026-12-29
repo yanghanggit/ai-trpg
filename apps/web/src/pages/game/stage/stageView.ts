@@ -15,6 +15,7 @@ export type StagePoint = { x: number; y: number };
 export type StageLayout = {
   scene: StagePoint;
   anchors: Map<string, StagePoint>;
+  gates: Map<string, StagePoint>;
   actors: Map<string, StagePoint>;
 };
 
@@ -84,11 +85,11 @@ const PASSAGE_BAND = 420;
 /** 落点离槽心多远算进槽。 */
 const DROP_SLOP = 14;
 
-/** 落点所在的那只卡槽：够攒一个「走」的计划（锚点本身与它第一条通着的那条通道）。 */
+/** 落点所在的那只卡槽：够攒一个「走」的计划（通路本身与它第一条通着的那条通道）。 */
 export type PassageHit = {
-  anchorKey: string;
-  /** 卡槽自己的名字（「店门」）：它是路径，不是目的地。 */
-  anchorName: string;
+  gateKey: string;
+  /** 通路自己的名字（「店门」）：它是路径，不是目的地。 */
+  gateName: string;
   stageId: string;
   /** 那头叫什么：去过才有名字，没去过就是 null。 */
   name: string | null;
@@ -99,26 +100,26 @@ export type PassageHit = {
 };
 
 /**
- * 落点所在的那只卡槽：锚点与它第一条通着的通道。
- * 只认通着的通道；一个锚点挂多条时取第一条。
+ * 落点所在的那只卡槽：通路与它第一条通着的通道。
+ * 只认通着的通道；一条通路挂多条时取第一条。
  */
 export function passageUnder(
   point: StagePoint,
-  anchors: GameView["stage"]["anchors"],
+  gates: GameView["stage"]["gates"],
   layout: StageLayout,
 ): PassageHit | null {
   const halfWidth = STAGE_CARD_SIZE.width / 2 + DROP_SLOP;
   const halfHeight = STAGE_CARD_SIZE.height / 2 + DROP_SLOP;
-  for (const anchor of anchors) {
-    const way = anchor.passages.find((passage) => passage.passage === "open");
-    const at = layout.anchors.get(anchor.key);
+  for (const gate of gates) {
+    const way = gate.passages.find((passage) => passage.passage === "open");
+    const at = layout.gates.get(gate.key);
     if (way === undefined || at === undefined) {
       continue;
     }
     if (Math.abs(point.x - at.x) <= halfWidth && Math.abs(point.y - at.y) <= halfHeight) {
       return {
-        anchorKey: anchor.key,
-        anchorName: anchor.name,
+        gateKey: gate.key,
+        gateName: gate.name,
         stageId: way.stageId,
         name: way.name,
         stageSeq: way.stageSeq,
@@ -142,8 +143,8 @@ export function worldPointAt(
 }
 
 /** 嵌入点就是槽心。 */
-export function passageSlotAt(layout: StageLayout, anchorKey: string): StagePoint {
-  const slot = layout.anchors.get(anchorKey);
+export function passageSlotAt(layout: StageLayout, gateKey: string): StagePoint {
+  const slot = layout.gates.get(gateKey);
   if (slot === undefined) {
     return { x: 0, y: 0 };
   }
@@ -216,15 +217,12 @@ function fitAxis(center: number, size: number, room: number): number {
 }
 
 export function layoutStage(stage: GameView["stage"]): StageLayout {
-  const { points: slots, left, right } = placeSlots(stage.anchors);
+  const { points: gates, left, right } = placeSlots(stage.gates);
   // 两侧的列贴空地的外沿；卡槽带比空地还宽时再让出一条缝。
   const columnRight = Math.round(Math.min(-CLEAR_X, left - SIDE_GAP));
   const columnLeft = Math.round(Math.max(CLEAR_X, right + SIDE_GAP));
 
   const anchors = placeAnchors(stage.anchors, columnRight);
-  for (const [key, point] of slots) {
-    anchors.set(key, point);
-  }
 
   const actors = new Map<string, StagePoint>();
   const actorX = Math.round(columnLeft + STAGE_CARD_SIZE.width / 2);
@@ -235,23 +233,23 @@ export function layoutStage(stage: GameView["stage"]): StageLayout {
     });
   });
 
-  return { scene: { x: 0, y: 0 }, anchors, actors };
+  return { scene: { x: 0, y: 0 }, anchors, gates, actors };
 }
 
 /**
  * 卡槽：胶囊上方一条带里横铺、整体居中；个数多了在 `PASSAGE_BAND` 内挤紧（槽口不缩）。
  * 连同这条带的左右沿一起交回——两侧的列要贴着它站。
  */
-function placeSlots(anchors: GameView["stage"]["anchors"]): {
+function placeSlots(gates: GameView["stage"]["gates"]): {
   points: Map<string, StagePoint>;
   left: number;
   right: number;
 } {
   const points = new Map<string, StagePoint>();
-  const slots = anchors.filter((anchor) => anchor.passages.length > 0);
+  const slots = gates;
   const step = slots.length > 1 ? Math.min(ACTOR_GAP, PASSAGE_BAND / (slots.length - 1)) : 0;
-  slots.forEach((anchor, index) => {
-    points.set(anchor.key, { x: spread(slots.length, index, step), y: PASSAGE_Y });
+  slots.forEach((gate, index) => {
+    points.set(gate.key, { x: spread(slots.length, index, step), y: PASSAGE_Y });
   });
   if (slots.length === 0) {
     // 一个卡槽都没有：这条带不存在。
@@ -271,7 +269,7 @@ function placeAnchors(
   columnRight: number,
 ): Map<string, StagePoint> {
   const points = new Map<string, StagePoint>();
-  const room = anchors.filter((anchor) => anchor.passages.length === 0);
+  const room = anchors;
 
   const groups = room.map((anchor) => ({
     anchor,

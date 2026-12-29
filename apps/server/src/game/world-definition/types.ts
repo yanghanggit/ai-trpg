@@ -10,7 +10,7 @@ import type {
 import type { AffixesByTriggerKind } from "../kernel/affixes";
 import type { EquipmentSlot, ItemKind } from "../kernel/item-kinds";
 import type { WorldActionKind } from "../kernel/plan/world";
-import type { TraversalState } from "../kernel/stage-anchor";
+import type { TraversalState } from "../kernel/stage-gate";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import type { FunctionPrompts } from "../kernel/world-function";
 
@@ -64,6 +64,17 @@ export type StageAnchor = {
   items?: readonly Item[];
 };
 
+/** 通路定义：与锚点平级的舞台连接面；可选挂一件 scenery 布景提供具象外观。 */
+export type StageGate = {
+  /** 舞台内稳定标识；通道端点与移动按它寻址。 */
+  key: string;
+  name: string;
+  /** 可选的初始通路现状；建局写入后由舞台回合改写。 */
+  situation?: string;
+  /** 可选的布景道具：必须属于 scenery 大类，至多一件。 */
+  scenery?: Item;
+};
+
 /**
  * 内容层的舞台开场简报：一行「标签：值」；key 与 label 在舞台内唯一。
  */
@@ -79,8 +90,10 @@ export type Stage = {
   name: string;
   profile: string;
   environment: string;
-  /** 舞台内可交互的锚点；道具只能挂在锚点上。 */
+  /** 舞台内可交互的锚点，道具挂在其上。 */
   anchors?: readonly StageAnchor[];
+  /** 舞台内的通路实体：承载本舞台连接关系的身份与文本。 */
+  gates?: readonly StageGate[];
   /** 舞台自身的能力清单；必须显式列出。 */
   actions: readonly StageActionKind[];
   /**
@@ -95,8 +108,9 @@ export type Stage = {
 export type Passage = {
   from: string;
   to: string;
-  fromAnchor: string;
-  toAnchor: string;
+  /** 两端舞台上的通路实体 key。 */
+  fromGate: string;
+  toGate: string;
   forward?: TraversalState;
   backward?: TraversalState;
 };

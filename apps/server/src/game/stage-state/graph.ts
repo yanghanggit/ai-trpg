@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { GameError } from "../errors";
-import type { PassageState } from "../kernel/stage-anchor";
+import type { PassageState } from "../kernel/stage-gate";
 import type { ConnectionState } from "../kernel/world-state";
 
 /**

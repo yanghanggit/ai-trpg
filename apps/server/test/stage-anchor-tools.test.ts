@@ -88,10 +88,11 @@ const TORCH = {
 /** 门闩上挂着道具：用来验证「改名不动道具、带道具不能移除」。 */
 const ANCHORED_ITEM_WORLD: World = {
   ...TEST_WORLD,
-  stages: TEST_WORLD.stages.map((stage) =>
-    stage.key === "gate"
+  stages: TEST_WORLD.stages.map((stage) => ({
+    ...stage,
+    gates: [],
+    ...(stage.key === "gate"
       ? {
-          ...stage,
           anchors: [
             {
               key: "latch",
@@ -101,9 +102,9 @@ const ANCHORED_ITEM_WORLD: World = {
             },
           ],
         }
-      : stage,
-  ),
-  // 这一组用例只验证锚点自身；没有通道，门闩就不是通道口，可以自由移除。
+      : {}),
+  })),
+  // 这一组用例只验证锚点自身；没有通道，门闩就是普通锚点，可以自由移除。
   passages: [],
 };
 
@@ -127,18 +128,19 @@ const ADD_ONLY_WORLD: World = {
 const FULL_ANCHOR_WORLD: World = {
   ...TEST_WORLD,
   passages: [],
-  stages: TEST_WORLD.stages.map((stage) =>
-    stage.key === "gate"
+  stages: TEST_WORLD.stages.map((stage) => ({
+    ...stage,
+    gates: [],
+    ...(stage.key === "gate"
       ? {
-          ...stage,
           anchors: Array.from({ length: 8 }, (_, index) => ({
             key: `anchor-${index}`,
             name: `锚点${index}`,
             look: `第 ${index} 处。`,
           })),
         }
-      : stage,
-  ),
+      : {}),
+  })),
 };
 
 describe("anchor change text", () => {
@@ -672,8 +674,12 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "移除空锚点测试局",
-      // 这里只验证锚点自身；去掉通道，门闩就不是通道口，可以自由移除。
-      world: { ...TEST_WORLD, passages: [] },
+      // 这里只验证锚点自身；去掉通道与通路，锚点可以自由移除。
+      world: {
+        ...TEST_WORLD,
+        passages: [],
+        stages: TEST_WORLD.stages.map((stage) => ({ ...stage, gates: [] })),
+      },
     });
     const duplicate = await runStageTurn(
       handle.db,

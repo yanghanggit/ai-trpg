@@ -15,7 +15,7 @@ import { getGameState } from "../src/game/game-state";
 import { stageSeqOf } from "../src/game/kernel/addressing/refs";
 import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
-import { describeStageAnchors } from "../src/game/stage-state/describe";
+import { describeStageGates } from "../src/game/stage-state/gates";
 import { adjacentStageNames } from "../src/game/stage-state/neighbors";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
@@ -70,64 +70,61 @@ const GATE = "铁闸门";
 const PATH = "山道";
 
 describe("stage passage notes", () => {
-  it("adds a passage note to an anchor only when the stage passes the map", () => {
-    const anchors = [
+  it("adds a passage note to a gate only when the stage passes the map", () => {
+    const gates = [
       {
-        id: "anchor-1",
+        id: "gate-1",
         seq: 1,
         key: "latch",
         name: "门闩",
-        look: "门板上被灰烬塞住的门闩。",
-        items: [],
+        situation: "门闩上挂着断绳。",
       },
       {
-        id: "anchor-2",
+        id: "gate-2",
         seq: 2,
         key: "lamp",
         name: "长明灯",
-        look: "一盏还亮着的长明灯。",
-        items: [],
       },
     ];
     const notes = new Map([["latch", [{ targetName: "断钟中殿", passage: "sealed" as const }]]]);
-    expect(describeStageAnchors(anchors, notes)).toContain(
-      "- 门闩（key：latch）（通道：断钟中殿，未开启）\n  外观：门板上被灰烬塞住的门闩。",
+    expect(describeStageGates(gates, notes)).toContain(
+      "- 门闩（key：latch）（通道：断钟中殿，未开启）\n  现状：门闩上挂着断绳。",
     );
-    expect(describeStageAnchors(anchors)).not.toContain("通道");
+    expect(describeStageGates(gates)).not.toContain("通道");
   });
 
-  it("maps each traversable direction to its local passage face", () => {
+  it("maps each traversable direction to its local gate", () => {
     const passages = [
       {
         id: "passage-1",
         fromStageId: "gate",
         toStageId: "nave",
-        fromAnchorKey: "latch",
-        toAnchorKey: "arch",
+        fromGateKey: "latch",
+        toGateKey: "arch",
         forward: "sealed" as const,
         backward: "open" as const,
       },
     ];
     const stages = [
-      { id: "gate", name: "灰烬门廊" },
-      { id: "nave", name: "断钟中殿" },
+      { id: "gate", name: "灰烬门廊", seq: 1 },
+      { id: "nave", name: "断钟中殿", seq: 2 },
     ];
     expect([...passageNotesOf(passages, stages, "gate")]).toEqual([
-      ["latch", [{ targetName: "断钟中殿", passage: "sealed" }]],
+      ["latch", [{ targetName: "断钟中殿", passage: "sealed", stageSeq: 2 }]],
     ]);
     expect([...passageNotesOf(passages, stages, "nave")]).toEqual([
-      ["arch", [{ targetName: "灰烬门廊", passage: "open" }]],
+      ["arch", [{ targetName: "灰烬门廊", passage: "open", stageSeq: 1 }]],
     ]);
   });
 
-  it("lets one anchor face more than one passage", () => {
+  it("lets one gate face more than one passage", () => {
     const passages = [
       {
         id: "passage-1",
         fromStageId: "gate",
         toStageId: "nave",
-        fromAnchorKey: "latch",
-        toAnchorKey: "arch",
+        fromGateKey: "latch",
+        toGateKey: "arch",
         forward: "open" as const,
         backward: "open" as const,
       },
@@ -135,34 +132,32 @@ describe("stage passage notes", () => {
         id: "passage-2",
         fromStageId: "gate",
         toStageId: "vault",
-        fromAnchorKey: "latch",
-        toAnchorKey: "vault-door",
+        fromGateKey: "latch",
+        toGateKey: "vault-door",
         forward: "sealed" as const,
         backward: "none" as const,
       },
     ];
     const stages = [
-      { id: "gate", name: "灰烬门廊" },
-      { id: "nave", name: "断钟中殿" },
-      { id: "vault", name: "封着的后室" },
+      { id: "gate", name: "灰烬门廊", seq: 1 },
+      { id: "nave", name: "断钟中殿", seq: 2 },
+      { id: "vault", name: "封着的后室", seq: 3 },
     ];
     const notes = passageNotesOf(passages, stages, "gate");
     expect(notes.get("latch")?.map((note) => note.targetName)).toEqual(["断钟中殿", "封着的后室"]);
     expect(
-      describeStageAnchors(
+      describeStageGates(
         [
           {
-            id: "anchor-1",
+            id: "gate-1",
             seq: 1,
             key: "latch",
             name: "门闩",
-            look: "门板上被灰烬塞住的门闩。",
-            items: [],
           },
         ],
         notes,
       ),
-    ).toContain("（通道：断钟中殿，已开启；封着的后室，未开启）");
+    ).toContain("（通道：断钟中殿（舞台序号 2），已开启；封着的后室（舞台序号 3），未开启）");
   });
 });
 
@@ -272,8 +267,10 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
         message.content.includes(`${GATE}通往${PATH}的通道开启了`),
       ),
     ).toBe(true);
-    // 门有可见面时，事件把把手名一起写下来。
-    expect(gateMemory?.messages.some((message) => message.content.includes("（锁孔）"))).toBe(true);
+    // 通路有名字时，事件把本端通路名一起写下来。
+    expect(gateMemory?.messages.some((message) => message.content.includes("（北侧闸门）"))).toBe(
+      true,
+    );
     const worldMemory = memories.find((memory) => memory.ownerType === "world");
     expect(
       worldMemory?.messages.some((message) => message.content.includes("来自舞台的通知")),
@@ -337,26 +334,41 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
     expect(state.game.status).toBe("active");
   });
 
-  it("refuses to remove an anchor that guards a passage", async () => {
-    const created = await createBellGame("通道锚点移除测试局");
+  it("rewrites gate name and situation without touching scenery or topology", async () => {
+    const created = await createBellGame("通路更新测试局");
+    const before = await getGameState(handle.db, created.game.slug);
+    const gateStage = before.world.stages.find((stage) => stage.name === GATE);
+    const sceneryBefore = gateStage?.gates.find((gate) => gate.key === "lock")?.scenery;
+    if (!gateStage || !sceneryBefore) {
+      throw new Error("缺少铁闸门通路或布景");
+    }
     const result = await runStageTurn(
       handle.db,
       created.game.slug,
       GATE,
       new ScriptedService([
-        call("remove_anchor", { targetAnchorKey: "lock" }),
+        call("update_gate", {
+          targetGateKey: "lock",
+          name: "北侧闸门",
+          situation: "铁链松脱，锁孔里的干蜡裂开了。",
+        }),
         call("finish_stage_turn", {}),
       ]),
     );
-    expect(result.ok).toBe(false);
-
-    const state = await getGameState(handle.db, created.game.slug);
-    const gate = state.world.stages.find((stage) => stage.name === GATE);
-    expect(gate?.anchors.map((anchor) => anchor.name)).toEqual(["锁孔"]);
+    expect(result.ok).toBe(true);
+    const after = await getGameState(handle.db, created.game.slug);
+    const updated = after.world.stages
+      .find((stage) => stage.name === GATE)
+      ?.gates.find((gate) => gate.key === "lock");
+    expect(updated?.name).toBe("北侧闸门");
+    expect(updated?.situation).toBe("铁链松脱，锁孔里的干蜡裂开了。");
+    // 布景道具与拓扑都不动。
+    expect(updated?.scenery).toEqual(sceneryBefore);
+    expect(after.messages.some((message) => message.kind === "gate_change")).toBe(true);
     const memory = (await getGameMemories(handle.db, created.game.id)).find(
       (item) => item.name === GATE,
     );
-    expect(memory?.messages.at(-1)?.content).toContain("通道的可见面");
+    expect(memory?.messages.at(-1)?.content).toContain("通路发生了变化");
   });
 
   it("rejects passage changes from stages without the ability or without a sealed edge", async () => {

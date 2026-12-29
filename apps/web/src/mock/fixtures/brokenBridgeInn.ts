@@ -414,7 +414,6 @@ const hearthRoom = {
           look: "炉膛边靠着的一小捆柴，外层被雨水洇透了，只有靠近火的一头还是干的。",
         },
       ],
-      passages: [],
     },
     {
       key: "counter",
@@ -431,14 +430,22 @@ const hearthRoom = {
           look: "柜台下摸出来的一只粗陶罐，罐口用蜡和布封死；摇一摇，里面有细碎的沙响，听着不像盐。",
         },
       ],
-      passages: [],
     },
+  ],
+  gates: [
     {
       key: "door",
       name: "店门",
-      look: "通往后院的木门。",
       situation: "门板被雨点砸得直响，门缝里渗进冷风和泥水。",
-      items: [],
+      scenery: {
+        itemSeq: 91,
+        name: "门口木门",
+        kind: "scenery",
+        kindLabel: "布景",
+        reads: [],
+        look: "通往后院的木门。",
+        description: "门板被雨点砸得响。",
+      },
       passages: [
         {
           stageId: "st3",
@@ -452,9 +459,15 @@ const hearthRoom = {
     {
       key: "kitchen-door",
       name: "灶房门",
-      look: "柜台侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
       situation: "门后飘出灶灰与热汤的气味。",
-      items: [],
+      scenery: {
+        itemSeq: 92,
+        name: "皮帘矮门",
+        kind: "scenery",
+        kindLabel: "布景",
+        reads: [],
+        look: "柜台侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
+      },
       passages: [
         {
           stageId: "st2",
@@ -522,7 +535,6 @@ const kitchen = {
       look: "石砌的灶台，灶灰堆到台沿。",
       situation: "铁锅里坐着热水，水在小声地响。",
       items: [],
-      passages: [],
     },
     {
       key: "water-vat",
@@ -530,14 +542,21 @@ const kitchen = {
       look: "墙角的一口大陶缸，缸沿搭着一只木瓢。",
       situation: "水面浮着一层灰。",
       items: [],
-      passages: [],
     },
+  ],
+  gates: [
     {
       key: "kitchen-door",
       name: "皮帘矮门",
-      look: "侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
       situation: "门后传来炉厅的说话声。",
-      items: [],
+      scenery: {
+        itemSeq: 93,
+        name: "皮帘矮门",
+        kind: "scenery",
+        kindLabel: "布景",
+        reads: [],
+        look: "侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
+      },
       passages: [
         {
           stageId: "st1",
@@ -551,9 +570,7 @@ const kitchen = {
     {
       key: "kitchen-back-door",
       name: "后门",
-      look: "灶房后墙的木门。",
       situation: "门闩着，门缝里灌进雨水，门口铺着一块湿透的麻袋。",
-      items: [],
       passages: [
         {
           stageId: "st3",
@@ -588,11 +605,37 @@ const yard = {
     "后院在客栈屋后，泥地被人踩得发软，空气里全是湿泥和柴烟的味道。院子不大，柴棚、晾绳与院角的灰堆占了大半；坡下能看见断开的老桥、露出水面的桥桩，以及从缺口底下翻上来的水声。屋檐下并排两道门通向屋里与灶房，坡上压着低低的雾气。",
   anchors: [
     {
+      key: "wood-shed",
+      name: "柴棚",
+      look: "院角歪着的木架棚子，棚顶有破洞，半边陷在泥里，柴禾堆在下面。",
+      items: [],
+    },
+    {
+      key: "ash-pile",
+      name: "灰堆",
+      look: "院角一堆发黑的灰，里面混着几块没烧尽的骨头。",
+      items: [],
+    },
+    {
+      key: "bridge-head",
+      name: "桥头",
+      look: "坡下断桥的桥头，石墩还在，桥面缺了一段；桥桩露出水面，断口齐得像被锯过。",
+      items: [],
+    },
+  ],
+  gates: [
+    {
       key: "yard-door",
       name: "檐下的门",
-      look: "屋檐下通回屋里的木门，门板被水泡得发黑。",
       situation: "门槛下积着一小片泥。",
-      items: [],
+      scenery: {
+        itemSeq: 94,
+        name: "檐下木门",
+        kind: "scenery",
+        kindLabel: "布景",
+        reads: [],
+        look: "屋檐下通回屋里的木门，门板被水泡得发黑。",
+      },
       passages: [
         {
           stageId: "st1",
@@ -606,9 +649,7 @@ const yard = {
     {
       key: "yard-kitchen-door",
       name: "皮帘门",
-      look: "屋檐下另一道钉着皮帘的窄门。",
       situation: "门缝里透出灶火的红。",
-      items: [],
       passages: [
         {
           stageId: "st2",
@@ -618,27 +659,6 @@ const yard = {
           passage: "open" as const,
         },
       ],
-    },
-    {
-      key: "wood-shed",
-      name: "柴棚",
-      look: "院角歪着的木架棚子，棚顶有破洞，半边陷在泥里，柴禾堆在下面。",
-      items: [],
-      passages: [],
-    },
-    {
-      key: "ash-pile",
-      name: "灰堆",
-      look: "院角一堆发黑的灰，里面混着几块没烧尽的骨头。",
-      items: [],
-      passages: [],
-    },
-    {
-      key: "bridge-head",
-      name: "桥头",
-      look: "坡下断桥的桥头，石墩还在，桥面缺了一段；桥桩露出水面，断口齐得像被锯过。",
-      items: [],
-      passages: [],
     },
   ],
   actors: [playerActor(wetAppearance, [drenched(drenchedInYard, drenchedInYardAppearance, 4)])],

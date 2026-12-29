@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import { gameViewFixtures } from "../../test/gameViews";
 import { chooseFromMenu, openMap, openTray, renderGame } from "../../test/stagePage";
 import AnchorPanel from "./panels/AnchorPanel";
+import GatePanel from "./panels/GatePanel";
 
 const roster = [
   { id: "st1", name: "鸦葬岗", stageSeq: 2, actors: [] },
@@ -49,11 +50,11 @@ describe("StagePage：交互点与出口", () => {
     expect(screen.queryByText("旧骨哨")).not.toBeInTheDocument();
   });
 
-  it("联通点是一只卡槽：胶囊写名字与去处，封着的槽里放一枚锁", () => {
+  it("通路是一只卡槽：胶囊写名字与去处，封着的槽里放一枚锁", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    const slot = within(canvas).getByRole("button", { name: /联通点\s*塔门/ });
+    const slot = within(canvas).getByRole("button", { name: /通路\s*塔门/ });
     // 槽不是卡。
     expect(slot).toHaveClass("passage-anchor");
     expect(slot).not.toHaveClass("card");
@@ -62,7 +63,7 @@ describe("StagePage：交互点与出口", () => {
     expect(slot.querySelector(".passage-anchor__lock")).toBeNull();
 
     // 封着的槽有锁；没去过只写展示占位。
-    const gap = within(canvas).getByRole("button", { name: /联通点\s*石缝/ });
+    const gap = within(canvas).getByRole("button", { name: /通路\s*石缝/ });
     expect(gap).toHaveClass("passage-anchor--sealed");
     expect(gap).toHaveTextContent("未探明地点#5 · 封着");
     expect(gap.querySelector(".passage-anchor__lock")).not.toBeNull();
@@ -145,29 +146,46 @@ describe("StagePage：交互点与出口", () => {
     expect(screen.queryByRole("dialog", { name: "旧骨哨" })).not.toBeInTheDocument();
   });
 
-  it("锚点浮窗里也写清这扇门通向哪", () => {
-    const anchor = gameViewFixtures.active.stage.anchors.find((entry) => entry.key === "wall-gap");
-    if (anchor === undefined) {
+  it("通路浮窗写清名字、可选布景与连通方向", () => {
+    const gate = gameViewFixtures.active.stage.gates.find((entry) => entry.key === "wall-gap");
+    if (gate === undefined) {
       throw new Error("fixture 里没有石缝");
     }
-    render(<AnchorPanel anchor={anchor} onClose={vi.fn()} />);
+    render(<GatePanel gate={gate} onClose={vi.fn()} />);
 
+    expect(screen.getByText("通路")).toBeInTheDocument();
     expect(screen.getByText("通往 未探明地点#5 · 封着")).toBeInTheDocument();
-    // 门不承载道具：浮窗里不说「上面没东西」，那句话只属于空着的交互点。
-    expect(screen.queryByText("上面没东西。")).not.toBeInTheDocument();
+    // 这条通路没有布景：明确说明它是抽象连接面，不套锚点/立绘。
+    expect(screen.getByText("这条通路没有布景，只是抽象的连接面。")).toBeInTheDocument();
+    expect(document.querySelector(".detail-side")).toBeNull();
   });
 
-  it("没去过的舞台真名：开关关着写展示占位，打开后通道口、浮窗与世界地图写真名", () => {
+  it("通路带布景时展示布景的名字、外观与描述，且不做立绘", () => {
+    const gate = gameViewFixtures.active.stage.gates.find((entry) => entry.key === "tower-door");
+    if (gate === undefined) {
+      throw new Error("fixture 里没有塔门通路");
+    }
+    render(<GatePanel gate={gate} onClose={vi.fn()} />);
+
+    expect(screen.getByText("塔门")).toBeInTheDocument();
+    expect(screen.getByText("塔门门板")).toBeInTheDocument();
+    expect(screen.getByText(/道具序号 8/)).toBeInTheDocument();
+    expect(screen.getByText("北墙上锁着的木门，锁孔塞着黑蜡")).toBeInTheDocument();
+    expect(screen.getByText("通往 守夜塔 · 通着")).toBeInTheDocument();
+    expect(document.querySelector(".detail-side")).toBeNull();
+  });
+
+  it("没去过的舞台真名：开关关着写展示占位，打开后通路、浮窗与世界地图写真名", () => {
     const { unmount } = renderGame("active", { roster });
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    expect(within(canvas).getByRole("button", { name: /联通点\s*石缝/ })).toHaveTextContent(
+    expect(within(canvas).getByRole("button", { name: /通路\s*石缝/ })).toHaveTextContent(
       "未探明地点#5 · 封着",
     );
     unmount();
 
     renderGame("active", { roster, revealStageNames: true });
     const debugCanvas = screen.getByRole("region", { name: "当前舞台" });
-    const gap = within(debugCanvas).getByRole("button", { name: /联通点\s*石缝/ });
+    const gap = within(debugCanvas).getByRole("button", { name: /通路\s*石缝/ });
     expect(gap).toHaveTextContent("封尸窖 · 封着");
     expect(gap).toHaveAccessibleName(/通往 封尸窖 · 封着/);
 

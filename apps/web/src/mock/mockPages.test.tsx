@@ -471,14 +471,14 @@ describe("mock 目录", () => {
 
     // 棺材里只有一条路。
     const layout = layoutStage(bellMonasteryFixtures.coffin.stage);
-    const slot = layout.anchors.get("coffin-mouth");
+    const slot = layout.gates.get("coffin-mouth");
     if (slot === undefined) {
       throw new Error("fixture 里没有棺盖");
     }
     dragTo(screen.getByRole("button", { name: /主角\s*无名者/ }), slot);
 
     // 攒下了，尚未提交。
-    expect(screen.getByRole("button", { name: /联通点\s*棺盖.*待出发/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /通路\s*棺盖.*待出发/ })).toBeInTheDocument();
     // 键上写的是目的地：墓园还没去过，所以只有展示占位；从哪扇门出去在悬停说明里。
     expect(
       screen.getByRole("button", { name: /无名者 · 去 未探明地点/ }).getAttribute("title"),
@@ -602,10 +602,10 @@ describe("mock 目录", () => {
     expect(document.querySelector(".play-fab")?.textContent).toContain("温娜 行动");
   });
 
-  it("舞台真名开关：通道口从展示占位改为世界里的舞台真名", () => {
+  it("舞台真名开关：通路从展示占位改为世界里的舞台真名", () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
 
-    const kitchenDoor = screen.getByRole("button", { name: /联通点\s*灶房门/ });
+    const kitchenDoor = screen.getByRole("button", { name: /通路\s*灶房门/ });
     expect(kitchenDoor).toHaveTextContent("未探明地点#5 · 通着");
 
     chooseFromMenu("系统设置");

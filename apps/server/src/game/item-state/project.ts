@@ -42,6 +42,8 @@ export function toItemState(row: ItemValueInput & { id: string; seq: number }): 
       return { ...base, kind: "material", source: fields.source };
     case "currency":
       return { ...base, kind: "currency" };
+    case "scenery":
+      return { ...base, kind: "scenery" };
     default: {
       const exhaustive: never = row.kind;
       throw new Error(`未知道具类型: ${String(exhaustive)}`);

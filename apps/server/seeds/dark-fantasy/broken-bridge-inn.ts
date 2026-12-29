@@ -63,21 +63,39 @@ export const BROKEN_BRIDGE_INN: Script = {
             },
           ],
         },
+      ],
+      gates: [
         {
           key: "door",
           name: "店门",
-          look: "通往后院的木门。",
           situation: "门板被雨点砸得直响，门缝里渗进冷风和泥水。",
+          scenery: {
+            key: "scenery-door",
+            name: "店门",
+            look: "通往后院的木门。",
+            kind: "scenery" as const,
+          },
         },
         {
           key: "kitchen-door",
-          name: "灶房门",
-          look: "柜台侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
+          name: "皮帘矮门",
           situation: "门后飘出灶灰与热汤的气味。",
+          scenery: {
+            key: "scenery-kitchen-door",
+            name: "皮帘矮门",
+            look: "柜台侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
+            kind: "scenery" as const,
+          },
         },
       ],
       // 环境、报告与施予：烘干是这一局验证动态结算的入口。
-      actions: ["submit_environment", "notify_world", "apply_status_effect", "update_anchor"],
+      actions: [
+        "submit_environment",
+        "notify_world",
+        "apply_status_effect",
+        "update_anchor",
+        "update_gate",
+      ],
       openingBriefing: [
         {
           key: "task",
@@ -110,20 +128,32 @@ export const BROKEN_BRIDGE_INN: Script = {
           look: "墙角的一口大陶缸，缸沿搭着一只木瓢。",
           situation: "水面浮着一层灰。",
         },
+      ],
+      gates: [
         {
           key: "kitchen-door",
           name: "皮帘矮门",
-          look: "侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
           situation: "门后传来炉厅的说话声。",
+          scenery: {
+            key: "scenery-kitchen-stove-door",
+            name: "皮帘矮门",
+            look: "侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
+            kind: "scenery" as const,
+          },
         },
         {
           key: "kitchen-back-door",
           name: "后门",
-          look: "灶房后墙的木门。",
           situation: "门闩着，门缝里灌进雨水，门口铺着一块湿透的麻袋。",
+          scenery: {
+            key: "scenery-kitchen-back-door",
+            name: "后门",
+            look: "灶房后墙的木门。",
+            kind: "scenery" as const,
+          },
         },
       ],
-      actions: ["submit_environment", "update_anchor"],
+      actions: ["submit_environment", "update_anchor", "update_gate"],
     },
     {
       key: "yard",
@@ -144,19 +174,31 @@ export const BROKEN_BRIDGE_INN: Script = {
 淋湿：key：drenched；名字：淋湿；规则文本：「雨水顺着领口往里灌，衣料贴在皮肤上，手指开始不太听使唤。」；结算：static；时长：4；可见外观：「衣服湿透贴在身上，发梢和袖口都在滴水。」`,
         },
       ],
-      anchors: [
+      gates: [
         {
           key: "yard-door",
           name: "檐下的门",
-          look: "屋檐下通回屋里的木门，门板被水泡得发黑。",
           situation: "门槛下积着一小片泥。",
+          scenery: {
+            key: "scenery-yard-door",
+            name: "檐下的木门",
+            look: "屋檐下通回屋里的木门，门板被水泡得发黑。",
+            kind: "scenery" as const,
+          },
         },
         {
           key: "yard-kitchen-door",
           name: "皮帘门",
-          look: "屋檐下另一道钉着皮帘的窄门。",
           situation: "门缝里透出灶火的红。",
+          scenery: {
+            key: "scenery-yard-kitchen-door",
+            name: "窄皮帘门",
+            look: "屋檐下另一道钉着皮帘的窄门。",
+            kind: "scenery" as const,
+          },
         },
+      ],
+      anchors: [
         {
           key: "wood-shed",
           name: "柴棚",
@@ -173,7 +215,7 @@ export const BROKEN_BRIDGE_INN: Script = {
           look: "坡下断桥的桥头，石墩还在，桥面缺了一段；桥桩露出水面，断口齐得像被锯过。",
         },
       ],
-      actions: ["submit_environment", "apply_status_effect", "update_anchor"],
+      actions: ["submit_environment", "apply_status_effect", "update_anchor", "update_gate"],
     },
   ],
   // 三处舞台连成一个环：炉厅 ↔ 灶房 ↔ 后院 ↔ 炉厅。全部开局打开，
@@ -182,24 +224,24 @@ export const BROKEN_BRIDGE_INN: Script = {
     {
       from: "hearth-room",
       to: "yard",
-      fromAnchor: "door",
-      toAnchor: "yard-door",
+      fromGate: "door",
+      toGate: "yard-door",
       forward: "open",
       backward: "open",
     },
     {
       from: "hearth-room",
       to: "kitchen",
-      fromAnchor: "kitchen-door",
-      toAnchor: "kitchen-door",
+      fromGate: "kitchen-door",
+      toGate: "kitchen-door",
       forward: "open",
       backward: "open",
     },
     {
       from: "kitchen",
       to: "yard",
-      fromAnchor: "kitchen-back-door",
-      toAnchor: "yard-kitchen-door",
+      fromGate: "kitchen-back-door",
+      toGate: "yard-kitchen-door",
       forward: "open",
       backward: "open",
     },

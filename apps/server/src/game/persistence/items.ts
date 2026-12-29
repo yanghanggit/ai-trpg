@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, type SQL } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { actorItems, actors, dropBagItems, stageItems, stages, worlds } from "../../db/schema";
 import { normalizeEntityName } from "../entity-identity/normalize";
@@ -127,6 +127,22 @@ export async function loadStageItemBySeq(
   return loadStageItemWhere(executor, stageId, anchorKey, eq(stageItems.seq, seq));
 }
 
+/** 按道具实体序号读某个通路上的一件布景道具（stage_items.gate_key 作用域）。 */
+export async function loadStageGateItemBySeq(
+  executor: Executor,
+  stageId: string,
+  seq: number,
+): Promise<StageItemRow | undefined> {
+  const [item] = await executor
+    .select()
+    .from(stageItems)
+    .where(
+      and(eq(stageItems.stageId, stageId), eq(stageItems.seq, seq), isNotNull(stageItems.gateKey)),
+    )
+    .limit(1);
+  return item;
+}
+
 async function findActorItemBySameIdentity(
   executor: Executor,
   actorId: string,
@@ -185,6 +201,9 @@ export async function moveStageItemToActor(
   stageItem: StageItemRow,
   actorId: string,
 ): Promise<void> {
+  if (stageItem.kind === "scenery" || stageItem.gateKey !== null) {
+    throw new GameError("invalid_action", "布景不能转移或拾取");
+  }
   const existing = await findActorItemBySameIdentity(executor, actorId, stageItem);
   if (existing) {
     assertStackableMerge(existing, stageItem);

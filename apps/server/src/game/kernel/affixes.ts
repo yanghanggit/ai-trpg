@@ -94,7 +94,7 @@ export type AffixFollowUp = {
 };
 
 /** 一次触发指向什么：`actor` 才吃命中，`anchor` 只落在可交互锚点上。 */
-export type AffixTargetKind = "actor" | "stage" | "anchor";
+export type AffixTargetKind = "actor" | "stage" | "anchor" | "scenery";
 
 /**
  * 每个触发的形状：能指向哪些目标、没有伤害 op 时是否也出一次命中。
@@ -104,8 +104,8 @@ export type AffixTargetKind = "actor" | "stage" | "anchor";
 export const AFFIX_TRIGGER_RULES = {
   strike: { targets: ["actor"], alwaysHits: true },
   cleave: { targets: ["actor"], alwaysHits: true },
-  use: { targets: ["actor", "stage", "anchor"], alwaysHits: false },
-  fit: { targets: ["anchor"], alwaysHits: false },
+  use: { targets: ["actor", "stage", "anchor", "scenery"], alwaysHits: false },
+  fit: { targets: ["anchor", "scenery"], alwaysHits: false },
 } as const satisfies Record<
   AffixTriggerKind,
   { targets: readonly AffixTargetKind[]; alwaysHits: boolean }

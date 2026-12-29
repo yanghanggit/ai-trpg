@@ -34,6 +34,12 @@ export function assertObservationTarget(
   ) {
     throw new GameError("invalid_action", "观察模板引用了 anchor，但没有锚点目标");
   }
+  if (
+    hasObservationTemplateRef(observation.template, "targetItem") &&
+    observation.target?.kind !== "scenery"
+  ) {
+    throw new GameError("invalid_action", "观察模板引用了 targetItem，但没有布景目标");
+  }
   if (audience === "private" && observation.target?.kind !== "actor") {
     throw new GameError("invalid_action", "只写给目标的观察需要角色目标");
   }
@@ -81,6 +87,7 @@ export async function appendTemplatedObservation(
     source: source.name,
     ...(targetName ? { target: targetName } : {}),
     ...(target?.kind === "anchor" ? { anchor: target.name } : {}),
+    ...(target?.kind === "scenery" ? { targetItem: target.name } : {}),
     item: itemName ?? "它",
   });
 
@@ -101,6 +108,7 @@ export async function appendTemplatedObservation(
       eventKind: action,
       ...(target?.kind === "actor" ? { targetActorId: target.actorId } : {}),
       ...(target?.kind === "anchor" ? { targetAnchor: target.name } : {}),
+      ...(target?.kind === "scenery" ? { targetItem: target.name } : {}),
       ...(itemName ? { itemName } : {}),
       affixName: observation.affixName,
     },
@@ -130,11 +138,14 @@ export async function appendTemplatedObservation(
           : targetName
       : target?.kind === "anchor"
         ? target.name
-        : undefined;
+        : target?.kind === "scenery"
+          ? target.name
+          : undefined;
   return renderObservationTemplate(observation.template, {
     source: "你",
     ...(targetRef ? { target: targetRef } : {}),
     ...(target?.kind === "anchor" ? { anchor: target.name } : {}),
+    ...(target?.kind === "scenery" ? { targetItem: target.name } : {}),
     item: itemName ?? "它",
   });
 }

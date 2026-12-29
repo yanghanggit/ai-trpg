@@ -67,10 +67,10 @@ export type ResolvedMove = {
   stage: StageRow;
   targetStage: StageRow;
   passageId: string;
-  fromAnchorKey: string;
-  fromAnchorName: string;
-  toAnchorKey: string;
-  toAnchorName: string;
+  fromGateKey: string;
+  fromGateName: string;
+  toGateKey: string;
+  toGateName: string;
 };
 
 export type ResolvedTeleport = {
@@ -173,6 +173,8 @@ export type ResolvedUse = {
   targetsStage?: true;
   /** 已按当前舞台锚点校验过的名字。 */
   targetAnchorName?: string;
+  /** 已按当前舞台布景道具校验过的名字。 */
+  targetItemName?: string;
 };
 
 export type ResolvedFit = {
@@ -180,8 +182,9 @@ export type ResolvedFit = {
   action: FitAction;
   stage: StageRow;
   transferItem: ItemRow;
-  /** 已按当前舞台锚点校验过的名字。 */
-  anchorName: string;
+  /** 已按当前舞台锚点或布景校验过的名字。 */
+  targetAnchorName?: string;
+  targetItemName?: string;
 };
 
 /** 两个换装动作同形：各自的参数 + 共用的落账输入（只有真会变的格子）。 */

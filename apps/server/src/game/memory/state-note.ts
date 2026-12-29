@@ -39,10 +39,15 @@ export async function describeMemoryState(
           })
           .join("、");
   const itemsByAnchor = new Map<string, string[]>();
+  const sceneryByGate = new Map<string, string>();
   for (const item of items) {
-    const list = itemsByAnchor.get(item.anchorKey) ?? [];
-    list.push(item.name);
-    itemsByAnchor.set(item.anchorKey, list);
+    if (item.anchorKey !== null) {
+      const list = itemsByAnchor.get(item.anchorKey) ?? [];
+      list.push(item.name);
+      itemsByAnchor.set(item.anchorKey, list);
+    } else if (item.gateKey !== null) {
+      sceneryByGate.set(item.gateKey, item.name);
+    }
   }
   const anchors =
     stage.anchors.length === 0
@@ -53,8 +58,18 @@ export async function describeMemoryState(
             return names.length === 0 ? anchor.name : `${anchor.name}（${names.join("、")}）`;
           })
           .join("、");
+  const gates =
+    stage.gates.length === 0
+      ? "无"
+      : stage.gates
+          .map((gate) => {
+            const scenery = sceneryByGate.get(gate.key);
+            return scenery === undefined ? gate.name : `${gate.name}（${scenery}）`;
+          })
+          .join("、");
   return `# 当时
 舞台：${stage.name}
 在场：${actors}
-可交互：${anchors}`;
+可交互：${anchors}
+通路：${gates}`;
 }

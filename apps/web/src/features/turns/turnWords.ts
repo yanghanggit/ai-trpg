@@ -13,7 +13,7 @@ export function moveLabel(move: DraftMove, trueName: string | null = null): stri
 
 /** 从哪扇门出去（键上的第二段）。 */
 export function moveRoute(move: DraftMove): string {
-  return `从${move.anchorName}出去`;
+  return `从${move.gateName}出去`;
 }
 
 /** 悬停说明：同一件事。收本回合的那一句由 `describePlan` 统一加在末尾。 */

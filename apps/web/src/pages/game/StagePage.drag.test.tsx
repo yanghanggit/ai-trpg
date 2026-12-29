@@ -105,9 +105,9 @@ describe("StagePage：卡的位置", () => {
     const discard = vi.fn();
     const draft = draftWith({
       move: {
-        anchorKey: "tower-door",
+        gateKey: "tower-door",
         stageId: "st2",
-        anchorName: "塔门",
+        gateName: "塔门",
         name: "守夜塔",
         stageSeq: 4,
         displayLabel: "未探明地点",
@@ -126,7 +126,7 @@ describe("StagePage：卡的位置", () => {
     );
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    expect(within(canvas).getByRole("button", { name: /联通点\s*塔门/ })).toHaveClass(
+    expect(within(canvas).getByRole("button", { name: /通路\s*塔门/ })).toHaveClass(
       "passage-anchor--armed",
     );
 
@@ -144,7 +144,7 @@ describe("StagePage：卡的位置", () => {
         renderHistory={() => null}
       />,
     );
-    expect(within(canvas).getByRole("button", { name: /联通点\s*塔门/ })).not.toHaveClass(
+    expect(within(canvas).getByRole("button", { name: /通路\s*塔门/ })).not.toHaveClass(
       "passage-anchor--armed",
     );
   });
@@ -192,7 +192,7 @@ describe("StagePage：拖自己的卡到门上", () => {
       planMove: plan,
     });
 
-    const slot = layout.anchors.get("tower-door");
+    const slot = layout.gates.get("tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
@@ -216,9 +216,9 @@ describe("StagePage：拖自己的卡到门上", () => {
 
     expect([self.style.left, self.style.top]).toEqual(dockStyle("tower-door"));
     expect(plan).toHaveBeenCalledWith({
-      anchorKey: "tower-door",
+      gateKey: "tower-door",
       stageId: "st2",
-      anchorName: "塔门",
+      gateName: "塔门",
       name: "守夜塔",
       stageSeq: 4,
       displayLabel: "守夜塔",
@@ -233,7 +233,7 @@ describe("StagePage：拖自己的卡到门上", () => {
       planMove: plan,
     });
 
-    const slot = layout.anchors.get("tower-door");
+    const slot = layout.gates.get("tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
@@ -242,9 +242,9 @@ describe("StagePage：拖自己的卡到门上", () => {
 
     // 计划写的是这一趟**去哪儿**：门只是路径，目的地有名字就写名字。
     expect(plan).toHaveBeenCalledWith({
-      anchorKey: "tower-door",
+      gateKey: "tower-door",
       stageId: "st2",
-      anchorName: "塔门",
+      gateName: "塔门",
       name: "守夜塔",
       stageSeq: 4,
       displayLabel: "守夜塔",
@@ -257,7 +257,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     const plan = vi.fn();
     renderGame("active", { order: orderOnMeInView(), draft: draftWith(), planMove: plan });
 
-    const sealed = layout.anchors.get("wall-gap");
+    const sealed = layout.gates.get("wall-gap");
     if (sealed === undefined) {
       throw new Error("fixture 里没有石缝");
     }
@@ -274,9 +274,9 @@ describe("StagePage：拖自己的卡到门上", () => {
       order: orderOnMeInView(),
       draft: draftWith({
         move: {
-          anchorKey: "tower-door",
+          gateKey: "tower-door",
           stageId: "st2",
-          anchorName: "塔门",
+          gateName: "塔门",
           name: "守夜塔",
           stageSeq: 4,
           displayLabel: "未探明地点",
@@ -306,7 +306,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     const plan = vi.fn();
     renderGame("active", { order: orderOnMeInView(), draft: draftWith(), planMove: plan });
 
-    const slot = layout.anchors.get("tower-door");
+    const slot = layout.gates.get("tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
@@ -319,7 +319,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     const plan = vi.fn();
     renderGame("active", { draft: draftWith(), planMove: plan });
 
-    const slot = layout.anchors.get("tower-door");
+    const slot = layout.gates.get("tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
@@ -345,7 +345,7 @@ describe("StagePage：拖自己的卡到门上", () => {
       />,
     );
 
-    const slot = layout.anchors.get("tower-door");
+    const slot = layout.gates.get("tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
@@ -366,9 +366,9 @@ describe("StagePage：拖自己的卡到门上", () => {
       play: { pending: false, onStep: vi.fn() },
       draft: draftWith({
         move: {
-          anchorKey: "wall-gap",
+          gateKey: "wall-gap",
           stageId: "st3",
-          anchorName: "石缝",
+          gateName: "石缝",
           name: null,
           stageSeq: 5,
           displayLabel: "未探明地点",
@@ -387,9 +387,9 @@ describe("StagePage：拖自己的卡到门上", () => {
       order: orderOnMeInView(),
       draft: draftWith({
         move: {
-          anchorKey: "tower-door",
+          gateKey: "tower-door",
           stageId: "st2",
-          anchorName: "塔门",
+          gateName: "塔门",
           name: "守夜塔",
           stageSeq: 4,
           displayLabel: "未探明地点",
@@ -398,7 +398,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     });
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    const slot = within(canvas).getByRole("button", { name: /联通点\s*塔门/ });
+    const slot = within(canvas).getByRole("button", { name: /通路\s*塔门/ });
     // 胶囊写目的地；「待出发」只在可读名里。
     expect(slot).toHaveClass("passage-anchor--armed");
     expect(slot).toHaveTextContent("去 守夜塔");
@@ -423,9 +423,9 @@ describe("StagePage：拖自己的卡到门上", () => {
       order: orderOnMeInView(),
       draft: draftWith({
         move: {
-          anchorKey: "tower-door",
+          gateKey: "tower-door",
           stageId: "st2",
-          anchorName: "塔门",
+          gateName: "塔门",
           name: "守夜塔",
           stageSeq: 4,
           displayLabel: "未探明地点",
@@ -436,7 +436,7 @@ describe("StagePage：拖自己的卡到门上", () => {
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     const self = within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱/ });
-    const slot = layout.anchors.get("tower-door");
+    const slot = layout.gates.get("tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
@@ -461,9 +461,9 @@ describe("StagePage：拖自己的卡到门上", () => {
       play: { pending: false, onStep: vi.fn() },
       draft: draftWith({
         move: {
-          anchorKey: "tower-door",
+          gateKey: "tower-door",
           stageId: "st2",
-          anchorName: "塔门",
+          gateName: "塔门",
           name: "守夜塔",
           stageSeq: 4,
           displayLabel: "未探明地点",
@@ -472,9 +472,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     });
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    expect(
-      within(canvas).getByRole("button", { name: /联通点\s*塔门.*待出发/ }),
-    ).toBeInTheDocument();
+    expect(within(canvas).getByRole("button", { name: /通路\s*塔门.*待出发/ })).toBeInTheDocument();
     const key = screen.getByRole("button", { name: "拾骨人伊莱 · 去 守夜塔" });
     expect(key.getAttribute("title")).toContain("从塔门出去");
   });

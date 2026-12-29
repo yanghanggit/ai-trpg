@@ -2,7 +2,8 @@ import type { StageState } from "../../kernel/actor-state";
 import { renderTurnClock } from "../../kernel/clock";
 import type { GameStateSlice } from "../../kernel/game-state";
 import { isAlive } from "../../lookup";
-import { describeStageAnchors } from "../../stage-state/describe";
+import { describeStageAnchors } from "../../stage-state/anchors";
+import { describeStageGates } from "../../stage-state/gates";
 import { type StageTurnContext, stageTurnContext } from "./context";
 import { STAGE_ACTION_TOOL_NAMES, STAGE_TOOL_NAMES } from "./tool-names";
 
@@ -23,12 +24,14 @@ export function renderStageTurnInput(context: StageTurnContext): string {
   const canApplyEffect = allowed.includes("apply_status_effect");
   const canOpen = allowed.includes("open_passage");
   const canNotify = allowed.includes("notify_world");
-  const hasPassageAnchors = context.passageByAnchor.size > 0;
+  const canUpdateGate = allowed.includes("update_gate");
+  const hasGates = context.gateKeys.length > 0;
   // 工具名只来自名字表：改名字不会在提示词里留下旧词。
   const finishTurn = STAGE_TOOL_NAMES.finishTurn;
   const anchorTools = (["add_anchor", "remove_anchor", "update_anchor"] as const)
     .filter((kind) => allowed.includes(kind))
     .map((kind) => STAGE_ACTION_TOOL_NAMES[kind]);
+  const gateTool = STAGE_ACTION_TOOL_NAMES.update_gate;
   const visibleActors = stage.actors.filter((actor) => !actor.concealed);
   const concealedActors = stage.actors.filter((actor) => actor.concealed);
   // 已经带着的效果：施予时据此判断新增还是刷新。
@@ -74,19 +77,25 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿，角色 key：${actor.
           `锚点是舞台的可供性，可由你调整：${anchorTools.join(" / ")}。新增锚点必须给创建后不变的语义 key（小写 slug，舞台内唯一）；名字舞台内唯一，总数有上限；移除锚点会连同其上的道具一起移除；改名或改现状不改 key，也不影响挂在上面的道具。`,
           "look 是锚点恒定可见的外观，创建时必填、之后冻结不可改；不要改写外观，也不要提交 look。situation 是锚点的现状：锚点此刻的状态与变化（如被打开、被破坏、上面的道具被拿走）写在这里，用完整的新现状覆盖，不复述 look；没有变化就不写。",
           "锚点不承载效果与后果；某个锚点要怎么才算可用（例如必须先完成某件事），写在本舞台设定里，由你仲裁。",
-          ...(hasPassageAnchors && allowed.includes("remove_anchor")
+        ]
+      : ["可交互锚点由内容层固定，本轮不提交、也不能修改；它们只是可供性，不是状态。"]),
+    ...(canUpdateGate
+      ? [
+          `通路是舞台的连接面，可由你用 ${gateTool} 改写其名字与现状；通路不能增删，key 创建后冻结，布景与拓扑不可改写。`,
+          "通路的 situation 写它此刻的状态与变化（如通道被打开、门面被破坏），用完整的新现状覆盖；通路本身不是具象物，不要把它当作 use / fit 的目标。",
+          ...(hasGates
             ? [
-                "标了通道的锚点是通道口，由内容固定：不能移除；改名或改现状不影响通道，look 同样冻结不可改。",
+                "通路行后标了「通道：目标舞台（舞台序号），已开启/未开启」的是本舞台的连接方向；某个通路方向要开启时，必须由该通路的实际变化触发。",
               ]
             : []),
         ]
-      : ["可交互锚点由内容层固定，本轮不提交、也不能修改；它们只是可供性，不是状态。"]),
+      : ["通路由内容层固定，本轮不提交、也不能修改。"]),
     ...(canOpen
       ? [
           `打开未开启的通道用 ${STAGE_ACTION_TOOL_NAMES.open_passage}；它不通知世界，也不改变对面舞台。`,
-          ...(hasPassageAnchors
+          ...(hasGates
             ? [
-                "锚点后标了「通道」的是本舞台能走的方向：开通道填对面舞台序号（见「未开启的通道」），并且只能由这个锚点的实际变化触发，不要用别的锚点或纯叙述绕过去。",
+                "通路行后标了「通道」的是本舞台能走的方向：开通道填对面舞台序号（见「未开启的通道」），并且只能由该通路的实际变化触发，不要用别的通路或纯叙述绕过去。",
               ]
             : []),
         ]
@@ -104,7 +113,7 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿，角色 key：${actor.
         ]
       : []),
     `读完就调用 ${finishTurn} 收尾；写动作与收尾可以放在同一次回复里，没有改动就直接收尾。`,
-    `本轮会写库的动作：environment 一次、通道一条、world 报告一份；锚点可调整多个，总数有上限；状态效果不受条数限制，按本舞台设定施予。`,
+    `本轮会写库的动作：environment 一次、通道一条、world 报告一份；锚点可调整多个，总数有上限；通路可改写多个；状态效果不受条数限制，按本舞台设定施予。`,
   ];
 
   return `# 当前舞台
@@ -123,7 +132,10 @@ ${stage.environment}
 ${actorLines}${concealedLines}
 
 ## 可交互锚点
-${describeStageAnchors(stage.anchors, context.passageByAnchor)}
+${describeStageAnchors(stage.anchors)}
+
+## 通路
+${describeStageGates(stage.gates, context.passageByGate)}
 
 ## 可去舞台
 ${moveLines}

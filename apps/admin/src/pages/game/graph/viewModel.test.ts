@@ -21,6 +21,7 @@ function stage(id: string, ordinal: number, extra: Partial<GameGraph["stages"][n
     teleportBlocked: false,
     actions: [],
     anchors: [],
+    gates: [],
     ...extra,
   };
 }

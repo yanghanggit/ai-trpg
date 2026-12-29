@@ -13,7 +13,8 @@ import { parseStageSeq, type StageSeq } from "../../kernel/addressing/refs";
 import type { GameStateSlice } from "../../kernel/game-state";
 import type { WorldAction } from "../../kernel/plan/world";
 import { isAlive } from "../../lookup";
-import { describeStageAnchorsSection } from "../../stage-state/describe";
+import { describeStageAnchorsSection } from "../../stage-state/anchors";
+import { describeStageGates } from "../../stage-state/gates";
 import { adjacentStageNames } from "../../stage-state/neighbors";
 
 export function buildWorldLookStageTool(state: GameStateSlice): ToolDefinition {
@@ -22,7 +23,7 @@ export function buildWorldLookStageTool(state: GameStateSlice): ToolDefinition {
     function: {
       name: WORLD_TOOL_NAMES.lookStage,
       description:
-        "查看当前世界中某个舞台的设定、环境、角色、可交互锚点及其上的道具与可去方向。只读，可多次调用。",
+        "查看当前世界中某个舞台的设定、环境、角色、可交互锚点及其上的道具、通路与可选布景、以及可去方向。只读，可多次调用。",
       parameters: {
         type: "object",
         properties: {
@@ -109,5 +110,8 @@ ${stage.profile}
 ${stage.environment}
 角色：${actors}
 ${describeStageAnchorsSection(stage.anchors)}
+
+通路：
+${describeStageGates(stage.gates)}
 可去：${moves.length === 0 ? "无" : moves.join("、")}`;
 }

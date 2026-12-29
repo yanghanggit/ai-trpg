@@ -26,8 +26,8 @@ export const DEFAULT_EFFECT_SETTLEMENT_MAX_ROUNDS = 1 + DEFAULT_MAX_TERMINAL_NUD
 /** 创作 loop（`story`）的默认轮数。 */
 export const DEFAULT_STORY_MAX_ROUNDS = 10;
 
-/** 舞台推理 loop：最坏情况环境、锚点、通道、通知与收尾各占一轮，加纠偏上限。 */
-export const DEFAULT_STAGE_MAX_ROUNDS = 5 + DEFAULT_MAX_TERMINAL_NUDGES;
+/** 舞台推理 loop：最坏情况环境、锚点、通路、通道、通知与收尾各占一轮，加纠偏上限。 */
+export const DEFAULT_STAGE_MAX_ROUNDS = 6 + DEFAULT_MAX_TERMINAL_NUDGES;
 
 /** world 推理 loop：最坏情况定位、通知与收尾各占一轮，加纠偏上限。 */
 export const DEFAULT_WORLD_MAX_ROUNDS = 3 + DEFAULT_MAX_TERMINAL_NUDGES;

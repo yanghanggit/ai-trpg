@@ -81,9 +81,9 @@ describe("StagePage：换装与提示", () => {
         play={{ pending: false, onStep: vi.fn() }}
         draft={draftWith({
           move: {
-            anchorKey: "door",
+            gateKey: "door",
             stageId: "st3",
-            anchorName: "店门",
+            gateName: "店门",
             name: null,
             stageSeq: 6,
             displayLabel: "未探明地点",

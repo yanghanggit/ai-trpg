@@ -4,13 +4,13 @@
  * 加动作时在 `DraftAction` 加一个成员，再补 `turnPlan.ts` 的两个 switch。
  */
 
-/** 攒下的一趟：卡槽与目的地。 */
+/** 攒下的一趟：通路卡槽与目的地。 */
 export type DraftMove = {
-  /** 卡槽自身的锚点 key。 */
-  anchorKey: string;
+  /** 卡槽自身的通路 key。 */
+  gateKey: string;
   stageId: string;
-  /** 卡槽的名字（「店门」）：它是路径，不是目的地。 */
-  anchorName: string;
+  /** 通路的名字（「店门」）：它是路径，不是目的地。 */
+  gateName: string;
   /** 没去过那头时为空，展示用 `displayLabel`。 */
   name: string | null;
   stageSeq: number;

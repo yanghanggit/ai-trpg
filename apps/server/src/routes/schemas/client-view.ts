@@ -17,6 +17,8 @@ import type {
   ActorView,
   ViewerAnchor,
   ViewerEffect,
+  ViewerGate,
+  ViewerGatePassage,
   ViewerItem,
   ViewerLogEntry,
   ViewerSlot,
@@ -72,8 +74,8 @@ export const viewerStatSchema = z
   })
   .meta({ id: "ViewerStat" });
 
-/** 锚点身上的一条联通：通道口通向哪，此刻通不通。 */
-const viewerAnchorPassageSchema = z
+/** 通路上的一条联通：通向哪，此刻通不通。 */
+const viewerGatePassageSchema = z
   .object({
     stageId: z.string(),
     stageSeq: z.number(),
@@ -81,7 +83,7 @@ const viewerAnchorPassageSchema = z
     displayLabel: z.string(),
     passage: z.enum(["open", "sealed"]),
   })
-  .meta({ id: "ViewerAnchorPassage" });
+  .meta({ id: "ViewerGatePassage" }) satisfies z.ZodType<ViewerGatePassage>;
 
 const viewerAnchorSchema = z.object({
   key: z.string(),
@@ -89,8 +91,17 @@ const viewerAnchorSchema = z.object({
   look: z.string(),
   situation: z.string().optional(),
   items: z.array(viewerItemSchema),
-  passages: z.array(viewerAnchorPassageSchema),
 }) satisfies z.ZodType<ViewerAnchor>;
+
+const viewerGateSchema = z
+  .object({
+    key: z.string(),
+    name: z.string(),
+    situation: z.string().optional(),
+    scenery: viewerItemSchema.optional(),
+    passages: z.array(viewerGatePassageSchema),
+  })
+  .meta({ id: "ViewerGate" }) satisfies z.ZodType<ViewerGate>;
 
 /** 已知世界里的一个地方：去过的有名字，没去过的只有舞台序号与展示占位。 */
 const viewerPlaceSchema = z
@@ -146,6 +157,7 @@ const viewerStageSchema = z.object({
   name: z.string(),
   environment: z.string(),
   anchors: z.array(viewerAnchorSchema),
+  gates: z.array(viewerGateSchema),
   actors: z.array(viewerAddressSchema),
   exits: z.array(
     z.object({
@@ -271,6 +283,7 @@ export const viewerActionSchema = z
     targets: z.array(z.object({ signatureSeq: z.number(), label: z.string() })).optional(),
     stages: z.array(z.object({ stageSeq: z.number(), label: z.string() })).optional(),
     anchors: z.array(z.string()).optional(),
+    sceneryItems: z.array(z.object({ itemSeq: z.number(), label: z.string() })).optional(),
     stageItems: z.array(z.string()).optional(),
   })
   .meta({ id: "ViewerAction" }) satisfies z.ZodType<ViewerAction>;

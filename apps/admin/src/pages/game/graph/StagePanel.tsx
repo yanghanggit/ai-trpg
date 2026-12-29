@@ -172,6 +172,57 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
         </ul>
       )}
 
+      <h4>通路</h4>
+      {stage.gates.length === 0 ? (
+        <p className="muted">这个舞台没有通路实体。</p>
+      ) : (
+        <ul className="inspector__list">
+          {stage.gates.map((gate) => {
+            const passages = graph.passages.filter(
+              (passage) =>
+                (passage.fromStageId === stage.id && passage.fromGateKey === gate.key) ||
+                (passage.toStageId === stage.id && passage.toGateKey === gate.key),
+            );
+            return (
+              <li key={gate.key}>
+                <strong>{gate.name}</strong> <code>{gate.key}</code>
+                {gate.situation === undefined ? null : (
+                  <div className="muted">现状：{gate.situation}</div>
+                )}
+                {gate.scenery === undefined ? (
+                  <div className="muted">没有布景（抽象通路）</div>
+                ) : (
+                  <div className="muted">
+                    布景：
+                    {typeof gate.scenery.name === "string" ? gate.scenery.name : "(无名)"}
+                    {typeof gate.scenery.look === "string" ? ` · ${gate.scenery.look}` : ""}
+                  </div>
+                )}
+                {passages.length === 0 ? null : (
+                  <ul className="inspector__sublist">
+                    {passages.flatMap((passage) => {
+                      const direction =
+                        passage.fromStageId === stage.id
+                          ? { targetId: passage.toStageId, state: passage.forward }
+                          : { targetId: passage.fromStageId, state: passage.backward };
+                      const target = graph.stages.find((item) => item.id === direction.targetId);
+                      return direction.state === "none"
+                        ? []
+                        : [
+                            <li key={`${passage.id}:${direction.targetId}`}>
+                              {target?.name ?? direction.targetId} ·{" "}
+                              {direction.state === "open" ? "通着" : "封着"}
+                            </li>,
+                          ];
+                    })}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
       <h4>锚点</h4>
       {stage.anchors.length === 0 ? (
         <p className="muted">这个舞台没有可交互锚点。</p>

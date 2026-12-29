@@ -15,6 +15,7 @@ import type {
   GameGraphConnection,
   GameGraphData,
   GameGraphGame,
+  GameGraphGate,
   GameGraphPassage,
   GameGraphStage,
   GameGraphWorld,
@@ -56,6 +57,17 @@ const gameGraphAnchorSchema = z
   })
   .meta({ id: "GameGraphAnchor" }) satisfies z.ZodType<GameGraphAnchor>;
 
+const gameGraphGateSchema = z
+  .object({
+    id: z.string(),
+    seq: z.number(),
+    key: z.string(),
+    name: z.string(),
+    situation: z.string().optional(),
+    scenery: entitySchema.optional(),
+  })
+  .meta({ id: "GameGraphGate" }) satisfies z.ZodType<GameGraphGate>;
+
 const gameGraphStageSchema = z
   .object({
     id: z.string(),
@@ -67,6 +79,7 @@ const gameGraphStageSchema = z
     teleportBlocked: z.boolean(),
     actions: z.array(z.string()),
     anchors: z.array(gameGraphAnchorSchema),
+    gates: z.array(gameGraphGateSchema),
   })
   .meta({ id: "GameGraphStage" }) satisfies z.ZodType<GameGraphStage>;
 
@@ -84,8 +97,8 @@ const gameGraphPassageSchema = z
     id: z.string(),
     fromStageId: z.string(),
     toStageId: z.string(),
-    fromAnchorKey: z.string(),
-    toAnchorKey: z.string(),
+    fromGateKey: z.string(),
+    toGateKey: z.string(),
     forward: z.enum(["open", "sealed", "none"]),
     backward: z.enum(["open", "sealed", "none"]),
   })

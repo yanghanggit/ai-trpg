@@ -37,19 +37,31 @@ export const CROW_GRAVE: Script = {
 **职能**: 本舞台出现「塔门钥匙对上塔门」的见证即开锁，必须打开通往守夜塔的通道；出现「窖钉对上锁石」的见证即锁石开启，必须让石壁裂开、打开通往封尸窖的通道。两种见证之外，谁也不能靠别的办法把门或锁石打开。`,
       environment:
         "鸦葬岗建在坡上，塌了半边的石墙围着一片高低不平的坟包；石灰在枯草上结出白斑，墓碑大多只剩半截。北侧嵌着一扇木门，西侧石壁前立着锁石，中庭土里陷着尸车，坡上有一座新坟；坡下的石阶塌了半边，断口下全是雾，走不通。风掠过坟头，乌鸦在石墙与枯枝间起落，天色压得很低。",
-      anchors: [
+      gates: [
         {
           key: "tower-door",
-          name: "塔门",
-          look: "鸦葬岗北侧的一扇木门，门板上钉着鸦形铁片，锁孔周围的木头比门板新。",
+          name: "北侧木门",
           situation: "门锁着，锁孔里塞着黑蜡。",
+          scenery: {
+            key: "scenery-tower-door",
+            name: "塔门",
+            look: "鸦葬岗北侧的一扇木门，门板上钉着鸦形铁片，锁孔周围的木头比门板新。",
+            kind: "scenery" as const,
+          },
         },
         {
           key: "lock-stone",
-          name: "锁石",
-          look: "西侧石壁前一块半人高的锁石，石面凿着一道凹槽。",
+          name: "西侧石壁",
           situation: "石后的墙面被灰泥抹过，缝里渗出湿气。",
+          scenery: {
+            key: "scenery-lock-stone",
+            name: "锁石",
+            look: "西侧石壁前一块半人高的锁石，石面凿着一道凹槽。",
+            kind: "scenery" as const,
+          },
         },
+      ],
+      anchors: [
         {
           key: "corpse-cart",
           name: "尸车",
@@ -75,7 +87,7 @@ export const CROW_GRAVE: Script = {
                         template: [
                           { ref: "item" },
                           { text: "插进" },
-                          { ref: "anchor" },
+                          { ref: "targetItem" },
                           { text: "的凹槽，锁石发出一声很低的摩擦。" },
                         ],
                       },
@@ -98,6 +110,7 @@ export const CROW_GRAVE: Script = {
         "add_anchor",
         "remove_anchor",
         "update_anchor",
+        "update_gate",
       ],
     },
     {
@@ -108,6 +121,18 @@ export const CROW_GRAVE: Script = {
 **职能**: 「同舞台角色」里出现活物，就是有人上来了：这一步成立。必须向世界报告「有人登上守夜塔、烽火亮了」这条事实：用 notify_world 报，由世界裁决后续后果；火盆点起来是同一件事的画面，写进 environment。前提不成立时，本回合什么都不报告。`,
       environment:
         "塔里全是灰，木梯在脚下发颤；空气里混着陈年的烟灰味，楼板缝里能看见坡下的鸦葬岗，雾从河谷漫上来。梁上垂着点火用的绳索，北墙嵌着塔门内侧，塔顶的平台上摆着一口铁火盆，灰白的天光从塔顶漏进来。",
+      gates: [
+        {
+          key: "tower-door-inside",
+          name: "塔门内侧",
+          scenery: {
+            key: "scenery-tower-door-inside",
+            name: "塔门内侧",
+            look: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
+            kind: "scenery" as const,
+          },
+        },
+      ],
       anchors: [
         {
           key: "fire-basin",
@@ -121,11 +146,6 @@ export const CROW_GRAVE: Script = {
           look: "梁下垂下来的一根粗绳。",
           situation: "绳头结着黑蜡。",
         },
-        {
-          key: "tower-door-inside",
-          name: "塔门内侧",
-          look: "北墙上的塔门背面，门板钉着鸦形铁片，门闩上结着黑蜡。",
-        },
       ],
       actions: [
         "submit_environment",
@@ -133,6 +153,7 @@ export const CROW_GRAVE: Script = {
         "add_anchor",
         "remove_anchor",
         "update_anchor",
+        "update_gate",
       ],
     },
     {
@@ -143,6 +164,18 @@ export const CROW_GRAVE: Script = {
 **职能**: 报告以「同舞台角色」里至少有一个活物为前提；前提成立时，才算封尸窖已打开、窖底的东西见了光，必须向世界报告这条事实，由世界裁决后续后果。前提不成立时，本回合什么都不报告。`,
       environment:
         "封尸窖是石壁后的一口矮石窖，窖底比外面冷，砖缝里渗着黑水；空气里是石灰盖不住的腐味与黑蜡味。骨渣、黑蜡和烂裹尸布堆到脚踝，头顶的裂口透下一点灰白的光，照见空气里浮着的灰。",
+      gates: [
+        {
+          key: "cellar-crack",
+          name: "窖顶裂口",
+          scenery: {
+            key: "scenery-cellar-crack",
+            name: "裂口",
+            look: "头顶石壁上的一道裂口，透下灰白的光，边缘还挂着湿泥。",
+            kind: "scenery" as const,
+          },
+        },
+      ],
       anchors: [
         {
           key: "small-coffin",
@@ -163,11 +196,6 @@ export const CROW_GRAVE: Script = {
           name: "石壁名字",
           look: "石壁上刻满名字，最下面一行被磨得发亮。",
         },
-        {
-          key: "cellar-crack",
-          name: "裂口",
-          look: "头顶石壁上的一道裂口，透下灰白的光，边缘还挂着湿泥。",
-        },
       ],
       actions: [
         "submit_environment",
@@ -175,27 +203,28 @@ export const CROW_GRAVE: Script = {
         "add_anchor",
         "remove_anchor",
         "update_anchor",
+        "update_gate",
       ],
     },
   ],
   passages: [
     // 守夜塔是“普通 stage”：塔门锁着，钥匙在收尸人身上。门开之后才出现在可去方向里。
-    // 两端各有通道口；反向仍然开放，只是要等正向开了才走得到。
+    // 两端各有通路；反向开放，等正向打开才走得到。
     {
       from: "graveyard",
       to: "watchtower",
-      fromAnchor: "tower-door",
-      toAnchor: "tower-door-inside",
+      fromGate: "tower-door",
+      toGate: "tower-door-inside",
       forward: "sealed",
       backward: "open",
     },
     // 封尸窖是“密室”：入口在锁石上，把窖钉插回凹槽才会裂开。
-    // 两端通道口分别是锁石与窖顶裂口；反向仍然开放。
+    // 两端通路分别是锁石与窖顶裂口；反向开放。
     {
       from: "graveyard",
       to: "plague-cellar",
-      fromAnchor: "lock-stone",
-      toAnchor: "cellar-crack",
+      fromGate: "lock-stone",
+      toGate: "cellar-crack",
       forward: "sealed",
       backward: "open",
     },
@@ -249,7 +278,7 @@ export const CROW_GRAVE: Script = {
                     template: [
                       { ref: "item" },
                       { text: "插进" },
-                      { ref: "anchor" },
+                      { ref: "targetItem" },
                       { text: "，锁孔里的黑蜡裂开。" },
                     ],
                   },

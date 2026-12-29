@@ -277,6 +277,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
             profile: "门廊后面还没打通的一间小屋。",
             actions: ["submit_environment" as const],
             environment: "没有光。",
+            gates: [{ key: "vault-door", name: "后室门" }],
             anchors: [
               {
                 key: "vault-door",
@@ -291,8 +292,8 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
           {
             from: "gate",
             to: "vault",
-            fromAnchor: "latch",
-            toAnchor: "vault-door",
+            fromGate: "latch",
+            toGate: "vault-door",
             forward: "sealed" as const,
             backward: "none" as const,
           },

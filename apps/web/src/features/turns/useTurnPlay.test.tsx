@@ -130,7 +130,7 @@ describe("useTurnPlay", () => {
     await waitFor(() => expect(result.current.pending).toBe(false));
 
     expect(submit).toHaveBeenCalledWith({
-      actions: [{ kind: "move", targetStageSeq: 7, fromAnchor: "塔门" }],
+      actions: [{ kind: "move", targetStageSeq: 7, fromGate: "塔门" }],
     });
     expect(onSubmitted).toHaveBeenCalled();
     expect(advanceAfterPlayer).toHaveBeenCalledWith(

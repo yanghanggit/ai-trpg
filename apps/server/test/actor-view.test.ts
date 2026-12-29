@@ -60,8 +60,8 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     expect(view.stage?.exits.every((exit) => Number.isInteger(exit.stageSeq))).toBe(true);
     expect(view.stage?.exits.every((exit) => exit.displayLabel === "未探明地点")).toBe(true);
     expect(view.stage?.exits.every((exit) => exit.headcount === null)).toBe(true);
-    // 锚点身上的联通点也一样：是门写得出来，通向哪的名字要走过才有。
-    const stairs = view.stage?.anchors.find((anchor) => anchor.key === "cellar-stairs");
+    // 通路上的联通也一样：本端通路写得出来，通向哪的名字要走过才有。
+    const stairs = view.stage?.gates.find((gate) => gate.key === "cellar-stairs");
     expect(stairs?.passages).toHaveLength(1);
     expect(stairs?.passages[0]).toMatchObject({
       stageSeq: expect.any(Number),
@@ -87,15 +87,22 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     // 锚点是公共名字，不走观察者遮蔽。
     // 事件流走到第几条：客户端拿它减掉自己读到的位置，就是「记录」上的未读数。
     expect(view.messageCursor).toBeGreaterThan(0);
-    // 每个锚点带几条联通：坑沿只上不下，那个方向不存在，所以它身上一条也没有。
-    expect(
-      view.stage?.anchors.map((anchor) => [anchor.key, anchor.name, anchor.passages.length]),
-    ).toEqual([
-      ["lock", "锁孔", 1],
-      ["cellar-stairs", "地窖石阶", 1],
-      ["crematorium-door", "焚尸房的门", 1],
+    // 每条通路带几条联通：坑沿只上不下，那个方向不存在，所以它身上一条也没有。
+    expect(view.stage?.gates.map((gate) => [gate.key, gate.name, gate.passages.length])).toEqual([
+      ["lock", "北侧闸门", 1],
+      ["cellar-stairs", "西侧石阶", 1],
+      ["crematorium-door", "东侧木门", 1],
       ["pit-edge", "坑沿", 0],
     ]);
+    // 墓园的通路与锚点分列。
+    expect(view.stage?.anchors).toEqual([]);
+    expect(view.stage?.gates[0]?.scenery).toMatchObject({
+      name: "锁孔",
+      kind: "scenery",
+      kindLabel: "布景",
+      look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
+      reads: [],
+    });
 
     const self = view.stage?.actors.find((actor) => actor.self);
     expect(self?.actorId).toBe(view.viewer.actorId);

@@ -72,7 +72,7 @@ const targetItemInput = z.object({ ...gameAndActor, target: targetSeq, item: ite
 const moveInput = z.object({
   ...gameAndActor,
   to: nonEmptyText("--to <stageName|id>"),
-  fromAnchor: nonEmptyText("--from-anchor <name>"),
+  fromGate: nonEmptyText("--from-gate <name>"),
 });
 const teleportInput = z.object({ ...gameAndActor, to: nonEmptyText("--to <stageId|stageName>") });
 const pickupInput = z.object({
@@ -80,7 +80,16 @@ const pickupInput = z.object({
   anchor: nonEmptyText("--anchor <name>"),
   item: itemSeqArg,
 });
-const fitInput = z.object({ ...gameAndActor, item: itemSeqArg, anchor: nonEmptyText("--anchor") });
+const fitInput = z
+  .object({
+    ...gameAndActor,
+    item: itemSeqArg,
+    anchor: z.string().trim().min(1).optional(),
+    targetItem: itemSeqArg.optional(),
+  })
+  .refine((input) => (input.anchor === undefined) !== (input.targetItem === undefined), {
+    message: "player-fit 需要 --anchor 或 --target-item 二选一",
+  });
 const useInput = z
   .object({
     ...gameAndActor,
@@ -88,13 +97,19 @@ const useInput = z
     target: z.string().trim().min(1).optional(),
     stage: z.string().trim().min(1).optional(),
     anchor: z.string().trim().min(1).optional(),
+    targetItem: itemSeqArg.optional(),
   })
   .refine((input) => (input.target === undefined) !== (input.stage === undefined), {
     message: "player-use 需要 --target 或 --stage 二选一",
   })
-  .refine((input) => input.anchor === undefined || input.stage !== undefined, {
-    message: "player-use 的 --anchor 只能与 --stage 一起使用",
-  });
+  .refine((input) => !(input.anchor !== undefined && input.targetItem !== undefined), {
+    message: "player-use 的 --anchor 与 --target-item 只能二选一",
+  })
+  .refine(
+    (input) =>
+      (input.anchor === undefined && input.targetItem === undefined) || input.stage !== undefined,
+    { message: "player-use 的 --anchor / --target-item 只能与 --stage 一起使用" },
+  );
 const lootInput = z.object({
   ...gameAndActor,
   target: targetSeq,
@@ -252,15 +267,15 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-move",
     kind: "move",
-    summary: "从当前舞台的一个通道口移动到相邻舞台",
+    summary: "从当前舞台的一条通路移动到相邻舞台",
     options: [
       gameOption(),
       actorOption(),
       requiredOption("--to <stageName|id>", "stageId 或 stageName"),
-      requiredOption("--from-anchor <name>", "当前舞台的通道口名字，例如 店门"),
+      requiredOption("--from-gate <name>", "当前舞台的通路名字，例如 店门"),
     ],
     schema: moveInput,
-    body: (input) => ({ to: input.to, fromAnchor: input.fromAnchor }),
+    body: (input) => ({ to: input.to, fromGate: input.fromGate }),
   });
 
   actionCommand(program, {
@@ -379,7 +394,7 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-use",
     kind: "use",
-    summary: "使用道具：对目标 actor、对舞台，或落在舞台锚点上",
+    summary: "使用道具：对目标 actor、对舞台，或落在舞台锚点/布景上",
     options: [
       gameOption(),
       actorOption(),
@@ -387,6 +402,7 @@ export function registerPlayerCommands(program: Command): void {
       optionalOption("--target <actorName>", "作用目标 actor"),
       optionalOption("--stage <ref>", "作用目标舞台（stageId 或 stageName）"),
       optionalOption("--anchor <name>", "舞台内的锚点，只能与 --stage 一起用"),
+      optionalOption("--target-item <seq>", "舞台上的布景道具序号，只能与 --stage 一起用"),
     ],
     schema: useInput,
     body: (input) => ({
@@ -394,21 +410,27 @@ export function registerPlayerCommands(program: Command): void {
       ...(input.target === undefined ? {} : { target: input.target }),
       ...(input.stage === undefined ? {} : { stage: input.stage }),
       ...(input.anchor === undefined ? {} : { anchor: input.anchor }),
+      ...(input.targetItem === undefined ? {} : { targetItem: input.targetItem }),
     }),
   });
 
   actionCommand(program, {
     command: "player-fit",
     kind: "fit",
-    summary: "对上：把一件自己带着的道具对上当前舞台的一个锚点",
+    summary: "对上：把一件自己带着的道具对上当前舞台的一个锚点或布景",
     options: [
       gameOption(),
       actorOption(),
       item(),
-      requiredOption("--anchor <name>", "要对上的锚点名字"),
+      optionalOption("--anchor <name>", "要对上的锚点名字"),
+      optionalOption("--target-item <seq>", "要对上的布景道具序号"),
     ],
     schema: fitInput,
-    body: (input) => ({ item: input.item, anchor: input.anchor }),
+    body: (input) => ({
+      item: input.item,
+      ...(input.anchor === undefined ? {} : { anchor: input.anchor }),
+      ...(input.targetItem === undefined ? {} : { targetItem: input.targetItem }),
+    }),
   });
 
   actionCommand(program, {

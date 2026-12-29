@@ -29,12 +29,13 @@ function torch(key: string, name: string) {
 /** 同一个舞台的两个锚点各放一件道具。 */
 const TWO_ANCHOR_WORLD = {
   ...TEST_WORLD,
-  // 这一组只验道具流转：没有通道，门闩就不是通道口，道具挂在它上面才是合法的。
+  // 这一组只验道具流转：没有通道，门闩就是普通锚点，道具挂在它上面才是合法的。
   passages: [],
-  stages: TEST_WORLD.stages.map((stage) =>
-    stage.key === "gate"
+  stages: TEST_WORLD.stages.map((stage) => ({
+    ...stage,
+    gates: [],
+    ...(stage.key === "gate"
       ? {
-          ...stage,
           anchors: [
             {
               key: "latch",
@@ -59,8 +60,8 @@ const TWO_ANCHOR_WORLD = {
             },
           ],
         }
-      : stage,
-  ),
+      : {}),
+  })),
 };
 
 describe("pickup anchors", () => {

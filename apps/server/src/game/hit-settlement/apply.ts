@@ -33,6 +33,7 @@ export type ApplyHitHitInput = {
   initiator: HitActorSnapshot;
   affected?: HitActorSnapshot;
   targetAnchor?: string;
+  targetScenery?: string;
   outcome: HitOutcome;
   trace?: TraceContext;
 };
@@ -306,7 +307,9 @@ export async function applyHitSettlement(
         ? { kind: "actor" as const, actorId: input.affected.actorId }
         : input.targetAnchor
           ? { kind: "anchor" as const, name: input.targetAnchor }
-          : undefined;
+          : input.targetScenery
+            ? { kind: "scenery" as const, name: input.targetScenery }
+            : undefined;
       lines.push(
         await appendTemplatedObservation({
           executor,

@@ -161,18 +161,6 @@ CREATE TABLE "appearances" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "turn_plans" (
-	"id" uuid PRIMARY KEY NOT NULL,
-	"game_id" uuid NOT NULL,
-	"kind" text NOT NULL,
-	"subject_id" uuid NOT NULL,
-	"subject_name" text NOT NULL,
-	"status" text NOT NULL,
-	"plan" jsonb,
-	"meta" jsonb DEFAULT '{}'::jsonb NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
-);
---> statement-breakpoint
 CREATE TABLE "corpse_tasks" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"game_id" uuid NOT NULL,
@@ -226,14 +214,6 @@ CREATE TABLE "drop_bag_items" (
 	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"participates_in_appearance" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
-);
---> statement-breakpoint
--- UNLOGGED：Drizzle 不生成，显式迁移例外；守卫见 test/temp-kv-store.test.ts。
-CREATE UNLOGGED TABLE "temp_kv_entries" (
-	"key" text PRIMARY KEY NOT NULL,
-	"value" jsonb NOT NULL,
-	"expires_at" timestamp with time zone NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "game_messages" (
@@ -323,7 +303,8 @@ CREATE TABLE "stage_items" (
 	"seq" integer DEFAULT 0 NOT NULL,
 	"stage_id" uuid NOT NULL,
 	"key" text,
-	"anchor_key" text NOT NULL,
+	"anchor_key" text,
+	"gate_key" text,
 	"name" text NOT NULL,
 	"look" text NOT NULL,
 	"description" text,
@@ -335,7 +316,8 @@ CREATE TABLE "stage_items" (
 	"affixes" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"participates_in_appearance" boolean DEFAULT false NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "stage_items_scope_check" CHECK (("stage_items"."anchor_key" is not null and "stage_items"."gate_key" is null) or ("stage_items"."anchor_key" is null and "stage_items"."gate_key" is not null))
 );
 --> statement-breakpoint
 CREATE TABLE "stage_passages" (
@@ -343,8 +325,8 @@ CREATE TABLE "stage_passages" (
 	"world_id" uuid NOT NULL,
 	"from_stage_id" uuid NOT NULL,
 	"to_stage_id" uuid NOT NULL,
-	"from_anchor_key" text NOT NULL,
-	"to_anchor_key" text NOT NULL,
+	"from_gate_key" text NOT NULL,
+	"to_gate_key" text NOT NULL,
 	"forward" text DEFAULT 'open' NOT NULL,
 	"backward" text DEFAULT 'open' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -371,6 +353,7 @@ CREATE TABLE "stages" (
 	"profile" text NOT NULL,
 	"environment" text NOT NULL,
 	"anchors" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"gates" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"opening_briefing" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"teleport_blocked" boolean DEFAULT false NOT NULL,
@@ -386,6 +369,26 @@ CREATE TABLE "status_effect_identities" (
 	"entity_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "status_effect_identities_game_id_key_pk" PRIMARY KEY("game_id","key")
+);
+--> statement-breakpoint
+-- UNLOGGED：Drizzle 不生成，显式迁移例外；守卫见 test/temp-kv-store.test.ts。
+CREATE UNLOGGED TABLE "temp_kv_entries" (
+	"key" text PRIMARY KEY NOT NULL,
+	"value" jsonb NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "turn_plans" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"game_id" uuid NOT NULL,
+	"kind" text NOT NULL,
+	"subject_id" uuid NOT NULL,
+	"subject_name" text NOT NULL,
+	"status" text NOT NULL,
+	"plan" jsonb,
+	"meta" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "users" (
@@ -468,7 +471,6 @@ ALTER TABLE "agent_memories" ADD CONSTRAINT "agent_memories_game_id_games_id_fk"
 ALTER TABLE "agent_memory_messages" ADD CONSTRAINT "agent_memory_messages_memory_id_agent_memories_id_fk" FOREIGN KEY ("memory_id") REFERENCES "public"."agent_memories"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "appearances" ADD CONSTRAINT "appearances_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "appearances" ADD CONSTRAINT "appearances_signature_id_actor_signatures_id_fk" FOREIGN KEY ("signature_id") REFERENCES "public"."actor_signatures"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "turn_plans" ADD CONSTRAINT "turn_plans_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_stage_id_stages_id_fk" FOREIGN KEY ("stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -497,6 +499,7 @@ ALTER TABLE "stage_visits" ADD CONSTRAINT "stage_visits_actor_id_actors_id_fk" F
 ALTER TABLE "stage_visits" ADD CONSTRAINT "stage_visits_stage_id_stages_id_fk" FOREIGN KEY ("stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stages" ADD CONSTRAINT "stages_world_id_worlds_id_fk" FOREIGN KEY ("world_id") REFERENCES "public"."worlds"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "status_effect_identities" ADD CONSTRAINT "status_effect_identities_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "turn_plans" ADD CONSTRAINT "turn_plans_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "vector_document_terms" ADD CONSTRAINT "vector_document_terms_document_id_vector_documents_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."vector_documents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "world_identities" ADD CONSTRAINT "world_identities_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "worlds" ADD CONSTRAINT "worlds_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -517,12 +520,10 @@ CREATE UNIQUE INDEX "appearances_current_unique" ON "appearances" USING btree ("
 CREATE INDEX "appearances_game_created_idx" ON "appearances" USING btree ("game_id","created_at");--> statement-breakpoint
 CREATE INDEX "appearances_signature_created_idx" ON "appearances" USING btree ("signature_id","created_at");--> statement-breakpoint
 CREATE INDEX "appearances_signature_key_idx" ON "appearances" USING btree ("signature_id","key");--> statement-breakpoint
-CREATE INDEX "turn_plans_game_idx" ON "turn_plans" USING btree ("game_id");--> statement-breakpoint
 CREATE INDEX "corpse_tasks_game_status_idx" ON "corpse_tasks" USING btree ("game_id","status");--> statement-breakpoint
 CREATE UNIQUE INDEX "corpse_tasks_pending_actor_unique" ON "corpse_tasks" USING btree ("game_id","actor_id") WHERE "corpse_tasks"."status" = 'pending';--> statement-breakpoint
 CREATE INDEX "dialogue_blocks_game_created_idx" ON "dialogue_blocks" USING btree ("game_id","created_at");--> statement-breakpoint
 CREATE INDEX "dialogue_blocks_game_hash_idx" ON "dialogue_blocks" USING btree ("game_id","content_hash");--> statement-breakpoint
-CREATE INDEX "temp_kv_entries_expires_at_idx" ON "temp_kv_entries" USING btree ("expires_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "game_messages_game_sequence_unique" ON "game_messages" USING btree ("game_id","sequence");--> statement-breakpoint
 CREATE UNIQUE INDEX "game_players_game_unique" ON "game_players" USING btree ("game_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "games_owner_slug_unique" ON "games" USING btree ("owner_id","slug");--> statement-breakpoint
@@ -539,6 +540,8 @@ CREATE INDEX "stage_visits_game_actor_idx" ON "stage_visits" USING btree ("game_
 CREATE UNIQUE INDEX "stages_world_name_unique" ON "stages" USING btree ("world_id","name");--> statement-breakpoint
 CREATE UNIQUE INDEX "stages_world_seq_unique" ON "stages" USING btree ("world_id","seq");--> statement-breakpoint
 CREATE UNIQUE INDEX "status_effect_identities_name_unique" ON "status_effect_identities" USING btree ("game_id","normalized_name");--> statement-breakpoint
+CREATE INDEX "temp_kv_entries_expires_at_idx" ON "temp_kv_entries" USING btree ("expires_at");--> statement-breakpoint
+CREATE INDEX "turn_plans_game_idx" ON "turn_plans" USING btree ("game_id");--> statement-breakpoint
 CREATE INDEX "vector_document_terms_collection_term_idx" ON "vector_document_terms" USING btree ("collection","term");--> statement-breakpoint
 CREATE UNIQUE INDEX "vector_documents_collection_hash_unique" ON "vector_documents" USING btree ("collection","content_hash");--> statement-breakpoint
 CREATE INDEX "vector_documents_collection_idx" ON "vector_documents" USING btree ("collection");--> statement-breakpoint

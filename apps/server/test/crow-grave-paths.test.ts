@@ -86,11 +86,17 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     });
     expect(picked.ok).toBe(true);
 
-    // 把窖钉对上锁石：这一步只写舞台事件，开门留给鸦葬岗的 stage 回合。
+    // 把窖钉对上锁石布景：这一步只写舞台事件，开门留给鸦葬岗的 stage 回合。
+    const lockStoneSeq = created.world.stages
+      .flatMap((stage) => stage.gates)
+      .find((gate) => gate.key === "lock-stone")?.scenery?.seq;
+    if (lockStoneSeq === undefined) {
+      throw new Error("缺少锁石布景");
+    }
     const used = await playerTurn(handle.db, slug, "拾骨人伊莱", {
       kind: "fit",
       item: await actorItemSeq(handle.db, slug, "拾骨人伊莱", "窖钉"),
-      anchor: "锁石",
+      targetItem: lockStoneSeq,
     });
     expect(used.ok).toBe(true);
     const afterUse = await getGameState(handle.db, slug);
@@ -169,10 +175,16 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     });
     expect(stolen.ok).toBe(true);
 
+    const towerDoorSeq = created.world.stages
+      .flatMap((stage) => stage.gates)
+      .find((gate) => gate.key === "tower-door")?.scenery?.seq;
+    if (towerDoorSeq === undefined) {
+      throw new Error("缺少塔门布景");
+    }
     const used = await playerTurn(handle.db, slug, "拾骨人伊莱", {
       kind: "fit",
       item: await actorItemSeq(handle.db, slug, "拾骨人伊莱", "塔门钥匙"),
-      anchor: "塔门",
+      targetItem: towerDoorSeq,
     });
     expect(used.ok).toBe(true);
 

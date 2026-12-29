@@ -44,6 +44,7 @@ import {
   type MockEventInput,
   type MockGameData,
   type MockMoveResolver,
+  moveTargetOf,
   pickupItem,
   recognize,
   type WearDraftAction,
@@ -217,7 +218,9 @@ function MockStage({
           if (events.length > 0) {
             nextData = appendEvents(nextData, events);
           }
-          const arrived = plannedMoveNow !== null ? moveTo(plannedMoveNow.stageId) : null;
+          const targetStageId =
+            plannedMoveNow === null ? null : moveTargetOf(session, plannedMoveNow);
+          const arrived = targetStageId !== null ? moveTo(targetStageId) : null;
           if (arrived !== null) {
             setSession(arrived);
             setEventBaseline(arrived.view.messageCursor);

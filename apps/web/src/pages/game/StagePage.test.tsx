@@ -190,9 +190,9 @@ describe("StagePage", () => {
     renderGame("active", {
       draft: draftWith({
         move: {
-          anchorKey: "tower-door",
+          gateKey: "tower-door",
           stageId: "st2",
-          anchorName: "塔门",
+          gateName: "塔门",
           name: "守夜塔",
           stageSeq: 4,
           displayLabel: "未探明地点",

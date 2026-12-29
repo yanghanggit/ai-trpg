@@ -1,6 +1,6 @@
 {
-  "id": "abdc2c3e-9d9f-44ed-96f7-6b49d1058909",
-  "prevId": "3803b49e-ed03-4dce-a3db-d273754ba25f",
+  "id": "af28f186-8841-4932-a591-e20d9417a81a",
+  "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2975,7 +2975,13 @@
           "name": "anchor_key",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "gate_key": {
+          "name": "gate_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "name": {
           "name": "name",
@@ -3075,7 +3081,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "stage_items_scope_check": {
+          "name": "stage_items_scope_check",
+          "value": "(\"stage_items\".\"anchor_key\" is not null and \"stage_items\".\"gate_key\" is null) or (\"stage_items\".\"anchor_key\" is null and \"stage_items\".\"gate_key\" is not null)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.stage_passages": {
@@ -3106,14 +3117,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "from_anchor_key": {
-          "name": "from_anchor_key",
+        "from_gate_key": {
+          "name": "from_gate_key",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "to_anchor_key": {
-          "name": "to_anchor_key",
+        "to_gate_key": {
+          "name": "to_gate_key",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -3412,6 +3423,13 @@
         },
         "anchors": {
           "name": "anchors",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "gates": {
+          "name": "gates",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,

@@ -12,7 +12,8 @@ import { visitedTeleportTargetsFor } from "../../actor-state/visit";
 import type { ActionKind, CommunicationKind } from "../../kernel/actor-action";
 import { renderTurnClock } from "../../kernel/clock";
 import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
-import { describeStageAnchors } from "../../stage-state/describe";
+import { describeStageAnchors } from "../../stage-state/anchors";
+import { describeStageGates } from "../../stage-state/gates";
 import { combatReadoutOf } from "../../values/readout";
 import { DEFAULT_ACTOR_MAX_ROUNDS } from "../loop-defaults";
 import type { ActorTurnContext } from "./context";
@@ -77,6 +78,9 @@ ${renderActorList(context)}
 ## 可交互锚点
 ${describeStageAnchors(stage.anchors)}
 
+## 通路
+${describeStageGates(stage.gates)}
+
 ## 可作用对象
 ${listOrNone(context.targets.map(String))}
 
@@ -84,7 +88,7 @@ ${listOrNone(context.targets.map(String))}
 ${listOrNone(
   context.moveExits.map(
     (exit) =>
-      `${exit.anchorKey}（${exit.anchorName}） → 目标序号 ${exit.targetStageSeq}（${exit.displayLabel}）`,
+      `${exit.gateKey}（${exit.gateName}） → 目标序号 ${exit.targetStageSeq}（${exit.displayLabel}）`,
   ),
 )}${sealedSection}${teleportSection}`;
 }

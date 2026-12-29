@@ -27,7 +27,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
   checkKeysUnique(world, ctx);
   // 默认可控角色恰好一个。
   checkDefaultPlayerActor(world, ctx);
-  // 两端舞台、通道口与方向都必须成立。
+  // 两端舞台、通路与方向都必须成立。
   checkPassages(world, ctx);
   const actorNames = world.actors.map((actor) => actor.name);
   const stageNames = world.stages.map((stage) => stage.name);
@@ -125,6 +125,15 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       }
       anchorKeys.add(anchor.key);
       checkItemNames(anchor.items ?? [], ["stages", index, "anchors", anchorIndex, "items"], ctx);
+      for (const [itemIndex, item] of (anchor.items ?? []).entries()) {
+        if (item.kind === "scenery") {
+          ctx.addIssue({
+            code: "custom",
+            message: "scenery 布景只能挂在通路上，不能出现在锚点道具里",
+            path: ["stages", index, "anchors", anchorIndex, "items", itemIndex, "kind"],
+          });
+        }
+      }
       const anchorName = normalizeEntityName(anchor.name);
       if (anchorNames.has(anchorName)) {
         ctx.addIssue({
@@ -149,10 +158,71 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         });
       }
     });
+    const gateNames = new Set<string>();
+    const gateKeys = new Set<string>();
+    stage.gates?.forEach((gate, gateIndex) => {
+      if (gateKeys.has(gate.key)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `通路 key 重复: ${gate.key}`,
+          path: ["stages", index, "gates", gateIndex, "key"],
+        });
+      }
+      gateKeys.add(gate.key);
+      const gateName = normalizeEntityName(gate.name);
+      if (gateNames.has(gateName)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `通路名字重复: ${gate.name}`,
+          path: ["stages", index, "gates", gateIndex, "name"],
+        });
+      }
+      gateNames.add(gateName);
+      const scenery = gate.scenery;
+      const gateText = [
+        gate.name,
+        gate.situation ?? "",
+        scenery?.name ?? "",
+        scenery?.look ?? "",
+        scenery?.description ?? "",
+      ].join("\n");
+      const gateLeaks = [
+        ...findTextLeaks(gateText, actorNames),
+        ...findStageNameLeaks(gateText, stageNames, visibleStageNames(stage.key)),
+      ];
+      if (gateLeaks.length > 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: `通路与布景不能包含角色名或尚未打通的舞台名: ${gateLeaks
+            .map((leak) => leak.token)
+            .join("、")}`,
+          path: ["stages", index, "gates", gateIndex],
+        });
+      }
+      if (scenery !== undefined) {
+        checkItemNames([scenery], ["stages", index, "gates", gateIndex, "scenery"], ctx);
+        if (scenery.kind !== "scenery") {
+          ctx.addIssue({
+            code: "custom",
+            message: "通路的 scenery 必须是 scenery 大类道具",
+            path: ["stages", index, "gates", gateIndex, "scenery", "kind"],
+          });
+        }
+      }
+    });
   });
   world.actors.forEach((actor, index) => {
     checkEntityName(actor.name, ["actors", index, "name"], ctx);
     checkItemNames(actor.inventory, ["actors", index, "inventory"], ctx);
+    for (const [itemIndex, item] of actor.inventory.entries()) {
+      if (item.kind === "scenery") {
+        ctx.addIssue({
+          code: "custom",
+          message: "scenery 布景只能挂在通路上，不能出现在角色背包里",
+          path: ["actors", index, "inventory", itemIndex, "kind"],
+        });
+      }
+    }
     checkProficiencies(actor, index, ctx);
     checkActorSourcesOnly(actor, index, ctx);
     checkActorEquipment(actor, index, ctx);
@@ -253,10 +323,14 @@ function checkActorStageNames(
   }
 }
 
-/** 通道的两端舞台、通道口、方向与无序唯一性。 */
+/** 通道的两端舞台、通路实体、方向与无序唯一性。 */
 function checkPassages(world: World, ctx: z.RefinementCtx): void {
   const stagesByKey = new Map(world.stages.map((stage) => [stage.key, stage]));
   const pairs = new Set<string>();
+  const referencedGates = new Map<string, Set<string>>();
+  for (const stage of world.stages) {
+    referencedGates.set(stage.key, new Set<string>());
+  }
 
   world.passages.forEach((passage, index) => {
     const path = ["passages", index];
@@ -283,34 +357,25 @@ function checkPassages(world: World, ctx: z.RefinementCtx): void {
         path: [...path, "to"],
       });
     }
-    if (from && !from.anchors?.some((anchor) => anchor.key === passage.fromAnchor)) {
+    if (from && !from.gates?.some((gate) => gate.key === passage.fromGate)) {
       ctx.addIssue({
         code: "custom",
-        message: `通道口不在起点舞台「${from.name}」: ${passage.fromAnchor}`,
-        path: [...path, "fromAnchor"],
+        message: `通路不在起点舞台「${from.name}」: ${passage.fromGate}`,
+        path: [...path, "fromGate"],
       });
     }
-    if (to && !to.anchors?.some((anchor) => anchor.key === passage.toAnchor)) {
+    if (to && !to.gates?.some((gate) => gate.key === passage.toGate)) {
       ctx.addIssue({
         code: "custom",
-        message: `通道口不在终点舞台「${to.name}」: ${passage.toAnchor}`,
-        path: [...path, "toAnchor"],
+        message: `通路不在终点舞台「${to.name}」: ${passage.toGate}`,
+        path: [...path, "toGate"],
       });
     }
-    // 通道口是「门」的代表：它只为观察与显示特化——通向哪、通不通——没有台面。
-    // 往门上摆一件道具会让同一个锚点同时当门和当陈设，客户端也就无从判断该画哪种卡。
-    for (const [side, stage, anchorKey] of [
-      ["fromAnchor", from, passage.fromAnchor],
-      ["toAnchor", to, passage.toAnchor],
-    ] as const) {
-      const anchor = stage?.anchors?.find((candidate) => candidate.key === anchorKey);
-      if (anchor !== undefined && (anchor.items ?? []).length > 0) {
-        ctx.addIssue({
-          code: "custom",
-          message: `通道口不能放道具: ${anchor.name}；门只承载通行，道具挂在屋里的陈设上`,
-          path: [...path, side],
-        });
-      }
+    if (from) {
+      referencedGates.get(from.key)?.add(passage.fromGate);
+    }
+    if (to) {
+      referencedGates.get(to.key)?.add(passage.toGate);
     }
     const forward = passage.forward ?? "open";
     const backward = passage.backward ?? "open";
@@ -344,6 +409,19 @@ function checkPassages(world: World, ctx: z.RefinementCtx): void {
       });
     }
     pairs.add(pair);
+  });
+
+  // 每个声明出来的通路都应被至少一条通道引用；悬空声明说明内容写漏了端点。
+  world.stages.forEach((stage, stageIndex) => {
+    (stage.gates ?? []).forEach((gate, gateIndex) => {
+      if (!referencedGates.get(stage.key)?.has(gate.key)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `通路没有被任何通道引用: ${gate.key}`,
+          path: ["stages", stageIndex, "gates", gateIndex],
+        });
+      }
+    });
   });
 }
 

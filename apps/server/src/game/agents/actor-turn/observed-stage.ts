@@ -70,8 +70,8 @@ export function adjacentStageRefsForActor(
 }
 
 export type ActorMoveExit = {
-  anchorKey: string;
-  anchorName: string;
+  gateKey: string;
+  gateName: string;
   targetStageSeq: StageSeq;
   displayLabel: string;
 };
@@ -84,9 +84,9 @@ export function moveExitsForActor(state: GameStateSlice, current: ActorWithStage
   for (const passage of state.world.passages) {
     const fromHere =
       passage.fromStageId === current.stage.id && passage.forward === "open"
-        ? { targetId: passage.toStageId, anchorKey: passage.fromAnchorKey }
+        ? { targetId: passage.toStageId, gateKey: passage.fromGateKey }
         : passage.toStageId === current.stage.id && passage.backward === "open"
-          ? { targetId: passage.fromStageId, anchorKey: passage.toAnchorKey }
+          ? { targetId: passage.fromStageId, gateKey: passage.toGateKey }
           : undefined;
     if (fromHere === undefined) {
       continue;
@@ -95,18 +95,18 @@ export function moveExitsForActor(state: GameStateSlice, current: ActorWithStage
     if (target === undefined) {
       continue;
     }
-    const anchor = current.stage.anchors.find((candidate) => candidate.key === fromHere.anchorKey);
-    const anchorName = anchor?.name ?? fromHere.anchorKey;
+    const gate = current.stage.gates.find((candidate) => candidate.key === fromHere.gateKey);
+    const gateName = gate?.name ?? fromHere.gateKey;
     const targetStageSeq = stageSeqOf(target.seq);
     const displayLabel = visited.has(target.id) ? target.name : UNNAMED_STAGE_LABEL;
-    const key = `${fromHere.anchorKey}\u0000${targetStageSeq}`;
+    const key = `${fromHere.gateKey}\u0000${targetStageSeq}`;
     if (seen.has(key)) {
       continue;
     }
     seen.add(key);
     exits.push({
-      anchorKey: fromHere.anchorKey,
-      anchorName,
+      gateKey: fromHere.gateKey,
+      gateName,
       targetStageSeq,
       displayLabel,
     });

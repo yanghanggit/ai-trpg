@@ -57,8 +57,8 @@ describe.skipIf(!testDatabaseUrl)("directed passages", () => {
       expect.objectContaining({
         fromStageId: gate.id,
         toStageId: nave.id,
-        fromAnchorKey: "latch",
-        toAnchorKey: "arch",
+        fromGateKey: "latch",
+        toGateKey: "arch",
         state: "open",
       }),
     ]);
@@ -66,16 +66,16 @@ describe.skipIf(!testDatabaseUrl)("directed passages", () => {
     const backward = await listDirectedPassages(handle.db, state.world.id, nave.id, gate.id);
     expect(backward).toEqual([
       expect.objectContaining({
-        fromAnchorKey: "arch",
-        toAnchorKey: "latch",
+        fromGateKey: "arch",
+        toGateKey: "latch",
         state: "open",
       }),
     ]);
 
     expect(await resolveDirectedPassage(handle.db, state.world.id, gate.id, nave.id)).toMatchObject(
-      { kind: "found", passage: { fromAnchorKey: "latch" } },
+      { kind: "found", passage: { fromGateKey: "latch" } },
     );
-    // 对端锚点不是本端出口：按出口名解析时不能把「拱门」当成门廊的门。
+    // 对端通路不是本端出口：按通路 key 解析时不能把「拱门」当成门廊的门。
     expect(
       await resolveDirectedPassage(handle.db, state.world.id, gate.id, nave.id, "arch"),
     ).toEqual({ kind: "none" });
@@ -89,26 +89,26 @@ describe.skipIf(!testDatabaseUrl)("directed passages", () => {
       worldId: state.world.id,
       fromStageId: nave.id,
       toStageId: gate.id,
-      fromAnchorKey: "arch",
-      toAnchorKey: "side-door",
+      fromGateKey: "arch",
+      toGateKey: "side-door",
       forward: "open",
       backward: "open",
     });
 
     const passages = await listDirectedPassages(handle.db, state.world.id, gate.id, nave.id);
-    expect(passages.map((passage) => passage.fromAnchorKey)).toEqual(["latch", "side-door"]);
+    expect(passages.map((passage) => passage.fromGateKey)).toEqual(["latch", "side-door"]);
 
     expect(await resolveDirectedPassage(handle.db, state.world.id, gate.id, nave.id)).toEqual({
       kind: "ambiguous",
       passages,
     });
-    // 给对出口就唯一：两端各有自己的锚点，互不顶替。
+    // 给对出口就唯一：两端各有自己的通路，互不顶替。
     expect(
       await resolveDirectedPassage(handle.db, state.world.id, gate.id, nave.id, "latch"),
-    ).toMatchObject({ kind: "found", passage: { fromAnchorKey: "latch" } });
+    ).toMatchObject({ kind: "found", passage: { fromGateKey: "latch" } });
     expect(
       await resolveDirectedPassage(handle.db, state.world.id, gate.id, nave.id, "side-door"),
-    ).toMatchObject({ kind: "found", passage: { fromAnchorKey: "side-door" } });
+    ).toMatchObject({ kind: "found", passage: { fromGateKey: "side-door" } });
   });
 
   it("opens only the requested sealed direction and reports the local anchor", async () => {
@@ -131,7 +131,7 @@ describe.skipIf(!testDatabaseUrl)("directed passages", () => {
     // 对端出口打不开这个方向。
     expect(await openPassage(handle.db, state.world.id, gate.id, nave.id, "arch")).toBeUndefined();
     expect(await openPassage(handle.db, state.world.id, gate.id, nave.id, "latch")).toEqual({
-      anchorKey: "latch",
+      gateKey: "latch",
     });
 
     expect(await isPassageSealed(handle.db, state.world.id, gate.id, nave.id)).toBe(false);

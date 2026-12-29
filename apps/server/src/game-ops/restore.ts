@@ -96,6 +96,15 @@ const anchorSchema = z.object({
   items: z.array(itemSchema),
 });
 
+const gateSchema = z.object({
+  id: uuid,
+  seq: z.number().int().nonnegative(),
+  key: z.string().min(1),
+  name: z.string().min(1),
+  situation: z.string().optional(),
+  scenery: itemSchema.optional(),
+});
+
 const actorSchema = z.object({
   id: uuid,
   seq: z.number().int().nonnegative(),
@@ -130,6 +139,7 @@ const stageSchema = z.object({
   profile: z.string(),
   environment: z.string(),
   anchors: z.array(anchorSchema),
+  gates: z.array(gateSchema),
   openingBriefing: z.array(jsonObject),
   ordinal: z.number().int(),
   teleportBlocked: z.boolean(),
@@ -141,8 +151,8 @@ const passageSchema = z.object({
   id: uuid,
   fromStageId: uuid,
   toStageId: uuid,
-  fromAnchorKey: z.string().min(1),
-  toAnchorKey: z.string().min(1),
+  fromGateKey: z.string().min(1),
+  toGateKey: z.string().min(1),
   forward: z.enum(["open", "sealed", "none"]),
   backward: z.enum(["open", "sealed", "none"]),
 });
@@ -454,6 +464,13 @@ export async function restoreSnapshotOp(
           look,
           ...(situation === undefined ? {} : { situation }),
         })),
+        gates: stage.gates.map(({ id, seq, key, name, situation }) => ({
+          id: remap(id),
+          seq,
+          key,
+          name,
+          ...(situation === undefined ? {} : { situation }),
+        })),
         actions: stage.actions as unknown as StageActionKind[],
         openingBriefing: stage.openingBriefing as unknown as StageOpeningBriefingEntry[],
         teleportBlocked: stage.teleportBlocked,
@@ -467,8 +484,8 @@ export async function restoreSnapshotOp(
         worldId,
         fromStageId: remap(passage.fromStageId),
         toStageId: remap(passage.toStageId),
-        fromAnchorKey: passage.fromAnchorKey,
-        toAnchorKey: passage.toAnchorKey,
+        fromGateKey: passage.fromGateKey,
+        toGateKey: passage.toGateKey,
         forward: passage.forward,
         backward: passage.backward,
       });
@@ -552,8 +569,21 @@ export async function restoreSnapshotOp(
             id: remap(item.id),
             stageId: remap(stage.id),
             anchorKey: anchor.key,
+            gateKey: null,
           });
         }
+      }
+      for (const gate of stage.gates) {
+        if (gate.scenery === undefined) {
+          continue;
+        }
+        await tx.insert(stageItems).values({
+          ...snapshotItemValues(gate.scenery),
+          id: remap(gate.scenery.id),
+          stageId: remap(stage.id),
+          anchorKey: null,
+          gateKey: gate.key,
+        });
       }
     }
 
@@ -816,6 +846,12 @@ function registerIds(state: SnapshotState, ids: Map<string, string>): void {
         register(item.id);
       }
     }
+    for (const gate of stage.gates) {
+      register(gate.id);
+      if (gate.scenery !== undefined) {
+        register(gate.scenery.id);
+      }
+    }
     for (const actor of stage.actors) {
       register(actor.id);
       register(actor.signature.id);
@@ -838,6 +874,12 @@ function highestEntitySeq(state: SnapshotState): number {
       highest = Math.max(highest, anchor.seq);
       for (const item of anchor.items) {
         highest = Math.max(highest, item.seq);
+      }
+    }
+    for (const gate of stage.gates) {
+      highest = Math.max(highest, gate.seq);
+      if (gate.scenery !== undefined) {
+        highest = Math.max(highest, gate.scenery.seq);
       }
     }
     for (const actor of stage.actors) {

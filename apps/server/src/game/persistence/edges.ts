@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, or } from "drizzle-orm";
 import { stagePassages, stages } from "../../db/schema";
 import { connectionsFromPassages } from "../kernel/passages";
-import type { TraversalState } from "../kernel/stage-anchor";
+import type { TraversalState } from "../kernel/stage-gate";
 import type { StagePassageState } from "../kernel/world-state";
 import type { Executor } from "./rows";
 
@@ -12,8 +12,8 @@ function toState(row: PassageRow): StagePassageState {
     id: row.id,
     fromStageId: row.fromStageId,
     toStageId: row.toStageId,
-    fromAnchorKey: row.fromAnchorKey,
-    toAnchorKey: row.toAnchorKey,
+    fromGateKey: row.fromGateKey,
+    toGateKey: row.toGateKey,
     forward: row.forward,
     backward: row.backward,
   };
@@ -23,8 +23,8 @@ export type DirectedPassage = {
   id: string;
   fromStageId: string;
   toStageId: string;
-  fromAnchorKey: string;
-  toAnchorKey: string;
+  fromGateKey: string;
+  toGateKey: string;
   state: Exclude<TraversalState, "none">;
 };
 
@@ -70,8 +70,8 @@ function directedFrom(row: PassageRow, fromStageId: string): DirectedPassage | u
     id: row.id,
     fromStageId,
     toStageId: forward ? row.toStageId : row.fromStageId,
-    fromAnchorKey: forward ? row.fromAnchorKey : row.toAnchorKey,
-    toAnchorKey: forward ? row.toAnchorKey : row.fromAnchorKey,
+    fromGateKey: forward ? row.fromGateKey : row.toGateKey,
+    toGateKey: forward ? row.toGateKey : row.fromGateKey,
     state,
   };
 }
@@ -96,13 +96,13 @@ export async function resolveDirectedPassage(
   worldId: string,
   fromStageId: string,
   toStageId: string,
-  fromAnchorKey?: string,
+  fromGateKey?: string,
 ): Promise<DirectedPassageResolution> {
   const passages = await listDirectedPassages(executor, worldId, fromStageId, toStageId);
   const matches =
-    fromAnchorKey === undefined
+    fromGateKey === undefined
       ? passages
-      : passages.filter((passage) => passage.fromAnchorKey === fromAnchorKey);
+      : passages.filter((passage) => passage.fromGateKey === fromGateKey);
   if (matches.length === 0) {
     return { kind: "none" };
   }
@@ -116,20 +116,20 @@ export async function resolveDirectedPassage(
   return { kind: "found", passage };
 }
 
-/** 打开 fromStageId → toStageId 方向；只改这一侧，返回本侧通道口。 */
+/** 打开 fromStageId → toStageId 方向；只改这一侧，返回本侧通路 key。 */
 export async function openPassage(
   executor: Executor,
   worldId: string,
   fromStageId: string,
   toStageId: string,
-  fromAnchorKey?: string,
-): Promise<{ anchorKey: string } | undefined> {
+  fromGateKey?: string,
+): Promise<{ gateKey: string } | undefined> {
   const resolved = await resolveDirectedPassage(
     executor,
     worldId,
     fromStageId,
     toStageId,
-    fromAnchorKey,
+    fromGateKey,
   );
   if (resolved.kind !== "found" || resolved.passage.state !== "sealed") {
     return undefined;
@@ -147,7 +147,7 @@ export async function openPassage(
     .update(stagePassages)
     .set(forward ? { forward: "open" } : { backward: "open" })
     .where(eq(stagePassages.id, row.id));
-  return { anchorKey: resolved.passage.fromAnchorKey };
+  return { gateKey: resolved.passage.fromGateKey };
 }
 
 /** 判断是否所有可表达方向都封着；没有方向时返回 false。 */
@@ -210,34 +210,6 @@ export async function listOpenNeighborStageNames(
     .from(stages)
     .where(inArray(stages.id, neighborIds));
   return neighbors.map((neighbor) => neighbor.name);
-}
-
-/** 本舞台参与的通道口 key；这些锚点不能被移除。 */
-export async function listIncidentPassageAnchorKeys(
-  executor: Executor,
-  worldId: string,
-  stageId: string,
-): Promise<Set<string>> {
-  const rows = await executor
-    .select({
-      fromStageId: stagePassages.fromStageId,
-      toStageId: stagePassages.toStageId,
-      fromAnchorKey: stagePassages.fromAnchorKey,
-      toAnchorKey: stagePassages.toAnchorKey,
-    })
-    .from(stagePassages)
-    .where(
-      and(
-        eq(stagePassages.worldId, worldId),
-        or(eq(stagePassages.fromStageId, stageId), eq(stagePassages.toStageId, stageId)),
-      ),
-    );
-  return new Set(
-    rows.flatMap((row) => [
-      ...(row.fromStageId === stageId ? [row.fromAnchorKey] : []),
-      ...(row.toStageId === stageId ? [row.toAnchorKey] : []),
-    ]),
-  );
 }
 
 /** 本 world 的全部通道。 */

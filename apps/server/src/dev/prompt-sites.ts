@@ -305,7 +305,8 @@ export const PROMPT_TOOL_MODULE_DIRS = ["src/game/actions/"] as const;
  */
 export const PROMPT_PROJECTION_MODULES = [
   "src/game/item-state/describe.ts",
-  "src/game/stage-state/describe.ts",
+  "src/game/stage-state/anchors.ts",
+  "src/game/stage-state/gates.ts",
   "src/game/kernel/status-effects.ts",
   "src/game/route/describe.ts",
   "src/game/agents/actor-turn/observed-stage.ts",

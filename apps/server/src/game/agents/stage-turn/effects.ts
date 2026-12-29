@@ -13,13 +13,14 @@ import { openPassage } from "../../persistence/edges";
 import { appendPublicMessage } from "../../persistence/game-messages";
 import { deleteStageItemsByAnchor } from "../../persistence/items";
 import type { ActorRow, Executor, StageRow, WorldRow } from "../../persistence/rows";
-import { setStageAnchors, setStageEnvironment } from "../../persistence/stages";
+import { setStageAnchors, setStageEnvironment, setStageGates } from "../../persistence/stages";
 import {
   type AnchorChange,
   type AnchorWrite,
   describeStoredAnchors,
   isAnchorWrite,
 } from "./anchors";
+import type { GateWrite, StoredGate } from "./gates";
 
 /**
  * 一次舞台级事件的三个落点：公共事件、舞台记忆、轨迹。
@@ -189,6 +190,7 @@ export async function applyStageAction(
     stage: StageRow;
     stageBySeq: ReadonlyMap<number, StageRow>;
     anchorChanges: ReadonlyMap<AnchorWrite, AnchorChange>;
+    gateChanges: ReadonlyMap<GateWrite, { gates: StoredGate[]; summary: string }>;
     effectChanges: readonly StageEffectChange[];
     effectState: StageEffectState;
     action: StageAction;
@@ -201,6 +203,7 @@ export async function applyStageAction(
     stage,
     stageBySeq,
     anchorChanges,
+    gateChanges,
     effectChanges,
     effectState,
     action,
@@ -242,14 +245,11 @@ export async function applyStageAction(
     if (!opened) {
       throw new GameError("invalid_state", `没有通往 ${target.name} 的未开启通道: ${stage.name}`);
     }
-    const door =
-      opened.anchorKey === undefined
-        ? undefined
-        : stage.anchors.find((anchor) => anchor.key === opened.anchorKey);
+    const gate = stage.gates.find((candidate) => candidate.key === opened.gateKey);
     await recordStageEvent(tx, {
       gameId,
       stageId: stage.id,
-      content: `${stage.name}通往${target.name}的通道开启了${door ? `（${door.name}）` : ""}。`,
+      content: `${stage.name}通往${target.name}的通道开启了${gate ? `（${gate.name}）` : ""}。`,
       meta: { eventKind: "passage_change", targetStageId: target.id },
       actionKind: action.kind,
       trace,
@@ -271,6 +271,23 @@ export async function applyStageAction(
       stageId: stage.id,
       content: `${stage.name}的锚点发生了变化。\n${anchorChange.summary}\n${describeStoredAnchors(anchorChange.anchors, anchorChange.itemsByAnchor)}`,
       meta: { eventKind: "anchor_change" },
+      actionKind: action.kind,
+      trace,
+    });
+    return;
+  }
+
+  if (action.kind === "update_gate") {
+    const gateChange = gateChanges.get(action);
+    if (!gateChange) {
+      throw new GameError("invalid_state", "通路更新没有通过校验");
+    }
+    await setStageGates(tx, stage.id, gateChange.gates);
+    await recordStageEvent(tx, {
+      gameId,
+      stageId: stage.id,
+      content: `${stage.name}的通路发生了变化。\n${gateChange.summary}`,
+      meta: { eventKind: "gate_change" },
       actionKind: action.kind,
       trace,
     });

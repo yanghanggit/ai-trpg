@@ -34,12 +34,12 @@ export type RelocationMessagePayload = {
   toStageId: string;
 };
 
-/** 普通移动的两端通道口；名字是落账时的快照。 */
+/** 普通移动的两端通路；名字是落账时的快照。 */
 export type MoveMessagePayload = RelocationMessagePayload & {
-  fromAnchorKey: string;
-  fromAnchorName: string;
-  toAnchorKey: string;
-  toAnchorName: string;
+  fromGateKey: string;
+  fromGateName: string;
+  toGateKey: string;
+  toGateName: string;
 };
 
 /** 已经定下形状的 kind：写侧按它校验，客户端按它读。 */

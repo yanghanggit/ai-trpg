@@ -27,7 +27,7 @@ async function newGame(handle: DatabaseHandle, name: string): Promise<string> {
   await takeActorControl(handle.db, created.game.slug, "无名者");
   // 认知的目标得在同一个舞台：先把无名者挪到墓园。
   await submitPlayerTurn(handle.db, created.game.slug, "无名者", {
-    actions: [{ kind: "move", to: "墓园", fromAnchor: "棺盖" }],
+    actions: [{ kind: "move", to: "墓园", fromGate: "棺盖" }],
   });
   return created.game.slug;
 }

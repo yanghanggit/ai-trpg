@@ -145,6 +145,34 @@ export const itemSchema = z
   })
   .strict()
   .superRefine((item, ctx) => {
+    if (item.kind === "scenery") {
+      if (item.stats !== undefined) {
+        ctx.addIssue({ code: "custom", message: "scenery 不能声明 stats", path: ["stats"] });
+      }
+      if (item.affixes !== undefined) {
+        ctx.addIssue({ code: "custom", message: "scenery 不能声明 affixes", path: ["affixes"] });
+      }
+      if (item.actions !== undefined) {
+        ctx.addIssue({ code: "custom", message: "scenery 不能声明 actions", path: ["actions"] });
+      }
+      if (item.maxTargets !== undefined) {
+        ctx.addIssue({
+          code: "custom",
+          message: "scenery 不能声明 maxTargets",
+          path: ["maxTargets"],
+        });
+      }
+      if (item.source !== undefined) {
+        ctx.addIssue({ code: "custom", message: "scenery 不能声明 source", path: ["source"] });
+      }
+      if (item.participatesInAppearance !== undefined) {
+        ctx.addIssue({
+          code: "custom",
+          message: "scenery 不能声明 participatesInAppearance",
+          path: ["participatesInAppearance"],
+        });
+      }
+    }
     if (item.count !== undefined && item.count > 1 && !isStackableKind(item.kind)) {
       ctx.addIssue({
         code: "custom",

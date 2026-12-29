@@ -1,5 +1,4 @@
 import { STAT_KEYS, STAT_LABELS } from "@ai-trpg/engine/stats";
-import type { StageState } from "../kernel/actor-state";
 import type { GameStateSlice } from "../kernel/game-state";
 import {
   EQUIPMENT_SLOT_KINDS,
@@ -10,20 +9,9 @@ import {
   ITEM_KIND_LABELS,
 } from "../kernel/item-kinds";
 import type { ItemState } from "../kernel/item-state";
-import type {
-  ViewerAnchor,
-  ViewerAnchorPassage,
-  ViewerGame,
-  ViewerItem,
-  ViewerRead,
-  ViewerSlot,
-} from "./types";
+import type { ViewerGame, ViewerItem, ViewerRead, ViewerSlot } from "./types";
 
-/**
- * 两个视图共用的小投影：游戏头与锚点列表。
- *
- * 它们与观察者无关，放在一处比在每个视图里各抄一遍更不容易漂。
- */
+/** 两个视图共用的小投影：游戏头与道具读数。 */
 
 export function gameOf(state: GameStateSlice): ViewerGame {
   return {
@@ -34,21 +22,6 @@ export function gameOf(state: GameStateSlice): ViewerGame {
     version: state.game.version,
     contentVersion: state.game.contentVersion,
   };
-}
-
-export function viewerAnchors(
-  stage: Pick<StageState, "anchors">,
-  /** 这个锚点通向哪；不给就是普通锚点。名字的渲染规则由调用方给（观察者视角各不同）。 */
-  passagesOf: (anchorKey: string) => ViewerAnchorPassage[] = () => [],
-): ViewerAnchor[] {
-  return stage.anchors.map((anchor) => ({
-    key: anchor.key,
-    name: anchor.name,
-    look: anchor.look,
-    ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
-    items: anchor.items.map(viewerItemOf),
-    passages: passagesOf(anchor.key),
-  }));
 }
 
 /** 道具的世界面：大类同时给枚举值与展示名，客户端不自己翻译。 */

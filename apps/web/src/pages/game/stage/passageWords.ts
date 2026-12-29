@@ -1,12 +1,12 @@
 import { stageTargetLabel } from "../../../features/games/stageName";
 import type { GameView } from "../../../features/games/useGameView";
 
-type Passage = GameView["stage"]["anchors"][number]["passages"][number];
+type Passage = GameView["stage"]["gates"][number]["passages"][number];
 
 /**
  * 一条联通的两种说法：通向哪儿、此刻通不通。
  *
- * 画布上的卡片、锚点浮窗与地图说的都是同一件事，所以措辞只在这里改一次。
+ * 画布上的通路卡、通路浮窗与地图说的都是同一件事，所以措辞只在这里改一次。
  * 攒下的那一趟怎么说在 `features/turns/turnWords.ts`。
  */
 export function passageTarget(

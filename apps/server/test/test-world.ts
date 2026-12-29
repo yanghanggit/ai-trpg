@@ -65,6 +65,12 @@ export const TEST_WORLD: World = {
         "update_anchor",
       ],
       environment: "风从破窗灌入，灰烬像雪一样落在石阶上。",
+      gates: [
+        {
+          key: "latch",
+          name: "门闩",
+        },
+      ],
       anchors: [
         {
           key: "latch",
@@ -85,6 +91,12 @@ export const TEST_WORLD: World = {
         "update_anchor",
       ],
       environment: "烛泪凝成黑色硬壳，空气里混着铁锈与旧蜡的味道。",
+      gates: [
+        {
+          key: "arch",
+          name: "拱门",
+        },
+      ],
       anchors: [
         {
           key: "arch",
@@ -98,8 +110,8 @@ export const TEST_WORLD: World = {
     {
       from: "gate",
       to: "nave",
-      fromAnchor: "latch",
-      toAnchor: "arch",
+      fromGate: "latch",
+      toGate: "arch",
       forward: "open",
       backward: "open",
     },

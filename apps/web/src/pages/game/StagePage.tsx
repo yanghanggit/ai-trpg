@@ -47,6 +47,7 @@ import type { StagePageProps } from "./stagePageProps";
 
 type Item = GameView["viewer"]["items"][number];
 type Anchor = GameView["stage"]["anchors"][number];
+type Gate = GameView["stage"]["gates"][number];
 
 /** 清单里那一张动作牌的面：这张牌已经在桌上，所以不从手牌里找。 */
 function actionCardOf(actions: readonly ViewerAction[] | undefined, kind: PlayerAction["kind"]) {
@@ -420,9 +421,9 @@ export default function StagePage({
     if (plannedMove?.stageId !== passage.stageId) {
       // 计划写的是目的地。
       planMove({
-        anchorKey: passage.anchorKey,
+        gateKey: passage.gateKey,
         stageId: passage.stageId,
-        anchorName: passage.anchorName,
+        gateName: passage.gateName,
         name: passage.name,
         stageSeq: passage.stageSeq,
         displayLabel: passage.displayLabel,
@@ -535,6 +536,7 @@ export default function StagePage({
               fullInfo={npcFullInfo}
               onOpenStage={() => openLayer({ kind: "stage" })}
               onOpenAnchor={(anchor) => openLayer({ kind: "anchor", anchor })}
+              onOpenGate={(gate: Gate) => openLayer({ kind: "gate", gate })}
               onOpenItem={openAnchorItemOnCanvas}
               onOpenSelf={() => openLayer({ kind: "self" })}
               onOpenNpc={(actor) => openLayer({ kind: "npc", actorId: actor.actorId })}

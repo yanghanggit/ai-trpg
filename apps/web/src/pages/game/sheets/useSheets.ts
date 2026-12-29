@@ -27,6 +27,7 @@ export type Sheet =
   | { kind: "orderProjection"; surface: "stage" | "world" }
   | { kind: "exit"; node: MapNode }
   | { kind: "anchor"; anchor: GameView["stage"]["anchors"][number] }
+  | { kind: "gate"; gate: GameView["stage"]["gates"][number] }
   // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
   // `from` 决定它是模态（只有牌库）还是一层详情（手牌、身上的一件、锚点上的、别人身上的）。
   // 自己身上那一件不带锚点：它在 `viewer.items` 里，脱下之后按名字仍然找得到。
@@ -100,7 +101,8 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
     sheet.kind === "self" ||
     sheet.kind === "npc" ||
     sheet.kind === "stage" ||
-    sheet.kind === "anchor"
+    sheet.kind === "anchor" ||
+    sheet.kind === "gate"
   ) {
     return true;
   }

@@ -266,16 +266,17 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 const ITEM_WORLD = {
   ...TEST_WORLD,
-  // 这一组只验道具流转：没有通道，门闩就不是通道口，道具挂在它上面才是合法的。
+  // 这一组只验道具流转：没有通道，门闩就是普通锚点，道具挂在它上面才是合法的。
   passages: [],
   // 窃取用例针对背包里那盏提灯：先把它从穿戴槽里取下来，穿戴中的东西本来就不该能被偷。
   actors: TEST_WORLD.actors.map((actor) =>
     actor.name === "提灯修士" ? { ...actor, equipment: {} } : actor,
   ),
-  stages: TEST_WORLD.stages.map((stage) =>
-    stage.key === "gate"
+  stages: TEST_WORLD.stages.map((stage) => ({
+    ...stage,
+    gates: [],
+    ...(stage.key === "gate"
       ? {
-          ...stage,
           anchors: (stage.anchors ?? []).map((anchor) => ({
             ...anchor,
             items: [
@@ -308,8 +309,8 @@ const ITEM_WORLD = {
             ],
           })),
         }
-      : stage,
-  ),
+      : {}),
+  })),
 };
 
 const GATE_STAGE = TEST_WORLD.stages.find((stage) => stage.key === "gate");
@@ -523,6 +524,7 @@ const SEALED_WORLD: World = {
       profile: "测试用铁闸门。",
       actions: ["submit_environment"] as const,
       environment: "门板上刻着鼠牙。",
+      gates: [{ key: "keyhole", name: "锁孔" }],
       anchors: [
         {
           key: "keyhole",
@@ -536,8 +538,8 @@ const SEALED_WORLD: World = {
     {
       from: "gate",
       to: "sealed-gate",
-      fromAnchor: "latch",
-      toAnchor: "keyhole",
+      fromGate: "latch",
+      toGate: "keyhole",
       forward: "open" as const,
       backward: "open" as const,
     },

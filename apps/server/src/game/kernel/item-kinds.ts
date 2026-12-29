@@ -7,6 +7,7 @@ export const ITEM_KINDS = [
   "special",
   "material",
   "currency",
+  "scenery",
 ] as const;
 
 /** 道具大类；每个大类对应一个运行时子类。 */
@@ -26,6 +27,7 @@ export const ITEM_KIND_LABELS: Record<ItemKind, string> = {
   special: "特殊道具",
   material: "材料",
   currency: "货币",
+  scenery: "布景",
 };
 
 /** 可堆叠大类：同一个背包或锚点内同 key 合并计数；其余大类同 key 只能出现一件。 */

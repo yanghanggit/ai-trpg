@@ -91,7 +91,7 @@ function requestAction(action: DraftAction): PlayerAction {
       return {
         kind: "move",
         targetStageSeq: action.move.stageSeq,
-        fromAnchor: action.move.anchorName,
+        fromGate: action.move.gateName,
       };
     case "pickup":
       return { kind: "pickup", anchor: action.pickup.anchor, item: action.pickup.itemSeq };

@@ -11,7 +11,7 @@ describe("枯钟修道院 fixture", () => {
     expect(coffin.stage.actors.map((actor) => actor.self)).toEqual([true]);
     // 没爬上去过：出口与门上都只有展示占位。
     expect(coffin.stage.exits.map((exit) => [exit.name, exit.stageSeq])).toEqual([[null, 1]]);
-    expect(coffin.stage.anchors[0]?.passages).toEqual([
+    expect(coffin.stage.gates[0]?.passages).toEqual([
       {
         stageId: "st-graveyard",
         stageSeq: 1,
@@ -20,7 +20,9 @@ describe("枯钟修道院 fixture", () => {
         passage: "open",
       },
     ]);
-    expect(coffin.stage.anchors.map((anchor) => anchor.name)).toEqual(["棺盖"]);
+    expect(coffin.stage.gates.map((gate) => gate.name)).toEqual(["棺盖"]);
+    expect(coffin.stage.gates[0]?.scenery?.name).toBe("棺盖");
+    expect(coffin.stage.anchors).toEqual([]);
     expect(coffin.stage.sealedExits).toEqual([]);
   });
 
@@ -36,12 +38,19 @@ describe("枯钟修道院 fixture", () => {
     expect(graveyard.stage.exits.map((exit) => exit.stageSeq)).toEqual([3, 5, 6]);
     expect(graveyard.stage.exits.every((exit) => exit.name === null)).toBe(true);
     expect(graveyard.stage.sealedExits).toEqual([]);
-    expect(graveyard.stage.anchors.map((anchor) => anchor.name)).toEqual([
+    expect(graveyard.stage.gates.map((gate) => gate.name)).toEqual([
+      "坑沿",
+      "北侧闸门",
+      "西侧石阶",
+      "东侧木门",
+    ]);
+    expect(graveyard.stage.gates.map((gate) => gate.scenery?.name)).toEqual([
+      undefined,
       "锁孔",
       "地窖石阶",
       "焚尸房的门",
-      "坑沿",
     ]);
+    expect(graveyard.stage.anchors).toEqual([]);
     expect(
       graveyard.knownWorld.places.filter((place) => place.visited).map((place) => place.name),
     ).toEqual(["棺材", "墓园"]);

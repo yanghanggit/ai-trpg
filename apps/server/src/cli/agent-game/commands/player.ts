@@ -92,7 +92,7 @@ const callInput = z.object({
 const moveInput = z.object({
   ...gameAndActor,
   to: nonEmptyText("--to <stageName|id>"),
-  fromAnchor: nonEmptyText("--from-anchor <name>"),
+  fromGate: nonEmptyText("--from-gate <name>"),
 });
 
 const teleportInput = z.object({
@@ -131,19 +131,30 @@ const useInput = z
     target: z.string().trim().min(1).optional(),
     stage: z.string().trim().min(1).optional(),
     anchor: z.string().trim().min(1).optional(),
+    targetItem: itemSeqArg.optional(),
   })
   .refine((input) => (input.target === undefined) !== (input.stage === undefined), {
     message: "player-use 需要 --target 或 --stage 二选一",
   })
-  .refine((input) => input.anchor === undefined || input.stage !== undefined, {
-    message: "player-use 的 --anchor 只能与 --stage 一起使用",
-  });
+  .refine((input) => !(input.anchor !== undefined && input.targetItem !== undefined), {
+    message: "player-use 的 --anchor 与 --target-item 只能二选一",
+  })
+  .refine(
+    (input) =>
+      (input.anchor === undefined && input.targetItem === undefined) || input.stage !== undefined,
+    { message: "player-use 的 --anchor / --target-item 只能与 --stage 一起使用" },
+  );
 
-const fitInput = z.object({
-  ...gameAndActor,
-  item: itemSeqArg,
-  anchor: z.string().trim().min(1),
-});
+const fitInput = z
+  .object({
+    ...gameAndActor,
+    item: itemSeqArg,
+    anchor: z.string().trim().min(1).optional(),
+    targetItem: itemSeqArg.optional(),
+  })
+  .refine((input) => (input.anchor === undefined) !== (input.targetItem === undefined), {
+    message: "player-fit 需要 --anchor 或 --target-item 二选一",
+  });
 
 const equipInput = z.object({
   ...gameAndActor,
@@ -290,7 +301,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       gameOption(),
       actorOption(),
       requiredOption("--to <stageName|id>", "stageId 或 stageName"),
-      requiredOption("--from-anchor <name>", "当前舞台的通道口名字，例如 店门"),
+      requiredOption("--from-gate <name>", "当前舞台的通路名字，例如 店门"),
     ],
     schema: moveInput,
     run: (input, ctx) =>
@@ -302,7 +313,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           turnOf({
             kind: "move",
             to: input.to,
-            fromAnchor: input.fromAnchor,
+            fromGate: input.fromGate,
           }),
           services,
         ),
@@ -512,7 +523,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-use",
     group: GROUP,
-    summary: "使用道具：对目标 actor、对舞台，或落在舞台锚点上",
+    summary: "使用道具：对目标 actor、对舞台，或落在舞台锚点/布景上",
     options: [
       gameOption(),
       actorOption(),
@@ -521,6 +532,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       optionalOption("--target <actorName>", "作用目标 actor"),
       optionalOption("--stage <ref>", "作用目标舞台（stageId 或 stageName）"),
       optionalOption("--anchor <name>", "舞台内的锚点，只能与 --stage 一起用"),
+      optionalOption("--target-item <seq>", "舞台上的布景道具序号，只能与 --stage 一起用"),
     ],
     schema: useInput,
     run: (input, ctx) =>
@@ -535,6 +547,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
             ...(input.target === undefined ? {} : { target: input.target }),
             ...(input.stage === undefined ? {} : { stage: input.stage }),
             ...(input.anchor === undefined ? {} : { anchor: input.anchor }),
+            ...(input.targetItem === undefined ? {} : { targetItem: input.targetItem }),
           }),
           services,
         ),
@@ -544,13 +557,14 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-fit",
     group: GROUP,
-    summary: "对上：把一件自己带着的道具对上当前舞台的一个锚点",
+    summary: "对上：把一件自己带着的道具对上当前舞台的一个锚点或布景",
     options: [
       gameOption(),
       actorOption(),
 
       itemOption(),
       optionalOption("--anchor <name>", "要对上的锚点名字"),
+      optionalOption("--target-item <seq>", "要对上的布景道具序号"),
     ],
     schema: fitInput,
     run: (input, ctx) =>

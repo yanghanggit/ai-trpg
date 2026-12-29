@@ -163,8 +163,8 @@ function project(state: GameState) {
       .map((passage) => ({
         from: names.stage.get(passage.fromStageId),
         to: names.stage.get(passage.toStageId),
-        fromAnchorKey: passage.fromAnchorKey,
-        toAnchorKey: passage.toAnchorKey,
+        fromGateKey: passage.fromGateKey,
+        toGateKey: passage.toGateKey,
         forward: passage.forward,
         backward: passage.backward,
       }))

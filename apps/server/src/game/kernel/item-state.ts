@@ -80,6 +80,9 @@ export type MaterialState = ItemBaseState & {
 /** 货币：预留大类，可堆叠、不可穿戴；目前没有价格或交易机制。 */
 export type CurrencyState = ItemBaseState & { kind: "currency" };
 
+/** 布景：挂在通路上的具象外观；不可穿戴、不可堆叠、无词缀/动作/属性，也不可转移。 */
+export type SceneryState = ItemBaseState & { kind: "scenery" };
+
 export type ItemState =
   | WeaponState
   | ArmorState
@@ -87,7 +90,8 @@ export type ItemState =
   | ConsumableState
   | SpecialState
   | MaterialState
-  | CurrencyState;
+  | CurrencyState
+  | SceneryState;
 
 /** 控制面展示与工具枚举用的道具备选：稳定引用配展示名。 */
 export type ItemChoice = { seq: ItemSeq; name: string };

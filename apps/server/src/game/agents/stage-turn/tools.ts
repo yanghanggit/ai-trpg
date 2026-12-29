@@ -1,7 +1,7 @@
 import { STAGE_TOOL_NAMES } from "./tool-names";
 /** stage 回合的工具契约：仲裁动作与它们的解析器。
  *
- * 这里只管形状与就地校验；语义（锚点是否重复、通道是否存在）在 `arbitrate.ts`
+ * 这里只管形状与就地校验；语义（锚点/通路是否重复、通道是否存在）在 `arbitrate.ts`
  * 落账时统一校验，免得同一套规则写两遍。装配见 `./toolkit.ts`，编排见 `./prompt.ts`。
  */
 
@@ -334,4 +334,50 @@ export function parseOpenPassage(args: Record<string, unknown>): StageAction {
     `${STAGE_TOOL_NAMES.openPassage} 的 targetStageSeq`,
   );
   return { kind: "open_passage", targetStageSeq };
+}
+
+export function buildUpdateGateTool(availableGateKeys: readonly string[]): ToolDefinition {
+  return {
+    type: "function",
+    function: {
+      name: STAGE_TOOL_NAMES.updateGate,
+      description:
+        "改写一条通路：提交它的完整文本（名字、现状），situation 省略或空串表示没有现状；通路 key 创建后冻结，布景与拓扑不可改写。注意这里是抽象通路本身，不是它上面的布景道具。",
+      parameters: {
+        type: "object",
+        properties: {
+          targetGateKey: {
+            type: "string",
+            description: "要改写的通路 key",
+            ...(availableGateKeys.length > 0 ? { enum: [...availableGateKeys] } : {}),
+          },
+          name: { type: "string", description: "改写后的通路名字" },
+          situation: {
+            type: "string",
+            description:
+              "改写后的通路现状；把当前状态与本轮变化合成一句完整快照，省略或空串表示没有现状",
+          },
+        },
+        required: ["targetGateKey", "name"],
+      },
+    },
+  };
+}
+
+export function parseUpdateGate(args: Record<string, unknown>): StageAction {
+  const targetGateKey = typeof args.targetGateKey === "string" ? args.targetGateKey.trim() : "";
+  const name = typeof args.name === "string" ? args.name.trim() : "";
+  if (targetGateKey.length === 0) {
+    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateGate} 需要非空 targetGateKey`);
+  }
+  if (name.length === 0) {
+    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateGate} 需要非空 name`);
+  }
+  const situation = typeof args.situation === "string" ? args.situation.trim() : "";
+  return {
+    kind: "update_gate",
+    targetGateKey,
+    name,
+    ...(situation.length > 0 ? { situation } : {}),
+  };
 }

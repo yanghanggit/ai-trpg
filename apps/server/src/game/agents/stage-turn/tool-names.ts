@@ -14,6 +14,7 @@ export const STAGE_TOOL_NAMES = {
   addAnchor: "add_anchor",
   removeAnchor: "remove_anchor",
   updateAnchor: "update_anchor",
+  updateGate: "update_gate",
   finishTurn: "finish_stage_turn",
 } as const;
 
@@ -26,4 +27,5 @@ export const STAGE_ACTION_TOOL_NAMES = {
   add_anchor: STAGE_TOOL_NAMES.addAnchor,
   remove_anchor: STAGE_TOOL_NAMES.removeAnchor,
   update_anchor: STAGE_TOOL_NAMES.updateAnchor,
+  update_gate: STAGE_TOOL_NAMES.updateGate,
 } as const satisfies Record<StageActionKind, string>;

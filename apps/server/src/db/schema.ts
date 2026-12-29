@@ -36,7 +36,8 @@ import type { GameStatus } from "../game/kernel/game-state";
 import type { EquipmentSlots, ItemKind } from "../game/kernel/item-kinds";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { WorldActionKind } from "../game/kernel/plan/world";
-import type { StageAnchorState, TraversalState } from "../game/kernel/stage-anchor";
+import type { StageAnchorState } from "../game/kernel/stage-anchor";
+import type { StageGateState, TraversalState } from "../game/kernel/stage-gate";
 import type { StatusEffect } from "../game/kernel/status-effects";
 import type { WorldFunction } from "../game/kernel/world-function";
 import type { AppearanceInput } from "../game/persistence/appearances";
@@ -277,6 +278,11 @@ export const stages = pgTable(
       .$type<Pick<StageAnchorState, "id" | "seq" | "key" | "name" | "look" | "situation">[]>()
       .notNull()
       .default([]),
+    /** 只存身份与文本；可选布景在 `stage_items`，靠 `gate_key` 挂回。 */
+    gates: jsonb("gates")
+      .$type<Pick<StageGateState, "id" | "seq" | "key" | "name" | "situation">[]>()
+      .notNull()
+      .default([]),
     actions: jsonb("actions").$type<StageActionKind[]>().notNull().default([]),
     /** 这一场的开场简报；`environment` 里不写它们。 */
     openingBriefing: jsonb("opening_briefing")
@@ -307,10 +313,10 @@ export const stagePassages = pgTable(
     toStageId: uuid("to_stage_id")
       .notNull()
       .references(() => stages.id, { onDelete: "cascade" }),
-    /** 起点舞台上的通道口；内容层的锚点 key，只由建局写入。 */
-    fromAnchorKey: text("from_anchor_key").notNull(),
-    /** 终点舞台上的通道口。 */
-    toAnchorKey: text("to_anchor_key").notNull(),
+    /** 起点舞台上的通路；内容层的通路 key，只由建局写入。 */
+    fromGateKey: text("from_gate_key").notNull(),
+    /** 终点舞台上的通路。 */
+    toGateKey: text("to_gate_key").notNull(),
     /** from → to；none 表示这个方向不存在。 */
     forward: text("forward").$type<TraversalState>().notNull().default("open"),
     /** to → from；none 表示这个方向不存在。 */
@@ -578,17 +584,28 @@ export const dropBagItems = pgTable("drop_bag_items", {
   ...itemContentColumns(),
 });
 
-/** 与 `actor_items` 同构；作用域是锚点。 */
-export const stageItems = pgTable("stage_items", {
-  ...itemIdentityColumns(),
-  stageId: uuid("stage_id")
-    .notNull()
-    .references(() => stages.id, { onDelete: "cascade" }),
-  key: text("key"),
-  /** 承载这件道具的锚点：道具不能脱离锚点，key 由内容层声明。 */
-  anchorKey: text("anchor_key").notNull(),
-  ...itemContentColumns(),
-});
+/** 与 `actor_items` 同构；作用域是锚点或通路上的布景位。 */
+export const stageItems = pgTable(
+  "stage_items",
+  {
+    ...itemIdentityColumns(),
+    stageId: uuid("stage_id")
+      .notNull()
+      .references(() => stages.id, { onDelete: "cascade" }),
+    key: text("key"),
+    /** 承载这件道具的锚点；与 gate_key 二选一。 */
+    anchorKey: text("anchor_key"),
+    /** 承载这件布景的通路；与 anchor_key 二选一。 */
+    gateKey: text("gate_key"),
+    ...itemContentColumns(),
+  },
+  (table) => [
+    check(
+      "stage_items_scope_check",
+      sql`(${table.anchorKey} is not null and ${table.gateKey} is null) or (${table.anchorKey} is null and ${table.gateKey} is not null)`,
+    ),
+  ],
+);
 
 export const gameMessages = pgTable(
   "game_messages",

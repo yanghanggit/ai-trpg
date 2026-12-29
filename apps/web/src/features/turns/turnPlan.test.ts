@@ -23,9 +23,9 @@ import { describePlan, toRequest } from "./turnPlan";
 /** 草稿的读写：`describePlan` 说会发生什么，`toRequest` 就必须交什么。 */
 
 const towerMove = moveTo({
-  anchorKey: "tower-door",
+  gateKey: "tower-door",
   stageId: "st2",
-  anchorName: "塔门",
+  gateName: "塔门",
   name: "守夜塔",
   stageSeq: 4,
   displayLabel: "守夜塔",
@@ -43,7 +43,7 @@ describe("turnDraft", () => {
       first,
       moveTo({
         stageId: "st3",
-        anchorName: "石缝",
+        gateName: "石缝",
         name: null,
         stageSeq: 5,
         displayLabel: "未探明地点",
@@ -229,9 +229,9 @@ describe("describePlan", () => {
 
   it("没去过的舞台在调试真名下显示真名，提交体仍只认 stageId", () => {
     const move = moveTo({
-      anchorKey: "wall-gap",
+      gateKey: "wall-gap",
       stageId: "st3",
-      anchorName: "石缝",
+      gateName: "石缝",
       name: null,
       stageSeq: 5,
       displayLabel: "未探明地点",
@@ -243,7 +243,7 @@ describe("describePlan", () => {
     expect(plan.parts).toEqual(["去 封尸窖"]);
     expect(plan.hint).toContain("走到封尸窖");
     expect(toRequest(draft)).toEqual({
-      actions: [{ kind: "move", targetStageSeq: 5, fromAnchor: "石缝" }],
+      actions: [{ kind: "move", targetStageSeq: 5, fromGate: "石缝" }],
     });
   });
 
@@ -273,7 +273,7 @@ describe("toRequest", () => {
   it("攒下的一趟按目的地提交", () => {
     const request = toRequest(draftWith({ move: towerMove }));
     expect(request).toEqual({
-      actions: [{ kind: "move", targetStageSeq: 4, fromAnchor: "塔门" }],
+      actions: [{ kind: "move", targetStageSeq: 4, fromGate: "塔门" }],
     });
   });
 
@@ -281,7 +281,7 @@ describe("toRequest", () => {
     const draft = planAnnounce(planMove(EMPTY_DRAFT, towerMove), "  今夜谁都别上楼  ");
     expect(toRequest(draft)).toEqual({
       actions: [
-        { kind: "move", targetStageSeq: 4, fromAnchor: "塔门" },
+        { kind: "move", targetStageSeq: 4, fromGate: "塔门" },
         { kind: "announce", message: "今夜谁都别上楼" },
       ],
     });

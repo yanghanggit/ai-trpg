@@ -21,6 +21,7 @@ import {
   loadActorItemById,
   loadActorItemByKey,
   loadActorItemBySeq,
+  loadStageGateItemBySeq,
   loadStageItemById,
   loadStageItemByKey,
   loadStageItemBySeq,
@@ -391,6 +392,19 @@ export async function resolveStageItemBySeq(
     anchor,
     String(seq),
   );
+}
+
+/** 按道具实体序号取当前舞台上的一件 scenery 布景道具；抽象通路不是目标。 */
+export async function resolveStageSceneryBySeq(
+  executor: Executor,
+  stageId: string,
+  seq: number,
+): Promise<StageItemRow> {
+  const item = await loadStageGateItemBySeq(executor, stageId, seq);
+  if (!item || item.gateKey === null || item.kind !== "scenery") {
+    throw new GameError("invalid_action", `当前舞台没有这件布景道具: ${seq}`);
+  }
+  return item;
 }
 
 /** 控制面按 id 或舞台名定位；用于玩家 move 输入归一与校验。 */

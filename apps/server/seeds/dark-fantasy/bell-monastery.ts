@@ -31,27 +31,47 @@ export const BELL_MONASTERY: Script = {
       actions: ["submit_environment", "add_anchor", "remove_anchor", "update_anchor"],
       environment:
         "墓园在修道院中庭，一圈倒塌的石墙围着枯草地；石灰在枯草上结出白斑，墓碑之间插着几十块木牌，只剩模糊的日期。北侧是铁闸门，西侧石阶向下通往地窖，东边小屋后是焚尸房，南面斜坡通向乱葬坑。雨气还没散，石阶与坡面都湿滑，风穿过石墙的缺口。",
-      anchors: [
+      gates: [
         {
           key: "lock",
-          name: "锁孔",
-          look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
+          name: "北侧闸门",
           situation: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
+          scenery: {
+            key: "scenery-graveyard-lock",
+            name: "锁孔",
+            look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
+            kind: "scenery" as const,
+          },
         },
         {
           key: "cellar-stairs",
-          name: "地窖石阶",
-          look: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
+          name: "西侧石阶",
+          scenery: {
+            key: "scenery-graveyard-cellar-stairs",
+            name: "地窖石阶",
+            look: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
+            kind: "scenery" as const,
+          },
         },
         {
           key: "crematorium-door",
-          name: "焚尸房的门",
-          look: "东边小屋后一扇通焚尸房的木门，门板被烟熏黑，门缝里飘出焦糊味。",
+          name: "东侧木门",
+          scenery: {
+            key: "scenery-graveyard-crematorium-door",
+            name: "焚尸房的门",
+            look: "东边小屋后一扇通焚尸房的木门，门板被烟熏黑，门缝里飘出焦糊味。",
+            kind: "scenery" as const,
+          },
         },
         {
           key: "pit-edge",
           name: "坑沿",
-          look: "南坡塌了半边的坡底，坑沿上搁着一口只压着薄土的棺材；坡能爬上来，却下不去。",
+          scenery: {
+            key: "scenery-pit-edge",
+            name: "坑沿",
+            look: "南坡塌了半边的坡底，坑沿上搁着一口只压着薄土的棺材；坡能爬上来，却下不去。",
+            kind: "scenery" as const,
+          },
         },
       ],
     },
@@ -65,11 +85,16 @@ export const BELL_MONASTERY: Script = {
       actions: ["submit_environment", "add_anchor", "remove_anchor", "update_anchor"],
       environment:
         "棺材停在乱葬坑的坑沿，棺木半陷在薄土里，坑壁陡而松，只有一条塌了半边的土坡通向墓园，只能往上爬，回不去。棺内很窄，肩背抵着两侧棺板，空气里全是土腥与蜡味；内壁的符文在暗处泛出干涸的黑亮，钟形花纹中央被指甲抠出一道浅坑，坑里还剩着黑蜡的碎屑。棺底积着薄薄一层石灰、碎木屑和几粒发黑的种子，棺角被鼠牙啃出一个破洞。",
-      anchors: [
+      gates: [
         {
           key: "coffin-mouth",
           name: "棺盖",
-          look: "头顶没有被钉死的棺盖，只压着一层薄土，边上还挂着一根弯钉；缝里漏下石灰和天光。",
+          scenery: {
+            key: "scenery-coffin-mouth",
+            name: "棺盖",
+            look: "头顶没有被钉死的棺盖，只压着一层薄土，边上还挂着一根弯钉；缝里漏下石灰和天光。",
+            kind: "scenery" as const,
+          },
         },
       ],
     },
@@ -85,20 +110,31 @@ export const BELL_MONASTERY: Script = {
         "add_anchor",
         "remove_anchor",
         "update_anchor",
+        "update_gate",
       ],
       environment:
         "地窖顶很低，空气里满是酒渍、霉味和鼠群的气味；酒桶被啃出大洞，干涸的酒渍发黑，梁上垂着破绳，墙角堆着咬碎的骨头与发霉的粮袋。另一头是通回墓园的石阶口，尽头的后墙前立着一座矮石台。",
-      anchors: [
+      gates: [
         {
           key: "altar",
-          name: "祭坛",
-          look: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽。",
+          name: "后墙入口",
           situation: "凹槽空着。",
+          scenery: {
+            key: "scenery-altar",
+            name: "祭坛",
+            look: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽。",
+            kind: "scenery" as const,
+          },
         },
         {
           key: "cellar-stairs",
           name: "石阶口",
-          look: "地窖通回墓园的石阶口，石阶向上没入黑暗。",
+          scenery: {
+            key: "scenery-cellar-stairs",
+            name: "石阶口",
+            look: "地窖通回墓园的石阶口，石阶向上没入黑暗。",
+            kind: "scenery" as const,
+          },
         },
       ],
     },
@@ -114,6 +150,7 @@ export const BELL_MONASTERY: Script = {
         "add_anchor",
         "remove_anchor",
         "update_anchor",
+        "update_gate",
       ],
       environment:
         "钟窖是地窖底下砖砌的圆洞，洞顶低得只能弯腰，砖缝渗水，空气里是铁锈和积水的味道。洞底倒扣着一口铜钟，钟口被三块石头垫起半寸；内壁刻满名字，字口塞着干涸的黑蜡。另一头是湿泥滑落的石缝，缝外透回一点地窖的气味。",
@@ -133,10 +170,17 @@ export const BELL_MONASTERY: Script = {
             },
           ],
         },
+      ],
+      gates: [
         {
           key: "crypt-gap",
           name: "石缝",
-          look: "洞壁另一头湿泥滑落的石缝，缝外透回一点地窖的气味。",
+          scenery: {
+            key: "scenery-crypt-gap",
+            name: "石缝",
+            look: "洞壁另一头湿泥滑落的石缝，缝外透回一点地窖的气味。",
+            kind: "scenery" as const,
+          },
         },
       ],
     },
@@ -149,12 +193,19 @@ export const BELL_MONASTERY: Script = {
       actions: ["submit_environment", "add_anchor", "remove_anchor", "update_anchor"],
       environment:
         "焚尸房的墙壁被烟熏成黑色，空气里留着焦糊与冷灰的味道；铁钩上挂着焦黑的布片，炉膛早已冷了，炉门半敞，内壁结着厚厚的灰白余烬。另一头是通回墓园的木门，墙角靠着一支火把。",
-      anchors: [
+      gates: [
         {
           key: "crematorium-door",
-          name: "焚尸房的门",
-          look: "焚尸房通回墓园的木门，门板被烟熏成黑色。",
+          name: "东侧木门",
+          scenery: {
+            key: "scenery-crematorium-door",
+            name: "焚尸房的门",
+            look: "焚尸房通回墓园的木门，门板被烟熏成黑色。",
+            kind: "scenery" as const,
+          },
         },
+      ],
+      anchors: [
         {
           key: "fire-corner",
           name: "墙角",
@@ -205,15 +256,21 @@ export const BELL_MONASTERY: Script = {
         "add_anchor",
         "remove_anchor",
         "update_anchor",
+        "update_gate",
       ],
       environment:
         "铁闸门嵌在墓园北侧的岩壁里，门洞窄小，岩壁潮湿，门下积着干草与灰；门外没有声音，只有风从门缝里挤进来的细响。",
-      anchors: [
+      gates: [
         {
           key: "lock",
-          name: "锁孔",
-          look: "铁闸门上的锁孔。",
+          name: "北侧闸门",
           situation: "孔里塞着干蜡，铁链在门上缠了三圈。",
+          scenery: {
+            key: "scenery-gate-lock",
+            name: "锁孔",
+            look: "铁闸门上的锁孔。",
+            kind: "scenery" as const,
+          },
         },
       ],
     },
@@ -230,14 +287,20 @@ export const BELL_MONASTERY: Script = {
         "add_anchor",
         "remove_anchor",
         "update_anchor",
+        "update_gate",
       ],
       environment:
         "山道贴着岩壁折下去，石阶被雨水冲得坑洼，一侧是没有护栏的陡坡；坡下是雾气里的河谷，远处有烟。身后嵌着一道铁门，风从谷底往上灌。",
-      anchors: [
+      gates: [
         {
           key: "gate-back",
           name: "铁门背面",
-          look: "铁门背面，门板同样刻着钟形纹，花纹被刀刮过，划痕从正中劈下去。",
+          scenery: {
+            key: "scenery-gate-back",
+            name: "铁门背面",
+            look: "铁门背面，门板同样刻着钟形纹，花纹被刀刮过，划痕从正中劈下去。",
+            kind: "scenery" as const,
+          },
         },
       ],
     },
@@ -247,52 +310,52 @@ export const BELL_MONASTERY: Script = {
     {
       from: "coffin",
       to: "graveyard",
-      fromAnchor: "coffin-mouth",
-      toAnchor: "pit-edge",
+      fromGate: "coffin-mouth",
+      toGate: "pit-edge",
       forward: "open",
       backward: "none",
     },
     {
       from: "graveyard",
       to: "cellar",
-      fromAnchor: "cellar-stairs",
-      toAnchor: "cellar-stairs",
+      fromGate: "cellar-stairs",
+      toGate: "cellar-stairs",
       forward: "open",
       backward: "open",
     },
-    // 钟窖是「密室」：入口在地窖后墙的祭坛上，把钟舌放回凹槽才会裂开。
-    // 两端通道口分别是祭坛与洞壁石缝；反向仍开放，只是要等正向开了才走得到。
+    // 钟窖是「密室」：入口在地窖后墙的祭坛布景，把钟舌放回凹槽才会裂开。
+    // 两端通路分别是祭坛与石缝；反向开放，等正向打开才走得到。
     {
       from: "cellar",
       to: "bell-crypt",
-      fromAnchor: "altar",
-      toAnchor: "crypt-gap",
+      fromGate: "altar",
+      toGate: "crypt-gap",
       forward: "sealed",
       backward: "open",
     },
     {
       from: "graveyard",
       to: "crematorium",
-      fromAnchor: "crematorium-door",
-      toAnchor: "crematorium-door",
+      fromGate: "crematorium-door",
+      toGate: "crematorium-door",
       forward: "open",
       backward: "open",
     },
-    // 铁闸门是同一扇门：锁孔在墓园与铁闸门两侧各是一个通道口；
-    // 铁闸门→山道再以同一个锁孔作为起点通道口，因此一个锚点会邻接两条通道。
+    // 墓园与铁闸门各自有一条 `lock` 通路；铁闸门→山道再从本端同一条通路出发。
+    // 因此一条通路可以邻接多条通道。
     {
       from: "graveyard",
       to: "gate",
-      fromAnchor: "lock",
-      toAnchor: "lock",
+      fromGate: "lock",
+      toGate: "lock",
       forward: "open",
       backward: "open",
     },
     {
       from: "gate",
       to: "mountain-path",
-      fromAnchor: "lock",
-      toAnchor: "gate-back",
+      fromGate: "lock",
+      toGate: "gate-back",
       forward: "sealed",
       backward: "none",
     },
@@ -346,7 +409,7 @@ export const BELL_MONASTERY: Script = {
                     template: [
                       { ref: "item" },
                       { text: "插进" },
-                      { ref: "anchor" },
+                      { ref: "targetItem" },
                       { text: "，干蜡裂开。" },
                     ],
                   },
@@ -590,7 +653,7 @@ export const BELL_MONASTERY: Script = {
                     template: [
                       { ref: "item" },
                       { text: "嵌进" },
-                      { ref: "anchor" },
+                      { ref: "targetItem" },
                       { text: "的凹槽，发出一声几乎没有声音的震动。" },
                     ],
                   },

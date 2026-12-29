@@ -163,20 +163,27 @@ export const gameViewFixtures = {
               look: "吹起来像鸟叫",
             },
           ],
-          passages: [],
         },
         {
           key: "pit",
           name: "新挖的坑",
           look: "新挖的土坑，坑沿堆着湿泥。",
           items: [],
-          passages: [],
         },
+      ],
+      gates: [
         {
           key: "tower-door",
           name: "塔门",
-          look: "北墙上锁着的木门，锁孔塞着黑蜡",
-          items: [],
+          situation: "门锁着，锁孔里塞着黑蜡。",
+          scenery: {
+            itemSeq: 8,
+            name: "塔门门板",
+            kind: "scenery",
+            kindLabel: "布景",
+            reads: [],
+            look: "北墙上锁着的木门，锁孔塞着黑蜡",
+          },
           passages: [
             {
               stageId: "st2",
@@ -190,8 +197,7 @@ export const gameViewFixtures = {
         {
           key: "wall-gap",
           name: "石缝",
-          look: "石壁上一道被灰泥抹过的缝",
-          items: [],
+          situation: "石壁上一道被灰泥抹过的缝。",
           passages: [
             {
               stageId: "st3",
@@ -308,6 +314,7 @@ export const gameViewFixtures = {
       name: "墓园",
       environment: "矮墙围着一片斜坡，草刚被雨压平。",
       anchors: [],
+      gates: [],
       actors: [
         {
           actorId: "a1",
@@ -347,9 +354,9 @@ export const gameViewFixtures = {
           name: "石台",
           look: "台面刻着名字，最新那个还没刻完",
           items: [],
-          passages: [],
         },
       ],
+      gates: [],
       actors: [
         {
           actorId: "a1",
