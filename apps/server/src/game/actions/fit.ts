@@ -26,7 +26,7 @@ export function buildFitTool(
     function: {
       name: ACTION_TOOL_NAMES.fit,
       description:
-        "把一次动手加入计划：把自己带着的一件道具对上当前舞台的一件布景道具（通路的 scenery），试它配不配、能不能让那处地方动起来。抽象通路与区域都不是目标；会不会这门手艺看角色，会发生什么看道具。",
+        "把一次动手加入计划：把自己带着的一件道具对上当前舞台的一件布景道具（通路或区域的 scenery），试它配不配、能不能让那处地方动起来。抽象通路与区域本身都不是目标；会不会这门手艺看角色，会发生什么看道具。",
       parameters: {
         type: "object",
         properties: {

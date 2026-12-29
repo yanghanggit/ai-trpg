@@ -89,6 +89,7 @@ export function buildStageOpeningSnapshot(stage: {
     name: string;
     situation?: string;
     items: readonly { name: string }[];
+    scenery?: { name: string };
   }[];
   gates?: readonly {
     name: string;
@@ -103,6 +104,9 @@ export function buildStageOpeningSnapshot(stage: {
     }
     for (const item of zone.items) {
       lines.push(`  - ${item.name}`);
+    }
+    if (zone.scenery !== undefined) {
+      lines.push(`  布景：${zone.scenery.name}`);
     }
     return lines;
   });

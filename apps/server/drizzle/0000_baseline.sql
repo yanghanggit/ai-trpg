@@ -257,6 +257,7 @@ CREATE TABLE "games" (
 --> statement-breakpoint
 CREATE TABLE "gate_identities" (
 	"game_id" uuid NOT NULL,
+	"scope" text NOT NULL,
 	"key" text NOT NULL,
 	"name" text NOT NULL,
 	"normalized_name" text NOT NULL,
@@ -550,7 +551,7 @@ CREATE INDEX "dialogue_blocks_game_hash_idx" ON "dialogue_blocks" USING btree ("
 CREATE UNIQUE INDEX "game_messages_game_sequence_unique" ON "game_messages" USING btree ("game_id","sequence");--> statement-breakpoint
 CREATE UNIQUE INDEX "game_players_game_unique" ON "game_players" USING btree ("game_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "games_owner_slug_unique" ON "games" USING btree ("owner_id","slug");--> statement-breakpoint
-CREATE UNIQUE INDEX "gate_identities_name_unique" ON "gate_identities" USING btree ("game_id","normalized_name");--> statement-breakpoint
+CREATE UNIQUE INDEX "gate_identities_name_unique" ON "gate_identities" USING btree ("game_id","scope","normalized_name");--> statement-breakpoint
 CREATE INDEX "jobs_claim_idx" ON "jobs" USING btree ("queue","status","run_at","created_at");--> statement-breakpoint
 CREATE INDEX "jobs_status_created_idx" ON "jobs" USING btree ("status","created_at");--> statement-breakpoint
 CREATE INDEX "jobs_status_finished_idx" ON "jobs" USING btree ("status","finished_at");--> statement-breakpoint

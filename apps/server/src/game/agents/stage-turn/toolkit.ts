@@ -94,9 +94,10 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
   },
   update_gate: {
     build: (context) => buildUpdateGateTool(context.gateKeys),
+    available: (context) => context.gateKeys.length > 0,
     apply: (session, args) => {
       session.addGate(narrow(parseUpdateGate(args), "update_gate"));
-      return "通路更新已加入本轮计划";
+      return "通路现状已加入本轮计划";
     },
   },
 };

@@ -28,9 +28,10 @@ import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
 import { appendTemplatedObservation } from "../../observations/templated";
 import { loadActorInStageById, loadActorWithStageById } from "../../persistence/actors";
 import { bumpGameVersion, lockGameRow } from "../../persistence/games";
-import { loadActorItemById, loadStageGateItemBySeq } from "../../persistence/items";
+import { loadActorItemById, loadStageSceneryBySeq } from "../../persistence/items";
 import type { Executor, StageRow } from "../../persistence/rows";
 import { loadWorldByGame } from "../../persistence/worlds";
+import { stageSceneryChoices } from "../../stage-state/zones";
 import { combatReadoutOf } from "../../values/readout";
 import { resolveRuleSnapshot } from "../../values/rule-snapshot";
 import { DEFAULT_AFFIX_MAX_ROUNDS } from "../loop-defaults";
@@ -115,9 +116,7 @@ async function evaluateAffix(
   }
   const stageActorsByKey = new Map(stage.actors.map((candidate) => [candidate.key, candidate]));
 
-  const stageScenery = stage.gates.flatMap((gate) =>
-    gate.scenery === undefined ? [] : [{ seq: gate.scenery.seq, name: gate.scenery.name }],
-  );
+  const stageScenery = stageSceneryChoices(stage).map(({ seq, name }) => ({ seq, name }));
   const tools = buildAffixTools(
     stage.actors.map((candidate) => candidate.key),
     affixes.map((affix) => affix.name),
@@ -396,7 +395,7 @@ async function settleAffix(
         const targetSceneryRow =
           operation.targetItemSeq === undefined
             ? undefined
-            : await loadStageGateItemBySeq(tx, actorRow.stage.id, operation.targetItemSeq);
+            : await loadStageSceneryBySeq(tx, actorRow.stage.id, operation.targetItemSeq);
         const target: ObservationTarget | undefined = operation.targetActorId
           ? await resolveObservationTarget(tx, actorRow.stage, operation.targetActorId)
           : operation.targetItemSeq !== undefined && targetSceneryRow?.kind === "scenery"

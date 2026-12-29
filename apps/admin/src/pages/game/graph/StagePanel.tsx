@@ -79,8 +79,7 @@ type Props = {
 /**
  * 第二层没选人时的面板：这个舞台本身。
  *
- * 区域与挂在上面的道具在这里，而不是画进图里——道具是「舞台里能操作的东西」，
- * 摊成节点会让一屏变成几十个点。点道具仍然开弹窗看原文。
+ * 区域、可拾取道具与可选布景在这里，而不是画进图里；点道具仍然开弹窗看原文。
  */
 export default function StagePanel({ graph, view, onItemClick, onSelectStage }: Props) {
   const { stage, neighbours } = view;
@@ -228,27 +227,38 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
         <p className="muted">这个舞台没有区域。</p>
       ) : (
         <ul className="inspector__list">
-          {stage.zones.map((zone) => (
-            <li key={zone.key}>
-              <strong>{zone.name}</strong>
-              {zone.situation === undefined ? null : (
-                <div className="muted">现状：{zone.situation}</div>
-              )}
-              {zone.items.length === 0 ? null : (
-                <ul className="inspector__sublist">
-                  {zone.items.map((item) => (
-                    <li
-                      key={`${zone.key}:${typeof item.id === "string" ? item.id : String(item.name)}`}
-                    >
-                      <button type="button" className="linkish" onClick={() => onItemClick(item)}>
-                        {typeof item.name === "string" ? item.name : "(无名)"}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
+          {stage.zones.map((zone) => {
+            const scenery = zone.scenery;
+            return (
+              <li key={zone.key}>
+                <strong>{zone.name}</strong>
+                {zone.situation === undefined ? null : (
+                  <div className="muted">现状：{zone.situation}</div>
+                )}
+                {scenery === undefined ? null : (
+                  <div className="muted">
+                    布景：
+                    <button type="button" className="linkish" onClick={() => onItemClick(scenery)}>
+                      {typeof scenery.name === "string" ? scenery.name : "(无名)"}
+                    </button>
+                  </div>
+                )}
+                {zone.items.length === 0 ? null : (
+                  <ul className="inspector__sublist">
+                    {zone.items.map((item) => (
+                      <li
+                        key={`${zone.key}:${typeof item.id === "string" ? item.id : String(item.name)}`}
+                      >
+                        <button type="button" className="linkish" onClick={() => onItemClick(item)}>
+                          {typeof item.name === "string" ? item.name : "(无名)"}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
 

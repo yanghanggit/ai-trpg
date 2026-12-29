@@ -46,13 +46,24 @@ export function collectWorldIdentityEntries(world: World): IdentityEntry[] {
           "affixes",
         ]);
       });
+      if (zone.scenery !== undefined) {
+        collectAffixes(entries, zone.scenery.affixes, [
+          "stages",
+          stageIndex,
+          "zones",
+          zoneIndex,
+          "scenery",
+          "affixes",
+        ]);
+      }
     });
     (stage.gates ?? []).forEach((gate, gateIndex) => {
       entries.push(
         entry({
           kind: "gate",
-          key: gate.key,
+          key: `${stage.key}/${gate.key}`,
           name: gate.name,
+          scope: stage.key,
           path: ["stages", stageIndex, "gates", gateIndex, "name"],
         }),
       );
@@ -123,6 +134,9 @@ export function collectWorldItemDefinitions(world: World): { key: string; name: 
     for (const zone of stage.zones ?? []) {
       for (const item of zone.items ?? []) {
         push(item);
+      }
+      if (zone.scenery !== undefined) {
+        push(zone.scenery);
       }
     }
     for (const gate of stage.gates ?? []) {

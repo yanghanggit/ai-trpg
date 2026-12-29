@@ -66,7 +66,10 @@ describe.skipIf(!testDatabaseUrl)("entity identity (db)", () => {
     expect(worldRows).toHaveLength(1);
     expect(stageRows).toHaveLength(2);
     expect(gateRows).toHaveLength(2);
-    expect(gateRows.map((row) => row.key).sort()).toEqual(["arch", "latch"]);
+    expect(gateRows.map((row) => [row.scope, row.key, row.name]).sort()).toEqual([
+      ["gate", "gate/latch", "门闩"],
+      ["nave", "nave/arch", "拱门"],
+    ]);
     expect(zoneRows).toHaveLength(2);
     expect(zoneRows.map((row) => [row.scope, row.key, row.name]).sort()).toEqual([
       ["gate", "gate/latch", "门闩"],
@@ -78,6 +81,33 @@ describe.skipIf(!testDatabaseUrl)("entity identity (db)", () => {
     expect(itemRows).toHaveLength(4);
     expect(itemRows.some((row) => row.key === "cracked-blade")).toBe(true);
     expect((await collectGameIdentityEntries(handle.db, gameId)).length).toBeGreaterThan(0);
+  });
+
+  it("accepts the same local gate key and name on different stages", async () => {
+    const basePassage = TEST_WORLD.passages[0];
+    if (!basePassage) {
+      throw new Error("测试世界缺少通道");
+    }
+    const world = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "nave" ? { ...stage, gates: [{ key: "latch", name: "门闩" }] } : stage,
+      ),
+      passages: [{ ...basePassage, toGate: "latch" }],
+    };
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "通路身份作用域测试局",
+      world,
+    });
+    const rows = await handle.db
+      .select()
+      .from(gateIdentities)
+      .where(eq(gateIdentities.gameId, created.game.id));
+    expect(rows.map((row) => [row.scope, row.key, row.name]).sort()).toEqual([
+      ["gate", "gate/latch", "门闩"],
+      ["nave", "nave/latch", "门闩"],
+    ]);
   });
 
   it("rejects the same name within one kind and allows it across kinds", async () => {
@@ -105,7 +135,7 @@ describe.skipIf(!testDatabaseUrl)("entity identity (db)", () => {
     expect(crossKind.status).toBe("claimed");
   });
 
-  it("scopes zone names by stage while keeping path keys global", async () => {
+  it("scopes zone and gate names by stage while keeping path keys global", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "区域身份作用域测试局",
@@ -131,6 +161,27 @@ describe.skipIf(!testDatabaseUrl)("entity identity (db)", () => {
     ).rejects.toThrow(/名字重复: 门闩（区域 已占用）/);
     await expect(
       claimIdentity(handle.db, { gameId, kind: "zone", key: "no-scope/zone", name: "无作用域" }),
+    ).rejects.toThrow(/所属舞台作用域/);
+
+    const otherGate = await claimIdentity(handle.db, {
+      gameId,
+      kind: "gate",
+      scope: "other-stage",
+      key: "other-stage/latch",
+      name: "门闩",
+    });
+    expect(otherGate.status).toBe("claimed");
+    await expect(
+      claimIdentity(handle.db, {
+        gameId,
+        kind: "gate",
+        scope: "gate",
+        key: "gate/another-latch",
+        name: "门闩",
+      }),
+    ).rejects.toThrow(/名字重复: 门闩（通路 已占用）/);
+    await expect(
+      claimIdentity(handle.db, { gameId, kind: "gate", key: "no-scope/gate", name: "无作用域" }),
     ).rejects.toThrow(/所属舞台作用域/);
   });
 

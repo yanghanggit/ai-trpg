@@ -70,8 +70,18 @@ const stageZoneSchema = z
     name: stageTextSchema("区域 name"),
     situation: stageTextSchema("区域 situation").optional(),
     items: z.array(itemSchema).optional(),
+    scenery: itemSchema.optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((zone, ctx) => {
+    if (zone.scenery !== undefined && zone.scenery.kind !== "scenery") {
+      ctx.addIssue({
+        code: "custom",
+        message: "区域的 scenery 必须是 scenery 大类道具",
+        path: ["scenery", "kind"],
+      });
+    }
+  });
 
 /** 状态效果可见文本是一句「看见的样子」，长度按一句话收紧。 */
 const MAX_STATUS_EFFECT_APPEARANCE = 60;

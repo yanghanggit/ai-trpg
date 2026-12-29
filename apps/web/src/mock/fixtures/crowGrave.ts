@@ -16,7 +16,7 @@ const game = {
   slug: "mock-crow-grave",
   status: "active" as const,
   version: 4,
-  contentVersion: "crow-grave.v16",
+  contentVersion: "crow-grave.v17",
 };
 
 const viewer = {
@@ -156,12 +156,6 @@ export const crowGraveFixtures = {
             },
           ],
         },
-        {
-          key: "new-grave",
-          name: "新坟",
-          situation: "坡上一座新培的土坟，坟前插着一块背对着的没写字木牌，字刻在朝向土的那一面。",
-          items: [],
-        },
       ],
       gates: [
         {
@@ -229,20 +223,7 @@ export const crowGraveFixtures = {
       name: "守夜塔",
       environment:
         "塔里全是灰，木梯在脚下发颤；空气里混着陈年的烟灰味，楼板缝里能看见坡下的鸦葬岗，雾从河谷漫上来。梁上垂着点火用的绳索，北墙嵌着塔门内侧，塔顶的平台上摆着一口铁火盆，灰白的天光从塔顶漏进来。",
-      zones: [
-        {
-          key: "fire-basin",
-          name: "火盆",
-          situation: "塔顶的铁火盆，旁边堆着几束干芦苇；盆底积着冷灰。",
-          items: [],
-        },
-        {
-          key: "fire-rope",
-          name: "火绳",
-          situation: "梁下垂下来的一根粗绳，绳头结着黑蜡。",
-          items: [],
-        },
-      ],
+      zones: [],
       gates: [
         {
           key: "tower-door-inside",
@@ -314,12 +295,6 @@ export const crowGraveFixtures = {
               look: "一只拇指大的木哨，哨口被黑蜡封住，哨身上刻着一个歪歪扭扭的“卡”字。",
             },
           ],
-        },
-        {
-          key: "cellar-names",
-          name: "石壁名字",
-          situation: "石壁上刻满名字，最下面一行被磨得发亮。",
-          items: [],
         },
       ],
       gates: [

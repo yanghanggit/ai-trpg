@@ -68,6 +68,7 @@ class ToolCaptureService implements ChatCompletionService {
 }
 
 const GATE = "铁闸门";
+const GATE_STAGE_KEY = "gate";
 const PATH = "山道";
 
 describe("stage passage notes", () => {
@@ -335,13 +336,13 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
     expect(state.game.status).toBe("active");
   });
 
-  it("rewrites gate name and situation without touching scenery or topology", async () => {
-    const created = await createBellGame("通路更新测试局");
+  it("updates gate situation without touching frozen name, scenery or topology", async () => {
+    const created = await createBellGame("通路现状更新测试局");
     const before = await getGameState(handle.db, created.game.slug);
     const gateStage = before.world.stages.find((stage) => stage.name === GATE);
-    const sceneryBefore = gateStage?.gates.find((gate) => gate.key === "lock")?.scenery;
-    if (!gateStage || !sceneryBefore) {
-      throw new Error("缺少铁闸门通路或布景");
+    const gateBefore = gateStage?.gates.find((gate) => gate.key === "lock");
+    if (!gateStage || !gateBefore) {
+      throw new Error("缺少铁闸门通路");
     }
     const result = await runStageTurn(
       handle.db,
@@ -350,7 +351,6 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
       new ScriptedService([
         call("update_gate", {
           targetGateKey: "lock",
-          name: "北侧出口",
           situation: "铁链松脱，锁孔里的干蜡裂开了。",
         }),
         call("finish_stage_turn", {}),
@@ -361,14 +361,14 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
     const updated = after.world.stages
       .find((stage) => stage.name === GATE)
       ?.gates.find((gate) => gate.key === "lock");
-    expect(updated?.name).toBe("北侧出口");
+    expect(updated?.name).toBe(gateBefore.name);
     expect(updated?.situation).toBe("铁链松脱，锁孔里的干蜡裂开了。");
+    expect(updated?.scenery).toEqual(gateBefore.scenery);
     const gateEntries = await collectGameIdentityEntries(handle.db, created.game.id);
-    expect(gateEntries.find((entry) => entry.kind === "gate" && entry.key === "lock")?.name).toBe(
-      "北侧出口",
-    );
-    // 布景道具与拓扑都不动。
-    expect(updated?.scenery).toEqual(sceneryBefore);
+    expect(
+      gateEntries.find((entry) => entry.kind === "gate" && entry.key === `${GATE_STAGE_KEY}/lock`)
+        ?.name,
+    ).toBe(gateBefore.name);
     expect(after.messages.some((message) => message.kind === "gate_change")).toBe(true);
     const memory = (await getGameMemories(handle.db, created.game.id)).find(
       (item) => item.name === GATE,
@@ -376,30 +376,24 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
     expect(memory?.messages.at(-1)?.content).toContain("通路发生了变化");
   });
 
-  it("rejects renaming a gate to a name used by another stage's gate", async () => {
-    const created = await createBellGame("通路重名测试局");
+  it("rejects update_gate when the stage lacks the ability", async () => {
+    const created = await createBellGame("通路更新能力拒绝局");
     const state = await getGameState(handle.db, created.game.slug);
-    const gateStage = state.world.stages.find((stage) => stage.name === GATE);
-    if (!gateStage) {
-      throw new Error("缺少铁闸门舞台");
+    const graveyard = state.world.stages.find((stage) => stage.name === "墓园");
+    if (!graveyard) {
+      throw new Error("缺少墓园");
     }
     const rejected = await validateStagePlan(
       handle.db,
       state.game.id,
-      gateStage.id,
+      graveyard.id,
       {
-        actions: [{ kind: "update_gate", targetGateKey: "lock", name: "北侧门洞" }],
+        actions: [{ kind: "update_gate", targetGateKey: "north-gate", situation: "门裂开了。" }],
       },
       true,
     );
     expect(rejected.ok).toBe(false);
-    expect(rejected.rejection).toContain("通路 name 重复：北侧门洞。");
-    const after = await getGameState(handle.db, created.game.slug);
-    expect(
-      after.world.stages
-        .find((stage) => stage.name === GATE)
-        ?.gates.find((gate) => gate.key === "lock")?.name,
-    ).toBe("北侧闸门");
+    expect(rejected.rejection).toContain("通路更新被拒绝");
   });
 
   it("rejects passage changes from stages without the ability or without a sealed edge", async () => {

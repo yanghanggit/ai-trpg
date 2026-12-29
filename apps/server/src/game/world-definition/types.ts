@@ -59,14 +59,17 @@ export type StageZone = {
   name: string;
   /** 可选的初始区域现状；建局写入后由舞台回合改写。 */
   situation?: string;
-  /** 开局就摆在这个区域里的道具；建局时物化为 `stage_items.zone_key`。 */
+  /** 开局就摆在这个区域里的可拾取道具；建局时物化为 `stage_items.zone_key`。 */
   items?: readonly Item[];
+  /** 可选的布景道具：必须属于 scenery 大类，至多一件；建局时物化为 `stage_items.zone_key`。 */
+  scenery?: Item;
 };
 
 /** 通路定义：与区域平级的舞台连接面；可选挂一件 scenery 布景提供具象外观。 */
 export type StageGate = {
-  /** 全剧本唯一的稳定标识；通道端点与移动按它寻址。 */
+  /** 舞台内稳定标识；全局身份路径为 `<stage-key>/<gate-key>`，通道端点与移动按它寻址。 */
   key: string;
+  /** 所属舞台内唯一的展示名。 */
   name: string;
   /** 可选的初始通路现状；建局写入后由舞台回合改写。 */
   situation?: string;
@@ -107,7 +110,7 @@ export type Stage = {
 export type Passage = {
   from: string;
   to: string;
-  /** 两端舞台上的通路实体 key。 */
+  /** 两端舞台上的通路实体局部 key（舞台内唯一）。 */
   fromGate: string;
   toGate: string;
   forward?: TraversalState;

@@ -198,15 +198,29 @@ function assembleState(rows: StateRows): GameStateSlice {
   const visits = assembleVisits(rows.stages, rows.visits);
   // 舞台道具挂在区域或通路上：按 (stage, zoneKey / gateKey) 分组，读侧还原成树。
   const itemsByZone = new Map<string, ItemState[]>();
+  const sceneryByZone = new Map<string, ItemState>();
   const itemsByGate = new Map<string, ItemState[]>();
   for (const item of rows.stageItems) {
     const state = toItemState(item);
     if (item.zoneKey !== null && item.gateKey === null) {
       const id = `${item.stageId}:${item.zoneKey}`;
-      const list = itemsByZone.get(id) ?? [];
-      list.push(state);
-      itemsByZone.set(id, list);
+      if (state.kind === "scenery") {
+        if (sceneryByZone.has(id)) {
+          throw new GameError("invalid_state", `区域至多挂一件布景: ${id}`);
+        }
+        sceneryByZone.set(id, state);
+      } else {
+        const list = itemsByZone.get(id) ?? [];
+        list.push(state);
+        itemsByZone.set(id, list);
+      }
     } else if (item.gateKey !== null && item.zoneKey === null) {
+      if (state.kind !== "scenery") {
+        throw new GameError(
+          "invalid_state",
+          `通路上只能挂布景道具，但 ${item.name} 的大类是 ${item.kind}`,
+        );
+      }
       const id = `${item.stageId}:${item.gateKey}`;
       const list = itemsByGate.get(id) ?? [];
       list.push(state);
@@ -232,20 +246,11 @@ function assembleState(rows: StateRows): GameStateSlice {
           `舞台道具 ${item.name} 挂在未声明的区域上: ${item.zoneKey}`,
         );
       }
-      if (item.kind === "scenery") {
-        throw new GameError("invalid_state", `布景道具 ${item.name} 不能挂在区域上`);
-      }
     } else if (item.gateKey !== null) {
       if (!gateKeysByStage.get(item.stageId)?.has(item.gateKey)) {
         throw new GameError(
           "invalid_state",
           `布景道具 ${item.name} 挂在未声明的通路上: ${item.gateKey}`,
-        );
-      }
-      if (item.kind !== "scenery") {
-        throw new GameError(
-          "invalid_state",
-          `通路上只能挂布景道具，但 ${item.name} 的大类是 ${item.kind}`,
         );
       }
     }
@@ -329,13 +334,17 @@ function assembleState(rows: StateRows): GameStateSlice {
     name: stage.name,
     profile: stage.profile,
     environment: stage.environment,
-    zones: stage.zones.map((zone) => ({
-      id: zone.id,
-      key: zone.key,
-      name: zone.name,
-      ...(zone.situation === undefined ? {} : { situation: zone.situation }),
-      items: itemsByZone.get(`${stage.id}:${zone.key}`) ?? [],
-    })),
+    zones: stage.zones.map((zone) => {
+      const zoneScenery = sceneryByZone.get(`${stage.id}:${zone.key}`);
+      return {
+        id: zone.id,
+        key: zone.key,
+        name: zone.name,
+        ...(zone.situation === undefined ? {} : { situation: zone.situation }),
+        items: itemsByZone.get(`${stage.id}:${zone.key}`) ?? [],
+        ...(zoneScenery === undefined ? {} : { scenery: zoneScenery }),
+      };
+    }),
     gates: (stage.gates ?? []).map((gate) => {
       const scenery = itemsByGate.get(`${stage.id}:${gate.key}`)?.[0];
       return {

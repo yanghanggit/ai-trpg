@@ -14,13 +14,15 @@ export type StageZoneFrozenFields = Readonly<{
   name: string;
 }>;
 
-/** 运行时状态；只有 situation 可由舞台整体改写，items 从侧表装配。 */
+/** 运行时状态；situation 可由舞台整体改写，items 与 scenery 从侧表装配。 */
 export type StageZoneRuntimeFields = {
   /** 可选区域现状：此刻的状态与变化；不复述道具外观。 */
   situation?: string;
-  /** 挂在这个区域上的舞台道具，按实体序号排序。 */
+  /** 可拾取的道具，按实体序号排序。 */
   items: ItemState[];
+  /** 可选的布景道具；至多一件，不参与拾取与转移。 */
+  scenery?: ItemState;
 };
 
-/** 舞台内的道具区域：只负责承载道具，不承载外观、立绘或可交互目标。 */
+/** 舞台内的区域：承载可拾取道具与可选布景，不承载外观或立绘。 */
 export type StageZoneState = StageZoneIdentity & StageZoneFrozenFields & StageZoneRuntimeFields;

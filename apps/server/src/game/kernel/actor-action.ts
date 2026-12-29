@@ -254,7 +254,6 @@ export type StageAction =
   | {
       kind: "update_gate";
       targetGateKey: string;
-      name: string;
       situation?: string;
     };
 

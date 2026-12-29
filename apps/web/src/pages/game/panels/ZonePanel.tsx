@@ -5,8 +5,8 @@ type Zone = GameView["stage"]["zones"][number];
 /**
  * 「区域」浮窗：这处区域此刻是什么样。
  *
- * 与角色、道具详情同一块面板、同一套尺寸。区域没有独立外观，只展示可选的现状；
- * 上面放着什么由画布上区域卡旁的屉展示。
+ * 与角色、道具详情同一块面板、同一套尺寸。区域没有独立外观，只展示可选的现状与布景；
+ * 可拾取道具由画布上区域卡旁的屉展示。
  */
 export default function ZonePanel({ zone, onClose }: { zone: Zone; onClose: () => void }) {
   return (
@@ -24,6 +24,11 @@ export default function ZonePanel({ zone, onClose }: { zone: Zone; onClose: () =
           {zone.situation === undefined ? null : (
             <p className="prose">
               <strong>现状</strong>：<span>{zone.situation}</span>
+            </p>
+          )}
+          {zone.scenery === undefined ? null : (
+            <p className="prose">
+              <strong>布景</strong>：<span>{zone.scenery.name}</span>——{zone.scenery.look}
             </p>
           )}
         </div>

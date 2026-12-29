@@ -1,5 +1,5 @@
 {
-  "id": "86a9dd2d-7108-4c73-9e31-804a36c17ee2",
+  "id": "60a09f90-4dad-4924-aa6a-aac4129ad91b",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -2513,6 +2513,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "key": {
           "name": "key",
           "type": "text",
@@ -2551,6 +2557,12 @@
           "columns": [
             {
               "expression": "game_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "scope",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

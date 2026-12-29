@@ -15,11 +15,13 @@ import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { getActorView } from "../src/game/client-view/actor";
 import { getGameState } from "../src/game/game-state";
 import { itemSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
+import { resolveStageItemBySeq, resolveStageSceneryBySeq } from "../src/game/lookup";
 import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { moveActorToStage } from "../src/game/persistence/actors";
 import { declareDeaths } from "../src/game-ops/death-declare";
 import { submitPlayerAction } from "../src/game-ops/play";
+import { readActorActions } from "../src/game-ops/view";
 import { ChatError } from "../src/llm/errors";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
@@ -107,9 +109,12 @@ class AffixObservationService implements ChatCompletionService {
 
 /** 观察按布景道具序号点名，渲染时仍写出布景名字。 */
 class SceneryObservationAffixService implements ChatCompletionService {
+  toolsJson = "";
+
   constructor(private readonly targetItemSeq: number) {}
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    this.toolsJson = JSON.stringify(request.tools);
     return toolCallResult(request, [
       {
         name: "record_observation",
@@ -610,6 +615,56 @@ const SEALED_WORLD: World = {
       ],
     },
   ],
+};
+
+/** 区域布景基建：区域挂 scenery 位，不进入可拾取道具。 */
+const ZONE_SCENERY_WORLD: World = {
+  ...ITEM_WORLD,
+  stages: ITEM_WORLD.stages.map((stage) =>
+    stage.key === "gate"
+      ? {
+          ...stage,
+          zones: (stage.zones ?? []).map((zone) =>
+            zone.key === "latch"
+              ? {
+                  ...zone,
+                  scenery: {
+                    key: "zone-latch-scenery",
+                    name: "墙上的暗格",
+                    look: "墙上一个被灰烬封住的暗格。",
+                    kind: "scenery" as const,
+                  },
+                }
+              : zone,
+          ),
+        }
+      : stage,
+  ),
+};
+
+/** 同一张词缀判定里，区域布景和通路布景都可被 record_observation 指向。 */
+const ZONE_SCENERY_AFFIX_WORLD: World = {
+  ...AFFIX_WORLD,
+  stages: AFFIX_WORLD.stages.map((stage) =>
+    stage.key === "gate"
+      ? {
+          ...stage,
+          zones: (stage.zones ?? []).map((zone) =>
+            zone.key === "latch"
+              ? {
+                  ...zone,
+                  scenery: {
+                    key: "zone-latch-scenery",
+                    name: "墙上的暗格",
+                    look: "墙上一个被灰烬封住的暗格。",
+                    kind: "scenery" as const,
+                  },
+                }
+              : zone,
+          ),
+        }
+      : stage,
+  ),
 };
 
 describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
@@ -1459,6 +1514,46 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(observation?.content).not.toContain(String(scenerySeq));
   });
 
+  it("exposes zone scenery to the affix agent's observation targets", async () => {
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "词缀区域布景观察测试局",
+      world: ZONE_SCENERY_AFFIX_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const scenerySeq = created.world.stages
+      .find((stage) => stage.key === "gate")
+      ?.zones.find((zone) => zone.key === "latch")?.scenery?.seq;
+    if (scenerySeq === undefined) {
+      throw new Error("缺少区域布景道具");
+    }
+
+    const service = new SceneryObservationAffixService(scenerySeq);
+    const strikeResult = await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "守烬人",
+      { actions: [{ kind: "strike", target: "提灯修士" }] },
+      { service, inferenceService: silentService },
+    );
+    expect(strikeResult.ok).toBe(true);
+    const tools = JSON.parse(service.toolsJson) as {
+      function: {
+        name: string;
+        parameters: { properties?: { targetItemSeq?: { enum?: number[] } } };
+      };
+    }[];
+    const observationTool = tools.find((tool) => tool.function.name === "record_observation");
+    expect(observationTool?.function.parameters.properties?.targetItemSeq?.enum).toContain(
+      scenerySeq,
+    );
+    const state = await getGameState(handle.db, created.game.slug);
+    const observation = state.messages
+      .filter((message) => message.kind === "strike")
+      .find((message) => message.content.includes("出现一圈焦痕"));
+    expect(observation?.content).toContain("墙上的暗格");
+  });
+
   it("overwrites the same affix-and-target observation and keeps different targets", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
@@ -2284,6 +2379,47 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       count: 1,
       stats: { damage: 7, block: 1 },
     });
+  });
+
+  it("mounts a scenery item on a zone without exposing it as pickup", async () => {
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "区域布景测试局",
+      world: ZONE_SCENERY_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const state = await getGameState(handle.db, created.game.slug);
+    const stage = state.world.stages.find((candidate) => candidate.name === "灰烬门廊");
+    const zone = stage?.zones.find((candidate) => candidate.key === "latch");
+    if (!stage || !zone?.scenery) {
+      throw new Error("缺少区域布景");
+    }
+    expect(zone.scenery.name).toBe("墙上的暗格");
+    expect(zone.items.map((item) => item.name)).toEqual(["测试火把"]);
+    expect((await resolveStageSceneryBySeq(handle.db, stage.id, zone.scenery.seq)).name).toBe(
+      "墙上的暗格",
+    );
+
+    const view = await getActorView(handle.db, created.game.slug, "守烬人");
+    expect(view.stage?.zones.find((candidate) => candidate.key === "latch")?.scenery?.name).toBe(
+      "墙上的暗格",
+    );
+    const { actions } = await readActorActions(handle.db, created.game.slug, "守烬人");
+    expect(actions.find((action) => action.kind === "use")?.sceneryItems ?? []).toContainEqual({
+      itemSeq: zone.scenery.seq,
+      label: "墙上的暗格",
+    });
+
+    await expect(
+      resolveStageItemBySeq(handle.db, stage.id, zone, zone.scenery.seq),
+    ).rejects.toThrow(/布景道具不能拾取/);
+    await expect(
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "pickup",
+        zone: "门闩",
+        item: zone.scenery.seq,
+      }),
+    ).rejects.toThrow(/上没有/);
   });
 
   it("records where an item was used on a stage without completing the game", async () => {

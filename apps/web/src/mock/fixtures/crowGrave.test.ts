@@ -21,7 +21,7 @@ describe("鸦葬岗 fixture", () => {
       ["北侧木门", "塔门"],
       ["西侧石壁", "锁石"],
     ]);
-    expect(graveyard.stage.zones.map((zone) => zone.name)).toEqual(["尸车", "新坟"]);
+    expect(graveyard.stage.zones.map((zone) => zone.name)).toEqual(["尸车"]);
     const cart = graveyard.stage.zones.find((zone) => zone.name === "尸车");
     expect(cart?.items.map((item) => item.name)).toEqual(["窖钉"]);
   });
@@ -42,7 +42,7 @@ describe("鸦葬岗 fixture", () => {
     expect(
       tower.knownWorld.places.filter((place) => place.visited).map((place) => place.name),
     ).toEqual(["鸦葬岗", "守夜塔", "河谷栈道"]);
-    expect(tower.stage.zones.map((zone) => zone.name)).toEqual(["火盆", "火绳"]);
+    expect(tower.stage.zones).toEqual([]);
     expect(tower.stage.gates.map((gate) => gate.name)).toEqual(["塔门内侧"]);
     expect(tower.stage.gates[0]).not.toHaveProperty("scenery");
   });
@@ -56,7 +56,7 @@ describe("鸦葬岗 fixture", () => {
       ["拾骨人伊莱", true],
       ["未命名者", false],
     ]);
-    expect(cellar.stage.zones.map((zone) => zone.name)).toEqual(["小棺", "石壁名字"]);
+    expect(cellar.stage.zones.map((zone) => zone.name)).toEqual(["小棺"]);
     // 窖顶裂口是只进不出的通路，没有布景。
     expect(cellar.stage.gates.map((gate) => gate.name)).toEqual(["窖顶裂口"]);
     expect(cellar.stage.gates[0]).not.toHaveProperty("scenery");

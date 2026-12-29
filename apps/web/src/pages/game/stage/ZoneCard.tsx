@@ -44,6 +44,7 @@ export default function ZoneCard({
   onOpenItem: (zone: Zone, item: ZoneItem) => void;
 }) {
   const items = zone.items;
+  const scenery = zone.scenery;
   // 默认摊开：有道具就先让人看见，收起是玩家自己按的。
   const [open, setOpen] = useState(true);
   const plannedHere = pickup.planned?.zone === zone.name;
@@ -55,16 +56,20 @@ export default function ZoneCard({
         type="button"
         className={dragging ? "card zone-card zone-card--dragging" : "card zone-card"}
         aria-label={
-          items.length === 0
-            ? `区域 ${zone.name} · 空着`
-            : `区域 ${zone.name} · 上面 ${items.length} 件`
+          items.length > 0
+            ? `区域 ${zone.name} · 上面 ${items.length} 件`
+            : scenery === undefined
+              ? `区域 ${zone.name} · 空着`
+              : `区域 ${zone.name} · 布景 ${scenery.name}`
         }
         onPointerDown={onPointerDown}
         onClick={() => onOpenZone(zone)}
       >
         <span className="card__kind">区域</span>
         <span className="card__title">{zone.name}</span>
-        {items.length === 0 ? <span className="zone-card__empty">空着</span> : null}
+        {items.length === 0 ? (
+          <span className="zone-card__empty">{scenery === undefined ? "空着" : "布景"}</span>
+        ) : null}
       </button>
 
       {items.length === 0 ? null : (

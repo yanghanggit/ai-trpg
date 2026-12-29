@@ -119,13 +119,15 @@ export type ViewerItem = {
  */
 export type ViewerStat = { key: string; label: string; value: number };
 
-/** 区域连它承载的道具一起给；道具不再有独立的扁平列表。 */
+/** 区域连它承载的道具与可选布景一起给；道具不再有独立的扁平列表。 */
 export type ViewerZone = {
   key: string;
   name: string;
   /** 区域此刻的状态与变化。 */
   situation?: string;
   items: ViewerItem[];
+  /** 可选布景；区域本身不必具象。 */
+  scenery?: ViewerItem;
 };
 
 /** 通路上的一条联通：舞台序号永远在，`name` 只在这个观察者去过那头之后才有。 */

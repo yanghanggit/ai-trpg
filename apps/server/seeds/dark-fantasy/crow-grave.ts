@@ -14,13 +14,10 @@ import { DARK_FANTASY_SETTING } from "./campaign";
 /**
  * 剧本「鸦葬岗」：黑暗奇幻战役下的第二个故事切片。
  *
- * 三个角色、一座锁着的守夜塔、一口封死的封尸窖。收尸人卡尔疯了，不认得旧日的
- * 搭档鸦猎薇拉，也不认得误入坟地的拾骨人伊莱；薇拉认得卡尔，伊莱谁都不认得。
- * 故事只借“墓园里的疯猎人”与“密室机关”两个结构母题，专名、前史与机关都属于
- * 本世界；黑疖病是战役层共享的瘟疫，不随剧本改变。
+ * 三个角色、一座锁着的守夜塔、一口封死的封尸窖；黑疖病是战役层共享的瘟疫。
  */
 export const CROW_GRAVE: Script = {
-  contentVersion: "crow-grave.v16",
+  contentVersion: "crow-grave.v17",
   key: "crow-grave",
   name: "鸦葬岗的故事",
   functionPrompts: renderFunctionPrompts({
@@ -98,11 +95,6 @@ export const CROW_GRAVE: Script = {
             },
           ],
         },
-        {
-          key: "new-grave",
-          name: "新坟",
-          situation: "坡上一座新培的土坟，坟前插着一块背对着的没写字木牌，字刻在朝向土的那一面。",
-        },
       ],
       actions: ["submit_environment", "open_passage", "update_zone", "update_gate"],
     },
@@ -121,19 +113,7 @@ export const CROW_GRAVE: Script = {
           situation: "门板钉着鸦形铁片，门闩上结着黑蜡。",
         },
       ],
-      zones: [
-        {
-          key: "fire-basin",
-          name: "火盆",
-          situation: "塔顶的铁火盆，旁边堆着几束干芦苇；盆底积着冷灰。",
-        },
-        {
-          key: "fire-rope",
-          name: "火绳",
-          situation: "梁下垂下来的一根粗绳，绳头结着黑蜡。",
-        },
-      ],
-      actions: ["submit_environment", "notify_world", "update_zone", "update_gate"],
+      actions: ["submit_environment", "notify_world", "update_gate"],
     },
     {
       key: "plague-cellar",
@@ -164,11 +144,6 @@ export const CROW_GRAVE: Script = {
               count: 1,
             },
           ],
-        },
-        {
-          key: "cellar-names",
-          name: "石壁名字",
-          situation: "石壁上刻满名字，最下面一行被磨得发亮。",
         },
       ],
       actions: ["submit_environment", "notify_world", "update_zone", "update_gate"],

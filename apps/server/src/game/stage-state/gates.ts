@@ -1,10 +1,7 @@
 /** 通路实体的文本投影：名字、现状、可选布景与连通方向；可见范围由调用方传入。 */
 
-import { itemChoiceOf } from "../item-state/choice";
 import { describeItemText } from "../item-state/describe";
-import type { StageState } from "../kernel/actor-state";
 import { ITEM_KIND_LABELS } from "../kernel/item-kinds";
-import type { ItemChoice } from "../kernel/item-state";
 import type { PassageState, StageGateState } from "../kernel/stage-gate";
 
 /** 通路行上的通道注释；只给 stage / actor 提示词按各自可见范围传入。 */
@@ -46,9 +43,4 @@ export function describeStageGates(
       return lines;
     })
     .join("\n");
-}
-
-/** 通路与可选布景的候选：use / fit 按道具序号指认布景。 */
-export function stageSceneryChoices(stage: Pick<StageState, "gates">): ItemChoice[] {
-  return stage.gates.flatMap((gate) => (gate.scenery ? [itemChoiceOf(gate.scenery)] : []));
 }

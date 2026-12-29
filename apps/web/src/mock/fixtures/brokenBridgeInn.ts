@@ -21,7 +21,7 @@ const game = {
   slug: "mock-inn",
   status: "active" as const,
   version: 3,
-  contentVersion: "broken-bridge-inn.v20",
+  contentVersion: "broken-bridge-inn.v21",
 };
 
 type Item = GameView["viewer"]["items"][number];
@@ -509,20 +509,7 @@ const kitchen = {
   name: "灶房",
   environment:
     "灶房比炉厅更暖也更低矮，屋梁低得抬手就能碰到，整间屋子被灶火与汤水的水汽熏得发潮；屋顶一块补过的瓦还在漏雨，水滴落在墙角的泥地上。石灶、水缸和挂风干菜的木架沿墙排开，梁上覆着一层灶灰。侧面一道皮帘矮门通回炉厅，后墙的木门通往后院。",
-  zones: [
-    {
-      key: "stove",
-      name: "灶台",
-      situation: "石砌的灶台，灶灰堆到台沿；铁锅里坐着热水，水在小声地响。",
-      items: [],
-    },
-    {
-      key: "water-vat",
-      name: "水缸",
-      situation: "墙角的一口大陶缸，缸沿搭着一只木瓢；水面浮着一层灰。",
-      items: [],
-    },
-  ],
+  zones: [],
   gates: [
     {
       key: "kitchen-hearth-door",
@@ -574,26 +561,7 @@ const yard = {
   name: "后院",
   environment:
     "后院在客栈屋后，泥地被人踩得发软，空气里全是湿泥和柴烟的味道。院子不大，柴棚、晾绳与院角的灰堆占了大半；坡下能看见断开的老桥、露出水面的桥桩，以及从缺口底下翻上来的水声。屋檐下并排两道门通向屋里与灶房，坡上压着低低的雾气。",
-  zones: [
-    {
-      key: "wood-shed",
-      name: "柴棚",
-      situation: "院角歪着的木架棚子，棚顶有破洞，半边陷在泥里，柴禾堆在下面。",
-      items: [],
-    },
-    {
-      key: "ash-pile",
-      name: "灰堆",
-      situation: "院角一堆发黑的灰，里面混着几块没烧尽的骨头。",
-      items: [],
-    },
-    {
-      key: "bridge-head",
-      name: "桥头",
-      situation: "坡下断桥的桥头，石墩还在，桥面缺了一段；桥桩露出水面，断口齐得像被锯过。",
-      items: [],
-    },
-  ],
+  zones: [],
   gates: [
     {
       key: "yard-door",

@@ -65,7 +65,7 @@ export async function listStagesOfWorld(executor: Executor, worldId: string): Pr
   return executor.select().from(stages).where(eq(stages.worldId, worldId));
 }
 
-/** 写入完整的通路列表；运行时只改名字与现状，拓扑与布景不动。 */
+/** 写入完整的通路列表；key / name 建局冻结，运行时只会有 situation 变化。 */
 export async function setStageGates(
   executor: Executor,
   stageId: string,

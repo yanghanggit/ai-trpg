@@ -1,7 +1,6 @@
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { recordStageTurn } from "../../action-order/turns";
-import { normalizeEntityName } from "../../entity-identity/normalize";
 import { GameError } from "../../errors";
 import { assertStageFacingText } from "../../kernel/addressing/guard";
 import type { StageEffectOutcome } from "../../kernel/game-state";
@@ -195,7 +194,7 @@ async function runStagePlanTransaction(
       }));
       const itemsByZone = new Map<string, string[]>();
       for (const item of await listStageItems(tx, stage.id)) {
-        if (item.zoneKey === null) {
+        if (item.zoneKey === null || item.kind === "scenery") {
           continue;
         }
         const list = itemsByZone.get(item.zoneKey) ?? [];
@@ -228,16 +227,9 @@ async function runStagePlanTransaction(
         name: gate.name,
         ...(gate.situation === undefined ? {} : { situation: gate.situation }),
       }));
-      const otherGateNames = new Set(
-        stagesOfWorld
-          .filter((candidate) => candidate.id !== stage.id)
-          .flatMap((candidate) =>
-            (candidate.gates ?? []).map((gate) => normalizeEntityName(gate.name)),
-          ),
-      );
       for (const action of gateWrites) {
         try {
-          const change = computeGateChange(gateEntries, action, guardStageFacing, otherGateNames);
+          const change = computeGateChange(gateEntries, action, guardStageFacing);
           gateChanges.set(action, change);
           gateEntries = change.gates;
         } catch (error) {

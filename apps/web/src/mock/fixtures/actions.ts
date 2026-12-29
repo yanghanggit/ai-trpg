@@ -119,7 +119,7 @@ function withStrike(
 }
 
 /**
- * 能拾取的那一份：与种子对齐——柜台上放着陶罐，炉膛边立着火钳与半湿的柴。
+ * 能拾取的那一份：mock 在炉厅演示两件与一件的屉——炉膛放火钳与半湿的柴，柜台放陶罐。
  *
  * 区域列全部立着的（能不能拿是另一回事），道具只列此刻真在舞台上的那几件。
  */
@@ -145,8 +145,8 @@ const innHearth = withPickup(
   ["火钳", "半湿的柴", "封口的陶罐"],
 );
 // 这两处没有放得下的道具：动作还在，`stageItems` 就是空的。
-const innKitchen = withPickup(actionsAt(["炉厅", "后院"], []), ["灶台", "水缸"], []);
-const innYard = withPickup(actionsAt(["炉厅", "灶房"], []), ["柴棚", "灰堆", "桥头"], []);
+const innKitchen = withPickup(actionsAt(["炉厅", "后院"], []), [], []);
+const innYard = withPickup(actionsAt(["炉厅", "灶房"], []), [], []);
 
 /** 棺材：只有自己。 */
 const bellCoffinBare = actionsAt(["墓园"], []);

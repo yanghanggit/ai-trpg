@@ -167,12 +167,15 @@ export const stageIdentities = pgTable(
   ],
 );
 
+/** 通路身份：key 存全局身份路径 `<stage-key>/<gate-key>`，name 按舞台作用域唯一。 */
 export const gateIdentities = pgTable(
   "gate_identities",
   {
     gameId: uuid("game_id")
       .notNull()
       .references(() => games.id, { onDelete: "cascade" }),
+    /** 名字作用域：所属舞台 key（局部 key 的路径前缀）。 */
+    scope: text("scope").notNull(),
     key: text("key").notNull(),
     name: text("name").notNull(),
     normalizedName: text("normalized_name").notNull(),
@@ -181,11 +184,11 @@ export const gateIdentities = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.key] }),
-    uniqueIndex("gate_identities_name_unique").on(table.gameId, table.normalizedName),
+    uniqueIndex("gate_identities_name_unique").on(table.gameId, table.scope, table.normalizedName),
   ],
 );
 
-/** 区域身份：key 存全剧本路径 `<stage-key>/<zone-key>`，name 按舞台作用域唯一。 */
+/** 区域身份：key 存全局身份路径 `<stage-key>/<zone-key>`，name 按舞台作用域唯一。 */
 export const zoneIdentities = pgTable(
   "zone_identities",
   {
@@ -623,7 +626,7 @@ export const dropBagItems = pgTable("drop_bag_items", {
   ...itemContentColumns(),
 });
 
-/** 与 `actor_items` 同构；作用域是区域或通路上的布景位。 */
+/** 与 `actor_items` 同构；作用域是区域（可拾取道具或布景）或通路布景位。 */
 export const stageItems = pgTable(
   "stage_items",
   {

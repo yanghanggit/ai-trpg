@@ -1,5 +1,5 @@
 import { type TraceContext, traceEvent } from "../../../debug/trace";
-import { claimIdentity, renameIdentity } from "../../entity-identity/registry";
+import { claimIdentity } from "../../entity-identity/registry";
 import { GameError } from "../../errors";
 import type { StageAction } from "../../kernel/actor-action";
 import type { StageEffectOutcome } from "../../kernel/game-state";
@@ -280,17 +280,6 @@ export async function applyStageAction(
     if (!gateChange) {
       throw new GameError("invalid_state", "通路更新没有通过校验");
     }
-    const updatedGate = gateChange.gates.find((gate) => gate.key === action.targetGateKey);
-    if (!updatedGate) {
-      throw new GameError("invalid_state", "通路更新没有通过校验");
-    }
-    await renameIdentity(tx, {
-      gameId,
-      kind: "gate",
-      key: updatedGate.key,
-      name: updatedGate.name,
-      errorCode: "invalid_action",
-    });
     await setStageGates(tx, stage.id, gateChange.gates);
     await recordStageEvent(tx, {
       gameId,

@@ -12,17 +12,13 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  */
 
 /**
- * 剧本「断桥客栈」：黑暗奇幻战役下的第三个故事切片，服务对话、外观通知、舞台连通与
- * 角色认知的验证。
+ * 剧本「断桥客栈」：黑暗奇幻战役下的第三个故事切片。
  *
- * 三个能开口的人、一场把路封死的雨、三处连成环的舞台：炉厅与灶房在屋里，后院在雨里。
- * 炉厅的柜台上放着一只封口的陶罐：拾取要验的是「道具在区域上」这个状态——罐子离开柜台
- * 之前，画布上就压着一张写着它的牌；拾走之后区域还在，牌没了。没有机关：三条通道开局
- * 就开着，连通性因此可以原样读出来。玩家随身的衣物、饰品与一柄防身短刀是另一条线：
- * 换装是外观通知链路的入口，武器槽与「挥击由穿戴着的那件借出」也靠它。
+ * 三个舞台连成环，无机关；柜台上的封口陶罐验证区域道具与拾取，随身衣物与短刀验证
+ * 换装外观与武器槽借出动作。
  */
 export const BROKEN_BRIDGE_INN: Script = {
-  contentVersion: "broken-bridge-inn.v20",
+  contentVersion: "broken-bridge-inn.v21",
   key: "broken-bridge-inn",
   name: "断桥客栈的故事",
   functionPrompts: renderFunctionPrompts({
@@ -41,15 +37,10 @@ export const BROKEN_BRIDGE_INN: Script = {
         "炉厅是客栈进门的一间暖屋，屋顶低矮，梁上挂着熏黑的铁钩，空气里混着柴烟、酒渍与湿衣的潮气。三张桌子拼在屋子中央，几把长凳围着，靠墙的长凳有一条腿垫着碎砖；墙上钉着一张发霉的皮纸。后墙砌着炉膛，柜台靠墙，一侧的皮帘矮门通向灶房，另一侧的店门通往后院；楼梯通向封死的楼上。窗外雨声不断，屋里的光只够看清桌面与人影。",
       zones: [
         {
-          key: "hearth",
-          name: "炉膛",
-          situation: "石砌的炉膛，旁边堆着几根柴；炉火压得很低，半湿的柴偶尔爆出一声轻响。",
-        },
-        {
           key: "counter",
           name: "柜台",
           situation: "靠墙的旧木柜台，台面被手肘磨得发亮；柜台后堆着几只封口的陶罐，台上放着一只。",
-          // 台上这一只拿得走：拾取的验证从「区域上有道具」这一步开始。
+          // 柜台只放这一件可拾取道具，验证道具挂在区域上。
           items: [
             {
               key: "sealed-jar",
@@ -74,7 +65,7 @@ export const BROKEN_BRIDGE_INN: Script = {
           situation: "门后飘出灶灰与热汤的气味。",
         },
       ],
-      // 环境、报告与施予：烘干是这一局验证动态结算的入口。
+      // 舞台能力：环境、报告、施予与区域/通路现状改写。
       actions: [
         "submit_environment",
         "notify_world",
@@ -101,18 +92,6 @@ export const BROKEN_BRIDGE_INN: Script = {
 **职能**: 本舞台只维护 environment：谁进来、谁出去改的是别的舞台的陈设，这里只写灶房此刻看得见的样子，不向世界报告。`,
       environment:
         "灶房比炉厅更暖也更低矮，屋梁低得抬手就能碰到，整间屋子被灶火与汤水的水汽熏得发潮；屋顶一块补过的瓦还在漏雨，水滴落在墙角的泥地上。石灶、水缸和挂风干菜的木架沿墙排开，梁上覆着一层灶灰。侧面一道皮帘矮门通回炉厅，后墙的木门通往后院。",
-      zones: [
-        {
-          key: "stove",
-          name: "灶台",
-          situation: "石砌的灶台，灶灰堆到台沿；铁锅里坐着热水，水在小声地响。",
-        },
-        {
-          key: "water-vat",
-          name: "水缸",
-          situation: "墙角的一口大陶缸，缸沿搭着一只木瓢；水面浮着一层灰。",
-        },
-      ],
       gates: [
         {
           key: "kitchen-hearth-door",
@@ -125,7 +104,7 @@ export const BROKEN_BRIDGE_INN: Script = {
           situation: "门闩着，门缝里灌进雨水，门口铺着一块湿透的麻袋。",
         },
       ],
-      actions: ["submit_environment", "update_zone", "update_gate"],
+      actions: ["submit_environment", "update_gate"],
     },
     {
       key: "yard",
@@ -158,24 +137,7 @@ export const BROKEN_BRIDGE_INN: Script = {
           situation: "门缝里透出灶火的红。",
         },
       ],
-      zones: [
-        {
-          key: "wood-shed",
-          name: "柴棚",
-          situation: "院角歪着的木架棚子，棚顶有破洞，半边陷在泥里，柴禾堆在下面。",
-        },
-        {
-          key: "ash-pile",
-          name: "灰堆",
-          situation: "院角一堆发黑的灰，里面混着几块没烧尽的骨头。",
-        },
-        {
-          key: "bridge-head",
-          name: "桥头",
-          situation: "坡下断桥的桥头，石墩还在，桥面缺了一段；桥桩露出水面，断口齐得像被锯过。",
-        },
-      ],
-      actions: ["submit_environment", "apply_status_effect", "update_zone", "update_gate"],
+      actions: ["submit_environment", "apply_status_effect", "update_gate"],
     },
   ],
   // 三处舞台连成一个环：炉厅 ↔ 灶房 ↔ 后院 ↔ 炉厅。全部开局打开，

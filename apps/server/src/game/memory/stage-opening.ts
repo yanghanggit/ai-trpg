@@ -44,20 +44,29 @@ export async function ensureStageOpeningSnapshot(
     return false;
   }
   const itemsByZone = new Map<string, string[]>();
+  const sceneryByZone = new Map<string, string>();
   const sceneryByGate = new Map<string, string>();
   for (const item of await listStageItems(executor, stage.id)) {
     if (item.zoneKey !== null) {
-      const list = itemsByZone.get(item.zoneKey) ?? [];
-      list.push(item.name);
-      itemsByZone.set(item.zoneKey, list);
+      if (item.kind === "scenery") {
+        sceneryByZone.set(item.zoneKey, item.name);
+      } else {
+        const list = itemsByZone.get(item.zoneKey) ?? [];
+        list.push(item.name);
+        itemsByZone.set(item.zoneKey, list);
+      }
     } else if (item.gateKey !== null) {
       sceneryByGate.set(item.gateKey, item.name);
     }
   }
-  const zones = stage.zones.map((zone) => ({
-    ...zone,
-    items: (itemsByZone.get(zone.key) ?? []).map((name) => ({ name })),
-  }));
+  const zones = stage.zones.map((zone) => {
+    const scenery = sceneryByZone.get(zone.key);
+    return {
+      ...zone,
+      items: (itemsByZone.get(zone.key) ?? []).map((name) => ({ name })),
+      ...(scenery === undefined ? {} : { scenery: { name: scenery } }),
+    };
+  });
   const gates = (stage.gates ?? []).map((gate) => {
     const scenery = sceneryByGate.get(gate.key);
     return {

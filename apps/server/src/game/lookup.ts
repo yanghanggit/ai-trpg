@@ -21,10 +21,10 @@ import {
   loadActorItemById,
   loadActorItemByKey,
   loadActorItemBySeq,
-  loadStageGateItemBySeq,
   loadStageItemById,
   loadStageItemByKey,
   loadStageItemBySeq,
+  loadStageSceneryBySeq,
 } from "./persistence/items";
 import type {
   ActorRow,
@@ -383,21 +383,25 @@ export async function resolveStageItemBySeq(
   zone: { key: string; name: string },
   seq: number,
 ): Promise<StageItemRow> {
-  return requireStageItem(
+  const item = await requireStageItem(
     await loadStageItemBySeq(executor, stageId, zone.key, seq),
     zone,
     String(seq),
   );
+  if (item.kind === "scenery") {
+    throw new GameError("invalid_action", `布景道具不能拾取: ${item.name}`);
+  }
+  return item;
 }
 
-/** 按道具实体序号取当前舞台上的一件 scenery 布景道具；抽象通路不是目标。 */
+/** 按道具实体序号取当前舞台上的一件 scenery 布景道具；区域与通路上的布景都算。 */
 export async function resolveStageSceneryBySeq(
   executor: Executor,
   stageId: string,
   seq: number,
 ): Promise<StageItemRow> {
-  const item = await loadStageGateItemBySeq(executor, stageId, seq);
-  if (!item || item.gateKey === null || item.kind !== "scenery") {
+  const item = await loadStageSceneryBySeq(executor, stageId, seq);
+  if (!item) {
     throw new GameError("invalid_action", `当前舞台没有这件布景道具: ${seq}`);
   }
   return item;

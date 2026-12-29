@@ -8,23 +8,23 @@ export type StageGateIdentity = {
   seq: number;
 };
 
-/** 创建后冻结的语义标识；改名不换 key。 */
+/** 创建后冻结的语义标识与展示文本；全局身份路径为 `<stage-key>/<gate-key>`。 */
 export type StageGateFrozenFields = Readonly<{
-  /** 全剧本唯一的稳定标识：通道端点与移动按它寻址。 */
+  /** 舞台内稳定标识：通道端点与移动按它寻址。 */
   key: string;
+  /** 世界面展示名，只在所属舞台内唯一。 */
+  name: string;
 }>;
 
-/** 运行时状态；展示名、现状与可选布景由内容给初值、运行时可写。 */
+/** 运行时状态：situation 可由 update_gate 整段改写，可选布景从侧表装配。 */
 export type StageGateRuntimeFields = {
-  /** 世界面展示名，全剧本唯一。 */
-  name: string;
   /** 可选的通路现状：此刻的状态与变化。 */
   situation?: string;
   /** 可选的布景道具；通路本身不必具象。 */
   scenery?: ItemState;
 };
 
-/** 舞台内的通路实体：承载本端的连接身份与文本。 */
+/** 舞台内的通路实体：承载本端的连接身份、文本与可选布景。 */
 export type StageGateState = StageGateIdentity & StageGateFrozenFields & StageGateRuntimeFields;
 
 /** 舞台边的通行状态；sealed 表示两侧在剧情上相连，但当前不能通过。 */

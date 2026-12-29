@@ -11,7 +11,7 @@ describe("world content validation", () => {
     expect("extra" in world).toBe(false);
   });
 
-  it("scenery 布景只能挂在通路上，区域道具与角色背包都拒绝", () => {
+  it("scenery 布景可挂在通路或区域的 scenery 位，items 与角色背包拒绝", () => {
     const scenery = {
       key: "door-scenery",
       name: "木门",
@@ -33,6 +33,48 @@ describe("world content validation", () => {
     };
     expect(() => parseWorldContent(withGateScenery)).not.toThrow();
 
+    const withZoneScenery = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? {
+              ...stage,
+              zones: (stage.zones ?? []).map((zone) =>
+                zone.key === "latch"
+                  ? { ...zone, scenery: { ...scenery, key: "zone-scenery" } }
+                  : zone,
+              ),
+            }
+          : stage,
+      ),
+    };
+    expect(() => parseWorldContent(withZoneScenery)).not.toThrow();
+
+    const nonSceneryOnZone = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? {
+              ...stage,
+              zones: (stage.zones ?? []).map((zone) =>
+                zone.key === "latch"
+                  ? {
+                      ...zone,
+                      scenery: {
+                        key: "not-scenery",
+                        name: "不是布景",
+                        look: "一件普通道具。",
+                        kind: "special" as const,
+                      },
+                    }
+                  : zone,
+              ),
+            }
+          : stage,
+      ),
+    };
+    expect(() => parseWorldContent(nonSceneryOnZone)).toThrow(/区域的 scenery 必须是 scenery 大类/);
+
     const sceneryInZone = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage) =>
@@ -48,7 +90,7 @@ describe("world content validation", () => {
           : stage,
       ),
     };
-    expect(() => parseWorldContent(sceneryInZone)).toThrow(/scenery 布景只能挂在通路上/);
+    expect(() => parseWorldContent(sceneryInZone)).toThrow(/区域 items 不能放 scenery 布景/);
 
     const sceneryInInventory = {
       ...TEST_WORLD,
@@ -58,7 +100,9 @@ describe("world content validation", () => {
           : actor,
       ),
     };
-    expect(() => parseWorldContent(sceneryInInventory)).toThrow(/scenery 布景只能挂在通路上/);
+    expect(() => parseWorldContent(sceneryInInventory)).toThrow(
+      /scenery 布景只能挂在通路或区域的布景位上/,
+    );
 
     const nonSceneryOnGate = {
       ...TEST_WORLD,
@@ -118,11 +162,11 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(dangling)).toThrow(/通路没有被任何通道引用/);
   });
 
-  it("通路 key 与名字在全剧本内各自唯一，与区域互不干扰", () => {
+  it("通路 key 与名字只在所属舞台内唯一，与区域互不干扰", () => {
     const duplicateKey = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage) =>
-        stage.key === "nave"
+        stage.key === "gate"
           ? {
               ...stage,
               gates: [...(stage.gates ?? []), { key: "latch", name: "另一条门闩" }],
@@ -130,12 +174,12 @@ describe("world content validation", () => {
           : stage,
       ),
     };
-    expect(() => parseWorldContent(duplicateKey)).toThrow(/重复的 gate key: latch/);
+    expect(() => parseWorldContent(duplicateKey)).toThrow(/重复的 gate key: gate\/latch/);
 
     const duplicateName = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage) =>
-        stage.key === "nave"
+        stage.key === "gate"
           ? {
               ...stage,
               gates: [...(stage.gates ?? []), { key: "other-gate", name: "门闩" }],
@@ -144,6 +188,26 @@ describe("world content validation", () => {
       ),
     };
     expect(() => parseWorldContent(duplicateName)).toThrow(/名字重复: 门闩（通路）/);
+
+    // 不同舞台可共用局部 key 与名字：全局身份路径按舞台区分，通道按各自舞台寻址。
+    const sameAcrossStages = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "nave"
+          ? {
+              ...stage,
+              gates: [{ key: "latch", name: "门闩" }],
+            }
+          : stage,
+      ),
+      passages: [
+        {
+          ...TEST_WORLD.passages[0],
+          toGate: "latch",
+        },
+      ],
+    };
+    expect(() => parseWorldContent(sameAcrossStages)).not.toThrow();
 
     // 与区域同名同 key 合法：命名空间按类型独立。
     expect(() => parseWorldContent(TEST_WORLD)).not.toThrow();
@@ -1351,7 +1415,7 @@ describe("world content validation", () => {
           : stage,
       ),
     };
-    expect(() => parseWorldContent(leak)).toThrow(/区域不能包含/);
+    expect(() => parseWorldContent(leak)).toThrow(/区域与布景不能包含/);
     const hash = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>

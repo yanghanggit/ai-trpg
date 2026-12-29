@@ -92,6 +92,7 @@ const zoneSchema = z.object({
   name: z.string().min(1),
   situation: z.string().optional(),
   items: z.array(itemSchema),
+  scenery: itemSchema.optional(),
 });
 
 const gateSchema = z.object({
@@ -568,6 +569,15 @@ export async function restoreSnapshotOp(
             gateKey: null,
           });
         }
+        if (zone.scenery !== undefined) {
+          await tx.insert(stageItems).values({
+            ...snapshotItemValues(zone.scenery),
+            id: remap(zone.scenery.id),
+            stageId: remap(stage.id),
+            zoneKey: zone.key,
+            gateKey: null,
+          });
+        }
       }
       for (const gate of stage.gates) {
         if (gate.scenery === undefined) {
@@ -841,6 +851,9 @@ function registerIds(state: SnapshotState, ids: Map<string, string>): void {
       for (const item of zone.items) {
         register(item.id);
       }
+      if (zone.scenery !== undefined) {
+        register(zone.scenery.id);
+      }
     }
     for (const gate of stage.gates) {
       register(gate.id);
@@ -869,6 +882,9 @@ function highestEntitySeq(state: SnapshotState): number {
     for (const zone of stage.zones) {
       for (const item of zone.items) {
         highest = Math.max(highest, item.seq);
+      }
+      if (zone.scenery !== undefined) {
+        highest = Math.max(highest, zone.scenery.seq);
       }
     }
     for (const gate of stage.gates) {

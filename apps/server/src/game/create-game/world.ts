@@ -82,6 +82,9 @@ function validateWorldAffixPlugins(world: World): void {
       (zone.items ?? []).forEach((item, itemIndex) => {
         inspectItem(item, `stages[${stageIndex}].zones[${zoneIndex}].items[${itemIndex}]`);
       });
+      if (zone.scenery !== undefined) {
+        inspectItem(zone.scenery, `stages[${stageIndex}].zones[${zoneIndex}].scenery`);
+      }
     });
     (stage.gates ?? []).forEach((gate, gateIndex) => {
       if (gate.scenery !== undefined) {

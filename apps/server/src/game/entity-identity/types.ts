@@ -30,7 +30,7 @@ export type IdentityEntry = {
   normalizedName: string;
   /** 内容路径或数据库位置。 */
   path: (string | number)[];
-  /** 名字作用域；区域按所属舞台 key 分组，其它类型全局共用空作用域。 */
+  /** 名字作用域；区域与通路按所属舞台 key 分组，其它类型全局共用空作用域。 */
   scope?: string;
   /** 数据库实体 id；内容层没有。 */
   entityId?: string;

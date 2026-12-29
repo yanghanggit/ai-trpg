@@ -74,6 +74,14 @@ export async function createStages(
           gateKey: null,
         });
       }
+      if (zone.scenery !== undefined) {
+        await tx.insert(stageItems).values({
+          ...itemValues(zone.scenery, await allocateEntitySeq(tx, gameId)),
+          stageId,
+          zoneKey: zone.key,
+          gateKey: null,
+        });
+      }
     }
     for (const gate of stage.gates ?? []) {
       if (gate.scenery === undefined) {

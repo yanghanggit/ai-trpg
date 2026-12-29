@@ -39,12 +39,17 @@ export async function describeMemoryState(
           })
           .join("、");
   const itemsByZone = new Map<string, string[]>();
+  const sceneryByZone = new Map<string, string>();
   const sceneryByGate = new Map<string, string>();
   for (const item of items) {
     if (item.zoneKey !== null) {
-      const list = itemsByZone.get(item.zoneKey) ?? [];
-      list.push(item.name);
-      itemsByZone.set(item.zoneKey, list);
+      if (item.kind === "scenery") {
+        sceneryByZone.set(item.zoneKey, item.name);
+      } else {
+        const list = itemsByZone.get(item.zoneKey) ?? [];
+        list.push(item.name);
+        itemsByZone.set(item.zoneKey, list);
+      }
     } else if (item.gateKey !== null) {
       sceneryByGate.set(item.gateKey, item.name);
     }
@@ -54,7 +59,11 @@ export async function describeMemoryState(
       ? "无"
       : stage.zones
           .map((zone) => {
-            const names = itemsByZone.get(zone.key) ?? [];
+            const names = [...(itemsByZone.get(zone.key) ?? [])];
+            const scenery = sceneryByZone.get(zone.key);
+            if (scenery !== undefined) {
+              names.push(`布景：${scenery}`);
+            }
             return names.length === 0 ? zone.name : `${zone.name}（${names.join("、")}）`;
           })
           .join("、");

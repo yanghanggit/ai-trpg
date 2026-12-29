@@ -43,7 +43,7 @@ export function findZoneByName<Z extends ZoneIdentity>(stage: ZoneHolder<Z>, nam
   });
 }
 
-/** 区域的统一文本：名字与 key、现状与挂载道具。 */
+/** 区域的统一文本：名字与 key、现状、挂载道具与可选布景。 */
 export function describeStageZones(zones: readonly StageZoneState[]): string {
   if (zones.length === 0) {
     return "无";
@@ -59,6 +59,12 @@ export function describeStageZones(zones: readonly StageZoneState[]): string {
           `  - ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}${itemSourceNote(item)}）：${describeItemText(item)}`,
         );
       }
+      if (zone.scenery !== undefined) {
+        const scenery = zone.scenery;
+        lines.push(
+          `  布景：${scenery.name}（道具序号 ${scenery.seq}，${ITEM_KIND_LABELS[scenery.kind]}）：${describeItemText(scenery)}`,
+        );
+      }
       return lines;
     })
     .join("\n");
@@ -66,15 +72,27 @@ export function describeStageZones(zones: readonly StageZoneState[]): string {
 
 /** 舞台里可拾取的道具名：道具挂在区域上，顺序沿用区域与道具的稳定序号。 */
 export function stageItemNames(stage: Pick<StageState, "zones">): string[] {
-  return stage.zones.flatMap((zone) => zone.items.map((item) => item.name));
+  return stage.zones.flatMap((zone) =>
+    zone.items.filter((item) => item.kind !== "scenery").map((item) => item.name),
+  );
 }
 
 /** 舞台里可拾取的道具候选：拾取工具按道具序号枚举。 */
 export function stageItemChoices(stage: Pick<StageState, "zones">): ItemChoice[] {
-  return stage.zones.flatMap((zone) => zone.items.map(itemChoiceOf));
+  return stage.zones.flatMap((zone) =>
+    zone.items.filter((item) => item.kind !== "scenery").map(itemChoiceOf),
+  );
 }
 
-/** 区域连道具一起给。 */
+/** 当前舞台上的布景候选：区域与通路上的 scenery 都可供 use / fit 指认。 */
+export function stageSceneryChoices(stage: Pick<StageState, "zones" | "gates">): ItemChoice[] {
+  return [
+    ...stage.zones.flatMap((zone) => (zone.scenery ? [itemChoiceOf(zone.scenery)] : [])),
+    ...stage.gates.flatMap((gate) => (gate.scenery ? [itemChoiceOf(gate.scenery)] : [])),
+  ];
+}
+
+/** 带标题的区域小节，供 world / actor 工具输出。 */
 export function describeStageZonesSection(zones: readonly StageZoneState[]): string {
   return zones.length === 0 ? "区域：无" : `区域：\n${describeStageZones(zones)}`;
 }

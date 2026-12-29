@@ -90,6 +90,7 @@ const viewerZoneSchema = z.object({
   name: z.string(),
   situation: z.string().optional(),
   items: z.array(viewerItemSchema),
+  scenery: viewerItemSchema.optional(),
 }) satisfies z.ZodType<ViewerZone>;
 
 const viewerGateSchema = z

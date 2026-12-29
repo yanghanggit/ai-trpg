@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, isNotNull, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { actorItems, actors, dropBagItems, stageItems, stages, worlds } from "../../db/schema";
 import { normalizeEntityName } from "../entity-identity/normalize";
@@ -114,8 +114,8 @@ export async function loadStageItemBySeq(
   return loadStageItemWhere(executor, stageId, zoneKey, eq(stageItems.seq, seq));
 }
 
-/** 按道具实体序号读某个通路上的一件布景道具（stage_items.gate_key 作用域）。 */
-export async function loadStageGateItemBySeq(
+/** 按道具实体序号读当前舞台上的一件布景道具（区域或通路的 scenery 位）。 */
+export async function loadStageSceneryBySeq(
   executor: Executor,
   stageId: string,
   seq: number,
@@ -123,11 +123,9 @@ export async function loadStageGateItemBySeq(
   const [item] = await executor
     .select()
     .from(stageItems)
-    .where(
-      and(eq(stageItems.stageId, stageId), eq(stageItems.seq, seq), isNotNull(stageItems.gateKey)),
-    )
+    .where(and(eq(stageItems.stageId, stageId), eq(stageItems.seq, seq)))
     .limit(1);
-  return item;
+  return item?.kind === "scenery" ? item : undefined;
 }
 
 async function findActorItemBySameIdentity(

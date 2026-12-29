@@ -129,8 +129,19 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         if (item.kind === "scenery") {
           ctx.addIssue({
             code: "custom",
-            message: "scenery 布景只能挂在通路上，不能出现在区域道具里",
+            message: "区域 items 不能放 scenery 布景；请挂到区域的 scenery 位",
             path: ["stages", index, "zones", zoneIndex, "items", itemIndex, "kind"],
+          });
+        }
+      }
+      const zoneScenery = zone.scenery;
+      if (zoneScenery !== undefined) {
+        checkItemNames([zoneScenery], ["stages", index, "zones", zoneIndex, "scenery"], ctx);
+        if (zoneScenery.kind !== "scenery") {
+          ctx.addIssue({
+            code: "custom",
+            message: "区域的 scenery 必须是 scenery 大类道具",
+            path: ["stages", index, "zones", zoneIndex, "scenery", "kind"],
           });
         }
       }
@@ -143,7 +154,13 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         });
       }
       zoneNames.add(zoneName);
-      const zoneText = [zone.name, zone.situation ?? ""].join("\n");
+      const zoneText = [
+        zone.name,
+        zone.situation ?? "",
+        zoneScenery?.name ?? "",
+        zoneScenery?.look ?? "",
+        zoneScenery?.description ?? "",
+      ].join("\n");
       const zoneLeaks = [
         ...findTextLeaks(zoneText, actorNames),
         ...findStageNameLeaks(zoneText, stageNames, visibleStageNames(stage.key)),
@@ -151,7 +168,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       if (zoneLeaks.length > 0) {
         ctx.addIssue({
           code: "custom",
-          message: `区域不能包含角色名或尚未打通的舞台名: ${zoneLeaks
+          message: `区域与布景不能包含角色名或尚未打通的舞台名: ${zoneLeaks
             .map((leak) => leak.token)
             .join("、")}`,
           path: ["stages", index, "zones", zoneIndex],
@@ -200,7 +217,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       if (item.kind === "scenery") {
         ctx.addIssue({
           code: "custom",
-          message: "scenery 布景只能挂在通路上，不能出现在角色背包里",
+          message: "scenery 布景只能挂在通路或区域的布景位上，不能出现在角色背包里",
           path: ["actors", index, "inventory", itemIndex, "kind"],
         });
       }
@@ -634,11 +651,21 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
           "affixes",
         ]);
       });
+      if (zone.scenery !== undefined) {
+        pushAffixes(zone.scenery.affixes, [
+          "stages",
+          stageIndex,
+          "zones",
+          zoneIndex,
+          "scenery",
+          "affixes",
+        ]);
+      }
     });
     (stage.gates ?? []).forEach((gate, gateIndex) => {
       entries.push({
         kind: "gate",
-        key: gate.key,
+        key: `${stage.key}/${gate.key}`,
         name: gate.name,
         path: ["stages", stageIndex, "gates", gateIndex, "key"],
         label: "通路",

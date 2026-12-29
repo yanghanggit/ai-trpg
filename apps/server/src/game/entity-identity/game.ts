@@ -93,8 +93,9 @@ export async function collectGameIdentityEntries(
       entries.push(
         entry({
           kind: "gate",
-          key: gate.key,
+          key: `${stageKey}/${gate.key}`,
           name: gate.name,
+          scope: stageKey,
           path: ["stages", stage.id, "gates", gate.id, "name"],
           entityId: gate.id,
         }),

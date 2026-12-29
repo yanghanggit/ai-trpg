@@ -20,8 +20,7 @@ import type {
   StageRow,
   WorldRow,
 } from "../persistence/rows";
-import { stageSceneryChoices } from "../stage-state/gates";
-import { stageItemChoices } from "../stage-state/zones";
+import { stageItemChoices, stageSceneryChoices } from "../stage-state/zones";
 import type { RuleSnapshot } from "../values/rule-snapshot";
 import { applyAnnounce, buildAnnounceTool, parseAnnounce } from "./announce";
 import { applyBrawl, buildBrawlTool, parseBrawl, resolveBrawl } from "./brawl";

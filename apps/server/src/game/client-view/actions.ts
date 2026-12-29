@@ -14,8 +14,7 @@ import { nameOf } from "../kernel/addressing/projection";
 import { signatureSeqOf } from "../kernel/addressing/refs";
 import type { GameStateSlice } from "../kernel/game-state";
 import { EQUIPMENT_SLOT_LABELS, type EquipmentSlot } from "../kernel/item-kinds";
-import { stageSceneryChoices } from "../stage-state/gates";
-import { stageItemNames } from "../stage-state/zones";
+import { stageItemNames, stageSceneryChoices } from "../stage-state/zones";
 
 /**
  * 这个角色此刻能用的动作清单：给客户端读，不给模型读。
