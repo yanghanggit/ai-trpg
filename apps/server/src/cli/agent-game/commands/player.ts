@@ -573,7 +573,12 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf({ kind: "fit", item: input.item, anchor: input.anchor }),
+          turnOf({
+            kind: "fit",
+            item: input.item,
+            ...(input.anchor === undefined ? {} : { anchor: input.anchor }),
+            ...(input.targetItem === undefined ? {} : { targetItem: input.targetItem }),
+          }),
           services,
         ),
       ),
