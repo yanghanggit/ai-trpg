@@ -153,7 +153,6 @@ export const gameViewFixtures = {
           key: "pole",
           name: "最高的木杆",
           look: "杆上挂着褪色的布条",
-          description: "旧骨哨原本系在杆梢。",
           items: [
             {
               itemSeq: 6,
@@ -177,7 +176,6 @@ export const gameViewFixtures = {
           key: "tower-door",
           name: "塔门",
           look: "北墙上锁着的木门，锁孔塞着黑蜡",
-          description: "锁孔里的黑蜡抹得很厚。",
           items: [],
           passages: [
             {
@@ -193,7 +191,6 @@ export const gameViewFixtures = {
           key: "wall-gap",
           name: "石缝",
           look: "石壁上一道被灰泥抹过的缝",
-          description: "缝里透出一点地窖的气味。",
           items: [],
           passages: [
             {
@@ -349,7 +346,6 @@ export const gameViewFixtures = {
           key: "slab",
           name: "石台",
           look: "台面刻着名字，最新那个还没刻完",
-          description: "石台下压着旧棺。",
           items: [],
           passages: [],
         },

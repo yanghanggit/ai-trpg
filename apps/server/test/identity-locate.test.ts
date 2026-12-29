@@ -87,13 +87,11 @@ const IDENTITY_WORLD: World = {
               key: "latch",
               name: "门闩",
               look: "门板上被灰烬塞住的门闩。",
-              description: "门闩后的木楔早就朽了。",
             },
             {
               key: "niche",
               name: "壁龛",
               look: "门边凹进去的浅龛。",
-              description: "壁龛里的旧灯还亮着。",
               items: [
                 {
                   key: "gate-lamp",

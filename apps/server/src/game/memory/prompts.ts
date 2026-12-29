@@ -88,7 +88,6 @@ export function buildStageOpeningSnapshot(stage: {
   anchors: readonly {
     name: string;
     look: string;
-    description?: string;
     situation?: string;
     items: readonly { name: string }[];
   }[];
@@ -97,9 +96,6 @@ export function buildStageOpeningSnapshot(stage: {
     const lines = [`- ${anchor.name}`, `  外观：${anchor.look}`];
     if (anchor.situation !== undefined) {
       lines.push(`  现状：${anchor.situation}`);
-    }
-    if (anchor.description !== undefined) {
-      lines.push(`  描述：${anchor.description}`);
     }
     for (const item of anchor.items) {
       lines.push(`  - ${item.name}`);

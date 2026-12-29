@@ -133,7 +133,6 @@ export type ViewerAnchor = {
   key: string;
   name: string;
   look: string;
-  description?: string;
   /** 锚点此刻的状态与变化；不复述 look。 */
   situation?: string;
   items: ViewerItem[];

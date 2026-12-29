@@ -274,12 +274,7 @@ export const stages = pgTable(
     environment: text("environment").notNull(),
     /** 只存身份与文本；道具在 `stage_items`，靠 `anchor_key` 挂回。 */
     anchors: jsonb("anchors")
-      .$type<
-        Pick<
-          StageAnchorState,
-          "id" | "seq" | "key" | "name" | "look" | "description" | "situation"
-        >[]
-      >()
+      .$type<Pick<StageAnchorState, "id" | "seq" | "key" | "name" | "look" | "situation">[]>()
       .notNull()
       .default([]),
     actions: jsonb("actions").$type<StageActionKind[]>().notNull().default([]),

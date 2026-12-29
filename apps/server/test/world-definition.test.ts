@@ -695,7 +695,6 @@ describe("world content validation", () => {
               key: "vault-door",
               name: "后室门",
               look: "墙后那扇没有缝的门。",
-              description: "门后堵着碎石。",
             },
           ],
         },
@@ -715,7 +714,7 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).not.toThrow();
   });
 
-  it("rejects a stage name the actor cannot see in an anchor description", () => {
+  it("rejects a stage name the actor cannot see in an anchor situation", () => {
     const world = {
       ...TEST_WORLD,
       passages: [],
@@ -728,7 +727,7 @@ describe("world content validation", () => {
                   key: "latch",
                   name: "门闩",
                   look: "一扇旧门上的门闩。",
-                  description: "门闩后面就是断钟中殿。",
+                  situation: "门闩后面就是断钟中殿。",
                 },
               ],
             }
@@ -736,6 +735,28 @@ describe("world content validation", () => {
       ),
     };
     expect(() => parseWorldContent(world)).toThrow(/尚未打通的舞台名/);
+  });
+
+  it("rejects anchor description", () => {
+    const world = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage, index) =>
+        index === 0
+          ? {
+              ...stage,
+              anchors: [
+                {
+                  key: "latch",
+                  name: "门闩",
+                  look: "一扇旧门上的门闩。",
+                  description: "锚点不再接受这个字段。",
+                },
+              ],
+            }
+          : stage,
+      ),
+    };
+    expect(() => parseWorldContent(world)).toThrow(/description/);
   });
 
   it("rejects a stage name in an appearance, which everyone can see", () => {
@@ -1091,7 +1112,6 @@ describe("world content validation", () => {
                   key: "latch",
                   name: "  锁舌  ",
                   look: "  门板内侧的铜锁舌。  ",
-                  description: "  锁舌后面塞着灰。  ",
                   situation: "  锁舌上缠着一截断绳。  ",
                 },
               ],
@@ -1105,7 +1125,6 @@ describe("world content validation", () => {
         key: "latch",
         name: "锁舌",
         look: "门板内侧的铜锁舌。",
-        description: "锁舌后面塞着灰。",
         situation: "锁舌上缠着一截断绳。",
       },
     ]);
@@ -1155,13 +1174,13 @@ describe("world content validation", () => {
           key: "latch",
           name: "门闩",
           look: "门板内侧的铜锁舌。",
-          description: "门板内侧。\n还有灰。",
+          situation: "门板内侧。\n还有灰。",
         },
-        error: /锚点 description 不能换行/,
+        error: /锚点 situation 不能换行/,
       },
       {
-        anchor: { key: "latch", name: "门闩", look: "门板内侧的铜锁舌。", description: "   " },
-        error: /锚点 description 不能为空/,
+        anchor: { key: "latch", name: "门闩", look: "门板内侧的铜锁舌。", situation: "   " },
+        error: /锚点 situation 不能为空/,
       },
     ];
     for (const { anchor, error } of cases) {
@@ -1175,7 +1194,7 @@ describe("world content validation", () => {
     }
   });
 
-  it("accepts item look and optional description with the anchor text shape", () => {
+  it("accepts item look and optional description", () => {
     const item = TEST_WORLD.actors[0]?.inventory[0];
     if (!item) {
       throw new Error("测试世界缺少道具");

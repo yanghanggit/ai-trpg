@@ -46,11 +46,6 @@ export default function AnchorPanel({
               <strong>现状</strong>：<span>{anchor.situation}</span>
             </p>
           )}
-          {anchor.description === undefined ? null : (
-            <p className="prose">
-              <strong>描述</strong>：<span>{anchor.description}</span>
-            </p>
-          )}
           {anchor.passages.map((passage) => (
             <p
               key={passage.stageId}

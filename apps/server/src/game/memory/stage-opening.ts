@@ -32,7 +32,6 @@ export async function ensureStageOpeningSnapshot(
       key: string;
       name: string;
       look: string;
-      description?: string;
       situation?: string;
     }[];
   },

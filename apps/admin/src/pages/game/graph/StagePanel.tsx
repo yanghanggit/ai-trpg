@@ -184,9 +184,6 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
               {anchor.situation === undefined ? null : (
                 <div className="muted">现状：{anchor.situation}</div>
               )}
-              {anchor.description === undefined ? null : (
-                <div className="muted">描述：{anchor.description}</div>
-              )}
               {anchor.items.length === 0 ? null : (
                 <ul className="inspector__sublist">
                   {anchor.items.map((item) => (

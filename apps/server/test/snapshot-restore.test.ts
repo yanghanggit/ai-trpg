@@ -136,7 +136,6 @@ function project(state: GameState) {
         key: anchor.key,
         name: anchor.name,
         look: anchor.look,
-        description: anchor.description,
         situation: anchor.situation,
         items: anchor.items.map(itemView),
       })),
@@ -280,7 +279,6 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
           key: anchor.key,
           name: anchor.name,
           look: anchor.look,
-          ...(anchor.description === undefined ? {} : { description: anchor.description }),
           ...(index === 0 ? { situation: `${anchor.name}上落了一层新灰。` } : {}),
         })),
       );
@@ -418,6 +416,51 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
     expect(snapshot.snapshot.manifest.parts).toContain("action-orders.json");
     expect(snapshot.snapshot.manifest.parts).toContain("actor-controls.json");
+  });
+
+  it("旧快照里的锚点 description 恢复时被忽略", async () => {
+    const sourceSlug = await playedGame("灰烬旧锚点描述局");
+    const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
+    const world = snapshot.snapshot.world as unknown as {
+      world: {
+        stages: { anchors: (Record<string, unknown> & { key: string; situation?: string })[] }[];
+      };
+    };
+    const legacyWorld = {
+      ...(snapshot.snapshot.world as unknown as Record<string, unknown>),
+      world: {
+        ...world.world,
+        stages: world.world.stages.map((stage) => ({
+          ...stage,
+          anchors: stage.anchors.map((anchor) => ({
+            ...anchor,
+            description: "旧快照留下的锚点描述。",
+          })),
+        })),
+      },
+    } as unknown as typeof snapshot.snapshot.world;
+    const legacy = await saveSnapshot({
+      root: snapshotRoot,
+      user: DEVELOPER_USER.username,
+      game: sourceSlug,
+      snapshotId: "legacy-anchor-description",
+      world: legacyWorld,
+      session: snapshot.snapshot.session,
+      parts: snapshot.snapshot.parts,
+    });
+    const restored = await restoreSnapshotOp(
+      handle.db,
+      sourceSlug,
+      legacy.manifest.snapshotId,
+      {},
+      { root: snapshotRoot },
+    );
+    const state = await getGameState(handle.db, restored.game.slug);
+    const anchors = state.world.stages.flatMap((stage) => stage.anchors);
+    expect(anchors.length).toBeGreaterThan(0);
+    expect(anchors[0]?.look).toBeTruthy();
+    expect(anchors[0]?.situation).toBe("门闩上落了一层新灰。");
+    expect(anchors.every((anchor) => !("description" in anchor))).toBe(true);
   });
 
   it("旧快照没有顺位与绑定 parts 时仍按原口径绑回默认可控角色", async () => {

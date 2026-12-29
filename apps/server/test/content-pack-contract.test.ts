@@ -10,8 +10,8 @@ import { knowledgeFacts } from "../src/rag/facts";
 /**
  * 内容包契约：与具体剧本无关的结构约束，对仓库里每一个剧本都跑一遍。
  *
- * 新剧本只要在 `seeds/index.ts` 注册就会自动进入这份检查，不需要再补一份用例；
- * 剧本自己的叙事与数值断言放各自的 `<script>.test.ts`。
+ * 新剧本只要在 `seeds/index.ts` 注册就会自动进入这份检查，不需要再补一份用例。
+ * 剧本的剧情、数值与文风会随内容改动，不在测试里断言；验收按随附 md 人工推演。
  */
 const packs = Object.entries(CONTENT_PACKS);
 

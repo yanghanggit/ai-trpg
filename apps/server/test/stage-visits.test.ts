@@ -100,7 +100,6 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
               key: "crypt-door",
               name: "地窖门",
               look: "中殿地下的石室门。",
-              description: "门上没有把手。",
             },
           ],
         },

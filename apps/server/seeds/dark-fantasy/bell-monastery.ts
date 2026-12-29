@@ -13,7 +13,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
 
 /** 剧本「枯钟修道院」：黑暗奇幻战役下的第一个故事切片。 */
 export const BELL_MONASTERY: Script = {
-  contentVersion: "bell-monastery.v26",
+  contentVersion: "bell-monastery.v27",
   key: "bell-monastery",
   name: "枯钟修道院的故事",
   functionPrompts: renderFunctionPrompts({
@@ -25,7 +25,7 @@ export const BELL_MONASTERY: Script = {
     {
       key: "graveyard",
       name: "墓园",
-      profile: `修道院的中庭兼墓园。北面是封死的铁闸门，西侧石阶通向下沉的地窖，东边小屋后是焚尸房，南面斜坡通向乱葬坑。
+      profile: `修道院的中庭兼墓园。北面是封死的铁闸门，门上缠着三圈铁链，铁链拴在门内的门闩上，链头从门缝里穿出来；西侧石阶通向下沉的地窖，第九级底下是空的，踩上去会响；东边小屋后是焚尸房，南面斜坡通向乱葬坑。
 地面撒过石灰，墓碑之间插着几十块木牌，那是黑疖病最盛时留下的计数，字迹已被雨水泡烂。
 南坡的坑沿上搁着一口只压了薄土的棺材，没有人说得清是谁抬来的。`,
       actions: ["submit_environment", "add_anchor", "remove_anchor", "update_anchor"],
@@ -37,25 +37,21 @@ export const BELL_MONASTERY: Script = {
           name: "锁孔",
           look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
           situation: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
-          description: "铁链拴在门内的门闩上，链头从门缝里穿出来。",
         },
         {
           key: "cellar-stairs",
           name: "地窖石阶",
           look: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
-          description: "石阶的第九级底下是空的，踩上去会响。",
         },
         {
           key: "crematorium-door",
           name: "焚尸房的门",
           look: "东边小屋后一扇通焚尸房的木门，门板被烟熏黑，门缝里飘出焦糊味。",
-          description: "门板背面钉着一层薄铁皮。",
         },
         {
           key: "pit-edge",
           name: "坑沿",
           look: "南坡塌了半边的坡底，坑沿上搁着一口只压着薄土的棺材；坡能爬上来，却下不去。",
-          description: "坑沿边上的土被翻动过，底下埋着一截烂绳。",
         },
       ],
     },
@@ -73,8 +69,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "coffin-mouth",
           name: "棺盖",
-          look: "头顶没有被钉死的棺盖，只压着一层薄土；缝里漏下石灰和天光。",
-          description: "钉子还挂在棺盖边上，钉尖是弯的。",
+          look: "头顶没有被钉死的棺盖，只压着一层薄土，边上还挂着一根弯钉；缝里漏下石灰和天光。",
         },
       ],
     },
@@ -82,7 +77,7 @@ export const BELL_MONASTERY: Script = {
       key: "cellar",
       name: "地窖",
       profile: `**历史**: 修道院的酒窖与储粮间。黑疖病之后，这里成了鼠群的巢：酒桶被啃穿，粮袋被咬空，地上的骨渣与鼠毛一直堆到墙角。鼠王盘踞在最深处，它是这场瘟疫里活得最久、吃得最饱的东西。
-**陈设**: 后墙前立着一座矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽——那是锁孔；锁孔只认那截黄铜钟舌。
+**陈设**: 后墙前立着一座矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽——那是锁孔；凹槽底下刻着一圈细齿，方向与台面的钟形纹相反；锁孔只认那截黄铜钟舌。通回墓园的石阶最下面一级松了，底下塞着一块被鼠啃过的木楔。
 **职能**: 本舞台出现「钟舌对上祭坛」的见证即开锁，必须让石台后的墙裂开、打开通往钟窖的通道；这道凹槽只认那截钟舌，别的见证一概不算。`,
       actions: [
         "submit_environment",
@@ -99,13 +94,11 @@ export const BELL_MONASTERY: Script = {
           name: "祭坛",
           look: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽。",
           situation: "凹槽空着。",
-          description: "凹槽底下刻着一圈细齿，方向与台面的钟形纹相反。",
         },
         {
           key: "cellar-stairs",
           name: "石阶口",
           look: "地窖通回墓园的石阶口，石阶向上没入黑暗。",
-          description: "最下面一级台阶松了，底下塞着一块被鼠啃过的木楔。",
         },
       ],
     },
@@ -113,7 +106,7 @@ export const BELL_MONASTERY: Script = {
       key: "bell-crypt",
       name: "钟窖",
       profile: `**历史**: 地窖底下一个砖砌的圆洞。修道院最早那口铜钟被拆下来，倒扣在这里；黑疖病最盛时，院长带着还没病倒的修士在钟腹里记名，然后把洞封了。
-**陈设**: 钟腹内壁排满名字，其中一行的名字被磨平，只剩一圈钟形花纹；钟口下面压着黑疖病最早病死的人，那层干蜡与骨渣就是病的源头，鼠群从这里把病带了出去。这里没有别的出路：进出都要经过地窖那侧的石缝和石台。
+**陈设**: 钟顶挂钟舌的铜耳被锯断了，钟舌不在钟里；钟腹内壁排满名字，其中一行的名字被磨平，只剩一圈钟形花纹；钟口下面压着黑疖病最早病死的人，那层干蜡与骨渣就是病的源头，鼠群从这里把病带了出去。石缝边的湿泥是人手抹上去的，泥里混着碎砖。这里没有别的出路：进出都要经过地窖那侧的石缝和石台。
 **职能**: 本回合的舞台输入里有活物在场，即洞已打开、源头见光；仅当此时，必须向世界报告这条事实，由世界裁决后续后果。`,
       actions: [
         "submit_environment",
@@ -129,7 +122,6 @@ export const BELL_MONASTERY: Script = {
           key: "bell",
           name: "铜钟",
           look: "倒扣在洞底的铜钟，钟腹里塞着干蜡、骨渣和沉在底下的暗色尸骸；内壁刻满名字，其中一行被磨得发亮，只剩一圈钟形花纹。",
-          description: "钟顶挂钟舌的铜耳被锯断了，钟舌不在钟里。",
           items: [
             {
               key: "ground-name-plate",
@@ -145,7 +137,6 @@ export const BELL_MONASTERY: Script = {
           key: "crypt-gap",
           name: "石缝",
           look: "洞壁另一头湿泥滑落的石缝，缝外透回一点地窖的气味。",
-          description: "石缝边的湿泥是人手抹上去的，泥里混着碎砖。",
         },
       ],
     },
@@ -153,6 +144,7 @@ export const BELL_MONASTERY: Script = {
       key: "crematorium",
       name: "焚尸房",
       profile: `修道院小屋后的焚尸房。黑疖病最盛时，这里日夜不停地烧；炉膛冷下来之后，墙上还留着人形的油印。
+通回墓园的木门门板背面钉着一层薄铁皮，门内侧的闩槽里塞着烧硬的布条，门闩合不上；炉门旁墙角的地砖烧裂了两块，底下垫着铁板。
 屋角靠着一支浸透松脂的火把——对毛皮厚实的活物来说，那是少数能顺着毛根烧进去的东西。`,
       actions: ["submit_environment", "add_anchor", "remove_anchor", "update_anchor"],
       environment:
@@ -162,13 +154,11 @@ export const BELL_MONASTERY: Script = {
           key: "crematorium-door",
           name: "焚尸房的门",
           look: "焚尸房通回墓园的木门，门板被烟熏成黑色。",
-          description: "门内侧的闩槽里塞着烧硬的布条，门闩合不上。",
         },
         {
           key: "fire-corner",
           name: "墙角",
           look: "炉门旁堆着冷灰的墙角。",
-          description: "墙角的地砖烧裂了两块，底下垫着铁板。",
           items: [
             {
               key: "crematorium-torch",
@@ -207,7 +197,7 @@ export const BELL_MONASTERY: Script = {
       key: "gate",
       name: "铁闸门",
       profile: `**历史**: 修道院北侧的铁闸门。黑疖病流行时，院长下令把它封死，带着还能走的修士从别的路离开；门后是一条沿山壁凿出的窄道，通往修道院之外。
-**陈设**: 门板刻着修道院的钟形纹，铁链缠了三圈，锁孔塞着干蜡；锁孔与奥德里克随身带着的钥匙吻合。
+**陈设**: 门板刻着修道院的钟形纹，铁链缠了三圈，锁孔塞着干蜡；干蜡是后来塞的，蜡里留着钥匙尖的印子，锁孔与奥德里克随身带着的钥匙吻合。
 **职能**: 本舞台出现「钥匙对上锁孔」的见证即开锁，必须打开通往山道的通道；锁孔只认那把钥匙，别的见证一概不算。`,
       actions: [
         "submit_environment",
@@ -224,7 +214,6 @@ export const BELL_MONASTERY: Script = {
           name: "锁孔",
           look: "铁闸门上的锁孔。",
           situation: "孔里塞着干蜡，铁链在门上缠了三圈。",
-          description: "锁孔里的干蜡是后来塞的，蜡里留着钥匙尖的印子。",
         },
       ],
     },
@@ -248,8 +237,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "gate-back",
           name: "铁门背面",
-          look: "铁门背面，门板同样刻着钟形纹。",
-          description: "门背面那道钟形纹被刀刮过，划痕从正中劈下去。",
+          look: "铁门背面，门板同样刻着钟形纹，花纹被刀刮过，划痕从正中劈下去。",
         },
       ],
     },

@@ -40,7 +40,6 @@ const TWO_ANCHOR_WORLD = {
               key: "latch",
               name: "门闩",
               look: "门板上被灰烬塞住的门闩。",
-              description: "门闩后的木楔早就朽了。",
               items: [torch("torch-latch", "门闩火把")],
             },
             {

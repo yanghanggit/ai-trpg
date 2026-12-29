@@ -526,7 +526,6 @@ const SEALED_WORLD: World = {
           key: "keyhole",
           name: "锁孔",
           look: "门板中央的铜锁孔。",
-          description: "锁孔里还留着半截断掉的钥匙。",
         },
       ],
     },

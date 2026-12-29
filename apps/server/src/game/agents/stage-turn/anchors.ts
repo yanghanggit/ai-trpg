@@ -13,7 +13,6 @@ export type StoredAnchor = {
   key: string;
   name: string;
   look: string;
-  description?: string;
   situation?: string;
 };
 export type AnchorWrite = Extract<
@@ -67,9 +66,6 @@ export function describeStoredAnchors(
       if (anchor.situation !== undefined) {
         lines.push(`  现状：${anchor.situation}`);
       }
-      if (anchor.description !== undefined) {
-        lines.push(`  描述：${anchor.description}`);
-      }
       const items = itemsByAnchor?.get(anchor.key) ?? [];
       if (items.length > 0) {
         lines.push(`  道具：${items.join("、")}`);
@@ -109,10 +105,6 @@ export function computeAnchorChange(
       throw new GameError("invalid_action", `锚点 name 重复：${name}。`);
     }
     const look = anchorText(action.look, guard, "锚点 look");
-    const description =
-      action.description === undefined
-        ? undefined
-        : anchorText(action.description, guard, "锚点 description");
     const situation =
       action.situation === undefined
         ? undefined
@@ -122,7 +114,6 @@ export function computeAnchorChange(
       key,
       name,
       look,
-      ...(description === undefined ? {} : { description }),
       ...(situation === undefined ? {} : { situation }),
     });
     return { anchors, summary: `新增：${name}` };
@@ -156,10 +147,6 @@ export function computeAnchorChange(
   ) {
     throw new GameError("invalid_action", `锚点 name 重复：${name}。`);
   }
-  const description =
-    action.description === undefined
-      ? undefined
-      : anchorText(action.description, guard, "锚点 description");
   const situation =
     action.situation === undefined
       ? undefined
@@ -170,7 +157,6 @@ export function computeAnchorChange(
     key: target.key,
     name,
     look: target.look,
-    ...(description === undefined ? {} : { description }),
     ...(situation === undefined ? {} : { situation }),
   };
   return {

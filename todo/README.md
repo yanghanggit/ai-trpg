@@ -6,4 +6,3 @@
 | ----------------------------------------------- | --------------- |
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
-| [删除锚点 description](anchor-drop-description.md) | 逐条迁出种子线索、删字段与接口 |

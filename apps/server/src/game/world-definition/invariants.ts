@@ -134,12 +134,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         });
       }
       anchorNames.add(anchorName);
-      const anchorText = [
-        anchor.name,
-        anchor.look,
-        anchor.description ?? "",
-        anchor.situation ?? "",
-      ].join("\n");
+      const anchorText = [anchor.name, anchor.look, anchor.situation ?? ""].join("\n");
       const anchorLeaks = [
         ...findTextLeaks(anchorText, actorNames),
         ...findStageNameLeaks(anchorText, stageNames, visibleStageNames(stage.key)),

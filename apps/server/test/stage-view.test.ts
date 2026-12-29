@@ -100,7 +100,6 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
         name: "锁孔",
         look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
         situation: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
-        description: "铁链拴在门内的门闩上，链头从门缝里穿出来。",
         items: [],
         passages: [expect.objectContaining({ name: "铁闸门", passage: "open" })],
       },

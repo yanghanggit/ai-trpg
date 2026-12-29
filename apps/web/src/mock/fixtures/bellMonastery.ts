@@ -16,7 +16,7 @@ const game = {
   slug: "mock-bell-monastery",
   status: "active" as const,
   version: 2,
-  contentVersion: "bell-monastery.v20",
+  contentVersion: "bell-monastery.v27",
 };
 
 const viewer = {
@@ -114,8 +114,7 @@ export const bellMonasteryFixtures = {
         {
           key: "coffin-mouth",
           name: "棺盖",
-          look: "头顶没有被钉死的棺盖，只压着一层薄土；缝里漏下石灰和天光。",
-          description: "钉子还挂在棺盖边上，钉尖是弯的。",
+          look: "头顶没有被钉死的棺盖，只压着一层薄土，边上还挂着一根弯钉；缝里漏下石灰和天光。",
           items: [],
           // 墓园还没去过：门上只有展示占位，名字要等爬上去才有。
           passages: [
@@ -175,8 +174,8 @@ export const bellMonasteryFixtures = {
         {
           key: "lock",
           name: "锁孔",
-          look: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
-          description: "铁链拴在门内的门闩上，链头从门缝里穿出来。",
+          look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
+          situation: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
           items: [],
           passages: [
             {
@@ -192,7 +191,6 @@ export const bellMonasteryFixtures = {
           key: "cellar-stairs",
           name: "地窖石阶",
           look: "墓园西侧向下的石阶，阶面结着湿泥，尽头没入黑暗。",
-          description: "石阶的第九级底下是空的，踩上去会响。",
           items: [],
           passages: [
             {
@@ -208,7 +206,6 @@ export const bellMonasteryFixtures = {
           key: "crematorium-door",
           name: "焚尸房的门",
           look: "东边小屋后一扇通焚尸房的木门，门板被烟熏黑，门缝里飘出焦糊味。",
-          description: "门板背面钉着一层薄铁皮。",
           items: [],
           passages: [
             {
@@ -224,7 +221,6 @@ export const bellMonasteryFixtures = {
           key: "pit-edge",
           name: "坑沿",
           look: "南坡塌了半边的坡底，坑沿上搁着一口只压着薄土的棺材；坡能爬上来，却下不去。",
-          description: "坑沿边上的土被翻动过，底下埋着一截烂绳。",
           items: [],
           passages: [],
         },

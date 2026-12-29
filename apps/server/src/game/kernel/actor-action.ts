@@ -251,7 +251,6 @@ export type StageAction =
       key: string;
       name: string;
       look: string;
-      description?: string;
       situation?: string;
     }
   | { kind: "remove_anchor"; targetAnchorKey: string }
@@ -259,7 +258,6 @@ export type StageAction =
       kind: "update_anchor";
       targetAnchorKey: string;
       name: string;
-      description?: string;
       situation?: string;
     };
 

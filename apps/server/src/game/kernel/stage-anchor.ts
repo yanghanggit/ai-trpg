@@ -16,12 +16,10 @@ export type StageAnchorFrozenFields = Readonly<{
   look: string;
 }>;
 
-/** 运行时状态；展示名、描述与现状可被舞台改写，items 从侧表装配。 */
+/** 运行时状态；展示名与现状可被舞台改写，items 从侧表装配。 */
 export type StageAnchorRuntimeFields = {
   /** 世界面展示名，舞台内唯一。 */
   name: string;
-  /** 可选的表面之外特殊信息；长期成立的稳定事实，不复述 look。 */
-  description?: string;
   /** 可选的锚点现状：此刻的状态与变化，不复述 look。 */
   situation?: string;
   /** 挂在这个锚点上的舞台道具，按实体序号排序。 */

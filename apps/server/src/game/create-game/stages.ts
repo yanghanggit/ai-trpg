@@ -38,7 +38,6 @@ export async function createStages(
         key: anchor.key,
         name: anchor.name,
         look: anchor.look,
-        ...(anchor.description === undefined ? {} : { description: anchor.description }),
         ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
       });
     }
@@ -83,7 +82,6 @@ async function insertStage(
     key: string;
     name: string;
     look: string;
-    description?: string;
     situation?: string;
   }[],
   ordinal: number,
@@ -103,7 +101,6 @@ async function insertStage(
       key: anchor.key,
       name: anchor.name,
       look: anchor.look,
-      ...(anchor.description === undefined ? {} : { description: anchor.description }),
       ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
     })),
     actions: [...stage.actions],

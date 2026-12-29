@@ -641,7 +641,6 @@ describe("stage anchors", () => {
         name: "墙角",
         look: "炉门旁的墙角。",
         situation: "墙角落着一层新灰。",
-        description: "墙角的地砖烧裂了两块。",
         items: [torch],
       },
       { id: "anchor-2", seq: 2, key: "lock", name: "锁孔", look: "门板中央的铜锁孔。", items: [] },
@@ -649,7 +648,7 @@ describe("stage anchors", () => {
 
     const text = describeStageAnchors(anchors);
     expect(text).toContain(
-      "- 墙角（key：corner）\n  外观：炉门旁的墙角。\n  现状：墙角落着一层新灰。\n  描述：墙角的地砖烧裂了两块。",
+      "- 墙角（key：corner）\n  外观：炉门旁的墙角。\n  现状：墙角落着一层新灰。",
     );
     expect(text).toContain(
       "  - 松脂火把（道具序号 7，武器）：外观：一支浸透松脂的火把，火头缠着干毛。｜描述：点燃后火焰会顺着松脂爬满木柄。",
