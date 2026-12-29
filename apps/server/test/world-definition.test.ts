@@ -1079,7 +1079,7 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).not.toThrow();
   });
 
-  it("accepts stage anchors and trims their names and looks", () => {
+  it("accepts stage anchors and trims their names, looks and situations", () => {
     const world = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
@@ -1092,6 +1092,7 @@ describe("world content validation", () => {
                   name: "  锁舌  ",
                   look: "  门板内侧的铜锁舌。  ",
                   description: "  锁舌后面塞着灰。  ",
+                  situation: "  锁舌上缠着一截断绳。  ",
                 },
               ],
             }
@@ -1105,6 +1106,7 @@ describe("world content validation", () => {
         name: "锁舌",
         look: "门板内侧的铜锁舌。",
         description: "锁舌后面塞着灰。",
+        situation: "锁舌上缠着一截断绳。",
       },
     ]);
   });

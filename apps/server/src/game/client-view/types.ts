@@ -134,6 +134,8 @@ export type ViewerAnchor = {
   name: string;
   look: string;
   description?: string;
+  /** 锚点此刻的状态与变化；不复述 look。 */
+  situation?: string;
   items: ViewerItem[];
   /** 与其他舞台的联通点；空数组就是普通锚点，看得见但走不到别处去。 */
   passages: ViewerAnchorPassage[];

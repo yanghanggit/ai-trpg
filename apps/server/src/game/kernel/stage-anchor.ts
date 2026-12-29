@@ -10,20 +10,28 @@ export type StageAnchorIdentity = {
   key: string;
 };
 
-/** 运行时状态；展示名、外观与描述可被舞台改写，items 从侧表装配。 */
+/** 创建后冻结的外观，用作立绘源。 */
+export type StageAnchorFrozenFields = Readonly<{
+  /** 整段文本；创建后不再改写。 */
+  look: string;
+}>;
+
+/** 运行时状态；展示名、描述与现状可被舞台改写，items 从侧表装配。 */
 export type StageAnchorRuntimeFields = {
   /** 世界面展示名，舞台内唯一。 */
   name: string;
-  /** 锚点此刻看起来的样子；整段覆盖，必填。 */
-  look: string;
-  /** 可选的表面之外特殊信息；不复述 look。 */
+  /** 可选的表面之外特殊信息；长期成立的稳定事实，不复述 look。 */
   description?: string;
+  /** 可选的锚点现状：此刻的状态与变化，不复述 look。 */
+  situation?: string;
   /** 挂在这个锚点上的舞台道具，按实体序号排序。 */
   items: ItemState[];
 };
 
 /** 舞台内的可交互锚点：只是可供性索引，不承载效果；`use` 只从当前舞台的锚点里选。 */
-export type StageAnchorState = StageAnchorIdentity & StageAnchorRuntimeFields;
+export type StageAnchorState = StageAnchorIdentity &
+  StageAnchorFrozenFields &
+  StageAnchorRuntimeFields;
 
 /** 舞台边的通行状态；sealed 表示两侧在剧情上相连，但当前不能通过。 */
 export type PassageState = "open" | "sealed";

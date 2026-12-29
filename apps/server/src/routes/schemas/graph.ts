@@ -52,6 +52,7 @@ const gameGraphAnchorSchema = z
     name: z.string(),
     look: z.string(),
     description: z.string().optional(),
+    situation: z.string().optional(),
     items: z.array(entitySchema),
   })
   .meta({ id: "GameGraphAnchor" }) satisfies z.ZodType<GameGraphAnchor>;

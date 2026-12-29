@@ -36,6 +36,9 @@ export function describeStageAnchors(
               )
               .join("；")}）`;
       const lines = [`- ${anchor.name}（key：${anchor.key}）${note}`, `  外观：${anchor.look}`];
+      if (anchor.situation !== undefined) {
+        lines.push(`  现状：${anchor.situation}`);
+      }
       if (anchor.description !== undefined) {
         lines.push(`  描述：${anchor.description}`);
       }

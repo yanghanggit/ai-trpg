@@ -246,14 +246,21 @@ export type StageAction =
   | { kind: "apply_status_effect"; targetActorKey: string; effect: GrantedStatusEffect }
   | { kind: "notify_world"; notification: string }
   | { kind: "open_passage"; targetStageSeq: StageSeq }
-  | { kind: "add_anchor"; key: string; name: string; look: string; description?: string }
+  | {
+      kind: "add_anchor";
+      key: string;
+      name: string;
+      look: string;
+      description?: string;
+      situation?: string;
+    }
   | { kind: "remove_anchor"; targetAnchorKey: string }
   | {
       kind: "update_anchor";
       targetAnchorKey: string;
       name: string;
-      look: string;
       description?: string;
+      situation?: string;
     };
 
 /** 舞台能执行的动作；能力清单成员，由 `StageAction` 派生。 */

@@ -20,7 +20,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 本世界；黑疖病是战役层共享的瘟疫，不随剧本改变。
  */
 export const CROW_GRAVE: Script = {
-  contentVersion: "crow-grave.v12",
+  contentVersion: "crow-grave.v13",
   key: "crow-grave",
   name: "鸦葬岗的故事",
   functionPrompts: renderFunctionPrompts({
@@ -41,19 +41,21 @@ export const CROW_GRAVE: Script = {
         {
           key: "tower-door",
           name: "塔门",
-          look: "鸦葬岗北侧一扇锁着的木门，门板上钉着鸦形铁片，锁孔里塞着黑蜡。",
+          look: "鸦葬岗北侧的一扇木门，门板上钉着鸦形铁片。",
+          situation: "门锁着，锁孔里塞着黑蜡。",
           description: "锁孔周围的木头比门板新，原来的锁被起下来换过一次。",
         },
         {
           key: "lock-stone",
           name: "锁石",
-          look: "西侧石壁前一块半人高的锁石，石面凿着一道凹槽；石后的墙面被灰泥抹过，缝里渗出湿气。",
+          look: "西侧石壁前一块半人高的锁石，石面凿着一道凹槽。",
+          situation: "石后的墙面被灰泥抹过，缝里渗出湿气。",
           description: "锁石是整块青石运来的，底下没有砌基座。",
         },
         {
           key: "corpse-cart",
           name: "尸车",
-          look: "中庭土里陷着一辆塌了轮子的尸车，车斗里卡着一根铁钉。",
+          look: "中庭土里陷着一辆塌了轮子的尸车。",
           description: "车辕是被人锯断的，断口埋在土里。",
           items: [
             {
@@ -114,13 +116,15 @@ export const CROW_GRAVE: Script = {
         {
           key: "fire-basin",
           name: "火盆",
-          look: "塔顶的铁火盆，盆底积着冷灰，旁边堆着几束干芦苇。",
+          look: "塔顶的铁火盆，旁边堆着几束干芦苇。",
+          situation: "盆底积着冷灰。",
           description: "火盆底下的楼板砌着一层防火的石板。",
         },
         {
           key: "fire-rope",
           name: "火绳",
-          look: "梁下垂下来的一根粗绳，绳头结着黑蜡。",
+          look: "梁下垂下来的一根粗绳。",
+          situation: "绳头结着黑蜡。",
         },
         {
           key: "tower-door-inside",
@@ -149,7 +153,7 @@ export const CROW_GRAVE: Script = {
         {
           key: "small-coffin",
           name: "小棺",
-          look: "窖底最上面的一口小棺，没有钉死；棺盖上放着一只被蜡封住哨口的木哨。",
+          look: "窖底最上面的一口小棺，没有钉死。",
           description: "棺盖上的钉子是弯的，钉尖没进木头。",
           items: [
             {

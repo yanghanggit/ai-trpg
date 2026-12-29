@@ -67,7 +67,7 @@ export function buildAddAnchorTool(): ToolDefinition {
     function: {
       name: STAGE_TOOL_NAMES.addAnchor,
       description:
-        "新增一个可交互锚点；key 创建后不变，名字与外观 look 必填，描述可选。锚点只是可供性，不承载效果与后果。",
+        "新增一个可交互锚点；key 创建后不变，名字与外观 look 必填，描述与现状可选。look 创建后冻结不可改；锚点只是可供性，不承载效果与后果。",
       parameters: {
         type: "object",
         properties: {
@@ -77,10 +77,14 @@ export function buildAddAnchorTool(): ToolDefinition {
               "锚点 key：创建后不变的语义 slug（小写字母、数字与连字符），例如 wall-niche；舞台内唯一，改名不改 key",
           },
           name: { type: "string", description: "锚点短名字" },
-          look: { type: "string", description: "锚点此刻看起来的样子；一句完整外观" },
+          look: { type: "string", description: "锚点外观；创建后冻结不可改，写恒定可见的样子" },
           description: {
             type: "string",
-            description: "可选的特殊信息；不复述外观，不需要就省略",
+            description: "可选的稳定事实；不复述外观，不需要就省略",
+          },
+          situation: {
+            type: "string",
+            description: "可选的锚点现状；此刻的状态与变化，不复述外观，没有就省略",
           },
         },
         required: ["key", "name", "look"],
@@ -116,7 +120,7 @@ export function buildUpdateAnchorTool(availableAnchorKeys: readonly string[]): T
     function: {
       name: STAGE_TOOL_NAMES.updateAnchor,
       description:
-        "改写一个可交互锚点：提交它的完整文本（名字、当前外观 look），省略 description 表示没有描述；改名与改外观不改 key，也不影响挂在上面的道具。",
+        "改写一个可交互锚点：提交它的完整文本（名字、描述、现状），description 与 situation 省略或空串表示没有该文本；外观 look 创建后冻结，不可改写。改名、改描述或改现状不改 key，也不影响挂在上面的道具。",
       parameters: {
         type: "object",
         properties: {
@@ -126,16 +130,17 @@ export function buildUpdateAnchorTool(availableAnchorKeys: readonly string[]): T
             ...(availableAnchorKeys.length > 0 ? { enum: [...availableAnchorKeys] } : {}),
           },
           name: { type: "string", description: "改写后的名字" },
-          look: {
-            type: "string",
-            description: "改写后的当前外观；把旧外观与本轮变化整合成一句完整快照",
-          },
           description: {
             type: "string",
-            description: "改写后的特殊信息；省略表示没有描述",
+            description: "改写后的稳定事实；不复述外观，省略或空串表示没有描述",
+          },
+          situation: {
+            type: "string",
+            description:
+              "改写后的锚点现状；把当前状态与本轮变化合成一句完整快照，省略或空串表示没有现状",
           },
         },
-        required: ["targetAnchorKey", "name", "look"],
+        required: ["targetAnchorKey", "name"],
       },
     },
   };
@@ -157,12 +162,14 @@ export function parseAddAnchor(args: Record<string, unknown>): StageAction {
     throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.addAnchor} 需要非空 look`);
   }
   const description = typeof args.description === "string" ? args.description.trim() : "";
+  const situation = typeof args.situation === "string" ? args.situation.trim() : "";
   return {
     kind: "add_anchor",
     key,
     name,
     look,
     ...(description.length > 0 ? { description } : {}),
+    ...(situation.length > 0 ? { situation } : {}),
   };
 }
 
@@ -191,17 +198,14 @@ export function parseUpdateAnchor(args: Record<string, unknown>): StageAction {
   if (name.length === 0) {
     throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 name`);
   }
-  const look = typeof args.look === "string" ? args.look.trim() : "";
-  if (look.length === 0) {
-    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 look`);
-  }
   const description = typeof args.description === "string" ? args.description.trim() : "";
+  const situation = typeof args.situation === "string" ? args.situation.trim() : "";
   return {
     kind: "update_anchor",
     targetAnchorKey,
     name,
-    look,
     ...(description.length > 0 ? { description } : {}),
+    ...(situation.length > 0 ? { situation } : {}),
   };
 }
 

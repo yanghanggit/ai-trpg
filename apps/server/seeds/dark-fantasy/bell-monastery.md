@@ -2,7 +2,7 @@
 
 > 临时内容，只验证行动、记忆、道具与通关链路；正式内容接入或 seed 被替换时，随 `bell-monastery.ts` 一起删除。舞台图、数值与能力声明以 `bell-monastery.ts` 为准；本文只写剧情意图与验收口径。框架规则与数据模型以 `docs/` 与代码为准。
 
-内容版本 `bell-monastery.v25`，`key` 为 `bell-monastery`；测试世界用独立的小型 `TEST_WORLD`。
+内容版本 `bell-monastery.v26`，`key` 为 `bell-monastery`；测试世界用独立的小型 `TEST_WORLD`。
 
 ## 背景
 

@@ -39,6 +39,7 @@ export async function createStages(
         name: anchor.name,
         look: anchor.look,
         ...(anchor.description === undefined ? {} : { description: anchor.description }),
+        ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
       });
     }
     await insertStage(tx, worldId, stage, stageId, stageSeq, anchors, ordinal);
@@ -83,6 +84,7 @@ async function insertStage(
     name: string;
     look: string;
     description?: string;
+    situation?: string;
   }[],
   ordinal: number,
 ): Promise<void> {
@@ -102,6 +104,7 @@ async function insertStage(
       name: anchor.name,
       look: anchor.look,
       ...(anchor.description === undefined ? {} : { description: anchor.description }),
+      ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
     })),
     actions: [...stage.actions],
     // 开场简报与锚点初值同一条口径：建局时拷进行，运行时不再回查内容包。

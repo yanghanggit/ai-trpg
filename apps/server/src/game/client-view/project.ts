@@ -46,6 +46,7 @@ export function viewerAnchors(
     name: anchor.name,
     look: anchor.look,
     ...(anchor.description === undefined ? {} : { description: anchor.description }),
+    ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
     items: anchor.items.map(viewerItemOf),
     passages: passagesOf(anchor.key),
   }));

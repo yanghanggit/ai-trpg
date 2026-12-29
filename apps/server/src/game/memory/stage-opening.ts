@@ -28,7 +28,13 @@ export async function ensureStageOpeningSnapshot(
     id: string;
     name: string;
     environment: string;
-    anchors: readonly { key: string; name: string; look: string; description?: string }[];
+    anchors: readonly {
+      key: string;
+      name: string;
+      look: string;
+      description?: string;
+      situation?: string;
+    }[];
   },
 ): Promise<boolean> {
   if (!(await claimOpeningKind(executor, memory, MEMORY_KINDS.stageOpeningSnapshot))) {

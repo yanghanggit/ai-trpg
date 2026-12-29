@@ -41,6 +41,11 @@ export default function AnchorPanel({
           <p className="prose">
             <strong>外观</strong>：<span>{anchor.look}</span>
           </p>
+          {anchor.situation === undefined ? null : (
+            <p className="prose">
+              <strong>现状</strong>：<span>{anchor.situation}</span>
+            </p>
+          )}
           {anchor.description === undefined ? null : (
             <p className="prose">
               <strong>描述</strong>：<span>{anchor.description}</span>

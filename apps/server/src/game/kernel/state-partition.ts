@@ -16,6 +16,7 @@ import type {
   ItemState,
 } from "./item-state";
 import type {
+  StageAnchorFrozenFields,
   StageAnchorIdentity,
   StageAnchorRuntimeFields,
   StageAnchorState,
@@ -65,8 +66,15 @@ export type StatePartitionChecks = [
   AssertTrue<GroupOverlap<StageIdentity, StageFrozenFields>>,
   AssertTrue<GroupOverlap<StageIdentity, StageRuntimeFields>>,
   AssertTrue<GroupOverlap<StageFrozenFields, StageRuntimeFields>>,
-  AssertTrue<PartitionCoverage<StageAnchorState, [StageAnchorIdentity, StageAnchorRuntimeFields]>>,
+  AssertTrue<
+    PartitionCoverage<
+      StageAnchorState,
+      [StageAnchorIdentity, StageAnchorFrozenFields, StageAnchorRuntimeFields]
+    >
+  >,
+  AssertTrue<GroupOverlap<StageAnchorIdentity, StageAnchorFrozenFields>>,
   AssertTrue<GroupOverlap<StageAnchorIdentity, StageAnchorRuntimeFields>>,
+  AssertTrue<GroupOverlap<StageAnchorFrozenFields, StageAnchorRuntimeFields>>,
   AssertTrue<
     PartitionCoverage<
       StagePassageState,

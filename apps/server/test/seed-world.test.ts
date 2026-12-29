@@ -282,7 +282,8 @@ describe("dark fantasy seed world", () => {
       {
         key: "lock",
         name: "锁孔",
-        look: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
+        look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
+        situation: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
         description: "铁链拴在门内的门闩上，链头从门缝里穿出来。",
       },
       {
@@ -308,7 +309,8 @@ describe("dark fantasy seed world", () => {
       {
         key: "lock",
         name: "锁孔",
-        look: "铁闸门上的锁孔，孔里塞着干蜡，铁链在门上缠了三圈。",
+        look: "铁闸门上的锁孔。",
+        situation: "孔里塞着干蜡，铁链在门上缠了三圈。",
         description: "锁孔里的干蜡是后来塞的，蜡里留着钥匙尖的印子。",
       },
     ]);
@@ -323,7 +325,8 @@ describe("dark fantasy seed world", () => {
       {
         key: "altar",
         name: "祭坛",
-        look: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽，凹槽空着。",
+        look: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽。",
+        situation: "凹槽空着。",
         description: "凹槽底下刻着一圈细齿，方向与台面的钟形纹相反。",
       },
       {
@@ -473,7 +476,7 @@ describe("dark fantasy seed world", () => {
     expect(stage("cellar").environment).not.toContain("钟窖");
     // 密室的存在不靠环境文本铺垫：地窖只看得见一座空着凹槽的祭坛。
     const altar = stage("cellar").anchors?.find((anchor) => anchor.key === "altar");
-    expect(altar?.look).toContain("凹槽空着");
+    expect(altar?.situation).toContain("凹槽空着");
     const bell = stage("bell-crypt").anchors?.find((anchor) => anchor.key === "bell");
     expect(bell?.look).toContain("钟形花纹");
     expect(bell?.look).toContain("尸骸");

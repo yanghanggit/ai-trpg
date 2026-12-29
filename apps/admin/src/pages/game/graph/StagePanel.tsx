@@ -181,6 +181,9 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
             <li key={anchor.key}>
               <strong>{anchor.name}</strong>
               <div className="muted">外观：{anchor.look}</div>
+              {anchor.situation === undefined ? null : (
+                <div className="muted">现状：{anchor.situation}</div>
+              )}
               {anchor.description === undefined ? null : (
                 <div className="muted">描述：{anchor.description}</div>
               )}

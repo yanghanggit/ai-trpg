@@ -296,6 +296,7 @@ function assembleState(rows: StateRows): GameStateSlice {
       name: anchor.name,
       look: anchor.look,
       ...(anchor.description === undefined ? {} : { description: anchor.description }),
+      ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
       items: itemsByAnchor.get(`${stage.id}:${anchor.key}`) ?? [],
     })),
     openingBriefing: stage.openingBriefing,

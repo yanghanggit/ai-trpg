@@ -76,6 +76,7 @@ export async function setStageAnchors(
     name: string;
     look: string;
     description?: string;
+    situation?: string;
   }[],
 ): Promise<void> {
   await executor
@@ -88,6 +89,7 @@ export async function setStageAnchors(
         name: anchor.name,
         look: anchor.look,
         ...(anchor.description === undefined ? {} : { description: anchor.description }),
+        ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
       })),
     })
     .where(eq(stages.id, stageId));

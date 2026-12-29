@@ -88,6 +88,7 @@ const viewerAnchorSchema = z.object({
   name: z.string(),
   look: z.string(),
   description: z.string().optional(),
+  situation: z.string().optional(),
   items: z.array(viewerItemSchema),
   passages: z.array(viewerAnchorPassageSchema),
 }) satisfies z.ZodType<ViewerAnchor>;

@@ -14,6 +14,7 @@ export type StoredAnchor = {
   name: string;
   look: string;
   description?: string;
+  situation?: string;
 };
 export type AnchorWrite = Extract<
   StageAction,
@@ -63,6 +64,9 @@ export function describeStoredAnchors(
   return anchors
     .flatMap((anchor) => {
       const lines = [`- ${anchor.name}`, `  外观：${anchor.look}`];
+      if (anchor.situation !== undefined) {
+        lines.push(`  现状：${anchor.situation}`);
+      }
       if (anchor.description !== undefined) {
         lines.push(`  描述：${anchor.description}`);
       }
@@ -109,12 +113,17 @@ export function computeAnchorChange(
       action.description === undefined
         ? undefined
         : anchorText(action.description, guard, "锚点 description");
+    const situation =
+      action.situation === undefined
+        ? undefined
+        : anchorText(action.situation, guard, "锚点 situation");
     anchors.push({
       ...newAnchor,
       key,
       name,
       look,
       ...(description === undefined ? {} : { description }),
+      ...(situation === undefined ? {} : { situation }),
     });
     return { anchors, summary: `新增：${name}` };
   }
@@ -147,18 +156,22 @@ export function computeAnchorChange(
   ) {
     throw new GameError("invalid_action", `锚点 name 重复：${name}。`);
   }
-  const look = anchorText(action.look, guard, "锚点 look");
   const description =
     action.description === undefined
       ? undefined
       : anchorText(action.description, guard, "锚点 description");
+  const situation =
+    action.situation === undefined
+      ? undefined
+      : anchorText(action.situation, guard, "锚点 situation");
   anchors[index] = {
     id: target.id,
     seq: target.seq,
     key: target.key,
     name,
-    look,
+    look: target.look,
     ...(description === undefined ? {} : { description }),
+    ...(situation === undefined ? {} : { situation }),
   };
   return {
     anchors,

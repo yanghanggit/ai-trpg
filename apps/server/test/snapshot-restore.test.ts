@@ -19,6 +19,7 @@ import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { claimOpeningKind, getGameMemories, loadAgentMemory } from "../src/game/memory/store";
 import { recordConditions } from "../src/game/persistence/conditions";
 import { ensureCorpseTask, markCorpseTaskFinished } from "../src/game/persistence/corpse-tasks";
+import { setStageAnchors } from "../src/game/persistence/stages";
 import { createActionOrderOp, readActionOrderOp } from "../src/game-ops/action-order";
 import { abandonGameOp, closeGameOp, createGameOp, takeControlOp } from "../src/game-ops/play";
 import { restoreSnapshotOp } from "../src/game-ops/restore";
@@ -136,6 +137,7 @@ function project(state: GameState) {
         name: anchor.name,
         look: anchor.look,
         description: anchor.description,
+        situation: anchor.situation,
         items: anchor.items.map(itemView),
       })),
       actors: stage.actors.map((actor) => ({
@@ -264,6 +266,25 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       name,
       world: TEST_WORLD,
     });
+    const initial = await getGameState(handle.db, created.state.game.slug);
+    for (const stage of initial.world.stages) {
+      if (stage.anchors.length === 0) {
+        continue;
+      }
+      await setStageAnchors(
+        handle.db,
+        stage.id,
+        stage.anchors.map((anchor, index) => ({
+          id: anchor.id,
+          seq: anchor.seq,
+          key: anchor.key,
+          name: anchor.name,
+          look: anchor.look,
+          ...(anchor.description === undefined ? {} : { description: anchor.description }),
+          ...(index === 0 ? { situation: `${anchor.name}上落了一层新灰。` } : {}),
+        })),
+      );
+    }
     // 走一步，留一条带舞台 id 的公共事件。
     await playerTurn(handle.db, created.state.game.slug, PROTAGONIST, { kind: "move", to: NAVE });
     return created.state.game.slug;

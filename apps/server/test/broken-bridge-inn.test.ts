@@ -29,7 +29,7 @@ function briefingEntry(key: string) {
 describe("broken-bridge-inn seed world", () => {
   it("keeps three stages wired into a ring and three talking actors in the hearth room", () => {
     expect(world.name).toBe("断桥客栈的故事");
-    expect(world.contentVersion).toBe("broken-bridge-inn.v15");
+    expect(world.contentVersion).toBe("broken-bridge-inn.v16");
     expect(world.stages.map((entry) => entry.name)).toEqual(["炉厅", "灶房", "后院"]);
     expect(world.actors.map((entry) => entry.name)).toEqual(["温娜", "戈特", "无名旅人"]);
     expect(world.actors.every((entry) => entry.stageKey === "hearth-room")).toBe(true);
@@ -140,6 +140,7 @@ describe("broken-bridge-inn seed world", () => {
       "submit_environment",
       "notify_world",
       "apply_status_effect",
+      "update_anchor",
     ]);
     // 烘干只写在开场简报里；时长按湿透程度推，不写死。
     const hearthTask = stage("hearth-room").openingBriefing?.find(
@@ -154,16 +155,33 @@ describe("broken-bridge-inn seed world", () => {
       "店门",
       "灶房门",
     ]);
-    // 灶房只写自己的环境：进出改的是别的舞台的陈设。
-    expect(stage("kitchen").actions).toEqual(["submit_environment"]);
+    // 灶房只写自己的环境与锚点现状：进出改的是别的舞台的陈设。
+    expect(stage("kitchen").actions).toEqual(["submit_environment", "update_anchor"]);
     // 后院是自己施予「淋湿」的那座舞台；它不向世界报告——这一局不测 world。
-    expect(stage("yard").actions).toEqual(["submit_environment", "apply_status_effect"]);
+    expect(stage("yard").actions).toEqual([
+      "submit_environment",
+      "apply_status_effect",
+      "update_anchor",
+    ]);
     // 能施予什么只写在开场简报里：舞台没有单独的效果目录。
     expect(briefingEntry("task")?.value).toContain("淋湿");
     expect("statusEffects" in stage("yard")).toBe(false);
     expect(stage("yard").anchors?.map((anchor) => anchor.name)).toContain("桥头");
     expect(world.actions).toEqual(["notify_stage"]);
     expect(world.profile).not.toContain("收尾");
+  });
+
+  it("keeps frozen anchor looks and puts the shifting weather and contents in situations", () => {
+    const counter = stage("hearth-room").anchors?.find((anchor) => anchor.key === "counter");
+    expect(counter?.look).toBe("靠墙的旧木柜台，台面被手肘磨得发亮。");
+    expect(counter?.situation).toBe("柜台后堆着几只封口的陶罐。");
+    const door = stage("hearth-room").anchors?.find((anchor) => anchor.key === "door");
+    expect(door?.look).toBe("通往后院的木门。");
+    expect(door?.situation).toContain("雨点");
+    // 三座舞台都声明了 update_anchor，可用锚点现状承接变化。
+    for (const stageKey of ["hearth-room", "kitchen", "yard"]) {
+      expect(stage(stageKey).actions).toContain("update_anchor");
+    }
   });
 
   it("leaves the rain outside and only the guest who walked in wet", () => {

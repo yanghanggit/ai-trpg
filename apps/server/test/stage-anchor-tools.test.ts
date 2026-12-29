@@ -151,16 +151,17 @@ describe("anchor change text", () => {
         key: "latch",
         name: "门栓",
         look: "一根新削的木栓。",
+        situation: "木栓上还沾着新削的木屑。",
         description: "换成木栓。",
       },
       { id: "anchor-2", seq: 2, key: "niche", name: "壁龛", look: "门边的浅龛。" },
     ];
     const items = new Map([["latch", ["测试火把"]]]);
     expect(describeStoredAnchors(anchors, items)).toBe(
-      "- 门栓\n  外观：一根新削的木栓。\n  描述：换成木栓。\n  道具：测试火把\n- 壁龛\n  外观：门边的浅龛。",
+      "- 门栓\n  外观：一根新削的木栓。\n  现状：木栓上还沾着新削的木屑。\n  描述：换成木栓。\n  道具：测试火把\n- 壁龛\n  外观：门边的浅龛。",
     );
     expect(describeStoredAnchors(anchors)).toBe(
-      "- 门栓\n  外观：一根新削的木栓。\n  描述：换成木栓。\n- 壁龛\n  外观：门边的浅龛。",
+      "- 门栓\n  外观：一根新削的木栓。\n  现状：木栓上还沾着新削的木屑。\n  描述：换成木栓。\n- 壁龛\n  外观：门边的浅龛。",
     );
   });
 
@@ -178,6 +179,14 @@ describe("anchor change text", () => {
       name: "壁龛",
       look: "门边的浅龛。",
     });
+    expect(
+      parseAddAnchor({
+        key: "wall-niche",
+        name: "壁龛",
+        look: "门边的浅龛。",
+        situation: "龛里落了一层新灰。",
+      }),
+    ).toMatchObject({ situation: "龛里落了一层新灰。" });
     expect(buildAddAnchorTool().function.parameters.required).toEqual(["key", "name", "look"]);
   });
 });
@@ -312,6 +321,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
           targetAnchorKey: "wall-niche",
           name: "浅龛",
           look: "门边褪色的浅龛。",
+          situation: "龛里落了一层新灰。",
         }),
         submitStagePlan(),
       ]),
@@ -321,6 +331,9 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     const anchor = gate?.anchors.find((candidate) => candidate.key === "wall-niche");
     expect(anchor?.name).toBe("浅龛");
     expect(anchor?.key).toBe("wall-niche");
+    // look 创建后冻结：update 夹带 look 也不生效。
+    expect(anchor?.look).toBe("门边凹进去的浅龛。");
+    expect(anchor?.situation).toBe("龛里落了一层新灰。");
   });
 
   it("rejects invalid or duplicate anchor keys without consuming entity seq", async () => {
@@ -395,6 +408,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
         name: "门栓",
         look: "一根新削的木栓，木纹还是白的。",
         description: "换成木栓。",
+        situation: "门闩已经折断，只剩半截挂在环上。",
       }),
       submitStagePlan(),
     ]);
@@ -404,13 +418,14 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     expect(service.input).toContain("门闩（key：latch）");
     const gate = await gateOf(created.game.slug);
     expect(gate?.anchors.map((anchor) => [anchor.key, anchor.name])).toEqual([["latch", "门栓"]]);
-    expect(gate?.anchors[0]?.look).toBe("一根新削的木栓，木纹还是白的。");
+    expect(gate?.anchors[0]?.look).toBe("门上被灰烬塞住的门闩。");
     expect(gate?.anchors[0]?.id).toBe(before?.anchors[0]?.id);
     expect(gate?.anchors[0]?.seq).toBe(before?.anchors[0]?.seq);
     expect(gate?.anchors[0]?.items.map((item) => item.name)).toEqual(["测试火把"]);
     // 事件里的锚点清单要能看出来道具还挂在上面。
     const messages = (await getGameState(handle.db, created.game.slug)).messages;
-    expect(messages.at(-1)?.content).toContain("外观：一根新削的木栓，木纹还是白的。");
+    expect(messages.at(-1)?.content).toContain("外观：门上被灰烬塞住的门闩。");
+    expect(messages.at(-1)?.content).toContain("现状：门闩已经折断，只剩半截挂在环上。");
     expect(messages.at(-1)?.content).toContain("描述：换成木栓。");
     expect(messages.at(-1)?.content).toContain("道具：测试火把");
 
@@ -499,6 +514,50 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     expect(memory?.messages.at(-1)?.content).toContain("不能包含角色名");
   });
 
+  it("clears description and situation when update_anchor omits them", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "锚点完整快照测试局",
+      world: ANCHORED_ITEM_WORLD,
+    });
+    const gate = await gateOf(created.game.slug);
+    const latch = gate?.anchors[0];
+    if (!latch) {
+      throw new Error("缺少门闩锚点");
+    }
+    const seeded = await applyStagePlan(
+      handle.db,
+      created.game.id,
+      gate.id,
+      {
+        actions: [
+          {
+            kind: "update_anchor",
+            targetAnchorKey: "latch",
+            name: "门闩",
+            description: "门闩后的木楔早就朽了。",
+            situation: "门闩上搭着一根断绳。",
+          },
+        ],
+      },
+      true,
+    );
+    expect(seeded.ok).toBe(true);
+
+    const cleared = await applyStagePlan(
+      handle.db,
+      created.game.id,
+      gate.id,
+      { actions: [{ kind: "update_anchor", targetAnchorKey: "latch", name: "门闩" }] },
+      true,
+    );
+    expect(cleared.ok).toBe(true);
+    const next = await gateOf(created.game.slug);
+    expect(next?.anchors[0]?.look).toBe("门上被灰烬塞住的门闩。");
+    expect(next?.anchors[0]?.description).toBeUndefined();
+    expect(next?.anchors[0]?.situation).toBeUndefined();
+  });
+
   it("applies multiple anchor writes in one turn in order", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
@@ -524,7 +583,7 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
             kind: "update_anchor",
             targetAnchorKey: "latch",
             name: "门栓",
-            look: "一根新削的木栓。",
+            situation: "门闩已被换过。",
           },
         ],
       },
@@ -541,10 +600,11 @@ describe.skipIf(!testDatabaseUrl)("stage anchor tools", () => {
     expect(new Set(anchors.map((anchor) => anchor.id)).size).toBe(3);
     expect(anchors.every((anchor) => anchor.seq > 0)).toBe(true);
     expect(anchors.map((anchor) => anchor.look)).toEqual([
-      "一根新削的木栓。",
+      "门板上被灰烬塞住的门闩。",
       "门边的浅龛。",
       "地砖缝里的一块暗格。",
     ]);
+    expect(anchors[0]?.situation).toBe("门闩已被换过。");
     expect(
       next.messages.filter((message) => message.content.includes("锚点发生了变化")),
     ).toHaveLength(3);

@@ -93,6 +93,7 @@ const anchorSchema = z.object({
   name: z.string().min(1),
   look: z.string().min(1),
   description: z.string().optional(),
+  situation: z.string().optional(),
   items: z.array(itemSchema),
 });
 
@@ -446,13 +447,14 @@ export async function restoreSnapshotOp(
         name: stage.name,
         profile: stage.profile,
         environment: stage.environment,
-        anchors: stage.anchors.map(({ id, seq, key, name, look, description }) => ({
+        anchors: stage.anchors.map(({ id, seq, key, name, look, description, situation }) => ({
           id: remap(id),
           seq,
           key,
           name,
           look,
           ...(description === undefined ? {} : { description }),
+          ...(situation === undefined ? {} : { situation }),
         })),
         actions: stage.actions as unknown as StageActionKind[],
         openingBriefing: stage.openingBriefing as unknown as StageOpeningBriefingEntry[],

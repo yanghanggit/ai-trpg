@@ -51,6 +51,7 @@ export type GameGraphAnchor = {
   name: string;
   look: string;
   description?: string;
+  situation?: string;
   items: GameGraphEntity[];
 };
 
@@ -157,6 +158,7 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
         name: anchor.name,
         look: anchor.look,
         ...(anchor.description === undefined ? {} : { description: anchor.description }),
+        ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
         items: anchor.items,
       })),
     })),

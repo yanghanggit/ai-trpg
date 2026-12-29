@@ -13,7 +13,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
 
 /** 剧本「枯钟修道院」：黑暗奇幻战役下的第一个故事切片。 */
 export const BELL_MONASTERY: Script = {
-  contentVersion: "bell-monastery.v25",
+  contentVersion: "bell-monastery.v26",
   key: "bell-monastery",
   name: "枯钟修道院的故事",
   functionPrompts: renderFunctionPrompts({
@@ -35,7 +35,8 @@ export const BELL_MONASTERY: Script = {
         {
           key: "lock",
           name: "锁孔",
-          look: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
+          look: "墓园北侧的铁闸门，门板上的锁孔边缘磨得发亮。",
+          situation: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
           description: "铁链拴在门内的门闩上，链头从门缝里穿出来。",
         },
         {
@@ -96,7 +97,8 @@ export const BELL_MONASTERY: Script = {
         {
           key: "altar",
           name: "祭坛",
-          look: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽，凹槽空着。",
+          look: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽。",
+          situation: "凹槽空着。",
           description: "凹槽底下刻着一圈细齿，方向与台面的钟形纹相反。",
         },
         {
@@ -165,7 +167,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "fire-corner",
           name: "墙角",
-          look: "炉门旁堆着冷灰的墙角，靠着一支浸透松脂的火把，火头缠着一团干枯的毛。",
+          look: "炉门旁堆着冷灰的墙角。",
           description: "墙角的地砖烧裂了两块，底下垫着铁板。",
           items: [
             {
@@ -220,7 +222,8 @@ export const BELL_MONASTERY: Script = {
         {
           key: "lock",
           name: "锁孔",
-          look: "铁闸门上的锁孔，孔里塞着干蜡，铁链在门上缠了三圈。",
+          look: "铁闸门上的锁孔。",
+          situation: "孔里塞着干蜡，铁链在门上缠了三圈。",
           description: "锁孔里的干蜡是后来塞的，蜡里留着钥匙尖的印子。",
         },
       ],

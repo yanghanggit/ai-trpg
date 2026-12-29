@@ -72,6 +72,7 @@ const stageAnchorSchema = z
     name: anchorTextSchema("锚点 name"),
     look: anchorTextSchema("锚点 look"),
     description: anchorTextSchema("锚点 description").optional(),
+    situation: anchorTextSchema("锚点 situation").optional(),
     items: z.array(itemSchema).optional(),
   })
   .strict();

@@ -21,7 +21,7 @@ const game = {
   slug: "mock-inn",
   status: "active" as const,
   version: 3,
-  contentVersion: "broken-bridge-inn.v11",
+  contentVersion: "broken-bridge-inn.v16",
 };
 
 type Item = GameView["viewer"]["items"][number];
@@ -394,7 +394,8 @@ const hearthRoom = {
     {
       key: "hearth",
       name: "炉膛",
-      look: "石砌的炉膛，炉火压得很低，旁边堆着几根半湿的柴；湿柴偶尔爆出一声轻响。",
+      look: "石砌的炉膛，旁边堆着几根柴。",
+      situation: "炉火压得很低，半湿的柴偶尔爆出一声轻响。",
       description: "烟道砌进后墙里，没有能关的挡板。",
       items: [
         {
@@ -419,7 +420,8 @@ const hearthRoom = {
     {
       key: "counter",
       name: "柜台",
-      look: "靠墙的旧木柜台，台面被手肘磨得发亮；柜台后堆着几只封口的陶罐。",
+      look: "靠墙的旧木柜台，台面被手肘磨得发亮。",
+      situation: "柜台后堆着几只封口的陶罐。",
       description: "柜台背面钉着两道加厚横木，底下钉死了一只暗格。",
       items: [
         {
@@ -436,7 +438,8 @@ const hearthRoom = {
     {
       key: "door",
       name: "店门",
-      look: "通往后院的木门，门板被雨点砸得直响，门缝里渗进冷风和泥水。",
+      look: "通往后院的木门。",
+      situation: "门板被雨点砸得直响，门缝里渗进冷风和泥水。",
       description: "门闩装在外侧，屋里这面只有一道顶门杠的凹槽。",
       items: [],
       passages: [
@@ -452,7 +455,8 @@ const hearthRoom = {
     {
       key: "kitchen-door",
       name: "灶房门",
-      look: "柜台侧面一道钉着皮帘的矮门，帘子被烟熏得发硬，门后飘出灶灰与热汤的气味。",
+      look: "柜台侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
+      situation: "门后飘出灶灰与热汤的气味。",
       items: [],
       passages: [
         {
@@ -518,7 +522,8 @@ const kitchen = {
     {
       key: "stove",
       name: "灶台",
-      look: "石砌的灶台，铁锅里坐着热水，水在小声地响，灶灰堆到台沿。",
+      look: "石砌的灶台，灶灰堆到台沿。",
+      situation: "铁锅里坐着热水，水在小声地响。",
       description: "铁锅砌死在灶里，提不下来。",
       items: [],
       passages: [],
@@ -526,7 +531,8 @@ const kitchen = {
     {
       key: "water-vat",
       name: "水缸",
-      look: "墙角的一口大陶缸，水面浮着一层灰，缸沿搭着一只木瓢。",
+      look: "墙角的一口大陶缸，缸沿搭着一只木瓢。",
+      situation: "水面浮着一层灰。",
       description: "缸底埋进土里半尺，搬不动。",
       items: [],
       passages: [],
@@ -534,7 +540,8 @@ const kitchen = {
     {
       key: "kitchen-door",
       name: "皮帘矮门",
-      look: "侧面一道钉着皮帘的矮门，帘子被烟熏得发硬，后面是炉厅的说话声。",
+      look: "侧面一道钉着皮帘的矮门，帘子被烟熏得发硬。",
+      situation: "门后传来炉厅的说话声。",
       description: "皮帘后面那道门没有门闩，只靠帘子挡烟。",
       items: [],
       passages: [
@@ -550,7 +557,8 @@ const kitchen = {
     {
       key: "kitchen-back-door",
       name: "后门",
-      look: "灶房后墙的木门，门闩着，门缝里灌进雨水，门口铺着一块湿透的麻袋。",
+      look: "灶房后墙的木门。",
+      situation: "门闩着，门缝里灌进雨水，门口铺着一块湿透的麻袋。",
       description: "门闩装在外侧，从屋里只能用麻袋顶住门脚。",
       items: [],
       passages: [
@@ -589,7 +597,8 @@ const yard = {
     {
       key: "yard-door",
       name: "檐下的门",
-      look: "屋檐下通回屋里的木门，门板被水泡得发黑，门槛下积着一小片泥。",
+      look: "屋檐下通回屋里的木门，门板被水泡得发黑。",
+      situation: "门槛下积着一小片泥。",
       description: "门轴嵌在外侧，从院子里能卸下门板。",
       items: [],
       passages: [
@@ -605,7 +614,8 @@ const yard = {
     {
       key: "yard-kitchen-door",
       name: "皮帘门",
-      look: "屋檐下另一道钉着皮帘的窄门，门缝里透出灶火的红。",
+      look: "屋檐下另一道钉着皮帘的窄门。",
+      situation: "门缝里透出灶火的红。",
       items: [],
       passages: [
         {

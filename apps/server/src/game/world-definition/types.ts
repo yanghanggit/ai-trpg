@@ -56,10 +56,12 @@ export type StageAnchor = {
   /** 舞台内稳定标识；改名不影响挂在上面的道具。 */
   key: string;
   name: string;
-  /** 锚点此刻看起来的样子；运行时整段覆盖。 */
+  /** 创建即冻结的外观，用作立绘源。 */
   look: string;
-  /** 可选的特殊信息，不复述 look。 */
+  /** 可选的稳定事实，不复述 look。 */
   description?: string;
+  /** 可选的初始锚点现状；建局写入后由舞台回合改写。 */
+  situation?: string;
   /** 开局就摆在这个锚点上的道具；建局时物化为 `stage_items.anchor_key`。 */
   items?: readonly Item[];
 };

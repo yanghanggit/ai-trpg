@@ -89,11 +89,15 @@ export function buildStageOpeningSnapshot(stage: {
     name: string;
     look: string;
     description?: string;
+    situation?: string;
     items: readonly { name: string }[];
   }[];
 }): string {
   const anchors = stage.anchors.flatMap((anchor) => {
     const lines = [`- ${anchor.name}`, `  外观：${anchor.look}`];
+    if (anchor.situation !== undefined) {
+      lines.push(`  现状：${anchor.situation}`);
+    }
     if (anchor.description !== undefined) {
       lines.push(`  描述：${anchor.description}`);
     }
