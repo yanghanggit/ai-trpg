@@ -15,7 +15,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Database } from "../db/pool";
 import { traceEnabled, traceRoot } from "../debug/trace";
-import { requireAdmin } from "../plugins/auth";
+import { requireAdmin } from "./session";
 
 const statusResponseSchema = z
   .object({

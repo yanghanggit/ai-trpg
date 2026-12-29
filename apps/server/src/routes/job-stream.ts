@@ -21,10 +21,10 @@ import { z } from "zod";
 import type { Database } from "../db/pool";
 import { findGame } from "../game/persistence/games";
 import { type JobView, listJobs, readJob } from "../game-ops/jobs";
-import { HttpError } from "../http-error";
 import type { JobChangeBroker } from "../jobs/broker";
-import { requireUser } from "../plugins/auth";
+import { HttpError } from "./errors";
 import { requireGameAccess } from "./games";
+import { requireUser } from "./session";
 import {
   createStreamRegistry,
   isOverloaded,

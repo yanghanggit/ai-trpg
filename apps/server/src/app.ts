@@ -15,9 +15,9 @@ import type { Env } from "./env";
 import { parseCorsOrigins } from "./env";
 import { isAdmin } from "./identity";
 import type { JobChangeBroker } from "./jobs/broker";
-import { assertAdminToken, claimedToken, resolveSessionUser } from "./plugins/auth";
-import { registerErrorHandler } from "./plugins/error-handler";
 import { createRoutes } from "./routes";
+import { registerErrorHandler } from "./routes/error-handler";
+import { assertAdminToken, claimedToken, resolveSessionUser } from "./routes/session";
 import type { StreamLimits } from "./routes/stream-limits";
 
 export type BuildAppOptions = {

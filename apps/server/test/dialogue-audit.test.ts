@@ -25,7 +25,7 @@ import { DEVELOPER_USER } from "../src/identity";
 import { ChatError } from "../src/llm/errors";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
-import { registerErrorHandler } from "../src/plugins/error-handler";
+import { registerErrorHandler } from "../src/routes/error-handler";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

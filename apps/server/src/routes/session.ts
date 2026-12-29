@@ -9,9 +9,9 @@ import { eq } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
 import type { Database } from "../db/pool";
 import { users } from "../db/schema";
-import { HttpError } from "../http-error";
 import { isAdmin } from "../identity";
 import { deleteTempKv, readTempKv, writeTempKv } from "../temp-kv/store";
+import { HttpError } from "./errors";
 
 export type AuthUser = {
   id: string;

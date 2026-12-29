@@ -76,12 +76,12 @@ function forbiddenPackages(dir: string, packages: readonly string[]): string[] {
 
 describe("分层依赖", () => {
   it("服务层不 import 传输层或编排层", () => {
-    expect(forbiddenImports("game", ["routes", "cli", "game-ops", "plugins"])).toEqual([]);
+    expect(forbiddenImports("game", ["routes", "cli", "game-ops"])).toEqual([]);
     expect(forbiddenPackages("game", ["fastify", "fastify-type-provider-zod"])).toEqual([]);
   });
 
   it("编排层不 import 传输层", () => {
-    expect(forbiddenImports("game-ops", ["routes", "cli", "plugins"])).toEqual([]);
+    expect(forbiddenImports("game-ops", ["routes", "cli"])).toEqual([]);
   });
 
   it("HTTP 路由不 import 命令行", () => {

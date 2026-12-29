@@ -4,7 +4,7 @@
  * 这一层只做三件事：解析参数、校验身份、把调用交给 `game-ops`。
  * 输出与 `agent-game` 的命令信封一致，`agent:api` 因此可以逐命令对照。
  *
- * 开发期身份用会话令牌 `Authorization: Bearer <token>`（见 `plugins/auth.ts`）；
+ * 开发期身份用会话令牌 `Authorization: Bearer <token>`（见 `routes/session.ts`）；
  * 路由不缓存世界状态，每次写入都基于数据库当前状态。
  */
 
@@ -79,9 +79,8 @@ import {
   createWearDraft,
   editWearDraft,
 } from "../game-ops/wear-draft";
-import { HttpError } from "../http-error";
 import { isAdmin } from "../identity";
-import { type AuthUser, requireAdmin, requireUser } from "../plugins/auth";
+import { HttpError } from "./errors";
 import { actionOrderSchema } from "./schemas/action-order";
 import {
   actorLogSchema,
@@ -97,6 +96,7 @@ import { gameGraphSchema } from "./schemas/graph";
 import { jobSchema, jobsOverviewSchema } from "./schemas/jobs";
 import { gameMemorySchema } from "./schemas/memory";
 import { gameStageMapSchema } from "./schemas/stage-map";
+import { type AuthUser, requireAdmin, requireUser } from "./session";
 
 const gameParams = z.object({ game: z.string().trim().min(1) });
 const actorParams = gameParams.extend({ actor: z.string().trim().min(1) });

@@ -16,7 +16,7 @@ import {
   traceSchema,
   traceStats,
 } from "../debug/trace";
-import { requireAdmin } from "../plugins/auth";
+import { requireAdmin } from "./session";
 
 const TAIL_DEFAULT_LIMIT = 40;
 

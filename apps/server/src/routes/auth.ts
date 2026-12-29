@@ -9,15 +9,9 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Database } from "../db/pool";
 import { users } from "../db/schema";
-import { HttpError } from "../http-error";
 import { DEV_PASSWORD, isAdmin, SEED_USERS } from "../identity";
-import {
-  claimedToken,
-  createSession,
-  deleteSession,
-  isDevPassword,
-  requireUser,
-} from "../plugins/auth";
+import { HttpError } from "./errors";
+import { claimedToken, createSession, deleteSession, isDevPassword, requireUser } from "./session";
 
 const accountUserSchema = z.object({
   id: z.string(),

@@ -5,7 +5,7 @@ import {
   isResponseSerializationError,
 } from "fastify-type-provider-zod";
 import { DialogueBlockedError, GameError } from "../game/errors";
-import { HttpError } from "../http-error";
+import { HttpError } from "./errors";
 
 /** 业务错误码 → HTTP 状态：契约层只在这里映射一次。 */
 const GAME_ERROR_STATUS: Record<string, number> = {
