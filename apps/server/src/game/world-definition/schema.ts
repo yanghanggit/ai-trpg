@@ -5,7 +5,7 @@ import { isValidForm } from "../agents/appearance/form";
 import { MAX_STAGE_ANCHORS } from "../agents/stage-turn/anchors";
 import type { StageActionKind } from "../kernel/actor-action";
 import { entityTextError } from "../kernel/entity-text";
-import type { WorldActionKind } from "../kernel/plan";
+import type { WorldActionKind } from "../kernel/plan/world";
 import {
   FUNCTION_PROMPT_VARIANTS,
   WORLD_FUNCTION_TYPES,

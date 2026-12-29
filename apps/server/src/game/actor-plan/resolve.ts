@@ -3,7 +3,7 @@ import { actionSpec, type ResolveContext } from "../actions/registry";
 import type { ResolvedAction } from "../actions/types";
 import { GameError } from "../errors";
 import type { SignatureSeq } from "../kernel/addressing/refs";
-import type { ActorPlan } from "../kernel/plan";
+import type { ActorPlan } from "../kernel/plan/actor";
 import { resolveActionSources, resolveSignatureBySeqInWorld, resolveVisibleActor } from "../lookup";
 import type {
   ActorRow,

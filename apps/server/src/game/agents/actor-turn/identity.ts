@@ -1,6 +1,6 @@
 import type { ActorWithStage } from "../../actor-state/locate";
 import type { GameStateSlice } from "../../kernel/game-state";
-import type { IdentityBinding } from "../../kernel/plan";
+import type { IdentityBinding } from "../../kernel/plan/actor";
 
 /** 同名不阻止，只在本轮结果里提醒冲突；重名时展示退回未命名者，各自保留目标序号。 */
 export function describeNameCollision(input: {

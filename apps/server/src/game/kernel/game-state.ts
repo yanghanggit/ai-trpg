@@ -1,6 +1,8 @@
 import type { AffixFollowUp } from "./affixes";
 import type { DeathTrigger } from "./death";
-import type { ActorPlan, StagePlan, WorldPlan } from "./plan";
+import type { ActorPlan } from "./plan/actor";
+import type { StagePlan } from "./plan/stage";
+import type { WorldPlan } from "./plan/world";
 import type { SignatureNameState } from "./signature-name";
 import type { MessageState, PlayerState, StageVisitState, WorldState } from "./world-state";
 

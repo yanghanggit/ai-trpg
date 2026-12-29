@@ -9,7 +9,7 @@ import type {
 } from "../kernel/actor-action";
 import type { AffixesByTriggerKind } from "../kernel/affixes";
 import type { EquipmentSlot, ItemKind } from "../kernel/item-kinds";
-import type { WorldActionKind } from "../kernel/plan";
+import type { WorldActionKind } from "../kernel/plan/world";
 import type { TraversalState } from "../kernel/stage-anchor";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import type { FunctionPrompts } from "../kernel/world-function";

@@ -7,7 +7,7 @@ import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import { parseStageSeq, stageSeqOf } from "../../kernel/addressing/refs";
 import type { TurnStepReporter, WorldTurnResult } from "../../kernel/game-state";
-import type { WorldAction, WorldPlan } from "../../kernel/plan";
+import type { WorldAction, WorldPlan } from "../../kernel/plan/world";
 import { loadAgentMemory } from "../../memory/store";
 import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../../persistence/plans";
 import { DEFAULT_WORLD_MAX_ROUNDS } from "../loop-defaults";

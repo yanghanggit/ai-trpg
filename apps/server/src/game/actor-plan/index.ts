@@ -1,6 +1,6 @@
 import type { Database } from "../../db/pool";
 import { traceEvent } from "../../debug/trace";
-import type { ActorPlan } from "../kernel/plan";
+import type { ActorPlan } from "../kernel/plan/actor";
 import { applyActorPlanTransaction, validateActorPlanTransaction } from "./apply";
 import { canonicalizeActorPlan } from "./normalize";
 import type { ApplyActorPlanOptions, ApplyActorPlanResult } from "./types";

@@ -19,7 +19,7 @@ import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import type { ActorAction } from "../src/game/kernel/actor-action";
 import { signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
-import type { ActorPlan } from "../src/game/kernel/plan";
+import type { ActorPlan } from "../src/game/kernel/plan/actor";
 import { getGameMemories } from "../src/game/memory/store";
 import { advanceAgentTurns } from "../src/game-ops/play";
 import { snapshotGame } from "../src/game-ops/snapshot-game";

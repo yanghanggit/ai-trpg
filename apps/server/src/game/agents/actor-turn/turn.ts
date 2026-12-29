@@ -17,7 +17,7 @@ import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import { signatureSeqOf } from "../../kernel/addressing/refs";
 import type { ActorTurnResult, TurnStepReporter } from "../../kernel/game-state";
-import type { ActorPlan } from "../../kernel/plan";
+import type { ActorPlan } from "../../kernel/plan/actor";
 import { isAlive } from "../../lookup";
 import type { KnowledgeRecall } from "../../memory/knowledge-recall";
 import { loadAgentMemory } from "../../memory/store";

@@ -11,7 +11,7 @@ import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
 import { parseStageSeq, type StageSeq } from "../../kernel/addressing/refs";
 import type { GameStateSlice } from "../../kernel/game-state";
-import type { WorldAction } from "../../kernel/plan";
+import type { WorldAction } from "../../kernel/plan/world";
 import { isAlive } from "../../lookup";
 import { describeStageAnchorsSection } from "../../stage-state/describe";
 import { adjacentStageNames } from "../../stage-state/neighbors";

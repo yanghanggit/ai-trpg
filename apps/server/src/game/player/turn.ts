@@ -36,7 +36,7 @@ import {
   stageSeqOf,
 } from "../kernel/addressing/refs";
 import type { ActorTurnResult, GameStateSlice } from "../kernel/game-state";
-import type { ActorPlan } from "../kernel/plan";
+import type { ActorPlan } from "../kernel/plan/actor";
 import { isPlayerControlled } from "../persistence/actor-controls";
 import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../persistence/plans";
 import { findStage } from "../stage-state/locate";

@@ -46,7 +46,7 @@ import type { AffixesByTriggerKind } from "../game/kernel/affixes";
 import type { GameStatus } from "../game/kernel/game-state";
 import { type EquipmentSlots, ITEM_KINDS } from "../game/kernel/item-kinds";
 import type { MessagePayload } from "../game/kernel/message-payload";
-import type { WorldActionKind } from "../game/kernel/plan";
+import type { WorldActionKind } from "../game/kernel/plan/world";
 import type { StatusEffect } from "../game/kernel/status-effects";
 import type { FunctionPrompts } from "../game/kernel/world-function";
 import type { AgentMemoryState } from "../game/memory/types";

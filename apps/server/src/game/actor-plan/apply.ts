@@ -15,7 +15,7 @@ import { sanitizeActorFacingText } from "../kernel/addressing/guard";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import type { AffixFollowUp } from "../kernel/affixes";
 import type { DeathTrigger } from "../kernel/death";
-import type { ActorPlan } from "../kernel/plan";
+import type { ActorPlan } from "../kernel/plan/actor";
 import { isAlive } from "../lookup";
 import { MEMORY_KINDS } from "../memory/kinds";
 import {

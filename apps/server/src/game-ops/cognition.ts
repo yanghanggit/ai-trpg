@@ -12,7 +12,7 @@ import {
   type SignatureSeq,
   signatureSeqOf,
 } from "../game/kernel/addressing/refs";
-import type { RouteFailure, RouteQuery } from "../game/kernel/plan";
+import type { RouteFailure, RouteQuery } from "../game/kernel/plan/actor";
 import { isAlive, resolveSignatureBySeqInWorld } from "../game/lookup";
 import { MEMORY_KINDS } from "../game/memory/kinds";
 import { appendMemoryMessages, loadAgentMemory } from "../game/memory/store";

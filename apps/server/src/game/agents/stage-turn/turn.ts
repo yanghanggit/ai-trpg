@@ -6,7 +6,7 @@ import type { Logger } from "../../../logging";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import type { StageTurnResult, TurnStepReporter } from "../../kernel/game-state";
-import type { StagePlan } from "../../kernel/plan";
+import type { StagePlan } from "../../kernel/plan/stage";
 import { ensureStageOpeningBriefing } from "../../memory/stage-opening";
 import { loadAgentMemory } from "../../memory/store";
 import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../../persistence/plans";

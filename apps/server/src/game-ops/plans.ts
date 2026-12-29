@@ -19,7 +19,9 @@ import { applyWorldPlan } from "../game/agents/world-turn/arbitrate";
 import { buildWorldTurnPlan } from "../game/agents/world-turn/turn";
 import { GameError } from "../game/errors";
 import { getGameStateSlice, readTurnDelivery } from "../game/game-state";
-import type { ActorPlan, StagePlan, WorldPlan } from "../game/kernel/plan";
+import type { ActorPlan } from "../game/kernel/plan/actor";
+import type { StagePlan } from "../game/kernel/plan/stage";
+import type { WorldPlan } from "../game/kernel/plan/world";
 import { nameAuditSince } from "../game/name-audit/config";
 import { getGameMeta } from "../game/persistence/games";
 import {

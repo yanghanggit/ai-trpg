@@ -1,7 +1,7 @@
 import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import type { StageState } from "./actor-state";
 import type { MessagePayload } from "./message-payload";
-import type { WorldActionKind } from "./plan";
+import type { WorldActionKind } from "./plan/world";
 import type { PassageState, TraversalState } from "./stage-anchor";
 import type { FunctionPrompts } from "./world-function";
 

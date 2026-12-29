@@ -1,5 +1,5 @@
-import type { ActorAction, StageAction } from "./actor-action";
-import type { SignatureSeq, StageSeq } from "./addressing/refs";
+import type { ActorAction } from "../actor-action";
+import type { SignatureSeq } from "../addressing/refs";
 
 /** 把某个引用记成自己当前的称呼；只改自己的记忆。 */
 export type IdentityBinding = {
@@ -17,7 +17,7 @@ export type RouteQuery = {
 /**
  * 一次失败的路线回忆：端点真名解析不到舞台。
  *
- * 只存结构（起点 id 或原始引用、终点原始引用、失败类别），文案由引擎在落账时渲染——
+ * 只存结构（起点 id 或原始引用、终点原始引用、失败类别）；文案由引擎在落账时渲染，
  * 记忆里不接模型转述的整句文本。
  */
 export type RouteFailure = {
@@ -43,20 +43,4 @@ export type ActorPlan = {
   routes?: RouteQuery[];
   /** 失败的路线回忆：终点真名查不到舞台，留一条“寻路失败”的认知。 */
   routeFailures?: RouteFailure[];
-};
-
-/** 舞台一个回合的仲裁计划：按提交顺序更新 environment 或向 world 发通知。 */
-export type StagePlan = {
-  actions: StageAction[];
-};
-
-/** world 对 stage 的下行动作；world 不结束游戏，生命周期只属于运维。 */
-export type WorldAction = { kind: "notify_stage"; stageSeq: StageSeq; content: string };
-
-/** world 的能力清单成员；由 `WorldAction` 派生。 */
-export type WorldActionKind = WorldAction["kind"];
-
-/** world 一个回合的计划。 */
-export type WorldPlan = {
-  actions: WorldAction[];
 };

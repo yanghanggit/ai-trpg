@@ -1,5 +1,5 @@
 import { GameError } from "../../errors";
-import type { WorldAction, WorldPlan } from "../../kernel/plan";
+import type { WorldAction, WorldPlan } from "../../kernel/plan/world";
 
 /**
  * world 本轮计划的本子：写进去就刷新快照。

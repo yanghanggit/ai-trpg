@@ -3,7 +3,7 @@ import type { ResolvedAction } from "../actions/types";
 import type { AffixFollowUp } from "../kernel/affixes";
 import type { DeathTrigger } from "../kernel/death";
 import type { TurnStepReporter } from "../kernel/game-state";
-import type { ActorPlan, RouteFailure, RouteQuery } from "../kernel/plan";
+import type { ActorPlan, RouteFailure, RouteQuery } from "../kernel/plan/actor";
 import type { KnowledgeRecall } from "../memory/knowledge-recall";
 
 /** 已解析的名字绑定：目标序号换成签名 id，写入时不再依赖可变的展示名。 */

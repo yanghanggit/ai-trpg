@@ -1,6 +1,6 @@
 import { actionClassOf } from "../actions";
 import type { ActorAction } from "../kernel/actor-action";
-import type { ActorPlan } from "../kernel/plan";
+import type { ActorPlan } from "../kernel/plan/actor";
 
 const EMPTY_PLAN_NOTE = "本轮没有提交任何行动，已按 wait 兜底；原地观望请显式提交 wait。";
 const UNFINISHED_PLAN_NOTE = "本轮没有完成计划，已按 wait 兜底。";

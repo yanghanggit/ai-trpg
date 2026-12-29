@@ -1,7 +1,7 @@
 import { GameError } from "../../errors";
 import type { StageAction } from "../../kernel/actor-action";
 import type { StageSeq } from "../../kernel/addressing/refs";
-import type { StagePlan } from "../../kernel/plan";
+import type { StagePlan } from "../../kernel/plan/stage";
 import type { AnchorWrite } from "./anchors";
 
 /**

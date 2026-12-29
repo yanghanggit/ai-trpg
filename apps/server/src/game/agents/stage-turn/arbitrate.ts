@@ -5,7 +5,7 @@ import { recordStageTurn } from "../../action-order/turns";
 import { GameError } from "../../errors";
 import { assertStageFacingText } from "../../kernel/addressing/guard";
 import type { StageEffectOutcome } from "../../kernel/game-state";
-import type { StagePlan } from "../../kernel/plan";
+import type { StagePlan } from "../../kernel/plan/stage";
 import { toStatusEffect } from "../../kernel/status-effects";
 import { listActorNamesInWorld, listStageActorViews } from "../../lookup";
 import { MEMORY_KINDS } from "../../memory/kinds";

@@ -2,7 +2,9 @@ import { and, desc, eq } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { turnPlans } from "../../db/schema";
 import { GameError } from "../errors";
-import type { ActorPlan, StagePlan, WorldPlan } from "../kernel/plan";
+import type { ActorPlan } from "../kernel/plan/actor";
+import type { StagePlan } from "../kernel/plan/stage";
+import type { WorldPlan } from "../kernel/plan/world";
 import type { KnowledgeRecall } from "../memory/knowledge-recall";
 
 /** 计划归属的回合层。 */

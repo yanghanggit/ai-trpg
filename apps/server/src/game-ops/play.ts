@@ -37,7 +37,7 @@ import type {
   StageTurnResult,
   WorldTurnResult,
 } from "../game/kernel/game-state";
-import type { ActorPlan } from "../game/kernel/plan";
+import type { ActorPlan } from "../game/kernel/plan/actor";
 import type { MessageState } from "../game/kernel/world-state";
 import { isAlive } from "../game/lookup";
 import { nameAuditEnabled, nameAuditSince } from "../game/name-audit/config";
