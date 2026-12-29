@@ -9,17 +9,18 @@ import {
 import { ACTION_TOOL_NAMES } from "../../actions/tool-names";
 import { TURN_LIMITS } from "../../actions/turn-limits";
 import { visitedTeleportTargetsFor } from "../../actor-state/visit";
-import { describeEquipmentBrief } from "../../item-state/describe";
 import type { ActionKind, CommunicationKind } from "../../kernel/actor-action";
-import { refOf } from "../../kernel/addressing/projection";
 import { renderTurnClock } from "../../kernel/clock";
 import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
-import { isAlive } from "../../lookup";
 import { describeStageAnchors } from "../../stage-state/describe";
 import { combatReadoutOf } from "../../values/readout";
 import { DEFAULT_ACTOR_MAX_ROUNDS } from "../loop-defaults";
 import type { ActorTurnContext } from "./context";
-import { renderStageEnvironmentForActor, sealedVisitedStageRefsForActor } from "./observed-stage";
+import {
+  describeActorRoster,
+  renderStageEnvironmentForActor,
+  sealedVisitedStageRefsForActor,
+} from "./observed-stage";
 import { renderHints } from "./prompt-hints";
 import { ACTOR_TOOL_NAMES } from "./tool-names";
 import { ACTOR_LOOKUP_TOOL_NAMES, ACTOR_MEMORY_TOOL_NAMES } from "./tools";
@@ -70,7 +71,7 @@ ${renderStageEnvironmentForActor(state, current)}
 ## 你的状态
 ${actor.name}（你的目标序号：${context.selfSignatureSeq}）| HP ${actor.hp}/${shown.stats.maxHp} | ${STAT_LABELS.strength} ${shown.sources.strength} | ${STAT_LABELS.agility} ${shown.sources.agility}${effectNote}
 
-## 同舞台角色（只列你看得见的角色与穿戴）
+## 同舞台角色（只列你看得见的角色、穿戴与尸体掉落背包）
 ${renderActorList(context)}
 
 ## 可交互锚点
@@ -88,18 +89,8 @@ ${listOrNone(
 )}${sealedSection}${teleportSection}`;
 }
 
-/** 引用 + 死亡标记 + 穿戴摘要。 */
 function renderActorList(context: ActorTurnContext): string {
-  if (context.others.length === 0) {
-    return "无";
-  }
-  return context.others
-    .map((other) => {
-      const worn = describeEquipmentBrief(other);
-      const dead = isAlive(other) ? "" : "（已死亡）";
-      return `目标序号 ${other.signature.seq}｜${refOf(context.address(other.id))}${dead}${worn.length === 0 ? "" : `｜${worn}`}`;
-    })
-    .join("\n");
+  return describeActorRoster(context.others, context.address);
 }
 
 /** 本轮任务：三步流程 + 按能力出现的提示。 */

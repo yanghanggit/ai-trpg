@@ -1,5 +1,5 @@
 /**
- * 这一轮里，这个 actor 看到的舞台面：environment 文本、出口怎么叫、记得封着的门。
+ * 这一轮里，这个 actor 看到的舞台面：environment 文本、同舞台角色名单、出口怎么叫、记得封着的门。
  *
  * 名字只来自到访（`stage_visits`），所以这里的写法与 `client-view/actor.ts` 的结构化视图是
  * 同一条规则的两个出口：查询共用 `actor-state` 的到访派生，渲染各管各的。
@@ -7,10 +7,13 @@
 
 import type { ActorWithStage } from "../../actor-state/locate";
 import { sealedVisitedStagesForActor, visitedStageIds } from "../../actor-state/visit";
+import { describeDropBagItems, describeEquipmentBrief } from "../../item-state/describe";
+import type { ActorState } from "../../kernel/actor-state";
 import { sanitizeActorFacingText } from "../../kernel/addressing/guard";
-import { addressLookupFor } from "../../kernel/addressing/projection";
+import { type AddressLookup, addressLookupFor, refOf } from "../../kernel/addressing/projection";
 import { type StageSeq, stageSeqOf, UNNAMED_STAGE_LABEL } from "../../kernel/addressing/refs";
 import type { GameStateSlice } from "../../kernel/game-state";
+import { isAlive } from "../../lookup";
 import { adjacentStages } from "../../stage-state/neighbors";
 
 /**
@@ -30,6 +33,22 @@ export function renderStageEnvironmentForActor(
     .filter((actor) => !stage.actors.some((present) => present.id === actor.id))
     .map((actor) => actor.name);
   return sanitizeActorFacingText(stage.environment, stage.actors, address, otherActorNames);
+}
+
+/** 同舞台角色名单的单一投影：当前环境与 `look_stage` 共用，可见性由调用方过滤。 */
+export function describeActorRoster(actors: readonly ActorState[], address: AddressLookup): string {
+  if (actors.length === 0) {
+    return "无";
+  }
+  return actors
+    .map((actor) => {
+      const worn = describeEquipmentBrief(actor);
+      const dead = isAlive(actor) ? "" : "（已死亡）";
+      const line = `目标序号 ${actor.signature.seq}｜${refOf(address(actor.id))}${dead}${worn.length === 0 ? "" : `｜${worn}`}`;
+      const dropBag = isAlive(actor) ? "" : describeDropBagItems(actor.dropBagItems);
+      return dropBag.length === 0 ? line : `${line}\n${dropBag}`;
+    })
+    .join("\n");
 }
 
 /**

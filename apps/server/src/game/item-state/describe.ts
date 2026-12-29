@@ -1,8 +1,8 @@
 /**
  * 道具与穿戴的文本投影：同一份状态，给模型看的样子。
  *
- * 只做投影：不查库、不裁决。同一件东西会在三处被读（自己看自己、别人打量、
- * 舞台锚点上），所以只留这一份渲染，免得三处对同一件道具说法不一致。
+ * 只做投影：不查库、不裁决。同一件道具会被自己、旁人、舞台锚点与尸体掉落背包读到，
+ * 渲染只留这一份，免得各处说法不一致。
  */
 
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
@@ -59,8 +59,15 @@ export function describeItems(actor: Pick<ActorState, "items" | "equipment">): s
   return describeItemList("道具", actor.items, actor.equipment);
 }
 
+/** 尸体掉落背包的观察投影：空背包返回空串，非空块整体缩进，挂在尸体行下。 */
 export function describeDropBagItems(items: readonly ItemState[]): string {
-  return describeItemList("掉落背包", items);
+  if (items.length === 0) {
+    return "";
+  }
+  return describeItemList("掉落背包", items)
+    .split("\n")
+    .map((line) => `  ${line}`)
+    .join("\n");
 }
 
 export function describeEquipment(actor: Pick<ActorState, "equipment" | "items">): string {

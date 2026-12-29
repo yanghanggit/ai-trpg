@@ -73,14 +73,25 @@ const movementHint: Hint = (context) => {
   return `${names} 恒排在本回合最后，其余动作都按出发舞台解析；要接触目的地的人或物，下个回合再行动。`;
 };
 
-// 取物前通常要先看清目标道具的序号：查看与取物各占一次行动，所以分两回合走。
-// 查看与窃取都会留痕：这条提示只说先后，代价写在各自工具描述里。
+// 查看与窃取各占一次行动且都会留痕：这里只说先后，代价写在工具描述里。
+// 尸体掉落背包随当前环境展开，搜刮不需要先查看。
 const inspectHint: Hint = (context) => {
-  const canTake = context.allowed.includes("steal") || context.allowed.includes("loot");
-  if (!context.allowed.includes("inspect") || !canTake) {
+  const canSteal = context.allowed.includes("steal");
+  const canLoot = context.allowed.includes("loot");
+  if (!context.allowed.includes("inspect") || (!canSteal && !canLoot)) {
     return "";
   }
-  return `不知道对方身上有什么、或者记不准道具序号时，先 ${ACTION_TOOL_NAMES.inspect} 看清，下个回合再取。查看会惊动目标，别当成免费的侦察。`;
+  const parts: string[] = [];
+  if (canSteal) {
+    parts.push(
+      `不知道对方原背包里有什么、或者记不准道具序号时，先 ${ACTION_TOOL_NAMES.inspect} 看清，下个回合再取。`,
+    );
+  }
+  if (canLoot) {
+    parts.push("尸体的掉落背包在当前环境里直接列出，搜刮不必先查看。");
+  }
+  parts.push("查看会惊动目标，别当成免费的侦察。");
+  return parts.join("");
 };
 
 /** 顺序即提示词的顺序；空提示自然消失。 */

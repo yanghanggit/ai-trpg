@@ -20,13 +20,9 @@ import type { ActorWithStage } from "../../actor-state/locate";
 import { perceivedActorsFor } from "../../actor-state/perception";
 import { visitedStagesForActor, visitedTeleportTargetsFor } from "../../actor-state/visit";
 import { GameError } from "../../errors";
-import {
-  describeEquipment,
-  describeEquipmentBrief,
-  describeItems,
-} from "../../item-state/describe";
+import { describeEquipment, describeItems } from "../../item-state/describe";
 import type { ActorState } from "../../kernel/actor-state";
-import { addressLookupFor, refOf } from "../../kernel/addressing/projection";
+import { addressLookupFor } from "../../kernel/addressing/projection";
 import {
   parseSignatureName,
   parseSignatureSeq,
@@ -40,6 +36,7 @@ import type { RouteQuestion } from "../../route/types";
 import { describeStageAnchorsSection } from "../../stage-state/describe";
 import { combatReadoutOf } from "../../values/readout";
 import {
+  describeActorRoster,
   moveExitsForActor,
   renderStageEnvironmentForActor,
   sealedVisitedStageRefsForActor,
@@ -193,7 +190,7 @@ export function buildActorLookStageTool(): ToolDefinition {
     function: {
       name: ACTOR_TOOL_NAMES.lookStage,
       description:
-        "重新查看你所在舞台的环境、在场角色、可交互锚点及其上的道具与可去方向。只看得到本舞台，看不了别的舞台。只读，可多次调用。",
+        "重新查看你所在舞台的环境、在场角色（含尸体掉落背包）、可交互锚点及其上的道具与可去方向。只看得到本舞台，看不了别的舞台。只读，可多次调用。",
       parameters: {
         type: "object",
         properties: {},
@@ -333,19 +330,11 @@ export function describeStageForActor(state: GameStateSlice, current: ActorWithS
   const teleportLines = visitedTeleportTargetsFor(state, current.actor, stage)
     .map((candidate) => candidate.name)
     .join("、");
-  const actors =
-    stage.actors.length === 0
-      ? "无"
-      : perceivedActorsFor(stage, current.actor.id)
-          .map((actor) => {
-            const worn = describeEquipmentBrief(actor);
-            const dead = isAlive(actor) ? "" : "（已死亡）";
-            return `目标序号 ${actor.signature.seq}｜${refOf(address(actor.id))}${dead}${worn.length === 0 ? "" : `｜${worn}`}`;
-          })
-          .join("、");
+  const actors = describeActorRoster(perceivedActorsFor(stage, current.actor.id), address);
   return `舞台：${stage.name}
 ${renderStageEnvironmentForActor(state, current)}
-角色：${actors}
+角色：
+${actors}
 ${describeStageAnchorsSection(stage.anchors)}
 可去：${moves.length === 0 ? "无" : moves.join("、")}${
     remembered.length === 0 ? "" : `\n记得封着：${remembered.join("、")}`

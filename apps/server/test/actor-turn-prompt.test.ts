@@ -116,15 +116,26 @@ describe("actor 任务提示词", () => {
       stubContext({ allowed: ["strike", "cleave", "inspect", "steal", "loot", "use"] }),
     );
 
-    // 取物前的顺序与代价。
+    // 取物前的顺序与代价；尸体掉落背包是现场可见，搜刮不必先查看。
     expect(hints).toContain("先 inspect 看清");
     expect(hints).toContain("查看会惊动目标");
+    expect(hints).toContain("尸体的掉落背包在当前环境里直接列出");
     // 穿着不影响 use：只看那件道具自己有没有使用词缀。
     expect(hints).not.toContain("equip");
     expect(hints).not.toContain("unequip");
     // 有武器时不再劝 brawl，也不说无法攻击。
     expect(hints).not.toContain("brawl");
     expect(hints).not.toContain("无法发起攻击");
+  });
+
+  it("只有搜刮、没有窃取时不提醒先查看", () => {
+    const hints = renderHints(stubContext({ allowed: ["inspect", "loot"] }));
+    expect(hints).toContain("尸体的掉落背包在当前环境里直接列出");
+    expect(hints).not.toContain("先 inspect 看清");
+    // 只有窃取、没有搜刮时不提掉落背包。
+    const stealOnly = renderHints(stubContext({ allowed: ["inspect", "steal"] }));
+    expect(stealOnly).toContain("先 inspect 看清");
+    expect(stealOnly).not.toContain("掉落背包");
   });
 
   it("位移动作可用时说明它恒排最后", () => {

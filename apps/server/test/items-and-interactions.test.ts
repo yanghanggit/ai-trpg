@@ -10,6 +10,7 @@ import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actorItems, actors, stageItems } from "../src/db/schema";
 import { applyActorPlan } from "../src/game/actor-plan";
+import { describeStageForActor } from "../src/game/agents/actor-turn/tools";
 import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { getActorView } from "../src/game/client-view/actor";
 import { getGameState } from "../src/game/game-state";
@@ -22,6 +23,7 @@ import { submitPlayerAction } from "../src/game-ops/play";
 import { ChatError } from "../src/llm/errors";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
+import { buildActorTurnInput } from "./actor-turn-input";
 import { createGameWithoutActorControls } from "./engine-game";
 import { actorItemSeq, anchorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
@@ -758,7 +760,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ).toBe(true);
   });
 
-  it("inspects corpses too, since looting needs the names", async () => {
+  it("inspects a corpse's original backpack only", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "查看尸体测试局",
@@ -780,7 +782,29 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         .join("\n") ?? "";
     expect(feedback).toContain("你查看了提灯修士随身携带的东西");
     expect(feedback).toContain("铅封提灯");
-    expect(feedback).toContain("掉落背包：无");
+    expect(feedback).not.toContain("掉落背包");
+  });
+
+  it("keeps living actors' original backpacks out of the current environment", async () => {
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "活人原背包观察测试局",
+      world: STACK_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const state = await getGameState(handle.db, created.game.slug);
+    const gate = state.world.stages.find((stage) => stage.name === "灰烬门廊");
+    const keeper = gate?.actors.find((actor) => actor.name === "守烬人");
+    if (!gate || !keeper) {
+      throw new Error("缺少灰烬门廊夹具");
+    }
+
+    const input = buildActorTurnInput(state, { actor: keeper, stage: gate });
+    expect(input).not.toContain("修士的干药草");
+    expect(input).not.toContain("掉落背包：");
+    const look = describeStageForActor(state, { actor: keeper, stage: gate });
+    expect(look).not.toContain("修士的干药草");
+    expect(look).not.toContain("掉落背包：");
   });
 
   it("死亡宣布把非装备类转入掉落背包，复活对账时全部并回原背包", async () => {
@@ -837,18 +861,35 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     await declareDeaths(handle.db, created.game.slug, { openTasks: false });
 
-    const dead = (await getGameState(handle.db, created.game.slug)).world.stages
-      .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "提灯修士");
-    expect(dead?.items.map((item) => item.name).sort()).toEqual(["备用斗篷", "铅封提灯"]);
-    expect(dead?.dropBagItems.map((item) => item.name).sort()).toEqual([
+    const state = await getGameState(handle.db, created.game.slug);
+    const gate = state.world.stages.find((stage) => stage.name === "灰烬门廊");
+    const dead = gate?.actors.find((actor) => actor.name === "提灯修士");
+    const keeper = gate?.actors.find((actor) => actor.name === "守烬人");
+    if (!gate || !dead || !keeper) {
+      throw new Error("缺少灰烬门廊夹具");
+    }
+    expect(dead.items.map((item) => item.name).sort()).toEqual(["备用斗篷", "铅封提灯"]);
+    expect(dead.dropBagItems.map((item) => item.name).sort()).toEqual([
       "半块干粮",
       "灰烬符牌",
       "灰烬骨片",
     ]);
-    expect(dead?.equipment.armor).toBe(dead?.items.find((item) => item.name === "铅封提灯")?.seq);
+    expect(dead.equipment.armor).toBe(dead.items.find((item) => item.name === "铅封提灯")?.seq);
 
-    // 查看尸体同时展示原背包与掉落背包。
+    // 掉落背包随当前环境与 look_stage 展开；原背包里的备用斗篷不在其中。
+    const observation = buildActorTurnInput(state, { actor: keeper, stage: gate });
+    expect(observation).toMatch(/提灯修士.*（已死亡）/);
+    expect(observation).toContain("掉落背包：");
+    expect(observation).toMatch(/灰烬符牌（道具序号 \d+，特殊道具，count 1）/);
+    expect(observation).toContain("半块干粮");
+    expect(observation).toMatch(/灰烬骨片（道具序号 \d+，材料，count 1）/);
+    expect(observation).not.toContain("备用斗篷");
+    const look = describeStageForActor(state, { actor: keeper, stage: gate });
+    expect(look).toContain("掉落背包：");
+    expect(look).toContain("灰烬符牌");
+    expect(look).not.toContain("备用斗篷");
+
+    // 查看尸体只列原背包，不再重复掉落背包。
     const inspected = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "inspect",
       target: "提灯修士",
@@ -861,12 +902,28 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         ?.messages.map((item) => item.content)
         .join("\n") ?? "";
     expect(feedback).toContain("铅封提灯");
-    expect(feedback).toContain("掉落背包");
-    expect(feedback).toContain("灰烬符牌");
+    expect(feedback).toContain("备用斗篷");
+    expect(feedback).not.toContain("掉落背包");
+    expect(feedback).not.toContain("灰烬符牌");
+
+    // 隐匿的尸体连同掉落背包都不进旁人名单。
+    const monkId = dead.id;
+    await handle.db.update(actors).set({ concealed: true }).where(eq(actors.id, monkId));
+    const hidden = await getGameState(handle.db, created.game.slug);
+    const hiddenGate = hidden.world.stages.find((stage) => stage.id === gate.id);
+    const hiddenKeeper = hiddenGate?.actors.find((actor) => actor.id === keeper.id);
+    if (!hiddenGate || !hiddenKeeper) {
+      throw new Error("缺少灰烬门廊夹具");
+    }
+    const concealedObservation = buildActorTurnInput(hidden, {
+      actor: hiddenKeeper,
+      stage: hiddenGate,
+    });
+    expect(concealedObservation).not.toContain("提灯修士");
+    expect(concealedObservation).not.toContain("灰烬符牌");
 
     // 复活对账把掉落背包里的全部道具并回原背包，掉落背包清空。
-    const monkId = dead?.id ?? "";
-    await handle.db.update(actors).set({ hp: 5 }).where(eq(actors.id, monkId));
+    await handle.db.update(actors).set({ hp: 5, concealed: false }).where(eq(actors.id, monkId));
     await declareDeaths(handle.db, created.game.slug, { openTasks: false });
     const revived = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)

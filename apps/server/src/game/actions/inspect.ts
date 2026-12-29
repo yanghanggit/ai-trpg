@@ -1,11 +1,11 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
-import { describeDropBagItems, describeItems } from "../item-state/describe";
+import { describeItems } from "../item-state/describe";
 import { toItemState } from "../item-state/project";
 import type { InspectAction } from "../kernel/actor-action";
 import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
 import type { SignatureSeq } from "../kernel/addressing/refs";
-import { assertNotSelf, isAlive, listActorItems, listDropBagItems } from "../lookup";
+import { assertNotSelf, listActorItems } from "../lookup";
 import { appendInspectObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
@@ -21,6 +21,8 @@ import type { ResolvedInspect } from "./types";
  * 一次查看要占掉本轮唯一的行动，而且一定惊动目标——先侦察再动手的代价被摆回台面上。
  * 清单本身只有查看者自己知道。
  *
+ * 只列目标原背包；掉落背包随现场观察展开，不在这里重复。
+ *
  * 动作名不带对象：`targetSignatureSeq` 已经说明这次看的是角色，以后要看锚点或舞台，
  * 在参数里加对应的 target 即可，不需要再添一个 `inspect_xxx` 动作。
  */
@@ -30,7 +32,7 @@ export function buildInspectTool(targetSignatureSeqs: readonly SignatureSeq[]): 
     function: {
       name: ACTION_TOOL_NAMES.inspect,
       description:
-        "把一次查看加入计划：看同舞台目标随身携带的全部道具（含已穿戴的），活人与尸体都能看；尸体同时显示掉落背包。看过之后对方会知道你在翻他的东西。",
+        "把一次查看加入计划：看同舞台目标原背包里的全部道具（含已穿戴的），活人与尸体都能看。看过之后对方会知道你在翻他的东西。",
       parameters: {
         type: "object",
         properties: {
@@ -47,7 +49,7 @@ export function parseInspect(args: Record<string, unknown>): InspectAction {
 }
 
 /**
- * 目标可以活着也可以死了：尸体上有什么，正是搜刮前要知道的。
+ * 目标可以活着也可以死了：尸体留下的装备仍要查看才能知道。
  *
  * 这里只做结构校验，不判定察觉：查看一律留痕，写观察的口径在落账期统一。
  */
@@ -97,19 +99,12 @@ export async function applyInspect(
     trace,
   );
 
-  // 清单只回给查看者；它随行动事实写进记忆，下一轮仍然记得对方身上有什么。
+  // 清单只回给查看者；它随行动事实写进记忆，下一轮仍然记得对方原背包里有什么。
   const items = await listActorItems(executor, target.id);
-  const sections = [
-    describeItems({
-      items: items.map(toItemState),
-      equipment: resolved.target.equipment,
-    }),
-  ];
-  if (!isAlive(resolved.target)) {
-    const dropBag = await listDropBagItems(executor, target.id);
-    sections.push(describeDropBagItems(dropBag.map(toItemState)));
-  }
   return `你查看了${actionRef(address(target.id))}随身携带的东西；${actionRef(
     address(target.id),
-  )}察觉到了。\n${sections.join("\n")}`;
+  )}察觉到了。\n${describeItems({
+    items: items.map(toItemState),
+    equipment: resolved.target.equipment,
+  })}`;
 }

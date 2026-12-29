@@ -16,6 +16,7 @@ import { writeDropBagItems } from "../src/game/persistence/items";
 import { declareDeaths } from "../src/game-ops/death-declare";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult } from "../src/llm/types";
+import { buildActorTurnInput } from "./actor-turn-input";
 import { declaredNames, failureReasons, strike } from "./death-report";
 import { actorItemSeq, dropBagItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
@@ -212,6 +213,15 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(material?.count).toBe(2);
     expect(material?.stats.damage).toBe(0);
     expect(material?.affixes).toEqual({});
+
+    // 材料随尸体的当前状态进入下一回合观察输入，名字与来源都在；不追发观察或记忆。
+    const observer = gate?.actors.find((actor) => actor.name === "守烬人");
+    if (!gate || !observer) {
+      throw new Error("缺少灰烬门廊夹具");
+    }
+    const observation = buildActorTurnInput(state, { actor: observer, stage: gate });
+    expect(observation).toContain("掉落背包：");
+    expect(observation).toMatch(/浸血的灰袍碎片（道具序号 \d+，材料，count 2，源自 提灯修士）/);
 
     // 掉落不写过程：材料只进尸体背包，stage 记忆里不会多出一条「尸体遗留」。
     const memory = await loadAgentMemory(handle.db, created.game.id, "stage", gate?.id ?? "");
