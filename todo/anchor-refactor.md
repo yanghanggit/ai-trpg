@@ -1,43 +1,97 @@
-# 锚点重构
+# 区域（zone）取代锚点
 
-以最新的 gate / scenery 设计为参照，彻底重构 anchor。先定语义，再动代码；数据不写兼容层，不迁历史局。
+以最新的 gate / scenery 设计为参照，用**区域（`zone`）**替代**锚点（`anchor`）**。区域只负责舞台内的「放道具」容器，不再承担交互点、具象外观、立绘源或 `use` / `fit` 目标。数据不写兼容层，不迁历史局。
 
-## 现状与遗留问题
+## 已定设计
 
-- **一个锚点混了四种职责**：抽象可供性（`key` / `name` / `situation`）、具象外观与立绘源（冻结的 `look`）、舞台道具容器（`items`，`pickup` 的来源）、`use` / `fit` 的具象目标（`targetAnchorKey`）。
-- **身份分层不对称**：通路进全局身份表，`key` / `name` 全剧本唯一；锚点只在舞台内唯一、不进身份表，却同样有 `id` / `seq` / `key`。锚点 `look` 与道具 `look` 同形，但不在 `item_identities`。
-- **生命周期不对称**：通路运行时不可增删，锚点可由 `add_anchor` / `remove_anchor` / `update_anchor` 增删改，并受 `MAX_STAGE_ANCHORS = 8` 约束；通路 `situation` / `name` 可改写，锚点 `look` 冻结且没有 `description`。
-- **承载不对称**：通路的具象外观委托给至多一件 `scenery` Item（`stage_items.gate_key`，文本冻结、不可转移）；锚点自带 `look` 并直接承载任意多件可转移道具（`stage_items.anchor_key`），且禁止 `scenery`。`stage_items` 目前用 `anchor_key` / `gate_key` 二选一约束作用域。
-- **寻址与观察分裂**：`pickup` 地址是 `(锚点 key, 道具序号)`，`use` / `fit` 指向锚点用 `targetAnchorKey`、指向布景用 `targetItemSeq`；观察模板分别引用 `anchor` 与 `scenery`。
-- **移除会吞道具**：`remove_anchor` 连带删除锚点上的全部 `stage_items`，事件摘要只写带走了哪些名字；被连带移除的道具没有消失原因与可追溯去向。
-- **立绘绑定绑在锚点身份上**：按 `id` / `seq` 绑定，移除后同 key 重建是新实体，旧立绘绑定不会沿用；重构时要决定立绘源是否仍属于锚点。
-- **命名空间只到舞台**：锚点与通路同名同 key 合法（测试世界即如此）；运行时 `add_anchor` 的改名与新增只在舞台内判重，不占任何身份表。
+- **正名**：中文用**区域**，标识符用 `zone`。
+- **职责**：舞台内的道具容器；`pickup` 从区域取件，道具挂在区域下。`use` / `fit` 的具象目标已由 `gate` / `scenery` 承担。
+- **字段**：`key` / `name` / 可选 `situation` / `items?`。不再有 `look`、不再作立绘源。
+- **不可变**：区域是舞台的一部分，运行时不能增删；除 `situation` 外全部冻结，`name` / `key` 都不可改。
+- **更新**：舞台动作只保留 `update_zone`，只提交 `situation` 的完整现状（省略或空串表示没有现状）；继续做角色名与未打通舞台名的舞台面守卫。
+- **容量**：不再有 `MAX_STAGE_ANCHORS`，区域数量由内容定义决定。
+- **现状表达**：旧锚点 `look` 彻底删除；区域只靠 `situation` 表达当前状态，道具外观由道具自身 `look` 承担，舞台 `environment` / `profile` 可作呼应。旧立绘入口不再考虑。
+- **身份**：新增 `zone` 身份类型与 `zone_identities` 表，和 gate 一样进全局身份管理。
+- **路径命名**：内容层仍写舞台内局部 slug key；全局身份 key 用路径 `<stage-key>/<zone-key>`，分隔符为 `/`。
+- **名字作用域**：name 只在所属舞台路径内唯一，显示与提示词仍用局部名；身份记录以 `stageKey` 作作用域。
+- **标识精简**：区域保留 `id` 与 `key`，不保留 `seq`；`id` 用于身份行 `entityId` 与快照恢复，`key` 为舞台内稳定标识。
 
-## 建议
+## 遗留问题与改造清单
 
-- 先明确新锚点概念要保留哪些职责，再把「抽象位置 / 可供性」与「具象物 / 容器」按 gate / scenery 的口径拆开或重组；不要继续用同一个实体同时承担四件事。
-- 若锚点继续是舞台级实体：统一它与通路在「身份表、命名作用域、运行时可增删性、容量、文本字段、立绘源」上的口径，写成一张对照表再实现。
-- 若锚点要 Item 化：明确新的大类或字段、与 `scenery` 的关系、`stage_items` 是否还需要 `anchor_key`、`pickup` / `use` / `fit` 是否统一为道具序号寻址。
-- 明确运行时增删的边界：是否允许移除仍挂有道具的锚点；若允许，道具是阻止、转移、进掉落与舞台事件，还是改为不可移除。
-- 明确观察模板与客户端契约：`anchor` / `scenery` 是否合并为同一种具象目标引用，`ViewerAnchor` / `AnchorCard` / `AnchorPanel` / 立绘入口如何随之变化。
-- 数据层一次改净：内容 schema、`stages` 行内 JSON、`stage_items` 约束、快照恢复与图投影同批改，不写双读兼容。
+### 1. 内容模型与校验
 
-## 待定决策
+- `world-definition/types.ts`：删除 `StageAnchor`，新增 `StageZone`；`Stage.anchors` 改为 `Stage.zones`；删除锚点注释与立绘口径。
+- `world-definition/schema.ts`：新增 `stageZoneSchema`（`key` / `name` / `situation?` / `items?`）；去掉锚点数量上限；舞台动作枚举以 `update_zone` 替换 `add_anchor` / `remove_anchor` / `update_anchor`。
+- `world-definition/invariants.ts`：删除锚点校验，改为区域校验（舞台内 key 与 name 唯一、区域文本守卫、道具名称检查、禁止 `scenery` 进入区域道具）；删除 `MAX_STAGE_ANCHORS` 引用。
+- `entity-identity/types.ts`：新增 `zone` 身份类型与中文标签。
+- `entity-identity/content.ts`：收集区域身份（路径 key、局部 name、作用域 `stageKey`），删除锚点相关收集。
+- `entity-identity/game.ts`：从舞台行收集区域身份，审计建局身份。
+- `entity-identity/collisions.ts`、`registry.ts`：支持按作用域判重（区域 name 按 `stageKey` 分组，不能与其它舞台的区域名冲突）；区域 name 冻结，不需要运行时改名路径。
 
-- 锚点是否仍是舞台级独立实体，还是变成 Item 大类 / 舞台挂载物。
-- `look` 与 `items` 是否拆分：外观是否改由 `scenery` 或专门的具象物承载。
-- 锚点是否进全局身份表；若仍局部唯一，与通路的命名边界如何解释。
-- 运行时 `add_anchor` / `remove_anchor` / `update_anchor` 保留哪些；`MAX_STAGE_ANCHORS` 是否保留。
-- 锚点上的道具是继续挂在锚点下，还是舞台道具统一挂到新的场地位置 / 直接寻址。
-- 内容层初始锚点是否仍由 `Stage.anchors` 声明，是否允许声明时直接带道具。
+### 2. 数据库与持久化
 
-## 重构涉及面
+- `db/schema.ts`：`stages.anchors` 改为 `stages.zones`；`stage_items.anchor_key` 改为 `zone_key`；作用域检查改为 `zone_key` / `gate_key` 二选一。
+- `db/schema.ts`：新增 `zone_identities` 表，至少含 `gameId`、`stageKey`（作用域）、`key`（路径）、`name`、`normalizedName`、`entityId`；key 全局唯一，name 按 `(gameId, stageKey, normalizedName)` 唯一。
+- 重建 baseline 迁移（开发期直接重刷，不写旧数据兼容）。
+- `persistence/stages.ts`：`setStageAnchors` 改为只写区域的 `situation`（或整体写冻结字段但运行时只允许改 `situation`），新增 `setStageZones` 语义明确化；删除锚点改名/增删入口。
+- `persistence/items.ts`：`deleteStageItemsByAnchor` 删除；按 `zone_key` 读取舞台道具的查询改名；布景仍按 `gate_key` 读取，`moveStageItemToActor` 继续拒绝 `scenery`。
+- `create-game/stages.ts`：物化 `zones`（无 `look` / 无 `seq`）、按 `zone_key` 写舞台道具、为区域占身份行。
+- `game-state.ts`：按 `zoneKey` / `gateKey` 分组道具；校验道具只能挂已声明区域或通路，区域不能出现 `scenery`，通路至多一件布景；删除 `anchor` 字段与 README 式旧命名。
+- `game-ops/restore.ts`：快照 schema 的 `anchorSchema` 改为 `zoneSchema`（无 `look` / 无 `seq`）；恢复写 `stages.zones` 与 `stage_items.zone_key`；id 登记与最小序号统计同步。
+- `game-ops/graph.ts`：图的舞台投影改用区域字段。
 
-- 内容定义与校验：`world-definition/types.ts`、`schema.ts`、`invariants.ts`、`item-schema.ts`、`entity-identity/{content,game,types,registry}.ts`。
-- 存储与装配：`db/schema.ts`（`stages.anchors`、`stage_items` 约束）、`create-game/stages.ts`、`game-state.ts`、`persistence/{stages,items}.ts`、`game-ops/{restore,graph}.ts`。
-- 舞台仲裁：`kernel/stage-anchor.ts`、`kernel/actor-action.ts`、`agents/stage-turn/{anchors,gates,tools,toolkit,context,prompt,arbitrate,effects,plan-session}.ts`、`MAX_STAGE_ANCHORS`。
-- 角色行动与词缀：`stage-state/{anchors,gates,locate}.ts`、`actions/{pickup,use,fit,registry,types}.ts`、`lookup.ts`、`player/{request,turn}.ts`、`agents/affixes/{prompt,run,tools}.ts`、`kernel/{affixes,observation-template,observation-text/*,state-partition}.ts`、`observations/templated.ts`。
-- 读侧与记忆：`client-view/{anchors,gates,types,stage,actions}.ts`、`memory/{prompts,stage-opening,state-note}.ts`。
-- 前端：Web 的 `AnchorCard` / `AnchorPanel` / `stageView` / 草稿与布局；Admin 的 `StagePanel`。
-- 内容与测试：`apps/server/seeds/**`、`apps/web/src/mock/fixtures/**`、`apps/server/test/**`、Web 页面测试。
-- 文档：`docs/{stage,items,naming,terminology,state-model,seed-authoring,information-disclosure,hand-card-use}.md`、本目录索引。
+### 3. 内核与舞台仲裁
+
+- `kernel/stage-anchor.ts` 改为 `kernel/stage-zone.ts`：`StageZoneState` = 身份（`id` / `key`）+ 冻结（`name`）+ 运行时（`situation?` / `items`）；更新 `kernel/state-partition.ts` 的分区检查。
+- `kernel/actor-action.ts`：`StageAction` 删除 `add_anchor` / `remove_anchor` / `update_anchor`，新增 `update_zone`（`targetZoneKey` + 可选 `situation`）；更新解析与能力清单。
+- `agents/stage-turn/anchors.ts` 改为 `zones.ts`：只计算 `situation` 更新；区域 key/name 从内容冻结，跳过名称重复校验；事件摘要只写区域更新。
+- `agents/stage-turn/tools.ts`：删除三个锚点工具及 parser，新增 `update_zone` 工具契约（只改现状，name/key/items 不可改）。
+- `agents/stage-turn/toolkit.ts`、`context.ts`、`prompt.ts`、`arbitrate.ts`、`effects.ts`、`plan-session.ts`：改用区域；工具能力只保留 `update_zone`；舞台提示词“可交互锚点”改为“区域”；`anchor_change` 事件改为 `zone_change`，事件文本按区域渲染。
+- 删除 `MAX_STAGE_ANCHORS` 及其在 schema、agent、测试里的所有引用。
+
+### 4. 行动、词缀与观察
+
+- `kernel/actor-action.ts`：`PickupAction.targetAnchorKey` 改为 `targetZoneKey`；`UseAction` / `FitAction` 删除 `targetAnchorKey`，`fit` 只保留 `targetItemSeq`。
+- `actions/pickup.ts`：按区域寻址与渲染，事件/反馈文案改为区域。
+- `actions/use.ts`、`actions/fit.ts`：删除锚点目标分支；`use` 指向舞台时只可指舞台本身或 scenery，`fit` 只指 scenery。
+- `actions/registry.ts`、`actions/types.ts`：候选列表从 anchors 改 zones，`use` / `fit` 目标枚举只留 scenery；`pickup` 枚举区域 key。
+- `player/request.ts`、`player/turn.ts`、`cli/*/commands/player.ts`：`pickup` 请求参数与解析改为 `zone`；删除 `use` / `fit` 的 `anchor` 参数；错误文案改为区域。
+- `lookup.ts`：按区域读取舞台道具的入参改名；删除锚点专属查询命名。
+- `kernel/affixes.ts`、`agents/affixes/{prompt,run,tools}.ts`：`AffixTargetKind` 删除 `anchor`，`use` / `fit` 目标只留 scenery 等有效目标；词缀提示词与工具枚举同步。
+- `kernel/observation-template.ts`、`observations/templated.ts`、`kernel/observation-text/*`：删除 `anchor` 引用与分支；`pickup` 观察的 `anchorName` / `targetAnchor` 改为区域命名。
+
+### 5. 读侧、记忆与前端
+
+- `stage-state/anchors.ts` 改为 `stage-state/zones.ts`：区域描述、道具候选与名称列表改区域。
+- `client-view/anchors.ts` 改为 `client-view/zones.ts`；`ViewerAnchor` 改为 `ViewerZone`（`key` / `name` / `situation?` / `items`，无 `look`）；`ViewerAction.anchors` 改为 `zones`；舞台投影字段 `anchors` 改为 `zones`。
+- `client-view/stage.ts`、`client-view/actions.ts`、`routes/schemas/*` 同步区域字段。
+- `memory/prompts.ts`、`memory/stage-opening.ts`、`memory/state-note.ts`：开局基线、状态注记与提示词全部改区域；区域不再输出外观，只输出名字、现状与道具。
+- Web：`AnchorCard` / `AnchorPanel` 改为区域卡 / 区域面板，移除立绘与外观展示，标签从“交互点”改为“区域”；`StageCanvas`、`stageView`、`useStageLayout`、`dropIntent`、`turnDraft`、`useSheets`、`stagePageProps` 等把锚点字段改为区域；`pickup` 草稿改传 `zone`。
+- Admin：`StagePanel` 展示区域，不展示外观与立绘。
+- mock：所有 fixture 的 anchors 改为 zones，去掉 look，补 situation，请求参数从 `anchor` 改为 `zone`。
+
+### 6. 内容、种子与测试
+
+- `seeds/dark-fantasy/*.ts`：锚点改为区域；删除全部锚点 `look`，按新语义重写：
+  - 区域 `situation` 写当前状态；
+  - 道具各自保留/补全 `look` 与 `description`；
+  - 旧 look 中稳定的舞台描述并入 `environment` 或 `profile`；
+  - 舞台 `actions` 里的锚点能力改为 `update_zone`。
+- `test/test-world.ts` 与其它测试世界：锚点改区域，删除 look，保留/调整 situation 与道具。
+- 测试重命名与改写：`stage-anchor-tools.test.ts` → 区域工具；`pickup-anchor.test.ts` → `pickup-zone.test.ts`；`stage-view.test.ts`、`stage-passage.test.ts`、`world-definition.test.ts`、`entity-identity-db.test.ts`、`snapshot-restore.test.ts`、`actor-view.test.ts`、`game-plan.test.ts`、`item-seq.ts`、`prompt-genericity.test.ts` 等全量跟进。
+- Web / Admin 测试与 fixture 断言同步区域字段。
+
+### 7. 文档
+
+- `docs/terminology.md`：正名加入**区域** / `zone`；锚点移入废弃说法（若保留历史解释则注明替代关系）。
+- `docs/stage.md`：锚点与通路章节改为区域与通路；区域无外观、无立绘、不可增删、只可 `update_zone`；身份路径与命名作用域。
+- `docs/items.md`：舞台道具挂区域或通路布景；`pickup` 寻址与 `scenery` 边界。
+- `docs/naming.md`：身份分层加入区域路径；协议引用去掉锚点，补区域寻址；名字作用域说明区域 name 按舞台局部唯一。
+- `docs/state-model.md`、`docs/seed-authoring.md`、`docs/information-disclosure.md`、`docs/hand-card-use.md`、`docs/database.md`、`docs/agents.md`、`docs/turn-flow.md` 等相关表述同步。
+- `docs/terminology.md` 与 `docs/README.md` 的“锚点”比喻用法按检查脚本结果处理。
+
+### 8. 验证
+
+- 重新生成 baseline 迁移与 API 契约：`pnpm db:generate`、`pnpm gen:api`（按实际脚本顺序）。
+- `pnpm typecheck`、`pnpm lint`。
+- 全量测试：`pnpm test:run`；重点覆盖区域身份、区域更新、pickup、use/fit 无锚点目标、快照恢复与前端区域渲染。

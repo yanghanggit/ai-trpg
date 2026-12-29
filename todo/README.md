@@ -6,4 +6,4 @@
 | ----------------------------------------------- | --------------- |
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
-| [锚点重构](anchor-refactor.md) | 参照 gate / scenery 重定语义、身份、存储与交互面 |
+| [区域取代锚点](anchor-refactor.md) | zone 设计定稿与分阶段改造清单 |
