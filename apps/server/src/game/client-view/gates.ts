@@ -11,7 +11,7 @@ export function viewerGates(
     key: gate.key,
     name: gate.name,
     ...(gate.situation === undefined ? {} : { situation: gate.situation }),
-    ...(gate.scenery === undefined ? {} : { scenery: viewerItemOf(gate.scenery) }),
+    items: gate.items.map(viewerItemOf),
     passages: passagesOf(gate.key),
   }));
 }

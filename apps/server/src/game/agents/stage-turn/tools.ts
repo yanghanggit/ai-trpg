@@ -245,7 +245,7 @@ export function buildUpdateGateTool(availableGateKeys: readonly string[]): ToolD
     function: {
       name: STAGE_TOOL_NAMES.updateGate,
       description:
-        "改写一条通路的现状（situation）；通路 key 与名字创建后冻结，布景与拓扑不可改写。注意这里是抽象通路本身，不是它上面的布景道具。",
+        "改写一条通路的现状（situation）；通路 key 与名字创建后冻结，挂载道具（含布景）与拓扑不可改写。注意这里是抽象通路本身，不是它上面的布景道具。",
       parameters: {
         type: "object",
         properties: {

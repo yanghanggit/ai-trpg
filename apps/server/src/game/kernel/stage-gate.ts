@@ -1,4 +1,8 @@
+import type { ItemKind } from "./item-kinds";
 import type { ItemState } from "./item-state";
+
+/** 通路容器当前只允许 scenery；其它大类尚无运行时入口。 */
+export const GATE_ITEM_KINDS: ReadonlySet<ItemKind> = new Set(["scenery"]);
 
 /** 通路的实例身份与寻址。 */
 export type StageGateIdentity = {
@@ -16,15 +20,15 @@ export type StageGateFrozenFields = Readonly<{
   name: string;
 }>;
 
-/** 运行时状态：situation 可由 update_gate 整段改写，可选布景从侧表装配。 */
+/** 运行时状态：situation 可由 update_gate 整段改写，items 从侧表装配。 */
 export type StageGateRuntimeFields = {
   /** 可选的通路现状：此刻的状态与变化。 */
   situation?: string;
-  /** 可选的布景道具；通路本身不必具象。 */
-  scenery?: ItemState;
+  /** 挂载在通路上的全部道具（当前为 scenery 布景），按实体序号排序。 */
+  items: ItemState[];
 };
 
-/** 舞台内的通路实体：承载本端的连接身份、文本与可选布景。 */
+/** 舞台内的通路实体：承载本端的连接身份与文本，可挂道具。 */
 export type StageGateState = StageGateIdentity & StageGateFrozenFields & StageGateRuntimeFields;
 
 /** 舞台边的通行状态；sealed 表示两侧在剧情上相连，但当前不能通过。 */

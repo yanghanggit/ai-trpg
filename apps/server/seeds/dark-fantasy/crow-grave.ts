@@ -39,23 +39,27 @@ export const CROW_GRAVE: Script = {
           key: "tower-door",
           name: "北侧木门",
           situation: "门锁着，锁孔里塞着黑蜡。",
-          scenery: {
-            key: "scenery-tower-door",
-            name: "塔门",
-            look: "鸦葬岗北侧的一扇木门，门板上钉着鸦形铁片，锁孔周围的木头比门板新。",
-            kind: "scenery" as const,
-          },
+          items: [
+            {
+              key: "scenery-tower-door",
+              name: "塔门",
+              look: "鸦葬岗北侧的一扇木门，门板上钉着鸦形铁片，锁孔周围的木头比门板新。",
+              kind: "scenery" as const,
+            },
+          ],
         },
         {
           key: "lock-stone",
           name: "西侧石壁",
           situation: "石后的墙面被灰泥抹过，缝里渗出湿气。",
-          scenery: {
-            key: "scenery-lock-stone",
-            name: "锁石",
-            look: "西侧石壁前一块半人高的锁石，石面凿着一道凹槽。",
-            kind: "scenery" as const,
-          },
+          items: [
+            {
+              key: "scenery-lock-stone",
+              name: "锁石",
+              look: "西侧石壁前一块半人高的锁石，石面凿着一道凹槽。",
+              kind: "scenery" as const,
+            },
+          ],
         },
       ],
       zones: [

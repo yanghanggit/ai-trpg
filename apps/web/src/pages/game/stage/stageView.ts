@@ -271,11 +271,14 @@ function placeZones(
   const points = new Map<string, StagePoint>();
   const room = zones;
 
-  const groups = room.map((zone) => ({
-    zone,
-    width: zoneGroupWidth(zone.items.length),
-    height: zoneGroupHeight(zone.items.length),
-  }));
+  const groups = room.map((zone) => {
+    const itemCount = zone.items.filter((item) => item.kind !== "scenery").length;
+    return {
+      zone,
+      width: zoneGroupWidth(itemCount),
+      height: zoneGroupHeight(itemCount),
+    };
+  });
   const maxWidth = Math.max(0, ...groups.map((group) => group.width));
   const cardX = columnRight - maxWidth + STAGE_CARD_SIZE.width / 2;
   const total =

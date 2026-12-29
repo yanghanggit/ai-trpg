@@ -4,7 +4,7 @@ import { passageState, passageTarget } from "../stage/passageWords";
 
 type Gate = GameView["stage"]["gates"][number];
 
-/** 通路浮窗：通路本身、可选布景与连通方向；不做立绘，具象外观归布景文本。 */
+/** 通路浮窗：通路本身、挂载布景与连通方向；不做立绘，具象外观归布景文本。 */
 export default function GatePanel({
   gate,
   trueStageNameOf = null,
@@ -33,23 +33,26 @@ export default function GatePanel({
               <strong>现状</strong>：<span>{gate.situation}</span>
             </p>
           )}
-          {gate.scenery === undefined ? (
+          {gate.items.length === 0 ? (
             <p className="prose muted">这条通路没有布景，只是抽象的连接面。</p>
           ) : (
-            <>
-              <p className="prose">
-                <strong>布景</strong>：<span>{gate.scenery.name}</span>
-                <span className="muted">（道具序号 {gate.scenery.itemSeq}）</span>
-              </p>
-              <p className="prose">
-                <strong>外观</strong>：<span>{gate.scenery.look}</span>
-              </p>
-              {gate.scenery.description === undefined ? null : (
+            gate.items.map((item) => (
+              <div key={item.itemSeq}>
                 <p className="prose">
-                  <strong>描述</strong>：<span>{gate.scenery.description}</span>
+                  <strong>{item.kind === "scenery" ? "布景" : item.kindLabel}</strong>：
+                  <span>{item.name}</span>
+                  <span className="muted">（道具序号 {item.itemSeq}）</span>
                 </p>
-              )}
-            </>
+                <p className="prose">
+                  <strong>外观</strong>：<span>{item.look}</span>
+                </p>
+                {item.description === undefined ? null : (
+                  <p className="prose">
+                    <strong>描述</strong>：<span>{item.description}</span>
+                  </p>
+                )}
+              </div>
+            ))
           )}
           {gate.passages.map((passage) => (
             <p

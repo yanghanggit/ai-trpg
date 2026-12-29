@@ -95,7 +95,8 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     // 把钟舌对上祭坛布景：这一步只写舞台事件，开门的决定留给地窖的 stage 回合。
     const altarScenerySeq = created.world.stages
       .flatMap((stage) => stage.gates)
-      .find((gate) => gate.key === "altar")?.scenery?.seq;
+      .find((gate) => gate.key === "altar")
+      ?.items.find((item) => item.kind === "scenery")?.seq;
     if (altarScenerySeq === undefined) {
       throw new Error("缺少祭坛布景");
     }
@@ -180,7 +181,8 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
 
     const lockScenerySeq = created.world.stages
       .flatMap((stage) => stage.gates)
-      .find((gate) => gate.key === "lock" && gate.scenery !== undefined)?.scenery?.seq;
+      .find((gate) => gate.key === "lock")
+      ?.items.find((item) => item.kind === "scenery")?.seq;
     if (lockScenerySeq === undefined) {
       throw new Error("缺少锁孔布景");
     }

@@ -86,12 +86,14 @@ export const BELL_MONASTERY: Script = {
           key: "altar",
           name: "后墙入口",
           situation: "凹槽空着。",
-          scenery: {
-            key: "scenery-altar",
-            name: "祭坛",
-            look: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽。",
-            kind: "scenery" as const,
-          },
+          items: [
+            {
+              key: "scenery-altar",
+              name: "祭坛",
+              look: "地窖后墙前的矮石台，台面刻着钟形纹，正中一道铜舌粗细的凹槽。",
+              kind: "scenery" as const,
+            },
+          ],
         },
         {
           key: "cellar-stairs",
@@ -204,12 +206,14 @@ export const BELL_MONASTERY: Script = {
           key: "lock",
           name: "北侧闸门",
           situation: "孔里塞着干蜡，铁链在门上缠了三圈。",
-          scenery: {
-            key: "scenery-gate-lock",
-            name: "锁孔",
-            look: "铁闸门上的锁孔。",
-            kind: "scenery" as const,
-          },
+          items: [
+            {
+              key: "scenery-gate-lock",
+              name: "锁孔",
+              look: "铁闸门上的锁孔。",
+              kind: "scenery" as const,
+            },
+          ],
         },
       ],
     },

@@ -1,4 +1,5 @@
 import type { Actor, Stage, World } from "../world-definition/types";
+import { type AttachedItemName, attachedItemOpeningLines } from "./attached-items";
 
 export function buildActorSystemPrompt(
   world: { id: string; name: string; campaignSetting: string; globalRules: string },
@@ -88,13 +89,12 @@ export function buildStageOpeningSnapshot(stage: {
   zones: readonly {
     name: string;
     situation?: string;
-    items: readonly { name: string }[];
-    scenery?: { name: string };
+    items: readonly AttachedItemName[];
   }[];
   gates?: readonly {
     name: string;
     situation?: string;
-    scenery?: { name: string };
+    items: readonly AttachedItemName[];
   }[];
 }): string {
   const zones = stage.zones.flatMap((zone) => {
@@ -102,12 +102,7 @@ export function buildStageOpeningSnapshot(stage: {
     if (zone.situation !== undefined) {
       lines.push(`  现状：${zone.situation}`);
     }
-    for (const item of zone.items) {
-      lines.push(`  - ${item.name}`);
-    }
-    if (zone.scenery !== undefined) {
-      lines.push(`  布景：${zone.scenery.name}`);
-    }
+    lines.push(...attachedItemOpeningLines(zone.items));
     return lines;
   });
   const gates = (stage.gates ?? []).flatMap((gate) => {
@@ -115,9 +110,7 @@ export function buildStageOpeningSnapshot(stage: {
     if (gate.situation !== undefined) {
       lines.push(`  现状：${gate.situation}`);
     }
-    if (gate.scenery !== undefined) {
-      lines.push(`  布景：${gate.scenery.name}`);
-    }
+    lines.push(...attachedItemOpeningLines(gate.items));
     return lines;
   });
   return `# 本局开局舞台

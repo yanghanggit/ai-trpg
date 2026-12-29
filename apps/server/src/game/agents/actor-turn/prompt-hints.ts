@@ -45,7 +45,7 @@ const identityHint: Hint = (context) => {
   const unknownTargets = context.others.filter(
     (actor) => context.address(actor.id).unnamedOrAmbiguous,
   );
-  const base = `行动目标填名单里的目标序号；称呼是你对这个角色的认知，只用于叙述与展示，不代替目标序号。道具目标填道具序号（清单里的名字后标了序号）；${ACTION_TOOL_NAMES.use} 与 ${ACTION_TOOL_NAMES.fit} 的 targetItemSeq 只能从当前舞台「通路」的布景里选，不能自己写位置描述，也不能把抽象通路或区域当目标。`;
+  const base = `行动目标填名单里的目标序号；称呼是你对这个角色的认知，只用于叙述与展示，不代替目标序号。道具目标填道具序号（清单里的名字后标了序号）；${ACTION_TOOL_NAMES.use} 与 ${ACTION_TOOL_NAMES.fit} 的 targetItemSeq 只能从当前舞台「区域」与「通路」的布景里选，不能自己写位置描述，也不能把抽象通路或区域当目标。`;
   if (unknownTargets.length === 0) {
     return base;
   }

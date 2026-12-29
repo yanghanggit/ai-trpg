@@ -3,6 +3,7 @@ import { isAlive, loadStageVisibility, type StageVisibility } from "../lookup";
 import { loadActorWithStageById } from "../persistence/actors";
 import { listStageItems } from "../persistence/items";
 import type { Executor, StageRow } from "../persistence/rows";
+import { attachedItemLabels, groupAttachedItemNames } from "./attached-items";
 
 /**
  * 行动落账后的“当时状态”，供 actor 长期 memory 使用。
@@ -38,32 +39,13 @@ export async function describeMemoryState(
             return `${label}${isAlive(actor) ? "" : "（已死亡）"}`;
           })
           .join("、");
-  const itemsByZone = new Map<string, string[]>();
-  const sceneryByZone = new Map<string, string>();
-  const sceneryByGate = new Map<string, string>();
-  for (const item of items) {
-    if (item.zoneKey !== null) {
-      if (item.kind === "scenery") {
-        sceneryByZone.set(item.zoneKey, item.name);
-      } else {
-        const list = itemsByZone.get(item.zoneKey) ?? [];
-        list.push(item.name);
-        itemsByZone.set(item.zoneKey, list);
-      }
-    } else if (item.gateKey !== null) {
-      sceneryByGate.set(item.gateKey, item.name);
-    }
-  }
+  const { byZone, byGate } = groupAttachedItemNames(items);
   const zones =
     stage.zones.length === 0
       ? "无"
       : stage.zones
           .map((zone) => {
-            const names = [...(itemsByZone.get(zone.key) ?? [])];
-            const scenery = sceneryByZone.get(zone.key);
-            if (scenery !== undefined) {
-              names.push(`布景：${scenery}`);
-            }
+            const names = attachedItemLabels(byZone.get(zone.key) ?? []);
             return names.length === 0 ? zone.name : `${zone.name}（${names.join("、")}）`;
           })
           .join("、");
@@ -72,8 +54,8 @@ export async function describeMemoryState(
       ? "无"
       : stage.gates
           .map((gate) => {
-            const scenery = sceneryByGate.get(gate.key);
-            return scenery === undefined ? gate.name : `${gate.name}（${scenery}）`;
+            const names = attachedItemLabels(byGate.get(gate.key) ?? []);
+            return names.length === 0 ? gate.name : `${gate.name}（${names.join("、")}）`;
           })
           .join("、");
   return `# 当时

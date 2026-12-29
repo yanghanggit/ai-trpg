@@ -74,25 +74,16 @@ export async function createStages(
           gateKey: null,
         });
       }
-      if (zone.scenery !== undefined) {
-        await tx.insert(stageItems).values({
-          ...itemValues(zone.scenery, await allocateEntitySeq(tx, gameId)),
-          stageId,
-          zoneKey: zone.key,
-          gateKey: null,
-        });
-      }
     }
     for (const gate of stage.gates ?? []) {
-      if (gate.scenery === undefined) {
-        continue;
+      for (const item of gate.items ?? []) {
+        await tx.insert(stageItems).values({
+          ...itemValues(item, await allocateEntitySeq(tx, gameId)),
+          stageId,
+          zoneKey: null,
+          gateKey: gate.key,
+        });
       }
-      await tx.insert(stageItems).values({
-        ...itemValues(gate.scenery, await allocateEntitySeq(tx, gameId)),
-        stageId,
-        zoneKey: null,
-        gateKey: gate.key,
-      });
     }
   }
   return { stageIds, prompts };

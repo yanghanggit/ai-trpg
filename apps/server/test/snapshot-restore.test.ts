@@ -727,6 +727,70 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     ).rejects.toThrow("不含记忆");
   });
 
+  it("restores all attached items on zones and gates", async () => {
+    const scenery = (key: string, name: string, look: string) => ({
+      key,
+      name,
+      look,
+      kind: "scenery" as const,
+    });
+    const world = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? {
+              ...stage,
+              zones: (stage.zones ?? []).map((zone) =>
+                zone.key === "latch"
+                  ? {
+                      ...zone,
+                      items: [
+                        ...(zone.items ?? []),
+                        scenery("zone-s1", "区域布景甲", "区域里的第一件布景。"),
+                        scenery("zone-s2", "区域布景乙", "区域里的第二件布景。"),
+                      ],
+                    }
+                  : zone,
+              ),
+              gates: (stage.gates ?? []).map((gate) =>
+                gate.key === "latch"
+                  ? {
+                      ...gate,
+                      items: [
+                        scenery("gate-s1", "通路布景甲", "通路上的第一件布景。"),
+                        scenery("gate-s2", "通路布景乙", "通路上的第二件布景。"),
+                      ],
+                    }
+                  : gate,
+              ),
+            }
+          : stage,
+      ),
+    };
+    const created = await createGameOp(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "多布景恢复局",
+      world,
+    });
+    const sourceSlug = created.state.game.slug;
+    const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
+    const restored = await restoreSnapshotOp(
+      handle.db,
+      sourceSlug,
+      snapshot.snapshot.manifest.snapshotId,
+      {},
+      { root: snapshotRoot },
+    );
+    const state = await getGameState(handle.db, restored.game.id);
+    const stage = state.world.stages.find((candidate) => candidate.name === "灰烬门廊");
+    expect(
+      stage?.zones.find((zone) => zone.key === "latch")?.items.map((item) => item.name),
+    ).toEqual(["区域布景甲", "区域布景乙"]);
+    expect(
+      stage?.gates.find((gate) => gate.key === "latch")?.items.map((item) => item.name),
+    ).toEqual(["通路布景甲", "通路布景乙"]);
+  });
+
   it("显式 slug 撞车时不建半局", async () => {
     const sourceSlug = await playedGame("灰烬撞名局");
     const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });

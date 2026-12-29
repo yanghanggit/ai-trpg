@@ -20,7 +20,7 @@ describe("断桥客栈 fixture", () => {
     expect(view.stage.zones).toHaveLength(2);
     expect(view.stage.gates).toHaveLength(2);
     expect(view.stage.gates.map((gate) => gate.name)).toEqual(["店门", "皮帘矮门"]);
-    expect(view.stage.gates.every((gate) => !("scenery" in gate))).toBe(true);
+    expect(view.stage.gates.every((gate) => gate.items.length === 0)).toBe(true);
     // 已知世界：炉厅 + 两扇门后头（只有展示占位），两条门都通着。
     expect(
       view.knownWorld.places.map((place) => [place.name, place.stageSeq, place.visited]),
@@ -54,7 +54,7 @@ describe("断桥客栈 fixture", () => {
     expect(yard.stage.zones).toEqual([]);
     expect(yard.stage.gates).toHaveLength(2);
     expect(yard.stage.gates.map((gate) => gate.name)).toEqual(["檐下的门", "皮帘门"]);
-    expect(yard.stage.gates.every((gate) => !("scenery" in gate))).toBe(true);
+    expect(yard.stage.gates.every((gate) => gate.items.length === 0)).toBe(true);
     expect(yard.stage.exits.map((exit) => exit.name)).toEqual(["炉厅", "灶房"]);
     // 三处都去过：三条边（六条有向通路）都在图上——这是「世界的连通」，与我站在哪儿无关。
     expect(

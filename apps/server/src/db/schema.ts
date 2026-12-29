@@ -320,7 +320,7 @@ export const stages = pgTable(
       .$type<Pick<StageZoneState, "id" | "key" | "name" | "situation">[]>()
       .notNull()
       .default([]),
-    /** 只存身份与文本；可选布景在 `stage_items`，靠 `gate_key` 挂回。 */
+    /** 只存身份与文本；挂载道具在 `stage_items`，靠 `gate_key` 挂回。 */
     gates: jsonb("gates")
       .$type<Pick<StageGateState, "id" | "seq" | "key" | "name" | "situation">[]>()
       .notNull()
@@ -626,7 +626,7 @@ export const dropBagItems = pgTable("drop_bag_items", {
   ...itemContentColumns(),
 });
 
-/** 与 `actor_items` 同构；作用域是区域（可拾取道具或布景）或通路布景位。 */
+/** 与 `actor_items` 同构；作用域是区域或通路；每行一件，容器可有任意多行。 */
 export const stageItems = pgTable(
   "stage_items",
   {
@@ -637,7 +637,7 @@ export const stageItems = pgTable(
     key: text("key"),
     /** 承载这件道具的区域；与 gate_key 二选一。 */
     zoneKey: text("zone_key"),
-    /** 承载这件布景的通路；与 zone_key 二选一。 */
+    /** 承载这件道具的通路；与 zone_key 二选一。 */
     gateKey: text("gate_key"),
     ...itemContentColumns(),
   },

@@ -1,10 +1,9 @@
 import { itemChoiceOf } from "../item-state/choice";
-import { describeItemText, itemSourceNote } from "../item-state/describe";
 import type { StageState } from "../kernel/actor-state";
 import { locateUnique } from "../kernel/identity-locate";
-import { ITEM_KIND_LABELS } from "../kernel/item-kinds";
 import type { ItemChoice } from "../kernel/item-state";
 import type { StageZoneState } from "../kernel/stage-zone";
+import { describeAttachedItems, nonSceneryItems, sceneryItems } from "./attached-items";
 
 /**
  * 舞台内区域的状态层定位。
@@ -43,7 +42,7 @@ export function findZoneByName<Z extends ZoneIdentity>(stage: ZoneHolder<Z>, nam
   });
 }
 
-/** 区域的统一文本：名字与 key、现状、挂载道具与可选布景。 */
+/** 区域的统一文本：名字与 key、现状与挂载道具。 */
 export function describeStageZones(zones: readonly StageZoneState[]): string {
   if (zones.length === 0) {
     return "无";
@@ -54,41 +53,27 @@ export function describeStageZones(zones: readonly StageZoneState[]): string {
       if (zone.situation !== undefined) {
         lines.push(`  现状：${zone.situation}`);
       }
-      for (const item of zone.items) {
-        lines.push(
-          `  - ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}${itemSourceNote(item)}）：${describeItemText(item)}`,
-        );
-      }
-      if (zone.scenery !== undefined) {
-        const scenery = zone.scenery;
-        lines.push(
-          `  布景：${scenery.name}（道具序号 ${scenery.seq}，${ITEM_KIND_LABELS[scenery.kind]}）：${describeItemText(scenery)}`,
-        );
-      }
+      lines.push(...describeAttachedItems(zone.items));
       return lines;
     })
     .join("\n");
 }
 
-/** 舞台里可拾取的道具名：道具挂在区域上，顺序沿用区域与道具的稳定序号。 */
+/** 舞台区域里可拾取的道具名，顺序沿用区域与道具的稳定序号。 */
 export function stageItemNames(stage: Pick<StageState, "zones">): string[] {
-  return stage.zones.flatMap((zone) =>
-    zone.items.filter((item) => item.kind !== "scenery").map((item) => item.name),
-  );
+  return stage.zones.flatMap((zone) => nonSceneryItems(zone.items).map((item) => item.name));
 }
 
-/** 舞台里可拾取的道具候选：拾取工具按道具序号枚举。 */
+/** 舞台区域里可拾取的道具候选：拾取工具按道具序号枚举。 */
 export function stageItemChoices(stage: Pick<StageState, "zones">): ItemChoice[] {
-  return stage.zones.flatMap((zone) =>
-    zone.items.filter((item) => item.kind !== "scenery").map(itemChoiceOf),
-  );
+  return stage.zones.flatMap((zone) => nonSceneryItems(zone.items).map(itemChoiceOf));
 }
 
-/** 当前舞台上的布景候选：区域与通路上的 scenery 都可供 use / fit 指认。 */
+/** 当前舞台上的布景候选：区域与通路上的全部 scenery。 */
 export function stageSceneryChoices(stage: Pick<StageState, "zones" | "gates">): ItemChoice[] {
   return [
-    ...stage.zones.flatMap((zone) => (zone.scenery ? [itemChoiceOf(zone.scenery)] : [])),
-    ...stage.gates.flatMap((gate) => (gate.scenery ? [itemChoiceOf(gate.scenery)] : [])),
+    ...stage.zones.flatMap((zone) => sceneryItems(zone.items).map(itemChoiceOf)),
+    ...stage.gates.flatMap((gate) => sceneryItems(gate.items).map(itemChoiceOf)),
   ];
 }
 

@@ -29,7 +29,7 @@ function gateText(
   return value;
 }
 
-/** 通路现状变更：只改 situation，不改冻结的 key / name，也不动布景与拓扑。 */
+/** 通路现状变更：只改 situation，不改冻结的 key / name，也不动挂载道具与拓扑。 */
 export function computeGateChange(
   current: readonly GateEntry[],
   action: GateWrite,

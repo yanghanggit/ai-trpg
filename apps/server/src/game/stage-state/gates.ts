@@ -1,13 +1,12 @@
-/** 通路实体的文本投影：名字、现状、可选布景与连通方向；可见范围由调用方传入。 */
+/** 通路实体的文本投影：名字、现状、挂载道具与连通方向；可见范围由调用方传入。 */
 
-import { describeItemText } from "../item-state/describe";
-import { ITEM_KIND_LABELS } from "../kernel/item-kinds";
 import type { PassageState, StageGateState } from "../kernel/stage-gate";
+import { describeAttachedItems } from "./attached-items";
 
 /** 通路行上的通道注释；只给 stage / actor 提示词按各自可见范围传入。 */
 export type GatePassage = { targetName: string; passage: PassageState; stageSeq?: number };
 
-/** 通路实体的统一渲染：名字与 key、现状、可选布景文本与连通方向。 */
+/** 通路实体的统一渲染：名字与 key、现状、挂载道具文本与连通方向。 */
 export function describeStageGates(
   gates: readonly StageGateState[],
   passages?: ReadonlyMap<string, readonly GatePassage[]>,
@@ -34,12 +33,7 @@ export function describeStageGates(
       if (gate.situation !== undefined) {
         lines.push(`  现状：${gate.situation}`);
       }
-      if (gate.scenery !== undefined) {
-        const scenery = gate.scenery;
-        lines.push(
-          `  布景：${scenery.name}（道具序号 ${scenery.seq}，${ITEM_KIND_LABELS[scenery.kind]}）：${describeItemText(scenery)}`,
-        );
-      }
+      lines.push(...describeAttachedItems(gate.items));
       return lines;
     })
     .join("\n");

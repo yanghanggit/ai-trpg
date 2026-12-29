@@ -191,7 +191,7 @@ export function buildActorLookStageTool(): ToolDefinition {
     function: {
       name: ACTOR_TOOL_NAMES.lookStage,
       description:
-        "重新查看你所在舞台的环境、在场角色（含尸体掉落背包）、区域及其上的道具、通路与可选布景、以及可去方向。只看得到本舞台，看不了别的舞台。只读，可多次调用。",
+        "重新查看你所在舞台的环境、在场角色（含尸体掉落背包）、区域与通路及其挂载道具（含布景）、以及可去方向。只看得到本舞台，看不了别的舞台。只读，可多次调用。",
       parameters: {
         type: "object",
         properties: {},

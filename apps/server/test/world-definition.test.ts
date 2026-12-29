@@ -11,12 +11,18 @@ describe("world content validation", () => {
     expect("extra" in world).toBe(false);
   });
 
-  it("scenery 布景可挂在通路或区域的 scenery 位，items 与角色背包拒绝", () => {
+  it("区域与通路都用 items 承载道具，布景可多件；角色背包拒绝 scenery", () => {
     const scenery = {
       key: "door-scenery",
       name: "木门",
       look: "一扇旧木门。",
       kind: "scenery" as const,
+    };
+    const secondScenery = {
+      ...scenery,
+      key: "second-scenery",
+      name: "第二把锁",
+      look: "门板上的第二道锁。",
     };
     const withGateScenery = {
       ...TEST_WORLD,
@@ -25,7 +31,9 @@ describe("world content validation", () => {
           ? {
               ...stage,
               gates: (stage.gates ?? []).map((gate) =>
-                gate.key === "latch" ? { ...gate, scenery } : gate,
+                gate.key === "latch"
+                  ? { ...gate, items: [scenery, { ...secondScenery, key: "gate-scenery-2" }] }
+                  : gate,
               ),
             }
           : stage,
@@ -41,31 +49,12 @@ describe("world content validation", () => {
               ...stage,
               zones: (stage.zones ?? []).map((zone) =>
                 zone.key === "latch"
-                  ? { ...zone, scenery: { ...scenery, key: "zone-scenery" } }
-                  : zone,
-              ),
-            }
-          : stage,
-      ),
-    };
-    expect(() => parseWorldContent(withZoneScenery)).not.toThrow();
-
-    const nonSceneryOnZone = {
-      ...TEST_WORLD,
-      stages: TEST_WORLD.stages.map((stage) =>
-        stage.key === "gate"
-          ? {
-              ...stage,
-              zones: (stage.zones ?? []).map((zone) =>
-                zone.key === "latch"
                   ? {
                       ...zone,
-                      scenery: {
-                        key: "not-scenery",
-                        name: "不是布景",
-                        look: "一件普通道具。",
-                        kind: "special" as const,
-                      },
+                      items: [
+                        { ...scenery, key: "zone-scenery" },
+                        { ...secondScenery, key: "zone-scenery-2" },
+                      ],
                     }
                   : zone,
               ),
@@ -73,24 +62,7 @@ describe("world content validation", () => {
           : stage,
       ),
     };
-    expect(() => parseWorldContent(nonSceneryOnZone)).toThrow(/区域的 scenery 必须是 scenery 大类/);
-
-    const sceneryInZone = {
-      ...TEST_WORLD,
-      stages: TEST_WORLD.stages.map((stage) =>
-        stage.key === "gate"
-          ? {
-              ...stage,
-              zones: (stage.zones ?? []).map((zone) =>
-                zone.key === "latch"
-                  ? { ...zone, items: [{ ...scenery, key: "bad-scenery" }] }
-                  : zone,
-              ),
-            }
-          : stage,
-      ),
-    };
-    expect(() => parseWorldContent(sceneryInZone)).toThrow(/区域 items 不能放 scenery 布景/);
+    expect(() => parseWorldContent(withZoneScenery)).not.toThrow();
 
     const sceneryInInventory = {
       ...TEST_WORLD,
@@ -101,7 +73,7 @@ describe("world content validation", () => {
       ),
     };
     expect(() => parseWorldContent(sceneryInInventory)).toThrow(
-      /scenery 布景只能挂在通路或区域的布景位上/,
+      /scenery 布景只能挂在区域或通路的 items 里/,
     );
 
     const nonSceneryOnGate = {
@@ -114,12 +86,14 @@ describe("world content validation", () => {
                 gate.key === "latch"
                   ? {
                       ...gate,
-                      scenery: {
-                        key: "not-scenery",
-                        name: "不是布景",
-                        look: "一件普通道具。",
-                        kind: "special" as const,
-                      },
+                      items: [
+                        {
+                          key: "not-scenery",
+                          name: "不是布景",
+                          look: "一件普通道具。",
+                          kind: "special" as const,
+                        },
+                      ],
                     }
                   : gate,
               ),
@@ -127,7 +101,7 @@ describe("world content validation", () => {
           : stage,
       ),
     };
-    expect(() => parseWorldContent(nonSceneryOnGate)).toThrow(/必须是 scenery 大类/);
+    expect(() => parseWorldContent(nonSceneryOnGate)).toThrow(/通路暂只允许挂 scenery 布景/);
 
     const sceneryWithStats = {
       ...withGateScenery,
@@ -137,7 +111,7 @@ describe("world content validation", () => {
               ...stage,
               gates: (stage.gates ?? []).map((gate) =>
                 gate.key === "latch"
-                  ? { ...gate, scenery: { ...scenery, stats: { block: 1 } } }
+                  ? { ...gate, items: [{ ...scenery, stats: { block: 1 } }] }
                   : gate,
               ),
             }
@@ -227,7 +201,7 @@ describe("world content validation", () => {
           : stage,
       ),
     };
-    expect(() => parseWorldContent(leakActor)).toThrow(/通路与布景不能包含/);
+    expect(() => parseWorldContent(leakActor)).toThrow(/通路与挂载道具不能包含/);
 
     const leakStageInScenery = {
       ...TEST_WORLD,
@@ -240,12 +214,15 @@ describe("world content validation", () => {
                   gate.key === "latch"
                     ? {
                         ...gate,
-                        scenery: {
-                          key: "scenery-leak",
-                          name: "封着的后室的门板",
-                          look: "一块门板。",
-                          kind: "scenery" as const,
-                        },
+                        items: [
+                          ...(gate.items ?? []),
+                          {
+                            key: "scenery-leak",
+                            name: "封着的后室的门板",
+                            look: "一块门板。",
+                            kind: "scenery" as const,
+                          },
+                        ],
                       }
                     : gate,
                 ),
@@ -261,7 +238,7 @@ describe("world content validation", () => {
         },
       ],
     };
-    expect(() => parseWorldContent(leakStageInScenery)).toThrow(/通路与布景不能包含/);
+    expect(() => parseWorldContent(leakStageInScenery)).toThrow(/通路与挂载道具不能包含/);
   });
 
   it("区域 key 共用小写 slug 规则", () => {
@@ -1415,7 +1392,7 @@ describe("world content validation", () => {
           : stage,
       ),
     };
-    expect(() => parseWorldContent(leak)).toThrow(/区域与布景不能包含/);
+    expect(() => parseWorldContent(leak)).toThrow(/区域与挂载道具不能包含/);
     const hash = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>

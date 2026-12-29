@@ -12,7 +12,7 @@ import { itemColumnValues } from "./item-values";
 import type { DropBagItemRow, Executor, ItemRow, StageItemRow } from "./rows";
 
 /**
- * 三张道具表（角色背包 / 尸体掉落背包 / 舞台区域）之间的读写与搬运；
+ * 三张道具表（角色背包 / 尸体掉落背包 / 舞台容器）之间的读写与搬运；
  * 接受 `Executor`，事务里传 `tx` 即可。
  */
 
@@ -114,7 +114,7 @@ export async function loadStageItemBySeq(
   return loadStageItemWhere(executor, stageId, zoneKey, eq(stageItems.seq, seq));
 }
 
-/** 按道具实体序号读当前舞台上的一件布景道具（区域或通路的 scenery 位）。 */
+/** 按道具实体序号读当前舞台上的一件 scenery 布景道具（区域或通路均可）。 */
 export async function loadStageSceneryBySeq(
   executor: Executor,
   stageId: string,
@@ -186,7 +186,7 @@ export async function moveStageItemToActor(
   stageItem: StageItemRow,
   actorId: string,
 ): Promise<void> {
-  if (stageItem.kind === "scenery" || stageItem.gateKey !== null) {
+  if (stageItem.kind === "scenery") {
     throw new GameError("invalid_action", "布景不能转移或拾取");
   }
   const existing = await findActorItemBySameIdentity(executor, actorId, stageItem);

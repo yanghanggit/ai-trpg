@@ -49,8 +49,8 @@ function entityRows(state: GameState): { key: string; seq: number }[] {
     rows.push({ key: `stage:${stage.name}`, seq: stage.seq });
     for (const gate of stage.gates) {
       rows.push({ key: `gate:${stage.name}:${gate.key}`, seq: gate.seq });
-      if (gate.scenery !== undefined) {
-        rows.push({ key: `item:${gate.scenery.name}`, seq: gate.scenery.seq });
+      for (const item of gate.items) {
+        rows.push({ key: `item:${item.name}`, seq: item.seq });
       }
     }
     for (const item of stage.zones.flatMap((zone) => zone.items)) {

@@ -75,7 +75,7 @@ export function buildAffixPrompt(input: {
   targets?: readonly AffixTargetFacts[];
   /** 本舞台全部角色的稳定 key 与展示名，供工具点名。 */
   stageActors?: readonly { key: string; name: string }[];
-  /** 本舞台通路上的布景道具：序号与展示名，供工具点名。 */
+  /** 本舞台区域与通路上的布景道具：序号与展示名，供工具点名。 */
   stageScenery?: readonly { seq: number; name: string }[];
   terminalToolName: string;
   stageName: string;

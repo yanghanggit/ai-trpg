@@ -23,7 +23,7 @@ export function buildWorldLookStageTool(state: GameStateSlice): ToolDefinition {
     function: {
       name: WORLD_TOOL_NAMES.lookStage,
       description:
-        "查看当前世界中某个舞台的设定、环境、角色、区域及其上的道具、通路与可选布景、以及可去方向。只读，可多次调用。",
+        "查看当前世界中某个舞台的设定、环境、角色、区域与通路及其挂载道具（含布景）、以及可去方向。只读，可多次调用。",
       parameters: {
         type: "object",
         properties: {

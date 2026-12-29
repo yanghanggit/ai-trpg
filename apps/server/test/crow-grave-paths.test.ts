@@ -89,7 +89,8 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     // 把窖钉对上锁石布景：这一步只写舞台事件，开门留给鸦葬岗的 stage 回合。
     const lockStoneSeq = created.world.stages
       .flatMap((stage) => stage.gates)
-      .find((gate) => gate.key === "lock-stone")?.scenery?.seq;
+      .find((gate) => gate.key === "lock-stone")
+      ?.items.find((item) => item.kind === "scenery")?.seq;
     if (lockStoneSeq === undefined) {
       throw new Error("缺少锁石布景");
     }
@@ -177,7 +178,8 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
 
     const towerDoorSeq = created.world.stages
       .flatMap((stage) => stage.gates)
-      .find((gate) => gate.key === "tower-door")?.scenery?.seq;
+      .find((gate) => gate.key === "tower-door")
+      ?.items.find((item) => item.kind === "scenery")?.seq;
     if (towerDoorSeq === undefined) {
       throw new Error("缺少塔门布景");
     }

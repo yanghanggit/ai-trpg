@@ -176,14 +176,16 @@ export const gameViewFixtures = {
           key: "tower-door",
           name: "塔门",
           situation: "门锁着，锁孔里塞着黑蜡。",
-          scenery: {
-            itemSeq: 8,
-            name: "塔门门板",
-            kind: "scenery",
-            kindLabel: "布景",
-            reads: [],
-            look: "北墙上锁着的木门，锁孔塞着黑蜡",
-          },
+          items: [
+            {
+              itemSeq: 8,
+              name: "塔门门板",
+              kind: "scenery",
+              kindLabel: "布景",
+              reads: [],
+              look: "北墙上锁着的木门，锁孔塞着黑蜡",
+            },
+          ],
           passages: [
             {
               stageId: "st2",
@@ -198,6 +200,7 @@ export const gameViewFixtures = {
           key: "wall-gap",
           name: "石缝",
           situation: "石壁上一道被灰泥抹过的缝。",
+          items: [],
           passages: [
             {
               stageId: "st3",

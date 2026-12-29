@@ -332,6 +332,11 @@ if (!TEST_BLADE) {
   throw new Error("测试世界缺少裂齿短刃");
 }
 
+/** 从统一 items 列表里取第一件 scenery；多条时测试按各自场景再筛选。 */
+function sceneryOf<T extends { kind: string }>(items: readonly T[]): T | undefined {
+  return items.find((item) => item.kind === "scenery");
+}
+
 /** 与守烬人的短刃字段近似、key 与名字不同的第二把武器。 */
 const SECOND_BLADE = {
   key: "cracked-blade-copy",
@@ -472,12 +477,14 @@ const AFFIX_WORLD = {
             gate.key === "latch"
               ? {
                   ...gate,
-                  scenery: {
-                    key: "test-latch-scenery",
-                    name: "锁孔",
-                    look: "门板中央的铜锁孔。",
-                    kind: "scenery" as const,
-                  },
+                  items: [
+                    {
+                      key: "test-latch-scenery",
+                      name: "锁孔",
+                      look: "门板中央的铜锁孔。",
+                      kind: "scenery" as const,
+                    },
+                  ],
                 }
               : gate,
           ),
@@ -557,12 +564,14 @@ const SEALED_WORLD: World = {
         {
           key: "keyhole",
           name: "锁孔",
-          scenery: {
-            key: "sealed-keyhole-scenery",
-            name: "锁孔",
-            look: "门板中央的铜锁孔。",
-            kind: "scenery" as const,
-          },
+          items: [
+            {
+              key: "sealed-keyhole-scenery",
+              name: "锁孔",
+              look: "门板中央的铜锁孔。",
+              kind: "scenery" as const,
+            },
+          ],
         },
       ],
     },
@@ -617,7 +626,7 @@ const SEALED_WORLD: World = {
   ],
 };
 
-/** 区域布景基建：区域挂 scenery 位，不进入可拾取道具。 */
+/** 区域布景：scenery 与可拾取道具同在区域的 items 里，不作为拾取目标。 */
 const ZONE_SCENERY_WORLD: World = {
   ...ITEM_WORLD,
   stages: ITEM_WORLD.stages.map((stage) =>
@@ -628,12 +637,15 @@ const ZONE_SCENERY_WORLD: World = {
             zone.key === "latch"
               ? {
                   ...zone,
-                  scenery: {
-                    key: "zone-latch-scenery",
-                    name: "墙上的暗格",
-                    look: "墙上一个被灰烬封住的暗格。",
-                    kind: "scenery" as const,
-                  },
+                  items: [
+                    ...(zone.items ?? []),
+                    {
+                      key: "zone-latch-scenery",
+                      name: "墙上的暗格",
+                      look: "墙上一个被灰烬封住的暗格。",
+                      kind: "scenery" as const,
+                    },
+                  ],
                 }
               : zone,
           ),
@@ -653,14 +665,61 @@ const ZONE_SCENERY_AFFIX_WORLD: World = {
             zone.key === "latch"
               ? {
                   ...zone,
-                  scenery: {
-                    key: "zone-latch-scenery",
-                    name: "墙上的暗格",
-                    look: "墙上一个被灰烬封住的暗格。",
-                    kind: "scenery" as const,
-                  },
+                  items: [
+                    ...(zone.items ?? []),
+                    {
+                      key: "zone-latch-scenery",
+                      name: "墙上的暗格",
+                      look: "墙上一个被灰烬封住的暗格。",
+                      kind: "scenery" as const,
+                    },
+                  ],
                 }
               : zone,
+          ),
+        }
+      : stage,
+  ),
+};
+
+/** 同一区域与同一通路各挂两件 scenery：容器按 items 数组承载任意多件。 */
+const MULTI_SCENERY_WORLD: World = {
+  ...ZONE_SCENERY_AFFIX_WORLD,
+  stages: ZONE_SCENERY_AFFIX_WORLD.stages.map((stage) =>
+    stage.key === "gate"
+      ? {
+          ...stage,
+          zones: (stage.zones ?? []).map((zone) =>
+            zone.key === "latch"
+              ? {
+                  ...zone,
+                  items: [
+                    ...(zone.items ?? []),
+                    {
+                      key: "zone-latch-scenery-2",
+                      name: "第二层暗格",
+                      look: "墙上暗格深处的另一道铜扣。",
+                      kind: "scenery" as const,
+                    },
+                  ],
+                }
+              : zone,
+          ),
+          gates: (stage.gates ?? []).map((gate) =>
+            gate.key === "latch"
+              ? {
+                  ...gate,
+                  items: [
+                    ...(gate.items ?? []),
+                    {
+                      key: "test-latch-scenery-2",
+                      name: "副锁孔",
+                      look: "门板上另一处更小的锁孔。",
+                      kind: "scenery" as const,
+                    },
+                  ],
+                }
+              : gate,
           ),
         }
       : stage,
@@ -1492,7 +1551,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     const scenerySeq = created.world.stages
       .flatMap((stage) => stage.gates)
-      .find((gate) => gate.key === "latch")?.scenery?.seq;
+      .find((gate) => gate.key === "latch")
+      ?.items.find((item) => item.kind === "scenery")?.seq;
     if (scenerySeq === undefined) {
       throw new Error("缺少布景道具");
     }
@@ -1523,7 +1583,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     const scenerySeq = created.world.stages
       .find((stage) => stage.key === "gate")
-      ?.zones.find((zone) => zone.key === "latch")?.scenery?.seq;
+      ?.zones.find((zone) => zone.key === "latch")
+      ?.items.find((item) => item.kind === "scenery")?.seq;
     if (scenerySeq === undefined) {
       throw new Error("缺少区域布景道具");
     }
@@ -1563,7 +1624,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     const scenerySeq = created.world.stages
       .flatMap((stage) => stage.gates)
-      .find((gate) => gate.key === "latch")?.scenery?.seq;
+      .find((gate) => gate.key === "latch")
+      ?.items.find((item) => item.kind === "scenery")?.seq;
     if (scenerySeq === undefined) {
       throw new Error("缺少布景道具");
     }
@@ -2391,35 +2453,89 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const state = await getGameState(handle.db, created.game.slug);
     const stage = state.world.stages.find((candidate) => candidate.name === "灰烬门廊");
     const zone = stage?.zones.find((candidate) => candidate.key === "latch");
-    if (!stage || !zone?.scenery) {
+    const scenery = zone ? sceneryOf(zone.items) : undefined;
+    if (!stage || !zone || !scenery) {
       throw new Error("缺少区域布景");
     }
-    expect(zone.scenery.name).toBe("墙上的暗格");
-    expect(zone.items.map((item) => item.name)).toEqual(["测试火把"]);
-    expect((await resolveStageSceneryBySeq(handle.db, stage.id, zone.scenery.seq)).name).toBe(
+    expect(scenery.name).toBe("墙上的暗格");
+    expect(zone.items.filter((item) => item.kind !== "scenery").map((item) => item.name)).toEqual([
+      "测试火把",
+    ]);
+    expect(zone.items.map((item) => item.name)).toContain("墙上的暗格");
+    expect((await resolveStageSceneryBySeq(handle.db, stage.id, scenery.seq)).name).toBe(
       "墙上的暗格",
     );
 
     const view = await getActorView(handle.db, created.game.slug, "守烬人");
-    expect(view.stage?.zones.find((candidate) => candidate.key === "latch")?.scenery?.name).toBe(
-      "墙上的暗格",
-    );
+    expect(
+      sceneryOf(view.stage?.zones.find((candidate) => candidate.key === "latch")?.items ?? [])
+        ?.name,
+    ).toBe("墙上的暗格");
     const { actions } = await readActorActions(handle.db, created.game.slug, "守烬人");
     expect(actions.find((action) => action.kind === "use")?.sceneryItems ?? []).toContainEqual({
-      itemSeq: zone.scenery.seq,
+      itemSeq: scenery.seq,
       label: "墙上的暗格",
     });
 
-    await expect(
-      resolveStageItemBySeq(handle.db, stage.id, zone, zone.scenery.seq),
-    ).rejects.toThrow(/布景道具不能拾取/);
+    await expect(resolveStageItemBySeq(handle.db, stage.id, zone, scenery.seq)).rejects.toThrow(
+      /布景道具不能拾取/,
+    );
     await expect(
       playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "pickup",
         zone: "门闩",
-        item: zone.scenery.seq,
+        item: scenery.seq,
       }),
     ).rejects.toThrow(/上没有/);
+  });
+
+  it("mounts multiple scenery items on both a zone and a gate", async () => {
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "多布景容器测试局",
+      world: MULTI_SCENERY_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const state = await getGameState(handle.db, created.game.slug);
+    const stage = state.world.stages.find((candidate) => candidate.name === "灰烬门廊");
+    const zone = stage?.zones.find((candidate) => candidate.key === "latch");
+    const gate = stage?.gates.find((candidate) => candidate.key === "latch");
+    if (!stage || !zone || !gate) {
+      throw new Error("缺少灰烬门廊的容器");
+    }
+    const zoneScenery = zone.items.filter((item) => item.kind === "scenery");
+    const gateScenery = gate.items.filter((item) => item.kind === "scenery");
+    expect(zoneScenery.map((item) => item.name)).toEqual(["墙上的暗格", "第二层暗格"]);
+    expect(gateScenery.map((item) => item.name)).toEqual(["锁孔", "副锁孔"]);
+
+    for (const scenery of [...zoneScenery, ...gateScenery]) {
+      expect((await resolveStageSceneryBySeq(handle.db, stage.id, scenery.seq)).name).toBe(
+        scenery.name,
+      );
+    }
+
+    const view = await getActorView(handle.db, created.game.slug, "守烬人");
+    expect(view.stage?.zones.find((candidate) => candidate.key === "latch")?.items).toEqual(
+      expect.arrayContaining(
+        zoneScenery.map((item) => expect.objectContaining({ name: item.name })),
+      ),
+    );
+    expect(view.stage?.gates.find((candidate) => candidate.key === "latch")?.items).toEqual(
+      expect.arrayContaining(
+        gateScenery.map((item) => expect.objectContaining({ name: item.name })),
+      ),
+    );
+
+    const { actions } = await readActorActions(handle.db, created.game.slug, "守烬人");
+    expect(actions.find((action) => action.kind === "use")?.sceneryItems ?? []).toEqual(
+      expect.arrayContaining([
+        ...zoneScenery.map((item) => ({ itemSeq: item.seq, label: item.name })),
+        ...gateScenery.map((item) => ({ itemSeq: item.seq, label: item.name })),
+      ]),
+    );
+    expect(actions.find((action) => action.kind === "pickup")?.stageItems ?? []).not.toContain(
+      "墙上的暗格",
+    );
   });
 
   it("records where an item was used on a stage without completing the game", async () => {
@@ -2435,7 +2551,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     const lockSeq = created.world.stages
       .find((stage) => stage.name === SEALED_STAGE_NAME)
-      ?.gates.find((gate) => gate.key === "keyhole")?.scenery?.seq;
+      ?.gates.find((gate) => gate.key === "keyhole")
+      ?.items.find((item) => item.kind === "scenery")?.seq;
     if (lockSeq === undefined) {
       throw new Error("缺少锁孔布景");
     }

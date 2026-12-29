@@ -96,7 +96,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     ]);
     // 墓园的通路与区域分列；普通出口不挂布景，机关布景在铁闸门那一头。
     expect(view.stage?.zones).toEqual([]);
-    expect(view.stage?.gates.every((gate) => gate.scenery === undefined)).toBe(true);
+    expect(view.stage?.gates.every((gate) => gate.items.length === 0)).toBe(true);
 
     const self = view.stage?.actors.find((actor) => actor.self);
     expect(self?.actorId).toBe(view.viewer.actorId);

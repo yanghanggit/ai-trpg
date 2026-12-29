@@ -92,7 +92,6 @@ const zoneSchema = z.object({
   name: z.string().min(1),
   situation: z.string().optional(),
   items: z.array(itemSchema),
-  scenery: itemSchema.optional(),
 });
 
 const gateSchema = z.object({
@@ -101,7 +100,7 @@ const gateSchema = z.object({
   key: z.string().min(1),
   name: z.string().min(1),
   situation: z.string().optional(),
-  scenery: itemSchema.optional(),
+  items: z.array(itemSchema),
 });
 
 const actorSchema = z.object({
@@ -569,27 +568,17 @@ export async function restoreSnapshotOp(
             gateKey: null,
           });
         }
-        if (zone.scenery !== undefined) {
-          await tx.insert(stageItems).values({
-            ...snapshotItemValues(zone.scenery),
-            id: remap(zone.scenery.id),
-            stageId: remap(stage.id),
-            zoneKey: zone.key,
-            gateKey: null,
-          });
-        }
       }
       for (const gate of stage.gates) {
-        if (gate.scenery === undefined) {
-          continue;
+        for (const item of gate.items) {
+          await tx.insert(stageItems).values({
+            ...snapshotItemValues(item),
+            id: remap(item.id),
+            stageId: remap(stage.id),
+            zoneKey: null,
+            gateKey: gate.key,
+          });
         }
-        await tx.insert(stageItems).values({
-          ...snapshotItemValues(gate.scenery),
-          id: remap(gate.scenery.id),
-          stageId: remap(stage.id),
-          zoneKey: null,
-          gateKey: gate.key,
-        });
       }
     }
 
@@ -851,14 +840,11 @@ function registerIds(state: SnapshotState, ids: Map<string, string>): void {
       for (const item of zone.items) {
         register(item.id);
       }
-      if (zone.scenery !== undefined) {
-        register(zone.scenery.id);
-      }
     }
     for (const gate of stage.gates) {
       register(gate.id);
-      if (gate.scenery !== undefined) {
-        register(gate.scenery.id);
+      for (const item of gate.items) {
+        register(item.id);
       }
     }
     for (const actor of stage.actors) {
@@ -883,14 +869,11 @@ function highestEntitySeq(state: SnapshotState): number {
       for (const item of zone.items) {
         highest = Math.max(highest, item.seq);
       }
-      if (zone.scenery !== undefined) {
-        highest = Math.max(highest, zone.scenery.seq);
-      }
     }
     for (const gate of stage.gates) {
       highest = Math.max(highest, gate.seq);
-      if (gate.scenery !== undefined) {
-        highest = Math.max(highest, gate.scenery.seq);
+      for (const item of gate.items) {
+        highest = Math.max(highest, item.seq);
       }
     }
     for (const actor of stage.actors) {

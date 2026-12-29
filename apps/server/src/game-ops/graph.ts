@@ -43,24 +43,23 @@ export type GameGraphWorld = {
   key: string;
 };
 
-/** 舞台上的道具区域；挂在上面的道具跟在 `items`，可选布景跟在 `scenery`。 */
+/** 舞台上的道具区域；挂载道具（含布景）都在 `items`。 */
 export type GameGraphZone = {
   id: string;
   key: string;
   name: string;
   situation?: string;
   items: GameGraphEntity[];
-  scenery?: GameGraphEntity;
 };
 
-/** 舞台上的通路；可选布景跟在 `scenery` 里。 */
+/** 舞台上的通路；挂载道具（当前为布景）都在 `items`。 */
 export type GameGraphGate = {
   id: string;
   seq: number;
   key: string;
   name: string;
   situation?: string;
-  scenery?: GameGraphEntity;
+  items: GameGraphEntity[];
 };
 
 export type GameGraphStage = {
@@ -166,7 +165,6 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
         name: zone.name,
         ...(zone.situation === undefined ? {} : { situation: zone.situation }),
         items: zone.items,
-        ...(zone.scenery === undefined ? {} : { scenery: zone.scenery }),
       })),
       gates: stage.gates.map((gate) => ({
         id: gate.id,
@@ -174,7 +172,7 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
         key: gate.key,
         name: gate.name,
         ...(gate.situation === undefined ? {} : { situation: gate.situation }),
-        ...(gate.scenery === undefined ? {} : { scenery: gate.scenery }),
+        items: gate.items,
       })),
     })),
     passages: state.world.passages.map((passage) => ({

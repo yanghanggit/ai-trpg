@@ -7,6 +7,7 @@ import { normalizeEntityName } from "../entity-identity/normalize";
 import { findStageNameLeaks, findTextLeaks } from "../kernel/addressing/guard";
 import { createNameMatcher } from "../kernel/addressing/name-match";
 import { EQUIPMENT_SLOT_KINDS, EQUIPMENT_SLOTS } from "../kernel/item-kinds";
+import { GATE_ITEM_KINDS } from "../kernel/stage-gate";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import type { Actor, World } from "./types";
 
@@ -125,26 +126,6 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       }
       zoneKeys.add(zone.key);
       checkItemNames(zone.items ?? [], ["stages", index, "zones", zoneIndex, "items"], ctx);
-      for (const [itemIndex, item] of (zone.items ?? []).entries()) {
-        if (item.kind === "scenery") {
-          ctx.addIssue({
-            code: "custom",
-            message: "区域 items 不能放 scenery 布景；请挂到区域的 scenery 位",
-            path: ["stages", index, "zones", zoneIndex, "items", itemIndex, "kind"],
-          });
-        }
-      }
-      const zoneScenery = zone.scenery;
-      if (zoneScenery !== undefined) {
-        checkItemNames([zoneScenery], ["stages", index, "zones", zoneIndex, "scenery"], ctx);
-        if (zoneScenery.kind !== "scenery") {
-          ctx.addIssue({
-            code: "custom",
-            message: "区域的 scenery 必须是 scenery 大类道具",
-            path: ["stages", index, "zones", zoneIndex, "scenery", "kind"],
-          });
-        }
-      }
       const zoneName = normalizeEntityName(zone.name);
       if (zoneNames.has(zoneName)) {
         ctx.addIssue({
@@ -157,9 +138,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       const zoneText = [
         zone.name,
         zone.situation ?? "",
-        zoneScenery?.name ?? "",
-        zoneScenery?.look ?? "",
-        zoneScenery?.description ?? "",
+        ...(zone.items ?? []).flatMap((item) => [item.name, item.look, item.description ?? ""]),
       ].join("\n");
       const zoneLeaks = [
         ...findTextLeaks(zoneText, actorNames),
@@ -168,7 +147,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       if (zoneLeaks.length > 0) {
         ctx.addIssue({
           code: "custom",
-          message: `区域与布景不能包含角色名或尚未打通的舞台名: ${zoneLeaks
+          message: `区域与挂载道具不能包含角色名或尚未打通的舞台名: ${zoneLeaks
             .map((leak) => leak.token)
             .join("、")}`,
           path: ["stages", index, "zones", zoneIndex],
@@ -177,13 +156,20 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
     });
     stage.gates?.forEach((gate, gateIndex) => {
       checkEntityName(gate.name, ["stages", index, "gates", gateIndex, "name"], ctx);
-      const scenery = gate.scenery;
+      checkItemNames(gate.items ?? [], ["stages", index, "gates", gateIndex, "items"], ctx);
+      for (const [itemIndex, item] of (gate.items ?? []).entries()) {
+        if (!GATE_ITEM_KINDS.has(item.kind)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `通路暂只允许挂 scenery 布景，但 ${item.name} 的大类是 ${item.kind}`,
+            path: ["stages", index, "gates", gateIndex, "items", itemIndex, "kind"],
+          });
+        }
+      }
       const gateText = [
         gate.name,
         gate.situation ?? "",
-        scenery?.name ?? "",
-        scenery?.look ?? "",
-        scenery?.description ?? "",
+        ...(gate.items ?? []).flatMap((item) => [item.name, item.look, item.description ?? ""]),
       ].join("\n");
       const gateLeaks = [
         ...findTextLeaks(gateText, actorNames),
@@ -192,21 +178,11 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       if (gateLeaks.length > 0) {
         ctx.addIssue({
           code: "custom",
-          message: `通路与布景不能包含角色名或尚未打通的舞台名: ${gateLeaks
+          message: `通路与挂载道具不能包含角色名或尚未打通的舞台名: ${gateLeaks
             .map((leak) => leak.token)
             .join("、")}`,
           path: ["stages", index, "gates", gateIndex],
         });
-      }
-      if (scenery !== undefined) {
-        checkItemNames([scenery], ["stages", index, "gates", gateIndex, "scenery"], ctx);
-        if (scenery.kind !== "scenery") {
-          ctx.addIssue({
-            code: "custom",
-            message: "通路的 scenery 必须是 scenery 大类道具",
-            path: ["stages", index, "gates", gateIndex, "scenery", "kind"],
-          });
-        }
       }
     });
   });
@@ -217,7 +193,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       if (item.kind === "scenery") {
         ctx.addIssue({
           code: "custom",
-          message: "scenery 布景只能挂在通路或区域的布景位上，不能出现在角色背包里",
+          message: "scenery 布景只能挂在区域或通路的 items 里，不能出现在角色背包里",
           path: ["actors", index, "inventory", itemIndex, "kind"],
         });
       }
@@ -651,16 +627,6 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
           "affixes",
         ]);
       });
-      if (zone.scenery !== undefined) {
-        pushAffixes(zone.scenery.affixes, [
-          "stages",
-          stageIndex,
-          "zones",
-          zoneIndex,
-          "scenery",
-          "affixes",
-        ]);
-      }
     });
     (stage.gates ?? []).forEach((gate, gateIndex) => {
       entries.push({
@@ -670,16 +636,17 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
         path: ["stages", stageIndex, "gates", gateIndex, "key"],
         label: "通路",
       });
-      if (gate.scenery !== undefined) {
-        pushAffixes(gate.scenery.affixes, [
+      (gate.items ?? []).forEach((item, itemIndex) => {
+        pushAffixes(item.affixes, [
           "stages",
           stageIndex,
           "gates",
           gateIndex,
-          "scenery",
+          "items",
+          itemIndex,
           "affixes",
         ]);
-      }
+      });
     });
   });
 

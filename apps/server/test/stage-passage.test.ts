@@ -80,12 +80,14 @@ describe("stage passage notes", () => {
         key: "latch",
         name: "门闩",
         situation: "门闩上挂着断绳。",
+        items: [],
       },
       {
         id: "gate-2",
         seq: 2,
         key: "lamp",
         name: "长明灯",
+        items: [],
       },
     ];
     const notes = new Map([["latch", [{ targetName: "断钟中殿", passage: "sealed" as const }]]]);
@@ -155,6 +157,7 @@ describe("stage passage notes", () => {
             seq: 1,
             key: "latch",
             name: "门闩",
+            items: [],
           },
         ],
         notes,
@@ -336,7 +339,7 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
     expect(state.game.status).toBe("active");
   });
 
-  it("updates gate situation without touching frozen name, scenery or topology", async () => {
+  it("updates gate situation without touching frozen name, items or topology", async () => {
     const created = await createBellGame("通路现状更新测试局");
     const before = await getGameState(handle.db, created.game.slug);
     const gateStage = before.world.stages.find((stage) => stage.name === GATE);
@@ -363,7 +366,7 @@ describe.skipIf(!testDatabaseUrl)("stage passage", () => {
       ?.gates.find((gate) => gate.key === "lock");
     expect(updated?.name).toBe(gateBefore.name);
     expect(updated?.situation).toBe("铁链松脱，锁孔里的干蜡裂开了。");
-    expect(updated?.scenery).toEqual(gateBefore.scenery);
+    expect(updated?.items).toEqual(gateBefore.items);
     const gateEntries = await collectGameIdentityEntries(handle.db, created.game.id);
     expect(
       gateEntries.find((entry) => entry.kind === "gate" && entry.key === `${GATE_STAGE_KEY}/lock`)

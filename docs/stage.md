@@ -20,9 +20,9 @@
 
 区域（`zone`）与通路（`gate`）是舞台内平级的舞台级实体。二者的 `key` / `name` 都在所属舞台内唯一、建局冻结，运行时不增删也不改名；身份表里的全局路径为 `<舞台 key>/<区域或通路 key>`，完整命名规则归[名字与引用](naming.md)。
 
-区域是舞台内的道具容器：`items` 只放可拾取道具，可选挂一件 `scenery` 布景；`situation` 是此刻状态，由舞台按能力用 `update_zone` 整段改写并记 `zone_change`（省略或空串即清空）。区域没有独立外观与立绘，也不承载结果；道具与布景外观归各自 `look`，舞台 `environment` / `profile` 可作呼应。拾取拿走 `items` 里的道具，区域仍在。
+区域是舞台内的道具容器：`items` 承载挂载道具，可放可拾取道具与任意多件 `scenery` 布景；`situation` 是此刻状态，由舞台按能力用 `update_zone` 整段改写并记 `zone_change`（省略或空串即清空）。区域没有独立外观与立绘，也不承载结果；道具与布景外观归各自 `look`，舞台 `environment` / `profile` 可作呼应。拾取拿走 `items` 里非 `scenery` 的道具，区域仍在。
 
-通路承载本端的连接身份：`situation` 由 `update_gate` 整段改写并记 `gate_change`。它本身是抽象连接面，没有 `look`，可直接观察 `name` / `situation`；需要能被 `use` / `fit` 指认的具象物时可选挂一件 `scenery` 布景（文本创建后冻结，名字可与所处通路或区域不同），没有布景时该处没有道具目标。区域、通路与布景文本同受舞台面守卫，布景规则归[道具](items.md)。
+通路承载本端的连接身份：`items` 承载挂载道具（当前只允许 `scenery` 布景，可多件），`situation` 由 `update_gate` 整段改写并记 `gate_change`。它本身是抽象连接面，没有 `look`，可直接观察 `name` / `situation`；需要能被 `use` / `fit` 指认的具象物时挂进 `items`（如门锁、机关），没有布景时该处没有道具目标。区域、通路与挂载道具文本同受舞台面守卫，布景规则归[道具](items.md)。
 
 ## 通道与连通性
 

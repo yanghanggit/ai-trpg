@@ -22,6 +22,7 @@ import type { GameState, GameStateSlice } from "./kernel/game-state";
 import type { ItemState } from "./kernel/item-state";
 import { connectionsFromPassages } from "./kernel/passages";
 import type { SignatureNameState } from "./kernel/signature-name";
+import { GATE_ITEM_KINDS } from "./kernel/stage-gate";
 import type {
   ConnectionState,
   PlayerState,
@@ -196,29 +197,21 @@ export async function getGameStateSlice(db: Database, ref: string): Promise<Game
 /** 行 → 状态；纯函数，不读库也不做业务判定。 */
 function assembleState(rows: StateRows): GameStateSlice {
   const visits = assembleVisits(rows.stages, rows.visits);
-  // 舞台道具挂在区域或通路上：按 (stage, zoneKey / gateKey) 分组，读侧还原成树。
+  // 舞台道具挂在区域或通路上：按 (stage, zoneKey / gateKey) 收进容器，读侧还原成树。
   const itemsByZone = new Map<string, ItemState[]>();
-  const sceneryByZone = new Map<string, ItemState>();
   const itemsByGate = new Map<string, ItemState[]>();
   for (const item of rows.stageItems) {
     const state = toItemState(item);
     if (item.zoneKey !== null && item.gateKey === null) {
       const id = `${item.stageId}:${item.zoneKey}`;
-      if (state.kind === "scenery") {
-        if (sceneryByZone.has(id)) {
-          throw new GameError("invalid_state", `区域至多挂一件布景: ${id}`);
-        }
-        sceneryByZone.set(id, state);
-      } else {
-        const list = itemsByZone.get(id) ?? [];
-        list.push(state);
-        itemsByZone.set(id, list);
-      }
+      const list = itemsByZone.get(id) ?? [];
+      list.push(state);
+      itemsByZone.set(id, list);
     } else if (item.gateKey !== null && item.zoneKey === null) {
-      if (state.kind !== "scenery") {
+      if (!GATE_ITEM_KINDS.has(state.kind)) {
         throw new GameError(
           "invalid_state",
-          `通路上只能挂布景道具，但 ${item.name} 的大类是 ${item.kind}`,
+          `通路暂只允许挂 scenery 布景，但 ${item.name} 的大类是 ${item.kind}`,
         );
       }
       const id = `${item.stageId}:${item.gateKey}`;
@@ -250,14 +243,9 @@ function assembleState(rows: StateRows): GameStateSlice {
       if (!gateKeysByStage.get(item.stageId)?.has(item.gateKey)) {
         throw new GameError(
           "invalid_state",
-          `布景道具 ${item.name} 挂在未声明的通路上: ${item.gateKey}`,
+          `舞台道具 ${item.name} 挂在未声明的通路上: ${item.gateKey}`,
         );
       }
-    }
-  }
-  for (const [id, items] of itemsByGate) {
-    if (items.length > 1) {
-      throw new GameError("invalid_state", `通路至多挂一件布景: ${id}`);
     }
   }
 
@@ -334,28 +322,21 @@ function assembleState(rows: StateRows): GameStateSlice {
     name: stage.name,
     profile: stage.profile,
     environment: stage.environment,
-    zones: stage.zones.map((zone) => {
-      const zoneScenery = sceneryByZone.get(`${stage.id}:${zone.key}`);
-      return {
-        id: zone.id,
-        key: zone.key,
-        name: zone.name,
-        ...(zone.situation === undefined ? {} : { situation: zone.situation }),
-        items: itemsByZone.get(`${stage.id}:${zone.key}`) ?? [],
-        ...(zoneScenery === undefined ? {} : { scenery: zoneScenery }),
-      };
-    }),
-    gates: (stage.gates ?? []).map((gate) => {
-      const scenery = itemsByGate.get(`${stage.id}:${gate.key}`)?.[0];
-      return {
-        id: gate.id,
-        seq: gate.seq,
-        key: gate.key,
-        name: gate.name,
-        ...(gate.situation === undefined ? {} : { situation: gate.situation }),
-        ...(scenery === undefined ? {} : { scenery }),
-      };
-    }),
+    zones: stage.zones.map((zone) => ({
+      id: zone.id,
+      key: zone.key,
+      name: zone.name,
+      ...(zone.situation === undefined ? {} : { situation: zone.situation }),
+      items: itemsByZone.get(`${stage.id}:${zone.key}`) ?? [],
+    })),
+    gates: (stage.gates ?? []).map((gate) => ({
+      id: gate.id,
+      seq: gate.seq,
+      key: gate.key,
+      name: gate.name,
+      ...(gate.situation === undefined ? {} : { situation: gate.situation }),
+      items: itemsByGate.get(`${stage.id}:${gate.key}`) ?? [],
+    })),
     openingBriefing: stage.openingBriefing,
     ordinal: stage.ordinal,
     teleportBlocked: stage.teleportBlocked,

@@ -46,16 +46,6 @@ export function collectWorldIdentityEntries(world: World): IdentityEntry[] {
           "affixes",
         ]);
       });
-      if (zone.scenery !== undefined) {
-        collectAffixes(entries, zone.scenery.affixes, [
-          "stages",
-          stageIndex,
-          "zones",
-          zoneIndex,
-          "scenery",
-          "affixes",
-        ]);
-      }
     });
     (stage.gates ?? []).forEach((gate, gateIndex) => {
       entries.push(
@@ -67,16 +57,17 @@ export function collectWorldIdentityEntries(world: World): IdentityEntry[] {
           path: ["stages", stageIndex, "gates", gateIndex, "name"],
         }),
       );
-      if (gate.scenery !== undefined) {
-        collectAffixes(entries, gate.scenery.affixes, [
+      (gate.items ?? []).forEach((item, itemIndex) => {
+        collectAffixes(entries, item.affixes, [
           "stages",
           stageIndex,
           "gates",
           gateIndex,
-          "scenery",
+          "items",
+          itemIndex,
           "affixes",
         ]);
-      }
+      });
     });
   });
 
@@ -135,13 +126,10 @@ export function collectWorldItemDefinitions(world: World): { key: string; name: 
       for (const item of zone.items ?? []) {
         push(item);
       }
-      if (zone.scenery !== undefined) {
-        push(zone.scenery);
-      }
     }
     for (const gate of stage.gates ?? []) {
-      if (gate.scenery !== undefined) {
-        push(gate.scenery);
+      for (const item of gate.items ?? []) {
+        push(item);
       }
     }
   }

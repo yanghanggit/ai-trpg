@@ -122,7 +122,7 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
         passages: [],
       }),
     ]);
-    expect(graveyard.stage.gates.every((item) => item.scenery === undefined)).toBe(true);
+    expect(graveyard.stage.gates.every((item) => item.items.length === 0)).toBe(true);
 
     // 铁闸门通往山道的边是 sealed：stage 自己就是开门的写入方，所以它要看到通行状态。
     const gate = await getStageView(handle.db, created.game.slug, "铁闸门");
@@ -133,7 +133,7 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
       ]),
     );
     // 需要 fit 指认的锁孔才挂布景。
-    expect(gate.stage.gates[0]?.scenery).toMatchObject({
+    expect(gate.stage.gates[0]?.items.find((item) => item.kind === "scenery")).toMatchObject({
       name: "锁孔",
       kind: "scenery",
       kindLabel: "布景",

@@ -435,6 +435,7 @@ const hearthRoom = {
       key: "door",
       name: "店门",
       situation: "门板被雨点砸得直响，门缝里渗进冷风和泥水。",
+      items: [],
       passages: [
         {
           stageId: "st3",
@@ -449,6 +450,7 @@ const hearthRoom = {
       key: "kitchen-door",
       name: "皮帘矮门",
       situation: "门后飘出灶灰与热汤的气味。",
+      items: [],
       passages: [
         {
           stageId: "st2",
@@ -515,6 +517,7 @@ const kitchen = {
       key: "kitchen-hearth-door",
       name: "灶房皮帘门",
       situation: "门后传来炉厅的说话声。",
+      items: [],
       passages: [
         {
           stageId: "st1",
@@ -529,6 +532,7 @@ const kitchen = {
       key: "kitchen-back-door",
       name: "后门",
       situation: "门闩着，门缝里灌进雨水，门口铺着一块湿透的麻袋。",
+      items: [],
       passages: [
         {
           stageId: "st3",
@@ -567,6 +571,7 @@ const yard = {
       key: "yard-door",
       name: "檐下的门",
       situation: "门板被水泡得发黑，门槛下积着一小片泥。",
+      items: [],
       passages: [
         {
           stageId: "st1",
@@ -581,6 +586,7 @@ const yard = {
       key: "yard-kitchen-door",
       name: "皮帘门",
       situation: "门缝里透出灶火的红。",
+      items: [],
       passages: [
         {
           stageId: "st2",

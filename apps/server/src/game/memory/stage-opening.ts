@@ -1,5 +1,6 @@
 import type { StageOpeningBriefingEntry } from "../kernel/actor-state";
 import { listStageItems } from "../persistence/items";
+import { groupAttachedItemNames } from "./attached-items";
 import { MEMORY_KINDS } from "./kinds";
 import { buildStageOpeningBriefing, buildStageOpeningSnapshot } from "./prompts";
 import { appendMemoryMessages, claimOpeningKind, hasOpeningKind } from "./store";
@@ -43,37 +44,15 @@ export async function ensureStageOpeningSnapshot(
   if (!(await claimOpeningKind(executor, memory, MEMORY_KINDS.stageOpeningSnapshot))) {
     return false;
   }
-  const itemsByZone = new Map<string, string[]>();
-  const sceneryByZone = new Map<string, string>();
-  const sceneryByGate = new Map<string, string>();
-  for (const item of await listStageItems(executor, stage.id)) {
-    if (item.zoneKey !== null) {
-      if (item.kind === "scenery") {
-        sceneryByZone.set(item.zoneKey, item.name);
-      } else {
-        const list = itemsByZone.get(item.zoneKey) ?? [];
-        list.push(item.name);
-        itemsByZone.set(item.zoneKey, list);
-      }
-    } else if (item.gateKey !== null) {
-      sceneryByGate.set(item.gateKey, item.name);
-    }
-  }
-  const zones = stage.zones.map((zone) => {
-    const scenery = sceneryByZone.get(zone.key);
-    return {
-      ...zone,
-      items: (itemsByZone.get(zone.key) ?? []).map((name) => ({ name })),
-      ...(scenery === undefined ? {} : { scenery: { name: scenery } }),
-    };
-  });
-  const gates = (stage.gates ?? []).map((gate) => {
-    const scenery = sceneryByGate.get(gate.key);
-    return {
-      ...gate,
-      ...(scenery === undefined ? {} : { scenery: { name: scenery } }),
-    };
-  });
+  const { byZone, byGate } = groupAttachedItemNames(await listStageItems(executor, stage.id));
+  const zones = stage.zones.map((zone) => ({
+    ...zone,
+    items: byZone.get(zone.key) ?? [],
+  }));
+  const gates = (stage.gates ?? []).map((gate) => ({
+    ...gate,
+    items: byGate.get(gate.key) ?? [],
+  }));
   await appendMemoryMessages(
     executor,
     memory.row.id,

@@ -142,7 +142,7 @@ export default function StageCanvas({
   fullInfo: boolean;
   onOpenStage: () => void;
   onOpenZone: (zone: Zone) => void;
-  /** 点开通路浮窗：只展示抽象通路与可选布景，不混进区域详情。 */
+  /** 点开通路浮窗：只展示抽象通路与挂载布景，不混进区域详情。 */
   onOpenGate: (gate: Gate) => void;
   /** 区域上那件东西本身：点的是牌，就开这件牌的详情，不绕到整处区域。 */
   onOpenItem: (zone: Zone, item: Zone["items"][number]) => void;

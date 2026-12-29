@@ -52,7 +52,6 @@ const gameGraphZoneSchema = z
     name: z.string(),
     situation: z.string().optional(),
     items: z.array(entitySchema),
-    scenery: entitySchema.optional(),
   })
   .meta({ id: "GameGraphZone" }) satisfies z.ZodType<GameGraphZone>;
 
@@ -63,7 +62,7 @@ const gameGraphGateSchema = z
     key: z.string(),
     name: z.string(),
     situation: z.string().optional(),
-    scenery: entitySchema.optional(),
+    items: z.array(entitySchema),
   })
   .meta({ id: "GameGraphGate" }) satisfies z.ZodType<GameGraphGate>;
 

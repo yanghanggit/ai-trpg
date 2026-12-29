@@ -90,7 +90,6 @@ const viewerZoneSchema = z.object({
   name: z.string(),
   situation: z.string().optional(),
   items: z.array(viewerItemSchema),
-  scenery: viewerItemSchema.optional(),
 }) satisfies z.ZodType<ViewerZone>;
 
 const viewerGateSchema = z
@@ -98,7 +97,7 @@ const viewerGateSchema = z
     key: z.string(),
     name: z.string(),
     situation: z.string().optional(),
-    scenery: viewerItemSchema.optional(),
+    items: z.array(viewerItemSchema),
     passages: z.array(viewerGatePassageSchema),
   })
   .meta({ id: "ViewerGate" }) satisfies z.ZodType<ViewerGate>;

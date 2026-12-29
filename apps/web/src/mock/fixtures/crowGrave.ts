@@ -162,14 +162,16 @@ export const crowGraveFixtures = {
           key: "tower-door",
           name: "北侧木门",
           situation: "门锁着，锁孔里塞着黑蜡。",
-          scenery: {
-            itemSeq: 91,
-            name: "塔门",
-            kind: "scenery",
-            kindLabel: "布景",
-            reads: [],
-            look: "鸦葬岗北侧的一扇木门，门板上钉着鸦形铁片，锁孔周围的木头比门板新。",
-          },
+          items: [
+            {
+              itemSeq: 91,
+              name: "塔门",
+              kind: "scenery",
+              kindLabel: "布景",
+              reads: [],
+              look: "鸦葬岗北侧的一扇木门，门板上钉着鸦形铁片，锁孔周围的木头比门板新。",
+            },
+          ],
           passages: [
             {
               stageId: "st-watchtower",
@@ -184,14 +186,16 @@ export const crowGraveFixtures = {
           key: "lock-stone",
           name: "西侧石壁",
           situation: "石后的墙面被灰泥抹过，缝里渗出湿气。",
-          scenery: {
-            itemSeq: 92,
-            name: "锁石",
-            kind: "scenery",
-            kindLabel: "布景",
-            reads: [],
-            look: "西侧石壁前一块半人高的锁石，石面凿着一道凹槽。",
-          },
+          items: [
+            {
+              itemSeq: 92,
+              name: "锁石",
+              kind: "scenery",
+              kindLabel: "布景",
+              reads: [],
+              look: "西侧石壁前一块半人高的锁石，石面凿着一道凹槽。",
+            },
+          ],
           passages: [
             {
               stageId: "st-plague-cellar",
@@ -229,6 +233,7 @@ export const crowGraveFixtures = {
           key: "tower-door-inside",
           name: "塔门内侧",
           situation: "门板钉着鸦形铁片，门闩上结着黑蜡。",
+          items: [],
           passages: [
             {
               stageId: "st-graveyard",
@@ -301,6 +306,7 @@ export const crowGraveFixtures = {
         {
           key: "cellar-crack",
           name: "窖顶裂口",
+          items: [],
           passages: [],
         },
       ],

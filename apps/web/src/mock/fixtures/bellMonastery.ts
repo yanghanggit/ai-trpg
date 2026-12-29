@@ -116,6 +116,7 @@ export const bellMonasteryFixtures = {
           key: "coffin-mouth",
           name: "棺盖",
           situation: "棺盖没有钉死，只压着一层薄土；缝里漏下石灰和天光。",
+          items: [],
           passages: [
             {
               stageId: "st-graveyard",
@@ -175,12 +176,14 @@ export const bellMonasteryFixtures = {
           key: "pit-edge",
           name: "坑沿",
           situation: "坑沿上搁着一口只压着薄土的棺材；坡能爬上来，却下不去。",
+          items: [],
           passages: [],
         },
         {
           key: "north-gate",
           name: "北侧门洞",
           situation: "铁闸门上缠着三圈铁链，锁孔里塞着蜡。",
+          items: [],
           passages: [
             {
               stageId: "st-gate",
@@ -195,6 +198,7 @@ export const bellMonasteryFixtures = {
           key: "west-stairs",
           name: "西侧石阶",
           situation: "阶面结着湿泥，尽头没入黑暗。",
+          items: [],
           passages: [
             {
               stageId: "st-cellar",
@@ -209,6 +213,7 @@ export const bellMonasteryFixtures = {
           key: "crematorium-door",
           name: "东侧木门",
           situation: "门板被烟熏黑，门缝里飘出焦糊味。",
+          items: [],
           passages: [
             {
               stageId: "st-crematorium",

@@ -276,7 +276,7 @@ function actionOf(
         kind: "pickup",
         targetZoneKey,
         itemSeq: itemSeqIn(
-          zone.items,
+          zone.items.filter((item) => item.kind !== "scenery"),
           request.item,
           (value) => `「${zone.name}」上没有「${value}」。`,
         ),

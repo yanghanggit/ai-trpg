@@ -51,7 +51,7 @@ const worldSignatureNameSchema = z.strictObject({
   name: signatureNameSchema,
 });
 
-/** 舞台面文本（区域、通路、布景）与运行时共用同一条形状规则：trim 后非空、不含换行。 */
+/** 区域与通路的名称、现状文本规则：trim 后非空、不含换行。 */
 function stageTextSchema(what: string) {
   return z
     .string()
@@ -70,18 +70,8 @@ const stageZoneSchema = z
     name: stageTextSchema("区域 name"),
     situation: stageTextSchema("区域 situation").optional(),
     items: z.array(itemSchema).optional(),
-    scenery: itemSchema.optional(),
   })
-  .strict()
-  .superRefine((zone, ctx) => {
-    if (zone.scenery !== undefined && zone.scenery.kind !== "scenery") {
-      ctx.addIssue({
-        code: "custom",
-        message: "区域的 scenery 必须是 scenery 大类道具",
-        path: ["scenery", "kind"],
-      });
-    }
-  });
+  .strict();
 
 /** 状态效果可见文本是一句「看见的样子」，长度按一句话收紧。 */
 const MAX_STATUS_EFFECT_APPEARANCE = 60;
@@ -155,18 +145,9 @@ const stageGateSchema = z
     key: definitionKeySchema("通路 key"),
     name: stageTextSchema("通路 name"),
     situation: stageTextSchema("通路 situation").optional(),
-    scenery: itemSchema.optional(),
+    items: z.array(itemSchema).optional(),
   })
-  .strict()
-  .superRefine((gate, ctx) => {
-    if (gate.scenery !== undefined && gate.scenery.kind !== "scenery") {
-      ctx.addIssue({
-        code: "custom",
-        message: "通路的 scenery 必须是 scenery 大类道具",
-        path: ["scenery", "kind"],
-      });
-    }
-  });
+  .strict();
 
 const stageSchema = z
   .object({

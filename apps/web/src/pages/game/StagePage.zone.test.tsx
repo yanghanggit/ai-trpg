@@ -146,7 +146,7 @@ describe("StagePage：区域与出口", () => {
     expect(screen.queryByRole("dialog", { name: "旧骨哨" })).not.toBeInTheDocument();
   });
 
-  it("通路浮窗写清名字、可选布景与连通方向", () => {
+  it("通路浮窗写清名字、挂载布景与连通方向", () => {
     const gate = gameViewFixtures.active.stage.gates.find((entry) => entry.key === "wall-gap");
     if (gate === undefined) {
       throw new Error("fixture 里没有石缝");
