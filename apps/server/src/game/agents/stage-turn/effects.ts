@@ -17,7 +17,7 @@ import { setStageAnchors, setStageEnvironment, setStageGates } from "../../persi
 import {
   type AnchorChange,
   type AnchorWrite,
-  describeAnchorEntrys,
+  describeAnchorEntries,
   isAnchorWrite,
 } from "./anchors";
 import type { GateEntry, GateWrite } from "./gates";
@@ -269,7 +269,7 @@ export async function applyStageAction(
     await recordStageEvent(tx, {
       gameId,
       stageId: stage.id,
-      content: `${stage.name}的锚点发生了变化。\n${anchorChange.summary}\n${describeAnchorEntrys(anchorChange.anchors, anchorChange.itemsByAnchor)}`,
+      content: `${stage.name}的锚点发生了变化。\n${anchorChange.summary}\n${describeAnchorEntries(anchorChange.anchors, anchorChange.itemsByAnchor)}`,
       meta: { eventKind: "anchor_change" },
       actionKind: action.kind,
       trace,

@@ -4,7 +4,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { describeAnchorEntrys } from "../src/game/agents/stage-turn/anchors";
+import { describeAnchorEntries } from "../src/game/agents/stage-turn/anchors";
 import { applyStagePlan } from "../src/game/agents/stage-turn/arbitrate";
 import { buildAddAnchorTool, parseAddAnchor } from "../src/game/agents/stage-turn/tools";
 import { runStageTurn } from "../src/game/agents/stage-turn/turn";
@@ -157,16 +157,16 @@ describe("anchor change text", () => {
       { id: "anchor-2", seq: 2, key: "niche", name: "壁龛", look: "门边的浅龛。" },
     ];
     const items = new Map([["latch", ["测试火把"]]]);
-    expect(describeAnchorEntrys(anchors, items)).toBe(
+    expect(describeAnchorEntries(anchors, items)).toBe(
       "- 门栓\n  外观：一根新削的木栓。\n  现状：木栓上还沾着新削的木屑。\n  道具：测试火把\n- 壁龛\n  外观：门边的浅龛。",
     );
-    expect(describeAnchorEntrys(anchors)).toBe(
+    expect(describeAnchorEntries(anchors)).toBe(
       "- 门栓\n  外观：一根新削的木栓。\n  现状：木栓上还沾着新削的木屑。\n- 壁龛\n  外观：门边的浅龛。",
     );
   });
 
   it("renders an empty anchor list as 无", () => {
-    expect(describeAnchorEntrys([], new Map())).toBe("无");
+    expect(describeAnchorEntries([], new Map())).toBe("无");
   });
 
   it("requires a lowercase slug key and a non-empty look to add an anchor", () => {

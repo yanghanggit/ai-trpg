@@ -53,7 +53,7 @@ function anchorText(
 }
 
 /** 锚点列表的文本投影；给了道具映射就按 key 追加该锚点现有的道具名。 */
-export function describeAnchorEntrys(
+export function describeAnchorEntries(
   anchors: readonly AnchorEntry[],
   itemsByAnchor?: ReadonlyMap<string, readonly string[]>,
 ): string {
