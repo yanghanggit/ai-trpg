@@ -46,7 +46,7 @@ import { useStageLayout } from "./stage/useStageLayout";
 import type { StagePageProps } from "./stagePageProps";
 
 type Item = GameView["viewer"]["items"][number];
-type Anchor = GameView["stage"]["anchors"][number];
+type Zone = GameView["stage"]["zones"][number];
 type Gate = GameView["stage"]["gates"][number];
 
 /** 清单里那一张动作牌的面：这张牌已经在桌上，所以不从手牌里找。 */
@@ -491,8 +491,8 @@ export default function StagePage({
    *
    * 画布上点什么都只该看这一个——关掉它就回到画布，而不是退回上一个浮窗。
    */
-  function openAnchorItemOnCanvas(anchor: Anchor, item: Anchor["items"][number]) {
-    openLayer({ kind: "item", name: item.name, from: "anchor", anchorKey: anchor.key });
+  function openZoneItemOnCanvas(zone: Zone, item: Zone["items"][number]) {
+    openLayer({ kind: "item", name: item.name, from: "zone", zoneKey: zone.key });
   }
 
   return (
@@ -526,18 +526,18 @@ export default function StagePage({
               trueNames={trueNames}
               trueStageNameOf={trueStageNameOf}
               slots={stageLayout.slots}
-              anchorSlots={stageLayout.anchorSlots}
+              zoneSlots={stageLayout.zoneSlots}
               pan={stagePan}
               surfaceRef={surface}
               dropReady={seat.dropReady}
               onMoveActor={dropCard}
-              onMoveAnchor={stageLayout.moveAnchor}
+              onMoveZone={stageLayout.moveZone}
               worn={wornSlots}
               fullInfo={npcFullInfo}
               onOpenStage={() => openLayer({ kind: "stage" })}
-              onOpenAnchor={(anchor) => openLayer({ kind: "anchor", anchor })}
+              onOpenZone={(zone) => openLayer({ kind: "zone", zone })}
               onOpenGate={(gate: Gate) => openLayer({ kind: "gate", gate })}
-              onOpenItem={openAnchorItemOnCanvas}
+              onOpenItem={openZoneItemOnCanvas}
               onOpenSelf={() => openLayer({ kind: "self" })}
               onOpenNpc={(actor) => openLayer({ kind: "npc", actorId: actor.actorId })}
               moveAllowed={!moveBlocked}
@@ -560,13 +560,13 @@ export default function StagePage({
             />
           )}
 
-          {/* 左上角复位：视口、角色卡与锚点的排布、未提交的草稿一起回到初始。 */}
+          {/* 左上角复位：视口、角色卡与区域的排布、未提交的草稿一起回到初始。 */}
           {canvasView === "map" ? null : (
             <button
               type="button"
               className="canvas-reset"
               aria-label="复位（放弃未提交的草稿）"
-              title="回到初始：视图、角色卡与锚点的排布、这一回合还没交出去的草稿"
+              title="回到初始：视图、角色卡与区域的排布、这一回合还没交出去的草稿"
               onClick={() => {
                 stagePan.recenter();
                 stageLayout.reset();

@@ -8,7 +8,7 @@ import { getGameState } from "../src/game/game-state";
 import type { GameState } from "../src/game/kernel/game-state";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { DEVELOPER_USER } from "../src/identity";
-import { anchorItemSeq } from "./item-seq";
+import { zoneItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
@@ -16,15 +16,15 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 const PICKUP_WORLD = {
   ...TEST_WORLD,
-  // 这一组只验道具流转：没有通道，门闩就是普通锚点，道具挂在它上面才是合法的。
+  // 这一组只验道具流转：没有通道，门闩就是普通区域，道具挂在它上面才是合法的。
   passages: [],
   stages: TEST_WORLD.stages.map((stage) => ({
     ...stage,
     gates: [],
     ...(stage.key === "gate"
       ? {
-          anchors: (stage.anchors ?? []).map((anchor) => ({
-            ...anchor,
+          zones: (stage.zones ?? []).map((zone) => ({
+            ...zone,
             items: [
               {
                 key: "test-torch",
@@ -47,16 +47,13 @@ function entityRows(state: GameState): { key: string; seq: number }[] {
   ];
   for (const stage of state.world.stages) {
     rows.push({ key: `stage:${stage.name}`, seq: stage.seq });
-    for (const anchor of stage.anchors) {
-      rows.push({ key: `anchor:${stage.name}:${anchor.key}`, seq: anchor.seq });
-    }
     for (const gate of stage.gates) {
       rows.push({ key: `gate:${stage.name}:${gate.key}`, seq: gate.seq });
       if (gate.scenery !== undefined) {
         rows.push({ key: `item:${gate.scenery.name}`, seq: gate.scenery.seq });
       }
     }
-    for (const item of stage.anchors.flatMap((anchor) => anchor.items)) {
+    for (const item of stage.zones.flatMap((zone) => zone.items)) {
       rows.push({ key: `item:${item.name}`, seq: item.seq });
     }
     for (const actor of stage.actors) {
@@ -88,7 +85,7 @@ describe.skipIf(!testDatabaseUrl)("entity seq", () => {
     await handle.pool.end();
   });
 
-  it("assigns a dense, unique sequence across world, stages, anchors, actors, signatures and items", async () => {
+  it("assigns a dense, unique sequence across world, stages, gates, actors, signatures and items", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "序号测试局",
@@ -132,12 +129,12 @@ describe.skipIf(!testDatabaseUrl)("entity seq", () => {
 
     const before = await getGameState(handle.db, created.game.slug);
     const torchBefore = before.world.stages
-      .flatMap((stage) => stage.anchors.flatMap((anchor) => anchor.items))
+      .flatMap((stage) => stage.zones.flatMap((zone) => zone.items))
       .find((item) => item.name === "测试火把");
     const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
-      anchor: "门闩",
-      item: await anchorItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "测试火把"),
+      zone: "门闩",
+      item: await zoneItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "测试火把"),
     });
     expect(picked.ok).toBe(true);
 
@@ -150,7 +147,7 @@ describe.skipIf(!testDatabaseUrl)("entity seq", () => {
     expect(torch?.seq).toBe(torchBefore?.seq);
     expect(maxSeq(after)).toBe(maxSeq(before));
     expect(
-      after.world.stages.flatMap((stage) => stage.anchors.flatMap((anchor) => anchor.items)),
+      after.world.stages.flatMap((stage) => stage.zones.flatMap((zone) => zone.items)),
     ).toHaveLength(0);
     const seqs = entityRows(after).map((row) => row.seq);
     expect(new Set(seqs).size).toBe(seqs.length);

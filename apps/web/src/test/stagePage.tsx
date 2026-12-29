@@ -12,9 +12,9 @@ import HistoryDrawer from "../pages/game/history/HistoryDrawer";
 import StagePage from "../pages/game/StagePage";
 import { gameViewFixtures, gameViewHistory } from "../test/gameViews";
 
-/** 摊开某只锚点的屉：点卡右缘那枚件数。默认就开着，所以这里只在收着时补一下。 */
-export function openTray(canvas: HTMLElement, anchorName: string): void {
-  const pull = within(canvas).getByRole("button", { name: new RegExp(`^${anchorName} · 道具`) });
+/** 摊开某只区域的屉：点卡右缘那枚件数。默认就开着，所以这里只在收着时补一下。 */
+export function openTray(canvas: HTMLElement, zoneName: string): void {
+  const pull = within(canvas).getByRole("button", { name: new RegExp(`^${zoneName} · 道具`) });
   if (pull.getAttribute("aria-expanded") !== "true") {
     fireEvent.click(pull);
   }
@@ -221,7 +221,7 @@ afterEach(() => {
 });
 
 /**
- * 手牌上的那张：画布上的锚点也可能放着同名的一件，所以只在手牌带里找。
+ * 手牌上的那张：画布上的区域也可能放着同名的一件，所以只在手牌带里找。
  */
 export function handCard(name: RegExp): HTMLElement {
   const hand = document.querySelector(".board__seats");

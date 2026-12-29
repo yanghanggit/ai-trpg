@@ -51,20 +51,19 @@ export type WorldVisitedStage = {
   stage: string;
 };
 
-/** 锚点定义：`key` 是舞台内稳定标识，道具挂在锚点上。 */
-export type StageAnchor = {
-  /** 舞台内稳定标识；改名不影响挂在上面的道具。 */
+/** 区域定义：舞台内的道具容器；`key` 与 `name` 建局后冻结，只有 `situation` 可被舞台更新。 */
+export type StageZone = {
+  /** 舞台内稳定标识；全局身份路径为 `<stage-key>/<zone-key>`。 */
   key: string;
+  /** 舞台内展示名，所属舞台内唯一。 */
   name: string;
-  /** 创建即冻结的外观，用作立绘源。 */
-  look: string;
-  /** 可选的初始锚点现状；建局写入后由舞台回合改写。 */
+  /** 可选的初始区域现状；建局写入后由舞台回合改写。 */
   situation?: string;
-  /** 开局就摆在这个锚点上的道具；建局时物化为 `stage_items.anchor_key`。 */
+  /** 开局就摆在这个区域里的道具；建局时物化为 `stage_items.zone_key`。 */
   items?: readonly Item[];
 };
 
-/** 通路定义：与锚点平级的舞台连接面；可选挂一件 scenery 布景提供具象外观。 */
+/** 通路定义：与区域平级的舞台连接面；可选挂一件 scenery 布景提供具象外观。 */
 export type StageGate = {
   /** 全剧本唯一的稳定标识；通道端点与移动按它寻址。 */
   key: string;
@@ -90,8 +89,8 @@ export type Stage = {
   name: string;
   profile: string;
   environment: string;
-  /** 舞台内可交互的锚点，道具挂在其上。 */
-  anchors?: readonly StageAnchor[];
+  /** 舞台内的道具区域，道具挂在其上。 */
+  zones?: readonly StageZone[];
   /** 舞台内的通路实体：承载本舞台连接关系的身份与文本。 */
   gates?: readonly StageGate[];
   /** 舞台自身的能力清单；必须显式列出。 */
@@ -173,7 +172,7 @@ export type Item = {
   /** 世界内稳定 key；行为与内容判定用它，不用展示名。 */
   key: string;
   name: string;
-  /** 一眼可见的样子；单行，与锚点 look 同形。 */
+  /** 一眼可见的样子；单行。 */
   look: string;
   /** 可选的表面之外特殊信息；不复述 look。 */
   description?: string;

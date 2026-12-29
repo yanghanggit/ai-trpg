@@ -5,7 +5,6 @@ import { AFFIX_TOOL_NAMES } from "./tool-names";
 export function buildAffixTools(
   targetActorKeys: readonly string[],
   affixNames: readonly string[],
-  anchorKeys: readonly string[],
   sceneryItems: readonly { seq: number; name: string }[] = [],
 ): {
   damageTarget: ToolDefinition;
@@ -64,16 +63,6 @@ export function buildAffixTools(
               enum: [...targetActorKeys],
               description: "产生可见观察的目标角色 key",
             },
-            ...(anchorKeys.length > 0
-              ? {
-                  targetAnchorKey: {
-                    type: "string",
-                    enum: [...anchorKeys],
-                    description:
-                      "产生可见观察的锚点 key（与 targetActorKey / targetItemSeq 三选一）",
-                  },
-                }
-              : {}),
             ...(sceneryItems.length > 0
               ? {
                   targetItemSeq: {
@@ -81,7 +70,7 @@ export function buildAffixTools(
                     enum: sceneryItems.map((item) => item.seq),
                     description: `产生可见观察的布景道具序号（可选：${sceneryItems
                       .map((item) => `${item.name}（道具序号 ${item.seq}）`)
-                      .join("、")}；与 targetActorKey / targetAnchorKey 三选一）`,
+                      .join("、")}；与 targetActorKey 二选一）`,
                   },
                 }
               : {}),
@@ -94,7 +83,7 @@ export function buildAffixTools(
               type: "array",
               minItems: 1,
               description:
-                "观察模板：按顺序拼接的片段。每段只含 text（可见事实，第三人称）或 ref（source / target / anchor / item / targetItem）；文本里的花括号只是字面文字；不得写名字。",
+                "观察模板：按顺序拼接的片段。每段只含 text（可见事实，第三人称）或 ref（source / target / item / targetItem）；文本里的花括号只是字面文字；不得写名字。",
               items: {
                 type: "object",
                 properties: {

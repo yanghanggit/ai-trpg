@@ -313,7 +313,7 @@ CREATE TABLE "stage_items" (
 	"seq" integer DEFAULT 0 NOT NULL,
 	"stage_id" uuid NOT NULL,
 	"key" text,
-	"anchor_key" text,
+	"zone_key" text,
 	"gate_key" text,
 	"name" text NOT NULL,
 	"look" text NOT NULL,
@@ -327,7 +327,7 @@ CREATE TABLE "stage_items" (
 	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"participates_in_appearance" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "stage_items_scope_check" CHECK (("stage_items"."anchor_key" is not null and "stage_items"."gate_key" is null) or ("stage_items"."anchor_key" is null and "stage_items"."gate_key" is not null))
+	CONSTRAINT "stage_items_scope_check" CHECK (("stage_items"."zone_key" is not null and "stage_items"."gate_key" is null) or ("stage_items"."zone_key" is null and "stage_items"."gate_key" is not null))
 );
 --> statement-breakpoint
 CREATE TABLE "stage_passages" (
@@ -362,7 +362,7 @@ CREATE TABLE "stages" (
 	"name" text NOT NULL,
 	"profile" text NOT NULL,
 	"environment" text NOT NULL,
-	"anchors" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"zones" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"gates" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"opening_briefing" jsonb DEFAULT '[]'::jsonb NOT NULL,
@@ -461,6 +461,17 @@ CREATE TABLE "worlds" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "zone_identities" (
+	"game_id" uuid NOT NULL,
+	"scope" text NOT NULL,
+	"key" text NOT NULL,
+	"name" text NOT NULL,
+	"normalized_name" text NOT NULL,
+	"entity_id" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "zone_identities_game_id_key_pk" PRIMARY KEY("game_id","key")
+);
+--> statement-breakpoint
 ALTER TABLE "action_order_turns" ADD CONSTRAINT "action_order_turns_order_id_action_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "public"."action_orders"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "action_orders" ADD CONSTRAINT "action_orders_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "actor_conditions" ADD CONSTRAINT "actor_conditions_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -514,6 +525,7 @@ ALTER TABLE "turn_plans" ADD CONSTRAINT "turn_plans_game_id_games_id_fk" FOREIGN
 ALTER TABLE "vector_document_terms" ADD CONSTRAINT "vector_document_terms_document_id_vector_documents_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."vector_documents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "world_identities" ADD CONSTRAINT "world_identities_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "worlds" ADD CONSTRAINT "worlds_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "zone_identities" ADD CONSTRAINT "zone_identities_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "action_order_turns_order_seq_idx" ON "action_order_turns" USING btree ("order_id","seq");--> statement-breakpoint
 CREATE UNIQUE INDEX "action_orders_game_active_unique" ON "action_orders" USING btree ("game_id") WHERE "action_orders"."status" = 'active';--> statement-breakpoint
 CREATE UNIQUE INDEX "actor_conditions_current_unique" ON "actor_conditions" USING btree ("actor_id") WHERE "actor_conditions"."superseded_at" is null;--> statement-breakpoint
@@ -560,4 +572,5 @@ CREATE INDEX "vector_documents_collection_idx" ON "vector_documents" USING btree
 CREATE INDEX "vector_documents_collection_model_idx" ON "vector_documents" USING btree ("collection","embedding_model");--> statement-breakpoint
 CREATE INDEX "vector_documents_embedding_hnsw" ON "vector_documents" USING hnsw ("embedding" vector_cosine_ops);--> statement-breakpoint
 CREATE UNIQUE INDEX "world_identities_name_unique" ON "world_identities" USING btree ("game_id","normalized_name");--> statement-breakpoint
-CREATE UNIQUE INDEX "worlds_game_unique" ON "worlds" USING btree ("game_id");
+CREATE UNIQUE INDEX "worlds_game_unique" ON "worlds" USING btree ("game_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "zone_identities_name_unique" ON "zone_identities" USING btree ("game_id","scope","normalized_name");

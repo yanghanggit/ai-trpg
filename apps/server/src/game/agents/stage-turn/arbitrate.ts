@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
 import { recordStageTurn } from "../../action-order/turns";
@@ -13,25 +12,18 @@ import { MEMORY_KINDS } from "../../memory/kinds";
 import { ensureStageOpeningSnapshot } from "../../memory/stage-opening";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
 import { isPassageSealed, listOpenNeighborStageNames } from "../../persistence/edges";
-import { allocateEntitySeq } from "../../persistence/entity-seq";
 import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { listStageItems } from "../../persistence/items";
 import { consumeTurnPlanInTx } from "../../persistence/plans";
 import { listStagesOfWorld, loadStageInWorldById } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
-import {
-  type AnchorChange,
-  type AnchorEntry,
-  type AnchorWrite,
-  computeAnchorChange,
-  isAnchorWrite,
-} from "./anchors";
 import { applyStageAction, type StageEffectChange, type StageEffectState } from "./effects";
 import { computeGateChange, type GateEntry, type GateWrite, isGateWrite } from "./gates";
 import { STAGE_TOOL_NAMES } from "./tool-names";
+import { computeZoneChange, isZoneWrite, type ZoneEntry, type ZoneWrite } from "./zones";
 
 /**
- * environment / 锚点文本的写入守卫：角色名，以及「还没打通的舞台名」。
+ * environment / 区域 / 通路文本的写入守卫：角色名，以及「还没打通的舞台名」。
  *
  * 角色能看见的只有从本舞台走得到的地方；未开启通道对面叫什么，要靠发现和对话浮出来，
  * 不能由一句环境描写替你宣布。允许点名的集合在写入时现查，跟着通道开合一起变。
@@ -134,7 +126,7 @@ async function runStagePlanTransaction(
     const effectWrites = plan.actions.flatMap((action) =>
       action.kind === "apply_status_effect" ? [action] : [],
     );
-    const anchorWrites = plan.actions.filter(isAnchorWrite);
+    const zoneWrites = plan.actions.filter(isZoneWrite);
     const gateWrites = plan.actions.filter(isGateWrite);
     // 允许点名的舞台：本舞台自己的名字，加上开着的出入边对面，以及本轮就要打开的那条。
     // 边表只有本 world 的十几行，跟着回合查一次比按需缓存更好读。
@@ -174,13 +166,11 @@ async function runStagePlanTransaction(
         MEMORY_KINDS.actionRejected,
       );
     }
-    for (const action of anchorWrites) {
-      if (!stageActions.includes(action.kind)) {
-        return reject(
-          `锚点变更被拒绝：本舞台没有 ${action.kind} 能力。`,
-          MEMORY_KINDS.actionRejected,
-        );
-      }
+    if (zoneWrites.length > 0 && !stageActions.includes("update_zone")) {
+      return reject(
+        `区域更新被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.updateZone} 能力。`,
+        MEMORY_KINDS.actionRejected,
+      );
     }
     if (gateWrites.length > 0 && !stageActions.includes("update_gate")) {
       return reject(
@@ -188,56 +178,43 @@ async function runStagePlanTransaction(
         MEMORY_KINDS.actionRejected,
       );
     }
-    const anchorChanges = new Map<AnchorWrite, AnchorChange>();
-    const addedAnchors: AnchorEntry[] = [];
-    if (anchorWrites.length > 0) {
-      let anchorEntries: AnchorEntry[] = stage.anchors.map((anchor) => ({
-        id: anchor.id,
-        seq: anchor.seq,
-        key: anchor.key,
-        name: anchor.name,
-        look: anchor.look,
-        ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
+    const zoneChanges = new Map<
+      ZoneWrite,
+      {
+        zones: ZoneEntry[];
+        summary: string;
+        itemsByZone: ReadonlyMap<string, readonly string[]>;
+      }
+    >();
+    if (zoneWrites.length > 0) {
+      let zoneEntries: ZoneEntry[] = stage.zones.map((zone) => ({
+        id: zone.id,
+        key: zone.key,
+        name: zone.name,
+        ...(zone.situation === undefined ? {} : { situation: zone.situation }),
       }));
-      const itemsByAnchor = new Map<string, string[]>();
+      const itemsByZone = new Map<string, string[]>();
       for (const item of await listStageItems(tx, stage.id)) {
-        if (item.anchorKey === null) {
+        if (item.zoneKey === null) {
           continue;
         }
-        const list = itemsByAnchor.get(item.anchorKey) ?? [];
+        const list = itemsByZone.get(item.zoneKey) ?? [];
         list.push(item.name);
-        itemsByAnchor.set(item.anchorKey, list);
+        itemsByZone.set(item.zoneKey, list);
       }
-      for (const action of anchorWrites) {
+      for (const action of zoneWrites) {
         try {
-          const change = computeAnchorChange(
-            anchorEntries,
-            itemsByAnchor,
-            action,
-            guardStageFacing,
-            {
-              id: randomUUID(),
-              seq: 0,
-            },
-          );
-          if (action.kind === "remove_anchor" && change.removedAnchorKey !== undefined) {
-            itemsByAnchor.delete(change.removedAnchorKey);
-          }
-          if (action.kind === "add_anchor") {
-            const added = change.anchors.at(-1);
-            if (added) addedAnchors.push(added);
-          }
-          anchorChanges.set(action, {
-            action,
-            itemsByAnchor: new Map(itemsByAnchor),
+          const change = computeZoneChange(zoneEntries, action, guardStageFacing);
+          zoneChanges.set(action, {
             ...change,
+            itemsByZone,
           });
-          anchorEntries = change.anchors;
+          zoneEntries = change.zones;
         } catch (error) {
           if (!(error instanceof GameError)) {
             throw error;
           }
-          return reject(`锚点变更被拒绝：${error.message}`, MEMORY_KINDS.actionRejected);
+          return reject(`区域更新被拒绝：${error.message}`, MEMORY_KINDS.actionRejected);
         }
       }
     }
@@ -343,21 +320,6 @@ async function runStagePlanTransaction(
       return { ok: true, effects: [] };
     }
 
-    // 序号等全部校验通过后才分配，避免被拒的计划消耗实体序号。
-    if (addedAnchors.length > 0) {
-      const seqById = new Map<string, number>();
-      for (const anchor of addedAnchors) {
-        const seq = await allocateEntitySeq(tx, gameId);
-        seqById.set(anchor.id, seq);
-      }
-      for (const change of anchorChanges.values()) {
-        change.anchors = change.anchors.map((anchor) => {
-          const seq = seqById.get(anchor.id);
-          return seq === undefined ? anchor : { ...anchor, seq };
-        });
-      }
-    }
-
     // 校验全部通过 = 这一回合真的会落账：此后写的舞台记忆落在新的一刻；
     // 上面被拒的记忆还落在旧的一刻。
     await advanceGameClock(tx, gameId);
@@ -371,7 +333,7 @@ async function runStagePlanTransaction(
         world,
         stage,
         stageBySeq,
-        anchorChanges,
+        zoneChanges,
         gateChanges,
         effectChanges,
         effectState,

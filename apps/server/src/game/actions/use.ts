@@ -28,7 +28,6 @@ export function buildUseTool(
   availableItems: readonly ItemChoice[],
   targetSignatureSeqs: readonly SignatureSeq[],
   currentStageSeq: StageSeq,
-  stageAnchorKeys: readonly string[] = [],
   sceneryItems: readonly ItemChoice[] = [],
 ): ToolDefinition {
   return {
@@ -36,7 +35,7 @@ export function buildUseTool(
     function: {
       name: ACTION_TOOL_NAMES.use,
       description:
-        "把一次使用道具加入计划：使用一件自己带在身上的道具，作用于一个角色或当前舞台（二选一）。",
+        "把一次使用道具加入计划：使用一件自己带在身上的道具，作用于一个角色或当前舞台（二选一）；作用于舞台时可再指定舞台上的一个布景道具。",
       parameters: {
         type: "object",
         properties: {
@@ -50,21 +49,11 @@ export function buildUseTool(
             description: "道具作用的当前舞台序号",
             enum: [currentStageSeq],
           },
-          ...(stageAnchorKeys.length > 0
-            ? {
-                targetAnchorKey: {
-                  type: "string",
-                  description:
-                    "当前舞台的可交互锚点 key（仅配合 targetStageSeq，与 targetItemSeq 二选一）",
-                  enum: [...stageAnchorKeys],
-                },
-              }
-            : {}),
           ...(sceneryItems.length > 0
             ? {
                 targetItemSeq: itemSeqSchema(
                   sceneryItems,
-                  "当前舞台上的布景道具序号（仅配合 targetStageSeq，与 targetAnchorKey 二选一）",
+                  "当前舞台上的布景道具序号（仅配合 targetStageSeq）",
                 ),
               }
             : {}),
@@ -87,8 +76,6 @@ export function parseUse(args: Record<string, unknown>): UseAction {
     rawTargetStageSeq === undefined
       ? undefined
       : parseStageSeq(rawTargetStageSeq, `${ACTION_TOOL_NAMES.use} 的 targetStageSeq`);
-  const targetAnchorKey =
-    typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
   const targetItemSeq =
     args.targetItemSeq === undefined
       ? undefined
@@ -99,21 +86,14 @@ export function parseUse(args: Record<string, unknown>): UseAction {
       `${ACTION_TOOL_NAMES.use} 需要 targetSignatureSeq 或 targetStageSeq 二选一`,
     );
   }
-  if (targetAnchorKey.length > 0 && targetItemSeq !== undefined) {
-    throw new GameError("invalid_action", "targetAnchorKey 与 targetItemSeq 只能二选一");
-  }
-  if ((targetAnchorKey.length > 0 || targetItemSeq !== undefined) && targetStageSeq === undefined) {
-    throw new GameError(
-      "invalid_action",
-      "targetAnchorKey / targetItemSeq 只能与 targetStageSeq 一起使用",
-    );
+  if (targetItemSeq !== undefined && targetStageSeq === undefined) {
+    throw new GameError("invalid_action", "targetItemSeq 只能与 targetStageSeq 一起使用");
   }
   return {
     kind: "use",
     itemSeq,
     ...(targetSignatureSeq === undefined ? {} : { targetSignatureSeq }),
     ...(targetStageSeq === undefined ? {} : { targetStageSeq }),
-    ...(targetAnchorKey.length > 0 ? { targetAnchorKey } : {}),
     ...(targetItemSeq === undefined ? {} : { targetItemSeq }),
   };
 }
@@ -137,19 +117,11 @@ export async function resolveUse(
   if (!hasAffixesFor(transferItem, "use")) {
     throw new GameError("invalid_action", `道具没有可用的使用词缀: ${transferItem.name}`);
   }
-  const targetAnchorKey = action.targetAnchorKey?.trim();
-  if (targetAnchorKey && action.targetStageSeq === undefined) {
-    throw new GameError("invalid_action", "targetAnchorKey 只能与 targetStageSeq 一起使用");
-  }
   if (action.targetItemSeq !== undefined && action.targetStageSeq === undefined) {
     throw new GameError("invalid_action", "targetItemSeq 只能与 targetStageSeq 一起使用");
   }
-  if (targetAnchorKey && action.targetItemSeq !== undefined) {
-    throw new GameError("invalid_action", "targetAnchorKey 与 targetItemSeq 只能二选一");
-  }
 
   let target: ResolvedUse["target"];
-  let targetAnchor: { name: string } | undefined;
   let targetScenery: { name: string } | undefined;
   let targetsStage = false;
 
@@ -157,18 +129,11 @@ export async function resolveUse(
     if (action.targetStageSeq !== stage.seq) {
       throw new GameError("invalid_action", "只能对当前所在舞台使用道具");
     }
-    const anchor = targetAnchorKey
-      ? stage.anchors.find((candidate) => candidate.key === targetAnchorKey)
-      : undefined;
-    if (targetAnchorKey !== undefined && !anchor) {
-      throw new GameError("invalid_action", "当前舞台没有这个可交互锚点");
-    }
-    targetAnchor = anchor;
     if (action.targetItemSeq !== undefined) {
       targetScenery = await resolveStageSceneryBySeq(executor, stage.id, action.targetItemSeq);
     }
     if (hasDamageOp(transferItem)) {
-      throw new GameError("invalid_action", "伤害词缀需要角色目标，不能作用于舞台、锚点或布景");
+      throw new GameError("invalid_action", "伤害词缀需要角色目标，不能作用于舞台或布景");
     }
     targetsStage = true;
   } else {
@@ -186,7 +151,6 @@ export async function resolveUse(
     transferItem,
     ...(target ? { target } : {}),
     ...(targetsStage ? { targetsStage: true } : {}),
-    ...(targetAnchor ? { targetAnchorName: targetAnchor.name } : {}),
     ...(targetScenery ? { targetItemName: targetScenery.name } : {}),
   };
 }
@@ -194,8 +158,8 @@ export async function resolveUse(
 /**
  * `use` 的基础事件：引擎行为，不依赖词缀。
  *
- * 没有词缀的道具也可能被“使用”（例如把钟舌放回祭坛），这条记录保证动作在世界里
- * 留下痕迹；可见后果由观察模板追加。
+ * 没有词缀的道具也可能被“使用”，这条记录保证动作在世界里留下痕迹；
+ * 可见后果由观察模板追加。
  */
 async function recordUseEvent(
   executor: Executor,
@@ -206,15 +170,13 @@ async function recordUseEvent(
   trace?: TraceContext,
 ): Promise<string> {
   const { stage, transferItem, target, targetsStage } = resolved;
-  const targetAnchor = targetsStage ? resolved.targetAnchorName : undefined;
   const targetScenery = targetsStage ? resolved.targetItemName : undefined;
   const actor = { id: actorRow.actor.id, name: actorRow.actor.name };
   const targetRef = target ? actionRef(address(target.id)) : undefined;
   const targetLabel = targetsStage ? stage.name : (targetRef ?? target?.name ?? "目标");
-  const stageTargetName = targetAnchor ?? targetScenery;
-  const stageAnchorText = stageTargetName ? `的${stageTargetName}` : "";
+  const stageSceneryText = targetScenery ? `的${targetScenery}` : "";
   const content = targetsStage
-    ? `${actor.name}在${stage.name}${stageAnchorText}使用了${transferItem.name}。`
+    ? `${actor.name}在${stage.name}${stageSceneryText}使用了${transferItem.name}。`
     : `${actor.name}对${targetLabel}使用了${transferItem.name}。`;
 
   await appendPublicMessage(executor, gameId, actor.id, {
@@ -233,7 +195,6 @@ async function recordUseEvent(
       event: "use",
       ...(target ? { target: { id: target.id } } : {}),
       ...(targetsStage ? { targetStageName: stage.name } : {}),
-      ...(targetAnchor ? { targetAnchor } : {}),
       ...(targetScenery ? { targetItem: targetScenery } : {}),
     },
     trace,
@@ -252,7 +213,7 @@ async function recordUseEvent(
   );
 
   return targetsStage
-    ? `你在${targetLabel}${stageAnchorText}使用了${transferItem.name}。`
+    ? `你在${targetLabel}${stageSceneryText}使用了${transferItem.name}。`
     : `你对${targetLabel}使用了${transferItem.name}。`;
 }
 
@@ -267,7 +228,6 @@ export async function applyUse(
   rules: RuleSnapshot,
   trace?: TraceContext,
 ) {
-  const targetAnchor = resolved.targetsStage ? resolved.targetAnchorName : undefined;
   const targetScenery = resolved.targetsStage ? resolved.targetItemName : undefined;
   const baseFeedback = await recordUseEvent(executor, gameId, actorRow, resolved, address, trace);
   const applied = await applyItemAction({
@@ -278,7 +238,6 @@ export async function applyUse(
     item: resolved.transferItem,
     action: "use",
     ...(resolved.target ? { target: resolved.target } : {}),
-    ...(targetAnchor ? { targetAnchor } : {}),
     ...(targetScenery ? { targetScenery } : {}),
     now,
     address,

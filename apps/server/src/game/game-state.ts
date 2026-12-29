@@ -196,17 +196,17 @@ export async function getGameStateSlice(db: Database, ref: string): Promise<Game
 /** 行 → 状态；纯函数，不读库也不做业务判定。 */
 function assembleState(rows: StateRows): GameStateSlice {
   const visits = assembleVisits(rows.stages, rows.visits);
-  // 舞台道具挂在锚点或通路上：按 (stage, anchorKey / gateKey) 分组，读侧还原成树。
-  const itemsByAnchor = new Map<string, ItemState[]>();
+  // 舞台道具挂在区域或通路上：按 (stage, zoneKey / gateKey) 分组，读侧还原成树。
+  const itemsByZone = new Map<string, ItemState[]>();
   const itemsByGate = new Map<string, ItemState[]>();
   for (const item of rows.stageItems) {
     const state = toItemState(item);
-    if (item.anchorKey !== null && item.gateKey === null) {
-      const id = `${item.stageId}:${item.anchorKey}`;
-      const list = itemsByAnchor.get(id) ?? [];
+    if (item.zoneKey !== null && item.gateKey === null) {
+      const id = `${item.stageId}:${item.zoneKey}`;
+      const list = itemsByZone.get(id) ?? [];
       list.push(state);
-      itemsByAnchor.set(id, list);
-    } else if (item.gateKey !== null && item.anchorKey === null) {
+      itemsByZone.set(id, list);
+    } else if (item.gateKey !== null && item.zoneKey === null) {
       const id = `${item.stageId}:${item.gateKey}`;
       const list = itemsByGate.get(id) ?? [];
       list.push(state);
@@ -214,26 +214,26 @@ function assembleState(rows: StateRows): GameStateSlice {
     } else {
       throw new GameError(
         "invalid_state",
-        `舞台道具 ${item.name} 的作用域不合法：anchor_key 与 gate_key 必须二选一`,
+        `舞台道具 ${item.name} 的作用域不合法：zone_key 与 gate_key 必须二选一`,
       );
     }
   }
-  const anchorKeysByStage = new Map(
-    rows.stages.map((stage) => [stage.id, new Set(stage.anchors.map((anchor) => anchor.key))]),
+  const zoneKeysByStage = new Map(
+    rows.stages.map((stage) => [stage.id, new Set(stage.zones.map((zone) => zone.key))]),
   );
   const gateKeysByStage = new Map(
     rows.stages.map((stage) => [stage.id, new Set((stage.gates ?? []).map((gate) => gate.key))]),
   );
   for (const item of rows.stageItems) {
-    if (item.anchorKey !== null) {
-      if (!anchorKeysByStage.get(item.stageId)?.has(item.anchorKey)) {
+    if (item.zoneKey !== null) {
+      if (!zoneKeysByStage.get(item.stageId)?.has(item.zoneKey)) {
         throw new GameError(
           "invalid_state",
-          `舞台道具 ${item.name} 挂在未声明的锚点上: ${item.anchorKey}`,
+          `舞台道具 ${item.name} 挂在未声明的区域上: ${item.zoneKey}`,
         );
       }
       if (item.kind === "scenery") {
-        throw new GameError("invalid_state", `布景道具 ${item.name} 不能挂在锚点上`);
+        throw new GameError("invalid_state", `布景道具 ${item.name} 不能挂在区域上`);
       }
     } else if (item.gateKey !== null) {
       if (!gateKeysByStage.get(item.stageId)?.has(item.gateKey)) {
@@ -329,14 +329,12 @@ function assembleState(rows: StateRows): GameStateSlice {
     name: stage.name,
     profile: stage.profile,
     environment: stage.environment,
-    anchors: stage.anchors.map((anchor) => ({
-      id: anchor.id,
-      seq: anchor.seq,
-      key: anchor.key,
-      name: anchor.name,
-      look: anchor.look,
-      ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
-      items: itemsByAnchor.get(`${stage.id}:${anchor.key}`) ?? [],
+    zones: stage.zones.map((zone) => ({
+      id: zone.id,
+      key: zone.key,
+      name: zone.name,
+      ...(zone.situation === undefined ? {} : { situation: zone.situation }),
+      items: itemsByZone.get(`${stage.id}:${zone.key}`) ?? [],
     })),
     gates: (stage.gates ?? []).map((gate) => {
       const scenery = itemsByGate.get(`${stage.id}:${gate.key}`)?.[0];

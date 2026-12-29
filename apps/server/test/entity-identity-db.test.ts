@@ -14,6 +14,7 @@ import {
   stageIdentities,
   statusEffectIdentities,
   worldIdentities,
+  zoneIdentities,
 } from "../src/db/schema";
 import { createGame } from "../src/game/create-game";
 import { collectGameIdentityEntries } from "../src/game/entity-identity/game";
@@ -48,11 +49,12 @@ describe.skipIf(!testDatabaseUrl)("entity identity (db)", () => {
       world: TEST_WORLD,
     });
     const gameId = created.game.id;
-    const [worldRows, stageRows, gateRows, actorRows, affixRows, statusRows, itemRows] =
+    const [worldRows, stageRows, gateRows, zoneRows, actorRows, affixRows, statusRows, itemRows] =
       await Promise.all([
         handle.db.select().from(worldIdentities).where(eq(worldIdentities.gameId, gameId)),
         handle.db.select().from(stageIdentities).where(eq(stageIdentities.gameId, gameId)),
         handle.db.select().from(gateIdentities).where(eq(gateIdentities.gameId, gameId)),
+        handle.db.select().from(zoneIdentities).where(eq(zoneIdentities.gameId, gameId)),
         handle.db.select().from(actorIdentities).where(eq(actorIdentities.gameId, gameId)),
         handle.db.select().from(affixIdentities).where(eq(affixIdentities.gameId, gameId)),
         handle.db
@@ -65,6 +67,11 @@ describe.skipIf(!testDatabaseUrl)("entity identity (db)", () => {
     expect(stageRows).toHaveLength(2);
     expect(gateRows).toHaveLength(2);
     expect(gateRows.map((row) => row.key).sort()).toEqual(["arch", "latch"]);
+    expect(zoneRows).toHaveLength(2);
+    expect(zoneRows.map((row) => [row.scope, row.key, row.name]).sort()).toEqual([
+      ["gate", "gate/latch", "门闩"],
+      ["nave", "nave/arch", "拱门"],
+    ]);
     expect(actorRows).toHaveLength(3);
     expect(affixRows).toHaveLength(2);
     expect(statusRows).toHaveLength(0);
@@ -96,6 +103,35 @@ describe.skipIf(!testDatabaseUrl)("entity identity (db)", () => {
       name: "守烬人",
     });
     expect(crossKind.status).toBe("claimed");
+  });
+
+  it("scopes zone names by stage while keeping path keys global", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "区域身份作用域测试局",
+      world: TEST_WORLD,
+    });
+    const gameId = created.game.id;
+    const otherStage = await claimIdentity(handle.db, {
+      gameId,
+      kind: "zone",
+      scope: "other-stage",
+      key: "other-stage/latch",
+      name: "门闩",
+    });
+    expect(otherStage.status).toBe("claimed");
+    await expect(
+      claimIdentity(handle.db, {
+        gameId,
+        kind: "zone",
+        scope: "gate",
+        key: "gate/another-latch",
+        name: "门闩",
+      }),
+    ).rejects.toThrow(/名字重复: 门闩（区域 已占用）/);
+    await expect(
+      claimIdentity(handle.db, { gameId, kind: "zone", key: "no-scope/zone", name: "无作用域" }),
+    ).rejects.toThrow(/所属舞台作用域/);
   });
 
   it("keeps one key frozen to one name and lets the same definition repeat", async () => {

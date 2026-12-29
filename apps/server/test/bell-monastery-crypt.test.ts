@@ -170,7 +170,7 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     expect(king?.hp).toBe(0);
   });
 
-  it("lets only a character with the craft work an anchor, and only with an item that fits", async () => {
+  it("lets only a character with the craft work a scenery, and only with an item that fits", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "对上授权测试局",

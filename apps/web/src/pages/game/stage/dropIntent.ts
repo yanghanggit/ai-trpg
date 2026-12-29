@@ -8,7 +8,7 @@ import { HAND_ROW_DROP_ID, HAND_ROW_DROP_PREFIX } from "../deck/deck";
 import type { StagePoint } from "./stageView";
 
 /**
- * 落点的 id 与判定：落到自己身上是穿上、落到人身上是说话、落到锚点道具上是拾取、
+ * 落点的 id 与判定：落到自己身上是穿上、落到人身上是说话、落到区域道具上是拾取、
  * 落到画布底面是放弃，其余交给手牌行。
  */
 
@@ -82,8 +82,8 @@ export type DropIntent =
   | "plan-announce"
   | "plan-dialogue";
 
-/** 锚点上的一件道具：与服务端同用锚点名字与道具序号寻址，另带展示名。 */
-export type AnchorItemTarget = DraftPickup;
+/** 区域上的一件道具：与服务端同用区域名字与道具序号寻址，另带展示名。 */
+export type ZoneItemTarget = DraftPickup;
 
 /** 已装备件拖起来的两种结局：放手回手牌，或者哪儿都不去。 */
 export type WornDropIntent = "unequip" | "cancel";
@@ -96,8 +96,8 @@ export type WornDropIntent = "unequip" | "cancel";
  */
 export function dropIntent(args: {
   overId: string | null;
-  /** 指针底下那张锚点道具：pickup 牌唯一的去向。 */
-  overAnchorItem: AnchorItemTarget | null;
+  /** 指针底下那张区域道具：pickup 牌唯一的去向。 */
+  overZoneItem: ZoneItemTarget | null;
   /** 指针底下那张在场卡：说话与耳语牌唯一的去向。 */
   overDialogue: DialogueTarget | null;
   /** 指针底下那个装备槽的槽位 key。 */
@@ -114,7 +114,7 @@ export function dropIntent(args: {
 }): DropIntent {
   const {
     overId,
-    overAnchorItem,
+    overZoneItem,
     overDialogue,
     overEquipSlot,
     card,
@@ -138,7 +138,7 @@ export function dropIntent(args: {
   if (card?.type === "action" && isDialogueKind(card.action.kind)) {
     return overDialogue !== null && !dialogueBlocked ? "plan-dialogue" : "discard";
   }
-  if (overAnchorItem !== null && card?.type === "action" && card.action.kind === "pickup") {
+  if (overZoneItem !== null && card?.type === "action" && card.action.kind === "pickup") {
     return planBlocked ? "discard" : "plan-pickup";
   }
   if (overEquipSlot !== null) {
@@ -255,10 +255,8 @@ export function dialogueDropIntent(args: {
  */
 export type CoverDropIntent = "replan" | "unplan";
 
-export function coverDropIntent(args: {
-  overAnchorItem: AnchorItemTarget | null;
-}): CoverDropIntent {
-  return args.overAnchorItem === null ? "unplan" : "replan";
+export function coverDropIntent(args: { overZoneItem: ZoneItemTarget | null }): CoverDropIntent {
+  return args.overZoneItem === null ? "unplan" : "replan";
 }
 
 /**

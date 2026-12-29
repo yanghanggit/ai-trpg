@@ -4,9 +4,9 @@
 
 ## 字段分区
 
-`ActorState`、`WorldState`、`StageState`、`ItemState`、`StagePassageState`、`StageAnchorState` 与 `StageGateState` 的字段按归属与可变性分组：实例身份、诞生或建局时冻结的内容、运行时状态。分组由类型承载，穷尽且互斥由 `StatePartitionChecks` 编译期守住；新增字段先入组，不能裸加在状态类型上。
+`ActorState`、`WorldState`、`StageState`、`ItemState`、`StagePassageState`、`StageZoneState` 与 `StageGateState` 的字段按归属与可变性分组：实例身份、诞生或建局时冻结的内容、运行时状态。分组由类型承载，穷尽且互斥由 `StatePartitionChecks` 编译期守住；新增字段先入组，不能裸加在状态类型上。
 
-- 冻结内容来自内容定义或创建草稿，实体诞生后不回写；内容改了不回改已建的局或已有实体。锚点 `look` 只在初始化或 `add_anchor` 时写一次，之后冻结；通路 `key` 建局冻结，`name` / `situation` 归运行时状态，可选布景属于道具状态（文本冻结、不可转移）。
+- 冻结内容来自内容定义或创建草稿，实体诞生后不回写；内容改了不回改已建的局或已有实体。区域 `key` / `name` 建局冻结，只有 `situation` 归运行时状态并由 `update_zone` 整段覆盖（不设实体序号，`id` 用于身份行与快照恢复）；通路 `key` 建局冻结，`name` / `situation` 归运行时状态，可选布景属于道具状态（文本冻结、不可转移）。
 - 运行时状态由具名持久化原语写，状态类型只是当前快照：有的落在本行，有的从侧表装配；内容给的初值只是种子，落库后以行为唯一真相。
 - 状态类型是只读读模型，不是可写聚合；不改水合后的对象。
 

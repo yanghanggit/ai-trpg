@@ -152,7 +152,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       view: {
         game: { slug: SLUG },
         viewer: { name: "拾骨人伊莱", concealed: false },
-        stage: { name: "鸦葬岗", actors: expect.any(Array), anchors: expect.any(Array) },
+        stage: { name: "鸦葬岗", actors: expect.any(Array), zones: expect.any(Array) },
         knownWorld: { places: expect.any(Array), passages: expect.any(Array) },
       },
     });
@@ -727,7 +727,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     const before = first.json() as {
       game: { slug: string };
       world: { name: string };
-      stages: { id: string; anchors: unknown[] }[];
+      stages: { id: string; zones: unknown[] }[];
       passages: {
         id: string;
         fromStageId: string;

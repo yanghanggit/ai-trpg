@@ -1,5 +1,5 @@
 {
-  "id": "87901ce1-e58a-47e7-bb01-4123b0259307",
+  "id": "86a9dd2d-7108-4c73-9e31-804a36c17ee2",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -3065,8 +3065,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "anchor_key": {
-          "name": "anchor_key",
+        "zone_key": {
+          "name": "zone_key",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -3178,7 +3178,7 @@
       "checkConstraints": {
         "stage_items_scope_check": {
           "name": "stage_items_scope_check",
-          "value": "(\"stage_items\".\"anchor_key\" is not null and \"stage_items\".\"gate_key\" is null) or (\"stage_items\".\"anchor_key\" is null and \"stage_items\".\"gate_key\" is not null)"
+          "value": "(\"stage_items\".\"zone_key\" is not null and \"stage_items\".\"gate_key\" is null) or (\"stage_items\".\"zone_key\" is null and \"stage_items\".\"gate_key\" is not null)"
         }
       },
       "isRLSEnabled": false
@@ -3515,8 +3515,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "anchors": {
-          "name": "anchors",
+        "zones": {
+          "name": "zones",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
@@ -4401,6 +4401,112 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.zone_identities": {
+      "name": "zone_identities",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "normalized_name": {
+          "name": "normalized_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_id": {
+          "name": "entity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "zone_identities_name_unique": {
+          "name": "zone_identities_name_unique",
+          "columns": [
+            {
+              "expression": "game_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "scope",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "normalized_name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "zone_identities_game_id_games_id_fk": {
+          "name": "zone_identities_game_id_games_id_fk",
+          "tableFrom": "zone_identities",
+          "tableTo": "games",
+          "columnsFrom": [
+            "game_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "zone_identities_game_id_key_pk": {
+          "name": "zone_identities_game_id_key_pk",
+          "columns": [
+            "game_id",
+            "key"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

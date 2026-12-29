@@ -11,7 +11,7 @@ import type { StatusEffectInput } from "../kernel/status-effects";
 import type { Actor, World } from "./types";
 
 /**
- * 跨实体的内容不变量：名字、文本泄漏、锚点与能力清单。
+ * 跨实体的内容不变量：名字、文本泄漏、区域与能力清单。
  *
  * 这些规则都要看整张世界图，所以不塞回 `schema.ts` 的 zod 形状里；
  * 由 `index.ts` 接在形状之后执行。
@@ -113,48 +113,48 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
         path: ["stages", index, "actions"],
       });
     }
-    const anchorNames = new Set<string>();
-    const anchorKeys = new Set<string>();
-    stage.anchors?.forEach((anchor, anchorIndex) => {
-      if (anchorKeys.has(anchor.key)) {
+    const zoneNames = new Set<string>();
+    const zoneKeys = new Set<string>();
+    stage.zones?.forEach((zone, zoneIndex) => {
+      if (zoneKeys.has(zone.key)) {
         ctx.addIssue({
           code: "custom",
-          message: `锚点 key 重复: ${anchor.key}`,
-          path: ["stages", index, "anchors", anchorIndex, "key"],
+          message: `区域 key 重复: ${zone.key}`,
+          path: ["stages", index, "zones", zoneIndex, "key"],
         });
       }
-      anchorKeys.add(anchor.key);
-      checkItemNames(anchor.items ?? [], ["stages", index, "anchors", anchorIndex, "items"], ctx);
-      for (const [itemIndex, item] of (anchor.items ?? []).entries()) {
+      zoneKeys.add(zone.key);
+      checkItemNames(zone.items ?? [], ["stages", index, "zones", zoneIndex, "items"], ctx);
+      for (const [itemIndex, item] of (zone.items ?? []).entries()) {
         if (item.kind === "scenery") {
           ctx.addIssue({
             code: "custom",
-            message: "scenery 布景只能挂在通路上，不能出现在锚点道具里",
-            path: ["stages", index, "anchors", anchorIndex, "items", itemIndex, "kind"],
+            message: "scenery 布景只能挂在通路上，不能出现在区域道具里",
+            path: ["stages", index, "zones", zoneIndex, "items", itemIndex, "kind"],
           });
         }
       }
-      const anchorName = normalizeEntityName(anchor.name);
-      if (anchorNames.has(anchorName)) {
+      const zoneName = normalizeEntityName(zone.name);
+      if (zoneNames.has(zoneName)) {
         ctx.addIssue({
           code: "custom",
-          message: `锚点名字重复: ${anchor.name}`,
-          path: ["stages", index, "anchors", anchorIndex, "name"],
+          message: `区域名字重复: ${zone.name}`,
+          path: ["stages", index, "zones", zoneIndex, "name"],
         });
       }
-      anchorNames.add(anchorName);
-      const anchorText = [anchor.name, anchor.look, anchor.situation ?? ""].join("\n");
-      const anchorLeaks = [
-        ...findTextLeaks(anchorText, actorNames),
-        ...findStageNameLeaks(anchorText, stageNames, visibleStageNames(stage.key)),
+      zoneNames.add(zoneName);
+      const zoneText = [zone.name, zone.situation ?? ""].join("\n");
+      const zoneLeaks = [
+        ...findTextLeaks(zoneText, actorNames),
+        ...findStageNameLeaks(zoneText, stageNames, visibleStageNames(stage.key)),
       ];
-      if (anchorLeaks.length > 0) {
+      if (zoneLeaks.length > 0) {
         ctx.addIssue({
           code: "custom",
-          message: `锚点不能包含角色名或尚未打通的舞台名: ${anchorLeaks
+          message: `区域不能包含角色名或尚未打通的舞台名: ${zoneLeaks
             .map((leak) => leak.token)
             .join("、")}`,
-          path: ["stages", index, "anchors", anchorIndex],
+          path: ["stages", index, "zones", zoneIndex],
         });
       }
     });
@@ -622,13 +622,13 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
       path: ["stages", stageIndex, "key"],
       label: "舞台",
     });
-    (stage.anchors ?? []).forEach((anchor, anchorIndex) => {
-      (anchor.items ?? []).forEach((item, itemIndex) => {
+    (stage.zones ?? []).forEach((zone, zoneIndex) => {
+      (zone.items ?? []).forEach((item, itemIndex) => {
         pushAffixes(item.affixes, [
           "stages",
           stageIndex,
-          "anchors",
-          anchorIndex,
+          "zones",
+          zoneIndex,
           "items",
           itemIndex,
           "affixes",

@@ -14,8 +14,8 @@ import { nameOf } from "../kernel/addressing/projection";
 import { signatureSeqOf } from "../kernel/addressing/refs";
 import type { GameStateSlice } from "../kernel/game-state";
 import { EQUIPMENT_SLOT_LABELS, type EquipmentSlot } from "../kernel/item-kinds";
-import { stageItemNames } from "../stage-state/anchors";
 import { stageSceneryChoices } from "../stage-state/gates";
+import { stageItemNames } from "../stage-state/zones";
 
 /**
  * 这个角色此刻能用的动作清单：给客户端读，不给模型读。
@@ -46,8 +46,8 @@ export type ViewerAction = {
   targets?: { signatureSeq: number; label: string }[];
   /** `move` 能去的相邻舞台：舞台序号 + 展示文案。 */
   stages?: { stageSeq: number; label: string }[];
-  /** `fit` / `pickup` 能作用的锚点名字。 */
-  anchors?: string[];
+  /** `pickup` 能作用的区域名字。 */
+  zones?: string[];
   /** `use` / `fit` 能作用的布景道具：序号 + 名字。 */
   sceneryItems?: { itemSeq: number; label: string }[];
   /** `pickup` 舞台上散落的道具名。 */
@@ -113,7 +113,7 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
   if (TARGET_ACTION_KINDS.includes(kind)) {
     candidates.targets = context.others.map(targetRef);
   }
-  const anchors = context.current.stage.anchors.map((anchor) => anchor.name);
+  const zones = context.current.stage.zones.map((zone) => zone.name);
   const sceneryItems = stageSceneryChoices(context.current.stage).map(({ seq, name }) => ({
     itemSeq: seq,
     label: name,
@@ -122,7 +122,6 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
     case "use":
       // 用哪件道具是 `source` 说的（能力和来源两件事），这里只给能指向谁。
       candidates.targets = [context.current.actor, ...context.others].map(targetRef);
-      candidates.anchors = anchors;
       if (sceneryItems.length > 0) {
         candidates.sceneryItems = sceneryItems;
       }
@@ -134,13 +133,12 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
       }));
       break;
     case "fit":
-      candidates.anchors = anchors;
       if (sceneryItems.length > 0) {
         candidates.sceneryItems = sceneryItems;
       }
       break;
     case "pickup":
-      candidates.anchors = anchors;
+      candidates.zones = zones;
       candidates.stageItems = stageItemNames(context.current.stage);
       break;
     default:
@@ -151,7 +149,7 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
 
 /** 一个角色此刻的动作清单；顺序由 `ACTION_KINDS` 决定，不随来源合并顺序变化。 */
 export function viewerActionsFor(state: GameStateSlice, actor: ActorState): ViewerAction[] {
-  // 舞台要就地定位：动作清单里的候选（舞台道具、锚点、可去舞台）都按他此刻站的地方算。
+  // 舞台要就地定位：动作清单里的候选（舞台道具、区域、可去舞台）都按他此刻站的地方算。
   // actor 用调用方给的那一份，其余字段与状态里的同源。
   const { stage } = stageOfActor(state, actor.id);
   const context = actorTurnContext(state, { actor, stage });

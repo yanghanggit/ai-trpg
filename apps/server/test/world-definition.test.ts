@@ -11,7 +11,7 @@ describe("world content validation", () => {
     expect("extra" in world).toBe(false);
   });
 
-  it("scenery 布景只能挂在通路上，锚点道具与角色背包都拒绝", () => {
+  it("scenery 布景只能挂在通路上，区域道具与角色背包都拒绝", () => {
     const scenery = {
       key: "door-scenery",
       name: "木门",
@@ -33,22 +33,22 @@ describe("world content validation", () => {
     };
     expect(() => parseWorldContent(withGateScenery)).not.toThrow();
 
-    const sceneryInAnchor = {
+    const sceneryInZone = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage) =>
         stage.key === "gate"
           ? {
               ...stage,
-              anchors: (stage.anchors ?? []).map((anchor) =>
-                anchor.key === "latch"
-                  ? { ...anchor, items: [{ ...scenery, key: "bad-scenery" }] }
-                  : anchor,
+              zones: (stage.zones ?? []).map((zone) =>
+                zone.key === "latch"
+                  ? { ...zone, items: [{ ...scenery, key: "bad-scenery" }] }
+                  : zone,
               ),
             }
           : stage,
       ),
     };
-    expect(() => parseWorldContent(sceneryInAnchor)).toThrow(/scenery 布景只能挂在通路上/);
+    expect(() => parseWorldContent(sceneryInZone)).toThrow(/scenery 布景只能挂在通路上/);
 
     const sceneryInInventory = {
       ...TEST_WORLD,
@@ -118,7 +118,7 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(dangling)).toThrow(/通路没有被任何通道引用/);
   });
 
-  it("通路 key 与名字在全剧本内各自唯一，与锚点互不干扰", () => {
+  it("通路 key 与名字在全剧本内各自唯一，与区域互不干扰", () => {
     const duplicateKey = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage) =>
@@ -145,7 +145,7 @@ describe("world content validation", () => {
     };
     expect(() => parseWorldContent(duplicateName)).toThrow(/名字重复: 门闩（通路）/);
 
-    // 与锚点同名同 key 合法：命名空间按类型独立。
+    // 与区域同名同 key 合法：命名空间按类型独立。
     expect(() => parseWorldContent(TEST_WORLD)).not.toThrow();
   });
 
@@ -200,22 +200,22 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(leakStageInScenery)).toThrow(/通路与布景不能包含/);
   });
 
-  it("锚点 key 与运行时共用小写 slug 规则", () => {
-    const withAnchorKey = (key: string) => ({
+  it("区域 key 共用小写 slug 规则", () => {
+    const withZoneKey = (key: string) => ({
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage) =>
         stage.key === "nave"
           ? {
               ...stage,
-              anchors: [...(stage.anchors ?? []), { key, name: "读经台", look: "一张读经台。" }],
+              zones: [...(stage.zones ?? []), { key, name: "读经台", situation: "一张读经台。" }],
             }
           : stage,
       ),
     });
     for (const key of ["", "Upper", "壁龛", "wall_niche", "-wall", "wall--niche"]) {
-      expect(() => parseWorldContent(withAnchorKey(key))).toThrow(/锚点 key/);
+      expect(() => parseWorldContent(withZoneKey(key))).toThrow(/区域 key/);
     }
-    expect(() => parseWorldContent(withAnchorKey("wall-niche"))).not.toThrow();
+    expect(() => parseWorldContent(withZoneKey("wall-niche"))).not.toThrow();
   });
 
   it("所有定义 key 共用小写 slug 规则", () => {
@@ -823,11 +823,11 @@ describe("world content validation", () => {
           actions: ["submit_environment" as const],
           environment: "没有光。",
           gates: [{ key: "vault-door", name: "后室门" }],
-          anchors: [
+          zones: [
             {
               key: "vault-door",
               name: "后室门",
-              look: "墙后那扇没有缝的门。",
+              situation: "墙后那扇没有缝的门。",
             },
           ],
         },
@@ -847,7 +847,7 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).not.toThrow();
   });
 
-  it("rejects a stage name the actor cannot see in an anchor situation", () => {
+  it("rejects a stage name the actor cannot see in a zone situation", () => {
     const world = {
       ...TEST_WORLD,
       passages: [],
@@ -856,11 +856,10 @@ describe("world content validation", () => {
         gates: [],
         ...(stage.key === "gate"
           ? {
-              anchors: [
+              zones: [
                 {
                   key: "latch",
                   name: "门闩",
-                  look: "一扇旧门上的门闩。",
                   situation: "门闩后面就是断钟中殿。",
                 },
               ],
@@ -871,26 +870,24 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).toThrow(/尚未打通的舞台名/);
   });
 
-  it("rejects anchor description", () => {
-    const world = {
-      ...TEST_WORLD,
-      stages: TEST_WORLD.stages.map((stage, index) =>
-        index === 0
-          ? {
-              ...stage,
-              anchors: [
-                {
-                  key: "latch",
-                  name: "门闩",
-                  look: "一扇旧门上的门闩。",
-                  description: "锚点不再接受这个字段。",
-                },
-              ],
-            }
-          : stage,
-      ),
-    };
-    expect(() => parseWorldContent(world)).toThrow(/description/);
+  it("rejects zone look and description", () => {
+    for (const extra of [
+      { look: "一扇旧门上的门闩。" },
+      { description: "区域不再接受这个字段。" },
+    ]) {
+      const world = {
+        ...TEST_WORLD,
+        stages: TEST_WORLD.stages.map((stage, index) =>
+          index === 0
+            ? {
+                ...stage,
+                zones: [{ key: "latch", name: "门闩", ...extra }],
+              }
+            : stage,
+        ),
+      };
+      expect(() => parseWorldContent(world)).toThrow();
+    }
   });
 
   it("rejects a stage name in an appearance, which everyone can see", () => {
@@ -1234,18 +1231,17 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).not.toThrow();
   });
 
-  it("accepts stage anchors and trims their names, looks and situations", () => {
+  it("accepts stage zones and trims their names and situations", () => {
     const world = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
         index === 0
           ? {
               ...stage,
-              anchors: [
+              zones: [
                 {
                   key: "latch",
                   name: "  锁舌  ",
-                  look: "  门板内侧的铜锁舌。  ",
                   situation: "  锁舌上缠着一截断绳。  ",
                 },
               ],
@@ -1254,76 +1250,53 @@ describe("world content validation", () => {
       ),
     };
     const parsed = parseWorldContent(world);
-    expect(parsed.stages[0]?.anchors).toEqual([
+    expect(parsed.stages[0]?.zones).toEqual([
       {
         key: "latch",
         name: "锁舌",
-        look: "门板内侧的铜锁舌。",
         situation: "锁舌上缠着一截断绳。",
       },
     ]);
   });
 
-  it("caps stage anchors at eight", () => {
-    const anchors = Array.from({ length: 8 }, (_, index) => ({
-      key: `anchor-${index}`,
-      name: `锚点${index}`,
-      look: `第 ${index} 处。`,
+  it("does not cap the number of zones", () => {
+    const zones = Array.from({ length: 9 }, (_, index) => ({
+      key: `zone-${index}`,
+      name: `区域${index}`,
+      situation: `第 ${index} 处。`,
     }));
-    const worldWith = (list: typeof anchors) => ({
+    const world = {
       ...TEST_WORLD,
       passages: [],
       stages: TEST_WORLD.stages.map((stage, index) => ({
         ...stage,
         gates: [],
-        ...(index === 0 ? { anchors: list } : {}),
+        ...(index === 0 ? { zones } : {}),
       })),
-    });
-    expect(() => parseWorldContent(worldWith(anchors))).not.toThrow();
-    expect(() =>
-      parseWorldContent(
-        worldWith([...anchors, { key: "anchor-8", name: "锚点8", look: "第 8 处。" }]),
-      ),
-    ).toThrow();
+    };
+    expect(() => parseWorldContent(world)).not.toThrow();
   });
 
-  it("rejects anchor text the runtime could not write", () => {
+  it("rejects zone text the runtime could not write", () => {
     const cases = [
       {
-        anchor: { key: "latch", name: "门\n闩", look: "门板内侧的铜锁舌。" },
-        error: /锚点 name 不能换行/,
+        zone: { key: "latch", name: "门\n闩" },
+        error: /区域 name 不能换行/,
       },
       {
-        anchor: { key: "latch", name: "门闩", look: "门板内侧。\n还有灰。" },
-        error: /锚点 look 不能换行/,
+        zone: { key: "latch", name: "门闩", situation: "门板内侧。\n还有灰。" },
+        error: /区域 situation 不能换行/,
       },
       {
-        anchor: { key: "latch", name: "门闩", look: "   " },
-        error: /锚点 look 不能为空/,
-      },
-      {
-        anchor: { key: "latch", name: "门闩" },
-        error: /look/,
-      },
-      {
-        anchor: {
-          key: "latch",
-          name: "门闩",
-          look: "门板内侧的铜锁舌。",
-          situation: "门板内侧。\n还有灰。",
-        },
-        error: /锚点 situation 不能换行/,
-      },
-      {
-        anchor: { key: "latch", name: "门闩", look: "门板内侧的铜锁舌。", situation: "   " },
-        error: /锚点 situation 不能为空/,
+        zone: { key: "latch", name: "门闩", situation: "   " },
+        error: /区域 situation 不能为空/,
       },
     ];
-    for (const { anchor, error } of cases) {
+    for (const { zone, error } of cases) {
       const world = {
         ...TEST_WORLD,
         stages: TEST_WORLD.stages.map((stage, index) =>
-          index === 0 ? { ...stage, anchors: [anchor] } : stage,
+          index === 0 ? { ...stage, zones: [zone] } : stage,
         ),
       };
       expect(() => parseWorldContent(world)).toThrow(error);
@@ -1366,58 +1339,61 @@ describe("world content validation", () => {
     }
   });
 
-  it("rejects anchors that leak actor names and allows # text", () => {
+  it("rejects zones that leak actor names and allows # text", () => {
     const leak = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
         index === 0
           ? {
               ...stage,
-              anchors: [{ key: "latch", name: "守烬人的门闩", look: "一扇旧门上的门闩。" }],
+              zones: [{ key: "latch", name: "守烬人的门闩", situation: "一扇旧门上的门闩。" }],
             }
           : stage,
       ),
     };
-    expect(() => parseWorldContent(leak)).toThrow(/锚点不能包含/);
+    expect(() => parseWorldContent(leak)).toThrow(/区域不能包含/);
     const hash = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
         index === 0
-          ? { ...stage, anchors: [{ key: "latch", name: "#12 门闩", look: "一扇旧门上的门闩。" }] }
+          ? {
+              ...stage,
+              zones: [{ key: "latch", name: "#12 门闩", situation: "一扇旧门上的门闩。" }],
+            }
           : stage,
       ),
     };
     expect(() => parseWorldContent(hash)).not.toThrow();
   });
 
-  it("rejects duplicate anchor names and anchor payloads", () => {
+  it("rejects duplicate zone names and unknown zone payload fields", () => {
     const duplicate = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
         index === 0
           ? {
               ...stage,
-              anchors: [
-                { key: "latch", name: "门闩", look: "一扇旧门上的门闩。" },
-                { key: "other", name: "门闩", look: "另一扇旧门上的门闩。" },
+              zones: [
+                { key: "latch", name: "门闩", situation: "一扇旧门上的门闩。" },
+                { key: "other", name: "门闩", situation: "另一扇旧门上的门闩。" },
               ],
             }
           : stage,
       ),
     };
-    expect(() => parseWorldContent(duplicate)).toThrow(/锚点名字重复/);
+    expect(() => parseWorldContent(duplicate)).toThrow(/区域名字重复/);
 
-    const withUnknownAnchorField = {
+    const withUnknownZoneField = {
       ...TEST_WORLD,
       stages: TEST_WORLD.stages.map((stage, index) =>
         index === 0
           ? {
               ...stage,
-              anchors: [
+              zones: [
                 {
                   key: "latch",
                   name: "门闩",
-                  look: "一扇旧门上的门闩。",
+                  situation: "一扇旧门上的门闩。",
                   unknownField: { type: "damage" },
                 },
               ],
@@ -1425,7 +1401,7 @@ describe("world content validation", () => {
           : stage,
       ),
     };
-    expect(() => parseWorldContent(withUnknownAnchorField)).toThrow();
+    expect(() => parseWorldContent(withUnknownZoneField)).toThrow();
   });
 
   it("requires every stage to expose environment updates", () => {
@@ -2006,8 +1982,9 @@ describe("world content validation", () => {
 
     it("rejects legacy strings and malformed segments", () => {
       const invalid = [
-        "{item}插进{anchor}",
+        "{item}插进{targetItem}",
         [],
+        [{ ref: "anchor" }],
         [{ text: "" }],
         [{ text: "  " }],
         [{ ref: "nobody" }],

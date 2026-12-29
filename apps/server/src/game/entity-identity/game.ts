@@ -76,6 +76,19 @@ export async function collectGameIdentityEntries(
         entityId: stage.id,
       }),
     );
+    const stageKey = stage.key ?? stage.id;
+    for (const zone of stage.zones ?? []) {
+      entries.push(
+        entry({
+          kind: "zone",
+          key: `${stageKey}/${zone.key}`,
+          name: zone.name,
+          scope: stageKey,
+          path: ["stages", stage.id, "zones", zone.id, "name"],
+          entityId: zone.id,
+        }),
+      );
+    }
     for (const gate of stage.gates ?? []) {
       entries.push(
         entry({

@@ -35,19 +35,19 @@ export async function dropBagItemSeq(
   return item.seq;
 }
 
-export async function anchorItemSeq(
+export async function zoneItemSeq(
   db: Database,
   gameRef: string,
   stageName: string,
-  anchorName: string,
+  zoneName: string,
   itemName: string,
 ): Promise<number> {
   const state = await getGameState(db, gameRef);
   const stage = state.world.stages.find((candidate) => candidate.name === stageName);
-  const anchor = stage?.anchors.find((candidate) => candidate.name === anchorName);
-  const item = anchor?.items.find((candidate) => candidate.name === itemName);
+  const zone = stage?.zones.find((candidate) => candidate.name === zoneName);
+  const item = zone?.items.find((candidate) => candidate.name === itemName);
   if (!item) {
-    throw new Error(`${stageName} / ${anchorName} 没有道具 ${itemName}`);
+    throw new Error(`${stageName} / ${zoneName} 没有道具 ${itemName}`);
   }
   return item.seq;
 }

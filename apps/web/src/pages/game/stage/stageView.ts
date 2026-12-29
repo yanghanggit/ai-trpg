@@ -3,7 +3,7 @@ import type { GameView } from "../../../features/games/useGameView";
 /**
  * 舞台画布上的坐标：确定性纯函数，同一份投影永远摆出同一张画布。
  *
- * 世界原点在画布中心：舞台胶囊钉在桌心，卡槽钉在它上方一条带里，屋里的锚点与在场角色
+ * 世界原点在画布中心：舞台胶囊钉在桌心，卡槽钉在它上方一条带里，屋里的区域与在场角色
  * 分列两侧、贴着这两块柱子的外沿——三者的位置互不相邻，所以永远不叠。
  * 坐标不进契约、也不存状态：换一份投影才重排（拖动只改视口）。
  *
@@ -14,7 +14,7 @@ export type StagePoint = { x: number; y: number };
 
 export type StageLayout = {
   scene: StagePoint;
-  anchors: Map<string, StagePoint>;
+  zones: Map<string, StagePoint>;
   gates: Map<string, StagePoint>;
   actors: Map<string, StagePoint>;
 };
@@ -27,7 +27,7 @@ const STAGE_CARD_SCALE = 0.84;
 /** 两张卡之间留一条缝。 */
 const CARD_GAP = 14;
 /**
- * 列内相邻两个点的间距：屋里的锚点与角色卡同尺寸，所以两列读同一个数。
+ * 列内相邻两个点的间距：屋里的区域与角色卡同尺寸，所以两列读同一个数。
  *
  * 间距按卡片的**最大**宽度算：窗口窄时卡变小，缝变宽一点，但两列永远不会叠在一起。
  * 取整只是为了让排布坐标读起来干净（半像素不影响什么）。
@@ -42,7 +42,7 @@ export const STAGE_CARD_SIZE = {
 const ACTOR_GAP = Math.round(STAGE_CARD_SIZE.height + CARD_GAP);
 
 /**
- * 屋里的锚点：舞台左侧一列卡，有道具的卡右侧挂屉，上下排列。
+ * 屋里的区域：舞台左侧一列卡，有道具的卡右侧挂屉，上下排列。
  *
  * 整列的右沿固定：哪只屉变宽，整列就往左让；右沿停在卡槽列左侧，屉再宽也不压到卡槽。
  */
@@ -63,7 +63,7 @@ const SIDE_GAP = 40;
 const PASSAGE_RIM = 6;
 /** 上下两组之间。 */
 const ROOM_GAP = 24;
-/** 卡与屉之间：还要站一只把儿（`styles/stage.css` 的 `.anchor-pull`）。 */
+/** 卡与屉之间：还要站一只把儿（`styles/stage.css` 的 `.zone-pull`）。 */
 const CARD_TRAY_GAP = 56;
 /** 屉的内边距与道具卡之间的缝。 */
 const TRAY_PAD = 12;
@@ -77,7 +77,7 @@ export const COVER_DY = 0.5;
 const COVER_SLACK = 0.1;
 const COVER_RIGHT = (COVER_DX + COVER_SLACK) * STAGE_CARD_SIZE.width;
 const COVER_BOTTOM = (COVER_DY + COVER_SLACK) * STAGE_CARD_SIZE.width;
-/** 卡槽排在胶囊上方，槽口与角色卡同尺寸，不与屋里的交互点混排。 */
+/** 卡槽排在胶囊上方，槽口与角色卡同尺寸，不与屋里的区域混排。 */
 const PASSAGE_Y = -(CLEAR_Y + STAGE_CARD_SIZE.height / 2 + PASSAGE_RIM);
 /** 一排卡槽最宽多少；更多时挤紧，槽口不缩。 */
 const PASSAGE_BAND = 420;
@@ -151,8 +151,8 @@ export function passageSlotAt(layout: StageLayout, gateKey: string): StagePoint 
   return { x: slot.x, y: slot.y };
 }
 
-/** 屉的预留宽度：道具单行排开不换行；空锚点没有屉。右沿含盖牌伸出来的那一块。 */
-export function anchorTrayWidth(count: number): number {
+/** 屉的预留宽度：道具单行排开不换行；空区域没有屉。右沿含盖牌伸出来的那一块。 */
+export function zoneTrayWidth(count: number): number {
   if (count === 0) {
     return 0;
   }
@@ -160,18 +160,18 @@ export function anchorTrayWidth(count: number): number {
 }
 
 /** 屉的预留高度：一张道具卡加内边距，底下含盖牌伸出来的那一块。 */
-function anchorTrayHeight(count: number): number {
+function zoneTrayHeight(count: number): number {
   return count === 0 ? 0 : STAGE_CARD_SIZE.height + TRAY_PAD * 2 + COVER_BOTTOM;
 }
 
-/** 一只锚点的整组宽度：锚点卡 + （有道具时）卡与屉的缝 + 屉。 */
-export function anchorGroupWidth(count: number): number {
-  return STAGE_CARD_SIZE.width + (count === 0 ? 0 : CARD_TRAY_GAP + anchorTrayWidth(count));
+/** 一个区域的整组宽度：区域卡 + （有道具时）卡与屉的缝 + 屉。 */
+export function zoneGroupWidth(count: number): number {
+  return STAGE_CARD_SIZE.width + (count === 0 ? 0 : CARD_TRAY_GAP + zoneTrayWidth(count));
 }
 
-/** 一只锚点的整组高度：交互点卡与道具卡同尺寸，有屉时取两者较大的一个。 */
-export function anchorGroupHeight(count: number): number {
-  return Math.max(STAGE_CARD_SIZE.height, anchorTrayHeight(count));
+/** 一个区域的整组高度：区域卡与道具卡同尺寸，有屉时取两者较大的一个。 */
+export function zoneGroupHeight(count: number): number {
+  return Math.max(STAGE_CARD_SIZE.height, zoneTrayHeight(count));
 }
 
 /** 一行里第几个：整体居中于原点。 */
@@ -222,7 +222,7 @@ export function layoutStage(stage: GameView["stage"]): StageLayout {
   const columnRight = Math.round(Math.min(-CLEAR_X, left - SIDE_GAP));
   const columnLeft = Math.round(Math.max(CLEAR_X, right + SIDE_GAP));
 
-  const anchors = placeAnchors(stage.anchors, columnRight);
+  const zones = placeZones(stage.zones, columnRight);
 
   const actors = new Map<string, StagePoint>();
   const actorX = Math.round(columnLeft + STAGE_CARD_SIZE.width / 2);
@@ -233,7 +233,7 @@ export function layoutStage(stage: GameView["stage"]): StageLayout {
     });
   });
 
-  return { scene: { x: 0, y: 0 }, anchors, gates, actors };
+  return { scene: { x: 0, y: 0 }, zones, gates, actors };
 }
 
 /**
@@ -263,18 +263,18 @@ function placeSlots(gates: GameView["stage"]["gates"]): {
   };
 }
 
-/** 屋里的交互点：左侧一列，右沿停在 `columnRight`；按最宽的一组往左让，卡 x 相同，往下排。 */
-function placeAnchors(
-  anchors: GameView["stage"]["anchors"],
+/** 屋里的区域：左侧一列，右沿停在 `columnRight`；按最宽的一组往左让，卡 x 相同，往下排。 */
+function placeZones(
+  zones: GameView["stage"]["zones"],
   columnRight: number,
 ): Map<string, StagePoint> {
   const points = new Map<string, StagePoint>();
-  const room = anchors;
+  const room = zones;
 
-  const groups = room.map((anchor) => ({
-    anchor,
-    width: anchorGroupWidth(anchor.items.length),
-    height: anchorGroupHeight(anchor.items.length),
+  const groups = room.map((zone) => ({
+    zone,
+    width: zoneGroupWidth(zone.items.length),
+    height: zoneGroupHeight(zone.items.length),
   }));
   const maxWidth = Math.max(0, ...groups.map((group) => group.width));
   const cardX = columnRight - maxWidth + STAGE_CARD_SIZE.width / 2;
@@ -284,7 +284,7 @@ function placeAnchors(
   let top = ROOM_Y - total / 2;
   for (const group of groups) {
     // 组的上沿就是卡的上沿（屉挂在卡的这一头），所以点位是上沿往下半张卡。
-    points.set(group.anchor.key, { x: cardX, y: top + STAGE_CARD_SIZE.height / 2 });
+    points.set(group.zone.key, { x: cardX, y: top + STAGE_CARD_SIZE.height / 2 });
     top += group.height + ROOM_GAP;
   }
 

@@ -159,8 +159,8 @@ export type ResolvedPickup = {
   action: PickupAction;
   stage: StageRow;
   stageItem: StageItemRow;
-  /** 道具所在的锚点名字；反馈与观察要写出「从哪儿取下」。 */
-  anchorName: string;
+  /** 道具所在的区域名字；反馈与观察要写出「从哪儿取下」。 */
+  zoneName: string;
 };
 
 export type ResolvedUse = {
@@ -169,10 +169,8 @@ export type ResolvedUse = {
   stage: StageRow;
   transferItem: ItemRow;
   target?: ActorRow;
-  /** 指向当前舞台或其锚点，而非角色目标。 */
+  /** 指向当前舞台或其布景，而非角色目标。 */
   targetsStage?: true;
-  /** 已按当前舞台锚点校验过的名字。 */
-  targetAnchorName?: string;
   /** 已按当前舞台布景道具校验过的名字。 */
   targetItemName?: string;
 };
@@ -182,9 +180,8 @@ export type ResolvedFit = {
   action: FitAction;
   stage: StageRow;
   transferItem: ItemRow;
-  /** 已按当前舞台锚点或布景校验过的名字。 */
-  targetAnchorName?: string;
-  targetItemName?: string;
+  /** 已按当前舞台布景道具校验过的名字。 */
+  targetItemName: string;
 };
 
 /** 两个换装动作同形：各自的参数 + 共用的落账输入（只有真会变的格子）。 */

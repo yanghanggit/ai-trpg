@@ -327,19 +327,19 @@ export function commitWear(
 }
 
 /**
- * 拾起：锚点上少一件，背包里多一件，事件流记一条。
+ * 拾起：区域上少一件，背包里多一件，事件流记一条。
  *
  * 与引擎同一步（服务端 `actions/pickup.ts`）：只落拾取，不推进顺位、不动外观——回合由播放键推。
  */
 export function pickupItem(data: MockGameData, pickup: DraftPickup): MockGameData {
   const { view } = data;
-  const anchor = view.stage.anchors.find((entry) => entry.name === pickup.anchor);
-  const item = anchor?.items.find((entry) => entry.itemSeq === pickup.itemSeq);
-  if (anchor === undefined || item === undefined) {
+  const zone = view.stage.zones.find((entry) => entry.name === pickup.zone);
+  const item = zone?.items.find((entry) => entry.itemSeq === pickup.itemSeq);
+  if (zone === undefined || item === undefined) {
     return data;
   }
   const withEvents = appendEvents(data, [
-    { kind: "pickup", content: `${selfLabelOf(view)}从${anchor.name}上拾取了${item.name}。` },
+    { kind: "pickup", content: `${selfLabelOf(view)}从${zone.name}上拾取了${item.name}。` },
   ]);
   return {
     ...withEvents,
@@ -353,8 +353,8 @@ export function pickupItem(data: MockGameData, pickup: DraftPickup): MockGameDat
             ? { ...actor, sheet: { ...actor.sheet, items: [...actor.sheet.items, item] } }
             : actor,
         ),
-        anchors: withEvents.view.stage.anchors.map((entry) =>
-          entry.key === anchor.key
+        zones: withEvents.view.stage.zones.map((entry) =>
+          entry.key === zone.key
             ? { ...entry, items: entry.items.filter((other) => other.itemSeq !== item.itemSeq) }
             : entry,
         ),

@@ -205,7 +205,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     const state = await getGameState(handle.db, created.game.slug);
     const gate = state.world.stages.find((stage) => stage.name === "灰烬门廊");
     // 材料在尸体掉落背包里，不在舞台或尸体原背包里：因此不存在 pickup 这条路。
-    expect(gate?.anchors.flatMap((anchor) => anchor.items)).toEqual([]);
+    expect(gate?.zones.flatMap((zone) => zone.items)).toEqual([]);
     const corpse = gate?.actors.find((actor) => actor.name === "提灯修士");
     const material = corpse?.dropBagItems.find((item) => item.name === "浸血的灰袍碎片");
     expect(material?.kind).toBe("material");

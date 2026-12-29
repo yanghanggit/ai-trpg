@@ -74,12 +74,12 @@
   .hand-card,
   .card--worn,
   .stage-canvas .actor-card,
-  .stage-anchor,
-  .stage-canvas .anchor-card,
-  .stage-canvas .anchor-tray__item,
-  .passage-anchor,
-  .passage-anchor__capsule,
-  .passage-anchor__recess,
+  .stage-badge,
+  .stage-canvas .zone-card,
+  .stage-canvas .zone-tray__item,
+  .passage-gate,
+  .passage-gate__capsule,
+  .passage-gate__recess,
   .map-marker {
     transition: none;
   }
@@ -90,17 +90,17 @@
     transform: rotate(var(--stack-tilt));
   }
 
-  .stage-anchor:hover,
-  .stage-anchor:focus,
+  .stage-badge:hover,
+  .stage-badge:focus,
   .map-marker:hover,
   .map-marker:focus {
     transform: translate(-50%, -50%);
   }
 
-  .stage-canvas .anchor-card:hover,
-  .stage-canvas .anchor-card:focus,
-  .stage-canvas .anchor-tray__item:hover,
-  .stage-canvas .anchor-tray__item:focus {
+  .stage-canvas .zone-card:hover,
+  .stage-canvas .zone-card:focus,
+  .stage-canvas .zone-tray__item:hover,
+  .stage-canvas .zone-tray__item:focus {
     transform: none;
   }
 }
@@ -205,7 +205,7 @@
   -webkit-line-clamp: 6;
 }
 
-/* 画布上的东西分三层：牌（这一条）、珠（`.stage-anchor` / `.map-marker`，只有字的胶囊）、
+/* 画布上的东西分三层：牌（这一条）、珠（`.stage-badge` / `.map-marker`，只有字的胶囊）、
    面板（点开之后那一层，见 `.actor-detail`）。牌的形状、宽基准与三个档位见
    `styles/base.css` 的牌面尺寸。 */
 .card {

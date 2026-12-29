@@ -142,26 +142,25 @@ export function renderItemEvent(
     case "pickup":
       return {
         content: withAppearances(
-          `# 舞台动态\n${actorRef}从${observation.anchorName}上拾取了${itemName}。`,
+          `# 舞台动态\n${actorRef}从${observation.zoneName}上拾取了${itemName}。`,
           [actorAddress],
         ),
-        metadata: { ...metadata, targetAnchor: observation.anchorName },
+        metadata: { ...metadata, targetZone: observation.zoneName },
       };
     case "fit": {
-      const targetName = observation.targetAnchor ?? observation.targetItem ?? "目标";
       return {
-        content: withAppearances(`# 舞台动态\n${actorRef}把${itemName}对上${targetName}。`, [
-          actorAddress,
-        ]),
+        content: withAppearances(
+          `# 舞台动态\n${actorRef}把${itemName}对上${observation.targetItem}。`,
+          [actorAddress],
+        ),
         metadata: {
           ...metadata,
-          ...(observation.targetAnchor ? { targetAnchor: observation.targetAnchor } : {}),
-          ...(observation.targetItem ? { targetItem: observation.targetItem } : {}),
+          targetItem: observation.targetItem,
         },
       };
     }
     case "use": {
-      const targetPlace = observation.targetAnchor ?? observation.targetItem;
+      const targetPlace = observation.targetItem;
       const where = observation.target
         ? `对${targetRef}`
         : `在${stage.name}${targetPlace ? `的${targetPlace}` : ""}`;
@@ -174,7 +173,6 @@ export function renderItemEvent(
           ...metadata,
           ...(observation.target ? { targetActorId: observation.target.id } : {}),
           ...(observation.targetStageName ? { targetStageName: observation.targetStageName } : {}),
-          ...(observation.targetAnchor ? { targetAnchor: observation.targetAnchor } : {}),
           ...(observation.targetItem ? { targetItem: observation.targetItem } : {}),
         },
       };

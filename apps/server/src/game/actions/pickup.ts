@@ -14,7 +14,7 @@ import { ACTION_TOOL_NAMES } from "./tool-names";
 import type { ResolvedPickup } from "./types";
 
 export function buildPickupTool(
-  availableAnchorKeys: readonly string[] = [],
+  availableZoneKeys: readonly string[] = [],
   availableItems: readonly ItemChoice[] = [],
 ): ToolDefinition {
   return {
@@ -22,31 +22,30 @@ export function buildPickupTool(
     function: {
       name: ACTION_TOOL_NAMES.pickup,
       description:
-        "把一次拾取加入计划：从当前舞台的某个锚点上取下一件道具，放进自己的背包。锚点与道具必须匹配。",
+        "把一次拾取加入计划：从当前舞台的某个区域上取下一件道具，放进自己的背包。区域与道具必须匹配。",
       parameters: {
         type: "object",
         properties: {
-          targetAnchorKey: {
+          targetZoneKey: {
             type: "string",
-            description: "道具所在的锚点 key",
-            ...(availableAnchorKeys.length > 0 ? { enum: [...availableAnchorKeys] } : {}),
+            description: "道具所在的区域 key",
+            ...(availableZoneKeys.length > 0 ? { enum: [...availableZoneKeys] } : {}),
           },
-          itemSeq: itemSeqSchema(availableItems, "要拾取的、挂在该锚点上的道具序号"),
+          itemSeq: itemSeqSchema(availableItems, "要拾取的、挂在该区域上的道具序号"),
         },
-        required: ["targetAnchorKey", "itemSeq"],
+        required: ["targetZoneKey", "itemSeq"],
       },
     },
   };
 }
 
 export function parsePickup(args: Record<string, unknown>): PickupAction {
-  const targetAnchorKey =
-    typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
+  const targetZoneKey = typeof args.targetZoneKey === "string" ? args.targetZoneKey.trim() : "";
   const itemSeq = parseItemSeqArg(args, ACTION_TOOL_NAMES.pickup);
-  if (targetAnchorKey.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.pickup} 需要非空 targetAnchorKey`);
+  if (targetZoneKey.length === 0) {
+    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.pickup} 需要非空 targetZoneKey`);
   }
-  return { kind: "pickup", targetAnchorKey, itemSeq };
+  return { kind: "pickup", targetZoneKey, itemSeq };
 }
 
 export async function resolvePickup(
@@ -54,12 +53,12 @@ export async function resolvePickup(
   stage: ResolvedPickup["stage"],
   action: PickupAction,
 ): Promise<ResolvedPickup> {
-  const anchor = stage.anchors.find((candidate) => candidate.key === action.targetAnchorKey);
-  if (!anchor) {
-    throw new GameError("invalid_action", `当前舞台没有这个可交互锚点: ${action.targetAnchorKey}`);
+  const zone = stage.zones.find((candidate) => candidate.key === action.targetZoneKey);
+  if (!zone) {
+    throw new GameError("invalid_action", `当前舞台没有这个区域: ${action.targetZoneKey}`);
   }
-  const stageItem = await resolveStageItemBySeq(executor, stage.id, anchor, action.itemSeq);
-  return { kind: "pickup", action, stage, stageItem, anchorName: anchor.name };
+  const stageItem = await resolveStageItemBySeq(executor, stage.id, zone, action.itemSeq);
+  return { kind: "pickup", action, stage, stageItem, zoneName: zone.name };
 }
 
 export async function applyPickup(
@@ -74,7 +73,7 @@ export async function applyPickup(
 
   await moveStageItemToActor(executor, stageItem, actor.id);
 
-  const content = `${actor.name}从${resolved.anchorName}上拾取了${stageItem.name}。`;
+  const content = `${actor.name}从${resolved.zoneName}上拾取了${stageItem.name}。`;
   await appendPublicMessage(executor, gameId, actor.id, {
     kind: "pickup",
     stageId: resolved.stage.id,
@@ -88,7 +87,7 @@ export async function applyPickup(
       actor,
       itemName: stageItem.name,
       event: "pickup",
-      anchorName: resolved.anchorName,
+      zoneName: resolved.zoneName,
     },
     trace,
   );
@@ -102,5 +101,5 @@ export async function applyPickup(
     },
     trace,
   );
-  return `你从${resolved.anchorName}上拾取了${stageItem.name}。`;
+  return `你从${resolved.zoneName}上拾取了${stageItem.name}。`;
 }

@@ -11,7 +11,7 @@ import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult } from "../src/llm/types";
-import { anchorItemSeq } from "./item-seq";
+import { zoneItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 
@@ -32,15 +32,15 @@ class CapturingProbeService implements ChatCompletionService {
 
 const worldWithPickup = {
   ...TEST_WORLD,
-  // 这一组只验道具流转：没有通道，门闩就是普通锚点，道具挂在它上面才是合法的。
+  // 这一组只验道具流转：没有通道，门闩就是普通区域，道具挂在它上面才是合法的。
   passages: [],
   stages: TEST_WORLD.stages.map((stage) => ({
     ...stage,
     gates: [],
     ...(stage.key === "gate"
       ? {
-          anchors: (stage.anchors ?? []).map((anchor) => ({
-            ...anchor,
+          zones: (stage.zones ?? []).map((zone) => ({
+            ...zone,
             items: [
               {
                 key: "probe-lantern",
@@ -81,8 +81,8 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     await takeActorControl(handle.db, slug, "守烬人");
     await playerTurn(handle.db, slug, "守烬人", {
       kind: "pickup",
-      anchor: "门闩",
-      item: await anchorItemSeq(handle.db, slug, "灰烬门廊", "门闩", "测试提灯"),
+      zone: "门闩",
+      item: await zoneItemSeq(handle.db, slug, "灰烬门廊", "门闩", "测试提灯"),
     });
 
     const beforeState = await getGameState(handle.db, slug);
@@ -125,8 +125,8 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     await takeActorControl(handle.db, slug, "守烬人");
     await playerTurn(handle.db, slug, "守烬人", {
       kind: "pickup",
-      anchor: "门闩",
-      item: await anchorItemSeq(handle.db, slug, "灰烬门廊", "门闩", "测试提灯"),
+      zone: "门闩",
+      item: await zoneItemSeq(handle.db, slug, "灰烬门廊", "门闩", "测试提灯"),
     });
 
     const beforeState = await getGameState(handle.db, slug);
@@ -168,8 +168,8 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     await takeActorControl(handle.db, slug, "守烬人");
     await playerTurn(handle.db, slug, "守烬人", {
       kind: "pickup",
-      anchor: "门闩",
-      item: await anchorItemSeq(handle.db, slug, "灰烬门廊", "门闩", "测试提灯"),
+      zone: "门闩",
+      item: await zoneItemSeq(handle.db, slug, "灰烬门廊", "门闩", "测试提灯"),
     });
 
     const beforeState = await getGameState(handle.db, slug);

@@ -25,7 +25,6 @@ export function renderTemplatedObservation(
   const content = renderObservationTemplate(observation.template, {
     source: sourceRef,
     ...(targetRef ? { target: targetRef } : {}),
-    ...(observation.target?.kind === "anchor" ? { anchor: observation.target.name } : {}),
     ...(observation.target?.kind === "scenery" ? { targetItem: observation.target.name } : {}),
     item: itemName ?? "它",
   });
@@ -39,7 +38,6 @@ export function renderTemplatedObservation(
       ...(observation.target?.kind === "actor"
         ? { targetActorId: observation.target.actorId }
         : {}),
-      ...(observation.target?.kind === "anchor" ? { targetAnchor: observation.target.name } : {}),
       ...(observation.target?.kind === "scenery" ? { targetItem: observation.target.name } : {}),
       ...(itemName ? { itemName } : {}),
       affixName: observation.affixName,

@@ -57,13 +57,7 @@ export const TEST_WORLD: World = {
       key: "gate",
       name: "灰烬门廊",
       profile: "修道院的入口，穹顶塌了一半，长明灯只剩冷灰。",
-      actions: [
-        "submit_environment",
-        "notify_world",
-        "add_anchor",
-        "remove_anchor",
-        "update_anchor",
-      ],
+      actions: ["submit_environment", "notify_world", "update_zone"],
       environment: "风从破窗灌入，灰烬像雪一样落在石阶上。",
       gates: [
         {
@@ -71,11 +65,11 @@ export const TEST_WORLD: World = {
           name: "门闩",
         },
       ],
-      anchors: [
+      zones: [
         {
           key: "latch",
           name: "门闩",
-          look: "门板上被灰烬塞住的门闩。",
+          situation: "门板上被灰烬塞住的门闩。",
         },
       ],
     },
@@ -83,13 +77,7 @@ export const TEST_WORLD: World = {
       key: "nave",
       name: "断钟中殿",
       profile: "修道院的中殿，巨大的铜钟坠落在裂纹纵横的地面上。",
-      actions: [
-        "submit_environment",
-        "notify_world",
-        "add_anchor",
-        "remove_anchor",
-        "update_anchor",
-      ],
+      actions: ["submit_environment", "notify_world", "update_zone"],
       environment: "烛泪凝成黑色硬壳，空气里混着铁锈与旧蜡的味道。",
       gates: [
         {
@@ -97,11 +85,11 @@ export const TEST_WORLD: World = {
           name: "拱门",
         },
       ],
-      anchors: [
+      zones: [
         {
           key: "arch",
           name: "拱门",
-          look: "门廊与中殿之间的拱门，门轴早已锈死。",
+          situation: "门廊与中殿之间的拱门，门轴早已锈死。",
         },
       ],
     },

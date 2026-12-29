@@ -121,9 +121,9 @@ function withStrike(
 /**
  * 能拾取的那一份：与种子对齐——柜台上放着陶罐，炉膛边立着火钳与半湿的柴。
  *
- * 锚点列全部立着的（能不能拿是另一回事），道具只列此刻真在舞台上的那几件。
+ * 区域列全部立着的（能不能拿是另一回事），道具只列此刻真在舞台上的那几件。
  */
-function withPickup(actions: ViewerAction[], anchors: string[], items: string[]): ViewerAction[] {
+function withPickup(actions: ViewerAction[], zones: string[], items: string[]): ViewerAction[] {
   return [
     ...actions,
     {
@@ -132,7 +132,7 @@ function withPickup(actions: ViewerAction[], anchors: string[], items: string[])
       summary: "拾起舞台道具",
       source: { kind: "innate" },
       maxTargets: 1,
-      anchors,
+      zones,
       stageItems: items,
     },
   ];
@@ -158,28 +158,21 @@ const bellGraveyardBare = actionsAt(["地窖", "焚尸房", "铁闸门"], bellGr
 const crowTarget = [unnamed(2)];
 const crowGraveyard = withSceneryTargets(
   withStrike(actionsAt([], crowTarget), "拾骨钩", crowTarget),
-  ["尸车", "新坟"],
   [
     { itemSeq: 91, label: "塔门" },
     { itemSeq: 92, label: "锁石" },
   ],
   { useSource: "旧骨哨" },
 );
-const crowWatchtower = withSceneryTargets(
-  withStrike(actionsAt(["鸦葬岗"], []), "拾骨钩", []),
-  ["火盆", "火绳"],
-  [],
-);
+const crowWatchtower = withSceneryTargets(withStrike(actionsAt(["鸦葬岗"], []), "拾骨钩", []), []);
 const crowCellar = withSceneryTargets(
   withStrike(actionsAt(["鸦葬岗"], crowTarget), "拾骨钩", crowTarget),
-  ["小棺", "石壁名字"],
   [],
 );
 
-/** use / fit 的目标候选：锚点列名字，布景列道具序号与展示名。 */
+/** use / fit 的目标候选：布景列道具序号与展示名。 */
 function withSceneryTargets(
   actions: ViewerAction[],
-  anchors: string[],
   sceneryItems: { itemSeq: number; label: string }[],
   options: { useSource?: string } = {},
 ): ViewerAction[] {
@@ -188,21 +181,19 @@ function withSceneryTargets(
     list.push({
       kind: "use",
       name: "使用",
-      summary: "使用一件自己带着的道具，作用于一个角色、当前舞台或具象物",
+      summary: "使用一件自己带着的道具，作用于一个角色、当前舞台或布景",
       source: { kind: "held", item: options.useSource },
       maxTargets: 1,
       targets: [],
-      anchors,
       ...(sceneryItems.length === 0 ? {} : { sceneryItems }),
     });
   }
   list.push({
     kind: "fit",
     name: "对上",
-    summary: "把自己带着的一件道具对上当前舞台的锚点或布景",
+    summary: "把自己带着的一件道具对上当前舞台的布景",
     source: { kind: "innate" },
     maxTargets: 1,
-    anchors,
     ...(sceneryItems.length === 0 ? {} : { sceneryItems }),
   });
   return list;

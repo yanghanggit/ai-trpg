@@ -15,13 +15,13 @@ import type { ViewerAction } from "../../game/client-view/actions";
 import type {
   ActorLogView,
   ActorView,
-  ViewerAnchor,
   ViewerEffect,
   ViewerGate,
   ViewerGatePassage,
   ViewerItem,
   ViewerLogEntry,
   ViewerSlot,
+  ViewerZone,
 } from "../../game/client-view/types";
 import { EQUIPMENT_SLOTS } from "../../game/kernel/item-kinds";
 import type { MessageState } from "../../game/kernel/world-state";
@@ -85,13 +85,12 @@ const viewerGatePassageSchema = z
   })
   .meta({ id: "ViewerGatePassage" }) satisfies z.ZodType<ViewerGatePassage>;
 
-const viewerAnchorSchema = z.object({
+const viewerZoneSchema = z.object({
   key: z.string(),
   name: z.string(),
-  look: z.string(),
   situation: z.string().optional(),
   items: z.array(viewerItemSchema),
-}) satisfies z.ZodType<ViewerAnchor>;
+}) satisfies z.ZodType<ViewerZone>;
 
 const viewerGateSchema = z
   .object({
@@ -156,7 +155,7 @@ const viewerStageSchema = z.object({
   stageSeq: z.number(),
   name: z.string(),
   environment: z.string(),
-  anchors: z.array(viewerAnchorSchema),
+  zones: z.array(viewerZoneSchema),
   gates: z.array(viewerGateSchema),
   actors: z.array(viewerAddressSchema),
   exits: z.array(
@@ -261,7 +260,7 @@ export const gameMessageSchema = z
 /**
  * 一个动作在客户端手里的样子：动作、说明、来源、候选与目标上限。
  *
- * 候选字段按动作给（目标 / 道具 / 槽位 / 舞台 / 锚点 / 舞台道具），没给就是这个动作不需要它。
+ * 候选字段按动作给（目标 / 道具 / 槽位 / 舞台 / 区域 / 舞台道具），没给就是这个动作不需要它。
  * 表单级参数（台词、数量）不在这里：这一份回答「能做什么」，不回答「怎么填」。
  */
 export const viewerActionSchema = z
@@ -282,7 +281,7 @@ export const viewerActionSchema = z
     maxTargets: z.number(),
     targets: z.array(z.object({ signatureSeq: z.number(), label: z.string() })).optional(),
     stages: z.array(z.object({ stageSeq: z.number(), label: z.string() })).optional(),
-    anchors: z.array(z.string()).optional(),
+    zones: z.array(z.string()).optional(),
     sceneryItems: z.array(z.object({ itemSeq: z.number(), label: z.string() })).optional(),
     stageItems: z.array(z.string()).optional(),
   })

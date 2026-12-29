@@ -2,7 +2,7 @@
 
 > 临时内容，只验证行动、记忆、道具与通关链路；正式内容接入或 seed 被替换时，随 `bell-monastery.ts` 一起删除。舞台图、数值与能力声明以 `bell-monastery.ts` 为准；本文只写剧情意图与验收口径。框架规则与数据模型以 `docs/` 与代码为准。
 
-内容版本 `bell-monastery.v29`，`key` 为 `bell-monastery`；测试世界用独立的小型 `TEST_WORLD`。
+内容版本 `bell-monastery.v30`，`key` 为 `bell-monastery`；测试世界用独立的小型 `TEST_WORLD`。
 
 ## 背景
 
@@ -38,7 +38,7 @@
 | 尸体掉落         | 死亡宣布 / 收尾第三步                         | 非装备道具转入掉落背包、装备留在原背包；仅声明 `drop` 的非人（煤渣、坏运气、鼠王）产 `material` 进掉落背包；同名合并；重推外观不再掉；搜刮走 `loot`                                 |
 | Boss 战斗        | `strike` / 火把 / 鼠王 `brawl`                | 鼠王硬皮 block 100，普通武器打不穿；火把需装备并声明 `strike`；鼠王力量 120，一口秒杀普通角色，清场后自行搜索                                                                       |
 | 钟窖报告         | 钟舌 + 祭坛 + 地窖 `open_passage` + 钟窖报告  | 报告进 world memory；钟舌是必由之路                                                                                                                                                 |
-| 认知与同步       | `signatureNames` / `visitedStages` / 拾取     | 只有鼠王记得封着的钟窖；环境不泄漏未通舞台名；拾取后 stage environment 同步，锚点保留，拾取事件留在 stage memory                                                                    |
+| 认知与同步       | `signatureNames` / `visitedStages` / 拾取     | 只有鼠王记得封着的钟窖；环境不泄漏未通舞台名；拾取后 stage environment 同步，区域保留，拾取事件留在 stage memory                                                                    |
 | 开局认知         | 建局 / 设定文本                               | 每条开局称呼落库；设定或简报写了别人的真名（或去过、看不见的舞台名）而缺授权时建局被拒；开局观察写第 0 刻所在与同舞台名单，有称呼写称呼，没称呼写「未命名者」与外观                 |
 
 ## 暂不验证

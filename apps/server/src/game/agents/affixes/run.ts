@@ -121,7 +121,6 @@ async function evaluateAffix(
   const tools = buildAffixTools(
     stage.actors.map((candidate) => candidate.key),
     affixes.map((affix) => affix.name),
-    stage.anchors.map((anchor) => anchor.key),
     stageScenery,
   );
   const actorReadout = combatReadoutOf(actor, state.world.gameplayRules);
@@ -146,7 +145,6 @@ async function evaluateAffix(
         terminalToolName: tools.submitAffix.function.name,
         stageName: stage.name,
         stageActors: stage.actors.map(({ key, name }) => ({ key, name })),
-        stageAnchors: stage.anchors.map(({ key, name }) => ({ key, name })),
         stageScenery,
         targets: targets.map((target) => {
           const readout = combatReadoutOf(target, state.world.gameplayRules);
@@ -199,8 +197,6 @@ async function evaluateAffix(
             typeof args.targetActorKey === "string" ? args.targetActorKey.trim() : "";
           const targetActor =
             targetActorKey.length > 0 ? stageActorsByKey.get(targetActorKey) : undefined;
-          const targetAnchorKey =
-            typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
           const targetItemSeq =
             typeof args.targetItemSeq === "number" && Number.isInteger(args.targetItemSeq)
               ? args.targetItemSeq
@@ -214,13 +210,11 @@ async function evaluateAffix(
             );
           }
           const targetCount =
-            (targetActorKey.length > 0 ? 1 : 0) +
-            (targetAnchorKey.length > 0 ? 1 : 0) +
-            (targetItemSeq !== undefined ? 1 : 0);
+            (targetActorKey.length > 0 ? 1 : 0) + (targetItemSeq !== undefined ? 1 : 0);
           if (targetCount !== 1) {
             throw new GameError(
               "invalid_action",
-              `${AFFIX_TOOL_NAMES.recordObservation} 需要角色、锚点或布景三选一`,
+              `${AFFIX_TOOL_NAMES.recordObservation} 需要角色或布景二选一`,
             );
           }
           if (visibility === "target" && targetActorKey.length === 0) {
@@ -233,16 +227,6 @@ async function evaluateAffix(
             throw new GameError(
               "invalid_action",
               `${AFFIX_TOOL_NAMES.recordObservation} 的目标不在当前舞台`,
-            );
-          }
-          const targetAnchor =
-            targetAnchorKey.length > 0
-              ? stage.anchors.find((anchor) => anchor.key === targetAnchorKey)
-              : undefined;
-          if (targetAnchorKey.length > 0 && !targetAnchor) {
-            throw new GameError(
-              "invalid_action",
-              `${AFFIX_TOOL_NAMES.recordObservation} 的锚点不存在`,
             );
           }
           const targetScenery =
@@ -272,7 +256,6 @@ async function evaluateAffix(
             kind: "observe",
             affixName,
             ...(targetActor ? { targetActorId: targetActor.id } : {}),
-            ...(targetAnchor ? { targetAnchorName: targetAnchor.name } : {}),
             ...(targetScenery ? { targetItemSeq: targetScenery.seq } : {}),
             template,
             audience: observationTemplateAudience(visibility),
@@ -282,7 +265,6 @@ async function evaluateAffix(
               item.kind === "observe" &&
               item.affixName === operation.affixName &&
               item.targetActorId === operation.targetActorId &&
-              item.targetAnchorName === operation.targetAnchorName &&
               item.targetItemSeq === operation.targetItemSeq,
           );
           if (index >= 0) {
@@ -417,11 +399,9 @@ async function settleAffix(
             : await loadStageGateItemBySeq(tx, actorRow.stage.id, operation.targetItemSeq);
         const target: ObservationTarget | undefined = operation.targetActorId
           ? await resolveObservationTarget(tx, actorRow.stage, operation.targetActorId)
-          : operation.targetAnchorName
-            ? { kind: "anchor", name: operation.targetAnchorName }
-            : operation.targetItemSeq !== undefined && targetSceneryRow?.kind === "scenery"
-              ? { kind: "scenery", name: targetSceneryRow.name }
-              : undefined;
+          : operation.targetItemSeq !== undefined && targetSceneryRow?.kind === "scenery"
+            ? { kind: "scenery", name: targetSceneryRow.name }
+            : undefined;
         if (!target) {
           await dropOperation("observation-target-gone", operation.affixName);
           continue;

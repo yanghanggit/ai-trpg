@@ -5,7 +5,7 @@ import { layoutStage, type StagePoint } from "./stageView";
 /**
  * 画布上的一组东西落在哪儿：坐标之外多一个 `z`，只用来决定谁压在谁上面。
  *
- * `z` 只决定谁压在谁上面：角色卡渲染前按它排序，锚点卡把它接成 z-index。
+ * `z` 只决定谁压在谁上面：角色卡渲染前按它排序，区域卡把它接成 z-index。
  */
 export type StageSlot = StagePoint & { z: number };
 
@@ -16,7 +16,7 @@ type Placed = { stageId: string; slot: StageSlot };
 type Custom = {
   stageId: string;
   actors: Map<string, StageSlot>;
-  anchors: Map<string, StageSlot>;
+  zones: Map<string, StageSlot>;
   top: number;
 };
 
@@ -30,7 +30,7 @@ function snapshot(points: Map<string, StagePoint>): Map<string, StageSlot> {
 
 /**
  * 舞台画布上那些卡的位置：初始排布来自 `layoutStage`，玩家拖过之后按玩家摆的来。
- * 角色卡与锚点在投影里，宣告牌只在草稿里——位置都归这一处：换屋子一起作废，复位一起回初始。
+ * 角色卡与区域在投影里，宣告牌只在草稿里——位置都归这一处：换屋子一起作废，复位一起回初始。
  *
  * 这是一次纯 UI 的排布，不进投影、不提交、也不落盘：刷新或重进就回到初始排布，
  * 和手牌的行序同一个待遇（见 `useDeck`）。状态放在页面这一层，是因为画布会随
@@ -40,7 +40,7 @@ function snapshot(points: Map<string, StagePoint>): Map<string, StageSlot> {
  * 场上人数变了（有人走、有人来）不会让没动过的卡跟着重排、跳到别人身上。
  * 之后才到场的人没有抄进那份里，就先落在自己的初始位置上。
  *
- * 角色与锚点共用同一个 `top`：谁最后动过谁在上面，两类卡互相也按这个排；
+ * 角色与区域共用同一个 `top`：谁最后动过谁在上面，两类卡互相也按这个排；
  * 宣告牌另记一层——它只跟别的东西抢上下，不参与这两类的排序。
  */
 export function useStageLayout(stage: GameView["stage"]) {
@@ -59,10 +59,10 @@ export function useStageLayout(stage: GameView["stage"]) {
     return next;
   }, [initial, mine]);
 
-  const anchorSlots = useMemo(() => {
+  const zoneSlots = useMemo(() => {
     const next = new Map<string, StageSlot>();
-    for (const [key, point] of initial.anchors) {
-      next.set(key, mine?.anchors.get(key) ?? { ...point, z: 0 });
+    for (const [key, point] of initial.zones) {
+      next.set(key, mine?.zones.get(key) ?? { ...point, z: 0 });
     }
     return next;
   }, [initial, mine]);
@@ -72,25 +72,25 @@ export function useStageLayout(stage: GameView["stage"]) {
       setCustom((previous) => {
         const base = previous !== null && previous.stageId === stage.id ? previous : null;
         const actors = new Map(base?.actors ?? snapshot(initial.actors));
-        const anchors = new Map(base?.anchors ?? snapshot(initial.anchors));
+        const zones = new Map(base?.zones ?? snapshot(initial.zones));
         // 每动一次抬一层：松手之后它还压在别人上面，看得见自己刚摆到哪儿。
         const top = (base?.top ?? 0) + 1;
         actors.set(actorId, { x: point.x, y: point.y, z: top });
-        return { stageId: stage.id, actors, anchors, top };
+        return { stageId: stage.id, actors, zones, top };
       });
     },
     [initial, stage.id],
   );
 
-  const moveAnchor = useCallback(
-    (anchorKey: string, point: StagePoint) => {
+  const moveZone = useCallback(
+    (zoneKey: string, point: StagePoint) => {
       setCustom((previous) => {
         const base = previous !== null && previous.stageId === stage.id ? previous : null;
         const actors = new Map(base?.actors ?? snapshot(initial.actors));
-        const anchors = new Map(base?.anchors ?? snapshot(initial.anchors));
+        const zones = new Map(base?.zones ?? snapshot(initial.zones));
         const top = (base?.top ?? 0) + 1;
-        anchors.set(anchorKey, { x: point.x, y: point.y, z: top });
-        return { stageId: stage.id, actors, anchors, top };
+        zones.set(zoneKey, { x: point.x, y: point.y, z: top });
+        return { stageId: stage.id, actors, zones, top };
       });
     },
     [initial, stage.id],
@@ -122,10 +122,10 @@ export function useStageLayout(stage: GameView["stage"]) {
 
   return {
     slots,
-    anchorSlots,
+    zoneSlots,
     announce,
     move,
-    moveAnchor,
+    moveZone,
     placeAnnounce,
     unplaceAnnounce,
     reset,

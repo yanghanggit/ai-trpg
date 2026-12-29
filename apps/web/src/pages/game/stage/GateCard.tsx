@@ -38,11 +38,11 @@ export default function GateCard({
       : gate.passages.filter((passage) => passage.stageId === armed.stageId);
 
   const classes = [
-    "passage-anchor",
-    open ? "" : "passage-anchor--sealed",
-    over ? "passage-anchor--over" : "",
-    armed === null ? "" : "passage-anchor--armed",
-    showSlot && open ? "passage-anchor--slot" : "",
+    "passage-gate",
+    open ? "" : "passage-gate--sealed",
+    over ? "passage-gate--over" : "",
+    armed === null ? "" : "passage-gate--armed",
+    showSlot && open ? "passage-gate--slot" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -69,21 +69,21 @@ export default function GateCard({
       title={gate.situation ?? gate.name}
       onClick={onOpen}
     >
-      <span className="passage-anchor__capsule" aria-hidden="true">
+      <span className="passage-gate__capsule" aria-hidden="true">
         {open ? (
-          <ArrowUpRight className="passage-anchor__mark" />
+          <ArrowUpRight className="passage-gate__mark" />
         ) : (
-          <Ban className="passage-anchor__mark" />
+          <Ban className="passage-gate__mark" />
         )}
-        <span className="passage-anchor__name">
+        <span className="passage-gate__name">
           {armed === null ? gate.name : `去 ${armedTarget}`}
         </span>
-        <span className="passage-anchor__meta">{meta}</span>
+        <span className="passage-gate__meta">{meta}</span>
       </span>
 
-      <span className="passage-anchor__recess" aria-hidden="true">
+      <span className="passage-gate__recess" aria-hidden="true">
         {open ? null : (
-          <span className="passage-anchor__lock">
+          <span className="passage-gate__lock">
             <Lock />
           </span>
         )}

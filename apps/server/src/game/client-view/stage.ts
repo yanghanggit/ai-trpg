@@ -4,12 +4,12 @@ import { isAlive } from "../lookup";
 import { getMemoryState } from "../memory/store";
 import { findStage } from "../stage-state/locate";
 import { outgoingStages } from "../stage-state/neighbors";
-import { viewerAnchors } from "./anchors";
 import { viewerGates } from "./gates";
 import { stageLog } from "./log";
 import { passagesOfStage } from "./passages";
 import { gameOf } from "./project";
 import type { StageView } from "./types";
+import { viewerZones } from "./zones";
 
 /**
  * 舞台看到的世界面：本舞台、在场角色、全部出边（含封着的）、记忆日志。
@@ -33,7 +33,7 @@ export async function getStageView(
       id: stage.id,
       name: stage.name,
       environment: stage.environment,
-      anchors: viewerAnchors(stage),
+      zones: viewerZones(stage),
       // 舞台自己的投影没有观察者：通路上的名字照直写。
       gates: viewerGates(
         stage,

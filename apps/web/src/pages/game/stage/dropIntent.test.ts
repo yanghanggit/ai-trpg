@@ -61,13 +61,13 @@ const say = actionCard({
 /** 指针底下那张在场卡：`signatureSeq` 是可提交的目标序号。 */
 const told = { signatureSeq: 2 };
 
-/** 指针底下的那一件：锚点名字与道具序号就是服务端要的两个字段。 */
-const anchorItem = { anchor: "柜台", itemSeq: 5, itemName: "短刀" };
+/** 指针底下的那一件：区域名字与道具序号就是服务端要的两个字段。 */
+const zoneItem = { zone: "柜台", itemSeq: 5, itemName: "短刀" };
 
 /** 一顶「没被门禁挡住」的默认；只测「这一下落在哪儿」时用它。 */
 const open = {
   blocked: false,
-  overAnchorItem: null,
+  overZoneItem: null,
   overDialogue: null,
   overEquipSlot: null,
   planBlocked: false,
@@ -157,13 +157,13 @@ describe("dropIntent", () => {
     expect(dropIntent({ overId: "hand-row-2", card: plain, ...open })).toBe("hand");
   });
 
-  it("拾取牌落到锚点的那一件上：写一条计划", () => {
+  it("拾取牌落到区域的那一件上：写一条计划", () => {
     expect(
       dropIntent({
-        overId: "anchor-item:counter:knife",
+        overId: "zone-item:counter:knife",
         card: pickup,
         ...open,
-        overAnchorItem: anchorItem,
+        overZoneItem: zoneItem,
       }),
     ).toBe("plan-pickup");
   });
@@ -171,10 +171,10 @@ describe("dropIntent", () => {
   it("非对话动作位已被占用时，拾取落不下来", () => {
     expect(
       dropIntent({
-        overId: "anchor-item:counter:knife",
+        overId: "zone-item:counter:knife",
         card: pickup,
         ...open,
-        overAnchorItem: anchorItem,
+        overZoneItem: zoneItem,
         planBlocked: true,
       }),
     ).toBe("discard");
@@ -188,7 +188,7 @@ describe("dropIntent", () => {
 
   it("宣告牌落不到别处：抽屉、行键、立绘都不算放下", () => {
     for (const overId of [
-      "anchor-item:counter:knife",
+      "zone-item:counter:knife",
       SELF_CARD_DROP_ID,
       ACTOR_PORTRAIT_DROP_ID,
       null,
@@ -210,9 +210,9 @@ describe("dropIntent", () => {
     ).toBe("discard");
   });
 
-  it("别的牌落到锚点道具上不写计划", () => {
+  it("别的牌落到区域道具上不写计划", () => {
     // 道具拖到那一件上不是拾取；它也不该被当成重排（那边不认这个落点）。
-    expect(dropIntent({ overId: "anchor-item:counter:knife", card: plain, ...open })).not.toBe(
+    expect(dropIntent({ overId: "zone-item:counter:knife", card: plain, ...open })).not.toBe(
       "plan-pickup",
     );
   });
@@ -317,7 +317,7 @@ describe("announceDropIntent", () => {
   });
 
   it("落在别处都作废：牌留在原处", () => {
-    for (const overId of [null, SELF_CARD_DROP_ID, ACTOR_PORTRAIT_DROP_ID, "anchor-item:a:b"]) {
+    for (const overId of [null, SELF_CARD_DROP_ID, ACTOR_PORTRAIT_DROP_ID, "zone-item:a:b"]) {
       expect(announceDropIntent({ overId, ...droppable })).toBe("cancel");
     }
   });
@@ -330,11 +330,11 @@ describe("announceDropIntent", () => {
 
 describe("coverDropIntent", () => {
   it("盖牌拖到另一件道具上：改拾那一件", () => {
-    expect(coverDropIntent({ overAnchorItem: anchorItem })).toBe("replan");
+    expect(coverDropIntent({ overZoneItem: zoneItem })).toBe("replan");
   });
 
   it("拖到没有接收点的地方：撤回（那一张本来就在手牌里）", () => {
-    expect(coverDropIntent({ overAnchorItem: null })).toBe("unplan");
+    expect(coverDropIntent({ overZoneItem: null })).toBe("unplan");
   });
 });
 
@@ -371,8 +371,8 @@ describe("isGeneralDrop", () => {
     expect(isGeneralDrop(SELF_CARD_DROP_ID)).toBe(false);
   });
 
-  it("锚点道具、行键这些照旧能落", () => {
-    expect(isGeneralDrop("anchor-item:counter:knife")).toBe(true);
+  it("区域道具、行键这些照旧能落", () => {
+    expect(isGeneralDrop("zone-item:counter:knife")).toBe(true);
     expect(isGeneralDrop(HAND_ROW_DROP_ID)).toBe(true);
     expect(isGeneralDrop(`${HAND_ROW_DROP_PREFIX}1`)).toBe(true);
     expect(isGeneralDrop(ACTOR_PORTRAIT_DROP_ID)).toBe(true);

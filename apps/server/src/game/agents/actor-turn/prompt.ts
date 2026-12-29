@@ -12,8 +12,8 @@ import { visitedTeleportTargetsFor } from "../../actor-state/visit";
 import type { ActionKind, CommunicationKind } from "../../kernel/actor-action";
 import { renderTurnClock } from "../../kernel/clock";
 import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
-import { describeStageAnchors } from "../../stage-state/anchors";
 import { describeStageGates } from "../../stage-state/gates";
+import { describeStageZones } from "../../stage-state/zones";
 import { combatReadoutOf } from "../../values/readout";
 import { DEFAULT_ACTOR_MAX_ROUNDS } from "../loop-defaults";
 import type { ActorTurnContext } from "./context";
@@ -75,8 +75,8 @@ ${actor.name}（你的目标序号：${context.selfSignatureSeq}）| HP ${actor.
 ## 同舞台角色（只列你看得见的角色、穿戴与尸体掉落背包）
 ${renderActorList(context)}
 
-## 可交互锚点
-${describeStageAnchors(stage.anchors)}
+## 区域
+${describeStageZones(stage.zones)}
 
 ## 通路
 ${describeStageGates(stage.gates)}

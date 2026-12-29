@@ -12,7 +12,7 @@ import { itemColumnValues } from "./item-values";
 import type { DropBagItemRow, Executor, ItemRow, StageItemRow } from "./rows";
 
 /**
- * 三张道具表（角色背包 / 尸体掉落背包 / 舞台锚点）之间的读写与搬运；
+ * 三张道具表（角色背包 / 尸体掉落背包 / 舞台区域）之间的读写与搬运；
  * 接受 `Executor`，事务里传 `tx` 即可。
  */
 
@@ -26,19 +26,6 @@ export async function listStageItems(
     .from(stageItems)
     .where(eq(stageItems.stageId, stageId))
     .orderBy(asc(stageItems.seq));
-}
-
-/** 移除锚点上的全部道具；返回被移除的行数。 */
-export async function deleteStageItemsByAnchor(
-  executor: Executor,
-  stageId: string,
-  anchorKey: string,
-): Promise<number> {
-  const removed = await executor
-    .delete(stageItems)
-    .where(and(eq(stageItems.stageId, stageId), eq(stageItems.anchorKey, anchorKey)))
-    .returning({ id: stageItems.id });
-  return removed.length;
 }
 
 async function loadActorItemWhere(
@@ -85,46 +72,46 @@ export async function loadActorItemBySeq(
 async function loadStageItemWhere(
   executor: Executor,
   stageId: string,
-  anchorKey: string,
+  zoneKey: string,
   condition: SQL,
 ): Promise<StageItemRow | undefined> {
   const [item] = await executor
     .select()
     .from(stageItems)
-    .where(and(eq(stageItems.stageId, stageId), eq(stageItems.anchorKey, anchorKey), condition))
+    .where(and(eq(stageItems.stageId, stageId), eq(stageItems.zoneKey, zoneKey), condition))
     .orderBy(asc(stageItems.seq))
     .limit(1);
   return item;
 }
 
-/** 按稳定 id 读锚点上的一件舞台道具。 */
+/** 按稳定 id 读区域上的一件舞台道具。 */
 export async function loadStageItemById(
   executor: Executor,
   stageId: string,
-  anchorKey: string,
+  zoneKey: string,
   itemId: string,
 ): Promise<StageItemRow | undefined> {
-  return loadStageItemWhere(executor, stageId, anchorKey, eq(stageItems.id, itemId));
+  return loadStageItemWhere(executor, stageId, zoneKey, eq(stageItems.id, itemId));
 }
 
-/** 按内容 key 读锚点上的一件舞台道具。 */
+/** 按内容 key 读区域上的一件舞台道具。 */
 export async function loadStageItemByKey(
   executor: Executor,
   stageId: string,
-  anchorKey: string,
+  zoneKey: string,
   key: string,
 ): Promise<StageItemRow | undefined> {
-  return loadStageItemWhere(executor, stageId, anchorKey, eq(stageItems.key, key));
+  return loadStageItemWhere(executor, stageId, zoneKey, eq(stageItems.key, key));
 }
 
-/** 按道具实体序号读锚点上的一件舞台道具。 */
+/** 按道具实体序号读区域上的一件舞台道具。 */
 export async function loadStageItemBySeq(
   executor: Executor,
   stageId: string,
-  anchorKey: string,
+  zoneKey: string,
   seq: number,
 ): Promise<StageItemRow | undefined> {
-  return loadStageItemWhere(executor, stageId, anchorKey, eq(stageItems.seq, seq));
+  return loadStageItemWhere(executor, stageId, zoneKey, eq(stageItems.seq, seq));
 }
 
 /** 按道具实体序号读某个通路上的一件布景道具（stage_items.gate_key 作用域）。 */

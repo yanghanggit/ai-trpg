@@ -775,7 +775,7 @@ export function createGameRoutes(
           tags: ["games"],
           summary: "读取某个角色此刻可用的动作",
           description:
-            "固有动作 ∪ 槽位携带 ∪ 持有携带，与提示词、工具表同源；候选（目标 / 道具 / 槽位 / 舞台 / 锚点 / 舞台道具）一律是观察者称呼。表单级参数不在这里。",
+            "固有动作 ∪ 槽位携带 ∪ 持有携带，与提示词、工具表同源；候选（目标 / 道具 / 槽位 / 舞台 / 区域 / 舞台道具）一律是观察者称呼。表单级参数不在这里。",
           params: actorParams,
           response: { 200: z.object({ actions: z.array(viewerActionSchema) }) },
         },

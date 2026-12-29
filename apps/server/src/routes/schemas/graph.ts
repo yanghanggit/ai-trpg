@@ -11,7 +11,6 @@
 import { z } from "zod";
 import type {
   GameGraphActor,
-  GameGraphAnchor,
   GameGraphConnection,
   GameGraphData,
   GameGraphGame,
@@ -19,6 +18,7 @@ import type {
   GameGraphPassage,
   GameGraphStage,
   GameGraphWorld,
+  GameGraphZone,
 } from "../../game-ops/graph";
 import { actionOrderSchema } from "./action-order";
 
@@ -45,17 +45,15 @@ const gameGraphWorldSchema = z
   })
   .meta({ id: "GameGraphWorld" }) satisfies z.ZodType<GameGraphWorld>;
 
-const gameGraphAnchorSchema = z
+const gameGraphZoneSchema = z
   .object({
     id: z.string(),
-    seq: z.number(),
     key: z.string(),
     name: z.string(),
-    look: z.string(),
     situation: z.string().optional(),
     items: z.array(entitySchema),
   })
-  .meta({ id: "GameGraphAnchor" }) satisfies z.ZodType<GameGraphAnchor>;
+  .meta({ id: "GameGraphZone" }) satisfies z.ZodType<GameGraphZone>;
 
 const gameGraphGateSchema = z
   .object({
@@ -78,7 +76,7 @@ const gameGraphStageSchema = z
     environment: z.string(),
     teleportBlocked: z.boolean(),
     actions: z.array(z.string()),
-    anchors: z.array(gameGraphAnchorSchema),
+    zones: z.array(gameGraphZoneSchema),
     gates: z.array(gameGraphGateSchema),
   })
   .meta({ id: "GameGraphStage" }) satisfies z.ZodType<GameGraphStage>;

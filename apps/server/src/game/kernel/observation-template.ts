@@ -2,13 +2,7 @@ import { GameError } from "../errors";
 import type { MessageAudience } from "./audience";
 
 /** 观察模板可引用的引擎事实；文本段不解析花括号。 */
-export const OBSERVATION_TEMPLATE_REFS = [
-  "source",
-  "target",
-  "anchor",
-  "item",
-  "targetItem",
-] as const;
+export const OBSERVATION_TEMPLATE_REFS = ["source", "target", "item", "targetItem"] as const;
 
 export type ObservationTemplateRef = (typeof OBSERVATION_TEMPLATE_REFS)[number];
 

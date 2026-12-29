@@ -9,7 +9,7 @@ import StagePage from "./StagePage";
 
 describe("StagePage：拾取做成叠放", () => {
   /** 柜台上的那只罐子：草稿里写着它，就是「盖上」的样子。 */
-  const jar = { anchor: "柜台", itemSeq: 24, itemName: "封口的陶罐" };
+  const jar = { zone: "柜台", itemSeq: 24, itemName: "封口的陶罐" };
 
   function renderPickup({
     planned = jar,
@@ -45,11 +45,11 @@ describe("StagePage：拾取做成叠放", () => {
     renderPickup();
 
     const cover = trayCard(/^动作 拾取/);
-    expect(cover).toHaveClass("anchor-tray__cover");
+    expect(cover).toHaveClass("zone-tray__cover");
     expect(cover).toHaveAccessibleName("动作 拾取 · 盖着封口的陶罐");
     // 底牌还在，类别与名字照旧念得出来。
-    expect(trayCard(/特殊道具 封口的陶罐/).closest(".anchor-tray__slot")).toHaveClass(
-      "anchor-tray__slot--covered",
+    expect(trayCard(/特殊道具 封口的陶罐/).closest(".zone-tray__slot")).toHaveClass(
+      "zone-tray__slot--covered",
     );
   });
 
@@ -62,7 +62,7 @@ describe("StagePage：拾取做成叠放", () => {
 
     fireEvent.click(pull);
     expect(pull).toHaveAttribute("aria-expanded", "true");
-    expect(canvas.querySelector(".anchor-tray")).not.toBeNull();
+    expect(canvas.querySelector(".zone-tray")).not.toBeNull();
   });
 
   it("盖牌是拖拽源：拖下来就是撤回，落到别的道具上就改拾", () => {
@@ -76,8 +76,8 @@ describe("StagePage：拾取做成叠放", () => {
     renderPickup({ planned: null });
     openTray(screen.getByRole("region", { name: "当前舞台" }), "柜台");
 
-    expect(trayCard(/特殊道具 封口的陶罐/).closest(".anchor-tray__slot")).not.toHaveClass(
-      "anchor-tray__slot--covered",
+    expect(trayCard(/特殊道具 封口的陶罐/).closest(".zone-tray__slot")).not.toHaveClass(
+      "zone-tray__slot--covered",
     );
     expect(
       within(screen.getByRole("region", { name: "当前舞台" })).queryByRole("button", {

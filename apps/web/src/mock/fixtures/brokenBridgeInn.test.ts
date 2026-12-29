@@ -17,7 +17,7 @@ describe("断桥客栈 fixture", () => {
     ]);
     expect(view.stage.sealedExits).toEqual([]);
     expect(view.stage.actors).toHaveLength(3);
-    expect(view.stage.anchors).toHaveLength(2);
+    expect(view.stage.zones).toHaveLength(2);
     expect(view.stage.gates).toHaveLength(2);
     expect(view.stage.gates.map((gate) => gate.name)).toEqual(["店门", "皮帘矮门"]);
     expect(view.stage.gates.every((gate) => !("scenery" in gate))).toBe(true);
@@ -51,7 +51,7 @@ describe("断桥客栈 fixture", () => {
 
     const yard = innFixtures.yard;
     expect(yard.stage.name).toBe("后院");
-    expect(yard.stage.anchors).toHaveLength(3);
+    expect(yard.stage.zones).toHaveLength(3);
     expect(yard.stage.gates).toHaveLength(2);
     expect(yard.stage.gates.map((gate) => gate.name)).toEqual(["檐下的门", "皮帘门"]);
     expect(yard.stage.gates.every((gate) => !("scenery" in gate))).toBe(true);

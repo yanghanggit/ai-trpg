@@ -49,7 +49,7 @@ describe.skipIf(!testDatabaseUrl)("directed passages", () => {
     return { created, state, gate, nave };
   }
 
-  it("resolves each direction to its own local anchor", async () => {
+  it("resolves each direction to its own local passage gate", async () => {
     const { state, gate, nave } = await freshGame("定向通道双向测试局");
 
     const forward = await listDirectedPassages(handle.db, state.world.id, gate.id, nave.id);
@@ -111,7 +111,7 @@ describe.skipIf(!testDatabaseUrl)("directed passages", () => {
     ).toMatchObject({ kind: "found", passage: { fromGateKey: "side-door" } });
   });
 
-  it("opens only the requested sealed direction and reports the local anchor", async () => {
+  it("opens only the requested sealed direction and reports the local passage gate", async () => {
     const { state, gate, nave } = await freshGame("定向通道开门测试局");
     const [passage] = await listDirectedPassages(handle.db, state.world.id, gate.id, nave.id);
     if (!passage) {

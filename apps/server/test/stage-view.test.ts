@@ -94,7 +94,7 @@ describe.skipIf(!testDatabaseUrl)("stage view", () => {
       ["铁闸门", "open"],
     ]);
     // 舞台自己的投影没有观察者：通路上的名字照直写；普通出口只靠通路与 situation。
-    expect(graveyard.stage.anchors).toEqual([]);
+    expect(graveyard.stage.zones).toEqual([]);
     expect(graveyard.stage.gates).toEqual([
       expect.objectContaining({
         key: "north-gate",

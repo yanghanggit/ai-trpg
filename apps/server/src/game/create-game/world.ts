@@ -78,9 +78,9 @@ function validateWorldAffixPlugins(world: World): void {
     });
   });
   world.stages.forEach((stage, stageIndex) => {
-    (stage.anchors ?? []).forEach((anchor, anchorIndex) => {
-      (anchor.items ?? []).forEach((item, itemIndex) => {
-        inspectItem(item, `stages[${stageIndex}].anchors[${anchorIndex}].items[${itemIndex}]`);
+    (stage.zones ?? []).forEach((zone, zoneIndex) => {
+      (zone.items ?? []).forEach((item, itemIndex) => {
+        inspectItem(item, `stages[${stageIndex}].zones[${zoneIndex}].items[${itemIndex}]`);
       });
     });
     (stage.gates ?? []).forEach((gate, gateIndex) => {

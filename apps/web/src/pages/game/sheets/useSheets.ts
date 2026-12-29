@@ -26,19 +26,19 @@ export type Sheet =
   // 顺位投影：打开时的画布决定 `surface`。
   | { kind: "orderProjection"; surface: "stage" | "world" }
   | { kind: "exit"; node: MapNode }
-  | { kind: "anchor"; anchor: GameView["stage"]["anchors"][number] }
+  | { kind: "zone"; zone: GameView["stage"]["zones"][number] }
   | { kind: "gate"; gate: GameView["stage"]["gates"][number] }
   // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
-  // `from` 决定它是模态（只有牌库）还是一层详情（手牌、身上的一件、锚点上的、别人身上的）。
-  // 自己身上那一件不带锚点：它在 `viewer.items` 里，脱下之后按名字仍然找得到。
-  // 锚点上的东西不在背包里，所以连锚点一起记，重读时按 (锚点, 名字) 找。
+  // `from` 决定它是模态（只有牌库）还是一层详情（手牌、身上的一件、区域上的、别人身上的）。
+  // 自己身上那一件不带区域：它在 `viewer.items` 里，脱下之后按名字仍然找得到。
+  // 区域上的东西不在背包里，所以连区域一起记，重读时按 (区域, 名字) 找。
   // 别人身上的件按 (那位, 名字) 找，只在完整信息那一栏出现。
   // `cardId` 只是「刚才点开的是哪张牌」：回来点亮同一张，不参与寻址。
   | {
       kind: "item";
       name: string;
-      from?: "hand" | "deck" | "anchor" | "worn" | "npc";
-      anchorKey?: string;
+      from?: "hand" | "deck" | "zone" | "worn" | "npc";
+      zoneKey?: string;
       actorId?: string;
       cardId?: string;
     }
@@ -89,7 +89,7 @@ export function openedHandCardId(sheet: Sheet | undefined): string | null {
 }
 
 /**
- * 同层详情：压在画布上、不遮手牌的那几种（舞台、自己与 NPC、锚点、手牌与身上的一道道具）。
+ * 同层详情：压在画布上、不遮手牌的那几种（舞台、自己与 NPC、区域、手牌与身上的一道道具）。
  *
  * 它们不是原生 dialog，所以由 `useSheets` 自己接 ESC；同层只画栈顶那一张。
  */
@@ -101,7 +101,7 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
     sheet.kind === "self" ||
     sheet.kind === "npc" ||
     sheet.kind === "stage" ||
-    sheet.kind === "anchor" ||
+    sheet.kind === "zone" ||
     sheet.kind === "gate"
   ) {
     return true;

@@ -2,15 +2,15 @@ import type { StageState } from "../../kernel/actor-state";
 import { renderTurnClock } from "../../kernel/clock";
 import type { GameStateSlice } from "../../kernel/game-state";
 import { isAlive } from "../../lookup";
-import { describeStageAnchors } from "../../stage-state/anchors";
 import { describeStageGates } from "../../stage-state/gates";
+import { describeStageZones } from "../../stage-state/zones";
 import { type StageTurnContext, stageTurnContext } from "./context";
 import { STAGE_ACTION_TOOL_NAMES, STAGE_TOOL_NAMES } from "./tool-names";
 
 /**
  * 舞台本轮的本舞台观察与仲裁规则；仲裁与探针共用。
  *
- * 规则按能力逐条出现：没有通知能力就不提通知，锚点不可改就说不可改。
+ * 规则按能力逐条出现：没有通知能力就不提通知，区域不可改就说不可改。
  * 这些是「编排」而非工具契约，所以写在提示词里而不是每个工具的 description 里。
  */
 export function buildStageTurnInput(state: GameStateSlice, stage: StageState): string {
@@ -26,11 +26,11 @@ export function renderStageTurnInput(context: StageTurnContext): string {
   const canNotify = allowed.includes("notify_world");
   const canUpdateGate = allowed.includes("update_gate");
   const hasGates = context.gateKeys.length > 0;
+  const canUpdateZone = allowed.includes("update_zone");
+  const hasZones = context.zoneKeys.length > 0;
   // 工具名只来自名字表：改名字不会在提示词里留下旧词。
   const finishTurn = STAGE_TOOL_NAMES.finishTurn;
-  const anchorTools = (["add_anchor", "remove_anchor", "update_anchor"] as const)
-    .filter((kind) => allowed.includes(kind))
-    .map((kind) => STAGE_ACTION_TOOL_NAMES[kind]);
+  const zoneTool = STAGE_ACTION_TOOL_NAMES.update_zone;
   const gateTool = STAGE_ACTION_TOOL_NAMES.update_gate;
   const visibleActors = stage.actors.filter((actor) => !actor.concealed);
   const concealedActors = stage.actors.filter((actor) => actor.concealed);
@@ -66,19 +66,18 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿，角色 key：${actor.
     ...(canSubmit
       ? [
           "environment 是舞台此刻的宏观全局图（布局、光线、天时与氛围）：只有本轮已落账的动作结果真的改变了舞台（道具移动、破坏、出现新的可作用点）才提交完整快照；台词、打算、观察与原地等待都不算。",
-          "锚点自己的样子写在各自的 look 里，environment 不必逐个复述锚点外观。",
+          "区域没有独立外观，environment 不必逐个复述区域；区域现状与挂载道具见「区域」段。",
           "environment 是角色看得见的东西：不能写角色名，也不要替角色说出未打通的通道对面是哪里——那是要他们自己发现、问到的事。",
           "没有变化就不要提交 environment；角色携带的道具不属于 environment。",
           "environment 是完整快照，不是差异；同一轮多次提交时后一次覆盖前一次。",
         ]
       : []),
-    ...(anchorTools.length > 0
+    ...(canUpdateZone && hasZones
       ? [
-          `锚点是舞台的可供性，可由你调整：${anchorTools.join(" / ")}。新增锚点必须给创建后不变的语义 key（小写 slug，舞台内唯一）；名字舞台内唯一，总数有上限；移除锚点会连同其上的道具一起移除；改名或改现状不改 key，也不影响挂在上面的道具。`,
-          "look 是锚点恒定可见的外观，创建时必填、之后冻结不可改；不要改写外观，也不要提交 look。situation 是锚点的现状：锚点此刻的状态与变化（如被打开、被破坏、上面的道具被拿走）写在这里，用完整的新现状覆盖，不复述 look；没有变化就不写。",
-          "锚点不承载效果与后果；某个锚点要怎么才算可用（例如必须先完成某件事），写在本舞台设定里，由你仲裁。",
+          `区域是舞台内的道具容器，由内容层固定在舞台上：不能增删，也不能改 key、名字或道具；只能用 ${zoneTool} 改写某个区域的 situation。`,
+          "区域的 situation 写它此刻的状态与变化（如被打开、被破坏、上面的道具被拿走），用完整的新现状覆盖，不复述道具外观；没有变化就不写，省略或空串表示没有现状。",
         ]
-      : ["可交互锚点由内容层固定，本轮不提交、也不能修改；它们只是可供性，不是状态。"]),
+      : ["区域由内容层固定，本轮不提交、也不能修改。"]),
     ...(canUpdateGate
       ? [
           `通路是舞台的连接面，可由你用 ${gateTool} 改写其名字与现状；通路不能增删，key 创建后冻结，布景与拓扑不可改写。`,
@@ -113,7 +112,7 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿，角色 key：${actor.
         ]
       : []),
     `读完就调用 ${finishTurn} 收尾；写动作与收尾可以放在同一次回复里，没有改动就直接收尾。`,
-    `本轮会写库的动作：environment 一次、通道一条、world 报告一份；锚点可调整多个，总数有上限；通路可改写多个；状态效果不受条数限制，按本舞台设定施予。`,
+    `本轮会写库的动作：environment 一次、通道一条、world 报告一份；区域现状可改写多个；通路可改写多个；状态效果不受条数限制，按本舞台设定施予。`,
   ];
 
   return `# 当前舞台
@@ -131,8 +130,8 @@ ${stage.environment}
 ## 同舞台角色
 ${actorLines}${concealedLines}
 
-## 可交互锚点
-${describeStageAnchors(stage.anchors)}
+## 区域
+${describeStageZones(stage.zones)}
 
 ## 通路
 ${describeStageGates(stage.gates, context.passageByGate)}

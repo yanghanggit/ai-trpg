@@ -135,7 +135,7 @@ describe("action sources", () => {
         template: [
           { ref: "item" as const },
           { text: "插进" },
-          { ref: "anchor" as const },
+          { ref: "targetItem" as const },
           { text: "，干蜡裂开。" },
         ],
       },
@@ -173,7 +173,7 @@ describe("action sources", () => {
           template: [
             { ref: "item" as const },
             { text: "插进" },
-            { ref: "anchor" as const },
+            { ref: "targetItem" as const },
             { text: "，干蜡裂开。" },
           ],
         },
@@ -194,34 +194,19 @@ describe("action sources", () => {
     expect(itemsWithTrigger([blade()], "fit")).toEqual([]);
     expect(heldItemActions({ equipment: {}, items: [key] })).toEqual([]);
 
-    const tool = buildFitTool([itemChoiceOf(key)], ["lock"]);
-    expect(tool.function.parameters).toMatchObject({
-      properties: { itemSeq: { enum: [key.seq] }, targetAnchorKey: { enum: ["lock"] } },
-      required: ["itemSeq"],
+    const scenery = [{ seq: 9 as never, name: "木门" }];
+    const sceneryTool = buildFitTool([itemChoiceOf(key)], scenery);
+    expect(sceneryTool.function.parameters).toMatchObject({
+      properties: { itemSeq: { enum: [key.seq] }, targetItemSeq: { enum: [9] } },
+      required: ["itemSeq", "targetItemSeq"],
     });
     expect(() => parseFit({})).toThrow("itemSeq");
-    expect(() => parseFit({ itemSeq: key.seq })).toThrow("二选一");
-    expect(parseFit({ itemSeq: key.seq, targetAnchorKey: " lock " })).toEqual({
-      kind: "fit",
-      itemSeq: key.seq,
-      targetAnchorKey: "lock",
-    });
-    const sceneryTool = buildFitTool(
-      [itemChoiceOf(key)],
-      ["lock"],
-      [{ seq: 9 as never, name: "木门" }],
-    );
-    expect(sceneryTool.function.parameters.properties).toMatchObject({
-      targetItemSeq: { enum: [9] },
-    });
+    expect(() => parseFit({ itemSeq: key.seq })).toThrow("targetItemSeq");
     expect(parseFit({ itemSeq: key.seq, targetItemSeq: 9 })).toEqual({
       kind: "fit",
       itemSeq: key.seq,
       targetItemSeq: 9,
     });
-    expect(() => parseFit({ itemSeq: key.seq, targetAnchorKey: "lock", targetItemSeq: 9 })).toThrow(
-      "二选一",
-    );
   });
 
   it("merges engine, innate, slot and held actions in a fixed order", () => {

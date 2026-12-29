@@ -25,7 +25,7 @@ describe("枯钟修道院 fixture", () => {
       "棺盖没有钉死，只压着一层薄土；缝里漏下石灰和天光。",
     );
     expect(coffin.stage.gates[0]).not.toHaveProperty("scenery");
-    expect(coffin.stage.anchors).toEqual([]);
+    expect(coffin.stage.zones).toEqual([]);
     expect(coffin.stage.sealedExits).toEqual([]);
   });
 
@@ -48,7 +48,7 @@ describe("枯钟修道院 fixture", () => {
       "东侧木门",
     ]);
     expect(graveyard.stage.gates.every((gate) => !("scenery" in gate))).toBe(true);
-    expect(graveyard.stage.anchors).toEqual([]);
+    expect(graveyard.stage.zones).toEqual([]);
     expect(
       graveyard.knownWorld.places.filter((place) => place.visited).map((place) => place.name),
     ).toEqual(["棺材", "墓园"]);

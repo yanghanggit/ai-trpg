@@ -117,8 +117,8 @@ export type GiveAction = {
 
 export type PickupAction = {
   kind: "pickup";
-  /** 道具所在的锚点 key：道具地址是 (锚点 key, 道具序号)。 */
-  targetAnchorKey: string;
+  /** 道具所在的区域 key：道具地址是 (区域 key, 道具序号)。 */
+  targetZoneKey: string;
   itemSeq: ItemSeq;
 };
 
@@ -134,25 +134,21 @@ export type UseAction = {
   targetSignatureSeq?: SignatureSeq;
   /** 只接受当前所在舞台的序号。 */
   targetStageSeq?: StageSeq;
-  /** 当前舞台的可交互锚点 key；必须来自该舞台的 `anchors`。 */
-  targetAnchorKey?: string;
-  /** 当前舞台上的一件 scenery 布景道具序号；与 targetAnchorKey 二选一。 */
+  /** 当前舞台上的一件 scenery 布景道具序号；省略表示作用于舞台本身。 */
   targetItemSeq?: ItemSeq;
 };
 
 /**
- * 把自己持有的一件道具对上当前舞台的一个具象物：锚点或 scenery 布景。
+ * 把自己持有的一件道具对上当前舞台的一件 scenery 布景。
  *
- * 抽象通路本身不是目标；作用于角色的通用使用走 `use`。能不能试由角色有没有这个动作决定，
+ * 抽象通路与区域都不是目标；作用于角色的通用使用走 `use`。能不能试由角色有没有这个动作决定，
  * 试了会发生什么写在道具的 `affixes.fit` 里。
  */
 export type FitAction = {
   kind: "fit";
   itemSeq: ItemSeq;
-  /** 当前舞台的可交互锚点 key；与 targetItemSeq 二选一。 */
-  targetAnchorKey?: string;
-  /** 当前舞台上的一件 scenery 布景道具序号；与 targetAnchorKey 二选一。 */
-  targetItemSeq?: ItemSeq;
+  /** 当前舞台上的一件 scenery 布景道具序号。 */
+  targetItemSeq: ItemSeq;
 };
 
 /**
@@ -251,17 +247,8 @@ export type StageAction =
   | { kind: "notify_world"; notification: string }
   | { kind: "open_passage"; targetStageSeq: StageSeq }
   | {
-      kind: "add_anchor";
-      key: string;
-      name: string;
-      look: string;
-      situation?: string;
-    }
-  | { kind: "remove_anchor"; targetAnchorKey: string }
-  | {
-      kind: "update_anchor";
-      targetAnchorKey: string;
-      name: string;
+      kind: "update_zone";
+      targetZoneKey: string;
       situation?: string;
     }
   | {

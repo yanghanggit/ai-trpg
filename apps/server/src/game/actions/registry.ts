@@ -20,8 +20,8 @@ import type {
   StageRow,
   WorldRow,
 } from "../persistence/rows";
-import { stageItemChoices } from "../stage-state/anchors";
 import { stageSceneryChoices } from "../stage-state/gates";
+import { stageItemChoices } from "../stage-state/zones";
 import type { RuleSnapshot } from "../values/rule-snapshot";
 import { applyAnnounce, buildAnnounceTool, parseAnnounce } from "./announce";
 import { applyBrawl, buildBrawlTool, parseBrawl, resolveBrawl } from "./brawl";
@@ -119,7 +119,7 @@ export type ActorActionSpec<K extends ActionKind = ActionKind> = {
   /**
    * 这次落账之后要不要跑一个舞台回合；省略为需要。
    *
-   * 舞台回合不是「动作的展示」，而是 environment / 锚点 / 通路 / 通道的写入时机，也是舞台
+   * 舞台回合不是「动作的展示」，而是 environment / 区域 / 通路 / 通道的写入时机，也是舞台
    * 对本舞台事件做仲裁的时机。只有动作不可能改变这些、或明确不需要舞台即时表达时才跳过；
    * 新增动作默认需要，避免漏掉舞台后果。
    */
@@ -461,7 +461,7 @@ export const ACTOR_ACTIONS = {
   pickup: {
     buildTool: (context) =>
       buildPickupTool(
-        context.current.stage.anchors.map((anchor) => anchor.key),
+        context.current.stage.zones.map((zone) => zone.key),
         stageItemChoices(context.current.stage),
       ),
     parse: parsePickup,
@@ -476,7 +476,6 @@ export const ACTOR_ACTIONS = {
         context.triggerItems.use,
         context.selfAndTargets,
         stageSeqOf(context.current.stage.seq),
-        context.current.stage.anchors.map((anchor) => anchor.key),
         stageSceneryChoices(context.current.stage),
       ),
     parse: parseUse,
@@ -511,11 +510,7 @@ export const ACTOR_ACTIONS = {
   },
   fit: {
     buildTool: (context) =>
-      buildFitTool(
-        context.triggerItems.fit,
-        context.current.stage.anchors.map((anchor) => anchor.key),
-        stageSceneryChoices(context.current.stage),
-      ),
+      buildFitTool(context.triggerItems.fit, stageSceneryChoices(context.current.stage)),
     parse: parseFit,
     resolve: async (context, action) =>
       resolveFit(context.executor, context.stage, context.actorRow, action),

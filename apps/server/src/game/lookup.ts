@@ -343,53 +343,49 @@ export async function listDropBagItems(
 
 function requireStageItem(
   item: StageItemRow | undefined,
-  anchor: { key: string; name: string },
+  zone: { key: string; name: string },
   ref: string,
 ): StageItemRow {
   if (!item) {
-    throw new GameError("invalid_action", `「${anchor.name}」上没有「${ref}」。`);
+    throw new GameError("invalid_action", `「${zone.name}」上没有「${ref}」。`);
   }
   return item;
 }
 
-/** 按稳定 id 取锚点上的一件舞台道具。 */
+/** 按稳定 id 取区域上的一件舞台道具。 */
 export async function resolveStageItemById(
   executor: Executor,
   stageId: string,
-  anchor: { key: string; name: string },
+  zone: { key: string; name: string },
   itemId: string,
 ): Promise<StageItemRow> {
   return requireStageItem(
-    await loadStageItemById(executor, stageId, anchor.key, itemId),
-    anchor,
+    await loadStageItemById(executor, stageId, zone.key, itemId),
+    zone,
     itemId,
   );
 }
 
-/** 按内容 key 取锚点上的一件舞台道具。 */
+/** 按内容 key 取区域上的一件舞台道具。 */
 export async function resolveStageItemByKey(
   executor: Executor,
   stageId: string,
-  anchor: { key: string; name: string },
+  zone: { key: string; name: string },
   key: string,
 ): Promise<StageItemRow> {
-  return requireStageItem(
-    await loadStageItemByKey(executor, stageId, anchor.key, key),
-    anchor,
-    key,
-  );
+  return requireStageItem(await loadStageItemByKey(executor, stageId, zone.key, key), zone, key);
 }
 
-/** 按道具实体序号取锚点上的一件舞台道具。 */
+/** 按道具实体序号取区域上的一件舞台道具。 */
 export async function resolveStageItemBySeq(
   executor: Executor,
   stageId: string,
-  anchor: { key: string; name: string },
+  zone: { key: string; name: string },
   seq: number,
 ): Promise<StageItemRow> {
   return requireStageItem(
-    await loadStageItemBySeq(executor, stageId, anchor.key, seq),
-    anchor,
+    await loadStageItemBySeq(executor, stageId, zone.key, seq),
+    zone,
     String(seq),
   );
 }

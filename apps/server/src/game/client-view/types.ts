@@ -119,12 +119,11 @@ export type ViewerItem = {
  */
 export type ViewerStat = { key: string; label: string; value: number };
 
-/** 锚点连它承载的道具一起给；道具不再有独立的扁平列表。 */
-export type ViewerAnchor = {
+/** 区域连它承载的道具一起给；道具不再有独立的扁平列表。 */
+export type ViewerZone = {
   key: string;
   name: string;
-  look: string;
-  /** 锚点此刻的状态与变化；不复述 look。 */
+  /** 区域此刻的状态与变化。 */
   situation?: string;
   items: ViewerItem[];
 };
@@ -138,7 +137,7 @@ export type ViewerGatePassage = {
   passage: PassageState;
 };
 
-/** 通路实体：与锚点平级；可选布景提供具象外观。 */
+/** 通路实体：与区域平级；可选布景提供具象外观。 */
 export type ViewerGate = {
   key: string;
   name: string;
@@ -156,7 +155,7 @@ export type ViewerStage = {
   name: string;
   environment: string;
   /** 公共标签，不做观察者遮蔽。 */
-  anchors: ViewerAnchor[];
+  zones: ViewerZone[];
   /** 通路实体：本舞台的连接面与方向状态。 */
   gates: ViewerGate[];
   actors: ViewerAddress[];
@@ -341,7 +340,7 @@ export type StageView = {
     id: string;
     name: string;
     environment: string;
-    anchors: ViewerAnchor[];
+    zones: ViewerZone[];
     gates: ViewerGate[];
     actors: StageViewActor[];
     exits: StageViewExit[];

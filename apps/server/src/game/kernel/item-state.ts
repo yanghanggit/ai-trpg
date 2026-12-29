@@ -16,7 +16,7 @@ export type ItemFrozenFields = Readonly<{
   /** 世界内稳定 key；旧数据缺失时由 toItemState 回退到 name。 */
   key: string;
   name: string;
-  /** 一眼可见的样子；单行，与锚点 look 同形。 */
+  /** 一眼可见的样子；单行。 */
   look: string;
   /** 可选的表面之外特殊信息；不复述 look。 */
   description?: string;

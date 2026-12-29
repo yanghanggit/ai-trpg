@@ -7,7 +7,7 @@ import type { Executor, StageRow } from "../persistence/rows";
 /**
  * 行动落账后的“当时状态”，供 actor 长期 memory 使用。
  *
- * 只写观察者视角的地址、舞台名与“锚点（其上的道具名）”；不写 environment、外观或背包，
+ * 只写观察者视角的地址、舞台名与“区域（其上的道具名）”；不写 environment、外观或背包，
  * 也不使用真实姓名或稳定 id。状态取落账后的最终舞台，move / teleport 才不会写成起点。
  */
 export async function describeMemoryState(
@@ -38,24 +38,24 @@ export async function describeMemoryState(
             return `${label}${isAlive(actor) ? "" : "（已死亡）"}`;
           })
           .join("、");
-  const itemsByAnchor = new Map<string, string[]>();
+  const itemsByZone = new Map<string, string[]>();
   const sceneryByGate = new Map<string, string>();
   for (const item of items) {
-    if (item.anchorKey !== null) {
-      const list = itemsByAnchor.get(item.anchorKey) ?? [];
+    if (item.zoneKey !== null) {
+      const list = itemsByZone.get(item.zoneKey) ?? [];
       list.push(item.name);
-      itemsByAnchor.set(item.anchorKey, list);
+      itemsByZone.set(item.zoneKey, list);
     } else if (item.gateKey !== null) {
       sceneryByGate.set(item.gateKey, item.name);
     }
   }
-  const anchors =
-    stage.anchors.length === 0
+  const zones =
+    stage.zones.length === 0
       ? "无"
-      : stage.anchors
-          .map((anchor) => {
-            const names = itemsByAnchor.get(anchor.key) ?? [];
-            return names.length === 0 ? anchor.name : `${anchor.name}（${names.join("、")}）`;
+      : stage.zones
+          .map((zone) => {
+            const names = itemsByZone.get(zone.key) ?? [];
+            return names.length === 0 ? zone.name : `${zone.name}（${names.join("、")}）`;
           })
           .join("、");
   const gates =
@@ -70,6 +70,6 @@ export async function describeMemoryState(
   return `# 当时
 舞台：${stage.name}
 在场：${actors}
-可交互：${anchors}
+区域：${zones}
 通路：${gates}`;
 }

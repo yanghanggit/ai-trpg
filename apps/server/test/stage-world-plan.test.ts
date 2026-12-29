@@ -40,7 +40,7 @@ describe("stage plan session", () => {
     ).toThrow("计划已收尾");
     expect(() => session.addPassage(stageSeqOf(1))).toThrow("计划已收尾");
     expect(() =>
-      session.addAnchor({ kind: "add_anchor", key: "late", name: "迟到", look: "迟到。" }),
+      session.addZone({ kind: "update_zone", targetZoneKey: "late", situation: "迟到。" }),
     ).toThrow("计划已收尾");
     expect(() => session.finish()).toThrow("计划已收尾");
   });
@@ -60,14 +60,13 @@ describe("stage plan session", () => {
     expect(() => passages.addPassage(stageSeqOf(2))).toThrow("本轮最多打开一条通道");
   });
 
-  it("锚点写入不设每轮条数上限", () => {
+  it("区域写入不设每轮条数上限", () => {
     const session = createStagePlanSession();
-    session.addAnchor({ kind: "add_anchor", key: "anchor-0", name: "锚点 0", look: "第一处。" });
-    session.addAnchor({
-      kind: "add_anchor",
-      key: "another-anchor",
-      name: "再来一个",
-      look: "第二处。",
+    session.addZone({ kind: "update_zone", targetZoneKey: "zone-0", situation: "第一处。" });
+    session.addZone({
+      kind: "update_zone",
+      targetZoneKey: "another-zone",
+      situation: "第二处。",
     });
     expect(session.plan?.actions).toHaveLength(2);
   });

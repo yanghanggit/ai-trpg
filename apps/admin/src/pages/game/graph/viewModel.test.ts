@@ -20,7 +20,7 @@ function stage(id: string, ordinal: number, extra: Partial<GameGraph["stages"][n
     environment: "",
     teleportBlocked: false,
     actions: [],
-    anchors: [],
+    zones: [],
     gates: [],
     ...extra,
   };

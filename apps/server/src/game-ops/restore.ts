@@ -86,12 +86,10 @@ const itemSchema = z.object({
   participatesInAppearance: z.boolean().optional(),
 });
 
-const anchorSchema = z.object({
+const zoneSchema = z.object({
   id: uuid,
-  seq: z.number().int().nonnegative(),
   key: z.string().min(1),
   name: z.string().min(1),
-  look: z.string().min(1),
   situation: z.string().optional(),
   items: z.array(itemSchema),
 });
@@ -138,7 +136,7 @@ const stageSchema = z.object({
   name: z.string().min(1),
   profile: z.string(),
   environment: z.string(),
-  anchors: z.array(anchorSchema),
+  zones: z.array(zoneSchema),
   gates: z.array(gateSchema),
   openingBriefing: z.array(jsonObject),
   ordinal: z.number().int(),
@@ -456,12 +454,10 @@ export async function restoreSnapshotOp(
         name: stage.name,
         profile: stage.profile,
         environment: stage.environment,
-        anchors: stage.anchors.map(({ id, seq, key, name, look, situation }) => ({
+        zones: stage.zones.map(({ id, key, name, situation }) => ({
           id: remap(id),
-          seq,
           key,
           name,
-          look,
           ...(situation === undefined ? {} : { situation }),
         })),
         gates: stage.gates.map(({ id, seq, key, name, situation }) => ({
@@ -562,13 +558,13 @@ export async function restoreSnapshotOp(
     }
 
     for (const stage of state.world.stages) {
-      for (const anchor of stage.anchors) {
-        for (const item of anchor.items) {
+      for (const zone of stage.zones) {
+        for (const item of zone.items) {
           await tx.insert(stageItems).values({
             ...snapshotItemValues(item),
             id: remap(item.id),
             stageId: remap(stage.id),
-            anchorKey: anchor.key,
+            zoneKey: zone.key,
             gateKey: null,
           });
         }
@@ -581,7 +577,7 @@ export async function restoreSnapshotOp(
           ...snapshotItemValues(gate.scenery),
           id: remap(gate.scenery.id),
           stageId: remap(stage.id),
-          anchorKey: null,
+          zoneKey: null,
           gateKey: gate.key,
         });
       }
@@ -840,9 +836,9 @@ function registerIds(state: SnapshotState, ids: Map<string, string>): void {
   register(state.world.id);
   for (const stage of state.world.stages) {
     register(stage.id);
-    for (const anchor of stage.anchors) {
-      register(anchor.id);
-      for (const item of anchor.items) {
+    for (const zone of stage.zones) {
+      register(zone.id);
+      for (const item of zone.items) {
         register(item.id);
       }
     }
@@ -870,9 +866,8 @@ function highestEntitySeq(state: SnapshotState): number {
   let highest = state.world.seq;
   for (const stage of state.world.stages) {
     highest = Math.max(highest, stage.seq);
-    for (const anchor of stage.anchors) {
-      highest = Math.max(highest, anchor.seq);
-      for (const item of anchor.items) {
+    for (const zone of stage.zones) {
+      for (const item of zone.items) {
         highest = Math.max(highest, item.seq);
       }
     }

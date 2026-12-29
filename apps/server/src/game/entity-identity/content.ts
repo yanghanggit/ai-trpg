@@ -25,13 +25,22 @@ export function collectWorldIdentityEntries(world: World): IdentityEntry[] {
         path: ["stages", stageIndex, "name"],
       }),
     );
-    (stage.anchors ?? []).forEach((anchor, anchorIndex) => {
-      (anchor.items ?? []).forEach((item, itemIndex) => {
+    (stage.zones ?? []).forEach((zone, zoneIndex) => {
+      entries.push(
+        entry({
+          kind: "zone",
+          key: `${stage.key}/${zone.key}`,
+          name: zone.name,
+          scope: stage.key,
+          path: ["stages", stageIndex, "zones", zoneIndex, "name"],
+        }),
+      );
+      (zone.items ?? []).forEach((item, itemIndex) => {
         collectAffixes(entries, item.affixes, [
           "stages",
           stageIndex,
-          "anchors",
-          anchorIndex,
+          "zones",
+          zoneIndex,
           "items",
           itemIndex,
           "affixes",
@@ -111,8 +120,8 @@ export function collectWorldItemDefinitions(world: World): { key: string; name: 
     }
   }
   for (const stage of world.stages) {
-    for (const anchor of stage.anchors ?? []) {
-      for (const item of anchor.items ?? []) {
+    for (const zone of stage.zones ?? []) {
+      for (const item of zone.items ?? []) {
         push(item);
       }
     }

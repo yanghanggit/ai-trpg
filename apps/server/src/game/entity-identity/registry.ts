@@ -7,6 +7,7 @@ import {
   stageIdentities,
   statusEffectIdentities,
   worldIdentities,
+  zoneIdentities,
 } from "../../db/schema";
 import { GameError, type GameErrorCode } from "../errors";
 import type { Executor } from "../persistence/rows";
@@ -22,6 +23,8 @@ export type IdentityClaim = {
   kind: IdentityKind;
   key: string;
   name: string;
+  /** 名字作用域；区域必须给所属舞台 key，其它类型省略。 */
+  scope?: string;
   entityId?: string;
   errorCode?: GameErrorCode;
 };
@@ -33,13 +36,19 @@ export type IdentityClaimResult = {
 
 type IdentityTable = typeof worldIdentities;
 
-const IDENTITY_TABLES: Record<IdentityKind, IdentityTable> = {
+const IDENTITY_TABLES: Record<Exclude<IdentityKind, "zone">, IdentityTable> = {
   world: worldIdentities,
   stage: stageIdentities as unknown as IdentityTable,
   gate: gateIdentities as unknown as IdentityTable,
   actor: actorIdentities as unknown as IdentityTable,
   affix: affixIdentities as unknown as IdentityTable,
   statusEffect: statusEffectIdentities as unknown as IdentityTable,
+};
+
+type DefinitionRow = {
+  key: string;
+  normalizedName: string;
+  scope?: string;
 };
 
 /** 同 key 同名幂等；同 key 异名或同类同名抛错。 */
@@ -49,6 +58,7 @@ export async function claimIdentity(
 ): Promise<IdentityClaimResult> {
   const normalizedName = normalizeEntityName(claim.name);
   const key = claim.key.trim();
+  const scope = claim.scope?.trim() ?? "";
   const errorCode = claim.errorCode ?? "invalid_state";
   if (key.length === 0) {
     throw new GameError(errorCode, "定义 key 不能为空");
@@ -56,9 +66,11 @@ export async function claimIdentity(
   if (normalizedName.length === 0) {
     throw new GameError(errorCode, "名字不能为空");
   }
+  if (claim.kind === "zone" && scope.length === 0) {
+    throw new GameError(errorCode, "区域身份缺少所属舞台作用域");
+  }
 
-  const table = IDENTITY_TABLES[claim.kind];
-  const byKey = await findDefinition(executor, table, claim.gameId, key);
+  const byKey = await findDefinition(executor, claim.kind, claim.gameId, key);
   if (byKey) {
     if (byKey.normalizedName !== normalizedName) {
       throw new GameError(
@@ -69,7 +81,7 @@ export async function claimIdentity(
     return { status: "existing", normalizedName };
   }
 
-  const byName = await findName(executor, table, claim.gameId, normalizedName);
+  const byName = await findName(executor, claim.kind, claim.gameId, scope, normalizedName);
   if (byName) {
     if (byName.key === key) {
       return { status: "existing", normalizedName };
@@ -80,27 +92,37 @@ export async function claimIdentity(
     );
   }
 
-  const inserted = await executor
-    .insert(table)
-    .values({
-      gameId: claim.gameId,
-      key,
-      name: claim.name,
-      normalizedName,
-      entityId: claim.entityId ?? null,
-    })
-    .onConflictDoNothing()
-    .returning({ key: table.key });
+  const inserted =
+    claim.kind === "zone"
+      ? await executor
+          .insert(zoneIdentities)
+          .values({
+            gameId: claim.gameId,
+            scope,
+            key,
+            name: claim.name,
+            normalizedName,
+            entityId: claim.entityId ?? null,
+          })
+          .onConflictDoNothing()
+          .returning({ key: zoneIdentities.key })
+      : await insertGlobalIdentity(executor, IDENTITY_TABLES[claim.kind], {
+          gameId: claim.gameId,
+          key,
+          name: claim.name,
+          normalizedName,
+          entityId: claim.entityId ?? null,
+        });
   if (inserted.length > 0) {
     return { status: "claimed", normalizedName };
   }
 
   // 并发冲突后回读唯一约束的裁决。
-  const byKeyAfter = await findDefinition(executor, table, claim.gameId, key);
+  const byKeyAfter = await findDefinition(executor, claim.kind, claim.gameId, key);
   if (byKeyAfter?.normalizedName === normalizedName) {
     return { status: "existing", normalizedName };
   }
-  const byNameAfter = await findName(executor, table, claim.gameId, normalizedName);
+  const byNameAfter = await findName(executor, claim.kind, claim.gameId, scope, normalizedName);
   if (byNameAfter?.key === key) {
     return { status: "existing", normalizedName };
   }
@@ -108,6 +130,20 @@ export async function claimIdentity(
     errorCode,
     `名字重复: ${normalizedName}（${IDENTITY_KIND_LABELS[claim.kind]} 已占用）`,
   );
+}
+
+async function insertGlobalIdentity(
+  executor: Executor,
+  table: IdentityTable,
+  values: {
+    gameId: string;
+    key: string;
+    name: string;
+    normalizedName: string;
+    entityId: string | null;
+  },
+): Promise<{ key: string }[]> {
+  return executor.insert(table).values(values).onConflictDoNothing().returning({ key: table.key });
 }
 
 /** 改写定义的名字，key 保持不变；名字仍受同类唯一约束。 */
@@ -118,11 +154,13 @@ export async function renameIdentity(
     kind: IdentityKind;
     key: string;
     name: string;
+    scope?: string;
     errorCode?: GameErrorCode;
   },
 ): Promise<{ status: "renamed" | "unchanged"; normalizedName: string }> {
   const normalizedName = normalizeEntityName(input.name);
   const key = input.key.trim();
+  const scope = input.scope?.trim() ?? "";
   const errorCode = input.errorCode ?? "invalid_state";
   if (key.length === 0) {
     throw new GameError(errorCode, "定义 key 不能为空");
@@ -130,9 +168,11 @@ export async function renameIdentity(
   if (normalizedName.length === 0) {
     throw new GameError(errorCode, "名字不能为空");
   }
+  if (input.kind === "zone" && scope.length === 0) {
+    throw new GameError(errorCode, "区域身份缺少所属舞台作用域");
+  }
 
-  const table = IDENTITY_TABLES[input.kind];
-  const byKey = await findDefinition(executor, table, input.gameId, key);
+  const byKey = await findDefinition(executor, input.kind, input.gameId, key);
   if (!byKey) {
     // 旧快照分叉出的局可能没有身份行：按新名字补占位。
     await claimIdentity(executor, input);
@@ -142,7 +182,7 @@ export async function renameIdentity(
     return { status: "unchanged", normalizedName };
   }
 
-  const byName = await findName(executor, table, input.gameId, normalizedName);
+  const byName = await findName(executor, input.kind, input.gameId, scope, normalizedName);
   if (byName && byName.key !== key) {
     throw new GameError(
       errorCode,
@@ -150,10 +190,24 @@ export async function renameIdentity(
     );
   }
 
-  await executor
-    .update(table)
-    .set({ name: input.name, normalizedName })
-    .where(and(eq(table.gameId, input.gameId), eq(table.key, key)));
+  if (input.kind === "zone") {
+    await executor
+      .update(zoneIdentities)
+      .set({ name: input.name, normalizedName })
+      .where(
+        and(
+          eq(zoneIdentities.gameId, input.gameId),
+          eq(zoneIdentities.key, key),
+          eq(zoneIdentities.scope, scope),
+        ),
+      );
+  } else {
+    const table = IDENTITY_TABLES[input.kind];
+    await executor
+      .update(table)
+      .set({ name: input.name, normalizedName })
+      .where(and(eq(table.gameId, input.gameId), eq(table.key, key)));
+  }
   return { status: "renamed", normalizedName };
 }
 
@@ -201,12 +255,25 @@ export async function recordItemIdentities(
 
 async function findDefinition(
   executor: Pick<Executor, "select">,
-  table: IdentityTable,
+  kind: IdentityKind,
   gameId: string,
   key: string,
-): Promise<IdentityTable["$inferSelect"] | undefined> {
+): Promise<DefinitionRow | undefined> {
+  if (kind === "zone") {
+    const [row] = await executor
+      .select({
+        key: zoneIdentities.key,
+        normalizedName: zoneIdentities.normalizedName,
+        scope: zoneIdentities.scope,
+      })
+      .from(zoneIdentities)
+      .where(and(eq(zoneIdentities.gameId, gameId), eq(zoneIdentities.key, key)))
+      .limit(1);
+    return row;
+  }
+  const table = IDENTITY_TABLES[kind];
   const [row] = await executor
-    .select()
+    .select({ key: table.key, normalizedName: table.normalizedName })
     .from(table)
     .where(and(eq(table.gameId, gameId), eq(table.key, key)))
     .limit(1);
@@ -215,12 +282,28 @@ async function findDefinition(
 
 async function findName(
   executor: Pick<Executor, "select">,
-  table: IdentityTable,
+  kind: IdentityKind,
   gameId: string,
+  scope: string,
   normalizedName: string,
-): Promise<IdentityTable["$inferSelect"] | undefined> {
+): Promise<{ key: string } | undefined> {
+  if (kind === "zone") {
+    const [row] = await executor
+      .select({ key: zoneIdentities.key })
+      .from(zoneIdentities)
+      .where(
+        and(
+          eq(zoneIdentities.gameId, gameId),
+          eq(zoneIdentities.scope, scope),
+          eq(zoneIdentities.normalizedName, normalizedName),
+        ),
+      )
+      .limit(1);
+    return row;
+  }
+  const table = IDENTITY_TABLES[kind];
   const [row] = await executor
-    .select()
+    .select({ key: table.key })
     .from(table)
     .where(and(eq(table.gameId, gameId), eq(table.normalizedName, normalizedName)))
     .limit(1);
@@ -233,6 +316,7 @@ function entryToClaim(gameId: string, entry: IdentityEntry): IdentityClaim {
     kind: entry.kind,
     key: entry.key,
     name: entry.name,
+    ...(entry.scope === undefined ? {} : { scope: entry.scope }),
     ...(entry.entityId === undefined ? {} : { entityId: entry.entityId }),
   };
 }

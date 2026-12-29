@@ -2,8 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { gameViewFixtures } from "../../test/gameViews";
 import { chooseFromMenu, openMap, openTray, renderGame } from "../../test/stagePage";
-import AnchorPanel from "./panels/AnchorPanel";
 import GatePanel from "./panels/GatePanel";
+import ZonePanel from "./panels/ZonePanel";
 
 const roster = [
   { id: "st1", name: "鸦葬岗", stageSeq: 2, actors: [] },
@@ -11,7 +11,7 @@ const roster = [
   { id: "st3", name: "封尸窖", stageSeq: 5, actors: [] },
 ];
 
-describe("StagePage：交互点与出口", () => {
+describe("StagePage：区域与出口", () => {
   it("「称呼」浮窗是一张账本：一行一个签名，写我叫他什么与形态", () => {
     renderGame();
 
@@ -35,18 +35,18 @@ describe("StagePage：交互点与出口", () => {
     expect(within(sheet).queryByText("守夜塔")).not.toBeInTheDocument();
   });
 
-  it("交互点的面板只说这地方本身：上面放着什么交给画布上的屉", () => {
-    const anchor = gameViewFixtures.active.stage.anchors.find((entry) => entry.key === "pole");
-    if (anchor === undefined) {
+  it("区域的面板只说这处现状：上面放着什么交给画布上的屉", () => {
+    const zone = gameViewFixtures.active.stage.zones.find((entry) => entry.key === "pole");
+    if (zone === undefined) {
       throw new Error("fixture 里没有最高的木杆");
     }
-    render(<AnchorPanel anchor={anchor} onClose={vi.fn()} />);
+    render(<ZonePanel zone={zone} onClose={vi.fn()} />);
 
-    // 地图钉只留标签；描写全文在面板里。
+    // 区域没有独立外观，面板只展示现状。
     expect(screen.getByText("杆上挂着褪色的布条")).toBeInTheDocument();
     // 与角色详情同一块面板：同尺寸，点哪个都不跳。
     expect(document.querySelector(".actor-detail")).not.toBeNull();
-    // 上面放着什么不在这里重复一遍——画布已经摊在锚点卡旁的屉里了。
+    // 上面放着什么不在这里重复一遍——画布已经摊在区域卡旁的屉里了。
     expect(screen.queryByText("旧骨哨")).not.toBeInTheDocument();
   });
 
@@ -56,31 +56,31 @@ describe("StagePage：交互点与出口", () => {
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     const slot = within(canvas).getByRole("button", { name: /通路\s*塔门/ });
     // 槽不是卡。
-    expect(slot).toHaveClass("passage-anchor");
+    expect(slot).toHaveClass("passage-gate");
     expect(slot).not.toHaveClass("card");
     expect(slot).toHaveTextContent("塔门");
     expect(slot).toHaveTextContent("守夜塔 · 通着");
-    expect(slot.querySelector(".passage-anchor__lock")).toBeNull();
+    expect(slot.querySelector(".passage-gate__lock")).toBeNull();
 
     // 封着的槽有锁；没去过只写展示占位。
     const gap = within(canvas).getByRole("button", { name: /通路\s*石缝/ });
-    expect(gap).toHaveClass("passage-anchor--sealed");
+    expect(gap).toHaveClass("passage-gate--sealed");
     expect(gap).toHaveTextContent("未探明地点#5 · 封着");
-    expect(gap.querySelector(".passage-anchor__lock")).not.toBeNull();
+    expect(gap.querySelector(".passage-gate__lock")).not.toBeNull();
   });
 
-  it("有道具的锚点仍是卡，右侧展开道具屉；空着只有卡", () => {
+  it("有道具的区域仍是卡，右侧展开道具屉；空着只有卡", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     const pole = within(canvas).getByRole("button", {
-      name: "交互点 最高的木杆 · 上面 1 件",
+      name: "区域 最高的木杆 · 上面 1 件",
     });
     expect(pole).toHaveClass("card");
-    expect(pole).toHaveClass("anchor-card");
-    expect(pole).toHaveTextContent("交互点");
+    expect(pole).toHaveClass("zone-card");
+    expect(pole).toHaveTextContent("区域");
     // 屉默认摊开：道具就摆在卡右侧，把儿上是件数。
-    expect(canvas.querySelector(".anchor-tray")).not.toBeNull();
+    expect(canvas.querySelector(".zone-tray")).not.toBeNull();
     expect(within(canvas).getByRole("button", { name: "最高的木杆 · 道具 1 件" })).toHaveAttribute(
       "aria-expanded",
       "true",
@@ -88,44 +88,44 @@ describe("StagePage：交互点与出口", () => {
 
     const item = within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ });
     expect(item).toHaveClass("card");
-    expect(item).toHaveClass("anchor-tray__item");
-    // 归属由屉与锚点卡表达，卡面不再写一行「放在…上」。
+    expect(item).toHaveClass("zone-tray__item");
+    // 归属由屉与区域卡表达，卡面不再写一行「放在…上」。
     expect(item).not.toHaveTextContent("放在");
-    expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(1);
-    expect(pole.closest(".anchor-group")?.querySelector(".anchor-tray")).not.toBeNull();
+    expect(canvas.querySelectorAll(".zone-tray__item")).toHaveLength(1);
+    expect(pole.closest(".zone-group")?.querySelector(".zone-tray")).not.toBeNull();
 
-    // 空锚点只有卡，不展开屉。
-    const pit = within(canvas).getByRole("button", { name: "交互点 新挖的坑 · 空着" });
+    // 空区域只有卡，不展开屉。
+    const pit = within(canvas).getByRole("button", { name: "区域 新挖的坑 · 空着" });
     expect(pit).toHaveClass("card");
-    expect(pit).toHaveClass("anchor-card");
-    expect(pit.closest(".anchor-group")?.querySelector(".anchor-tray")).toBeNull();
+    expect(pit).toHaveClass("zone-card");
+    expect(pit.closest(".zone-group")?.querySelector(".zone-tray")).toBeNull();
 
-    // 空锚点点开的仍是那处地方的浮窗。
+    // 空区域点开的仍是那处地方的浮窗。
     fireEvent.click(pit);
     expect(screen.getByRole("dialog", { name: "新挖的坑" })).toBeInTheDocument();
   });
 
-  it("把儿收起又摊开：默认摊开，点一下就收回；空锚点没有把儿", () => {
+  it("把儿收起又摊开：默认摊开，点一下就收回；空区域没有把儿", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     const badge = within(canvas).getByRole("button", { name: "最高的木杆 · 道具 1 件" });
 
     expect(badge).toHaveAttribute("aria-expanded", "true");
-    expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(1);
+    expect(canvas.querySelectorAll(".zone-tray__item")).toHaveLength(1);
 
     fireEvent.click(badge);
     expect(badge).toHaveAttribute("aria-expanded", "false");
-    expect(canvas.querySelector(".anchor-tray")).toBeNull();
+    expect(canvas.querySelector(".zone-tray")).toBeNull();
 
     fireEvent.click(badge);
     expect(badge).toHaveAttribute("aria-expanded", "true");
-    expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(1);
+    expect(canvas.querySelectorAll(".zone-tray__item")).toHaveLength(1);
 
     expect(within(canvas).queryByRole("button", { name: /新挖的坑 · 道具/ })).toBeNull();
   });
 
-  it("点锚点上那件东西：开的是这件东西的详情，不绕到整处交互点", () => {
+  it("点区域上那件东西：开的是这件东西的详情，不绕到整处区域", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
@@ -133,11 +133,11 @@ describe("StagePage：交互点与出口", () => {
     fireEvent.click(within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ }));
     const item = screen.getByRole("dialog", { name: "旧骨哨" });
     expect(item).toHaveTextContent("吹起来像鸟叫");
-    // 点的是牌，不是那根杆子：交互点的浮窗不该跟着开。
+    // 点的是牌，不是那根杆子：区域的浮窗不该跟着开。
     expect(screen.queryByRole("dialog", { name: "最高的木杆" })).not.toBeInTheDocument();
 
-    // 点锚点卡本身，仍是那处地方的浮窗（东西都在里面）。
-    fireEvent.click(within(canvas).getByRole("button", { name: /交互点\s*最高的木杆/ }));
+    // 点区域卡本身，仍是那处地方的浮窗（东西都在里面）。
+    fireEvent.click(within(canvas).getByRole("button", { name: /区域\s*最高的木杆/ }));
     const sheet = screen.getByRole("dialog", { name: "最高的木杆" });
     expect(sheet).toBeInTheDocument();
 
@@ -155,7 +155,7 @@ describe("StagePage：交互点与出口", () => {
 
     expect(screen.getByText("通路")).toBeInTheDocument();
     expect(screen.getByText("通往 未探明地点#5 · 封着")).toBeInTheDocument();
-    // 这条通路没有布景：明确说明它是抽象连接面，不套锚点/立绘。
+    // 这条通路没有布景：明确说明它是抽象连接面，不套区域/立绘。
     expect(screen.getByText("这条通路没有布景，只是抽象的连接面。")).toBeInTheDocument();
     expect(document.querySelector(".detail-side")).toBeNull();
   });

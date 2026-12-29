@@ -23,13 +23,16 @@ export function auditEntityIdentities(entries: readonly IdentityEntry[]): Identi
     const byName = new Map<string, IdentityEntry[]>();
     const byKey = new Map<string, IdentityEntry[]>();
     for (const item of bucket) {
-      byName.set(item.normalizedName, [...(byName.get(item.normalizedName) ?? []), item]);
+      const scope = item.scope ?? "";
+      const nameScope = `${item.kind}\u0000${scope}`;
+      const nameBucket = `${nameScope}\u0000${item.normalizedName}`;
+      byName.set(nameBucket, [...(byName.get(nameBucket) ?? []), item]);
       byKey.set(item.key, [...(byKey.get(item.key) ?? []), item]);
-      const definition = `${item.kind}\u0000${item.key}\u0000${item.normalizedName}`;
+      const definition = `${item.kind}\u0000${scope}\u0000${item.key}\u0000${item.normalizedName}`;
       allowedGroups.set(definition, [...(allowedGroups.get(definition) ?? []), item]);
     }
 
-    for (const [normalizedName, group] of byName) {
+    for (const group of byName.values()) {
       if (group.length < 2) {
         continue;
       }
@@ -41,7 +44,7 @@ export function auditEntityIdentities(entries: readonly IdentityEntry[]): Identi
         reason: "name",
         key: group[0]?.key ?? "",
         name: group[0]?.name ?? "",
-        normalizedName,
+        normalizedName: group[0]?.normalizedName ?? "",
         entries: group,
       });
     }

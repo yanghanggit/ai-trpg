@@ -54,7 +54,7 @@ export default function GatePanel({
           {gate.passages.map((passage) => (
             <p
               key={passage.stageId}
-              className={`anchor-passage${passage.passage === "open" ? "" : " anchor-passage--sealed"}`}
+              className={`gate-passage${passage.passage === "open" ? "" : " gate-passage--sealed"}`}
             >
               通往 {targetOf(passage)} · {passageState(passage)}
             </p>

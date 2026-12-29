@@ -13,11 +13,11 @@ import type { Card } from "../deck/card";
 import DeckDialog from "../deck/DeckDialog";
 import type { useDeck } from "../deck/useDeck";
 import ExitPanel from "../map/ExitPanel";
-import AnchorPanel from "../panels/AnchorPanel";
 import GatePanel from "../panels/GatePanel";
 import NamesPanel from "../panels/NamesPanel";
 import StagePanel from "../panels/StagePanel";
 import WorldPanel from "../panels/WorldPanel";
+import ZonePanel from "../panels/ZonePanel";
 import type { StageEquipment } from "../stagePageProps";
 import ActionDialog from "./ActionDialog";
 import AnnounceDialog from "./AnnounceDialog";
@@ -129,11 +129,11 @@ export default function StageSheets({
         );
       case "item": {
         // 穿脱之后这一件换了读数：浮窗按名字重读，手里不留旧快照。
-        // 锚点上的那件不在背包里，按 (锚点, 名字) 回舞台上重读——拾走之后这里自然就没有了。
+        // 区域上的那件不在背包里，按 (区域, 名字) 回舞台上重读——拾走之后这里自然就没有了。
         const item =
-          opened.from === "anchor"
-            ? stage.anchors
-                .find((entry) => entry.key === opened.anchorKey)
+          opened.from === "zone"
+            ? stage.zones
+                .find((entry) => entry.key === opened.zoneKey)
                 ?.items.find((entry) => entry.name === opened.name)
             : opened.from === "npc"
               ? stage.actors
@@ -303,8 +303,8 @@ export default function StageSheets({
         return <SettingsDialog onClose={onClose} />;
       case "stage":
         return <StagePanel stage={view.stage} onClose={onClose} />;
-      case "anchor":
-        return <AnchorPanel anchor={opened.anchor} onClose={onClose} />;
+      case "zone":
+        return <ZonePanel zone={opened.zone} onClose={onClose} />;
       case "gate":
         return <GatePanel gate={opened.gate} trueStageNameOf={stageTrueNameOf} onClose={onClose} />;
       case "exit":

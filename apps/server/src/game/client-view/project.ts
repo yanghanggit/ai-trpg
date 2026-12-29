@@ -61,7 +61,7 @@ export function itemReadsOf(item: ItemState): ViewerRead[] {
 /**
  * 角色背包里的一件：在公共形状上补两个槽位读数。
  *
- * 舞台与锚点上的道具不走这里——放在地上的东西没有「穿着」这回事，
+ * 舞台与区域上的道具不走这里——放在地上的东西没有「穿着」这回事，
  * 它们只需要 `viewerItemOf`。穿戴状态是角色自己的事实，所以读的是角色的 `equipment`。
  */
 export function actorItemOf(item: ItemState, equipment: EquipmentSlots): ViewerItem {

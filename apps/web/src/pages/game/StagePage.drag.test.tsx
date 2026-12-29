@@ -40,15 +40,15 @@ describe("StagePage：卡的位置", () => {
     expect(screen.getByRole("dialog", { name: "角色" })).toBeInTheDocument();
   });
 
-  it("拖锚点卡：卡和右侧的屉一起走，拖完不打开锚点", () => {
+  it("拖区域卡：卡和右侧的屉一起走，拖完不打开区域", () => {
     renderGame();
 
-    const card = screen.getByRole("button", { name: /交互点\s*最高的木杆/ });
-    const group = card.closest(".anchor-group");
+    const card = screen.getByRole("button", { name: /区域\s*最高的木杆/ });
+    const group = card.closest(".zone-group");
     if (group === null) {
-      throw new Error("锚点卡不在 anchor-group 里");
+      throw new Error("区域卡不在 zone-group 里");
     }
-    const point = layoutStage(gameViewFixtures.active.stage).anchors.get("pole");
+    const point = layoutStage(gameViewFixtures.active.stage).zones.get("pole");
     if (point === undefined) {
       throw new Error("fixture 里没有最高的木杆");
     }
@@ -56,10 +56,10 @@ describe("StagePage：卡的位置", () => {
 
     drag(card, 40, -20);
     expect(spotOf(group as HTMLElement)).toEqual([`${point.x + 40}px`, `${point.y - 20}px`]);
-    // 拖完补的那一下 click 只落位置，不开锚点面板。
+    // 拖完补的那一下 click 只落位置，不开区域面板。
     expect(screen.queryByRole("dialog", { name: "最高的木杆" })).not.toBeInTheDocument();
 
-    // 复位把锚点也拨回初始位置。
+    // 复位把区域也拨回初始位置。
     fireEvent.click(screen.getByRole("button", { name: /复位/ }));
     expect(spotOf(group as HTMLElement)).toEqual([`${point.x}px`, `${point.y}px`]);
   });
@@ -127,7 +127,7 @@ describe("StagePage：卡的位置", () => {
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     expect(within(canvas).getByRole("button", { name: /通路\s*塔门/ })).toHaveClass(
-      "passage-anchor--armed",
+      "passage-gate--armed",
     );
 
     fireEvent.click(screen.getByRole("button", { name: /复位/ }));
@@ -145,7 +145,7 @@ describe("StagePage：卡的位置", () => {
       />,
     );
     expect(within(canvas).getByRole("button", { name: /通路\s*塔门/ })).not.toHaveClass(
-      "passage-anchor--armed",
+      "passage-gate--armed",
     );
   });
 
@@ -207,7 +207,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     fireEvent.pointerMove(self, { pointerId: 9, clientX: 200 + dx, clientY: 200 + dy });
 
     expect(
-      screen.getByRole("region", { name: "当前舞台" }).querySelector(".passage-anchor--over"),
+      screen.getByRole("region", { name: "当前舞台" }).querySelector(".passage-gate--over"),
     ).not.toBeNull();
     expect([self.style.left, self.style.top]).toEqual([`${target.x}px`, `${target.y}px`]);
     expect(plan).not.toHaveBeenCalled();
@@ -356,7 +356,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     // 卡落在松手处：槽不高亮、不入待出发、卡不歪。
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     expect(within(canvas).queryByRole("button", { name: /待出发/ })).not.toBeInTheDocument();
-    expect(canvas.querySelector(".passage-anchor--over")).toBeNull();
+    expect(canvas.querySelector(".passage-gate--over")).toBeNull();
     expect(self.style.getPropertyValue("--stack-tilt")).toBe("0deg");
   });
 
@@ -400,7 +400,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     const slot = within(canvas).getByRole("button", { name: /通路\s*塔门/ });
     // 胶囊写目的地；「待出发」只在可读名里。
-    expect(slot).toHaveClass("passage-anchor--armed");
+    expect(slot).toHaveClass("passage-gate--armed");
     expect(slot).toHaveTextContent("去 守夜塔");
     expect(slot).toHaveTextContent("从塔门");
     expect(slot.getAttribute("aria-label")).toContain("待出发");

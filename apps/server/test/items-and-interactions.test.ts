@@ -25,7 +25,7 @@ import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { createGameWithoutActorControls } from "./engine-game";
-import { actorItemSeq, anchorItemSeq } from "./item-seq";
+import { actorItemSeq, zoneItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 import { silentService } from "./silent-service";
 
@@ -105,16 +105,18 @@ class AffixObservationService implements ChatCompletionService {
   }
 }
 
-/** 观察按锚点 key 点名，渲染时仍写出锚点名字。 */
-class AnchorObservationAffixService implements ChatCompletionService {
+/** 观察按布景道具序号点名，渲染时仍写出布景名字。 */
+class SceneryObservationAffixService implements ChatCompletionService {
+  constructor(private readonly targetItemSeq: number) {}
+
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     return toolCallResult(request, [
       {
         name: "record_observation",
         args: {
           affixName: "松脂渗毛",
-          targetAnchorKey: "latch",
-          template: [{ ref: "anchor" }, { text: "上出现一圈焦痕。" }],
+          targetItemSeq: this.targetItemSeq,
+          template: [{ ref: "targetItem" }, { text: "上出现一圈焦痕。" }],
         },
       },
       { name: "submit_affix", args: {} },
@@ -163,6 +165,8 @@ class MovingTargetAffixService implements ChatCompletionService {
 
 /** 同词缀同目标后写覆盖前写；不同目标各自保留。 */
 class ObservationOverwriteService implements ChatCompletionService {
+  constructor(private readonly targetItemSeq: number) {}
+
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     const recordActor = (text: string) => ({
       name: "record_observation",
@@ -174,8 +178,8 @@ class ObservationOverwriteService implements ChatCompletionService {
         name: "record_observation",
         args: {
           affixName: "松脂渗毛",
-          targetAnchorKey: "latch",
-          template: [{ ref: "anchor" }, { text: "上留下一圈焦痕。" }],
+          targetItemSeq: this.targetItemSeq,
+          template: [{ ref: "targetItem" }, { text: "上留下一圈焦痕。" }],
         },
       },
       recordActor("灰毛上翻起三号焦痕。"),
@@ -266,7 +270,7 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 const ITEM_WORLD = {
   ...TEST_WORLD,
-  // 这一组只验道具流转：没有通道，门闩就是普通锚点，道具挂在它上面才是合法的。
+  // 这一组只验道具流转：没有通道，门闩就是普通区域，道具挂在它上面才是合法的。
   passages: [],
   // 窃取用例针对背包里那盏提灯：先把它从穿戴槽里取下来，穿戴中的东西本来就不该能被偷。
   actors: TEST_WORLD.actors.map((actor) =>
@@ -277,8 +281,8 @@ const ITEM_WORLD = {
     gates: [],
     ...(stage.key === "gate"
       ? {
-          anchors: (stage.anchors ?? []).map((anchor) => ({
-            ...anchor,
+          zones: (stage.zones ?? []).map((zone) => ({
+            ...zone,
             items: [
               {
                 key: "test-torch",
@@ -408,12 +412,12 @@ const STACK_WORLD = {
     stage.key === "gate"
       ? {
           ...stage,
-          anchors: (stage.anchors ?? []).map((anchor) =>
-            anchor.key === "latch"
+          zones: (stage.zones ?? []).map((zone) =>
+            zone.key === "latch"
               ? {
-                  ...anchor,
+                  ...zone,
                   items: [
-                    ...(anchor.items ?? []),
+                    ...(zone.items ?? []),
                     {
                       key: "dried-herb-stage",
                       name: "舞台干药草",
@@ -430,7 +434,7 @@ const STACK_WORLD = {
                     },
                   ],
                 }
-              : anchor,
+              : zone,
           ),
         }
       : stage,
@@ -455,6 +459,26 @@ const WEAPON_WORLD = {
 
 const AFFIX_WORLD = {
   ...TEST_WORLD,
+  stages: TEST_WORLD.stages.map((stage) =>
+    stage.key === "gate"
+      ? {
+          ...stage,
+          gates: (stage.gates ?? []).map((gate) =>
+            gate.key === "latch"
+              ? {
+                  ...gate,
+                  scenery: {
+                    key: "test-latch-scenery",
+                    name: "锁孔",
+                    look: "门板中央的铜锁孔。",
+                    kind: "scenery" as const,
+                  },
+                }
+              : gate,
+          ),
+        }
+      : stage,
+  ),
   actors: TEST_WORLD.actors.map((actor) =>
     actor.name === "守烬人"
       ? {
@@ -524,12 +548,16 @@ const SEALED_WORLD: World = {
       profile: "测试用铁闸门。",
       actions: ["submit_environment"] as const,
       environment: "门板上刻着鼠牙。",
-      gates: [{ key: "keyhole", name: "锁孔" }],
-      anchors: [
+      gates: [
         {
           key: "keyhole",
           name: "锁孔",
-          look: "门板中央的铜锁孔。",
+          scenery: {
+            key: "sealed-keyhole-scenery",
+            name: "锁孔",
+            look: "门板中央的铜锁孔。",
+            kind: "scenery" as const,
+          },
         },
       ],
     },
@@ -570,7 +598,7 @@ const SEALED_WORLD: World = {
                     template: [
                       { ref: "item" as const },
                       { text: "插进" },
-                      { ref: "anchor" as const },
+                      { ref: "targetItem" as const },
                       { text: "的锁孔，干蜡裂开。" },
                     ],
                   },
@@ -1212,10 +1240,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(service.input).toContain("- lantern-monk：提灯修士");
     expect(service.toolsJson).toContain('"targetActorKey"');
     expect(service.toolsJson).toContain('"lantern-monk"');
-    expect(service.toolsJson).toContain('"targetAnchorKey"');
-    expect(service.toolsJson).toContain('"latch"');
+    expect(service.toolsJson).toContain('"targetItemSeq"');
     expect(service.toolsJson).not.toContain('"提灯修士"');
-    expect(service.input).toContain("- latch：门闩");
+    expect(service.input).toContain("锁孔");
     // 属性在 agent 文本里一律用中文名，字段名只在工具契约里出现。
     // 持有者只带源属性：伤害与格挡由静态结算现算，不写在角色身上。
     expect(service.input).toContain("力量 6");
@@ -1401,20 +1428,26 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(monk?.hp).toBe(4);
   });
 
-  it("renders anchor observations by name when the model targets a stable anchor key", async () => {
+  it("renders scenery observations by name when the model targets a scenery item seq", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "词缀锚点观察测试局",
+      name: "词缀布景观察测试局",
       world: AFFIX_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const scenerySeq = created.world.stages
+      .flatMap((stage) => stage.gates)
+      .find((gate) => gate.key === "latch")?.scenery?.seq;
+    if (scenerySeq === undefined) {
+      throw new Error("缺少布景道具");
+    }
 
     const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
       "守烬人",
       { actions: [{ kind: "strike", target: "提灯修士" }] },
-      { service: new AnchorObservationAffixService(), inferenceService: silentService },
+      { service: new SceneryObservationAffixService(scenerySeq), inferenceService: silentService },
     );
     expect(strikeResult.ok).toBe(true);
 
@@ -1422,8 +1455,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const observation = state.messages
       .filter((message) => message.kind === "strike")
       .find((message) => message.content.includes("上出现一圈焦痕"));
-    expect(observation?.content).toContain("门闩上出现一圈焦痕");
-    expect(observation?.content).not.toContain("latch");
+    expect(observation?.content).toContain("锁孔上出现一圈焦痕");
+    expect(observation?.content).not.toContain(String(scenerySeq));
   });
 
   it("overwrites the same affix-and-target observation and keeps different targets", async () => {
@@ -1433,8 +1466,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       world: AFFIX_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const scenerySeq = created.world.stages
+      .flatMap((stage) => stage.gates)
+      .find((gate) => gate.key === "latch")?.scenery?.seq;
+    if (scenerySeq === undefined) {
+      throw new Error("缺少布景道具");
+    }
 
-    const service = new ObservationOverwriteService();
+    const service = new ObservationOverwriteService(scenerySeq);
     const strikeResult = await submitPlayerAction(
       handle.db,
       created.game.slug,
@@ -1459,7 +1498,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(recorded).toHaveLength(2);
     expect(recorded?.some((message) => message.content.includes("三号焦痕"))).toBe(true);
     expect(recorded?.some((message) => message.content.includes("一号焦痕"))).toBe(false);
-    expect(recorded?.some((message) => message.content.includes("门闩上留下一圈焦痕"))).toBe(true);
+    expect(recorded?.some((message) => message.content.includes("锁孔上留下一圈焦痕"))).toBe(true);
   });
 
   it("keeps inference output out of the death appearance's memory", async () => {
@@ -2168,8 +2207,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
-      anchor: "门闩",
-      item: await anchorItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "干药草"),
+      zone: "门闩",
+      item: await zoneItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "干药草"),
     });
     expect(picked.ok).toBe(true);
 
@@ -2180,9 +2219,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(herbs).toHaveLength(1);
     expect(herbs[0]).toMatchObject({ name: "干药草", look: "晒干的药草。", count: 3 });
     expect(
-      afterGate?.anchors
-        .flatMap((anchor) => anchor.items)
-        .some((item) => item.key === "dried-herb"),
+      afterGate?.zones.flatMap((zone) => zone.items).some((item) => item.key === "dried-herb"),
     ).toBe(false);
   });
 
@@ -2206,8 +2243,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await expect(
       playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "pickup",
-        anchor: "门闩",
-        item: await anchorItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "备用钥匙"),
+        zone: "门闩",
+        item: await zoneItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "备用钥匙"),
       }),
     ).rejects.toThrow(/不可堆叠/);
 
@@ -2218,7 +2255,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(keys).toHaveLength(1);
     expect(keys[0]?.count).toBe(1);
     expect(
-      afterGate?.anchors.flatMap((anchor) => anchor.items).some((item) => item.key === "spare-key"),
+      afterGate?.zones.flatMap((zone) => zone.items).some((item) => item.key === "spare-key"),
     ).toBe(true);
   });
 
@@ -2232,15 +2269,15 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
-      anchor: "门闩",
-      item: await anchorItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "测试火把"),
+      zone: "门闩",
+      item: await zoneItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "测试火把"),
     });
     expect(picked.ok).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     const gate = state.world.stages.find((stage) => stage.name === "灰烬门廊");
     const keeper = gate?.actors.find((actor) => actor.name === "守烬人");
-    expect(gate?.anchors.flatMap((anchor) => anchor.items)).toEqual([]);
+    expect(gate?.zones.flatMap((zone) => zone.items)).toEqual([]);
     const torch = keeper?.items.find((item) => item.name === "测试火把");
     expect(torch).toMatchObject({
       key: "test-torch",
@@ -2260,12 +2297,18 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       kind: "move",
       to: SEALED_STAGE_NAME,
     });
+    const lockSeq = created.world.stages
+      .find((stage) => stage.name === SEALED_STAGE_NAME)
+      ?.gates.find((gate) => gate.key === "keyhole")?.scenery?.seq;
+    if (lockSeq === undefined) {
+      throw new Error("缺少锁孔布景");
+    }
 
     const used = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "use",
       item: await actorItemSeq(handle.db, created.game.slug, "守烬人", SEALED_KEY_NAME),
       stage: SEALED_STAGE_NAME,
-      anchor: "锁孔",
+      targetItem: lockSeq,
     });
     expect(used.ok).toBe(true);
 
@@ -2279,10 +2322,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(stageMemory?.messages.some((message) => message.content.includes("的锁孔"))).toBe(true);
   });
 
-  it("only accepts anchors exposed by the current stage", async () => {
+  it("only accepts scenery exposed by the current stage", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "舞台锚点校验测试局",
+      name: "舞台布景校验测试局",
       world: SEALED_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
@@ -2291,26 +2334,23 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       to: SEALED_STAGE_NAME,
     });
 
-    // 玩家入口绕过 parseUse，resolveUse 必须按当前舞台的锚点集校验。
-    // 另一个舞台的锚点、角色名字都是“不存在的锚点”；`#` 只是普通文本。
-    for (const anchorName of ["门闩", "守烬人的锁孔", "#12 的锁孔", "提灯修士的锁孔"]) {
-      await expect(
-        playerTurn(handle.db, created.game.slug, "守烬人", {
-          kind: "use",
-          item: await actorItemSeq(handle.db, created.game.slug, "守烬人", SEALED_KEY_NAME),
-          stage: SEALED_STAGE_NAME,
-          anchor: anchorName,
-        }),
-      ).rejects.toThrow("当前舞台没有这个可交互锚点");
-    }
+    // 玩家入口绕过 parseUse；resolveUse 必须按当前舞台的布景集校验。
+    await expect(
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "use",
+        item: await actorItemSeq(handle.db, created.game.slug, "守烬人", SEALED_KEY_NAME),
+        stage: SEALED_STAGE_NAME,
+        targetItem: 999,
+      }),
+    ).rejects.toThrow("当前舞台没有这件布景道具: 999");
 
     const state = await getGameState(handle.db, created.game.slug);
-    expect(state.game.version).toBe(1); // 只有移动作业成功，错误锚点没有落账。
+    expect(state.game.version).toBe(1); // 只有移动作业成功，错误目标没有落账。
 
     const memories = await getGameMemories(handle.db, created.game.id);
     const keeperMemory = memories.find((memory) => memory.name === "守烬人");
     const contents = keeperMemory?.messages.map((message) => message.content) ?? [];
-    expect(contents.some((content) => content.includes("守烬人的锁孔"))).toBe(false);
+    expect(contents.some((content) => content.includes("使用了"))).toBe(false);
   });
 
   it("rejects use targeting another stage by stable seq", async () => {
@@ -2331,10 +2371,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ).rejects.toThrow("只能对当前所在舞台使用道具");
   });
 
-  it("rejects unknown anchors from NPC plans before writing memory", async () => {
+  it("rejects unknown scenery from NPC plans before writing memory", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "NPC 舞台锚点测试局",
+      name: "NPC 舞台布景测试局",
       world: SEALED_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
@@ -2370,18 +2410,18 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
             kind: "use",
             itemSeq: itemSeqOf(sealedKey.seq),
             targetStageSeq: stageSeqOf(sealedStage.seq),
-            targetAnchorKey: "守烬人的锁孔",
+            targetItemSeq: itemSeqOf(999),
           },
         ],
       },
       true,
     );
     expect(agentResult.ok).toBe(false);
-    expect(agentResult.rejection).toContain("当前舞台没有这个可交互锚点");
+    expect(agentResult.rejection).toContain("当前舞台没有这件布景道具: 999");
 
     const memories = await getGameMemories(handle.db, created.game.id);
     const keeperMemory = memories.find((memory) => memory.name === "守烬人");
     const contents = keeperMemory?.messages.map((message) => message.content) ?? [];
-    expect(contents.some((content) => content.includes("守烬人的锁孔"))).toBe(false);
+    expect(contents.some((content) => content.includes("使用了"))).toBe(false);
   });
 });

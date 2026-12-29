@@ -59,17 +59,12 @@ import {
 } from "../src/game/persistence/stages";
 import { loadWorldByGame } from "../src/game/persistence/worlds";
 import {
-  findAnchorById,
-  findAnchorByKey,
-  findAnchorByName,
-  findAnchorBySeq,
-} from "../src/game/stage-state/anchors";
-import {
   findStageById,
   findStageByKey,
   findStageByName,
   findStageBySeq,
 } from "../src/game/stage-state/locate";
+import { findZoneById, findZoneByKey, findZoneByName } from "../src/game/stage-state/zones";
 import type { World } from "../src/game/world-definition/types";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
@@ -82,16 +77,16 @@ const IDENTITY_WORLD: World = {
     stage.key === "gate"
       ? {
           ...stage,
-          anchors: [
+          zones: [
             {
               key: "latch",
               name: "门闩",
-              look: "门板上被灰烬塞住的门闩。",
+              situation: "门板上被灰烬塞住的门闩。",
             },
             {
               key: "niche",
               name: "壁龛",
-              look: "门边凹进去的浅龛。",
+              situation: "门边凹进去的浅龛。",
               items: [
                 {
                   key: "gate-lamp",
@@ -122,7 +117,7 @@ describe.skipIf(!testDatabaseUrl)("identity lookup", () => {
     await handle.pool.end();
   });
 
-  it("exposes every identity layer for state actors, stages, anchors and items", async () => {
+  it("exposes every identity layer for state actors, stages, zones and items", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "身份定位状态测试局",
@@ -143,10 +138,9 @@ describe.skipIf(!testDatabaseUrl)("identity lookup", () => {
     expect(findStageBySeq(state, gate.seq).key).toBe("gate");
     expect(findStageByName(state, "灰烬门廊")?.id).toBe(gate.id);
 
-    const anchor = findAnchorByKey(gate, "latch");
-    expect(findAnchorById(gate, anchor.id).key).toBe("latch");
-    expect(findAnchorBySeq(gate, anchor.seq).key).toBe("latch");
-    expect(findAnchorByName(gate, "门闩").key).toBe("latch");
+    const zone = findZoneByKey(gate, "latch");
+    expect(findZoneById(gate, zone.id).key).toBe("latch");
+    expect(findZoneByName(gate, "门闩").key).toBe("latch");
 
     const item = keeper.actor.items.find((candidate) => candidate.key === "cracked-blade");
     if (!item) {
@@ -156,12 +150,12 @@ describe.skipIf(!testDatabaseUrl)("identity lookup", () => {
     expect(findItemByKey(keeper.actor.items, "cracked-blade").id).toBe(item.id);
     expect(findItemBySeq(keeper.actor.items, item.seq).id).toBe(item.id);
 
-    const itemAnchor = findAnchorByKey(gate, "niche");
-    const stageItem = itemAnchor.items[0];
+    const itemZone = findZoneByKey(gate, "niche");
+    const stageItem = itemZone.items[0];
     if (!stageItem) {
       throw new Error("缺少舞台道具");
     }
-    expect(findItemByKey(itemAnchor.items, "gate-lamp").id).toBe(stageItem.id);
+    expect(findItemByKey(itemZone.items, "gate-lamp").id).toBe(stageItem.id);
   });
 
   it("exposes matching load and resolve entries against stored rows", async () => {
@@ -174,7 +168,7 @@ describe.skipIf(!testDatabaseUrl)("identity lookup", () => {
     const world = await loadWorldByGame(handle.db, state.game.id);
     const keeper = findActorByKey(state, "ember-keeper");
     const gate = findStageByKey(state, "gate");
-    const anchor = findAnchorByKey(gate, "latch");
+    const zone = findZoneByKey(gate, "latch");
     if (!world) {
       throw new Error("缺少 world 行");
     }
@@ -235,31 +229,31 @@ describe.skipIf(!testDatabaseUrl)("identity lookup", () => {
     expect((await resolveActorItemByKey(handle.db, actorId, "cracked-blade")).id).toBe(item.id);
     expect((await resolveActorItemBySeq(handle.db, actorId, item.seq)).id).toBe(item.id);
 
-    const itemAnchor = findAnchorByKey(gate, "niche");
-    const stageItem = itemAnchor.items[0];
+    const itemZone = findZoneByKey(gate, "niche");
+    const stageItem = itemZone.items[0];
     if (!stageItem) {
       throw new Error("缺少舞台道具");
     }
-    const anchorRef = { key: itemAnchor.key, name: itemAnchor.name };
-    expect((await loadStageItemById(handle.db, gate.id, itemAnchor.key, stageItem.id))?.id).toBe(
+    const zoneRef = { key: itemZone.key, name: itemZone.name };
+    expect((await loadStageItemById(handle.db, gate.id, itemZone.key, stageItem.id))?.id).toBe(
       stageItem.id,
     );
-    expect((await loadStageItemByKey(handle.db, gate.id, itemAnchor.key, "gate-lamp"))?.id).toBe(
+    expect((await loadStageItemByKey(handle.db, gate.id, itemZone.key, "gate-lamp"))?.id).toBe(
       stageItem.id,
     );
-    expect((await loadStageItemBySeq(handle.db, gate.id, itemAnchor.key, stageItem.seq))?.id).toBe(
+    expect((await loadStageItemBySeq(handle.db, gate.id, itemZone.key, stageItem.seq))?.id).toBe(
       stageItem.id,
     );
-    expect((await resolveStageItemById(handle.db, gate.id, anchorRef, stageItem.id)).id).toBe(
+    expect((await resolveStageItemById(handle.db, gate.id, zoneRef, stageItem.id)).id).toBe(
       stageItem.id,
     );
-    expect((await resolveStageItemByKey(handle.db, gate.id, anchorRef, "gate-lamp")).id).toBe(
+    expect((await resolveStageItemByKey(handle.db, gate.id, zoneRef, "gate-lamp")).id).toBe(
       stageItem.id,
     );
-    expect((await resolveStageItemBySeq(handle.db, gate.id, anchorRef, stageItem.seq)).id).toBe(
+    expect((await resolveStageItemBySeq(handle.db, gate.id, zoneRef, stageItem.seq)).id).toBe(
       stageItem.id,
     );
 
-    expect(findAnchorByKey(stageRow, anchor.key).id).toBe(anchor.id);
+    expect(findZoneByKey(stageRow, zone.key).id).toBe(zone.id);
   });
 });

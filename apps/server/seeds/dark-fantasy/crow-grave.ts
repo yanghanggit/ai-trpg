@@ -20,7 +20,7 @@ import { DARK_FANTASY_SETTING } from "./campaign";
  * 本世界；黑疖病是战役层共享的瘟疫，不随剧本改变。
  */
 export const CROW_GRAVE: Script = {
-  contentVersion: "crow-grave.v15",
+  contentVersion: "crow-grave.v16",
   key: "crow-grave",
   name: "鸦葬岗的故事",
   functionPrompts: renderFunctionPrompts({
@@ -61,11 +61,11 @@ export const CROW_GRAVE: Script = {
           },
         },
       ],
-      anchors: [
+      zones: [
         {
           key: "corpse-cart",
           name: "尸车",
-          look: "中庭土里陷着一辆塌了轮子的尸车。",
+          situation: "中庭土里陷着一辆塌了轮子的尸车，车斗里卡着东西。",
           items: [
             {
               key: "cellar-pin",
@@ -101,17 +101,10 @@ export const CROW_GRAVE: Script = {
         {
           key: "new-grave",
           name: "新坟",
-          look: "坡上一座新培的土坟，坟前插着一块没写字的木牌。",
+          situation: "坡上一座新培的土坟，坟前插着一块背对着的没写字木牌，字刻在朝向土的那一面。",
         },
       ],
-      actions: [
-        "submit_environment",
-        "open_passage",
-        "add_anchor",
-        "remove_anchor",
-        "update_anchor",
-        "update_gate",
-      ],
+      actions: ["submit_environment", "open_passage", "update_zone", "update_gate"],
     },
     {
       key: "watchtower",
@@ -128,28 +121,19 @@ export const CROW_GRAVE: Script = {
           situation: "门板钉着鸦形铁片，门闩上结着黑蜡。",
         },
       ],
-      anchors: [
+      zones: [
         {
           key: "fire-basin",
           name: "火盆",
-          look: "塔顶的铁火盆，旁边堆着几束干芦苇。",
-          situation: "盆底积着冷灰。",
+          situation: "塔顶的铁火盆，旁边堆着几束干芦苇；盆底积着冷灰。",
         },
         {
           key: "fire-rope",
           name: "火绳",
-          look: "梁下垂下来的一根粗绳。",
-          situation: "绳头结着黑蜡。",
+          situation: "梁下垂下来的一根粗绳，绳头结着黑蜡。",
         },
       ],
-      actions: [
-        "submit_environment",
-        "notify_world",
-        "add_anchor",
-        "remove_anchor",
-        "update_anchor",
-        "update_gate",
-      ],
+      actions: ["submit_environment", "notify_world", "update_zone", "update_gate"],
     },
     {
       key: "plague-cellar",
@@ -166,11 +150,11 @@ export const CROW_GRAVE: Script = {
           situation: "裂口透下灰白的光，边缘还挂着湿泥。",
         },
       ],
-      anchors: [
+      zones: [
         {
           key: "small-coffin",
           name: "小棺",
-          look: "窖底最上面的一口小棺，没有钉死，棺盖上的钉子弯着，钉尖没进木头。",
+          situation: "窖底最上面的一口小棺，没有钉死，棺盖上的钉子弯着，钉尖没进木头。",
           items: [
             {
               key: "wooden-whistle",
@@ -184,17 +168,10 @@ export const CROW_GRAVE: Script = {
         {
           key: "cellar-names",
           name: "石壁名字",
-          look: "石壁上刻满名字，最下面一行被磨得发亮。",
+          situation: "石壁上刻满名字，最下面一行被磨得发亮。",
         },
       ],
-      actions: [
-        "submit_environment",
-        "notify_world",
-        "add_anchor",
-        "remove_anchor",
-        "update_anchor",
-        "update_gate",
-      ],
+      actions: ["submit_environment", "notify_world", "update_zone", "update_gate"],
     },
   ],
   passages: [

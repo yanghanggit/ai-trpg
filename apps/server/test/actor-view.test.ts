@@ -84,7 +84,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     expect(view.knownWorld.places.every((place) => place.displayLabel.length > 0)).toBe(true);
     // 通路按方向给，只在站在那一头时才看得见：这三条都是从墓园看出去的。
     expect(view.knownWorld.passages.every((passage) => passage.from === view.stage?.id)).toBe(true);
-    // 锚点是公共名字，不走观察者遮蔽。
+    // 区域是公共名字，不走观察者遮蔽。
     // 事件流走到第几条：客户端拿它减掉自己读到的位置，就是「记录」上的未读数。
     expect(view.messageCursor).toBeGreaterThan(0);
     // 每条通路带几条联通：坑沿只上不下，那个方向不存在，所以它身上一条也没有。
@@ -94,8 +94,8 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
       ["crematorium-door", "东侧木门", 1],
       ["pit-edge", "坑沿", 0],
     ]);
-    // 墓园的通路与锚点分列；普通出口不挂布景，机关布景在铁闸门那一头。
-    expect(view.stage?.anchors).toEqual([]);
+    // 墓园的通路与区域分列；普通出口不挂布景，机关布景在铁闸门那一头。
+    expect(view.stage?.zones).toEqual([]);
     expect(view.stage?.gates.every((gate) => gate.scenery === undefined)).toBe(true);
 
     const self = view.stage?.actors.find((actor) => actor.self);
@@ -233,8 +233,8 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     expect(byName.get("灰羊毛围巾")?.reads).toEqual([]);
     expect(byName.get("贴身的骨符")?.reads).toEqual([]);
 
-    // 舞台与锚点上的道具没有穿戴这回事：同一件放在地上时不带槽位读数。
-    const stageItems = view.stage?.anchors.flatMap((anchor) => anchor.items) ?? [];
+    // 舞台与区域上的道具没有穿戴这回事：同一件放在地上时不带槽位读数。
+    const stageItems = view.stage?.zones.flatMap((zone) => zone.items) ?? [];
     expect(stageItems.every((item) => item.wornSlot === undefined)).toBe(true);
   });
 
@@ -298,7 +298,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
     const view = await getActorView(handle.db, created.game.slug, "无名者");
     expect(view.stage?.name).toBe("焚尸房");
     // 内容里是 `松脂火把`，角色看到的就是这个名字本身。
-    expect(view.stage?.anchors.flatMap((anchor) => anchor.items).map((item) => item.name)).toEqual([
+    expect(view.stage?.zones.flatMap((zone) => zone.items).map((item) => item.name)).toEqual([
       "松脂火把",
     ]);
   });

@@ -49,13 +49,13 @@ import {
   type PlayerWearActionRequest,
 } from "./request";
 
-/** 玩家入口可用锚点名字或 key；统一归一成稳定 key（名字优先，保持旧入口语义）。 */
-function anchorKeyOf(stage: Pick<StageState, "anchors">, ref: string): string {
+/** 玩家入口可用区域名字或 key；统一归一成稳定 key（名字优先）。 */
+function zoneKeyOf(stage: Pick<StageState, "zones">, ref: string): string {
   const value = ref.trim();
-  const anchor =
-    stage.anchors.find((candidate) => candidate.name === value) ??
-    stage.anchors.find((candidate) => candidate.key === value);
-  return anchor?.key ?? value;
+  const zone =
+    stage.zones.find((candidate) => candidate.name === value) ??
+    stage.zones.find((candidate) => candidate.key === value);
+  return zone?.key ?? value;
 }
 
 /** 玩家入口可用通路名字或 key；统一归一成稳定 key（名字优先）。 */
@@ -267,18 +267,18 @@ function actionOf(
       });
     }
     case "pickup": {
-      const targetAnchorKey = anchorKeyOf(stage, request.anchor);
-      const anchor = stage.anchors.find((candidate) => candidate.key === targetAnchorKey);
-      if (!anchor) {
-        throw new GameError("invalid_action", `当前舞台没有这个可交互锚点: ${targetAnchorKey}`);
+      const targetZoneKey = zoneKeyOf(stage, request.zone);
+      const zone = stage.zones.find((candidate) => candidate.key === targetZoneKey);
+      if (!zone) {
+        throw new GameError("invalid_action", `当前舞台没有这个区域: ${targetZoneKey}`);
       }
       return {
         kind: "pickup",
-        targetAnchorKey,
+        targetZoneKey,
         itemSeq: itemSeqIn(
-          anchor.items,
+          zone.items,
           request.item,
-          (value) => `「${anchor.name}」上没有「${value}」。`,
+          (value) => `「${zone.name}」上没有「${value}」。`,
         ),
       };
     }
@@ -299,9 +299,6 @@ function actionOf(
         ...(request.stage === undefined
           ? {}
           : { targetStageSeq: stageSeqOf(findStage(state, request.stage).seq) }),
-        ...(request.anchor === undefined
-          ? {}
-          : { targetAnchorKey: anchorKeyOf(stage, request.anchor) }),
         ...(request.targetItem === undefined
           ? {}
           : { targetItemSeq: parseItemSeq(request.targetItem, "use 的 targetItem") }),
@@ -310,12 +307,7 @@ function actionOf(
       return {
         kind: "fit",
         itemSeq: itemSeqIn(actor.items, request.item, (value) => `actor 没有这件道具: ${value}`),
-        ...(request.anchor === undefined
-          ? {}
-          : { targetAnchorKey: anchorKeyOf(stage, request.anchor) }),
-        ...(request.targetItem === undefined
-          ? {}
-          : { targetItemSeq: parseItemSeq(request.targetItem, "fit 的 targetItem") }),
+        targetItemSeq: parseItemSeq(request.targetItem, "fit 的 targetItem"),
       };
     case "equip":
     case "unequip":

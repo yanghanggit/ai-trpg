@@ -43,13 +43,11 @@ export type GameGraphWorld = {
   key: string;
 };
 
-/** 舞台上的可交互锚点；挂在上面的道具跟在 `items` 里。 */
-export type GameGraphAnchor = {
+/** 舞台上的道具区域；挂在上面的道具跟在 `items` 里。 */
+export type GameGraphZone = {
   id: string;
-  seq: number;
   key: string;
   name: string;
-  look: string;
   situation?: string;
   items: GameGraphEntity[];
 };
@@ -74,7 +72,7 @@ export type GameGraphStage = {
   teleportBlocked: boolean;
   /** 本舞台当前允许的动作。 */
   actions: string[];
-  anchors: GameGraphAnchor[];
+  zones: GameGraphZone[];
   gates: GameGraphGate[];
 };
 
@@ -161,14 +159,12 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
       environment: stage.environment,
       teleportBlocked: stage.teleportBlocked,
       actions: [...stage.actions],
-      anchors: stage.anchors.map((anchor) => ({
-        id: anchor.id,
-        seq: anchor.seq,
-        key: anchor.key,
-        name: anchor.name,
-        look: anchor.look,
-        ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
-        items: anchor.items,
+      zones: stage.zones.map((zone) => ({
+        id: zone.id,
+        key: zone.key,
+        name: zone.name,
+        ...(zone.situation === undefined ? {} : { situation: zone.situation }),
+        items: zone.items,
       })),
       gates: stage.gates.map((gate) => ({
         id: gate.id,

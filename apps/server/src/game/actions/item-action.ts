@@ -23,7 +23,6 @@ export type ApplyItemActionInput = {
   item: HitItemSnapshot;
   action: AffixTriggerKind;
   target?: ActorRow;
-  targetAnchor?: string;
   targetScenery?: string;
   now: Date;
   address: AddressLookup;
@@ -80,7 +79,6 @@ export async function applyItemAction(input: ApplyItemActionInput): Promise<Appl
     itemName: input.item.name,
     initiator,
     ...(affected ? { affected } : {}),
-    ...(input.targetAnchor ? { targetAnchor: input.targetAnchor } : {}),
     ...(input.targetScenery ? { targetScenery: input.targetScenery } : {}),
     outcome,
     ...(input.trace ? { trace: input.trace } : {}),

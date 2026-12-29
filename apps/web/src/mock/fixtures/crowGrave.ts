@@ -16,7 +16,7 @@ const game = {
   slug: "mock-crow-grave",
   status: "active" as const,
   version: 4,
-  contentVersion: "crow-grave.v15",
+  contentVersion: "crow-grave.v16",
 };
 
 const viewer = {
@@ -140,11 +140,11 @@ export const crowGraveFixtures = {
       name: "鸦葬岗",
       environment:
         "鸦葬岗建在坡上，塌了半边的石墙围着一片高低不平的坟包；石灰在枯草上结出白斑，墓碑大多只剩半截。北侧嵌着一扇木门，西侧石壁前立着锁石，中庭土里陷着尸车，坡上有一座新坟；坡下的石阶塌了半边，断口下全是雾，走不通。风掠过坟头，乌鸦在石墙与枯枝间起落，天色压得很低。",
-      anchors: [
+      zones: [
         {
           key: "corpse-cart",
           name: "尸车",
-          look: "中庭土里陷着一辆塌了轮子的尸车。",
+          situation: "中庭土里陷着一辆塌了轮子的尸车，车斗里卡着东西。",
           items: [
             {
               itemSeq: 4,
@@ -159,7 +159,7 @@ export const crowGraveFixtures = {
         {
           key: "new-grave",
           name: "新坟",
-          look: "坡上一座新培的土坟，坟前插着一块没写字的木牌。",
+          situation: "坡上一座新培的土坟，坟前插着一块背对着的没写字木牌，字刻在朝向土的那一面。",
           items: [],
         },
       ],
@@ -229,19 +229,17 @@ export const crowGraveFixtures = {
       name: "守夜塔",
       environment:
         "塔里全是灰，木梯在脚下发颤；空气里混着陈年的烟灰味，楼板缝里能看见坡下的鸦葬岗，雾从河谷漫上来。梁上垂着点火用的绳索，北墙嵌着塔门内侧，塔顶的平台上摆着一口铁火盆，灰白的天光从塔顶漏进来。",
-      anchors: [
+      zones: [
         {
           key: "fire-basin",
           name: "火盆",
-          look: "塔顶的铁火盆，旁边堆着几束干芦苇。",
-          situation: "盆底积着冷灰。",
+          situation: "塔顶的铁火盆，旁边堆着几束干芦苇；盆底积着冷灰。",
           items: [],
         },
         {
           key: "fire-rope",
           name: "火绳",
-          look: "梁下垂下来的一根粗绳。",
-          situation: "绳头结着黑蜡。",
+          situation: "梁下垂下来的一根粗绳，绳头结着黑蜡。",
           items: [],
         },
       ],
@@ -300,11 +298,12 @@ export const crowGraveFixtures = {
       name: "封尸窖",
       environment:
         "封尸窖是石壁后的一口矮石窖，窖底比外面冷，砖缝里渗着黑水；空气里是石灰盖不住的腐味与黑蜡味。骨渣、黑蜡和烂裹尸布堆到脚踝，头顶的裂口透下一点灰白的光，照见空气里浮着的灰。",
-      anchors: [
+      zones: [
         {
           key: "small-coffin",
           name: "小棺",
-          look: "窖底最上面的一口小棺，没有钉死，棺盖上的钉子弯着，钉尖没进木头；棺盖上放着一只被蜡封住哨口的木哨。",
+          situation:
+            "窖底最上面的一口小棺，没有钉死，棺盖上的钉子弯着，钉尖没进木头；棺盖上放着一只被蜡封住哨口的木哨。",
           items: [
             {
               itemSeq: 5,
@@ -319,7 +318,7 @@ export const crowGraveFixtures = {
         {
           key: "cellar-names",
           name: "石壁名字",
-          look: "石壁上刻满名字，最下面一行被磨得发亮。",
+          situation: "石壁上刻满名字，最下面一行被磨得发亮。",
           items: [],
         },
       ],

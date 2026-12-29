@@ -11,16 +11,10 @@ import { appendSelfObservation, appendStageMemory } from "../../observations/dir
 import { setActorStatusEffects } from "../../persistence/actors";
 import { openPassage } from "../../persistence/edges";
 import { appendPublicMessage } from "../../persistence/game-messages";
-import { deleteStageItemsByAnchor } from "../../persistence/items";
 import type { ActorRow, Executor, StageRow, WorldRow } from "../../persistence/rows";
-import { setStageAnchors, setStageEnvironment, setStageGates } from "../../persistence/stages";
-import {
-  type AnchorChange,
-  type AnchorWrite,
-  describeAnchorEntries,
-  isAnchorWrite,
-} from "./anchors";
+import { setStageEnvironment, setStageGates, setStageZones } from "../../persistence/stages";
 import type { GateEntry, GateWrite } from "./gates";
+import { describeZoneEntries, isZoneWrite, type ZoneEntry, type ZoneWrite } from "./zones";
 
 /**
  * 一次舞台级事件的三个落点：公共事件、舞台记忆、轨迹。
@@ -189,7 +183,14 @@ export async function applyStageAction(
     world: WorldRow;
     stage: StageRow;
     stageBySeq: ReadonlyMap<number, StageRow>;
-    anchorChanges: ReadonlyMap<AnchorWrite, AnchorChange>;
+    zoneChanges: ReadonlyMap<
+      ZoneWrite,
+      {
+        zones: ZoneEntry[];
+        summary: string;
+        itemsByZone: ReadonlyMap<string, readonly string[]>;
+      }
+    >;
     gateChanges: ReadonlyMap<GateWrite, { gates: GateEntry[]; summary: string }>;
     effectChanges: readonly StageEffectChange[];
     effectState: StageEffectState;
@@ -202,7 +203,7 @@ export async function applyStageAction(
     world,
     stage,
     stageBySeq,
-    anchorChanges,
+    zoneChanges,
     gateChanges,
     effectChanges,
     effectState,
@@ -257,20 +258,17 @@ export async function applyStageAction(
     return;
   }
 
-  if (isAnchorWrite(action)) {
-    const anchorChange = anchorChanges.get(action);
-    if (!anchorChange) {
-      throw new GameError("invalid_state", "锚点变更没有通过校验");
+  if (isZoneWrite(action)) {
+    const zoneChange = zoneChanges.get(action);
+    if (!zoneChange) {
+      throw new GameError("invalid_state", "区域变更没有通过校验");
     }
-    if (anchorChange.removedAnchorKey !== undefined) {
-      await deleteStageItemsByAnchor(tx, stage.id, anchorChange.removedAnchorKey);
-    }
-    await setStageAnchors(tx, stage.id, anchorChange.anchors);
+    await setStageZones(tx, stage.id, zoneChange.zones);
     await recordStageEvent(tx, {
       gameId,
       stageId: stage.id,
-      content: `${stage.name}的锚点发生了变化。\n${anchorChange.summary}\n${describeAnchorEntries(anchorChange.anchors, anchorChange.itemsByAnchor)}`,
-      meta: { eventKind: "anchor_change" },
+      content: `${stage.name}的区域发生了变化。\n${zoneChange.summary}\n${describeZoneEntries(zoneChange.zones, zoneChange.itemsByZone)}`,
+      meta: { eventKind: "zone_change" },
       actionKind: action.kind,
       trace,
     });

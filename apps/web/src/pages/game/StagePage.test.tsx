@@ -27,9 +27,9 @@ describe("StagePage", () => {
       "鸦葬岗",
     );
     expect(canvas).not.toHaveTextContent("坡地上插满木杆");
-    // 锚点也在画布上：种类、名字与「上面有几件」，明细在浮窗里。
-    expect(within(canvas).getByRole("button", { name: /交互点\s*最高的木杆/ })).toBeInTheDocument();
-    expect(within(canvas).getByRole("button", { name: /交互点\s*新挖的坑/ })).toBeInTheDocument();
+    // 区域也在画布上：种类、名字与「上面有几件」，明细在浮窗里。
+    expect(within(canvas).getByRole("button", { name: /区域\s*最高的木杆/ })).toBeInTheDocument();
+    expect(within(canvas).getByRole("button", { name: /区域\s*新挖的坑/ })).toBeInTheDocument();
 
     // 在场的人都画在画布上，卡面同一套读法：自己多一个「穿戴 n」。
     expect(canvas.querySelectorAll(".actor-card")).toHaveLength(2);

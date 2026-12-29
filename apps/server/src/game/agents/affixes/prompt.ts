@@ -75,8 +75,6 @@ export function buildAffixPrompt(input: {
   targets?: readonly AffixTargetFacts[];
   /** 本舞台全部角色的稳定 key 与展示名，供工具点名。 */
   stageActors?: readonly { key: string; name: string }[];
-  /** 本舞台全部锚点的稳定 key 与展示名，供工具点名。 */
-  stageAnchors?: readonly { key: string; name: string }[];
   /** 本舞台通路上的布景道具：序号与展示名，供工具点名。 */
   stageScenery?: readonly { seq: number; name: string }[];
   terminalToolName: string;
@@ -106,14 +104,6 @@ export function buildAffixPrompt(input: {
     `外观：${input.itemLook}`,
     ...(input.itemDescription === undefined ? [] : [`描述：${input.itemDescription}`]),
   ].join("\n");
-  const anchorRoster =
-    input.stageAnchors === undefined
-      ? ""
-      : `\n\n## 本舞台锚点\n${
-          input.stageAnchors.length === 0
-            ? "无"
-            : input.stageAnchors.map((anchor) => `- ${anchor.key}：${anchor.name}`).join("\n")
-        }`;
   const sceneryRoster =
     input.stageScenery === undefined
       ? ""
@@ -140,7 +130,7 @@ ${input.defaultFeedback}
 道具：${input.itemName}（${statsText(input.itemStats)}）
 ${itemFacts}
 词缀：
-${input.affixes.map((affix) => `- [${affix.name}]${affix.content}`).join("\n")}${roster}${anchorRoster}${sceneryRoster}
+${input.affixes.map((affix) => `- [${affix.name}]${affix.content}`).join("\n")}${roster}${sceneryRoster}
 
 ## 目标
 ${input.targets && input.targets.length > 0 ? input.targets.map(describeTarget).join("\n") : "无角色目标"}
@@ -150,7 +140,7 @@ ${input.targets && input.targets.length > 0 ? input.targets.map(describeTarget).
 - **判定**：按语义读参与判定的对象、条件与比例，同义与上下位都算成立；过程可见但后果不成立，也可以写一条观察。
 - **名单**：目标是名单时逐人判断；${AFFIX_TOOL_NAMES.damageTarget} 与 ${AFFIX_TOOL_NAMES.recordObservation} 点到谁，后果只落在谁身上。
 - **减防**：${AFFIX_TOOL_NAMES.damageTarget} 填减防前的值，引擎会统一减去目标格挡；不要自己扣。
-- **措辞**：观察模板是分段数组：text 段写旁人看得见的事实，ref 段只取 source / target / anchor / item / targetItem；不写名字、数值、机制与心理。
+- **措辞**：观察模板是分段数组：text 段写旁人看得见的事实，ref 段只取 source / target / item / targetItem；不写名字、数值、机制与心理。
 - **去重**：本次判定中同一词缀、同一目标只留一条观察，后一次覆盖前一次；多目标各写各的。
 - **收尾**：无论是否落账，必调 ${input.terminalToolName}。`;
 }

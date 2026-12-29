@@ -240,7 +240,7 @@ describe("item observations", () => {
     actor: ACTOR,
     itemName: "旧钥匙",
     event: "pickup",
-    anchorName: "锁孔",
+    zoneName: "锁孔",
   };
 
   it("私密事件只给当事人视角", () => {
@@ -338,13 +338,13 @@ describe("item observations", () => {
       itemName: "火把",
       event: "use",
       targetStageName: "灰烬门廊",
-      targetAnchor: "东墙",
+      targetItem: "东墙",
     };
     const view = renderItemEvent(STAGE, onStage, "actor-3");
     expect(view.content).toBe(
       withAppearances("# 舞台动态\n守烬人在灰烬门廊的东墙使用了火把。", ACTOR_APPEARANCE),
     );
-    expect(view.metadata).toMatchObject({ targetStageName: "灰烬门廊", targetAnchor: "东墙" });
+    expect(view.metadata).toMatchObject({ targetStageName: "灰烬门廊", targetItem: "东墙" });
     expect(view.metadata.targetActorId).toBeUndefined();
   });
 });

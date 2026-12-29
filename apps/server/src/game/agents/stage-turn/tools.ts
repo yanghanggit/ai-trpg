@@ -1,7 +1,7 @@
 import { STAGE_TOOL_NAMES } from "./tool-names";
 /** stage 回合的工具契约：仲裁动作与它们的解析器。
  *
- * 这里只管形状与就地校验；语义（锚点/通路是否重复、通道是否存在）在 `arbitrate.ts`
+ * 这里只管形状与就地校验；语义（区域/通路是否存在、通道是否存在）在 `arbitrate.ts`
  * 落账时统一校验，免得同一套规则写两遍。装配见 `./toolkit.ts`，编排见 `./prompt.ts`。
  */
 
@@ -9,7 +9,6 @@ import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
 import type { StageAction } from "../../kernel/actor-action";
 import { parseStageSeq, type StageSeq } from "../../kernel/addressing/refs";
-import { definitionKeyError } from "../../kernel/definition-key";
 
 /*
  * stage 对 actor 的只读 inspect 已停用：stage 对本舞台的携带物本来就全知，只搬一份
@@ -61,138 +60,42 @@ export function buildFinishStageTurnTool(): ToolDefinition {
   };
 }
 
-export function buildAddAnchorTool(): ToolDefinition {
+export function buildUpdateZoneTool(availableZoneKeys: readonly string[]): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: STAGE_TOOL_NAMES.addAnchor,
+      name: STAGE_TOOL_NAMES.updateZone,
       description:
-        "新增一个可交互锚点；key 创建后不变，名字与外观 look 必填，现状可选。look 创建后冻结不可改；锚点只是可供性，不承载效果与后果。",
+        "改写一个区域的现状：区域由内容层固定，key、名字与道具都不可改；只提交 situation 的完整快照，省略或空串表示没有现状。",
       parameters: {
         type: "object",
         properties: {
-          key: {
+          targetZoneKey: {
             type: "string",
-            description:
-              "锚点 key：创建后不变的语义 slug（小写字母、数字与连字符），例如 wall-niche；舞台内唯一，改名不改 key",
+            description: "要改写的区域 key",
+            ...(availableZoneKeys.length > 0 ? { enum: [...availableZoneKeys] } : {}),
           },
-          name: { type: "string", description: "锚点短名字" },
-          look: { type: "string", description: "锚点外观；创建后冻结不可改，写恒定可见的样子" },
-          situation: {
-            type: "string",
-            description: "可选的锚点现状；此刻的状态与变化，不复述外观，没有就省略",
-          },
-        },
-        required: ["key", "name", "look"],
-      },
-    },
-  };
-}
-
-export function buildRemoveAnchorTool(availableAnchorKeys: readonly string[]): ToolDefinition {
-  return {
-    type: "function",
-    function: {
-      name: STAGE_TOOL_NAMES.removeAnchor,
-      description: "移除一个可交互锚点；它上面的道具会一起移除。",
-      parameters: {
-        type: "object",
-        properties: {
-          targetAnchorKey: {
-            type: "string",
-            description: "要移除的锚点 key",
-            ...(availableAnchorKeys.length > 0 ? { enum: [...availableAnchorKeys] } : {}),
-          },
-        },
-        required: ["targetAnchorKey"],
-      },
-    },
-  };
-}
-
-export function buildUpdateAnchorTool(availableAnchorKeys: readonly string[]): ToolDefinition {
-  return {
-    type: "function",
-    function: {
-      name: STAGE_TOOL_NAMES.updateAnchor,
-      description:
-        "改写一个可交互锚点：提交它的完整文本（名字、现状），situation 省略或空串表示没有现状；外观 look 创建后冻结，不可改写。改名或改现状不改 key，也不影响挂在上面的道具。",
-      parameters: {
-        type: "object",
-        properties: {
-          targetAnchorKey: {
-            type: "string",
-            description: "要改写的锚点 key",
-            ...(availableAnchorKeys.length > 0 ? { enum: [...availableAnchorKeys] } : {}),
-          },
-          name: { type: "string", description: "改写后的名字" },
           situation: {
             type: "string",
             description:
-              "改写后的锚点现状；把当前状态与本轮变化合成一句完整快照，省略或空串表示没有现状",
+              "改写后的区域现状；把当前状态与本轮变化合成一句完整快照，省略或空串表示没有现状",
           },
         },
-        required: ["targetAnchorKey", "name"],
+        required: ["targetZoneKey"],
       },
     },
   };
 }
 
-/** 解析新增锚点；名称、外观与现状的语义在 applyStagePlan 里统一校验。 */
-export function parseAddAnchor(args: Record<string, unknown>): StageAction {
-  const key = typeof args.key === "string" ? args.key.trim() : "";
-  const keyError = definitionKeyError(key, "锚点 key");
-  if (keyError !== undefined) {
-    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.addAnchor}：${keyError}`);
-  }
-  const name = typeof args.name === "string" ? args.name.trim() : "";
-  if (name.length === 0) {
-    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.addAnchor} 需要非空 name`);
-  }
-  const look = typeof args.look === "string" ? args.look.trim() : "";
-  if (look.length === 0) {
-    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.addAnchor} 需要非空 look`);
+export function parseUpdateZone(args: Record<string, unknown>): StageAction {
+  const targetZoneKey = typeof args.targetZoneKey === "string" ? args.targetZoneKey.trim() : "";
+  if (targetZoneKey.length === 0) {
+    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateZone} 需要非空 targetZoneKey`);
   }
   const situation = typeof args.situation === "string" ? args.situation.trim() : "";
   return {
-    kind: "add_anchor",
-    key,
-    name,
-    look,
-    ...(situation.length > 0 ? { situation } : {}),
-  };
-}
-
-export function parseRemoveAnchor(args: Record<string, unknown>): StageAction {
-  const targetAnchorKey =
-    typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
-  if (targetAnchorKey.length === 0) {
-    throw new GameError(
-      "invalid_action",
-      `${STAGE_TOOL_NAMES.removeAnchor} 需要非空 targetAnchorKey`,
-    );
-  }
-  return { kind: "remove_anchor", targetAnchorKey };
-}
-
-export function parseUpdateAnchor(args: Record<string, unknown>): StageAction {
-  const targetAnchorKey =
-    typeof args.targetAnchorKey === "string" ? args.targetAnchorKey.trim() : "";
-  const name = typeof args.name === "string" ? args.name.trim() : "";
-  if (targetAnchorKey.length === 0) {
-    throw new GameError(
-      "invalid_action",
-      `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 targetAnchorKey`,
-    );
-  }
-  if (name.length === 0) {
-    throw new GameError("invalid_action", `${STAGE_TOOL_NAMES.updateAnchor} 需要非空 name`);
-  }
-  const situation = typeof args.situation === "string" ? args.situation.trim() : "";
-  return {
-    kind: "update_anchor",
-    targetAnchorKey,
-    name,
+    kind: "update_zone",
+    targetZoneKey,
     ...(situation.length > 0 ? { situation } : {}),
   };
 }

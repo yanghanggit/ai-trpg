@@ -12,6 +12,5 @@ export type AgentAffixOperation =
       kind: "observe";
       affixName: string;
       targetActorId?: string;
-      targetAnchorName?: string;
       targetItemSeq?: number;
     } & ObservationOp);

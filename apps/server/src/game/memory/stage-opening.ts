@@ -6,7 +6,7 @@ import { appendMemoryMessages, claimOpeningKind, hasOpeningKind } from "./store"
 import type { LoadedMemory, MemoryExecutor } from "./types";
 
 /**
- * 舞台的开场记忆，幂等补写两次：**状态快照**是那一刻的环境、锚点、通路、布景与道具（从库里算）；
+ * 舞台的开场记忆，幂等补写两次：**状态快照**是那一刻的环境、区域、通路、布景与道具（从库里算）；
  * **开场简报**是内容给舞台的开场输入（写什么由内容决定）。
  *
  * 两次都是「开场」：只发生一次，与消息能不能活下来无关。判据是 memory 行上的
@@ -28,10 +28,9 @@ export async function ensureStageOpeningSnapshot(
     id: string;
     name: string;
     environment: string;
-    anchors: readonly {
+    zones: readonly {
       key: string;
       name: string;
-      look: string;
       situation?: string;
     }[];
     gates?: readonly {
@@ -44,20 +43,20 @@ export async function ensureStageOpeningSnapshot(
   if (!(await claimOpeningKind(executor, memory, MEMORY_KINDS.stageOpeningSnapshot))) {
     return false;
   }
-  const itemsByAnchor = new Map<string, string[]>();
+  const itemsByZone = new Map<string, string[]>();
   const sceneryByGate = new Map<string, string>();
   for (const item of await listStageItems(executor, stage.id)) {
-    if (item.anchorKey !== null) {
-      const list = itemsByAnchor.get(item.anchorKey) ?? [];
+    if (item.zoneKey !== null) {
+      const list = itemsByZone.get(item.zoneKey) ?? [];
       list.push(item.name);
-      itemsByAnchor.set(item.anchorKey, list);
+      itemsByZone.set(item.zoneKey, list);
     } else if (item.gateKey !== null) {
       sceneryByGate.set(item.gateKey, item.name);
     }
   }
-  const anchors = stage.anchors.map((anchor) => ({
-    ...anchor,
-    items: (itemsByAnchor.get(anchor.key) ?? []).map((name) => ({ name })),
+  const zones = stage.zones.map((zone) => ({
+    ...zone,
+    items: (itemsByZone.get(zone.key) ?? []).map((name) => ({ name })),
   }));
   const gates = (stage.gates ?? []).map((gate) => {
     const scenery = sceneryByGate.get(gate.key);
@@ -72,7 +71,7 @@ export async function ensureStageOpeningSnapshot(
     [
       {
         type: "human",
-        content: buildStageOpeningSnapshot({ ...stage, anchors, gates }),
+        content: buildStageOpeningSnapshot({ ...stage, zones, gates }),
         metadata: { kind: MEMORY_KINDS.stageOpeningSnapshot },
       },
     ],

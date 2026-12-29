@@ -41,7 +41,8 @@ export type ObservationMetadata = {
   affixName?: string;
   targetStageId?: string;
   targetStageName?: string;
-  targetAnchor?: string;
+  /** 拾取发生的区域名。 */
+  targetZone?: string;
   /** 被作用的布景道具名（use / fit 指向 scenery 时）。 */
   targetItem?: string;
   /** 普通移动的出口：本端通路的稳定 key 与当时名字。 */
@@ -77,7 +78,6 @@ export type ObservationView = { content: string; metadata: ObservationMetadata }
 
 export type ObservationTarget =
   | { kind: "actor"; actorId: string }
-  | { kind: "anchor"; name: string }
   | { kind: "scenery"; name: string };
 
 /** 观察模板写成的一条观察：分段模板与当事人；引用段由渲染器按观察者填。 */
@@ -136,11 +136,10 @@ export type ItemObservation = { actor: ActorRef } & (
       itemName: string;
       target?: ActorRef;
       targetStageName?: string;
-      targetAnchor?: string;
       targetItem?: string;
     }
-  | { event: "fit"; itemName: string; targetAnchor?: string; targetItem?: string }
-  | { event: "pickup"; itemName: string; anchorName: string }
+  | { event: "fit"; itemName: string; targetItem: string }
+  | { event: "pickup"; itemName: string; zoneName: string }
 );
 
 /**

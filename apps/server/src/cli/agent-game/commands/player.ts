@@ -107,7 +107,7 @@ const targetInput = z.object({
 
 const pickupInput = z.object({
   ...gameAndActor,
-  anchor: z.string().trim().min(1, "需要 --anchor <name>"),
+  zone: z.string().trim().min(1, "需要 --zone <name>"),
   item: itemSeqArg,
 });
 
@@ -130,31 +130,20 @@ const useInput = z
     item: itemSeqArg,
     target: z.string().trim().min(1).optional(),
     stage: z.string().trim().min(1).optional(),
-    anchor: z.string().trim().min(1).optional(),
     targetItem: itemSeqArg.optional(),
   })
   .refine((input) => (input.target === undefined) !== (input.stage === undefined), {
     message: "player-use 需要 --target 或 --stage 二选一",
   })
-  .refine((input) => !(input.anchor !== undefined && input.targetItem !== undefined), {
-    message: "player-use 的 --anchor 与 --target-item 只能二选一",
-  })
-  .refine(
-    (input) =>
-      (input.anchor === undefined && input.targetItem === undefined) || input.stage !== undefined,
-    { message: "player-use 的 --anchor / --target-item 只能与 --stage 一起使用" },
-  );
-
-const fitInput = z
-  .object({
-    ...gameAndActor,
-    item: itemSeqArg,
-    anchor: z.string().trim().min(1).optional(),
-    targetItem: itemSeqArg.optional(),
-  })
-  .refine((input) => (input.anchor === undefined) !== (input.targetItem === undefined), {
-    message: "player-fit 需要 --anchor 或 --target-item 二选一",
+  .refine((input) => input.targetItem === undefined || input.stage !== undefined, {
+    message: "player-use 的 --target-item 只能与 --stage 一起使用",
   });
+
+const fitInput = z.object({
+  ...gameAndActor,
+  item: itemSeqArg,
+  targetItem: itemSeqArg,
+});
 
 const equipInput = z.object({
   ...gameAndActor,
@@ -499,12 +488,12 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-pickup",
     group: GROUP,
-    summary: "从当前舞台的锚点上拾取道具",
+    summary: "从当前舞台的区域上拾取道具",
     options: [
       gameOption(),
       actorOption(),
 
-      optionalOption("--anchor <name>", "道具所在的锚点名字"),
+      requiredOption("--zone <name>", "道具所在的区域名字或 key"),
       itemOption(),
     ],
     schema: pickupInput,
@@ -514,7 +503,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf({ kind: "pickup", anchor: input.anchor, item: input.item }),
+          turnOf({ kind: "pickup", zone: input.zone, item: input.item }),
           services,
         ),
       ),
@@ -523,7 +512,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-use",
     group: GROUP,
-    summary: "使用道具：对目标 actor、对舞台，或落在舞台锚点/布景上",
+    summary: "使用道具：对目标 actor 或对当前舞台，或落在舞台布景上",
     options: [
       gameOption(),
       actorOption(),
@@ -531,7 +520,6 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
       itemOption(),
       optionalOption("--target <actorName>", "作用目标 actor"),
       optionalOption("--stage <ref>", "作用目标舞台（stageId 或 stageName）"),
-      optionalOption("--anchor <name>", "舞台内的锚点，只能与 --stage 一起用"),
       optionalOption("--target-item <seq>", "舞台上的布景道具序号，只能与 --stage 一起用"),
     ],
     schema: useInput,
@@ -546,7 +534,6 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
             item: input.item,
             ...(input.target === undefined ? {} : { target: input.target }),
             ...(input.stage === undefined ? {} : { stage: input.stage }),
-            ...(input.anchor === undefined ? {} : { anchor: input.anchor }),
             ...(input.targetItem === undefined ? {} : { targetItem: input.targetItem }),
           }),
           services,
@@ -557,14 +544,13 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-fit",
     group: GROUP,
-    summary: "对上：把一件自己带着的道具对上当前舞台的一个锚点或布景",
+    summary: "对上：把一件自己带着的道具对上当前舞台的一件布景",
     options: [
       gameOption(),
       actorOption(),
 
       itemOption(),
-      optionalOption("--anchor <name>", "要对上的锚点名字"),
-      optionalOption("--target-item <seq>", "要对上的布景道具序号"),
+      requiredOption("--target-item <seq>", "要对上的布景道具序号"),
     ],
     schema: fitInput,
     run: (input, ctx) =>
@@ -573,12 +559,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf({
-            kind: "fit",
-            item: input.item,
-            ...(input.anchor === undefined ? {} : { anchor: input.anchor }),
-            ...(input.targetItem === undefined ? {} : { targetItem: input.targetItem }),
-          }),
+          turnOf({ kind: "fit", item: input.item, targetItem: input.targetItem }),
           services,
         ),
       ),

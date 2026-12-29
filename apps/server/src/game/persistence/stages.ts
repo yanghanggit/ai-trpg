@@ -91,29 +91,25 @@ export async function setStageGates(
     .where(eq(stages.id, stageId));
 }
 
-/** 写入完整的锚点列表；增删改由 stage 回合校验后整体覆盖。 */
-export async function setStageAnchors(
+/** 写入完整的区域列表；key / name 建局冻结，运行时只会有 situation 变化。 */
+export async function setStageZones(
   executor: Executor,
   stageId: string,
-  anchors: readonly {
+  zones: readonly {
     id: string;
-    seq: number;
     key: string;
     name: string;
-    look: string;
     situation?: string;
   }[],
 ): Promise<void> {
   await executor
     .update(stages)
     .set({
-      anchors: anchors.map((anchor) => ({
-        id: anchor.id,
-        seq: anchor.seq,
-        key: anchor.key,
-        name: anchor.name,
-        look: anchor.look,
-        ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
+      zones: zones.map((zone) => ({
+        id: zone.id,
+        key: zone.key,
+        name: zone.name,
+        ...(zone.situation === undefined ? {} : { situation: zone.situation }),
       })),
     })
     .where(eq(stages.id, stageId));

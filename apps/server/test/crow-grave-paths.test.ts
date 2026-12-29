@@ -13,7 +13,7 @@ import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
-import { actorItemSeq, anchorItemSeq } from "./item-seq";
+import { actorItemSeq, zoneItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -78,11 +78,11 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     const created = await createCrowGraveGame(handle, "鸦葬岗封尸窖 e2e");
     const slug = created.game.slug;
 
-    // 窖钉卡在中庭的尸车里；拾取是普通的 anchor pickup。
+    // 窖钉卡在中庭的尸车里；拾取是普通的区域拾取。
     const picked = await playerTurn(handle.db, slug, "拾骨人伊莱", {
       kind: "pickup",
-      anchor: "尸车",
-      item: await anchorItemSeq(handle.db, slug, "鸦葬岗", "尸车", "窖钉"),
+      zone: "尸车",
+      item: await zoneItemSeq(handle.db, slug, "鸦葬岗", "尸车", "窖钉"),
     });
     expect(picked.ok).toBe(true);
 

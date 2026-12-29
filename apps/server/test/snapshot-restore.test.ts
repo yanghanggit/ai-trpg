@@ -19,7 +19,7 @@ import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { claimOpeningKind, getGameMemories, loadAgentMemory } from "../src/game/memory/store";
 import { recordConditions } from "../src/game/persistence/conditions";
 import { ensureCorpseTask, markCorpseTaskFinished } from "../src/game/persistence/corpse-tasks";
-import { setStageAnchors } from "../src/game/persistence/stages";
+import { setStageZones } from "../src/game/persistence/stages";
 import { createActionOrderOp, readActionOrderOp } from "../src/game-ops/action-order";
 import { abandonGameOp, closeGameOp, createGameOp, takeControlOp } from "../src/game-ops/play";
 import { restoreSnapshotOp } from "../src/game-ops/restore";
@@ -46,7 +46,7 @@ function idsToNames(state: GameState): Names {
   const actors = state.world.stages.flatMap((stage) => stage.actors);
   const items = [
     ...actors.flatMap((actor) => [...actor.items, ...actor.dropBagItems]),
-    ...state.world.stages.flatMap((stage) => stage.anchors.flatMap((anchor) => anchor.items)),
+    ...state.world.stages.flatMap((stage) => stage.zones.flatMap((zone) => zone.items)),
   ];
   return {
     stage: new Map(state.world.stages.map((stage) => [stage.id, stage.name])),
@@ -131,13 +131,11 @@ function project(state: GameState) {
       teleportBlocked: stage.teleportBlocked,
       openingBriefing: stage.openingBriefing,
       actions: stage.actions,
-      anchors: stage.anchors.map((anchor) => ({
-        seq: anchor.seq,
-        key: anchor.key,
-        name: anchor.name,
-        look: anchor.look,
-        situation: anchor.situation,
-        items: anchor.items.map(itemView),
+      zones: stage.zones.map((zone) => ({
+        key: zone.key,
+        name: zone.name,
+        situation: zone.situation,
+        items: zone.items.map(itemView),
       })),
       actors: stage.actors.map((actor) => ({
         seq: actor.seq,
@@ -267,19 +265,17 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     });
     const initial = await getGameState(handle.db, created.state.game.slug);
     for (const stage of initial.world.stages) {
-      if (stage.anchors.length === 0) {
+      if (stage.zones.length === 0) {
         continue;
       }
-      await setStageAnchors(
+      await setStageZones(
         handle.db,
         stage.id,
-        stage.anchors.map((anchor, index) => ({
-          id: anchor.id,
-          seq: anchor.seq,
-          key: anchor.key,
-          name: anchor.name,
-          look: anchor.look,
-          ...(index === 0 ? { situation: `${anchor.name}上落了一层新灰。` } : {}),
+        stage.zones.map((zone, index) => ({
+          id: zone.id,
+          key: zone.key,
+          name: zone.name,
+          ...(index === 0 ? { situation: `${zone.name}上落了一层新灰。` } : {}),
         })),
       );
     }
@@ -328,8 +324,8 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     const forked = await getGameState(handle.db, restored.game.id);
     expect(project(forked)).toEqual(project(source));
     for (const [stageIndex, stage] of forked.world.stages.entries()) {
-      for (const [anchorIndex, anchor] of stage.anchors.entries()) {
-        expect(anchor.id).not.toBe(source.world.stages[stageIndex]?.anchors[anchorIndex]?.id);
+      for (const [zoneIndex, zone] of stage.zones.entries()) {
+        expect(zone.id).not.toBe(source.world.stages[stageIndex]?.zones[zoneIndex]?.id);
       }
     }
     // 签名与外观两条写入也要守住不变式。
@@ -418,12 +414,12 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     expect(snapshot.snapshot.manifest.parts).toContain("actor-controls.json");
   });
 
-  it("旧快照里的锚点 description 恢复时被忽略", async () => {
-    const sourceSlug = await playedGame("灰烬旧锚点描述局");
+  it("快照恢复保留区域现状并忽略未知字段", async () => {
+    const sourceSlug = await playedGame("灰烬旧区域描述局");
     const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
     const world = snapshot.snapshot.world as unknown as {
       world: {
-        stages: { anchors: (Record<string, unknown> & { key: string; situation?: string })[] }[];
+        stages: { zones: (Record<string, unknown> & { key: string; situation?: string })[] }[];
       };
     };
     const legacyWorld = {
@@ -432,9 +428,9 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
         ...world.world,
         stages: world.world.stages.map((stage) => ({
           ...stage,
-          anchors: stage.anchors.map((anchor) => ({
-            ...anchor,
-            description: "旧快照留下的锚点描述。",
+          zones: stage.zones.map((zone) => ({
+            ...zone,
+            description: "旧快照留下的区域描述。",
           })),
         })),
       },
@@ -443,7 +439,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       root: snapshotRoot,
       user: DEVELOPER_USER.username,
       game: sourceSlug,
-      snapshotId: "legacy-anchor-description",
+      snapshotId: "legacy-zone-description",
       world: legacyWorld,
       session: snapshot.snapshot.session,
       parts: snapshot.snapshot.parts,
@@ -456,11 +452,10 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       { root: snapshotRoot },
     );
     const state = await getGameState(handle.db, restored.game.slug);
-    const anchors = state.world.stages.flatMap((stage) => stage.anchors);
-    expect(anchors.length).toBeGreaterThan(0);
-    expect(anchors[0]?.look).toBeTruthy();
-    expect(anchors[0]?.situation).toBe("门闩上落了一层新灰。");
-    expect(anchors.every((anchor) => !("description" in anchor))).toBe(true);
+    const zones = state.world.stages.flatMap((stage) => stage.zones);
+    expect(zones.length).toBeGreaterThan(0);
+    expect(zones[0]?.situation).toBe("门闩上落了一层新灰。");
+    expect(zones.every((zone) => !("description" in zone))).toBe(true);
   });
 
   it("旧快照没有顺位与绑定 parts 时仍按原口径绑回默认可控角色", async () => {

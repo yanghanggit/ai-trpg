@@ -6,7 +6,7 @@ import { knownWorldOf } from "./worldFixture";
 /**
  * 页面取景用的投影：与任何剧本无关。
  *
- * 给排版与交互用例一份有锚点、有同伴、有手牌、有几十条记录的素材；剧本的样子以
+ * 给排版与交互用例一份有区域、有同伴、有手牌、有几十条记录的素材；剧本的样子以
  * `src/mock/fixtures/` 为准。形状来自生成契约（`ActorView`）。
  */
 
@@ -138,7 +138,7 @@ const worldOf = (
 ) => knownWorldOf({ stages: WORLD_STAGES, visited, passages });
 
 export const gameViewFixtures = {
-  /** 局中：有锚点、有同伴、有日志、有两个出口。 */
+  /** 局中：有区域、有同伴、有日志、有两个出口。 */
   active: {
     game,
     messageCursor: 17,
@@ -148,11 +148,11 @@ export const gameViewFixtures = {
       stageSeq: 2,
       name: "鸦葬岗",
       environment: "坡地上插满木杆，风一过，挂在上面的东西一起响。",
-      anchors: [
+      zones: [
         {
           key: "pole",
           name: "最高的木杆",
-          look: "杆上挂着褪色的布条",
+          situation: "杆上挂着褪色的布条",
           items: [
             {
               itemSeq: 6,
@@ -167,7 +167,7 @@ export const gameViewFixtures = {
         {
           key: "pit",
           name: "新挖的坑",
-          look: "新挖的土坑，坑沿堆着湿泥。",
+          situation: "新挖的土坑，坑沿堆着湿泥。",
           items: [],
         },
       ],
@@ -313,7 +313,7 @@ export const gameViewFixtures = {
       stageSeq: 1,
       name: "墓园",
       environment: "矮墙围着一片斜坡，草刚被雨压平。",
-      anchors: [],
+      zones: [],
       gates: [],
       actors: [
         {
@@ -348,11 +348,11 @@ export const gameViewFixtures = {
       stageSeq: 5,
       name: "封尸窖",
       environment: "石台上摞着封好的尸体，地面往下渗水。",
-      anchors: [
+      zones: [
         {
           key: "slab",
           name: "石台",
-          look: "台面刻着名字，最新那个还没刻完",
+          situation: "台面刻着名字，最新那个还没刻完",
           items: [],
         },
       ],

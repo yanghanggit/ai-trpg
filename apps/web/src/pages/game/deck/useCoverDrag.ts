@@ -1,10 +1,10 @@
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import { useRef, useState } from "react";
-import { type AnchorItemTarget, coverDropIntent } from "../stage/dropIntent";
+import { coverDropIntent, type ZoneItemTarget } from "../stage/dropIntent";
 import type { ActionCard } from "./card";
 
 /** 盖牌自己带的落点数据：它盖在哪一件上，以及浮层该画什么。 */
-export type CoverData = { cover: AnchorItemTarget; face?: ActionCard };
+export type CoverData = { cover: ZoneItemTarget; face?: ActionCard };
 
 /**
  * 盖在道具上的那张拾取牌：拖下来就是撤回，拖到别的道具上就是改拾那一件。
@@ -18,7 +18,7 @@ export function useCoverDrag({
   /** 落在没有接收点的地方：这一回合不再拾取。 */
   onUnplan: () => void;
   /** 落到另一件道具上：改拾那一件。 */
-  onReplan: (target: AnchorItemTarget) => void;
+  onReplan: (target: ZoneItemTarget) => void;
 }) {
   /** 此刻拖着的盖牌长什么样（浮层用）。 */
   const [face, setFace] = useState<ActionCard | null>(null);
@@ -41,8 +41,8 @@ export function useCoverDrag({
     dragging.current = false;
     setFace(null);
     const target =
-      (event.over?.data.current as { pickup?: AnchorItemTarget } | undefined)?.pickup ?? null;
-    if (coverDropIntent({ overAnchorItem: target }) === "unplan") {
+      (event.over?.data.current as { pickup?: ZoneItemTarget } | undefined)?.pickup ?? null;
+    if (coverDropIntent({ overZoneItem: target }) === "unplan") {
       onUnplan();
       return;
     }

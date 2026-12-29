@@ -148,7 +148,7 @@
 /* 画布上可选的东西共用这一档「悬浮抬起」：卡片按手牌那一档放大（它们同尺寸），
    只有字的小珠子放大得多一点才看得出来。 */
 .stage-canvas .actor-card,
-.stage-anchor,
+.stage-badge,
 .map-marker {
   transition:
     transform 140ms ease,

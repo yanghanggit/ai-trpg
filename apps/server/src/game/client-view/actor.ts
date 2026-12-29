@@ -22,7 +22,6 @@ import { getMemoryState } from "../memory/store";
 import { latestMessageSequence } from "../persistence/game-messages";
 import { adjacentStages } from "../stage-state/neighbors";
 import { combatReadoutOf } from "../values/readout";
-import { viewerAnchors } from "./anchors";
 import { viewerGates } from "./gates";
 import { actorLog } from "./log";
 import { passagesOfStage } from "./passages";
@@ -38,6 +37,7 @@ import type {
   ViewerStat,
 } from "./types";
 import { knownWorldOfActor } from "./world";
+import { viewerZones } from "./zones";
 
 /** actor 看到的世界面：舞台、名单、出口与记忆日志；日志直接读已按该观察者渲染的 memory。 */
 export async function getActorView(
@@ -115,7 +115,7 @@ export async function getActorView(
       // 当前舞台照直给名字：人在里面就一定在 `visited` 里，落地与移动都记到访。
       name: stage.name,
       environment: stage.environment,
-      anchors: viewerAnchors(stage),
+      zones: viewerZones(stage),
       // 通路带一条联通时，那头叫什么按到访遮蔽。
       gates: viewerGates(
         stage,

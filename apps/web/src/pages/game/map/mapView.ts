@@ -169,24 +169,24 @@ export function layoutKnownMap(map: KnownMap): Map<string, MapPosition> {
     }
   }
 
-  // 没去过的：挂在连着它的、序号最小的那座去过的舞台旁边，几个同锚的排成一扇。
+  // 没去过的：挂在连着它的、序号最小的那座去过的舞台旁边，几个同组的排成一扇。
   const siblings = new Map<string, string[]>();
   for (const node of map.nodes) {
     if (node.visitIndex !== null) {
       continue;
     }
-    const anchor = anchorFor(map, node.id, positions);
-    const list = siblings.get(anchor);
+    const origin = clusterOriginFor(map, node.id, positions);
+    const list = siblings.get(origin);
     if (list === undefined) {
-      siblings.set(anchor, [node.id]);
+      siblings.set(origin, [node.id]);
     } else {
       list.push(node.id);
     }
   }
 
-  for (const [anchor, ids] of siblings) {
-    const center = positions.get(anchor) ?? { x: 0, y: 0 };
-    // 从画布中心往外摊：锚在原点时朝右，其余时候把扇面摆到它外侧。
+  for (const [origin, ids] of siblings) {
+    const center = positions.get(origin) ?? { x: 0, y: 0 };
+    // 从画布中心往外摊：原点在中心时朝右，其余时候把扇面摆到它外侧。
     const outward = Math.hypot(center.x, center.y) < 1 ? 0 : Math.atan2(center.y, center.x);
     ids.forEach((id, index) => {
       const degrees =
@@ -210,7 +210,11 @@ export function layoutKnownMap(map: KnownMap): Map<string, MapPosition> {
  * 一座没去过的地方该挂在谁旁边：优先挂在「此刻」——那是它此刻唯一的意思，
  * 「从这儿过去」；不挨着此刻，就挂到连着它、序号最小的那处去过的舞台。
  */
-function anchorFor(map: KnownMap, id: string, positions: ReadonlyMap<string, MapPosition>): string {
+function clusterOriginFor(
+  map: KnownMap,
+  id: string,
+  positions: ReadonlyMap<string, MapPosition>,
+): string {
   const nextTo = map.edges
     .flatMap((edge) => (edge.a === id ? [edge.b] : edge.b === id ? [edge.a] : []))
     .filter((other) => positions.has(other));
@@ -220,6 +224,6 @@ function anchorFor(map: KnownMap, id: string, positions: ReadonlyMap<string, Map
   return nextTo.sort((one, other) => indexOf(map, one) - indexOf(map, other))[0] ?? map.currentId;
 }
 
-/** 到访序号；没去过的排在有号之后（只用于挑锚，不用于落位）。 */
+/** 到访序号；没去过的排在有号之后（只用于挑归属，不用于落位）。 */
 const indexOf = (map: KnownMap, id: string): number =>
   map.nodes.find((node) => node.id === id)?.visitIndex ?? Number.MAX_SAFE_INTEGER;

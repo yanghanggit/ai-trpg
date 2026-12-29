@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gameViewFixtures } from "../../../test/gameViews";
 import {
-  anchorGroupHeight,
-  anchorGroupWidth,
-  anchorTrayWidth,
   CAPSULE_RADIUS,
   CAPSULE_SIZE,
   fitPan,
@@ -12,12 +9,15 @@ import {
   passageUnder,
   STAGE_CARD_SIZE,
   worldPointAt,
+  zoneGroupHeight,
+  zoneGroupWidth,
+  zoneTrayWidth,
 } from "./stageView";
 
 /**
  * 画布排布与「松手盖住了哪扇门」：都是纯函数，所以能按坐标钉死。
  *
- * 门在桌沿、屋里的锚点在舞台左侧、人在右边一列——这一条被下面几条一起盯住。
+ * 门在桌沿、屋里的区域在舞台左侧、人在右边一列——这一条被下面几条一起盯住。
  */
 describe("fitPan", () => {
   const viewport = { width: 1000, height: 600 };
@@ -66,68 +66,66 @@ describe("stageView", () => {
     expect(worldPointAt(frame, { x: 0, y: 0 }, { x: 540, y: 300 })).toEqual({ x: 40, y: -40 });
   });
 
-  it("通路在桌沿上方横排，屋里的锚点在左侧上下排成一列：组不重叠", () => {
+  it("通路在桌沿上方横排，屋里的区域在左侧上下排成一列：组不重叠", () => {
     const slot = layout.gates.get("tower-door");
-    const pole = layout.anchors.get("pole");
-    const pit = layout.anchors.get("pit");
+    const pole = layout.zones.get("pole");
+    const pit = layout.zones.get("pit");
     if (slot === undefined || pole === undefined || pit === undefined) {
-      throw new Error("fixture 里缺通路或锚点");
+      throw new Error("fixture 里缺通路或区域");
     }
 
-    // 通路是一排，横着铺在桌沿上方；屋里的锚点是舞台左侧另一列。
+    // 通路是一排，横着铺在桌沿上方；屋里的区域是舞台左侧另一列。
     expect(slot.y).toBeLessThan(0);
     expect(layout.gates.get("wall-gap")?.y).toBe(slot.y);
     expect(pole.x).toBeLessThan(-200);
     // 上下排列：x 一样，y 往下走；两组不叠。
     expect(pit.x).toBe(pole.x);
     expect(pit.y).toBeGreaterThan(pole.y);
-    expect(pit.y - pole.y).toBeGreaterThanOrEqual(
-      (anchorGroupHeight(1) + anchorGroupHeight(0)) / 2,
-    );
+    expect(pit.y - pole.y).toBeGreaterThanOrEqual((zoneGroupHeight(1) + zoneGroupHeight(0)) / 2);
     // 最宽那组的右沿停在卡槽列左侧，不压到卡槽。
     const leftSlot = Math.min(
       ...["tower-door", "wall-gap"].map(
         (key) => (layout.gates.get(key)?.x ?? 0) - STAGE_CARD_SIZE.width / 2,
       ),
     );
-    const groupRight = pole.x - STAGE_CARD_SIZE.width / 2 + anchorGroupWidth(1);
+    const groupRight = pole.x - STAGE_CARD_SIZE.width / 2 + zoneGroupWidth(1);
     expect(groupRight).toBeLessThan(leftSlot);
     // 停在桌心那一圈空地之外。
     expect(groupRight).toBeLessThanOrEqual(-(CAPSULE_SIZE.width / 2 + CAPSULE_RADIUS));
   });
 
   it("道具单行排开：件数越多屉越宽，整列往左让", () => {
-    const one = anchorTrayWidth(1);
-    const two = anchorTrayWidth(2);
-    const three = anchorTrayWidth(3);
+    const one = zoneTrayWidth(1);
+    const two = zoneTrayWidth(2);
+    const three = zoneTrayWidth(3);
 
     expect(two).toBeGreaterThan(one);
     expect(three - two).toBeCloseTo(two - one, 5);
-    expect(anchorGroupWidth(2) - anchorGroupWidth(1)).toBeCloseTo(two - one, 5);
+    expect(zoneGroupWidth(2) - zoneGroupWidth(1)).toBeCloseTo(two - one, 5);
 
-    // 同一只锚点多一件：屉变宽，整列左移；卡 x 仍与同列其它锚点一致。
-    const pole = stage.anchors.find((anchor) => anchor.key === "pole");
+    // 同一只区域多一件：屉变宽，整列左移；卡 x 仍与同列其它区域一致。
+    const pole = stage.zones.find((zone) => zone.key === "pole");
     if (pole === undefined || pole.items[0] === undefined) {
       throw new Error("fixture 里缺最高的木杆");
     }
     const wider = layoutStage({
       ...stage,
-      anchors: stage.anchors.map((anchor) =>
-        anchor.key === "pole"
+      zones: stage.zones.map((zone) =>
+        zone.key === "pole"
           ? ({
-              ...anchor,
+              ...zone,
               items: [...pole.items, { ...pole.items[0], name: "第二件" }],
-            } as (typeof stage.anchors)[number])
-          : anchor,
+            } as (typeof stage.zones)[number])
+          : zone,
       ),
     });
-    const before = layout.anchors.get("pole");
-    const after = wider.anchors.get("pole");
+    const before = layout.zones.get("pole");
+    const after = wider.zones.get("pole");
     if (before === undefined || after === undefined) {
       throw new Error("fixture 里缺最高的木杆");
     }
     expect(after.x).toBeLessThan(before.x);
-    expect(wider.anchors.get("pit")?.x).toBe(after.x);
+    expect(wider.zones.get("pit")?.x).toBe(after.x);
   });
 
   /** 画布上所有盒子的中心与尺寸：胶囊、卡槽、屋里的一组、角色卡。 */
@@ -152,17 +150,17 @@ describe("stageView", () => {
         height: STAGE_CARD_SIZE.height + 12,
       });
     }
-    for (const anchor of target.anchors) {
-      const point = at.anchors.get(anchor.key);
+    for (const zone of target.zones) {
+      const point = at.zones.get(zone.key);
       if (point === undefined) {
         continue;
       }
       list.push({
-        name: anchor.name,
+        name: zone.name,
         x: point.x,
         y: point.y,
-        width: anchorGroupWidth(anchor.items.length),
-        height: anchorGroupHeight(anchor.items.length),
+        width: zoneGroupWidth(zone.items.length),
+        height: zoneGroupHeight(zone.items.length),
       });
     }
     for (const actor of target.actors) {
@@ -220,16 +218,16 @@ describe("stageView", () => {
   });
 
   it("屉再宽也只是把那一列往外推，仍然不压着别人", () => {
-    const pole = stage.anchors.find((anchor) => anchor.key === "pole");
+    const pole = stage.zones.find((zone) => zone.key === "pole");
     if (pole === undefined || pole.items[0] === undefined) {
       throw new Error("fixture 里缺最高的木杆");
     }
     const crowded = {
       ...stage,
-      anchors: stage.anchors.map((anchor) =>
-        anchor.key === "pole"
+      zones: stage.zones.map((zone) =>
+        zone.key === "pole"
           ? {
-              ...anchor,
+              ...zone,
               items: [
                 ...pole.items,
                 { ...pole.items[0], name: "第二件" },
@@ -237,7 +235,7 @@ describe("stageView", () => {
                 { ...pole.items[0], name: "第四件" },
               ],
             }
-          : anchor,
+          : zone,
       ),
     } as typeof stage;
 

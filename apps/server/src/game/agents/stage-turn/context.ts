@@ -14,9 +14,7 @@ export const STAGE_ACTION_KINDS = [
   "apply_status_effect",
   "notify_world",
   "open_passage",
-  "add_anchor",
-  "remove_anchor",
-  "update_anchor",
+  "update_zone",
   "update_gate",
 ] as const satisfies readonly StageActionKind[];
 
@@ -37,7 +35,7 @@ export type StageTurnContext = {
   sealed: StageStageRef[];
   /** 通路 key → 它邻接的通道；stage 提示词用。 */
   passageByGate: ReadonlyMap<string, readonly GatePassage[]>;
-  anchorKeys: string[];
+  zoneKeys: string[];
   gateKeys: string[];
   /** 可成为施予目标的角色 key：本舞台活着的。 */
   effectTargetKeys: string[];
@@ -86,7 +84,7 @@ export function stageTurnContext(state: GameStateSlice, stage: StageState): Stag
       name: item.name,
     })),
     passageByGate: passageNotesOf(state.world.passages, state.world.stages, stage.id),
-    anchorKeys: stage.anchors.map((anchor) => anchor.key),
+    zoneKeys: stage.zones.map((zone) => zone.key),
     gateKeys: stage.gates.map((gate) => gate.key),
     // 隐匿者也可以被施予：效果照常落上，只是不广播、不写别人的记忆。
     effectTargetKeys: stage.actors.filter((actor) => isAlive(actor)).map((actor) => actor.key),

@@ -5,21 +5,17 @@ import type { StageTurnContext } from "./context";
 import type { StagePlanSession } from "./plan-session";
 import { STAGE_TOOL_NAMES } from "./tool-names";
 import {
-  buildAddAnchorTool,
   buildApplyStatusEffectTool,
   buildNotifyWorldTool,
   buildOpenPassageTool,
-  buildRemoveAnchorTool,
   buildSubmitEnvironmentTool,
-  buildUpdateAnchorTool,
   buildUpdateGateTool,
-  parseAddAnchor,
+  buildUpdateZoneTool,
   parseApplyStatusEffect,
   parseEnvironment,
   parseOpenPassage,
-  parseRemoveAnchor,
-  parseUpdateAnchor,
   parseUpdateGate,
+  parseUpdateZone,
   parseWorldNotification,
 } from "./tools";
 
@@ -88,25 +84,12 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
       return "通道开启已加入本轮计划";
     },
   },
-  add_anchor: {
-    build: () => buildAddAnchorTool(),
+  update_zone: {
+    build: (context) => buildUpdateZoneTool(context.zoneKeys),
+    available: (context) => context.zoneKeys.length > 0,
     apply: (session, args) => {
-      session.addAnchor(narrow(parseAddAnchor(args), "add_anchor"));
-      return "锚点已加入本轮计划";
-    },
-  },
-  remove_anchor: {
-    build: (context) => buildRemoveAnchorTool(context.anchorKeys),
-    apply: (session, args) => {
-      session.addAnchor(narrow(parseRemoveAnchor(args), "remove_anchor"));
-      return "锚点移除已加入本轮计划";
-    },
-  },
-  update_anchor: {
-    build: (context) => buildUpdateAnchorTool(context.anchorKeys),
-    apply: (session, args) => {
-      session.addAnchor(narrow(parseUpdateAnchor(args), "update_anchor"));
-      return "锚点更新已加入本轮计划";
+      session.addZone(narrow(parseUpdateZone(args), "update_zone"));
+      return "区域现状已加入本轮计划";
     },
   },
   update_gate: {

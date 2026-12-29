@@ -19,7 +19,7 @@ describe("StagePage：浮窗与详情", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /舞台\s*鸦葬岗/ }));
     const stageSheet = screen.getByRole("dialog", { name: "舞台详情" });
-    // 与角色、交互点同一块面板：同尺寸、同层，不是原生 dialog。
+    // 与角色、区域同一块面板：同尺寸、同层，不是原生 dialog。
     expect(stageSheet.tagName).toBe("SECTION");
     expect(stageSheet).toHaveClass("actor-detail");
     expect(stageSheet.closest("dialog")).toBeNull();
@@ -364,7 +364,7 @@ describe("StagePage：动作做成手牌", () => {
     expect(detail).toHaveTextContent("固有");
     expect(detail.querySelector(".detail-art")).not.toBeNull();
     // 候选一律不摆。
-    for (const label of ["可指向", "锚点", "舞台道具"]) {
+    for (const label of ["可指向", "区域", "舞台道具"]) {
       expect(detail).not.toHaveTextContent(label);
     }
     expect(document.querySelectorAll("[data-hand-card]").length).toBeGreaterThan(0);

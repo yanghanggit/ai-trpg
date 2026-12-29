@@ -55,8 +55,8 @@ function storyTokens(): string[] {
   const tokens = new Set<string>([BELL_MONASTERY_WORLD.name]);
   for (const stage of BELL_MONASTERY_WORLD.stages) {
     tokens.add(stage.name);
-    for (const anchor of stage.anchors ?? []) {
-      for (const item of anchor.items ?? []) {
+    for (const zone of stage.zones ?? []) {
+      for (const item of zone.items ?? []) {
         tokens.add(item.name);
       }
     }

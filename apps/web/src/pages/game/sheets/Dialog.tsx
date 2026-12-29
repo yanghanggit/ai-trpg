@@ -7,7 +7,7 @@ type DialogProps = {
   onClose: () => void;
   children: ReactNode;
   /**
-   * 尺寸变体：`grid` 只统一宽度（锚点这种带描述的浮窗用），
+   * 尺寸变体：`grid` 只统一宽度（区域这种带描述的浮窗用），
    * `gridfill` 再加一个固定高度（纯网格：背包、称呼），
    * `drawer` 改成贴右边、吃满屏幕高度的侧板（记录这种长列表用），
    * `drawer-left` 是同一套侧板贴左边（菜单的入口列表用）；

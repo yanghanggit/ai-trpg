@@ -407,7 +407,7 @@ function clickExpression(label: string): string {
       hit.click();
       return "ok";
     }
-    // 卡片这类目标的文字是拼起来的（「锚点最高的木杆旧骨哨」），退一步按包含匹配。
+    // 卡片这类目标的文字是拼起来的（「区域最高的木杆旧骨哨」），退一步按包含匹配。
     const loose = buttons.findLast(
       (button) =>
         (button.getAttribute("aria-label") ?? "").includes(wanted) ||

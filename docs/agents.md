@@ -52,7 +52,7 @@
 
 目录名回答「哪一类」，不回答「属于哪个主题」：`engine/rule-slots` / `values` 与 `hit-settlement` 之间没有上下位关系，平级。
 
-`agents/` 只被外面驱动，反向调用只有四组：`game-ops/` 调 `affixes` / `appearance` / `effect-settlement`（落账之后的结算），`actions/` 与 `client-view/` 调 `actor-turn` / `affixes`（动作目录与静态词缀），`player/` 调 `dialogue-audit`（台词准入），`create-game/` 与 `world-definition/` 调 `appearance/form`（外观可用性校验），后者另调 `stage-turn/anchors`（锚点容量）。新增反向边时改这一句——它登记的是「谁借了 agent 的一段纯逻辑」，不是允许 agent 反过来写状态。
+`agents/` 只被外面驱动，反向调用只有四组：`game-ops/` 调 `affixes` / `appearance` / `effect-settlement`（落账之后的结算），`actions/` 与 `client-view/` 调 `actor-turn` / `affixes`（动作目录与静态词缀），`player/` 调 `dialogue-audit`（台词准入），`create-game/` 与 `world-definition/` 调 `appearance/form`（外观可用性校验）。新增反向边时改这一句——它登记的是「谁借了 agent 的一段纯逻辑」，不是允许 agent 反过来写状态。
 
 分类也不看目录位置：`name-audit` 在 `game/` 根、`imagegen` 在 `src/imagegen/`（文生图按要不要题材风格暂归世界职能）。
 
@@ -74,7 +74,7 @@
 
 工具形状一律由 `build*Tool()` 返回（含零参），不导出共享常量：可见范围逐回合变化，单例会逼装配处再判「哪些能改」。
 
-参数只带本回合可见范围（角色、舞台、锚点引用与槽位）；builder 不自己读 state，读取归回合装配，工具只把拿到的范围写成 `enum`。零参 builder 也写成函数。
+参数只带本回合可见范围（角色、舞台、区域引用与槽位）；builder 不自己读 state，读取归回合装配，工具只把拿到的范围写成 `enum`。零参 builder 也写成函数。
 
 工具名以 `function.name` 为唯一来源，让 trace 与代码直接对上；命名形态与跨 agent 前缀由 `test/tool-naming.test.ts` 守。
 

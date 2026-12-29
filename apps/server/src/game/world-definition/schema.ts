@@ -2,7 +2,6 @@ import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import { z } from "zod";
 import { DECLARED_ACTION_KINDS } from "../actions";
 import { isValidForm } from "../agents/appearance/form";
-import { MAX_STAGE_ANCHORS } from "../agents/stage-turn/anchors";
 import type { StageActionKind } from "../kernel/actor-action";
 import { entityTextError } from "../kernel/entity-text";
 import type { WorldActionKind } from "../kernel/plan/world";
@@ -30,9 +29,7 @@ const stageActionSchema = z.enum([
   "apply_status_effect",
   "notify_world",
   "open_passage",
-  "add_anchor",
-  "remove_anchor",
-  "update_anchor",
+  "update_zone",
   "update_gate",
 ] satisfies readonly StageActionKind[]);
 const worldActionSchema = z.enum(["notify_stage"] satisfies readonly WorldActionKind[]);
@@ -54,7 +51,7 @@ const worldSignatureNameSchema = z.strictObject({
   name: signatureNameSchema,
 });
 
-/** 舞台面文本（锚点、通路、布景）与运行时共用同一条形状规则：trim 后非空、不含换行。 */
+/** 舞台面文本（区域、通路、布景）与运行时共用同一条形状规则：trim 后非空、不含换行。 */
 function stageTextSchema(what: string) {
   return z
     .string()
@@ -67,12 +64,11 @@ function stageTextSchema(what: string) {
     });
 }
 
-const stageAnchorSchema = z
+const stageZoneSchema = z
   .object({
-    key: definitionKeySchema("锚点 key"),
-    name: stageTextSchema("锚点 name"),
-    look: stageTextSchema("锚点 look"),
-    situation: stageTextSchema("锚点 situation").optional(),
+    key: definitionKeySchema("区域 key"),
+    name: stageTextSchema("区域 name"),
+    situation: stageTextSchema("区域 situation").optional(),
     items: z.array(itemSchema).optional(),
   })
   .strict();
@@ -168,7 +164,7 @@ const stageSchema = z
     name: z.string().min(1),
     profile: z.string(),
     environment: z.string(),
-    anchors: z.array(stageAnchorSchema).max(MAX_STAGE_ANCHORS).optional(),
+    zones: z.array(stageZoneSchema).optional(),
     gates: z.array(stageGateSchema).optional(),
     actions: z.array(stageActionSchema),
     /** 这一场的开场简报；`environment` 只写现象。 */

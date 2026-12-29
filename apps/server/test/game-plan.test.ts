@@ -32,7 +32,7 @@ import { toItemState } from "../src/game/item-state/project";
 import { itemSeqOf, signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
 import { itemsWithTrigger } from "../src/game/kernel/affixes";
 import { toStatusEffect } from "../src/game/kernel/status-effects";
-import { describeStageAnchors, stageItemNames } from "../src/game/stage-state/anchors";
+import { describeStageZones, stageItemNames } from "../src/game/stage-state/zones";
 
 describe("action authorization", () => {
   it("权限报错直接写实体的名字", () => {
@@ -126,12 +126,12 @@ describe("action tools", () => {
     expect(buildGiveTool(targets, items).function.parameters.properties).toMatchObject({
       itemSeq: { enum: [1] },
     });
-    expect(buildPickupTool().function.parameters.required).toEqual(["targetAnchorKey", "itemSeq"]);
+    expect(buildPickupTool().function.parameters.required).toEqual(["targetZoneKey", "itemSeq"]);
     expect(
       buildPickupTool(["corner"], [{ seq: itemSeqOf(7), name: "松脂火把" }]).function.parameters
         .properties,
     ).toMatchObject({
-      targetAnchorKey: { enum: ["corner"] },
+      targetZoneKey: { enum: ["corner"] },
       itemSeq: { enum: [7] },
     });
     const stage1 = stageSeqOf(1);
@@ -163,26 +163,7 @@ describe("action tools", () => {
     ]);
     const useProps = Object.keys(useTool.function.parameters.properties ?? {});
     expect(useProps).toEqual(["itemSeq", "targetSignatureSeq", "targetStageSeq"]);
-    const anchoredUse = buildUseTool(items, targets, stage1, ["latch"]);
-    expect(Object.keys(anchoredUse.function.parameters.properties ?? {})).toEqual([
-      "itemSeq",
-      "targetSignatureSeq",
-      "targetStageSeq",
-      "targetAnchorKey",
-    ]);
-    const anchoredProps = anchoredUse.function.parameters.properties as Record<
-      string,
-      { enum?: unknown[] }
-    >;
-    expect(anchoredProps.targetAnchorKey).toMatchObject({ enum: ["latch"] });
-    expect(anchoredProps.targetStageSeq).toMatchObject({ enum: [1] });
-    const sceneryUse = buildUseTool(
-      items,
-      targets,
-      stage1,
-      ["latch"],
-      [{ seq: itemSeqOf(9), name: "木门" }],
-    );
+    const sceneryUse = buildUseTool(items, targets, stage1, [{ seq: itemSeqOf(9), name: "木门" }]);
     expect(sceneryUse.function.parameters.properties).toMatchObject({
       targetItemSeq: { enum: [9] },
     });
@@ -198,14 +179,6 @@ describe("action tools", () => {
       targetStageSeq: stage1,
       targetItemSeq: 9,
     });
-    expect(() =>
-      parseUse({
-        itemSeq: itemSeqOf(1),
-        targetStageSeq: stage1,
-        targetAnchorKey: "latch",
-        targetItemSeq: 9,
-      }),
-    ).toThrow("二选一");
     expect(() => parseUse({ itemSeq: itemSeqOf(1), targetItemSeq: 9 })).toThrow("targetStageSeq");
     // 换装的工具只有一个参数：一串道具序号，槽位由大类推出，不摆一个能填错的字段。
     expect(Object.keys(buildEquipTool(items).function.parameters.properties ?? {})).toEqual([
@@ -415,22 +388,22 @@ describe("action parsers", () => {
       targetSignatureSeq: seq2,
       itemSeq: itemSeqOf(11),
     });
-    expect(parsePickup({ targetAnchorKey: "corner", itemSeq: itemSeqOf(11) })).toEqual({
+    expect(parsePickup({ targetZoneKey: "corner", itemSeq: itemSeqOf(11) })).toEqual({
       kind: "pickup",
-      targetAnchorKey: "corner",
+      targetZoneKey: "corner",
       itemSeq: itemSeqOf(11),
     });
     expect(
       parseUse({
         itemSeq: itemSeqOf(11),
         targetStageSeq: 1,
-        targetAnchorKey: "lock",
+        targetItemSeq: 9,
       }),
     ).toEqual({
       kind: "use",
       itemSeq: itemSeqOf(11),
       targetStageSeq: stageSeqOf(1),
-      targetAnchorKey: "lock",
+      targetItemSeq: 9,
     });
   });
 
@@ -446,25 +419,22 @@ describe("action parsers", () => {
       "tags",
     );
     expect(() => parseMove({ targetStageSeq: 0 })).toThrow("targetStageSeq");
-    expect(() =>
-      parseUse({ itemSeq: 11, targetSignatureSeq: seq2, targetAnchorKey: "lock" }),
-    ).toThrow("targetAnchorKey");
     expect(() => parseStrike({ targetSignatureSeq: "  " })).toThrow("targetSignatureSeq");
     expect(() => parseBrawl({ targetSignatureSeq: "  " })).toThrow("targetSignatureSeq");
     expect(() => parseSteal({ targetSignatureSeq: seq2 })).toThrow("itemSeq");
-    expect(() => parsePickup({ itemSeq: 11 })).toThrow("targetAnchorKey");
-    expect(() => parsePickup({ targetAnchorKey: "corner" })).toThrow("itemSeq");
+    expect(() => parsePickup({ itemSeq: 11 })).toThrow("targetZoneKey");
+    expect(() => parsePickup({ targetZoneKey: "corner" })).toThrow("itemSeq");
     expect(() => parseUse({ itemSeq: 11 })).toThrow("targetSignatureSeq 或 targetStageSeq");
     expect(() => parseUse({ itemSeq: 11, targetSignatureSeq: seq2, targetStageSeq: 1 })).toThrow(
       "二选一",
     );
     expect(() => parseUse({ itemSeq: 11, targetStageSeq: "铁闸门" })).toThrow("targetStageSeq");
-    // 具体是否为当前舞台锚点由 resolveUse 校验；parseUse 只负责形状。
-    expect(parseUse({ itemSeq: 11, targetStageSeq: 1, targetAnchorKey: "lock" })).toEqual({
+    // 具体是否为当前舞台布景由 resolveUse 校验；parseUse 只负责形状。
+    expect(parseUse({ itemSeq: 11, targetStageSeq: 1, targetItemSeq: 9 })).toEqual({
       kind: "use",
       itemSeq: itemSeqOf(11),
       targetStageSeq: stageSeqOf(1),
-      targetAnchorKey: "lock",
+      targetItemSeq: 9,
     });
   });
 });
@@ -651,8 +621,8 @@ describe("read-only descriptions", () => {
   });
 });
 
-describe("stage anchors", () => {
-  it("把道具渲染在锚点下面，并给出可拾取名", () => {
+describe("stage zones", () => {
+  it("把道具渲染在区域下面，并给出可拾取名", () => {
     const torch = toItemState({
       id: "item-1",
       seq: 7,
@@ -664,27 +634,23 @@ describe("stage anchors", () => {
       count: 1,
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 8, block: 0 },
     });
-    const anchors = [
+    const zones = [
       {
-        id: "anchor-1",
-        seq: 1,
+        id: "zone-1",
         key: "corner",
         name: "墙角",
-        look: "炉门旁的墙角。",
         situation: "墙角落着一层新灰。",
         items: [torch],
       },
-      { id: "anchor-2", seq: 2, key: "lock", name: "锁孔", look: "门板中央的铜锁孔。", items: [] },
+      { id: "zone-2", key: "lock", name: "锁孔", items: [] },
     ];
 
-    const text = describeStageAnchors(anchors);
-    expect(text).toContain(
-      "- 墙角（key：corner）\n  外观：炉门旁的墙角。\n  现状：墙角落着一层新灰。",
-    );
+    const text = describeStageZones(zones);
+    expect(text).toContain("- 墙角（key：corner）\n  现状：墙角落着一层新灰。");
     expect(text).toContain(
       "  - 松脂火把（道具序号 7，武器）：外观：一支浸透松脂的火把，火头缠着干毛。｜描述：点燃后火焰会顺着松脂爬满木柄。",
     );
-    expect(text).toContain("- 锁孔（key：lock）\n  外观：门板中央的铜锁孔。");
-    expect(stageItemNames({ anchors })).toEqual(["松脂火把"]);
+    expect(text).toContain("- 锁孔（key：lock）");
+    expect(stageItemNames({ zones })).toEqual(["松脂火把"]);
   });
 });

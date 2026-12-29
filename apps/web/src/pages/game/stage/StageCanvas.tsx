@@ -17,7 +17,6 @@ import type { DraftDialogue, DraftMove as PlannedMove } from "../../../features/
 import { actorLabel, type StageActor } from "../actors/actorLabel";
 import type { WornSlot } from "../deck/CardFoot";
 import ActorCard from "./ActorCard";
-import AnchorCard, { type PickupPlan } from "./AnchorCard";
 import AnnounceCard from "./AnnounceCard";
 import DialoguePile from "./DialoguePile";
 import { STAGE_SURFACE_DROP_ID } from "./dropIntent";
@@ -36,8 +35,9 @@ import {
 } from "./stageView";
 import { type PanControl, useCanvasPan } from "./useCanvasPan";
 import type { StageSlot } from "./useStageLayout";
+import { type PickupPlan, default as ZoneCard } from "./ZoneCard";
 
-type Anchor = GameView["stage"]["anchors"][number];
+type Zone = GameView["stage"]["zones"][number];
 type Gate = GameView["stage"]["gates"][number];
 
 /** 越过这个距离才算拖动：阈值之内仍然是一次点击（点开浮窗）。 */
@@ -64,10 +64,10 @@ type Limits = {
   panY: number;
 };
 
-/** 拖动中的样子：拖着人、或拖着锚点，落在哪；`passage` 只表示指针此刻悬在哪只槽上。 */
+/** 拖动中的样子：拖着人、或拖着区域卡，落在哪；`passage` 只表示指针此刻悬在哪只槽上。 */
 type LiveDrag =
   | { kind: "actor"; actorId: string; point: StagePoint; passage: PassageHit | null }
-  | { kind: "anchor"; anchorKey: string; point: StagePoint };
+  | { kind: "zone"; zoneKey: string; point: StagePoint };
 
 /** 一次拖动：哪个指针、拖谁、按下时指针与卡片各自在哪。 */
 type DragSession =
@@ -80,16 +80,16 @@ type DragSession =
       limits: Limits | null;
     }
   | {
-      kind: "anchor";
+      kind: "zone";
       pointerId: number;
-      anchorKey: string;
+      zoneKey: string;
       fromPointer: StagePoint;
       fromWorld: StagePoint;
       limits: Limits | null;
     };
 
 /**
- * 当前舞台的画布：舞台、交互点卡与它右侧的屉、门、在场的卡，位置由 `layoutStage` 给。
+ * 当前舞台的画布：舞台、区域卡与它右侧的屉、门、在场的卡，位置由 `layoutStage` 给。
  *
  * 卡的位置只活在这次会话里（`useStageLayout`）；卡上按下不带动画布。它同时是手牌的两个
  * 落点：自己那张卡 = 穿上，整块画布 = 放弃。
@@ -97,12 +97,12 @@ type DragSession =
 export default function StageCanvas({
   view,
   slots,
-  anchorSlots,
+  zoneSlots,
   pan,
   surfaceRef,
   dropReady,
   onMoveActor,
-  onMoveAnchor,
+  onMoveZone,
   worn,
   fullInfo,
   moveAllowed,
@@ -111,7 +111,7 @@ export default function StageCanvas({
   announce,
   dialogues,
   onOpenStage,
-  onOpenAnchor,
+  onOpenZone,
   onOpenGate,
   onOpenItem,
   onOpenSelf,
@@ -124,8 +124,8 @@ export default function StageCanvas({
   view: GameView;
   /** 每张角色卡此刻摆在哪（初始排布，或玩家挪过之后的排布）。 */
   slots: ReadonlyMap<string, StageSlot>;
-  /** 每只锚点此刻摆在哪：锚点卡与右侧的屉一起挪。 */
-  anchorSlots: ReadonlyMap<string, StageSlot>;
+  /** 每个区域此刻摆在哪：区域卡与右侧的屉一起挪。 */
+  zoneSlots: ReadonlyMap<string, StageSlot>;
   /** 视口的平移量：由页面拿着，看完世界地图回来还停在原处。 */
   pan: PanControl;
   /** 画布那块：页面拿它把松手处换算成世界坐标（拖出来的牌落在指针处）。 */
@@ -134,18 +134,18 @@ export default function StageCanvas({
   dropReady: boolean;
   /** 松手落位：`passage` 是这一次嵌进的卡槽（没嵌进去就是 null），攒计划由页面决定。 */
   onMoveActor: (actorId: string, point: StagePoint, passage: PassageHit | null) => void;
-  /** 锚点卡松手落位：它右侧的屉跟着这张卡走。 */
-  onMoveAnchor: (anchorKey: string, point: StagePoint) => void;
+  /** 区域卡松手落位：它右侧的屉跟着这张卡走。 */
+  onMoveZone: (zoneKey: string, point: StagePoint) => void;
   /** 自己身上那三格此刻穿着什么：主角卡的图标读它（含未提交的换装）。 */
   worn: readonly WornSlot[];
   /** 「NPC 角色详情显示完整信息」：别人的卡也画那条读数。 */
   fullInfo: boolean;
   onOpenStage: () => void;
-  onOpenAnchor: (anchor: Anchor) => void;
-  /** 点开通路浮窗：只展示抽象通路与可选布景，不混进锚点详情。 */
+  onOpenZone: (zone: Zone) => void;
+  /** 点开通路浮窗：只展示抽象通路与可选布景，不混进区域详情。 */
   onOpenGate: (gate: Gate) => void;
-  /** 锚点上那件东西本身：点的是牌，就开这件牌的详情，不绕到整处交互点。 */
-  onOpenItem: (anchor: Anchor, item: Anchor["items"][number]) => void;
+  /** 区域上那件东西本身：点的是牌，就开这件牌的详情，不绕到整处区域。 */
+  onOpenItem: (zone: Zone, item: Zone["items"][number]) => void;
   /** 点开自己那张卡：角色详情（换装在里面）。 */
   onOpenSelf: () => void;
   /** 点开 NPC 的卡：他自己那一份面板（只到投影为止）。 */
@@ -288,10 +288,10 @@ export default function StageCanvas({
     [],
   );
 
-  /** 宽屏才有地方把锚点列再往左让；窄屏保持不裁切。 */
-  const [anchorShift, setAnchorShift] = useState(0);
-  const anchorShiftRef = useRef(0);
-  anchorShiftRef.current = anchorShift;
+  /** 宽屏才有地方把区域列再往左让；窄屏保持不裁切。 */
+  const [zoneShift, setZoneShift] = useState(0);
+  const zoneShiftRef = useRef(0);
+  zoneShiftRef.current = zoneShift;
 
   useLayoutEffect(() => {
     const element = surface.current;
@@ -301,8 +301,8 @@ export default function StageCanvas({
     const update = () => {
       // 1440 左右约 24px，1280 以下不挪：再左就贴到左缘了。
       const next = Math.max(0, Math.min(24, Math.round((element.clientWidth - 1260) * 0.15)));
-      anchorShiftRef.current = next;
-      setAnchorShift(next);
+      zoneShiftRef.current = next;
+      setZoneShift(next);
     };
     update();
     window.addEventListener("resize", update);
@@ -324,8 +324,8 @@ export default function StageCanvas({
   /** 松手才用得到：放进 ref 就不必因它的身份变化重新挂监听。 */
   const moveActor = useRef(onMoveActor);
   moveActor.current = onMoveActor;
-  const moveAnchor = useRef(onMoveAnchor);
-  moveAnchor.current = onMoveAnchor;
+  const moveZone = useRef(onMoveZone);
+  moveZone.current = onMoveZone;
 
   /**
    * 按下之后，移动与松手都听整个窗口：卡片在拖动中可能被重新插入文档，元素自己的
@@ -348,8 +348,8 @@ export default function StageCanvas({
         { x: active.fromWorld.x + dx, y: active.fromWorld.y + dy },
         active.limits,
       );
-      if (active.kind === "anchor") {
-        const next: LiveDrag = { kind: "anchor", anchorKey: active.anchorKey, point: raw };
+      if (active.kind === "zone") {
+        const next: LiveDrag = { kind: "zone", zoneKey: active.zoneKey, point: raw };
         pending.current = next;
         setLive(next);
         return;
@@ -378,10 +378,10 @@ export default function StageCanvas({
       if (done === null) {
         return;
       }
-      if (done.kind === "anchor") {
+      if (done.kind === "zone") {
         // 存的是世界坐标：把这一屏的临时左移加回去，下次仍从同一个位置算起。
-        moveAnchor.current(done.anchorKey, {
-          x: done.point.x + anchorShiftRef.current,
+        moveZone.current(done.zoneKey, {
+          x: done.point.x + zoneShiftRef.current,
           y: done.point.y,
         });
       } else {
@@ -427,12 +427,12 @@ export default function StageCanvas({
     };
   }
 
-  /** 锚点的锚点卡跟着指针走，右侧的屉由 CSS 挂在卡上，一起走。 */
-  function anchorStyle(anchorKey: string): CSSProperties {
-    const slot = anchorSlots.get(anchorKey);
-    const dragging = live?.kind === "anchor" && live.anchorKey === anchorKey;
+  /** 区域卡跟着指针走，右侧的屉由 CSS 挂在卡上，一起走。 */
+  function zoneStyle(zoneKey: string): CSSProperties {
+    const slot = zoneSlots.get(zoneKey);
+    const dragging = live?.kind === "zone" && live.zoneKey === zoneKey;
     return {
-      left: dragging ? live.point.x : (slot?.x ?? 0) - anchorShift,
+      left: dragging ? live.point.x : (slot?.x ?? 0) - zoneShift,
       top: dragging ? live.point.y : (slot?.y ?? 0),
       zIndex: dragging ? DRAGGING_Z : (slot?.z ?? 0),
     };
@@ -476,24 +476,24 @@ export default function StageCanvas({
     pending.current = null;
   }
 
-  /** 拖锚点卡：只挪位置，不带任何计划；屉跟着卡走。 */
-  function beginAnchorDrag(event: ReactPointerEvent<HTMLButtonElement>, anchorKey: string) {
+  /** 拖区域卡：只挪位置，不带任何计划；屉跟着卡走。 */
+  function beginZoneDrag(event: ReactPointerEvent<HTMLButtonElement>, zoneKey: string) {
     if (event.pointerType === "mouse" && event.button !== 0) {
       return;
     }
-    const slot = anchorSlots.get(anchorKey);
+    const slot = zoneSlots.get(zoneKey);
     if (slot === undefined) {
       return;
     }
     const element = event.currentTarget;
     const box = surface.current?.getBoundingClientRect() ?? null;
     session.current = {
-      kind: "anchor",
+      kind: "zone",
       pointerId: event.pointerId,
-      anchorKey,
+      zoneKey,
       fromPointer: { x: event.clientX, y: event.clientY },
-      // 渲染时锚点列临时左移了，拖拽也从这一份屏幕位置算起。
-      fromWorld: { x: slot.x - anchorShift, y: slot.y },
+      // 渲染时区域列临时左移了，拖拽也从这一份屏幕位置算起。
+      fromWorld: { x: slot.x - zoneShift, y: slot.y },
       limits:
         box === null
           ? null
@@ -543,14 +543,14 @@ export default function StageCanvas({
         {/* 舞台：名字与在场人数；环境全文在点开的浮窗里。 */}
         <button
           type="button"
-          className="stage-anchor stage-anchor--scene"
+          className="stage-badge stage-badge--scene"
           style={placeOf(layout.scene)}
           aria-label={`舞台 ${stageLabel} · ${stage.actors.length} 人`}
           onClick={onOpenStage}
         >
-          <span className="stage-anchor__mark" aria-hidden="true" />
-          <span className="stage-anchor__label">{stageLabel}</span>
-          <span className="stage-anchor__count" aria-hidden="true">
+          <span className="stage-badge__mark" aria-hidden="true" />
+          <span className="stage-badge__label">{stageLabel}</span>
+          <span className="stage-badge__count" aria-hidden="true">
             {stage.actors.length} 人
           </span>
         </button>
@@ -587,17 +587,17 @@ export default function StageCanvas({
           );
         })}
 
-        {stage.anchors.map((anchor) => {
-          const dragging = live?.kind === "anchor" && live.anchorKey === anchor.key;
+        {stage.zones.map((zone) => {
+          const dragging = live?.kind === "zone" && live.zoneKey === zone.key;
           return (
-            <AnchorCard
-              key={anchor.key}
-              anchor={anchor}
-              style={anchorStyle(anchor.key)}
+            <ZoneCard
+              key={zone.key}
+              zone={zone}
+              style={zoneStyle(zone.key)}
               dragging={dragging}
               pickup={pickup}
-              onPointerDown={(event) => beginAnchorDrag(event, anchor.key)}
-              onOpenAnchor={() => openUnlessDragged(() => onOpenAnchor(anchor))}
+              onPointerDown={(event) => beginZoneDrag(event, zone.key)}
+              onOpenZone={() => openUnlessDragged(() => onOpenZone(zone))}
               onOpenItem={onOpenItem}
             />
           );

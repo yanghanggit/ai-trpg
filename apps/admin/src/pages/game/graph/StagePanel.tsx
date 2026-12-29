@@ -79,7 +79,7 @@ type Props = {
 /**
  * 第二层没选人时的面板：这个舞台本身。
  *
- * 锚点与挂在上面的道具在这里，而不是画进图里——道具是「舞台里能操作的东西」，
+ * 区域与挂在上面的道具在这里，而不是画进图里——道具是「舞台里能操作的东西」，
  * 摊成节点会让一屏变成几十个点。点道具仍然开弹窗看原文。
  */
 export default function StagePanel({ graph, view, onItemClick, onSelectStage }: Props) {
@@ -223,23 +223,22 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
         </ul>
       )}
 
-      <h4>锚点</h4>
-      {stage.anchors.length === 0 ? (
-        <p className="muted">这个舞台没有可交互锚点。</p>
+      <h4>区域</h4>
+      {stage.zones.length === 0 ? (
+        <p className="muted">这个舞台没有区域。</p>
       ) : (
         <ul className="inspector__list">
-          {stage.anchors.map((anchor) => (
-            <li key={anchor.key}>
-              <strong>{anchor.name}</strong>
-              <div className="muted">外观：{anchor.look}</div>
-              {anchor.situation === undefined ? null : (
-                <div className="muted">现状：{anchor.situation}</div>
+          {stage.zones.map((zone) => (
+            <li key={zone.key}>
+              <strong>{zone.name}</strong>
+              {zone.situation === undefined ? null : (
+                <div className="muted">现状：{zone.situation}</div>
               )}
-              {anchor.items.length === 0 ? null : (
+              {zone.items.length === 0 ? null : (
                 <ul className="inspector__sublist">
-                  {anchor.items.map((item) => (
+                  {zone.items.map((item) => (
                     <li
-                      key={`${anchor.key}:${typeof item.id === "string" ? item.id : String(item.name)}`}
+                      key={`${zone.key}:${typeof item.id === "string" ? item.id : String(item.name)}`}
                     >
                       <button type="button" className="linkish" onClick={() => onItemClick(item)}>
                         {typeof item.name === "string" ? item.name : "(无名)"}

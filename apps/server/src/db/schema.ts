@@ -36,8 +36,8 @@ import type { GameStatus } from "../game/kernel/game-state";
 import type { EquipmentSlots, ItemKind } from "../game/kernel/item-kinds";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { WorldActionKind } from "../game/kernel/plan/world";
-import type { StageAnchorState } from "../game/kernel/stage-anchor";
 import type { StageGateState, TraversalState } from "../game/kernel/stage-gate";
+import type { StageZoneState } from "../game/kernel/stage-zone";
 import type { StatusEffect } from "../game/kernel/status-effects";
 import type { WorldFunction } from "../game/kernel/world-function";
 import type { AppearanceInput } from "../game/persistence/appearances";
@@ -185,6 +185,27 @@ export const gateIdentities = pgTable(
   ],
 );
 
+/** 区域身份：key 存全剧本路径 `<stage-key>/<zone-key>`，name 按舞台作用域唯一。 */
+export const zoneIdentities = pgTable(
+  "zone_identities",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    /** 名字作用域：所属舞台 key（局部 key 的路径前缀）。 */
+    scope: text("scope").notNull(),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    normalizedName: text("normalized_name").notNull(),
+    entityId: uuid("entity_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.key] }),
+    uniqueIndex("zone_identities_name_unique").on(table.gameId, table.scope, table.normalizedName),
+  ],
+);
+
 export const actorIdentities = pgTable(
   "actor_identities",
   {
@@ -291,9 +312,9 @@ export const stages = pgTable(
     name: text("name").notNull(),
     profile: text("profile").notNull(),
     environment: text("environment").notNull(),
-    /** 只存身份与文本；道具在 `stage_items`，靠 `anchor_key` 挂回。 */
-    anchors: jsonb("anchors")
-      .$type<Pick<StageAnchorState, "id" | "seq" | "key" | "name" | "look" | "situation">[]>()
+    /** 只存身份与文本；道具在 `stage_items`，靠 `zone_key` 挂回。 */
+    zones: jsonb("zones")
+      .$type<Pick<StageZoneState, "id" | "key" | "name" | "situation">[]>()
       .notNull()
       .default([]),
     /** 只存身份与文本；可选布景在 `stage_items`，靠 `gate_key` 挂回。 */
@@ -602,7 +623,7 @@ export const dropBagItems = pgTable("drop_bag_items", {
   ...itemContentColumns(),
 });
 
-/** 与 `actor_items` 同构；作用域是锚点或通路上的布景位。 */
+/** 与 `actor_items` 同构；作用域是区域或通路上的布景位。 */
 export const stageItems = pgTable(
   "stage_items",
   {
@@ -611,16 +632,16 @@ export const stageItems = pgTable(
       .notNull()
       .references(() => stages.id, { onDelete: "cascade" }),
     key: text("key"),
-    /** 承载这件道具的锚点；与 gate_key 二选一。 */
-    anchorKey: text("anchor_key"),
-    /** 承载这件布景的通路；与 anchor_key 二选一。 */
+    /** 承载这件道具的区域；与 gate_key 二选一。 */
+    zoneKey: text("zone_key"),
+    /** 承载这件布景的通路；与 zone_key 二选一。 */
     gateKey: text("gate_key"),
     ...itemContentColumns(),
   },
   (table) => [
     check(
       "stage_items_scope_check",
-      sql`(${table.anchorKey} is not null and ${table.gateKey} is null) or (${table.anchorKey} is null and ${table.gateKey} is not null)`,
+      sql`(${table.zoneKey} is not null and ${table.gateKey} is null) or (${table.zoneKey} is null and ${table.gateKey} is not null)`,
     ),
   ],
 );

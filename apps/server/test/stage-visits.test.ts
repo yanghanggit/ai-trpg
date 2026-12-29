@@ -96,11 +96,11 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
           actions: ["submit_environment", "notify_world"],
           environment: "台阶上积着灰，墙角的旧蜡还在慢慢淌。",
           gates: [{ key: "crypt-door", name: "地窖门" }],
-          anchors: [
+          zones: [
             {
               key: "crypt-door",
               name: "地窖门",
-              look: "中殿地下的石室门。",
+              situation: "中殿地下的石室门。",
             },
           ],
         },

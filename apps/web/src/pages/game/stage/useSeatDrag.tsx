@@ -26,7 +26,6 @@ import { AnnounceFace } from "./AnnounceCard";
 import { cardNodeOf, grabOffsetOf } from "./dragPoint";
 import {
   ACTOR_TARGET_PREFIX,
-  type AnchorItemTarget,
   type DialogueDrag,
   type DropFrame,
   framesUnder,
@@ -36,6 +35,7 @@ import {
   SELF_CARD_DROP_ID,
   STAGE_SURFACE_DROP_ID,
   selfCardUnder,
+  type ZoneItemTarget,
 } from "./dropIntent";
 import type { StagePoint } from "./stageView";
 
@@ -119,7 +119,7 @@ export type SeatDrag = {
 };
 
 /**
- * 牌桌上的五条拖动：手牌、身上的一件、锚点上的盖牌、桌上那张宣告、对话草稿。
+ * 牌桌上的五条拖动：手牌、身上的一件、区域上的盖牌、桌上那张宣告、对话草稿。
  *
  * 落点优先级：装备槽 → 自己那张卡 → 行键 / 手牌行 → 画布底面。那张卡按真实矩形命中；
  * 画布底面排最后，别处命中时它什么都不算。
@@ -140,8 +140,8 @@ export function useSeatDrag({
   blocked: boolean;
   /** 只能待在第一行的牌（动作牌）。 */
   pinned: ReadonlySet<string>;
-  /** 落到锚点道具上就是写一条 pickup。 */
-  pickup: { blocked: boolean; onPlan: (target: AnchorItemTarget) => void };
+  /** 落到区域道具上就是写一条 pickup。 */
+  pickup: { blocked: boolean; onPlan: (target: ZoneItemTarget) => void };
   /**
    * 宣告牌的两条路：手牌里那张落到画布上是放下（`onPlace`），
    * 桌上那张拖回手牌是撤回（`onWithdraw`）、落在画布别处是换位置（`onMove`）。
@@ -163,7 +163,7 @@ export function useSeatDrag({
     onWithdraw: (drag: DialogueDrag) => void;
   };
   /** 盖牌拖下来：落在别的道具上改拾，落在别处撤回。 */
-  onCover: { onUnplan: () => void; onReplan: (target: AnchorItemTarget) => void };
+  onCover: { onUnplan: () => void; onReplan: (target: ZoneItemTarget) => void };
   onEquip: (item: Item) => void;
   onUnequip: (item: Item) => void;
 }): SeatDrag {

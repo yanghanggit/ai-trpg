@@ -19,9 +19,7 @@ describe.each(packs)("content pack %s", (name, pack) => {
   const world = parseWorldContent(pack.world);
   const items = [
     ...world.actors.flatMap((actor) => actor.inventory),
-    ...world.stages.flatMap((stage) =>
-      (stage.anchors ?? []).flatMap((anchor) => anchor.items ?? []),
-    ),
+    ...world.stages.flatMap((stage) => (stage.zones ?? []).flatMap((zone) => zone.items ?? [])),
   ];
 
   it("is named <campaign>:<content key>", () => {

@@ -98,20 +98,18 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
     ...actorTargetFields,
     items: z.array(itemSeq).optional(),
   }),
-  z.object({ kind: z.literal("pickup"), anchor: text("anchor"), item: itemSeq }),
+  z.object({ kind: z.literal("pickup"), zone: text("zone"), item: itemSeq }),
   z.object({
     kind: z.literal("use"),
     item: itemSeq,
     ...actorTargetFields,
     stage: z.string().trim().min(1).optional(),
-    anchor: z.string().trim().min(1).optional(),
     targetItem: itemSeq.optional(),
   }),
   z.object({
     kind: z.literal("fit"),
     item: itemSeq,
-    anchor: text("anchor").optional(),
-    targetItem: itemSeq.optional(),
+    targetItem: itemSeq,
   }),
   // 命令式：一次说清穿什么或脱什么。模型那边用的是同样这两条。
   equipActionSchema,
@@ -122,8 +120,7 @@ export type PlayerActionRequest = z.infer<typeof playerActionSchema>;
 
 /**
  * 组合规则（与 CLI 的 zod refine 对齐）：`use` 的 `targetSignatureSeq` / `stage` 二选一，
- * `anchor` / `targetItem` 二选一且只能跟 `stage` 一起给；`fit` 的 `anchor` / `targetItem`
- * 二选一；`unequip` 的道具序号与槽位至少给一个。
+ * `targetItem` 只能跟 `stage` 一起给；`unequip` 的道具序号与槽位至少给一个。
  */
 export const playerActionBodySchema = playerActionSchema.superRefine((action, ctx) => {
   if (action.kind === "unequip") {
@@ -146,23 +143,11 @@ export const playerActionBodySchema = playerActionSchema.superRefine((action, ct
     if (hasActorTarget === (action.stage !== undefined)) {
       ctx.addIssue({ code: "custom", message: "use 需要目标 actor 或 stage 二选一" });
     }
-    if (action.anchor !== undefined && action.targetItem !== undefined) {
-      ctx.addIssue({ code: "custom", message: "use 的 anchor 与 targetItem 只能二选一" });
-    }
-    if (
-      (action.anchor !== undefined || action.targetItem !== undefined) &&
-      action.stage === undefined
-    ) {
+    if (action.targetItem !== undefined && action.stage === undefined) {
       ctx.addIssue({
         code: "custom",
-        message: "use 的 anchor / targetItem 只能与 stage 一起使用",
+        message: "use 的 targetItem 只能与 stage 一起使用",
       });
-    }
-    return;
-  }
-  if (action.kind === "fit") {
-    if ((action.anchor === undefined) === (action.targetItem === undefined)) {
-      ctx.addIssue({ code: "custom", message: "fit 需要 anchor 或 targetItem 二选一" });
     }
     return;
   }

@@ -23,7 +23,7 @@ import type { ResolvedInspect } from "./types";
  *
  * 只列目标原背包；掉落背包随现场观察展开，不在这里重复。
  *
- * 动作名不带对象：`targetSignatureSeq` 已经说明这次看的是角色，以后要看锚点或舞台，
+ * 动作名不带对象：`targetSignatureSeq` 已经说明这次看的是角色，以后要看区域或舞台，
  * 在参数里加对应的 target 即可，不需要再添一个 `inspect_xxx` 动作。
  */
 export function buildInspectTool(targetSignatureSeqs: readonly SignatureSeq[]): ToolDefinition {

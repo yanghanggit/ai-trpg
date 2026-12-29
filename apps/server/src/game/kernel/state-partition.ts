@@ -16,17 +16,17 @@ import type {
   ItemState,
 } from "./item-state";
 import type {
-  StageAnchorFrozenFields,
-  StageAnchorIdentity,
-  StageAnchorRuntimeFields,
-  StageAnchorState,
-} from "./stage-anchor";
-import type {
   StageGateFrozenFields,
   StageGateIdentity,
   StageGateRuntimeFields,
   StageGateState,
 } from "./stage-gate";
+import type {
+  StageZoneFrozenFields,
+  StageZoneIdentity,
+  StageZoneRuntimeFields,
+  StageZoneState,
+} from "./stage-zone";
 import type {
   StagePassageFrozenFields,
   StagePassageIdentity,
@@ -74,13 +74,13 @@ export type StatePartitionChecks = [
   AssertTrue<GroupOverlap<StageFrozenFields, StageRuntimeFields>>,
   AssertTrue<
     PartitionCoverage<
-      StageAnchorState,
-      [StageAnchorIdentity, StageAnchorFrozenFields, StageAnchorRuntimeFields]
+      StageZoneState,
+      [StageZoneIdentity, StageZoneFrozenFields, StageZoneRuntimeFields]
     >
   >,
-  AssertTrue<GroupOverlap<StageAnchorIdentity, StageAnchorFrozenFields>>,
-  AssertTrue<GroupOverlap<StageAnchorIdentity, StageAnchorRuntimeFields>>,
-  AssertTrue<GroupOverlap<StageAnchorFrozenFields, StageAnchorRuntimeFields>>,
+  AssertTrue<GroupOverlap<StageZoneIdentity, StageZoneFrozenFields>>,
+  AssertTrue<GroupOverlap<StageZoneIdentity, StageZoneRuntimeFields>>,
+  AssertTrue<GroupOverlap<StageZoneFrozenFields, StageZoneRuntimeFields>>,
   AssertTrue<
     PartitionCoverage<
       StageGateState,

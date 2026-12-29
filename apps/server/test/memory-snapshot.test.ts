@@ -19,15 +19,15 @@ import { TEST_WORLD } from "./test-world";
 
 const ITEM_WORLD: World = {
   ...TEST_WORLD,
-  // 这一组只验道具流转：没有通道，门闩就是普通锚点，道具挂在它上面才是合法的。
+  // 这一组只验道具流转：没有通道，门闩就是普通区域，道具挂在它上面才是合法的。
   passages: [],
   stages: TEST_WORLD.stages.map((stage) => ({
     ...stage,
     gates: [],
     ...(stage.key === "gate"
       ? {
-          anchors: (stage.anchors ?? []).map((anchor) => ({
-            ...anchor,
+          zones: (stage.zones ?? []).map((zone) => ({
+            ...zone,
             items: [
               {
                 key: "test-lantern",
@@ -44,7 +44,7 @@ const ITEM_WORLD: World = {
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
-/** 提交 wait 的 NPC 服务：用来确认自主 NPC 也拿到同一份状态锚点。 */
+/** 提交 wait 的 NPC 服务：用来确认自主 NPC 也拿到同一份状态基线。 */
 class WaitService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     const toolCalls = [
@@ -150,7 +150,7 @@ describe.skipIf(!testDatabaseUrl)("memory state snapshot", () => {
     const { actor } = await actorByName(created.game.slug, "守烬人");
     const content = await lastMemory(created.game.id, actor.id);
     expect(content).toContain("# 当时");
-    expect(content).toContain("可交互：门闩（测试提灯）");
+    expect(content).toContain("区域：门闩（测试提灯）");
   });
 
   it("attaches the same state snapshot to a rejected plan", async () => {

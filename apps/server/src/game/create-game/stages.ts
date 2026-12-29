@@ -30,15 +30,13 @@ export async function createStages(
     const stageId = randomUUID();
     stageIds.set(stage.key, stageId);
     const stageSeq = await allocateEntitySeq(tx, gameId);
-    const anchors = [];
-    for (const anchor of stage.anchors ?? []) {
-      anchors.push({
+    const zones = [];
+    for (const zone of stage.zones ?? []) {
+      zones.push({
         id: randomUUID(),
-        seq: await allocateEntitySeq(tx, gameId),
-        key: anchor.key,
-        name: anchor.name,
-        look: anchor.look,
-        ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
+        key: zone.key,
+        name: zone.name,
+        ...(zone.situation === undefined ? {} : { situation: zone.situation }),
       });
     }
     const gates = [];
@@ -51,7 +49,7 @@ export async function createStages(
         ...(gate.situation === undefined ? {} : { situation: gate.situation }),
       });
     }
-    await insertStage(tx, worldId, stage, stageId, stageSeq, anchors, gates, ordinal);
+    await insertStage(tx, worldId, stage, stageId, stageSeq, zones, gates, ordinal);
     const prompt = buildStageSystemPrompt(
       {
         name: world.name,
@@ -67,12 +65,12 @@ export async function createStages(
       { id: stageId, name: stage.name, profile: stage.profile },
       prompt,
     );
-    for (const anchor of stage.anchors ?? []) {
-      for (const item of anchor.items ?? []) {
+    for (const zone of stage.zones ?? []) {
+      for (const item of zone.items ?? []) {
         await tx.insert(stageItems).values({
           ...itemValues(item, await allocateEntitySeq(tx, gameId)),
           stageId,
-          anchorKey: anchor.key,
+          zoneKey: zone.key,
           gateKey: null,
         });
       }
@@ -84,7 +82,7 @@ export async function createStages(
       await tx.insert(stageItems).values({
         ...itemValues(gate.scenery, await allocateEntitySeq(tx, gameId)),
         stageId,
-        anchorKey: null,
+        zoneKey: null,
         gateKey: gate.key,
       });
     }
@@ -98,12 +96,10 @@ async function insertStage(
   stage: Stage,
   stageId: string,
   stageSeq: number,
-  anchors: readonly {
+  zones: readonly {
     id: string;
-    seq: number;
     key: string;
     name: string;
-    look: string;
     situation?: string;
   }[],
   gates: readonly {
@@ -123,14 +119,12 @@ async function insertStage(
     name: stage.name,
     profile: stage.profile,
     environment: stage.environment,
-    // 锚点行只存身份与文本；道具在 stage_items，靠 anchor_key 挂回去。
-    anchors: anchors.map((anchor) => ({
-      id: anchor.id,
-      seq: anchor.seq,
-      key: anchor.key,
-      name: anchor.name,
-      look: anchor.look,
-      ...(anchor.situation === undefined ? {} : { situation: anchor.situation }),
+    // 区域行只存身份与文本；道具在 stage_items，靠 zone_key 挂回去。
+    zones: zones.map((zone) => ({
+      id: zone.id,
+      key: zone.key,
+      name: zone.name,
+      ...(zone.situation === undefined ? {} : { situation: zone.situation }),
     })),
     gates: gates.map((gate) => ({
       id: gate.id,
@@ -140,7 +134,7 @@ async function insertStage(
       ...(gate.situation === undefined ? {} : { situation: gate.situation }),
     })),
     actions: [...stage.actions],
-    // 开场简报与锚点初值同一条口径：建局时拷进行，运行时不再回查内容包。
+    // 开场简报与区域初值同一条口径：建局时拷进行，运行时不再回查内容包。
     openingBriefing: (stage.openingBriefing ?? []).map((entry) => ({ ...entry })),
     teleportBlocked: stage.teleportBlocked ?? false,
     ordinal,

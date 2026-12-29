@@ -66,10 +66,10 @@ async function reachMyTurn() {
 }
 
 /** 顶部不再常驻入口：动作等入口从左缘那条菜单窄键滑出的侧板里选。 */
-/** 摊开某只锚点的屉：点卡右缘那枚件数。默认就开着，所以这里只在收着时补一下。 */
-function openTray(canvas: HTMLElement, anchorName: string) {
+/** 摊开某只区域的屉：点卡右缘那枚件数。默认就开着，所以这里只在收着时补一下。 */
+function openTray(canvas: HTMLElement, zoneName: string) {
   const pull = within(canvas).getByRole("button", {
-    name: new RegExp(`^${anchorName} · 道具`),
+    name: new RegExp(`^${zoneName} · 道具`),
   });
   if (pull.getAttribute("aria-expanded") !== "true") {
     fireEvent.click(pull);
@@ -500,20 +500,20 @@ describe("mock 目录", () => {
     const key = screen.getByRole("button", { name: "温娜 · ?? ×2 · 行动" });
     expect(key.getAttribute("title")).toBe("按下去走他们这几步");
 
-    // 锚点上有道具：每件一张卡，单行摊在卡右侧的屉里。
+    // 区域上有道具：每件一张卡，单行摊在卡右侧的屉里。
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    const hearth = within(canvas).getByRole("button", { name: "交互点 炉膛 · 上面 2 件" });
-    expect(hearth).toHaveClass("anchor-card");
-    // 屉默认摊开：道具一件一张卡，单行排在各只锚点卡右侧的屉里。
-    expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(3);
+    const hearth = within(canvas).getByRole("button", { name: "区域 炉膛 · 上面 2 件" });
+    expect(hearth).toHaveClass("zone-card");
+    // 屉默认摊开：道具一件一张卡，单行排在各只区域卡右侧的屉里。
+    expect(canvas.querySelectorAll(".zone-tray__item")).toHaveLength(3);
     openTray(canvas, "炉膛");
     openTray(canvas, "柜台");
-    expect(canvas.querySelectorAll(".anchor-tray__item")).toHaveLength(3);
+    expect(canvas.querySelectorAll(".zone-tray__item")).toHaveLength(3);
     // 把儿在卡右缘，上面写件数；一件也写。
     expect(within(canvas).getByRole("button", { name: "炉膛 · 道具 2 件" })).toHaveTextContent("2");
     expect(within(canvas).getByRole("button", { name: "柜台 · 道具 1 件" })).toHaveTextContent("1");
     expect(within(canvas).getByRole("button", { name: "特殊道具 火钳 · 放在炉膛上" })).toHaveClass(
-      "anchor-tray__item",
+      "zone-tray__item",
     );
     const wood = within(canvas).getByRole("button", { name: "材料 半湿的柴 · 放在炉膛上" });
     expect(
@@ -526,7 +526,7 @@ describe("mock 目录", () => {
     expect(screen.queryByRole("dialog", { name: "炉膛" })).not.toBeInTheDocument();
     fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
 
-    // 点锚点卡：开这处交互点的详情；同层面板，不是模态。
+    // 点区域卡：开这处区域的详情；同层面板，不是模态。
     fireEvent.click(hearth);
     const sheet = screen.getByRole("dialog", { name: "炉膛" });
     expect(sheet.tagName).toBe("SECTION");
