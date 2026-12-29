@@ -17,10 +17,10 @@ import { setStageAnchors, setStageEnvironment, setStageGates } from "../../persi
 import {
   type AnchorChange,
   type AnchorWrite,
-  describeStoredAnchors,
+  describeAnchorEntrys,
   isAnchorWrite,
 } from "./anchors";
-import type { GateWrite, StoredGate } from "./gates";
+import type { GateEntry, GateWrite } from "./gates";
 
 /**
  * 一次舞台级事件的三个落点：公共事件、舞台记忆、轨迹。
@@ -190,7 +190,7 @@ export async function applyStageAction(
     stage: StageRow;
     stageBySeq: ReadonlyMap<number, StageRow>;
     anchorChanges: ReadonlyMap<AnchorWrite, AnchorChange>;
-    gateChanges: ReadonlyMap<GateWrite, { gates: StoredGate[]; summary: string }>;
+    gateChanges: ReadonlyMap<GateWrite, { gates: GateEntry[]; summary: string }>;
     effectChanges: readonly StageEffectChange[];
     effectState: StageEffectState;
     action: StageAction;
@@ -269,7 +269,7 @@ export async function applyStageAction(
     await recordStageEvent(tx, {
       gameId,
       stageId: stage.id,
-      content: `${stage.name}的锚点发生了变化。\n${anchorChange.summary}\n${describeStoredAnchors(anchorChange.anchors, anchorChange.itemsByAnchor)}`,
+      content: `${stage.name}的锚点发生了变化。\n${anchorChange.summary}\n${describeAnchorEntrys(anchorChange.anchors, anchorChange.itemsByAnchor)}`,
       meta: { eventKind: "anchor_change" },
       actionKind: action.kind,
       trace,

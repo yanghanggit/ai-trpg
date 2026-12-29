@@ -3,7 +3,7 @@ import { GameError } from "../../errors";
 import type { StageAction } from "../../kernel/actor-action";
 import { entityTextError } from "../../kernel/entity-text";
 
-export type StoredGate = {
+export type GateEntry = {
   id: string;
   seq: number;
   key: string;
@@ -32,10 +32,10 @@ function gateText(
 
 /** 通路文本变更：只改名字与现状，不改布景与拓扑。 */
 export function computeGateChange(
-  current: readonly StoredGate[],
+  current: readonly GateEntry[],
   action: GateWrite,
   guard: (text: string, label: string) => void,
-): { gates: StoredGate[]; summary: string } {
+): { gates: GateEntry[]; summary: string } {
   const gates = current.map((gate) => ({ ...gate }));
   const index = gates.findIndex((gate) => gate.key === action.targetGateKey);
   const target = gates[index];

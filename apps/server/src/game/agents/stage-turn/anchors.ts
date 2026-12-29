@@ -7,7 +7,7 @@ import { entityTextError } from "../../kernel/entity-text";
 /** 一个舞台最多保留的可交互锚点数：舞台模型容量，schema 与运行时同值。 */
 export const MAX_STAGE_ANCHORS = 8;
 
-export type StoredAnchor = {
+export type AnchorEntry = {
   id: string;
   seq: number;
   key: string;
@@ -23,7 +23,7 @@ export type AnchorWrite = Extract<
 /** 一次锚点变更的完整结果：新列表、摘要，以及渲染事件所需的道具映射。 */
 export type AnchorChange = {
   action: AnchorWrite;
-  anchors: StoredAnchor[];
+  anchors: AnchorEntry[];
   summary: string;
   removedAnchorKey?: string;
   /** 按锚点 key 索引的现有道具名；变更不改道具，所以沿用变更前的读法。 */
@@ -53,8 +53,8 @@ function anchorText(
 }
 
 /** 锚点列表的文本投影；给了道具映射就按 key 追加该锚点现有的道具名。 */
-export function describeStoredAnchors(
-  anchors: readonly StoredAnchor[],
+export function describeAnchorEntrys(
+  anchors: readonly AnchorEntry[],
   itemsByAnchor?: ReadonlyMap<string, readonly string[]>,
 ): string {
   if (anchors.length === 0) {
@@ -80,12 +80,12 @@ export function describeStoredAnchors(
  * 改名不换 key，移除锚点则连带移除它上面的道具。
  */
 export function computeAnchorChange(
-  current: readonly StoredAnchor[],
+  current: readonly AnchorEntry[],
   itemsByAnchor: ReadonlyMap<string, readonly string[]>,
   action: AnchorWrite,
   guard: (text: string, label: string) => void,
-  newAnchor: Pick<StoredAnchor, "id" | "seq">,
-): { anchors: StoredAnchor[]; summary: string; removedAnchorKey?: string } {
+  newAnchor: Pick<AnchorEntry, "id" | "seq">,
+): { anchors: AnchorEntry[]; summary: string; removedAnchorKey?: string } {
   const anchors = current.map((anchor) => ({ ...anchor }));
   if (action.kind === "add_anchor") {
     if (anchors.length >= MAX_STAGE_ANCHORS) {

@@ -20,13 +20,13 @@ import { listStagesOfWorld, loadStageInWorldById } from "../../persistence/stage
 import { loadWorldByGame } from "../../persistence/worlds";
 import {
   type AnchorChange,
+  type AnchorEntry,
   type AnchorWrite,
   computeAnchorChange,
   isAnchorWrite,
-  type StoredAnchor,
 } from "./anchors";
 import { applyStageAction, type StageEffectChange, type StageEffectState } from "./effects";
-import { computeGateChange, type GateWrite, isGateWrite, type StoredGate } from "./gates";
+import { computeGateChange, type GateEntry, type GateWrite, isGateWrite } from "./gates";
 import { STAGE_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -188,9 +188,9 @@ async function runStagePlanTransaction(
       );
     }
     const anchorChanges = new Map<AnchorWrite, AnchorChange>();
-    const addedAnchors: StoredAnchor[] = [];
+    const addedAnchors: AnchorEntry[] = [];
     if (anchorWrites.length > 0) {
-      let stored: StoredAnchor[] = stage.anchors.map((anchor) => ({
+      let anchorEntries: AnchorEntry[] = stage.anchors.map((anchor) => ({
         id: anchor.id,
         seq: anchor.seq,
         key: anchor.key,
@@ -209,10 +209,16 @@ async function runStagePlanTransaction(
       }
       for (const action of anchorWrites) {
         try {
-          const change = computeAnchorChange(stored, itemsByAnchor, action, guardStageFacing, {
-            id: randomUUID(),
-            seq: 0,
-          });
+          const change = computeAnchorChange(
+            anchorEntries,
+            itemsByAnchor,
+            action,
+            guardStageFacing,
+            {
+              id: randomUUID(),
+              seq: 0,
+            },
+          );
           if (action.kind === "remove_anchor" && change.removedAnchorKey !== undefined) {
             itemsByAnchor.delete(change.removedAnchorKey);
           }
@@ -225,7 +231,7 @@ async function runStagePlanTransaction(
             itemsByAnchor: new Map(itemsByAnchor),
             ...change,
           });
-          stored = change.anchors;
+          anchorEntries = change.anchors;
         } catch (error) {
           if (!(error instanceof GameError)) {
             throw error;
@@ -235,9 +241,9 @@ async function runStagePlanTransaction(
       }
     }
 
-    const gateChanges = new Map<GateWrite, { gates: StoredGate[]; summary: string }>();
+    const gateChanges = new Map<GateWrite, { gates: GateEntry[]; summary: string }>();
     if (gateWrites.length > 0) {
-      let storedGates: StoredGate[] = stage.gates.map((gate) => ({
+      let gateEntries: GateEntry[] = stage.gates.map((gate) => ({
         id: gate.id,
         seq: gate.seq,
         key: gate.key,
@@ -246,9 +252,9 @@ async function runStagePlanTransaction(
       }));
       for (const action of gateWrites) {
         try {
-          const change = computeGateChange(storedGates, action, guardStageFacing);
+          const change = computeGateChange(gateEntries, action, guardStageFacing);
           gateChanges.set(action, change);
-          storedGates = change.gates;
+          gateEntries = change.gates;
         } catch (error) {
           if (!(error instanceof GameError)) {
             throw error;
