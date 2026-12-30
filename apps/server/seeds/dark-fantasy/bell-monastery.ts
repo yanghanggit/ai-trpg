@@ -448,8 +448,8 @@ export const BELL_MONASTERY: Script = {
       hp: 10,
       stats: { maxHp: 10, strength: 14, wisdom: 1, agility: 7, damage: 0, block: 0 },
       inventory: [],
-      // 动物：会说话、走动与战斗；身上没有声明使用词缀的道具，也就没有 use。
-      actions: ["say", "whisper", "announce", "move", "wait", "brawl", "drop"],
+      // 动物：只会对同族清晰说话，不向全场宣告；身上没有声明使用词缀的道具，也就没有 use。
+      actions: ["say", "whisper", "move", "wait", "brawl", "drop"],
     },
     {
       stageKey: "graveyard",
@@ -472,8 +472,8 @@ export const BELL_MONASTERY: Script = {
       hp: 4,
       stats: { maxHp: 4, strength: 2, wisdom: 0, agility: 10, damage: 0, block: 0 },
       inventory: [],
-      // 幼崽只会说话、走动与躲避；不会战斗，身上也没有可用的道具。
-      actions: ["say", "whisper", "announce", "move", "wait", "drop"],
+      // 幼崽只会对同族清晰说话、走动与躲避；不会战斗，身上也没有可用的道具。
+      actions: ["say", "whisper", "move", "wait", "drop"],
     },
     {
       stageKey: "coffin",
@@ -585,8 +585,8 @@ export const BELL_MONASTERY: Script = {
       // 鼠王是「沉睡 → 猎杀」与火把词缀追加伤害的测试对象；皮糙肉厚写成本体 block。
       stats: { maxHp: 120, strength: 120, wisdom: 100, agility: 8, damage: 0, block: 100 },
       inventory: [],
-      // 动物：沉睡时由 openingBriefing 约束留在原地；苏醒后可以移动与肉搏。
-      actions: ["say", "whisper", "announce", "move", "wait", "brawl", "drop"],
+      // 动物：沉睡时由 openingBriefing 约束留在原地；苏醒后可以移动与肉搏，但不向全场宣告。
+      actions: ["say", "whisper", "move", "wait", "brawl", "drop"],
     },
   ],
   // 鼠王是从钟窖里钻出来的：它记得那道门在哪，即使门现在封着；
