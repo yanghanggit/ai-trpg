@@ -3,8 +3,8 @@ import type {
   ActionClass,
   ActionKind,
   CarriedActionKind,
-  CommunicationKind,
   DeclaredActionKind,
+  DialogueKind,
   EventActionKind,
   HeldActionKind,
   InnateActionKind,
@@ -27,6 +27,7 @@ export const INNATE_ACTION_KINDS = [
   "say",
   "whisper",
   "announce",
+  "emit",
   "call",
   "move",
   "teleport",
@@ -69,6 +70,7 @@ const ACTION_CLASSES: Record<ActionKind, ActionClass> = {
   say: "dialogue",
   whisper: "dialogue",
   announce: "dialogue",
+  emit: "dialogue",
   call: "dialogue",
   hide: "self",
   reveal: "self",
@@ -93,7 +95,7 @@ export function actionClassOf(kind: ActionKind): ActionClass {
   return ACTION_CLASSES[kind];
 }
 
-export function isDialogueKind(kind: ActionKind): kind is CommunicationKind {
+export function isDialogueKind(kind: ActionKind): kind is DialogueKind {
   return ACTION_CLASSES[kind] === "dialogue";
 }
 
@@ -127,6 +129,7 @@ export const ACTION_KINDS = [
   "say",
   "whisper",
   "announce",
+  "emit",
   "call",
   "move",
   "teleport",
@@ -184,6 +187,7 @@ export const ACTION_SUMMARIES: Record<ActionKind, string> = {
   say: "对目标公开说话，舞台内所有角色都会听见",
   whisper: "对目标耳语，只有对方听见",
   announce: "不指定目标地公开说话，舞台内所有角色都会听见",
+  emit: "向当前舞台发出无语言语义的公开表示，舞台内所有角色都会察觉",
   call: "用真名向另一个有传音能力的角色传话，只有对方听见",
   move: "从当前舞台的一条通路移动到相邻舞台",
   teleport: "传送到真名对应的舞台",
@@ -209,6 +213,7 @@ export const ACTION_NAMES: Record<ActionKind, string> = {
   say: "说话",
   whisper: "耳语",
   announce: "宣告",
+  emit: "发出",
   call: "传音",
   move: "移动",
   teleport: "传送",
@@ -232,12 +237,13 @@ export const ACTION_NAMES: Record<ActionKind, string> = {
 /**
  * 动作本身的隐匿边界：执行前是否先现身（`reveals`），以及是否另补一条舞台可见的现身事件
  *（`revealEvent`）。只覆盖动作本身：道具、装备与状态效果造成的隐匿变化归各自规则；与
- * `isDialogueKind` 正交，`call` 是对话动作但不现身。
+ * `isDialogueKind` 正交：`call` 是对话类但不现身，`emit` 是公开表示会先现身。
  */
 const CONCEALMENT_RULES: Record<ActionKind, { reveals: boolean; revealEvent?: boolean }> = {
   say: { reveals: true },
   whisper: { reveals: true, revealEvent: true },
   announce: { reveals: true },
+  emit: { reveals: true },
   call: { reveals: false },
   move: { reveals: false },
   teleport: { reveals: false },

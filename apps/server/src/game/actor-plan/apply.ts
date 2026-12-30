@@ -3,13 +3,13 @@ import type { Database } from "../../db/pool";
 import { actors, games, stages, worlds } from "../../db/schema";
 import { type TraceContext, traceEvent } from "../../debug/trace";
 import { speechCollection } from "../../rag/knowledge";
-import { concealmentRuleOf, turnActionViolation } from "../actions";
+import { concealmentRuleOf, isDialogueKind, turnActionViolation } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";
 import { TURN_LIMITS } from "../actions/turn-limits";
 import type { ResolvedAction } from "../actions/types";
 import { GameError } from "../errors";
-import type { CommunicationKind } from "../kernel/actor-action";
+import type { CommunicationKind, DialogueKind } from "../kernel/actor-action";
 import { sanitizeActorFacingText } from "../kernel/addressing/guard";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import type { AffixFollowUp } from "../kernel/affixes";
@@ -46,8 +46,8 @@ import type { ApplyActorPlanResult } from "./types";
  * 失败不能回滚这次行动，所以必须先提交再补。
  */
 
-/** 带台词的动作用集合表达，不再逐个 case。 */
-const DIALOGUE_KINDS: ReadonlySet<string> = new Set<CommunicationKind>([
+/** 有台词的沟通动作；只有它们带 `dialogue` 元数据。 */
+const SPOKEN_KINDS: ReadonlySet<string> = new Set<CommunicationKind>([
   "say",
   "whisper",
   "announce",
@@ -59,7 +59,7 @@ function dialogueFeedbackMetadata(action: ResolvedAction): {
   communicationKind?: CommunicationKind;
   dialogue?: string;
 } {
-  if (!DIALOGUE_KINDS.has(action.kind)) {
+  if (!SPOKEN_KINDS.has(action.kind)) {
     return {};
   }
   return {
@@ -492,13 +492,13 @@ async function runActorPlanTransaction(
       }
     }
 
-    // 对话动作后注入一条语感参考；不区分控制者。
-    const firstDialogue = resolved.actions.find((action) => DIALOGUE_KINDS.has(action.kind));
+    // 对话类动作落账后注入一条语感参考；不区分控制者。
+    const firstDialogue = resolved.actions.find((action) => isDialogueKind(action.kind));
     if (firstDialogue !== undefined) {
       const actionTags = (firstDialogue.action as { tags?: readonly string[] }).tags;
       const example = await selectSpeechExample(tx, {
         collection: speechCollection(world.key, game.contentVersion, actorRow.actor.key),
-        actionKind: firstDialogue.kind as CommunicationKind,
+        actionKind: firstDialogue.kind as DialogueKind,
         messages: memory.messages,
         ...(actionTags === undefined ? {} : { tags: actionTags }),
       });

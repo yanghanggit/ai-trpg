@@ -15,6 +15,7 @@ import {
   EMPTY_DRAFT,
   plannedAnnounceOf,
   plannedDialoguesOf,
+  plannedEmitOf,
   plannedMoveOf,
   plannedPickupOf,
 } from "../../features/turns/turnDraft";
@@ -83,6 +84,7 @@ export default function StagePage({
   planMove,
   planPickup,
   planAnnounce,
+  planEmit,
   dialogues,
   addIdentity,
   discardDraft,
@@ -123,10 +125,12 @@ export default function StagePage({
   const plannedPickup = plannedPickupOf(draft);
   /** 这一回合要公开说的那一句：放下还没写就是空串。 */
   const announced = plannedAnnounceOf(draft);
+  /** 这一回合要发出的公开表示：与宣告同格。 */
+  const emitted = plannedEmitOf(draft);
   /** 这一回合要说的那几句：按草稿顺序，各自挂在谁身上由 `target` 说。 */
   const plannedDialogues = useMemo(() => plannedDialoguesOf(draft), [draft]);
   /**
-   * 已经放到桌上的那几张牌：牌在桌上，手牌里就没有——拾取、宣告、说话与耳语同理。
+   * 已经放到桌上的那几张牌：牌在桌上，手牌里就没有——拾取、宣告、发出、说话与耳语同理。
    * 拖回手牌时它们才回来。
    */
   const placedKinds = useMemo(() => {
@@ -137,11 +141,14 @@ export default function StagePage({
     if (announced !== null) {
       kinds.add("announce");
     }
+    if (emitted !== null) {
+      kinds.add("emit");
+    }
     for (const entry of plannedDialogues) {
       kinds.add(entry.kind);
     }
     return kinds;
-  }, [plannedPickup, announced, plannedDialogues]);
+  }, [plannedPickup, announced, emitted, plannedDialogues]);
   const cards = useMemo(
     () =>
       cardsOf(
@@ -177,6 +184,7 @@ export default function StagePage({
   const surface = useRef<HTMLElement | null>(null);
   /** 桌上那张牌落在哪：有这一句、也摆过，才有位置。 */
   const announceAt = announced === null ? null : stageLayout.announce;
+  const emitAt = emitted === null ? null : stageLayout.emit;
   /** 清单里没有 pickup 时不摆这张牌，也就写不出这条计划。它在桌上，所以从清单取面。 */
   const pickupCard = actionCardOf(actions, "pickup");
   /**
@@ -207,7 +215,7 @@ export default function StagePage({
   const wornReason = wearBlocked ? (offTurnNote ?? wearNote ?? "此刻不能换装") : null;
   /**
    * 写一句对话的门：不在自己的回合或正在提交，都不许写。
-   * 宣告、说话、耳语都占对话额度，所以三者读同一份，也都不与走、拾取互斥。
+   * 宣告、发出、说话、耳语都占对话额度，共用同一份写入门禁，也都不与走、拾取互斥。
    */
   const writeBlocked = offTurnNote !== null || (play?.pending ?? false);
   const writeNote = !writeBlocked
@@ -215,6 +223,8 @@ export default function StagePage({
     : (offTurnNote ?? (play?.pending === true ? "正在提交这一回合" : "此刻不能写"));
   const announceBlocked = planAnnounce === undefined || writeBlocked;
   const announceNote = announceBlocked ? (writeNote ?? "此刻不能写") : null;
+  const emitBlocked = planEmit === undefined || writeBlocked;
+  const emitNote = emitBlocked ? (writeNote ?? "此刻不能写") : null;
   const dialogueBlocked = dialogues === undefined || writeBlocked;
   const dialogueNote = dialogueBlocked ? (writeNote ?? "此刻不能写") : null;
 
@@ -244,6 +254,14 @@ export default function StagePage({
       onMove: moveAnnounce,
       onWithdraw: withdrawAnnounce,
     },
+    emit: {
+      blocked: emitBlocked,
+      placed: emitAt !== null,
+      message: emitted?.message ?? "",
+      onPlace: placeEmit,
+      onMove: moveEmit,
+      onWithdraw: withdrawEmit,
+    },
     dialogue: {
       blocked: dialogueBlocked,
       onPlan: planDialogueAt,
@@ -259,7 +277,10 @@ export default function StagePage({
    * 得在松手之前说，所以按「拖着什么」点亮，不按 `over`。
    */
   const receivingHand =
-    seat.wornCard !== null || seat.announceMessage !== null || seat.dialogueCard !== null;
+    seat.wornCard !== null ||
+    seat.announceMessage !== null ||
+    seat.emitMessage !== null ||
+    seat.dialogueCard !== null;
 
   /** 直接认知不占回合，什么时候都可以写。 */
   const renameBlocked = null;
@@ -345,6 +366,30 @@ export default function StagePage({
   function withdrawAnnounce() {
     planAnnounce?.(null);
     stageLayout.unplaceAnnounce();
+  }
+
+  function placeEmit(point: StagePoint) {
+    const at = canvasPointAt(point);
+    if (at === null || emitBlocked) {
+      return;
+    }
+    if (emitted === null) {
+      planEmit?.("");
+    }
+    stageLayout.placeEmit(at);
+    openLayer({ kind: "emit" });
+  }
+
+  function moveEmit(point: StagePoint) {
+    const at = canvasPointAt(point);
+    if (at !== null) {
+      stageLayout.placeEmit(at);
+    }
+  }
+
+  function withdrawEmit() {
+    planEmit?.(null);
+    stageLayout.unplaceEmit();
   }
 
   /** 落到某个人身上：写这一条并接着写那一句；已经写过的留着，只换目标。 */
@@ -561,6 +606,8 @@ export default function StagePage({
                 announceAt === null ? null : { at: announceAt, message: announced?.message ?? "" }
               }
               onOpenAnnounce={() => openLayer({ kind: "announce" })}
+              emit={emitAt === null ? null : { at: emitAt, message: emitted?.message ?? "" }}
+              onOpenEmit={() => openLayer({ kind: "emit" })}
               dialogues={plannedDialogues}
               onOpenDialogues={openDialoguesOf}
             />
@@ -679,6 +726,11 @@ export default function StagePage({
               message: announced?.message ?? "",
               blockedReason: announceNote,
               onConfirm: (message) => planAnnounce?.(message),
+            }}
+            emit={{
+              message: emitted?.message ?? "",
+              blockedReason: emitNote,
+              onConfirm: (message) => planEmit?.(message),
             }}
             renderActions={renderActions}
             renderHistory={renderHistory}

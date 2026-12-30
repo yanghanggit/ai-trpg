@@ -8,6 +8,8 @@ import {
   announceLabel,
   dialogueHint,
   dialogueLabel,
+  emitHint,
+  emitLabel,
   moveHint,
   moveLabel,
   pickupHint,
@@ -27,6 +29,8 @@ function submitted(entry: DraftAction): boolean {
   switch (entry.kind) {
     case "announce":
       return entry.announce.message.trim() !== "";
+    case "emit":
+      return entry.emit.message.trim() !== "";
     case "dialogue":
       return entry.dialogue.message.trim() !== "";
     default:
@@ -47,6 +51,8 @@ function partOf(entry: DraftAction, trueStageNameOf: StageTrueNameOf | null): st
       return pickupLabel(entry.pickup);
     case "announce":
       return announceLabel();
+    case "emit":
+      return emitLabel();
     case "dialogue":
       return dialogueLabel(entry.dialogue);
   }
@@ -60,6 +66,8 @@ function hintOf(entry: DraftAction, trueStageNameOf: StageTrueNameOf | null): st
       return pickupHint(entry.pickup);
     case "announce":
       return announceHint();
+    case "emit":
+      return emitHint();
     case "dialogue":
       return dialogueHint(entry.dialogue);
   }
@@ -97,6 +105,8 @@ function requestAction(action: DraftAction): PlayerAction {
       return { kind: "pickup", item: action.pickup.itemSeq };
     case "announce":
       return { kind: "announce", message: action.announce.message.trim() };
+    case "emit":
+      return { kind: "emit", message: action.emit.message.trim() };
     case "dialogue":
       return {
         kind: action.dialogue.kind,

@@ -32,6 +32,13 @@ export type DraftPickup = {
  */
 export type DraftAnnounce = { message: string };
 
+/**
+ * 桌上那张发出牌写了什么。
+ *
+ * 空串是「牌放下了、还没写」，不进请求体；发出不是台词。
+ */
+export type DraftEmit = { message: string };
+
 /** 这一句谁听得见：说话是这一舞台的人，耳语只有他。 */
 export type DialogueKind = "say" | "whisper";
 
@@ -51,10 +58,12 @@ export type DraftAction =
   | { key: string; kind: "move"; move: DraftMove }
   | { key: string; kind: "pickup"; pickup: DraftPickup }
   | { key: string; kind: "announce"; announce: DraftAnnounce }
+  | { key: string; kind: "emit"; emit: DraftEmit }
   | { key: string; kind: "dialogue"; dialogue: DraftDialogue };
 
 /** 宣告只有一格：键固定，改写是替换而不是追加。 */
 const ANNOUNCE_KEY = "announce";
+const EMIT_KEY = "emit";
 
 export type TurnDraft = {
   actions: DraftAction[];
@@ -75,6 +84,11 @@ export function plannedPickupOf(draft: TurnDraft): DraftPickup | null {
 export function plannedAnnounceOf(draft: TurnDraft): DraftAnnounce | null {
   const action = draft.actions.find((entry) => entry.kind === "announce");
   return action === undefined ? null : action.announce;
+}
+
+export function plannedEmitOf(draft: TurnDraft): DraftEmit | null {
+  const action = draft.actions.find((entry) => entry.kind === "emit");
+  return action === undefined ? null : action.emit;
 }
 
 export function pickupKey(pickup: DraftPickup): string {
@@ -148,6 +162,23 @@ export function planAnnounce(draft: TurnDraft, message: string): TurnDraft {
 /** 撤回那一句：牌也一并取走。 */
 export function unplanAnnounce(draft: TurnDraft): TurnDraft {
   const actions = draft.actions.filter((entry) => entry.kind !== "announce");
+  return actions.length === draft.actions.length ? draft : { ...draft, actions };
+}
+
+/** 发出只有一格；改写整条替换。 */
+export function planEmit(draft: TurnDraft, message: string): TurnDraft {
+  const at = draft.actions.findIndex((entry) => entry.kind === "emit");
+  const emit: DraftAction = { key: EMIT_KEY, kind: "emit", emit: { message } };
+  if (at === -1) {
+    return { ...draft, actions: [...draft.actions, emit] };
+  }
+  const actions = [...draft.actions];
+  actions[at] = emit;
+  return { ...draft, actions };
+}
+
+export function unplanEmit(draft: TurnDraft): TurnDraft {
+  const actions = draft.actions.filter((entry) => entry.kind !== "emit");
   return actions.length === draft.actions.length ? draft : { ...draft, actions };
 }
 

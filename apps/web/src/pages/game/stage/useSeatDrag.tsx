@@ -19,6 +19,7 @@ import type { DeckRows } from "../deck/deck";
 import { useAnnounceDrag } from "../deck/useAnnounceDrag";
 import { useCoverDrag } from "../deck/useCoverDrag";
 import { type DialogueFace, useDialogueDrag } from "../deck/useDialogueDrag";
+import { useEmitDrag } from "../deck/useEmitDrag";
 import { type HandDeck, useHandDrag } from "../deck/useHandDrag";
 import { useWornDrag } from "../deck/useWornDrag";
 import { WornCardFace } from "../deck/WornCard";
@@ -37,6 +38,7 @@ import {
   type StageItemTarget,
   selfCardUnder,
 } from "./dropIntent";
+import { EmitFace } from "./EmitCard";
 import type { StagePoint } from "./stageView";
 
 type Item = GameView["viewer"]["items"][number];
@@ -47,7 +49,7 @@ type Item = GameView["viewer"]["items"][number];
  * 身上的那件与屉里那张盖牌也算在内——它们同样是牌，只是各带一个自己的标记。
  */
 const GRABBED =
-  "[data-hand-card], [data-worn-card], [data-cover-card], [data-announce-card], [data-dialogue-pile], [data-dialogue-card]";
+  "[data-hand-card], [data-worn-card], [data-cover-card], [data-announce-card], [data-emit-card], [data-dialogue-pile], [data-dialogue-card]";
 
 /** 转过角度的源卡，dnd-kit 量到的是旋转后的外接框（它只反解 translate 与 scale）：
  *  浮层要补回外接框多出来的那一半，牌心才对得上指针。 */
@@ -72,10 +74,10 @@ function tiltOffsetOf(element: HTMLElement): { x: number; y: number } {
 const SNAP_PAD = 24;
 
 /** 这一下拖的是什么：前两种按「牌心」换一套落点，其余走老路。 */
-type Carrying = "dialogue" | "announce" | "other";
+type Carrying = "dialogue" | "announce" | "emit" | "other";
 
 function carryingOf(
-  data: { card?: Card; announce?: boolean; dialogue?: unknown } | undefined,
+  data: { card?: Card; announce?: boolean; emit?: boolean; dialogue?: unknown } | undefined,
 ): Carrying {
   const card = data?.card;
   if (
@@ -86,6 +88,9 @@ function carryingOf(
   }
   if (data?.announce === true || (card?.type === "action" && card.action.kind === "announce")) {
     return "announce";
+  }
+  if (data?.emit === true || (card?.type === "action" && card.action.kind === "emit")) {
+    return "emit";
   }
   return "other";
 }
@@ -108,6 +113,7 @@ export type SeatDrag = {
   wornCard: Item | null;
   coverCard: Card | null;
   announceMessage: string | null;
+  emitMessage: string | null;
   dialogueCard: DialogueFace | null;
   handPreview: DeckRows | null;
   /** 抓起来那一张的布局尺寸：浮层与行里的占位都画这么大。 */
@@ -130,6 +136,7 @@ export function useSeatDrag({
   pinned,
   pickup,
   announce,
+  emit,
   dialogue,
   onCover,
   onEquip,
@@ -150,6 +157,15 @@ export function useSeatDrag({
     blocked: boolean;
     placed: boolean;
     /** 草稿里那一句：桌上那张与浮层画同一份。 */
+    message: string;
+    onPlace: (point: StagePoint) => void;
+    onMove: (point: StagePoint) => void;
+    onWithdraw: () => void;
+  };
+  /** 发出牌的两条路：与宣告同形。 */
+  emit: {
+    blocked: boolean;
+    placed: boolean;
     message: string;
     onPlace: (point: StagePoint) => void;
     onMove: (point: StagePoint) => void;
@@ -234,6 +250,9 @@ export function useSeatDrag({
       if (carrying.current === "announce") {
         return hitsAt(args, center, { surface: true, hand: true });
       }
+      if (carrying.current === "emit") {
+        return hitsAt(args, center, { surface: true, hand: true });
+      }
       const hits = pointerWithin(args);
       // 命中装备槽时屏蔽背后的自己卡。
       const slots = hits.filter((hit) => isEquipSlotDrop(String(hit.id)));
@@ -264,7 +283,7 @@ export function useSeatDrag({
     onDragMove,
     onDragEnd: onHandDragEnd,
     onDragCancel: onHandDragCancel,
-  } = useHandDrag({ deck, blocked, pinned, pickup, announce, dialogue, onEquip });
+  } = useHandDrag({ deck, blocked, pinned, pickup, announce, emit, dialogue, onEquip });
 
   /**
    * 身上那一件的拖动：与手牌共用同一个 `DndContext`，但各记各的状态。
@@ -292,6 +311,14 @@ export function useSeatDrag({
     onDragEnd: onAnnounceDragEnd,
     onDragCancel: onAnnounceDragCancel,
   } = useAnnounceDrag(announce);
+
+  /** 桌上的发出牌：与宣告同一套。 */
+  const {
+    emitMessage,
+    onDragStart: onEmitDragStart,
+    onDragEnd: onEmitDragEnd,
+    onDragCancel: onEmitDragCancel,
+  } = useEmitDrag(emit);
 
   /** 对话草稿：整摞与单行两种粒度，落点判定同一条。 */
   const {
@@ -339,6 +366,13 @@ export function useSeatDrag({
         </div>
       );
     }
+    if (emitMessage !== null) {
+      return (
+        <div className="card card--stage drag-overlay" style={style}>
+          <EmitFace message={emitMessage} />
+        </div>
+      );
+    }
     if (dialogueCard !== null) {
       return (
         <div className="card card--stage drag-overlay" style={style}>
@@ -378,6 +412,7 @@ export function useSeatDrag({
         onWornDragStart(event);
         onCoverDragStart(event);
         onAnnounceDragStart(event);
+        onEmitDragStart(event);
         onDialogueDragStart(event);
       },
       onDragOver,
@@ -389,6 +424,7 @@ export function useSeatDrag({
         onWornDragEnd(event);
         onCoverDragEnd(event);
         onAnnounceDragEnd(event);
+        onEmitDragEnd(event);
         onDialogueDragEnd(event);
       },
       onDragCancel: () => {
@@ -398,6 +434,7 @@ export function useSeatDrag({
         onWornDragCancel();
         onCoverDragCancel();
         onAnnounceDragCancel();
+        onEmitDragCancel();
         onDialogueDragCancel();
       },
     },
@@ -405,6 +442,7 @@ export function useSeatDrag({
     wornCard,
     coverCard,
     announceMessage,
+    emitMessage,
     dialogueCard,
     handPreview,
     dragSize,

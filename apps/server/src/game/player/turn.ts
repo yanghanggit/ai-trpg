@@ -20,7 +20,7 @@ import {
   findActorBySignatureSeq,
   stageOfActor,
 } from "../actor-state/locate";
-import { dialogueContextFor, isDialogueAction } from "../agents/dialogue-audit/context";
+import { dialogueContextFor, isSpokenAction } from "../agents/dialogue-audit/context";
 import type { DialogueAuditResult, DialogueJudge } from "../agents/dialogue-audit/types";
 import { DialogueBlockedError, GameError } from "../errors";
 import { getGameStateSlice, readTurnDelivery } from "../game-state";
@@ -140,6 +140,14 @@ function actionOf(
       const tags = parseActionTags(request.tags, request.kind);
       return {
         kind: "announce",
+        message: request.message,
+        ...(tags === undefined ? {} : { tags }),
+      };
+    }
+    case "emit": {
+      const tags = parseActionTags(request.tags, request.kind);
+      return {
+        kind: "emit",
         message: request.message,
         ...(tags === undefined ? {} : { tags }),
       };
@@ -374,7 +382,7 @@ export async function buildPlayerActorPlan(
     throw new GameError("invalid_action", `actor 没有玩家端绑定: ${actor.name}`);
   }
   // 台词审核要看目标是谁：玩家提交的结构化序号直接解析到 actor。
-  const dialogues = plan.actions.filter(isDialogueAction);
+  const dialogues = plan.actions.filter(isSpokenAction);
   const auditContext =
     dialogues.length === 0
       ? undefined
@@ -427,7 +435,7 @@ export async function buildPlayerActorPlan(
         });
       }
       blocked = audit;
-      plan = { ...plan, actions: plan.actions.filter((action) => !isDialogueAction(action)) };
+      plan = { ...plan, actions: plan.actions.filter((action) => !isSpokenAction(action)) };
     }
   }
 

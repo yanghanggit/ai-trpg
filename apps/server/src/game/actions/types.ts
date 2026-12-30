@@ -3,6 +3,7 @@ import type {
   BrawlAction,
   CallAction,
   CleaveAction,
+  EmitAction,
   EquipAction,
   FitAction,
   GiveAction,
@@ -49,6 +50,12 @@ export type ResolvedWhisper = {
 export type ResolvedAnnounce = {
   kind: "announce";
   action: AnnounceAction;
+  stage: StageRow;
+};
+
+export type ResolvedEmit = {
+  kind: "emit";
+  action: EmitAction;
   stage: StageRow;
 };
 
@@ -205,6 +212,7 @@ export type ResolvedAction =
   | ResolvedSay
   | ResolvedWhisper
   | ResolvedAnnounce
+  | ResolvedEmit
   | ResolvedCall
   | ResolvedMove
   | ResolvedTeleport

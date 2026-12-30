@@ -158,7 +158,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* 写那一句（宣告与对话共用这一块）：输入占满上方，「确定」落在底部。 */
+/* 写入面板（宣告、发出与对话共用这一块）：输入占满上方，「确定」落在底部。 */
 .write-detail {
   display: flex;
   flex-direction: column;

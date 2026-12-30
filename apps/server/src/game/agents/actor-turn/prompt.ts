@@ -9,7 +9,7 @@ import {
 import { ACTION_TOOL_NAMES } from "../../actions/tool-names";
 import { TURN_LIMITS } from "../../actions/turn-limits";
 import { visitedTeleportTargetsFor } from "../../actor-state/visit";
-import type { ActionKind, CommunicationKind } from "../../kernel/actor-action";
+import type { ActionKind, DialogueKind } from "../../kernel/actor-action";
 import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import { renderTurnClock } from "../../kernel/turn-clock";
 import { describeStageGates } from "../../stage-state/gates";
@@ -103,7 +103,7 @@ export function renderTask(context: ActorTurnContext, maxIterations: number): st
   const describe = (kinds: readonly ActionKind[]) =>
     kinds.map((kind) => `${ACTION_TOOL_NAMES[kind]}（${ACTION_SUMMARIES[kind]}）`).join("、");
   // 「对话」这个词由这一行定义：列出名字，模型才不需要猜哪几个算。
-  const dialogueKinds = context.allowed.filter((kind): kind is CommunicationKind =>
+  const dialogueKinds = context.allowed.filter((kind): kind is DialogueKind =>
     isDialogueKind(kind),
   );
   const otherKinds = context.allowed.filter((kind) => !isDialogueKind(kind));

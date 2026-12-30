@@ -9,7 +9,7 @@ import { layoutStage, type StagePoint } from "./stageView";
  */
 export type StageSlot = StagePoint & { z: number };
 
-/** 玩家挪过的宣告牌：它不在投影里，位置也就只有这一份。 */
+/** 玩家挪过的宣告牌 / 发出牌：它们不在投影里，位置也就只有这一份。 */
 type Placed = { stageId: string; slot: StageSlot };
 
 /** 玩家挪过之后的这一份排布；`stageId` 一变就整份作废（换了屋子，位置不该继承）。 */
@@ -47,6 +47,7 @@ export function useStageLayout(stage: GameView["stage"]) {
   const initial = useMemo(() => layoutStage(stage), [stage]);
   const [custom, setCustom] = useState<Custom | null>(null);
   const [placed, setPlaced] = useState<Placed | null>(null);
+  const [placedEmit, setPlacedEmit] = useState<Placed | null>(null);
   // 换过屋子之后，旧的这一份不再读，也不急着清——下一次拖动会把它替换掉。
   const mine = custom !== null && custom.stageId === stage.id ? custom : null;
 
@@ -115,19 +116,39 @@ export function useStageLayout(stage: GameView["stage"]) {
   /** 拖回手牌：桌上不再有它。 */
   const unplaceAnnounce = useCallback(() => setPlaced(null), []);
 
+  /** 发出牌摆在哪儿：与宣告各记各的位置。 */
+  const emit: StageSlot | null =
+    placedEmit !== null && placedEmit.stageId === stage.id ? placedEmit.slot : null;
+
+  const placeEmit = useCallback(
+    (point: StagePoint) => {
+      setPlacedEmit((previous) => {
+        const base = previous !== null && previous.stageId === stage.id ? previous : null;
+        return { stageId: stage.id, slot: { x: point.x, y: point.y, z: (base?.slot.z ?? 0) + 1 } };
+      });
+    },
+    [stage.id],
+  );
+
+  const unplaceEmit = useCallback(() => setPlacedEmit(null), []);
+
   const reset = useCallback(() => {
     setCustom(null);
     setPlaced(null);
+    setPlacedEmit(null);
   }, []);
 
   return {
     slots,
     zoneSlots,
     announce,
+    emit,
     move,
     moveZone,
     placeAnnounce,
     unplaceAnnounce,
+    placeEmit,
+    unplaceEmit,
     reset,
     custom: mine !== null,
   };

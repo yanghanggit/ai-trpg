@@ -3,7 +3,7 @@ import type { Database } from "../../db/pool";
 import { vectorDocuments } from "../../db/schema";
 import type { ChatMessage } from "../../llm/types";
 import { SPEECH_EXAMPLE_DOC_TYPE } from "../../rag/types";
-import type { CommunicationKind } from "../kernel/actor-action";
+import type { DialogueKind } from "../kernel/actor-action";
 import { MEMORY_KINDS } from "./kinds";
 
 /** hash 是跨回合去重键。 */
@@ -15,7 +15,7 @@ export type SelectedSpeechExample = {
 
 export type SelectSpeechExampleInput = {
   collection: string;
-  actionKind: CommunicationKind;
+  actionKind: DialogueKind;
   messages: readonly ChatMessage[];
   tags?: readonly string[];
 };
@@ -51,7 +51,7 @@ function parseMetadata(metadata: Record<string, unknown>): {
   };
 }
 
-function applicable(example: SpeechExampleDocument, actionKind: CommunicationKind): boolean {
+function applicable(example: SpeechExampleDocument, actionKind: DialogueKind): boolean {
   return example.actions === undefined || example.actions.includes(actionKind);
 }
 

@@ -169,7 +169,7 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
   {
     entry: "src/game/memory/speech-examples.ts:renderSpeechExample",
     targets: ["actor"],
-    note: "对话动作落账后的语感参考，写进 actor 记忆",
+    note: "对话类动作落账后的语感参考，写进 actor 记忆",
   },
   {
     entry: "src/game/memory/prompts.ts:buildActorOpeningBriefing",
@@ -250,6 +250,11 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
     entry: "src/game/kernel/observation-text/communication.ts:renderCommunication",
     targets: ["actor"],
     note: "对话与喊话的观察",
+  },
+  {
+    entry: "src/game/kernel/observation-text/emit.ts:renderEmit",
+    targets: ["actor"],
+    note: "非语言公开表示的观察",
   },
   {
     entry: "src/game/kernel/observation-text/damage.ts:damageActionText",

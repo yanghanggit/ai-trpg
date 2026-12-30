@@ -26,6 +26,7 @@ import { applyAnnounce, buildAnnounceTool, parseAnnounce } from "./announce";
 import { applyBrawl, buildBrawlTool, parseBrawl, resolveBrawl } from "./brawl";
 import { applyCall, buildCallTool, parseCall, resolveCall } from "./call";
 import { applyCleave, buildCleaveTool, parseCleave, resolveCleave } from "./cleave";
+import { applyEmit, buildEmitTool, parseEmit } from "./emit";
 import { applyEquip, buildEquipTool, parseEquip, resolveEquip } from "./equip";
 import { applyFit, buildFitTool, parseFit, resolveFit } from "./fit";
 import { applyGive, buildGiveTool, parseGive, resolveGive } from "./give";
@@ -186,6 +187,15 @@ export const ACTOR_ACTIONS = {
     resolve: async (context, action) => ({ kind: "announce", action, stage: context.stage }),
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "announce" }>>(async (context, resolved) =>
       applyAnnounce(context.executor, context.gameId, context.actorRow, resolved, context.trace),
+    ),
+  },
+  emit: {
+    needsStage: false,
+    buildTool: () => buildEmitTool(),
+    parse: parseEmit,
+    resolve: async (context, action) => ({ kind: "emit", action, stage: context.stage }),
+    apply: feedbackOnly<Extract<ResolvedAction, { kind: "emit" }>>(async (context, resolved) =>
+      applyEmit(context.executor, context.gameId, context.actorRow, resolved, context.trace),
     ),
   },
   call: {

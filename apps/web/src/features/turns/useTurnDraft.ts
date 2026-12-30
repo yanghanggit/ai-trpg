@@ -7,6 +7,7 @@ import {
   EMPTY_DRAFT,
   planAnnounce as planAnnounceIn,
   planDialogue as planDialogueIn,
+  planEmit as planEmitIn,
   planMove as planMoveIn,
   planPickup as planPickupIn,
   retargetDialogues as retargetDialoguesIn,
@@ -14,6 +15,7 @@ import {
   unplanAnnounce,
   unplanDialogue as unplanDialogueIn,
   unplanDialoguesAt as unplanDialoguesAtIn,
+  unplanEmit,
   unplanMove,
   unplanPickup,
 } from "./turnDraft";
@@ -27,6 +29,8 @@ export type TurnDraftStore = {
   planPickup: (pickup: DraftPickup | null) => void;
   /** 放下或改写那一句；`null` 是撤回。 */
   planAnnounce: (message: string | null) => void;
+  /** 放下或改写那一次发出；`null` 是撤回。 */
+  planEmit: (message: string | null) => void;
   /** 放下或改写一条对话（同一种只有一格，整条替换）。 */
   planDialogue: (dialogue: DraftDialogue) => void;
   /** 撤一条对话。 */
@@ -55,6 +59,11 @@ export function useTurnDraft(): TurnDraftStore {
       message === null ? unplanAnnounce(previous) : planAnnounceIn(previous, message),
     );
   }, []);
+  const planEmit = useCallback((message: string | null) => {
+    setDraft((previous) =>
+      message === null ? unplanEmit(previous) : planEmitIn(previous, message),
+    );
+  }, []);
   const planDialogue = useCallback((dialogue: DraftDialogue) => {
     setDraft((previous) => planDialogueIn(previous, dialogue));
   }, []);
@@ -76,6 +85,7 @@ export function useTurnDraft(): TurnDraftStore {
     planMove,
     planPickup,
     planAnnounce,
+    planEmit,
     planDialogue,
     unplanDialogue,
     retargetDialogues,

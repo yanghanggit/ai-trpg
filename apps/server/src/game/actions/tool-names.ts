@@ -10,6 +10,7 @@ export const ACTION_TOOL_NAMES = {
   say: "say",
   whisper: "whisper",
   announce: "announce",
+  emit: "emit",
   call: "call",
   move: "move",
   teleport: "teleport",

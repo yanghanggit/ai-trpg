@@ -8,14 +8,14 @@ export type RagMetadata = {
 /** 知识访问标签：任一命中即可读；空表示人人可知。 */
 export type KnowledgeAccess = readonly string[];
 
-/** 口语例句可绑定的对话动作。 */
-export const SPEECH_EXAMPLE_ACTIONS = ["say", "whisper", "announce", "call"] as const;
+/** 口语例句可绑定的对话类动作（含非语言公开表示 `emit`）。 */
+export const SPEECH_EXAMPLE_ACTIONS = ["say", "whisper", "announce", "emit", "call"] as const;
 export type SpeechExampleAction = (typeof SPEECH_EXAMPLE_ACTIONS)[number];
 
-/** 语言风格样本，不是事实条目。 */
+/** 语言风格与非语言表示样本，不是事实条目。 */
 export type SpeechExample = {
   text: string;
-  /** 缺省表示对四种对话动作都适用。 */
+  /** 缺省表示对所有对话类动作都适用。 */
   actions?: readonly SpeechExampleAction[];
   /** 分类标签（可多个），用于展示与同语言软匹配。 */
   tags?: readonly string[];

@@ -24,6 +24,7 @@ import AnnounceDialog from "./AnnounceDialog";
 import Dialog from "./Dialog";
 import DialogueDialog from "./DialogueDialog";
 import DialogueListDialog from "./DialogueListDialog";
+import EmitDialog from "./EmitDialog";
 import ItemDialog from "./ItemDialog";
 import MenuDialog, { type MenuChoice } from "./MenuDialog";
 import RenameDialog from "./RenameDialog";
@@ -57,6 +58,12 @@ export type StageSheetsProps = {
   pickup: { planned: DraftPickup | null; onUnplan?: () => void };
   /** 桌上那一句宣告：已写的、写不写得动，「确定」往哪儿写。 */
   announce: {
+    message: string;
+    blockedReason: string | null;
+    onConfirm: (message: string) => void;
+  };
+  /** 桌上那张发出牌的内容与写入门禁。 */
+  emit: {
     message: string;
     blockedReason: string | null;
     onConfirm: (message: string) => void;
@@ -95,6 +102,7 @@ export default function StageSheets({
   dragCard,
   pickup,
   announce,
+  emit,
   dialogues,
   onOpen,
   onClose,
@@ -197,6 +205,24 @@ export default function StageSheets({
             blockedReason={announce.blockedReason}
             onConfirm={(message) => {
               announce.onConfirm(message);
+              onClose();
+            }}
+            onClose={onClose}
+          />
+        );
+      }
+      case "emit": {
+        return (
+          <EmitDialog
+            message={emit.message}
+            stageName={displayStageName(stage.name)}
+            // 发出：这一舞台上除自己以外的人都会察觉。
+            audience={stage.actors
+              .filter((actor) => !actor.self)
+              .map((actor) => actorLabel(actor, trueNames?.ofActor(actor.actorId)))}
+            blockedReason={emit.blockedReason}
+            onConfirm={(message) => {
+              emit.onConfirm(message);
               onClose();
             }}
             onClose={onClose}

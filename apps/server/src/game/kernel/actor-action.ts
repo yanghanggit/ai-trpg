@@ -26,6 +26,13 @@ export type AnnounceAction = {
   tags?: DialogueTags;
 };
 
+/** 向当前舞台发出无语言语义的公开表示（叫声、姿态、气味、光等）；无目标、不是台词。 */
+export type EmitAction = {
+  kind: "emit";
+  message: string;
+  tags?: DialogueTags;
+};
+
 /** 用目标真名跨舞台传话；双方都要有 call 能力，目标必须不在当前舞台，只有目标听见。 */
 export type CallAction = {
   kind: "call";
@@ -184,6 +191,7 @@ export type ActorAction =
   | SayAction
   | WhisperAction
   | AnnounceAction
+  | EmitAction
   | CallAction
   | MoveAction
   | TeleportAction
@@ -230,8 +238,11 @@ export type EventActionKind = "drop";
 /** 角色可声明的全部动作：回合固有动作 ∪ 事件动作。 */
 export type DeclaredActionKind = InnateActionKind | EventActionKind;
 
-/** 四个沟通动作；观察与提示词按这组区分「对谁说话、谁能听见」。 */
+/** 四个有台词的沟通动作；观察与提示词按这组区分「对谁说话、谁能听见」。 */
 export type CommunicationKind = Extract<ActionKind, "say" | "whisper" | "announce" | "call">;
+
+/** 对话段的五个动作：四种台词沟通 + 非语言公开表示 `emit`。 */
+export type DialogueKind = Extract<ActionKind, "say" | "whisper" | "announce" | "call" | "emit">;
 
 /** 会改变道具归属或使用状态的六个动作；道具观察按这组分叉文本。 */
 export type ItemEventKind = Extract<

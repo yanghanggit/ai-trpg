@@ -1,4 +1,3 @@
-import { isDialogueKind } from "../../actions";
 import type {
   ActorAction,
   AnnounceAction,
@@ -13,17 +12,21 @@ import type { DialogueContext } from "./types";
 /**
  * 玩家入口的适配：哪一条动作需要审核，审核之前要准备什么上下文。
  *
- * 审核器不认识动作计划，只认识一句台词与它的来处；这两件事在这里翻译一次，
- * 其余地方不再重复判断「哪些动作算对话」。
+ * 审核器不认识动作计划，只认识一句台词与它的来处；送审范围只在这里判断。
  */
 
-export function isDialogueAction(
+export function isSpokenAction(
   action: ActorAction,
 ): action is SayAction | WhisperAction | AnnounceAction | CallAction {
-  return isDialogueKind(action.kind);
+  return (
+    action.kind === "say" ||
+    action.kind === "whisper" ||
+    action.kind === "announce" ||
+    action.kind === "call"
+  );
 }
 
-/** 供玩家入口使用的上下文构造：一个回合里要审的对话动作全部在这里，按落账顺序。 */
+/** 供玩家入口使用的上下文构造：一个回合里送审的台词动作全部在这里，按落账顺序。 */
 export function dialogueContextFor(input: {
   state: GameStateSlice;
   actor: ActorState;

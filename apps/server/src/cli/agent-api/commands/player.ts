@@ -234,6 +234,18 @@ export function registerPlayerCommands(program: Command): void {
   });
 
   actionCommand(program, {
+    command: "player-emit",
+    kind: "emit",
+    summary: "非语言公开表示：向全场发出叫声、姿态等",
+    options: [gameOption(), actorOption(), message(), tags()],
+    schema: announceInput,
+    body: (input) => ({
+      message: input.message,
+      ...(input.tags === undefined ? {} : { tags: input.tags }),
+    }),
+  });
+
+  actionCommand(program, {
     command: "player-call",
     kind: "call",
     summary: "跨舞台传音：双方需会 call，目标必须用真名",

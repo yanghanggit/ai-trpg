@@ -42,11 +42,13 @@ export type StagePageProps = {
   planPickup?: (target: DraftPickup | null) => void;
   /** 桌上那句宣告：放下写一条空的，写进去才是一句对话，`null` 是撤回。 */
   planAnnounce?: (message: string | null) => void;
+  /** 桌上那一次发出：与宣告同格，`null` 是撤回。 */
+  planEmit?: (message: string | null) => void;
   /** 对话草稿的四条路：落一条、撤一条、整摞换目标、整摞撤回。 */
   dialogues?: StageDialogues;
   /** 直接记下或覆盖一个人的称呼；目标是签名序号。 */
   addIdentity?: (targetSignatureSeq: number, name: string) => void;
-  /** 清掉这一回合还没交出去的草稿（移动、拾取、宣告与对话）。「复位」用它。 */
+  /** 清掉这一回合还没交出去的草稿（移动、拾取、宣告、发出与对话）。「复位」用它。 */
   discardDraft?: () => void;
   /** 全舞台名单（`stage-map`）；不传就只显示称呼。 */
   roster?: readonly StageRoster[];

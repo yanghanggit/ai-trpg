@@ -52,7 +52,7 @@ export type DialogueContext = {
   actorName: string;
   stageName: string;
   world: WorldState;
-  /** 这一个回合要审的对话动作，按落账顺序；目标是解析后的 actor id（`announce` 没有目标）。 */
+  /** 这一个回合送审的台词动作，按落账顺序；目标是解析后的 actor id（`announce` 没有目标）。 */
   lines: readonly {
     actionKind: DialogueActionKind;
     message: string;

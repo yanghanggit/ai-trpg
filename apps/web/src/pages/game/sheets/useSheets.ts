@@ -51,6 +51,8 @@ export type Sheet =
   | { kind: "effect"; key: string; cardId?: string }
   // 写桌上那一句：只有桌上那张牌开这一层（手牌上那张是只读详情）。
   | { kind: "announce" }
+  // 写桌上那一次发出（与宣告同一层）。
+  | { kind: "emit" }
   // 某个人身上的对话草稿：一条就直接写，多了先看名单（名单再往上叠一层）。
   | { kind: "dialogues"; target: number }
   // 写其中一句：按 `kind` 重读，不留快照。
@@ -111,6 +113,7 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
     sheet.kind === "action" ||
     sheet.kind === "effect" ||
     sheet.kind === "announce" ||
+    sheet.kind === "emit" ||
     sheet.kind === "dialogue" ||
     sheet.kind === "dialogues"
   ) {

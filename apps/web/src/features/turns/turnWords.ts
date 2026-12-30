@@ -42,6 +42,14 @@ export function announceHint(): string {
   return "向这一舞台上的人公开说一句";
 }
 
+export function emitLabel(): string {
+  return "发出";
+}
+
+export function emitHint(): string {
+  return "向这一舞台发出一次无语言语义的表示";
+}
+
 /** 对话那一句：键上的那一段。 */
 export function dialogueLabel(dialogue: DraftDialogue): string {
   return dialogue.kind === "say" ? "说话" : "耳语";
