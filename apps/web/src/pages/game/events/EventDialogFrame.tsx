@@ -37,8 +37,10 @@ export default function EventDialogFrame({
             <EventPortrait presented={presented} />
           ) : (
             <div className="event-scene" aria-hidden="true">
-              <span className="event-scene__mark">◈</span>
-              <span className="event-scene__name">{presented.stageLabel ?? "这一局"}</span>
+              <div className="event-scene__frame">
+                <span className="event-scene__mark">◈</span>
+                <span className="event-scene__name">{presented.stageLabel ?? "这一局"}</span>
+              </div>
             </div>
           )}
         </aside>

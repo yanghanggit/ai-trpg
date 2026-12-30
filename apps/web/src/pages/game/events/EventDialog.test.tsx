@@ -123,7 +123,7 @@ describe("事件弹窗", () => {
     expect(screen.getByRole("dialog", { name: "事件：对话" })).toHaveTextContent("温娜开口");
   });
 
-  it("跳过全部会清空队列；空属性事件走无立绘的场景版式", () => {
+  it("跳过全部会清空队列；无人物事件左边放舞台位，仍是同一副版式", () => {
     const { rerender } = renderWithEvents([], 0);
     rerender([
       message(1, "environment_change", { content: "炉火暗了一截。" }),
@@ -137,6 +137,7 @@ describe("事件弹窗", () => {
     const ambient = screen.getByRole("dialog", { name: "事件：环境" });
     expect(ambient.querySelector(".event-dialog--scene")).not.toBeNull();
     expect(ambient.querySelector(".event-portrait")).toBeNull();
+    expect(ambient.querySelector(".event-scene__name")).toHaveTextContent("炉厅");
     expect(within(ambient).getByText("还有 1 条")).toBeInTheDocument();
 
     fireEvent.click(within(ambient).getByRole("button", { name: "跳过全部" }));

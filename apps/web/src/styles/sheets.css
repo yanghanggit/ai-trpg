@@ -510,7 +510,7 @@
   overflow: hidden;
 }
 
-/* 事件弹窗：大版心，人物事件左边留给立绘、右边放事件信息；场景事件把媒体区压成一条。 */
+/* 事件弹窗：大版心，左边放人物立绘位或舞台位，右边放事件信息；两类事件同一副版式。 */
 .sheet--event {
   width: min(1040px, calc(100vw - 40px));
   max-height: min(86vh, 780px);
@@ -528,22 +528,11 @@
   background: linear-gradient(180deg, #141b24, #0e141b);
 }
 
-.event-dialog--scene {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  min-height: min(420px, calc(100vh - 120px));
-}
-
 .event-dialog__media {
   min-width: 0;
   min-height: 0;
   border-right: 1px solid var(--line);
   background: radial-gradient(120% 80% at 50% 0%, rgb(224 163 92 / 12%), transparent 60%), #101720;
-}
-
-.event-dialog--scene .event-dialog__media {
-  border-right: 0;
-  border-bottom: 1px solid var(--line);
 }
 
 .event-portrait {
@@ -593,19 +582,45 @@
 .event-scene {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 18px 24px;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+  padding: 22px;
   color: var(--muted);
 }
 
+/* 与立绘位同尺寸的舞台占位卡：同一副弹窗版式，左边只换内容。 */
+.event-scene__frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: min(calc(var(--card-w) * var(--card-zoom-art)), 100%);
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: var(--card-aspect);
+  padding: 16px;
+  overflow: hidden;
+  border: 1px dashed rgb(224 163 92 / 35%);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 50% 38%, rgb(224 163 92 / 16%), transparent 55%),
+    rgb(255 255 255 / 2%);
+}
+
 .event-scene__mark {
-  color: var(--accent);
-  font-size: 22px;
+  position: absolute;
+  inset: 8% 0 auto;
+  color: rgb(224 163 92 / 55%);
+  font-size: clamp(64px, 9vw, 110px);
+  line-height: 1;
+  text-align: center;
+  user-select: none;
 }
 
 .event-scene__name {
   color: var(--text);
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -698,8 +713,7 @@
 }
 
 @media (width <= 720px) {
-  .event-dialog,
-  .event-dialog--scene {
+  .event-dialog {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
@@ -709,21 +723,25 @@
     border-bottom: 1px solid var(--line);
   }
 
-  .event-portrait {
+  .event-portrait,
+  .event-scene {
     padding: 14px 18px;
   }
 
-  .event-portrait__frame {
+  .event-portrait__frame,
+  .event-scene__frame {
     width: 88px;
     padding: 10px;
     border-radius: 12px;
   }
 
-  .event-portrait__initial {
+  .event-portrait__initial,
+  .event-scene__mark {
     font-size: 30px;
   }
 
-  .event-portrait__name {
+  .event-portrait__name,
+  .event-scene__name {
     font-size: 12px;
   }
 }
