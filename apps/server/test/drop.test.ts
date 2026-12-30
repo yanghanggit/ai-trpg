@@ -1,5 +1,7 @@
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
+import { dropBagItems } from "../src/db/schema";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
@@ -209,19 +211,19 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     const corpse = gate?.actors.find((actor) => actor.name === "提灯修士");
     const material = corpse?.dropBagItems.find((item) => item.name === "浸血的灰袍碎片");
     expect(material?.kind).toBe("material");
-    expect(material?.kind === "material" ? material.source : null).toBe("提灯修士");
+    expect(material?.components).toEqual([]);
     expect(material?.count).toBe(2);
     expect(material?.stats.damage).toBe(0);
     expect(material?.affixes).toEqual({});
 
-    // 材料随尸体的当前状态进入下一回合观察输入，名字与来源都在；不追发观察或记忆。
+    // 材料随尸体的当前状态进入下一回合观察输入；不追发观察或记忆。
     const observer = gate?.actors.find((actor) => actor.name === "守烬人");
     if (!gate || !observer) {
       throw new Error("缺少灰烬门廊夹具");
     }
     const observation = buildActorTurnInput(state, { actor: observer, stage: gate });
     expect(observation).toContain("掉落背包：");
-    expect(observation).toMatch(/浸血的灰袍碎片（道具序号 \d+，材料，count 2，源自 提灯修士）/);
+    expect(observation).toMatch(/浸血的灰袍碎片（道具序号 \d+，材料，count 2）/);
 
     // 掉落不写过程：材料只进尸体背包，stage 记忆里不会多出一条「尸体遗留」。
     const memory = await loadAgentMemory(handle.db, created.game.id, "stage", gate?.id ?? "");
@@ -242,8 +244,8 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       .find((actor) => actor.name === "守烬人");
     const carried = keeper?.items.find((item) => item.name === "浸血的灰袍碎片");
     expect(carried?.kind).toBe("material");
-    // 换手不改来源：材料始终记着它源于哪具尸体。
-    expect(carried?.kind === "material" ? carried.source : null).toBe("提灯修士");
+    // 换手不改组合：运行时掉落的材料始终是空组合。
+    expect(carried?.components).toEqual([]);
 
     // 材料不声明使用词缀：`use` 的授权来自别的道具，但点名它会被逐件复核拦下。
     await expect(
@@ -436,7 +438,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(corpse?.dropBagItems.filter((item) => item.kind === "material")).toEqual([]);
   });
 
-  it("同 key 不同字段与来源并进已有行，按数量堆叠", async () => {
+  it("同 key 已过合并原则时并进已有行，保留已有定义与组合", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "掉落合并测试局",
@@ -448,7 +450,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     if (!monk) {
       throw new Error("缺少提灯修士");
     }
-    await writeDropBagItems(handle.db, created.game.id, monk.id, monk.name, [
+    await writeDropBagItems(handle.db, created.game.id, monk.id, [
       {
         key: "ash-bone",
         name: "灰烬骨片",
@@ -457,7 +459,21 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
         count: 1,
       },
     ]);
-    await writeDropBagItems(handle.db, created.game.id, monk.id, "守烬人", [
+    const existing = [
+      {
+        key: "ash-flake",
+        name: "灰烬薄片",
+        look: "薄得像纸。",
+        kind: "material" as const,
+        count: 2,
+        components: [],
+      },
+    ];
+    await handle.db
+      .update(dropBagItems)
+      .set({ components: existing })
+      .where(and(eq(dropBagItems.actorId, monk.id), eq(dropBagItems.key, "ash-bone")));
+    await writeDropBagItems(handle.db, created.game.id, monk.id, [
       {
         key: "ash-bone",
         name: "灰烬骨片",
@@ -474,7 +490,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.count).toBe(3);
     expect(rows[0]?.look).toBe("碎得只剩边角。");
-    expect(rows[0]?.kind === "material" ? rows[0].source : null).toBe("提灯修士");
+    expect(rows[0]?.components).toEqual(existing);
   });
 
   it("不同 key 不同名的材料各自成行并存", async () => {
@@ -489,7 +505,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     if (!monk) {
       throw new Error("缺少提灯修士");
     }
-    await writeDropBagItems(handle.db, created.game.id, monk.id, monk.name, [
+    await writeDropBagItems(handle.db, created.game.id, monk.id, [
       {
         key: "ash-bone",
         name: "灰烬骨片",
@@ -535,12 +551,12 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       count: 1,
     };
     await expect(
-      writeDropBagItems(handle.db, created.game.id, monk.id, monk.name, [
+      writeDropBagItems(handle.db, created.game.id, monk.id, [
         { ...base, key: "lead-lantern-copy" },
       ]),
     ).rejects.toThrow(/道具名/);
     await expect(
-      writeDropBagItems(handle.db, created.game.id, monk.id, monk.name, [
+      writeDropBagItems(handle.db, created.game.id, monk.id, [
         { ...base, key: "lead-lantern", name: "另一盏提灯" },
       ]),
     ).rejects.toThrow(/key/);

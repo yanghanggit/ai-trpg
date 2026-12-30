@@ -547,6 +547,7 @@ describe("read-only descriptions", () => {
             ],
           },
           actions: ["strike" as const],
+          components: [],
         },
       ],
     };
@@ -591,7 +592,7 @@ describe("read-only descriptions", () => {
     // 没有效果时不写空行，避免面板多一行「无」。
     expect(describeStats(actor)).not.toContain("状态效果");
 
-    // 材料多带一个来源；其它大类不展示这个字段。
+    // 组合树不进入文本投影：清单里只有道具本身的标签与读数。
     const bag = {
       ...actor,
       items: [
@@ -603,17 +604,27 @@ describe("read-only descriptions", () => {
           name: "灰烬骨片",
           look: "碎得只剩边角。",
           kind: "material" as const,
-          source: "提灯修士",
           count: 2,
           maxTargets: 1,
           stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
           affixes: {},
           actions: [],
+          components: [
+            {
+              key: "ash-flake",
+              name: "灰烬薄片",
+              look: "薄得像纸。",
+              kind: "material" as const,
+              count: 1,
+              components: [],
+            },
+          ],
         },
       ],
     };
-    expect(describeItems(bag)).toContain("灰烬骨片（道具序号 3，材料，count 2，源自 提灯修士）");
-    expect(describeItems(bag)).not.toContain("裂齿短刃（道具序号 2，武器，count 1，源自");
+    expect(describeItems(bag)).toContain("灰烬骨片（道具序号 3，材料，count 2）");
+    expect(describeItems(bag)).not.toContain("灰烬薄片");
+    expect(describeItems(bag)).not.toContain("源自");
   });
 });
 

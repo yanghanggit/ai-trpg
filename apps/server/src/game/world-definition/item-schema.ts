@@ -17,6 +17,7 @@ import {
 } from "../kernel/affixes";
 import { entityTextError } from "../kernel/entity-text";
 import { ITEM_KINDS, isStackableKind } from "../kernel/item-kinds";
+import type { Item } from "../kernel/item-state";
 import { OBSERVATION_TEMPLATE_REFS } from "../kernel/observation-template";
 import { definitionKeySchema } from "./key-schema";
 
@@ -126,7 +127,10 @@ const affixTriggersSchema = z
   )
   .strict() as unknown as z.ZodType<AffixesByTriggerKind>;
 
-export const itemSchema = z
+/** 递归组合：每个组成项本身也是完整 Item，可继续携带 components。 */
+export const itemSchema: z.ZodType<Item> = z.lazy(() => itemObjectSchema);
+
+const itemObjectSchema = z
   .object({
     key: definitionKeySchema("道具 key"),
     name: z.string().min(1),
@@ -139,7 +143,8 @@ export const itemSchema = z
     maxTargets: z.number().int().min(1).optional(),
     affixes: affixTriggersSchema.optional(),
     actions: z.array(affixActionKindSchema).optional(),
-    source: z.string().min(1).optional(),
+    /** 组成这件道具的道具；无组合为空数组，缺省归一为 []。 */
+    components: z.array(itemSchema).default([]),
     /** 饰品是否让旁人被动感知；accessory 必填，其它大类不得声明。 */
     participatesInAppearance: z.boolean().optional(),
   })
@@ -162,9 +167,6 @@ export const itemSchema = z
           path: ["maxTargets"],
         });
       }
-      if (item.source !== undefined) {
-        ctx.addIssue({ code: "custom", message: "scenery 不能声明 source", path: ["source"] });
-      }
       if (item.participatesInAppearance !== undefined) {
         ctx.addIssue({
           code: "custom",
@@ -179,9 +181,6 @@ export const itemSchema = z
         message: `不可堆叠的道具 count 只能为 1: ${item.kind}`,
         path: ["count"],
       });
-    }
-    if (item.source !== undefined && item.kind !== "material") {
-      ctx.addIssue({ code: "custom", message: "只有 material 可以声明 source", path: ["source"] });
     }
     // 饰品在题材之间的语义不固定：项链看得见，植入物看不见。要不要被旁人感知归内容，
     // 因此没有默认值——漏写会报错，而不是静默生成一个看不见的饰品。

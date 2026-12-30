@@ -9,20 +9,28 @@ const BASE = {
   seq: 3,
   count: 2,
   actorId: "actor-1",
-  source: null,
+  components: [],
 };
 
 describe("item identity", () => {
   it("treats items with the same key as the same item", () => {
     expect(sameItem(BASE, { key: "ash-bone" })).toBe(true);
-    // 名字、描述、数量、归属、序号、来源都不参与身份判定。
+    // 名字、描述、数量、归属、序号、组合都不参与身份判定。
     const otherCopy = {
       ...BASE,
       seq: 9,
       count: 7,
       actorId: "actor-2",
       name: "另一堆骨片",
-      source: "奥德里克",
+      components: [
+        {
+          key: "ash-flake",
+          name: "灰烬薄片",
+          look: "薄得像纸。",
+          kind: "material" as const,
+          components: [],
+        },
+      ],
     };
     expect(sameItem(BASE, otherCopy)).toBe(true);
   });

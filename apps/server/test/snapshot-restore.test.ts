@@ -70,7 +70,7 @@ function itemView(item: ItemState) {
     affixes: item.affixes,
     actions: item.actions,
     participatesInAppearance: item.kind === "accessory" ? item.participatesInAppearance : false,
-    source: item.kind === "material" ? item.source : null,
+    components: item.components,
   };
 }
 
@@ -562,6 +562,16 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       source: "runtime",
       now,
     });
+    const tokenComponents = [
+      {
+        key: "token-plank",
+        name: "木牌坯",
+        look: "一块削平过的薄木板。",
+        kind: "material" as const,
+        count: 1,
+        components: [],
+      },
+    ];
     await handle.db.insert(dropBagItems).values({
       id: crypto.randomUUID(),
       seq: 999,
@@ -570,6 +580,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       name: "尸牌",
       look: "挂在尸体腰间的一块木牌。",
       kind: "special",
+      components: tokenComponents,
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
       affixes: {},
       actions: [],
@@ -604,6 +615,9 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     expect(corpse?.conditions?.text).toBe("仰倒在石阶上，血顺着台阶往下淌，胸口塌了一块。");
     expect(corpse?.dropBagItems.map((item) => item.name)).toEqual(["尸牌", "铜币"]);
     expect(corpse?.dropBagItems.find((item) => item.kind === "currency")?.count).toBe(12);
+    expect(corpse?.dropBagItems.find((item) => item.name === "尸牌")?.components).toEqual(
+      tokenComponents,
+    );
 
     // 收尾时间不在投影里：分叉按「尸体已收过尾」推出来，否则会再死一次。
     const [row] = await handle.db

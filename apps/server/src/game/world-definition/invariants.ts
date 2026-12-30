@@ -7,6 +7,7 @@ import { normalizeEntityName } from "../entity-identity/normalize";
 import { findStageNameLeaks, findTextLeaks } from "../kernel/addressing/guard";
 import { createNameMatcher } from "../kernel/addressing/name-match";
 import { EQUIPMENT_SLOT_KINDS, EQUIPMENT_SLOTS } from "../kernel/item-kinds";
+import type { Item } from "../kernel/item-state";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import type { Actor, World } from "./types";
 
@@ -137,7 +138,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       const zoneText = [
         zone.name,
         zone.situation ?? "",
-        ...(zone.items ?? []).flatMap((item) => [item.name, item.look, item.description ?? ""]),
+        ...(zone.items ?? []).flatMap((item) => itemTexts(item)),
       ].join("\n");
       const zoneLeaks = [
         ...findTextLeaks(zoneText, actorNames),
@@ -159,7 +160,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       const gateText = [
         gate.name,
         gate.situation ?? "",
-        ...(gate.items ?? []).flatMap((item) => [item.name, item.look, item.description ?? ""]),
+        ...(gate.items ?? []).flatMap((item) => itemTexts(item)),
       ].join("\n");
       const gateLeaks = [
         ...findTextLeaks(gateText, actorNames),
@@ -555,15 +556,26 @@ function checkEntityName(raw: string, path: (string | number)[], ctx: z.Refineme
   }
 }
 
-/** 道具名只校验写法。 */
+/** 道具名只校验写法；组成项递归沿用同一条规则。 */
 function checkItemNames(
-  items: readonly { name: string }[],
+  items: readonly Item[],
   path: (string | number)[],
   ctx: z.RefinementCtx,
 ): void {
   items.forEach((item, index) => {
     checkEntityName(item.name, [...path, index, "name"], ctx);
+    checkItemNames(item.components ?? [], [...path, index, "components"], ctx);
   });
+}
+
+/** 一件道具及其全部组成项的公共文本：用于泄漏检查。 */
+function itemTexts(item: Item): string[] {
+  return [
+    item.name,
+    item.look,
+    item.description ?? "",
+    ...(item.components ?? []).flatMap((child) => itemTexts(child)),
+  ];
 }
 
 /** 内容 key 按类型各自判重；跨类型与道具不参与。词缀、状态效果同 key 同名视为同一份定义。 */
@@ -596,6 +608,12 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
       });
     }
   };
+  const pushItemAffixes = (item: Item, path: (string | number)[]): void => {
+    pushAffixes(item.affixes, [...path, "affixes"]);
+    (item.components ?? []).forEach((child, index) => {
+      pushItemAffixes(child, [...path, "components", index]);
+    });
+  };
 
   world.stages.forEach((stage, stageIndex) => {
     entries.push({
@@ -607,15 +625,7 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
     });
     (stage.zones ?? []).forEach((zone, zoneIndex) => {
       (zone.items ?? []).forEach((item, itemIndex) => {
-        pushAffixes(item.affixes, [
-          "stages",
-          stageIndex,
-          "zones",
-          zoneIndex,
-          "items",
-          itemIndex,
-          "affixes",
-        ]);
+        pushItemAffixes(item, ["stages", stageIndex, "zones", zoneIndex, "items", itemIndex]);
       });
     });
     (stage.gates ?? []).forEach((gate, gateIndex) => {
@@ -627,15 +637,7 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
         label: "通路",
       });
       (gate.items ?? []).forEach((item, itemIndex) => {
-        pushAffixes(item.affixes, [
-          "stages",
-          stageIndex,
-          "gates",
-          gateIndex,
-          "items",
-          itemIndex,
-          "affixes",
-        ]);
+        pushItemAffixes(item, ["stages", stageIndex, "gates", gateIndex, "items", itemIndex]);
       });
     });
   });
@@ -649,7 +651,7 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
       label: "角色",
     });
     actor.inventory.forEach((item, itemIndex) => {
-      pushAffixes(item.affixes, ["actors", actorIndex, "inventory", itemIndex, "affixes"]);
+      pushItemAffixes(item, ["actors", actorIndex, "inventory", itemIndex]);
     });
     (actor.statusEffects ?? []).forEach((effect, effectIndex) => {
       entries.push({

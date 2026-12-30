@@ -22,6 +22,7 @@ export function toItemState(row: ItemValueInput & { id: string; seq: number }): 
     actions: fields.actions,
     stats: fields.stats,
     maxTargets: fields.maxTargets,
+    components: fields.components,
   };
   switch (row.kind) {
     case "weapon":
@@ -39,7 +40,7 @@ export function toItemState(row: ItemValueInput & { id: string; seq: number }): 
     case "special":
       return { ...base, kind: "special" };
     case "material":
-      return { ...base, kind: "material", source: fields.source };
+      return { ...base, kind: "material" };
     case "currency":
       return { ...base, kind: "currency" };
     case "scenery":

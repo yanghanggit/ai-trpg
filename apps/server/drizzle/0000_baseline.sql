@@ -57,7 +57,7 @@ CREATE TABLE "actor_items" (
 	"look" text NOT NULL,
 	"description" text,
 	"kind" text NOT NULL,
-	"source" text,
+	"components" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"count" integer DEFAULT 1 NOT NULL,
 	"stats" jsonb NOT NULL,
 	"max_targets" integer DEFAULT 1 NOT NULL,
@@ -206,7 +206,7 @@ CREATE TABLE "drop_bag_items" (
 	"look" text NOT NULL,
 	"description" text,
 	"kind" text NOT NULL,
-	"source" text,
+	"components" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"count" integer DEFAULT 1 NOT NULL,
 	"stats" jsonb NOT NULL,
 	"max_targets" integer DEFAULT 1 NOT NULL,
@@ -320,7 +320,7 @@ CREATE TABLE "stage_items" (
 	"look" text NOT NULL,
 	"description" text,
 	"kind" text NOT NULL,
-	"source" text,
+	"components" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"count" integer DEFAULT 1 NOT NULL,
 	"stats" jsonb NOT NULL,
 	"max_targets" integer DEFAULT 1 NOT NULL,
@@ -382,7 +382,6 @@ CREATE TABLE "status_effect_identities" (
 	CONSTRAINT "status_effect_identities_game_id_key_pk" PRIMARY KEY("game_id","key")
 );
 --> statement-breakpoint
--- UNLOGGED：Drizzle 不生成，显式迁移例外；守卫见 test/temp-kv-store.test.ts。
 CREATE UNLOGGED TABLE "temp_kv_entries" (
 	"key" text PRIMARY KEY NOT NULL,
 	"value" jsonb NOT NULL,

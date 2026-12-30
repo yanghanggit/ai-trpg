@@ -246,6 +246,77 @@ describe.skipIf(!testDatabaseUrl)("entity identity (db)", () => {
     await expect(assertGameIdentitiesUnique(handle.db, gameId)).resolves.toBeUndefined();
   });
 
+  it("records component item definitions and their affixes in identity tables", async () => {
+    const componentBlade = {
+      key: "bone-blade",
+      name: "骨刃",
+      look: "一截磨尖的腿骨。",
+      kind: "weapon" as const,
+      count: 1,
+      actions: ["strike" as const],
+      affixes: {
+        strike: [
+          {
+            key: "bone-edge",
+            name: "骨锋",
+            content: "造成 {{actor.damage}} 点伤害",
+            ops: [
+              { kind: "damage" as const, plugin: "affix-actor-damage", version: 1, params: {} },
+            ],
+          },
+        ],
+      },
+      components: [
+        {
+          key: "bone-core",
+          name: "骨芯",
+          look: "一截指骨。",
+          kind: "material" as const,
+          components: [],
+        },
+      ],
+    };
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.key === "ember-keeper"
+          ? {
+              ...actor,
+              inventory: [
+                ...actor.inventory,
+                {
+                  key: "bone-relic",
+                  name: "骨制遗物",
+                  look: "几截骨头用旧线缠在一起。",
+                  kind: "special" as const,
+                  count: 1,
+                  components: [componentBlade],
+                },
+              ],
+            }
+          : actor,
+      ),
+    };
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "组件身份记录测试局",
+      world,
+    });
+    const gameId = created.game.id;
+    const itemRows = await handle.db
+      .select()
+      .from(itemIdentities)
+      .where(eq(itemIdentities.gameId, gameId));
+    expect(itemRows.map((row) => row.key)).toEqual(
+      expect.arrayContaining(["bone-relic", "bone-blade", "bone-core"]),
+    );
+    const affixRows = await handle.db
+      .select()
+      .from(affixIdentities)
+      .where(eq(affixIdentities.gameId, gameId));
+    expect(affixRows.some((row) => row.key === "bone-edge")).toBe(true);
+  });
+
   it("audits only non-item definitions, so item rows cannot collide with them", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,

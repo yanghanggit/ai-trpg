@@ -11,11 +11,6 @@ import { EQUIPMENT_SLOT_LABELS, EQUIPMENT_SLOTS, ITEM_KIND_LABELS } from "../ker
 import type { ItemState } from "../kernel/item-state";
 import { participatesInAppearance } from "./project";
 
-/** 材料的来源只对 material 有意义。 */
-export function itemSourceNote(item: ItemState): string {
-  return item.kind === "material" && item.source ? `，源自 ${item.source}` : "";
-}
-
 /** 道具文本投影：外观必写，特殊描述可选；清单、查看与详情共用这一份。 */
 export function describeItemText(item: Pick<ItemState, "look" | "description">): string {
   return `外观：${item.look}${item.description === undefined ? "" : `｜描述：${item.description}`}`;
@@ -34,7 +29,7 @@ function describeItemLine(item: ItemState, worn: boolean): string {
   const stats = notes.length > 0 ? `（${notes.join("，")}）` : "";
   const wornNote = worn ? "，已穿戴" : "";
   // 大类写中文名：模型读的是同一套词表，不该在中文里夹一个英文枚举。
-  return `- ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${itemSourceNote(item)}${wornNote}）：${describeItemText(item)}${stats}`;
+  return `- ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${wornNote}）：${describeItemText(item)}${stats}`;
 }
 
 function describeItemList(

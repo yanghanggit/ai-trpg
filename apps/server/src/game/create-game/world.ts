@@ -3,11 +3,12 @@ import { validateAffixPlugin } from "@ai-trpg/engine/affixes/engine";
 import { RulePluginError } from "@ai-trpg/engine/plugins/registry";
 import { resolveGameplayRules } from "@ai-trpg/engine/rule-slots";
 import { gamePlayers, games, worlds } from "../../db/schema";
+import type { Item } from "../kernel/item-state";
 import { buildWorldSystemPrompt } from "../memory/prompts";
 import { createWorldMemory } from "../memory/store";
 import { allocateEntitySeq } from "../persistence/entity-seq";
 import type { Executor } from "../persistence/rows";
-import type { Item, World } from "../world-definition/types";
+import type { World } from "../world-definition/types";
 
 /** 建局根行与 world 记忆；返回 world id 与建局时的 system prompt。 */
 export async function createGameWorld(
@@ -70,6 +71,9 @@ function validateWorldAffixPlugins(world: World): void {
         });
       });
     }
+    (item.components ?? []).forEach((child, index) => {
+      inspectItem(child, `${path}.components[${index}]`);
+    });
   };
 
   world.actors.forEach((actor, actorIndex) => {

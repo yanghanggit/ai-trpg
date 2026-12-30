@@ -45,6 +45,7 @@ import type { StageOpeningBriefingEntry } from "../game/kernel/actor-state";
 import type { AffixesByTriggerKind } from "../game/kernel/affixes";
 import type { GameStatus } from "../game/kernel/game-state";
 import { type EquipmentSlots, ITEM_KINDS } from "../game/kernel/item-kinds";
+import type { Item } from "../game/kernel/item-state";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { WorldActionKind } from "../game/kernel/plan/world";
 import type { StatusEffect } from "../game/kernel/status-effects";
@@ -77,7 +78,7 @@ const itemSchema = z.object({
   look: z.string().min(1),
   description: z.string().optional(),
   kind: z.enum(ITEM_KINDS),
-  source: z.string().nullable().optional(),
+  components: z.array(z.unknown()).optional(),
   count: z.number().int(),
   stats: statsSchema,
   maxTargets: z.number().int().positive(),
@@ -901,6 +902,7 @@ function snapshotItemValues(item: SnapshotItem) {
       ...item,
       affixes: item.affixes as unknown as AffixesByTriggerKind,
       actions: item.actions as unknown as CarriedActionKind[],
+      components: item.components as unknown as Item[] | undefined,
     }),
   };
 }

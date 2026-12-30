@@ -1,5 +1,6 @@
 import type { AffixesByTriggerKind } from "../kernel/affixes";
-import type { Item, World } from "../world-definition/types";
+import type { Item } from "../kernel/item-state";
+import type { World } from "../world-definition/types";
 import { normalizeEntityName } from "./normalize";
 import type { IdentityEntry } from "./types";
 
@@ -36,14 +37,13 @@ export function collectWorldIdentityEntries(world: World): IdentityEntry[] {
         }),
       );
       (zone.items ?? []).forEach((item, itemIndex) => {
-        collectAffixes(entries, item.affixes, [
+        collectItemAffixes(entries, item, [
           "stages",
           stageIndex,
           "zones",
           zoneIndex,
           "items",
           itemIndex,
-          "affixes",
         ]);
       });
     });
@@ -58,14 +58,13 @@ export function collectWorldIdentityEntries(world: World): IdentityEntry[] {
         }),
       );
       (gate.items ?? []).forEach((item, itemIndex) => {
-        collectAffixes(entries, item.affixes, [
+        collectItemAffixes(entries, item, [
           "stages",
           stageIndex,
           "gates",
           gateIndex,
           "items",
           itemIndex,
-          "affixes",
         ]);
       });
     });
@@ -91,13 +90,7 @@ export function collectWorldIdentityEntries(world: World): IdentityEntry[] {
       );
     });
     actor.inventory.forEach((item, itemIndex) => {
-      collectAffixes(entries, item.affixes, [
-        "actors",
-        actorIndex,
-        "inventory",
-        itemIndex,
-        "affixes",
-      ]);
+      collectItemAffixes(entries, item, ["actors", actorIndex, "inventory", itemIndex]);
     });
   });
 
@@ -110,11 +103,13 @@ export function collectWorldItemDefinitions(world: World): { key: string; name: 
   const entries: { key: string; name: string }[] = [];
   const push = (item: Item): void => {
     const key = item.key.trim();
-    if (seen.has(key)) {
-      return;
+    if (!seen.has(key)) {
+      seen.add(key);
+      entries.push({ key, name: item.name });
     }
-    seen.add(key);
-    entries.push({ key, name: item.name });
+    for (const child of item.components ?? []) {
+      push(child);
+    }
   };
   for (const actor of world.actors) {
     for (const item of actor.inventory) {
@@ -134,6 +129,13 @@ export function collectWorldItemDefinitions(world: World): { key: string; name: 
     }
   }
   return entries;
+}
+
+function collectItemAffixes(entries: IdentityEntry[], item: Item, path: (string | number)[]): void {
+  collectAffixes(entries, item.affixes, [...path, "affixes"]);
+  (item.components ?? []).forEach((child, index) => {
+    collectItemAffixes(entries, child, [...path, "components", index]);
+  });
 }
 
 function collectAffixes(

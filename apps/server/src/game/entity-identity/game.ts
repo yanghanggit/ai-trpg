@@ -2,6 +2,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { actorItems, actors, dropBagItems, stageItems, stages, worlds } from "../../db/schema";
 import { GameError } from "../errors";
 import type { AffixesByTriggerKind } from "../kernel/affixes";
+import type { Item } from "../kernel/item-state";
 import type { Executor } from "../persistence/rows";
 import { normalizeEntityName } from "./normalize";
 import type { IdentityEntry } from "./types";
@@ -126,21 +127,32 @@ export async function collectGameIdentityEntries(
   }
 
   for (const item of itemRows) {
-    collectAffixes(entries, item.affixes, ["actor_items", item.id, "affixes"]);
+    collectItemAffixes(entries, item, ["actor_items", item.id]);
   }
   for (const item of dropBagItemRows) {
-    collectAffixes(entries, item.affixes, ["drop_bag_items", item.id, "affixes"]);
+    collectItemAffixes(entries, item, ["drop_bag_items", item.id]);
   }
   for (const item of stageItemRows) {
-    collectAffixes(entries, item.affixes, ["stage_items", item.id, "affixes"]);
+    collectItemAffixes(entries, item, ["stage_items", item.id]);
   }
 
   return entries;
 }
 
+function collectItemAffixes(
+  entries: IdentityEntry[],
+  item: { affixes?: AffixesByTriggerKind; components?: readonly Item[] },
+  path: (string | number)[],
+): void {
+  collectAffixes(entries, item.affixes, [...path, "affixes"]);
+  (item.components ?? []).forEach((child, index) => {
+    collectItemAffixes(entries, child, [...path, "components", index]);
+  });
+}
+
 function collectAffixes(
   entries: IdentityEntry[],
-  affixes: AffixesByTriggerKind,
+  affixes: AffixesByTriggerKind | undefined,
   path: (string | number)[],
 ): void {
   for (const [trigger, list] of Object.entries(affixes ?? {})) {

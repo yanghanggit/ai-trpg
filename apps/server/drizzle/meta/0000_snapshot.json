@@ -1,5 +1,5 @@
 {
-  "id": "60a09f90-4dad-4924-aa6a-aac4129ad91b",
+  "id": "5096bded-0daf-4470-bfc3-2a2165ed5fc9",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -571,11 +571,12 @@
           "primaryKey": false,
           "notNull": true
         },
-        "source": {
-          "name": "source",
-          "type": "text",
+        "components": {
+          "name": "components",
+          "type": "jsonb",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
         "count": {
           "name": "count",
@@ -2044,11 +2045,12 @@
           "primaryKey": false,
           "notNull": true
         },
-        "source": {
-          "name": "source",
-          "type": "text",
+        "components": {
+          "name": "components",
+          "type": "jsonb",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
         "count": {
           "name": "count",
@@ -3113,11 +3115,12 @@
           "primaryKey": false,
           "notNull": true
         },
-        "source": {
-          "name": "source",
-          "type": "text",
+        "components": {
+          "name": "components",
+          "type": "jsonb",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
         "count": {
           "name": "count",

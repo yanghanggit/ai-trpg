@@ -34,6 +34,7 @@ import type { AffixesByTriggerKind } from "../game/kernel/affixes";
 import type { CorpseTaskStatus } from "../game/kernel/corpse-task";
 import type { GameStatus } from "../game/kernel/game-state";
 import type { EquipmentSlots, ItemKind } from "../game/kernel/item-kinds";
+import type { Item } from "../game/kernel/item-state";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { WorldActionKind } from "../game/kernel/plan/world";
 import type { StageGateState, TraversalState } from "../game/kernel/stage-gate";
@@ -592,8 +593,8 @@ const itemContentColumns = () => ({
   look: text("look").notNull(),
   description: text("description"),
   kind: text("kind").$type<ItemKind>().notNull(),
-  /** 材料来源（哪个角色留下的）；只有 material 会写，其它大类保持 null。 */
-  source: text("source"),
+  /** 组成这件道具的道具树；无组合为空数组。 */
+  components: jsonb("components").$type<Item[]>().notNull().default([]),
   count: integer("count").notNull().default(1),
   stats: jsonb("stats").$type<Stats>().notNull(),
   /** 道具授予的动作一次最多指向几个目标；目前只有武器会大于 1，其余恒为 1。 */

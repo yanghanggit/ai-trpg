@@ -39,9 +39,7 @@ import type {
 } from "./world-state";
 
 /** 只在特定大类上出现的冻结字段。 */
-type ItemVariantFrozenFields =
-  | { readonly source: string | null }
-  | { readonly participatesInAppearance: boolean };
+type ItemVariantFrozenFields = { readonly participatesInAppearance: boolean };
 
 /** 编译期守卫：各状态字段必须全部归组且组间不重名；导出只让这些类型参与检查。 */
 type AssertTrue<T extends true> = T;

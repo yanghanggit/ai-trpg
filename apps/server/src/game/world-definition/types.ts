@@ -2,13 +2,9 @@
 
 import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
-import type {
-  CarriedActionKind,
-  DeclaredActionKind,
-  StageActionKind,
-} from "../kernel/actor-action";
-import type { AffixesByTriggerKind } from "../kernel/affixes";
-import type { EquipmentSlot, ItemKind } from "../kernel/item-kinds";
+import type { DeclaredActionKind, StageActionKind } from "../kernel/actor-action";
+import type { EquipmentSlot } from "../kernel/item-kinds";
+import type { Item } from "../kernel/item-state";
 import type { WorldActionKind } from "../kernel/plan/world";
 import type { TraversalState } from "../kernel/stage-gate";
 import type { StatusEffectInput } from "../kernel/status-effects";
@@ -167,28 +163,3 @@ export function actorInnateActions(
 ): DeclaredActionKind[] {
   return [...actor.actions, ...(actor.proficiencies ?? []).flatMap((skill) => skill.actions)];
 }
-
-/** 道具定义；建局物化为 `actor_items` 或 `stage_items` 行。 */
-export type Item = {
-  /** 世界内稳定 key；行为与内容判定用它，不用展示名。 */
-  key: string;
-  name: string;
-  /** 一眼可见的样子；单行。 */
-  look: string;
-  /** 可选的表面之外特殊信息；不复述 look。 */
-  description?: string;
-  kind: ItemKind;
-  count?: number;
-  /** 属性；可省略，未写出的字段按 0 归一。 */
-  stats?: Partial<Stats>;
-  /** 这个道具授予的动作一次最多指向几个目标；省略时物化为 1。 */
-  maxTargets?: number;
-  /** 按触发舞台声明的词缀；可省略，创建时归一化为空对象。 */
-  affixes?: AffixesByTriggerKind;
-  /** 道具能提供的槽位动作，穿戴中才借给角色；`use` 由 `affixes.use` 派生，不写在这里。 */
-  actions?: readonly CarriedActionKind[];
-  /** 材料来源；只有 `material` 可以声明，其它大类声明会被内容校验拒绝。 */
-  source?: string;
-  /** 饰品是否参与外观与同舞台名单；`accessory` 必填，其它大类不得声明。 */
-  participatesInAppearance?: boolean;
-};

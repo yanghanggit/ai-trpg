@@ -176,7 +176,7 @@ async function writeDrops(
     if (!(await markCorpseTaskDropped(tx, task.id, now))) {
       return null;
     }
-    const written = await writeDropBagItems(tx, gameId, task.actorId, task.actorName, items);
+    const written = await writeDropBagItems(tx, gameId, task.actorId, items);
     await bumpGameVersion(tx, gameId, now);
     return written;
   });

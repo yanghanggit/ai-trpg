@@ -2,6 +2,7 @@ import { type Stats, toStats } from "@ai-trpg/engine/stats";
 import type { CarriedActionKind } from "../kernel/actor-action";
 import { type AffixesByTriggerKind, normalizeAffixesByTriggerKind } from "../kernel/affixes";
 import type { ItemKind } from "../kernel/item-kinds";
+import type { Item } from "../kernel/item-state";
 
 /** 内容定义、道具行与快照共有的道具字段。 */
 export type ItemValueInput = {
@@ -10,7 +11,7 @@ export type ItemValueInput = {
   look: string;
   description?: string | null;
   kind: ItemKind;
-  source?: string | null;
+  components?: readonly Item[] | null;
   count?: number;
   stats?: Partial<Stats>;
   maxTargets?: number;
@@ -19,9 +20,17 @@ export type ItemValueInput = {
   participatesInAppearance?: boolean | null;
 };
 
+/** 组成树逐层补齐空数组，保证每个节点都带 `components`。 */
+function normalizeComponents(components: readonly Item[] | null | undefined): Item[] {
+  return (components ?? []).map((item) => ({
+    ...item,
+    components: normalizeComponents(item.components),
+  }));
+}
+
 /**
  * 道具行的公共列（不含 id、seq、归属列与时间戳）；缺省值在这里归一。
- * 变体字段按大类收口：`source` 只留在 material，`participatesInAppearance` 只留在 accessory。
+ * 变体字段按大类收口：`participatesInAppearance` 只留在 accessory。
  */
 export function itemColumnValues(item: ItemValueInput) {
   return {
@@ -30,7 +39,7 @@ export function itemColumnValues(item: ItemValueInput) {
     look: item.look,
     description: item.description ?? null,
     kind: item.kind,
-    source: item.kind === "material" ? (item.source ?? null) : null,
+    components: normalizeComponents(item.components),
     count: item.count ?? 1,
     stats: toStats(item.stats),
     maxTargets: item.maxTargets ?? 1,

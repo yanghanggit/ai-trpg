@@ -2287,9 +2287,19 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     if (!monk) {
       throw new Error("缺少提灯修士");
     }
+    const components = [
+      {
+        key: "dried-herb-root",
+        name: "药草根",
+        look: "一截晒干的根茎。",
+        kind: "material" as const,
+        count: 2,
+        components: [],
+      },
+    ];
     await handle.db
       .update(actorItems)
-      .set({ key: "dried-herb", name: "干药草", look: "修士原有定义。", source: "旧主" })
+      .set({ key: "dried-herb", name: "干药草", look: "修士原有定义。", components })
       .where(and(eq(actorItems.actorId, monk.id), eq(actorItems.key, "dried-herb-copy")));
 
     const given = await playerTurn(handle.db, created.game.slug, "守烬人", {
@@ -2305,9 +2315,75 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(herbs[0]).toMatchObject({
       name: "干药草",
       look: "修士原有定义。",
-      source: "旧主",
+      components,
       count: 3,
     });
+  });
+
+  it("materializes recursive components and preserves them across transfers", async () => {
+    const components = [
+      {
+        key: "relic-core",
+        name: "遗物芯",
+        look: "一截发黑的指骨。",
+        kind: "material" as const,
+        count: 2,
+        components: [
+          {
+            key: "relic-dust",
+            name: "遗物骨粉",
+            look: "细白的骨粉。",
+            kind: "material" as const,
+            components: [],
+          },
+        ],
+      },
+    ];
+    const world = {
+      ...ITEM_WORLD,
+      actors: ITEM_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              inventory: [
+                ...actor.inventory,
+                {
+                  key: "relic-box",
+                  name: "骨制遗物",
+                  look: "几截骨头用旧线缠在一起。",
+                  kind: "special" as const,
+                  count: 1,
+                  components,
+                },
+              ],
+            }
+          : actor,
+      ),
+    };
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "递归组合物化测试局",
+      world,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const before = await getGameState(handle.db, created.game.slug);
+    const keeper = before.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "守烬人");
+    const carried = keeper?.items.find((item) => item.key === "relic-box");
+    expect(carried?.components).toEqual(components);
+
+    const given = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "give",
+      target: "提灯修士",
+      item: await actorItemSeq(handle.db, created.game.slug, "守烬人", "骨制遗物"),
+    });
+    expect(given.ok).toBe(true);
+    const after = await getGameState(handle.db, created.game.slug);
+    const monk = after.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    expect(monk?.items.find((item) => item.key === "relic-box")?.components).toEqual(components);
   });
 
   it("rejects merging non-stackable same-key items", async () => {

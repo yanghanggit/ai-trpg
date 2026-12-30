@@ -6,6 +6,7 @@ import { normalizeEntityName } from "../entity-identity/normalize";
 import { recordItemIdentity } from "../entity-identity/registry";
 import { GameError } from "../errors";
 import { type ItemKind, isEquipmentKind, isStackableKind } from "../kernel/item-kinds";
+import type { Item } from "../kernel/item-state";
 import { allocateEntitySeq } from "./entity-seq";
 import { type ItemKeyRef, sameItem } from "./item-identity";
 import { itemColumnValues } from "./item-values";
@@ -318,6 +319,33 @@ type ExistingItemRow = {
   kind: ItemKind;
 };
 
+/** 道具行与其嵌套组成项都算同一局的道具定义。 */
+function collectItemDefinitions(
+  rows: readonly {
+    key: string | null;
+    name: string;
+    kind: ItemKind;
+    components?: readonly Item[];
+  }[],
+): ExistingItemRow[] {
+  const definitions: ExistingItemRow[] = [];
+  const visit = (item: {
+    key: string | null;
+    name: string;
+    kind: ItemKind;
+    components?: readonly Item[];
+  }): void => {
+    definitions.push({ key: item.key, name: item.name, kind: item.kind });
+    for (const child of item.components ?? []) {
+      visit(child);
+    }
+  };
+  for (const row of rows) {
+    visit(row);
+  }
+  return definitions;
+}
+
 async function listGameItemDefinitions(
   executor: Executor,
   gameId: string,
@@ -348,11 +376,21 @@ async function listGameItemDefinitions(
       ? [[], []]
       : await Promise.all([
           executor
-            .select({ key: actorItems.key, name: actorItems.name, kind: actorItems.kind })
+            .select({
+              key: actorItems.key,
+              name: actorItems.name,
+              kind: actorItems.kind,
+              components: actorItems.components,
+            })
             .from(actorItems)
             .where(inArray(actorItems.actorId, actorIds)),
           executor
-            .select({ key: dropBagItems.key, name: dropBagItems.name, kind: dropBagItems.kind })
+            .select({
+              key: dropBagItems.key,
+              name: dropBagItems.name,
+              kind: dropBagItems.kind,
+              components: dropBagItems.components,
+            })
             .from(dropBagItems)
             .where(inArray(dropBagItems.actorId, actorIds)),
         ]);
@@ -360,10 +398,15 @@ async function listGameItemDefinitions(
     stageIds.length === 0
       ? []
       : await executor
-          .select({ key: stageItems.key, name: stageItems.name, kind: stageItems.kind })
+          .select({
+            key: stageItems.key,
+            name: stageItems.name,
+            kind: stageItems.kind,
+            components: stageItems.components,
+          })
           .from(stageItems)
           .where(inArray(stageItems.stageId, stageIds));
-  return [...actorItemRows, ...dropBagItemRows, ...stageItemRows];
+  return collectItemDefinitions([...actorItemRows, ...dropBagItemRows, ...stageItemRows]);
 }
 
 /** 新写入的 key 与名字不能占用另一个已有道具定义；同 key 同名是同一份定义，可堆叠。 */
@@ -403,7 +446,6 @@ export async function writeDropBagItems(
   executor: Executor,
   gameId: string,
   actorId: string,
-  source: string,
   drafts: readonly ItemDraft[],
 ): Promise<string[]> {
   if (drafts.length === 0) {
@@ -441,7 +483,7 @@ export async function writeDropBagItems(
         look: draft.look,
         ...(draft.description === undefined ? {} : { description: draft.description }),
         kind: draft.kind,
-        source,
+        components: [],
         count: draft.count,
       }),
     });

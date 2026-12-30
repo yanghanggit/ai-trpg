@@ -1250,12 +1250,9 @@ describe("world content validation", () => {
     };
 
     expect(() => parseWorldContent(withCurrency(coin))).not.toThrow();
-    // 槽位动作仍只授予武器；source / participatesInAppearance 仍只属于原大类。
+    // 槽位动作仍只授予武器；participatesInAppearance 仍只属于原大类。
     expect(() => parseWorldContent(withCurrency({ ...coin, actions: ["strike"] }))).toThrow(
       /currency 不能声明动作/,
-    );
-    expect(() => parseWorldContent(withCurrency({ ...coin, source: "守烬人" }))).toThrow(
-      /只有 material 可以声明 source/,
     );
     expect(() =>
       parseWorldContent(withCurrency({ ...coin, participatesInAppearance: true })),
@@ -1515,7 +1512,6 @@ describe("world content validation", () => {
                   name: "灰烬碎片",
                   look: "一撮混着石粉的冷灰。",
                   kind: "material" as const,
-                  source: "守烬人",
                 },
               ],
             }
@@ -1530,8 +1526,8 @@ describe("world content validation", () => {
     ).toBe(true);
     expect(
       parsed.actors.flatMap((actor) => actor.inventory).find((item) => item.name === "灰烬碎片")
-        ?.source,
-    ).toBe("守烬人");
+        ?.components,
+    ).toEqual([]);
     expect(() =>
       parseWorldContent({
         ...world,
@@ -1541,22 +1537,189 @@ describe("world content validation", () => {
         })),
       }),
     ).toThrow();
-    // source 只属于材料；别的道具声明它会被拒绝，而不是被静默忽略。
+  });
+
+  it("parses recursive components on any item and defaults missing components to []", () => {
+    const components = [
+      {
+        key: "bone-core",
+        name: "骨芯",
+        look: "一截发黑的指骨。",
+        kind: "material" as const,
+        count: 2,
+        components: [
+          {
+            key: "bone-dust",
+            name: "骨粉",
+            look: "从骨芯上刮下的细粉。",
+            kind: "material" as const,
+            components: [],
+          },
+        ],
+      },
+    ];
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              inventory: [
+                ...actor.inventory,
+                {
+                  key: "bone-relic",
+                  name: "骨制遗物",
+                  look: "几截骨头用旧线缠在一起。",
+                  kind: "special" as const,
+                  components,
+                },
+              ],
+            }
+          : actor,
+      ),
+    };
+    const parsed = parseWorldContent(world);
+    const item = parsed.actors
+      .flatMap((actor) => actor.inventory)
+      .find((candidate) => candidate.key === "bone-relic");
+    expect(item?.components).toEqual(components);
+    expect(parsed.actors.flatMap((actor) => actor.inventory)[0]?.components).toEqual([]);
+  });
+
+  it("rejects invalid nested components and checks component name syntax", () => {
+    const withComponent = (component: Record<string, unknown>) => ({
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              inventory: [
+                ...actor.inventory,
+                {
+                  key: "bone-relic",
+                  name: "骨制遗物",
+                  look: "几截骨头用旧线缠在一起。",
+                  kind: "special" as const,
+                  components: [component],
+                },
+              ],
+            }
+          : actor,
+      ),
+    });
     expect(() =>
-      parseWorldContent({
-        ...world,
-        actors: world.actors.map((actor) =>
-          actor.name === "守烬人"
+      parseWorldContent(withComponent({ key: "bone-core", name: "缺类骨芯", look: "一截指骨。" })),
+    ).toThrow();
+    expect(() =>
+      parseWorldContent(
+        withComponent({
+          key: "bone-core",
+          name: "骨 芯",
+          look: "一截指骨。",
+          kind: "material",
+        }),
+      ),
+    ).toThrow(/名称不能包含/);
+  });
+
+  it("checks nested component text for actor and stage name leaks", () => {
+    const withZoneComponent = (look: string) => ({
+      ...TEST_WORLD,
+      stages: [
+        ...TEST_WORLD.stages.map((stage, index) =>
+          index === 0
             ? {
-                ...actor,
-                inventory: actor.inventory.map((item) =>
-                  item.kind === "weapon" ? { ...item, source: "守烬人" } : item,
-                ),
+                ...stage,
+                zones: [
+                  {
+                    key: "latch",
+                    name: "门闩",
+                    situation: "门板上被灰烬塞住的门闩。",
+                    items: [
+                      {
+                        key: "bone-relic",
+                        name: "骨制遗物",
+                        look,
+                        kind: "special" as const,
+                        components: [
+                          {
+                            key: "bone-core",
+                            name: "骨芯",
+                            look: "一截指骨。",
+                            kind: "material" as const,
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
               }
-            : actor,
+            : stage,
         ),
-      }),
-    ).toThrow(/source/);
+        {
+          key: "vault",
+          name: "封着的后室",
+          profile: "还没打通的一间小屋。",
+          actions: ["submit_environment" as const],
+          environment: "没有光。",
+        },
+      ],
+    });
+    expect(() => parseWorldContent(withZoneComponent("守烬人留下的骨头。"))).toThrow(
+      /区域与挂载道具不能包含角色名/,
+    );
+    expect(() => parseWorldContent(withZoneComponent("骨头上刻着封着的后室。"))).toThrow(
+      /区域与挂载道具不能包含.*舞台名/,
+    );
+  });
+
+  it("counts affixes inside components toward identity uniqueness", () => {
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              inventory: [
+                ...actor.inventory,
+                {
+                  key: "bone-relic",
+                  name: "骨制遗物",
+                  look: "几截骨头用旧线缠在一起。",
+                  kind: "special" as const,
+                  components: [
+                    {
+                      key: "bone-core",
+                      name: "骨芯",
+                      look: "一截指骨。",
+                      kind: "weapon" as const,
+                      actions: ["strike" as const],
+                      affixes: {
+                        strike: [
+                          {
+                            key: "sawtooth",
+                            name: "异名裂齿",
+                            content: "造成 {{actor.damage}} 点伤害",
+                            ops: [
+                              {
+                                kind: "damage" as const,
+                                plugin: "affix-actor-damage",
+                                version: 1,
+                                params: {},
+                              },
+                            ],
+                          },
+                        ],
+                      },
+                    },
+                  ],
+                },
+              ],
+            }
+          : actor,
+      ),
+    };
+    expect(() => parseWorldContent(world)).toThrow(/词缀/);
   });
 
   it("requires accessories to declare whether they appear in appearance", () => {
