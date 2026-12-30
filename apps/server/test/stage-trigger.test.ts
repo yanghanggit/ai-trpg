@@ -124,7 +124,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
     expect(actionSpec("teleport").needsStage).toBe(true);
   });
 
-  it("无目标喊话要求舞台回合；舞台动作即使不点名也要求", async () => {
+  it("无目标喊话与其他对话一样不要求舞台回合；舞台动作即使不点名也要求", async () => {
     const game = await freshGame("舞台触发公共局");
     const state = await getGameState(handle.db, game);
     const keeper = await keeperOf(game);
@@ -138,7 +138,7 @@ describe.skipIf(!testDatabaseUrl)("stage trigger", () => {
       },
       true,
     );
-    expect(announce).toMatchObject({ ok: true, needsStage: true });
+    expect(announce).toMatchObject({ ok: true, needsStage: false });
 
     // 拾取是舞台-owned 状态变化；这里只断言策略，实际拾取由 items 用例覆盖。
     expect(actionSpec("pickup").needsStage).toBeUndefined();

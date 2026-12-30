@@ -1116,7 +1116,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     const service = new EffectAwareAppearanceService();
 
-    // announce 不需要计划推理；回合末的到期重算不能因此被跳过。
+    // announce 不需要计划推理、也不要求舞台回合；回合末的到期重算不能因此被跳过。
     const result = await submitPlayerAction(
       handle.db,
       created.game.slug,
@@ -1125,7 +1125,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
       { service, inferenceService: service, judge: allowAllDialogue },
     );
     expect(result.ok).toBe(true);
-    // announce 本身已要求舞台回合；外观通知不再把它变成两次。
+    // announce 本身不要求舞台回合；外观到期重算的通知让它需要一次。
     expect(result.needsStage).toBe(true);
     expect(service.calls).toBe(1);
     expect(service.observation).not.toContain("淋湿");

@@ -180,7 +180,7 @@ export const ACTOR_ACTIONS = {
     ),
   },
   announce: {
-    // 无目标公开说话：舞台可以据此仲裁（例如“芝麻开门”），所以默认需要舞台回合。
+    needsStage: false,
     buildTool: () => buildAnnounceTool(),
     parse: parseAnnounce,
     resolve: async (context, action) => ({ kind: "announce", action, stage: context.stage }),
