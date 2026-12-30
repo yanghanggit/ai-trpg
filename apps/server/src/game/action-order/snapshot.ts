@@ -35,9 +35,9 @@ export function foldTurns(turns: readonly TurnFactsInput[]): OrderFacts {
   const stages = new Map<string, { stageId: string; name: string; turns: number }>();
   let world = false;
   for (const turn of turns) {
-    if (turn.kind === "actor" || turn.kind === "pass") {
+    if (turn.kind === "actor" || turn.kind === "empty") {
       acted.add(turn.subjectId);
-      if (turn.kind === "pass") {
+      if (turn.kind === "empty") {
         empty.add(turn.subjectId);
       }
       continue;

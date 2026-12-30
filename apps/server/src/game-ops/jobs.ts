@@ -82,13 +82,13 @@ export type GameJobDeps = {
 
 /** 显式注册全部局内作业；worker 不认识未注册的 kind，直接标记失败。 */
 export function createJobRegistry(deps: GameJobDeps): JobRegistry {
-  const [agent, player, stage, pass, world] = turnJobDefinitions(deps);
+  const [agent, player, stage, empty, world] = turnJobDefinitions(deps);
   const [planCreate, planExecute] = planJobDefinitions(deps);
   return new JobRegistry()
     .register(agent)
     .register(player)
     .register(stage)
-    .register(pass)
+    .register(empty)
     .register(world)
     .register(corpseJobDefinition(deps))
     .register(appearanceJobDefinition(deps))

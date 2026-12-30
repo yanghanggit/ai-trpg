@@ -5,7 +5,7 @@ import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { openActionOrder } from "../src/game/action-order/open";
 import { readActionOrder } from "../src/game/action-order/read";
-import { recordPassTurn } from "../src/game/action-order/turns";
+import { recordEmptyTurn } from "../src/game/action-order/turns";
 import { applyActorPlan } from "../src/game/actor-plan";
 import { findActorByName } from "../src/game/actor-state/locate";
 import { actorTurnContext } from "../src/game/agents/actor-turn/context";
@@ -19,7 +19,7 @@ import { getGameState } from "../src/game/game-state";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { getGameMemories } from "../src/game/memory/store";
 import { appendStageMemory } from "../src/game/observations/direct";
-import { passTurn } from "../src/game-ops/play";
+import { emptyTurn } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
@@ -124,15 +124,15 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     expect(await clockOf(game)).toBe(2);
   });
 
-  it("内部记录口没有顺位也推进时间；对外 passTurn 必须有进行中的顺位", async () => {
+  it("内部记录口没有顺位也推进时间；对外 emptyTurn 必须有进行中的顺位", async () => {
     const game = await freshGame("时刻空回合局");
     const state = await getGameState(handle.db, game);
     const keeper = await actorOf(game, "守烬人");
 
-    expect(await recordPassTurn(handle.db, state.game.id, keeper.id)).toBe(false);
+    expect(await recordEmptyTurn(handle.db, state.game.id, keeper.id)).toBe(false);
     expect(await clockOf(game)).toBe(1);
 
-    await expect(passTurn(handle.db, game, { actors: [keeper.name] })).rejects.toThrow(
+    await expect(emptyTurn(handle.db, game, { actors: [keeper.name] })).rejects.toThrow(
       "没有进行中的行动顺位",
     );
     expect(await clockOf(game)).toBe(1);

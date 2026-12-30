@@ -15,14 +15,14 @@ import { foldTurns, slotsOf } from "./snapshot";
  * 账的写口：顺位不存进度，每落账一个回合就往账上追一行。
  *
  * `recordActorTurn` 对没有顺位或不在快照的人静默（账是记录，不反过来影响回合）；
- * 对外空回合 `recordPassTurnInOrder` 则先校验顺位与槽位。
+ * 对外空回合 `recordEmptyTurnInOrder` 则先校验顺位与槽位。
  */
 
 /**
  * 记一个角色回合：这个人走过了（有行动落账，或调用方明示空回合）。
  *
  * **有行动的回合在落账的同一次提交里调它**（`applyActorPlan`），所以「世界变了」与
- * 「这一格勾掉了」不会只成立一半；空回合则由 `recordPassTurnInOrder` 自己开一次提交。
+ * 「这一格勾掉了」不会只成立一半；空回合则由 `recordEmptyTurnInOrder` 自己开一次提交。
  *
  * 快照不可变，所以不在快照上的人不记——账上每一条角色行都应当能对上快照里的一个槽位，
  * 否则「谁还没走过」的折法会被一条永远对不上的行污染。
@@ -32,7 +32,7 @@ export async function recordActorTurn(
   gameId: string,
   actorId: string,
   options: {
-    kind?: "actor" | "pass";
+    kind?: "actor" | "empty";
     /**
      * 动手时所在的舞台。move 在回合里当场落账，落账后再读就是「到达地」了，
      * 而这一行记的是「事发地」——舞台回合推的也是同一处，两者才对得上。
@@ -67,21 +67,21 @@ export async function recordActorTurn(
 
 /**
  * 内部/测试用：没有进行中的顺位时也推进时间。
- * 对外空回合走 `recordPassTurnInOrder`，先校验顺位与槽位。
+ * 对外空回合走 `recordEmptyTurnInOrder`，先校验顺位与槽位。
  */
-export async function recordPassTurn(
+export async function recordEmptyTurn(
   db: Database,
   gameId: string,
   actorId: string,
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     await advanceGameClock(tx, gameId);
-    return recordActorTurn(tx, gameId, actorId, { kind: "pass" });
+    return recordActorTurn(tx, gameId, actorId, { kind: "empty" });
   });
 }
 
-/** 对外空回合的落账点：在同一事务里校验顺位与槽位、推进时钟、记一笔 `pass`；重复调用直接拒绝。 */
-export async function recordPassTurnInOrder(
+/** 对外空回合的落账点：在同一事务里校验顺位与槽位、推进时钟、记一笔 `empty`；重复调用直接拒绝。 */
+export async function recordEmptyTurnInOrder(
   db: Database,
   gameId: string,
   actor: { id: string; name: string },
@@ -105,7 +105,7 @@ export async function recordPassTurnInOrder(
       throw new GameError("invalid_state", `actor 已经走过当前顺位: ${actor.name}`);
     }
     await advanceGameClock(tx, gameId);
-    return recordActorTurn(tx, gameId, actor.id, { kind: "pass" });
+    return recordActorTurn(tx, gameId, actor.id, { kind: "empty" });
   });
 }
 

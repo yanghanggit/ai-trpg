@@ -11,7 +11,7 @@ import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import { readActionOrder, readLatestActionOrder } from "../game/action-order/read";
 import { dispatchFacts } from "../game/action-order/snapshot";
-import { recordPassTurnInOrder } from "../game/action-order/turns";
+import { recordEmptyTurnInOrder } from "../game/action-order/turns";
 import { findActorByName, findActorByRef } from "../game/actor-state/locate";
 import { visitedStagesForActor } from "../game/actor-state/visit";
 import { runAgentTurn } from "../game/agents/actor-turn/turn";
@@ -731,19 +731,19 @@ export async function advanceAgentTurns(
   }
 }
 
-export type PassTurnInput = { actors: readonly string[]; expectedVersion?: number };
+export type EmptyTurnInput = { actors: readonly string[]; expectedVersion?: number };
 
 /**
  * 空回合之后要重算外观就得有 LLM；不给只维护时长，外观留到下一次回合。
  *
  * 字段与 `TurnServices` 同名同义。
  */
-export type PassTurnOptions = Partial<
+export type EmptyTurnOptions = Partial<
   Pick<TurnServices, "inferenceService" | "logger" | "deathDispatch">
 >;
 
 /** 空回合的顺位门：必须有进行中的顺位，actor 在快照里且尚未走过；给入队与执行共用。 */
-export async function assertPassableTargets(
+export async function assertEmptyTurnTargets(
   db: Database,
   gameId: string,
   actors: readonly { id: string; name: string }[],
@@ -763,7 +763,7 @@ export async function assertPassableTargets(
   }
 }
 
-export type PassTurnResult = {
+export type EmptyTurnResult = {
   actorName: string;
   counted: boolean;
   /** 是否需要补一次舞台回合（外观变化通知到舞台）。 */
@@ -778,26 +778,26 @@ export type PassTurnResult = {
  * 只收没有动作可落的格子（死者、回合被拒的兜底）；活人主动跳过走 `wait`。
  * 记的是一条事实——「轮到过他，他没动」——不是替谁编动作。
  */
-export async function passTurn(
+export async function emptyTurn(
   db: Database,
   gameRef: string,
-  input: PassTurnInput,
-  options: PassTurnOptions = {},
-): Promise<{ results: PassTurnResult[] }> {
+  input: EmptyTurnInput,
+  options: EmptyTurnOptions = {},
+): Promise<{ results: EmptyTurnResult[] }> {
   await assertExpectedVersion(db, gameRef, input.expectedVersion);
   const state = await getGameStateSlice(db, gameRef);
   if (state.game.status !== "active") {
     throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
   }
   const resolved = [...new Set(input.actors)].map((name) => findActorByName(state, name));
-  await assertPassableTargets(
+  await assertEmptyTurnTargets(
     db,
     state.game.id,
     resolved.map(({ actor }) => actor),
   );
-  const results: PassTurnResult[] = [];
+  const results: EmptyTurnResult[] = [];
   for (const { actor, stage } of resolved) {
-    const counted = await recordPassTurnInOrder(db, state.game.id, actor);
+    const counted = await recordEmptyTurnInOrder(db, state.game.id, actor);
     // 空回合也过去了：状态效果按时长结算；死亡 actor 由 tick 自己跳过。
     // 结算与可能要跑的外观重算共用一个回合轨迹。
     const trace = createTurnTrace({

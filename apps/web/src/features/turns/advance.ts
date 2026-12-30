@@ -1,7 +1,7 @@
 import { unwrap } from "@ai-trpg/api-client/errors";
 import { type StageRoster, type TurnRequest, waitForJob } from "@ai-trpg/api-client/orchestration";
 import { api } from "../../api/client";
-import { enqueueTurn, fetchTurnJob, passTurn } from "./api";
+import { emptyTurn, enqueueTurn, fetchTurnJob } from "./api";
 
 /**
  * 玩家端的编排端口：编排规则在 `@ai-trpg/api-client`，这里只注入这一局的几个读法。
@@ -38,7 +38,7 @@ export function createAdvancePort(game: string) {
     readState: () => readState(game),
     readStageMap: () => readStageMap(game),
     runTurn: (request: TurnRequest) => runTurnAndWait(game, request),
-    runPass: (actors: readonly string[], expectedVersion?: number) =>
-      passTurn(game, actors, expectedVersion),
+    runEmptyTurn: (actors: readonly string[], expectedVersion?: number) =>
+      emptyTurn(game, actors, expectedVersion),
   };
 }

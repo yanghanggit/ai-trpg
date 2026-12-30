@@ -133,7 +133,7 @@ export async function waitJobs(
 }
 
 /** 记空回合：服务端按舞台拆成作业，等到全部终态再返回。 */
-export async function runPassTurn(
+export async function runEmptyTurn(
   client: ApiClient,
   game: string,
   actors: readonly string[],
@@ -141,7 +141,7 @@ export async function runPassTurn(
 ): Promise<Job[]> {
   const { jobs } = (await client.call({
     method: "POST",
-    path: `/games/${encodeURIComponent(game)}/turns/pass`,
+    path: `/games/${encodeURIComponent(game)}/turns/empty`,
     body: {
       actors: [...actors],
       ...(expectedVersion === undefined ? {} : { expectedVersion }),

@@ -54,7 +54,7 @@ export type TurnRequest =
 export type Reader<T> = () => Promise<T>;
 
 /** 空回合的返回：外观通知到舞台时需要补一次舞台回合。 */
-export type PassOutcome = {
+export type EmptyOutcome = {
   needsStage?: boolean;
   stage?: { id: string; name: string };
 };
@@ -69,10 +69,10 @@ export type AdvancePort = {
    *
    * 它有自己的作业，但不是一次 `runTurn`，所以单独一个口。
    */
-  runPass: (actors: readonly string[], expectedVersion?: number) => Promise<PassOutcome>;
+  runEmptyTurn: (actors: readonly string[], expectedVersion?: number) => Promise<EmptyOutcome>;
 };
 
-export type AdvanceStepKind = "pass" | "agent" | "stage" | "world";
+export type AdvanceStepKind = "empty" | "agent" | "stage" | "world";
 
 export type AdvanceResult =
   | { kind: "no-order" }
@@ -161,11 +161,11 @@ async function pushOne(
   next: NextActor,
 ): Promise<{ steps: AdvanceStepKind[]; notices: JobNotice[] }> {
   if (!next.alive) {
-    const passed = await port.runPass([next.actorName], order.gameVersion);
-    const steps: AdvanceStepKind[] = ["pass"];
+    const outcome = await port.runEmptyTurn([next.actorName], order.gameVersion);
+    const steps: AdvanceStepKind[] = ["empty"];
     const notices: JobNotice[] = [];
-    if (passed.needsStage === true) {
-      const express = passed.stage ?? stageOfActor(await port.readStageMap(), next.actorId);
+    if (outcome.needsStage === true) {
+      const express = outcome.stage ?? stageOfActor(await port.readStageMap(), next.actorId);
       if (express !== undefined) {
         const stageJob = await port.runTurn(await stageTurnOf(port, express));
         notices.push(...jobNoticesOf(stageJob));

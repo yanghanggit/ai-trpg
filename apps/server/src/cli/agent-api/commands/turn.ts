@@ -8,7 +8,7 @@ import type { Command } from "commander";
 import { z } from "zod";
 import { gameOption, optionalOption, requiredOption } from "../../args";
 import { addApiCommand } from "../command";
-import { type Job, runJob, runPassTurn, waitJobs } from "../jobs";
+import { type Job, runEmptyTurn, runJob, waitJobs } from "../jobs";
 
 const GROUP = "回合推进";
 
@@ -18,7 +18,7 @@ const agentInput = z.object({
   expectedVersion: z.coerce.number().int().min(0).optional(),
 });
 
-const passInput = z.object({
+const emptyInput = z.object({
   game: z.string(),
   actor: z.array(z.string().trim().min(1)).min(1, "需要至少一个 --actor <actorName>"),
   expectedVersion: z.coerce.number().int().min(0).optional(),
@@ -67,7 +67,7 @@ export function registerTurnCommands(program: Command): void {
   });
 
   addApiCommand(program, {
-    name: "pass",
+    name: "empty",
     group: GROUP,
     summary: "记空回合：没有动作可落的格子（死者/回合被拒的兜底），时刻照走一格",
     options: [
@@ -75,9 +75,9 @@ export function registerTurnCommands(program: Command): void {
       requiredOption("--actor <names...>", "actor 名称，可重复用或一次给多个"),
       optionalOption("--expected-version <n>", "执行开始时比对；不一致即失败"),
     ],
-    schema: passInput,
+    schema: emptyInput,
     run: async (input, client) => ({
-      jobs: await runPassTurn(client, input.game, input.actor, input.expectedVersion),
+      jobs: await runEmptyTurn(client, input.game, input.actor, input.expectedVersion),
     }),
   });
 

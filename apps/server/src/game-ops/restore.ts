@@ -246,7 +246,7 @@ const actionOrderSnapshotSchema = z.discriminatedUnion("layout", [
 ]);
 
 const actionOrderTurnSchema = z.object({
-  kind: z.enum(["actor", "pass", "stage", "world"]),
+  kind: z.enum(["actor", "empty", "stage", "world"]),
   subjectId: z.string().min(1),
   subjectName: z.string().min(1),
   stageId: uuid.nullable(),

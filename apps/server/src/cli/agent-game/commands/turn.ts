@@ -15,7 +15,7 @@ import { DEEPSEEK_SERVICE } from "../../../deepseek/client";
 import { advanceAppearance } from "../../../game-ops/appearance";
 import { settlePendingCorpses } from "../../../game-ops/corpse-repair";
 import { declareDeaths } from "../../../game-ops/death-declare";
-import { advanceAgentTurns, advanceStage, advanceWorld, passTurn } from "../../../game-ops/play";
+import { advanceAgentTurns, advanceStage, advanceWorld, emptyTurn } from "../../../game-ops/play";
 import { gameOption, gameRef, optionalOption, requiredOption } from "../../args";
 import { addCommand } from "../command";
 import type { CommandContext } from "../context";
@@ -33,7 +33,7 @@ const stageInput = z.object({
   stage: z.array(z.string().trim().min(1)).min(1, "需要至少一个 --stage <stageId|stageName>"),
 });
 
-const passInput = z.object({
+const emptyInput = z.object({
   game: gameRef,
   actor: z.array(z.string().trim().min(1)).min(1, "需要至少一个 --actor <actorName>"),
   expectedVersion: z.coerce.number().int().min(0).optional(),
@@ -84,7 +84,7 @@ export function registerTurnCommands(program: Command, ctx: CommandContext): voi
   });
 
   addCommand(program, ctx, {
-    name: "pass",
+    name: "empty",
     group: GROUP,
     summary: "记空回合：没有动作可落的格子（死者/回合被拒的兜底），时刻照走一格",
     options: [
@@ -92,10 +92,10 @@ export function registerTurnCommands(program: Command, ctx: CommandContext): voi
       requiredOption("--actor <names...>", "actor 名称，可重复用或一次给多个"),
       optionalOption("--expected-version <n>", "执行开始时比对；不一致即失败"),
     ],
-    schema: passInput,
+    schema: emptyInput,
     run: async (input, ctx) =>
       ctx.db((db) =>
-        passTurn(
+        emptyTurn(
           db,
           input.game,
           {

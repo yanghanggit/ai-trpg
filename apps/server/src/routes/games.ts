@@ -67,7 +67,7 @@ import { restoreSnapshotOp } from "../game-ops/restore";
 import { enqueueStoryJob } from "../game-ops/story-jobs";
 import {
   enqueueActorTurn,
-  enqueuePassTurn,
+  enqueueEmptyTurn,
   enqueuePlayerTurn,
   enqueueStageTurn,
   enqueueWorldTurn,
@@ -196,7 +196,7 @@ const turnVersionBody = {
 const agentTurnBody = z.object({ ...turnVersionBody });
 
 /** 空回合：在顺位上记一笔「轮到过他」，不产生动作。 */
-const passTurnBody = z.object({
+const emptyTurnBody = z.object({
   actors: z.array(z.string().trim().min(1)).min(1, "需要至少一个 actor 名"),
   ...turnVersionBody,
 });
@@ -206,7 +206,7 @@ const stageTurnBody = z.object({
   ...turnVersionBody,
 });
 
-/** 玩家回合的入队形状：一批有序动作；空回合走 `/turns/pass`。 */
+/** 玩家回合的入队形状：一批有序动作；空回合走 `/turns/empty`。 */
 const playerTurnBody = z
   .object({
     ...playerTurnFields,
@@ -1537,7 +1537,7 @@ export function createGameRoutes(
     );
 
     app.post(
-      "/games/:game/turns/pass",
+      "/games/:game/turns/empty",
       {
         schema: {
           tags: ["turns"],
@@ -1547,7 +1547,7 @@ export function createGameRoutes(
             "只允许当前顺位里尚未走过的 actor；不在快照或已收尾顺位直接拒绝。" +
             "不产生动作与事件，只推进时刻并记一笔；空回合也要模型（到期效果结算、外观重算），所以走作业。",
           params: gameParams,
-          body: passTurnBody,
+          body: emptyTurnBody,
           response: { 202: z.object({ jobs: z.array(jobSchema) }) },
         },
       },
@@ -1555,7 +1555,7 @@ export function createGameRoutes(
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
         guardAdvanceRight(user);
-        const jobs = await enqueuePassTurn(db(), request.params.game, request.body);
+        const jobs = await enqueueEmptyTurn(db(), request.params.game, request.body);
         return reply.code(202).send({ jobs: jobs.map((job) => toJobView(job)) });
       },
     );

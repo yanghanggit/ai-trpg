@@ -45,9 +45,9 @@ import {
   advanceAgentTurns,
   advanceStage,
   advanceWorldPlaceholder,
+  assertEmptyTurnTargets,
   assertExpectedVersion,
-  assertPassableTargets,
-  passTurn,
+  emptyTurn,
   submitPlayerAction,
 } from "./play";
 import type { LlmServices, TurnServices } from "./services";
@@ -59,8 +59,8 @@ export const TURN_JOB = {
   /** 玩家接管的 actor 回合：客户端已经决定好了一个动作。 */
   actorPlayer: "turn.actor.player",
   stage: "turn.stage",
-  /** 空回合：轮到过但没有动作落账；它仍然要模型。 */
-  pass: "turn.pass",
+  /** 空回合：轮到过但没有动作落账；落账后仍可能调模型。 */
+  empty: "turn.empty",
   /** 游戏编排里的 world 占位回合：只收轮与记账，不跑模型。 */
   world: "turn.world",
   /** 死亡宣布之后，尸体外观/掉落的独立收尾作业。 */
@@ -85,7 +85,7 @@ const playerPayload = z
   })
   .superRefine(requireTurnContent);
 const stagePayload = z.object({ gameId, stageRef: z.string().trim().min(1), expectedVersion });
-const passPayload = z.object({
+const emptyPayload = z.object({
   gameId,
   actorNames: z.array(z.string().trim().min(1)).min(1),
   expectedVersion,
@@ -126,7 +126,7 @@ const JOB_LANES = {
   [TURN_JOB.actorAgent]: "stage",
   [TURN_JOB.actorPlayer]: "stage",
   [TURN_JOB.stage]: "stage",
-  [TURN_JOB.pass]: "stage",
+  [TURN_JOB.empty]: "stage",
   [TURN_JOB.world]: "world",
   [TURN_JOB.corpse]: null,
   [TURN_JOB.appearance]: null,
@@ -159,7 +159,7 @@ export function turnJobDefinitions(
   JobDefinition<z.infer<typeof agentPayload>, JobResult>,
   JobDefinition<z.infer<typeof playerPayload>, JobResult>,
   JobDefinition<z.infer<typeof stagePayload>, JobResult>,
-  JobDefinition<z.infer<typeof passPayload>, JobResult>,
+  JobDefinition<z.infer<typeof emptyPayload>, JobResult>,
   JobDefinition<z.infer<typeof worldPayload>, JobResult>,
 ] {
   return [
@@ -182,10 +182,10 @@ export function turnJobDefinitions(
       run: (payload, context) => runStageTurn(deps, payload, context),
     }),
     defineJob({
-      name: TURN_JOB.pass,
+      name: TURN_JOB.empty,
       queue: TURN_QUEUE,
-      payload: passPayload,
-      run: (payload, context) => runPassTurnJob(deps, payload, context),
+      payload: emptyPayload,
+      run: (payload, context) => runEmptyTurnJob(deps, payload, context),
     }),
     defineJob({
       name: TURN_JOB.world,
@@ -304,14 +304,14 @@ async function runStageTurn(
   return { ok: result.ok, messageCursor: result.messageCursor, loopSuccess: result.loopSuccess };
 }
 
-async function runPassTurnJob(
+async function runEmptyTurnJob(
   deps: GameJobDeps,
-  payload: z.infer<typeof passPayload>,
+  payload: z.infer<typeof emptyPayload>,
   context: JobContext,
 ): Promise<JobResult> {
   await assertExpectedVersion(deps.db(), payload.gameId, payload.expectedVersion);
   await context.reportProgress("finalizing");
-  const output = await passTurn(
+  const output = await emptyTurn(
     deps.db(),
     payload.gameId,
     { actors: payload.actorNames },
@@ -471,18 +471,18 @@ export async function enqueueStageTurn(
   );
 }
 
-export type PassTurnJobInput = { actors: readonly string[]; expectedVersion?: number };
+export type EmptyTurnJobInput = { actors: readonly string[]; expectedVersion?: number };
 
 /** 入队空回合：一个舞台一个作业，入队与执行各校验一次顺位；返回的作业与入队顺序无关。 */
-export async function enqueuePassTurn(
+export async function enqueueEmptyTurn(
   db: Database,
   gameRef: string,
-  input: PassTurnJobInput,
+  input: EmptyTurnJobInput,
 ): Promise<JobSnapshot[]> {
   const game = await requireActiveGame(db, gameRef);
   const state = await getGameStateSlice(db, game.id);
   const resolved = [...new Set(input.actors)].map((name) => findActorByName(state, name));
-  await assertPassableTargets(
+  await assertEmptyTurnTargets(
     db,
     game.id,
     resolved.map(({ actor }) => actor),
@@ -493,7 +493,7 @@ export async function enqueuePassTurn(
   }
   const jobs: JobSnapshot[] = [];
   for (const [stageId, actorNames] of byStage) {
-    const payload = passPayload.parse({
+    const payload = emptyPayload.parse({
       gameId: game.id,
       actorNames,
       ...versionOf(input.expectedVersion),
@@ -501,7 +501,7 @@ export async function enqueuePassTurn(
     jobs.push(
       await putTurnJob(
         db,
-        TURN_JOB.pass,
+        TURN_JOB.empty,
         game.id,
         stageTurnSerializationKey(game.id, stageId),
         payload,

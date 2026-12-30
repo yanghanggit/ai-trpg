@@ -10,7 +10,7 @@ import { gameOption, optionalOption } from "../../args";
 import { note } from "../../io";
 import { ApiFailure } from "../client";
 import { addApiCommand } from "../command";
-import { type Job, runJob, runPassTurn } from "../jobs";
+import { type Job, runEmptyTurn, runJob } from "../jobs";
 
 type Slot = {
   actorId: string;
@@ -179,7 +179,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
       };
 
       /** 空回合之后若外观变化通知到舞台，补一次舞台回合。 */
-      const pushStageAfterPass = async (jobs: readonly Job[]) => {
+      const pushStageAfterEmpty = async (jobs: readonly Job[]) => {
         const hit = jobs.find((job) => job.result?.needsStage === true);
         const stageRef = hit?.result?.stage;
         if (stageRef === undefined) {
@@ -194,32 +194,32 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
       /** 一个槽位：死者记空回合，轮到玩家控制的角色就停下不代交，其余跑 agent 循环；回合失败后补空回合是开发期兜底。 */
       const stepOne = async (
         order: Order,
-      ): Promise<{ advanced: boolean; passed: boolean; halted?: boolean }> => {
+      ): Promise<{ advanced: boolean; emptyTurn: boolean; halted?: boolean }> => {
         // 名单顺序推，推完一个重读：下一个人可能是同车道的下一个。
         const next = order.nextActors[0];
         if (next === undefined) {
-          return { advanced: false, passed: false };
+          return { advanced: false, emptyTurn: false };
         }
         const stage = (await snapshot()).stageOf.get(next.actorId);
         const where = stage?.name ?? "（认不出舞台）";
         if (dryRun) {
           note(`  ${where}: 会轮到 ${next.actorName}${next.alive ? "" : "（已死，空回合）"}`);
-          return { advanced: false, passed: false };
+          return { advanced: false, emptyTurn: false };
         }
         if (!next.alive) {
-          const passJobs = await runPassTurn(
+          const emptyJobs = await runEmptyTurn(
             client,
             input.game,
             [next.actorName],
             order.gameVersion,
           );
           note(`  ${where}: ${next.actorName} 空回合（已死）`);
-          await pushStageAfterPass(passJobs);
-          return { advanced: false, passed: true };
+          await pushStageAfterEmpty(emptyJobs);
+          return { advanced: false, emptyTurn: true };
         }
         if (next.control === "player") {
           note(`  ${where}: ${next.actorName} 由玩家控制，tick 不代交（活人跳过走 wait）`);
-          return { advanced: false, passed: false, halted: true };
+          return { advanced: false, emptyTurn: false, halted: true };
         }
 
         note(`  ${where}: 推进 ${next.actorName}`);
@@ -229,14 +229,14 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         if (outcome.failure !== null) {
           note(`  ${where}: 回合失败（${outcome.failure}），记为这一位空回合`);
           const fresh = await readOrder();
-          const passJobs = await runPassTurn(
+          const emptyJobs = await runEmptyTurn(
             client,
             input.game,
             [next.actorName],
             fresh?.gameVersion,
           );
-          await pushStageAfterPass(passJobs);
-          return { advanced: false, passed: true };
+          await pushStageAfterEmpty(emptyJobs);
+          return { advanced: false, emptyTurn: true };
         }
         // 结果没指定表达舞台时推他动手时所在的那一处，所以名单在回合之前读。
         const express = outcome.stage ?? stage;
@@ -246,12 +246,12 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
             note(`  ${where}: stage 回合失败（${staged.failure}），继续`);
           }
         }
-        return { advanced: true, passed: false };
+        return { advanced: true, emptyTurn: false };
       };
 
       const open = input.open === true;
       let advanced = 0;
-      let passed = 0;
+      let emptyTurns = 0;
       let skipped = 0;
       for (let index = 1; index <= ticks; index += 1) {
         if (index > 1 && intervalMs > 0) {
@@ -320,7 +320,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
           }
           const outcome = await stepOne(current);
           advanced += outcome.advanced ? 1 : 0;
-          passed += outcome.passed ? 1 : 0;
+          emptyTurns += outcome.emptyTurn ? 1 : 0;
           if (outcome.halted === true) {
             skipped += 1;
             break;
@@ -339,7 +339,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
         }
       }
 
-      return { game: input.game, ticks, advanced, passed, skipped, dryRun };
+      return { game: input.game, ticks, advanced, emptyTurns, skipped, dryRun };
     },
   });
 }

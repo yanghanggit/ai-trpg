@@ -11,7 +11,7 @@ import { getGameState } from "../src/game/game-state";
 import { loadAgentMemory } from "../src/game/memory/store";
 import { latestMessageSequence } from "../src/game/persistence/game-messages";
 import { createActionOrderOp, readActionOrderOp } from "../src/game-ops/action-order";
-import { advanceWorldPlaceholder, passTurn } from "../src/game-ops/play";
+import { advanceWorldPlaceholder, emptyTurn } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
@@ -75,11 +75,11 @@ describe.skipIf(!testDatabaseUrl)("action order turns", () => {
     expect(fresh.order?.slots.every((slot) => !slot.acted)).toBe(true);
     expect(fresh.order?.worldPending).toBe(false);
 
-    await passTurn(handle.db, slug, { actors: [actorName] });
+    await emptyTurn(handle.db, slug, { actors: [actorName] });
     let current = (await readActionOrderOp(handle.db, slug, orderId)).order;
-    const passed = current?.slots.find((slot) => slot.actorId === actorId);
-    expect(passed?.acted).toBe(true);
-    expect(passed?.empty).toBe(true);
+    const emptied = current?.slots.find((slot) => slot.actorId === actorId);
+    expect(emptied?.acted).toBe(true);
+    expect(emptied?.empty).toBe(true);
     expect(current?.stages).toEqual([]);
     expect(current?.worldPending).toBe(false);
 
@@ -101,7 +101,7 @@ describe.skipIf(!testDatabaseUrl)("action order turns", () => {
     const actorNames = state.world.stages.flatMap((stage) =>
       stage.actors.map((actor) => actor.name),
     );
-    await passTurn(handle.db, slug, { actors: actorNames });
+    await emptyTurn(handle.db, slug, { actors: actorNames });
 
     const before = await getGameState(handle.db, slug);
     const beforeCursor = await latestMessageSequence(handle.db, state.game.id);
@@ -132,7 +132,7 @@ describe.skipIf(!testDatabaseUrl)("action order turns", () => {
     if (first === undefined) {
       throw new Error("测试世界没有角色");
     }
-    await passTurn(handle.db, slug, { actors: [first] });
+    await emptyTurn(handle.db, slug, { actors: [first] });
     await expect(advanceWorldPlaceholder(handle.db, slug)).rejects.toThrow("活人还没走完");
   });
 

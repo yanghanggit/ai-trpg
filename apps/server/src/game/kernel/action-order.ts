@@ -50,7 +50,7 @@ export type LanesActionOrderSnapshot = {
 export type ActionOrderSnapshot = LineActionOrderSnapshot | LanesActionOrderSnapshot;
 
 /** 账上的一行是哪一层：角色、空回合（也是角色的一回合）、舞台、世界。 */
-export type ActionOrderTurnKind = "actor" | "pass" | "stage" | "world";
+export type ActionOrderTurnKind = "actor" | "empty" | "stage" | "world";
 
 /** 槽位 + 读出时补的当下事实 + **这一遍**的事实。 */
 export type ActionOrderSlotState = Omit<ActionOrderSlot, "stats"> & {
@@ -62,9 +62,9 @@ export type ActionOrderSlotState = Omit<ActionOrderSlot, "stats"> & {
   alive: boolean;
   /** 顺位不区分玩家与 agent，只区分谁执行。读出时补。 */
   control: ActionOrderControl;
-  /** 这一遍他走过（有 `actor` 或 `pass` 行）。 */
+  /** 这一遍他走过（有 `actor` 或 `empty` 行）。 */
   acted: boolean;
-  /** 走过但没动手：那一行是 `pass`。 */
+  /** 走过但没动手：那一行是 `empty`。 */
   empty: boolean;
 };
 

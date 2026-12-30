@@ -4,7 +4,7 @@ import {
   type AdvancePort,
   advanceAfterPlayer,
   advanceEach,
-  type PassOutcome,
+  type EmptyOutcome,
   stageOfActor,
 } from "@ai-trpg/api-client/orchestration";
 import { describe, expect, it } from "vitest";
@@ -99,17 +99,17 @@ function makePort(script: {
   /** 结果指定的表达舞台：缺省由编排按出处推。 */
   expressStage?: { id: string; name: string };
   /** 空回合的返回：缺省不需要补舞台回合。 */
-  passOutcome?: PassOutcome;
+  emptyOutcome?: EmptyOutcome;
 }) {
   const requests: TurnRequest[] = [];
-  const passes: { actors: string[]; expectedVersion?: number }[] = [];
+  const emptyCalls: { actors: string[]; expectedVersion?: number }[] = [];
   let read = 0;
   const port: AdvancePort & {
     requests: TurnRequest[];
-    passes: { actors: string[]; expectedVersion?: number }[];
+    emptyCalls: { actors: string[]; expectedVersion?: number }[];
   } = {
     requests,
-    passes,
+    emptyCalls,
     readState: async () => {
       const value = script.states[Math.min(read, script.states.length - 1)] ?? null;
       read += 1;
@@ -132,12 +132,12 @@ function makePort(script: {
       }
       return { jobId: "job-1" } as Job;
     },
-    runPass: async (actors, expectedVersion) => {
-      passes.push({
+    runEmptyTurn: async (actors, expectedVersion) => {
+      emptyCalls.push({
         actors: [...actors],
         ...(expectedVersion === undefined ? {} : { expectedVersion }),
       });
-      return script.passOutcome ?? {};
+      return script.emptyOutcome ?? {};
     },
   };
   return port;
@@ -210,8 +210,8 @@ describe("advanceEach", () => {
   it("轮到死者不跳过：替他记一个空回合，时间照走一格", async () => {
     const dead = slot("戈特", { alive: false });
     const port = makePort({ states: [order([dead])] });
-    expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["pass"] });
-    expect(port.passes).toEqual([{ actors: ["戈特"], expectedVersion: 3 }]);
+    expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["empty"] });
+    expect(port.emptyCalls).toEqual([{ actors: ["戈特"], expectedVersion: 3 }]);
     // 不跑模型、不推舞台：死者没有动作可编。
     expect(port.requests).toEqual([]);
   });
@@ -223,9 +223,9 @@ describe("advanceEach", () => {
     const port = makePort({
       states: [first, first, first, after],
       stages: [stage("炉厅", ["戈特", "温娜"])],
-      passOutcome: { needsStage: true, stage: { id: "stage-炉厅", name: "炉厅" } },
+      emptyOutcome: { needsStage: true, stage: { id: "stage-炉厅", name: "炉厅" } },
     });
-    expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["pass", "stage"] });
+    expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["empty", "stage"] });
     expect(port.requests).toEqual([
       { kind: "stage", stage: "stage-炉厅", stageName: "炉厅", expectedVersion: 3 },
     ]);
@@ -240,7 +240,7 @@ describe("advanceEach", () => {
       waiting: [{ actorId: "id-无名旅人", actorName: "无名旅人" }],
     });
     expect(port.requests).toEqual([]);
-    expect(port.passes).toEqual([]);
+    expect(port.emptyCalls).toEqual([]);
   });
 
   it("agent 回合：推它、再推他动手时所在的舞台，走完这一遍后收 world", async () => {
@@ -358,7 +358,7 @@ describe("advanceEach", () => {
         }
         return { jobId: "job-1" } as Job;
       },
-      runPass: async () => ({}),
+      runEmptyTurn: async () => ({}),
     };
 
     expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["agent"] });

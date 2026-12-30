@@ -23,7 +23,7 @@ import { setActorConcealed, setActorStatusEffects } from "../src/game/persistenc
 import { listGameMessages } from "../src/game/persistence/game-messages";
 import { completeActionOrderOp, createActionOrderOp } from "../src/game-ops/action-order";
 import { advanceAppearance, rebuildAppearance, updateAppearance } from "../src/game-ops/appearance";
-import { passTurn, submitPlayerAction } from "../src/game-ops/play";
+import { emptyTurn, submitPlayerAction } from "../src/game-ops/play";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { actorItemSeq } from "./item-seq";
@@ -1077,13 +1077,13 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
 
     // 空回合把最后一格走完，效果到期：集合变了，重算一次并广播。
     const firstOrder = await createActionOrderOp(handle.db, created.game.slug);
-    const firstPass = await passTurn(
+    const firstEmpty = await emptyTurn(
       handle.db,
       created.game.slug,
       { actors: ["守烬人"] },
       { inferenceService: service },
     );
-    expect(firstPass.results[0]).toMatchObject({
+    expect(firstEmpty.results[0]).toMatchObject({
       needsStage: true,
       stage: { name: "灰烬门廊" },
     });
@@ -1099,13 +1099,13 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     // 集合没再变：新开一条顺位再记一次空回合，不重算、也不再广播。
     await completeActionOrderOp(handle.db, created.game.slug, firstOrder.order.id);
     await createActionOrderOp(handle.db, created.game.slug);
-    const secondPass = await passTurn(
+    const secondEmpty = await emptyTurn(
       handle.db,
       created.game.slug,
       { actors: ["守烬人"] },
       { inferenceService: service },
     );
-    expect(secondPass.results[0]?.needsStage).toBe(false);
+    expect(secondEmpty.results[0]?.needsStage).toBe(false);
     expect(service.calls).toBe(2);
     const after = await listGameMessages(handle.db, created.game.id);
     expect(after.filter((message) => message.kind === "appearance")).toHaveLength(1);

@@ -23,11 +23,11 @@ import { APPEARANCE_QUEUE } from "../src/game-ops/appearance-jobs";
 import { CORPSE_QUEUE } from "../src/game-ops/corpse-jobs";
 import { COMPACT_QUEUE, PROBE_QUEUE } from "../src/game-ops/inspect-jobs";
 import { cancelJob, createJobRegistry, listJobs, readJob } from "../src/game-ops/jobs";
-import { passTurn, takeControlOp } from "../src/game-ops/play";
+import { emptyTurn, takeControlOp } from "../src/game-ops/play";
 import { enqueueStoryJob, STORY_JOB, STORY_QUEUE } from "../src/game-ops/story-jobs";
 import {
   enqueueActorTurn,
-  enqueuePassTurn,
+  enqueueEmptyTurn,
   enqueuePlayerTurn,
   enqueueStageTurn,
   enqueueWorldTurn,
@@ -574,10 +574,10 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     const game = await freshGame("回合作业空回局");
     const { order } = await createActionOrderOp(handle.db, game);
     const names = order.slots.map((entry) => entry.actorName);
-    const jobs = await enqueuePassTurn(handle.db, game, { actors: names });
+    const jobs = await enqueueEmptyTurn(handle.db, game, { actors: names });
 
     // 一个舞台一个作业，各占自己的舞台车道。
-    expect(jobs.every((job) => job.kind === "turn.pass")).toBe(true);
+    expect(jobs.every((job) => job.kind === "turn.empty")).toBe(true);
     expect(new Set(jobs.map((job) => job.serializationKey)).size).toBe(jobs.length);
     let pending = jobs.length;
     while (pending > 0) {
@@ -593,7 +593,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     }
     const after = await readActionOrderOp(handle.db, game, order.id);
     expect(after.order?.slots.every((slot) => slot.empty)).toBe(true);
-    await expect(enqueuePassTurn(handle.db, game, { actors: names })).rejects.toThrow(
+    await expect(enqueueEmptyTurn(handle.db, game, { actors: names })).rejects.toThrow(
       "已经走过当前顺位",
     );
   });
@@ -628,7 +628,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     const keeper = findActorByName(await getGameState(handle.db, game), "守烬人");
     const service = new VisibleEffectAppearanceService();
 
-    const [job] = await enqueuePassTurn(handle.db, game, { actors: ["守烬人"] });
+    const [job] = await enqueueEmptyTurn(handle.db, game, { actors: ["守烬人"] });
     if (job === undefined) {
       throw new Error("没有入队空回合");
     }
@@ -646,7 +646,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     // 效果已到期：第二次空回合没再通知舞台，明确给 false。
     await completeActionOrderOp(handle.db, game, order.id);
     await createActionOrderOp(handle.db, game);
-    const [again] = await enqueuePassTurn(handle.db, game, { actors: ["守烬人"] });
+    const [again] = await enqueueEmptyTurn(handle.db, game, { actors: ["守烬人"] });
     if (again === undefined) {
       throw new Error("没有入队空回合");
     }
@@ -658,7 +658,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
   it("空回合入队前校验顺位，执行时同样校验 expectedVersion", async () => {
     const game = await freshGame("回合作业空回合守卫局");
-    await expect(enqueuePassTurn(handle.db, game, { actors: ["守烬人"] })).rejects.toThrow(
+    await expect(enqueueEmptyTurn(handle.db, game, { actors: ["守烬人"] })).rejects.toThrow(
       "没有进行中的行动顺位",
     );
 
@@ -668,7 +668,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       throw new Error("顺位没有条目");
     }
     const meta = await getGameMeta(handle.db, game);
-    const [job] = await enqueuePassTurn(handle.db, game, {
+    const [job] = await enqueueEmptyTurn(handle.db, game, {
       actors: [lead.actorName],
       expectedVersion: meta.version + 1,
     });
@@ -689,7 +689,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     const game = await freshGame("回合作业 world 占位局");
     const { order } = await createActionOrderOp(handle.db, game);
     const names = order.slots.map((entry) => entry.actorName);
-    await passTurn(handle.db, game, { actors: names });
+    await emptyTurn(handle.db, game, { actors: names });
 
     const meta = await getGameMeta(handle.db, game);
     const job = await enqueueWorldTurn(handle.db, game, { expectedVersion: meta.version });

@@ -493,7 +493,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         payload: {},
       },
       {
-        url: `/api/v1/games/${slug}/turns/pass`,
+        url: `/api/v1/games/${slug}/turns/empty`,
         payload: { actors: [firstActor] },
       },
       {
@@ -517,13 +517,13 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     }
 
     // 开发期身份不是运维：同一个口子照旧能入队。
-    const passedByDeveloper = await app.inject({
+    const emptyByDeveloper = await app.inject({
       method: "POST",
-      url: `/api/v1/games/${slug}/turns/pass`,
+      url: `/api/v1/games/${slug}/turns/empty`,
       headers: auth,
       payload: { actors: [firstActor] },
     });
-    expect(passedByDeveloper.statusCode).toBe(202);
+    expect(emptyByDeveloper.statusCode).toBe(202);
   });
 
   it("world 占位回合可由编排入队：只收轮，不改生命周期", async () => {
@@ -543,13 +543,13 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
     const order = (opened.json() as { order: { slots: { actorName: string }[] } }).order;
     const names = order.slots.map((entry) => entry.actorName);
-    const passed = await app.inject({
+    const emptyResponse = await app.inject({
       method: "POST",
-      url: `/api/v1/games/${slug}/turns/pass`,
+      url: `/api/v1/games/${slug}/turns/empty`,
       headers: auth,
       payload: { actors: names },
     });
-    expect(passed.statusCode).toBe(202);
+    expect(emptyResponse.statusCode).toBe(202);
 
     const worker = new JobWorker(
       new JobStore(handle.db),
@@ -560,7 +560,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       { queues: [TURN_QUEUE, CORPSE_QUEUE] },
     );
     // 空回合占舞台车道：跑完之前世界收轮会被挡住。
-    let pending = (passed.json() as { jobs: unknown[] }).jobs.length;
+    let pending = (emptyResponse.json() as { jobs: unknown[] }).jobs.length;
     while (pending > 0) {
       const ran = await worker.runOnce();
       expect(ran).toBeGreaterThan(0);

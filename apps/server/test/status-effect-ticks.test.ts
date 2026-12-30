@@ -16,7 +16,7 @@ import { appearanceNeedsUpdate, tickActorStatusEffects } from "../src/game/statu
 import { createActionOrderOp } from "../src/game-ops/action-order";
 import { submitIdentityCognition } from "../src/game-ops/cognition";
 import { CORPSE_JOB } from "../src/game-ops/corpse-jobs";
-import { passTurn, submitPlayerAction } from "../src/game-ops/play";
+import { emptyTurn, submitPlayerAction } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult } from "../src/llm/types";
@@ -235,11 +235,11 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
   });
 
   it("空回合也递减", async () => {
-    const game = await freshGame("状态效果 pass 测试局", [
+    const game = await freshGame("状态效果空回合测试局", [
       { key: "poison", name: "中毒", content: "毒还在。", duration: 2 },
     ]);
 
-    await passTurn(handle.db, game.slug, { actors: [KEEPER] });
+    await emptyTurn(handle.db, game.slug, { actors: [KEEPER] });
     const state = await getGameState(handle.db, game.slug);
     const keeper = state.world.stages
       .flatMap((stage) => stage.actors)
@@ -287,7 +287,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
   });
 
   it("空回合的 DOT 打死 actor 时补死亡宣布并交给收尾作业", async () => {
-    const game = await freshGame("状态效果 pass 致死测试局", [
+    const game = await freshGame("状态效果空回合致死测试局", [
       {
         key: "rot",
         name: "尸毒",
@@ -299,7 +299,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     await handle.db.update(actors).set({ hp: 1 }).where(eq(actors.id, game.keeperId));
 
     // HTTP 侧的空回合不等收尾推理：显式交给作业。
-    await passTurn(handle.db, game.slug, { actors: [KEEPER] }, { deathDispatch: "job" });
+    await emptyTurn(handle.db, game.slug, { actors: [KEEPER] }, { deathDispatch: "job" });
 
     const state = await getGameState(handle.db, game.slug);
     const keeper = state.world.stages
@@ -320,7 +320,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
   });
 
   it("直接入口的空回合当场收尾：DOT 打死后尸体任务完成", async () => {
-    const game = await freshGame("状态效果 pass 即时收尾测试局", [
+    const game = await freshGame("状态效果空回合即时收尾测试局", [
       {
         key: "rot",
         name: "尸毒",
@@ -332,7 +332,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     await handle.db.update(actors).set({ hp: 1 }).where(eq(actors.id, game.keeperId));
 
     // 不给 deathDispatch：直接入口默认 inline，这一回合就把尸体处理完。
-    await passTurn(
+    await emptyTurn(
       handle.db,
       game.slug,
       { actors: [KEEPER] },
@@ -449,7 +449,7 @@ describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
     const forbidden = new ForbiddenAppearance();
     await createActionOrderOp(handle.db, created.game.slug);
 
-    await passTurn(
+    await emptyTurn(
       handle.db,
       created.game.slug,
       { actors: [KEEPER] },

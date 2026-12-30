@@ -22,7 +22,7 @@ import {
   advanceAgentTurns,
   advanceStage,
   advanceWorldPlaceholder,
-  passTurn,
+  emptyTurn,
 } from "../../../game-ops/play";
 import { gameOption, gameRef, optionalOption } from "../../args";
 import { addCommand } from "../command";
@@ -91,10 +91,10 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
 
         const steps: string[] = [];
         let advanced = 0;
-        let passed = 0;
+        let emptyTurns = 0;
         let skipped = 0;
 
-        const pushStageAfterPass = async (
+        const pushStageAfterEmpty = async (
           result: { needsStage?: boolean; stage?: { id: string; name: string } } | undefined,
         ) => {
           if (result?.needsStage !== true || result.stage === undefined) {
@@ -169,7 +169,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
 
             // 死者不编动作：替它记一个空回合，时间照走一格；轮到玩家控制的角色就停下不代交。
             if (!next.alive) {
-              const passedTurn = await passTurn(
+              const emptied = await emptyTurn(
                 db,
                 input.game,
                 { actors: [next.actorName], expectedVersion: current.gameVersion },
@@ -178,8 +178,8 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
                 },
               );
               steps.push(`${next.actorName} 空回合（已死）`);
-              passed += 1;
-              await pushStageAfterPass(passedTurn.results[0]);
+              emptyTurns += 1;
+              await pushStageAfterEmpty(emptied.results[0]);
               continue;
             }
             if (next.control === "player") {
@@ -200,7 +200,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
             if (result === undefined || !result.ok) {
               // 计划被拒：这一回合没有落账，格子也不会勾——记一个空回合把它挪开。
               const fresh = (await readActionOrderOp(db, input.game)).order;
-              const passedTurn = await passTurn(
+              const emptied = await emptyTurn(
                 db,
                 input.game,
                 {
@@ -212,8 +212,8 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
                 },
               );
               steps.push(`${next.actorName} 回合被拒，记为空回合`);
-              passed += 1;
-              await pushStageAfterPass(passedTurn.results[0]);
+              emptyTurns += 1;
+              await pushStageAfterEmpty(emptied.results[0]);
               continue;
             }
             advanced += 1;
@@ -239,7 +239,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
           steps.push(`[tick ${index}] 这一遍已收尾，删掉顺位`);
         }
 
-        return { game: input.game, ticks, advanced, passed, skipped, dryRun, steps };
+        return { game: input.game, ticks, advanced, emptyTurns, skipped, dryRun, steps };
       }),
   });
 }
